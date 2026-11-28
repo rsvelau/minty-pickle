@@ -980,10 +980,9 @@ const scoutUI = { key: null, cards: [], pick: null };
 // Equipment shown as a collapsed tile (a row of them stays symmetrical) and, for
 // the one selected, in full above them (Scouting, Care Packages).
 function tileHTML(card) {
-  const icons = (card?.abilities ?? []).map((a) => {
-    const kind = a.kind ? DAMAGE_KINDS[a.kind] : null;
-    return `<span class="ct-skill" title="${esc(a.name)}">${kind ? kind.icon : '◯'}${a.limit === 'reload' ? ammoIcon(true) : ''}</span>`;
-  }).join('');
+  // Just its elements (each once); untyped skills and limits aren't shown here.
+  const kinds = [...new Set((card?.abilities ?? []).map((a) => a.kind).filter((k) => k && DAMAGE_KINDS[k]))];
+  const icons = kinds.map((k) => `<span class="ct-skill" title="${esc(DAMAGE_KINDS[k].label)}">${DAMAGE_KINDS[k].icon}</span>`).join('');
   return `<b class="ct-name">${esc(card?.name ?? '')}</b><span class="ct-skills">${icons}</span>`;
 }
 function cardDetailHTML(card, extra = '') {
