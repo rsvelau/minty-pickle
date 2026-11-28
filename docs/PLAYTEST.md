@@ -448,3 +448,14 @@ change, because the first package falls 6 turns after midnight and most fights e
 3★: Redcap 45. 4★ and 5★ are reserved for monsters that need sophisticated team strategy.
 (The gap between 75% and 82% is the natural split. 40 games move a rate ±8%, so a monster near a line may
 change band in a re-run.)
+
+### Bots coordinate while investigating (expert)
+Each bot claims the marker it's going for; a marker is worth less when a teammate has claimed it or one beside
+it (the same building), or when a teammate (a human too) is clearly nearer. Claims stick unless the marker is
+used or something much nearer turns up. Before midnight, 4 players, 30-40 games:
+- "Beaten to it" (a teammate uses the marker a bot was walking to): 24% of trips → 13%; trips 1,978 → 1,786.
+- Markers used by midnight: 44.8 → 47.4 (3 players 40.8 → 42.8); all the evidence in: 37 → 38 of 40 (3p: 36 → 39).
+4-player win rates (40 games), after: Werewolf 67, Barghest 87, Hellhounds 87, Skinwalker 87, Wendigo 77,
+Banshee 85, Ushi-Oni 85, Redcap 50, Poltergeist 97, White Lady 92, Strigoi 87, Adze 90, Shadow People 75
+(about 82% on average, was about 74%). Better-scouted teams come into the night better armed: the Poltergeist,
+White Lady and Adze are at 90% or more again.

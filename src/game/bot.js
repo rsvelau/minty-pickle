@@ -152,6 +152,45 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     safeMemo.set(k, out);
     return out;
   }
+  // Teamwork while investigating (expert): each bot claims the marker it's
+  // going for (memo.claims: seat -> cell, shared by every seat this bot plays).
+  // A marker is worth less when a teammate has claimed it or one near it (the
+  // same building, a few spaces off), or when a teammate (a human too) is
+  // clearly nearer to it. A claim sticks from turn to turn unless its marker is
+  // used, taken over, or something much nearer turns up.
+  const NEAR_CLAIM = 3, CLOSER_BY = 2;
+  function claimMarker(pl, marks) {
+    memo.claims ??= new Map();
+    const usedSet = new Set(state.used ?? []);
+    const others = state.players.filter((p) => p !== pl && !p.dead && !p.escaped);
+    for (const [seat, c] of memo.claims) if (usedSet.has(c) || state.players[seat]?.dead || seat === pl.seat && !marks.includes(c)) memo.claims.delete(seat);
+    const theirs = others.map((p) => memo.claims.get(p.seat)).filter((c) => c !== undefined);
+    const mine = distTo;   // distTo(goal)[cell]: walking cost
+    let best = null;
+    for (const m of marks) {
+      const d = mine(m)[pl.pos];
+      if (d < 0) continue;
+      let cost = d;
+      if (theirs.includes(m)) cost += 40;                                             // a teammate's already
+      else if (theirs.some((c) => cellRange(g, c, m) <= NEAR_CLAIM)) cost += 10;      // the same building, as good as
+      // A teammate (bot or human) much nearer to it: likely theirs.
+      for (const p of others) {
+        if (memo.claims.has(p.seat) && memo.claims.get(p.seat) !== m) continue;    // a bot going elsewhere
+        const dp = mine(m)[p.pos];
+        if (dp >= 0 && dp + CLOSER_BY < d) { cost += 6; break; }
+      }
+      if (!best || cost < best.cost) best = { m, cost };
+    }
+    if (!best) return null;
+    // Keep the claim unless the new choice is clearly better.
+    const cur = memo.claims.get(pl.seat);
+    if (cur !== undefined && cur !== best.m && marks.includes(cur) && !theirs.includes(cur)) {
+      const dc = mine(cur)[pl.pos];
+      if (dc >= 0 && dc <= best.cost + 4) return cur;
+    }
+    memo.claims.set(pl.seat, best.m);
+    return best.m;
+  }
   function goals(pl) {
     fighting = false;
     // At Death's Door with the monster's blow coming: get out of its way first.
@@ -235,11 +274,15 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         }
       }
     }
-    // Before the monster is known: the nearest unused marker.
+    // Before the monster is known: the nearest unused marker (expert: one no teammate is going for).
     if (!id || !state.monsters.length) {
       const used = new Set(state.used ?? []);
       const marks = g.cells.map((c, i) => (['investigation', 'research', 'whiteDice', 'blackDice', 'key'].includes(c.marker) && !used.has(i) ? i : -1)).filter((i) => i >= 0);
-      if (marks.length) return marks;
+      if (marks.length) {
+        if (!expert) return marks;
+        const t = claimMarker(pl, marks);
+        return t === null ? marks : [t];
+      }
     }
     // A monster to fight.
     if (monster && monster.hp !== null) { fighting = true; return [monster.pos]; }
