@@ -11,7 +11,7 @@ import { matchesEvidence } from '../game/mystery.js';
 import { grid, ui } from '../app/config.js';
 import { $ } from '../app/dom.js';
 import { toast } from '../app/files.js';
-import { defenseTotal, dieHTML, endCellPick, play, startCellPick, cellPicking } from './playView.js';
+import { defenseTotal, dieHTML, endCellPick, play, startCellPick, cellPicking, screenOf } from './playView.js';
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
 import { EQUIPMENT_BY_ID } from '../game/cards/equipment.js';
 import { EVENT_CATEGORIES } from '../game/cards/events.js';
@@ -340,6 +340,40 @@ export function showCardNow(c) {
   const casebook = c.kind === 'observation' || c.kind === 'lair' || (c.kind === 'attack' && c.first);
   $('#cardPopHint').textContent = (casebook && !stay ? 'Tap to continue · added to the Casebook' : 'Tap to continue') +
     (cardQueue.length ? ` · ${cardQueue.length} more` : '');
+}
+// Equipment found: a small card flies from the finder's pawn into the Skills
+// button, which pulses; a slim toast names it (tap it to look). No card to dismiss.
+let foundTimer = 0;
+export function equipmentFound(e) {
+  const card = EQUIPMENT_BY_ID[e.id];
+  const pl = e.player;
+  const btn = $('#hudInv');
+  const to = btn?.getBoundingClientRect();
+  const from = pl ? screenOf(pl.pos) : null;
+  if (from && !from.behind && to) {
+    const el = document.createElement('div');
+    el.className = 'found-fly';
+    el.innerHTML = `<b>${esc(card?.name ?? '')}</b>`;
+    el.style.left = `${from.x}px`; el.style.top = `${from.y - 36}px`;
+    document.body.append(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.classList.add('go');
+      el.style.left = `${to.left + to.width / 2}px`; el.style.top = `${to.top + to.height / 2}px`;
+    }));
+    setTimeout(() => { el.remove(); btn.classList.remove('got'); void btn.offsetWidth; btn.classList.add('got'); }, 750);
+  } else btn?.classList.add('got');
+  let t = $('#foundToast');
+  if (!t) {
+    t = document.createElement('button');
+    t.id = 'foundToast'; t.type = 'button'; t.className = 'found-toast';
+    document.body.append(t);
+  }
+  t.innerHTML = `<span class="ft-chip" style="background:${pl?.colour ?? '#888'}">${esc(pl?.name ?? '')}</span> found <b>${esc(card?.name ?? '')}</b> <small>tap to look</small>`;
+  t.onclick = () => { t.hidden = true; openInventory(pl?.seat ?? play.state.cur, 'skills'); };
+  t.hidden = false;
+  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  clearTimeout(foundTimer);
+  foundTimer = setTimeout(() => { t.hidden = true; }, 4200);
 }
 export function hideCard() {
   $('#cardPop').hidden = true;
@@ -745,8 +779,11 @@ function renderInventoryTab(s, pl, body) {
     const st = statusByKey(pl).get(b.dataset.use);
     if (['force', 'relight', 'hide', 'board'].includes(i0)) {
       // Forcing a blocked door (the 6 is already chosen) or relighting at a memorial: nothing to pick.
-      const r = st?.action ? play.session.dispatch(st.action) : { ok: false, error: 'not right now' };
-      if (r.ok) closeInventory(); else { b.textContent = r.error; }
+      launch(b, () => {
+        const r = st?.action ? play.session.dispatch(st.action) : { ok: false, error: 'not right now' };
+        if (r.ok) closeInventory();
+        return r;
+      }, (r) => { b.textContent = r.error; });
       return;
     }
     if (i0 === 'cosor') {
@@ -978,12 +1015,29 @@ function renderStrikeSheet(body, pl) {
   </div>`;
   body.querySelector('.use-back').onclick = () => { useUI.item = null; renderInventory(); };
   body.querySelectorAll('[data-die]').forEach((b) => { b.onclick = () => { useUI.dice = [Number(b.dataset.die)]; useUI.error = ''; renderInventory(); }; });
-  body.querySelector('.use-go').onclick = () => {
+  body.querySelector('.use-go').onclick = (ev) => launch(ev.currentTarget, () => {
     const r = play.strike(pick);
-    if (!r?.ok) { useUI.error = r?.error ? r.error[0].toUpperCase() + r.error.slice(1) + '.' : 'That can’t be done now.'; renderInventory(); return; }
+    if (!r?.ok) { useUI.error = r?.error ? r.error[0].toUpperCase() + r.error.slice(1) + '.' : 'That can’t be done now.'; renderInventory(); return r ?? { ok: false }; }
     useUI.item = null;
     closeInventory();
-  };
+    return r;
+  });
+}
+
+// A button that launches a skill: it visibly presses and flashes (and says so
+// for the sound effects to come: a 'ui-sfx' event, name 'skill-launch'), then
+// the skill goes off a moment later, so the press is seen before the sheet
+// closes and the board shows the blow. `run` returns the rules' result.
+const LAUNCH_MS = 220;
+export function launch(btn, run, onFail) {
+  if (btn.classList.contains('launching')) return;
+  btn.classList.add('launching');
+  window.dispatchEvent(new CustomEvent('ui-sfx', { detail: { name: 'skill-launch' } }));
+  setTimeout(() => {
+    const r = run();
+    btn.classList.remove('launching');
+    if (r && r.ok === false) onFail?.(r);
+  }, LAUNCH_MS);
 }
 
 // --- Using equipment: choose dice (and a target), then Use. -----------------------------
@@ -1049,10 +1103,15 @@ function renderUseSheet(body, pl, items) {
       });
       return;
     }
-    const r = play.useEquipment({ item: useUI.item, ability: useUI.ability, dice: useUI.dice, target: useUI.target ?? (targets[0] ? tpay(targets[0]) : null), raise: useUI.raise });
-    if (!r.ok) { useUI.error = r.error ? r.error[0].toUpperCase() + r.error.slice(1) + '.' : 'That can’t be used now.'; renderInventory(); return; }
-    useUI.item = null;
-    closeInventory();
+    const go = body.querySelector('.use-go');
+    const pay = { item: useUI.item, ability: useUI.ability, dice: [...useUI.dice], target: useUI.target ?? (targets[0] ? tpay(targets[0]) : null), raise: [...useUI.raise] };
+    launch(go, () => {
+      const r = play.useEquipment(pay);
+      if (!r.ok) { useUI.error = r.error ? r.error[0].toUpperCase() + r.error.slice(1) + '.' : 'That can’t be used now.'; renderInventory(); return r; }
+      useUI.item = null;
+      closeInventory();
+      return r;
+    });
   };
 }
 

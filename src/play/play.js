@@ -32,6 +32,9 @@ export {
 import { MONSTERS, monsterDef } from '../game/monsters.js';
 import { DOOR_HP, SWARM_HP } from '../game/monsterTurn.js';
 import { createSwarmGuide } from './swarmGuide.js';
+import { createCombatFx } from './combatFx.js';
+import { INJURY_TRACKS } from '../game/cards/injuries.js';
+import { atDeathsDoor } from '../game/combat.js';
 import { makeHole, makeMirror, makeHideSpot, setHiding, makeTruck } from '../render/travelProps.js';
 export { MONSTERS, monsterDef };
 
@@ -86,6 +89,7 @@ export function createPlay({
 
   // --- players ---------------------------------------------------------------
   const group = new THREE.Group(); // everything the demo shows
+  const cfx = createCombatFx(group); // damage blobs, lunges and tracers, Death's Door halos (combatFx.js)
   group.visible = false;
   scene.add(group);
   const figureMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -454,7 +458,12 @@ export function createPlay({
     const h = mv.hp;
     if (h.shown === mo.hp && h.max === mo.maxHp) return;
     // Damage taken since last shown: float it up.
-    if (h.shown !== null && mo.hp < h.shown) damagePop(mv, h.shown - mo.hp);
+    if (h.shown !== null && mo.hp < h.shown) {
+      // A skill's hit already shows its own blob (blocked / through): only the rest floats here.
+      const d = h.shown - mo.hp, skip = Math.min(d, mv.skipPop ?? 0);
+      mv.skipPop = (mv.skipPop ?? 0) - skip;
+      if (d - skip > 0) damagePop(mv, d - skip);
+    }
     h.shown = mo.hp; h.max = mo.maxHp;
     for (const k of ['left', 'lost']) if (h[k]) { h.g.remove(h[k]); h[k].geometry.dispose(); h[k] = null; }
     const f = Math.max(0, Math.min(1, mo.hp / mo.maxHp));
@@ -1065,9 +1074,19 @@ export function createPlay({
         case 'obol':
           onObol({ player: state.players[e.seat], type: e.obol, left: e.left });
           break;
-        case 'equipUse':
+        case 'equipUse': {
+          // On the board: the blow (a lunge or a tracer) and its numbers (combatFx.js).
+          const actor = view.actors[e.seat];
+          const mv = e.monster ? view.monsters.get(e.monster) : null;
+          const cloud = e.swarm ? swarmClouds.get(e.swarm) : null;
+          const ally = e.ally !== null && e.ally !== undefined ? view.actors[e.ally] : null;
+          if (mv && e.hit) mv.skipPop = (mv.skipPop ?? 0) + (e.hit.through ?? 0);
+          const target = mv?.at ?? cloud?.position ?? ally?.at ?? null;
+          const anchor = mv ? () => mv.at : cloud ? () => cloud.position : ally ? () => ally.at : () => actor?.at;
+          cfx.skillUsed(e, { pawn: actor?.at ?? centreOf(state.players[e.seat].pos), target, targetAnchor: anchor });
           onEquip({ ...e, player: state.players[e.seat] });
           break;
+        }
         case 'won':
           onGameOver({ won: true });
           break;
@@ -1198,7 +1217,13 @@ export function createPlay({
         }
         case 'damage': {
           if (e.source === 'Something unseen') break; // shown with the Attack Obol
-          const fx = () => onDamage({ ...e, player: g()?.players[e.seat] });
+          const fx = () => {
+            // On the board: the pawn flinches and the numbers rise (blocked / through, the injury's name).
+            const tierName = e.outcome === 'injured' ? INJURY_TRACKS[e.attack]?.tiers[(e.tier ?? 1) - 1]?.name : null;
+            const from = [...view.monsters.values()][0]?.at ?? null;
+            cfx.hurt({ ...e, tierName }, () => view.actors[e.seat]?.at ?? null, from);
+            onDamage({ ...e, player: g()?.players[e.seat] });
+          };
           // Monster strikes: show when the blow visibly lands (lunge, swarm, grab).
           if (view.lastStrike && !view.lastStrike.done) view.lastStrike.fx.push(fx); else fx();
           break;
@@ -1356,7 +1381,7 @@ export function createPlay({
   // The game-start camera move (app/intro.js) holds the follow camera off.
   function holdCamera(on) { view.hold = !!on; if (!on) view.pan = false; }
   function busy() {
-    return rolling() || !!view.watch || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
+    return rolling() || !!view.watch || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
       || (view.pan && !view.hold && group.visible);
   }
   function tick(_dt, t) {
@@ -1453,6 +1478,10 @@ export function createPlay({
       else body.position.y = m(0.04) * Math.sin(t * 2.1);                    // a slow, uneasy sway
     }
     tickHealth(s, dt);
+    cfx.tick(dt);
+    // Death's Door on the player whose turn it is: a red edge on the screen.
+    const dd = !!s.players[s.cur] && !s.players[s.cur].dead && atDeathsDoor(s.players[s.cur]);
+    if (dd !== view.ddEdge) { view.ddEdge = dd; document.body.classList.toggle('deaths-door', dd); }
     // Figures, the turn ring and name tags.
     const danger = new Set((s.monsters ?? []).flatMap((mo) => mo.danger ?? []));
     dangerMat.opacity = 0.55 + 0.4 * Math.sin(t * 6);
@@ -1470,8 +1499,10 @@ export function createPlay({
       const a = view.actors[k];
       const on = !!a && !!a.at && !s.players[k]?.dead;
       fig.visible = tag.visible = on;
-      if (!on) return;
+      if (!on) { cfx.halo(k, null, false); return; }
       fig.position.copy(a.at);
+      cfx.pawnOffset(k, fig.position);                       // a lunge, a flinch
+      cfx.halo(k, a.at, atDeathsDoor(s.players[k]), t);       // Death's Door
       // Midnight: the flashlight flickers too, each on its own rhythm.
       const fl = flickerAt(0.13 + 0.21 * k, dreadUniforms.uDreadTime.value, dreadUniforms.uDread.value);
       fig.userData.lensMat.color.copy(LENS_COLOUR).multiplyScalar(fl);
@@ -1641,6 +1672,7 @@ export function createPlay({
   return {
     // Game settings changed outside a game: the next game starts fresh with them.
     invalidate: () => { stale = true; },
+    fx: cfx,   // combat effects (combatFx.js), for checking them
     state, session, board, roll, reset, setStartMode, saveState, loadState, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
     boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, rollWhite, busy, holdCamera, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),

@@ -9,7 +9,7 @@ import { defenseLeft, defenseValue } from '../game/combat.js';
 import { WATER_Y, grid, ui } from '../app/config.js';
 import { toast } from '../app/files.js';
 import { $ } from '../app/dom.js';
-import { openCrate, renderCrate, craftUI, dmgIcon, hitText, injuryPips, markCaseNew, obolHTML, renderAsk, renderSacrifice, renderCasebook, renderIntent, renderInventory, renderTeam, renderSkillBadge, openStrike, renderScouting, renderRevealSheet, showCard, showObol, renderEventChoice } from './panels.js';
+import { openCrate, renderCrate, craftUI, dmgIcon, hitText, injuryPips, markCaseNew, obolHTML, renderAsk, renderSacrifice, renderCasebook, renderIntent, renderInventory, renderTeam, renderSkillBadge, openStrike, renderScouting, renderRevealSheet, showCard, showObol, renderEventChoice, equipmentFound } from './panels.js';
 import { objectiveLive } from '../game/objectives/scripts.js';
 import { memorialsLive, memorialCells } from '../game/objectives/verbs.js';
 import { feedUpdate, feedReset } from './feed.js';
@@ -58,7 +58,8 @@ export function init() {
       if (e.first) markCaseNew();
     },
     onNamed: (e) => showCard({ kind: 'named', monster: e.monster, correct: e.correct }),
-    onDamage: (e) => showCard({ kind: 'hurt', code: e.attack, e }),
+    // Damage and skills show on the board (combatFx.js: blobs, lunges, tracers); the feed has the words.
+    onDamage: () => {},
     onIntent: () => renderIntent(),
     // The end of the game: the window asking about another round (gameShell.js showGameEnd).
     onGameOver: () => window.dispatchEvent(new Event('game-end')),
@@ -74,8 +75,9 @@ export function init() {
     // The current player reaches a crate: open it.
     onCrateHere: (e) => { if (e.seat === play.session.state?.cur) openCrate(); },
     onNightWarning: (e) => toast(`The night is closing in: ${e.left} turns left.`),
-    onCard: (e) => showCard({ kind: e.deck === 'events' ? 'event' : 'equipment', e }),
-    onEquip: (e) => showCard({ kind: 'equipUse', e }),
+    // Equipment found: it flies into the Skills button (no card to dismiss); Events still show their card.
+    onCard: (e) => (e.deck === 'events' ? showCard({ kind: 'event', e }) : equipmentFound(e)),
+    onEquip: () => {},
     onSacrifice: (e) => showCard({ kind: 'sacrifice', e }),
     onEscaped: (e) => showCard({ kind: 'escaped', e }),
     onMonsterRevealed: (e) => showCard({ kind: 'monster', monster: e.monster, correct: e.correct }),

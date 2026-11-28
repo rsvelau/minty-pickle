@@ -1097,6 +1097,20 @@ failed block exhausts nothing and the Nest has no toughness (0); a victim surviv
 that gets through (wounded) and dies to the second; a victim's death costs everyone one die × the dead. Redcap: toughness-ignoring (Piercing) hits can't kill it.
 Monster heals now really heal.
 
+### Combat on the board (no pop-up cards)
+Skills and damage show where they happen instead of in a card to dismiss (src/play/combatFx.js):
+- **Launching a skill**: the button presses in and flashes gold with a ring (a `ui-sfx` event, `skill-launch`,
+  for the sound effects to come), the Skills sheet closes, and the investigator lunges (Close) or fires a tracer
+  (Mid / Long; orange for Fire) at the target. Support skills float their name in gold over whoever they touched.
+- **Damage blobs** rise off whoever was hit, in symbols, numbers and colour only: a steel shield with what was
+  blocked, then "−N" for what got through (the damage type's colour on an investigator, red on a monster; a
+  gold ✦ for a weakness hit; a grey −0 when nothing did). An investigator flinches, and the injury tier's name
+  rises just after (☠ for a death). The monster's health ring ticks down as before.
+- **Death's Door**: a red halo under the pawn, and a red edge on the screen while it's that player's turn.
+- **Equipment found**: a small card flies from the pawn into the Skills button, which pulses; a slim toast names
+  it ("tap to look" opens that investigator's Skills). No card to dismiss.
+The full sentence for each of these is in the message feed.
+
 ### Skip to midnight
 Once all the evidence is in (before midnight), the Casebook offers **Skip to midnight**: at the start of a turn,
 before rolling, the clock goes to 12 and midnight strikes at once, just as the clock would (the monster rises,

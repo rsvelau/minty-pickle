@@ -1697,3 +1697,51 @@ body.bot-turn #playTray, body.bot-turn #trayPill { display: none !important; }
 /* Casebook: skip to midnight (all the evidence is in). */
 .case-skip { margin: 10px 0; padding: 10px 12px; border-radius: 10px; border: 1px dashed rgba(122, 26, 16, 0.45); background: rgba(122, 26, 16, 0.06); display: grid; gap: 6px; justify-items: start; }
 .case-skip .case-note { margin: 0; }
+
+/* Death's Door on the player whose turn it is: a red edge on the screen (combatFx.js). */
+body.deaths-door::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 5;
+  box-shadow: inset 0 0 90px 18px rgba(200, 20, 20, 0.45);
+  animation: dd-pulse 2.4s ease-in-out infinite;
+}
+@keyframes dd-pulse { 50% { box-shadow: inset 0 0 120px 26px rgba(200, 20, 20, 0.6); } }
+@media (prefers-reduced-motion: reduce) { body.deaths-door::after { animation: none; } }
+
+/* Launching a skill: the button presses in, flashes gold and throws off a ring (panels.js launch). */
+.use-go, .eq-use { position: relative; transition: transform 0.08s ease-out, filter 0.08s; }
+.use-go:active:not(:disabled), .eq-use:active:not(:disabled) { transform: scale(0.95); filter: brightness(1.2); }
+.launching { animation: launch-press 0.22s ease-out forwards; pointer-events: none; }
+.launching::after {
+  content: ''; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none;
+  border: 2px solid #ffd24a; animation: launch-ring 0.22s ease-out forwards;
+}
+@keyframes launch-press {
+  0% { transform: scale(1); }
+  35% { transform: scale(0.92); background: #ffd24a; color: #2a1a00; box-shadow: 0 0 22px 4px rgba(255, 210, 74, 0.75); }
+  100% { transform: scale(1.02); background: #ffd24a; color: #2a1a00; box-shadow: 0 0 0 0 rgba(255, 210, 74, 0); }
+}
+@keyframes launch-ring { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.18, 1.6); } }
+@media (prefers-reduced-motion: reduce) { .launching, .launching::after { animation-duration: 0.01s; } }
+
+/* Equipment found: a little card flies into the Skills button; a slim toast names it (panels.js equipmentFound). */
+.found-fly {
+  position: fixed; z-index: 40; transform: translate(-50%, -50%); pointer-events: none;
+  padding: 6px 10px; border-radius: 6px; background: linear-gradient(160deg, #eadfc2, #d8c79f); color: #2a2118;
+  font: 700 13px system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); white-space: nowrap;
+  transition: left 0.7s cubic-bezier(0.5, 0, 0.7, 1), top 0.7s cubic-bezier(0.5, 0, 0.7, 1), transform 0.7s, opacity 0.7s;
+}
+.found-fly.go { transform: translate(-50%, -50%) scale(0.35); opacity: 0.2; }
+#hudInv.got { animation: inv-got 0.6s ease-out; }
+@keyframes inv-got { 30% { transform: scale(1.12); box-shadow: 0 0 18px 4px rgba(255, 210, 74, 0.7); border-color: #ffd24a; } }
+.found-toast {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); transform: translateX(-50%); z-index: 30;
+  display: inline-flex; align-items: center; gap: 6px; max-width: calc(100vw - 32px);
+  padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255, 210, 74, 0.5);
+  background: rgba(14, 16, 22, 0.92); color: #e8e2d4; font: 13px system-ui, sans-serif; cursor: pointer;
+}
+.found-toast[hidden] { display: none; }
+.found-toast.show { animation: ft-in 0.25s ease-out; }
+.found-toast small { color: #a09a8c; }
+.found-toast .ft-chip { padding: 1px 7px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 12px; }
+@keyframes ft-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+@media (prefers-reduced-motion: reduce) { .found-fly { transition: none; } #hudInv.got, .found-toast.show { animation: none; } }

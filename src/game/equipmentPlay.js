@@ -149,6 +149,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   // Each skill once a turn (each copy of a card has its own); a Reload can follow the shot.
   if (reloadedThisTurn(state, item, k) && !a.fx?.reload) return `${a.name} was reloaded this turn: it fires on your next turn (a ${QUICK_RELOAD} reloads at once)`;
   if (usedThisTurn(state, item, k) && !a.fx?.reload) return `${a.name} has been used this turn (this card's once a turn)`;
+  lastHit = null;
   const fx = a.fx ?? { manual: true };
   if (fx.passive) return `${a.name} is always on while you carry the ${card.name}`;
   if (fx.sacrifice) return `the ${card.name} is used the moment you or a teammate would die`;
@@ -381,11 +382,16 @@ export function useEquipment(state, board, pl, action, ctx, events) {
 
   const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;
   ctx.log(state, text);
-  events.push({ type: 'equipUse', seat: pl.seat, item: card.id, ability: a.name, monster: monster?.id ?? null, text, hp: monster?.hp ?? null, broke });
+  events.push({ type: 'equipUse', seat: pl.seat, item: card.id, ability: a.name, monster: monster?.id ?? null, text, hp: monster?.hp ?? null, broke,
+    // For the board: what kind of blow, the numbers, a weakness hit, who a support skill touched.
+    range: a.range, kind: a.kind, reload: !!fx.reload, hit: lastHit, weak: !!(monster && a.kind && MONSTER_BY_ID[monster.kind]?.weakness.includes(a.kind)),
+    swarm: swarm?.id ?? null, ally: ally && ally !== pl ? ally.seat : null });
   for (const f of later) f();
   return null;
 }
 
+// The numbers of the last hit damageMonster dealt (for the board's damage blob).
+let lastHit = null;
 function damageMonster(state, monster, mcard, fx, a, values, pl) {
   let dmg = fx.dmg === 'die' ? values[0] ?? 0 : fx.dmg === 'sum' ? values.reduce((x, y) => x + y, 0) : fx.dmg;
   if (monster.mods.bonusNext) { dmg += monster.mods.bonusNext; monster.mods.bonusNext = 0; }
@@ -397,11 +403,13 @@ function damageMonster(state, monster, mcard, fx, a, values, pl) {
   // Seized (Ushi-Oni): any damage through its defense frees the one it holds.
   const freed = through > 0 && monster.carrying === pl.seat ? release(state, monster) : null;
   const tail = freed ? `; ${pl.name} breaks free` : '';
-  if (monster.hp === null) return `${dmg} damage, but the ${mcard.name} cannot be worn down by damage${tail}`;
+  if (monster.hp === null) { lastHit = { dmg, blocked: dmg, through: 0, pierce, immune: true }; return `${dmg} damage, but the ${mcard.name} cannot be worn down by damage${tail}`; }
+  const hpBefore = monster.hp;
   monster.hp = Math.max(0, monster.hp - through);
   // Redcap: Piercing attacks (the ones that ignore toughness) can't land the killing blow.
   const spared = mcard.id === 'redcap' && pierce && monster.hp === 0 && through > 0;
   if (spared) monster.hp = 1;
+  lastHit = { dmg, blocked: Math.min(dmg, tough === Infinity ? dmg : tough), through: hpBefore - monster.hp, pierce };
   return `${dmg} damage${pierce ? ' (ignoring toughness)' : tough ? ` − toughness ${tough}` : ''}: ${through} gets through (${monster.hp}/${monster.maxHp} health left)` +
     `${spared ? '. A Piercing blow can’t kill the Redcap: it clings on at 1' : ''}${tail}`;
 }
