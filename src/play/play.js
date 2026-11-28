@@ -17,7 +17,7 @@ import { m, METERS_PER_CELL } from '../core/scale.js';
 import { dreadUniforms, flickerAt } from '../render/dread.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
-  DIRS, startMinutes as rulesStartMinutes, clockMinutes as rulesClockMinutes, isMidnight, defaultConfig, sacrificeSeat,
+  DIRS, startMinutes as rulesStartMinutes, clockMinutes as rulesClockMinutes, isMidnight, defaultConfig, sacrificeSeat, OBOLS,
 } from '../game/rules.js';
 import { createBoard } from '../game/board.js';
 import { createLocalSession } from '../game/session.js';
@@ -89,7 +89,11 @@ export function createPlay({
 
   // --- players ---------------------------------------------------------------
   const group = new THREE.Group(); // everything the demo shows
-  const cfx = createCombatFx(group); // damage blobs, lunges and tracers, Death's Door halos (combatFx.js)
+  // Damage blobs, lunges and tracers, Death's Door halos (combatFx.js). Only for show: a slip in
+  // one of them is logged, never allowed to stop the game's own handling of an event.
+  const cfxRaw = createCombatFx(group);
+  const guard = (f) => (...args) => { try { return f(...args); } catch (err) { console.error(err); return undefined; } };
+  const cfx = Object.fromEntries(Object.entries(cfxRaw).map(([k, f]) => [k, typeof f === 'function' ? guard(f) : f]));
   group.visible = false;
   scene.add(group);
   const figureMat = new THREE.MeshLambertMaterial({ vertexColors: true });
