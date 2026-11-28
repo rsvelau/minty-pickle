@@ -1803,3 +1803,14 @@ body:has(#roundSummary:not([hidden])) .found-toast { bottom: calc(env(safe-area-
 .card-detail button.ink:disabled { opacity: 0.4; }
 .card-detail .case-actions { margin-top: 8px; }
 .ct-name { font-size: 17px; overflow-wrap: anywhere; }
+
+/* Care Package: compact, so the detail and every tile fit without scrolling. */
+.crate-detail { padding: 9px 12px; min-height: 0; }
+.crate-detail .cd-name { font-size: 22px; margin-bottom: 3px; }
+.crate-detail .eq-abilities { font-size: 12px; gap: 4px; }
+.crate-detail .case-actions { margin-top: 6px; }
+.crate-detail button.ink { min-height: 36px; padding: 6px 14px; }
+#crateBody .card-tiles { margin-top: 8px; gap: 8px; }
+#crateBody .card-tile { height: 74px; padding: 7px 6px 6px; flex-basis: calc((100% - (var(--per-row, 3) - 1) * 8px) / var(--per-row, 3)); }
+#crateBody .ct-name { font-size: 14px; padding: 0 2px; }
+#crateBody .ct-skills { font-size: 14px; }

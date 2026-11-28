@@ -1118,7 +1118,8 @@ Skills and damage show where they happen instead of in a card to dismiss (src/pl
   Adze victim takes a damage blob, then "🛡 Saved", "Wounded" or "☠".
 - **Scouting and Care Packages**: the Equipment shows as collapsed tiles in even rows (five: three over two;
   four: two over two), each with its name and an icon per skill (its damage kind, a bullet if it reloads). Tap
-  one and it shows in full in the panel above (with Take, for a Care Package), one at a time.
+  one and it shows in full in the panel above (with Take, for a Care Package), one at a time. The Care Package
+  sheet is compact so the card and every tile fit without scrolling.
 - After a Care Package falls, the camera goes back to whoever's turn it is (follow on or off).
 Full-screen cards are left for the big moments: the monster rising, naming it, all the evidence in, the end.
 The full sentence for each of these is in the message feed.

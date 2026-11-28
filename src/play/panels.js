@@ -1325,8 +1325,7 @@ export function renderCrate() {
   // The selected one in full on top (with Take), the rest as tiles below.
   if (!(crateUI.pick >= 0 && crateUI.pick < crate.items.length)) crateUI.pick = 0;
   const sel = EQUIPMENT_BY_ID[crate.items[crateUI.pick]];
-  body.innerHTML = `<p class="crate-note">A military crate from a purple portal. <b style="color:${pl.colour}">${esc(pl.name)}</b> can take what they need; whatever is left stays for the others.</p>` +
-    `<div class="card-detail">${cardDetailHTML(sel, `<div class="case-actions"><button type="button" class="ink" data-take="${crateUI.pick}" ${mine ? '' : 'disabled'}>Take the ${esc(sel?.name ?? '')}</button></div>`)}</div>` +
+  body.innerHTML = `<div class="card-detail crate-detail">${cardDetailHTML(sel, `<div class="case-actions"><button type="button" class="ink" data-take="${crateUI.pick}" ${mine ? '' : 'disabled'}>Take the ${esc(sel?.name ?? '')}</button></div>`)}</div>` +
     `<div class="card-tiles" style="--per-row:${perRow(crate.items.length)}">${crate.items.map((id, k) =>
       `<button type="button" class="card-tile${k === crateUI.pick ? ' picked' : ''}" data-pick="${k}">${tileHTML(EQUIPMENT_BY_ID[id])}</button>`).join('')}</div>`;
   body.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { crateUI.pick = Number(b.dataset.pick); renderCrate(); }; });
