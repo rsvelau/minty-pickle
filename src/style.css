@@ -1400,9 +1400,9 @@ body:not(.playing) .feed { display: none; }
 .scout-story { margin: 0; max-width: 520px; color: #c9bca4; font: 14px/1.45 var(--type); }
 .scout-who { margin: 4px 0 2px; color: #f3e3cf; font-size: 15px; }
 .scout-cards { justify-self: stretch; width: 100%; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: flex-start; }
-.scout-cards .scout-card { flex: 1 1 140px; max-width: 210px; }
+.scout-cards .scout-card { flex: 0 0 calc((100% - (var(--per-row, 3) - 1) * 10px) / var(--per-row, 3)); max-width: 170px; }
 .scout-card {
-  position: relative; display: grid; min-height: 200px; padding: 0; border: 0; background: none;
+  position: relative; display: grid; height: 104px; padding: 0; border: 0; background: none;
   perspective: 900px; cursor: pointer; text-align: left; touch-action: manipulation;
 }
 .sc-face {
@@ -1773,3 +1773,33 @@ body:has(#intentBanner:not([hidden])) .event-banner { top: calc(env(safe-area-in
 /* The toast sits above the round summary when that's up. */
 body:has(#roundSummary:not([hidden])) .found-toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 300px); }
 .found-toast .ft-chip, .found-toast .obol, .found-toast .dmg-icon { vertical-align: -2px; }
+
+/* Equipment as collapsed tiles (even rows), the selected one in full above them (Scouting, Care Packages). */
+.ct-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 700 19px/1.05 var(--hand); text-align: center; }
+.ct-skills { display: flex; justify-content: center; gap: 6px; margin-top: auto; font-size: 16px; line-height: 1; }
+.ct-skill { display: inline-flex; align-items: center; gap: 1px; }
+.ct-skill .ammo { height: 1.1em; }
+.sc-front { display: flex; flex-direction: column; align-items: center; padding: 10px 8px 8px; }
+.sc-taken { position: absolute; top: 4px; right: 4px; }
+.sc-taken .who-chip { font-size: 11px; padding: 1px 6px; }
+.card-detail {
+  justify-self: stretch; width: min(460px, 100%); margin: 0 auto; box-sizing: border-box; text-align: left;
+  padding: 12px 14px; border-radius: 12px; background: var(--paper); color: var(--ink); border: 2px solid var(--paper-dark);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); min-height: 92px;
+}
+.card-detail .cd-name { display: block; font: 700 26px/1.05 var(--hand); margin-bottom: 6px; }
+.card-detail .eq-abilities { font-size: 12.5px; }
+.card-detail.empty { background: rgba(10, 12, 16, 0.55); border: 2px dashed rgba(243, 227, 207, 0.25); box-shadow: none; display: grid; place-items: center; }
+.card-detail .cd-empty { margin: 0; color: #a89c86; font: 14px var(--type); text-align: center; }
+.card-detail.empty .cd-empty { color: #c9bca4; }
+.card-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+.card-tile {
+  flex: 0 0 calc((100% - (var(--per-row, 3) - 1) * 10px) / var(--per-row, 3)); max-width: 170px; height: 96px; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; padding: 10px 8px 8px; cursor: pointer;
+  border-radius: 12px; background: var(--paper); color: var(--ink); border: 2px solid var(--paper-dark);
+}
+.card-tile.picked { border-color: #3aa070; box-shadow: 0 0 0 3px #58e0a0; }
+.card-detail button.ink { background: #3a2a1a; color: #f0e2c0; border-color: #3a2a1a; min-height: 40px; font-weight: 600; }
+.card-detail button.ink:disabled { opacity: 0.4; }
+.card-detail .case-actions { margin-top: 8px; }
+.ct-name { font-size: 17px; overflow-wrap: anywhere; }

@@ -42,7 +42,7 @@ export function init() {
   gameConfig = loadConfig();
 
   // (For checking the board's notices from a test page: window.__ui.)
-  if (typeof window !== 'undefined') window.__ui = { eventShown, evidenceFound, equipmentFound, crafted };
+  if (typeof window !== 'undefined') window.__ui = { eventShown, evidenceFound, equipmentFound, crafted, openCrate };
   play = createPlay({
     config: gameConfig,
     // Obols, Exhaust, crafting, victims: words and numbers on the board (combatFx.js), toasts for the rest.

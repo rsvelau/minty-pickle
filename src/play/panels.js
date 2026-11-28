@@ -977,6 +977,22 @@ export function abilitiesHTML(card, use = null) {
 // The cards are dealt face down and turn over one after another; tap one, then
 // Take it. Taken cards stay in the row with the taker's colour.
 const scoutUI = { key: null, cards: [], pick: null };
+// Equipment shown as a collapsed tile (a row of them stays symmetrical) and, for
+// the one selected, in full above them (Scouting, Care Packages).
+function tileHTML(card) {
+  const icons = (card?.abilities ?? []).map((a) => {
+    const kind = a.kind ? DAMAGE_KINDS[a.kind] : null;
+    return `<span class="ct-skill" title="${esc(a.name)}">${kind ? kind.icon : '◯'}${a.limit === 'reload' ? ammoIcon(true) : ''}</span>`;
+  }).join('');
+  return `<b class="ct-name">${esc(card?.name ?? '')}</b><span class="ct-skills">${icons}</span>`;
+}
+function cardDetailHTML(card, extra = '') {
+  if (!card) return '<p class="cd-empty">Tap a card below to see it here.</p>';
+  return `<b class="cd-name">${esc(card.name)}</b>${abilitiesHTML(card)}${extra}`;
+}
+// How many tiles to a row so the rows stay even (5: three over two; 4: two over two).
+const perRow = (n) => (n <= 3 ? n : n === 4 ? 2 : 3);
+
 export function renderScouting() {
   const st = play.session.state;
   const sc = st?.scouting;
@@ -996,11 +1012,12 @@ export function renderScouting() {
     scoutUI.pick = null;
     // The story depends on how deadly tonight's monster is (its stars).
     $('#scoutStory').textContent = sc.story ?? SCOUTING_STORY[sc.stars ?? 1];
+    $('#scoutCards').style.setProperty('--per-row', perRow(all.length));
     $('#scoutCards').innerHTML = all.map((c, k) => {
       const card = EQUIPMENT_BY_ID[c.id];
       return `<button type="button" class="scout-card" data-k="${k}" style="--d:${0.25 + k * 0.18}s">` +
         `<span class="sc-face sc-back"><span class="sc-mark">✦</span><span class="sc-word">Equipment</span></span>` +
-        `<span class="sc-face sc-front"><b class="sc-name">${esc(card?.name ?? c.id)}</b>${card ? abilitiesHTML(card) : ''}<span class="sc-taken"></span></span></button>`;
+        `<span class="sc-face sc-front">${tileHTML(card)}<span class="sc-taken"></span></span></button>`;
     }).join('');
     scoutUI.cards = all.map((c) => c.id);
     $('#scoutCards').querySelectorAll('.scout-card').forEach((b) => { b.onclick = () => {
@@ -1023,9 +1040,14 @@ export function renderScouting() {
     b.classList.toggle('taken', !!who);
     b.classList.toggle('picked', scoutUI.pick === k && !who);
     b.disabled = !!who;
-    b.querySelector('.sc-taken').innerHTML = who ? `<span class="who-chip" style="background:${who.colour}">${esc(who.name)}</span> took this` : '';
+    b.querySelector('.sc-taken').innerHTML = who ? `<span class="who-chip" style="background:${who.colour}">${esc(who.name)}</span>` : '';
   });
   if (takenBy.has(scoutUI.pick)) scoutUI.pick = null;
+  // The selected card in full, above the row.
+  const sel = scoutUI.pick === null ? null : EQUIPMENT_BY_ID[scoutUI.cards[scoutUI.pick]];
+  const detail = $('#scoutDetail');
+  detail.innerHTML = cardDetailHTML(sel);
+  detail.classList.toggle('empty', !sel);
   const pl = st.players[st.cur];
   $('#scoutWho').innerHTML = `<span class="who-chip" style="background:${pl.colour}">${esc(pl.name)}</span> ` +
     (st.players.length === 1 ? 'choose one to take with you' : `choose one · ${sc.order.length - sc.at} still to choose`);
@@ -1291,7 +1313,8 @@ function mapEffectsHTML() {
 }
 
 // --- Care Package: the crate under the current player (game/carePackage.js). ---
-export function openCrate() { renderCrate(); showSheet('crateSheet'); }
+const crateUI = { pick: 0 };
+export function openCrate() { crateUI.pick = 0; renderCrate(); showSheet('crateSheet'); }
 export function renderCrate() {
   const st = play.session.state;
   const pl = st?.players?.[st.cur];
@@ -1299,15 +1322,18 @@ export function renderCrate() {
   const body = $('#crateBody');
   if (!crate) { body.innerHTML = '<p class="inv-empty">No Care Package here. Stand on one to open it.</p>'; return; }
   const mine = ['idle', 'slotting', 'choosing', 'asking'].includes(st.phase);
+  // The selected one in full on top (with Take), the rest as tiles below.
+  if (!(crateUI.pick >= 0 && crateUI.pick < crate.items.length)) crateUI.pick = 0;
+  const sel = EQUIPMENT_BY_ID[crate.items[crateUI.pick]];
   body.innerHTML = `<p class="crate-note">A military crate from a purple portal. <b style="color:${pl.colour}">${esc(pl.name)}</b> can take what they need; whatever is left stays for the others.</p>` +
-    `<div class="eq-list">${crate.items.map((id, k) => {
-      const card = EQUIPMENT_BY_ID[id];
-      return `<div class="eq-card"><b>${esc(card?.name ?? id)}</b>${card ? abilitiesHTML(card) : ''}` +
-        `<div class="case-actions"><button type="button" class="ink" data-take="${k}" ${mine ? '' : 'disabled'}>Take</button></div></div>`;
-    }).join('')}</div>`;
+    `<div class="card-detail">${cardDetailHTML(sel, `<div class="case-actions"><button type="button" class="ink" data-take="${crateUI.pick}" ${mine ? '' : 'disabled'}>Take the ${esc(sel?.name ?? '')}</button></div>`)}</div>` +
+    `<div class="card-tiles" style="--per-row:${perRow(crate.items.length)}">${crate.items.map((id, k) =>
+      `<button type="button" class="card-tile${k === crateUI.pick ? ' picked' : ''}" data-pick="${k}">${tileHTML(EQUIPMENT_BY_ID[id])}</button>`).join('')}</div>`;
+  body.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { crateUI.pick = Number(b.dataset.pick); renderCrate(); }; });
   body.querySelectorAll('[data-take]').forEach((b) => { b.onclick = () => {
     const r = play.session.dispatch({ type: 'crate', item: Number(b.dataset.take), seat: st.cur });
     if (!r.ok) { b.textContent = r.error; return; }
+    crateUI.pick = 0;
     if (crateAt(play.session.state, pl.pos)) renderCrate(); else hideSheet('crateSheet');
   }; });
 }

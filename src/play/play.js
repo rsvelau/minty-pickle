@@ -946,7 +946,7 @@ export function createPlay({
         d.crate.position.y = d.floor + 2.3 * (1 - f * f);
         d.crate.rotation.y = 0.35 + (1 - f) * 2;
       }
-      if (t > 4.2) { group.remove(d.portal); drops.splice(drops.indexOf(d), 1); }   // and a moment to look at it
+      if (t > 4.2) { group.remove(d.portal); drops.splice(drops.indexOf(d), 1); if (!drops.length) view.dropReturn = true; }   // and a moment to look at it; then back to whoever's up
     }
   }
 
@@ -1405,7 +1405,7 @@ export function createPlay({
   // The game-start camera move (app/intro.js) holds the follow camera off.
   function holdCamera(on) { view.hold = !!on; if (!on) view.pan = false; }
   function busy() {
-    return rolling() || !!view.watch || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
+    return rolling() || !!view.watch || !!view.dropReturn || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
       || (view.pan && !view.hold && group.visible);
   }
   function tick(_dt, t) {
@@ -1584,6 +1584,16 @@ export function createPlay({
       controls.target.add(tmp);
       camera.position.add(tmp);
       view.pan = true;
+      return;
+    }
+    // After a Care Package: back to whoever's turn it is (whether or not the camera follows them).
+    if (view.dropReturn && cur?.at) {
+      tmp.set(cur.at.x, 0, cur.at.z).sub(controls.target);
+      tmp.y = 0;
+      if (tmp.length() < 0.05) view.dropReturn = false;
+      tmp.multiplyScalar(Math.min(1, dt * 3));
+      controls.target.add(tmp);
+      camera.position.add(tmp);
       return;
     }
     // Camera visits a monster when it appears or moves (and stays while it
