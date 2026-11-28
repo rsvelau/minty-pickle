@@ -341,39 +341,92 @@ export function showCardNow(c) {
   $('#cardPopHint').textContent = (casebook && !stay ? 'Tap to continue · added to the Casebook' : 'Tap to continue') +
     (cardQueue.length ? ` · ${cardQueue.length} more` : '');
 }
-// Equipment found: a small card flies from the finder's pawn into the Skills
-// button, which pulses; a slim toast names it (tap it to look). No card to dismiss.
-let foundTimer = 0;
-export function equipmentFound(e) {
-  const card = EQUIPMENT_BY_ID[e.id];
-  const pl = e.player;
-  const btn = $('#hudInv');
+// A small card or chip flies from a space on the board into a dock button, which pulses.
+export function flyTo(cell, btnId, html, cls = '') {
+  const btn = $(`#${btnId}`);
   const to = btn?.getBoundingClientRect();
-  const from = pl ? screenOf(pl.pos) : null;
-  if (from && !from.behind && to) {
-    const el = document.createElement('div');
-    el.className = 'found-fly';
-    el.innerHTML = `<b>${esc(card?.name ?? '')}</b>`;
-    el.style.left = `${from.x}px`; el.style.top = `${from.y - 36}px`;
-    document.body.append(el);
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      el.classList.add('go');
-      el.style.left = `${to.left + to.width / 2}px`; el.style.top = `${to.top + to.height / 2}px`;
-    }));
-    setTimeout(() => { el.remove(); btn.classList.remove('got'); void btn.offsetWidth; btn.classList.add('got'); }, 750);
-  } else btn?.classList.add('got');
+  const from = cell === null || cell === undefined ? null : screenOf(cell);
+  const pulse = () => { if (!btn) return; btn.classList.remove('got'); void btn.offsetWidth; btn.classList.add('got'); };
+  if (!from || from.behind || !to) { pulse(); return; }
+  const el = document.createElement('div');
+  el.className = `found-fly ${cls}`;
+  el.innerHTML = html;
+  el.style.left = `${from.x}px`; el.style.top = `${from.y - 36}px`;
+  document.body.append(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    el.classList.add('go');
+    el.style.left = `${to.left + to.width / 2}px`; el.style.top = `${to.top + to.height / 2}px`;
+  }));
+  setTimeout(() => { el.remove(); pulse(); }, 750);
+}
+// A slim toast above the dock (tap: onTap). The latest one replaces the last.
+let noticeTimer = 0;
+export function notice(html, onTap = null, ms = 4200) {
   let t = $('#foundToast');
   if (!t) {
     t = document.createElement('button');
     t.id = 'foundToast'; t.type = 'button'; t.className = 'found-toast';
     document.body.append(t);
   }
-  t.innerHTML = `<span class="ft-chip" style="background:${pl?.colour ?? '#888'}">${esc(pl?.name ?? '')}</span> found <b>${esc(card?.name ?? '')}</b> <small>tap to look</small>`;
-  t.onclick = () => { t.hidden = true; openInventory(pl?.seat ?? play.state.cur, 'skills'); };
+  t.innerHTML = html;
+  t.onclick = () => { t.hidden = true; onTap?.(); };
   t.hidden = false;
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
-  clearTimeout(foundTimer);
-  foundTimer = setTimeout(() => { t.hidden = true; }, 4200);
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { t.hidden = true; }, ms);
+}
+const chipOf = (pl) => `<span class="ft-chip" style="background:${pl?.colour ?? '#888'}">${esc(pl?.name ?? '')}</span>`;
+
+// Equipment found: a small card flies from the finder's pawn into the Skills
+// button, which pulses; a slim toast names it (tap it to look). No card to dismiss.
+export function equipmentFound(e) {
+  const card = EQUIPMENT_BY_ID[e.id];
+  const pl = e.player;
+  flyTo(pl?.pos, 'hudInv', `<b>${esc(card?.name ?? '')}</b>`);
+  notice(`${chipOf(pl)} found <b>${esc(card?.name ?? '')}</b> <small>tap to look</small>`, () => openInventory(pl?.seat ?? play.state.cur, 'skills'));
+}
+// Evidence found (or the Lair at midnight, or the Attack card): it flies into the Case button.
+export function evidenceFound(e) {
+  const pl = e.player;
+  const label = evidenceLabel(e.kind, e.code);
+  const glyph = e.kind === 'attack' ? dmgIcon(e.code) : e.kind === 'lair' ? LAIR_GLYPH : OBS_GLYPH;
+  flyTo(e.cell ?? pl?.pos, 'hudCase', `${glyph} <b>${esc(label)}</b>`, 'evidence');
+  notice(`${e.midnight ? '<b>Midnight</b>: the Lair is' : `${chipOf(pl)} found evidence:`} <b>${glyph} ${esc(label)}</b> <small>tap for the Casebook</small>`, () => openCasebook('case'));
+}
+// Obolcraft: a toast (the board shows ✦ over whoever it was for).
+export function crafted(e) {
+  const r = RECIPE_BY_ID[e.recipe];
+  notice(`${chipOf(e.player)} crafted ${e.spent.map((t) => obolHTML(t)).join('')} <b>${esc(r?.text ?? '')}</b>`);
+  if (/Equipment card/i.test(r?.text ?? '')) flyTo(e.player?.pos, 'hudInv', '<b>✦ Equipment</b>');
+}
+
+// Events: a banner at the top that fades by itself (tap to read it all, tap
+// again to put it away). An Event with a choice shows only its choice card.
+let bannerTimer = 0;
+export function eventShown(e) {
+  const st = play.session.state;
+  if (st?.phase === 'eventing' && st.pendingEvent?.id === e.id) return;   // the choice card says it all
+  const card = eventCard(e.id);
+  if (!card) return;
+  const mindset = card.category === 'mindset';
+  const text = play.midnight() && card.afterMidnight ? card.afterMidnight : card.text;
+  let b = $('#eventBanner');
+  if (!b) {
+    b = document.createElement('button');
+    b.id = 'eventBanner'; b.type = 'button'; b.className = 'event-banner';
+    document.body.append(b);
+  }
+  b.innerHTML = `<span class="eb-kind">${chipOf(e.player)} ${mindset ? 'new Mindset' : `Event · ${esc(EVENT_CATEGORIES[card.category]?.label ?? '')}`}</span>` +
+    `<b class="eb-title">${esc(card.name)}</b><span class="eb-text">${esc(text)}</span>` +
+    `<small class="eb-more">${mindset ? 'Yours until another Mindset replaces it. ' : ''}tap to read</small>`;
+  b.classList.remove('open', 'show'); void b.offsetWidth; b.classList.add('show');
+  b.hidden = false;
+  const hideLater = (ms) => { clearTimeout(bannerTimer); bannerTimer = setTimeout(() => { b.hidden = true; }, ms); };
+  b.onclick = () => {
+    if (b.classList.toggle('open')) { clearTimeout(bannerTimer); b.querySelector('.eb-more').textContent = 'tap to close'; }
+    else b.hidden = true;
+  };
+  hideLater(6500);
 }
 export function hideCard() {
   $('#cardPop').hidden = true;

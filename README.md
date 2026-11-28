@@ -1109,6 +1109,14 @@ Skills and damage show where they happen instead of in a card to dismiss (src/pl
 - **Death's Door**: a red halo under the pawn, and a red edge on the screen while it's that player's turn.
 - **Equipment found**: a small card flies from the pawn into the Skills button, which pulses; a slim toast names
   it ("tap to look" opens that investigator's Skills). No card to dismiss.
+- **Events**: an Event with a choice shows only its choice card at the bottom (the board stays in view); one
+  without a choice is a banner at the top that fades after a few seconds (tap it to read it all, again to close).
+- **Evidence** (and the Attack card the first time something unseen strikes, and the Lair at midnight) flies into
+  the Case button with a toast ("tap for the Casebook"); the unseen strike itself is a damage blob on the pawn.
+- **Small things on the board**: an Obol rises over the pawn as "+1 ● Evidence" in its colour; an Exhausted die
+  as "⛓ −1 die" (purple); Obolcraft as "✦ Obolcraft" over whoever it was for, with a toast naming the recipe; an
+  Adze victim takes a damage blob, then "🛡 Saved", "Wounded" or "☠".
+Full-screen cards are left for the big moments: the monster rising, naming it, all the evidence in, the end.
 The full sentence for each of these is in the message feed.
 
 ### Skip to midnight

@@ -1071,9 +1071,13 @@ export function createPlay({
             onUsed();
           });
           break;
-        case 'obol':
+        case 'obol': {
+          // A coin's worth of words over the pawn: what kind of Obol (the bag count is in the feed).
+          const ob = OBOLS[e.obol];
+          cfx.label(() => view.actors[e.seat]?.at ?? null, ob ? `+1 ● ${ob.label}` : 'Nothing found', ob?.colour ?? '#8d8a84');
           onObol({ player: state.players[e.seat], type: e.obol, left: e.left });
           break;
+        }
         case 'equipUse': {
           // On the board: the blow (a lunge or a tracer) and its numbers (combatFx.js).
           const actor = view.actors[e.seat];
@@ -1121,6 +1125,11 @@ export function createPlay({
           view.shownFinds = Math.max(view.shownFinds, g()?.mystery?.found.length ?? 0);
           refreshDiscoveries();
           onAttack({ seat: e.seat, cell: e.cell, attack: e.attack });
+          {   // Something unseen strikes (an Attack Obol): the blob, the flinch, the injury's name.
+            const inj = g()?.players[e.seat]?.injuries?.[e.attack] ?? 0;
+            const tierName = e.outcome === 'injured' ? INJURY_TRACKS[e.attack]?.tiers[Math.max(0, inj - 1)]?.name : null;
+            cfx.hurt({ ...e, tierName }, () => view.actors[e.seat]?.at ?? null, null);
+          }
           onAttacked({ ...e, player: g()?.players[e.seat] });
           break;
         // Objectives (objectives/verbs.js): a word over the site as the pawn arrives.
@@ -1183,6 +1192,7 @@ export function createPlay({
         }
         case 'crafted':
           if (e.target !== null) placeAll(true); // brought back: stand them up beside their rescuer
+          cfx.label(() => view.actors[e.target ?? e.seat]?.at ?? null, '✦ Obolcraft', '#ffd24a');
           onCraft({ ...e, player: state.players[e.seat], targetPlayer: e.target === null ? null : state.players[e.target] });
           break;
         case 'npcs':
@@ -1192,13 +1202,23 @@ export function createPlay({
           const fx = () => {
             const n = view.npcs.get(e.npc);
             if (n && e.outcome === 'killed') n.fig.userData.setDead(true);
+            // Over the victim: the numbers, then what came of it.
+            if (n) {
+              const at = () => n.fig.position;
+              cfx.blob(at, { blocked: Math.min(e.amount ?? 0, e.defense ?? 0), through: e.outcome === 'saved' ? 0 : Math.max(0, (e.amount ?? 0) - (e.defense ?? 0)), colour: '#ff5a4a' });
+              const word = { saved: ['🛡 Saved', '#b9c6d3'], wounded: ['Wounded', '#f0b040'], killed: ['☠', '#ff4040'] }[e.outcome];
+              if (word) cfx.label(at, word[0], word[1], { delay: 0.35, lift: 0.42 });
+            }
             onNpc({ ...e, npc: g()?.npcs?.find((v) => v.id === e.npc), defenderPlayer: e.defender === null ? null : g()?.players[e.defender] });
           };
           if (view.lastStrike && !view.lastStrike.done) view.lastStrike.fx.push(fx); else fx();
           break;
         }
         case 'exhausted': {
-          const fx = () => onExhaust({ ...e, player: g()?.players[e.seat] });
+          const fx = () => {
+            cfx.label(() => view.actors[e.seat]?.at ?? null, `⛓ −${e.dice.length} ${e.dice.length === 1 ? 'die' : 'dice'}`, '#c78aff', { delay: 0.5, lift: 0.3 });
+            onExhaust({ ...e, player: g()?.players[e.seat] });
+          };
           if (view.lastStrike && !view.lastStrike.done) view.lastStrike.fx.push(fx); else fx();
           break;
         }

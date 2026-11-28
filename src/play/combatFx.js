@@ -167,5 +167,7 @@ export function createCombatFx(group) {
   const busy = () => blobs.length > 0 || lines.length > 0 || moves.size > 0;
   let frozen = false;   // (for checking: hold every effect where it is)
   const freeze = (on) => { frozen = !!on; };
-  return { skillUsed, hurt, pawnOffset, halo, tick: (dt) => { if (!frozen) tick(dt); }, busy, freeze };
+  // A short word or two rising over someone (an Obol earned, a die exhausted...).
+  const label = (anchor, text, colour, opts = {}) => float(anchor, [{ text, colour }], { size: 56, lift: 0.55, ...opts });
+  return { skillUsed, hurt, label, blob: damageBlob, pawnOffset, halo, tick: (dt) => { if (!frozen) tick(dt); }, busy, freeze };
 }

@@ -9,7 +9,7 @@ import { defenseLeft, defenseValue } from '../game/combat.js';
 import { WATER_Y, grid, ui } from '../app/config.js';
 import { toast } from '../app/files.js';
 import { $ } from '../app/dom.js';
-import { openCrate, renderCrate, craftUI, dmgIcon, hitText, injuryPips, markCaseNew, obolHTML, renderAsk, renderSacrifice, renderCasebook, renderIntent, renderInventory, renderTeam, renderSkillBadge, openStrike, renderScouting, renderRevealSheet, showCard, showObol, renderEventChoice, equipmentFound } from './panels.js';
+import { openCrate, renderCrate, craftUI, dmgIcon, hitText, injuryPips, markCaseNew, obolHTML, renderAsk, renderSacrifice, renderCasebook, renderIntent, renderInventory, renderTeam, renderSkillBadge, openStrike, renderScouting, renderRevealSheet, showCard, showObol, renderEventChoice, equipmentFound, evidenceFound, crafted, eventShown } from './panels.js';
 import { objectiveLive } from '../game/objectives/scripts.js';
 import { memorialsLive, memorialCells } from '../game/objectives/verbs.js';
 import { feedUpdate, feedReset } from './feed.js';
@@ -41,31 +41,29 @@ export function init() {
   projTmp = new THREE.Vector3();
   gameConfig = loadConfig();
 
+  // (For checking the board's notices from a test page: window.__ui.)
+  if (typeof window !== 'undefined') window.__ui = { eventShown, evidenceFound, equipmentFound, crafted };
   play = createPlay({
     config: gameConfig,
-    onObol: (draw) => showObol(draw),
+    // Obols, Exhaust, crafting, victims: words and numbers on the board (combatFx.js), toasts for the rest.
+    onObol: () => {},
     // A monster appears: say so (the camera goes to look at it).
     onMonster: ({ kind, cell }) => {
       const { x, y } = grid.coords(cell);
       toast(`The ${monsterDef(kind)?.label ?? 'monster'} has appeared at ${cellLabel(x, y)}.`);
     },
-    onEvidence: (e) => {
-      showCard({ kind: e.kind, code: e.code, sub: e.midnight ? 'At midnight the Lair reveals itself · added to the Casebook' : `Found by ${e.player?.name ?? ''} · added to the Casebook` });
-      markCaseNew();
-    },
-    onAttacked: (e) => {
-      showCard({ kind: 'attack', code: e.attack, amount: e.amount, first: e.first, sub: hitText({ ...e, source: 'Something unseen' }) });
-      if (e.first) markCaseNew();
-    },
+    // Evidence flies into the Case button; the unseen attack is a blob on the pawn (and, the first time, its card flies to the Case).
+    onEvidence: (e) => { evidenceFound(e); markCaseNew(); },
+    onAttacked: (e) => { if (e.first) { evidenceFound({ ...e, kind: 'attack', code: e.attack }); markCaseNew(); } },
     onNamed: (e) => showCard({ kind: 'named', monster: e.monster, correct: e.correct }),
     // Damage and skills show on the board (combatFx.js: blobs, lunges, tracers); the feed has the words.
     onDamage: () => {},
     onIntent: () => renderIntent(),
     // The end of the game: the window asking about another round (gameShell.js showGameEnd).
     onGameOver: () => window.dispatchEvent(new Event('game-end')),
-    onNpc: (e) => showCard({ kind: 'npc', e }),
-    onExhaust: (e) => showCard({ kind: 'exhaust', e }),
-    onCraft: (e) => { craftUI.recipe = null; showCard({ kind: 'craft', e }); },
+    onNpc: () => {},
+    onExhaust: () => {},
+    onCraft: (e) => { craftUI.recipe = null; crafted(e); },
     onReset: () => { feedReset(); botsReset(); watchReset(); },
     // A Care Package falls: every camera turns to look at the purple portal.
     onCarePackage: (e) => {
@@ -75,8 +73,8 @@ export function init() {
     // The current player reaches a crate: open it.
     onCrateHere: (e) => { if (e.seat === play.session.state?.cur) openCrate(); },
     onNightWarning: (e) => toast(`The night is closing in: ${e.left} turns left.`),
-    // Equipment found: it flies into the Skills button (no card to dismiss); Events still show their card.
-    onCard: (e) => (e.deck === 'events' ? showCard({ kind: 'event', e }) : equipmentFound(e)),
+    // Equipment found flies into the Skills button; an Event is a banner (or, with a choice, just its choice card).
+    onCard: (e) => (e.deck === 'events' ? eventShown(e) : equipmentFound(e)),
     onEquip: () => {},
     onSacrifice: (e) => showCard({ kind: 'sacrifice', e }),
     onEscaped: (e) => showCard({ kind: 'escaped', e }),
