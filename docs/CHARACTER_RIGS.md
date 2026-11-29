@@ -292,12 +292,16 @@ Compression: Meshopt (not Draco, which slows skinned-model loading on phones). T
 
 ## Investigators
 
-Models built on the shared investigator skeleton and clips (`make_rig.py` investigator plan). Each is a separate
+Models built on the shared investigator skeleton and clips (`make_rig.py` investigator plan). Each rig is built
+at its figure's height (same bones, same clips, hip moves scaled); the meshes are modelled at 1.78 m and scaled. Each is a separate
 .glb in `public/models/investigators/`; the game decides which one a player gets.
 
 | Date | Name | File | Triangles | .glb | Notes |
 |---|---|---|---|---|---|
 | 2026-11-29 | Grunge (late 20s, red flannel, long hair) | `investigators/grunge.glb` | 2,096 | 304 KB | 1.78 m; `tools/blender/make_grunge.py` builds it, source `tools/blender/models/investigator_grunge.blend`; test clips from `make_test_anims.py`; no shadow stand-in (the body casts); renders in `tools/blender/renders/grunge/`. `check_model.py`: 80 pass, 0 warn, 0 fail. |
+| 2026-11-29 | Dylan (preppy-urban: maroon university crewneck, open charcoal puffer, baggy jeans, curly taper) | `investigators/dylan.glb` | 1,996 | 299 KB | 1.83 m; built by `tools/blender/make_investigators.py` on `investigator_kit.py`; source `tools/blender/models/investigator_dylan.blend`; renders in `tools/blender/renders/dylan/`. `check_model.py`: 80 pass, 0 warn, 0 fail. |
+| 2026-11-29 | Monica (90s R&B fly girl: long-sleeve purple crop top, gold hoops and choker, high ponytail, cargo pants, combat boots) | `investigators/monica.glb` | 2,096 | 302 KB | 1.65 m; same script; source `investigator_monica.blend`; renders in `tools/blender/renders/monica/`. 80 pass, 0 warn, 0 fail. |
+| 2026-11-29 | Susan (girl next door: curly brown hair with a headband, green cable-knit over a blouse collar, mom jeans, canvas sneakers) | `investigators/susan.glb` | 1,872 | 294 KB | 1.67 m; same script; source `investigator_susan.blend`; renders in `tools/blender/renders/susan/`. 80 pass, 0 warn, 0 fail. |
 
 ## Open questions
 - Do the four investigators look different (different meshes on the shared rig), or one figure in four
