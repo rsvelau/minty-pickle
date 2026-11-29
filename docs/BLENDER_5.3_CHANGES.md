@@ -40,4 +40,6 @@ measured on the phone, not in Blender.
 ## Still to do
 
 - The loader's remaining pieces (CHARACTER_RIGS.md, section 7, step 1: "Not yet").
-- Real models: the placeholder investigator is only a stand-in.
+- Real models: the placeholder investigator is only a stand-in. Its clips now hold rough procedural test
+  motion (`tools/blender/make_test_anims.py`), enough to see the pipeline working end to end; real
+  animation replaces it. `public/models/placeholder-investigator.glb` is ready, but not yet in `manifest.json`.

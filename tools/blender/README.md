@@ -8,6 +8,7 @@ Scripts that keep models inside the rules in `../../docs/`. Blender is at
 | `gltf_settings.py` | done | The glTF export settings for figures (`FIGURE`) and props (`PROP`); `export_figure()`, `export_prop()`, `add_collection_exporter()`. |
 | `verify_export.py` | done | Builds a tiny contract figure, exports it with `gltf_settings.py`, reads the .glb back and checks 18 rules. Run after any Blender upgrade. Writes only to a temp folder. |
 | `make_rig.py` | done | Builds a contract rig: skeleton, bone collections, sockets, leg IK, clip Actions, `stride`/`events`; optionally a placeholder body and a Collection Exporter. Plans: `investigator`, `biped`, `quadruped`, `floater`, `many_legged` (Ushi-Oni), `rigid` (Poltergeist). |
+| `make_test_anims.py` | done | Keys rough procedural motion into every clip of a `make_rig.py` rig (`investigator`, `biped`), keeping clip lengths and `events` hit times; deform bones only, loops closed, Walk/Run in place. Placeholder motion so the game's pipeline can be seen working, not art. Mutes the leg IK (the clips are FK). Made `tests/fixtures/placeholder-investigator.glb`. |
 | `check_model.py` | done | Checks a figure or prop against both docs (about 60–80 rules) and prints PASS / WARN / FAIL; exits 1 on any FAIL. Also exports to a temp file to measure the real .glb size. |
 
 ## Check a model
@@ -84,6 +85,28 @@ import make_rig
 rig = make_rig.build("biped", name="werewolf", height=2.2, clips=["Swoop"])
 make_rig.report(rig)
 ```
+
+## Test animations for the placeholder
+
+Builds the placeholder investigator, keys test motion into all 15 clips and exports it (this is how
+`tests/fixtures/placeholder-investigator.glb` and `public/models/placeholder-investigator.glb` were made):
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python "<repo>\tools\blender\make_test_anims.py" -- --plan investigator --name investigator --placeholder --blend "<your models folder>\investigator\placeholder.blend" --glb "<repo>\tests\fixtures\placeholder-investigator.glb"
+```
+
+On a rig you already saved: `blender --background <file>.blend --python make_test_anims.py -- --blend <out>.blend --glb <out>.glb`.
+Options: `--plan investigator|biped` (build a fresh rig first; also `--name`, `--height`, `--clips`, `--placeholder`)
+· `--blend` · `--glb` (exported with `gltf_settings.export_figure()`). Inside Blender: `make_test_anims.animate(rig)`.
+
+What the clips do: Idle breathes, shifts weight and looks around; Walk (±25° thighs, 2 cm bob) and Run (±40°,
+10° lean, arm pump) step in place; the investigator holds the flashlight forward in the left hand in Idle, Walk and
+Run; each attack's strike pose lands on its `hit` time; Hit snaps back; Death buckles and falls backwards flat
+(hips down 0.75 m, −90° on X), arms splayed. Biped monsters also sway the tail and jaw, and a card ability gets a
+generic lunge forward. Hip moves scale with the rig's height.
+
+Tested 2026-11-29 on Blender 5.3.0: the investigator passes `check_model.py` (82 pass, 0 warn, 0 fail), .glb 250 KB;
+a 2.2 m biped werewolf with a `Swoop` ability passes too (66 pass).
 
 ## Run the export verification
 
