@@ -191,7 +191,7 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
 - **Monster abilities added with them**: the Skinwalker's **Curseblood Ritual** counts (shown on its row as
   Ritual n/3); the 3rd sets off a Global Attack (10) and the count starts over. The White Lady's **Regret**
   is an Area Attack on every player inside her building (outside a building: everyone indoors); its Unblock
-  waits for Infatuation's Block. The Banshee's **Swoop** lands beside the nearest player before it attacks.
+  waits for Infatuation's Block. The Banshee's **Swoop** lands beside the nearest player before it attacks (no discard undoes it now).
 - Effects on the monster last until it has acted at the end of the round: toughness down, Bind / Gaffe
   (−5 movement), Choke (immobilized; needs twice its action roll), Seal (attack halved), Blind (next attack
   rolls 1), Powerful Flashlight (damage dice above 3 count as 3), Stock Strike (+3 to the next attack on it).
@@ -261,12 +261,13 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   Destroy Anchors…) is played at the table and marked in the Casebook (**Objective achieved**); until then,
   destroying the monster only sends it back to its Lair at full health. Once achieved, a monster with health
   must still be destroyed one more time; one with ∞ health is beaten by the objective alone.
-- **Discard weaknesses** (the purple ∞ on some monster cards): three are offered **at the moment**: when a
-  Banshee's Swoop hurts you (Silver), a Strigoi's Exhaust takes a die (Holy) or a Shadow People attack hurts
-  you (Fire), and you carry Equipment with a skill of that element, the game waits for you: **Discard it** and
+- **Discard weaknesses** (the purple ∞ on some monster cards): two are offered **at the moment**: when a
+  Strigoi's Exhaust takes a die (Holy) or a Shadow People attack hurts you (Fire), and you carry Equipment with a skill of that element, the game waits for you: **Discard it** and
   that hit is undone (injuries, a death, the exhausted die, the defense it wore), or **Keep it**. A hit that
   would kill leaves you down until you answer. Moving when it happens, you stop and pick a way on after. The
-  rest are discarded from Skills → By item any time on your turn: **Discard Crystal & no light for ⌛** (Shadow
+  rest are discarded from the Skills sheet (both views, at the top) any time on your turn: **Discard Silver**
+  (Banshee) pulls her down off her roof onto your space at once, grounded (in Close range) until she Perches
+  again; **Discard Crystal & no light for ⌛** (Shadow
   People) keeps lit spaces safe from Umbral Stab until your next turn; **keep candle lit** is resolved at the
   table. One limit: Drain exhausts your defense die before it attacks, so undoing the Exhaust gives the die
   back but not to that attack.
@@ -1073,7 +1074,8 @@ then). Wendigo: Feed lures everyone within 4 by the same die, then Consumes ever
 heals all that got through; Regeneration heals 4 at the end of its turn, off until a Consume lands (or for
 good). Ushi-Oni: Abduct's 🎲🎲 attack Seizes whoever it hurts (Death's Door, can't move; damage through its
 toughness or a weakness hit frees them); at the end of its turn it heads 10 toward its Lair through walls
-(salt stops it), carrying them, and kills them there at the end of the round. Banshee: Perch at the end of
+(salt stops it), carrying them, and kills them there at the end of the round. Banshee: she rises onto the
+rooftop over her Lair (its building, or the nearest roof to it); Perch at the end of
 her turn, to the rooftop (a building floor or a premade building, not fences, wrecks or towers) nearest the
 player closest to the heirloom; on a roof she's out of Close range; Keen only reaches outdoor spaces; the
 heirloom (a signed ring) is picked up at the Funeral Parlor and set down from Team (Set down); brought to

@@ -820,7 +820,8 @@ function renderInventoryTab(s, pl, body) {
   const viewSeg = `<div class="seg skill-view" role="group" aria-label="Order">` +
     `<button type="button" data-view="ready" class="${inv.view === 'ready' ? 'on' : ''}">Ready first</button>` +
     `<button type="button" data-view="items" class="${inv.view === 'items' ? 'on' : ''}">By item</button></div>`;
-  if (inv.view === 'ready') body.innerHTML = viewSeg + readySkillsHTML(pl);
+  // (Weakness discards in both views: they used to show only in By item.)
+  if (inv.view === 'ready') body.innerHTML = viewSeg + (mine ? discardHTML(pl) : '') + readySkillsHTML(pl);
   else {
     const status = statusByKey(pl);
     body.innerHTML = viewSeg + `<div class="eq-list">${items.map((e, i) => {

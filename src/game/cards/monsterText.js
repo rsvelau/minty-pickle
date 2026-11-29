@@ -96,7 +96,7 @@ export const MONSTER_TEXT = {
       Keen: '{area} Everyone outdoors within 5 spaces takes 🎲🎲.',
       Swoop: 'Lands beside the nearest player and attacks for 5.',
     },
-    track: ['Grounded until it Perches again', 'Grounded until it Perches again', 'Discard Silver: no damage from a Swoop'],
+    track: ['Grounded until it Perches again', 'Grounded until it Perches again', 'Discard Silver: she drops to the ground on your space, at once (grounded until she Perches again)'],
   },
   'ushi-oni': {
     rules: [

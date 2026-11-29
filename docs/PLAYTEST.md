@@ -459,3 +459,9 @@ used or something much nearer turns up. Before midnight, 4 players, 30-40 games:
 Banshee 85, Ushi-Oni 85, Redcap 50, Poltergeist 97, White Lady 92, Strigoi 87, Adze 90, Shadow People 75
 (about 82% on average, was about 74%). Better-scouted teams come into the night better armed: the Poltergeist,
 White Lady and Adze are at 90% or more again.
+
+## Banshee: rises on a rooftop, Discard Silver pulls her down (Nov 29)
+She rises onto the rooftop over her Lair. Discard Silver is now played on your turn (no longer a Swoop
+reaction): she drops onto your space at once, grounded until she Perches. Expert bots use it (about 2 in 3
+games) when they hold another weapon and a free die. 4 investigators, 200 games, expert bots: 90.5% before,
+91.5% after (within noise).

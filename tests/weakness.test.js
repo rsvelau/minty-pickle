@@ -2,13 +2,14 @@
 // reset, White Lady's Trigger Regret, and the discards offered at the moment:
 // Banshee (Silver, Swoop), Strigoi (Holy, Exhaust), Shadow People (Fire, any
 // attack; Crystal, no light).
+import { discardOptions } from '../src/game/equipmentPlay.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
 import { armMonster } from '../src/game/equipmentPlay.js';
-import { executeIntent, parseAbility, onPlayerEnters } from '../src/game/monsterTurn.js';
+import { executeIntent, parseAbility, onPlayerEnters, riseOnRoof } from '../src/game/monsterTurn.js';
 import { MONSTER_BY_ID } from '../src/game/cards/monsters.js';
 
 // A street along row 5 (van at the east end) and a building (x 5-7, y 2-4)
@@ -96,7 +97,7 @@ test('Regret on her own turn: an Area Attack on everyone inside her building', (
   assert.deepEqual(ev.filter((e) => e.type === 'damage').map((e) => e.seat), [0]);
 });
 
-test('Swoop lands beside the nearest player; holding Silver, they may discard it and the damage is undone', () => {
+test('Swoop lands beside the nearest player, then she Perches; Silver is no longer a reaction', () => {
   const s = setup('banshee');
   s.give(s.pl, ['heavy-silver-chain']);
   const ev = s.turn('Swoop');
@@ -104,35 +105,20 @@ test('Swoop lands beside the nearest player; holding Silver, they may discard it
   assert.equal(Math.abs(s.g.coords(landed).x - 10) + Math.abs(s.g.coords(landed).y - 5), 1, 'landed next to P1');
   assert.ok(s.monster.perched, 'then back up on a rooftop (Perch)');
   assert.equal(s.pl.injuries.P, 1);
-  assert.equal(s.state.reactions.length, 1);
-  assert.match(s.act({ type: 'roll' }).error, /waiting for P1/);
-  assert.match(s.act({ type: 'react', yes: true }, 1).error, /P1 decides/);
-  assert.ok(s.act({ type: 'react', yes: true }, 0).ok);
-  assert.deepEqual(s.pl.injuries, { P: 0, M: 0, S: 0 });
-  assert.equal(s.pl.inventory.equipment.length, 0);
-  assert.ok(s.act({ type: 'roll' }).ok, 'play goes on');
+  assert.ok(!s.state.reactions?.length, 'nothing to answer');
 });
 
-test('a Swoop that would kill: down until they answer; keeping the item, they die', () => {
+test('Banshee: discard Silver on your turn and she drops to the ground on your space at once', () => {
   const s = setup('banshee');
   s.give(s.pl, ['heavy-silver-chain']);
-  s.pl.injuries = { P: 3, M: 0, S: 0 };
-  s.turn('Swoop');
-  assert.ok(s.pl.dying && !s.pl.dead);
-  assert.ok(s.act({ type: 'react', yes: false }, 0).ok);
-  assert.ok(s.pl.dead);
-  assert.equal(s.pl.inventory.equipment.length, 1);
-});
-
-test('no Silver, or a blocked Swoop: nothing to ask', () => {
-  const s = setup('banshee');
-  s.turn('Swoop');
-  assert.ok(!s.state.reactions?.length);
-  const t = setup('banshee');
-  t.give(t.pl, ['heavy-silver-chain']);
-  t.pl.defense = [{ v: 6 }];
-  t.turn('Swoop');
-  assert.ok(!t.state.reactions?.length);
+  s.monster.pos = s.g.index(6, 3);
+  s.monster.perched = true;
+  const opts = discardOptions(s.state, s.pl);
+  assert.equal(opts.length, 1);
+  assert.ok(s.act({ type: 'discard', item: opts[0].item, track: opts[0].track, monster: opts[0].monster }, 0).ok);
+  assert.equal(s.monster.pos, s.pl.pos);
+  assert.equal(s.monster.perched, false, 'grounded: in Close range');
+  assert.equal(s.pl.inventory.equipment.length, 0);
 });
 
 test('Strigoi: discard Holy and the Exhaust is undone (the die is back)', () => {
@@ -232,4 +218,17 @@ test('Run Down: no one in the path, no one hurt', () => {
   s.turn('Run Down');
   assert.equal(s.monster.pos, s.g.index(6, 5));
   assert.equal(s.pl.injuries.P + s.mate.injuries.P, 0);
+});
+
+test('the Banshee rises onto the rooftop over her Lair (the nearest roof to an outdoor Lair)', () => {
+  const s = setup('banshee');
+  s.monster.pos = s.g.index(9, 5);                    // a street: her Lair outdoors
+  s.monster.perched = false;
+  assert.ok(riseOnRoof(s.state, s.board, s.monster));
+  const { x } = s.g.coords(s.monster.pos);
+  assert.equal(s.g.cells[s.monster.pos].area, 'indoor');
+  assert.equal(x, 7, 'the nearest building’s roof');
+  assert.ok(s.monster.perched);
+  const w = setup('werewolf');
+  assert.ok(!riseOnRoof(w.state, w.board, w.monster), 'only monsters that Perch');
 });

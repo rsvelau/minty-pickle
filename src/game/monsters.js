@@ -28,7 +28,7 @@
 // board's movement rules, the nearest player, light levels.
 import { cellLabel } from '../core/state.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
-import { declareIntent, executeIntent, setupVictims, fourPlayers } from './monsterTurn.js';
+import { declareIntent, executeIntent, setupVictims, fourPlayers, riseOnRoof } from './monsterTurn.js';
 import { alive } from './combat.js';
 import { armMonster } from './equipmentPlay.js';
 
@@ -139,9 +139,11 @@ export function spawnMonsters(state, board, events, random, log) {
   if (big.hp && monster.hp !== null) monster.hp = monster.maxHp = big.hp;
   // The Adze played solo: the cocoon has no toughness at all.
   if (kind === 'adze' && (state.config.players ?? state.players.length) === 1) monster.tough = 0;
+  // The Banshee rises onto the rooftop over her Lair (monsterTurn.js riseOnRoof).
+  const roof = riseOnRoof(state, board, monster);
   state.monsters.push(monster);
-  log(state, `Something stirs at ${label(board, cell)}.`);
-  events.push({ type: 'monsterSpawn', id: monster.id, kind: monster.kind, cell });
+  log(state, roof ? `Something rises onto the rooftop at ${label(board, monster.pos)}.` : `Something stirs at ${label(board, cell)}.`);
+  events.push({ type: 'monsterSpawn', id: monster.id, kind: monster.kind, cell: monster.pos });
   // Card monsters declare their first action straight away.
   if (MONSTER_BY_ID[kind]?.actsBy === 'swarm') {
     setupVictims(state, board, monster, context(state, board, random, log), events);

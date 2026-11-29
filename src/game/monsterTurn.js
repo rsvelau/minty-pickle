@@ -1238,6 +1238,23 @@ function perch(state, board, monster, card, ctx, events) {
   ctx.log(state, `The ${card.name} perches on a rooftop at ${label(board, best)}, near ${who.name}${h >= 0 ? ', closest to the heirloom' : ''}.`);
 }
 
+// Rising (Banshee): a monster that Perches rises onto the rooftop over its Lair
+// (the Lair's own building, or the nearest roof to it), out of Close range.
+export function riseOnRoof(state, board, monster) {
+  const card = MONSTER_BY_ID[monster.kind];
+  if (!card?.abilities.some((a) => a.name === 'Perch')) return false;
+  const g = board.grid;
+  let best = isRooftop(g.cells[monster.pos]) ? monster.pos : -1;
+  if (best < 0) {
+    let bd = Infinity;
+    g.cells.forEach((c, i) => { if (isRooftop(c)) { const d = gridDist(board, monster.pos, i); if (d < bd) { bd = d; best = i; } } });
+  }
+  if (best < 0) return false;
+  monster.pos = best;
+  monster.perched = true;
+  return true;
+}
+
 // End of the monster's turn: its constant rules that act then.
 //   Death Gaze (Barghest): an attack of 10 on everyone it can see.
 //   Perch (Banshee): back up to a rooftop (out of Close range there).

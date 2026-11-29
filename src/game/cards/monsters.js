@@ -121,7 +121,7 @@ export const MONSTER_CARDS = [
     note: 'While on rooftops, Banshee is outside Close range.',
     objective: 'Kill: wear its health down to 0. Side objective: from 3 rounds after she rises, bring the heirloom to the Unmarked Grave in the cemetery, and she is defeated at once.',
     weakness: ['iron', 'silver'], immune: [],
-    weaknessTrack: [{ hits: 1, text: 'Grounded until next Perch' }, { hits: 3, text: 'Grounded until next Perch' }, { hits: null, text: 'Discard Silver to avoid Swoop damage', react: 'Swoop' }],
+    weaknessTrack: [{ hits: 1, text: 'Grounded until next Perch' }, { hits: 3, text: 'Grounded until next Perch' }, { hits: null, text: 'Discard Silver to pull her down to your space', pull: true }],
     abilities: [
       A('none', 'Perch', 'Persistent', 'Move to the rooftop nearest the player closest to the heirloom'),
       A('mental', 'Keen', '1-4', 'Area Attack (2 dice, R5). Only affects outdoor spaces'),

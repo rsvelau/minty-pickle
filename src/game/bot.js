@@ -27,7 +27,7 @@ import { scriptOf, mapSites, knownMonster } from './objectives/scripts.js';
 import { RANGE, cellRange, DEATHS_DOOR } from './cards/injuries.js';
 import { sixToSpend, memorialCells, wayOutOpen, graveOpen } from './objectives/verbs.js';
 import { matchesEvidence } from './mystery.js';
-import { toughnessOf, targetsFor } from './equipmentPlay.js';
+import { toughnessOf, targetsFor, discardOptions } from './equipmentPlay.js';
 import { wouldHit } from './monsterTurn.js';
 import { checkRequirement } from './cards/requirements.js';
 
@@ -379,6 +379,19 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (expert && six >= 0 && !(sc6(pl))) {
           const quick = reloads.find((e) => { const of = e.a.of; return of.fx?.dmg !== undefined && targetsFor(state, board, pl, of).length > 0; });
           if (quick) return { ...quick.action, dice: [six] };
+        }
+        // Banshee up on a roof (out of Close range): with a free die and another
+        // weapon to hit her with, give up the least useful Silver to pull her down here.
+        const perched = state.monsters.find((m) => m.perched);
+        if (expert && perched && !Object.values(pl.injuries ?? {}).some((v) => v >= DEATHS_DOOR) && memo.pulled !== state.turn) {
+          const pulls = discardOptions(state, pl).filter((o) => MONSTER_BY_ID[perched.kind]?.weaknessTrack[o.track]?.pull);
+          const freeDie = state.pool.some((d, n) => !d.spent && !state.slots.includes(n) && !state.defSlots.includes(n));
+          const weapons = pl.inventory.equipment.map((it, i) => ({ i, v: itemValue(it.id, perched) })).filter((w) => w.v > 0);
+          const give = pulls.map((o) => ({ o, v: itemValue(pl.inventory.equipment[o.item].id, perched) })).sort((a, b) => a.v - b.v)[0];
+          if (give && freeDie && weapons.some((w) => w.i !== give.o.item)) {
+            memo.pulled = state.turn;
+            return { type: 'discard', item: give.o.item, track: give.o.track, monster: give.o.monster, seat: state.cur };
+          }
         }
         if (expert) {
           // At Death's Door with somewhere safe to run: only an attack that finishes the monster beats running.

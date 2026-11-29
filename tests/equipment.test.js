@@ -168,9 +168,12 @@ test('discarding an item of the right element for an ∞ weakness effect', () =>
   assert.ok(r.ok, r.error);
   assert.deepEqual(s.pl.inventory.equipment.map((e) => e.id), ['kitchen-knife']);
   assert.equal(s.state.flags.noLight.seat, s.pl.seat, 'lit spaces are safe for now');
-  // The Banshee's Silver discard isn't offered here: it comes up when a Swoop lands (reactions.test.js).
+  // The Banshee's Silver discard: played on your turn, it pulls her down to your space.
   const b = setup('banshee', { items: ['heavy-silver-chain'] });
-  assert.ok(!applyAction(b.state, b.board, { type: 'discard', item: 0, track: 2, monster: 'm1' }).ok);
+  b.monster.perched = true;
+  assert.ok(applyAction(b.state, b.board, { type: 'discard', item: 0, track: 2, monster: 'm1' }).ok);
+  assert.equal(b.monster.pos, b.pl.pos);
+  assert.equal(b.monster.perched, false);
 });
 
 test('each skill once a turn per card; a second copy of the card has its own', () => {

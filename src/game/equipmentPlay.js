@@ -608,11 +608,21 @@ export function discardForWeakness(state, pl, action, ctx, events) {
   const opt = discardOptions(state, pl).find((o) => o.item === (action.item | 0) && o.track === (action.track | 0) && o.monster === action.monster);
   if (!opt) return 'that card can’t be discarded for this';
   const [item] = pl.inventory.equipment.splice(opt.item, 1);
-  const mcard = MONSTER_BY_ID[state.monsters.find((m) => m.id === opt.monster).kind];
-  const played = /no light for ⌛/i.test(opt.text);
-  if (played) (state.flags ??= {}).noLight = { seat: pl.seat, round: state.round };
+  const monster = state.monsters.find((m) => m.id === opt.monster);
+  const mcard = MONSTER_BY_ID[monster.kind];
+  const entry = mcard.weaknessTrack[opt.track];
+  const noLight = /no light for ⌛/i.test(opt.text);
+  if (noLight) (state.flags ??= {}).noLight = { seat: pl.seat, round: state.round };
+  // Discard Silver (Banshee): she is pulled down to the ground on your space, at once.
+  if (entry?.pull) {
+    if (monster.pos !== pl.pos) events.push({ type: 'monsterTeleport', id: monster.id, from: monster.pos, to: pl.pos });
+    monster.pos = pl.pos;
+    monster.perched = false;
+  }
   ctx.log(state, `${pl.name} discards the ${EQUIPMENT_BY_ID[item.id].name} against the ${mcard.name}: ${opt.text}.` +
-    (played ? ' Lit spaces are safe from it until their next turn.' : ' (Resolve its effect at the table.)'));
+    (noLight ? ' Lit spaces are safe from it until their next turn.'
+      : entry?.pull ? ` The ${mcard.name} is dragged down to the ground on ${pl.name}’s space, within reach, until she Perches again.`
+        : ' (Resolve its effect at the table.)'));
   events.push({ type: 'weaknessDiscard', seat: pl.seat, item: item.id, text: opt.text });
   return null;
 }
