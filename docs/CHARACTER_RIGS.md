@@ -151,6 +151,7 @@ count down). `root` stays at the origin and is never animated (the game moves th
 | Plan | Monsters | Notes |
 |---|---|---|
 | Biped | Werewolf, Wendigo, Strigoi, Skinwalker, Redcap | The investigator template plus extras: a tail (Werewolf, 3 bones), antlers or a jaw bone, longer arms. |
+| Biped on dog legs (`digitigrade`) | Werewolf | The biped's 30 bones and names, built hunched (spine curved forward, head thrust out, long arms hanging forward) on digitigrade legs: `thigh` to a forward knee, `shin` back to a raised hock, `foot` = the long rear foot, `toe` = the paw. `rig["plan"]` stays `biped`; `rig["legs"] = "digitigrade"`. Clips: `tools/blender/make_beast_anims.py`. |
 | Quadruped | Barghest, Hellhounds | `hips` ─ spine chain ─ neck ─ head ─ jaw; four legs of 3–4 bones; tail. The Barghest's chain hangs off a 4-bone chain. Hellhounds: one hound model, the pack placed by the game. |
 | Floater | Banshee, White Lady | Spine and arms only; the skirt or shroud is 4–6 chains of 2–3 bones, so it trails and ripples. No legs. A `jaw` bone for the wail. |
 | Many-legged | Ushi-Oni | `hips` (abdomen) ─ `chest` ─ `head` (ox) ─ `jaw`; six legs `leg1`–`leg3` × `_thigh`/`_shin`/`_foot` per side, knees up; `pincer_upper`/`pincer_lower` per side. No neck or spine chain: 29 bones with both sockets. |
@@ -302,6 +303,12 @@ at its figure's height (same bones, same clips, hip moves scaled); the meshes ar
 | 2026-11-29 | Dylan (preppy-urban: maroon university crewneck, open charcoal puffer, baggy jeans, curly taper) | `investigators/dylan.glb` | 1,996 | 299 KB | 1.83 m; built by `tools/blender/make_investigators.py` on `investigator_kit.py`; source `tools/blender/models/investigator_dylan.blend`; renders in `tools/blender/renders/dylan/`. `check_model.py`: 80 pass, 0 warn, 0 fail. |
 | 2026-11-29 | Monica (90s R&B fly girl: long-sleeve purple crop top, gold hoops and choker, high ponytail, cargo pants, combat boots) | `investigators/monica.glb` | 2,096 | 302 KB | 1.65 m; same script; source `investigator_monica.blend`; renders in `tools/blender/renders/monica/`. 80 pass, 0 warn, 0 fail. |
 | 2026-11-29 | Susan (girl next door: curly brown hair with a headband, green cable-knit over a blouse collar, mom jeans, canvas sneakers) | `investigators/susan.glb` | 1,872 | 294 KB | 1.67 m; same script; source `investigator_susan.blend`; renders in `tools/blender/renders/susan/`. 80 pass, 0 warn, 0 fail. |
+
+## Monsters
+
+| Date | Monster | File | Triangles | Shadow | .glb | Notes |
+|---|---|---|---|---|---|---|
+| 2026-11-29 | Werewolf | `monsters/werewolf.glb` | 1,756 | 276 | 334 KB | `make_rig.py` `digitigrade` plan (30 bones, 4 sockets); ~2.1 m hunched (a head over the investigators), 2.3 m upright. Dark grey fur, hackles, glowing red eyes (second material `eyes_glow`, emissive), blood on the jaws and hands, torn denim cut-offs, belt, shirt shreds. Clips from `make_beast_anims.py`: Idle, Walk, Run, Hit, Death, Attack_Close, Vicious_Pursuit, Terrifying_Howl, Lick_Wounds (no Attack_Ranged: falls back to Attack_Close). `stride` 1.37 m, `stride_run` 2.0 m, measured from the gait. Built by `tools/blender/make_werewolf.py`; source `tools/blender/models/werewolf.blend`; renders in `tools/blender/renders/werewolf/`. `check_model.py`: 67 pass, 0 warn, 0 fail. |
 
 ## Open questions
 - Do the four investigators look different (different meshes on the shared rig), or one figure in four
