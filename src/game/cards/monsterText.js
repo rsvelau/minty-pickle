@@ -124,14 +124,14 @@ export const MONSTER_TEXT = {
   poltergeist: {
     rules: [
       'No body: only its anchors can be destroyed.',
-      'Discard Salt inside the building it targets to hit its weakness.',
+      'When it hurts you, discard a Salt item to disrupt the attack: undone for everyone it hit.',
     ],
     goal: 'Destroy the anchors: stop on 4 Objective markers with a 6 to break their anchors, then break the last one at the Lair.',
     says: {
       Torment: '{area} Everyone in the occupied building nearest its Lair takes 🎲.',
       Heave: 'Attacks the player nearest its Lair for 5. If it gets through, that player is Pinned.',
     },
-    track: ['Its turn ends at once', 'Its turn ends at once', 'Its turn ends at once'],
+    track: ['Its turn ends at once', 'Its turn ends at once', 'Its turn ends at once', 'Discard Salt: disrupt an attack, undone for everyone it hit'],
   },
   'white-lady': {
     rules: ['If no one is inside her building, she uses Infatuation, whatever the die says.'],

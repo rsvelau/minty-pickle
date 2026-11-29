@@ -465,3 +465,9 @@ She rises onto the rooftop over her Lair. Discard Silver is now played on your t
 reaction): she drops onto your space at once, grounded until she Perches. Expert bots use it (about 2 in 3
 games) when they hold another weapon and a free die. 4 investigators, 200 games, expert bots: 90.5% before,
 91.5% after (within noise).
+
+## Poltergeist: Salt disrupts an attack (Nov 29)
+When its attack hurts anyone, whoever it hit with a Salt item may discard it to undo the attack for
+everyone it hit. 4 investigators, 200 games, expert bots (who always discard): 96.5% before and after;
+8 disruptions in 40 games. It almost never kills (0.2 deaths a game), so undoing its hits doesn't move the
+win rate: it's still the easiest fight and over the 90% target.

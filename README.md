@@ -261,8 +261,11 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   Destroy Anchors…) is played at the table and marked in the Casebook (**Objective achieved**); until then,
   destroying the monster only sends it back to its Lair at full health. Once achieved, a monster with health
   must still be destroyed one more time; one with ∞ health is beaten by the objective alone.
-- **Discard weaknesses** (the purple ∞ on some monster cards): two are offered **at the moment**: when a
-  Strigoi's Exhaust takes a die (Holy) or a Shadow People attack hurts you (Fire), and you carry Equipment with a skill of that element, the game waits for you: **Discard it** and
+- **Discard weaknesses** (the purple ∞ on some monster cards): **Poltergeist (Salt)**: when one of its
+  attacks hurts anyone, each investigator it hit who carries Salt is asked in turn (seat order) once the
+  attack is over; one discard **disrupts** it: undone for everyone it hit (injuries, deaths, a Pin), so a
+  Torment on a whole building is cancelled by whoever pays (reactions.js `offerGroup`). Two more are offered
+  **at the moment**: when a Strigoi's Exhaust takes a die (Holy) or a Shadow People attack hurts you (Fire), and you carry Equipment with a skill of that element, the game waits for you: **Discard it** and
   that hit is undone (injuries, a death, the exhausted die, the defense it wore), or **Keep it**. A hit that
   would kill leaves you down until you answer. Moving when it happens, you stop and pick a way on after. The
   rest are discarded from the Skills sheet (both views, at the top) any time on your turn: **Discard Silver**

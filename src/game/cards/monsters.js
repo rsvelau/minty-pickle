@@ -159,10 +159,11 @@ export const MONSTER_CARDS = [
   {
     id: 'poltergeist', name: 'Poltergeist', hp: null, toughness: null, badge: 1, stars: 1,
     traits: ['Incorporeal', 'Spirit'],
-    note: 'Has no physical body. Discard salt items inside targeted buildings to trigger its weakness.',
+    note: 'Has no physical body. When it hurts you, discard a Salt item to disrupt that attack for everyone it hit.',
     objective: 'Destroy the Anchors: at 4 Objective markers, then at the Lair, slot a 6 to destroy the spiritual anchor there.',
     weakness: ['salt', 'iron'], immune: [],
-    weaknessTrack: [{ hits: 1, text: 'Interrupt this turn' }, { hits: 2, text: 'Interrupt this turn' }, { hits: 3, text: 'Interrupt this turn' }],
+    weaknessTrack: [{ hits: 1, text: 'Interrupt this turn' }, { hits: 2, text: 'Interrupt this turn' }, { hits: 3, text: 'Interrupt this turn' },
+      { hits: null, text: 'Discard Salt to disrupt an attack', react: 'disrupt' }],
     abilities: [
       A('mental', 'Torment', '1-3', 'Area Attack (die, nearest occupied building to Lair)'),
       A('physical', 'Heave', '4-6', 'Target (nearest player to Lair) and Pin (5)'),

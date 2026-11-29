@@ -1292,7 +1292,7 @@ export function renderSacrifice() {
     const items = pl.inventory.equipment.filter((it) => EQUIPMENT_BY_ID[it.id]?.abilities.some((a) => a.kind === r.kind));
     $('#sacKind').textContent = `${mon?.name ?? 'The monster'}'s weakness`;
     $('#sacTitle').textContent = r.text;
-    $('#sacText').innerHTML = `<b style="color:${pl.colour}">${esc(pl.name)}</b>: discard your ${esc(EQUIPMENT_BY_ID[items[0]?.id]?.name ?? DAMAGE_KINDS[r.kind].label)} to undo ${r.what === 'exhaust' ? 'the Exhaust' : 'that hit'}?`;
+    $('#sacText').innerHTML = `<b style="color:${pl.colour}">${esc(pl.name)}</b>: discard your ${esc(EQUIPMENT_BY_ID[items[0]?.id]?.name ?? DAMAGE_KINDS[r.kind].label)} to ${r.what === 'exhaust' ? 'undo the Exhaust' : r.what === 'disrupt' ? `disrupt the attack${r.group?.length > 1 ? `, undoing it for ${r.group.map((g) => esc(st.players[g.seat].name)).join(', ')}` : ''}` : 'undo that hit'}?`;
     $('#sacNo').textContent = 'Keep it';
     $('#sacYes').textContent = 'Discard it';
     $('#sacNo').onclick = () => play.react(false);

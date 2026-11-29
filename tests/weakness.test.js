@@ -232,3 +232,47 @@ test('the Banshee rises onto the rooftop over her Lair (the nearest roof to an o
   const w = setup('werewolf');
   assert.ok(!riseOnRoof(w.state, w.board, w.monster), 'only monsters that Perch');
 });
+
+// Poltergeist: Salt disrupts a whole attack (react 'disrupt', reactions.js offerGroup).
+function polter() {
+  const s = setup('poltergeist');
+  s.state.mystery = { ...(s.state.mystery ?? {}), spawnCell: s.g.index(6, 2) };
+  s.pl.pos = s.g.index(6, 3);
+  s.state.players[1].pos = s.g.index(7, 3);
+  return s;
+}
+test('Poltergeist Torment hits everyone inside; one Salt discard undoes it for all of them', () => {
+  const s = polter();
+  s.give(s.state.players[1], ['salt-lick']);          // only P2 carries salt
+  s.turn('Torment');
+  assert.equal(s.pl.injuries.M, 1);
+  assert.equal(s.state.players[1].injuries.M, 1);
+  assert.equal(s.state.reactions.length, 1);
+  assert.equal(s.state.reactions[0].seat, 1, 'P2 decides');
+  assert.ok(s.act({ type: 'react', yes: true }, 1).ok);
+  assert.deepEqual(s.pl.injuries, { P: 0, M: 0, S: 0 });
+  assert.deepEqual(s.state.players[1].injuries, { P: 0, M: 0, S: 0 });
+  assert.equal(s.state.players[1].inventory.equipment.length, 0);
+  assert.ok(!s.state.reactions.length);
+});
+test('Poltergeist: declined, the next one hit with Salt is asked; kept by all, the hits stand', () => {
+  const s = polter();
+  s.give(s.pl, ['salt-lick']);
+  s.give(s.state.players[1], ['salt-lick']);
+  s.turn('Torment');
+  assert.ok(s.act({ type: 'react', yes: false }, 0).ok);
+  assert.equal(s.state.reactions[0].seat, 1);
+  assert.ok(s.act({ type: 'react', yes: false }, 1).ok);
+  assert.equal(s.pl.injuries.M, 1);
+  assert.equal(s.pl.inventory.equipment.length, 1);
+});
+test('Poltergeist Heave disrupted: the damage and the Pin are undone', () => {
+  const s = polter();
+  s.give(s.pl, ['salt-lick']);
+  s.turn('Heave');
+  assert.ok(s.pl.pinned, 'P1 (nearest the Lair) is pinned');
+  assert.equal(s.state.reactions.length, 1);
+  assert.ok(s.act({ type: 'react', yes: true }, 0).ok);
+  assert.ok(!s.pl.pinned);
+  assert.deepEqual(s.pl.injuries, { P: 0, M: 0, S: 0 });
+});

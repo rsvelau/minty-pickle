@@ -24,7 +24,7 @@ import { endMonsterTurn, hurtMonster, strikeMonster } from './equipmentPlay.js';
 import { monsterEnters, monsterDoorBanned } from './eventPlay.js';
 import { anyDoor, blockDoor, buildingDoors } from './doors.js';
 import { edgeKey } from '../core/state.js';
-import { watch, offer } from './reactions.js';
+import { watch, offer, offerGroup, reactionFor } from './reactions.js';
 import { mapSites } from './objectives/scripts.js';
 import { siteByNumber } from '../core/sites.js';
 
@@ -829,8 +829,12 @@ export function executeIntent(state, board, monster, ctx, events) {
   if (mods.immobile) ctx.log(state, `The ${card.name} is held in place this turn.`);
   // Hellhounds' Demonic Fire: their attacks ignore the lowest defense die.
   const demonic = card.abilities.some((a) => a.name === 'Demonic Fire');
-  for (const [at, declared] of monster.intents.entries()) {
-    if (!alive(state).length) break;
+  const disrupt = (state0) => { if (hitGroup?.length) offerGroup(state0, monster, hitGroup, ctx); hitGroup = []; };
+  hitGroup = [];
+  try {
+    for (const [at, declared] of monster.intents.entries()) {
+      disrupt(state);   // (the action before this one)
+      if (!alive(state).length) break;
     // White Lady: with no one inside her building, Wrath and Regret become Infatuation.
     const intent = fallbackIntent(state, board, monster, card, declared, ctx);
     const type = KIND_TO_TYPE[intent.kind] ?? card.evidence.attack;
@@ -1096,6 +1100,10 @@ export function executeIntent(state, board, monster, ctx, events) {
     }
     if (intent.unknown.length) ctx.log(state, `(${intent.name}: ${intent.unknown.join(', ')} not played yet.)`);
   }
+  } finally {
+    disrupt(state);   // the last action's hits (Poltergeist's Salt)
+    hitGroup = null;
+  }
   if (state.monsters.includes(monster)) endOfTurn(state, board, monster, card, ctx, events, roll);
   monster.intents = null;
   monster.danger = [];
@@ -1136,9 +1144,14 @@ export function onPlayerEnters(state, board, pl, cell, ctx, events) {
 // A hit on a player that a weakness discard can undo at the moment
 // (reactions.js): by the ability's name (Swoop), or any attack ('attack');
 // Exhaust passes 'exhaust'.
+// A monster whose discard disrupts a whole action (Poltergeist, react
+// 'disrupt'): its hits are gathered in `hitGroup` and offered together when the
+// action is over (executeIntent).
+let hitGroup = null;
 function struck(state, monster, what, pl, ctx, hit) {
   const snap = watch(state, pl);
   hit();
+  if (hitGroup && reactionFor(monster, 'disrupt')) { hitGroup.push(snap); return; }
   if (!offer(state, monster, what, snap, ctx) && what !== 'exhaust') offer(state, monster, 'attack', snap, ctx);
 }
 
