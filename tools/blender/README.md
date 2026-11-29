@@ -15,6 +15,8 @@ Scripts that keep models inside the rules in `../../docs/`. Blender is at
 | `make_investigators.py` | done | Dylan (1.83 m), Monica (1.65 m), Susan (1.67 m) on the kit: `--who dylan,monica,susan`. Saves `models/investigator_<name>.blend`, exports `public/models/investigators/<name>.glb`. |
 | `make_werewolf.py` | done | The Werewolf on the `digitigrade` plan: hunched, bulky, dog-legged; glowing eyes (second material), blood, torn clothes; shadow stand-in; part-by-part cleaned weights; clips from `make_beast_anims.py`. Saves `models/werewolf.blend`, exports `public/models/monsters/werewolf.glb`. |
 | `make_beast_anims.py` | done | Clips for a hunched beast on dog legs: Idle (panting), Walk (prowl), Run (lope), Hit, Death (falls on its face), Attack_Close (claw swipe), and the Werewolf's Vicious_Pursuit, Terrifying_Howl, Lick_Wounds; measures `stride` from the gait. |
+| `make_barghest.py` | done | The Barghest on the `quadruped` plan plus three `wisp_*` bones: a big shaggy black hound, glowing eyes, panting with the tongue out, ribbons of darkness spinning round it; shadow stand-in. Saves `models/barghest.blend`, exports `public/models/monsters/barghest.glb`. |
+| `make_hound_anims.py` | done | Clips for a four-legged hound: panting Idle, four-beat Walk, bounding Run, Hit, a lunging bite, and the Barghest's Death_Gaze, Stalk, Shadow_Trap; spins any `wisp_*` bones (whole turns per loop). |
 | `render_figure.py` | done | Review PNGs of a figure: front, side, three-quarter, the board camera's 45° view, and clip poses (`Walk:passing`, `Melee_Swing:hit`, `Death:last`). Cycles, mid-grey, three suns, flat colours. |
 
 ## Check a model
@@ -166,3 +168,13 @@ Tested 2026-11-29 on Blender 5.3.0 (`bpy` module): 1,756 triangles + a 276-trian
 the shadow casts unseen). After the `digitigrade` plan was added, the investigator and biped rigs still build
 the same and `verify_export.py` still passes 18/18. `render_figure.py` now falls back to `Attack_Close` for
 monsters (no `Melee_Swing`) and skips clips a figure doesn't have.
+
+## The Barghest
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python "<repo>\tools\blender\make_barghest.py"
+```
+
+Tested 2026-11-29 on Blender 5.3.0 (`bpy` module): 1,752 triangles + a 252-triangle shadow, 261 KB,
+`check_model.py` 64 pass, 0 warn, 0 fail; loads with `src/render/characters.js`. `make_beast_anims.py` now has
+`key_clips()`, the keying loop both beast scripts share; the Werewolf rebuilds byte-for-byte the same.

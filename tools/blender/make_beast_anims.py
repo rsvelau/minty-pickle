@@ -208,72 +208,94 @@ ONE_SHOTS = {"Attack_Close": SWIPE, "Vicious_Pursuit": PURSUIT, "Terrifying_Howl
              "Lick_Wounds": LICK, "Hit": HIT, "Death": DEATH}
 
 
-def _stride(rig, act, R):
-    """How far a planted paw travels backwards in one cycle, times two steps: what the figure covers."""
+def _stride(rig, act, R, bone="toe_L"):
+    """How far a planted paw travels backwards in one cycle, times two (each foot is planted for about
+    half the cycle): what the figure covers."""
     rig.animation_data.action = act
     ys = []
     for f in range(int(act.frame_start), int(act.frame_end) + 1):
         bpy.context.scene.frame_set(f)
-        ys.append((rig.matrix_world @ rig.pose.bones["toe_L"].head).y)
+        ys.append((rig.matrix_world @ rig.pose.bones[bone].head).y)
     return round(2 * (max(ys) - min(ys)), 3)
 
 
-def animate(rig, verbose=True):
+def key_clips(rig, lengths, loops, one_shots, hits, base_fn, drop=(), post=None, verbose=True):
+    """Key every clip: loops(t, length) -> pose, sampled every frame and closed; one-shots
+    (nominal length, [(time | "H", pose | None)]) eased between keys, with "H" on the clip's hit time and
+    None meaning base_fn(). post(name, t, length, solved) may adjust the solved pose (extra bones).
+    Removes the Actions named in `drop`. Mutes the leg IK (the clips are FK)."""
     R = T.Rig(rig)
     for pb in rig.pose.bones:
-        for con in pb.constraints:                 # FK clips
+        for con in pb.constraints:
             if con.type in ("IK", "COPY_ROTATION"):
                 con.mute = True
     rig.animation_data_create()
-    if "Attack_Ranged" in bpy.data.actions:
-        bpy.data.actions.remove(bpy.data.actions["Attack_Ranged"])
+    for name in drop:
+        if name in bpy.data.actions:
+            bpy.data.actions.remove(bpy.data.actions[name])
     done = []
-    for name, length in LENGTHS.items():
+    for name, length in lengths.items():
         act = bpy.data.actions.get(name) or bpy.data.actions.new(name)
         act.use_fake_user = True
         act.use_frame_range = True
         act.frame_start, act.frame_end = 1, 1 + round(length * FPS)
-        act.use_cyclic = name in LOOPS
+        act.use_cyclic = name in loops
         rig.animation_data.action = act
         if rig.animation_data.action_slot is None and act.slots:
             rig.animation_data.action_slot = act.slots[0]
         T._clear(act, rig)
         f0, f1 = int(act.frame_start), int(act.frame_end)
         prev = {}
-        if name in LOOPS:
-            fn = LOOPS[name]
-            first = R.solve(fn(0.0, length))
+
+        def solve(pose, t):
+            out = R.solve(pose)
+            if post:
+                post(name, t, length, out, R)
+            return out
+
+        if name in loops:
+            fn = loops[name]
             for f in range(f0, f1):
-                T._key(rig, R.solve(fn((f - f0) / FPS, length)), f, prev)
-            T._key(rig, first, f1, prev)
+                t = (f - f0) / FPS
+                T._key(rig, solve(fn(t, length), t), f, prev)
+            T._key(rig, solve(fn(0.0, length), length), f1, prev)
         else:
-            nominal, keys = ONE_SHOTS[name]
-            times = _keyed_times(keys, nominal, length, HITS.get(name))
-            solved = [R.solve(_with_base(p, base())) for _, p in keys]
+            nominal, keys = one_shots[name]
+            times = _keyed_times(keys, nominal, length, hits.get(name))
+            poses = [_with_base(p, base_fn()) for _, p in keys]
             for f in range(f0, f1 + 1):
                 t = (f - f0) / FPS
                 i = max(0, min(len(times) - 2, next((j for j in range(len(times) - 1)
                                                      if t < times[j + 1]), len(times) - 2)))
                 u = _ease(max(0.0, min(1.0, (t - times[i]) / max(1e-6, times[i + 1] - times[i]))))
+                a, b = R.solve(poses[i]), R.solve(poses[i + 1])
                 pose = {}
-                for n in solved[i]:
-                    qa, la = solved[i][n]
-                    qb, lb = solved[i + 1][n]
+                for n in a:
+                    qa, la = a[n]
+                    qb, lb = b[n]
                     if qa.dot(qb) < 0:
                         qb = -qb
                     pose[n] = (qa.slerp(qb, u), la.lerp(lb, u) if la is not None else None)
+                if post:
+                    post(name, t, length, pose, R)
                 T._key(rig, pose, f, prev)
         for fc in T._fcurves(act, rig):
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
         done.append((name, length))
-    rig["events"] = json.dumps({n: {"hit": h} for n, h in HITS.items()})
+    rig["events"] = json.dumps({n: {"hit": h} for n, h in hits.items()})
+    if verbose:
+        for name, length in done:
+            print(f"ANIMATED {name} {length:.3f} s")
+    return R, done
+
+
+def animate(rig, verbose=True):
+    R, done = key_clips(rig, LENGTHS, LOOPS, ONE_SHOTS, HITS, base, drop=("Attack_Ranged",), verbose=verbose)
     rig["stride"] = _stride(rig, bpy.data.actions["Walk"], R)
     rig["stride_run"] = _stride(rig, bpy.data.actions["Run"], R)
     rig.animation_data.action = bpy.data.actions["Idle"]
     bpy.context.scene.frame_set(1)
     if verbose:
-        for name, length in done:
-            print(f"ANIMATED {name} {length:.3f} s")
         print(f"STRIDE walk {rig['stride']} m, run {rig['stride_run']} m")
     return done

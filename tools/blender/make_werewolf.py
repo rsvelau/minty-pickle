@@ -436,7 +436,7 @@ def _allowed(tag, s):
     raise ValueError(tag)
 
 
-def skin(rig, body, tags):
+def skin(rig, body, tags, allowed=None):
     """Automatic weights, then each part keeps only the bones it belongs to (≤ 4, normalised)."""
     for o in bpy.context.view_layer.objects:
         o.select_set(False)
@@ -450,7 +450,7 @@ def skin(rig, body, tags):
     for v in body.data.vertices:
         tag = tags[v.index]
         s = "L" if v.co.x >= 0 else "R"
-        ok = _allowed(tag, s)
+        ok = (allowed or _allowed)(tag, s)
         w = {idx[g.group]: g.weight for g in v.groups if g.weight > 1e-3 and idx[g.group] in ok}
         if tag == "scrap_hips":                         # hangs off the hips, nudged by the thigh
             w = {"hips": 0.75, f"thigh_{s}": 0.25}
@@ -478,15 +478,16 @@ SHADOW_W = {"hips": 0.19, "spine": 0.2, "chest": 0.27, "neck": 0.12, "head": 0.1
             "toe": 0.06, "tail": 0.07}
 
 
-def make_shadow(rig, coll):
+def make_shadow(rig, coll, widths=None):
+    widths = widths or SHADOW_W
     verts, faces, groups = [], [], []
     quads = [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
     for b in rig.data.bones:
         key = b.name.rsplit("_", 1)[0] if b.name[-2:] in ("_L", "_R") else b.name
         key = "tail" if key.startswith("tail") else key
-        if key not in SHADOW_W:
+        if key not in widths:
             continue
-        wd, ln, m = SHADOW_W[key], b.length, b.matrix_local
+        wd, ln, m = widths[key], b.length, b.matrix_local
         base = len(verts)
         for y in (0.0, ln):
             for x, z in ((-wd, -wd), (wd, -wd), (wd, wd), (-wd, wd)):

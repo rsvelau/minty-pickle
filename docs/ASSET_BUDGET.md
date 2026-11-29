@@ -167,6 +167,7 @@ Simple props (crates, boxes) can stay as code-built geometry in `src/render/prop
 | 2026-11-29 | Monica investigator (`investigators/monica.glb`) | 2,096 (budget 2,500) | not measured yet | not measured yet | 302 KB with 15 test clips (budget 350 KB); body casts, no shadow stand-in |
 | 2026-11-29 | Susan investigator (`investigators/susan.glb`) | 1,872 (budget 2,500) | not measured yet | not measured yet | 294 KB with 15 test clips (budget 350 KB); body casts, no shadow stand-in |
 | 2026-11-29 | Werewolf (`monsters/werewolf.glb`) | 1,756 (budget 6,000) + shadow stand-in 276 | not measured yet | not measured yet | 334 KB with 9 clips, 30 bones (budget 500 KB); glowing eyes are a second material |
+| 2026-11-29 | Barghest (`monsters/barghest.glb`) | 1,752 (budget 6,000) + shadow stand-in 252 | not measured yet | not measured yet | 261 KB with 8 clips, 27 bones (budget 500 KB); glowing eyes are a second material; the darkness swirls don't cast |
 
 ## Later, if needed
 
