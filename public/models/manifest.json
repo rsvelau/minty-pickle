@@ -1,7 +1,10 @@
 {
   "investigators": {
-    "mikey": { "name": "Mikey", "file": "investigators/grunge.glb" }
+    "mikey": { "name": "Mikey", "file": "investigators/grunge.glb" },
+    "dylan": { "name": "Dylan", "file": "investigators/dylan.glb" },
+    "monica": { "name": "Monica", "file": "investigators/monica.glb" },
+    "susan": { "name": "Susan", "file": "investigators/susan.glb" }
   },
-  "seats": ["mikey", null, null, null],
+  "seats": ["mikey", "dylan", "monica", "susan"],
   "monsters": {}
 }
