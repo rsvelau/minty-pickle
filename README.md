@@ -43,6 +43,7 @@ stars fade out on the way down.
 - **The end of a game**: a window says how it went (**The investigators win**, **Everyone is dead**, or **Lost in
   the night**, with the rounds played and how many fell) and asks **Play another round?**: a fresh night on the
   same map with the same investigators, bots and monster setting, or **Look at the board**, or **Quit to title**.
+  Looking at the board, a **Game over · Results & new game** pill at the top brings the window back.
 - **Map editor**: the planner described below, exactly as before (⌂ in its panel goes back to the title).
 - **Game settings**: the rules settings (Obols, slots, turn length...), the defaults for new games.
 
@@ -1121,6 +1122,13 @@ Skills and damage show where they happen instead of in a card to dismiss (src/pl
   one and it shows in full in the panel above (with Take, for a Care Package), one at a time. The Care Package
   sheet is compact so the card and every tile fit without scrolling.
 - After a Care Package falls, the camera goes back to whoever's turn it is (follow on or off).
+- **Camera on anyone**: in the Team sheet, tap an investigator's name (the chip marked ⌖, or the name over
+  their injuries): the sheet closes and the camera glides over their shoulder and follows them as they move,
+  until the turn passes on (then it's back to whoever is up). app/pointer.js `focusPlayer`, play.js `focusOn`.
+- **Who has the objective item**: anyone carrying one (the heirloom, the candle, the cosor, holy water, the
+  gown, the ring, the finger bone) has a gold-ringed badge with its icon bobbing over their name tag (grey for a
+  candle gone out), and the icon on their name in the Team sheet and the team strip. verbs.js `ITEMS[].icon`.
+- A die past 6 (Ominous Illumination doubles one) shows its number instead of pips, and slots like any other.
 Full-screen cards are left for the big moments: the monster rising, naming it, all the evidence in, the end.
 The full sentence for each of these is in the message feed.
 

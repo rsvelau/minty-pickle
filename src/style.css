@@ -483,6 +483,10 @@ body.playing .help { display: none; }
 .tdie.white { background: #f4f2ec; border: 2px solid #c9c4b4; }
 .tdie.white i { background: #1b1b1d; }
 .tdie.used { opacity: 0.25; }
+.tdie.big { grid-template: 1fr / 1fr; place-items: center; }
+.tdie.big b { font: 800 17px/1 system-ui, sans-serif; color: inherit; }
+.tdie.big.black { color: #f2f0ea; }
+.tdie.big.white { color: #1b1b1d; }
 .tdie.slot { background: transparent; border: 2px dashed var(--line); cursor: default; display: grid; place-items: center; color: var(--muted); font-size: 10px; }
 .tdie.slot.lit { border-color: #f0c060; color: #f0c060; }
 #hudDie { display: none; }
@@ -1814,3 +1818,26 @@ body:has(#roundSummary:not([hidden])) .found-toast { bottom: calc(env(safe-area-
 #crateBody .card-tile { height: 74px; padding: 7px 6px 6px; flex-basis: calc((100% - (var(--per-row, 3) - 1) * 8px) / var(--per-row, 3)); }
 #crateBody .ct-name { font-size: 14px; padding: 0 2px; }
 #crateBody .ct-skills { font-size: 14px; }
+
+/* After the game: looking over the board, a pill brings the end screen back. */
+#endReturn {
+  position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
+  top: calc(env(safe-area-inset-top, 0px) + 54px);
+  padding: 10px 18px; border-radius: 999px; cursor: pointer;
+  border: 1px solid #b53a3a; background: rgba(28, 12, 12, 0.92); color: #f6e6e2;
+  font: 700 15px/1.1 system-ui, sans-serif; white-space: nowrap;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+  animation: endPulse 2.4s ease-in-out infinite;
+}
+#endReturn span { font-weight: 500; color: #e4b8b0; }
+@keyframes endPulse { 50% { box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(181, 58, 58, 0.25); } }
+/* Team rows: the name puts the camera on them; a carried objective item's icon rides on it. */
+#playBoard .pl:not(.monster-row) .chip { cursor: pointer; }
+#playBoard .pl:not(.monster-row) .chip::after { content: ' ⌖'; opacity: 0.75; }
+.chip .carry-ico { font-style: normal; display: inline-grid; place-items: center; margin-left: 4px; width: 1.35em; height: 1.35em;
+  border-radius: 50%; background: rgba(20, 16, 8, 0.9); box-shadow: 0 0 0 2px #f3d27a; font-size: 0.85em; vertical-align: middle; }
+.chip .carry-ico.out { box-shadow: 0 0 0 2px #8a8f98; }
+.team-who b { cursor: pointer; }
+.ts-carry { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%;
+  background: rgba(20, 16, 8, 0.9); box-shadow: 0 0 0 2px #f3d27a; font-size: 0.85em; }
+.ts-carry.out { box-shadow: 0 0 0 2px #8a8f98; }

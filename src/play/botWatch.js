@@ -17,6 +17,7 @@
 // investigator with how they were the last time (Obols by colour, Equipment,
 // carried items, injuries, white dice, keys, evidence found, alive) and turns
 // the differences into small "changes".
+import { describeItem, itemIcon } from '../game/objectives/verbs.js';
 import { OBOLS } from './play.js';
 import { EQUIPMENT_BY_ID } from '../game/cards/equipment.js';
 import { evidenceLabel } from '../game/cards/evidence.js';
@@ -170,7 +171,7 @@ function render(s) {
         return `<div class="ts-row${k === s.cur ? ' cur' : ''}${p.dead ? ' dead' : ''}" data-seat="${k}">` +
           `<span class="ts-chip" style="background:${p.colour}">${esc(p.name)}${p.bot ? ' 🤖' : ''}</span>` +
           `<span class="ts-obols">${counts.map(([t, n]) => `${obolHTML(t)}<b>${n}</b>`).join('') || '<i>no Obols</i>'}</span>` +
-          `<span class="ts-eq" title="Equipment">🎒${p.inventory.equipment.length}</span>${p.carry?.length ? `<span title="Carrying">✋${p.carry.length}</span>` : ''}${inj}` +
+          `<span class="ts-eq" title="Equipment">🎒${p.inventory.equipment.length}</span>${(p.carry ?? []).map((c) => `<span class="ts-carry${c.lit === false ? ' out' : ''}" title="Carrying: ${esc(describeItem(c))}">${itemIcon(c.item)}</span>`).join('')}${inj}` +
           '</div>';
       }).join('');
     }

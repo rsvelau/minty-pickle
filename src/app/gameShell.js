@@ -122,6 +122,7 @@ export function closeScreen() { $('#screen').hidden = true; $('#screen').innerHT
 const back = (fn) => `<button class="screen-back" data-back>‹ Back</button>${fn ? '' : ''}`;
 
 export function showTitle() {
+  endReturn(false);
   if (ui.mode === 'game') autosaveNow();
   setMode('title');
   if (ui.tool === 'play') setTool('cells');
@@ -431,10 +432,25 @@ export function showGameEnd() {
       <button data-act="look">Look at the board</button>
       <button data-act="quit">Quit to title</button>
     </div>`, (el) => {
-    el.querySelector('[data-act="again"]').addEventListener('click', () => { closeScreen(); play.reset(); renderPlay(); playIntro(); autosaveNow(); });
-    el.querySelector('[data-act="look"]').addEventListener('click', closeScreen);
-    el.querySelector('[data-act="quit"]').addEventListener('click', showTitle);
+    el.querySelector('[data-act="again"]').addEventListener('click', () => { endReturn(false); closeScreen(); play.reset(); renderPlay(); playIntro(); autosaveNow(); });
+    el.querySelector('[data-act="look"]').addEventListener('click', () => { closeScreen(); endReturn(true); });
+    el.querySelector('[data-act="quit"]').addEventListener('click', () => { endReturn(false); showTitle(); });
   });
+  endReturn(false);
+}
+// Looking over the board after the game: a pill at the top brings the end
+// screen back (Play another round, Quit).
+function endReturn(on) {
+  let b = document.getElementById('endReturn');
+  if (!on) { b?.remove(); return; }
+  if (!b) {
+    b = document.createElement('button');
+    b.id = 'endReturn';
+    b.addEventListener('click', () => showGameEnd());
+    document.body.appendChild(b);
+  }
+  const st = play.session.state;
+  b.innerHTML = `${st?.won ? '☀' : '☾'} Game over <span>· Results &amp; new game ›</span>`;
 }
 
 export function showPauseMenu() {

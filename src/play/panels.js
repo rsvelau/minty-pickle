@@ -120,7 +120,15 @@ export function init() {
   teamUI = { player: null };
   $('#playBoard').addEventListener('click', (e) => {
     const row = e.target instanceof Element && e.target.closest('[data-inv]');
-    if (row) { teamUI.player = Number(row.dataset.inv); renderTeam(); }
+    if (!row) return;
+    teamUI.player = Number(row.dataset.inv);
+    // Their name: the camera over their shoulder, following them (app/pointer.js).
+    if (e.target.closest('.chip')) {
+      const ev = new CustomEvent('focus-player', { detail: { seat: teamUI.player }, cancelable: true });
+      window.dispatchEvent(ev);
+      if (ev.defaultPrevented) { hideSheet('teamSheet'); return; }
+    }
+    renderTeam();
   });
 }
 
@@ -916,6 +924,11 @@ export function renderTeam() {
         `<span><b style="display:inline">${esc(tier.name)}</b> · ${esc(tier.text)}</span></div>`).join('') + '</div>').join('')}</div>` +
     `<p class="inv-empty" style="padding:8px 4px">${pl.dead ? `${esc(pl.name)} is dead.` : 'Tiers add up; each track is separate. Tier 3 on any track is Death’s Door.'}</p>`;
   $('#teamDetail').querySelector('.team-skills').onclick = () => openInventory(k, 'skills');
+  $('#teamDetail').querySelector('.team-who b').onclick = () => {
+    const ev = new CustomEvent('focus-player', { detail: { seat: k }, cancelable: true });
+    window.dispatchEvent(ev);
+    if (ev.defaultPrevented) hideSheet('teamSheet');
+  };
   // What they carry; on their own turn, anything can be set down here (Drop).
   const carry = pl.carry ?? [];
   if (carry.length) {

@@ -230,3 +230,14 @@ test('Reload: the skill shows as Reload <skill> in the Skills list; Flighted Bol
     assert.ok(!EQUIPMENT_BY_ID[id].abilities.some((a) => a.limit === 'breaks' || a.limit === 'once'), `${id}: no 🔗 or 1️⃣ left`);
   }
 });
+
+test('Ominous Illumination doubles the die (a 6 becomes a 12) and it can be used again', () => {
+  const s = setup('werewolf', { items: ['bronze-skull-lantern', 'baseball-bat'], pool: [6] });
+  assert.ok(s.use(0, 0, [0]).ok);
+  assert.equal(s.state.pool[0].v, 12);
+  assert.equal(s.state.pool[0].spent, false);
+  assert.equal(s.pl.mods.noDefense, 'S');
+  const hp = s.monster.hp;
+  assert.ok(s.use(1, 0, [0]).ok);                     // Bludgeon with the 12
+  assert.equal(s.monster.hp, hp - (12 - 4));          // toughness 4
+});

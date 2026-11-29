@@ -32,16 +32,18 @@ import { watch, offer } from '../reactions.js';
 import { buildingOf } from '../../core/mapCheck.js';
 import { buildingCells } from '../../core/buildings.js';
 
+// icon: the badge over whoever carries it (play.js) and on their Team row.
 export const ITEMS = {
-  candle: { label: 'Candle', lit: true },
-  'holy-water': { label: 'Holy water' },
-  gown: { label: 'Decayed Wedding Gown' },
-  ring: { label: 'Tarnished Wedding Ring' },
-  'finger-bone': { label: 'Desiccated Finger Bone' },
-  cosor: { label: 'Cosor' },
-  heirloom: { label: 'Heirloom (a signed ring)' },
+  candle: { label: 'Candle', lit: true, icon: '🕯️' },
+  'holy-water': { label: 'Holy water', icon: '💧' },
+  gown: { label: 'Decayed Wedding Gown', icon: '👗' },
+  ring: { label: 'Tarnished Wedding Ring', icon: '💍' },
+  'finger-bone': { label: 'Desiccated Finger Bone', icon: '🦴' },
+  cosor: { label: 'Cosor', icon: '🗡️' },
+  heirloom: { label: 'Heirloom (a signed ring)', icon: '💍' },
 };
 export const itemLabel = (id) => ITEMS[id]?.label ?? id;
+export const itemIcon = (id) => ITEMS[id]?.icon ?? '★';
 // An item with its marks: "Cosor (sharpened, blessed)", "Candle (out)".
 export const describeItem = (c) => {
   const marks = [c.lit === false && 'out', c.sharp && 'sharpened', c.blessed && 'blessed'].filter(Boolean);

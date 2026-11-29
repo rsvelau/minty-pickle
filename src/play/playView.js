@@ -15,7 +15,7 @@ import { memorialsLive, memorialCells } from '../game/objectives/verbs.js';
 import { feedUpdate, feedReset } from './feed.js';
 import { initBots, botUpdate, botsReset, botActing } from './bots.js';
 import { initBotWatch, watchUpdate, watchReset } from './botWatch.js';
-import { describeItem } from '../game/objectives/verbs.js';
+import { describeItem, itemIcon } from '../game/objectives/verbs.js';
 import { RANGE, cellRange } from '../game/cards/injuries.js';
 import { __set_markerHidden, __set_markerExtras, __set_markerUsed, markers, refreshMarkers, refreshPropsAndWalls, visibleTop } from '../render/board.js';
 import { camera, cellToWorld, controls, scene, wake } from '../render/scene.js';
@@ -116,6 +116,8 @@ export function init() {
 export function renderPlay() {
   if (ui.tool !== 'play') return;
   const s = play.state;
+  // (A new game, a restart or a load: the end screen's "back to results" pill goes.)
+  if (s.phase !== 'over') document.getElementById('endReturn')?.remove();
   // One-die face for the legacy die widgets: only while rolling, or for a
   // total a single die can show (moves can add up to 7+ with several dice).
   const f0 = s.phase === 'rolling' ? s.rollFace : s.roll;
@@ -151,7 +153,7 @@ export function renderPlay() {
     const counts = obolCounts(p);
     const inDanger = s.monsters.some((mo) => mo.danger?.includes(k));
     const dangerType = s.monsters.flatMap((mo) => mo.dangerTypes?.[k] ?? [])[0];
-    return `<div class="pl${k === s.cur ? ' cur' : ''}${p.dead ? ' dead' : ''}${inDanger && !p.dead ? ` danger${dangerType ? ` danger-${dangerType}` : ''}` : ''}" data-inv="${k}" title="${p.name}'s injuries and skills"><span class="chip" style="background:${p.colour}">${p.name}${p.bot ? ' 🤖' : ''}</span>` +
+    return `<div class="pl${k === s.cur ? ' cur' : ''}${p.dead ? ' dead' : ''}${inDanger && !p.dead ? ` danger${dangerType ? ` danger-${dangerType}` : ''}` : ''}" data-inv="${k}" title="${p.name}'s injuries and skills"><span class="chip" style="background:${p.colour}" title="Camera on ${p.name}">${p.name}${p.bot ? ' 🤖' : ''}${(p.carry ?? []).map((c) => `<i class="carry-ico${c.lit === false ? ' out' : ''}" title="${describeItem(c)}">${itemIcon(c.item)}</i>`).join('')}</span>` +
       `<span>${c ? cellLabel(c.x, c.y) : '–'}</span><span>White dice ${p.white}</span>` +
       `<span class="inj-row">${injuryPips(p)}${p.dead ? ' <b>Dead</b>' : inDanger ? ` <b class="${dangerType ? `dmg-${dangerType}` : ''}" style="${dangerType ? '' : 'color:#ff6a50'}">${dangerType ? dmgIcon(dangerType) : ''}In danger</b>` : ''}` +
       // Through the monster's next turn (Viper Hood, Ice Axe).
@@ -326,6 +328,8 @@ export function renderClock() {
 
 // Dice tray: tap rolled dice into movement slots, then Move.
 export function dieHTML(d, extra = '') {
+  // A die past 6 (doubled by Ominous Illumination) has no pips: its number instead.
+  if (!PIPS[d.v]) return `<button class="tdie ${d.kind} big ${extra}" aria-label="${d.kind} ${d.v}"><b>${d.v}</b></button>`;
   return `<button class="tdie ${d.kind} ${extra}" aria-label="${d.kind} ${d.v}">` +
     Array.from({ length: 9 }, (_, n) => `<i class="${PIPS[d.v].includes(n) ? 'on' : ''}"></i>`).join('') + '</button>';
 }

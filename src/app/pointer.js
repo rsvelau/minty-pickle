@@ -192,13 +192,24 @@ export function frameAhead() {
   const pose = aheadPose();
   if (pose) __set_camTween({ t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos: pose.pos, toTarget: pose.target });
 }
-// The over-the-shoulder view of the player who is up: { pos, target } (or null).
-export function aheadPose() {
-  const i = play.state.pos;
-  if (i < 0) return null;
+// Team sheet: tap a name to put the camera over that investigator's shoulder;
+// the camera then follows them (play.focusOn) until the turn moves on.
+export function focusPlayer(seat) {
+  const pose = aheadPose(seat);
+  if (!pose) return false;
+  play.focusOn(seat);
+  __set_camTween({ t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos: pose.pos, toTarget: pose.target });
+  return true;
+}
+if (typeof window !== 'undefined') window.addEventListener('focus-player', (e) => { if (ui.tool === 'play' && focusPlayer(e.detail.seat)) e.preventDefault(); });
+// The over-the-shoulder view of the player who is up (or of `seat`): { pos, target } (or null).
+export function aheadPose(seat = null) {
+  const who = seat === null ? null : play.state.players[seat];
+  const i = who ? who.pos : play.state.pos;
+  if (i == null || i < 0 || i >= grid.cells.length) return null;
   const { x, y } = grid.coords(i);
   let fx = 0, fy = -1;
-  const prev = play.state.prev;
+  const prev = who ? who.prev ?? -1 : play.state.prev;
   if (prev >= 0) { const p = grid.coords(prev); fx = x - p.x; fy = y - p.y; }
   else {
     const van = grid.cells.findIndex((c, j) => c.sub === 'start' && grid.startFront(j) === i);

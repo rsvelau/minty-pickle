@@ -12,6 +12,7 @@
 //   stalk and lunge.
 // - Players are small stylised 90s figures (to scale) that each stand in
 //   their own quarter of a cell, with a name tag (it fades when zoomed in).
+import { itemIcon } from '../game/objectives/verbs.js';
 import * as THREE from 'three';
 import { m, METERS_PER_CELL } from '../core/scale.js';
 import { dreadUniforms, flickerAt } from '../render/dread.js';
@@ -276,8 +277,51 @@ export function createPlay({
     const fig = makeFigure(p);
     const tag = makeTag(p);
     group.add(fig, tag);
-    return { fig, tag };
+    return { fig, tag, badge: null, badgeKey: '' };
   });
+
+  // Carrying an objective item (the heirloom, the candle, the cosor...): a gold
+  // badge with its icon bobs over their name tag, so everyone can see who has it.
+  function makeBadge(carry) {
+    const icons = carry.slice(0, 3).map((c) => itemIcon(c.item));
+    const dim = carry.every((c) => c.lit === false);   // only a candle gone out
+    const c = document.createElement('canvas');
+    const R = 44, W = 24 + icons.length * 2 * R - (icons.length - 1) * 14, H = 2 * R + 24;
+    c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    icons.forEach((icon, n) => {
+      const cx = 12 + R + n * (2 * R - 14), cy = H / 2;
+      x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2);
+      x.fillStyle = 'rgba(20, 16, 8, 0.92)'; x.fill();
+      x.lineWidth = 7; x.strokeStyle = dim ? '#8a8f98' : '#f3d27a'; x.stroke();
+      x.font = `${R * 1.15}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = '#f3d27a';
+      x.fillText(icon, cx, cy + 3);
+    });
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, fog: false }));
+    sp.center.set(0.5, 0);
+    sp.renderOrder = 26;
+    sp.raycast = () => {};
+    sp.userData.aspect = W / H;
+    return sp;
+  }
+  function placeBadge(f, carry, tag, size, t, k) {
+    const key = carry.map((c) => `${c.item}${c.lit === false ? '-out' : ''}`).join(',');
+    if (key !== f.badgeKey) {
+      if (f.badge) { group.remove(f.badge); f.badge.material.map.dispose(); f.badge.material.dispose(); f.badge = null; }
+      if (key) { f.badge = makeBadge(carry); group.add(f.badge); }
+      f.badgeKey = key;
+    }
+    if (!f.badge) return;
+    const h = size * 0.85;
+    f.badge.visible = tag.visible;
+    f.badge.scale.set(h * f.badge.userData.aspect, h, 1);
+    f.badge.position.set(tag.position.x, tag.position.y + size * 0.8 + h * 0.08 * Math.sin(t * 2.4 + k), tag.position.z);
+    f.badge.material.opacity = Math.max(0.75, tag.material.opacity);
+  }
 
   // Choice arrows (up to 4): a plate on the option cell and an arrow.
   const optMat = new THREE.MeshBasicMaterial({ color: '#58e0a0', transparent: true, opacity: 0.55, depthWrite: false });
@@ -1403,6 +1447,13 @@ export function createPlay({
   let last = performance.now();
   // Is anything animating (so the renderer should run at full rate)?
   // The game-start camera move (app/intro.js) holds the follow camera off.
+  // The camera over `seat` (the Team sheet's names: app/pointer.js focusPlayer).
+  // Following the player who is up is just the usual follow.
+  function focusOn(seat) {
+    const st = g();
+    view.focus = st && seat !== st.cur ? { seat, cur: st.cur, turn: st.turn } : null;
+    view.pan = false; view.dropReturn = false; view.watch = null;
+  }
   function holdCamera(on) { view.hold = !!on; if (!on) view.pan = false; }
   function busy() {
     return rolling() || !!view.watch || !!view.dropReturn || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
@@ -1519,11 +1570,12 @@ export function createPlay({
       const types = [...new Set((s.monsters ?? []).flatMap((mo) => mo.dangerTypes?.[k] ?? []))];
       r.material = dangerMats[types[Math.floor(t * 1.2) % Math.max(1, types.length)]] ?? dangerMat;
     });
-    figures.forEach(({ fig, tag }, k) => {
+    figures.forEach((f, k) => {
+      const { fig, tag } = f;
       const a = view.actors[k];
       const on = !!a && !!a.at && !s.players[k]?.dead;
       fig.visible = tag.visible = on;
-      if (!on) { cfx.halo(k, null, false); return; }
+      if (!on) { cfx.halo(k, null, false); if (f.badge) f.badge.visible = false; return; }
       fig.position.copy(a.at);
       cfx.pawnOffset(k, fig.position);                       // a lunge, a flinch
       cfx.halo(k, a.at, atDeathsDoor(s.players[k]), t);       // Death's Door
@@ -1569,10 +1621,15 @@ export function createPlay({
       tag.scale.set(size, size * 0.75, 1);
       const pulse = k === s.cur ? 0.15 * Math.sin(t * 4) : 0;
       tag.material.opacity = Math.min(1, 0.12 + 0.88 * fade + pulse);
+      placeBadge(f, s.players[k]?.carry ?? [], tag, size, t, k);
     });
     const cur = view.actors[s.cur];
     if (cur?.at) halo.position.copy(cur.at);
     halo.visible = !!cur?.at;
+    // Picked on the Team sheet (focusOn): the camera follows them instead,
+    // until the turn moves on (or they leave the board).
+    if (view.focus && (view.focus.cur !== s.cur || view.focus.turn !== g()?.turn || !view.actors[view.focus.seat]?.at || !inBoard(s.players[view.focus.seat]?.pos ?? -1))) view.focus = null;
+    const focal = view.focus ? view.actors[view.focus.seat] : cur;
 
     if (view.hold) return;   // the game-start camera move has the camera
     // A Care Package falling: every camera goes to look (as for a monster), then back.
@@ -1587,8 +1644,8 @@ export function createPlay({
       return;
     }
     // After a Care Package: back to whoever's turn it is (whether or not the camera follows them).
-    if (view.dropReturn && cur?.at) {
-      tmp.set(cur.at.x, 0, cur.at.z).sub(controls.target);
+    if (view.dropReturn && focal?.at) {
+      tmp.set(focal.at.x, 0, focal.at.z).sub(controls.target);
       tmp.y = 0;
       if (tmp.length() < 0.05) view.dropReturn = false;
       tmp.multiplyScalar(Math.min(1, dt * 3));
@@ -1611,6 +1668,18 @@ export function createPlay({
       return;
     }
     view.watch = null;
+    // Following someone picked on the Team sheet: keep them in view as they move.
+    if (focal !== cur) {
+      if (running(focal) || view.pan) {
+        tmp.set(focal.at.x, 0, focal.at.z).sub(controls.target);
+        tmp.y = 0;
+        if (!running(focal) && tmp.length() < 0.05) view.pan = false;
+        tmp.multiplyScalar(Math.min(1, dt * 3));
+        controls.target.add(tmp);
+        camera.position.add(tmp);
+      }
+      return;
+    }
     // Camera follows the current player gently (keeps the same viewing
     // angle): while they run, and to pan over when the turn changes.
     if (view.follow && (running(cur) || view.pan) && cur?.at) {
@@ -1708,7 +1777,7 @@ export function createPlay({
     invalidate: () => { stale = true; },
     fx: cfx,   // combat effects (combatFx.js), for checking them
     state, session, board, roll, reset, setStartMode, saveState, loadState, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
-    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, rollWhite, busy, holdCamera, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, react, strike, scout,
+    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, rollWhite, busy, holdCamera, focusOn, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
     midnight: () => (g() ? isMidnight(g()) : false),
