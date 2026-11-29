@@ -104,3 +104,34 @@ test('Death holds, and nothing plays after it', async () => {
   assert.equal(ch.oneShot.name, 'Death');
   assert.equal(ch.play('Hit'), 0);
 });
+
+// make_test_anims.py: every clip of the placeholder moves (none is left at the rest pose), and Death
+// ends lying down.
+function trackRange(track) {
+  const w = track.getValueSize();
+  let most = 0;
+  for (let c = 0; c < w; c++) {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = c; i < track.values.length; i += w) {
+      lo = Math.min(lo, track.values[i]);
+      hi = Math.max(hi, track.values[i]);
+    }
+    most = Math.max(most, hi - lo);
+  }
+  return most;
+}
+
+test('every placeholder clip has real motion', async () => {
+  const ch = await investigator();
+  const names = Object.keys(ch.actions);
+  assert.equal(names.length, 15, `15 clips (${names.join(', ')})`);
+  for (const name of names) {
+    const clip = ch.actions[name].getClip();
+    const moving = clip.tracks.filter((t) => trackRange(t) > 0.05).length;
+    assert.ok(moving >= 3, `${name}: ${moving} tracks move more than 0.05`);
+  }
+  const death = ch.actions.Death.getClip().tracks.find((t) => t.name.endsWith('hips.position'));
+  assert.ok(death, 'Death keys the hips');
+  const y0 = death.values[1], y1 = death.values[death.values.length - 2];   // glTF is Y-up
+  assert.ok(y0 - y1 > 0.5, `Death drops the hips (from ${y0.toFixed(2)} m to ${y1.toFixed(2)} m)`);
+});
