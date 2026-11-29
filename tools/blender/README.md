@@ -10,6 +10,8 @@ Scripts that keep models inside the rules in `../../docs/`. Blender is at
 | `make_rig.py` | done | Builds a contract rig: skeleton, bone collections, sockets, leg IK, clip Actions, `stride`/`events`; optionally a placeholder body and a Collection Exporter. Plans: `investigator`, `biped`, `quadruped`, `floater`, `many_legged` (Ushi-Oni), `rigid` (Poltergeist). |
 | `make_test_anims.py` | done | Keys rough procedural motion into every clip of a `make_rig.py` rig (`investigator`, `biped`), keeping clip lengths and `events` hit times; deform bones only, loops closed, Walk/Run in place. Placeholder motion so the game's pipeline can be seen working, not art. Mutes the leg IK (the clips are FK). Made `tests/fixtures/placeholder-investigator.glb`. |
 | `check_model.py` | done | Checks a figure or prop against both docs (about 60–80 rules) and prints PASS / WARN / FAIL; exits 1 on any FAIL. Also exports to a temp file to measure the real .glb size. |
+| `make_grunge.py` | done | Builds the grunge investigator from code: rig (1.78 m), low-poly `body` with plaid, stubble and denim fade as vertex colours, cleaned automatic weights, test clips, Collection Exporter. Saves `models/investigator_grunge.blend`, exports `public/models/investigators/grunge.glb`. |
+| `render_figure.py` | done | Review PNGs of a figure: front, side, three-quarter, the board camera's 45° view, and clip poses (`Walk:passing`, `Melee_Swing:hit`, `Death:last`). Cycles, mid-grey, three suns, flat colours. |
 
 ## Check a model
 
@@ -125,3 +127,15 @@ gltf_settings.export_figure(r"C:\path\to\public\models\investigator.glb")   # wi
 # or, once per .blend:
 gltf_settings.add_collection_exporter(bpy.data.collections["investigator"], r"C:\path\to\investigator.glb")
 ```
+
+## The grunge investigator
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python "<repo>\tools\blender\make_grunge.py"
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background "<repo>\tools\blender\models\investigator_grunge.blend" --python "<repo>\tools\blender\check_model.py" -- --kind investigator
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background "<repo>\tools\blender\models\investigator_grunge.blend" --python "<repo>\tools\blender\render_figure.py" -- --out "<repo>\tools\blender\renders\grunge"
+```
+
+The .blend's Collection Exporter points at `//../../../public/models/investigators/grunge.glb` (relative to the
+.blend), so Export works from any checkout. Tested 2026-11-29 on Blender 5.3.0 (the Linux `bpy` 5.3.0 module):
+2,096 triangles, 304 KB, `check_model.py` 80 pass, 0 warn, 0 fail; loads with `src/render/characters.js`.

@@ -162,6 +162,7 @@ Simple props (crates, boxes) can stay as code-built geometry in `src/render/prop
 |---|---|---|---|---|---|
 | 2026-11-24 | Forest (blocked), code-built | 872 per space | ≥ 1.9× (35 × 35) | 1.4× (35 × 35) | board 1.22M, over the 1.1M map budget when it fills a whole map |
 | 2026-11-24 | Hawthorn Bend (map) | 0.24M on the board | ≥ 1.9× | ≥ 1.9× | reference map |
+| 2026-11-29 | Grunge investigator (`investigators/grunge.glb`) | 2,096 (budget 2,500) | not measured yet | not measured yet | 304 KB with 15 test clips (budget 350 KB); body casts, no shadow stand-in; stress test on the phone once the game loads it |
 
 ## Later, if needed
 

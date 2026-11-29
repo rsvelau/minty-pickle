@@ -290,6 +290,15 @@ Compression: Meshopt (not Draco, which slows skinned-model loading on phones). T
    clips after.
 4. **One monster per body plan** to prove each template (Werewolf, Barghest, Banshee), then the rest.
 
+## Investigators
+
+Models built on the shared investigator skeleton and clips (`make_rig.py` investigator plan). Each is a separate
+.glb in `public/models/investigators/`; the game decides which one a player gets.
+
+| Date | Name | File | Triangles | .glb | Notes |
+|---|---|---|---|---|---|
+| 2026-11-29 | Grunge (late 20s, red flannel, long hair) | `investigators/grunge.glb` | 2,096 | 304 KB | 1.78 m; `tools/blender/make_grunge.py` builds it, source `tools/blender/models/investigator_grunge.blend`; test clips from `make_test_anims.py`; no shadow stand-in (the body casts); renders in `tools/blender/renders/grunge/`. `check_model.py`: 80 pass, 0 warn, 0 fail. |
+
 ## Open questions
 - Do the four investigators look different (different meshes on the shared rig), or one figure in four
   colours, as now?
