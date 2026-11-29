@@ -492,15 +492,21 @@ export function renderCasebook() {
     else closeCasebook();
   });
   body.querySelector('#guideAll')?.addEventListener('change', (e) => { caseUI.showAll = e.target.checked; renderCasebook(); });
+  // Naming: tap, then tap again to confirm (the team gets one try). Not a
+  // browser confirm(): sandboxed pages (the published one) block it, and it
+  // answers "no" without showing anything.
   body.querySelectorAll('[data-name]').forEach((b) => b.addEventListener('click', (e) => {
     e.preventDefault();
     const id = b.dataset.name;
-    if (!confirmName(id)) return;
-    if (play.nameMonster(id)) closeCasebook();
+    if (!b.dataset.confirm) {
+      b.dataset.confirm = '1';
+      b.innerHTML = `Tap again: name the ${esc(MONSTER_BY_ID[id].name)}<small>One try before midnight. Right, and you earn Initiative.</small>`;
+      return;
+    }
+    const r = play.session.dispatch({ type: 'name', monster: id, seat: play.session.state.cur });
+    if (r.ok) closeCasebook();
+    else toast(r.error === 'already named' ? 'The team has already named it.' : r.error ?? 'It can’t be named right now.');
   }));
-}
-export function confirmName(id) {
-  return window.confirm(`Name the ${MONSTER_BY_ID[id].name}?\n\nThe team gets one try before midnight. If you're right, you earn Initiative.`);
 }
 
 // All the evidence is in before midnight: the team can skip ahead to it.

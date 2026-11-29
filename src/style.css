@@ -798,6 +798,7 @@ body.playing .fps { bottom: calc(var(--dock-h) + 8px); }
 .case-note { font: 13px var(--type); color: var(--ink-soft); margin: 10px 2px 0; }
 .case-note b { color: var(--ink); }
 .case-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.case-actions button small { display: block; font-size: 11px; font-weight: 400; opacity: 0.8; margin-top: 2px; }
 .journal button.ink { background: #3a2a1a; color: #f0e2c0; border-color: #3a2a1a; min-height: 40px; }
 .journal button.ink:disabled { opacity: 0.4; }
 .guide-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font: 13px var(--type); color: var(--ink-soft); }
