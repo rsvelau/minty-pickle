@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
 import {
-  createCharacters, resolveClip, strideTimeScale, readExtras, FADE, clipMoves,
+  createCharacters, resolveClip, strideTimeScale, readExtras, FADE, clipMoves, seatPlan,
 } from '../src/render/characters.js';
 import { skillClip, abilityClip, SKILL_CLIPS } from '../src/play/skillAnims.js';
 import { EQUIPMENT_CARDS } from '../src/game/cards/equipment.js';
@@ -204,4 +204,32 @@ test('every placeholder clip has real motion', async () => {
   assert.ok(death, 'Death keys the hips');
   const y0 = death.values[1], y1 = death.values[death.values.length - 2];   // glTF is Y-up
   assert.ok(y0 - y1 > 0.5, `Death drops the hips (from ${y0.toFixed(2)} m to ${y1.toFixed(2)} m)`);
+});
+
+test('the manifest names each character and gives them seats', () => {
+  const plan = seatPlan({
+    investigators: { mikey: { name: 'Mikey', file: 'investigators/grunge.glb' }, other: 'investigators/other.glb' },
+    seats: ['mikey', null, 'nobody'],
+  });
+  assert.deepEqual(plan.bySeat, ['mikey', null, null]);
+  assert.deepEqual(plan.files, { mikey: 'investigators/grunge.glb' }, 'only characters in a seat are loaded');
+  assert.equal(plan.names.mikey, 'Mikey');
+  // The older one-model form: every seat gets it.
+  assert.deepEqual(seatPlan({ investigator: 'investigator.glb' }).bySeat, ['investigator', 'investigator', 'investigator', 'investigator']);
+  assert.deepEqual(seatPlan({ investigator: null, monsters: {} }).bySeat, []);
+});
+
+test('a seat whose model is missing keeps the code-built figure; the others get theirs', async () => {
+  const manifest = { investigators: { mikey: { name: 'Mikey', file: 'investigators/grunge.glb' } }, seats: ['mikey', null] };
+  const warn = console.warn; console.warn = () => {};
+  const chars = createCharacters({ base: 'http://localhost.invalid/', fetchFn: async () => ({ ok: true, json: async () => manifest }) });
+  await chars.load();   // the .glb isn't there: it fails quietly
+  console.warn = warn;
+  assert.equal(chars.forSeat(0), null);
+  assert.equal(chars.seatName(0), 'Mikey');
+  const buf = await readFile(FIXTURE);
+  await chars.fromBuffer('inv:mikey', buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  assert.ok(chars.forSeat(0), 'P1 is Mikey');
+  assert.equal(chars.forSeat(1), null, 'P2 stays code-built');
+  assert.equal(chars.forSeat(3), null, 'seats past the list too');
 });

@@ -1,4 +1,7 @@
 {
-  "investigator": null,
+  "investigators": {
+    "mikey": { "name": "Mikey", "file": "investigators/grunge.glb" }
+  },
+  "seats": ["mikey", null, null, null],
   "monsters": {}
 }

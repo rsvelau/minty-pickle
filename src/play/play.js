@@ -287,8 +287,8 @@ export function createPlay({
   // one. Until (and unless) they load, everyone keeps the code-built figures above.
   const characters = createCharacters({ terrainify });
   characters.load().then(() => {
-    figures.forEach((f) => {
-      const ch = characters.make('investigator');
+    figures.forEach((f, k) => {
+      const ch = characters.forSeat(k);   // who this player is (the manifest's seats); none: the code-built figure
       if (!ch) return;
       // The flashlight's lens and beam move to the left-hand socket (Y axis points along the torch).
       const { lensMat, beamMat } = f.fig.userData;

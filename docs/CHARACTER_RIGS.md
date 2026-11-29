@@ -16,8 +16,20 @@ controls) is free, as long as the export comes out the same. `tools/blender/veri
 figure to this contract and checks the exported file; it passes on Blender 5.3.0.
 
 ### File and naming
-- One file per figure: `public/models/investigator.glb` (shared by all four), `public/models/monsters/<id>.glb`
-  with the card id (`werewolf.glb`, `ushi-oni.glb`, `white-lady.glb`).
+- One file per figure: each investigator character in `public/models/investigators/` (`grunge.glb` is
+  Mikey), each monster in `public/models/monsters/<id>.glb` with the card id (`werewolf.glb`,
+  `ushi-oni.glb`, `white-lady.glb`). Every investigator shares one skeleton and one set of clips.
+- `public/models/manifest.json` says which exist and who each player is:
+  ```json
+  {
+    "investigators": { "mikey": { "name": "Mikey", "file": "investigators/grunge.glb" } },
+    "seats": ["mikey", null, null, null],
+    "monsters": { "werewolf": "monsters/werewolf.glb" }
+  }
+  ```
+  `seats` lists P1, P2...: a character id, or `null` for the code-built figure (as is any seat past the end of
+  the list, or whose model is missing or doesn't move yet). Only characters given a seat are loaded. (The older
+  `"investigator": "file.glb"` form still works: every seat gets that one model.)
 - One `.blend` per figure, with the same name, in a collection named after the figure (`investigator`,
   `werewolf`) that holds exactly what ships: the armature object `rig`, the skinned mesh `body`, and
   optionally a low mesh `shadow` (see Budget). Controls, reference images and lights live outside it.
@@ -288,7 +300,15 @@ Compression: Meshopt (not Draco, which slows skinned-model loading on phones). T
      - **Flashlight arm and head aim**: the code figures' wandering torch aim is layered on `upperarm_L`
        and `head` after the mixer (only on bones the clip keys; restored each frame, so it never drifts).
      - **Smooth one-shots**: a figure playing an attack, Hit or Death keeps the game drawing at full rate.
-   - **Not yet:** the name tag and health ring on their sockets, per-player looks on the shared model.
+     - **A character per player**: the manifest lists investigator characters by id (`mikey`) with a name
+       and file, and `seats` says who each player is; a seat without one keeps the code-built figure.
+   - **Not yet:** the name tag and health ring on their sockets; choosing characters in New game (the seats
+     come from the manifest for now); showing the character's name instead of P1.
+
+### Investigators
+| Character | File | Look |
+|---|---|---|
+| **Mikey** (`mikey`) | `investigators/grunge.glb` | A 90s grunge guy: long light-brown hair, full stubble, an open red flannel over a faded band T-shirt, worn jeans, scuffed boots. In progress. Seat P1. |
 2. **Blender scripts** in `tools/blender/` (see `tools/blender/README.md`):
    - `gltf_settings.py` — **done**: the export settings, one-off export and Collection Exporter setup.
    - `verify_export.py` — **done**: builds a contract figure, exports it, checks the file (18/18 on 5.3.0).

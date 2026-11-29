@@ -1,7 +1,15 @@
 // Animated figures from Blender: investigators and monsters made to docs/CHARACTER_RIGS.md.
 //
 // public/models/manifest.json lists the models that exist (nothing is requested otherwise):
-//   { "investigator": "investigator.glb", "monsters": { "werewolf": "monsters/werewolf.glb" } }
+//   {
+//     "investigators": { "mikey": { "name": "Mikey", "file": "investigators/grunge.glb" } },
+//     "seats": ["mikey", null, null, null],
+//     "monsters": { "werewolf": "monsters/werewolf.glb" }
+//   }
+// `investigators`: each character by id, with its name and file (or just the file). `seats`: who
+// each player is (P1, P2...); a seat with null, or past the end of the list, keeps the code-built
+// figure. Only characters given a seat are loaded. (The older one-model form,
+// "investigator": "file.glb", still works: every seat gets it.)
 // Each .glb holds `rig` (with `stride`, `stride_run` and `events` as extras), a skinned `body`, an
 // optional `shadow` stand-in, and one animation per clip. Meshes are Meshopt-compressed.
 //
@@ -65,6 +73,28 @@ export function readExtras(extras = {}) {
   return { stride, strideRun, events: events && typeof events === 'object' ? events : {} };
 }
 
+// Read the manifest's investigators and seats into { bySeat, names, files } (files: only the
+// characters some seat uses).
+export function seatPlan(manifest = {}) {
+  const bySeat = [], names = {}, files = {};
+  const list = { ...(manifest.investigators ?? {}) };
+  let seatIds = Array.isArray(manifest.seats) ? manifest.seats : [];
+  if (manifest.investigator && !Object.keys(list).length) {
+    // The older one-model form: everyone is it.
+    list.investigator = manifest.investigator;
+    seatIds = [0, 1, 2, 3].map(() => 'investigator');
+  }
+  for (const [k, id] of seatIds.entries()) {
+    const entry = id ? list[id] : null;
+    const file = typeof entry === 'string' ? entry : entry?.file;
+    bySeat[k] = file ? id : null;
+    if (!file) continue;
+    files[id] = file;
+    names[id] = (typeof entry === 'object' && entry.name) || id;
+  }
+  return { bySeat, names, files };
+}
+
 export function createCharacters({ terrainify = () => {}, base = import.meta.env?.BASE_URL ?? './', fetchFn = globalThis.fetch } = {}) {
   const templates = new Map();   // key ('investigator' or a monster id) -> { scene, animations }
   const loader = new GLTFLoader();
@@ -84,6 +114,8 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
     return glowMats.get(key);
   };
 
+  // Who each seat is (from the manifest): { bySeat: [id|null...], names: { id: name }, files: { id: file } }.
+  const seats = { bySeat: [], names: {}, files: {} };
   let loading = null;
   function load() {
     loading ??= (async () => {
@@ -94,7 +126,9 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
         manifest = await res.json();
       } catch { return templates; }            // no manifest: every figure stays code-built
       const wanted = [];
-      if (manifest.investigator) wanted.push(['investigator', manifest.investigator]);
+      const plan = seatPlan(manifest);
+      Object.assign(seats, plan);
+      for (const [id, file] of Object.entries(plan.files)) wanted.push([`inv:${id}`, file]);
       for (const [id, file] of Object.entries(manifest.monsters ?? {})) if (file) wanted.push([id, file]);
       await Promise.all(wanted.map(async ([key, file]) => {
         try {
@@ -124,7 +158,12 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
     return ch;
   }
 
-  return { load, fromBuffer, make, has: (key) => templates.has(key) };
+  // The character playing seat k (a Character), or null: that player keeps the code-built figure.
+  function forSeat(k) {
+    const id = seats.bySeat[k];
+    return id ? make(`inv:${id}`) : null;
+  }
+  return { load, fromBuffer, make, forSeat, seatName: (k) => seats.names[seats.bySeat[k]] ?? null, has: (key) => templates.has(key) };
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _axis = new THREE.Vector3();
