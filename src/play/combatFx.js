@@ -93,13 +93,14 @@ export function createCombatFx(group) {
 
   // An investigator used a skill (the equipUse event; `pos` gives world positions).
   // Returns when the blow lands (seconds), for the blob.
-  function skillUsed(e, { pawn, target, targetAnchor }) {
+  // noLunge: an animated model played its own attack clip and this is its hit time (no code lunge, no wait).
+  function skillUsed(e, { pawn, target, targetAnchor, noLunge = false }) {
     if (!pawn) return;
     if (e.hit && target) {
       const ranged = e.range === 'mid' || e.range === 'long';
       if (ranged) tracer(pawn, target, e.kind === 'fire' ? '#ff8a2a' : '#fff1b0');
-      else moves.set(e.seat, { kind: 'lunge', dir: dirFrom(pawn, target), age: 0 });
-      const delay = ranged ? 0.12 : 0.18;
+      else if (!noLunge) moves.set(e.seat, { kind: 'lunge', dir: dirFrom(pawn, target), age: 0 });
+      const delay = noLunge ? 0 : ranged ? 0.12 : 0.18;
       if (e.hit.immune) float(targetAnchor, [{ text: '∞', colour: '#8d8a84' }], { delay });
       else damageBlob(targetAnchor, { blocked: e.hit.blocked, through: e.hit.through, colour: MONSTER, weak: e.weak, delay });
       return;

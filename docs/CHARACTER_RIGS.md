@@ -271,10 +271,24 @@ Compression: Meshopt (not Draco, which slows skinned-model loading on phones). T
    - Investigators swap in when the model has loaded; the flashlight's lens and beam ride on
      `socket_hand_L`. A monster with a model uses it from its first appearance; its lunge still carries it
      toward the victim while `Attack_Close` plays. Damage plays `Hit` on the investigator.
-   - **Not yet:** `Death` when an investigator dies (they're hidden, as now), the head turn and flashlight
-     arm aim (section 1), skill clips when an investigator uses a skill, card-ability clips for monsters,
-     the name tag and health ring on their sockets, per-player looks on the shared model, and timing the
-     strike to the clip's `hit` (it lands at the lunge's peak, ~0.35 s, close to the template's 0.3 s).
+   - **Done since:**
+     - **Still clips count as missing** (`clipMoves`): a model whose Idle and Walk don't move isn't used,
+       so a rig exported with placeholder clips keeps the code-built figure (which jogs) instead of
+       freezing in its A-pose. `make(key, { keepStatic: true })` uses it anyway (tests).
+     - **Skill clips**: each Equipment skill picks its clip from the card (`src/play/skillAnims.js`:
+       long guns `Shoot_Long`, the revolver and flare gun `Shoot_Pistol`, blades and spikes `Melee_Stab`,
+       other blows `Melee_Swing`, thrown `Throw`, self `Use`, support `Cast`, Reload `Reload`; a test checks
+       all 44 cards). The investigator turns to the target, and the tracer, blob and flinch wait for the
+       clip's `hit` time (no code lunge on top).
+     - **Death**: a dying or dead investigator plays `Death` and stays lying where they fell, torch out, no
+       name tag; revived (a Sacrifice, an undone blow), they stand again (`revive()`).
+     - **Monster ability clips**: the rules announce each action (`monsterAct` event); its attack plays
+       the card ability's clip (`Swoop`, `Death_Gaze`) when the model has it, else `Attack_Close`; a
+       non-attack ability with a clip (`Perch`) plays when it acts.
+     - **Flashlight arm and head aim**: the code figures' wandering torch aim is layered on `upperarm_L`
+       and `head` after the mixer (only on bones the clip keys; restored each frame, so it never drifts).
+     - **Smooth one-shots**: a figure playing an attack, Hit or Death keeps the game drawing at full rate.
+   - **Not yet:** the name tag and health ring on their sockets, per-player looks on the shared model.
 2. **Blender scripts** in `tools/blender/` (see `tools/blender/README.md`):
    - `gltf_settings.py` — **done**: the export settings, one-off export and Collection Exporter setup.
    - `verify_export.py` — **done**: builds a contract figure, exports it, checks the file (18/18 on 5.3.0).

@@ -837,6 +837,8 @@ export function executeIntent(state, board, monster, ctx, events) {
       if (!alive(state).length) break;
     // White Lady: with no one inside her building, Wrath and Regret become Infatuation.
     const intent = fallbackIntent(state, board, monster, card, declared, ctx);
+    // Which ability acts (the board plays its clip on an animated model).
+    events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: intent.ops.some((o) => /^(attack|area|global|los|pin|seize|drag|consume|trample|exhaust)$/.test(o.op)) });
     const type = KIND_TO_TYPE[intent.kind] ?? card.evidence.attack;
     const source = `The ${card.name}'s ${intent.name}`;
     const opts = { log: ctx.log, source, ignoreLowest: demonic };

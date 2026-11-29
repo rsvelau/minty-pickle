@@ -40,6 +40,16 @@ export function resolveClip(name, has) {
   return null;
 }
 
+// Does a clip move anything? A clip whose every track holds one value (the rest pose
+// exported as a placeholder) counts as missing, so the figure falls back rather than freezing.
+export function clipMoves(clip, eps = 1e-3) {
+  for (const t of clip?.tracks ?? []) {
+    const n = t.getValueSize(), v = t.values;
+    for (let i = n; i < v.length; i++) if (Math.abs(v[i] - v[i % n]) > eps) return true;
+  }
+  return false;
+}
+
 // How fast to play a walk/run clip so one cycle covers `stride` metres at `speed` m/s.
 export function strideTimeScale(speed, stride, duration) {
   if (!(stride > 0) || !(duration > 0) || !(speed > 0)) return 1;
@@ -103,16 +113,25 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
     templates.set(key, { scene: gltf.scene, animations: gltf.animations });
   }
 
-  function make(key) {
+  // A Character for `key`, or null. A model whose Idle and Walk don't move (placeholder clips
+  // that hold the rest pose) isn't used: the game keeps its code-built figure, which at least
+  // jogs. `keepStatic` uses it anyway, still clips (for tests and checking a rig).
+  function make(key, { keepStatic = false } = {}) {
     const t = templates.get(key);
-    return t ? new Character(t, { bodyMat, depthMat, hiddenMat, glowMat }) : null;
+    if (!t) return null;
+    const ch = new Character(t, { bodyMat, depthMat, hiddenMat, glowMat }, { keepStatic });
+    if (!ch.usable) { ch.dispose(); return null; }
+    return ch;
   }
 
   return { load, fromBuffer, make, has: (key) => templates.has(key) };
 }
 
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _axis = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
 export class Character {
-  constructor({ scene, animations }, mats) {
+  constructor({ scene, animations }, mats, { keepStatic = false } = {}) {
     this.root = new THREE.Group();          // the game places and turns this
     this.body = new THREE.Group();          // the game may nudge this (a lunge)
     this.model = cloneSkinned(scene);
@@ -148,7 +167,11 @@ export class Character {
 
     this.mixer = new THREE.AnimationMixer(this.model);
     this.actions = {};
+    this.still = new Set();                 // clips that move nothing (treated as missing)
+    this.keyed = {};                        // clip -> the bone names it keys
     for (const clip of animations) {
+      if (!keepStatic && !clipMoves(clip)) { this.still.add(clip.name); continue; }
+      this.keyed[clip.name] = new Set(clip.tracks.map((t) => t.name.split('.')[0]));
       const a = this.mixer.clipAction(clip);
       if (!LOOPS.has(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
       this.actions[clip.name] = a;
@@ -156,6 +179,11 @@ export class Character {
     this.baseName = null;
     this.oneShot = null;                    // { name, action, hit, fired, onHit, hold }
     this.dead = false;
+    this.usable = this.has('Idle') || this.has('Walk');
+    // Layered on top of the clips (the game's own motion): the flashlight arm's aim and the head.
+    this.aimBones = { arm: this.model.getObjectByName('upperarm_L'), head: this.model.getObjectByName('head') };
+    this.aimAt = { yaw: 0, pitch: 0 };
+    this.aimSaved = new Map();              // bone -> its pose before the aim was layered on
     this.mixer.addEventListener('finished', (ev) => {
       if (!this.oneShot || ev.action !== this.oneShot.action) return;
       if (this.oneShot.hold) return;        // Death: stay down
@@ -204,6 +232,39 @@ export class Character {
   }
   hit() { return this.play('Hit'); }
   die() { return this.play('Death'); }
+  // Back on their feet (a Sacrifice, a discard that undid the blow, a new game).
+  revive() {
+    if (!this.dead) return;
+    for (const [bone, q] of this.aimSaved) bone.quaternion.copy(q);
+    this.aimSaved.clear();
+    this.dead = false;
+    this.oneShot?.action.stop();
+    this.oneShot = null;
+    this.#toBase('Idle', true);
+  }
+  // Playing a one-shot right now (the game draws at full rate while it does).
+  busy() { return !!this.oneShot && this.oneShot.action.isRunning(); }
+  // Where the flashlight points, relative to straight ahead (radians), as the game wanders it.
+  aim(yaw, pitch) { this.aimAt.yaw = yaw; this.aimAt.pitch = pitch; }
+
+  // Turn a bone about a world axis, after the mixer has posed it.
+  #turn(bone, axis, angle) {
+    if (!bone?.parent || !angle) return;
+    if (!this.aimSaved.has(bone)) this.aimSaved.set(bone, bone.quaternion.clone());
+    bone.parent.getWorldQuaternion(_q2);
+    _axis.copy(axis).applyQuaternion(_q2.invert());
+    bone.quaternion.premultiply(_q.setFromAxisAngle(_axis, angle));
+  }
+  #layerAim() {
+    const keyed = this.keyed[this.baseName];
+    if (this.dead || this.oneShot || !keyed) return;   // attacks and deaths play as authored
+    const { arm, head } = this.aimBones;
+    this.root.updateMatrixWorld(true);
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.root.getWorldQuaternion(_q));
+    // Only bones the clip keys (the mixer resets them each frame; others would drift).
+    if (arm && keyed.has(arm.name)) { this.#turn(arm, UP, this.aimAt.yaw); this.#turn(arm, right, this.aimAt.pitch); }
+    if (head && keyed.has(head.name)) this.#turn(head, UP, this.aimAt.yaw * 0.6);
+  }
 
   // Each frame: moving (bool) and speed (m/s on the ground).
   update(dt, { moving = false, speed = 0 } = {}) {
@@ -216,7 +277,12 @@ export class Character {
         base.timeScale = this.baseName === 'Idle' ? 1 : strideTimeScale(speed, stride, base.getClip().duration);
       }
     }
+    // Undo last frame's aim first: the mixer only rewrites a bone when its value changes, so on a
+    // held pose the offset would pile up.
+    for (const [bone, q] of this.aimSaved) bone.quaternion.copy(q);
+    this.aimSaved.clear();
     this.mixer.update(dt);
+    this.#layerAim();
     const os = this.oneShot;
     if (os && !os.fired && os.action.time >= os.hit) { os.fired = true; try { os.onHit?.(); } catch (e) { console.error(e); } }
   }

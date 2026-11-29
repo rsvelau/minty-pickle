@@ -25,7 +25,9 @@ import { createLocalSession } from '../game/session.js';
 import { createDiscoveries, PAINT } from '../render/discoveries.js';
 import { createMonsterModels } from '../render/monsterModels.js';
 import { createCharacters, SOCKET_SCALE } from '../render/characters.js';
+import { skillClip, abilityClip } from './skillAnims.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
+import { EQUIPMENT_BY_ID } from '../game/cards/equipment.js';
 import { evidenceVisual, ATTACK_TYPES } from '../game/cards/evidence.js';
 
 export {
@@ -1176,7 +1178,16 @@ export function createPlay({
           if (mv && e.hit) mv.skipPop = (mv.skipPop ?? 0) + (e.hit.through ?? 0);
           const target = mv?.at ?? cloud?.position ?? ally?.at ?? null;
           const anchor = mv ? () => mv.at : cloud ? () => cloud.position : ally ? () => ally.at : () => actor?.at;
-          cfx.skillUsed(e, { pawn: actor?.at ?? centreOf(state.players[e.seat].pos), target, targetAnchor: anchor });
+          // An animated model: turn to the target and play the weapon's clip; the tracer, blob and
+          // flinch wait for the clip's hit time (combatFx keeps the code lunge otherwise).
+          const ch = figures[e.seat]?.fig.userData.character;
+          const card = EQUIPMENT_BY_ID[e.item];
+          const clip = ch ? skillClip(card, card?.abilities.find((x) => x.name === e.ability) ?? (e.reload ? { fx: { reload: true } } : null)) : null;
+          if (ch && actor && target && actor.at) actor.face = Math.atan2(target.x - actor.at.x, target.z - actor.at.z);
+          let played = false;
+          const land = () => cfx.skillUsed(e, { pawn: actor?.at ?? centreOf(state.players[e.seat].pos), target, targetAnchor: anchor, noLunge: played });
+          if (clip) played = ch.play(clip, { onHit: land }) > 0;
+          if (!played) land();
           onEquip({ ...e, player: state.players[e.seat] });
           break;
         }
@@ -1252,6 +1263,16 @@ export function createPlay({
           const mv = view.monsters.get(e.id);
           if (mv) mv.queue.push({ from: e.from, to: e.to });
           view.watch = { id: e.id, until: performance.now() + 1500 };
+          break;
+        }
+        case 'monsterAct': {
+          // Which card ability the monster is carrying out (for an animated model's clip).
+          const mv = view.monsters.get(e.id);
+          if (mv) mv.acting = e.ability;
+          // A non-attack ability with a clip of its own (Perch, a howl) plays now.
+          const mch = mv?.fig.userData.character;
+          const own = mch && abilityClip(e.ability);
+          if (mch && own && mch.has(own) && !e.attacks) mch.play(own);
           break;
         }
         case 'monsterAttack': {
@@ -1499,7 +1520,8 @@ export function createPlay({
   function holdCamera(on) { view.hold = !!on; if (!on) view.pan = false; }
   function busy() {
     return rolling() || !!view.watch || !!view.dropReturn || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
-      || (view.pan && !view.hold && group.visible);
+      || (view.pan && !view.hold && group.visible)
+      || figures.some((f) => f.fig.userData.character?.busy()) || [...view.monsters.values()].some((mv) => mv.fig.userData.character?.busy());
   }
   function tick(_dt, t) {
     // Wall-clock timing so rolls and hops take the same time on slow machines.
@@ -1567,7 +1589,9 @@ export function createPlay({
           const tc = grid.coords(an.cell), mc = grid.coords(mv.vis);
           if (an.cell !== mv.vis) mv.face = Math.atan2(tc.x - mc.x, tc.y - mc.y);
           onAttack({ seat: an.attack, cell: an.cell, attack: an.type });
-          mv.fig.userData.character?.play('Attack_Close');   // its hit lands near the lunge's peak
+          // An animated model: the acting ability's clip when it has one (Swoop, Seize...), else Attack_Close.
+          const mch = mv.fig.userData.character;
+          if (mch) { const own = mv.acting && abilityClip(mv.acting); mch.play(own && mch.has(own) ? own : 'Attack_Close'); }
         }
         an.t = Math.min(1, an.t + dt / LUNGE_TIME);
         mv.lunge = Math.sin(an.t * Math.PI);
@@ -1624,9 +1648,19 @@ export function createPlay({
     figures.forEach((f, k) => {
       const { fig, tag } = f;
       const a = view.actors[k];
-      const on = !!a && !!a.at && !s.players[k]?.dead;
-      fig.visible = tag.visible = on;
-      if (!on) { cfx.halo(k, null, false); if (f.badge) f.badge.visible = false; return; }
+      const pl = s.players[k];
+      const ch = fig.userData.character;
+      // An animated model plays Death and stays where they fell; the code-built figure is hidden.
+      const down = !!pl?.dead || !!pl?.dying;
+      if (ch) { if (down && !ch.dead) ch.die(); else if (!down && ch.dead) ch.revive(); }
+      const on = !!a && !!a.at && (!pl?.dead || !!ch?.dead);
+      fig.visible = on;
+      tag.visible = on && !pl?.dead;
+      if (!on || pl?.dead) {
+        cfx.halo(k, null, false); if (f.badge) f.badge.visible = false;
+        if (on && ch) { fig.position.copy(a.at); ch.update(dt); fig.userData.beamMat.opacity = 0; fig.userData.lensMat.color.setScalar(0.08); }   // (the Death clip plays out; the torch is out)
+        return;
+      }
       fig.position.copy(a.at);
       cfx.pawnOffset(k, fig.position);                       // a lunge, a flinch
       cfx.halo(k, a.at, atDeathsDoor(s.players[k]), t);       // Death's Door
@@ -1636,8 +1670,25 @@ export function createPlay({
       fig.userData.beamMat.opacity = BEAM_OPACITY * fl;
       // Run pose: blend in while moving, out when stopped.
       const u = fig.userData;
+      // The flashlight arm doesn't swing with the stride: it's held up and
+      // steady, and deliberately points around, settling on a new spot every
+      // few seconds (narrower while running, wider when standing still).
+      const aim = (u.aim ??= { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0, next: 0 });
+      if (t >= aim.next) {
+        const wide = a.anim ? 0.3 : 0.75;
+        const r = Math.sin(t * 12.9898 + k * 78.233) * 43758.5453;
+        const f = r - Math.floor(r);
+        aim.toYaw = (f * 2 - 1) * wide;
+        aim.toPitch = a.anim ? 0 : ((f * 7) % 1 - 0.5) * 0.25;
+        aim.next = t + 1.8 + 2.5 * ((f * 13) % 1);
+      }
+      const ease = 1 - Math.exp(-dt * 2.2);   // smooth, unhurried turns
+      aim.yaw += (aim.toYaw - aim.yaw) * ease;
+      aim.pitch += (aim.toPitch - aim.pitch) * ease;
       if (u.character) {
-        // An animated model: Walk / Run at the jog's real speed (its stride keeps the feet planted).
+        // An animated model: Walk / Run at the jog's real speed (its stride keeps the feet planted),
+        // with the same wandering aim layered on its flashlight arm and head.
+        u.character.aim(aim.yaw, aim.pitch);
         u.character.update(dt, { moving: !!a.anim && !a.anim.jump, speed: METERS_PER_CELL / stepTime });
       } else {
         const target = a.anim ? 1 : 0;
@@ -1646,21 +1697,6 @@ export function createPlay({
         u.limbs.legL.rotation.x = sw * 0.75;
         u.limbs.legR.rotation.x = -sw * 0.75;
         u.limbs.armL.rotation.x = -sw * 0.7;
-        // The flashlight arm doesn't swing with the stride: it's held up and
-        // steady, and deliberately points around, settling on a new spot every
-        // few seconds (narrower while running, wider when standing still).
-        const aim = (u.aim ??= { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0, next: 0 });
-        if (t >= aim.next) {
-          const wide = a.anim ? 0.3 : 0.75;
-          const r = Math.sin(t * 12.9898 + k * 78.233) * 43758.5453;
-          const f = r - Math.floor(r);
-          aim.toYaw = (f * 2 - 1) * wide;
-          aim.toPitch = a.anim ? 0 : ((f * 7) % 1 - 0.5) * 0.25;
-          aim.next = t + 1.8 + 2.5 * ((f * 13) % 1);
-        }
-        const ease = 1 - Math.exp(-dt * 2.2);   // smooth, unhurried turns
-        aim.yaw += (aim.toYaw - aim.yaw) * ease;
-        aim.pitch += (aim.toPitch - aim.pitch) * ease;
         u.limbs.armR.rotation.set(-0.34 + aim.pitch + 0.03 * sw, aim.yaw, 0);
         u.torso.position.y = Math.abs(Math.cos(u.phase)) * m(0.06) * u.run;
         u.torso.rotation.x = 0.12 * u.run; // lean into the run

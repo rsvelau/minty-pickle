@@ -3,9 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import * as THREE from 'three';
 import {
-  createCharacters, resolveClip, strideTimeScale, readExtras, FADE,
+  createCharacters, resolveClip, strideTimeScale, readExtras, FADE, clipMoves,
 } from '../src/render/characters.js';
+import { skillClip, abilityClip, SKILL_CLIPS } from '../src/play/skillAnims.js';
+import { EQUIPMENT_CARDS } from '../src/game/cards/equipment.js';
 
 const FIXTURE = new URL('./fixtures/placeholder-investigator.glb', import.meta.url);
 
@@ -13,7 +16,8 @@ async function investigator() {
   const chars = createCharacters();
   const buf = await readFile(FIXTURE);
   await chars.fromBuffer('investigator', buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
-  return chars.make('investigator');
+  // (keepStatic: the fixture's clips may still be placeholders that hold the rest pose.)
+  return chars.make('investigator', { keepStatic: true });
 }
 
 test('clip fallbacks follow the docs', () => {
@@ -103,4 +107,70 @@ test('Death holds, and nothing plays after it', async () => {
   for (let t = 0; t < 3; t += 0.05) ch.update(0.05, { moving: true, speed: 2 });
   assert.equal(ch.oneShot.name, 'Death');
   assert.equal(ch.play('Hit'), 0);
+});
+
+test('a clip that moves nothing counts as missing', () => {
+  const still = new THREE.AnimationClip('Idle', 1, [new THREE.QuaternionKeyframeTrack('hips.quaternion', [0, 1], [0, 0, 0, 1, 0, 0, 0, 1])]);
+  const moving = new THREE.AnimationClip('Walk', 1, [new THREE.NumberKeyframeTrack('hips.position[y]', [0, 0.5, 1], [0, 0.02, 0])]);
+  assert.equal(clipMoves(still), false);
+  assert.equal(clipMoves(moving), true);
+});
+
+test('a model whose Idle and Walk are still is refused: the code-built figure stays', async () => {
+  const chars = createCharacters();
+  const buf = await readFile(FIXTURE);
+  await chars.fromBuffer('investigator', buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  const kept = chars.make('investigator', { keepStatic: true });
+  const moves = ['Idle', 'Walk'].some((n) => clipMoves(kept.actions[n].getClip()));
+  assert.equal(!!chars.make('investigator'), moves, moves ? 'a moving model is used' : 'the still placeholder is refused');
+});
+
+test('every Equipment skill has an animation (or none for always-on ones)', () => {
+  for (const card of EQUIPMENT_CARDS) {
+    for (const a of card.abilities) {
+      const clip = skillClip(card, a);
+      if (a.fx?.passive || a.fx?.sacrifice) assert.equal(clip, null, `${card.id} ${a.name}`);
+      else assert.ok(SKILL_CLIPS.includes(clip), `${card.id} ${a.name}: ${clip}`);
+    }
+  }
+  const by = (id, name) => { const c = EQUIPMENT_CARDS.find((x) => x.id === id); return skillClip(c, c.abilities.find((a) => a.name === name)); };
+  assert.equal(by('hunting-rifle', 'Sniper Shots'), 'Shoot_Long');
+  assert.equal(by('compact-revolver', 'Hip Fire'), 'Shoot_Pistol');
+  assert.equal(by('kitchen-knife', 'Pierce'), 'Melee_Stab');
+  assert.equal(by('baseball-bat', 'Bludgeon'), 'Melee_Swing');
+  assert.equal(by('molotov-cocktail', 'Immolate'), 'Throw');
+  assert.equal(by('medical-kit', 'Dress Wound'), 'Use');
+  assert.equal(by('compact-boombox', 'Rally'), 'Cast');
+  assert.equal(skillClip({ id: 'x' }, { name: 'Reload Sniper Shots', fx: { reload: true } }), 'Reload');
+  assert.equal(abilityClip('Death Gaze'), 'Death_Gaze');
+});
+
+test('dead, then revived; busy only while a one-shot plays', async () => {
+  const ch = await investigator();
+  assert.equal(ch.busy(), false);
+  ch.play('Melee_Swing');
+  ch.update(0.05);
+  assert.equal(ch.busy(), true);
+  ch.die();
+  for (let t = 0; t < 2; t += 0.05) ch.update(0.05);
+  assert.equal(ch.dead, true);
+  assert.equal(ch.busy(), false, 'Death holds without keeping the game drawing');
+  ch.revive();
+  assert.equal(ch.dead, false);
+  ch.update(0.05);
+  assert.equal(ch.baseName, 'Idle');
+  assert.ok(ch.play('Hit') > 0, 'plays again after reviving');
+});
+
+test('the flashlight aim turns the arm on top of the clip, without drifting', async () => {
+  const ch = await investigator();
+  const arm = ch.model.getObjectByName('upperarm_L');
+  ch.update(0.016);
+  const rest = arm.quaternion.clone();
+  ch.aim(0.5, 0);
+  ch.update(0.016);
+  const turned = arm.quaternion.clone();
+  assert.ok(rest.angleTo(turned) > 0.4, 'turned by about the aim');
+  ch.update(0.016);
+  assert.ok(turned.angleTo(arm.quaternion) < 0.05, 'the same next frame (the mixer resets it first)');
 });
