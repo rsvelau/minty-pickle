@@ -24,6 +24,7 @@ import { createBoard } from '../game/board.js';
 import { createLocalSession } from '../game/session.js';
 import { createDiscoveries, PAINT } from '../render/discoveries.js';
 import { createMonsterModels } from '../render/monsterModels.js';
+import { createCharacters, SOCKET_SCALE } from '../render/characters.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 import { evidenceVisual, ATTACK_TYPES } from '../game/cards/evidence.js';
 
@@ -280,6 +281,37 @@ export function createPlay({
     return { fig, tag, badge: null, badgeKey: '' };
   });
 
+  // Animated figures from Blender (src/render/characters.js), where public/models/manifest.json lists
+  // one. Until (and unless) they load, everyone keeps the code-built figures above.
+  const characters = createCharacters({ terrainify });
+  characters.load().then(() => {
+    figures.forEach((f) => {
+      const ch = characters.make('investigator');
+      if (!ch) return;
+      // The flashlight's lens and beam move to the left-hand socket (Y axis points along the torch).
+      const { lensMat, beamMat } = f.fig.userData;
+      const hand = ch.socket('socket_hand_L');
+      if (hand) {
+        const holder = new THREE.Group();
+        holder.scale.setScalar(SOCKET_SCALE);          // the model is in metres; these are in cells
+        holder.rotation.x = -Math.PI / 2 + 0.3;        // +z (the beam) along the socket's +Y, a little down
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(m(0.035), 12), lensMat);
+        const beam = new THREE.Mesh(beamGeo, beamMat);
+        beam.renderOrder = 4;
+        lens.raycast = beam.raycast = () => {};
+        holder.add(lens, beam);
+        hand.add(holder);
+      }
+      Object.assign(ch.root.userData, { lensMat, beamMat, phase: 0, run: 0 });
+      ch.root.visible = f.fig.visible;
+      ch.root.position.copy(f.fig.position);
+      ch.root.rotation.copy(f.fig.rotation);
+      group.remove(f.fig);
+      group.add(ch.root);
+      f.fig = ch.root;
+    });
+  }).catch((err) => console.error(err));
+
   // Carrying an objective item (the heirloom, the candle, the cosor...): a gold
   // badge with its icon bobs over their name tag, so everyone can see who has it.
   function makeBadge(carry) {
@@ -427,6 +459,15 @@ export function createPlay({
   const models = createMonsterModels(terrainify);
   function monsterFigure(kind) {
     const card = MONSTER_BY_ID[kind];
+    const ch = characters.make(kind);   // an animated model from Blender, if there is one
+    if (ch) {
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(m(2.4), 24).rotateX(-Math.PI / 2), groundGlowMat);
+      pool.position.y = m(0.06);
+      pool.renderOrder = 3;
+      pool.raycast = () => {};
+      ch.root.add(pool);
+      return ch.root;
+    }
     const fig = card ? models.buildMonster(kind, { count: card.badge }) : null;
     if (!fig) return (monsterLooks[MONSTER_LOOK(kind)] ?? monsterLooks.shade)();
     if (card.body === 'none') return fig; // nothing stands on the board
@@ -1290,6 +1331,7 @@ export function createPlay({
             const tierName = e.outcome === 'injured' ? INJURY_TRACKS[e.attack]?.tiers[(e.tier ?? 1) - 1]?.name : null;
             const from = [...view.monsters.values()][0]?.at ?? null;
             cfx.hurt({ ...e, tierName }, () => view.actors[e.seat]?.at ?? null, from);
+            figures[e.seat]?.fig.userData.character?.hit();   // an animated model's own flinch
             onDamage({ ...e, player: g()?.players[e.seat] });
           };
           // Monster strikes: show when the blow visibly lands (lunge, swarm, grab).
@@ -1525,6 +1567,7 @@ export function createPlay({
           const tc = grid.coords(an.cell), mc = grid.coords(mv.vis);
           if (an.cell !== mv.vis) mv.face = Math.atan2(tc.x - mc.x, tc.y - mc.y);
           onAttack({ seat: an.attack, cell: an.cell, attack: an.type });
+          mv.fig.userData.character?.play('Attack_Close');   // its hit lands near the lunge's peak
         }
         an.t = Math.min(1, an.t + dt / LUNGE_TIME);
         mv.lunge = Math.sin(an.t * Math.PI);
@@ -1546,6 +1589,14 @@ export function createPlay({
       if (s.monsters?.find((x) => view.monsters.get(x.id) === mv)?.perched && !running(mv)) mv.fig.position.y += 0.5;
       mv.fig.rotation.y += (((mv.face - mv.fig.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6);
       const body = mv.fig.userData.body;
+      const ch = mv.fig.userData.character;
+      if (ch) {
+        // An animated model: its clips do the stoop and sway; the game only carries it into the lunge.
+        body.position.z = m(0.9) * mv.lunge;
+        const stalking = !!an && an.attack === undefined && !an.swarm && an.from !== an.to;
+        ch.update(dt, { moving: stalking, speed: METERS_PER_CELL / mStep });
+        continue;
+      }
       const idle = mv.fig.userData.tick;
       body.rotation.x = (idle ? 0 : 0.15) + 0.5 * mv.lunge + 0.04 * Math.sin(t * 1.3);   // (stoop), lunge forward
       body.position.z = m(0.9) * mv.lunge;
@@ -1585,30 +1636,35 @@ export function createPlay({
       fig.userData.beamMat.opacity = BEAM_OPACITY * fl;
       // Run pose: blend in while moving, out when stopped.
       const u = fig.userData;
-      const target = a.anim ? 1 : 0;
-      u.run += (target - u.run) * Math.min(1, dt * 8);
-      const sw = Math.sin(u.phase) * u.run;
-      u.limbs.legL.rotation.x = sw * 0.75;
-      u.limbs.legR.rotation.x = -sw * 0.75;
-      u.limbs.armL.rotation.x = -sw * 0.7;
-      // The flashlight arm doesn't swing with the stride: it's held up and
-      // steady, and deliberately points around, settling on a new spot every
-      // few seconds (narrower while running, wider when standing still).
-      const aim = (u.aim ??= { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0, next: 0 });
-      if (t >= aim.next) {
-        const wide = a.anim ? 0.3 : 0.75;
-        const r = Math.sin(t * 12.9898 + k * 78.233) * 43758.5453;
-        const f = r - Math.floor(r);
-        aim.toYaw = (f * 2 - 1) * wide;
-        aim.toPitch = a.anim ? 0 : ((f * 7) % 1 - 0.5) * 0.25;
-        aim.next = t + 1.8 + 2.5 * ((f * 13) % 1);
+      if (u.character) {
+        // An animated model: Walk / Run at the jog's real speed (its stride keeps the feet planted).
+        u.character.update(dt, { moving: !!a.anim && !a.anim.jump, speed: METERS_PER_CELL / stepTime });
+      } else {
+        const target = a.anim ? 1 : 0;
+        u.run += (target - u.run) * Math.min(1, dt * 8);
+        const sw = Math.sin(u.phase) * u.run;
+        u.limbs.legL.rotation.x = sw * 0.75;
+        u.limbs.legR.rotation.x = -sw * 0.75;
+        u.limbs.armL.rotation.x = -sw * 0.7;
+        // The flashlight arm doesn't swing with the stride: it's held up and
+        // steady, and deliberately points around, settling on a new spot every
+        // few seconds (narrower while running, wider when standing still).
+        const aim = (u.aim ??= { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0, next: 0 });
+        if (t >= aim.next) {
+          const wide = a.anim ? 0.3 : 0.75;
+          const r = Math.sin(t * 12.9898 + k * 78.233) * 43758.5453;
+          const f = r - Math.floor(r);
+          aim.toYaw = (f * 2 - 1) * wide;
+          aim.toPitch = a.anim ? 0 : ((f * 7) % 1 - 0.5) * 0.25;
+          aim.next = t + 1.8 + 2.5 * ((f * 13) % 1);
+        }
+        const ease = 1 - Math.exp(-dt * 2.2);   // smooth, unhurried turns
+        aim.yaw += (aim.toYaw - aim.yaw) * ease;
+        aim.pitch += (aim.toPitch - aim.pitch) * ease;
+        u.limbs.armR.rotation.set(-0.34 + aim.pitch + 0.03 * sw, aim.yaw, 0);
+        u.torso.position.y = Math.abs(Math.cos(u.phase)) * m(0.06) * u.run;
+        u.torso.rotation.x = 0.12 * u.run; // lean into the run
       }
-      const ease = 1 - Math.exp(-dt * 2.2);   // smooth, unhurried turns
-      aim.yaw += (aim.toYaw - aim.yaw) * ease;
-      aim.pitch += (aim.toPitch - aim.pitch) * ease;
-      u.limbs.armR.rotation.set(-0.34 + aim.pitch + 0.03 * sw, aim.yaw, 0);
-      u.torso.position.y = Math.abs(Math.cos(u.phase)) * m(0.06) * u.run;
-      u.torso.rotation.x = 0.12 * u.run; // lean into the run
       fig.rotation.y += (((a.face - fig.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 10);
       // Tag: stays a readable size on screen, and fades out when zoomed in
       // close (where the figures themselves are easy to see).

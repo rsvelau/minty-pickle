@@ -1,0 +1,229 @@
+// Animated figures from Blender: investigators and monsters made to docs/CHARACTER_RIGS.md.
+//
+// public/models/manifest.json lists the models that exist (nothing is requested otherwise):
+//   { "investigator": "investigator.glb", "monsters": { "werewolf": "monsters/werewolf.glb" } }
+// Each .glb holds `rig` (with `stride`, `stride_run` and `events` as extras), a skinned `body`, an
+// optional `shadow` stand-in, and one animation per clip. Meshes are Meshopt-compressed.
+//
+// createCharacters() loads them once; make(key) returns a Character (or null, and the game keeps its
+// code-built figure). A Character is placed and turned by the game like any figure; it picks its own
+// clips: Idle / Walk / Run from how fast it moves (Walk at the speed its stride says, so feet don't
+// slide), and one-shots (attacks, Hit, Death) when asked, cross-fading 0.15 s.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { m, METERS_PER_CELL } from '../core/scale.js';
+
+export const FADE = 0.15;                 // seconds of cross-fade between clips
+export const RUN_FROM = 2.5;              // m/s: faster than this uses Run (when there is one)
+const LOOPS = new Set(['Idle', 'Walk', 'Run']);
+const INVESTIGATOR_CLIPS = {
+  Melee_Swing: 'Attack_Close', Melee_Stab: 'Attack_Close', Throw: 'Attack_Ranged',
+  Shoot_Pistol: 'Attack_Ranged', Shoot_Long: 'Attack_Ranged', Reload: 'Attack_Ranged',
+  Cast: 'Attack_Ranged', Use: 'Attack_Close',
+};
+
+// The clip to play for `name`, given the clips a model has: the docs' fallbacks, in order.
+// null means "none": the caller keeps its code-built motion (the lunge, the flinch).
+export function resolveClip(name, has) {
+  const seen = new Set();
+  let n = name;
+  while (n && !seen.has(n)) {
+    if (has(n)) return n;
+    seen.add(n);
+    if (n === 'Run') n = 'Walk';
+    else if (n === 'Attack_Ranged') n = 'Attack_Close';
+    else if (INVESTIGATOR_CLIPS[n]) n = INVESTIGATOR_CLIPS[n];
+    else n = null;   // Walk, Idle, Hit, Death, Attack_Close, a card ability: nothing further
+  }
+  return null;
+}
+
+// How fast to play a walk/run clip so one cycle covers `stride` metres at `speed` m/s.
+export function strideTimeScale(speed, stride, duration) {
+  if (!(stride > 0) || !(duration > 0) || !(speed > 0)) return 1;
+  return (speed / stride) * duration;
+}
+
+// The rig's extras: { stride, strideRun, events: { clip: { hit } } }, with safe defaults.
+export function readExtras(extras = {}) {
+  let events = {};
+  try { events = typeof extras.events === 'string' ? JSON.parse(extras.events) : (extras.events ?? {}); } catch { events = {}; }
+  const stride = Number(extras.stride) > 0 ? Number(extras.stride) : 1.4;
+  const strideRun = Number(extras.stride_run) > 0 ? Number(extras.stride_run) : stride * 1.8;
+  return { stride, strideRun, events: events && typeof events === 'object' ? events : {} };
+}
+
+export function createCharacters({ terrainify = () => {}, base = import.meta.env?.BASE_URL ?? './', fetchFn = globalThis.fetch } = {}) {
+  const templates = new Map();   // key ('investigator' or a monster id) -> { scene, animations }
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const url = (p) => `${base.replace(/\/?$/, '/')}models/${p}`;
+
+  // Shared materials: vertex colours, lifted with the terrain like the code-built figures.
+  const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  terrainify(bodyMat, { bridge: true });
+  const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  terrainify(depthMat, { bridge: true });
+  const hiddenMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   // casts, isn't seen
+  const glowMats = new Map();
+  const glowMat = (c) => {
+    const key = c.getHexString();
+    if (!glowMats.has(key)) { const g = new THREE.MeshBasicMaterial({ color: c }); terrainify(g, { bridge: true }); glowMats.set(key, g); }
+    return glowMats.get(key);
+  };
+
+  let loading = null;
+  function load() {
+    loading ??= (async () => {
+      let manifest;
+      try {
+        const res = await fetchFn(url('manifest.json'));
+        if (!res.ok) return templates;
+        manifest = await res.json();
+      } catch { return templates; }            // no manifest: every figure stays code-built
+      const wanted = [];
+      if (manifest.investigator) wanted.push(['investigator', manifest.investigator]);
+      for (const [id, file] of Object.entries(manifest.monsters ?? {})) if (file) wanted.push([id, file]);
+      await Promise.all(wanted.map(async ([key, file]) => {
+        try {
+          const gltf = await loader.loadAsync(url(file));
+          templates.set(key, { scene: gltf.scene, animations: gltf.animations });
+        } catch (err) { console.warn(`Model ${file} didn't load; keeping the built-in figure.`, err); }
+      }));
+      return templates;
+    })();
+    return loading;
+  }
+
+  // A model from bytes (tests, or a file dropped in later): same as a manifest entry.
+  async function fromBuffer(key, buffer) {
+    const gltf = await loader.parseAsync(buffer, '');
+    templates.set(key, { scene: gltf.scene, animations: gltf.animations });
+  }
+
+  function make(key) {
+    const t = templates.get(key);
+    return t ? new Character(t, { bodyMat, depthMat, hiddenMat, glowMat }) : null;
+  }
+
+  return { load, fromBuffer, make, has: (key) => templates.has(key) };
+}
+
+export class Character {
+  constructor({ scene, animations }, mats) {
+    this.root = new THREE.Group();          // the game places and turns this
+    this.body = new THREE.Group();          // the game may nudge this (a lunge)
+    this.model = cloneSkinned(scene);
+    this.model.scale.setScalar(m(1));       // metres -> cells
+    this.root.add(this.body);
+    this.body.add(this.model);
+    this.root.userData.character = this;
+    this.root.userData.body = this.body;
+
+    const rig = this.model.getObjectByName('rig');
+    Object.assign(this, readExtras(rig?.userData));
+    this.sockets = {};
+    let shadow = null;
+    const meshes = [];
+    this.model.traverse((o) => {
+      if (o.isBone && o.name.startsWith('socket_')) this.sockets[o.name] = o;
+      if (!o.isMesh) return;
+      o.raycast = () => {};
+      o.frustumCulled = false;              // skinned bounds don't follow the pose
+      if (o.name === 'shadow' || o.parent?.name === 'shadow') shadow = o; else meshes.push(o);
+    });
+    for (const o of meshes) {
+      const e = o.material?.emissive;
+      o.material = e && (e.r + e.g + e.b) > 0 ? mats.glowMat(e) : mats.bodyMat;
+      o.castShadow = !shadow;
+      o.customDepthMaterial = mats.depthMat;
+    }
+    if (shadow) {
+      shadow.material = mats.hiddenMat;
+      shadow.castShadow = true;
+      shadow.customDepthMaterial = mats.depthMat;
+    }
+
+    this.mixer = new THREE.AnimationMixer(this.model);
+    this.actions = {};
+    for (const clip of animations) {
+      const a = this.mixer.clipAction(clip);
+      if (!LOOPS.has(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+      this.actions[clip.name] = a;
+    }
+    this.baseName = null;
+    this.oneShot = null;                    // { name, action, hit, fired, onHit, hold }
+    this.dead = false;
+    this.mixer.addEventListener('finished', (ev) => {
+      if (!this.oneShot || ev.action !== this.oneShot.action) return;
+      if (this.oneShot.hold) return;        // Death: stay down
+      this.oneShot = null;
+      this.#toBase(this.baseName ?? 'Idle', true);
+    });
+    this.#toBase('Idle');
+  }
+
+  has(name) { return !!this.actions[name]; }
+  socket(name) { return this.sockets[name] ?? null; }
+
+  #toBase(name, force = false) {
+    const clip = resolveClip(name, (n) => this.has(n)) ?? resolveClip('Idle', (n) => this.has(n));
+    if (!clip) return;
+    if (clip === this.baseName && !force) return;
+    const prev = this.baseName ? this.actions[this.baseName] : null;
+    this.baseName = clip;
+    if (this.oneShot) return;               // takes over when the one-shot ends
+    const next = this.actions[clip];
+    next.enabled = true;
+    next.reset().play();
+    if (prev && prev !== next) next.crossFadeFrom(prev, FADE, false);
+    else if (force) {
+      for (const a of Object.values(this.actions)) if (a !== next && a.isRunning()) next.crossFadeFrom(a, FADE, false);
+    }
+  }
+
+  // Play a one-shot (an attack, a skill, Hit, Death). Returns the clip's length in seconds, or 0 when the
+  // model has nothing for it (the caller keeps its code-built motion). onHit fires at the clip's `hit` time
+  // (from the rig's events; 40% in when not given).
+  play(name, { onHit = null } = {}) {
+    if (this.dead) return 0;
+    const clip = resolveClip(name, (n) => this.has(n));
+    if (!clip) return 0;
+    const action = this.actions[clip];
+    const from = this.oneShot?.action ?? (this.baseName ? this.actions[this.baseName] : null);
+    action.enabled = true;
+    action.reset().play();
+    if (from && from !== action) action.crossFadeFrom(from, FADE, false);
+    const dur = action.getClip().duration;
+    const hit = Number(this.events[clip]?.hit ?? this.events[name]?.hit);
+    this.oneShot = { name: clip, action, hit: hit >= 0 ? hit : dur * 0.4, fired: !onHit, onHit, hold: clip === 'Death' };
+    if (clip === 'Death') this.dead = true;
+    return dur;
+  }
+  hit() { return this.play('Hit'); }
+  die() { return this.play('Death'); }
+
+  // Each frame: moving (bool) and speed (m/s on the ground).
+  update(dt, { moving = false, speed = 0 } = {}) {
+    if (!this.dead) {
+      const want = moving ? (speed > RUN_FROM && this.has('Run') ? 'Run' : 'Walk') : 'Idle';
+      this.#toBase(want);
+      const base = this.baseName && this.actions[this.baseName];
+      if (base) {
+        const stride = this.baseName === 'Run' ? this.strideRun : this.stride;
+        base.timeScale = this.baseName === 'Idle' ? 1 : strideTimeScale(speed, stride, base.getClip().duration);
+      }
+    }
+    this.mixer.update(dt);
+    const os = this.oneShot;
+    if (os && !os.fired && os.action.time >= os.hit) { os.fired = true; try { os.onHit?.(); } catch (e) { console.error(e); } }
+  }
+
+  dispose() { this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); }
+}
+
+// The game's metres -> cells factor, for things hung on sockets in cell units.
+export const CELLS_PER_METRE = m(1);
+export const SOCKET_SCALE = METERS_PER_CELL;   // undo the model's m(1) for cell-unit children

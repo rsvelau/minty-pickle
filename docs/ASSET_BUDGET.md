@@ -4,6 +4,10 @@ What a 3D asset (a tile's props, a premade building, a character) may cost, so e
 phones. The limits come from measurements, not guesses: re-measure and update this file when the renderer,
 the map size limit or the reference phone changes.
 
+**Authoring tool: Blender 5.3** (glTF exporter 5.3.43). Export settings live in `tools/blender/gltf_settings.py`;
+`tools/blender/verify_export.py` re-checks them after a Blender upgrade. What changed from the Blender 4.x
+version of these rules: `docs/BLENDER_5.3_CHANGES.md`.
+
 **Reference device:** Google Pixel 10a, in the Claude app (Android WebView, Chrome 157), screen 411 × 741 at
 1.5×, quality **Medium**, midnight effects on.
 **Target:** 30 fps or better in the slowest 10% of frames, with **1.5× headroom** (frames take at most
@@ -76,8 +80,8 @@ What follows from it:
 ### Per map: what the board draws, seen whole
 
 **≤ 1.1M triangles**: everything on the board (tiles, ground, walls, streets, props, buildings), not the
-forest ring (seen whole, the fog hides most of it: ~60k more). A 1.22M board measured 1.4×; 1.1M keeps 1.5×. **Ready to play?** in the editor shows the board's
-count against it and warns when a map goes over.
+forest ring (seen whole, the fog hides most of it: ~60k more). A 1.22M board measured 1.4×; 1.1M keeps 1.5×.
+**Ready to play?** in the editor shows the board's count against it and warns when a map goes over.
 
 | Map | Board triangles |
 |---|---|
@@ -91,17 +95,18 @@ can dip to around 30 fps for the moment it lasts. Far versions would fix that if
 
 ### Per asset
 
-| Asset | Limit | Shadow-casting part |
-|---|---|---|
-| Tile you can paint anywhere | ≤ 2,000 triangles per space | ≤ half its triangles |
-| Premade building | ≤ 2,500 per space of footprint | ≤ half |
-| Investigator | ≤ 2,500, one material | a ~500-triangle stand-in, or the body only |
-| Monster | ≤ 6,000, ≤ ~30 bones, one material | a ~500-triangle stand-in, or the body only |
+| Asset | Triangles | Shadow-casting part | Materials | File (.glb) |
+|---|---|---|---|---|
+| Tile you can paint anywhere | ≤ 2,000 per space | ≤ half its triangles | 1 (+1 glow) | ≤ ~150 KB |
+| Premade building | ≤ 2,500 per space of footprint | ≤ half | 1 (+1 glow) | ≤ ~150 KB |
+| Investigator | ≤ 2,500, 25 bones (3 are sockets) | a `shadow` stand-in ≤ 500, or none (the body casts) | 1 (+1 glow) | ≤ 350 KB with clips |
+| Monster | ≤ 6,000, ≤ ~30 bones | a `shadow` stand-in ≤ 500; **required over 2,500 triangles** | 1 (+1 glow) | ≤ 500 KB with clips |
 
 Why these numbers: 2,000 a space is what one tile filling a close-up can cost (a close-up takes in a few
 hundred to ~1,000 spaces), and maps mix heavy and light tiles, so the per-map limit is what really binds.
 Buildings come few to a map, so they may be denser. Figures move, so their shadows are redrawn every frame
-while they do: keep the shadow-casting part small.
+while they do: keep the shadow-casting part small. (The two docs used to disagree on the monster's
+shadow: the rule above is the reconciled one. Details of rigged figures: `docs/CHARACTER_RIGS.md`.)
 
 For comparison (measured in the browser, per space): a blocked hospital ward bay 1,384; a blocked forest
 space 872 (nine firs at 88 plus a shrub); a blocked cemetery 452; a cluttered living room (blocked carpet)
@@ -109,26 +114,42 @@ space 872 (nine firs at 88 plus a shrub); a blocked cemetery 452; a cluttered li
 
 ## Rules for every asset
 
-1. **One mesh, one material, colours in the vertices** (or one shared palette texture). This is what lets an
-   asset join the batched, chunked drawing. An asset in many pieces is drawn piece by piece, once per copy,
-   and undoes the chunking.
+1. **One mesh, one material, colours in the vertices.** In Blender 5.3 that's one **Color Attribute** named
+   `Col` (Face Corner, Byte Color), set as the active one; the exporter writes the active colour attribute
+   whether or not the material uses it, and nothing else. One shared palette texture (WebP) instead is fine.
+   This is what lets an asset join the batched, chunked drawing. An asset in many pieces is drawn piece by
+   piece, once per copy, and undoes the chunking: **Join** (Ctrl+J) before export.
 2. **At most one extra material**, and only for things that glow.
 3. **No transparency** except glows and light beams. Glass is a dark solid colour.
-4. **Delete hidden faces**: undersides, backs against walls, the insides of overlapping parts.
+4. **Delete hidden faces**: undersides, backs against walls, the insides of overlapping parts. (Edit Mode →
+   Select → Select All by Trait → Interior Faces finds some; check backs and bottoms by eye.)
 5. **No coplanar faces**: keep surfaces at least 1 cm apart (the diner trim and bridge girders flickered).
+   Viewport Overlays → Mesh Analysis → Intersect shows faces that cut through each other.
 6. **Small details don't cast shadows**: handles, cables, IV lines, hymnals. **Moving parts that cast
    shadows** (a swing, a fan) cost a shadow redraw up to 4 times a second while they're near the view: use
-   them sparingly, or let them not cast.
-7. **Real-world metres** (1 space = 7 m), origin at the base centre, front facing +X, all modifiers applied.
-8. **Compressed .glb, ≤ ~150 KB**, so the page stays quick to load.
+   them sparingly, or let them not cast. The shadow-casting part goes in a separate low mesh named `shadow`
+   (the same rule as figures), so the game can cast from it and hide it from the camera.
+7. **Real-world metres** (1 space = 7 m; Scene Properties → Units: Metric, Unit Scale 1.0), origin at the
+   base centre, all transforms applied (Ctrl+A → All Transforms) and modifiers applied by the export.
+   **Facing:** props and buildings face **Blender +X** (the game's code-built props do); investigators and
+   monsters face **Blender −Y** (see CHARACTER_RIGS.md). The difference is deliberate.
+8. **Compressed .glb, ≤ ~150 KB** for props and buildings (figures: the table above), so the page stays quick
+   to load. Blender 5.3 compresses meshes itself (**Meshopt**, `EXT_meshopt_compression`); the game's loader
+   must register three.js's `MeshoptDecoder` to read them. Don't use Draco.
 9. **Flat, low-poly look**: no subdivision; bevels only where they show.
+10. **Geometry Nodes are fine for authoring** (scattering firs, repeating railings) as long as the tree ends
+    in **Realize Instances**: the export applies modifiers, and unrealised instances aren't one mesh.
+11. **Export with `tools/blender/gltf_settings.py`** (`export_prop()`), or a **Collection Exporter** set up with
+    `add_collection_exporter()`, never by hand from the dialog: the settings matter and are easy to miss.
 
 Simple props (crates, boxes) can stay as code-built geometry in `src/render/props.js`: cheaper to adjust.
 
 ## Checking an asset
 
-1. **In Blender**: report the triangle count, materials, the shadow-casting share and the file size. Over
-   budget: simplify before exporting.
+1. **In Blender**: Viewport Overlays → **Statistics** shows triangles for the selection. Check the triangle
+   count, the materials (≤ 1, +1 glow), the `shadow` mesh's share and the exported file size. Over budget:
+   **Decimate** (Planar first, then Collapse) or Limited Dissolve before exporting, then fix shading by eye.
+   `tools/blender/check_model.py` reports all of it, including the exported size (`tools/blender/README.md`).
 2. **In the game**: editor → File → **Stress test** → the asset, **35 × 35**, Medium, midnight on. Run it on the
    reference phone and **Copy results**.
 3. **Pass**: the close-up keeps **≥ 1.5× headroom** in the slowest 10% of frames. The whole board should too if
@@ -145,4 +166,5 @@ Simple props (crates, boxes) can stay as code-built geometry in `src/render/prop
 ## Later, if needed
 
 - **Far versions (LOD)**: simpler stand-ins for far chunks. No longer needed to fit the budget at 35 × 35;
-  worth it if models get richer, or to keep the zoomed-out view smooth while things move.
+  worth it if models get richer, or to keep the zoomed-out view smooth while things move. Make them in
+  Blender with a Decimate modifier on a linked duplicate, so the far version follows edits to the near one.

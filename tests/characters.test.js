@@ -1,0 +1,106 @@
+// Tests for animated figures (src/render/characters.js) against docs/CHARACTER_RIGS.md, using the
+// placeholder investigator made by tools/blender/make_rig.py (tests/fixtures). Plain Node, no browser.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import {
+  createCharacters, resolveClip, strideTimeScale, readExtras, FADE,
+} from '../src/render/characters.js';
+
+const FIXTURE = new URL('./fixtures/placeholder-investigator.glb', import.meta.url);
+
+async function investigator() {
+  const chars = createCharacters();
+  const buf = await readFile(FIXTURE);
+  await chars.fromBuffer('investigator', buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  return chars.make('investigator');
+}
+
+test('clip fallbacks follow the docs', () => {
+  const has = (set) => (n) => set.includes(n);
+  assert.equal(resolveClip('Run', has(['Walk', 'Idle'])), 'Walk');
+  assert.equal(resolveClip('Attack_Ranged', has(['Attack_Close'])), 'Attack_Close');
+  assert.equal(resolveClip('Shoot_Long', has(['Attack_Close'])), 'Attack_Close');   // via Attack_Ranged
+  assert.equal(resolveClip('Melee_Stab', has(['Attack_Close'])), 'Attack_Close');
+  assert.equal(resolveClip('Hit', has(['Idle'])), null);         // the game keeps its code flinch
+  assert.equal(resolveClip('Swoop', has(['Idle'])), null);       // an ability with no clip
+  assert.equal(resolveClip('Swoop', has(['Swoop'])), 'Swoop');
+});
+
+test('walk speed keeps the feet planted', () => {
+  // 1 s cycle covering 1.4 m, moving at 2.8 m/s: two cycles a second.
+  assert.equal(strideTimeScale(2.8, 1.4, 1), 2);
+  assert.equal(strideTimeScale(0, 1.4, 1), 1);
+  assert.equal(strideTimeScale(3, 0, 1), 1);
+});
+
+test('rig extras are read safely', () => {
+  assert.deepEqual(readExtras({ stride: 1.2, stride_run: 2, events: '{"Swoop":{"hit":0.6}}' }),
+    { stride: 1.2, strideRun: 2, events: { Swoop: { hit: 0.6 } } });
+  const d = readExtras({ events: 'not json' });
+  assert.equal(d.stride, 1.4);
+  assert.deepEqual(d.events, {});
+});
+
+test('no manifest: nothing loads, every figure stays built-in', async () => {
+  const chars = createCharacters({ fetchFn: async () => ({ ok: false }) });
+  await chars.load();
+  assert.equal(chars.make('investigator'), null);
+});
+
+test('the placeholder investigator loads to the contract', async () => {
+  const ch = await investigator();
+  assert.ok(ch, 'made a character');
+  for (const clip of ['Idle', 'Walk', 'Run', 'Hit', 'Death', 'Attack_Close', 'Shoot_Long']) assert.ok(ch.has(clip), clip);
+  for (const s of ['socket_head', 'socket_hand_L', 'socket_hand_R']) assert.ok(ch.socket(s), s);
+  assert.equal(ch.stride, 1.4);
+  assert.ok(ch.events.Attack_Close.hit > 0);
+  let shadowCasters = 0, hidden = 0;
+  ch.model.traverse((o) => {
+    if (!o.isMesh) return;
+    assert.ok(o.isSkinnedMesh, `${o.name} is skinned`);
+    if (o.castShadow) shadowCasters++;
+    if (o.material.colorWrite === false) hidden++;
+  });
+  assert.equal(shadowCasters, 1, 'only the shadow stand-in casts');
+  assert.equal(hidden, 1, 'the stand-in is hidden from the camera');
+  // Scaled from metres to cells: 1.75 m tall is 0.25 cells.
+  assert.ok(Math.abs(ch.model.scale.x - 1 / 7) < 1e-9);
+});
+
+test('idle, walk, run and back, by speed', async () => {
+  const ch = await investigator();
+  ch.update(0.016);
+  assert.equal(ch.baseName, 'Idle');
+  ch.update(0.016, { moving: true, speed: 1.5 });
+  assert.equal(ch.baseName, 'Walk');
+  const walk = ch.actions.Walk;
+  assert.ok(Math.abs(walk.timeScale - strideTimeScale(1.5, ch.stride, walk.getClip().duration)) < 1e-9);
+  ch.update(0.016, { moving: true, speed: 3.2 });   // the game's jog
+  assert.equal(ch.baseName, 'Run');
+  ch.update(0.016, { moving: false });
+  assert.equal(ch.baseName, 'Idle');
+  for (let i = 0; i < 20; i++) ch.update(FADE / 10);
+  assert.ok(ch.actions.Idle.getEffectiveWeight() > 0.99, 'cross-faded back to Idle');
+});
+
+test('a one-shot fires its hit, then returns to the loop', async () => {
+  const ch = await investigator();
+  let hits = 0;
+  const dur = ch.play('Melee_Swing', { onHit: () => hits++ });
+  assert.ok(dur > 0);
+  const hitAt = ch.oneShot.hit;
+  assert.ok(Math.abs(hitAt - ch.events.Melee_Swing.hit) < 1e-9);
+  for (let t = 0; t < dur + 0.5; t += 0.02) ch.update(0.02);
+  assert.equal(hits, 1);
+  assert.equal(ch.oneShot, null);
+  assert.equal(ch.baseName, 'Idle');
+});
+
+test('Death holds, and nothing plays after it', async () => {
+  const ch = await investigator();
+  ch.die();
+  for (let t = 0; t < 3; t += 0.05) ch.update(0.05, { moving: true, speed: 2 });
+  assert.equal(ch.oneShot.name, 'Death');
+  assert.equal(ch.play('Hit'), 0);
+});

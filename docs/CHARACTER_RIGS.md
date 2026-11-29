@@ -1,43 +1,66 @@
-# Character rigs: animated investigators and monsters (draft)
+# Character rigs: animated investigators and monsters (draft, Blender 5.3)
 
-Guiderails for building investigator and monster models in Blender that the game can animate: walking,
-attacking, getting hit, dying. The town's props stay static and cheap (docs/ASSET_BUDGET.md); the figures get
-more, because they are what the players watch.
+Guiderails for building investigator and monster models in **Blender 5.3** that the game can animate:
+walking, attacking, getting hit, dying. The town's props stay static and cheap (docs/ASSET_BUDGET.md); the
+figures get more, because they are what the players watch. What changed from the Blender 4.x draft, and
+why: `docs/BLENDER_5.3_CHANGES.md`.
 
-The idea in one line: **one skinned mesh on one armature per figure, a fixed set of named animation clips,
-exported as a .glb that the game plays with three.js's AnimationMixer**, falling back to today's code-built
-figures for anything not made yet.
+The idea in one line: **one skinned mesh on one armature per figure, a fixed set of named animation clips
+(one Action each), exported as a .glb with `tools/blender/gltf_settings.py` that the game plays with three.js's
+AnimationMixer**, falling back to today's code-built figures for anything not made yet.
 
 ## 1. The contract between Blender and the game
 
 The game only relies on what's in this section. Everything else (how you model, which add-ons you use, IK
-controls) is free.
+controls) is free, as long as the export comes out the same. `tools/blender/verify_export.py` builds a tiny
+figure to this contract and checks the exported file; it passes on Blender 5.3.0.
 
 ### File and naming
 - One file per figure: `public/models/investigator.glb` (shared by all four), `public/models/monsters/<id>.glb`
   with the card id (`werewolf.glb`, `ushi-oni.glb`, `white-lady.glb`).
-- Inside: one armature object named `rig`, one skinned mesh named `body`, optionally one low mesh named
-  `shadow` (see Budget), and the actions (clips) below.
+- One `.blend` per figure, with the same name, in a collection named after the figure (`investigator`,
+  `werewolf`) that holds exactly what ships: the armature object `rig`, the skinned mesh `body`, and
+  optionally a low mesh `shadow` (see Budget). Controls, reference images and lights live outside it.
 - **Bone names: lowercase, `_L` / `_R` suffixes** (`upperarm_L`, `thigh_R`). Blender mirrors poses and
-  symmetrizes with these, and three.js keeps them as written (it strips dots, so `upperarm.L` would arrive
-  as `upperarmL`).
+  symmetrizes with these, and they arrive in three.js as written (three.js strips dots, so `upperarm.L` would
+  arrive as `upperarmL`).
+
+### Bone collections
+Blender's bone collections sort the armature so it's clear what ships:
+
+| Collection | Holds | Deform | Exported |
+|---|---|---|---|
+| `DEF` | the skeleton below | on | yes |
+| `SOCKETS` | the `socket_*` bones | **on, with no vertex group** | yes |
+| `CTRL` | IK targets, poles, anything you animate with | off | no |
+
+The export keeps **deforming bones only**. A bone with Deform off never reaches the game, which is why
+sockets keep Deform on: with no vertex group of their name they move nothing, but they're exported.
+(The 4.x draft made sockets non-deforming; the exporter would have dropped them.)
 
 ### Scale, origin, facing
-- **Metres, real size.** Investigator ~1.75 m. Monsters as their cards describe them (Wendigo ~3 m, Redcap
-  knee-high, ~0.6 m). The game converts with `m()` (1 space = 7 m).
+- **Metres, real size** (Scene → Units: Metric, Unit Scale 1.0). Investigator ~1.75 m. Monsters as their
+  cards describe them (Wendigo ~3 m, Redcap knee-high, ~0.6 m). The game converts with `m()` (1 space = 7 m).
 - **Origin at the feet, centred**, on the ground plane. The armature, the mesh and the origin all at
-  (0, 0, 0), every transform applied (scale 1, rotation 0).
-- **Facing Blender's −Y** (looking at you in Front view). Exported +Y up, that arrives facing +Z, which is how
-  the game's figures face now. (This differs from the props rule in ASSET_BUDGET.md, which says +X.)
+  (0, 0, 0), every transform applied (Ctrl+A → All Transforms: scale 1, rotation 0).
+- **Facing Blender's −Y** (looking at you in Front view, numpad 1). Exported +Y up, that arrives facing +Z,
+  which is how the game's figures face now. (Props and buildings face +X: ASSET_BUDGET.md, rule 7.)
 - Floating monsters (Banshee, White Lady): origin still at ground level under them. The hover is animated, so
   the game's ground rules (rooftops, the Perch lift) keep working.
 
 ### Rest pose
 - Humanoids in an **A-pose** (arms ~45° down): shoulders deform better than in a T-pose.
-- The rest pose isn't a clip; every clip must key every deforming bone it moves.
+- The rest pose isn't a clip. The export resets every bone to rest between clips, so a bone a clip doesn't
+  key sits at rest in that clip; key every deforming bone a clip should move.
 
-### Clips (actions)
-Names are exact and case-sensitive. **Required** clips must exist; **optional** ones fall back as listed.
+### Clips (Actions)
+**One Action per clip, named exactly as the clip** (case-sensitive); each becomes one glTF animation with
+that name. Blender 5.3 Actions are layered and slotted: give each clip Action **one slot, for `rig`**
+(assigning it to the rig in the Action Editor does this), and don't animate `body` or `shadow` in it. Tick
+**Fake User** (the shield in the Action Editor) on every clip, or Blender drops unassigned ones on save.
+The export writes every Action bound to the rig and starts each one at 0 s.
+
+**Required** clips must exist; **optional** ones fall back as listed.
 
 | Clip | Length | Loops | Notes | Falls back to |
 |---|---|---|---|---|
@@ -48,6 +71,9 @@ Names are exact and case-sensitive. **Required** clips must exist; **optional** 
 | `Death` | 0.8–1.5 s | no, holds the last frame | Ends lying on the ground, inside the figure's footprint. | fade out |
 | `Attack_Close` | 0.5–0.9 s | no | Anticipation, strike, recover. Has a `hit` time (below). | the code lunge |
 | `Attack_Ranged` | 0.5–0.9 s | no | Raise, fire (the `hit` time), recover. | `Attack_Close` |
+
+Looping clips: the last key equals the first (copy the first frame's pose to the end). The export samples
+every frame, so a Cycles F-curve modifier is fine too.
 
 **Investigators only** (by the skill being used; the game picks from the skill's range and kind):
 
@@ -70,17 +96,19 @@ Missing ones fall back to `Attack_Close` / `Attack_Ranged`.
 whole-body.
 
 ### Timing data (custom properties on `rig`)
-glTF doesn't carry Blender's timeline markers, but it does carry custom properties (export with
-**Include → Custom Properties** on). Put these on the armature object:
+glTF doesn't carry Blender's timeline markers, but the export writes custom properties as glTF `extras`.
+Put these on the **armature object** `rig` (Object Properties → Custom Properties), not on the armature data:
 
 - `stride` (number, metres): how far one `Walk` cycle would carry the figure. The game sets the clip's speed
   from how fast the pawn actually moves, so feet don't slide. Add `stride_run` for `Run`.
-- `events` (a JSON string): when each clip lands its blow, in seconds from the clip's start. For example:
-  `{"Attack_Close": {"hit": 0.35}, "Swoop": {"hit": 0.6}, "Shoot_Long": {"hit": 0.22}}`. The damage blob,
-  the tracer and the target's flinch wait for `hit`. With no `hit`, the game uses 40% of the clip.
+- `events` (a string holding JSON): when each clip lands its blow, in seconds from the clip's start. For
+  example: `{"Attack_Close": {"hit": 0.35}, "Swoop": {"hit": 0.6}, "Shoot_Long": {"hit": 0.22}}`. The damage
+  blob, the tracer and the target's flinch wait for `hit`. With no `hit`, the game uses 40% of the clip.
+  Tip: put a timeline marker named `hit` while animating (markers can live in the Action: Action Editor →
+  Marker → Show Pose Markers), read its frame, divide by 24.
 
 ### Attachment points (sockets)
-Extra, non-deforming bones that the game hangs things on. They're exported as bones but carry no weights.
+Extra bones in the `SOCKETS` collection that the game hangs things on: **Deform on, no vertex group**.
 
 | Bone | What hangs there |
 |---|---|
@@ -89,7 +117,8 @@ Extra, non-deforming bones that the game hangs things on. They're exported as bo
 | `socket_head` | where the name tag and the carried-item badge sit (top of the head) |
 | `socket_chest` (monsters) | where the health ring centres, and where hits land (blobs, tracers) |
 
-Point each socket's Y axis out along what it holds (down the barrel, out of the flashlight).
+Point each socket's Y axis (the bone's head-to-tail direction) out along what it holds: down the barrel,
+out of the flashlight.
 
 ### What the game will do with the bones
 The game layers a little on top of the clips, after the mixer runs each frame:
@@ -104,7 +133,8 @@ Reuse is the point: all four investigators share **one skeleton and one set of c
 mesh and vertex colours (or a palette texture). Monsters fall into a few body plans, and each plan's skeleton
 starts from the same template so clips can be copied between them and adjusted.
 
-### Investigator (humanoid, 23 bones)
+### Investigator (humanoid, 25 exported bones: 22 deforming + 3 sockets)
+(The 4.x draft said 23; the tree below has always been 25 counting the sockets, which are exported.)
 ```
 root
 └ hips
@@ -117,58 +147,108 @@ root
 No finger bones: hands are mitts that close around a grip shape (it reads at board distance and keeps the
 count down). `root` stays at the origin and is never animated (the game moves the figure).
 
-### Monster body plans (each ≤ ~30 bones)
+### Monster body plans (each ≤ ~30 bones, sockets included)
 | Plan | Monsters | Notes |
 |---|---|---|
 | Biped | Werewolf, Wendigo, Strigoi, Skinwalker, Redcap | The investigator template plus extras: a tail (Werewolf, 3 bones), antlers or a jaw bone, longer arms. |
 | Quadruped | Barghest, Hellhounds | `hips` ─ spine chain ─ neck ─ head ─ jaw; four legs of 3–4 bones; tail. The Barghest's chain hangs off a 4-bone chain. Hellhounds: one hound model, the pack placed by the game. |
 | Floater | Banshee, White Lady | Spine and arms only; the skirt or shroud is 4–6 chains of 2–3 bones, so it trails and ripples. No legs. A `jaw` bone for the wail. |
-| Many-legged | Ushi-Oni | Body ─ ox head and jaw; six legs of 3 bones; two pincers of 2 bones. Close to the 30 limit. |
-| Rigid parts | Poltergeist | One bone per flying object (chair, plates, lamp), parented to `root`; no skinning needed, each object weighted 100% to its bone. |
+| Many-legged | Ushi-Oni | `hips` (abdomen) ─ `chest` ─ `head` (ox) ─ `jaw`; six legs `leg1`–`leg3` × `_thigh`/`_shin`/`_foot` per side, knees up; `pincer_upper`/`pincer_lower` per side. No neck or spine chain: 29 bones with both sockets. |
+| Rigid parts | Poltergeist | One bone per flying object (`chair`, `lamp`, `plate_1`…, `book_1`…, `frame`), parented to `root`; each object weighted 100% to its bone. Sockets float in the middle of the cloud. Origin on the ground under it, like a floater. |
 | No body | Shadow People, the Adze's cocoon | Stay code-built (silhouettes, swarms, a pulsing cocoon). |
 
-Author with any controls you like (IK, Rigify): only **deforming bones and sockets** go into the export
-(**Deform Bones Only**), with the animation **baked** onto them.
+### Controls: build them on the same armature, not with Rigify
+Animate with whatever controls help (IK chains, foot roll, poles), added as **Deform-off bones in `CTRL`**
+on the same armature, with the constraints on the `DEF` bones. The export bakes the result onto the
+deforming bones and leaves the controls out.
+
+**Rigify is bundled with 5.3 but doesn't fit this contract**: its generated deform bones are named
+`DEF-upper_arm.L` and friends (a prefix, different names, dots), live on a separate generated armature, and
+come with dozens of extra deform bones (twist bones, extra spine segments) that blow the 23-bone skeleton.
+Using it would need a rename-and-retarget step for every clip. `tools/blender/make_rig.py` builds the
+contract skeleton with simple controls instead: **leg IK** (an `ik_<foot>` target with the foot's shape,
+and a `pole_<shin>` knee target, per leg; four legs on a quadruped), pole angles fitted so the rest pose
+doesn't move. Arms stay FK (posed directly), since the game aims the flashlight arm itself.
+
+**Pose Library** (bundled) is worth using: save the A-pose, the mitt grip and key attack poses as pose
+assets, shared between the investigator and the biped monsters.
 
 ## 3. Mesh and skinning
 
-- **One mesh, one material**, colours in the vertices or a small shared palette texture (the town's rule:
-  it keeps draw calls down). A second material only for something that glows (eyes, the White Lady's veil).
-- **At most 4 bone influences per vertex**, weights normalised. The game's GPU skinning takes 4.
+- **One mesh, one material**, colours in a single **Color Attribute** `Col` (Face Corner, Byte Color, active),
+  or a small shared palette texture (the town's rule: it keeps draw calls down). A second material only for
+  something that glows (eyes, the White Lady's veil).
+- **At most 4 bone influences per vertex**, weights normalised. The game's GPU skinning takes 4. In Weight
+  Paint mode: Weights → **Limit Total** (Limit 4), then **Normalize All**. (The export would cap at 4 anyway,
+  silently; doing it in Blender means what you see is what ships.)
 - Extra edge loops at the joints (elbows, knees, shoulders, hips, the neck) so they bend without
   collapsing; flat elsewhere. No subdivision.
-- No shape keys (morph targets) for now; a jaw is a bone.
+- No shape keys (morph targets) for now; a jaw is a bone. (The export has shape keys switched off.)
 - Delete hidden faces (inside sleeves, under hair).
+- The `shadow` mesh: a blocky stand-in, parented to `rig` with an Armature modifier and the same vertex-group
+  names, so it moves with the body. Set it to Display As → Wire in the viewport to keep it out of the way.
 
 ## 4. Budget
 
-These are the numbers in ASSET_BUDGET.md, with what animation adds:
+The numbers in ASSET_BUDGET.md, with what animation adds:
 
 | | Triangles | Bones | Shadow | File (.glb, with clips) |
 |---|---|---|---|---|
-| Investigator | ≤ 2,500 | 23 | `shadow` mesh ≤ 500, or none | ≤ 350 KB |
-| Monster | ≤ 6,000 | ≤ 30 | `shadow` mesh ≤ 500 | ≤ 500 KB |
+| Investigator | ≤ 2,500 | 25 (22 + 3 sockets) | `shadow` mesh ≤ 500, or none (the body casts) | ≤ 350 KB |
+| Monster | ≤ 6,000 | ≤ 30, sockets included | `shadow` mesh ≤ 500 (required over 2,500 triangles) | ≤ 500 KB |
 
-- A `shadow` mesh is a blocky stand-in, skinned to the same rig, that only casts the shadow; the game hides
-  it from the camera. Figures move, so their shadows are redrawn every frame they do: this keeps that cheap.
+- **Clip size is predictable**: the export samples every bone every frame, whatever you keyed, so a clip
+  costs about **13 KB per second at 25 bones** (measured, Blender 5.3; more bones, proportionally more).
+  The investigator's 15 clips at template lengths total ~12 s, ~155 KB; the 350 KB budget allows ~25 s of
+  clips plus the mesh. Long `Idle`s are where it goes.
+
+- Figures move, so their shadows are redrawn every frame they do: the stand-in keeps that cheap. The game
+  hides `shadow` from the camera and makes only it cast.
 - Up to 4 investigators and one monster (a pack of hounds counts as their total) are on the board at once.
-- Clips at 24 fps. Export with **Sampling Rate 1** and **Optimize Animation Size** on; the game can resample
-  further when it loads them.
+- Clips at **24 fps** (Output → Frame Rate). The export samples every frame and drops duplicate keys; the
+  game can resample further when it loads them.
+- Triangle count: Viewport Overlays → Statistics, with `body` selected.
 
-## 5. Export settings (Blender 4.x, glTF 2.0)
+## 5. Export (Blender 5.3, glTF 2.0)
 
-- Format **glTF Binary (.glb)**; Include **Selected Objects** (rig, body, shadow) and **Custom Properties**.
-- Transform **+Y Up**.
-- Data → Mesh: **Apply Modifiers**, UVs only if there's a palette texture, Vertex Colors on.
-- Data → Armature: **Deform Bones Only**, **Export Deformation Bones Only**, no leaf bones.
-- Animation: mode **Actions**, **Always Sample Animations**, Sampling Rate 1, **Optimize Animation Size**,
-  **Reset pose bones between actions** on.
-- Compression: none at first. The game can add meshopt later; Draco slows skinned-model loading on phones.
+**Don't set these by hand.** `tools/blender/gltf_settings.py` holds them, verified against Blender 5.3's exporter:
+
+- **One-off:** select `rig`, `body`, `shadow`, then in the Python console
+  `import gltf_settings; gltf_settings.export_figure(r"...\public\models\investigator.glb")`.
+- **Better: a Collection Exporter.** Blender 5.3 lets a collection remember its export: run
+  `gltf_settings.add_collection_exporter(bpy.data.collections["investigator"], r"...\investigator.glb")`
+  once, and from then on Collection Properties → Exporters → **Export** (or File → **Export All
+  Collections**) re-exports with the right settings in one click. The `.blend` saves it.
+
+What the settings do, for reference (names as in the 5.3 export dialog):
+
+| Panel | Setting | Value |
+|---|---|---|
+| Format | glTF Binary (.glb) | — |
+| Include | Selected Objects (or the collection) · **Custom Properties** on · Cameras, Lights off | |
+| Transform | **+Y Up** | on |
+| Data → Mesh | **Apply Modifiers** on · UVs off (on only with a palette texture) · Normals on · Tangents off | |
+| Data → Mesh → Vertex Color | **Use Vertex Color: Active** · Export All Vertex Colors off | |
+| Data → Material | Export · Images: WebP | |
+| Data → Shape Keys | off | |
+| Data → Armature | **Export Deformation Bones Only** on · Add Leaf Bones off · Use Rest Position Armature on · Remove Armature Object off | |
+| Data → Skinning | on · **Bone Influences 4** · Include All Bone Influences off | |
+| Data → Compression | **Meshopt Compression** on, extension `EXT_meshopt_compression` · Draco off | |
+| Animation | Mode **Actions** · Export all Armature Actions on · **Set All glTF Animation Starting at 0** on · Reset Pose Bones Between Actions on | |
+| Animation → Sampling | **Always Sample Animations** on · Sampling Rate 1 · Interpolation fallback Linear | |
+| Animation → Optimize | **Optimize Animation Size** on · Force Keeping Channels for Bones on | |
+
+Compression: Meshopt (not Draco, which slows skinned-model loading on phones). The game's loader must call
+`loader.setMeshoptDecoder(MeshoptDecoder)`; three.js 0.170 reads `EXT_meshopt_compression`, not the newer
+`KHR_` variant, hence the extension choice.
 
 ## 6. Checking a model
 
-1. **In Blender**: the check script (below) reports triangles, bones, influences per vertex, materials,
-   the clips against the required list, `stride` and `events`, the size, and the facing and origin.
+1. **In Blender**: after export, `tools/blender/verify_export.py` proves the *settings* still work (run it after
+   any Blender upgrade). For a real model, `tools/blender/check_model.py` reports triangles, bones, influences
+   per vertex, materials, Deform flags on sockets, the clips against the required list (reading Actions
+   through their slots: 5.x scripts can't use `action.fcurves`), `stride` and `events`, the size, and the
+   facing and origin.
 2. **In the game** (once the loader is in): a model viewer under Extras plays every clip on a grid, with the
    footprint of one space drawn under it, and a toggle for stride (the figure walks across the space; the
    feet shouldn't slide).
@@ -177,16 +257,35 @@ These are the numbers in ASSET_BUDGET.md, with what animation adds:
 
 ## 7. How we'd build it (proposal)
 
-1. **Game side first, with a stand-in.** A loader (`src/render/characters.js`: GLTFLoader + AnimationMixer
-   per figure), the clip picker (moving → `Walk`/`Run` at the stride speed; a skill used → its clip, with the
-   blob waiting for `hit`; damage → `Hit`; death → `Death`; otherwise `Idle`; 0.15 s cross-fades), and the
-   fallback to today's figures. I'd test it with a blocky placeholder investigator that follows this contract
-   exactly, so the pipeline is proven before any real art.
-2. **Blender scripts** in `tools/blender/`:
-   - `make_rig.py`: builds the investigator skeleton (and each monster plan's template) with the right names,
-     sockets, the A-pose and empty clips of the right names, ready to model and animate onto.
-   - `check_model.py`: the check above, run inside Blender.
-   - `export_model.py`: exports with exactly the settings above.
+1. **Game side first, with a stand-in.** — **done** (`src/render/characters.js`, hooked into
+   `src/play/play.js`; tests in `tests/characters.test.js` with the placeholder investigator):
+   - `public/models/manifest.json` lists what exists (`"investigator": "investigator.glb"`,
+     `"monsters": { "werewolf": "monsters/werewolf.glb" }`). It ships empty, so nothing is requested and
+     every figure stays code-built until a model is listed.
+   - GLTFLoader with the MeshoptDecoder; one AnimationMixer per figure; models scaled metres → cells.
+   - Clips: `Idle`, then `Walk` or `Run` (over 2.5 m/s, when there is one) at the speed the stride says;
+     one-shots cross-fade in and back (0.15 s), with an `onHit` at the clip's `hit` time; `Death` holds.
+     The fallbacks in the clip tables are built in.
+   - Materials: the town's vertex-colour Lambert (terrain-lifted), a glow material for emissive parts;
+     `shadow` casts but is never drawn; shadows are terrain-lifted too.
+   - Investigators swap in when the model has loaded; the flashlight's lens and beam ride on
+     `socket_hand_L`. A monster with a model uses it from its first appearance; its lunge still carries it
+     toward the victim while `Attack_Close` plays. Damage plays `Hit` on the investigator.
+   - **Not yet:** `Death` when an investigator dies (they're hidden, as now), the head turn and flashlight
+     arm aim (section 1), skill clips when an investigator uses a skill, card-ability clips for monsters,
+     the name tag and health ring on their sockets, per-player looks on the shared model, and timing the
+     strike to the clip's `hit` (it lands at the lunge's peak, ~0.35 s, close to the template's 0.3 s).
+2. **Blender scripts** in `tools/blender/` (see `tools/blender/README.md`):
+   - `gltf_settings.py` — **done**: the export settings, one-off export and Collection Exporter setup.
+   - `verify_export.py` — **done**: builds a contract figure, exports it, checks the file (18/18 on 5.3.0).
+   - `make_rig.py` — **done** for all six plans (investigator, biped, quadruped, floater, many_legged,
+     rigid): the skeleton with the right names, bone collections, sockets (Deform on), leg IK in
+     `CTRL`, the A-pose, clip Actions of the right names and lengths (Fake User, rest pose keyed, loops
+     cyclic), starting `stride`/`events`, optionally a blocky placeholder `body` + `shadow` (the stand-in
+     for step 1) and the Collection Exporter. Tested 2026-11-29: all four build and export to the contract.
+   - `check_model.py` — **done**: the check in section 6, from the command line or inside Blender. Tested
+     on the four template rigs (pass) and on a copy deliberately broken 12 ways (every one caught).
+   - Later: package the three as a small Blender extension (a sidebar panel with Check and Export buttons).
 3. **The investigator**: modelled and skinned, then the clips: Idle, Walk, Run, Hit, Death first; the weapon
    clips after.
 4. **One monster per body plan** to prove each template (Werewolf, Barghest, Banshee), then the rest.
