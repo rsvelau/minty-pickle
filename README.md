@@ -44,7 +44,15 @@ stars fade out on the way down.
   the night**, with the rounds played and how many fell) and asks **Play another round?**: a fresh night on the
   same map with the same investigators, bots and monster setting, or **Look at the board**, or **Quit to title**.
   Looking at the board, a **Game over · Results & new game** pill at the top brings the window back.
-- **Map editor**: the planner described below, exactly as before (⌂ in its panel goes back to the title).
+- **Extras**: the **Card viewer** and the **Map editor**.
+  - **Card viewer** (play/cardViewer.js): every card in the game by deck (Equipment, Monsters, Events,
+    Mindsets, Obolcraft, Evidence), as tiles; tap one to see it in full above them. Evidence cards say which
+    monsters leave them.
+  - **Map editor**: the planner described below, exactly as before (⌂ in its panel goes back to the title).
+- **Equipment rarity** (cards/equipment.js `RARITIES`; a card's `rarity`, default `common`): shown only as the
+  colour of the frame around the card, wherever equipment shows as a card (Skills → By item, Scouting, Care
+  Packages, the Card viewer): Common white, Uncommon green, Rare blue, Epic purple, Legendary orange. Every
+  card is Common for now.
 - **Game settings**: the rules settings (Obols, slots, turn length...), the defaults for new games.
 
 **Scouting** (the start of every new game; Game settings → Start → Scouting turns it off): someone got

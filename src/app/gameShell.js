@@ -25,6 +25,7 @@ import { setOrbitMode } from '../editor/toolbar.js';
 import { updateUndoButtons } from './shell.js';
 import { gameConfig, play, renderPlay, saveConfig } from '../play/playView.js';
 import { openSettings } from '../play/gameSettings.js';
+import { cardViewerHTML, wireCardViewer } from '../play/cardViewer.js';
 import { hideSheet, hideSheets } from '../play/sheets.js';
 
 export const BUILTIN_MAPS = [builtinHawthorn];
@@ -137,14 +138,36 @@ export function showTitle() {
       ${auto ? `<button class="primary" data-act="continue" data-focus>Continue<small>${esc(auto.name)}</small></button>` : ''}
       <button ${auto ? '' : 'class="primary" data-focus'} data-act="new">New game</button>
       <button data-act="load" ${anySave ? '' : 'disabled'}>Load game</button>
-      <button data-act="editor">Map editor</button>
       <button data-act="settings">Game settings</button>
+      <button data-act="extras">Extras<small>Card viewer · Map editor</small></button>
     </div>`, (el) => {
     el.querySelector('[data-act="continue"]')?.addEventListener('click', () => loadSlot(AUTOSAVE));
     el.querySelector('[data-act="new"]').addEventListener('click', showNewGame);
     el.querySelector('[data-act="load"]').addEventListener('click', () => showLoad(showTitle));
-    el.querySelector('[data-act="editor"]').addEventListener('click', enterEditor);
     el.querySelector('[data-act="settings"]').addEventListener('click', openSettings);
+    el.querySelector('[data-act="extras"]').addEventListener('click', showExtras);
+  });
+}
+
+// --- Extras: the Card viewer and the Map editor ------------------------------------------
+function showExtras() {
+  openScreen(`
+    ${back()}
+    <h2 class="screen-title">Extras</h2>
+    <div class="screen-menu">
+      <button class="primary" data-act="cards" data-focus>Card viewer<small>Every card in the game</small></button>
+      <button data-act="editor">Map editor<small>Build and edit maps</small></button>
+    </div>`, (el) => {
+    el.querySelector('[data-back]').addEventListener('click', showTitle);
+    el.querySelector('[data-act="cards"]').addEventListener('click', showCardViewer);
+    el.querySelector('[data-act="editor"]').addEventListener('click', enterEditor);
+  });
+}
+function showCardViewer() {
+  openScreen(cardViewerHTML(), (el) => {
+    el.querySelector('.screen-card').classList.add('cv-card');
+    el.querySelector('[data-back]').addEventListener('click', showExtras);
+    wireCardViewer(el);
   });
 }
 

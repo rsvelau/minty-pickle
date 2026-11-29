@@ -13,7 +13,7 @@ import { $ } from '../app/dom.js';
 import { toast } from '../app/files.js';
 import { defenseTotal, dieHTML, endCellPick, play, startCellPick, cellPicking, screenOf } from './playView.js';
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
-import { EQUIPMENT_BY_ID } from '../game/cards/equipment.js';
+import { EQUIPMENT_BY_ID, rarityOf } from '../game/cards/equipment.js';
 import { EVENT_CATEGORIES } from '../game/cards/events.js';
 import { targetsFor, actionRoll, abilityReady, killObjective, discardOptions, abilityAt, RELOAD_REQ, QUICK_RELOAD, FINISH_AFTER, roundsUntilFinish } from '../game/equipmentPlay.js';
 import { checkRequirement } from '../game/cards/requirements.js';
@@ -826,7 +826,7 @@ function renderInventoryTab(s, pl, body) {
     const status = statusByKey(pl);
     body.innerHTML = viewSeg + `<div class="eq-list">${items.map((e, i) => {
       const card = EQUIPMENT_BY_ID[e.id];
-      return `<div class="eq-card"><b>${esc(e.label ?? card?.name ?? 'Item')}</b>${card ? abilitiesHTML(card, mine ? { item: e, i, status } : null) : ''}` +
+      return `<div class="eq-card rar"${rarStyle(card)}><b>${esc(e.label ?? card?.name ?? 'Item')}</b>${card ? abilitiesHTML(card, mine ? { item: e, i, status } : null) : ''}` +
         `${e.from ? `<small class="eq-from">From ${esc(e.from)}</small>` : ''}</div>`;
     }).join('')}${cosor ? `<div class="eq-card"><b>Blessed Cosor</b>${abilitiesHTML(COSOR_CARD, mine ? { item: { spent: [] }, i: 'cosor', status } : null)}<small class="eq-from">The Strigoi’s bane: sharpened and blessed</small></div>` : ''}</div>` + (mine ? discardHTML(pl) : '') + (mine ? '' : `<p class="inv-empty" style="padding:8px 4px">${inv.player === s.cur ? 'Equipment can be used during your turn: roll first if a skill needs dice.' : 'Only usable on this investigator’s own turn.'}</p>`);
   }
@@ -999,13 +999,15 @@ export function abilitiesHTML(card, use = null) {
 const scoutUI = { key: null, cards: [], pick: null };
 // Equipment shown as a collapsed tile (a row of them stays symmetrical) and, for
 // the one selected, in full above them (Scouting, Care Packages).
-function tileHTML(card) {
+// The rarity frame (a CSS variable for the .rar class).
+export const rarStyle = (card) => (card ? ` style="--rarity:${rarityOf(card).colour}"` : '');
+export function tileHTML(card) {
   // Just its elements (each once); untyped skills and limits aren't shown here.
   const kinds = [...new Set((card?.abilities ?? []).map((a) => a.kind).filter((k) => k && DAMAGE_KINDS[k]))];
   const icons = kinds.map((k) => `<span class="ct-skill" title="${esc(DAMAGE_KINDS[k].label)}">${DAMAGE_KINDS[k].icon}</span>`).join('');
   return `<b class="ct-name">${esc(card?.name ?? '')}</b><span class="ct-skills">${icons}</span>`;
 }
-function cardDetailHTML(card, extra = '') {
+export function cardDetailHTML(card, extra = '') {
   if (!card) return '<p class="cd-empty">Tap a card below to see it here.</p>';
   return `<b class="cd-name">${esc(card.name)}</b>${abilitiesHTML(card)}${extra}`;
 }
@@ -1036,7 +1038,7 @@ export function renderScouting() {
       const card = EQUIPMENT_BY_ID[c.id];
       return `<button type="button" class="scout-card" data-k="${k}" style="--d:${0.25 + k * 0.18}s">` +
         `<span class="sc-face sc-back"><span class="sc-mark">✦</span><span class="sc-word">Equipment</span></span>` +
-        `<span class="sc-face sc-front">${tileHTML(card)}<span class="sc-taken"></span></span></button>`;
+        `<span class="sc-face sc-front rar"${rarStyle(card)}>${tileHTML(card)}<span class="sc-taken"></span></span></button>`;
     }).join('');
     scoutUI.cards = all.map((c) => c.id);
     $('#scoutCards').querySelectorAll('.scout-card').forEach((b) => { b.onclick = () => {
@@ -1066,6 +1068,8 @@ export function renderScouting() {
   const sel = scoutUI.pick === null ? null : EQUIPMENT_BY_ID[scoutUI.cards[scoutUI.pick]];
   const detail = $('#scoutDetail');
   detail.innerHTML = cardDetailHTML(sel);
+  detail.classList.toggle('rar', !!sel);
+  if (sel) detail.style.setProperty('--rarity', rarityOf(sel).colour);
   detail.classList.toggle('empty', !sel);
   const pl = st.players[st.cur];
   $('#scoutWho').innerHTML = `<span class="who-chip" style="background:${pl.colour}">${esc(pl.name)}</span> ` +
@@ -1344,9 +1348,9 @@ export function renderCrate() {
   // The selected one in full on top (with Take), the rest as tiles below.
   if (!(crateUI.pick >= 0 && crateUI.pick < crate.items.length)) crateUI.pick = 0;
   const sel = EQUIPMENT_BY_ID[crate.items[crateUI.pick]];
-  body.innerHTML = `<div class="card-detail crate-detail">${cardDetailHTML(sel, `<div class="case-actions"><button type="button" class="ink" data-take="${crateUI.pick}" ${mine ? '' : 'disabled'}>Take the ${esc(sel?.name ?? '')}</button></div>`)}</div>` +
+  body.innerHTML = `<div class="card-detail crate-detail${sel ? ' rar' : ''}"${rarStyle(sel)}>${cardDetailHTML(sel, `<div class="case-actions"><button type="button" class="ink" data-take="${crateUI.pick}" ${mine ? '' : 'disabled'}>Take the ${esc(sel?.name ?? '')}</button></div>`)}</div>` +
     `<div class="card-tiles" style="--per-row:${perRow(crate.items.length)}">${crate.items.map((id, k) =>
-      `<button type="button" class="card-tile${k === crateUI.pick ? ' picked' : ''}" data-pick="${k}">${tileHTML(EQUIPMENT_BY_ID[id])}</button>`).join('')}</div>`;
+      `<button type="button" class="card-tile rar${k === crateUI.pick ? ' picked' : ''}" data-pick="${k}"${rarStyle(EQUIPMENT_BY_ID[id])}>${tileHTML(EQUIPMENT_BY_ID[id])}</button>`).join('')}</div>`;
   body.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { crateUI.pick = Number(b.dataset.pick); renderCrate(); }; });
   body.querySelectorAll('[data-take]').forEach((b) => { b.onclick = () => {
     const r = play.session.dispatch({ type: 'crate', item: Number(b.dataset.take), seat: st.cur });

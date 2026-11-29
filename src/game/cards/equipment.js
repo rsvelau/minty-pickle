@@ -203,6 +203,18 @@ export const EQUIPMENT_CARDS = [
   ] },
 ];
 
+// Rarity: shown as the colour of the frame around the card (no word on it).
+// Every card so far is Common; give a card `rarity: 'rare'` (etc.) to change it.
+export const RARITIES = {
+  common: { label: 'Common', colour: '#f4f2ec' },
+  uncommon: { label: 'Uncommon', colour: '#3fc25a' },
+  rare: { label: 'Rare', colour: '#3a86ff' },
+  epic: { label: 'Epic', colour: '#a259ff' },
+  legendary: { label: 'Legendary', colour: '#ff8c1a' },
+};
+for (const c of EQUIPMENT_CARDS) c.rarity ??= 'common';
+export const rarityOf = (card) => RARITIES[card?.rarity] ?? RARITIES.common;
+
 export const EQUIPMENT_BY_ID = Object.fromEntries(EQUIPMENT_CARDS.map((c) => [c.id, c]));
 // Kept for anything that still wants just the names.
 export const EQUIPMENT_NAMES = EQUIPMENT_CARDS.map((c) => c.name);

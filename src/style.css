@@ -1842,3 +1842,36 @@ body:has(#roundSummary:not([hidden])) .found-toast { bottom: calc(env(safe-area-
 .ts-carry { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%;
   background: rgba(20, 16, 8, 0.9); box-shadow: 0 0 0 2px #f3d27a; font-size: 0.85em; }
 .ts-carry.out { box-shadow: 0 0 0 2px #8a8f98; }
+
+/* Equipment rarity: the frame around the card (common white; uncommon green, rare blue, epic purple,
+   legendary orange). The selected card's green ring sits outside it. */
+.rar { outline: 3px solid var(--rarity, #f4f2ec); outline-offset: 0; }
+.eq-card.rar { outline-width: 2px; outline-offset: -1px; }
+.card-tile.rar.picked, .scout-card.picked .sc-front.rar { box-shadow: 0 0 0 7px #58e0a0, 0 10px 26px rgba(0, 0, 0, 0.55); }
+
+/* Extras → Card viewer. */
+.screen-card.cv-card { max-width: 620px; }
+.cv-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 12px; }
+.cv-tabs button { flex: 1 1 auto; min-width: 84px; }
+.cv-tabs button small { display: block; font-size: 11px; color: var(--muted); }
+.cv-detail { position: sticky; top: -20px; z-index: 2; max-height: 52vh; overflow-y: auto; margin-bottom: 4px; }
+.cv-detail .cv-meta { margin: -2px 0 6px; font: 12px var(--type); color: var(--ink-soft, #5a4a38); }
+.cv-detail .cv-text { margin: 4px 0; font: 14px/1.45 var(--type); }
+.cv-detail .cv-mid { color: #5a2a50; }
+.cv-detail .ge-body { margin-top: 0; }
+.cv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; padding: 4px; }
+.cv-grid .card-tile { max-width: none; width: 100%; height: 92px; flex: none; }
+.cv-grid .ct-name { font-size: 16px; }
+.cv-kind, .cv-stars, .cv-small { margin-top: auto; font: 11px var(--type); color: #6a5a46; text-align: center; }
+.cv-stars { font-size: 13px; color: #a2741a; letter-spacing: 1px; }
+.cv-small { margin-top: 4px; font-size: 12px; line-height: 1.2; color: var(--ink); }
+.cv-obols { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 2px; vertical-align: middle; }
+.cv-any { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px dashed #6a5a46; color: #6a5a46; font-size: 11px; }
+.cv-legend { margin-top: 14px; }
+.cv-rar { display: inline-block; width: 12px; height: 12px; margin: 0 4px 0 8px; border-radius: 3px; vertical-align: -1px; background: #2a2a2a; outline: 2px solid var(--rarity); }
+/* (The screen's own button style would make the tiles dark.) */
+.screen-card .cv-grid .card-tile { min-height: 0; padding: 10px 8px 8px; border-radius: 12px; background: var(--paper); color: var(--ink);
+  border: 2px solid var(--paper-dark); font: inherit; text-align: center; justify-content: flex-start; }
+.screen-card .cv-grid .card-tile.picked { box-shadow: 0 0 0 7px #58e0a0; }
+.screen-card .cv-tabs { display: grid; grid-template-columns: repeat(3, 1fr); }
+.screen-card .cv-tabs button { min-width: 0; padding: 6px 4px; font-size: 14px; }
