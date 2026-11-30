@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
 import {
-  createCharacters, resolveClip, strideTimeScale, readExtras, FADE, clipMoves, seatPlan,
+  createCharacters, resolveClip, strideTimeScale, readExtras, FADE, clipMoves, seatPlan, base64Buffer,
 } from '../src/render/characters.js';
 import { skillClip, abilityClip, SKILL_CLIPS } from '../src/play/skillAnims.js';
 import { EQUIPMENT_CARDS } from '../src/game/cards/equipment.js';
@@ -232,4 +232,14 @@ test('a seat whose model is missing keeps the code-built figure; the others get 
   assert.ok(chars.forSeat(0), 'P1 is Mikey');
   assert.equal(chars.forSeat(1), null, 'P2 stays code-built');
   assert.equal(chars.forSeat(3), null, 'seats past the list too');
+});
+
+test('a model wrapped as { glb: base64 } in a .json file loads like the .glb', async () => {
+  const buf = await readFile(FIXTURE);
+  const manifest = { investigators: { mikey: { name: 'Mikey', file: 'investigators/grunge.glb.json' } }, seats: ['mikey'] };
+  const fetchFn = async (u) => ({ ok: true, json: async () => (u.endsWith('manifest.json') ? manifest : { glb: buf.toString('base64') }) });
+  const chars = createCharacters({ base: 'http://x/', fetchFn });
+  await chars.load();
+  assert.ok(chars.forSeat(0), 'P1 loaded from the wrapped file');
+  assert.equal(base64Buffer(buf.toString('base64')).byteLength, buf.length);
 });

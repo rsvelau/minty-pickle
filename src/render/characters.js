@@ -95,6 +95,14 @@ export function seatPlan(manifest = {}) {
   return { bySeat, names, files };
 }
 
+// base64 -> ArrayBuffer (a .glb wrapped in JSON).
+export function base64Buffer(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}
+
 export function createCharacters({ terrainify = () => {}, base = import.meta.env?.BASE_URL ?? './', fetchFn = globalThis.fetch } = {}) {
   const templates = new Map();   // key ('investigator' or a monster id) -> { scene, animations }
   const loader = new GLTFLoader();
@@ -132,7 +140,10 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
       for (const [id, file] of Object.entries(manifest.monsters ?? {})) if (file) wanted.push([id, file]);
       await Promise.all(wanted.map(async ([key, file]) => {
         try {
-          const gltf = await loader.loadAsync(url(file));
+          // A .json file is a model wrapped as { "glb": base64 } (hosts that won't serve .glb).
+          const gltf = file.endsWith('.json')
+            ? await loader.parseAsync(base64Buffer((await (await fetchFn(url(file))).json()).glb), '')
+            : await loader.loadAsync(url(file));
           templates.set(key, { scene: gltf.scene, animations: gltf.animations });
         } catch (err) { console.warn(`Model ${file} didn't load; keeping the built-in figure.`, err); }
       }));

@@ -1265,6 +1265,10 @@ export function createPlay({
           onMonsterRevealed(e);
           refreshDiscoveries();
           break;
+        case 'monsterDefeated':
+          // Its figure goes (an animated model plays Death first: syncMonsters).
+          syncMonsters();
+          break;
         case 'monsterSpawn':
           syncMonsters(true);
           if (MONSTER_BY_ID[e.kind]?.body !== 'none') view.watch = { id: e.id, until: performance.now() + 3200 };
