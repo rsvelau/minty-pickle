@@ -36,7 +36,40 @@ function build() {
   const turntable = new THREE.Group();
   scene.add(turntable);
   const clock = new THREE.Clock();
-  let current = null, wanted = null, raf = 0;
+  let current = null, wanted = null, raf = 0, refit = 0;
+
+  // Stand the figure on the stand and frame it, from where its skin really is in its current pose.
+  // The skeleton is brought up to date first (three only does that when it draws, so before the first
+  // draw the skin would measure as if every bone were at the origin); and it's measured again after
+  // the first frames, in case the pose settles. Feet low in the window, the figure filling its height,
+  // seen from a little above.
+  const _v = new THREE.Vector3();
+  function place(ch) {
+    ch.root.position.y = 0;
+    ch.root.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    ch.root.traverse((o) => {
+      if (!o.isMesh || !o.visible || o.material?.colorWrite === false) return;
+      if (o.isSkinnedMesh) o.skeleton.update();
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) box.expandByPoint(o.getVertexPosition(i, _v).applyMatrix4(o.matrixWorld));
+    });
+    if (box.isEmpty()) return;
+    const h = Math.max(box.max.y - box.min.y, 1e-3);
+    ch.root.position.y = -box.min.y;
+    stand.scale.set(h * 0.3, h * 0.025, h * 0.3);
+    stand.position.y = -h * 0.0125;
+    blob.scale.set(h * 0.32, h * 0.32, 1);
+    blob.position.y = h * 0.002;
+    const half = THREE.MathUtils.degToRad(camera.fov / 2);
+    const dist = (h * 0.6) / Math.tan(half);
+    const aimY = h * 0.49;
+    camera.position.set(0, aimY + dist * 0.18, dist);
+    camera.near = dist / 50; camera.far = dist * 10;
+    camera.lookAt(0, aimY, 0);
+    camera.updateProjectionMatrix();
+    if (typeof window !== 'undefined') window.__chvFit = { h, feet: box.min.y };
+  }
 
   const fit = () => {
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
@@ -53,6 +86,7 @@ function build() {
     fit();
     turntable.rotation.y += dt * 0.5;
     current?.update(dt);
+    if (current && refit > 0 && --refit % 15 === 0) place(current);
     renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
   };
@@ -70,25 +104,8 @@ function build() {
     current = ch;
     turntable.add(ch.root);
     ch.update(0);
-    // Feet on the stand (the posed, skinned figure: its visible meshes only), then frame it: the
-    // figure fills the height, its feet low in the window, seen from a little above.
-    ch.root.updateMatrixWorld(true);
-    const box = new THREE.Box3();
-    ch.root.traverse((o) => { if (o.isMesh && o.visible && o.material?.colorWrite !== false) box.expandByObject(o, true); });
-    if (box.isEmpty()) box.setFromObject(ch.root);
-    const h = Math.max(box.max.y - box.min.y, 1e-3);
-    ch.root.position.y -= box.min.y;
-    stand.scale.set(h * 0.3, h * 0.025, h * 0.3);
-    stand.position.y = -h * 0.0125;
-    blob.scale.set(h * 0.32, h * 0.32, 1);
-    blob.position.y = h * 0.002;
-    const half = THREE.MathUtils.degToRad(camera.fov / 2);
-    const dist = (h * 0.6) / Math.tan(half);
-    const aimY = h * 0.49;
-    camera.position.set(0, aimY + dist * 0.18, dist);
-    camera.near = dist / 50; camera.far = dist * 10;
-    camera.lookAt(0, aimY, 0);
-    camera.updateProjectionMatrix();
+    place(ch);
+    refit = 46;   // and again after 1, 16, 31 and 46 frames
     onState('ready');
     run();
   }

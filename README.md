@@ -72,8 +72,9 @@ stars fade out on the way down.
 - **Extras**: **Characters**, the **Card viewer** and the **Map editor**.
   - **Characters** (play/characterViewer.js; data in game/cards/characters.js): the collectable investigators.
     Each has a grade in seven stats (Fighting, Marksmanship, Arcane, Alchemy, Engineering, Sleuthing, Speed),
-    from E (worst) through D, C, B, A, S to SS (best); the overall grade is their average. Built for a long list:
-    search, sort by name / overall / any stat, compact tiles; the picked one shows in full with their figure
+    from E (worst) through D, C, B, A, S to SS (best); the overall grade is their average. Built for a long list: a
+    table (a row per character, a column per stat): tap a heading to sort, set a column's Min to keep only
+    those at that grade or better (filters combine), search names; the picked row shows in full with their figure
     turning on a stand (render/characterPreview.js, the game's models). Adding a character is one entry in
     the data file (`model`: their id in public/models/manifest.json, if they have a figure). Mikey, Dylan,
     Monica and Susan have random grades with C at the top and D on average.
