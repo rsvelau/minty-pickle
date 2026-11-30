@@ -87,7 +87,7 @@ export function init() {
 
   // --- The dock: Team, Skills, Case, More (sheets.js keeps one open at a time). ---------
   // A dock button opens its sheet, or closes it if it's the one open.
-  const openers = { teamSheet: () => openTeam(), inventory: () => openInventory(), casebook: () => openCasebook(), moreSheet: () => showSheet('moreSheet') };
+  const openers = { teamSheet: () => openTeam(), inventory: () => openInventory(), casebook: () => openCasebook(), moreSheet: () => { const st = play.session.state; if ($('#playSight') && st) $('#playSight').checked = st.markerSight !== false; showSheet('moreSheet'); } };
   const closers = { teamSheet: () => hideSheet('teamSheet'), inventory: closeInventory, casebook: closeCasebook, moreSheet: () => hideSheet('moreSheet'), crateSheet: () => hideSheet('crateSheet') };
   $('#crateBtn').addEventListener('click', () => (sheetOpen('crateSheet') ? hideSheet('crateSheet') : openCrate()));
   document.querySelectorAll('.dock-btn[data-sheet]').forEach((b) => b.addEventListener('click', () => {

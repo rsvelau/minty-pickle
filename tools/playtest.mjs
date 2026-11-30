@@ -47,6 +47,7 @@ function play(monster, players, seed) {
   const board = createBoard(grid);
   // Follow streets off: the bot's walking distances don't know the road's lanes.
   const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster } });
+  if (process.env.SIGHT === '0') state.markerSight = false;   // every marker known (as before hidden markers)
   const bot = makeBot(board, { expert: EXPERT, trace: TRACE });
   state.fullLog = [];
   let seenN = state.logN ?? 0;

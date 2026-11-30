@@ -20,6 +20,7 @@ import { gameDoorOverride, doorsAround } from './doors.js';
 import { MONSTERS, spawnMonsters, monstersAct, farthestFromPlayers } from './monsters.js';
 import { turnLimits, injuries, applyDamage, sacrificeCarrier, killPlayer, dropCarried } from './combat.js';
 import { answer as answerReaction } from './reactions.js';
+import { lookAround, teamLooks } from './sight.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { objectiveLive, knownMonster } from './objectives/scripts.js';
 import { onSiteEnter, crossingBlocked, suffocate, relightHere, memorialPass, relightForObol, canRelightAtMemorial, destroyAnchor, holdRound, pickUpHere, itemLabel } from './objectives/verbs.js';
@@ -76,6 +77,8 @@ export function migrateState(state) {
     state.midnightDone = isMidnight(state);
     v = 5;
   }
+  // Saved before markers hid until seen (sight.js): nothing was recorded as seen, so keep showing them all.
+  if (state.seenMarkers === undefined && state.markerSight === undefined) state.markerSight = false;
   state.version = v;
   return state;
 }
@@ -250,6 +253,10 @@ export function newGame(board, setup = {}) {
     }
     if (setup.scout && config.scouting !== false) startScouting(state, events);
   }
+  // Markers in sight (sight.js): the team starts knowing only what they can see from the start.
+  state.seenMarkers = [];
+  const seen = teamLooks(state, board);
+  if (seen.length) events.push({ type: 'sighted', seat: null, cells: seen });
   return { state, events };
 }
 
@@ -332,6 +339,8 @@ export function applyAction(state, board, action) {
     const r = applyActionNow(state, board, action);
     // A win is final (the heirloom delivered mid-move used to let the move put play back on).
     if (state.ended) state.phase = 'over';
+    // Markers in sight (sight.js): whoever ended up where (moved by a monster, a passage, the truck...).
+    if (r.ok) { const cells = teamLooks(state, board); if (cells.length) r.events.push({ type: 'sighted', seat: null, cells }); }
     return r;
   } finally { board.grid.edgeOverride = null; }
 }
@@ -752,6 +761,9 @@ function applyActionNow(state, board, action) {
       } else if (action.key === 'followStreets') {
         state.followStreets = !!action.value;
         if (state.phase === 'choosing') state.options = nextOptions(state, board, { back: true });
+      } else if (action.key === 'markerSight') {
+        // Hidden markers (sight.js): on, only markers someone has seen show; off, all of them.
+        state.markerSight = !!action.value;
       } else return fail('unknown setting');
       break;
     }
@@ -1147,6 +1159,9 @@ function takeStep(state, board, o, events) {
   state.steps = cost === Infinity ? 0 : state.steps - cost;
   if (cost === Infinity) log(state, `${who(state)} is caught in the brambles: that's all the movement for this turn.`);
   events.push({ type: 'step', seat: state.cur, from, to: o.i, ...(o.travel ? { teleport: true } : {}) });
+  // What they can see from here (sight.js), as they pass through: shown when they get there.
+  const seen = lookAround(state, board, [o.i]);
+  if (seen.length) events.push({ type: 'sighted', seat: state.cur, at: o.i, cells: seen });
   if (o.travel) afterTravel(state, board, pl, o, { log, randInt, state }, events);
   leftTruck(state, pl);   // walking off the truck's space: no longer aboard
   playerEnters(state, pl, o.i, eventCtx(state));

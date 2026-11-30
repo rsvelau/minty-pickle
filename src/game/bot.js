@@ -28,6 +28,7 @@ import { RANGE, cellRange, DEATHS_DOOR } from './cards/injuries.js';
 import { sixToSpend, memorialCells, wayOutOpen, graveOpen } from './objectives/verbs.js';
 import { matchesEvidence } from './mystery.js';
 import { toughnessOf, targetsFor, discardOptions } from './equipmentPlay.js';
+import { markerKnown, sightOn } from './sight.js';
 import { wouldHit } from './monsterTurn.js';
 import { checkRequirement } from './cards/requirements.js';
 
@@ -35,7 +36,7 @@ import { checkRequirement } from './cards/requirements.js';
 export function makeBot(board, { expert = true, trace = false, controls = () => true } = {}) {
   // controls(seat): is that seat a bot's? (In-game, humans play some seats: the bots don't count on them to guard.)
   let state = null;   // the game as the bot sees it: set on every act(state)
-  const memo = { crates: new Map(), waits: new Map() };   // its own notes (never written into the game)
+  const memo = { crates: new Map(), waits: new Map(), visited: new Set() };   // its own notes (never written into the game)
   const g = board.grid;
   const fields = new Map();
   // Walking distance to `goal` from every cell (keys and doors as the board has them).
@@ -277,16 +278,32 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     // Before the monster is known: the nearest unused marker (expert: one no teammate is going for).
     if (!id || !state.monsters.length) {
       const used = new Set(state.used ?? []);
-      const marks = g.cells.map((c, i) => (['investigation', 'research', 'whiteDice', 'blackDice', 'key'].includes(c.marker) && !used.has(i) ? i : -1)).filter((i) => i >= 0);
+      // (Only markers the team knows about: sight.js.)
+      const marks = g.cells.map((c, i) => (['investigation', 'research', 'whiteDice', 'blackDice', 'key'].includes(c.marker) && !used.has(i) && markerKnown(state, i, c.marker) ? i : -1)).filter((i) => i >= 0);
       if (marks.length) {
         if (!expert) return marks;
         const t = claimMarker(pl, marks);
         return t === null ? marks : [t];
       }
+      // Nothing known left to go for: search somewhere nobody has been yet.
+      const away = explore(pl);
+      if (away.length) return away;
     }
     // A monster to fight.
     if (monster && monster.hp !== null) { fighting = true; return [monster.pos]; }
     return [board.startCell()];
+  }
+  // Searching (hidden markers, sight.js): the open spaces at least 4 steps from anywhere the team has
+  // stood (the bot remembers where it has seen everyone), indoor ones first. Fair: it knows nothing of
+  // where the unseen markers are.
+  function explore(pl) {
+    if (!sightOn(state)) return [];
+    for (const p of state.players) if (p.pos >= 0) memo.visited.add(p.pos);
+    const from = [...memo.visited];
+    const far = (i) => from.every((v) => Math.abs(g.coords(v).x - g.coords(i).x) + Math.abs(g.coords(v).y - g.coords(i).y) >= 4);
+    const open = g.cells.map((c, i) => (c.walkable && far(i) ? i : -1)).filter((i) => i >= 0);
+    const indoor = open.filter((i) => g.cells[i].area === 'indoor');
+    return indoor.length ? indoor : open;
   }
   const nearest = (from, cells) => {
     let best = null;
@@ -301,7 +318,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const gl = goals(pl);
     if (nearest(pl.pos, gl)) return gl;
     const used = new Set(state.used ?? []);
-    const keys = g.cells.map((c, i) => (c.marker === 'key' && !used.has(i) ? i : -1)).filter((i) => i >= 0);
+    const keys = g.cells.map((c, i) => (c.marker === 'key' && !used.has(i) && markerKnown(state, i, c.marker) ? i : -1)).filter((i) => i >= 0);
     if (keys.length && nearest(pl.pos, keys)) return keys;
     // Shut in by a blocked door (Nailed Shut): go and stand beside it to force it with a 6.
     const beside = Object.entries(state.doors ?? {}).filter(([, v]) => v === 'blocked').flatMap(([k]) => {

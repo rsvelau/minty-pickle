@@ -16,6 +16,7 @@ import { feedUpdate, feedReset } from './feed.js';
 import { initBots, botUpdate, botsReset, botActing } from './bots.js';
 import { initBotWatch, watchUpdate, watchReset } from './botWatch.js';
 import { describeItem, itemIcon } from '../game/objectives/verbs.js';
+import { sightOn, hidesUntilSeen } from '../game/sight.js';
 import { RANGE, cellRange } from '../game/cards/injuries.js';
 import { __set_markerHidden, __set_markerExtras, __set_markerUsed, markers, refreshMarkers, refreshPropsAndWalls, visibleTop } from '../render/board.js';
 import { camera, cellToWorld, controls, scene, wake } from '../render/scene.js';
@@ -105,7 +106,9 @@ export function init() {
   __set_markerUsed((i) => ui.tool === 'play' && play.state.shownUsed.has(i));
   // Objectives appear once the monster is known (midnight, or named early), and only its own sites.
   // A Care Package replaces the Investigation marker it fell on.
-  __set_markerHidden((i) => ui.tool === 'play' && ((grid.cells[i].marker === 'objective' && !objectiveLive(play.session.state ?? {}, grid, i)) || (grid.cells[i].marker === 'investigation' && !!crateAt(play.session.state ?? {}, i))));
+  __set_markerHidden((i) => ui.tool === 'play' && ((grid.cells[i].marker === 'objective' && !objectiveLive(play.session.state ?? {}, grid, i)) || (grid.cells[i].marker === 'investigation' && !!crateAt(play.session.state ?? {}, i))
+    // Markers in sight (src/game/sight.js): unknown until someone has (visibly) seen them.
+    || (play.session.state && sightOn(play.session.state) && hidesUntilSeen(grid.cells[i].marker) && !play.state.shownSeen.has(i))));
   // Shadow People: the Missing-person memorials become optional objectives
   // (a pale blue flag): candles can be relit there.
   __set_markerExtras(() => (ui.tool === 'play' && play.session?.state && memorialsLive(play.session.state) ? memorialCells(play.board).map((i) => ({ i, type: 'shrine' })) : []));

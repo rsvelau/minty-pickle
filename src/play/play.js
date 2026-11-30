@@ -84,6 +84,7 @@ export function createPlay({
     rollT: ROLL_TIME,        // die tumble timer (>= ROLL_TIME: landed)
     rollFace: 1,
     shownUsed: new Set(),    // marker cells a runner has visibly reached
+    shownSeen: new Set(),    // hidden markers the team has visibly come in sight of (src/game/sight.js)
     shownKeys: 0,            // key groups whose doors visibly unlocked
     actors: [],              // per seat: { at, face, vis, queue, anim }
     monsters: new Map(),     // id -> { fig, at, face, vis, queue, anim, lunge }
@@ -1182,6 +1183,14 @@ export function createPlay({
     else if (a?.anim && a.anim.to === cell && !a.anim.fx) a.anim.fx = fx;
     else fx();
   }
+  // Like attachToArrival, but adding to whatever already waits for that arrival.
+  function alsoOnArrival(a, cell, fx) {
+    const q = a && [...a.queue].reverse().find((e) => e.to === cell);
+    const step = q ?? (a?.anim && a.anim.to === cell ? a.anim : null);
+    if (!step) { fx(); return; }
+    const before = step.fx;
+    step.fx = () => { before?.(); fx(); };
+  }
   function handleEvents(state, events) {
     for (const e of events) {
       switch (e.type) {
@@ -1191,6 +1200,7 @@ export function createPlay({
           // A loaded game shows what had already happened: markers used,
           // doors unlocked, evidence found, monsters where they stood.
           view.shownUsed = new Set(e.type === 'loaded' ? state.used ?? [] : []);
+          view.shownSeen = new Set(e.type === 'loaded' ? state.seenMarkers ?? [] : []);
           view.shownKeys = e.type === 'loaded' ? state.keys ?? 0 : 0;
           view.rollT = ROLL_TIME;
           view.pan = true;
@@ -1205,6 +1215,12 @@ export function createPlay({
           if (e.type === 'loaded') { syncMonsters(true); refreshDiscoveries(); }
           onUsed();
           break;
+        case 'sighted': {
+          // Markers come into sight (sight.js): shown once the one who saw them is visibly there.
+          const show = () => { for (const c of e.cells) view.shownSeen.add(c); onUsed(); };
+          if (e.seat === null || e.seat === undefined) show(); else alsoOnArrival(view.actors[e.seat], e.at, show);
+          break;
+        }
         case 'rolled':
           view.rollT = 0;
           sfx('dice-roll');
@@ -1988,6 +2004,7 @@ export function createPlay({
     get fast() { return view.fast; },
     get rollFace() { return view.rollFace; },
     get shownUsed() { return view.shownUsed; },
+    get shownSeen() { return view.shownSeen; },
   };
 
   return {

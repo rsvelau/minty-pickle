@@ -40,6 +40,16 @@ stars fade out on the way down.
   that just changed glows); **Round summary** (when your turn comes: what the others gained and lost since
   your last; tap to keep it up); **Bot trails** (dots in the bot's colour along the way it just walked, fading).
 - **Load game**: the autosave and 3 save slots.
+- **Hidden markers** (`src/game/sight.js`): the team only sees the markers one of them has had in line of sight.
+  Every time an investigator stands in a space (passing through counts), every marker visible from it, in any
+  direction and as far as the board goes, becomes known to the whole team for the rest of the game. Walls and
+  blocked spaces (buildings, forest) stop the view; doors, doorways, windows and water don't; boarded-up doors and
+  windows do. **Objective markers** are never hidden: they appear at their usual times. A newly seen marker appears
+  when the investigator who saw it visibly gets there. Bots only go for markers the team knows and otherwise
+  search where nobody has been. More → **Hidden markers** switches it off (a testing switch: the finished game
+  won't have it); games saved before it show every marker. `tools/playtest.mjs` with `SIGHT=0` plays with it off.
+  On Hawthorn Bend the team knows ~2% of the 53 hideable markers at the start, a third by round 4, ~85% by
+  round 8; expert bots' 4-player win rates moved by 3 points or less.
 - **Sound** (More → Sound: on/off, volume, night ambience): every sound has a name and plays a code-made
   placeholder until a recording is listed for it in `public/sounds/manifest.json`; the night (wind, rain,
   crickets, and after midnight a drone and far thunder) loops under the title and the game. Phones start it on the

@@ -1,6 +1,7 @@
 // Game settings (players, monster, Obols...) and the play controls'
 // buttons and keys.
 
+import { refreshMarkers } from '../render/board.js';
 import { MONSTERS, OBOL_TYPES, OBOLS, formatClock, defaultConfig } from './play.js';
 import { MONSTER_POOLS, MONSTER_CARDS } from '../game/cards/monsters.js';
 import { ui } from '../app/config.js';
@@ -101,6 +102,14 @@ export function init() {
     else play.roll();
   });
   $('#playStreets').addEventListener('change', (e) => { play.state.followStreets = e.target.checked; });
+  // Hidden markers (src/game/sight.js): a testing switch, saved with the game.
+  $('#playSight').addEventListener('change', (e) => {
+    const st = play.session.state;
+    if (st) play.session.dispatch({ type: 'setting', key: 'markerSight', value: e.target.checked, seat: st.cur });
+    // (Turning it back on: show what had already been seen.)
+    for (const c of play.session.state?.seenMarkers ?? []) play.state.shownSeen.add(c);
+    refreshMarkers();
+  });
   $('#playReset').addEventListener('click', () => play.reset());
   syncPlayerButtons();
   document.querySelectorAll('[data-players]').forEach((b) => b.addEventListener('click', () => {
