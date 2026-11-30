@@ -11,6 +11,11 @@
 //
 // The editor's board is set aside while a filled board is shown (like a
 // game: autosave is off) and comes back when the panel closes.
+//
+// Figures: the animated investigators and monster models (public/models/manifest.json)
+// walk in rings round the middle of the board the whole time, each now and then
+// playing an attack, with shadows redrawn every frame as in a game while figures
+// move: the cost of the figures on top of the board.
 import * as THREE from 'three';
 import { MAX_SIZE, TILE_CATEGORIES } from '../core/state.js';
 import { filledBoard, subjects } from '../core/stressBoard.js';
@@ -20,7 +25,9 @@ import { toast } from '../app/files.js';
 import { borrowBoard, editorBoardShown, returnBoard } from '../app/gameShell.js';
 import { minimizePanel } from '../app/shell.js';
 import { autoRes, frameLog, setDreadOverride } from '../app/loop.js';
-import { __set_camTween, camera, controls, qualityName, renderer, resScale, setCamera, setResScale, wake } from '../render/scene.js';
+import { __set_camTween, camera, controls, qualityName, renderer, resScale, setCamera, setResScale, wake, scene, markShadows } from '../render/scene.js';
+import { createCharacters } from '../render/characters.js';
+import { terrainify } from '../render/terrain.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SIZES = [[26, 20, 'Hawthorn Bend size'], [MAX_SIZE, MAX_SIZE, 'largest']];
@@ -28,7 +35,54 @@ const SETTLE_MS = 1500;   // shaders compile, the camera settles
 const MEASURE_MS = 4000;  // per view
 const SYNC_MS = 2000;     // per view, waiting for the GPU every frame
 
-let opts = { subject: 'map', size: 1, midnight: true, rooms: true };
+let opts = { subject: 'map', size: 1, midnight: true, rooms: true, figures: 1 };
+const FIGURES = [['None', 0], ['The team and the monsters', 1], ['Twice as many', 2]];
+
+// --- Figures: the animated models walking in rings ---------------------------------
+let crowd = null;   // { group, walkers: [{ ch, r, a, speed, next, attack }], raf }
+async function addCrowd(copies) {
+  const chars = createCharacters({ terrainify });
+  await chars.load();
+  const group = new THREE.Group();
+  const walkers = [];
+  const add = (ch, attacks) => {
+    if (!ch) return;
+    group.add(ch.root);
+    const k = walkers.length;
+    walkers.push({ ch, r: 1.2 + (k % 4) * 0.55, a: k * 2.4, speed: 2.6 + (k % 3) * 0.5, next: 1 + k * 0.7, attacks, n: 0 });
+  };
+  for (let c = 0; c < copies; c++) {
+    for (let k = 0; k < 4; k++) add(chars.forSeat(k), ['Melee_Swing', 'Shoot_Long', 'Cast', 'Hit']);
+    for (const id of ['werewolf', 'barghest']) {
+      const ch = chars.make(id);
+      add(ch, ch ? Object.keys(ch.actions).filter((n) => !['Idle', 'Walk', 'Run', 'Death'].includes(n)) : []);
+    }
+  }
+  scene.add(group);
+  let last = performance.now();
+  const step = (now) => {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    for (const w of walkers) {
+      w.a += (w.speed / 7 / w.r) * dt;   // m/s along the ring (7 m a space)
+      w.ch.root.position.set(Math.cos(w.a) * w.r, 0, Math.sin(w.a) * w.r);
+      w.ch.root.rotation.y = -w.a;       // facing along the ring
+      w.next -= dt;
+      if (w.next <= 0 && w.attacks.length) { w.ch.play(w.attacks[w.n++ % w.attacks.length]); w.next = 2.5 + Math.random(); }
+      w.ch.update(dt, { moving: true, speed: w.speed });
+    }
+    markShadows();   // figures moving: the game redraws shadows every frame
+    crowd.raf = requestAnimationFrame(step);
+  };
+  crowd = { group, walkers, raf: requestAnimationFrame(step) };
+  return walkers.length;
+}
+function removeCrowd() {
+  if (!crowd) return;
+  cancelAnimationFrame(crowd.raf);
+  scene.remove(crowd.group);
+  for (const w of crowd.walkers) w.ch.dispose();
+  crowd = null;
+}
 let borrowed = false;
 let running = false;
 let last = null; // the last results
@@ -55,6 +109,9 @@ function showSetup() {
       <select id="spSubject"><option value="map" ${opts.subject === 'map' ? 'selected' : ''}>Nothing: measure this map as it is</option>${groups}</select>
     </label>
     <div class="sp-sizes" id="spSize" ${opts.subject === 'map' ? 'hidden' : ''}>${SIZES.map(([c, r, note], k) => `<button data-size="${k}" class="${opts.size === k ? 'on' : ''}">${c} × ${r}${note ? `<small>${esc(note)}</small>` : ''}</button>`).join('')}</div>
+    <label class="sp-field">Animated figures walking in the middle
+      <select id="spFig">${FIGURES.map(([label, n]) => `<option value="${n}" ${opts.figures === n ? 'selected' : ''}>${esc(label)}${n ? ` (${n * 6})` : ''}</option>`).join('')}</select>
+    </label>
     <label class="sp-check"><input type="checkbox" id="spMid" ${opts.midnight ? 'checked' : ''} /> Midnight effects (downpour, flicker, swaying trees)</label>
     <label class="sp-check" id="spRoomsRow" ${opts.subject === 'map' ? 'hidden' : ''}><input type="checkbox" id="spRooms" ${opts.rooms ? 'checked' : ''} /> Indoor floors: split into 4 × 4 rooms</label>
     <p class="sp-note">Runs at the current quality (<b>${esc(qualityName)}</b>). ${opts.subject === 'map' ? '' : 'Your board is set aside and comes back when you close this. Its undo history is cleared.'}</p>
@@ -64,6 +121,7 @@ function showSetup() {
   el.querySelector('#spSubject').onchange = (e) => { opts.subject = e.target.value; showSetup(); };
   el.querySelectorAll('[data-size]').forEach((b) => { b.onclick = () => { opts.size = Number(b.dataset.size); showSetup(); }; });
   el.querySelector('#spMid').onchange = (e) => { opts.midnight = e.target.checked; };
+  el.querySelector('#spFig').onchange = (e) => { opts.figures = Number(e.target.value); };
   el.querySelector('#spRooms').onchange = (e) => { opts.rooms = e.target.checked; };
   el.querySelector('#spRun').onclick = () => run().catch((e) => { console.error(e); running = false; autoRes.paused = false; toast(`Stress test failed: ${e.message}`); showSetup(); });
 }
@@ -160,6 +218,9 @@ async function run() {
   }
   const buildMs = Math.round(performance.now() - t0);
   const [cols, rows] = [grid.cols, grid.rows];
+  removeCrowd();
+  let figures = 0;
+  if (opts.figures) { status('Loading the figures…'); figures = await addCrowd(opts.figures); }
   setDreadOverride(opts.midnight ? 1 : 0);
   // Measure the quality as set: automatic resolution waits till we're done.
   autoRes.paused = true;
@@ -179,7 +240,7 @@ async function run() {
   last = {
     subject: subject ? subject.label : (editorBoardShown() ? 'This map' : 'The map on the board'),
     size: `${cols} × ${rows}`, cells: cols * rows, buildMs, views,
-    quality: qualityName, midnight: opts.midnight,
+    quality: qualityName, midnight: opts.midnight, figures,
     screen: `${window.innerWidth} × ${window.innerHeight} at ${renderer.getPixelRatio().toFixed(2)}×`,
     device: navigator.userAgent, gpuTiming: !!frameLog.gpuSupported,
   };
@@ -198,7 +259,7 @@ const viewLine = (v) => {
 
 export function resultsText(r = last) {
   return [
-    `Stress test: ${r.subject}, ${r.size} (${r.cells} spaces), quality ${r.quality}${r.midnight ? ', midnight' : ''}`,
+    `Stress test: ${r.subject}, ${r.size} (${r.cells} spaces), quality ${r.quality}${r.midnight ? ', midnight' : ''}${r.figures ? `, ${r.figures} animated figures walking` : ''}`,
     ...r.views.map((v) => `${v.name}: ${viewLine(v)}`),
     `Board built in ${r.buildMs} ms. Screen ${r.screen}. GPU timing ${r.gpuTiming ? 'on' : 'not available here'}.`,
     r.device,
@@ -212,7 +273,7 @@ function showResults() {
   const el = panel();
   el.innerHTML = `
     <div class="sp-head"><b>${esc(r.subject)}</b><button class="sp-x" data-close aria-label="Close">✕</button></div>
-    <p class="sp-note">${esc(r.size)} (${r.cells.toLocaleString()} spaces) · ${esc(r.quality)}${r.midnight ? ' · midnight' : ''}</p>
+    <p class="sp-note">${esc(r.size)} (${r.cells.toLocaleString()} spaces) · ${esc(r.quality)}${r.midnight ? ' · midnight' : ''}${r.figures ? ` · ${r.figures} animated figures` : ''}</p>
     ${r.views.map((v) => {
       const h = headroom(v);
       return `<div class="sp-view"><div class="sp-vhead"><b>${esc(v.name)}</b><span class="${tone(v.low)}">${v.fps.toFixed(0)} fps</span><small>slowest 10%: ${v.low.toFixed(0)}</small></div>
@@ -238,6 +299,7 @@ export function closeStressTest() {
   panel().innerHTML = '';
   document.body.classList.remove('stress-on');
   setDreadOverride(null);
+  removeCrowd();
   if (borrowed) { returnBoard(); borrowed = false; }
   setCamera('angled');
 }

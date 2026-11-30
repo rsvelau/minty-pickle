@@ -6,5 +6,8 @@
     "susan": { "name": "Susan", "file": "investigators/susan.glb" }
   },
   "seats": ["mikey", "dylan", "monica", "susan"],
-  "monsters": {}
+  "monsters": {
+    "werewolf": "monsters/werewolf.glb",
+    "barghest": "monsters/barghest.glb"
+  }
 }

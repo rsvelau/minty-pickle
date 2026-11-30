@@ -156,6 +156,18 @@ Simple props (crates, boxes) can stay as code-built geometry in `src/render/prop
    the asset is one a map could be covered in (ground, forest, floors); a building only has to fit its map.
 4. **Log it** below, with the date.
 
+### Checking the figures (investigators and monsters)
+Title → **Extras → Map editor** → File → **Stress test**:
+1. **Fill the board with**: *Nothing: measure this map as it is* (on the Hawthorn Bend map), then again with a
+   heavy tile at **35 × 35**.
+2. **Animated figures walking in the middle**: *The team and the monsters (6)*: the four investigators plus the
+   Werewolf and the Barghest, walking in rings round the middle of the board, each playing an attack every few
+   seconds, with shadows redrawn every frame (as in play while anything moves). *Twice as many (12)* is the
+   margin check.
+3. Quality **Medium**, midnight on, on the reference phone; **Copy results** and log them below.
+4. **Pass**: the close-up keeps **≥ 1.5× headroom** with the 6 figures. Compare with the same run on *None*:
+   the difference is what the figures cost.
+
 ## Asset log
 
 | Date | Asset | Triangles | Close-up headroom | Whole board headroom | Notes |

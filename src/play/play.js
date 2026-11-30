@@ -509,10 +509,18 @@ export function createPlay({
     syncMonsters(force);
   }
   // Monster figures follow state.monsters (created / removed as needed).
+  const fallen = [];   // defeated monsters' animated models, playing Death before they go
   function syncMonsters(force = false) {
     const s = g();
     const ids = new Set((s?.monsters ?? []).map((mo) => mo.id));
-    for (const [id, mv] of view.monsters) if (!ids.has(id)) { group.remove(mv.fig); if (mv.hp) group.remove(mv.hp.g); view.monsters.delete(id); }
+    for (const [id, mv] of view.monsters) {
+      if (ids.has(id)) continue;
+      // Gone (defeated): an animated model with a Death clip plays it out first, then goes.
+      const ch = mv.fig.userData.character;
+      if (ch?.has('Death') && !force) { ch.die(); fallen.push({ fig: mv.fig, ch, t: 0 }); } else group.remove(mv.fig);
+      if (mv.hp) group.remove(mv.hp.g);
+      view.monsters.delete(id);
+    }
     for (const mo of s?.monsters ?? []) {
       let mv = view.monsters.get(mo.id);
       if (!mv) {
@@ -1128,6 +1136,7 @@ export function createPlay({
           view.rollT = ROLL_TIME;
           view.pan = true;
           for (const [, mv] of view.monsters) { group.remove(mv.fig); if (mv.hp) group.remove(mv.hp.g); }
+          for (const f of fallen.splice(0)) group.remove(f.fig);
           view.monsters.clear();
           view.shownFinds = state.mystery?.found.length ?? 0;
           syncNpcs(true);
@@ -1185,7 +1194,10 @@ export function createPlay({
           const clip = ch ? skillClip(card, card?.abilities.find((x) => x.name === e.ability) ?? (e.reload ? { fx: { reload: true } } : null)) : null;
           if (ch && actor && target && actor.at) actor.face = Math.atan2(target.x - actor.at.x, target.z - actor.at.z);
           let played = false;
-          const land = () => cfx.skillUsed(e, { pawn: actor?.at ?? centreOf(state.players[e.seat].pos), target, targetAnchor: anchor, noLunge: played });
+          const land = () => {
+            cfx.skillUsed(e, { pawn: actor?.at ?? centreOf(state.players[e.seat].pos), target, targetAnchor: anchor, noLunge: played });
+            if (mv && e.hit?.through > 0) mv.fig.userData.character?.hit();   // an animated monster flinches
+          };
           if (clip) played = ch.play(clip, { onHit: land }) > 0;
           if (!played) land();
           onEquip({ ...e, player: state.players[e.seat] });
@@ -1521,7 +1533,7 @@ export function createPlay({
   function busy() {
     return rolling() || !!view.watch || !!view.dropReturn || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
       || (view.pan && !view.hold && group.visible)
-      || figures.some((f) => f.fig.userData.character?.busy()) || [...view.monsters.values()].some((mv) => mv.fig.userData.character?.busy());
+      || fallen.length > 0 || figures.some((f) => f.fig.userData.character?.busy()) || [...view.monsters.values()].some((mv) => mv.fig.userData.character?.busy());
   }
   function tick(_dt, t) {
     // Wall-clock timing so rolls and hops take the same time on slow machines.
@@ -1628,6 +1640,12 @@ export function createPlay({
       else body.position.y = m(0.04) * Math.sin(t * 2.1);                    // a slow, uneasy sway
     }
     tickHealth(s, dt);
+    for (let k = fallen.length - 1; k >= 0; k--) {
+      const f = fallen[k];
+      f.t += dt;
+      f.ch.update(dt);
+      if (f.t > 3) { group.remove(f.fig); fallen.splice(k, 1); }   // a moment lying there, then gone
+    }
     cfx.tick(dt);
     // Death's Door on the player whose turn it is: a red edge on the screen.
     const dd = !!s.players[s.cur] && !s.players[s.cur].dead && atDeathsDoor(s.players[s.cur]);

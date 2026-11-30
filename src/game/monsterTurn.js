@@ -1284,6 +1284,7 @@ function endOfTurn(state, board, monster, card, ctx, events, roll) {
     const seen = inSight(state, board, monster.pos);
     const type = KIND_TO_TYPE[gaze.kind] ?? card.evidence.attack;
     if (o && seen.length) {
+      events.push({ type: 'monsterAct', id: monster.id, ability: gaze.name, attacks: true });   // (the board plays its clip)
       events.push({ type: 'monsterAttack', id: monster.id, seat: seen[0].seat, cell: monster.pos, area: true, attack: type });
       for (const pl of seen) struck(state, monster, gaze.name, pl, ctx, () => applyDamage(state, board, pl, type, roll(o.dmg), { log: ctx.log, source: `The ${card.name}'s ${gaze.name}` }, events));
     }

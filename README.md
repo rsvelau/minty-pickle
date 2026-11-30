@@ -949,7 +949,9 @@ npm test           # headless rules tests (plain Node: no browser, no three.js)
 - **Asset budget**: what a tile, building or character may cost, measured on a Pixel 10a:
   [`docs/ASSET_BUDGET.md`](docs/ASSET_BUDGET.md).
 - **Stress test** (editor: File → Stress test). Fills a board (26 × 20, or the largest, 35 × 35)
-  with any tile, walkable or blocked, or any premade building, or takes the map as it is, then measures
+  with any tile, walkable or blocked, or any premade building, or takes the map as it is, adds **animated
+  figures** if asked (the four investigators and the monster models from `public/models/manifest.json`, 6 or
+  12, walking in rings round the middle, attacking now and then, shadows redrawn every frame), then measures
   the whole board and a close-up, 6 s each: frames per second (average and the slowest 10%), triangles
   and draw calls per frame, the extra triangles in a shadow redraw, and the **frame cost**: for the last 2 s
   every frame waits for the GPU to finish, so its time covers CPU and GPU end to end. Frame rate stops at the
