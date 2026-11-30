@@ -122,6 +122,6 @@ export function showCharacter(host, modelId, onState) {
     onState?.('none');
     return;
   }
-  if (preview.canvas.parentNode !== host) host.appendChild(preview.canvas);
+  if (preview.canvas.parentNode !== host) host.prepend(preview.canvas);
   preview.show(modelId, onState);
 }
