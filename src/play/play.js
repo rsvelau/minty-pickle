@@ -26,6 +26,7 @@ import { createDiscoveries, PAINT } from '../render/discoveries.js';
 import { createMonsterModels } from '../render/monsterModels.js';
 import { createCharacters, SOCKET_SCALE } from '../render/characters.js';
 import { skillClip, abilityClip } from './skillAnims.js';
+import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 import { EQUIPMENT_BY_ID } from '../game/cards/equipment.js';
 import { evidenceVisual, ATTACK_TYPES } from '../game/cards/evidence.js';
@@ -330,6 +331,9 @@ export function createPlay({
       f.fig = ch.root;
     });
   }).catch((err) => console.error(err));
+
+  // The sound of each kind of skill (src/app/sound.js), by the clip it plays (src/play/skillAnims.js).
+  const SKILL_SOUND = { Melee_Swing: 'swing', Melee_Stab: 'stab', Shoot_Pistol: 'shot', Shoot_Long: 'shot', Throw: 'throw', Cast: 'cast', Use: 'use', Reload: 'reload' };
 
   // An animated figure's torch: it rides in the hand, but points where the figure looks (its facing plus the
   // wandering aim), TORCH_DOWN below level, so the beam lands on the ground a few metres ahead and its far
@@ -1180,6 +1184,7 @@ export function createPlay({
           break;
         case 'rolled':
           view.rollT = 0;
+          sfx('dice-roll');
           break;
         case 'step': {
           const a = view.actors[e.seat];
@@ -1189,6 +1194,7 @@ export function createPlay({
         case 'travel':
         case 'hide':
         case 'truckBoard':
+          sfx('truck');
           syncTravel();
           break;
         case 'truck':
@@ -1204,6 +1210,7 @@ export function createPlay({
           });
           break;
         case 'obol': {
+          sfx('coin');
           // A coin's worth of words over the pawn: what kind of Obol (the bag count is in the feed).
           const ob = OBOLS[e.obol];
           cfx.label(() => view.actors[e.seat]?.at ?? null, ob ? `+1 ● ${ob.label}` : 'Nothing found', ob?.colour ?? '#8d8a84');
@@ -1228,6 +1235,9 @@ export function createPlay({
           let played = false;
           const land = () => {
             cfx.skillUsed(e, { pawn: actor?.at ?? centreOf(state.players[e.seat].pos), target, targetAnchor: anchor, noLunge: played });
+            sfx(SKILL_SOUND[clip ?? skillClip(card, card?.abilities.find((x) => x.name === e.ability))] ?? 'use', { at: actor?.at });
+            if (e.hit) sfx(e.hit.immune ? 'blocked' : e.hit.through > 0 ? (e.weak ? 'hit-weak' : 'hit') : 'blocked', { at: target ?? actor?.at });
+            else if (/heal|dress|sip|rub|prayer/i.test(e.ability)) sfx('heal');
             if (mv && e.hit?.through > 0) mv.fig.userData.character?.hit();   // an animated monster flinches
           };
           if (clip) played = ch.play(clip, { onHit: land }) > 0;
@@ -1236,10 +1246,12 @@ export function createPlay({
           break;
         }
         case 'won':
+          sfx('win');
           onGameOver({ won: true });
           break;
         case 'hazard':
         case 'trap':
+          sfx('trap');
           refreshDiscoveries();
           break;
         case 'doors':
@@ -1247,20 +1259,24 @@ export function createPlay({
           onUsed(); // redraw the walls: nailed, chained or breached doors
           break;
         case 'doorBash':
+          sfx('door-bash');
           onUsed(); // the door shows the damage
           break;
         // What an investigation turns up shows the moment it happens (the rules
         // have already played it), not when the pawn gets there.
         case 'card':
+          sfx('card');
           onCard({ ...e, player: state.players[e.seat] });
           break;
         case 'turn':
           view.pan = true;
           break;
         case 'midnight':
+          sfx('midnight-bell');
           onUsed(); // objectives appear
           break;
         case 'evidence':
+          sfx('evidence');
           view.shownFinds = Math.max(view.shownFinds, (g()?.mystery?.found.findIndex((f) => f.cell === e.cell && f.code === e.code) ?? -1) + 1);
           refreshDiscoveries();
           onEvidence({ ...e, player: g()?.players[e.seat] });
@@ -1299,10 +1315,13 @@ export function createPlay({
           break;
         case 'monsterDefeated':
           // Its figure goes (an animated model plays Death first: syncMonsters).
+          sfx('monster-defeated');
           syncMonsters();
           break;
         case 'monsterSpawn':
           syncMonsters(true);
+          if (MONSTER_BY_ID[e.kind]?.body !== 'none') sfx('monster-appears');
+          { const mv = view.monsters.get(e.id); if (mv) mv.silent = ['incorporeal', 'none'].includes(MONSTER_BY_ID[e.kind]?.body); }
           if (MONSTER_BY_ID[e.kind]?.body !== 'none') view.watch = { id: e.id, until: performance.now() + 3200 };
           onMonster({ kind: e.kind, cell: e.cell, appeared: true });
           break;
@@ -1316,6 +1335,8 @@ export function createPlay({
         case 'monsterAct': {
           // Which card ability the monster is carrying out (for an animated model's clip).
           const mv = view.monsters.get(e.id);
+          if (/howl|wail|shriek|keen|scream|torment/i.test(e.ability)) sfx('monster-howl', { at: mv?.at });
+          else if (/gaze|roar|wrath|regret/i.test(e.ability)) sfx('monster-roar', { at: mv?.at });
           if (mv) mv.acting = e.ability;
           // A non-attack ability with a clip of its own (Perch, a howl) plays now.
           const mch = mv?.fig.userData.character;
@@ -1349,6 +1370,7 @@ export function createPlay({
           break;
         }
         case 'crafted':
+          sfx('craft');
           if (e.target !== null) placeAll(true); // brought back: stand them up beside their rescuer
           cfx.label(() => view.actors[e.target ?? e.seat]?.at ?? null, '✦ Obolcraft', '#ffd24a');
           onCraft({ ...e, player: state.players[e.seat], targetPlayer: e.target === null ? null : state.players[e.target] });
@@ -1381,6 +1403,7 @@ export function createPlay({
           break;
         }
         case 'monsterSwarm': {
+          sfx('swarm');
           // Adze: a fly swarm leaves the cocoon and flies to its victim.
           const mv = view.monsters.get(e.id);
           const strike = { swarm: e.path, type: e.attack, fx: [] };
@@ -1401,6 +1424,9 @@ export function createPlay({
             const from = [...view.monsters.values()][0]?.at ?? null;
             cfx.hurt({ ...e, tierName }, () => view.actors[e.seat]?.at ?? null, from);
             figures[e.seat]?.fig.userData.character?.hit();   // an animated model's own flinch
+            const at = view.actors[e.seat]?.at;
+            sfx(['dead', 'killed', 'dying'].includes(e.outcome) ? 'death' : e.outcome === 'blocked' ? 'blocked' : 'hurt', { at });
+            if (e.outcome === 'injured') sfx('injury');
             onDamage({ ...e, player: g()?.players[e.seat] });
           };
           // Monster strikes: show when the blow visibly lands (lunge, swarm, grab).
@@ -1417,9 +1443,11 @@ export function createPlay({
           onIntent(e);
           break;
         case 'gameOver':
+          sfx(e.won ? 'win' : 'lose');
           onGameOver(e);
           break;
         case 'carePackage':
+          sfx('crate-drop');
           startDrop(e.cell);
           onUsed();   // the Investigation marker under it goes
           onCarePackage(e);
@@ -1428,10 +1456,12 @@ export function createPlay({
           attachToArrival(view.actors[e.seat], e.cell, () => onCrateHere(e));
           break;
         case 'crateTake':
+          sfx('found');
           syncCrates();
           onUsed();
           break;
         case 'nightWarning':
+          sfx('night-warning');
           onNightWarning(e);
           break;
         default:
@@ -1455,7 +1485,7 @@ export function createPlay({
   };
   const rolling = () => view.rollT < ROLL_TIME;
   function roll() { return g()?.phase === 'idle' && act({ type: 'roll' }); }
-  function toggleSlot(n, to = 'move') { if (!rolling()) act({ type: 'slot', die: n, to }); }
+  function toggleSlot(n, to = 'move') { if (!rolling() && act({ type: 'slot', die: n, to })) sfx('dice-slot'); }
   function rollWhite() { if (!rolling()) act({ type: 'rollWhite' }); }
   function confirmMove() { if (!rolling()) act({ type: 'move' }); }
   function endTurn() { if (!rolling()) act({ type: 'end' }); }
@@ -1597,6 +1627,8 @@ export function createPlay({
       an.t = an.jump ? 1 : Math.min(1, an.t + dt / stepTime);   // through a passage or mirror: there at once
       a.at = standAt(k, an.from).lerp(standAt(k, an.to), an.t); // steady jog, no stop between cells
       figures[k].fig.userData.phase += (METERS_PER_CELL * dt / stepTime) * STRIDES_PER_M * Math.PI * 2;
+      const foot = Math.floor(figures[k].fig.userData.phase / Math.PI);   // a footfall every half stride
+      if (foot !== a.foot && !an.jump) { a.foot = foot; sfx('footstep', { at: a.at }); }
       const da = grid.coords(an.from), db = grid.coords(an.to);
       a.face = Math.atan2(db.x - da.x, db.y - da.y);
       if (an.t >= 1) {
@@ -1638,6 +1670,7 @@ export function createPlay({
           const tc = grid.coords(an.cell), mc = grid.coords(mv.vis);
           if (an.cell !== mv.vis) mv.face = Math.atan2(tc.x - mc.x, tc.y - mc.y);
           onAttack({ seat: an.attack, cell: an.cell, attack: an.type });
+          sfx('monster-attack', { at: mv.at });
           // An animated model: the acting ability's clip when it has one (Swoop, Seize...), else Attack_Close.
           const mch = mv.fig.userData.character;
           if (mch) { const own = mv.acting && abilityClip(mv.acting); mch.play(own && mch.has(own) ? own : 'Attack_Close'); }
@@ -1653,7 +1686,10 @@ export function createPlay({
         mv.at = centreOf(an.from).lerp(centreOf(an.to), an.t);
         const da = grid.coords(an.from), db = grid.coords(an.to);
         mv.face = Math.atan2(db.x - da.x, db.y - da.y);
-        if (an.t >= 1) { mv.anim = null; mv.vis = an.to; mv.at = centreOf(an.to); }
+        if (an.t >= 1) {
+          mv.anim = null; mv.vis = an.to; mv.at = centreOf(an.to);
+          if (!mv.silent) sfx('monster-step', { at: mv.at });
+        }
       }
       if (!mv.at) continue;
       mv.fig.visible = true;

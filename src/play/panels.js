@@ -388,6 +388,7 @@ const chipOf = (pl) => `<span class="ft-chip" style="background:${pl?.colour ?? 
 // Equipment found: a small card flies from the finder's pawn into the Skills
 // button, which pulses; a slim toast names it (tap it to look). No card to dismiss.
 export function equipmentFound(e) {
+  window.dispatchEvent(new CustomEvent('ui-sfx', { detail: { name: 'found' } }));
   const card = EQUIPMENT_BY_ID[e.id];
   const pl = e.player;
   flyTo(pl?.pos, 'hudInv', `<b>${esc(card?.name ?? '')}</b>`);

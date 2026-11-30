@@ -14,6 +14,7 @@ import { HOUSE_D, HOUSE_W, atmos, cullForest, ghostHouse, houseWindow, porchLigh
 import { hoverBox, tmpPos, writeTileMatrix } from '../render/tileLook.js';
 import { powerOut } from '../render/tileLook.js';
 import { createSkyMoon } from '../render/skyMoon.js';
+import { setAmbience, setListener } from './sound.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 export let TINT, clock, fpsMeter, skyMoon;
@@ -122,6 +123,9 @@ export function init() {
     clocktowers.setTime(ui.tool === 'play' ? play.clockMinutes() : play.startMinutes());
     clocktowers.tick(dt);
     updateDread(dt);
+    // Sound: the night around the title and the game (src/app/sound.js), heard from where the camera looks.
+    setAmbience({ on: ui.mode === 'game' || ui.mode === 'title', dread: ui.mode === 'title' ? 0 : dread });
+    setListener(controls.target.x, controls.target.z);
     try { positionChoices(); positionPlaceBar(); } catch (e) { console.error(e); }
     updateTreeFade();
     cullForest();

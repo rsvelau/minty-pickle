@@ -1875,3 +1875,7 @@ body:has(#roundSummary:not([hidden])) .found-toast { bottom: calc(env(safe-area-
 .screen-card .cv-grid .card-tile.picked { box-shadow: 0 0 0 7px #58e0a0; }
 .screen-card .cv-tabs { display: grid; grid-template-columns: repeat(3, 1fr); }
 .screen-card .cv-tabs button { min-width: 0; padding: 6px 4px; font-size: 14px; }
+/* More → Sound */
+.more-sound { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; margin-bottom: 10px; }
+.more-sound input[type="range"] { width: 100%; accent-color: #58e0a0; }
+.more-sound .check:last-child { grid-column: 1 / -1; }

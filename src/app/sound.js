@@ -1,0 +1,346 @@
+// Sound: every sound the game makes, by name, and the night around it.
+//
+// sfx('dice-roll') plays a named sound. Each name plays, in this order of preference:
+//   1. its recordings, when public/sounds/manifest.json lists any (one picked at random, pitch nudged
+//      a little each time so repeats don't sound copied): the high-quality sounds, added later;
+//   2. otherwise its code-made placeholder below (Web Audio oscillators and noise: no files at all).
+// So a real sound replaces a placeholder by adding a file and one line to the manifest; no code changes.
+//
+// Ambience (the night): layers that loop for as long as the game or the title is up: wind, rain, the
+// crickets before midnight, a low drone and far thunder after it. setAmbience({ on, dread }) moves
+// between them (dread: 0 before midnight, 1 after: src/app/loop.js). Each layer can also be a looping
+// recording (manifest names amb-wind, amb-rain, amb-crickets, amb-drone).
+//
+// Buses: ui (buttons, dice, cards), sfx (the board: steps, blows, monsters), ambience, all into master.
+// Settings (More → Sound): volume, sound on/off, night ambience on/off; kept in localStorage.
+// Phones only allow sound after a tap: nothing is created until the first tap or key.
+//
+// Docs: docs/SOUND.md (every name, when it plays, and how to make and add the real files).
+
+const SETTINGS_KEY = 'minty-pickle.sound';
+export const soundSettings = { volume: 0.8, muted: false, ambience: true };
+try { Object.assign(soundSettings, JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')); } catch { /* defaults */ }
+export function saveSoundSettings(patch = {}) {
+  Object.assign(soundSettings, patch);
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(soundSettings)); } catch { /* fine */ }
+  applyVolumes();
+}
+
+let ctx = null;                 // the AudioContext, made on the first tap
+let master = null;
+const buses = {};               // ui, sfx, ambience
+let noise = null;               // 2 s of white noise, shared
+const recordings = new Map();   // name -> { files, gain } from the manifest
+const decoded = new Map();      // file -> AudioBuffer | Promise
+const lastPlayed = new Map();   // name -> ctx time (cooldowns)
+let listener = { x: 0, z: 0 };  // what the camera looks at (sounds far from it are quieter)
+const base = () => (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || './';
+
+// --- the sounds ----------------------------------------------------------------------------
+// bus, gain (0..1, before the bus and master), cooldown (s: the same sound won't stack closer than this),
+// synth (the placeholder: (t, out, opts) => void, t the start time, out the node to play into).
+const S = {};
+export const SOUNDS = S;
+const def = (name, bus, synth, { gain = 1, cooldown = 0.04 } = {}) => { S[name] = { bus, synth, gain, cooldown }; };
+
+// Building blocks for placeholders.
+function env(node, t, { a = 0.005, peak = 1, d = 0.2, hold = 0 } = {}) {
+  node.gain.setValueAtTime(0.0001, t);
+  node.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
+  node.gain.setValueAtTime(Math.max(0.0002, peak), t + a + hold);
+  node.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + d);
+  return t + a + hold + d;
+}
+function tone(t, out, { f = 440, f2 = null, type = 'sine', a, d = 0.2, hold, peak = 0.5, detune = 0 }) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = detune;
+  const end = env(g, t, { a, d, hold, peak });
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, end);
+  o.connect(g).connect(out); o.start(t); o.stop(end + 0.05);
+}
+function hiss(t, out, { type = 'bandpass', f = 1000, f2 = null, q = 1, a, d = 0.2, hold, peak = 0.5 }) {
+  const s = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noise; s.loop = true;
+  flt.type = type; flt.frequency.setValueAtTime(f, t); flt.Q.value = q;
+  const end = env(g, t, { a, d, hold, peak });
+  if (f2) flt.frequency.exponentialRampToValueAtTime(f2, end);
+  s.connect(flt).connect(g).connect(out);
+  s.start(t, Math.random() * 1.5); s.stop(end + 0.05);
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// UI
+def('ui-tap', 'ui', (t, o) => hiss(t, o, { f: 3200, q: 4, d: 0.03, peak: 0.25 }), { gain: 0.7 });
+def('skill-launch', 'ui', (t, o) => { hiss(t, o, { f: 600, f2: 3000, q: 1.5, a: 0.04, d: 0.18, peak: 0.35 }); tone(t, o, { f: 520, f2: 880, type: 'triangle', d: 0.16, peak: 0.12 }); });
+def('dice-roll', 'ui', (t, o) => { for (let k = 0; k < 7; k++) hiss(t + k * rnd(0.04, 0.07), o, { f: rnd(1800, 3200), q: 6, d: 0.035, peak: rnd(0.2, 0.4) }); }, { cooldown: 0.3 });
+def('dice-slot', 'ui', (t, o) => { hiss(t, o, { f: 2400, q: 5, d: 0.04, peak: 0.35 }); tone(t, o, { f: 190, type: 'sine', d: 0.06, peak: 0.25 }); });
+def('card', 'ui', (t, o) => hiss(t, o, { f: 1500, f2: 4500, q: 0.8, a: 0.02, d: 0.14, peak: 0.25 }), { cooldown: 0.15 });
+def('coin', 'ui', (t, o) => { tone(t, o, { f: 1568, type: 'triangle', d: 0.25, peak: 0.18 }); tone(t + 0.06, o, { f: 2093, type: 'triangle', d: 0.35, peak: 0.15 }); }, { cooldown: 0.1 });
+def('found', 'ui', (t, o) => { for (const [k, f] of [523, 659, 784].entries()) tone(t + k * 0.07, o, { f, type: 'triangle', d: 0.4, peak: 0.14 }); }, { cooldown: 0.3 });
+def('evidence', 'ui', (t, o) => { tone(t, o, { f: 392, type: 'sine', d: 1.4, peak: 0.16 }); tone(t, o, { f: 415, type: 'sine', d: 1.4, peak: 0.1 }); tone(t + 0.12, o, { f: 1175, type: 'sine', d: 1.0, peak: 0.06 }); }, { cooldown: 0.5 });
+def('craft', 'ui', (t, o) => { tone(t, o, { f: 660, f2: 990, type: 'triangle', d: 0.3, peak: 0.15 }); hiss(t, o, { f: 5000, q: 2, d: 0.3, peak: 0.08 }); });
+def('heal', 'ui', (t, o) => { tone(t, o, { f: 523, type: 'sine', a: 0.05, d: 0.6, peak: 0.14 }); tone(t + 0.1, o, { f: 784, type: 'sine', a: 0.05, d: 0.7, peak: 0.1 }); });
+
+// Investigators
+def('footstep', 'sfx', (t, o) => { hiss(t, o, { type: 'lowpass', f: rnd(280, 420), q: 0.7, d: 0.07, peak: 0.45 }); hiss(t, o, { f: 2500, q: 2, d: 0.03, peak: 0.06 }); }, { gain: 0.55, cooldown: 0.08 });
+def('swing', 'sfx', (t, o) => hiss(t, o, { f: 400, f2: 1800, q: 2, a: 0.06, d: 0.12, peak: 0.4 }));
+def('stab', 'sfx', (t, o) => hiss(t, o, { f: 2500, f2: 900, q: 3, a: 0.02, d: 0.08, peak: 0.4 }));
+def('shot', 'sfx', (t, o) => { hiss(t, o, { type: 'lowpass', f: 3000, f2: 300, q: 0.7, a: 0.002, d: 0.25, peak: 0.9 }); tone(t, o, { f: 120, f2: 50, type: 'sine', d: 0.18, peak: 0.6 }); });
+def('throw', 'sfx', (t, o) => hiss(t, o, { f: 800, f2: 300, q: 1.5, a: 0.08, d: 0.2, peak: 0.3 }));
+def('cast', 'sfx', (t, o) => { for (const [k, f] of [330, 415, 494].entries()) tone(t, o, { f, type: 'sine', a: 0.08, hold: 0.1, d: 0.6, peak: 0.08, detune: k * 7 }); hiss(t, o, { f: 6000, q: 3, a: 0.1, d: 0.6, peak: 0.05 }); });
+def('use', 'sfx', (t, o) => { hiss(t, o, { f: 1200, q: 2, d: 0.08, peak: 0.2 }); tone(t + 0.05, o, { f: 440, type: 'triangle', d: 0.2, peak: 0.08 }); });
+def('reload', 'sfx', (t, o) => { hiss(t, o, { f: 3000, q: 8, d: 0.03, peak: 0.4 }); hiss(t + 0.12, o, { f: 1800, q: 8, d: 0.05, peak: 0.45 }); });
+// Blows landing
+def('hit', 'sfx', (t, o) => { hiss(t, o, { type: 'lowpass', f: 900, q: 1, d: 0.12, peak: 0.6 }); tone(t, o, { f: 140, f2: 70, d: 0.12, peak: 0.4 }); });
+def('hit-weak', 'sfx', (t, o) => { hiss(t, o, { type: 'lowpass', f: 900, q: 1, d: 0.12, peak: 0.5 }); for (const [k, f] of [1319, 1760].entries()) tone(t + 0.03 * k, o, { f, type: 'triangle', d: 0.5, peak: 0.1 }); });
+def('blocked', 'sfx', (t, o) => { for (const f of [820, 1230, 1690]) tone(t, o, { f, type: 'square', d: 0.18, peak: 0.04 }); hiss(t, o, { f: 3000, q: 3, d: 0.06, peak: 0.2 }); });
+def('hurt', 'sfx', (t, o) => { hiss(t, o, { type: 'lowpass', f: 600, q: 1, d: 0.15, peak: 0.6 }); tone(t, o, { f: 110, f2: 60, d: 0.2, peak: 0.5 }); });
+def('injury', 'sfx', (t, o) => { tone(t, o, { f: 233, type: 'sawtooth', d: 0.7, peak: 0.08 }); tone(t, o, { f: 247, type: 'sawtooth', d: 0.7, peak: 0.08 }); }, { cooldown: 0.3 });
+def('death', 'sfx', (t, o) => { tone(t, o, { f: 220, f2: 55, type: 'sawtooth', a: 0.02, d: 1.6, peak: 0.12 }); hiss(t, o, { type: 'lowpass', f: 500, f2: 80, d: 1.4, peak: 0.3 }); }, { cooldown: 0.5 });
+// Monsters
+def('monster-step', 'sfx', (t, o) => { hiss(t, o, { type: 'lowpass', f: 160, q: 1, d: 0.16, peak: 0.7 }); tone(t, o, { f: 55, f2: 40, d: 0.18, peak: 0.4 }); }, { gain: 0.7, cooldown: 0.1 });
+def('monster-attack', 'sfx', (t, o) => { tone(t, o, { f: 90, f2: 70, type: 'sawtooth', a: 0.05, hold: 0.15, d: 0.3, peak: 0.25 }); hiss(t, o, { type: 'lowpass', f: 700, f2: 300, q: 2, a: 0.05, hold: 0.1, d: 0.3, peak: 0.35 }); }, { cooldown: 0.2 });
+def('monster-roar', 'sfx', (t, o) => { for (const f of [70, 105, 141]) tone(t, o, { f, f2: f * 0.8, type: 'sawtooth', a: 0.15, hold: 0.4, d: 0.8, peak: 0.08 }); hiss(t, o, { f: 500, f2: 250, q: 1, a: 0.15, hold: 0.4, d: 0.8, peak: 0.25 }); }, { cooldown: 1 });
+def('monster-howl', 'sfx', (t, o) => { tone(t, o, { f: 300, f2: 620, type: 'sine', a: 0.3, hold: 0.6, d: 1.2, peak: 0.14 }); tone(t, o, { f: 303, f2: 615, type: 'triangle', a: 0.3, hold: 0.6, d: 1.2, peak: 0.06 }); }, { cooldown: 1 });
+def('monster-appears', 'sfx', (t, o) => { tone(t, o, { f: 48, f2: 36, type: 'sine', a: 0.02, d: 3, peak: 0.6 }); hiss(t, o, { type: 'lowpass', f: 300, f2: 60, a: 0.05, d: 2.5, peak: 0.5 }); tone(t + 0.3, o, { f: 155, type: 'sawtooth', a: 0.4, d: 2.2, peak: 0.05 }); tone(t + 0.3, o, { f: 165, type: 'sawtooth', a: 0.4, d: 2.2, peak: 0.05 }); }, { cooldown: 2 });
+def('monster-defeated', 'sfx', (t, o) => { tone(t, o, { f: 220, f2: 40, type: 'sawtooth', a: 0.05, d: 2.4, peak: 0.12 }); hiss(t, o, { f: 1500, f2: 100, q: 1, a: 0.05, d: 2.2, peak: 0.3 }); }, { cooldown: 2 });
+def('swarm', 'sfx', (t, o) => { for (const f of [180, 187, 360]) tone(t, o, { f, type: 'sawtooth', a: 0.15, hold: 0.5, d: 0.4, peak: 0.03 }); }, { cooldown: 0.8 });
+// The world
+def('door-bash', 'sfx', (t, o) => { hiss(t, o, { type: 'lowpass', f: 400, q: 1, d: 0.25, peak: 0.8 }); tone(t, o, { f: 80, f2: 50, d: 0.3, peak: 0.4 }); hiss(t + 0.05, o, { f: 2000, q: 3, d: 0.12, peak: 0.12 }); }, { cooldown: 0.3 });
+def('trap', 'sfx', (t, o) => { hiss(t, o, { f: 3500, q: 6, d: 0.04, peak: 0.6 }); for (const f of [600, 950]) tone(t, o, { f, type: 'square', d: 0.25, peak: 0.04 }); });
+def('crate-drop', 'sfx', (t, o) => { hiss(t, o, { f: 600, f2: 200, q: 1, a: 0.5, d: 0.3, peak: 0.25 }); hiss(t + 0.8, o, { type: 'lowpass', f: 300, q: 1, d: 0.3, peak: 0.8 }); tone(t + 0.8, o, { f: 70, f2: 45, d: 0.3, peak: 0.4 }); }, { cooldown: 1 });
+def('truck', 'sfx', (t, o) => { tone(t, o, { f: 55, type: 'sawtooth', a: 0.3, hold: 0.8, d: 0.6, peak: 0.08 }); hiss(t, o, { type: 'lowpass', f: 250, a: 0.3, hold: 0.8, d: 0.6, peak: 0.3 }); }, { cooldown: 1.5 });
+def('midnight-bell', 'sfx', (t, o) => {
+  // Three tolls of a big bell: inharmonic partials, long decay.
+  for (let k = 0; k < 3; k++) for (const [r, p] of [[1, 0.2], [2.4, 0.09], [2.98, 0.07], [4.2, 0.04], [0.5, 0.12]]) {
+    tone(t + k * 1.6, o, { f: 196 * r, type: 'sine', a: 0.005, d: 3.2, peak: p });
+  }
+}, { cooldown: 5 });
+def('night-warning', 'sfx', (t, o) => { tone(t, o, { f: 147, type: 'sine', a: 0.4, hold: 0.5, d: 1.5, peak: 0.12 }); tone(t, o, { f: 156, type: 'sine', a: 0.4, hold: 0.5, d: 1.5, peak: 0.1 }); }, { cooldown: 3 });
+def('win', 'ui', (t, o) => { for (const [k, f] of [523, 659, 784, 1047].entries()) tone(t + k * 0.16, o, { f, type: 'triangle', d: 1.2, peak: 0.13 }); }, { cooldown: 3 });
+def('lose', 'ui', (t, o) => { for (const [k, f] of [392, 349, 311, 262].entries()) tone(t + k * 0.3, o, { f, type: 'sawtooth', d: 1.2, peak: 0.05 }); }, { cooldown: 3 });
+
+// --- playing ---------------------------------------------------------------------------------
+// opts: { at: {x, z} (world position: quieter when far from what the camera looks at), gain, rate }
+export function sfx(name, opts = {}) {
+  const s = S[name];
+  if (!ctx || !s || soundSettings.muted || ctx.state !== 'running') return;
+  const t = ctx.currentTime;
+  if (t - (lastPlayed.get(name) ?? -9) < s.cooldown) return;
+  lastPlayed.set(name, t);
+  let gain = s.gain * (opts.gain ?? 1);
+  if (opts.at) {
+    const d = Math.hypot(opts.at.x - listener.x, opts.at.z - listener.z);   // cells
+    gain *= Math.max(0.15, 1 - d / 14);
+  }
+  const out = ctx.createGain();
+  out.gain.value = gain;
+  out.connect(buses[s.bus]);
+  const rec = recordings.get(name);
+  if (rec?.files.length) {
+    const file = rec.files[Math.floor(Math.random() * rec.files.length)];
+    out.gain.value = gain * rec.gain;
+    bufferFor(file).then((buf) => {
+      if (!buf) { s.synth(ctx.currentTime, out, opts); return; }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = (opts.rate ?? 1) * (rec.vary ? rnd(1 - rec.vary, 1 + rec.vary) : 1);
+      src.connect(out); src.start();
+      src.onended = () => out.disconnect();
+    });
+    return;
+  }
+  s.synth(t, out, opts);
+  setTimeout(() => out.disconnect(), 6000);
+}
+// The camera's focus (src/app/loop.js), for distance.
+export function setListener(x, z) { listener = { x, z }; }
+
+function bufferFor(file) {
+  if (!decoded.has(file)) {
+    decoded.set(file, fetch(`${base().replace(/\/?$/, '/')}${file}`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+      .then((b) => ctx.decodeAudioData(b))
+      .catch((e) => { console.warn(`Sound ${file} didn't load; using the placeholder.`, e); return null; }));
+  }
+  return decoded.get(file);
+}
+
+// public/sounds/manifest.json: { "dice-roll": ["sounds/dice-roll-1.ogg", "sounds/dice-roll-2.ogg"],
+// "amb-rain": { "files": ["sounds/rain.ogg"], "gain": 0.8 }, ... }. Each entry: a file, a list of
+// variants, or { files, gain (default 1), vary (pitch spread, default 0.04; 0 for music and ambience) }.
+export function readSoundManifest(m = {}) {
+  const out = new Map();
+  for (const [name, e] of Object.entries(m)) {
+    if (name.startsWith('_')) continue;   // notes
+    const files = typeof e === 'string' ? [e] : Array.isArray(e) ? e : e?.files ?? [];
+    if (!files.length) continue;
+    const obj = e && typeof e === 'object' && !Array.isArray(e) ? e : {};
+    out.set(name, { files, gain: Number(obj.gain ?? 1), vary: Number(obj.vary ?? (name.startsWith('amb-') ? 0 : 0.04)) });
+  }
+  return out;
+}
+async function loadManifest() {
+  try {
+    const r = await fetch(`${base().replace(/\/?$/, '/')}sounds/manifest.json`);
+    if (!r.ok) return;
+    for (const [k, v] of readSoundManifest(await r.json())) recordings.set(k, v);
+    ambience.useRecordings();
+  } catch { /* no manifest: placeholders only */ }
+}
+
+// --- start-up: the first tap -------------------------------------------------------------------
+function applyVolumes() {
+  if (!ctx) return;
+  master.gain.setTargetAtTime(soundSettings.muted ? 0 : soundSettings.volume, ctx.currentTime, 0.05);
+  buses.ambience.gain.setTargetAtTime(soundSettings.ambience ? 0.9 : 0, ctx.currentTime, 0.3);
+}
+function start() {
+  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  ctx = new AC();
+  master = ctx.createGain();
+  // A gentle limiter so stacked sounds never clip.
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -10; comp.ratio.value = 6;
+  master.connect(comp).connect(ctx.destination);
+  for (const [name, g] of [['ui', 0.8], ['sfx', 1], ['ambience', 0.9]]) { buses[name] = ctx.createGain(); buses[name].gain.value = g; buses[name].connect(master); }
+  noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const d = noise.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  applyVolumes();
+  ambience.build();
+  loadManifest();
+}
+if (typeof window !== 'undefined') {
+  for (const type of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(type, start, { capture: true, passive: true });
+  // The UI's own sound hooks (panels.js dispatches these).
+  window.addEventListener('ui-sfx', (e) => sfx(e.detail?.name));
+  // Coming back to the tab: carry on.
+  document.addEventListener('visibilitychange', () => { if (ctx && !document.hidden && ctx.state === 'suspended') ctx.resume(); });
+}
+
+// --- ambience ----------------------------------------------------------------------------------
+// Layers, each a gain the controller moves: wind (always, stronger at midnight), rain (with the
+// downpour), crickets (before midnight), drone and far thunder (after). A layer named in the
+// manifest (amb-wind...) loops its recording instead of the placeholder.
+const ambience = (() => {
+  const layers = {};    // name -> { gain, nodes: [], recorded }
+  let state = { on: false, dread: 0 };
+  let thunderAt = 0, chirpAt = 0, timer = null;
+  const level = (name) => {
+    const { on, dread } = state;
+    if (!on) return 0;
+    return {
+      'amb-wind': 0.35 + 0.35 * dread,
+      'amb-rain': 0.08 + 0.55 * dread,
+      'amb-crickets': 0.5 * (1 - dread),
+      'amb-drone': 0.5 * dread,
+    }[name] ?? 0;
+  };
+  function layer(name) {
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    g.connect(buses.ambience);
+    layers[name] = { gain: g, nodes: [], recorded: false };
+    return g;
+  }
+  function loopNoise(out, { type, f, q = 0.7, gain = 1 }) {
+    const s = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noise; s.loop = true;
+    flt.type = type; flt.frequency.value = f; flt.Q.value = q; g.gain.value = gain;
+    s.connect(flt).connect(g).connect(out); s.start(0, Math.random() * 2);
+    return { s, flt, g };
+  }
+  function build() {
+    // Wind: low band-passed noise, its pitch and strength slowly wandering (two slow LFOs).
+    const wind = layer('amb-wind');
+    const w = loopNoise(wind, { type: 'bandpass', f: 380, q: 0.6, gain: 0.5 });
+    for (const [param, rate, depth] of [[w.flt.frequency, 0.07, 160], [w.g.gain, 0.11, 0.25]]) {
+      const lfo = ctx.createOscillator(), amt = ctx.createGain();
+      lfo.frequency.value = rate; amt.gain.value = depth;
+      lfo.connect(amt).connect(param); lfo.start();
+      layers['amb-wind'].nodes.push(lfo);
+    }
+    layers['amb-wind'].nodes.push(w.s);
+    // Rain: bright noise plus a softer low wash.
+    const rain = layer('amb-rain');
+    layers['amb-rain'].nodes.push(loopNoise(rain, { type: 'highpass', f: 1800, gain: 0.35 }).s, loopNoise(rain, { type: 'lowpass', f: 700, gain: 0.25 }).s);
+    // Crickets: scheduled chirps (below). Drone: two low sines a few hertz apart, beating.
+    layer('amb-crickets');
+    const drone = layer('amb-drone');
+    for (const f of [55, 58.3, 110.4]) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f; g.gain.value = f > 100 ? 0.05 : 0.14;
+      o.connect(g).connect(drone); o.start();
+      layers['amb-drone'].nodes.push(o);
+    }
+    timer = setInterval(tick, 250);
+    apply();
+  }
+  // Swap a layer's placeholder for its looping recording, once the manifest is read.
+  function useRecordings() {
+    for (const name of Object.keys(layers)) {
+      const rec = recordings.get(name);
+      if (!rec) continue;
+      bufferFor(rec.files[0]).then((buf) => {
+        if (!buf) return;
+        for (const n of layers[name].nodes) { try { n.stop(); } catch { /* stopped */ } }
+        const s = ctx.createBufferSource();
+        s.buffer = buf; s.loop = true;
+        const g = ctx.createGain(); g.gain.value = rec.gain;
+        s.connect(g).connect(layers[name].gain); s.start();
+        layers[name].nodes = [s];
+        layers[name].recorded = true;
+      });
+    }
+  }
+  function apply() {
+    if (!ctx) return;
+    for (const name of Object.keys(layers)) layers[name].gain.gain.setTargetAtTime(level(name), ctx.currentTime, 1.5);
+  }
+  function tick() {
+    if (!ctx || ctx.state !== 'running' || !state.on || soundSettings.muted || !soundSettings.ambience) return;
+    const t = ctx.currentTime;
+    // Crickets (placeholder only): a few quick chirps every second or two.
+    if (!layers['amb-crickets'].recorded && level('amb-crickets') > 0.02 && t > chirpAt) {
+      const out = layers['amb-crickets'].gain, f = rnd(4200, 4800);
+      for (let k = 0; k < 3; k++) tone(t + k * 0.06, out, { f, type: 'sine', a: 0.004, d: 0.035, peak: 0.05 });
+      chirpAt = t + rnd(0.6, 2.2);
+    }
+    // Far thunder after midnight, every 20-50 s.
+    if (state.dread > 0.5 && t > thunderAt) {
+      if (thunderAt) hiss(t, buses.ambience, { type: 'lowpass', f: 180, f2: 60, q: 0.7, a: 0.6, hold: 0.4, d: 3.5, peak: 0.5 * state.dread });
+      thunderAt = t + rnd(20, 50);
+    }
+  }
+  return {
+    build, useRecordings,
+    set(next) {
+      const changed = next.on !== state.on || Math.abs(next.dread - state.dread) > 0.02;
+      state = { ...state, ...next };
+      if (changed) apply();
+    },
+    stop() { clearInterval(timer); },
+  };
+})();
+// The game (or the title) says whether the night is up, and how far past midnight (0..1).
+export function setAmbience({ on = false, dread = 0 } = {}) { if (ctx) ambience.set({ on, dread }); }
+export const soundRunning = () => !!ctx && ctx.state === 'running';
+
+// More → Sound: sound on/off, volume, night ambience on/off (index.html #soundOn, #soundVol, #soundAmb).
+function wireSettings() {
+  const on = document.getElementById('soundOn'), vol = document.getElementById('soundVol'), amb = document.getElementById('soundAmb');
+  if (!on || !vol || !amb) return;
+  on.checked = !soundSettings.muted;
+  vol.value = String(Math.round(soundSettings.volume * 100));
+  amb.checked = soundSettings.ambience;
+  on.addEventListener('change', () => saveSoundSettings({ muted: !on.checked }));
+  vol.addEventListener('input', () => saveSoundSettings({ volume: Number(vol.value) / 100 }));
+  vol.addEventListener('change', () => sfx('ui-tap'));
+  amb.addEventListener('change', () => saveSoundSettings({ ambience: amb.checked }));
+}
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireSettings); else wireSettings();
+}

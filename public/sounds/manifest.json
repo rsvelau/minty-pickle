@@ -1,0 +1,3 @@
+{
+  "_about": "Real sounds by name (docs/SOUND.md). A name listed here plays its recording(s) instead of its code-made placeholder. Example: \"dice-roll\": [\"sounds/dice-roll-1.ogg\", \"sounds/dice-roll-2.ogg\"], \"amb-rain\": { \"files\": [\"sounds/rain.ogg\"], \"gain\": 0.8 }"
+}

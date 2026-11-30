@@ -40,6 +40,10 @@ stars fade out on the way down.
   that just changed glows); **Round summary** (when your turn comes: what the others gained and lost since
   your last; tap to keep it up); **Bot trails** (dots in the bot's colour along the way it just walked, fading).
 - **Load game**: the autosave and 3 save slots.
+- **Sound** (More → Sound: on/off, volume, night ambience): every sound has a name and plays a code-made
+  placeholder until a recording is listed for it in `public/sounds/manifest.json`; the night (wind, rain,
+  crickets, and after midnight a drone and far thunder) loops under the title and the game. Phones start it on the
+  first tap. All of it, with every name and the rules for the real files: `docs/SOUND.md`.
 - **The end of a game**: a window says how it went (**The investigators win**, **Everyone is dead**, or **Lost in
   the night**, with the rounds played and how many fell) and asks **Play another round?**: a fresh night on the
   same map with the same investigators, bots and monster setting, or **Look at the board**, or **Quit to title**.
