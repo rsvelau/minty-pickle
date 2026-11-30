@@ -52,6 +52,15 @@ stars fade out on the way down.
   won't have it); games saved before it show every marker. `tools/playtest.mjs` with `SIGHT=0` plays with it off.
   On Hawthorn Bend the team knows ~2% of the 53 hideable markers at the start, a third by round 4, ~85% by
   round 8; expert bots' 4-player win rates moved by 3 points or less.
+- **Marker layouts** (`src/core/markerLayout.js`): New game → **Markers: Default / Random** (shown for maps with a
+  seed list). Default is the map's own placement; Random deals every marker somewhere new from one of the map's
+  layout seeds (`src/maps/hawthorn-bend.layouts.json`, 1000 seeds made by `node tools/markerSeeds.mjs`).
+  Objective markers stay in their building (outdoors: their stretch of the same ground, so their site holds);
+  keys stay in their building (a key opens that building's doors) and never land behind the door they open.
+  A seed is kept only if every building and every locked room holds a marker and every marker can be reached;
+  `tests/markerLayout.test.js` re-checks the whole list (rerun the tool after editing the map). The dealt map is
+  the game's map, so saves keep the layout. `tools/playtest.mjs` with `LAYOUT=random` plays on random layouts
+  (expert 4-player: 74% wins on the default layout, 79% on random ones, 312 games each).
 - **Sound** (More → Sound: on/off, volume, night ambience): every sound has a name and plays a code-made
   placeholder until a recording is listed for it in `public/sounds/manifest.json`; the night (wind, rain,
   crickets, and after midnight a drone and far thunder) loops under the title and the game. Phones start it on the

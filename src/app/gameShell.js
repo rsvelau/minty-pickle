@@ -16,6 +16,8 @@ import { readMap, writeMap, normalizeMeta, newId } from '../core/mapFormat.js';
 import { makeSave, readSave } from '../core/saveFormat.js';
 import { checkMap } from '../core/mapCheck.js';
 import builtinHawthorn from '../maps/hawthorn-bend.json';
+import hawthornLayouts from '../maps/hawthorn-bend.layouts.json';
+import { mapWithLayout } from '../core/markerLayout.js';
 import { grid, storage, ui } from './config.js';
 import { $ } from './dom.js';
 import { toast } from './files.js';
@@ -29,6 +31,8 @@ import { cardViewerHTML, wireCardViewer } from '../play/cardViewer.js';
 import { hideSheet, hideSheets } from '../play/sheets.js';
 
 export const BUILTIN_MAPS = [builtinHawthorn];
+// Random marker layouts per built-in map (map id -> seeds; tools/markerSeeds.mjs).
+const LAYOUTS = { [hawthornLayouts.map]: hawthornLayouts.seeds };
 const SLOTS = ['slot1', 'slot2', 'slot3'];
 const AUTOSAVE = 'autosave';
 
@@ -174,7 +178,7 @@ function showCardViewer() {
 // --- New game ---------------------------------------------------------------------------
 // Maps to choose from: built-in, your maps, and the editor's current board.
 function mapChoices() {
-  const out = BUILTIN_MAPS.map((m) => ({ key: `builtin:${m.meta.id}`, name: m.meta.name, note: 'Built-in', get: () => m }));
+  const out = BUILTIN_MAPS.map((m) => ({ key: `builtin:${m.meta.id}`, name: m.meta.name, note: 'Built-in', get: () => m, layouts: LAYOUTS[m.meta.id] }));
   for (const e of storage.maps.list()) out.push({ key: `mine:${e.id}`, name: e.name, note: `My map · ${when(e.updated)}`, get: () => storage.maps.get(e.id) });
   out.push({
     key: 'editor', name: 'The editor\'s board', note: 'Whatever is in the map editor now',
@@ -207,6 +211,14 @@ function showNewGame() {
         <span><b>${esc(m.name)}</b><small>${esc(m.note)}</small></span></label>`).join('')}
     </div>
     <div class="map-check" id="ngCheck"></div>
+    <div id="ngMarkersBox" hidden>
+      <h3 class="screen-sub">Markers</h3>
+      <div class="seg" id="ngMarkers">
+        <button data-layout="default">Default</button>
+        <button data-layout="random">Random</button>
+      </div>
+      <p class="screen-note" id="ngMarkersNote"></p>
+    </div>
     <h3 class="screen-sub">Investigators</h3>
     <div class="seg" id="ngPlayers">${[1, 2, 3, 4].map((n) => `<button data-n="${n}" class="${gameConfig.players === n ? 'on' : ''}">${n}</button>`).join('')}</div>
     <h3 class="screen-sub">You play</h3>
@@ -248,6 +260,15 @@ function showNewGame() {
       el.querySelectorAll('#ngMove button').forEach((x) => x.classList.toggle('on', x === b));
       moveNote();
     }));
+    let layout = gameConfig.markerLayout === 'random' ? 'random' : 'default';
+    const drawLayout = () => {
+      el.querySelectorAll('#ngMarkers button').forEach((x) => x.classList.toggle('on', x.dataset.layout === layout));
+      el.querySelector('#ngMarkersNote').textContent = layout === 'random'
+        ? 'Every marker dealt somewhere new (objectives and keys stay in their building).'
+        : 'The markers where the map puts them.';
+    };
+    el.querySelectorAll('#ngMarkers button').forEach((b) => b.addEventListener('click', () => { layout = b.dataset.layout; drawLayout(); }));
+    drawLayout();
     let chosen = null;
     const recheck = () => {
       newGameChoice = el.querySelector('input[name="map"]:checked')?.value;
@@ -262,7 +283,8 @@ function showNewGame() {
         probe.load(data);
         const { ok, problems: base } = checkMap(probe);
         const problems = [...base, ...objectiveProblems(probe)];
-        chosen = ok ? { file, name: pick.name } : null;
+        chosen = ok ? { file, name: pick.name, layouts: pick.layouts } : null;
+        el.querySelector('#ngMarkersBox').hidden = !pick.layouts?.length;
         // Monsters this map can't host (their objectives need sites it lacks): greyed out.
         const { disabled } = monsterAvailability(probe);
         const off = new Set(disabled.map((d) => d.id));
@@ -294,14 +316,15 @@ function showNewGame() {
     el.querySelector('#ngGo').addEventListener('click', () => {
       if (!chosen) return;
       const [kind, id] = el.querySelector('#ngMonster').value.split(':');
-      startGame({ map: chosen.file, name: chosen.name, players, bots: players - humans, startMode, movement, monster: { kind, id } });
+      const layouts = chosen.layouts?.length ? chosen.layouts : null;
+      startGame({ map: chosen.file, name: chosen.name, layouts, markerLayout: layouts ? layout : null, players, bots: players - humans, startMode, movement, monster: { kind, id } });
     });
     drawHumans();
     recheck();
   });
 }
 
-function startGame({ map, name, players, bots = 0, startMode, movement = 'quick', monster }) {
+function startGame({ map, name, layouts = null, markerLayout = null, players, bots = 0, startMode, movement = 'quick', monster }) {
   // The choices also become the defaults for the play demo and next time.
   gameConfig.players = players;
   gameConfig.bots = Math.max(0, Math.min(players - 1, bots));
@@ -309,7 +332,15 @@ function startGame({ map, name, players, bots = 0, startMode, movement = 'quick'
   gameConfig.monster = 'mystery'; // the real game: a secret monster found out through evidence
   if (monster.kind === 'pick') gameConfig.monsterPick = monster.id;
   else { gameConfig.monsterPick = 'random'; gameConfig.monsterPool = monster.id; }
+  if (markerLayout) gameConfig.markerLayout = markerLayout;
   saveConfig();
+  // Random markers: one of the map's layout seeds dealt onto the map file, which is then the game's map
+  // (so a save keeps the layout).
+  if (markerLayout === 'random' && layouts?.length) {
+    const seed = layouts[Math.floor(Math.random() * layouts.length)];
+    const dealt = mapWithLayout(readMapFile(map), seed);
+    if (dealt) { map = dealt; name = `${name} · layout ${layouts.indexOf(seed) + 1}`; }
+  }
   loadGameBoard(map);
   game = { map: readMapFile(map), name };
   closeScreen();

@@ -118,6 +118,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   stopAtMarkers: true,
   askInvestigate: true,
   movement: 'quick',
+  markerLayout: 'default', // New game → Markers: 'default' (the map's own) or 'random' (a layout seed; core/markerLayout.js)
   obols: Object.freeze({ attack: 7, event: 7, equipment: 7, evidence: 7 }),
   monster: 'mystery',
   monsterPool: 'all',

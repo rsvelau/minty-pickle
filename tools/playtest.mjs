@@ -3,7 +3,7 @@
 // investigators win.
 //
 //   node tools/playtest.mjs [games per setup = 8] [monster ids, comma-separated] [team sizes = 1,2,3,4]
-//   Follow streets is on, as in the game (STREETS=0 turns it off).
+//   Follow streets is on, as in the game (STREETS=0 turns it off). LAYOUT=random: random marker layouts.
 //
 // The bot: before midnight it investigates the nearest markers; once the
 // monster is known it follows the monster's objective script (collect,
@@ -18,6 +18,7 @@
 import { readFileSync } from 'fs';
 import { makeBot } from '../src/game/bot.js';
 import { gridFromMap } from '../src/core/mapFormat.js';
+import { mapWithLayout } from '../src/core/markerLayout.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
 import { MONSTER_CARDS, MONSTER_BY_ID } from '../src/game/cards/monsters.js';
@@ -43,7 +44,9 @@ const EXPERT = process.env.BOT === 'expert';
 
 // --- one game -------------------------------------------------------------------------
 function play(monster, players, seed) {
-  const { grid } = gridFromMap(MAP);
+  // LAYOUT=random: each game on one of the map's random marker layouts (New game → Markers: Random).
+  const seeds = process.env.LAYOUT === 'random' ? JSON.parse(readFileSync(new URL('../src/maps/hawthorn-bend.layouts.json', import.meta.url))).seeds : null;
+  const { grid } = gridFromMap(seeds ? mapWithLayout(MAP, seeds[seed % seeds.length]) : MAP);
   const board = createBoard(grid);
   // Follow streets off: the bot's walking distances don't know the road's lanes.
   const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster } });
