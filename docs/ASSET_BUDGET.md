@@ -99,8 +99,18 @@ can dip to around 30 fps for the moment it lasts. Far versions would fix that if
 |---|---|---|---|---|
 | Tile you can paint anywhere | ≤ 2,000 per space | ≤ half its triangles | 1 (+1 glow) | ≤ ~150 KB |
 | Premade building | ≤ 2,500 per space of footprint | ≤ half | 1 (+1 glow) | ≤ ~150 KB |
-| Investigator | ≤ 2,500, 25 bones (3 are sockets) | a `shadow` stand-in ≤ 500, or none (the body casts) | 1 (+1 glow) | ≤ 350 KB with clips |
-| Monster | ≤ 6,000, ≤ ~30 bones | a `shadow` stand-in ≤ 500; **required over 2,500 triangles** | 1 (+1 glow) | ≤ 500 KB with clips |
+| Investigator | **≤ 5,000** (raised 2026-11-30), 25 bones (3 are sockets) | a `shadow` stand-in ≤ 500; **required over 2,500 triangles** (or none below that: the body casts) | 1 (+1 glow); one colour texture ≤ 512 px allowed | ≤ 450 KB with clips |
+| Monster | ≤ 6,000, ≤ ~30 bones | a `shadow` stand-in ≤ 500; **required over 2,500 triangles** | 1 (+1 glow); one colour texture ≤ 512 px allowed | ≤ 600 KB with clips |
+
+**Why the figures' limits went up (2026-11-30).** The phone stress test (asset log below) ran 12 animated
+figures, twice what a game puts on the board, at 60 fps with at least 1.9× headroom in the close-up; the
+figures themselves cost ~4 ms a frame, the rest being the shadow map redrawn while anything moves (a cost the
+models don't change). Twelve figures at ~2,000 triangles draw what six at ~4,000 would, with more draw calls, so
+twice the detail is already measured as safe on that phone; the investigator limit rises to 5,000 (with a
+stand-in for the shadow above 2,500, so the shadow redraw stays as cheap). The monsters were already allowed
+6,000 and used under a third of it. **Still to measure:** *Four times as many* (24 figures, the stand-in for
+4× detail) and the same runs at **Low** quality, the weaker phones' setting; log them below. Raise the limits
+again only on those numbers.
 
 Why these numbers: 2,000 a space is what one tile filling a close-up can cost (a close-up takes in a few
 hundred to ~1,000 spaces), and maps mix heavy and light tiles, so the per-map limit is what really binds.
@@ -117,6 +127,10 @@ space 872 (nine firs at 88 plus a shrub); a blocked cemetery 452; a cluttered li
 1. **One mesh, one material, colours in the vertices.** In Blender 5.3 that's one **Color Attribute** named
    `Col` (Face Corner, Byte Color), set as the active one; the exporter writes the active colour attribute
    whether or not the material uses it, and nothing else. One shared palette texture (WebP) instead is fine.
+   **Figures** (investigators, monsters) may instead carry **one colour texture of at most 512 × 512** (WebP,
+   embedded in the .glb, one UV map): plaid, faces, stubble, fur, worn denim, the detail that geometry at this
+   size can't hold. Vertex colours, if the mesh has them too, multiply it (so one texture can be tinted per
+   figure). The game keeps the texture on its own lit material, one per texture whatever the number of copies.
    This is what lets an asset join the batched, chunked drawing. An asset in many pieces is drawn piece by
    piece, once per copy, and undoes the chunking: **Join** (Ctrl+J) before export.
 2. **At most one extra material**, and only for things that glow.
@@ -162,9 +176,11 @@ Title → **Extras → Map editor** → File → **Stress test**:
    heavy tile at **35 × 35**.
 2. **Animated figures walking in the middle**: *The team and the monsters (6)*: the four investigators plus the
    Werewolf and the Barghest, walking in rings round the middle of the board, each playing an attack every few
-   seconds, with shadows redrawn every frame (as in play while anything moves). *Twice as many (12)* is the
-   margin check.
-3. Quality **Medium**, midnight on, on the reference phone; **Copy results** and log them below.
+   seconds, with shadows redrawn every frame (as in play while anything moves). *Twice as many (12)* and
+   *Four times as many (24)* stand in for figures twice and four times as detailed (the same triangles, with
+   more draw calls, so they err on the costly side).
+3. Quality **Medium**, midnight on, on the reference phone; then the same at **Low** (the weaker phones'
+   setting). **Copy results** and log them below.
 4. **Pass**: the close-up keeps **≥ 1.5× headroom** with the 6 figures. Compare with the same run on *None*:
    the difference is what the figures cost.
 

@@ -49,10 +49,14 @@ CLIP_RULES = {
 }
 INVESTIGATOR_CLIPS = {"Melee_Swing", "Melee_Stab", "Shoot_Pistol", "Shoot_Long", "Reload", "Throw",
                       "Cast", "Use"}
+# Raised 2026-11-30 after the phone stress test (docs/ASSET_BUDGET.md): investigators 2,500 -> 5,000
+# triangles; files allow for a colour texture.
 LIMITS = {
-    "investigator": dict(tris=2500, bones=25, kb=350),
-    "monster": dict(tris=6000, bones=30, kb=500),
+    "investigator": dict(tris=5000, bones=25, kb=450),
+    "monster": dict(tris=6000, bones=30, kb=600),
 }
+TEXTURE_MAX = 512          # px, each side: one colour texture per figure
+SHADOW_STAND_IN_OVER = 2500  # a body over this many triangles needs a `shadow` stand-in
 NAME_RE = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)*(_[LR])?$")
 
 
@@ -152,7 +156,16 @@ def _check_mesh_common(r, ob, label):
     trans = [m.name for m in mats if m and _is_transparent(m) and m not in glows]
     r.ok(not trans, f"{label}: no transparency except glows", ", ".join(trans))
     if _uses_palette_texture(ob):
-        r.add("PASS", f"{label}: colours from a palette texture")
+        images = {n.image.name: n.image for m in ob.data.materials if m and m.node_tree
+                  for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image}
+        r.ok(len(images) == 1, f"{label}: one colour texture", ", ".join(images))
+        for img in images.values():
+            w, h = img.size
+            r.ok(max(w, h) <= TEXTURE_MAX, f"{label}: texture `{img.name}` ≤ {TEXTURE_MAX} px",
+                 f"{w} × {h}")
+        r.ok(len(ob.data.uv_layers) == 1, f"{label}: one UV map", f"{[u.name for u in ob.data.uv_layers]}",
+             fail="WARN")
+        r.add("PASS", f"{label}: colours from a texture (vertex colours, if any, tint it)")
     else:
         cols = ob.data.color_attributes
         active = cols.active_color
@@ -274,8 +287,8 @@ def _check_figure(r, coll, kind, do_export):
         r.ok(st <= 500, "shadow stand-in ≤ 500 triangles", f"{st}")
         r.ok(any(m.type == "ARMATURE" and m.object == rig for m in shadow.modifiers),
              "shadow is skinned to the rig")
-    elif kind == "monster" and tris > 2500:
-        r.add("FAIL", "monster over 2,500 triangles needs a `shadow` stand-in", f"body {tris:,}")
+    elif tris > SHADOW_STAND_IN_OVER:
+        r.add("FAIL", f"a figure over {SHADOW_STAND_IN_OVER:,} triangles needs a `shadow` stand-in", f"body {tris:,}")
     else:
         r.add("PASS", "no shadow stand-in: the body casts")
 

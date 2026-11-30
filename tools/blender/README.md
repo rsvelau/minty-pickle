@@ -35,7 +35,7 @@ What it checks:
   names, the full investigator skeleton, sockets present with Deform on and never weighted; `_L` on +X,
   facing −Y (bipeds and quadrupeds); body triangles, origin at the feet, centring, investigator height;
   material count, transparency, the `Col` colour attribute, shape keys, subdivision; the shadow stand-in
-  (≤ 500, skinned, required on monsters over 2,500); ≤ 4 influences, unweighted and unnormalised
+  (≤ 500, skinned, required on any figure over 2,500); one colour texture ≤ 512 px with one UV map; ≤ 4 influences, unweighted and unnormalised
   vertices; required clips, clip lengths, Fake User, one rig slot, `root` unanimated, loops closing, Walk
   and Run in place; `stride`, `stride_run`, `events` and hit times; the exported .glb size.
 - **Props and buildings:** one mesh plus optional `shadow`, transforms, origin at the base centre,

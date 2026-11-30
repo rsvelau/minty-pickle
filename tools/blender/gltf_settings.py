@@ -26,13 +26,13 @@ COMMON = dict(
     export_apply=True,                     # apply modifiers (not the Armature one)
     export_normals=True,
     export_tangents=False,                 # no normal maps in this game
-    export_texcoords=False,                # vertex colours; set True only with a palette texture
+    export_texcoords=False,                # vertex colours only; export_figure/prop turn it on for a textured mesh
     export_materials="EXPORT",
     export_vertex_color="ACTIVE",          # the active Color Attribute, material node or not
     export_all_vertex_colors=False,        # never ship stray colour layers
     export_active_vertex_color_when_no_material=True,
     export_attributes=False,
-    export_image_format="WEBP",            # only matters for a palette texture
+    export_image_format="WEBP",            # a figure's colour texture ships as WebP (small)
     export_cameras=False,
     export_lights=False,
     export_extras=True,                    # custom properties -> glTF extras (stride, events, budget tags)
@@ -86,12 +86,25 @@ def _settings(kind):
     return {"figure": FIGURE, "prop": PROP}[kind]
 
 
+def textured(objects=None):
+    """Does any of these meshes (default: the selection) take its colour from an image texture?"""
+    objects = objects if objects is not None else bpy.context.selected_objects
+    for ob in objects:
+        if ob.type != "MESH" or not ob.data.uv_layers:
+            continue
+        for m in ob.data.materials:
+            if m and m.node_tree and any(n.type == "TEX_IMAGE" and n.image for n in m.node_tree.nodes):
+                return True
+    return False
+
+
 def export_figure(filepath, **overrides):
-    return bpy.ops.export_scene.gltf(filepath=filepath, **{**FIGURE, **overrides})
+    # A textured figure needs its UVs exported (an untextured one ships none).
+    return bpy.ops.export_scene.gltf(filepath=filepath, **{**FIGURE, "export_texcoords": textured(), **overrides})
 
 
 def export_prop(filepath, **overrides):
-    return bpy.ops.export_scene.gltf(filepath=filepath, **{**PROP, **overrides})
+    return bpy.ops.export_scene.gltf(filepath=filepath, **{**PROP, "export_texcoords": textured(), **overrides})
 
 
 def add_collection_exporter(collection, filepath, kind="figure"):
@@ -106,4 +119,5 @@ def add_collection_exporter(collection, filepath, kind="figure"):
         if key == "use_selection":          # a collection exporter exports its collection
             continue
         setattr(props, key, value)
+    props.export_texcoords = textured(list(collection.all_objects))   # UVs for a textured figure
     return exporter

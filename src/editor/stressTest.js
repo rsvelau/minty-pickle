@@ -36,7 +36,7 @@ const MEASURE_MS = 4000;  // per view
 const SYNC_MS = 2000;     // per view, waiting for the GPU every frame
 
 let opts = { subject: 'map', size: 1, midnight: true, rooms: true, figures: 1 };
-const FIGURES = [['None', 0], ['The team and the monsters', 1], ['Twice as many', 2]];
+const FIGURES = [['None', 0], ['The team and the monsters', 1], ['Twice as many', 2], ['Four times as many', 4]];   // (2× and 4×: stand-ins for figures 2× or 4× as detailed)
 
 // --- Figures: the animated models walking in rings ---------------------------------
 let crowd = null;   // { group, walkers: [{ ch, r, a, speed, next, attack }], raf }

@@ -189,8 +189,11 @@ assets, shared between the investigator and the biped monsters.
 ## 3. Mesh and skinning
 
 - **One mesh, one material**, colours in a single **Color Attribute** `Col` (Face Corner, Byte Color, active),
-  or a small shared palette texture (the town's rule: it keeps draw calls down). A second material only for
-  something that glows (eyes, the White Lady's veil).
+  **or one colour texture of at most 512 × 512** on that material's Base Color (Image Texture node, one UV map;
+  it ships as WebP). Vertex colours, if present too, multiply the texture. Use the texture for what geometry at
+  this size can't hold: plaid and prints, faces and stubble, fur, worn and faded cloth. Paint at board scale:
+  the figure is a few dozen pixels tall in play, larger only in close-ups. A second material only for something
+  that glows (eyes, the White Lady's veil).
 - **At most 4 bone influences per vertex**, weights normalised. The game's GPU skinning takes 4. In Weight
   Paint mode: Weights → **Limit Total** (Limit 4), then **Normalize All**. (The export would cap at 4 anyway,
   silently; doing it in Blender means what you see is what ships.)
@@ -207,13 +210,17 @@ The numbers in ASSET_BUDGET.md, with what animation adds:
 
 | | Triangles | Bones | Shadow | File (.glb, with clips) |
 |---|---|---|---|---|
-| Investigator | ≤ 2,500 | 25 (22 + 3 sockets) | `shadow` mesh ≤ 500, or none (the body casts) | ≤ 350 KB |
-| Monster | ≤ 6,000 | ≤ 30, sockets included | `shadow` mesh ≤ 500 (required over 2,500 triangles) | ≤ 500 KB |
+| Investigator | ≤ 5,000 (raised 2026-11-30: ASSET_BUDGET.md) | 25 (22 + 3 sockets) | `shadow` mesh ≤ 500 (required over 2,500 triangles; below that the body may cast) | ≤ 450 KB |
+| Monster | ≤ 6,000 | ≤ 30, sockets included | `shadow` mesh ≤ 500 (required over 2,500 triangles) | ≤ 600 KB |
+
+Spend extra triangles on the **silhouette** (hair, coats and hoods, claws, manes, the hunch), which reads from
+the board camera, and on the joints, so they bend cleanly; leave faces and hands simple and paint them in the
+texture.
 
 - **Clip size is predictable**: the export samples every bone every frame, whatever you keyed, so a clip
   costs about **13 KB per second at 25 bones** (measured, Blender 5.3; more bones, proportionally more).
-  The investigator's 15 clips at template lengths total ~12 s, ~155 KB; the 350 KB budget allows ~25 s of
-  clips plus the mesh. Long `Idle`s are where it goes.
+  The investigator's 15 clips at template lengths total ~12 s, ~155 KB; the 450 KB budget allows the clips,
+  a 5,000-triangle mesh and a 512 px WebP texture. Long `Idle`s are where it goes.
 
 - Figures move, so their shadows are redrawn every frame they do: the stand-in keeps that cheap. The game
   hides `shadow` from the camera and makes only it cast.
@@ -240,7 +247,7 @@ What the settings do, for reference (names as in the 5.3 export dialog):
 | Format | glTF Binary (.glb) | — |
 | Include | Selected Objects (or the collection) · **Custom Properties** on · Cameras, Lights off | |
 | Transform | **+Y Up** | on |
-| Data → Mesh | **Apply Modifiers** on · UVs off (on only with a palette texture) · Normals on · Tangents off | |
+| Data → Mesh | **Apply Modifiers** on · UVs off, **on for a textured figure** (`export_figure` sets it) · Normals on · Tangents off | |
 | Data → Mesh → Vertex Color | **Use Vertex Color: Active** · Export All Vertex Colors off | |
 | Data → Material | Export · Images: WebP | |
 | Data → Shape Keys | off | |

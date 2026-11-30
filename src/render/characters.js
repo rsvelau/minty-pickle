@@ -11,7 +11,8 @@
 // figure. Only characters given a seat are loaded. (The older one-model form,
 // "investigator": "file.glb", still works: every seat gets it.)
 // Each .glb holds `rig` (with `stride`, `stride_run` and `events` as extras), a skinned `body`, an
-// optional `shadow` stand-in, and one animation per clip. Meshes are Meshopt-compressed.
+// optional `shadow` stand-in, and one animation per clip. Meshes are Meshopt-compressed. `body` is
+// coloured by its vertex colours, or by one small colour texture (times the vertex colours, if any).
 //
 // createCharacters() loads them once; make(key) returns a Character (or null, and the game keeps its
 // code-built figure). A Character is placed and turned by the game like any figure; it picks its own
@@ -112,6 +113,19 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   // Shared materials: vertex colours, lifted with the terrain like the code-built figures.
   const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   terrainify(bodyMat, { bridge: true });
+  // A textured figure: its colour texture, times its vertex colours when it has them (so a shared
+  // texture can be tinted per figure). One material per texture, shared by every copy.
+  const texMats = new Map();
+  const texMat = (map, vertexColors) => {
+    const key = `${map.uuid}|${vertexColors}`;
+    if (!texMats.has(key)) {
+      map.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshLambertMaterial({ map, vertexColors });
+      terrainify(mat, { bridge: true });
+      texMats.set(key, mat);
+    }
+    return texMats.get(key);
+  };
   const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   terrainify(depthMat, { bridge: true });
   const hiddenMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   // casts, isn't seen
@@ -164,7 +178,7 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   function make(key, { keepStatic = false } = {}) {
     const t = templates.get(key);
     if (!t) return null;
-    const ch = new Character(t, { bodyMat, depthMat, hiddenMat, glowMat }, { keepStatic });
+    const ch = new Character(t, { bodyMat, depthMat, hiddenMat, glowMat, texMat }, { keepStatic });
     if (!ch.usable) { ch.dispose(); return null; }
     return ch;
   }
@@ -174,7 +188,7 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
     const id = seats.bySeat[k];
     return id ? make(`inv:${id}`) : null;
   }
-  return { load, fromBuffer, make, forSeat, seatName: (k) => seats.names[seats.bySeat[k]] ?? null, has: (key) => templates.has(key) };
+  return { load, fromBuffer, make, forSeat, templateOf: (key) => templates.get(key), seatName: (k) => seats.names[seats.bySeat[k]] ?? null, has: (key) => templates.has(key) };
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _axis = new THREE.Vector3();
@@ -205,7 +219,10 @@ export class Character {
     });
     for (const o of meshes) {
       const e = o.material?.emissive;
-      o.material = e && (e.r + e.g + e.b) > 0 ? mats.glowMat(e) : mats.bodyMat;
+      const map = o.material?.map ?? null;   // a small colour texture (docs/CHARACTER_RIGS.md), if the model has one
+      o.material = e && (e.r + e.g + e.b) > 0 ? mats.glowMat(e)
+        : map ? mats.texMat(map, !!o.geometry.attributes.color)
+          : mats.bodyMat;
       o.castShadow = !shadow;
       o.customDepthMaterial = mats.depthMat;
     }

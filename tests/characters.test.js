@@ -243,3 +243,18 @@ test('a model wrapped as { glb: base64 } in a .json file loads like the .glb', a
   assert.ok(chars.forSeat(0), 'P1 loaded from the wrapped file');
   assert.equal(base64Buffer(buf.toString('base64')).byteLength, buf.length);
 });
+
+test('a figure with a colour texture keeps it (tinted by its vertex colours), shared by every copy', async () => {
+  const chars = createCharacters();
+  const buf = await readFile(FIXTURE);
+  await chars.fromBuffer('inv:tex', buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  const map = new THREE.DataTexture(new Uint8Array([200, 40, 40, 255]), 1, 1);
+  chars.templateOf('inv:tex').scene.traverse((o) => { if (o.isMesh && o.name !== 'shadow') o.material = new THREE.MeshStandardMaterial({ map }); });
+  const a = chars.make('inv:tex', { keepStatic: true }), b = chars.make('inv:tex', { keepStatic: true });
+  const body = (ch) => { let m = null; ch.model.traverse((o) => { if (o.isMesh && o.name !== 'shadow' && !m) m = o; }); return m; };
+  const mat = body(a).material;
+  assert.equal(mat.map, map, 'the texture is kept');
+  assert.ok(mat.isMeshLambertMaterial, "the game's own lighting model");
+  assert.equal(mat.vertexColors, !!body(a).geometry.attributes.color, 'tinted by vertex colours when it has them');
+  assert.equal(body(b).material, mat, 'one material for every copy');
+});
