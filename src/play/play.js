@@ -312,13 +312,14 @@ export function createPlay({
       if (hand) {
         const holder = new THREE.Group();
         holder.scale.setScalar(SOCKET_SCALE);          // the model is in metres; these are in cells
-        holder.rotation.x = -Math.PI / 2 + 0.3;        // +z (the beam) along the socket's +Y, a little down
+        // (Its direction is set every frame in world terms, below: pointed down at the ground ahead.)
         const lens = new THREE.Mesh(new THREE.CircleGeometry(m(0.035), 12), lensMat);
         const beam = new THREE.Mesh(beamGeo, beamMat);
         beam.renderOrder = 4;
         lens.raycast = beam.raycast = () => {};
         holder.add(lens, beam);
         hand.add(holder);
+        ch.root.userData.torch = holder;
       }
       Object.assign(ch.root.userData, { lensMat, beamMat, phase: 0, run: 0 });
       ch.root.visible = f.fig.visible;
@@ -329,6 +330,21 @@ export function createPlay({
       f.fig = ch.root;
     });
   }).catch((err) => console.error(err));
+
+  // An animated figure's torch: it rides in the hand, but points where the figure looks (its facing plus the
+  // wandering aim), TORCH_DOWN below level, so the beam lands on the ground a few metres ahead and its far
+  // end stays out of sight, whatever pose the animation holds the hand in.
+  const TORCH_DOWN = 0.62;   // radians (~35°): a 3 m beam from hand height meets the ground before its end
+  const _tq = new THREE.Quaternion(), _tq2 = new THREE.Quaternion(), _te = new THREE.Euler(0, 0, 0, 'YXZ');
+  function aimTorch(fig, aim) {
+    const torch = fig.userData.torch;
+    if (!torch?.parent) return;
+    _te.set(TORCH_DOWN - aim.pitch, fig.rotation.y + aim.yaw, 0);   // +x pitches +z (the beam) down
+    _tq.setFromEuler(_te);
+    torch.parent.updateWorldMatrix(true, false);
+    torch.parent.getWorldQuaternion(_tq2);
+    torch.quaternion.copy(_tq2.invert().multiply(_tq));
+  }
 
   // Carrying an objective item (the heirloom, the candle, the cosor...): a gold
   // badge with its icon bobs over their name tag, so everyone can see who has it.
@@ -1729,6 +1745,7 @@ export function createPlay({
         // with the same wandering aim layered on its flashlight arm and head.
         u.character.aim(aim.yaw, aim.pitch);
         u.character.update(dt, { moving: !!a.anim && !a.anim.jump, speed: METERS_PER_CELL / stepTime });
+        aimTorch(fig, aim);
       } else {
         const target = a.anim ? 1 : 0;
         u.run += (target - u.run) * Math.min(1, dt * 8);
