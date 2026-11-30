@@ -9,7 +9,7 @@ Small square PNGs on a plain mid-grey background, three-point lit, flat-shaded f
 
 A pose is CLIP:WHEN, WHEN being a frame number, `first`, `last`, `hit` (the clip's `events` hit time)
 or `passing` (a quarter of the way into a Walk/Run cycle: the passing pose of make_test_anims.py).
-Without --pose: Walk:passing, Melee_Swing:hit, Death:last.
+Without --pose: Walk:passing, Melee_Swing:hit (Attack_Close:hit on a monster), Death:last.
 """
 
 import argparse
@@ -152,6 +152,11 @@ def render(out, size=512, samples=24, poses=("Walk:passing", "Melee_Swing:hit", 
     rig.animation_data.action_slot = None
     for spec in poses:
         clip, when = spec.split(":")
+        if clip == "Melee_Swing" and clip not in bpy.data.actions:
+            clip = "Attack_Close"                   # a monster: its own attack
+        if clip not in bpy.data.actions:
+            print(f"SKIPPED {spec}: no such clip")
+            continue
         rig.animation_data.action = bpy.data.actions[clip]
         if rig.animation_data.action_slot is None and rig.animation_data.action.slots:
             rig.animation_data.action_slot = rig.animation_data.action.slots[0]

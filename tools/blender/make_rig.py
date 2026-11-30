@@ -12,7 +12,8 @@ Makes the armature `rig` for one body plan, ready to model and animate onto:
 Optionally (--placeholder) a blocky `body` and `shadow` skinned 100% per bone, so the game's loader can be
 tested before any real art; and (--glb) a Collection Exporter set up with gltf_settings.py.
 
-Plans: investigator, biped, quadruped, floater, many_legged (Ushi-Oni), rigid (Poltergeist).
+Plans: investigator, biped, digitigrade (a hunched biped on dog legs: the Werewolf), quadruped, floater,
+many_legged (Ushi-Oni), rigid (Poltergeist).
 
 Command line (starts from an empty scene, saves a .blend):
 
@@ -126,6 +127,42 @@ def plan_biped(tail=True):
     return ref, bones, legs
 
 
+def plan_digitigrade(tail=True):
+    """A hunched biped on dog legs (the Werewolf): the biped's 30 bones, same names, but built crouched.
+    The spine curves forward so the shoulders hump and the head juts out in front of the chest; the
+    arms are long and hang forward. Legs are digitigrade: `thigh` to a forward knee, `shin` back to a
+    raised hock, `foot` is the long rear foot (metatarsal) down to the ball of the paw, `toe` the paw.
+    Reference size 2.3 m: the height it would stand upright; hunched, the head tops out at ~2.05 m."""
+    bones = [
+        ("root", (0, 0, 0), (0, 0, 0.2), None, "DEF"),
+        ("hips", (0, 0.06, 1.06), (0, 0.03, 1.2), "root", "DEF"),
+        ("spine", (0, 0.03, 1.2), (0, -0.05, 1.46), "hips", "DEF"),
+        ("chest", (0, -0.05, 1.46), (0, -0.19, 1.74), "spine", "DEF"),
+        ("neck", (0, -0.19, 1.74), (0, -0.33, 1.85), "chest", "DEF"),
+        ("head", (0, -0.33, 1.85), (0, -0.47, 1.99), "neck", "DEF"),
+        ("jaw", (0, -0.38, 1.82), (0, -0.62, 1.79), "head", "DEF"),
+        ("socket_head", (0, -0.4, 2.03), (0, -0.4, 2.1), "head", "SOCKET"),
+        ("socket_chest", (0, -0.27, 1.5), (0, -0.27, 1.6), "chest", "SOCKET"),
+        ("shoulder_L", (0.06, -0.12, 1.69), (0.29, -0.15, 1.7), "chest", "DEF"),
+        ("upperarm_L", (0.29, -0.15, 1.7), (0.47, -0.25, 1.29), "shoulder_L", "DEF"),
+        ("forearm_L", (0.47, -0.25, 1.29), (0.56, -0.4, 0.91), "upperarm_L", "DEF"),
+        ("hand_L", (0.56, -0.4, 0.91), (0.6, -0.47, 0.72), "forearm_L", "DEF"),
+        ("socket_hand_L", (0.58, -0.43, 0.82), (0.58, -0.53, 0.82), "hand_L", "SOCKET"),
+        ("thigh_L", (0.15, 0.06, 1.03), (0.19, -0.13, 0.64), "hips", "DEF"),
+        ("shin_L", (0.19, -0.13, 0.64), (0.2, 0.17, 0.3), "thigh_L", "DEF"),
+        ("foot_L", (0.2, 0.17, 0.3), (0.2, -0.03, 0.05), "shin_L", "DEF"),
+        ("toe_L", (0.2, -0.03, 0.05), (0.2, -0.22, 0.03), "foot_L", "DEF"),
+    ]
+    if tail:
+        bones += [
+            ("tail_1", (0, 0.13, 1.08), (0, 0.33, 0.98), "hips", "DEF"),
+            ("tail_2", (0, 0.33, 0.98), (0, 0.5, 0.82), "tail_1", "DEF"),
+            ("tail_3", (0, 0.5, 0.82), (0, 0.63, 0.62), "tail_2", "DEF"),
+        ]
+    legs = [("shin", "foot", (0, -1, 0))]          # knee points forward; the hock bends back on its own
+    return 2.3, _mirror(bones), legs
+
+
 def plan_quadruped():
     bones = [
         ("root", (0, 0, 0), (0, 0, 0.2), None, "DEF"),
@@ -226,6 +263,7 @@ def plan_rigid(parts=POLTERGEIST_PARTS):
 PLANS = {
     "investigator": lambda tail: plan_humanoid(),
     "biped": plan_biped,
+    "digitigrade": plan_digitigrade,
     "quadruped": lambda tail: plan_quadruped(),
     "floater": lambda tail: plan_floater(),
     "many_legged": lambda tail: plan_many_legged(),
@@ -446,7 +484,11 @@ def build(plan="investigator", name=None, height=None, clips=(), tail=True, plac
     k = (height or ref) / ref
     coll = _new_collection(name, scene)
     rig = _build_armature(coll, bones, k, legs)
-    rig["plan"] = plan          # check_model.py reads it (exported as an extra; the game ignores it)
+    # check_model.py and make_test_anims.py read it (exported as an extra; the game ignores it). A
+    # digitigrade figure is a biped with dog legs: same rules, `legs` says which.
+    rig["plan"] = "biped" if plan == "digitigrade" else plan
+    if plan == "digitigrade":
+        rig["legs"] = "digitigrade"
 
     all_clips = dict(CORE_CLIPS)
     if plan == "investigator":
