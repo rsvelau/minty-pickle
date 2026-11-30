@@ -224,31 +224,46 @@ export function createPlay({
   }
 
   // Name tag: a rounded label in the player's colour with a pointer.
-  function makeTag(p) {
+  // `label`: the character's name when the player has one (Mikey...), else P1. The tag widens to fit;
+  // userData.aspect (width over height) keeps it in proportion when it's scaled.
+  function makeTag(p, label = p.name) {
+    const font = '800 40px system-ui, -apple-system, "Segoe UI", sans-serif';
     const c = document.createElement('canvas');
-    c.width = 128; c.height = 96;
     const g = c.getContext('2d');
+    g.font = font;
+    const w = Math.max(108, Math.ceil(g.measureText(label).width) + 40);
+    c.width = w + 20; c.height = 96;
+    const mid = c.width / 2;
     g.fillStyle = p.colour;
     g.strokeStyle = 'rgba(0,0,0,0.85)';
     g.lineWidth = 6;
     g.beginPath();
-    g.roundRect(10, 6, 108, 62, 18);
-    g.moveTo(52, 66); g.lineTo(64, 90); g.lineTo(76, 66);
+    g.roundRect(10, 6, w, 62, 18);
+    g.moveTo(mid - 12, 66); g.lineTo(mid, 90); g.lineTo(mid + 12, 66);
     g.fill(); g.stroke();
     g.fillStyle = '#fff';
-    g.font = '800 40px system-ui, -apple-system, "Segoe UI", sans-serif';
+    g.font = font;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.lineWidth = 6;
-    g.strokeText(p.name, 64, 39);
-    g.fillText(p.name, 64, 39);
+    g.strokeText(label, mid, 39);
+    g.fillText(label, mid, 39);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, fog: false }));
     sprite.center.set(0.5, 0);
     sprite.renderOrder = 25;
     sprite.raycast = () => {};
+    sprite.userData.aspect = c.width / c.height;
     return sprite;
+  }
+  // The tag again, with a new label (a character's name, once their model is in).
+  function relabel(f, p, label) {
+    const fresh = makeTag(p, label);
+    f.tag.material.map.dispose();
+    f.tag.material.map = fresh.material.map;
+    f.tag.material.needsUpdate = true;
+    f.tag.userData.aspect = fresh.userData.aspect;
   }
 
   // Ring under the player whose turn it is.
@@ -290,6 +305,7 @@ export function createPlay({
     figures.forEach((f, k) => {
       const ch = characters.forSeat(k);   // who this player is (the manifest's seats); none: the code-built figure
       if (!ch) return;
+      if (characters.seatName(k)) relabel(f, PLAYERS[k], characters.seatName(k));   // their name on the tag
       // The flashlight's lens and beam move to the left-hand socket (Y axis points along the torch).
       const { lensMat, beamMat } = f.fig.userData;
       const hand = ch.socket('socket_hand_L');
@@ -1732,7 +1748,7 @@ export function createPlay({
       const sameCell = a.anim ? 0 : view.actors.filter((q, j) => j < k && q && !q.anim && q.vis === a.vis).length;
       const fade = THREE.MathUtils.smoothstep(d, 2.5, 7);
       tag.position.set(a.at.x, a.at.y + m(2.1) + sameCell * size * 0.8 * fade, a.at.z);
-      tag.scale.set(size, size * 0.75, 1);
+      tag.scale.set(size * 0.75 * (tag.userData.aspect ?? 4 / 3), size * 0.75, 1);
       const pulse = k === s.cur ? 0.15 * Math.sin(t * 4) : 0;
       tag.material.opacity = Math.min(1, 0.12 + 0.88 * fade + pulse);
       placeBadge(f, s.players[k]?.carry ?? [], tag, size, t, k);
