@@ -18,8 +18,19 @@ function build() {
   scene.add(new THREE.HemisphereLight(0xcfd8ff, 0x3a2c22, 1.6));
   const key = new THREE.DirectionalLight(0xffe2b8, 2.2); key.position.set(2, 3, 2.5); scene.add(key);
   const rim = new THREE.DirectionalLight(0x8fb0ff, 1.4); rim.position.set(-2.5, 2, -2); scene.add(rim);
-  const stand = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.04, 48), new THREE.MeshLambertMaterial({ color: 0x2b2420 }));
+  // A thin disc to stand on (its top at y = 0), and a soft shadow under the feet.
+  const stand = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.04, 1, 64), new THREE.MeshLambertMaterial({ color: 0x2b2420 }));
   scene.add(stand);
+  const blob = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(0,0,0,0.75)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2;
+    return m;
+  })();
+  scene.add(blob);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
   const chars = createCharacters();
   const turntable = new THREE.Group();
@@ -59,17 +70,24 @@ function build() {
     current = ch;
     turntable.add(ch.root);
     ch.update(0);
-    // Stand it on the stand, and frame it: full height, a little room above.
-    const box = new THREE.Box3().setFromObject(ch.root);
-    const size = box.getSize(new THREE.Vector3());
-    const h = Math.max(size.y, 1e-3);
+    // Feet on the stand (the posed, skinned figure: its visible meshes only), then frame it: the
+    // figure fills the height, its feet low in the window, seen from a little above.
+    ch.root.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    ch.root.traverse((o) => { if (o.isMesh && o.visible && o.material?.colorWrite !== false) box.expandByObject(o, true); });
+    if (box.isEmpty()) box.setFromObject(ch.root);
+    const h = Math.max(box.max.y - box.min.y, 1e-3);
     ch.root.position.y -= box.min.y;
-    stand.scale.set(h * 0.32, 1, h * 0.32);
-    stand.position.y = -0.02 * h;
-    const dist = (h * 0.62) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    camera.position.set(0, h * 0.62, dist);
+    stand.scale.set(h * 0.3, h * 0.025, h * 0.3);
+    stand.position.y = -h * 0.0125;
+    blob.scale.set(h * 0.32, h * 0.32, 1);
+    blob.position.y = h * 0.002;
+    const half = THREE.MathUtils.degToRad(camera.fov / 2);
+    const dist = (h * 0.6) / Math.tan(half);
+    const aimY = h * 0.49;
+    camera.position.set(0, aimY + dist * 0.18, dist);
     camera.near = dist / 50; camera.far = dist * 10;
-    camera.lookAt(0, h * 0.5, 0);
+    camera.lookAt(0, aimY, 0);
     camera.updateProjectionMatrix();
     onState('ready');
     run();
