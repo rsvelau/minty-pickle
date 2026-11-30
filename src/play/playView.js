@@ -94,6 +94,8 @@ export function init() {
     cellTop: (i) => Math.max(visibleTop(i), WATER_Y) + 0.01,
     onChange: () => { wake(); renderPlay(); onGameUpdate(); syncPowerOut(); botUpdate(); watchUpdate(play.session?.state); },
     onUsed: () => { refreshMarkers(); refreshPropsAndWalls(); },
+    // Markers just come into sight (src/game/sight.js): each hops (render/markers.js).
+    onSighted: (cells) => { for (const c of cells) markers.hop(c); },
     onCollect: (i, type, text) => {
       const { x, y } = grid.coords(i);
       const p = cellToWorld(x, y);

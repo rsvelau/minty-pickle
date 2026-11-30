@@ -332,13 +332,13 @@ export function refreshMarkers() {
   for (const { i, type } of markerExtras()) {
     const { x, y } = grid.coords(i);
     const p = cellToWorld(x, y);
-    list.push({ type, x: p.x, y: Math.max(visibleTop(i), WATER_Y) + terrainHeight(p.x, p.z, {}), z: p.z, dim: false, faded: false });
+    list.push({ type, x: p.x, y: Math.max(visibleTop(i), WATER_Y) + terrainHeight(p.x, p.z, {}), z: p.z, dim: false, faded: false, key: i });
   }
   grid.cells.forEach((c, i) => {
     if (!c.marker || markerHidden(i)) return;
     const { x, y } = grid.coords(i);
     const p = cellToWorld(x, y);
-    list.push({ type: c.marker, x: p.x, y: Math.max(visibleTop(i), WATER_Y) + terrainHeight(p.x, p.z, { bridge: c.bridge }), z: p.z, dim: !c.walkable, faded: markerUsed(i) });
+    list.push({ type: c.marker, x: p.x, y: Math.max(visibleTop(i), WATER_Y) + terrainHeight(p.x, p.z, { bridge: c.bridge }), z: p.z, dim: !c.walkable, faded: markerUsed(i), key: i });
   });
   markers.update(list);
   markers.setVisible(ui.showMarkers && !ui.hideMarkers);   // hidden on the title and during the game-start camera move

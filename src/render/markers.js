@@ -211,7 +211,7 @@ export function createMarkers(group) {
   const SIZE = 0.62;    // badge size in cells
   const LIFT = 0.55;    // badge height above the floor (cells)
 
-  // list: [{ type, x, y, z (floor), dim, faded }]
+  // list: [{ type, x, y, z (floor), dim, faded, key (its cell: for hop) }]
   function update(list) {
     while (items.length > list.length) {
       const it = items.pop();
@@ -234,6 +234,7 @@ export function createMarkers(group) {
     }
     list.forEach((m, n) => {
       const it = items[n];
+      it.key = m.key ?? null;
       it.sprite.material = (m.faded ? fadedSpriteMats : spriteMats)[m.type];
       it.ring.material = (m.faded ? fadedRingMats : ringMats)[m.type];
       it.baseY = m.y;
@@ -297,6 +298,21 @@ export function createMarkers(group) {
     }
   }
 
+  // A marker just come into sight (src/game/sight.js) hops: a jump, a smaller second bounce and a swell,
+  // so the eye goes to it. hop(key) by its cell; it starts on the next frame.
+  const HOP_TIME = 0.75;
+  const hops = new Map();   // key -> start time (null: not started)
+  function hop(key) { hops.set(key, null); }
+  function hopOffset(it, t) {
+    if (!hops.has(it.key)) return { y: 0, s: 1 };
+    if (hops.get(it.key) === null) hops.set(it.key, t);
+    const p = (t - hops.get(it.key)) / HOP_TIME;
+    if (p >= 1) { hops.delete(it.key); return { y: 0, s: 1 }; }
+    // Two arcs: a big one (0..0.6), then a little one (0.6..1).
+    const y = p < 0.6 ? Math.sin(Math.PI * p / 0.6) * 0.42 : Math.sin(Math.PI * (p - 0.6) / 0.4) * 0.1;
+    return { y, s: 1 + 0.28 * Math.sin(Math.PI * Math.min(1, p / 0.6)) };
+  }
+
   // Gentle bob so markers read as tokens, not scenery. Badges never get
   // smaller on screen than about 3% of the camera distance, so they stay
   // easy to spot when zoomed out; up close they're 0.62 cells across.
@@ -304,14 +320,15 @@ export function createMarkers(group) {
   function tick(t, camera) {
     tickBursts(t, camera);
     for (const it of items) {
+      const h = hopOffset(it, t);
       it.sprite.position.y = it.baseY + LIFT + Math.sin(t * 1.6 + it.phase) * 0.025;
       if (camera) {
         const d = camera.position.distanceTo(tmp.copy(it.sprite.position));
         const size = Math.max(SIZE, d * 0.03) * (it.dim ? 0.7 : 1);
-        it.sprite.scale.set(size, size, 1);
-        // Lift big badges so they clear their ring and the cell.
-        it.sprite.position.y += Math.max(0, size - SIZE) * 0.5;
-      }
+        it.sprite.scale.set(size * h.s, size * h.s, 1);
+        // Lift big badges so they clear their ring and the cell (and the hop scales with them).
+        it.sprite.position.y += Math.max(0, size - SIZE) * 0.5 + h.y * (size / SIZE);
+      } else it.sprite.position.y += h.y;
     }
   }
 
@@ -327,5 +344,5 @@ export function createMarkers(group) {
     });
   }
 
-  return { update, tick, setVisible, setOpacity, burst, busy: () => bursts.length > 0 };
+  return { update, tick, setVisible, setOpacity, burst, hop, busy: () => bursts.length > 0 || hops.size > 0 };
 }

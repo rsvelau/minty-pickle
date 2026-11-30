@@ -66,7 +66,7 @@ const LUNGE_TIME = 0.7;   // a monster's attack lunge
 
 export function createPlay({
   grid, scene, camera, controls, cellToWorld, cellTop, terrainify, cellLabel, onChange,
-  onUsed = () => {}, onReset = () => {}, onCollect = () => {}, onObol = () => {}, onAttack = () => {}, onMonster = () => {},
+  onUsed = () => {}, onSighted = () => {}, onReset = () => {}, onCollect = () => {}, onObol = () => {}, onAttack = () => {}, onMonster = () => {},
   onEvidence = () => {}, onAttacked = () => {}, onNamed = () => {}, onMonsterRevealed = () => {},
   onDamage = () => {}, onIntent = () => {}, onGameOver = () => {}, onNpc = () => {}, onExhaust = () => {}, onCraft = () => {}, onCard = () => {}, onEquip = () => {}, onSacrifice = () => {}, onEscaped = () => {},
   onCarePackage = () => {}, onCrateHere = () => {}, onNightWarning = () => {},
@@ -1217,7 +1217,7 @@ export function createPlay({
           break;
         case 'sighted': {
           // Markers come into sight (sight.js): shown once the one who saw them is visibly there.
-          const show = () => { for (const c of e.cells) view.shownSeen.add(c); onUsed(); };
+          const show = () => { for (const c of e.cells) view.shownSeen.add(c); onUsed(); onSighted(e.cells); };
           if (e.seat === null || e.seat === undefined) show(); else alsoOnArrival(view.actors[e.seat], e.at, show);
           break;
         }
