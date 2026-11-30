@@ -10,9 +10,10 @@ Scripts that keep models inside the rules in `../../docs/`. Blender is at
 | `make_rig.py` | done | Builds a contract rig: skeleton, bone collections, sockets, leg IK, clip Actions, `stride`/`events`; optionally a placeholder body and a Collection Exporter. Plans: `investigator`, `biped`, `quadruped`, `floater`, `many_legged` (Ushi-Oni), `rigid` (Poltergeist). |
 | `make_test_anims.py` | done | Keys rough procedural motion into every clip of a `make_rig.py` rig (`investigator`, `biped`), keeping clip lengths and `events` hit times; deform bones only, loops closed, Walk/Run in place. Placeholder motion so the game's pipeline can be seen working, not art. Mutes the leg IK (the clips are FK). Made `tests/fixtures/placeholder-investigator.glb`. |
 | `check_model.py` | done | Checks a figure or prop against both docs (about 60–80 rules) and prints PASS / WARN / FAIL; exits 1 on any FAIL. Also exports to a temp file to measure the real .glb size. |
-| `make_grunge.py` | done | Builds the grunge investigator from code: rig (1.78 m), low-poly `body` with plaid, stubble and denim fade as vertex colours, cleaned automatic weights, test clips, Collection Exporter. Saves `models/investigator_grunge.blend`, exports `public/models/investigators/grunge.glb`. |
-| `investigator_kit.py` | done | Shared parts for investigators (torsos open or closed, head, hair shells, sleeves, mittens, legs, boots/sneakers, hoops and chains), the cleaned automatic skinning, and the build-and-export pipeline. Figures are modelled at 1.78 m and scaled to their height on a rig built at that height. |
-| `make_investigators.py` | done | Dylan (1.83 m), Monica (1.65 m), Susan (1.67 m) on the kit: `--who dylan,monica,susan`. Saves `models/investigator_<name>.blend`, exports `public/models/investigators/<name>.glb`. |
+| `make_grunge.py` | done | Builds Mikey (now via `make_investigators.py`), and holds the small mesh helpers every figure builder imports (`Builder`, `tube_ring`, `vring`). |
+| `investigator_kit.py` | done | Shared parts for investigators: sculpted head (nose, brow, cheekbones, chin) and ears, 24-column open or closed torsos, hair shells, sleeves, mitten hands, legs, boots and sneakers, rings; all textured through `texture_kit.py`. Cleaned automatic skinning, the shadow stand-in, and the build-and-export pipeline (rig at the figure's height, mesh modelled at 1.78 m and scaled). |
+| `make_investigators.py` | done | Mikey (1.78 m), Dylan (1.83 m), Monica (1.65 m), Susan (1.67 m), textured: `--who mikey,dylan,monica,susan`. Saves `models/investigator_<file>.blend`, exports `public/models/investigators/<file>.glb` (Mikey's file is `grunge`). |
+| `texture_kit.py` | done | Colour textures painted in code (numpy only): UV-unwraps lofted parts into a 512 px atlas, and paints faces, plaid, denim, knit, quilting, hair and fur; packs the image so it exports as WebP. |
 | `make_werewolf.py` | done | The Werewolf on the `digitigrade` plan: hunched, bulky, dog-legged; glowing eyes (second material), blood, torn clothes; shadow stand-in; part-by-part cleaned weights; clips from `make_beast_anims.py`. Saves `models/werewolf.blend`, exports `public/models/monsters/werewolf.glb`. |
 | `make_beast_anims.py` | done | Clips for a hunched beast on dog legs: Idle (panting), Walk (prowl), Run (lope), Hit, Death (falls on its face), Attack_Close (claw swipe), and the Werewolf's Vicious_Pursuit, Terrifying_Howl, Lick_Wounds; measures `stride` from the gait. |
 | `make_barghest.py` | done | The Barghest on the `quadruped` plan plus three `wisp_*` bones: a big shaggy black hound, glowing eyes, panting with the tongue out, ribbons of darkness spinning round it; shadow stand-in. Saves `models/barghest.blend`, exports `public/models/monsters/barghest.glb`. |
@@ -178,3 +179,28 @@ monsters (no `Melee_Swing`) and skips clips a figure doesn't have.
 Tested 2026-11-29 on Blender 5.3.0 (`bpy` module): 1,752 triangles + a 252-triangle shadow, 261 KB,
 `check_model.py` 64 pass, 0 warn, 0 fail; loads with `src/render/characters.js`. `make_beast_anims.py` now has
 `key_clips()`, the keying loop both beast scripts share; the Werewolf rebuilds byte-for-byte the same.
+
+## Textured figures (2026-11-30)
+
+All six figures were rebuilt for the raised budgets (investigators ≤ 5,000 triangles, ≤ 450 KB; monsters
+≤ 6,000, ≤ 600 KB; one colour texture ≤ 512 px each):
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python "<repo>\tools\blender\make_investigators.py"
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python "<repo>\tools\blender\make_werewolf.py"
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python "<repo>\tools\blender\make_barghest.py"
+```
+
+| Figure | Triangles | Shadow | .glb | `check_model.py` |
+|---|---|---|---|---|
+| Mikey | 4,550 | 252 | 434 KB | 84 pass, 0 warn, 0 fail |
+| Dylan | 4,382 | 252 | 413 KB | 84 pass, 0 warn, 0 fail |
+| Monica | 4,704 | 252 | 427 KB | 84 pass, 0 warn, 0 fail |
+| Susan | 4,517 | 252 | 427 KB | 84 pass, 0 warn, 0 fail |
+| Werewolf | 5,876 | 276 | 546 KB | 69 pass, 0 warn, 0 fail |
+| Barghest | 5,976 | 252 | 467 KB | 66 pass, 0 warn, 0 fail |
+
+Each takes a few seconds to build. All six load through `src/render/characters.js` in Chromium, the texture on
+the game's textured Lambert material (Node can't decode the WebP: there's no `Image` there, so the textured
+models can't be loaded in the `node --test` suite). Flat-shaded, a triangle with UVs costs ~80 bytes in the
+.glb, so the investigators' 450 KB binds before their 5,000 triangles.

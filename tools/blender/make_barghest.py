@@ -30,6 +30,7 @@ import gltf_settings  # noqa: E402
 import investigator_kit as K  # noqa: E402
 import make_hound_anims  # noqa: E402
 import make_rig  # noqa: E402
+import texture_kit as TK  # noqa: E402
 import make_werewolf as WW  # noqa: E402
 from make_grunge import tube_ring  # noqa: E402
 
@@ -75,53 +76,68 @@ def shaggy(i, j, n):
     return C["fur"]
 
 
+# The atlas (px): each part's rectangle; the legs share by front/hind, the three wisps share one.
+LAYOUT = {
+    "body": (0, 0, 256, 224), "head": (256, 0, 512, 144), "neck": (256, 144, 384, 272),
+    "fleg": (384, 144, 448, 400), "hleg": (448, 144, 512, 400), "tail": (0, 224, 128, 352),
+    "jaw": (128, 224, 256, 288), "paw": (128, 288, 256, 352), "wisp": (0, 352, 384, 504),
+    "tongue": (384, 400, 448, 448), "ear": (448, 400, 504, 448),
+}
+
+
 def build_body(w):
-    B = w.B
-    cone = WW.cone
+    B, cv = w.B, w.f.cv
+    cone, tuft, resample, surf = WW.cone, WW.tuft, WW.resample, WW.surf
+    shag = (C["fur2"], C["black"], C["sheen"])
 
     # -- body: rump to chest, along the back ----------------------------------------------------
-    rows = [  # y, z, half-width, belly depth, back height
+    keys = [  # y, z, half-width, belly depth, back height
         (0.53, 0.93, 0.15, 0.14, 0.12), (0.44, 0.92, 0.235, 0.22, 0.15), (0.3, 0.91, 0.25, 0.22, 0.16),
         (0.15, 0.91, 0.225, 0.18, 0.15), (0.0, 0.92, 0.24, 0.22, 0.15), (-0.15, 0.93, 0.265, 0.3, 0.16),
         (-0.3, 0.95, 0.275, 0.34, 0.18), (-0.42, 0.97, 0.255, 0.32, 0.19), (-0.51, 1.0, 0.205, 0.26, 0.18),
     ]
+    rows = resample(keys, 19)
     centres = [Vector((0, y, z)) for y, z, *_ in rows]
     axes = [-a for a in WW.tangents(centres)]          # pointing forward: column 0 under the belly
-    N = 16
+    N = 28
     rings = []
     for i, ((y, z, W, df, db), c, ax) in enumerate(zip(rows, centres, axes)):
         def bump(j, i=i):
-            if j in (0, 1, 15) and 3 <= i <= 7:
-                return 0.12 if (i + j) % 2 else 0.02     # ragged belly fringe
-            if 5 <= j <= 11:
+            if j in (0, 1, 2, 26, 27) and 4 <= i <= 15:
+                return 0.11 if (i + j) % 2 else 0.02     # ragged belly fringe
+            if 8 <= j <= 20:
                 return 0.07 if (i + j) % 2 else -0.02     # shaggy flanks and back
             return 0.03 if (i + j) % 2 else 0.0
         rings.append(WW.prof_ring(c, ax, W, df, db, N, p=2.2, bump=bump))
-    B.loft(rings, "body", lambda i, j: shaggy(i, j, N), cap0=C["fur"], cap1=C["fur"])
-    # Tufts standing up along the spine and hanging under the belly.
-    for i in range(2, len(rings) - 1):
-        top = rings[i][8]
-        cone(w, top - Vector((0, 0, 0.03)), top + Vector((0.02 * (-1) ** i, 0.06, 0.07)), 0.045,
-             C["fur2"], "body", sides=4)
-    for i in (3, 4, 5, 6, 7):
-        bot = rings[i][0]
-        cone(w, bot + Vector((0, 0, 0.03)), bot + Vector((0.03 * (-1) ** i, 0.04, -0.09)), 0.05,
-             C["black"], "body", sides=4)
+    s = surf(LAYOUT["body"], rings)
+    B.loft_tex(rings, "body", s, cap0=C["fur"], cap1=C["fur"])
+    TK.fur(cv, s.rect, C["fur"], C["black"], C["sheen"], seed=1, length=11, angle=0)
+    for i in range(2, len(rings) - 1):                  # tufts up the spine, hanging under the belly, flanks
+        top = rings[i][14]
+        tuft(w, top, (0.25 * (-1) ** i, 0.3, 1), 0.08, 0.045, shag[i % 3], "body", back=(0, 0.05, 0))
+        if 4 <= i <= 15:
+            bot = rings[i][0]
+            tuft(w, bot, (0.3 * (-1) ** i, 0.2, -1), 0.09, 0.05, C["black"], "body", back=(0, 0.03, 0))
+        if i % 2 == 0:
+            for jj in (9, 19):
+                p0 = rings[i][jj]
+                tuft(w, p0, (p0 - centres[i]), 0.06, 0.04, shag[(i + jj) % 3], "body", back=(0, 0.06, -0.02))
 
     # -- neck and mane --------------------------------------------------------------------------
-    neck_c = [Vector((0, -0.42, 1.0)), Vector((0, -0.55, 1.12)), Vector((0, -0.64, 1.22))]
-    nax = [-a if a.y > 0 else a for a in WW.tangents(neck_c)]
-    nax = WW.tangents(neck_c)
-    nr = [WW.prof_ring(c, a, W, df, db, 14, p=2.2, bump=lambda j, b=b: b if j % 2 else -b * 0.3)
-          for c, a, (W, df, db, b) in zip(neck_c, nax, ((0.2, 0.26, 0.2, 0.05), (0.19, 0.2, 0.2, 0.16),
-                                                       (0.13, 0.13, 0.14, 0.06)))]
-    B.loft(nr, "neck", lambda i, j: C["fur2"] if j % 2 else C["fur"])
-    # The mane: a ring of shaggy spikes round the neck, swept back.
-    for k in range(14):
-        a = 2 * math.pi * k / 14
-        base = Vector((0, -0.56, 1.13)) + Vector((math.sin(a) * 0.17, 0, math.cos(a) * 0.17))
-        tip = base + Vector((math.sin(a) * 0.12, 0.14, math.cos(a) * 0.1 + 0.02))
-        cone(w, base, tip, 0.055, C["black"] if k % 2 else C["fur2"], "neck", sides=4)
+    nk = [((0, -0.42, 1.0), 0.2, 0.26, 0.2, 0.05), ((0, -0.49, 1.06), 0.205, 0.24, 0.21, 0.1),
+          ((0, -0.55, 1.12), 0.19, 0.2, 0.2, 0.16), ((0, -0.6, 1.17), 0.16, 0.16, 0.17, 0.1),
+          ((0, -0.64, 1.22), 0.13, 0.13, 0.14, 0.06)]
+    nc = [Vector(c) for c, *_ in nk]
+    nr = [WW.prof_ring(c, a, W, df, db, 20, p=2.2, bump=lambda j, b=b: b if j % 2 else -b * 0.3)
+          for c, a, (c0, W, df, db, b) in zip(nc, WW.tangents(nc), nk)]
+    sn = surf(LAYOUT["neck"], nr)
+    B.loft_tex(nr, "neck", sn)
+    TK.fur(cv, sn.rect, C["fur2"], C["black"], C["sheen"], seed=2, length=9)
+    for ring_k, (cy, cz, rad, ln, n) in enumerate(((-0.53, 1.11, 0.18, 0.15, 16), (-0.47, 1.05, 0.21, 0.12, 14))):
+        for k in range(n):                                           # the mane: two rows of shaggy spikes
+            a = 2 * math.pi * (k + 0.5 * ring_k) / n
+            base = Vector((math.sin(a) * rad, cy, cz + math.cos(a) * rad * 0.95))
+            tuft(w, base, (math.sin(a), 0.7, math.cos(a)), ln, 0.055, shag[k % 3], "neck", back=(0, 0.04, 0.0))
 
     # -- head: a broad skull and a heavy muzzle, mouth open --------------------------------------
     O = Vector((0, -0.66, 1.25))
@@ -133,120 +149,148 @@ def build_body(w):
     def hp(d, x, z):
         return O + fwd * d + side * x + up * z
 
-    heads = [(-0.07, 0.1, 0.09, -0.08), (0.0, 0.135, 0.12, -0.1), (0.07, 0.14, 0.115, -0.09),
-             (0.14, 0.115, 0.085, -0.06), (0.19, 0.085, 0.064, -0.045), (0.27, 0.075, 0.056, -0.04),
-             (0.33, 0.065, 0.05, -0.036), (0.36, 0.035, 0.028, -0.024)]
-    prof = [(0, 1), (0.7, 0.86), (1, 0.32), (0.95, -0.55), (0.6, -1), (0, -1), (-0.6, -1), (-0.95, -0.55),
-            (-1, 0.32), (-0.7, 0.86)]
+    heads = resample([(-0.07, 0.1, 0.09, -0.08), (0.0, 0.135, 0.12, -0.1), (0.07, 0.14, 0.115, -0.09),
+                      (0.14, 0.115, 0.085, -0.06), (0.19, 0.085, 0.064, -0.045), (0.27, 0.075, 0.056, -0.04),
+                      (0.33, 0.065, 0.05, -0.036), (0.36, 0.035, 0.028, -0.024)], 14)
+    prof = [(0, 1), (0.3, 0.985), (0.58, 0.9), (0.8, 0.74), (0.95, 0.5), (1, 0.2), (0.98, -0.1), (0.9, -0.42),
+            (0.72, -0.78), (0, -1.0), (-0.72, -0.78), (-0.9, -0.42), (-0.98, -0.1), (-1, 0.2), (-0.95, 0.5),
+            (-0.8, 0.74), (-0.58, 0.9), (-0.3, 0.985)]
     hrings = [[hp(d, hw * px, (top if pz > 0 else -bot) * pz) for px, pz in prof] for d, hw, top, bot in heads]
-
-    def head_col(i, j):
-        if j in (4, 5, 6) and i >= 3:
-            return C["gum"]                              # roof of the open mouth
-        if i >= 6 and j in (0, 1, 9):
-            return C["nose"]
-        if i >= 4:
-            return C["black"] if (i + j) % 2 else C["fur"]
-        return shaggy(i, j, 10)
-
-    B.loft(hrings, "head", head_col, cap0=C["fur"], cap1=C["nose"])
+    sh = surf(LAYOUT["head"], hrings, seam=0.5)
+    B.loft_tex(hrings, "head", sh, cap0=C["fur"], cap1=C["nose"])
+    TK.fur(cv, sh.rect, C["fur"], C["black"], C["sheen"], seed=3, length=6, angle=0)
+    x0, y0, x1, y1 = sh.rect
+    cv.rect((x0, y0 + (y1 - y0) * sh.vs[7], x1, y1), C["black"], 0.55)       # the muzzle, blacker
+    cv.rect((x0 + (x1 - x0) * 0.3, y0 + (y1 - y0) * sh.vs[12], x0 + (x1 - x0) * 0.7, y1), C["nose"])
+    for xa, xb in ((x0, x0 + (x1 - x0) * 0.07), (x1 - (x1 - x0) * 0.07, x1)):  # roof of the open mouth
+        cv.rect((xa, y0 + (y1 - y0) * sh.vs[6], xb, y1), C["gum"])
+    for u in (0.36, 0.64):                                                   # heavy brows
+        xb, _ = sh.px(u, 0)
+        cv.ellipse(xb, y0 + (y1 - y0) * sh.vs[6], 12, 4, C["black"], 0.9, soft=0.8, within=sh.rect)
     for sx in (1, -1):
-        c = hp(0.15, sx * 0.07, 0.064)
+        c = hp(0.15, sx * 0.075, 0.066)                                      # glowing eyes
         n = (fwd * 0.75 + side * sx * 0.5 + up * 0.35).normalized()
         c = c + n * 0.012
-        a = (up - up.dot(n) * n).normalized() * 0.02
-        b = n.cross(a).normalized() * 0.032
+        a = (up - up.dot(n) * n).normalized() * 0.021
+        b = n.cross(a).normalized() * 0.034
         ids = B.ring([c + a, c + b, c - a, c - b], "head")
-        tip = B.ring([c + n * 0.01], "head")[0]
+        tip = B.ring([c + n * 0.011], "head")[0]
         for j in range(4):
             B.face((ids[j], ids[(j + 1) % 4], tip), C["black"])
             w.glow.add(len(B.faces) - 1)
-        # Ears: laid back, ragged.
-        base = hp(0.01, sx * 0.1, 0.09)
-        cone(w, base, base + up * 0.08 - fwd * 0.12 + side * sx * 0.05, 0.05, C["black"], "head", sides=4,
-             ref=fwd)
-        # Shaggy cheeks.
-        b0 = hp(0.06, sx * 0.13, -0.04)
-        cone(w, b0, b0 + side * sx * 0.06 - fwd * 0.12 - up * 0.03, 0.045, C["fur2"], "head", sides=4, ref=fwd)
-        # Upper fangs.
-        f0 = hp(0.31, sx * 0.04, -0.034)
-        cone(w, f0, f0 - up * 0.045 + fwd * 0.005, 0.009, C["fang"], "head")
+        base = hp(0.0, sx * 0.105, 0.09)                                     # ears: laid back, ragged
+        cone(w, base, base + up * 0.085 - fwd * 0.13 + side * sx * 0.05, 0.055, C["black"], "head", sides=5, ref=fwd)
+        cone(w, base + side * sx * 0.02, base + up * 0.05 - fwd * 0.1 + side * sx * 0.08, 0.03, C["fur2"], "head",
+             sides=4, ref=fwd)
+        for d, z, ln in ((0.03, -0.03, 0.14), (0.08, -0.07, 0.11), (-0.03, 0.02, 0.11)):   # shaggy cheeks
+            b0 = hp(d, sx * 0.135, z)
+            cone(w, b0, b0 + side * sx * 0.07 - fwd * ln - up * 0.03, 0.04, shag[int(d * 100) % 3], "head", sides=4,
+                 ref=fwd)
+        for dd, dz in ((0.31, 0.045), (0.26, 0.028)):                       # fangs
+            f0 = hp(dd, sx * (0.04 if dd > 0.3 else 0.055), -0.034)
+            cone(w, f0, f0 - up * dz + fwd * 0.005, 0.009, C["fang"], "head")
 
     # Lower jaw (opens on its bone) with a tongue lolling out over the side.
-    jaw = [(0.05, 0.11, -0.075, -0.14), (0.13, 0.09, -0.066, -0.125), (0.21, 0.07, -0.05, -0.1),
-           (0.3, 0.058, -0.044, -0.082), (0.34, 0.032, -0.044, -0.064)]
-    jprof = [(-1, 1), (-0.5, 1.05), (0.5, 1.05), (1, 1), (0.85, 0), (0, -0.2), (-0.85, 0)]
-    jr = []
-    for d, hw, top, bot in jaw:
-        jr.append([hp(d, hw * px, top if pz >= 1 else (bot + (top - bot) * 0.5 if pz == 0 else bot))
-                   for px, pz in jprof])
-    B.loft(jr, "jaw", lambda i, j: C["gum"] if j == 1 else (C["black"] if (i + j) % 2 else C["fur"]),
-           cap0=C["fur"], cap1=C["black"])
+    jaw = resample([(0.05, 0.11, -0.075, -0.14), (0.13, 0.09, -0.066, -0.125), (0.21, 0.07, -0.05, -0.1),
+                    (0.3, 0.058, -0.044, -0.082), (0.34, 0.032, -0.044, -0.064)], 9)
+    jprof = [(-1, 1), (-0.5, 1.05), (0.5, 1.05), (1, 1), (0.92, 0.3), (0.6, -0.4), (0, -0.6), (-0.6, -0.4),
+             (-0.92, 0.3)]
+    jr = [[hp(d, hw * px, top if pz >= 1 else bot + (top - bot) * (pz + 0.6) / 1.6) for px, pz in jprof]
+          for d, hw, top, bot in jaw]
+    sj = surf(LAYOUT["jaw"], jr)
+    B.loft_tex(jr, "jaw", sj, cap0=C["fur"], cap1=C["black"])
+    TK.fur(cv, sj.rect, C["black"], C["fur"], C["sheen"], seed=4, length=5, angle=0)
+    x0, y0, x1, y1 = sj.rect
+    cv.rect((x0, y0, x0 + (x1 - x0) * 0.34, y1), C["gum"])
     for sx in (1, -1):
-        f0 = hp(0.29, sx * 0.036, -0.042)
-        cone(w, f0, f0 + up * 0.036, 0.008, C["fang"], "jaw")
-    tpath = [hp(0.12, 0.0, -0.06), hp(0.22, 0.01, -0.055), hp(0.32, 0.03, -0.06), hp(0.39, 0.05, -0.1),
-             hp(0.42, 0.06, -0.16)]
+        for dd in (0.29, 0.24):
+            f0 = hp(dd, sx * (0.036 if dd > 0.25 else 0.05), -0.042)
+            cone(w, f0, f0 + up * 0.034, 0.008, C["fang"], "jaw")
+    tpath = resample([(0.12, 0.0, -0.06), (0.22, 0.01, -0.055), (0.32, 0.03, -0.06), (0.39, 0.05, -0.1),
+                      (0.42, 0.06, -0.16), (0.425, 0.062, -0.19)], 9)
     trs = []
-    for k, p in enumerate(tpath):
-        wd = (0.04, 0.042, 0.04, 0.034, 0.022)[k]
-        trs.append([p - side * wd, p + side * wd, p + side * wd + up * 0.012, p - side * wd + up * 0.012])
-    B.loft(trs, "jaw", lambda i, j: C["tongue"], cap0=C["tongue"], cap1=C["tongue"])
+    for k, (d, x, z) in enumerate(tpath):
+        p = hp(d, x, z)
+        wd = 0.042 * (1 - 0.5 * (k / (len(tpath) - 1)) ** 2)
+        trs.append([p - side * wd, p - side * wd * 0.4 + up * 0.006, p + side * wd * 0.4 + up * 0.006,
+                    p + side * wd, p + side * wd * 0.6 + up * 0.014, p - side * wd * 0.6 + up * 0.014])
+    stg = surf(LAYOUT["tongue"], trs)
+    B.loft_tex(trs, "jaw", stg, cap0=C["tongue"], cap1=C["tongue"])
+    tr_ = LAYOUT["tongue"]
+    cv.rect(tr_, C["tongue"])
+    cv.line((tr_[0] + tr_[2]) / 2, tr_[1], (tr_[0] + tr_[2]) / 2, tr_[3], 2, TK.mix(C["tongue"], (0, 0, 0), 0.3), 0.7)
+    cv.noise(tr_, 0.08, cell=2, seed=5)
 
     # -- legs -----------------------------------------------------------------------------------
-    for s in ("L", "R"):
-        sx = 1 if s == "L" else -1
+    for s_ in ("L", "R"):
+        sx = 1 if s_ == "L" else -1
         for fore in (True, False):
             if fore:
-                a, b, c, d = w.H(f"upperarm_{s}"), w.H(f"forearm_{s}"), w.H(f"hand_{s}"), w.T(f"hand_{s}")
+                a, b, c, d = w.H(f"upperarm_{s_}"), w.H(f"forearm_{s_}"), w.H(f"hand_{s_}"), w.T(f"hand_{s_}")
                 radii = [(0.13, 0.14), (0.12, 0.12), (0.09, 0.085), (0.078, 0.072), (0.062, 0.06),
                          (0.055, 0.055), (0.05, 0.052)]
-                tag = f"fleg_{s}"
+                tag, rect = f"fleg_{s_}", LAYOUT["fleg"]
             else:
-                a, b, c, d = w.H(f"thigh_{s}"), w.H(f"shin_{s}"), w.H(f"foot_{s}"), w.T(f"foot_{s}")
+                a, b, c, d = w.H(f"thigh_{s_}"), w.H(f"shin_{s_}"), w.H(f"foot_{s_}"), w.T(f"foot_{s_}")
                 radii = [(0.165, 0.155), (0.155, 0.145), (0.1, 0.095), (0.082, 0.076), (0.06, 0.058),
                          (0.054, 0.054), (0.05, 0.052)]
-                tag = f"hleg_{s}"
+                tag, rect = f"hleg_{s_}", LAYOUT["hleg"]
             pts = [a + Vector((0, 0, 0.08)), a + (b - a) * 0.45, b + (a - b) * 0.08, b + (c - b) * 0.35,
                    b + (c - b) * 0.8, c, c + (d - c) * 0.4]
-            tans = WW.tangents(pts)
+            path = resample([(p, ru, rw) for p, (ru, rw) in zip(pts, radii)], 13)
             rings = []
-            for i, (p, (ru, rw), t) in enumerate(zip(pts, radii, tans)):
-                r = tube_ring(p, t, Vector((sx, 0, 0)), ru, rw, 8)
-                if i in (1, 3):                      # feathering on the backs of the legs
-                    r = [p + (q - p) * (1.2 if j in (3, 4, 5) else 1.0) for j, q in enumerate(r)]
+            for i, ((p, ru, rw), t) in enumerate(zip(path, WW.tangents([q[0] for q in path]))):
+                r = tube_ring(p, t, Vector((sx, 0, 0)), ru, rw, 14)
+                if i in (2, 4, 6):                       # feathering on the backs of the legs
+                    r = [p + (q - p) * (1.22 if j in (6, 7, 8) else 1.0) for j, q in enumerate(r)]
                 rings.append(r)
-            B.loft(rings, tag, lambda i, j: shaggy(i, j, 8))
-            # Paw: on the ground, toes forward, dark claws.
+            sl = surf(rect, rings, seam=0.5)
+            B.loft_tex(rings, tag, sl)
+            for t in (0.3, 0.6):                         # shaggy tufts behind the legs
+                p0 = path[int(t * (len(path) - 1))][0]
+                tuft(w, p0 + Vector((0, 0.06, 0)), (sx * 0.3, 1, -0.3), 0.08, 0.04, C["black"], tag, back=(0, 0.02, -0.03))
             foot = Vector((d.x, d.y, 0))
-            paw = [(0.03, 0.065, 0.08), (-0.03, 0.07, 0.068), (-0.1, 0.065, 0.045), (-0.135, 0.04, 0.026)]
+            paw = resample([(0.03, 0.065, 0.08), (-0.03, 0.07, 0.068), (-0.1, 0.065, 0.045), (-0.135, 0.04, 0.026)], 6)
             prs = []
             for dy, wd, h in paw:
                 cc = foot + Vector((0, dy, 0))
-                prs.append([cc + Vector(q) for q in ((wd, 0, 0), (wd, 0, h * 0.6), (wd * 0.6, 0, h),
+                prs.append([cc + Vector(q) for q in ((wd, 0, 0), (wd, 0, h * 0.6), (wd * 0.6, 0, h), (0, 0, h * 1.05),
                                                      (-wd * 0.6, 0, h), (-wd, 0, h * 0.6), (-wd, 0, 0))])
-            B.loft(prs, f"paw_{s}{'f' if fore else 'h'}", lambda i, j: C["fur2"] if j in (2, 3) else C["black"],
-                   cap0=C["black"], cap1=C["black"])
+            sp = surf(LAYOUT["paw"], prs)
+            pt = f"paw_{s_}{'f' if fore else 'h'}"
+            B.loft_tex(prs, pt, sp, cap0=C["black"], cap1=C["black"])
             for k in range(4):
                 b0 = foot + Vector((-0.045 + 0.03 * k, -0.125, 0.012))
-                cone(w, b0, b0 + Vector((0, -0.04, -0.012)), 0.009, C["claw"],
-                     f"paw_{s}{'f' if fore else 'h'}")
+                cone(w, b0, b0 + Vector((0, -0.04, -0.012)), 0.009, C["claw"], pt)
+    for key, seed in (("fleg", 6), ("hleg", 7)):
+        TK.fur(cv, LAYOUT[key], C["fur"], C["black"], C["sheen"], seed=seed, length=9)
+    cv.rect(LAYOUT["paw"], C["black"])
+    cv.strokes(LAYOUT["paw"], 100, 5, 1.2, (C["fur2"],), alpha=0.6, seed=8, angle=0)
 
     # -- tail: long, shaggy, hanging --------------------------------------------------------------
     tp = [w.H("tail_1") + Vector((0, -0.05, 0)), w.H("tail_1"), w.H("tail_2"), w.H("tail_3"),
           (w.H("tail_3") + w.T("tail_3")) / 2, w.T("tail_3")]
     trad = [0.06, 0.06, 0.075, 0.08, 0.065, 0.015]
+    tl = resample([(p, r) for p, r in zip(tp, trad)], 12)
     trs = []
-    for i, (p, r, t) in enumerate(zip(tp, trad, WW.tangents(tp))):
-        ring = tube_ring(p, t, Vector((0, 0, 1)), r, r, 8)
-        if 2 <= i <= 4:
-            ring = [p + (q - p) * (1.25 if j % 2 else 0.9) for j, q in enumerate(ring)]
+    for i, ((p, r), t) in enumerate(zip(tl, WW.tangents([q[0] for q in tl]))):
+        ring = tube_ring(p, t, Vector((0, 0, 1)), r, r, 14)
+        if 3 <= i <= 10:
+            ring = [p + (q - p) * (1.28 if (j + i) % 2 else 0.9) for j, q in enumerate(ring)]
         trs.append(ring)
-    B.loft(trs, "tail", lambda i, j: C["fur2"] if j % 3 == 0 else C["black"], cap1=C["fur"])
+    st = surf(LAYOUT["tail"], trs)
+    B.loft_tex(trs, "tail", st, cap1=C["fur"])
+    TK.fur(cv, st.rect, C["fur"], C["black"], C["sheen"], seed=9, length=12)
 
-    # -- swirls of darkness: three ribbons coiling round the hound, each on its own bone ----------
-    def ribbon(bone, turns0, sweep, radius, z0, z1, width, cols, wobble):
-        n = 14
+    # -- swirls of darkness: ribbons coiling round the hound, each on its own bone -----------------
+    wr = LAYOUT["wisp"]
+    cv.rect(wr, C["dark1"])
+    cv.strokes(wr, 900, 26, 2.2, (C["dark2"], C["dark3"], C["dark1"], (0.02, 0.01, 0.03)), angle=90, jitter=4,
+               alpha=0.7, seed=10)
+    cv.noise(wr, 0.15, cell=6, seed=11)
+
+    def ribbon(bone, turns0, sweep, radius, z0, z1, width, wobble, slot):
+        n = 22
         rings = []
         for k in range(n):
             u = k / (n - 1)
@@ -254,18 +298,26 @@ def build_body(w):
             r = radius * (1 + wobble * math.sin(3 * a))
             p = Vector((math.cos(a) * r, math.sin(a) * r * 1.15, z0 + (z1 - z0) * u))
             tang = Vector((-math.sin(a), math.cos(a) * 1.15, (z1 - z0) / max(sweep * r, 1e-3))).normalized()
-            # Tapering at both ends and puffing in and out along the way, like smoke; twisting a little.
-            wdt = width * math.sin(math.pi * (0.08 + 0.84 * u)) * (0.75 + 0.35 * math.sin(7 * u + turns0))
+            wdt = width * math.sin(math.pi * (0.05 + 0.9 * u)) * (0.75 + 0.35 * math.sin(7 * u + turns0))
             out = Vector((math.cos(a), math.sin(a), 0))
             upv = tang.cross(out).normalized()
             tw = 0.5 * math.sin(4 * u + turns0)
             upv, out = (upv * math.cos(tw) + out * math.sin(tw)), (out * math.cos(tw) - upv * math.sin(tw))
-            rings.append([p - upv * wdt, p + upv * wdt, p + upv * wdt + out * 0.016, p - upv * wdt + out * 0.016])
-        B.loft(rings, bone, lambda i, j: cols[(i + j) % len(cols)], cap0=cols[0], cap1=cols[0])
+            rings.append([p - upv * wdt, p - upv * wdt * 0.3 + out * 0.012, p + upv * wdt * 0.3 + out * 0.012,
+                          p + upv * wdt, p + upv * wdt * 0.3 - out * 0.008, p - upv * wdt * 0.3 - out * 0.008])
+        x0, y0, x1, y1 = wr
+        third = (x1 - x0) / 3
+        sw = TK.Surface((x0 + slot * third, y0, x0 + (slot + 1) * third, y1), [j / 6 for j in range(6)],
+                        TK.ring_vs(rings, True))
+        B.loft_tex(rings, bone, sw, cap0=C["dark1"], cap1=C["dark1"])
 
-    ribbon("wisp_1", 0.0, 4.4, 0.8, 0.1, 0.95, 0.15, (C["dark1"], C["dark2"], C["dark3"]), 0.08)
-    ribbon("wisp_2", 2.1, 3.8, 0.92, 0.85, 0.18, 0.12, (C["dark2"], C["dark1"]), 0.1)
-    ribbon("wisp_3", 4.0, 3.2, 0.68, 0.38, 1.25, 0.1, (C["dark3"], C["dark1"], C["dark2"]), 0.06)
+    ribbon("wisp_1", 0.0, 4.4, 0.8, 0.1, 0.95, 0.15, 0.08, 0)
+    ribbon("wisp_2", 2.1, 3.8, 0.92, 0.85, 0.18, 0.12, 0.1, 1)
+    ribbon("wisp_3", 4.0, 3.2, 0.68, 0.38, 1.25, 0.1, 0.06, 2)
+    # thinner, fainter tendrils riding the same bones
+    ribbon("wisp_1", 3.0, 2.6, 1.02, 0.55, 0.05, 0.06, 0.12, 2)
+    ribbon("wisp_2", 5.2, 2.8, 0.6, 0.2, 1.1, 0.055, 0.1, 0)
+    ribbon("wisp_3", 1.0, 2.4, 0.86, 1.15, 0.45, 0.05, 0.08, 1)
     return w
 
 
@@ -305,7 +357,7 @@ def build(blend=BLEND, glb=GLB):
     add_wisp_bones(rig)
     coll = rig.users_collection[0]
     w = build_body(WW.Beast(rig))
-    body = K.make_mesh(w.f, coll)
+    body = TK.make_textured_mesh(w.B, coll, 1.0, "barghest_colour", w.f.cv)
     glow = bpy.data.materials.new("eyes_glow")
     bsdf = next(n for n in glow.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Base Color"].default_value = (*EYE, 1)
