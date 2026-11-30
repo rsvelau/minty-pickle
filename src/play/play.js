@@ -305,7 +305,7 @@ export function createPlay({
     figures.forEach((f, k) => {
       const ch = characters.forSeat(k);   // who this player is (the manifest's seats); none: the code-built figure
       if (!ch) return;
-      if (characters.seatName(k)) relabel(f, PLAYERS[k], characters.seatName(k));   // their name on the tag
+      if (characters.seatName(k)) relabel(f, PLAYERS[k], characters.seatName(k));   // their name on the tag (as in the game's state)
       // The flashlight's lens and beam move to the left-hand socket (Y axis points along the torch).
       const { lensMat, beamMat } = f.fig.userData;
       const hand = ch.socket('socket_hand_L');
@@ -1518,6 +1518,7 @@ export function createPlay({
       followStreets: view.followStreets,
       seed: (Math.random() * 2 ** 32) >>> 0,
       scout: true,            // Scouting first (if the setting is on)
+      names: PLAYERS.map((_, k) => characters.seatName(k)),   // who each seat is (models/manifest.json): Mikey...
     });
   }
   // Saved games: the full rules state out, and back in.

@@ -187,3 +187,10 @@ test('the local session used by the app wraps the same rules', () => {
   assert.ok(s.dispatch({ type: 'roll', seat: 0 }).ok);
   assert.ok(seen.includes('start') && seen.includes('rolled'));
 });
+
+test('players take the names they are given (the characters), else P1-P4', () => {
+  const board = createBoard(town());
+  const { state } = newGame(board, { seed: 3, config: { players: 4 }, names: ['Mikey', 'Dylan', null, 'Susan'] });
+  assert.deepEqual(state.players.map((p) => p.name), ['Mikey', 'Dylan', 'P3', 'Susan']);
+  assert.deepEqual(newGame(board, { seed: 3, config: { players: 2 } }).state.players.map((p) => p.name), ['P1', 'P2']);
+});

@@ -193,7 +193,7 @@ export function newGame(board, setup = {}) {
     followStreets: setup.followStreets ?? true,
     rng: (setup.seed ?? Date.now()) >>> 0,
     players: SEATS.slice(0, config.players).map((s, seat) => ({
-      seat, name: s.name, colour: s.colour,
+      seat, name: String(setup.names?.[seat] || s.name).slice(0, 16), colour: s.colour,   // the character's name (Mikey...), else P1
       bot: seat >= config.players - Math.max(0, Math.min(config.players - 1, config.bots | 0)),   // played by a bot (at least one seat is yours)
       pos: start, prev: -1,
       white: 0,                                 // white dice in reserve (unrolled)
