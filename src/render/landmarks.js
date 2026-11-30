@@ -263,7 +263,8 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     const sign = plane(signTex('LAUNDROMAT', { fg: '#e8ffe8', glowCol: '#80ff90', font: '700 70px system-ui' }), bw * 0.6, 0.8, { flick: true });
     sign.position.set(0, m(3.0), m(-d * 0.05 + bd / 2 + 0.16));
     g.add(sign);
-    ticks.push((t) => { slot.rotation.z = t * 4; front.material.opacity = Math.sin(t * 50) > 0.9 ? 0.2 : 0.45; });
+    // A tired fluorescent tube: steady, with a brief stutter every few seconds (not a constant strobe).
+    ticks.push((t) => { slot.rotation.z = t * 4; front.material.opacity = Math.sin(t * 0.9) > 0.96 && Math.sin(t * 37) > 0.2 ? 0.25 : 0.45; });
     return { g, ticks };
   };
 

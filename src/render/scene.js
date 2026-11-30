@@ -59,7 +59,10 @@ export function init() {
   FOG = new THREE.Fog(SKY, 38, 95);
   scene.fog = FOG;
 
-  camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1500);
+  // Near 0.3 (not 0.1): depth precision goes mostly to what's nearest the camera, and the camera never comes
+  // closer than controls.minDistance (1.5) anyway; at 0.1, phones with coarser depth buffers made door
+  // thresholds and frames flicker against the floor and walls behind them.
+  camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.3, 1500);
 
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -267,10 +270,14 @@ export function init() {
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vWallCol * wallTint(vWallP, vWallTex);');
   };
   wallMat.customProgramCacheKey = () => 'walls-textured';
-  doorMat = new THREE.MeshLambertMaterial({ color: '#d08a40', emissive: '#5a3414' });
+  // Door leaves, thresholds and frames (and the lock plates and floor arrows drawn with them) sit on or in
+  // walls and floors, sometimes only a few centimetres off: drawn pulled a hair toward the camera, so they
+  // always win against the surface behind them instead of flickering (as the landmarks' decals do).
+  const AHEAD = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
+  doorMat = new THREE.MeshLambertMaterial({ color: '#d08a40', emissive: '#5a3414', ...AHEAD });
   // Storefront windows: painted frames (instance colour), and glass that is
   // dark, or glows warm when light reaches either side.
-  frameMat = new THREE.MeshLambertMaterial({ color: '#ffffff' });
+  frameMat = new THREE.MeshLambertMaterial({ color: '#ffffff', ...AHEAD });
   glassDarkMat = new THREE.MeshLambertMaterial({ color: '#2b3c46', transparent: true, opacity: 0.6, depthWrite: false });
   glassLitMat = new THREE.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0.78, depthWrite: false });
   flickerize(glassLitMat);

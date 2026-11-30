@@ -634,7 +634,7 @@ export function refreshPropsAndWalls() {
     tmpMatrix.compose(
       tmpPos.set(hx + dir.x * DOOR_W / 2, FLOOR_H + EY, hz + dir.z * DOOR_W / 2),
       tmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, angle),
-      tmpScale.set(DOOR_W, leafH, 0.05),
+      tmpScale.set(DOOR_W, leafH, WALL_T * 0.7),   // thinner than the wall: a shut leaf never shares its faces
     );
     if (unlockedDoor) {
       // Unlocked: the leaf is drawn in pale green (frames mesh takes a colour).
