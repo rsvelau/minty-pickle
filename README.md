@@ -69,7 +69,14 @@ stars fade out on the way down.
   the night**, with the rounds played and how many fell) and asks **Play another round?**: a fresh night on the
   same map with the same investigators, bots and monster setting, or **Look at the board**, or **Quit to title**.
   Looking at the board, a **Game over · Results & new game** pill at the top brings the window back.
-- **Extras**: the **Card viewer** and the **Map editor**.
+- **Extras**: **Characters**, the **Card viewer** and the **Map editor**.
+  - **Characters** (play/characterViewer.js; data in game/cards/characters.js): the collectable investigators.
+    Each has a grade in seven stats (Fighting, Marksmanship, Arcane, Alchemy, Engineering, Sleuthing, Speed),
+    from E (worst) through D, C, B, A, S to SS (best); the overall grade is their average. Built for a long list:
+    search, sort by name / overall / any stat, compact tiles; the picked one shows in full with their figure
+    turning on a stand (render/characterPreview.js, the game's models). Adding a character is one entry in
+    the data file (`model`: their id in public/models/manifest.json, if they have a figure). Mikey, Dylan,
+    Monica and Susan have random grades with C at the top and D on average.
   - **Card viewer** (play/cardViewer.js): every card in the game by deck (Equipment, Monsters, Events,
     Mindsets, Obolcraft, Evidence), as tiles; tap one to see it in full above them. Evidence cards say which
     monsters leave them.
