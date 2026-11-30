@@ -172,6 +172,7 @@ Title → **Extras → Map editor** → File → **Stress test**:
 
 | Date | Asset | Triangles | Close-up headroom | Whole board headroom | Notes |
 |---|---|---|---|---|---|
+| 2026-11-30 | **Figures**: 12 animated (Mikey, Dylan, Monica, Susan, Werewolf, Barghest, twice each) walking on Hawthorn Bend, Medium, midnight, Android phone | ~2,000 each | ≥ 2.0× (60 fps, slowest 10% 59) | ≥ 1.9× (60 fps, slowest 10% 57) | **Pass.** Against no figures: close-up frame cost 17.1 → 30.4 ms (slowest 10% 20.8 → 33.9), draw calls 208 → 444. Most of that is the shadow map redrawn every frame while figures move (a plain shadow-redraw frame was already 26.2 ms), so the figures themselves add ~4 ms. The 6-figure run wasn't measured (12 passes). |
 | 2026-11-24 | Forest (blocked), code-built | 872 per space | ≥ 1.9× (35 × 35) | 1.4× (35 × 35) | board 1.22M, over the 1.1M map budget when it fills a whole map |
 | 2026-11-24 | Hawthorn Bend (map) | 0.24M on the board | ≥ 1.9× | ≥ 1.9× | reference map |
 | 2026-11-29 | Grunge investigator (`investigators/grunge.glb`) | 2,096 (budget 2,500) | not measured yet | not measured yet | 304 KB with 15 test clips (budget 350 KB); body casts, no shadow stand-in; stress test on the phone once the game loads it |
