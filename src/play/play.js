@@ -21,6 +21,7 @@ import {
   DIRS, startMinutes as rulesStartMinutes, clockMinutes as rulesClockMinutes, isMidnight, defaultConfig, sacrificeSeat, OBOLS,
 } from '../game/rules.js';
 import { createBoard } from '../game/board.js';
+import { edgeKey } from '../core/state.js';
 import { createLocalSession } from '../game/session.js';
 import { createDiscoveries, PAINT } from '../render/discoveries.js';
 import { createMonsterModels } from '../render/monsterModels.js';
@@ -528,6 +529,28 @@ export function createPlay({
     const { x, y } = grid.coords(i);
     const p = cellToWorld(x, y);
     return new THREE.Vector3(p.x, cellTop(i), p.z);
+  }
+  // A step through a door (or a wall's opening): the middle of the edge between the two cells, where the path
+  // must pass; null for open ground or a diagonal step (no single edge).
+  function doorwayOf(from, to) {
+    const a = grid.coords(from), b = grid.coords(to);
+    const dx = b.x - a.x, dy = b.y - a.y;
+    if (Math.abs(dx) + Math.abs(dy) !== 1) return null;
+    const k = dx ? edgeKey('v', dx > 0 ? a.x + 1 : a.x, a.y) : edgeKey('h', a.x, dy > 0 ? a.y + 1 : a.y);
+    if (!grid.edgeAt(k)) return null;
+    return centreOf(from).lerp(centreOf(to), 0.5);
+  }
+  // A smooth curve from p0 to p1 that passes through the doorway d at its midpoint (a quadratic Bézier whose
+  // control point is set so the curve meets d at t = 0.5), and its direction at t.
+  const _c = new THREE.Vector3();
+  const doorControl = (p0, d, p1) => _c.copy(d).multiplyScalar(2).addScaledVector(p0, -0.5).addScaledVector(p1, -0.5);
+  function throughDoor(p0, d, p1, t) {
+    const c = doorControl(p0, d, p1), u = 1 - t;
+    return new THREE.Vector3().addScaledVector(p0, u * u).addScaledVector(c, 2 * u * t).addScaledVector(p1, t * t);
+  }
+  function throughDoorHeading(p0, d, p1, t) {
+    const c = doorControl(p0, d, p1);
+    return new THREE.Vector3().subVectors(c, p0).multiplyScalar(2 * (1 - t)).addScaledVector(new THREE.Vector3().subVectors(p1, c), 2 * t);
   }
   const running = (a) => !!(a && (a.anim || a.queue.length));
   const inBoard = (i) => i >= 0 && i < grid.cells.length;
@@ -1625,12 +1648,23 @@ export function createPlay({
       const an = a.anim;
       if (!an) return;
       an.t = an.jump ? 1 : Math.min(1, an.t + dt / stepTime);   // through a passage or mirror: there at once
-      a.at = standAt(k, an.from).lerp(standAt(k, an.to), an.t); // steady jog, no stop between cells
+      // Steady jog, no stop between cells. Each investigator stands off the cell's centre, so a straight line
+      // between their spots would cut through the wall beside a door: through a doorway the path curves
+      // through the door's middle instead (doorwayOf).
+      an.via ??= an.jump ? false : doorwayOf(an.from, an.to);
+      const p0 = standAt(k, an.from), p1 = standAt(k, an.to);
+      if (an.via) {
+        a.at = throughDoor(p0, an.via, p1, an.t);
+        const d = throughDoorHeading(p0, an.via, p1, an.t);
+        a.face = Math.atan2(d.x, d.z);
+      } else {
+        a.at = p0.lerp(p1, an.t);
+        const da = grid.coords(an.from), db = grid.coords(an.to);
+        a.face = Math.atan2(db.x - da.x, db.y - da.y);
+      }
       figures[k].fig.userData.phase += (METERS_PER_CELL * dt / stepTime) * STRIDES_PER_M * Math.PI * 2;
       const foot = Math.floor(figures[k].fig.userData.phase / Math.PI);   // a footfall every half stride
       if (foot !== a.foot && !an.jump) { a.foot = foot; sfx('footstep', { at: a.at }); }
-      const da = grid.coords(an.from), db = grid.coords(an.to);
-      a.face = Math.atan2(db.x - da.x, db.y - da.y);
       if (an.t >= 1) {
         a.anim = null;
         a.vis = an.to;
