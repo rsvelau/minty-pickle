@@ -340,7 +340,7 @@ export function applyAction(state, board, action) {
     // A win is final (the heirloom delivered mid-move used to let the move put play back on).
     if (state.ended) state.phase = 'over';
     // Markers in sight (sight.js): whoever ended up where (moved by a monster, a passage, the truck...).
-    if (r.ok) { const cells = teamLooks(state, board); if (cells.length) r.events.push({ type: 'sighted', seat: null, cells }); }
+    if (r.ok) { const cells = teamLooks(state, board, unlockedFn(state, board)); if (cells.length) r.events.push({ type: 'sighted', seat: null, cells }); }
     return r;
   } finally { board.grid.edgeOverride = null; }
 }
@@ -1160,7 +1160,7 @@ function takeStep(state, board, o, events) {
   if (cost === Infinity) log(state, `${who(state)} is caught in the brambles: that's all the movement for this turn.`);
   events.push({ type: 'step', seat: state.cur, from, to: o.i, ...(o.travel ? { teleport: true } : {}) });
   // What they can see from here (sight.js), as they pass through: shown when they get there.
-  const seen = lookAround(state, board, [o.i]);
+  const seen = lookAround(state, board, [o.i], unlockedFn(state, board));
   if (seen.length) events.push({ type: 'sighted', seat: state.cur, at: o.i, cells: seen });
   if (o.travel) afterTravel(state, board, pl, o, { log, randInt, state }, events);
   leftTruck(state, pl);   // walking off the truck's space: no longer aboard

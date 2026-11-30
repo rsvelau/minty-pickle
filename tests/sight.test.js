@@ -56,3 +56,16 @@ test('in a game: the start sees what it can; walking reveals; the switch; old sa
   const old = structuredClone(state); delete old.seenMarkers; delete old.markerSight;
   assert.equal(migrateState(old).markerSight, false, 'a game saved before: every marker stays shown');
 });
+
+test('a shut door blocks the view: locked (until a key opens it), nailed shut; an open one does not', () => {
+  const g = lot();
+  g.setEdge('v', 6, 3, 'lockedDoor');
+  const a = g.index(5, 3), b = g.index(10, 3);
+  assert.ok(!canSee(g, a, b), 'a locked door is shut');
+  assert.ok(canSee(g, a, b, (k) => k === 'v6,3'), 'a key has opened it');
+  g.setEdge('v', 6, 3, 'door');
+  assert.ok(canSee(g, a, b), 'a plain door stands open');
+  g.edgeOverride = (k, t) => (k === 'v6,3' ? 'wall' : t);   // nailed shut by an event (rules set this while they run)
+  assert.ok(!canSee(g, a, b), 'nailed shut');
+  g.edgeOverride = null;
+});
