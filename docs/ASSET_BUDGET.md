@@ -108,9 +108,16 @@ figures themselves cost ~4 ms a frame, the rest being the shadow map redrawn whi
 models don't change). Twelve figures at ~2,000 triangles draw what six at ~4,000 would, with more draw calls, so
 twice the detail is already measured as safe on that phone; the investigator limit rises to 5,000 (with a
 stand-in for the shadow above 2,500, so the shadow redraw stays as cheap). The monsters were already allowed
-6,000 and used under a third of it. **Still to measure:** *Four times as many* (24 figures, the stand-in for
-4× detail) and the same runs at **Low** quality, the weaker phones' setting; log them below. Raise the limits
-again only on those numbers.
+6,000 and used under a third of it.
+
+**Measured with the textured figures at the new limits (2026-11-30).** The real game load, the four
+~4,500-triangle investigators and both ~5,900-triangle monsters, and four times that (24 figures, ~120k
+triangles of figures), both held 60 fps (slowest 10%: 58–59) on the reference phone at Medium, at least 1.9×
+the 30 fps budget. The six figures cost ~7 ms of frame time over a plain shadow-redraw frame; each further
+figure ~0.25 ms. **The limits stand.** What binds first now is file size (~80 bytes per flat-shaded triangle:
+the investigators sit at 413–434 KB of 450), not the phone. Low quality wasn't measured: it turns shadows off,
+the largest part of the figures' cost, so it can only be cheaper. (The frame-cost column, which waits for the
+GPU every frame and errs high, put 24 figures' slowest 10% at 42 ms; the frame rate never dropped below 57.)
 
 Why these numbers: 2,000 a space is what one tile filling a close-up can cost (a close-up takes in a few
 hundred to ~1,000 spaces), and maps mix heavy and light tiles, so the per-map limit is what really binds.
@@ -191,12 +198,13 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-11-30 | **Figures** (the untextured ~2,000-triangle versions): 12 animated (Mikey, Dylan, Monica, Susan, Werewolf, Barghest, twice each) walking on Hawthorn Bend, Medium, midnight, Android phone | ~2,000 each | ≥ 2.0× (60 fps, slowest 10% 59) | ≥ 1.9× (60 fps, slowest 10% 57) | **Pass.** Against no figures: close-up frame cost 17.1 → 30.4 ms (slowest 10% 20.8 → 33.9), draw calls 208 → 444. Most of that is the shadow map redrawn every frame while figures move (a plain shadow-redraw frame was already 26.2 ms), so the figures themselves add ~4 ms. The 6-figure run wasn't measured (12 passes). |
 | 2026-11-24 | Forest (blocked), code-built | 872 per space | ≥ 1.9× (35 × 35) | 1.4× (35 × 35) | board 1.22M, over the 1.1M map budget when it fills a whole map |
 | 2026-11-24 | Hawthorn Bend (map) | 0.24M on the board | ≥ 1.9× | ≥ 1.9× | reference map |
-| 2026-11-30 | Mikey (`investigators/grunge.glb`), textured | 4,550 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 434 KB (budget 450); 512 px colour texture; replaced the 2026-11-29 untextured 2,096 |
-| 2026-11-30 | Dylan (`investigators/dylan.glb`), textured | 4,382 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 413 KB (budget 450); 512 px colour texture |
-| 2026-11-30 | Monica (`investigators/monica.glb`), textured | 4,704 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 427 KB (budget 450); 512 px colour texture |
-| 2026-11-30 | Susan (`investigators/susan.glb`), textured | 4,517 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 427 KB (budget 450); 512 px colour texture |
-| 2026-11-30 | Werewolf (`monsters/werewolf.glb`), textured | 5,876 (budget 6,000) + shadow 276 | not measured yet | not measured yet | 546 KB with 9 clips, 30 bones (budget 600); 512 px colour texture + glowing eyes |
-| 2026-11-30 | Barghest (`monsters/barghest.glb`), textured | 5,976 (budget 6,000) + shadow 252 | not measured yet | not measured yet | 467 KB with 8 clips, 27 bones (budget 600); 512 px colour texture + glowing eyes; the darkness doesn't cast |
+| 2026-11-30 | Mikey (`investigators/grunge.glb`), textured | 4,550 (budget 5,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 434 KB (budget 450); 512 px colour texture; replaced the 2026-11-29 untextured 2,096 |
+| 2026-11-30 | Dylan (`investigators/dylan.glb`), textured | 4,382 (budget 5,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 413 KB (budget 450); 512 px colour texture |
+| 2026-11-30 | Monica (`investigators/monica.glb`), textured | 4,704 (budget 5,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 427 KB (budget 450); 512 px colour texture |
+| 2026-11-30 | Susan (`investigators/susan.glb`), textured | 4,517 (budget 5,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 427 KB (budget 450); 512 px colour texture |
+| 2026-11-30 | Werewolf (`monsters/werewolf.glb`), textured | 5,876 (budget 6,000) + shadow 276 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 546 KB with 9 clips, 30 bones (budget 600); 512 px colour texture + glowing eyes |
+| 2026-11-30 | Barghest (`monsters/barghest.glb`), textured | 5,976 (budget 6,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 467 KB with 8 clips, 27 bones (budget 600); 512 px colour texture + glowing eyes; the darkness doesn't cast |
+| 2026-11-30 | **Figures, textured at the new limits**: the 6 (Mikey, Dylan, Monica, Susan, Werewolf, Barghest) and 24 (four of each) walking on Hawthorn Bend, Medium, midnight, Android phone | 4,382–5,976 each (~33k for the 6) | 6: ≥ 2.0× (60 fps, slowest 10% 59); 24: ≥ 1.9× (60, 58) | 6: ≥ 1.9× (60, 58); 24: ≥ 1.9× (60, 57) | **Pass.** Close-up against no figures: frame cost 17.0 → 30.8 ms with 6 (slowest 10% 20.9 → 35.6) → 35.2 ms with 24 (41.9); draw calls 198 → 432 → 492. A plain shadow-redraw frame was 23.6 ms, so the 6 add ~7 ms, each further figure ~0.25 ms. Low quality not measured (no shadows there, so cheaper). |
 
 ## Later, if needed
 
