@@ -33,3 +33,21 @@ test('every sound the game plays has a placeholder (no typos)', async () => {
   assert.ok(used.size > 25, `found ${used.size} sounds in use`);
   for (const name of used) assert.ok(SOUNDS[name], `no sound named ${name}`);
 });
+
+test('the placeholder rain and wind: soft, no clipping, a seamless loop of many small taps', async () => {
+  const { rainLoop, pinkNoise, seeded } = await import('../src/app/ambienceSynth.js');
+  const sr = 22050;
+  const [l, r] = rainLoop(sr, 3, { rand: seeded(7) });
+  assert.equal(l.length, sr * 3);
+  const rms = (a) => Math.sqrt(a.reduce((s, x) => s + x * x, 0) / a.length);
+  for (const ch of [l, r]) {
+    assert.ok(ch.every(Number.isFinite));
+    assert.ok(Math.max(...ch.map(Math.abs)) <= 0.6 + 1e-6);
+    assert.ok(rms(ch) > 0.01 && rms(ch) < 0.2, `rain rms ${rms(ch)}`);
+  }
+  assert.notDeepEqual(l.slice(0, 100), r.slice(0, 100), 'each side its own drops');
+  // Softer than white noise: most of its energy is low (a first difference keeps only the top).
+  const p = pinkNoise(sr, seeded(3));
+  const diff = p.slice(1).map((x, i) => x - p[i]);
+  assert.ok(rms(diff) < rms(p), 'pink noise is darker than white (white: about 1.4×)');
+});

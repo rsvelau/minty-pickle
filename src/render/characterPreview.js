@@ -1,7 +1,10 @@
 // A character's figure turning slowly on a little stand (Extras → Characters).
 //
-// One small renderer of its own, made the first time it's needed and kept: its canvas is moved into
-// whichever page shows it, and it only draws while that canvas is on the page. Figures come from the
+// One small renderer of its own, made the first time it's needed and kept. It draws off the page and
+// each frame is copied onto a plain 2D canvas, which is what the page shows (moved into whichever page
+// shows it; it only draws while that canvas is on the page). The copy is there because some phone
+// browsers displayed the WebGL canvas itself slid up inside its box; a 2D canvas is placed like any
+// image. Triple-tap the figure for a line of numbers about its sizes (for reporting a problem). Figures come from the
 // same models as the game (public/models/manifest.json, via render/characters.js), loaded once.
 import * as THREE from 'three';
 import { createCharacters } from './characters.js';
@@ -9,9 +12,11 @@ import { createCharacters } from './characters.js';
 let preview = null;
 
 function build() {
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement('canvas');   // the one on the page
   canvas.className = 'chv-canvas';
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const ctx = canvas.getContext('2d');
+  const glCanvas = document.createElement('canvas'); // the renderer's, never on the page
+  const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
@@ -68,17 +73,39 @@ function build() {
     camera.near = dist / 50; camera.far = dist * 10;
     camera.lookAt(0, aimY, 0);
     camera.updateProjectionMatrix();
+    Object.assign(fitInfo, { h, aim: aimY });
     if (typeof window !== 'undefined') window.__chvFit = { h, feet: box.min.y };
   }
 
+  let size = '';
   const fit = () => {
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
-    if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) {
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-    }
+    if (size === `${w}x${h}`) return;
+    size = `${w}x${h}`;
+    renderer.setSize(w, h, false);
+    canvas.width = glCanvas.width;
+    canvas.height = glCanvas.height;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
   };
+  // Triple-tap: the numbers behind the picture.
+  let taps = [], debug = null;
+  canvas.addEventListener('pointerup', () => {
+    const now = performance.now();
+    taps = [...taps.filter((t) => now - t < 600), now];
+    if (taps.length < 3) return;
+    taps = [];
+    if (debug) { debug.remove(); debug = null; return; }
+    debug = document.createElement('div');
+    debug.className = 'chv-debug';
+    canvas.after(debug);
+  });
+  const debugText = () => {
+    const r = canvas.getBoundingClientRect(), p = canvas.parentElement?.getBoundingClientRect();
+    return `css ${canvas.clientWidth}×${canvas.clientHeight} · px ${canvas.width}×${canvas.height} · gl ${glCanvas.width}×${glCanvas.height} · dpr ${devicePixelRatio.toFixed(2)}` +
+      ` · top ${p ? Math.round(r.top - p.top) : '?'} · h ${fitInfo.h?.toFixed(3)} · aim ${fitInfo.aim?.toFixed(3)} · cam ${camera.position.y.toFixed(3)}/${camera.position.z.toFixed(3)}`;
+  };
+  const fitInfo = {};
   const frame = () => {
     raf = 0;
     if (!canvas.isConnected) { clock.stop(); return; }   // left the page: stop until shown again
@@ -88,6 +115,9 @@ function build() {
     current?.update(dt);
     if (current && refit > 0 && --refit % 15 === 0) place(current);
     renderer.render(scene, camera);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(glCanvas, 0, 0, canvas.width, canvas.height);
+    if (debug) debug.textContent = debugText();
     raf = requestAnimationFrame(frame);
   };
   const run = () => { if (!raf) { clock.start(); raf = requestAnimationFrame(frame); } };

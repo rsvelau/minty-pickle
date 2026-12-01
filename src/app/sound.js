@@ -6,8 +6,9 @@
 //   2. otherwise its code-made placeholder below (Web Audio oscillators and noise: no files at all).
 // So a real sound replaces a placeholder by adding a file and one line to the manifest; no code changes.
 //
-// Ambience (the night): layers that loop for as long as the game or the title is up: wind, rain, the
-// crickets before midnight, a low drone and far thunder after it. setAmbience({ on, dread }) moves
+// Ambience (the night): layers that loop for as long as the game or the title is up: wind gusting
+// through the trees and rain pattering on the asphalt (src/app/ambienceSynth.js), the crickets before
+// midnight, a low drone and far thunder after it. The title has only the wind and the rain. setAmbience({ on, dread }) moves
 // between them (dread: 0 before midnight, 1 after: src/app/loop.js). Each layer can also be a looping
 // recording (manifest names amb-wind, amb-rain, amb-crickets, amb-drone).
 //
@@ -16,6 +17,7 @@
 // Phones only allow sound after a tap: nothing is created until the first tap or key.
 //
 // Docs: docs/SOUND.md (every name, when it plays, and how to make and add the real files).
+import { pinkNoise, rainLoop } from './ambienceSynth.js';
 
 const SETTINGS_KEY = 'minty-pickle.sound';
 export const soundSettings = { volume: 0.8, muted: false, ambience: true };
@@ -227,15 +229,17 @@ if (typeof window !== 'undefined') {
 // manifest (amb-wind...) loops its recording instead of the placeholder.
 const ambience = (() => {
   const layers = {};    // name -> { gain, nodes: [], recorded }
-  let state = { on: false, dread: 0 };
-  let thunderAt = 0, chirpAt = 0, timer = null;
+  let state = { on: false, dread: 0, title: false };
+  let thunderAt = 0, chirpAt = 0, gustAt = 0, timer = null;
+  let wind = null;      // the live wind's nodes (placeholder): { body, whoosh, bodyGain, whooshGain, leavesGain }
   const level = (name) => {
-    const { on, dread } = state;
+    const { on, dread, title } = state;
     if (!on) return 0;
+    if (title) return { 'amb-wind': 0.6, 'amb-rain': 0.55 }[name] ?? 0;   // the title: wind and rain only
     return {
-      'amb-wind': 0.35 + 0.35 * dread,
-      'amb-rain': 0.08 + 0.55 * dread,
-      'amb-crickets': 0.5 * (1 - dread),
+      'amb-wind': 0.45 + 0.3 * dread,
+      'amb-rain': 0.3 + 0.45 * dread,
+      'amb-crickets': 0.4 * (1 - dread),
       'amb-drone': 0.5 * dread,
     }[name] ?? 0;
   };
@@ -246,27 +250,37 @@ const ambience = (() => {
     layers[name] = { gain: g, nodes: [], recorded: false };
     return g;
   }
-  function loopNoise(out, { type, f, q = 0.7, gain = 1 }) {
-    const s = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
-    s.buffer = noise; s.loop = true;
-    flt.type = type; flt.frequency.value = f; flt.Q.value = q; g.gain.value = gain;
-    s.connect(flt).connect(g).connect(out); s.start(0, Math.random() * 2);
-    return { s, flt, g };
+  // A looping stereo buffer from sample arrays.
+  function loopBuffer(chans) {
+    const b = ctx.createBuffer(chans.length, chans[0].length, ctx.sampleRate);
+    chans.forEach((d, c) => b.copyToChannel(d, c));
+    return b;
   }
   function build() {
-    // Wind: low band-passed noise, its pitch and strength slowly wandering (two slow LFOs).
-    const wind = layer('amb-wind');
-    const w = loopNoise(wind, { type: 'bandpass', f: 380, q: 0.6, gain: 0.5 });
-    for (const [param, rate, depth] of [[w.flt.frequency, 0.07, 160], [w.g.gain, 0.11, 0.25]]) {
-      const lfo = ctx.createOscillator(), amt = ctx.createGain();
-      lfo.frequency.value = rate; amt.gain.value = depth;
-      lfo.connect(amt).connect(param); lfo.start();
-      layers['amb-wind'].nodes.push(lfo);
-    }
-    layers['amb-wind'].nodes.push(w.s);
-    // Rain: bright noise plus a softer low wash.
-    const rain = layer('amb-rain');
-    layers['amb-rain'].nodes.push(loopNoise(rain, { type: 'highpass', f: 1800, gain: 0.35 }).s, loopNoise(rain, { type: 'lowpass', f: 700, gain: 0.25 }).s);
+    // Wind through the trees: soft (pink) noise, low-passed — the body of the gust — and a breathier
+    // band above it, both swelling with each gust; the leaves (a high, quiet rustle) follow the
+    // strong gusts. tick() sets each new gust: how strong, how fast it comes and goes.
+    const windOut = layer('amb-wind');
+    const len = ctx.sampleRate * 4;
+    const pink = loopBuffer([pinkNoise(len), pinkNoise(len)]);
+    const branch = (type, f, q, gain) => {
+      const s = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = pink; s.loop = true;
+      flt.type = type; flt.frequency.value = f; flt.Q.value = q; g.gain.value = gain;
+      s.connect(flt).connect(g).connect(windOut); s.start(0, Math.random() * 4);
+      layers['amb-wind'].nodes.push(s);
+      return { flt, g };
+    };
+    const body = branch('lowpass', 420, 0.5, 0.5), whoosh = branch('bandpass', 750, 0.9, 0.12), leaves = branch('bandpass', 3000, 0.7, 0.02);
+    wind = { body: body.flt, whoosh: whoosh.flt, bodyGain: body.g, whooshGain: whoosh.g, leavesGain: leaves.g };
+    // Rain on the asphalt: a few seconds of drops made once, looping.
+    const rainOut = layer('amb-rain');
+    const rs = ctx.createBufferSource();
+    rs.buffer = loopBuffer(rainLoop(ctx.sampleRate, 7));
+    rs.loop = true;
+    const rg = ctx.createGain(); rg.gain.value = 0.8;
+    rs.connect(rg).connect(rainOut); rs.start();
+    layers['amb-rain'].nodes.push(rs);
     // Crickets: scheduled chirps (below). Drone: two low sines a few hertz apart, beating.
     layer('amb-crickets');
     const drone = layer('amb-drone');
@@ -303,10 +317,21 @@ const ambience = (() => {
   function tick() {
     if (!ctx || ctx.state !== 'running' || !state.on || soundSettings.muted || !soundSettings.ambience) return;
     const t = ctx.currentTime;
+    // Wind: a new gust every few seconds — how strong (mostly gentle, now and then a big one) and how
+    // fast it swells and dies away.
+    if (wind && !layers['amb-wind'].recorded && t > gustAt) {
+      const g = Math.random() ** 1.6, tau = rnd(0.9, 2.4);
+      wind.bodyGain.gain.setTargetAtTime(0.12 + 0.7 * g, t, tau);
+      wind.body.frequency.setTargetAtTime(300 + 500 * g, t, tau);
+      wind.whooshGain.gain.setTargetAtTime(0.02 + 0.26 * g, t, tau);
+      wind.whoosh.frequency.setTargetAtTime(600 + 500 * g, t, tau);
+      wind.leavesGain.gain.setTargetAtTime(0.01 + 0.09 * g * g, t, tau * 0.8);
+      gustAt = t + rnd(2.5, 7);
+    }
     // Crickets (placeholder only): a few quick chirps every second or two.
     if (!layers['amb-crickets'].recorded && level('amb-crickets') > 0.02 && t > chirpAt) {
       const out = layers['amb-crickets'].gain, f = rnd(4200, 4800);
-      for (let k = 0; k < 3; k++) tone(t + k * 0.06, out, { f, type: 'sine', a: 0.004, d: 0.035, peak: 0.05 });
+      for (let k = 0; k < 3; k++) tone(t + k * 0.06, out, { f, type: 'sine', a: 0.004, d: 0.035, peak: 0.035 });
       chirpAt = t + rnd(0.6, 2.2);
     }
     // Far thunder after midnight, every 20-50 s.
@@ -318,7 +343,7 @@ const ambience = (() => {
   return {
     build, useRecordings,
     set(next) {
-      const changed = next.on !== state.on || Math.abs(next.dread - state.dread) > 0.02;
+      const changed = next.on !== state.on || !!next.title !== !!state.title || Math.abs(next.dread - state.dread) > 0.02;
       state = { ...state, ...next };
       if (changed) apply();
     },
@@ -326,7 +351,7 @@ const ambience = (() => {
   };
 })();
 // The game (or the title) says whether the night is up, and how far past midnight (0..1).
-export function setAmbience({ on = false, dread = 0 } = {}) { if (ctx) ambience.set({ on, dread }); }
+export function setAmbience({ on = false, dread = 0, title = false } = {}) { if (ctx) ambience.set({ on, dread, title }); }
 export const soundRunning = () => !!ctx && ctx.state === 'running';
 
 // More → Sound: sound on/off, volume, night ambience on/off (index.html #soundOn, #soundVol, #soundAmb).

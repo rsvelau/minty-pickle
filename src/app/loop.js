@@ -124,7 +124,7 @@ export function init() {
     clocktowers.tick(dt);
     updateDread(dt);
     // Sound: the night around the title and the game (src/app/sound.js), heard from where the camera looks.
-    setAmbience({ on: ui.mode === 'game' || ui.mode === 'title', dread: ui.mode === 'title' ? 0 : dread });
+    setAmbience({ on: ui.mode === 'game' || ui.mode === 'title', title: ui.mode === 'title', dread: ui.mode === 'title' ? 0 : dread });
     setListener(controls.target.x, controls.target.z);
     try { positionChoices(); positionPlaceBar(); } catch (e) { console.error(e); }
     updateTreeFade();
