@@ -91,7 +91,7 @@ function play(monster, players, seed) {
           break;
         }
       } else fails = 0;
-      if (TRACE) { const n = state.logN ?? 0; state.fullLog.push(...state.log.slice(0, Math.min(n - seenN, state.log.length)).reverse()); seenN = n; }
+      { const n = state.logN ?? 0; state.fullLog.push(...state.log.slice(0, Math.min(n - seenN, state.log.length)).reverse()); seenN = n; }
       // Invariants.
       for (const p of state.players) if (!(p.pos >= 0 && p.pos < grid.cells.length)) note('position', `${p.name} at ${p.pos}`);
       for (const m of state.monsters) {
@@ -106,7 +106,14 @@ function play(monster, players, seed) {
   if (TRACE) console.log(state.fullLog.join('\n') + `\n=== END ${state.won ? 'win' : state.phase === 'over' ? 'loss' : 'undecided'} players=${state.players.length} round=${state.round} lair=${state.mystery?.spawnCell}`);
   const won = !!state.won;
   const escaped = state.players.filter((p) => p.escaped).length;
+  // Damage that got through, by skill ("Hunting Rifle: Sniper Shots"), from the log.
+  const skillDmg = {};
+  for (const line of state.fullLog) {
+    const m = /uses ([^:]+): ([^(.]+?) \(.*?: (\d+) gets through/.exec(line);
+    if (m) { const k = `${m[1].trim()}: ${m[2].trim()}`; skillDmg[k] = (skillDmg[k] ?? 0) + Number(m[3]); }
+  }
   return {
+    skillDmg,
     result: won || escaped ? 'win' : state.phase === 'over' ? 'loss' : 'undecided',
     rounds: state.round, dead: state.players.filter((p) => p.dead).length,
     identified: !!state.mystery?.revealed || !!knownMonster(state),
@@ -121,6 +128,7 @@ function play(monster, players, seed) {
 const ids = MONSTER_CARDS.map((c) => c.id).filter((id) => !ONLY || ONLY.includes(id));
 const rows = [];
 const problems = [];
+const skillTotals = {};
 const t0 = Date.now();
 for (const id of ids) {
   for (const n of SIZES) {
@@ -134,12 +142,17 @@ for (const id of ids) {
       objective: tally((x) => x.objective),
       night: tally((x) => x.lostInNight),
     });
+    for (const x of games) for (const [k, v] of Object.entries(x.skillDmg)) skillTotals[k] = (skillTotals[k] ?? 0) + v;
     games.forEach((x, k) => x.anomalies.forEach((an) => problems.push({ monster: id, players: n, game: k, ...an })));
   }
 }
 console.log(`| Monster | Team | Win | Loss | Lost in the night | Undecided | Avg rounds | Avg dead | Objective done |`);
 console.log(`|---|---|---|---|---|---|---|---|---|`);
 for (const r of rows) console.log(`| ${r.monster} | ${r.players} | ${r.win} | ${r.loss} | ${r.night} | ${r.undecided} | ${r.rounds} | ${r.dead} | ${r.objective} |`);
+const total = rows.reduce((a, r) => a + r.win, 0), all = rows.length * GAMES;
+console.log(`\nWins: ${total} of ${all} (${Math.round((100 * total) / Math.max(1, all))}%)`);
+console.log(`\nDamage through, by skill (top 12):`);
+for (const [k, v] of Object.entries(skillTotals).sort((a, b) => b[1] - a[1]).slice(0, 12)) console.log(`- ${k}: ${v}`);
 console.log(`\n${problems.length} anomalies in ${rows.length * GAMES} games (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
 const seen = new Set();
 for (const p of problems) {

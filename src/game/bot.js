@@ -27,7 +27,9 @@ import { scriptOf, mapSites, knownMonster } from './objectives/scripts.js';
 import { RANGE, cellRange, DEATHS_DOOR } from './cards/injuries.js';
 import { sixToSpend, memorialCells, wayOutOpen, graveOpen } from './objectives/verbs.js';
 import { matchesEvidence } from './mystery.js';
-import { toughnessOf, targetsFor, discardOptions } from './equipmentPlay.js';
+import { toughnessOf, targetsFor, discardOptions, scaledFx } from './equipmentPlay.js';
+import { characterOf } from './stats.js';
+import { bestStats } from './cards/characters.js';
 import { markerKnown, sightOn } from './sight.js';
 import { wouldHit } from './monsterTurn.js';
 import { checkRequirement } from './cards/requirements.js';
@@ -94,20 +96,61 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   // What a piece of Equipment is worth against this monster (expert): the
   // damage it can expect to get through the toughness, more for a weakness hit
   // (it advances the track), nothing for an element the monster is immune to.
-  const itemValue = (id, m) => {
+  // (In `pl`'s hands: their grade in the skill's stat moves its damage, equipmentPlay.js scaledFx.)
+  const itemValue = (id, m, pl = state.players[state.cur]) => {
     const mc = MONSTER_BY_ID[m?.kind];
     if (!mc) return 0;
     const tough = m.tough ?? mc.toughness ?? 0;
     let best = 0;
     for (const a of EQUIPMENT_BY_ID[id]?.abilities ?? []) {
-      const fx = a.fx ?? {};
+      const fx = scaledFx(a.fx ?? {}, a, pl, state);
       if (fx.dmg === undefined || mc.immune.includes(a.kind)) continue;
-      const raw = fx.dmg === 'die' ? 3.5 : fx.dmg === 'sum' ? 3.5 * a.dice : fx.dmg;
+      const raw = rawDamage(fx, a);
       const through = fx.ignoreToughness ? raw : Math.max(0, raw - (tough === null ? Infinity : tough) + (fx.toughDown ?? 0));
       best = Math.max(best, (Number.isFinite(through) ? through : 0) + (a.kind && mc.weakness.includes(a.kind) ? 4 : 0));
     }
     return best;
   };
+  // A skill's expected damage before toughness, at this player's grade: a die counts 3.5.
+  const rawDamage = (fx, a, vals = null) => {
+    const shift = fx.dmgShift ?? 0;
+    if (fx.dmg === 'die') return Math.max(1, (vals ? vals[0] ?? 0 : 3.5) + shift);
+    if (fx.dmg === 'sum') return Math.max(1, (vals ? vals.reduce((x, y) => x + y, 0) : 3.5 * a.dice) + shift);
+    return typeof fx.dmg === 'number' ? fx.dmg : 0;
+  };
+  // An Equipment card's worth as a weapon in `pl`'s hands: against the monster if it's out, else its best
+  // expected damage.
+  const weaponValue = (id, pl) => {
+    const m = state.monsters.find((x) => x.hp !== null);
+    if (m) return itemValue(id, m, pl);
+    let best = 0;
+    for (const a of EQUIPMENT_BY_ID[id]?.abilities ?? []) {
+      const fx = scaledFx(a.fx ?? {}, a, pl, state);
+      if (fx.dmg !== undefined) best = Math.max(best, rawDamage(fx, a));
+    }
+    return best;
+  };
+  // Hand over (expert): a weapon to a teammate on my space who does clearly more with it (2+ damage), or
+  // who has none while I have spares. Never my only weapon. Once a turn.
+  function handOver(pl) {
+    if (!expert || state.handedOver === `${state.round}:${state.cur}`) return null;
+    const mates = state.players.filter((p) => p !== pl && !p.dead && !p.escaped && p.pos === pl.pos);
+    if (!mates.length) return null;
+    const weapons = (p) => p.inventory.equipment.filter((it) => weaponValue(it.id, p) > 0).length;
+    const mine = weapons(pl);
+    let best = null;
+    pl.inventory.equipment.forEach((it, i) => {
+      const myV = weaponValue(it.id, pl);
+      if (myV <= 0) return;
+      for (const m of mates) {
+        const theirV = weaponValue(it.id, m), theirs = weapons(m);
+        const better = theirV >= myV + 2 && mine > 1;
+        const share = theirs === 0 && mine > 1 && theirV > 0;
+        if ((better || share) && (!best || theirV - myV > best.gain)) best = { gain: theirV - myV, action: { type: 'give', item: i, to: m.seat, seat: state.cur } };
+      }
+    });
+    return best?.action ?? null;
+  }
   // How much this player's attack skills want a die showing v (to keep it for them).
   const dieUse = (pl, v) => {
     let n = 0;
@@ -338,6 +381,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       case 'idle': {
         const c = craftHeal(pl);
         if (c) return c;
+        const h = handOver(pl);
+        if (h) return h;
         // Name the monster once the evidence fits only one (Initiative).
         const my = state.mystery;
         if (my && !my.guess && !my.revealed) {
@@ -391,6 +436,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           memo.crates.set(ck, (memo.crates.get(ck) ?? 0) + 1);
           return { type: 'crate', item: k, seat: state.cur };
         }
+        // A teammate here who'd do more with one of my weapons: hand it over.
+        const h = handOver(pl);
+        if (h) return h;
         // Beside a memorial with the candle out: relight it for an Obol.
         const relight = ready.find((e) => e.item === 'relight');
         if (relight) return relight.action;
@@ -523,12 +571,15 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const dice = free.slice(0, a.dice).map((d) => d.i);
       if (dice.length < a.dice || !checkRequirement(a.req, dice.map((n) => state.pool[n].v), {})) continue;
       const vals = dice.map((n) => state.pool[n].v);
-      const raw = a.fx.dmg === 'die' ? vals[0] : a.fx.dmg === 'sum' ? vals.reduce((x, y) => x + y, 0) : a.fx.dmg;
+      const raw = rawDamage(scaledFx(a.fx, a, pl, state), a, vals);
       if (raw > 0) return { ...e.action, dice, target: { swarm: sw.swarm } };   // every bit of Fire counts (4 health)
     }
+    // (All else equal, the expert leans to skills in its character's best stat.)
+    const ch = characterOf(state, pl);
+    const best0 = new Set(ch ? bestStats(ch).map((st) => st.id) : []);
     for (const e of ready) {
       const a = (e.a ?? e.card.abilities[e.ability]);
-      const fx = a.fx ?? {};
+      const fx = e.item === 'cosor' ? (a.fx ?? {}) : scaledFx(a.fx ?? {}, a, pl, state);   // its numbers at this player's grade
       if (e.item === 'cosor') {
         const n = state.pool.map((d, i) => ({ ...d, i })).filter((d) => !d.spent && !state.slots.includes(d.i) && !state.defSlots.includes(d.i)).sort((x, y) => y.v - x.v)[0];
         if (n) return { ...e.action, die: n.i };
@@ -546,14 +597,14 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (fit) action = { ...action, dice: [fit.i] };
       }
       const vals = action.dice.map((n) => state.pool[n].v);
-      const raw = fx.dmg === 'die' ? vals[0] ?? 0 : fx.dmg === 'sum' ? vals.reduce((x, y) => x + y, 0) : typeof fx.dmg === 'number' ? fx.dmg : 0;
+      const raw = rawDamage(fx, a, vals);
       const tough = fx.ignoreToughness ? 0 : toughnessOf(m);
       let through = tough === Infinity ? 0 : Math.max(0, raw - tough);
       // Redcap: a piercing blow can't land the killing blow; it stops at 1 (worth nothing once it's there).
       if (fx.ignoreToughness && mc.id === 'redcap' && m.hp !== null) through = Math.min(through, Math.max(0, m.hp - 1));
       const weak = a.kind && mc.weakness.includes(a.kind) ? 4 : 0;
       const support = fx.toughDown || fx.immobile || fx.halve || fx.blind ? 2 : 0;
-      const score = through + weak + support - (a.limit === 'breaks' && through < 6 ? 3 : 0);
+      const score = through + weak + support - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);
       if (onlyKills && !(m.hp !== null && through >= m.hp)) continue;
       if (score > 0 && (!best || score > best.score)) best = { score, action };
     }
