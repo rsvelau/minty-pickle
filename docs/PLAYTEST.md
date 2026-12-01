@@ -475,7 +475,7 @@ win rate: it's still the easiest fight and over the 90% target.
 ## Character stats in play (phases 1–3, Dec 1): expert bot, 40 games × 4 team sizes × 13 monsters, stats off → on
 
 The default four characters (Mikey, Dylan, Monica, Susan: every grade C to E) against grade B for everyone
-(, the game as it was). Phase 3 bots judge every skill at their own grades, lean to their best stat
+(`STATS=0`, the game as it was). Phase 3 bots judge every skill at their own grades, lean to their best stat
 and hand weapons to whoever does more with them. 2,080 games each way, 0 anomalies.
 
 | Monster | Solo | 2 | 3 | 4 |
