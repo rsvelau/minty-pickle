@@ -222,29 +222,30 @@ FONT = {
     "C": ["011", "100", "100", "100", "011"], "D": ["110", "101", "101", "101", "110"],
     "E": ["111", "100", "110", "100", "111"], "F": ["111", "100", "110", "100", "100"],
     "I": ["111", "010", "010", "010", "111"], "L": ["100", "100", "100", "100", "111"],
-    "M": ["101", "111", "111", "101", "101"], "N": ["101", "111", "111", "111", "101"],
+    "M": ["10001", "11011", "10101", "10001", "10001"], "N": ["101", "111", "111", "111", "101"],
     "O": ["010", "101", "101", "101", "010"], "P": ["110", "101", "110", "100", "100"],
     "R": ["110", "101", "110", "101", "101"], "S": ["011", "100", "010", "001", "110"],
     "T": ["111", "010", "010", "010", "010"], "U": ["101", "101", "101", "101", "111"],
-    "W": ["101", "101", "111", "111", "101"], "X": ["101", "101", "010", "101", "101"],
+    "W": ["10001", "10001", "10101", "11011", "10001"], "X": ["101", "101", "010", "101", "101"],
     "Y": ["101", "101", "010", "010", "010"], "H": ["101", "101", "111", "101", "101"],
     "G": ["011", "100", "101", "101", "011"], "K": ["101", "110", "100", "110", "101"],
     " ": ["000"] * 5,
 }
 
 
-def letters(cv, x, y, text, px, col, within=None, alpha=1.0):
-    """Block letters centred on (x, y), each pixel of the font `px` image pixels."""
-    w = len(text) * 4 * px - px
-    xs = x - w / 2
-    for k, ch in enumerate(text.upper()):
-        g = FONT.get(ch, FONT[" "])
+def letters(cv, x, y, text, px, col, within=None, alpha=1.0, sx=1.0):
+    """Block letters centred on (x, y), each pixel of the font `px` image pixels (times sx across)."""
+    glyphs = [FONT.get(ch, FONT[" "]) for ch in text.upper()]
+    w = (sum(len(g[0]) + 1 for g in glyphs) - 1) * px * sx
+    xc = x - w / 2
+    for g in glyphs:
         for r, row in enumerate(g):
             for c, bit in enumerate(row):
                 if bit == "1":
-                    x0 = xs + (k * 4 + c) * px
+                    x0 = xc + c * px * sx
                     y0 = y - 2.5 * px + r * px
-                    cv.rect((x0, y0, x0 + px, y0 + px), col, alpha)
+                    cv.rect((x0, y0, x0 + px * sx, y0 + px), col, alpha)
+        xc += (len(g[0]) + 1) * px * sx
 
 
 # ================================================================================================
@@ -775,12 +776,12 @@ class Dressed:
                 rng = np.random.default_rng(42)
                 for side in (1, -1):
                     pts = [hs.at(side * a, z) for a, z in ((88, 1.66), (80, 1.6), (60, 1.57), (35, 1.552), (0, 1.546))]
-                    cv.polyline(pts, 7, col, 0.9, within=R)
-                x, y = hs.at(0, mz - 0.03)
-                cv.ellipse(x, y, 30 * ppd, 0.03 * ppm, col, 0.9, soft=0.5, within=R)
+                    cv.polyline(pts, 6, col, 0.7, within=R)
+                x, y = hs.at(0, mz - 0.028)
+                cv.ellipse(x, y, 26 * ppd, 0.026 * ppm, col, 0.75, soft=0.8, within=R)
                 for side in (1, -1):
-                    x, y = hs.at(side * 50, 1.6)
-                    cv.ellipse(x, y, 20 * ppd, 0.03 * ppm, col, 0.85, soft=0.6, within=R)
+                    x, y = hs.at(side * 55, 1.595)
+                    cv.ellipse(x, y, 18 * ppd, 0.026 * ppm, col, 0.45, soft=1.0, within=R)
                 x, y = hs.at(0, mz + 0.009)
                 cv.ellipse(x, y, 18 * ppd, 0.007 * ppm, col, 0.95, soft=0.4, within=R)
                 r = (hs.at(-80, 1.65)[0], hs.at(0, 1.62)[1], hs.at(80, 1.65)[0], hs.at(0, 1.54)[1])
@@ -858,13 +859,13 @@ class Dressed:
 
     # ------------------------------------------------------------------------------ hair
     OPEN = {
-        "face": [(1.83, 3), (1.76, 6), (1.75, 15), (1.72, 30), (1.69, 40), (1.655, 47), (1.62, 52), (1.585, 56),
+        "face": [(1.83, 0), (1.765, 0), (1.76, 6), (1.75, 15), (1.72, 30), (1.69, 40), (1.655, 47), (1.62, 52), (1.585, 56),
                  (1.55, 59), (1.5, 63), (1.0, 63)],
         "short": [(1.85, 0), (1.765, 0), (1.75, 40), (1.73, 52), (1.71, 64), (1.685, 80), (1.655, 98), (1.625, 114),
                   (1.6, 124), (1.5, 126)],
         "sleek": [(1.85, 0), (1.776, 0), (1.757, 12), (1.735, 32), (1.712, 52), (1.69, 76), (1.665, 104), (1.635, 122),
                   (1.6, 136), (1.5, 140)],
-        "bob": [(1.85, 3), (1.77, 13), (1.74, 26), (1.71, 36), (1.675, 45), (1.64, 51), (1.6, 55), (1.56, 57),
+        "bob": [(1.85, 0), (1.775, 0), (1.77, 13), (1.74, 26), (1.71, 36), (1.675, 45), (1.64, 51), (1.6, 55), (1.56, 57),
                 (1.52, 59), (1.4, 60)],
         "receding": [(1.85, 0), (1.8, 12), (1.78, 34), (1.76, 50), (1.735, 64), (1.71, 74), (1.685, 84), (1.655, 98),
                      (1.625, 114), (1.6, 124), (1.5, 126)],
@@ -1105,8 +1106,8 @@ class Dressed:
         n = 16
         if kind in ("patrol", "trucker", "cap_back", "beanie", "helmet", "campaign", "boonie"):
             prof = {  # (z, half-width, front, back) of the crown
-                "patrol": [(1.71, 0.104, 0.112, 0.118), (1.77, 0.1, 0.108, 0.112), (1.83, 0.094, 0.1, 0.104),
-                           (1.845, 0.094, 0.1, 0.104)],
+                "patrol": [(1.715, 0.102, 0.11, 0.114), (1.76, 0.099, 0.107, 0.108), (1.805, 0.094, 0.104, 0.098),
+                           (1.815, 0.092, 0.102, 0.094)],
                 "trucker": [(1.715, 0.1, 0.11, 0.114), (1.76, 0.098, 0.108, 0.11), (1.8, 0.088, 0.096, 0.098),
                             (1.83, 0.066, 0.07, 0.072), (1.845, 0.03, 0.03, 0.03)],
                 "cap_back": [(1.715, 0.1, 0.11, 0.114), (1.76, 0.098, 0.108, 0.11), (1.8, 0.088, 0.096, 0.098),
@@ -1148,11 +1149,12 @@ class Dressed:
                 xb = x0 + (x1 - x0) * 0.68
                 cv.rect((xa, y0, xb, y1), col)
                 xm = (x0 + x1) / 2
-                cv.ellipse(xm, (y0 + y1) * 0.55, (xb - xa) * 0.36, (y1 - y0) * 0.2, _c(h.get("logo", "#c02020")), 1.0)
-                letters(cv, xm, (y0 + y1) * 0.55, h.get("text", "AUTO"), 1.0, (1, 1, 1))
+                ym = y0 + (y1 - y0) * 0.5
+                cv.ellipse(xm, ym, (xb - xa) * 0.4, (y1 - y0) * 0.16, _c(h.get("logo", "#c02020")), 1.0)
+                letters(cv, xm, ym, h.get("text", "AUTO"), 1.6, (1, 1, 1), sx=0.55)
             if kind == "helmet" and h.get("text"):
                 xm = (x0 + x1) / 2
-                letters(cv, xm, y0 + (y1 - y0) * 0.55, h["text"], 2.2, _c(h.get("text_col", "#f0f0f0")))
+                letters(cv, xm, y0 + (y1 - y0) * 0.5, h["text"], 2.6, _c(h.get("text_col", "#f0f0f0")), sx=0.45)
                 cv.rect((x0, y0, x1, y1), (1, 1, 1), 0.0)
             if kind == "helmet":                       # gloss
                 for k in range(3):
@@ -1179,11 +1181,12 @@ class Dressed:
         f = self.f
         rings = []
         for k in range(9):
-            t = math.radians(-62 + 124 * k / 8)
+            t = math.radians(-55 + 110 * k / 8)
             s, c = math.sin(t), math.cos(t)
             sgn = -1 if back else 1
             inner = Vector((a * s, yc - sgn * fr * c, z))
-            outer = Vector(((a + L * 0.75) * s, yc - sgn * (fr + L) * c, z - down))
+            reach = L * c ** 1.5                        # a peak: forward, not round the sides
+            outer = Vector((a * s * 1.02, yc - sgn * (fr * c + reach), z - down))
             th = 0.006
             rings.append([inner, outer, outer - Vector((0, 0, th)), inner - Vector((0, 0, th))])
         f.B.loft(rings, "hat", lambda i, j: col if j != 2 else dark(col, 0.25), cap0=col, cap1=col)
@@ -1218,7 +1221,7 @@ class Dressed:
         f = self.f
         kind = g["kind"]
         col = _c(g["colour"])
-        ez = 1.672 + (0.078 if g.get("perch") else 0.0)
+        ez = 1.672 + (g.get("perch_dz", 0.078) if g.get("perch") else 0.0)
         rx, ry = {"round": (0.017, 0.017), "rect": (0.023, 0.0135), "aviator": (0.024, 0.021), "thick": (0.023, 0.018),
                   "bcg": (0.024, 0.019), "oval": (0.019, 0.015)}[kind]
         th = {"round": 0.0018, "rect": 0.0018, "aviator": 0.0016, "thick": 0.0045, "bcg": 0.005, "oval": 0.0016}[kind]
@@ -1254,12 +1257,12 @@ class Dressed:
             outer = max(pts, key=lambda p: side * p.x)
             ear = self.head_pt(side * 84, ez - 0.012, out=0.004)
             K.tube(f, [(outer, 0.0022, 0.0022), (outer.lerp(ear, 0.5) + Vector((side * 0.004, 0, 0.002)), 0.002, 0.002),
-                       (ear, 0.0018, 0.0018)], "glasses", col, n=3, ref=(0, 0, 1))
+                       (ear, 0.0018, 0.0018)], "glasses", lambda i, j: col, n=3, ref=(0, 0, 1))
             inner_pts[side] = min(pts, key=lambda p: side * p.x)
         a, b = inner_pts[1], inner_pts[-1]
         mid = (a + b) / 2 + Vector((0, -0.002, 0.004))
         K.tube(f, [(a + Vector((0, 0, 0.004)), 0.002, 0.002), (mid, 0.002, 0.002), (b + Vector((0, 0, 0.004)), 0.002, 0.002)],
-               "glasses", col, n=3, ref=(0, 0, 1))
+               "glasses", lambda i, j: col, n=3, ref=(0, 0, 1))
 
     # ------------------------------------------------------------------------------ arms
     def sleeves(self):
@@ -1672,7 +1675,7 @@ class Dressed:
             self.x_box(dict(at=p + Vector((0, 0, drop)), normal=n, size=size, colour=gc))
             if kind == "radio":                         # the antenna
                 K.tube(f, [(p + Vector((0, 0, drop + size[2] * 0.9)), 0.004, 0.004),
-                           (p + Vector((0, 0, drop + size[2] * 0.9 + 0.07)), 0.003, 0.003)], "torso", _c(gc), n=4,
+                           (p + Vector((0, 0, drop + size[2] * 0.9 + 0.07)), 0.003, 0.003)], "torso", lambda i, j, c=_c(gc): c, n=4,
                        ref=(1, 0, 0))
 
     def x_box(self, x):
@@ -1796,7 +1799,7 @@ class Dressed:
                         tag="held_L"))
 
     def x_tube(self, x):                               # a free tube (a Maglite, a baton, a wallet chain)
-        K.tube(self.f, [(Vector(p), r, r) for p, r in x["path"]], x.get("tag", "torso"), _c(x["colour"]), n=x.get("n", 5),
+        K.tube(self.f, [(Vector(p), r, r) for p, r in x["path"]], x.get("tag", "torso"), lambda i, j: _c(x["colour"]), n=x.get("n", 5),
                ref=(1, 0, 0), cap0=_c(x["colour"]), cap1=_c(x["colour"]))
 
 
