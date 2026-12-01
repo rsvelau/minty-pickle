@@ -8,6 +8,7 @@
 // The data is game/cards/characters.js.
 import { CHARACTERS, STATS, GRADES, GRADE_COLOURS, gradeValue, bestStats, powerLevel } from '../game/cards/characters.js';
 import { showCharacter } from '../render/characterPreview.js';
+import { statIcon, matHTML } from './cardText.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const gradeTag = (g, cls = '') => `<span class="chv-grade ${cls}" style="--g:${GRADE_COLOURS[g] ?? '#777'}">${esc(g)}</span>`;
@@ -18,7 +19,7 @@ const ui = { pick: null, sort: 'name', dir: 1, query: '', min: {} };   // min: c
 const COLS = [
   { id: 'name', label: 'Name', short: 'Name' },
   { id: 'overall', label: 'Power rating', short: 'Pwr' },
-  ...STATS.map((s) => ({ id: s.id, label: s.label, short: s.label.slice(0, 3), icon: s.icon })),
+  ...STATS.map((s) => ({ id: s.id, label: s.label, short: s.label.slice(0, 3), icon: statIcon(s.id) })),
 ];
 const valueOf = (c, col) => (col === 'overall' ? powerLevel(c).score : gradeValue(c.stats[col]));
 function rows() {
@@ -53,13 +54,8 @@ function detailHTML(c) {
   return `<div class="chv-stage" id="chvStage"><span class="chv-stage-note" id="chvStageNote"></span></div>` +
     `<div class="chv-info">` +
       `<div class="chv-head"><b class="chv-name">${esc(c.name)}</b>${gradeTag(powerLevel(c).rating, 'big')}</div>` +
-      `<p class="chv-sub">Power ${esc(powerLevel(c).rating)} (${powerLevel(c).score} points) · Luck ${powerLevel(c).luck} a game · best at ${bestStats(c).map((s) => esc(s.label)).join(' & ')}</p>` +
-      `<ul class="chv-stats">${STATS.map((s) => {
-        const g = c.stats[s.id];
-        const w = ((gradeValue(g) + 1) / GRADES.length) * 100;
-        return `<li class="${best.has(s.id) ? 'best' : ''}"><span class="chv-stat">${s.icon} ${esc(s.label)}</span>` +
-          `<span class="chv-bar"><i style="width:${w}%;--g:${GRADE_COLOURS[g]}"></i></span>${gradeTag(g)}</li>`;
-      }).join('')}</ul>` +
+      `<p class="chv-sub">Best at ${bestStats(c).map((s) => esc(s.label)).join(' & ')}</p>` +
+      matHTML(c) +
     `</div>`;
 }
 

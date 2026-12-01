@@ -238,6 +238,76 @@ export const STAT_OF = {
 };
 for (const c of EQUIPMENT_CARDS) for (const a of c.abilities) if (STAT_OF[a.name]) a.stat = STAT_OF[a.name];
 
+// The cards' words (docs/STATS_AND_CARDS_SPEC.md §5c): plain sentences starting with what happens. {N} is the
+// skill's badged number, filled in by the interface (printed with its stat badges, or the holder's final
+// number); {N turn} pluralises the word after it. Keyed by skill name; CARD_TEXT for a card's own (the three
+// Illuminates differ). Replaces the transcribed text above.
+export const SKILL_TEXT = {
+  Smite: 'Deal {N} damage.',
+  Bind: 'The monster moves {N} fewer spaces this turn.',
+  Bless: 'A teammate’s attacks deal double damage this turn and ignore toughness.',
+  'Salt Shot': 'Deal {N} damage. Its next attack rolls a 1.',
+  Bludgeon: 'Deal {N} damage.',
+  Seal: 'Halve the monster’s attack damage this turn, rounding down.',
+  Pierce: 'Deal {N} damage.',
+  'Incendiary Shot': 'Deal {N} damage. Ignores toughness.',
+  'Stock Strike': 'The next attack on the monster this turn deals {N} more damage.',
+  Breach: 'Destroy a door next to you. It stays an open doorway for good.',
+  'Nail Shut': 'Nail a door next to you shut, with {N} health. Nobody, monsters included, can get through until it’s breached.',
+  'Controlled Shots': 'Deal {N} damage.',
+  'Hip Fire': 'Deal {N} damage.',
+  'Sniper Shots': 'Deal {N} damage. Ignores toughness.',
+  'Center Shots': 'Deal {N} damage.',
+  'Piercing Tip': 'Deal {N} damage. Ignores toughness.',
+  'Flighted Bolt': 'Deal {N} damage.',
+  Chop: 'The monster’s toughness drops by 1 this turn. Then deal {N} damage.',
+  'Direct Impact': 'The monster’s toughness drops by 2 this turn. Then deal {N} damage.',
+  'Salt Circle': 'No monster can enter or cross your space for its next {N turn}.',
+  Javelin: 'Deal {N} damage.',
+  Immolate: 'The monster’s toughness drops by 3 this turn. Then deal {N} damage.',
+  Torchlight: 'Raise one of your other dice to 6.',
+  Choke: 'The monster can’t move this turn. Deal {N} damage. Ignores toughness.',
+  Lock: 'Chain a door next to you shut. The chain has {N} health. The card stays on the door.',
+  Shatter: 'Deal {N} damage.',
+  Blind: 'This turn, the monster’s damage dice count as 3 at most.',
+  'Pacifying Song': 'Turn this die into a 6 and add it to your Mental defense this turn.',
+  'Ethereal Tap': 'You and teammates within Mid range heal 1 Mental tier.',
+  Invoke: 'Turn this die into a 6 and add it to your Spiritual defense this turn.',
+  Attach: 'A Demon’s toughness drops to 0 this turn.',
+  'Dress Wound': 'Heal every Physical tier: yours, or a teammate’s in your space.',
+  Distract: 'This turn the monster must spend its movement approaching a space you pick within Mid range.',
+  Rally: 'You and teammates within Mid range gain 4 Mental defense this turn.',
+  'Ominous Illumination': 'Double this die and use it again. You can’t defend against Spiritual damage this turn.',
+  'Spiritual Backlash': 'The Spiritual damage you’d take this turn goes to a monster (untyped) or a teammate instead.',
+  'Weeping Barrier': 'Spiritual damage heals you this turn instead of hurting you.',
+  'Wrathful Penance': 'Spiritual damage you’d take this turn hits the monster instead, as Holy damage.',
+  'Protective Faith': 'Turn this die into a 6 and add it to your Spiritual defense this turn.',
+  'Fervent Prayer': 'Turn this die into a 6 and add it to your Spiritual defense this turn.',
+  'Sacrificial Seal': 'Ignore all damage you take this turn.',
+  Sip: 'Heal 1 Mental tier.',
+  Overdose: 'Your Mental tier goes to 0 and your Physical tier to 1.',
+  Gaffe: 'Deal {N} damage. The monster moves 5 fewer spaces this turn.',
+  Brace: 'Nothing can move you this turn.',
+  Sacrifice: 'When you or a teammate would die, remove all their injuries instead.',
+  Camouflage: 'The monster can’t come at you this turn, and you can’t move.',
+  Lucky: 'Choose the value of every die you roll this turn.',
+  Rub: 'Heal 1 Mental tier.',
+  Toss: 'Ignore the effects of all your injuries until you’re next damaged.',
+  Barrier: 'Gain 6 defense this turn.',
+  Drink: 'Double your movement and ignore Physical injuries this turn.',
+  Lunge: 'Your Close attacks can hit from Mid range.',
+  'Close Gap': 'Move {N} extra spaces this turn.',
+};
+export const CARD_TEXT = {
+  'flare-gun:Illuminate': 'Raise two of your other dice to 6.',
+  'powerful-flashlight:Illuminate': 'Turn this die into a 6 and use it again.',
+  'glowing-salt-lamp:Illuminate': 'Turn both dice into 4s and use them again.',
+};
+for (const c of EQUIPMENT_CARDS) for (const a of c.abilities) {
+  const t = CARD_TEXT[`${c.id}:${a.name}`] ?? SKILL_TEXT[a.name];
+  if (t) a.text = t;
+}
+
 // Rarity: shown as the colour of the frame around the card (no word on it).
 // Every card so far is Common; give a card `rarity: 'rare'` (etc.) to change it.
 export const RARITIES = {

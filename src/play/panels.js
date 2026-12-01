@@ -11,6 +11,10 @@ import { matchesEvidence } from '../game/mystery.js';
 import { grid, ui } from '../app/config.js';
 import { $ } from '../app/dom.js';
 import { toast } from '../app/files.js';
+import { skillChips, skillText, wireWorking, matHTML } from './cardText.js';
+import { CHARACTER_BY_ID } from '../game/cards/characters.js';
+import { luckLeft, statsOn } from '../game/stats.js';
+import { requirementWords } from '../game/cards/requirements.js';
 import { defenseTotal, dieHTML, endCellPick, play, startCellPick, cellPicking, screenOf } from './playView.js';
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
 import { EQUIPMENT_BY_ID, rarityOf } from '../game/cards/equipment.js';
@@ -838,21 +842,22 @@ function renderInventoryTab(s, pl, body) {
     return;
   }
   const mine = inv.player === s.cur && ['idle', 'slotting', 'choosing', 'asking'].includes(s.phase); // before rolling or at any stop
+  const matTop = playerMat(pl);
   if (useUI.item === 'cosor' && mine) { renderStrikeSheet(body, pl); return; }
   if (useUI.item !== null && mine && items[useUI.item]) { renderUseSheet(body, pl, items); return; }
   useUI.item = null;
   const cosor = (pl.carry ?? []).some((c) => c.item === 'cosor' && c.blessed);
-  if (!items.length && !cosor) { body.innerHTML = `<p class="inv-empty">${INVENTORY_TABS.equipment.empty}</p>`; return; }
+  if (!items.length && !cosor) { body.innerHTML = matTop + `<p class="inv-empty">${INVENTORY_TABS.equipment.empty}</p>`; return; }
   const viewSeg = `<div class="seg skill-view" role="group" aria-label="Order">` +
     `<button type="button" data-view="ready" class="${inv.view === 'ready' ? 'on' : ''}">Ready first</button>` +
     `<button type="button" data-view="items" class="${inv.view === 'items' ? 'on' : ''}">By item</button></div>`;
   // (Weakness discards in both views: they used to show only in By item.)
-  if (inv.view === 'ready') body.innerHTML = viewSeg + (mine ? discardHTML(pl) : '') + readySkillsHTML(pl) + handOverHTML(pl, 'equipment');
+  if (inv.view === 'ready') body.innerHTML = matTop + viewSeg + (mine ? discardHTML(pl) : '') + readySkillsHTML(pl) + handOverHTML(pl, 'equipment');
   else {
     const status = statusByKey(pl);
-    body.innerHTML = viewSeg + `<div class="eq-list">${items.map((e, i) => {
+    body.innerHTML = matTop + viewSeg + `<div class="eq-list">${items.map((e, i) => {
       const card = EQUIPMENT_BY_ID[e.id];
-      return `<div class="eq-card rar"${rarStyle(card)}><b>${esc(e.label ?? card?.name ?? 'Item')}</b>${card ? abilitiesHTML(card, mine ? { item: e, i, status } : null) : ''}` +
+      return `<div class="eq-card rar"${rarStyle(card)}><b>${esc(e.label ?? card?.name ?? 'Item')}</b>${card ? abilitiesHTML(card, mine ? { item: e, i, status } : null, holderOf(pl)) : ''}` +
         `${e.from ? `<small class="eq-from">From ${esc(e.from)}</small>` : ''}</div>`;
     }).join('')}${cosor ? `<div class="eq-card"><b>Blessed Cosor</b>${abilitiesHTML(COSOR_CARD, mine ? { item: { spent: [] }, i: 'cosor', status } : null)}<small class="eq-from">The Strigoi’s bane: sharpened and blessed</small></div>` : ''}</div>` + (mine ? discardHTML(pl) : '') + (mine ? '' : `<p class="inv-empty" style="padding:8px 4px">${inv.player === s.cur ? 'Equipment can be used during your turn: roll first if a skill needs dice.' : 'Only usable on this investigator’s own turn.'}</p>`) + handOverHTML(pl, 'equipment');
   }
@@ -914,7 +919,7 @@ function readySkillsHTML(pl) {
       const dice = e.action?.dice?.length ? ` · ${e.action.dice.map((n) => st.pool[n].v).join(' + ')}` : '';
       return abilityRow(a, `<small class="sk-from">${esc(e.card.name)}${g === 'now' ? dice : ''}</small>`,
         g === 'now' ? `<button type="button" class="eq-use go" data-use="${e.item}:${e.ability}">Use</button>` : '',
-        e.why);
+        e.why, holderOf(pl));
     }).join('')}</ul></div>`;
   }).join('') || `<p class="inv-empty">${INVENTORY_TABS.equipment.empty}</p>`;
 }
@@ -952,7 +957,7 @@ export function renderTeam() {
   if (!pl) { $('#teamDetail').innerHTML = ''; return; }
   const inj = pl.injuries ?? { P: 0, M: 0, S: 0 };
   $('#teamDetail').innerHTML = `<div class="team-who"><span class="chip" style="background:${pl.colour}"></span><b>${esc(pl.name)}</b>` +
-    `<button type="button" class="team-skills">Skills ›</button></div>` +
+    `<button type="button" class="team-skills">Skills ›</button></div>` + playerMat(pl, true) +
     `<div class="inj-list">${['P', 'M', 'S'].map((t) => `<div class="inj-track" style="--trk-soft:${ATTACK_TYPES[t].soft}"><b class="trk-head">${dmgIcon(t)} ${INJURY_TRACKS[t].label}</b>` +
       INJURY_TRACKS[t].tiers.map((tier, n) => `<div class="inj-tier${inj[t] > n ? ' has' : ''}"><span class="sw" style="background:${ATTACK_TYPES[t].colour};opacity:${[0.5, 0.75, 1][n]}"></span>` +
         `<span><b style="display:inline">${esc(tier.name)}</b> · ${esc(tier.text)}</span></div>`).join('') + '</div>').join('')}</div>` +
@@ -979,6 +984,14 @@ export function renderTeam() {
   }
 }
 
+// A player's character mat (cardText.js), in a fold.
+function playerMat(pl, open = false) {
+  const st = play.session.state;
+  const full = st?.players?.[pl.seat] ?? pl;
+  const ch = CHARACTER_BY_ID[full.character] ?? null;
+  if (!ch) return '';
+  return `<details class="mat-wrap"${open ? ' open' : ''}><summary>${esc(ch.name)}’s mat</summary>${matHTML(ch, { luckLeft: luckLeft(st, full), statsOff: !statsOn(st) })}</details>`;
+}
 // A cartridge: loaded (a firearm or crossbow skill: it reloads after firing), or
 // empty (fired: the skill is its Reload until reloaded).
 export function ammoIcon(full = true) {
@@ -993,22 +1006,24 @@ export function ammoIcon(full = true) {
 // An Equipment card's abilities, as printed: range, damage kind, name, cost
 // [requirement], effect, and its limit (1️⃣, 🔗, or a cartridge for Reload).
 const RANGE_LABEL = { close: 'Close', mid: 'Mid', long: 'Long', self: 'Self', all: 'All' };
+// The player whose numbers a skill shows (their grades): the live game state and that player.
+const holderOf = (pl) => (pl ? { state: play.session.state, pl: play.session.state?.players?.[pl.seat] ?? pl } : null);
+// Tap a final number: its working, as a toast.
+wireWorking((text) => toast(text));
 // With `use` ({ item, i }): a Use button per ability that is ready.
 // One printed skill as a row; `extra` (where it's from), a Use button, a reason.
-function abilityRow(a, extra = '', button = '', why = '') {
-  const kind = a.kind ? DAMAGE_KINDS[a.kind] : null;
-  const cost = a.obols ? `${a.obols} ◉` : '🎲'.repeat(a.dice);
-  const limit = a.limit === 'once' ? ' <span title="Once, until refreshed">1️⃣</span>' : a.limit === 'breaks' ? ' <span title="Breaks: the card is discarded after this skill">🔗</span>'
-    : a.limit === 'reload' ? ` ${ammoIcon(true)}` : a.limit === 'empty' ? ` ${ammoIcon(false)}` : '';
+// (cardText.js: chips, the effect sentence, the badged number: printed with its badges, or `holder`'s final one.)
+function abilityRow(a, extra = '', button = '', why = '', holder = null) {
+  const ammo = a.limit === 'empty' ? ` ${ammoIcon(false)}` : '';   // (Reload is a chip)
   const manual = a.fx?.manual ? ' <span class="eq-manual" title="Played at the table for now">✋</span>' : '';
-  return `<li><span class="eq-range">${RANGE_LABEL[a.range] ?? '—'}</span>` +
-    `<span class="eq-kind" title="${kind ? esc(kind.label) : 'Untyped'}">${kind ? kind.icon : '◯'}</span>` +
-    `<span><b>${esc(a.name)}</b>${cost || a.req ? ` · ${cost}${a.req ? ` [${esc(a.req)}]` : ''}` : ''} ${esc(a.text)}${limit}${manual}${extra}` +
+  return `<li class="sk-row"><span class="sk-body"><span class="sk-title"><b>${esc(a.name)}</b>${ammo}${manual}</span>${skillChips(a)}` +
+    `<span class="sk-text">${skillText(a, holder)}</span>${extra}` +
     `${why ? `<small class="sk-why">${esc(why)}</small>` : ''}</span>${button}</li>`;
 }
 // With `use` ({ item, i, status }): a Use button per skill, lit when it can be
 // used now; otherwise the reason it can't, under the skill.
-export function abilitiesHTML(card, use = null) {
+// `holder` ({ state, pl }): show the badged numbers at that player's grades.
+export function abilitiesHTML(card, use = null, holder = null) {
   return `<ul class="eq-abilities">${card.abilities.map((printed, k) => {
     const a = use ? abilityAt(use.item, k) : printed;   // a fired gun: its Reload
     // Lunge is always on; Sacrifice comes up by itself when someone would die.
@@ -1016,7 +1031,7 @@ export function abilitiesHTML(card, use = null) {
     const st = use?.status?.get(`${use.i}:${k}`);
     const button = !use ? '' : auto ? `<span class="eq-auto">${auto}</span>`
       : `<button type="button" class="eq-use${st?.status === 'now' ? ' go' : ''}" data-use="${use.i}:${k}" ${abilityReady(use.item, k) ? '' : 'disabled title="Used up until refreshed"'}>Use</button>`;
-    return abilityRow(a, '', button, use && !auto && st && st.status !== 'now' ? st.why : '');
+    return abilityRow(a, '', button, use && !auto && st && st.status !== 'now' ? st.why : '', holder);
   }).join('')}</ul>`;
 }
 
@@ -1186,8 +1201,8 @@ function renderUseSheet(body, pl, items) {
   body.innerHTML = `<div class="use-sheet">
     <button type="button" class="screen-back use-back">‹ Skills</button>
     <b class="use-title">${esc(card.name)} · ${esc(a.name)}</b>
-    ${abilitiesHTML({ abilities: [a] })}
-    ${a.dice ? `<p class="use-label">Slot ${a.dice === 1 ? 'one die' : `${a.dice} dice`}${a.req ? ` · total [${esc(a.req)}]${mon && /2x/.test(a.req) ? ` = at least ${2 * actionRoll(mon)}` : ''}` : ''}</p>
+    ${abilitiesHTML({ abilities: [a] }, null, holderOf(pl))}
+    ${a.dice ? `<p class="use-label">Slot ${a.dice === 1 ? 'one die' : `${a.dice} dice`}${a.req ? ` · ${esc(requirementWords(a.req, a.dice))}${mon && /2x/.test(a.req) ? ` (at least ${2 * actionRoll(mon)})` : ''}` : ''}</p>
       <div class="use-dice">${free.map((d) => dieChip(d, useUI.dice.includes(d.n), 'data-die')).join('') || '<span class="inv-empty">No free dice: roll first, or unslot one.</span>'}</div>` : ''}
     ${a.obols ? `<p class="use-label">Costs ${a.obols} Obol${a.obols === 1 ? '' : 's'} (any colour): you have ${pl.inventory.obolcraft.length}.</p>` : ''}
     ${fx.raise ? `<p class="use-label">Raise ${fx.raise === 1 ? 'one other die' : `${fx.raise} other dice`} to ${fx.to}</p>

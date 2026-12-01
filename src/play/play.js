@@ -26,6 +26,7 @@ import { createLocalSession } from '../game/session.js';
 import { createDiscoveries, PAINT } from '../render/discoveries.js';
 import { createMonsterModels } from '../render/monsterModels.js';
 import { createCharacters, SOCKET_SCALE } from '../render/characters.js';
+import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { skillClip, abilityClip } from './skillAnims.js';
 import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
@@ -298,19 +299,28 @@ export function createPlay({
     const fig = makeFigure(p);
     const tag = makeTag(p);
     group.add(fig, tag);
-    return { fig, tag, badge: null, badgeKey: '' };
+    return { fig, tag, badge: null, badgeKey: '', codeFig: fig, dressed: undefined };
   });
 
   // Animated figures from Blender (src/render/characters.js), where public/models/manifest.json lists
   // one. Until (and unless) they load, everyone keeps the code-built figures above.
   const characters = createCharacters({ terrainify, lazyMonsters: true });   // a monster's model is fetched when it appears
-  characters.load().then(() => {
-    figures.forEach((f, k) => {
-      const ch = characters.forSeat(k);   // who this player is (the manifest's seats); none: the code-built figure
-      if (!ch) return;
-      if (characters.seatName(k)) relabel(f, PLAYERS[k], characters.seatName(k));   // their name on the tag (as in the game's state)
+  // Who sits in seat k: the New game picker's choice (config.seatCharacters), else the manifest's seats.
+  const seatChoice = (k) => (cfg.seatCharacters?.[k] !== undefined ? cfg.seatCharacters[k] : characters.seatId(k)) ?? null;
+  // Dress seat k as character `id`: their model from Blender (cards/characters.js model → models/manifest.json),
+  // or the code-built figure when there's none (or it hasn't loaded); their name on the tag.
+  function dressSeat(k, id) {
+    const f = figures[k];
+    if (!f || f.dressed === id) return;
+    const card = id ? CHARACTER_BY_ID[id] : null;
+    const ch = card?.model ? characters.make(`inv:${card.model}`) : null;
+    if (id && card?.model && !ch && !characters.has(`inv:${card.model}`)) return;   // not loaded yet: try again when it is
+    f.dressed = id;
+    relabel(f, PLAYERS[k], card?.name ?? PLAYERS[k].name);
+    let target = f.codeFig;
+    if (ch) {
       // The flashlight's lens and beam move to the left-hand socket (Y axis points along the torch).
-      const { lensMat, beamMat } = f.fig.userData;
+      const { lensMat, beamMat } = f.codeFig.userData;
       const hand = ch.socket('socket_hand_L');
       if (hand) {
         const holder = new THREE.Group();
@@ -325,13 +335,18 @@ export function createPlay({
         ch.root.userData.torch = holder;
       }
       Object.assign(ch.root.userData, { lensMat, beamMat, phase: 0, run: 0 });
-      ch.root.visible = f.fig.visible;
-      ch.root.position.copy(f.fig.position);
-      ch.root.rotation.copy(f.fig.rotation);
-      group.remove(f.fig);
-      group.add(ch.root);
-      f.fig = ch.root;
-    });
+      target = ch.root;
+    }
+    if (target === f.fig) return;
+    target.visible = f.fig.visible;
+    target.position.copy(f.fig.position);
+    target.rotation.copy(f.fig.rotation);
+    group.remove(f.fig);
+    group.add(target);
+    f.fig = target;
+  }
+  characters.load().then(() => {
+    figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
   }).catch((err) => console.error(err));
 
   // The sound of each kind of skill (src/app/sound.js), by the clip it plays (src/play/skillAnims.js).
@@ -1665,14 +1680,15 @@ export function createPlay({
 
   // --- new games ------------------------------------------------------------------------
   function reset() {
+    figures.forEach((f, k) => dressSeat(k, seatChoice(k)));   // the New game picker may have reseated them
     session.start({
       config: cfg,
       startMode: view.startMode,
       followStreets: view.followStreets,
       seed: (Math.random() * 2 ** 32) >>> 0,
       scout: true,            // Scouting first (if the setting is on)
-      names: PLAYERS.map((_, k) => characters.seatName(k)),   // who each seat is (models/manifest.json): Mikey...
-      characters: PLAYERS.map((_, k) => characters.seatId(k)),   // and their character (manifest id = character id: cards/characters.js)
+      names: PLAYERS.map((_, k) => CHARACTER_BY_ID[seatChoice(k)]?.name ?? characters.seatName(k)),   // who each seat is: Mikey...
+      characters: PLAYERS.map((_, k) => seatChoice(k)),   // and their character (the picker's, else the manifest's seats)
     });
   }
   // Saved games: the full rules state out, and back in.

@@ -135,6 +135,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   defenseSlots: 1,       // Defense slots (+1 when the turn starts in light)
   monsterPick: 'random', // or a monster id: always fight that one (testing)
   deckCounts: Object.freeze({}), // cards in the game: changes from 1 copy each (decks.js)
+  seatCharacters: null,  // New game → who plays each seat (character ids); null: the models' manifest order
   luck: true,            // Luck: each investigator may nudge a die ±1 a few times a game (their rating: stats.js)
   stats: true,           // Character stats change badged numbers and mat rules (false: everyone plays as grade B)
   scouting: true,        // a Scouting phase before the first turn (newGame with setup.scout)

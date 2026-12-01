@@ -10,6 +10,18 @@ monster weaknesses/immunities/health, objectives (Kill automatic, others marked 
 
 ---
 
+## Character stats and the card rewrite (docs/STATS_AND_CARDS_SPEC.md) — done (2026-12-01)
+All five phases are in, with the designer's changes: Engineering as door health, Sleuthing S / SS rule suspects out
+(no private peek), Hand over, and Luck in place of the bend. Still to come (designed, not built):
+- **Synergies and quirks**: they add to a character's Power Level (`powerLevel` in cards/characters.js counts them
+  as 0 for now) and so to their rating and Luck.
+- **Pair bonuses** (two stats at A / S / SS unlock one of 21 effects): the designer has them; not built until asked.
+- **Defense, Mental and Spiritual resistance** have no stat yet (Rally, Barrier and the defense cards stay unbadged).
+- **Balance**: with the four D-rated investigators, expert bots win 25% at 4 players against 79% before stats
+  (docs/PLAYTEST.md). Speed and sight ranges are the strongest levers.
+- **Networked play**: Sleuthing's rule-out and Luck are shared; nothing is private any more.
+
+
 ## ~~1. Doors (equipment)~~ — done (2026-11-24)
 Breach, Nail Shut and Lock are played (`src/game/doors.js`): Breach makes an open doorway for good, for
 everyone; Nail Shut and Lock both block a door for everyone, monsters too, until breached, and the spike or

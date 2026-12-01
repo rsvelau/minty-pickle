@@ -11,13 +11,14 @@
 import { showTitleView, leaveTitleView, playIntro } from './intro.js';
 import { monsterAvailability, objectiveProblems } from '../game/objectives/scripts.js';
 import { MONSTER_CARDS, MONSTER_POOLS } from '../game/cards/monsters.js';
-import { RULES_VERSION, clockMinutes, formatClock, migrateState } from '../game/rules.js';
+import { RULES_VERSION, SEATS, clockMinutes, formatClock, migrateState } from '../game/rules.js';
 import { readMap, writeMap, normalizeMeta, newId } from '../core/mapFormat.js';
 import { makeSave, readSave } from '../core/saveFormat.js';
 import { checkMap } from '../core/mapCheck.js';
 import builtinHawthorn from '../maps/hawthorn-bend.json';
 import hawthornLayouts from '../maps/hawthorn-bend.layouts.json';
 import { mapWithLayout } from '../core/markerLayout.js';
+import { CHARACTERS, CHARACTER_BY_ID, powerLevel, bestStats } from '../game/cards/characters.js';
 import { grid, storage, ui } from './config.js';
 import { $ } from './dom.js';
 import { toast } from './files.js';
@@ -234,6 +235,8 @@ function showNewGame() {
     <h3 class="screen-sub">You play</h3>
     <div class="seg" id="ngHumans"></div>
     <p class="screen-note" id="ngBotNote"></p>
+    <h3 class="screen-sub">Characters</h3>
+    <div class="ng-chars" id="ngChars"></div>
     <h3 class="screen-sub">Monster</h3>
     <select id="ngMonster" class="screen-select">${monsterOptions}</select>
     <h3 class="screen-sub">Movement</h3>
@@ -253,6 +256,25 @@ function showNewGame() {
     let players = gameConfig.players ?? 1;
     // How many of the investigators you play; expert bots play the rest (the last seats).
     let humans = Math.max(1, players - (gameConfig.bots ?? 0));
+    // Who sits where (cards/characters.js): picking someone already seated swaps the two.
+    const seatIds = [...(Array.isArray(gameConfig.seatCharacters) ? gameConfig.seatCharacters : [])];
+    CHARACTERS.forEach((c, k) => { if (seatIds[k] === undefined) seatIds[k] = CHARACTERS.find((x) => !seatIds.includes(x.id))?.id ?? c.id; });
+    const drawChars = () => {
+      const host = el.querySelector('#ngChars');
+      host.innerHTML = Array.from({ length: players }, (_, k) => {
+        const c = CHARACTER_BY_ID[seatIds[k]];
+        const p = c ? powerLevel(c) : null;
+        return `<label class="ng-char"><span class="ng-seat" style="background:${SEATS[k].colour}">P${k + 1}</span>` +
+          `<select data-seat="${k}" class="screen-select">${CHARACTERS.map((x) => `<option value="${x.id}"${x.id === seatIds[k] ? ' selected' : ''}>${esc(x.name)} · Power ${powerLevel(x).rating}</option>`).join('')}</select>` +
+          `${p ? `<small>Luck ${p.luck} · ${esc(bestStats(c).map((s) => s.label).join(' & '))}</small>` : ''}</label>`;
+      }).join('');
+      host.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => {
+        const k = Number(sel.dataset.seat), other = seatIds.indexOf(sel.value);
+        if (other >= 0 && other !== k) seatIds[other] = seatIds[k];
+        seatIds[k] = sel.value;
+        drawChars();
+      }));
+    };
     const drawHumans = () => {
       humans = Math.min(Math.max(1, humans), players);
       el.querySelector('#ngHumans').innerHTML = Array.from({ length: players }, (_, k) => k + 1)
@@ -318,6 +340,7 @@ function showNewGame() {
       players = Number(b.dataset.n);
       el.querySelectorAll('#ngPlayers button').forEach((x) => x.classList.toggle('on', x === b));
       drawHumans();
+      drawChars();
     }));
     el.querySelectorAll('#ngStart button').forEach((b) => b.addEventListener('click', () => {
       startMode = b.dataset.start;
@@ -327,9 +350,11 @@ function showNewGame() {
       if (!chosen) return;
       const [kind, id] = el.querySelector('#ngMonster').value.split(':');
       const layouts = chosen.layouts?.length ? chosen.layouts : null;
+      gameConfig.seatCharacters = seatIds.slice(0, 4);
       startGame({ map: chosen.file, name: chosen.name, layouts, markerLayout: layouts ? layout : null, players, bots: players - humans, startMode, movement, monster: { kind, id } });
     });
     drawHumans();
+    drawChars();
     recheck();
   });
 }

@@ -48,3 +48,32 @@ function single(c, n) {
   if (m[2] === '-') return n <= k;
   return n === k;
 }
+
+// The requirement in words, for the cards (docs/STATS_AND_CARDS_SPEC.md §5b): `dice` is how many dice the
+// skill takes. '4+' → '4 or more' (1 die) / 'total 4 or more'; '11-' → 'total 11 or less'; '2-3' → '2 or 3' /
+// 'total 2 to 3'; '6' → 'exactly 6' / 'total of exactly 12'; '1,2' → '1 or 2'; '4, 6' → 'a 4 and a 6';
+// '2, 5+' → 'a 2 and a 5 or more'; 'Any' → 'any'; '2x Target’s' → 'twice its die'.
+export function requirementWords(req, dice = 1) {
+  if (req === null || req === undefined) return '';
+  const r = String(req).trim();
+  const many = dice > 1;
+  const total = (w) => (many ? `total ${w}` : w);
+  const list = (xs) => (xs.length <= 2 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+  const one = (c) => {
+    const m = /^(\d+)\s*([+\-])?$/.exec(c);
+    if (!m) return c;
+    return m[2] === '+' ? `${m[1]} or more` : m[2] === '-' ? `${m[1]} or less` : m[1];
+  };
+  if (/^any$/i.test(r)) return 'any';
+  if (/^2x target/i.test(r)) return total('twice its die');
+  const parts = r.split(',').map((p) => p.trim());
+  if (r.includes(',') && (parts.some((p) => /[+\-]$/.test(p)) || (many && parts.length === dice))) {
+    return list(parts.map((p) => `a ${one(p)}`));                       // one condition per die
+  }
+  if (r.includes(',')) return total(parts.join(' or '));                // allowed totals
+  const range = /^(\d+)\s*-\s*(\d+)$/.exec(r);
+  if (range) return many ? `total ${range[1]} to ${range[2]}` : Number(range[2]) === Number(range[1]) + 1 ? `${range[1]} or ${range[2]}` : `${range[1]} to ${range[2]}`;
+  const m = /^(\d+)\s*([+\-])?$/.exec(r);
+  if (m && !m[2]) return many ? `total of exactly ${m[1]}` : `exactly ${m[1]}`;
+  return total(one(r));
+}

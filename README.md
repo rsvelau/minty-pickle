@@ -57,7 +57,15 @@ stars fade out on the way down.
   quirks; E 0 … SS 6 Luck); the current four are D, 1 each. Game settings → Luck (`config.luck`).
 - **Hand over** (cooperation): on your turn, once a turn and free, give one Equipment card or one Obol to a
   teammate on your space (Skills sheet → Hand over; `rules.js` 'give').
-- **Character stats in play** (docs/STATS_AND_CARDS_SPEC.md; phases 1–2 of 5): each seat plays a character
+- **Cards and the character mat** (phase 5, `src/play/cardText.js`): every Equipment skill reads as its name, a
+  line of chips (range, damage kind, dice, the requirement in words: "4 or more", "a 4 and a 6", limit), then a
+  plain sentence. Its badged number shows with its stat badge(s) (one icon per stat, in the stat's colour); in a
+  player's hands it's their final number, red when lower than printed, green when higher, and tapping it shows
+  the working ("18 printed − 6 (Marksmanship D × 3) = 12"). Each character's **mat** (Team sheet, Skills sheet,
+  character viewer): Power rating and Luck, every stat's icon, grade and modifier, and the rule Speed, Sleuthing
+  and Engineering set at that grade. New game → **Characters**: who sits in each seat (picking someone already
+  seated swaps them); their model, name and stats follow.
+- **Character stats in play** (docs/STATS_AND_CARDS_SPEC.md; all five phases): each seat plays a character
   (`player.character`: Mikey, Dylan, Monica, Susan from the models' manifest), and the skill's grade in its stat
   moves the skill's one badged number: `max(1, printed + modifier × badges)`, modifier E −3 … B 0 … SS +3, so
   grade B is the game as it always played (`cards/characters.js` GRADE_MOD, `cards/equipment.js` STAT_OF,
