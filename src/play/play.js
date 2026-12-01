@@ -306,13 +306,20 @@ export function createPlay({
   // one. Until (and unless) they load, everyone keeps the code-built figures above.
   const characters = createCharacters({ terrainify, lazyMonsters: true });   // a monster's model is fetched when it appears
   // Who sits in seat k: the New game picker's choice (config.seatCharacters), else the manifest's seats.
-  const seatChoice = (k) => (cfg.seatCharacters?.[k] !== undefined ? cfg.seatCharacters[k] : characters.seatId(k)) ?? null;
+  // (A game under way: the character its player has; a saved game carries its own.)
+  const seatChoice = (k) => {
+    const pl = g()?.players?.[k];
+    if (pl && pl.character !== undefined) return pl.character ?? null;
+    return (cfg.seatCharacters?.[k] !== undefined ? cfg.seatCharacters[k] : characters.seatId(k)) ?? null;
+  };
+  // Who a character id is: the game's own copy first (a save), else the lookup (the roster, the starters).
+  const characterCard = (id) => (id ? g()?.characters?.[id] ?? CHARACTER_BY_ID[id] ?? null : null);
   // Dress seat k as character `id`: their model from Blender (cards/characters.js model → models/manifest.json),
   // or the code-built figure when there's none (or it hasn't loaded); their name on the tag.
   function dressSeat(k, id) {
     const f = figures[k];
     if (!f || f.dressed === id) return;
-    const card = id ? CHARACTER_BY_ID[id] : null;
+    const card = characterCard(id);
     const ch = card?.model ? characters.make(`inv:${card.model}`) : null;
     if (id && card?.model && !ch && !characters.has(`inv:${card.model}`)) {
       // Not loaded yet (only the manifest's seats load up front): fetch it, then dress the seat.
@@ -320,7 +327,7 @@ export function createPlay({
       return;
     }
     f.dressed = id;
-    relabel(f, PLAYERS[k], card?.name ?? PLAYERS[k].name);
+    relabel(f, PLAYERS[k], card?.short ?? card?.name ?? PLAYERS[k].name);   // (a survivor's tag drops the rank)
     let target = f.codeFig;
     if (ch) {
       // The flashlight's lens and beam move to the left-hand socket (Y axis points along the torch).
@@ -1687,16 +1694,17 @@ export function createPlay({
 
   // --- new games ------------------------------------------------------------------------
   function reset() {
-    figures.forEach((f, k) => dressSeat(k, seatChoice(k)));   // the New game picker may have reseated them
+    const pickFor = (k) => (cfg.seatCharacters?.[k] !== undefined ? cfg.seatCharacters[k] : characters.seatId(k)) ?? null;
     session.start({
       config: cfg,
       startMode: view.startMode,
       followStreets: view.followStreets,
       seed: (Math.random() * 2 ** 32) >>> 0,
       scout: true,            // Scouting first (if the setting is on)
-      names: PLAYERS.map((_, k) => CHARACTER_BY_ID[seatChoice(k)]?.name ?? characters.seatName(k)),   // who each seat is: Mikey...
-      characters: PLAYERS.map((_, k) => seatChoice(k)),   // and their character (the picker's, else the manifest's seats)
+      names: PLAYERS.map((_, k) => CHARACTER_BY_ID[pickFor(k)]?.name ?? characters.seatName(k)),   // who each seat is: Mikey...
+      characters: PLAYERS.map((_, k) => pickFor(k)),   // and their character (the picker's, else the manifest's seats)
     });
+    figures.forEach((f, k) => dressSeat(k, seatChoice(k)));   // the New game picker may have reseated them
   }
   // Saved games: the full rules state out, and back in.
   function saveState() { return session.snapshot(); }
@@ -1705,6 +1713,7 @@ export function createPlay({
     view.followStreets = saved.followStreets ?? true;
     stale = false;
     session.load(saved);
+    figures.forEach((f, k) => dressSeat(k, seatChoice(k)));   // as the saved game has them
   }
   function setStartMode(mode) {
     view.startMode = mode === 'midnight' ? 'midnight' : 'standard';

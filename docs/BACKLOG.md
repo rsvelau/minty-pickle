@@ -10,15 +10,14 @@ monster weaknesses/immunities/health, objectives (Kill automatic, others marked 
 
 ---
 
-## The survivor roster (designer, 2026-12-01) — phases 1–2 done, 3–5 to come
+## The survivor roster (designer, 2026-12-01) — phases 1–3 done, 4–5 to come
 Win a hunt: you save a civilian, who joins your roster as a new investigator. Built so far: the thirty roster
-models as templates and the generator (`cards/survivors.js`; stars → rating ★ D+, ★★ C+, ★★★ B+, ★★★★ A+,
+models as templates and the generator (`cards/survivors.js`; stars → rating ★ D+, ★★ C+, ★★★ B+, ★★★★ S+,
 ★★★★★ SS, upward variance only: a ★ survivor is a step above the starters, not far ahead). Designer's answers: **one survivor per win**; **the starters can be retired**; **duplicate looks are
 fine**; a character who **dies** on a mission can be revived only right after it ends (after the rewards), for
 Obols, or goes to the **Graveyard**, a sub-menu of Extras → Characters.
-- **3. Roster**: kept on the device (30 at most; the four starters to begin with), one lookup for fixed and dealt
-  characters, saves carry their characters' data (save format 7), Extras → Characters lists the roster and the
-  Graveyard, the New game picker draws from the roster.
+- ~~**3. Roster**~~ done: kept on the device (30 at most; the four starters to begin with), one lookup, saves carry
+  their characters (save format 7), Extras → Characters: Roster and Graveyard tabs; the New game picker draws from it.
 - **4. Rewards**: on a win, a survivor of the monster's stars (a look you don't have yet, where it can); "A survivor
   joins" (figure, name, mat); with 30 already, retire one or let them go. Then the fallen: revive for Obols, or to
   the Graveyard.

@@ -22,7 +22,8 @@ test('thirty templates, each a roster model in the manifest; ranks and leanings 
 });
 
 test('stars → rating, from the rating up but never to the next ("+"); ★ just above the starters', () => {
-  assert.deepEqual(STAR_RATING, { 1: 'D', 2: 'C', 3: 'B', 4: 'A', 5: 'SS' });
+  assert.deepEqual(STAR_RATING, { 1: 'D', 2: 'C', 3: 'B', 4: 'S', 5: 'SS' });
+  assert.deepEqual(scoreRange('S'), [35, 38]);
   assert.deepEqual(scoreRange('D'), [8, 10]);                     // above the starters (6–7)
   assert.deepEqual(scoreRange('C'), [14, 17]);
   assert.deepEqual(scoreRange('B'), [21, 24]);

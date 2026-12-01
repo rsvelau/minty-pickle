@@ -57,11 +57,17 @@ stars fade out on the way down.
   quirks; E 0 … SS 6 Luck); the current four are D, 1 each. Game settings → Luck (`config.luck`).
 - **Hand over** (cooperation): on your turn, once a turn and free, give one Equipment card or one Obol to a
   teammate on your space (Skills sheet → Hand over; `rules.js` 'give').
+- **The roster** (roster plan phase 3, `src/game/roster.js`, `src/play/rosterStore.js`): your investigators, kept
+  on the device: the four starters to begin with, at most 30 (then someone must be retired, starters too), and the
+  **Graveyard** for those who fell and weren't revived. Extras → Characters has Roster and Graveyard tabs; the New
+  game picker draws from the roster. A game carries its players' characters (`state.characters`, save format 7),
+  so it loads after one has left the roster. Survivors' name tags drop their rank. Until hunts give survivors
+  (phase 4), `window.__addSurvivor(stars)` in the console deals one onto the roster.
 - **Survivors** (roster plan phases 1–2, `src/game/cards/survivors.js`): the thirty roster models from Blender are
   **templates**, looks with a sex, a name style (law and military carry their rank: "Detective …", "SWAT Operator
   …"; civilians are plain, now and then "Dr.") and, for law and military, the stats their role leans to.
   `generateSurvivor(seed, stars)` deals a new person on one: a random name in that style and random grades whose
-  Power Level is the fight's rating (★ D+, ★★ C+, ★★★ B+, ★★★★ A+, ★★★★★ SS), with upward variance only. A ★
+  Power Level is the fight's rating (★ D+, ★★ C+, ★★★ B+, ★★★★ S+, ★★★★★ SS), with upward variance only. A ★
   survivor is a step above the starters (8–10 points against their 6–7), enough to build a team for ★★ monsters. `node tools/survivors.mjs [n] [stars]` prints samples. Investigator models other than the
   seated four now load only when wanted (a seat, the Characters screen): 34 would be ~14 MB at start.
 - **Cards and the character mat** (phase 5, `src/play/cardText.js`): every Equipment skill reads as its name, a

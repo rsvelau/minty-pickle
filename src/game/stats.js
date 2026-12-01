@@ -14,7 +14,10 @@
 import { CHARACTER_BY_ID, GRADE_MOD, powerLevel } from './cards/characters.js';
 
 export const statsOn = (state) => state?.config?.stats !== false;
-export const characterOf = (state, pl) => (statsOn(state) && pl?.character ? CHARACTER_BY_ID[pl.character] ?? null : null);
+// A player's character: the game's own copy (state.characters: a save carries its players' characters), else
+// the lookup (cards/characters.js CHARACTER_BY_ID: the starters and the roster).
+export const characterData = (state, id) => (id ? state?.characters?.[id] ?? CHARACTER_BY_ID[id] ?? null : null);
+export const characterOf = (state, pl) => (statsOn(state) && pl?.character ? characterData(state, pl.character) : null);
 // The player's grade in a stat ('B' without a character), and its modifier.
 export const gradeIn = (state, pl, stat) => characterOf(state, pl)?.stats?.[stat] ?? 'B';
 export const modIn = (state, pl, stat) => GRADE_MOD[gradeIn(state, pl, stat)] ?? 0;

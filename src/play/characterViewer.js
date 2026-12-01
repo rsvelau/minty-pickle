@@ -5,15 +5,20 @@
 // column to a minimum grade ("B+": B or better), so you can ask for, say, everyone with Arcane A or
 // better and Speed C or better; and a search box finds names. Tap a row and the panel above shows them
 // in full: their figure turning on a stand (when they have a model) and a bar per stat.
-// The data is game/cards/characters.js.
-import { CHARACTERS, STATS, GRADES, GRADE_COLOURS, gradeValue, bestStats, powerLevel } from '../game/cards/characters.js';
+// The roster on this device (game/roster.js, play/rosterStore.js): your investigators (at most 30), and the
+// Graveyard, those who fell on a mission and weren't revived.
+import { STATS, GRADES, GRADE_COLOURS, gradeValue, bestStats, powerLevel } from '../game/cards/characters.js';
+import { getRoster } from './rosterStore.js';
+import { ROSTER_MAX } from '../game/roster.js';
 import { showCharacter } from '../render/characterPreview.js';
 import { statIcon, matHTML } from './cardText.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const gradeTag = (g, cls = '') => `<span class="chv-grade ${cls}" style="--g:${GRADE_COLOURS[g] ?? '#777'}">${esc(g)}</span>`;
 
-const ui = { pick: null, sort: 'name', dir: 1, query: '', min: {} };   // min: column -> lowest grade value shown
+const ui = { pick: null, sort: 'name', dir: 1, query: '', min: {}, tab: 'roster' };
+// Who's listed: the roster, or the Graveyard.
+const LIST = () => (ui.tab === 'graveyard' ? getRoster().graveyard : getRoster().characters);   // min: column -> lowest grade value shown
 
 // The columns: name, overall, then each stat.
 const COLS = [
@@ -24,7 +29,7 @@ const COLS = [
 const valueOf = (c, col) => (col === 'overall' ? powerLevel(c).score : gradeValue(c.stats[col]));
 function rows() {
   const q = ui.query.trim().toLowerCase();
-  const list = CHARACTERS.filter((c) => (!q || c.name.toLowerCase().includes(q))
+  const list = LIST().filter((c) => (!q || c.name.toLowerCase().includes(q))
     && Object.entries(ui.min).every(([col, v]) => v == null || (col === 'overall' ? gradeValue(powerLevel(c).rating) : valueOf(c, col)) >= v));
   const byName = (a, b) => a.name.localeCompare(b.name);
   if (ui.sort === 'name') return list.sort((a, b) => ui.dir * byName(a, b));
@@ -32,7 +37,10 @@ function rows() {
 }
 
 export function characterViewerHTML() {
+  const r = getRoster();
   return `<button class="screen-back" data-back>‹ Back</button><h2 class="screen-title">Characters</h2>` +
+    `<div class="seg chv-tabs" id="chvTabs"><button data-tab="roster" class="${ui.tab === 'roster' ? 'on' : ''}">Roster <small>${r.characters.length}/${ROSTER_MAX}</small></button>` +
+    `<button data-tab="graveyard" class="${ui.tab === 'graveyard' ? 'on' : ''}">Graveyard <small>${r.graveyard.length}</small></button></div>` +
     `<div class="chv-detail" id="chvDetail"></div>` +
     `<div class="chv-tools">` +
       `<input type="search" id="chvSearch" class="screen-select chv-search" placeholder="Search names" autocomplete="off" />` +
@@ -51,10 +59,11 @@ export function characterViewerHTML() {
 
 function detailHTML(c) {
   const best = new Set(bestStats(c).map((s) => s.id));
-  return `<div class="chv-stage" id="chvStage"><span class="chv-stage-note" id="chvStageNote"></span></div>` +
+  return `<div class="chv-stage${c.fallen ? ' fallen' : ''}" id="chvStage"><span class="chv-stage-note" id="chvStageNote"></span></div>` +
     `<div class="chv-info">` +
       `<div class="chv-head"><b class="chv-name">${esc(c.name)}</b>${gradeTag(powerLevel(c).rating, 'big')}</div>` +
-      `<p class="chv-sub">Best at ${bestStats(c).map((s) => esc(s.label)).join(' & ')}</p>` +
+      `<p class="chv-sub">${c.fallen ? `Fell ${esc(new Date(c.fallen.at).toLocaleDateString())}${c.fallen.monster ? ` to the ${esc(c.fallen.monster)}` : ''} · ` : ''}` +
+        `${c.starter ? 'One of the first four · ' : c.survivor ? `Saved from a ${'★'.repeat(c.survivor.stars || 1)} hunt · ` : ''}Best at ${bestStats(c).map((s) => esc(s.label)).join(' & ')}</p>` +
       matHTML(c) +
     `</div>`;
 }
@@ -64,11 +73,11 @@ export function wireCharacterViewer(el) {
   const body = el.querySelector('#chvRows');
   const search = el.querySelector('#chvSearch');
   search.value = ui.query;
-  if (!CHARACTERS.some((c) => c.id === ui.pick)) ui.pick = CHARACTERS[0]?.id ?? null;
+  if (!LIST().some((c) => c.id === ui.pick)) ui.pick = LIST()[0]?.id ?? null;
 
   const drawDetail = () => {
-    const c = CHARACTERS.find((x) => x.id === ui.pick);
-    if (!c) { det.innerHTML = '<p class="cd-empty">Tap a character below.</p>'; return; }
+    const c = LIST().find((x) => x.id === ui.pick);
+    if (!c) { det.innerHTML = `<p class="cd-empty">${ui.tab === 'graveyard' ? 'No one has fallen. May it stay that way.' : 'Tap a character below.'}</p>`; return; }
     det.innerHTML = detailHTML(c);
     const note = det.querySelector('#chvStageNote');
     showCharacter(det.querySelector('#chvStage'), c.model ?? null, (s) => {
@@ -78,7 +87,8 @@ export function wireCharacterViewer(el) {
   const drawRows = () => {
     const list = rows();
     const filtered = !!ui.query.trim() || Object.values(ui.min).some((v) => v != null);
-    el.querySelector('#chvCount').textContent = filtered ? `${list.length} of ${CHARACTERS.length} characters` : `${CHARACTERS.length} character${CHARACTERS.length === 1 ? '' : 's'}`;
+    const all = LIST().length;
+    el.querySelector('#chvCount').textContent = filtered ? `${list.length} of ${all} characters` : ui.tab === 'graveyard' ? `${all} fallen` : `${all} of ${ROSTER_MAX} on the roster`;
     el.querySelector('#chvClear').disabled = !filtered;
     el.querySelectorAll('#chvTable th[data-col]').forEach((th) => {
       const on = th.dataset.col === ui.sort;
@@ -118,6 +128,13 @@ export function wireCharacterViewer(el) {
     drawRows();
   };
   search.addEventListener('input', () => { ui.query = search.value; drawRows(); });
+  el.querySelectorAll('#chvTabs [data-tab]').forEach((b) => { b.onclick = () => {
+    ui.tab = b.dataset.tab;
+    ui.pick = LIST()[0]?.id ?? null;
+    el.querySelectorAll('#chvTabs [data-tab]').forEach((x) => x.classList.toggle('on', x === b));
+    drawDetail();
+    drawRows();
+  }; });
   drawDetail();
   drawRows();
 }

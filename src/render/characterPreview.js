@@ -38,7 +38,7 @@ function build() {
   })();
   scene.add(blob);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
-  const chars = createCharacters({ lazyMonsters: true });   // investigators only
+  const chars = createCharacters({ lazyMonsters: true, lazyInvestigators: true });   // just the one on the stand, when shown
   const turntable = new THREE.Group();
   scene.add(turntable);
   const clock = new THREE.Clock();

@@ -123,11 +123,12 @@ test('players carry their character; the Character stats switch is on by default
   assert.equal(state.version, RULES_VERSION);
 });
 
-test('migration 5 → 6: characters from the names, stats off so the save plays as it did', () => {
+test('migration 5 → 7: characters from the names, stats off so the save plays as it did', () => {
   const state = { version: 5, config: {}, players: [{ name: 'Monica' }, { name: 'P2' }], seenMarkers: [] };
   migrateState(state);
-  assert.equal(state.version, 6);
+  assert.equal(state.version, RULES_VERSION);
   assert.deepEqual(state.players.map((p) => p.character), ['monica', null]);
+  assert.equal(state.characters.monica.name, 'Monica', 'and it carries her (save format 7)');
   assert.equal(state.config.stats, false);
 });
 

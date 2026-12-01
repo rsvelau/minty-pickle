@@ -78,6 +78,11 @@ export function createStorage(backend = safeDefaultBackend()) {
       get: () => get(PLANNER_BOARD_KEY),
       set: (json) => set(PLANNER_BOARD_KEY, typeof json === 'string' ? json : JSON.stringify(json)),
     },
+    // The roster of investigators (game/roster.js): one record.
+    roster: {
+      get: () => getJSON(`${NS}.roster`, null),
+      set: (roster) => setJSON(`${NS}.roster`, roster),
+    },
     // Small preferences (namespaced).
     prefs: {
       get: (key, fallback = null) => getJSON(`${NS}.pref.${key}`, fallback),

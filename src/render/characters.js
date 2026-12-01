@@ -107,7 +107,7 @@ export function base64Buffer(b64) {
   return out.buffer;
 }
 
-export function createCharacters({ terrainify = () => {}, base = import.meta.env?.BASE_URL ?? './', fetchFn = globalThis.fetch, lazyMonsters = false } = {}) {
+export function createCharacters({ terrainify = () => {}, base = import.meta.env?.BASE_URL ?? './', fetchFn = globalThis.fetch, lazyMonsters = false, lazyInvestigators = false } = {}) {
   const templates = new Map();   // key ('investigator' or a monster id) -> { scene, animations }
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -166,7 +166,7 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
       const wanted = [];
       const plan = seatPlan(manifest);
       Object.assign(seats, plan);
-      for (const [id, file] of Object.entries(plan.files)) wanted.push([`inv:${id}`, file]);
+      for (const [id, file] of Object.entries(plan.files)) { if (lazyInvestigators) listed.set(`inv:${id}`, file); else wanted.push([`inv:${id}`, file]); }
       // Every other listed investigator (34 and counting): fetched only when wanted (want('inv:<id>')), when
       // someone seats them or the Characters screen shows them. A phone shouldn't download the whole roster.
       for (const [id, e] of Object.entries(manifest.investigators ?? {})) {

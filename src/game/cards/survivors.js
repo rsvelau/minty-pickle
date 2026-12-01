@@ -5,7 +5,7 @@
 // the stats its role leans to. generateSurvivor(seed, stars) deals a new person on one of them: a random name in
 // the template's style and random grades whose Power Level lands on the rating the fight earned:
 //
-//   ★ D+ (8–10 points)  ★★ C+ (14–17)  ★★★ B+ (21–24)  ★★★★ A+ (28–31)  ★★★★★ SS (39–42)
+//   ★ D+ (8–10 points)  ★★ C+ (14–17)  ★★★ B+ (21–24)  ★★★★ S+ (35–38)  ★★★★★ SS (39–42)
 //
 // A ★ survivor is a step above the starters (D, 6–7 points) without being far ahead of them: the aim is a team
 // that can take on ★★ monsters. "+": the rating with variance upwards only, never reaching the next rating (a
@@ -80,7 +80,7 @@ export function survivorName(t, r) {
 
 // Stars → rating. The rating's index g (cards/characters.js GRADES: E 0 … SS 6), and the score range a survivor
 // of that rating is dealt from (the rating with upward variance only).
-export const STAR_RATING = { 1: 'D', 2: 'C', 3: 'B', 4: 'A', 5: 'SS' };
+export const STAR_RATING = { 1: 'D', 2: 'C', 3: 'B', 4: 'S', 5: 'SS' };
 // The Power score a rating's survivors are dealt from: from the rating's middle up to its top (D: above the
 // starters' 6–7, so 8–10).
 export function scoreRange(rating) {
@@ -117,7 +117,9 @@ export function generateSurvivor(seed, stars, { template = null } = {}) {
   const lean = t.lean ?? (() => { const a = pick(r, STATS).id; let b = pick(r, STATS).id; if (b === a) b = pick(r, STATS).id; return [a, b]; })();
   const name = survivorName(t, r);
   const stats = dealGrades(score, lean, r);
-  const c = { id: `sv-${(seed >>> 0).toString(36)}`, name, model: t.model, template: t.id, stats, survivor: { seed: seed >>> 0, stars: stars | 0, lean } };
+  // `short`: the name without the rank or title (name tags on the board).
+  const short = name.replace(/^(Dr\.|Detective|Officer|Sergeant Major|Special Agent|Corporal|Deputy|SWAT Operator|Lieutenant|State Trooper|Military Police Specialist) /, '');
+  const c = { id: `sv-${(seed >>> 0).toString(36)}`, name, short, model: t.model, template: t.id, stats, survivor: { seed: seed >>> 0, stars: stars | 0, lean } };
   c.rating = powerLevel(c).rating;
   return c;
 }

@@ -13,7 +13,7 @@ import { $ } from '../app/dom.js';
 import { toast } from '../app/files.js';
 import { skillChips, skillText, wireWorking, matHTML } from './cardText.js';
 import { CHARACTER_BY_ID } from '../game/cards/characters.js';
-import { luckLeft, statsOn } from '../game/stats.js';
+import { luckLeft, statsOn, characterData } from '../game/stats.js';
 import { requirementWords } from '../game/cards/requirements.js';
 import { defenseTotal, dieHTML, endCellPick, play, startCellPick, cellPicking, screenOf } from './playView.js';
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
@@ -988,7 +988,7 @@ export function renderTeam() {
 function playerMat(pl, open = false) {
   const st = play.session.state;
   const full = st?.players?.[pl.seat] ?? pl;
-  const ch = CHARACTER_BY_ID[full.character] ?? null;
+  const ch = characterData(st, full.character);
   if (!ch) return '';
   return `<details class="mat-wrap"${open ? ' open' : ''}><summary>${esc(ch.name)}’s mat</summary>${matHTML(ch, { luckLeft: luckLeft(st, full), statsOff: !statsOn(st) })}</details>`;
 }

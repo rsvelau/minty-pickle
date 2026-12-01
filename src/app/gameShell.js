@@ -18,7 +18,8 @@ import { checkMap } from '../core/mapCheck.js';
 import builtinHawthorn from '../maps/hawthorn-bend.json';
 import hawthornLayouts from '../maps/hawthorn-bend.layouts.json';
 import { mapWithLayout } from '../core/markerLayout.js';
-import { CHARACTERS, CHARACTER_BY_ID, powerLevel, bestStats } from '../game/cards/characters.js';
+import { CHARACTER_BY_ID, powerLevel, bestStats } from '../game/cards/characters.js';
+import { getRoster } from '../play/rosterStore.js';
 import { grid, storage, ui } from './config.js';
 import { $ } from './dom.js';
 import { toast } from './files.js';
@@ -33,6 +34,8 @@ import { characterViewerHTML, wireCharacterViewer } from '../play/characterViewe
 import { hideSheet, hideSheets } from '../play/sheets.js';
 
 export const BUILTIN_MAPS = [builtinHawthorn];
+// The roster on this device: loaded and registered at once, so seats can be dressed as anyone on it.
+getRoster();
 // Random marker layouts per built-in map (map id -> seeds; tools/markerSeeds.mjs).
 const LAYOUTS = { [hawthornLayouts.map]: hawthornLayouts.seeds };
 const SLOTS = ['slot1', 'slot2', 'slot3'];
@@ -257,15 +260,18 @@ function showNewGame() {
     // How many of the investigators you play; expert bots play the rest (the last seats).
     let humans = Math.max(1, players - (gameConfig.bots ?? 0));
     // Who sits where (cards/characters.js): picking someone already seated swaps the two.
-    const seatIds = [...(Array.isArray(gameConfig.seatCharacters) ? gameConfig.seatCharacters : [])];
-    CHARACTERS.forEach((c, k) => { if (seatIds[k] === undefined) seatIds[k] = CHARACTERS.find((x) => !seatIds.includes(x.id))?.id ?? c.id; });
+    // (From the roster: anyone retired or fallen since last time gives up their seat.)
+    const ROSTER = getRoster().characters;
+    const onRoster = (id) => ROSTER.some((c) => c.id === id);
+    const seatIds = (Array.isArray(gameConfig.seatCharacters) ? gameConfig.seatCharacters : []).slice(0, 4).map((id) => (onRoster(id) ? id : undefined));
+    for (let k = 0; k < 4; k++) if (seatIds[k] === undefined) seatIds[k] = ROSTER.find((x) => !seatIds.includes(x.id))?.id ?? ROSTER[0]?.id ?? null;
     const drawChars = () => {
       const host = el.querySelector('#ngChars');
       host.innerHTML = Array.from({ length: players }, (_, k) => {
         const c = CHARACTER_BY_ID[seatIds[k]];
         const p = c ? powerLevel(c) : null;
         return `<label class="ng-char"><span class="ng-seat" style="background:${SEATS[k].colour}">P${k + 1}</span>` +
-          `<select data-seat="${k}" class="screen-select">${CHARACTERS.map((x) => `<option value="${x.id}"${x.id === seatIds[k] ? ' selected' : ''}>${esc(x.name)} · Power ${powerLevel(x).rating}</option>`).join('')}</select>` +
+          `<select data-seat="${k}" class="screen-select">${ROSTER.map((x) => `<option value="${x.id}"${x.id === seatIds[k] ? ' selected' : ''}>${esc(x.name)} · Power ${powerLevel(x).rating}</option>`).join('')}</select>` +
           `${p ? `<small>Luck ${p.luck} · ${esc(bestStats(c).map((s) => s.label).join(' & '))}</small>` : ''}</label>`;
       }).join('');
       host.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => {

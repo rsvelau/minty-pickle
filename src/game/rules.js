@@ -46,7 +46,8 @@ import {
 // 4: Mindsets in the Event deck; objectives decide the win.
 // 5: Events in play (choices, hazards, doors, the clock moving, survivors).
 // 6: Character stats (players carry a character; config.stats).
-export const RULES_VERSION = 6;
+// 7: The game carries its players' characters (state.characters), so it loads after one leaves the roster.
+export const RULES_VERSION = 7;
 
 // Bring a saved state from an older version up to date (saveFormat.readSave
 // calls this). One step per version.
@@ -86,6 +87,11 @@ export function migrateState(state) {
     for (const p of state.players) p.character ??= CHARACTERS.find((c) => c.name.toLowerCase() === String(p.name ?? '').toLowerCase())?.id ?? null;
     state.config.stats = false;
     v = 6;
+  }
+  if (v < 7) {
+    state.characters ??= {};
+    for (const p of state.players) if (p.character && CHARACTER_BY_ID[p.character]) state.characters[p.character] ??= JSON.parse(JSON.stringify(CHARACTER_BY_ID[p.character]));
+    v = 7;
   }
   // Saved before markers hid until seen (sight.js): nothing was recorded as seen, so keep showing them all.
   if (state.seenMarkers === undefined && state.markerSight === undefined) state.markerSight = false;
@@ -210,7 +216,7 @@ export function newGame(board, setup = {}) {
     followStreets: setup.followStreets ?? true,
     rng: (setup.seed ?? Date.now()) >>> 0,
     players: SEATS.slice(0, config.players).map((s, seat) => ({
-      seat, name: String(setup.names?.[seat] || s.name).slice(0, 16), colour: s.colour,   // the character's name (Mikey...), else P1
+      seat, name: String(setup.names?.[seat] || s.name).slice(0, 60), colour: s.colour,   // the character's name (Mikey...), else P1
       character: CHARACTER_BY_ID[setup.characters?.[seat]] ? setup.characters[seat] : null,   // who they play (cards/characters.js), or none: grade B in everything
       bot: seat >= config.players - Math.max(0, Math.min(config.players - 1, config.bots | 0)),   // played by a bot (at least one seat is yours)
       pos: start, prev: -1,
@@ -268,6 +274,9 @@ export function newGame(board, setup = {}) {
     }
     if (setup.scout && config.scouting !== false) startScouting(state, events);
   }
+  // The players' characters, carried with the game (a save loads even after one has left the roster).
+  state.characters = {};
+  for (const p of state.players) if (p.character) state.characters[p.character] = JSON.parse(JSON.stringify(CHARACTER_BY_ID[p.character]));
   // Markers in sight (sight.js): the team starts knowing only what they can see from the start.
   state.seenMarkers = [];
   const seen = teamLooks(state, board);

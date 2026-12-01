@@ -1998,3 +1998,6 @@ details.mat-wrap > summary { cursor: pointer; font-weight: 600; margin-bottom: 4
 .def-typed.def-M { color: #b48cff; }
 .def-typed.def-S { color: #f0d27a; }
 .def-typed.def-P { color: #ff8c7a; }
+.chv-tabs { margin: 10px 0 4px; }
+.chv-tabs button small { color: var(--muted); margin-left: 4px; }
+.chv-stage.fallen canvas { filter: grayscale(1) brightness(0.7); }
