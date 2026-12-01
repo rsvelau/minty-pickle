@@ -15,6 +15,7 @@
 //
 // The board is read through a small adapter (see board.js) over GridState,
 // which is plain data too, so a server can rebuild it from the saved board.
+import { CHARACTERS, CHARACTER_BY_ID } from './cards/characters.js';
 import { MARKERS, streetMask, edgeKey, cellLabel } from '../core/state.js';
 import { gameDoorOverride, doorsAround } from './doors.js';
 import { MONSTERS, spawnMonsters, monstersAct, farthestFromPlayers } from './monsters.js';
@@ -43,7 +44,8 @@ import {
 // 3: equipment in play (monster health/toughness/weakness track, 'use').
 // 4: Mindsets in the Event deck; objectives decide the win.
 // 5: Events in play (choices, hazards, doors, the clock moving, survivors).
-export const RULES_VERSION = 5;
+// 6: Character stats (players carry a character; config.stats).
+export const RULES_VERSION = 6;
 
 // Bring a saved state from an older version up to date (saveFormat.readSave
 // calls this). One step per version.
@@ -76,6 +78,13 @@ export function migrateState(state) {
       exposed: {}, flags: {}, pendingEvent: null, eventQueue: [], ...pick(state, ['hazards', 'doors', 'survivors']) });
     state.midnightDone = isMidnight(state);
     v = 5;
+  }
+  if (v < 6) {
+    // Characters: whoever's name is a character's plays as them, but a game saved before stats keeps
+    // playing the way it was started (everyone B).
+    for (const p of state.players) p.character ??= CHARACTERS.find((c) => c.name.toLowerCase() === String(p.name ?? '').toLowerCase())?.id ?? null;
+    state.config.stats = false;
+    v = 6;
   }
   // Saved before markers hid until seen (sight.js): nothing was recorded as seen, so keep showing them all.
   if (state.seenMarkers === undefined && state.markerSight === undefined) state.markerSight = false;
@@ -125,6 +134,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   defenseSlots: 1,       // Defense slots (+1 when the turn starts in light)
   monsterPick: 'random', // or a monster id: always fight that one (testing)
   deckCounts: Object.freeze({}), // cards in the game: changes from 1 copy each (decks.js)
+  stats: true,           // Character stats change badged numbers and mat rules (false: everyone plays as grade B)
   scouting: true,        // a Scouting phase before the first turn (newGame with setup.scout)
   bots: 3,               // how many of the seats bots play (the last ones: play/bots.js, game/bot.js)
   // Following the bots (play/botWatch.js; the screen only, never the rules):
@@ -198,6 +208,7 @@ export function newGame(board, setup = {}) {
     rng: (setup.seed ?? Date.now()) >>> 0,
     players: SEATS.slice(0, config.players).map((s, seat) => ({
       seat, name: String(setup.names?.[seat] || s.name).slice(0, 16), colour: s.colour,   // the character's name (Mikey...), else P1
+      character: CHARACTER_BY_ID[setup.characters?.[seat]] ? setup.characters[seat] : null,   // who they play (cards/characters.js), or none: grade B in everything
       bot: seat >= config.players - Math.max(0, Math.min(config.players - 1, config.bots | 0)),   // played by a bot (at least one seat is yours)
       pos: start, prev: -1,
       white: 0,                                 // white dice in reserve (unrolled)

@@ -1671,6 +1671,7 @@ export function createPlay({
       seed: (Math.random() * 2 ** 32) >>> 0,
       scout: true,            // Scouting first (if the setting is on)
       names: PLAYERS.map((_, k) => characters.seatName(k)),   // who each seat is (models/manifest.json): Mikey...
+      characters: PLAYERS.map((_, k) => characters.seatId(k)),   // and their character (manifest id = character id: cards/characters.js)
     });
   }
   // Saved games: the full rules state out, and back in.

@@ -36,6 +36,7 @@ export function init() {
     { key: 'turnMinutes', label: 'Minutes per turn', min: 1, max: 15, fmt: (v) => `${v} min` },
     { key: 'turnsToMidnight', label: 'Turns until midnight', note: 'start', min: 1, max: 24 },
     { section: 'Start' },
+    { key: 'stats', label: 'Character stats', note: 'Each investigator’s grades change their skills’ numbers (B: as printed). Off: everyone plays as grade B', bool: true },
     { key: 'scouting', label: 'Scouting', note: 'Before the first turn, each investigator takes one of the Equipment cards left at the edge of town (players + 1)', bool: true },
     { section: 'Markers' },
     { key: 'stopAtMarkers', label: 'Stop on every marker', note: 'Choose a way on at each marker', bool: true },

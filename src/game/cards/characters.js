@@ -32,6 +32,15 @@ export const CHARACTERS = [
     stats: { fighting: 'D', marksmanship: 'E', arcane: 'D', alchemy: 'C', engineering: 'D', sleuthing: 'D', speed: 'E' } },
 ];
 
+// What a grade does in play (docs/STATS_AND_CARDS_SPEC.md §2): B is the game as it always played; each
+// grade below takes 1 off a badged number, each above adds 1. A player with no character (old saves,
+// Character stats switched off) is B in everything.
+export const GRADE_MOD = { E: -3, D: -2, C: -1, B: 0, A: 1, S: 2, SS: 3 };
+export const CHARACTER_BY_ID = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
+export const statMod = (character, statId) => (character ? GRADE_MOD[character.stats?.[statId]] ?? 0 : 0);
+// A badged number: max(1, printed + modifier × badges).
+export const badged = (printed, mod, badges = 1) => Math.max(1, printed + mod * badges);
+
 // A grade as a number (E 0 ... SS 6), and back.
 export const gradeValue = (g) => GRADES.indexOf(g);
 export const gradeOf = (v) => GRADES[Math.max(0, Math.min(GRADES.length - 1, Math.round(v)))];

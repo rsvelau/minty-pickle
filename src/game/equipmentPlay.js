@@ -19,6 +19,7 @@
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
+import { CHARACTER_BY_ID, STATS, statMod, badged } from './cards/characters.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { knownMonster } from './objectives/scripts.js';
 import { checkRequirement } from './cards/requirements.js';
@@ -30,6 +31,43 @@ import { strikeNow, SWARM_HP } from './monsterTurn.js';
 const REACH = { close: RANGE.close, mid: RANGE.mid, long: Infinity, self: 0, all: Infinity };
 // Long only reaches 3 spaces or more (not Close or Mid).
 const MIN_REACH = { long: RANGE.mid + 1 };
+
+// --- character stats on skills (docs/STATS_AND_CARDS_SPEC.md) ------------------------------------
+// Each skill has at most one badged number (ability.stat: { id, n badges, on: fx field }). The player's
+// grade in that stat moves it: max(1, printed + modifier × badges), B = printed (the game as it was).
+// Character stats off (config.stats false), or a player with no character: everyone is B.
+export const statsOn = (state) => state?.config?.stats !== false;
+export const characterOf = (state, pl) => (statsOn(state) && pl?.character ? CHARACTER_BY_ID[pl.character] ?? null : null);
+// How this player's grade moves this skill's number: { id, n, on, grade, label, mod, shift } (shift =
+// modifier × badges), or null for a skill with no badge.
+export function statShift(state, pl, ability) {
+  const st = ability?.stat;
+  if (!st) return null;
+  const ch = characterOf(state, pl);
+  const mod = statMod(ch, st.id);
+  return { ...st, grade: ch?.stats?.[st.id] ?? 'B', label: STATS.find((x) => x.id === st.id)?.label ?? st.id, mod, shift: mod * st.n };
+}
+// The skill's fx with its badged number at this player's value. A number is replaced (`working` says
+// how); 'die' / 'sum' damage keeps its word and carries `dmgShift`, applied once the dice are known.
+export function scaledFx(fx, ability, pl, state) {
+  const s = statShift(state, pl, ability);
+  if (!fx || !s || !s.shift) return fx;
+  const v = fx[s.on];
+  if (s.on === 'dmg' && (v === 'die' || v === 'sum')) return { ...fx, dmgShift: s.shift, working: s };
+  if (typeof v !== 'number') return fx;
+  return { ...fx, [s.on]: badged(v, s.mod, s.n), working: { ...s, printed: v } };
+}
+// "5 − 2 (Marksmanship D) = 3", "18 − 6 (Marksmanship D × 3) = 12" (at least 1).
+export function workingText(w, printed, final) {
+  return `${printed} ${w.shift < 0 ? '−' : '+'} ${Math.abs(w.shift)} (${w.label} ${w.grade}${w.n > 1 ? ` × ${w.n}` : ''}) = ${final}`;
+}
+// A damage skill's damage before anything else touches it: the dice or the number, then the stat.
+function baseDamage(fx, values) {
+  const raw = fx.dmg === 'die' ? values[0] ?? 0 : fx.dmg === 'sum' ? values.reduce((x, y) => x + y, 0) : fx.dmg;
+  const dmg = fx.dmgShift ? Math.max(1, raw + fx.dmgShift) : raw;
+  const printed = fx.dmgShift ? raw : fx.working?.on === 'dmg' ? fx.working.printed : null;
+  return { dmg, working: printed !== null && fx.working ? workingText(fx.working, printed, dmg) : null };
+}
 
 // Give a newly spawned card monster its fighting state.
 export function armMonster(monster) {
@@ -150,7 +188,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (reloadedThisTurn(state, item, k) && !a.fx?.reload) return `${a.name} was reloaded this turn: it fires on your next turn (a ${QUICK_RELOAD} reloads at once)`;
   if (usedThisTurn(state, item, k) && !a.fx?.reload) return `${a.name} has been used this turn (this card's once a turn)`;
   lastHit = null;
-  const fx = a.fx ?? { manual: true };
+  const fx = scaledFx(a.fx ?? { manual: true }, a, pl, state);   // its badged number at this player's grade
   if (fx.passive) return `${a.name} is always on while you carry the ${card.name}`;
   if (fx.sacrifice) return `the ${card.name} is used the moment you or a teammate would die`;
   if (fx.lucky && state.lucky) return 'Lucky is already in play this turn';
@@ -243,7 +281,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   }
   if (swarm) {
     // Any Fire attack burns a swarm; enough of it (SWARM_HP) sets it alight.
-    let dmg = fx.dmg === 'die' ? values[0] ?? 0 : fx.dmg === 'sum' ? values.reduce((x, y) => x + y, 0) : fx.dmg;
+    let { dmg } = baseDamage(fx, values);
     if (pl.mods?.doubleAttack) dmg *= 2;
     if (pl.mindset === 'reckless' || pl.mindset === 'mighty') dmg *= 2;
     // A swarm has SWARM_HP: Fire wears it down, and at 0 it's alight.
@@ -393,7 +431,9 @@ export function useEquipment(state, board, pl, action, ctx, events) {
 // The numbers of the last hit damageMonster dealt (for the board's damage blob).
 let lastHit = null;
 function damageMonster(state, monster, mcard, fx, a, values, pl) {
-  let dmg = fx.dmg === 'die' ? values[0] ?? 0 : fx.dmg === 'sum' ? values.reduce((x, y) => x + y, 0) : fx.dmg;
+  // Order: the stat first, then Stock Strike's bonus, then doubling (Bless, Mindsets), then toughness.
+  let { dmg, working } = baseDamage(fx, values);
+  const base = dmg;
   if (monster.mods.bonusNext) { dmg += monster.mods.bonusNext; monster.mods.bonusNext = 0; }
   if (pl.mods?.doubleAttack) dmg *= 2;                                  // Bless
   if (pl.mindset === 'reckless' || pl.mindset === 'mighty') dmg *= 2;    // Mindsets: double attacking damage
@@ -403,14 +443,16 @@ function damageMonster(state, monster, mcard, fx, a, values, pl) {
   // Seized (Ushi-Oni): any damage through its defense frees the one it holds.
   const freed = through > 0 && monster.carrying === pl.seat ? release(state, monster) : null;
   const tail = freed ? `; ${pl.name} breaks free` : '';
-  if (monster.hp === null) { lastHit = { dmg, blocked: dmg, through: 0, pierce, immune: true }; return `${dmg} damage, but the ${mcard.name} cannot be worn down by damage${tail}`; }
+  if (monster.hp === null) { lastHit = { dmg, blocked: dmg, through: 0, pierce, immune: true }; return `${working ? `${working}, then ${dmg}` : dmg} damage, but the ${mcard.name} cannot be worn down by damage${tail}`; }
+  // The damage as logged, with the stat's working when a stat moved it.
+  const shown = working ? (dmg === base ? working : `${working}, then ${dmg}`) : `${dmg}`;
   const hpBefore = monster.hp;
   monster.hp = Math.max(0, monster.hp - through);
   // Redcap: Piercing attacks (the ones that ignore toughness) can't land the killing blow.
   const spared = mcard.id === 'redcap' && pierce && monster.hp === 0 && through > 0;
   if (spared) monster.hp = 1;
   lastHit = { dmg, blocked: Math.min(dmg, tough === Infinity ? dmg : tough), through: hpBefore - monster.hp, pierce };
-  return `${dmg} damage${pierce ? ' (ignoring toughness)' : tough ? ` − toughness ${tough}` : ''}: ${through} gets through (${monster.hp}/${monster.maxHp} health left)` +
+  return `${shown} damage${pierce ? ' (ignoring toughness)' : tough ? ` − toughness ${tough}` : ''}: ${through} gets through (${monster.hp}/${monster.maxHp} health left)` +
     `${spared ? '. A Piercing blow can’t kill the Redcap: it clings on at 1' : ''}${tail}`;
 }
 

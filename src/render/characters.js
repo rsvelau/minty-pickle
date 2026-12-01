@@ -240,7 +240,7 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
     const id = seats.bySeat[k];
     return id ? make(`inv:${id}`) : null;
   }
-  return { load, want, fromBuffer, make, makePack, prop, forSeat, templateOf: (key) => templates.get(key), seatName: (k) => seats.names[seats.bySeat[k]] ?? null, has: (key) => templates.has(key) };
+  return { load, want, fromBuffer, make, makePack, prop, forSeat, templateOf: (key) => templates.get(key), seatName: (k) => seats.names[seats.bySeat[k]] ?? null, seatId: (k) => seats.bySeat[k] ?? null, has: (key) => templates.has(key) };
 }
 
 // The game's materials on a loaded model: glow for emissive parts, the texture (times the vertex colours, and

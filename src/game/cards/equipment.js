@@ -23,6 +23,9 @@
 //           'once' 1️⃣: one use until something refreshes it
 //           'breaks' 🔗: the card is discarded after this skill is used (out of ammo, snapped)
 //   text    the effect (reworded only where the designer clarified it)
+//   stat    the character stat that changes this skill's one badged number (§5 of
+//           docs/STATS_AND_CARDS_SPEC.md): { id, n: badges, on: the fx field it scales }; none = the
+//           same for everyone. Set below by ability name (STAT_OF).
 //   fx      what the game plays (cards/../equipmentPlay.js); `manual` = shown and paid
 //           for, but resolved at the table for now. `door`: 'breach' destroys an
 //           adjacent door (an open doorway for good), 'block' nails or chains it
@@ -87,7 +90,7 @@ export const EQUIPMENT_CARDS = [
   ] },
   { id: 'salt-lick', name: 'Salt Lick', abilities: [
     A('close', 'salt', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
-    A('self', 'salt', 'Salt Circle', 1, 'Any', 'Prevent Monster from crossing this space for 1 turn.', { salt: true }, 'breaks'),
+    A('self', 'salt', 'Salt Circle', 1, 'Any', 'Prevent Monster from crossing this space for 1 turn.', { salt: true, saltTurns: 1 }, 'breaks'),
   ] },
   { id: 'improvised-spear', name: 'Improvised Spear', abilities: [
     A('close', 'iron', 'Pierce', 1, '2-3', 'Deal 5 damage', HIT(5)),
@@ -157,7 +160,7 @@ export const EQUIPMENT_CARDS = [
   ] },
   { id: 'glowing-salt-lamp', name: 'Glowing Salt Lamp', abilities: [
     A('self', null, 'Illuminate', 2, 'Any', 'Change both 🎲 to 4s and refresh', { target: 'self', refreshAs: 4 }),
-    A('close', 'salt', 'Salt Circle', 1, 'Any', 'Prevent Monster from crossing this space for 1 turn', { salt: true }, 'breaks'),
+    A('close', 'salt', 'Salt Circle', 1, 'Any', 'Prevent Monster from crossing this space for 1 turn', { salt: true, saltTurns: 1 }, 'breaks'),
   ] },
   { id: 'purity-seal', name: 'Purity Seal', abilities: [
     A('self', null, 'Sacrificial Seal', 0, null, 'Completely negate all damage taken this turn', { target: 'self', negateAll: true }, 'breaks'),
@@ -202,6 +205,37 @@ export const EQUIPMENT_CARDS = [
     A('self', null, 'Close Gap', 1, 'Any', 'Gain 4 additional movement this turn.', { target: 'self', move: 4 }),
   ] },
 ];
+
+// Which stat changes which skill (the spec's §5c table): the same skill name scales the same way on
+// every card. `on`: the fx field it scales ('dmg' 'die'/'sum' too: then the die values). Skills not
+// listed have no badge.
+const ST = (id, n, on) => ({ id, n, on });
+export const STAT_OF = {
+  Smite: ST('fighting', 1, 'dmg'),
+  Bludgeon: ST('fighting', 1, 'dmg'),
+  Chop: ST('fighting', 1, 'dmg'),
+  Shatter: ST('fighting', 2, 'dmg'),
+  Choke: ST('fighting', 1, 'dmg'),
+  Gaffe: ST('fighting', 1, 'dmg'),
+  'Stock Strike': ST('fighting', 1, 'bonusNext'),
+  Pierce: ST('marksmanship', 1, 'dmg'),
+  'Salt Shot': ST('marksmanship', 1, 'dmg'),
+  'Incendiary Shot': ST('marksmanship', 1, 'dmg'),
+  'Controlled Shots': ST('marksmanship', 2, 'dmg'),
+  'Hip Fire': ST('marksmanship', 1, 'dmg'),
+  'Sniper Shots': ST('marksmanship', 3, 'dmg'),
+  'Center Shots': ST('marksmanship', 2, 'dmg'),
+  'Piercing Tip': ST('marksmanship', 1, 'dmg'),
+  'Flighted Bolt': ST('marksmanship', 1, 'dmg'),
+  'Direct Impact': ST('marksmanship', 1, 'dmg'),
+  Javelin: ST('marksmanship', 2, 'dmg'),
+  Bind: ST('arcane', 1, 'moveDown'),
+  Immolate: ST('alchemy', 1, 'dmg'),
+  'Salt Circle': ST('alchemy', 1, 'saltTurns'),
+  Lock: ST('engineering', 2, 'hp'),
+  'Close Gap': ST('speed', 1, 'move'),
+};
+for (const c of EQUIPMENT_CARDS) for (const a of c.abilities) if (STAT_OF[a.name]) a.stat = STAT_OF[a.name];
 
 // Rarity: shown as the colour of the frame around the card (no word on it).
 // Every card so far is Common; give a card `rarity: 'rare'` (etc.) to change it.
