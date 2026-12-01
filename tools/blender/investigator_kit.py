@@ -487,9 +487,25 @@ def hair_weights(z):
                    {"head": 0.35, "neck": 0.35, "chest": 0.3})
 
 
+def skirt_weights(p):
+    """A skirt or coat tails (reference frame): the hips at the waist, more and more the thigh on its side
+    further down (split between both thighs near the middle), so the hem follows the legs a little."""
+    side = "L" if p.x >= 0 else "R"
+    other = "R" if side == "L" else "L"
+    d = max(0.0, min(1.0, (0.93 - p.z) / 0.35))
+    lat = min(1.0, abs(p.x) / 0.09)
+    th = 0.7 * d
+    w = {"hips": 1.0 - th}
+    if th:
+        w[f"thigh_{side}"] = th * (0.5 + 0.5 * lat)
+        if lat < 1.0:
+            w[f"thigh_{other}"] = th * 0.5 * (1 - lat)
+    return w
+
+
 def skin(f, body, tags):
-    """Automatic weights, then cleaned by part. Tags: head, hair*, ponytail, earring, necklace, collar,
-    neck, torso, sleeve_X, hand_X, leg_X, boot_X."""
+    """Automatic weights, then cleaned by part. Tags: head, hair*, ponytail, earring, hat, glasses, necklace,
+    collar, neck, torso, skirt, held_L, pack, sleeve_X, hand_X, leg_X, boot_X."""
     rig = f.rig
     for o in bpy.context.view_layer.objects:
         o.select_set(False)
@@ -512,8 +528,14 @@ def skin(f, body, tags):
         tag = tags[v.index]
         w = {idx[g.group]: g.weight for g in v.groups if g.weight > 1e-4 and idx[g.group] in deform}
         s = "L" if p.x >= 0 else "R"
-        if tag == "head" or tag == "earring":
+        if tag in ("head", "earring", "hat", "glasses"):
             w = {"head": 1.0}
+        elif tag == "skirt":
+            w = skirt_weights(p)
+        elif tag == "held_L":                       # carried under the left arm, against the ribs
+            w = {"upperarm_L": 0.55, "chest": 0.45}
+        elif tag == "pack":                         # on the back
+            w = {"chest": 0.8, "spine": 0.2}
         elif tag.startswith("hair"):
             w = hair_weights(p.z)
         elif tag == "ponytail":
