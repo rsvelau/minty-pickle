@@ -205,6 +205,18 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-11-30 | Werewolf (`monsters/werewolf.glb`), textured | 5,876 (budget 6,000) + shadow 276 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 546 KB with 9 clips, 30 bones (budget 600); 512 px colour texture + glowing eyes |
 | 2026-11-30 | Barghest (`monsters/barghest.glb`), textured | 5,976 (budget 6,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 467 KB with 8 clips, 27 bones (budget 600); 512 px colour texture + glowing eyes; the darkness doesn't cast |
 | 2026-11-30 | **Figures, textured at the new limits**: the 6 (Mikey, Dylan, Monica, Susan, Werewolf, Barghest) and 24 (four of each) walking on Hawthorn Bend, Medium, midnight, Android phone | 4,382–5,976 each (~33k for the 6) | 6: ≥ 2.0× (60 fps, slowest 10% 59); 24: ≥ 1.9× (60, 58) | 6: ≥ 1.9× (60, 58); 24: ≥ 1.9× (60, 57) | **Pass.** Close-up against no figures: frame cost 17.0 → 30.8 ms with 6 (slowest 10% 20.9 → 35.6) → 35.2 ms with 24 (41.9); draw calls 198 → 432 → 492. A plain shadow-redraw frame was 23.6 ms, so the 6 add ~7 ms, each further figure ~0.25 ms. Low quality not measured (no shadows there, so cheaper). |
+| 2026-12-01 | Hellhounds (`monsters/hellhounds.glb`), textured | 3,112 (budget 6,000) + shadow 216 | not measured yet | not measured yet | 333 KB (budget 600) |
+| 2026-12-01 | Skinwalker (`monsters/skinwalker.glb`), textured | 2,994 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 359 KB (budget 600) |
+| 2026-12-01 | Wendigo (`monsters/wendigo.glb`), textured | 2,774 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 367 KB (budget 600) |
+| 2026-12-01 | Banshee (`monsters/banshee.glb`), textured | 3,314 (budget 6,000) + shadow 312 | not measured yet | not measured yet | 384 KB (budget 600) |
+| 2026-12-01 | Ushi-Oni (`monsters/ushi-oni.glb`), textured | 4,032 (budget 6,000) + shadow 312 | not measured yet | not measured yet | 424 KB (budget 600) |
+| 2026-12-01 | Redcap (`monsters/redcap.glb`), textured | 2,667 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 342 KB (budget 600) |
+| 2026-12-01 | Poltergeist (`monsters/poltergeist.glb`), textured | 1,084 (budget 6,000) + shadow 276 | not measured yet | not measured yet | 271 KB (budget 600) |
+| 2026-12-01 | White Lady (`monsters/white-lady.glb`), textured | 2,490 (budget 6,000) + shadow 312 | not measured yet | not measured yet | 334 KB (budget 600) |
+| 2026-12-01 | Strigoi (`monsters/strigoi.glb`), textured | 2,763 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 385 KB (budget 600) |
+| 2026-12-01 | Adze (`monsters/adze.glb`), textured | 1,954 (budget 6,000) + shadow 132 | not measured yet | not measured yet | 200 KB (budget 600) |
+| 2026-12-01 | Shadow People (`monsters/shadow-people.glb`), textured | 1,970 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 270 KB (budget 600) |
+| 2026-12-01 | Coffin (`props/coffin.glb`), textured prop | 149 + shadow 12 | not measured yet | not measured yet | 23 KB (budget ~150); the Strigoi's lair |
 
 ## Later, if needed
 

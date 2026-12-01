@@ -12,6 +12,9 @@ Walk and Run never move `hips` forward.
 The clips are FK, so it mutes the leg IK constraints (they would pin the feet to their rest targets);
 unmute them (Bone Constraints) to go back to IK posing.
 
+Investigators move in one of three styles (male, female, tactical; see STYLES below and
+docs/CHARACTER_RIGS.md).
+
 Plans: `investigator` (the left hand holds the flashlight in Idle/Walk/Run) and `biped` (both arms free,
 plus tail and jaw sway; ability clips get a generic lunge). Other plans: not yet.
 
@@ -116,20 +119,52 @@ class Rig:
 
 
 # ---- poses ---------------------------------------------------------------------------------
+#
+# Investigators move in one of three styles (rig["anim_style"]); the clips keep their names and lengths
+# so the game plays any of them the same way:
+#
+#   male      heavy upper body, forward momentum, a stiff powerful stride: the torso leans from the
+#             ankles and moves as one block (little spine twist); elbows ~90°, a little flared, swinging
+#             straight forward and back like pendulums, never across the chest; legs on parallel
+#             tracks, long strides, a pronounced heel strike and a noticeable, plodding bounce.
+#   female    upright, hips mobile, a lighter and quicker cadence: shoulders counter-rotate visibly
+#             against the waist; elbows tucked, forearms angled in, hands crossing towards the
+#             centreline; the hips sway in a small figure-eight; knees track in, so the feet land
+#             nearly on one line; shorter, quicker strides, a midfoot landing, little vertical impact.
+#   tactical  police / soldier, either sex ("combat shuffle"): centre of gravity lowered on
+#             permanently soft knees; the head glides on a level plane (no bob); the chest square to
+#             the front; no arm swing: elbows clamped to the ribs, forearms up in front at low ready
+#             (the flashlight held there); hips tucked; short, rapid steps under the body, rolling
+#             flat-footed from the outer edge in, never on the heel.
 
-def base_pose(plan):
+STYLES = ("male", "female", "tactical")
+# Clip lengths that differ by style (seconds; others as make_rig.py made them). A higher cadence is a
+# shorter cycle.
+STYLE_LENGTHS = {
+    "male": {"Walk": 1.083, "Run": 0.708},
+    "female": {"Walk": 0.958, "Run": 0.583},
+    "tactical": {"Walk": 0.917, "Run": 0.5},
+}
+# Tactical stance: knees bent, hips lowered, feet flat (added to whatever a pose does with the legs).
+CROUCH = {"thigh": -17.0, "shin": 32.0, "foot": -15.0, "hips_z": -0.065}
+
+
+def _add(p, bone, rot):
+    """Add an "r" rotation (degrees) to whatever the pose already does with this bone."""
+    old = p.get(bone)
+    if old is None or old[0] != "r":
+        p[bone] = ("r", tuple(rot))
+    else:
+        p[bone] = ("r", tuple(a + b for a, b in zip(old[1], rot)))
+
+
+def base_pose(plan, style="male"):
     """Standing: the investigator holds the flashlight forward in the left hand."""
     p = {
         "upperarm_R": ("a", (-0.3, 0.05, -1)),
         "forearm_R": ("a", (-0.12, -0.3, -1)),
     }
-    if plan == "investigator":
-        p.update({
-            "upperarm_L": ("a", (0.4, -0.55, -0.75)),
-            "forearm_L": ("a", (0.0, -1, 0.18)),
-            "hand_L": ("f", (-0.25, -0.35, -0.9), (0, -1, 0.1)),
-        })
-    else:   # monster: both arms held forward, a little hunched
+    if plan != "investigator":   # monster: both arms held forward, a little hunched
         p.update({
             "upperarm_R": ("a", (-0.35, -0.2, -1)),
             "forearm_R": ("a", (-0.15, -0.8, -0.6)),
@@ -137,15 +172,46 @@ def base_pose(plan):
             "forearm_L": ("a", (0.15, -0.8, -0.6)),
             "spine": ("r", (6, 0, 0)), "chest": ("r", (6, 0, 0)), "neck": ("r", (-6, 0, 0)),
         })
+        return p
+    p.update({
+        "upperarm_L": ("a", (0.4, -0.55, -0.75)),
+        "forearm_L": ("a", (0.0, -1, 0.18)),
+        "hand_L": ("f", (-0.25, -0.35, -0.9), (0, -1, 0.1)),
+    })
+    if style == "male":                  # broad: arm hangs away from the lats, chest up
+        p["upperarm_R"] = ("a", (-0.36, 0.04, -1))
+        p["forearm_R"] = ("a", (-0.2, -0.32, -1))
+        p["chest"] = ("r", (-2, 0, 0))
+    elif style == "female":              # arm closer to the body, the light held nearer
+        p["upperarm_R"] = ("a", (-0.17, 0.05, -1))
+        p["forearm_R"] = ("a", (0.04, -0.36, -1))
+        p["upperarm_L"] = ("a", (0.28, -0.5, -0.82))
+        p["forearm_L"] = ("a", (-0.12, -1, 0.16))
+    elif style == "tactical":            # low ready: elbows clamped, forearms up in front, knees soft
+        p["upperarm_R"] = ("a", (-0.14, 0.02, -1))
+        p["forearm_R"] = ("a", (0.42, -1, 0.12))
+        p["hand_R"] = ("r", (0, 0, -10))
+        p["upperarm_L"] = ("a", (0.14, -0.06, -1))
+        p["forearm_L"] = ("a", (-0.3, -1, 0.14))
+        p["hand_L"] = ("f", (-0.15, -0.95, -0.25), (0, -1, 0.05))
+        p["spine"] = ("r", (6, 0, 0))
+        p["neck"] = ("r", (-4, 0, 0))
+        p["head"] = ("r", (-3, 0, 0))
+        for s in ("L", "R"):
+            _add(p, f"thigh_{s}", (CROUCH["thigh"], 0, 0))
+            _add(p, f"shin_{s}", (CROUCH["shin"], 0, 0))
+            _add(p, f"foot_{s}", (CROUCH["foot"], 0, 0))
+        p["hips_loc"] = (0, 0, CROUCH["hips_z"])
     return p
 
 
-def _arm_swing(fwd_deg, bend_deg, side=-1, out=0.25):
-    """Upper arm swung `fwd_deg` forward from hanging, forearm bent a further `bend_deg` forward."""
+def _arm_swing(fwd_deg, bend_deg, side=-1, out=0.25, cross=0.0):
+    """Upper arm swung `fwd_deg` forward from hanging, forearm bent a further `bend_deg` forward.
+    `cross` angles the forearm in towards the centreline."""
     a = math.radians(fwd_deg)
     b = math.radians(fwd_deg + bend_deg)
     return (("a", (side * out, -math.sin(a), -math.cos(a))),
-            ("a", (side * out * 0.5, -math.sin(b), -math.cos(b))))
+            ("a", (side * out * 0.5 - side * cross, -math.sin(b), -math.cos(b))))
 
 
 def _tail(p, t, period, amp=15):
@@ -153,69 +219,151 @@ def _tail(p, t, period, amp=15):
         p[n] = ("r", (4 * math.sin(TAU * t / period), 0, amp * math.sin(TAU * t / period - i * 0.9)))
 
 
-# Loops: f(t, T, plan) -> pose. Built from sines with whole cycles over T, so frame 0 == frame T.
+# Loops: f(t, T, plan, style) -> pose. Built from sines with whole cycles over T, so frame 0 == frame T.
 
-def idle(t, T, plan):
-    p = base_pose(plan)
+def idle(t, T, plan, style="male"):
+    p = base_pose(plan, style)
     b = math.sin(TAU * 2 * t / T)          # two breaths over the clip
     s = math.sin(TAU * t / T)              # one weight shift
     h = math.sin(TAU * t / T + 0.8)
-    p["hips_loc"] = (0.025 * s, 0, -0.006 * abs(s))
-    p["hips"] = ("r", (0, 3 * s, 0))
-    hunch = 0 if plan == "investigator" else 6
-    p["spine"] = ("r", (2 * b + hunch, -3 * s, 0))
-    p["chest"] = ("r", (2.5 * b + hunch, 0, 0))
+    if plan != "investigator":
+        p["hips_loc"] = (0.025 * s, 0, -0.006 * abs(s))
+        p["hips"] = ("r", (0, 3 * s, 0))
+        p["spine"] = ("r", (2 * b + 6, -3 * s, 0))
+        p["chest"] = ("r", (2.5 * b + 6, 0, 0))
+        p["neck"] = ("r", (-2 * b, 0, 8 * h))
+        p["head"] = ("r", (0, 0, 14 * h))
+        p["thigh_L"] = ("r", (0, -3 * s, 0))
+        p["thigh_R"] = ("r", (0, -3 * s, 0))
+        _tail(p, t, T / 2, 12)
+        p["jaw"] = ("r", (6 + 4 * b, 0, 0))
+        return p
+    if style == "tactical":
+        # Holding low and ready: steady breathing, a slow scan left and right, almost no weight shift.
+        hz = p["hips_loc"][2]
+        p["hips_loc"] = (0.008 * s, 0, hz - 0.004 * (1 + b) / 2)
+        _add(p, "spine", (1.0 * b, 0, 0))
+        _add(p, "chest", (1.2 * b, 0, 0))
+        _add(p, "neck", (0, 0, 10 * math.sin(TAU * t / T)))
+        _add(p, "head", (0, 0, 22 * math.sin(TAU * t / T)))
+        p["forearm_L"] = ("a", (-0.3, -1, 0.14 + 0.02 * b))
+        return p
+    if style == "female":
+        # Weight onto one hip and back (a soft contrapposto), shoulders answering the hips.
+        p["hips_loc"] = (0.032 * s, 0, -0.008 * abs(s))
+        p["hips"] = ("r", (0, 5 * s, 3 * s))
+        p["spine"] = ("r", (1.5 * b, -5 * s, -2 * s))
+        p["chest"] = ("r", (2 * b, -1.5 * s, 0))
+        p["neck"] = ("r", (-1.5 * b, 2 * s, 8 * h))
+        p["head"] = ("r", (0, 3 * s, 12 * h))
+        p["thigh_L"] = ("r", (0, -5 * s, 0))
+        p["thigh_R"] = ("r", (0, -5 * s, 0))
+        p["forearm_L"] = ("a", (-0.12, -1, 0.16 + 0.04 * b))
+        return p
+    # male: a square stance, chest up, slow heavy breaths, looking about
+    p["hips_loc"] = (0.02 * s, 0, -0.006 * abs(s))
+    p["hips"] = ("r", (0, 2.5 * s, 0))
+    p["spine"] = ("r", (2 * b, -2.5 * s, 0))
+    _add(p, "chest", (3 * b, 0, 0))
     p["neck"] = ("r", (-2 * b, 0, 8 * h))
     p["head"] = ("r", (0, 0, 14 * h))
     p["thigh_L"] = ("r", (0, -3 * s, 0))
     p["thigh_R"] = ("r", (0, -3 * s, 0))
-    if plan == "investigator":
-        p["forearm_L"] = ("a", (0.0, -1, 0.18 + 0.04 * b))
-    if plan == "biped":
-        _tail(p, t, T / 2, 12)
-        p["jaw"] = ("r", (6 + 4 * b, 0, 0))
+    p["forearm_L"] = ("a", (0.0, -1, 0.18 + 0.04 * b))
     return p
 
 
-def _gait(t, T, plan, thigh, knee_swing, knee_stance, bob, lean, arm, arm_bend):
+# Gait parameters per style and clip.
+#   thigh       swing either way (degrees)            knee, stance  knee bend swinging / on the ground
+#   bob         vertical bounce (m)                   lean          forward lean (degrees)
+#   arm, bend   arm swing and elbow bend (degrees)    out, cross    arm flare / forearm towards centre
+#   larm        how much the flashlight arm swings (0..1 of the free arm)
+#   chest, spine, hips  turns (degrees) about the vertical: chest/spine against the hips
+#   sway, tilt  hips side to side (m) and their drop to the swinging side (degrees)
+#   heel        toes up at contact (heel strike, degrees; negative: landing midfoot/forefoot)
+#   adduct      feet towards the centreline (degrees)  roll   rolling from the outer edge in (degrees)
+GAITS = {
+    ("male", "Walk"): dict(thigh=27, knee=56, stance=12, bob=0.026, lean=4, arm=24, bend=28, out=0.36,
+                           cross=0.0, larm=0.45, chest=2.5, spine=1.5, hips=6, sway=0.0, tilt=0, heel=14,
+                           adduct=0, roll=0),
+    ("male", "Run"): dict(thigh=41, knee=98, stance=24, bob=0.058, lean=12, arm=38, bend=88, out=0.4,
+                          cross=0.0, larm=0.4, chest=2.5, spine=1.5, hips=5, sway=0.0, tilt=0, heel=18,
+                          adduct=0, roll=0),
+    ("female", "Walk"): dict(thigh=22, knee=50, stance=8, bob=0.016, lean=1, arm=19, bend=32, out=0.12,
+                             cross=0.28, larm=0.4, chest=8, spine=5, hips=9, sway=0.026, tilt=5, heel=3,
+                             adduct=5, roll=0),
+    ("female", "Run"): dict(thigh=32, knee=92, stance=16, bob=0.028, lean=4, arm=30, bend=86, out=0.1,
+                            cross=0.34, larm=0.4, chest=10, spine=6, hips=10, sway=0.02, tilt=5, heel=-4,
+                            adduct=5, roll=0),
+    ("tactical", "Walk"): dict(thigh=14, knee=30, stance=4, bob=0.003, lean=6, arm=0, bend=0, out=0.0,
+                               cross=0.0, larm=0.0, chest=0, spine=0, hips=2, sway=0.0, tilt=0, heel=-2,
+                               adduct=0, roll=4),
+    ("tactical", "Run"): dict(thigh=18, knee=42, stance=6, bob=0.005, lean=10, arm=0, bend=0, out=0.0,
+                              cross=0.0, larm=0.0, chest=0, spine=0, hips=2, sway=0.0, tilt=0, heel=-3,
+                              adduct=0, roll=5),
+}
+
+
+def _gait(t, T, plan, style, g):
     ph = TAU * t / T
-    p = base_pose(plan)
-    c = math.cos(ph)
-    p["hips_loc"] = (0, 0, -bob * math.cos(2 * ph))          # low on contact, high passing
-    p["hips"] = ("r", (0, 0, 7 * c))                          # left hip forward with the left leg
-    p["spine"] = ("r", (lean * 0.5 + (6 if plan != "investigator" else 0), 0, -4 * c))
-    p["chest"] = ("r", (lean * 0.5, 0, -6 * c))
-    p["neck"] = ("r", (-lean * 0.5, 0, 2 * c))
-    p["head"] = ("r", (-lean * 0.3, 0, 2 * c))
+    p = base_pose(plan, style)
+    c, s = math.cos(ph), math.sin(ph)
+    base_z = p.get("hips_loc", (0, 0, 0))[2]
+    # Low on contact, high passing; a female gait also sways the hips side to side (towards the stance leg).
+    p["hips_loc"] = (g["sway"] * c, 0, base_z - g["bob"] * math.cos(2 * ph))
+    p["hips"] = ("r", (0, g["tilt"] * c, g["hips"] * c))               # left hip forward with the left leg
+    _add(p, "spine", (g["lean"] * 0.5, 0, -g["spine"] * c))
+    _add(p, "chest", (g["lean"] * 0.5, 0, -g["chest"] * c))           # the shoulders against the hips
+    _add(p, "neck", (-g["lean"] * 0.5, 0, (g["chest"] + g["spine"] - g["hips"]) * 0.5 * c))
+    _add(p, "head", (-g["lean"] * 0.35, -g["tilt"] * 0.5 * c, (g["chest"] + g["spine"] - g["hips"]) * 0.5 * c))
     for side, off in (("L", 0.0), ("R", math.pi)):
+        sx = 1 if side == "L" else -1
         q = ph + off
-        th = -thigh * math.cos(q)                             # -X swings the leg forward
+        th = -g["thigh"] * math.cos(q)                        # -X swings the leg forward
         swing = max(0.0, math.sin(q - math.pi))               # 0..1 while the leg swings through
         stance = max(0.0, math.sin(2 * q)) if math.cos(q) > 0 else 0.0
-        sh = knee_swing * swing ** 1.5 + knee_stance * stance
-        p[f"thigh_{side}"] = ("r", (th, 0, 0))
-        p[f"shin_{side}"] = ("r", (sh, 0, 0))
-        p[f"foot_{side}"] = ("r", (-(th + sh) * 0.85 - 8 * swing, 0, 0))
-        p[f"toe_{side}"] = ("r", (12 * max(0.0, -math.sin(q)) * (1 - swing), 0, 0))
+        contact = max(0.0, math.cos(q)) ** 6                  # just as the foot lands
+        sh = g["knee"] * swing ** 1.5 + g["stance"] * stance
+        foot = -(th + sh) * (0.85 if style != "tactical" else 1.0) - 8 * swing - g["heel"] * contact
+        if style == "tactical":
+            foot += 6 * swing                                 # stays flatter: no toe-off flick
+        roll = sx * g["roll"] * (1 - swing) * math.cos(q)     # outer edge first, rolling in
+        _add(p, f"thigh_{side}", (th, sx * g["adduct"], 0))
+        _add(p, f"shin_{side}", (sh, -sx * g["adduct"] * 0.5, 0))
+        _add(p, f"foot_{side}", (foot, roll, 0))
+        p[f"toe_{side}"] = ("r", ((12 if style != "tactical" else 5) * max(0.0, -math.sin(q)) * (1 - swing), 0, 0))
+    if style == "tactical" and plan == "investigator":
+        # No arm swing: the arms ride the chest, only the smallest bob absorbed at the shoulders.
+        p["forearm_L"] = ("a", (-0.3, -1, 0.14 + 0.01 * math.cos(2 * ph)))
+        return p
     # Right arm counter-swings (forward with the left leg); a free left arm does the opposite.
-    p["upperarm_R"], p["forearm_R"] = _arm_swing(arm * c, arm_bend + arm_bend * 0.5 * c, -1)
+    p["upperarm_R"], p["forearm_R"] = _arm_swing(g["arm"] * c, g["bend"] + g["bend"] * 0.15 * c, -1,
+                                                 g["out"], g["cross"])
     if plan == "investigator":
-        # The flashlight stays forward: only a small bob, the game adds its own aim.
-        p["forearm_L"] = ("a", (0.0, -1, 0.18 + 0.05 * math.cos(2 * ph)))
+        # The flashlight arm pumps too, less, and the hand keeps the light pointing ahead.
+        la = -g["arm"] * g["larm"] * c
+        ua, fa = _arm_swing(la, max(g["bend"], 60) + 25, 1, g["out"] * 0.8, g["cross"])
+        p["upperarm_L"] = ("a", (ua[1][0] + 0.15, ua[1][1] - 0.35, ua[1][2] + 0.2))
+        p["forearm_L"] = fa
     else:
-        p["upperarm_L"], p["forearm_L"] = _arm_swing(-arm * c, arm_bend - arm_bend * 0.5 * c, 1)
+        p["upperarm_L"], p["forearm_L"] = _arm_swing(-g["arm"] * c, g["bend"] - g["bend"] * 0.5 * c, 1)
         _tail(p, t, T, 20)
     return p
 
 
-def walk(t, T, plan):
-    return _gait(t, T, plan, thigh=25, knee_swing=55, knee_stance=12, bob=0.02, lean=3,
-                 arm=20, arm_bend=15)
+def walk(t, T, plan, style="male"):
+    if plan != "investigator":
+        return _gait(t, T, plan, "male", dict(GAITS[("male", "Walk")], thigh=25, knee=55, stance=12, bob=0.02,
+                                               lean=3, arm=20, bend=15, heel=0, chest=6, spine=4, hips=7))
+    return _gait(t, T, plan, style, GAITS[(style, "Walk")])
 
 
-def run(t, T, plan):
-    return _gait(t, T, plan, thigh=40, knee_swing=100, knee_stance=25, bob=0.035, lean=10,
-                 arm=40, arm_bend=70)
+def run(t, T, plan, style="male"):
+    if plan != "investigator":
+        return _gait(t, T, plan, "male", dict(GAITS[("male", "Run")], thigh=40, knee=100, stance=25,
+                                               bob=0.035, lean=10, arm=40, bend=70, heel=0, chest=6, spine=4,
+                                               hips=7))
+    return _gait(t, T, plan, style, GAITS[(style, "Run")])
 
 
 # One-shots: key poses at seconds for the nominal length; "H" marks the one that lands on the
@@ -428,10 +576,18 @@ def _key(rig, solved, frame, prev):
             pb.keyframe_insert("location", frame=frame, group=name)
 
 
-def animate(rig, verbose=True):
+def animate(rig, verbose=True, style=None):
+    """Key every clip. style (investigators): "male", "female" or "tactical"; default rig["anim_style"],
+    else "male". Stored on the rig as `anim_style`; Walk and Run take the style's length, and `stride` /
+    `stride_run` are measured from the feet."""
     plan = rig.get("plan", "investigator")
     if plan not in ("investigator", "biped"):
         raise ValueError(f"make_test_anims.py knows the investigator and biped plans, not {plan!r}")
+    style = style or rig.get("anim_style") or "male"
+    if style not in STYLES:
+        raise ValueError(f"style must be one of {STYLES}")
+    if plan == "investigator":
+        rig["anim_style"] = style
     R = Rig(rig)
     for pb in rig.pose.bones:
         for con in pb.constraints:          # FK clips: IK would pin the feet to their rest targets
@@ -442,9 +598,11 @@ def animate(rig, verbose=True):
     except ValueError:
         events = {}
     rig.animation_data_create()
-    base = base_pose(plan)
+    base = base_pose(plan, style)
     done = []
     for act in [a for a in bpy.data.actions if a.use_fake_user]:
+        if plan == "investigator" and act.name in STYLE_LENGTHS[style]:
+            act.frame_start, act.frame_end = 1, 1 + round(STYLE_LENGTHS[style][act.name] * FPS)
         f0, f1 = int(act.frame_start), int(act.frame_end)
         length = (f1 - f0) / FPS
         rig.animation_data.action = act
@@ -452,9 +610,9 @@ def animate(rig, verbose=True):
         prev = {}
         if act.name in LOOPS:
             fn = LOOPS[act.name]
-            first = R.solve(fn(0.0, length, plan))
+            first = R.solve(fn(0.0, length, plan, style))
             for f in range(f0, f1):
-                _key(rig, R.solve(fn((f - f0) / FPS, length, plan)), f, prev)
+                _key(rig, R.solve(fn((f - f0) / FPS, length, plan, style)), f, prev)
             # Close the loop exactly: the last frame is the first pose.
             _key(rig, first, f1, prev)
         else:
@@ -480,11 +638,29 @@ def animate(rig, verbose=True):
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
         done.append((act.name, length))
+    if plan == "investigator":
+        # How far one cycle carries the figure, from the feet, so they don't slide in the game.
+        rig["stride"] = _stride(rig, bpy.data.actions["Walk"])
+        if "Run" in bpy.data.actions:
+            rig["stride_run"] = _stride(rig, bpy.data.actions["Run"])
     rig.animation_data.action = bpy.data.actions.get("Idle")
+    bpy.context.scene.frame_set(1)
     if verbose:
         for name, length in done:
             print(f"ANIMATED {name} {length:.3f} s")
+        print(f"STYLE {style} stride {rig.get('stride')} stride_run {rig.get('stride_run')}")
     return done
+
+
+def _stride(rig, act, bone="toe_L"):
+    """How far a planted foot travels backwards in one cycle, times two (each foot is planted for about
+    half of it): what the figure covers per cycle."""
+    rig.animation_data.action = act
+    ys = []
+    for f in range(int(act.frame_start), int(act.frame_end) + 1):
+        bpy.context.scene.frame_set(f)
+        ys.append((rig.matrix_world @ rig.pose.bones[bone].head).y)
+    return round(2 * (max(ys) - min(ys)), 3)
 
 
 def _fcurves(act, rig):
@@ -504,6 +680,8 @@ def _cli():
     ap.add_argument("--placeholder", action="store_true", help="with --plan: add the blocky body")
     ap.add_argument("--blend", help="save the .blend here")
     ap.add_argument("--glb", help="export the figure here (gltf_settings.export_figure)")
+    ap.add_argument("--style", choices=["male", "female", "tactical"],
+                    help="investigators: the movement style (default: the rig's anim_style, else male)")
     a = ap.parse_args(argv)
     if a.plan:
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -513,7 +691,7 @@ def _cli():
         rig = bpy.data.objects.get("rig")
         if rig is None:
             raise SystemExit("No object named `rig` in this file")
-    animate(rig)
+    animate(rig, style=a.style)
     if a.blend:
         os.makedirs(os.path.dirname(os.path.abspath(a.blend)), exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.blend))
