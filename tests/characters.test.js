@@ -322,3 +322,16 @@ test('every card monster has a model in the manifest, with a clip for each of it
   assert.ok(existsSync(new URL(`../public/models/${manifest.props.coffin}`, import.meta.url)), 'the coffin prop');
   assert.ok(clipsOf(manifest.monsters.strigoi).has('Coffin_Rise'));
 });
+
+test('investigators: the seated ones load up front, the rest only when wanted', async () => {
+  const buf = await readFile(FIXTURE);
+  const manifest = { investigators: { a: { name: 'A', file: 'investigators/a.glb.json' }, b: { name: 'B', file: 'investigators/b.glb.json' } }, seats: ['a'] };
+  const asked = [];
+  const fetchFn = async (u) => { asked.push(u); return { ok: true, json: async () => (u.endsWith('manifest.json') ? manifest : { glb: buf.toString('base64') }) }; };
+  const chars = createCharacters({ base: 'http://x/', fetchFn, lazyMonsters: true });
+  await chars.load();
+  assert.ok(asked.some((u) => u.includes('investigators/a')), 'the seated one');
+  assert.ok(!asked.some((u) => u.includes('investigators/b')), 'not the others');
+  assert.equal(await chars.want('inv:b'), true);
+  assert.ok(asked.some((u) => u.includes('investigators/b')));
+});

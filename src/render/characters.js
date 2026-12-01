@@ -167,10 +167,11 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
       const plan = seatPlan(manifest);
       Object.assign(seats, plan);
       for (const [id, file] of Object.entries(plan.files)) wanted.push([`inv:${id}`, file]);
-      // Every listed investigator, seated or not (the New game picker can seat anyone).
+      // Every other listed investigator (34 and counting): fetched only when wanted (want('inv:<id>')), when
+      // someone seats them or the Characters screen shows them. A phone shouldn't download the whole roster.
       for (const [id, e] of Object.entries(manifest.investigators ?? {})) {
         const file = typeof e === 'string' ? e : e?.file;
-        if (file && !plan.files[id]) wanted.push([`inv:${id}`, file]);
+        if (file && !plan.files[id]) listed.set(`inv:${id}`, file);
       }
       for (const [id, file] of Object.entries(manifest.monsters ?? {})) {
         if (file) { if (lazyMonsters) listed.set(id, file); else wanted.push([id, file]); }

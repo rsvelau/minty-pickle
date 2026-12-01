@@ -57,6 +57,13 @@ stars fade out on the way down.
   quirks; E 0 … SS 6 Luck); the current four are D, 1 each. Game settings → Luck (`config.luck`).
 - **Hand over** (cooperation): on your turn, once a turn and free, give one Equipment card or one Obol to a
   teammate on your space (Skills sheet → Hand over; `rules.js` 'give').
+- **Survivors** (roster plan phases 1–2, `src/game/cards/survivors.js`): the thirty roster models from Blender are
+  **templates**, looks with a sex, a name style (law and military carry their rank: "Detective …", "SWAT Operator
+  …"; civilians are plain, now and then "Dr.") and, for law and military, the stats their role leans to.
+  `generateSurvivor(seed, stars)` deals a new person on one: a random name in that style and random grades whose
+  Power Level is the fight's rating (★ C, ★★ B, ★★★ A, ★★★★ S, ★★★★★ SS), with upward variance only (C+: score
+  14–17, never B). `node tools/survivors.mjs [n] [stars]` prints samples. Investigator models other than the
+  seated four now load only when wanted (a seat, the Characters screen): 34 would be ~14 MB at start.
 - **Cards and the character mat** (phase 5, `src/play/cardText.js`): every Equipment skill reads as its name, a
   line of chips (range, damage kind, dice, the requirement in words: "4 or more", "a 4 and a 6", limit), then a
   plain sentence. Its badged number shows with its stat badge(s) (one icon per stat, in the stat's colour); in a

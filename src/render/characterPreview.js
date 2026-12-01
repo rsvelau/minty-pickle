@@ -204,7 +204,7 @@ function build() {
     if (current) { turntable.remove(current.root); current.dispose(); current = null; }
     if (!modelId) { onState('none'); run(); return; }
     onState('loading');
-    await chars.load();
+    await chars.want(`inv:${modelId}`);   // (only the seated investigators load up front)
     if (wanted !== modelId) return;   // another was picked meanwhile
     const ch = chars.make(`inv:${modelId}`, { keepStatic: true });
     if (!ch) { onState('none'); run(); return; }

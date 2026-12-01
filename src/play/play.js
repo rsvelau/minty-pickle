@@ -314,7 +314,11 @@ export function createPlay({
     if (!f || f.dressed === id) return;
     const card = id ? CHARACTER_BY_ID[id] : null;
     const ch = card?.model ? characters.make(`inv:${card.model}`) : null;
-    if (id && card?.model && !ch && !characters.has(`inv:${card.model}`)) return;   // not loaded yet: try again when it is
+    if (id && card?.model && !ch && !characters.has(`inv:${card.model}`)) {
+      // Not loaded yet (only the manifest's seats load up front): fetch it, then dress the seat.
+      characters.want(`inv:${card.model}`).then((ok) => { if (ok && seatChoice(k) === id) dressSeat(k, id); }).catch(() => {});
+      return;
+    }
     f.dressed = id;
     relabel(f, PLAYERS[k], card?.name ?? PLAYERS[k].name);
     let target = f.codeFig;

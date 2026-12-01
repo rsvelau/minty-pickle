@@ -10,6 +10,21 @@ monster weaknesses/immunities/health, objectives (Kill automatic, others marked 
 
 ---
 
+## The survivor roster (designer, 2026-12-01) — phases 1–2 done, 3–5 to come
+Win a hunt: you save a civilian, who joins your roster as a new investigator. Built so far: the thirty roster
+models as templates and the generator (`cards/survivors.js`, stars → rating, C+ = upward variance only, never the
+next rating). Designer's answers: **one survivor per win**; **the starters can be retired**; **duplicate looks are
+fine**; a character who **dies** on a mission can be revived only right after it ends (after the rewards), for
+Obols, or goes to the **Graveyard**, a sub-menu of Extras → Characters.
+- **3. Roster**: kept on the device (30 at most; the four starters to begin with), one lookup for fixed and dealt
+  characters, saves carry their characters' data (save format 7), Extras → Characters lists the roster and the
+  Graveyard, the New game picker draws from the roster.
+- **4. Rewards**: on a win, a survivor of the monster's stars (a look you don't have yet, where it can); "A survivor
+  joins" (figure, name, mat); with 30 already, retire one or let them go. Then the fallen: revive for Obols, or to
+  the Graveyard.
+- **5. Management and tuning**: retiring (and renaming?) from the Characters screen; a default team; playtests of B
+  to SS teams; docs; publish (the models load on demand).
+
 ## Character stats and the card rewrite (docs/STATS_AND_CARDS_SPEC.md) — done (2026-12-01)
 All five phases are in, with the designer's changes: Engineering as door health, Sleuthing S / SS rule suspects out
 (no private peek), Hand over, and Luck in place of the bend. Still to come (designed, not built):
