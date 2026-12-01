@@ -549,3 +549,15 @@ Susan: D, 6–7 points). ★ survivors are D+ (8–10 points), ★★ survivors 
 
 A ★ win's survivor is a modest step up (+9 points at ★, +14 at ★★); a full team of them more than doubles the
 starters' chances against ★★ monsters, and ★★ survivors make ★★ monsters a fair fight. 0 anomalies.
+
+## Survivor teams against harder monsters (2026-12-01, campaign phase 5)
+Four survivors dealt for a fight of that many stars (`SURVIVORS=n`), expert bots, 4 players, stats and Luck on:
+
+| Team | ★★ monsters (120 games) | Redcap ★★★ (40 games) |
+| --- | --- | --- |
+| ★★★ survivors (B+) | 82% | 68% |
+| ★★★★ survivors (A+, now and then S+) | 92% | 80% |
+| ★★★★★ survivors (SS) | 96% | 83% |
+
+A B team makes ★★ monsters a 1★ fight, and the Redcap a 2★ one; an A team brings the Redcap to the 1★ line. Rewards
+climb with the hunts as intended: each tier of survivors makes the tier above them winnable without trivialising it.
