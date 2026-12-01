@@ -302,3 +302,23 @@ test('a pack acts as one figure, each member its own size and shade', async () =
   pack.die();
   if (pack.has('Death')) assert.ok(pack.dead);
 });
+
+test('every card monster has a model in the manifest, with a clip for each of its abilities', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const { MONSTER_CARDS } = await import('../src/game/cards/monsters.js');
+  const manifest = JSON.parse(readFileSync(new URL('../public/models/manifest.json', import.meta.url), 'utf8'));
+  const clipsOf = (file) => {
+    const b = readFileSync(new URL(`../public/models/${file}`, import.meta.url));
+    const j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
+    return new Set((j.animations ?? []).map((a) => a.name));
+  };
+  for (const card of MONSTER_CARDS) {
+    const file = manifest.monsters?.[card.id];
+    assert.ok(file, `${card.name} isn't in models/manifest.json`);
+    const clips = clipsOf(file);
+    for (const n of ['Idle', 'Walk', 'Hit']) assert.ok(clips.has(n), `${card.name}: no ${n}`);
+    for (const a of card.abilities ?? []) assert.ok(clips.has(a.name.replace(/\s+/g, '_')), `${card.name}: no clip for ${a.name}`);
+  }
+  assert.ok(existsSync(new URL(`../public/models/${manifest.props.coffin}`, import.meta.url)), 'the coffin prop');
+  assert.ok(clipsOf(manifest.monsters.strigoi).has('Coffin_Rise'));
+});

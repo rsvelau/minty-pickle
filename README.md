@@ -52,6 +52,11 @@ stars fade out on the way down.
   won't have it); games saved before it show every marker. `tools/playtest.mjs` with `SIGHT=0` plays with it off.
   On Hawthorn Bend the team knows ~2% of the 53 hideable markers at the start, a third by round 4, ~85% by
   round 8; expert bots' 4-player win rates moved by 3 points or less.
+- **Figures** (`public/models/manifest.json`, made in Blender: `tools/blender/`, docs/CHARACTER_RIGS.md): the four
+  investigators (each with a movement style: male for Mikey and Dylan, female for Monica and Susan) and all
+  thirteen monsters are animated models; each card ability plays its own clip. A monster's model is fetched
+  only when it appears. The Hellhounds are one model copied into a pack; the Shadow People rise round a player
+  only to strike; the Strigoi climbs out of a coffin at its Lair; the Adze's model is the cocoon.
 - **Marker layouts** (`src/core/markerLayout.js`): New game → **Markers: Default / Random** (shown for maps with a
   seed list). Default is the map's own placement; Random deals every marker somewhere new from one of the map's
   layout seeds (`src/maps/hawthorn-bend.layouts.json`, 1000 seeds made by `node tools/markerSeeds.mjs`).
