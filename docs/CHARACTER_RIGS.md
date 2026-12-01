@@ -337,10 +337,25 @@ P2 Dylan, P3 Monica, P4 Susan (tested in the game 2026-11-29).
 
 | Date | Name | File | Triangles | .glb | Notes |
 |---|---|---|---|---|---|
-| 2026-11-30 | **Mikey** (`mikey`, P1): 90s grunge, late 20s, red flannel, long hair | `investigators/grunge.glb` | 4,550 + shadow 252 | 434 KB | 1.78 m. Textured (512 px): painted face with stubble, woven plaid, band-tee print, denim twill and fade. Sculpted head, 24-column torso, long hair (shell, back curtain, locks). Built by `tools/blender/make_investigators.py` (`make_grunge.py` still works); source `tools/blender/models/investigator_grunge.blend`; renders (incl. face close-ups) in `tools/blender/renders/grunge/`. `check_model.py`: 84 pass, 0 warn, 0 fail. |
-| 2026-11-30 | **Dylan** (`dylan`, P2): preppy-urban (maroon university crewneck, white shirt collar, open quilted charcoal puffer, baggy jeans, curly taper) | `investigators/dylan.glb` | 4,382 + shadow 252 | 413 KB | 1.83 m. Painted face, varsity lettering, quilting, curls and fade, ears. Renders in `tools/blender/renders/dylan/`. 84 pass, 0 warn, 0 fail. |
-| 2026-11-30 | **Monica** (`monica`, P3): 90s R&B fly girl (long-sleeve colour-block crop top, gold hoops and choker, sleek high ponytail, cargo pants, combat boots) | `investigators/monica.glb` | 4,704 + shadow 252 | 427 KB | 1.65 m. Painted face with lashes and brown lip liner, ears, cargo pocket, laced boots. Renders in `tools/blender/renders/monica/`. 84 pass, 0 warn, 0 fail. |
-| 2026-11-30 | **Susan** (`susan`, P4): girl next door (big brown curls with a velvet headband, green cable-knit over a blouse collar, mom jeans, canvas sneakers) | `investigators/susan.glb` | 4,517 + shadow 252 | 427 KB | 1.67 m. Painted face with freckles and blush, ringlets, cable knit, rolled cuffs. Renders in `tools/blender/renders/susan/`. 84 pass, 0 warn, 0 fail. |
+| 2026-11-30 | **Mikey** (`mikey`, P1): 90s grunge, late 20s, red flannel, long hair | `investigators/grunge.glb` | 4,550 + shadow 252 | 437 KB | 1.78 m. Textured (512 px): painted face with stubble, woven plaid, band-tee print, denim twill and fade. Sculpted head, 24-column torso, long hair (shell, back curtain, locks). Built by `tools/blender/make_investigators.py` (`make_grunge.py` still works); source `tools/blender/models/investigator_grunge.blend`; renders (incl. face close-ups) in `tools/blender/renders/grunge/`. `check_model.py`: 84 pass, 0 warn, 0 fail. |
+| 2026-11-30 | **Dylan** (`dylan`, P2): preppy-urban (maroon university crewneck, white shirt collar, open quilted charcoal puffer, baggy jeans, curly taper) | `investigators/dylan.glb` | 4,382 + shadow 252 | 415 KB | 1.83 m. Painted face, varsity lettering, quilting, curls and fade, ears. Renders in `tools/blender/renders/dylan/`. 84 pass, 0 warn, 0 fail. |
+| 2026-11-30 | **Monica** (`monica`, P3): 90s R&B fly girl (long-sleeve colour-block crop top, gold hoops and choker, sleek high ponytail, cargo pants, combat boots) | `investigators/monica.glb` | 4,704 + shadow 252 | 430 KB | 1.65 m. Painted face with lashes and brown lip liner, ears, cargo pocket, laced boots. Renders in `tools/blender/renders/monica/`. 84 pass, 0 warn, 0 fail. |
+| 2026-11-30 | **Susan** (`susan`, P4): girl next door (big brown curls with a velvet headband, green cable-knit over a blouse collar, mom jeans, canvas sneakers) | `investigators/susan.glb` | 4,517 + shadow 252 | 433 KB | 1.67 m. Painted face with freckles and blush, ringlets, cable knit, rolled cuffs. Renders in `tools/blender/renders/susan/`. 84 pass, 0 warn, 0 fail. |
+
+**Movement styles (2026-12-01).** Every investigator shares one skeleton and one set of clip *names*, but
+the clips come in three styles, chosen per character (`FIGURES` in `tools/blender/make_investigators.py`,
+stored on the rig as `anim_style`); the game plays them all the same way:
+
+| Style | Who | Run and Walk | Idle and the rest |
+|---|---|---|---|
+| `male` | Mikey, Dylan | Forward lean from the ankles, chest and shoulders as one block (little twist); elbows ~90°, a little flared, swinging straight forward and back, never across the chest; long strides on parallel tracks; a heel strike and a noticeable, plodding bounce. Run 0.708 s, Walk 1.083 s. | Square stance, chest up, slow breaths. |
+| `female` | Monica, Susan | Upright; shoulders counter-rotating against the hips; elbows tucked, forearms angled in, hands crossing towards the centreline; hips swaying side to side; knees tracking in, feet landing nearly on one line; shorter, quicker strides landing midfoot, little bounce. Run 0.583 s, Walk 0.958 s. | Weight onto one hip and back, shoulders answering. |
+| `tactical` | police or soldier characters, either sex (none yet) | The combat shuffle: hips lowered on soft knees, the head gliding level (no bob), chest square; no arm swing, elbows clamped, forearms up in front at low ready with the flashlight; short rapid steps under the body, flat-footed, rolling from the outer edge in, no heel strike. Run 0.5 s, Walk 0.917 s. | Crouched at low ready, scanning left and right; attacks start from the crouch. |
+
+The flashlight stays in the left hand in every style (it pumps a little in male and female runs, the hand
+keeping the light ahead). `stride` and `stride_run` are measured from each figure's own feet (men ~1.7 m a
+Walk cycle, women ~1.3 m), so feet don't slide at either cadence. Comparison strips:
+`tools/blender/renders/anim_styles/`.
 
 **How they're textured (2026-11-30).** `tools/blender/texture_kit.py`: every lofted part unwraps into its own
 rectangle of one 512 px atlas (rings down, columns across, the seam at the back or underneath; left and right

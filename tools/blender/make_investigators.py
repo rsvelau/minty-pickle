@@ -645,24 +645,35 @@ def susan(f):
     cv.rect((x0, y1 - 6, x1, y1), C["shoe_sole"], 0.9)
 
 
-FIGURES = {"mikey": (1.78, mikey, "grunge"), "dylan": (1.83, dylan, "dylan"),
-           "monica": (1.65, monica, "monica"), "susan": (1.67, susan, "susan")}
+# name: (height m, builder, file name, movement style). The style picks the clip set
+# (make_test_anims.py): "male", "female", or "tactical" for police or soldier characters of either sex.
+FIGURES = {"mikey": (1.78, mikey, "grunge", "male"), "dylan": (1.83, dylan, "dylan", "male"),
+           "monica": (1.65, monica, "monica", "female"), "susan": (1.67, susan, "susan", "female")}
 
 
-def build(name):
-    height, fn, file = FIGURES[name]
-    blend = os.path.join(K.HERE, "models", f"investigator_{file}.blend")
-    glb = os.path.join(K.REPO, "public", "models", "investigators", f"{file}.glb")
-    return K.build(name, height, fn, blend, glb, image_name=f"{name}_colour")
+def build(name, style=None, blend=None, glb=None):
+    """Build one investigator. style, blend, glb override the defaults (e.g. to try another style)."""
+    height, fn, file, default_style = FIGURES[name]
+    blend = blend or os.path.join(K.HERE, "models", f"investigator_{file}.blend")
+    glb = glb or os.path.join(K.REPO, "public", "models", "investigators", f"{file}.glb")
+    return K.build(name, height, fn, blend, glb, image_name=f"{name}_colour", style=style or default_style)
 
 
 def _cli():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser(prog="make_investigators.py")
     ap.add_argument("--who", default=",".join(FIGURES))
+    ap.add_argument("--style", choices=["male", "female", "tactical"],
+                    help="movement style for everyone built (default: each figure's own)")
+    ap.add_argument("--out", help="write .blend/.glb to this folder instead of the repo (to try a style)")
     a = ap.parse_args(argv)
     for name in a.who.split(","):
-        build(name.strip())
+        name = name.strip()
+        blend = glb = None
+        if a.out:
+            tag = f"{name}_{a.style}" if a.style else name
+            blend, glb = os.path.join(a.out, f"{tag}.blend"), os.path.join(a.out, f"{tag}.glb")
+        build(name, a.style, blend, glb)
 
 
 if __name__ == "__main__" and bpy.app.background:
