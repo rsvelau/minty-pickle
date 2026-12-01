@@ -1,6 +1,7 @@
 // Game settings (players, monster, Obols...) and the play controls'
 // buttons and keys.
 
+import { PLAYER } from '../app/edition.js';
 import { refreshMarkers } from '../render/board.js';
 import { MONSTERS, OBOL_TYPES, OBOLS, formatClock, defaultConfig } from './play.js';
 import { MONSTER_POOLS, MONSTER_CARDS } from '../game/cards/monsters.js';
@@ -62,6 +63,11 @@ export function init() {
     { section: 'Obol bag' },
     ...OBOL_TYPES.map((t) => ({ obol: t, label: `${OBOLS[t].label} Obols`, note: OBOLS[t].note, min: 0, max: 20 })),
   ];
+  // The player edition (app/edition.js): the rules are the defaults; only the display switches are offered.
+  if (PLAYER) {
+    SETTINGS = SETTINGS.filter((f) => f.live || (f.section === 'Following the bots'));
+    $('#setCopy').hidden = true;
+  }
   $('#openSettings').addEventListener('click', openSettings);
   $('#setDone').addEventListener('click', closeSettings);
   $('#settings').addEventListener('click', (e) => { if (e.target === $('#settings')) closeSettings(); });
@@ -229,7 +235,7 @@ export function closeSettings() {
   $('#settings').hidden = true;
   syncPlayerButtons();
   if (settingsDirty && ui.tool === 'play') {
-    play.reset();
+    play.reset({ gameId: play.session.state?.gameId ?? null });   // the same campaign game, started again
     toast('Game restarted with the new settings.');
   } else if (settingsDirty) {
     play.invalidate(); // the next Play / Midnight demo starts fresh with them

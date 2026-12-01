@@ -1,25 +1,14 @@
-// The roster on this device (game/roster.js; core/storage.js roster): loaded once, registered in the character
-// lookup, saved after every change.
-import { storage } from '../app/config.js';
-import { readRoster, registerRoster, addToRoster } from '../game/roster.js';
+// The roster being played: the current profile's (play/profileStore.js; game/roster.js).
+import { currentProfile, saveProfile } from './profileStore.js';
+import { addToRoster } from '../game/roster.js';
 import { generateSurvivor } from '../game/cards/survivors.js';
+import { DEV } from '../app/edition.js';
 
-let roster = null;
-export function getRoster() {
-  if (!roster) {
-    roster = readRoster(storage.roster.get());
-    registerRoster(roster);
-    storage.roster.set(roster);
-  }
-  return roster;
-}
-export function saveRoster() {
-  if (!roster) return;
-  registerRoster(roster);
-  storage.roster.set(roster);
-}
-// (For testing until hunts give survivors: window.__addSurvivor(stars) deals one onto the roster.)
-if (typeof window !== 'undefined') {
+export const getRoster = () => currentProfile().roster;
+export const saveRoster = () => saveProfile();
+
+// Dev edition only: window.__addSurvivor(stars) deals one onto the roster.
+if (DEV && typeof window !== 'undefined') {
   window.__addSurvivor = (stars = 1) => {
     const c = generateSurvivor((Math.random() * 2 ** 32) >>> 0, stars);
     const r = addToRoster(getRoster(), c);

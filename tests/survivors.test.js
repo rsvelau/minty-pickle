@@ -22,18 +22,21 @@ test('thirty templates, each a roster model in the manifest; ranks and leanings 
 });
 
 test('stars → rating, from the rating up but never to the next ("+"); ★ just above the starters', () => {
-  assert.deepEqual(STAR_RATING, { 1: 'D', 2: 'C', 3: 'B', 4: 'S', 5: 'SS' });
+  assert.deepEqual(STAR_RATING, { 1: 'D', 2: 'C', 3: 'B', 4: 'A', 5: 'SS' });
+  assert.deepEqual(scoreRange('A'), [28, 31]);
   assert.deepEqual(scoreRange('S'), [35, 38]);
   assert.deepEqual(scoreRange('D'), [8, 10]);                     // above the starters (6–7)
   assert.deepEqual(scoreRange('C'), [14, 17]);
   assert.deepEqual(scoreRange('B'), [21, 24]);
   assert.deepEqual(scoreRange('SS'), [39, 42]);
+  let rareS = 0;
   for (let stars = 1; stars <= 5; stars++) {
     const [lo, hi] = scoreRange(STAR_RATING[stars]);
     const seen = new Set();
     for (let seed = 1; seed <= 400; seed++) {
       const c = generateSurvivor(seed * 7919 + stars, stars);
       const p = powerLevel(c);
+      if (stars === 4 && p.rating === 'S') { const [slo, shi] = scoreRange('S'); assert.ok(p.score >= slo && p.score <= shi); rareS++; continue; }
       assert.equal(p.rating, STAR_RATING[stars], `${stars}★ seed ${seed}: ${p.score}`);
       assert.ok(p.score >= lo && p.score <= hi, `${stars}★ score ${p.score}`);
       seen.add(p.score);
@@ -41,6 +44,8 @@ test('stars → rating, from the rating up but never to the next ("+"); ★ just
     }
     assert.ok(seen.size >= 3, `${stars}★ varies (${[...seen]})`);
   }
+  // ★★★★: mostly A+, now and then S+ (about 15%).
+  assert.ok(rareS > 20 && rareS < 100, `rare S+ in 400: ${rareS}`);
 });
 
 test('the same seed, the same survivor; a template can be forced; leanings show', () => {

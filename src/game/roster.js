@@ -5,10 +5,16 @@
 //
 // Pure data, kept on the device by the app (core/storage.js roster):
 //   { version, characters: [character...], graveyard: [character + { fallen: { at, monster?, game? } }...] }
-// A character is the shape of CHARACTERS: { id, name, model, stats, ... } (survivors add template, survivor).
+// A character is the shape of CHARACTERS: { id, name, model, stats, ... } (survivors add template, survivor), and
+// between games (designer, 2026-12-01):
+//   injuries     { P, M, S } tiers carried out of their last game (every game sat out heals 1 tier in each);
+//   demoralized  games still to sit out after an abandoned game (3, counted down by every game the profile plays);
+//   down         { game, monster, at } fell in the last game: revive (Obols, by rating) or bury, before anything else.
 // registerRoster() puts everyone in CHARACTER_BY_ID, the one lookup the rest of the game reads (a saved game also
 // carries its own players' characters: rules.js state.characters, so it loads after a retirement).
-import { CHARACTERS, CHARACTER_BY_ID } from './cards/characters.js';
+import { CHARACTERS, CHARACTER_BY_ID, powerLevel } from './cards/characters.js';
+import { DEATHS_DOOR } from './cards/injuries.js';
+import { generateSurvivor, TEMPLATES } from './cards/survivors.js';
 
 export const ROSTER_MAX = 30;
 export const ROSTER_VERSION = 1;
@@ -60,7 +66,107 @@ export function bury(roster, id, fallen = {}) {
   return dead;
 }
 
+// --- between games ------------------------------------------------------------------------
+// Reviving a fallen investigator, in Obols, by their Power rating (designer, 2026-12-01).
+export const REVIVE_COST = { E: 0, D: 0, C: 2, B: 4, A: 8, S: 16, SS: 32 };
+export const revivalCost = (c) => REVIVE_COST[powerLevel(c).rating] ?? 0;
+// How long an abandoned game keeps its investigators out.
+export const DEMORALIZED_GAMES = 3;
+// A revived investigator comes back hurt: no track past this tier.
+export const REVIVED_MAX_TIER = DEATHS_DOOR - 1;
+
+const TRACKS = ['P', 'M', 'S'];
+const noInjuries = () => ({ P: 0, M: 0, S: 0 });
+export const injuriesOf = (c) => ({ ...noInjuries(), ...(c?.injuries ?? {}) });
+export const injured = (c) => TRACKS.some((t) => (c?.injuries?.[t] ?? 0) > 0);
+// Can they be picked for a game? (Not Demoralized, not waiting on a revival.)
+export const available = (c) => !!c && !(c.demoralized > 0) && !c.down;
+// Why not, in a few words (null: they can play).
+export function unavailableWhy(c) {
+  if (!c) return 'not on the roster';
+  if (c.down) return 'fallen: revive or bury first';
+  if (c.demoralized > 0) return `Demoralized: ${c.demoralized} more game${c.demoralized === 1 ? '' : 's'}`;
+  return null;
+}
+
+// Everyone who sat a game out: 1 injury tier healed in every track, 1 game less Demoralized.
+function restOthers(roster, played) {
+  for (const c of roster.characters) {
+    if (played.has(c.id) || c.down) continue;
+    if (c.injuries) {
+      for (const t of TRACKS) c.injuries[t] = Math.max(0, (c.injuries[t] ?? 0) - 1);
+      if (!injured(c)) delete c.injuries;
+    }
+    if (c.demoralized > 0 && !--c.demoralized) delete c.demoralized;
+  }
+}
+const setInjuries = (c, inj, cap = DEATHS_DOOR) => {
+  const v = Object.fromEntries(TRACKS.map((t) => [t, Math.max(0, Math.min(cap, inj?.[t] | 0))]));
+  if (TRACKS.some((t) => v[t])) c.injuries = v; else delete c.injuries;
+};
+
+// A game's end, on the roster. `game`: { id, outcome: 'won' | 'lost' | 'abandoned', monster?, at?,
+//   players: [{ character, injuries, dead }] } (only roster characters count).
+//   won / lost   the living carry their injuries out; the dead are `down` until revived or buried;
+//   abandoned    everyone in it is Demoralized for DEMORALIZED_GAMES games (the dead too: an abandoned game's
+//                deaths don't stand), keeping the injuries they had;
+// and everyone who sat it out rests (restOthers). Returns { fallen: [ids] }.
+export function settleGame(roster, game) {
+  const played = new Set();
+  const fallen = [];
+  for (const p of game.players ?? []) {
+    const c = findInRoster(roster, p.character);
+    if (!c || played.has(c.id)) continue;
+    played.add(c.id);
+    if (game.outcome === 'abandoned') {
+      c.demoralized = DEMORALIZED_GAMES;
+      setInjuries(c, p.injuries, p.dead ? REVIVED_MAX_TIER : DEATHS_DOOR);
+    } else if (p.dead) {
+      c.down = { game: game.id ?? null, monster: game.monster ?? null, at: game.at ?? new Date().toISOString() };
+      setInjuries(c, p.injuries);
+      fallen.push(c.id);
+    } else setInjuries(c, p.injuries);
+  }
+  restOthers(roster, played);
+  return { fallen };
+}
+
+// Bring a fallen investigator back (the Obols are paid by the caller): their wounds closed to REVIVED_MAX_TIER.
+export function revive(roster, id) {
+  const c = findInRoster(roster, id);
+  if (!c?.down) return null;
+  delete c.down;
+  setInjuries(c, c.injuries, REVIVED_MAX_TIER);
+  return c;
+}
+// Not revived: to the Graveyard.
+export function layToRest(roster, id) {
+  const c = findInRoster(roster, id);
+  if (!c?.down) return null;
+  const { down } = c;
+  delete c.down; delete c.injuries; delete c.demoralized;
+  return bury(roster, id, { at: down.at, monster: down.monster ?? undefined, game: down.game ?? undefined });
+}
+
+// The survivor a won hunt of `stars` saves: on a look the roster doesn't have yet where it can.
+export function rewardSurvivor(roster, stars, seed) {
+  const have = new Set([...roster.characters, ...roster.graveyard].map((c) => c.template ?? c.model));
+  const fresh = TEMPLATES.filter((t) => !have.has(t.id));
+  const pool = fresh.length ? fresh : TEMPLATES;
+  const template = pool[(seed >>> 0) % pool.length].id;
+  let c = generateSurvivor(seed, stars, { template });
+  for (let k = 1; [...roster.characters, ...roster.graveyard].some((x) => x.id === c.id); k++) c = generateSurvivor((seed + k) >>> 0, stars, { template });
+  return c;
+}
+
 // Make every roster character (and the Graveyard's) findable by id.
 export function registerRoster(roster) {
   for (const c of [...roster.characters, ...roster.graveyard]) CHARACTER_BY_ID[c.id] = c;
+}
+// And take them out again (another profile's roster comes in): the starters go back to the printed four.
+export function unregisterRoster(roster) {
+  for (const c of [...roster.characters, ...roster.graveyard]) {
+    const base = CHARACTERS.find((x) => x.id === c.id);
+    if (base) CHARACTER_BY_ID[c.id] = base; else delete CHARACTER_BY_ID[c.id];
+  }
 }

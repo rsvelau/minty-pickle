@@ -1,0 +1,45 @@
+# The campaign
+
+The designer's rules (2026-12-01) for playing from the first four investigators up, and where they live.
+
+## Profiles
+- A profile is one campaign: its own roster (Mikey, Dylan, Monica and Susan to begin with, all D), Graveyard,
+  tally and saved game. Create, rename, switch and delete them from the title screen (the profile button under the
+  name). The last one played loads by itself.
+- Saved games belong to a profile (`<profile id>.autosave`, `.slot1`…). The first profile on a device takes over the
+  roster and saves from before profiles.
+- Code: `src/game/profile.js` (pure rules), `src/play/profileStore.js` (on the device), `src/core/storage.js` profiles.
+
+## A game in the campaign
+- **New game → Characters** offers only those who can play: not Demoralized, not fallen, not in the game under way.
+  Hurt ones say so. **Difficulty** chooses the monster's stars (Any, ★, ★★, ★★★: the stars with monsters); the
+  suspects are still the whole pool.
+- Players start with the injuries they carried in (`newGame` setup.injuries).
+- **Abandoning** a game (pause menu or More → Abandon game, or starting a new one while one is under way) leaves
+  everyone in it **Demoralized** for 3 games. They keep the injuries they had; an abandoned game's deaths don't
+  stand. Quit to title doesn't abandon: Continue picks the game up.
+
+## When a game ends
+Settled at once (closing the app afterwards changes nothing), then shown:
+1. **A survivor joins** (a win only): one survivor dealt for the monster's stars, on a look the roster doesn't have
+   yet where it can. ★ D+ (8–10 points), ★★ C+ (14–17), ★★★ B+ (21–24), ★★★★ A+ (28–31) with a 15% chance of S+
+   (35–38), ★★★★★ SS (39–42). With 30 on the roster, retire someone to take them on, or let them go.
+2. **The fallen**: revive each with the team's Obols at the end of the game, by Power rating: E and D free, C 2,
+   B 4, A 8, S 16, SS 32; the revived come back hurt (no track past tier 2). Or lay them to rest: the Graveyard.
+- Everyone who played carries their injuries out. Everyone who sat it out heals 1 tier in every track and counts
+  1 game off being Demoralized.
+- Until the choices are made they come first: the title screen shows them before anything else.
+
+## The two editions
+`src/app/edition.js`, set at build time with `VITE_EDITION=player`.
+
+| | dev (`npm run build`) | player (`npm run build:player`) |
+| --- | --- | --- |
+| Game settings | everything | display only (Following the bots); the rules are the defaults |
+| Maps | built-in, My maps, the editor's board | built-in |
+| Monster | pools and any one monster, Difficulty | Difficulty |
+| Start | 11 PM or Midnight | 11 PM |
+| Characters | the roster, plus every look (outside the campaign) | the roster |
+| Saves | Continue, three slots, Load, Restart | Continue |
+| Extras | Characters, Card viewer, Map editor | Characters, Card viewer |
+| Tools | Characters screen: add a survivor of any stars, heal and cheer everyone; `window.__addSurvivor(stars)`; the Hidden markers switch | none |

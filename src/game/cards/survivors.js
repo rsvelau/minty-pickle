@@ -5,7 +5,7 @@
 // the stats its role leans to. generateSurvivor(seed, stars) deals a new person on one of them: a random name in
 // the template's style and random grades whose Power Level lands on the rating the fight earned:
 //
-//   ★ D+ (8–10 points)  ★★ C+ (14–17)  ★★★ B+ (21–24)  ★★★★ S+ (35–38)  ★★★★★ SS (39–42)
+//   ★ D+ (8–10 points)  ★★ C+ (14–17)  ★★★ B+ (21–24)  ★★★★ A+ (28–31), now and then S+ (35–38)  ★★★★★ SS (39–42)
 //
 // A ★ survivor is a step above the starters (D, 6–7 points) without being far ahead of them: the aim is a team
 // that can take on ★★ monsters. "+": the rating with variance upwards only, never reaching the next rating (a
@@ -80,7 +80,14 @@ export function survivorName(t, r) {
 
 // Stars → rating. The rating's index g (cards/characters.js GRADES: E 0 … SS 6), and the score range a survivor
 // of that rating is dealt from (the rating with upward variance only).
-export const STAR_RATING = { 1: 'D', 2: 'C', 3: 'B', 4: 'S', 5: 'SS' };
+export const STAR_RATING = { 1: 'D', 2: 'C', 3: 'B', 4: 'A', 5: 'SS' };
+// A ★★★★ hunt: mostly A+, rarely S+ (designer, 2026-12-01).
+export const RARE_S_CHANCE = 0.15;
+// The rating a survivor of `stars` is dealt at (r: the survivor's generator).
+export function starRating(stars, r = Math.random) {
+  const n = Math.max(1, Math.min(5, stars | 0));
+  return n === 4 && r() < RARE_S_CHANCE ? 'S' : STAR_RATING[n];
+}
 // The Power score a rating's survivors are dealt from: from the rating's middle up to its top (D: above the
 // starters' 6–7, so 8–10).
 export function scoreRange(rating) {
@@ -111,7 +118,7 @@ export function dealGrades(score, lean, r) {
 export function generateSurvivor(seed, stars, { template = null } = {}) {
   const r = rng(seed);
   const t = (template && TEMPLATE_BY_ID[template]) || pick(r, TEMPLATES);
-  const rating = STAR_RATING[Math.max(1, Math.min(5, stars | 0))];
+  const rating = starRating(stars, r);
   const [lo, hi] = scoreRange(rating);
   const score = lo + Math.floor(r() * (hi - lo + 1));
   const lean = t.lean ?? (() => { const a = pick(r, STATS).id; let b = pick(r, STATS).id; if (b === a) b = pick(r, STATS).id; return [a, b]; })();

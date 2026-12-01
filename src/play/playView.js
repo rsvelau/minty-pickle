@@ -2,6 +2,7 @@
 // and the Investigate prompt.
 
 import * as THREE from 'three';
+import { PLAYER } from '../app/edition.js';
 import { createPlay, obolCounts, OBOL_TYPES, OBOLS, monsterDef, defaultConfig, formatClock } from './play.js';
 import { terrainify, terrainHeight } from '../render/terrain.js';
 import { cellLabel } from '../core/state.js';
@@ -284,12 +285,17 @@ export function positionChoices() {
 }
 // Game settings (the adjustable mechanics), saved on this device.
 export const CONFIG_KEY = 'minty-pickle.gameConfig';
+// The player edition (app/edition.js) plays the default rules: only these choices are kept (the New game screen's
+// and the display switches); everything else is the default, whatever was saved.
+export const PLAYER_KEYS = new Set(['players', 'bots', 'movement', 'markerLayout', 'monsterStars', 'seatCharacters',
+  'botSpeed', 'botReceipts', 'botFly', 'teamStrip', 'roundSummary', 'botTrails']);
 export function loadConfig() {
   const cfg = defaultConfig();
   try {
     const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) ?? 'null');
     if (saved && typeof saved === 'object') {
       for (const k of Object.keys(cfg)) {
+        if (PLAYER && !PLAYER_KEYS.has(k)) continue;
         if (k === 'obols') {
           for (const t of OBOL_TYPES) if (Number.isFinite(saved.obols?.[t])) cfg.obols[t] = saved.obols[t];
         } else if (k === 'monster' && (saved.configVersion ?? 1) < 3) {

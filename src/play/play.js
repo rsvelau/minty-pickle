@@ -1693,7 +1693,8 @@ export function createPlay({
   }
 
   // --- new games ------------------------------------------------------------------------
-  function reset() {
+  // `campaign`: { gameId, injuries: [per seat] } from the profile (app/gameShell.js), else a game outside it.
+  function reset(campaign = {}) {
     const pickFor = (k) => (cfg.seatCharacters?.[k] !== undefined ? cfg.seatCharacters[k] : characters.seatId(k)) ?? null;
     session.start({
       config: cfg,
@@ -1703,6 +1704,8 @@ export function createPlay({
       scout: true,            // Scouting first (if the setting is on)
       names: PLAYERS.map((_, k) => CHARACTER_BY_ID[pickFor(k)]?.name ?? characters.seatName(k)),   // who each seat is: Mikey...
       characters: PLAYERS.map((_, k) => pickFor(k)),   // and their character (the picker's, else the manifest's seats)
+      gameId: campaign.gameId ?? null,
+      injuries: campaign.injuries ?? null,   // carried in from their last game
     });
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));   // the New game picker may have reseated them
   }
@@ -1715,9 +1718,9 @@ export function createPlay({
     session.load(saved);
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));   // as the saved game has them
   }
-  function setStartMode(mode) {
+  function setStartMode(mode, campaign) {
     view.startMode = mode === 'midnight' ? 'midnight' : 'standard';
-    reset();
+    reset(campaign);
   }
   function setPlayers(n) {
     cfg.players = Math.max(1, Math.min(4, n | 0 || 1));

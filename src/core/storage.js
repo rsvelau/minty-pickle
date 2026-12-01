@@ -78,7 +78,9 @@ export function createStorage(backend = safeDefaultBackend()) {
       get: () => get(PLANNER_BOARD_KEY),
       set: (json) => set(PLANNER_BOARD_KEY, typeof json === 'string' ? json : JSON.stringify(json)),
     },
-    // The roster of investigators (game/roster.js): one record.
+    // Profiles (game/profile.js): one campaign each, with its roster.
+    profiles: library('profiles', (p) => ({ name: p?.name || 'Player', games: p?.tally?.games ?? 0, wins: p?.tally?.wins ?? 0, roster: p?.roster?.characters?.length ?? 0 })),
+    // The roster of investigators before profiles (game/roster.js): read once, into the first profile.
     roster: {
       get: () => getJSON(`${NS}.roster`, null),
       set: (roster) => setJSON(`${NS}.roster`, roster),

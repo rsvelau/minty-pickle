@@ -57,17 +57,27 @@ stars fade out on the way down.
   quirks; E 0 … SS 6 Luck); the current four are D, 1 each. Game settings → Luck (`config.luck`).
 - **Hand over** (cooperation): on your turn, once a turn and free, give one Equipment card or one Obol to a
   teammate on your space (Skills sheet → Hand over; `rules.js` 'give').
-- **The roster** (roster plan phase 3, `src/game/roster.js`, `src/play/rosterStore.js`): your investigators, kept
-  on the device: the four starters to begin with, at most 30 (then someone must be retired, starters too), and the
-  **Graveyard** for those who fell and weren't revived. Extras → Characters has Roster and Graveyard tabs; the New
-  game picker draws from the roster. A game carries its players' characters (`state.characters`, save format 7),
-  so it loads after one has left the roster. Survivors' name tags drop their rank. Until hunts give survivors
-  (phase 4), `window.__addSurvivor(stars)` in the console deals one onto the roster.
+- **The roster** (`src/game/roster.js`): your investigators, at most 30 (the four starters to begin with), and the
+  **Graveyard** for those who fell and weren't revived. Extras → Characters has Roster and Graveyard tabs (with
+  Rename and Retire, and each one's state: hurt, Demoralized, fallen); the New game picker draws from the roster. A
+  game carries its players' characters (`state.characters`, save format 7), so it loads after one has left.
+- **The campaign** (docs/CAMPAIGN.md; `src/game/profile.js`, `src/play/profileStore.js`): **profiles**, each its own
+  campaign from the first four (create, rename, switch and delete from the title screen's profile button; the last
+  one played loads by itself). Win a hunt and a survivor of its stars joins (a full roster retires someone or lets
+  them go); the fallen are revived with the team's leftover Obols (D free, C 2, B 4, A 8, S 16, SS 32) or go to the
+  Graveyard. Injuries stay after a game; every game sat out heals a tier in each track. Abandoning a game (or
+  starting another while one is under way) leaves everyone in it **Demoralized** for 3 games. New game →
+  Difficulty picks the monster's stars.
+- **Two editions** (`src/app/edition.js`): `npm run build` is the **dev** edition (every setting, map, monster and
+  the map editor, every look as a character outside the campaign, save slots, Restart, dev tools on the Characters
+  screen and `window.__addSurvivor(stars)`); `npm run build:player` (into `dist-player/`) is the **player**
+  edition: the default rules for everyone (only the display settings), the built-in map, Difficulty instead of a
+  monster pick, Continue instead of save slots, and the rewards earned in play.
 - **Survivors** (roster plan phases 1–2, `src/game/cards/survivors.js`): the thirty roster models from Blender are
   **templates**, looks with a sex, a name style (law and military carry their rank: "Detective …", "SWAT Operator
   …"; civilians are plain, now and then "Dr.") and, for law and military, the stats their role leans to.
   `generateSurvivor(seed, stars)` deals a new person on one: a random name in that style and random grades whose
-  Power Level is the fight's rating (★ D+, ★★ C+, ★★★ B+, ★★★★ S+, ★★★★★ SS), with upward variance only. A ★
+  Power Level is the fight's rating (★ D+, ★★ C+, ★★★ B+, ★★★★ A+ with a rare S+, ★★★★★ SS), with upward variance only. A ★
   survivor is a step above the starters (8–10 points against their 6–7), enough to build a team for ★★ monsters. `node tools/survivors.mjs [n] [stars]` prints samples. Investigator models other than the
   seated four now load only when wanted (a seat, the Characters screen): 34 would be ~14 MB at start.
 - **Cards and the character mat** (phase 5, `src/play/cardText.js`): every Equipment skill reads as its name, a

@@ -139,6 +139,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   monster: 'mystery',
   monsterPool: 'all',
   defenseSlots: 1,       // Defense slots (+1 when the turn starts in light)
+  monsterStars: 0,       // difficulty: the secret monster has these stars (1–5); 0: any
   monsterPick: 'random', // or a monster id: always fight that one (testing)
   deckCounts: Object.freeze({}), // cards in the game: changes from 1 copy each (decks.js)
   seatCharacters: null,  // New game → who plays each seat (character ids); null: the models' manifest order
@@ -205,12 +206,15 @@ export const DIRS = [[0, -1, 'north', 1], [1, 0, 'east', 2], [0, 1, 'south', 4],
 
 // --- new game ---------------------------------------------------------------------
 // setup: { config, startMode: 'standard' | 'midnight', seed, followStreets }
+// Injuries a player starts with (carried from their last game): tiers 0 to Death's Door.
+const startInjuries = (inj) => Object.fromEntries(['P', 'M', 'S'].map((t) => [t, Math.max(0, Math.min(3, inj?.[t] | 0))]));
 export function newGame(board, setup = {}) {
   const config = structuredClone({ ...defaultConfig(), ...(setup.config ?? {}) });
   config.players = Math.max(1, Math.min(4, config.players | 0 || 4));
   const start = board.startCell();
   const state = {
     version: RULES_VERSION,
+    gameId: typeof setup.gameId === 'string' ? setup.gameId : null,   // the profile's game (game/profile.js)
     config,
     startMode: setup.startMode === 'midnight' ? 'midnight' : 'standard',
     followStreets: setup.followStreets ?? true,
@@ -221,7 +225,7 @@ export function newGame(board, setup = {}) {
       bot: seat >= config.players - Math.max(0, Math.min(config.players - 1, config.bots | 0)),   // played by a bot (at least one seat is yours)
       pos: start, prev: -1,
       white: 0,                                 // white dice in reserve (unrolled)
-      injuries: { P: 0, M: 0, S: 0 },           // tiers per track (combat.js)
+      injuries: startInjuries(setup.injuries?.[seat]),   // tiers per track (combat.js); a campaign carries them in (game/roster.js)
       defense: [],                              // defense dice committed this turn
       dead: false,
       inventory: { equipment: [], obolcraft: [] },

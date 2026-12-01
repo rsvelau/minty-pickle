@@ -2001,3 +2001,24 @@ details.mat-wrap > summary { cursor: pointer; font-weight: 600; margin-bottom: 4
 .chv-tabs { margin: 10px 0 4px; }
 .chv-tabs button small { color: var(--muted); margin-left: 4px; }
 .chv-stage.fallen canvas { filter: grayscale(1) brightness(0.7); }
+
+/* Profiles, the campaign between games (app/gameShell.js) */
+.title-profile { display: inline-flex; gap: 6px; align-items: baseline; margin-top: 4px; padding: 4px 10px; min-height: 30px;
+  border-radius: 999px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.3); color: #efe6d6; font-size: 13px; }
+.title-profile span { color: var(--accent); font-size: 12px; }
+.slot.on { border-color: var(--accent); }
+.screen-note.warn, .ng-hurt { color: #e8b26a; }
+.ng-abandon { margin-top: 12px; }
+.end-hurt { margin-top: 6px; }
+.rw-block { margin-top: 10px; }
+.rw-surv { display: grid; grid-template-columns: minmax(110px, 2fr) 3fr; gap: 12px; margin: 8px 0 10px; padding: 10px;
+  border-radius: 14px; border: 1px solid var(--line); background: rgba(20, 24, 30, 0.9); }
+.rw-stage { height: 260px; }
+@media (max-width: 480px) { .rw-surv { grid-template-columns: 1fr; } .rw-stage { height: 200px; } }
+.chv-status { margin: 0 0 4px; font-size: 12px; color: #e8b26a; }
+.chv-st { font-size: 11px; color: #e8b26a; font-weight: 600; }
+.chv-actions { display: flex; gap: 8px; margin-top: 10px; }
+.chv-actions button { min-height: 36px; padding: 0 12px; border-radius: 10px; }
+.chv-dev { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+.chv-dev button { min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 12px; }
+body.edition-player .dev-only { display: none !important; }

@@ -58,7 +58,11 @@ export function setupMystery(state, board, { random, randInt, farthestCell }) {
   const pool = kept.length ? kept : base;
   // A specific monster (Game settings, for testing), else a random one from the pool.
   const pick = MONSTER_BY_ID[state.config.monsterPick] && available.includes(state.config.monsterPick) ? state.config.monsterPick : null;
-  const id = pick ?? pool[randInt(state, pool.length)];
+  // Difficulty (config.monsterStars, 1–5; 0 any): the secret monster is one of the pool's of those stars; the
+  // suspects are still the whole pool.
+  const rated = pool.filter((id) => MONSTER_BY_ID[id]?.stars === state.config.monsterStars);
+  const from = state.config.monsterStars && rated.length ? rated : pool;
+  const id = pick ?? from[randInt(state, from.length)];
   if (pick && !pool.includes(pick)) pool.push(pick);
   const card = MONSTER_BY_ID[id];
   const deck = [...card.evidence.observations.map((code) => ({ kind: 'observation', code })), { kind: 'lair', code: card.evidence.lair }];
