@@ -303,7 +303,7 @@ export function createPlay({
 
   // Animated figures from Blender (src/render/characters.js), where public/models/manifest.json lists
   // one. Until (and unless) they load, everyone keeps the code-built figures above.
-  const characters = createCharacters({ terrainify });
+  const characters = createCharacters({ terrainify, lazyMonsters: true });   // a monster's model is fetched when it appears
   characters.load().then(() => {
     figures.forEach((f, k) => {
       const ch = characters.forSeat(k);   // who this player is (the manifest's seats); none: the code-built figure
@@ -497,17 +497,25 @@ export function createPlay({
   // Card monsters have their own figures (src/monsterModels.js); anything
   // else uses a look from monsterLooks. Each stands on a faint red glow.
   const models = createMonsterModels(terrainify);
+  // An animated model from Blender for this monster (loaded already), or null. Hellhounds come as a
+  // pack, one hound per action die; the Shadow People have no body on the board (their models rise
+  // only to strike: startGrab).
+  function animatedMonster(kind) {
+    const card = MONSTER_BY_ID[kind];
+    if (card?.body === 'none') return null;
+    const ch = kind === 'hellhounds' ? characters.makePack(kind, card?.badge ?? 4) : characters.make(kind);
+    if (!ch) return null;
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(m(2.4), 24).rotateX(-Math.PI / 2), groundGlowMat);
+    pool.position.y = m(0.06);
+    pool.renderOrder = 3;
+    pool.raycast = () => {};
+    ch.root.add(pool);
+    return ch.root;
+  }
   function monsterFigure(kind) {
     const card = MONSTER_BY_ID[kind];
-    const ch = characters.make(kind);   // an animated model from Blender, if there is one
-    if (ch) {
-      const pool = new THREE.Mesh(new THREE.CircleGeometry(m(2.4), 24).rotateX(-Math.PI / 2), groundGlowMat);
-      pool.position.y = m(0.06);
-      pool.renderOrder = 3;
-      pool.raycast = () => {};
-      ch.root.add(pool);
-      return ch.root;
-    }
+    const animated = animatedMonster(kind);
+    if (animated) return animated;
     const fig = card ? models.buildMonster(kind, { count: card.badge }) : null;
     if (!fig) return (monsterLooks[MONSTER_LOOK(kind)] ?? monsterLooks.shade)();
     if (card.body === 'none') return fig; // nothing stands on the board
@@ -579,18 +587,57 @@ export function createPlay({
       const ch = mv.fig.userData.character;
       if (ch?.has('Death') && !force) { ch.die(); fallen.push({ fig: mv.fig, ch, t: 0 }); } else group.remove(mv.fig);
       if (mv.hp) group.remove(mv.hp.g);
+      for (const o of mv.props ?? []) group.remove(o);
       view.monsters.delete(id);
     }
     for (const mo of s?.monsters ?? []) {
       let mv = view.monsters.get(mo.id);
       if (!mv) {
-        mv = { fig: monsterFigure(mo.kind), at: null, face: 0, vis: mo.pos, queue: [], anim: null, lunge: 0, lungeDir: 0 };
+        mv = { fig: monsterFigure(mo.kind), at: null, face: 0, vis: mo.pos, queue: [], anim: null, lunge: 0, lungeDir: 0, born: mo.pos, props: [] };
         group.add(mv.fig);
         view.monsters.set(mo.id, mv);
         force = true;
+        if (!mv.fig.userData.character) adoptModel(mo.id, mo.kind);
+        else arrive(mv, mo.kind);
       }
       if (inBoard(mo.pos) && (force || !running(mv))) { mv.at = centreOf(mo.pos); mv.vis = mo.pos; if (force) { mv.queue = []; mv.anim = null; } }
     }
+  }
+
+  // The monster's Blender model, fetched now that it's on the board: it takes the code-built figure's place.
+  function adoptModel(id, kind) {
+    // The Shadow People's silhouettes: theirs to strike with, and the Strigoi's shadows reaching from afar.
+    if (kind === 'shadow-people' || kind === 'strigoi') characters.want('shadow-people').catch(() => {});
+    characters.want(kind).then((ok) => {
+      const mv = view.monsters.get(id);
+      if (!ok || !mv || mv.fig.userData.character) return;
+      const fig = animatedMonster(kind);
+      if (!fig) return;
+      fig.position.copy(mv.fig.position);
+      fig.rotation.copy(mv.fig.rotation);
+      fig.visible = mv.fig.visible;
+      group.remove(mv.fig);
+      group.add(fig);
+      mv.fig = fig;
+      arrive(mv, kind);
+    }).catch((err) => console.error(err));
+  }
+  // A model's entrance. The Strigoi climbs out of its coffin, which stays where it lay (when the model is in
+  // before the Strigoi has moved off).
+  function arrive(mv, kind) {
+    if (kind !== 'strigoi' || mv.vis !== mv.born || running(mv) || !inBoard(mv.born)) return;
+    const ch = mv.fig.userData.character;
+    characters.want('prop:coffin').then((ok) => {
+      if (!ok || mv.props.length || !view.monsters.size || ![...view.monsters.values()].includes(mv)) return;
+      const coffin = characters.prop('coffin');
+      if (!coffin) return;
+      // Its head end (+X) to the Strigoi's back (−Z), so it lies in it as it rises.
+      coffin.position.copy(centreOf(mv.born));
+      coffin.rotation.y = mv.face + Math.PI / 2;
+      group.add(coffin);
+      mv.props.push(coffin);
+      if (ch?.has('Coffin_Rise') && mv.vis === mv.born && !running(mv)) ch.play('Coffin_Rise');
+    }).catch((err) => console.error(err));
   }
 
   // --- monster health: a ring at its feet, and the damage rising off it ------------------------
@@ -768,9 +815,28 @@ export function createPlay({
     for (const f of strike.fx ?? []) { try { f(); } catch (err) { console.error(err); } }
   }
   const grabs = [];
+  // Shadow People rising round the player: three of the Blender silhouettes striking inward when the model
+  // is in, else the code-built ones.
+  function shadowGrab() {
+    const ring = [0, 1, 2].map((k) => characters.make('shadow-people'));
+    if (ring.some((ch) => !ch)) return models.makeShadowGrab();
+    const fig = new THREE.Group();
+    const clips = ['Umbral_Stab', 'Suffocating_Darkness', 'Umbral_Stab'];
+    ring.forEach((ch, k) => {
+      const a = (k / 3) * Math.PI * 2 + 0.4;
+      ch.root.position.set(m(Math.cos(a) * 1.3), 0, m(Math.sin(a) * 1.3));
+      ch.root.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));   // facing the player in the middle
+      ch.root.scale.setScalar(0.9 + 0.1 * k);
+      fig.add(ch.root);
+      ch.play(clips[k]);
+    });
+    fig.userData.grow = (v) => { for (const ch of ring) ch.root.scale.y = Math.max(0.01, v) * ch.root.scale.x; };
+    fig.userData.tick = (dt) => { for (const ch of ring) ch.update(dt); };
+    return fig;
+  }
   function startGrab(seat, strike, type) {
     const a = view.actors[seat];
-    const fig = models.makeShadowGrab();
+    const fig = shadowGrab();
     fig.position.copy(a?.at ?? centreOf(g().players[seat].pos));
     fig.userData.grow(0.01);
     group.add(fig);
@@ -781,6 +847,7 @@ export function createPlay({
     for (let k = grabs.length - 1; k >= 0; k--) {
       const gb = grabs[k];
       gb.t += dt;
+      gb.fig.userData.tick?.(dt);
       gb.fig.userData.grow(gb.t < 0.5 ? gb.t / 0.5 : gb.t > 1.5 ? Math.max(0, 1 - (gb.t - 1.5) / 0.5) : 1);
       if (gb.t > 0.6) runStrike(gb.strike);
       if (gb.t > 2) { group.remove(gb.fig); grabs.splice(k, 1); }

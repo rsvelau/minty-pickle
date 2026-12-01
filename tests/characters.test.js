@@ -258,3 +258,47 @@ test('a figure with a colour texture keeps it (tinted by its vertex colours), sh
   assert.equal(mat.vertexColors, !!body(a).geometry.attributes.color, 'tinted by vertex colours when it has them');
   assert.equal(body(b).material, mat, 'one material for every copy');
 });
+
+test('lazy monsters and props: fetched only when wanted', async () => {
+  const buf = await readFile(FIXTURE);
+  const manifest = { monsters: { wolf: 'monsters/wolf.glb.json' }, props: { box: 'props/box.glb.json' } };
+  const asked = [];
+  const fetchFn = async (u) => { asked.push(u); return { ok: true, json: async () => (u.endsWith('manifest.json') ? manifest : { glb: buf.toString('base64') }) }; };
+  const chars = createCharacters({ base: 'http://x/', fetchFn, lazyMonsters: true });
+  await chars.load();
+  assert.deepEqual(asked, ['http://x/models/manifest.json'], 'only the manifest at first');
+  assert.equal(chars.make('wolf'), null);
+  assert.equal(await chars.want('wolf'), true);
+  assert.equal(await chars.want('wolf'), true, 'twice: fetched once');
+  assert.equal(asked.filter((u) => u.includes('wolf')).length, 1);
+  assert.ok(chars.make('wolf', { keepStatic: true }));
+  assert.equal(await chars.want('ghost'), false, 'not in the manifest');
+  assert.equal(chars.prop('box'), null);
+  assert.equal(await chars.want('prop:box'), true);
+  assert.ok(chars.prop('box')?.isObject3D);
+});
+
+test('a pack acts as one figure, each member its own size and shade', async () => {
+  const chars = createCharacters();
+  const buf = await readFile(FIXTURE);
+  await chars.fromBuffer('hounds', buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  const map = new THREE.DataTexture(new Uint8Array([200, 40, 40, 255]), 1, 1);
+  chars.templateOf('hounds').scene.traverse((o) => { if (o.isMesh && o.name !== 'shadow') o.material = new THREE.MeshStandardMaterial({ map }); });
+  const pack = chars.makePack('hounds', 4);
+  assert.ok(pack, 'a pack');
+  assert.equal(pack.members.length, 4);
+  assert.equal(pack.root.userData.character, pack);
+  const mats = new Set(pack.members.map((ch) => { let m = null; ch.model.traverse((o) => { if (o.isMesh && o.name !== 'shadow' && !m) m = o.material; }); return m; }));
+  assert.equal(mats.size, 4, 'four shades');
+  const sizes = new Set(pack.members.map((ch) => ch.root.scale.x));
+  assert.ok(sizes.size > 1, 'not all one size');
+  let hits = 0;
+  const dur = pack.play('Hit', { onHit: () => hits++ });
+  if (dur > 0) {
+    assert.ok(pack.busy());
+    for (let k = 0; k < 60; k++) pack.update(0.05);
+    assert.equal(hits, 1, 'one strike, however many jaws');
+  }
+  pack.die();
+  if (pack.has('Death')) assert.ok(pack.dead);
+});

@@ -8,6 +8,20 @@
   "seats": ["mikey", "dylan", "monica", "susan"],
   "monsters": {
     "werewolf": "monsters/werewolf.glb",
-    "barghest": "monsters/barghest.glb"
+    "barghest": "monsters/barghest.glb",
+    "hellhounds": "monsters/hellhounds.glb",
+    "skinwalker": "monsters/skinwalker.glb",
+    "wendigo": "monsters/wendigo.glb",
+    "banshee": "monsters/banshee.glb",
+    "ushi-oni": "monsters/ushi-oni.glb",
+    "redcap": "monsters/redcap.glb",
+    "poltergeist": "monsters/poltergeist.glb",
+    "white-lady": "monsters/white-lady.glb",
+    "strigoi": "monsters/strigoi.glb",
+    "adze": "monsters/adze.glb",
+    "shadow-people": "monsters/shadow-people.glb"
+  },
+  "props": {
+    "coffin": "props/coffin.glb"
   }
 }

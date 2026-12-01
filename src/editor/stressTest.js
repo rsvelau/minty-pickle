@@ -41,8 +41,9 @@ const FIGURES = [['None', 0], ['The team and the monsters', 1], ['Twice as many'
 // --- Figures: the animated models walking in rings ---------------------------------
 let crowd = null;   // { group, walkers: [{ ch, r, a, speed, next, attack }], raf }
 async function addCrowd(copies) {
-  const chars = createCharacters({ terrainify });
+  const chars = createCharacters({ terrainify, lazyMonsters: true });
   await chars.load();
+  await Promise.all(['werewolf', 'barghest'].map((id) => chars.want(id)));
   const group = new THREE.Group();
   const walkers = [];
   const add = (ch, attacks) => {
