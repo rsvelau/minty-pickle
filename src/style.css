@@ -769,6 +769,9 @@ body.playing .fps { bottom: calc(var(--dock-h) + 8px); }
 }
 .card-back:active { transform: scale(0.96); }
 .card-back.gone { visibility: hidden; }
+.card-back.peeked { font-size: 11px; line-height: 1.15; padding: 4px; color: #ffe7b0; outline: 2px solid #1d6f75; }
+.card-back.peeked small { display: block; }
+.reveal-peek { color: #7fd0d6; }
 
 /* The journal (Casebook + Field Guide). */
 .journal { width: min(520px, 100%); padding: 14px; display: grid; gap: 10px;

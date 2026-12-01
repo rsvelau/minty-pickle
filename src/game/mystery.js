@@ -19,6 +19,7 @@ import { monsterAvailability } from './objectives/scripts.js';
 import { MONSTER_BY_ID, MONSTER_POOLS } from './cards/monsters.js';
 import { ATTACK_TYPES, evidenceLabel } from './cards/evidence.js';
 import { applyDamage } from './combat.js';
+import { evidenceSkill } from './stats.js';
 
 // Monsters consistent with the evidence found so far.
 export function matchesEvidence(card, found) {
@@ -78,14 +79,16 @@ export function setupMystery(state, board, { random, randInt, farthestCell }) {
   void random;
 }
 
-// What everyone may see (secrets hidden until they're found).
-export function publicState(state) {
+// What everyone may see (secrets hidden until they're found). `seat`: the player looking (hot-seat: the
+// one whose turn it is); only they see the face-down cards they peeked at (Sleuthing S / SS).
+export function publicState(state, seat = null) {
   const s = structuredClone(state);
   s.rng = 0; // the dice generator would let a phone predict draws
   const m = s.mystery;
   if (m) {
     if (!m.revealed && !m.identified) m.monster = null;
     m.deck = m.deck.map((c, i) => (m.flipped.includes(i) ? c : null));
+    if (m.pendingReveal?.peek && m.pendingReveal.seat !== seat) delete m.pendingReveal.peek;
     if (!m.initiative && !m.revealed && !m.identified) m.spawnCell = -1;
   }
   return s;
@@ -101,7 +104,22 @@ export function evidenceObol(state, board, cell, ctx) {
     ctx.log(state, 'Every piece of evidence has already been found.');
     return false;
   }
-  m.pendingReveal = { cell };
+  // Sleuthing (stats.js): at E the card is turned at random (rules.js advance does it); S and SS peek at
+  // 1 or 2 face-down cards first, privately. A second Evidence Obol while one is pending: one more turn.
+  if (m.pendingReveal) { m.pendingReveal.more = (m.pendingReveal.more ?? 0) + 1; return true; }
+  const pl = state.players[state.cur];
+  const skill = evidenceSkill(state, pl);
+  m.pendingReveal = { cell, seat: state.cur };
+  if (skill.random) m.pendingReveal.random = true;
+  else if (skill.peek) {
+    const down = m.deck.map((_, n) => n).filter((n) => !m.flipped.includes(n));
+    const peek = [];
+    while (peek.length < Math.min(skill.peek, down.length - 1)) {
+      const n = down.splice(ctx.randInt(state, down.length), 1)[0];
+      peek.push({ index: n, kind: m.deck[n].kind, code: m.deck[n].code });
+    }
+    if (peek.length) m.pendingReveal.peek = peek;
+  }
   return true;
 }
 
@@ -111,7 +129,9 @@ export function revealEvidence(state, board, index, ctx, events) {
   const cell = m.pendingReveal.cell;
   const card = m.deck[index];
   m.flipped.push(index);
-  m.pendingReveal = null;
+  const more = m.pendingReveal.more ?? 0;
+  m.pendingReveal = more > 0 && m.flipped.length < m.deck.length ? { ...m.pendingReveal, more: more - 1, peek: undefined } : null;
+  if (m.pendingReveal) delete m.pendingReveal.peek;
   const pl = state.players[state.cur];
   const entry = { kind: card.kind, code: card.code, cell, seat: pl.seat, time: ctx.time() };
   m.found.push(entry);

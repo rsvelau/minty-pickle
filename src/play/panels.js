@@ -216,12 +216,17 @@ export function renderRevealSheet() {
   $('#revealTitle').textContent = at !== undefined && grid.cells[at]?.marker === 'research' ? 'Research: reveal a piece of evidence' : 'Evidence found';
   $('#revealSub').innerHTML = `<b style="color:${cur.colour}">${cur.name}</b>: choose 1 of ${left} face-down cards to turn over`;
   const host = $('#revealCards');
-  const key = deck.map((c) => (c ? 1 : 0)).join('');
+  // Sleuthing S / SS: the cards this player peeked at show what they are (only to them).
+  const peek = s.mystery?.pendingReveal?.peek ?? [];
+  if (peek.length) $('#revealSub').innerHTML += ` <span class="reveal-peek">(you peeked at ${peek.length})</span>`;
+  const key = deck.map((c) => (c ? 1 : 0)).join('') + peek.map((p) => p.index).join(',');
   if (host.dataset.key === key) return;
   host.dataset.key = key;
   let n = 0;
   host.innerHTML = deck.map((c, i) => (c ? '<span class="card-back gone"></span>'
-    : `<button type="button" class="card-back" data-card="${i}" aria-label="Face-down evidence card ${++n}">?</button>`)).join('');
+    : peek.some((p) => p.index === i)
+      ? `<button type="button" class="card-back peeked" data-card="${i}" aria-label="Face-down evidence card ${++n}, you peeked: ${esc(evidenceLabel(peek.find((p) => p.index === i).kind, peek.find((p) => p.index === i).code))}"><small>${esc(evidenceLabel(peek.find((p) => p.index === i).kind, peek.find((p) => p.index === i).code))}</small></button>`
+      : `<button type="button" class="card-back" data-card="${i}" aria-label="Face-down evidence card ${++n}">?</button>`)).join('');
   host.querySelectorAll('[data-card]').forEach((b) => b.addEventListener('click', () => play.revealCard(Number(b.dataset.card))));
 }
 
@@ -1252,6 +1257,26 @@ function discardHTML(pl) {
 // --- Events that need a choice (the drawing character chooses alone) ---------------------
 export function renderEventChoice() {
   const st = play.session.state;
+  // Sleuthing A and up: several Obols drawn, keep the best (the same card as an Event's choice).
+  const op = st?.obolPick;
+  if (op && ui.tool === 'play' && st.phase === 'obolPicking') {
+    const show = $('#cardPop').hidden;
+    $('#eventChoice').hidden = !show;
+    if (!show) return;
+    const pl = st.players[op.seat];
+    const putBack = op.keep === op.drawn.length - 1;   // keep all but one: tap the one to put back
+    $('#evKind').textContent = `Investigate · ${pl.name}'s Sleuthing`;
+    $('#evTitle').textContent = `Keep ${op.keep} of ${op.drawn.length} Obols`;
+    $('#evText').textContent = putBack ? 'Tap the one to put back in the bag.' : 'Tap the one to keep; the others go back in the bag.';
+    const host = $('#evActions');
+    host.innerHTML = op.drawn.map((t, n) => `<button type="button" data-obol="${n}">${obolHTML(t)} ${putBack ? 'Put back' : 'Keep'} ${esc(OBOLS[t]?.label ?? t)}</button>`).join('');
+    host.querySelectorAll('[data-obol]').forEach((b) => { b.onclick = () => {
+      const n = Number(b.dataset.obol);
+      const keep = putBack ? op.drawn.map((_, k) => k).filter((k) => k !== n) : [n];
+      play.session.dispatch({ type: 'keepObols', keep, seat: st.cur });
+    }; });
+    return;
+  }
   const pe = st?.pendingEvent;
   // Wait for the drawn card to be read (its card pops up first).
   const show = ui.tool === 'play' && play.state.phase === 'eventing' && !!pe && $('#cardPop').hidden && !cellPicking();

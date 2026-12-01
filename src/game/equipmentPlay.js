@@ -19,14 +19,15 @@
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
-import { CHARACTER_BY_ID, STATS, statMod, badged } from './cards/characters.js';
+import { STATS, statMod, badged } from './cards/characters.js';
+import { statsOn, characterOf } from './stats.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { knownMonster } from './objectives/scripts.js';
 import { checkRequirement } from './cards/requirements.js';
 import { RANGE, cellRange, INJURY_TRACKS } from './cards/injuries.js';
 import { injuries } from './combat.js';
 import { doorsAround } from './doors.js';
-import { strikeNow, SWARM_HP } from './monsterTurn.js';
+import { strikeNow, SWARM_HP, DOOR_HP } from './monsterTurn.js';
 
 const REACH = { close: RANGE.close, mid: RANGE.mid, long: Infinity, self: 0, all: Infinity };
 // Long only reaches 3 spaces or more (not Close or Mid).
@@ -36,8 +37,7 @@ const MIN_REACH = { long: RANGE.mid + 1 };
 // Each skill has at most one badged number (ability.stat: { id, n badges, on: fx field }). The player's
 // grade in that stat moves it: max(1, printed + modifier × badges), B = printed (the game as it was).
 // Character stats off (config.stats false), or a player with no character: everyone is B.
-export const statsOn = (state) => state?.config?.stats !== false;
-export const characterOf = (state, pl) => (statsOn(state) && pl?.character ? CHARACTER_BY_ID[pl.character] ?? null : null);
+export { statsOn, characterOf };
 // How this player's grade moves this skill's number: { id, n, on, grade, label, mod, shift } (shift =
 // modifier × badges), or null for a skill with no badge.
 export function statShift(state, pl, ability) {
@@ -343,16 +343,21 @@ export function useEquipment(state, board, pl, action, ctx, events) {
       parts.push(`the ${door.side} door is smashed in: an open doorway for good, for everyone`);
     } else {
       state.doors[door.edge] = 'blocked';
-      if (fx.hp) { (state.doorHp ??= {})[door.edge] = fx.hp; (state.doorMax ??= {})[door.edge] = fx.hp; } // a chained door takes more to bash in
-      parts.push(`the ${door.side} door is ${fx.how ?? 'blocked'}: no one gets through, the monster included, until it is breached`);
+      // Its health (Engineering: a door you nail or chain shut holds better, or worse, than printed).
+      // (Nailed at grade B: a plain door's 10, so it keeps whatever it had, as it always did.)
+      if (fx.hp && (fx.hp !== DOOR_HP || fx.working)) { (state.doorHp ??= {})[door.edge] = fx.hp; (state.doorMax ??= {})[door.edge] = fx.hp; }
+      const hpNote = fx.working?.on === 'hp' ? ` (${workingText(fx.working, fx.working.printed, fx.hp)} health)` : fx.hp ? ` (${fx.hp} health)` : '';
+      parts.push(`the ${door.side} door is ${fx.how ?? 'blocked'}${hpNote}: no one gets through, the monster included, until it is breached`);
     }
     events.push({ type: 'doors', edge: door.edge, change: fx.door });
   }
   // Holding the monster back: each lasts through the monster's next turn
   // (it acts at the end of this round: `round` marks it).
   if (fx.salt) {
-    state.saltCircles = [...(state.saltCircles ?? []).filter((c) => c.round === state.round), { cell: pl.pos, round: state.round }];
-    parts.push('a ring of salt: no monster can enter or cross this space through its next turn');
+    // It lasts the monster's next `saltTurns` turns (Alchemy: 1 at B): through the end of round + turns − 1.
+    const turns = fx.saltTurns ?? 1;
+    state.saltCircles = [...(state.saltCircles ?? []).filter((c) => (c.until ?? c.round) >= state.round), { cell: pl.pos, round: state.round, until: state.round + turns - 1 }];
+    parts.push(`a ring of salt: no monster can enter or cross this space through its next ${turns === 1 ? 'turn' : `${turns} turns`}${fx.working ? ` (${fx.working.label} ${fx.working.grade})` : ''}`);
   }
   if (spot >= 0) {
     for (const m of state.monsters) m.lure = { cell: spot, round: state.round };

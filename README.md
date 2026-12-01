@@ -52,14 +52,19 @@ stars fade out on the way down.
   won't have it); games saved before it show every marker. `tools/playtest.mjs` with `SIGHT=0` plays with it off.
   On Hawthorn Bend the team knows ~2% of the 53 hideable markers at the start, a third by round 4, ~85% by
   round 8; expert bots' 4-player win rates moved by 3 points or less.
-- **Character stats in play** (docs/STATS_AND_CARDS_SPEC.md; phase 1 of 5): each seat plays a character
+- **Character stats in play** (docs/STATS_AND_CARDS_SPEC.md; phases 1–2 of 5): each seat plays a character
   (`player.character`: Mikey, Dylan, Monica, Susan from the models' manifest), and the skill's grade in its stat
   moves the skill's one badged number: `max(1, printed + modifier × badges)`, modifier E −3 … B 0 … SS +3, so
   grade B is the game as it always played (`cards/characters.js` GRADE_MOD, `cards/equipment.js` STAT_OF,
   `equipmentPlay.js` scaledFx). Damage, Bind, Stock Strike, Close Gap and a chain's health scale; the stat comes
   first, then Stock Strike's bonus, doubling, toughness. The log shows the working ("5 − 2 (Marksmanship D) = 3
-  damage"). Game settings → **Character stats** off = everyone B. Saves from before (version 5) keep playing
-  as they were. `tools/playtest.mjs` seats the four characters; `STATS=0` turns stats off.
+  damage"). **Mat rules** (phase 2, `src/game/stats.js`): Speed adds its modifier to the turn's steps (never
+  fewer than one per Movement die); Sleuthing below B caps how far that investigator reveals markers (C 8, D 5,
+  E 3 spaces), above B Investigate draws more Obols to keep the best (A 2 keep 1, S 3 keep 1, SS 3 keep 2: a
+  choice card), and Evidence is turned at random at E, or after a private peek at 1 / 2 cards at S / SS;
+  Engineering gives a door you nail or chain shut more or less health (Nail Shut 10, Lock 12 at B, ±2 a grade);
+  Alchemy sets how many monster turns a Salt Circle lasts. Game settings → **Character stats** off = everyone B. Saves from before (version 5) keep playing
+  as they were. `tools/playtest.mjs` seats the four characters; `STATS=0` turns stats off, `STAT_ONLY=speed` keeps only the listed stats.
 - **Figures** (`public/models/manifest.json`, made in Blender: `tools/blender/`, docs/CHARACTER_RIGS.md): the four
   investigators (each with a movement style: male for Mikey and Dylan, female for Monica and Susan) and all
   thirteen monsters are animated models; each card ability plays its own clip. A monster's model is fetched

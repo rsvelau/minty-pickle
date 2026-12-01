@@ -4,7 +4,8 @@
 //
 //   node tools/playtest.mjs [games per setup = 8] [monster ids, comma-separated] [team sizes = 1,2,3,4]
 //   Follow streets is on, as in the game (STREETS=0 turns it off). LAYOUT=random: random marker layouts.
-//   The seats are Mikey, Dylan, Monica and Susan, with their stats; STATS=0 plays everyone as grade B (as before).
+//   The seats are Mikey, Dylan, Monica and Susan, with their stats; STATS=0 plays everyone as grade B (as before);
+//   STAT_ONLY=speed (or fighting,marksmanship...) keeps their grades in only those stats.
 //
 // The bot: before midnight it investigates the nearest markers; once the
 // monster is known it follows the monster's objective script (collect,
@@ -19,6 +20,7 @@
 import { readFileSync } from 'fs';
 import { makeBot } from '../src/game/bot.js';
 import { gridFromMap } from '../src/core/mapFormat.js';
+import { CHARACTER_BY_ID } from '../src/game/cards/characters.js';
 import { mapWithLayout } from '../src/core/markerLayout.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
@@ -43,6 +45,19 @@ const EXPERT = process.env.BOT === 'expert';
 
 // --- the bot: src/game/bot.js ------------------------------------------------------
 
+// The seats: the four characters. STAT_ONLY=speed,sleuthing keeps their real grades in just those stats
+// (B in the rest), to see what each stat does to the game.
+const SEATED = (() => {
+  const ids = ['mikey', 'dylan', 'monica', 'susan'];
+  if (!process.env.STAT_ONLY) return ids;
+  const only = process.env.STAT_ONLY.split(',');
+  return ids.map((id) => {
+    const c = CHARACTER_BY_ID[id];
+    CHARACTER_BY_ID[`${id}-only`] = { ...c, id: `${id}-only`, stats: Object.fromEntries(Object.entries(c.stats).map(([k, g]) => [k, only.includes(k) ? g : 'B'])) };
+    return `${id}-only`;
+  });
+})();
+
 // --- one game -------------------------------------------------------------------------
 function play(monster, players, seed) {
   // LAYOUT=random: each game on one of the map's random marker layouts (New game → Markers: Random).
@@ -50,7 +65,7 @@ function play(monster, players, seed) {
   const { grid } = gridFromMap(seeds ? mapWithLayout(MAP, seeds[seed % seeds.length]) : MAP);
   const board = createBoard(grid);
   // Follow streets off: the bot's walking distances don't know the road's lanes.
-  const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster, stats: process.env.STATS !== '0' }, characters: ['mikey', 'dylan', 'monica', 'susan'] });
+  const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster, stats: process.env.STATS !== '0' }, characters: SEATED });
   if (process.env.SIGHT === '0') state.markerSight = false;   // every marker known (as before hidden markers)
   const bot = makeBot(board, { expert: EXPERT, trace: TRACE });
   state.fullLog = [];

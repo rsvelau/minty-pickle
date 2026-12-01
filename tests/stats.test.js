@@ -59,7 +59,7 @@ test('every badge is on the skills the spec lists, one badged number per skill',
     const v = a.fx[a.stat.on];
     assert.ok(typeof v === 'number' || v === 'die' || v === 'sum', `${c.name} ${a.name}: ${a.stat.on} is ${v}`);
   }
-  for (const name of ['Bless', 'Seal', 'Breach', 'Nail Shut', 'Illuminate', 'Barrier', 'Rally', 'Drink', 'Lunge'])
+  for (const name of ['Bless', 'Seal', 'Breach', 'Illuminate', 'Barrier', 'Rally', 'Drink', 'Lunge'])
     assert.ok(EQUIPMENT_CARDS.every((c) => c.abilities.every((a) => a.name !== name || !a.stat)), `${name} has no badge`);
 });
 

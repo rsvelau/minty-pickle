@@ -34,7 +34,7 @@ import { publicState } from './mystery.js';
 export function createLocalSession({ board, onUpdate = () => {} }) {
   let full = null;     // the real state (secrets included): the rules use this
   let view = null;     // what the players may see: the screen uses this
-  const publish = (events) => { view = publicState(full); onUpdate(view, events); };
+  const publish = (events) => { view = publicState(full, full.cur); onUpdate(view, events); };   // hot-seat: the player whose turn it is
   return {
     get state() { return view; },
     start(setup) {

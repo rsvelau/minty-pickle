@@ -63,7 +63,7 @@ export const EQUIPMENT_CARDS = [
   ] },
   { id: 'cut-spike', name: 'Cut Spike', abilities: [
     A('close', 'iron', 'Pierce', 1, '2-3', 'Deal 5 damage', HIT(5)),
-    A('close', null, 'Nail Shut', 2, '2+', 'Block an adjacent door.', { door: 'block', how: 'nailed shut' }, 'breaks'),
+    A('close', null, 'Nail Shut', 2, '2+', 'Block an adjacent door.', { door: 'block', how: 'nailed shut', hp: 10 }, 'breaks'),
   ] },
   { id: 'compact-revolver', name: 'Compact Revolver', abilities: [
     A('mid', null, 'Controlled Shots', 3, '8-', 'Deal 9 damage.', HIT(9), 'reload'),
@@ -233,6 +233,7 @@ export const STAT_OF = {
   Immolate: ST('alchemy', 1, 'dmg'),
   'Salt Circle': ST('alchemy', 1, 'saltTurns'),
   Lock: ST('engineering', 2, 'hp'),
+  'Nail Shut': ST('engineering', 2, 'hp'),   // the nailed door's health (10 at B, the plain door's): designer's change to §4
   'Close Gap': ST('speed', 1, 'move'),
 };
 for (const c of EQUIPMENT_CARDS) for (const a of c.abilities) if (STAT_OF[a.name]) a.stat = STAT_OF[a.name];

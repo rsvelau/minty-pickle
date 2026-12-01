@@ -83,7 +83,8 @@ function monsterField(state, board, monster, from) {
   }
 }
 // Salt Circles in effect (they last through the monster's turn that round).
-export const saltedCells = (state) => (state.saltCircles ?? []).filter((c) => c.round === state.round).map((c) => c.cell);
+// A salt circle holds from the round it's laid through `until` (older saves: that round only).
+export const saltedCells = (state) => (state.saltCircles ?? []).filter((c) => c.round <= state.round && (c.until ?? c.round) >= state.round).map((c) => c.cell);
 // The edge between two neighbouring cells.
 function edgeBetween(grid, a, b) {
   const p = grid.coords(a), q = grid.coords(b);

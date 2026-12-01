@@ -11,6 +11,7 @@
 // On by default; state.markerSight === false turns it off (the 'setting' action, key 'markerSight':
 // More → Hidden markers, a switch for testing that the finished game won't have).
 import { edgeKey } from '../core/state.js';
+import { sightRange } from './stats.js';
 
 export const sightOn = (state) => state?.markerSight !== false;
 // The markers that hide until seen (Objective markers never do).
@@ -61,24 +62,31 @@ export function canSee(grid, from, to, unlocked) {
 }
 
 // From these cells, add every hidden marker now in sight to state.seenMarkers. Returns the new ones.
+// Each eye is a cell, or { cell, range }: how many spaces away that investigator reveals markers
+// (Sleuthing below B: stats.js sightRange; measured centre to centre along the line).
 export function lookAround(state, board, fromCells, unlocked) {
   if (!sightOn(state)) return [];
   const grid = board.grid;
   const seen = new Set(state.seenMarkers ?? []);
   const found = [];
-  const eyes = [...new Set(fromCells)].filter((i) => i >= 0 && i < grid.cells.length);
+  const eyes = fromCells.map((e) => (typeof e === 'number' ? { cell: e, range: Infinity } : e)).filter((e) => e.cell >= 0 && e.cell < grid.cells.length);
   if (!eyes.length) return [];
+  const near = (e, i) => {
+    if (e.range === Infinity) return true;
+    const a = grid.coords(e.cell), b = grid.coords(i);
+    return Math.hypot(a.x - b.x, a.y - b.y) <= e.range + 1e-9;
+  };
   grid.cells.forEach((c, i) => {
     if (!hidesUntilSeen(c.marker) || seen.has(i)) return;
-    if (eyes.some((e) => canSee(grid, e, i, unlocked))) { seen.add(i); found.push(i); }
+    if (eyes.some((e) => near(e, i) && canSee(grid, e.cell, i, unlocked))) { seen.add(i); found.push(i); }
   });
   if (found.length) state.seenMarkers = [...seen];
   return found;
 }
 // Everyone on the board looks around (the start, a load, after anyone is moved by the monster...).
 export function teamLooks(state, board, unlocked) {
-  const cells = state.players.filter((p) => !p.dead && !p.escaped && p.pos >= 0).map((p) => p.pos);
-  return lookAround(state, board, cells, unlocked);
+  const eyes = state.players.filter((p) => !p.dead && !p.escaped && p.pos >= 0).map((p) => ({ cell: p.pos, range: sightRange(state, p) }));
+  return lookAround(state, board, eyes, unlocked);
 }
 // Is this marker shown to the players? (Objective markers: always, by this rule.)
 export const markerKnown = (state, cell, marker) => !sightOn(state) || !hidesUntilSeen(marker) || (state.seenMarkers ?? []).includes(cell);

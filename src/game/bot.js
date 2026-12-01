@@ -356,6 +356,13 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const k = (m?.deck ?? []).findIndex((c, i) => !m.flipped.includes(i));
         return { type: 'reveal', card: Math.max(0, k), seat: state.cur };
       }
+      case 'obolPicking': {
+        // Sleuthing A and up: keep the most useful Obols (Equipment, then Evidence, then Event; an Attack last).
+        const p = state.obolPick;
+        const rank = { equipment: 0, evidence: 1, event: 2, attack: 3 };
+        const order = p.drawn.map((t, n) => n).sort((a, b) => (rank[p.drawn[a]] ?? 2) - (rank[p.drawn[b]] ?? 2));
+        return { type: 'keepObols', keep: order.slice(0, p.keep), seat: state.cur };
+      }
       case 'eventing': {
         const pe = state.pendingEvent;
         const opts = pe ? choicesFor(pe.id, state, pl) : null;

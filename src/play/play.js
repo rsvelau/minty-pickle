@@ -1011,7 +1011,7 @@ export function createPlay({
   function syncWards() {
     const s = g();
     const want = new Map();
-    for (const c of s?.saltCircles ?? []) if (c.round === s.round) want.set(`salt:${c.cell}`, { kind: 'salt', cell: c.cell });
+    for (const c of s?.saltCircles ?? []) if (c.round <= s.round && (c.until ?? c.round) >= s.round) want.set(`salt:${c.cell}`, { kind: 'salt', cell: c.cell });
     for (const mo of s?.monsters ?? []) if (mo.lure?.round === s.round) want.set(`lure:${mo.lure.cell}`, { kind: 'lure', cell: mo.lure.cell });
     for (const [k, mesh] of wardTokens) if (!want.has(k)) { group.remove(mesh); wardTokens.delete(k); }
     for (const [k, w] of want) {

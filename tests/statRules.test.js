@@ -1,0 +1,161 @@
+// Character stats, phase 2 (docs/STATS_AND_CARDS_SPEC.md §4): the rules a stat changes. Speed (steps),
+// Sleuthing (sight range, Investigate, Evidence), Engineering (the health of doors you shut), Alchemy
+// (how long a Salt Circle lasts).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { GridState } from '../src/core/state.js';
+import { createBoard } from '../src/game/board.js';
+import { newGame, applyAction } from '../src/game/rules.js';
+import { publicState } from '../src/game/mystery.js';
+import { lookAround } from '../src/game/sight.js';
+import { saltedCells } from '../src/game/monsterTurn.js';
+import { armMonster } from '../src/game/equipmentPlay.js';
+import { GRADES, STATS, CHARACTER_BY_ID } from '../src/game/cards/characters.js';
+import { sightRange, matRules } from '../src/game/stats.js';
+
+for (const g of GRADES) CHARACTER_BY_ID[`all-${g}`] = { id: `all-${g}`, name: `All ${g}`, stats: Object.fromEntries(STATS.map((s) => [s.id, g])) };
+
+// A street (row 12) with Investigation spaces at x 10..17; objective sites on row 0 for the mystery.
+function street() {
+  const g = new GridState(20, 26);
+  for (let x = 0; x < 20; x++) g.apply(g.index(x, 12), { area: 'outdoor', sub: 'street' }, { silent: true });
+  g.apply(g.index(19, 12), { area: 'outdoor', sub: 'start', walkable: false, facing: 3 }, { silent: true });
+  ['church', 'hotel', 'bar', 'hospital', 'boutique', 'curio', 'funeral', 'outdoor'].forEach((site, k) => g.apply(g.index(k * 2, 0), { marker: 'objective', site }, { silent: true }));
+  for (let x = 10; x < 18; x++) g.apply(g.index(x, 12), { marker: 'investigation' }, { silent: true });
+  return g;
+}
+const game = (character, players = 1) => {
+  const board = createBoard(street());
+  const { state } = newGame(board, { seed: 3, config: { players }, characters: [character, 'all-B'] });
+  const act = (a) => applyAction(state, board, { ...a, seat: state.cur });
+  return { board, state, act };
+};
+// Step one cell west onto the next Investigation space and say yes, with `bag` in the bag.
+function investigateNext(state, act, bag) {
+  if (state.phase === 'slotting') act({ type: 'end' });
+  state.bag = [...bag];
+  act({ type: 'roll' });
+  state.pool = [{ kind: 'black', v: 1 }];
+  act({ type: 'slot', die: 0 });
+  act({ type: 'move' });
+  if (state.phase === 'choosing') act({ type: 'choose', cell: state.options.reduce((a, o) => (o.i < a.i ? o : a)).i });
+  if (state.phase === 'asking') act({ type: 'investigate', yes: true });
+}
+
+test('Speed: the turn’s steps + the modifier, never fewer than one per Movement die', () => {
+  for (const [who, dice, want] of [['all-E', [1, 2], 2], ['all-E', [6, 5], 8], ['all-SS', [1, 1], 5], ['all-B', [3, 2], 5], [null, [3, 2], 5]]) {
+    const { state, act } = game(who);
+    act({ type: 'roll' });
+    state.pool = dice.map((v) => ({ kind: 'black', v }));
+    act({ type: 'slot', die: 0 }); act({ type: 'slot', die: 1 });
+    assert.ok(act({ type: 'move' }).ok);
+    assert.equal(state.roll, want, `${who} ${dice}`);
+  }
+});
+
+test('Sleuthing: an investigator below B only reveals markers so far along the line of sight', () => {
+  const g = new GridState(20, 3);
+  for (let x = 0; x < 20; x++) g.apply(g.index(x, 1), { area: 'outdoor', sub: 'street' }, { silent: true });
+  g.apply(g.index(19, 1), { area: 'outdoor', sub: 'start', walkable: false, facing: 3 }, { silent: true });
+  for (const x of [3, 5, 8, 12]) g.apply(g.index(x, 1), { marker: 'whiteDice' }, { silent: true });
+  const board = createBoard(g);
+  const seen = (who) => {
+    const st = { seenMarkers: [], config: { stats: true }, players: [] };
+    const range = sightRange(st, { character: who });
+    return lookAround(st, board, [{ cell: g.index(0, 1), range }], undefined).map((i) => g.coords(i).x).sort((a, b) => a - b);
+  };
+  assert.deepEqual(seen('all-E'), [3]);
+  assert.deepEqual(seen('all-D'), [3, 5]);
+  assert.deepEqual(seen('all-C'), [3, 5, 8]);
+  assert.deepEqual(seen('all-B'), [3, 5, 8, 12]);
+  assert.deepEqual(seen(null), [3, 5, 8, 12]);
+});
+
+test('Sleuthing: Investigate at A draws 2 and keeps 1 (the other goes back); SS draws 3 and keeps 2', () => {
+  const a = game('all-A');
+  investigateNext(a.state, a.act, ['equipment', 'event', 'evidence', 'event']);
+  assert.equal(a.state.phase, 'obolPicking');
+  assert.equal(a.state.obolPick.drawn.length, 2);
+  assert.equal(a.state.obolPick.keep, 1);
+  assert.match(a.act({ type: 'keepObols', keep: [0, 1] }).error, /keep 1/);
+  const kept = a.state.obolPick.drawn[0];
+  assert.ok(a.act({ type: 'keepObols', keep: [0] }).ok);
+  assert.equal(a.state.bag.length, 3, 'one back in the bag');
+  assert.deepEqual(a.state.players[0].inventory.obolcraft.map((o) => o.type), [kept]);
+  const ss = game('all-SS');
+  investigateNext(ss.state, ss.act, ['equipment', 'equipment', 'equipment', 'equipment']);
+  assert.equal(ss.state.obolPick.drawn.length, 3);
+  assert.ok(ss.act({ type: 'keepObols', keep: [0, 2] }).ok);
+  assert.equal(ss.state.players[0].inventory.obolcraft.length, 2);
+  // At B (or no character), one Obol as always.
+  const b = game('all-B');
+  investigateNext(b.state, b.act, ['equipment', 'event']);
+  assert.notEqual(b.state.phase, 'obolPicking');
+  assert.equal(b.state.players[0].inventory.obolcraft.length, 1);
+});
+
+test('Sleuthing: at E the Evidence card turns at random; S and SS peek first, and only they see it', () => {
+  const e = game('all-E');
+  investigateNext(e.state, e.act, ['evidence']);
+  assert.notEqual(e.state.phase, 'revealing', 'no choice at E');
+  assert.equal(e.state.mystery.flipped.length, 1);
+  const s = game('all-SS', 2);
+  investigateNext(s.state, s.act, ['evidence']);
+  assert.equal(s.state.phase, 'revealing');
+  const peek = s.state.mystery.pendingReveal.peek;
+  assert.equal(peek.length, 2);
+  assert.equal(publicState(s.state, 0).mystery.pendingReveal.peek.length, 2, 'the peeker sees them');
+  assert.equal(publicState(s.state, 1).mystery.pendingReveal.peek, undefined, 'another seat does not');
+  assert.equal(publicState(s.state).mystery.pendingReveal.peek, undefined, 'nor the shared view');
+  assert.ok(s.act({ type: 'reveal', card: peek[0].index }).ok);
+});
+
+// A street with a door at (11|12, 5) and the player beside it, for shutting doors; a Wendigo to fight.
+function doorFight(character, items) {
+  const g = new GridState(20, 10);
+  for (let x = 0; x < 20; x++) g.apply(g.index(x, 5), { area: 'outdoor', sub: 'street' }, { silent: true });
+  g.apply(g.index(19, 5), { area: 'outdoor', sub: 'start', walkable: false, facing: 3 }, { silent: true });
+  g.setEdge('v', 11, 5, 'door');
+  const board = createBoard(g);
+  const { state } = newGame(board, { seed: 1, config: { players: 1, monster: 'none' }, characters: [character] });
+  const pl = state.players[0];
+  pl.pos = g.index(10, 5);
+  pl.inventory.equipment = items.map((id) => ({ id, label: id }));
+  state.pool = [1, 2, 3, 4].map((v) => ({ kind: 'black', v }));
+  state.slots = []; state.defSlots = [];
+  state.phase = 'slotting';
+  const monster = { id: 'm1', kind: 'wendigo', pos: g.index(14, 5), prev: -1, revealed: true };
+  armMonster(monster);
+  state.monsters = [monster];
+  const use = (item, ab, dice, target) => applyAction(state, board, { type: 'use', item, ability: ab, dice, target, seat: 0 });
+  return { state, use };
+}
+
+test('Engineering: a door you nail or chain shut has more health, or less (not turns)', () => {
+  const nail = (who) => { const f = doorFight(who, ['cut-spike']); assert.ok(f.use(0, 1, [1, 2]).ok, who); return Object.values(f.state.doorHp ?? {})[0]; };
+  assert.equal(nail('all-B'), undefined, 'B: a plain door’s 10, as it always was');
+  assert.equal(nail('all-E'), 4);                     // 10 − 3 × 2
+  assert.equal(nail('all-SS'), 16);                   // 10 + 3 × 2
+  const lock = (who) => { const f = doorFight(who, ['iron-chain']); assert.ok(f.use(0, 1, [0, 1]).ok); return Object.values(f.state.doorHp)[0]; };
+  assert.equal(lock('all-B'), 12);
+  assert.equal(lock('all-E'), 6);                     // 12 − 3 × 2
+});
+
+test('Alchemy: a Salt Circle lasts the monster’s next 1 / 2 / 4 turns at C / A / SS', () => {
+  for (const [who, turns] of [['all-C', 1], ['all-A', 2], ['all-SS', 4], [null, 1]]) {
+    const f = doorFight(who, ['salt-lick']);
+    assert.ok(f.use(0, 1, [0]).ok);
+    const r0 = f.state.round;
+    const held = [];
+    for (let k = 0; k < 6; k++) { f.state.round = r0 + k; held.push(saltedCells(f.state).length > 0); }
+    assert.deepEqual(held, Array.from({ length: 6 }, (_, k) => k < turns), `${who}`);
+  }
+});
+
+test('the mat’s lines at a character’s grades', () => {
+  const m = matRules(CHARACTER_BY_ID['all-D']);
+  assert.equal(m.speed, 'Moves −2 each turn');
+  assert.match(m.sleuthing, /Sight: 5 spaces/);
+  assert.equal(m.engineering, 'Doors you shut: −4 health');
+  assert.match(matRules(CHARACTER_BY_ID['all-SS']).sleuthing, /draw 3, keep 2 · Evidence: peek at 2 first/);
+});

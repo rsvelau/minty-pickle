@@ -22,6 +22,7 @@ import { MONSTERS, spawnMonsters, monstersAct, farthestFromPlayers } from './mon
 import { turnLimits, injuries, applyDamage, sacrificeCarrier, killPlayer, dropCarried } from './combat.js';
 import { answer as answerReaction } from './reactions.js';
 import { lookAround, teamLooks } from './sight.js';
+import { speedSteps, gradeIn, sightRange, obolDraw, evidenceSkill } from './stats.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { objectiveLive, knownMonster } from './objectives/scripts.js';
 import { onSiteEnter, crossingBlocked, suffocate, relightHere, memorialPass, relightForObol, canRelightAtMemorial, destroyAnchor, holdRound, pickUpHere, itemLabel } from './objectives/verbs.js';
@@ -341,7 +342,7 @@ function scout(state, action, events) {
 // equipment and Obolcraft.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -392,6 +393,7 @@ function applyActionNow(state, board, action) {
       pl.defenseUsed = 0;                            // ...and what attacks wore off it
       pl.mods = {};
       state.moveBonus = 0;
+      state.speedDone = false;                       // Speed (stats.js): once, on the turn's first move
       state.windDouble = false;
       state.noMove = false;                          // Camouflage: can't move the rest of that turn
       // Pinned (Hellhounds' and the Poltergeist's Pin): no moving this turn.
@@ -543,6 +545,26 @@ function applyActionNow(state, board, action) {
         log(state, `${who(state)} passes the investigation spot at ${label(board, i)}.`);
         state.stopAt = -1;
         state.stopReason = '';
+      }
+      state.phase = 'moving';
+      advance(state, board, events);
+      break;
+    }
+    case 'keepObols': {
+      // Sleuthing A and up: which of the drawn Obols to keep (the rest go back in the bag).
+      const p = state.obolPick;
+      if (state.phase !== 'obolPicking' || !p) return fail('no Obols to choose from');
+      const keep = [...new Set((action.keep ?? []).map((n) => n | 0))].filter((n) => n >= 0 && n < p.drawn.length);
+      if (keep.length !== p.keep) return fail(`keep ${p.keep} of the ${p.drawn.length} Obols`);
+      state.obolPick = null;
+      const back = p.drawn.filter((_, n) => !keep.includes(n));
+      state.bag.push(...back);
+      const pl = curPlayer(state);
+      log(state, `${who(state)} keeps ${keep.map((n) => OBOLS[p.drawn[n]].label).join(' and ')}${back.length ? ` and puts ${back.map((t) => OBOLS[t].label).join(' and ')} back` : ''}.`);
+      for (const n of keep) {
+        const type = p.drawn[n];
+        pl.inventory.obolcraft.push({ type, at: label(board, p.cell), time: formatClock(clockMinutes(state)), turn: state.round });
+        obolGained(state, board, p.cell, type, events);
       }
       state.phase = 'moving';
       advance(state, board, events);
@@ -942,16 +964,24 @@ function commitFresh(state) {
   if (mind === 'rushed') base *= 2;
   if (state.windDouble) base *= 2;
   if (curPlayer(state).drinking) base *= 2;      // Drink (Questionable Stimulant)
-  const total = base + (state.moveBonus ?? 0);
+  let total = base + (state.moveBonus ?? 0);
   state.moveBonus = 0;
-  return { total, dice: fresh.map((d) => `${d.kind} ${d.v}`).join(' + ') };
+  // Speed: the turn's steps + the modifier, after Drink and Close Gap, never fewer than one per Movement die.
+  let speed = '';
+  if (!state.speedDone) {
+    state.speedDone = true;
+    const pl = curPlayer(state), moved = speedSteps(state, pl, total, fresh.length);
+    if (moved !== total) speed = `, Speed ${gradeIn(state, pl, 'speed')}: ${total} → ${moved}`;
+    total = moved;
+  }
+  return { total, dice: fresh.map((d) => `${d.kind} ${d.v}`).join(' + ') + speed };
 }
 
 // After equipment, Obolcraft or a discard at a fork: the pawn may have moved,
 // died or been told to stop, so look at the ways on again.
 function restop(state, board, events) {
   if (state.phase !== 'choosing') return;
-  if (curPlayer(state).dead || curPlayer(state).dying || state.endTurnNow || state.pendingEvent || state.mystery?.pendingReveal || state.ask) {
+  if (curPlayer(state).dead || curPlayer(state).dying || state.endTurnNow || state.pendingEvent || state.obolPick || state.mystery?.pendingReveal || state.ask) {
     state.phase = 'moving';
     advance(state, board, events);
     return;
@@ -1047,6 +1077,17 @@ function investigate(state, board, i, events, { again = false } = {}) {
     if (type) pl.inventory.obolcraft.push({ type, at: label(board, i), time: formatClock(clockMinutes(state)), turn: state.round });
     log(state, type ? `${who(state)} investigated ${label(board, i)} and took the exposed ${OBOLS[type].label} Obol.` : `${who(state)} investigated ${label(board, i)}: nothing, as exposed.`);
   } else if (state.bag.length) {
+    // Sleuthing A and up: draw more, keep the best (the player chooses: 'keepObols').
+    const { draw, keep } = obolDraw(state, pl);
+    if (draw > 1 && state.bag.length > 1) {
+      const drawn = [];
+      for (let k = 0; k < draw && state.bag.length; k++) drawn.push(state.bag.splice(randInt(state, state.bag.length), 1)[0]);
+      state.obolPick = { seat: state.cur, cell: i, drawn, keep: Math.min(keep, drawn.length) };
+      state.stopReason = 'Investigation';
+      log(state, `${who(state)} investigated ${label(board, i)} and drew ${drawn.length} Obols (${drawn.map((t) => OBOLS[t].label).join(', ')}): keep ${state.obolPick.keep} (Sleuthing ${gradeIn(state, pl, 'sleuthing')}).`);
+      events.push({ type: 'obolPick', seat: state.cur, cell: i, drawn, keep: state.obolPick.keep });
+      return;
+    }
     type = state.bag.splice(randInt(state, state.bag.length), 1)[0];
     pl.inventory.obolcraft.push({ type, at: label(board, i), time: formatClock(clockMinutes(state)), turn: state.round });
     log(state, `${who(state)} investigated ${label(board, i)} and drew an ${OBOLS[type].label} Obol (${state.bag.length} left in the bag).`);
@@ -1054,6 +1095,11 @@ function investigate(state, board, i, events, { again = false } = {}) {
     log(state, `${who(state)} investigated ${label(board, i)}, but the Obol bag is empty.`);
   }
   state.stopReason = 'Investigation';
+  obolGained(state, board, i, type, events);
+}
+// What an Obol drawn by investigating sets off (each kept one, in turn, when several were drawn).
+function obolGained(state, board, i, type, events) {
+  const pl = curPlayer(state);
   events.push({ type: 'obol', seat: state.cur, cell: i, obol: type, left: state.bag.length });
   // The mystery: evidence to choose, or the monster strikes.
   if (type === 'evidence') evidenceObol(state, board, i, mysteryCtx(state));
@@ -1105,6 +1151,7 @@ function advance(state, board, events) {
     if (curPlayer(state).dead) {
       state.ask = null;
       if (state.mystery) state.mystery.pendingReveal = null;
+      if (state.obolPick) { state.bag.push(...state.obolPick.drawn); state.obolPick = null; }
       state.steps = 0;
       nextPlayer(state, board, events);
       return;
@@ -1120,6 +1167,13 @@ function advance(state, board, events) {
     if (curPlayer(state).dying) { state.ask = null; state.steps = 0; state.phase = 'slotting'; state.options = []; return; }
     if (state.ask) { state.phase = 'asking'; state.options = []; return; }
     if (state.pendingEvent) { state.phase = 'eventing'; state.options = []; return; }
+    if (state.obolPick) { state.phase = 'obolPicking'; state.options = []; return; }
+    if (state.mystery?.pendingReveal?.random) {
+      // Sleuthing E: the card is turned at random, not chosen.
+      const m = state.mystery, down = m.deck.map((_, n) => n).filter((n) => !m.flipped.includes(n));
+      revealEvidence(state, board, down[randInt(state, down.length)], mysteryCtx(state), events);
+      continue;
+    }
     if (state.mystery?.pendingReveal) { state.phase = 'revealing'; state.options = []; return; }
     if (state.eventQueue?.length) { runQueue(state, board, eventCtx(state), events); if (state.pendingEvent || state.mystery?.pendingReveal || state.eventQueue.length) continue; }
     if (state.endTurnNow) { state.curiousAt = -1; state.endTurnNow = false; state.steps = 0; endTurn(state, board, events); return; }
@@ -1172,7 +1226,7 @@ function takeStep(state, board, o, events) {
   if (cost === Infinity) log(state, `${who(state)} is caught in the brambles: that's all the movement for this turn.`);
   events.push({ type: 'step', seat: state.cur, from, to: o.i, ...(o.travel ? { teleport: true } : {}) });
   // What they can see from here (sight.js), as they pass through: shown when they get there.
-  const seen = lookAround(state, board, [o.i], unlockedFn(state, board));
+  const seen = lookAround(state, board, [{ cell: o.i, range: sightRange(state, pl) }], unlockedFn(state, board));
   if (seen.length) events.push({ type: 'sighted', seat: state.cur, at: o.i, cells: seen });
   if (o.travel) afterTravel(state, board, pl, o, { log, randInt, state }, events);
   leftTruck(state, pl);   // walking off the truck's space: no longer aboard
