@@ -535,3 +535,17 @@ The four D-rated investigators have 1 Luck each a game (nudge a die ±1); the ex
 an attack that gets 2+ damage through or hits a weakness. **Luck on: 133 of 520 wins (26%); off (`LUCK=0`): 131
 (25%).** One nudge a game per investigator barely moves a whole night; it will matter more for C to SS characters
 (2–6 a game). 0 anomalies either way.
+
+## Survivor teams (Dec 1): expert bot, 4 players, 30 games per monster
+
+Four freshly dealt survivors (`SURVIVORS=n`, a new team each game) against the starters (Mikey, Dylan, Monica,
+Susan: D, 6–7 points). ★ survivors are D+ (8–10 points), ★★ survivors C+ (14–17).
+
+| Team | ★ monsters (Barghest, Hellhounds, Skinwalker, Banshee, Poltergeist, White Lady) | ★★ monsters (Werewolf, Wendigo, Ushi-Oni, Strigoi, Adze, Shadow People) |
+|---|---|---|
+| Starters | 72 of 180 (40%) | 19 of 180 (11%) |
+| ★ survivors | 89 of 180 (49%) | 45 of 180 (25%) |
+| ★★ survivors | — | 104 of 180 (58%) |
+
+A ★ win's survivor is a modest step up (+9 points at ★, +14 at ★★); a full team of them more than doubles the
+starters' chances against ★★ monsters, and ★★ survivors make ★★ monsters a fair fight. 0 anomalies.
