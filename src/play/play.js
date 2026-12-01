@@ -18,7 +18,7 @@ import { m, METERS_PER_CELL } from '../core/scale.js';
 import { dreadUniforms, flickerAt } from '../render/dread.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
-  DIRS, startMinutes as rulesStartMinutes, clockMinutes as rulesClockMinutes, isMidnight, defaultConfig, sacrificeSeat, OBOLS,
+  DIRS, startMinutes as rulesStartMinutes, clockMinutes as rulesClockMinutes, isMidnight, defaultConfig, sacrificeSeat, OBOLS, movePreview,
 } from '../game/rules.js';
 import { createBoard } from '../game/board.js';
 import { edgeKey } from '../core/state.js';
@@ -1640,7 +1640,10 @@ export function createPlay({
   function revealCard(n) { return act({ type: 'reveal', card: n }); }
   function nameMonster(id) { return act({ type: 'name', monster: id }); }
   // Pips on dice slotted into Movement but not yet moved.
-  const slotTotal = () => { const s = g(); return s ? s.slots.reduce((a, n) => a + (s.pool[n] && !s.pool[n].spent ? s.pool[n].v : 0), 0) : 0; };
+  // What Move would move now: the slotted dice with every bonus (Mindsets, Wind, Drink, Close Gap, Speed):
+  // the rules' own sum (rules.js movePreview), so the tray's number is the move.
+  const slotTotal = () => { const s = g(); return (s && movePreview(s)?.total) || 0; };
+  const slotWhy = () => { const s = g(); const p = s && movePreview(s); return p ? [p.dice, ...p.parts].join(' · ') : ''; };
   // Rolled dice not used for movement or defense (ending the turn wastes them).
   const unusedCount = () => { const s = g(); return s ? s.pool.filter((d, n) => !d.spent && !s.defSlots.includes(n)).length : 0; };
 
@@ -2097,7 +2100,7 @@ export function createPlay({
     invalidate: () => { stale = true; },
     fx: cfx,   // combat effects (combatFx.js), for checking them
     state, session, board, roll, reset, setStartMode, saveState, loadState, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
-    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, rollWhite, busy, holdCamera, focusOn, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
+    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, rollWhite, busy, holdCamera, focusOn, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
     midnight: () => (g() ? isMidnight(g()) : false),

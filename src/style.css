@@ -1994,3 +1994,7 @@ details.mat-wrap > summary { cursor: pointer; font-weight: 600; margin-bottom: 4
 .ng-char { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 8px; }
 .ng-char small { grid-column: 2; color: var(--muted); font-size: 12px; }
 .ng-seat { display: inline-grid; place-items: center; width: 34px; height: 28px; border-radius: 8px; color: #111; font: 700 13px system-ui, sans-serif; }
+.def-typed { margin-left: 3px; font-size: 0.55em; font-weight: 700; opacity: 0.9; vertical-align: super; }
+.def-typed.def-M { color: #b48cff; }
+.def-typed.def-S { color: #f0d27a; }
+.def-typed.def-P { color: #ff8c7a; }

@@ -1006,29 +1006,37 @@ export function nextOptions(state, board, { back = false } = {}) {
   return [...(forward.length ? forward : all), ...through.filter((o) => o.i !== pl.prev || !forward.length)];
 }
 
-// Movement dice slotted but not yet moved: spend them and say what they add.
-// Meticulous: each counts at most 4. Rushed / Favorable Wind: doubled. Any
-// equipment move bonus joins in.
-function commitFresh(state) {
-  const fresh = state.slots.filter((n) => !state.pool[n].spent).map((n) => state.pool[n]);
+// What the Movement dice slotted now would move, and why (the dice tray shows it before Move: the same sum
+// the move will use). { total, dice, parts: [labels of what changed it] }, or null with nothing slotted.
+export function movePreview(state) {
+  const fresh = state.slots.filter((n) => state.pool[n] && !state.pool[n].spent).map((n) => state.pool[n]);
   if (!fresh.length) return null;
-  for (const d of fresh) d.spent = true;
-  const mind = curPlayer(state).mindset;
-  let base = fresh.reduce((a, d) => a + (mind === 'meticulous' ? Math.min(4, d.v) : d.v), 0);
-  if (mind === 'rushed') base *= 2;
-  if (state.windDouble) base *= 2;
-  if (curPlayer(state).drinking) base *= 2;      // Drink (Questionable Stimulant)
-  let total = base + (state.moveBonus ?? 0);
-  state.moveBonus = 0;
+  const pl = curPlayer(state);
+  const mind = pl.mindset;
+  const parts = [];
+  let total = fresh.reduce((a, d) => a + (mind === 'meticulous' ? Math.min(4, d.v) : d.v), 0);
+  if (mind === 'meticulous' && fresh.some((d) => d.v > 4)) parts.push('Meticulous: dice count at most 4');
+  if (mind === 'rushed') { total *= 2; parts.push('×2 Rushed'); }
+  if (state.windDouble) { total *= 2; parts.push('×2 Favorable Wind'); }
+  if (pl.drinking) { total *= 2; parts.push('×2 Drink'); }   // Drink (Questionable Stimulant)
+  if (state.moveBonus) { total += state.moveBonus; parts.push(`+${state.moveBonus} equipment (Close Gap)`); }
   // Speed: the turn's steps + the modifier, after Drink and Close Gap, never fewer than one per Movement die.
-  let speed = '';
   if (!state.speedDone) {
-    state.speedDone = true;
-    const pl = curPlayer(state), moved = speedSteps(state, pl, total, fresh.length);
-    if (moved !== total) speed = `, Speed ${gradeIn(state, pl, 'speed')}: ${total} → ${moved}`;
+    const moved = speedSteps(state, pl, total, fresh.length);
+    if (moved !== total) parts.push(`Speed ${gradeIn(state, pl, 'speed')}: ${total} → ${moved}`);
     total = moved;
   }
-  return { total, dice: fresh.map((d) => `${d.kind} ${d.v}`).join(' + ') + speed };
+  return { total, dice: fresh.map((d) => `${d.kind} ${d.v}`).join(' + '), parts };
+}
+// Movement dice slotted but not yet moved: spend them and say what they add (movePreview).
+function commitFresh(state) {
+  const p = movePreview(state);
+  if (!p) return null;
+  for (const n of state.slots) if (state.pool[n]) state.pool[n].spent = true;
+  state.moveBonus = 0;
+  state.speedDone = true;
+  const speed = p.parts.find((x) => x.startsWith('Speed '));
+  return { total: p.total, dice: p.dice + (speed ? `, ${speed}` : '') };
 }
 
 // After equipment, Obolcraft or a discard at a fork: the pawn may have moved,

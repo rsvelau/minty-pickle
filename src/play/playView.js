@@ -418,6 +418,7 @@ export function renderTray() {
   [...$('#traySlots').querySelectorAll('.in-slot')].forEach((b, k) => { b.onclick = () => play.toggleSlot(s.slots[k], 'move'); });
   const moved = s.pool.some((d) => d.spent);
   $('#trayTotal').textContent = rolling ? '…' : play.slotTotal();
+  $('#trayTotal').title = rolling ? '' : play.slotWhy() || 'Slot dice to move';
   $('#trayMove').disabled = rolling;
   // At a fork the arrows move: dice slotted now join the move.
   $('#trayMove').hidden = !play.slotTotal() || choosing;
@@ -442,11 +443,24 @@ let luckyPick = -1; // Lucky: the die being set
 let luckPick = -1;  // Luck: the die being nudged
 // The Defense total: what's left after this turn's attacks ("3/6" once
 // something has hit; equipment bonuses, Rushed and Doomed counted).
+// The defense number: what stands against any attack (dice, untyped bonuses like Barrier, a lit candle), then
+// bonuses that only count against one damage type (Pacifying Song, Invoke, Rally...) as "+6 M" beside it.
+const TRACK_SHORT = { P: 'P', M: 'M', S: 'S' };
 export function defenseTotal(el, pl) {
   if (!pl) { el.textContent = '0'; return; }
-  const full = defenseValue(pl), left = defenseLeft(pl);
-  el.textContent = (pl.defenseUsed ?? 0) > 0 ? `${left}/${full}` : String(full);
-  el.title = (pl.defenseUsed ?? 0) > 0 ? `${left} of ${full} defense left: attacks this turn wore ${full - left} off` : 'Defense: attacks wear it down until your next turn';
+  const typed = {};
+  for (const b of pl.bonusDefense ?? []) if (b.type) typed[b.type] = (typed[b.type] ?? 0) + b.v;
+  const typedSum = Object.values(typed).reduce((a, v) => a + v, 0);
+  const full = defenseValue(pl) - typedSum;                      // against anything
+  const used = pl.defenseUsed ?? 0;
+  const left = Math.max(0, full - used);
+  const extra = Object.entries(typed).map(([t, v]) => `<small class="def-typed def-${t}" title="+${v} against ${{ P: 'Physical', M: 'Mental', S: 'Spiritual' }[t]} only">+${v}${TRACK_SHORT[t]}</small>`).join('');
+  el.innerHTML = `${used > 0 ? `${left}/${full}` : full}${extra}`;
+  const dice = (pl.defense ?? []).map((d) => d.v);
+  const why = [dice.length ? `dice ${dice.join(' + ')}` : 'no dice',
+    ...(pl.bonusDefense ?? []).map((b) => `+${b.v}${b.type ? ` ${{ P: 'Physical', M: 'Mental', S: 'Spiritual' }[b.type]} only` : ''}`),
+    (pl.carry ?? []).some((c) => c.item === 'candle' && c.lit) ? '+1 lit candle' : null].filter(Boolean).join(', ');
+  el.title = `${used > 0 ? `${left} of ${full} left (attacks wore ${used} off). ` : ''}Defense: ${why}`;
 }
 // Minimized to the Dice pill (for a clear view of the board).
 let trayMin = false;

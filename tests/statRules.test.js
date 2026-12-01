@@ -187,3 +187,26 @@ test('the mat’s lines at a character’s grades', () => {
   assert.equal(m.engineering, 'Doors you shut: −4 health');
   assert.match(matRules(CHARACTER_BY_ID['all-SS']).sleuthing, /draw 3, keep 2 · Evidence: rules out 2 more suspects/);
 });
+
+test('the dice tray’s move number is the move: every bonus included before Move (movePreview)', async () => {
+  const { movePreview } = await import('../src/game/rules.js');
+  for (const [who, setup, want] of [
+    ['all-B', {}, 5],                                   // 3 + 2
+    ['all-E', {}, 2],                                   // Speed E: 5 − 3
+    ['all-B', { drinking: true }, 10],                  // Drink ×2
+    ['all-B', { moveBonus: 4 }, 9],                     // Close Gap +4
+    ['all-SS', { drinking: true, moveBonus: 4 }, 17],   // (5 × 2 + 4) + 3
+    ['all-B', { mindset: 'rushed' }, 10],
+  ]) {
+    const { state, act } = game(who);
+    act({ type: 'roll' });
+    state.pool = [3, 2].map((v) => ({ kind: 'black', v }));
+    if (setup.drinking) state.players[0].drinking = true;
+    if (setup.mindset) state.players[0].mindset = setup.mindset;
+    if (setup.moveBonus) state.moveBonus = setup.moveBonus;
+    act({ type: 'slot', die: 0 }); act({ type: 'slot', die: 1 });
+    assert.equal(movePreview(state).total, want, `${who} ${JSON.stringify(setup)} (preview)`);
+    assert.ok(act({ type: 'move' }).ok);
+    assert.equal(state.roll, want, `${who} ${JSON.stringify(setup)} (the move)`);
+  }
+});
