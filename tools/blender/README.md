@@ -8,16 +8,20 @@ Scripts that keep models inside the rules in `../../docs/`. Blender is at
 | `gltf_settings.py` | done | The glTF export settings for figures (`FIGURE`) and props (`PROP`); `export_figure()`, `export_prop()`, `add_collection_exporter()`. |
 | `verify_export.py` | done | Builds a tiny contract figure, exports it with `gltf_settings.py`, reads the .glb back and checks 18 rules. Run after any Blender upgrade. Writes only to a temp folder. |
 | `make_rig.py` | done | Builds a contract rig: skeleton, bone collections, sockets, leg IK, clip Actions, `stride`/`events`; optionally a placeholder body and a Collection Exporter. Plans: `investigator`, `biped`, `quadruped`, `floater`, `many_legged` (Ushi-Oni), `rigid` (Poltergeist). |
-| `make_test_anims.py` | done | Keys rough procedural motion into every clip of a `make_rig.py` rig (`investigator`, `biped`), keeping clip lengths and `events` hit times; deform bones only, loops closed, Walk/Run in place. Placeholder motion so the game's pipeline can be seen working, not art. Mutes the leg IK (the clips are FK). Made `tests/fixtures/placeholder-investigator.glb`. |
+| `make_test_anims.py` | done | Keys rough procedural motion into every clip of a `make_rig.py` rig (`investigator`, `biped`), keeping clip lengths and `events` hit times; deform bones only, loops closed, Walk/Run in place. Placeholder motion so the game's pipeline can be seen working, not art. Mutes the leg IK (the clips are FK). Made `tests/fixtures/placeholder-investigator.glb`. Investigators come in three movement styles, `--style male|female|tactical` (default: the rig's `anim_style`, else male): see CHARACTER_RIGS.md, "Movement styles". Measures `stride`/`stride_run` from the feet. |
 | `check_model.py` | done | Checks a figure or prop against both docs (about 60–80 rules) and prints PASS / WARN / FAIL; exits 1 on any FAIL. Also exports to a temp file to measure the real .glb size. |
 | `make_grunge.py` | done | Builds Mikey (now via `make_investigators.py`), and holds the small mesh helpers every figure builder imports (`Builder`, `tube_ring`, `vring`). |
 | `investigator_kit.py` | done | Shared parts for investigators: sculpted head (nose, brow, cheekbones, chin) and ears, 24-column open or closed torsos, hair shells, sleeves, mitten hands, legs, boots and sneakers, rings; all textured through `texture_kit.py`. Cleaned automatic skinning, the shadow stand-in, and the build-and-export pipeline (rig at the figure's height, mesh modelled at 1.78 m and scaled). |
-| `make_investigators.py` | done | Mikey (1.78 m), Dylan (1.83 m), Monica (1.65 m), Susan (1.67 m), textured: `--who mikey,dylan,monica,susan`. Saves `models/investigator_<file>.blend`, exports `public/models/investigators/<file>.glb` (Mikey's file is `grunge`). |
+| `make_investigators.py` | done | Mikey (1.78 m), Dylan (1.83 m), Monica (1.65 m), Susan (1.67 m), textured: `--who mikey,dylan,monica,susan`. Saves `models/investigator_<file>.blend`, exports `public/models/investigators/<file>.glb` (Mikey's file is `grunge`). Each figure has a movement style (Mikey, Dylan: male; Monica, Susan: female); `--style tactical --out <folder>` tries another without touching the shipped files. |
 | `texture_kit.py` | done | Colour textures painted in code (numpy only): UV-unwraps lofted parts into a 512 px atlas, and paints faces, plaid, denim, knit, quilting, hair and fur; packs the image so it exports as WebP. |
 | `make_werewolf.py` | done | The Werewolf on the `digitigrade` plan: hunched, bulky, dog-legged; glowing eyes (second material), blood, torn clothes; shadow stand-in; part-by-part cleaned weights; clips from `make_beast_anims.py`. Saves `models/werewolf.blend`, exports `public/models/monsters/werewolf.glb`. |
 | `make_beast_anims.py` | done | Clips for a hunched beast on dog legs: Idle (panting), Walk (prowl), Run (lope), Hit, Death (falls on its face), Attack_Close (claw swipe), and the Werewolf's Vicious_Pursuit, Terrifying_Howl, Lick_Wounds; measures `stride` from the gait. |
 | `make_barghest.py` | done | The Barghest on the `quadruped` plan plus three `wisp_*` bones: a big shaggy black hound, glowing eyes, panting with the tongue out, ribbons of darkness spinning round it; shadow stand-in. Saves `models/barghest.blend`, exports `public/models/monsters/barghest.glb`. |
 | `make_hound_anims.py` | done | Clips for a four-legged hound: panting Idle, four-beat Walk, bounding Run, Hit, a lunging bite, and the Barghest's Death_Gaze, Stalk, Shadow_Trap; spins any `wisp_*` bones (whole turns per loop). |
+| `monster_kit.py` | done | The monster pipeline (rig + extra bones, textured body, glow material, table-driven skinning, shadow stand-in, clips, export, budget check) and reusable parts (lofted torsos, limb tubes, heads with jaws, glowing eyes, skirts, cloth strips, held objects placed in the hand's posed frame). |
+| `make_monster_anims.py` | done | Clip families: humanoid, beast, hound, floater, crab, vortex, pod; each monster supplies its poses and ability clips as data. |
+| `make_monsters.py` | done | The rest of the roster: Hellhounds, Skinwalker, Wendigo, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Adze, Shadow People (`--who ...`). |
+| `make_coffin.py` | done | The Strigoi's coffin, a textured static prop: `public/models/props/coffin.glb`. |
 | `render_figure.py` | done | Review PNGs of a figure: front, side, three-quarter, the board camera's 45° view, and clip poses (`Walk:passing`, `Melee_Swing:hit`, `Death:last`). Cycles, mid-grey, three suns, flat colours. |
 
 ## Check a model
@@ -204,3 +208,32 @@ Each takes a few seconds to build. All six load through `src/render/characters.j
 the game's textured Lambert material (Node can't decode the WebP: there's no `Image` there, so the textured
 models can't be loaded in the `node --test` suite). Flat-shaded, a triangle with UVs costs ~80 bytes in the
 .glb, so the investigators' 450 KB binds before their 5,000 triangles.
+
+## Movement styles (2026-12-01)
+
+The investigators' clips come in three styles (`make_test_anims.py`): `male` (Mikey, Dylan), `female` (Monica,
+Susan) and `tactical` (police or soldier characters, either sex). To give a character another style, change its
+entry in `FIGURES` in `make_investigators.py`; to try one without touching the shipped files:
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python "<repo>\tools\blender\make_investigators.py" -- --who dylan --style tactical --out "<some folder>"
+```
+
+Tested 2026-12-01 on Blender 5.3.0 (`bpy` module): all four shipped investigators rebuilt with their styles,
+`check_model.py` 84 pass, 0 warn, 0 fail each (loops close, Walk/Run in place), 415–437 KB. Comparison
+strips (Run and Walk from the side and front on a fixed camera, so bounce and sway show, plus Idle, attacks
+and Death): `renders/anim_styles/`.
+
+## The rest of the monster roster (2026-12-01)
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python "<repo>\tools\blender\make_monsters.py"
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python "<repo>\tools\blender\make_coffin.py"
+```
+
+`--who hellhounds,skinwalker,...` builds some. Each takes a few seconds. Tested 2026-12-01 on Blender 5.3.0 (`bpy`
+module): all eleven pass `check_model.py` with no FAIL (the floater, rigid and pod figures keep the one WARN that
+facing can't be checked without legs), 1,084–4,032 triangles, 200–424 KB; the coffin passes as a prop (149
+triangles, 23 KB). All load through `src/render/characters.js` in Chromium (texture on the lit material, glow
+on the glow material, no clip treated as still). `make_rig.py` gained a `pod` plan (root and sockets only).
+Renders: `renders/<monster>/`, the line-up as the game draws them in `renders/roster/`.

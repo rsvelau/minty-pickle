@@ -589,9 +589,10 @@ SHADOW_W = {"hips": 0.15, "spine": 0.15, "chest": 0.17, "neck": 0.05, "head": 0.
             "toe": 0.04}
 
 
-def build(name, height, body_fn, blend, glb, image_name=None):
+def build(name, height, body_fn, blend, glb, image_name=None, style="male"):
     """Rig at `height`, body from body_fn(fig) in the reference frame (it paints f.cv too), texture,
-    skin, shadow stand-in, clips, Collection Exporter, .blend and .glb."""
+    skin, shadow stand-in, clips (in the given movement style: make_test_anims.STYLES), Collection Exporter,
+    .blend and .glb."""
     import make_werewolf as WW                      # its shadow builder is generic
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rig = make_rig.build("investigator", name="investigator", height=height)
@@ -608,7 +609,7 @@ def build(name, height, body_fn, blend, glb, image_name=None):
     if tris > TRI_LIMIT:
         raise SystemExit(f"{name} over budget: {tris} > {TRI_LIMIT}")
     skin(f, body, f.B.tags)
-    make_test_anims.animate(rig, verbose=False)
+    make_test_anims.animate(rig, verbose=False, style=style)     # male, female or tactical movement
     rel = os.path.relpath(glb, os.path.dirname(os.path.abspath(blend))).replace("\\", "/")
     gltf_settings.add_collection_exporter(coll, "//" + rel, kind="figure")
     bpy.context.scene.frame_set(1)

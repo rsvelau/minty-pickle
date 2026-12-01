@@ -13,7 +13,7 @@ Optionally (--placeholder) a blocky `body` and `shadow` skinned 100% per bone, s
 tested before any real art; and (--glb) a Collection Exporter set up with gltf_settings.py.
 
 Plans: investigator, biped, digitigrade (a hunched biped on dog legs: the Werewolf), quadruped, floater,
-many_legged (Ushi-Oni), rigid (Poltergeist).
+many_legged (Ushi-Oni), rigid (Poltergeist), pod (root and sockets only, for a custom set of bones: the Adze).
 
 Command line (starts from an empty scene, saves a .blend):
 
@@ -268,6 +268,7 @@ PLANS = {
     "floater": lambda tail: plan_floater(),
     "many_legged": lambda tail: plan_many_legged(),
     "rigid": lambda tail: plan_rigid(),
+    "pod": lambda tail: plan_rigid(()),     # root and sockets only: the builder adds its own bones (the Adze)
 }
 FLOATING_PLANS = {"floater", "rigid"}   # nothing stands on the ground: no feet-at-z=0 rule
 
