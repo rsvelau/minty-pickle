@@ -21,6 +21,8 @@ Scripts that keep models inside the rules in `../../docs/`. Blender is at
 | `monster_kit.py` | done | The monster pipeline (rig + extra bones, textured body, glow material, table-driven skinning, shadow stand-in, clips, export, budget check) and reusable parts (lofted torsos, limb tubes, heads with jaws, glowing eyes, skirts, cloth strips, held objects placed in the hand's posed frame). |
 | `make_monster_anims.py` | done | Clip families: humanoid, beast, hound, floater, crab, vortex, pod; each monster supplies its poses and ability clips as data. |
 | `make_monsters.py` | done | The rest of the roster: Hellhounds, Skinwalker, Wendigo, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Adze, Shadow People (`--who ...`). |
+| `wardrobe.py` | done | An investigator from a short description: build, face, hair, hat, glasses, garments and patterns, sleeves, legs, skirts, shoes, accessories, on the shared rig and atlas. |
+| `make_roster.py` | done | Thirty more investigators described for `wardrobe.py` (`--who vance,...`); `tactical` movement for law enforcement and the military. |
 | `make_coffin.py` | done | The Strigoi's coffin, a textured static prop: `public/models/props/coffin.glb`. |
 | `render_figure.py` | done | Review PNGs of a figure: front, side, three-quarter, the board camera's 45° view, and clip poses (`Walk:passing`, `Melee_Swing:hit`, `Death:last`). Cycles, mid-grey, three suns, flat colours. |
 
@@ -237,3 +239,13 @@ facing can't be checked without legs), 1,084–4,032 triangles, 200–424 KB; th
 triangles, 23 KB). All load through `src/render/characters.js` in Chromium (texture on the lit material, glow
 on the glow material, no clip treated as still). `make_rig.py` gained a `pod` plan (root and sockets only).
 Renders: `renders/<monster>/`, the line-up as the game draws them in `renders/roster/`.
+
+## The investigator roster (2026-12-01)
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python "<repo>\tools\blender\make_roster.py" -- --who vance,rostova
+```
+
+Without `--who` it builds all thirty (a few seconds each). Tested 2026-12-01 on Blender 5.3.0 (`bpy` module): all
+pass `check_model.py` with no FAIL (three WARN for height with a tall hat), 3,838–4,500 triangles, 402–443 KB.
+Review sheets: `renders/<id>/sheet.png`; line-ups: `renders/roster/investigators_*.png`.
