@@ -471,3 +471,60 @@ When its attack hurts anyone, whoever it hit with a Salt item may discard it to 
 everyone it hit. 4 investigators, 200 games, expert bots (who always discard): 96.5% before and after;
 8 disruptions in 40 games. It almost never kills (0.2 deaths a game), so undoing its hits doesn't move the
 win rate: it's still the easiest fight and over the 90% target.
+
+## Character stats in play (phases 1–3, Dec 1): expert bot, 40 games × 4 team sizes × 13 monsters, stats off → on
+
+The default four characters (Mikey, Dylan, Monica, Susan: every grade C to E) against grade B for everyone
+(, the game as it was). Phase 3 bots judge every skill at their own grades, lean to their best stat
+and hand weapons to whoever does more with them. 2,080 games each way, 0 anomalies.
+
+| Monster | Solo | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Werewolf | 2% → 0% | 28% → 0% | 60% → 2% | 72% → 5% |
+| Barghest | 70% → 28% | 88% → 45% | 92% → 72% | 75% → 82% |
+| Hellhounds | 8% → 0% | 35% → 8% | 80% → 15% | 88% → 25% |
+| Skinwalker | 8% → 0% | 68% → 5% | 95% → 15% | 88% → 18% |
+| Wendigo | 10% → 0% | 42% → 0% | 78% → 10% | 82% → 5% |
+| Banshee | 48% → 15% | 85% → 15% | 92% → 28% | 80% → 20% |
+| Ushi-Oni | 2% → 0% | 18% → 0% | 68% → 2% | 80% → 12% |
+| Redcap | 2% → 0% | 15% → 2% | 35% → 0% | 52% → 15% |
+| Poltergeist | 0% → 0% | 68% → 8% | 90% → 22% | 90% → 50% |
+| White Lady | 50% → 15% | 85% → 18% | 98% → 30% | 92% → 42% |
+| Strigoi | 2% → 0% | 28% → 0% | 70% → 10% | 80% → 12% |
+| Adze | 58% → 42% | 65% → 15% | 92% → 45% | 88% → 22% |
+| Shadow People | 32% → 25% | 48% → 22% | 62% → 15% | 62% → 18% |
+| **All** | **22% → 10%** | **52% → 11%** | **78% → 21%** | **79% → 25%** |
+
+Overall: 1,202 of 2,080 wins (58%) with stats off, 343 (16%) with them on. At 4 players: 79% → 25%.
+
+Which stat costs what (4 players, 8 games per monster, phase 2 bots; `STAT_ONLY=`): Speed alone 79 → 49 wins of 104,
+Sleuthing (sight range) alone → 58, the damage stats (Fighting, Marksmanship, Arcane, Alchemy) → 66, Engineering → 79
+(no change). All together → 25. Phase 3's smarter bots did not recover it (4 players: 24% → 25%).
+
+**Damage through toughness, by skill** (all 2,080 games):
+
+| Stats off | | Stats on | |
+|---|---|---|---|
+| Dragon’s Breath Shotgun: Incendiary Shot | 1782 | Dragon’s Breath Shotgun: Incendiary Shot | 862 |
+| Weathered Machete: Chop | 1331 | Fireman’s Axe: Chop | 691 |
+| Flare Gun: Direct Impact | 1326 | Flare Gun: Direct Impact | 653 |
+| Hunting Rifle: Center Shots | 1298 | Weathered Machete: Chop | 575 |
+| Ice Axe: Chop | 1236 | Ice Axe: Chop | 540 |
+| Compact Revolver: Controlled Shots | 1194 | Heavy Silver Crucifix: Smite | 400 |
+| Fireman’s Axe: Chop | 1130 | Compact Revolver: Hip Fire | 396 |
+| Witch Hunter’s Sword: Smite | 1080 | Witch Hunter’s Sword: Smite | 383 |
+| Heavy Silver Crucifix: Smite | 901 | Marlin Spike: Bludgeon | 312 |
+| Improvised Spear: Javelin | 881 | Salt Lick: Bludgeon | 295 |
+| Iron Chain: Choke | 813 | Hunting Rifle: Center Shots | 284 |
+| Kitchen Knife: Pierce | 780 | Marlin Spike: Pierce | 283 |
+
+What stands out:
+- With these four characters the game is far harder than the designer's targets (4 players: 25%, against "under
+  90%" as a ceiling, not a floor). Speed (Dylan and Susan at E: 3 fewer steps a turn) and sight (3 to 8 spaces) do the
+  most; damage least. The monsters with no health (Barghest, Poltergeist, White Lady) lose least, the ones that must
+  be worn down (Werewolf, Wendigo, Ushi-Oni, Strigoi, Redcap) most: 4-player wins of 5–15%.
+- Damage through toughness roughly halves with stats on. Skills that ignore or lower toughness (Incendiary Shot,
+  Chop, Direct Impact) keep their lead; the big fixed shots fall out of the top (Controlled Shots, Javelin, Choke):
+  at Marksmanship C–E they lose 2–6 damage, and much of what's left is eaten by toughness.
+- Not retuned (report only, as the spec asks). The bend (phase 4) will lift grades A and up only, so it won't
+  help these four.
