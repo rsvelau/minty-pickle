@@ -528,3 +528,10 @@ What stands out:
   at Marksmanship C–E they lose 2–6 damage, and much of what's left is eaten by toughness.
 - Not retuned (report only, as the spec asks). The bend (phase 4) will lift grades A and up only, so it won't
   help these four.
+
+## Luck (phase 4, Dec 1): expert bot, 4 players, 40 games × 13 monsters, Luck on → off
+
+The four D-rated investigators have 1 Luck each a game (nudge a die ±1); the expert spends it when one nudge lands
+an attack that gets 2+ damage through or hits a weakness. **Luck on: 133 of 520 wins (26%); off (`LUCK=0`): 131
+(25%).** One nudge a game per investigator barely moves a whole night; it will matter more for C to SS characters
+(2–6 a game). 0 anomalies either way.
