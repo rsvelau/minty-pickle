@@ -7,8 +7,9 @@
 // So a real sound replaces a placeholder by adding a file and one line to the manifest; no code changes.
 //
 // Ambience (the night): layers that loop for as long as the game or the title is up: wind gusting
-// through the trees and rain pattering on the asphalt (src/app/ambienceSynth.js), the crickets before
-// midnight, a low drone and far thunder after it. The title has only the wind and the rain. setAmbience({ on, dread }) moves
+// through the trees (src/app/ambienceSynth.js), the crickets before midnight, a low drone and far
+// thunder after it. The title has only the wind. Rain has no placeholder: it plays once a recording is
+// listed (amb-rain). setAmbience({ on, dread }) moves
 // between them (dread: 0 before midnight, 1 after: src/app/loop.js). Each layer can also be a looping
 // recording (manifest names amb-wind, amb-rain, amb-crickets, amb-drone).
 //
@@ -17,7 +18,7 @@
 // Phones only allow sound after a tap: nothing is created until the first tap or key.
 //
 // Docs: docs/SOUND.md (every name, when it plays, and how to make and add the real files).
-import { pinkNoise, rainLoop } from './ambienceSynth.js';
+import { pinkNoise } from './ambienceSynth.js';
 
 const SETTINGS_KEY = 'minty-pickle.sound';
 export const soundSettings = { volume: 0.8, muted: false, ambience: true };
@@ -235,7 +236,9 @@ const ambience = (() => {
   const level = (name) => {
     const { on, dread, title } = state;
     if (!on) return 0;
-    if (title) return { 'amb-wind': 0.6, 'amb-rain': 0.55 }[name] ?? 0;   // the title: wind and rain only
+    // No rain for now (the placeholder didn't sound like rain): it plays only once a recording is added.
+    if (name === 'amb-rain' && !layers['amb-rain']?.recorded) return 0;
+    if (title) return { 'amb-wind': 0.6 }[name] ?? 0;   // the title: the wind only
     return {
       'amb-wind': 0.45 + 0.3 * dread,
       'amb-rain': 0.3 + 0.45 * dread,
@@ -273,14 +276,8 @@ const ambience = (() => {
     };
     const body = branch('lowpass', 420, 0.5, 0.5), whoosh = branch('bandpass', 750, 0.9, 0.12), leaves = branch('bandpass', 3000, 0.7, 0.02);
     wind = { body: body.flt, whoosh: whoosh.flt, bodyGain: body.g, whooshGain: whoosh.g, leavesGain: leaves.g };
-    // Rain on the asphalt: a few seconds of drops made once, looping.
-    const rainOut = layer('amb-rain');
-    const rs = ctx.createBufferSource();
-    rs.buffer = loopBuffer(rainLoop(ctx.sampleRate, 7));
-    rs.loop = true;
-    const rg = ctx.createGain(); rg.gain.value = 0.8;
-    rs.connect(rg).connect(rainOut); rs.start();
-    layers['amb-rain'].nodes.push(rs);
+    // Rain: no placeholder (silent until public/sounds/manifest.json lists an amb-rain recording).
+    layer('amb-rain');
     // Crickets: scheduled chirps (below). Drone: two low sines a few hertz apart, beating.
     layer('amb-crickets');
     const drone = layer('amb-drone');
@@ -307,6 +304,7 @@ const ambience = (() => {
         s.connect(g).connect(layers[name].gain); s.start();
         layers[name].nodes = [s];
         layers[name].recorded = true;
+        apply();
       });
     }
   }

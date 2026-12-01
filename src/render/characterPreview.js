@@ -14,7 +14,8 @@ let preview = null;
 function build() {
   const canvas = document.createElement('canvas');   // the one on the page
   canvas.className = 'chv-canvas';
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  canvas.style.transition = 'opacity 0.25s';
   const glCanvas = document.createElement('canvas'); // the renderer's, never on the page
   const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -41,7 +42,14 @@ function build() {
   const turntable = new THREE.Group();
   scene.add(turntable);
   const clock = new THREE.Clock();
-  let current = null, wanted = null, raf = 0, refit = 0;
+  let current = null, wanted = null, raf = 0, sinceShow = -1;
+  const view = { h: 1, aimY: 0.49, dist: 2 };   // the camera, from the figure's height (place) and then the picture (fitPicture)
+  function aimCamera() {
+    camera.position.set(0, view.aimY + view.dist * 0.18, view.dist);
+    camera.near = view.dist / 50; camera.far = view.dist * 10;
+    camera.lookAt(0, view.aimY, 0);
+    camera.updateProjectionMatrix();
+  }
 
   // Stand the figure on the stand and frame it, from where its skin really is in its current pose.
   // The skeleton is brought up to date first (three only does that when it draws, so before the first
@@ -67,28 +75,72 @@ function build() {
     blob.scale.set(h * 0.32, h * 0.32, 1);
     blob.position.y = h * 0.002;
     const half = THREE.MathUtils.degToRad(camera.fov / 2);
-    const dist = (h * 0.6) / Math.tan(half);
-    const aimY = h * 0.49;
-    camera.position.set(0, aimY + dist * 0.18, dist);
-    camera.near = dist / 50; camera.far = dist * 10;
-    camera.lookAt(0, aimY, 0);
-    camera.updateProjectionMatrix();
-    Object.assign(fitInfo, { h, aim: aimY });
+    Object.assign(view, { h, aimY: h * 0.49, dist: (h * 0.6) / Math.tan(half) });
+    aimCamera();
     if (typeof window !== 'undefined') window.__chvFit = { h, feet: box.min.y };
   }
 
   let size = '';
   const fit = () => {
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
-    if (size === `${w}x${h}`) return;
+    if (size === `${w}x${h}`) return false;
     size = `${w}x${h}`;
     renderer.setSize(w, h, false);
     canvas.width = glCanvas.width;
     canvas.height = glCanvas.height;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    return true;
   };
-  // Triple-tap: the numbers behind the picture.
+
+  // Framing from the picture itself: draw the figure alone (no stand) off the page, find the rows it
+  // covers, and move the camera until its head is near the top and its feet low (TOP, FEET of the
+  // height). Whatever a device does differently, this goes by what it actually drew. Runs on the first
+  // frames after a figure appears (or the size changes), until it's right.
+  const TOP = 0.08, FEET = 0.86;
+  const pic = { top: -1, bottom: -1, tries: 0, done: false };
+  const probe = document.createElement('canvas');
+  const probeCtx = probe.getContext('2d', { willReadFrequently: true });
+  function figureRows() {
+    const W = glCanvas.width, H = glCanvas.height;
+    if (!W || !H) return null;
+    stand.visible = blob.visible = false;
+    renderer.render(scene, camera);
+    stand.visible = blob.visible = true;
+    if (probe.width !== W || probe.height !== H) { probe.width = W; probe.height = H; }
+    probeCtx.clearRect(0, 0, W, H);
+    probeCtx.drawImage(glCanvas, 0, 0);
+    const data = probeCtx.getImageData(0, 0, W, H).data;
+    let top = -1, bottom = -1;
+    for (let y = 0; y < H && top < 0; y++) for (let x = 0; x < W; x += 2) if (data[(y * W + x) * 4 + 3] > 24) { top = y; break; }
+    for (let y = H - 1; y >= 0 && bottom < 0; y--) for (let x = 0; x < W; x += 2) if (data[(y * W + x) * 4 + 3] > 24) { bottom = y; break; }
+    return top < 0 ? null : { top, bottom, H };
+  }
+  function fitPicture() {
+    const r = figureRows();
+    if (!r) return;
+    Object.assign(pic, { top: r.top, bottom: r.bottom });
+    const { H } = r;
+    const half = THREE.MathUtils.degToRad(camera.fov / 2);
+    const perPx = (2 * view.dist * Math.tan(half)) / H;            // world units per pixel at the figure
+    const cutTop = r.top <= 1, cutBottom = r.bottom >= H - 2;
+    if (cutTop || cutBottom) {
+      // Off an edge: its drawn size says too little. Turn toward the missing part and step back.
+      view.aimY += (cutTop ? 1 : -1) * 0.25 * H * perPx;
+      if (cutTop && cutBottom) view.dist *= 1.25;
+    } else {
+      const span = (r.bottom - r.top) / H, want = FEET - TOP;
+      const centre = (r.top + r.bottom) / 2 / H, wantCentre = (TOP + FEET) / 2;
+      view.aimY -= (centre - wantCentre) * H * perPx;               // drawn too low → aim lower
+      view.dist *= Math.min(1.4, Math.max(0.7, span / want));
+      pic.done = Math.abs(centre - wantCentre) < 0.012 && Math.abs(span / want - 1) < 0.03;
+    }
+    aimCamera();
+  }
+
+  // Triple-tap the figure: guide lines and numbers, for reporting a problem.
+  //   cyan: the middle of the picture; green: where the top and bottom should be; magenta: where the
+  //   figure and stand were found; yellow: where the camera's maths says the head and feet should be.
   let taps = [], debug = null;
   canvas.addEventListener('pointerup', () => {
     const now = performance.now();
@@ -100,24 +152,43 @@ function build() {
     debug.className = 'chv-debug';
     canvas.after(debug);
   });
+  const rowOf = (y) => { const v = new THREE.Vector3(0, y, 0).project(camera); return Math.round((1 - v.y) / 2 * canvas.height); };
+  function drawGuides() {
+    const W = canvas.width, H = canvas.height, line = (y, c, dash = []) => { ctx.strokeStyle = c; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); };
+    ctx.lineWidth = 2;
+    line(H / 2, '#3fd0ff'); ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+    line(TOP * H, '#5fd36a', [6, 6]); line(FEET * H, '#5fd36a', [6, 6]);
+    if (pic.top >= 0) { line(pic.top, '#ff4fd8'); line(pic.bottom, '#ff4fd8'); }
+    line(rowOf(view.h), '#ffd24a', [2, 4]); line(rowOf(0), '#ffd24a', [2, 4]);
+    ctx.setLineDash([]);
+  }
   const debugText = () => {
-    const r = canvas.getBoundingClientRect(), p = canvas.parentElement?.getBoundingClientRect();
-    return `css ${canvas.clientWidth}×${canvas.clientHeight} · px ${canvas.width}×${canvas.height} · gl ${glCanvas.width}×${glCanvas.height} · dpr ${devicePixelRatio.toFixed(2)}` +
-      ` · top ${p ? Math.round(r.top - p.top) : '?'} · h ${fitInfo.h?.toFixed(3)} · aim ${fitInfo.aim?.toFixed(3)} · cam ${camera.position.y.toFixed(3)}/${camera.position.z.toFixed(3)}`;
+    const gl = renderer.getContext();
+    const vp = gl.getParameter(gl.VIEWPORT);
+    return `css ${canvas.clientWidth}×${canvas.clientHeight} · canvas ${canvas.width}×${canvas.height} · gl ${glCanvas.width}×${glCanvas.height}` +
+      ` (buffer ${gl.drawingBufferWidth}×${gl.drawingBufferHeight}, viewport ${[...vp].join(',')}) · dpr ${devicePixelRatio.toFixed(2)}` +
+      ` · found rows ${pic.top}–${pic.bottom} · maths head ${rowOf(view.h)} feet ${rowOf(0)} · h ${view.h.toFixed(3)} aim ${view.aimY.toFixed(3)} dist ${view.dist.toFixed(3)}` +
+      ` · fitted ${pic.done ? 'yes' : `no (${pic.tries})`}`;
   };
-  const fitInfo = {};
   const frame = () => {
     raf = 0;
     if (!canvas.isConnected) { clock.stop(); return; }   // left the page: stop until shown again
     const dt = Math.min(0.05, clock.getDelta());
-    fit();
+    if (fit() && current) { pic.done = false; pic.tries = 0; }
     turntable.rotation.y += dt * 0.5;
     current?.update(dt);
-    if (current && refit > 0 && --refit % 15 === 0) place(current);
+    if (current && sinceShow >= 0) {
+      sinceShow++;
+      if (sinceShow === 1) place(current);                  // once the pose has settled a frame
+    }
     renderer.render(scene, camera);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(glCanvas, 0, 0, canvas.width, canvas.height);
-    if (debug) debug.textContent = debugText();
+    if (current && sinceShow >= 3 && !pic.done && pic.tries < 12 && sinceShow % 2 === 1) { pic.tries++; fitPicture(); }
+    // Shown once it's framed (a fraction of a second), so the camera isn't seen settling.
+    const ready = !current || pic.done || pic.tries >= 12;
+    if (canvas.style.opacity !== (ready ? '1' : '0')) canvas.style.opacity = ready ? '1' : '0';
+    if (debug) { drawGuides(); debug.textContent = debugText(); }
     raf = requestAnimationFrame(frame);
   };
   const run = () => { if (!raf) { clock.start(); raf = requestAnimationFrame(frame); } };
@@ -135,7 +206,8 @@ function build() {
     turntable.add(ch.root);
     ch.update(0);
     place(ch);
-    refit = 46;   // and again after 1, 16, 31 and 46 frames
+    sinceShow = 0;                    // measured again next frame, then framed from the picture
+    Object.assign(pic, { top: -1, bottom: -1, tries: 0, done: false });
     onState('ready');
     run();
   }

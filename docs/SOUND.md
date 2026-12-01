@@ -76,8 +76,8 @@ Keep the total for all sounds under ~3 MB: they all load on the first tap.
 | `truck` | sfx | someone gets into the Decrepit Truck |
 | `midnight-bell` | sfx | midnight |
 | `night-warning` | sfx | the night is running out |
-| `amb-wind` | ambience | always (title and game): wind gusting through the trees; stronger after midnight. Placeholder: soft (pink) noise in gusts that swell and die away at random, with leaves rustling on the strong ones |
-| `amb-rain` | ambience | rain pattering on the asphalt: on the title, lighter before midnight, the downpour after. Placeholder: a 7 s loop of hundreds of small drop taps over a quiet wash (`src/app/ambienceSynth.js`) |
+| `amb-wind` | ambience | always (title and game; the title has only this): wind gusting through the trees; stronger after midnight. Placeholder: soft (pink) noise in gusts that swell and die away at random, with leaves rustling on the strong ones |
+| `amb-rain` | ambience | rain: lighter before midnight, the downpour after. **No placeholder** (the code-made one didn't sound like rain): silent until a recording is listed |
 | `amb-crickets` | ambience | in the game before midnight, fading as it comes (not on the title) |
 | `amb-drone` | ambience | after midnight: the low dread (not on the title) |
 | (thunder) | ambience | far off, every 20–50 s after midnight (placeholder only, for now) |
