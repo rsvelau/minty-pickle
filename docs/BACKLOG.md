@@ -12,8 +12,8 @@ monster weaknesses/immunities/health, objectives (Kill automatic, others marked 
 
 ## The survivor roster (designer, 2026-12-01) — phases 1–2 done, 3–5 to come
 Win a hunt: you save a civilian, who joins your roster as a new investigator. Built so far: the thirty roster
-models as templates and the generator (`cards/survivors.js`, stars → rating, C+ = upward variance only, never the
-next rating). Designer's answers: **one survivor per win**; **the starters can be retired**; **duplicate looks are
+models as templates and the generator (`cards/survivors.js`; stars → rating ★ D+, ★★ C+, ★★★ B+, ★★★★ A+,
+★★★★★ SS, upward variance only: a ★ survivor is a step above the starters, not far ahead). Designer's answers: **one survivor per win**; **the starters can be retired**; **duplicate looks are
 fine**; a character who **dies** on a mission can be revived only right after it ends (after the rewards), for
 Obols, or goes to the **Graveyard**, a sub-menu of Extras → Characters.
 - **3. Roster**: kept on the device (30 at most; the four starters to begin with), one lookup for fixed and dealt

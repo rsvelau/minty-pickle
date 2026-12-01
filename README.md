@@ -61,8 +61,8 @@ stars fade out on the way down.
   **templates**, looks with a sex, a name style (law and military carry their rank: "Detective …", "SWAT Operator
   …"; civilians are plain, now and then "Dr.") and, for law and military, the stats their role leans to.
   `generateSurvivor(seed, stars)` deals a new person on one: a random name in that style and random grades whose
-  Power Level is the fight's rating (★ C, ★★ B, ★★★ A, ★★★★ S, ★★★★★ SS), with upward variance only (C+: score
-  14–17, never B). `node tools/survivors.mjs [n] [stars]` prints samples. Investigator models other than the
+  Power Level is the fight's rating (★ D+, ★★ C+, ★★★ B+, ★★★★ A+, ★★★★★ SS), with upward variance only. A ★
+  survivor is a step above the starters (8–10 points against their 6–7), enough to build a team for ★★ monsters. `node tools/survivors.mjs [n] [stars]` prints samples. Investigator models other than the
   seated four now load only when wanted (a seat, the Characters screen): 34 would be ~14 MB at start.
 - **Cards and the character mat** (phase 5, `src/play/cardText.js`): every Equipment skill reads as its name, a
   line of chips (range, damage kind, dice, the requirement in words: "4 or more", "a 4 and a 6", limit), then a

@@ -5,11 +5,11 @@
 // the stats its role leans to. generateSurvivor(seed, stars) deals a new person on one of them: a random name in
 // the template's style and random grades whose Power Level lands on the rating the fight earned:
 //
-//   ★ C   ★★ B   ★★★ A   ★★★★ S   ★★★★★ SS
+//   ★ D+ (8–10 points)  ★★ C+ (14–17)  ★★★ B+ (21–24)  ★★★★ A+ (28–31)  ★★★★★ SS (39–42)
 //
-// "C+": the rating itself with variance upwards only, never reaching the next rating. A rating is the Power
-// score ÷ 7, rounded (cards/characters.js powerLevel), so rating g covers scores 7g − 3 … 7g + 3; a survivor's
-// score is drawn from 7g … 7g + 3 (SS, the top: 39 … 42). Grades are dealt one point at a time to random
+// A ★ survivor is a step above the starters (D, 6–7 points) without being far ahead of them: the aim is a team
+// that can take on ★★ monsters. "+": the rating with variance upwards only, never reaching the next rating (a
+// rating is the Power score ÷ 7, rounded: cards/characters.js powerLevel). Grades are dealt one point at a time to random
 // stats (E 0 … SS 6), twice as likely to land on the template's leaning stats (a civilian's leaning is
 // random). The same seed always deals the same survivor.
 import { STATS, GRADES, powerLevel } from './characters.js';
@@ -80,11 +80,15 @@ export function survivorName(t, r) {
 
 // Stars → rating. The rating's index g (cards/characters.js GRADES: E 0 … SS 6), and the score range a survivor
 // of that rating is dealt from (the rating with upward variance only).
-export const STAR_RATING = { 1: 'C', 2: 'B', 3: 'A', 4: 'S', 5: 'SS' };
+export const STAR_RATING = { 1: 'D', 2: 'C', 3: 'B', 4: 'A', 5: 'SS' };
+// The Power score a rating's survivors are dealt from: from the rating's middle up to its top (D: above the
+// starters' 6–7, so 8–10).
 export function scoreRange(rating) {
   const g = GRADES.indexOf(rating);
   const max = STATS.length * (GRADES.length - 1);                       // 42: SS in everything
-  return g >= GRADES.length - 1 ? [max - 3, max] : [STATS.length * g, Math.min(max, STATS.length * g + 3)];
+  if (g >= GRADES.length - 1) return [max - 3, max];
+  if (g === 1) return [8, 10];                                          // D: a step above the starters
+  return [STATS.length * g, Math.min(max, STATS.length * g + 3)];
 }
 
 // Grades summing to `score` points (E 0 … SS 6 each), dealt a point at a time; `lean` stats twice as likely.
