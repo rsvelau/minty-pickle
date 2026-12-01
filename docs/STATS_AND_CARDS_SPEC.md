@@ -248,3 +248,15 @@ After phase 3, run `BOT=expert node tools/playtest.mjs 40 all 1,2,3,4` with the 
 
 - **Pair bonuses** (two stats at A / S / SS unlock one of 21 effects). The designer has them; don't build until asked.
 - Defense, Mental and Spiritual resistance have no stat yet; leave Rally, Barrier and the defense cards unbadged.
+
+---
+
+## Designer changes since this spec (built)
+
+- **Engineering (§4):** doors you shut get more or less *health*, not a number of turns. Nail Shut gains an
+  Engineering badge on its health (10 at B, 2 badges: 4 at E, 16 at SS); Lock as specced (12, 2 badges).
+- **Sleuthing Evidence (§4):** no private peek (the game is cooperative). At S / SS, turning an Evidence
+  card also rules out 1 / 2 more suspects on the team's Casebook: monsters the evidence still fits, never
+  the real one (`mystery.js` ruleOut, `state.mystery.ruledOut`). E still turns the card at random.
+- **Hand over (new):** on your turn, once a turn and free, give one Equipment card or one Obol to a
+  teammate on your space (`rules.js` 'give'; Skills sheet → Hand over).

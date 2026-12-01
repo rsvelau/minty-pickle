@@ -22,7 +22,9 @@ import { applyDamage } from './combat.js';
 import { evidenceSkill } from './stats.js';
 
 // Monsters consistent with the evidence found so far.
+// found: { attack, cards, ruledOut? } (ruledOut: monster ids struck off by Sleuthing, stats.js).
 export function matchesEvidence(card, found) {
+  if (found.ruledOut?.includes(card.id)) return false;
   const ev = card.evidence;
   if (found.attack && found.attack !== ev.attack) return false;
   for (const f of found.cards) {
@@ -79,16 +81,14 @@ export function setupMystery(state, board, { random, randInt, farthestCell }) {
   void random;
 }
 
-// What everyone may see (secrets hidden until they're found). `seat`: the player looking (hot-seat: the
-// one whose turn it is); only they see the face-down cards they peeked at (Sleuthing S / SS).
-export function publicState(state, seat = null) {
+// What everyone may see (secrets hidden until they're found).
+export function publicState(state) {
   const s = structuredClone(state);
   s.rng = 0; // the dice generator would let a phone predict draws
   const m = s.mystery;
   if (m) {
     if (!m.revealed && !m.identified) m.monster = null;
     m.deck = m.deck.map((c, i) => (m.flipped.includes(i) ? c : null));
-    if (m.pendingReveal?.peek && m.pendingReveal.seat !== seat) delete m.pendingReveal.peek;
     if (!m.initiative && !m.revealed && !m.identified) m.spawnCell = -1;
   }
   return s;
@@ -104,22 +104,11 @@ export function evidenceObol(state, board, cell, ctx) {
     ctx.log(state, 'Every piece of evidence has already been found.');
     return false;
   }
-  // Sleuthing (stats.js): at E the card is turned at random (rules.js advance does it); S and SS peek at
-  // 1 or 2 face-down cards first, privately. A second Evidence Obol while one is pending: one more turn.
+  // Sleuthing (stats.js): at E the card is turned at random (rules.js advance does it). A second Evidence
+  // Obol while one is pending: one more card to turn.
   if (m.pendingReveal) { m.pendingReveal.more = (m.pendingReveal.more ?? 0) + 1; return true; }
-  const pl = state.players[state.cur];
-  const skill = evidenceSkill(state, pl);
   m.pendingReveal = { cell, seat: state.cur };
-  if (skill.random) m.pendingReveal.random = true;
-  else if (skill.peek) {
-    const down = m.deck.map((_, n) => n).filter((n) => !m.flipped.includes(n));
-    const peek = [];
-    while (peek.length < Math.min(skill.peek, down.length - 1)) {
-      const n = down.splice(ctx.randInt(state, down.length), 1)[0];
-      peek.push({ index: n, kind: m.deck[n].kind, code: m.deck[n].code });
-    }
-    if (peek.length) m.pendingReveal.peek = peek;
-  }
+  if (evidenceSkill(state, state.players[state.cur]).random) m.pendingReveal.random = true;
   return true;
 }
 
@@ -130,8 +119,7 @@ export function revealEvidence(state, board, index, ctx, events) {
   const card = m.deck[index];
   m.flipped.push(index);
   const more = m.pendingReveal.more ?? 0;
-  m.pendingReveal = more > 0 && m.flipped.length < m.deck.length ? { ...m.pendingReveal, more: more - 1, peek: undefined } : null;
-  if (m.pendingReveal) delete m.pendingReveal.peek;
+  m.pendingReveal = more > 0 && m.flipped.length < m.deck.length ? { ...m.pendingReveal, more: more - 1 } : null;
   const pl = state.players[state.cur];
   const entry = { kind: card.kind, code: card.code, cell, seat: pl.seat, time: ctx.time() };
   m.found.push(entry);
@@ -139,7 +127,25 @@ export function revealEvidence(state, board, index, ctx, events) {
   ctx.log(state, `${pl.name} found evidence at ${label(board, cell, ctx.cellLabel)}: ${evidenceLabel(card.kind, card.code)}` +
     `${card.kind === 'lair' ? ' (the Lair)' : ''}.`);
   events.push({ type: 'evidence', seat: pl.seat, cell, kind: card.kind, code: card.code, index });
+  ruleOut(state, pl, ctx, events);
   identify(state, ctx, events);
+}
+
+// Sleuthing S / SS (stats.js): turning a card also strikes 1 / 2 more suspects off the Casebook, for the
+// whole team: monsters the evidence so far still fits, never the real one.
+function ruleOut(state, pl, ctx, events) {
+  const m = state.mystery;
+  const n = evidenceSkill(state, pl).ruleOut;
+  if (!n || m.revealed || m.identified) return;
+  m.ruledOut ??= [];
+  const found = { attack: m.attack?.code ?? null, cards: m.found.filter((f) => f.kind !== 'attack'), ruledOut: m.ruledOut };
+  const open = (m.pool ?? []).filter((id) => id !== m.monster && MONSTER_BY_ID[id] && matchesEvidence(MONSTER_BY_ID[id], found));
+  const out = [];
+  while (out.length < n && open.length) out.push(open.splice(ctx.randInt(state, open.length), 1)[0]);
+  if (!out.length) return;
+  m.ruledOut.push(...out);
+  ctx.log(state, `${pl.name}'s Sleuthing rules out the ${out.map((id) => MONSTER_BY_ID[id].name).join(' and the ')}.`);
+  events.push({ type: 'ruledOut', seat: pl.seat, ids: out });
 }
 
 // All five pieces of evidence (the three Observations, the Lair and the

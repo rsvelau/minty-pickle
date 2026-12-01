@@ -94,20 +94,48 @@ test('Sleuthing: Investigate at A draws 2 and keeps 1 (the other goes back); SS 
   assert.equal(b.state.players[0].inventory.obolcraft.length, 1);
 });
 
-test('Sleuthing: at E the Evidence card turns at random; S and SS peek first, and only they see it', () => {
+test('Sleuthing: at E the Evidence card turns at random; S and SS also rule out 1 / 2 suspects for the team', () => {
   const e = game('all-E');
   investigateNext(e.state, e.act, ['evidence']);
   assert.notEqual(e.state.phase, 'revealing', 'no choice at E');
   assert.equal(e.state.mystery.flipped.length, 1);
-  const s = game('all-SS', 2);
-  investigateNext(s.state, s.act, ['evidence']);
-  assert.equal(s.state.phase, 'revealing');
-  const peek = s.state.mystery.pendingReveal.peek;
-  assert.equal(peek.length, 2);
-  assert.equal(publicState(s.state, 0).mystery.pendingReveal.peek.length, 2, 'the peeker sees them');
-  assert.equal(publicState(s.state, 1).mystery.pendingReveal.peek, undefined, 'another seat does not');
-  assert.equal(publicState(s.state).mystery.pendingReveal.peek, undefined, 'nor the shared view');
-  assert.ok(s.act({ type: 'reveal', card: peek[0].index }).ok);
+  assert.equal(e.state.mystery.ruledOut, undefined, 'E rules nothing out');
+  for (const [who, n] of [['all-S', 1], ['all-SS', 2]]) {
+    for (let seed = 1; seed <= 6; seed++) {
+      const board = createBoard(street());
+      const { state } = newGame(board, { seed, config: { players: 2 }, characters: [who, 'all-B'] });
+      const act = (x) => applyAction(state, board, { ...x, seat: state.cur });
+      investigateNext(state, act, ['evidence']);
+      assert.equal(state.phase, 'revealing', 'still chosen at S / SS');
+      assert.ok(act({ type: 'reveal', card: 0 }).ok);
+      const m = state.mystery;
+      assert.equal(m.ruledOut.length, n, `${who} seed ${seed}`);
+      assert.ok(!m.ruledOut.includes(m.monster), 'never the real monster');
+      assert.deepEqual(publicState(state).mystery.ruledOut, m.ruledOut, 'everyone sees it');
+    }
+  }
+});
+
+test('Hand over: one card or Obol a turn, free, to a teammate on your space', () => {
+  const board = createBoard(street());
+  const { state } = newGame(board, { seed: 5, config: { players: 3 } });
+  const [a, b, c] = state.players;
+  state.phase = 'slotting';
+  a.inventory.equipment = [{ id: 'hunting-rifle', label: 'Hunting Rifle' }, { id: 'kitchen-knife', label: 'Kitchen Knife' }];
+  a.inventory.obolcraft = [{ type: 'event' }];
+  c.pos = a.pos + 1;                                  // not on the space
+  const give = (x) => applyAction(state, board, { type: 'give', seat: 0, ...x });
+  assert.match(give({ item: 0, to: 2 }).error, /isn't on your space/);
+  assert.ok(give({ item: 0, to: 1 }).ok);
+  assert.deepEqual(b.inventory.equipment.map((e) => e.id), ['hunting-rifle']);
+  assert.deepEqual(a.inventory.equipment.map((e) => e.id), ['kitchen-knife']);
+  assert.match(give({ obol: 0, to: 1 }).error, /already handed something over/);
+  state.round++;                                     // a later turn
+  assert.ok(give({ obol: 0, to: 1 }).ok);
+  assert.equal(b.inventory.obolcraft.length, 1);
+  b.dead = true;
+  state.round++;
+  assert.match(give({ item: 0, to: 1 }).error, /can't take it/);
 });
 
 // A street with a door at (11|12, 5) and the player beside it, for shutting doors; a Wendigo to fight.
@@ -157,5 +185,5 @@ test('the mat’s lines at a character’s grades', () => {
   assert.equal(m.speed, 'Moves −2 each turn');
   assert.match(m.sleuthing, /Sight: 5 spaces/);
   assert.equal(m.engineering, 'Doors you shut: −4 health');
-  assert.match(matRules(CHARACTER_BY_ID['all-SS']).sleuthing, /draw 3, keep 2 · Evidence: peek at 2 first/);
+  assert.match(matRules(CHARACTER_BY_ID['all-SS']).sleuthing, /draw 3, keep 2 · Evidence: rules out 2 more suspects/);
 });

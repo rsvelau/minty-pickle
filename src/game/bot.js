@@ -341,7 +341,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Name the monster once the evidence fits only one (Initiative).
         const my = state.mystery;
         if (my && !my.guess && !my.revealed) {
-          const found = { attack: my.attack?.code ?? null, cards: (my.found ?? []).filter((f) => f.kind !== 'attack') };
+          const found = { attack: my.attack?.code ?? null, cards: (my.found ?? []).filter((f) => f.kind !== 'attack'), ruledOut: my.ruledOut ?? [] };
           const fits = (my.pool ?? []).filter((id) => matchesEvidence(MONSTER_BY_ID[id], found));
           if (fits.length === 1 && !named.has(fits[0])) { named.add(fits[0]); return { type: 'name', monster: fits[0], seat: state.cur }; }
           const late = state.round >= state.config.turnsToMidnight - 1;

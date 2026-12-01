@@ -769,9 +769,6 @@ body.playing .fps { bottom: calc(var(--dock-h) + 8px); }
 }
 .card-back:active { transform: scale(0.96); }
 .card-back.gone { visibility: hidden; }
-.card-back.peeked { font-size: 11px; line-height: 1.15; padding: 4px; color: #ffe7b0; outline: 2px solid #1d6f75; }
-.card-back.peeked small { display: block; }
-.reveal-peek { color: #7fd0d6; }
 
 /* The journal (Casebook + Field Guide). */
 .journal { width: min(520px, 100%); padding: 14px; display: grid; gap: 10px;
@@ -1943,3 +1940,12 @@ body:has(#roundSummary:not([hidden])) .found-toast { bottom: calc(env(safe-area-
   .chv-stage { height: 210px; }
   .chv-stats li { grid-template-columns: 112px 1fr 28px; }
 }
+
+/* Hand over (play/panels.js handOverHTML) */
+.hand-over { margin: 10px 2px 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.03); }
+.hand-over summary { cursor: pointer; font-weight: 600; }
+.ho-note { margin: 4px 0 6px; font-size: 12px; color: var(--muted); }
+.ho-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0; border-top: 1px solid var(--line); }
+.ho-row > span:first-child { flex: 1 1 120px; display: inline-flex; align-items: center; gap: 4px; }
+.ho-row button { min-height: 32px; padding: 2px 10px; display: inline-flex; align-items: center; gap: 5px; }
+.ho-row .chip { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }

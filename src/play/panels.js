@@ -216,17 +216,12 @@ export function renderRevealSheet() {
   $('#revealTitle').textContent = at !== undefined && grid.cells[at]?.marker === 'research' ? 'Research: reveal a piece of evidence' : 'Evidence found';
   $('#revealSub').innerHTML = `<b style="color:${cur.colour}">${cur.name}</b>: choose 1 of ${left} face-down cards to turn over`;
   const host = $('#revealCards');
-  // Sleuthing S / SS: the cards this player peeked at show what they are (only to them).
-  const peek = s.mystery?.pendingReveal?.peek ?? [];
-  if (peek.length) $('#revealSub').innerHTML += ` <span class="reveal-peek">(you peeked at ${peek.length})</span>`;
-  const key = deck.map((c) => (c ? 1 : 0)).join('') + peek.map((p) => p.index).join(',');
+  const key = deck.map((c) => (c ? 1 : 0)).join('');
   if (host.dataset.key === key) return;
   host.dataset.key = key;
   let n = 0;
   host.innerHTML = deck.map((c, i) => (c ? '<span class="card-back gone"></span>'
-    : peek.some((p) => p.index === i)
-      ? `<button type="button" class="card-back peeked" data-card="${i}" aria-label="Face-down evidence card ${++n}, you peeked: ${esc(evidenceLabel(peek.find((p) => p.index === i).kind, peek.find((p) => p.index === i).code))}"><small>${esc(evidenceLabel(peek.find((p) => p.index === i).kind, peek.find((p) => p.index === i).code))}</small></button>`
-      : `<button type="button" class="card-back" data-card="${i}" aria-label="Face-down evidence card ${++n}">?</button>`)).join('');
+    : `<button type="button" class="card-back" data-card="${i}" aria-label="Face-down evidence card ${++n}">?</button>`)).join('');
   host.querySelectorAll('[data-card]').forEach((b) => b.addEventListener('click', () => play.revealCard(Number(b.dataset.card))));
 }
 
@@ -452,7 +447,7 @@ export function hideCard() {
 // What's been found, in the shape matchesEvidence wants.
 export function currentFound() {
   const my = play.state.mystery;
-  return { attack: my?.attack?.code ?? null, cards: (my?.found ?? []).filter((f) => f.kind !== 'attack') };
+  return { attack: my?.attack?.code ?? null, cards: (my?.found ?? []).filter((f) => f.kind !== 'attack'), ruledOut: my?.ruledOut ?? [] };
 }
 export function markCaseNew() { $('#caseBadge').hidden = !$('#casebook').hidden ? true : false; }
 export function openCasebook(tab) {
@@ -786,6 +781,30 @@ export function wireObolcraft(body, pl) {
     play.craft(craftUI.recipe, [...craftUI.pay], craftUI.target ?? undefined);
   });
 }
+// Hand over: on your turn, one Equipment card or one Obol a turn to a teammate on your space
+// (rules.js 'give'). `kind`: 'equipment' (the Skills tab) or 'obol' (the Obolcraft tab).
+function handOverHTML(pl, kind) {
+  const s = play.session.state;
+  if (pl.seat !== s.cur || !['idle', 'slotting', 'choosing', 'asking'].includes(s.phase)) return '';
+  const mates = s.players.filter((p) => p !== pl && !p.dead && !p.escaped && p.pos === pl.pos);
+  const list = kind === 'equipment' ? pl.inventory.equipment : pl.inventory.obolcraft;
+  if (!mates.length || !list.length) return '';
+  const used = s.handedOver === `${s.round}:${s.cur}`;
+  const rows = list.map((x, i) => {
+    const name = kind === 'equipment' ? esc(EQUIPMENT_BY_ID[x.id]?.name ?? x.label ?? 'Item') : `${obolHTML(x.type)} ${esc(OBOLS[x.type]?.label ?? x.type)}`;
+    return `<div class="ho-row"><span>${name}</span>${mates.map((m) =>
+      `<button type="button" data-give='${JSON.stringify({ [kind === 'equipment' ? 'item' : 'obol']: i, to: m.seat })}' ${used ? 'disabled' : ''}>` +
+      `→ <span class="chip" style="background:${m.colour}"></span>${esc(m.name)}</button>`).join('')}</div>`;
+  }).join('');
+  return `<details class="hand-over"${used ? '' : ' open'}><summary>Hand over${used ? ' (done this turn)' : ` to ${mates.map((m) => esc(m.name)).join(' or ')}`}</summary>` +
+    `<p class="ho-note">Once a turn, free: one ${kind === 'equipment' ? 'card' : 'Obol'} to a teammate on your space.</p>${rows}</details>`;
+}
+function wireHandOver(body) {
+  body.querySelectorAll('[data-give]').forEach((b) => { b.onclick = () => {
+    const r = play.session.dispatch({ type: 'give', ...JSON.parse(b.dataset.give), seat: play.session.state.cur });
+    if (!r.ok) b.textContent = r.error; else renderInventory();
+  }; });
+}
 // The Skills sheet: a player's Equipment skills and their Obolcraft, in tabs.
 const SKILL_TABS = { skills: 'Skills', obolcraft: 'Obolcraft' };
 export function renderInventory() {
@@ -813,8 +832,9 @@ export function renderInventory() {
 function renderInventoryTab(s, pl, body) {
   const items = pl.inventory.equipment;
   if (inv.tab === 'obolcraft') {
-    body.innerHTML = obolcraftHTML(pl);
+    body.innerHTML = obolcraftHTML(pl) + handOverHTML(pl, 'obol');
     wireObolcraft(body, pl);
+    wireHandOver(body);
     return;
   }
   const mine = inv.player === s.cur && ['idle', 'slotting', 'choosing', 'asking'].includes(s.phase); // before rolling or at any stop
@@ -827,15 +847,16 @@ function renderInventoryTab(s, pl, body) {
     `<button type="button" data-view="ready" class="${inv.view === 'ready' ? 'on' : ''}">Ready first</button>` +
     `<button type="button" data-view="items" class="${inv.view === 'items' ? 'on' : ''}">By item</button></div>`;
   // (Weakness discards in both views: they used to show only in By item.)
-  if (inv.view === 'ready') body.innerHTML = viewSeg + (mine ? discardHTML(pl) : '') + readySkillsHTML(pl);
+  if (inv.view === 'ready') body.innerHTML = viewSeg + (mine ? discardHTML(pl) : '') + readySkillsHTML(pl) + handOverHTML(pl, 'equipment');
   else {
     const status = statusByKey(pl);
     body.innerHTML = viewSeg + `<div class="eq-list">${items.map((e, i) => {
       const card = EQUIPMENT_BY_ID[e.id];
       return `<div class="eq-card rar"${rarStyle(card)}><b>${esc(e.label ?? card?.name ?? 'Item')}</b>${card ? abilitiesHTML(card, mine ? { item: e, i, status } : null) : ''}` +
         `${e.from ? `<small class="eq-from">From ${esc(e.from)}</small>` : ''}</div>`;
-    }).join('')}${cosor ? `<div class="eq-card"><b>Blessed Cosor</b>${abilitiesHTML(COSOR_CARD, mine ? { item: { spent: [] }, i: 'cosor', status } : null)}<small class="eq-from">The Strigoi’s bane: sharpened and blessed</small></div>` : ''}</div>` + (mine ? discardHTML(pl) : '') + (mine ? '' : `<p class="inv-empty" style="padding:8px 4px">${inv.player === s.cur ? 'Equipment can be used during your turn: roll first if a skill needs dice.' : 'Only usable on this investigator’s own turn.'}</p>`);
+    }).join('')}${cosor ? `<div class="eq-card"><b>Blessed Cosor</b>${abilitiesHTML(COSOR_CARD, mine ? { item: { spent: [] }, i: 'cosor', status } : null)}<small class="eq-from">The Strigoi’s bane: sharpened and blessed</small></div>` : ''}</div>` + (mine ? discardHTML(pl) : '') + (mine ? '' : `<p class="inv-empty" style="padding:8px 4px">${inv.player === s.cur ? 'Equipment can be used during your turn: roll first if a skill needs dice.' : 'Only usable on this investigator’s own turn.'}</p>`) + handOverHTML(pl, 'equipment');
   }
+  wireHandOver(body);
   body.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => {
     inv.view = b.dataset.view;
     try { localStorage.setItem('minty-pickle.skillsView', inv.view); } catch { /* ignore */ }

@@ -342,7 +342,7 @@ function scout(state, action, events) {
 // equipment and Obolcraft.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -548,6 +548,39 @@ function applyActionNow(state, board, action) {
       }
       state.phase = 'moving';
       advance(state, board, events);
+      break;
+    }
+    case 'give': {
+      // Hand over: on your turn, give one Equipment card or one Obol to a teammate on your space. Free,
+      // once a turn. (A card keeps its state: used up, reloading...)
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      const to = state.players[action.to | 0];
+      if (!to || to === pl) return fail('choose a teammate');
+      if (to.dead || to.escaped) return fail(`${to.name} can't take it`);
+      if (to.pos !== pl.pos) return fail(`${to.name} isn't on your space`);
+      const turnKey = `${state.round}:${state.cur}`;
+      if (state.handedOver === turnKey) return fail('you have already handed something over this turn');
+      let what;
+      if (action.item !== undefined) {
+        const k = action.item | 0;
+        const item = pl.inventory.equipment[k];
+        if (!item) return fail('no such equipment');
+        pl.inventory.equipment.splice(k, 1);
+        to.inventory.equipment.push(item);
+        what = EQUIPMENT_BY_ID[item.id]?.name ?? item.label ?? 'equipment';
+      } else if (action.obol !== undefined) {
+        const k = action.obol | 0;
+        const o = pl.inventory.obolcraft[k];
+        if (!o) return fail('no such Obol');
+        pl.inventory.obolcraft.splice(k, 1);
+        to.inventory.obolcraft.push(o);
+        what = `an ${OBOLS[o.type]?.label ?? o.type} Obol`;
+      } else return fail('choose something to hand over');
+      state.handedOver = turnKey;
+      log(state, `${who(state)} hands ${what} to ${to.name}.`);
+      events.push({ type: 'handOver', seat: pl.seat, to: to.seat, item: action.item ?? null, obol: action.obol ?? null });
+      restop(state, board, events);
       break;
     }
     case 'keepObols': {
