@@ -4,11 +4,14 @@
 //   {
 //     "investigators": { "mikey": { "name": "Mikey", "file": "investigators/grunge.glb" } },
 //     "seats": ["mikey", null, null, null],
-//     "monsters": { "werewolf": "monsters/werewolf.glb" }
+//     "monsters": { "werewolf": "monsters/werewolf.glb" },
+//     "props": { "coffin": "props/coffin.glb" }
 //   }
 // `investigators`: each character by id, with its name and file (or just the file). `seats`: who
 // each player is (P1, P2...); a seat with null, or past the end of the list, keeps the code-built
-// figure. Only characters given a seat are loaded. (The older one-model form,
+// figure. Only characters given a seat are loaded. `props`: static models (the Strigoi's coffin), fetched
+// when first wanted (want('prop:coffin')); prop(id) dresses a copy. With `lazyMonsters`, monsters too are
+// fetched only when wanted (want(id)): a game needs one monster, not the whole roster. (The older one-model form,
 // "investigator": "file.glb", still works: every seat gets it.)
 // Each .glb holds `rig` (with `stride`, `stride_run` and `events` as extras), a skinned `body`, an
 // optional `shadow` stand-in, and one animation per clip. Meshes are Meshopt-compressed. `body` is
@@ -104,7 +107,7 @@ export function base64Buffer(b64) {
   return out.buffer;
 }
 
-export function createCharacters({ terrainify = () => {}, base = import.meta.env?.BASE_URL ?? './', fetchFn = globalThis.fetch } = {}) {
+export function createCharacters({ terrainify = () => {}, base = import.meta.env?.BASE_URL ?? './', fetchFn = globalThis.fetch, lazyMonsters = false } = {}) {
   const templates = new Map();   // key ('investigator' or a monster id) -> { scene, animations }
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -116,11 +119,13 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   // A textured figure: its colour texture, times its vertex colours when it has them (so a shared
   // texture can be tinted per figure). One material per texture, shared by every copy.
   const texMats = new Map();
-  const texMat = (map, vertexColors) => {
-    const key = `${map.uuid}|${vertexColors}`;
+  // `tint` (a THREE.Color, or null) multiplies it again: one pack member a shade darker or redder.
+  const texMat = (map, vertexColors, tint = null) => {
+    const key = `${map.uuid}|${vertexColors}|${tint ? tint.getHexString() : ''}`;
     if (!texMats.has(key)) {
       map.colorSpace = THREE.SRGBColorSpace;
       const mat = new THREE.MeshLambertMaterial({ map, vertexColors });
+      if (tint) mat.color.copy(tint);
       terrainify(mat, { bridge: true });
       texMats.set(key, mat);
     }
@@ -139,6 +144,17 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   // Who each seat is (from the manifest): { bySeat: [id|null...], names: { id: name }, files: { id: file } }.
   const seats = { bySeat: [], names: {}, files: {} };
   let loading = null;
+  const listed = new Map();      // key -> file: in the manifest, fetched only when wanted
+  const pending = new Map();     // key -> Promise<bool>
+  async function fetchModel(key, file) {
+    try {
+      // A .json file is a model wrapped as { "glb": base64 } (hosts that won't serve .glb).
+      const gltf = file.endsWith('.json')
+        ? await loader.parseAsync(base64Buffer((await (await fetchFn(url(file))).json()).glb), '')
+        : await loader.loadAsync(url(file));
+      templates.set(key, { scene: gltf.scene, animations: gltf.animations });
+    } catch (err) { console.warn(`Model ${file} didn't load; keeping the built-in figure.`, err); }
+  }
   function load() {
     loading ??= (async () => {
       let manifest;
@@ -151,19 +167,25 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
       const plan = seatPlan(manifest);
       Object.assign(seats, plan);
       for (const [id, file] of Object.entries(plan.files)) wanted.push([`inv:${id}`, file]);
-      for (const [id, file] of Object.entries(manifest.monsters ?? {})) if (file) wanted.push([id, file]);
-      await Promise.all(wanted.map(async ([key, file]) => {
-        try {
-          // A .json file is a model wrapped as { "glb": base64 } (hosts that won't serve .glb).
-          const gltf = file.endsWith('.json')
-            ? await loader.parseAsync(base64Buffer((await (await fetchFn(url(file))).json()).glb), '')
-            : await loader.loadAsync(url(file));
-          templates.set(key, { scene: gltf.scene, animations: gltf.animations });
-        } catch (err) { console.warn(`Model ${file} didn't load; keeping the built-in figure.`, err); }
-      }));
+      for (const [id, file] of Object.entries(manifest.monsters ?? {})) {
+        if (file) { if (lazyMonsters) listed.set(id, file); else wanted.push([id, file]); }
+      }
+      for (const [id, file] of Object.entries(manifest.props ?? {})) if (file) listed.set(`prop:${id}`, file);
+      await Promise.all(wanted.map(([key, file]) => fetchModel(key, file)));
       return templates;
     })();
     return loading;
+  }
+
+  // Fetch a model the manifest lists but load() left for later (a monster, a prop). Resolves true once
+  // make(key) / prop(id) can use it, false when there's none (or it didn't load).
+  async function want(key) {
+    await load();
+    if (templates.has(key)) return true;
+    const file = listed.get(key);
+    if (!file) return false;
+    if (!pending.has(key)) pending.set(key, fetchModel(key, file).then(() => templates.has(key)));
+    return pending.get(key);
   }
 
   // A model from bytes (tests, or a file dropped in later): same as a manifest entry.
@@ -175,12 +197,42 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   // A Character for `key`, or null. A model whose Idle and Walk don't move (placeholder clips
   // that hold the rest pose) isn't used: the game keeps its code-built figure, which at least
   // jogs. `keepStatic` uses it anyway, still clips (for tests and checking a rig).
-  function make(key, { keepStatic = false } = {}) {
+  // `tint`: a colour multiplying its texture (pack members told apart).
+  function make(key, { keepStatic = false, tint = null } = {}) {
     const t = templates.get(key);
     if (!t) return null;
-    const ch = new Character(t, { bodyMat, depthMat, hiddenMat, glowMat, texMat }, { keepStatic });
+    const ch = new Character(t, mats, { keepStatic, tint: tint ? new THREE.Color(tint) : null });
     if (!ch.usable) { ch.dispose(); return null; }
     return ch;
+  }
+  const mats = { bodyMat, depthMat, hiddenMat, glowMat, texMat };
+
+  // A pack of `count` copies of one model (the Hellhounds), each its own size and shade, spread round
+  // the cell (radius in metres). Behaves as one Character: the game moves the pack, they all act.
+  function makePack(key, count, { radius = 1.9, scales = PACK_SCALES, tints = PACK_TINTS } = {}) {
+    const members = [];
+    for (let k = 0; k < Math.max(1, count); k++) {
+      const ch = make(key, { tint: tints[k % tints.length] });
+      if (!ch) break;
+      const a = (k / count) * Math.PI * 2 + 0.6, r = count > 1 ? radius : 0;
+      ch.root.position.set(m(Math.cos(a) * r), 0, m(Math.sin(a) * r));
+      ch.root.rotation.y = 0.35 * Math.sin(k * 2.3);
+      ch.root.scale.setScalar(scales[k % scales.length]);
+      ch.mixer.update(k * 0.37);              // out of step with one another
+      members.push(ch);
+    }
+    return members.length ? new Pack(members) : null;
+  }
+
+  // A static model from the manifest's props (want(`prop:${id}`) first), dressed like the figures: its
+  // texture lit as theirs, its `shadow` stand-in casting unseen. null when it isn't loaded.
+  function prop(id) {
+    const t = templates.get(`prop:${id}`);
+    if (!t) return null;
+    const model = cloneSkinned(t.scene);
+    model.scale.setScalar(m(1));
+    dress(model, mats);
+    return model;
   }
 
   // The character playing seat k (a Character), or null: that player keeps the code-built figure.
@@ -188,14 +240,73 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
     const id = seats.bySeat[k];
     return id ? make(`inv:${id}`) : null;
   }
-  return { load, fromBuffer, make, forSeat, templateOf: (key) => templates.get(key), seatName: (k) => seats.names[seats.bySeat[k]] ?? null, has: (key) => templates.has(key) };
+  return { load, want, fromBuffer, make, makePack, prop, forSeat, templateOf: (key) => templates.get(key), seatName: (k) => seats.names[seats.bySeat[k]] ?? null, has: (key) => templates.has(key) };
+}
+
+// The game's materials on a loaded model: glow for emissive parts, the texture (times the vertex colours, and
+// `tint`) for textured ones, vertex colours otherwise; a `shadow` stand-in casts unseen in their place.
+function dress(model, mats, tint = null) {
+  let shadow = null;
+  const meshes = [];
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.raycast = () => {};
+    o.frustumCulled = false;              // skinned bounds don't follow the pose
+    if (o.name === 'shadow' || o.parent?.name === 'shadow') shadow = o; else meshes.push(o);
+  });
+  for (const o of meshes) {
+    const e = o.material?.emissive;
+    const map = o.material?.map ?? null;   // a small colour texture (docs/CHARACTER_RIGS.md), if the model has one
+    o.material = e && (e.r + e.g + e.b) > 0 ? mats.glowMat(e)
+      : map ? mats.texMat(map, !!o.geometry.attributes.color, tint)
+        : mats.bodyMat;
+    o.castShadow = !shadow;
+    o.customDepthMaterial = mats.depthMat;
+  }
+  if (shadow) {
+    shadow.material = mats.hiddenMat;
+    shadow.castShadow = true;
+    shadow.customDepthMaterial = mats.depthMat;
+  }
+}
+
+// Pack members: each a little bigger or smaller, a little redder or sootier than the model.
+const PACK_SCALES = [1.0, 0.9, 1.1, 0.95];
+const PACK_TINTS = ['#ffffff', '#d8ccc4', '#ffd6c0', '#b8b0ac'];
+
+// Several Characters acting as one (makePack): played, hit and moved together.
+export class Pack {
+  constructor(members) {
+    this.members = members;
+    this.root = new THREE.Group();
+    this.body = new THREE.Group();
+    this.root.add(this.body);
+    for (const ch of members) this.body.add(ch.root);
+    this.root.userData.character = this;
+    this.root.userData.body = this.body;
+    this.usable = true;
+    const lead = members[0];
+    Object.assign(this, { stride: lead.stride, strideRun: lead.strideRun, events: lead.events, actions: lead.actions, sockets: lead.sockets });
+  }
+  get dead() { return this.members.every((ch) => ch.dead); }
+  has(name) { return this.members[0].has(name); }
+  socket(name) { return this.members[0].socket(name); }
+  // The lead's onHit only (one strike, however many jaws).
+  play(name, opts = {}) { return Math.max(0, ...this.members.map((ch, k) => ch.play(name, k ? {} : opts))); }
+  hit() { return this.play('Hit'); }
+  die() { return this.play('Death'); }
+  revive() { for (const ch of this.members) ch.revive(); }
+  busy() { return this.members.some((ch) => ch.busy()); }
+  aim(yaw, pitch) { for (const ch of this.members) ch.aim(yaw, pitch); }
+  update(dt, opts) { for (const ch of this.members) ch.update(dt, opts); }
+  dispose() { for (const ch of this.members) ch.dispose(); }
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _axis = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class Character {
-  constructor({ scene, animations }, mats, { keepStatic = false } = {}) {
+  constructor({ scene, animations }, mats, { keepStatic = false, tint = null } = {}) {
     this.root = new THREE.Group();          // the game places and turns this
     this.body = new THREE.Group();          // the game may nudge this (a lunge)
     this.model = cloneSkinned(scene);
@@ -208,29 +319,8 @@ export class Character {
     const rig = this.model.getObjectByName('rig');
     Object.assign(this, readExtras(rig?.userData));
     this.sockets = {};
-    let shadow = null;
-    const meshes = [];
-    this.model.traverse((o) => {
-      if (o.isBone && o.name.startsWith('socket_')) this.sockets[o.name] = o;
-      if (!o.isMesh) return;
-      o.raycast = () => {};
-      o.frustumCulled = false;              // skinned bounds don't follow the pose
-      if (o.name === 'shadow' || o.parent?.name === 'shadow') shadow = o; else meshes.push(o);
-    });
-    for (const o of meshes) {
-      const e = o.material?.emissive;
-      const map = o.material?.map ?? null;   // a small colour texture (docs/CHARACTER_RIGS.md), if the model has one
-      o.material = e && (e.r + e.g + e.b) > 0 ? mats.glowMat(e)
-        : map ? mats.texMat(map, !!o.geometry.attributes.color)
-          : mats.bodyMat;
-      o.castShadow = !shadow;
-      o.customDepthMaterial = mats.depthMat;
-    }
-    if (shadow) {
-      shadow.material = mats.hiddenMat;
-      shadow.castShadow = true;
-      shadow.customDepthMaterial = mats.depthMat;
-    }
+    this.model.traverse((o) => { if (o.isBone && o.name.startsWith('socket_')) this.sockets[o.name] = o; });
+    dress(this.model, mats, tint);
 
     this.mixer = new THREE.AnimationMixer(this.model);
     this.actions = {};

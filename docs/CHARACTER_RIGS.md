@@ -390,10 +390,13 @@ The rest of the roster (2026-12-01) is built on `tools/blender/monster_kit.py` (
 lofted torsos, limb tubes, heads with jaws, glowing eyes, skirts and robes, cloth strips, held objects modelled
 in the hand's posed frame) and `tools/blender/make_monster_anims.py` (clip families: humanoid, beast, hound,
 floater, crab, vortex, pod). Every one has a 512 px painted texture, a shadow stand-in and its card abilities
-as clips; all load through `src/render/characters.js`. **Not yet in the manifest**: the game side switches them
-on (and makes the Hellhound pack, and places the Strigoi's coffin: `public/models/props/coffin.glb`, 2.1 m,
-head end +X; put it at the Strigoi's position with its head end towards the Strigoi's back and `Coffin_Rest`
-lies in it).
+as clips; all load through `src/render/characters.js`. **In the game** (2026-12-01): all are in
+`public/models/manifest.json`, and the game fetches only the monster on the board, when it appears (the
+code-built figure stands in for the moment it takes). The Hellhounds are one model made into a pack (one hound
+per action die, each its own size and shade: `makePack`). The Strigoi climbs out of its coffin
+(`props/coffin.glb`, the manifest's `props`) where it first appears, and the coffin stays there. The Shadow
+People have no figure on the board: three of their silhouettes rise round the player they strike (and round the
+Strigoi's victim when it reaches from afar).
 
 ## Open questions
 - Weapons in hand: model the held item per Equipment card (44 cards; many could share a model), or a few
