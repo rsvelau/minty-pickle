@@ -41,6 +41,19 @@ export const statMod = (character, statId) => (character ? GRADE_MOD[character.s
 // A badged number: max(1, printed + modifier × badges).
 export const badged = (printed, mod, badges = 1) => Math.max(1, printed + mod * badges);
 
+// Power Level: a character's score from their stats (each grade worth its points, E 0 … SS 6), their
+// synergies and their quirks (both to come: 0 for now). The score sets their overall rating, E to SS: the
+// score ÷ 7 (one stat's worth), rounded; 7 points is D (Mikey, Dylan, Monica and Susan). The rating sets their
+// Luck: how many times a game they may nudge a die by 1 (stats.js).
+export const LUCK_BY_RATING = { E: 0, D: 1, C: 2, B: 3, A: 4, S: 5, SS: 6 };
+export function powerLevel(c) {
+  const stats = STATS.reduce((s, st) => s + Math.max(0, GRADES.indexOf(c?.stats?.[st.id] ?? 'E')), 0);
+  const synergies = 0, quirks = 0;   // not designed into the game yet
+  const score = stats + synergies + quirks;
+  const rating = GRADES[Math.max(0, Math.min(GRADES.length - 1, Math.round(score / STATS.length)))];
+  return { score, parts: { stats, synergies, quirks }, rating, luck: LUCK_BY_RATING[rating] };
+}
+
 // A grade as a number (E 0 ... SS 6), and back.
 export const gradeValue = (g) => GRADES.indexOf(g);
 export const gradeOf = (v) => GRADES[Math.max(0, Math.min(GRADES.length - 1, Math.round(v)))];

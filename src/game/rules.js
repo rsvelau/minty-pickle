@@ -22,7 +22,7 @@ import { MONSTERS, spawnMonsters, monstersAct, farthestFromPlayers } from './mon
 import { turnLimits, injuries, applyDamage, sacrificeCarrier, killPlayer, dropCarried } from './combat.js';
 import { answer as answerReaction } from './reactions.js';
 import { lookAround, teamLooks } from './sight.js';
-import { speedSteps, gradeIn, sightRange, obolDraw, evidenceSkill } from './stats.js';
+import { speedSteps, gradeIn, sightRange, obolDraw, evidenceSkill, luckLeft, luckPerGame } from './stats.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { objectiveLive, knownMonster } from './objectives/scripts.js';
 import { onSiteEnter, crossingBlocked, suffocate, relightHere, memorialPass, relightForObol, canRelightAtMemorial, destroyAnchor, holdRound, pickUpHere, itemLabel } from './objectives/verbs.js';
@@ -135,6 +135,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   defenseSlots: 1,       // Defense slots (+1 when the turn starts in light)
   monsterPick: 'random', // or a monster id: always fight that one (testing)
   deckCounts: Object.freeze({}), // cards in the game: changes from 1 copy each (decks.js)
+  luck: true,            // Luck: each investigator may nudge a die ±1 a few times a game (their rating: stats.js)
   stats: true,           // Character stats change badged numbers and mat rules (false: everyone plays as grade B)
   scouting: true,        // a Scouting phase before the first turn (newGame with setup.scout)
   bots: 3,               // how many of the seats bots play (the last ones: play/bots.js, game/bot.js)
@@ -342,7 +343,7 @@ function scout(state, action, events) {
 // equipment and Obolcraft.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -753,6 +754,25 @@ function applyActionNow(state, board, action) {
       log(state, `${who(state)} forces the blocked ${door.side} door with a 6: it's broken open for good.`);
       events.push({ type: 'doors', edge: door.edge, change: 'breach' });
       restop(state, board, events);
+      break;
+    }
+    case 'luck': {
+      // Luck: on your turn, nudge one of your rolled dice up or down by 1 (1 to 6). Spends one of the
+      // game's Luck (stats.js luckPerGame); the die really changes, for anything it's used for.
+      if (!STOPPED.includes(state.phase)) return fail('roll first');
+      const pl = curPlayer(state);
+      if (luckLeft(state, pl) <= 0) return fail(luckPerGame(state, pl) ? 'no Luck left this game' : `${pl.name} has no Luck`);
+      const d = state.pool[action.die | 0];
+      if (!d || d.spent) return fail('choose a die you haven’t used');
+      const dir = action.dir < 0 ? -1 : 1;
+      const v = d.v + dir;
+      if (v < 1 || v > 6) return fail(dir > 0 ? 'it can’t go above 6' : 'it can’t go below 1');
+      const was = d.v;
+      d.v = v;
+      pl.luckUsed = (pl.luckUsed ?? 0) + 1;
+      syncDefense(state);
+      log(state, `${who(state)} uses Luck: ${was} → ${v} (${luckLeft(state, pl)} left this game).`);
+      events.push({ type: 'luck', seat: pl.seat, die: action.die | 0, from: was, to: v });
       break;
     }
     case 'setDie': {

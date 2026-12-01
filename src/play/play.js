@@ -1621,6 +1621,7 @@ export function createPlay({
   function strike(die) { const s = g(); return s ? session.dispatch({ type: 'strike', die, seat: s.cur }) : { ok: false }; }
   // Lucky: set a die's value.
   function setDie(n, v) { return act({ type: 'setDie', die: n, v }); }
+  function luck(n, dir) { return act({ type: 'luck', die: n, dir }); }
   function revealCard(n) { return act({ type: 'reveal', card: n }); }
   function nameMonster(id) { return act({ type: 'name', monster: id }); }
   // Pips on dice slotted into Movement but not yet moved.
@@ -2080,7 +2081,7 @@ export function createPlay({
     invalidate: () => { stale = true; },
     fx: cfx,   // combat effects (combatFx.js), for checking them
     state, session, board, roll, reset, setStartMode, saveState, loadState, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
-    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, rollWhite, busy, holdCamera, focusOn, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, react, strike, scout,
+    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, rollWhite, busy, holdCamera, focusOn, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
     midnight: () => (g() ? isMidnight(g()) : false),

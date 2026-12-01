@@ -13,6 +13,7 @@ import { openCrate, renderCrate, craftUI, dmgIcon, hitText, injuryPips, markCase
 import { objectiveLive } from '../game/objectives/scripts.js';
 import { memorialsLive, memorialCells } from '../game/objectives/verbs.js';
 import { feedUpdate, feedReset } from './feed.js';
+import { luckLeft } from '../game/stats.js';
 import { initBots, botUpdate, botsReset, botActing } from './bots.js';
 import { initBotWatch, watchUpdate, watchReset } from './botWatch.js';
 import { describeItem, itemIcon } from '../game/objectives/verbs.js';
@@ -364,6 +365,21 @@ export function renderTray() {
     // Sprained: a black die sits out, disabled.
     Array.from({ length: rolling ? 0 : s.disabledDice }, () => '<span class="tdie disabled" title="Sprained: one black die is disabled">✕</span>').join('');
   [...$('#trayPool').querySelectorAll('button.tdie')].forEach((b, n) => { b.onclick = () => play.toggleSlot(n, trayTarget); });
+  // Luck (stats.js): a few times a game, tap a die, then ▲ or ▼ to nudge it by 1.
+  const full = play.session.state;
+  const left = full && !rolling ? luckLeft(full, full.players[full.cur]) : 0;
+  const luckDice = left ? s.pool.map((d, n) => ({ d, n })).filter(({ d }) => !d.spent) : [];
+  if (!luckDice.some(({ n }) => n === luckPick)) luckPick = -1;
+  $('#trayLuckRow').hidden = !luckDice.length;
+  $('#trayLuckLeft').textContent = left ? `${left}` : '';
+  $('#trayLuckLeft').title = `${left} Luck left this game: nudge a die up or down by 1`;
+  const pv = luckPick >= 0 ? s.pool[luckPick].v : 0;
+  $('#trayLuck').innerHTML = luckDice.map(({ d, n }) => `<button type="button" class="lucky-die${n === luckPick ? ' on' : ''}" data-ln="${n}" aria-label="Luck on the ${d.v}">${d.v}</button>`).join('') +
+    (luckPick >= 0 ? `<span class="lucky-to">→</span>` +
+      `<button type="button" class="lucky-v" data-dir="-1" ${pv <= 1 ? 'disabled' : ''} aria-label="Down to ${pv - 1}">▼ ${pv - 1}</button>` +
+      `<button type="button" class="lucky-v" data-dir="1" ${pv >= 6 ? 'disabled' : ''} aria-label="Up to ${pv + 1}">▲ ${pv + 1}</button>` : '');
+  $('#trayLuck').querySelectorAll('[data-ln]').forEach((b) => { b.onclick = () => { luckPick = Number(b.dataset.ln) === luckPick ? -1 : Number(b.dataset.ln); renderTray(); }; });
+  $('#trayLuck').querySelectorAll('[data-dir]').forEach((b) => { b.onclick = () => { play.luck(luckPick, Number(b.dataset.dir)); luckPick = -1; }; });
   // Lucky: pick a die, then its new value.
   const luckyDice = s.lucky && !rolling ? s.pool.map((d, n) => ({ d, n })).filter(({ d }) => !d.spent) : [];
   if (!luckyDice.some(({ n }) => n === luckyPick)) luckyPick = -1;
@@ -423,6 +439,7 @@ export function renderTray() {
 }
 export let trayTarget = 'move';
 let luckyPick = -1; // Lucky: the die being set
+let luckPick = -1;  // Luck: the die being nudged
 // The Defense total: what's left after this turn's attacks ("3/6" once
 // something has hit; equipment bonuses, Rushed and Doomed counted).
 export function defenseTotal(el, pl) {

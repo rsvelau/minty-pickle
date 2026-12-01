@@ -6,7 +6,7 @@
 // better and Speed C or better; and a search box finds names. Tap a row and the panel above shows them
 // in full: their figure turning on a stand (when they have a model) and a bar per stat.
 // The data is game/cards/characters.js.
-import { CHARACTERS, STATS, GRADES, GRADE_COLOURS, gradeValue, overallGrade, overallValue, bestStats } from '../game/cards/characters.js';
+import { CHARACTERS, STATS, GRADES, GRADE_COLOURS, gradeValue, bestStats, powerLevel } from '../game/cards/characters.js';
 import { showCharacter } from '../render/characterPreview.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -17,17 +17,17 @@ const ui = { pick: null, sort: 'name', dir: 1, query: '', min: {} };   // min: c
 // The columns: name, overall, then each stat.
 const COLS = [
   { id: 'name', label: 'Name', short: 'Name' },
-  { id: 'overall', label: 'Overall', short: 'All' },
+  { id: 'overall', label: 'Power rating', short: 'Pwr' },
   ...STATS.map((s) => ({ id: s.id, label: s.label, short: s.label.slice(0, 3), icon: s.icon })),
 ];
-const valueOf = (c, col) => (col === 'overall' ? overallValue(c) : gradeValue(c.stats[col]));
+const valueOf = (c, col) => (col === 'overall' ? powerLevel(c).score : gradeValue(c.stats[col]));
 function rows() {
   const q = ui.query.trim().toLowerCase();
   const list = CHARACTERS.filter((c) => (!q || c.name.toLowerCase().includes(q))
-    && Object.entries(ui.min).every(([col, v]) => v == null || (col === 'overall' ? gradeValue(overallGrade(c)) : valueOf(c, col)) >= v));
+    && Object.entries(ui.min).every(([col, v]) => v == null || (col === 'overall' ? gradeValue(powerLevel(c).rating) : valueOf(c, col)) >= v));
   const byName = (a, b) => a.name.localeCompare(b.name);
   if (ui.sort === 'name') return list.sort((a, b) => ui.dir * byName(a, b));
-  return list.sort((a, b) => ui.dir * (valueOf(b, ui.sort) - valueOf(a, ui.sort)) || overallValue(b) - overallValue(a) || byName(a, b));
+  return list.sort((a, b) => ui.dir * (valueOf(b, ui.sort) - valueOf(a, ui.sort)) || powerLevel(b).score - powerLevel(a).score || byName(a, b));
 }
 
 export function characterViewerHTML() {
@@ -52,8 +52,8 @@ function detailHTML(c) {
   const best = new Set(bestStats(c).map((s) => s.id));
   return `<div class="chv-stage" id="chvStage"><span class="chv-stage-note" id="chvStageNote"></span></div>` +
     `<div class="chv-info">` +
-      `<div class="chv-head"><b class="chv-name">${esc(c.name)}</b>${gradeTag(overallGrade(c), 'big')}</div>` +
-      `<p class="chv-sub">Overall ${esc(overallGrade(c))} · best at ${bestStats(c).map((s) => esc(s.label)).join(' & ')}</p>` +
+      `<div class="chv-head"><b class="chv-name">${esc(c.name)}</b>${gradeTag(powerLevel(c).rating, 'big')}</div>` +
+      `<p class="chv-sub">Power ${esc(powerLevel(c).rating)} (${powerLevel(c).score} points) · Luck ${powerLevel(c).luck} a game · best at ${bestStats(c).map((s) => esc(s.label)).join(' & ')}</p>` +
       `<ul class="chv-stats">${STATS.map((s) => {
         const g = c.stats[s.id];
         const w = ((gradeValue(g) + 1) / GRADES.length) * 100;
@@ -93,7 +93,7 @@ export function wireCharacterViewer(el) {
     });
     el.querySelectorAll('#chvTable [data-min]').forEach((sel) => sel.classList.toggle('set', ui.min[sel.dataset.min] != null));
     body.innerHTML = list.length ? list.map((c) => `<tr data-id="${esc(c.id)}" class="${c.id === ui.pick ? 'picked' : ''}" tabindex="0">` +
-      `<th scope="row">${esc(c.name)}</th><td class="${ui.sort === 'overall' ? 'on' : ''}">${gradeTag(overallGrade(c))}</td>` +
+      `<th scope="row">${esc(c.name)}</th><td class="${ui.sort === 'overall' ? 'on' : ''}">${gradeTag(powerLevel(c).rating)}</td>` +
       `${STATS.map((s) => `<td class="${ui.sort === s.id ? 'on' : ''}">${gradeTag(c.stats[s.id])}</td>`).join('')}</tr>`).join('')
       : `<tr><td colspan="${COLS.length}" class="chv-none">No characters match.</td></tr>`;
     body.querySelectorAll('tr[data-id]').forEach((tr) => {

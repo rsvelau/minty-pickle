@@ -260,3 +260,12 @@ After phase 3, run `BOT=expert node tools/playtest.mjs 40 all 1,2,3,4` with the 
   the real one (`mystery.js` ruleOut, `state.mystery.ruledOut`). E still turns the card at random.
 - **Hand over (new):** on your turn, once a turn and free, give one Equipment card or one Obol to a
   teammate on your space (`rules.js` 'give'; Skills sheet → Hand over).
+- **Luck replaces the bend (§3, phase 4).** Every investigator may nudge one of their rolled dice up or down by 1
+  (within 1 to 6) a limited number of times a game, for anything: spells and other narrow requirements included,
+  and the die really changes (damage too). How many comes from the character's **Power Level**: a score from
+  their stats (each grade worth E 0 … SS 6 points), plus synergies and quirks (not designed yet: 0). The score ÷ 7,
+  rounded, is their overall rating, E to SS, and the rating gives Luck a game: E 0, D 1, C 2, B 3, A 4, S 5,
+  SS 6 (`cards/characters.js` powerLevel, `stats.js` luckPerGame). The current four are D (Susan 6 points, the
+  others 7): 1 Luck each. No character or Character stats off: no Luck; Game settings → Luck switches it off
+  (`config.luck`, the spec's `statBend`). The dice tray's Luck row: tap a die, then ▲ or ▼. The expert bot spends
+  Luck when one nudge lands an attack that gets 2+ damage through (or hits a weakness).

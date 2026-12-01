@@ -28,7 +28,7 @@ import { RANGE, cellRange, DEATHS_DOOR } from './cards/injuries.js';
 import { sixToSpend, memorialCells, wayOutOpen, graveOpen } from './objectives/verbs.js';
 import { matchesEvidence } from './mystery.js';
 import { toughnessOf, targetsFor, discardOptions, scaledFx } from './equipmentPlay.js';
-import { characterOf } from './stats.js';
+import { characterOf, luckLeft } from './stats.js';
 import { bestStats } from './cards/characters.js';
 import { markerKnown, sightOn } from './sight.js';
 import { wouldHit } from './monsterTurn.js';
@@ -469,6 +469,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           // At Death's Door with somewhere safe to run: only an attack that finishes the monster beats running.
           const best = bestAttack(pl, ready, safeSpots(pl).length > 0);
           if (best) return best;
+          // Nothing lands as rolled: a die nudged by Luck might make one (then it's found next time round).
+          const lucky = luckNudge(pl);
+          if (lucky) return lucky;
           const heal = injured && ready.find((e) => { const fx = (e.a ?? e.card.abilities[e.ability]).fx ?? {}; return (fx.heal && Object.keys(fx.heal).some((k) => (pl.injuries?.[k] ?? 0) > 0)) || fx.healAround; });
           if (heal) return heal.action;
         } else {
@@ -608,6 +611,40 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       if (onlyKills && !(m.hp !== null && through >= m.hp)) continue;
       if (score > 0 && (!best || score > best.score)) best = { score, action };
     }
+    return best?.action ?? null;
+  }
+  // Luck (stats.js): the best attack a single ±1 on one free die would make possible, if it gets real damage
+  // through (2+) or hits a weakness. Returns the 'luck' action, or null.
+  function luckNudge(pl) {
+    if (!expert || luckLeft(state, pl) <= 0) return null;
+    const free = state.pool.map((d, n) => ({ v: d.v, n })).filter((d) => !state.pool[d.n].spent && !state.slots.includes(d.n) && !state.defSlots.includes(d.n));
+    if (!free.length) return null;
+    const combos = (k, from = 0) => (k === 0 ? [[]] : free.slice(from).flatMap((d, j) => combos(k - 1, from + j + 1).map((c) => [d, ...c])));
+    let best = null;
+    pl.inventory.equipment.forEach((it) => {
+      (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).forEach((a, k) => {
+        if ((it.spent ?? []).includes(k) || !a.dice || !a.req || String(a.req).startsWith('2x')) return;
+        const fx = scaledFx(a.fx ?? {}, a, pl, state);
+        if (fx.dmg === undefined) return;
+        const target = targetsFor(state, board, pl, a).find((t) => t.monster !== undefined);
+        const m = target && state.monsters.find((x) => x.id === target.monster);
+        const mc = m && MONSTER_BY_ID[m.kind];
+        if (!mc || (a.kind && mc.immune.includes(a.kind))) return;
+        for (const c of combos(a.dice)) {
+          if (checkRequirement(a.req, c.map((d) => d.v), {})) continue;   // already fine: nothing to nudge for
+          for (const d of c) for (const dir of [1, -1]) {
+            const v = d.v + dir;
+            if (v < 1 || v > 6) continue;
+            const vals = c.map((x) => (x === d ? v : x.v));
+            if (!checkRequirement(a.req, vals, {})) continue;
+            const tough = fx.ignoreToughness ? 0 : toughnessOf(m);
+            const through = tough === Infinity ? 0 : Math.max(0, rawDamage(fx, a, vals) - tough);
+            const score = through + (a.kind && mc.weakness.includes(a.kind) ? 4 : 0);
+            if (score >= 2 && (!best || score > best.score)) best = { score, action: { type: 'luck', die: d.n, dir, seat: state.cur } };
+          }
+        }
+      });
+    });
     return best?.action ?? null;
   }
   // How much damage the monster's declared actions could throw at this player.

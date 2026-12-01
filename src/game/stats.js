@@ -11,13 +11,22 @@
 //                   1 or 2 monsters that can't be it off the team's Casebook (never the real one).
 //     (Engineering is a badge: a door you nail or chain shut has more or less health.)
 // Character stats off (config.stats false), or a player with no character: B in everything.
-import { CHARACTER_BY_ID, GRADE_MOD } from './cards/characters.js';
+import { CHARACTER_BY_ID, GRADE_MOD, powerLevel } from './cards/characters.js';
 
 export const statsOn = (state) => state?.config?.stats !== false;
 export const characterOf = (state, pl) => (statsOn(state) && pl?.character ? CHARACTER_BY_ID[pl.character] ?? null : null);
 // The player's grade in a stat ('B' without a character), and its modifier.
 export const gradeIn = (state, pl, stat) => characterOf(state, pl)?.stats?.[stat] ?? 'B';
 export const modIn = (state, pl, stat) => GRADE_MOD[gradeIn(state, pl, stat)] ?? 0;
+
+// Luck: times a game this player may nudge one of their dice up or down by 1 (any die, for any skill,
+// spells included). Set by the character's Power Level rating: E 0 … SS 6. No character, Character stats
+// off, or Luck switched off (config.luck false): none.
+export const luckPerGame = (state, pl) => {
+  const ch = characterOf(state, pl);
+  return ch && state?.config?.luck !== false ? powerLevel(ch).luck : 0;
+};
+export const luckLeft = (state, pl) => Math.max(0, luckPerGame(state, pl) - (pl?.luckUsed ?? 0));
 
 // Speed: the turn's total steps, moved by the modifier, but never fewer than one per Movement die.
 export function speedSteps(state, pl, total, diceCount) {

@@ -52,6 +52,9 @@ stars fade out on the way down.
   won't have it); games saved before it show every marker. `tools/playtest.mjs` with `SIGHT=0` plays with it off.
   On Hawthorn Bend the team knows ~2% of the 53 hideable markers at the start, a third by round 4, ~85% by
   round 8; expert bots' 4-player win rates moved by 3 points or less.
+- **Luck**: a few times a game each investigator may nudge a rolled die up or down by 1 (the dice tray's Luck row),
+  for any skill, spells included. How many: the character's Power Level rating (stat points, later synergies and
+  quirks; E 0 … SS 6 Luck); the current four are D, 1 each. Game settings → Luck (`config.luck`).
 - **Hand over** (cooperation): on your turn, once a turn and free, give one Equipment card or one Obol to a
   teammate on your space (Skills sheet → Hand over; `rules.js` 'give').
 - **Character stats in play** (docs/STATS_AND_CARDS_SPEC.md; phases 1–2 of 5): each seat plays a character

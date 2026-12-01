@@ -37,6 +37,7 @@ export function init() {
     { key: 'turnsToMidnight', label: 'Turns until midnight', note: 'start', min: 1, max: 24 },
     { section: 'Start' },
     { key: 'stats', label: 'Character stats', note: 'Each investigator’s grades change their skills’ numbers (B: as printed). Off: everyone plays as grade B', bool: true },
+    { key: 'luck', label: 'Luck', note: 'A few times a game, nudge a rolled die up or down by 1 (by the character’s Power rating: E 0 … SS 6)', bool: true },
     { key: 'scouting', label: 'Scouting', note: 'Before the first turn, each investigator takes one of the Equipment cards left at the edge of town (players + 1)', bool: true },
     { section: 'Markers' },
     { key: 'stopAtMarkers', label: 'Stop on every marker', note: 'Choose a way on at each marker', bool: true },
