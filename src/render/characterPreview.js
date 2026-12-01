@@ -15,7 +15,7 @@ function build() {
   const canvas = document.createElement('canvas');   // the one on the page
   canvas.className = 'chv-canvas';
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  canvas.style.transition = 'opacity 0.25s';
+  canvas.style.transition = 'opacity 0.2s';
   const glCanvas = document.createElement('canvas'); // the renderer's, never on the page
   const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -168,7 +168,7 @@ function build() {
     return `css ${canvas.clientWidth}×${canvas.clientHeight} · canvas ${canvas.width}×${canvas.height} · gl ${glCanvas.width}×${glCanvas.height}` +
       ` (buffer ${gl.drawingBufferWidth}×${gl.drawingBufferHeight}, viewport ${[...vp].join(',')}) · dpr ${devicePixelRatio.toFixed(2)}` +
       ` · found rows ${pic.top}–${pic.bottom} · maths head ${rowOf(view.h)} feet ${rowOf(0)} · h ${view.h.toFixed(3)} aim ${view.aimY.toFixed(3)} dist ${view.dist.toFixed(3)}` +
-      ` · fitted ${pic.done ? 'yes' : `no (${pic.tries})`}`;
+      ` · framed in ${pic.tries} pass${pic.tries === 1 ? "" : "es"}`;
   };
   const frame = () => {
     raf = 0;
@@ -181,12 +181,18 @@ function build() {
       sinceShow++;
       if (sinceShow === 1) place(current);                  // once the pose has settled a frame
     }
-    renderer.render(scene, camera);
+    // Framing: every pass at once, inside this frame, before anything is shown (each pass draws the
+    // figure off the page and looks at it), so the camera is never seen settling.
+    if (current && sinceShow >= 1 && !pic.done) {
+      while (!pic.done && pic.tries < 12) { pic.tries++; fitPicture(); }
+      pic.done = true;                                       // good enough, if it never got exact
+    }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(glCanvas, 0, 0, canvas.width, canvas.height);
-    if (current && sinceShow >= 3 && !pic.done && pic.tries < 12 && sinceShow % 2 === 1) { pic.tries++; fitPicture(); }
-    // Shown once it's framed (a fraction of a second), so the camera isn't seen settling.
-    const ready = !current || pic.done || pic.tries >= 12;
+    const ready = !!current && pic.done;
+    if (ready) {
+      renderer.render(scene, camera);
+      ctx.drawImage(glCanvas, 0, 0, canvas.width, canvas.height);
+    }
     if (canvas.style.opacity !== (ready ? '1' : '0')) canvas.style.opacity = ready ? '1' : '0';
     if (debug) { drawGuides(); debug.textContent = debugText(); }
     raf = requestAnimationFrame(frame);
