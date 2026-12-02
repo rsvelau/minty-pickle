@@ -26,7 +26,7 @@ import { RECIPES, blocked as craftBlocked } from './obolcraft.js';
 import { choicesFor, doorOverride } from './eventPlay.js';
 import { scriptOf, mapSites, knownMonster } from './objectives/scripts.js';
 import { RANGE, cellRange, DEATHS_DOOR } from './cards/injuries.js';
-import { sixToSpend, memorialCells, wayOutOpen, graveOpen } from './objectives/verbs.js';
+import { sixToSpend, RITUAL_MIN, memorialCells, wayOutOpen, graveOpen } from './objectives/verbs.js';
 import { matchesEvidence } from './mystery.js';
 import { toughnessOf, targetsFor, discardOptions, scaledFx } from './equipmentPlay.js';
 import { characterOf, luckLeft } from './stats.js';
@@ -434,7 +434,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         }
         return { type: 'roll', seat: state.cur };
       }
-      case 'asking': return { type: 'investigate', yes: state.ask?.anchor ? !!sixToSpend(state) : true, seat: state.cur };
+      case 'asking': return { type: 'investigate', yes: state.ask?.anchor ? !!sixToSpend(state, state.ask.ritual ? RITUAL_MIN : 6) : true, seat: state.cur };
       case 'revealing': {
         const m = state.mystery;
         // (Face-down cards are blank in the players' view: any one not turned over yet.)

@@ -216,8 +216,8 @@ export const MONSTER_TEXT = {
   'lesser-rakshasa': {
     rules: [
       'Two weaknesses, random each game: hidden until someone reaches the Objective in the Library. Until then they are ordinary hits.',
-      'Rituals in the Pharmacy and the Market: disrupt one with a 6 and it gains another weakness, known at once.',
-      '{heal} At the end of its turn it regenerates up to 8 of the damage it took from anything it isn’t weak to.',
+      'Rituals in the Pharmacy and the Market: disrupt one with a 4+ and it gains another weakness, known at once.',
+      '{heal} At the end of its turn it regenerates up to 4 of the damage it took from anything it isn’t weak to.',
     ],
     goal: 'Kill it: wear its health down to 0.',
     says: {

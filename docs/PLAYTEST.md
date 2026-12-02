@@ -589,20 +589,27 @@ For reference at 4 players: +1 every other turn from 5, bursting at 20, wins 43%
 
 ## The Lesser Rakshasa (2026-12-03, new monster)
 A Corporeal Demon of illusions (src/game/rakshasa.js): two secret weaknesses (the Library tells them; each ritual in
-the Pharmacy or Market disrupted with a 6 adds another), regenerates up to 8 a turn of non-weakness damage, 3 dice:
+the Pharmacy or Market disrupted with a 4+ adds another), regenerates up to 4 a turn of non-weakness damage, 2 dice,
+12 health, toughness 1:
 Impenetrable Fog (no Mid/Long attacks until it acts), Deceptive Strike (disguised as an investigator), Illusory Allies
 (two clones that vanish when hit; both gone, it's stunned). Expert bots go to the Library first, then the rituals if
 they carry nothing it fears.
 
+**Tuned (designer, 2026-12-03): 2 dice, 12 health, toughness 1, regeneration 4; rituals take a 4+. ★★★.**
+
 | Team (4 players) | Wins |
 | --- | --- |
-| Starters | 0 of 60 |
-| All D | 0% (40 games) |
-| All C | 5% |
-| All B | 28% |
+| Starters | 34 of 100 (34%) |
+| All D | 26% (60 games) |
+| All C | 50% |
+| All B | 89% |
+| All A | 98% |
+| All S | 100% |
+| All SS | 95% |
 
-Provisionally ★★★★★. The starters deal 2-4 a hit against toughness 3 and it attacks up to three times a turn.
-What moves it for the starters (`CARD='{"lesser-rakshasa":{...}}'`, 40 games each):
+As first written (15 health, toughness 3, 3 dice, regeneration 8, rituals on a 6) the starters won 0 of 60; all D 0%,
+all C 5%, all B 28%. The starters deal 2-4 a hit against toughness 3 and it attacked up to three times a turn.
+What moved it for the starters (`CARD='{"lesser-rakshasa":{...}}'`, 40 games each):
 
 | Change | Wins |
 | --- | --- |

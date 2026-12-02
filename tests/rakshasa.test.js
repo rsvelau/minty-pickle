@@ -32,9 +32,9 @@ function setup(players = 2) {
   return { g, board, state, ctx, rak };
 }
 
-test('the card: 15 health, 3 toughness, 3 dice, a Corporeal Demon; no printed weaknesses', () => {
+test('the card: 12 health, 1 toughness, 2 dice, a Corporeal Demon; no printed weaknesses', () => {
   const c = MONSTER_BY_ID['lesser-rakshasa'];
-  assert.deepEqual([c.hp, c.toughness, c.badge], [15, 3, 3]);
+  assert.deepEqual([c.hp, c.toughness, c.badge, c.regenUnweak], [12, 1, 2, 4]);
   assert.ok(c.traits.includes('Corporeal') && c.traits.includes('Demon'));
   assert.deepEqual(c.weakness, []);
   assert.deepEqual(c.evidence, { attack: 'M', observations: ['LH', 'WN', 'PB'], lair: 'OR' });
@@ -57,15 +57,15 @@ test('two secret weaknesses: unused and unseen until the Library; a ritual adds 
   assert.equal(disruptRitual(s.state, s.state.players[0], 10, s.ctx, []), false, 'each ritual once');
 });
 
-test('regeneration: up to 8 a turn of what it took from things it is not weak to; weakness damage stays', () => {
+test('regeneration: up to 4 a turn of what it took from things it is not weak to; weakness damage stays', () => {
   const s = setup();
   const m = s.rak(5);
   s.state.secretWeak = { kinds: ['fire', 'salt'], revealed: true };
-  m.hp = 3;                                   // 12 lost: 10 to Iron, 2 to Fire
-  noteDamage(s.state, m, 10, 'iron');
+  m.hp = 3;                                   // 9 lost: 7 to Iron, 2 to Fire
+  noteDamage(s.state, m, 7, 'iron');
   noteDamage(s.state, m, 2, 'fire');
-  assert.equal(regenerate(s.state, m, s.ctx, []), 8);
-  assert.equal(m.hp, 11);
+  assert.equal(regenerate(s.state, m, s.ctx, []), 4);
+  assert.equal(m.hp, 7);
   assert.equal(regenerate(s.state, m, s.ctx, []), 0, 'once per turn');
   // Unrevealed: a hit of a secret weakness is an ordinary one (it regenerates).
   s.state.secretWeak.revealed = false;
@@ -114,7 +114,7 @@ test('Illusory Allies: two clones, it swaps with one; they look the same to play
   assert.notEqual(m.pos, s.g.index(10, 4), 'it swapped places with one');
   const pub = publicState(s.state);
   assert.equal(pub.illusions, undefined);
-  for (const c of pub.monsters) assert.deepEqual([c.hp, c.maxHp, c.tough, c.of], [9, 15, 3, undefined], 'all three look the same');
+  for (const c of pub.monsters) assert.deepEqual([c.hp, c.maxHp, c.tough, c.of], [9, 12, 1, undefined], 'all three look the same');
   assert.equal(realMonsters(s.state).length, 1);
   hurtMonster(s.state, s.board, clones[0], 1, 'iron', () => 6, s.ctx, []);
   assert.ok(!s.state.monsters.includes(clones[0]), 'struck, it vanished');
@@ -147,4 +147,15 @@ test('its clones act as it does, but their blows deal nothing; killing the real 
   assert.equal(s.state.monsters.length, 0, 'its clones fade with it');
   assert.equal(s.state.won, true);
   void applyAction;
+});
+
+test('a ritual takes a 4+ (the lowest that will do); an anchor still takes a 6', async () => {
+  const { sixToSpend, RITUAL_MIN } = await import('../src/game/objectives/verbs.js');
+  const state = { pool: [{ v: 3 }, { v: 6 }, { v: 4 }, { v: 5 }], slots: [], defSlots: [] };
+  assert.equal(RITUAL_MIN, 4);
+  assert.deepEqual(sixToSpend(state, RITUAL_MIN), { n: 2 });
+  assert.deepEqual(sixToSpend(state), { n: 1 });
+  state.pool[1].spent = true;
+  assert.equal(sixToSpend(state), null);
+  state.pool = [{ v: 3 }]; assert.equal(sixToSpend(state, RITUAL_MIN), null);
 });

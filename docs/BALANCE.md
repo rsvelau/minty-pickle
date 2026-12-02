@@ -25,6 +25,9 @@ shows how each monster holds up as the roster improves.
 | Adze | ★★ | 18% | 50% | 88% | 94% | 98% | 98% |
 | Shadow People | ★★ | 12% | 18% | 51% | 81% | 80% | 75% |
 | Shambler | ★★★ | 44% | 68% | 78% | 90% | 92% | 84% |
+| Lesser Rakshasa* | ★★★ | 26% | 50% | 89% | 98% | 100% | 95% |
+
+\* Added 2026-12-03 after this run: 60 games a cell (`node tools/balance.mjs 60 D,C,B,A,S,SS lesser-rakshasa`), 0 anomalies.
 
 Anomalies (stuck or broken games): D 0, C 0, B 0, A 0, S 2, SS 0. The 2 were a bot stepping back and forth through a
 Peculiar Mirror forever (an S team has moves to spare); fixed (bot.js: a passage or mirror at most twice a turn).

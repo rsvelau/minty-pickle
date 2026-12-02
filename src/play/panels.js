@@ -156,6 +156,13 @@ export function renderAsk() {
     $('#askDefense').hidden = true;
     return;
   }
+  if (s.ask.ritual) {
+    // Lesser Rakshasa: spend a 4+ to disrupt the ritual here.
+    $('#askTitle').textContent = 'Disrupt the ritual?';
+    $('#askSub').innerHTML = `<b style="color:${cur.colour}">${cur.name}</b> at ${cellLabel(x, y)} · spend a 4+ to give the Rakshasa another weakness`;
+    $('#askDefense').hidden = true;
+    return;
+  }
   if (s.ask.anchor) {
     // Poltergeist: spend a 6 to destroy the spiritual anchor here.
     $('#askTitle').textContent = 'Destroy the anchor?';

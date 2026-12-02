@@ -148,9 +148,9 @@ export function onSiteEnter(state, board, pl, cell, ctx, events) {
       // Lesser Rakshasa: the Library's books tell its two secret weaknesses (game/rakshasa.js).
       revealWeaknesses(state, pl, ctx, events, cell);
     } else if (step.do === 'disrupt') {
-      // Lesser Rakshasa: a ritual, disrupted with a 6 (asked, as an anchor is): another weakness.
+      // Lesser Rakshasa: a ritual, disrupted with a 4+ (asked, as an anchor is): another weakness.
       if ((ob.rituals ?? []).includes(cell) || state.ask) continue;
-      if (!sixToSpend(state)) { say(`${pl.name} needs a 6 to disrupt the ritual at ${where}.`); continue; }
+      if (!sixToSpend(state, RITUAL_MIN)) { say(`${pl.name} needs a ${RITUAL_MIN}+ to disrupt the ritual at ${where}.`); continue; }
       state.ask = { i: cell, anchor: true, ritual: true };
     } else if (step.do === 'cleanse') {
       if (pl.status?.cleanse) continue;
@@ -173,16 +173,20 @@ export function onSiteEnter(state, board, pl, cell, ctx, events) {
 }
 
 const lairOf = (state) => state.mystery?.spawnCell ?? -1;
-// A rolled 6 the current player can spend (not moved with): free first, else in Defense.
-export function sixToSpend(state) {
-  const free = state.pool.findIndex((d, n) => d.v === 6 && !d.spent && !state.slots.includes(n) && !state.defSlots.includes(n));
-  if (free >= 0) return { n: free };
-  const def = state.defSlots.find((n) => state.pool[n]?.v === 6 && !state.pool[n].spent);
+// A rolled 6 (or `min`+: a Rakshasa's ritual takes a 4+) the current player can spend (not moved with): free first,
+// else in Defense; the lowest that will do.
+export const RITUAL_MIN = 4;
+export function sixToSpend(state, min = 6) {
+  const ok = (n) => state.pool[n]?.v >= min && !state.pool[n].spent;
+  const low = (ns) => ns.filter(ok).sort((a, b) => state.pool[a].v - state.pool[b].v)[0];
+  const free = low(state.pool.map((_, n) => n).filter((n) => !state.slots.includes(n) && !state.defSlots.includes(n)));
+  if (free !== undefined) return { n: free };
+  const def = low([...state.defSlots]);
   return def !== undefined ? { n: def, fromDefense: true } : null;
 }
 // The answer to "Destroy the anchor?": the 6 is spent. Returns true if done.
 export function destroyAnchor(state, cell, ctx, events, { ritual = false } = {}) {
-  const six = sixToSpend(state);
+  const six = sixToSpend(state, ritual ? RITUAL_MIN : 6);
   if (!six) return false;
   if (six.fromDefense) state.defSlots.splice(state.defSlots.indexOf(six.n), 1);
   state.pool[six.n].spent = true;

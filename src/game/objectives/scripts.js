@@ -97,8 +97,8 @@ OBJECTIVES['lesser-rakshasa'] = {
   needs: ['library', 'pharmacy', 'market'],
   steps: [
     { do: 'research', at: 'library', text: 'Reach the Objective in the Library: its books tell the Rakshasa’s two weaknesses, for everyone' },
-    { do: 'disrupt', at: 'pharmacy', text: 'Optional: disrupt the ritual in the Pharmacy with a 6: it gains another weakness' },
-    { do: 'disrupt', at: 'market', text: 'Optional: disrupt the ritual in the Market with a 6: it gains another weakness' },
+    { do: 'disrupt', at: 'pharmacy', text: 'Optional: disrupt the ritual in the Pharmacy with a 4+: it gains another weakness' },
+    { do: 'disrupt', at: 'market', text: 'Optional: disrupt the ritual in the Market with a 4+: it gains another weakness' },
     { do: 'kill', at: 'lair', text: 'Kill it: only its weaknesses leave wounds it can’t regenerate' },
   ],
 };

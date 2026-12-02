@@ -250,11 +250,11 @@ export const MONSTER_CARDS = [
   {
     // Designer, 2026-12-03. Its weaknesses are secret (game/rakshasa.js): two random, found at the Library; a ritual
     // disrupted (Pharmacy, Market) adds another.
-    id: 'lesser-rakshasa', name: 'Lesser Rakshasa', hp: 15, toughness: 3, badge: 3, stars: 5,   // provisional (2026-12-03): starters 0 of 60; all-B 28%: docs/PLAYTEST.md
-    hiddenWeakness: 2, regenUnweak: 8,
+    id: 'lesser-rakshasa', name: 'Lesser Rakshasa', hp: 12, toughness: 1, badge: 2, stars: 3,   // starters 34% at 4 players: docs/PLAYTEST.md
+    hiddenWeakness: 2, regenUnweak: 4,   // designer, 2026-12-03: was hp 15, toughness 3, 3 dice, regen 8
     figure: 'code',   // no Blender model yet: render/monsterModels.js draws it
     traits: ['Corporeal', 'Demon'],
-    note: 'Two weaknesses, random each game and hidden until someone reaches the Library. Regenerates up to 8 a turn of the damage it takes from anything it isn’t weak to.',
+    note: 'Two weaknesses, random each game and hidden until someone reaches the Library. Regenerates up to 4 a turn of the damage it takes from anything it isn’t weak to.',
     objective: 'Kill: wear its health down to 0.',
     weakness: [], immune: [],
     weaknessTrack: [],

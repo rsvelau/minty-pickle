@@ -4,8 +4,8 @@
 //                      unused until an investigator reaches the Objective in the Library: then everyone learns them.
 //                      Until then a hit of those elements is an ordinary hit.
 //   Rituals            at midnight (or with all the evidence), Objective markers in the Pharmacy and the Market: disrupt
-//                      one with a 6 and it gains another weakness, a random element it didn't have, known at once.
-//   Regeneration       at the end of its turn it heals up to 8 of the damage it took that round from anything it isn't
+//                      one with a 4+ and it gains another weakness, a random element it didn't have, known at once.
+//   Regeneration       at the end of its turn it heals up to 4 of the damage it took that round from anything it isn't
 //                      weak to (state.secretWeak unrevealed: everything). Weakness damage stays.
 //   Impenetrable Fog   from the roll until it acts: Mid and Long range attacks can't reach it.
 //   Deceptive Strike   from the roll: it looks like one of the investigators (at random) and can't be targeted by
@@ -54,7 +54,7 @@ export function revealWeaknesses(state, pl, ctx, events, cell = -1) {
   return true;
 }
 
-// A ritual disrupted (a 6 on its marker): one more weakness, a random element it didn't have (not one of the two the
+// A ritual disrupted (a 4+ on its marker): one more weakness, a random element it didn't have (not one of the two the
 // Library tells of), known at once.
 export function disruptRitual(state, pl, cell, ctx, events) {
   const ob = (state.objective ??= { delivered: {} });

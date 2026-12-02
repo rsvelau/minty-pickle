@@ -78,7 +78,7 @@ stars fade out on the way down.
   at midnight, +1 every other turn), Envelops whoever it reaches (Encumbered: one die), splits in two when hit by three different
   elements (8 at most), and bursts 12 turns after midnight. Drawn in code until its Blender model exists.
 - **The Lesser Rakshasa** (`src/game/rakshasa.js`): two secret weaknesses found at the Library (new sites: Library,
-  Pharmacy, Market; a ritual disrupted with a 6 adds a weakness), regeneration of non-weakness damage, Impenetrable
+  Pharmacy, Market; a ritual disrupted with a 4+ adds a weakness), regeneration of non-weakness damage, Impenetrable
   Fog, a disguise as one of the investigators, and illusory clones. Drawn in code until its Blender model exists.
 - **Two editions** (`src/app/edition.js`): `npm run build` is the **dev** edition (every setting, map, monster and
   the map editor, every look as a character outside the campaign, save slots, Restart, dev tools on the Characters
