@@ -1170,13 +1170,21 @@ function investigate(state, board, i, events, { again = false } = {}) {
     log(state, type ? `${who(state)} investigated ${label(board, i)} and took the exposed ${OBOLS[type].label} Obol.` : `${who(state)} investigated ${label(board, i)}: nothing, as exposed.`);
   } else if (state.bag.length) {
     // Sleuthing A and up: draw more, keep the best (the player chooses: 'keepObols').
-    const { draw, keep } = obolDraw(state, pl);
+    const { draw, keep, peek } = obolDraw(state, pl);
     if (draw > 1 && state.bag.length > 1) {
       const drawn = [];
       for (let k = 0; k < draw && state.bag.length; k++) drawn.push(state.bag.splice(randInt(state, state.bag.length), 1)[0]);
       state.obolPick = { seat: state.cur, cell: i, drawn, keep: Math.min(keep, drawn.length) };
+      // Sleuthing SS: the cards an Event or Equipment Obol would bring (each deck's top card), seen before choosing.
+      if (peek) {
+        const top = (deck) => state.decks?.[deck]?.at(-1) ?? null;
+        state.obolPick.peek = {
+          ...(drawn.includes('event') ? { event: top('events') } : {}),
+          ...(drawn.includes('equipment') ? { equipment: top('equipment') } : {}),
+        };
+      }
       state.stopReason = 'Investigation';
-      log(state, `${who(state)} investigated ${label(board, i)} and drew ${drawn.length} Obols (${drawn.map((t) => OBOLS[t].label).join(', ')}): keep ${state.obolPick.keep > 1 ? `up to ${state.obolPick.keep}` : 1} (Sleuthing ${gradeIn(state, pl, 'sleuthing')}).`);
+      log(state, `${who(state)} investigated ${label(board, i)} and drew ${drawn.length} Obols (${drawn.map((t) => OBOLS[t].label).join(', ')}): keep ${state.obolPick.keep > 1 ? `up to ${state.obolPick.keep}` : 1} (Sleuthing ${gradeIn(state, pl, 'sleuthing')})${peekText(state.obolPick.peek)}.`);
       events.push({ type: 'obolPick', seat: state.cur, cell: i, drawn, keep: state.obolPick.keep });
       return;
     }
@@ -1188,6 +1196,14 @@ function investigate(state, board, i, events, { again = false } = {}) {
   }
   state.stopReason = 'Investigation';
   obolGained(state, board, i, type, events);
+}
+// "; the Event would be Police Patrol, the Equipment a Shotgun" (Sleuthing SS).
+function peekText(peek) {
+  if (!peek) return '';
+  const bits = [];
+  if ('event' in peek) bits.push(peek.event ? `the Event would be ${eventCard(peek.event)?.name ?? peek.event}` : 'the Event deck is empty');
+  if ('equipment' in peek) bits.push(peek.equipment ? `the Equipment would be ${EQUIPMENT_BY_ID[peek.equipment]?.name ?? peek.equipment}` : 'the Equipment deck is empty');
+  return bits.length ? `; ${bits.join(', ')}` : '';
 }
 // What an Obol drawn by investigating sets off (each kept one, in turn, when several were drawn).
 function obolGained(state, board, i, type, events) {

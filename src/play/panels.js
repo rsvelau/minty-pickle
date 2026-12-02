@@ -1297,6 +1297,13 @@ function discardHTML(pl) {
     `${esc(EQUIPMENT_BY_ID[pl.inventory.equipment[o.item].id].name)} → ${esc(o.text)}</button>`).join('')}</div>`;
 }
 
+// Sleuthing SS: " (Police Patrol)" after an Event or Equipment Obol whose card is known.
+function peekName(op, n) {
+  const t = op.drawn[n], id = op.peek?.[t];
+  if (!op.peek || !(t in op.peek)) return '';
+  const name = !id ? 'deck empty' : t === 'event' ? eventCard(id)?.name : EQUIPMENT_BY_ID[id]?.name;
+  return ` (${esc(name ?? id)})`;
+}
 // --- Events that need a choice (the drawing character chooses alone) ---------------------
 export function renderEventChoice() {
   const st = play.session.state;
@@ -1312,8 +1319,17 @@ export function renderEventChoice() {
     $('#evKind').textContent = `Investigate · ${pl.name}'s Sleuthing`;
     $('#evTitle').textContent = op.keep > 1 ? `Keep up to ${op.keep} of ${op.drawn.length} Obols` : `Keep 1 of ${op.drawn.length} Obols`;
     $('#evText').textContent = putBack ? 'Tap the one to put back in the bag, or keep only one.' : 'Tap the one to keep; the others go back in the bag.';
+    // Sleuthing SS: the cards an Event or Equipment Obol would bring.
+    const pk = op.peek;
+    if (pk) {
+      const line = (what, name, text) => `<br><b>${what}:</b> ${name ? `${esc(name)}${text ? ` · <i>${esc(text)}</i>` : ''}` : 'the deck is empty'}`;
+      const ev = 'event' in pk ? eventCard(pk.event) : null, eq = 'equipment' in pk ? EQUIPMENT_BY_ID[pk.equipment] : null;
+      $('#evText').innerHTML = esc($('#evText').textContent) +
+        ('event' in pk ? line('The Event would be', ev?.name ?? pk.event, ev && (play.midnight() && ev.afterMidnight ? `After midnight: ${ev.afterMidnight}` : ev.text)) : '') +
+        ('equipment' in pk ? line('The Equipment would be', eq?.name ?? pk.equipment, '') : '');
+    }
     const host = $('#evActions');
-    const btn = (n, mode) => `<button type="button" data-obol="${n}" data-mode="${mode}">${obolHTML(op.drawn[n])} ${mode === 'back' ? 'Put back' : putBack ? 'Keep only' : 'Keep'} ${esc(OBOLS[op.drawn[n]]?.label ?? op.drawn[n])}</button>`;
+    const btn = (n, mode) => `<button type="button" data-obol="${n}" data-mode="${mode}">${obolHTML(op.drawn[n])} ${mode === 'back' ? 'Put back' : putBack ? 'Keep only' : 'Keep'} ${esc(OBOLS[op.drawn[n]]?.label ?? op.drawn[n])}${peekName(op, n)}</button>`;
     host.innerHTML = op.drawn.map((_, n) => btn(n, putBack ? 'back' : 'keep')).join('') + (putBack ? op.drawn.map((_, n) => btn(n, 'keep')).join('') : '');
     host.querySelectorAll('[data-obol]').forEach((b) => { b.onclick = () => {
       const n = Number(b.dataset.obol);

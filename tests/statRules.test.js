@@ -71,7 +71,7 @@ test('Sleuthing: an investigator below B only reveals markers so far along the l
   assert.deepEqual(seen(null), [3, 5, 8, 12]);
 });
 
-test('Sleuthing: Investigate at A draws 2 and keeps 1 (the other goes back); SS draws 3 and keeps up to 2', () => {
+test('Sleuthing: Investigate at A draws 2 and keeps 1 (the other goes back); SS draws 3, keeps 1, and sees the cards first', () => {
   const a = game('all-A');
   investigateNext(a.state, a.act, ['equipment', 'event', 'evidence', 'event']);
   assert.equal(a.state.phase, 'obolPicking');
@@ -82,19 +82,26 @@ test('Sleuthing: Investigate at A draws 2 and keeps 1 (the other goes back); SS 
   assert.ok(a.act({ type: 'keepObols', keep: [0] }).ok);
   assert.equal(a.state.bag.length, 3, 'one back in the bag');
   assert.deepEqual(a.state.players[0].inventory.obolcraft.map((o) => o.type), [kept]);
+  // SS: as S (keep 1 of 3), seeing first the Event and Equipment cards those Obols would bring.
   const ss = game('all-SS');
-  investigateNext(ss.state, ss.act, ['equipment', 'equipment', 'equipment', 'equipment']);
+  ss.state.decks.events.push('police-patrol');
+  ss.state.decks.equipment.push(ss.state.decks.equipment[0]);
+  const topEq = ss.state.decks.equipment.at(-1);
+  investigateNext(ss.state, ss.act, ['event', 'equipment', 'attack']);
   assert.equal(ss.state.obolPick.drawn.length, 3);
-  assert.ok(ss.act({ type: 'keepObols', keep: [0, 2] }).ok);
-  assert.equal(ss.state.players[0].inventory.obolcraft.length, 2);
-  // ...or only one (an Attack need not be kept beside a good one); never none, never three.
-  const ss1 = game('all-SS');
-  investigateNext(ss1.state, ss1.act, ['equipment', 'equipment', 'equipment', 'equipment']);
-  assert.match(ss1.act({ type: 'keepObols', keep: [] }).error, /keep 1-2/);
-  assert.match(ss1.act({ type: 'keepObols', keep: [0, 1, 2] }).error, /keep 1-2/);
-  assert.ok(ss1.act({ type: 'keepObols', keep: [1] }).ok);
-  assert.equal(ss1.state.players[0].inventory.obolcraft.length, 1);
-  assert.equal(ss1.state.bag.length, 3, 'two back in the bag');
+  assert.equal(ss.state.obolPick.keep, 1);
+  assert.deepEqual(ss.state.obolPick.peek, { event: 'police-patrol', equipment: topEq });
+  assert.match(ss.act({ type: 'keepObols', keep: [0, 1] }).error, /keep 1/);
+  const n = ss.state.obolPick.drawn.indexOf('equipment');
+  assert.ok(ss.act({ type: 'keepObols', keep: [n] }).ok);
+  assert.equal(ss.state.players[0].inventory.equipment.at(-1).id, topEq, 'the card seen is the card drawn');
+  // Only the kinds drawn are shown; S sees nothing.
+  const ss2 = game('all-SS');
+  investigateNext(ss2.state, ss2.act, ['evidence', 'attack', 'attack', 'evidence']);
+  assert.deepEqual(ss2.state.obolPick.peek, {});
+  const s1 = game('all-S');
+  investigateNext(s1.state, s1.act, ['event', 'equipment', 'attack']);
+  assert.equal(s1.state.obolPick.peek, undefined);
   // At B (or no character), one Obol as always.
   const b = game('all-B');
   investigateNext(b.state, b.act, ['equipment', 'event']);
@@ -193,7 +200,7 @@ test('the mat’s lines at a character’s grades', () => {
   assert.equal(m.speed, 'Moves −2 each turn');
   assert.match(m.sleuthing, /Sight: 5 spaces/);
   assert.equal(m.engineering, 'Doors you shut: −4 health');
-  assert.match(matRules(CHARACTER_BY_ID['all-SS']).sleuthing, /draw 3, keep up to 2 · Evidence: rules out 2 more suspects/);
+  assert.match(matRules(CHARACTER_BY_ID['all-SS']).sleuthing, /draw 3, keep 1, seeing the Event and Equipment cards first · Evidence: rules out 2 more suspects/);
 });
 
 test('the dice tray’s move number is the move: every bonus included before Move (movePreview)', async () => {
