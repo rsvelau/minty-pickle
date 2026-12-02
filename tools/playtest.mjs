@@ -74,7 +74,9 @@ const SEATED = (() => {
     const g = process.env.TEAM_GRADE.toUpperCase();
     return ids.map((id) => {
       const c = CHARACTER_BY_ID[id];
-      CHARACTER_BY_ID[`${id}-${g}`] = { ...c, id: `${id}-${g}`, stats: Object.fromEntries(Object.keys(c.stats).map((k) => [k, g])) };
+      // TEAM_STAT=sleuthing:S,speed:A overrides single stats (to find what a grade's stat does).
+      const over = Object.fromEntries((process.env.TEAM_STAT ?? '').split(',').filter(Boolean).map((kv) => kv.split(':')));
+      CHARACTER_BY_ID[`${id}-${g}`] = { ...c, id: `${id}-${g}`, stats: Object.fromEntries(Object.keys(c.stats).map((k) => [k, over[k] ?? g])) };
       return `${id}-${g}`;
     });
   }
