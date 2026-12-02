@@ -40,7 +40,14 @@ export const actorSeat = (state) => sacrificeSeat(state);
 
 // `makeBoard(layout)`: the board for a marker layout seed (null: the map's own). `layouts`: the map's seeds.
 // `random()`: for seeds (tests pass their own). `now()`: the clock.
-export function createRoom({ code, makeBoard, layouts = [], send, random = Math.random, now = Date.now }) {
+// Bot pacing (`botPace(type)`: ms to wait after a bot's action of that type before its next; null: bots act at once,
+// as the tests have it). The local server paces them like the game's own bots on Fast (BOT_PACE): everyone watches
+// a bot's turn unfold instead of receiving it in one burst; each player's screen then plays updates out at their own
+// Bot speed (app/online.js). `setTimer` / `clearTimer`: the host's timers (tests pass their own).
+export const BOT_PACE = (type) => (type === 'roll' ? 1300 : type === 'move' || type === 'choose' ? 700 : 400);
+
+export function createRoom({ code, makeBoard, layouts = [], send, random = Math.random, now = Date.now,
+  botPace = null, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (t) => clearTimeout(t) }) {
   // clientId: the client's own secret (it rejoins with it), never shown to anyone else; pid: its public id (p1, p2...).
   const clients = new Map();   // clientId → { pid, name, connected, leftAt }
   let nextPid = 1;
@@ -71,7 +78,10 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
   const announce = () => toAll({ kind: 'room', room: roomInfo() });
   const error = (id, e) => { send(id, { kind: 'error', error: e }); return false; };
   const view = () => publicState(game.state);
-  const update = (events) => { seq++; toAll({ kind: 'update', seq, state: view(), events }); };
+  // `by`: who acted ({ seat, bot, type }), so screens can pace a bot's moves.
+  const update = (events, by = null) => { seq++; toAll({ kind: 'update', seq, state: view(), events, by }); };
+  let botTimer = null;
+  let lastBotType = '';
 
   // --- joining and leaving ---------------------------------------------------------------------
   function join(clientId, { name = 'Player', rulesVersion } = {}) {
@@ -182,13 +192,16 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     const s = seats.at(seat);
     if (!s || s.owner !== clientId || s.bot) return error(clientId, s?.owner === clientId ? 'a bot is playing that seat' : `it's ${game.state.players[seat].name}'s decision`);
     if (skipping.has(seat)) return error(clientId, 'your turn was skipped: a bot is finishing it');
-    return apply({ ...a, seat }, clientId);
+    if (!apply({ ...a, seat }, clientId)) return false;
+    pump();   // a bot's seat next: it starts now, not at the host's next tick
+    return true;
   }
   function apply(a, clientId = null) {
     const r = applyAction(game.state, game.board, a);
     if (!r.ok) return clientId ? error(clientId, r.error) : false;
+    if (clientId) lastBotType = '';   // a player acted: the next bot run starts with a short pause
     moved();
-    update(r.events);
+    update(r.events, { seat: a.seat, bot: !clientId, type: a.type });
     if (game.state.phase === 'over') finish();
     return true;
   }
@@ -207,16 +220,31 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     const c = clients.get(s.owner);
     return !c?.connected && now() - (c?.leftAt ?? 0) >= DROP_GRACE_MS;
   }
+  // One bot action for the seat that must act, if it's a bot's to take. Returns false when it isn't (or the bot is
+  // stuck, which is said to everyone).
+  function botStep() {
+    if (phase !== 'playing' || !game || game.state.phase === 'over') return false;
+    const seat = actorSeat(game.state);
+    if (!botsTurn(seat)) return false;
+    if (!seats.at(seat).bot && !skipping.has(seat)) dropped.add(seat);
+    const a = game.bot.act(view()) ?? { type: 'end' };
+    lastBotType = a.type;
+    if (apply({ ...a, seat })) return true;
+    lastBotType = 'end';
+    if (apply({ type: 'end', seat })) return true;
+    toAll({ kind: 'error', error: 'a bot is stuck: the game cannot go on' });
+    return false;
+  }
+  // Let the bots play: all at once (no pacing), or one action at a time with botPace's pauses.
   function pump() {
     if (phase !== 'playing' || !game) return;
-    for (let step = 0; step < BOT_STEPS && game.state.phase !== 'over'; step++) {
-      const seat = actorSeat(game.state);
-      if (!botsTurn(seat)) return;
-      if (!seats.at(seat).bot && !skipping.has(seat)) dropped.add(seat);
-      const a = game.bot.act(view()) ?? { type: 'end' };
-      if (apply({ ...a, seat })) continue;
-      if (!apply({ type: 'end', seat })) { toAll({ kind: 'error', error: 'a bot is stuck: the game cannot go on' }); return; }
+    if (!botPace) {
+      for (let step = 0; step < BOT_STEPS && botStep(); step++);
+      return;
     }
+    if (botTimer || !botsTurn(actorSeat(game.state)) || game.state.phase === 'over') return;
+    // The first action of a bot's run waits a short pause; each next one, as long as the last one asks.
+    botTimer = setTimer(() => { botTimer = null; if (botStep()) pump(); }, botPace(lastBotType || 'pause'));
   }
 
   // Vote to skip: the player to act has been idle IDLE_MS; every other connected player in the game may vote, and a
@@ -238,6 +266,7 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
 
   // The night is over: what each owner takes home. Their profile settles it (game/profile.js finishOnlineGame).
   function finish() {
+    if (botTimer) { clearTimer(botTimer); botTimer = null; }
     const st = game.state;
     phase = 'over';
     const card = MONSTER_CARDS.find((c) => c.id === st.mystery?.monster);
@@ -271,6 +300,8 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     },
     // Call every second or so: dropped players' grace runs out, the idle clock is shown.
     tick() { pump(); },
+    // The room is closing: no bot timer left behind.
+    dispose() { if (botTimer) { clearTimer(botTimer); botTimer = null; } },
     get phase() { return phase; },
     get state() { return game?.state ?? null; },
     get results() { return results; },

@@ -31,6 +31,15 @@ Cloudflare and Supabase accounts (see "Going online" below). Everything here is 
 - **The end**: the usual end screen; the rewards and the fallen are your own (`finishOnlineGame`); then Play online
   again, Look at the board, or Quit to title.
 
+## Bot pacing
+- **On the server** (`BOT_PACE` in `server/room.js`): a bot takes one action at a time, waiting as the game's own
+  bots do on Fast: 1.3 s after a roll, 0.7 s after a move, 0.4 s otherwise. A bot's run starts as soon as a player
+  hands over. Everyone watches the same turn unfold; tests run the bots at once.
+- **On each screen** (`app/online.js`): updates from a bot are played out at that player's Game settings → Bot speed
+  (Normal and Watch linger longer; Watch also waits for the board to finish moving). The bot banner shows its dice and
+  what it did, as for a local bot. Other players' moves show as they come. A screen far behind (a dozen updates)
+  hurries to catch up. Each update says who acted (`by: { seat, bot, type }`).
+
 ## The rules the room enforces (designer, 2026-12-02)
 - Only the player who must act may act: whoever's turn it is, or whoever answers a discard or the Sacrificial
   Fetish. An Event is decided by the player who drew it; the others see it.
@@ -61,6 +70,6 @@ mismatch; each player's campaign; and the real WebSocket server with the browser
 
 ## Still to build
 - [x] Lobby and online screens in the game: create or join with a code, seats, the vote button, the results.
-- [ ] Bot pacing: server bots act at once; the screens should play their moves out at the bot-speed setting.
+- [x] Bot pacing (below).
 - [ ] Going online: Cloudflare (the rooms as Durable Objects, the website), Supabase (sign-in, profiles in the cloud,
   campaign results settled on the server instead of each browser).

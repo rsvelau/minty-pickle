@@ -13,7 +13,7 @@ import { available, unavailableWhy, injured } from '../game/roster.js';
 import { finishOnlineGame, leaveOnlineGame } from '../game/profile.js';
 import { currentProfile, saveProfile } from '../play/profileStore.js';
 import { storage } from './config.js';
-import { setLocalSeats } from '../play/bots.js';
+import { setLocalSeats, showRemoteBot, botPause } from '../play/bots.js';
 import { toast } from './files.js';
 import { DEV, PLAYER } from './edition.js';
 
@@ -50,22 +50,26 @@ function connect(join, name) {
   const url = serverUrl();
   let opened = false;
   conn = connectOnline({
-    url, name, join,
+    url, name, join, playback: true,
     onRoom: (room) => {
       opened = true;
       lastRoom = room;
       if (!inGame && room.phase === 'lobby') showLobby();
       drawBar();
     },
-    onUpdate: (state, events) => {
+    onUpdate: (state, events, by) => {
       if (!inGame) {
         inGame = true;
+        conn.show(state);
         shell.enterOnlineGame(conn, lastRoom);
         // The controls are this player's only on their own seats (not while a bot plays one for them).
         setLocalSeats((seat) => { const s = lastRoom?.seats?.[seat]; return !!s && s.owner === conn?.you && !s.bot && !lastRoom?.skipping?.includes(seat); });
+        shell.play.remoteUpdate(state, events);
+        drawBar();
+        return;
       }
-      shell.play.remoteUpdate(state, events);
-      drawBar();
+      playback.push({ state, events, by });
+      drain();
     },
     onEnd: (results) => {
       const pend = finishOnlineGame(currentProfile(), results, conn?.you);
@@ -85,6 +89,32 @@ function connect(join, name) {
     },
   });
 }
+// --- playback: a bot's moves at this player's Bot speed -------------------------------------------------
+// The server paces its bots (server/room.js BOT_PACE, like Fast); this device plays each bot update out and lets it
+// sit as long as Game settings → Bot speed says (and on Watch, until the board has finished moving) before the next.
+// Other players' moves are shown as they come. Far behind (a long backlog), it hurries to catch up.
+const playback = [];
+let holdUntil = 0, drainTimer = 0;
+const CATCH_UP = 12;   // updates waiting: past this, bot pauses shrink
+function drain() {
+  clearTimeout(drainTimer); drainTimer = 0;
+  while (playback.length && conn) {
+    const wait = holdUntil - performance.now();
+    const watching = holdUntil && botPause('').wait && shell.play.busy() && playback.length < CATCH_UP;
+    if (wait > 0 || watching) { drainTimer = setTimeout(drain, Math.max(60, Math.min(wait, 250))); return; }
+    const { state, events, by } = playback.shift();
+    const prevLogN = conn.state?.logN ?? 0;
+    conn.show(state);
+    shell.play.remoteUpdate(state, events);
+    if (by?.bot) {
+      showRemoteBot(by.seat, { type: by.type }, prevLogN);
+      const p = botPause(by.type);
+      holdUntil = performance.now() + p.ms * (playback.length >= CATCH_UP ? 0.25 : 1);
+    } else holdUntil = 0;
+    drawBar();
+  }
+}
+
 // Leaving a game under way on purpose (the menu): our investigators in it are Demoralized now, as the rules say for
 // a player who drops (a bot plays them on).
 export function leaveGame() {
@@ -102,6 +132,7 @@ export function disconnect() {
   conn = null;
   inGame = false;
   lastRoom = null;
+  playback.length = 0; holdUntil = 0; clearTimeout(drainTimer); drainTimer = 0;
   c?.close();
   setLocalSeats(null);
   drawBar();

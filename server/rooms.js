@@ -10,7 +10,7 @@ import { createRoom } from './room.js';
 export const ROOM_IDLE_MS = 30 * 60_000;
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no I, O, 0, 1: read aloud without mistakes
 
-export function createRooms({ makeBoard, layouts = [], random = Math.random, now = Date.now }) {
+export function createRooms({ makeBoard, layouts = [], random = Math.random, now = Date.now, botPace = null, setTimer, clearTimer }) {
   const rooms = new Map();   // code → { room, sockets: Map(clientId → send), emptySince }
   const newCode = () => {
     for (;;) {
@@ -33,7 +33,7 @@ export function createRooms({ makeBoard, layouts = [], random = Math.random, now
           if (msg.kind === 'create') {
             const code = newCode();
             const e = { sockets: new Map(), emptySince: null };
-            e.room = createRoom({ code, makeBoard, layouts, random, now, send: (id, m) => e.sockets.get(id)?.(m) });
+            e.room = createRoom({ code, makeBoard, layouts, random, now, botPace, setTimer, clearTimer, send: (id, m) => e.sockets.get(id)?.(m) });
             rooms.set(code, e);
             entry = e;
           } else if (msg.kind === 'join') {
@@ -65,7 +65,7 @@ export function createRooms({ makeBoard, layouts = [], random = Math.random, now
     tick() {
       for (const [code, e] of rooms) {
         e.room.tick();
-        if (e.emptySince != null && now() - e.emptySince > ROOM_IDLE_MS) rooms.delete(code);
+        if (e.emptySince != null && now() - e.emptySince > ROOM_IDLE_MS) { e.room.dispose(); rooms.delete(code); }
       }
     },
     get size() { return rooms.size; },

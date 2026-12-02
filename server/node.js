@@ -5,6 +5,7 @@ import { createServer } from 'http';
 import { readFileSync } from 'fs';
 import { WebSocketServer } from 'ws';
 import { createRooms } from './rooms.js';
+import { BOT_PACE } from './room.js';
 import { gridFromMap } from '../src/core/mapFormat.js';
 import { mapWithLayout } from '../src/core/markerLayout.js';
 import { createBoard } from '../src/game/board.js';
@@ -14,8 +15,9 @@ const MAP = JSON.parse(readFileSync(new URL('../src/maps/hawthorn-bend.json', im
 const LAYOUTS = JSON.parse(readFileSync(new URL('../src/maps/hawthorn-bend.layouts.json', import.meta.url))).seeds;
 const makeBoard = (layout) => createBoard(gridFromMap(layout == null ? MAP : mapWithLayout(MAP, layout)).grid);
 
-export function startServer(port = 8787) {
-  const rooms = createRooms({ makeBoard, layouts: LAYOUTS });
+// `pace`: false for bots that act at once (tests).
+export function startServer(port = 8787, { pace = true } = {}) {
+  const rooms = createRooms({ makeBoard, layouts: LAYOUTS, botPace: pace ? BOT_PACE : null });
   const http = createServer((req, res) => {
     if (req.url === '/health') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, rulesVersion: RULES_VERSION, rooms: rooms.size })); return; }
     res.writeHead(404); res.end();

@@ -140,6 +140,23 @@ function drawBanner() {
     (said ? `<span class="bb-say">${esc(said)}</span>` : '');
 }
 
+// Online (app/online.js): a server bot's action, just shown: the banner says what it did, as for a local bot.
+// `prevLogN`: the log count before it.
+export function showRemoteBot(seat, action, prevLogN) {
+  if (!play?.session?.state) return;
+  record(seat, action, prevLogN);
+  // Showing until the bot's turn has passed; then it lingers a moment, as for a local bot.
+  if (banner) banner.hideAt = banner.closed ? performance.now() + BANNER_LINGER : 0;
+  if (banner?.closed) setTimeout(drawBanner, BANNER_LINGER + 50);
+  drawBanner();
+}
+// How long to let a bot's action sit before the next one is shown (Game settings → Bot speed), and whether to wait
+// for the board to finish moving too.
+export function botPause(type) {
+  const ms = type === 'roll' ? AFTER_ROLL : type === 'move' || type === 'choose' ? AFTER_MOVE : PAUSE;
+  return { ms: ms * speed().k, wait: speed().wait };
+}
+
 // A new or loaded game: forget the last one's bot.
 export function botsReset() {
   clearTimeout(timer); timer = 0; bot = null; fails = 0; lastAction = ''; banner = null;

@@ -14,7 +14,7 @@ import { CHARACTER_BY_ID } from '../src/game/cards/characters.js';
 import { newProfile, finishOnlineGame, leaveOnlineGame } from '../src/game/profile.js';
 import { findInRoster } from '../src/game/roster.js';
 import { createRooms } from '../server/rooms.js';
-import { createRoom, actorSeat, IDLE_MS, DROP_GRACE_MS } from '../server/room.js';
+import { createRoom, actorSeat, IDLE_MS, DROP_GRACE_MS, BOT_PACE } from '../server/room.js';
 import { startServer } from '../server/node.js';
 import { connectOnline } from '../src/net/remoteSession.js';
 
@@ -228,4 +228,41 @@ test('over a real WebSocket: the local server and the browser client', async () 
     await waitFor(() => b.state.scouting?.at === 1);
     a.close(); b.close();
   } finally { await srv.close(); }
+});
+
+test('bot pacing: a bot acts one action at a time, waiting longer after a roll; updates say who acted', () => {
+  const timers = [];
+  const setTimer = (fn, ms) => { const t = { fn, ms }; timers.push(t); return t; };
+  const clearTimer = (t) => { const k = timers.indexOf(t); if (k >= 0) timers.splice(k, 1); };
+  const fire = () => { const t = timers.shift(); t.fn(); return t.ms; };
+  const rooms = createRooms({ makeBoard, layouts: LAYOUTS, random: seeded(4), botPace: BOT_PACE, setTimer, clearTimer });
+  const host = client(rooms, 'client-pace-host-1', 'Ada');
+  host.hello('create');
+  host.send({ kind: 'settings', players: 2 });
+  host.send({ kind: 'seat', seat: 0, character: ch('mikey') });
+  host.send({ kind: 'botSeat', seat: 1, character: ch('dylan') });
+  host.send({ kind: 'start' });
+  const room = rooms.room(host.code);
+  host.send({ kind: 'action', action: { type: 'scout', card: 0 } });  // Ada's pick: now the bot's
+  const before = room.state.replay.actions.length;
+  assert.equal(timers.length, 1, 'the bot waits for its timer');
+  assert.equal(room.state.replay.actions.length, before, 'nothing happens at once');
+  assert.equal(fire(), 400);                                          // a short pause first
+  assert.equal(room.state.replay.actions.length, before + 1, 'one action per tick');
+  const last = host.inbox.filter((m) => m.kind === 'update').at(-1);
+  assert.deepEqual(last.by, { seat: 1, bot: true, type: 'scout' });
+  // Play on until the bot rolls: the wait after a roll is the long one.
+  let waited = 0;
+  const brain = makeBot(makeBoard(host.room.layout), { expert: true });
+  for (let k = 0; k < 400 && room.state.phase !== 'over'; k++) {
+    if (room.state.replay.actions.at(-1).a.type === 'roll' && room.state.replay.actions.at(-1).a.seat === 1) { waited = timers[0].ms; break; }
+    if (actorSeat(room.state) === 0) {
+      const n = host.errors.length;
+      host.send({ kind: 'action', action: brain.act(host.state) ?? { type: 'end' } });
+      if (host.errors.length > n) host.send({ kind: 'action', action: { type: 'end' } });
+    } else if (timers.length) fire();
+  }
+  assert.equal(waited, 1300);
+  room.dispose();
+  assert.equal(timers.length, 0, 'a closed room leaves no timer');
 });
