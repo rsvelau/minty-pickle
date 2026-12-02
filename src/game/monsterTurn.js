@@ -1126,7 +1126,8 @@ export function executeIntent(state, board, monster, ctx, events) {
 // Constant effects that fire when a player steps onto a cell, e.g. the
 // Shadow People's Umbral Stab (attack any player entering a lit space).
 // --- the Shambler's chase (shambler.js) ----------------------------------------------------------
-// Its speed this turn: the card's start at midnight, then 1 more every turn (back to the start after a split).
+// Its speed this turn: the card's start at midnight, then `grow` more every turn (½: 1 more every other turn; back to
+// the start after a split).
 const chaseSpeed = (monster, card) => Math.floor(monster.speed ?? card.chase.start);
 // Who it would reach this turn (the danger list): the free investigators within its speed, by its walking route.
 function declareChase(state, board, monster, card, ctx, events) {
@@ -1144,7 +1145,7 @@ function declareChase(state, board, monster, card, ctx, events) {
 // an investigator Envelops them (everyone on that space) and ends its turn.
 function chaseTurn(state, board, monster, card, mods, ctx, events) {
   const speed = chaseSpeed(monster, card);
-  monster.speed = speed + card.chase.grow;   // next turn, one more
+  monster.speed = (monster.speed ?? card.chase.start) + card.chase.grow;   // next turn: more (½ a turn: 1 every other turn)
   if (mods.immobile) return;
   const t = nearestTarget(state, board, monster.pos, monster);
   if (!t) { ctx.log(state, `The ${card.name} drifts, finding no one to chase.`); return; }

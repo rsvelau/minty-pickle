@@ -1,4 +1,4 @@
-// The Shambler (designer, 2026-12-02): it chases, Envelops, splits on three different elements, bursts after 20.
+// The Shambler (designer, 2026-12-02): it chases, Envelops, splits on three different elements, bursts after 12 (designer's numbers: 4 spaces, +1 every other turn).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GridState, edgeKey } from '../src/core/state.js';
@@ -49,17 +49,19 @@ test('the card: no dice, no health or toughness, weak to every element', () => {
   assert.deepEqual(c.evidence, { attack: 'M', observations: ['VN', 'SA', 'US'], lair: 'IL' });
 });
 
-test('it chases the nearest investigator by walking distance: 5 spaces, then 1 more every turn', () => {
+test('it chases the nearest investigator by walking distance: 4 spaces, then 1 more every other turn', () => {
   const s = setup();
   const [a, b] = s.state.players;
   at(s, a, 30); at(s, b, 38);
   const m = s.shambler(10);
   s.turn(m);
-  assert.equal(m.pos, s.g.index(15, 5), '5 spaces toward the nearest');
+  assert.equal(m.pos, s.g.index(14, 5), '4 spaces toward the nearest');
   s.turn(m);
-  assert.equal(m.pos, s.g.index(21, 5), 'then 6');
+  assert.equal(m.pos, s.g.index(18, 5), 'then 4 again');
   s.turn(m);
-  assert.equal(m.pos, s.g.index(28, 5), 'then 7');
+  assert.equal(m.pos, s.g.index(23, 5), 'then 5');
+  s.turn(m);
+  assert.equal(m.pos, s.g.index(28, 5), 'then 5 again');
 });
 
 test('reaching an investigator Envelops them and ends its turn; they are carried, Encumbered, and untouchable', () => {
@@ -108,8 +110,8 @@ test('three different elements release everyone inside beside it (outdoors first
   assert.equal(s.g.cells[a.pos].area, 'outdoor', 'beside it, out in the street (not shut in the building)');
   const all = shamblers(s.state);
   assert.equal(all.length, 2, 'split in two');
-  for (const x of all) { assert.equal(x.stunned, true); assert.deepEqual(x.elementsHit, []); assert.equal(x.speed, 5); }
-  // Stunned: the next turn it does nothing; the one after, 5 spaces.
+  for (const x of all) { assert.equal(x.stunned, true); assert.deepEqual(x.elementsHit, []); assert.equal(x.speed, 4); }
+  // Stunned: the next turn it does nothing; the one after, 4 spaces.
   const before = m.pos;
   s.turn(m);
   assert.equal(m.pos, before);
@@ -133,7 +135,7 @@ test('an elemental door counts as an element; a blocked door stops it and it bat
   const door = edgeKey('h', 6, 5);
   s.state.doors = { [door]: 'blocked' };
   s.state.doorElement = { [door]: ['silver'] };
-  const m = s.shambler(2);
+  const m = s.shambler(3);                       // 3 spaces from the door, 4 to go: one left to batter it
   s.turn(m);
   assert.equal(m.pos, s.g.index(6, 5), 'it walked up to the door and stopped');
   assert.ok((s.state.doorHp?.[door] ?? 10) < 10, 'it batters the door');
@@ -142,14 +144,14 @@ test('an elemental door counts as an element; a blocked door stops it and it bat
   assert.deepEqual(m.elementsHit, ['silver'], 'the same element again does not');
 });
 
-test('20 turns after midnight every Shambler bursts and the investigators win; everyone Enveloped is a loss', () => {
+test('12 turns after midnight every Shambler bursts and the investigators win; everyone Enveloped is a loss', () => {
   const s = setup();
   s.shambler(5); s.shambler(20);
   const [a] = s.state.players;
   s.state.monsters[0].inside = [0]; a.enveloped = s.state.monsters[0].id;
-  assert.equal(shamblerNight(s.state, s.board, 19, s.ctx, []), false);
-  assert.equal(s.state.monsters[0].grown, 3, 'grown every 5 turns');
-  assert.equal(shamblerNight(s.state, s.board, 20, s.ctx, []), true);
+  assert.equal(shamblerNight(s.state, s.board, 11, s.ctx, []), false);
+  assert.equal(s.state.monsters[0].grown, 2, 'grown every 5 turns');
+  assert.equal(shamblerNight(s.state, s.board, 12, s.ctx, []), true);
   assert.equal(s.state.won, true);
   assert.equal(s.state.monsters.length, 0);
   assert.equal(a.enveloped, null, 'everyone let out');

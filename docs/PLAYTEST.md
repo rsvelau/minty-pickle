@@ -572,13 +572,17 @@ to strike it with an element it hasn't taken when a teammate is inside (the spli
 | Starters, as designed (start 5, +1 a turn, bursts at 20) | 0 of 40 (1-3 players: 0 of 120) |
 | SS survivors, as designed | 3 of 30 (10%) |
 
-It outruns the team: investigators move about 1-5 a turn, it moves 5, 6, 7... and the best games last 14-16 turns
-after midnight. Provisionally ★★★★★. What moves it (`SHAMBLER='{...}' node tools/playtest.mjs`, 30 games each):
+It outran the team: investigators move about 1-5 a turn, it moved 5, 6, 7... and the best games lasted 14-16 turns
+after midnight. (A first table of tunings here was wrong for "+1 every other turn": a rounding bug kept it at its
+start speed; fixed.)
 
-| Change | Wins |
+**The designer's numbers (2026-12-02): start 4, +1 every other turn, bursts 12 turns after midnight.** ★★★.
+
+| Players | Wins (expert bots) |
 | --- | --- |
-| Bursts at 12 | 17% |
-| +1 every other turn | 50% |
-| No growth | 50% |
-| +1 every other turn, bursts at 15 | 60% |
-| Start 4, +1 every other turn, bursts at 12 | 77% |
+| 4 | 54 of 120 (45%) |
+| 3 | 16 of 40 (40%) |
+| 2 | 5 of 40 (12%) |
+| 1 | 2 of 40 (5%) |
+
+For reference at 4 players: +1 every other turn from 5, bursting at 20, wins 43%; bursting at 15, 18%.

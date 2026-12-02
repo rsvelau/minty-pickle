@@ -8,7 +8,7 @@
 //   Split       each Shambler keeps its own weakness path: hit by 3 different elements (any hit that counts as a
 //               weakness hit, elemental doors included), it releases everyone inside, then splits in two (8 at
 //               most). Both are stunned for a turn, then move again from their base speed.
-//   Burst       20 turns after midnight every Shambler bursts into shimmering, shadowy gas: the investigators win.
+//   Burst       12 turns after midnight every Shambler bursts into shimmering, shadowy gas: the investigators win.
 //               If every investigator still in the game is Enveloped, the night wins.
 //   Growth      every 5 turns it grows a little (monster.grown: how it looks only).
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';

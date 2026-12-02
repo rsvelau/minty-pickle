@@ -204,13 +204,13 @@ export const MONSTER_TEXT = {
   shambler: {
     rules: [
       'Rises at its Lair at midnight. It takes no actions: it chases the nearest investigator (by walking distance).',
-      '{move} 5 spaces at midnight, 1 more every turn. Doors, walls and salt stop it; it batters blocked doors.',
+      '{move} 4 spaces at midnight, 1 more every other turn. Doors, walls and salt stop it; it batters blocked doors.',
       'Reaching an investigator, or being walked into, Envelops them: no damage, but they are trapped inside it and Encumbered (one die a turn) until freed.',
       'It grows every 5 turns. If everyone is Enveloped, the night wins.',
     ],
-    goal: 'Survive: 20 turns after midnight it bursts into shimmering, shadowy gas.',
+    goal: 'Survive: 12 turns after midnight it bursts into shimmering, shadowy gas.',
     abilityNote: 'Every element hurts it, but nothing wears it down.',
     says: {},
-    track: ['Hit by 3 different elements: it releases everyone inside, then splits in two (8 at most). Both are stunned for a turn, then move again from 5.'],
+    track: ['Hit by 3 different elements: it releases everyone inside, then splits in two (8 at most). Both are stunned for a turn, then move again from 4.'],
   },
 };

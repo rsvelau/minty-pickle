@@ -235,15 +235,15 @@ export const MONSTER_CARDS = [
   },
   {
     // Designer, 2026-12-02. No dice (badge 0): it takes no actions, it chases (monsterTurn.js shamblerTurn).
-    id: 'shambler', name: 'Shambler', hp: null, toughness: null, badge: 0, stars: 5,   // provisional (2026-12-02): 0% at 4 players, 10% for an SS team: docs/PLAYTEST.md
+    id: 'shambler', name: 'Shambler', hp: null, toughness: null, badge: 0, stars: 3,   // expert bots win 45% at 4 players (2026-12-02): docs/PLAYTEST.md
     actsBy: 'chase',
     figure: 'code',   // no Blender model yet: render/monsterModels.js draws it
-    chase: { start: 5, grow: 1, splitAt: 3, cap: 8, burstAfter: 20, growEvery: 5 },
+    chase: { start: 4, grow: 0.5, splitAt: 3, cap: 8, burstAfter: 12, growEvery: 5 },   // designer, 2026-12-02: 4, +1 every other turn, bursts at 12
     traits: ['Anomaly'],
-    note: 'Rises at the Lair at midnight. Takes no actions: each turn it chases the nearest investigator, 5 spaces at midnight and 1 more every turn. Reaching an investigator Envelops them: no damage, but they are trapped inside it (Encumbered: one die a turn) until freed.',
-    objective: 'Survive: 20 turns after midnight it bursts into shimmering, shadowy gas. If every investigator is Enveloped, the night wins.',
+    note: 'Rises at the Lair at midnight. Takes no actions: each turn it chases the nearest investigator, 4 spaces at midnight and 1 more every other turn. Reaching an investigator Envelops them: no damage, but they are trapped inside it (Encumbered: one die a turn) until freed.',
+    objective: 'Survive: 12 turns after midnight it bursts into shimmering, shadowy gas. If every investigator is Enveloped, the night wins.',
     weakness: ['silver', 'salt', 'holy', 'crystal', 'iron', 'fire'], immune: [],
-    weaknessTrack: [{ hits: null, text: 'Hit by 3 different elements: it releases everyone it has Enveloped, then splits in two. Both are stunned for a turn, then move again from 5.' }],
+    weaknessTrack: [{ hits: null, text: 'Hit by 3 different elements: it releases everyone it has Enveloped, then splits in two. Both are stunned for a turn, then move again from 4.' }],
     abilities: [],
     evidence: { attack: 'M', observations: ['VN', 'SA', 'US'], lair: 'IL' },
   },
