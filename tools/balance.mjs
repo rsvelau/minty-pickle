@@ -56,6 +56,8 @@ const table = `${head}\n${body}`;
 console.log(table);
 
 const date = new Date().toISOString().slice(0, 10);
+// Only a full run (every monster, D to SS) replaces docs/BALANCE.md; a narrower one just prints.
+if (ONLY !== 'all' || GRADES.join() !== 'D,C,B,A,S,SS') { console.error('(A partial run: docs/BALANCE.md left as it is.)'); process.exit(0); }
 writeFileSync(new URL('../docs/BALANCE.md', import.meta.url), `# Monster balance by team grade
 
 The protocol (\`node tools/balance.mjs [games] [grades] [monsters]\`): every monster against full 4-investigator teams

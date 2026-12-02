@@ -247,6 +247,24 @@ export const MONSTER_CARDS = [
     abilities: [],
     evidence: { attack: 'M', observations: ['VN', 'SA', 'US'], lair: 'IL' },
   },
+  {
+    // Designer, 2026-12-03. Its weaknesses are secret (game/rakshasa.js): two random, found at the Library; a ritual
+    // disrupted (Pharmacy, Market) adds another.
+    id: 'lesser-rakshasa', name: 'Lesser Rakshasa', hp: 15, toughness: 3, badge: 3, stars: 5,   // provisional (2026-12-03): starters 0 of 60; all-B 28%: docs/PLAYTEST.md
+    hiddenWeakness: 2, regenUnweak: 8,
+    figure: 'code',   // no Blender model yet: render/monsterModels.js draws it
+    traits: ['Corporeal', 'Demon'],
+    note: 'Two weaknesses, random each game and hidden until someone reaches the Library. Regenerates up to 8 a turn of the damage it takes from anything it isn’t weak to.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: [], immune: [],
+    weaknessTrack: [],
+    abilities: [
+      A('physical', 'Impenetrable Fog', '1-3', 'Pursue (6) and Attack (die)', { fog: true }),
+      A('physical', 'Deceptive Strike', '4-5', 'Pursue (6) and Attack (die)', { disguise: true }),
+      A('none', 'Illusory Allies', '6', 'Two illusory clones at random places; it swaps places with one', { illusions: true }),
+    ],
+    evidence: { attack: 'M', observations: ['LH', 'WN', 'PB'], lair: 'OR' },
+  },
 ];
 
 export const MONSTER_BY_ID = Object.fromEntries(MONSTER_CARDS.map((c) => [c.id, c]));

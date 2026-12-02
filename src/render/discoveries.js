@@ -280,6 +280,27 @@ export const PAINT = {
       g.stroke();
     }
   },
+  // Looping Hallways (Lesser Rakshasa): the same corridor, framed again and again, smaller each time.
+  loop(g) {
+    for (let k = 0; k < 7; k++) {
+      const s0 = 110 - k * 15;
+      g.strokeStyle = `rgba(${200 - k * 18},${170 - k * 18},${120 - k * 10},${0.85 - k * 0.08})`;
+      g.lineWidth = 5 - k * 0.5;
+      g.strokeRect(128 - s0, 128 - s0 * 1.15, s0 * 2, s0 * 2.3);
+    }
+  },
+  // Waking Nightmare (Lesser Rakshasa): a staring eye in the dark, bloodshot.
+  nightmare(g, r) {
+    const gr = g.createRadialGradient(128, 128, 10, 128, 128, 120);
+    gr.addColorStop(0, 'rgba(120,20,30,0.55)'); gr.addColorStop(1, 'rgba(20,0,10,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    g.fillStyle = 'rgba(235,225,210,0.9)';
+    g.beginPath(); g.ellipse(128, 128, 70, 34, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(190,30,40,0.7)'; g.lineWidth = 1.5;
+    for (let k = 0; k < 14; k++) { const a = r() * 6.28; g.beginPath(); g.moveTo(128 + Math.cos(a) * 64, 128 + Math.sin(a) * 30); g.lineTo(128 + Math.cos(a) * 34, 128 + Math.sin(a) * 18); g.stroke(); }
+    g.fillStyle = 'rgba(160,20,20,0.95)'; g.beginPath(); g.arc(128, 128, 22, 0, 7); g.fill();
+    g.fillStyle = 'rgba(10,0,0,1)'; g.beginPath(); g.arc(128, 128, 10, 0, 7); g.fill();
+  },
   // The Impossible Labyrinth (Shambler's Lair): a door into geometry that folds in on itself.
   labyrinth(g) {
     g.strokeStyle = 'rgba(170,120,255,0.85)'; g.lineWidth = 4;
@@ -294,7 +315,7 @@ export const PAINT = {
   },
 };
 // Which looks glow (additive, unlit) rather than stain the ground.
-const GLOWS = new Set(['shriek', 'frost', 'howl', 'motes', 'psychic', 'ectoplasm', 'whispers', 'static', 'ritual', 'spawn', 'sparks', 'shimmer', 'labyrinth']);
+const GLOWS = new Set(['shriek', 'frost', 'howl', 'motes', 'psychic', 'ectoplasm', 'whispers', 'static', 'ritual', 'spawn', 'sparks', 'shimmer', 'labyrinth', 'nightmare']);
 // Lair glow colours.
 const LAIR_GLOW = { scorched: '#ff6a20', grave: '#7aff9a', cave: '#4ab0ff', ritual: '#ff2a1a', ruin: '#c01020', room: '#b080ff', pit: '#6a20c0', labyrinth: '#8a40ff' };
 

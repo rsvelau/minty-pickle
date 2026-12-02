@@ -92,6 +92,17 @@ export const OBJECTIVES = {
   },
 };
 
+// Lesser Rakshasa (game/rakshasa.js): the Library tells its two secret weaknesses; each ritual disrupted adds one.
+OBJECTIVES['lesser-rakshasa'] = {
+  needs: ['library', 'pharmacy', 'market'],
+  steps: [
+    { do: 'research', at: 'library', text: 'Reach the Objective in the Library: its books tell the Rakshasa’s two weaknesses, for everyone' },
+    { do: 'disrupt', at: 'pharmacy', text: 'Optional: disrupt the ritual in the Pharmacy with a 6: it gains another weakness' },
+    { do: 'disrupt', at: 'market', text: 'Optional: disrupt the ritual in the Market with a 6: it gains another weakness' },
+    { do: 'kill', at: 'lair', text: 'Kill it: only its weaknesses leave wounds it can’t regenerate' },
+  ],
+};
+
 export const scriptOf = (id) => OBJECTIVES[id] ?? null;
 
 // The sites (cell indices) of a map, by site id; `all` = every Objective marker.

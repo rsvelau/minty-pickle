@@ -12,6 +12,7 @@
 // what they leave stays for the others. An empty crate is gone.
 //   state.crates = [{ cell, items: [equipment id] }]
 //   state.midnightRound: the round midnight struck
+import { weaknessesOf } from './rakshasa.js';
 import { shamblerNight } from './shambler.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { drawCard } from './decks.js';
@@ -58,7 +59,7 @@ export function weakCard(id, weak) {
 }
 function guaranteeWeakness(state, items, ctx) {
   const m = state.monsters?.[0];
-  const weak = (m && MONSTER_BY_ID[m.kind]?.weakness) ?? [];
+  const weak = m ? weaknessesOf(state, m) : [];   // (a Lesser Rakshasa's: only those uncovered)
   const deck = state.decks?.equipment;
   if (!weak.length || !items.length || !deck || items.some((id) => weakCard(id, weak))) return;
   const hits = (id) => (EQUIPMENT_BY_ID[id]?.abilities ?? []).some((a) => a.kind && weak.includes(a.kind) && a.fx?.dmg !== undefined);

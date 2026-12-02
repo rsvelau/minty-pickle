@@ -26,6 +26,7 @@
 //
 // Helpers for writing AI are exported below: distances and paths over the
 // board's movement rules, the nearest player, light levels.
+import { isIllusion, regenerate } from './rakshasa.js';
 import { cellLabel } from '../core/state.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { declareIntent, executeIntent, setupVictims, fourPlayers, riseOnRoof } from './monsterTurn.js';
@@ -155,11 +156,15 @@ export function spawnMonsters(state, board, events, random, log) {
 // Every monster takes its turn.
 export function monstersAct(state, board, events, random, log) {
   const ctx = context(state, board, random, log);
-  for (const monster of state.monsters) {
+  // (A snapshot: a Lesser Rakshasa's clones come and go during its turn.)
+  for (const monster of [...state.monsters]) {
+    if (!state.monsters.includes(monster)) continue;
     // Card monsters: carry out the declared action, then declare the next.
     if (MONSTER_BY_ID[monster.kind]) {
       executeIntent(state, board, monster, ctx, events);
-      if (alive(state).length) declareIntent(state, board, monster, ctx, events);
+      // Lesser Rakshasa: what it took from anything it isn't weak to, it regenerates (up to 8).
+      if (!isIllusion(state, monster) && state.monsters.includes(monster)) regenerate(state, monster, ctx, events);
+      if (alive(state).length && state.monsters.includes(monster)) declareIntent(state, board, monster, ctx, events);
       continue;
     }
     const def = monsterDef(monster.kind);
@@ -184,4 +189,6 @@ export function monstersAct(state, board, events, random, log) {
       def.onAttack?.(ctx, monster, victim);
     }
   }
+  // Clones summoned this turn: they take the real one's declared actions.
+  for (const m of state.monsters) if (isIllusion(state, m) && !m.intents && alive(state).length) declareIntent(state, board, m, ctx, events);
 }

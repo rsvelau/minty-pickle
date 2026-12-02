@@ -48,7 +48,7 @@ test('a monster whose objective needs a missing site is disabled on that map, an
   assert.deepEqual(adze.missing, ['Hotel', 'Bar', 'Hospital']);
   assert.ok(bare.available.includes('werewolf'), 'a plain Kill needs nothing');
   assert.ok(bare.disabled.some((d) => d.id === 'poltergeist'), 'anchors need 4 Objective markers');
-  const full = monsterAvailability(map(['church', 'hotel', 'bar', 'hospital', 'boutique', 'curio', 'funeral', 'outdoor']));
+  const full = monsterAvailability(map(['church', 'hotel', 'bar', 'hospital', 'boutique', 'curio', 'funeral', 'outdoor', 'library', 'pharmacy', 'market']));
   assert.deepEqual(full.disabled, []);
   assert.match(objectiveProblems(map(['church']))[0].text, /Adze \(needs Hotel, Bar, Hospital\)/);
 });

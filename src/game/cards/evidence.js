@@ -38,6 +38,8 @@ export const OBSERVATIONS = {
   WR: { label: 'Withered Remains', visual: 'remains' },
   VN: { label: 'Without a Trace', visual: 'newspaper' },   // clippings: the victim simply vanished (Shambler)
   SA: { label: 'Shimmering Air', visual: 'shimmer' },
+  LH: { label: 'Looping Hallways', visual: 'loop' },           // the same corridor, again and again (Lesser Rakshasa)
+  WN: { label: 'Waking Nightmare', visual: 'nightmare' },
 };
 
 export const LAIRS = {

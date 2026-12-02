@@ -613,6 +613,36 @@ export function createPlay({
     view.actors.length = s.players.length;
     syncMonsters(force);
   }
+  // A Lesser Rakshasa in disguise (game/rakshasa.js): its own figure hidden, a copy of the investigator it wears
+  // (their figure and name tag) standing in its place until the disguise falls.
+  function dropDecoy(mv) {
+    if (!mv.decoy) return;
+    group.remove(mv.decoy.fig, mv.decoy.tag);
+    mv.decoy = null;
+  }
+  function tickDisguises(s) {
+    for (const mo of s.monsters ?? []) {
+      const mv = view.monsters.get(mo.id);
+      if (!mv) continue;
+      const seat = mo.disguise;
+      if (seat === null || seat === undefined || !s.players[seat] || !mv.at) {
+        if (mv.decoy) { dropDecoy(mv); mv.fig.visible = true; }
+        continue;
+      }
+      if (!mv.decoy || mv.decoy.seat !== seat) {
+        dropDecoy(mv);
+        mv.decoy = { seat, fig: makeFigure(PLAYERS[seat]), tag: makeTag(PLAYERS[seat], s.players[seat].name) };
+        group.add(mv.decoy.fig, mv.decoy.tag);
+      }
+      mv.fig.visible = false;
+      mv.decoy.fig.position.copy(mv.fig.position);
+      mv.decoy.fig.rotation.y = mv.fig.rotation.y;
+      const d = camera.position.distanceTo(mv.fig.position);
+      const size = Math.max(0.14, d * 0.035);
+      mv.decoy.tag.position.set(mv.fig.position.x, mv.fig.position.y + m(2.1), mv.fig.position.z);
+      mv.decoy.tag.scale.set(size * 0.75 * (mv.decoy.tag.userData.aspect ?? 4 / 3), size * 0.75, 1);
+    }
+  }
   // Monster figures follow state.monsters (created / removed as needed).
   const fallen = [];   // defeated monsters' animated models, playing Death before they go
   function syncMonsters(force = false) {
@@ -625,6 +655,7 @@ export function createPlay({
       if (ch?.has('Death') && !force) { ch.die(); fallen.push({ fig: mv.fig, ch, t: 0 }); } else group.remove(mv.fig);
       if (mv.hp) group.remove(mv.hp.g);
       for (const o of mv.props ?? []) group.remove(o);
+      dropDecoy(mv);
       view.monsters.delete(id);
     }
     for (const mo of s?.monsters ?? []) {
@@ -1886,6 +1917,7 @@ export function createPlay({
       if (idle) idle(t, dt);
       else body.position.y = m(0.04) * Math.sin(t * 2.1);                    // a slow, uneasy sway
     }
+    tickDisguises(s);
     tickHealth(s, dt);
     for (let k = fallen.length - 1; k >= 0; k--) {
       const f = fallen[k];

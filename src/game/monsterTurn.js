@@ -24,6 +24,7 @@ import { endMonsterTurn, hurtMonster, strikeMonster, doorElementHit } from './eq
 import { monsterEnters, monsterDoorBanned } from './eventPlay.js';
 import { anyDoor, blockDoor, buildingDoors } from './doors.js';
 import { envelop, checkAllEnveloped } from './shambler.js';
+import { declareTricks, dropDisguise, summonIllusions, isIllusion } from './rakshasa.js';
 import { edgeKey } from '../core/state.js';
 import { watch, offer, offerGroup, reactionFor } from './reactions.js';
 import { mapSites } from './objectives/scripts.js';
@@ -561,10 +562,21 @@ export function declareIntent(state, board, monster, ctx, events) {
   const card = MONSTER_BY_ID[monster.kind];
   if (!card) return;
   if (card.actsBy === 'chase') { declareChase(state, board, monster, card, ctx, events); return; }
+  // A Lesser Rakshasa's clone: it takes the real one's declared actions, and wears what it wears (rakshasa.js).
+  if (isIllusion(state, monster)) {
+    const real = state.monsters.find((m) => m.id === monster.of);
+    monster.intents = (real?.intents ?? []).map((i) => ({ ...i }));
+    monster.fog = !!real?.fog;
+    monster.disguise = real?.disguise ?? null;
+    monster.danger = predictVictims(state, board, monster, monster.intents);
+    return;
+  }
   const n = Math.max(0, (card.badge | 0) + fourPlayers(state, card).dice - (monster.diceLost ?? 0));
   monster.intents = Array.from({ length: n }, () => actionFor(card, rollDie(ctx), monster));
   // Enigmatic Hourglass (after midnight): the next declared action is cancelled.
   if (monster.cancelNext && monster.intents.length) { monster.cancelNext = false; const gone = monster.intents.shift(); ctx.log(state, `The Enigmatic Hourglass cancels the ${card.name}'s ${gone.name}.`); }
+  // Lesser Rakshasa: Fog and disguise from the roll until it acts.
+  if (card.hiddenWeakness) declareTricks(state, monster, monster.intents, ctx, events);
   monster.danger = predictVictims(state, board, monster, monster.intents);
   const list = monster.intents.map((i) => `${i.roll}: ${i.name}${i.ability >= 0 ? ` (${i.text})` : ''}`).join('; then ');
   ctx.log(state, n
@@ -575,7 +587,16 @@ export function declareIntent(state, board, monster, ctx, events) {
 }
 
 // After any action: who's in danger now.
-export function refreshThreat(state, board) {
+export function refreshThreat(state, board, log = null) {
+  // Lesser Rakshasa: disguised, it stays so only while an investigator can see it within 3 spaces.
+  for (const monster of state.monsters) {
+    if (monster.disguise === null || monster.disguise === undefined || isIllusion(state, monster)) continue;
+    const seen = alive(state).some((pl) => cellRange(board.grid, pl.pos, monster.pos) <= 3 && lineOfSight(board, pl.pos, monster.pos));
+    if (!seen) {
+      dropDisguise(state, monster, { log: log ?? (() => {}) }, 'no one can see it');
+      for (const c of state.monsters) if (isIllusion(state, c) && c.of === monster.id) c.disguise = null;
+    }
+  }
   for (const monster of state.monsters) {
     if (monster.intents) monster.danger = predictVictims(state, board, monster, monster.intents);
   }
@@ -796,7 +817,9 @@ export function executeIntent(state, board, monster, ctx, events) {
   if (!card || !monster.intents) return;
   const mods = monster.mods ?? {};
   // Equipment effects on the monster this turn (equipmentPlay.js).
+  const illusion = isIllusion(state, monster);
   const roll = (dmg) => {
+    if (illusion) return 0;                        // a Lesser Rakshasa's clone: its blows are nothing
     let total = 0;
     for (let k = 0; k < (dmg?.dice ?? 0); k++) {
       let v = rollDie(ctx);
@@ -847,6 +870,11 @@ export function executeIntent(state, board, monster, ctx, events) {
       if (!alive(state).length) break;
     // White Lady: with no one inside her building, Wrath and Regret become Infatuation.
     const intent = fallbackIntent(state, board, monster, card, declared, ctx);
+    // Lesser Rakshasa: Illusory Allies (rakshasa.js). Its clones copy the roll but summon nothing.
+    if (card.abilities[intent.ability]?.illusions) {
+      if (!illusion) { events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: false }); summonIllusions(state, board, monster, ctx, events); }
+      continue;
+    }
     // Which ability acts (the board plays its clip on an animated model).
     events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: intent.ops.some((o) => /^(attack|area|global|los|pin|seize|drag|consume|trample|exhaust)$/.test(o.op)) });
     const type = KIND_TO_TYPE[intent.kind] ?? card.evidence.attack;
@@ -885,6 +913,8 @@ export function executeIntent(state, board, monster, ctx, events) {
       cut += trap.cut;
     }
     if (move.steps.length) ctx.log(state, `The ${card.name} moves to ${label(board, monster.pos)}.`);
+    // Lesser Rakshasa: its disguise falls away once it has moved.
+    if (move.steps.length && monster.disguise !== null && monster.disguise !== undefined) dropDisguise(state, monster, ctx, illusion ? null : 'it has moved');
     // Police Patrol's sirens pull one move; Distract holds for the whole turn.
     if (monster.lure && monster.lure.round === undefined && move.steps.length) { delete monster.lure; }
     if (monster.mods?.interrupted) { ctx.log(state, `The ${card.name} is interrupted.`); break; }
@@ -1117,6 +1147,9 @@ export function executeIntent(state, board, monster, ctx, events) {
     hitGroup = null;
   }
   if (state.monsters.includes(monster)) endOfTurn(state, board, monster, card, ctx, events, roll);
+  // Lesser Rakshasa: its Fog and disguise last until it has acted.
+  monster.fog = false;
+  monster.disguise = null;
   monster.intents = null;
   monster.danger = [];
   if (monster.lure?.round !== undefined) delete monster.lure;   // Distract is over

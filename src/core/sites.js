@@ -26,12 +26,18 @@ export const SITES = {
   curio: { label: 'Curio Shop', number: 7, fixtures: ['antique-chest'] },
   funeral: { label: 'Funeral Parlor', number: 11, fixtures: ['finger-bone', 'heirloom'] },
   outdoor: { label: 'Outdoor Store', number: 12, fixtures: ['whetstone'] },
+  // The Lesser Rakshasa: its secret written in the Library's books; its rituals in the Pharmacy and the Market.
+  library: { label: 'Library', fixtures: ['old-books'] },
+  pharmacy: { label: 'Pharmacy', fixtures: ['ritual'] },
+  market: { label: 'Market', fixtures: ['ritual'] },
   // In the cemetery: an Objective marker on a cemetery space is this site.
   grave: { label: 'Unmarked Grave', fixtures: ['unmarked-grave'], floors: ['cemetery', 'forestCemetery'] },
 };
 
 // Fixtures: the things at a site the objectives use.
 export const FIXTURES = {
+  'old-books': { label: 'Old books', note: 'What the Lesser Rakshasa is weak to' },
+  ritual: { label: 'A ritual circle', note: 'The Lesser Rakshasa’s: disrupt it with a 6' },
   'votive-candle-stand': { label: 'Votive Candle Stand', note: 'Candles to carry (Shadow People)' },
   'holy-water-basin': { label: 'Holy Water Basin', note: 'Holy water to carry or cleanse with (Hellhounds, Barghest)' },
   bed: { label: 'A townsperson lies here', note: 'An unconscious victim to defend (Adze)' },

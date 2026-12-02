@@ -76,10 +76,10 @@ test('an Objective marker inside a typed building is that site, unless it says o
   assert.deepEqual(mapSites(g).hotel, [i]);
   g.apply(i, { site: 'bar' });
   assert.equal(siteOf(g.cells[i], g, i), 'bar', 'an explicit pick wins');
-  tag(g, g.index(6, 3), 'pharmacy');
+  tag(g, g.index(6, 3), 'florist');
   const j = g.index(6, 4);
   g.apply(j, { marker: 'objective' });
-  assert.equal(siteOf(g.cells[j], g, j), null, 'a Pharmacy is not an objective site');
+  assert.equal(siteOf(g.cells[j], g, j), null, 'a Florist is not an objective site');
 });
 
 test('every type has a sign and finishes; the editor lists them all', () => {

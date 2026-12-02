@@ -7,6 +7,7 @@
 //   The seats are Mikey, Dylan, Monica and Susan, with their stats; STATS=0 plays everyone as grade B (as before);
 //   STAT_ONLY=speed (or fighting,marksmanship...) keeps their grades in only those stats; LUCK=0 turns Luck off;
 //   TEAM_GRADE=B seats four investigators with every stat at that grade (the balance protocol: tools/balance.mjs).
+//   CARD='{"id":{...}}' overrides any card's numbers for the run (toughness, hp, badge, regenUnweak...).
 //   SHAMBLER='{...}' overrides the Shambler's chase numbers (start, grow, splitAt, cap, burstAfter).
 //   REPLAY=1 replays every game from its record and reports any that come out differently (game/replay.js).
 //   SURVIVORS=1 seats four survivors dealt for a 1★ fight (2…5 for more stars).
@@ -42,6 +43,8 @@ if (process.env.TUNE) {
 }
 // SHAMBLER='{"grow":0.5,"burstAfter":12}': try other numbers on the Shambler's card (cards/monsters.js chase).
 if (process.env.SHAMBLER) Object.assign(MONSTER_BY_ID.shambler.chase, JSON.parse(process.env.SHAMBLER));
+// CARD='{"lesser-rakshasa":{"toughness":2,"regenUnweak":4}}': try other numbers on any monster card (a test, not saved).
+if (process.env.CARD) for (const [id, patch] of Object.entries(JSON.parse(process.env.CARD))) Object.assign(MONSTER_BY_ID[id], patch);
 const MAP = JSON.parse(readFileSync(new URL('../src/maps/hawthorn-bend.json', import.meta.url)));
 const GAMES = Number(process.argv[2] ?? 8);
 const ONLY = process.argv[3] && process.argv[3] !== 'all' ? process.argv[3].split(',') : null;

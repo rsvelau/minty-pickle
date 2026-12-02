@@ -585,6 +585,41 @@ export function createMonsterModels(terrainify) {
     return root;
   };
 
+  // The Lesser Rakshasa: towering (~2.9 m) and hulking, ash-dark sinewy skin under coarse skins and bone, gnarled
+  // claws, wild matted hair round a bestial face, jagged tusks, a lolling blood-stained tongue, glowing bloodshot eyes.
+  B['lesser-rakshasa'] = () => {
+    const p = parts();
+    const skin = '#3a3633', sinew = '#2c2826', hide = '#5a4632', hideDark = '#43331f', bone = '#d8cfb8', hair = '#1c1816', claw = '#cfc4a8';
+    for (const sd of [-1, 1]) {
+      p.limb([sd * 0.22, 1.1, 0], [sd * 0.27, 0.55, 0.12], 0.15, 0.12, skin);          // thigh
+      p.limb([sd * 0.27, 0.55, 0.12], [sd * 0.25, 0.08, -0.04], 0.11, 0.09, sinew);    // shin
+      p.box(0.18, 0.09, 0.36, [sd * 0.25, 0.045, 0.06], sinew);                        // foot
+      for (let k = -1; k <= 1; k++) p.cone(0.025, 0.12, [sd * 0.25 + k * 0.05, 0.05, 0.27], claw, [Math.PI / 2, 0, 0], 5);
+      p.limb([sd * 0.55, 2.05, 0.05], [sd * 0.72, 1.45, 0.22], 0.14, 0.11, skin);       // upper arm, hanging long
+      p.limb([sd * 0.72, 1.45, 0.22], [sd * 0.7, 0.85, 0.4], 0.11, 0.09, sinew);        // forearm
+      for (let k = -1; k <= 1; k++) p.cone(0.03, 0.22, [sd * 0.7 + k * 0.05, 0.72, 0.46], claw, [Math.PI * 0.85, 0, 0], 5);   // gnarled claws
+      p.ball(0.12, [sd * 0.56, 2.08, 0.02], bone, [1.2, 0.8, 1]);                       // bone pauldron
+      p.cone(0.05, 0.28, [sd * 0.6, 2.22, 0.0], bone, [0, 0, sd * -0.6], 5);            // a horn of it
+      p.cone(0.035, 0.22, [sd * 0.1, 2.38, 0.47], bone, [-1.1, 0, sd * 0.5], 5);        // tusks, jutting up
+    }
+    p.ball(0.5, [0, 1.75, 0.05], skin, [1.15, 1.1, 0.85], [0.3, 0, 0]);                 // the chest, leaning in
+    p.ball(0.34, [0, 1.15, 0], sinew, [1, 0.9, 0.85]);                                  // waist
+    p.box(0.95, 0.5, 0.6, [0, 1.6, -0.05], hide, [0.25, 0, 0]);                          // coarse skins across the back
+    p.box(0.7, 0.4, 0.5, [0, 1.0, 0.02], hideDark);                                     // a hide kilt
+    for (let k = 0; k < 6; k++) p.box(0.06, 0.16, 0.04, [-0.3 + k * 0.12, 1.32, 0.34], bone);   // a belt of bones
+    p.ball(0.26, [0, 2.32, 0.3], skin, [1.05, 1, 1.05]);                                // head, thrust forward
+    p.box(0.28, 0.18, 0.3, [0, 2.24, 0.52], sinew);                                     // a bestial muzzle
+    p.box(0.08, 0.03, 0.18, [0, 2.12, 0.66], '#7a1a20', [0.6, 0, 0]);                    // the lolling, bloodied tongue
+    for (let k = 0; k < 16; k++) {                                                      // wild, matted hair
+      const a = (k / 16) * Math.PI * 2;
+      p.cone(0.07, 0.55, [Math.cos(a) * 0.22, 2.42 + Math.sin(a) * 0.12, 0.22 + Math.sin(a) * 0.08 - 0.12], hair, [Math.sin(a) * 1.4 - 0.4, 0, -Math.cos(a) * 1.4], 4);
+    }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.1, 2.36, 0.55], '#ff2a18', 0.04, 0.35);
+    return rig(body);
+  };
+
   function buildMonster(kind, opts = {}) {
     return B[kind]?.(opts) ?? null;
   }

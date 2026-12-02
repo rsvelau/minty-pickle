@@ -25,6 +25,7 @@
 // On a player: carry [{ item, lit?, sharp?, blessed? }], status { cleanse }, escaped.
 // On the state: objective { delivered: { item: n }, taken: { item }, dropped:
 // [{ item, cell, ... }], anchors: [cells], ceremony: { held } }.
+import { revealWeaknesses, disruptRitual } from '../rakshasa.js';
 import { scriptOf, mapSites, knownMonster } from './scripts.js';
 import { siteLabel } from '../../core/sites.js';
 import { achieveObjective, banishMonster, FINISH_AFTER } from '../equipmentPlay.js';
@@ -143,6 +144,14 @@ export function onSiteEnter(state, board, pl, cell, ctx, events) {
       if (step.after && ob.anchors.length < step.after) { say(`The anchor at ${where} holds until ${step.after} others are destroyed.`); continue; }
       if (!sixToSpend(state)) { say(`${pl.name} needs a 6 to destroy the anchor at ${where}.`); continue; }
       state.ask = { i: cell, anchor: true };
+    } else if (step.do === 'research') {
+      // Lesser Rakshasa: the Library's books tell its two secret weaknesses (game/rakshasa.js).
+      revealWeaknesses(state, pl, ctx, events, cell);
+    } else if (step.do === 'disrupt') {
+      // Lesser Rakshasa: a ritual, disrupted with a 6 (asked, as an anchor is): another weakness.
+      if ((ob.rituals ?? []).includes(cell) || state.ask) continue;
+      if (!sixToSpend(state)) { say(`${pl.name} needs a 6 to disrupt the ritual at ${where}.`); continue; }
+      state.ask = { i: cell, anchor: true, ritual: true };
     } else if (step.do === 'cleanse') {
       if (pl.status?.cleanse) continue;
       (pl.status ??= {}).cleanse = true;
@@ -172,11 +181,13 @@ export function sixToSpend(state) {
   return def !== undefined ? { n: def, fromDefense: true } : null;
 }
 // The answer to "Destroy the anchor?": the 6 is spent. Returns true if done.
-export function destroyAnchor(state, cell, ctx, events) {
+export function destroyAnchor(state, cell, ctx, events, { ritual = false } = {}) {
   const six = sixToSpend(state);
   if (!six) return false;
   if (six.fromDefense) state.defSlots.splice(state.defSlots.indexOf(six.n), 1);
   state.pool[six.n].spent = true;
+  // A Lesser Rakshasa's ritual (game/rakshasa.js), not a Poltergeist's anchor.
+  if (ritual) { state.pool[six.n].usedFor = 'Ritual'; return disruptRitual(state, state.players[state.cur], cell, ctx, events); }
   state.pool[six.n].usedFor = 'Anchor';
   const ob = (state.objective ??= { delivered: {} });
   (ob.anchors ??= []).push(cell);

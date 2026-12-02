@@ -545,7 +545,7 @@ function applyActionNow(state, board, action) {
     case 'investigate': {
       // The answer to "Investigate?": yes draws an Obol; no runs on through.
       if (state.phase !== 'asking' || !state.ask) return fail('nothing to investigate');
-      const { i, curious, anchor, relight } = state.ask;
+      const { i, curious, anchor, relight, ritual } = state.ask;
       state.ask = null;
       if (relight) {
         // Shadow People: relight a candle at a Missing-person memorial for an Obol.
@@ -553,7 +553,7 @@ function applyActionNow(state, board, action) {
         else log(state, `${who(state)} passes the memorial with the candle still out.`);
       } else if (anchor) {
         // Poltergeist: spend a 6 to destroy the anchor here.
-        if (action.yes) destroyAnchor(state, i, { log, randInt, state }, events);
+        if (action.yes) destroyAnchor(state, i, { log, randInt, state }, events, { ritual });   // (or a Rakshasa's ritual)
         if (state.phase === 'over') break;
       } else if (curious) {
         // Curious: another Obol at the same spot, for a Defense die.
@@ -897,7 +897,7 @@ function applyActionNow(state, board, action) {
   if (known && MONSTER_BY_ID[known]?.actsBy === 'swarm' && !state.npcs?.length) {
     setupVictims(state, board, { kind: known }, { state, log, randInt }, events);
   }
-  refreshThreat(state, board);
+  refreshThreat(state, board, log);
   return { ok: true, events };
 }
 

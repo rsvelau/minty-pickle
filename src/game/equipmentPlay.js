@@ -23,6 +23,7 @@ import { STATS, statMod, badged } from './cards/characters.js';
 import { statsOn, characterOf } from './stats.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { shamblerHit } from './shambler.js';
+import { isWeakTo, noteDamage, trickBlocks, isIllusion, dispelIllusion, clearIllusions, realMonsters } from './rakshasa.js';
 import { knownMonster } from './objectives/scripts.js';
 import { checkRequirement } from './cards/requirements.js';
 import { RANGE, cellRange, INJURY_TRACKS } from './cards/injuries.js';
@@ -143,7 +144,8 @@ export function targetsFor(state, board, pl, ability) {
     return [...state.monsters.filter((m) => {
       // Banshee on a rooftop: out of Close range.
       const d = Math.max(cellRange(board.grid, pl.pos, m.pos), m.perched ? RANGE.close + 1 : 0);
-      return MONSTER_BY_ID[m.kind] && d <= reach && d >= min;
+      // Lesser Rakshasa: in its Fog, out of Mid and Long range; disguised, out of every attack's (rakshasa.js).
+      return MONSTER_BY_ID[m.kind] && d <= reach && d >= min && !trickBlocks(m, ability);
     })
       .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms];
   }
@@ -257,6 +259,12 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   const who = pl.name;
   const parts = [];
   const kind = a.kind ? DAMAGE_KINDS[a.kind] : null;
+  // A Lesser Rakshasa's clone: struck, it vanishes (rakshasa.js).
+  if (monster && isIllusion(state, monster)) {
+    dispelIllusion(state, monster, ctx, events);
+    parts.push(`the ${MONSTER_BY_ID[monster.kind].name} vanishes: an illusion`);
+    monster = null;
+  }
   if (monster) {
     const mcard = MONSTER_BY_ID[monster.kind];
     if (a.kind && mcard.immune.includes(a.kind)) {
@@ -276,7 +284,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
       if (fx.capDie) { monster.mods.capDie = fx.capDie; parts.push(`its damage dice above ${fx.capDie} count as ${fx.capDie} this turn`); }
       if (fx.bonusNext) { monster.mods.bonusNext = (monster.mods.bonusNext ?? 0) + fx.bonusNext; parts.push(`the next attack on it deals ${fx.bonusNext} more`); }
       // A weakness element counts up its weakness track.
-      if (a.kind && mcard.weakness.includes(a.kind)) parts.push(...weaknessHit(state, board, monster, mcard, ctx, events, later, a.kind));
+      if (isWeakTo(state, monster, a.kind)) parts.push(...weaknessHit(state, board, monster, mcard, ctx, events, later, a.kind));
       checkDefeat(state, board, monster, mcard, ctx, events);
     }
   }
@@ -434,7 +442,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   ctx.log(state, text);
   events.push({ type: 'equipUse', seat: pl.seat, item: card.id, ability: a.name, monster: monster?.id ?? null, text, hp: monster?.hp ?? null, broke,
     // For the board: what kind of blow, the numbers, a weakness hit, who a support skill touched.
-    range: a.range, kind: a.kind, reload: !!fx.reload, hit: lastHit, weak: !!(monster && a.kind && MONSTER_BY_ID[monster.kind]?.weakness.includes(a.kind)),
+    range: a.range, kind: a.kind, reload: !!fx.reload, hit: lastHit, weak: !!(monster && isWeakTo(state, monster, a.kind)),
     swarm: swarm?.id ?? null, ally: ally && ally !== pl ? ally.seat : null });
   for (const f of later) f();
   return null;
@@ -460,6 +468,7 @@ function damageMonster(state, monster, mcard, fx, a, values, pl) {
   const shown = working ? (dmg === base ? working : `${working}, then ${dmg}`) : `${dmg}`;
   const hpBefore = monster.hp;
   monster.hp = Math.max(0, monster.hp - through);
+  noteDamage(state, monster, hpBefore - monster.hp, a.kind);   // Lesser Rakshasa: what it can regenerate
   // Redcap: Piercing attacks (the ones that ignore toughness) can't land the killing blow.
   const spared = mcard.id === 'redcap' && pierce && monster.hp === 0 && through > 0;
   if (spared) monster.hp = 1;
@@ -499,7 +508,7 @@ export function doorElementHit(state, board, monster, edge, ctx, events) {
   if (!mcard || !kinds.length) return 0;
   let n = 0;
   for (const k of kinds) {
-    if (!mcard.weakness.includes(k) || mcard.immune.includes(k)) continue;
+    if (!isWeakTo(state, monster, k) || mcard.immune.includes(k)) continue;
     const out = weaknessHit(state, board, monster, mcard, ctx, events, null, k);
     ctx.log(state, `The ${DAMAGE_KINDS[k]?.label ?? k} on the door bites the ${mcard.name}: ${out.join('; ')}.`);
     events.push({ type: 'doorElement', id: monster.id, edge, kind: k });
@@ -555,13 +564,15 @@ function applyTrackEffect(monster, mcard, text, state) {
 // The Blessed Cosor (Strigoi): `dmg` straight off its health, ignoring
 // toughness; a Holy hit counts on its weakness track. Returns the health lost.
 export function strikeMonster(state, board, monster, dmg, kind, ctx, events) {
+  if (isIllusion(state, monster)) { dispelIllusion(state, monster, ctx, events); return 0; }
   const mcard = MONSTER_BY_ID[monster.kind];
   if (!mcard || monster.hp === null || monster.hp === undefined) return 0;
   const before = monster.hp;
+  noteDamage(state, monster, Math.min(dmg, monster.hp), kind);
   monster.hp = Math.max(0, monster.hp - dmg);
   ctx.log(state, `The ${mcard.name} takes ${dmg}, its toughness no help (${monster.hp}/${monster.maxHp}).`);
   events.push({ type: 'monsterHurt', id: monster.id, amount: before - monster.hp, hp: monster.hp });
-  if (kind && mcard.weakness.includes(kind)) weaknessHit(state, board, monster, mcard, ctx, events, null, kind);
+  if (isWeakTo(state, monster, kind)) weaknessHit(state, board, monster, mcard, ctx, events, null, kind);
   checkDefeat(state, board, monster, mcard, ctx, events);
   return before - monster.hp;
 }
@@ -589,7 +600,8 @@ function checkDefeat(state, board, monster, mcard, ctx, events) {
   state.monsters = state.monsters.filter((m) => m !== monster);
   ctx.log(state, `The ${mcard.name} is destroyed!`);
   events.push({ type: 'monsterDefeated', id: monster.id, kind: monster.kind });
-  if (!state.monsters.length) win(state, ctx, events);
+  for (const id of clearIllusions(state, monster)) events.push({ type: 'monsterDefeated', id, kind: monster.kind, illusion: true });   // its clones fade with it
+  if (!realMonsters(state).length) win(state, ctx, events);
 }
 
 function win(state, ctx, events) {
@@ -717,6 +729,7 @@ export function endMonsterTurn(monster) {
 // Bonfire, the Decrepit Truck): `dice` dice of an element (or none), through
 // toughness, counting a weakness hit. Returns the health lost.
 export function hurtMonster(state, board, monster, dice, kind, rollDie, ctx, events) {
+  if (isIllusion(state, monster)) { dispelIllusion(state, monster, ctx, events); return 0; }
   const mcard = MONSTER_BY_ID[monster.kind];
   if (!mcard || monster.hp === undefined) return 0;
   if (kind && mcard.immune.includes(kind)) { ctx.log(state, `The ${mcard.name} is immune to ${DAMAGE_KINDS[kind].label}.`); return 0; }
@@ -724,9 +737,9 @@ export function hurtMonster(state, board, monster, dice, kind, rollDie, ctx, eve
   for (let k = 0; k < dice; k++) dmg += rollDie();
   const tough = toughnessOf(monster);
   const through = tough === Infinity ? 0 : Math.max(0, dmg - tough);
-  if (monster.hp !== null) monster.hp = Math.max(0, monster.hp - through);
+  if (monster.hp !== null) { noteDamage(state, monster, Math.min(through, monster.hp), kind); monster.hp = Math.max(0, monster.hp - through); }
   ctx.log(state, `The ${mcard.name} takes ${dmg}${tough && tough !== Infinity ? ` − toughness ${tough}` : ''}: ${through} gets through${monster.hp === null ? '' : ` (${monster.hp}/${monster.maxHp})`}.`);
-  if (kind && mcard.weakness.includes(kind)) weaknessHit(state, board, monster, mcard, ctx, events, null, kind);
+  if (isWeakTo(state, monster, kind)) weaknessHit(state, board, monster, mcard, ctx, events, null, kind);
   checkDefeat(state, board, monster, mcard, ctx, events);
   return through;
 }

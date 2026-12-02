@@ -16,6 +16,7 @@
 //   const action = bot.act(state);   // the next action for whoever must act (or null: end the turn)
 // It only reads the state it's given (the players' view is enough: it never
 // needs the hidden monster).
+import { isWeakTo } from './rakshasa.js';
 import { parseEdgeKey } from '../core/state.js';
 import { unlockedFn, roadSides, DIRS } from './rules.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
@@ -111,7 +112,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       if (fx.dmg === undefined || mc.immune.includes(a.kind)) continue;
       const raw = rawDamage(fx, a);
       const through = fx.ignoreToughness ? raw : Math.max(0, raw - (tough === null ? Infinity : tough) + (fx.toughDown ?? 0));
-      best = Math.max(best, (Number.isFinite(through) ? through : 0) + (a.kind && mc.weakness.includes(a.kind) ? 4 : 0));
+      best = Math.max(best, (Number.isFinite(through) ? through : 0) + (isWeakTo(state, m, a.kind) ? 4 : 0));
     }
     return best;
   };
@@ -343,7 +344,10 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         else if (st.do === 'upgrade') {
           const it = carrying(pl, st.item);
           if (it && !it[st.set] && (!st.requires || it[st.requires]) && at.length) return at;
-        } else if (st.do === 'cleanse' && !pl.status?.cleanse && at.length) return at;
+        } else if (st.do === 'research' && !state.secretWeak?.revealed && at.length) return at;   // Lesser Rakshasa: the Library first
+        else if (st.do === 'disrupt' && state.secretWeak?.revealed && at.length && !(ob.rituals ?? []).some((c) => at.includes(c))
+          && !pl.inventory.equipment.some((it) => (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).some((a) => a.fx?.dmg !== undefined && isWeakTo(state, monster, a.kind)))) return at;   // nothing it fears in hand: another weakness
+        else if (st.do === 'cleanse' && !pl.status?.cleanse && at.length) return at;
         else if (st.do === 'escape' && pl.status?.cleanse && (st.opens !== 'midnight' || wayOutOpen(state))) return at;   // (before midnight the way out is shut: go on investigating)
         else if (st.do === 'hold' && ob.ceremony && at.length) return at;
         else if (st.do === 'destroy') {
@@ -652,7 +656,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (!a.kind || had.includes(a.kind)) continue;
         if (had.length >= SPLIT_AT - 1 && !(m.inside ?? []).length) continue;
       }
-      const weak = a.kind && mc.weakness.includes(a.kind) ? 4 : 0;
+      const weak = isWeakTo(state, m, a.kind) ? 4 : 0;
       const support = fx.toughDown || fx.immobile || fx.halve || fx.blind ? 2 : 0;
       const score = through + weak + support - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);
       if (onlyKills && !(m.hp !== null && through >= m.hp)) continue;
@@ -686,7 +690,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
             if (!checkRequirement(a.req, vals, {})) continue;
             const tough = fx.ignoreToughness ? 0 : toughnessOf(m);
             const through = tough === Infinity ? 0 : Math.max(0, rawDamage(fx, a, vals) - tough);
-            const score = through + (a.kind && mc.weakness.includes(a.kind) ? 4 : 0);
+            const score = through + (isWeakTo(state, m, a.kind) ? 4 : 0);
             if (score >= 2 && (!best || score > best.score)) best = { score, action: { type: 'luck', die: d.n, dir, seat: state.cur } };
           }
         }

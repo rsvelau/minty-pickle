@@ -15,6 +15,7 @@
 //
 // Everything secret lives in state.mystery; publicState() strips it, so a
 // multiplayer host can send each phone only what the players know.
+import { setupSecretWeak } from './rakshasa.js';
 import { monsterAvailability } from './objectives/scripts.js';
 import { MONSTER_BY_ID, MONSTER_POOLS } from './cards/monsters.js';
 import { ATTACK_TYPES, evidenceLabel } from './cards/evidence.js';
@@ -82,6 +83,8 @@ export function setupMystery(state, board, { random, randInt, farthestCell }) {
     revealed: false,      // midnight has come: the monster is known
     pendingReveal: null,  // { cell } while an investigator chooses a card
   };
+  // Lesser Rakshasa: its two secret weaknesses, chosen now (rakshasa.js).
+  if (MONSTER_BY_ID[id]?.hiddenWeakness) setupSecretWeak(state, randInt);
   void random;
 }
 
@@ -97,6 +100,19 @@ export function publicState(state) {
     m.deck = m.deck.map((c, i) => (m.flipped.includes(i) ? c : null));
     if (!m.initiative && !m.revealed && !m.identified) m.spawnCell = -1;
   }
+  // Lesser Rakshasa (rakshasa.js): its weaknesses stay secret until the Library; which ones are clones stays secret
+  // (a clone shows the real one's health and toughness).
+  if (s.secretWeak && !s.secretWeak.revealed) s.secretWeak = { revealed: false };
+  if (s.illusions?.length) {
+    for (const c of s.monsters) {
+      if (!s.illusions.includes(c.id)) continue;
+      const real = s.monsters.find((x) => x.id === c.of);
+      if (real) Object.assign(c, { hp: real.hp, maxHp: real.maxHp, tough: real.tough });
+      delete c.of;
+    }
+  }
+  delete s.illusions;
+  for (const mo of s.monsters ?? []) { delete mo.regenPool; delete mo.illusionsLost; }
   return s;
 }
 

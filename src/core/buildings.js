@@ -28,16 +28,16 @@ export const BUILDING_TYPES = {
   hotel: { label: 'Hotel', site: 'hotel', sign: { text: 'HOTEL', fg: '#ffd27a', bg: '#3a1418', glow: true }, exterior: 'Red-brown brick', interior: 'Faded rose striped wallpaper', rooms: true },
   apartments: { label: 'Apartments', site: null, sign: { text: 'APARTMENTS', fg: '#e8e0c8', bg: '#2a2e33' }, exterior: 'Soot-dark brick', interior: 'Nicotine-stained plaster', rooms: true },
   boutique: { label: 'Boutique', site: 'boutique', sign: { text: 'BOUTIQUE', fg: '#f2d6e0', bg: '#4a2a3a' }, exterior: 'Slate-blue clapboard', interior: 'Faded rose striped wallpaper', awning: '#7a3a52' },
-  market: { label: 'Market', site: null, sign: { text: 'MARKET', fg: '#fff2c8', bg: '#2a4a2a' }, exterior: 'Weathered olive clapboard', interior: 'Grey-green plaster', floor: 'hospital', awning: '#3a6a3a' },
+  market: { label: 'Market', site: 'market', sign: { text: 'MARKET', fg: '#fff2c8', bg: '#2a4a2a' }, exterior: 'Weathered olive clapboard', interior: 'Grey-green plaster', floor: 'hospital', awning: '#3a6a3a' },
   bar: { label: 'Bar', site: 'bar', sign: { text: 'BAR', fg: '#ff5a7a', bg: '#140a10', glow: true }, exterior: 'Soot-dark brick', interior: 'Dark walnut panelling' },
-  library: { label: 'Library', site: null, sign: { text: 'PUBLIC LIBRARY', fg: '#efe6cc', bg: '#2a3a4a' }, exterior: 'Red-brown brick', interior: 'Oak wainscot and cream plaster' },
+  library: { label: 'Library', site: 'library', sign: { text: 'PUBLIC LIBRARY', fg: '#efe6cc', bg: '#2a3a4a' }, exterior: 'Red-brown brick', interior: 'Oak wainscot and cream plaster' },
   curio: { label: 'Curio Shop', site: 'curio', sign: { text: 'CURIOS', fg: '#e8cf8a', bg: '#2a1e14' }, exterior: 'Cedar shingle', interior: 'Dark walnut panelling' },
   florist: { label: 'Florist', site: null, sign: { text: 'FLOWERS', fg: '#fbe6ee', bg: '#3a5a3a' }, exterior: 'Sage board-and-batten', interior: 'Mint beadboard', awning: '#b05a78' },
   cafe: { label: 'Cafe', site: null, sign: { text: 'CAFE', fg: '#fff0d8', bg: '#5a2e1e', glow: true }, exterior: 'Dusty mustard clapboard', interior: 'Yellowed floral wallpaper', awning: '#a8402e' },
   outdoor: { label: 'Outdoor Store', site: 'outdoor', sign: { text: 'OUTFITTERS', fg: '#f0e2b8', bg: '#2e3a24' }, exterior: 'Grey-brown board-and-batten', interior: 'Grey-green plaster' },
   funeral: { label: 'Funeral Parlor', site: 'funeral', sign: { text: 'FUNERAL HOME', fg: '#d8d4c8', bg: '#16161a' }, exterior: 'Old cream clapboard', interior: 'Dark walnut panelling' },
   hospital: { label: 'Hospital', site: 'hospital', sign: { text: '✚ HOSPITAL', fg: '#ffffff', bg: '#a3201c', glow: true }, exterior: 'Worn plaster', interior: 'Grey-green plaster', floor: 'hospital' },
-  pharmacy: { label: 'Pharmacy', site: null, sign: { text: '✚ PHARMACY', fg: '#e8fff0', bg: '#1e6a3a', glow: true }, exterior: 'Worn plaster', interior: 'Mint beadboard', floor: 'hospital' },
+  pharmacy: { label: 'Pharmacy', site: 'pharmacy', sign: { text: '✚ PHARMACY', fg: '#e8fff0', bg: '#1e6a3a', glow: true }, exterior: 'Worn plaster', interior: 'Mint beadboard', floor: 'hospital' },
 };
 export const BUILDING_ORDER = ['church', 'hotel', 'apartments', 'boutique', 'market', 'bar', 'library', 'curio', 'florist', 'cafe', 'outdoor', 'funeral', 'hospital', 'pharmacy'];
 export const buildingLabel = (t) => BUILDING_TYPES[t]?.label ?? 'Building';
