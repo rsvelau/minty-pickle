@@ -1,0 +1,39 @@
+# Monster balance by team grade
+
+The protocol (`node tools/balance.mjs [games] [grades] [monsters]`): every monster against full 4-investigator teams
+whose stats are all one grade, played by the expert bots. A ★ hunt saves D+ survivors, ★★ C+, ★★★ B+, ★★★★ A+ (now
+and then S+), ★★★★★ SS (cards/survivors.js), so a campaign's team climbs this table as it wins.
+
+Grade B is the cards as printed. The star rating comes from the starters at 4 players (docs/PLAYTEST.md); this table
+shows how each monster holds up as the roster improves.
+
+2026-12-02 · 50 games per cell (4200 games) · expert bots · 4 investigators
+
+| Monster | ★ | All D | All C | All B | All A | All S | All SS |
+|---|---|---|---|---|---|---|---|
+| Werewolf | ★★ | 2% | 16% | 80% | 94% | 98% | 96% |
+| Barghest | ★ | 69% | 84% | 77% | 96% | 92% | 92% |
+| Hellhounds | ★ | 24% | 52% | 92% | 94% | 100% | 96% |
+| Skinwalker | ★ | 12% | 60% | 90% | 100% | 96% | 100% |
+| Wendigo | ★★ | 2% | 39% | 84% | 96% | 98% | 92% |
+| Banshee | ★ | 20% | 36% | 88% | 96% | 98% | 94% |
+| Ushi-Oni | ★★ | 12% | 40% | 84% | 96% | 100% | 100% |
+| Redcap | ★★★ | 20% | 30% | 54% | 80% | 92% | 86% |
+| Poltergeist | ★ | 37% | 59% | 92% | 98% | 98% | 98% |
+| White Lady | ★ | 30% | 51% | 90% | 98% | 98% | 100% |
+| Strigoi | ★★ | 6% | 27% | 81% | 85% | 98% | 94% |
+| Adze | ★★ | 18% | 50% | 88% | 94% | 98% | 98% |
+| Shadow People | ★★ | 12% | 18% | 51% | 81% | 80% | 75% |
+| Shambler | ★★★ | 44% | 68% | 78% | 90% | 92% | 84% |
+
+Anomalies (stuck or broken games): D 0, C 0, B 0, A 0, S 2, SS 0. The 2 were a bot stepping back and forth through a
+Peculiar Mirror forever (an S team has moves to spare); fixed (bot.js: a passage or mirror at most twice a turn).
+
+What it shows (2026-12-03):
+- **D to B is the big step.** Most monsters go from 2-37% against an all-D team to 80-92% against all-B (the cards
+  as printed). Past A almost everything is 90%+.
+- **Hardest as the team improves:** Shadow People (51% at B, 75-81% at A-SS) and the Redcap (54% at B). They stay a
+  challenge for a strong roster.
+- **Least affected by stats:** the Barghest (69% even at D: its objective is a run, not a fight) and the Shambler
+  (44% at D, 78% at B, 84-92% above: surviving it is about teamwork and elements, not grades).
+- **S and SS are level** (within the noise of 50 games a cell: about ±7 points).

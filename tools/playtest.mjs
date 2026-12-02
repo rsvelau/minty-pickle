@@ -6,6 +6,7 @@
 //   Follow streets is on, as in the game (STREETS=0 turns it off). LAYOUT=random: random marker layouts.
 //   The seats are Mikey, Dylan, Monica and Susan, with their stats; STATS=0 plays everyone as grade B (as before);
 //   STAT_ONLY=speed (or fighting,marksmanship...) keeps their grades in only those stats; LUCK=0 turns Luck off;
+//   TEAM_GRADE=B seats four investigators with every stat at that grade (the balance protocol: tools/balance.mjs).
 //   SHAMBLER='{...}' overrides the Shambler's chase numbers (start, grow, splitAt, cap, burstAfter).
 //   REPLAY=1 replays every game from its record and reports any that come out differently (game/replay.js).
 //   SURVIVORS=1 seats four survivors dealt for a 1★ fight (2…5 for more stars).
@@ -63,8 +64,17 @@ function survivorTeam(seed) {
 }
 // The seats: the four characters. STAT_ONLY=speed,sleuthing keeps their real grades in just those stats
 // (B in the rest), to see what each stat does to the game.
+// TEAM_GRADE=B: four investigators with every stat at that grade (E…SS): the balance protocol (tools/balance.mjs).
 const SEATED = (() => {
   const ids = ['mikey', 'dylan', 'monica', 'susan'];
+  if (process.env.TEAM_GRADE) {
+    const g = process.env.TEAM_GRADE.toUpperCase();
+    return ids.map((id) => {
+      const c = CHARACTER_BY_ID[id];
+      CHARACTER_BY_ID[`${id}-${g}`] = { ...c, id: `${id}-${g}`, stats: Object.fromEntries(Object.keys(c.stats).map((k) => [k, g])) };
+      return `${id}-${g}`;
+    });
+  }
   if (!process.env.STAT_ONLY) return ids;
   const only = process.env.STAT_ONLY.split(',');
   return ids.map((id) => {

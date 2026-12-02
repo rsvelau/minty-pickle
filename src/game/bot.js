@@ -522,11 +522,16 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           // At a fork: the way nearest the goal.
           const gl = reachable(pl);
           let best = null;
-          for (const o of state.options) {
+          // A Hidden Passage or Peculiar Mirror (o.travel): at most twice a turn, so it never shuttles back and forth.
+          const tk = `${state.round}:${state.cur}`;
+          if (memo.travelTurn !== tk) { memo.travelTurn = tk; memo.travels = 0; }
+          const opts = state.options.filter((o) => !o.travel || memo.travels < 2);
+          for (const o of (opts.length ? opts : state.options)) {
             const n = nearest(o.i, gl);
             const d = n ? n.d : 999;
             if (!best || d < best.d) best = { o, d };
           }
+          if (best?.o.travel) memo.travels++;
           return best ? { type: 'choose', cell: best.o.i, seat: state.cur } : null;
         }
         // Slot dice. Only the movement needed: next to a monster it hunts,
