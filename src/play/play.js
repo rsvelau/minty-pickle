@@ -92,7 +92,18 @@ export function createPlay({
     watch: null,             // { id, until }: the camera visits a monster (when it appears or moves)
     shownFinds: 0,           // how many evidence finds have visibly happened (runner got there)
   };
-  const session = createLocalSession({ board, onUpdate: (state, events) => handleEvents(state, events) });
+  // The game being drawn: this device's own (a local session), or an online one (net/remoteSession.js: the server
+  // applies the rules and sends everyone the result; app/online.js hands it over with goOnline).
+  const local = createLocalSession({ board, onUpdate: (state, events) => handleEvents(state, events) });
+  let remote = null;
+  const session = {
+    get state() { return remote ? remote.state : local.state; },
+    dispatch: (action) => (remote ? remote.dispatch(action) : local.dispatch(action)),
+    start: (setup) => local.start(setup),
+    snapshot: () => (remote ? null : local.snapshot()),   // an online game is saved by its server, not here
+    load: (saved) => local.load(saved),
+    get online() { return !!remote; },
+  };
   const g = () => session.state;
 
   // --- players ---------------------------------------------------------------
@@ -1718,6 +1729,14 @@ export function createPlay({
     session.load(saved);
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));   // as the saved game has them
   }
+  // Online: draw the server's game. `r`: the remote session (null: back to this device's own game).
+  function goOnline(r) { remote = r; stale = !r; }
+  // An update from the server: drawn as a local game's are; the seats dressed as its investigators.
+  function remoteUpdate(state, events) {
+    if (!remote) return;
+    handleEvents(state, events);
+    if (events.some((e) => e.type === 'start' || e.type === 'loaded')) figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
+  }
   function setStartMode(mode, campaign) {
     view.startMode = mode === 'midnight' ? 'midnight' : 'standard';
     reset(campaign);
@@ -2041,7 +2060,7 @@ export function createPlay({
   function setActive(on) {
     active = on;
     const s = g();
-    if (on && (stale || !s || !inBoard(s.players[s.cur]?.pos ?? -1) || s.phase === 'nostart')) { stale = false; reset(); }
+    if (on && !remote && (stale || !s || !inBoard(s.players[s.cur]?.pos ?? -1) || s.phase === 'nostart')) { stale = false; reset(); }
     applyVisibility();
     showOptions();
   }
@@ -2051,7 +2070,7 @@ export function createPlay({
     board.invalidate();
     const s = g();
     if (!s) return;
-    if (s.players.some((pl) => pl.pos >= grid.cells.length) || (s.phase === 'nostart' && board.startCell() >= 0)) reset();
+    if (!remote && (s.players.some((pl) => pl.pos >= grid.cells.length) || (s.phase === 'nostart' && board.startCell() >= 0))) reset();
     else { placeAll(); showOptions(); }
   }
 
@@ -2115,7 +2134,7 @@ export function createPlay({
     // Game settings changed outside a game: the next game starts fresh with them.
     invalidate: () => { stale = true; },
     fx: cfx,   // combat effects (combatFx.js), for checking them
-    state, session, board, roll, reset, setStartMode, saveState, loadState, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
+    state, session, board, roll, reset, setStartMode, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
     boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, rollWhite, busy, holdCamera, focusOn, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),

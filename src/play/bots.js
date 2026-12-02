@@ -42,9 +42,19 @@ export const botActing = () => {
   return seat >= 0 && !!s.players[seat]?.bot;
 };
 
+// Online (app/online.js): which seats this device plays (fn(seat) → true); null: every seat (a local game).
+let localSeats = null;
+export function setLocalSeats(fn) { localSeats = fn; botUpdate(); }
+// Someone else must act (online: another player's seat, or the server's bot): the controls wait, as for a bot.
+export const othersActing = () => {
+  const s = play?.session?.state;
+  const seat = actingSeat(s);
+  return !!localSeats && seat >= 0 && !localSeats(seat);
+};
+
 // After every update: if a bot must act, schedule its next action.
 export function botUpdate() {
-  document.body.classList.toggle('bot-turn', botActing());
+  document.body.classList.toggle('bot-turn', botActing() || othersActing());
   if (!botActing()) {
     clearTimeout(timer); timer = 0;
     if (banner && !banner.hideAt) { banner.hideAt = performance.now() + BANNER_LINGER; setTimeout(drawBanner, BANNER_LINGER + 50); }

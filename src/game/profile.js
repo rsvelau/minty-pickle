@@ -114,6 +114,7 @@ export function finishOnlineGame(profile, results, you) {
   const id = results?.gameId;
   if (!id || profile.settled.includes(id)) return null;
   const mine = (results.players ?? []).filter((p) => p.owner === you && findInRoster(profile.roster, p.character));
+  if (!mine.length) return null;   // not one of ours in the game (watching): nothing to take home
   const players = mine.map((p) => (p.dropped
     ? { character: p.character, injuries: p.dead ? Object.fromEntries(Object.entries(p.injuries ?? {}).map(([t, v]) => [t, Math.min(v, REVIVED_MAX_TIER)])) : p.injuries, dead: false }
     : { character: p.character, injuries: p.injuries, dead: !!p.dead }));
@@ -131,6 +132,13 @@ export function finishOnlineGame(profile, results, you) {
   profile.pending = record;
   tidyPending(profile);
   return record;
+}
+
+// Leaving an online game before its end (the menu's Leave): the investigators this player brought are Demoralized at
+// once (a bot plays them on; the designer's rule for a dropped player). If the results reach this player later (they
+// rejoin), finishOnlineGame settles the rest. `ids`: their roster ids.
+export function leaveOnlineGame(profile, ids) {
+  for (const id of ids) { const c = findInRoster(profile.roster, id); if (c) c.demoralized = DEMORALIZED_GAMES; }
 }
 
 // The survivor of the pending reward: take them on (retiring `retireId` first if the roster is full), or let

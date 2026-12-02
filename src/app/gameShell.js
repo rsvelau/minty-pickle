@@ -29,6 +29,7 @@ import { findInRoster, rosterFull, available, unavailableWhy, injured, revivalCo
 import { matHTML } from '../play/cardText.js';
 import { showCharacter } from '../render/characterPreview.js';
 import { PLAYER, DEV } from './edition.js';
+import { initOnline, showOnline, disconnect as leaveOnline, leaveGame as leaveOnlineOnPurpose, onlineOffered } from './online.js';
 import { grid, storage, ui } from './config.js';
 import { $ } from './dom.js';
 import { toast } from './files.js';
@@ -161,6 +162,7 @@ const back = (fn) => `<button class="screen-back" data-back>‹ Back</button>${f
 
 export function showTitle() {
   endReturn(false);
+  if (game?.online) leaveOnlineGame();
   if (ui.mode === 'game') autosaveNow();
   setMode('title');
   if (ui.tool === 'play') setTool('cells');
@@ -178,6 +180,7 @@ export function showTitle() {
     <div class="screen-menu">
       ${auto ? `<button class="primary" data-act="continue" data-focus>Continue<small>${esc(auto.name)}</small></button>` : ''}
       <button ${auto ? '' : 'class="primary" data-focus'} data-act="new">New game</button>
+      ${onlineOffered() ? '<button data-act="online">Play online<small>With friends, by game code</small></button>' : ''}
       ${PLAYER ? '' : `<button data-act="load" ${mine.length ? '' : 'disabled'}>Load game</button>`}
       <button data-act="settings">Game settings</button>
       <button data-act="extras">Extras<small>${PLAYER ? 'Characters · Card viewer' : 'Characters · Card viewer · Map editor'}</small></button>
@@ -185,6 +188,7 @@ export function showTitle() {
     el.querySelector('[data-act="profile"]').addEventListener('click', showProfiles);
     el.querySelector('[data-act="continue"]')?.addEventListener('click', () => loadSlot(autoId()));
     el.querySelector('[data-act="new"]').addEventListener('click', showNewGame);
+    el.querySelector('[data-act="online"]')?.addEventListener('click', () => showOnline());
     el.querySelector('[data-act="load"]')?.addEventListener('click', () => showLoad(showTitle));
     el.querySelector('[data-act="settings"]').addEventListener('click', openSettings);
     el.querySelector('[data-act="extras"]').addEventListener('click', showExtras);
@@ -499,6 +503,7 @@ function abandonActive() {
 // The game just ended (won or lost): settle it on the profile (game/profile.js finishGame), at once, so closing
 // the app now changes nothing. The rewards and the fallen are then shown (showAftermath).
 function settleEnded() {
+  if (game?.online) return;   // an online game is settled from the server's results (app/online.js)
   const st = play.saveState();
   if (!st?.gameId) return;
   const card = MONSTER_CARDS.find((c) => c.id === st.mystery?.monster);
@@ -516,6 +521,29 @@ function playAgain() {
   endReturn(false); closeScreen();
   play.reset(beginCampaignGame());
   renderPlay(); playIntro(); autosaveNow();
+}
+
+// --- online games (app/online.js) -----------------------------------------------------------------
+// The server started the game: its map (the built-in, with the marker layout the room dealt) on the board, and the
+// play view drawing the server's game.
+function enterOnlineGame(conn, room) {
+  const map = room?.layout != null ? mapWithLayout(builtinHawthorn, room.layout) ?? builtinHawthorn : builtinHawthorn;
+  loadGameBoard(map);
+  game = { map: readMapFile(map), name: `Online · ${room?.code ?? ''}`, online: true };
+  closeScreen();
+  setMode('game');
+  document.body.classList.add('online-game');
+  play.goOnline(conn);
+  setTool('play');
+  renderPlay();
+  playIntro();
+}
+// Leave it: the server's bots play our seats (its rules), and the board goes back to this device's own games.
+function leaveOnlineGame() {
+  leaveOnline();
+  play.goOnline(null);
+  document.body.classList.remove('online-game');
+  if (game?.online) game = null;
 }
 
 // A map file object, always with its details.
@@ -544,7 +572,7 @@ export function onGameUpdate() {
   autosaveTimer = setTimeout(() => { if (play.state.phase === 'idle') autosaveNow(); }, 600);
 }
 function autosaveNow() {
-  if (ui.mode !== 'game' || !game || play.session.state?.phase === 'over') return;
+  if (ui.mode !== 'game' || !game || game.online || play.session.state?.phase === 'over') return;
   const save = currentSave();
   if (save) storage.saves.put(save, autoId());
 }
@@ -656,14 +684,17 @@ export function showGameEnd() {
       <p class="screen-note">${esc(outcome.sub)} ${st.round} rounds · ${dead ? `${dead} of ${st.players.length} fell` : 'everyone lived'}.</p>
       ${carriedNote(st)}
     </div>
-    ${pending ? aftermathHTML() : `<p class="end-ask">Play another round?</p>
+    ${pending ? aftermathHTML() : `<p class="end-ask">${game?.online ? 'Another night online?' : 'Play another round?'}</p>
     <div class="screen-menu end-menu">
-      <button class="primary" data-act="again" data-focus>Play another round</button>
+      <button class="primary" data-act="again" data-focus>${game?.online ? 'Play online again' : 'Play another round'}</button>
       <button data-act="look">Look at the board</button>
       <button data-act="quit">Quit to title</button>
     </div>`}`, (el) => {
     if (pending) { wireAftermath(el, showGameEnd); return; }
-    el.querySelector('[data-act="again"]').addEventListener('click', playAgain);
+    el.querySelector('[data-act="again"]').addEventListener('click', () => {
+      if (!game?.online) { playAgain(); return; }
+      endReturn(false); leaveOnlineGame(); showOnline();
+    });
     el.querySelector('[data-act="look"]').addEventListener('click', () => { closeScreen(); endReturn(true); });
     el.querySelector('[data-act="quit"]').addEventListener('click', () => { endReturn(false); showTitle(); });
   });
@@ -773,6 +804,7 @@ function endReturn(on) {
 
 export function showPauseMenu() {
   if (ui.mode !== 'game') return;
+  if (game?.online) { showOnlinePause(); return; }
   openScreen(`
     <h2 class="screen-title">${esc(game?.name ?? 'Paused')}</h2>
     <p class="screen-note">${esc(menuNote())}</p>
@@ -796,6 +828,26 @@ export function showPauseMenu() {
       abandonFromGame();
     });
     el.querySelector('[data-act="quit"]').addEventListener('click', showTitle);
+  });
+}
+
+// An online game's menu: no saves or restarts (the server keeps the game); leaving hands your seats to a bot.
+function showOnlinePause() {
+  openScreen(`
+    <h2 class="screen-title">${esc(game?.name ?? 'Online game')}</h2>
+    <p class="screen-note">${esc(menuNote())}</p>
+    <div class="screen-menu">
+      <button class="primary" data-act="resume" data-focus>Resume</button>
+      <button data-act="leave">Leave the game<small>A bot plays your investigators; they'll be Demoralized for ${DEMORALIZED_GAMES} games</small></button>
+    </div>
+    <p class="screen-note">Dropped by accident? Rejoin with the same code: your seat is kept for you.</p>`, (el) => {
+    el.querySelector('[data-act="resume"]').addEventListener('click', closeScreen);
+    el.querySelector('[data-act="leave"]').addEventListener('click', (ev) => {
+      const b = ev.currentTarget;
+      if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.innerHTML = 'Leave? Tap again'; b.classList.add('danger'); return; }
+      leaveOnlineOnPurpose();
+      showTitle();
+    });
   });
 }
 
@@ -938,16 +990,17 @@ export function showMyMaps() {
 // Run once at startup (called from src/main.js, after everything else).
 export function init() {
   $('#gameMenuBtn').addEventListener('click', showPauseMenu);
+  initOnline({ openScreen, closeScreen, showTitle, play, enterOnlineGame });
   // The play view says when a game ends (playView.js onGameOver): a moment to see the board, then the window.
   window.addEventListener('game-end', () => { settleEnded(); setTimeout(showGameEnd, 1400); });
   document.body.classList.add(`edition-${PLAYER ? 'player' : 'dev'}`);
   // The dock's More sheet: settings, and (in a game) save, load, restart, quit.
   $('#moreMenu').innerHTML = `<span class="vm-label">Game</span><div class="more-grid">
     <button type="button" data-more="settings">Game settings</button>
-    ${PLAYER ? '' : `<button type="button" data-more="save" class="game-only">Save game</button>
-    <button type="button" data-more="load" class="game-only">Load game</button>
-    <button type="button" data-more="restart" class="game-only">Restart this map</button>`}
-    <button type="button" data-more="abandon" class="game-only">Abandon game</button>
+    ${PLAYER ? '' : `<button type="button" data-more="save" class="game-only offline-only">Save game</button>
+    <button type="button" data-more="load" class="game-only offline-only">Load game</button>
+    <button type="button" data-more="restart" class="game-only offline-only">Restart this map</button>`}
+    <button type="button" data-more="abandon" class="game-only offline-only">Abandon game</button>
     <button type="button" data-more="quit" class="game-only">Quit to title</button></div>`;
   const more = (k, fn) => $(`[data-more="${k}"]`)?.addEventListener('click', fn);
   more('settings', () => { hideSheet('moreSheet'); openSettings(); });

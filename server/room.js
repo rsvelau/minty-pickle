@@ -86,7 +86,7 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     host ??= clientId;
     send(clientId, { kind: 'welcome', code, you: pidOf(clientId) });
     announce();
-    if (game) send(clientId, { kind: 'update', seq, state: view(), events: [{ type: 'start' }] });
+    if (game) send(clientId, { kind: 'update', seq, state: view(), events: [{ type: 'loaded' }] });   // catch up: the game so far
     if (results) send(clientId, { kind: 'end', results });
     pump();
     return true;

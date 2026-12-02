@@ -11,7 +11,7 @@ import { makeBot } from '../src/game/bot.js';
 import { RULES_VERSION } from '../src/game/rules.js';
 import { verifyReplay } from '../src/game/replay.js';
 import { CHARACTER_BY_ID } from '../src/game/cards/characters.js';
-import { newProfile, finishOnlineGame } from '../src/game/profile.js';
+import { newProfile, finishOnlineGame, leaveOnlineGame } from '../src/game/profile.js';
 import { findInRoster } from '../src/game/roster.js';
 import { createRooms } from '../server/rooms.js';
 import { createRoom, actorSeat, IDLE_MS, DROP_GRACE_MS } from '../server/room.js';
@@ -197,6 +197,13 @@ test('each player settles their own: a survivor copy for everyone, dropped means
   assert.equal(bm.injuries.P, 2);
   assert.deepEqual(rb.fallen, ['dylan'], 'Bo\'s own Dylan really fell');
   assert.equal(finishOnlineGame(a, results, 'p1'), null, 'settled once');
+  // Someone watching, with no investigator in the game, takes nothing home (no survivor).
+  const c = newProfile('Cy');
+  assert.equal(finishOnlineGame(c, results, 'p3'), null);
+  assert.equal(c.roster.characters.length, 4);
+  // Leaving on purpose: Demoralized at once.
+  leaveOnlineGame(c, ['monica']);
+  assert.equal(findInRoster(c.roster, 'monica').demoralized, 3);
 });
 
 test('over a real WebSocket: the local server and the browser client', async () => {

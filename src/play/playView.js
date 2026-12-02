@@ -15,7 +15,7 @@ import { objectiveLive } from '../game/objectives/scripts.js';
 import { memorialsLive, memorialCells } from '../game/objectives/verbs.js';
 import { feedUpdate, feedReset } from './feed.js';
 import { luckLeft } from '../game/stats.js';
-import { initBots, botUpdate, botsReset, botActing } from './bots.js';
+import { initBots, botUpdate, botsReset, botActing, othersActing } from './bots.js';
 import { initBotWatch, watchUpdate, watchReset } from './botWatch.js';
 import { describeItem, itemIcon } from '../game/objectives/verbs.js';
 import { sightOn, hidesUntilSeen } from '../game/sight.js';
@@ -212,9 +212,9 @@ export function renderPlay() {
   hud.textContent = next[1];
   hud.disabled = next[0] === 'roll' && roll.disabled;
   // A bot is playing (play/bots.js): say who, and the controls wait (body.bot-turn).
-  if (botActing()) {
+  if (botActing() || othersActing()) {
     const who = ss?.players?.[ss.reactions?.[0]?.seat ?? ss.cur];
-    $('#hudStatus').innerHTML = `${chip}🤖 <b>${who?.name ?? 'A bot'}</b> is playing…`;
+    $('#hudStatus').innerHTML = botActing() ? `${chip}🤖 <b>${who?.name ?? 'A bot'}</b> is playing…` : `${chip}⏳ <b>${who?.name ?? 'Someone'}</b> is deciding…`;
     renderChoices();
     renderCrateBtn();
     $('#stayBtn').hidden = true;

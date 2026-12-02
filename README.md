@@ -72,7 +72,8 @@ stars fade out on the way down.
   state from them (checked for every monster; `REPLAY=1` in the playtest tool). The ground work for a game server.
 - **Online play** (docs/ONLINE.md; `server/`, `src/net/remoteSession.js`): a game server that runs the same rules
   (`npm run server`, locally for now): rooms with five-letter codes, seats from each player's own roster, bots for
-  empty and dropped seats, a vote to skip an idle player, rooms rebuilt from their replay. Not in the game's screens yet.
+  empty and dropped seats, a vote to skip an idle player, rooms rebuilt from their replay. Title → Play online: create or
+  join by code, the lobby, and the game with a bar saying whose decision it is.
 - **Two editions** (`src/app/edition.js`): `npm run build` is the **dev** edition (every setting, map, monster and
   the map editor, every look as a character outside the campaign, save slots, Restart, dev tools on the Characters
   screen and `window.__addSurvivor(stars)`); `npm run build:player` (into `dist-player/`) is the **player**
