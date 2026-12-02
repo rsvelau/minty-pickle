@@ -12,7 +12,9 @@ import { showTitleView, leaveTitleView, playIntro } from './intro.js';
 import { monsterAvailability, objectiveProblems } from '../game/objectives/scripts.js';
 import { MONSTER_CARDS, MONSTER_POOLS } from '../game/cards/monsters.js';
 import { RULES_VERSION, SEATS, clockMinutes, formatClock, migrateState } from '../game/rules.js';
-import { readMap, writeMap, normalizeMeta, newId } from '../core/mapFormat.js';
+import { readMap, writeMap, normalizeMeta, newId, gridFromMap } from '../core/mapFormat.js';
+import { createBoard } from '../game/board.js';
+import { verifyReplay } from '../game/replay.js';
 import { makeSave, readSave } from '../core/saveFormat.js';
 import { checkMap } from '../core/mapCheck.js';
 import builtinHawthorn from '../maps/hawthorn-bend.json';
@@ -41,6 +43,17 @@ import { characterViewerHTML, wireCharacterViewer } from '../play/characterViewe
 import { hideSheet, hideSheets } from '../play/sheets.js';
 
 export const BUILTIN_MAPS = [builtinHawthorn];
+// Dev edition: window.__replayCheck() replays the game on the board from its record (game/replay.js) on a fresh copy
+// of its map, and says whether it comes out the same.
+if (DEV && typeof window !== 'undefined') {
+  window.__replayCheck = () => {
+    const st = play.saveState();
+    if (!st || !game) return 'no game';
+    if (!st.replay) return 'this game has no replay record (started before replays)';
+    const v = verifyReplay(createBoard(gridFromMap(game.map).grid), st);
+    return v.ok ? `ok: ${st.replay.actions.length} actions replay to the same state` : v.error;
+  };
+}
 // The profile on this device (the last one played) and its roster: loaded and registered at once, so seats can be
 // dressed as anyone on it.
 currentProfile();
@@ -160,7 +173,7 @@ export function showTitle() {
   openScreen(`
     <div class="title-block">
       <h1 class="title-name">Midnight Shift</h1>
-      <button class="title-profile" data-act="profile" title="Profiles">${esc(prof.name)} · ${prof.roster.characters.length} investigator${prof.roster.characters.length === 1 ? '' : 's'}${DEV ? ' · dev' : ''} <span>Change ›</span></button>
+      <button class="title-profile" data-act="profile" title="Profiles">${esc(prof.name)} · ${prof.roster.characters.length} investigator${prof.roster.characters.length === 1 ? '' : 's'} · ${prof.obols} Obol${prof.obols === 1 ? '' : 's'}${DEV ? ' · dev' : ''} <span>Change ›</span></button>
     </div>
     <div class="screen-menu">
       ${auto ? `<button class="primary" data-act="continue" data-focus>Continue<small>${esc(auto.name)}</small></button>` : ''}
@@ -664,6 +677,14 @@ function carriedNote(st) {
 
 // --- after a game: the survivor, then the fallen (game/profile.js pending) ---------------------------------------
 const gradeTag = (g) => `<span class="chv-grade big" style="--g:${GRADE_COLOURS[g] ?? '#777'}">${esc(g)}</span>`;
+// What came home to the purse (designer, 2026-12-02).
+function purseHTML(prof) {
+  const e = prof.pending?.earned;
+  const got = e ? e.carried + e.bonus : 0;
+  const how = !e ? '' : prof.pending.outcome !== 'won' ? 'A lost night: no Obols come home.'
+    : got ? `${got} Obol${got === 1 ? '' : 's'} come home: ${e.carried} carried${e.bonus ? `, ${e.bonus} for a ${'★'.repeat(prof.pending.stars)} hunt` : ''}.` : 'No Obols came home this time.';
+  return `<p class="screen-note rw-purse">${esc(how)} Purse: <b>${prof.obols}</b>.</p>`;
+}
 function aftermathHTML() {
   const prof = currentProfile();
   const p = prof.pending;
@@ -671,7 +692,7 @@ function aftermathHTML() {
   if (p.survivor) {
     const c = p.survivor;
     const full = rosterFull(roster);
-    return `<section class="rw-block"><h3 class="screen-sub">A survivor joins</h3>
+    return `${purseHTML(prof)}<section class="rw-block"><h3 class="screen-sub">A survivor joins</h3>
       <p class="screen-note">You saved ${esc(c.name)} from the ${esc(p.monster ?? 'monster')}. They want to fight back.</p>
       <div class="rw-surv"><div class="chv-stage rw-stage" id="rwStage"><span class="chv-stage-note" id="rwNote"></span></div>
         <div class="chv-info"><div class="chv-head"><b class="chv-name">${esc(c.name)}</b>${gradeTag(powerLevel(c).rating)}</div>
@@ -681,13 +702,13 @@ function aftermathHTML() {
       <div class="screen-menu end-menu"><button class="primary" data-rw="take" data-focus ${full ? 'disabled' : ''}>${full ? 'Retire them and welcome' : 'Welcome to the team'}</button>
         <button data-rw="decline">Let them go</button></div></section>`;
   }
-  return `<section class="rw-block"><h3 class="screen-sub">The fallen</h3>
-    <p class="screen-note">Revive them now with the team's Obols, or they go to the Graveyard for good. Obols left: <b>${p.obols}</b>.</p>
+  return `${purseHTML(prof)}<section class="rw-block"><h3 class="screen-sub">The fallen</h3>
+    <p class="screen-note">Revive them now from the purse, or they go to the Graveyard for good.</p>
     <div class="slot-list">${p.fallen.map((id) => {
       const c = findInRoster(roster, id);
       const cost = revivalCost(c);
       return `<div class="slot"><div class="slot-info"><b>${esc(c?.name ?? id)}</b><small>Power ${powerLevel(c).rating}</small><small>Revive: ${cost ? `${cost} Obols` : 'free'}</small></div>
-        <button class="primary" data-revive="${id}" ${cost > p.obols ? 'disabled title="Not enough Obols"' : ''}>Revive</button>
+        <button class="primary" data-revive="${id}" ${cost > prof.obols ? 'disabled title="Not enough Obols"' : ''}>Revive</button>
         <button class="ghost" data-rest="${id}">Lay to rest</button></div>`;
     }).join('')}</div>
     <p class="screen-note">Revival costs by rating: D free · C 2 · B 4 · A 8 · S 16 · SS 32. The revived come back hurt (no worse than tier 2).</p></section>`;

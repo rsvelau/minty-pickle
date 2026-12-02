@@ -209,6 +209,9 @@ export const DIRS = [[0, -1, 'north', 1], [1, 0, 'east', 2], [0, 1, 'south', 4],
 // Injuries a player starts with (carried from their last game): tiers 0 to Death's Door.
 const startInjuries = (inj) => Object.fromEntries(['P', 'M', 'S'].map((t) => [t, Math.max(0, Math.min(3, inj?.[t] | 0))]));
 export function newGame(board, setup = {}) {
+  const seed = (setup.seed ?? Date.now()) >>> 0;
+  // A character by id: the setup's own copy (a replay brings the game's characters), else the lookup.
+  const charOf = (id) => (id ? setup.characterData?.[id] ?? CHARACTER_BY_ID[id] ?? null : null);
   const config = structuredClone({ ...defaultConfig(), ...(setup.config ?? {}) });
   config.players = Math.max(1, Math.min(4, config.players | 0 || 4));
   const start = board.startCell();
@@ -218,10 +221,10 @@ export function newGame(board, setup = {}) {
     config,
     startMode: setup.startMode === 'midnight' ? 'midnight' : 'standard',
     followStreets: setup.followStreets ?? true,
-    rng: (setup.seed ?? Date.now()) >>> 0,
+    rng: seed,
     players: SEATS.slice(0, config.players).map((s, seat) => ({
       seat, name: String(setup.names?.[seat] || s.name).slice(0, 60), colour: s.colour,   // the character's name (Mikey...), else P1
-      character: CHARACTER_BY_ID[setup.characters?.[seat]] ? setup.characters[seat] : null,   // who they play (cards/characters.js), or none: grade B in everything
+      character: charOf(setup.characters?.[seat]) ? setup.characters[seat] : null,   // who they play (cards/characters.js), or none: grade B in everything
       bot: seat >= config.players - Math.max(0, Math.min(config.players - 1, config.bots | 0)),   // played by a bot (at least one seat is yours)
       pos: start, prev: -1,
       white: 0,                                 // white dice in reserve (unrolled)
@@ -255,6 +258,12 @@ export function newGame(board, setup = {}) {
     survivors: { live: 0, die: 0 }, exposed: {}, flags: {}, pendingEvent: null, eventQueue: [], midnightDone: false,
     log: [],
   };
+  // The players' characters, carried with the game (a save loads even after one has left the roster).
+  state.characters = {};
+  for (const p of state.players) if (p.character) state.characters[p.character] = JSON.parse(JSON.stringify(charOf(p.character)));
+  // The replay record (game/replay.js): the setup as given (its seed and characters pinned) and, appended by
+  // applyAction, every action asked for. Never sent to players (publicState): the seed would give the game away.
+  state.replay = { rulesVersion: RULES_VERSION, setup: { ...JSON.parse(JSON.stringify(setup)), seed, characterData: JSON.parse(JSON.stringify(state.characters)) }, actions: [] };
   if (state.startMode === 'midnight') { state.round = config.turnsToMidnight + 1; state.midnightDone = true; state.midnightRound = state.round; }
   setupDecks(state, randInt);
   const events = [{ type: 'start' }];
@@ -278,9 +287,6 @@ export function newGame(board, setup = {}) {
     }
     if (setup.scout && config.scouting !== false) startScouting(state, events);
   }
-  // The players' characters, carried with the game (a save loads even after one has left the roster).
-  state.characters = {};
-  for (const p of state.players) if (p.character) state.characters[p.character] = JSON.parse(JSON.stringify(CHARACTER_BY_ID[p.character]));
   // Markers in sight (sight.js): the team starts knowing only what they can see from the start.
   state.seenMarkers = [];
   const seen = teamLooks(state, board);
@@ -365,6 +371,9 @@ export function applyAction(state, board, action) {
   board.grid.edgeOverride = gameDoorOverride(state, board);
   try {
     const r = applyActionNow(state, board, action);
+    // The replay log: every action of a known type, with whether it was taken (a refused one is logged too, so a
+    // replay applies exactly what the game did).
+    if (state.replay && ACTIONS.includes(action?.type)) state.replay.actions.push({ a: JSON.parse(JSON.stringify(action)), ok: !!r.ok });
     // A win is final (the heirloom delivered mid-move used to let the move put play back on).
     if (state.ended) state.phase = 'over';
     // Markers in sight (sight.js): whoever ended up where (moved by a monster, a passage, the truck...).

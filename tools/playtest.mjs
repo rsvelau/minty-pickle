@@ -6,6 +6,7 @@
 //   Follow streets is on, as in the game (STREETS=0 turns it off). LAYOUT=random: random marker layouts.
 //   The seats are Mikey, Dylan, Monica and Susan, with their stats; STATS=0 plays everyone as grade B (as before);
 //   STAT_ONLY=speed (or fighting,marksmanship...) keeps their grades in only those stats; LUCK=0 turns Luck off;
+//   REPLAY=1 replays every game from its record and reports any that come out differently (game/replay.js).
 //   SURVIVORS=1 seats four survivors dealt for a 1★ fight (2…5 for more stars).
 //
 // The bot: before midnight it investigates the nearest markers; once the
@@ -29,6 +30,7 @@ import { newGame, applyAction } from '../src/game/rules.js';
 import { MONSTER_CARDS, MONSTER_BY_ID } from '../src/game/cards/monsters.js';
 import { knownMonster } from '../src/game/objectives/scripts.js';
 import { publicState } from '../src/game/mystery.js';
+import { verifyReplay } from '../src/game/replay.js';
 
 // TUNE='{"werewolf":{"toughness":3}}': try card changes in this run only (hp,
 // toughness, badge...), to see what a balance change would do before making it.
@@ -113,6 +115,11 @@ function play(monster, players, seed) {
     }
   } catch (err) {
     note('crash', String(err.stack ?? err).split('\n').slice(0, 3).join(' | '));
+  }
+  // REPLAY=1: the game must replay to the same state from its record (game/replay.js), on a fresh board.
+  if (process.env.REPLAY === '1') {
+    const v = verifyReplay(createBoard(gridFromMap(seeds ? mapWithLayout(MAP, seeds[seed % seeds.length]) : MAP).grid), state);
+    if (!v.ok) note('replay', v.error);
   }
   if (TRACE) console.log(state.fullLog.join('\n') + `\n=== END ${state.won ? 'win' : state.phase === 'over' ? 'loss' : 'undecided'} players=${state.players.length} round=${state.round} lair=${state.mystery?.spawnCell}`);
   const won = !!state.won;

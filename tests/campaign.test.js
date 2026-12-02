@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newRoster, settleGame, revive, layToRest, revivalCost, available, unavailableWhy, rewardSurvivor, findInRoster,
   REVIVE_COST, DEMORALIZED_GAMES, ROSTER_MAX, addToRoster } from '../src/game/roster.js';
-import { newProfile, readProfile, beginGame, abandonGame, finishGame, takeSurvivor, decideFallen } from '../src/game/profile.js';
+import { newProfile, readProfile, beginGame, abandonGame, finishGame, takeSurvivor, decideFallen, STAR_BONUS } from '../src/game/profile.js';
 import { generateSurvivor, TEMPLATES } from '../src/game/cards/survivors.js';
 import { powerLevel } from '../src/game/cards/characters.js';
 import { GridState } from '../src/core/state.js';
@@ -88,7 +88,8 @@ test('profiles: a win deals the survivor, the fallen wait on Obols, nothing sett
   assert.equal(p.active.id, 'g1');
   const st = endState('g1', true, [{ character: 'mikey', obols: 3 }, { character: 'dylan', dead: true }, { character: 'monica' }, { character: 'susan', obols: 1 }]);
   const pend = finishGame(p, st, { stars: 1, monster: 'Barghest', seed: 42 });
-  assert.equal(pend.obols, 4);
+  assert.deepEqual(pend.earned, { carried: 4, bonus: 0 });   // a 1★ fight: no bonus
+  assert.equal(p.obols, 4);
   assert.equal(powerLevel(pend.survivor).rating, 'D');
   assert.deepEqual(pend.fallen, ['dylan']);
   assert.equal(p.active, null);
@@ -97,23 +98,45 @@ test('profiles: a win deals the survivor, the fallen wait on Obols, nothing sett
   assert.equal(takeSurvivor(p).ok, true);
   assert.equal(p.roster.characters.length, 5);
   assert.equal(decideFallen(p, 'dylan', true).ok, true);                  // a starter: free
+  assert.equal(p.obols, 4);
   assert.equal(p.pending, null);
   // Round-trips through storage.
   const back = readProfile(JSON.parse(JSON.stringify(p)));
   assert.equal(back.roster.characters.length, 5);
   assert.deepEqual(back.settled, ['g1']);
+  assert.equal(back.obols, 4);
 });
 
-test('profiles: reviving costs what the rating says; short of Obols, only the Graveyard', () => {
+test('the purse: a win brings home the Obols held plus the stars\' bonus; a loss, nothing; revivals spend it', () => {
+  assert.deepEqual(STAR_BONUS, { 1: 0, 2: 5, 3: 10, 4: 15, 5: 20 });
+  const p = newProfile('Di');
+  const b = generateSurvivor(5, 3);                                       // B: reviving costs 4
+  addToRoster(p.roster, b);
+  beginGame(p, { id: 'g1', characters: ['mikey', b.id] });
+  // A teammate from someone else's campaign (online) holds Obols too: not this profile's.
+  finishGame(p, endState('g1', true, [{ character: 'mikey', obols: 2 }, { character: b.id, obols: 1 }, { character: 'not-mine', obols: 9 }]), { stars: 3 });
+  assert.deepEqual(p.pending.earned, { carried: 3, bonus: 10 });
+  assert.equal(p.obols, 13);
+  takeSurvivor(p, { decline: true });
+  beginGame(p, { id: 'g2', characters: [b.id] });
+  finishGame(p, endState('g2', false, [{ character: b.id, dead: true, obols: 5 }]), { stars: 4 });
+  assert.deepEqual(p.pending.earned, { carried: 0, bonus: 0 });            // lost: nothing comes home
+  assert.equal(decideFallen(p, b.id, true).ok, true);                     // paid from the purse
+  assert.equal(p.obols, 9);
+});
+
+test('profiles: reviving costs what the rating says; short of Obols in the purse, only the Graveyard', () => {
   const p = newProfile('Bo');
   const b = generateSurvivor(5, 3);                                       // B: 4 Obols
   addToRoster(p.roster, b);
   beginGame(p, { id: 'g1', characters: [b.id] });
+  p.obols = 3;
   finishGame(p, endState('g1', false, [{ character: b.id, dead: true, obols: 3 }]), { stars: 2 });
   assert.equal(p.pending.survivor, null);                                 // a loss saves no one
+  assert.equal(p.obols, 3);                                               // and brings no Obols home
   const r = decideFallen(p, b.id, true);
   assert.equal(r.ok, false);
-  assert.match(r.error, /4 Obols/);
+  assert.match(r.error, /4 Obols \(3 in the purse\)/);
   decideFallen(p, b.id, false);
   assert.equal(p.roster.graveyard[0].id, b.id);
 });

@@ -87,7 +87,9 @@ export function setupMystery(state, board, { random, randInt, farthestCell }) {
 
 // What everyone may see (secrets hidden until they're found).
 export function publicState(state) {
-  const s = structuredClone(state);
+  // Not the replay record (game/replay.js): its seed would give the game away, and it is the bulk of the state.
+  const { replay: _replay, ...rest } = state;
+  const s = structuredClone(rest);
   s.rng = 0; // the dice generator would let a phone predict draws
   const m = s.mystery;
   if (m) {

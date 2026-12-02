@@ -2022,3 +2022,4 @@ details.mat-wrap > summary { cursor: pointer; font-weight: 600; margin-bottom: 4
 .chv-dev { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
 .chv-dev button { min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 12px; }
 body.edition-player .dev-only { display: none !important; }
+.rw-purse { margin: 8px 0 0; }

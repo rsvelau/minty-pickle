@@ -4,8 +4,9 @@
 //   { version, id, name, created, updated,
 //     roster,                       game/roster.js
 //     tally: { games, wins, losses, abandoned },
+//     obols,                        the purse: Obols, the game's currency, kept between games (designer, 2026-12-02)
 //     active: { id, characters: [ids], monster? } | null,   the game being played (its saves carry state.gameId)
-//     pending: { game, outcome, monster, stars, survivor?, fallen: [ids], obols } | null,
+//     pending: { game, outcome, monster, stars, survivor?, fallen: [ids], earned: { carried, bonus } } | null,
 //                                   rewards and revivals not yet decided (shown before anything else)
 //     settled: [game ids] }         the last games settled (a save of one loaded again doesn't count twice)
 //
@@ -14,6 +15,11 @@ import { newRoster, readRoster, settleGame, rewardSurvivor, revive, layToRest, r
 
 export const PROFILE_VERSION = 1;
 const SETTLED_KEEP = 50;
+
+// The purse (designer, 2026-12-02): win, and every Obol your roster's investigators still hold at the end comes
+// home (any colour: after a game they are just Obols), plus a bonus for the monster's stars. Lose, and none do.
+export const STAR_BONUS = { 1: 0, 2: 5, 3: 10, 4: 15, 5: 20 };
+export const starBonus = (stars) => STAR_BONUS[Math.max(1, Math.min(5, stars | 0))] ?? 0;
 
 export const newGameId = () => `g-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
 
@@ -26,6 +32,7 @@ export function newProfile(name = 'Player 1', { id, roster } = {}) {
     created: now, updated: now,
     roster: roster ? readRoster(roster) : newRoster(),
     tally: { games: 0, wins: 0, losses: 0, abandoned: 0 },
+    obols: 0,
     active: null, pending: null, settled: [],
   };
 }
@@ -38,6 +45,7 @@ export function readProfile(stored) {
   p.created = stored.created ?? p.created;
   p.updated = stored.updated ?? p.updated;
   p.tally = { ...p.tally, ...(stored.tally ?? {}) };
+  p.obols = Math.max(0, Number(stored.obols) | 0);
   p.active = stored.active && typeof stored.active.id === 'string' ? stored.active : null;
   p.pending = stored.pending && typeof stored.pending.game === 'string' ? stored.pending : null;
   p.settled = Array.isArray(stored.settled) ? stored.settled.slice(-SETTLED_KEEP) : [];
@@ -69,7 +77,7 @@ export function abandonGame(profile, players = null) {
 }
 const markSettled = (profile, id) => { profile.settled = [...profile.settled.filter((x) => x !== id), id].slice(-SETTLED_KEEP); };
 
-// A finished game (state: the rules state at the end). Settles the roster, deals the survivor of a win, and
+// A finished game (state: the rules state at the end). Settles the roster, fills the purse, deals the survivor of a win, and
 // leaves the choices (pending) for the player. Returns the pending record, or null (not this profile's game, or
 // already settled).
 // `stars`: the monster's stars; `seed`: for the survivor (default: random).
@@ -83,12 +91,15 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
   profile.tally.games++;
   profile.tally[state.won ? 'wins' : 'losses']++;
   markSettled(profile, id);
-  // The team's Obols at the end: what reviving can be paid with.
-  const obols = state.players.reduce((n, pl) => n + (pl.inventory?.obolcraft?.length ?? 0), 0);
+  // Into the purse (a win only): the Obols this profile's investigators hold, and the stars' bonus.
+  const carried = state.won ? state.players.filter((pl) => findInRoster(profile.roster, pl.character))
+    .reduce((n, pl) => n + (pl.inventory?.obolcraft?.length ?? 0), 0) : 0;
+  const bonus = state.won ? starBonus(stars) : 0;
+  profile.obols += carried + bonus;
   profile.pending = {
     game: id, outcome, monster, stars,
     survivor: state.won ? rewardSurvivor(profile.roster, stars, seed) : null,
-    fallen, obols,
+    fallen, earned: { carried, bonus },
   };
   return profile.pending;
 }
@@ -115,8 +126,8 @@ export function decideFallen(profile, id, reviveThem) {
   const c = findInRoster(profile.roster, id);
   if (reviveThem) {
     const cost = revivalCost(c);
-    if (cost > p.obols) return { ok: false, error: `reviving ${c.name} takes ${cost} Obols (${p.obols} left)` };
-    p.obols -= cost;
+    if (cost > profile.obols) return { ok: false, error: `reviving ${c.name} takes ${cost} Obols (${profile.obols} in the purse)` };
+    profile.obols -= cost;
     revive(profile.roster, id);
   } else layToRest(profile.roster, id);
   p.fallen = p.fallen.filter((x) => x !== id);

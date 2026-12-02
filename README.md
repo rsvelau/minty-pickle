@@ -64,10 +64,12 @@ stars fade out on the way down.
 - **The campaign** (docs/CAMPAIGN.md; `src/game/profile.js`, `src/play/profileStore.js`): **profiles**, each its own
   campaign from the first four (create, rename, switch and delete from the title screen's profile button; the last
   one played loads by itself). Win a hunt and a survivor of its stars joins (a full roster retires someone or lets
-  them go); the fallen are revived with the team's leftover Obols (D free, C 2, B 4, A 8, S 16, SS 32) or go to the
-  Graveyard. Injuries stay after a game; every game sat out heals a tier in each track. Abandoning a game (or
+  them go); the fallen are revived from the profile's Obol purse (D free, C 2, B 4, A 8, S 16, SS 32) or go to the
+  Graveyard. A win brings home the Obols your investigators hold plus a bonus by stars (★★ 5 … ★★★★★ 20). Injuries stay after a game; every game sat out heals a tier in each track. Abandoning a game (or
   starting another while one is under way) leaves everyone in it **Demoralized** for 3 games. New game →
   Difficulty picks the monster's stars.
+- **Replays** (`src/game/replay.js`): every game carries its setup and every action, and plays back to the same
+  state from them (checked for every monster; `REPLAY=1` in the playtest tool). The ground work for a game server.
 - **Two editions** (`src/app/edition.js`): `npm run build` is the **dev** edition (every setting, map, monster and
   the map editor, every look as a character outside the campaign, save slots, Restart, dev tools on the Characters
   screen and `window.__addSurvivor(stars)`); `npm run build:player` (into `dist-player/`) is the **player**

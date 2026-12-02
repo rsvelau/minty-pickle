@@ -31,11 +31,30 @@ Settled at once (closing the app afterwards changes nothing), then shown:
 1. **A survivor joins** (a win only): one survivor dealt for the monster's stars, on a look the roster doesn't have
    yet where it can. ★ D+ (8–10 points), ★★ C+ (14–17), ★★★ B+ (21–24), ★★★★ A+ (28–31) with a 15% chance of S+
    (35–38), ★★★★★ SS (39–42). With 30 on the roster, retire someone to take them on, or let them go.
-2. **The fallen**: revive each with the team's Obols at the end of the game, by Power rating: E and D free, C 2,
-   B 4, A 8, S 16, SS 32; the revived come back hurt (no track past tier 2). Or lay them to rest: the Graveyard.
+2. **The fallen**: revive each from the purse, by Power rating: E and D free, C 2, B 4, A 8, S 16, SS 32; the
+   revived come back hurt (no track past tier 2). Or lay them to rest: the Graveyard.
+- **The purse** (designer, 2026-12-02): Obols are the game's currency, kept on the profile between games. Win, and
+  every Obol your roster's investigators still hold at the end comes home (the fallen's too), plus a bonus for the
+  monster's stars: ★ 0, ★★ 5, ★★★ 10, ★★★★ 15, ★★★★★ 20. Lose, and none do. After a game they lose their colour
+  (Attack, Event, Equipment, Evidence) and are just Obols. The title screen shows the purse.
 - Everyone who played carries their injuries out. Everyone who sat it out heals 1 tier in every track and counts
   1 game off being Demoralized.
 - Until the choices are made they come first: the title screen shows them before anything else.
+
+## Online play (designed, not built: designer, 2026-12-02)
+- **Events**: everyone sees the event and the choice made, but only the player who drew it decides.
+- **No turn timer**; if a player hasn't confirmed their action within 1 minute, the others can vote to skip them.
+- **Survivors**: after a win, everyone on the team gets a copy of the same survivor on their own roster.
+- **Dropped players**: a bot plays their character; the character is Demoralized afterwards but never dies, even
+  if the bot's investigator does.
+- The purse fills per player: each brings home what their own investigators hold, plus the stars' bonus.
+
+## Replays
+Every game is its setup plus every action, in order (`src/game/replay.js`): the state carries the record, saves keep
+it, players are never sent it (its seed would give the monster away). `verifyReplay` plays a game back on a fresh
+board and compares every field; the tests do it for a full bot game against every monster, and
+`REPLAY=1 node tools/playtest.mjs` checks every game it plays. In the dev edition, `window.__replayCheck()` checks
+the game on the board.
 
 ## The two editions
 `src/app/edition.js`, set at build time with `VITE_EDITION=player`.

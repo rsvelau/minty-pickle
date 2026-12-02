@@ -15,8 +15,9 @@ All five phases are in (docs/CAMPAIGN.md): survivor templates and the generator 
 a rare S+, ★★★★★ SS), the roster and Graveyard, rewards and revivals after a game (Obols by rating), carried
 injuries and resting, Demoralized after an abandoned game, roster management (rename, retire), profiles, and the
 dev / player editions. Still open:
-- **Tuning**: Obols left at the end of a game are few; if reviving B and up proves out of reach, a campaign Obol
-  purse (kept between games) is the next lever.
+- ~~Campaign Obol purse~~ done (2026-12-02): wins bring home held Obols plus a stars bonus; revivals spend it.
+- **Online rules** (designed in docs/CAMPAIGN.md): events decided by their player only, vote to skip after a minute,
+  a survivor copy for everyone, dropped players Demoralized but never killed.
 - **Synergies and quirks** feed the Power Level (and so the revival cost) once they exist.
 
 ## Character stats and the card rewrite (docs/STATS_AND_CARDS_SPEC.md) — done (2026-12-01)
