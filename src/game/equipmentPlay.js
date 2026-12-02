@@ -340,6 +340,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     if (fx.door === 'breach') {
       state.doors[door.edge] = 'breached';
       if (state.doorHp) delete state.doorHp[door.edge];
+      if (state.doorElement) delete state.doorElement[door.edge];
       parts.push(`the ${door.side} door is smashed in: an open doorway for good, for everyone`);
     } else {
       state.doors[door.edge] = 'blocked';
@@ -347,7 +348,12 @@ export function useEquipment(state, board, pl, action, ctx, events) {
       // (Nailed at grade B: a plain door's 10, so it keeps whatever it had, as it always did.)
       if (fx.hp && (fx.hp !== DOOR_HP || fx.working)) { (state.doorHp ??= {})[door.edge] = fx.hp; (state.doorMax ??= {})[door.edge] = fx.hp; }
       const hpNote = fx.working?.on === 'hp' ? ` (${workingText(fx.working, fx.working.printed, fx.hp)} health)` : fx.hp ? ` (${fx.hp} health)` : '';
-      parts.push(`the ${door.side} door is ${fx.how ?? 'blocked'}${hpNote}: no one gets through, the monster included, until it is breached`);
+      // The door takes the card's element (designer, 2026-12-02): a monster weak to it that attacks the door takes
+      // a weakness hit (doorElementHit).
+      const kinds = cardElements(card);
+      if (kinds.length) (state.doorElement ??= {})[door.edge] = kinds; else if (state.doorElement) delete state.doorElement[door.edge];
+      const elNote = kinds.length ? `, ${kinds.map((k) => DAMAGE_KINDS[k]?.label ?? k).join(' and ')}` : '';
+      parts.push(`the ${door.side} door is ${fx.how ?? 'blocked'}${hpNote}${elNote}: no one gets through, the monster included, until it is breached`);
     }
     events.push({ type: 'doors', edge: door.edge, change: fx.door });
   }
@@ -478,6 +484,27 @@ function heal(p, spec) {
     if (before !== inj[t]) out.push(`${INJURY_TRACKS[t].label} ${before} → ${inj[t]}`);
   }
   return out.length ? `${p.name}: ${out.join(', ')}` : `${p.name} had no such injury`;
+}
+
+// An Equipment card's elements: the kinds of its skills (an Iron Chain is Iron, a Heavy Silver Chain is Silver).
+export const cardElements = (card) => [...new Set((card?.abilities ?? []).map((a) => a.kind).filter(Boolean))];
+
+// A monster attacks a door that was blocked with elemental Equipment (designer, 2026-12-02): each of the door's
+// elements the monster is weak to counts as a weakness hit (its weakness track ticks; no damage). An element it is
+// immune to, or neutral to, does nothing. Returns the weakness hits it took.
+export function doorElementHit(state, board, monster, edge, ctx, events) {
+  const kinds = state.doorElement?.[edge] ?? [];
+  const mcard = MONSTER_BY_ID[monster.kind];
+  if (!mcard || !kinds.length) return 0;
+  let n = 0;
+  for (const k of kinds) {
+    if (!mcard.weakness.includes(k) || mcard.immune.includes(k)) continue;
+    const out = weaknessHit(state, board, monster, mcard, ctx, events);
+    ctx.log(state, `The ${DAMAGE_KINDS[k]?.label ?? k} on the door bites the ${mcard.name}: ${out.join('; ')}.`);
+    events.push({ type: 'doorElement', id: monster.id, edge, kind: k });
+    n++;
+  }
+  return n;
 }
 
 // A hit with a weakness element: count it, and trigger any track marks reached.

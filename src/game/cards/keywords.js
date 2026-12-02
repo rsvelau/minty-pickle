@@ -17,6 +17,7 @@ export const KEYWORDS = [
   { term: 'Range', text: 'Close: adjacent (diagonals too). Mid: within 2. Long: 3 or more only. Self: you (or a teammate in your space, for heals). All: everyone.' },
   { term: 'Toughness', text: 'Reduces each attack’s damage; the rest comes off the monster’s health.' },
   { term: 'Weakness', text: 'Hits with a weapon of that element count up the monster’s weakness track; at each number its effect happens (once, unless the card says otherwise).' },
+  { term: 'Elemental door', text: 'A door nailed or chained shut with Equipment of an element (an Iron Chain, a Heavy Silver Chain) takes that element. Each time a monster weak to it attacks the door, its weakness track counts a hit. Immune monsters are unaffected.' },
   { term: 'Immune', text: 'Weapons of that element do nothing to the monster: no damage, no other effect.' },
   { term: 'Blind', text: 'The monster’s next attack rolls 1.' },
   { term: 'Breach', text: 'Destroy a door on a side of your space (any kind, even nailed or chained): an open doorway for good, for everyone, the monster too.' },

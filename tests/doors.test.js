@@ -255,3 +255,55 @@ test('a blocked door can be forced open with a rolled 6', async () => {
   assert.ok(state.pool[1].spent);
   assert.equal(doorsAround(state, board, pl.pos)[0].status, 'breached');
 });
+
+// --- Elemental doors (designer, 2026-12-02) -------------------------------------------------
+test('a door blocked with elemental Equipment takes its element; the card is used up and can\'t be used again', () => {
+  const a = setup();
+  a.ready(['heavy-silver-chain']);
+  const r = a.act({ type: 'use', item: 0, ability: 1, dice: [0, 1] });
+  assert.ok(r.ok, r.error);
+  assert.deepEqual(a.state.doorElement[a.door], ['silver']);
+  assert.equal(a.pl.inventory.equipment.length, 0, 'the chain stays on the door');
+  assert.match(a.act({ type: 'use', item: 0, ability: 1, dice: [2, 3] }).error ?? '', /./, 'nothing left to use');
+  const b = setup();
+  b.ready(['cut-spike', 'cut-spike']);
+  assert.ok(b.act({ type: 'use', item: 0, ability: 1, dice: [0, 1] }).ok);
+  assert.deepEqual(b.state.doorElement[b.door], ['iron']);
+  assert.equal(b.pl.inventory.equipment.length, 1, 'only the spike that was used is gone');
+  // Breaching or forcing the door takes the element with it.
+  b.pl.inventory.equipment = [{ id: 'crowbar' }];
+  b.state.pool = [3, 3, 3, 3].map((v) => ({ kind: 'black', v }));
+  assert.ok(b.act({ type: 'use', item: 0, ability: 1, dice: [0, 1] }).ok);
+  assert.equal(b.state.doorElement[b.door], undefined);
+});
+
+test('a monster weak to the door\'s element takes a weakness hit each time it attacks the door; immune or neutral: nothing', () => {
+  // Werewolf: weak to Silver (−2 toughness at 2 hits).
+  const w = hunt('werewolf', { blocked: 'chain', die: 2 });
+  w.state.doorElement = { [w.door]: ['silver'] };
+  let ev = w.round();
+  assert.ok(ev.some((e) => e.type === 'doorBash'));
+  assert.ok(ev.some((e) => e.type === 'doorElement' && e.kind === 'silver'));
+  assert.equal(w.monster.weakHits, 1);
+  ev = w.round([{ op: 'attack', dmg: { fixed: 4 } }]);
+  assert.equal(w.monster.weakHits, 2);
+  assert.ok(ev.some((e) => e.type === 'weakness' && /toughness/.test(e.text)), 'its weakness track fired');
+  // An Iron door: the Werewolf isn't weak to Iron.
+  const i = hunt('werewolf', { blocked: 'nail' });
+  i.state.doorElement = { [i.door]: ['iron'] };
+  ev = i.round();
+  assert.ok(ev.some((e) => e.type === 'doorBash'));
+  assert.ok(!ev.some((e) => e.type === 'doorElement'));
+  assert.equal(i.monster.weakHits ?? 0, 0);
+  // The Wendigo is immune to Iron and Silver: nothing either.
+  const n = hunt('wendigo', { blocked: 'chain' });
+  n.state.doorElement = { [n.door]: ['silver', 'iron'] };
+  ev = n.round();
+  assert.ok(ev.some((e) => e.type === 'doorBash'));
+  assert.ok(!ev.some((e) => e.type === 'doorElement'));
+  // Broken down: the element goes with the door.
+  w.round([{ op: 'attack', dmg: { fixed: 4 } }]);
+  for (let k = 0; k < 6 && w.state.doors[w.door] !== 'breached'; k++) w.round([{ op: 'attack', dmg: { fixed: 4 } }]);
+  assert.equal(w.state.doors[w.door], 'breached');
+  assert.equal(w.state.doorElement[w.door], undefined);
+});

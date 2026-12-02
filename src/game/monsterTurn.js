@@ -20,7 +20,7 @@ import { applyDamage, alive, defenseValue, killPlayer } from './combat.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { buildingOf } from '../core/mapCheck.js'; // the same grouping the map check uses
 import { buildingCells } from '../core/buildings.js';
-import { endMonsterTurn, hurtMonster, strikeMonster } from './equipmentPlay.js';
+import { endMonsterTurn, hurtMonster, strikeMonster, doorElementHit } from './equipmentPlay.js';
 import { monsterEnters, monsterDoorBanned } from './eventPlay.js';
 import { anyDoor, blockDoor, buildingDoors } from './doors.js';
 import { edgeKey } from '../core/state.js';
@@ -1355,12 +1355,15 @@ function bash(state, board, monster, card, later, roll, ctx, events) {
   const dmg = roll({ dice: 1 });
   const left = Math.max(0, before - dmg);
   events.push({ type: 'doorBash', id: monster.id, edge: k, amount: dmg, hp: left });
+  // A door blocked with elemental Equipment bites back at a monster weak to its element.
+  doorElementHit(state, board, monster, k, ctx, events);
   if (left > 0) {
     state.doorHp[k] = left;
     ctx.log(state, `The ${card.name} bashes at the door for ${dmg}: it holds (${left} left).`);
     return true;
   }
   delete state.doorHp[k];
+  if (state.doorElement) delete state.doorElement[k];
   (state.doors ??= {})[k] = 'breached';
   ctx.log(state, `The ${card.name} bashes the door in (${dmg}): an open doorway now.`);
   events.push({ type: 'doors', edge: k, change: 'breach' });

@@ -774,6 +774,8 @@ function applyActionNow(state, board, action) {
       die.spent = true;
       die.usedFor = 'Force the door';
       state.doors[door.edge] = 'breached';
+      if (state.doorHp) delete state.doorHp[door.edge];
+      if (state.doorElement) delete state.doorElement[door.edge];
       log(state, `${who(state)} forces the blocked ${door.side} door with a 6: it's broken open for good.`);
       events.push({ type: 'doors', edge: door.edge, change: 'breach' });
       restop(state, board, events);

@@ -29,7 +29,9 @@
 //   fx      what the game plays (cards/../equipmentPlay.js); `manual` = shown and paid
 //           for, but resolved at the table for now. `door`: 'breach' destroys an
 //           adjacent door (an open doorway for good), 'block' nails or chains it
-//           shut (a wall to everyone, monsters too, until breached): game/doors.js
+//           shut (a wall to everyone, monsters too, until breached): game/doors.js. A blocked door takes
+//           the card's element (its skills' kinds): a monster weak to it takes a weakness hit each time it
+//           attacks the door (equipmentPlay.js doorElementHit; designer, 2026-12-02)
 //
 // Damage: 'die' = the slotted die, 'sum' = the slotted dice added, or a number.
 // It is reduced by the monster's toughness (unless ignoreToughness) and the rest
@@ -253,7 +255,7 @@ export const SKILL_TEXT = {
   'Incendiary Shot': 'Deal {N} damage. Ignores toughness.',
   'Stock Strike': 'The next attack on the monster this turn deals {N} more damage.',
   Breach: 'Destroy a door next to you. It stays an open doorway for good.',
-  'Nail Shut': 'Nail a door next to you shut, with {N} health. Nobody, monsters included, can get through until it’s breached.',
+  'Nail Shut': 'Nail a door next to you shut, with {N} health. Nobody, monsters included, can get through until it’s breached. The door takes this card’s element.',
   'Controlled Shots': 'Deal {N} damage.',
   'Hip Fire': 'Deal {N} damage.',
   'Sniper Shots': 'Deal {N} damage. Ignores toughness.',
@@ -267,7 +269,7 @@ export const SKILL_TEXT = {
   Immolate: 'The monster’s toughness drops by 3 this turn. Then deal {N} damage.',
   Torchlight: 'Raise one of your other dice to 6.',
   Choke: 'The monster can’t move this turn. Deal {N} damage. Ignores toughness.',
-  Lock: 'Chain a door next to you shut. The chain has {N} health. The card stays on the door.',
+  Lock: 'Chain a door next to you shut. The chain has {N} health. The card stays on the door, and the door takes its element.',
   Shatter: 'Deal {N} damage.',
   Blind: 'This turn, the monster’s damage dice count as 3 at most.',
   'Pacifying Song': 'Turn this die into a 6 and add it to your Mental defense this turn.',
