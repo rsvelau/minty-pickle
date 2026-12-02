@@ -446,7 +446,10 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const p = state.obolPick;
         const rank = { equipment: 0, evidence: 1, event: 2, attack: 3 };
         const order = p.drawn.map((t, n) => n).sort((a, b) => (rank[p.drawn[a]] ?? 2) - (rank[p.drawn[b]] ?? 2));
-        return { type: 'keepObols', keep: order.slice(0, p.keep), seat: state.cur };
+        // Up to p.keep (SS: 2 of 3): a second one only if it's Equipment or Evidence. An extra Event is a gamble that
+        // loses more than it wins (playtests: SS teams keeping it lost twice as often as S), an Attack just hurts.
+        const keep = order.slice(0, p.keep).filter((n, k) => k === 0 || p.drawn[n] === 'equipment' || p.drawn[n] === 'evidence');
+        return { type: 'keepObols', keep, seat: state.cur };
       }
       case 'eventing': {
         const pe = state.pendingEvent;

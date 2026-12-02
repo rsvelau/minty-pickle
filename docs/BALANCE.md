@@ -39,4 +39,8 @@ What it shows (2026-12-03):
   challenge for a strong roster.
 - **Least affected by stats:** the Barghest (69% even at D: its objective is a run, not a fight) and the Shambler
   (44% at D, 78% at B, 84-92% above: surviving it is about teamwork and elements, not grades).
-- **S and SS are level** (within the noise of 50 games a cell: about ±7 points).
+- **S was a little ahead of SS** across the board (2026-12-03, 100 games a monster: S 97.6%, SS 95.5%; 36 losses
+  against 67). The cause was Sleuthing SS: "draw 3, keep 2" made the bots keep a second Obol, often an Event, and an
+  extra Event costs more than it gives. SS with Sleuthing at S: 98.1%; SS keeping 1 of 3: 98.5%. Fixed: SS now keeps
+  up to 2 (at least 1), and the bots keep a second only if it is Equipment or Evidence: 97.9%, level with S. The
+  table above predates the fix.

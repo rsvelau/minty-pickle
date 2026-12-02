@@ -1307,15 +1307,17 @@ export function renderEventChoice() {
     $('#eventChoice').hidden = !show;
     if (!show) return;
     const pl = st.players[op.seat];
-    const putBack = op.keep === op.drawn.length - 1;   // keep all but one: tap the one to put back
+    // Keep up to op.keep. Keeping all but one: tap the one to put back; or keep just one (SS: 2 of 3, or only the best).
+    const putBack = op.keep > 1 && op.keep === op.drawn.length - 1;
     $('#evKind').textContent = `Investigate · ${pl.name}'s Sleuthing`;
-    $('#evTitle').textContent = `Keep ${op.keep} of ${op.drawn.length} Obols`;
-    $('#evText').textContent = putBack ? 'Tap the one to put back in the bag.' : 'Tap the one to keep; the others go back in the bag.';
+    $('#evTitle').textContent = op.keep > 1 ? `Keep up to ${op.keep} of ${op.drawn.length} Obols` : `Keep 1 of ${op.drawn.length} Obols`;
+    $('#evText').textContent = putBack ? 'Tap the one to put back in the bag, or keep only one.' : 'Tap the one to keep; the others go back in the bag.';
     const host = $('#evActions');
-    host.innerHTML = op.drawn.map((t, n) => `<button type="button" data-obol="${n}">${obolHTML(t)} ${putBack ? 'Put back' : 'Keep'} ${esc(OBOLS[t]?.label ?? t)}</button>`).join('');
+    const btn = (n, mode) => `<button type="button" data-obol="${n}" data-mode="${mode}">${obolHTML(op.drawn[n])} ${mode === 'back' ? 'Put back' : putBack ? 'Keep only' : 'Keep'} ${esc(OBOLS[op.drawn[n]]?.label ?? op.drawn[n])}</button>`;
+    host.innerHTML = op.drawn.map((_, n) => btn(n, putBack ? 'back' : 'keep')).join('') + (putBack ? op.drawn.map((_, n) => btn(n, 'keep')).join('') : '');
     host.querySelectorAll('[data-obol]').forEach((b) => { b.onclick = () => {
       const n = Number(b.dataset.obol);
-      const keep = putBack ? op.drawn.map((_, k) => k).filter((k) => k !== n) : [n];
+      const keep = b.dataset.mode === 'back' ? op.drawn.map((_, k) => k).filter((k) => k !== n) : [n];
       play.session.dispatch({ type: 'keepObols', keep, seat: st.cur });
     }; });
     return;

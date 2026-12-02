@@ -6,7 +6,7 @@
 //   - Mat rules: whole rules a stat changes, printed on the character's mat (below):
 //       Speed       the turn's steps + modifier (never fewer than the Movement dice slotted);
 //       Sleuthing   how far that investigator reveals markers (C 8, D 5, E 3 spaces; B and up: all);
-//                   Investigate draws more Obols to keep the best (A 2 keep 1, S 3 keep 1, SS 3 keep 2);
+//                   Investigate draws more Obols to keep the best (A 2 keep 1, S 3 keep 1, SS 3 keep up to 2);
 //                   Evidence: at E the card is turned at random; at S and SS turning a card also strikes
 //                   1 or 2 monsters that can't be it off the team's Casebook (never the real one).
 //     (Engineering is a badge: a door you nail or chain shut has more or less health.)
@@ -62,7 +62,7 @@ export function matRules(character) {
     speed: sp ? `Moves ${sign(sp)} each turn` : 'Moves as rolled',
     sleuthing: [
       SIGHT_RANGE[sl] ? `Sight: ${SIGHT_RANGE[sl]} spaces` : 'Sight: as far as the board goes',
-      draw ? `Investigate: draw ${draw.draw}, keep ${draw.keep}` : null,
+      draw ? `Investigate: draw ${draw.draw}, keep ${draw.keep > 1 ? `up to ${draw.keep}` : draw.keep}` : null,
       sl === 'E' ? 'Evidence: turned at random' : sl === 'S' ? 'Evidence: rules out 1 more suspect' : sl === 'SS' ? 'Evidence: rules out 2 more suspects' : null,
     ].filter(Boolean).join(' · '),
     engineering: mod('engineering') ? `Doors you shut: ${sign(mod('engineering') * 2)} health` : 'Doors you shut: as printed',

@@ -619,3 +619,21 @@ What moved it for the starters (`CARD='{"lesser-rakshasa":{...}}'`, 40 games eac
 | 2 dice and toughness 2 | 8% |
 | 2 dice, health 10, toughness 2, regeneration 4 | 30% |
 | 2 dice, health 12, toughness 1, regeneration 4 | 33% |
+
+## Why S beat SS (2026-12-03)
+All-SS teams won a little less than all-S teams against almost every monster. Expert bots, 4 players, 100 games a
+monster (1,500 a team):
+
+| Team | Wins | Losses |
+| --- | --- | --- |
+| All S | 97.6% | 36 |
+| All SS | 95.5% | 67 |
+| SS, Speed at S (`TEAM_STAT=speed:S`) | 95.5% | 68 |
+| SS, Sleuthing at S (`TEAM_STAT=sleuthing:S`) | 98.1% | 28 |
+| SS, Investigate keeps 1 of 3 (as S) | 98.5% | 23 |
+| SS keeping up to 2, never a second Attack | 95.3% | 71 |
+| SS keeping up to 2, a second only if Equipment or Evidence (now the bots' rule) | 97.9% | 31 |
+
+Sleuthing SS "draw 3, keep 2" was the cause, and not through Attack Obols (sparing those changed nothing): the second
+Obol kept was often an Event, and on average an extra Event card hurts the team more than it helps. Designer's fix:
+SS keeps up to 2 (at least 1); the bots keep a second only if it is Equipment or Evidence.

@@ -108,7 +108,7 @@ stars fade out on the way down.
   first, then Stock Strike's bonus, doubling, toughness. The log shows the working ("5 − 2 (Marksmanship D) = 3
   damage"). **Mat rules** (phase 2, `src/game/stats.js`): Speed adds its modifier to the turn's steps (never
   fewer than one per Movement die); Sleuthing below B caps how far that investigator reveals markers (C 8, D 5,
-  E 3 spaces), above B Investigate draws more Obols to keep the best (A 2 keep 1, S 3 keep 1, SS 3 keep 2: a
+  E 3 spaces), above B Investigate draws more Obols to keep the best (A 2 keep 1, S 3 keep 1, SS 3 keep up to 2: a
   choice card), and Evidence is turned at random at E, while at S / SS turning a card also rules out 1 / 2 more suspects
   on the team's Casebook (never the real one);
   Engineering gives a door you nail or chain shut more or less health (Nail Shut 10, Lock 12 at B, ±2 a grade);

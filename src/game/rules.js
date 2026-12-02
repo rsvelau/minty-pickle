@@ -616,7 +616,8 @@ function applyActionNow(state, board, action) {
       const p = state.obolPick;
       if (state.phase !== 'obolPicking' || !p) return fail('no Obols to choose from');
       const keep = [...new Set((action.keep ?? []).map((n) => n | 0))].filter((n) => n >= 0 && n < p.drawn.length);
-      if (keep.length !== p.keep) return fail(`keep ${p.keep} of the ${p.drawn.length} Obols`);
+      // Keep up to p.keep (at least one): SS keeps 2 of 3, or just the best one (designer, 2026-12-03).
+      if (keep.length < 1 || keep.length > p.keep) return fail(`keep 1${p.keep > 1 ? `-${p.keep}` : ''} of the ${p.drawn.length} Obols`);
       state.obolPick = null;
       const back = p.drawn.filter((_, n) => !keep.includes(n));
       state.bag.push(...back);
@@ -1175,7 +1176,7 @@ function investigate(state, board, i, events, { again = false } = {}) {
       for (let k = 0; k < draw && state.bag.length; k++) drawn.push(state.bag.splice(randInt(state, state.bag.length), 1)[0]);
       state.obolPick = { seat: state.cur, cell: i, drawn, keep: Math.min(keep, drawn.length) };
       state.stopReason = 'Investigation';
-      log(state, `${who(state)} investigated ${label(board, i)} and drew ${drawn.length} Obols (${drawn.map((t) => OBOLS[t].label).join(', ')}): keep ${state.obolPick.keep} (Sleuthing ${gradeIn(state, pl, 'sleuthing')}).`);
+      log(state, `${who(state)} investigated ${label(board, i)} and drew ${drawn.length} Obols (${drawn.map((t) => OBOLS[t].label).join(', ')}): keep ${state.obolPick.keep > 1 ? `up to ${state.obolPick.keep}` : 1} (Sleuthing ${gradeIn(state, pl, 'sleuthing')}).`);
       events.push({ type: 'obolPick', seat: state.cur, cell: i, drawn, keep: state.obolPick.keep });
       return;
     }
