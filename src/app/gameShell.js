@@ -671,7 +671,9 @@ export function showGameEnd() {
   const outcome = st.won
     ? { kind: 'Dawn, at last', glyph: '☀', title: escaped.length ? 'They got away' : 'The investigators win',
       sub: escaped.length ? `${escaped.map((p) => p.name).join(', ')} escaped the night.` : 'The monster is beaten and the night is survived.' }
-    : st.lostInNight
+    : st.allEnveloped
+      ? { kind: 'The night wins', glyph: '◉', title: 'Swallowed whole', sub: 'Every investigator is inside the Shambler, and it drifts on into the dark.' }
+      : st.lostInNight
       ? { kind: 'The night wins', glyph: '☾', title: 'Lost in the night', sub: '24 turns after midnight the monster still stands. Dawn never comes.' }
       : { kind: 'The night wins', glyph: '☠', title: 'Everyone is dead', sub: 'No one made it to morning.' };
   const dead = st.players.filter((p) => p.dead).length;

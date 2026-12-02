@@ -74,6 +74,9 @@ stars fade out on the way down.
   (`npm run server`, locally for now): rooms with five-letter codes, seats from each player's own roster, bots for
   empty and dropped seats, a vote to skip an idle player, rooms rebuilt from their replay. Title → Play online: create or
   join by code, the lobby, and the game with a bar saying whose decision it is.
+- **The Shambler** (`src/game/shambler.js`): an Anomaly with no actions. It chases the nearest investigator (5 spaces
+  at midnight, +1 a turn), Envelops whoever it reaches (Encumbered: one die), splits in two when hit by three different
+  elements (8 at most), and bursts 20 turns after midnight. Drawn in code until its Blender model exists.
 - **Two editions** (`src/app/edition.js`): `npm run build` is the **dev** edition (every setting, map, monster and
   the map editor, every look as a character outside the campaign, save slots, Restart, dev tools on the Characters
   screen and `window.__addSurvivor(stars)`); `npm run build:player` (into `dist-player/`) is the **player**

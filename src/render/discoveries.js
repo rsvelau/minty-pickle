@@ -254,11 +254,49 @@ export const PAINT = {
     g.fillText('☠', 128, 132);
   },
   sigil(g) { PAINT.ritual(g); },
+  // Without a Trace (Shambler): newspaper clippings about the vanished, scattered and overlapping.
+  newspaper(g, r) {
+    for (let k = 0; k < 5; k++) {
+      g.save();
+      g.translate(70 + r() * 116, 70 + r() * 116);
+      g.rotate((r() - 0.5) * 1.2);
+      const w = 70 + r() * 30, h = 90 + r() * 30;
+      g.fillStyle = 'rgba(214,206,182,0.92)'; g.fillRect(-w / 2, -h / 2, w, h);
+      g.fillStyle = 'rgba(30,28,24,0.9)'; g.fillRect(-w / 2 + 6, -h / 2 + 6, w - 12, 9);          // headline
+      g.fillStyle = 'rgba(70,66,58,0.7)';
+      for (let l = 0; l < 7; l++) g.fillRect(-w / 2 + 6, -h / 2 + 22 + l * 9, (w - 12) * (0.6 + r() * 0.4), 3);
+      g.fillStyle = 'rgba(90,86,78,0.6)'; g.fillRect(w / 2 - 28, -h / 2 + 22, 20, 24);              // a photo
+      g.restore();
+    }
+  },
+  // Shimmering Air (Shambler): a heat-haze of bent light, faint green and violet.
+  shimmer(g, r) {
+    for (let k = 0; k < 9; k++) {
+      g.strokeStyle = k % 2 ? 'rgba(150,110,230,0.45)' : 'rgba(110,220,170,0.4)';
+      g.lineWidth = 3 + r() * 3;
+      g.beginPath();
+      const y0 = 40 + k * 22;
+      for (let x = 20; x <= 236; x += 8) g.lineTo(x, y0 + Math.sin(x / 18 + k) * 7);
+      g.stroke();
+    }
+  },
+  // The Impossible Labyrinth (Shambler's Lair): a door into geometry that folds in on itself.
+  labyrinth(g) {
+    g.strokeStyle = 'rgba(170,120,255,0.85)'; g.lineWidth = 4;
+    for (let k = 0; k < 6; k++) {
+      const s0 = 24 + k * 18;
+      g.save(); g.translate(128, 128); g.rotate(k * 0.26);
+      g.strokeRect(-s0, -s0, s0 * 2, s0 * 2);
+      g.restore();
+    }
+    g.fillStyle = 'rgba(10,6,18,0.95)'; g.fillRect(112, 96, 32, 56);                               // the door
+    g.strokeStyle = 'rgba(90,230,170,0.8)'; g.lineWidth = 2; g.strokeRect(112, 96, 32, 56);
+  },
 };
 // Which looks glow (additive, unlit) rather than stain the ground.
-const GLOWS = new Set(['shriek', 'frost', 'howl', 'motes', 'psychic', 'ectoplasm', 'whispers', 'static', 'ritual', 'spawn', 'sparks']);
+const GLOWS = new Set(['shriek', 'frost', 'howl', 'motes', 'psychic', 'ectoplasm', 'whispers', 'static', 'ritual', 'spawn', 'sparks', 'shimmer', 'labyrinth']);
 // Lair glow colours.
-const LAIR_GLOW = { scorched: '#ff6a20', grave: '#7aff9a', cave: '#4ab0ff', ritual: '#ff2a1a', ruin: '#c01020', room: '#b080ff', pit: '#6a20c0' };
+const LAIR_GLOW = { scorched: '#ff6a20', grave: '#7aff9a', cave: '#4ab0ff', ritual: '#ff2a1a', ruin: '#c01020', room: '#b080ff', pit: '#6a20c0', labyrinth: '#8a40ff' };
 
 export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify }) {
   const root = new THREE.Group();

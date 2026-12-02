@@ -561,3 +561,24 @@ Four survivors dealt for a fight of that many stars (`SURVIVORS=n`), expert bots
 
 A B team makes ★★ monsters a 1★ fight, and the Redcap a 2★ one; an A team brings the Redcap to the 1★ line. Rewards
 climb with the hunts as intended: each tier of survivors makes the tier above them winnable without trivialising it.
+
+## The Shambler (2026-12-02, new monster)
+An Anomaly with no actions: it chases (5 spaces at midnight, +1 a turn), Envelops, splits on three different elements,
+and bursts 20 turns after midnight (src/game/shambler.js). Expert bots: they run from it (routes go round it), and go
+to strike it with an element it hasn't taken when a teammate is inside (the splitting element only then).
+
+| Team (4 players) | Wins |
+| --- | --- |
+| Starters, as designed (start 5, +1 a turn, bursts at 20) | 0 of 40 (1-3 players: 0 of 120) |
+| SS survivors, as designed | 3 of 30 (10%) |
+
+It outruns the team: investigators move about 1-5 a turn, it moves 5, 6, 7... and the best games last 14-16 turns
+after midnight. Provisionally ★★★★★. What moves it (`SHAMBLER='{...}' node tools/playtest.mjs`, 30 games each):
+
+| Change | Wins |
+| --- | --- |
+| Bursts at 12 | 17% |
+| +1 every other turn | 50% |
+| No growth | 50% |
+| +1 every other turn, bursts at 15 | 60% |
+| Start 4, +1 every other turn, bursts at 12 | 77% |

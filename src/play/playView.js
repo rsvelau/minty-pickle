@@ -164,6 +164,7 @@ export function renderPlay() {
       `<span>${c ? cellLabel(c.x, c.y) : '–'}</span><span>White dice ${p.white}</span>` +
       `<span class="inj-row">${injuryPips(p)}${p.dead ? ' <b>Dead</b>' : inDanger ? ` <b class="${dangerType ? `dmg-${dangerType}` : ''}" style="${dangerType ? '' : 'color:#ff6a50'}">${dangerType ? dmgIcon(dangerType) : ''}In danger</b>` : ''}` +
       // Through the monster's next turn (Viper Hood, Ice Axe).
+      `${!p.dead && p.enveloped ? ' <b style="color:#b98cff" title="Inside the Shambler: Encumbered, one die a turn, can\'t move. Three different elements split it open.">Enveloped</b>' : ''}` +
       `${!p.dead && p.camoRound === s.round ? ' <b style="color:#7fe08a">Camouflaged</b>' : ''}${!p.dead && p.bracedRound === s.round ? ' <b style="color:#9ec3ff">Braced</b>' : ''}` +
       `${!p.dead && p.spiritWard?.round === s.round ? ` <b style="color:#7fe0b4">${{ heal: 'Veiled', reflect: 'Penance', backlash: 'Backlash' }[p.spiritWard.kind]}</b>` : ''}` +
       // Rally (through the monster's turn), Toss (until injured), Drink (this turn); fallen, waiting on a Sacrifice.
@@ -438,7 +439,7 @@ export function renderTray() {
   $('#trayStrike').onclick = () => openStrike();   // choose the die in the Skills sheet
   $('#trayEnd').disabled = rolling;
   $('#trayEnd').textContent = choosing ? 'Stop here & end turn' : moved || s.defSlots.length ? 'End turn' : 'Stay put & end turn';
-  $('#trayHint').textContent = rolling ? 'Rolling…' : s.deathsDoor ? "Death's Door: one die only"
+  $('#trayHint').textContent = rolling ? 'Rolling…' : s.deathsDoor ? "Death's Door: one die only" : s.encumbered ? 'Encumbered inside the Shambler: one die only'
     : choosing ? (play.slotTotal() ? `+${play.slotTotal()} joins your ${s.steps} move${s.steps === 1 ? '' : 's'}` : trayOpen ? 'Slotted Movement dice join the move' : `${s.steps} move${s.steps === 1 ? '' : 's'} left`)
     : trayTarget === 'defense' ? 'Defense lasts until your next turn'
       : moved ? 'Slot more dice, adjust defense, or end your turn'

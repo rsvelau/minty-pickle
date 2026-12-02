@@ -46,10 +46,13 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   // Shadow People hunt, a lit space costs 4 (Umbral Stab strikes there).
   // Doors the team has unlocked count as open. Cached per goal, key set and mode.
   const avoidLit = () => state.monsters.some((m) => MONSTER_BY_ID[m.kind]?.onEnterLit) && !state.flags?.noLight;
+  // Shamblers' spaces (walking into one Envelops you): routes go round them.
+  const shamblerCells = () => new Set(state.monsters.filter((m) => MONSTER_BY_ID[m.kind]?.actsBy === 'chase').map((m) => m.pos));
   const distTo = (goal) => {
     const lit = avoidLit();
     const ov = doorOverride(state);
-    const k = `${goal}:${state.keys ?? 0}:${lit}:${state.followStreets ? 'r' : ''}:${ov ? JSON.stringify([state.doors, state.lockdown, state.allDoorsOpen, state.doorPass]) : ''}`;
+    const avoid = shamblerCells();
+    const k = `${goal}:${state.keys ?? 0}:${lit}:${state.followStreets ? 'r' : ''}:${ov ? JSON.stringify([state.doors, state.lockdown, state.allDoorsOpen, state.doorPass]) : ''}:${[...avoid].join(',')}`;
     if (!fields.has(k)) {
       const open = unlockedFn(state, board);
       const n = g.cells.length;
@@ -74,6 +77,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
               if (sides !== null && !(sides & DIRS.find(([ddx, ddy]) => ddx === -dx && ddy === -dy)[3])) continue;
             }
             const j = g.index(x + dx, y + dy);
+            if (avoid.has(i) && i !== goal) continue;   // not through a Shambler
             const cost = c + 1 + (lit && (board.light[i] ?? 0) >= state.config.litThreshold ? 3 : 0);
             if (cost < best[j]) { best[j] = cost; (buckets[cost] ??= []).push(j); }
           }
@@ -235,8 +239,40 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     memo.claims.set(pl.seat, best.m);
     return best.m;
   }
+  // The Shambler (shambler.js): a teammate inside and an element it hasn't taken yet in hand: go and strike it
+  // (stopping beside it). Otherwise keep as far from every Shambler as the town allows.
+  const SPLIT_AT = 3;
+  const myElements = (pl) => new Set(pl.inventory.equipment.flatMap((it) => (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).filter((a) => a.kind && (a.fx?.target === 'monster' || a.fx?.dmg !== undefined)).map((a) => a.kind)));
+  function shamblerGoals(pl) {
+    const list = state.monsters.filter((m) => MONSTER_BY_ID[m.kind]?.actsBy === 'chase');
+    if (!list.length) return null;
+    if (pl.enveloped) return [pl.pos];
+    const mine = myElements(pl);
+    const rescue = list
+      .filter((m) => (m.inside ?? []).length && [...mine].some((k) => !(m.elementsHit ?? []).includes(k)))
+      .map((m) => ({ m, d: distTo(m.pos)[pl.pos] }))
+      .filter((x) => x.d >= 0)
+      .sort((a, b) => a.d - b.d)[0];
+    if (rescue) { fighting = true; return [rescue.m.pos]; }
+    // Run: the spaces whose nearest Shambler is farthest away (by walking).
+    const fields = list.map((m) => distTo(m.pos));
+    let bestD = -1;
+    const far = new Int32Array(g.cells.length).fill(-1);
+    g.cells.forEach((c, i) => {
+      if (!c.walkable) return;
+      let d = Infinity;
+      for (const f of fields) d = Math.min(d, f[i] < 0 ? 999 : f[i]);
+      far[i] = d;
+      if (d > bestD && distTo(i)[pl.pos] >= 0) bestD = d;
+    });
+    const out = [];
+    far.forEach((d, i) => { if (d >= bestD - 1 && d > 0 && g.cells[i].walkable) out.push(i); });
+    return out.length ? out : null;
+  }
   function goals(pl) {
     fighting = false;
+    const sg = shamblerGoals(pl);
+    if (sg) return sg;
     // At Death's Door with the monster's blow coming: get out of its way first.
     const safe = safeSpots(pl);
     if (safe.length) return safe;
@@ -605,6 +641,12 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       let through = tough === Infinity ? 0 : Math.max(0, raw - tough);
       // Redcap: a piercing blow can't land the killing blow; it stops at 1 (worth nothing once it's there).
       if (fx.ignoreToughness && mc.id === 'redcap' && m.hp !== null) through = Math.min(through, Math.max(0, m.hp - 1));
+      // The Shambler: only a fresh element counts, and the one that splits it only with someone inside to free.
+      if (mc.actsBy === 'chase') {
+        const had = m.elementsHit ?? [];
+        if (!a.kind || had.includes(a.kind)) continue;
+        if (had.length >= SPLIT_AT - 1 && !(m.inside ?? []).length) continue;
+      }
       const weak = a.kind && mc.weakness.includes(a.kind) ? 4 : 0;
       const support = fx.toughDown || fx.immobile || fx.halve || fx.blind ? 2 : 0;
       const score = through + weak + support - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);

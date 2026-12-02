@@ -6,6 +6,7 @@
 //   Follow streets is on, as in the game (STREETS=0 turns it off). LAYOUT=random: random marker layouts.
 //   The seats are Mikey, Dylan, Monica and Susan, with their stats; STATS=0 plays everyone as grade B (as before);
 //   STAT_ONLY=speed (or fighting,marksmanship...) keeps their grades in only those stats; LUCK=0 turns Luck off;
+//   SHAMBLER='{...}' overrides the Shambler's chase numbers (start, grow, splitAt, cap, burstAfter).
 //   REPLAY=1 replays every game from its record and reports any that come out differently (game/replay.js).
 //   SURVIVORS=1 seats four survivors dealt for a 1★ fight (2…5 for more stars).
 //
@@ -38,6 +39,8 @@ if (process.env.TUNE) {
   const { MONSTER_BY_ID: CARDS } = await import('../src/game/cards/monsters.js');
   for (const [id, change] of Object.entries(JSON.parse(process.env.TUNE))) Object.assign(CARDS[id], change);
 }
+// SHAMBLER='{"grow":0.5,"burstAfter":12}': try other numbers on the Shambler's card (cards/monsters.js chase).
+if (process.env.SHAMBLER) Object.assign(MONSTER_BY_ID.shambler.chase, JSON.parse(process.env.SHAMBLER));
 const MAP = JSON.parse(readFileSync(new URL('../src/maps/hawthorn-bend.json', import.meta.url)));
 const GAMES = Number(process.argv[2] ?? 8);
 const ONLY = process.argv[3] && process.argv[3] !== 'all' ? process.argv[3].split(',') : null;

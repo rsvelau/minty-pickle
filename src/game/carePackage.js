@@ -12,6 +12,7 @@
 // what they leave stays for the others. An empty crate is gone.
 //   state.crates = [{ cell, items: [equipment id] }]
 //   state.midnightRound: the round midnight struck
+import { shamblerNight } from './shambler.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { drawCard } from './decks.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
@@ -31,6 +32,7 @@ export const crateAt = (state, cell) => (state.crates ?? []).find((c) => c.cell 
 export function nightTurn(state, board, ctx, events) {
   const n = turnsAfterMidnight(state);
   if (n === null || state.phase === 'over' || state.won) return;   // a won game is over for the night too
+  if (shamblerNight(state, board, n, ctx, events)) return;          // the Shambler: grows every 5 turns, bursts after 20
   if (n >= NIGHT_TURNS) {
     state.phase = 'over';
     state.lostInNight = true;

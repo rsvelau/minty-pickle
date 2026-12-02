@@ -424,6 +424,8 @@ function applyActionNow(state, board, action) {
       if (pl.pinned) { delete pl.pinned; state.noMove = true; log(state, `${who(state)} is pinned: no moving this turn.`); }
       // Seized (Ushi-Oni): held fast; damage through its defense frees them.
       if (pl.seized) { state.noMove = true; log(state, `${who(state)} is held by the monster: no moving until they break free.`); }
+      // Enveloped (the Shambler): trapped inside it, Encumbered (one die); a third element splits it open.
+      if (pl.enveloped) { state.noMove = true; log(state, `${who(state)} is Enveloped inside the Shambler: Encumbered, one die, no moving. Three different elements will split it open.`); }
       // Discard Crystal & no light for ⌛ (Shadow People): over when its player's turn comes round again.
       if (state.flags?.noLight && state.flags.noLight.seat === state.cur && state.flags.noLight.round !== state.round) delete state.flags.noLight;
       startOfTurn(state, eventCtx(state));
@@ -444,6 +446,7 @@ function applyActionNow(state, board, action) {
       }
       state.maxDefense = pl.mindset === 'reckless' ? 0 : lim.defense; // Reckless: no defense slots (equipment bonuses still count)
       state.deathsDoor = lim.deathsDoor;
+      state.encumbered = lim.encumbered;   // Enveloped (the Shambler), and the like: one die, as at Death's Door
       state.disabledDice = Math.max(0, state.blackCount - lim.dice);
       state.roll = 0;
       state.phase = 'slotting';
@@ -481,6 +484,7 @@ function applyActionNow(state, board, action) {
       // At any stop, the "Investigate?" prompt included (last chance to brace).
       if (!STOPPED.includes(state.phase) || pl.white <= 0) return fail('no white dice');
       if (state.deathsDoor) return fail("at Death's Door: one die only");
+      if (state.encumbered) return fail('Encumbered: one die only');
       pl.white--;
       const v = d6(state);
       // Resonance (Obolcraft): this die returns to the reserve after the turn.
@@ -951,6 +955,7 @@ function relimit(state, board, pl, before, events) {
   state.maxSlots = Math.max(0, state.maxSlots + now.move - before.move);
   if (pl.mindset !== 'reckless') state.maxDefense = Math.max(0, state.maxDefense + now.defense - before.defense);
   state.deathsDoor = now.deathsDoor;
+  state.encumbered = now.encumbered;
   const more = now.dice - before.dice;
   if (more > 0) {
     const rolled = Array.from({ length: more }, () => ({ kind: 'black', v: d6(state) }));
@@ -1290,8 +1295,12 @@ function advance(state, board, events) {
     // Stop on every marker the pawn steps onto: always ask, even with one way on.
     const markerStop = state.stopAt === curPlayer(state).pos;
     state.stopAt = -1;
-    // Quick movement runs on where there's only one way; Tactical asks at every step.
-    if (opts.length === 1 && !markerStop && !tactical) { takeStep(state, board, opts[0], events); continue; }
+    // Quick movement runs on where there's only one way; Tactical asks at every step. A Shambler on the way: the run
+    // stops in front of it (walking into it Envelops you: only on purpose).
+    const intoShambler = opts.length === 1 && state.monsters.some((m) => MONSTER_BY_ID[m.kind]?.actsBy === 'chase' && m.pos === opts[0].i);
+    if (intoShambler) state.stopReason = 'the Shambler is in the way';
+    if (opts.length === 1 && !markerStop && !tactical && !intoShambler) { takeStep(state, board, opts[0], events); continue; }
+    if (intoShambler) { state.phase = 'choosing'; state.options = nextOptions(state, board, { back: true }); return; }
     if (!markerStop) state.stopReason = '';
     // Stopped: every way is open, back the way it came included.
     state.phase = 'choosing';
@@ -1320,6 +1329,7 @@ function takeStep(state, board, o, events) {
   enter(state, board, o.i, events);
   onSiteEnter(state, board, pl, o.i, { state, log, randInt }, events);
   if (state.monsters.length) onPlayerEnters(state, board, pl, o.i, { state, log, randInt }, events);
+  if (pl.enveloped) { state.steps = 0; state.options = []; return; }   // walked into a Shambler: that's the move over
   if (!pl.dead) memorialPass(state, board, pl, o.i);   // Shadow People: relight at a memorial for an Obol?
 }
 function step(state, board, o, events) {

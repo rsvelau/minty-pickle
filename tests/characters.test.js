@@ -313,6 +313,7 @@ test('every card monster has a model in the manifest, with a clip for each of it
     return new Set((j.animations ?? []).map((a) => a.name));
   };
   for (const card of MONSTER_CARDS) {
+    if (card.figure === 'code') continue;   // drawn in code until its Blender model exists (render/monsterModels.js)
     const file = manifest.monsters?.[card.id];
     assert.ok(file, `${card.name} isn't in models/manifest.json`);
     const clips = clipsOf(file);

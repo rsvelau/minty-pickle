@@ -44,7 +44,7 @@ function investigateNext(state, act, obol, board = null) {
 }
 
 test('every monster card has 1 attack, 3 observations and 1 lair, all named', () => {
-  assert.equal(MONSTER_CARDS.length, 13);
+  assert.equal(MONSTER_CARDS.length, 14);
   for (const c of MONSTER_CARDS) {
     assert.ok(ATTACK_TYPES[c.evidence.attack], `${c.name} attack`);
     assert.equal(c.evidence.observations.length, 3, `${c.name} observations`);

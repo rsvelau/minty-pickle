@@ -22,6 +22,7 @@ import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { STATS, statMod, badged } from './cards/characters.js';
 import { statsOn, characterOf } from './stats.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
+import { shamblerHit } from './shambler.js';
 import { knownMonster } from './objectives/scripts.js';
 import { checkRequirement } from './cards/requirements.js';
 import { RANGE, cellRange, INJURY_TRACKS } from './cards/injuries.js';
@@ -275,7 +276,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
       if (fx.capDie) { monster.mods.capDie = fx.capDie; parts.push(`its damage dice above ${fx.capDie} count as ${fx.capDie} this turn`); }
       if (fx.bonusNext) { monster.mods.bonusNext = (monster.mods.bonusNext ?? 0) + fx.bonusNext; parts.push(`the next attack on it deals ${fx.bonusNext} more`); }
       // A weakness element counts up its weakness track.
-      if (a.kind && mcard.weakness.includes(a.kind)) parts.push(...weaknessHit(state, board, monster, mcard, ctx, events, later));
+      if (a.kind && mcard.weakness.includes(a.kind)) parts.push(...weaknessHit(state, board, monster, mcard, ctx, events, later, a.kind));
       checkDefeat(state, board, monster, mcard, ctx, events);
     }
   }
@@ -499,7 +500,7 @@ export function doorElementHit(state, board, monster, edge, ctx, events) {
   let n = 0;
   for (const k of kinds) {
     if (!mcard.weakness.includes(k) || mcard.immune.includes(k)) continue;
-    const out = weaknessHit(state, board, monster, mcard, ctx, events);
+    const out = weaknessHit(state, board, monster, mcard, ctx, events, null, k);
     ctx.log(state, `The ${DAMAGE_KINDS[k]?.label ?? k} on the door bites the ${mcard.name}: ${out.join('; ')}.`);
     events.push({ type: 'doorElement', id: monster.id, edge, kind: k });
     n++;
@@ -508,8 +509,10 @@ export function doorElementHit(state, board, monster, edge, ctx, events) {
 }
 
 // A hit with a weakness element: count it, and trigger any track marks reached.
-function weaknessHit(state, board, monster, mcard, ctx, events, later = null) {
+function weaknessHit(state, board, monster, mcard, ctx, events, later = null, kind = null) {
   monster.weakHits = (monster.weakHits ?? 0) + 1;
+  // The Shambler: no track of counts but a path of different elements, its own per Shambler (shambler.js).
+  if (mcard.actsBy === 'chase') return shamblerHit(state, board, monster, kind, ctx, events);
   const out = [`weakness hit ${monster.weakHits}`];
   mcard.weaknessTrack.forEach((w, idx) => {
     if (w.hits === null || monster.trackDone.includes(idx) || monster.weakHits < w.hits) return;
@@ -558,7 +561,7 @@ export function strikeMonster(state, board, monster, dmg, kind, ctx, events) {
   monster.hp = Math.max(0, monster.hp - dmg);
   ctx.log(state, `The ${mcard.name} takes ${dmg}, its toughness no help (${monster.hp}/${monster.maxHp}).`);
   events.push({ type: 'monsterHurt', id: monster.id, amount: before - monster.hp, hp: monster.hp });
-  if (kind && mcard.weakness.includes(kind)) weaknessHit(state, board, monster, mcard, ctx, events);
+  if (kind && mcard.weakness.includes(kind)) weaknessHit(state, board, monster, mcard, ctx, events, null, kind);
   checkDefeat(state, board, monster, mcard, ctx, events);
   return before - monster.hp;
 }
@@ -723,7 +726,7 @@ export function hurtMonster(state, board, monster, dice, kind, rollDie, ctx, eve
   const through = tough === Infinity ? 0 : Math.max(0, dmg - tough);
   if (monster.hp !== null) monster.hp = Math.max(0, monster.hp - through);
   ctx.log(state, `The ${mcard.name} takes ${dmg}${tough && tough !== Infinity ? ` − toughness ${tough}` : ''}: ${through} gets through${monster.hp === null ? '' : ` (${monster.hp}/${monster.maxHp})`}.`);
-  if (kind && mcard.weakness.includes(kind)) weaknessHit(state, board, monster, mcard, ctx, events);
+  if (kind && mcard.weakness.includes(kind)) weaknessHit(state, board, monster, mcard, ctx, events, null, kind);
   checkDefeat(state, board, monster, mcard, ctx, events);
   return through;
 }

@@ -638,6 +638,7 @@ export function createPlay({
         else arrive(mv, mo.kind);
       }
       if (inBoard(mo.pos) && (force || !running(mv))) { mv.at = centreOf(mo.pos); mv.vis = mo.pos; if (force) { mv.queue = []; mv.anim = null; } }
+      mv.fig.userData.setGrown?.(mo.grown ?? 0);   // the Shambler swells every 5 turns
     }
   }
 
@@ -1918,7 +1919,8 @@ export function createPlay({
       const down = !!pl?.dead || !!pl?.dying;
       if (ch) { if (down && !ch.dead) ch.die(); else if (!down && ch.dead) ch.revive(); }
       const on = !!a && !!a.at && (!pl?.dead || !!ch?.dead);
-      fig.visible = on;
+      // Enveloped (the Shambler): inside it, out of sight; their name tag rides along with it.
+      fig.visible = on && !pl?.enveloped;
       tag.visible = on && !pl?.dead;
       if (!on || pl?.dead) {
         cfx.halo(k, null, false); if (f.badge) f.badge.visible = false;

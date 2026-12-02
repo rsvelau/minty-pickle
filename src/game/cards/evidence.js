@@ -36,6 +36,8 @@ export const OBSERVATIONS = {
   US: { label: 'Uncanny Shadows', visual: 'shadow' },
   EV: { label: 'Echoing Voices', visual: 'whispers' },
   WR: { label: 'Withered Remains', visual: 'remains' },
+  VN: { label: 'Without a Trace', visual: 'newspaper' },   // clippings: the victim simply vanished (Shambler)
+  SA: { label: 'Shimmering Air', visual: 'shimmer' },
 };
 
 export const LAIRS = {
@@ -46,6 +48,7 @@ export const LAIRS = {
   UD: { label: 'Unnaturally Dark Room', visual: 'pit' },
   UR: { label: 'Unsettling Room', visual: 'room' },
   BR: { label: 'Bloodstained Room', visual: 'ruin' },
+  IL: { label: 'Impossible Labyrinth', visual: 'labyrinth' },   // a door you can't go through, into impossible geometry (Shambler)
 };
 
 export const evidenceLabel = (kind, code) =>

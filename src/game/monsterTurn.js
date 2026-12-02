@@ -23,6 +23,7 @@ import { buildingCells } from '../core/buildings.js';
 import { endMonsterTurn, hurtMonster, strikeMonster, doorElementHit } from './equipmentPlay.js';
 import { monsterEnters, monsterDoorBanned } from './eventPlay.js';
 import { anyDoor, blockDoor, buildingDoors } from './doors.js';
+import { envelop, checkAllEnveloped } from './shambler.js';
 import { edgeKey } from '../core/state.js';
 import { watch, offer, offerGroup, reactionFor } from './reactions.js';
 import { mapSites } from './objectives/scripts.js';
@@ -226,7 +227,8 @@ const label = (board, i) => { const { x, y } = board.grid.coords(i); return cell
 
 // The living player nearest the monster by walking (ties: lowest seat).
 // Bumped Shelf (after midnight): a hidden player can't be targeted this round.
-const targetable = (state) => alive(state).filter((pl) => pl.hiddenRound !== state.round && !pl.hiding);
+// (Enveloped investigators are inside a Shambler: nothing else can reach them.)
+const targetable = (state) => alive(state).filter((pl) => pl.hiddenRound !== state.round && !pl.hiding && !pl.enveloped);
 // Who it will come for (and strike up close): not the camouflaged (Viper Hood).
 const chaseable = (state) => targetable(state).filter((pl) => pl.camoRound !== state.round);
 // The Strigoi always targets the Cosor holder (while someone holds it).
@@ -558,6 +560,7 @@ export function strikeNow(state, board, monster, name, ctx, events) {
 export function declareIntent(state, board, monster, ctx, events) {
   const card = MONSTER_BY_ID[monster.kind];
   if (!card) return;
+  if (card.actsBy === 'chase') { declareChase(state, board, monster, card, ctx, events); return; }
   const n = Math.max(0, (card.badge | 0) + fourPlayers(state, card).dice - (monster.diceLost ?? 0));
   monster.intents = Array.from({ length: n }, () => actionFor(card, rollDie(ctx), monster));
   // Enigmatic Hourglass (after midnight): the next declared action is cancelled.
@@ -828,6 +831,12 @@ export function executeIntent(state, board, monster, ctx, events) {
   // Traps (Rusty Bear Trap, Summoning Circle...): immobilized for whole turns.
   if ((monster.immobileRounds ?? 0) > 0) { mods.immobile = true; monster.immobileRounds--; }
   if (mods.immobile) ctx.log(state, `The ${card.name} is held in place this turn.`);
+  // The Shambler takes no actions: it chases (shambler.js).
+  if (card.actsBy === 'chase') {
+    chaseTurn(state, board, monster, card, mods, ctx, events);
+    monster.intents = []; endMonsterTurn(monster);
+    return;
+  }
   // Hellhounds' Demonic Fire: their attacks ignore the lowest defense die.
   const demonic = card.abilities.some((a) => a.name === 'Demonic Fire');
   const disrupt = (state0) => { if (hitGroup?.length) offerGroup(state0, monster, hitGroup, ctx); hitGroup = []; };
@@ -1116,7 +1125,63 @@ export function executeIntent(state, board, monster, ctx, events) {
 
 // Constant effects that fire when a player steps onto a cell, e.g. the
 // Shadow People's Umbral Stab (attack any player entering a lit space).
+// --- the Shambler's chase (shambler.js) ----------------------------------------------------------
+// Its speed this turn: the card's start at midnight, then 1 more every turn (back to the start after a split).
+const chaseSpeed = (monster, card) => Math.floor(monster.speed ?? card.chase.start);
+// Who it would reach this turn (the danger list): the free investigators within its speed, by its walking route.
+function declareChase(state, board, monster, card, ctx, events) {
+  monster.intents = [];
+  if (monster.stunned) { monster.danger = []; return; }
+  const field = monsterField(state, board, monster, monster.pos);
+  const n = chaseSpeed(monster, card);
+  monster.danger = targetable(state).filter((pl) => field.dist[pl.pos] >= 0 && field.dist[pl.pos] <= n).map((pl) => pl.seat);
+  const t = nearestTarget(state, board, monster.pos, monster);
+  if (t) ctx.log(state, `The ${card.name} turns toward ${t.pl.name} (${n} spaces this turn).`);
+  events.push({ type: 'monsterIntent', id: monster.id, rolls: [], danger: [...monster.danger] });
+}
+// The chase: along its walking route to the nearest free investigator, up to its speed. A door, wall or salt in
+// the way stops it (a door it batters: a blocked one, nailed or chained, may bite back with its element). Reaching
+// an investigator Envelops them (everyone on that space) and ends its turn.
+function chaseTurn(state, board, monster, card, mods, ctx, events) {
+  const speed = chaseSpeed(monster, card);
+  monster.speed = speed + card.chase.grow;   // next turn, one more
+  if (mods.immobile) return;
+  const t = nearestTarget(state, board, monster.pos, monster);
+  if (!t) { ctx.log(state, `The ${card.name} drifts, finding no one to chase.`); return; }
+  const path = t.path ?? [];
+  let walked = 0;
+  const riders = (monster.inside ?? []).map((s) => state.players[s]).filter(Boolean);
+  const roll = (dmg) => { let total = 0; for (let k = 0; k < (dmg?.dice ?? 0); k++) total += rollDie(ctx); return total + (dmg?.fixed ?? 0); };
+  for (const next of path.slice(1, 1 + speed)) {
+    if (monsterDoorBanned(state, board, monster.pos, next)) { ctx.log(state, `The ${card.name} finds the door boarded up.`); break; }
+    if (!canWalk(board, monster, monster.pos, next, state)) {
+      // A door in the way: it batters at it. (Salt, or a wall: it just stops.)
+      if (!bash(state, board, monster, card, [], roll, ctx, events)) ctx.log(state, `The ${card.name} is held back.`);
+      break;
+    }
+    events.push({ type: 'monsterStep', id: monster.id, from: monster.pos, to: next });
+    monster.prev = monster.pos;
+    monster.pos = next;
+    walked++;
+    for (const r of riders) { events.push({ type: 'step', seat: r.seat, from: r.pos, to: next, pulled: true }); r.pos = next; }
+    const caught = targetable(state).filter((pl) => pl.pos === next);
+    if (caught.length) {
+      for (const pl of caught) envelop(state, monster, pl, ctx, events);
+      checkAllEnveloped(state, ctx, events);
+      return;
+    }
+  }
+  if (walked) ctx.log(state, `The ${card.name} oozes ${walked} space${walked === 1 ? '' : 's'} toward ${t.pl.name}, to ${label(board, monster.pos)}.`);
+}
+
 export function onPlayerEnters(state, board, pl, cell, ctx, events) {
+  // Walking into a Shambler: Enveloped.
+  for (const monster of state.monsters) {
+    if (MONSTER_BY_ID[monster.kind]?.actsBy !== 'chase' || monster.pos !== cell || pl.enveloped || pl.dead || pl.hiding) continue;
+    envelop(state, monster, pl, ctx, events);
+    checkAllEnveloped(state, ctx, events);
+    return;
+  }
   for (const monster of state.monsters) {
     const card = MONSTER_BY_ID[monster.kind];
     // Skinwalker: the first investigator to reach its Lair stuns it, once a game:

@@ -58,9 +58,11 @@ export function turnLimits(state, board, pl) {
   let dice = state.blackCount - (pl.lostBlack ?? 0);           // black dice exhausted for good
   if (inj.P >= 1) dice--;                                   // Sprained: one die in reserve
   const deathsDoor = !!pl.seized || Object.values(inj).some((t) => t >= DEATHS_DOOR);   // Seized: at Death's Door too
-  if (deathsDoor) dice = 1;                                 // one die per turn
+  // Encumbered (Enveloped by a Shambler, and the like): one die a turn too, though not injured.
+  const encumbered = !!pl.encumbered || (pl.enveloped !== undefined && pl.enveloped !== null);
+  if (deathsDoor || encumbered) dice = 1;                   // one die per turn
   return {
-    lit, move: Math.max(0, move), defense: Math.max(0, defense), dice: Math.max(1, dice), deathsDoor, terrifiedNear,
+    lit, move: Math.max(0, move), defense: Math.max(0, defense), dice: Math.max(1, dice), deathsDoor, encumbered, terrifiedNear,
   };
 }
 

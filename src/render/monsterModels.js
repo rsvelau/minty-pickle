@@ -531,6 +531,60 @@ export function createMonsterModels(terrainify) {
     return g;
   }
 
+  // The Shambler (an Anomaly): a big, bulbous, vaguely human mass ~2.6 m, dark and half see-through, with dark
+  // green and dark purple light pulsing inside it. It swells as the night goes on (userData.setGrown).
+  B.shambler = () => {
+    const p = parts();
+    const skin = '#2a2134', fold = '#3a2c45';
+    p.ball(0.78, [0, 1.25, 0], skin, [1, 1.12, 0.9]);                              // the great body
+    p.ball(0.45, [0.42, 1.75, 0.1], fold, [1, 0.9, 0.9]);                           // lumps
+    p.ball(0.4, [-0.48, 1.55, -0.12], fold, [0.9, 1, 0.9]);
+    p.ball(0.36, [0.2, 0.7, 0.32], fold, [1.1, 0.8, 0.9]);
+    p.ball(0.3, [0.05, 2.32, 0.12], skin, [1, 0.9, 1]);                             // a head, sunk into it
+    for (const sd of [-1, 1]) {
+      p.limb([sd * 0.7, 1.75, 0.05], [sd * 0.95, 1.0, 0.25], 0.2, 0.16, skin);      // drooping arms
+      p.limb([sd * 0.95, 1.0, 0.25], [sd * 0.9, 0.35, 0.35], 0.16, 0.2, fold);
+      p.ball(0.2, [sd * 0.9, 0.3, 0.36], fold, [1.2, 0.8, 1.1]);                    // heavy hands
+      p.limb([sd * 0.3, 0.6, 0], [sd * 0.36, 0.08, 0.05], 0.24, 0.26, skin);        // stumpy legs
+    }
+    const body = new THREE.Group();
+    // Mostly solid, a little see-through: the light inside shows through it.
+    const hide = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.88, emissive: '#160c20' });
+    terrainify(hide, { bridge: true });
+    const mass = p.mesh(hide);
+    mass.castShadow = true;
+    body.add(mass);
+    // The light inside: soft orbs, each pulsing on its own beat.
+    const glows = [];
+    // (Low in the body: the sprites sit higher on screen than the mesh around them.)
+    const inner = [[0.2, 0.75, 0.1, '#1f7a46'], [-0.25, 0.55, 0.05, '#5a2390'], [0.32, 1.0, 0.05, '#4c1e7a'], [-0.3, 0.95, -0.05, '#1c6a40'],
+      [0.05, 0.4, 0.2, '#6a2aa0'], [0.0, 1.25, 0.15, '#22804a']];
+    inner.forEach(([x, y, z, hex], k) => {
+      // Drawn over the body (no depth test): the light reads as coming from inside it.
+      const mat = new THREE.SpriteMaterial({ map: spriteTex, color: hex, opacity: 0.7, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false });
+      const sp = noRay(new THREE.Sprite(mat));
+      sp.position.set(m(x), m(y), m(z));
+      sp.scale.setScalar(m(0.8));
+      sp.renderOrder = 6;
+      body.add(sp);
+      glows.push({ sp, phase: k * 1.7, rate: 1.1 + (k % 3) * 0.35 });
+    });
+    eyes(body, [0.09, 1.4, 0.36], '#7dff9a', 0.03, 0.25);   // (placed to sit on its head as drawn)
+    const root = rig(body, (t) => {
+      // A slow, heaving breath, and the light inside swelling and fading.
+      const br = 1 + 0.035 * Math.sin(t * 1.4);
+      body.scale.set(br, 2 - br, br);
+      for (const gl of glows) {
+        const v = 0.5 + 0.5 * Math.sin(t * gl.rate + gl.phase);
+        gl.sp.material.opacity = 0.25 + 0.45 * v;
+        gl.sp.scale.setScalar(m(0.6 + 0.45 * v));
+      }
+    });
+    // Every 5 turns it grows a little (shambler.js monster.grown).
+    root.userData.setGrown = (n) => root.scale.setScalar(1 + 0.12 * Math.max(0, n | 0));
+    return root;
+  };
+
   function buildMonster(kind, opts = {}) {
     return B[kind]?.(opts) ?? null;
   }

@@ -233,6 +233,20 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'M', observations: ['CS', 'FW', 'US'], lair: 'UD' },
   },
+  {
+    // Designer, 2026-12-02. No dice (badge 0): it takes no actions, it chases (monsterTurn.js shamblerTurn).
+    id: 'shambler', name: 'Shambler', hp: null, toughness: null, badge: 0, stars: 5,   // provisional (2026-12-02): 0% at 4 players, 10% for an SS team: docs/PLAYTEST.md
+    actsBy: 'chase',
+    figure: 'code',   // no Blender model yet: render/monsterModels.js draws it
+    chase: { start: 5, grow: 1, splitAt: 3, cap: 8, burstAfter: 20, growEvery: 5 },
+    traits: ['Anomaly'],
+    note: 'Rises at the Lair at midnight. Takes no actions: each turn it chases the nearest investigator, 5 spaces at midnight and 1 more every turn. Reaching an investigator Envelops them: no damage, but they are trapped inside it (Encumbered: one die a turn) until freed.',
+    objective: 'Survive: 20 turns after midnight it bursts into shimmering, shadowy gas. If every investigator is Enveloped, the night wins.',
+    weakness: ['silver', 'salt', 'holy', 'crystal', 'iron', 'fire'], immune: [],
+    weaknessTrack: [{ hits: null, text: 'Hit by 3 different elements: it releases everyone it has Enveloped, then splits in two. Both are stunned for a turn, then move again from 5.' }],
+    abilities: [],
+    evidence: { attack: 'M', observations: ['VN', 'SA', 'US'], lair: 'IL' },
+  },
 ];
 
 export const MONSTER_BY_ID = Object.fromEntries(MONSTER_CARDS.map((c) => [c.id, c]));
