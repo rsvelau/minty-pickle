@@ -472,6 +472,9 @@ export function refreshPropsAndWalls() {
     frames.setColorAt(nf++, tmpColor.set(colour));
   };
   const PLY = '#a08660', PLANK = '#6e5638';
+  // Elemental doors (a door blocked with Iron or Silver Equipment...): its planks in the element's colour, with a
+  // band across, so the team can tell which doors bite back at a monster weak to them.
+  const ELEMENT_TINT = { silver: '#dfe6ef', iron: '#7b8692', fire: '#e2622a', salt: '#f1ece0', holy: '#f3d36b', crystal: '#8edcf0' };
   // A door a monster has been bashing (`frac` 0..1 of its health gone): pale
   // splintered gashes across it, more the worse it is, and splinters on the floor either
   // side. Placed from the edge key so they don't jump between redraws.
@@ -503,6 +506,7 @@ export function refreshPropsAndWalls() {
   const unlockedNow = ui.tool === 'play' && typeof play !== 'undefined' ? play.unlockedEdges() : new Set();
   // ...and doors the game nailed, chained or breached (src/game/doors.js).
   const doorLooks = ui.tool === 'play' && typeof play !== 'undefined' ? play.doorLooks() : new Map();
+  const doorElements = ui.tool === 'play' && typeof play !== 'undefined' && play.doorElements ? play.doorElements() : new Map();
   for (const [k, type1] of grid.allEdges()) {
     const look = anyDoor(type1) ? doorLooks.get(k) : null;
     // Blocked: boarded over with planks, like a condemned door.
@@ -576,9 +580,14 @@ export function refreshPropsAndWalls() {
       const hgt = y1 - y0, mid = FLOOR_H + (y0 + y1) / 2;
       const diag = Math.hypot(open, hgt) * 0.86;
       const ang = Math.atan2(hgt, open);
-      board(cx, cz, 0, mid, diag, m(0.16), WALL_T * 1.25, vertical, ang, PLANK);
-      board(cx, cz, 0, mid, diag, m(0.16), WALL_T * 1.25, vertical, -ang, PLANK);
-      board(cx, cz, 0, FLOOR_H + y0 + hgt * 0.78, open * 0.96, m(0.16), WALL_T * 1.3, vertical, 0.04, PLANK);
+      // An elemental door: the planks (and a band) in the element's colour; two elements share them.
+      const kinds = door ? (doorElements.get(k) ?? []).filter((e) => ELEMENT_TINT[e]) : [];
+      const tintA = kinds.length ? ELEMENT_TINT[kinds[0]] : PLANK;
+      const tintB = kinds.length ? ELEMENT_TINT[kinds.at(-1)] : PLANK;
+      board(cx, cz, 0, mid, diag, m(0.16), WALL_T * 1.25, vertical, ang, tintA);
+      board(cx, cz, 0, mid, diag, m(0.16), WALL_T * 1.25, vertical, -ang, tintB);
+      board(cx, cz, 0, FLOOR_H + y0 + hgt * 0.78, open * 0.96, m(0.16), WALL_T * 1.3, vertical, 0.04, tintA);
+      if (kinds.length && frames.instanceMatrix.count > nf) board(cx, cz, 0, FLOOR_H + y0 + hgt * 0.42, open * 1.02, m(0.1), WALL_T * 1.6, vertical, 0, tintB);
       if (door && bashed.has(k)) damage(k, cx, cz, vertical, open, y0, y1, bashed.get(k));
       continue;
     }

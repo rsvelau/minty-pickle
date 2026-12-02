@@ -2157,6 +2157,8 @@ export function createPlay({
       if (s?.lockdown || s?.allDoorsOpen) for (const [k, t] of grid.allEdges()) if (/door/i.test(t) && t !== 'boardedDoor' && !looks.has(k)) looks.set(k, s.lockdown ? 'locked' : 'open');
       return looks;
     },
+    // Doors blocked with elemental Equipment: edge key -> [element kinds] (game/equipmentPlay.js doorElementHit).
+    doorElements: () => new Map(Object.entries(g()?.doorElement ?? {})),
     // Doors a monster has been bashing: edge key -> share of health gone (0..1).
     doorDamage: () => {
       const s = g();
