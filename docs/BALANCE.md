@@ -42,5 +42,6 @@ What it shows (2026-12-03):
 - **S was a little ahead of SS** across the board (2026-12-03, 100 games a monster: S 97.6%, SS 95.5%; 36 losses
   against 67). The cause was Sleuthing SS: "draw 3, keep 2" made the bots keep a second Obol, often an Event, and an
   extra Event costs more than it gives. SS with Sleuthing at S: 98.1%; SS keeping 1 of 3: 98.5%. Fixed: SS now keeps
-  up to 2 (at least 1), and the bots keep a second only if it is Equipment or Evidence: 97.9%, level with S. The
-  table above predates the fix.
+  up to 2 (at least 1): 97.9%, level with S. Then (designer) SS became S's "draw 3, keep 1" plus seeing the Event
+  and Equipment cards first, the bots passing up the worst Events: **SS 99.0%** (15 losses), now ahead of S. The
+  table above predates both.

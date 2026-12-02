@@ -637,3 +637,26 @@ monster (1,500 a team):
 Sleuthing SS "draw 3, keep 2" was the cause, and not through Attack Obols (sparing those changed nothing): the second
 Obol kept was often an Event, and on average an extra Event card hurts the team more than it helps. Designer's fix:
 SS keeps up to 2 (at least 1); the bots keep a second only if it is Equipment or Evidence.
+
+**Then (designer, 2026-12-03): SS = S's "draw 3, keep 1", seeing the Event and Equipment cards first.** The bots
+pass up the worst Events (bot.js EVENT_AVOID, below), ranking them under an Attack Obol. All SS: **99.0%** (1,485 of
+1,500; S 97.6%).
+
+### Which Event cards hurt (2026-12-03)
+3,000 games (starters and all-C teams, 100 a monster each, expert bots; `EVENTS_OUT`). Each card: the win rate of the
+games where it was drawn, against games alike in monster, team and number of Events drawn (points; about ±7 is noise).
+This is the cards *as the bots play them*: a card that looks good on paper but scores low may be one the bots misuse.
+
+| Worst | Points | | Best | Points |
+| --- | --- | --- | --- | --- |
+| Message Cypher | −22 | | Sinkhole | +17 |
+| Lightning Storm | −20 | | Rushed (Mindset) | +15 |
+| Chalk-Scrawled Narrative | −18 | | Overgrown Brambles | +13 |
+| Huddled Survivors | −14 | | Bonfire | +12 |
+| Tarot Cards | −12 | | Rusty Bear Trap | +10 |
+| Consecrated Ash | −11 | | Reckless (Mindset) | +10 |
+| Enigmatic Hourglass | −8 | | Hiding Spot | +9 |
+
+(The Haunted Portrait's curse, "whoever draws this dies", came up 3 times.) Message Cypher and Chalk-Scrawled Narrative
+both trade time for Evidence; Tarot Cards draws three more Events. Worth a look: whether the bots should use them less
+or the cards cost too much.

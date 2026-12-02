@@ -36,6 +36,11 @@ import { wouldHit } from './monsterTurn.js';
 import { checkRequirement } from './cards/requirements.js';
 
 // --- the bot ------------------------------------------------------------------------
+// Event cards that cost the expert bots most when drawn (2026-12-03: 3,000 games, starters and all-C, all monsters;
+// win rate against games alike in monster, team and Events drawn: each 11-22 points down; docs/PLAYTEST.md). A
+// Sleuthing SS investigator, who sees the card first, would sooner take an Attack Obol.
+export const EVENT_AVOID = new Set(['portrait-curse', 'message-cypher', 'lightning-storm', 'chalk-scrawled-narrative', 'huddled-survivors', 'tarot-cards', 'consecrated-ash']);
+
 export function makeBot(board, { expert = true, trace = false, controls = () => true } = {}) {
   // controls(seat): is that seat a bot's? (In-game, humans play some seats: the bots don't count on them to guard.)
   let state = null;   // the game as the bot sees it: set on every act(state)
@@ -444,7 +449,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       case 'obolPicking': {
         // Sleuthing A and up: keep the most useful Obols (Equipment, then Evidence, then Event; an Attack last).
         const p = state.obolPick;
-        const rank = { equipment: 0, evidence: 1, event: 2, attack: 3 };
+        // Sleuthing SS sees the Event card first: one of the worst (EVENT_AVOID) ranks below an Attack.
+        const rank = { equipment: 0, evidence: 1, event: p.peek && EVENT_AVOID.has(p.peek.event) ? 4 : 2, attack: 3 };
         const order = p.drawn.map((t, n) => n).sort((a, b) => (rank[p.drawn[a]] ?? 2) - (rank[p.drawn[b]] ?? 2));
         // Up to p.keep (SS: 2 of 3): a second one only if it's Equipment or Evidence. An extra Event is a gamble that
         // loses more than it wins (playtests: SS teams keeping it lost twice as often as S), an Attack just hurts.
