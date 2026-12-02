@@ -355,7 +355,9 @@ function showNewGame() {
       el.querySelectorAll('#ngMove button').forEach((x) => x.classList.toggle('on', x === b));
       moveNote();
     }));
-    let layout = gameConfig.markerLayout === 'random' ? 'random' : 'default';
+    // The player edition's missions always deal the markers at random; the map's own (hand-placed) layout is kept
+    // in the map file for the story mode to come (docs/CAMPAIGN.md).
+    let layout = PLAYER || gameConfig.markerLayout === 'random' ? 'random' : 'default';
     const drawLayout = () => {
       el.querySelectorAll('#ngMarkers button').forEach((x) => x.classList.toggle('on', x.dataset.layout === layout));
       el.querySelector('#ngMarkersNote').textContent = layout === 'random'
@@ -378,7 +380,7 @@ function showNewGame() {
         const { ok, problems: base } = checkMap(probe);
         const problems = [...base, ...objectiveProblems(probe)];
         chosen = ok ? { file, name: pick.name, layouts: pick.layouts } : null;
-        el.querySelector('#ngMarkersBox').hidden = !pick.layouts?.length;
+        el.querySelector('#ngMarkersBox').hidden = PLAYER || !pick.layouts?.length;
         // Monsters this map can't host (their objectives need sites it lacks): greyed out.
         const { disabled } = monsterAvailability(probe);
         const off = new Set(disabled.map((d) => d.id));

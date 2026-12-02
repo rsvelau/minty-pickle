@@ -19,6 +19,13 @@ The designer's rules (2026-12-01) for playing from the first four investigators 
   everyone in it **Demoralized** for 3 games. They keep the injuries they had; an abandoned game's deaths don't
   stand. Quit to title doesn't abandon: Continue picks the game up.
 
+## Markers
+- Normal missions in the player edition always deal a **random** marker layout (one of the map's seeds); there's
+  no choice on the New game screen. The dev edition can still pick Default or Random.
+- The **default** layout (the hand-placed markers) is kept in each map file itself and never changed by a game
+  (random layouts are dealt onto a copy). `src/maps/story.js` lists the maps with a hand-placed layout, for the
+  story mode to come.
+
 ## When a game ends
 Settled at once (closing the app afterwards changes nothing), then shown:
 1. **A survivor joins** (a win only): one survivor dealt for the monster's stars, on a look the roster doesn't have
@@ -39,6 +46,7 @@ Settled at once (closing the app afterwards changes nothing), then shown:
 | Maps | built-in, My maps, the editor's board | built-in |
 | Monster | pools and any one monster, Difficulty | Difficulty |
 | Start | 11 PM or Midnight | 11 PM |
+| Markers | Default or Random | Random |
 | Characters | the roster, plus every look (outside the campaign) | the roster |
 | Saves | Continue, three slots, Load, Restart | Continue |
 | Extras | Characters, Card viewer, Map editor | Characters, Card viewer |
