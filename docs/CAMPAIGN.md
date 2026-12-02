@@ -41,7 +41,7 @@ Settled at once (closing the app afterwards changes nothing), then shown:
   1 game off being Demoralized.
 - Until the choices are made they come first: the title screen shows them before anything else.
 
-## Online play (designed, not built: designer, 2026-12-02)
+## Online play (designer, 2026-12-02; the server enforces it: docs/ONLINE.md)
 - **Events**: everyone sees the event and the choice made, but only the player who drew it decides.
 - **No turn timer**; if a player hasn't confirmed their action within 1 minute, the others can vote to skip them.
 - **Survivors**: after a win, everyone on the team gets a copy of the same survivor on their own roster.

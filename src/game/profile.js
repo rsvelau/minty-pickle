@@ -11,7 +11,7 @@
 //     settled: [game ids] }         the last games settled (a save of one loaded again doesn't count twice)
 //
 // Pure data; the app keeps profiles on the device (core/storage.js profiles, play/profileStore.js).
-import { newRoster, readRoster, settleGame, rewardSurvivor, revive, layToRest, revivalCost, findInRoster, addToRoster, retire } from './roster.js';
+import { newRoster, readRoster, settleGame, rewardSurvivor, revive, layToRest, revivalCost, findInRoster, addToRoster, retire, DEMORALIZED_GAMES, REVIVED_MAX_TIER } from './roster.js';
 
 export const PROFILE_VERSION = 1;
 const SETTLED_KEEP = 50;
@@ -78,8 +78,8 @@ export function abandonGame(profile, players = null) {
 const markSettled = (profile, id) => { profile.settled = [...profile.settled.filter((x) => x !== id), id].slice(-SETTLED_KEEP); };
 
 // A finished game (state: the rules state at the end). Settles the roster, fills the purse, deals the survivor of a win, and
-// leaves the choices (pending) for the player. Returns the pending record, or null (not this profile's game, or
-// already settled).
+// leaves the choices (pending) for the player. Returns the game's record (survivor, fallen, what the purse gained; it is
+// also profile.pending while there is something to decide), or null (not this profile's game, or already settled).
 // `stars`: the monster's stars; `seed`: for the survivor (default: random).
 export function finishGame(profile, state, { stars = 1, monster = null, seed = (Math.random() * 2 ** 32) >>> 0 } = {}) {
   const id = state?.gameId;
@@ -96,12 +96,41 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
     .reduce((n, pl) => n + (pl.inventory?.obolcraft?.length ?? 0), 0) : 0;
   const bonus = state.won ? starBonus(stars) : 0;
   profile.obols += carried + bonus;
-  profile.pending = {
+  const record = {
     game: id, outcome, monster, stars,
     survivor: state.won ? rewardSurvivor(profile.roster, stars, seed) : null,
     fallen, earned: { carried, bonus },
   };
-  return profile.pending;
+  profile.pending = record;
+  tidyPending(profile);   // nothing to decide (a loss with no one fallen): nothing pending
+  return record;
+}
+
+// An online game's end (server/room.js results), for this player (`you`: their public id in the room). Only their
+// own investigators count. The designer's online rules (2026-12-02): everyone on a winning team takes a copy of the
+// same survivor; a player who dropped had a bot play their investigator, who is Demoralized afterwards and never
+// dies for it (their wounds close to tier 2 if the bot's investigator fell). Returns the pending record, or null.
+export function finishOnlineGame(profile, results, you) {
+  const id = results?.gameId;
+  if (!id || profile.settled.includes(id)) return null;
+  const mine = (results.players ?? []).filter((p) => p.owner === you && findInRoster(profile.roster, p.character));
+  const players = mine.map((p) => (p.dropped
+    ? { character: p.character, injuries: p.dead ? Object.fromEntries(Object.entries(p.injuries ?? {}).map(([t, v]) => [t, Math.min(v, REVIVED_MAX_TIER)])) : p.injuries, dead: false }
+    : { character: p.character, injuries: p.injuries, dead: !!p.dead }));
+  const outcome = results.won ? 'won' : 'lost';
+  const { fallen } = settleGame(profile.roster, { id, outcome, monster: results.monster, players });
+  for (const p of mine) if (p.dropped) findInRoster(profile.roster, p.character).demoralized = DEMORALIZED_GAMES;
+  profile.tally.games++;
+  profile.tally[results.won ? 'wins' : 'losses']++;
+  markSettled(profile, id);
+  const carried = results.won ? mine.reduce((n, p) => n + (p.obols | 0), 0) : 0;
+  const bonus = results.won ? starBonus(results.stars) : 0;
+  profile.obols += carried + bonus;
+  const survivor = results.won && results.survivor ? JSON.parse(JSON.stringify(results.survivor)) : null;
+  const record = { game: id, outcome, monster: results.monster, stars: results.stars, survivor, fallen, earned: { carried, bonus }, online: true };
+  profile.pending = record;
+  tidyPending(profile);
+  return record;
 }
 
 // The survivor of the pending reward: take them on (retiring `retireId` first if the roster is full), or let
