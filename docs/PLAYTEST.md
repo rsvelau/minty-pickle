@@ -1,0 +1,812 @@
+# Playtests (bot games)
+
+> **Balance priority (designer's rule).** The game is designed for **4 investigators**, and 4-player balance
+> matters most for the full release: tune every monster at 4 players first (target: under 90% for the expert
+> bots), then check the smaller teams. When a monster is too soft for a full table, prefer a **"With 4
+> investigators"** rule on its card (`fourPlayers` in cards/monsters.js: more action dice, more health, harder
+> swarms...) over changing its printed stats, so solo to 3 players play as printed. Plain health rarely helps
+> (a team of four burns through it); more threat does.
+
+`node tools/playtest.mjs [games per setup] [monsters|all] [team sizes]` plays whole games headless on
+Hawthorn Bend: Scouting, investigating, midnight, the monster's turns, objectives, to a win, a wipe, or
+round 60 ("undecided"). It also watches for crashes, stuck games, players or monsters off the board and
+impossible health. Add `TRACE=1` for every log line.
+
+`BOT=expert` plays a team that knows every rule (not which monster was drawn: that it still works out
+from the evidence): it attacks with whatever does the most through toughness, favouring the monster's
+weaknesses and the highest die; sizes its Defense to the damage the monster has declared (rolling white
+dice from reserve when short); spends spare Obols on Equipment before midnight; and risks naming between
+the last two suspects just before midnight. `TUNE='{"werewolf":{"toughness":3}}'` tries card changes for
+that run only.
+
+**The bot** (default) plays like a cautious beginner: before midnight it walks to the nearest unused marker and
+investigates; then it follows the monster's objective script (collect, deliver, upgrade, cleanse,
+escape, hold, destroy, defend) or hunts the monster; it fetches a key when its goal is locked away;
+it uses any "Use now" skill that hurts the monster (or heals it), crafts heals, moves only as far as it
+needs, fills its Defense slots when the monster's declared actions threaten it (keeping a die to attack
+with when it's beside the monster), names the monster as soon as the evidence fits only one, keeps a 6
+back for the Poltergeist's anchors, relights candles, stands with an Adze victim a swarm is flying at
+(only once the Nest has risen, the nearest bot, never counting on a human seat; one stays on the Nest), and
+avoids lit spaces while the Shadow People hunt. It doesn't plan around the monster's declared moves or
+play its team as one.
+Follow streets is off for the bot (its routes don't know the road's lanes; every marker is reachable
+either way). **Win rates measure this bot, not good players**: read them as relative difficulty.
+
+## Results (2026-11-26, improved bot, 12 games per monster and team size, 624 games, no anomalies)
+
+Wins by team size: 18% solo, 41% with 2, 44% with 3, 55% with 4.
+
+| Monster | Team | Win | Loss | Undecided | Avg rounds | Avg dead | Objective done |
+|---|---|---|---|---|---|---|---|
+| Werewolf | 1 | 0 | 12 | 0 | 17.2 | 1.0 | 0 |
+| Werewolf | 2 | 2 | 10 | 0 | 17.2 | 1.8 | 0 |
+| Werewolf | 3 | 4 | 8 | 0 | 17.1 | 2.3 | 0 |
+| Werewolf | 4 | 6 | 6 | 0 | 17.8 | 2.0 | 0 |
+| Barghest | 1 | 9 | 2 | 1 | 19.4 | 0.2 | 9 |
+| Barghest | 2 | 12 | 0 | 0 | 21.6 | 0.1 | 12 |
+| Barghest | 3 | 12 | 0 | 0 | 17.3 | 0.3 | 12 |
+| Barghest | 4 | 12 | 0 | 0 | 13.2 | 0.3 | 12 |
+| Hellhounds | 1 | 2 | 10 | 0 | 15.7 | 0.8 | 4 |
+| Hellhounds | 2 | 7 | 5 | 0 | 14.5 | 0.8 | 11 |
+| Hellhounds | 3 | 7 | 5 | 0 | 15.3 | 2.1 | 12 |
+| Hellhounds | 4 | 11 | 1 | 0 | 13.7 | 1.0 | 12 |
+| Skinwalker | 1 | 2 | 10 | 0 | 17.3 | 0.8 | 0 |
+| Skinwalker | 2 | 5 | 7 | 0 | 19.4 | 1.3 | 0 |
+| Skinwalker | 3 | 8 | 4 | 0 | 18.3 | 1.3 | 0 |
+| Skinwalker | 4 | 9 | 3 | 0 | 17.5 | 1.5 | 0 |
+| Wendigo | 1 | 2 | 10 | 0 | 15.8 | 0.8 | 0 |
+| Wendigo | 2 | 6 | 5 | 1 | 20.2 | 1.1 | 0 |
+| Wendigo | 3 | 7 | 5 | 0 | 17.8 | 1.3 | 0 |
+| Wendigo | 4 | 7 | 4 | 1 | 18.6 | 1.7 | 0 |
+| Banshee | 1 | 6 | 5 | 1 | 36.9 | 0.6 | 5 |
+| Banshee | 2 | 11 | 1 | 0 | 42.5 | 0.3 | 7 |
+| Banshee | 3 | 5 | 3 | 4 | 41.6 | 0.9 | 2 |
+| Banshee | 4 | 6 | 3 | 3 | 41.4 | 1.9 | 3 |
+| Ushi-Oni | 1 | 0 | 11 | 1 | 21.2 | 0.9 | 0 |
+| Ushi-Oni | 2 | 1 | 10 | 1 | 21.6 | 1.8 | 0 |
+| Ushi-Oni | 3 | 4 | 8 | 0 | 18.4 | 2.2 | 0 |
+| Ushi-Oni | 4 | 7 | 3 | 2 | 25.9 | 2.0 | 0 |
+| Redcap | 1 | 0 | 12 | 0 | 18.3 | 1.0 | 0 |
+| Redcap | 2 | 2 | 8 | 2 | 26.1 | 1.5 | 0 |
+| Redcap | 3 | 4 | 7 | 1 | 25.6 | 2.2 | 0 |
+| Redcap | 4 | 6 | 6 | 0 | 20.3 | 2.2 | 0 |
+| Poltergeist | 1 | 0 | 12 | 0 | 21.3 | 1.0 | 0 |
+| Poltergeist | 2 | 0 | 11 | 1 | 29.8 | 1.9 | 0 |
+| Poltergeist | 3 | 5 | 6 | 1 | 25.1 | 1.7 | 5 |
+| Poltergeist | 4 | 6 | 6 | 0 | 21.9 | 2.0 | 6 |
+| White Lady | 1 | 4 | 5 | 3 | 46.3 | 0.4 | 4 |
+| White Lady | 2 | 10 | 0 | 2 | 61.0 | 0.3 | 10 |
+| White Lady | 3 | 9 | 2 | 1 | 44.3 | 1.8 | 9 |
+| White Lady | 4 | 8 | 2 | 2 | 46.2 | 1.8 | 8 |
+| Strigoi | 1 | 0 | 12 | 0 | 20.1 | 1.0 | 5 |
+| Strigoi | 2 | 4 | 7 | 1 | 22.4 | 1.3 | 8 |
+| Strigoi | 3 | 2 | 9 | 1 | 24.7 | 2.4 | 10 |
+| Strigoi | 4 | 4 | 6 | 2 | 29.4 | 2.6 | 11 |
+| Adze | 1 | 0 | 12 | 0 | 14.3 | 1.0 | 0 |
+| Adze | 2 | 0 | 12 | 0 | 15.1 | 2.0 | 0 |
+| Adze | 3 | 0 | 12 | 0 | 14.4 | 3.0 | 0 |
+| Adze | 4 | 0 | 12 | 0 | 13.9 | 4.0 | 0 |
+| Shadow People | 1 | 3 | 5 | 4 | 41.6 | 0.4 | 3 |
+| Shadow People | 2 | 4 | 3 | 5 | 49.3 | 0.9 | 4 |
+| Shadow People | 3 | 1 | 3 | 8 | 48.9 | 1.5 | 1 |
+| Shadow People | 4 | 4 | 5 | 3 | 38.4 | 2.7 | 4 |
+
+## Bug found and fixed
+- **An objective finished before midnight didn't count.** Once the evidence names the monster, its
+  objective markers appear and can be done before it rises; finishing one then (holy water to the
+  Hellhounds' Lair, a Poltergeist anchor...) was silently ignored, so the monster still rose and
+  respawned as if nothing had been done. It now counts (and a monster nothing can wear down is beaten
+  by its objective alone, even before it rises).
+
+## What stands out (balance)
+- **Adze: 0%.** The victims appear only at midnight, scattered over the map, and the swarms strike that
+  same round; two usually die before anyone can reach them, and each death hits everyone (die × dead).
+  Every game is a wipe by round ~14, even with someone sent to each victim.
+- **Werewolf, Redcap, Ushi-Oni: ~25%.** High toughness against one-die weapons; most hits do 0-2.
+- **Strigoi: 21%.** Drain finds the Cosor holder every round and exhausts their best defense die for good.
+- **Shadow People: 25%, 42% undecided.** Candles go out half the time in the dark and lit streets are
+  dangerous; many games run out the clock.
+- **Barghest 94%, White Lady 65%, Banshee 58%, Hellhounds 56%:** the objective fights are the winnable
+  ones once the objective can be worked on.
+
+## Expert teams (BOT=expert, 2026-11-26, 12 games per monster and team size)
+
+Overall by monster: Barghest 97%, Hellhounds 72%, Banshee 72%, White Lady 70%, Wendigo 66%, Skinwalker
+62%, Redcap 50%, Ushi-Oni 47%, Werewolf 45%, Strigoi 43%, Poltergeist 41%, Shadow People 31%, Adze 0%.
+Solo and two-player teams are far behind three and four.
+
+| Monster | Team | Win | Loss | Undecided | Avg rounds | Avg dead | Objective done |
+|---|---|---|---|---|---|---|---|
+| Werewolf | 1 | 1 | 11 | 0 | 17.0 | 0.9 | 0 |
+| Werewolf | 2 | 4 | 8 | 0 | 17.6 | 1.3 | 0 |
+| Werewolf | 3 | 10 | 2 | 0 | 15.6 | 0.7 | 0 |
+| Werewolf | 4 | 7 | 5 | 0 | 16.7 | 1.8 | 0 |
+| Barghest | 1 | 11 | 0 | 1 | 19.1 | 0.0 | 11 |
+| Barghest | 2 | 12 | 0 | 0 | 21.6 | 0.1 | 12 |
+| Barghest | 3 | 12 | 0 | 0 | 17.4 | 0.3 | 12 |
+| Barghest | 4 | 12 | 0 | 0 | 13.1 | 0.3 | 12 |
+| Hellhounds | 1 | 3 | 9 | 0 | 15.4 | 0.8 | 4 |
+| Hellhounds | 2 | 9 | 3 | 0 | 14.3 | 0.6 | 11 |
+| Hellhounds | 3 | 11 | 1 | 0 | 14.1 | 0.9 | 12 |
+| Hellhounds | 4 | 12 | 0 | 0 | 13.3 | 0.4 | 12 |
+| Skinwalker | 1 | 2 | 10 | 0 | 16.4 | 0.8 | 0 |
+| Skinwalker | 2 | 7 | 5 | 0 | 17.2 | 0.8 | 0 |
+| Skinwalker | 3 | 10 | 2 | 0 | 15.0 | 0.6 | 0 |
+| Skinwalker | 4 | 11 | 1 | 0 | 14.6 | 0.4 | 0 |
+| Wendigo | 1 | 2 | 10 | 0 | 15.9 | 0.8 | 0 |
+| Wendigo | 2 | 10 | 1 | 1 | 18.5 | 0.3 | 0 |
+| Wendigo | 3 | 11 | 1 | 0 | 13.9 | 0.3 | 0 |
+| Wendigo | 4 | 9 | 2 | 1 | 18.4 | 1.1 | 0 |
+| Banshee | 1 | 8 | 4 | 0 | 39.3 | 0.6 | 7 |
+| Banshee | 2 | 11 | 1 | 0 | 42.2 | 0.3 | 7 |
+| Banshee | 3 | 9 | 1 | 2 | 33.4 | 0.8 | 3 |
+| Banshee | 4 | 7 | 1 | 4 | 36.3 | 1.3 | 2 |
+| Ushi-Oni | 1 | 1 | 10 | 1 | 21.8 | 0.8 | 0 |
+| Ushi-Oni | 2 | 3 | 8 | 1 | 21.1 | 1.5 | 0 |
+| Ushi-Oni | 3 | 10 | 2 | 0 | 16.5 | 0.9 | 0 |
+| Ushi-Oni | 4 | 9 | 2 | 1 | 21.4 | 1.3 | 0 |
+| Redcap | 1 | 0 | 12 | 0 | 18.0 | 1.0 | 0 |
+| Redcap | 2 | 6 | 5 | 1 | 21.6 | 1.1 | 0 |
+| Redcap | 3 | 9 | 3 | 0 | 20.4 | 1.3 | 0 |
+| Redcap | 4 | 9 | 3 | 0 | 18.3 | 1.3 | 0 |
+| Poltergeist | 1 | 0 | 12 | 0 | 21.7 | 1.0 | 0 |
+| Poltergeist | 2 | 2 | 10 | 0 | 25.9 | 1.7 | 2 |
+| Poltergeist | 3 | 8 | 4 | 0 | 19.3 | 1.0 | 8 |
+| Poltergeist | 4 | 10 | 2 | 0 | 13.9 | 0.7 | 10 |
+| White Lady | 1 | 6 | 6 | 0 | 42.8 | 0.5 | 6 |
+| White Lady | 2 | 10 | 1 | 1 | 59.3 | 0.3 | 10 |
+| White Lady | 3 | 9 | 1 | 2 | 45.5 | 1.8 | 9 |
+| White Lady | 4 | 9 | 2 | 1 | 45.3 | 1.7 | 9 |
+| Strigoi | 1 | 1 | 11 | 0 | 20.2 | 0.9 | 5 |
+| Strigoi | 2 | 4 | 7 | 1 | 27.3 | 1.3 | 9 |
+| Strigoi | 3 | 8 | 4 | 0 | 20.7 | 1.2 | 10 |
+| Strigoi | 4 | 8 | 3 | 1 | 24.8 | 1.6 | 11 |
+| Adze | 1 | 0 | 12 | 0 | 16.8 | 1.0 | 0 |
+| Adze | 2 | 0 | 12 | 0 | 17.6 | 2.0 | 0 |
+| Adze | 3 | 0 | 12 | 0 | 17.5 | 3.0 | 0 |
+| Adze | 4 | 0 | 12 | 0 | 17.3 | 4.0 | 0 |
+| Shadow People | 1 | 3 | 5 | 4 | 41.6 | 0.4 | 3 |
+| Shadow People | 2 | 5 | 4 | 3 | 45.3 | 1.0 | 5 |
+| Shadow People | 3 | 2 | 3 | 7 | 48.9 | 1.6 | 2 |
+| Shadow People | 4 | 5 | 5 | 2 | 38.4 | 2.7 | 5 |
+
+## Shadow People analysis (expert bot, 40 games per team size)
+
+After fixing a bot stall (a candle snuffed while standing on the Votive Candle Stand: relighting
+needs stepping onto the stand, so the bot now steps off first), wins: solo 8, 2p 18, 3p 9, 4p 16 of 40.
+
+- Nearly every death (≈98%) is Umbral Stab. A move along lit streets often triggers 3-4+ stabs in one move;
+  four landed stabs kill a healthy investigator outright. Standing in the dark gives 0 defense slots, and
+  Defense dice are exhausted once used, so most stabs land at defense 0.
+- About a third of all snuffed candles go out at the first stop after they were taken, often on the
+  stand itself (the Church is dark).
+- Only 28-46% of candles taken reach the Lair.
+- 3 players need 4 candles but 2 players only 2: why 3p does worse than 2p.
+- The Lair's walking distance from the Church decides most games: under 15 spaces 55% wins, 15-24
+  16%, 25-34 20%.
+
+### After the rework (once-a-move Umbral Stab, a safe Church and relighting on the stand, one candle per
+### investigator, +1 Defense for a lit candle)
+
+Wins of 40: solo 30, 2p 27, 3p 31, 4p 28 (was 8 / 18 / 9 / 16). Undecided games: 7 of 160 (was 38).
+Snuffed at the first stop after taking a candle: ~4% of snuffs (was ~35%). Umbral Stab still causes ~90%
+of deaths, now one stab a move. Church to Lair: under 15 spaces 87%, 15-24 79%, 25-34 48% (was 55 / 16 / 20).
+The bot also learned to walk to a Nailed Shut door and force it with a 6.
+
+### Memorials as relight points
+
+The two Missing-person memorials (K9, U13) now relight candles (free when starting a turn beside one, or
+for an Obol when passing). Wins of 40: solo 31, 2p 28, 3p 31, 4p 33. Free memorial relights: 51-217 per
+40 games; paid: 11-40. Church to Lair 25-34 spaces: 61% (was 48%).
+Then memorials always cost an Obol (no free relight when starting beside one; Skills offers "Relight the
+candle" on your turn beside one). Wins of 40: solo 31, 2p 28, 3p 33, 4p 29. Paid relights: 11-36 per 40 games.
+
+## Stalls (games still going at round 60), expert bot, 40 games × 4 team sizes × 13 monsters
+
+First pass: 47 of 2,080 undecided. Two were bot bugs, now fixed: stopping one space short of a Lair the
+monster stands on (holy water and candles never delivered), and spending dice on a Medical Kit with nothing
+to heal. Second pass: 25 of 2,080.
+
+| Cause | Stalls | Monsters |
+|---|---|---|
+| Survivors have nothing that can hurt the monster, and it can't kill them through their Defense | 17 | Redcap 7, Wendigo 6, Adze (2p) 3, Skinwalker 1 |
+| A one-of-a-kind objective item dies with its carrier | 7 | White Lady 7 (the Gown, Ring or Finger Bone) |
+| Other | 1 | Shadow People |
+
+## After the night limit and Care Packages (expert bot, 40 games × 4 team sizes × 13 monsters)
+
+Undecided: 0 of 2,080 (was 25). Wins 1,365, losses 675, of which 67 (3%) are Lost in the night: Adze solo 12,
+Strigoi 18 across sizes, White Lady 12, Redcap 8, Shadow People 6, others 1-4. Adze solo fell to 2 wins of 40
+(was 14 before the limit: its solo games ran about 41 rounds).
+
+### Adze solo: 2-health swarms one at a time, Nest toughness 0 (and the solo bot hunts the Nest)
+
+Adze wins: solo 26, 2p 27, 3p 29, 4p 35 of 40. All monsters: 1,389 wins, 651 losses (55 Lost in the night), 0
+undecided, 0 anomalies.
+
+### Adze guarding fix (expert bot, 40 games per team size)
+Found at the table: once the Adze was named the bots walked to the victims and stood there for the
+rest of the game. The guard step started at identification (before the Nest had risen, with no swarms
+yet), never finished, and counted a human seat as a guard. Now nobody guards before the Nest rises (they
+keep investigating); after it rises the nearest free bot stands only with a victim a swarm is actually
+flying at (a human beside the victim covers them), one bot always stays on the Nest, and the rest hunt it.
+Test: tests/bot.test.js (a human seat that never moves; no bot may stand still before the Nest rises).
+
+| Team | Before | After |
+|---|---|---|
+| 1 | 65% | 67% |
+| 2 | 67% | 65% |
+| 3 | 72% | 75% |
+| 4 | 87% | 92% |
+
+The headless numbers barely move, because there all seats are bots and the victims were usually covered
+anyway. The big gain is at the table with a human seat: the bots no longer freeze.
+
+### Swarm health 5 → 4 (expert bot, 40 games per team size)
+| Team | 5 health | 4 health |
+|---|---|---|
+| 1 | 67% | 67% (solo swarms have 2 either way) |
+| 2 | 65% | 65% |
+| 3 | 75% | 78% |
+| 4 | 92% | 92% |
+Most Fire attacks either light a swarm or don't come close, so one point of health moves little.
+
+## Reload for firearms and crossbows (expert bot, 40 games × 4 team sizes × 13 monsters, before → after)
+Guns and crossbows reload instead of 1️⃣ / 🔗 (the Revolver, Rifle and Flare Gun no longer break; the crossbow's
+Retrieval is now Flighted Bolt). 0 anomalies, 0 undecided in each run.
+
+| Monster | Solo | 2 | 3 | 4 | Wins ± (of 160) |
+|---|---|---|---|---|---|
+| Werewolf | 2% → 2% | 18% → 22% | 48% → 58% | 55% → 70% | +12 |
+| Barghest | 82% → 82% | 95% → 95% | 98% → 98% | 100% → 100% | +0 |
+| Hellhounds | 20% → 22% | 55% → 55% | 90% → 92% | 92% → 92% | +2 |
+| Skinwalker | 10% → 18% | 62% → 62% | 85% → 85% | 92% → 92% | +3 |
+| Wendigo | 8% → 10% | 40% → 38% | 68% → 70% | 65% → 65% | +1 |
+| Banshee | 75% → 75% | 92% → 92% | 92% → 95% | 100% → 100% | +1 |
+| Ushi-Oni | 2% → 2% | 20% → 28% | 50% → 55% | 65% → 65% | +5 |
+| Redcap | 2% → 0% | 10% → 12% | 45% → 52% | 58% → 65% | +6 |
+| Poltergeist | 10% → 10% | 38% → 38% | 75% → 78% | 95% → 95% | +1 |
+| White Lady | 62% → 60% | 90% → 90% | 92% → 92% | 95% → 95% | -1 |
+| Strigoi | 12% → 12% | 35% → 40% | 68% → 68% | 82% → 85% | +3 |
+| Adze | 68% → 75% | 65% → 72% | 78% → 82% | 92% → 92% | +8 |
+| Shadow People | 80% → 80% | 68% → 68% | 62% → 62% | 62% → 62% | +0 |
+
+All: 1,251 → 1,292 wins of 2,080 (60% → 62%). The fights decided by damage gain most (Werewolf, Redcap,
+Ushi-Oni, the Adze's Nest); objective monsters barely move. Solo hardly changes: one investigator rarely
+has the dice to fire and reload as well as move.
+
+## Balancing the 4-player fights above 90%, one at a time
+
+### Barghest (was 82 / 95 / 98 / 100%)
+Half the 4-player wins came before it ever appeared: the team named it early, cleansed, and walked out of town
+before midnight (Death Gaze fired 0.3 times a game). Now the way out opens 3 rounds after midnight, so the team
+has to survive it first. Opening at midnight (or 1 round after) changed nothing: the bots investigate till
+midnight and leave on the next turn, before it acts; 2 rounds after: 55 / 95 / 98 / 90%.
+
+| Team | Before | After (3 rounds) |
+|---|---|---|
+| 1 | 82% | 48% |
+| 2 | 95% | 75% |
+| 3 | 98% | 75% |
+| 4 | 100% | 70% (2.6 dead a game, was 0.1) |
+
+### Banshee (was 75 / 92 / 95 / 100%)
+33 of the 40 four-player wins came before she rose: the heirloom was laid on the Unmarked Grave around round 10,
+and no one ever killed her. (That turned up a bug: a win in the middle of a move didn't end the game; she rose
+at midnight and play went on. A win is final now.) The grave now takes the heirloom only 3 rounds after she
+rises, the same timing as the Barghest's way out. A tougher Banshee didn't help on its own (20 health with the
+grave open a round after she rises: 65 / 88 / 92 / 90%): teams just wait for the grave.
+
+| Team | Before | After |
+|---|---|---|
+| 1 | 75% | 58% |
+| 2 | 92% | 75% |
+| 3 | 95% | 88% |
+| 4 | 100% | 82% (10 heirloom wins, the rest by killing her) |
+
+New: **Skip to midnight** (Casebook). Once all the evidence is in, at the start of a turn, the team can skip
+ahead: the clock goes to 12 and the monster rises at once. (The playtest bots don't use it.)
+
+### Kill counts and the night timer, the monsters still above 90% at 4 players (40 games each)
+
+| Monster | Won | How | Won before midnight | Night turns used by winners (of 24): median / mean / max | Lost in the night |
+|---|---|---|---|---|---|
+| Poltergeist | 39 | objective 39 | 19 | 2 / 3.4 / 11 | 0 |
+| White Lady | 39 | objective 39 | 20 | 1 / 2.3 / 9 | 0 |
+| Hellhounds | 36 | killed 36 | 0 (ritual done before midnight) | 0 / 0.6 / 4 | 0 |
+| Skinwalker | 38 | killed 38 | 0 | 2 / 2.3 / 10 | 0 |
+| Adze | 39 | killed 39 | 0 | 2 / 3.9 / 20 | 0 |
+
+Killing blows / damage by skill:
+- Poltergeist, White Lady: no damage (objective only).
+- Hellhounds: the ritual is done before midnight, so the first hit after it rises kills: Flighted Bolt 6, Smite
+  (Witch Hunter's Sword) 3, Pierce (Cursebreaker Dagger) 3, 18 other skills 1-2 each.
+- Skinwalker: damage Controlled Shots 118, Center Shots 80, Smite (Witch Hunter's Sword) 52, Javelin 48,
+  Bludgeon (Railroad Hammer) 47, Flighted Bolt 37; killing blows Center Shots 8, Controlled Shots 4, Chop (Ice
+  Axe) 4, Smite (Heavy Silver Crucifix) 3.
+- Adze: damage Smite (Witch Hunter's Sword) 102, Controlled Shots 101, Center Shots 91, Flighted Bolt 77,
+  Incendiary Shot 73, Hip Fire 72, swarms blocked 50; killing blows Smite (Heavy Silver Crucifix) 5, Center Shots 4.
+The night limit never binds: fights end 2-4 turns after midnight.
+
+### Objectives take hold 3 rounds after the monster rises; naming it right no longer reveals them
+(expert bot, 40 games × 4 team sizes × 13 monsters; 4-player win rate before → after)
+
+Hellhounds 92 → 80% · Poltergeist 95 → 88% · White Lady 95 → 88% · Strigoi 85 → 62% · Shadow People 62 → 55%
+Barghest 70 → 82% · Banshee 82 → 95% · Adze 92 → 100% · Skinwalker 92% and the kill-only monsters unchanged.
+
+The objective fights came down. Three went up: not knowing the monster early, the bots investigate until
+midnight instead of chasing objectives, and come into the night better armed. The Banshee is now mostly shot
+down (31 kills, 8 heirloom wins of 39): Flighted Bolt (Long range reaches her rooftop) is her top damage
+dealer (115), then Controlled Shots 60, Direct Impact 56, Center Shots 54. The Adze's top damage: Controlled
+Shots 112, Flighted Bolt 108, Hip Fire 75. Strigoi now loses 7-11 games a size to the night limit.
+
+| Monster | Solo | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Barghest | 65% | 85% | 85% | 82% |
+| Hellhounds | 20% | 42% | 70% | 80% |
+| Banshee | 68% | 78% | 88% | 95% |
+| Poltergeist | 5% | 42% | 70% | 88% |
+| White Lady | 35% | 70% | 82% | 88% |
+| Strigoi | 5% | 18% | 45% | 62% |
+| Adze | 75% | 82% | 82% | 100% |
+| Shadow People | 65% | 60% | 52% | 55% |
+| Skinwalker | 18% | 62% | 85% | 92% |
+
+### Reload [4+], then precision skills on precise low rolls (expert bot, 40 games × 4 sizes × 13 monsters)
+Reload [4+] alone moved nothing (within a game or two of 40 everywhere). Precision skills (Hunting Rifle,
+Controlled Shots, Piercing Tip, Flighted Bolt 🎲🎲 [4-] 6, Javelin, Direct Impact, every Pierce [2-3] 5; each
+requirement picked to keep roughly the old odds of having the dice) then, before → after:
+
+| Monster | Solo | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Werewolf | 2 → 2% | 22 → 20% | 58 → 55% | 70 → 70% |
+| Barghest | 65 → 65% | 85 → 85% | 85 → 88% | 82 → 80% |
+| Hellhounds | 20 → 15% | 42 → 42% | 70 → 65% | 80 → 82% |
+| Skinwalker | 18 → 22% | 62 → 62% | 85 → 85% | 92 → 92% |
+| Wendigo | 10 → 10% | 40 → 42% | 70 → 70% | 68 → 60% |
+| Banshee | 68 → 68% | 78 → 82% | 88 → 80% | 95 → 98% |
+| Ushi-Oni | 2 → 2% | 28 → 25% | 55 → 52% | 65 → 60% |
+| Redcap | 0 → 0% | 12 → 10% | 52 → 42% | 65 → 48% |
+| Poltergeist | 5 → 5% | 42 → 42% | 70 → 72% | 88 → 88% |
+| White Lady | 35 → 38% | 70 → 70% | 82 → 82% | 88 → 88% |
+| Strigoi | 5 → 5% | 18 → 15% | 45 → 45% | 62 → 60% |
+| Adze | 75 → 70% | 82 → 80% | 82 → 85% | 100 → 100% |
+| Shadow People | 65 → 65% | 60 → 60% | 52 → 52% | 55 → 55% |
+
+All: 1,167 → 1,144 wins of 2,080. No single skill dominates the Banshee, Adze or Skinwalker any more: their
+kills spread over a dozen weapons. Still above 90% at 4 players: Banshee 98%, Adze 100%, Skinwalker 92%.
+
+### Spells on exact faces; the three monsters still above 90% at 4 players
+Spells: Bind [4, 6] (movement −8, was [10] −5), Bless [1, 6] (doubles, and now ignores toughness; was [7]),
+Seal and Ethereal Tap [1, 2] (were [2]). The bots rarely cast them, so the numbers don't move.
+
+Tested on Banshee / Adze / Skinwalker (4 players; solo, 2 and 3 players in brackets where they moved):
+| Change | Result at 4 players |
+|---|---|
+| Banshee 20 health / 25 health | 97% / 95% (the team takes 20 health off her in two rounds) |
+| Adze Nest 36 / 42 health | 100% / 97% (2 and 3 players fall to 72-75%) |
+| Skinwalker toughness 5 | 92% (solo 22 → 12%) |
+| Health ×1.5 / ×2 at 4 players | Banshee 95 / 95%, Adze 97 / 90%, Skinwalker 92 / 87% |
+| +2 action dice at 4 players (+1 at 3) | Banshee 65%, Skinwalker 77%, Adze 100% |
+| **+1 action die at 4 players** | **Banshee 80%, Skinwalker 87%** |
+| Adze swarms 🎲🎲 / 🎲🎲🎲 at 4 | 95% / 90% |
+| **Adze Nest 60 health + swarms 🎲🎲 at 4** | **80%** |
+
+Health doesn't hold a big team back; threat does (0.5 dead a game at 4 players). Implemented as a card rule
+(`fourPlayers`): with 4 investigators the Banshee and Skinwalker roll one more action die, and the Adze's Nest has
+60 health and its swarms strike for 🎲🎲. Solo to 3 players play as printed.
+
+| Monster | Solo | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Banshee | 65% | 85% | 80% | 80% |
+| Adze | 70% | 80% | 85% | 80% |
+| Skinwalker | 22% | 62% | 85% | 87% |
+
+### Smarter expert bots against the tough monsters (40 games × 4 sizes × 13 monsters, old bot → new bot)
+Diagnosed first (30 four-player games each): who dies to what, attacks skipped next to the monster, dice use.
+1. Dodge a lethal blow: when the monster's declared hits could kill (each hit is one injury tier; one past
+   Death's Door is death), head for a space within reach where they wouldn't land (monsterTurn.js `wouldHit`
+   re-runs the danger forecast with the bot standing elsewhere); the die goes on moving, not a hopeless Defense.
+2. Redcap: a piercing blow can't land the kill, so it's worth nothing once the Redcap is at 1.
+3. Care Packages (expert): take the piece worth most against this monster (damage through its toughness, a
+   weakness hit), and "armed" means carrying something that can actually hurt it.
+4. Carrying an objective item (the Strigoi's Cosor, whose holder its Drain reaches anywhere): the run comes
+   first, Defense gets what's left. The holder used to brace every turn and never reach the Church.
+5. Shadow People: one die to Defense before walking (Umbral Stab strikes on entering a lit space).
+6. Walking: of the dice that cover the distance, spend the one its weapons need least (precision skills want
+   low dice, strength skills high).
+Tried and dropped: retreating at Death's Door even when not targeted (no effect).
+
+| Monster | Solo | 2 | 3 | 4 | dead/game at 4 |
+|---|---|---|---|---|---|
+| Werewolf | 2 → 5% | 20 → 15% | 52 → 42% | 70 → 70% | 1.5 → 1.4 |
+| Barghest | 68 → 65% | 88 → 90% | 88 → 88% | 80 → 82% | 2.1 → 2.0 |
+| Hellhounds | 15 → 18% | 42 → 42% | 68 → 62% | 82 → 88% | 1.1 → 0.9 |
+| Skinwalker | 22 → 22% | 62 → 62% | 85 → 88% | 88 → 88% | 0.8 → 0.8 |
+| Wendigo | 10 → 12% | 42 → 38% | 70 → 72% | 65 → 70% | 1.5 → 1.4 |
+| Banshee | 65 → 62% | 85 → 78% | 80 → 90% | 80 → 82% | 1.3 → 1.1 |
+| Ushi-Oni | 2 → 2% | 22 → 30% | 52 → 48% | 60 → 62% | 1.9 → 2.0 |
+| Redcap | 0 → 2% | 10 → 20% | 42 → 35% | 48 → 45% | 2.3 → 2.3 |
+| Poltergeist | 5 → 10% | 48 → 45% | 72 → 75% | 88 → 88% | 0.6 → 0.6 |
+| White Lady | 35 → 50% | 70 → 80% | 80 → 85% | 88 → 85% | 0.6 → 0.6 |
+| Strigoi | 5 → 8% | 15 → 38% | 48 → 58% | 65 → 72% | 1.6 → 1.4 |
+| Adze | 70 → 70% | 80 → 72% | 85 → 85% | 80 → 80% | 1.0 → 1.1 |
+| Shadow People | 65 → 72% | 62 → 68% | 52 → 50% | 55 → 58% | 1.6 → 1.2 |
+
+All: 1,134 → 1,170 wins of 2,080. At 4 players: 379 → 388 of 520.
+Gains: Strigoi (2-4 players +7 to +23 points), White Lady solo/2p, Shadow People. 40-game rows move ±8% by chance.
+
+### Care Packages always hold a weakness card
+Each package now holds at least one card with a skill in the monster's weakness elements (swapped in from the
+deck). 4 players, 40 games: Werewolf 70%, Barghest 82%, Hellhounds 87%, Skinwalker 87%, Wendigo 70%, Banshee 82%,
+Ushi-Oni 62%, Redcap 45%, Poltergeist 85%, White Lady 82%, Strigoi 72%, Adze 75%, Shadow People 60%: no real
+change, because the first package falls 6 turns after midnight and most fights end 2-4 turns after it.
+
+### Difficulty stars from the 4-player win rates (expert bots, 40 games)
+1★ (80%+): Barghest 82, Banshee 82, White Lady 82, Poltergeist 85, Hellhounds 87, Skinwalker 87.
+2★ (60-79%): Shadow People 60, Ushi-Oni 62, Werewolf 70, Wendigo 70, Strigoi 72, Adze 75.
+3★: Redcap 45. 4★ and 5★ are reserved for monsters that need sophisticated team strategy.
+(The gap between 75% and 82% is the natural split. 40 games move a rate ±8%, so a monster near a line may
+change band in a re-run.)
+
+### Bots coordinate while investigating (expert)
+Each bot claims the marker it's going for; a marker is worth less when a teammate has claimed it or one beside
+it (the same building), or when a teammate (a human too) is clearly nearer. Claims stick unless the marker is
+used or something much nearer turns up. Before midnight, 4 players, 30-40 games:
+- "Beaten to it" (a teammate uses the marker a bot was walking to): 24% of trips → 13%; trips 1,978 → 1,786.
+- Markers used by midnight: 44.8 → 47.4 (3 players 40.8 → 42.8); all the evidence in: 37 → 38 of 40 (3p: 36 → 39).
+4-player win rates (40 games), after: Werewolf 67, Barghest 87, Hellhounds 87, Skinwalker 87, Wendigo 77,
+Banshee 85, Ushi-Oni 85, Redcap 50, Poltergeist 97, White Lady 92, Strigoi 87, Adze 90, Shadow People 75
+(about 82% on average, was about 74%). Better-scouted teams come into the night better armed: the Poltergeist,
+White Lady and Adze are at 90% or more again.
+
+## Banshee: rises on a rooftop, Discard Silver pulls her down (Nov 29)
+She rises onto the rooftop over her Lair. Discard Silver is now played on your turn (no longer a Swoop
+reaction): she drops onto your space at once, grounded until she Perches. Expert bots use it (about 2 in 3
+games) when they hold another weapon and a free die. 4 investigators, 200 games, expert bots: 90.5% before,
+91.5% after (within noise).
+
+## Poltergeist: Salt disrupts an attack (Nov 29)
+When its attack hurts anyone, whoever it hit with a Salt item may discard it to undo the attack for
+everyone it hit. 4 investigators, 200 games, expert bots (who always discard): 96.5% before and after;
+8 disruptions in 40 games. It almost never kills (0.2 deaths a game), so undoing its hits doesn't move the
+win rate: it's still the easiest fight and over the 90% target.
+
+## Character stats in play (phases 1–3, Dec 1): expert bot, 40 games × 4 team sizes × 13 monsters, stats off → on
+
+The default four characters (Mikey, Dylan, Monica, Susan: every grade C to E) against grade B for everyone
+(`STATS=0`, the game as it was). Phase 3 bots judge every skill at their own grades, lean to their best stat
+and hand weapons to whoever does more with them. 2,080 games each way, 0 anomalies.
+
+| Monster | Solo | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Werewolf | 2% → 0% | 28% → 0% | 60% → 2% | 72% → 5% |
+| Barghest | 70% → 28% | 88% → 45% | 92% → 72% | 75% → 82% |
+| Hellhounds | 8% → 0% | 35% → 8% | 80% → 15% | 88% → 25% |
+| Skinwalker | 8% → 0% | 68% → 5% | 95% → 15% | 88% → 18% |
+| Wendigo | 10% → 0% | 42% → 0% | 78% → 10% | 82% → 5% |
+| Banshee | 48% → 15% | 85% → 15% | 92% → 28% | 80% → 20% |
+| Ushi-Oni | 2% → 0% | 18% → 0% | 68% → 2% | 80% → 12% |
+| Redcap | 2% → 0% | 15% → 2% | 35% → 0% | 52% → 15% |
+| Poltergeist | 0% → 0% | 68% → 8% | 90% → 22% | 90% → 50% |
+| White Lady | 50% → 15% | 85% → 18% | 98% → 30% | 92% → 42% |
+| Strigoi | 2% → 0% | 28% → 0% | 70% → 10% | 80% → 12% |
+| Adze | 58% → 42% | 65% → 15% | 92% → 45% | 88% → 22% |
+| Shadow People | 32% → 25% | 48% → 22% | 62% → 15% | 62% → 18% |
+| **All** | **22% → 10%** | **52% → 11%** | **78% → 21%** | **79% → 25%** |
+
+Overall: 1,202 of 2,080 wins (58%) with stats off, 343 (16%) with them on. At 4 players: 79% → 25%.
+
+Which stat costs what (4 players, 8 games per monster, phase 2 bots; `STAT_ONLY=`): Speed alone 79 → 49 wins of 104,
+Sleuthing (sight range) alone → 58, the damage stats (Fighting, Marksmanship, Arcane, Alchemy) → 66, Engineering → 79
+(no change). All together → 25. Phase 3's smarter bots did not recover it (4 players: 24% → 25%).
+
+**Damage through toughness, by skill** (all 2,080 games):
+
+| Stats off | | Stats on | |
+|---|---|---|---|
+| Dragon’s Breath Shotgun: Incendiary Shot | 1782 | Dragon’s Breath Shotgun: Incendiary Shot | 862 |
+| Weathered Machete: Chop | 1331 | Fireman’s Axe: Chop | 691 |
+| Flare Gun: Direct Impact | 1326 | Flare Gun: Direct Impact | 653 |
+| Hunting Rifle: Center Shots | 1298 | Weathered Machete: Chop | 575 |
+| Ice Axe: Chop | 1236 | Ice Axe: Chop | 540 |
+| Compact Revolver: Controlled Shots | 1194 | Heavy Silver Crucifix: Smite | 400 |
+| Fireman’s Axe: Chop | 1130 | Compact Revolver: Hip Fire | 396 |
+| Witch Hunter’s Sword: Smite | 1080 | Witch Hunter’s Sword: Smite | 383 |
+| Heavy Silver Crucifix: Smite | 901 | Marlin Spike: Bludgeon | 312 |
+| Improvised Spear: Javelin | 881 | Salt Lick: Bludgeon | 295 |
+| Iron Chain: Choke | 813 | Hunting Rifle: Center Shots | 284 |
+| Kitchen Knife: Pierce | 780 | Marlin Spike: Pierce | 283 |
+
+What stands out:
+- With these four characters the game is far harder than the designer's targets (4 players: 25%, against "under
+  90%" as a ceiling, not a floor). Speed (Dylan and Susan at E: 3 fewer steps a turn) and sight (3 to 8 spaces) do the
+  most; damage least. The monsters with no health (Barghest, Poltergeist, White Lady) lose least, the ones that must
+  be worn down (Werewolf, Wendigo, Ushi-Oni, Strigoi, Redcap) most: 4-player wins of 5–15%.
+- Damage through toughness roughly halves with stats on. Skills that ignore or lower toughness (Incendiary Shot,
+  Chop, Direct Impact) keep their lead; the big fixed shots fall out of the top (Controlled Shots, Javelin, Choke):
+  at Marksmanship C–E they lose 2–6 damage, and much of what's left is eaten by toughness.
+- Not retuned (report only, as the spec asks). The bend (phase 4) will lift grades A and up only, so it won't
+  help these four.
+
+## Luck (phase 4, Dec 1): expert bot, 4 players, 40 games × 13 monsters, Luck on → off
+
+The four D-rated investigators have 1 Luck each a game (nudge a die ±1); the expert spends it when one nudge lands
+an attack that gets 2+ damage through or hits a weakness. **Luck on: 133 of 520 wins (26%); off (`LUCK=0`): 131
+(25%).** One nudge a game per investigator barely moves a whole night; it will matter more for C to SS characters
+(2–6 a game). 0 anomalies either way.
+
+## Survivor teams (Dec 1): expert bot, 4 players, 30 games per monster
+
+Four freshly dealt survivors (`SURVIVORS=n`, a new team each game) against the starters (Mikey, Dylan, Monica,
+Susan: D, 6–7 points). ★ survivors are D+ (8–10 points), ★★ survivors C+ (14–17).
+
+| Team | ★ monsters (Barghest, Hellhounds, Skinwalker, Banshee, Poltergeist, White Lady) | ★★ monsters (Werewolf, Wendigo, Ushi-Oni, Strigoi, Adze, Shadow People) |
+|---|---|---|
+| Starters | 72 of 180 (40%) | 19 of 180 (11%) |
+| ★ survivors | 89 of 180 (49%) | 45 of 180 (25%) |
+| ★★ survivors | — | 104 of 180 (58%) |
+
+A ★ win's survivor is a modest step up (+9 points at ★, +14 at ★★); a full team of them more than doubles the
+starters' chances against ★★ monsters, and ★★ survivors make ★★ monsters a fair fight. 0 anomalies.
+
+## Survivor teams against harder monsters (2026-12-01, campaign phase 5)
+Four survivors dealt for a fight of that many stars (`SURVIVORS=n`), expert bots, 4 players, stats and Luck on:
+
+| Team | ★★ monsters (120 games) | Redcap ★★★ (40 games) |
+| --- | --- | --- |
+| ★★★ survivors (B+) | 82% | 68% |
+| ★★★★ survivors (A+, now and then S+) | 92% | 80% |
+| ★★★★★ survivors (SS) | 96% | 83% |
+
+A B team makes ★★ monsters a 1★ fight, and the Redcap a 2★ one; an A team brings the Redcap to the 1★ line. Rewards
+climb with the hunts as intended: each tier of survivors makes the tier above them winnable without trivialising it.
+
+## The Shambler (2026-12-02, new monster)
+An Anomaly with no actions: it chases (5 spaces at midnight, +1 a turn), Envelops, splits on three different elements,
+and bursts 20 turns after midnight (src/game/shambler.js). Expert bots: they run from it (routes go round it), and go
+to strike it with an element it hasn't taken when a teammate is inside (the splitting element only then).
+
+| Team (4 players) | Wins |
+| --- | --- |
+| Starters, as designed (start 5, +1 a turn, bursts at 20) | 0 of 40 (1-3 players: 0 of 120) |
+| SS survivors, as designed | 3 of 30 (10%) |
+
+It outran the team: investigators move about 1-5 a turn, it moved 5, 6, 7... and the best games lasted 14-16 turns
+after midnight. (A first table of tunings here was wrong for "+1 every other turn": a rounding bug kept it at its
+start speed; fixed.)
+
+**The designer's numbers (2026-12-02): start 4, +1 every other turn, bursts 12 turns after midnight.** ★★★.
+
+| Players | Wins (expert bots) |
+| --- | --- |
+| 4 | 54 of 120 (45%) |
+| 3 | 16 of 40 (40%) |
+| 2 | 5 of 40 (12%) |
+| 1 | 2 of 40 (5%) |
+
+For reference at 4 players: +1 every other turn from 5, bursting at 20, wins 43%; bursting at 15, 18%.
+
+## The Lesser Rakshasa (2026-12-03, new monster)
+A Corporeal Demon of illusions (src/game/rakshasa.js): two secret weaknesses (the Library tells them; each ritual in
+the Pharmacy or Market disrupted with a 4+ adds another), regenerates up to 4 a turn of non-weakness damage, 2 dice,
+12 health, toughness 1:
+Impenetrable Fog (no Mid/Long attacks until it acts), Deceptive Strike (disguised as an investigator), Illusory Allies
+(two clones that vanish when hit; both gone, it's stunned). Expert bots go to the Library first, then the rituals if
+they carry nothing it fears.
+
+**Tuned (designer, 2026-12-03): 2 dice, 12 health, toughness 1, regeneration 4; rituals take a 4+. ★★★.**
+
+| Team (4 players) | Wins |
+| --- | --- |
+| Starters | 34 of 100 (34%) |
+| All D | 26% (60 games) |
+| All C | 50% |
+| All B | 89% |
+| All A | 98% |
+| All S | 100% |
+| All SS | 95% |
+
+As first written (15 health, toughness 3, 3 dice, regeneration 8, rituals on a 6) the starters won 0 of 60; all D 0%,
+all C 5%, all B 28%. The starters deal 2-4 a hit against toughness 3 and it attacked up to three times a turn.
+What moved it for the starters (`CARD='{"lesser-rakshasa":{...}}'`, 40 games each):
+
+| Change | Wins |
+| --- | --- |
+| Toughness 2, or regeneration 4, or 2 dice (any one alone) | 0% |
+| Health 10 and toughness 2 | 5% |
+| Toughness 2 and regeneration 4 | 3% |
+| 2 dice and toughness 2 | 8% |
+| 2 dice, health 10, toughness 2, regeneration 4 | 30% |
+| 2 dice, health 12, toughness 1, regeneration 4 | 33% |
+
+## Why S beat SS (2026-12-03)
+All-SS teams won a little less than all-S teams against almost every monster. Expert bots, 4 players, 100 games a
+monster (1,500 a team):
+
+| Team | Wins | Losses |
+| --- | --- | --- |
+| All S | 97.6% | 36 |
+| All SS | 95.5% | 67 |
+| SS, Speed at S (`TEAM_STAT=speed:S`) | 95.5% | 68 |
+| SS, Sleuthing at S (`TEAM_STAT=sleuthing:S`) | 98.1% | 28 |
+| SS, Investigate keeps 1 of 3 (as S) | 98.5% | 23 |
+| SS keeping up to 2, never a second Attack | 95.3% | 71 |
+| SS keeping up to 2, a second only if Equipment or Evidence (now the bots' rule) | 97.9% | 31 |
+
+Sleuthing SS "draw 3, keep 2" was the cause, and not through Attack Obols (sparing those changed nothing): the second
+Obol kept was often an Event, and on average an extra Event card hurts the team more than it helps. Designer's fix:
+SS keeps up to 2 (at least 1); the bots keep a second only if it is Equipment or Evidence.
+
+**Then (designer, 2026-12-03): SS = S's "draw 3, keep 1", seeing the Event and Equipment cards first.** The bots
+pass up the worst Events (bot.js EVENT_AVOID, below), ranking them under an Attack Obol. All SS: **99.0%** (1,485 of
+1,500; S 97.6%).
+
+### Which Event cards hurt (2026-12-03)
+3,000 games (starters and all-C teams, 100 a monster each, expert bots; `EVENTS_OUT`). Each card: the win rate of the
+games where it was drawn, against games alike in monster, team and number of Events drawn (points; about ±7 is noise).
+This is the cards *as the bots play them*: a card that looks good on paper but scores low may be one the bots misuse.
+
+| Worst | Points | | Best | Points |
+| --- | --- | --- | --- | --- |
+| Message Cypher | −22 | | Sinkhole | +17 |
+| Lightning Storm | −20 | | Rushed (Mindset) | +15 |
+| Chalk-Scrawled Narrative | −18 | | Overgrown Brambles | +13 |
+| Huddled Survivors | −14 | | Bonfire | +12 |
+| Tarot Cards | −12 | | Rusty Bear Trap | +10 |
+| Consecrated Ash | −11 | | Reckless (Mindset) | +10 |
+| Enigmatic Hourglass | −8 | | Hiding Spot | +9 |
+
+(The Haunted Portrait's curse, "whoever draws this dies", came up 3 times.) Message Cypher and Chalk-Scrawled Narrative
+both trade time for Evidence; Tarot Cards draws three more Events. Worth a look: whether the bots should use them less
+or the cards cost too much.
+
+## New weapons: Splitting Maul, Chainsaw, Harpoon Gun (2026-12-03)
+Starters (Mikey, Dylan, Monica, Susan), expert bots, 4 players, 100 games per monster, default layout, before → after
+the three cards joined the Equipment deck (and the traps-and-teleports rule).
+
+| Monster | Before | After |
+|---|---|---|
+| Werewolf | 1% | 4% |
+| Barghest | 86% | 80% |
+| Hellhounds | 24% | 25% |
+| Skinwalker | 14% | 28% |
+| Wendigo | 11% | 15% |
+| Banshee | 22% | 28% |
+| Ushi-Oni | 12% | 7% |
+| Redcap | 18% | 26% |
+| Poltergeist | 49% | 48% |
+| White Lady | 44% | 48% |
+| Strigoi | 11% | 12% |
+| Adze | 14% | 27% |
+| Shadow People | 21% | 20% |
+| Shambler | 43% | 51% |
+| Lesser Rakshasa | 34% | 31% |
+| **All** | **27%** | **30%** |
+
+At 100 games a single row moves ±9 points by chance; the kill fights against toughness (Skinwalker, Adze, Redcap)
+gained most, as intended. Heave and Rip made the top-12 damage lists for most kill fights (Rip up to 212 damage
+through in 100 games, Heave up to 150). Reel In never did: 4 damage rarely gets through toughness, and the bots
+don't yet aim the pull at traps. 0 anomalies in 1,500 games.
+
+### Tuning pass (2026-12-03, later): Magic, traps as Equipment, Death's Door Knocker, Maul and Chainsaw toned down
+Same setup (starters, expert bots, 4 players, 100 games a monster). Heave first went to [9+] and then [10+]: neither
+moved its damage much (with 4-5 dice a pair that big turns up most turns), so it's back to [9+] with a Reload,
+**Catch Your Breath** (one die 3+); the Chainsaw's Pull-start went from 4+ to 5+.
+
+| Monster | Before new weapons | First pass | Now |
+|---|---|---|---|
+| Werewolf | 1% | 4% | 2% |
+| Barghest | 86% | 80% | 82% |
+| Hellhounds | 24% | 25% | 16% |
+| Skinwalker | 14% | 28% | 16% |
+| Wendigo | 11% | 15% | 13% |
+| Banshee | 22% | 28% | 21% |
+| Ushi-Oni | 12% | 7% | 6% |
+| Redcap | 18% | 26% | 20% |
+| Poltergeist | 49% | 48% | 42% |
+| White Lady | 44% | 48% | 47% |
+| Strigoi | 11% | 12% | 15% |
+| Adze | 14% | 27% | 17% |
+| Shadow People | 21% | 20% | 16% |
+| Shambler | 43% | 51% | 50% |
+| Lesser Rakshasa | 34% | 31% | 33% |
+| **All** | **27%** | **30%** | **26%** |
+
+Damage-through rank in each of the four runs' top 12: Heave 3rd, 5th, 3rd, absent (was 2nd-4th); Rip 7th, 4th, 10th
+(was 3rd-11th). Top of the lists now: Incendiary Shot, Hip Fire, Makeshift Torch's Bludgeon. Knock Knock 11th in one run
+(only Mikey has the Fighting C it needs). The traps leaving the Event deck cost a few points (Hellhounds, Skinwalker,
+Adze): as Events they were set at once; as Equipment they wait in the deck and the bot sets them only near a monster.
+One crash found and fixed: a monster killed by a trap mid-move rose at its Lair and the rest of its turn read its
+cleared actions. 0 anomalies in 1,500 games after the fix.
+
+## Faith, Rites and sacred weapons (2026-12-03)
+
+Faith is the eighth stat (starters: Mikey E, Dylan D, Monica D, Susan C; all still D, 1 Luck). Rites (matching dice)
+replace the spell faces on Bless ([pair 5+]), Seal and Ethereal Tap ([pair 2-]) at the same odds. New: Bone Rosary,
+Aspergillum, Swinging Censer (Rare) and the Ninth Nail (Legendary). Also in this deck since the last 100-game pass:
+the five Commons and the Pin-Cushion Poppet. The starters, 4 players, expert bots, 100 games each:
+
+| Monster | Before Commons (wins) | Now (wins) |
+|---|---|---|
+| Werewolf | 2 | 1 |
+| Barghest | 82 | 85 |
+| Hellhounds | 16 | 19 |
+| Skinwalker | 16 | 33 |
+| Wendigo | | 15 |
+| Banshee | | 16 |
+| Ushi-Oni | | 11 |
+| Redcap | | 40 |
+| Poltergeist | | 47 |
+| White Lady | | 36 |
+| Strigoi | | 21 |
+| Adze | | 24 |
+| Shadow People | | 22 |
+| Shambler | | 51 |
+| Lesser Rakshasa | | 35 |
+| **All** | **396/1500 (26%)** | **456/1500 (30%)** |
+
+Damage through by skill (summed over the four groups' top 12): Heave 599, Incendiary Shot 575, Rip 534, Swinging
+Censer Bludgeon 526 (a Holy Bludgeon: Ushi-Oni and Strigoi are weak to it), Nail-Studded 2×4 Swing 523, Direct Impact
+452, Fireman's Axe Chop 425, Poppet 326, Machete Chop 277, Bone Rosary Decade 241, Skillet 215, Aspergillum 116.
+0 anomalies in 1,500 games.
+
+Notes: at the starters' Faith (E–C, −3 to −1) the face-value Rites are thin: Incense usually deals 1–3 before toughness
+(its worth is the weakness hits and clones); Sprinkle 1–2 through. Decade on a high pair (10 after Faith D) is a real
+hit. The bots never drew the Ninth Nail with a Faith C holder (Susan only) in the traced games. Maul and Chainsaw are
+back near the top of the summed table; the Nail-Studded 2×4 is strong for a Common.
+
+### Tuning (2026-12-03, later): Faith halved below B, Incense +1, 2×4 Fragile 1–2, Catch Your Breath 4+, Pull-start 6, traps at your feet
+
+Same protocol (starters, 4 players, expert bots, 100 games each): **465/1500 (31%)**, from 30%. Werewolf 2,
+Barghest 85, Hellhounds 20, Skinwalker 36, Wendigo 18, Banshee 16, Ushi-Oni 12, Redcap 40, Poltergeist 47, White Lady 36,
+Strigoi 19, Adze 26, Shadow People 21, Shambler 51, Lesser Rakshasa 36. 0 anomalies.
+
+Damage through (summed top 12s): Rip 585 (was 534: Pull-start on a 6 didn't bite, with 4–5 dice a 6 turns up most
+turns, and a 6 fires it again at once), Incendiary Shot 580, Heave 561 (was 599), Sprinkle 507 (was 116), 2×4 Swing 466
+(was 523), Direct Impact 453, Fireman's Axe 405, Decade 334 (was 241), Poppet 329, Censer Bludgeon 326, Incense 280.
+
+Witch Hunter's Sword and Cursebreaker Dagger in play (40 traced games per monster, 600 games): Smite used 125 times
+(101 through, 91 weakness hits), Pierce 25 (13 through, 9 weakness hits), Seal 8, Bind 0, Bless 0.
+
+### Leaky Old Chainsaw (Fuel 3, Refuel + Pull-start), Heave − 3, Demon reactions, Break the Curse (2026-12-03, later)
+
+Same protocol: **457/1500 (30%)**. Werewolf 1, Barghest 85, Hellhounds 20, Skinwalker 35, Wendigo 17, Banshee 16,
+Ushi-Oni 13, Redcap 40, Poltergeist 47, White Lady 36, Strigoi 19, Adze 25, Shadow People 19, Shambler 52, Lesser
+Rakshasa 32. 0 anomalies.
+
+Damage through (summed top 12s): Rip 650 (up from 585: three Rips back to back beat rip-stall-rip), Incendiary Shot
+602, Sprinkle 513, 2×4 Swing 463, Direct Impact 428, Fireman's Axe 404, Decade 368. Heave dropped out of the top 14.
+Traced (120 games, four monsters): Heave 2.0 through per use (10 uses), Rip 8.5 (6 uses).
+
+### Chainsaw back to rip-and-stall, Rip each 4+; Pyre, Open House, Stigmata (2026-12-03, later)
+
+The fuel version was reverted (it made the Chainsaw stronger); Rip now needs each die 4+ (was 3+), Pull-start a 6.
+Same protocol: **453/1500 (30%)**. Werewolf 1, Barghest 86, Hellhounds 20, Skinwalker 35, Wendigo 16, Banshee 16,
+Ushi-Oni 12, Redcap 40, Poltergeist 47, White Lady 36, Strigoi 19, Adze 23, Shadow People 20, Shambler 51, Lesser
+Rakshasa 31. 0 anomalies. Damage through: Incendiary Shot 624, Sprinkle 517, 2×4 Swing 465, Direct Impact 428,
+Incense 403, Censer Bludgeon 381, Decade 380, Fireman's Axe 357, Poppet 328, Rip 277 (was 650: good, not the best).
+The new Legendary skills need grade A: the starters can't use them, so they don't show here.
+
+### Harpoon Gun at Long range (2026-12-03, later)
+
+Reel In is Long now (3 or more spaces away, was Mid). 120 traced games (Werewolf, Banshee, Wendigo): 22 Reel Ins,
+5 drags, each the full 2 spaces (at Mid it mostly pulled 1). 0 anomalies.
+
+### Engineering: Counterweight, Blueprints, six inventions (2026-12-03, later)
+
+Six cards join the deck (Nail Gun, Jumper Cables & Car Battery, Pipe Wrench, Bolt Cutters, Welding Torch, Tripwire
+Alarm); Lock and Nail Shut move onto the Engineering Potency ladder. Same protocol: **430/1500 (29%)**, was 453.
+Werewolf 3, Barghest 84, Hellhounds 21, Skinwalker 27, Wendigo 10, Banshee 14, Ushi-Oni 16, Redcap 34, Poltergeist 43,
+White Lady 46, Strigoi 12, Adze 24, Shadow People 14, Shambler 49, Lesser Rakshasa 33. 0 anomalies. The deck is wider,
+so each strong card turns up less often. Torch reached one group's top 12 (101 through). The bots build Blueprints
+with spare dice but don't use the space-target skills (Crank the Hydrant, Live Wire); the starters' Engineering is
+below C, so those two are out of their reach anyway.
+
+### Rare Engineering: Rebar Spear-Gun, Homemade Spring Snare; Live Wire and Weld Shut fixed (2026-12-03, later)
+
+Same protocol: **413/1500 (28%)**, was 430. Werewolf 3, Barghest 79, Hellhounds 26, Skinwalker 19, Wendigo 5, Banshee
+22, Ushi-Oni 10, Redcap 29, Poltergeist 47, White Lady 47, Strigoi 15, Adze 21, Shadow People 18, Shambler 44, Lesser
+Rakshasa 28. 0 anomalies. (The deck is wider again; the drop is within a few games of noise for most monsters.)
+Traced (120 games, Werewolf and Banshee): Shoot 14 uses, 21 Pin It parts placed but no Pin It finished (four parts
+incl. an exact 6 outlast a fight), 54 Snare parts, 6 Snares set, 1 monster hauled up.
