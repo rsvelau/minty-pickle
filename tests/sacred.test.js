@@ -1,0 +1,97 @@
+// Faith, Rites and the sacred weapons (designer, 2026-12-03): the Bone Rosary, the Aspergillum, the Swinging Censer
+// and the Ninth Nail.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { GridState } from '../src/core/state.js';
+import { createBoard } from '../src/game/board.js';
+import { newGame, applyAction, migrateState } from '../src/game/rules.js';
+import { armMonster, toughnessOf } from '../src/game/equipmentPlay.js';
+import { executeIntent } from '../src/game/monsterTurn.js';
+import { checkRequirement, requirementWords } from '../src/game/cards/requirements.js';
+import { CHARACTER_BY_ID, STATS, powerLevel } from '../src/game/cards/characters.js';
+import { EQUIPMENT_BY_ID } from '../src/game/cards/equipment.js';
+
+function setup(kinds, { items = [], pool = [] } = {}) {
+  const g = new GridState(20, 10);
+  for (let x = 0; x < 20; x++) g.apply(g.index(x, 5), { area: 'outdoor', sub: 'street' }, { silent: true });
+  g.apply(g.index(19, 5), { area: 'outdoor', sub: 'start', walkable: false, facing: 3 }, { silent: true });
+  const board = createBoard(g);
+  const { state } = newGame(board, { seed: 1, config: { players: 2, monster: 'none', stats: false } });
+  const pl = state.players[0];
+  pl.pos = g.index(4, 5);
+  state.players[1].pos = g.index(0, 5);
+  pl.inventory.equipment = items.map((id) => ({ id, label: id }));
+  state.pool = pool.map((v) => ({ kind: 'black', v }));
+  state.slots = []; state.defSlots = [];
+  state.phase = 'slotting';
+  state.monsters = kinds.map(([kind, x], k) => { const m = { id: `m${k + 1}`, kind, pos: g.index(x, 5), prev: -1, revealed: true }; armMonster(m); return m; });
+  const use = (item, ability, dice, more = {}) => applyAction(state, board, { type: 'use', item, ability, dice, ...more });
+  return { state, board, pl, monster: state.monsters[0], use, g };
+}
+
+test('Rites: matching dice (pair, pair 5+, pair 2-, triple), in words', () => {
+  assert.ok(checkRequirement('pair', [3, 3]));
+  assert.ok(!checkRequirement('pair', [3, 4]));
+  assert.ok(checkRequirement('pair 5+', [6, 6]) && !checkRequirement('pair 5+', [4, 4]));
+  assert.ok(checkRequirement('pair 2-', [1, 1]) && !checkRequirement('pair 2-', [3, 3]));
+  assert.ok(checkRequirement('triple', [2, 2, 2]) && !checkRequirement('triple', [2, 2]));
+  assert.equal(requirementWords('pair 5+', 2), 'a pair of 5s or higher');
+  assert.equal(requirementWords('triple', 3), 'three of a kind');
+  // Bless, Seal and Ethereal Tap are Rites now, at the old odds (2 in 36).
+  for (const [id, name, req] of [['witch-hunters-sword', 'Bless', 'pair 5+'], ['heavy-silver-crucifix', 'Seal', 'pair 2-'], ['singing-bowl', 'Ethereal Tap', 'pair 2-']])
+    assert.equal(EQUIPMENT_BY_ID[id].abilities.find((a) => a.name === name).req, req);
+});
+
+test('Faith: the eighth stat; the starters stay D; an old save’s character is D in it', () => {
+  assert.equal(STATS.at(-1).id, 'faith');
+  assert.deepEqual(['mikey', 'dylan', 'monica', 'susan'].map((id) => CHARACTER_BY_ID[id].stats.faith), ['E', 'D', 'D', 'C']);
+  for (const id of ['mikey', 'dylan', 'monica', 'susan']) assert.equal(powerLevel(CHARACTER_BY_ID[id]).rating, 'D');
+  const s = setup([]);
+  s.state.characters = { old: { id: 'old', name: 'Old', stats: { fighting: 'C' } } };
+  migrateState(s.state);
+  assert.equal(s.state.characters.old.stats.faith, 'D');
+});
+
+test('Bone Rosary: Decade deals the pair’s face × 2, badged with Faith', () => {
+  const s = setup([['werewolf', 5]], { items: ['bone-rosary'], pool: [3, 4, 4, 4] });   // toughness 4
+  assert.match(s.use(0, 0, [0, 1]).error, /dice don't meet/);
+  assert.ok(s.use(0, 0, [1, 2]).ok);
+  assert.equal(s.monster.hp, 20 - (8 - 4));
+  // Mikey (Faith E, −3): 8 − 3 = 5.
+  const m = setup([['werewolf', 5]], { items: ['bone-rosary'], pool: [4, 4] });
+  m.state.config.stats = true; m.pl.character = 'mikey';
+  assert.ok(m.use(0, 0, [0, 1]).ok);
+  assert.equal(m.monster.hp, 20 - (5 - 4));
+});
+
+test('Aspergillum: Sprinkle at Mid range, 3 through toughness, two weakness hits on a monster weak to Holy', () => {
+  const s = setup([['ushi-oni', 6]], { items: ['aspergillum'], pool: [2, 2] });           // toughness 5, weak to Holy
+  assert.ok(s.use(0, 0, [0, 1]).ok);
+  assert.equal(s.monster.hp, 27);
+  assert.equal(s.monster.weakHits, 2);
+});
+
+test('Swinging Censer: Incense hits every monster within Close with the pair’s face', () => {
+  const s = setup([['banshee', 5], ['banshee', 3], ['banshee', 8]], { items: ['swinging-censer'], pool: [3, 3] });   // toughness 2
+  assert.ok(s.use(0, 1, [0, 1], { target: { monster: 'm1' } }).ok);
+  assert.deepEqual(s.state.monsters.map((m) => m.hp), [14, 14, 15]);                     // the one 4 away is spared
+});
+
+test('The Ninth Nail: Fix needs Faith C, holds for two monster turns at toughness 0, and no teleport frees it', () => {
+  const s = setup([['werewolf', 5]], { items: ['ninth-nail'], pool: [6, 6, 5, 5] });
+  s.state.config.stats = true;
+  s.pl.character = 'monica';                                                              // Faith D
+  assert.match(s.use(0, 1, [0, 1]).error, /needs Faith C or better/);
+  s.pl.character = 'susan';                                                               // Faith C
+  assert.ok(s.use(0, 1, [0, 1]).ok);
+  assert.equal(s.monster.immobileRounds, 2);
+  assert.equal(toughnessOf(s.monster), 0);
+  const ctx = { state: s.state, log: (st, t) => st.log.push(t), randInt: () => 2 };
+  s.monster.intents = [{ roll: 5, name: 'Swoop', kind: 'physical', ops: [{ op: 'teleport', to: 'player' }], unknown: [] }];
+  executeIntent(s.state, s.board, s.monster, ctx, []);
+  assert.equal(s.monster.pos, s.g.index(5, 5), 'the Werewolf (not weak to Iron) still can’t vanish out of it');
+  assert.equal(toughnessOf(s.monster), 0, 'still nailed after its first turn');
+  s.monster.intents = [];
+  executeIntent(s.state, s.board, s.monster, ctx, []);
+  assert.equal(toughnessOf(s.monster), 4, 'free after its second');
+});

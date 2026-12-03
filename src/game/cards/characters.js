@@ -4,7 +4,8 @@
 // grow large: add an entry here (an id, a name, a grade per stat) and the browser picks it up. `model` is
 // the id of their figure in public/models/manifest.json (investigators), when they have one.
 //
-// The first four (the ones with models) were dealt random grades with C at the top and D on average.
+// The first four (the ones with models) were dealt random grades with C at the top and D on average; their Faith
+// (added 2026-12-03) keeps each one's Power Level at D.
 
 export const GRADES = ['E', 'D', 'C', 'B', 'A', 'S', 'SS'];   // worst to best
 export const GRADE_COLOURS = {
@@ -19,17 +20,21 @@ export const STATS = [
   { id: 'engineering', label: 'Engineering', icon: '⚙' },
   { id: 'sleuthing', label: 'Sleuthing', icon: '🔍' },
   { id: 'speed', label: 'Speed', icon: '➶' },
+  // Faith (designer, 2026-12-03): the badge on Rites, the sacred skills (matching dice), and the minimum grade
+  // on the Ninth Nail's Fix. A character saved before Faith existed is D in it (rules.js migrateState).
+  { id: 'faith', label: 'Faith', icon: '✝' },
 ];
+export const FAITH_DEFAULT = 'D';
 
 export const CHARACTERS = [
   { id: 'mikey', name: 'Mikey', model: 'mikey',
-    stats: { fighting: 'C', marksmanship: 'D', arcane: 'E', alchemy: 'D', engineering: 'E', sleuthing: 'D', speed: 'C' } },
+    stats: { fighting: 'C', marksmanship: 'D', arcane: 'E', alchemy: 'D', engineering: 'E', sleuthing: 'D', speed: 'C', faith: 'E' } },
   { id: 'dylan', name: 'Dylan', model: 'dylan',
-    stats: { fighting: 'D', marksmanship: 'C', arcane: 'E', alchemy: 'D', engineering: 'C', sleuthing: 'D', speed: 'E' } },
+    stats: { fighting: 'D', marksmanship: 'C', arcane: 'E', alchemy: 'D', engineering: 'C', sleuthing: 'D', speed: 'E', faith: 'D' } },
   { id: 'monica', name: 'Monica', model: 'monica',
-    stats: { fighting: 'E', marksmanship: 'D', arcane: 'C', alchemy: 'D', engineering: 'E', sleuthing: 'C', speed: 'D' } },
+    stats: { fighting: 'E', marksmanship: 'D', arcane: 'C', alchemy: 'D', engineering: 'E', sleuthing: 'C', speed: 'D', faith: 'D' } },
   { id: 'susan', name: 'Susan', model: 'susan',
-    stats: { fighting: 'D', marksmanship: 'E', arcane: 'D', alchemy: 'C', engineering: 'D', sleuthing: 'D', speed: 'E' } },
+    stats: { fighting: 'D', marksmanship: 'E', arcane: 'D', alchemy: 'C', engineering: 'D', sleuthing: 'D', speed: 'E', faith: 'C' } },
 ];
 
 // What a grade does in play (docs/STATS_AND_CARDS_SPEC.md §2): B is the game as it always played; each

@@ -6,7 +6,7 @@ import { CHARACTERS, STATS, GRADES, gradeValue, overallGrade } from '../src/game
 const manifest = JSON.parse(readFileSync(new URL('../public/models/manifest.json', import.meta.url), 'utf8'));
 
 test('every character has a known grade in every stat, and a unique id', () => {
-  assert.deepEqual(STATS.map((s) => s.label), ['Fighting', 'Marksmanship', 'Arcane', 'Alchemy', 'Engineering', 'Sleuthing', 'Speed']);
+  assert.deepEqual(STATS.map((s) => s.label), ['Fighting', 'Marksmanship', 'Arcane', 'Alchemy', 'Engineering', 'Sleuthing', 'Speed', 'Faith']);
   assert.deepEqual(GRADES, ['E', 'D', 'C', 'B', 'A', 'S', 'SS']);
   assert.equal(new Set(CHARACTERS.map((c) => c.id)).size, CHARACTERS.length);
   for (const c of CHARACTERS) {

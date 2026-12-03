@@ -7,7 +7,7 @@
 //
 //   ★ D+ (8–10 points)  ★★ C+ (14–17)  ★★★ B+ (21–24)  ★★★★ A+ (28–31), now and then S+ (35–38)  ★★★★★ SS (39–42)
 //
-// A ★ survivor is a step above the starters (D, 6–7 points) without being far ahead of them: the aim is a team
+// A ★ survivor is a step above the starters (D, 7–8 points) without being far ahead of them: the aim is a team
 // that can take on ★★ monsters. "+": the rating with variance upwards only, never reaching the next rating (a
 // rating is the Power score ÷ 7, rounded: cards/characters.js powerLevel). Grades are dealt one point at a time to random
 // stats (E 0 … SS 6), twice as likely to land on the template's leaning stats (a civilian's leaning is
@@ -89,12 +89,12 @@ export function starRating(stars, r = Math.random) {
   return n === 4 && r() < RARE_S_CHANCE ? 'S' : STAR_RATING[n];
 }
 // The Power score a rating's survivors are dealt from: from the rating's middle up to its top (D: above the
-// starters' 6–7, so 8–10).
+// starters' 7–8, so 9–11).
 export function scoreRange(rating) {
   const g = GRADES.indexOf(rating);
-  const max = STATS.length * (GRADES.length - 1);                       // 42: SS in everything
+  const max = STATS.length * (GRADES.length - 1);                       // 48: SS in everything
   if (g >= GRADES.length - 1) return [max - 3, max];
-  if (g === 1) return [8, 10];                                          // D: a step above the starters
+  if (g === 1) return [9, 11];                                          // D: a step above the starters (7–8)
   return [STATS.length * g, Math.min(max, STATS.length * g + 3)];
 }
 

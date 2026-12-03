@@ -45,7 +45,7 @@ export const EQUIPMENT_CARDS = [
   { id: 'witch-hunters-sword', name: 'Witch Hunter’s Sword', rarity: 'legendary', abilities: [
     A('close', 'holy', 'Smite', 1, '4+', 'Deal 🎲 damage', HIT('die')),
     A('mid', 'crystal', 'Bind', 2, '4, 6', 'Reduce target’s movement by 8 this turn', { target: 'monster', moveDown: 8 }),
-    A('mid', 'holy', 'Bless', 2, '1, 6', 'Double target’s attack this turn; it ignores toughness', { target: 'ally', doubleAttack: true, pierce: true }),
+    A('mid', 'holy', 'Bless', 2, 'pair 5+', 'Double target’s attack this turn; it ignores toughness', { target: 'ally', doubleAttack: true, pierce: true }),
   ] },
   { id: 'rock-salt-shotgun', name: 'Rock Salt Shotgun', abilities: [
     A('close', 'salt', 'Salt Shot', 2, '12', 'Deal 6 damage and Blind (its next attack rolls 1)', HIT(6, { blind: true }), 'reload'),
@@ -53,11 +53,11 @@ export const EQUIPMENT_CARDS = [
   ] },
   { id: 'heavy-silver-crucifix', name: 'Heavy Silver Crucifix', abilities: [
     A('close', 'holy', 'Smite', 1, '4+', 'Deal 🎲 damage', HIT('die')),
-    A('close', 'silver', 'Seal', 2, '1, 2', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true }),
+    A('close', 'silver', 'Seal', 2, 'pair 2-', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true }),
   ] },
   { id: 'cursebreaker-dagger', name: 'Cursebreaker Dagger', rarity: 'legendary', abilities: [
     A('close', 'silver', 'Pierce', 1, '2-3', 'Deal 5 damage', HIT(5)),
-    A('close', 'silver', 'Seal', 2, '1, 2', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true }),
+    A('close', 'silver', 'Seal', 2, 'pair 2-', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true }),
     A('mid', 'crystal', 'Bind', 2, '4, 6', 'Reduce target’s movement by 8 this turn', { target: 'monster', moveDown: 8 }),
   ] },
   { id: 'dragons-breath-shotgun', name: 'Dragon’s Breath Shotgun', abilities: [
@@ -135,7 +135,7 @@ export const EQUIPMENT_CARDS = [
   ] },
   { id: 'singing-bowl', name: 'Singing Bowl', abilities: [
     A('self', null, 'Pacifying Song', 1, '1,2', 'Change this 🎲 to 6 and set as bonus Mental defense this turn', { target: 'self', bonusDefense: { type: 'M', v: 6 } }),
-    A('mid', null, 'Ethereal Tap', 2, '1, 2', 'Reduce Mental injury tier by 1 for self and allies', { target: 'self', healAround: { M: 1 } }),
+    A('mid', null, 'Ethereal Tap', 2, 'pair 2-', 'Reduce Mental injury tier by 1 for self and allies', { target: 'self', healAround: { M: 1 } }),
   ] },
   { id: 'ornamental-crucifix', name: 'Ornamental Crucifix', abilities: [
     A('self', null, 'Invoke', 1, '1,2', 'Change this 🎲 to 6 and set as bonus Spiritual defense this turn', { target: 'self', bonusDefense: { type: 'S', v: 6 } }),
@@ -251,6 +251,25 @@ export const EQUIPMENT_CARDS = [
   { id: 'pin-cushion-poppet', name: 'Pin-Cushion Poppet', abilities: [
     A('any', 'crystal', 'Stick a Pin', 1, '1', 'Deal 2 damage, ignoring toughness, wherever the monster is.', HIT(2, { ignoreToughness: true })),
   ] },
+  // Sacred weapons (designer, 2026-12-03). Their big skills are Rites: matching dice ('pair', 'pair 5+', 'triple';
+  // cards/requirements.js), badged with Faith. Rites are any faith or ritual skill, of any element (Bless, Seal
+  // and Ethereal Tap became Rites at the same odds: a double 5 or 6, a double 1 or 2).
+  { id: 'bone-rosary', name: 'Bone Rosary', rarity: 'rare', abilities: [
+    A('close', 'holy', 'Decade', 2, 'pair', 'Deal the pair’s face × 2 damage', HIT('face', { faceX: 2 })),
+  ] },
+  { id: 'aspergillum', name: 'Aspergillum', rarity: 'rare', abilities: [
+    A('mid', 'holy', 'Sprinkle', 2, 'pair', 'Deal 3 damage, ignoring toughness; a weakness to Holy counts it twice', HIT(3, { ignoreToughness: true, weakHits: 2 })),
+  ] },
+  { id: 'swinging-censer', name: 'Swinging Censer', rarity: 'rare', abilities: [
+    A('close', 'holy', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
+    A('close', 'holy', 'Incense', 2, 'pair', 'Deal the pair’s face in damage to every monster within Close', HIT('face', { sweep: true })),
+  ] },
+  // Legendary: the mundane Pierce, and the Fix (Faith C or better).
+  { id: 'ninth-nail', name: 'The Ninth Nail', rarity: 'legendary', abilities: [
+    A('close', 'iron', 'Pierce', 1, '2-3', 'Deal 5 damage', HIT(5)),
+    { ...A('close', 'iron', 'Fix', 2, 'pair 5+', 'Nail the monster where it stands for 2 monster turns: its toughness is 0, and no teleport frees it', { target: 'monster', nail: 2 }),
+      minGrade: { stat: 'faith', grade: 'C' } },
+  ] },
   // Traps (designer, 2026-12-03: moved from the Event deck): set at will on your space or one next to you; the card
   // becomes the trap (breaks). They only affect monsters (eventPlay.js monsterEnters). The ability's kind is the trap's
   // element: a trapped monster that teleports leaves it unless weak to it (monsterTurn.js trapHolds).
@@ -311,6 +330,9 @@ export const STAT_OF = {
   Sear: ST('fighting', 1, 'dmg'),
   Hurl: ST('marksmanship', 1, 'dmg'),
   'Stick a Pin': ST('arcane', 1, 'dmg'),
+  Decade: ST('faith', 1, 'dmg'),
+  Sprinkle: ST('faith', 1, 'dmg'),
+  Incense: ST('faith', 1, 'dmg'),
   Rip: ST('fighting', 1, 'dmg'),
   'Reel In': ST('marksmanship', 1, 'dmg'),
 };
@@ -323,10 +345,10 @@ for (const c of EQUIPMENT_CARDS) for (const a of c.abilities) if (STAT_OF[a.name
 export const SKILL_TEXT = {
   Smite: 'Deal {N} damage.',
   Bind: 'The monster moves {N} fewer spaces this turn.',
-  Bless: 'A teammate’s attacks deal double damage this turn and ignore toughness.',
+  Bless: 'A Rite: a teammate’s attacks deal double damage this turn and ignore toughness.',
   'Salt Shot': 'Deal {N} damage. Its next attack rolls a 1.',
   Bludgeon: 'Deal {N} damage.',
-  Seal: 'Halve the monster’s attack damage this turn, rounding down.',
+  Seal: 'A Rite: halve the monster’s attack damage this turn, rounding down.',
   Pierce: 'Deal {N} damage.',
   'Incendiary Shot': 'Deal {N} damage. Ignores toughness.',
   'Stock Strike': 'The next attack on the monster this turn deals {N} more damage.',
@@ -349,7 +371,7 @@ export const SKILL_TEXT = {
   Shatter: 'Deal {N} damage.',
   Blind: 'This turn, the monster’s damage dice count as 3 at most.',
   'Pacifying Song': 'Turn this die into a 6 and add it to your Mental defense this turn.',
-  'Ethereal Tap': 'You and teammates within Mid range heal 1 Mental tier.',
+  'Ethereal Tap': 'A Rite: you and teammates within Mid range heal 1 Mental tier.',
   Invoke: 'Turn this die into a 6 and add it to your Spiritual defense this turn.',
   Attach: 'A Demon’s toughness drops to 0 this turn.',
   'Dress Wound': 'Heal every Physical tier: yours, or a teammate’s in your space.',
@@ -382,6 +404,10 @@ export const SKILL_TEXT = {
   Sear: 'Deal {N} damage, ignoring toughness.',
   Swing: 'Deal {N} damage, plus 1. If you swing a 1, it snaps.',
   'Stick a Pin': 'Deal {N} damage, ignoring toughness, wherever the monster is on the map.',
+  Decade: 'A Rite: deal {N} damage (the pair’s face, doubled).',
+  Sprinkle: 'A Rite: deal {N} damage, ignoring toughness. A monster weak to Holy takes two weakness hits.',
+  Incense: 'A Rite: deal {N} damage (the pair’s face) to every monster within Close, clones included.',
+  Fix: 'A Rite: the monster can’t move for its next 2 turns and its toughness is 0 until then. A teleport can’t pull it free. Needs Faith C.',
   'Knock Knock': 'Deal {N} damage, plus 2 for every injury tier you have (all tracks). At Death’s Door it ignores toughness.',
   Rip: 'Deal {N} damage. Then it stalls: Pull-start it with one die, 5 or more.',
   'Reel In': 'Deal {N} damage. Pull the monster up to 2 spaces toward you (not a ghost, and not through a shut door).',

@@ -171,7 +171,8 @@ export function pullMonster(state, board, monster, to, n, ctx, events) {
 // an element it is weak to (monster.trap: { id, element }, set when the trap catches it; cards/events.js element).
 // Choke's hold (this turn) isn't a trap: it stops teleports as it always has.
 export const inTrap = (monster) => !!monster.trap && ((monster.immobileRounds ?? 0) > 0 || !!monster.mods?.trapHeld);
-export const trapHolds = (state, monster) => !!monster.trap?.element && isWeakTo(state, monster, monster.trap.element);
+// The Ninth Nail (trap.fast) holds whatever it fixes.
+export const trapHolds = (state, monster) => !!monster.trap?.fast || (!!monster.trap?.element && isWeakTo(state, monster, monster.trap.element));
 function leaveTrap(state, monster, card, ctx, how) {
   ctx.log(state, `The ${card.name} ${how} out of the trap.`);
   delete monster.trap;

@@ -10,6 +10,8 @@ export const KEYWORDS = [
   { term: 'Anywhere', text: 'A range: any monster on the map, next to you or across town (the Pin-Cushion Poppet). Fog doesn’t hide it.' },
   { term: 'Pull-start', text: 'The Chainsaw’s Reload: after a Rip it stalls; one die [5+] starts it for your next turn, a 6 at once.' },
   { term: 'Reel In', text: 'The Harpoon Gun drags the monster up to 2 spaces toward you, the way it could walk (no shut door, no salt, never onto anyone), stopping beside you; a trap on the way catches it. Not a ghost, the Barghest, the Adze’s Nest, a Banshee up on a roof, or a monster held fast.' },
+  { term: 'Rite', text: 'A sacred or ritual skill, of any element: the dice must match. [pair]: two dice showing the same face; [pair 5+]: a double 5 or 6; [pair 2-]: a double 1 or 2; [triple]: three of a kind. Rites with a number are badged with Faith.' },
+  { term: 'Fix', text: 'The Ninth Nail’s Rite (Faith C or better): the monster can’t move for its next 2 turns, its toughness is 0 until then, and no teleport pulls it free.' },
   { term: 'Traps and teleports', text: 'A trap catches a monster that teleports like any other. A teleporting skill (Swoop, Perch, Shadow Trap, Curseblood Ritual, Infatuation, Illusory Allies) takes it out of the trap, unless it is weak to the trap’s element (Rusty Bear Trap: Iron; Consecrated Ash: Holy).' },
   { term: '1️⃣ Once', text: 'One use, until something refreshes it.' },
   { term: '🔗 Breaks', text: 'The card is discarded after this skill is used: out of ammo, snapped, spent.' },

@@ -12,6 +12,9 @@
 //   '2, 5+'       two dice: one shows 2, the other 5 or more (one condition per die, any order)
 //   '4, 6'        (as many values as dice, 2 or more) one die each: a 4 and a 6, any order (spells)
 //   'Any'         any value
+//   'pair'        Rites (sacred skills, designer 2026-12-03): two dice showing the same face
+//   'pair 5+'     a pair whose face is 5 or more (a double 5 or double 6); 'pair 2-': a double 1 or double 2
+//   'triple'      three dice showing the same face (also 'triple 4+' …)
 //   '2x Target’s' total at least twice the target's die (the monster's current die)
 //   null          no dice needed
 //
@@ -21,6 +24,8 @@ export function checkRequirement(req, values, { targetDie = null } = {}) {
   const r = String(req).trim();
   const total = values.reduce((a, b) => a + b, 0);
   if (/^any$/i.test(r)) return values.length > 0;
+  const rite = riteOf(r);
+  if (rite) return values.length === rite.n && values.every((v) => v === values[0]) && (!rite.cond || single(rite.cond, values[0]));
   if (/^2x target/i.test(r)) return targetDie !== null && total >= 2 * targetDie;
   // One condition per die ('2, 5+', or a spell's exact faces '4, 6' / '1, 3, 5'
   // when there are as many as the dice): match them in any order.
@@ -37,6 +42,12 @@ export function checkRequirement(req, values, { targetDie = null } = {}) {
   const range = /^(\d+)\s*-\s*(\d+)$/.exec(r);
   if (range) return values.length > 0 && total >= Number(range[1]) && total <= Number(range[2]);
   return single(r, total);
+}
+
+// A Rite's requirement: { n: 2 | 3, cond: '5+' | '2-' | '3' | null }, or null if it isn't one.
+export function riteOf(req) {
+  const m = /^(pair|triple)(?:\s+(\d+\s*[+\-]?))?$/i.exec(String(req ?? '').trim());
+  return m ? { n: m[1].toLowerCase() === 'pair' ? 2 : 3, cond: m[2]?.replace(/\s/g, '') ?? null } : null;
 }
 
 // One condition against one number: '4+', '11-', '7'.
@@ -65,6 +76,13 @@ export function requirementWords(req, dice = 1) {
     return m[2] === '+' ? `${m[1]} or more` : m[2] === '-' ? `${m[1]} or less` : m[1];
   };
   if (/^any$/i.test(r)) return 'any';
+  const rite = riteOf(r);
+  if (rite) {
+    const what = rite.n === 2 ? 'a pair' : 'three of a kind';
+    if (!rite.cond) return what;
+    const m = /^(\d+)([+\-])?$/.exec(rite.cond);
+    return m[2] === '+' ? `${what} of ${m[1]}s or higher` : m[2] === '-' ? `${what} of ${m[1]}s or lower` : `${what} of ${m[1]}s`;
+  }
   if (/^2x target/i.test(r)) return total('twice its die');
   const parts = r.split(',').map((p) => p.trim());
   if (r.includes(',') && (parts.some((p) => /[+\-]$/.test(p)) || (many && parts.length === dice))) {

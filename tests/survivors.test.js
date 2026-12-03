@@ -23,12 +23,12 @@ test('thirty templates, each a roster model in the manifest; ranks and leanings 
 
 test('stars → rating, from the rating up but never to the next ("+"); ★ just above the starters', () => {
   assert.deepEqual(STAR_RATING, { 1: 'D', 2: 'C', 3: 'B', 4: 'A', 5: 'SS' });
-  assert.deepEqual(scoreRange('A'), [28, 31]);
-  assert.deepEqual(scoreRange('S'), [35, 38]);
-  assert.deepEqual(scoreRange('D'), [8, 10]);                     // above the starters (6–7)
-  assert.deepEqual(scoreRange('C'), [14, 17]);
-  assert.deepEqual(scoreRange('B'), [21, 24]);
-  assert.deepEqual(scoreRange('SS'), [39, 42]);
+  assert.deepEqual(scoreRange('A'), [32, 35]);
+  assert.deepEqual(scoreRange('S'), [40, 43]);
+  assert.deepEqual(scoreRange('D'), [9, 11]);                     // above the starters (7–8)
+  assert.deepEqual(scoreRange('C'), [16, 19]);
+  assert.deepEqual(scoreRange('B'), [24, 27]);
+  assert.deepEqual(scoreRange('SS'), [45, 48]);
   let rareS = 0;
   for (let stars = 1; stars <= 5; stars++) {
     const [lo, hi] = scoreRange(STAR_RATING[stars]);

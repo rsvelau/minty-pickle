@@ -21,6 +21,7 @@ export const STAT_STYLE = {
   alchemy: { colour: '#3d7f4a', icon: '<path d="M9 3.5h6M10.2 3.5v5.8L5.4 17.6a2 2 0 0 0 1.7 2.9h9.8a2 2 0 0 0 1.7-2.9l-4.8-8.3V3.5"/><path d="M7.6 14.5h8.8"/>' },
   engineering: { colour: '#a85a1a', icon: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.6M12 17.9v2.6M3.5 12h2.6M17.9 12h2.6M6 6l1.8 1.8M16.2 16.2L18 18M6 18l1.8-1.8M16.2 7.8L18 6"/>' },
   sleuthing: { colour: '#1d6f75', icon: '<circle cx="10.2" cy="10.2" r="5.6"/><path d="M14.4 14.4l5.6 5.6"/>' },
+  faith: { colour: '#c79a1e', icon: '<path d="M12 2.8v18.4M6.4 8.2h11.2"/><path d="M8.6 20.6h6.8"/>' },
   speed: { colour: '#8a6d12', icon: '<path d="M13.5 3L5.5 13.6h5.8L10 21l8.5-11.2h-6z"/>' },
 };
 const statLabel = (id) => STATS.find((s) => s.id === id)?.label ?? id;
@@ -67,8 +68,9 @@ export function skillNumber(a, holder = null) {
   const st = a.stat;
   if (!st) return null;
   const printed = a.fx?.[st.on];
-  const dieWord = printed === 'sum' ? '🎲 total' : '🎲';
-  const isDie = printed === 'die' || printed === 'sum';
+  const dieWord = printed === 'sum' ? '🎲 total' : printed === 'face' ? `🎲${a.fx.faceX > 1 ? `×${a.fx.faceX}` : ''}` : '🎲';
+  const isDie = printed === 'die' || printed === 'sum' || printed === 'face';
+  const dieName = printed === 'sum' ? 'dice total' : printed === 'face' ? `pair’s face${a.fx.faceX > 1 ? ` × ${a.fx.faceX}` : ''}` : 'die';
   if (!holder?.state || !holder.pl) {
     return { value: isDie ? null : printed, html: `<b class="sk-n">${isDie ? dieWord : printed}</b>${statBadges(st)}` };
   }
@@ -78,7 +80,7 @@ export function skillNumber(a, holder = null) {
   const who = `${s.label} ${s.grade}${st.n > 1 ? ` × ${st.n}` : ''}`;
   if (isDie) {
     const shown = s.shift ? `${dieWord}${s.shift < 0 ? '−' : '+'}${Math.abs(s.shift)}` : dieWord;
-    const working = s.shift ? `your ${printed === 'sum' ? 'dice total' : 'die'} ${sign(s.shift)} (${who}), at least 1` : `your ${printed === 'sum' ? 'dice total' : 'die'} (${who}: as printed)`;
+    const working = s.shift ? `your ${dieName} ${sign(s.shift)} (${who}), at least 1` : `your ${dieName} (${who}: as printed)`;
     return { value: null, html: `<button type="button" class="sk-n tap${s.shift < 0 ? ' lower' : s.shift > 0 ? ' higher' : ''}" data-working="${esc(working)}">${shown}</button>${statBadges(st)}` };
   }
   const final = fx[st.on];

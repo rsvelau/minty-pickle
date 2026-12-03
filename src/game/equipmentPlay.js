@@ -61,12 +61,12 @@ export function gradeBlocks(state, pl, ability) {
   return `${ability.name} needs ${label} ${need.grade} or better (${pl.name} is ${has})`;
 }
 // The skill's fx with its badged number at this player's value. A number is replaced (`working` says
-// how); 'die' / 'sum' damage keeps its word and carries `dmgShift`, applied once the dice are known.
+// how); 'die' / 'sum' / 'face' damage keeps its word and carries `dmgShift`, applied once the dice are known.
 export function scaledFx(fx, ability, pl, state) {
   const s = statShift(state, pl, ability);
   if (!fx || !s || !s.shift) return fx;
   const v = fx[s.on];
-  if (s.on === 'dmg' && (v === 'die' || v === 'sum')) return { ...fx, dmgShift: s.shift, working: s };
+  if (s.on === 'dmg' && (v === 'die' || v === 'sum' || v === 'face')) return { ...fx, dmgShift: s.shift, working: s };
   if (typeof v !== 'number') return fx;
   return { ...fx, [s.on]: badged(v, s.mod, s.n), working: { ...s, printed: v } };
 }
@@ -76,7 +76,9 @@ export function workingText(w, printed, final) {
 }
 // A damage skill's damage before anything else touches it: the dice or the number, then the stat.
 function baseDamage(fx, values) {
-  const raw = fx.dmg === 'die' ? values[0] ?? 0 : fx.dmg === 'sum' ? values.reduce((x, y) => x + y, 0) : fx.dmg;
+  // 'face' (Rites): the matching dice's face, × faceX (the Bone Rosary: × 2).
+  const raw = fx.dmg === 'die' ? values[0] ?? 0 : fx.dmg === 'sum' ? values.reduce((x, y) => x + y, 0)
+    : fx.dmg === 'face' ? (values[0] ?? 0) * (fx.faceX ?? 1) : fx.dmg;
   const dmg = (fx.dmgShift ? Math.max(1, raw + fx.dmgShift) : raw) + (fx.dmgPlus ?? 0);   // (Swing: +1)
   const printed = fx.dmgShift ? raw : fx.working?.on === 'dmg' ? fx.working.printed : null;
   return { dmg, working: printed !== null && fx.working ? workingText(fx.working, printed, dmg) : null };
@@ -97,9 +99,12 @@ export function armMonster(monster) {
   monster.mods = {};
 }
 
+// The Ninth Nail's Fix: held fast (monster.trap { fast: true }) with no toughness while it lasts.
+export const nailed = (monster) => !!monster.trap?.fast && ((monster.immobileRounds ?? 0) > 0 || !!monster.mods?.trapHeld);
+
 // Effective toughness right now.
 export function toughnessOf(monster) {
-  if (monster.mods?.toughZero) return 0;
+  if (monster.mods?.toughZero || nailed(monster)) return 0;
   if (monster.tough === null || monster.tough === undefined) return Infinity;
   return Math.max(0, monster.tough - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0));
 }
@@ -234,7 +239,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (fx.target === 'monster') {
     const options = targetsFor(state, board, pl, a);
     const pick = options.find((o) => (o.monster !== undefined && o.monster === action.target?.monster) || (o.swarm !== undefined && o.swarm === action.target?.swarm))
-      ?? (options.length === 1 ? options[0] : null);
+      ?? (options.length === 1 || (fx.sweep && options.some((o) => o.monster !== undefined)) ? options.find((o) => o.monster !== undefined) ?? options[0] : null);
     if (!pick) return options.length ? 'choose a target' : 'no monster in range';
     if (pick.swarm !== undefined) swarm = state.swarms.find((sw) => sw.id === pick.swarm);
     else monster = state.monsters.find((m) => m.id === pick.monster);
@@ -287,40 +292,54 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   const who = pl.name;
   const parts = [];
   const kind = a.kind ? DAMAGE_KINDS[a.kind] : null;
-  // A Lesser Rakshasa's clone: struck, it vanishes (rakshasa.js).
-  if (monster && isIllusion(state, monster)) {
-    dispelIllusion(state, monster, ctx, events);
-    parts.push(`the ${MONSTER_BY_ID[monster.kind].name} vanishes: an illusion`);
-    monster = null;
-  }
-  if (monster) {
-    const mcard = MONSTER_BY_ID[monster.kind];
-    if (a.kind && mcard.immune.includes(a.kind)) {
-      parts.push(`the ${mcard.name} is immune to ${kind.label}: nothing happens`);
-    } else {
-      monster.mods ??= {};
-      // Effects before damage.
-      if (fx.toughDown) { monster.mods.toughDown = (monster.mods.toughDown ?? 0) + fx.toughDown; parts.push(`toughness −${fx.toughDown} this turn`); }
-      if (fx.demonToughnessZero) {
-        if (mcard.traits.includes('Demon')) { monster.mods.toughZero = true; parts.push('toughness 0 this turn'); } else parts.push(`no effect: the ${mcard.name} is not a Demon`);
-      }
-      if (fx.dmg !== undefined) parts.push(damageMonster(state, monster, mcard, fx, a, values, pl));
-      if (fx.moveDown) { monster.mods.moveDown = (monster.mods.moveDown ?? 0) + fx.moveDown; parts.push(`movement −${fx.moveDown} this turn`); }
-      if (fx.immobile) { monster.mods.immobile = true; parts.push('immobilized this turn'); }
-      if (fx.halve) { monster.mods.halve = true; parts.push('its attack damage is halved this turn'); }
-      if (fx.blind) { monster.mods.blind = true; parts.push('Blind: its next attack rolls 1'); }
-      if (fx.capDie) { monster.mods.capDie = fx.capDie; parts.push(`its damage dice above ${fx.capDie} count as ${fx.capDie} this turn`); }
-      if (fx.bonusNext) { monster.mods.bonusNext = (monster.mods.bonusNext ?? 0) + fx.bonusNext; parts.push(`the next attack on it deals ${fx.bonusNext} more`); }
-      // A weakness element counts up its weakness track.
-      if (isWeakTo(state, monster, a.kind)) parts.push(...weaknessHit(state, board, monster, mcard, ctx, events, later, a.kind));
-      checkDefeat(state, board, monster, mcard, ctx, events);
-      // Harpoon Gun: reel it in (monsterTurn.js pullMonster), if it's still there and can be pulled.
-      if (fx.pull && state.monsters.includes(monster)) {
-        const no = pullBlocked(state, monster);
-        if (no) parts.push(`it can't be pulled: ${no}`);
-        else {
-          const got = pullMonster(state, board, monster, pl.pos, fx.pull, ctx, events);
-          parts.push(got ? `it is dragged ${got} space${got === 1 ? '' : 's'} toward ${pl.name}` : 'the line goes taut, but it can’t be dragged any closer');
+  // Incense (the Swinging Censer): every monster in reach, clones included, not just the one chosen.
+  const struck = fx.sweep && monster
+    ? targetsFor(state, board, pl, a).filter((o) => o.monster !== undefined).map((o) => state.monsters.find((m) => m.id === o.monster))
+    : [monster];
+  for (const target of struck) {
+    if (!state.monsters.includes(target)) continue;
+    monster = target;
+    // A Lesser Rakshasa's clone: struck, it vanishes (rakshasa.js).
+    if (monster && isIllusion(state, monster)) {
+      dispelIllusion(state, monster, ctx, events);
+      parts.push(`the ${MONSTER_BY_ID[monster.kind].name} vanishes: an illusion`);
+      monster = null;
+    }
+    if (monster) {
+      const mcard = MONSTER_BY_ID[monster.kind];
+      if (a.kind && mcard.immune.includes(a.kind)) {
+        parts.push(`the ${mcard.name} is immune to ${kind.label}: nothing happens`);
+      } else {
+        monster.mods ??= {};
+        // Effects before damage.
+        if (fx.toughDown) { monster.mods.toughDown = (monster.mods.toughDown ?? 0) + fx.toughDown; parts.push(`toughness −${fx.toughDown} this turn`); }
+        if (fx.demonToughnessZero) {
+          if (mcard.traits.includes('Demon')) { monster.mods.toughZero = true; parts.push('toughness 0 this turn'); } else parts.push(`no effect: the ${mcard.name} is not a Demon`);
+        }
+        if (fx.dmg !== undefined) parts.push(damageMonster(state, monster, mcard, fx, a, values, pl));
+        if (fx.moveDown) { monster.mods.moveDown = (monster.mods.moveDown ?? 0) + fx.moveDown; parts.push(`movement −${fx.moveDown} this turn`); }
+        if (fx.immobile) { monster.mods.immobile = true; parts.push('immobilized this turn'); }
+        if (fx.halve) { monster.mods.halve = true; parts.push('its attack damage is halved this turn'); }
+        if (fx.blind) { monster.mods.blind = true; parts.push('Blind: its next attack rolls 1'); }
+        if (fx.capDie) { monster.mods.capDie = fx.capDie; parts.push(`its damage dice above ${fx.capDie} count as ${fx.capDie} this turn`); }
+        if (fx.bonusNext) { monster.mods.bonusNext = (monster.mods.bonusNext ?? 0) + fx.bonusNext; parts.push(`the next attack on it deals ${fx.bonusNext} more`); }
+        if (fx.nail) {
+          // The Ninth Nail's Fix: held fast for `nail` monster turns, toughness 0, and no teleport frees it.
+          monster.immobileRounds = Math.max(monster.immobileRounds ?? 0, fx.nail);
+          monster.trap = { id: 'ninth-nail', element: a.kind, fast: true };
+          parts.push(`nailed in place for ${fx.nail} monster turns, its toughness 0`);
+        }
+        // A weakness element counts up its weakness track (the Aspergillum: twice).
+        if (isWeakTo(state, monster, a.kind)) for (let w = 0; w < (fx.weakHits ?? 1); w++) parts.push(...weaknessHit(state, board, monster, mcard, ctx, events, later, a.kind));
+        checkDefeat(state, board, monster, mcard, ctx, events);
+        // Harpoon Gun: reel it in (monsterTurn.js pullMonster), if it's still there and can be pulled.
+        if (fx.pull && state.monsters.includes(monster)) {
+          const no = pullBlocked(state, monster);
+          if (no) parts.push(`it can't be pulled: ${no}`);
+          else {
+            const got = pullMonster(state, board, monster, pl.pos, fx.pull, ctx, events);
+            parts.push(got ? `it is dragged ${got} space${got === 1 ? '' : 's'} toward ${pl.name}` : 'the line goes taut, but it can’t be dragged any closer');
+          }
         }
       }
     }

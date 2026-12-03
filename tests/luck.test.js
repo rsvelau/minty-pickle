@@ -16,7 +16,7 @@ for (const g of GRADES) CHARACTER_BY_ID[`all-${g}`] = { id: `all-${g}`, name: `A
 test('Power Level: stat points (E 0 … SS 6) set the rating; the four investigators are D, with 1 Luck', () => {
   for (const c of CHARACTERS) {
     const p = powerLevel(c);
-    assert.ok(p.score === 6 || p.score === 7, `${c.name} ${p.score}`);   // Susan 6, the others 7
+    assert.ok(p.score === 7 || p.score === 8, `${c.name} ${p.score}`);   // Mikey 7, the others 8 (with Faith)
     assert.equal(p.rating, 'D', c.name);
     assert.equal(p.luck, 1, c.name);
     assert.deepEqual(p.parts, { stats: p.score, synergies: 0, quirks: 0 });

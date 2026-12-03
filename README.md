@@ -138,13 +138,15 @@ stars fade out on the way down.
   Looking at the board, a **Game over · Results & new game** pill at the top brings the window back.
 - **Extras**: **Characters**, the **Card viewer** and the **Map editor**.
   - **Characters** (play/characterViewer.js; data in game/cards/characters.js): the collectable investigators.
-    Each has a grade in seven stats (Fighting, Marksmanship, Arcane, Alchemy, Engineering, Sleuthing, Speed),
+    Each has a grade in eight stats (Fighting, Marksmanship, Arcane, Alchemy, Engineering, Sleuthing, Speed, Faith),
     from E (worst) through D, C, B, A, S to SS (best); the overall grade is their average. Built for a long list: a
     table (a row per character, a column per stat): tap a heading to sort, set a column's Min to keep only
     those at that grade or better (filters combine), search names; the picked row shows in full with their figure
     turning on a stand (render/characterPreview.js, the game's models). Adding a character is one entry in
     the data file (`model`: their id in public/models/manifest.json, if they have a figure). Mikey, Dylan,
-    Monica and Susan have random grades with C at the top and D on average.
+    Monica and Susan have random grades with C at the top and D on average. **Faith** (2026-12-03) is the
+    eighth: the badge on Rites and the Ninth Nail's minimum grade (Mikey E, Dylan D, Monica D, Susan C; a character
+    saved before it existed is D in it).
   - **Card viewer** (play/cardViewer.js): every card in the game by deck (Equipment, Monsters, Events,
     Mindsets, Obolcraft, Evidence), as tiles; tap one to see it in full above them. Evidence cards say which
     monsters leave them.
@@ -443,6 +445,15 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   **Road Flare** (Sear, Fire, any die: 2 through toughness, breaks), **Nail-Studded 2×4** (Swing, any die: the die +1;
   **Fragile 1**: swung with a 1, it snaps). **Pin-Cushion Poppet** (Magic, range **Anywhere**: an exact 1 sticks a pin,
   2 damage through toughness wherever the monster is, Fog or not).
+  **Dice families**: Precision (low rolls, fixed damage), Strength (high rolls, the die), Spells (Magic: exact faces,
+  [4, 6]), **Rites** (sacred or ritual skills of any element: matching dice, [pair], [pair 5+], [pair 2-], [triple];
+  `requirements.js` riteOf; badged with Faith), Recipes (Alchemy: runs, to come) and Engineering's Counterweight and
+  Blueprint (to come). Bless ([pair 5+]), Seal and Ethereal Tap ([pair 2-]) are Rites now, at their old odds.
+  **Sacred weapons (2026-12-03)**: **Bone Rosary** (Rare; Decade, Holy, a pair: the face × 2), **Aspergillum** (Rare;
+  Sprinkle, Holy, Mid, a pair: 3 through toughness, and a monster weak to Holy takes 2 weakness hits), **Swinging
+  Censer** (Rare; Bludgeon, Holy; Incense, a pair: the face to every monster within Close, clones included) and
+  **The Ninth Nail** (Legendary; Pierce, Iron; **Fix**, Faith C+, a pair of 5s or 6s: the monster can't move for its
+  next 2 turns, its toughness is 0 until then, and no teleport frees it).
   **Traps are Equipment** now (out of the Event deck): Coil of Razor Wire, Rusty Bear Trap (Iron), Deadfall Trap,
   Bonfire (Fire) and Summoning Circle (Magic, a 1 and a 6) are set on your space or one next to you; the card
   becomes the trap. The expert bot sets one beside itself, toward a monster it would catch within 6 spaces.

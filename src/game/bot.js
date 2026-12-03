@@ -32,8 +32,8 @@ import { toughnessOf, targetsFor, discardOptions, scaledFx } from './equipmentPl
 import { characterOf, luckLeft } from './stats.js';
 import { bestStats } from './cards/characters.js';
 import { markerKnown, sightOn } from './sight.js';
-import { wouldHit } from './monsterTurn.js';
-import { checkRequirement } from './cards/requirements.js';
+import { wouldHit, inTrap } from './monsterTurn.js';
+import { checkRequirement, riteOf } from './cards/requirements.js';
 
 // --- the bot ------------------------------------------------------------------------
 // Event cards that cost the expert bots most when drawn (2026-12-03: 3,000 games, starters and all-C, all monsters;
@@ -126,6 +126,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const shift = fx.dmgShift ?? 0;
     if (fx.dmg === 'die') return Math.max(1, (vals ? vals[0] ?? 0 : 3.5) + shift) + (fx.dmgPlus ?? 0);
     if (fx.dmg === 'sum') return Math.max(1, (vals ? vals.reduce((x, y) => x + y, 0) : 3.5 * a.dice) + shift);
+    if (fx.dmg === 'face') return Math.max(1, (vals ? vals[0] ?? 0 : 3.5) * (fx.faceX ?? 1) + shift);
     return typeof fx.dmg === 'number' ? fx.dmg : 0;
   };
   // An Equipment card's worth as a weapon in `pl`'s hands: against the monster if it's out, else its best
@@ -172,6 +173,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const m = /^(\d+)([+\-])$/.exec(r);
       if (m) n += m[2] === '-' ? (v <= Math.floor(+m[1] / a.dice) ? 1 : 0) : (v >= Math.ceil(+m[1] / a.dice) ? 1 : 0);
       else if (r.includes(',') && checkRequirement(r.split(',')[0].trim(), [v], {})) n++;   // a spell's face
+      else if (riteOf(r) && (!riteOf(r).cond || checkRequirement(riteOf(r).cond, [v], {}))) n++;   // a Rite's pair
     }
     return n;
   };
@@ -658,7 +660,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (n) return { ...e.action, die: n.i };
         continue;
       }
-      if (fx.dmg === undefined && !(fx.target === 'monster' && (fx.toughDown || fx.immobile || fx.halve || fx.blind))) continue;
+      if (fx.dmg === undefined && !(fx.target === 'monster' && (fx.toughDown || fx.immobile || fx.halve || fx.blind || fx.nail))) continue;
       const m = state.monsters.find((x) => x.id === e.action.target?.monster) ?? state.monsters[0];
       if (!m) continue;
       const mc = MONSTER_BY_ID[m.kind];
@@ -669,8 +671,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const fit = free.find((d) => checkRequirement(a.req, [d.v], { targetDie: null }));
         if (fit) action = { ...action, dice: [fit.i] };
       }
-      // The dice total (Heave, Rip): the highest free dice that meet the requirement.
-      if (fx.dmg === 'sum' && a.dice > 1) {
+      // The dice total (Heave, Rip), or a Rite's pair: the highest free dice that meet the requirement.
+      if ((fx.dmg === 'sum' || fx.dmg === 'face') && a.dice > 1) {
         const free = state.pool.map((d, i) => ({ ...d, i })).filter((d) => !d.spent && !state.slots.includes(d.i) && !state.defSlots.includes(d.i));
         const pick = (k, from = 0) => (k === 0 ? [[]] : free.slice(from).flatMap((d, j) => pick(k - 1, from + j + 1).map((c) => [d, ...c])));
         const fit = pick(a.dice).filter((c) => checkRequirement(a.req, c.map((d) => d.v), { targetDie: null }))
@@ -690,8 +692,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (!a.kind || had.includes(a.kind)) continue;
         if (had.length >= SPLIT_AT - 1 && !(m.inside ?? []).length) continue;
       }
-      const weak = isWeakTo(state, m, a.kind) ? 4 : 0;
-      const support = fx.toughDown || fx.immobile || fx.halve || fx.blind ? 2 : 0;
+      const weak = isWeakTo(state, m, a.kind) ? 4 * (fx.weakHits ?? 1) : 0;
+      const support = fx.nail ? (m.hp !== null && !inTrap(m) ? 5 : 0) : fx.toughDown || fx.immobile || fx.halve || fx.blind ? 2 : 0;
       const score = through + weak + support - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);
       if (onlyKills && !(m.hp !== null && through >= m.hp)) continue;
       if (score > 0 && (!best || score > best.score)) best = { score, action };

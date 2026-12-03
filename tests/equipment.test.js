@@ -119,13 +119,13 @@ test('attacks wear defense down', async () => {
 });
 
 test('Long only reaches 3+; Medical Kit heals a teammate in your space; Bless doubles and ignores toughness', () => {
-  const s = setup('werewolf', { items: ['hunting-rifle', 'medical-kit', 'witch-hunters-sword', 'baseball-bat'], pool: [1, 1, 1, 1, 1, 6, 6] });
+  const s = setup('werewolf', { items: ['hunting-rifle', 'medical-kit', 'witch-hunters-sword', 'baseball-bat'], pool: [1, 1, 1, 1, 5, 5, 6] });
   assert.match(s.use(0, 0, [0, 1, 2]).error, /no monster in range/);   // adjacent: too close for Long
   s.state.players[1].pos = s.pl.pos;
   s.state.players[1].injuries = { P: 2, M: 0, S: 0 };
   assert.ok(s.use(1, 0, [3], { target: { seat: 1 } }).ok);
   assert.equal(s.state.players[1].injuries.P, 0);
-  assert.ok(s.use(2, 2, [4, 5], { target: { seat: 0 } }).ok);         // Bless [1, 6]: a 1 and a 6
+  assert.ok(s.use(2, 2, [4, 5], { target: { seat: 0 } }).ok);         // Bless [pair 5+]: a Rite, a double 5
   assert.ok(s.use(3, 0, [6]).ok);                                      // 6 doubled = 12, and Bless ignores toughness
   assert.equal(s.monster.hp, 8);
 });

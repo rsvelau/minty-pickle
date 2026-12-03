@@ -719,3 +719,39 @@ Damage-through rank in each of the four runs' top 12: Heave 3rd, 5th, 3rd, absen
 Adze): as Events they were set at once; as Equipment they wait in the deck and the bot sets them only near a monster.
 One crash found and fixed: a monster killed by a trap mid-move rose at its Lair and the rest of its turn read its
 cleared actions. 0 anomalies in 1,500 games after the fix.
+
+## Faith, Rites and sacred weapons (2026-12-03)
+
+Faith is the eighth stat (starters: Mikey E, Dylan D, Monica D, Susan C; all still D, 1 Luck). Rites (matching dice)
+replace the spell faces on Bless ([pair 5+]), Seal and Ethereal Tap ([pair 2-]) at the same odds. New: Bone Rosary,
+Aspergillum, Swinging Censer (Rare) and the Ninth Nail (Legendary). Also in this deck since the last 100-game pass:
+the five Commons and the Pin-Cushion Poppet. The starters, 4 players, expert bots, 100 games each:
+
+| Monster | Before Commons (wins) | Now (wins) |
+|---|---|---|
+| Werewolf | 2 | 1 |
+| Barghest | 82 | 85 |
+| Hellhounds | 16 | 19 |
+| Skinwalker | 16 | 33 |
+| Wendigo | | 15 |
+| Banshee | | 16 |
+| Ushi-Oni | | 11 |
+| Redcap | | 40 |
+| Poltergeist | | 47 |
+| White Lady | | 36 |
+| Strigoi | | 21 |
+| Adze | | 24 |
+| Shadow People | | 22 |
+| Shambler | | 51 |
+| Lesser Rakshasa | | 35 |
+| **All** | **396/1500 (26%)** | **456/1500 (30%)** |
+
+Damage through by skill (summed over the four groups' top 12): Heave 599, Incendiary Shot 575, Rip 534, Swinging
+Censer Bludgeon 526 (a Holy Bludgeon: Ushi-Oni and Strigoi are weak to it), Nail-Studded 2×4 Swing 523, Direct Impact
+452, Fireman's Axe Chop 425, Poppet 326, Machete Chop 277, Bone Rosary Decade 241, Skillet 215, Aspergillum 116.
+0 anomalies in 1,500 games.
+
+Notes: at the starters' Faith (E–C, −3 to −1) the face-value Rites are thin: Incense usually deals 1–3 before toughness
+(its worth is the weakness hits and clones); Sprinkle 1–2 through. Decade on a high pair (10 after Faith D) is a real
+hit. The bots never drew the Ninth Nail with a Faith C holder (Susan only) in the traced games. Maul and Chainsaw are
+back near the top of the summed table; the Nail-Studded 2×4 is strong for a Common.

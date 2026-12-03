@@ -15,7 +15,7 @@
 //
 // The board is read through a small adapter (see board.js) over GridState,
 // which is plain data too, so a server can rebuild it from the saved board.
-import { CHARACTERS, CHARACTER_BY_ID } from './cards/characters.js';
+import { CHARACTERS, CHARACTER_BY_ID, FAITH_DEFAULT } from './cards/characters.js';
 import { MARKERS, streetMask, edgeKey, cellLabel } from '../core/state.js';
 import { gameDoorOverride, doorsAround } from './doors.js';
 import { MONSTERS, spawnMonsters, monstersAct, farthestFromPlayers } from './monsters.js';
@@ -105,6 +105,8 @@ export function migrateState(state) {
   }
   // Saved before markers hid until seen (sight.js): nothing was recorded as seen, so keep showing them all.
   if (state.seenMarkers === undefined && state.markerSight === undefined) state.markerSight = false;
+  // Faith (2026-12-03): a character saved before it existed is D in it.
+  for (const c of Object.values(state.characters ?? {})) if (c?.stats && !c.stats.faith) c.stats.faith = FAITH_DEFAULT;
   state.version = v;
   return state;
 }
