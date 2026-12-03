@@ -37,25 +37,17 @@ test('Splitting Maul: Heave needs a total of 9 or more and deals the total − 3
   assert.equal(s.monster.hp, 20 - (11 - 3 - 4));
 });
 
-test('Leaky Old Chainsaw: Rip deals the total, runs 3 Rips on a tank, then Refuel and Pull-start', () => {
-  const s = setup('ushi-oni', { items: ['chainsaw'], pool: [2, 5, 6, 6, 5, 6, 4, 4, 4, 3, 3, 3, 4, 5, 6] });   // hp 30, toughness 5
-  assert.match(s.use(0, 0, [0, 1, 2]).error, /dice don't meet/);                     // a 2 stalls it
+test('Leaky Old Chainsaw: Rip needs three dice of 4 or more, deals the total, then stalls until Pull-started on a 6', () => {
+  const s = setup('werewolf', { items: ['chainsaw'], pool: [3, 5, 6, 6, 5, 6] });
+  assert.match(s.use(0, 0, [0, 1, 2]).error, /dice don't meet/);                     // a 3 stalls it
   assert.ok(s.use(0, 0, [1, 2, 3]).ok);
-  assert.equal(s.monster.hp, 30 - (17 - 5));
+  assert.equal(s.monster.hp, 20 - (17 - 4));
   const item = s.pl.inventory.equipment[0];
-  assert.equal(abilityAt(item, 0).name, 'Rip', 'fuel for 2 more: no stall');
-  s.state.turn++; assert.ok(s.use(0, 0, [6, 7, 8]).ok);
-  assert.equal(abilityAt(item, 0).name, 'Rip');
-  s.state.turn++; assert.ok(s.use(0, 0, [9, 10, 11]).ok);
-  assert.equal(abilityAt(item, 0).name, 'Refuel', 'the third Rip runs it dry');
-  s.state.turn++;
-  assert.match(s.use(0, 0, [0]).error, /dice don't meet/);                           // Refuel [4+]
-  assert.ok(s.use(0, 0, [12]).ok);
   assert.equal(abilityAt(item, 0).name, 'Pull-start');
-  assert.ok(s.use(0, 0, [14]).ok);                                                     // a 6: still only next turn
+  assert.match(s.use(0, 0, [4]).error, /dice don't meet/);                            // a 5 won't start it
+  assert.ok(s.use(0, 0, [5]).ok);                                                      // a 6 does, at once
   assert.equal(abilityAt(item, 0).name, 'Rip');
-  assert.match(s.use(0, 0, [1, 4, 5]).error, /next turn/);
-  assert.equal(requirementWords('3+, 3+, 3+', 3), 'each 3 or more');
+  assert.equal(requirementWords('4+, 4+, 4+', 3), 'each 4 or more');
 });
 
 test('Harpoon Gun: Reel In hurts and drags the monster up to 2 spaces toward you, stopping beside you', () => {

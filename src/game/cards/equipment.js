@@ -45,11 +45,13 @@ export const EQUIPMENT_CARDS = [
   // Legendary template (designer, 2026-12-03): a low-powered, broad Common skill; a situational Rare skill with a low
   // stat requirement; a unique, tide-turning Legendary skill with a very high one. A Legendary skill never ends the
   // fight on its own and never takes away the monster's ability to fight for good. Bind came off the Sword and the
-  // Dagger (it stays on the Crystal Talisman). The Sword's Legendary skill is still to be chosen.
+  // Dagger (it stays on the Crystal Talisman). The Sword's Legendary skill: Pyre (designer's pick, 2026-12-03).
   { id: 'witch-hunters-sword', name: 'Witch Hunter’s Sword', rarity: 'legendary', abilities: [
     A('close', 'holy', 'Smite', 1, '4+', 'Deal 🎲 damage', HIT('die')),
     { ...A('mid', 'holy', 'Bless', 2, 'pair 5+', 'Double target’s attack this turn; it ignores toughness', { target: 'ally', doubleAttack: true, pierce: true }),
       minGrade: { stat: 'faith', grade: 'D' } },
+    { ...A('mid', 'holy', 'Pyre', 3, 'triple', 'Until the end of next round, every attack on the monster ignores its toughness', { target: 'monster', pyre: 2 }),
+      minGrade: { stat: 'faith', grade: 'A' } },
   ] },
   { id: 'rock-salt-shotgun', name: 'Rock Salt Shotgun', abilities: [
     A('close', 'salt', 'Salt Shot', 2, '12', 'Deal 6 damage and Blind (its next attack rolls 1)', HIT(6, { blind: true }), 'reload'),
@@ -213,7 +215,7 @@ export const EQUIPMENT_CARDS = [
     A('self', null, 'Drink', 0, null, 'Double movement and ignore physical injuries this turn.', { drink: true }, 'breaks'),
   ] },
   // New weapons (designer, 2026-12-03). The Maul and the Chainsaw: Fighting's big hits, the first cards to deal
-  // the dice total ('sum'). The Chainsaw's Rip runs on fuel (below).
+  // the dice total ('sum'). The Chainsaw's Rip reloads like a gun: "Pull-start" (one die [6]: restarts it at once).
   { id: 'splitting-maul', name: 'Splitting Maul', abilities: [
     // (designer, 2026-12-03: toned down. A harder total alone didn't do it, with 4-5 dice a pair of 10 turns up most
     // turns; so after a Heave you're winded: "Catch Your Breath" readies it, one die [4+], a 6 at once. Designer,
@@ -222,12 +224,11 @@ export const EQUIPMENT_CARDS = [
     { ...A('close', null, 'Heave', 2, '9+', 'Deal the dice total − 3.', HIT('sum', { dmgPlus: -3 }), 'reload'), reloadName: 'Catch Your Breath', reloadReq: '4+' },
     A('close', null, 'Breach', 2, '2+', 'Destroy an adjacent door', { door: 'breach' }),
   ] },
-  // The Leaky Old Chainsaw (designer, 2026-12-03, later: renamed, and fuel). It runs for 3 Rips (once a turn, no
-  // stalling), then it's dry: Refuel (one die [4+]), then Pull-start (one die [5+], ready on your next turn; no quick
-  // start). Both can be done in one turn. (Before: every Rip stalled, Pull-start [6].)
+  // The Leaky Old Chainsaw (designer, 2026-12-03: renamed). Every Rip stalls it: Pull-start (one die [6]) restarts it
+  // at once. Its dice: each 4+ (was 3+). (A fuel tank of 3 Rips, then Refuel and Pull-start, was tried and reverted:
+  // three Rips in a row made it stronger.)
   { id: 'chainsaw', name: 'Leaky Old Chainsaw', abilities: [
-    { ...A('close', null, 'Rip', 3, '3+, 3+, 3+', 'Deal the dice total.', HIT('sum'), 'reload'), fuel: 3,
-      reloadSteps: [{ name: 'Refuel', req: '4+' }, { name: 'Pull-start', req: '5+', noQuick: true }] },
+    { ...A('close', null, 'Rip', 3, '4+, 4+, 4+', 'Deal the dice total.', HIT('sum'), 'reload'), reloadName: 'Pull-start', reloadReq: '6' },
   ] },
   // Harpoon Gun (fishing dock): pulls the monster toward you (equipmentPlay.js pullMonster). Only a monster that
   // walks through doorways can be pulled (not Incorporeal, not the outdoors-only Barghest), and never one whose
@@ -243,6 +244,10 @@ export const EQUIPMENT_CARDS = [
     A('close', 'iron', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
     { ...A('close', 'iron', 'Knock Knock', 1, '3+', 'Deal 🎲 +2 per injury tier you have; at Death’s Door, ignore toughness.',
       HIT('die', { perInjury: 2, deathsDoorPierce: true })), minGrade: { stat: 'fighting', grade: 'C' } },   // (Fighting C: confirmed by the designer)
+    // Legendary skill (designer's pick, 2026-12-03): Open House. This turn your Knock Knock counts every living
+    // teammate's injury tiers, not just yours.
+    { ...A('self', null, 'Open House', 1, '5+', 'This turn, Knock Knock counts the whole team’s injury tiers', { target: 'self', openHouse: true }),
+      minGrade: { stat: 'fighting', grade: 'A' } },
   ] },
   // Commons (designer, 2026-12-03): improvised weapons that do one thing, and sometimes break.
   { id: 'cast-iron-skillet', name: 'Cast-Iron Skillet', abilities: [
@@ -284,6 +289,10 @@ export const EQUIPMENT_CARDS = [
     A('close', 'iron', 'Pierce', 1, '2-3', 'Deal 5 damage', HIT(5)),
     { ...A('close', 'iron', 'Fix', 2, 'pair 5+', 'Nail the monster where it stands for 2 monster turns: its toughness is 0, and no teleport frees it', { target: 'monster', nail: 2, vsDemon: { nail: 3 } }),
       minGrade: { stat: 'faith', grade: 'C' } },
+    // Legendary skill (designer's pick, 2026-12-03): Stigmata. It bleeds 3, through toughness, at the start of each of
+    // its next 3 turns (9 in all: never the whole fight on its own).
+    { ...A('close', 'iron', 'Stigmata', 3, 'triple', 'The monster bleeds 3 damage, through toughness, at the start of each of its next 3 turns', { target: 'monster', bleed: { n: 3, dmg: 3 } }),
+      minGrade: { stat: 'faith', grade: 'A' } },
   ] },
   // Traps (designer, 2026-12-03: moved from the Event deck): set at will on your space or one next to you; the card
   // becomes the trap (breaks). They only affect monsters (eventPlay.js monsterEnters). The ability's kind is the trap's
@@ -366,6 +375,9 @@ export const SKILL_TEXT = {
   'Salt Shot': 'Deal {N} damage. Its next attack rolls a 1.',
   Bludgeon: 'Deal {N} damage.',
   Seal: 'A Rite: halve the monster’s attack damage this turn, rounding down. A Demon can’t teleport this turn either.',
+  Pyre: 'Until the end of the next round, every attack on the monster, by anyone, ignores its toughness. Needs Faith A.',
+  'Open House': 'This turn, your Knock Knock adds 2 for every injury tier on the whole team, not just yours. Needs Fighting A.',
+  Stigmata: 'The monster bleeds: at the start of each of its next 3 turns it takes 3 damage, through toughness. Needs Faith A.',
   'Break the Curse': 'Choose one of the monster’s abilities: it is broken this monster turn and the next (if it rolls it, nothing happens).',
   Pierce: 'Deal {N} damage.',
   'Incendiary Shot': 'Deal {N} damage. Ignores toughness.',
@@ -427,7 +439,7 @@ export const SKILL_TEXT = {
   Incense: 'A Rite: deal {N} damage, plus 1 (the pair’s face + 1), to every monster within Close, clones included. A Demon in the smoke loses 4 movement this turn.',
   Fix: 'A Rite: the monster can’t move for its next 2 turns and its toughness is 0 until then. A teleport can’t pull it free. A Demon is held for 3 turns. Needs Faith C.',
   'Knock Knock': 'Deal {N} damage, plus 2 for every injury tier you have (all tracks). At Death’s Door it ignores toughness.',
-  Rip: 'Deal {N} damage. Every third Rip it runs dry: Refuel (one die, 4 or more), then Pull-start (one die, 5 or more: ready on your next turn).',
+  Rip: 'Deal {N} damage. Then it stalls: Pull-start it with one die showing 6 (it’s ready at once).',
   'Reel In': 'Deal {N} damage. Pull the monster up to 2 spaces toward you (not a ghost, and not through a shut door).',
 };
 export const CARD_TEXT = {

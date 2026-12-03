@@ -925,6 +925,15 @@ export function executeIntent(state, board, monster, ctx, events) {
     total += dmg?.fixed ?? 0;
     return mods.halve ? Math.floor(total / 2) : total;
   };
+  // Stigmata (the Ninth Nail): it bleeds at the start of its turn.
+  if (monster.bleed?.n > 0 && !illusion) {
+    const b = monster.bleed;
+    b.n--;
+    ctx.log(state, `The ${card.name}'s Stigmata bleed (${b.n} more turn${b.n === 1 ? '' : 's'}).`);
+    strikeMonster(state, board, monster, b.dmg, null, ctx, events);
+    if (!b.n) delete monster.bleed;
+    if (!state.monsters.includes(monster) || !monster.intents) { delete monster.bleed; return; }
+  }
   // The Adze's first turn after it rises: its swarms gather; none set off yet.
   if (card.actsBy === 'swarm' && monster.gathering) {
     delete monster.gathering;

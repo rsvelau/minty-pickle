@@ -515,7 +515,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const reloads = ready.filter((e) => (e.a ?? e.card.abilities[e.ability]).fx?.reload);
         const six = state.pool.findIndex((d, n) => !d.spent && d.v >= 6 && !state.slots.includes(n) && !state.defSlots.includes(n));
         if (expert && six >= 0 && !(sc6(pl))) {
-          const quick = reloads.find((e) => { const of = e.a.of; return !e.a.fx.noQuick && e.a.fx.last !== false && of.fx?.dmg !== undefined && targetsFor(state, board, pl, of).length > 0; });
+          const quick = reloads.find((e) => { const of = e.a.of; return of.fx?.dmg !== undefined && targetsFor(state, board, pl, of).length > 0; });
           if (quick) return { ...quick.action, dice: [six] };
         }
         // Banshee up on a roof (out of Close range): with a free die and another

@@ -145,3 +145,35 @@ test('Cursebreaker Dagger: Bind is gone; Break the Curse (Arcane A, three of a k
   executeIntent(s.state, s.board, s.monster, ctx, []);
   assert.equal(s.monster.disabled[name], undefined, 'then it’s back');
 });
+
+test('Legendary skills: Pyre (Faith A), Open House (Fighting A), Stigmata (Faith A)', () => {
+  const A = { 'all-A': { id: 'all-A', name: 'A', stats: { faith: 'A', fighting: 'A' } } };
+  const ctx = (s) => ({ state: s.state, log: (st, t) => st.log.push(t), randInt: () => 2 });
+  // Pyre: toughness 0 through the next round, then back.
+  const p = setup([['werewolf', 6]], { items: ['witch-hunters-sword'], pool: [3, 3, 3] });
+  p.state.config.stats = true; p.state.characters = A; p.pl.character = 'all-A';
+  p.pl.character = 'susan';                                                                // Faith C
+  assert.match(p.use(0, 2, [0, 1, 2]).error, /needs Faith A/);
+  p.pl.character = 'all-A';
+  assert.ok(p.use(0, 2, [0, 1, 2]).ok);
+  assert.equal(toughnessOf(p.monster), 0);
+  p.monster.intents = []; executeIntent(p.state, p.board, p.monster, ctx(p), []);
+  assert.equal(toughnessOf(p.monster), 0, 'still through the next round');
+  p.monster.intents = []; executeIntent(p.state, p.board, p.monster, ctx(p), []);
+  assert.equal(toughnessOf(p.monster), 4, 'then it’s out');
+  // Open House: Knock Knock counts the team's tiers.
+  const k = setup([['werewolf', 5]], { items: ['deaths-door-knocker'], pool: [5, 4] });
+  k.state.config.stats = true; k.state.characters = A; k.pl.character = 'all-A';
+  k.pl.injuries = { P: 1, M: 0, S: 0 };
+  k.state.players[1].injuries = { P: 1, M: 1, S: 0 };
+  assert.ok(k.use(0, 2, [0]).ok);
+  assert.ok(k.use(0, 1, [1]).ok);
+  assert.equal(k.monster.hp, 20 - (4 + 1 + 2 * 3 - 4));                                    // the die 4, Fighting A +1, 3 team tiers × 2, − toughness 4
+  // Stigmata: 3 a turn for 3 turns, through toughness.
+  const n = setup([['ushi-oni', 5]], { items: ['ninth-nail'], pool: [2, 2, 2] });          // hp 30, toughness 5
+  n.state.config.stats = true; n.state.characters = A; n.pl.character = 'all-A';
+  assert.ok(n.use(0, 2, [0, 1, 2]).ok);
+  for (let t = 0; t < 4; t++) { n.monster.intents = []; executeIntent(n.state, n.board, n.monster, ctx(n), []); }
+  assert.equal(n.monster.hp, 30 - 9);
+  assert.equal(n.monster.bleed, undefined);
+});

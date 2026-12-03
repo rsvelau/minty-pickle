@@ -430,8 +430,8 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   and they get up with every injury healed, or let them die.
 - **Magic** (🔮, violet) is the element the code calls `crystal` (designer, 2026-12-03: it was shown as Crystal ◆).
 - **New weapons (2026-12-03)**: **Splitting Maul** (Heave: two dice totalling 9+, deals the total − 3, then you're winded: **Catch Your Breath** is its Reload, one die 4+; and Breach) and
-  **Leaky Old Chainsaw** (Rip: three dice each 3+, deals the total; **Fuel 3**: every third Rip it runs dry, then
-  **Refuel** [4+] and **Pull-start** [5+], ready on your next turn), Fighting's
+  **Leaky Old Chainsaw** (Rip: three dice each 4+, deals the total, then stalls: **Pull-start** is its Reload, a 6,
+  ready at once), Fighting's
   big hits and the first cards to deal the dice total. **Harpoon Gun** (Reel In, Iron, Mid: two dice totalling 5
   or less, 4 damage, then drags the monster up to 2 spaces toward you by ways it could walk, stopping beside you;
   traps on the way catch it, and anyone it carries comes along). Not on ghosts, the outdoors-only Barghest, the
@@ -444,8 +444,11 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   **The Legendary template**: a broad, low-powered Common skill; a situational Rare skill with a low stat requirement;
   a unique, tide-turning Legendary skill with a very high one, which never ends the fight alone and never takes the
   monster's ability to fight away for good. Bind is off the Sword and the Dagger; Bless and Seal need Faith D there.
-  **Break the Curse** (Cursebreaker Dagger, Arcane A, three of a kind): one of the monster's abilities, your choice, is
-  broken this monster turn and the next.
+  Legendary skills: **Break the Curse** (Cursebreaker Dagger, Arcane A, three of a kind): one of the monster's
+  abilities, your choice, is broken this monster turn and the next. **Pyre** (Witch Hunter's Sword, Faith A, three of a
+  kind, Mid): until the end of next round every attack on it ignores its toughness. **Open House** (Death's Door
+  Knocker, Fighting A, one die 5+): this turn Knock Knock counts the whole team's injury tiers. **Stigmata** (The Ninth
+  Nail, Faith A, three of a kind): it bleeds 3, through toughness, at the start of each of its next 3 turns.
   **Demons** (Hellhounds, Ushi-Oni, Lesser Rakshasa): Sprinkle also takes 2 toughness this turn, Incense 4 movement,
   Seal (both cards) stops their teleports this turn, Fix holds them 3 turns.
   **Commons** (improvised, one skill, sometimes break): **Cast-Iron Skillet** (Clang, Iron, 5+: the die, ignoring 1

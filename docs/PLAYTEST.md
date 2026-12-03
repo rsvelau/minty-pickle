@@ -778,3 +778,12 @@ Rakshasa 32. 0 anomalies.
 Damage through (summed top 12s): Rip 650 (up from 585: three Rips back to back beat rip-stall-rip), Incendiary Shot
 602, Sprinkle 513, 2×4 Swing 463, Direct Impact 428, Fireman's Axe 404, Decade 368. Heave dropped out of the top 14.
 Traced (120 games, four monsters): Heave 2.0 through per use (10 uses), Rip 8.5 (6 uses).
+
+### Chainsaw back to rip-and-stall, Rip each 4+; Pyre, Open House, Stigmata (2026-12-03, later)
+
+The fuel version was reverted (it made the Chainsaw stronger); Rip now needs each die 4+ (was 3+), Pull-start a 6.
+Same protocol: **453/1500 (30%)**. Werewolf 1, Barghest 86, Hellhounds 20, Skinwalker 35, Wendigo 16, Banshee 16,
+Ushi-Oni 12, Redcap 40, Poltergeist 47, White Lady 36, Strigoi 19, Adze 23, Shadow People 20, Shambler 51, Lesser
+Rakshasa 31. 0 anomalies. Damage through: Incendiary Shot 624, Sprinkle 517, 2×4 Swing 465, Direct Impact 428,
+Incense 403, Censer Bludgeon 381, Decade 380, Fireman's Axe 357, Poppet 328, Rip 277 (was 650: good, not the best).
+The new Legendary skills need grade A: the starters can't use them, so they don't show here.

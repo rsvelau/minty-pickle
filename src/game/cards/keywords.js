@@ -8,7 +8,7 @@ export const KEYWORDS = [
   { term: 'Catch Your Breath', text: 'The Splitting Maul’s Reload: after a Heave you’re winded; one die [4+] readies it for your next turn, a 6 at once.' },
   { term: 'Fragile', text: 'A Common’s weak point: if a slotted die shows the number, the card breaks after the skill (the Nail-Studded 2×4 snaps on a 1 or a 2).' },
   { term: 'Anywhere', text: 'A range: any monster on the map, next to you or across town (the Pin-Cushion Poppet). Fog doesn’t hide it.' },
-  { term: 'Fuel', text: 'The Leaky Old Chainsaw runs for 3 Rips, then it’s dry: Refuel with one die [4+], then Pull-start with one die [5+]. Both can be done in one turn; it rips again on your next turn.' },
+  { term: 'Pull-start', text: 'The Leaky Old Chainsaw’s Reload: after a Rip it stalls; it takes one die showing 6, and it’s ready at once.' },
   { term: 'Reel In', text: 'The Harpoon Gun drags the monster up to 2 spaces toward you, the way it could walk (no shut door, no salt, never onto anyone), stopping beside you; a trap on the way catches it. Not a ghost, the Barghest, the Adze’s Nest, a Banshee up on a roof, or a monster held fast.' },
   { term: 'Rite', text: 'A sacred or ritual skill, of any element: the dice must match. [pair]: two dice showing the same face; [pair 5+]: a double 5 or 6; [pair 2-]: a double 1 or 2; [triple]: three of a kind. Rites with a number are badged with Faith: a grade below B takes off only half (E and D −1, C nothing), above B it adds in full.' },
   { term: 'Fix', text: 'The Ninth Nail’s Rite (Faith C or better): the monster can’t move for its next 2 turns, its toughness is 0 until then, and no teleport pulls it free.' },

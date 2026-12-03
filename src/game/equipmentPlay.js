@@ -107,7 +107,7 @@ export const nailed = (monster) => !!monster.trap?.fast && ((monster.immobileRou
 
 // Effective toughness right now.
 export function toughnessOf(monster) {
-  if (monster.mods?.toughZero || nailed(monster)) return 0;
+  if (monster.mods?.toughZero || nailed(monster) || monster.pyre > 0) return 0;   // (Pyre: the Witch Hunter's Sword)
   if (monster.tough === null || monster.tough === undefined) return Infinity;
   return Math.max(0, monster.tough - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0));
 }
@@ -133,15 +133,10 @@ export const isEmpty = (item, k) => {
 export function abilityAt(item, k) {
   const a = EQUIPMENT_BY_ID[item.id]?.abilities[k];
   if (!a || !isEmpty(item, k)) return a;
-  // A reload in steps (the Leaky Old Chainsaw: Refuel, then Pull-start): item.reloadStep[k] says which is next.
-  const steps = a.reloadSteps ?? [{ name: a.reloadName ?? `Reload ${a.name}`, req: a.reloadReq ?? RELOAD_REQ }];
-  const step = Math.min(item.reloadStep?.[k] ?? 0, steps.length - 1);
-  const st = steps[step];
-  const last = step === steps.length - 1;
   return {
-    range: 'self', kind: null, name: st.name, dice: 1, req: st.req, obols: 0, limit: 'empty', of: a,
-    text: !last ? `Then ${steps[step + 1].name}.` : st.noQuick ? 'Ready again on your next turn.' : `Ready again on your next turn. With a ${QUICK_RELOAD}: quick reload, fire again now.`,
-    fx: { target: 'self', reload: true, step, last, noQuick: !!st.noQuick },
+    range: 'self', kind: null, name: a.reloadName ?? `Reload ${a.name}`, dice: 1, req: a.reloadReq ?? RELOAD_REQ, obols: 0, limit: 'empty', of: a,
+    text: `Ready again on your next turn. With a ${QUICK_RELOAD}: quick reload, fire again now.`,
+    fx: { target: 'self', reload: true },
   };
 }
 // Reloaded with a 3-5 this turn: it fires on the player's next turn.
@@ -342,6 +337,8 @@ export function useEquipment(state, board, pl, action, ctx, events) {
         if (vd?.moveDown) { monster.mods.moveDown = (monster.mods.moveDown ?? 0) + vd.moveDown; parts.push(`the Demon chokes on the smoke: movement −${vd.moveDown} this turn`); }
         if (vd?.noTeleport) { monster.mods.sealed = true; parts.push('the Demon is sealed: it can’t teleport this turn'); }
         if (vd?.nail && fx.nail) { monster.immobileRounds = Math.max(monster.immobileRounds ?? 0, vd.nail); parts.push(`a Demon: held for ${vd.nail} turns`); }
+        if (fx.pyre) { monster.pyre = fx.pyre; parts.push('the Pyre is lit: until the end of next round every attack on it ignores its toughness'); }
+        if (fx.bleed) { monster.bleed = { ...fx.bleed }; parts.push(`it bleeds: ${fx.bleed.dmg} damage at the start of each of its next ${fx.bleed.n} turns`); }
         if (fx.breakCurse) parts.push(breakCurse(state, monster, mcard, action.curse, fx.breakCurse));
         // A weakness element counts up its weakness track (the Aspergillum: twice).
         if (isWeakTo(state, monster, a.kind)) for (let w = 0; w < (fx.weakHits ?? 1); w++) parts.push(...weaknessHit(state, board, monster, mcard, ctx, events, later, a.kind));
@@ -375,6 +372,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     if (fx.doubleAttack) { ally.mods = { ...(ally.mods ?? {}), doubleAttack: true, ...(fx.pierce ? { blessPierce: true } : {}) }; parts.push(`${ally.name}'s attacks deal double this turn${fx.pierce ? ' and ignore toughness' : ''}`); }
     if (fx.heal) parts.push(heal(ally, fx.heal));
   }
+  if (fx.target === 'self' && fx.openHouse) { pl.mods = { ...(pl.mods ?? {}), openHouse: true }; parts.push('Open House: this turn Knock Knock counts the whole team’s injuries'); }
   if (fx.target === 'self') {
     if (fx.heal) parts.push(heal(pl, fx.heal));
     if (fx.setInjury) {
@@ -495,27 +493,11 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   item.usedTurn = { ...(item.usedTurn ?? {}), [k]: state.turn };
   // Limits: 1️⃣ until refreshed; 🔗 the card breaks; a gun or crossbow is empty until reloaded.
   if (a.limit === 'once') item.spent = [...new Set([...(item.spent ?? []), k])];
-  if (a.limit === 'reload') {
-    // Fuel (the Leaky Old Chainsaw): it runs for `fuel` uses, then it's empty.
-    const burned = (item.burned?.[k] ?? 0) + 1;
-    if (a.fuel && burned < a.fuel) {
-      item.burned = { ...(item.burned ?? {}), [k]: burned };
-      parts.push(`fuel for ${a.fuel - burned} more`);
-    } else {
-      if (a.fuel) { item.burned = { ...(item.burned ?? {}), [k]: 0 }; parts.push('it sputters dry: Refuel, then Pull-start'); }
-      item.empty = [...new Set([...(item.empty ?? []), k])];
-      item.reloadStep = { ...(item.reloadStep ?? {}), [k]: 0 };
-    }
-  }
-  if (fx.reload && fx.last === false) {
-    // A first step (Refuel): on to the next; still empty.
-    item.reloadStep = { ...(item.reloadStep ?? {}), [k]: fx.step + 1 };
-    parts.push(`now ${abilityAt(item, k).name}`);
-  } else if (fx.reload) {
+  if (a.limit === 'reload') item.empty = [...new Set([...(item.empty ?? []), k])];
+  if (fx.reload) {
     item.empty = (item.empty ?? []).filter((x) => x !== k);
     item.spent = (item.spent ?? []).filter((x) => x !== k);
-    if (item.reloadStep) delete item.reloadStep[k];
-    if (values[0] >= QUICK_RELOAD && !fx.noQuick) {
+    if (values[0] >= QUICK_RELOAD) {
       // Quick reload: ready to fire again this turn.
       const used = { ...(item.usedTurn ?? {}) }; delete used[k]; item.usedTurn = used;
       parts.push(`quick reload: ${a.of.name} can fire again right away`);
@@ -550,8 +532,10 @@ function damageMonster(state, monster, mcard, fx, a, values, pl) {
   // Order: the stat first, then Stock Strike's bonus, then doubling (Bless, Mindsets), then toughness.
   let { dmg, working } = baseDamage(fx, values);
   // Knock Knock: +perInjury for every injury tier the attacker has.
-  const tiers = fx.perInjury ? Object.values(injuries(pl)).reduce((t, v) => t + v, 0) : 0;
-  if (tiers) { dmg += fx.perInjury * tiers; working = `${working ?? baseDamage(fx, values).dmg} + ${fx.perInjury * tiers} (${tiers} injury tier${tiers === 1 ? '' : 's'})`; }
+  // (Open House: the whole team's tiers this turn.)
+  const team = pl.mods?.openHouse;
+  const tiers = !fx.perInjury ? 0 : (team ? state.players.filter((p) => !p.dead) : [pl]).reduce((t, p) => t + Object.values(injuries(p)).reduce((x, v) => x + v, 0), 0);
+  if (tiers) { dmg += fx.perInjury * tiers; working = `${working ?? baseDamage(fx, values).dmg} + ${fx.perInjury * tiers} (${tiers} ${team ? 'team ' : ''}injury tier${tiers === 1 ? '' : 's'})`; }
   const base = dmg;
   if (monster.mods.bonusNext) { dmg += monster.mods.bonusNext; monster.mods.bonusNext = 0; }
   if (pl.mods?.doubleAttack) dmg *= 2;                                  // Bless
@@ -832,6 +816,7 @@ export function discardForWeakness(state, pl, action, ctx, events) {
 // After the monster acts: this turn's effects end; timed disables count down.
 export function endMonsterTurn(monster) {
   monster.mods = {};
+  if (monster.pyre > 0) monster.pyre--;
   for (const [name, v] of Object.entries(monster.disabled ?? {})) {
     if (typeof v !== 'number') continue;            // until restarted (true), or for good ('perm')
     if (v <= 1) delete monster.disabled[name]; else monster.disabled[name] = v - 1;
