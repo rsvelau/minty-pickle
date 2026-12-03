@@ -963,7 +963,7 @@ export function createPlay({
   const HAZARD_ICONS = {
     sinkhole: '🕳', 'flooded-out': '🌊', 'flickering-lights': '💡', 'overgrown-brambles': '🌿', 'consecrated-ash': '✝',
     'coil-of-razor-wire': '➰', 'rusty-bear-trap': '⚙', 'deadfall-trap': '🪵', bonfire: '🔥', 'summoning-circle': '⛧',
-    flood: '🌊', 'live-wire': '⚡', 'tripwire-alarm': '🔔',
+    flood: '🌊', 'live-wire': '⚡', 'tripwire-alarm': '🔔', 'spring-snare': '🪢',
   };
   const hazardTokens = new Map(); // cell:id -> mesh
   const hazardTex = {};

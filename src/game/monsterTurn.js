@@ -952,6 +952,13 @@ export function executeIntent(state, board, monster, ctx, events) {
     monster.intents = null; monster.danger = []; endMonsterTurn(monster);
     return;
   }
+  if (monster.hoisted) {
+    // The Spring Snare: it hangs there through this turn, then drops free.
+    delete monster.hoisted;
+    ctx.log(state, `The ${card.name} hangs in the snare and does nothing this turn, then tears free.`);
+    monster.intents = null; monster.danger = []; endMonsterTurn(monster);
+    return;
+  }
   if (mods.interrupted) {
     ctx.log(state, `The ${card.name} is interrupted and does nothing this turn.`);
     monster.intents = null; monster.danger = []; endMonsterTurn(monster);

@@ -7,6 +7,8 @@ import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
 import { armMonster, abilityAt, flooded, blueprintSlots } from '../src/game/equipmentPlay.js';
 import { monsterEnters } from '../src/game/eventPlay.js';
+import { executeIntent } from '../src/game/monsterTurn.js';
+import { toughnessOf } from '../src/game/equipmentPlay.js';
 import { applyDamage } from '../src/game/combat.js';
 import { checkRequirement, requirementWords } from '../src/game/cards/requirements.js';
 import { EQUIPMENT_BY_ID } from '../src/game/cards/equipment.js';
@@ -105,7 +107,7 @@ test('Bolt Cutters: Snip frees a held teammate; Cut the Lock opens a shut door; 
   assert.ok(w.use(0, 2, [0, 1], { cell: w.g.index(9, 5) }).ok);
   const hp2 = w.monster.hp;
   assert.equal(w.enters(w.monster, w.g.index(9, 5)).stop, true);
-  assert.equal(w.monster.hp, hp2 - 2, '3 through toughness, −1 at Engineering C (Potency)');
+  assert.equal(w.monster.hp, hp2 - 3, '3 through toughness, at any grade');
 });
 
 test('Welding Torch: Torch deals 5 ignoring 2 toughness; Weld Shut is a Blueprint [1-3][4-6] for a 15-health door', () => {
@@ -124,6 +126,10 @@ test('Welding Torch: Torch deals 5 ignoring 2 toughness; Weld Shut is a Blueprin
   assert.ok(r.ok, r.error);
   assert.equal(Object.values(w.state.doorHp)[0], 15);
   assert.equal(abilityAt(item, 1, w).name, 'Build Weld Shut', 'used up: build it again');
+  // 15 at any grade (no Potency).
+  const e = setup([], { items: ['welding-torch'], pool: [1, 6], door: true, character: 'all-E' });
+  assert.ok(e.use(0, 1, [0]).ok && e.use(0, 1, [1]).ok && e.use(0, 1, []).ok);
+  assert.equal(Object.values(e.state.doorHp)[0], 15);
 });
 
 test('Blueprints: Range widens a slot by a face (A) or narrows the widest (E); a new injury shakes the parts loose', () => {
@@ -154,4 +160,49 @@ test('Tripwire Alarm: built, set at your feet; a monster trips it and everyone s
   s.enters(s.monster, h.cell);
   assert.equal(h.used, true);
   assert.equal(s.pl.tripwire, 3);
+});
+
+test('Rebar Spear-Gun: Shoot deals the total − 3; Pin It (Blueprint [1-2][3-4][5-6][6]) deals 6 and holds it a turn', () => {
+  const s = setup([['ushi-oni', 12]], { items: ['rebar-spear-gun'], pool: [6, 1, 2, 4, 5, 6] });   // toughness 5, health 30
+  const hp = s.monster.hp;
+  assert.ok(s.use(0, 0, [0, 1]).ok);
+  assert.equal(s.monster.hp, hp, '7 − 3 = 4: no match for toughness 5');
+  s.state.turn++;   // (Shoot was this turn's use; parts don't count)
+  for (const d of [2, 3, 4, 5]) { const r = s.use(0, 1, [d]); assert.ok(r.ok, r.error); }
+  const hp2 = s.monster.hp;
+  const r = s.use(0, 1, []);
+  assert.ok(r.ok, r.error);
+  assert.equal(s.monster.hp, hp2 - (6 - 5));
+  assert.equal(s.monster.immobileRounds, 1);
+});
+
+test('Spring Snare: a monster walking in is hauled up (no turn, toughness −2); Release drops it for 4; the card stays', () => {
+  const s = setup([['werewolf', 15]], { items: ['spring-snare'], pool: [1, 3, 5, 6] });   // toughness 4
+  for (const d of [0, 1, 2, 3]) { const r = s.use(0, 0, [d]); assert.ok(r.ok, r.error); }
+  assert.match(s.use(0, 1, []).error, /no monster hangs/);
+  const r = s.use(0, 0, []);
+  assert.ok(r.ok, r.error);
+  assert.equal(s.pl.inventory.equipment.length, 1, 'the card stays in hand');
+  const h = s.state.hazards.find((x) => x.id === 'spring-snare');
+  assert.equal(h.cell, s.pl.pos);
+  assert.equal(s.enters(s.monster, h.cell).stop, true);
+  assert.deepEqual(s.monster.hoisted, { seat: 0 });
+  assert.equal(toughnessOf(s.monster), 2);
+  // Its next turn: it hangs there and does nothing, then it's free.
+  const pos = s.monster.pos = h.cell;
+  s.pl.pos = s.g.index(14, 5);
+  s.monster.intents = [{ roll: 6, name: 'Vicious Pursuit', kind: 'physical', ops: [{ op: 'pursue', n: 8 }], unknown: [] }];
+  const inj = JSON.stringify(s.pl.injuries);
+  executeIntent(s.state, s.board, s.monster, { state: s.state, log: () => {}, randInt: () => 2 }, []);
+  assert.equal(s.monster.pos, pos);
+  assert.equal(JSON.stringify(s.pl.injuries), inj);
+  assert.equal(s.monster.hoisted, undefined);
+  // Release: 4 against toughness 2.
+  const t = setup([['werewolf', 15]], { items: ['spring-snare'], pool: [] });
+  t.monster.hoisted = { seat: 0 };
+  const hp = t.monster.hp;
+  const rr = t.use(0, 1, []);
+  assert.ok(rr.ok, rr.error);
+  assert.equal(t.monster.hp, hp - 2);
+  assert.equal(t.monster.hoisted, undefined);
 });

@@ -111,7 +111,7 @@ export const nailed = (monster) => !!monster.trap?.fast && ((monster.immobileRou
 export function toughnessOf(monster) {
   if (monster.mods?.toughZero || nailed(monster) || monster.pyre > 0) return 0;   // (Pyre: the Witch Hunter's Sword)
   if (monster.tough === null || monster.tough === undefined) return Infinity;
-  return Math.max(0, monster.tough - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0));
+  return Math.max(0, monster.tough - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0));   // (hoisted: the Spring Snare)
 }
 
 // The target monster's action roll this turn (all its dice added), for Choke.
@@ -255,6 +255,8 @@ export function targetsFor(state, board, pl, ability) {
     const i = pl.pos;
     if (i < 0 || !g.cells[i]?.walkable) return [];
     if (state.monsters.some((m) => m.pos === i) || (state.hazards ?? []).some((h) => h.cell === i && !h.used && h.until === undefined)) return [];
+    // The Spring Snare: one at a time (none while yours is set or holding a monster).
+    if (fx.trap === 'spring-snare' && ((state.hazards ?? []).some((h) => h.id === 'spring-snare' && h.seat === pl.seat && !h.used) || state.monsters.some((m) => m.hoisted?.seat === pl.seat))) return [];
     return [{ cell: i, name: 'your space' }];
   }
   if (fx.door) {
@@ -337,6 +339,9 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     door = options.find((o) => o.edge === action.target?.edge) ?? (options.length === 1 ? options[0] : null);
     if (!door) return options.length ? 'choose a door' : fx.door === 'breach' ? 'no door next to you to breach' : fx.door === 'cut' ? 'no locked or shut door next to you' : 'no door next to you to shut';
   }
+  // Release (the Spring Snare): the monster hanging in your snare.
+  const hung = fx.release ? state.monsters.find((m) => m.hoisted?.seat === pl.seat) : null;
+  if (fx.release && !hung) return 'no monster hangs in your snare';
   const req = reqFor(state, pl, a);
   if (!checkRequirement(req, values, { targetDie: monster ? actionRoll(monster) : null })) {
     if (fx.build) return `that die fits no empty slot: ${blueprintProgress(item, k, a.of, engRange(state, pl))}`;
@@ -410,6 +415,12 @@ export function useEquipment(state, board, pl, action, ctx, events) {
         if (vd?.moveDown) { monster.mods.moveDown = (monster.mods.moveDown ?? 0) + vd.moveDown; parts.push(`the Demon chokes on the smoke: movement −${vd.moveDown} this turn`); }
         if (vd?.noTeleport) { monster.mods.sealed = true; parts.push('the Demon is sealed: it can’t teleport this turn'); }
         if (vd?.nail && fx.nail) { monster.immobileRounds = Math.max(monster.immobileRounds ?? 0, vd.nail); parts.push(`a Demon: held for ${vd.nail} turns`); }
+        if (fx.pin) {
+          // Pin It (the Rebar Spear-Gun): it can't move or teleport on its next turn.
+          monster.immobileRounds = Math.max(monster.immobileRounds ?? 0, fx.pin);
+          monster.trap = { id: 'rebar-spear-gun', element: a.kind };
+          parts.push('pinned: it can’t move on its next turn');
+        }
         if (fx.diceDown) { monster.mods.diceDown = (monster.mods.diceDown ?? 0) + fx.diceDown; parts.push(`its next attack rolls ${fx.diceDown} die fewer`); }
         if (fx.freeHeld && monster.carrying !== undefined && monster.carrying !== null) { const freed = release(state, monster); if (freed) parts.push(`${freed.name} is cut free`); }
         if (fx.pyre) { monster.pyre = fx.pyre; parts.push('the Pyre is lit: until the end of next round every attack on it ignores its toughness'); }
@@ -556,6 +567,12 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   } else if (spot >= 0 && fx.lure) {
     for (const m of state.monsters) m.lure = { cell: spot, round: state.round };
     parts.push('the monster has to head for that space with its movement on its next turn');
+  }
+  if (hung) {
+    const dmg = Math.max(0, fx.release - toughnessOf(hung));
+    delete hung.hoisted;
+    parts.push(`the ${MONSTER_BY_ID[hung.kind]?.name ?? 'monster'} drops out of the snare`);
+    if (dmg > 0) strikeMonster(state, board, hung, dmg, null, ctx, events);
   }
   if (fx.camouflage) {
     pl.camoRound = state.round;

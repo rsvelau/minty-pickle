@@ -481,6 +481,11 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   Torch, Fire, Counterweight: 5 ignoring 2 toughness; Weld Shut, Blueprint [1-3][4-6]: a door at 15 health) and
   **Tripwire Alarm** (Uncommon; Blueprint [1-2][3-4][5-6], set at your feet: when a monster trips it everyone chooses
   some of their dice next turn, by the setter's Engineering: E 1, D 2, C 3, B 4, A 5, S 6, SS all).
+  **Rare Engineering**: **Rebar Spear-Gun** (Shoot, Iron, Mid, Counterweight: the total − 3; Pin It, Blueprint
+  [1-2][3-4][5-6][6]: 6 damage and it can't move or teleport on its next turn) and **Homemade Spring Snare** (Rig the
+  Snare, Blueprint [1-2][2-3][4-5][6], set at your feet, the card stays in hand: a monster walking in is hauled up until
+  the end of its next turn, no moving, attacking or teleporting, toughness −2; Release, no roll, anywhere: drop it for 4).
+  Live Wire (3) and Weld Shut (15 health) are fixed numbers, not on the Potency ladder.
   **Traps are Equipment** now (out of the Event deck): Coil of Razor Wire, Rusty Bear Trap (Iron), Deadfall Trap,
   Bonfire (Fire) and Summoning Circle (Magic, a 1 and a 6) are set at your feet and spring only when a monster walks
   over them (never on a teleport's landing); the card becomes the trap. The expert bot sets one where it stands when

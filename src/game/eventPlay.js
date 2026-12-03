@@ -51,7 +51,7 @@ const FOUND_HAZARDS = new Set(['flooded-out', 'flickering-lights', 'sinkhole', '
 // Traps laid by the player (only affect monsters): Equipment cards since 2026-12-03 (equipmentPlay.js fx.trap).
 export const PLAYER_TRAPS = new Set(['coil-of-razor-wire', 'rusty-bear-trap', 'deadfall-trap', 'bonfire', 'summoning-circle']);
 // A hazard's name and element: a trap Equipment card's (its Set skill's kind), or an Event card's.
-const AREA_HAZARDS = { flood: 'Floodwater', 'live-wire': 'Live Wire' };
+const AREA_HAZARDS = { flood: 'Floodwater', 'live-wire': 'Live Wire' };   // (the Spring Snare's name comes from its card)
 export function trapInfo(id) {
   if (AREA_HAZARDS[id]) return { name: AREA_HAZARDS[id], element: null };
   const eq = EQUIPMENT_BY_ID[id];
@@ -433,6 +433,13 @@ export function monsterEnters(state, board, monster, i, ctx, events, hurt) {
         h.used = true;
         for (const p of state.players) if (!p.dead) p.tripwire = Math.max(p.tripwire ?? 0, h.dice ?? 4);
         say(`the ${card.name} trips it: on their next turn every investigator chooses the value of ${h.dice >= 99 ? 'all their dice' : `${h.dice ?? 4} of their dice`}.`); break;
+      case 'spring-snare':
+        // Hauled up until the end of its next turn: no moving, attacking or teleporting; toughness 2 lower.
+        if (traits.includes('Incorporeal')) break;
+        h.used = true; stop = true;
+        monster.hoisted = { seat: h.seat };
+        monster.mods = { ...(monster.mods ?? {}), interrupted: true };
+        say(`the ${card.name} is hauled up off the ground until the end of its next turn (toughness −2).`); break;
       case 'sinkhole': cut += 4; say(`the ${card.name} wades through the sinkhole.`); break;
       case 'flooded-out': cut += 1; break;
       default:

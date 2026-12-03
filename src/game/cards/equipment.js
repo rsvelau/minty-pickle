@@ -302,6 +302,17 @@ export const EQUIPMENT_CARDS = [
     { ...A('close', null, 'Rig the Tripwire', 0, null, 'Set it at your feet. When a monster trips it, everyone chooses some of their dice next turn.', { trap: 'tripwire-alarm' }, 'breaks'),
       blueprint: ['1-2', '3-4', '5-6'] },
   ] },
+  // Rare Engineering (designer, 2026-12-03). The Rebar Spear-Gun: Shoot; Pin It, a Blueprint.
+  { id: 'rebar-spear-gun', name: 'Rebar Spear-Gun', rarity: 'rare', abilities: [
+    A('mid', 'iron', 'Shoot', 2, 'counterweight', 'Deal the dice total − 3.', HIT('sum', { dmgPlus: -3 })),
+    { ...A('mid', 'iron', 'Pin It', 0, null, 'Deal 6 damage; it can’t move on its next turn.', HIT(6, { pin: 1 })), blueprint: ['1-2', '3-4', '5-6', '6'] },
+  ] },
+  // The Homemade Spring Snare: a Blueprint trap that stays in your hand; Release drops the monster for 4.
+  { id: 'spring-snare', name: 'Homemade Spring Snare', rarity: 'rare', abilities: [
+    { ...A('close', null, 'Rig the Snare', 0, null, 'Set it at your feet. A monster tripping it is hauled up until the end of its next turn.', { trap: 'spring-snare' }),
+      blueprint: ['1-2', '2-3', '4-5', '6'] },
+    A('any', null, 'Release', 0, null, 'Drop the monster hanging in your snare: 4 damage.', { target: 'self', release: 4 }),
+  ] },
   // Magic curios (designer, 2026-12-03). The Pin-Cushion Poppet: 2 damage through toughness, anywhere on the map.
   { id: 'pin-cushion-poppet', name: 'Pin-Cushion Poppet', abilities: [
     A('any', 'crystal', 'Stick a Pin', 1, '1', 'Deal 2 damage, ignoring toughness, wherever the monster is.', HIT(2, { ignoreToughness: true })),
@@ -393,12 +404,12 @@ export const STAT_OF = {
   // Faith on the Rites' numbers (designer, 2026-12-03, later): a grade below B costs half (rounded down: E and D −1,
   // C 0); above B it adds in full.
   Tack: ST('engineering', 1, 'dmg'),
+  Shoot: ST('engineering', 1, 'dmg'),
+  'Pin It': ST('engineering', 1, 'dmg'),
   Jolt: ST('engineering', 1, 'dmg'),
   Snip: ST('engineering', 1, 'dmg'),
   Torch: ST('engineering', 1, 'dmg'),
-  'Live Wire': ST('engineering', 1, 'zap'),
   'Crank the Hydrant': ST('engineering', 1, 'rounds'),
-  'Weld Shut': ST('engineering', 2, 'hp'),
   Decade: { ...ST('faith', 1, 'dmg'), soft: true },
   Sprinkle: { ...ST('faith', 1, 'dmg'), soft: true },
   Incense: { ...ST('faith', 1, 'dmg'), soft: true },
@@ -423,9 +434,13 @@ export const SKILL_TEXT = {
   'Crank the Hydrant': 'Counterweight: flood a street space next to you and every space touching it for {N round}. A monster loses 2 movement for each flooded space it enters; a Bonfire there goes out. Needs Engineering C.',
   Snip: 'Counterweight: deal {N} damage. A teammate the monster holds is cut free.',
   'Cut the Lock': 'Cut open a locked door next to you (open to the team), or the chain or nails on a shut one.',
-  'Live Wire': 'Counterweight: a space next to you is live for 2 rounds: a monster entering it takes {N}, through toughness, and stops. Dropped in floodwater, every flooded space is live. Needs Engineering C.',
+  'Live Wire': 'Counterweight: a space next to you is live for 2 rounds: a monster entering it takes 3, through toughness, and stops. Dropped in floodwater, every flooded space is live. Needs Engineering C.',
   Torch: 'Counterweight: deal {N} damage, ignoring 2 toughness.',
-  'Weld Shut': 'Blueprint [1-3] [4-6]: weld a door next to you shut, with {N} health.',
+  'Weld Shut': 'Blueprint [1-3] [4-6]: weld a door next to you shut, with 15 health.',
+  Shoot: 'Counterweight: deal {N} damage (the dice total − 3).',
+  'Pin It': 'Blueprint [1-2] [3-4] [5-6] [6]: deal {N} damage and pin it: it can’t move (or teleport) on its next turn.',
+  'Rig the Snare': 'Blueprint [1-2] [2-3] [4-5] [6]: set it at your feet. A monster walking into it is hauled up until the end of its next turn: it can’t move, attack or teleport, and its toughness is 2 lower. The card stays with you.',
+  Release: 'No roll, from anywhere: drop the monster hanging in your snare: it takes 4 damage (its toughness counts, 2 lower) and the hold ends.',
   'Rig the Tripwire': 'Blueprint [1-2] [3-4] [5-6]: set it at your feet. When a monster trips it, on their next turn every investigator chooses the value of some of their dice (your Engineering: E 1, D 2, C 3, B 4, A 5, S 6, SS all).',
   Pyre: 'Until the end of the next round, every attack on the monster, by anyone, ignores its toughness. Needs Faith A.',
   'Open House': 'This turn, your Knock Knock adds 2 for every injury tier on the whole team, not just yours. Needs Fighting A.',

@@ -497,6 +497,10 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Shut in (a blocked door between me and where I'm going): force it with a 6.
         const force = ready.find((e) => e.item === 'force');
         if (force && !nearest(pl.pos, goals(pl))) return force.action;
+        // The Spring Snare's Release: only when the drop would finish it (otherwise it's better left hanging).
+        const rel = ready.find((e) => (e.a ?? e.card?.abilities[e.ability])?.fx?.release);
+        const hung = rel && state.monsters.find((m) => m.hoisted?.seat === pl.seat);
+        if (hung && hung.hp !== null && hung.hp <= 4 - toughnessOf(hung)) return rel.action;
         // A trap card (Equipment since 2026-12-03): with a monster it would catch within 6, set it at my feet (where
         // traps go): it comes after me, so it walks over it. Expert only.
         if (expert) {
