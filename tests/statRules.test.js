@@ -181,11 +181,11 @@ function doorFight(character, items) {
 test('Engineering: a door you nail or chain shut has more health, or less (not turns)', () => {
   const nail = (who) => { const f = doorFight(who, ['cut-spike']); assert.ok(f.use(0, 1, [1, 2]).ok, who); return Object.values(f.state.doorHp ?? {})[0]; };
   assert.equal(nail('all-B'), undefined, 'B: a plain door’s 10, as it always was');
-  assert.equal(nail('all-E'), 4);                     // 10 − 3 × 2
-  assert.equal(nail('all-SS'), 16);                   // 10 + 3 × 2
+  assert.equal(nail('all-E'), 6);                     // 10 − 2 × 2 (Engineering Potency −2)
+  assert.equal(nail('all-SS'), 12);                   // 10 + 1 × 2 (Potency +1)
   const lock = (who) => { const f = doorFight(who, ['iron-chain']); assert.ok(f.use(0, 1, [0, 1]).ok); return Object.values(f.state.doorHp)[0]; };
   assert.equal(lock('all-B'), 12);
-  assert.equal(lock('all-E'), 6);                     // 12 − 3 × 2
+  assert.equal(lock('all-E'), 8);                     // 12 − 2 × 2
 });
 
 test('Alchemy: a Salt Circle lasts the monster’s next 1 / 2 / 4 turns at C / A / SS', () => {
@@ -203,7 +203,8 @@ test('the mat’s lines at a character’s grades', () => {
   const m = matRules(CHARACTER_BY_ID['all-D']);
   assert.equal(m.speed, 'Moves −2 each turn');
   assert.match(m.sleuthing, /Sight: 5 spaces/);
-  assert.equal(m.engineering, 'Doors you shut: −4 health');
+  assert.equal(m.engineering, 'Inventions: Range 0, Potency −2');
+  assert.equal(matRules(CHARACTER_BY_ID['all-SS']).engineering, 'Inventions: Range +2, Potency +1 · Counterweight takes 6 to 8');
   assert.match(matRules(CHARACTER_BY_ID['all-SS']).sleuthing, /draw 3, keep 1, seeing the Event and Equipment cards first · Evidence: rules out 2 more suspects/);
 });
 

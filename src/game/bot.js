@@ -126,6 +126,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const shift = fx.dmgShift ?? 0;
     if (fx.dmg === 'die') return Math.max(1, (vals ? vals[0] ?? 0 : 3.5) + shift) + (fx.dmgPlus ?? 0);
     if (fx.dmg === 'sum') return Math.max(1, (vals ? vals.reduce((x, y) => x + y, 0) : 3.5 * a.dice) + shift) + (fx.dmgPlus ?? 0);
+    if (fx.dmg === 'high') return Math.max(1, (vals ? Math.max(...vals) : 5) + shift);
     if (fx.dmg === 'face') return Math.max(1, (vals ? vals[0] ?? 0 : 3.5) * (fx.faceX ?? 1) + shift) + (fx.dmgPlus ?? 0);
     return typeof fx.dmg === 'number' ? fx.dmg : 0;
   };
@@ -621,6 +622,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (!threat) {
           const reload = skillStatus(state, board, pl).find((e) => e.status === 'now' && e.action && e.a?.fx?.reload);
           if (reload) return reload.action;
+          // A Blueprint (Engineering): lock a spare die into it.
+          const build = expert && skillStatus(state, board, pl).find((e) => e.status === 'now' && e.action && e.a?.fx?.build);
+          if (build) return build.action;
         }
         const forDef = free.filter((d) => !(sc6(pl) && d.v === 6));
         if (forDef.length && canDef && night) return { type: 'slot', die: forDef[0].n, to: 'defense', seat: state.cur };
@@ -671,11 +675,11 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (fit) action = { ...action, dice: [fit.i] };
       }
       // The dice total (Heave, Rip), or a Rite's pair: the highest free dice that meet the requirement.
-      if ((fx.dmg === 'sum' || fx.dmg === 'face') && a.dice > 1) {
+      if ((fx.dmg === 'sum' || fx.dmg === 'face' || fx.dmg === 'high') && a.dice > 1) {
         const free = state.pool.map((d, i) => ({ ...d, i })).filter((d) => !d.spent && !state.slots.includes(d.i) && !state.defSlots.includes(d.i));
         const pick = (k, from = 0) => (k === 0 ? [[]] : free.slice(from).flatMap((d, j) => pick(k - 1, from + j + 1).map((c) => [d, ...c])));
         const fit = pick(a.dice).filter((c) => checkRequirement(a.req, c.map((d) => d.v), { targetDie: null }))
-          .sort((x, y) => y.reduce((t, d) => t + d.v, 0) - x.reduce((t, d) => t + d.v, 0))[0];
+          .sort((x, y) => (fx.dmg === 'high' ? Math.max(...y.map((d) => d.v)) - Math.max(...x.map((d) => d.v)) : y.reduce((t, d) => t + d.v, 0) - x.reduce((t, d) => t + d.v, 0)))[0];
         if (fit) action = { ...action, dice: fit.map((d) => d.i) };
       }
       const vals = action.dice.map((n) => state.pool[n].v);

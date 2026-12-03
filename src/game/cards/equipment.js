@@ -267,6 +267,41 @@ export const EQUIPMENT_CARDS = [
     // (designer, 2026-12-03, later: Fragile on a 1 or a 2, was a 1: it out-damaged most Rares)
     { ...A('close', null, 'Swing', 1, 'Any', 'Deal 🎲 +1 damage. Snaps on a 1 or 2.', HIT('die', { dmgPlus: 1 })), fragile: [1, 2] },
   ] },
+  // Engineering (designer, 2026-12-03). Counterweight skills (two dice adding up to 7) are the everyday ones; Blueprints
+  // (slots filled a die at a time over turns, equipmentPlay.js) the big ones. Engineering's ladder (Range, Potency:
+  // cards/characters.js) moves their numbers and makes the Blueprints easier to build.
+  // Nail Gun (Common): the higher of the two dice; jams and breaks on a 1 (with a 6).
+  { id: 'nail-gun', name: 'Nail Gun', abilities: [
+    { ...A('mid', 'iron', 'Tack', 2, 'counterweight', 'Deal the higher die. Jams and breaks on a 1 and a 6.', HIT('high')), fragile: 1 },
+  ] },
+  // Jumper Cables & Car Battery (Common): into floodwater, it shocks every monster standing in it.
+  { id: 'jumper-cables', name: 'Jumper Cables & Car Battery', abilities: [
+    A('close', null, 'Jolt', 2, 'counterweight', 'Deal 4 damage; its next attack rolls one die fewer.', HIT(4, { diceDown: 1, jolt: true }), 'breaks'),
+  ] },
+  // Pipe Wrench (Uncommon): a club for anyone; an Engineer opens the water main.
+  { id: 'pipe-wrench', name: 'Pipe Wrench', rarity: 'uncommon', abilities: [
+    A('close', null, 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
+    { ...A('close', null, 'Crank the Hydrant', 2, 'counterweight', 'Flood a street space next to you and every space touching it for 2 rounds.', { flood: true, rounds: 2 }),
+      minGrade: { stat: 'engineering', grade: 'C' } },
+  ] },
+  // Bolt Cutters (Uncommon): Snip; Cut the Lock (no roll); Live Wire (Engineering C).
+  { id: 'bolt-cutters', name: 'Bolt Cutters', rarity: 'uncommon', abilities: [
+    A('close', null, 'Snip', 2, 'counterweight', 'Deal 4 damage; a teammate it holds is cut free.', HIT(4, { freeHeld: true })),
+    A('close', null, 'Cut the Lock', 0, null, 'Cut open a locked, chained or nailed door next to you.', { door: 'cut' }),
+    { ...A('close', null, 'Live Wire', 2, 'counterweight', 'A space next to you is live for 2 rounds: a monster entering takes 3, through toughness, and stops.', { wire: true, zap: 3, rounds: 2 }),
+      minGrade: { stat: 'engineering', grade: 'C' } },
+  ] },
+  // Welding Torch (Uncommon): Torch (Fire); Weld Shut, a Blueprint.
+  { id: 'welding-torch', name: 'Welding Torch', rarity: 'uncommon', abilities: [
+    A('close', 'fire', 'Torch', 2, 'counterweight', 'Deal 5 damage, ignoring 2 toughness.', HIT(5, { toughLess: 2 })),
+    { ...A('close', null, 'Weld Shut', 0, null, 'Weld a door next to you shut, with 15 health.', { door: 'block', how: 'welded shut', hp: 15 }), blueprint: ['1-3', '4-6'] },
+  ] },
+  // Tripwire Alarm (Uncommon): a Blueprint trap. When a monster trips it, every investigator chooses the value of some
+  // of their dice on their next turn: as many as the setter's Engineering allows (E 1, D 2, C 3, B 4, A 5, S 6, SS all).
+  { id: 'tripwire-alarm', name: 'Tripwire Alarm', rarity: 'uncommon', abilities: [
+    { ...A('close', null, 'Rig the Tripwire', 0, null, 'Set it at your feet. When a monster trips it, everyone chooses some of their dice next turn.', { trap: 'tripwire-alarm' }, 'breaks'),
+      blueprint: ['1-2', '3-4', '5-6'] },
+  ] },
   // Magic curios (designer, 2026-12-03). The Pin-Cushion Poppet: 2 damage through toughness, anywhere on the map.
   { id: 'pin-cushion-poppet', name: 'Pin-Cushion Poppet', abilities: [
     A('any', 'crystal', 'Stick a Pin', 1, '1', 'Deal 2 damage, ignoring toughness, wherever the monster is.', HIT(2, { ignoreToughness: true })),
@@ -357,6 +392,13 @@ export const STAT_OF = {
   'Stick a Pin': ST('arcane', 1, 'dmg'),
   // Faith on the Rites' numbers (designer, 2026-12-03, later): a grade below B costs half (rounded down: E and D −1,
   // C 0); above B it adds in full.
+  Tack: ST('engineering', 1, 'dmg'),
+  Jolt: ST('engineering', 1, 'dmg'),
+  Snip: ST('engineering', 1, 'dmg'),
+  Torch: ST('engineering', 1, 'dmg'),
+  'Live Wire': ST('engineering', 1, 'zap'),
+  'Crank the Hydrant': ST('engineering', 1, 'rounds'),
+  'Weld Shut': ST('engineering', 2, 'hp'),
   Decade: { ...ST('faith', 1, 'dmg'), soft: true },
   Sprinkle: { ...ST('faith', 1, 'dmg'), soft: true },
   Incense: { ...ST('faith', 1, 'dmg'), soft: true },
@@ -376,6 +418,15 @@ export const SKILL_TEXT = {
   'Salt Shot': 'Deal {N} damage. Its next attack rolls a 1.',
   Bludgeon: 'Deal {N} damage.',
   Seal: 'A Rite: halve the monster’s attack damage this turn, rounding down. A Demon can’t teleport this turn either.',
+  Tack: 'Counterweight: deal {N} damage (the higher die). On a 1 and a 6 it jams and breaks.',
+  Jolt: 'Counterweight: deal {N} damage; its next attack rolls one die fewer. Into floodwater, it shocks every monster standing in it.',
+  'Crank the Hydrant': 'Counterweight: flood a street space next to you and every space touching it for {N round}. A monster loses 2 movement for each flooded space it enters; a Bonfire there goes out. Needs Engineering C.',
+  Snip: 'Counterweight: deal {N} damage. A teammate the monster holds is cut free.',
+  'Cut the Lock': 'Cut open a locked door next to you (open to the team), or the chain or nails on a shut one.',
+  'Live Wire': 'Counterweight: a space next to you is live for 2 rounds: a monster entering it takes {N}, through toughness, and stops. Dropped in floodwater, every flooded space is live. Needs Engineering C.',
+  Torch: 'Counterweight: deal {N} damage, ignoring 2 toughness.',
+  'Weld Shut': 'Blueprint [1-3] [4-6]: weld a door next to you shut, with {N} health.',
+  'Rig the Tripwire': 'Blueprint [1-2] [3-4] [5-6]: set it at your feet. When a monster trips it, on their next turn every investigator chooses the value of some of their dice (your Engineering: E 1, D 2, C 3, B 4, A 5, S 6, SS all).',
   Pyre: 'Until the end of the next round, every attack on the monster, by anyone, ignores its toughness. Needs Faith A.',
   'Open House': 'This turn, your Knock Knock adds 2 for every injury tier on the whole team, not just yours. Needs Fighting A.',
   Stigmata: 'The monster bleeds: at the start of each of its next 3 turns it takes 3 damage, through toughness. Needs Faith A.',

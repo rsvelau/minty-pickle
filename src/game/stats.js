@@ -10,9 +10,10 @@
 //                   Event and Equipment cards they would bring);
 //                   Evidence: at E the card is turned at random; at S and SS turning a card also strikes
 //                   1 or 2 monsters that can't be it off the team's Casebook (never the real one).
-//     (Engineering is a badge: a door you nail or chain shut has more or less health.)
+//     Engineering: its own ladder (cards/characters.js ENG_RANGE, ENG_POTENCY): Range eases Blueprints, Potency
+//     moves the badged number on its inventions (door health ±2 a step).
 // Character stats off (config.stats false), or a player with no character: B in everything.
-import { CHARACTER_BY_ID, GRADE_MOD, powerLevel } from './cards/characters.js';
+import { CHARACTER_BY_ID, GRADE_MOD, ENG_RANGE, ENG_POTENCY, powerLevel } from './cards/characters.js';
 
 export const statsOn = (state) => state?.config?.stats !== false;
 // A player's character: the game's own copy (state.characters: a save carries its players' characters), else
@@ -68,6 +69,9 @@ export function matRules(character) {
       draw ? `Investigate: draw ${draw.draw}, keep ${draw.keep}${draw.peek ? ', seeing the Event and Equipment cards first' : ''}` : null,
       sl === 'E' ? 'Evidence: turned at random' : sl === 'S' ? 'Evidence: rules out 1 more suspect' : sl === 'SS' ? 'Evidence: rules out 2 more suspects' : null,
     ].filter(Boolean).join(' · '),
-    engineering: mod('engineering') ? `Doors you shut: ${sign(mod('engineering') * 2)} health` : 'Doors you shut: as printed',
+    engineering: (() => {
+      const r = ENG_RANGE[g('engineering')] ?? 0, p = ENG_POTENCY[g('engineering')] ?? 0;
+      return `Inventions: Range ${r ? sign(r) : '0'}, Potency ${p ? sign(p) : '0'}${r >= 2 ? ' · Counterweight takes 6 to 8' : ''}`;
+    })(),
   };
 }

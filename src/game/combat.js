@@ -136,10 +136,22 @@ export function applyDamage(state, board, pl, type, amount, { log, source = 'An 
   }
   const inj = injuries(pl);
   inj[type] = Math.min(DEATHS_DOOR, inj[type] + 1);
+  shakeLoose(state, pl, log);
   const tier = track.tiers[inj[type] - 1];
   log(state, `${source} hits ${pl.name} for ${amount} ${track.label} (defense ${block}): ${tier.name}. ${tier.text}.`);
   events.push({ ...base, outcome: 'injured', tier: inj[type] });
   return 'injured';
+}
+
+// Blueprints (Engineering, designer 2026-12-03): a new injury shakes every locked part loose. A built one stays built.
+export function shakeLoose(state, pl, log) {
+  for (const item of pl.inventory?.equipment ?? []) {
+    const lost = Object.entries(item.bp ?? {}).filter(([, parts]) => parts.some((v) => v));
+    if (!lost.length) continue;
+    item.bp = {};
+    item.bpWide = {};
+    log(state, `The jolt shakes ${pl.name}'s half-built ${item.label ?? item.id} apart: every part is loose again.`);
+  }
 }
 
 // A player would die. Sacrifice (Sacrificial Fetish): if they, or a teammate,

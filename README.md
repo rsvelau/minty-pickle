@@ -459,12 +459,28 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   **Dice families**: Precision (low rolls, fixed damage), Strength (high rolls, the die), Spells (Magic: exact faces,
   [4, 6]), **Rites** (sacred or ritual skills of any element: matching dice, [pair], [pair 5+], [pair 2-], [triple];
   `requirements.js` riteOf; badged with Faith, which below B costs only half: E and D −1, C nothing), Recipes (Alchemy: runs, to come) and Engineering's Counterweight and
-  Blueprint (to come). Bless ([pair 5+]), Seal and Ethereal Tap ([pair 2-]) are Rites now, at their old odds.
+  Blueprint (below). Bless ([pair 5+]), Seal and Ethereal Tap ([pair 2-]) are Rites now, at their old odds.
   **Sacred weapons (2026-12-03)**: **Bone Rosary** (Rare; Decade, Holy, a pair: the face × 2), **Aspergillum** (Rare;
   Sprinkle, Holy, Mid, a pair: 3 through toughness, and a monster weak to Holy takes 2 weakness hits), **Swinging
   Censer** (Rare; Bludgeon, Holy; Incense, a pair: the face + 1 to every monster within Close, clones included) and
   **The Ninth Nail** (Legendary; Pierce, Iron; **Fix**, Faith C+, a pair of 5s or 6s: the monster can't move for its
   next 2 turns, its toughness is 0 until then, and no teleport frees it).
+  **Engineering (2026-12-03)**: **Counterweight**: two dice adding up to 7. **Blueprint**: a row of slots
+  (e.g. [1-3][4-6]) filled one die at a time over as many turns as it takes, by its holder only; once built it fires
+  whenever you like, at no further cost (then build it again); a new injury shakes every locked part loose.
+  **The Engineering ladder** (B = printed; `characters.js` ENG_RANGE, ENG_POTENCY): Range E −1 (the widest slot a face
+  narrower), A/S +1, SS +2 (that many parts may go in a slot a face wider; at +2 a Counterweight takes 6 to 8);
+  Potency E/D −2, C −1, B/A 0, S/SS +1 on the badged number (door health ±2 a step; Lock and Nail Shut moved onto it).
+  Cards: **Nail Gun** (Common; Tack, Iron, Mid, Counterweight: the higher die; a 1 and a 6 jams it for good),
+  **Jumper Cables & Car Battery** (Common; Jolt, Counterweight: 4, its next attack rolls a die fewer, breaks; into
+  floodwater every monster in it), **Pipe Wrench** (Uncommon; Bludgeon; Crank the Hydrant, Engineering C,
+  Counterweight: a street space and its neighbours flood for 2 rounds, −2 movement per flooded space entered, puts out a
+  Bonfire), **Bolt Cutters** (Uncommon; Snip, Counterweight: 4, cuts a held teammate free; Cut the Lock, no roll: a
+  locked, chained or nailed door next to you; Live Wire, Engineering C, Counterweight: a space next to you is live for 2
+  rounds, 3 through toughness and the monster stops; in floodwater every flooded space), **Welding Torch** (Uncommon;
+  Torch, Fire, Counterweight: 5 ignoring 2 toughness; Weld Shut, Blueprint [1-3][4-6]: a door at 15 health) and
+  **Tripwire Alarm** (Uncommon; Blueprint [1-2][3-4][5-6], set at your feet: when a monster trips it everyone chooses
+  some of their dice next turn, by the setter's Engineering: E 1, D 2, C 3, B 4, A 5, S 6, SS all).
   **Traps are Equipment** now (out of the Event deck): Coil of Razor Wire, Rusty Bear Trap (Iron), Deadfall Trap,
   Bonfire (Fire) and Summoning Circle (Magic, a 1 and a 6) are set at your feet and spring only when a monster walks
   over them (never on a teleport's landing); the card becomes the trap. The expert bot sets one where it stands when

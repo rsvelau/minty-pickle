@@ -19,7 +19,7 @@ import { defenseTotal, dieHTML, endCellPick, play, startCellPick, cellPicking, s
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
 import { EQUIPMENT_BY_ID, rarityOf } from '../game/cards/equipment.js';
 import { EVENT_CATEGORIES } from '../game/cards/events.js';
-import { targetsFor, actionRoll, abilityReady, killObjective, discardOptions, abilityAt, curseOptions, RELOAD_REQ, QUICK_RELOAD, FINISH_AFTER, roundsUntilFinish } from '../game/equipmentPlay.js';
+import { targetsFor, actionRoll, abilityReady, killObjective, discardOptions, abilityAt, curseOptions, reqFor, RELOAD_REQ, QUICK_RELOAD, FINISH_AFTER, roundsUntilFinish } from '../game/equipmentPlay.js';
 import { checkRequirement } from '../game/cards/requirements.js';
 import { eventCard } from '../game/decks.js';
 import { choicesFor } from '../game/eventPlay.js';
@@ -1032,7 +1032,7 @@ function abilityRow(a, extra = '', button = '', why = '', holder = null) {
 // `holder` ({ state, pl }): show the badged numbers at that player's grades.
 export function abilitiesHTML(card, use = null, holder = null) {
   return `<ul class="eq-abilities">${card.abilities.map((printed, k) => {
-    const a = use ? abilityAt(use.item, k) : printed;   // a fired gun: its Reload
+    const a = use ? abilityAt(use.item, k, holder) : printed;   // a fired gun: its Reload; a Blueprint: Build
     // Lunge is always on; Sacrifice comes up by itself when someone would die.
     const auto = a.fx?.passive ? 'Always on' : a.fx?.sacrifice ? 'When needed' : '';
     const st = use?.status?.get(`${use.i}:${k}`);
@@ -1193,13 +1193,14 @@ function renderUseSheet(body, pl, items) {
   const s = play.state;
   const item = items[useUI.item];
   const card = EQUIPMENT_BY_ID[item.id];
-  const a = abilityAt(item, useUI.ability);   // a fired gun: its Reload
+  const a = abilityAt(item, useUI.ability, { state: play.session.state, pl });   // a fired gun: its Reload; a Blueprint: Build
+  const req = reqFor(play.session.state, pl, a);
   const fx = a.fx ?? {};
   const free = s.pool.map((d, n) => ({ ...d, n })).filter((d) => !d.spent && !s.defSlots.includes(d.n) && !s.slots.includes(d.n));
   const targets = targetsFor(play.session.state, play.board, pl, a);
   const values = useUI.dice.map((n) => s.pool[n]?.v ?? 0);
   const mon = fx.target === 'monster' ? play.session.state.monsters.find((m) => m.id === (useUI.target?.monster ?? targets[0]?.monster)) : null;
-  const reqOk = useUI.dice.length === a.dice && checkRequirement(a.req, values, { targetDie: mon ? actionRoll(mon) : null });
+  const reqOk = useUI.dice.length === a.dice && checkRequirement(req, values, { targetDie: mon ? actionRoll(mon) : null });
   const targeted = fx.target === 'monster' || fx.target === 'ally' || fx.target === 'either' || !!fx.door;
   // A target's id and what the rules expect for it.
   const tid = (t) => t.monster ?? t.swarm ?? t.seat ?? t.edge;
@@ -1209,7 +1210,7 @@ function renderUseSheet(body, pl, items) {
     <button type="button" class="screen-back use-back">‹ Skills</button>
     <b class="use-title">${esc(card.name)} · ${esc(a.name)}</b>
     ${abilitiesHTML({ abilities: [a] }, null, holderOf(pl))}
-    ${a.dice ? `<p class="use-label">Slot ${a.dice === 1 ? 'one die' : `${a.dice} dice`}${a.req ? ` · ${esc(requirementWords(a.req, a.dice))}${mon && /2x/.test(a.req) ? ` (at least ${2 * actionRoll(mon)})` : ''}` : ''}</p>
+    ${a.dice ? `<p class="use-label">Slot ${a.dice === 1 ? 'one die' : `${a.dice} dice`}${req ? ` · ${esc(requirementWords(req, a.dice))}${mon && /2x/.test(a.req) ? ` (at least ${2 * actionRoll(mon)})` : ''}` : ''}</p>
       <div class="use-dice">${free.map((d) => dieChip(d, useUI.dice.includes(d.n), 'data-die')).join('') || '<span class="inv-empty">No free dice: roll first, or unslot one.</span>'}</div>` : ''}
     ${a.obols ? `<p class="use-label">Costs ${a.obols} Obol${a.obols === 1 ? '' : 's'} (any colour): you have ${pl.inventory.obolcraft.length}.</p>` : ''}
     ${fx.raise ? `<p class="use-label">Raise ${fx.raise === 1 ? 'one other die' : `${fx.raise} other dice`} to ${fx.to}</p>
@@ -1237,13 +1238,13 @@ function renderUseSheet(body, pl, items) {
   body.querySelectorAll('[data-target]').forEach((b) => { b.onclick = () => { useUI.target = JSON.parse(b.dataset.target); useUI.curse = null; renderInventory(); }; });
   body.querySelectorAll('[data-curse]').forEach((b) => { b.onclick = () => { useUI.curse = b.dataset.curse; renderInventory(); }; });
   body.querySelector('.use-go').onclick = () => {
-    if (fx.lure || fx.trap) {
+    if (fx.lure || fx.trap || fx.flood || fx.wire) {
       // Distract / a trap: choose the space on the board.
       const pay = { item: useUI.item, ability: useUI.ability, dice: [...useUI.dice] };
       closeInventory();
       startCellPick({
         cells: targets.map((t) => t.cell),
-        label: fx.trap ? `Tap a lit space for the ${card.name}` : 'Tap a lit space for the boombox',
+        label: fx.trap ? `Tap a lit space for the ${card.name}` : fx.flood ? 'Tap a lit street space to flood' : fx.wire ? 'Tap a lit space for the live wire' : 'Tap a lit space for the boombox',
         onPick: (cell) => {
           endCellPick();
           const r = play.useEquipment({ ...pay, target: { cell } });
@@ -1418,7 +1419,7 @@ function mapEffectsHTML() {
   if (sv.live || sv.die) bits.push(`Survivors: <b>${sv.live}</b> lived, <b>${sv.die}</b> died.`);
   if (st.global) bits.push(`Global: <b>${esc(eventCard(st.global.id)?.name ?? '')}</b>.`);
   const hz = (st.hazards ?? []).filter((h) => !h.used);
-  if (hz.length) bits.push(`On the map: ${hz.map((h) => `${esc(eventCard(h.id)?.name ?? EQUIPMENT_BY_ID[h.id]?.name ?? h.id)} at ${placeLabel(h.cell)}${h.by === 'player' ? ' (trap)' : ''}`).join(', ')}.`);
+  if (hz.length) bits.push(`On the map: ${hz.map((h) => `${esc(eventCard(h.id)?.name ?? EQUIPMENT_BY_ID[h.id]?.name ?? { flood: 'Floodwater', 'live-wire': 'Live Wire' }[h.id] ?? h.id)} at ${placeLabel(h.cell)}${h.by === 'player' ? ' (trap)' : ''}`).join(', ')}.`);
   const blocked = Object.values(st.doors ?? {}).filter((v) => v === 'blocked').length;
   if (blocked) bits.push(`${blocked} door${blocked === 1 ? '' : 's'} blocked.`);
   if (st.lockdown) bits.push('<b>Lockdown</b>: every door is locked. Touch a Key space to open them all for good.');

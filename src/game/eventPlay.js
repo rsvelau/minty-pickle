@@ -25,7 +25,7 @@ import { EVENT_BY_ID } from './cards/events.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { applyDamage, alive, killPlayer } from './combat.js';
-import { triggerWeakness } from './equipmentPlay.js';
+import { triggerWeakness, strikeMonster } from './equipmentPlay.js';
 import { exhaust } from './monsterTurn.js';
 import { cellRange } from './cards/injuries.js';
 import { blockDoor } from './doors.js';
@@ -51,7 +51,9 @@ const FOUND_HAZARDS = new Set(['flooded-out', 'flickering-lights', 'sinkhole', '
 // Traps laid by the player (only affect monsters): Equipment cards since 2026-12-03 (equipmentPlay.js fx.trap).
 export const PLAYER_TRAPS = new Set(['coil-of-razor-wire', 'rusty-bear-trap', 'deadfall-trap', 'bonfire', 'summoning-circle']);
 // A hazard's name and element: a trap Equipment card's (its Set skill's kind), or an Event card's.
+const AREA_HAZARDS = { flood: 'Floodwater', 'live-wire': 'Live Wire' };
 export function trapInfo(id) {
+  if (AREA_HAZARDS[id]) return { name: AREA_HAZARDS[id], element: null };
   const eq = EQUIPMENT_BY_ID[id];
   if (eq) return { name: eq.name, element: eq.abilities.find((a) => a.fx?.trap)?.kind ?? null };
   return { name: EVENT_BY_ID[id]?.name ?? id, element: EVENT_BY_ID[id]?.element ?? null };
@@ -391,6 +393,7 @@ export function monsterEnters(state, board, monster, i, ctx, events, hurt) {
   let stop = false, cut = 0;
   for (const h of state.hazards ?? []) {
     if (h.cell !== i || h.used) continue;
+    if (h.until !== undefined && state.round >= h.until) continue;   // (Floodwater, a Live Wire: run out)
     const name = trapInfo(h.id).name;
     const say = (t) => { ctx.log(state, `${name}: ${t}`); events.push({ type: 'trap', id: h.id, cell: i, monster: monster.id }); };
     switch (h.id) {
@@ -417,6 +420,19 @@ export function monsterEnters(state, board, monster, i, ctx, events, hurt) {
           say(`the ${card.name} is stunned.`);
         }
         break;
+      // Engineering (designer, 2026-12-03).
+      case 'flood':
+        if (traits.includes('Incorporeal')) break;
+        cut += 2; break;
+      case 'live-wire':
+        if (traits.includes('Incorporeal')) break;
+        stop = true; say(`the ${card.name} is shocked (${h.zap ?? 3}, through toughness) and stops.`);
+        strikeMonster(state, board, monster, h.zap ?? 3, null, ctx, events); break;
+      case 'tripwire-alarm':
+        if (traits.includes('Incorporeal')) break;
+        h.used = true;
+        for (const p of state.players) if (!p.dead) p.tripwire = Math.max(p.tripwire ?? 0, h.dice ?? 4);
+        say(`the ${card.name} trips it: on their next turn every investigator chooses the value of ${h.dice >= 99 ? 'all their dice' : `${h.dice ?? 4} of their dice`}.`); break;
       case 'sinkhole': cut += 4; say(`the ${card.name} wades through the sinkhole.`); break;
       case 'flooded-out': cut += 1; break;
       default:

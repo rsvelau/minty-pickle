@@ -8,7 +8,7 @@
 // holds the exceptions, by "card id:skill name".
 
 const LONG_GUNS = new Set(['harpoon-gun', 'rock-salt-shotgun', 'dragons-breath-shotgun', 'hunting-rifle', 'eccentric-crossbow']);
-const PISTOLS = new Set(['compact-revolver', 'flare-gun']);
+const PISTOLS = new Set(['compact-revolver', 'flare-gun', 'nail-gun']);
 const STABS = new Set(['Pierce', 'Attach', 'Sear']);
 const THROWN = new Set(['Immolate', 'Javelin', 'Hurl']);
 const CLIP_BY_SKILL = {

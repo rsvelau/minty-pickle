@@ -21,7 +21,7 @@
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { checkRequirement } from './cards/requirements.js';
-import { gradeBlocks, abilityReady, targetsFor, actionRoll, usedThisTurn, abilityAt, reloadedThisTurn, QUICK_RELOAD } from './equipmentPlay.js';
+import { gradeBlocks, abilityReady, targetsFor, actionRoll, usedThisTurn, abilityAt, reloadedThisTurn, QUICK_RELOAD, reqFor } from './equipmentPlay.js';
 import { applyAction } from './rules.js';
 import { RANGE, cellRange, INJURY_TRACKS } from './cards/injuries.js';
 import { doorsAround } from './doors.js';
@@ -59,7 +59,7 @@ export function skillStatus(state, board, pl) {
     const card = EQUIPMENT_BY_ID[item.id];
     if (!card) return;
     card.abilities.forEach((_, k) => {
-      const a = abilityAt(item, k);   // the printed skill, or its Reload while the gun is empty
+      const a = abilityAt(item, k, { state, pl });   // the printed skill, its Reload while the gun is empty, or a Blueprint's Build
       const fx = a.fx ?? { manual: true };
       const e = { item: i, ability: k, name: a.name, a, card, status: 'not', why: '', action: null, manual: !!fx.manual };
       out.push(e);
@@ -70,16 +70,16 @@ export function skillStatus(state, board, pl) {
       const low = gradeBlocks(state, pl, a);
       if (low) return set('not', low[0].toUpperCase() + low.slice(1));
       if (reloadedThisTurn(state, item, k) && !fx.reload) return set('not', `Reloaded: fires on your next turn (a ${QUICK_RELOAD} reloads at once)`);
-      if (usedThisTurn(state, item, k) && !fx.reload) return set('not', 'Used this turn: once a turn per card');
+      if (usedThisTurn(state, item, k) && !fx.reload && !fx.build) return set('not', 'Used this turn: once a turn per card');
       if (pl.dead) return set('not', `${pl.name} is dead`);
       if (!mine) return set('not', `On ${pl.name}’s turn`);
       if (state.phase === 'over') return set('not', 'The game is over');
       if (state.reactions?.length) return set('not', 'Answer the discard first');
       if (!USE_PHASES.includes(state.phase)) return set('not', state.phase === 'moving' ? 'Finish moving first' : 'Not right now');
-      if (fx.lucky && state.lucky) return set('not', 'Lucky is already in play this turn');
+      if (fx.lucky && state.lucky && state.luckyMax === undefined) return set('not', 'Lucky is already in play this turn');
 
       // Targets that can't turn up this turn.
-      const targeted = fx.target === 'monster' || fx.target === 'ally' || fx.target === 'either' || fx.lure || fx.door || fx.trap;
+      const targeted = fx.target === 'monster' || fx.target === 'ally' || fx.target === 'either' || fx.lure || fx.door || fx.trap || fx.flood || fx.wire;
       const options = targeted ? targetsFor(state, board, pl, a) : [];
       if (targeted && !options.length) {
         if ((fx.target === 'monster' || fx.lure) && !state.monsters.length) return set('not', 'No monster on the board');
@@ -131,7 +131,7 @@ export function skillStatus(state, board, pl) {
         let found = null;
         for (const t of tryTargets) {
           const mon = t?.monster !== undefined ? state.monsters.find((m) => m.id === t.monster) : null;
-          const fit = picks.find((p) => checkRequirement(a.req, p.map((d) => d.v), { targetDie: mon ? actionRoll(mon) : null }));
+          const fit = picks.find((p) => checkRequirement(reqFor(state, pl, a), p.map((d) => d.v), { targetDie: mon ? actionRoll(mon) : null }));
           if (fit) { found = { fit, t }; break; }
         }
         if (!found) return set('almost', `Your free dice don’t make [${a.req}]`);

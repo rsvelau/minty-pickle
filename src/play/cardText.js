@@ -53,7 +53,8 @@ export function skillChips(a) {
   chips.push(`<span class="sk-chip kind" title="${kind ? esc(kind.label) : 'Untyped'}">${kind ? `${kind.icon} ${esc(kind.label)}` : '◯ Untyped'}</span>`);
   if (a.obols) chips.push(`<span class="sk-chip cost" title="Costs ${a.obols} Obol${a.obols === 1 ? '' : 's'}, any colour">${a.obols} ◉</span>`);
   else if (a.dice) chips.push(`<span class="sk-chip cost" title="${a.dice} ${a.dice === 1 ? 'die' : 'dice'}">${'🎲'.repeat(a.dice)}</span>`);
-  if (a.req && a.dice) chips.push(`<span class="sk-chip req" title="[${esc(a.req)}]">${esc(requirementWords(a.req, a.dice))}</span>`);
+  if (a.req && a.dice) chips.push(`<span class="sk-chip req" title="[${esc(a.req)}]">${a.req === 'counterweight' ? 'Counterweight: ' : ''}${esc(requirementWords(a.req, a.dice))}</span>`);
+  if (a.blueprint) chips.push(`<span class="sk-chip req blueprint" title="Blueprint: lock one die at a time into a slot it fits, over as many turns as it takes; then use it whenever you like. A new injury shakes the parts loose.">Blueprint ${a.blueprint.map((t) => `[${esc(t)}]`).join('')}</span>`);
   if (a.minGrade) {
     const st = STATS.find((x) => x.id === a.minGrade.stat);
     chips.push(`<span class="sk-chip req min-grade" title="Needs ${esc(st?.label ?? a.minGrade.stat)} ${a.minGrade.grade} or better to use">${st?.icon ?? ''} ${esc(st?.label ?? '')} ${a.minGrade.grade}+</span>`);
@@ -72,9 +73,9 @@ export function skillNumber(a, holder = null) {
   const st = a.stat;
   if (!st) return null;
   const printed = a.fx?.[st.on];
-  const dieWord = printed === 'sum' ? '🎲 total' : printed === 'face' ? `🎲${a.fx.faceX > 1 ? `×${a.fx.faceX}` : ''}` : '🎲';
-  const isDie = printed === 'die' || printed === 'sum' || printed === 'face';
-  const dieName = printed === 'sum' ? 'dice total' : printed === 'face' ? `pair’s face${a.fx.faceX > 1 ? ` × ${a.fx.faceX}` : ''}` : 'die';
+  const dieWord = printed === 'sum' ? '🎲 total' : printed === 'high' ? 'higher 🎲' : printed === 'face' ? `🎲${a.fx.faceX > 1 ? `×${a.fx.faceX}` : ''}` : '🎲';
+  const isDie = printed === 'die' || printed === 'sum' || printed === 'face' || printed === 'high';
+  const dieName = printed === 'sum' ? 'dice total' : printed === 'high' ? 'higher die' : printed === 'face' ? `pair’s face${a.fx.faceX > 1 ? ` × ${a.fx.faceX}` : ''}` : 'die';
   if (!holder?.state || !holder.pl) {
     return { value: isDie ? null : printed, html: `<b class="sk-n">${isDie ? dieWord : printed}</b>${statBadges(st)}` };
   }

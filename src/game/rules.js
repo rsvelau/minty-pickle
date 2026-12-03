@@ -825,6 +825,11 @@ function applyActionNow(state, board, action) {
       const v = action.v | 0;
       if (!d || d.spent) return fail('choose a die you haven’t used');
       if (v < 1 || v > 6) return fail('a die shows 1 to 6');
+      if (state.luckyMax !== undefined) {
+        const set = (state.luckySet ??= []);
+        if (!set.includes(action.die | 0) && set.length >= state.luckyMax) return fail(`the Tripwire lets you set ${state.luckyMax} dice`);
+        if (!set.includes(action.die | 0)) set.push(action.die | 0);
+      }
       d.v = v;
       syncDefense(state);
       break;
@@ -1372,6 +1377,7 @@ function step(state, board, o, events) {
 function nextPlayer(state, board, events) {
   delete curPlayer(state).drinking;              // Drink and Lucky last this turn only
   state.lucky = false;
+  delete state.luckyMax; delete state.luckySet;
   // Out of play: dead, or escaped (Barghest).
   const gone = (pl) => pl.dead || pl.escaped;
   for (let k = 0; k < state.players.length; k++) {
@@ -1407,6 +1413,13 @@ function nextPlayer(state, board, events) {
   if (state.players.length > 1) log(state, `${who(state)}'s turn.`);
   // Hiding (travel.js): out after up to two rounds; until then, roll to come out or stay hidden.
   const up = curPlayer(state);
+  // The Tripwire Alarm went off: this player chooses some of their dice this turn.
+  if (up.tripwire) {
+    state.lucky = true;
+    if (up.tripwire < 99) { state.luckyMax = up.tripwire; state.luckySet = []; }
+    log(state, `${who(state)} saw it coming (Tripwire Alarm): choose the value of ${up.tripwire >= 99 ? 'all your dice' : `${up.tripwire} of your dice`} this turn.`);
+    delete up.tripwire;
+  }
   if (up.hiding && state.round > up.hiding.until) comeOut(state, up, { log }, events, ': the time is up');
   else if (up.hiding) log(state, `${who(state)} is hiding: roll to come out, or stay hidden.`);
   events.push({ type: 'turn', cur: state.cur });
@@ -1474,6 +1487,8 @@ function endRound(state, board, events) {
   if (was && state.monsters.length) monstersAct(state, board, events, random, log);
   holdRound(state, board, { state, log, randInt }, events);   // White Lady: the ceremony counts a round
   state.round++;
+  // Floodwater and Live Wires run out.
+  for (const h of state.hazards ?? []) if (h.until !== undefined && state.round >= h.until) h.used = true;
   // Rally's defense lasts through the monster's turn: gone now.
   for (const p of state.players) if (p.bonusDefense) p.bonusDefense = p.bonusDefense.filter((b) => b.round === undefined);
   summon(state, eventCtx(state), events);

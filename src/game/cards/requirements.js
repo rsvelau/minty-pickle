@@ -15,6 +15,8 @@
 //   'pair'        Rites (sacred skills, designer 2026-12-03): two dice showing the same face
 //   'pair 5+'     a pair whose face is 5 or more (a double 5 or double 6); 'pair 2-': a double 1 or double 2
 //   'triple'      three dice showing the same face (also 'triple 4+' …)
+//   'counterweight'      Engineering (designer, 2026-12-03): two dice adding up to exactly 7; at Engineering Range +2,
+//                        'counterweight 6-8' (equipmentPlay.js reqFor)
 //   '2x Target’s' total at least twice the target's die (the monster's current die)
 //   null          no dice needed
 //
@@ -24,6 +26,8 @@ export function checkRequirement(req, values, { targetDie = null } = {}) {
   const r = String(req).trim();
   const total = values.reduce((a, b) => a + b, 0);
   if (/^any$/i.test(r)) return values.length > 0;
+  const cw = /^counterweight(?:\s+(\d+)-(\d+))?$/i.exec(r);
+  if (cw) return values.length === 2 && total >= Number(cw[1] ?? 7) && total <= Number(cw[2] ?? 7);
   const rite = riteOf(r);
   if (rite) return values.length === rite.n && values.every((v) => v === values[0]) && (!rite.cond || single(rite.cond, values[0]));
   if (/^2x target/i.test(r)) return targetDie !== null && total >= 2 * targetDie;
@@ -76,6 +80,8 @@ export function requirementWords(req, dice = 1) {
     return m[2] === '+' ? `${m[1]} or more` : m[2] === '-' ? `${m[1]} or less` : m[1];
   };
   if (/^any$/i.test(r)) return 'any';
+  const cw = /^counterweight(?:\s+(\d+)-(\d+))?$/i.exec(r);
+  if (cw) return cw[1] ? `a pair adding up to ${cw[1]} to ${cw[2]}` : 'a pair adding up to 7';
   const rite = riteOf(r);
   if (rite) {
     const what = rite.n === 2 ? 'a pair' : 'three of a kind';

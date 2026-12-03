@@ -48,6 +48,6 @@ test('the mat: Power rating, Luck, every stat with its modifier and the rules at
   const html = strip(matHTML(CHARACTER_BY_ID.mikey, { luckLeft: 1 }));
   assert.match(html, /Power D · 7 points/);
   assert.match(html, /Luck 1 of 1 left/);
-  assert.match(html, /EngineeringE−3Doors you shut: −6 health/);
+  assert.match(html, /EngineeringE−3Inventions: Range −1, Potency −2/);
   assert.match(html, /SpeedC−1Moves −1 each turn/);
 });

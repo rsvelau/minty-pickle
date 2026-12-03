@@ -37,7 +37,7 @@ test('badged numbers: max(1, printed + modifier × badges)', () => {
   assert.equal(fxAt('hunting-rifle', 'Sniper Shots', 'all-SS').dmg, 27);     // 18 + 3 × 3
   assert.equal(fxAt('molotov-cocktail', 'Immolate', 'all-E').dmg, 1);       // 3 − 3, at least 1
   assert.equal(fxAt('iron-chain', 'Lock', 'all-B').hp, 12);
-  assert.equal(fxAt('iron-chain', 'Lock', 'all-E').hp, 6);                   // 12 − 3 × 2
+  assert.equal(fxAt('iron-chain', 'Lock', 'all-E').hp, 8);                   // 12 − 2 × 2 (Engineering Potency)
   assert.equal(fxAt('fencing-shoes', 'Close Gap', 'all-SS').move, 7);
   assert.equal(fxAt('crystal-talisman', 'Bind', 'all-A').moveDown, 9);
   assert.equal(fxAt('dragons-breath-shotgun', 'Stock Strike', 'all-E').bonusNext, 1);
@@ -57,7 +57,7 @@ test('every badge is on the skills the spec lists, one badged number per skill',
     assert.ok(badged.includes(want), want);
   for (const c of EQUIPMENT_CARDS) for (const a of c.abilities) if (a.stat) {
     const v = a.fx[a.stat.on];
-    assert.ok(typeof v === 'number' || v === 'die' || v === 'sum' || v === 'face', `${c.name} ${a.name}: ${a.stat.on} is ${v}`);
+    assert.ok(typeof v === 'number' || v === 'die' || v === 'sum' || v === 'face' || v === 'high', `${c.name} ${a.name}: ${a.stat.on} is ${v}`);
   }
   for (const name of ['Bless', 'Seal', 'Breach', 'Illuminate', 'Barrier', 'Rally', 'Drink', 'Lunge'])
     assert.ok(EQUIPMENT_CARDS.every((c) => c.abilities.every((a) => a.name !== name || !a.stat)), `${name} has no badge`);

@@ -19,7 +19,7 @@
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
-import { STATS, GRADES, statMod } from './cards/characters.js';
+import { STATS, GRADES, statMod, ENG_RANGE, ENG_POTENCY } from './cards/characters.js';
 import { statsOn, characterOf } from './stats.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { shamblerHit } from './shambler.js';
@@ -46,7 +46,8 @@ export function statShift(state, pl, ability) {
   const st = ability?.stat;
   if (!st) return null;
   const ch = characterOf(state, pl);
-  const mod = statMod(ch, st.id);
+  // Engineering: its own ladder (Potency), not the usual ±1 a grade.
+  const mod = st.id === 'engineering' ? (ch ? ENG_POTENCY[ch.stats?.engineering] ?? 0 : 0) : statMod(ch, st.id);
   // `soft` (Faith on the Rites): below B it costs half, rounded down (E and D −1, C 0).
   const full = mod * st.n;
   const shift = st.soft && full < 0 ? -Math.floor(-full / 2) : full;
@@ -69,7 +70,7 @@ export function scaledFx(fx, ability, pl, state) {
   const s = statShift(state, pl, ability);
   if (!fx || !s || !s.shift) return fx;
   const v = fx[s.on];
-  if (s.on === 'dmg' && (v === 'die' || v === 'sum' || v === 'face')) return { ...fx, dmgShift: s.shift, working: s };
+  if (s.on === 'dmg' && (v === 'die' || v === 'sum' || v === 'face' || v === 'high')) return { ...fx, dmgShift: s.shift, working: s };
   if (typeof v !== 'number') return fx;
   return { ...fx, [s.on]: Math.max(1, v + s.shift), working: { ...s, printed: v } };
 }
@@ -81,7 +82,8 @@ export function workingText(w, printed, final) {
 function baseDamage(fx, values) {
   // 'face' (Rites): the matching dice's face, × faceX (the Bone Rosary: × 2).
   const raw = fx.dmg === 'die' ? values[0] ?? 0 : fx.dmg === 'sum' ? values.reduce((x, y) => x + y, 0)
-    : fx.dmg === 'face' ? (values[0] ?? 0) * (fx.faceX ?? 1) : fx.dmg;
+    : fx.dmg === 'face' ? (values[0] ?? 0) * (fx.faceX ?? 1)
+    : fx.dmg === 'high' ? Math.max(0, ...values) : fx.dmg;   // 'high': the higher die (the Nail Gun)
   const dmg = (fx.dmgShift ? Math.max(1, raw + fx.dmgShift) : raw) + (fx.dmgPlus ?? 0);   // (Swing: +1)
   const printed = fx.dmgShift ? raw : fx.working?.on === 'dmg' ? fx.working.printed : null;
   return { dmg, working: printed !== null && fx.working ? workingText(fx.working, printed, dmg) : null };
@@ -130,15 +132,62 @@ export const isEmpty = (item, k) => {
   return a?.limit === 'reload' && ((item.empty ?? []).includes(k) || (item.spent ?? []).includes(k));   // (spent: a save from before reloading)
 };
 // The skill as it stands: the printed one, or its Reload while it's empty.
-export function abilityAt(item, k) {
+export function abilityAt(item, k, who = null) {
   const a = EQUIPMENT_BY_ID[item.id]?.abilities[k];
-  if (!a || !isEmpty(item, k)) return a;
+  if (!a) return a;
+  // A Blueprint not yet built: its skill is "Build …", one die into an empty slot (`who`: { state, pl }, for Range).
+  if (a.blueprint && !item.built?.[k]) return buildView(item, k, a, who ? engRange(who.state, who.pl) : 0);
+  if (!isEmpty(item, k)) return a;
   return {
     range: 'self', kind: null, name: a.reloadName ?? `Reload ${a.name}`, dice: 1, req: a.reloadReq ?? RELOAD_REQ, obols: 0, limit: 'empty', of: a,
     text: `Ready again on your next turn. With a ${QUICK_RELOAD}: quick reload, fire again now.`,
     fx: { target: 'self', reload: true },
   };
 }
+// --- Engineering (designer, 2026-12-03) --------------------------------------------------------------------------
+// Counterweight: two dice adding up to 7 ('counterweight'; cards/requirements.js). Blueprint: a row of slots
+// (`blueprint: ['1-2', '3-4', '5-6']`); one die at a time goes into an empty slot it fits and stays there, turn after
+// turn (item.bp[k]); with every slot filled the invention is built (item.built[k]) and its skill can be used whenever
+// you like, at no further cost. A new injury shakes every part loose (combat.js); a built invention stays built.
+// Range (cards/characters.js ENG_RANGE): +n lets n parts go into a slot one face wider; −1 narrows the widest slot.
+export const engRange = (state, pl) => { const ch = characterOf(state, pl); return ch ? ENG_RANGE[ch.stats?.engineering] ?? 0 : 0; };
+// The requirement for this player: at Range +2 a Counterweight takes 6 to 8.
+export const reqFor = (state, pl, a) => (a?.req === 'counterweight' && engRange(state, pl) >= 2 ? 'counterweight 6-8' : a?.req);
+export function blueprintSlots(a, range = 0) {
+  const slots = a.blueprint.map((t) => { const [lo, hi] = String(t).split('-').map(Number); return { lo, hi: hi ?? lo, label: t }; });
+  if (range < 0) {
+    const w = slots.reduce((b, s, i) => (s.hi - s.lo > slots[b].hi - slots[b].lo ? i : b), 0);
+    if (slots[w].hi > slots[w].lo) slots[w] = { ...slots[w], hi: slots[w].hi - 1, label: slots[w].hi - 1 === slots[w].lo ? `${slots[w].lo}` : `${slots[w].lo}-${slots[w].hi - 1}` };
+  }
+  return slots;
+}
+// Where a die showing v would go: { i, wide } (the narrowest slot it fits; else, with Range left, one a face wider).
+export function blueprintFit(item, k, a, range, v) {
+  const parts = item.bp?.[k] ?? [];
+  const empty = blueprintSlots(a, range).map((s, i) => ({ ...s, i })).filter((s) => parts[s.i] === undefined || parts[s.i] === null);
+  const exact = empty.filter((s) => v >= s.lo && v <= s.hi).sort((x, y) => (x.hi - x.lo) - (y.hi - y.lo))[0];
+  if (exact) return { i: exact.i, wide: false };
+  if (Math.max(0, range) - (item.bpWide?.[k] ?? 0) > 0) {
+    const w = empty.find((s) => v >= s.lo - 1 && v <= s.hi + 1);
+    if (w) return { i: w.i, wide: true };
+  }
+  return null;
+}
+export const blueprintProgress = (item, k, a, range = 0) => blueprintSlots(a, range)
+  .map((s, i) => `[${s.label}${item.bp?.[k]?.[i] ? ` ✓${item.bp[k][i]}` : ''}]`).join(' ');
+function buildView(item, k, a, range) {
+  const faces = [1, 2, 3, 4, 5, 6].filter((v) => blueprintFit(item, k, a, range, v));
+  return {
+    range: 'self', kind: null, name: `Build ${a.name}`, dice: 1, req: faces.length ? faces.join(',') : 'none', obols: 0, limit: null, of: a,
+    text: `Lock a die into the blueprint: ${blueprintProgress(item, k, a, range)}. Once every slot is filled, ${a.name} can be used whenever you like.`,
+    fx: { target: 'self', build: true },
+  };
+}
+// Floodwater (the Pipe Wrench) on a space right now.
+export const flooded = (state, cell) => (state.hazards ?? []).some((h) => h.id === 'flood' && h.cell === cell && !h.used && !(h.until !== undefined && state.round >= h.until));
+// The Tripwire Alarm: how many dice each player sets, by the setter's Engineering.
+const TRIP_DICE = { E: 1, D: 2, C: 3, B: 4, A: 5, S: 6, SS: 99 };
+
 // Reloaded with a 3-5 this turn: it fires on the player's next turn.
 export const reloadedThisTurn = (state, item, k) => item.reloadedTurn?.[k] === state.turn;
 // Every skill can be used once a turn; each card in hand has its own (two of the
@@ -187,6 +236,17 @@ export function targetsFor(state, board, pl, ability) {
     g.cells.forEach((c, i) => { if (c.walkable && cellRange(g, pl.pos, i) <= reach) out.push({ cell: i, name: `space ${i}` }); });
     return out;
   }
+  if (fx.flood || fx.wire) {
+    // Crank the Hydrant: a street space next to you (or yours); Live Wire: any space next to you (or yours).
+    const g = board.grid;
+    const out = [];
+    g.cells.forEach((c, i) => {
+      if (!c.walkable || cellRange(g, pl.pos, i) > RANGE.close) return;
+      if (fx.flood && c.area !== 'outdoor') return;
+      out.push({ cell: i, name: i === pl.pos ? 'your space' : `space ${i}` });
+    });
+    return out;
+  }
   if (fx.trap) {
     // A trap (Equipment since 2026-12-03): set at your feet (designer, 2026-12-03, later: not next to you), on a space
     // with no monster and no trap. It springs only when a monster walks over it (eventPlay.js monsterEnters, called
@@ -194,12 +254,17 @@ export function targetsFor(state, board, pl, ability) {
     const g = board.grid;
     const i = pl.pos;
     if (i < 0 || !g.cells[i]?.walkable) return [];
-    if (state.monsters.some((m) => m.pos === i) || (state.hazards ?? []).some((h) => h.cell === i && !h.used)) return [];
+    if (state.monsters.some((m) => m.pos === i) || (state.hazards ?? []).some((h) => h.cell === i && !h.used && h.until === undefined)) return [];
     return [{ cell: i, name: 'your space' }];
   }
   if (fx.door) {
     // The doors on your own cell's sides. Breach: any not already breached;
     // block: any not breached (a doorway has nothing to close) or blocked.
+    // Cut the Lock (Bolt Cutters): a chained or nailed door, or a locked one.
+    if (fx.door === 'cut') {
+      return doorsAround(state, board, pl.pos).filter((d) => d.status === 'blocked' || (d.type === 'lockedDoor' && !d.status))
+        .map((d) => ({ edge: d.edge, side: d.side, name: `${d.side} door (${d.status === 'blocked' ? 'shut fast' : 'locked'})` }));
+    }
     return doorsAround(state, board, pl.pos)
       .filter((d) => d.status !== 'breached' && !(fx.door === 'block' && d.status === 'blocked'))
       .map((d) => ({ edge: d.edge, side: d.side, name: `${d.side} door${d.status === 'blocked' ? ' (blocked)' : d.type === 'lockedDoor' ? ' (locked)' : d.type === 'boardedDoor' ? ' (boarded up)' : ''}` }));
@@ -213,19 +278,19 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   const card = item && EQUIPMENT_BY_ID[item.id];
   if (!card) return 'no such equipment';
   const k = action.ability | 0;
-  const a = abilityAt(item, k);
+  const a = abilityAt(item, k, { state, pl });
   if (!a) return 'no such skill';
   if (!abilityReady(item, k)) return `${a.name} is used up until it is refreshed`;
   const low = gradeBlocks(state, pl, a);
   if (low) return low;
   // Each skill once a turn (each copy of a card has its own); a Reload can follow the shot.
   if (reloadedThisTurn(state, item, k) && !a.fx?.reload) return `${a.name} was reloaded this turn: it fires on your next turn (a ${QUICK_RELOAD} reloads at once)`;
-  if (usedThisTurn(state, item, k) && !a.fx?.reload) return `${a.name} has been used this turn (this card's once a turn)`;
+  if (usedThisTurn(state, item, k) && !a.fx?.reload && !a.fx?.build) return `${a.name} has been used this turn (this card's once a turn)`;
   lastHit = null;
   const fx = scaledFx(a.fx ?? { manual: true }, a, pl, state);   // its badged number at this player's grade
   if (fx.passive) return `${a.name} is always on while you carry the ${card.name}`;
   if (fx.sacrifice) return `the ${card.name} is used the moment you or a teammate would die`;
-  if (fx.lucky && state.lucky) return 'Lucky is already in play this turn';
+  if (fx.lucky && state.lucky && state.luckyMax === undefined) return 'Lucky is already in play this turn';
 
   // Dice.
   const dice = [...new Set(action.dice ?? [])];
@@ -259,6 +324,10 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     if (!state.monsters.length) return 'there is no monster to distract';
     spot = targetsFor(state, board, pl, a).find((o) => o.cell === action.target?.cell)?.cell ?? -1;
     if (spot < 0) return 'choose a space within reach';
+  } else if (fx.flood || fx.wire) {
+    const options = targetsFor(state, board, pl, a);
+    spot = options.find((o) => o.cell === action.target?.cell)?.cell ?? options[0]?.cell ?? -1;
+    if (spot < 0) return fx.flood ? 'no street space next to you to flood' : 'no space next to you';
   } else if (fx.trap) {
     const options = targetsFor(state, board, pl, a);
     spot = options.find((o) => o.cell === action.target?.cell)?.cell ?? (options.find((o) => o.cell === pl.pos) ?? options[0])?.cell ?? -1;
@@ -266,10 +335,12 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   } else if (fx.door) {
     const options = targetsFor(state, board, pl, a);
     door = options.find((o) => o.edge === action.target?.edge) ?? (options.length === 1 ? options[0] : null);
-    if (!door) return options.length ? 'choose a door' : fx.door === 'breach' ? 'no door next to you to breach' : 'no door next to you to shut';
+    if (!door) return options.length ? 'choose a door' : fx.door === 'breach' ? 'no door next to you to breach' : fx.door === 'cut' ? 'no locked or shut door next to you' : 'no door next to you to shut';
   }
-  if (!checkRequirement(a.req, values, { targetDie: monster ? actionRoll(monster) : null })) {
-    return `the dice don't meet [${a.req}]${a.req?.startsWith('2x') && monster ? ` (twice ${actionRoll(monster)})` : ''}`;
+  const req = reqFor(state, pl, a);
+  if (!checkRequirement(req, values, { targetDie: monster ? actionRoll(monster) : null })) {
+    if (fx.build) return `that die fits no empty slot: ${blueprintProgress(item, k, a.of, engRange(state, pl))}`;
+    return `the dice don't meet [${req}]${a.req?.startsWith('2x') && monster ? ` (twice ${actionRoll(monster)})` : ''}`;
   }
 
   // Obols (any colour; take from what you have most of).
@@ -295,8 +366,10 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   const parts = [];
   const kind = a.kind ? DAMAGE_KINDS[a.kind] : null;
   // Incense (the Swinging Censer): every monster in reach, clones included, not just the one chosen.
+  // Jolt (Jumper Cables): into floodwater, it runs through every monster standing in it.
   const struck = fx.sweep && monster
     ? targetsFor(state, board, pl, a).filter((o) => o.monster !== undefined).map((o) => state.monsters.find((m) => m.id === o.monster))
+    : fx.jolt && monster ? [monster, ...state.monsters.filter((m) => m !== monster && flooded(state, m.pos))]
     : [monster];
   for (const target of struck) {
     if (!state.monsters.includes(target)) continue;
@@ -337,6 +410,8 @@ export function useEquipment(state, board, pl, action, ctx, events) {
         if (vd?.moveDown) { monster.mods.moveDown = (monster.mods.moveDown ?? 0) + vd.moveDown; parts.push(`the Demon chokes on the smoke: movement −${vd.moveDown} this turn`); }
         if (vd?.noTeleport) { monster.mods.sealed = true; parts.push('the Demon is sealed: it can’t teleport this turn'); }
         if (vd?.nail && fx.nail) { monster.immobileRounds = Math.max(monster.immobileRounds ?? 0, vd.nail); parts.push(`a Demon: held for ${vd.nail} turns`); }
+        if (fx.diceDown) { monster.mods.diceDown = (monster.mods.diceDown ?? 0) + fx.diceDown; parts.push(`its next attack rolls ${fx.diceDown} die fewer`); }
+        if (fx.freeHeld && monster.carrying !== undefined && monster.carrying !== null) { const freed = release(state, monster); if (freed) parts.push(`${freed.name} is cut free`); }
         if (fx.pyre) { monster.pyre = fx.pyre; parts.push('the Pyre is lit: until the end of next round every attack on it ignores its toughness'); }
         if (fx.bleed) { monster.bleed = { ...fx.bleed }; parts.push(`it bleeds: ${fx.bleed.dmg} damage at the start of each of its next ${fx.bleed.n} turns`); }
         if (fx.breakCurse) parts.push(breakCurse(state, monster, mcard, action.curse, fx.breakCurse));
@@ -414,7 +489,18 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   }
   if (door) {
     state.doors ??= {};
-    if (fx.door === 'breach') {
+    if (fx.door === 'cut') {
+      if (state.doors[door.edge] === 'blocked') {
+        delete state.doors[door.edge];
+        if (state.doorHp) delete state.doorHp[door.edge];
+        if (state.doorElement) delete state.doorElement[door.edge];
+        parts.push(`the ${door.side} door's chain or nails are cut: a plain door again`);
+      } else {
+        state.doors[door.edge] = 'open';
+        parts.push(`the lock on the ${door.side} door is cut: open to the team`);
+      }
+      events.push({ type: 'doors', edge: door.edge, change: 'open' });
+    } else if (fx.door === 'breach') {
       state.doors[door.edge] = 'breached';
       if (state.doorHp) delete state.doorHp[door.edge];
       if (state.doorElement) delete state.doorElement[door.edge];
@@ -442,11 +528,32 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     state.saltCircles = [...(state.saltCircles ?? []).filter((c) => (c.until ?? c.round) >= state.round), { cell: pl.pos, round: state.round, until: state.round + turns - 1 }];
     parts.push(`a ring of salt: no monster can enter or cross this space through its next ${turns === 1 ? 'turn' : `${turns} turns`}${fx.working ? ` (${fx.working.label} ${fx.working.grade})` : ''}`);
   }
-  if (fx.trap && spot >= 0) {
-    (state.hazards ??= []).push({ id: fx.trap, cell: spot, by: 'player', seat: pl.seat, waitFor: null, used: false });
+  if (fx.flood && spot >= 0) {
+    // Crank the Hydrant: the space and every space touching it, for `rounds` rounds.
+    const g = board.grid;
+    const until = state.round + Math.max(1, fx.rounds ?? 2);
+    const cells = [];
+    g.cells.forEach((c, i) => { if (c.walkable && cellRange(g, spot, i) <= 1) cells.push(i); });
+    state.hazards = (state.hazards ?? []).filter((h) => !(h.id === 'flood' && cells.includes(h.cell)));
+    for (const c of cells) state.hazards.push({ id: 'flood', cell: c, by: 'player', seat: pl.seat, until, used: false });
+    let doused = 0;
+    for (const h of state.hazards) if (h.id === 'bonfire' && !h.used && cells.includes(h.cell)) { h.used = true; doused++; }
+    parts.push(`water floods ${cells.length} spaces until the end of ${until - state.round === 1 ? 'this round' : `${until - state.round} rounds`}${doused ? '; the Bonfire goes out' : ''}`);
+    events.push({ type: 'hazard', id: 'flood', cell: spot, by: 'player' });
+  } else if (fx.wire && spot >= 0) {
+    // Live Wire: dropped in floodwater, every flooded space is live.
+    const cells = flooded(state, spot) ? state.hazards.filter((h) => h.id === 'flood' && !h.used && state.round < h.until).map((h) => h.cell) : [spot];
+    const until = state.round + Math.max(1, fx.rounds ?? 2);
+    for (const c of cells) (state.hazards ??= []).push({ id: 'live-wire', cell: c, by: 'player', seat: pl.seat, until, zap: fx.zap ?? 3, used: false });
+    parts.push(cells.length > 1 ? `the wire hits the water: ${cells.length} flooded spaces are live` : 'the space is live: a monster entering it is shocked and stops');
+    events.push({ type: 'hazard', id: 'live-wire', cell: spot, by: 'player' });
+  } else if (fx.trap && spot >= 0) {
+    const h = { id: fx.trap, cell: spot, by: 'player', seat: pl.seat, waitFor: null, used: false };
+    if (fx.trap === 'tripwire-alarm') h.dice = TRIP_DICE[characterOf(state, pl)?.stats?.engineering ?? 'B'] ?? 4;
+    (state.hazards ??= []).push(h);
     parts.push(`set at ${spot === pl.pos ? 'their feet' : 'the next space'}: it only affects monsters`);
     events.push({ type: 'hazard', id: fx.trap, cell: spot, by: 'player' });
-  } else if (spot >= 0) {
+  } else if (spot >= 0 && fx.lure) {
     for (const m of state.monsters) m.lure = { cell: spot, round: state.round };
     parts.push('the monster has to head for that space with its movement on its next turn');
   }
@@ -485,12 +592,32 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   }
   if (fx.lucky) {
     state.lucky = true;
+    delete state.luckyMax; delete state.luckySet;   // (all the dice, over a Tripwire's few)
     parts.push('choose the value of each of your dice this turn');
   }
   if (fx.manual) parts.push(`resolve at the table: ${a.text}`);
 
-  // Once a turn, for this card.
-  item.usedTurn = { ...(item.usedTurn ?? {}), [k]: state.turn };
+  if (fx.build) {
+    // A part locked into the Blueprint.
+    const range = engRange(state, pl);
+    const fit = blueprintFit(item, k, a.of, range, values[0]);
+    item.bp = { ...(item.bp ?? {}) };
+    item.bp[k] = [...(item.bp[k] ?? [])];
+    item.bp[k][fit.i] = values[0];
+    if (fit.wide) item.bpWide = { ...(item.bpWide ?? {}), [k]: (item.bpWide?.[k] ?? 0) + 1 };
+    const slots = blueprintSlots(a.of, range);
+    const filled = slots.filter((_, i) => item.bp[k][i]).length;
+    if (filled === slots.length) {
+      item.built = { ...(item.built ?? {}), [k]: true };
+      delete item.bp[k];
+      if (item.bpWide) delete item.bpWide[k];
+      parts.push(`the ${a.of.name} is built: use it whenever you like`);
+    } else parts.push(`a part locked in${fit.wide ? ' (Engineering: a slot a face wider)' : ''}: ${filled} of ${slots.length}`);
+  }
+  if (a.blueprint && item.built?.[k]) { item.built = { ...item.built }; delete item.built[k]; }   // fired: build it again
+
+  // Once a turn, for this card (a Blueprint part doesn't count).
+  if (!fx.build) item.usedTurn = { ...(item.usedTurn ?? {}), [k]: state.turn };
   // Limits: 1️⃣ until refreshed; 🔗 the card breaks; a gun or crossbow is empty until reloaded.
   if (a.limit === 'once') item.spent = [...new Set([...(item.spent ?? []), k])];
   if (a.limit === 'reload') item.empty = [...new Set([...(item.empty ?? []), k])];

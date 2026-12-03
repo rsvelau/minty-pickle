@@ -41,6 +41,11 @@ export const CHARACTERS = [
 // grade below takes 1 off a badged number, each above adds 1. A player with no character (old saves,
 // Character stats switched off) is B in everything.
 export const GRADE_MOD = { E: -3, D: -2, C: -1, B: 0, A: 1, S: 2, SS: 3 };
+// Engineering's ladder (designer, 2026-12-03): cards are printed at B; Range makes inventions easier to build (a
+// Blueprint slot widened by a face per step; at +2 a Counterweight also takes 6 or 8; at −1 the widest slot narrows),
+// Potency makes them stronger (+1 a step on the invention's number; door health ±2 a step).
+export const ENG_RANGE = { E: -1, D: 0, C: 0, B: 0, A: 1, S: 1, SS: 2 };
+export const ENG_POTENCY = { E: -2, D: -2, C: -1, B: 0, A: 0, S: 1, SS: 1 };
 export const CHARACTER_BY_ID = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
 export const statMod = (character, statId) => (character ? GRADE_MOD[character.stats?.[statId]] ?? 0 : 0);
 // A badged number: max(1, printed + modifier × badges).

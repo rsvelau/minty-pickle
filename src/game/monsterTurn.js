@@ -915,7 +915,10 @@ export function executeIntent(state, board, monster, ctx, events) {
   const roll = (dmg) => {
     if (illusion) return 0;                        // a Lesser Rakshasa's clone: its blows are nothing
     let total = 0;
-    for (let k = 0; k < (dmg?.dice ?? 0); k++) {
+    // Jolt (Jumper Cables): its next attack rolls a die fewer.
+    const fewer = dmg?.dice && mods.diceDown ? Math.min(dmg.dice, mods.diceDown) : 0;
+    if (fewer) { mods.diceDown = 0; ctx.log(state, `The ${card.name} is still twitching from the Jolt: its attack rolls ${fewer} die fewer.`); }
+    for (let k = 0; k < (dmg?.dice ?? 0) - fewer; k++) {
       let v = rollDie(ctx);
       if (mods.blind) v = 1;                       // Blind: its next attack rolls 1
       if (mods.capDie) v = Math.min(v, mods.capDie); // Powerful Flashlight
