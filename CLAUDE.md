@@ -22,6 +22,8 @@ this file is the working guide.
   `TEAM_GRADE=C` (four investigators, every stat at that grade), `TEAM_STAT=sleuthing:S` (override single stats),
   `CARD='{"<monster id>":{"hp":12}}'` (patch a card), `SURVIVORS=n`, `LAYOUT=random`, `REPLAY=1` (verify replays),
   `TRACE=1` (full log), `EVENTS_OUT=file` (Event cards drawn per game).
+- **Balance testing (designer's rule): always test teams of all D, all C, all B, all A and all S** (`TEAM_GRADE=<g>`,
+  100 games per monster at 4 players). Starter-only results are not useful for balance; report a table by grade.
 - Balance protocol: `node tools/balance.mjs [games=40] [grades=D,C,B,A,S,SS] [monsters=all]`. Only a full run
   (all monsters, D to SS) rewrites `docs/BALANCE.md`; a partial run just prints.
 - Long runs: use 4 parallel processes (4 cores), split by monster, run in the background. Give each background
