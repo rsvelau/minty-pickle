@@ -58,7 +58,11 @@ export function skillChips(a) {
     const st = STATS.find((x) => x.id === a.minGrade.stat);
     chips.push(`<span class="sk-chip req min-grade" title="Needs ${esc(st?.label ?? a.minGrade.stat)} ${a.minGrade.grade} or better to use">${st?.icon ?? ''} ${esc(st?.label ?? '')} ${a.minGrade.grade}+</span>`);
   }
-  if (a.fragile !== undefined) chips.push(`<span class="sk-chip limit breaks" title="Fragile: if a slotted die shows ${a.fragile}, the card breaks">Fragile ${a.fragile}</span>`);
+  if (a.fragile !== undefined) {
+    const f = [a.fragile].flat();
+    const words = f.length > 1 ? `${f.slice(0, -1).join(', ')} or ${f.at(-1)}` : `${f[0]}`;
+    chips.push(`<span class="sk-chip limit breaks" title="Fragile: if a slotted die shows ${words}, the card breaks">Fragile ${f.join('–')}</span>`);
+  }
   if (a.limit && LIMIT_LABEL[a.limit]) chips.push(`<span class="sk-chip limit ${a.limit}" title="${LIMIT_TITLE[a.limit]}">${LIMIT_LABEL[a.limit]}</span>`);
   return `<span class="sk-chips">${chips.join('')}</span>`;
 }

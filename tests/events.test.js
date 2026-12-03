@@ -139,21 +139,21 @@ test('Globals: one at a time; Power Outage turns every light off but the headlig
   assert.equal(s.state.global.id, 'bright-moon');            // replaced
 });
 
-test('a trap card (Equipment since 2026-12-03) is set on a space and catches a Corporeal monster walking through it', () => {
+test('a trap card (Equipment since 2026-12-03) is set at your feet and catches a Corporeal monster walking over it', () => {
   const s = setup();
   const pl = s.state.players[0];
   pl.pos = s.g.index(10, 5);
   pl.inventory.equipment = [{ id: 'rusty-bear-trap', label: 'Rusty Bear Trap' }];
   s.state.phase = 'slotting'; s.state.slots = []; s.state.defSlots = [];
   s.state.pool = [{ kind: 'black', v: 2 }];
-  const cell = s.g.index(11, 5);
-  const r = s.act({ type: 'use', item: 0, ability: 0, dice: [0], target: { cell } });
+  const r = s.act({ type: 'use', item: 0, ability: 0, dice: [0], target: { cell: s.g.index(11, 5) } });   // next to you: not allowed
   assert.ok(r.ok, r.error);
   assert.equal(pl.inventory.equipment.length, 0, 'the card becomes the trap');
   const trap = s.state.hazards.find((h) => h.id === 'rusty-bear-trap');
-  assert.equal(trap.cell, cell);
-  assert.match(s.act({ type: 'use', item: 0, ability: 0, dice: [0], target: { cell: s.g.index(15, 5) } }).error ?? '', /./);
-  const m = { id: 'm1', kind: 'werewolf', pos: trap.cell + 3, prev: -1 };
+  assert.equal(trap.cell, s.g.index(10, 5), 'at your feet');
+  // You step back; the monster comes after you, over the trap.
+  pl.pos = s.g.index(8, 5);
+  const m = { id: 'm1', kind: 'werewolf', pos: s.g.index(13, 5), prev: -1 };
   armMonster(m);
   s.state.monsters = [m];
   m.intents = [{ roll: 1, name: 'Vicious Pursuit', kind: 'physical', ops: [{ op: 'pursue', n: 8 }], unknown: [] }];

@@ -57,11 +57,14 @@ test('Bone Rosary: Decade deals the pair’s face × 2, badged with Faith', () =
   assert.match(s.use(0, 0, [0, 1]).error, /dice don't meet/);
   assert.ok(s.use(0, 0, [1, 2]).ok);
   assert.equal(s.monster.hp, 20 - (8 - 4));
-  // Mikey (Faith E, −3): 8 − 3 = 5.
-  const m = setup([['werewolf', 5]], { items: ['bone-rosary'], pool: [4, 4] });
-  m.state.config.stats = true; m.pl.character = 'mikey';
-  assert.ok(m.use(0, 0, [0, 1]).ok);
-  assert.equal(m.monster.hp, 20 - (5 - 4));
+  // Faith below B costs half: Mikey (Faith E, −3) loses 1: 8 − 1 = 7; Susan (Faith C, −1) loses nothing.
+  for (const [who, dmg] of [['mikey', 7], ['susan', 8], ['all-A', 9]]) {
+    const m = setup([['werewolf', 5]], { items: ['bone-rosary'], pool: [4, 4] });
+    m.state.config.stats = true; m.pl.character = who;
+    m.state.characters = { 'all-A': { id: 'all-A', name: 'A', stats: { faith: 'A' } } };   // Faith A: +1 in full
+    assert.ok(m.use(0, 0, [0, 1]).ok, who);
+    assert.equal(m.monster.hp, 20 - (dmg - 4), who);
+  }
 });
 
 test('Aspergillum: Sprinkle at Mid range, 3 through toughness, two weakness hits on a monster weak to Holy', () => {
@@ -71,10 +74,10 @@ test('Aspergillum: Sprinkle at Mid range, 3 through toughness, two weakness hits
   assert.equal(s.monster.weakHits, 2);
 });
 
-test('Swinging Censer: Incense hits every monster within Close with the pair’s face', () => {
+test('Swinging Censer: Incense hits every monster within Close with the pair’s face + 1', () => {
   const s = setup([['banshee', 5], ['banshee', 3], ['banshee', 8]], { items: ['swinging-censer'], pool: [3, 3] });   // toughness 2
   assert.ok(s.use(0, 1, [0, 1], { target: { monster: 'm1' } }).ok);
-  assert.deepEqual(s.state.monsters.map((m) => m.hp), [14, 14, 15]);                     // the one 4 away is spared
+  assert.deepEqual(s.state.monsters.map((m) => m.hp), [13, 13, 15]);                     // 3 + 1 − 2; the one 4 away is spared
 });
 
 test('The Ninth Nail: Fix needs Faith C, holds for two monster turns at toughness 0, and no teleport frees it', () => {

@@ -205,16 +205,17 @@ export const EQUIPMENT_CARDS = [
     A('self', null, 'Drink', 0, null, 'Double movement and ignore physical injuries this turn.', { drink: true }, 'breaks'),
   ] },
   // New weapons (designer, 2026-12-03). The Maul and the Chainsaw: Fighting's big hits, the first cards to deal
-  // the dice total ('sum'). The Chainsaw's Rip reloads like a gun: "Pull-start" (one die [5+], a 6 restarts it at once).
+  // the dice total ('sum'). The Chainsaw's Rip reloads like a gun: "Pull-start" (one die [6]: restarts it at once).
   { id: 'splitting-maul', name: 'Splitting Maul', abilities: [
     // (designer, 2026-12-03: toned down. A harder total alone didn't do it, with 4-5 dice a pair of 10 turns up most
-    // turns; so after a Heave you're winded: "Catch Your Breath" readies it, one die [3+], a 6 at once.)
-    { ...A('close', null, 'Heave', 2, '9+', 'Deal the dice total.', HIT('sum'), 'reload'), reloadName: 'Catch Your Breath', reloadReq: '3+' },
+    // turns; so after a Heave you're winded: "Catch Your Breath" readies it, one die [4+], a 6 at once. Designer,
+    // 2026-12-03, later: 3+ → 4+, Heave still topped the damage table.)
+    { ...A('close', null, 'Heave', 2, '9+', 'Deal the dice total.', HIT('sum'), 'reload'), reloadName: 'Catch Your Breath', reloadReq: '4+' },
     A('close', null, 'Breach', 2, '2+', 'Destroy an adjacent door', { door: 'breach' }),
   ] },
   { id: 'chainsaw', name: 'Chainsaw', abilities: [
-    // (designer, 2026-12-03: toned down: Pull-start needs a 5+, was the guns' 4+)
-    { ...A('close', null, 'Rip', 3, '3+, 3+, 3+', 'Deal the dice total.', HIT('sum'), 'reload'), reloadName: 'Pull-start', reloadReq: '5+' },
+    // (designer, 2026-12-03: toned down: Pull-start needs a 5+, was the guns' 4+; later the same day, a 6)
+    { ...A('close', null, 'Rip', 3, '3+, 3+, 3+', 'Deal the dice total.', HIT('sum'), 'reload'), reloadName: 'Pull-start', reloadReq: '6' },
   ] },
   // Harpoon Gun (fishing dock): pulls the monster toward you (equipmentPlay.js pullMonster). Only a monster that
   // walks through doorways can be pulled (not Incorporeal, not the outdoors-only Barghest), and never one whose
@@ -229,7 +230,7 @@ export const EQUIPMENT_CARDS = [
   { id: 'deaths-door-knocker', name: 'Death’s Door Knocker', rarity: 'legendary', abilities: [
     A('close', 'iron', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
     { ...A('close', 'iron', 'Knock Knock', 1, '3+', 'Deal 🎲 +2 per injury tier you have; at Death’s Door, ignore toughness.',
-      HIT('die', { perInjury: 2, deathsDoorPierce: true })), minGrade: { stat: 'fighting', grade: 'C' } },
+      HIT('die', { perInjury: 2, deathsDoorPierce: true })), minGrade: { stat: 'fighting', grade: 'C' } },   // (Fighting C: confirmed by the designer)
   ] },
   // Commons (designer, 2026-12-03): improvised weapons that do one thing, and sometimes break.
   { id: 'cast-iron-skillet', name: 'Cast-Iron Skillet', abilities: [
@@ -245,7 +246,8 @@ export const EQUIPMENT_CARDS = [
     A('close', 'fire', 'Sear', 1, 'Any', 'Deal 2 damage, ignoring toughness.', HIT(2, { ignoreToughness: true }), 'breaks'),
   ] },
   { id: 'nail-board', name: 'Nail-Studded 2×4', abilities: [
-    { ...A('close', null, 'Swing', 1, 'Any', 'Deal 🎲 +1 damage. Snaps on a 1.', HIT('die', { dmgPlus: 1 })), fragile: 1 },
+    // (designer, 2026-12-03, later: Fragile on a 1 or a 2, was a 1: it out-damaged most Rares)
+    { ...A('close', null, 'Swing', 1, 'Any', 'Deal 🎲 +1 damage. Snaps on a 1 or 2.', HIT('die', { dmgPlus: 1 })), fragile: [1, 2] },
   ] },
   // Magic curios (designer, 2026-12-03). The Pin-Cushion Poppet: 2 damage through toughness, anywhere on the map.
   { id: 'pin-cushion-poppet', name: 'Pin-Cushion Poppet', abilities: [
@@ -262,7 +264,8 @@ export const EQUIPMENT_CARDS = [
   ] },
   { id: 'swinging-censer', name: 'Swinging Censer', rarity: 'rare', abilities: [
     A('close', 'holy', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
-    A('close', 'holy', 'Incense', 2, 'pair', 'Deal the pair’s face in damage to every monster within Close', HIT('face', { sweep: true })),
+    // (designer, 2026-12-03, later: the face + 1, it barely scratched anything at starter Faith)
+    A('close', 'holy', 'Incense', 2, 'pair', 'Deal the pair’s face + 1 in damage to every monster within Close', HIT('face', { sweep: true, dmgPlus: 1 })),
   ] },
   // Legendary: the mundane Pierce, and the Fix (Faith C or better).
   { id: 'ninth-nail', name: 'The Ninth Nail', rarity: 'legendary', abilities: [
@@ -330,9 +333,11 @@ export const STAT_OF = {
   Sear: ST('fighting', 1, 'dmg'),
   Hurl: ST('marksmanship', 1, 'dmg'),
   'Stick a Pin': ST('arcane', 1, 'dmg'),
-  Decade: ST('faith', 1, 'dmg'),
-  Sprinkle: ST('faith', 1, 'dmg'),
-  Incense: ST('faith', 1, 'dmg'),
+  // Faith on the Rites' numbers (designer, 2026-12-03, later): a grade below B costs half (rounded down: E and D −1,
+  // C 0); above B it adds in full.
+  Decade: { ...ST('faith', 1, 'dmg'), soft: true },
+  Sprinkle: { ...ST('faith', 1, 'dmg'), soft: true },
+  Incense: { ...ST('faith', 1, 'dmg'), soft: true },
   Rip: ST('fighting', 1, 'dmg'),
   'Reel In': ST('marksmanship', 1, 'dmg'),
 };
@@ -397,19 +402,19 @@ export const SKILL_TEXT = {
   Drink: 'Double your movement and ignore Physical injuries this turn.',
   Lunge: 'Your Close attacks can hit from Mid range.',
   'Close Gap': 'Move {N} extra spaces this turn.',
-  Heave: 'Deal {N} damage. Then you’re winded: Catch Your Breath with one die, 3 or more.',
+  Heave: 'Deal {N} damage. Then you’re winded: Catch Your Breath with one die, 4 or more.',
   Clang: 'Deal {N} damage, ignoring 1 of its toughness.',
   Hurl: 'Deal {N} damage.',
   Spray: 'Blind it: its next attack rolls a 1.',
   Sear: 'Deal {N} damage, ignoring toughness.',
-  Swing: 'Deal {N} damage, plus 1. If you swing a 1, it snaps.',
+  Swing: 'Deal {N} damage, plus 1. If you swing a 1 or a 2, it snaps.',
   'Stick a Pin': 'Deal {N} damage, ignoring toughness, wherever the monster is on the map.',
   Decade: 'A Rite: deal {N} damage (the pair’s face, doubled).',
   Sprinkle: 'A Rite: deal {N} damage, ignoring toughness. A monster weak to Holy takes two weakness hits.',
-  Incense: 'A Rite: deal {N} damage (the pair’s face) to every monster within Close, clones included.',
+  Incense: 'A Rite: deal {N} damage, plus 1 (the pair’s face + 1), to every monster within Close, clones included.',
   Fix: 'A Rite: the monster can’t move for its next 2 turns and its toughness is 0 until then. A teleport can’t pull it free. Needs Faith C.',
   'Knock Knock': 'Deal {N} damage, plus 2 for every injury tier you have (all tracks). At Death’s Door it ignores toughness.',
-  Rip: 'Deal {N} damage. Then it stalls: Pull-start it with one die, 5 or more.',
+  Rip: 'Deal {N} damage. Then it stalls: Pull-start it with one die showing 6 (it’s ready at once).',
   'Reel In': 'Deal {N} damage. Pull the monster up to 2 spaces toward you (not a ghost, and not through a shut door).',
 };
 export const CARD_TEXT = {

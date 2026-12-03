@@ -19,7 +19,7 @@
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
-import { STATS, GRADES, statMod, badged } from './cards/characters.js';
+import { STATS, GRADES, statMod } from './cards/characters.js';
 import { statsOn, characterOf } from './stats.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { shamblerHit } from './shambler.js';
@@ -47,7 +47,10 @@ export function statShift(state, pl, ability) {
   if (!st) return null;
   const ch = characterOf(state, pl);
   const mod = statMod(ch, st.id);
-  return { ...st, grade: ch?.stats?.[st.id] ?? 'B', label: STATS.find((x) => x.id === st.id)?.label ?? st.id, mod, shift: mod * st.n };
+  // `soft` (Faith on the Rites): below B it costs half, rounded down (E and D −1, C 0).
+  const full = mod * st.n;
+  const shift = st.soft && full < 0 ? -Math.floor(-full / 2) : full;
+  return { ...st, grade: ch?.stats?.[st.id] ?? 'B', label: STATS.find((x) => x.id === st.id)?.label ?? st.id, mod, shift };
 }
 // Legendary skills (designer, 2026-12-03): a minimum grade in a stat to use at all. Why not, or null. No character
 // (or Character stats off) counts as B.
@@ -68,11 +71,11 @@ export function scaledFx(fx, ability, pl, state) {
   const v = fx[s.on];
   if (s.on === 'dmg' && (v === 'die' || v === 'sum' || v === 'face')) return { ...fx, dmgShift: s.shift, working: s };
   if (typeof v !== 'number') return fx;
-  return { ...fx, [s.on]: badged(v, s.mod, s.n), working: { ...s, printed: v } };
+  return { ...fx, [s.on]: Math.max(1, v + s.shift), working: { ...s, printed: v } };
 }
 // "5 − 2 (Marksmanship D) = 3", "18 − 6 (Marksmanship D × 3) = 12" (at least 1).
 export function workingText(w, printed, final) {
-  return `${printed} ${w.shift < 0 ? '−' : '+'} ${Math.abs(w.shift)} (${w.label} ${w.grade}${w.n > 1 ? ` × ${w.n}` : ''}) = ${final}`;
+  return `${printed} ${w.shift < 0 ? '−' : '+'} ${Math.abs(w.shift)} (${w.label} ${w.grade}${w.n > 1 ? ` × ${w.n}` : ''}${w.soft && w.mod < 0 ? ', halved' : ''}) = ${final}`;
 }
 // A damage skill's damage before anything else touches it: the dice or the number, then the stat.
 function baseDamage(fx, values) {
@@ -185,15 +188,14 @@ export function targetsFor(state, board, pl, ability) {
     return out;
   }
   if (fx.trap) {
-    // A trap (Equipment since 2026-12-03): your space or one next to you, walkable, with no monster and no trap.
+    // A trap (Equipment since 2026-12-03): set at your feet (designer, 2026-12-03, later: not next to you), on a space
+    // with no monster and no trap. It springs only when a monster walks over it (eventPlay.js monsterEnters, called
+    // from its steps and the Harpoon's drag; never on a teleport's landing).
     const g = board.grid;
-    const out = [];
-    g.cells.forEach((c, i) => {
-      if (!c.walkable || cellRange(g, pl.pos, i) > RANGE.close) return;
-      if (state.monsters.some((m) => m.pos === i) || (state.hazards ?? []).some((h) => h.cell === i && !h.used)) return;
-      out.push({ cell: i, name: i === pl.pos ? 'your space' : `space ${i}` });
-    });
-    return out;
+    const i = pl.pos;
+    if (i < 0 || !g.cells[i]?.walkable) return [];
+    if (state.monsters.some((m) => m.pos === i) || (state.hazards ?? []).some((h) => h.cell === i && !h.used)) return [];
+    return [{ cell: i, name: 'your space' }];
   }
   if (fx.door) {
     // The doors on your own cell's sides. Breach: any not already breached;
@@ -497,8 +499,11 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   let broke = false;
   // 🔗 breaks; Mighty: any weapon breaks after a single use.
   // Fragile (n): a Common snaps when a slotted die shows n.
-  const snapped = a.fragile !== undefined && values.includes(a.fragile);
-  if (snapped) parts.push(`a ${a.fragile}: the ${card.name} snaps`);
+  // (n, or a list: the 2×4 snaps on a 1 or a 2, designer 2026-12-03.)
+  const fragile = a.fragile === undefined ? [] : [a.fragile].flat();
+  const snapDie = values.find((v) => fragile.includes(v));
+  const snapped = snapDie !== undefined;
+  if (snapped) parts.push(`a ${snapDie}: the ${card.name} snaps`);
   if (a.limit === 'breaks' || snapped || (pl.mindset === 'mighty' && fx.dmg !== undefined)) { pl.inventory.equipment.splice(action.item | 0, 1); broke = true; }
 
   const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;

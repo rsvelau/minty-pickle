@@ -429,8 +429,8 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   the fight, nothing more can hurt them) and the game waits for the carrier: spend the Fetish and an Obol
   and they get up with every injury healed, or let them die.
 - **Magic** (🔮, violet) is the element the code calls `crystal` (designer, 2026-12-03: it was shown as Crystal ◆).
-- **New weapons (2026-12-03)**: **Splitting Maul** (Heave: two dice totalling 9+, deals the total, then you're winded: **Catch Your Breath** is its Reload, one die 3+; and Breach) and
-  **Chainsaw** (Rip: three dice each 3+, deals the total, then stalls: **Pull-start** is its Reload, one die 5+), Fighting's
+- **New weapons (2026-12-03)**: **Splitting Maul** (Heave: two dice totalling 9+, deals the total, then you're winded: **Catch Your Breath** is its Reload, one die 4+; and Breach) and
+  **Chainsaw** (Rip: three dice each 3+, deals the total, then stalls: **Pull-start** is its Reload, a 6, ready at once), Fighting's
   big hits and the first cards to deal the dice total. **Harpoon Gun** (Reel In, Iron, Mid: two dice totalling 5
   or less, 4 damage, then drags the monster up to 2 spaces toward you by ways it could walk, stopping beside you;
   traps on the way catch it, and anyone it carries comes along). Not on ghosts, the outdoors-only Barghest, the
@@ -443,20 +443,21 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   **Commons** (improvised, one skill, sometimes break): **Cast-Iron Skillet** (Clang, Iron, 5+: the die, ignoring 1
   toughness), **Brick** (Hurl, Mid, 3-4: 4 damage, breaks), **Fire Extinguisher** (Spray, any die: Blind, breaks),
   **Road Flare** (Sear, Fire, any die: 2 through toughness, breaks), **Nail-Studded 2×4** (Swing, any die: the die +1;
-  **Fragile 1**: swung with a 1, it snaps). **Pin-Cushion Poppet** (Magic, range **Anywhere**: an exact 1 sticks a pin,
+  **Fragile 1–2**: swung with a 1 or a 2, it snaps). **Pin-Cushion Poppet** (Magic, range **Anywhere**: an exact 1 sticks a pin,
   2 damage through toughness wherever the monster is, Fog or not).
   **Dice families**: Precision (low rolls, fixed damage), Strength (high rolls, the die), Spells (Magic: exact faces,
   [4, 6]), **Rites** (sacred or ritual skills of any element: matching dice, [pair], [pair 5+], [pair 2-], [triple];
-  `requirements.js` riteOf; badged with Faith), Recipes (Alchemy: runs, to come) and Engineering's Counterweight and
+  `requirements.js` riteOf; badged with Faith, which below B costs only half: E and D −1, C nothing), Recipes (Alchemy: runs, to come) and Engineering's Counterweight and
   Blueprint (to come). Bless ([pair 5+]), Seal and Ethereal Tap ([pair 2-]) are Rites now, at their old odds.
   **Sacred weapons (2026-12-03)**: **Bone Rosary** (Rare; Decade, Holy, a pair: the face × 2), **Aspergillum** (Rare;
   Sprinkle, Holy, Mid, a pair: 3 through toughness, and a monster weak to Holy takes 2 weakness hits), **Swinging
-  Censer** (Rare; Bludgeon, Holy; Incense, a pair: the face to every monster within Close, clones included) and
+  Censer** (Rare; Bludgeon, Holy; Incense, a pair: the face + 1 to every monster within Close, clones included) and
   **The Ninth Nail** (Legendary; Pierce, Iron; **Fix**, Faith C+, a pair of 5s or 6s: the monster can't move for its
   next 2 turns, its toughness is 0 until then, and no teleport frees it).
   **Traps are Equipment** now (out of the Event deck): Coil of Razor Wire, Rusty Bear Trap (Iron), Deadfall Trap,
-  Bonfire (Fire) and Summoning Circle (Magic, a 1 and a 6) are set on your space or one next to you; the card
-  becomes the trap. The expert bot sets one beside itself, toward a monster it would catch within 6 spaces.
+  Bonfire (Fire) and Summoning Circle (Magic, a 1 and a 6) are set at your feet and spring only when a monster walks
+  over them (never on a teleport's landing); the card becomes the trap. The expert bot sets one where it stands when
+  a monster it would catch is within 6 spaces.
 
 **The clock stops at midnight**: from then on it shows 12:00 AM · Midnight, and ⏳ effects do nothing.
 

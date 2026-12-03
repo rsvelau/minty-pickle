@@ -38,13 +38,14 @@ test('Splitting Maul: Heave needs a total of 9 or more and deals the total', () 
 });
 
 test('Chainsaw: Rip needs three dice of 3 or more, deals the total, then stalls until Pull-started', () => {
-  const s = setup('werewolf', { items: ['chainsaw'], pool: [2, 5, 6, 6, 5] });
+  const s = setup('werewolf', { items: ['chainsaw'], pool: [2, 5, 6, 6, 5, 6] });
   assert.match(s.use(0, 0, [0, 1, 2]).error, /dice don't meet/);                     // a 2 stalls it
   assert.ok(s.use(0, 0, [1, 2, 3]).ok);
   assert.equal(s.monster.hp, 20 - (17 - 4));
   const item = s.pl.inventory.equipment[0];
   assert.equal(abilityAt(item, 0).name, 'Pull-start');
-  assert.ok(s.use(0, 0, [4]).ok);                                                      // one die 4+ restarts it
+  assert.match(s.use(0, 0, [4]).error, /dice don't meet/);                            // a 5 won't start it
+  assert.ok(s.use(0, 0, [5]).ok);                                                      // a 6 does, at once
   assert.equal(abilityAt(item, 0).name, 'Rip');
   assert.equal(requirementWords('3+, 3+, 3+', 3), 'each 3 or more');
 });
@@ -147,8 +148,9 @@ test('Commons: Skillet ignores 1 toughness, Brick is thrown and breaks, the Exti
   assert.equal(nb.monster.hp, 15 - (6 - 2));
   assert.equal(nb.pl.inventory.equipment.length, 1, 'a 5: still whole');
   nb.state.turn++;
-  assert.ok(nb.use(0, 0, [1]).ok);
-  assert.equal(nb.pl.inventory.equipment.length, 0, 'a 1: it snaps');
+  nb.state.pool.push({ kind: 'black', v: 2 });
+  assert.ok(nb.use(0, 0, [2]).ok);
+  assert.equal(nb.pl.inventory.equipment.length, 0, 'a 2: it snaps (Fragile 1–2)');
 });
 
 test('Pin-Cushion Poppet: 2 through toughness, anywhere on the map, even in the Fog', () => {

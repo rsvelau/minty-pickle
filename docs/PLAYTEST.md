@@ -755,3 +755,16 @@ Notes: at the starters' Faith (E–C, −3 to −1) the face-value Rites are thi
 (its worth is the weakness hits and clones); Sprinkle 1–2 through. Decade on a high pair (10 after Faith D) is a real
 hit. The bots never drew the Ninth Nail with a Faith C holder (Susan only) in the traced games. Maul and Chainsaw are
 back near the top of the summed table; the Nail-Studded 2×4 is strong for a Common.
+
+### Tuning (2026-12-03, later): Faith halved below B, Incense +1, 2×4 Fragile 1–2, Catch Your Breath 4+, Pull-start 6, traps at your feet
+
+Same protocol (starters, 4 players, expert bots, 100 games each): **465/1500 (31%)**, from 30%. Werewolf 2,
+Barghest 85, Hellhounds 20, Skinwalker 36, Wendigo 18, Banshee 16, Ushi-Oni 12, Redcap 40, Poltergeist 47, White Lady 36,
+Strigoi 19, Adze 26, Shadow People 21, Shambler 51, Lesser Rakshasa 36. 0 anomalies.
+
+Damage through (summed top 12s): Rip 585 (was 534: Pull-start on a 6 didn't bite, with 4–5 dice a 6 turns up most
+turns, and a 6 fires it again at once), Incendiary Shot 580, Heave 561 (was 599), Sprinkle 507 (was 116), 2×4 Swing 466
+(was 523), Direct Impact 453, Fireman's Axe 405, Decade 334 (was 241), Poppet 329, Censer Bludgeon 326, Incense 280.
+
+Witch Hunter's Sword and Cursebreaker Dagger in play (40 traced games per monster, 600 games): Smite used 125 times
+(101 through, 91 weakness hits), Pierce 25 (13 through, 9 weakness hits), Seal 8, Bind 0, Bless 0.

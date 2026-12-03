@@ -126,7 +126,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const shift = fx.dmgShift ?? 0;
     if (fx.dmg === 'die') return Math.max(1, (vals ? vals[0] ?? 0 : 3.5) + shift) + (fx.dmgPlus ?? 0);
     if (fx.dmg === 'sum') return Math.max(1, (vals ? vals.reduce((x, y) => x + y, 0) : 3.5 * a.dice) + shift);
-    if (fx.dmg === 'face') return Math.max(1, (vals ? vals[0] ?? 0 : 3.5) * (fx.faceX ?? 1) + shift);
+    if (fx.dmg === 'face') return Math.max(1, (vals ? vals[0] ?? 0 : 3.5) * (fx.faceX ?? 1) + shift) + (fx.dmgPlus ?? 0);
     return typeof fx.dmg === 'number' ? fx.dmg : 0;
   };
   // An Equipment card's worth as a weapon in `pl`'s hands: against the monster if it's out, else its best
@@ -496,8 +496,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Shut in (a blocked door between me and where I'm going): force it with a 6.
         const force = ready.find((e) => e.item === 'force');
         if (force && !nearest(pl.pos, goals(pl))) return force.action;
-        // A trap card (Equipment since 2026-12-03): with a monster it would catch within 6, set it on the space next to
-        // me nearest to it (it comes at me, so it walks in). Expert only.
+        // A trap card (Equipment since 2026-12-03): with a monster it would catch within 6, set it at my feet (where
+        // traps go): it comes after me, so it walks over it. Expert only.
         if (expert) {
           const trap = ready.find((e) => (e.a ?? e.card?.abilities[e.ability])?.fx?.trap);
           const fxT = trap && (trap.a ?? trap.card.abilities[trap.ability]).fx;
@@ -507,9 +507,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
             return fits && cellRange(g, pl.pos, m.pos) <= 6;
           });
           if (prey) {
-            const spots = targetsFor(state, board, pl, trap.a ?? trap.card.abilities[trap.ability]).map((o) => o.cell);
-            const best = spots.filter((c) => c !== pl.pos).sort((x, y) => cellRange(g, x, prey.pos) - cellRange(g, y, prey.pos))[0] ?? spots[0];
-            if (best !== undefined) return { ...trap.action, target: { cell: best } };
+            const spot = targetsFor(state, board, pl, trap.a ?? trap.card.abilities[trap.ability])[0]?.cell;
+            if (spot !== undefined) return { ...trap.action, target: { cell: spot } };
           }
         }
         // A fired gun or crossbow: with a free 6 and something to shoot at, a quick reload (it fires next).
