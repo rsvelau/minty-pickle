@@ -205,7 +205,7 @@ export const EQUIPMENT_CARDS = [
   // New weapons (designer, 2026-12-03). The Maul and the Chainsaw: Fighting's big hits, the first cards to deal
   // the dice total ('sum'). The Chainsaw's Rip reloads like a gun: "Pull-start" (one die [5+], a 6 restarts it at once).
   { id: 'splitting-maul', name: 'Splitting Maul', abilities: [
-    A('close', null, 'Heave', 2, '9+', 'Deal the dice total.', HIT('sum')),   // designer, 2026-12-03: was [8+] (too strong)
+    A('close', null, 'Heave', 2, '10+', 'Deal the dice total.', HIT('sum')),   // designer, 2026-12-03: toned down from [8+] (too strong)
     A('close', null, 'Breach', 2, '2+', 'Destroy an adjacent door', { door: 'breach' }),
   ] },
   { id: 'chainsaw', name: 'Chainsaw', abilities: [

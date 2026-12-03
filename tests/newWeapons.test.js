@@ -30,9 +30,9 @@ function setup(kind, { items = [], pool = [], mx = 5 } = {}) {
 }
 const ctxOf = (state) => ({ state, log: (s, t) => s.log.push(t), randInt: () => 2 });
 
-test('Splitting Maul: Heave needs a total of 9 or more and deals the total', () => {
+test('Splitting Maul: Heave needs a total of 10 or more and deals the total', () => {
   const s = setup('werewolf', { items: ['splitting-maul'], pool: [3, 4, 5, 6] });   // hp 20, toughness 4
-  assert.match(s.use(0, 0, [0, 1]).error, /\[9\+\]/);                                // 7 isn't enough
+  assert.match(s.use(0, 0, [0, 1]).error, /\[10\+\]/);                                // 7 isn't enough
   assert.ok(s.use(0, 0, [2, 3]).ok);
   assert.equal(s.monster.hp, 20 - (11 - 4));
 });

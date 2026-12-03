@@ -1009,6 +1009,7 @@ export function executeIntent(state, board, monster, ctx, events) {
       const trap = monsterEnters(state, board, monster, st, ctx, events,
         (dice, kind) => hurtMonster(state, board, monster, dice, kind, () => rollDie(ctx), ctx, events));
       if (!state.monsters.includes(monster)) return; // destroyed (or the night is won)
+      if (!monster.intents) return;                  // fell to a trap and rose again at its Lair: its turn is over
       if (trap.stop) break;
       cut += trap.cut;
     }
