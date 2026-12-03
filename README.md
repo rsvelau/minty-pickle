@@ -381,7 +381,7 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   would kill leaves you down until you answer. Moving when it happens, you stop and pick a way on after. The
   rest are discarded from the Skills sheet (both views, at the top) any time on your turn: **Discard Silver**
   (Banshee) pulls her down off her roof onto your space at once, grounded (in Close range) until she Perches
-  again; **Discard Crystal & no light for ⌛** (Shadow
+  again; **Discard Magic & no light for ⌛** (Shadow
   People) keeps lit spaces safe from Umbral Stab until your next turn; **keep candle lit** is resolved at the
   table. One limit: Drain exhausts your defense die before it attacks, so undoing the Exhaust gives the die
   back but not to that attack.
@@ -426,13 +426,21 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   from the card: when you or a teammate would die and the carrier holds an Obol, the player falls (out of
   the fight, nothing more can hurt them) and the game waits for the carrier: spend the Fetish and an Obol
   and they get up with every injury healed, or let them die.
-- **New weapons (2026-12-03)**: **Splitting Maul** (Heave: two dice totalling 8+, deals the total; and Breach) and
-  **Chainsaw** (Rip: three dice each 3+, deals the total, then stalls: **Pull-start** is its Reload), Fighting's
+- **Magic** (🔮, violet) is the element the code calls `crystal` (designer, 2026-12-03: it was shown as Crystal ◆).
+- **New weapons (2026-12-03)**: **Splitting Maul** (Heave: two dice totalling 9+, deals the total; and Breach) and
+  **Chainsaw** (Rip: three dice each 3+, deals the total, then stalls: **Pull-start** is its Reload, one die 5+), Fighting's
   big hits and the first cards to deal the dice total. **Harpoon Gun** (Reel In, Iron, Mid: two dice totalling 5
   or less, 4 damage, then drags the monster up to 2 spaces toward you by ways it could walk, stopping beside you;
   traps on the way catch it, and anyone it carries comes along). Not on ghosts, the outdoors-only Barghest, the
   Adze's Nest, a Banshee up on a roof (Discard Silver is her way down) or a monster held fast
   (`monsterTurn.js` pullBlocked / pullMonster).
+  **Legendary** Equipment (orange frame) has a unique name, one or two mundane skills and one unique skill that
+  needs a minimum grade in its stat (`minGrade`; the chip reads e.g. "✊ Fighting C+"; no character counts as B):
+  **Death's Door Knocker** (Bludgeon; Knock Knock, Fighting C+: the die +2 for every injury tier you have, ignoring
+  toughness at Death's Door). The Witch Hunter's Sword and Cursebreaker Dagger are Legendary too.
+  **Traps are Equipment** now (out of the Event deck): Coil of Razor Wire, Rusty Bear Trap (Iron), Deadfall Trap,
+  Bonfire (Fire) and Summoning Circle (Magic, a 1 and a 6) are set on your space or one next to you; the card
+  becomes the trap. The expert bot sets one beside itself, toward a monster it would catch within 6 spaces.
 
 **The clock stops at midnight**: from then on it shows 12:00 AM · Midnight, and ⏳ effects do nothing.
 

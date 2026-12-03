@@ -93,6 +93,16 @@ export function migrateState(state) {
     for (const p of state.players) if (p.character && CHARACTER_BY_ID[p.character]) state.characters[p.character] ??= JSON.parse(JSON.stringify(CHARACTER_BY_ID[p.character]));
     v = 7;
   }
+  // Saved before the traps left the Event deck (2026-12-03): they join the Equipment deck instead.
+  if (state.decks) {
+    const traps = ['coil-of-razor-wire', 'rusty-bear-trap', 'deadfall-trap', 'bonfire', 'summoning-circle'];
+    const had = traps.filter((id) => (state.decks.events ?? []).includes(id) || (state.decks.eventDiscard ?? []).includes(id));
+    if (had.length) {
+      state.decks.events = state.decks.events.filter((id) => !traps.includes(id));
+      if (state.decks.eventDiscard) state.decks.eventDiscard = state.decks.eventDiscard.filter((id) => !traps.includes(id));
+      state.decks.equipment = [...had.filter((id) => !(state.decks.equipment ?? []).includes(id)), ...(state.decks.equipment ?? [])];
+    }
+  }
   // Saved before markers hid until seen (sight.js): nothing was recorded as seen, so keep showing them all.
   if (state.seenMarkers === undefined && state.markerSight === undefined) state.markerSight = false;
   state.version = v;
@@ -426,7 +436,7 @@ function applyActionNow(state, board, action) {
       if (pl.seized) { state.noMove = true; log(state, `${who(state)} is held by the monster: no moving until they break free.`); }
       // Enveloped (the Shambler): trapped inside it, Encumbered (one die); a third element splits it open.
       if (pl.enveloped) { state.noMove = true; log(state, `${who(state)} is Enveloped inside the Shambler: Encumbered, one die, no moving. Three different elements will split it open.`); }
-      // Discard Crystal & no light for ⌛ (Shadow People): over when its player's turn comes round again.
+      // Discard Magic & no light for ⌛ (Shadow People): over when its player's turn comes round again.
       if (state.flags?.noLight && state.flags.noLight.seat === state.cur && state.flags.noLight.round !== state.round) delete state.flags.noLight;
       startOfTurn(state, eventCtx(state));
       // Standing on something dropped (the Cosor after Unholy Burn): pick it up, once allowed.

@@ -494,6 +494,22 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Shut in (a blocked door between me and where I'm going): force it with a 6.
         const force = ready.find((e) => e.item === 'force');
         if (force && !nearest(pl.pos, goals(pl))) return force.action;
+        // A trap card (Equipment since 2026-12-03): with a monster it would catch within 6, set it on the space next to
+        // me nearest to it (it comes at me, so it walks in). Expert only.
+        if (expert) {
+          const trap = ready.find((e) => (e.a ?? e.card?.abilities[e.ability])?.fx?.trap);
+          const fxT = trap && (trap.a ?? trap.card.abilities[trap.ability]).fx;
+          const prey = fxT && state.monsters.find((m) => {
+            const t = MONSTER_BY_ID[m.kind]?.traits ?? [];
+            const fits = fxT.trap === 'bonfire' || (fxT.trap === 'summoning-circle' ? t.includes('Demon') : t.includes('Corporeal'));
+            return fits && cellRange(g, pl.pos, m.pos) <= 6;
+          });
+          if (prey) {
+            const spots = targetsFor(state, board, pl, trap.a ?? trap.card.abilities[trap.ability]).map((o) => o.cell);
+            const best = spots.filter((c) => c !== pl.pos).sort((x, y) => cellRange(g, x, prey.pos) - cellRange(g, y, prey.pos))[0] ?? spots[0];
+            if (best !== undefined) return { ...trap.action, target: { cell: best } };
+          }
+        }
         // A fired gun or crossbow: with a free 6 and something to shoot at, a quick reload (it fires next).
         const reloads = ready.filter((e) => (e.a ?? e.card.abilities[e.ability]).fx?.reload);
         const six = state.pool.findIndex((d, n) => !d.spent && d.v >= 6 && !state.slots.includes(n) && !state.defSlots.includes(n));
@@ -662,8 +678,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (fit) action = { ...action, dice: fit.map((d) => d.i) };
       }
       const vals = action.dice.map((n) => state.pool[n].v);
-      const raw = rawDamage(fx, a, vals);
-      const tough = fx.ignoreToughness ? 0 : toughnessOf(m);
+      const tiers = fx.perInjury ? Object.values(pl.injuries ?? {}).reduce((t, v) => t + v, 0) : 0;
+      const raw = rawDamage(fx, a, vals) + (fx.perInjury ?? 0) * tiers;
+      const tough = fx.ignoreToughness || (fx.deathsDoorPierce && Object.values(pl.injuries ?? {}).some((v) => v >= DEATHS_DOOR)) ? 0 : toughnessOf(m);
       let through = tough === Infinity ? 0 : Math.max(0, raw - tough);
       // Redcap: a piercing blow can't land the killing blow; it stops at 1 (worth nothing once it's there).
       if (fx.ignoreToughness && mc.id === 'redcap' && m.hp !== null) through = Math.min(through, Math.max(0, m.hp - 1));

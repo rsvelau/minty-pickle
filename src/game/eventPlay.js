@@ -43,13 +43,19 @@ const CHOICES = {
 };
 // Optional cards: use it or not.
 const OPTIONAL = new Set(['enigmatic-hourglass', 'spirit-board', 'ominous-vhs', 'tarot-cards', 'haunted-portrait',
-  'chalk-scrawled-narrative', 'message-cypher', 'wooden-boards', 'rusty-bear-trap']);
+  'chalk-scrawled-narrative', 'message-cypher', 'wooden-boards']);
 // Not built yet: played at the table.
 export const TABLE_ONLY = new Set();
 // Hazards placed where the card was found (found = affect players and monsters).
 const FOUND_HAZARDS = new Set(['flooded-out', 'flickering-lights', 'sinkhole', 'overgrown-brambles', 'consecrated-ash']);
-// Traps laid by the player (only affect monsters).
-const PLAYER_TRAPS = new Set(['coil-of-razor-wire', 'rusty-bear-trap', 'deadfall-trap', 'bonfire', 'summoning-circle']);
+// Traps laid by the player (only affect monsters): Equipment cards since 2026-12-03 (equipmentPlay.js fx.trap).
+export const PLAYER_TRAPS = new Set(['coil-of-razor-wire', 'rusty-bear-trap', 'deadfall-trap', 'bonfire', 'summoning-circle']);
+// A hazard's name and element: a trap Equipment card's (its Set skill's kind), or an Event card's.
+export function trapInfo(id) {
+  const eq = EQUIPMENT_BY_ID[id];
+  if (eq) return { name: eq.name, element: eq.abilities.find((a) => a.fx?.trap)?.kind ?? null };
+  return { name: EVENT_BY_ID[id]?.name ?? id, element: EVENT_BY_ID[id]?.element ?? null };
+}
 
 // From midnight on, cards built on the clock play their afterMidnight text.
 export const pastMidnight = (state) => state.round + (state.clockShift ?? 0) > state.config.turnsToMidnight;
@@ -385,7 +391,7 @@ export function monsterEnters(state, board, monster, i, ctx, events, hurt) {
   let stop = false, cut = 0;
   for (const h of state.hazards ?? []) {
     if (h.cell !== i || h.used) continue;
-    const name = EVENT_BY_ID[h.id]?.name ?? h.id;
+    const name = trapInfo(h.id).name;
     const say = (t) => { ctx.log(state, `${name}: ${t}`); events.push({ type: 'trap', id: h.id, cell: i, monster: monster.id }); };
     switch (h.id) {
       case 'coil-of-razor-wire':
@@ -395,7 +401,7 @@ export function monsterEnters(state, board, monster, i, ctx, events, hurt) {
         if (!corporeal) break;
         h.used = true; stop = true;
         monster.immobileRounds = traits.includes('Fae') ? 2 : 1;
-        monster.trap = { id: h.id, element: EVENT_BY_ID[h.id]?.element ?? null };
+        monster.trap = { id: h.id, element: trapInfo(h.id).element };
         say(`the ${card.name} is caught, immobilized for ${monster.immobileRounds === 2 ? 'two turns' : 'a turn'}.`); break;
       case 'deadfall-trap':
         if (!corporeal) break;
@@ -406,7 +412,7 @@ export function monsterEnters(state, board, monster, i, ctx, events, hurt) {
       case 'consecrated-ash':
         if (traits.includes('Incorporeal') || traits.includes('Semi-Corporeal')) {
           h.used = true; stop = true; monster.immobileRounds = Math.max(monster.immobileRounds ?? 0, 1);
-          monster.trap = { id: h.id, element: EVENT_BY_ID[h.id]?.element ?? null };
+          monster.trap = { id: h.id, element: trapInfo(h.id).element };
           monster.mods = { ...(monster.mods ?? {}), interrupted: true };
           say(`the ${card.name} is stunned.`);
         }
@@ -430,7 +436,7 @@ export function summon(state, ctx, events) {
     events.push({ type: 'monsterTeleport', id: m.id, from: m.pos, to: h.cell });
     m.pos = h.cell;
     m.immobileRounds = 2;
-    m.trap = { id: h.id, element: EVENT_BY_ID[h.id]?.element ?? null };
+    m.trap = { id: h.id, element: trapInfo(h.id).element };
     ctx.log(state, `The Summoning Circle drags the ${MONSTER_BY_ID[m.kind].name} in and binds it for two turns.`);
   }
 }

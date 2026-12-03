@@ -44,8 +44,9 @@ export const EVENT_CATEGORIES = {
 const E = (id, name, category, text, extra = {}) => ({ id, name, category, text, ...extra });
 
 // A trap's `element` (designer, 2026-12-03): a trapped monster that uses a teleporting skill leaves the trap,
-// unless it is weak to the trap's element (monsterTurn.js trapHolds). Rusty Bear Trap: Iron; Consecrated Ash: Holy;
-// the Summoning Circle has none.
+// unless it is weak to the trap's element (monsterTurn.js trapHolds). Consecrated Ash: Holy. The players' traps
+// (Razor Wire, Bear Trap, Deadfall, Bonfire, Summoning Circle) are Equipment now (cards/equipment.js), their element
+// the Set skill's kind.
 export const EVENT_CARDS = [
   // Page 1
   E('roof-collapse', 'Roof Collapse', 'decision', 'The nearest door becomes blocked. Take 💥 [P] to move to the opposite side this turn.'),
@@ -75,12 +76,7 @@ export const EVENT_CARDS = [
   E('huddled-survivors', 'Huddled Survivors', 'decision', 'Choose: Live (Can discard 1 Weapon and 1 white 🎲 to investigate twice). Die (Do nothing).'),
   E('insane-survivor', 'Insane Survivor', 'decision', 'Choose: Live (Take 💥 [P] and reveal an evidence card). Die (Do nothing).'),
   E('overgrown-brambles', 'Overgrown Brambles', 'hazard', 'Entering this space ends your movement for the turn. Can be destroyed with 🔥 or specific weapons.', { lasting: true }),
-  E('coil-of-razor-wire', 'Coil of Razor Wire', 'hazard', 'Create a hazard space which only affects corporeal monsters. Crossing it costs them 5 movement this turn and 🎲 damage. 1️⃣', { lasting: true }),
-  E('rusty-bear-trap', 'Rusty Bear Trap', 'hazard', 'You can set a trap on this space. A Corporeal monster walking through it is immobilized for ⏳ (Fae: ⏳⏳). Immobilized monsters do everything except move. 1️⃣', { lasting: true, element: 'iron' }),
   // Page 4
-  E('summoning-circle', 'Summoning Circle', 'hazard', 'Create a hazard space which summons revealed Demonic monsters next turn and binds them for ⏳⏳. 1️⃣', { lasting: true }),
-  E('deadfall-trap', 'Deadfall Trap', 'hazard', 'Create a hazard space which does 🎲 damage to corporeal monsters and interrupts them. 1️⃣', { lasting: true }),
-  E('bonfire', 'Bonfire', 'hazard', 'Create a hazard which does 🎲 🔥 to any monster crossing this space.', { lasting: true }),
   E('lockdown', 'Lockdown', 'event', 'Every door becomes a locked door until the discovering player’s next turn. If any player touches a Key space (even one already picked up), every door on the map becomes an unlocked door for good, locked and one-way doors included.'),
   E('chalk-scrawled-narrative', 'Chalk-Scrawled Narrative', 'cursedObject', 'Can reveal all evidence cards, but the game skips straight to the end of this player’s turn on the last turn before midnight.', { afterMidnight: 'Can trigger two of the monster’s weakness effects, but this player skips their next turn.' }),
   E('lightning-storm', 'Lightning Storm', 'global', 'If you end your turn outside, flip a coin. On tails, take 💥 [P].', { lasting: true }),

@@ -35,7 +35,7 @@ test('a whole bot game from the players’ view runs without errors', () => {
     const r = applyAction(state, board, a);
     if (!r.ok) applyAction(state, board, { type: 'end', seat: state.cur });
   }
-  assert.ok(state.round > 12, 'past midnight');
+  assert.ok(state.round > 12 || state.phase === 'over', 'past midnight, or played to the end');
 });
 
 test('Adze: once it is named, the bots keep investigating till the Nest rises (they don’t park on the victims)', () => {

@@ -199,7 +199,7 @@ export const MONSTER_TEXT = {
       'Umbral Stab': 'Attacks for 🎲 the first time a player steps into a lit space on each move.',
       'Suffocating Darkness': 'A player with a lit candle who ends their turn in the dark flips a coin. Tails: it goes out.',
     },
-    track: ['Discard Fire: avoid one attack', 'Discard Fire: keep a candle lit', 'Discard Crystal: lit spaces are safe until your next turn'],
+    track: ['Discard Fire: avoid one attack', 'Discard Fire: keep a candle lit', 'Discard Magic: lit spaces are safe until your next turn'],
   },
   shambler: {
     rules: [

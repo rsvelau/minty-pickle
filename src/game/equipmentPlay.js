@@ -19,7 +19,7 @@
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
-import { STATS, statMod, badged } from './cards/characters.js';
+import { STATS, GRADES, statMod, badged } from './cards/characters.js';
 import { statsOn, characterOf } from './stats.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { shamblerHit } from './shambler.js';
@@ -27,7 +27,7 @@ import { isWeakTo, noteDamage, trickBlocks, isIllusion, dispelIllusion, clearIll
 import { knownMonster } from './objectives/scripts.js';
 import { checkRequirement } from './cards/requirements.js';
 import { RANGE, cellRange, INJURY_TRACKS } from './cards/injuries.js';
-import { injuries } from './combat.js';
+import { injuries, atDeathsDoor } from './combat.js';
 import { doorsAround } from './doors.js';
 import { strikeNow, SWARM_HP, DOOR_HP, pullBlocked, pullMonster } from './monsterTurn.js';
 
@@ -48,6 +48,17 @@ export function statShift(state, pl, ability) {
   const ch = characterOf(state, pl);
   const mod = statMod(ch, st.id);
   return { ...st, grade: ch?.stats?.[st.id] ?? 'B', label: STATS.find((x) => x.id === st.id)?.label ?? st.id, mod, shift: mod * st.n };
+}
+// Legendary skills (designer, 2026-12-03): a minimum grade in a stat to use at all. Why not, or null. No character
+// (or Character stats off) counts as B.
+export function gradeBlocks(state, pl, ability) {
+  const need = ability?.minGrade;
+  if (!need) return null;
+  const ch = characterOf(state, pl);
+  const has = statsOn(state) && ch ? ch.stats?.[need.stat] ?? 'B' : 'B';
+  if (GRADES.indexOf(has) >= GRADES.indexOf(need.grade)) return null;
+  const label = STATS.find((x) => x.id === need.stat)?.label ?? need.stat;
+  return `${ability.name} needs ${label} ${need.grade} or better (${pl.name} is ${has})`;
 }
 // The skill's fx with its badged number at this player's value. A number is replaced (`working` says
 // how); 'die' / 'sum' damage keeps its word and carries `dmgShift`, applied once the dice are known.
@@ -115,7 +126,7 @@ export function abilityAt(item, k) {
   const a = EQUIPMENT_BY_ID[item.id]?.abilities[k];
   if (!a || !isEmpty(item, k)) return a;
   return {
-    range: 'self', kind: null, name: a.reloadName ?? `Reload ${a.name}`, dice: 1, req: RELOAD_REQ, obols: 0, limit: 'empty', of: a,
+    range: 'self', kind: null, name: a.reloadName ?? `Reload ${a.name}`, dice: 1, req: a.reloadReq ?? RELOAD_REQ, obols: 0, limit: 'empty', of: a,
     text: `Ready again on your next turn. With a ${QUICK_RELOAD}: quick reload, fire again now.`,
     fx: { target: 'self', reload: true },
   };
@@ -168,6 +179,17 @@ export function targetsFor(state, board, pl, ability) {
     g.cells.forEach((c, i) => { if (c.walkable && cellRange(g, pl.pos, i) <= reach) out.push({ cell: i, name: `space ${i}` }); });
     return out;
   }
+  if (fx.trap) {
+    // A trap (Equipment since 2026-12-03): your space or one next to you, walkable, with no monster and no trap.
+    const g = board.grid;
+    const out = [];
+    g.cells.forEach((c, i) => {
+      if (!c.walkable || cellRange(g, pl.pos, i) > RANGE.close) return;
+      if (state.monsters.some((m) => m.pos === i) || (state.hazards ?? []).some((h) => h.cell === i && !h.used)) return;
+      out.push({ cell: i, name: i === pl.pos ? 'your space' : `space ${i}` });
+    });
+    return out;
+  }
   if (fx.door) {
     // The doors on your own cell's sides. Breach: any not already breached;
     // block: any not breached (a doorway has nothing to close) or blocked.
@@ -187,6 +209,8 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   const a = abilityAt(item, k);
   if (!a) return 'no such skill';
   if (!abilityReady(item, k)) return `${a.name} is used up until it is refreshed`;
+  const low = gradeBlocks(state, pl, a);
+  if (low) return low;
   // Each skill once a turn (each copy of a card has its own); a Reload can follow the shot.
   if (reloadedThisTurn(state, item, k) && !a.fx?.reload) return `${a.name} was reloaded this turn: it fires on your next turn (a ${QUICK_RELOAD} reloads at once)`;
   if (usedThisTurn(state, item, k) && !a.fx?.reload) return `${a.name} has been used this turn (this card's once a turn)`;
@@ -228,6 +252,10 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     if (!state.monsters.length) return 'there is no monster to distract';
     spot = targetsFor(state, board, pl, a).find((o) => o.cell === action.target?.cell)?.cell ?? -1;
     if (spot < 0) return 'choose a space within reach';
+  } else if (fx.trap) {
+    const options = targetsFor(state, board, pl, a);
+    spot = options.find((o) => o.cell === action.target?.cell)?.cell ?? (options.find((o) => o.cell === pl.pos) ?? options[0])?.cell ?? -1;
+    if (spot < 0) return 'no free space here to set it';
   } else if (fx.door) {
     const options = targetsFor(state, board, pl, a);
     door = options.find((o) => o.edge === action.target?.edge) ?? (options.length === 1 ? options[0] : null);
@@ -383,7 +411,11 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     state.saltCircles = [...(state.saltCircles ?? []).filter((c) => (c.until ?? c.round) >= state.round), { cell: pl.pos, round: state.round, until: state.round + turns - 1 }];
     parts.push(`a ring of salt: no monster can enter or cross this space through its next ${turns === 1 ? 'turn' : `${turns} turns`}${fx.working ? ` (${fx.working.label} ${fx.working.grade})` : ''}`);
   }
-  if (spot >= 0) {
+  if (fx.trap && spot >= 0) {
+    (state.hazards ??= []).push({ id: fx.trap, cell: spot, by: 'player', seat: pl.seat, waitFor: null, used: false });
+    parts.push(`set at ${spot === pl.pos ? 'their feet' : 'the next space'}: it only affects monsters`);
+    events.push({ type: 'hazard', id: fx.trap, cell: spot, by: 'player' });
+  } else if (spot >= 0) {
     for (const m of state.monsters) m.lure = { cell: spot, round: state.round };
     parts.push('the monster has to head for that space with its movement on its next turn');
   }
@@ -462,11 +494,14 @@ let lastHit = null;
 function damageMonster(state, monster, mcard, fx, a, values, pl) {
   // Order: the stat first, then Stock Strike's bonus, then doubling (Bless, Mindsets), then toughness.
   let { dmg, working } = baseDamage(fx, values);
+  // Knock Knock: +perInjury for every injury tier the attacker has.
+  const tiers = fx.perInjury ? Object.values(injuries(pl)).reduce((t, v) => t + v, 0) : 0;
+  if (tiers) { dmg += fx.perInjury * tiers; working = `${working ?? baseDamage(fx, values).dmg} + ${fx.perInjury * tiers} (${tiers} injury tier${tiers === 1 ? '' : 's'})`; }
   const base = dmg;
   if (monster.mods.bonusNext) { dmg += monster.mods.bonusNext; monster.mods.bonusNext = 0; }
   if (pl.mods?.doubleAttack) dmg *= 2;                                  // Bless
   if (pl.mindset === 'reckless' || pl.mindset === 'mighty') dmg *= 2;    // Mindsets: double attacking damage
-  const pierce = fx.ignoreToughness || !!pl.mods?.blessPierce;          // Bless: the doubled blow ignores toughness too
+  const pierce = fx.ignoreToughness || !!pl.mods?.blessPierce || (fx.deathsDoorPierce && atDeathsDoor(pl));          // Bless: the doubled blow ignores toughness too
   const tough = pierce ? 0 : toughnessOf(monster);
   const through = tough === Infinity ? 0 : Math.max(0, dmg - tough);
   // Seized (Ushi-Oni): any damage through its defense frees the one it holds.
@@ -683,9 +718,9 @@ export function banishMonster(state, ctx, events) {
 // ∞ weakness effects that discard an item: "Discard Silver to …". Any time on
 // your turn, discard an Equipment card with a skill of that element. Those
 // marked `react` are offered at the moment instead (reactions.js).
-//   Discard Crystal & no light for ⌛: lit spaces are safe from the Shadow
+//   Discard Magic & no light for ⌛: lit spaces are safe from the Shadow
 //   People until your next turn. The rest are announced, played at the table.
-const ELEMENT_WORDS = { silver: 'silver', holy: 'holy', fire: 'fire', crystal: 'crystal', salt: 'salt', iron: 'iron' };
+const ELEMENT_WORDS = { silver: 'silver', holy: 'holy', fire: 'fire', magic: 'crystal', salt: 'salt', iron: 'iron' };
 export function discardOptions(state, pl) {
   const out = [];
   for (const m of state.monsters) {

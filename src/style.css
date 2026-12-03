@@ -1959,6 +1959,7 @@ body:has(#roundSummary:not([hidden])) .found-toast { bottom: calc(env(safe-area-
   border: 1px solid rgba(127, 127, 127, 0.35); background: rgba(127, 127, 127, 0.12); white-space: nowrap; }
 .sk-chip.range { text-transform: uppercase; letter-spacing: 0.05em; font-size: 9.5px; }
 .sk-chip.req { font-weight: 600; }
+.sk-chip.min-grade { border-color: rgba(255, 140, 26, 0.7); }
 .sk-chip.limit.breaks { border-color: rgba(214, 90, 70, 0.6); }
 .sk-chip.limit.reload, .sk-chip.limit.empty { border-color: rgba(214, 170, 60, 0.6); }
 .sk-text { line-height: 1.35; }

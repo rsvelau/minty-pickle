@@ -1234,13 +1234,13 @@ function renderUseSheet(body, pl, items) {
   }; });
   body.querySelectorAll('[data-target]').forEach((b) => { b.onclick = () => { useUI.target = JSON.parse(b.dataset.target); renderInventory(); }; });
   body.querySelector('.use-go').onclick = () => {
-    if (fx.lure) {
-      // Distract: choose the space on the board.
+    if (fx.lure || fx.trap) {
+      // Distract / a trap: choose the space on the board.
       const pay = { item: useUI.item, ability: useUI.ability, dice: [...useUI.dice] };
       closeInventory();
       startCellPick({
         cells: targets.map((t) => t.cell),
-        label: 'Tap a lit space for the boombox',
+        label: fx.trap ? `Tap a lit space for the ${card.name}` : 'Tap a lit space for the boombox',
         onPick: (cell) => {
           endCellPick();
           const r = play.useEquipment({ ...pay, target: { cell } });
@@ -1414,7 +1414,7 @@ function mapEffectsHTML() {
   if (sv.live || sv.die) bits.push(`Survivors: <b>${sv.live}</b> lived, <b>${sv.die}</b> died.`);
   if (st.global) bits.push(`Global: <b>${esc(eventCard(st.global.id)?.name ?? '')}</b>.`);
   const hz = (st.hazards ?? []).filter((h) => !h.used);
-  if (hz.length) bits.push(`On the map: ${hz.map((h) => `${esc(eventCard(h.id)?.name ?? h.id)} at ${placeLabel(h.cell)}${h.by === 'player' ? ' (trap)' : ''}`).join(', ')}.`);
+  if (hz.length) bits.push(`On the map: ${hz.map((h) => `${esc(eventCard(h.id)?.name ?? EQUIPMENT_BY_ID[h.id]?.name ?? h.id)} at ${placeLabel(h.cell)}${h.by === 'player' ? ' (trap)' : ''}`).join(', ')}.`);
   const blocked = Object.values(st.doors ?? {}).filter((v) => v === 'blocked').length;
   if (blocked) bits.push(`${blocked} door${blocked === 1 ? '' : 's'} blocked.`);
   if (st.lockdown) bits.push('<b>Lockdown</b>: every door is locked. Touch a Key space to open them all for good.');

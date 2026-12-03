@@ -7,8 +7,8 @@ import { DAMAGE_KINDS } from '../src/game/cards/monsters.js';
 import { checkRequirement } from '../src/game/cards/requirements.js';
 
 test('the card list matches the PDF', () => {
-  assert.equal(EQUIPMENT_CARDS.length, 47);   // 44 from the PDF + Splitting Maul, Chainsaw, Harpoon Gun (2026-12-03)
-  assert.equal(EVENT_CARDS.length, 37);
+  assert.equal(EQUIPMENT_CARDS.length, 53);   // 44 from the PDF + Maul, Chainsaw, Harpoon, Knocker + 5 traps from the Event deck (2026-12-03)
+  assert.equal(EVENT_CARDS.length, 32);
   assert.equal(MINDSET_CARDS.length, 6);
   const ids = [...EQUIPMENT_CARDS, ...EVENT_CARDS, ...MINDSET_CARDS].map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length, 'ids are unique');
@@ -61,19 +61,19 @@ test('decks: dealt from the settings, drawn without repeats, saved with the game
   const config = { deckCounts: { 'equipment:crowbar': 0, 'equipment:kitchen-knife': 3, 'events:sinkhole': 0 } };
   const { state } = newGame(board, { seed: 5, config });
   assert.equal(state.version, RULES_VERSION);
-  assert.equal(state.decks.equipment.length, 47 - 1 + 2);
+  assert.equal(state.decks.equipment.length, 53 - 1 + 2);
   assert.ok(!state.decks.equipment.includes('crowbar'));
   assert.equal(state.decks.equipment.filter((id) => id === 'kitchen-knife').length, 3);
-  assert.equal(state.decks.events.length, 36 + 6); // Mindsets are in the Event deck
+  assert.equal(state.decks.events.length, 31 + 6); // Mindsets are in the Event deck
   assert.equal(deckList({}, 'mindsets').length, 6);
 
   // Drawing empties the deck: every card once (well, 3 knives), then nothing.
   const pl = state.players[0];
   const seen = [];
-  for (let k = 0; k < 50; k++) { const c = drawEquipment(state, pl, 'test'); if (c) seen.push(c.id); }
-  assert.equal(seen.length, 48);
-  assert.equal(new Set(seen).size, 46);
-  assert.equal(pl.inventory.equipment.length, 48);
+  for (let k = 0; k < 60; k++) { const c = drawEquipment(state, pl, 'test'); if (c) seen.push(c.id); }
+  assert.equal(seen.length, 54);
+  assert.equal(new Set(seen).size, 52);
+  assert.equal(pl.inventory.equipment.length, 54);
 
   // A version-1 save (no decks) gets them, minus what players already hold.
   const old = JSON.parse(JSON.stringify(newGame(board, { seed: 6 }).state));
@@ -81,7 +81,7 @@ test('decks: dealt from the settings, drawn without repeats, saved with the game
   old.players[0].inventory.equipment.push({ id: 'crowbar', label: 'Crowbar' });
   migrateState(old);
   assert.equal(old.version, RULES_VERSION);
-  assert.equal(old.decks.equipment.length, 46);
+  assert.equal(old.decks.equipment.length, 52);
   assert.ok(!old.decks.equipment.includes('crowbar'));
 });
 

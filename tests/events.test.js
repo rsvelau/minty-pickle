@@ -139,21 +139,28 @@ test('Globals: one at a time; Power Outage turns every light off but the headlig
   assert.equal(s.state.global.id, 'bright-moon');            // replaced
 });
 
-test('a player trap catches a Corporeal monster walking through it', () => {
+test('a trap card (Equipment since 2026-12-03) is set on a space and catches a Corporeal monster walking through it', () => {
   const s = setup();
-  s.draw('rusty-bear-trap');
-  assert.equal(s.state.phase, 'eventing');
-  s.act({ type: 'event', choice: 'use' });
+  const pl = s.state.players[0];
+  pl.pos = s.g.index(10, 5);
+  pl.inventory.equipment = [{ id: 'rusty-bear-trap', label: 'Rusty Bear Trap' }];
+  s.state.phase = 'slotting'; s.state.slots = []; s.state.defSlots = [];
+  s.state.pool = [{ kind: 'black', v: 2 }];
+  const cell = s.g.index(11, 5);
+  const r = s.act({ type: 'use', item: 0, ability: 0, dice: [0], target: { cell } });
+  assert.ok(r.ok, r.error);
+  assert.equal(pl.inventory.equipment.length, 0, 'the card becomes the trap');
   const trap = s.state.hazards.find((h) => h.id === 'rusty-bear-trap');
-  assert.ok(trap);
-  const m = { id: 'm1', kind: 'werewolf', pos: trap.cell - 3, prev: -1 };
+  assert.equal(trap.cell, cell);
+  assert.match(s.act({ type: 'use', item: 0, ability: 0, dice: [0], target: { cell: s.g.index(15, 5) } }).error ?? '', /./);
+  const m = { id: 'm1', kind: 'werewolf', pos: trap.cell + 3, prev: -1 };
   armMonster(m);
   s.state.monsters = [m];
   m.intents = [{ roll: 1, name: 'Vicious Pursuit', kind: 'physical', ops: [{ op: 'pursue', n: 8 }], unknown: [] }];
-  s.state.players[0].pos = trap.cell + 1;                    // just past the trap, on the street
   executeIntent(s.state, s.board, m, { state: s.state, log: () => {}, randInt: () => 2 }, []);
   assert.equal(m.pos, trap.cell);
   assert.equal(m.immobileRounds, 1);
+  assert.deepEqual(m.trap, { id: 'rusty-bear-trap', element: 'iron' });
   assert.equal(trap.used, true);
 });
 

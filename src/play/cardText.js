@@ -53,6 +53,10 @@ export function skillChips(a) {
   if (a.obols) chips.push(`<span class="sk-chip cost" title="Costs ${a.obols} Obol${a.obols === 1 ? '' : 's'}, any colour">${a.obols} ◉</span>`);
   else if (a.dice) chips.push(`<span class="sk-chip cost" title="${a.dice} ${a.dice === 1 ? 'die' : 'dice'}">${'🎲'.repeat(a.dice)}</span>`);
   if (a.req && a.dice) chips.push(`<span class="sk-chip req" title="[${esc(a.req)}]">${esc(requirementWords(a.req, a.dice))}</span>`);
+  if (a.minGrade) {
+    const st = STATS.find((x) => x.id === a.minGrade.stat);
+    chips.push(`<span class="sk-chip req min-grade" title="Needs ${esc(st?.label ?? a.minGrade.stat)} ${a.minGrade.grade} or better to use">${st?.icon ?? ''} ${esc(st?.label ?? '')} ${a.minGrade.grade}+</span>`);
+  }
   if (a.limit && LIMIT_LABEL[a.limit]) chips.push(`<span class="sk-chip limit ${a.limit}" title="${LIMIT_TITLE[a.limit]}">${LIMIT_LABEL[a.limit]}</span>`);
   return `<span class="sk-chips">${chips.join('')}</span>`;
 }

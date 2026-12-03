@@ -30,9 +30,9 @@ function setup(kind, { items = [], pool = [], mx = 5 } = {}) {
 }
 const ctxOf = (state) => ({ state, log: (s, t) => s.log.push(t), randInt: () => 2 });
 
-test('Splitting Maul: Heave needs a total of 8 or more and deals the total', () => {
+test('Splitting Maul: Heave needs a total of 9 or more and deals the total', () => {
   const s = setup('werewolf', { items: ['splitting-maul'], pool: [3, 4, 5, 6] });   // hp 20, toughness 4
-  assert.match(s.use(0, 0, [0, 1]).error, /\[8\+\]/);                                // 7 isn't enough
+  assert.match(s.use(0, 0, [0, 1]).error, /\[9\+\]/);                                // 7 isn't enough
   assert.ok(s.use(0, 0, [2, 3]).ok);
   assert.equal(s.monster.hp, 20 - (11 - 4));
 });
@@ -108,4 +108,20 @@ test('traps and teleports: a teleporting skill takes it out of a trap, unless th
   c.monster.intents = teleport;
   executeIntent(c.state, c.board, c.monster, ctxOf(c.state), []);
   assert.equal(c.monster.pos, c.g.index(12, 5));
+});
+
+test('Death’s Door Knocker (Legendary): Knock Knock needs Fighting C, adds 2 a tier, pierces at Death’s Door', () => {
+  const s = setup('werewolf', { items: ['deaths-door-knocker'], pool: [4, 4, 4] });   // hp 20, toughness 4
+  s.state.config.stats = true;
+  s.pl.character = 'monica';                                                          // Fighting E
+  assert.match(s.use(0, 1, [0]).error, /needs Fighting C or better/);
+  assert.ok(s.use(0, 0, [0]).ok, 'the mundane Bludgeon is anyone’s');
+  s.pl.character = null;                                                               // no character: B
+  s.pl.injuries = { P: 1, M: 1, S: 0 };
+  assert.ok(s.use(0, 1, [1]).ok);
+  assert.equal(s.monster.hp, 20 - (4 + 4 - 4));                                        // 4 + 2×2, − toughness 4 (the Bludgeon's 4 didn't get through)
+  s.state.turn++;
+  s.pl.injuries = { P: 3, M: 0, S: 0 };                                                // Death's Door: ignores toughness
+  assert.ok(s.use(0, 1, [2]).ok);
+  assert.equal(s.monster.hp, 16 - 10);                                                 // 4 + 2×3, no toughness
 });

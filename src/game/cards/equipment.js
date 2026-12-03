@@ -6,7 +6,7 @@
 //
 //   range   'close' | 'mid' | 'long' | 'self' | 'all' (distances: cards/injuries.js RANGE)
 //   kind    damage kind from DAMAGE_KINDS (cards/monsters.js): silver ☾, salt ⛰, holy ✺,
-//           crystal ◆, iron ⚔ (the crossed tools), fire 🔥; null = the plain circle (untyped)
+//           magic 🔮 (id 'crystal'), iron ⚔ (the crossed tools), fire 🔥; null = the plain circle (untyped)
 //   dice    how many rolled dice you slot into it (0 = free)
 //   obols   Obols it costs, any colour (printed as 🪙 [n] on the card)
 // Dice archetypes (designer's rule): PRECISION skills (aimed shots, thrown
@@ -40,7 +40,7 @@ const A = (range, kind, name, dice, req, text, fx, limit = null, obols = 0) => (
 const HIT = (dmg, more = {}) => ({ target: 'monster', dmg, ...more });
 
 export const EQUIPMENT_CARDS = [
-  { id: 'witch-hunters-sword', name: 'Witch Hunter’s Sword', abilities: [
+  { id: 'witch-hunters-sword', name: 'Witch Hunter’s Sword', rarity: 'legendary', abilities: [
     A('close', 'holy', 'Smite', 1, '4+', 'Deal 🎲 damage', HIT('die')),
     A('mid', 'crystal', 'Bind', 2, '4, 6', 'Reduce target’s movement by 8 this turn', { target: 'monster', moveDown: 8 }),
     A('mid', 'holy', 'Bless', 2, '1, 6', 'Double target’s attack this turn; it ignores toughness', { target: 'ally', doubleAttack: true, pierce: true }),
@@ -53,7 +53,7 @@ export const EQUIPMENT_CARDS = [
     A('close', 'holy', 'Smite', 1, '4+', 'Deal 🎲 damage', HIT('die')),
     A('close', 'silver', 'Seal', 2, '1, 2', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true }),
   ] },
-  { id: 'cursebreaker-dagger', name: 'Cursebreaker Dagger', abilities: [
+  { id: 'cursebreaker-dagger', name: 'Cursebreaker Dagger', rarity: 'legendary', abilities: [
     A('close', 'silver', 'Pierce', 1, '2-3', 'Deal 5 damage', HIT(5)),
     A('close', 'silver', 'Seal', 2, '1, 2', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true }),
     A('mid', 'crystal', 'Bind', 2, '4, 6', 'Reduce target’s movement by 8 this turn', { target: 'monster', moveDown: 8 }),
@@ -203,19 +203,47 @@ export const EQUIPMENT_CARDS = [
     A('self', null, 'Drink', 0, null, 'Double movement and ignore physical injuries this turn.', { drink: true }, 'breaks'),
   ] },
   // New weapons (designer, 2026-12-03). The Maul and the Chainsaw: Fighting's big hits, the first cards to deal
-  // the dice total ('sum'). The Chainsaw's Rip reloads like a gun: "Pull-start" (one die [4+], a 6 restarts it at once).
+  // the dice total ('sum'). The Chainsaw's Rip reloads like a gun: "Pull-start" (one die [5+], a 6 restarts it at once).
   { id: 'splitting-maul', name: 'Splitting Maul', abilities: [
-    A('close', null, 'Heave', 2, '8+', 'Deal the dice total.', HIT('sum')),
+    A('close', null, 'Heave', 2, '9+', 'Deal the dice total.', HIT('sum')),   // designer, 2026-12-03: was [8+] (too strong)
     A('close', null, 'Breach', 2, '2+', 'Destroy an adjacent door', { door: 'breach' }),
   ] },
   { id: 'chainsaw', name: 'Chainsaw', abilities: [
-    { ...A('close', null, 'Rip', 3, '3+, 3+, 3+', 'Deal the dice total.', HIT('sum'), 'reload'), reloadName: 'Pull-start' },
+    // (designer, 2026-12-03: toned down: Pull-start needs a 5+, was the guns' 4+)
+    { ...A('close', null, 'Rip', 3, '3+, 3+, 3+', 'Deal the dice total.', HIT('sum'), 'reload'), reloadName: 'Pull-start', reloadReq: '5+' },
   ] },
   // Harpoon Gun (fishing dock): pulls the monster toward you (equipmentPlay.js pullMonster). Only a monster that
   // walks through doorways can be pulled (not Incorporeal, not the outdoors-only Barghest), and never one whose
   // own rules pin it in place: the Adze's Nest, a perched Banshee (Silver brings her down), a monster held fast.
   { id: 'harpoon-gun', name: 'Harpoon Gun', abilities: [
     A('mid', 'iron', 'Reel In', 2, '5-', 'Deal 4 damage and pull the monster up to 2 spaces toward you.', HIT(4, { pull: 2 }), 'reload'),
+  ] },
+  // Legendary (designer, 2026-12-03): a unique name, one or two mundane skills, and one unique skill that needs a
+  // minimum grade in its stat to use at all (`minGrade`: { stat, grade }; no character / stats off counts as B).
+  // Death's Door Knocker: Knock Knock hits harder the more hurt you are (+2 a tier, every track), and at Death's
+  // Door it ignores toughness.
+  { id: 'deaths-door-knocker', name: 'Death’s Door Knocker', rarity: 'legendary', abilities: [
+    A('close', 'iron', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
+    { ...A('close', 'iron', 'Knock Knock', 1, '3+', 'Deal 🎲 +2 per injury tier you have; at Death’s Door, ignore toughness.',
+      HIT('die', { perInjury: 2, deathsDoorPierce: true })), minGrade: { stat: 'fighting', grade: 'C' } },
+  ] },
+  // Traps (designer, 2026-12-03: moved from the Event deck): set at will on your space or one next to you; the card
+  // becomes the trap (breaks). They only affect monsters (eventPlay.js monsterEnters). The ability's kind is the trap's
+  // element: a trapped monster that teleports leaves it unless weak to it (monsterTurn.js trapHolds).
+  { id: 'coil-of-razor-wire', name: 'Coil of Razor Wire', abilities: [
+    A('close', null, 'String Wire', 1, 'Any', 'A Corporeal monster crossing the space loses 5 movement and takes 🎲 damage.', { trap: 'coil-of-razor-wire' }, 'breaks'),
+  ] },
+  { id: 'rusty-bear-trap', name: 'Rusty Bear Trap', abilities: [
+    A('close', 'iron', 'Set Trap', 1, 'Any', 'A Corporeal monster walking into the space is caught: immobilized a turn (Fae two).', { trap: 'rusty-bear-trap' }, 'breaks'),
+  ] },
+  { id: 'deadfall-trap', name: 'Deadfall Trap', abilities: [
+    A('close', null, 'Rig Deadfall', 1, '4+', 'A Corporeal monster walking into the space takes 🎲 damage and is interrupted.', { trap: 'deadfall-trap' }, 'breaks'),
+  ] },
+  { id: 'bonfire', name: 'Bonfire', abilities: [
+    A('close', 'fire', 'Light Bonfire', 1, 'Any', 'Any monster crossing the space takes 🎲 Fire damage, every time.', { trap: 'bonfire' }, 'breaks'),
+  ] },
+  { id: 'summoning-circle', name: 'Summoning Circle', abilities: [
+    A('close', 'crystal', 'Draw the Circle', 2, '1, 6', 'At the start of the next round a revealed Demon is dragged into the circle and bound for two turns.', { trap: 'summoning-circle' }, 'breaks'),
   ] },
   { id: 'fencing-shoes', name: 'Fencing Shoes', abilities: [
     A('self', null, 'Lunge', 0, null, 'Close range melee attacks can hit from Mid range.', { passive: 'lunge' }),
@@ -253,6 +281,7 @@ export const STAT_OF = {
   'Nail Shut': ST('engineering', 2, 'hp'),   // the nailed door's health (10 at B, the plain door's): designer's change to §4
   'Close Gap': ST('speed', 1, 'move'),
   Heave: ST('fighting', 1, 'dmg'),
+  'Knock Knock': ST('fighting', 1, 'dmg'),
   Rip: ST('fighting', 1, 'dmg'),
   'Reel In': ST('marksmanship', 1, 'dmg'),
 };
@@ -318,10 +347,16 @@ export const SKILL_TEXT = {
   Lunge: 'Your Close attacks can hit from Mid range.',
   'Close Gap': 'Move {N} extra spaces this turn.',
   Heave: 'Deal {N} damage.',
-  Rip: 'Deal {N} damage. Then it stalls: Pull-start it with one die, 4 or more.',
+  'Knock Knock': 'Deal {N} damage, plus 2 for every injury tier you have (all tracks). At Death’s Door it ignores toughness.',
+  Rip: 'Deal {N} damage. Then it stalls: Pull-start it with one die, 5 or more.',
   'Reel In': 'Deal {N} damage. Pull the monster up to 2 spaces toward you (not a ghost, and not through a shut door).',
 };
 export const CARD_TEXT = {
+  'coil-of-razor-wire:String Wire': 'String it across your space or one next to you. The first Corporeal monster to cross it loses 5 movement and takes a die of damage.',
+  'rusty-bear-trap:Set Trap': 'Set it on your space or one next to you. The first Corporeal monster to walk in is caught: it can’t move for a turn (a Fae for two).',
+  'deadfall-trap:Rig Deadfall': 'Rig it over your space or one next to you. The first Corporeal monster to walk in takes a die of damage and loses its turn.',
+  'bonfire:Light Bonfire': 'Light it on your space or one next to you. Every monster that crosses it takes a die of Fire damage, every time.',
+  'summoning-circle:Draw the Circle': 'Draw it on your space or one next to you. At the start of the next round a revealed Demon is dragged into it and bound for two turns.',
   'flare-gun:Illuminate': 'Raise two of your other dice to 6.',
   'powerful-flashlight:Illuminate': 'Turn this die into a 6 and use it again.',
   'glowing-salt-lamp:Illuminate': 'Turn both dice into 4s and use them again.',

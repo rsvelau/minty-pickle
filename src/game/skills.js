@@ -21,7 +21,7 @@
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { checkRequirement } from './cards/requirements.js';
-import { abilityReady, targetsFor, actionRoll, usedThisTurn, abilityAt, reloadedThisTurn, QUICK_RELOAD } from './equipmentPlay.js';
+import { gradeBlocks, abilityReady, targetsFor, actionRoll, usedThisTurn, abilityAt, reloadedThisTurn, QUICK_RELOAD } from './equipmentPlay.js';
 import { applyAction } from './rules.js';
 import { RANGE, cellRange, INJURY_TRACKS } from './cards/injuries.js';
 import { doorsAround } from './doors.js';
@@ -67,6 +67,8 @@ export function skillStatus(state, board, pl) {
       if (fx.passive) return set('auto', `Always on while you carry the ${card.name}`);
       if (fx.sacrifice) return set('auto', 'Comes up by itself when someone would die');
       if (!abilityReady(item, k)) return set('not', 'Used up until refreshed');
+      const low = gradeBlocks(state, pl, a);
+      if (low) return set('not', low[0].toUpperCase() + low.slice(1));
       if (reloadedThisTurn(state, item, k) && !fx.reload) return set('not', `Reloaded: fires on your next turn (a ${QUICK_RELOAD} reloads at once)`);
       if (usedThisTurn(state, item, k) && !fx.reload) return set('not', 'Used this turn: once a turn per card');
       if (pl.dead) return set('not', `${pl.name} is dead`);
@@ -77,7 +79,7 @@ export function skillStatus(state, board, pl) {
       if (fx.lucky && state.lucky) return set('not', 'Lucky is already in play this turn');
 
       // Targets that can't turn up this turn.
-      const targeted = fx.target === 'monster' || fx.target === 'ally' || fx.target === 'either' || fx.lure || fx.door;
+      const targeted = fx.target === 'monster' || fx.target === 'ally' || fx.target === 'either' || fx.lure || fx.door || fx.trap;
       const options = targeted ? targetsFor(state, board, pl, a) : [];
       if (targeted && !options.length) {
         if ((fx.target === 'monster' || fx.lure) && !state.monsters.length) return set('not', 'No monster on the board');

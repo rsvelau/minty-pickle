@@ -1331,7 +1331,7 @@ export function onPlayerEnters(state, board, pl, cell, ctx, events) {
     const rule = card?.onEnterLit;
     if (!rule || pl.dead || pl.dying) continue;
     if ((board.light[cell] ?? 0) < state.config.litThreshold) continue;
-    // Discard Crystal & no light for ⌛: lit spaces are safe for a round.
+    // Discard Magic & no light for ⌛: lit spaces are safe for a round.
     if (state.flags?.noLight) { ctx.log(state, `${pl.name} steps into the light, but the ${card.name} can't reach them there for now.`); continue; }
     // Once a move: the first lit space entered on each move.
     const moveKey = `${state.turn}:${state.moveN ?? 0}`;

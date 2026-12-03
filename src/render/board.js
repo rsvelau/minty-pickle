@@ -474,7 +474,7 @@ export function refreshPropsAndWalls() {
   const PLY = '#a08660', PLANK = '#6e5638';
   // Elemental doors (a door blocked with Iron or Silver Equipment...): its planks in the element's colour, with a
   // band across, so the team can tell which doors bite back at a monster weak to them.
-  const ELEMENT_TINT = { silver: '#dfe6ef', iron: '#7b8692', fire: '#e2622a', salt: '#f1ece0', holy: '#f3d36b', crystal: '#8edcf0' };
+  const ELEMENT_TINT = { silver: '#dfe6ef', iron: '#7b8692', fire: '#e2622a', salt: '#f1ece0', holy: '#f3d36b', crystal: '#9b5cff' }   // Magic: violet;
   // A door a monster has been bashing (`frac` 0..1 of its health gone): pale
   // splintered gashes across it, more the worse it is, and splinters on the floor either
   // side. Placed from the edge key so they don't jump between redraws.
