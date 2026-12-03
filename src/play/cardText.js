@@ -35,7 +35,7 @@ export function statIcon(id, { big = false, title = true } = {}) {
 // A badged number's badges: the stat's icon, once per badge.
 export const statBadges = (stat) => (stat ? `<span class="stat-badges">${Array.from({ length: stat.n }, () => statIcon(stat.id)).join('')}</span>` : '');
 
-const RANGE_LABEL = { close: 'Close', mid: 'Mid', long: 'Long', self: 'Self', all: 'All' };
+const RANGE_LABEL = { close: 'Close', mid: 'Mid', long: 'Long', self: 'Self', all: 'All', any: 'Anywhere' };
 const LIMIT_LABEL = { reload: 'Reload', breaks: 'Breaks', once: 'Once', empty: 'Empty' };
 const LIMIT_TITLE = {
   reload: 'Reloads: after firing, reload it with a die before it fires again',
@@ -57,6 +57,7 @@ export function skillChips(a) {
     const st = STATS.find((x) => x.id === a.minGrade.stat);
     chips.push(`<span class="sk-chip req min-grade" title="Needs ${esc(st?.label ?? a.minGrade.stat)} ${a.minGrade.grade} or better to use">${st?.icon ?? ''} ${esc(st?.label ?? '')} ${a.minGrade.grade}+</span>`);
   }
+  if (a.fragile !== undefined) chips.push(`<span class="sk-chip limit breaks" title="Fragile: if a slotted die shows ${a.fragile}, the card breaks">Fragile ${a.fragile}</span>`);
   if (a.limit && LIMIT_LABEL[a.limit]) chips.push(`<span class="sk-chip limit ${a.limit}" title="${LIMIT_TITLE[a.limit]}">${LIMIT_LABEL[a.limit]}</span>`);
   return `<span class="sk-chips">${chips.join('')}</span>`;
 }

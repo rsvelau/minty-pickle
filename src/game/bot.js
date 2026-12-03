@@ -124,7 +124,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   // A skill's expected damage before toughness, at this player's grade: a die counts 3.5.
   const rawDamage = (fx, a, vals = null) => {
     const shift = fx.dmgShift ?? 0;
-    if (fx.dmg === 'die') return Math.max(1, (vals ? vals[0] ?? 0 : 3.5) + shift);
+    if (fx.dmg === 'die') return Math.max(1, (vals ? vals[0] ?? 0 : 3.5) + shift) + (fx.dmgPlus ?? 0);
     if (fx.dmg === 'sum') return Math.max(1, (vals ? vals.reduce((x, y) => x + y, 0) : 3.5 * a.dice) + shift);
     return typeof fx.dmg === 'number' ? fx.dmg : 0;
   };
@@ -680,7 +680,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const vals = action.dice.map((n) => state.pool[n].v);
       const tiers = fx.perInjury ? Object.values(pl.injuries ?? {}).reduce((t, v) => t + v, 0) : 0;
       const raw = rawDamage(fx, a, vals) + (fx.perInjury ?? 0) * tiers;
-      const tough = fx.ignoreToughness || (fx.deathsDoorPierce && Object.values(pl.injuries ?? {}).some((v) => v >= DEATHS_DOOR)) ? 0 : toughnessOf(m);
+      const tough = fx.ignoreToughness || (fx.deathsDoorPierce && Object.values(pl.injuries ?? {}).some((v) => v >= DEATHS_DOOR)) ? 0 : Math.max(0, toughnessOf(m) - (fx.toughLess ?? 0));
       let through = tough === Infinity ? 0 : Math.max(0, raw - tough);
       // Redcap: a piercing blow can't land the killing blow; it stops at 1 (worth nothing once it's there).
       if (fx.ignoreToughness && mc.id === 'redcap' && m.hp !== null) through = Math.min(through, Math.max(0, m.hp - 1));

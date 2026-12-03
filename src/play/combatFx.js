@@ -97,7 +97,7 @@ export function createCombatFx(group) {
   function skillUsed(e, { pawn, target, targetAnchor, noLunge = false }) {
     if (!pawn) return;
     if (e.hit && target) {
-      const ranged = e.range === 'mid' || e.range === 'long';
+      const ranged = e.range === 'mid' || e.range === 'long' || e.range === 'any';
       if (ranged) tracer(pawn, target, e.kind === 'fire' ? '#ff8a2a' : '#fff1b0');
       else if (!noLunge) moves.set(e.seat, { kind: 'lunge', dir: dirFrom(pawn, target), age: 0 });
       const delay = noLunge ? 0 : ranged ? 0.12 : 0.18;

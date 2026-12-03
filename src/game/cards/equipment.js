@@ -4,7 +4,8 @@
 // Each card has 1-3 abilities, printed as
 //   <range> <damage icon> Name | <cost> [requirement] effect <limit>
 //
-//   range   'close' | 'mid' | 'long' | 'self' | 'all' (distances: cards/injuries.js RANGE)
+//   range   'close' | 'mid' | 'long' | 'self' | 'all' (distances: cards/injuries.js RANGE); 'any': a monster anywhere
+//           on the map, Close included (the Pin-Cushion Poppet; Fog doesn't hide it from the doll)
 //   kind    damage kind from DAMAGE_KINDS (cards/monsters.js): silver ☾, salt ⛰, holy ✺,
 //           magic 🔮 (id 'crystal'), iron ⚔ (the crossed tools), fire 🔥; null = the plain circle (untyped)
 //   dice    how many rolled dice you slot into it (0 = free)
@@ -22,6 +23,7 @@
 //           (equipmentPlay.js abilityAt / reload).
 //           'once' 1️⃣: one use until something refreshes it
 //           'breaks' 🔗: the card is discarded after this skill is used (out of ammo, snapped)
+//   fragile (n) a Common's weak point (designer, 2026-12-03): if a slotted die shows n, the card breaks after use
 //   text    the effect (reworded only where the designer clarified it)
 //   stat    the character stat that changes this skill's one badged number (§5 of
 //           docs/STATS_AND_CARDS_SPEC.md): { id, n: badges, on: the fx field it scales }; none = the
@@ -229,6 +231,26 @@ export const EQUIPMENT_CARDS = [
     { ...A('close', 'iron', 'Knock Knock', 1, '3+', 'Deal 🎲 +2 per injury tier you have; at Death’s Door, ignore toughness.',
       HIT('die', { perInjury: 2, deathsDoorPierce: true })), minGrade: { stat: 'fighting', grade: 'C' } },
   ] },
+  // Commons (designer, 2026-12-03): improvised weapons that do one thing, and sometimes break.
+  { id: 'cast-iron-skillet', name: 'Cast-Iron Skillet', abilities: [
+    A('close', 'iron', 'Clang', 1, '5+', 'Deal 🎲 damage, ignoring 1 toughness.', HIT('die', { toughLess: 1 })),
+  ] },
+  { id: 'brick', name: 'Brick', abilities: [
+    A('mid', null, 'Hurl', 1, '3-4', 'Deal 4 damage.', HIT(4), 'breaks'),
+  ] },
+  { id: 'fire-extinguisher', name: 'Fire Extinguisher', abilities: [
+    A('close', null, 'Spray', 1, 'Any', 'Blind: its next attack rolls 1.', { target: 'monster', blind: true }, 'breaks'),
+  ] },
+  { id: 'road-flare', name: 'Road Flare', abilities: [
+    A('close', 'fire', 'Sear', 1, 'Any', 'Deal 2 damage, ignoring toughness.', HIT(2, { ignoreToughness: true }), 'breaks'),
+  ] },
+  { id: 'nail-board', name: 'Nail-Studded 2×4', abilities: [
+    { ...A('close', null, 'Swing', 1, 'Any', 'Deal 🎲 +1 damage. Snaps on a 1.', HIT('die', { dmgPlus: 1 })), fragile: 1 },
+  ] },
+  // Magic curios (designer, 2026-12-03). The Pin-Cushion Poppet: 2 damage through toughness, anywhere on the map.
+  { id: 'pin-cushion-poppet', name: 'Pin-Cushion Poppet', abilities: [
+    A('any', 'crystal', 'Stick a Pin', 1, '1', 'Deal 2 damage, ignoring toughness, wherever the monster is.', HIT(2, { ignoreToughness: true })),
+  ] },
   // Traps (designer, 2026-12-03: moved from the Event deck): set at will on your space or one next to you; the card
   // becomes the trap (breaks). They only affect monsters (eventPlay.js monsterEnters). The ability's kind is the trap's
   // element: a trapped monster that teleports leaves it unless weak to it (monsterTurn.js trapHolds).
@@ -284,6 +306,11 @@ export const STAT_OF = {
   'Close Gap': ST('speed', 1, 'move'),
   Heave: ST('fighting', 1, 'dmg'),
   'Knock Knock': ST('fighting', 1, 'dmg'),
+  Clang: ST('fighting', 1, 'dmg'),
+  Swing: ST('fighting', 1, 'dmg'),
+  Sear: ST('fighting', 1, 'dmg'),
+  Hurl: ST('marksmanship', 1, 'dmg'),
+  'Stick a Pin': ST('arcane', 1, 'dmg'),
   Rip: ST('fighting', 1, 'dmg'),
   'Reel In': ST('marksmanship', 1, 'dmg'),
 };
@@ -349,6 +376,12 @@ export const SKILL_TEXT = {
   Lunge: 'Your Close attacks can hit from Mid range.',
   'Close Gap': 'Move {N} extra spaces this turn.',
   Heave: 'Deal {N} damage. Then you’re winded: Catch Your Breath with one die, 3 or more.',
+  Clang: 'Deal {N} damage, ignoring 1 of its toughness.',
+  Hurl: 'Deal {N} damage.',
+  Spray: 'Blind it: its next attack rolls a 1.',
+  Sear: 'Deal {N} damage, ignoring toughness.',
+  Swing: 'Deal {N} damage, plus 1. If you swing a 1, it snaps.',
+  'Stick a Pin': 'Deal {N} damage, ignoring toughness, wherever the monster is on the map.',
   'Knock Knock': 'Deal {N} damage, plus 2 for every injury tier you have (all tracks). At Death’s Door it ignores toughness.',
   Rip: 'Deal {N} damage. Then it stalls: Pull-start it with one die, 5 or more.',
   'Reel In': 'Deal {N} damage. Pull the monster up to 2 spaces toward you (not a ghost, and not through a shut door).',

@@ -438,6 +438,11 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   needs a minimum grade in its stat (`minGrade`; the chip reads e.g. "✊ Fighting C+"; no character counts as B):
   **Death's Door Knocker** (Bludgeon; Knock Knock, Fighting C+: the die +2 for every injury tier you have, ignoring
   toughness at Death's Door). The Witch Hunter's Sword and Cursebreaker Dagger are Legendary too.
+  **Commons** (improvised, one skill, sometimes break): **Cast-Iron Skillet** (Clang, Iron, 5+: the die, ignoring 1
+  toughness), **Brick** (Hurl, Mid, 3-4: 4 damage, breaks), **Fire Extinguisher** (Spray, any die: Blind, breaks),
+  **Road Flare** (Sear, Fire, any die: 2 through toughness, breaks), **Nail-Studded 2×4** (Swing, any die: the die +1;
+  **Fragile 1**: swung with a 1, it snaps). **Pin-Cushion Poppet** (Magic, range **Anywhere**: an exact 1 sticks a pin,
+  2 damage through toughness wherever the monster is, Fog or not).
   **Traps are Equipment** now (out of the Event deck): Coil of Razor Wire, Rusty Bear Trap (Iron), Deadfall Trap,
   Bonfire (Fire) and Summoning Circle (Magic, a 1 and a 6) are set on your space or one next to you; the card
   becomes the trap. The expert bot sets one beside itself, toward a monster it would catch within 6 spaces.

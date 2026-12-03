@@ -6,6 +6,8 @@ export const KEYWORDS = [
   { term: 'Reload', icon: 'ammo', text: 'Firearms and crossbows. Firing a skill empties it: it becomes “Reload <skill>” (an empty cartridge). Reload with one die [4+]: ready on your next turn. With a 6, a quick reload: fire again right away.' },
   { term: 'Objective timing', text: 'An objective can only finish the monster once it has been up 3 rounds. Done sooner (even before midnight), it waits and takes hold then: hold out till it does.' },
   { term: 'Catch Your Breath', text: 'The Splitting Maul’s Reload: after a Heave you’re winded; one die [3+] readies it for your next turn, a 6 at once.' },
+  { term: 'Fragile', text: 'A Common’s weak point: if a slotted die shows the number, the card breaks after the skill (the Nail-Studded 2×4 snaps on a 1).' },
+  { term: 'Anywhere', text: 'A range: any monster on the map, next to you or across town (the Pin-Cushion Poppet). Fog doesn’t hide it.' },
   { term: 'Pull-start', text: 'The Chainsaw’s Reload: after a Rip it stalls; one die [5+] starts it for your next turn, a 6 at once.' },
   { term: 'Reel In', text: 'The Harpoon Gun drags the monster up to 2 spaces toward you, the way it could walk (no shut door, no salt, never onto anyone), stopping beside you; a trap on the way catches it. Not a ghost, the Barghest, the Adze’s Nest, a Banshee up on a roof, or a monster held fast.' },
   { term: 'Traps and teleports', text: 'A trap catches a monster that teleports like any other. A teleporting skill (Swoop, Perch, Shadow Trap, Curseblood Ritual, Infatuation, Illusory Allies) takes it out of the trap, unless it is weak to the trap’s element (Rusty Bear Trap: Iron; Consecrated Ash: Holy).' },

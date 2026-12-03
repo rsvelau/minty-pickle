@@ -125,3 +125,36 @@ test('Death’s Door Knocker (Legendary): Knock Knock needs Fighting C, adds 2 a
   assert.ok(s.use(0, 1, [2]).ok);
   assert.equal(s.monster.hp, 16 - 10);                                                 // 4 + 2×3, no toughness
 });
+
+test('Commons: Skillet ignores 1 toughness, Brick is thrown and breaks, the Extinguisher blinds, the Flare sears, the 2×4 snaps on a 1', () => {
+  const sk = setup('werewolf', { items: ['cast-iron-skillet'], pool: [4, 6] });          // toughness 4
+  assert.match(sk.use(0, 0, [0]).error, /\[5\+\]/);
+  assert.ok(sk.use(0, 0, [1]).ok);
+  assert.equal(sk.monster.hp, 20 - (6 - 3));
+  const br = setup('werewolf', { items: ['brick'], pool: [3], mx: 6 });                   // Mid: 2 away
+  assert.ok(br.use(0, 0, [0]).ok);
+  assert.equal(br.monster.hp, 20);                                                         // 4 − toughness 4
+  assert.equal(br.pl.inventory.equipment.length, 0);
+  const ex = setup('werewolf', { items: ['fire-extinguisher'], pool: [2] });
+  assert.ok(ex.use(0, 0, [0]).ok);
+  assert.equal(ex.monster.mods.blind, true);
+  const fl = setup('wendigo', { items: ['road-flare'], pool: [1] });                       // weak to Fire
+  assert.ok(fl.use(0, 0, [0]).ok);
+  assert.equal(fl.monster.hp, 18);
+  assert.equal(fl.monster.weakHits, 1);
+  const nb = setup('banshee', { items: ['nail-board'], pool: [5, 1] });                     // toughness 2
+  assert.ok(nb.use(0, 0, [0]).ok);
+  assert.equal(nb.monster.hp, 15 - (6 - 2));
+  assert.equal(nb.pl.inventory.equipment.length, 1, 'a 5: still whole');
+  nb.state.turn++;
+  assert.ok(nb.use(0, 0, [1]).ok);
+  assert.equal(nb.pl.inventory.equipment.length, 0, 'a 1: it snaps');
+});
+
+test('Pin-Cushion Poppet: 2 through toughness, anywhere on the map, even in the Fog', () => {
+  const s = setup('ushi-oni', { items: ['pin-cushion-poppet'], pool: [2, 1], mx: 18 });    // toughness 5, 14 away
+  assert.match(s.use(0, 0, [0]).error, /\[1\]/);
+  s.monster.fog = true;
+  assert.ok(s.use(0, 0, [1]).ok);
+  assert.equal(s.monster.hp, 28);
+});

@@ -1012,7 +1012,7 @@ export function ammoIcon(full = true) {
 
 // An Equipment card's abilities, as printed: range, damage kind, name, cost
 // [requirement], effect, and its limit (1️⃣, 🔗, or a cartridge for Reload).
-const RANGE_LABEL = { close: 'Close', mid: 'Mid', long: 'Long', self: 'Self', all: 'All' };
+const RANGE_LABEL = { close: 'Close', mid: 'Mid', long: 'Long', self: 'Self', all: 'All', any: 'Anywhere' };
 // The player whose numbers a skill shows (their grades): the live game state and that player.
 const holderOf = (pl) => (pl ? { state: play.session.state, pl: play.session.state?.players?.[pl.seat] ?? pl } : null);
 // Tap a final number: its working, as a toast.

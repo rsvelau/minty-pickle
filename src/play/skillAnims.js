@@ -9,8 +9,8 @@
 
 const LONG_GUNS = new Set(['harpoon-gun', 'rock-salt-shotgun', 'dragons-breath-shotgun', 'hunting-rifle', 'eccentric-crossbow']);
 const PISTOLS = new Set(['compact-revolver', 'flare-gun']);
-const STABS = new Set(['Pierce', 'Attach']);
-const THROWN = new Set(['Immolate', 'Javelin']);
+const STABS = new Set(['Pierce', 'Attach', 'Sear']);
+const THROWN = new Set(['Immolate', 'Javelin', 'Hurl']);
 const CLIP_BY_SKILL = {
   'powerful-flashlight:Blind': 'Cast',          // shone in its face
   'heavy-silver-crucifix:Seal': 'Cast',

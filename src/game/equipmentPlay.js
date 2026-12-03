@@ -31,7 +31,7 @@ import { injuries, atDeathsDoor } from './combat.js';
 import { doorsAround } from './doors.js';
 import { strikeNow, SWARM_HP, DOOR_HP, pullBlocked, pullMonster } from './monsterTurn.js';
 
-const REACH = { close: RANGE.close, mid: RANGE.mid, long: Infinity, self: 0, all: Infinity };
+const REACH = { close: RANGE.close, mid: RANGE.mid, long: Infinity, self: 0, all: Infinity, any: Infinity };
 // Long only reaches 3 spaces or more (not Close or Mid).
 const MIN_REACH = { long: RANGE.mid + 1 };
 
@@ -77,7 +77,7 @@ export function workingText(w, printed, final) {
 // A damage skill's damage before anything else touches it: the dice or the number, then the stat.
 function baseDamage(fx, values) {
   const raw = fx.dmg === 'die' ? values[0] ?? 0 : fx.dmg === 'sum' ? values.reduce((x, y) => x + y, 0) : fx.dmg;
-  const dmg = fx.dmgShift ? Math.max(1, raw + fx.dmgShift) : raw;
+  const dmg = (fx.dmgShift ? Math.max(1, raw + fx.dmgShift) : raw) + (fx.dmgPlus ?? 0);   // (Swing: +1)
   const printed = fx.dmgShift ? raw : fx.working?.on === 'dmg' ? fx.working.printed : null;
   return { dmg, working: printed !== null && fx.working ? workingText(fx.working, printed, dmg) : null };
 }
@@ -477,7 +477,10 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   }
   let broke = false;
   // 🔗 breaks; Mighty: any weapon breaks after a single use.
-  if (a.limit === 'breaks' || (pl.mindset === 'mighty' && fx.dmg !== undefined)) { pl.inventory.equipment.splice(action.item | 0, 1); broke = true; }
+  // Fragile (n): a Common snaps when a slotted die shows n.
+  const snapped = a.fragile !== undefined && values.includes(a.fragile);
+  if (snapped) parts.push(`a ${a.fragile}: the ${card.name} snaps`);
+  if (a.limit === 'breaks' || snapped || (pl.mindset === 'mighty' && fx.dmg !== undefined)) { pl.inventory.equipment.splice(action.item | 0, 1); broke = true; }
 
   const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;
   ctx.log(state, text);
@@ -502,7 +505,7 @@ function damageMonster(state, monster, mcard, fx, a, values, pl) {
   if (pl.mods?.doubleAttack) dmg *= 2;                                  // Bless
   if (pl.mindset === 'reckless' || pl.mindset === 'mighty') dmg *= 2;    // Mindsets: double attacking damage
   const pierce = fx.ignoreToughness || !!pl.mods?.blessPierce || (fx.deathsDoorPierce && atDeathsDoor(pl));          // Bless: the doubled blow ignores toughness too
-  const tough = pierce ? 0 : toughnessOf(monster);
+  const tough = pierce ? 0 : Math.max(0, toughnessOf(monster) - (fx.toughLess ?? 0));   // Clang: ignores 1
   const through = tough === Infinity ? 0 : Math.max(0, dmg - tough);
   // Seized (Ushi-Oni): any damage through its defense frees the one it holds.
   const freed = through > 0 && monster.carrying === pl.seat ? release(state, monster) : null;
