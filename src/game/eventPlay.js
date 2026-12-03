@@ -395,6 +395,7 @@ export function monsterEnters(state, board, monster, i, ctx, events, hurt) {
         if (!corporeal) break;
         h.used = true; stop = true;
         monster.immobileRounds = traits.includes('Fae') ? 2 : 1;
+        monster.trap = { id: h.id, element: EVENT_BY_ID[h.id]?.element ?? null };
         say(`the ${card.name} is caught, immobilized for ${monster.immobileRounds === 2 ? 'two turns' : 'a turn'}.`); break;
       case 'deadfall-trap':
         if (!corporeal) break;
@@ -405,6 +406,7 @@ export function monsterEnters(state, board, monster, i, ctx, events, hurt) {
       case 'consecrated-ash':
         if (traits.includes('Incorporeal') || traits.includes('Semi-Corporeal')) {
           h.used = true; stop = true; monster.immobileRounds = Math.max(monster.immobileRounds ?? 0, 1);
+          monster.trap = { id: h.id, element: EVENT_BY_ID[h.id]?.element ?? null };
           monster.mods = { ...(monster.mods ?? {}), interrupted: true };
           say(`the ${card.name} is stunned.`);
         }
@@ -428,6 +430,7 @@ export function summon(state, ctx, events) {
     events.push({ type: 'monsterTeleport', id: m.id, from: m.pos, to: h.cell });
     m.pos = h.cell;
     m.immobileRounds = 2;
+    m.trap = { id: h.id, element: EVENT_BY_ID[h.id]?.element ?? null };
     ctx.log(state, `The Summoning Circle drags the ${MONSTER_BY_ID[m.kind].name} in and binds it for two turns.`);
   }
 }

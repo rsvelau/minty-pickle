@@ -170,6 +170,7 @@ test('multiplayer shape: a host and two phones stay in sync; seats are enforced'
   for (let guard = 0; guard < 50 && st().phase !== 'idle'; guard++) {
     if (st().phase === 'choosing') phoneA.dispatch({ type: 'choose', cell: st().options[0].i });
     else if (st().phase === 'slotting') phoneA.dispatch({ type: 'end' });
+    else if (st().phase === 'revealing') phoneA.dispatch({ type: 'reveal', card: st().mystery.deck.findIndex((c, k) => !st().mystery.flipped.includes(k)) });
     else phoneA.dispatch({ type: 'investigate', yes: true });
   }
   assert.equal(host.state.cur, 1);

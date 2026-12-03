@@ -29,7 +29,7 @@ import { checkRequirement } from './cards/requirements.js';
 import { RANGE, cellRange, INJURY_TRACKS } from './cards/injuries.js';
 import { injuries } from './combat.js';
 import { doorsAround } from './doors.js';
-import { strikeNow, SWARM_HP, DOOR_HP } from './monsterTurn.js';
+import { strikeNow, SWARM_HP, DOOR_HP, pullBlocked, pullMonster } from './monsterTurn.js';
 
 const REACH = { close: RANGE.close, mid: RANGE.mid, long: Infinity, self: 0, all: Infinity };
 // Long only reaches 3 spaces or more (not Close or Mid).
@@ -115,7 +115,7 @@ export function abilityAt(item, k) {
   const a = EQUIPMENT_BY_ID[item.id]?.abilities[k];
   if (!a || !isEmpty(item, k)) return a;
   return {
-    range: 'self', kind: null, name: `Reload ${a.name}`, dice: 1, req: RELOAD_REQ, obols: 0, limit: 'empty', of: a,
+    range: 'self', kind: null, name: a.reloadName ?? `Reload ${a.name}`, dice: 1, req: RELOAD_REQ, obols: 0, limit: 'empty', of: a,
     text: `Ready again on your next turn. With a ${QUICK_RELOAD}: quick reload, fire again now.`,
     fx: { target: 'self', reload: true },
   };
@@ -286,6 +286,15 @@ export function useEquipment(state, board, pl, action, ctx, events) {
       // A weakness element counts up its weakness track.
       if (isWeakTo(state, monster, a.kind)) parts.push(...weaknessHit(state, board, monster, mcard, ctx, events, later, a.kind));
       checkDefeat(state, board, monster, mcard, ctx, events);
+      // Harpoon Gun: reel it in (monsterTurn.js pullMonster), if it's still there and can be pulled.
+      if (fx.pull && state.monsters.includes(monster)) {
+        const no = pullBlocked(state, monster);
+        if (no) parts.push(`it can't be pulled: ${no}`);
+        else {
+          const got = pullMonster(state, board, monster, pl.pos, fx.pull, ctx, events);
+          parts.push(got ? `it is dragged ${got} space${got === 1 ? '' : 's'} toward ${pl.name}` : 'the line goes taut, but it can’t be dragged any closer');
+        }
+      }
     }
   }
   if (swarm) {

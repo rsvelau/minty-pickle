@@ -653,6 +653,14 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const fit = free.find((d) => checkRequirement(a.req, [d.v], { targetDie: null }));
         if (fit) action = { ...action, dice: [fit.i] };
       }
+      // The dice total (Heave, Rip): the highest free dice that meet the requirement.
+      if (fx.dmg === 'sum' && a.dice > 1) {
+        const free = state.pool.map((d, i) => ({ ...d, i })).filter((d) => !d.spent && !state.slots.includes(d.i) && !state.defSlots.includes(d.i));
+        const pick = (k, from = 0) => (k === 0 ? [[]] : free.slice(from).flatMap((d, j) => pick(k - 1, from + j + 1).map((c) => [d, ...c])));
+        const fit = pick(a.dice).filter((c) => checkRequirement(a.req, c.map((d) => d.v), { targetDie: null }))
+          .sort((x, y) => y.reduce((t, d) => t + d.v, 0) - x.reduce((t, d) => t + d.v, 0))[0];
+        if (fit) action = { ...action, dice: fit.map((d) => d.i) };
+      }
       const vals = action.dice.map((n) => state.pool[n].v);
       const raw = rawDamage(fx, a, vals);
       const tough = fx.ignoreToughness ? 0 : toughnessOf(m);

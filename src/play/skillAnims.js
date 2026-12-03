@@ -7,7 +7,7 @@
 // everything else swung; support skills cast; self skills used. CLIP_BY_SKILL
 // holds the exceptions, by "card id:skill name".
 
-const LONG_GUNS = new Set(['rock-salt-shotgun', 'dragons-breath-shotgun', 'hunting-rifle', 'eccentric-crossbow']);
+const LONG_GUNS = new Set(['harpoon-gun', 'rock-salt-shotgun', 'dragons-breath-shotgun', 'hunting-rifle', 'eccentric-crossbow']);
 const PISTOLS = new Set(['compact-revolver', 'flare-gun']);
 const STABS = new Set(['Pierce', 'Attach']);
 const THROWN = new Set(['Immolate', 'Javelin']);
@@ -18,6 +18,7 @@ const CLIP_BY_SKILL = {
   'cut-spike:Nail Shut': 'Use',
   'iron-chain:Lock': 'Use',
   'heavy-silver-chain:Lock': 'Use',
+  'chainsaw:Rip': 'Melee_Swing',
 };
 
 export const SKILL_CLIPS = ['Melee_Swing', 'Melee_Stab', 'Shoot_Pistol', 'Shoot_Long', 'Reload', 'Throw', 'Cast', 'Use'];

@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
-import { publicState } from '../src/game/mystery.js';
+import { publicState, matchesEvidence } from '../src/game/mystery.js';
+import { MONSTER_BY_ID } from '../src/game/cards/monsters.js';
 import { lookAround } from '../src/game/sight.js';
 import { saltedCells } from '../src/game/monsterTurn.js';
 import { armMonster } from '../src/game/equipmentPlay.js';
@@ -124,7 +125,10 @@ test('Sleuthing: at E the Evidence card turns at random; S and SS also rule out 
       assert.equal(state.phase, 'revealing', 'still chosen at S / SS');
       assert.ok(act({ type: 'reveal', card: 0 }).ok);
       const m = state.mystery;
-      assert.equal(m.ruledOut.length, n, `${who} seed ${seed}`);
+      // n struck off, or fewer when no other suspect still fits the evidence (it depends on the seed's deal).
+      const left = (m.pool ?? []).filter((id) => id !== m.monster && !m.ruledOut.includes(id)
+        && matchesEvidence(MONSTER_BY_ID[id], { attack: m.attack?.code ?? null, cards: m.found.filter((f) => f.kind !== 'attack'), ruledOut: m.ruledOut }));
+      assert.ok(m.ruledOut.length === n || (m.ruledOut.length < n && !left.length), `${who} seed ${seed}`);
       assert.ok(!m.ruledOut.includes(m.monster), 'never the real monster');
       assert.deepEqual(publicState(state).mystery.ruledOut, m.ruledOut, 'everyone sees it');
     }

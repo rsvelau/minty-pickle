@@ -123,7 +123,7 @@ export const isIllusion = (state, monster) => (state.illusions ?? []).includes(m
 export const realMonsters = (state) => (state.monsters ?? []).filter((m) => !isIllusion(state, m));
 
 // Two clones at random places (any that vanished come back), and the real one swaps places with one of them.
-export function summonIllusions(state, board, monster, ctx, events) {
+export function summonIllusions(state, board, monster, ctx, events, { swap = true } = {}) {
   const card = MONSTER_BY_ID[monster.kind];
   const g = board.grid;
   const taken = new Set([...state.monsters.map((m) => m.pos), ...state.players.map((p) => p.pos)]);
@@ -143,7 +143,7 @@ export function summonIllusions(state, board, monster, ctx, events) {
   }
   clones = state.monsters.filter((m) => isIllusion(state, m) && m.of === monster.id);
   // Reshuffle: it trades places with one of them.
-  if (clones.length) {
+  if (clones.length && swap) {
     const other = clones[ctx.randInt(state, clones.length)];
     const was = monster.pos;
     monster.pos = other.pos; other.pos = was;

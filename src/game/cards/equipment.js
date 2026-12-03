@@ -202,6 +202,21 @@ export const EQUIPMENT_CARDS = [
   { id: 'questionable-stimulant', name: 'Questionable Stimulant', abilities: [
     A('self', null, 'Drink', 0, null, 'Double movement and ignore physical injuries this turn.', { drink: true }, 'breaks'),
   ] },
+  // New weapons (designer, 2026-12-03). The Maul and the Chainsaw: Fighting's big hits, the first cards to deal
+  // the dice total ('sum'). The Chainsaw's Rip reloads like a gun: "Pull-start" (one die [4+], a 6 restarts it at once).
+  { id: 'splitting-maul', name: 'Splitting Maul', abilities: [
+    A('close', null, 'Heave', 2, '8+', 'Deal the dice total.', HIT('sum')),
+    A('close', null, 'Breach', 2, '2+', 'Destroy an adjacent door', { door: 'breach' }),
+  ] },
+  { id: 'chainsaw', name: 'Chainsaw', abilities: [
+    { ...A('close', null, 'Rip', 3, '3+, 3+, 3+', 'Deal the dice total.', HIT('sum'), 'reload'), reloadName: 'Pull-start' },
+  ] },
+  // Harpoon Gun (fishing dock): pulls the monster toward you (equipmentPlay.js pullMonster). Only a monster that
+  // walks through doorways can be pulled (not Incorporeal, not the outdoors-only Barghest), and never one whose
+  // own rules pin it in place: the Adze's Nest, a perched Banshee (Silver brings her down), a monster held fast.
+  { id: 'harpoon-gun', name: 'Harpoon Gun', abilities: [
+    A('mid', 'iron', 'Reel In', 2, '5-', 'Deal 4 damage and pull the monster up to 2 spaces toward you.', HIT(4, { pull: 2 }), 'reload'),
+  ] },
   { id: 'fencing-shoes', name: 'Fencing Shoes', abilities: [
     A('self', null, 'Lunge', 0, null, 'Close range melee attacks can hit from Mid range.', { passive: 'lunge' }),
     A('self', null, 'Close Gap', 1, 'Any', 'Gain 4 additional movement this turn.', { target: 'self', move: 4 }),
@@ -237,6 +252,9 @@ export const STAT_OF = {
   Lock: ST('engineering', 2, 'hp'),
   'Nail Shut': ST('engineering', 2, 'hp'),   // the nailed door's health (10 at B, the plain door's): designer's change to §4
   'Close Gap': ST('speed', 1, 'move'),
+  Heave: ST('fighting', 1, 'dmg'),
+  Rip: ST('fighting', 1, 'dmg'),
+  'Reel In': ST('marksmanship', 1, 'dmg'),
 };
 for (const c of EQUIPMENT_CARDS) for (const a of c.abilities) if (STAT_OF[a.name]) a.stat = STAT_OF[a.name];
 
@@ -299,6 +317,9 @@ export const SKILL_TEXT = {
   Drink: 'Double your movement and ignore Physical injuries this turn.',
   Lunge: 'Your Close attacks can hit from Mid range.',
   'Close Gap': 'Move {N} extra spaces this turn.',
+  Heave: 'Deal {N} damage.',
+  Rip: 'Deal {N} damage. Then it stalls: Pull-start it with one die, 4 or more.',
+  'Reel In': 'Deal {N} damage. Pull the monster up to 2 spaces toward you (not a ghost, and not through a shut door).',
 };
 export const CARD_TEXT = {
   'flare-gun:Illuminate': 'Raise two of your other dice to 6.',

@@ -14,7 +14,7 @@
 // Attack (dmg, Rad n / Rn), Global Attack (n), Heal (n). Anything else on the
 // card (Seize, Lure, Pin, Drag, Trap, Exhaust, Block doors...) is shown and
 // logged but not played yet; those come with each monster's own rules.
-import { MONSTER_BY_ID } from './cards/monsters.js';
+import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { cellLabel } from '../core/state.js';
 import { applyDamage, alive, defenseValue, killPlayer } from './combat.js';
 import { RANGE, cellRange } from './cards/injuries.js';
@@ -24,7 +24,7 @@ import { endMonsterTurn, hurtMonster, strikeMonster, doorElementHit } from './eq
 import { monsterEnters, monsterDoorBanned } from './eventPlay.js';
 import { anyDoor, blockDoor, buildingDoors } from './doors.js';
 import { envelop, checkAllEnveloped } from './shambler.js';
-import { declareTricks, dropDisguise, summonIllusions, isIllusion } from './rakshasa.js';
+import { declareTricks, dropDisguise, summonIllusions, isIllusion, isWeakTo } from './rakshasa.js';
 import { edgeKey } from '../core/state.js';
 import { watch, offer, offerGroup, reactionFor } from './reactions.js';
 import { mapSites } from './objectives/scripts.js';
@@ -101,6 +101,95 @@ function canWalk(board, monster, a, b, state = null) {
   const p = board.grid.coords(a), q = board.grid.coords(b);
   return board.grid.canStep(p.x, p.y, q.x - p.x, q.y - p.y);
 }
+// --- Harpoon Gun: pulled toward an investigator (designer, 2026-12-03) ----------------------------------------
+// Only a monster that walks in through doorways can be pulled: not an Incorporeal one, not the outdoors-only
+// Barghest. Never one whose own rules hold it in place: the Adze's Nest (fixed in its Lair), a Banshee perched on
+// a roof (Discard Silver is what pulls her down), or a monster held fast (a trap, Choke): the harpoon still hurts.
+// Why it can't be pulled, or null.
+export function pullBlocked(state, monster) {
+  const card = MONSTER_BY_ID[monster.kind];
+  if (!card) return 'nothing to pull';
+  if (bodyOf(monster.kind) === 'incorporeal') return `the ${card.name} has no body to hook`;
+  if (card.outdoorsOnly) return `the ${card.name} can't be hauled indoors or about: the line slips`;
+  if (card.actsBy === 'swarm') return `the ${card.name}'s Nest is fixed in its Lair`;
+  if (monster.perched) return `the ${card.name} is up on the roof`;
+  if ((monster.immobileRounds ?? 0) > 0 || monster.mods?.immobile) return `the ${card.name} is held fast`;
+  return null;
+}
+// Pull it up to `n` spaces toward `to` (a cell), one space at a time, by the ways it could walk itself: no shut
+// door it can't pass, no salt, never onto anyone, stopping beside the puller. Traps on the way catch it as
+// usual, and whoever it carries (Seized, Enveloped) comes along. Returns how many spaces it moved.
+export function pullMonster(state, board, monster, to, n, ctx, events) {
+  const card = MONSTER_BY_ID[monster.kind];
+  const g = board.grid;
+  // Distance from the puller over the cells the monster could walk (walking the other way: the same edges).
+  const dist = new Map([[to, 0]]);
+  const q = [to];
+  for (let h = 0; h < q.length; h++) {
+    const { x, y } = g.coords(q[h]);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!g.inBounds(x + dx, y + dy)) continue;
+      const j = g.index(x + dx, y + dy);
+      if (dist.has(j) || !g.cells[j].walkable || !canWalk(board, monster, j, q[h], state) || monsterDoorBanned(state, board, j, q[h])) continue;
+      dist.set(j, dist.get(q[h]) + 1); q.push(j);
+    }
+  }
+  const taken = (i) => state.players.some((p) => !p.dead && p.pos === i && p.enveloped !== monster.id && p.seized !== monster.id)
+    || state.monsters.some((m) => m !== monster && m.pos === i);
+  const carried = [
+    ...(monster.carrying !== null && monster.carrying !== undefined ? [state.players[monster.carrying]] : []),
+    ...(monster.inside ?? []).map((s) => state.players[s]),
+  ].filter(Boolean);
+  let moved = 0;
+  for (let k = 0; k < n; k++) {
+    const here = dist.get(monster.pos);
+    if (here === undefined || here <= 1) break;   // no way through, or already beside them
+    const { x, y } = g.coords(monster.pos);
+    let next = -1;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!g.inBounds(x + dx, y + dy)) continue;
+      const j = g.index(x + dx, y + dy);
+      if (dist.get(j) === here - 1 && !taken(j) && canWalk(board, monster, monster.pos, j, state)) { next = j; break; }
+    }
+    if (next < 0) break;
+    events.push({ type: 'monsterStep', id: monster.id, from: monster.pos, to: next });
+    monster.prev = monster.pos; monster.pos = next;
+    for (const pl of carried) { events.push({ type: 'step', seat: pl.seat, from: pl.pos, to: next, pulled: true }); pl.pos = next; }
+    moved++;
+    const trap = monsterEnters(state, board, monster, next, ctx, events,
+      (dice, kind) => hurtMonster(state, board, monster, dice, kind, () => 1 + ctx.randInt(state, 6), ctx, events));
+    if (!state.monsters.includes(monster) || trap.stop) break;
+  }
+  if (moved && monster.disguise !== null && monster.disguise !== undefined) dropDisguise(state, monster, ctx, 'it was dragged');
+  void card;
+  return moved;
+}
+
+// --- Traps and teleports (designer, 2026-12-03) ---------------------------------------------------------------
+// A trap catches a monster that teleports like any other. But when it uses a teleporting skill (Shadow Trap,
+// Curseblood Ritual, Swoop, Perch, Infatuation, Illusory Allies' swap) it leaves the trap, unless the trap is of
+// an element it is weak to (monster.trap: { id, element }, set when the trap catches it; cards/events.js element).
+// Choke's hold (this turn) isn't a trap: it stops teleports as it always has.
+export const inTrap = (monster) => !!monster.trap && ((monster.immobileRounds ?? 0) > 0 || !!monster.mods?.trapHeld);
+export const trapHolds = (state, monster) => !!monster.trap?.element && isWeakTo(state, monster, monster.trap.element);
+function leaveTrap(state, monster, card, ctx, how) {
+  ctx.log(state, `The ${card.name} ${how} out of the trap.`);
+  delete monster.trap;
+  monster.immobileRounds = 0;
+  if (monster.mods?.trapHeld) { monster.mods.trapHeld = false; if (!monster.mods.choked) monster.mods.immobile = false; }
+}
+// Before a teleporting skill: true if the trap holds it (it stays), else it is out of any trap (and may go).
+function teleportHeld(state, monster, card, ctx) {
+  if (!inTrap(monster)) return !!monster.mods?.choked;
+  if (trapHolds(state, monster)) {
+    ctx.log(state, `The ${card.name} tries to vanish, but the ${DAMAGE_KINDS[monster.trap.element]?.label ?? ''} trap holds it fast.`);
+    return true;
+  }
+  if (monster.mods?.choked) return true;
+  leaveTrap(state, monster, card, ctx, 'vanishes');
+  return false;
+}
+
 // The door the monster is stuck at: its next step toward its prey crosses a
 // door it can't pass. null if none (or a ghost).
 export function doorInPath(state, board, monster) {
@@ -815,7 +904,7 @@ function attackVictim(state, board, monster, card, intent, o, ctx, events) {
 export function executeIntent(state, board, monster, ctx, events) {
   const card = MONSTER_BY_ID[monster.kind];
   if (!card || !monster.intents) return;
-  const mods = monster.mods ?? {};
+  const mods = (monster.mods ??= {});
   // Equipment effects on the monster this turn (equipmentPlay.js).
   const illusion = isIllusion(state, monster);
   const roll = (dmg) => {
@@ -852,7 +941,9 @@ export function executeIntent(state, board, monster, ctx, events) {
     return;
   }
   // Traps (Rusty Bear Trap, Summoning Circle...): immobilized for whole turns.
-  if ((monster.immobileRounds ?? 0) > 0) { mods.immobile = true; monster.immobileRounds--; }
+  mods.choked = !!mods.immobile;   // Choke: held this turn, teleports too
+  if ((monster.immobileRounds ?? 0) > 0) { mods.immobile = true; mods.trapHeld = !!monster.trap; monster.immobileRounds--; }
+  else delete monster.trap;        // (a trap it has already shaken off)
   if (mods.immobile) ctx.log(state, `The ${card.name} is held in place this turn.`);
   // The Shambler takes no actions: it chases (shambler.js).
   if (card.actsBy === 'chase') {
@@ -872,7 +963,12 @@ export function executeIntent(state, board, monster, ctx, events) {
     const intent = fallbackIntent(state, board, monster, card, declared, ctx);
     // Lesser Rakshasa: Illusory Allies (rakshasa.js). Its clones copy the roll but summon nothing.
     if (card.abilities[intent.ability]?.illusions) {
-      if (!illusion) { events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: false }); summonIllusions(state, board, monster, ctx, events); }
+      if (!illusion) {
+        events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: false });
+        // Its swap with a clone is a teleport: a trap of its weakness keeps it where it is (traps and teleports).
+        const stay = inTrap(monster) && teleportHeld(state, monster, card, ctx);
+        summonIllusions(state, board, monster, ctx, events, { swap: !stay });
+      }
       continue;
     }
     // Which ability acts (the board plays its clip on an animated model).
@@ -891,7 +987,11 @@ export function executeIntent(state, board, monster, ctx, events) {
       let w = 0;
       move.steps = move.steps.filter((st) => (typeof st === 'object' ? true : ++w <= allowed));
     }
-    if (mods.immobile) move.steps = [];
+    if (mods.immobile) {
+      // A teleporting skill takes it out of a trap (unless the trap is of its weakness): from the teleport on.
+      const at = move.steps.findIndex((st) => typeof st === 'object');
+      move.steps = at >= 0 && !teleportHeld(state, monster, card, ctx) ? move.steps.slice(at) : [];
+    }
     let cut = 0;
     for (const st of move.steps) {
       monster.perched = false;               // any move brings her down off the roof
@@ -1077,6 +1177,7 @@ export function executeIntent(state, board, monster, ctx, events) {
       }
       if (o.op === 'appear') {
         // Infatuation: she appears inside the occupied building nearest the site {near}.
+        if (inTrap(monster) && teleportHeld(state, monster, card, ctx)) continue;
         const cell = appearCell(state, board, o.near);
         if (cell < 0) { ctx.log(state, `${source}: no building has anyone inside.`); continue; }
         events.push({ type: 'monsterTeleport', id: monster.id, from: monster.pos, to: cell });
@@ -1390,7 +1491,11 @@ function endOfTurn(state, board, monster, card, ctx, events, roll) {
     }
   }
   const perchAb = card.abilities.find((a) => a.name === 'Perch');
-  if (perchAb && !off(perchAb.name) && !monster.mods?.immobile) perch(state, board, monster, card, ctx, events);
+  if (perchAb && !off(perchAb.name)) {
+    // Perch is a teleport: it takes her out of a trap, unless the trap is of her weakness (traps and teleports).
+    const held = inTrap(monster);
+    if (held ? !teleportHeld(state, monster, card, ctx) : !monster.mods?.immobile) perch(state, board, monster, card, ctx, events);
+  }
   const regen = card.abilities.find((a) => a.name === 'Regeneration');
   if (regen && !off(regen.name)) {
     const o = parseAbility(regen.text).ops.find((x) => x.op === 'heal');

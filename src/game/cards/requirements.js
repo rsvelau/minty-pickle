@@ -68,6 +68,7 @@ export function requirementWords(req, dice = 1) {
   if (/^2x target/i.test(r)) return total('twice its die');
   const parts = r.split(',').map((p) => p.trim());
   if (r.includes(',') && (parts.some((p) => /[+\-]$/.test(p)) || (many && parts.length === dice))) {
+    if (parts.length > 2 && parts.every((p) => p === parts[0])) return `each ${one(parts[0])}`;   // '3+, 3+, 3+'
     return list(parts.map((p) => `a ${one(p)}`));                       // one condition per die
   }
   if (r.includes(',')) return total(parts.join(' or '));                // allowed totals

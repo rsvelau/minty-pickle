@@ -43,6 +43,9 @@ export const EVENT_CATEGORIES = {
 
 const E = (id, name, category, text, extra = {}) => ({ id, name, category, text, ...extra });
 
+// A trap's `element` (designer, 2026-12-03): a trapped monster that uses a teleporting skill leaves the trap,
+// unless it is weak to the trap's element (monsterTurn.js trapHolds). Rusty Bear Trap: Iron; Consecrated Ash: Holy;
+// the Summoning Circle has none.
 export const EVENT_CARDS = [
   // Page 1
   E('roof-collapse', 'Roof Collapse', 'decision', 'The nearest door becomes blocked. Take 💥 [P] to move to the opposite side this turn.'),
@@ -73,7 +76,7 @@ export const EVENT_CARDS = [
   E('insane-survivor', 'Insane Survivor', 'decision', 'Choose: Live (Take 💥 [P] and reveal an evidence card). Die (Do nothing).'),
   E('overgrown-brambles', 'Overgrown Brambles', 'hazard', 'Entering this space ends your movement for the turn. Can be destroyed with 🔥 or specific weapons.', { lasting: true }),
   E('coil-of-razor-wire', 'Coil of Razor Wire', 'hazard', 'Create a hazard space which only affects corporeal monsters. Crossing it costs them 5 movement this turn and 🎲 damage. 1️⃣', { lasting: true }),
-  E('rusty-bear-trap', 'Rusty Bear Trap', 'hazard', 'You can set a trap on this space. A Corporeal monster walking through it is immobilized for ⏳ (Fae: ⏳⏳). Immobilized monsters do everything except move. 1️⃣', { lasting: true }),
+  E('rusty-bear-trap', 'Rusty Bear Trap', 'hazard', 'You can set a trap on this space. A Corporeal monster walking through it is immobilized for ⏳ (Fae: ⏳⏳). Immobilized monsters do everything except move. 1️⃣', { lasting: true, element: 'iron' }),
   // Page 4
   E('summoning-circle', 'Summoning Circle', 'hazard', 'Create a hazard space which summons revealed Demonic monsters next turn and binds them for ⏳⏳. 1️⃣', { lasting: true }),
   E('deadfall-trap', 'Deadfall Trap', 'hazard', 'Create a hazard space which does 🎲 damage to corporeal monsters and interrupts them. 1️⃣', { lasting: true }),
@@ -82,7 +85,7 @@ export const EVENT_CARDS = [
   E('chalk-scrawled-narrative', 'Chalk-Scrawled Narrative', 'cursedObject', 'Can reveal all evidence cards, but the game skips straight to the end of this player’s turn on the last turn before midnight.', { afterMidnight: 'Can trigger two of the monster’s weakness effects, but this player skips their next turn.' }),
   E('lightning-storm', 'Lightning Storm', 'global', 'If you end your turn outside, flip a coin. On tails, take 💥 [P].', { lasting: true }),
   E('decrepit-truck', 'Decrepit Truck', 'opportunity', 'An old truck appears on the road space nearest this player. Anyone within 1 space can get in on their turn. After everyone’s turn, before the monster’s, you drive it (if you’re aboard) up to 25 road and bridge spaces, one at a time; stop whenever you like. A monster driven into takes 🎲🎲🎲 (added, through its toughness) and is Stunned (it loses its queued actions), and the drive stops. When the drive ends, the truck is wrecked. 1️⃣', { lasting: true }),
-  E('consecrated-ash', 'Consecrated Ash', 'hazard', 'Incorporeal and semi-corporeal monsters are stunned for ⏳ when crossing this space. Players reduce spiritual injuries by 1 tier when crossing this space. 1️⃣', { lasting: true }),
+  E('consecrated-ash', 'Consecrated Ash', 'hazard', 'Incorporeal and semi-corporeal monsters are stunned for ⏳ when crossing this space. Players reduce spiritual injuries by 1 tier when crossing this space. 1️⃣', { lasting: true, element: 'holy' }),
   E('hiding-spot', 'Hiding Spot', 'opportunity', 'A hiding spot here. Once in the game, anyone on it (you now, or anyone later) can hide: immobile and immune to new attacks for up to ⏳⏳ (injuries stay). Cannot assist teammates. Roll to come out.'),
   // Page 5
   E('peculiar-mirror', 'Peculiar Mirror', 'cursedObject', 'A blue-glowing mirror appears here, its twin on any Investigation space you choose. Anyone can travel between them for no movement (other effects may still apply). Each trip, flip 🪙: if tails, lose an Obol.', { lasting: true }),
