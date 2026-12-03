@@ -688,3 +688,34 @@ At 100 games a single row moves ±9 points by chance; the kill fights against to
 gained most, as intended. Heave and Rip made the top-12 damage lists for most kill fights (Rip up to 212 damage
 through in 100 games, Heave up to 150). Reel In never did: 4 damage rarely gets through toughness, and the bots
 don't yet aim the pull at traps. 0 anomalies in 1,500 games.
+
+### Tuning pass (2026-12-03, later): Magic, traps as Equipment, Death's Door Knocker, Maul and Chainsaw toned down
+Same setup (starters, expert bots, 4 players, 100 games a monster). Heave first went to [9+] and then [10+]: neither
+moved its damage much (with 4-5 dice a pair that big turns up most turns), so it's back to [9+] with a Reload,
+**Catch Your Breath** (one die 3+); the Chainsaw's Pull-start went from 4+ to 5+.
+
+| Monster | Before new weapons | First pass | Now |
+|---|---|---|---|
+| Werewolf | 1% | 4% | 2% |
+| Barghest | 86% | 80% | 82% |
+| Hellhounds | 24% | 25% | 16% |
+| Skinwalker | 14% | 28% | 16% |
+| Wendigo | 11% | 15% | 13% |
+| Banshee | 22% | 28% | 21% |
+| Ushi-Oni | 12% | 7% | 6% |
+| Redcap | 18% | 26% | 20% |
+| Poltergeist | 49% | 48% | 42% |
+| White Lady | 44% | 48% | 47% |
+| Strigoi | 11% | 12% | 15% |
+| Adze | 14% | 27% | 17% |
+| Shadow People | 21% | 20% | 16% |
+| Shambler | 43% | 51% | 50% |
+| Lesser Rakshasa | 34% | 31% | 33% |
+| **All** | **27%** | **30%** | **26%** |
+
+Damage-through rank in each of the four runs' top 12: Heave 3rd, 5th, 3rd, absent (was 2nd-4th); Rip 7th, 4th, 10th
+(was 3rd-11th). Top of the lists now: Incendiary Shot, Hip Fire, Makeshift Torch's Bludgeon. Knock Knock 11th in one run
+(only Mikey has the Fighting C it needs). The traps leaving the Event deck cost a few points (Hellhounds, Skinwalker,
+Adze): as Events they were set at once; as Equipment they wait in the deck and the bot sets them only near a monster.
+One crash found and fixed: a monster killed by a trap mid-move rose at its Lair and the rest of its turn read its
+cleared actions. 0 anomalies in 1,500 games after the fix.
