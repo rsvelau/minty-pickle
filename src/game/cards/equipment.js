@@ -205,7 +205,9 @@ export const EQUIPMENT_CARDS = [
   // New weapons (designer, 2026-12-03). The Maul and the Chainsaw: Fighting's big hits, the first cards to deal
   // the dice total ('sum'). The Chainsaw's Rip reloads like a gun: "Pull-start" (one die [5+], a 6 restarts it at once).
   { id: 'splitting-maul', name: 'Splitting Maul', abilities: [
-    A('close', null, 'Heave', 2, '10+', 'Deal the dice total.', HIT('sum')),   // designer, 2026-12-03: toned down from [8+] (too strong)
+    // (designer, 2026-12-03: toned down. A harder total alone didn't do it, with 4-5 dice a pair of 10 turns up most
+    // turns; so after a Heave you're winded: "Catch Your Breath" readies it, one die [3+], a 6 at once.)
+    { ...A('close', null, 'Heave', 2, '9+', 'Deal the dice total.', HIT('sum'), 'reload'), reloadName: 'Catch Your Breath', reloadReq: '3+' },
     A('close', null, 'Breach', 2, '2+', 'Destroy an adjacent door', { door: 'breach' }),
   ] },
   { id: 'chainsaw', name: 'Chainsaw', abilities: [
@@ -346,7 +348,7 @@ export const SKILL_TEXT = {
   Drink: 'Double your movement and ignore Physical injuries this turn.',
   Lunge: 'Your Close attacks can hit from Mid range.',
   'Close Gap': 'Move {N} extra spaces this turn.',
-  Heave: 'Deal {N} damage.',
+  Heave: 'Deal {N} damage. Then you’re winded: Catch Your Breath with one die, 3 or more.',
   'Knock Knock': 'Deal {N} damage, plus 2 for every injury tier you have (all tracks). At Death’s Door it ignores toughness.',
   Rip: 'Deal {N} damage. Then it stalls: Pull-start it with one die, 5 or more.',
   'Reel In': 'Deal {N} damage. Pull the monster up to 2 spaces toward you (not a ghost, and not through a shut door).',

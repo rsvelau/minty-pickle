@@ -19,6 +19,7 @@ const CLIP_BY_SKILL = {
   'iron-chain:Lock': 'Use',
   'heavy-silver-chain:Lock': 'Use',
   'chainsaw:Rip': 'Melee_Swing',
+  'splitting-maul:Heave': 'Melee_Swing',
 };
 
 export const SKILL_CLIPS = ['Melee_Swing', 'Melee_Stab', 'Shoot_Pistol', 'Shoot_Long', 'Reload', 'Throw', 'Cast', 'Use'];

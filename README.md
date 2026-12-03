@@ -427,7 +427,7 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   the fight, nothing more can hurt them) and the game waits for the carrier: spend the Fetish and an Obol
   and they get up with every injury healed, or let them die.
 - **Magic** (🔮, violet) is the element the code calls `crystal` (designer, 2026-12-03: it was shown as Crystal ◆).
-- **New weapons (2026-12-03)**: **Splitting Maul** (Heave: two dice totalling 10+, deals the total; and Breach) and
+- **New weapons (2026-12-03)**: **Splitting Maul** (Heave: two dice totalling 9+, deals the total, then you're winded: **Catch Your Breath** is its Reload, one die 3+; and Breach) and
   **Chainsaw** (Rip: three dice each 3+, deals the total, then stalls: **Pull-start** is its Reload, one die 5+), Fighting's
   big hits and the first cards to deal the dice total. **Harpoon Gun** (Reel In, Iron, Mid: two dice totalling 5
   or less, 4 damage, then drags the monster up to 2 spaces toward you by ways it could walk, stopping beside you;
