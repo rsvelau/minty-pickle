@@ -792,3 +792,13 @@ The new Legendary skills need grade A: the starters can't use them, so they don'
 
 Reel In is Long now (3 or more spaces away, was Mid). 120 traced games (Werewolf, Banshee, Wendigo): 22 Reel Ins,
 5 drags, each the full 2 spaces (at Mid it mostly pulled 1). 0 anomalies.
+
+### Engineering: Counterweight, Blueprints, six inventions (2026-12-03, later)
+
+Six cards join the deck (Nail Gun, Jumper Cables & Car Battery, Pipe Wrench, Bolt Cutters, Welding Torch, Tripwire
+Alarm); Lock and Nail Shut move onto the Engineering Potency ladder. Same protocol: **430/1500 (29%)**, was 453.
+Werewolf 3, Barghest 84, Hellhounds 21, Skinwalker 27, Wendigo 10, Banshee 14, Ushi-Oni 16, Redcap 34, Poltergeist 43,
+White Lady 46, Strigoi 12, Adze 24, Shadow People 14, Shambler 49, Lesser Rakshasa 33. 0 anomalies. The deck is wider,
+so each strong card turns up less often. Torch reached one group's top 12 (101 through). The bots build Blueprints
+with spare dice but don't use the space-target skills (Crank the Hydrant, Live Wire); the starters' Engineering is
+below C, so those two are out of their reach anyway.
