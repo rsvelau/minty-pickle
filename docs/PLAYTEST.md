@@ -810,3 +810,34 @@ Same protocol: **413/1500 (28%)**, was 430. Werewolf 3, Barghest 79, Hellhounds 
 Rakshasa 28. 0 anomalies. (The deck is wider again; the drop is within a few games of noise for most monsters.)
 Traced (120 games, Werewolf and Banshee): Shoot 14 uses, 21 Pin It parts placed but no Pin It finished (four parts
 incl. an exact 6 outlast a fight), 54 Snare parts, 6 Snares set, 1 monster hauled up.
+
+### Engineering set by grade: all-D, all-C, all-B, all-A, all-S teams (2026-12-03, later)
+
+Designer's rule from here on: balance is judged on teams of all D, C, B, A and S (TEAM_GRADE), not the starters.
+4 players, expert bots, 100 games per monster per grade; 0 anomalies in 7,500 games.
+
+| Monster | D | C | B | A | S |
+|---|---|---|---|---|---|
+| Werewolf | 1 | 20 | 66 | 92 | 96 |
+| Barghest | 83 | 93 | 86 | 96 | 97 |
+| Hellhounds | 24 | 58 | 89 | 94 | 97 |
+| Skinwalker | 27 | 65 | 90 | 98 | 100 |
+| Wendigo | 8 | 38 | 76 | 92 | 96 |
+| Banshee | 19 | 38 | 85 | 96 | 99 |
+| Ushi-Oni | 9 | 40 | 76 | 91 | 97 |
+| Redcap | 24 | 56 | 75 | 83 | 92 |
+| Poltergeist | 66 | 68 | 94 | 99 | 98 |
+| White Lady | 55 | 64 | 97 | 97 | 99 |
+| Strigoi | 10 | 39 | 86 | 94 | 95 |
+| Adze | 18 | 54 | 87 | 96 | 100 |
+| Shadow People | 25 | 30 | 70 | 83 | 91 |
+| Shambler | 44 | 66 | 82 | 86 | 90 |
+| Lesser Rakshasa | 39 | 62 | 83 | 98 | 98 |
+| **Total** | **452 (30%)** | **791 (53%)** | **1242 (83%)** | **1395 (93%)** | **1445 (96%)** |
+
+Engineering skills, damage through per use (D / C / B / A / S): Tack 0.7 / 1.1 / 2.2 / 2.2 / 2.0; Torch 1.4 / 2.1 /
+2.5 / 2.1 / 2.3; Shoot 0.4 / 0.7 / 1.3 / 1.1 / 1.4; Snip 0.6 / 0.8 / 1.2 / 1.2 / 1.8; Jolt (uses) 0 / 10 / 36 / 47 /
+38. Blueprints finished and fired: Pin It 25 / 18 / 46 / 56 / 75; Spring Snare set 27 / 29 / 47 / 77 / 87; Tripwire
+set 25 / 49 / 87 / 137 / 156; Weld Shut 0 at every grade (the bots never weld a door). Crank the Hydrant, Live Wire and
+Cut the Lock: never used (the bots don't play space-target or door skills). The skill list now prints in every
+playtest (tools/playtest.mjs "Skill uses"); Pin It's damage isn't parsed from the log yet.
