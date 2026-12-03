@@ -802,3 +802,11 @@ White Lady 46, Strigoi 12, Adze 24, Shadow People 14, Shambler 49, Lesser Raksha
 so each strong card turns up less often. Torch reached one group's top 12 (101 through). The bots build Blueprints
 with spare dice but don't use the space-target skills (Crank the Hydrant, Live Wire); the starters' Engineering is
 below C, so those two are out of their reach anyway.
+
+### Rare Engineering: Rebar Spear-Gun, Homemade Spring Snare; Live Wire and Weld Shut fixed (2026-12-03, later)
+
+Same protocol: **413/1500 (28%)**, was 430. Werewolf 3, Barghest 79, Hellhounds 26, Skinwalker 19, Wendigo 5, Banshee
+22, Ushi-Oni 10, Redcap 29, Poltergeist 47, White Lady 47, Strigoi 15, Adze 21, Shadow People 18, Shambler 44, Lesser
+Rakshasa 28. 0 anomalies. (The deck is wider again; the drop is within a few games of noise for most monsters.)
+Traced (120 games, Werewolf and Banshee): Shoot 14 uses, 21 Pin It parts placed but no Pin It finished (four parts
+incl. an exact 6 outlast a fight), 54 Snare parts, 6 Snares set, 1 monster hauled up.
