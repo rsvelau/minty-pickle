@@ -787,3 +787,8 @@ Ushi-Oni 12, Redcap 40, Poltergeist 47, White Lady 36, Strigoi 19, Adze 23, Shad
 Rakshasa 31. 0 anomalies. Damage through: Incendiary Shot 624, Sprinkle 517, 2×4 Swing 465, Direct Impact 428,
 Incense 403, Censer Bludgeon 381, Decade 380, Fireman's Axe 357, Poppet 328, Rip 277 (was 650: good, not the best).
 The new Legendary skills need grade A: the starters can't use them, so they don't show here.
+
+### Harpoon Gun at Long range (2026-12-03, later)
+
+Reel In is Long now (3 or more spaces away, was Mid). 120 traced games (Werewolf, Banshee, Wendigo): 22 Reel Ins,
+5 drags, each the full 2 spaces (at Mid it mostly pulled 1). 0 anomalies.

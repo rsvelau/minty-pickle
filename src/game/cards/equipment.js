@@ -234,7 +234,8 @@ export const EQUIPMENT_CARDS = [
   // walks through doorways can be pulled (not Incorporeal, not the outdoors-only Barghest), and never one whose
   // own rules pin it in place: the Adze's Nest, a perched Banshee (Silver brings her down), a monster held fast.
   { id: 'harpoon-gun', name: 'Harpoon Gun', abilities: [
-    A('mid', 'iron', 'Reel In', 2, '5-', 'Deal 4 damage and pull the monster up to 2 spaces toward you.', HIT(4, { pull: 2 }), 'reload'),
+    // (designer, 2026-12-03, later: Long range, was Mid)
+    A('long', 'iron', 'Reel In', 2, '5-', 'Deal 4 damage and pull the monster up to 2 spaces toward you.', HIT(4, { pull: 2 }), 'reload'),
   ] },
   // Legendary (designer, 2026-12-03): a unique name, one or two mundane skills, and one unique skill that needs a
   // minimum grade in its stat to use at all (`minGrade`: { stat, grade }; no character / stats off counts as B).

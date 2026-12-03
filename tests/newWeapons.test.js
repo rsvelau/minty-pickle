@@ -51,10 +51,12 @@ test('Leaky Old Chainsaw: Rip needs three dice of 4 or more, deals the total, th
 });
 
 test('Harpoon Gun: Reel In hurts and drags the monster up to 2 spaces toward you, stopping beside you', () => {
-  const s = setup('werewolf', { items: ['harpoon-gun'], pool: [2, 3], mx: 6 });
-  assert.ok(s.use(0, 0, [0, 1]).ok);
+  const s = setup('werewolf', { items: ['harpoon-gun'], pool: [2, 3, 1, 1], mx: 7 });
+  assert.ok(s.use(0, 0, [0, 1]).ok);                                                   // Long: 3 away
   assert.equal(s.monster.hp, 20);                                                      // 4 − toughness 4
-  assert.equal(s.monster.pos, s.g.index(5, 5));                                        // one step: now beside you
+  assert.equal(s.monster.pos, s.g.index(5, 5));                                        // two steps: now beside you
+  s.state.turn++;
+  assert.match(s.use(0, 0, [2, 3]).error ?? '', /./, 'beside you: too close for Long');
 });
 
 test('Harpoon Gun: no pull on ghosts, the Barghest, the Adze, a perched Banshee or a monster held fast', () => {
@@ -70,18 +72,18 @@ test('Harpoon Gun: no pull on ghosts, the Barghest, the Adze, a perched Banshee 
   b.monster.immobileRounds = 1;
   assert.match(pullBlocked(b.state, b.monster), /held fast/);
   // It still hurts: the line just doesn't move it.
-  const s = setup('ushi-oni', { items: ['harpoon-gun'], pool: [1, 1], mx: 6 });
+  const s = setup('ushi-oni', { items: ['harpoon-gun'], pool: [1, 1], mx: 7 });
   s.monster.immobileRounds = 1;
   assert.ok(s.use(0, 0, [0, 1]).ok);
-  assert.equal(s.monster.pos, s.g.index(6, 5));
+  assert.equal(s.monster.pos, s.g.index(7, 5));
   assert.match(s.state.log[0], /held fast/);
 });
 
 test('Harpoon Gun: a monster dragged onto a Rusty Bear Trap is caught', () => {
-  const s = setup('werewolf', { items: ['harpoon-gun'], pool: [1, 2], mx: 6 });
-  s.state.hazards = [{ id: 'rusty-bear-trap', cell: s.g.index(5, 5), by: 'player', used: false }];
+  const s = setup('werewolf', { items: ['harpoon-gun'], pool: [1, 2], mx: 7 });
+  s.state.hazards = [{ id: 'rusty-bear-trap', cell: s.g.index(6, 5), by: 'player', used: false }];
   assert.ok(s.use(0, 0, [0, 1]).ok);
-  assert.equal(s.monster.pos, s.g.index(5, 5));
+  assert.equal(s.monster.pos, s.g.index(6, 5));
   assert.equal(s.monster.immobileRounds, 1);
   assert.deepEqual(s.monster.trap, { id: 'rusty-bear-trap', element: 'iron' });
 });

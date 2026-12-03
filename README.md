@@ -432,7 +432,7 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
 - **New weapons (2026-12-03)**: **Splitting Maul** (Heave: two dice totalling 9+, deals the total − 3, then you're winded: **Catch Your Breath** is its Reload, one die 4+; and Breach) and
   **Leaky Old Chainsaw** (Rip: three dice each 4+, deals the total, then stalls: **Pull-start** is its Reload, a 6,
   ready at once), Fighting's
-  big hits and the first cards to deal the dice total. **Harpoon Gun** (Reel In, Iron, Mid: two dice totalling 5
+  big hits and the first cards to deal the dice total. **Harpoon Gun** (Reel In, Iron, Long: two dice totalling 5
   or less, 4 damage, then drags the monster up to 2 spaces toward you by ways it could walk, stopping beside you;
   traps on the way catch it, and anyone it carries comes along). Not on ghosts, the outdoors-only Barghest, the
   Adze's Nest, a Banshee up on a roof (Discard Silver is her way down) or a monster held fast
