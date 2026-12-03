@@ -511,6 +511,39 @@ export function wouldHit(state, board, monster, seat, pos) {
   return predictVictims(view, board, { ...monster }, monster.intents).includes(seat);
 }
 
+// The declared actions as a route, for the board's preview (play/monsterRoute.js): for each action in order, where
+// it starts, the spaces it walks (or a teleport), where it ends, and where it strikes: { cell, seat, melee, area }.
+// Nothing is changed. (The Adze's swarms and the Shambler's chase have their own guides.)
+export function previewRoute(state, board, monster) {
+  const card = MONSTER_BY_ID[monster?.kind];
+  if (!card || !monster.intents?.length || card.actsBy === 'swarm' || card.actsBy === 'chase' || monster.pos < 0) return [];
+  const out = [];
+  let pos = monster.pos;
+  for (const intent of monster.intents) {
+    const type = KIND_TO_TYPE[intent.kind] ?? card.evidence?.attack ?? 'P';
+    const from = pos;
+    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure }, intent.ops, null);
+    pos = plan.pos;
+    const strikes = [];
+    const add = (pl, more = {}) => { if (pl && !strikes.some((x) => x.seat === pl.seat)) strikes.push({ cell: pl.pos, seat: pl.seat, ...more }); };
+    let aim = null;
+    for (const o of intent.ops) {
+      if (o.op === 'target') aim = pickTarget(state, board, { ...monster, pos }, o.who);
+      else if (o.op === 'attack') {
+        const t = aim ?? closeTarget(state, board, pos, monster);
+        add(t, { melee: !!t && cellRange(board.grid, pos, t.pos) <= RANGE.close });
+      } else if (o.op === 'drag' || o.op === 'seize') add(closeTarget(state, board, pos, monster), { melee: true });
+      else if (o.op === 'trample') for (const pl of trampled(state, board, monster, from, plan.steps)) add(pl, { melee: true });
+      else if (o.op === 'trap' || o.op === 'consume') for (const pl of inClose(state, board, pos)) add(pl, { melee: true });
+      else if (o.op === 'los') for (const pl of inSight(state, board, pos)) add(pl);
+      else if (o.op === 'area') for (const pl of areaTargets(state, board, pos, o, alive(state))) add(pl, { area: true });
+      else if (o.op === 'global' || (o.op === 'ritual' && (monster.rituals ?? 0) + 1 >= o.at)) for (const pl of alive(state)) add(pl, { area: true });
+    }
+    out.push({ name: intent.name, roll: intent.roll, type, from, steps: plan.steps, to: pos, strikes });
+  }
+  return out;
+}
+
 // Who the declared actions would hit if the round ended now: the actions
 // play in order, each starting where the last one left the monster.
 function predictVictims(state, board, monster, intents) {
@@ -1232,6 +1265,14 @@ export function executeIntent(state, board, monster, ctx, events) {
         const t = aim ?? closeTarget(state, board, monster.pos, monster);
         if (!t && bash(state, board, monster, card, monster.intents.slice(at + 1), roll, ctx, events)) { bashed = true; continue; }
         if (!t) { ctx.log(state, `${source} finds no one in reach.`); continue; }
+        // A melee Attack reaches into the target's space: a trap set there goes off (designer, 2026-12-03). Crushed
+        // (Deadfall) or hauled up (Spring Snare), the blow never lands.
+        if (cellRange(board.grid, monster.pos, t.pos) <= RANGE.close && t.pos !== monster.pos) {
+          monsterEnters(state, board, monster, t.pos, ctx, events,
+            (dice, kind) => hurtMonster(state, board, monster, dice, kind, () => rollDie(ctx), ctx, events), { reach: true });
+          if (!state.monsters.includes(monster) || !monster.intents) return;
+          if (monster.mods?.interrupted || monster.hoisted) { ctx.log(state, `${source}: the blow never lands.`); attacked = true; continue; }
+        }
         hit = [t];
         attacked = true;
         events.push({ type: 'monsterAttack', id: monster.id, seat: t.seat, cell: t.pos, attack: type, ranged: aim === t && cellRange(board.grid, monster.pos, t.pos) > RANGE.close });

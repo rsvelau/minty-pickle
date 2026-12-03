@@ -165,6 +165,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   teamStrip: false,       // everyone's Obols, cards and injuries always on screen
   roundSummary: true,    // when your turn comes: what everyone else did since your last
   botTrails: true,       // a fading trail of where each bot just walked
+  monsterRoute: true,    // the monster's declared route and where it strikes, on the board (play/monsterRoute.js)
   botSpeed: 'fast',      // 'fast' | 'normal' | 'watch' (waits for every animation)
 });
 export const defaultConfig = () => ({ ...DEFAULT_CONFIG, obols: { ...DEFAULT_CONFIG.obols }, deckCounts: {} });

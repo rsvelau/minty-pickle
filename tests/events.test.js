@@ -6,7 +6,7 @@ import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction, clockMinutes, formatClock, isMidnight } from '../src/game/rules.js';
 import { armMonster } from '../src/game/equipmentPlay.js';
-import { executeIntent } from '../src/game/monsterTurn.js';
+import { executeIntent, previewRoute } from '../src/game/monsterTurn.js';
 
 // A street (row 5) with the van at the east end, investigation spots along it,
 // and a small building (x 2-4, y 2-4) with a door at (3,5)->(3,4).
@@ -162,6 +162,36 @@ test('a trap card (Equipment since 2026-12-03) is set at your feet and catches a
   assert.equal(m.immobileRounds, 1);
   assert.deepEqual(m.trap, { id: 'rusty-bear-trap', element: 'iron' });
   assert.equal(trap.used, true);
+});
+
+// A trap goes off when a monster melee-attacks whoever stands on it (designer, 2026-12-03).
+function standOnTrap(trapId) {
+  const s = setup();
+  const pl = s.state.players[0];
+  pl.pos = s.g.index(10, 5);
+  s.state.hazards = [{ id: trapId, cell: pl.pos, by: 'player', seat: 0, waitFor: null, used: false }];
+  const m = { id: 'm1', kind: 'werewolf', pos: s.g.index(14, 5), prev: -1, revealed: true };
+  armMonster(m);
+  s.state.monsters = [m];
+  m.intents = [{ roll: 1, name: 'Vicious Pursuit', kind: 'physical', ops: [{ op: 'pursue', n: 8 }, { op: 'attack', dmg: { fixed: 4 } }], unknown: [] }];
+  return { s, pl, m, trap: s.state.hazards[0] };
+}
+test('a melee Attack into a trap’s space sets it off: a Deadfall crushes it and the blow never lands', () => {
+  const { s, pl, m, trap } = standOnTrap('deadfall-trap');
+  const route = previewRoute(s.state, s.board, m);
+  assert.equal(route[0].to, s.g.index(11, 5), 'the preview: it stops beside them');
+  assert.deepEqual(route[0].strikes, [{ cell: pl.pos, seat: 0, melee: true }]);
+  executeIntent(s.state, s.board, m, { state: s.state, log: () => {}, randInt: () => 2 }, []);
+  assert.equal(m.pos, s.g.index(11, 5), 'it never walked onto the trap');
+  assert.equal(trap.used, true);
+  assert.deepEqual(pl.injuries, { P: 0, M: 0, S: 0 }, 'the blow never lands');
+});
+test('a melee Attack into a Rusty Bear Trap: it is caught (held next turn), and the blow still lands', () => {
+  const { s, pl, m, trap } = standOnTrap('rusty-bear-trap');
+  executeIntent(s.state, s.board, m, { state: s.state, log: () => {}, randInt: () => 2 }, []);
+  assert.equal(trap.used, true);
+  assert.equal(m.immobileRounds, 1);
+  assert.ok(Object.values(pl.injuries).some((v) => v > 0), 'the blow lands');
 });
 
 test('Haunted Portrait shuffles in a curse: whoever draws it dies', () => {

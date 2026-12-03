@@ -51,6 +51,7 @@ export function init() {
     { key: 'teamStrip', live: true, label: 'Team strip', note: 'Everyone’s Obols, cards and injuries always on screen', bool: true },
     { key: 'roundSummary', live: true, label: 'Round summary', note: 'When your turn comes: what the others did since your last', bool: true },
     { key: 'botTrails', live: true, label: 'Bot trails', note: 'A fading line of where each bot just walked', bool: true },
+    { key: 'monsterRoute', live: true, label: 'Monster’s route', note: 'On the board: where the monster’s declared actions take it, in order, and where it will strike (a melee blow sets off a trap on that space)', bool: true },
     { section: 'Monster' },
     { key: 'monster', label: 'Monster', note: 'Mystery: a secret monster you uncover through evidence',
       choice: [['mystery', 'Mystery'], ...Object.entries(MONSTERS).map(([id, d]) => [id, d.label]), ['none', 'None']] },

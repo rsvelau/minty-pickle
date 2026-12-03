@@ -488,8 +488,14 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   Live Wire (3) and Weld Shut (15 health) are fixed numbers, not on the Potency ladder.
   **Traps are Equipment** now (out of the Event deck): Coil of Razor Wire, Rusty Bear Trap (Iron), Deadfall Trap,
   Bonfire (Fire) and Summoning Circle (Magic, a 1 and a 6) are set at your feet and spring only when a monster walks
-  over them (never on a teleport's landing); the card becomes the trap. The expert bot sets one where it stands when
-  a monster it would catch is within 6 spaces.
+  over them (never on a teleport's landing), **or make a melee Attack on whoever stands on them** (2026-12-03: a Deadfall
+  or Spring Snare stops the blow, a Rusty Bear Trap holds it and the blow lands; ranged and area attacks don't); the
+  card becomes the trap. The expert bot sets one where it stands when a monster it would catch is within 6 spaces, and
+  when the monster has declared it will strike that bot, it steps onto a team trap within 3 to take the blow there.
+  **Monster's route** (a game setting, on by default; `play/monsterRoute.js`): the monster's declared actions drawn on
+  the board: the spaces each walks (numbered in order, the first brightest), a pulsing ring on each investigator it
+  will strike (in the attack's colour, tagged with the action numbers: 🗡 melee, ◎ area, 🎯 ranged), and the list of
+  its actions above it. The same prediction as the danger list (`monsterTurn.js` previewRoute).
 
 **The clock stops at midnight**: from then on it shows 12:00 AM · Midnight, and ⏳ effects do nothing.
 

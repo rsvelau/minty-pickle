@@ -386,13 +386,16 @@ export function flickeringNear(state, board, pl) {
 
 // A monster steps onto a cell. Returns { stop, cut } (stop moving; lose
 // `cut` more steps), after applying the trap's effect.
-export function monsterEnters(state, board, monster, i, ctx, events, hurt) {
+// `reach`: not a step but a melee Attack into space i (designer, 2026-12-03): the player's traps there go off
+// (Floodwater excepted; the hazards found on the map only catch what walks in).
+export function monsterEnters(state, board, monster, i, ctx, events, hurt, { reach = false } = {}) {
   const card = MONSTER_BY_ID[monster.kind];
   const traits = card?.traits ?? [];
   const corporeal = traits.includes('Corporeal');
   let stop = false, cut = 0;
   for (const h of state.hazards ?? []) {
     if (h.cell !== i || h.used) continue;
+    if (reach && (h.by !== 'player' || h.id === 'flood')) continue;
     if (h.until !== undefined && state.round >= h.until) continue;   // (Floodwater, a Live Wire: run out)
     const name = trapInfo(h.id).name;
     const say = (t) => { ctx.log(state, `${name}: ${t}`); events.push({ type: 'trap', id: h.id, cell: i, monster: monster.id }); };

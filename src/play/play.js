@@ -39,6 +39,7 @@ export {
 import { MONSTERS, monsterDef } from '../game/monsters.js';
 import { DOOR_HP, SWARM_HP } from '../game/monsterTurn.js';
 import { createSwarmGuide } from './swarmGuide.js';
+import { createMonsterRoute } from './monsterRoute.js';
 import { createCombatFx } from './combatFx.js';
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
 import { atDeathsDoor } from '../game/combat.js';
@@ -803,6 +804,10 @@ export function createPlay({
   const swarmClouds = new Map();   // swarm id -> cloud
   // Flight lines, victim colours and badges (play/swarmGuide.js).
   const swarmGuide = createSwarmGuide({ group, centreOf, board, getState: () => g() });
+  // The monster's declared route and where it strikes (play/monsterRoute.js; the "Monster's route" setting).
+  const monsterRoute = createMonsterRoute({ group, centreOf, board, getState: () => g(),
+    isShown: (id) => !!view.monsters.get(id)?.fig.visible, enabled: () => cfg.monsterRoute !== false });
+  if (typeof window !== 'undefined') window.addEventListener('watch-settings', () => monsterRoute.sync());
   const syncAt = new Map();        // where a re-coloured cloud picks up from
   function syncSwarms() {
     const live = new Map((g()?.swarms ?? []).map((sw) => [sw.id, sw]));
@@ -827,9 +832,11 @@ export function createPlay({
       c.userData.setSinge?.(sw.burning ? 0 : 1 - (sw.hp ?? sw.maxHp ?? 1) / (sw.maxHp ?? SWARM_HP));
     }
     swarmGuide.sync();
+    monsterRoute.sync();
   }
   function tickSwarms(t, dt) {
     swarmGuide.tick(t);
+    monsterRoute.tick(t);
     for (const [, c] of swarmClouds) {
       c.position.lerp(c.userData.goal, Math.min(1, dt * 1.5));
       c.userData.tick(t);

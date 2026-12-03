@@ -249,7 +249,7 @@ export function targetsFor(state, board, pl, ability) {
   }
   if (fx.trap) {
     // A trap (Equipment since 2026-12-03): set at your feet (designer, 2026-12-03, later: not next to you), on a space
-    // with no monster and no trap. It springs only when a monster walks over it (eventPlay.js monsterEnters, called
+    // with no monster and no trap. It springs when a monster walks over it, or melee-attacks whoever stands on it (eventPlay.js monsterEnters, called
     // from its steps and the Harpoon's drag; never on a teleport's landing).
     const g = board.grid;
     const i = pl.pos;

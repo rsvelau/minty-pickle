@@ -54,6 +54,9 @@ if (DEV && typeof window !== 'undefined') {
     const v = verifyReplay(createBoard(gridFromMap(game.map).grid), st);
     return v.ok ? `ok: ${st.replay.actions.length} actions replay to the same state` : v.error;
   };
+  // (For checking the board from a test page: the live game's state.)
+  window.__gameState = () => play?.session?.state ?? null;
+  window.__play = () => play;
 }
 // The profile on this device (the last one played) and its roster: loaded and registered at once, so seats can be
 // dressed as anyone on it.

@@ -285,6 +285,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     // At Death's Door with the monster's blow coming: get out of its way first.
     const safe = safeSpots(pl);
     if (safe.length) return safe;
+    // A trap of the team's on the monster's way (expert): stand where it will spring.
+    const tp = trapGround(pl);
+    if (tp) return tp;
     // Nothing that can hurt the monster, and a Care Package is out: go and get something.
     if (state.crates?.length && state.monsters.length && !armed(pl)) return state.crates.map((c) => c.cell);
     const ob = state.objective ?? {};
@@ -395,6 +398,41 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const open = g.cells.map((c, i) => (c.walkable && far(i) ? i : -1)).filter((i) => i >= 0);
     const indoor = open.filter((i) => g.cells[i].area === 'indoor');
     return indoor.length ? indoor : open;
+  }
+  // Traps (designer, 2026-12-03): a trap springs when a monster walks into its space, or melee-attacks whoever stands
+  // on it. With the monster coming for me (I'm in its danger list; within 8, one the trap would catch) and a team trap
+  // within 3 of me:
+  // 'stand' (default): stand on the trap, so its blow sets it off; 'behind': stand just past it, away from the monster,
+  // so it walks in (TRAP_PLAY env, for playtests).
+  const TRAP_PLAY = (typeof process !== 'undefined' && process.env?.TRAP_PLAY) || 'stand';
+  const catches = (h, m) => {
+    const t = MONSTER_BY_ID[m.kind]?.traits ?? [];
+    if (h.id === 'bonfire') return true;
+    if (h.id === 'summoning-circle') return t.includes('Demon');
+    if (h.id === 'consecrated-ash') return t.includes('Incorporeal') || t.includes('Semi-Corporeal');
+    if (h.id === 'live-wire' || h.id === 'tripwire-alarm' || h.id === 'spring-snare') return !t.includes('Incorporeal');
+    return t.includes('Corporeal');
+  };
+  function trapGround(pl) {
+    if (!expert || pl.pos < 0 || TRAP_PLAY === 'off') return null;
+    const live = (h) => h.by === 'player' && !h.used && h.id !== 'flood' && (h.until === undefined || state.round < h.until);
+    for (const m of state.monsters) {
+      // Only the one it has declared it will strike: the blow is coming anyway, so take it on the trap (going out of
+      // the way for one cost more than it caught: playtests 2026-12-03).
+      if (m.pos < 0 || m.hp === null || inTrap(m) || m.hoisted || cellRange(g, pl.pos, m.pos) > 8 || !(m.danger ?? []).includes(pl.seat)) continue;
+      const traps = (state.hazards ?? []).filter((h) => live(h) && catches(h, m) && h.cell !== m.pos && cellRange(g, pl.pos, h.cell) <= 3
+        && cellRange(g, h.cell, m.pos) >= 1 && !state.players.some((p) => p !== pl && !p.dead && p.pos === h.cell));
+      if (!traps.length) continue;
+      traps.sort((x, y) => cellRange(g, pl.pos, x.cell) - cellRange(g, pl.pos, y.cell));
+      const h = traps[0];
+      if (TRAP_PLAY !== 'behind') return [h.cell];
+      const d = cellRange(g, h.cell, m.pos);
+      const behind = [];
+      g.cells.forEach((c, i) => { if (c.walkable && cellRange(g, i, h.cell) === 1 && cellRange(g, i, m.pos) > d) behind.push(i); });
+      if (behind.length) return behind;
+      return [h.cell];
+    }
+    return null;
   }
   // Engineering skills that target a space or a door (expert). The monster coming for me: within 6, not a ghost.
   // Live Wire: the space next to me nearest it (it comes through). Crank the Hydrant: the street space next to me
