@@ -841,3 +841,14 @@ Engineering skills, damage through per use (D / C / B / A / S): Tack 0.7 / 1.1 /
 set 25 / 49 / 87 / 137 / 156; Weld Shut 0 at every grade (the bots never weld a door). Crank the Hydrant, Live Wire and
 Cut the Lock: never used (the bots don't play space-target or door skills). The skill list now prints in every
 playtest (tools/playtest.mjs "Skill uses"); Pin It's damage isn't parsed from the log yet.
+
+### Shoot 6, Pin It [1-2][3-4][5-6], bots use Live Wire, Hydrant, Weld Shut, Cut the Lock (2026-12-03, later)
+
+All-D / C / B / A / S teams, 4 players, 100 games per monster: **453 / 773 / 1238 / 1390 / 1446** (was 452 / 791 /
+1242 / 1395 / 1445: within noise everywhere; C −18). 0 anomalies in 7,500 games.
+
+Per use (damage through, D / C / B / A / S): Shoot 1.5 / 1.8 / 2.8 / 2.2 / 2.7 (was 0.4–1.4); Pin It 1.1 / 1.4 / 2.3 /
+2.2 / 2.5, fired 56 / 42 / 83 / 131 / 123 times (was 25–75). Now used: Crank the Hydrant 254 / 263 / 236 / 208 (C–S),
+Live Wire 112–214, Weld Shut 34 / 52 / 68 / 127 / 126, Cut the Lock 14–42.
+Traps set vs sprung (D–S): Live Wire 112–214 placed, 7–14 sprung; Spring Snare 27–86 set, 1–5 sprung; Tripwire 25–157
+set, 3–6 sprung. A trap at your feet seldom catches anything: a monster coming for you stops next to you, not on you.
