@@ -660,3 +660,31 @@ This is the cards *as the bots play them*: a card that looks good on paper but s
 (The Haunted Portrait's curse, "whoever draws this dies", came up 3 times.) Message Cypher and Chalk-Scrawled Narrative
 both trade time for Evidence; Tarot Cards draws three more Events. Worth a look: whether the bots should use them less
 or the cards cost too much.
+
+## New weapons: Splitting Maul, Chainsaw, Harpoon Gun (2026-12-03)
+Starters (Mikey, Dylan, Monica, Susan), expert bots, 4 players, 100 games per monster, default layout, before → after
+the three cards joined the Equipment deck (and the traps-and-teleports rule).
+
+| Monster | Before | After |
+|---|---|---|
+| Werewolf | 1% | 4% |
+| Barghest | 86% | 80% |
+| Hellhounds | 24% | 25% |
+| Skinwalker | 14% | 28% |
+| Wendigo | 11% | 15% |
+| Banshee | 22% | 28% |
+| Ushi-Oni | 12% | 7% |
+| Redcap | 18% | 26% |
+| Poltergeist | 49% | 48% |
+| White Lady | 44% | 48% |
+| Strigoi | 11% | 12% |
+| Adze | 14% | 27% |
+| Shadow People | 21% | 20% |
+| Shambler | 43% | 51% |
+| Lesser Rakshasa | 34% | 31% |
+| **All** | **27%** | **30%** |
+
+At 100 games a single row moves ±9 points by chance; the kill fights against toughness (Skinwalker, Adze, Redcap)
+gained most, as intended. Heave and Rip made the top-12 damage lists for most kill fights (Rip up to 212 damage
+through in 100 games, Heave up to 150). Reel In never did: 4 damage rarely gets through toughness, and the bots
+don't yet aim the pull at traps. 0 anomalies in 1,500 games.
