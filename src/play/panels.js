@@ -19,7 +19,7 @@ import { defenseTotal, dieHTML, endCellPick, play, startCellPick, cellPicking, s
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
 import { EQUIPMENT_BY_ID, rarityOf } from '../game/cards/equipment.js';
 import { EVENT_CATEGORIES } from '../game/cards/events.js';
-import { targetsFor, actionRoll, abilityReady, killObjective, discardOptions, abilityAt, RELOAD_REQ, QUICK_RELOAD, FINISH_AFTER, roundsUntilFinish } from '../game/equipmentPlay.js';
+import { targetsFor, actionRoll, abilityReady, killObjective, discardOptions, abilityAt, curseOptions, RELOAD_REQ, QUICK_RELOAD, FINISH_AFTER, roundsUntilFinish } from '../game/equipmentPlay.js';
 import { checkRequirement } from '../game/cards/requirements.js';
 import { eventCard } from '../game/decks.js';
 import { choicesFor } from '../game/eventPlay.js';
@@ -899,7 +899,7 @@ function renderInventoryTab(s, pl, body) {
       return;
     }
     const i = Number(i0), k = Number(k0);
-    Object.assign(useUI, { item: i, ability: k, dice: [...(st?.action?.dice ?? [])], target: st?.action?.target ?? null, raise: [], error: '' });
+    Object.assign(useUI, { item: i, ability: k, dice: [...(st?.action?.dice ?? [])], target: st?.action?.target ?? null, raise: [], curse: null, error: '' });
     renderInventory();
   }; });
 }
@@ -1216,6 +1216,8 @@ function renderUseSheet(body, pl, items) {
       <div class="use-dice">${free.filter((d) => !useUI.dice.includes(d.n)).map((d) => dieChip(d, useUI.raise.includes(d.n), 'data-raise')).join('')}</div>` : ''}
     ${targeted ? `<p class="use-label">${fx.door ? 'Door' : 'Target'}</p>
       <div class="use-targets">${targets.map((t) => `<button type="button" class="${(useUI.target ? tid(t) === (useUI.target.monster ?? useUI.target.swarm ?? useUI.target.seat ?? useUI.target.edge) : t === targets[0]) ? 'on' : ''}" data-target='${JSON.stringify(tpay(t))}'>${esc(t.name)}</button>`).join('') || `<span class="inv-empty">${fx.door ? (fx.door === 'breach' ? 'No door next to you to breach.' : 'No door next to you to shut.') : fx.target === 'monster' ? `No monster in ${RANGE_LABEL[a.range]} range.` : 'No one in range.'}</span>`}</div>` : ''}
+    ${fx.breakCurse && mon ? `<p class="use-label">Break which ability?</p>
+      <div class="use-targets">${curseOptions(mon, MONSTER_BY_ID[mon.kind]).map((n, j) => `<button type="button" class="${(useUI.curse ?? curseOptions(mon, MONSTER_BY_ID[mon.kind])[0]) === n ? 'on' : ''}" data-curse="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
     ${fx.manual ? '<p class="use-label">✋ Paid for and logged here; resolve its effect at the table.</p>' : ''}
     <p class="use-status ${reqOk ? 'ok' : ''}">${useUI.error ? esc(useUI.error) : a.dice ? (reqOk ? '✓ Ready' : useUI.dice.length === a.dice ? '✕ These dice don’t meet the requirement' : '') : ''}</p>
     <button type="button" class="use-go" ${(a.dice && !reqOk) || (targeted && !targets.length) ? 'disabled' : ''}>Use ${esc(a.name)}</button>
@@ -1232,7 +1234,8 @@ function renderUseSheet(body, pl, items) {
     useUI.raise = useUI.raise.includes(n) ? useUI.raise.filter((x) => x !== n) : [...useUI.raise, n].slice(-fx.raise);
     renderInventory();
   }; });
-  body.querySelectorAll('[data-target]').forEach((b) => { b.onclick = () => { useUI.target = JSON.parse(b.dataset.target); renderInventory(); }; });
+  body.querySelectorAll('[data-target]').forEach((b) => { b.onclick = () => { useUI.target = JSON.parse(b.dataset.target); useUI.curse = null; renderInventory(); }; });
+  body.querySelectorAll('[data-curse]').forEach((b) => { b.onclick = () => { useUI.curse = b.dataset.curse; renderInventory(); }; });
   body.querySelector('.use-go').onclick = () => {
     if (fx.lure || fx.trap) {
       // Distract / a trap: choose the space on the board.
@@ -1251,7 +1254,8 @@ function renderUseSheet(body, pl, items) {
       return;
     }
     const go = body.querySelector('.use-go');
-    const pay = { item: useUI.item, ability: useUI.ability, dice: [...useUI.dice], target: useUI.target ?? (targets[0] ? tpay(targets[0]) : null), raise: [...useUI.raise] };
+    const pay = { item: useUI.item, ability: useUI.ability, dice: [...useUI.dice], target: useUI.target ?? (targets[0] ? tpay(targets[0]) : null), raise: [...useUI.raise],
+      ...(fx.breakCurse ? { curse: useUI.curse ?? (mon ? curseOptions(mon, MONSTER_BY_ID[mon.kind])[0] : null) } : {}) };
     launch(go, () => {
       const r = play.useEquipment(pay);
       if (!r.ok) { useUI.error = r.error ? r.error[0].toUpperCase() + r.error.slice(1) + '.' : 'That can’t be used now.'; renderInventory(); return r; }

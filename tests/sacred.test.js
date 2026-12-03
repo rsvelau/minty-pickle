@@ -98,3 +98,50 @@ test('The Ninth Nail: Fix needs Faith C, holds for two monster turns at toughnes
   executeIntent(s.state, s.board, s.monster, ctx, []);
   assert.equal(toughnessOf(s.monster), 4, 'free after its second');
 });
+
+test('Demons: Sprinkle blisters (−2 toughness), Incense chokes (−4 movement), Seal stops teleports, Fix holds 3 turns', () => {
+  const a = setup([['ushi-oni', 6]], { items: ['aspergillum'], pool: [2, 2] });          // a Demon
+  assert.ok(a.use(0, 0, [0, 1]).ok);
+  assert.equal(a.monster.mods.toughDown, 2);
+  const w = setup([['werewolf', 6]], { items: ['aspergillum'], pool: [2, 2] });          // not a Demon
+  assert.ok(w.use(0, 0, [0, 1]).ok);
+  assert.equal(w.monster.mods.toughDown, undefined);
+  const c = setup([['hellhounds', 5]], { items: ['swinging-censer'], pool: [3, 3] });
+  assert.ok(c.use(0, 1, [0, 1]).ok);
+  assert.equal(c.monster.mods.moveDown, 4);
+  const s = setup([['ushi-oni', 5]], { items: ['heavy-silver-crucifix'], pool: [1, 1] });
+  assert.ok(s.use(0, 1, [0, 1]).ok);
+  assert.equal(s.monster.mods.sealed, true);
+  const ctx = { state: s.state, log: (st, t) => st.log.push(t), randInt: () => 2 };
+  s.monster.pos = s.g.index(12, 5);
+  s.monster.intents = [{ roll: 5, name: 'Swoop', kind: 'physical', ops: [{ op: 'teleport', to: 'player' }], unknown: [] }];
+  executeIntent(s.state, s.board, s.monster, ctx, []);
+  assert.equal(s.monster.pos, s.g.index(12, 5), 'sealed: it stays');
+  const n = setup([['ushi-oni', 5]], { items: ['ninth-nail'], pool: [6, 6] });
+  assert.ok(n.use(0, 1, [0, 1]).ok);
+  assert.equal(n.monster.immobileRounds, 3);
+});
+
+test('Cursebreaker Dagger: Bind is gone; Break the Curse (Arcane A, three of a kind) breaks an ability for this turn and the next', () => {
+  assert.ok(!EQUIPMENT_BY_ID['cursebreaker-dagger'].abilities.some((a) => a.name === 'Bind'));
+  assert.ok(!EQUIPMENT_BY_ID['witch-hunters-sword'].abilities.some((a) => a.name === 'Bind'));
+  const s = setup([['werewolf', 5]], { items: ['cursebreaker-dagger'], pool: [4, 4, 4] });
+  s.state.config.stats = true; s.pl.character = 'susan';                                  // Arcane D
+  assert.match(s.use(0, 2, [0, 1, 2]).error, /needs Arcane A or better/);
+  s.pl.character = null;                                                                   // B: still not enough
+  assert.match(s.use(0, 2, [0, 1, 2]).error, /needs Arcane A/);
+  s.state.characters = { mage: { id: 'mage', name: 'Mage', stats: { arcane: 'A' } } };
+  s.pl.character = 'mage';
+  const name = 'Vicious Pursuit';
+  s.monster.intents = [{ roll: 3, name, kind: 'physical', ops: [{ op: 'pursue', n: 8 }], unknown: [] }];
+  assert.ok(s.use(0, 2, [0, 1, 2], { curse: name }).ok);
+  assert.equal(s.monster.disabled[name], 2);
+  assert.match(s.monster.intents[0].name, /broken/);
+  const ctx = { state: s.state, log: (st, t) => st.log.push(t), randInt: () => 2 };
+  executeIntent(s.state, s.board, s.monster, ctx, []);
+  assert.equal(s.monster.pos, s.g.index(5, 5), 'the pursuit fizzled');
+  assert.equal(s.monster.disabled[name], 1, 'and next turn too');
+  s.monster.intents = [];
+  executeIntent(s.state, s.board, s.monster, ctx, []);
+  assert.equal(s.monster.disabled[name], undefined, 'then it’s back');
+});

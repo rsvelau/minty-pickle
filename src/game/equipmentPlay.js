@@ -133,10 +133,15 @@ export const isEmpty = (item, k) => {
 export function abilityAt(item, k) {
   const a = EQUIPMENT_BY_ID[item.id]?.abilities[k];
   if (!a || !isEmpty(item, k)) return a;
+  // A reload in steps (the Leaky Old Chainsaw: Refuel, then Pull-start): item.reloadStep[k] says which is next.
+  const steps = a.reloadSteps ?? [{ name: a.reloadName ?? `Reload ${a.name}`, req: a.reloadReq ?? RELOAD_REQ }];
+  const step = Math.min(item.reloadStep?.[k] ?? 0, steps.length - 1);
+  const st = steps[step];
+  const last = step === steps.length - 1;
   return {
-    range: 'self', kind: null, name: a.reloadName ?? `Reload ${a.name}`, dice: 1, req: a.reloadReq ?? RELOAD_REQ, obols: 0, limit: 'empty', of: a,
-    text: `Ready again on your next turn. With a ${QUICK_RELOAD}: quick reload, fire again now.`,
-    fx: { target: 'self', reload: true },
+    range: 'self', kind: null, name: st.name, dice: 1, req: st.req, obols: 0, limit: 'empty', of: a,
+    text: !last ? `Then ${steps[step + 1].name}.` : st.noQuick ? 'Ready again on your next turn.' : `Ready again on your next turn. With a ${QUICK_RELOAD}: quick reload, fire again now.`,
+    fx: { target: 'self', reload: true, step, last, noQuick: !!st.noQuick },
   };
 }
 // Reloaded with a 3-5 this turn: it fires on the player's next turn.
@@ -331,6 +336,13 @@ export function useEquipment(state, board, pl, action, ctx, events) {
           monster.trap = { id: 'ninth-nail', element: a.kind, fast: true };
           parts.push(`nailed in place for ${fx.nail} monster turns, its toughness 0`);
         }
+        // Demons (designer, 2026-12-03): some sacred and occult skills bite them harder.
+        const vd = fx.vsDemon && mcard.traits.includes('Demon') ? fx.vsDemon : null;
+        if (vd?.toughDown) { monster.mods.toughDown = (monster.mods.toughDown ?? 0) + vd.toughDown; parts.push(`the Demon’s hide blisters: toughness −${vd.toughDown} this turn`); }
+        if (vd?.moveDown) { monster.mods.moveDown = (monster.mods.moveDown ?? 0) + vd.moveDown; parts.push(`the Demon chokes on the smoke: movement −${vd.moveDown} this turn`); }
+        if (vd?.noTeleport) { monster.mods.sealed = true; parts.push('the Demon is sealed: it can’t teleport this turn'); }
+        if (vd?.nail && fx.nail) { monster.immobileRounds = Math.max(monster.immobileRounds ?? 0, vd.nail); parts.push(`a Demon: held for ${vd.nail} turns`); }
+        if (fx.breakCurse) parts.push(breakCurse(state, monster, mcard, action.curse, fx.breakCurse));
         // A weakness element counts up its weakness track (the Aspergillum: twice).
         if (isWeakTo(state, monster, a.kind)) for (let w = 0; w < (fx.weakHits ?? 1); w++) parts.push(...weaknessHit(state, board, monster, mcard, ctx, events, later, a.kind));
         checkDefeat(state, board, monster, mcard, ctx, events);
@@ -483,11 +495,27 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   item.usedTurn = { ...(item.usedTurn ?? {}), [k]: state.turn };
   // Limits: 1️⃣ until refreshed; 🔗 the card breaks; a gun or crossbow is empty until reloaded.
   if (a.limit === 'once') item.spent = [...new Set([...(item.spent ?? []), k])];
-  if (a.limit === 'reload') item.empty = [...new Set([...(item.empty ?? []), k])];
-  if (fx.reload) {
+  if (a.limit === 'reload') {
+    // Fuel (the Leaky Old Chainsaw): it runs for `fuel` uses, then it's empty.
+    const burned = (item.burned?.[k] ?? 0) + 1;
+    if (a.fuel && burned < a.fuel) {
+      item.burned = { ...(item.burned ?? {}), [k]: burned };
+      parts.push(`fuel for ${a.fuel - burned} more`);
+    } else {
+      if (a.fuel) { item.burned = { ...(item.burned ?? {}), [k]: 0 }; parts.push('it sputters dry: Refuel, then Pull-start'); }
+      item.empty = [...new Set([...(item.empty ?? []), k])];
+      item.reloadStep = { ...(item.reloadStep ?? {}), [k]: 0 };
+    }
+  }
+  if (fx.reload && fx.last === false) {
+    // A first step (Refuel): on to the next; still empty.
+    item.reloadStep = { ...(item.reloadStep ?? {}), [k]: fx.step + 1 };
+    parts.push(`now ${abilityAt(item, k).name}`);
+  } else if (fx.reload) {
     item.empty = (item.empty ?? []).filter((x) => x !== k);
     item.spent = (item.spent ?? []).filter((x) => x !== k);
-    if (values[0] >= QUICK_RELOAD) {
+    if (item.reloadStep) delete item.reloadStep[k];
+    if (values[0] >= QUICK_RELOAD && !fx.noQuick) {
       // Quick reload: ready to fire again this turn.
       const used = { ...(item.usedTurn ?? {}) }; delete used[k]; item.usedTurn = used;
       parts.push(`quick reload: ${a.of.name} can fire again right away`);
@@ -546,6 +574,20 @@ function damageMonster(state, monster, mcard, fx, a, values, pl) {
   lastHit = { dmg, blocked: Math.min(dmg, tough === Infinity ? dmg : tough), through: hpBefore - monster.hp, pierce };
   return `${shown} damage${pierce ? ' (ignoring toughness)' : tough ? ` − toughness ${tough}` : ''}: ${through} gets through (${monster.hp}/${monster.maxHp} health left)` +
     `${spared ? '. A Piercing blow can’t kill the Redcap: it clings on at 1' : ''}${tail}`;
+}
+
+// Break the Curse (the Cursebreaker Dagger): one of the monster's abilities (`name`, or the one it has declared,
+// else its first) is broken for `turns` monster turns (this one and the next: monster.disabled counts down at the end
+// of each). If it declared it this turn, that action fizzles.
+export const curseOptions = (monster, mcard) => mcard.abilities.map((ab) => ab.name).filter((n) => !monster.disabled?.[n]);
+function breakCurse(state, monster, mcard, name, turns) {
+  const opts = curseOptions(monster, mcard);
+  const declared = (monster.intents ?? []).map((i) => i.name).find((n) => opts.includes(n));
+  const pick = opts.includes(name) ? name : declared ?? opts[0];
+  if (!pick) return 'nothing left to break';
+  monster.disabled = { ...(monster.disabled ?? {}), [pick]: turns };
+  if (monster.intents) monster.intents = monster.intents.map((i) => (i.name === pick ? { ...i, name: `${pick} (broken)`, ability: -1, text: 'Broken', ops: [], unknown: [] } : i));
+  return `its ${pick} is broken for this turn and the next`;
 }
 
 // Seized (Ushi-Oni): let go of whoever the monster holds. Returns them, or null.

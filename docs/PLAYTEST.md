@@ -768,3 +768,13 @@ turns, and a 6 fires it again at once), Incendiary Shot 580, Heave 561 (was 599)
 
 Witch Hunter's Sword and Cursebreaker Dagger in play (40 traced games per monster, 600 games): Smite used 125 times
 (101 through, 91 weakness hits), Pierce 25 (13 through, 9 weakness hits), Seal 8, Bind 0, Bless 0.
+
+### Leaky Old Chainsaw (Fuel 3, Refuel + Pull-start), Heave − 3, Demon reactions, Break the Curse (2026-12-03, later)
+
+Same protocol: **457/1500 (30%)**. Werewolf 1, Barghest 85, Hellhounds 20, Skinwalker 35, Wendigo 17, Banshee 16,
+Ushi-Oni 13, Redcap 40, Poltergeist 47, White Lady 36, Strigoi 19, Adze 25, Shadow People 19, Shambler 52, Lesser
+Rakshasa 32. 0 anomalies.
+
+Damage through (summed top 12s): Rip 650 (up from 585: three Rips back to back beat rip-stall-rip), Incendiary Shot
+602, Sprinkle 513, 2×4 Swing 463, Direct Impact 428, Fireman's Axe 404, Decade 368. Heave dropped out of the top 14.
+Traced (120 games, four monsters): Heave 2.0 through per use (10 uses), Rip 8.5 (6 uses).

@@ -42,10 +42,14 @@ const A = (range, kind, name, dice, req, text, fx, limit = null, obols = 0) => (
 const HIT = (dmg, more = {}) => ({ target: 'monster', dmg, ...more });
 
 export const EQUIPMENT_CARDS = [
+  // Legendary template (designer, 2026-12-03): a low-powered, broad Common skill; a situational Rare skill with a low
+  // stat requirement; a unique, tide-turning Legendary skill with a very high one. A Legendary skill never ends the
+  // fight on its own and never takes away the monster's ability to fight for good. Bind came off the Sword and the
+  // Dagger (it stays on the Crystal Talisman). The Sword's Legendary skill is still to be chosen.
   { id: 'witch-hunters-sword', name: 'Witch Hunter’s Sword', rarity: 'legendary', abilities: [
     A('close', 'holy', 'Smite', 1, '4+', 'Deal 🎲 damage', HIT('die')),
-    A('mid', 'crystal', 'Bind', 2, '4, 6', 'Reduce target’s movement by 8 this turn', { target: 'monster', moveDown: 8 }),
-    A('mid', 'holy', 'Bless', 2, 'pair 5+', 'Double target’s attack this turn; it ignores toughness', { target: 'ally', doubleAttack: true, pierce: true }),
+    { ...A('mid', 'holy', 'Bless', 2, 'pair 5+', 'Double target’s attack this turn; it ignores toughness', { target: 'ally', doubleAttack: true, pierce: true }),
+      minGrade: { stat: 'faith', grade: 'D' } },
   ] },
   { id: 'rock-salt-shotgun', name: 'Rock Salt Shotgun', abilities: [
     A('close', 'salt', 'Salt Shot', 2, '12', 'Deal 6 damage and Blind (its next attack rolls 1)', HIT(6, { blind: true }), 'reload'),
@@ -53,12 +57,16 @@ export const EQUIPMENT_CARDS = [
   ] },
   { id: 'heavy-silver-crucifix', name: 'Heavy Silver Crucifix', abilities: [
     A('close', 'holy', 'Smite', 1, '4+', 'Deal 🎲 damage', HIT('die')),
-    A('close', 'silver', 'Seal', 2, 'pair 2-', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true }),
+    A('close', 'silver', 'Seal', 2, 'pair 2-', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true, vsDemon: { noTeleport: true } }),
   ] },
   { id: 'cursebreaker-dagger', name: 'Cursebreaker Dagger', rarity: 'legendary', abilities: [
     A('close', 'silver', 'Pierce', 1, '2-3', 'Deal 5 damage', HIT(5)),
-    A('close', 'silver', 'Seal', 2, 'pair 2-', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true }),
-    A('mid', 'crystal', 'Bind', 2, '4, 6', 'Reduce target’s movement by 8 this turn', { target: 'monster', moveDown: 8 }),
+    { ...A('close', 'silver', 'Seal', 2, 'pair 2-', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true, vsDemon: { noTeleport: true } }),
+      minGrade: { stat: 'faith', grade: 'D' } },
+    // Break the Curse (designer, 2026-12-03: "awesome, but much too powerful", dialed down from "for the rest of the
+    // game"): one of the monster's abilities, your choice, is broken for this monster turn and the next.
+    { ...A('close', 'silver', 'Break the Curse', 3, 'triple', 'Break one of the monster’s abilities (your choice) for this turn and its next', { target: 'monster', breakCurse: 2 }),
+      minGrade: { stat: 'arcane', grade: 'A' } },
   ] },
   { id: 'dragons-breath-shotgun', name: 'Dragon’s Breath Shotgun', abilities: [
     A('close', 'fire', 'Incendiary Shot', 2, '8+', 'Deal 6 damage, ignore toughness.', HIT(6, { ignoreToughness: true }), 'reload'),
@@ -205,17 +213,21 @@ export const EQUIPMENT_CARDS = [
     A('self', null, 'Drink', 0, null, 'Double movement and ignore physical injuries this turn.', { drink: true }, 'breaks'),
   ] },
   // New weapons (designer, 2026-12-03). The Maul and the Chainsaw: Fighting's big hits, the first cards to deal
-  // the dice total ('sum'). The Chainsaw's Rip reloads like a gun: "Pull-start" (one die [6]: restarts it at once).
+  // the dice total ('sum'). The Chainsaw's Rip runs on fuel (below).
   { id: 'splitting-maul', name: 'Splitting Maul', abilities: [
     // (designer, 2026-12-03: toned down. A harder total alone didn't do it, with 4-5 dice a pair of 10 turns up most
     // turns; so after a Heave you're winded: "Catch Your Breath" readies it, one die [4+], a 6 at once. Designer,
     // 2026-12-03, later: 3+ → 4+, Heave still topped the damage table.)
-    { ...A('close', null, 'Heave', 2, '9+', 'Deal the dice total.', HIT('sum'), 'reload'), reloadName: 'Catch Your Breath', reloadReq: '4+' },
+    // (designer, 2026-12-03, later still: the damage itself comes down, the total − 3)
+    { ...A('close', null, 'Heave', 2, '9+', 'Deal the dice total − 3.', HIT('sum', { dmgPlus: -3 }), 'reload'), reloadName: 'Catch Your Breath', reloadReq: '4+' },
     A('close', null, 'Breach', 2, '2+', 'Destroy an adjacent door', { door: 'breach' }),
   ] },
-  { id: 'chainsaw', name: 'Chainsaw', abilities: [
-    // (designer, 2026-12-03: toned down: Pull-start needs a 5+, was the guns' 4+; later the same day, a 6)
-    { ...A('close', null, 'Rip', 3, '3+, 3+, 3+', 'Deal the dice total.', HIT('sum'), 'reload'), reloadName: 'Pull-start', reloadReq: '6' },
+  // The Leaky Old Chainsaw (designer, 2026-12-03, later: renamed, and fuel). It runs for 3 Rips (once a turn, no
+  // stalling), then it's dry: Refuel (one die [4+]), then Pull-start (one die [5+], ready on your next turn; no quick
+  // start). Both can be done in one turn. (Before: every Rip stalled, Pull-start [6].)
+  { id: 'chainsaw', name: 'Leaky Old Chainsaw', abilities: [
+    { ...A('close', null, 'Rip', 3, '3+, 3+, 3+', 'Deal the dice total.', HIT('sum'), 'reload'), fuel: 3,
+      reloadSteps: [{ name: 'Refuel', req: '4+' }, { name: 'Pull-start', req: '5+', noQuick: true }] },
   ] },
   // Harpoon Gun (fishing dock): pulls the monster toward you (equipmentPlay.js pullMonster). Only a monster that
   // walks through doorways can be pulled (not Incorporeal, not the outdoors-only Barghest), and never one whose
@@ -260,17 +272,17 @@ export const EQUIPMENT_CARDS = [
     A('close', 'holy', 'Decade', 2, 'pair', 'Deal the pair’s face × 2 damage', HIT('face', { faceX: 2 })),
   ] },
   { id: 'aspergillum', name: 'Aspergillum', rarity: 'rare', abilities: [
-    A('mid', 'holy', 'Sprinkle', 2, 'pair', 'Deal 3 damage, ignoring toughness; a weakness to Holy counts it twice', HIT(3, { ignoreToughness: true, weakHits: 2 })),
+    A('mid', 'holy', 'Sprinkle', 2, 'pair', 'Deal 3 damage, ignoring toughness; a weakness to Holy counts it twice', HIT(3, { ignoreToughness: true, weakHits: 2, vsDemon: { toughDown: 2 } })),
   ] },
   { id: 'swinging-censer', name: 'Swinging Censer', rarity: 'rare', abilities: [
     A('close', 'holy', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
     // (designer, 2026-12-03, later: the face + 1, it barely scratched anything at starter Faith)
-    A('close', 'holy', 'Incense', 2, 'pair', 'Deal the pair’s face + 1 in damage to every monster within Close', HIT('face', { sweep: true, dmgPlus: 1 })),
+    A('close', 'holy', 'Incense', 2, 'pair', 'Deal the pair’s face + 1 in damage to every monster within Close', HIT('face', { sweep: true, dmgPlus: 1, vsDemon: { moveDown: 4 } })),
   ] },
   // Legendary: the mundane Pierce, and the Fix (Faith C or better).
   { id: 'ninth-nail', name: 'The Ninth Nail', rarity: 'legendary', abilities: [
     A('close', 'iron', 'Pierce', 1, '2-3', 'Deal 5 damage', HIT(5)),
-    { ...A('close', 'iron', 'Fix', 2, 'pair 5+', 'Nail the monster where it stands for 2 monster turns: its toughness is 0, and no teleport frees it', { target: 'monster', nail: 2 }),
+    { ...A('close', 'iron', 'Fix', 2, 'pair 5+', 'Nail the monster where it stands for 2 monster turns: its toughness is 0, and no teleport frees it', { target: 'monster', nail: 2, vsDemon: { nail: 3 } }),
       minGrade: { stat: 'faith', grade: 'C' } },
   ] },
   // Traps (designer, 2026-12-03: moved from the Event deck): set at will on your space or one next to you; the card
@@ -353,7 +365,8 @@ export const SKILL_TEXT = {
   Bless: 'A Rite: a teammate’s attacks deal double damage this turn and ignore toughness.',
   'Salt Shot': 'Deal {N} damage. Its next attack rolls a 1.',
   Bludgeon: 'Deal {N} damage.',
-  Seal: 'A Rite: halve the monster’s attack damage this turn, rounding down.',
+  Seal: 'A Rite: halve the monster’s attack damage this turn, rounding down. A Demon can’t teleport this turn either.',
+  'Break the Curse': 'Choose one of the monster’s abilities: it is broken this monster turn and the next (if it rolls it, nothing happens).',
   Pierce: 'Deal {N} damage.',
   'Incendiary Shot': 'Deal {N} damage. Ignores toughness.',
   'Stock Strike': 'The next attack on the monster this turn deals {N} more damage.',
@@ -402,7 +415,7 @@ export const SKILL_TEXT = {
   Drink: 'Double your movement and ignore Physical injuries this turn.',
   Lunge: 'Your Close attacks can hit from Mid range.',
   'Close Gap': 'Move {N} extra spaces this turn.',
-  Heave: 'Deal {N} damage. Then you’re winded: Catch Your Breath with one die, 4 or more.',
+  Heave: 'Deal {N} damage, minus 3. Then you’re winded: Catch Your Breath with one die, 4 or more.',
   Clang: 'Deal {N} damage, ignoring 1 of its toughness.',
   Hurl: 'Deal {N} damage.',
   Spray: 'Blind it: its next attack rolls a 1.',
@@ -410,11 +423,11 @@ export const SKILL_TEXT = {
   Swing: 'Deal {N} damage, plus 1. If you swing a 1 or a 2, it snaps.',
   'Stick a Pin': 'Deal {N} damage, ignoring toughness, wherever the monster is on the map.',
   Decade: 'A Rite: deal {N} damage (the pair’s face, doubled).',
-  Sprinkle: 'A Rite: deal {N} damage, ignoring toughness. A monster weak to Holy takes two weakness hits.',
-  Incense: 'A Rite: deal {N} damage, plus 1 (the pair’s face + 1), to every monster within Close, clones included.',
-  Fix: 'A Rite: the monster can’t move for its next 2 turns and its toughness is 0 until then. A teleport can’t pull it free. Needs Faith C.',
+  Sprinkle: 'A Rite: deal {N} damage, ignoring toughness. A monster weak to Holy takes two weakness hits. A Demon also loses 2 toughness this turn.',
+  Incense: 'A Rite: deal {N} damage, plus 1 (the pair’s face + 1), to every monster within Close, clones included. A Demon in the smoke loses 4 movement this turn.',
+  Fix: 'A Rite: the monster can’t move for its next 2 turns and its toughness is 0 until then. A teleport can’t pull it free. A Demon is held for 3 turns. Needs Faith C.',
   'Knock Knock': 'Deal {N} damage, plus 2 for every injury tier you have (all tracks). At Death’s Door it ignores toughness.',
-  Rip: 'Deal {N} damage. Then it stalls: Pull-start it with one die showing 6 (it’s ready at once).',
+  Rip: 'Deal {N} damage. Every third Rip it runs dry: Refuel (one die, 4 or more), then Pull-start (one die, 5 or more: ready on your next turn).',
   'Reel In': 'Deal {N} damage. Pull the monster up to 2 spaces toward you (not a ghost, and not through a shut door).',
 };
 export const CARD_TEXT = {

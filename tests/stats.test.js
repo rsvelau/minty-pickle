@@ -39,7 +39,7 @@ test('badged numbers: max(1, printed + modifier × badges)', () => {
   assert.equal(fxAt('iron-chain', 'Lock', 'all-B').hp, 12);
   assert.equal(fxAt('iron-chain', 'Lock', 'all-E').hp, 6);                   // 12 − 3 × 2
   assert.equal(fxAt('fencing-shoes', 'Close Gap', 'all-SS').move, 7);
-  assert.equal(fxAt('witch-hunters-sword', 'Bind', 'all-A').moveDown, 9);
+  assert.equal(fxAt('crystal-talisman', 'Bind', 'all-A').moveDown, 9);
   assert.equal(fxAt('dragons-breath-shotgun', 'Stock Strike', 'all-E').bonusNext, 1);
   assert.equal(fxAt('salt-lick', 'Salt Circle', 'all-SS').saltTurns, 4);
   assert.equal(fxAt('salt-lick', 'Salt Circle', 'all-C').saltTurns, 1);

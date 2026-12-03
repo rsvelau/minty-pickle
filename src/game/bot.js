@@ -125,7 +125,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   const rawDamage = (fx, a, vals = null) => {
     const shift = fx.dmgShift ?? 0;
     if (fx.dmg === 'die') return Math.max(1, (vals ? vals[0] ?? 0 : 3.5) + shift) + (fx.dmgPlus ?? 0);
-    if (fx.dmg === 'sum') return Math.max(1, (vals ? vals.reduce((x, y) => x + y, 0) : 3.5 * a.dice) + shift);
+    if (fx.dmg === 'sum') return Math.max(1, (vals ? vals.reduce((x, y) => x + y, 0) : 3.5 * a.dice) + shift) + (fx.dmgPlus ?? 0);
     if (fx.dmg === 'face') return Math.max(1, (vals ? vals[0] ?? 0 : 3.5) * (fx.faceX ?? 1) + shift) + (fx.dmgPlus ?? 0);
     return typeof fx.dmg === 'number' ? fx.dmg : 0;
   };
@@ -515,7 +515,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const reloads = ready.filter((e) => (e.a ?? e.card.abilities[e.ability]).fx?.reload);
         const six = state.pool.findIndex((d, n) => !d.spent && d.v >= 6 && !state.slots.includes(n) && !state.defSlots.includes(n));
         if (expert && six >= 0 && !(sc6(pl))) {
-          const quick = reloads.find((e) => { const of = e.a.of; return of.fx?.dmg !== undefined && targetsFor(state, board, pl, of).length > 0; });
+          const quick = reloads.find((e) => { const of = e.a.of; return !e.a.fx.noQuick && e.a.fx.last !== false && of.fx?.dmg !== undefined && targetsFor(state, board, pl, of).length > 0; });
           if (quick) return { ...quick.action, dice: [six] };
         }
         // Banshee up on a roof (out of Close range): with a free die and another
@@ -659,7 +659,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (n) return { ...e.action, die: n.i };
         continue;
       }
-      if (fx.dmg === undefined && !(fx.target === 'monster' && (fx.toughDown || fx.immobile || fx.halve || fx.blind || fx.nail))) continue;
+      if (fx.dmg === undefined && !(fx.target === 'monster' && (fx.toughDown || fx.immobile || fx.halve || fx.blind || fx.nail || fx.breakCurse))) continue;
       const m = state.monsters.find((x) => x.id === e.action.target?.monster) ?? state.monsters[0];
       if (!m) continue;
       const mc = MONSTER_BY_ID[m.kind];
@@ -692,7 +692,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (had.length >= SPLIT_AT - 1 && !(m.inside ?? []).length) continue;
       }
       const weak = isWeakTo(state, m, a.kind) ? 4 * (fx.weakHits ?? 1) : 0;
-      const support = fx.nail ? (m.hp !== null && !inTrap(m) ? 5 : 0) : fx.toughDown || fx.immobile || fx.halve || fx.blind ? 2 : 0;
+      const support = fx.breakCurse ? ((m.intents ?? []).some((i) => i.ops?.length) ? 5 : 0) : fx.nail ? (m.hp !== null && !inTrap(m) ? 5 : 0) : fx.toughDown || fx.immobile || fx.halve || fx.blind ? 2 : 0;
       const score = through + weak + support - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);
       if (onlyKills && !(m.hp !== null && through >= m.hp)) continue;
       if (score > 0 && (!best || score > best.score)) best = { score, action };

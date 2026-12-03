@@ -29,7 +29,7 @@ test('printed (no holder): the number and one badge per badge', () => {
   assert.equal(strip(html), 'Deal 18 damage. Ignores toughness.');
   assert.equal((html.match(/class="stat-badge"/g) ?? []).length, 3);
   assert.match(strip(skillText(ab('baseball-bat', 'Bludgeon'))), /Deal 🎲 damage/);
-  assert.match(skillChips(ab('witch-hunters-sword', 'Bind')), /a 4 and a 6/);
+  assert.match(skillChips(ab('crystal-talisman', 'Bind')), /a 4 and a 6/);
 });
 
 test('in a holder’s hands: the final number, red or green, with its working', () => {

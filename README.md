@@ -429,8 +429,9 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   the fight, nothing more can hurt them) and the game waits for the carrier: spend the Fetish and an Obol
   and they get up with every injury healed, or let them die.
 - **Magic** (🔮, violet) is the element the code calls `crystal` (designer, 2026-12-03: it was shown as Crystal ◆).
-- **New weapons (2026-12-03)**: **Splitting Maul** (Heave: two dice totalling 9+, deals the total, then you're winded: **Catch Your Breath** is its Reload, one die 4+; and Breach) and
-  **Chainsaw** (Rip: three dice each 3+, deals the total, then stalls: **Pull-start** is its Reload, a 6, ready at once), Fighting's
+- **New weapons (2026-12-03)**: **Splitting Maul** (Heave: two dice totalling 9+, deals the total − 3, then you're winded: **Catch Your Breath** is its Reload, one die 4+; and Breach) and
+  **Leaky Old Chainsaw** (Rip: three dice each 3+, deals the total; **Fuel 3**: every third Rip it runs dry, then
+  **Refuel** [4+] and **Pull-start** [5+], ready on your next turn), Fighting's
   big hits and the first cards to deal the dice total. **Harpoon Gun** (Reel In, Iron, Mid: two dice totalling 5
   or less, 4 damage, then drags the monster up to 2 spaces toward you by ways it could walk, stopping beside you;
   traps on the way catch it, and anyone it carries comes along). Not on ghosts, the outdoors-only Barghest, the
@@ -440,6 +441,13 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   needs a minimum grade in its stat (`minGrade`; the chip reads e.g. "✊ Fighting C+"; no character counts as B):
   **Death's Door Knocker** (Bludgeon; Knock Knock, Fighting C+: the die +2 for every injury tier you have, ignoring
   toughness at Death's Door). The Witch Hunter's Sword and Cursebreaker Dagger are Legendary too.
+  **The Legendary template**: a broad, low-powered Common skill; a situational Rare skill with a low stat requirement;
+  a unique, tide-turning Legendary skill with a very high one, which never ends the fight alone and never takes the
+  monster's ability to fight away for good. Bind is off the Sword and the Dagger; Bless and Seal need Faith D there.
+  **Break the Curse** (Cursebreaker Dagger, Arcane A, three of a kind): one of the monster's abilities, your choice, is
+  broken this monster turn and the next.
+  **Demons** (Hellhounds, Ushi-Oni, Lesser Rakshasa): Sprinkle also takes 2 toughness this turn, Incense 4 movement,
+  Seal (both cards) stops their teleports this turn, Fix holds them 3 turns.
   **Commons** (improvised, one skill, sometimes break): **Cast-Iron Skillet** (Clang, Iron, 5+: the die, ignoring 1
   toughness), **Brick** (Hurl, Mid, 3-4: 4 damage, breaks), **Fire Extinguisher** (Spray, any die: Blind, breaks),
   **Road Flare** (Sear, Fire, any die: 2 through toughness, breaks), **Nail-Studded 2×4** (Swing, any die: the die +1;

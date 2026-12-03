@@ -179,8 +179,12 @@ function leaveTrap(state, monster, card, ctx, how) {
   monster.immobileRounds = 0;
   if (monster.mods?.trapHeld) { monster.mods.trapHeld = false; if (!monster.mods.choked) monster.mods.immobile = false; }
 }
+// Does a teleport need checking (a trap, or a Seal)?
+const blinkChecked = (monster) => inTrap(monster) || !!monster.mods?.sealed;
 // Before a teleporting skill: true if the trap holds it (it stays), else it is out of any trap (and may go).
 function teleportHeld(state, monster, card, ctx) {
+  // Seal on a Demon (designer, 2026-12-03): no teleport this turn.
+  if (monster.mods?.sealed) { ctx.log(state, `The ${card.name} tries to vanish, but the Seal holds it.`); return true; }
   if (!inTrap(monster)) return !!monster.mods?.choked;
   if (trapHolds(state, monster)) {
     ctx.log(state, `The ${card.name} tries to vanish, but the ${DAMAGE_KINDS[monster.trap.element]?.label ?? ''} trap holds it fast.`);
@@ -967,7 +971,7 @@ export function executeIntent(state, board, monster, ctx, events) {
       if (!illusion) {
         events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: false });
         // Its swap with a clone is a teleport: a trap of its weakness keeps it where it is (traps and teleports).
-        const stay = inTrap(monster) && teleportHeld(state, monster, card, ctx);
+        const stay = blinkChecked(monster) && teleportHeld(state, monster, card, ctx);
         summonIllusions(state, board, monster, ctx, events, { swap: !stay });
       }
       continue;
@@ -992,6 +996,10 @@ export function executeIntent(state, board, monster, ctx, events) {
       // A teleporting skill takes it out of a trap (unless the trap is of its weakness): from the teleport on.
       const at = move.steps.findIndex((st) => typeof st === 'object');
       move.steps = at >= 0 && !teleportHeld(state, monster, card, ctx) ? move.steps.slice(at) : [];
+    } else if (mods.sealed) {
+      // Sealed (a Demon): it walks, but its teleport goes nowhere; the steps stop there.
+      const at = move.steps.findIndex((st) => typeof st === 'object');
+      if (at >= 0) { teleportHeld(state, monster, card, ctx); move.steps = move.steps.slice(0, at); }
     }
     let cut = 0;
     for (const st of move.steps) {
@@ -1179,7 +1187,7 @@ export function executeIntent(state, board, monster, ctx, events) {
       }
       if (o.op === 'appear') {
         // Infatuation: she appears inside the occupied building nearest the site {near}.
-        if (inTrap(monster) && teleportHeld(state, monster, card, ctx)) continue;
+        if (blinkChecked(monster) && teleportHeld(state, monster, card, ctx)) continue;
         const cell = appearCell(state, board, o.near);
         if (cell < 0) { ctx.log(state, `${source}: no building has anyone inside.`); continue; }
         events.push({ type: 'monsterTeleport', id: monster.id, from: monster.pos, to: cell });
@@ -1495,7 +1503,7 @@ function endOfTurn(state, board, monster, card, ctx, events, roll) {
   const perchAb = card.abilities.find((a) => a.name === 'Perch');
   if (perchAb && !off(perchAb.name)) {
     // Perch is a teleport: it takes her out of a trap, unless the trap is of her weakness (traps and teleports).
-    const held = inTrap(monster);
+    const held = blinkChecked(monster);
     if (held ? !teleportHeld(state, monster, card, ctx) : !monster.mods?.immobile) perch(state, board, monster, card, ctx, events);
   }
   const regen = card.abilities.find((a) => a.name === 'Regeneration');

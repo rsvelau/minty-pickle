@@ -68,7 +68,7 @@ test('no character, Character stats off, or Luck off: no Luck (the game as it wa
 });
 
 test('Luck works on a narrow spell: Bind [4, 6] with a 4 and a 5', () => {
-  const { state, monster, act } = fight('mikey', { items: ['witch-hunters-sword'], pool: [4, 5] });
+  const { state, monster, act } = fight('mikey', { items: ['crystal-talisman'], pool: [4, 5] });
   assert.match(act({ type: 'use', item: 0, ability: 1, dice: [0, 1] }).error, /\[4, 6\]/);
   assert.ok(act({ type: 'luck', die: 1, dir: 1 }).ok);
   assert.ok(act({ type: 'use', item: 0, ability: 1, dice: [0, 1] }).ok);

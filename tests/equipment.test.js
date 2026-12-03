@@ -125,7 +125,7 @@ test('Long only reaches 3+; Medical Kit heals a teammate in your space; Bless do
   s.state.players[1].injuries = { P: 2, M: 0, S: 0 };
   assert.ok(s.use(1, 0, [3], { target: { seat: 1 } }).ok);
   assert.equal(s.state.players[1].injuries.P, 0);
-  assert.ok(s.use(2, 2, [4, 5], { target: { seat: 0 } }).ok);         // Bless [pair 5+]: a Rite, a double 5
+  assert.ok(s.use(2, 1, [4, 5], { target: { seat: 0 } }).ok);         // Bless [pair 5+]: a Rite, a double 5
   assert.ok(s.use(3, 0, [6]).ok);                                      // 6 doubled = 12, and Bless ignores toughness
   assert.equal(s.monster.hp, 8);
 });

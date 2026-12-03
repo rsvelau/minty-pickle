@@ -58,6 +58,7 @@ export function skillChips(a) {
     const st = STATS.find((x) => x.id === a.minGrade.stat);
     chips.push(`<span class="sk-chip req min-grade" title="Needs ${esc(st?.label ?? a.minGrade.stat)} ${a.minGrade.grade} or better to use">${st?.icon ?? ''} ${esc(st?.label ?? '')} ${a.minGrade.grade}+</span>`);
   }
+  if (a.fuel) chips.push(`<span class="sk-chip limit reload" title="Runs for ${a.fuel} uses, then Refuel and Pull-start">Fuel ${a.fuel}</span>`);
   if (a.fragile !== undefined) {
     const f = [a.fragile].flat();
     const words = f.length > 1 ? `${f.slice(0, -1).join(', ')} or ${f.at(-1)}` : `${f[0]}`;
