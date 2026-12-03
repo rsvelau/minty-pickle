@@ -149,7 +149,10 @@ function play(monster, players, seed) {
   for (const line of state.fullLog) {
     const u = /uses ([^:]+): ([^(.]+?)(?: \(|\.| on | at |$)/.exec(line);
     if (u) { const k = `${u[1].trim()}: ${u[2].trim()}`; skillUses[k] = (skillUses[k] ?? 0) + 1; }
-    const m = /uses ([^:]+): ([^(.]+?) \(.*?: (\d+) gets through/.exec(line);
+    // A trap or hazard springing (Live Wire, Spring Snare...): counted as 'Sprung: <name>'.
+    const t = /(Live Wire|Homemade Spring Snare|Tripwire Alarm|Rusty Bear Trap|Coil of Razor Wire|Deadfall Trap|Summoning Circle): the /.exec(line);
+    if (t) { const k = `Sprung: ${t[1]}`; skillUses[k] = (skillUses[k] ?? 0) + 1; }
+    const m = /uses ([^:]+): ([^(.]+?)(?: \(| on |\.).*?: (\d+) gets through/.exec(line);
     if (m) { const k = `${m[1].trim()}: ${m[2].trim()}`; skillDmg[k] = (skillDmg[k] ?? 0) + Number(m[3]); }
   }
   return {

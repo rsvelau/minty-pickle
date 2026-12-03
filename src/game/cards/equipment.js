@@ -304,8 +304,8 @@ export const EQUIPMENT_CARDS = [
   ] },
   // Rare Engineering (designer, 2026-12-03). The Rebar Spear-Gun: Shoot; Pin It, a Blueprint.
   { id: 'rebar-spear-gun', name: 'Rebar Spear-Gun', rarity: 'rare', abilities: [
-    A('mid', 'iron', 'Shoot', 2, 'counterweight', 'Deal the dice total − 3.', HIT('sum', { dmgPlus: -3 })),
-    { ...A('mid', 'iron', 'Pin It', 0, null, 'Deal 6 damage; it can’t move on its next turn.', HIT(6, { pin: 1 })), blueprint: ['1-2', '3-4', '5-6', '6'] },
+    A('mid', 'iron', 'Shoot', 2, 'counterweight', 'Deal 6 damage.', HIT(6)),
+    { ...A('mid', 'iron', 'Pin It', 0, null, 'Deal 6 damage; it can’t move on its next turn.', HIT(6, { pin: 1 })), blueprint: ['1-2', '3-4', '5-6'] },
   ] },
   // The Homemade Spring Snare: a Blueprint trap that stays in your hand; Release drops the monster for 4.
   { id: 'spring-snare', name: 'Homemade Spring Snare', rarity: 'rare', abilities: [
@@ -437,8 +437,8 @@ export const SKILL_TEXT = {
   'Live Wire': 'Counterweight: a space next to you is live for 2 rounds: a monster entering it takes 3, through toughness, and stops. Dropped in floodwater, every flooded space is live. Needs Engineering C.',
   Torch: 'Counterweight: deal {N} damage, ignoring 2 toughness.',
   'Weld Shut': 'Blueprint [1-3] [4-6]: weld a door next to you shut, with 15 health.',
-  Shoot: 'Counterweight: deal {N} damage (the dice total − 3).',
-  'Pin It': 'Blueprint [1-2] [3-4] [5-6] [6]: deal {N} damage and pin it: it can’t move (or teleport) on its next turn.',
+  Shoot: 'Counterweight: deal {N} damage.',
+  'Pin It': 'Blueprint [1-2] [3-4] [5-6]: deal {N} damage and pin it: it can’t move (or teleport) on its next turn.',
   'Rig the Snare': 'Blueprint [1-2] [2-3] [4-5] [6]: set it at your feet. A monster walking into it is hauled up until the end of its next turn: it can’t move, attack or teleport, and its toughness is 2 lower. The card stays with you.',
   Release: 'No roll, from anywhere: drop the monster hanging in your snare: it takes 4 damage (its toughness counts, 2 lower) and the hold ends.',
   'Rig the Tripwire': 'Blueprint [1-2] [3-4] [5-6]: set it at your feet. When a monster trips it, on their next turn every investigator chooses the value of some of their dice (your Engineering: E 1, D 2, C 3, B 4, A 5, S 6, SS all).',

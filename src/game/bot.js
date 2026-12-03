@@ -396,6 +396,39 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const indoor = open.filter((i) => g.cells[i].area === 'indoor');
     return indoor.length ? indoor : open;
   }
+  // Engineering skills that target a space or a door (expert). The monster coming for me: within 6, not a ghost.
+  // Live Wire: the space next to me nearest it (it comes through). Crank the Hydrant: the street space next to me
+  // nearest it (it wades in). Weld Shut: a door next to me with the monster on its far side.
+  const SIDE_STEP = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
+  function engineeringPlay(ready) {
+    const pl = state.players[state.cur];
+    const g = board.grid;
+    const hunter = state.monsters.find((m) => m.pos >= 0 && !(MONSTER_BY_ID[m.kind]?.traits ?? []).includes('Incorporeal') && cellRange(g, pl.pos, m.pos) <= 6);
+    if (!hunter) return null;
+    const skill = (e) => e.a ?? e.card?.abilities[e.ability];
+    for (const e of ready) {
+      const a = skill(e), fx = a?.fx;
+      if (!fx) continue;
+      if (fx.wire || fx.flood) {
+        // (Not on a space already live or flooded.)
+        const opts = targetsFor(state, board, pl, a).filter((o) => o.cell !== hunter.pos
+          && !(state.hazards ?? []).some((h) => h.cell === o.cell && h.id === (fx.wire ? 'live-wire' : 'flood') && !h.used && state.round < (h.until ?? Infinity)));
+        const man = (i) => { const p = g.coords(i), q = g.coords(hunter.pos); return Math.abs(p.x - q.x) + Math.abs(p.y - q.y); };
+        const best = opts.sort((x, y) => cellRange(g, x.cell, hunter.pos) - cellRange(g, y.cell, hunter.pos) || man(x.cell) - man(y.cell))[0];
+        if (best && cellRange(g, best.cell, hunter.pos) < cellRange(g, pl.pos, hunter.pos) + (fx.flood ? 1 : 0)) return { ...e.action, target: { cell: best.cell } };
+      }
+      if (fx.door === 'block' && a.name === 'Weld Shut') {
+        const { x, y } = g.coords(pl.pos);
+        const d = targetsFor(state, board, pl, a).find((o) => {
+          const [dx, dy] = SIDE_STEP[o.side] ?? [0, 0];
+          const across = g.inBounds(x + dx, y + dy) ? g.index(x + dx, y + dy) : -1;
+          return across >= 0 && cellRange(g, across, hunter.pos) < cellRange(g, pl.pos, hunter.pos);
+        });
+        if (d) return { ...e.action, target: { edge: d.edge } };
+      }
+    }
+    return null;
+  }
   const nearest = (from, cells) => {
     let best = null;
     for (const c of cells) { const d = distTo(c)[from]; if (d >= 0 && (best === null || d < best.d)) best = { c, d }; }
@@ -494,6 +527,12 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Beside a memorial with the candle out: relight it for an Obol.
         const relight = ready.find((e) => e.item === 'relight');
         if (relight) return relight.action;
+        // Shut in, or a goal behind a locked door: Cut the Lock (Bolt Cutters), no roll. Expert only.
+        const cutter = expert && ready.find((e) => (e.a ?? e.card?.abilities[e.ability])?.fx?.door === 'cut');
+        if (cutter && !nearest(pl.pos, goals(pl))) {
+          const d = targetsFor(state, board, pl, cutter.a ?? cutter.card.abilities[cutter.ability])[0];
+          if (d) return { ...cutter.action, target: { edge: d.edge } };
+        }
         // Shut in (a blocked door between me and where I'm going): force it with a 6.
         const force = ready.find((e) => e.item === 'force');
         if (force && !nearest(pl.pos, goals(pl))) return force.action;
@@ -515,6 +554,11 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
             const spot = targetsFor(state, board, pl, trap.a ?? trap.card.abilities[trap.ability])[0]?.cell;
             if (spot !== undefined) return { ...trap.action, target: { cell: spot } };
           }
+        }
+        // Engineering (expert): a Live Wire or Floodwater on the monster's way to me; Weld Shut a door it's behind.
+        if (expert) {
+          const eng = engineeringPlay(ready);
+          if (eng) return eng;
         }
         // A fired gun or crossbow: with a free 6 and something to shoot at, a quick reload (it fires next).
         const reloads = ready.filter((e) => (e.a ?? e.card.abilities[e.ability]).fx?.reload);

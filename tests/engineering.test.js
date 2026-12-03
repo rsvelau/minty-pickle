@@ -16,7 +16,7 @@ import { GRADES, STATS, CHARACTER_BY_ID } from '../src/game/cards/characters.js'
 
 for (const g of GRADES) CHARACTER_BY_ID[`all-${g}`] ??= { id: `all-${g}`, name: `All ${g}`, stats: Object.fromEntries(STATS.map((s) => [s.id, g])) };
 
-// A street (with `door`: a door at (11|12, 5)); the player at (10,5), in `character`; monsters [[kind, x]] on the street.
+// A street (with `door`: a door between (10,5) and (11,5)); the player at (10,5), in `character`; monsters [[kind, x]] on the street.
 function setup(kinds, { items = [], pool = [], character = 'all-B', door = false } = {}) {
   const g = new GridState(20, 10);
   for (let x = 0; x < 20; x++) g.apply(g.index(x, 5), { area: 'outdoor', sub: 'street' }, { silent: true });
@@ -162,13 +162,13 @@ test('Tripwire Alarm: built, set at your feet; a monster trips it and everyone s
   assert.equal(s.pl.tripwire, 3);
 });
 
-test('Rebar Spear-Gun: Shoot deals the total − 3; Pin It (Blueprint [1-2][3-4][5-6][6]) deals 6 and holds it a turn', () => {
-  const s = setup([['ushi-oni', 12]], { items: ['rebar-spear-gun'], pool: [6, 1, 2, 4, 5, 6] });   // toughness 5, health 30
+test('Rebar Spear-Gun: Shoot deals 6; Pin It (Blueprint [1-2][3-4][5-6]) deals 6 and holds it a turn', () => {
+  const s = setup([['ushi-oni', 12]], { items: ['rebar-spear-gun'], pool: [6, 1, 2, 4, 5] });   // toughness 5, health 30
   const hp = s.monster.hp;
   assert.ok(s.use(0, 0, [0, 1]).ok);
-  assert.equal(s.monster.hp, hp, '7 − 3 = 4: no match for toughness 5');
+  assert.equal(s.monster.hp, hp - (6 - 5));
   s.state.turn++;   // (Shoot was this turn's use; parts don't count)
-  for (const d of [2, 3, 4, 5]) { const r = s.use(0, 1, [d]); assert.ok(r.ok, r.error); }
+  for (const d of [2, 3, 4]) { const r = s.use(0, 1, [d]); assert.ok(r.ok, r.error); }
   const hp2 = s.monster.hp;
   const r = s.use(0, 1, []);
   assert.ok(r.ok, r.error);
@@ -205,4 +205,22 @@ test('Spring Snare: a monster walking in is hauled up (no turn, toughness −2);
   assert.ok(rr.ok, rr.error);
   assert.equal(t.monster.hp, hp - 2);
   assert.equal(t.monster.hoisted, undefined);
+});
+
+test('Expert bots: Live Wire toward the monster, Weld Shut a door it is behind', async () => {
+  const { makeBot } = await import('../src/game/bot.js');
+  // Live Wire: the monster at (14,5), me at (10,5): the wire goes on (11,5).
+  const w = setup([['werewolf', 14]], { items: ['bolt-cutters'], pool: [3, 4], character: 'all-C' });
+  w.state.cur = 0;
+  const act = makeBot(w.board).act(w.state);
+  assert.equal(act?.type, 'use');
+  assert.equal(act.ability, 2);
+  assert.equal(act.target.cell, w.g.index(11, 5));
+  // Weld Shut: a built torch, the door on my east side (between 10 and 11), the monster beyond it.
+  const d = setup([['werewolf', 14]], { items: ['welding-torch'], pool: [1, 6], door: true });
+  d.state.cur = 0;
+  d.pl.inventory.equipment[0].built = { 1: true };
+  const act2 = makeBot(d.board).act(d.state);
+  assert.equal(act2?.ability, 1);
+  assert.ok(act2.target?.edge);
 });
