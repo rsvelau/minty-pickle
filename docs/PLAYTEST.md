@@ -852,3 +852,29 @@ Per use (damage through, D / C / B / A / S): Shoot 1.5 / 1.8 / 2.8 / 2.2 / 2.7 (
 Live Wire 112–214, Weld Shut 34 / 52 / 68 / 127 / 126, Cut the Lock 14–42.
 Traps set vs sprung (D–S): Live Wire 112–214 placed, 7–14 sprung; Spring Snare 27–86 set, 1–5 sprung; Tripwire 25–157
 set, 3–6 sprung. A trap at your feet seldom catches anything: a monster coming for you stops next to you, not on you.
+
+### Trap melee rule, bots stand on traps when in danger, Intelligent monsters avoid traps (2026-12-04)
+
+All-D / C / B / A / S teams, 4 players, 100 games per monster: **451 / 756 / 1231 / 1370 / 1431** (was 453 / 773 /
+1238 / 1390 / 1446). Slightly down at C–S: the Intelligent monsters' detours and target choice cost the team more
+than the newly sprung traps give back. Biggest movers: Strigoi C 39 → 26, B 85 → 77, S 96 → 88; Redcap down 2–4
+points at every grade; Banshee C 36 → 43, A 95 → 90. Skinwalker and Wendigo unchanged (±2).
+
+| Monster | D | C | B | A | S |
+|---|---|---|---|---|---|
+| Werewolf | 0 | 20 | 71 | 92 | 93 |
+| Barghest | 82 | 93 | 86 | 94 | 98 |
+| Hellhounds | 24 | 54 | 87 | 94 | 98 |
+| Skinwalker | 27 | 62 | 91 | 98 | 98 |
+| Wendigo | 9 | 35 | 74 | 90 | 95 |
+| Banshee | 18 | 43 | 83 | 90 | 99 |
+| Ushi-Oni | 8 | 38 | 77 | 91 | 93 |
+| Redcap | 23 | 53 | 75 | 78 | 92 |
+| Poltergeist | 66 | 68 | 94 | 99 | 98 |
+| White Lady | 55 | 62 | 97 | 97 | 99 |
+| Strigoi | 11 | 26 | 77 | 89 | 88 |
+| Adze | 19 | 50 | 86 | 95 | 100 |
+| Shadow People | 25 | 30 | 70 | 83 | 91 |
+| Shambler | 45 | 64 | 80 | 84 | 91 |
+| Lesser Rakshasa | 39 | 58 | 83 | 96 | 98 |
+| **Total** | **451 (30%)** | **756 (50%)** | **1231 (82%)** | **1370 (91%)** | **1431 (95%)** |
