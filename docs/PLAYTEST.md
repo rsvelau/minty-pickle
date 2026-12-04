@@ -973,3 +973,8 @@ monster: **443 / 812 / 1221 / 1388 / 1431** (was 426 / 768 / 1235 / 1383 / 1420)
 | **Total** | **443 (30%)** | **812 (54%)** | **1221 (81%)** | **1388 (93%)** | **1431 (95%)** |
 
 Damage through per use: Cast Down 6.6, Eldritch Bolt 6.4, Rowan Bolt 4.4, Smash 4.3, Gout 3.6, Strangle 3.2, Draw 2.3, Thrust 2.1, Mace 1.6, Torch Bludgeon 1.6. Uses: Draw 1143, Riot Shield Cover 201 / Hunker Down 217, Stop the Clock 90, Pyre 42, Smite the Serpent 22, Firewall 20, Light the Fingers 16, Inferno 15, Stigmata 14, Word of Unmaking 9.
+
+### Weapon analysis (2026-12-04)
+
+Hunting Bow Draw 7, Pyre-Keeper's Torch Bludgeon die + 1; all-D / C / B / A / S: **446 / 812 / 1225 / 1391 / 1431**.
+The full per-skill table (damage through per use, by grade and rarity, with outliers) is in docs/WEAPON_ANALYSIS.md.
