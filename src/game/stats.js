@@ -21,7 +21,8 @@ export const statsOn = (state) => state?.config?.stats !== false;
 // the lookup (cards/characters.js CHARACTER_BY_ID: the starters and the roster).
 export const characterData = (state, id) => (id ? state?.characters?.[id] ?? CHARACTER_BY_ID[id] ?? null : null);
 const rawCharacterOf = (state, pl) => (statsOn(state) && pl?.character ? characterData(state, pl.character) : null);
-// Quirks that move a grade in play (cards/quirks.js): Heavy-Footed (Speed a grade lower), Light Traveller (Speed a
+// Quirks that move a grade in play (cards/quirks.js): Heavy-Footed (Speed a grade lower), Old Wound (the same, for
+// their first 5 turns), Light Traveller (Speed a
 // grade lower carrying 3+ Equipment cards, higher carrying 1 or none), Dropout (Engineering E). The character's
 // card keeps its printed grades; the game reads these.
 function quirkGrades(ch, pl) {
@@ -29,6 +30,7 @@ function quirkGrades(ch, pl) {
   const step = (g, n) => GRADES[Math.max(0, Math.min(GRADES.length - 1, GRADES.indexOf(g ?? 'B') + n))];
   let speed = 0;
   if (playerHas(pl, 'heavy-footed')) speed--;
+  if (playerHas(pl, 'old-wound') && (pl.turnsTaken ?? 0) <= 5) speed--;   // Old Wound: their first 5 turns
   if (playerHas(pl, 'light-traveller')) { const n = pl.inventory?.equipment?.length ?? 0; speed += n >= 3 ? -1 : n <= 1 ? 1 : 0; }
   const dropout = playerHas(pl, 'dropout');
   if (!speed && !dropout) return ch;

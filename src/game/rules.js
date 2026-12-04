@@ -437,6 +437,7 @@ function applyActionNow(state, board, action) {
       state.moveBonus = 0;
       state.speedDone = false;                       // Speed (stats.js): once, on the turn's first move
       state.restlessDone = false;                    // Restless (quirk): once a turn
+      pl.turnsTaken = (pl.turnsTaken ?? 0) + 1;      // their own turns this game (Old Wound, quirk)
       state.windDouble = false;
       state.noMove = false;                          // Camouflage: can't move the rest of that turn
       // Pinned (Hellhounds' and the Poltergeist's Pin): no moving this turn.

@@ -24,11 +24,23 @@ function setup(quirks = [], { players = 2 } = {}) {
   return { g, board, state, act, log: (s, m) => logs.push(m), logs, cell: (x) => g.index(x, 12) };
 }
 
-test('each player carries their character\'s quirks; Old Wound and Death Wish start hurt', () => {
+test('each player carries their character\'s quirks; Death Wish starts Doomed', () => {
   const { state } = setup([['old-wound', 'death-wish'], []]);
   assert.deepEqual(state.players[0].quirks, ['old-wound', 'death-wish']);
   assert.equal(state.players[1].quirks, undefined);
-  assert.deepEqual(state.players[0].injuries, { P: 1, M: 0, S: 1 });
+  assert.deepEqual(state.players[0].injuries, { P: 0, M: 0, S: 1 });
+});
+
+test('Old Wound: Speed a grade lower for their first 5 turns', () => {
+  const { state, act } = setup([['old-wound'], []]);
+  const pl = state.players[0];
+  for (let t = 1; t <= 6; t++) {
+    while (state.cur !== 0) { if (state.phase === 'idle') act({ type: 'roll' }); act({ type: 'end' }); }
+    act({ type: 'roll' });
+    assert.equal(pl.turnsTaken, t);
+    assert.equal(gradeIn(state, pl, 'speed'), t <= 5 ? 'D' : 'C', `turn ${t}`);   // Mikey's C
+    act({ type: 'end' });
+  }
 });
 
 test('grades in play: Heavy-Footed, Light Traveller, Dropout', () => {
@@ -225,8 +237,8 @@ test('with Character stats off no one has quirks', () => {
   const g = new GridState(20, 26);
   for (let x = 0; x < 20; x++) g.apply(g.index(x, 12), { area: 'outdoor', sub: 'street' }, { silent: true });
   g.apply(g.index(19, 12), { area: 'outdoor', sub: 'start', walkable: false, facing: 3 }, { silent: true });
-  const characterData = { mikey: { ...CHARACTER_BY_ID.mikey, quirks: [{ id: 'old-wound' }] } };
+  const characterData = { mikey: { ...CHARACTER_BY_ID.mikey, quirks: [{ id: 'death-wish' }] } };
   const { state } = newGame(createBoard(g), { seed: 1, config: { players: 1, stats: false }, characters: ['mikey'], characterData });
   assert.equal(state.players[0].quirks, undefined);
-  assert.equal(state.players[0].injuries.P, 0);
+  assert.equal(state.players[0].injuries.S, 0);
 });

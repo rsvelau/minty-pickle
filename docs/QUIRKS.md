@@ -42,7 +42,7 @@ Power: **3** pure drawback, **2** with an upside. *Death*: only from coming back
 | Night Owl | 2 | Before midnight you roll one black die fewer; from midnight, one more. |
 | Gambler | 2 | Each turn your highest black die is rerolled, and you keep the new roll. |
 | Glass Jaw | 3 | The first Physical hit that gets through each game gives you two tiers. |
-| Old Wound (death) | 3 | You start every game Sprained. |
+| Old Wound (death) | 3 | For your first 5 turns each game, your Speed counts one grade lower. |
 | Death Wish (death) | 2 | You start every game Doomed; at Death's Door you roll two dice, not one. |
 | Jumpy | 2 | When the monster ends a move within Mid range of you, you step 1 space away from it at once. |
 | Numb | 2 | The first tier of an injury (Sprained, Paranoid, Doomed) does nothing to you; Obolcraft heals cost one Obol more. |
@@ -68,6 +68,7 @@ Power: **3** pure drawback, **2** with an upside. *Death*: only from coming back
 - **Light Traveller**: was "carry at most 2 cards"; the game has no hand limit to enforce, so now Speed by load.
 - **Restless**: the extra space is moved like any move (the player picks the way at a fork).
 - **Dropout**: Engineering counts as E everywhere (not only on doors), and no Blueprints.
+- **Old Wound** (designer, after playtests): was "start every game Sprained" (0 wins in 45 with the whole team carrying it); now Speed a grade lower for the first 5 turns.
 - **Clumsy**: "the card is lost after use" (it leaves the game, as a broken card does).
 
 ## Measured effect

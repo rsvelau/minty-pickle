@@ -1,6 +1,6 @@
 // Quirks in play (cards/quirks.js; designer, 2026-12-04). Each player carries their character's quirk ids
 // (player.quirks); the rules ask with playerHas(pl, id). The small ones live where they bite:
-//   stats.js characterOf     Heavy-Footed, Light Traveller, Dropout (grades in play)
+//   stats.js characterOf     Heavy-Footed, Old Wound, Light Traveller, Dropout (grades in play)
 //   combat.js turnLimits     Night Eyes, Hot-Headed, Night Owl, Death Wish, Numb, Bad Influence
 //   combat.js defenseValue   Numb (Doomed)
 //   combat.js applyDamage    Glass Jaw, Thin-Skinned, Grave Chill, Butterfingers (dropObol, here)
@@ -27,14 +27,13 @@ function rnd(state) {
 const label = (board, i) => { const { x, y } = board.grid.coords(i); return cellLabel(x, y); };
 const names = (pl) => (pl.quirks ?? []).map((id) => QUIRK_BY_ID[id]?.name ?? id);
 
-// A new game: each player's quirks from their character (none with stats off), and what they start with.
+// A new game: each player's quirks from their character (none with stats off), and what they start with (Death Wish).
 export function setupQuirks(state, log) {
   for (const pl of state.players) {
     const ch = state.config?.stats !== false && pl.character ? state.characters?.[pl.character] : null;
     const ids = quirksOf(ch).map((q) => q.id).filter((id) => QUIRK_BY_ID[id]);
     if (ids.length) pl.quirks = ids; else delete pl.quirks;
     if (!ids.length) continue;
-    if (playerHas(pl, 'old-wound')) pl.injuries.P = Math.max(1, pl.injuries.P);
     if (playerHas(pl, 'death-wish')) pl.injuries.S = Math.max(1, pl.injuries.S);
     log?.(state, `${pl.name}'s quirks: ${names(pl).join(', ')}.`);
   }

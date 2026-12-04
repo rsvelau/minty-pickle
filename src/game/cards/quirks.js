@@ -48,7 +48,7 @@ export const QUIRKS = [
   Q('gambler', 'Gambler', 'Each turn your highest black die is rerolled, and you keep the new roll.', 'Sometimes it comes up better.'),
   // Defense and injuries
   Q('glass-jaw', 'Glass Jaw', 'The first Physical hit that gets through each game gives you two tiers.', null),
-  Q('old-wound', 'Old Wound', 'You start every game Sprained (Physical tier 1).', null, { origin: 'death' }),
+  Q('old-wound', 'Old Wound', 'For your first 5 turns each game, your Speed counts one grade lower.', null, { origin: 'death' }),   // (designer, 2026-12-04: was "start Sprained", far too harsh)
   Q('death-wish', 'Death Wish', 'You start every game Doomed (Spiritual tier 1); at Death\'s Door you roll two dice, not one.', 'A dangerous last stand.', { origin: 'death' }),
   Q('jumpy', 'Jumpy', 'When the monster ends a move within Mid range of you, you step 1 space away from it at once.', 'Sometimes out of reach of the blow.'),
   Q('numb', 'Numb', 'The first tier of an injury (Sprained, Paranoid, Doomed) does nothing to you; Obolcraft heals cost you one Obol more.', 'Shrug off a scratch.'),
