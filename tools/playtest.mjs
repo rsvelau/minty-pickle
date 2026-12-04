@@ -96,7 +96,7 @@ function play(monster, players, seed) {
   const { grid } = gridFromMap(seeds ? mapWithLayout(MAP, seeds[seed % seeds.length]) : MAP);
   const board = createBoard(grid);
   // Follow streets off: the bot's walking distances don't know the road's lanes.
-  const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster, stats: process.env.STATS !== '0', luck: process.env.LUCK !== '0' }, characters: process.env.SURVIVORS ? survivorTeam(seed) : SEATED });
+  const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster, stats: process.env.STATS !== '0', luck: process.env.LUCK !== '0', ...(process.env.PLAY_DECK !== undefined ? { playDeck: Number(process.env.PLAY_DECK) } : {}) }, characters: process.env.SURVIVORS ? survivorTeam(seed) : SEATED });
   if (process.env.SIGHT === '0') state.markerSight = false;   // every marker known (as before hidden markers)
   const bot = makeBot(board, { expert: EXPERT, trace: TRACE });
   state.fullLog = [];

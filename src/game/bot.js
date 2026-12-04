@@ -32,7 +32,7 @@ import { toughnessOf, targetsFor, discardOptions, scaledFx } from './equipmentPl
 import { characterOf, luckLeft } from './stats.js';
 import { bestStats } from './cards/characters.js';
 import { markerKnown, sightOn } from './sight.js';
-import { wouldHit, inTrap } from './monsterTurn.js';
+import { wouldHit, inTrap, previewRoute } from './monsterTurn.js';
 import { checkRequirement, riteOf } from './cards/requirements.js';
 
 // --- the bot ------------------------------------------------------------------------
@@ -627,6 +627,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           if (lucky) return lucky;
           const heal = injured && ready.find((e) => { const fx = (e.a ?? e.card.abilities[e.ability]).fx ?? {}; return (fx.heal && Object.keys(fx.heal).some((k) => (pl.injuries?.[k] ?? 0) > 0)) || fx.healAround; });
           if (heal) return heal.action;
+          // Support skills (designer, 2026-12-04): guard against the blow coming, slow or blunt the monster.
+          const sup = supportPlay(pl, ready);
+          if (sup) return sup;
         } else {
           for (const e of ready) {
             const fx = (e.a ?? e.card.abilities[e.ability]).fx ?? {};
@@ -788,6 +791,35 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       if (score > 0 && (!best || score > best.score)) best = { score, action };
     }
     return best?.action ?? null;
+  }
+  // Support skills with no damage (designer, 2026-12-04: the bots never played them). From the monster's declared
+  // route (monsterTurn.js previewRoute): a defense boost (Vigil, The Star, Pacifying Song, Barrier...) of the kind of
+  // blow coming my way; Hex / Blind (its blow) or Bind / Toll / Uncork (when it must walk to strike) on a monster
+  // about to strike someone; a Salt Circle at my feet when it's walking up to strike me in melee.
+  function supportPlay(pl, ready) {
+    const fxOf = (e) => (e.a ?? e.card.abilities[e.ability]).fx ?? {};
+    const routes = state.monsters.map((m) => ({ m, route: previewRoute(state, board, m) }));
+    const coming = routes.flatMap(({ route }) => route.filter((a) => a.strikes.some((h) => h.seat === pl.seat)).map((a) => a.type));
+    if (coming.length && !(pl.bonusDefense ?? []).length) {
+      const guard = ready.find((e) => { const b = fxOf(e).bonusDefense; return b && fxOf(e).target === 'self' && (!b.type || coming.includes(b.type)); });
+      if (guard) return guard.action;
+    }
+    for (const { m, route } of routes) {
+      const strikes = route.filter((a) => a.strikes.length);
+      if (!strikes.length) continue;
+      const walks = strikes.some((a) => a.steps.length > 0);
+      const e = ready.find((x) => {
+        const fx = fxOf(x);
+        return fx.target === 'monster' && fx.dmg === undefined && x.action.target?.monster === m.id
+          && ((fx.diceDown && !m.mods?.diceDown) || (fx.capDie && !m.mods?.capDie) || (fx.moveDown && walks && !m.mods?.moveDown));
+      });
+      if (e) return e.action;
+    }
+    if (routes.some(({ route }) => route.some((a) => a.steps.length && a.strikes.some((h) => h.seat === pl.seat && h.melee)))) {
+      const salt = ready.find((e) => fxOf(e).salt && !fxOf(e).target);
+      if (salt) return salt.action;
+    }
+    return null;
   }
   // Luck (stats.js): the best attack a single ±1 on one free die would make possible, if it gets real damage
   // through (2+) or hits a weakness. Returns the 'luck' action, or null.

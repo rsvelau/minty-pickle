@@ -68,8 +68,10 @@ export const PLAY_DECK = 50;
 export const NON_ELEMENTAL_SHARE = 0.35;
 export const WEAKNESS_BIAS = 1.5;
 export const RARITY_WEIGHT = {   // [weight at grade B, × per grade above B (÷ per grade below)]
-  common: [1, 0.85], uncommon: [0.7, 1], rare: [0.45, 1.2], epic: [0.35, 1.3], legendary: [0.25, 1.4],
+  common: [1, 0.9], uncommon: [0.7, 1], rare: [0.45, 1.1], epic: [0.35, 1.15], legendary: [0.25, 1.2],
 };
+export const NONE_WEAPON_BIAS = 2;   // in the non-elemental share, a card that deals damage weighs double
+export const isWeapon = (card) => card.abilities.some((a) => a.fx?.dmg !== undefined);
 export const ELEMENTS_IN_DECK = Object.keys(DAMAGE_KINDS);
 export const elementsOf = (card) => [...new Set(card.abilities.map((a) => a.kind).filter((k) => k && DAMAGE_KINDS[k]))];
 
@@ -109,13 +111,14 @@ export function dealPlayDeck(state, randInt) {
   const pool = state.decks?.equipment ?? [];
   if (!size || pool.length <= size) return;
   const grade = teamGrade(state);
-  const left = pool.map((id) => ({ id, els: elementsOf(EQUIPMENT_BY_ID[id]), w: Math.max(1, Math.round(1000 * rarityWeight(EQUIPMENT_BY_ID[id].rarity, grade))) }));
+  const left = pool.map((id) => ({ id, els: elementsOf(EQUIPMENT_BY_ID[id]), wpn: isWeapon(EQUIPMENT_BY_ID[id]), w: Math.max(1, Math.round(1000 * rarityWeight(EQUIPMENT_BY_ID[id].rarity, grade))) }));
   const fits = (c, share) => (share === 'none' ? !c.els.length : c.els.includes(share));
   const pick = (share) => {
     const can = left.filter((c) => share === null || fits(c, share));
     if (!can.length) return null;
-    let r = randInt(state, can.reduce((s, c) => s + c.w, 0));
-    const c = can.find((x) => (r -= x.w) < 0) ?? can[can.length - 1];
+    const wt = (c) => c.w * (share === 'none' && c.wpn ? NONE_WEAPON_BIAS : 1);
+    let r = randInt(state, can.reduce((s, c) => s + wt(c), 0));
+    const c = can.find((x) => (r -= wt(x)) < 0) ?? can[can.length - 1];
     left.splice(left.indexOf(c), 1);
     return c.id;
   };

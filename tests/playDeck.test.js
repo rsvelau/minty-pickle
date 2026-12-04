@@ -68,3 +68,19 @@ test('rarity: rarer cards weigh more for stronger teams, never nothing for weak 
   assert.ok(rarityWeight('common', D) > rarityWeight('common', S));
   assert.ok(rarityWeight('legendary', S) / rarityWeight('common', S) > rarityWeight('legendary', D) / rarityWeight('common', D));
 });
+
+test('the non-elemental share leans to weapons (2×)', async () => {
+  const { isWeapon } = await import('../src/game/decks.js');
+  const b = board();
+  const poolNone = EQUIPMENT_CARDS.filter((c) => !elementsOf(c).length);
+  const poolShare = poolNone.filter(isWeapon).length / poolNone.length;
+  let w = 0, n = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    for (const id of newGame(b, { seed }).state.decks.equipment) {
+      const c = EQUIPMENT_BY_ID[id];
+      if (elementsOf(c).length) continue;
+      n++; if (isWeapon(c)) w++;
+    }
+  }
+  assert.ok(w / n > poolShare + 0.1, `${w / n} vs pool ${poolShare}`);
+});
