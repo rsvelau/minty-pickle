@@ -244,3 +244,27 @@ test('a Hiding Spot can hide a survivor in tow: safe', () => {
   assert.equal(s.state.rescues[0].status, 'safe');
   assert.equal(s.state.travel.hiding[0].used, true);
 });
+
+test('the Wounded Deputy and the Frightened Twins cost a white die: from defense first, else the reserve; never a black one', () => {
+  for (const card of ['wounded-deputy', 'frightened-twins']) {
+    const s = setup();
+    s.draw(card);
+    const pl = s.state.players[0];
+    pl.defense = [{ kind: 'black', v: 6 }];
+    pl.white = 0;
+    assert.equal(choicesFor(card, s.state, pl).find((o) => o.value === 'live').ok, false, 'a black die can’t pay');
+    pl.white = 2;
+    assert.ok(s.act({ type: 'event', choice: 'live' }).ok);
+    assert.equal(pl.white, 1, 'one from the reserve');
+    assert.deepEqual(pl.defense, [{ kind: 'black', v: 6 }], 'the black die stays');
+    assert.equal(pl.lostBlack ?? 0, 0);
+    const t = setup();
+    t.draw(card);
+    const q = t.state.players[0];
+    q.defense = [{ kind: 'black', v: 6 }, { kind: 'white', v: 4 }];
+    q.white = 1;
+    assert.ok(t.act({ type: 'event', choice: 'live' }).ok);
+    assert.deepEqual(q.defense, [{ kind: 'black', v: 6 }], 'the white defense die goes first');
+    assert.equal(q.white, 1);
+  }
+});

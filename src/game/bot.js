@@ -777,9 +777,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       case 'insane-survivor': return safe('P') ? 'live' : 'die';
       case 'trapped-survivor': return near(8) ? 'die' : 'live';
       case 'shaken-nurse': return state.players.some((p) => !p.dead && cellRange(g, pl.pos, p.pos) <= 3 && ['P', 'M', 'S'].some((t) => (p.injuries?.[t] ?? 0) > 0)) ? 'live' : 'die';
-      // Second round (2026-12-04). A defense die exhausted is lost for good: only a white one (no black die lost).
+      // Second round (2026-12-04). The Deputy and the Twins cost a white die (eventPlay.js payWhite).
       case 'lost-child': return 'live';
-      case 'wounded-deputy': case 'frightened-twins': return (pl.defense ?? []).length && (pl.defense ?? []).every((d) => d.kind === 'white') ? 'live' : 'die';
+      case 'wounded-deputy': case 'frightened-twins': return 'live';
       case 'drunk-groundskeeper': case 'elderly-couple': case 'barricaded-shopkeeper': case 'doctor-on-call': case 'sleepwalker': return 'live';
       case 'priest-at-the-altar': return medicOrSafe('faith', 'S') ? 'live' : 'die';
       case 'ranting-prophet': return need && safe('M') ? 'live' : 'die';

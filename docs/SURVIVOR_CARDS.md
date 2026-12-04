@@ -8,6 +8,8 @@ at once); from midnight a monster can go for them. Survivors brought to the van 
 **Status (2026-12-04): built**, all but A8 (Teenager Filming) and A11 (Hunter in a Tree Stand), as the designer asked.
 Numbers are starting points for playtests. How each was built, where it differs from the proposal:
 - A3: the key ring finds the key of the nearest building still locked (+1 Key); no separate Lockdown rule.
+- A2 / A13 (designer, 2026-12-04): the cost is a white die only: a white defense die if one is committed, else one
+  from the white reserve. A black die is never lost to them.
 - A10: she heals the most injured investigator within 3.
 - A13: the passage goes to the farthest unsearched Investigation space within 10 (no pick).
 - A15: "give him a Weapon" is any Equipment card that deals damage.

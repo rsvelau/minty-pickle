@@ -1096,3 +1096,6 @@ games show, so read it as no clear change overall. The bots now leave more survi
 exhaust a defense die for good, so the bots only take them with a white die; a Possessed Neighbour without a Holy card
 or Faith is a gamble): about 0.55-0.85 Dies a game against 0.25-0.5. No single new card stands out past the noise
 (every one drawn 3-165 times, mostly ±15 points).
+
+Afterwards (designer, 2026-12-04): the Deputy and the Twins now cost a white die only (from defense, else the reserve),
+so a black die is never lost to them; the bots always take them when they can pay.

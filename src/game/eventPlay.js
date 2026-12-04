@@ -48,7 +48,7 @@ const CHOICES = {
   'shaken-nurse': [['live', 'Live: give her 2 ◉ Obols; everyone within 3 heals 1 tier; she follows you'], ['die', 'Die: leave her']],
   // Second round (designer, 2026-12-04).
   'lost-child': [['live', 'Live: end your movement, expose 2 ❓; they follow you (no investigating)'], ['die', 'Die: leave them']],
-  'wounded-deputy': [['live', 'Live: exhaust a defense die, take his sidearm; he follows you'], ['die', 'Die: leave him']],
+  'wounded-deputy': [['live', 'Live: give up a white die, take his sidearm; he follows you'], ['die', 'Die: leave him']],
   'drunk-groundskeeper': [['live', 'Live: pay 1 ◉ Obol, take his key; he stumbles after you (−1 movement)'], ['die', 'Die: leave him']],
   'priest-at-the-altar': [['live', 'Live: take 💥 [S], draw a Holy card; he follows you'], ['die', 'Die: leave him']],
   'ranting-prophet': [['live', 'Live: take 💥 [M], rule out 2 suspects; he follows you'], ['die', 'Die: leave him']],
@@ -57,7 +57,7 @@ const CHOICES = {
   'barricaded-shopkeeper': [['live', 'Live: pay 2 ◉ Obols; his building becomes a Safe House, and he stays in it'], ['die', 'Die: leave him']],
   'doctor-on-call': [['live', 'Live: pay 2 ◉ Obols; she heals someone within 3 and follows you'], ['die', 'Die: leave her']],
   'possessed-neighbour': [['live', 'Live: discard a Holy card, reveal an Evidence card; he follows you'], ['hits', 'Live: take 💥 [S] twice, reveal an Evidence card; he follows you'], ['die', 'Die: leave him']],
-  'frightened-twins': [['live', 'Live: exhaust a defense die; a Hidden Passage opens; they follow you (two survivors)'], ['die', 'Die: leave them (two Dies)']],
+  'frightened-twins': [['live', 'Live: give up a white die; a Hidden Passage opens; they follow you (two survivors)'], ['die', 'Die: leave them (two Dies)']],
   'sleepwalker': [['live', 'Live: let him walk to the van on his own'], ['die', 'Die: leave him']],
   'escaped-inmate': [['live', 'Live: give him a Weapon; he follows you and fights'], ['die', 'Die: leave him']],
 };
@@ -123,11 +123,10 @@ export function choicesFor(id, state, pl) {
 function choiceAllowed(id, value, state, pl) {
   if (value === 'die') return true;
   const obols = pl.inventory.obolcraft.length;
-  const defense = (pl.defense ?? []).length > 0;
   const deck = state.decks?.equipment?.length ?? 0;
   switch (id) {
     case 'injured-survivor': return obols >= injuredCost(state, pl);
-    case 'wounded-deputy': case 'frightened-twins': return defense;
+    case 'wounded-deputy': case 'frightened-twins': return hasWhite(pl);
     case 'drunk-groundskeeper': return obols >= 1;
     case 'elderly-couple': return obols >= 3;
     case 'barricaded-shopkeeper': case 'doctor-on-call': return obols >= 2;
@@ -456,7 +455,7 @@ function survivorLive(state, board, id, choice, cell, pl, ctx, events, follow, a
       return true;
     }
     case 'wounded-deputy': {
-      exhaust(state, pl, 'defense', ctx, events);
+      payWhite(state, pl, ctx, events, 'bandage the deputy');
       const got = drawUntil(state, pl, reaches, ctx, src);
       ctx.log(state, got ? `The deputy hands ${pl.name} his ${got.name}.` : 'The deputy has nothing left to hand over.');
       follow();
@@ -524,7 +523,7 @@ function survivorLive(state, board, id, choice, cell, pl, ctx, events, follow, a
       return true;
     }
     case 'frightened-twins': {
-      exhaust(state, pl, 'defense', ctx, events);
+      payWhite(state, pl, ctx, events, 'coax the twins out');
       // The shortcut: the farthest Investigation space within 10 not yet searched.
       const far = farEndCells(state, board, 'hidden-passage', cell).filter((i) => !state.used.includes(i))
         .sort((a, b) => cellRange(board.grid, cell, b) - cellRange(board.grid, cell, a))[0];
@@ -547,6 +546,22 @@ function survivorLive(state, board, id, choice, cell, pl, ctx, events, follow, a
       return false;
   }
 }
+// The Wounded Deputy and the Frightened Twins cost a white die, never a black one (designer, 2026-12-04): the
+// strongest white die committed to defense, or else one from the white reserve.
+export const hasWhite = (pl) => (pl.defense ?? []).some((d) => d.kind === 'white') || (pl.white ?? 0) > 0;
+function payWhite(state, pl, ctx, events, why) {
+  const whites = (pl.defense ?? []).map((d, k) => ({ d, k })).filter(({ d }) => d.kind === 'white');
+  if (whites.length) {
+    const { d, k } = whites.sort((a, b) => b.d.v - a.d.v)[0];
+    pl.defense.splice(k, 1);
+    ctx.log(state, `${pl.name} gives up a white defense die (${d.v}) to ${why}.`);
+    events.push({ type: 'exhausted', seat: pl.seat, dice: [{ ...d }], what: 'defense' });
+    return;
+  }
+  pl.white--;
+  ctx.log(state, `${pl.name} gives up a white die from the reserve to ${why} (${pl.white} left).`);
+}
+
 // Draw from the Equipment deck until a card that fits (the rest go back, shuffled). The card goes to `pl`.
 function drawUntil(state, pl, fits, ctx, from) {
   const deck = state.decks?.equipment ?? [];
