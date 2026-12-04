@@ -232,7 +232,7 @@ with the built-in name and prints the Ready to play? report.
 
 All the cards from the card PDF are in the game as data (`src/game/cards/`): **44 Equipment** cards
 (`equipment.js`: each ability's range, damage kind, dice cost, requirement and Reload / 1️⃣ / 🔗 limit, word for word),
-**37 Event** cards in six categories (Event, Decision, Cursed Object, Hazard, Opportunity, Global) and
+**32 Event** cards in six categories (Event, Decision, Cursed Object, Hazard, Opportunity, Global) and
 **6 Mindsets** (`events.js`). `requirements.js` reads the bracketed die requirements ([4+], [12], [11-],
 [1,2], [2-3], [2, 5+], [Any], [2x Target's 🎲]).
 
@@ -256,6 +256,11 @@ round, double on a Demon), Wand of Rowan (Arcane D), Hand of Glory (Arcane C: un
 Necromancer's Grimoire (Legendary: Word of Unmaking), Sledgehammer, Bug-Sprayer Flamethrower (Alchemy or Engineering C),
 The Pyre-Keeper's Torch (Legendary: Firewall, Inferno), Hunting Bow, Riot Shield (Cover: defense for a teammate) and Bear
 Spray. A skill's stat requirement can name two stats (the better counts).
+
+**The Event play deck** (2026-12-04): like Equipment, a game deals its Event deck rather than using the whole pool:
+40 cards (Game settings → Event deck; "Every card" turns it off), **10% Globals, 10% Mindsets, 80% the rest**. Globals
+and Mindsets are kept a small part of the deck, so a share short of cards isn't topped up from another: while the pool
+has 4 Globals, 6 Mindsets and 28 other cards, a game deals 4 + 4 + 28 = 36 (`decks.js dealEventDeck`).
 
 **Events in play** (`src/game/eventPlay.js`). The card pops up; if it needs a choice (Decisions, optional "Can"
 Opportunities and Cursed Objects), the turn pauses until **the drawing character** chooses (alone):

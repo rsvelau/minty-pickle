@@ -132,6 +132,31 @@ export function dealPlayDeck(state, randInt) {
   state.decks.equipment = shuffle(deck, randInt, state);
 }
 
+// The Event play deck (designer, 2026-12-04): a game deals config.eventDeck cards (default 40; 0 = every card) from
+// the Event pool: 10% Globals, 10% Mindsets, 80% the rest (Events, Decisions, Cursed Objects, Hazards,
+// Opportunities). Globals and Mindsets stay a small part of the deck: a share short of cards is NOT filled from
+// another, so the deck is smaller than 40 while the pool is (2026-12-04: 4 Globals + 4 Mindsets + 28 others = 36).
+// Picked evenly within each share, with the game's seeded dice.
+export const EVENT_PLAY_DECK = 40;
+export const EVENT_SHARES = { global: 0.1, mindset: 0.1 };   // the rest: 80%
+export const eventShare = (id) => (MINDSET_BY_ID[id] ? 'mindset' : EVENT_BY_ID[id]?.category === 'global' ? 'global' : 'rest');
+export function eventDeckShares(size) {
+  const global = Math.round(size * EVENT_SHARES.global), mindset = Math.round(size * EVENT_SHARES.mindset);
+  return { global, mindset, rest: size - global - mindset };
+}
+export function dealEventDeck(state, randInt) {
+  const size = Number(state.config?.eventDeck ?? EVENT_PLAY_DECK);
+  const pool = state.decks?.events ?? [];
+  if (!size) return;
+  const shares = eventDeckShares(size);
+  const deck = [];
+  for (const share of ['global', 'mindset', 'rest']) {
+    const can = pool.filter((id) => eventShare(id) === share);
+    for (let k = 0; k < shares[share] && can.length; k++) deck.push(can.splice(randInt(state, can.length), 1)[0]);
+  }
+  state.decks.events = shuffle(deck, randInt, state);
+}
+
 // Draw the top card; null when the deck is empty.
 export function drawCard(state, deck) {
   const id = state.decks?.[deck]?.pop();

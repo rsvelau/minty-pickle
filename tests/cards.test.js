@@ -58,7 +58,7 @@ test('decks: dealt from the settings, drawn without repeats, saved with the game
   g.apply(g.index(2, 5), { marker: 'investigation' }, { silent: true });
   const board = createBoard(g);
 
-  const config = { playDeck: 0, deckCounts: { 'equipment:crowbar': 0, 'equipment:kitchen-knife': 3, 'events:sinkhole': 0 } };
+  const config = { playDeck: 0, eventDeck: 0, deckCounts: { 'equipment:crowbar': 0, 'equipment:kitchen-knife': 3, 'events:sinkhole': 0 } };
   const { state } = newGame(board, { seed: 5, config });
   assert.equal(state.version, RULES_VERSION);
   assert.equal(state.decks.equipment.length, 111 - 1 + 2);

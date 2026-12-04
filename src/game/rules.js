@@ -32,7 +32,7 @@ import { nightTurn, crateAt, takeFromCrate } from './carePackage.js';
 import { travelOptions, afterTravel, isTravelEnd, hide, comeOut, board_ as boardTruck, leftTruck, truckDue, driveOptions, driveStep, wreckTruck, TRUCK_DRIVE } from './travel.js';
 import { refreshThreat, onPlayerEnters, setupVictims } from './monsterTurn.js';
 import { setupMystery, evidenceObol, revealEvidence, attackObol, nameMonster, revealMonster } from './mystery.js';
-import { setupDecks, dealPlayDeck, drawEquipment, drawCard, eventCard, isMindset } from './decks.js';
+import { setupDecks, dealPlayDeck, dealEventDeck, drawEquipment, drawCard, eventCard, isMindset } from './decks.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { useEquipment, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective } from './equipmentPlay.js';
@@ -166,6 +166,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   roundSummary: true,    // when your turn comes: what everyone else did since your last
   botTrails: true,       // a fading trail of where each bot just walked
   playDeck: 50,          // the Equipment cards a game deals from the pool (decks.js dealPlayDeck); 0 = the whole pool
+  eventDeck: 40,         // the Event cards (Mindsets included) a game deals (decks.js dealEventDeck); 0 = every card
   monsterRoute: true,    // the monster's declared route and where it strikes, on the board (play/monsterRoute.js)
   botSpeed: 'fast',      // 'fast' | 'normal' | 'watch' (waits for every animation)
 });
@@ -289,6 +290,7 @@ export function newGame(board, setup = {}) {
       });
     }
     dealPlayDeck(state, randInt);   // the monster is chosen: deal the play deck (decks.js)
+    dealEventDeck(state, randInt);  // and the Event play deck: 10% Globals, 10% Mindsets, 80% the rest
     log(state, (state.startMode === 'midnight' ? 'Midnight. The town is waiting, and the objectives are out. ' : '') +
       `${config.players === 1 ? 'Playing solo: P1 is' : `${config.players} players`} ready on the Start space ` +
       `(${label(board, start)}), in the van's headlights: starting light ${Math.round(board.light[start] * 100)}%. ` +

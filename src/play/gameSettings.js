@@ -62,6 +62,8 @@ export function init() {
     { section: 'Cards' },
     { key: 'playDeck', label: 'Play deck', note: 'Each game deals its Equipment deck from the cards below: 35% non-elemental, the rest spread over the six elements, leaning a little to the monster’s weaknesses; rarer cards turn up more for stronger teams',
       choice: [[50, '50 cards'], [0, 'Every card']] },
+    { key: 'eventDeck', label: 'Event deck', note: 'Each game deals its Event deck from the cards below: 10% Globals, 10% Mindsets, 80% the rest (fewer while the pool is short)',
+      choice: [[40, '40 cards'], [0, 'Every card']] },
     { cards: true, label: 'Cards in the game', note: 'Choose the Equipment, Events, Mindsets and Monsters new games use' },
     { section: 'Obol bag' },
     ...OBOL_TYPES.map((t) => ({ obol: t, label: `${OBOLS[t].label} Obols`, note: OBOLS[t].note, min: 0, max: 20 })),
