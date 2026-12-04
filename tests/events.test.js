@@ -7,6 +7,7 @@ import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction, clockMinutes, formatClock, isMidnight } from '../src/game/rules.js';
 import { armMonster } from '../src/game/equipmentPlay.js';
 import { executeIntent, previewRoute } from '../src/game/monsterTurn.js';
+import { cellRange } from '../src/game/cards/injuries.js';
 
 // A street (row 5) with the van at the east end, investigation spots along it,
 // and a small building (x 2-4, y 2-4) with a door at (3,5)->(3,4).
@@ -310,4 +311,56 @@ test('Curious: no Defense die, no asking', () => {
   s.state.players[0].mindset = 'curious';
   s.draw('police-patrol');
   assert.notEqual(s.state.phase, 'asking');
+});
+
+// Intelligent monsters (Skinwalker, Wendigo, Adze) keep off traps unless there's no other way (designer, 2026-12-04).
+function wary({ wide }) {
+  const g = new GridState(20, 10);
+  for (let x = 0; x < 20; x++) g.apply(g.index(x, 5), { area: 'outdoor', sub: 'street' }, { silent: true });
+  if (wide) for (let x = 0; x < 20; x++) g.apply(g.index(x, 4), { area: 'outdoor', sub: 'street' }, { silent: true });
+  else for (let y = 0; y < 10; y++) for (let x = 0; x < 20; x++) if (y !== 5) g.apply(g.index(x, y), { walkable: false }, { silent: true });   // (a lane: nothing either side)
+  g.apply(g.index(19, 5), { area: 'outdoor', sub: 'start', walkable: false, facing: 3 }, { silent: true });
+  const board = createBoard(g);
+  const { state } = newGame(board, { seed: 1, config: { players: 1, monster: 'none' } });
+  state.players[0].pos = g.index(6, 5);
+  state.hazards = [{ id: 'rusty-bear-trap', cell: g.index(10, 5), by: 'player', seat: 0, waitFor: null, used: false }];
+  const m = { id: 'm1', kind: 'wendigo', pos: g.index(14, 5), prev: -1, revealed: true };
+  armMonster(m);
+  state.monsters = [m];
+  m.intents = [{ roll: 1, name: 'Stalk', kind: 'physical', ops: [{ op: 'pursue', n: 10 }], unknown: [] }];
+  return { state, board, g, m, trap: state.hazards[0] };
+}
+test('Intelligent: a Wendigo walks round a trap when the street gives it room', () => {
+  const { state, board, g, m, trap } = wary({ wide: true });
+  executeIntent(state, board, m, { state, log: () => {}, randInt: () => 2 }, []);
+  assert.equal(trap.used, false, 'it stepped round');
+  assert.equal(cellRange(g, m.pos, state.players[0].pos), 1, 'and still reached them');
+});
+test('Intelligent: with no other way, it walks over the trap', () => {
+  const { state, board, m, trap } = wary({ wide: false });
+  executeIntent(state, board, m, { state, log: () => {}, randInt: () => 2 }, []);
+  assert.equal(trap.used, true);
+  assert.equal(m.pos, trap.cell);
+});
+test('Intelligent: its melee Attack goes for someone not standing on a trap', () => {
+  const g = new GridState(20, 10);
+  for (let x = 0; x < 20; x++) g.apply(g.index(x, 5), { area: 'outdoor', sub: 'street' }, { silent: true });
+  g.apply(g.index(19, 5), { area: 'outdoor', sub: 'start', walkable: false, facing: 3 }, { silent: true });
+  const board = createBoard(g);
+  const { state } = newGame(board, { seed: 1, config: { players: 2, monster: 'none' } });
+  state.players[0].pos = g.index(9, 5);
+  state.players[1].pos = g.index(11, 5);
+  state.hazards = [{ id: 'deadfall-trap', cell: g.index(9, 5), by: 'player', seat: 0, waitFor: null, used: false }];
+  const m = { id: 'm1', kind: 'wendigo', pos: g.index(10, 5), prev: -1, revealed: true };
+  armMonster(m);
+  state.monsters = [m];
+  m.intents = [{ roll: 1, name: 'Claw', kind: 'physical', ops: [{ op: 'attack', dmg: { fixed: 4 } }], unknown: [] }];
+  assert.deepEqual(previewRoute(state, board, m)[0].strikes.map((h) => h.seat), [1]);
+  executeIntent(state, board, m, { state, log: () => {}, randInt: () => 2 }, []);
+  assert.equal(state.hazards[0].used, false);
+  // Alone on the trap: no choice, the trap goes off.
+  state.players[1].pos = g.index(17, 5);
+  m.intents = [{ roll: 1, name: 'Claw', kind: 'physical', ops: [{ op: 'attack', dmg: { fixed: 4 } }], unknown: [] }];
+  executeIntent(state, board, m, { state, log: () => {}, randInt: () => 2 }, []);
+  assert.equal(state.hazards[0].used, true);
 });

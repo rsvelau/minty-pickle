@@ -65,14 +65,31 @@ function phaseField(grid, from, blocked = new Set()) {
 }
 // Where a monster would walk from `from`: Incorporeal through anything; the
 // others as if every door (locked, nailed, chained...) would give way.
+// Intelligent monsters (Skinwalker, Wendigo, Adze; designer, 2026-12-04) see the investigators' traps (set in plain
+// view: a trap Equipment card, a Spring Snare, a Tripwire Alarm, a Live Wire) and keep off them: a route that steps
+// on none wins over a shorter one that does; only when no other way reaches a space does it walk over one. And its
+// melee Attack goes for someone not standing on a trap, if anyone in reach isn't (closeTarget).
+export const isIntelligent = (kind) => !!MONSTER_BY_ID[kind]?.traits?.includes('Intelligent');
+export const trapCells = (state) => (state.hazards ?? [])
+  .filter((h) => h.by === 'player' && !h.used && h.id !== 'flood' && (h.until === undefined || state.round < h.until)).map((h) => h.cell);
 function monsterField(state, board, monster, from) {
+  const plain = walkField(state, board, monster, from, []);
+  if (!isIntelligent(monster.kind)) return plain;
+  const traps = trapCells(state).filter((i) => i !== from && !state.players.some((pl) => !pl.dead && pl.pos === i));
+  if (!traps.length) return plain;
+  const wary = walkField(state, board, monster, from, traps);
+  // Each space: by the trap-free route if there is one; else (no choice) the plain one.
+  const dist = Int32Array.from(plain.dist, (d, i) => (wary.dist[i] >= 0 ? wary.dist[i] : d));
+  return { dist, path: (i) => (wary.dist[i] >= 0 ? wary.path(i) : plain.path(i)) };
+}
+function walkField(state, board, monster, from, avoid) {
   const g = board.grid;
   // Salt Circles can't be entered or crossed (a player standing in one can
   // still be walked up to: the walk stops next to them).
   let salt = saltedCells(state).filter((i) => !state.players.some((pl) => !pl.dead && pl.pos === i));
   // Outdoors only (the Barghest): building floors are as good as walls.
   if (MONSTER_BY_ID[monster.kind]?.outdoorsOnly) g.cells.forEach((c, i) => { if (c.area === 'indoor') salt.push(i); });
-  salt = [...new Set(salt)];
+  salt = [...new Set([...salt, ...avoid])];
   if (bodyOf(monster.kind) === 'incorporeal') return phaseField(g, from, new Set(salt));
   const { x, y } = g.coords(from);
   const real = g.edgeOverride;
@@ -486,8 +503,14 @@ const swarmVictim = (state, path) => (path ? alive(state).find((pl) => pl.pos ==
 // The player a melee Attack goes for: in Close range, nearest first.
 function closeTarget(state, board, pos, monster = null) {
   const allowed = new Set(prey(state, monster));
-  const near = inClose(state, board, pos).filter((pl) => pl.hiddenRound !== state.round && allowed.has(pl));
+  let near = inClose(state, board, pos).filter((pl) => pl.hiddenRound !== state.round && allowed.has(pl));
   if (!near.length) return null;
+  // Intelligent: not someone standing on a trap, if there's anyone else to hit.
+  if (monster && isIntelligent(monster.kind)) {
+    const traps = new Set(trapCells(state));
+    const clear = near.filter((pl) => !traps.has(pl.pos));
+    if (clear.length) near = clear;
+  }
   const t = nearestTarget(state, board, pos, monster);
   return near.find((pl) => pl === t?.pl) ?? near[0];
 }

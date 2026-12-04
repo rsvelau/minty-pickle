@@ -492,6 +492,9 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   or Spring Snare stops the blow, a Rusty Bear Trap holds it and the blow lands; ranged and area attacks don't); the
   card becomes the trap. The expert bot sets one where it stands when a monster it would catch is within 6 spaces, and
   when the monster has declared it will strike that bot, it steps onto a team trap within 3 to take the blow there.
+  **Intelligent** monsters (Skinwalker, Wendigo, Adze; 2026-12-04; `monsterTurn.js` isIntelligent) keep off traps: a
+  route that steps on none beats a shorter one that does (only with no other way do they walk over one), and their
+  melee Attack goes for someone not standing on a trap when anyone in reach isn't.
   **Monster's route** (a game setting, on by default; `play/monsterRoute.js`): the monster's declared actions drawn on
   the board: the spaces each walks (numbered in order, the first brightest), a pulsing ring on each investigator it
   will strike (in the attack's colour, tagged with the action numbers: 🗡 melee, ◎ area, 🎯 ranged), and the list of
