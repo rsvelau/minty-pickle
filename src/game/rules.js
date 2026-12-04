@@ -661,7 +661,7 @@ function applyActionNow(state, board, action) {
     case 'craft': {
       // Obolcraft: on your own turn, before rolling or at any stop.
       if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
-      const err = craft(state, curPlayer(state), action, { log, randInt }, events);
+      const err = craft(state, curPlayer(state), action, { log, randInt, random }, events);
       if (err) return fail(err);
       restop(state, board, events);
       break;

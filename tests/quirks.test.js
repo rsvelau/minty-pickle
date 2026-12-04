@@ -1,0 +1,132 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { QUIRKS, QUIRK_BY_ID, QUIRK_MAX, gainQuirk, quirksOf, quirkCandidates, survivorQuirkCount, dealSurvivorQuirks, liveQuirks } from '../src/game/cards/quirks.js';
+import { generateSurvivor } from '../src/game/cards/survivors.js';
+import { newRoster, settleGame, revive, reviveWithQuirk, findInRoster } from '../src/game/roster.js';
+import { newProfile, beginGame, finishGame, decideFallen } from '../src/game/profile.js';
+import { GridState } from '../src/core/state.js';
+import { createBoard } from '../src/game/board.js';
+import { newGame, applyAction } from '../src/game/rules.js';
+
+// A stand-in catalogue for the tests (the real one has no live quirks until the designer's review).
+const TEST = [
+  { id: 'qa', name: 'Quirk A', text: 'A', live: true },
+  { id: 'qb', name: 'Quirk B', text: 'B', live: true, excludes: ['qc'] },
+  { id: 'qc', name: 'Quirk C', text: 'C', live: true },
+  { id: 'qd', name: 'Quirk D', text: 'D', live: true },
+  { id: 'qe', name: 'Quirk E', text: 'E', live: true },
+];
+// Run `fn` with the test quirks live in the catalogue.
+function withQuirks(fn) {
+  const before = QUIRKS.length;
+  QUIRKS.push(...TEST);
+  for (const q of TEST) QUIRK_BY_ID[q.id] = q;
+  try { return fn(); } finally { QUIRKS.splice(before); for (const q of TEST) delete QUIRK_BY_ID[q.id]; }
+}
+const seq = (...xs) => { let k = 0; return () => xs[k++ % xs.length]; };
+const mulberry = (seed) => () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+test('with no live quirks nothing is dealt and no randomness is drawn', () => {
+  assert.equal(liveQuirks().length, 0);
+  let draws = 0;
+  const c = { id: 'x', stats: {} };
+  assert.equal(gainQuirk(c, () => (draws++, 0)), null);
+  assert.deepEqual(dealSurvivorQuirks(c, () => (draws++, 0)), []);
+  assert.equal(draws, 0);
+  assert.equal(c.quirks, undefined);
+});
+
+test('survivor odds: 35% one, 10% two, 5% three, 50% none', () => {
+  assert.equal(survivorQuirkCount(() => 0.0), 1);
+  assert.equal(survivorQuirkCount(() => 0.349), 1);
+  assert.equal(survivorQuirkCount(() => 0.36), 2);
+  assert.equal(survivorQuirkCount(() => 0.46), 3);
+  assert.equal(survivorQuirkCount(() => 0.51), 0);
+  const r = mulberry(7), tally = [0, 0, 0, 0], N = 20000;
+  for (let k = 0; k < N; k++) tally[survivorQuirkCount(r)]++;
+  for (const [n, p] of [[0, 0.5], [1, 0.35], [2, 0.10], [3, 0.05]]) assert.ok(Math.abs(tally[n] / N - p) < 0.015, `${n}: ${tally[n] / N}`);
+});
+
+test('at most three, never a duplicate, never a clash, and a new one never pushes an old one off', () => {
+  const c = { id: 'x' };
+  const r = mulberry(3);
+  for (let k = 0; k < 10; k++) gainQuirk(c, r, { pool: TEST });
+  assert.equal(quirksOf(c).length, QUIRK_MAX);
+  const ids = quirksOf(c).map((q) => q.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(!(ids.includes('qb') && ids.includes('qc')));
+  const before = JSON.stringify(c.quirks);
+  assert.equal(gainQuirk(c, r, { pool: TEST }), null);
+  assert.equal(JSON.stringify(c.quirks), before);
+  // Exclusion works both ways.
+  assert.ok(!quirkCandidates({ quirks: [{ id: 'qb' }] }, TEST).some((q) => q.id === 'qc'));
+  assert.ok(!quirkCandidates({ quirks: [{ id: 'qc' }] }, TEST).some((q) => q.id === 'qb'));
+});
+
+test('survivors: same seed, same quirks; names and grades unchanged by quirks', () => {
+  const plain = generateSurvivor(1234, 2);
+  const a = generateSurvivor(1234, 2, { quirkPool: TEST });
+  const b = generateSurvivor(1234, 2, { quirkPool: TEST });
+  assert.deepEqual(a, b);
+  assert.equal(a.name, plain.name);
+  assert.deepEqual(a.stats, plain.stats);
+  assert.equal(plain.quirks, undefined);
+  const counts = [0, 0, 0, 0];
+  for (let s = 1; s <= 4000; s++) counts[quirksOf(generateSurvivor(s, 1, { quirkPool: TEST })).length]++;
+  assert.ok(Math.abs(counts[0] / 4000 - 0.5) < 0.04 && Math.abs(counts[1] / 4000 - 0.35) < 0.04, String(counts));
+  assert.ok(counts[3] > 100, String(counts));
+  for (let s = 1; s <= 50; s++) assert.ok(quirksOf(generateSurvivor(s, 1, { quirkPool: TEST })).every((q) => q.from === 'survivor'));
+});
+
+test('a revival between games deals a quirk (none past the cap)', () => withQuirks(() => {
+  const roster = newRoster();
+  settleGame(roster, { id: 'g1', outcome: 'lost', players: [{ character: 'mikey', dead: true }] });
+  const { quirk } = reviveWithQuirk(roster, 'mikey', seq(0.1));
+  const m = findInRoster(roster, 'mikey');
+  assert.ok(quirk);
+  assert.deepEqual(m.quirks, [{ id: quirk.id, from: 'death', at: 'g1' }]);
+  m.quirks = [{ id: 'qa' }, { id: 'qd' }, { id: 'qe' }];
+  settleGame(roster, { id: 'g2', outcome: 'lost', players: [{ character: 'mikey', dead: true }] });
+  revive(roster, 'mikey', seq(0.5));
+  assert.deepEqual(m.quirks.map((q) => q.id), ['qa', 'qd', 'qe']);
+}));
+
+test('profiles: decideFallen reports the quirk; quirks gained in a game come home', () => withQuirks(() => {
+  const p = newProfile('Ada');
+  p.obols = 10;
+  beginGame(p, { id: 'g1', characters: ['mikey', 'dylan'] });
+  const st = {
+    gameId: 'g1', won: true,
+    players: [{ character: 'mikey', injuries: {}, inventory: { obolcraft: [] } }, { character: 'dylan', dead: true, injuries: {}, inventory: { obolcraft: [] } }],
+    characters: { mikey: { id: 'mikey', quirks: [{ id: 'qa', from: 'death', at: 'g1' }] } },
+  };
+  finishGame(p, st, { stars: 1, seed: 5 });
+  assert.deepEqual(findInRoster(p.roster, 'mikey').quirks, [{ id: 'qa', from: 'death', at: 'g1' }]);
+  const r = decideFallen(p, 'dylan', true, seq(0));
+  assert.ok(r.ok && r.quirk);
+  assert.equal(findInRoster(p.roster, 'dylan').quirks.length, 1);
+}));
+
+test('an abandoned game\'s quirks don\'t stand', () => {
+  const roster = newRoster();
+  settleGame(roster, { id: 'g1', outcome: 'abandoned', players: [{ character: 'mikey', quirks: [{ id: 'qa' }] }] });
+  assert.equal(findInRoster(roster, 'mikey').quirks, undefined);
+});
+
+test('the Resurrect recipe deals a quirk to the character in the game', () => withQuirks(() => {
+  const g = new GridState(20, 26);
+  for (let x = 0; x < 20; x++) g.apply(g.index(x, 12), { area: 'outdoor', sub: 'street' }, { silent: true });
+  g.apply(g.index(19, 12), { area: 'outdoor', sub: 'start', walkable: false, facing: 3 }, { silent: true });
+  const board = createBoard(g);
+  const { state } = newGame(board, { seed: 2, config: { players: 2 }, characters: ['mikey', 'dylan'] });
+  const [a, b] = state.players;
+  b.character ??= 'dylan';
+  state.characters[b.character] ??= { id: b.character, stats: {} };
+  b.dead = true; b.pos = 0;
+  for (const type of ['attack', 'event', 'equipment', 'evidence', 'attack', 'attack', 'evidence']) a.inventory.obolcraft.push({ type });
+  const r = applyAction(state, board, { type: 'craft', recipe: 'resurrect', target: 1, seat: state.cur });
+  assert.ok(r.ok, r.error);
+  assert.equal(b.dead, false);
+  assert.equal(quirksOf(state.characters[b.character]).length, 1);
+  assert.ok(r.events.some((e) => e.type === 'quirk' && e.seat === 1));
+}));

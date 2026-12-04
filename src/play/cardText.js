@@ -10,6 +10,7 @@ import { matRules } from '../game/stats.js';
 import { DAMAGE_KINDS } from '../game/cards/monsters.js';
 import { requirementWords } from '../game/cards/requirements.js';
 import { scaledFx, statShift } from '../game/equipmentPlay.js';
+import { quirksOf, QUIRK_BY_ID, QUIRK_MAX } from '../game/cards/quirks.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -142,5 +143,9 @@ export function matHTML(character, { luckLeft = null, statsOff = false } = {}) {
       `<span class="mat-name">${esc(s.label)}<small style="--g:${GRADE_COLOURS[g]}">${g}</small></span><b class="mat-mod">${sign(m)}</b>` +
       `${rule ? `<span class="mat-rule">${esc(rule)}</span>` : ''}</div>`;
   }).join('');
-  return `<div class="char-mat">${head}${statsOff ? '<p class="mat-none">Character stats are off: everyone plays as grade B.</p>' : ''}<div class="mat-grid">${cells}</div></div>`;
+  // Quirks (cards/quirks.js): listed under the stats, when they have any.
+  const quirks = quirksOf(character).map((q) => QUIRK_BY_ID[q.id] ?? { name: q.id, text: '' });
+  const quirkList = quirks.length ? `<div class="mat-quirks"><b>Quirks</b> <small>${quirks.length} of ${QUIRK_MAX}</small><ul>` +
+    quirks.map((q) => `<li><b>${esc(q.name)}</b>${q.text ? ` · ${esc(q.text)}` : ''}</li>`).join('') + '</ul></div>' : '';
+  return `<div class="char-mat">${head}${statsOff ? '<p class="mat-none">Character stats are off: everyone plays as grade B.</p>' : ''}<div class="mat-grid">${cells}</div>${quirkList}</div>`;
 }

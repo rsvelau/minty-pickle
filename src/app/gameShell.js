@@ -778,7 +778,7 @@ function wireAftermath(el, redraw) {
     const name = findInRoster(prof.roster, b.dataset.revive)?.name;
     const r = decideFallen(prof, b.dataset.revive, true);
     if (!r.ok) { toast(r.error); return; }
-    toast(`${name} is back on their feet.`);
+    toast(r.quirk ? `${name} is back on their feet, but not quite the same: ${r.quirk.name}.` : `${name} is back on their feet.`);
     after();
   }));
   el.querySelectorAll('[data-rest]').forEach((b) => b.addEventListener('click', () => {

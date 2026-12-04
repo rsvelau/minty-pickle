@@ -10,6 +10,7 @@
 // your rarer colours.
 import { INJURY_TRACKS } from './cards/injuries.js';
 import { drawEquipment } from './decks.js';
+import { gainQuirk } from './cards/quirks.js';
 
 export const ANY = 'any';
 export const RECIPES = [
@@ -102,6 +103,14 @@ export function craft(state, pl, action, ctx, events) {
     target.pos = pl.pos;
     target.prev = -1;
     msg = `${target.name} is brought back from the dead, beside ${pl.name}`;
+    // Death leaves its mark (designer, 2026-12-04): a quirk on their character (the game's copy, carried home
+    // at the end: profile.js finishGame). Draws from the game's seed only when a quirk can be dealt.
+    const c = state.characters?.[target.character];
+    const quirk = c && ctx.random ? gainQuirk(c, () => ctx.random(state), { from: 'death', at: state.gameId ?? null }) : null;
+    if (quirk) {
+      msg += `, and comes back with a quirk: ${quirk.name}`;
+      events.push({ type: 'quirk', seat: target.seat, quirk: quirk.id, text: `${target.name} gains a quirk: ${quirk.name}` });
+    }
   }
   ctx.log(state, `Obolcraft: ${msg} (spent ${spent.join(', ')}).`);
   events.push({ type: 'crafted', seat: pl.seat, recipe: recipe.id, spent, target: target?.seat ?? null, text: msg });

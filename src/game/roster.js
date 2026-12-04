@@ -9,12 +9,15 @@
 // between games (designer, 2026-12-01):
 //   injuries     { P, M, S } tiers carried out of their last game (every game sat out heals 1 tier in each);
 //   demoralized  games still to sit out after an abandoned game (3, counted down by every game the profile plays);
-//   down         { game, monster, at } fell in the last game: revive (Obols, by rating) or bury, before anything else.
+//   down         { game, monster, at } fell in the last game: revive (Obols, by rating) or bury, before anything else;
+//   quirks       [{ id, from, at? }] (cards/quirks.js): dealt to some survivors, and one more for every death they
+//                come back from (a revival here, or the Resurrect recipe in a game, carried home by settleGame).
 // registerRoster() puts everyone in CHARACTER_BY_ID, the one lookup the rest of the game reads (a saved game also
 // carries its own players' characters: rules.js state.characters, so it loads after a retirement).
 import { CHARACTERS, CHARACTER_BY_ID, powerLevel } from './cards/characters.js';
 import { DEATHS_DOOR } from './cards/injuries.js';
 import { generateSurvivor, TEMPLATES } from './cards/survivors.js';
+import { gainQuirk } from './cards/quirks.js';
 
 export const ROSTER_MAX = 30;
 export const ROSTER_VERSION = 1;
@@ -106,7 +109,8 @@ const setInjuries = (c, inj, cap = DEATHS_DOOR) => {
 };
 
 // A game's end, on the roster. `game`: { id, outcome: 'won' | 'lost' | 'abandoned', monster?, at?,
-//   players: [{ character, injuries, dead }] } (only roster characters count).
+//   players: [{ character, injuries, dead, quirks? }] } (only roster characters count; `quirks`: the character's
+//   quirks at the end of the game, those gained in it included, kept on a win or a loss).
 //   won / lost   the living carry their injuries out; the dead are `down` until revived or buried;
 //   abandoned    everyone in it is Demoralized for DEMORALIZED_GAMES games (the dead too: an abandoned game's
 //                deaths don't stand), keeping the injuries they had;
@@ -118,6 +122,7 @@ export function settleGame(roster, game) {
     const c = findInRoster(roster, p.character);
     if (!c || played.has(c.id)) continue;
     played.add(c.id);
+    if (game.outcome !== 'abandoned' && Array.isArray(p.quirks)) setQuirks(c, p.quirks);
     if (game.outcome === 'abandoned') {
       c.demoralized = DEMORALIZED_GAMES;
       setInjuries(c, p.injuries, p.dead ? REVIVED_MAX_TIER : DEATHS_DOOR);
@@ -131,13 +136,25 @@ export function settleGame(roster, game) {
   return { fallen };
 }
 
-// Bring a fallen investigator back (the Obols are paid by the caller): their wounds closed to REVIVED_MAX_TIER.
-export function revive(roster, id) {
+const setQuirks = (c, quirks) => {
+  if (quirks.length) c.quirks = JSON.parse(JSON.stringify(quirks)); else delete c.quirks;
+};
+
+// Bring a fallen investigator back (the Obols are paid by the caller): their wounds closed to REVIVED_MAX_TIER, and
+// a quirk for the trouble (cards/quirks.js; none past the cap). `r`: the random source. Returns the character
+// (reviveWithQuirk also says which quirk they gained).
+export function revive(roster, id, r = Math.random) {
+  return reviveWithQuirk(roster, id, r)?.character ?? null;
+}
+// The same, returning { character, quirk } (quirk: the card gained, or null).
+export function reviveWithQuirk(roster, id, r = Math.random) {
   const c = findInRoster(roster, id);
   if (!c?.down) return null;
+  const at = c.down.game ?? null;
   delete c.down;
   setInjuries(c, c.injuries, REVIVED_MAX_TIER);
-  return c;
+  const quirk = gainQuirk(c, r, { from: 'death', at });
+  return { character: c, quirk };
 }
 // Not revived: to the Graveyard.
 export function layToRest(roster, id) {
