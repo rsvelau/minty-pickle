@@ -16,6 +16,7 @@ import { cellLabel } from '../core/state.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { flickeringNear } from './eventPlay.js';
 import { hurtMonster } from './equipmentPlay.js';
+import { escortHurt } from './rescue.js';
 
 export const injuries = (pl) => (pl.injuries ??= { P: 0, M: 0, S: 0 });
 // Seized by the Ushi-Oni: at Death's Door while it holds them.
@@ -84,7 +85,14 @@ export const defenseLeft = (pl, type = null) => Math.max(0, defenseValue(pl, typ
 const where = (board, i) => { const { x, y } = board.grid.coords(i); return cellLabel(x, y); };
 
 // Deal `amount` damage of `type` (P/M/S) to a player. Returns the outcome.
-export function applyDamage(state, board, pl, type, amount, { log, source = 'An attack', ignoreLowest = false }, events) {
+// Survivors in tow (rescue.js): a hit that gets through the escort's defense kills them.
+export function applyDamage(state, board, pl, type, amount, opts, events) {
+  const had = (state.rescues ?? []).some((r) => r.status === 'following' && r.seat === pl.seat);
+  const out = takeDamage(state, board, pl, type, amount, opts, events);
+  if (had && (out === 'injured' || out === 'dying' || out === 'killed')) escortHurt(state, pl, { log: opts.log }, events ?? []);
+  return out;
+}
+function takeDamage(state, board, pl, type, amount, { log, source = 'An attack', ignoreLowest = false }, events) {
   if (pl.dead || pl.dying) return 'dead';
   if (pl.hiding) {                                         // Hiding Spot (travel.js): out of reach
     log(state, `${source} can't reach ${pl.name}: they're hidden.`);

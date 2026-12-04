@@ -264,10 +264,17 @@ has 5 Globals, 6 Mindsets and 33 other cards, a game deals 4 + 4 + 32 = 40 (`dec
 
 **Events in play** (`src/game/eventPlay.js`). The card pops up; if it needs a choice (Decisions, optional "Can"
 Opportunities and Cursed Objects), the turn pauses until **the drawing character** chooses (alone):
-- **Survivors** (Injured, Huddled, Insane, Trapped Survivor, Shaken Nurse): Live or Die must be chosen (a Live you
-  can't pay for is greyed out). Trapped Survivor's Live ends your turn for an Equipment card; Shaken Nurse's costs 2
-  Obols and heals everyone within 3 one tier of their worst injury. The team's choices are tallied (Casebook), and
-  **the tally feeds other cards** (designer, 2026-12-04): **Police Patrol** advances the clock ⏳, or ⏳⏳ once any
+- **Survivors in the night** (`rescue.js`; designer, 2026-12-04): the Survivor cards (Injured, Huddled, Insane,
+  Trapped Survivor, Shaken Nurse) put a person on the map, too scared, insane or injured to move. **Live** pays the
+  card's up-front cost for its benefit, and they follow the player (shown at their heels; handed to a teammate on the
+  same space from the Skills sheet). Within 5 walking spaces of the van and in sight of it, they break away and run
+  there: a **Live**. A hit that gets through their escort's defense (or the escort's death) kills them: a **Die**.
+  **Die** leaves them where they were found (a Die at once); from midnight a monster's pursuit can go for them, and it
+  kills any it reaches. Brought to the van, they **join the roster after a win** (none after a loss), with the name
+  they had on the night and grades from the hunt's stars, after the hunt's own survivor. The expert bots escort a
+  survivor to the van when it's within 20 spaces, and don't search on the way. Proposals for more cards:
+  docs/SURVIVOR_CARDS.md.
+- **The survivors' tally feeds other cards** (designer, 2026-12-04): **Police Patrol** advances the clock ⏳, or ⏳⏳ once any
   survivor has died; **Grateful Townsfolk** gives an Obol per survivor who Lived (up to 3); **Survivor's Guilt** is
   a Mental hit plus one more per survivor who Died (up to 3 more); **Survivor's Testimony** reveals Evidence if any
   survivor Lived; **Town in Panic** (Global) makes Attack Obols hit 1 harder while more have Died than Lived;

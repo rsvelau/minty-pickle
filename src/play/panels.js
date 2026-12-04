@@ -810,7 +810,24 @@ function handOverHTML(pl, kind) {
   return `<details class="hand-over"${used ? '' : ' open'}><summary>Hand over${used ? ' (done this turn)' : ` to ${mates.map((m) => esc(m.name)).join(' or ')}`}</summary>` +
     `<p class="ho-note">Once a turn, free: one ${kind === 'equipment' ? 'card' : 'Obol'} to a teammate on your space.</p>${rows}</details>`;
 }
+// Survivors in tow (game/rescue.js): who follows this investigator, and handing them to a teammate on the space.
+function towHTML(pl) {
+  const s = play.session.state;
+  const tow = (s.rescues ?? []).filter((r) => r.status === 'following' && r.seat === pl.seat);
+  if (!tow.length) return '';
+  const can = pl.seat === s.cur && ['idle', 'slotting', 'choosing', 'asking'].includes(s.phase);
+  const mates = can ? s.players.filter((p) => p !== pl && !p.dead && !p.escaped && p.pos === pl.pos) : [];
+  return `<details class="hand-over" open><summary>Survivors with ${esc(pl.name)}</summary>` +
+    `<p class="ho-note">Get them within ${5} spaces of the van, in sight of it, and they run for it. A hit that gets through ${esc(pl.name)}’s defense kills them.</p>` +
+    tow.map((r) => `<div class="ho-row"><span>${esc(r.name)}</span>${mates.map((m) =>
+      `<button type="button" data-pass='${JSON.stringify({ survivor: r.id, to: m.seat })}'>→ <span class="chip" style="background:${m.colour}"></span>${esc(m.name)}</button>`).join('')}</div>`).join('') +
+    `</details>`;
+}
 function wireHandOver(body) {
+  body.querySelectorAll('[data-pass]').forEach((b) => { b.onclick = () => {
+    const r = play.session.dispatch({ type: 'passSurvivor', ...JSON.parse(b.dataset.pass), seat: play.session.state.cur });
+    if (!r.ok) b.textContent = r.error; else renderInventory();
+  }; });
   body.querySelectorAll('[data-give]').forEach((b) => { b.onclick = () => {
     const r = play.session.dispatch({ type: 'give', ...JSON.parse(b.dataset.give), seat: play.session.state.cur });
     if (!r.ok) b.textContent = r.error; else renderInventory();
@@ -859,14 +876,14 @@ function renderInventoryTab(s, pl, body) {
     `<button type="button" data-view="ready" class="${inv.view === 'ready' ? 'on' : ''}">Ready first</button>` +
     `<button type="button" data-view="items" class="${inv.view === 'items' ? 'on' : ''}">By item</button></div>`;
   // (Weakness discards in both views: they used to show only in By item.)
-  if (inv.view === 'ready') body.innerHTML = matTop + viewSeg + (mine ? discardHTML(pl) : '') + readySkillsHTML(pl) + handOverHTML(pl, 'equipment');
+  if (inv.view === 'ready') body.innerHTML = matTop + viewSeg + (mine ? discardHTML(pl) : '') + readySkillsHTML(pl) + towHTML(pl) + handOverHTML(pl, 'equipment');
   else {
     const status = statusByKey(pl);
     body.innerHTML = matTop + viewSeg + `<div class="eq-list">${items.map((e, i) => {
       const card = EQUIPMENT_BY_ID[e.id];
       return `<div class="eq-card rar"${rarStyle(card)}><b>${esc(e.label ?? card?.name ?? 'Item')}</b>${card ? abilitiesHTML(card, mine ? { item: e, i, status } : null, holderOf(pl)) : ''}` +
         `${e.from ? `<small class="eq-from">From ${esc(e.from)}</small>` : ''}</div>`;
-    }).join('')}${cosor ? `<div class="eq-card"><b>Blessed Cosor</b>${abilitiesHTML(COSOR_CARD, mine ? { item: { spent: [] }, i: 'cosor', status } : null)}<small class="eq-from">The Strigoi’s bane: sharpened and blessed</small></div>` : ''}</div>` + (mine ? discardHTML(pl) : '') + (mine ? '' : `<p class="inv-empty" style="padding:8px 4px">${inv.player === s.cur ? 'Equipment can be used during your turn: roll first if a skill needs dice.' : 'Only usable on this investigator’s own turn.'}</p>`) + handOverHTML(pl, 'equipment');
+    }).join('')}${cosor ? `<div class="eq-card"><b>Blessed Cosor</b>${abilitiesHTML(COSOR_CARD, mine ? { item: { spent: [] }, i: 'cosor', status } : null)}<small class="eq-from">The Strigoi’s bane: sharpened and blessed</small></div>` : ''}</div>` + (mine ? discardHTML(pl) : '') + (mine ? '' : `<p class="inv-empty" style="padding:8px 4px">${inv.player === s.cur ? 'Equipment can be used during your turn: roll first if a skill needs dice.' : 'Only usable on this investigator’s own turn.'}</p>`) + towHTML(pl) + handOverHTML(pl, 'equipment');
   }
   wireHandOver(body);
   body.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => {

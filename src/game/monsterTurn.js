@@ -22,6 +22,7 @@ import { buildingOf } from '../core/mapCheck.js'; // the same grouping the map c
 import { buildingCells } from '../core/buildings.js';
 import { endMonsterTurn, hurtMonster, strikeMonster, doorElementHit } from './equipmentPlay.js';
 import { monsterEnters, monsterDoorBanned, inFlood, wetTrail } from './eventPlay.js';
+import { baitFor, monsterFeeds } from './rescue.js';
 import { anyDoor, blockDoor, buildingDoors } from './doors.js';
 import { envelop, checkAllEnveloped } from './shambler.js';
 import { declareTricks, dropDisguise, summonIllusions, isIllusion, isWeakTo } from './rakshasa.js';
@@ -353,11 +354,12 @@ function prey(state, monster) {
   const holder = all.find((pl) => (pl.carry ?? []).some((c) => c.item === 'cosor'));
   return holder ? [holder] : all;
 }
-function nearestTarget(state, board, from, monster = null) {
+// `bait`: a pursuit also goes for the survivors left to die (rescue.js; designer, 2026-12-04), whoever is nearer.
+function nearestTarget(state, board, from, monster = null, { bait = false } = {}) {
   const { x, y } = board.grid.coords(from);
   const field = monster ? monsterField(state, board, monster, from) : board.grid.moveField(x, y, { keys: false });
   let best = null;
-  for (const pl of prey(state, monster)) {
+  for (const pl of [...prey(state, monster), ...(bait && monster?.kind !== 'strigoi' ? baitFor(state) : [])]) {
     const d = pl.pos === from ? 0 : field.dist[pl.pos];
     if (d < 0) continue;
     if (!best || d < best.d) best = { pl, d, path: field.path(pl.pos) };
@@ -380,7 +382,7 @@ function planMovement(state, board, monster, ops, ctx) {
       continue;
     }
     if (o.op === 'pursue') {
-      const t = nearestTarget(state, board, pos, monster);
+      const t = nearestTarget(state, board, pos, monster, { bait: true });
       if (!t) continue;
       // Walk toward them, stopping next to them, or at a door it can't pass
       // (it may Bash it: see doorInPath).
@@ -1116,6 +1118,8 @@ export function executeIntent(state, board, monster, ctx, events) {
       cut += trap.cut;
     }
     if (move.steps.length) ctx.log(state, `The ${card.name} moves to ${label(board, monster.pos)}.`);
+    // A survivor left to die within reach: it kills them (rescue.js).
+    monsterFeeds(state, board, monster, card.name, ctx, events, cellRange);
     // Lesser Rakshasa: its disguise falls away once it has moved.
     if (move.steps.length && monster.disguise !== null && monster.disguise !== undefined) dropDisguise(state, monster, ctx, illusion ? null : 'it has moved');
     // Police Patrol's sirens pull one move; Distract holds for the whole turn.

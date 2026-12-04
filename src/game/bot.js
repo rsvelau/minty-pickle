@@ -278,6 +278,16 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     far.forEach((d, i) => { if (d >= bestD - 1 && d > 0 && g.cells[i].walkable) out.push(i); });
     return out.length ? out : null;
   }
+  // Escorting (designer, 2026-12-04): a survivor in tow and the van within ESCORT_MAX walking spaces. The expert
+  // goes straight there and doesn't search on the way (an Attack Obol's hit would kill them); farther off, it carries
+  // on as usual and takes them along if the night allows.
+  const ESCORT_MAX = 20;
+  function escorting(pl) {
+    if (!(state.rescues ?? []).some((r) => r.status === 'following' && r.seat === pl.seat)) return false;
+    const van = board.startCell();
+    const d = van >= 0 ? distTo(van)[pl.pos] : -1;
+    return d >= 0 && d <= ESCORT_MAX;
+  }
   function goals(pl) {
     fighting = false;
     const sg = shamblerGoals(pl);
@@ -285,6 +295,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     // At Death's Door with the monster's blow coming: get out of its way first.
     const safe = safeSpots(pl);
     if (safe.length) return safe;
+    // A survivor in tow (rescue.js): take them to the van, if it isn't too far.
+    if (escorting(pl)) return [board.startCell()];
     // A trap of the team's on the monster's way (expert): stand where it will spring.
     const tp = trapGround(pl);
     if (tp) return tp;
@@ -513,7 +525,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         }
         return { type: 'roll', seat: state.cur };
       }
-      case 'asking': return { type: 'investigate', yes: state.ask?.anchor ? !!sixToSpend(state, state.ask.ritual ? RITUAL_MIN : 6) : true, seat: state.cur };
+      case 'asking': return { type: 'investigate', yes: state.ask?.anchor ? !!sixToSpend(state, state.ask.ritual ? RITUAL_MIN : 6) : !(expert && escorting(pl)), seat: state.cur };
       case 'revealing': {
         const m = state.mystery;
         // (Face-down cards are blank in the players' view: any one not turned over yet.)

@@ -19,9 +19,9 @@
 //   chooses after reading.
 // - Hazards appear on the space where they were discovered, and only affect
 //   that player once they move off it.
-// - Survivors (Decision cards): townsfolk who appear only with these events.
-//   One choice lets them live, one lets them die, and one must be chosen; the
-//   team's Live and Die choices are counted for other card mechanics.
+// - Survivors (Decision cards, `survivor: true`): townsfolk on the map (rescue.js; designer, 2026-12-04). Live
+//   pays the up-front cost for the benefit, and they follow you until they reach the van (a Live); a hit through
+//   your defense kills them (a Die). Die leaves them where they are (a Die), for a monster to find after midnight.
 // - Mindsets are in the Event deck too: discovered like events, one per
 //   investigator, a new one replaces the old.
 // - The clock stops at midnight, so cards built on moving it have an
@@ -57,7 +57,7 @@ export const EVENT_CARDS = [
   E('bumped-shelf', 'Bumped Shelf', 'decision', 'Choose: Hide (Advance ⏳) / Try to leave (Flip a 🪙, if tails, you are attacked).', { afterMidnight: 'Choose: Hide (the monster can’t target you this round, and your turn ends) / Try to leave (Flip a 🪙, if tails, you are attacked).' }),
   E('ominous-vhs', 'Ominous VHS', 'cursedObject', 'Can expose what 3 ❓ on the map hold (players still go there to draw them), and take 💥 [M] for each Attack exposed.'),
   E('tarot-cards', 'Tarot Cards', 'cursedObject', 'Can experience 3 Event cards (collecting their Obols), then choose an Evidence card to reveal.'),
-  E('injured-survivor', 'Injured Survivor', 'decision', 'Choose: Live (Pay 3 ◉ Obols to expose 2 ❓). Die (Do nothing).'),
+  E('injured-survivor', 'Injured Survivor', 'decision', 'Too badly hurt to move. Live: pay 3 ◉ Obols to patch them up; expose 2 ❓, and they follow you. Die: leave them.', { survivor: true }),
   // Page 2
   E('haunted-portrait', 'Haunted Portrait', 'cursedObject', 'Can reset all of your injury tiers to 0. If you do, it is shuffled back into the Event deck; whoever draws it again dies instantly.'),
   E('nailed-shut', 'Nailed Shut', 'event', 'All doors in the building are now blocked.', { lasting: true }),
@@ -73,8 +73,8 @@ export const EVENT_CARDS = [
   E('power-outage', 'Power Outage', 'global', 'All lights on the map go out at once, the clocktower light included. Vehicle lights stay on (they have their own power).', { lasting: true }),
   E('distant-screams', 'Distant Screams', 'event', 'All players take 💥 [M], rolled with −2 unless a survivor has Died, and attacks are avoided for the rest of the turn.'),
   E('sinkhole', 'Sinkhole', 'hazard', 'This space costs 5 movement to cross for the rest of the game.', { lasting: true }),
-  E('huddled-survivors', 'Huddled Survivors', 'decision', 'Choose: Live (Can discard 1 Weapon and 1 white 🎲 to investigate twice). Die (Do nothing).'),
-  E('insane-survivor', 'Insane Survivor', 'decision', 'Choose: Live (Take 💥 [P] and reveal an evidence card). Die (Do nothing).'),
+  E('huddled-survivors', 'Huddled Survivors', 'decision', 'Too scared to move. Live: give them 1 Weapon and 1 white 🎲 to defend themselves; investigate twice, and they follow you. Die: leave them.', { survivor: true }),
+  E('insane-survivor', 'Insane Survivor', 'decision', 'Raving, and won’t budge. Live: take 💥 [P] calming them; they babble what they saw (reveal an Evidence card) and follow you. Die: leave them.', { survivor: true }),
   E('overgrown-brambles', 'Overgrown Brambles', 'hazard', 'Entering this space ends your movement for the turn. A monster is held up once, tearing them apart as it goes. Health 6: Fire and bladed weapons can cut them down.', { lasting: true }),
   // Page 4
   E('lockdown', 'Lockdown', 'event', 'Every door becomes a locked door until the discovering player’s next turn. If any player touches a Key space (even one already picked up), every door on the map becomes an unlocked door for good, locked and one-way doors included.'),
@@ -90,8 +90,8 @@ export const EVENT_CARDS = [
   E('survivors-guilt', 'Survivor’s Guilt', 'event', 'Take 💥 [M], and 💥 [M] more for each survivor who Died (up to 3 more).'),
   E('survivors-testimony', 'Survivor’s Testimony', 'event', 'If any survivor Lived, they tell what they saw: reveal an Evidence card. If none did, no one is left to tell.'),
   E('town-in-panic', 'Town in Panic', 'global', 'While more survivors have Died than Lived, every Attack Obol hits 1 harder.', { lasting: true }),
-  E('trapped-survivor', 'Trapped Survivor', 'decision', 'Choose: Live (End your turn now to dig them out; they give you an Equipment card). Die (Do nothing).'),
-  E('shaken-nurse', 'Shaken Nurse', 'decision', 'Choose: Live (Give her 2 ◉ Obols; she patches up everyone within 3 spaces: each heals 1 tier of their worst injury). Die (Do nothing).'),
+  E('trapped-survivor', 'Trapped Survivor', 'decision', 'Pinned under rubble. Live: end your turn now to dig them out; they give you an Equipment card and follow you. Die: leave them.', { survivor: true }),
+  E('shaken-nurse', 'Shaken Nurse', 'decision', 'Frozen with fear. Live: give her 2 ◉ Obols to steady her; she patches up everyone within 3 spaces (1 tier of their worst injury) and follows you. Die: leave her.', { survivor: true }),
 ];
 
 // Mindsets (page 5): a lasting trait for an investigator.

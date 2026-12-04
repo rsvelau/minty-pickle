@@ -32,6 +32,7 @@ import { nightTurn, crateAt, takeFromCrate } from './carePackage.js';
 import { travelOptions, afterTravel, isTravelEnd, hide, comeOut, board_ as boardTruck, leftTruck, truckDue, driveOptions, driveStep, wreckTruck, TRUCK_DRIVE } from './travel.js';
 import { refreshThreat, onPlayerEnters, setupVictims } from './monsterTurn.js';
 import { setupMystery, evidenceObol, revealEvidence, attackObol, nameMonster, revealMonster } from './mystery.js';
+import { syncRescues, passSurvivor } from './rescue.js';
 import { setupDecks, dealPlayDeck, dealEventDeck, drawEquipment, drawCard, eventCard, isMindset } from './decks.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
@@ -380,7 +381,7 @@ function scout(state, action, events) {
 // equipment and Obolcraft.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -593,6 +594,18 @@ function applyActionNow(state, board, action) {
       }
       state.phase = 'moving';
       advance(state, board, events);
+      break;
+    }
+    case 'passSurvivor': {
+      // Hand a survivor in tow to a teammate on your space (rescue.js). Free, any time on your turn between moves.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      const err = passSurvivor(state, pl, action.survivor, action.to | 0);
+      if (err) return fail(err);
+      const r = state.rescues.find((x) => x.id === action.survivor);
+      log(state, `${who(state)} hands ${r.name} over to ${state.players[action.to | 0].name}.`);
+      events.push({ type: 'rescues' });
+      restop(state, board, events);
       break;
     }
     case 'give': {
@@ -999,6 +1012,7 @@ const eventCtx = () => ({
   investigateAgain: (state, board, cell, events) => investigate(state, board, cell, events, { again: true }),
   drawEvent: (state, board, cell, events) => drawEventCard(state, board, curPlayer(state), cell, events),
   drawEquipment: (state, pl, from) => drawEquipment(state, pl, from),
+  unlocked: (state, board) => unlockedFn(state, board),
 });
 const who = (state) => curPlayer(state)?.name ?? '';
 const label = (board, i) => { const { x, y } = board.grid.coords(i); return cellLabel(x, y); };
@@ -1278,6 +1292,8 @@ function drawEventCard(state, board, pl, i, events) {
 
 // Decide the next step: move on, ask, or finish.
 function advance(state, board, events) {
+  // Survivors in tow keep up with their escort, and run for the van once it's near (rescue.js).
+  if (state.rescues?.length) syncRescues(state, board, { log }, events, unlockedFn(state, board));
   for (;;) {
     if (curPlayer(state).dead) {
       state.ask = null;

@@ -142,7 +142,7 @@ function play(monster, players, seed) {
   if (TRACE) console.log(state.fullLog.join('\n') + `\n=== END ${state.won ? 'win' : state.phase === 'over' ? 'loss' : 'undecided'} players=${state.players.length} round=${state.round} lair=${state.mystery?.spawnCell}`);
   const won = !!state.won;
   // EVENTS_OUT=file: one line a game, the Event cards drawn (for weighing them: bot.js EVENT_RISK).
-  if (process.env.EVENTS_OUT) appendFileSync(process.env.EVENTS_OUT, JSON.stringify({ monster, won: won || state.players.some((p) => p.escaped), rounds: state.round, events: state.decks?.eventDiscard ?? [] }) + '\n');
+  if (process.env.EVENTS_OUT) appendFileSync(process.env.EVENTS_OUT, JSON.stringify({ monster, won: won || state.players.some((p) => p.escaped), rounds: state.round, events: state.decks?.eventDiscard ?? [], rescues: (state.rescues ?? []).map((r) => r.status), tally: state.survivors ?? null }) + '\n');
   const escaped = state.players.filter((p) => p.escaped).length;
   // Damage that got through, by skill ("Hunting Rifle: Sniper Shots"), from the log.
   const skillDmg = {}, skillUses = {};
