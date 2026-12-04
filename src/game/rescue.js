@@ -11,13 +11,15 @@
 //   - Any hit that gets through the escort's defense (an injury, Death's Door or death) kills everyone they have in
 //     tow: a Die. So does the escort's death. (A blocked hit doesn't.) An escort who escapes takes them along: a Live.
 //   - A survivor brought to safety joins the roster as a new investigator, but only if the team wins (profile.js:
-//     a loss earns no one). Their name and look are fixed when they turn up; their grades come from the hunt's stars.
+//     a loss earns no one), as they were dealt when met (meetSurvivor). The finder's Sleuthing (B and up) reads them.
 // Kept in the state:
-//   rescues   [{ id, card, name, model, template, seed, status, seat, cell }]
-//             status: 'following' (in tow; seat = the escort) | 'left' (left to die, at cell) | 'safe' | 'dead'
+//   rescues   [{ id, card, name, model, template, character, known, readBy, status, seat, cell }]
+//             character: the full investigator (hidden from players: mystery.js publicState); known: what was read
+//             status: 'met' (the card's choice is open) | 'following' (in tow; seat = the escort) | 'left' (left to die, at cell) | 'safe' | 'dead'
 //   survivors { live, die }: the tally the other cards read (Police Patrol, Grateful Townsfolk...)
 import { generateSurvivor } from './cards/survivors.js';
 import { canSee } from './sight.js';
+import { STATS, bestStats } from './cards/characters.js';
 
 export const SAFE_RUN = 5;   // walking spaces from the van's front within which a survivor breaks away and runs
 
@@ -29,19 +31,64 @@ export function tallySurvivor(state, outcome, ctx, events) {
   ctx?.log?.(state, `(Survivors: ${state.survivors.live} lived, ${state.survivors.die} died.)`);
 }
 
-// A new survivor from a card at `cell`: who they are (a name and a look, fixed for good).
-function newSurvivor(state, card, cell, ctx) {
+// --- Meeting a survivor: who they are, and what the finder's Sleuthing reads (designer, 2026-12-04) ----------------
+// A survivor is dealt in full the moment the card is drawn (status 'met' while the choice is open): a name, a look and
+// grades. Their stars are rolled then, NOT the hunt's: the hunt's stars would tell the team how hard the hidden monster
+// is. SURVIVOR_STARS: the odds of each (1★ D+, 2★ C+, 3★ B+: cards/survivors.js).
+export const SURVIVOR_STARS = [[1, 50], [2, 35], [3, 15]];
+// What the finder's Sleuthing reads of them, kept for the whole team (nothing is private), fixed at that first meeting:
+//   B   their overall rating (no details)
+//   A   + their two best stats, with grades
+//   S   + every stat's grade
+//   SS  + their quirks and synergies (not designed into the game yet: shown as none)
+// Below B: nothing but their name.
+export const SURVIVOR_READ = { B: 1, A: 2, S: 3, SS: 4 };
+const STAT_IDS = STATS.map((st) => st.id);
+function rollStars(state, ctx) {
+  let r = ctx.randInt(state, SURVIVOR_STARS.reduce((t, [, w]) => t + w, 0));
+  for (const [stars, w] of SURVIVOR_STARS) if ((r -= w) < 0) return stars;
+  return 1;
+}
+// What a reading of `depth` shows of character `c`.
+export function readSurvivor(c, depth) {
+  if (!depth) return null;
+  const out = { rating: c.rating };
+  if (depth >= 2) out.best = bestStats(c).slice(0, 2).map((st) => ({ id: st.id, grade: c.stats[st.id] }));
+  if (depth >= 3) out.stats = Object.fromEntries(STAT_IDS.map((id) => [id, c.stats[id]]));
+  if (depth >= 4) { out.quirks = c.quirks ?? []; out.synergies = c.synergies ?? []; }
+  return out;
+}
+// The reading in words (the log, the choice card, the Skills sheet).
+export function readText(r) {
+  const k = r.known;
+  if (!k) return 'Your Sleuthing (below B) reads nothing more about them.';
+  const label = (id) => STATS.find((st) => st.id === id)?.label ?? id;
+  const parts = [`overall ${k.rating}`];
+  if (k.stats) parts.push(STAT_IDS.map((id) => `${label(id)} ${k.stats[id]}`).join(', '));
+  else if (k.best) parts.push(`best at ${k.best.map((b) => `${label(b.id)} ${b.grade}`).join(' and ')}`);
+  if (k.quirks) parts.push(`quirks: ${k.quirks.length ? k.quirks.join(', ') : 'none'}`, `synergies: ${k.synergies.length ? k.synergies.join(', ') : 'none'}`);
+  return parts.join('; ');
+}
+// The card is drawn: deal the survivor (status 'met'), read them with the finder's Sleuthing.
+export function meetSurvivor(state, pl, card, cell, ctx, events, grade) {
   const seed = ctx.randInt(state, 2 ** 30) + 1;
-  const c = generateSurvivor(seed, 1);
+  const c = generateSurvivor(seed, rollStars(state, ctx));
   state.rescues ??= [];
-  const r = { id: `sv${state.rescues.length + 1}`, card, name: c.name, short: c.short, model: c.model, template: c.template, seed, status: 'left', seat: null, cell };
+  const r = { id: `sv${state.rescues.length + 1}`, card, name: c.name, short: c.short, model: c.model, template: c.template,
+    character: { ...c, survivor: { ...c.survivor, rescued: card } }, status: 'met', seat: null, cell };
+  r.known = readSurvivor(c, SURVIVOR_READ[grade] ?? 0);
+  if (r.known) r.readBy = pl.name;
   state.rescues.push(r);
+  ctx.log(state, `${pl.name} finds ${r.name}.${r.known ? ` ${pl.name}'s Sleuthing reads them: ${readText(r)}.` : ''}`);
+  events?.push({ type: 'rescues' });
   return r;
 }
+const met = (state) => (state.rescues ?? []).findLast((x) => x.status === 'met');
 
 // Live: the cost is paid; they follow `pl`.
 export function rescue(state, board, pl, card, cell, ctx, events, unlocked) {
-  const r = newSurvivor(state, card, cell, ctx);
+  const r = met(state);
+  if (!r) return null;
   Object.assign(r, { status: 'following', seat: pl.seat, cell: pl.pos });
   ctx.log(state, `${r.name} gets up and follows ${pl.name}. Get them to the van: a hit that gets through ${pl.name}'s defense kills them.`);
   events.push({ type: 'rescues' });
@@ -50,7 +97,9 @@ export function rescue(state, board, pl, card, cell, ctx, events, unlocked) {
 }
 // Die: left where they were found. A Die at once.
 export function abandon(state, card, cell, ctx, events) {
-  const r = newSurvivor(state, card, cell, ctx);
+  const r = met(state);
+  if (!r) return null;
+  r.status = 'left';
   ctx.log(state, `${r.name} is left behind.`);
   tallySurvivor(state, 'die', ctx, events);
   events.push({ type: 'rescues' });
@@ -123,11 +172,9 @@ export function monsterFeeds(state, board, monster, name, ctx, events, range) {
 }
 
 // --- after the game (profile.js) ------------------------------------------------------------------------------
-// The investigators a won game's rescues bring to the roster: on their own look and name, graded by the hunt's stars.
+// The investigators a won game's rescues bring to the roster: exactly as they were met.
 export function rescuedCharacters(state, stars) {
   if (!state?.won) return [];
-  return (state.rescues ?? []).filter((r) => r.status === 'safe').map((r) => {
-    const c = generateSurvivor(r.seed, stars, { template: r.template });
-    return { ...c, name: r.name, short: r.short, survivor: { ...c.survivor, rescued: r.card } };
-  });
+  void stars;   // (their grades were dealt when they were met: SURVIVOR_STARS)
+  return (state.rescues ?? []).filter((r) => r.status === 'safe' && r.character).map((r) => structuredClone(r.character));
 }

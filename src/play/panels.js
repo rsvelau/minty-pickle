@@ -1,6 +1,7 @@
 // The play demo's panels: evidence and cards, Casebook and Field Guide,
 // injuries and the monster's intent, Obolcraft and the inventory.
 
+import { readText } from '../game/rescue.js';
 import { cellLabel } from '../core/state.js';
 import { OBOLS, monsterDef, obolCounts, OBOL_TYPES, INVENTORY_TABS } from './play.js';
 import { evidenceLabel, ATTACK_TYPES, LAIRS, OBSERVATIONS } from '../game/cards/evidence.js';
@@ -819,7 +820,7 @@ function towHTML(pl) {
   const mates = can ? s.players.filter((p) => p !== pl && !p.dead && !p.escaped && p.pos === pl.pos) : [];
   return `<details class="hand-over" open><summary>Survivors with ${esc(pl.name)}</summary>` +
     `<p class="ho-note">Get them within ${5} spaces of the van, in sight of it, and they run for it. A hit that gets through ${esc(pl.name)}’s defense kills them.</p>` +
-    tow.map((r) => `<div class="ho-row"><span>${esc(r.name)}</span>${mates.map((m) =>
+    tow.map((r) => `<div class="ho-row"><span>${esc(r.name)}${r.known ? `<small class="ho-note"> · ${esc(readText(r))}</small>` : ''}</span>${mates.map((m) =>
       `<button type="button" data-pass='${JSON.stringify({ survivor: r.id, to: m.seat })}'>→ <span class="chip" style="background:${m.colour}"></span>${esc(m.name)}</button>`).join('')}</div>`).join('') +
     `</details>`;
 }
@@ -1370,6 +1371,10 @@ export function renderEventChoice() {
   $('#evKind').textContent = `${EVENT_CATEGORIES[card.category]?.label ?? 'Event'} · ${pl.name} chooses`;
   $('#evTitle').textContent = card.name;
   $('#evText').textContent = play.midnight() && card.afterMidnight ? `After midnight: ${card.afterMidnight}` : card.text;
+  // A survivor: who they are, and what the finder's Sleuthing read of them (game/rescue.js).
+  const sv = (st.rescues ?? []).findLast((r) => r.status === 'met');
+  $('#evText').style.whiteSpace = 'pre-line';
+  if (sv) $('#evText').textContent += `\n\n${sv.name}: ${sv.known ? readText(sv) : 'you can’t tell much about them (Sleuthing B reads more).'}`;
   const opts = choicesFor(pe.id, st, pl) ?? [];
   const host = $('#evActions');
   host.innerHTML = opts.map((o) => `<button type="button" data-ev="${o.value}" ${o.ok ? '' : 'disabled title="You can’t pay for this"'}>${esc(o.label)}</button>`).join('');

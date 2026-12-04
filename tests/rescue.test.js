@@ -105,7 +105,7 @@ test('a survivor can be handed to a teammate on the same space', () => {
   assert.equal(r.seat, 1);
 });
 
-test('the rescued join the roster after a win only; their name stays, their grades follow the stars', () => {
+test('the rescued join the roster after a win only, as they were met', () => {
   const s = setup();
   s.draw('insane-survivor');
   s.act({ type: 'event', choice: 'live' });
@@ -114,7 +114,7 @@ test('the rescued join the roster after a win only; their name stays, their grad
   assert.deepEqual(rescuedCharacters({ ...s.state, won: false }, 2), []);
   const [c] = rescuedCharacters({ ...s.state, won: true }, 2);
   assert.equal(c.name, r.name);
-  assert.equal(c.survivor.stars, 2);
+  assert.deepEqual(c.stats, r.character.stats, 'as they were dealt when met');
   assert.equal(c.survivor.rescued, 'insane-survivor');
   // Through the profile: the hunt's survivor first, then the rescued one.
   const prof = newProfile('t');
@@ -125,4 +125,29 @@ test('the rescued join the roster after a win only; their name stays, their grad
   assert.equal(prof.pending?.survivor?.name, r.name);
   assert.ok(takeSurvivor(prof).ok);
   assert.ok(prof.roster.characters.some((x) => x.name === r.name));
+});
+
+// Sleuthing (designer, 2026-12-04): B reads a survivor's overall rank; A adds their two best stats; S every stat;
+// SS quirks and synergies too. Below B, nothing. The full character stays hidden from the players.
+test('Sleuthing reads a survivor on first meeting: more detail from B up; the rest stays hidden', async () => {
+  const { publicState } = await import('../src/game/mystery.js');
+  const seen = {};
+  for (const grade of ['C', 'B', 'A', 'S', 'SS']) {
+    const s = setup();
+    s.state.characters = { tester: { id: 'tester', name: 'T', stats: { sleuthing: grade } } };
+    s.state.players[0].character = 'tester';
+    s.draw('insane-survivor');
+    const r = s.state.rescues[0];
+    assert.equal(r.status, 'met');
+    seen[grade] = r.known;
+    const pub = publicState(s.state).rescues[0];
+    assert.equal(pub.character, undefined, 'the full character is hidden');
+    assert.deepEqual(pub.known, r.known);
+  }
+  assert.equal(seen.C, null);
+  assert.deepEqual(Object.keys(seen.B), ['rating']);
+  assert.deepEqual(Object.keys(seen.A), ['rating', 'best']);
+  assert.equal(seen.A.best.length, 2);
+  assert.deepEqual(Object.keys(seen.S), ['rating', 'best', 'stats']);
+  assert.deepEqual(Object.keys(seen.SS), ['rating', 'best', 'stats', 'quirks', 'synergies']);
 });

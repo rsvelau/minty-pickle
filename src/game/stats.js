@@ -56,6 +56,12 @@ export function evidenceSkill(state, pl) {
   return { random: g === 'E', ruleOut: g === 'SS' ? 2 : g === 'S' ? 1 : 0 };
 }
 
+// Sleuthing: what a first meeting reads of a survivor (rescue.js SURVIVOR_READ).
+export const SURVIVOR_READ_TEXT = {
+  B: 'Survivors: reads their overall rank', A: 'Survivors: reads their rank and two best stats',
+  S: 'Survivors: reads their rank and every stat', SS: 'Survivors: reads everything, quirks and synergies too',
+};
+
 // The mat's lines at a character's grades (the interface prints these: Team strip, character viewer).
 export function matRules(character) {
   const g = (id) => character?.stats?.[id] ?? 'B';
@@ -68,6 +74,7 @@ export function matRules(character) {
       SIGHT_RANGE[sl] ? `Sight: ${SIGHT_RANGE[sl]} spaces` : 'Sight: as far as the board goes',
       draw ? `Investigate: draw ${draw.draw}, keep ${draw.keep}${draw.peek ? ', seeing the Event and Equipment cards first' : ''}` : null,
       sl === 'E' ? 'Evidence: turned at random' : sl === 'S' ? 'Evidence: rules out 1 more suspect' : sl === 'SS' ? 'Evidence: rules out 2 more suspects' : null,
+      SURVIVOR_READ_TEXT[sl] ?? null,
     ].filter(Boolean).join(' · '),
     engineering: (() => {
       const r = ENG_RANGE[g('engineering')] ?? 0, p = ENG_POTENCY[g('engineering')] ?? 0;

@@ -272,8 +272,12 @@ Opportunities and Cursed Objects), the turn pauses until **the drawing character
   **Die** leaves them where they were found (a Die at once); from midnight a monster's pursuit can go for them, and it
   kills any it reaches. Brought to the van, they **join the roster after a win** (none after a loss), with the name
   they had on the night and grades from the hunt's stars, after the hunt's own survivor. The expert bots escort a
-  survivor to the van when it's within 20 spaces, and don't search on the way. Proposals for more cards:
-  docs/SURVIVOR_CARDS.md.
+  survivor to the van when it's within 20 spaces, and don't search on the way. A survivor is dealt in full when met
+  (stars rolled then, 1★ 50% / 2★ 35% / 3★ 15%, not the hunt's: those would hint at the hidden monster), and **the
+  finder's Sleuthing reads them** for the whole team, fixed at that first meeting: **B** their overall rank, **A** +
+  their two best stats, **S** + every stat, **SS** + quirks and synergies (none exist yet); below B, only their name.
+  Shown on the choice card, in the log and on the Skills sheet; the rest stays hidden (publicState). Proposals for
+  more cards: docs/SURVIVOR_CARDS.md.
 - **The survivors' tally feeds other cards** (designer, 2026-12-04): **Police Patrol** advances the clock ⏳, or ⏳⏳ once any
   survivor has died; **Grateful Townsfolk** gives an Obol per survivor who Lived (up to 3); **Survivor's Guilt** is
   a Mental hit plus one more per survivor who Died (up to 3 more); **Survivor's Testimony** reveals Evidence if any

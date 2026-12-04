@@ -30,7 +30,7 @@ import { exhaust } from './monsterTurn.js';
 import { cellRange } from './cards/injuries.js';
 import { blockDoor } from './doors.js';
 import { farEndCells, placeLink, placeHidingSpot, hide, placeTruck } from './travel.js';
-import { rescue, abandon } from './rescue.js';
+import { rescue, abandon, meetSurvivor } from './rescue.js';
 
 export const PORTRAIT_CURSE = 'portrait-curse'; // shuffled in by Haunted Portrait
 
@@ -128,6 +128,8 @@ export function resolveEvent(state, board, id, cell, ctx, events) {
   }
   if (id === 'decrepit-truck') { placeTruck(state, board, pl, ctx, events); return; }
   if (id === 'hiding-spot') placeHidingSpot(state, board, cell, ctx, events);
+  // A survivor: met (and read by the finder's Sleuthing) before the choice (rescue.js).
+  if (SURVIVOR_CARDS.has(id)) meetSurvivor(state, pl, id, cell, ctx, events, ctx.sleuthing?.(state, pl));
   if (choicesFor(id, state, pl)) {
     state.pendingEvent = { id, seat: state.cur, cell };
     return;

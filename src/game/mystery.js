@@ -112,6 +112,8 @@ export function publicState(state) {
     }
   }
   delete s.illusions;
+  // Survivors (rescue.js): only what the finder's Sleuthing read of them, not the whole character.
+  for (const r of s.rescues ?? []) delete r.character;
   // The play deck's make-up leans to the monster's weaknesses (decks.js dealPlayDeck): only its size is public.
   if (s.decks?.equipment) s.decks.equipment = s.decks.equipment.map(() => null);
   for (const mo of s.monsters ?? []) { delete mo.regenPool; delete mo.illusionsLost; }

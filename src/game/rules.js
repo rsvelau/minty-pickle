@@ -1013,6 +1013,7 @@ const eventCtx = () => ({
   drawEvent: (state, board, cell, events) => drawEventCard(state, board, curPlayer(state), cell, events),
   drawEquipment: (state, pl, from) => drawEquipment(state, pl, from),
   unlocked: (state, board) => unlockedFn(state, board),
+  sleuthing: (state, pl) => gradeIn(state, pl, 'sleuthing'),
 });
 const who = (state) => curPlayer(state)?.name ?? '';
 const label = (board, i) => { const { x, y } = board.grid.coords(i); return cellLabel(x, y); };
