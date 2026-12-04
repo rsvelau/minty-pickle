@@ -232,7 +232,7 @@ with the built-in name and prints the Ready to play? report.
 
 All the cards from the card PDF are in the game as data (`src/game/cards/`): **44 Equipment** cards
 (`equipment.js`: each ability's range, damage kind, dice cost, requirement and Reload / 1️⃣ / 🔗 limit, word for word),
-**32 Event** cards in six categories (Event, Decision, Cursed Object, Hazard, Opportunity, Global) and
+**38 Event** cards in six categories (Event, Decision, Cursed Object, Hazard, Opportunity, Global) and
 **6 Mindsets** (`events.js`). `requirements.js` reads the bracketed die requirements ([4+], [12], [11-],
 [1,2], [2-3], [2, 5+], [Any], [2x Target's 🎲]).
 
@@ -260,19 +260,27 @@ Spray. A skill's stat requirement can name two stats (the better counts).
 **The Event play deck** (2026-12-04): like Equipment, a game deals its Event deck rather than using the whole pool:
 40 cards (Game settings → Event deck; "Every card" turns it off), **10% Globals, 10% Mindsets, 80% the rest**. Globals
 and Mindsets are kept a small part of the deck, so a share short of cards isn't topped up from another: while the pool
-has 4 Globals, 6 Mindsets and 28 other cards, a game deals 4 + 4 + 28 = 36 (`decks.js dealEventDeck`).
+has 5 Globals, 6 Mindsets and 33 other cards, a game deals 4 + 4 + 32 = 40 (`decks.js dealEventDeck`).
 
 **Events in play** (`src/game/eventPlay.js`). The card pops up; if it needs a choice (Decisions, optional "Can"
 Opportunities and Cursed Objects), the turn pauses until **the drawing character** chooses (alone):
-- **Survivors** (Injured, Huddled, Insane Survivor): Live or Die must be chosen (a Live you can't pay for is
-  greyed out). The team's choices are tallied (Casebook); **Police Patrol** advances the clock ⏳, or ⏳⏳ once
-  any survivor has died.
+- **Survivors** (Injured, Huddled, Insane, Trapped Survivor, Shaken Nurse): Live or Die must be chosen (a Live you
+  can't pay for is greyed out). Trapped Survivor's Live ends your turn for an Equipment card; Shaken Nurse's costs 2
+  Obols and heals everyone within 3 one tier of their worst injury. The team's choices are tallied (Casebook), and
+  **the tally feeds other cards** (designer, 2026-12-04): **Police Patrol** advances the clock ⏳, or ⏳⏳ once any
+  survivor has died; **Grateful Townsfolk** gives an Obol per survivor who Lived (up to 3); **Survivor's Guilt** is
+  a Mental hit plus one more per survivor who Died (up to 3 more); **Survivor's Testimony** reveals Evidence if any
+  survivor Lived; **Town in Panic** (Global) makes Attack Obols hit 1 harder while more have Died than Lived;
+  **Distant Screams'** −2 holds only while no one has Died.
 - **The clock** moves forward or back (Police Patrol, Bumped Shelf's Hide, Enigmatic Hourglass, Message Cypher,
   Wooden Boards); never from midnight on. **Chalk-Scrawled Narrative** reveals all evidence and ends the turn on
   the last turn before midnight.
 - **Hazards** appear on the space where they were found (a token on the board) and affect players and monsters,
   but not the player who found them until they move off: **Sinkhole** (entering costs 5 moves), **Flooded Out**
-  (moves cost double within 1), **Overgrown Brambles** (entering ends your movement), **Flickering Lights**
+  (moves cost double within 1; a monster loses a step per flooded space, unless it floats (Incorporeal, the
+  Banshee); a Wet Trail monster (Ushi-Oni, White Lady) moves 1 space further through it), **Overgrown Brambles**
+  (entering ends your movement; a monster is held up once and tears them apart; Incorporeal drift through; health
+  6, cut down with Fire or a bladed skill: Chop, Slash, Rip, Snip), **Flickering Lights**
   (Physical damage within 4 ignores your lowest defense die), **Consecrated Ash** (eases a player's Spiritual
   injury; stuns Incorporeal and Semi-Corporeal monsters).
 - **Traps** laid by players only affect monsters crossing them: Coil of Razor Wire, Rusty Bear Trap (optional;
@@ -294,6 +302,12 @@ Opportunities and Cursed Objects), the turn pauses until **the drawing character
   Through, Huddled Survivors and Wooden Boards investigate again; Distant Gunshots negates Attack cards and
   Distant Screams avoids attacks for the rest of the turn.
 - 💥 [P]/[M]/[S] on a card is one die of that type, defended as usual.
+- **Steps a monster loses** to a trap or hazard (Razor Wire −5, Sinkhole −4, Flooded Out −1 a space) come off the
+  end of its walk: it stops short (fixed 2026-12-04; before, it skipped spaces mid-path and still arrived).
+- **The expert bots judge Event cards** (bot.js judgeEvent, 2026-12-04) instead of taking every one: Message Cypher
+  only with 5+ rounds to midnight and Evidence still hidden, Chalk only in the last 2 rounds, Tarot and Spirit Board
+  only while Evidence is needed, Haunted Portrait only when hurt, Huddled Survivors' Live only with weapons to spare,
+  and so on.
 - **Mindsets**: Reckless and Mighty double your equipment damage (Mighty: a weapon breaks after one use);
   Reckless can't slot defense; Rushed doubles movement and counts defense dice at most 3; Meticulous can
   investigate a spot twice and counts movement dice at most 4; Protective lends your defense to a teammate in
