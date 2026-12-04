@@ -1056,3 +1056,20 @@ Reading it: once the bots judge the cards, the old worst cards (Message Cypher, 
 Hourglass) are all within noise: they were bot misuse, not bad cards. **Lightning Storm** (−18) is the one card still
 clearly costly: damage with no upside. **Strong Winds** (+8) is the most helpful. The new survivor cards all sit in
 the noise band. Win rates rose 2-7 points at every grade: B teams now win 89.5% (the goal is to challenge D-B).
+
+## Survivors in the night (2026-12-04)
+The Survivor cards became escort missions (rescue.js). All grades D-S, 4 players, expert bots, **10 games a monster**
+(the designer's 10% protocol: 150 games a grade, about ±4 points by chance on each total). Before = the 100-a-monster run
+just above (survivor cards as plain Live/Die choices). 0 anomalies.
+
+| Grade | Win now | Win before | Avg rounds | Survivors met | Safe | Died in tow | Left behind | Still in tow at the end |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| D | 24.0% | 31.4% | 25.2 | 102 | 64 (63%) | 13 | 24 | 1 |
+| C | 54.7% | 59.7% | 22.3 | 125 | 52 (42%) | 29 | 35 | 9 |
+| B | 90.7% | 89.5% | 17.5 | 142 | 62 (44%) | 34 | 42 | 4 |
+| A | 96.7% | 95.0% | 16.2 | 153 | 109 (71%) | 23 | 18 | 3 |
+| S | 97.3% | 97.2% | 16.6 | 156 | 101 (65%) | 19 | 26 | 10 |
+
+Pace: 19.6 rounds a game on average against 19.7 before: no measurable slowdown (the bots escort only within 20 spaces of
+the van). About one survivor turns up a game; the bots bring roughly half of them home. D and C teams lost 5-7 points,
+at the edge of what 150 games can show; B-S unchanged.
