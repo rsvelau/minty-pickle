@@ -26,7 +26,7 @@ const strip = (h) => h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 
 test('printed (no holder): the number and one badge per badge', () => {
   const html = skillText(ab('hunting-rifle', 'Sniper Shots'));
-  assert.equal(strip(html), 'Deal 18 damage. Ignores toughness.');
+  assert.match(strip(html), /^Deal 18 damage. Ignores toughness. The dice it needs depend on your Marksmanship/);
   assert.equal((html.match(/class="stat-badge"/g) ?? []).length, 3);
   assert.match(strip(skillText(ab('baseball-bat', 'Bludgeon'))), /Deal 🎲 damage/);
   assert.match(skillChips(ab('crystal-talisman', 'Bind')), /a 4 and a 6/);

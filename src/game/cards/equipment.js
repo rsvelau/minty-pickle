@@ -84,7 +84,10 @@ export const EQUIPMENT_CARDS = [
     A('mid', null, 'Hip Fire', 3, '11-', 'Deal 8 damage.', HIT(8), 'reload'),
   ] },
   { id: 'hunting-rifle', name: 'Hunting Rifle', abilities: [
-    A('long', null, 'Sniper Shots', 3, '4-', 'Deal 18 damage, ignore toughness.', HIT(18, { ignoreToughness: true }), 'reload'),
+    // (designer, 2026-12-04: the requirement by the shooter's Marksmanship, equipmentPlay.js reqFor: nearly unusable for
+    // a D marksman, as before for an S)
+    { ...A('long', null, 'Sniper Shots', 3, '4-', 'Deal 18 damage, ignore toughness.', HIT(18, { ignoreToughness: true }), 'reload'),
+      reqByGrade: { stat: 'marksmanship', E: '3-', D: '3-', C: '3-', B: '4-', A: '4-', S: '4-', SS: '5-' } },
     A('mid', null, 'Center Shots', 3, '8-', 'Deal 10 damage.', HIT(10), 'reload'),
   ] },
   { id: 'eccentric-crossbow', name: 'Eccentric Crossbow', abilities: [
@@ -103,7 +106,7 @@ export const EQUIPMENT_CARDS = [
     A('close', null, 'Chop', 1, '4+', 'Reduce target’s toughness by 1 this turn, then deal 🎲 damage', HIT('die', { toughDown: 1 })),
   ] },
   { id: 'salt-lick', name: 'Salt Lick', abilities: [
-    A('close', 'salt', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
+    A('close', 'salt', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die', { dmgPlus: 1 })),
     A('self', 'salt', 'Salt Circle', 1, 'Any', 'Prevent Monster from crossing this space for 1 turn.', { salt: true, saltTurns: 1 }, 'breaks'),
   ] },
   { id: 'improvised-spear', name: 'Improvised Spear', abilities: [
@@ -228,14 +231,16 @@ export const EQUIPMENT_CARDS = [
   // at once. Its dice: each 4+ (was 3+). (A fuel tank of 3 Rips, then Refuel and Pull-start, was tried and reverted:
   // three Rips in a row made it stronger.)
   { id: 'chainsaw', name: 'Leaky Old Chainsaw', abilities: [
-    { ...A('close', null, 'Rip', 3, '4+, 4+, 4+', 'Deal the dice total.', HIT('sum'), 'reload'), reloadName: 'Pull-start', reloadReq: '6' },
+    // (designer, 2026-12-04: the total − 2; it out-damaged everything but the Sniper Shots)
+    { ...A('close', null, 'Rip', 3, '4+, 4+, 4+', 'Deal the dice total − 2.', HIT('sum', { dmgPlus: -2 }), 'reload'), reloadName: 'Pull-start', reloadReq: '6' },
   ] },
   // Harpoon Gun (fishing dock): pulls the monster toward you (equipmentPlay.js pullMonster). Only a monster that
   // walks through doorways can be pulled (not Incorporeal, not the outdoors-only Barghest), and never one whose
   // own rules pin it in place: the Adze's Nest, a perched Banshee (Silver brings her down), a monster held fast.
   { id: 'harpoon-gun', name: 'Harpoon Gun', abilities: [
     // (designer, 2026-12-03, later: Long range, was Mid)
-    A('long', 'iron', 'Reel In', 2, '5-', 'Deal 4 damage and pull the monster up to 2 spaces toward you.', HIT(4, { pull: 2 }), 'reload'),
+    // (designer, 2026-12-04: 5, was 4)
+    A('long', 'iron', 'Reel In', 2, '5-', 'Deal 5 damage and pull the monster up to 2 spaces toward you.', HIT(5, { pull: 2 }), 'reload'),
   ] },
   // Legendary (designer, 2026-12-03): a unique name, one or two mundane skills, and one unique skill that needs a
   // minimum grade in its stat to use at all (`minGrade`: { stat, grade }; no character / stats off counts as B).
@@ -304,7 +309,7 @@ export const EQUIPMENT_CARDS = [
   ] },
   // Rare Engineering (designer, 2026-12-03). The Rebar Spear-Gun: Shoot; Pin It, a Blueprint.
   { id: 'rebar-spear-gun', name: 'Rebar Spear-Gun', rarity: 'rare', abilities: [
-    A('mid', 'iron', 'Shoot', 2, 'counterweight', 'Deal 6 damage.', HIT(6)),
+    A('mid', 'iron', 'Shoot', 2, 'counterweight', 'Deal 7 damage.', HIT(7)),   // (designer, 2026-12-04: 7, was 6)
     { ...A('mid', 'iron', 'Pin It', 0, null, 'Deal 6 damage; it can’t move on its next turn.', HIT(6, { pin: 1 })), blueprint: ['1-2', '3-4', '5-6'] },
   ] },
   // The Homemade Spring Snare: a Blueprint trap that stays in your hand; Release drops the monster for 4.
@@ -348,14 +353,14 @@ export const EQUIPMENT_CARDS = [
     A('close', 'silver', 'Pierce', 1, '2-3', 'Deal 5 damage', HIT(5)),
   ] },
   { id: 'silver-tipped-cane', name: 'Silver-Tipped Cane', abilities: [
-    A('close', 'silver', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
+    A('close', 'silver', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die', { dmgPlus: 1 })),
     A('self', null, 'Brace', 1, '4+', 'Immune to being moved this turn', { brace: true }),
   ] },
   { id: 'silver-bullets', name: 'Box of Silver Bullets', rarity: 'uncommon', abilities: [
     A('mid', 'silver', 'Silver Round', 2, '6-', 'Deal 7 damage.', HIT(7), 'reload'),
   ] },
   { id: 'cavalry-sabre', name: 'Antique Cavalry Sabre', rarity: 'rare', abilities: [
-    A('close', 'silver', 'Slash', 1, '4+', 'Reduce target’s toughness by 1 this turn, then deal 🎲 damage', HIT('die', { toughDown: 1 })),
+    A('close', 'silver', 'Slash', 1, '4+', 'Reduce target’s toughness by 2 this turn, then deal 🎲 damage', HIT('die', { toughDown: 2 })),   // (designer, 2026-12-04: −2, was −1)
     A('close', 'silver', 'Riposte', 2, '2, 5+', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true }),
   ] },
   { id: 'silver-hand-mirror', name: 'Silver Hand Mirror', abilities: [
@@ -376,10 +381,10 @@ export const EQUIPMENT_CARDS = [
     A('self', 'salt', 'Salt Circle', 2, 'Any', 'Prevent Monster from crossing this space for 1 turn.', { salt: true, saltTurns: 1 }),
   ] },
   { id: 'salt-slingshot', name: 'Slingshot & Rock Salt', abilities: [
-    A('mid', 'salt', 'Sling', 1, '3-4', 'Deal 4 damage.', HIT(4)),
+    A('mid', 'salt', 'Sling', 1, '2-4', 'Deal 5 damage.', HIT(5)),   // (designer, 2026-12-04: 5 and [2-4], was 4 and [3-4])
   ] },
   { id: 'salt-crusted-shovel', name: 'Salt-Crusted Shovel', abilities: [
-    A('close', 'salt', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
+    A('close', 'salt', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die', { dmgPlus: 1 })),
   ] },
   { id: 'brine-soaker', name: 'Brine-Filled Super Soaker', rarity: 'uncommon', abilities: [
     A('mid', 'salt', 'Brine Jet', 2, '6-', 'Deal 4 damage, ignore toughness.', HIT(4, { ignoreToughness: true }), 'reload'),
@@ -410,7 +415,7 @@ export const EQUIPMENT_CARDS = [
     A('self', null, 'Barrier', 1, '1', 'Gain 6 additional defense this turn', { target: 'self', bonusDefense: { type: null, v: 6 } }),
   ] },
   { id: 'rune-staff', name: 'Rune-Carved Walking Staff', abilities: [
-    A('close', 'crystal', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
+    A('close', 'crystal', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die', { dmgPlus: 1 })),
   ] },
   { id: 'spell-jar', name: 'Corked Spell Jar', abilities: [
     A('mid', 'crystal', 'Uncork', 1, 'Any', 'Reduce monster movement by 4 this turn', { target: 'monster', moveDown: 4 }, 'breaks'),
@@ -427,7 +432,7 @@ export const EQUIPMENT_CARDS = [
     A('mid', 'holy', 'Relic', 2, 'pair', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true }),
   ] },
   { id: 'gravediggers-shovel', name: 'Gravedigger’s Shovel', abilities: [
-    A('close', 'holy', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
+    A('close', 'holy', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die', { dmgPlus: 1 })),
   ] },
   // Fire.
   { id: 'hairspray-lighter', name: 'Hairspray & Lighter', abilities: [
@@ -596,6 +601,11 @@ export const STAT_OF = {
   Draw: ST('marksmanship', 1, 'dmg'),
 };
 for (const c of EQUIPMENT_CARDS) for (const a of c.abilities) if (STAT_OF[a.name]) a.stat = STAT_OF[a.name];
+// Offensive spells (designer, 2026-12-04): the Arcane skills that deal damage (Eldritch Bolt, Rowan Bolt, Stick a Pin,
+// Petrify). Below Arcane B they can backfire (equipmentPlay.js backfire): a die is rolled; on BACKFIRE[grade] or less the
+// spell fizzles and the caster takes a Physical injury.
+export const BACKFIRE = { E: 3, D: 2, C: 1 };
+for (const c of EQUIPMENT_CARDS) for (const a of c.abilities) if (a.stat?.id === 'arcane' && a.fx?.dmg !== undefined) a.spell = true;
 
 // The cards' words (docs/STATS_AND_CARDS_SPEC.md §5c): plain sentences starting with what happens. {N} is the
 // skill's badged number, filled in by the interface (printed with its stat badges, or the holder's final
@@ -632,7 +642,7 @@ export const SKILL_TEXT = {
   'Nail Shut': 'Nail a door next to you shut, with {N} health. Nobody, monsters included, can get through until it’s breached. The door takes this card’s element.',
   'Controlled Shots': 'Deal {N} damage.',
   'Hip Fire': 'Deal {N} damage.',
-  'Sniper Shots': 'Deal {N} damage. Ignores toughness.',
+  'Sniper Shots': 'Deal {N} damage. Ignores toughness. The dice it needs depend on your Marksmanship: a total of 3 or less below B, 4 or less at B to S, 5 or less at SS.',
   'Center Shots': 'Deal {N} damage.',
   'Piercing Tip': 'Deal {N} damage. Ignores toughness.',
   'Flighted Bolt': 'Deal {N} damage.',
@@ -679,14 +689,14 @@ export const SKILL_TEXT = {
   Spray: 'Blind it: its next attack rolls a 1.',
   Sear: 'Deal {N} damage, ignoring toughness.',
   Swing: 'Deal {N} damage, plus 1. If you swing a 1 or a 2, it snaps.',
-  'Stick a Pin': 'Deal {N} damage, ignoring toughness, wherever the monster is on the map.',
+  'Stick a Pin': 'Deal {N} damage, ignoring toughness, wherever the monster is on the map. A spell: it can backfire below Arcane B.',
   Decade: 'A Rite: deal {N} damage (the pair’s face, doubled).',
   Sprinkle: 'A Rite: deal {N} damage, ignoring toughness. A monster weak to Holy takes two weakness hits. A Demon also loses 2 toughness this turn.',
   Incense: 'A Rite: deal {N} damage, plus 1 (the pair’s face + 1), to every monster within Close, clones included. A Demon in the smoke loses 4 movement this turn.',
   Fix: 'A Rite: the monster can’t move for its next 2 turns and its toughness is 0 until then. A teleport can’t pull it free. A Demon is held for 3 turns. Needs Faith C.',
   'Knock Knock': 'Deal {N} damage, plus 2 for every injury tier you have (all tracks). At Death’s Door it ignores toughness.',
-  Rip: 'Deal {N} damage. Then it stalls: Pull-start it with one die showing 6 (it’s ready at once).',
-  Slash: 'The monster’s toughness drops by 1 this turn. Then deal {N} damage.',
+  Rip: 'Deal {N} damage (the dice total), minus 2. Then it stalls: Pull-start it with one die showing 6 (it’s ready at once).',
+  Slash: 'The monster’s toughness drops by 2 this turn. Then deal {N} damage.',
   Riposte: 'Halve the monster’s attack damage this turn, rounding down.',
   'Silver Round': 'Deal {N} damage.',
   Reflection: 'Blind it: its next attack rolls a 1.',
@@ -695,11 +705,11 @@ export const SKILL_TEXT = {
   'Pinch of Salt': 'Blind it: its next attack rolls a 1.',
   Sling: 'Deal {N} damage.',
   'Brine Jet': 'Deal {N} damage. Ignores toughness.',
-  Petrify: 'The monster can’t move this turn. Deal {N} damage. Ignores toughness.',
+  Petrify: 'The monster can’t move this turn. Deal {N} damage. Ignores toughness. A spell: it can backfire below Arcane B.',
   Hex: 'Its next attack rolls one die fewer.',
   'The Tower': 'Blind it: its next attack rolls a 1.',
   'The Star': 'Turn this die into a 6 and add it to your Mental defense this turn.',
-  'Eldritch Bolt': 'Deal {N} damage. Ignores toughness.',
+  'Eldritch Bolt': 'Deal {N} damage. Ignores toughness. A spell: it can backfire below Arcane B.',
   Uncork: 'The monster moves {N} fewer spaces this turn.',
   Splash: 'Deal {N} damage.',
   Vigil: 'Turn this die into a 6 and add it to your Spiritual defense this turn.',
@@ -712,7 +722,7 @@ export const SKILL_TEXT = {
   Thrust: 'Deal {N} damage.',
   'Cast Down': 'A Rite: deal {N} damage (the pair’s face, doubled). A Demon can’t teleport this turn. Needs Faith C.',
   'Smite the Serpent': 'For the rest of the round, every attack on the monster deals 2 more; against a Demon, double. Needs Faith A.',
-  'Rowan Bolt': 'Deal {N} damage. Ignores toughness. Needs Arcane D.',
+  'Rowan Bolt': 'Deal {N} damage. Ignores toughness. Needs Arcane D. A spell: it can backfire below Arcane B.',
   'Light the Fingers': 'Through the monster’s next turn it can’t come for you or strike you up close (Area and Global attacks still can). You can still move. Needs Arcane C.',
   'Word of Unmaking': 'Until the end of the next round, every attack on the monster, by anyone, ignores its toughness. Needs Arcane A.',
   Smash: 'Deal {N} damage (the dice total), minus 2. Then you’re winded: Catch Your Breath with one die, 4 or more.',
@@ -733,6 +743,12 @@ export const CARD_TEXT = {
   'summoning-circle:Draw the Circle': 'Draw it on your space or one next to you. At the start of the next round a revealed Demon is dragged into it and bound for two turns.',
   'necromancers-grimoire:Bind': 'The monster moves {N} fewer spaces this turn. Needs Arcane D.',
   'pyre-keepers-torch:Bludgeon': 'Deal {N} damage, plus 1.',
+  // (designer, 2026-12-04: the plain elemental Bludgeons, the die + 1)
+  'silver-tipped-cane:Bludgeon': 'Deal {N} damage, plus 1.',
+  'salt-crusted-shovel:Bludgeon': 'Deal {N} damage, plus 1.',
+  'salt-lick:Bludgeon': 'Deal {N} damage, plus 1.',
+  'rune-staff:Bludgeon': 'Deal {N} damage, plus 1.',
+  'gravediggers-shovel:Bludgeon': 'Deal {N} damage, plus 1.',
   'quartz-shard:Pierce': 'Deal {N} damage. On a 2 it snaps.',
   'flare-gun:Illuminate': 'Raise two of your other dice to 6.',
   'powerful-flashlight:Illuminate': 'Turn this die into a 6 and use it again.',

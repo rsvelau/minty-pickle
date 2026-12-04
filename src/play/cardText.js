@@ -54,6 +54,8 @@ export function skillChips(a) {
   if (a.obols) chips.push(`<span class="sk-chip cost" title="Costs ${a.obols} Obol${a.obols === 1 ? '' : 's'}, any colour">${a.obols} ◉</span>`);
   else if (a.dice) chips.push(`<span class="sk-chip cost" title="${a.dice} ${a.dice === 1 ? 'die' : 'dice'}">${'🎲'.repeat(a.dice)}</span>`);
   if (a.req && a.dice) chips.push(`<span class="sk-chip req" title="[${esc(a.req)}]">${a.req === 'counterweight' ? 'Counterweight: ' : ''}${esc(requirementWords(a.req, a.dice))}</span>`);
+  if (a.reqByGrade) chips.push(`<span class="sk-chip req" title="By ${esc(STATS.find((x) => x.id === a.reqByGrade.stat)?.label ?? a.reqByGrade.stat)}: ${['E', 'D', 'C', 'B', 'A', 'S', 'SS'].map((g) => `${g} [${a.reqByGrade[g] ?? a.req}]`).join(', ')}">By ${esc(STATS.find((x) => x.id === a.reqByGrade.stat)?.label ?? '')}</span>`);
+  if (a.spell) chips.push('<span class="sk-chip req spell" title="An offensive spell: below Arcane B a die is rolled as you cast; on 1 (C), 1-2 (D) or 1-3 (E) it fizzles and you take a Physical injury">✶ Spell</span>');
   if (a.blueprint) chips.push(`<span class="sk-chip req blueprint" title="Blueprint: lock one die at a time into a slot it fits, over as many turns as it takes; then use it whenever you like. A new injury shakes the parts loose.">Blueprint ${a.blueprint.map((t) => `[${esc(t)}]`).join('')}</span>`);
   if (a.minGrade) {
     const sts = [a.minGrade.stat].flat().map((id) => STATS.find((x) => x.id === id) ?? { id, label: id, icon: '' });

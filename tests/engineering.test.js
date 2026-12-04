@@ -162,11 +162,11 @@ test('Tripwire Alarm: built, set at your feet; a monster trips it and everyone s
   assert.equal(s.pl.tripwire, 3);
 });
 
-test('Rebar Spear-Gun: Shoot deals 6; Pin It (Blueprint [1-2][3-4][5-6]) deals 6 and holds it a turn', () => {
+test('Rebar Spear-Gun: Shoot deals 7; Pin It (Blueprint [1-2][3-4][5-6]) deals 6 and holds it a turn', () => {
   const s = setup([['ushi-oni', 12]], { items: ['rebar-spear-gun'], pool: [6, 1, 2, 4, 5] });   // toughness 5, health 30
   const hp = s.monster.hp;
   assert.ok(s.use(0, 0, [0, 1]).ok);
-  assert.equal(s.monster.hp, hp - (6 - 5));
+  assert.equal(s.monster.hp, hp - (7 - 5));
   s.state.turn++;   // (Shoot was this turn's use; parts don't count)
   for (const d of [2, 3, 4]) { const r = s.use(0, 1, [d]); assert.ok(r.ok, r.error); }
   const hp2 = s.monster.hp;

@@ -18,7 +18,7 @@
 // disabled { abilityName: rounds | true }, and `mods` for this turn:
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
-import { EQUIPMENT_BY_ID } from './cards/equipment.js';
+import { EQUIPMENT_BY_ID, BACKFIRE } from './cards/equipment.js';
 import { STATS, GRADES, statMod, ENG_RANGE, ENG_POTENCY } from './cards/characters.js';
 import { statsOn, characterOf } from './stats.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
@@ -26,8 +26,8 @@ import { shamblerHit } from './shambler.js';
 import { isWeakTo, noteDamage, trickBlocks, isIllusion, dispelIllusion, clearIllusions, realMonsters } from './rakshasa.js';
 import { knownMonster } from './objectives/scripts.js';
 import { checkRequirement } from './cards/requirements.js';
-import { RANGE, cellRange, INJURY_TRACKS } from './cards/injuries.js';
-import { injuries, atDeathsDoor } from './combat.js';
+import { RANGE, cellRange, INJURY_TRACKS, DEATHS_DOOR } from './cards/injuries.js';
+import { injuries, atDeathsDoor, killPlayer } from './combat.js';
 import { doorsAround } from './doors.js';
 import { strikeNow, SWARM_HP, DOOR_HP, pullBlocked, pullMonster, cancelIntent } from './monsterTurn.js';
 
@@ -155,7 +155,18 @@ export function abilityAt(item, k, who = null) {
 // Range (cards/characters.js ENG_RANGE): +n lets n parts go into a slot one face wider; −1 narrows the widest slot.
 export const engRange = (state, pl) => { const ch = characterOf(state, pl); return ch ? ENG_RANGE[ch.stats?.engineering] ?? 0 : 0; };
 // The requirement for this player: at Range +2 a Counterweight takes 6 to 8.
-export const reqFor = (state, pl, a) => (a?.req === 'counterweight' && engRange(state, pl) >= 2 ? 'counterweight 6-8' : a?.req);
+// The requirement for this player: Counterweight widens with Engineering's Range; a skill with `reqByGrade` (the Sniper
+// Shots: Marksmanship) takes its bracket from the holder's grade in that stat (B with stats off).
+export const reqFor = (state, pl, a) => {
+  if (a?.reqByGrade) { const g = statsOn(state) && characterOf(state, pl) ? characterOf(state, pl).stats?.[a.reqByGrade.stat] ?? 'B' : 'B'; return a.reqByGrade[g] ?? a.req; }
+  return a?.req === 'counterweight' && engRange(state, pl) >= 2 ? 'counterweight 6-8' : a?.req;
+};
+// An offensive spell's backfire chance for this player (cards/equipment.js BACKFIRE): the highest die face that backfires, 0 for none.
+export const backfireOn = (state, pl, a) => {
+  if (!a?.spell) return 0;
+  const g = statsOn(state) && characterOf(state, pl) ? characterOf(state, pl).stats?.arcane ?? 'B' : 'B';
+  return BACKFIRE[g] ?? 0;
+};
 export function blueprintSlots(a, range = 0) {
   const slots = a.blueprint.map((t) => { const [lo, hi] = String(t).split('-').map(Number); return { lo, hi: hi ?? lo, label: t }; });
   if (range < 0) {
@@ -373,6 +384,23 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   const who = pl.name;
   const parts = [];
   const kind = a.kind ? DAMAGE_KINDS[a.kind] : null;
+  // An offensive spell below Arcane B (designer, 2026-12-04): a die for backfire. On it, the spell fizzles and the
+  // caster takes a Physical injury (no defense; at Death's Door it kills).
+  const bf = backfireOn(state, pl, a);
+  if (bf) {
+    const roll = ctx.randInt(state, 6) + 1;
+    if (roll <= bf) {
+      monster = null; swarm = null;
+      parts.push(`the spell backfires (rolled ${roll}, backfires on ${bf === 1 ? '1' : `1-${bf}`})`);
+      if (atDeathsDoor(pl)) killPlayer(state, pl, { log: ctx.log, text: `${who}'s ${a.name} backfires. ${who} was at Death's Door` });
+      else {
+        const inj = injuries(pl);
+        inj.P = Math.min(DEATHS_DOOR, inj.P + 1);
+        parts.push(`${who} takes a Physical injury (${INJURY_TRACKS.P.tiers[inj.P - 1].name})`);
+      }
+      events.push({ type: 'backfire', seat: pl.seat, roll });
+    } else parts.push(`the spell holds (rolled ${roll}; backfires on ${bf === 1 ? '1' : `1-${bf}`})`);
+  }
   // Incense (the Swinging Censer): every monster in reach, clones included, not just the one chosen.
   // Jolt (Jumper Cables): into floodwater, it runs through every monster standing in it.
   const struck = fx.sweep && monster

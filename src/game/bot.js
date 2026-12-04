@@ -28,7 +28,7 @@ import { scriptOf, mapSites, knownMonster } from './objectives/scripts.js';
 import { RANGE, cellRange, DEATHS_DOOR } from './cards/injuries.js';
 import { sixToSpend, RITUAL_MIN, memorialCells, wayOutOpen, graveOpen } from './objectives/verbs.js';
 import { matchesEvidence } from './mystery.js';
-import { toughnessOf, targetsFor, discardOptions, scaledFx } from './equipmentPlay.js';
+import { toughnessOf, targetsFor, discardOptions, scaledFx, backfireOn } from './equipmentPlay.js';
 import { characterOf, luckLeft } from './stats.js';
 import { bestStats } from './cards/characters.js';
 import { markerKnown, sightOn } from './sight.js';
@@ -784,7 +784,11 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (!a.kind || had.includes(a.kind)) continue;
         if (had.length >= SPLIT_AT - 1 && !(m.inside ?? []).length) continue;
       }
-      const weak = isWeakTo(state, m, a.kind) ? 4 * (fx.weakHits ?? 1) : 0;
+      // An offensive spell below Arcane B can backfire (equipmentPlay.js backfireOn): worth less, and never at Death's Door.
+      const bfP = backfireOn(state, pl, a) / 6;
+      if (bfP && Object.values(pl.injuries ?? {}).some((v) => v >= DEATHS_DOOR)) continue;
+      if (bfP) through *= 1 - bfP;
+      const weak = isWeakTo(state, m, a.kind) ? 4 * (fx.weakHits ?? 1) * (1 - bfP) : 0;
       // (2026-12-04: Stigmata, Inferno, Pyre and Word of Unmaking had gone unplayed: damage over time and a lowered
       // guard are worth about what they add; Stop the Clock when its next action would strike someone.)
       const firstHits = (previewRoute(state, board, m)[0]?.strikes.length ?? 0) > 0;
@@ -794,7 +798,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         : fx.stopClock ? (firstHits ? 5 : 0)
         : fx.serpent ? (m.hp !== null && m.serpent !== state.round ? (mc.traits.includes('Demon') ? 6 : 3) : 0)
         : fx.toughDown || fx.immobile || fx.halve || fx.blind ? 2 : 0;
-      const score = through + weak + support - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);
+      const score = through + weak + support - bfP * 4 - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);
       if (onlyKills && !(m.hp !== null && through >= m.hp)) continue;
       if (score > 0 && (!best || score > best.score)) best = { score, action };
     }
@@ -858,7 +862,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     let best = null;
     pl.inventory.equipment.forEach((it) => {
       (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).forEach((a, k) => {
-        if ((it.spent ?? []).includes(k) || !a.dice || !a.req || String(a.req).startsWith('2x')) return;
+        if ((it.spent ?? []).includes(k) || !a.dice || !a.req || String(a.req).startsWith('2x') || a.reqByGrade) return;
         const fx = scaledFx(a.fx ?? {}, a, pl, state);
         if (fx.dmg === undefined) return;
         const target = targetsFor(state, board, pl, a).find((t) => t.monster !== undefined);

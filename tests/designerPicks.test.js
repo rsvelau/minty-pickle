@@ -94,3 +94,34 @@ test('Bear Spray: 2 through toughness and Blind; Sledgehammer: the total − 2, 
   assert.equal(s.monster.hp, 13);
   assert.equal(abilityAt(s.pl.inventory.equipment[0], 0).name, 'Catch Your Breath');
 });
+
+test('Sniper Shots: the dice it needs follow Marksmanship (D [3-], B and S [4-], SS [5-])', async () => {
+  const { reqFor } = await import('../src/game/equipmentPlay.js');
+  const a = EQUIPMENT_BY_ID['hunting-rifle'].abilities[0];
+  const at = (g) => reqFor({ config: { stats: true }, characters: { x: { stats: { marksmanship: g } } } }, { character: 'x' }, a);
+  assert.equal(at('D'), '3-');
+  assert.equal(at('B'), '4-');
+  assert.equal(at('S'), '4-');
+  assert.equal(at('SS'), '5-');
+  assert.equal(reqFor({ config: { stats: false } }, {}, a), '4-');
+});
+
+test('offensive spells backfire below Arcane B: the spell fizzles and the caster takes a Physical injury', () => {
+  const card = EQUIPMENT_BY_ID['grimoire'].abilities[0];
+  assert.ok(card.spell);
+  assert.ok(!EQUIPMENT_BY_ID['hunting-rifle'].abilities[0].spell);
+  // Arcane E backfires on 1-3: try seeds until one backfires and one holds.
+  let fizzled = 0, held = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const s = setup('werewolf', { items: ['grimoire'], pool: [1, 6], grades: { arcane: 'E' } });
+    s.state.rng = seed * 7777;
+    const r = s.use(0, 0, [0, 1]);
+    assert.ok(r.ok, r.error);
+    if (s.monster.hp === 20) { fizzled++; assert.equal(s.pl.injuries.P, 1); } else { held++; assert.equal(s.pl.injuries?.P ?? 0, 0); }
+  }
+  assert.ok(fizzled > 0 && held > 0, `${fizzled} / ${held}`);
+  // Arcane B: never.
+  const b = setup('werewolf', { items: ['grimoire'], pool: [1, 6], grades: { arcane: 'B' } });
+  assert.ok(b.use(0, 0, [0, 1]).ok);
+  assert.ok(b.monster.hp < 20);
+});

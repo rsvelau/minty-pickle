@@ -41,7 +41,7 @@ test('Leaky Old Chainsaw: Rip needs three dice of 4 or more, deals the total, th
   const s = setup('werewolf', { items: ['chainsaw'], pool: [3, 5, 6, 6, 5, 6] });
   assert.match(s.use(0, 0, [0, 1, 2]).error, /dice don't meet/);                     // a 3 stalls it
   assert.ok(s.use(0, 0, [1, 2, 3]).ok);
-  assert.equal(s.monster.hp, 20 - (17 - 4));
+  assert.equal(s.monster.hp, 20 - (17 - 2 - 4));   // the total − 2 (2026-12-04)
   const item = s.pl.inventory.equipment[0];
   assert.equal(abilityAt(item, 0).name, 'Pull-start');
   assert.match(s.use(0, 0, [4]).error, /dice don't meet/);                            // a 5 won't start it
@@ -53,7 +53,7 @@ test('Leaky Old Chainsaw: Rip needs three dice of 4 or more, deals the total, th
 test('Harpoon Gun: Reel In hurts and drags the monster up to 2 spaces toward you, stopping beside you', () => {
   const s = setup('werewolf', { items: ['harpoon-gun'], pool: [2, 3, 1, 1], mx: 7 });
   assert.ok(s.use(0, 0, [0, 1]).ok);                                                   // Long: 3 away
-  assert.equal(s.monster.hp, 20);                                                      // 4 − toughness 4
+  assert.equal(s.monster.hp, 19);                                                      // 5 − toughness 4
   assert.equal(s.monster.pos, s.g.index(5, 5));                                        // two steps: now beside you
   s.state.turn++;
   assert.match(s.use(0, 0, [2, 3]).error ?? '', /./, 'beside you: too close for Long');
