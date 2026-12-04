@@ -21,7 +21,8 @@ export function reactionFor(monster, what) {
   return kind ? { kind, text: w.text } : null;
 }
 // Indices of the player's Equipment with a skill of that element.
-export const itemsOfKind = (pl, kind) => pl.inventory.equipment.map((it, i) => (EQUIPMENT_BY_ID[it.id]?.abilities.some((a) => a.kind === kind) ? i : -1)).filter((i) => i >= 0);
+// (Sentimental, quirk: their keepsake card is never offered.)
+export const itemsOfKind = (pl, kind) => pl.inventory.equipment.map((it, i) => (!(it.keepsake && pl.quirks?.includes('sentimental')) && EQUIPMENT_BY_ID[it.id]?.abilities.some((a) => a.kind === kind) ? i : -1)).filter((i) => i >= 0);
 
 // What a hit can change on its player (and the defense teammates lent).
 const FIELDS = ['injuries', 'defenseUsed', 'dead', 'dying', 'tossed', 'lostBlack', 'defense', 'lastMove', 'carry', 'pinned'];

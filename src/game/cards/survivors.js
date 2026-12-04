@@ -13,7 +13,7 @@
 // stats (E 0 … SS 6), twice as likely to land on the template's leaning stats (a civilian's leaning is
 // random). The same seed always deals the same survivor.
 import { STATS, GRADES, powerLevel } from './characters.js';
-import { dealSurvivorQuirks } from './quirks.js';
+import { dealSurvivorQuirks, quirkPower } from './quirks.js';
 
 // A small seeded generator (mulberry32).
 function rng(seed) {
@@ -116,8 +116,10 @@ export function dealGrades(score, lean, r) {
 
 // A new survivor for a fight of `stars` (1–5), from `seed`. `template`: force one (an id), else any.
 // Returns a character (the shape of cards/characters.js CHARACTERS) with where it came from. Their quirks
-// (cards/quirks.js: 35% one, 10% two, 5% three) come from a second generator on the same seed, so adding quirks
-// left every survivor's name and grades as they were. `quirkPool`: the quirks to deal from (tests; default the live ones).
+// (cards/quirks.js: 35% one, 10% two, 5% three) come from a second generator on the same seed, and are dealt
+// first: a quirky survivor's grades are dealt that many points higher, so their Power still lands on the hunt's
+// rating (the quirks take their power back off). A survivor with no quirks is dealt as before quirks existed.
+// `quirkPool`: the quirks to deal from (tests; default the live ones).
 export function generateSurvivor(seed, stars, { template = null, quirkPool } = {}) {
   const r = rng(seed);
   const t = (template && TEMPLATE_BY_ID[template]) || pick(r, TEMPLATES);
@@ -126,11 +128,13 @@ export function generateSurvivor(seed, stars, { template = null, quirkPool } = {
   const score = lo + Math.floor(r() * (hi - lo + 1));
   const lean = t.lean ?? (() => { const a = pick(r, STATS).id; let b = pick(r, STATS).id; if (b === a) b = pick(r, STATS).id; return [a, b]; })();
   const name = survivorName(t, r);
-  const stats = dealGrades(score, lean, r);
+  const quirky = { quirks: [] };
+  dealSurvivorQuirks(quirky, rng((seed ^ 0x51ed270b) >>> 0), quirkPool ? { pool: quirkPool } : {});
+  const stats = dealGrades(score + quirkPower(quirky), lean, r);
   // `short`: the name without the rank or title (name tags on the board).
   const short = name.replace(/^(Dr\.|Detective|Officer|Sergeant Major|Special Agent|Corporal|Deputy|SWAT Operator|Lieutenant|State Trooper|Military Police Specialist) /, '');
   const c = { id: `sv-${(seed >>> 0).toString(36)}`, name, short, model: t.model, template: t.id, stats, survivor: { seed: seed >>> 0, stars: stars | 0, lean } };
-  dealSurvivorQuirks(c, rng((seed ^ 0x51ed270b) >>> 0), quirkPool ? { pool: quirkPool } : {});
+  if (quirky.quirks.length) c.quirks = quirky.quirks;
   c.rating = powerLevel(c).rating;
   return c;
 }

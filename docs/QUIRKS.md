@@ -3,93 +3,73 @@
 Semi-permanent afflictions on one investigator that change how that character has to play (designer, 2026-12-04).
 Mostly drawbacks, some with a niche use a creative player can find.
 
-## The system (built: `src/game/cards/quirks.js`)
+## The system (`src/game/cards/quirks.js`, rules in `src/game/quirkRules.js`)
 
 - **Survivors** come with quirks when first found or earned: 35% exactly one, 10% exactly two, 5% exactly three,
-  50% none. They are dealt from the survivor's own seed, on a second generator, so a survivor's name and grades are
-  the same as before quirks existed.
-- **Death**: every time a character dies and is brought back, by any means, they gain one quirk:
-  - the Obolcraft **Resurrect** recipe during a game (`obolcraft.js`): the quirk goes on the game's copy of the
-    character (`state.characters`), is logged, and comes home with them at the end of the game (`profile.js`
-    finishGame, `roster.js` settleGame). An abandoned game's quirks don't stand, like its deaths;
-  - a paid **revival** between games (`roster.js` reviveWithQuirk, `profile.js` decideFallen): the toast names it.
-- **At most 3.** A character at 3 gains no more; a new quirk never pushes an old one off. No duplicates, and a quirk
-  can name others it can't share a character with (`excludes`).
-- Shown on the character mat (Characters screen, Team and Skills sheets) under the stats.
-- A character's quirks: `c.quirks = [{ id, from: 'survivor' | 'death', at? }]`.
-- **Dormant until review.** Only quirks marked `live` are dealt. None are live yet, so nothing is dealt and the
-  game's randomness is untouched (replays and balance results are unchanged). Approve some below and they go live
-  as their rules are built.
+  50% none (designer: exclusive bands). Dealt from the survivor's own seed, never the death-only quirks. A quirky
+  survivor is dealt more grade points to make up the Power their quirks take, so they still land on the hunt's
+  rating (except at the very top, SS, where grades run out).
+- **Death**: every time a character dies and is brought back, by any means, they gain one quirk (designer: brought
+  back twice, two quirks):
+  - the Obolcraft **Resurrect** recipe during a game: logged, on at once, and carried home at the end (an abandoned
+    game's quirks don't stand, like its deaths);
+  - a paid **revival** between games.
+- **At most 3.** At the cap no more are gained; a new quirk never pushes an old one off. No duplicates;
+  Claustrophobic and Agoraphobic exclude each other.
+- **Power**: each quirk lowers the Power score: 3 for a pure drawback, 2 for one with an upside (designer: "a fair
+  amount, pure negatives more"). That lowers the rating, so Luck and revival cost too.
+- **Curing** (later, designer): the Home Base's therapy station will slowly heal quirks; maybe a very rare Event.
+- **Online play** (later): the server's results don't carry quirks home yet.
+- Character stats off: no one has quirks.
+- Shown on the character mat (name, Power cost, text, the upside in italics). Playtests: `QUIRKS=jumpy,numb`
+  (and `QUIRK_SEATS=n`) gives the seated investigators quirks.
 
-## The pitch: 40 quirks
+## The 31 quirks
 
-Each line: the drawback, then *the niche use*. Grouped by what they touch.
+Power: **3** pure drawback, **2** with an upside. *Death*: only from coming back from the dead.
 
-### Movement and position
-1. **Restless.** You can't Stay put: if you end your movement with nothing slotted, you move 1 space anyway (your
-   choice of direction). *Never stranded on a bad space by a weak roll.*
-2. **Heavy-Footed.** Your Speed counts one grade lower. *Paired with Marked or Loud: slow bait that stays near the team's guns.*
-3. **Claustrophobic.** Ending your turn indoors costs you a Defense slot. Excludes Agoraphobic. *Indoor-heavy monsters push you to patrol streets, where Objectives often sit.*
-4. **Agoraphobic.** Ending your turn outdoors costs you a Defense slot. Excludes Claustrophobic. *You're the natural door-holder and searcher of buildings.*
-5. **Sleepwalker.** After the monster's turn, you drift 1 space toward the darkest cell next to you. *A free step every round, if the dark goes your way.*
-6. **Creature of Habit.** You must end your turn on a space you haven't ended on this game, if one is in reach.
-   *Forces sweeping, which is what hidden markers reward.*
+| Quirk | Power | Rule |
+|---|---|---|
+| Restless | 2 | You can't Stay put: end a turn without having moved, and you move 1 space anyway. |
+| Heavy-Footed | 3 | Your Speed counts one grade lower. |
+| Claustrophobic | 3 | End your turn indoors and your lowest Defense die is lost. |
+| Agoraphobic | 3 | End your turn outdoors and your lowest Defense die is lost. |
+| Sleepwalker | 2 | At the end of every round you drift 1 space to the darkest space next to you, if it is darker. |
+| Creature of Habit | 3 | End your turn on a space you have ended on before this game and your lowest Defense die is lost. |
+| Jinxed | 2 | Your Luck only nudges dice down. |
+| Hot-Headed | 2 | At most one die in your Defense slots; your Fighting skills deal +1 damage. |
+| Impatient | 2 | Rolling a white die rolls every white die in your reserve. |
+| Night Owl | 2 | Before midnight you roll one black die fewer; from midnight, one more. |
+| Gambler | 2 | Each turn your highest black die is rerolled, and you keep the new roll. |
+| Glass Jaw | 3 | The first Physical hit that gets through each game gives you two tiers. |
+| Old Wound (death) | 3 | You start every game Sprained. |
+| Death Wish (death) | 2 | You start every game Doomed; at Death's Door you roll two dice, not one. |
+| Jumpy | 2 | When the monster ends a move within Mid range of you, you step 1 space away from it at once. |
+| Numb | 2 | The first tier of an injury (Sprained, Paranoid, Doomed) does nothing to you; Obolcraft heals cost one Obol more. |
+| Bleeder | 3 | At midnight and every 4 rounds after, a Physical injury of yours worsens by a tier. |
+| Lightning Rod | 2 | When the monster could go for you or another investigator just as near, it goes for you. |
+| Thin-Skinned | 3 | Area and Global attacks deal you 1 more damage. |
+| Butterfingers | 2 | When a hit gets through, you drop an Obol at random on your space; whoever ends a turn there picks it up. |
+| Hoarder | 2 | You can't spend the last Obol of a colour you hold, or hand Obols over. |
+| Compulsive | 2 | You investigate every unused Investigation space you stop on. |
+| Clumsy | 3 | The first time each game you use an Equipment skill, roll a die: on a 1 the card is lost after use. |
+| Light Traveller | 2 | Carrying 3+ Equipment cards, Speed a grade lower; carrying 1 or none, a grade higher. |
+| Sentimental | 3 | The first Equipment card you get each game can't be handed over or discarded. |
+| Non-Confrontational | 2 | Your skills deal 2 less damage (at least 1); your healing and defense skills are 1 stronger. |
+| Dropout | 3 | Your Engineering counts as E, and you can't build Blueprints. |
+| Loner | 2 | End your turn with a teammate on your space: lowest Defense die lost; start it with no one within Mid range: move 1 further. |
+| Bad Influence | 3 | Your Terrified (Mental tier 2) reaches teammates at any range, not just Mid. |
+| Night Eyes | 2 | Starting your turn lit doesn't give you the extra slots; starting it in the dark does. |
+| Grave Chill (death) | 2 | Spiritual injuries can't be healed on you; Spiritual attacks deal you 1 less damage. |
 
-### Dice and Luck
-7. **Jinxed.** Your Luck only nudges dice down. *Low requirements, matching pairs, and lowering a die to dodge an over-roll.*
-8. **Shaky Hands.** Marksmanship skills read your 6s as 5s. *None: a pure tax on shooters (a candidate for survivor-only).*
-9. **Hot-Headed.** At most one die in your Defense slots, but your Fighting skills deal +1. *A brawler who would rather hit first.*
-10. **Impatient.** You must roll every white die in your reserve at once. *Big burst turns, and no white dice wasted in the reserve when you fall.*
-11. **Doubter.** Resonant dice don't work for you (the yellow + any recipe does nothing). *Your Evidence Obols go to the team's crafts instead.*
-12. **Night Owl.** Before midnight you roll one fewer black die; after midnight, one more. *Built for the fight, not the search.*
-13. **Gambler.** Once a turn, you must reroll your lowest black die and keep the new roll. *Usually a gain, but it can take the 1 you wanted.*
+### Changed from the pitch, to work without new choices (bots and players)
+- **Creature of Habit**: was "must end on a new space if one is in reach"; now a lost Defense die when you don't.
+- **Gambler**: was "reroll your lowest die" (a net gain); now the highest, a net loss with the odd lucky break.
+- **Light Traveller**: was "carry at most 2 cards"; the game has no hand limit to enforce, so now Speed by load.
+- **Restless**: the extra space is moved like any move (the player picks the way at a fork).
+- **Dropout**: Engineering counts as E everywhere (not only on doors), and no Blueprints.
+- **Clumsy**: "the card is lost after use" (it leaves the game, as a broken card does).
 
-### Defense and injuries
-14. **Glass Jaw.** Your first unblocked Physical hit each game gives two tiers instead of one. *None, but it teaches defense early.*
-15. **Old Wound.** You start every game Sprained (Physical tier 1). *Healing it is a sure use for your first red Obol.*
-16. **Death Wish.** At Death's Door you roll two dice a turn instead of one, but you start every game Doomed (Spiritual tier 1). *A dangerous last stand.*
-17. **Jumpy.** When the monster ends a move within Mid range of you, you move 1 space directly away from it, at once. *A free escape, unless it's into a corner.*
-18. **Numb.** Tier 1 injuries have no effect on you, but Obolcraft heals cost you one more Obol. *Shrug off a scratch, struggle with real wounds.*
-19. **Bleeder.** At midnight and every 4 rounds after, an unhealed Physical injury of yours worsens by a tier. *None: forces red Obols toward you.*
-20. **Lightning Rod.** When the monster picks between investigators at the same distance, it picks you. *A tank: draws attacks off a fragile teammate.*
-21. **Thin-Skinned.** Area and Global attacks deal +1 damage to you. *None (a fair price on a strong survivor).*
-
-### Investigating, Obols and Evidence
-22. **Butterfingers.** When you take unblocked damage, you drop a random Obol on your space; whoever ends a turn there picks it up. *A way to pass Obols without meeting.*
-23. **Squeamish.** Drawing an Attack Obol when you investigate ends your turn. *None.*
-24. **Hoarder.** You can't spend the last Obol of a colour you hold, or hand Obols over. *You're the team's bank for the big Resurrect.*
-25. **Compulsive.** You must investigate every unused Investigation space you stop on (no "No"). *Never forget a space.*
-26. **Skeptic.** You can only turn Evidence with a teammate within Close range. *Keeps the team together through the search.*
-27. **Second-Guesser.** When you investigate, draw two Obols: one at random goes back to the bag. *Sees what's still in the bag: the team learns the mix.*
-28. **Conspiracy Theorist.** Evidence you turn rules nothing out on the Casebook until another investigator stands where you found it. *None, but it pushes you to search with a partner.*
-
-### Equipment
-29. **Clumsy.** The first time each game you use an Equipment skill, roll a die: on a 1 the card is discarded after use. *None.*
-30. **Light Traveller.** You carry at most 2 Equipment cards; with 1 or fewer, Speed counts a grade higher. *A runner who hands gear on.*
-31. **Sentimental.** Your first Equipment card each game can't be discarded or handed over. *None, unless it's the right card.*
-32. **Pacifist.** Your damaging skills deal 2 less; your healing and defensive skills (Bind, Salt Circle, doors) are 1 stronger. *The team's support.*
-33. **Technophobe.** You can't build inventions (Blueprints), and Engineering counts as E for you on doors. *Your Engineering Obols and cards go to teammates.*
-
-### The team
-34. **Loner.** With a teammate on your space at the end of your turn, you lose a Defense slot; with no one within Mid range, you move 1 further. *The scout.*
-35. **Afraid to Be Alone.** Ending your turn with no teammate within Mid range costs you a Defense slot. Excludes Loner. *Keeps someone near the weak.*
-36. **Bad Influence.** Your Terrified (Mental tier 2) reaches teammates at Long range, not Mid. *None: heal your mind first.*
-
-### The monster, light and sound
-37. **Marked.** For the monster's targeting, you count as one space closer than you are. *A lure to pull it off the Objective.*
-38. **Loud.** Monsters that hunt by sound hear you from 2 spaces further. *A decoy.*
-39. **Night Eyes.** Starting your turn lit doesn't give you the extra slots; starting it dark does. *A night creature in a night game, until the lamps matter.*
-40. **Grave Chill** (death only). Spiritual healing doesn't work on you, but Spiritual attacks deal you 1 less. *Half on the other side already.*
-
-## Questions for the designer
-1. **Odds.** Read as exclusive bands (35% one, 10% two, 5% three, so 50% none). Right?
-2. **Power Level.** `powerLevel()` has a slot for quirks. Should each quirk lower the score (say −1 to −3 by
-   severity)? That would lower Luck and revival cost, and let a quirky survivor be dealt stronger grades.
-3. **"Semi-permanent."** Is there a cure (an Obol price between games, a rare Event, a Rite)? Built as permanent
-   for now.
-4. **Two sources, one pool?** Should death quirks come from their own darker pool (Grave Chill, Death Wish,
-   Old Wound...) and survivor quirks from the everyday ones?
-5. **Double count.** Brought back in a game by Resurrect, then killed again and revived after it: two quirks.
-   Right?
-6. **Online play** (on the back burner): the server's results don't carry quirks home yet.
-7. **Bots**: approved quirks will need bot rules (`bot.js`) so playtests count them.
+## Measured effect
+See the table in docs/PLAYTEST.md (Quirks): each quirk on all four investigators against the same team without,
+grades D to S.

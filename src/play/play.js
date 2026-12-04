@@ -1647,6 +1647,15 @@ export function createPlay({
           sfx('night-warning');
           onNightWarning(e);
           break;
+        // Quirks (game/quirkRules.js): Sleepwalker and Jumpy move a figure a space; the rest show a word over them.
+        case 'quirkMove': {
+          const a = view.actors[e.seat];
+          if (a) a.queue.push({ from: e.from, to: e.to, fx: null, jump: e.quirk === 'jumpy' });
+          break;
+        }
+        case 'quirk':
+          cfx.label(() => view.actors[e.seat]?.at ?? null, e.text, '#c9a0ff');
+          break;
         default:
       }
     }

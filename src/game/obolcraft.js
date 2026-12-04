@@ -10,7 +10,8 @@
 // your rarer colours.
 import { INJURY_TRACKS } from './cards/injuries.js';
 import { drawEquipment } from './decks.js';
-import { gainQuirk } from './cards/quirks.js';
+import { gainQuirk, playerHas } from './cards/quirks.js';
+import { hoarderAllows } from './quirkRules.js';
 
 export const ANY = 'any';
 export const RECIPES = [
@@ -59,24 +60,48 @@ export function autoPay(recipe, obols) {
   return pay;
 }
 
+// The recipe as this player pays it (quirks): Numb pays one Obol more (any colour) for a heal.
+export function recipeFor(pl, recipe) {
+  if (recipe?.heal && playerHas(pl, 'numb')) return { ...recipe, cost: [...recipe.cost, ANY] };
+  return recipe;
+}
+// A payment this player may make (autoPay, then, for a Hoarder, one that keeps a coin of every colour they hold),
+// or null.
+export function payFor(pl, recipe) {
+  const r = recipeFor(pl, recipe);
+  const obols = pl.inventory.obolcraft;
+  const first = autoPay(r, obols);
+  if (!first || hoarderAllows(pl, first)) return first;
+  const n = r.cost.length;
+  const pick = (from, chosen) => {
+    if (chosen.length === n) return payFits(r, obols, chosen) && hoarderAllows(pl, chosen) ? chosen : null;
+    for (let i = from; i <= obols.length - (n - chosen.length); i++) { const got = pick(i + 1, [...chosen, i]); if (got) return got; }
+    return null;
+  };
+  return pick(0, []);
+}
+
 // Why the recipe can't be used right now (null if it can).
 export function blocked(state, pl, recipe) {
+  if (recipe.heal === 'S' && playerHas(pl, 'grave-chill')) return 'Grave Chill: Spiritual injuries can’t be healed';
   if (recipe.heal && !(pl.injuries?.[recipe.heal] > 0)) return `No ${INJURY_TRACKS[recipe.heal].label} injury to heal`;
   if (recipe.resurrect && !state.players.some((p) => p.dead)) return 'No one has died';
   if (recipe.draw && !state.decks?.equipment?.length) return 'The Equipment deck is empty';
-  if (!autoPay(recipe, pl.inventory.obolcraft)) return 'Not enough Obols';
+  if (!payFor(pl, recipe)) return playerHas(pl, 'hoarder') && autoPay(recipeFor(pl, recipe), pl.inventory.obolcraft) ? 'Hoarder: it would spend the last of a colour' : 'Not enough Obols';
   return null;
 }
 
 // Apply a craft. Returns an error string, or null on success.
 export function craft(state, pl, action, ctx, events) {
-  const recipe = RECIPE_BY_ID[action.recipe];
-  if (!recipe) return 'no such recipe';
-  const why = blocked(state, pl, recipe);
+  const printed = RECIPE_BY_ID[action.recipe];
+  if (!printed) return 'no such recipe';
+  const why = blocked(state, pl, printed);
   if (why) return why.toLowerCase();
+  const recipe = recipeFor(pl, printed);   // (Numb: a heal costs one more)
   const obols = pl.inventory.obolcraft;
-  const pay = action.pay ?? autoPay(recipe, obols);
+  const pay = action.pay ?? payFor(pl, printed);
   if (!payFits(recipe, obols, pay)) return "those Obols don't fit the recipe";
+  if (!hoarderAllows(pl, pay)) return 'hoarder: you can’t spend the last Obol of a colour';
   let target = null;
   if (recipe.resurrect) {
     target = state.players.find((p) => p.dead && (action.target === undefined || p.seat === action.target));
@@ -108,6 +133,7 @@ export function craft(state, pl, action, ctx, events) {
     const c = state.characters?.[target.character];
     const quirk = c && ctx.random ? gainQuirk(c, () => ctx.random(state), { from: 'death', at: state.gameId ?? null }) : null;
     if (quirk) {
+      if (state.config?.stats !== false) target.quirks = [...(target.quirks ?? []), quirk.id];
       msg += `, and comes back with a quirk: ${quirk.name}`;
       events.push({ type: 'quirk', seat: target.seat, quirk: quirk.id, text: `${target.name} gains a quirk: ${quirk.name}` });
     }

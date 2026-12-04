@@ -7,6 +7,8 @@
 // The first four (the ones with models) were dealt random grades with C at the top and D on average; their Faith
 // (added 2026-12-03) keeps each one's Power Level at D.
 
+import { quirkPower } from './quirks.js';
+
 export const GRADES = ['E', 'D', 'C', 'B', 'A', 'S', 'SS'];   // worst to best
 export const GRADE_COLOURS = {
   E: '#7d7d7d', D: '#9a8a6a', C: '#5fa86a', B: '#4f8fd6', A: '#a368d8', S: '#e0952e', SS: '#e24a5a',
@@ -52,14 +54,16 @@ export const statMod = (character, statId) => (character ? GRADE_MOD[character.s
 export const badged = (printed, mod, badges = 1) => Math.max(1, printed + mod * badges);
 
 // Power Level: a character's score from their stats (each grade worth its points, E 0 … SS 6), their
-// synergies and their quirks (both to come: 0 for now). The score sets their overall rating, E to SS: the
+// synergies (to come: 0 for now) and their quirks (cards/quirks.js: each takes its power off, 3 for a pure
+// drawback, 2 for one with an upside). The score sets their overall rating, E to SS: the
 // score ÷ 7 (one stat's worth), rounded; 7 points is D (Mikey, Dylan, Monica and Susan). The rating sets their
 // Luck: how many times a game they may nudge a die by 1 (stats.js).
 export const LUCK_BY_RATING = { E: 0, D: 1, C: 2, B: 3, A: 4, S: 5, SS: 6 };
 export function powerLevel(c) {
   const stats = STATS.reduce((s, st) => s + Math.max(0, GRADES.indexOf(c?.stats?.[st.id] ?? 'E')), 0);
-  const synergies = 0, quirks = 0;   // not designed into the game yet
-  const score = stats + synergies + quirks;
+  const synergies = 0;   // not designed into the game yet
+  const quirks = 0 - quirkPower(c) || 0;
+  const score = Math.max(0, stats + synergies + quirks);
   const rating = GRADES[Math.max(0, Math.min(GRADES.length - 1, Math.round(score / STATS.length)))];
   return { score, parts: { stats, synergies, quirks }, rating, luck: LUCK_BY_RATING[rating] };
 }

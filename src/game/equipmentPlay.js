@@ -21,6 +21,8 @@
 import { EQUIPMENT_BY_ID, BACKFIRE } from './cards/equipment.js';
 import { STATS, GRADES, statMod, ENG_RANGE, ENG_POTENCY } from './cards/characters.js';
 import { statsOn, characterOf } from './stats.js';
+import { playerHas } from './cards/quirks.js';
+import { isKeepsake } from './quirkRules.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { shamblerHit } from './shambler.js';
 import { isWeakTo, noteDamage, trickBlocks, isIllusion, dispelIllusion, clearIllusions, realMonsters } from './rakshasa.js';
@@ -82,6 +84,13 @@ export function workingText(w, printed, final) {
   return `${printed} ${w.shift < 0 ? '−' : '+'} ${Math.abs(w.shift)} (${w.label} ${w.grade}${w.n > 1 ? ` × ${w.n}` : ''}${w.soft && w.mod < 0 ? ', halved' : ''}) = ${final}`;
 }
 // A damage skill's damage before anything else touches it: the dice or the number, then the stat.
+// Quirks on a skill's damage, after the stat: Hot-Headed +1 on Fighting skills, Non-Confrontational −2 (at least 1).
+function quirkDamage(pl, a, dmg) {
+  if (!pl?.quirks?.length) return dmg;
+  if (playerHas(pl, 'hot-headed') && a?.stat?.id === 'fighting') dmg += 1;
+  if (playerHas(pl, 'non-confrontational')) dmg = Math.max(1, dmg - 2);
+  return dmg;
+}
 function baseDamage(fx, values) {
   // 'face' (Rites): the matching dice's face, × faceX (the Bone Rosary: × 2).
   const raw = fx.dmg === 'die' ? values[0] ?? 0 : fx.dmg === 'sum' ? values.reduce((x, y) => x + y, 0)
@@ -299,6 +308,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (!abilityReady(item, k)) return `${a.name} is used up until it is refreshed`;
   const low = gradeBlocks(state, pl, a);
   if (low) return low;
+  if (a.fx?.build && playerHas(pl, 'dropout')) return 'Dropout: you can’t build Blueprints';
   // Each skill once a turn (each copy of a card has its own); a Reload can follow the shot.
   if (reloadedThisTurn(state, item, k) && !a.fx?.reload) return `${a.name} was reloaded this turn: it fires on your next turn (a ${QUICK_RELOAD} reloads at once)`;
   if (usedThisTurn(state, item, k) && !a.fx?.reload && !a.fx?.build) return `${a.name} has been used this turn (this card's once a turn)`;
@@ -482,6 +492,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (swarm) {
     // Any Fire attack burns a swarm; enough of it (SWARM_HP) sets it alight.
     let { dmg } = baseDamage(fx, values);
+    dmg = quirkDamage(pl, a, dmg);
     if (pl.mods?.doubleAttack) dmg *= 2;
     if (pl.mindset === 'reckless' || pl.mindset === 'mighty') dmg *= 2;
     // A swarm has SWARM_HP: Fire wears it down, and at 0 it's alight.
@@ -494,16 +505,16 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   }
   if (ally) {
     if (fx.doubleAttack) { ally.mods = { ...(ally.mods ?? {}), doubleAttack: true, ...(fx.pierce ? { blessPierce: true } : {}) }; parts.push(`${ally.name}'s attacks deal double this turn${fx.pierce ? ' and ignore toughness' : ''}`); }
-    if (fx.heal) parts.push(heal(ally, fx.heal));
+    if (fx.heal) parts.push(heal(ally, fx.heal, pl));
     // Cover (the Riot Shield): defense for a teammate.
     if (fx.bonusDefense) {
-      (ally.bonusDefense ??= []).push({ ...fx.bonusDefense });
+      (ally.bonusDefense ??= []).push(gentler(pl, fx.bonusDefense));
       parts.push(`+${fx.bonusDefense.v} ${fx.bonusDefense.type ? `${INJURY_TRACKS[fx.bonusDefense.type].label} ` : ''}defense for ${ally.name} until ${who}’s next turn`);
     }
   }
   if (fx.target === 'self' && fx.openHouse) { pl.mods = { ...(pl.mods ?? {}), openHouse: true }; parts.push('Open House: this turn Knock Knock counts the whole team’s injuries'); }
   if (fx.target === 'self') {
-    if (fx.heal) parts.push(heal(pl, fx.heal));
+    if (fx.heal) parts.push(heal(pl, fx.heal, pl));
     if (fx.setInjury) {
       const inj = injuries(pl);
       for (const [t, v] of Object.entries(fx.setInjury)) inj[t] = v;
@@ -511,11 +522,11 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     }
     if (fx.healAround) {
       const near = state.players.filter((p) => !p.dead && (p === pl || cellRange(board.grid, pl.pos, p.pos) <= REACH[a.range]));
-      for (const p of near) heal(p, fx.healAround);
+      for (const p of near) heal(p, fx.healAround, pl);
       parts.push(`${Object.keys(fx.healAround).map((t) => INJURY_TRACKS[t].label).join(', ')} injury −1 tier for ${near.map((p) => p.name).join(', ')}`);
     }
     if (fx.bonusDefense) {
-      (pl.bonusDefense ??= []).push({ ...fx.bonusDefense });
+      (pl.bonusDefense ??= []).push(gentler(pl, fx.bonusDefense));
       parts.push(`+${fx.bonusDefense.v} ${fx.bonusDefense.type ? `${INJURY_TRACKS[fx.bonusDefense.type].label} ` : ''}defense until your next turn`);
     }
     if (fx.noDefense) { pl.mods = { ...(pl.mods ?? {}), noDefense: fx.noDefense }; parts.push(`no defense against ${INJURY_TRACKS[fx.noDefense].label} damage this turn`); }
@@ -658,7 +669,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   // the monster's next turn (it carries the round: see rules.js roll / endRound).
   if (fx.rally) {
     const near = state.players.filter((p) => !p.dead && !p.dying && (p === pl || cellRange(board.grid, pl.pos, p.pos) <= REACH[a.range]));
-    for (const p of near) (p.bonusDefense ??= []).push({ type: 'M', v: fx.rally, round: state.round });
+    for (const p of near) (p.bonusDefense ??= []).push(gentler(pl, { type: 'M', v: fx.rally, round: state.round }));
     parts.push(`+${fx.rally} Mental defense for ${near.map((p) => p.name).join(', ')} through the monster’s next turn`);
   }
   if (fx.toss) {
@@ -720,7 +731,15 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   const snapDie = values.find((v) => fragile.includes(v));
   const snapped = snapDie !== undefined;
   if (snapped) parts.push(`a ${snapDie}: the ${card.name} snaps`);
-  if (a.limit === 'breaks' || snapped || (pl.mindset === 'mighty' && fx.dmg !== undefined)) { pl.inventory.equipment.splice(action.item | 0, 1); broke = true; }
+  // Clumsy (quirk): the first skill used each game, a die: on a 1 the card is dropped and lost.
+  let fumbled = false;
+  if (playerHas(pl, 'clumsy') && !pl.clumsyDone) {
+    pl.clumsyDone = true;
+    const r = 1 + ctx.randInt(state, 6);
+    fumbled = r === 1 && !isKeepsake(pl, item);
+    parts.push(`Clumsy: a ${r}${fumbled ? `, and the ${card.name} slips away` : ', it holds'}`);
+  }
+  if (a.limit === 'breaks' || snapped || fumbled || (pl.mindset === 'mighty' && fx.dmg !== undefined)) { pl.inventory.equipment.splice(action.item | 0, 1); broke = true; }
 
   const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;
   ctx.log(state, text);
@@ -742,6 +761,8 @@ function damageMonster(state, monster, mcard, fx, a, values, pl) {
   const team = pl.mods?.openHouse;
   const tiers = !fx.perInjury ? 0 : (team ? state.players.filter((p) => !p.dead) : [pl]).reduce((t, p) => t + Object.values(injuries(p)).reduce((x, v) => x + v, 0), 0);
   if (tiers) { dmg += fx.perInjury * tiers; working = `${working ?? baseDamage(fx, values).dmg} + ${fx.perInjury * tiers} (${tiers} ${team ? 'team ' : ''}injury tier${tiers === 1 ? '' : 's'})`; }
+  const quirked = quirkDamage(pl, a, dmg);
+  if (quirked !== dmg) { working = `${working ?? dmg} ${quirked > dmg ? '+' : '−'} ${Math.abs(quirked - dmg)} (quirk) = ${quirked}`; dmg = quirked; }
   const base = dmg;
   if (monster.mods.bonusNext) { dmg += monster.mods.bonusNext; monster.mods.bonusNext = 0; }
   if (pl.mods?.doubleAttack) dmg *= 2;                                  // Bless
@@ -789,12 +810,18 @@ export function release(state, monster) {
   return pl;
 }
 
-function heal(p, spec) {
+// Defense a skill gives (Non-Confrontational, quirk: 1 more).
+const gentler = (pl, bonus) => (playerHas(pl, 'non-confrontational') ? { ...bonus, v: bonus.v + 1 } : { ...bonus });
+// Heal `p` (`by`: the player using the skill). Quirks: Non-Confrontational heals a tier more; Grave Chill can't be
+// healed of Spiritual injuries.
+function heal(p, spec, by = null) {
   const inj = injuries(p);
   const out = [];
   for (const [t, n] of Object.entries(spec)) {
+    if (t === 'S' && playerHas(p, 'grave-chill')) { out.push('Spiritual: Grave Chill, it won’t heal'); continue; }
     const before = inj[t];
-    inj[t] = n === 'all' ? 0 : Math.max(0, inj[t] - n);
+    const more = by && playerHas(by, 'non-confrontational') && n !== 'all' ? n + 1 : n;
+    inj[t] = more === 'all' ? 0 : Math.max(0, inj[t] - more);
     if (before !== inj[t]) out.push(`${INJURY_TRACKS[t].label} ${before} → ${inj[t]}`);
   }
   return out.length ? `${p.name}: ${out.join(', ')}` : `${p.name} had no such injury`;
@@ -991,6 +1018,7 @@ export function discardOptions(state, pl) {
       const kind = ELEMENT_WORDS[word];
       if (!kind) return;
       pl.inventory.equipment.forEach((item, i) => {
+        if (isKeepsake(pl, item)) return;   // Sentimental (quirk): not that one
         if (EQUIPMENT_BY_ID[item.id]?.abilities.some((a) => a.kind === kind)) out.push({ item: i, monster: m.id, track: t, text: w.text, kind });
       });
     });

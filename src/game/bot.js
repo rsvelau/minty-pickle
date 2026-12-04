@@ -152,6 +152,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const mine = weapons(pl);
     let best = null;
     pl.inventory.equipment.forEach((it, i) => {
+      if (it.keepsake && pl.quirks?.includes('sentimental')) return;   // (Sentimental: not that one)
       const myV = weaponValue(it.id, pl);
       if (myV <= 0) return;
       for (const m of mates) {
@@ -872,7 +873,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (!mc || (a.kind && mc.immune.includes(a.kind))) return;
         for (const c of combos(a.dice)) {
           if (checkRequirement(req, c.map((d) => d.v), {})) continue;   // already fine: nothing to nudge for
-          for (const d of c) for (const dir of [1, -1]) {
+          for (const d of c) for (const dir of pl.quirks?.includes('jinxed') ? [-1] : [1, -1]) {   // (Jinxed: down only)
             const v = d.v + dir;
             if (v < 1 || v > 6) continue;
             const vals = c.map((x) => (x === d ? v : x.v));

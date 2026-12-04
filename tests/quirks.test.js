@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { QUIRKS, QUIRK_BY_ID, QUIRK_MAX, gainQuirk, quirksOf, quirkCandidates, survivorQuirkCount, dealSurvivorQuirks, liveQuirks } from '../src/game/cards/quirks.js';
 import { generateSurvivor } from '../src/game/cards/survivors.js';
+import { CHARACTER_BY_ID, powerLevel } from '../src/game/cards/characters.js';
 import { newRoster, settleGame, revive, reviveWithQuirk, findInRoster } from '../src/game/roster.js';
 import { newProfile, beginGame, finishGame, decideFallen } from '../src/game/profile.js';
 import { GridState } from '../src/core/state.js';
@@ -26,14 +27,23 @@ function withQuirks(fn) {
 const seq = (...xs) => { let k = 0; return () => xs[k++ % xs.length]; };
 const mulberry = (seed) => () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-test('with no live quirks nothing is dealt and no randomness is drawn', () => {
-  assert.equal(liveQuirks().length, 0);
-  let draws = 0;
-  const c = { id: 'x', stats: {} };
-  assert.equal(gainQuirk(c, () => (draws++, 0)), null);
-  assert.deepEqual(dealSurvivorQuirks(c, () => (draws++, 0)), []);
-  assert.equal(draws, 0);
-  assert.equal(c.quirks, undefined);
+test('the catalogue: the designer\'s 31, priced 3 for a pure drawback and 2 with an upside, a few for the dead only', () => {
+  assert.equal(QUIRKS.length, 31);
+  for (const q of QUIRKS) assert.equal(q.power, q.upside ? 2 : 3, q.id);
+  for (const gone of ['shaky-hands', 'doubter', 'squeamish', 'skeptic', 'second-guesser', 'conspiracy-theorist', 'afraid-to-be-alone', 'marked', 'loud', 'pacifist', 'technophobe']) assert.ok(!QUIRK_BY_ID[gone], gone);
+  assert.ok(QUIRK_BY_ID['non-confrontational'] && QUIRK_BY_ID.dropout);
+  const deathOnly = QUIRKS.filter((q) => q.origin === 'death').map((q) => q.id);
+  assert.ok(deathOnly.length >= 2 && deathOnly.length <= 4, String(deathOnly));
+  assert.ok(liveQuirks('survivor').every((q) => q.origin !== 'death'));
+  assert.equal(liveQuirks('death').length, 31);
+});
+
+test('quirks lower the Power score: Mikey (7) with a pure drawback is 4, with two 1 more', () => {
+  const mikey = { ...CHARACTER_BY_ID.mikey };
+  assert.equal(powerLevel(mikey).score, 7);
+  assert.equal(powerLevel({ ...mikey, quirks: [{ id: 'glass-jaw' }] }).score, 4);
+  assert.equal(powerLevel({ ...mikey, quirks: [{ id: 'glass-jaw' }, { id: 'jumpy' }] }).score, 2);
+  assert.equal(powerLevel({ ...mikey, quirks: [{ id: 'glass-jaw' }, { id: 'jumpy' }, { id: 'bleeder' }] }).score, 0);
 });
 
 test('survivor odds: 35% one, 10% two, 5% three, 50% none', () => {
@@ -63,14 +73,17 @@ test('at most three, never a duplicate, never a clash, and a new one never pushe
   assert.ok(!quirkCandidates({ quirks: [{ id: 'qc' }] }, TEST).some((q) => q.id === 'qb'));
 });
 
-test('survivors: same seed, same quirks; names and grades unchanged by quirks', () => {
-  const plain = generateSurvivor(1234, 2);
+test('survivors: same seed, same quirks; a quirky one is dealt more grades so their Power holds', () => {
   const a = generateSurvivor(1234, 2, { quirkPool: TEST });
   const b = generateSurvivor(1234, 2, { quirkPool: TEST });
   assert.deepEqual(a, b);
-  assert.equal(a.name, plain.name);
-  assert.deepEqual(a.stats, plain.stats);
-  assert.equal(plain.quirks, undefined);
+  for (let s = 1; s <= 300; s++) {
+    const c = generateSurvivor(s, 2);
+    const p = powerLevel(c);
+    assert.equal(p.rating, 'C', `seed ${s}: ${p.score}`);
+    assert.ok(quirksOf(c).every((q) => QUIRK_BY_ID[q.id].origin !== 'death'));
+    if (quirksOf(c).length) assert.equal(p.parts.stats + p.parts.quirks, p.score);
+  }
   const counts = [0, 0, 0, 0];
   for (let s = 1; s <= 4000; s++) counts[quirksOf(generateSurvivor(s, 1, { quirkPool: TEST })).length]++;
   assert.ok(Math.abs(counts[0] / 4000 - 0.5) < 0.04 && Math.abs(counts[1] / 4000 - 0.35) < 0.04, String(counts));

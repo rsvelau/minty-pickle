@@ -13,13 +13,28 @@
 //     Engineering: its own ladder (cards/characters.js ENG_RANGE, ENG_POTENCY): Range eases Blueprints, Potency
 //     moves the badged number on its inventions (door health ±2 a step).
 // Character stats off (config.stats false), or a player with no character: B in everything.
-import { CHARACTER_BY_ID, GRADE_MOD, ENG_RANGE, ENG_POTENCY, powerLevel } from './cards/characters.js';
+import { CHARACTER_BY_ID, GRADES, GRADE_MOD, ENG_RANGE, ENG_POTENCY, powerLevel } from './cards/characters.js';
+import { playerHas } from './cards/quirks.js';
 
 export const statsOn = (state) => state?.config?.stats !== false;
 // A player's character: the game's own copy (state.characters: a save carries its players' characters), else
 // the lookup (cards/characters.js CHARACTER_BY_ID: the starters and the roster).
 export const characterData = (state, id) => (id ? state?.characters?.[id] ?? CHARACTER_BY_ID[id] ?? null : null);
-export const characterOf = (state, pl) => (statsOn(state) && pl?.character ? characterData(state, pl.character) : null);
+const rawCharacterOf = (state, pl) => (statsOn(state) && pl?.character ? characterData(state, pl.character) : null);
+// Quirks that move a grade in play (cards/quirks.js): Heavy-Footed (Speed a grade lower), Light Traveller (Speed a
+// grade lower carrying 3+ Equipment cards, higher carrying 1 or none), Dropout (Engineering E). The character's
+// card keeps its printed grades; the game reads these.
+function quirkGrades(ch, pl) {
+  if (!ch || !pl?.quirks?.length) return ch;
+  const step = (g, n) => GRADES[Math.max(0, Math.min(GRADES.length - 1, GRADES.indexOf(g ?? 'B') + n))];
+  let speed = 0;
+  if (playerHas(pl, 'heavy-footed')) speed--;
+  if (playerHas(pl, 'light-traveller')) { const n = pl.inventory?.equipment?.length ?? 0; speed += n >= 3 ? -1 : n <= 1 ? 1 : 0; }
+  const dropout = playerHas(pl, 'dropout');
+  if (!speed && !dropout) return ch;
+  return { ...ch, stats: { ...ch.stats, ...(speed ? { speed: step(ch.stats?.speed, speed) } : {}), ...(dropout ? { engineering: 'E' } : {}) } };
+}
+export const characterOf = (state, pl) => quirkGrades(rawCharacterOf(state, pl), pl);
 // The player's grade in a stat ('B' without a character), and its modifier.
 export const gradeIn = (state, pl, stat) => characterOf(state, pl)?.stats?.[stat] ?? 'B';
 export const modIn = (state, pl, stat) => GRADE_MOD[gradeIn(state, pl, stat)] ?? 0;
@@ -28,7 +43,7 @@ export const modIn = (state, pl, stat) => GRADE_MOD[gradeIn(state, pl, stat)] ??
 // spells included). Set by the character's Power Level rating: E 0 … SS 6. No character, Character stats
 // off, or Luck switched off (config.luck false): none.
 export const luckPerGame = (state, pl) => {
-  const ch = characterOf(state, pl);
+  const ch = rawCharacterOf(state, pl);   // (the printed grades: a quirk's grade in play doesn't move Luck)
   return ch && state?.config?.luck !== false ? powerLevel(ch).luck : 0;
 };
 export const luckLeft = (state, pl) => Math.max(0, luckPerGame(state, pl) - (pl?.luckUsed ?? 0));
