@@ -149,7 +149,9 @@ stars fade out on the way down.
     saved before it existed is D in it).
   - **Card viewer** (play/cardViewer.js): every card in the game by deck (Equipment, Monsters, Events,
     Mindsets, Obolcraft, Evidence), as tiles; tap one to see it in full above them. Evidence cards say which
-    monsters leave them.
+    monsters leave them. In the developer edition each Equipment, Monster, Event and Mindset tile has an **On/Off**
+    switch (and All on / All off): the same setting as Settings → Cards in the game (`config.deckCounts`), so a card
+    switched off stays out of new games.
   - **Map editor**: the planner described below, exactly as before (⌂ in its panel goes back to the title).
 - **Equipment rarity** (cards/equipment.js `RARITIES`; a card's `rarity`, default `common`): shown only as the
   colour of the frame around the card, wherever equipment shows as a card (Skills → By item, Scouting, Care
@@ -276,8 +278,26 @@ Opportunities and Cursed Objects), the turn pauses until **the drawing character
   (stars rolled then, 1★ 50% / 2★ 35% / 3★ 15%, not the hunt's: those would hint at the hidden monster), and **the
   finder's Sleuthing reads them** for the whole team, fixed at that first meeting: **B** their overall rank, **A** +
   their two best stats, **S** + every stat, **SS** + quirks and synergies (none exist yet); below B, only their name.
-  Shown on the choice card, in the log and on the Skills sheet; the rest stays hidden (publicState). Proposals for
-  more cards: docs/SURVIVOR_CARDS.md.
+  Shown on the choice card, in the log and on the Skills sheet; the rest stays hidden (publicState).
+- **Survivors, round two** (designer, 2026-12-04; docs/SURVIVOR_CARDS.md): 13 more Survivor cards, each with a
+  twist while in tow (`rescue.js SURVIVOR_SPEC`): the **Lost Child** (no investigating), **Wounded Deputy** (a hit
+  kills him only on 1-3), **Drunk Groundskeeper** (a Key; −1 movement), **Priest at the Altar** (a Holy card;
+  Spiritual hits −1), **Ranting Prophet** (2 suspects ruled out; at midnight the monster heads for him), **Elderly
+  Couple** and **Frightened Twins** (two survivors each; the Twins open a Hidden Passage), **Night-Shift Mechanic**
+  (a Decrepit Truck), **Barricaded Shopkeeper** (his shop becomes a Safe House; he stays inside, a Live at the end if
+  it stands), **Doctor on Call** (heals now, and her escort once), **Possessed Neighbour** (Evidence; a coin at
+  midnight), **Sleepwalker** (walks to the van on his own; any hit next to him kills him), **Escaped Inmate** (stops
+  one monster attack; may run off in the dark). **Safe places** besides the van: a **Police Cruiser** (a second van),
+  a **Safe House** (lost once a door of it is breached), the church (**Church Sanctuary**, Global), every lit building
+  (**Emergency Shelter**, Global), a building boarded up after midnight (Wooden Boards), a **Hiding Spot** (hide one
+  survivor in it). **Searchlight** (Global): the van's run is 10. **Help**: Rescue Helicopter (after midnight, lifts
+  everyone within 3; before, a patrol), Volunteer Firefighters (a Die becomes a Live), Guardian Angel, Adrenaline,
+  the **Shepherd** Mindset, Protective (spends its defense to spare them), Police Patrol after midnight (takes one left
+  within 5 to safety). Stats: Speed A+ makes the run 7; Alchemy B+ halves the Injured Survivor's cost and rolls the
+  Insane one's hit −2; Faith B+ makes the Priest and the Possessed Neighbour free. Equipment: the Flare Gun's
+  **Signal**, the **Megaphone** (calls back those left behind within 6), the **Stretcher** (spared one hit; −2
+  movement), the Riot Shield's **Cover** (covers their survivors too). The expert bots take survivors to the nearest
+  safe place within 20 spaces and use all of it.
 - **The survivors' tally feeds other cards** (designer, 2026-12-04): **Police Patrol** advances the clock ⏳, or ⏳⏳ once any
   survivor has died; **Grateful Townsfolk** gives an Obol per survivor who Lived (up to 3); **Survivor's Guilt** is
   a Mental hit plus one more per survivor who Died (up to 3 more); **Survivor's Testimony** reveals Evidence if any

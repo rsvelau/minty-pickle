@@ -5,7 +5,25 @@ the survivor then follows the player; within 5 walking spaces of the van and in 
 A hit that gets through the escort's defense kills them (a Die). **Die** leaves them where they were found (a Die
 at once); from midnight a monster can go for them. Survivors brought to the van join the roster after a win.
 
-Everything below is a **proposal**. Numbers are starting points for playtests. Mark each: keep / change / cut.
+**Status (2026-12-04): built**, all but A8 (Teenager Filming) and A11 (Hunter in a Tree Stand), as the designer asked.
+Numbers are starting points for playtests. How each was built, where it differs from the proposal:
+- A3: the key ring finds the key of the nearest building still locked (+1 Key); no separate Lockdown rule.
+- A10: she heals the most injured investigator within 3.
+- A13: the passage goes to the farthest unsearched Investigation space within 10 (no pick).
+- A15: "give him a Weapon" is any Equipment card that deals damage.
+- B1 Safe House is an Event (lasting), not a Hazard: inside the building is safe (the 5-space run is for the van
+  and the cruiser only).
+- B6 Volunteer Firefighters: the drawer picks among those left behind (one: no question).
+- C2 / C5: survivors ride and travel with their escort; reaching safety is checked wherever they end up.
+- C3: survivors in the boarded-up building are safe (they count as a Live then).
+- C6 Police Patrol (after midnight): a survivor left within 5 is taken to safety *instead of* the lure.
+- D2 Adrenaline: each escort rolls a die and adds it to their defense this round.
+- D5 Protective: a Protective investigator within Close (or the escort) with defense left spends all of it to spare
+  the survivors from a hit that got through.
+- E4 Signal is a Flare Gun skill (one die, Reload), E5 Megaphone (Uncommon) and E7 Stretcher (Common) are new
+  Equipment; the Stretcher's protection is used up by the hit it stops (strap them in again).
+
+The proposals as written:
 
 ## A. New Survivor cards
 Each has a cost (Live), a benefit (given at once), and some have a **twist** while they're in tow.

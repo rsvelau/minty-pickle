@@ -1073,3 +1073,26 @@ just above (survivor cards as plain Live/Die choices). 0 anomalies.
 Pace: 19.6 rounds a game on average against 19.7 before: no measurable slowdown (the bots escort only within 20 spaces of
 the van). About one survivor turns up a game; the bots bring roughly half of them home. D and C teams lost 5-7 points,
 at the edge of what 150 games can show; B-S unchanged.
+
+## Survivors, round two (2026-12-04)
+13 more Survivor cards, safe places (Police Cruiser, Safe House, Church Sanctuary, Emergency Shelter, boarded
+buildings, Hiding Spot), Searchlight, Rescue Helicopter, Volunteer Firefighters, Guardian Angel, Adrenaline, the
+Shepherd Mindset, Signal / Megaphone / Stretcher / Cover, and the stat effects (docs/SURVIVOR_CARDS.md). The Event pool
+is now 60 cards (8 Globals) and 7 Mindsets; the play deck still deals 40 (4 Globals, 4 Mindsets, 32 others: about 11
+of them Survivors). All grades D-S, 4 players, expert bots, **10 games a monster** (150 a grade, about ±4 points by
+chance on each total). Before = "Survivors in the night" just above. 0 anomalies.
+
+| Grade | Win now | Win before | Events drawn a game | Survivors saved a game | Died a game | Safe | Left behind | Died in tow | Still out at the end |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| D | 31.3% | 24.0% | 3.1 (3.5) | 0.36 | 0.53 | 54 | 41 | 23 | 4 |
+| C | 64.0% | 54.7% | 3.3 (4.1) | 0.25 | 0.79 | 38 | 70 | 34 | 7 |
+| B | 85.3% | 90.7% | 5.0 (5.2) | 0.75 | 0.72 | 113 | 58 | 36 | 17 |
+| A | 98.0% | 96.7% | 4.9 (5.5) | 0.83 | 0.55 | 124 | 57 | 11 | 5 |
+| S | 97.3% | 97.3% | 5.8 (5.8) | 0.77 | 0.85 | 116 | 71 | 41 | 14 |
+
+("Saved/Died a game" is the tally, pairs counting twice; "Still out" is in tow, sleepwalking or sheltered when the
+game ended.) Pace: 20.0 rounds a game against 19.6. D and C gained 7-9 points, B lost 5: all near the edge of what 150
+games show, so read it as no clear change overall. The bots now leave more survivors behind (the Deputy and the Twins
+exhaust a defense die for good, so the bots only take them with a white die; a Possessed Neighbour without a Holy card
+or Faith is a gamble): about 0.55-0.85 Dies a game against 0.25-0.5. No single new card stands out past the noise
+(every one drawn 3-165 times, mostly ±15 points).
