@@ -481,14 +481,16 @@ export const EQUIPMENT_CARDS = [
       minGrade: { stat: ['alchemy', 'engineering'], grade: 'C' } },
   ] },
   { id: 'pyre-keepers-torch', name: 'The Pyre-Keeper’s Torch', rarity: 'legendary', abilities: [
-    A('close', 'fire', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
+    // (designer, 2026-12-04: the die + 1, was the die)
+    A('close', 'fire', 'Bludgeon', 1, '3+', 'Deal 🎲 + 1 damage', HIT('die', { dmgPlus: 1 })),
     { ...A('self', 'fire', 'Firewall', 2, '2, 5+', 'The spaces next to you burn until the end of next round: a monster crossing one takes 🎲 Fire damage.', { target: 'self', firewall: 2 }),
       minGrade: { stat: 'alchemy', grade: 'D' } },
     { ...A('close', 'fire', 'Inferno', 3, 'triple', 'The monster burns: 3 damage, through toughness, at the start of each of its next 3 turns', { target: 'monster', bleed: { n: 3, dmg: 3, name: 'Inferno', kind: 'fire' } }),
       minGrade: { stat: 'alchemy', grade: 'A' } },
   ] },
   { id: 'hunting-bow', name: 'Hunting Bow', rarity: 'uncommon', abilities: [
-    A('long', null, 'Draw', 2, '5-', 'Deal 6 damage.', HIT(6), 'reload'),
+    // (designer, 2026-12-04: 7, was 6)
+    A('long', null, 'Draw', 2, '5-', 'Deal 7 damage.', HIT(7), 'reload'),
   ] },
   { id: 'riot-shield', name: 'Riot Shield', rarity: 'uncommon', abilities: [
     A('close', null, 'Cover', 1, '1,2', 'Change this 🎲 to 6 and set as bonus defense for a teammate next to you this turn', { target: 'ally', bonusDefense: { type: null, v: 6 } }),
@@ -730,6 +732,7 @@ export const CARD_TEXT = {
   'bonfire:Light Bonfire': 'Light it on your space or one next to you. Every monster that crosses it takes a die of Fire damage, every time.',
   'summoning-circle:Draw the Circle': 'Draw it on your space or one next to you. At the start of the next round a revealed Demon is dragged into it and bound for two turns.',
   'necromancers-grimoire:Bind': 'The monster moves {N} fewer spaces this turn. Needs Arcane D.',
+  'pyre-keepers-torch:Bludgeon': 'Deal {N} damage, plus 1.',
   'quartz-shard:Pierce': 'Deal {N} damage. On a 2 it snaps.',
   'flare-gun:Illuminate': 'Raise two of your other dice to 6.',
   'powerful-flashlight:Illuminate': 'Turn this die into a 6 and use it again.',
