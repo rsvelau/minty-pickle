@@ -912,3 +912,36 @@ New cards, damage through per use (all grades): Thermite Charge 6.1, Grimoire 5.
 Pillar of Salt 2.4, Mason Jar 2.4, Flame Burst 2.0, Athame 2.0, Quartz Shard 1.9, Sabre 1.8, Gravedigger's Shovel 1.5,
 Holy Water 1.4, Rune Staff 1.3, Letter Opener 1.3, Salt Shovel 1.2, Silver Cane 1.0, Sling 0.9. The bots never play
 Hex, Uncork, Toll, the Sack of Road Salt's Salt Circle, Vigil or The Star (skills with no damage and no Blind/halve).
+
+### Bots play support skills; play deck: flatter rarity, weapons 2× in the non-elemental share (2026-12-04, later)
+
+The bots now play no-damage support skills from the monster's declared route: a defense boost of the kind of blow
+coming (Vigil, The Star, Pacifying Song, Invoke, Protective Faith, Fervent Prayer, Barrier), Hex / Blind / Bind / Toll /
+Uncork on a monster about to strike, a Salt Circle when it walks up to strike them. The play deck: rarity factors
+flatter (Common 0.9, Rare 1.1, Legendary 1.2 per grade), and in the non-elemental share a card that deals damage
+weighs double. At D alone (1,500 games each): bots 419, + flatter rarity 417 (no effect), + weapon lean 426; the whole
+99-card pool with no play deck: 382 (the deck helps; the new elemental Commons are plainer than the old guns).
+
+All-D / C / B / A / S, 4 players, 100 games per monster: **426 / 768 / 1235 / 1383 / 1420** (was 414 / 744 / 1234 /
+1367 / 1423). 0 anomalies in 7,500 games.
+
+| Monster | D | C | B | A | S |
+|---|---|---|---|---|---|
+| Werewolf | 2 | 28 | 73 | 92 | 95 |
+| Barghest | 80 | 89 | 88 | 98 | 94 |
+| Hellhounds | 27 | 63 | 87 | 93 | 97 |
+| Skinwalker | 24 | 63 | 92 | 97 | 98 |
+| Wendigo | 12 | 37 | 82 | 92 | 96 |
+| Banshee | 12 | 44 | 85 | 96 | 98 |
+| Ushi-Oni | 7 | 40 | 85 | 94 | 97 |
+| Redcap | 27 | 38 | 69 | 86 | 94 |
+| Poltergeist | 47 | 67 | 90 | 97 | 100 |
+| White Lady | 47 | 71 | 94 | 95 | 98 |
+| Strigoi | 12 | 36 | 77 | 90 | 86 |
+| Adze | 21 | 48 | 87 | 94 | 96 |
+| Shadow People | 27 | 31 | 66 | 83 | 88 |
+| Shambler | 43 | 59 | 76 | 80 | 88 |
+| Lesser Rakshasa | 38 | 54 | 84 | 96 | 95 |
+| **Total** | **426 (28%)** | **768 (51%)** | **1235 (82%)** | **1383 (92%)** | **1420 (95%)** |
+
+Support skill uses (all grades): Relic 1317, Reflection 584, Barrier 643, Hex 382, Salt Circle 725, Protective Faith 420, Vigil 225, Blind (Flashlight) 181, Invoke 128, Uncork 120, The Tower 119, Pacifying Song 99, The Star 97, Fervent Prayer 76, Toll 58, Bind 23.
