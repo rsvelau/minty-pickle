@@ -878,3 +878,37 @@ points at every grade; Banshee C 36 → 43, A 95 → 90. Skinwalker and Wendigo 
 | Shambler | 45 | 64 | 80 | 84 | 91 |
 | Lesser Rakshasa | 39 | 58 | 83 | 96 | 98 |
 | **Total** | **451 (30%)** | **756 (50%)** | **1231 (82%)** | **1370 (91%)** | **1431 (95%)** |
+
+## The play deck and 28 elemental cards (2026-12-04)
+
+A game deals 50 Equipment cards from the pool (99): 35% non-elemental, the rest over the six elements, the monster's
+weaknesses 1.5×, rarity weighted by the team's grade (decks.js dealPlayDeck). 28 drafted elemental cards (silver,
+salt and Magic +7, holy +4, fire +3). All-D / C / B / A / S teams, 4 players, 100 games per monster:
+**414 / 744 / 1234 / 1367 / 1423** (was 451 / 756 / 1231 / 1370 / 1431). 0 anomalies in 7,500 games.
+D is down 37: fewer of the strong non-elemental guns (55% of the pool, now 35% of the deck), and Rares and Legendaries
+rarer for a D team (a D deck: about 43 Commons, 4.4 Uncommons, 1.8 Rares, 0.4 Legendaries; an S deck 38 / 5.9 / 4.1 /
+1.6). Werewolf C 20 → 29, B 71 → 78 (about 7 silver cards in its deck, was about 1.5); Poltergeist D 66 → 49.
+
+| Monster | D | C | B | A | S |
+|---|---|---|---|---|---|
+| Adze | 16 | 45 | 81 | 96 | 96 |
+| Banshee | 14 | 39 | 81 | 91 | 98 |
+| Barghest | 79 | 88 | 90 | 96 | 95 |
+| Hellhounds | 20 | 60 | 89 | 94 | 96 |
+| Lesser Rakshasa | 40 | 51 | 82 | 94 | 99 |
+| Poltergeist | 49 | 67 | 91 | 96 | 100 |
+| Redcap | 26 | 42 | 77 | 81 | 93 |
+| Shadow People | 25 | 29 | 65 | 84 | 86 |
+| Shambler | 46 | 64 | 76 | 80 | 91 |
+| Skinwalker | 22 | 64 | 90 | 96 | 99 |
+| Strigoi | 12 | 29 | 83 | 90 | 85 |
+| Ushi-Oni | 8 | 42 | 83 | 91 | 97 |
+| Wendigo | 6 | 29 | 75 | 89 | 95 |
+| Werewolf | 1 | 29 | 78 | 95 | 96 |
+| White Lady | 50 | 66 | 93 | 94 | 97 |
+| **Total** | **414 (28%)** | **744 (50%)** | **1234 (82%)** | **1367 (91%)** | **1423 (95%)** |
+
+New cards, damage through per use (all grades): Thermite Charge 6.1, Grimoire 5.9, Brine Jet 3.0, Silver Round 2.5,
+Pillar of Salt 2.4, Mason Jar 2.4, Flame Burst 2.0, Athame 2.0, Quartz Shard 1.9, Sabre 1.8, Gravedigger's Shovel 1.5,
+Holy Water 1.4, Rune Staff 1.3, Letter Opener 1.3, Salt Shovel 1.2, Silver Cane 1.0, Sling 0.9. The bots never play
+Hex, Uncork, Toll, the Sack of Road Salt's Salt Circle, Vigil or The Star (skills with no damage and no Blind/halve).
