@@ -146,6 +146,6 @@ export function matHTML(character, { luckLeft = null, statsOff = false } = {}) {
   // Quirks (cards/quirks.js): listed under the stats, when they have any.
   const quirks = quirksOf(character).map((q) => QUIRK_BY_ID[q.id] ?? { name: q.id, text: '' });
   const quirkList = quirks.length ? `<div class="mat-quirks"><b>Quirks</b> <small>${quirks.length} of ${QUIRK_MAX}</small><ul>` +
-    quirks.map((q) => `<li><b>${esc(q.name)}</b> <small>−${q.power ?? 0} Power</small>${q.text ? ` · ${esc(q.text)}` : ''}${q.upside ? ` <i>${esc(q.upside)}</i>` : ''}</li>`).join('') + '</ul></div>' : '';
+    quirks.map((q) => `<li><b>${esc(q.name)}</b> <small>${(q.power ?? 0) > 0 ? `−${q.power}` : (q.power ?? 0) < 0 ? `+${-q.power}` : '±0'} Power</small>${q.text ? ` · ${esc(q.text)}` : ''}${q.upside ? ` <i>${esc(q.upside)}</i>` : ''}</li>`).join('') + '</ul></div>' : '';
   return `<div class="char-mat">${head}${statsOff ? '<p class="mat-none">Character stats are off: everyone plays as grade B.</p>' : ''}<div class="mat-grid">${cells}</div>${quirkList}</div>`;
 }

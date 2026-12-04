@@ -29,7 +29,12 @@ const mulberry = (seed) => () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = see
 
 test('the catalogue: the designer\'s 31, priced 3 for a pure drawback and 2 with an upside, a few for the dead only', () => {
   assert.equal(QUIRKS.length, 31);
-  for (const q of QUIRKS) assert.equal(q.power, q.upside ? 2 : 3, q.id);
+  for (const q of QUIRKS) assert.ok(Number.isInteger(q.power) && q.power >= -4 && q.power <= 4, q.id);
+  // Calibrated from play: helpful quirks add Power, the harshest cost the most; nothing the bots never felt is free
+  // unless it has an upside.
+  assert.equal(QUIRK_BY_ID.gambler.power, 4);
+  assert.ok(QUIRK_BY_ID.numb.power < 0 && QUIRK_BY_ID['light-traveller'].power < 0);
+  for (const q of QUIRKS) if (!q.upside) assert.ok(q.power >= 1, q.id);
   for (const gone of ['shaky-hands', 'doubter', 'squeamish', 'skeptic', 'second-guesser', 'conspiracy-theorist', 'afraid-to-be-alone', 'marked', 'loud', 'pacifist', 'technophobe']) assert.ok(!QUIRK_BY_ID[gone], gone);
   assert.ok(QUIRK_BY_ID['non-confrontational'] && QUIRK_BY_ID.dropout);
   const deathOnly = QUIRKS.filter((q) => q.origin === 'death').map((q) => q.id);
@@ -41,9 +46,12 @@ test('the catalogue: the designer\'s 31, priced 3 for a pure drawback and 2 with
 test('quirks lower the Power score: Mikey (7) with a pure drawback is 4, with two 1 more', () => {
   const mikey = { ...CHARACTER_BY_ID.mikey };
   assert.equal(powerLevel(mikey).score, 7);
-  assert.equal(powerLevel({ ...mikey, quirks: [{ id: 'glass-jaw' }] }).score, 4);
-  assert.equal(powerLevel({ ...mikey, quirks: [{ id: 'glass-jaw' }, { id: 'jumpy' }] }).score, 2);
-  assert.equal(powerLevel({ ...mikey, quirks: [{ id: 'glass-jaw' }, { id: 'jumpy' }, { id: 'bleeder' }] }).score, 0);
+  assert.equal(powerLevel({ ...mikey, quirks: [{ id: 'gambler' }] }).score, 3);
+  assert.equal(powerLevel({ ...mikey, quirks: [{ id: 'gambler' }, { id: 'heavy-footed' }] }).score, 0);
+  assert.equal(powerLevel({ ...mikey, quirks: [{ id: 'gambler' }, { id: 'heavy-footed' }, { id: 'glass-jaw' }] }).score, 0);
+  // A helpful quirk adds Power.
+  assert.equal(powerLevel({ ...mikey, quirks: [{ id: 'numb' }] }).score, 9);
+  assert.equal(powerLevel({ ...mikey, quirks: [{ id: 'numb' }, { id: 'glass-jaw' }] }).score, 8);
 });
 
 test('survivor odds: 35% one, 10% two, 5% three, 50% none', () => {

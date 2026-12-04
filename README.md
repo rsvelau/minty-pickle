@@ -94,7 +94,8 @@ stars fade out on the way down.
   seated four now load only when wanted (a seat, the Characters screen): 34 would be ~14 MB at start.
 - **Quirks** (docs/QUIRKS.md, `src/game/cards/quirks.js`): afflictions on one investigator. Survivors may come with
   some (35% one, 10% two, 5% three); every death a character is brought back from (Resurrect in a game, a revival
-  after it) adds one; at most 3, never pushed off. Shown on the mat. Only approved (`live`) quirks are dealt: none yet.
+  after it) adds one; at most 3, never pushed off. Shown on the mat. 31 quirks, each with a Power value calibrated
+  from play (−4 to +2: helpful ones add Power; `tools/quirkImpact.mjs`, `tools/quirkPower.mjs`).
 - **Cards and the character mat** (phase 5, `src/play/cardText.js`): every Equipment skill reads as its name, a
   line of chips (range, damage kind, dice, the requirement in words: "4 or more", "a 4 and a 6", limit), then a
   plain sentence. Its badged number shows with its stat badge(s) (one icon per stat, in the stat's colour); in a

@@ -989,6 +989,8 @@ S: **447 / 810 / 1239 / 1392 / 1429** (was 446 / 812 / 1225 / 1391 / 1431). Snip
 
 ## Quirks (2026-12-04)
 
+**Calibrated Power**: a second, larger run with the quirks costing no Power (150 games a cell) set each quirk's Power; the table and method are in docs/QUIRKS.md (Calibrated Power). The table below is the first run, with the old flat costs (3 / 2) included.
+
 `node tools/quirkImpact.mjs 6 D,C,B,A,S`: the win rate with every investigator carrying the quirk, minus the same team without it. All monsters, 6 games each (90 a cell, about ±5 points of noise; the C column looks noisy). The change includes the Luck the quirk's Power cost takes away. One investigator with a quirk in a real team costs roughly a quarter of this. Old Wound's row is the new rule (Speed −1 grade for 5 turns), rerun at D–B; the old one (start Sprained) was −20/−50/−18 at D/C/B.
 
 | Quirk | Power | D | C | B | A | S | Mean change |

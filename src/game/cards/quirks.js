@@ -11,8 +11,8 @@
 //
 // A quirk card: { id, name, text, upside?, power, origin?, live, excludes? }
 //   upside    the niche use, when there is one (shown under the text).
-//   power     how much it takes off the character's Power score (cards/characters.js powerLevel). Designer
-//             (2026-12-04): a fair amount, more for a pure drawback than for one with an upside: 3 and 2.
+//   power     how much it takes off the character's Power score (cards/characters.js powerLevel); negative for a
+//             quirk that helps more than it hurts (it adds to the score). Calibrated from play (POWER below).
 //   origin    'death': dealt only by coming back from the dead (most quirks come both ways).
 //   live      in play: only live quirks are dealt (a quirk can be held back, its rules kept).
 //   excludes  ids it can't share a character with (two quirks that contradict each other).
@@ -27,9 +27,45 @@ export const QUIRK_MAX = 3;
 // A new survivor's quirks: 35% exactly one, 10% exactly two, 5% exactly three (and 50% none).
 export const SURVIVOR_QUIRK_ODDS = [{ n: 1, p: 0.35 }, { n: 2, p: 0.10 }, { n: 3, p: 0.05 }];
 
-// The pure drawbacks cost 3 Power; those with an upside 2.
-export const PURE = 3, MIXED = 2;
-const Q = (id, name, text, upside, extra = {}) => ({ id, name, text, upside, power: upside ? MIXED : PURE, live: true, ...extra });
+// Each quirk's Power, calibrated from play (designer, 2026-12-04: "the positive quirks should have proportionate
+// weighting inverse to the negative"). Its effect on a team's win rate (every investigator carrying it, expert bots,
+// grades D to B, every monster), over what one Power point (a grade in one stat) is worth there: tools/quirkPower.mjs,
+// results in docs/QUIRKS.md. Positive: Power taken off. Negative: the quirk helps, Power added. A quirk whose effect
+// was within the noise costs 1 for a pure drawback, 0 with an upside.
+export const POWER = {
+  'gambler': 4,
+  'non-confrontational': 3,
+  'heavy-footed': 3,
+  'night-owl': 2,
+  'hoarder': 2,
+  'glass-jaw': 1,
+  'butterfingers': 1,
+  'creature-of-habit': 1,
+  'agoraphobic': 1,
+  'death-wish': 0,
+  'sleepwalker': 0,
+  'bleeder': 1,
+  'clumsy': 1,
+  'claustrophobic': 1,
+  'dropout': 1,
+  'grave-chill': 0,
+  'bad-influence': 1,
+  'thin-skinned': 1,
+  'lightning-rod': 0,
+  'compulsive': 0,
+  'old-wound': 1,
+  'jinxed': 0,
+  'hot-headed': 0,
+  'night-eyes': 0,
+  'restless': 0,
+  'sentimental': 1,
+  'impatient': 0,
+  'jumpy': -1,
+  'loner': -2,
+  'light-traveller': -2,
+  'numb': -2,
+};
+const Q = (id, name, text, upside, extra = {}) => ({ id, name, text, upside, power: POWER[id] ?? 0, live: true, ...extra });
 
 // The catalogue: the designer's picks from the pitch of forty (docs/QUIRKS.md, 2026-12-04).
 export const QUIRKS = [
@@ -75,7 +111,7 @@ export const QUIRKS = [
 export const QUIRK_BY_ID = Object.fromEntries(QUIRKS.map((q) => [q.id, q]));
 // The quirks that can be dealt: live ones, for a survivor not the death-only ones.
 export const liveQuirks = (from = 'death') => QUIRKS.filter((q) => q.live && (from === 'death' || q.origin !== 'death'));
-// Power the quirks take off: the sum of their costs.
+// Power the quirks take off: the sum of their costs (a helpful quirk's negative cost adds Power).
 export const quirkPower = (c) => quirksOf(c).reduce((n, q) => n + (QUIRK_BY_ID[q.id]?.power ?? 0), 0);
 
 // In a game: does this player carry the quirk (player.quirks: ids, rules.js newGame)?
