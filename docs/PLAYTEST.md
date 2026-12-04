@@ -945,3 +945,31 @@ All-D / C / B / A / S, 4 players, 100 games per monster: **426 / 768 / 1235 / 13
 | **Total** | **426 (28%)** | **768 (51%)** | **1235 (82%)** | **1383 (92%)** | **1420 (95%)** |
 
 Support skill uses (all grades): Relic 1317, Reflection 584, Barrier 643, Hex 382, Salt Circle 725, Protective Faith 420, Vigil 225, Blind (Flashlight) 181, Invoke 128, Uncork 120, The Tower 119, Pacifying Song 99, The Star 97, Fervent Prayer 76, Toll 58, Bind 23.
+
+## The designer's 12 picks (2026-12-04)
+
+Silver-Wire Garrotte, Silvered Pocket Watch, Saint Michael's Lance, Wand of Rowan, Hand of Glory, Necromancer's Grimoire,
+Sledgehammer, Bug-Sprayer Flamethrower, The Pyre-Keeper's Torch, Hunting Bow, Riot Shield, Bear Spray (pool 111). The
+bots also now play Stigmata, Pyre, Inferno and Word of Unmaking. All-D / C / B / A / S, 4 players, 100 games per
+monster: **443 / 812 / 1221 / 1388 / 1431** (was 426 / 768 / 1235 / 1383 / 1420). 0 anomalies in 7,500 games.
+
+| Monster | D | C | B | A | S |
+|---|---|---|---|---|---|
+| Werewolf | 2 | 35 | 70 | 90 | 98 |
+| Barghest | 79 | 95 | 86 | 97 | 97 |
+| Hellhounds | 21 | 57 | 85 | 93 | 99 |
+| Skinwalker | 30 | 71 | 87 | 100 | 98 |
+| Wendigo | 7 | 45 | 80 | 90 | 97 |
+| Banshee | 23 | 46 | 87 | 97 | 100 |
+| Ushi-Oni | 13 | 46 | 87 | 93 | 93 |
+| Redcap | 24 | 41 | 62 | 86 | 93 |
+| Poltergeist | 44 | 65 | 93 | 95 | 100 |
+| White Lady | 40 | 67 | 93 | 96 | 97 |
+| Strigoi | 14 | 47 | 77 | 88 | 91 |
+| Adze | 22 | 49 | 87 | 95 | 98 |
+| Shadow People | 31 | 31 | 70 | 85 | 84 |
+| Shambler | 60 | 68 | 75 | 88 | 87 |
+| Lesser Rakshasa | 33 | 49 | 82 | 95 | 99 |
+| **Total** | **443 (30%)** | **812 (54%)** | **1221 (81%)** | **1388 (93%)** | **1431 (95%)** |
+
+Damage through per use: Cast Down 6.6, Eldritch Bolt 6.4, Rowan Bolt 4.4, Smash 4.3, Gout 3.6, Strangle 3.2, Draw 2.3, Thrust 2.1, Mace 1.6, Torch Bludgeon 1.6. Uses: Draw 1143, Riot Shield Cover 201 / Hunker Down 217, Stop the Clock 90, Pyre 42, Smite the Serpent 22, Firewall 20, Light the Fingers 16, Inferno 15, Stigmata 14, Word of Unmaking 9.
