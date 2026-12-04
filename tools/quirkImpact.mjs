@@ -1,12 +1,14 @@
 // What each quirk costs a team (designer, 2026-12-04): every investigator carries the quirk, against the same team
 // without it, for every grade, every monster, expert bots, 4 players. Prints a table of win rates and the change
-// (a quirk on one investigator in a real team costs about a quarter of this).
+// (a quirk on one investigator in a real team costs about a quarter of this). The quirks cost no Power here
+// (QUIRK_FREE: no Luck lost), so the table measures the rule alone: tools/quirkPower.mjs turns it into Power.
 //
 //   node tools/quirkImpact.mjs [games per monster = 10] [grades = D,C,B,A,S] [quirks = all]
 //
 // Runs tools/playtest.mjs as separate processes, as many at a time as there are cores.
 import { spawn } from 'child_process';
 import { cpus } from 'os';
+import { writeFileSync } from 'fs';
 import { QUIRKS } from '../src/game/cards/quirks.js';
 
 const GAMES = Number(process.argv[2] ?? 10);
@@ -16,7 +18,7 @@ const PARALLEL = Math.max(1, cpus().length);
 
 function run(grade, quirk) {
   return new Promise((resolve) => {
-    const env = { ...process.env, BOT: 'expert', TEAM_GRADE: grade, QUIRKS: quirk ?? '' };
+    const env = { ...process.env, BOT: 'expert', TEAM_GRADE: grade, QUIRKS: quirk ?? '', QUIRK_FREE: '1' };
     const p = spawn(process.execPath, ['tools/playtest.mjs', String(GAMES), 'all', '4'], { env });
     let out = '';
     p.stdout.on('data', (d) => { out += d; });
@@ -43,6 +45,8 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: PARALLEL }, worker));
 
+// JSON_OUT=file: the raw results too (tools/quirkPower.mjs reads them).
+if (process.env.JSON_OUT) writeFileSync(process.env.JSON_OUT, JSON.stringify({ games: GAMES, seats: Number(process.env.QUIRK_SEATS ?? 4), results }, null, 1));
 const pct = (r) => (r ? (100 * r.wins) / r.games : NaN);
 const get = (g, q) => results.find((r) => r.grade === g && r.quirk === q);
 const games = get(GRADES[0], null)?.games;

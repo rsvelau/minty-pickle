@@ -12,7 +12,7 @@
 //   REPLAY=1 replays every game from its record and reports any that come out differently (game/replay.js).
 //   SURVIVORS=1 seats four survivors dealt for a 1★ fight (2…5 for more stars).
 //   QUIRKS=jumpy,numb gives the seated investigators those quirks (cards/quirks.js); QUIRK_SEATS=1 only the first
-//   n seats (default all four).
+//   n seats (default all four). QUIRK_FREE=1: quirks cost no Power (so no Luck), to measure the rule alone.
 //
 // The bot: before midnight it investigates the nearest markers; once the
 // monster is known it follows the monster's objective script (collect,
@@ -28,6 +28,7 @@ import { appendFileSync, readFileSync } from 'fs';
 import { makeBot } from '../src/game/bot.js';
 import { gridFromMap } from '../src/core/mapFormat.js';
 import { CHARACTER_BY_ID } from '../src/game/cards/characters.js';
+import { QUIRKS } from '../src/game/cards/quirks.js';
 import { generateSurvivor } from '../src/game/cards/survivors.js';
 import { mapWithLayout } from '../src/core/markerLayout.js';
 import { createBoard } from '../src/game/board.js';
@@ -90,6 +91,7 @@ const SEATED = withQuirks((() => {
     return `${id}-only`;
   });
 })());
+if (process.env.QUIRK_FREE === '1') for (const q of QUIRKS) q.power = 0;
 // QUIRKS=a,b: the seated investigators (the first QUIRK_SEATS) carry those quirks.
 function withQuirks(ids) {
   const qs = (process.env.QUIRKS ?? '').split(',').filter(Boolean);
