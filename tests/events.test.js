@@ -364,3 +364,11 @@ test('Intelligent: its melee Attack goes for someone not standing on a trap', ()
   executeIntent(state, board, m, { state, log: () => {}, randInt: () => 2 }, []);
   assert.equal(state.hazards[0].used, true);
 });
+test('Intelligent: a Summoning Circle (it binds only Demons) is no reason to go round', () => {
+  const { state, board, m } = wary({ wide: true });
+  state.hazards[0].id = 'summoning-circle';
+  const before = m.pos;
+  executeIntent(state, board, m, { state, log: () => {}, randInt: () => 2 }, []);
+  assert.notEqual(m.pos, before);
+  assert.equal(board.grid.coords(m.pos).y, 5, 'straight down the street, over the circle');
+});

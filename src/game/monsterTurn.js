@@ -70,12 +70,15 @@ function phaseField(grid, from, blocked = new Set()) {
 // on none wins over a shorter one that does; only when no other way reaches a space does it walk over one. And its
 // melee Attack goes for someone not standing on a trap, if anyone in reach isn't (closeTarget).
 export const isIntelligent = (kind) => !!MONSTER_BY_ID[kind]?.traits?.includes('Intelligent');
-export const trapCells = (state) => (state.hazards ?? [])
-  .filter((h) => h.by === 'player' && !h.used && h.id !== 'flood' && (h.until === undefined || state.round < h.until)).map((h) => h.cell);
+// Only the traps that would catch this monster: the Summoning Circle binds Demons alone (no Intelligent monster is one).
+const trapCatches = (h, kind) => h.id !== 'summoning-circle' || !!MONSTER_BY_ID[kind]?.traits?.includes('Demon');
+export const trapCells = (state, kind = null) => (state.hazards ?? [])
+  .filter((h) => h.by === 'player' && !h.used && h.id !== 'flood' && (h.until === undefined || state.round < h.until) && (!kind || trapCatches(h, kind)))
+  .map((h) => h.cell);
 function monsterField(state, board, monster, from) {
   const plain = walkField(state, board, monster, from, []);
   if (!isIntelligent(monster.kind)) return plain;
-  const traps = trapCells(state).filter((i) => i !== from && !state.players.some((pl) => !pl.dead && pl.pos === i));
+  const traps = trapCells(state, monster.kind).filter((i) => i !== from && !state.players.some((pl) => !pl.dead && pl.pos === i));
   if (!traps.length) return plain;
   const wary = walkField(state, board, monster, from, traps);
   // Each space: by the trap-free route if there is one; else (no choice) the plain one.
@@ -507,7 +510,7 @@ function closeTarget(state, board, pos, monster = null) {
   if (!near.length) return null;
   // Intelligent: not someone standing on a trap, if there's anyone else to hit.
   if (monster && isIntelligent(monster.kind)) {
-    const traps = new Set(trapCells(state));
+    const traps = new Set(trapCells(state, monster.kind));
     const clear = near.filter((pl) => !traps.has(pl.pos));
     if (clear.length) near = clear;
   }
