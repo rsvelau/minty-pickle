@@ -60,6 +60,8 @@ export function init() {
     { key: 'monsterPick', label: 'Specific monster', note: 'For testing: always fight this one', when: () => gameConfig.monster === 'mystery',
       select: [['random', 'Random from the pool'], ...[...MONSTER_CARDS].sort((a, b) => a.name.localeCompare(b.name)).map((c) => [c.id, c.name])] },
     { section: 'Cards' },
+    { key: 'playDeck', label: 'Play deck', note: 'Each game deals its Equipment deck from the cards below: 35% non-elemental, the rest spread over the six elements, leaning a little to the monster’s weaknesses; rarer cards turn up more for stronger teams',
+      choice: [[50, '50 cards'], [0, 'Every card']] },
     { cards: true, label: 'Cards in the game', note: 'Choose the Equipment, Events, Mindsets and Monsters new games use' },
     { section: 'Obol bag' },
     ...OBOL_TYPES.map((t) => ({ obol: t, label: `${OBOLS[t].label} Obols`, note: OBOLS[t].note, min: 0, max: 20 })),

@@ -243,6 +243,13 @@ an Event card, shown and logged; a **Global** event becomes the one in effect (s
 another Global replaces it. **Mindsets** are shuffled into the Event deck: drawing one gives it to that
 investigator (shown in the title of their Skills sheet), replacing any Mindset they had.
 
+**The play deck** (2026-12-04): a game doesn't use the whole Equipment pool (99 cards). Once the monster is chosen it
+deals a deck of 50 (Game settings → Play deck; "Every card" turns it off): 35% non-elemental, the rest spread over the
+six elements, the monster's weaknesses weighted 1.5× (a slight lean: its weakness is a little likelier to turn up).
+Within each share rarer cards weigh less, and less again for a weaker team (by the team's average overall grade), so
+a D team still sees the odd Rare or Legendary and an S team sees them often. The deck's make-up is hidden from the
+players. 28 elemental cards were added to give every element 10+ cards (silver, salt and Magic +7, holy +4, fire +3).
+
 **Events in play** (`src/game/eventPlay.js`). The card pops up; if it needs a choice (Decisions, optional "Can"
 Opportunities and Cursed Objects), the turn pauses until **the drawing character** chooses (alone):
 - **Survivors** (Injured, Huddled, Insane Survivor): Live or Die must be chosen (a Live you can't pay for is

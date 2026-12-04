@@ -341,6 +341,106 @@ export const EQUIPMENT_CARDS = [
     { ...A('close', 'iron', 'Stigmata', 3, 'triple', 'The monster bleeds 3 damage, through toughness, at the start of each of its next 3 turns', { target: 'monster', bleed: { n: 3, dmg: 3 } }),
       minGrade: { stat: 'faith', grade: 'A' } },
   ] },
+  // Elemental bulk-out (drafted 2026-12-04 for the designer's review): every element at 10+ cards, so the play deck
+  // (decks.js buildPlayDeck) can deal each element its share. Existing effects only.
+  // Silver.
+  { id: 'silver-letter-opener', name: 'Silver Letter Opener', abilities: [
+    A('close', 'silver', 'Pierce', 1, '2-3', 'Deal 5 damage', HIT(5)),
+  ] },
+  { id: 'silver-tipped-cane', name: 'Silver-Tipped Cane', abilities: [
+    A('close', 'silver', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
+    A('self', null, 'Brace', 1, '4+', 'Immune to being moved this turn', { brace: true }),
+  ] },
+  { id: 'silver-bullets', name: 'Box of Silver Bullets', rarity: 'uncommon', abilities: [
+    A('mid', 'silver', 'Silver Round', 2, '6-', 'Deal 7 damage.', HIT(7), 'reload'),
+  ] },
+  { id: 'cavalry-sabre', name: 'Antique Cavalry Sabre', rarity: 'rare', abilities: [
+    A('close', 'silver', 'Slash', 1, '4+', 'Reduce target’s toughness by 1 this turn, then deal 🎲 damage', HIT('die', { toughDown: 1 })),
+    A('close', 'silver', 'Riposte', 2, '2, 5+', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true }),
+  ] },
+  { id: 'silver-hand-mirror', name: 'Silver Hand Mirror', abilities: [
+    A('mid', 'silver', 'Reflection', 1, '6', 'Blind: its next attack rolls 1.', { target: 'monster', blind: true }),
+  ] },
+  { id: 'silver-sleigh-bell', name: 'Silver Sleigh Bell', rarity: 'uncommon', abilities: [
+    A('mid', 'silver', 'Toll', 1, '5+', 'Reduce monster movement by 4 this turn', { target: 'monster', moveDown: 4 }),
+    A('self', null, 'Protective Faith', 1, '2-', 'Change this 🎲 to 6 and set as bonus Spiritual defense this turn', { target: 'self', bonusDefense: { type: 'S', v: 6 } }),
+  ] },
+  { id: 'silver-dust', name: 'Pouch of Silver Dust', abilities: [
+    A('close', 'silver', 'Scatter', 1, 'Any', 'Reduce target’s toughness by 2 this turn.', { target: 'monster', toughDown: 2 }, 'breaks'),
+  ] },
+  // Salt.
+  { id: 'salt-shaker', name: 'Diner Salt Shaker', abilities: [
+    A('close', 'salt', 'Pinch of Salt', 1, 'Any', 'Blind: its next attack rolls 1.', { target: 'monster', blind: true }, 'breaks'),
+  ] },
+  { id: 'road-salt-sack', name: 'Sack of Road Salt', abilities: [
+    A('self', 'salt', 'Salt Circle', 2, 'Any', 'Prevent Monster from crossing this space for 1 turn.', { salt: true, saltTurns: 1 }),
+  ] },
+  { id: 'salt-slingshot', name: 'Slingshot & Rock Salt', abilities: [
+    A('mid', 'salt', 'Sling', 1, '3-4', 'Deal 4 damage.', HIT(4)),
+  ] },
+  { id: 'salt-crusted-shovel', name: 'Salt-Crusted Shovel', abilities: [
+    A('close', 'salt', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
+  ] },
+  { id: 'brine-soaker', name: 'Brine-Filled Super Soaker', rarity: 'uncommon', abilities: [
+    A('mid', 'salt', 'Brine Jet', 2, '6-', 'Deal 4 damage, ignore toughness.', HIT(4, { ignoreToughness: true }), 'reload'),
+  ] },
+  { id: 'mason-jar-salt', name: 'Mason Jar of Salt', abilities: [
+    A('mid', 'salt', 'Hurl', 1, '3-4', 'Deal 6 damage.', HIT(6), 'breaks'),
+  ] },
+  { id: 'pillar-of-salt', name: 'Pillar of Salt Idol', rarity: 'rare', abilities: [
+    A('mid', 'salt', 'Petrify', 3, '1, 3, 5', 'Immobilize target. Deal 3 damage ignoring toughness', HIT(3, { ignoreToughness: true, immobile: true })),
+  ] },
+  // Magic.
+  { id: 'hex-bag', name: 'Hex Bag', abilities: [
+    A('mid', 'crystal', 'Hex', 1, '1', 'Its next attack rolls one die fewer.', { target: 'monster', diceDown: 1 }),
+  ] },
+  { id: 'tarot-deck', name: 'Tarot Deck', rarity: 'uncommon', abilities: [
+    A('mid', 'crystal', 'The Tower', 2, '4, 6', 'Blind: its next attack rolls 1.', { target: 'monster', blind: true }),
+    A('self', null, 'The Star', 1, '1,2', 'Change this 🎲 to 6 and set as bonus Mental defense this turn', { target: 'self', bonusDefense: { type: 'M', v: 6 } }),
+  ] },
+  { id: 'witchs-athame', name: 'Witch’s Athame', rarity: 'uncommon', abilities: [
+    A('close', 'crystal', 'Pierce', 1, '2-3', 'Deal 5 damage', HIT(5)),
+    A('mid', 'crystal', 'Bind', 2, '4, 6', 'Reduce monster movement by 8 this turn', { target: 'monster', moveDown: 8 }),
+  ] },
+  { id: 'quartz-shard', name: 'Jagged Quartz Shard', abilities: [
+    { ...A('close', 'crystal', 'Pierce', 1, '2-3', 'Deal 5 damage', HIT(5)), fragile: 2 },
+  ] },
+  { id: 'grimoire', name: 'Water-Stained Grimoire', rarity: 'rare', abilities: [
+    A('mid', 'crystal', 'Eldritch Bolt', 2, '1, 6', 'Deal 7 damage, ignore toughness.', HIT(7, { ignoreToughness: true })),
+    A('self', null, 'Barrier', 1, '1', 'Gain 6 additional defense this turn', { target: 'self', bonusDefense: { type: null, v: 6 } }),
+  ] },
+  { id: 'rune-staff', name: 'Rune-Carved Walking Staff', abilities: [
+    A('close', 'crystal', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
+  ] },
+  { id: 'spell-jar', name: 'Corked Spell Jar', abilities: [
+    A('mid', 'crystal', 'Uncork', 1, 'Any', 'Reduce monster movement by 4 this turn', { target: 'monster', moveDown: 4 }, 'breaks'),
+  ] },
+  // Holy.
+  { id: 'holy-water-flask', name: 'Flask of Holy Water', abilities: [
+    A('mid', 'holy', 'Splash', 1, '3-4', 'Deal 4 damage.', HIT(4), 'breaks'),
+  ] },
+  { id: 'blessed-candle', name: 'Blessed Votive Candle', abilities: [
+    A('self', 'holy', 'Vigil', 1, '1,2', 'Change this 🎲 to 6 and set as bonus Spiritual defense this turn', { target: 'self', bonusDefense: { type: 'S', v: 6 } }),
+    A('self', null, 'Torchlight', 1, 'Any', 'Increase one other 🎲 to 6.', { target: 'dice', raise: 1, to: 6 }),
+  ] },
+  { id: 'saints-relic', name: 'Saint’s Finger Bone', rarity: 'uncommon', abilities: [
+    A('mid', 'holy', 'Relic', 2, 'pair', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true }),
+  ] },
+  { id: 'gravediggers-shovel', name: 'Gravedigger’s Shovel', abilities: [
+    A('close', 'holy', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
+  ] },
+  // Fire.
+  { id: 'hairspray-lighter', name: 'Hairspray & Lighter', abilities: [
+    { ...A('close', 'fire', 'Flame Burst', 1, 'Any', 'Deal 3 damage, ignore toughness.', HIT(3, { ignoreToughness: true })), fragile: 1 },
+  ] },
+  { id: 'kerosene-lantern', name: 'Kerosene Lantern', abilities: [
+    A('mid', 'fire', 'Smash Lantern', 1, 'Any', 'Reduce target’s toughness by 2 this turn, then deal 2 damage.', HIT(2, { toughDown: 2 }), 'breaks'),
+    A('self', null, 'Torchlight', 1, 'Any', 'Increase one other 🎲 to 6.', { target: 'dice', raise: 1, to: 6 }),
+  ] },
+  { id: 'thermite-charge', name: 'Thermite Charge', rarity: 'uncommon', abilities: [
+    A('close', 'fire', 'Burn Through', 2, '9+', 'Deal 8 damage, ignore toughness.', HIT(8, { ignoreToughness: true }), 'breaks'),
+    A('close', null, 'Breach', 1, 'Any', 'Destroy an adjacent door.', { door: 'breach' }, 'breaks'),
+  ] },
   // Traps (designer, 2026-12-03: moved from the Event deck): set at will on your space or one next to you; the card
   // becomes the trap (breaks). They only affect monsters (eventPlay.js monsterEnters). The ability's kind is the trap's
   // element: a trapped monster that teleports leaves it unless weak to it (monsterTurn.js trapHolds).
@@ -415,6 +515,19 @@ export const STAT_OF = {
   Incense: { ...ST('faith', 1, 'dmg'), soft: true },
   Rip: ST('fighting', 1, 'dmg'),
   'Reel In': ST('marksmanship', 1, 'dmg'),
+  // The elemental bulk-out (2026-12-04).
+  Slash: ST('fighting', 1, 'dmg'),
+  'Silver Round': ST('marksmanship', 1, 'dmg'),
+  Sling: ST('marksmanship', 1, 'dmg'),
+  'Brine Jet': ST('marksmanship', 1, 'dmg'),
+  Petrify: ST('arcane', 1, 'dmg'),
+  'Eldritch Bolt': ST('arcane', 1, 'dmg'),
+  Toll: ST('arcane', 1, 'moveDown'),
+  Uncork: ST('arcane', 1, 'moveDown'),
+  Splash: ST('marksmanship', 1, 'dmg'),
+  'Flame Burst': ST('alchemy', 1, 'dmg'),
+  'Smash Lantern': ST('alchemy', 1, 'dmg'),
+  'Burn Through': ST('alchemy', 1, 'dmg'),
 };
 for (const c of EQUIPMENT_CARDS) for (const a of c.abilities) if (STAT_OF[a.name]) a.stat = STAT_OF[a.name];
 
@@ -507,6 +620,27 @@ export const SKILL_TEXT = {
   Fix: 'A Rite: the monster can’t move for its next 2 turns and its toughness is 0 until then. A teleport can’t pull it free. A Demon is held for 3 turns. Needs Faith C.',
   'Knock Knock': 'Deal {N} damage, plus 2 for every injury tier you have (all tracks). At Death’s Door it ignores toughness.',
   Rip: 'Deal {N} damage. Then it stalls: Pull-start it with one die showing 6 (it’s ready at once).',
+  Slash: 'The monster’s toughness drops by 1 this turn. Then deal {N} damage.',
+  Riposte: 'Halve the monster’s attack damage this turn, rounding down.',
+  'Silver Round': 'Deal {N} damage.',
+  Reflection: 'Blind it: its next attack rolls a 1.',
+  Toll: 'The monster moves {N} fewer spaces this turn.',
+  Scatter: 'The monster’s toughness drops by 2 this turn.',
+  'Pinch of Salt': 'Blind it: its next attack rolls a 1.',
+  Sling: 'Deal {N} damage.',
+  'Brine Jet': 'Deal {N} damage. Ignores toughness.',
+  Petrify: 'The monster can’t move this turn. Deal {N} damage. Ignores toughness.',
+  Hex: 'Its next attack rolls one die fewer.',
+  'The Tower': 'Blind it: its next attack rolls a 1.',
+  'The Star': 'Turn this die into a 6 and add it to your Mental defense this turn.',
+  'Eldritch Bolt': 'Deal {N} damage. Ignores toughness.',
+  Uncork: 'The monster moves {N} fewer spaces this turn.',
+  Splash: 'Deal {N} damage.',
+  Vigil: 'Turn this die into a 6 and add it to your Spiritual defense this turn.',
+  Relic: 'A Rite: halve the monster’s attack damage this turn, rounding down.',
+  'Flame Burst': 'Deal {N} damage. Ignores toughness. On a 1 it’s empty and breaks.',
+  'Smash Lantern': 'The monster’s toughness drops by 2 this turn. Then deal {N} damage.',
+  'Burn Through': 'Deal {N} damage. Ignores toughness.',
   'Reel In': 'Deal {N} damage. Pull the monster up to 2 spaces toward you (not a ghost, and not through a shut door).',
 };
 export const CARD_TEXT = {
@@ -515,6 +649,7 @@ export const CARD_TEXT = {
   'deadfall-trap:Rig Deadfall': 'Rig it over your space or one next to you. The first Corporeal monster to walk in takes a die of damage and loses its turn.',
   'bonfire:Light Bonfire': 'Light it on your space or one next to you. Every monster that crosses it takes a die of Fire damage, every time.',
   'summoning-circle:Draw the Circle': 'Draw it on your space or one next to you. At the start of the next round a revealed Demon is dragged into it and bound for two turns.',
+  'quartz-shard:Pierce': 'Deal {N} damage. On a 2 it snaps.',
   'flare-gun:Illuminate': 'Raise two of your other dice to 6.',
   'powerful-flashlight:Illuminate': 'Turn this die into a 6 and use it again.',
   'glowing-salt-lamp:Illuminate': 'Turn both dice into 4s and use them again.',
@@ -525,7 +660,7 @@ for (const c of EQUIPMENT_CARDS) for (const a of c.abilities) {
 }
 
 // Rarity: shown as the colour of the frame around the card (no word on it).
-// Every card so far is Common; give a card `rarity: 'rare'` (etc.) to change it.
+// No rarity given: Common. The play deck (decks.js) weighs rarer cards by the team's grade.
 export const RARITIES = {
   common: { label: 'Common', colour: '#f4f2ec' },
   uncommon: { label: 'Uncommon', colour: '#3fc25a' },

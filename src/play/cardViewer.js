@@ -69,7 +69,7 @@ export function cardViewerHTML() {
     `<div class="seg cv-tabs" id="cvTabs">${Object.entries(DECKS).map(([id, d]) => `<button data-deck="${id}"><span>${esc(d.label)}</span><small>${d.cards.length}</small></button>`).join('')}</div>` +
     `<div class="card-detail cv-detail" id="cvDetail"></div>` +
     `<div class="cv-grid" id="cvGrid"></div>` +
-    `<p class="screen-note cv-legend">Equipment rarity is the colour of the card’s frame: ${Object.values(RARITIES).map((r) => `<span class="cv-rar" style="--rarity:${r.colour}"></span>${esc(r.label)}`).join(' ')}. Every card so far is Common.</p>`;
+    `<p class="screen-note cv-legend">Equipment rarity is the colour of the card’s frame: ${Object.values(RARITIES).map((r) => `<span class="cv-rar" style="--rarity:${r.colour}"></span>${esc(r.label)}`).join(' ')}. Stronger teams see rarer cards more often (the play deck).</p>`;
 }
 export function wireCardViewer(el) {
   const render = () => {

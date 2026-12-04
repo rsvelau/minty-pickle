@@ -13,7 +13,9 @@
 // per game), except where a card says it goes back (Haunted Portrait, later).
 import { EQUIPMENT_CARDS, EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { EVENT_CARDS, EVENT_BY_ID, MINDSET_CARDS, MINDSET_BY_ID } from './cards/events.js';
-import { MONSTER_CARDS } from './cards/monsters.js';
+import { MONSTER_CARDS, MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
+import { overallValue, gradeValue } from './cards/characters.js';
+import { characterOf } from './stats.js';
 
 export const DECKS = {
   equipment: { label: 'Equipment', cards: EQUIPMENT_CARDS },
@@ -49,6 +51,82 @@ export function setupDecks(state, randInt, owned = []) {
     events: shuffle([...deckList(state.config, 'events'), ...deckList(state.config, 'mindsets')], randInt, state),
     eventDiscard: [],
   };
+}
+
+// The play deck (designer, 2026-12-04). A game doesn't use the whole Equipment pool: it deals a deck of
+// config.playDeck cards (default 50; 0 = the whole pool) once the monster is chosen:
+//   35% non-elemental (cards with no elemental skill), the rest split across the six elements, each element's
+//   share weighted 1, the monster's weaknesses 1.5 (a slight bias: the players are a little likelier to draw
+//   what hurts it). Immunities aren't weighed. A card counts toward every element it has a skill of. The Lesser
+//   Rakshasa's secret weaknesses count; the Shambler, weak to everything, gets an even split.
+//   Rarity: within each share, cards are picked by weight, a rarer card weighing less, and less still for a weaker
+//   team: the team's grade (the average of its characters' overall grades; B without characters) moves each rarity's
+//   weight by its factor per grade above or below B. A D team still sees Rares and Legendaries, just fewer.
+//   An element short of cards passes its places on to the rest of the pool.
+// Hidden from the players (publicState): the deck's make-up would point at the monster.
+export const PLAY_DECK = 50;
+export const NON_ELEMENTAL_SHARE = 0.35;
+export const WEAKNESS_BIAS = 1.5;
+export const RARITY_WEIGHT = {   // [weight at grade B, × per grade above B (÷ per grade below)]
+  common: [1, 0.85], uncommon: [0.7, 1], rare: [0.45, 1.2], epic: [0.35, 1.3], legendary: [0.25, 1.4],
+};
+export const ELEMENTS_IN_DECK = Object.keys(DAMAGE_KINDS);
+export const elementsOf = (card) => [...new Set(card.abilities.map((a) => a.kind).filter((k) => k && DAMAGE_KINDS[k]))];
+
+// The team's grade as a number (E 0 … SS 6; B 3).
+export function teamGrade(state) {
+  const vals = (state.players ?? []).map((pl) => characterOf(state, pl)).filter(Boolean).map(overallValue);
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : gradeValue('B');
+}
+export function rarityWeight(rarity, grade) {
+  const [w, f] = RARITY_WEIGHT[rarity] ?? RARITY_WEIGHT.common;
+  return w * f ** (grade - gradeValue('B'));
+}
+// How many cards of each share: { none, silver, salt, ... } adding up to `size`.
+export function deckShares(size, weak = []) {
+  const none = Math.round(size * NON_ELEMENTAL_SHARE);
+  const rest = size - none;
+  const w = ELEMENTS_IN_DECK.map((e) => (weak.includes(e) ? WEAKNESS_BIAS : 1));
+  const total = w.reduce((a, b) => a + b, 0);
+  const exact = w.map((x) => (rest * x) / total);
+  const n = exact.map(Math.floor);
+  let left = rest - n.reduce((a, b) => a + b, 0);
+  const order = exact.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (const [, i] of order) { if (left <= 0) break; n[i]++; left--; }
+  return Object.fromEntries([['none', none], ...ELEMENTS_IN_DECK.map((e, i) => [e, n[i]])]);
+}
+// The monster's weaknesses as the deck sees them (the Rakshasa's secret two included).
+function deckWeakness(state) {
+  const id = state.mystery?.monster ?? state.config?.monster;
+  const card = MONSTER_BY_ID[id];
+  if (!card) return [];
+  if (card.hiddenWeakness) return state.secretWeak?.kinds ?? [];
+  return card.weakness ?? [];
+}
+// Deal the play deck from state.decks.equipment (setupDecks' shuffled pool), with the game's seeded dice.
+export function dealPlayDeck(state, randInt) {
+  const size = Number(state.config?.playDeck ?? PLAY_DECK);
+  const pool = state.decks?.equipment ?? [];
+  if (!size || pool.length <= size) return;
+  const grade = teamGrade(state);
+  const left = pool.map((id) => ({ id, els: elementsOf(EQUIPMENT_BY_ID[id]), w: Math.max(1, Math.round(1000 * rarityWeight(EQUIPMENT_BY_ID[id].rarity, grade))) }));
+  const fits = (c, share) => (share === 'none' ? !c.els.length : c.els.includes(share));
+  const pick = (share) => {
+    const can = left.filter((c) => share === null || fits(c, share));
+    if (!can.length) return null;
+    let r = randInt(state, can.reduce((s, c) => s + c.w, 0));
+    const c = can.find((x) => (r -= x.w) < 0) ?? can[can.length - 1];
+    left.splice(left.indexOf(c), 1);
+    return c.id;
+  };
+  const shares = deckShares(size, deckWeakness(state));
+  // The shares with the fewest cards to choose from go first, so a card in two elements isn't spent where it's spare.
+  const order = Object.keys(shares).sort((a, b) => left.filter((c) => fits(c, a)).length - left.filter((c) => fits(c, b)).length);
+  const deck = [];
+  let short = 0;
+  for (const share of order) for (let k = 0; k < shares[share]; k++) { const id = pick(share); if (id) deck.push(id); else short++; }
+  for (; short > 0; short--) { const id = pick(null); if (id) deck.push(id); }
+  state.decks.equipment = shuffle(deck, randInt, state);
 }
 
 // Draw the top card; null when the deck is empty.
