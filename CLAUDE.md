@@ -18,13 +18,15 @@ this file is the working guide.
 - Tests: `npm test` (node --test). Keep them all passing.
 - Dev server: `npx vite --port 5179`. Player edition: `npm run dev:player`.
 - Playtests (expert bots, headless): `BOT=expert node tools/playtest.mjs <games> <monster ids|all> <team sizes>`
-  e.g. `BOT=expert node tools/playtest.mjs 100 lesser-rakshasa 4`. Env options:
+  e.g. `BOT=expert node tools/playtest.mjs 10 lesser-rakshasa 4`. Env options:
   `TEAM_GRADE=C` (four investigators, every stat at that grade), `TEAM_STAT=sleuthing:S` (override single stats),
   `CARD='{"<monster id>":{"hp":12}}'` (patch a card), `SURVIVORS=n`, `LAYOUT=random`, `REPLAY=1` (verify replays),
   `TRACE=1` (full log), `EVENTS_OUT=file` (Event cards drawn per game).
 - **Balance testing (designer's rule): always test teams of all D, all C, all B, all A and all S** (`TEAM_GRADE=<g>`,
-  100 games per monster at 4 players). Starter-only results are not useful for balance; report a table by grade.
-- Balance protocol: `node tools/balance.mjs [games=40] [grades=D,C,B,A,S,SS] [monsters=all]`. Only a full run
+  **10 games per monster** at 4 players; designer, 2026-12-04: 10% of the old 100, still every grade D-S). Starter-only
+  results are not useful for balance; report a table by grade. With 10 games a row moves about ±15 points by chance:
+  read the totals per grade, not single monsters.
+- Balance protocol: `node tools/balance.mjs 4 [grades=D,C,B,A,S,SS] [monsters=all]` (4 games, 10% of the old 40). Only a full run
   (all monsters, D to SS) rewrites `docs/BALANCE.md`; a partial run just prints.
 - Long runs: use 4 parallel processes (4 cores), split by monster, run in the background. Give each background
   process its own `env VAR=... node ...` (an `export` inside one backgrounded chain doesn't reach the others).
@@ -48,7 +50,7 @@ Develop on `claude/3d-board-game-grid-ioelvd`; commit and push after each piece 
 ## The designer's rules
 - **Cooperative: nothing is private.** Every player sees everything the team knows (bots see `publicState`).
 - **Stars** (difficulty), from the four starters (Mikey, Dylan, Monica, Susan, about grade D) at 4 players, expert
-  bots, 100 games: ★ = 80%+ wins, ★★ = 60-79%, ★★★ = under 60%. ★★★★-★★★★★ are kept for monsters that need team
+  bots, 10 games (10% of the old 100; designer, 2026-12-04): ★ = 80%+ wins, ★★ = 60-79%, ★★★ = under 60%. ★★★★-★★★★★ are kept for monsters that need team
   strategy.
 - **Current goal:** a base of simple-mechanic monsters that challenge D-B rank teams. Tougher variants, complex
   high-rank monsters and a second mode (fight a pre-identified monster from midnight) come later.
