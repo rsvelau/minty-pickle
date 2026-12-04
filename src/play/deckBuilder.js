@@ -15,7 +15,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 let tab = 'equipment';
 let query = '';
 
-function setCount(deck, id, n) {
+export function setCount(deck, id, n) {
   const max = DECKS[deck].maxCopies ?? MAX_COPIES;
   n = Math.max(0, Math.min(max, n));
   const counts = { ...(gameConfig.deckCounts ?? {}) };

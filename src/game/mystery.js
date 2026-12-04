@@ -157,6 +157,23 @@ export function revealEvidence(state, board, index, ctx, events) {
   identify(state, ctx, events);
 }
 
+// Strike `n` suspects off the Casebook for the whole team (the Ranting Prophet's visions): monsters the evidence so
+// far still fits, never the real one. Returns the ids.
+export function ruleOutSuspects(state, n, ctx, events, who = 'Someone') {
+  const m = state.mystery;
+  if (!m || m.revealed || m.identified) return [];
+  m.ruledOut ??= [];
+  const found = { attack: m.attack?.code ?? null, cards: m.found.filter((f) => f.kind !== 'attack'), ruledOut: m.ruledOut };
+  const open = (m.pool ?? []).filter((id) => id !== m.monster && MONSTER_BY_ID[id] && matchesEvidence(MONSTER_BY_ID[id], found));
+  const out = [];
+  while (out.length < n && open.length) out.push(open.splice(ctx.randInt(state, open.length), 1)[0]);
+  if (!out.length) return out;
+  m.ruledOut.push(...out);
+  ctx.log(state, `${who} rules out the ${out.map((id) => MONSTER_BY_ID[id].name).join(' and the ')}.`);
+  events.push({ type: 'ruledOut', ids: out });
+  return out;
+}
+
 // Sleuthing S / SS (stats.js): turning a card also strikes 1 / 2 more suspects off the Casebook, for the
 // whole team: monsters the evidence so far still fits, never the real one.
 function ruleOut(state, pl, ctx, events) {

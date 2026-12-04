@@ -10,6 +10,10 @@ import { EVENT_CARDS, MINDSET_CARDS, EVENT_CATEGORIES } from '../game/cards/even
 import { OBSERVATIONS, LAIRS, ATTACK_TYPES } from '../game/cards/evidence.js';
 import { RECIPES } from '../game/obolcraft.js';
 import { tileHTML, cardDetailHTML, rarStyle, guideDetails, obolHTML } from './panels.js';
+import { copiesOf, DECKS as GAME_DECKS } from '../game/decks.js';
+import { setCount } from './deckBuilder.js';
+import { gameConfig } from './playView.js';
+import { DEV } from '../app/edition.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const NONE = { cards: [], attack: null };   // (no evidence found: the Field Guide's view of a monster)
@@ -63,11 +67,18 @@ const DECKS = {
 
 const ui = { deck: 'equipment', pick: null };
 
+// On/off (developer edition): the decks new games deal from (the same setting as Settings → Cards in the game,
+// config.deckCounts). Off = 0 copies; on = 1 copy (or the copies Settings gave it). Obolcraft and Evidence aren't decks.
+const toggles = (deck) => DEV && !!GAME_DECKS[deck];
+const isOn = (deck, id) => copiesOf(gameConfig, deck, id) > 0;
+function setOn(deck, id, on) { if (on !== isOn(deck, id)) setCount(deck, id, on ? 1 : 0); }
+
 // The page (inside the title screen's openScreen), and its wiring.
 export function cardViewerHTML() {
   return `<button class="screen-back" data-back>‹ Back</button><h2 class="screen-title">Card viewer</h2>` +
     `<div class="seg cv-tabs" id="cvTabs">${Object.entries(DECKS).map(([id, d]) => `<button data-deck="${id}"><span>${esc(d.label)}</span><small>${d.cards.length}</small></button>`).join('')}</div>` +
     `<div class="card-detail cv-detail" id="cvDetail"></div>` +
+    `<div class="cv-bulk" id="cvBulk"></div>` +
     `<div class="cv-grid" id="cvGrid"></div>` +
     `<p class="screen-note cv-legend">Equipment rarity is the colour of the card’s frame: ${Object.values(RARITIES).map((r) => `<span class="cv-rar" style="--rarity:${r.colour}"></span>${esc(r.label)}`).join(' ')}. Stronger teams see rarer cards more often (the play deck).</p>`;
 }
@@ -82,7 +93,18 @@ export function wireCardViewer(el) {
     det.classList.toggle('rar', !!sel && ui.deck === 'equipment');
     det.style.setProperty('--rarity', sel && ui.deck === 'equipment' ? rarityOf(sel).colour : '');
     const grid = el.querySelector('#cvGrid');
-    grid.innerHTML = d.cards.map((c) => `<button type="button" class="card-tile cv-tile${d.frame ? ' rar' : ''}${c.id === ui.pick ? ' picked' : ''}" data-id="${esc(c.id)}"${d.frame ? d.frame(c) : ''}>${d.tile(c)}</button>`).join('');
+    const tog = toggles(ui.deck);
+    const bulk = el.querySelector('#cvBulk');
+    const nOn = tog ? d.cards.filter((c) => isOn(ui.deck, c.id)).length : 0;
+    bulk.innerHTML = tog ? `<span>${nOn} of ${d.cards.length} in new games</span><button type="button" data-all="1">All on</button><button type="button" data-all="0">All off</button>` : '';
+    bulk.hidden = !tog;
+    bulk.querySelectorAll('[data-all]').forEach((b) => { b.onclick = () => { for (const c of d.cards) setOn(ui.deck, c.id, b.dataset.all === '1'); render(); }; });
+    grid.innerHTML = d.cards.map((c) => {
+      const off = tog && !isOn(ui.deck, c.id);
+      const tile = `<button type="button" class="card-tile cv-tile${d.frame ? ' rar' : ''}${c.id === ui.pick ? ' picked' : ''}${off ? ' off' : ''}" data-id="${esc(c.id)}"${d.frame ? d.frame(c) : ''}>${d.tile(c)}</button>`;
+      return tog ? `<div class="cv-cell">${tile}<label class="cv-on" title="In new games"><input type="checkbox" data-on="${esc(c.id)}"${off ? '' : ' checked'}>${off ? 'Off' : 'On'}</label></div>` : tile;
+    }).join('');
+    grid.querySelectorAll('[data-on]').forEach((b) => { b.onchange = () => { setOn(ui.deck, b.dataset.on, b.checked); render(); }; });
     grid.querySelectorAll('[data-id]').forEach((b) => { b.onclick = () => {
       ui.pick = ui.pick === b.dataset.id ? null : b.dataset.id;
       render();

@@ -16,6 +16,7 @@
 //   const action = bot.act(state);   // the next action for whoever must act (or null: end the turn)
 // It only reads the state it's given (the players' view is enough: it never
 // needs the hidden monster).
+import { canStash, safeGoals } from './rescue.js';
 import { isWeakTo } from './rakshasa.js';
 import { parseEdgeKey } from '../core/state.js';
 import { unlockedFn, roadSides, DIRS } from './rules.js';
@@ -29,7 +30,7 @@ import { RANGE, cellRange, DEATHS_DOOR } from './cards/injuries.js';
 import { sixToSpend, RITUAL_MIN, memorialCells, wayOutOpen, graveOpen } from './objectives/verbs.js';
 import { matchesEvidence } from './mystery.js';
 import { toughnessOf, targetsFor, discardOptions, scaledFx, backfireOn, reqFor } from './equipmentPlay.js';
-import { characterOf, luckLeft } from './stats.js';
+import { characterOf, luckLeft, gradeIn } from './stats.js';
 import { bestStats } from './cards/characters.js';
 import { markerKnown, sightOn } from './sight.js';
 import { wouldHit, inTrap, previewRoute } from './monsterTurn.js';
@@ -282,11 +283,14 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   // goes straight there and doesn't search on the way (an Attack Obol's hit would kill them); farther off, it carries
   // on as usual and takes them along if the night allows.
   const ESCORT_MAX = 20;
+  // (Any safe place counts: the van, a Police Cruiser, a Safe House, the church... rescue.js safeGoals.) Returns the
+  // goal cells, or null.
   function escorting(pl) {
-    if (!(state.rescues ?? []).some((r) => r.status === 'following' && r.seat === pl.seat)) return false;
-    const van = board.startCell();
-    const d = van >= 0 ? distTo(van)[pl.pos] : -1;
-    return d >= 0 && d <= ESCORT_MAX;
+    if (!(state.rescues ?? []).some((r) => r.status === 'following' && r.seat === pl.seat)) return null;
+    const near = safeGoals(state, board).map((c) => ({ c, d: distTo(c)[pl.pos] })).filter((x) => x.d >= 0 && x.d <= ESCORT_MAX);
+    if (!near.length) return null;
+    const best = Math.min(...near.map((x) => x.d));
+    return near.filter((x) => x.d === best).map((x) => x.c);
   }
   function goals(pl) {
     fighting = false;
@@ -296,7 +300,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const safe = safeSpots(pl);
     if (safe.length) return safe;
     // A survivor in tow (rescue.js): take them to the van, if it isn't too far.
-    if (escorting(pl)) return [board.startCell()];
+    const esc = escorting(pl);
+    if (esc) return esc;
     // A trap of the team's on the monster's way (expert): stand where it will spring.
     const tp = trapGround(pl);
     if (tp) return tp;
@@ -557,7 +562,12 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       case 'choosing': {
         // Skills first: anything ready that hurts a monster, or heals me.
         const injured = Object.values(pl.injuries ?? {}).some((v) => v > 0);
+        // A survivor in tow on a Hiding Spot: hide them there (safe).
+        if (canStash(state, pl)) return { type: 'stashSurvivor', seat: state.cur };
         const ready = skillStatus(state, board, pl).filter((e) => e.status === 'now' && e.action && !e.manual);
+        // Survivor skills, when they can be used at all (skills.js offers them only then): Signal, Call, Strap In.
+        const helps = ready.find((e) => { const fx = (e.a ?? e.card.abilities[e.ability]).fx ?? {}; return fx.signal || fx.call || fx.strap; });
+        if (helps) return helps.action;
         // On a Care Package: take what can hurt the monster first, then a couple more (leave the rest).
         const crate = (state.crates ?? []).find((c) => c.cell === pl.pos);
         const ck = `${pl.seat}:${crate?.cell}`;
@@ -750,6 +760,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const safe = (t) => (inj[t] ?? 0) < DEATHS_DOOR - 1;                       // one more hit won't put me at Death's Door
     const near = (r) => state.monsters.some((mo) => cellRange(g, pl.pos, mo.pos) <= r);
     const use = (yes) => (yes ? 'use' : 'skip');
+    // Faith B+ makes the Priest and the Possessed Neighbour free (eventPlay.js blessed); else the hit must be safe to take.
+    const medicOrSafe = (stat, t) => ['B', 'A', 'S', 'SS'].includes(gradeIn(state, pl, stat)) || (t && safe(t));
     switch (id) {
       case 'message-cypher': return late ? null : use(need && left >= 5);
       case 'chalk-scrawled-narrative': return late ? 'use' : use(need && hidden >= 2 && left <= 2);
@@ -765,6 +777,15 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       case 'insane-survivor': return safe('P') ? 'live' : 'die';
       case 'trapped-survivor': return near(8) ? 'die' : 'live';
       case 'shaken-nurse': return state.players.some((p) => !p.dead && cellRange(g, pl.pos, p.pos) <= 3 && ['P', 'M', 'S'].some((t) => (p.injuries?.[t] ?? 0) > 0)) ? 'live' : 'die';
+      // Second round (2026-12-04). A defense die exhausted is lost for good: only a white one (no black die lost).
+      case 'lost-child': return 'live';
+      case 'wounded-deputy': case 'frightened-twins': return (pl.defense ?? []).length && (pl.defense ?? []).every((d) => d.kind === 'white') ? 'live' : 'die';
+      case 'drunk-groundskeeper': case 'elderly-couple': case 'barricaded-shopkeeper': case 'doctor-on-call': case 'sleepwalker': return 'live';
+      case 'priest-at-the-altar': return medicOrSafe('faith', 'S') ? 'live' : 'die';
+      case 'ranting-prophet': return need && safe('M') ? 'live' : 'die';
+      case 'night-shift-mechanic': return near(8) ? 'die' : 'live';
+      case 'possessed-neighbour': return medicOrSafe('faith', null) || pl.inventory.equipment.some((e) => EQUIPMENT_BY_ID[e.id]?.abilities.some((a) => a.kind === 'holy')) ? 'live' : (inj.S ?? 0) === 0 ? 'hits' : 'die';
+      case 'escaped-inmate': return pl.inventory.equipment.filter((e) => EQUIPMENT_BY_ID[e.id]?.abilities.some((a) => a.fx?.dmg !== undefined)).length >= 2 ? 'live' : 'die';
       default: return null;
     }
   }

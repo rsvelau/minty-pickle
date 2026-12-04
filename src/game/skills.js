@@ -18,6 +18,7 @@
 // The final word is the rules' own: a candidate action is tried on a copy of
 // the state with applyAction, so this never says "now" for something the
 // game would refuse.
+import { signalBlocked, inTow, leftNear } from './rescue.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { checkRequirement } from './cards/requirements.js';
@@ -97,6 +98,11 @@ export function skillStatus(state, board, pl) {
           options.splice(0, options.length, ...keep);
         } else if (!hurt(pl)) return set('not', `No ${what} injury to heal`);
       }
+
+      // Survivors (rescue.js): the Flare Gun's Signal, the Megaphone's Call, the Stretcher.
+      if (fx.signal) { const why = signalBlocked(state, board, pl); if (why) return set('not', why[0].toUpperCase() + why.slice(1)); }
+      if (fx.strap && !inTow(state, pl).some((r) => !r.stretcher)) return set('not', 'No survivor with you to strap in');
+      if (fx.call && !leftNear(state, board, pl.pos, fx.call).length) return set('not', `No one left behind within ${fx.call} spaces`);
 
       // Nothing rolled yet: dice skills wait for the roll.
       if (a.dice && state.phase === 'idle' && !(state.pool ?? []).length) return set('almost', `Roll first: needs ${a.dice === 1 ? 'a die' : `${a.dice} dice`}${a.req ? ` [${a.req}]` : ''}`);

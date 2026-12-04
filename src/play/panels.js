@@ -1,7 +1,7 @@
 // The play demo's panels: evidence and cards, Casebook and Field Guide,
 // injuries and the monster's intent, Obolcraft and the inventory.
 
-import { readText } from '../game/rescue.js';
+import { readText, runRange, specOf, canStash } from '../game/rescue.js';
 import { cellLabel } from '../core/state.js';
 import { OBOLS, monsterDef, obolCounts, OBOL_TYPES, INVENTORY_TABS } from './play.js';
 import { evidenceLabel, ATTACK_TYPES, LAIRS, OBSERVATIONS } from '../game/cards/evidence.js';
@@ -818,15 +818,37 @@ function towHTML(pl) {
   if (!tow.length) return '';
   const can = pl.seat === s.cur && ['idle', 'slotting', 'choosing', 'asking'].includes(s.phase);
   const mates = can ? s.players.filter((p) => p !== pl && !p.dead && !p.escaped && p.pos === pl.pos) : [];
+  const stash = can && canStash(s, pl);
   return `<details class="hand-over" open><summary>Survivors with ${esc(pl.name)}</summary>` +
-    `<p class="ho-note">Get them within ${5} spaces of the van, in sight of it, and they run for it. A hit that gets through ${esc(pl.name)}’s defense kills them.</p>` +
-    tow.map((r) => `<div class="ho-row"><span>${esc(r.name)}${r.known ? `<small class="ho-note"> · ${esc(readText(r))}</small>` : ''}</span>${mates.map((m) =>
-      `<button type="button" data-pass='${JSON.stringify({ survivor: r.id, to: m.seat })}'>→ <span class="chip" style="background:${m.colour}"></span>${esc(m.name)}</button>`).join('')}</div>`).join('') +
+    `<p class="ho-note">Get them within ${runRange(s, pl)} spaces of the van (or a police cruiser), in sight of it, and they run for it; or inside a Safe House. A hit that gets through ${esc(pl.name)}’s defense kills them.</p>` +
+    tow.map((r) => `<div class="ho-row"><span>${esc(r.name)}${r.count ? ` (${r.count})` : ''}${twistText(r) ? `<small class="ho-note"> · ${esc(twistText(r))}</small>` : ''}${r.known ? `<small class="ho-note"> · ${esc(readText(r))}</small>` : ''}</span>${mates.map((m) =>
+      `<button type="button" data-pass='${JSON.stringify({ survivor: r.id, to: m.seat })}'>→ <span class="chip" style="background:${m.colour}"></span>${esc(m.name)}</button>`).join('')}` +
+      `${stash ? `<button type="button" data-stash="${esc(r.id)}">Hide here</button>` : ''}</div>`).join('') +
     `</details>`;
+}
+// What a survivor does while in tow (rescue.js SURVIVOR_SPEC), in a few words.
+function twistText(r) {
+  const sp = specOf(r);
+  const out = [];
+  if (sp.noInvestigate) out.push('holds your hand: no investigating');
+  if (sp.tough && !r.guardUsed) out.push('a hit kills him only on 1-3');
+  if (sp.slow) out.push('stumbles: −1 movement');
+  if (sp.prays) out.push('prays: Spiritual hits −1');
+  if (sp.raves && !r.raved) out.push('raves at midnight');
+  if (sp.medic && !r.healed) out.push('will heal you once');
+  if (sp.possessed && !r.raved) out.push('possessed: a coin at midnight');
+  if (sp.guard && !r.guardUsed) out.push('will stop one monster attack');
+  if (sp.runs) out.push('may run off in the dark');
+  if (r.stretcher) out.push('on the stretcher: −2 movement, spared one hit');
+  return out.join('; ');
 }
 function wireHandOver(body) {
   body.querySelectorAll('[data-pass]').forEach((b) => { b.onclick = () => {
     const r = play.session.dispatch({ type: 'passSurvivor', ...JSON.parse(b.dataset.pass), seat: play.session.state.cur });
+    if (!r.ok) b.textContent = r.error; else renderInventory();
+  }; });
+  body.querySelectorAll('[data-stash]').forEach((b) => { b.onclick = () => {
+    const r = play.session.dispatch({ type: 'stashSurvivor', survivor: b.dataset.stash, seat: play.session.state.cur });
     if (!r.ok) b.textContent = r.error; else renderInventory();
   }; });
   body.querySelectorAll('[data-give]').forEach((b) => { b.onclick = () => {

@@ -16,7 +16,7 @@ import { cellLabel } from '../core/state.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { flickeringNear } from './eventPlay.js';
 import { hurtMonster } from './equipmentPlay.js';
-import { escortHurt } from './rescue.js';
+import { beforeHit, afterHit } from './rescue.js';
 
 export const injuries = (pl) => (pl.injuries ??= { P: 0, M: 0, S: 0 });
 // Seized by the Ushi-Oni: at Death's Door while it holds them.
@@ -86,10 +86,17 @@ const where = (board, i) => { const { x, y } = board.grid.coords(i); return cell
 
 // Deal `amount` damage of `type` (P/M/S) to a player. Returns the outcome.
 // Survivors in tow (rescue.js): a hit that gets through the escort's defense kills them.
+// (And their twists: the Escaped Inmate cancels a monster attack, the Priest takes 1 off a Spiritual hit; a
+// Sleepwalker within a space of any hit dies. rescue.js beforeHit / afterHit.)
 export function applyDamage(state, board, pl, type, amount, opts, events) {
-  const had = (state.rescues ?? []).some((r) => r.status === 'following' && r.seat === pl.seat);
-  const out = takeDamage(state, board, pl, type, amount, opts, events);
-  if (had && (out === 'injured' || out === 'dying' || out === 'killed')) escortHurt(state, pl, { log: opts.log }, events ?? []);
+  if (!state.rescues?.length) return takeDamage(state, board, pl, type, amount, opts, events);
+  const a = pl.dead || pl.dying ? amount : beforeHit(state, pl, type, amount, opts);
+  if (a === null) {
+    events?.push({ type: 'damage', seat: pl.seat, cell: pl.pos, attack: type, amount, defense: amount, source: opts.source, outcome: 'blocked' });
+    return 'blocked';
+  }
+  const out = takeDamage(state, board, pl, type, a, opts, events);
+  afterHit(state, board, pl, out, { log: opts.log, randInt }, events ?? []);
   return out;
 }
 function takeDamage(state, board, pl, type, amount, { log, source = 'An attack', ignoreLowest = false }, events) {
@@ -149,6 +156,14 @@ function takeDamage(state, board, pl, type, amount, { log, source = 'An attack',
   log(state, `${source} hits ${pl.name} for ${amount} ${track.label} (defense ${block}): ${tier.name}. ${tier.text}.`);
   events.push({ ...base, outcome: 'injured', tier: inj[type] });
   return 'injured';
+}
+
+// The game's seeded dice (the same mulberry32 as rules.js random, on state.rng), for the Wounded Deputy's roll.
+function randInt(state, n) {
+  let t = (state.rng = (state.rng + 0x6d2b79f5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n);
 }
 
 // Blueprints (Engineering, designer 2026-12-03): a new injury shakes every locked part loose. A built one stays built.

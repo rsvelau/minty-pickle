@@ -32,7 +32,7 @@ import { nightTurn, crateAt, takeFromCrate } from './carePackage.js';
 import { travelOptions, afterTravel, isTravelEnd, hide, comeOut, board_ as boardTruck, leftTruck, truckDue, driveOptions, driveStep, wreckTruck, TRUCK_DRIVE } from './travel.js';
 import { refreshThreat, onPlayerEnters, setupVictims } from './monsterTurn.js';
 import { setupMystery, evidenceObol, revealEvidence, attackObol, nameMonster, revealMonster } from './mystery.js';
-import { syncRescues, passSurvivor } from './rescue.js';
+import { syncRescues, passSurvivor, stashSurvivor, towSlow, cantInvestigate, startTurnRescues, endTurnRescues } from './rescue.js';
 import { setupDecks, dealPlayDeck, dealEventDeck, drawEquipment, drawCard, eventCard, isMindset } from './decks.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
@@ -381,7 +381,7 @@ function scout(state, action, events) {
 // equipment and Obolcraft.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -447,6 +447,7 @@ function applyActionNow(state, board, action) {
       // Discard Magic & no light for ⌛ (Shadow People): over when its player's turn comes round again.
       if (state.flags?.noLight && state.flags.noLight.seat === state.cur && state.flags.noLight.round !== state.round) delete state.flags.noLight;
       startOfTurn(state, eventCtx(state));
+      startTurnRescues(state, pl, { log });   // the Doctor on Call heals her escort, once (rescue.js)
       // Standing on something dropped (the Cosor after Unholy Burn): pick it up, once allowed.
       pickUpHere(state, pl, pl.pos, (text) => { log(state, text); events.push({ type: 'objStep', seat: pl.seat, cell: pl.pos, text }); }, { burntOnly: true });
       relightHere(state, board, pl, { state, log, randInt }, events);   // Shadow People: starting on the candle stand
@@ -523,6 +524,9 @@ function applyActionNow(state, board, action) {
       if (!fresh) { endTurn(state, board, events); break; }
       state.roll = fresh.total;
       state.steps = state.roll;
+      // Survivors in tow who slow you (the Drunk Groundskeeper, a stretcher): the turn's first move is shorter.
+      const slow = state.slowedTurn === state.turn ? 0 : towSlow(state, curPlayer(state));
+      if (slow) { state.slowedTurn = state.turn; state.steps = Math.max(0, state.steps - slow); log(state, `${who(state)}'s survivors slow them down: ${slow} less.`); }
       curPlayer(state).prev = -1;
       state.moveN = (state.moveN ?? 0) + 1;   // each move counts on its own (Umbral Stab: once a move)
       log(state, `${who(state)} moves ${state.roll} (${fresh.dice}).`);
@@ -594,6 +598,15 @@ function applyActionNow(state, board, action) {
       }
       state.phase = 'moving';
       advance(state, board, events);
+      break;
+    }
+    case 'stashSurvivor': {
+      // Hide a survivor in tow in the Hiding Spot you stand on (rescue.js): they're safe; the spot is used up.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const err = stashSurvivor(state, board, curPlayer(state), action.survivor, { log }, events);
+      if (err) return fail(err);
+      events.push({ type: 'travel', kind: 'hiding' });
+      restop(state, board, events);
       break;
     }
     case 'passSurvivor': {
@@ -1014,7 +1027,22 @@ const eventCtx = () => ({
   drawEquipment: (state, pl, from) => drawEquipment(state, pl, from),
   unlocked: (state, board) => unlockedFn(state, board),
   sleuthing: (state, pl) => gradeIn(state, pl, 'sleuthing'),
+  giveKey: (state, board, pl) => giveKey(state, board, pl),
 });
+// The Drunk Groundskeeper's key ring: the key of the nearest building still locked, found for everyone. Returns the
+// doors it unlocks, or null if every key is found already.
+function giveKey(state, board, pl) {
+  const kg = board.keyGroups();
+  let best = -1, bd = Infinity;
+  for (const [cell, gi] of kg.cellGroup) {
+    if (state.keys & (1 << gi)) continue;
+    const d = cellRange(board.grid, pl.pos, cell);
+    if (d < bd) { bd = d; best = gi; }
+  }
+  if (best < 0) return null;
+  state.keys |= 1 << best;
+  return kg.groups[best].doors.size;
+}
 const who = (state) => curPlayer(state)?.name ?? '';
 const label = (board, i) => { const { x, y } = board.grid.coords(i); return cellLabel(x, y); };
 export function log(state, msg) {
@@ -1151,6 +1179,8 @@ function enter(state, board, i, events) {
     state.stopReason = `${MARKERS[m].label} (already collected)`;
     return;
   }
+  // The Lost Child won't let go of your hand (rescue.js): no investigating while they're with you.
+  if (m === 'investigation' && cantInvestigate(state, curPlayer(state))) { state.stopReason = 'Investigation (the child won’t let go)'; return; }
   if (m === 'investigation' && state.config.askInvestigate) {
     state.ask = { i };
     state.stopReason = 'Investigation';
@@ -1294,7 +1324,7 @@ function drawEventCard(state, board, pl, i, events) {
 // Decide the next step: move on, ask, or finish.
 function advance(state, board, events) {
   // Survivors in tow keep up with their escort, and run for the van once it's near (rescue.js).
-  if (state.rescues?.length) syncRescues(state, board, { log }, events, unlockedFn(state, board));
+  if (state.rescues?.length) syncRescues(state, board, { log, randInt }, events, unlockedFn(state, board));
   for (;;) {
     if (curPlayer(state).dead) {
       state.ask = null;
@@ -1486,6 +1516,7 @@ function endTurn(state, board, events) {
     log(state, `Lightning Storm: ${who(state)} ends the turn outside and flips a coin: ${heads ? 'heads, the lightning misses' : 'tails'}.`);
     if (!heads) applyDamage(state, board, pl, 'P', 1 + randInt(state, 6), { log, source: 'The lightning' }, events);
   }
+  if (state.rescues?.length && !pl.dead) endTurnRescues(state, board, pl, { log, randInt }, events);   // the Escaped Inmate, in the dark
   relightHere(state, board, pl, { state, log, randInt }, events); // Shadow People: ending the turn on the stand
   suffocate(state, board, pl, { state, log, randInt }, events);   // Shadow People: a lit candle in the dark
   const left = unusedDice(state);

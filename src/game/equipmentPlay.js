@@ -18,6 +18,7 @@
 // disabled { abilityName: rounds | true }, and `mods` for this turn:
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
+import { settleRescues, signal, signalBlocked, call, strapIn, inTow } from './rescue.js';
 import { EQUIPMENT_BY_ID, BACKFIRE } from './cards/equipment.js';
 import { STATS, GRADES, statMod, ENG_RANGE, ENG_POTENCY } from './cards/characters.js';
 import { statsOn, characterOf } from './stats.js';
@@ -313,6 +314,9 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (fx.passive) return `${a.name} is always on while you carry the ${card.name}`;
   if (fx.sacrifice) return `the ${card.name} is used the moment you or a teammate would die`;
   if (fx.lucky && state.lucky && state.luckyMax === undefined) return 'Lucky is already in play this turn';
+  // Survivors (rescue.js): the Flare Gun's Signal, the Stretcher.
+  if (fx.signal) { const why = signalBlocked(state, board, pl); if (why) return why; }
+  if (fx.strap && !inTow(state, pl).some((r) => !r.stretcher)) return 'no survivor with you to strap in';
 
   // Dice.
   const dice = [...new Set(action.dice ?? [])];
@@ -513,6 +517,8 @@ export function useEquipment(state, board, pl, action, ctx, events) {
       (ally.bonusDefense ??= []).push({ ...fx.bonusDefense });
       parts.push(`+${fx.bonusDefense.v} ${fx.bonusDefense.type ? `${INJURY_TRACKS[fx.bonusDefense.type].label} ` : ''}defense for ${ally.name} until ${who}’s next turn`);
     }
+    // Cover also covers the survivors they escort: the next hit through their defense this round spares them (rescue.js).
+    if (a.name === 'Cover') { ally.coverRound = state.round; if (inTow(state, ally).length) parts.push(`${ally.name}'s survivors are covered too`); }
   }
   if (fx.target === 'self' && fx.openHouse) { pl.mods = { ...(pl.mods ?? {}), openHouse: true }; parts.push('Open House: this turn Knock Knock counts the whole team’s injuries'); }
   if (fx.target === 'self') {
@@ -534,6 +540,9 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     if (fx.noDefense) { pl.mods = { ...(pl.mods ?? {}), noDefense: fx.noDefense }; parts.push(`no defense against ${INJURY_TRACKS[fx.noDefense].label} damage this turn`); }
     if (fx.negateAll) { pl.mods = { ...(pl.mods ?? {}), negateAll: true }; parts.push('all damage negated until your next turn'); }
     if (fx.move) { state.moveBonus = (state.moveBonus ?? 0) + fx.move; parts.push(`+${fx.move} movement on your next move this turn`); }
+    if (fx.signal) parts.push(signal(state, board, pl, ctx, events));
+    if (fx.call) parts.push(call(state, board, pl, fx.call, ctx, events));
+    if (fx.strap) { const r = strapIn(state, pl); parts.push(`${r.name} ${r.count ? 'are' : 'is'} strapped onto the stretcher (your movement is 2 less while you carry them)`); }
     if (fx.refreshAs !== undefined) {
       // The paid die comes back with a new value, ready to slot again.
       for (const n of dice) {
@@ -922,6 +931,7 @@ function checkDefeat(state, board, monster, mcard, ctx, events) {
 }
 
 function win(state, ctx, events) {
+  settleRescues(state, ctx, events);   // the Shopkeeper in a Safe House that still stands: a Live (rescue.js)
   state.won = true;
   state.ended = true;   // final: whatever the action that got here does next, the game stays over (rules.js)
   state.phase = 'over';

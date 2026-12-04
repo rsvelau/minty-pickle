@@ -142,7 +142,7 @@ test('Distant Screams: the −2 holds only while no survivor has Died', () => {
   t.draw('distant-screams');
   const b = t.state.log.find((l) => /Distant Screams hits/.test(l));
   const n = (l) => Number(/for (\d+)/.exec(l)[1]);
-  assert.equal(n(b) - n(a), 2, `${a} / ${b}`);
+  assert.equal(n(b) - n(a), Math.min(2, n(b)), `${a} / ${b}`);   // (a roll of 1 or 2 bottoms out at 0)
 });
 
 // --- hazards and monsters ---------------------------------------------------------------
