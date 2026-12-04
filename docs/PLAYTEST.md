@@ -985,3 +985,74 @@ Sniper Shots by Marksmanship, spells backfire below Arcane B, Rip total − 2, S
 Reel In 5, Shoot 7, Slash −2 toughness; the bots' Luck now nudges for a stat-dependent requirement. All-D / C / B / A /
 S: **447 / 810 / 1239 / 1392 / 1429** (was 446 / 812 / 1225 / 1391 / 1431). Sniper Shots uses D / C / B / A / S:
 10 / 5 / 44 / 76 / 73 (was 36 / 26 / 44 / 76 / 74). Per-skill table: docs/WEAPON_ANALYSIS.md.
+
+## Event cards, round 2 (2026-12-04)
+What changed (designer): the Event play deck (40: 10% Globals, 10% Mindsets, 80% the rest), six survivor-tally cards
+(Grateful Townsfolk, Survivor’s Guilt, Survivor’s Testimony, Town in Panic, Trapped Survivor, Shaken Nurse; Distant
+Screams’ −2 only while no one has Died), Brambles and Flooded Out acting on monsters, the expert bots judging Event
+cards (bot.js judgeEvent) instead of taking every one, and the fix to monster step loss (it now stops short).
+
+All grades D-S, 4 players, expert bots, 100 games a monster (7,500 games each side), before = the code before the
+Event deck (b381d50~1). Points: the win rate of games where the card was drawn against games alike in grade,
+monster and number of Events drawn; with about 700 draws a card, ±4 is noise. 0 anomalies.
+
+| Grade | Win (now) | Win (before) | Events drawn per game |
+| --- | --- | --- | --- |
+| D | 31.4% | 29.8% | 3.1 (was 3.0) |
+| C | 59.7% | 54.0% | 3.8 (was 3.6) |
+| B | 89.5% | 82.6% | 4.9 (was 4.9) |
+| A | 95.0% | 92.8% | 5.2 (was 5.1) |
+| S | 97.2% | 95.3% | 5.7 (was 5.6) |
+
+| Card | Points now | Drawn | Points before | Drawn |
+| --- | --- | --- | --- | --- |
+| Lightning Storm | -18 | 640 | -18 | 1257 |
+| Survivor’s Testimony | -4 | 1195 | - | 0 |
+| Message Cypher | -4 | 750 | 0 | 656 |
+| Flooded Out | -3 | 905 | -2 | 953 |
+| Huddled Survivors | -3 | 772 | -2 | 848 |
+| Nailed Shut | -2 | 707 | -6 | 1000 |
+| Sinkhole | -2 | 1008 | 1 | 537 |
+| Curious | -2 | 349 | 3 | 1007 |
+| Police Patrol | -2 | 791 | 0 | 741 |
+| Insane Survivor | -2 | 961 | -7 | 898 |
+| Distant Gunshots | -2 | 521 | 0 | 896 |
+| Lockdown | -1 | 953 | -5 | 977 |
+| Spirit Board | -1 | 1105 | 3 | 888 |
+| Hiding Spot | -1 | 816 | 5 | 685 |
+| Shaken Nurse | -1 | 934 | - | 0 |
+| Town in Panic | -1 | 675 | - | 0 |
+| Distant Screams | 0 | 1017 | 0 | 564 |
+| Haunted Portrait | 0 | 869 | 1 | 858 |
+| Bumped Shelf | 0 | 855 | 2 | 906 |
+| Tarot Cards | 0 | 766 | -6 | 769 |
+| Ominous VHS | 0 | 759 | -4 | 915 |
+| Hidden Passage | 0 | 482 | 3 | 879 |
+| Overgrown Brambles | 0 | 938 | 2 | 842 |
+| Rushed | 0 | 269 | 5 | 992 |
+| Injured Survivor | 1 | 1067 | 2 | 793 |
+| Meticulous | 1 | 599 | 2 | 788 |
+| Peculiar Mirror | 1 | 866 | 3 | 934 |
+| Flickering Lights | 1 | 596 | 1 | 992 |
+| Reckless | 1 | 517 | 6 | 1329 |
+| Power Outage | 1 | 741 | -1 | 931 |
+| Roof Collapse | 1 | 612 | -3 | 739 |
+| Trapped Survivor | 2 | 1200 | - | 0 |
+| Decrepit Truck | 2 | 643 | 6 | 671 |
+| Grateful Townsfolk | 2 | 1192 | - | 0 |
+| Survivor’s Guilt | 2 | 791 | - | 0 |
+| Bright Moon | 2 | 659 | 1 | 952 |
+| Wooden Boards | 3 | 650 | 0 | 833 |
+| Fall Through | 3 | 676 | 3 | 786 |
+| Consecrated Ash | 3 | 582 | 5 | 620 |
+| Mighty | 4 | 437 | -2 | 943 |
+| Chalk-Scrawled Narrative | 4 | 697 | -8 | 735 |
+| Protective | 4 | 803 | 5 | 569 |
+| Enigmatic Hourglass | 5 | 772 | 4 | 715 |
+| Strong Winds | 8 | 632 | 8 | 1303 |
+| (Haunted Portrait’s curse) | - | 0 | -9 | 43 |
+
+Reading it: once the bots judge the cards, the old worst cards (Message Cypher, Chalk, Tarot, Huddled Survivors,
+Hourglass) are all within noise: they were bot misuse, not bad cards. **Lightning Storm** (−18) is the one card still
+clearly costly: damage with no upside. **Strong Winds** (+8) is the most helpful. The new survivor cards all sit in
+the noise band. Win rates rose 2-7 points at every grade: B teams now win 89.5% (the goal is to challenge D-B).
