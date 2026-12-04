@@ -978,3 +978,10 @@ Damage through per use: Cast Down 6.6, Eldritch Bolt 6.4, Rowan Bolt 4.4, Smash 
 
 Hunting Bow Draw 7, Pyre-Keeper's Torch Bludgeon die + 1; all-D / C / B / A / S: **446 / 812 / 1225 / 1391 / 1431**.
 The full per-skill table (damage through per use, by grade and rarity, with outliers) is in docs/WEAPON_ANALYSIS.md.
+
+### Final weapon tuning (2026-12-04)
+
+Sniper Shots by Marksmanship, spells backfire below Arcane B, Rip total − 2, Sling 5 [2-4], elemental Bludgeons die + 1,
+Reel In 5, Shoot 7, Slash −2 toughness; the bots' Luck now nudges for a stat-dependent requirement. All-D / C / B / A /
+S: **447 / 810 / 1239 / 1392 / 1429** (was 446 / 812 / 1225 / 1391 / 1431). Sniper Shots uses D / C / B / A / S:
+10 / 5 / 44 / 76 / 73 (was 36 / 26 / 44 / 76 / 74). Per-skill table: docs/WEAPON_ANALYSIS.md.
