@@ -8,7 +8,7 @@ import { checkRequirement } from '../src/game/cards/requirements.js';
 
 test('the card list matches the PDF', () => {
   assert.equal(EQUIPMENT_CARDS.length, 111);   // + 28 elemental, + 12 designer's picks (2026-12-04); 44 from the PDF + Maul, Chainsaw, Harpoon, Knocker, 5 traps from the Event deck, 5 Commons, the Poppet, Rosary, Aspergillum, Censer, Ninth Nail, 8 Engineering (2026-12-03)
-  assert.equal(EVENT_CARDS.length, 32);
+  assert.equal(EVENT_CARDS.length, 38);   // + 6 survivor-tally cards (2026-12-04)
   assert.equal(MINDSET_CARDS.length, 6);
   const ids = [...EQUIPMENT_CARDS, ...EVENT_CARDS, ...MINDSET_CARDS].map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length, 'ids are unique');
@@ -64,7 +64,7 @@ test('decks: dealt from the settings, drawn without repeats, saved with the game
   assert.equal(state.decks.equipment.length, 111 - 1 + 2);
   assert.ok(!state.decks.equipment.includes('crowbar'));
   assert.equal(state.decks.equipment.filter((id) => id === 'kitchen-knife').length, 3);
-  assert.equal(state.decks.events.length, 31 + 6); // Mindsets are in the Event deck
+  assert.equal(state.decks.events.length, 37 + 6); // Mindsets are in the Event deck
   assert.equal(deckList({}, 'mindsets').length, 6);
 
   // Drawing empties the deck: every card once (well, 3 knives), then nothing.

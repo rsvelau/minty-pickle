@@ -998,6 +998,7 @@ const eventCtx = () => ({
   attack: (state, board, cell, events) => attackObol(state, board, cell, mysteryCtx(state), events),
   investigateAgain: (state, board, cell, events) => investigate(state, board, cell, events, { again: true }),
   drawEvent: (state, board, cell, events) => drawEventCard(state, board, curPlayer(state), cell, events),
+  drawEquipment: (state, pl, from) => drawEquipment(state, pl, from),
 });
 const who = (state) => curPlayer(state)?.name ?? '';
 const label = (board, i) => { const { x, y } = board.grid.coords(i); return cellLabel(x, y); };

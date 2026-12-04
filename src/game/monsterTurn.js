@@ -21,7 +21,7 @@ import { RANGE, cellRange } from './cards/injuries.js';
 import { buildingOf } from '../core/mapCheck.js'; // the same grouping the map check uses
 import { buildingCells } from '../core/buildings.js';
 import { endMonsterTurn, hurtMonster, strikeMonster, doorElementHit } from './equipmentPlay.js';
-import { monsterEnters, monsterDoorBanned } from './eventPlay.js';
+import { monsterEnters, monsterDoorBanned, inFlood, wetTrail } from './eventPlay.js';
 import { anyDoor, blockDoor, buildingDoors } from './doors.js';
 import { envelop, checkAllEnveloped } from './shambler.js';
 import { declareTricks, dropDisguise, summonIllusions, isIllusion, isWeakTo } from './rakshasa.js';
@@ -406,7 +406,10 @@ function planMovement(state, board, monster, ops, ctx) {
         }
         continue;
       }
-      for (const cell of t.path.slice(1, 1 + o.n)) {
+      // Flooded Out: a Wet Trail monster moving in or into the floodwater goes 1 space further (designer, 2026-12-04).
+      const wet = wetTrail(monster.kind) && [pos, ...t.path.slice(1, 1 + o.n)].some((c) => inFlood(state, board, c));
+      if (wet) ctx?.log?.(state, `The ${MONSTER_BY_ID[monster.kind].name} surges through the floodwater.`);
+      for (const cell of t.path.slice(1, 1 + o.n + (wet ? 1 : 0))) {
         if (cell === t.pl.pos) break;
         if (!canWalk(board, monster, pos, cell, state)) break;
         steps.push(cell);
@@ -1087,7 +1090,11 @@ export function executeIntent(state, board, monster, ctx, events) {
       const at = move.steps.findIndex((st) => typeof st === 'object');
       if (at >= 0) { teleportHeld(state, monster, card, ctx); move.steps = move.steps.slice(0, at); }
     }
+    // Steps lost to traps and hazards (Razor Wire, Sinkhole, Flooded Out) come off the end of the walk: the
+    // monster stops short. (Until 2026-12-04 the lost steps were skipped mid-path, so it hopped over spaces and
+    // still arrived where it was going.)
     let cut = 0;
+    let walkLeft = move.steps.filter((st) => typeof st !== 'object').length;
     for (const st of move.steps) {
       monster.perched = false;               // any move brings her down off the roof
       if (typeof st === 'object') {
@@ -1095,7 +1102,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         monster.pos = st.teleport;
         continue;
       }
-      if (cut > 0) { cut--; continue; }
+      if (walkLeft-- <= cut) continue;
       if (bodyOf(monster.kind) !== 'incorporeal' && monsterDoorBanned(state, board, monster.pos, st)) { ctx.log(state, `The ${card.name} finds the door boarded up.`); break; }
       events.push({ type: 'monsterStep', id: monster.id, from: monster.pos, to: st });
       monster.prev = monster.pos;

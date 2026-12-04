@@ -61,7 +61,7 @@ export const EVENT_CARDS = [
   // Page 2
   E('haunted-portrait', 'Haunted Portrait', 'cursedObject', 'Can reset all of your injury tiers to 0. If you do, it is shuffled back into the Event deck; whoever draws it again dies instantly.'),
   E('nailed-shut', 'Nailed Shut', 'event', 'All doors in the building are now blocked.', { lasting: true }),
-  E('flooded-out', 'Flooded Out', 'hazard', 'Movement cost doubled within R[1].', { lasting: true }),
+  E('flooded-out', 'Flooded Out', 'hazard', 'Movement cost doubled within R[1], for monsters too. Monsters that float are unaffected; a monster that leaves a Wet Trail moves 1 space further.', { lasting: true }),
   E('flickering-lights', 'Flickering Lights', 'hazard', '💥 [P] ignores lowest defense 🎲 within R[4].', { lasting: true }),
   E('message-cypher', 'Message Cypher', 'opportunity', 'Can advance ⏳⏳ to reveal one evidence card.', { afterMidnight: 'Can spend two of your rolled 🎲 to trigger one of the monster’s weakness effects.' }),
   E('wooden-boards', 'Wooden Boards', 'opportunity', 'Can spend ⏳ to investigate this space again and every other space in this building this turn, ignoring Attacks (their Obols are still collected).', { afterMidnight: 'Can end your turn now to board up the doors: the monster can’t use any door within 3 spaces of here this round.' }),
@@ -71,11 +71,11 @@ export const EVENT_CARDS = [
   // Page 3
   E('distant-gunshots', 'Distant Gunshots', 'event', 'For the rest of this turn, the team negates Attack cards.'),
   E('power-outage', 'Power Outage', 'global', 'All lights on the map go out at once, the clocktower light included. Vehicle lights stay on (they have their own power).', { lasting: true }),
-  E('distant-screams', 'Distant Screams', 'event', 'All players take 💥 [M] rolled with −2, and attacks are avoided for the rest of the turn.'),
+  E('distant-screams', 'Distant Screams', 'event', 'All players take 💥 [M], rolled with −2 unless a survivor has Died, and attacks are avoided for the rest of the turn.'),
   E('sinkhole', 'Sinkhole', 'hazard', 'This space costs 5 movement to cross for the rest of the game.', { lasting: true }),
   E('huddled-survivors', 'Huddled Survivors', 'decision', 'Choose: Live (Can discard 1 Weapon and 1 white 🎲 to investigate twice). Die (Do nothing).'),
   E('insane-survivor', 'Insane Survivor', 'decision', 'Choose: Live (Take 💥 [P] and reveal an evidence card). Die (Do nothing).'),
-  E('overgrown-brambles', 'Overgrown Brambles', 'hazard', 'Entering this space ends your movement for the turn. Can be destroyed with 🔥 or specific weapons.', { lasting: true }),
+  E('overgrown-brambles', 'Overgrown Brambles', 'hazard', 'Entering this space ends your movement for the turn. A monster is held up once, tearing them apart as it goes. Health 6: Fire and bladed weapons can cut them down.', { lasting: true }),
   // Page 4
   E('lockdown', 'Lockdown', 'event', 'Every door becomes a locked door until the discovering player’s next turn. If any player touches a Key space (even one already picked up), every door on the map becomes an unlocked door for good, locked and one-way doors included.'),
   E('chalk-scrawled-narrative', 'Chalk-Scrawled Narrative', 'cursedObject', 'Can reveal all evidence cards, but the game skips straight to the end of this player’s turn on the last turn before midnight.', { afterMidnight: 'Can trigger two of the monster’s weakness effects, but this player skips their next turn.' }),
@@ -85,6 +85,13 @@ export const EVENT_CARDS = [
   E('hiding-spot', 'Hiding Spot', 'opportunity', 'A hiding spot here. Once in the game, anyone on it (you now, or anyone later) can hide: immobile and immune to new attacks for up to ⏳⏳ (injuries stay). Cannot assist teammates. Roll to come out.'),
   // Page 5
   E('peculiar-mirror', 'Peculiar Mirror', 'cursedObject', 'A blue-glowing mirror appears here, its twin on any Investigation space you choose. Anyone can travel between them for no movement (other effects may still apply). Each trip, flip 🪙: if tails, lose an Obol.', { lasting: true }),
+  // The survivors' tally (designer, 2026-12-04): cards that read the team's Live and Die choices.
+  E('grateful-townsfolk', 'Grateful Townsfolk', 'event', 'Townsfolk you saved bring what they can: take 1 ◉ Obol for each survivor who Lived (up to 3).'),
+  E('survivors-guilt', 'Survivor’s Guilt', 'event', 'Take 💥 [M], and 💥 [M] more for each survivor who Died (up to 3 more).'),
+  E('survivors-testimony', 'Survivor’s Testimony', 'event', 'If any survivor Lived, they tell what they saw: reveal an Evidence card. If none did, no one is left to tell.'),
+  E('town-in-panic', 'Town in Panic', 'global', 'While more survivors have Died than Lived, every Attack Obol hits 1 harder.', { lasting: true }),
+  E('trapped-survivor', 'Trapped Survivor', 'decision', 'Choose: Live (End your turn now to dig them out; they give you an Equipment card). Die (Do nothing).'),
+  E('shaken-nurse', 'Shaken Nurse', 'decision', 'Choose: Live (Give her 2 ◉ Obols; she patches up everyone within 3 spaces: each heals 1 tier of their worst injury). Die (Do nothing).'),
 ];
 
 // Mindsets (page 5): a lasting trait for an investigator.

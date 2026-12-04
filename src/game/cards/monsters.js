@@ -119,6 +119,7 @@ export const MONSTER_CARDS = [
     id: 'banshee', name: 'Banshee', hp: 15, toughness: 2, badge: 1, stars: 1,
     fourPlayers: { dice: 1 },   // with 4 investigators: one more action die
     traits: ['Corporeal', 'Fae'],
+    floats: true,   // she flies (Perch, Swoop): floodwater doesn't slow her (eventPlay.js floats; designer, 2026-12-04)
     note: 'While on rooftops, Banshee is outside Close range.',
     objective: 'Kill: wear its health down to 0. Side objective: from 3 rounds after she rises, bring the heirloom to the Unmarked Grave in the cemetery, and she is defeated at once.',
     weakness: ['iron', 'silver'], immune: [],

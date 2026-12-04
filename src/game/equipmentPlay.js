@@ -22,6 +22,7 @@ import { EQUIPMENT_BY_ID, BACKFIRE } from './cards/equipment.js';
 import { STATS, GRADES, statMod, ENG_RANGE, ENG_POTENCY } from './cards/characters.js';
 import { statsOn, characterOf } from './stats.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
+import { cutsBrambles, bramblesAt, hurtBrambles, BRAMBLE_HP } from './eventPlay.js';
 import { shamblerHit } from './shambler.js';
 import { isWeakTo, noteDamage, trickBlocks, isIllusion, dispelIllusion, clearIllusions, realMonsters } from './rakshasa.js';
 import { knownMonster } from './objectives/scripts.js';
@@ -223,13 +224,18 @@ export function targetsFor(state, board, pl, ability) {
       ? (state.swarms ?? []).filter((sw) => !sw.burning && cellRange(board.grid, pl.pos, sw.pos) <= reach && cellRange(board.grid, pl.pos, sw.pos) >= min)
         .map((sw) => ({ swarm: sw.id, name: `Swarm (after the ${state.npcs?.find((v) => v.id === sw.victim)?.name ?? 'victim'})` }))
       : [];
+    // Overgrown Brambles (designer, 2026-12-04): Fire and bladed weapons cut them down (eventPlay.js BRAMBLE_HP).
+    const brambles = cutsBrambles(ability)
+      ? bramblesAt(state).filter((h) => cellRange(board.grid, pl.pos, h.cell) <= reach && cellRange(board.grid, pl.pos, h.cell) >= min)
+        .map((h) => ({ bramble: h.cell, name: `Overgrown Brambles (${h.hp ?? BRAMBLE_HP}/${BRAMBLE_HP})` }))
+      : [];
     return [...state.monsters.filter((m) => {
       // Banshee on a rooftop: out of Close range.
       const d = Math.max(cellRange(board.grid, pl.pos, m.pos), m.perched ? RANGE.close + 1 : 0);
       // Lesser Rakshasa: in its Fog, out of Mid and Long range; disguised, out of every attack's (rakshasa.js).
       return MONSTER_BY_ID[m.kind] && d <= reach && d >= min && !trickBlocks(m, ability);
     })
-      .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms];
+      .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms, ...brambles];
   }
   if (fx.target === 'ally') {
     return state.players.filter((p) => !p.dead && (p === pl || cellRange(board.grid, pl.pos, p.pos) <= Math.max(reach, 0)))
@@ -318,13 +324,14 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   const values = dice.map((n) => state.pool[n].v);
 
   // Target.
-  let monster = null, ally = null, door = null, spot = -1, onto = null, swarm = null;
+  let monster = null, ally = null, door = null, spot = -1, onto = null, swarm = null, bramble = null;
   if (fx.target === 'monster') {
     const options = targetsFor(state, board, pl, a);
-    const pick = options.find((o) => (o.monster !== undefined && o.monster === action.target?.monster) || (o.swarm !== undefined && o.swarm === action.target?.swarm))
+    const pick = options.find((o) => (o.monster !== undefined && o.monster === action.target?.monster) || (o.swarm !== undefined && o.swarm === action.target?.swarm) || (o.bramble !== undefined && o.bramble === action.target?.bramble))
       ?? (options.length === 1 || (fx.sweep && options.some((o) => o.monster !== undefined)) ? options.find((o) => o.monster !== undefined) ?? options[0] : null);
     if (!pick) return options.length ? 'choose a target' : 'no monster in range';
     if (pick.swarm !== undefined) swarm = state.swarms.find((sw) => sw.id === pick.swarm);
+    else if (pick.bramble !== undefined) bramble = bramblesAt(state).find((h) => h.cell === pick.bramble);
     else monster = state.monsters.find((m) => m.id === pick.monster);
   } else if (fx.target === 'ally') {
     const options = targetsFor(state, board, pl, a);
@@ -390,7 +397,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (bf) {
     const roll = ctx.randInt(state, 6) + 1;
     if (roll <= bf) {
-      monster = null; swarm = null;
+      monster = null; swarm = null; bramble = null;
       parts.push(`the spell backfires (rolled ${roll}, backfires on ${bf === 1 ? '1' : `1-${bf}`})`);
       if (atDeathsDoor(pl)) killPlayer(state, pl, { log: ctx.log, text: `${who}'s ${a.name} backfires. ${who} was at Death's Door` });
       else {
@@ -478,6 +485,12 @@ export function useEquipment(state, board, pl, action, ctx, events) {
         }
       }
     }
+  }
+  if (bramble) {
+    let { dmg } = baseDamage(fx, values);
+    if (pl.mods?.doubleAttack) dmg *= 2;
+    if (pl.mindset === 'reckless' || pl.mindset === 'mighty') dmg *= 2;
+    parts.push(hurtBrambles(state, bramble, dmg, ctx, events));
   }
   if (swarm) {
     // Any Fire attack burns a swarm; enough of it (SWARM_HP) sets it alight.
@@ -722,7 +735,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (snapped) parts.push(`a ${snapDie}: the ${card.name} snaps`);
   if (a.limit === 'breaks' || snapped || (pl.mindset === 'mighty' && fx.dmg !== undefined)) { pl.inventory.equipment.splice(action.item | 0, 1); broke = true; }
 
-  const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;
+  const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : bramble ? ' on the brambles' : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;
   ctx.log(state, text);
   events.push({ type: 'equipUse', seat: pl.seat, item: card.id, ability: a.name, monster: monster?.id ?? null, text, hp: monster?.hp ?? null, broke,
     // For the board: what kind of blow, the numbers, a weakness hit, who a support skill touched.

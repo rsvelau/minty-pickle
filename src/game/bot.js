@@ -535,7 +535,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const pe = state.pendingEvent;
         const opts = pe ? choicesFor(pe.id, state, pl) : null;
         // (A Hiding Spot is kept for later; a passage or mirror's far end: the first space offered.)
-        const pick = opts?.find((o) => o.ok && o.value !== 'hide') ?? opts?.find((o) => o.ok);
+        const want = expert && pe ? judgeEvent(pe.id, pl) : null;
+        const pick = (want && opts?.find((o) => o.ok && o.value === want)) ?? opts?.find((o) => o.ok && o.value !== 'hide') ?? opts?.find((o) => o.ok);
         return { type: 'event', choice: pick?.value, ...(pick?.pick ? { cell: pick.pick[0] } : {}), seat: state.cur };
       }
       // The truck's turn (travel.js): the bot parks it straight away.
@@ -720,6 +721,38 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (free.length && !state.noMove && state.slots.length < state.maxSlots && !night && need > 0) return { type: 'slot', die: free[0].n, to: 'move', seat: state.cur };
         return null;
       }
+      default: return null;
+    }
+  }
+  // --- Event cards (expert; 2026-12-04) ------------------------------------------------------
+  // Judge an optional card or a choice the way a careful player would, instead of always taking it: what the card
+  // gives (Evidence still needed? clock time to spare? injuries to heal?) against what it costs. Returns the
+  // choice's value, or null for the default.
+  function judgeEvent(id, pl) {
+    const m = state.mystery;
+    const hidden = m ? m.deck.length - m.flipped.length : 0;
+    const need = !!m && !m.identified && !m.revealed && hidden > 0;            // Evidence still worth finding
+    const late = state.round + (state.clockShift ?? 0) > state.config.turnsToMidnight;
+    const left = state.config.turnsToMidnight - (state.round + (state.clockShift ?? 0));   // rounds before midnight
+    const inj = pl.injuries ?? {};
+    const safe = (t) => (inj[t] ?? 0) < DEATHS_DOOR - 1;                       // one more hit won't put me at Death's Door
+    const near = (r) => state.monsters.some((mo) => cellRange(g, pl.pos, mo.pos) <= r);
+    const use = (yes) => (yes ? 'use' : 'skip');
+    switch (id) {
+      case 'message-cypher': return late ? null : use(need && left >= 5);
+      case 'chalk-scrawled-narrative': return late ? 'use' : use(need && hidden >= 2 && left <= 2);
+      case 'tarot-cards': return use(need && !late);
+      case 'spirit-board': return use(need && safe('S'));
+      case 'ominous-vhs': return use(!late && safe('M'));
+      case 'haunted-portrait': return use((inj.P ?? 0) + (inj.M ?? 0) + (inj.S ?? 0) >= 2);
+      case 'wooden-boards': return late ? use(near(5)) : use(left >= 3);
+      case 'roof-collapse': return 'stay';
+      case 'bumped-shelf': return late ? (near(6) ? 'hide' : 'leave') : (['P', 'M', 'S'].every(safe) ? 'leave' : 'hide');
+      case 'injured-survivor': return 'live';
+      case 'huddled-survivors': return pl.white >= 2 && pl.inventory.equipment.filter((e) => EQUIPMENT_BY_ID[e.id]?.abilities.some((a) => a.fx?.dmg !== undefined)).length >= 2 ? 'live' : 'die';
+      case 'insane-survivor': return safe('P') ? 'live' : 'die';
+      case 'trapped-survivor': return near(8) ? 'die' : 'live';
+      case 'shaken-nurse': return state.players.some((p) => !p.dead && cellRange(g, pl.pos, p.pos) <= 3 && ['P', 'M', 'S'].some((t) => (p.injuries?.[t] ?? 0) > 0)) ? 'live' : 'die';
       default: return null;
     }
   }

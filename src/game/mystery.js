@@ -191,7 +191,9 @@ export function attackObol(state, board, cell, ctx, events) {
   const card = MONSTER_BY_ID[m.monster];
   const type = card.evidence.attack;
   const pl = state.players[state.cur];
-  const amount = 1 + ctx.randInt(state, 6);
+  // Town in Panic (Global): while more survivors have Died than Lived, Attack Obols hit 1 harder.
+  const panic = state.global?.id === 'town-in-panic' && (state.survivors?.die ?? 0) > (state.survivors?.live ?? 0) ? 1 : 0;
+  const amount = 1 + ctx.randInt(state, 6) + panic;
   const first = !m.attack;
   if (first) {
     m.attack = { code: type, cell, seat: pl.seat, time: ctx.time() };
