@@ -441,6 +441,62 @@ export const EQUIPMENT_CARDS = [
     A('close', 'fire', 'Burn Through', 2, '9+', 'Deal 8 damage, ignore toughness.', HIT(8, { ignoreToughness: true }), 'breaks'),
     A('close', null, 'Breach', 1, 'Any', 'Destroy an adjacent door.', { door: 'breach' }, 'breaks'),
   ] },
+  // The designer's picks from the gap list (2026-12-04). Requirements the designer asked for: the Wand of Rowan
+  // (Arcane), the Hand of Glory (Arcane), the Flamethrower (Alchemy or Engineering); the grades are drafts (D for an
+  // Uncommon's or Rare's skill, A for a Legendary's top skill, as the Legendary template). The teammate-defense card
+  // (the designer liked the idea, not the walkie-talkies): the Riot Shield.
+  { id: 'silver-wire-garrotte', name: 'Silver-Wire Garrotte', rarity: 'rare', abilities: [
+    A('close', 'silver', 'Strangle', 2, '2x Target’s', 'Immobilize target. Deal 4 damage ignoring toughness', HIT(4, { ignoreToughness: true, immobile: true })),
+  ] },
+  { id: 'silvered-pocket-watch', name: 'Silvered Pocket Watch', rarity: 'uncommon', abilities: [
+    // Wound like a gun: after a Stop, Wind the Watch (one die [6]) readies it (designer's pick; the winding is a draft).
+    { ...A('mid', 'silver', 'Stop the Clock', 2, '1, 6', 'Cancel the monster’s next declared action.', { target: 'monster', stopClock: true }, 'reload'), reloadName: 'Wind the Watch', reloadReq: '6' },
+  ] },
+  { id: 'saint-michaels-lance', name: 'Saint Michael’s Lance', rarity: 'legendary', abilities: [
+    A('close', 'holy', 'Thrust', 1, '2-3', 'Deal 5 damage', HIT(5)),
+    { ...A('close', 'holy', 'Cast Down', 2, 'pair 5+', 'Deal the pair’s face × 2; a Demon can’t teleport this turn', HIT('face', { faceX: 2, vsDemon: { noTeleport: true } })),
+      minGrade: { stat: 'faith', grade: 'C' } },
+    { ...A('close', 'holy', 'Smite the Serpent', 3, 'triple', 'For the rest of the round, attacks on the monster deal 2 more (double against a Demon)', { target: 'monster', serpent: true }),
+      minGrade: { stat: 'faith', grade: 'A' } },
+  ] },
+  { id: 'wand-of-rowan', name: 'Wand of Rowan', rarity: 'uncommon', abilities: [
+    { ...A('mid', 'crystal', 'Rowan Bolt', 2, '3, 5', 'Deal 5 damage, ignore toughness.', HIT(5, { ignoreToughness: true })), minGrade: { stat: 'arcane', grade: 'D' } },
+  ] },
+  { id: 'hand-of-glory', name: 'Hand of Glory', rarity: 'rare', abilities: [
+    { ...A('self', 'crystal', 'Light the Fingers', 3, '1, 3, 5', 'Through the monster’s next turn it can’t come for you or strike you up close; you can still move.', { target: 'self', unseen: true }),
+      minGrade: { stat: 'arcane', grade: 'C' } },
+  ] },
+  { id: 'necromancers-grimoire', name: 'Necromancer’s Grimoire', rarity: 'legendary', abilities: [
+    A('mid', 'crystal', 'Eldritch Bolt', 2, '1, 6', 'Deal 7 damage, ignore toughness.', HIT(7, { ignoreToughness: true })),
+    { ...A('mid', 'crystal', 'Bind', 2, '4, 6', 'Reduce monster movement by 8 this turn', { target: 'monster', moveDown: 8 }), minGrade: { stat: 'arcane', grade: 'D' } },
+    { ...A('mid', 'crystal', 'Word of Unmaking', 3, 'triple', 'Until the end of next round, every attack on the monster ignores its toughness', { target: 'monster', pyre: 2 }),
+      minGrade: { stat: 'arcane', grade: 'A' } },
+  ] },
+  { id: 'sledgehammer', name: 'Sledgehammer', rarity: 'uncommon', abilities: [
+    { ...A('close', 'iron', 'Smash', 2, '10+', 'Deal the dice total − 2.', HIT('sum', { dmgPlus: -2 }), 'reload'), reloadName: 'Catch Your Breath', reloadReq: '4+' },
+    A('close', null, 'Breach', 2, '2+', 'Destroy an adjacent door', { door: 'breach' }),
+  ] },
+  { id: 'bug-sprayer-flamethrower', name: 'Bug-Sprayer Flamethrower', rarity: 'rare', abilities: [
+    { ...A('close', 'fire', 'Gout', 2, '8+', 'Deal 4 damage, ignoring toughness, to every monster within Close.', HIT(4, { ignoreToughness: true, sweep: true })),
+      minGrade: { stat: ['alchemy', 'engineering'], grade: 'C' } },
+  ] },
+  { id: 'pyre-keepers-torch', name: 'The Pyre-Keeper’s Torch', rarity: 'legendary', abilities: [
+    A('close', 'fire', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
+    { ...A('self', 'fire', 'Firewall', 2, '2, 5+', 'The spaces next to you burn until the end of next round: a monster crossing one takes 🎲 Fire damage.', { target: 'self', firewall: 2 }),
+      minGrade: { stat: 'alchemy', grade: 'D' } },
+    { ...A('close', 'fire', 'Inferno', 3, 'triple', 'The monster burns: 3 damage, through toughness, at the start of each of its next 3 turns', { target: 'monster', bleed: { n: 3, dmg: 3, name: 'Inferno', kind: 'fire' } }),
+      minGrade: { stat: 'alchemy', grade: 'A' } },
+  ] },
+  { id: 'hunting-bow', name: 'Hunting Bow', rarity: 'uncommon', abilities: [
+    A('long', null, 'Draw', 2, '5-', 'Deal 6 damage.', HIT(6), 'reload'),
+  ] },
+  { id: 'riot-shield', name: 'Riot Shield', rarity: 'uncommon', abilities: [
+    A('close', null, 'Cover', 1, '1,2', 'Change this 🎲 to 6 and set as bonus defense for a teammate next to you this turn', { target: 'ally', bonusDefense: { type: null, v: 6 } }),
+    A('self', null, 'Hunker Down', 1, '1,2', 'Change this 🎲 to 6 and set as bonus Physical defense this turn', { target: 'self', bonusDefense: { type: 'P', v: 6 } }),
+  ] },
+  { id: 'bear-spray', name: 'Bear Spray', abilities: [
+    A('close', null, 'Mace', 1, 'Any', 'Deal 2 damage, ignoring toughness. Blind: its next attack rolls 1.', HIT(2, { ignoreToughness: true, blind: true }), 'breaks'),
+  ] },
   // Traps (designer, 2026-12-03: moved from the Event deck): set at will on your space or one next to you; the card
   // becomes the trap (breaks). They only affect monsters (eventPlay.js monsterEnters). The ability's kind is the trap's
   // element: a trapped monster that teleports leaves it unless weak to it (monsterTurn.js trapHolds).
@@ -528,6 +584,14 @@ export const STAT_OF = {
   'Flame Burst': ST('alchemy', 1, 'dmg'),
   'Smash Lantern': ST('alchemy', 1, 'dmg'),
   'Burn Through': ST('alchemy', 1, 'dmg'),
+  // The designer's picks (2026-12-04).
+  Strangle: ST('fighting', 1, 'dmg'),
+  Thrust: ST('fighting', 1, 'dmg'),
+  'Cast Down': { ...ST('faith', 1, 'dmg'), soft: true },
+  'Rowan Bolt': ST('arcane', 1, 'dmg'),
+  Smash: ST('fighting', 1, 'dmg'),
+  Gout: ST('alchemy', 1, 'dmg'),
+  Draw: ST('marksmanship', 1, 'dmg'),
 };
 for (const c of EQUIPMENT_CARDS) for (const a of c.abilities) if (STAT_OF[a.name]) a.stat = STAT_OF[a.name];
 
@@ -641,6 +705,22 @@ export const SKILL_TEXT = {
   'Flame Burst': 'Deal {N} damage. Ignores toughness. On a 1 it’s empty and breaks.',
   'Smash Lantern': 'The monster’s toughness drops by 2 this turn. Then deal {N} damage.',
   'Burn Through': 'Deal {N} damage. Ignores toughness.',
+  Strangle: 'The monster can’t move this turn. Deal {N} damage. Ignores toughness.',
+  'Stop the Clock': 'Cancel the monster’s next declared action (it doesn’t happen this round). Then Wind the Watch with one die showing 6.',
+  Thrust: 'Deal {N} damage.',
+  'Cast Down': 'A Rite: deal {N} damage (the pair’s face, doubled). A Demon can’t teleport this turn. Needs Faith C.',
+  'Smite the Serpent': 'For the rest of the round, every attack on the monster deals 2 more; against a Demon, double. Needs Faith A.',
+  'Rowan Bolt': 'Deal {N} damage. Ignores toughness. Needs Arcane D.',
+  'Light the Fingers': 'Through the monster’s next turn it can’t come for you or strike you up close (Area and Global attacks still can). You can still move. Needs Arcane C.',
+  'Word of Unmaking': 'Until the end of the next round, every attack on the monster, by anyone, ignores its toughness. Needs Arcane A.',
+  Smash: 'Deal {N} damage (the dice total), minus 2. Then you’re winded: Catch Your Breath with one die, 4 or more.',
+  Gout: 'Deal {N} damage, ignoring toughness, to every monster within Close. Needs Alchemy or Engineering C.',
+  Firewall: 'The spaces next to you burn until the end of the next round. A monster crossing one takes a die of Fire damage. Needs Alchemy D.',
+  Inferno: 'The monster burns: at the start of each of its next 3 turns it takes 3 damage, through toughness. Needs Alchemy A.',
+  Draw: 'Deal {N} damage.',
+  Cover: 'Turn this die into a 6 and add it to the defense of a teammate next to you (or yours) this turn.',
+  'Hunker Down': 'Turn this die into a 6 and add it to your Physical defense this turn.',
+  Mace: 'Deal 2 damage, ignoring toughness. Blind it: its next attack rolls a 1.',
   'Reel In': 'Deal {N} damage. Pull the monster up to 2 spaces toward you (not a ghost, and not through a shut door).',
 };
 export const CARD_TEXT = {
@@ -649,6 +729,7 @@ export const CARD_TEXT = {
   'deadfall-trap:Rig Deadfall': 'Rig it over your space or one next to you. The first Corporeal monster to walk in takes a die of damage and loses its turn.',
   'bonfire:Light Bonfire': 'Light it on your space or one next to you. Every monster that crosses it takes a die of Fire damage, every time.',
   'summoning-circle:Draw the Circle': 'Draw it on your space or one next to you. At the start of the next round a revealed Demon is dragged into it and bound for two turns.',
+  'necromancers-grimoire:Bind': 'The monster moves {N} fewer spaces this turn. Needs Arcane D.',
   'quartz-shard:Pierce': 'Deal {N} damage. On a 2 it snaps.',
   'flare-gun:Illuminate': 'Raise two of your other dice to 6.',
   'powerful-flashlight:Illuminate': 'Turn this die into a 6 and use it again.',

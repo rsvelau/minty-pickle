@@ -540,6 +540,14 @@ export function wouldHit(state, board, monster, seat, pos) {
 // The declared actions as a route, for the board's preview (play/monsterRoute.js): for each action in order, where
 // it starts, the spaces it walks (or a teleport), where it ends, and where it strikes: { cell, seat, melee, area }.
 // Nothing is changed. (The Adze's swarms and the Shambler's chase have their own guides.)
+// Stop the Clock (the Silvered Pocket Watch): its next declared action is cancelled. Returns the action's name, or null.
+export function cancelIntent(state, board, monster) {
+  if (!monster?.intents?.length) return null;
+  const gone = monster.intents.shift();
+  monster.danger = predictVictims(state, board, monster, monster.intents);
+  return gone.name;
+}
+
 export function previewRoute(state, board, monster) {
   const card = MONSTER_BY_ID[monster?.kind];
   if (!card || !monster.intents?.length || card.actsBy === 'swarm' || card.actsBy === 'chase' || monster.pos < 0) return [];
@@ -991,7 +999,7 @@ export function executeIntent(state, board, monster, ctx, events) {
   if (monster.bleed?.n > 0 && !illusion) {
     const b = monster.bleed;
     b.n--;
-    ctx.log(state, `The ${card.name}'s Stigmata bleed (${b.n} more turn${b.n === 1 ? '' : 's'}).`);
+    ctx.log(state, `The ${card.name}'s ${b.name ?? 'Stigmata'} ${b.kind === 'fire' ? 'burns' : 'bleed'} (${b.n} more turn${b.n === 1 ? '' : 's'}).`);
     strikeMonster(state, board, monster, b.dmg, null, ctx, events);
     if (!b.n) delete monster.bleed;
     if (!state.monsters.includes(monster) || !monster.intents) { delete monster.bleed; return; }

@@ -250,6 +250,13 @@ Within each share rarer cards weigh less, and less again for a weaker team (by t
 a D team still sees the odd Rare or Legendary and an S team sees them often. The deck's make-up is hidden from the
 players. 28 elemental cards were added to give every element 10+ cards (silver, salt and Magic +7, holy +4, fire +3).
 
+**The designer's picks** (2026-12-04): Silver-Wire Garrotte, Silvered Pocket Watch (Stop the Clock: cancel the monster's
+next declared action; Wind the Watch on a 6), Saint Michael's Lance (Legendary: Smite the Serpent, attacks +2 for the
+round, double on a Demon), Wand of Rowan (Arcane D), Hand of Glory (Arcane C: unseen, still free to move),
+Necromancer's Grimoire (Legendary: Word of Unmaking), Sledgehammer, Bug-Sprayer Flamethrower (Alchemy or Engineering C),
+The Pyre-Keeper's Torch (Legendary: Firewall, Inferno), Hunting Bow, Riot Shield (Cover: defense for a teammate) and Bear
+Spray. A skill's stat requirement can name two stats (the better counts).
+
 **Events in play** (`src/game/eventPlay.js`). The card pops up; if it needs a choice (Decisions, optional "Can"
 Opportunities and Cursed Objects), the turn pauses until **the drawing character** chooses (alone):
 - **Survivors** (Injured, Huddled, Insane Survivor): Live or Die must be chosen (a Live you can't pay for is

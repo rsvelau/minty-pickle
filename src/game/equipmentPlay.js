@@ -29,7 +29,7 @@ import { checkRequirement } from './cards/requirements.js';
 import { RANGE, cellRange, INJURY_TRACKS } from './cards/injuries.js';
 import { injuries, atDeathsDoor } from './combat.js';
 import { doorsAround } from './doors.js';
-import { strikeNow, SWARM_HP, DOOR_HP, pullBlocked, pullMonster } from './monsterTurn.js';
+import { strikeNow, SWARM_HP, DOOR_HP, pullBlocked, pullMonster, cancelIntent } from './monsterTurn.js';
 
 const REACH = { close: RANGE.close, mid: RANGE.mid, long: Infinity, self: 0, all: Infinity, any: Infinity };
 // Long only reaches 3 spaces or more (not Close or Mid).
@@ -59,9 +59,12 @@ export function gradeBlocks(state, pl, ability) {
   const need = ability?.minGrade;
   if (!need) return null;
   const ch = characterOf(state, pl);
-  const has = statsOn(state) && ch ? ch.stats?.[need.stat] ?? 'B' : 'B';
+  // One stat, or a choice of stats (the Flamethrower: Alchemy or Engineering): the best of them counts.
+  const stats = [need.stat].flat();
+  const grades = stats.map((st) => (statsOn(state) && ch ? ch.stats?.[st] ?? 'B' : 'B'));
+  const has = grades.reduce((b, g) => (GRADES.indexOf(g) > GRADES.indexOf(b) ? g : b));
   if (GRADES.indexOf(has) >= GRADES.indexOf(need.grade)) return null;
-  const label = STATS.find((x) => x.id === need.stat)?.label ?? need.stat;
+  const label = stats.map((st) => STATS.find((x) => x.id === st)?.label ?? st).join(' or ');
   return `${ability.name} needs ${label} ${need.grade} or better (${pl.name} is ${has})`;
 }
 // The skill's fx with its badged number at this player's value. A number is replaced (`working` says
@@ -423,8 +426,15 @@ export function useEquipment(state, board, pl, action, ctx, events) {
         }
         if (fx.diceDown) { monster.mods.diceDown = (monster.mods.diceDown ?? 0) + fx.diceDown; parts.push(`its next attack rolls ${fx.diceDown} die fewer`); }
         if (fx.freeHeld && monster.carrying !== undefined && monster.carrying !== null) { const freed = release(state, monster); if (freed) parts.push(`${freed.name} is cut free`); }
+        // Stop the Clock (the Silvered Pocket Watch): its next declared action is gone (monsterTurn.js cancelIntent).
+        if (fx.stopClock) {
+          const gone = cancelIntent(state, board, monster);
+          parts.push(gone ? `the clock stops: its ${gone} won’t happen` : 'it has nothing declared to stop');
+        }
+        // Smite the Serpent (Saint Michael's Lance): the rest of this round, attacks on it deal 2 more (a Demon: double).
+        if (fx.serpent) { monster.serpent = state.round; parts.push(mcard.traits.includes('Demon') ? 'the serpent is cast down: attacks on the Demon deal double for the rest of the round' : 'attacks on it deal 2 more for the rest of the round'); }
         if (fx.pyre) { monster.pyre = fx.pyre; parts.push('the Pyre is lit: until the end of next round every attack on it ignores its toughness'); }
-        if (fx.bleed) { monster.bleed = { ...fx.bleed }; parts.push(`it bleeds: ${fx.bleed.dmg} damage at the start of each of its next ${fx.bleed.n} turns`); }
+        if (fx.bleed) { monster.bleed = { ...fx.bleed }; parts.push(`it ${fx.bleed.kind === 'fire' ? 'burns' : 'bleeds'}: ${fx.bleed.dmg} damage at the start of each of its next ${fx.bleed.n} turns`); }
         if (fx.breakCurse) parts.push(breakCurse(state, monster, mcard, action.curse, fx.breakCurse));
         // A weakness element counts up its weakness track (the Aspergillum: twice).
         if (isWeakTo(state, monster, a.kind)) for (let w = 0; w < (fx.weakHits ?? 1); w++) parts.push(...weaknessHit(state, board, monster, mcard, ctx, events, later, a.kind));
@@ -457,6 +467,11 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (ally) {
     if (fx.doubleAttack) { ally.mods = { ...(ally.mods ?? {}), doubleAttack: true, ...(fx.pierce ? { blessPierce: true } : {}) }; parts.push(`${ally.name}'s attacks deal double this turn${fx.pierce ? ' and ignore toughness' : ''}`); }
     if (fx.heal) parts.push(heal(ally, fx.heal));
+    // Cover (the Riot Shield): defense for a teammate.
+    if (fx.bonusDefense) {
+      (ally.bonusDefense ??= []).push({ ...fx.bonusDefense });
+      parts.push(`+${fx.bonusDefense.v} ${fx.bonusDefense.type ? `${INJURY_TRACKS[fx.bonusDefense.type].label} ` : ''}defense for ${ally.name} until ${who}’s next turn`);
+    }
   }
   if (fx.target === 'self' && fx.openHouse) { pl.mods = { ...(pl.mods ?? {}), openHouse: true }; parts.push('Open House: this turn Knock Knock counts the whole team’s injuries'); }
   if (fx.target === 'self') {
@@ -574,6 +589,25 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     parts.push(`the ${MONSTER_BY_ID[hung.kind]?.name ?? 'monster'} drops out of the snare`);
     if (dmg > 0) strikeMonster(state, board, hung, dmg, null, ctx, events);
   }
+  // Light the Fingers (the Hand of Glory): unseen through the monster's next turn, like the Viper Hood, but free to move.
+  if (fx.unseen) {
+    pl.camoRound = state.round;
+    parts.push('unseen: the monster won’t come for you or strike you up close through its next turn (Area and Global attacks still can)');
+  }
+  // Firewall (the Pyre-Keeper's Torch): every walkable space next to you burns (a Bonfire) until the end of next round.
+  if (fx.firewall) {
+    const g = board.grid;
+    const cells = [];
+    g.cells.forEach((c, i) => { if (i !== pl.pos && cellRange(g, pl.pos, i) <= RANGE.close && !state.monsters.some((m) => m.pos === i)) cells.push(i); });
+    let n = 0;
+    for (const c of cells) {
+      if (!g.cells[c]?.walkable || (state.hazards ?? []).some((h) => h.cell === c && h.id === 'bonfire' && !h.used)) continue;
+      (state.hazards ??= []).push({ id: 'bonfire', cell: c, by: 'player', seat: pl.seat, used: false, until: state.round + fx.firewall });
+      n++;
+    }
+    events.push({ type: 'hazards' });
+    parts.push(`${n} space${n === 1 ? '' : 's'} around ${who} burst into flame until the end of next round`);
+  }
   if (fx.camouflage) {
     pl.camoRound = state.round;
     state.noMove = true;   // can't move the rest of this turn
@@ -683,6 +717,7 @@ function damageMonster(state, monster, mcard, fx, a, values, pl) {
   const base = dmg;
   if (monster.mods.bonusNext) { dmg += monster.mods.bonusNext; monster.mods.bonusNext = 0; }
   if (pl.mods?.doubleAttack) dmg *= 2;                                  // Bless
+  if (monster.serpent === state.round) dmg = MONSTER_BY_ID[monster.kind]?.traits?.includes('Demon') ? dmg * 2 : dmg + 2;   // Smite the Serpent
   if (pl.mindset === 'reckless' || pl.mindset === 'mighty') dmg *= 2;    // Mindsets: double attacking damage
   const pierce = fx.ignoreToughness || !!pl.mods?.blessPierce || (fx.deathsDoorPierce && atDeathsDoor(pl));          // Bless: the doubled blow ignores toughness too
   const tough = pierce ? 0 : Math.max(0, toughnessOf(monster) - (fx.toughLess ?? 0));   // Clang: ignores 1

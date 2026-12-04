@@ -752,7 +752,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (n) return { ...e.action, die: n.i };
         continue;
       }
-      if (fx.dmg === undefined && !(fx.target === 'monster' && (fx.toughDown || fx.immobile || fx.halve || fx.blind || fx.nail || fx.breakCurse))) continue;
+      if (fx.dmg === undefined && !(fx.target === 'monster' && (fx.toughDown || fx.immobile || fx.halve || fx.blind || fx.nail || fx.breakCurse || fx.bleed || fx.pyre || fx.stopClock || fx.serpent))) continue;
       const m = state.monsters.find((x) => x.id === e.action.target?.monster) ?? state.monsters[0];
       if (!m) continue;
       const mc = MONSTER_BY_ID[m.kind];
@@ -785,7 +785,15 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (had.length >= SPLIT_AT - 1 && !(m.inside ?? []).length) continue;
       }
       const weak = isWeakTo(state, m, a.kind) ? 4 * (fx.weakHits ?? 1) : 0;
-      const support = fx.breakCurse ? ((m.intents ?? []).some((i) => i.ops?.length) ? 5 : 0) : fx.nail ? (m.hp !== null && !inTrap(m) ? 5 : 0) : fx.toughDown || fx.immobile || fx.halve || fx.blind ? 2 : 0;
+      // (2026-12-04: Stigmata, Inferno, Pyre and Word of Unmaking had gone unplayed: damage over time and a lowered
+      // guard are worth about what they add; Stop the Clock when its next action would strike someone.)
+      const firstHits = (previewRoute(state, board, m)[0]?.strikes.length ?? 0) > 0;
+      const support = fx.breakCurse ? ((m.intents ?? []).some((i) => i.ops?.length) ? 5 : 0) : fx.nail ? (m.hp !== null && !inTrap(m) ? 5 : 0)
+        : fx.bleed ? (m.hp !== null && !m.bleed ? fx.bleed.n * fx.bleed.dmg * 0.8 : 0)
+        : fx.pyre ? (m.hp !== null && !(m.pyre > 0) && toughnessOf(m) >= 2 ? 2 + toughnessOf(m) : 0)
+        : fx.stopClock ? (firstHits ? 5 : 0)
+        : fx.serpent ? (m.hp !== null && m.serpent !== state.round ? (mc.traits.includes('Demon') ? 6 : 3) : 0)
+        : fx.toughDown || fx.immobile || fx.halve || fx.blind ? 2 : 0;
       const score = through + weak + support - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);
       if (onlyKills && !(m.hp !== null && through >= m.hp)) continue;
       if (score > 0 && (!best || score > best.score)) best = { score, action };
@@ -803,6 +811,25 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     if (coming.length && !(pl.bonusDefense ?? []).length) {
       const guard = ready.find((e) => { const b = fxOf(e).bonusDefense; return b && fxOf(e).target === 'self' && (!b.type || coming.includes(b.type)); });
       if (guard) return guard.action;
+    }
+    // Cover (the Riot Shield): a teammate within reach with a blow coming and no guard yet.
+    const cover = ready.find((e) => fxOf(e).target === 'ally' && fxOf(e).bonusDefense);
+    if (cover) {
+      const mate = targetsFor(state, board, pl, cover.a ?? cover.card.abilities[cover.ability])
+        .map((o) => state.players[o.seat]).find((p) => p && p !== pl && !(p.bonusDefense ?? []).length
+          && routes.some(({ route }) => route.some((a) => a.strikes.some((h) => h.seat === p.seat))));
+      if (mate) return { ...cover.action, target: { seat: mate.seat } };
+    }
+    const meleeOnMe = routes.some(({ route }) => route.some((a) => a.strikes.some((h) => h.seat === pl.seat && h.melee)));
+    // Light the Fingers (the Hand of Glory): unseen when it's coming to strike me up close.
+    if (meleeOnMe) {
+      const hide = ready.find((e) => fxOf(e).unseen);
+      if (hide && pl.camoRound !== state.round) return hide.action;
+    }
+    // Firewall (the Pyre-Keeper's Torch): it has to walk up to me through the flames.
+    if (routes.some(({ route }) => route.some((a) => a.steps.length && a.strikes.some((h) => h.seat === pl.seat && h.melee)))) {
+      const wall = ready.find((e) => fxOf(e).firewall);
+      if (wall) return wall.action;
     }
     for (const { m, route } of routes) {
       const strikes = route.filter((a) => a.strikes.length);

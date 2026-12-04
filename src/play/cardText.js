@@ -56,8 +56,9 @@ export function skillChips(a) {
   if (a.req && a.dice) chips.push(`<span class="sk-chip req" title="[${esc(a.req)}]">${a.req === 'counterweight' ? 'Counterweight: ' : ''}${esc(requirementWords(a.req, a.dice))}</span>`);
   if (a.blueprint) chips.push(`<span class="sk-chip req blueprint" title="Blueprint: lock one die at a time into a slot it fits, over as many turns as it takes; then use it whenever you like. A new injury shakes the parts loose.">Blueprint ${a.blueprint.map((t) => `[${esc(t)}]`).join('')}</span>`);
   if (a.minGrade) {
-    const st = STATS.find((x) => x.id === a.minGrade.stat);
-    chips.push(`<span class="sk-chip req min-grade" title="Needs ${esc(st?.label ?? a.minGrade.stat)} ${a.minGrade.grade} or better to use">${st?.icon ?? ''} ${esc(st?.label ?? '')} ${a.minGrade.grade}+</span>`);
+    const sts = [a.minGrade.stat].flat().map((id) => STATS.find((x) => x.id === id) ?? { id, label: id, icon: '' });
+    const lab = sts.map((st) => st.label).join(' or ');
+    chips.push(`<span class="sk-chip req min-grade" title="Needs ${esc(lab)} ${a.minGrade.grade} or better to use">${sts.map((st) => st.icon).join('/')} ${esc(lab)} ${a.minGrade.grade}+</span>`);
   }
   if (a.fragile !== undefined) {
     const f = [a.fragile].flat();
