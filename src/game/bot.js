@@ -28,7 +28,7 @@ import { scriptOf, mapSites, knownMonster } from './objectives/scripts.js';
 import { RANGE, cellRange, DEATHS_DOOR } from './cards/injuries.js';
 import { sixToSpend, RITUAL_MIN, memorialCells, wayOutOpen, graveOpen } from './objectives/verbs.js';
 import { matchesEvidence } from './mystery.js';
-import { toughnessOf, targetsFor, discardOptions, scaledFx, backfireOn } from './equipmentPlay.js';
+import { toughnessOf, targetsFor, discardOptions, scaledFx, backfireOn, reqFor } from './equipmentPlay.js';
 import { characterOf, luckLeft } from './stats.js';
 import { bestStats } from './cards/characters.js';
 import { markerKnown, sightOn } from './sight.js';
@@ -862,7 +862,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     let best = null;
     pl.inventory.equipment.forEach((it) => {
       (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).forEach((a, k) => {
-        if ((it.spent ?? []).includes(k) || !a.dice || !a.req || String(a.req).startsWith('2x') || a.reqByGrade) return;
+        if ((it.spent ?? []).includes(k) || !a.dice || !a.req || String(a.req).startsWith('2x')) return;
+        const req = reqFor(state, pl, a);   // (the Sniper Shots: by Marksmanship)
         const fx = scaledFx(a.fx ?? {}, a, pl, state);
         if (fx.dmg === undefined) return;
         const target = targetsFor(state, board, pl, a).find((t) => t.monster !== undefined);
@@ -870,12 +871,12 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const mc = m && MONSTER_BY_ID[m.kind];
         if (!mc || (a.kind && mc.immune.includes(a.kind))) return;
         for (const c of combos(a.dice)) {
-          if (checkRequirement(a.req, c.map((d) => d.v), {})) continue;   // already fine: nothing to nudge for
+          if (checkRequirement(req, c.map((d) => d.v), {})) continue;   // already fine: nothing to nudge for
           for (const d of c) for (const dir of [1, -1]) {
             const v = d.v + dir;
             if (v < 1 || v > 6) continue;
             const vals = c.map((x) => (x === d ? v : x.v));
-            if (!checkRequirement(a.req, vals, {})) continue;
+            if (!checkRequirement(req, vals, {})) continue;
             const tough = fx.ignoreToughness ? 0 : toughnessOf(m);
             const through = tough === Infinity ? 0 : Math.max(0, rawDamage(fx, a, vals) - tough);
             const score = through + (isWeakTo(state, m, a.kind) ? 4 : 0);
