@@ -63,7 +63,7 @@ always on or used actively.
 | ⚗ Alchemy | (quality on Obolcraft: to come) | | | |
 | ⚙ Engineering | Half the Scouting and Care Package cards are +1 | All +1 | Half +1, half +2 | All +2 |
 | 🔍 Sleuthing | | | | |
-| ➶ Speed | Scouting and Care Packages offer 4 cards; survivors run for the van from 4 spaces | 5; 5 | 6; 6 | 7; 7 |
+| ➶ Speed | Scouting and Care Packages offer players + 1 cards; survivors run for the van from 4 spaces | players + 2; 5 | players + 3; 6 | players + 4; 7 |
 | ✝ Faith | | | | |
 
 ### ⚙ Engineering: better equipment (designer, 2026-12-05)
@@ -88,20 +88,22 @@ always on or used actively.
   7. Exact-value requirements: accepted as they come.
 
 ### ➶ Speed: more to choose from, a longer run home (designer, 2026-12-05)
-- **Cards to choose from** at Scouting and in each Care Package: 3 at E to C (and with no TOC), B 4, A 5, S 6, SS 7.
+- **Cards to choose from** at Scouting and in each Care Package (revised 2026-12-05): **the number of players, plus 1
+  for every grade from B up** of the TOC's Speed: no TOC or E to C + 0, B + 1, A + 2, S + 3, SS + 4.
 - **Survivors' run to the van**: they break away and run for it from 3 spaces at E to C (and with no TOC), B 4, A 5,
   S 6, SS 7.
 - Always on.
 - Decided (designer, 2026-12-05):
-  1. **Scouting** offers **max(players + 1, the Speed number)** cards; each player still takes one. (No one is ever
-     left without a card; Speed adds choice, most for small teams.)
-  2. **Care Packages** hold the Speed number of cards: **3 with no TOC** (today 5), up to 7.
-  3. **The lower baseline is the new normal**: no TOC (or its Speed E to C) means crates of 3 and a run of 3 (today
-     5). Balance tests wait until the TOC and Home Base are designed; the stars are re-rated then.
+  1. **Scouting** offers **players + the Speed bonus** cards (0 to 4); each player still takes one, so with no TOC
+     the last to choose takes what's left (today players + 1).
+  2. **Care Packages** hold **players + the Speed bonus** cards too (today 5: a crate for 4 players with no TOC holds
+     4).
+  3. **The lower baseline is the new normal**: no TOC (or its Speed E to C) means Scouting of players + 0, crates of
+     players + 0 and a run of 3 (today players + 1, 5 and 5). Balance tests wait until the TOC and Home Base are designed; the stars are re-rated then.
   4. **Everything else that moves the run stacks** on the Speed number: the Searchlight (Global, today 10 in place
      of 5: taken as +5) and an escort with Speed A or better (+2). Assumed: the Police Cruiser (a second van) uses
      the same run as the van.
-  5. With Engineering: "half" of 7 rounds up to 4 cards of the better quality.
+  5. With Engineering: "half" of an odd number rounds up to the better quality.
 
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),
