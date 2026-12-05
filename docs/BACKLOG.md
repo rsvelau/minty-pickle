@@ -19,8 +19,9 @@ All living players back on the start space, objective not completed by that move
 after a team vote (the host decides); the hunters are Demoralized, the team keeps its Obols and survivors, the
 dead stay dead. Rules and open points: docs/CAMPAIGN.md.
 
-## Rescued survivors join the roster (designer, 2026-12-05) — to build
-With a recap after the mission. Rules and open points: docs/CAMPAIGN.md.
+## Rescued survivors: the designer's changes (2026-12-05) — to build
+Escorting, safe places and joining after a win are built (rescue.js). To build: joining when the hunt is called off
+(van only), a little worse than the win's survivor. docs/CAMPAIGN.md.
 
 ## Equipment quality (+1 / +2) (designer, 2026-12-05) — to build
 From the TOC's Engineering. Rules: docs/TOC.md. Needs a +1 and +2 upgrade written for each of the 66 skills with

@@ -49,21 +49,27 @@ abandoning does), never the TOC. **The host decides** (the vote is the team's sa
 the survivor who joins after a win does not join. **The dead stay dead**: revive them from the purse or lay them to
 rest, as after any game. 
 
-## Rescued survivors join the roster (designer, 2026-12-05; not built yet)
-- A survivor saved during the hunt (Live at a Survivor Event: Injured, Cowardly, Insane) joins the roster **if they
-  made it to the van**. Other safe zones count only if the monster was defeated.
-- They join after a win and when the hunt is called off; **not after a team wipe**.
-- They're **a tiny bit worse than the win's survivor**: the win's survivor has fewer quirks and a slightly higher
-  Power Level on average.
-- A **recap right after the mission** shows them joining, **one at a time** (a full roster: retire someone or let
-  them go). The roster's size limit (30 today) will become a Home Base upgrade.
+## Rescued survivors join the roster
+**Built** (survivors in the night, 2026-12-04, `src/game/rescue.js`; README "Survivors in the night"): a saved survivor
+is a figure on the escort's space and follows them (handed over to a teammate on the same space). A hit that gets
+through the escort's defense, or the escort's death, kills them. Safe places: the van (they run the last 5 spaces in
+sight of it), and those Event cards make (Police Cruiser, Safe House, Church Sanctuary, Emergency Shelter, Wooden Boards
+after midnight, Hiding Spot). After a **win**, everyone brought to safety joins the roster; the game's end screen shows
+them, one at a time, after the hunt's own survivor. Their stars are rolled when met (1★ 50%, 2★ 35%, 3★ 15%) and they
+get quirks at the same odds as the win's survivor (cards/quirks.js SURVIVOR_QUIRK_ODDS).
+
+**Designer, 2026-12-05 (to build):**
+- When the **hunt is called off**, survivors **brought to the van** still join. Other safe places count only when the
+  monster is defeated (a win). **No one joins after a team wipe.**
+- Rescued survivors are **a tiny bit worse than the win's survivor**: more quirks and a slightly lower Power Level on
+  average.
+- The roster's size limit (30) becomes a Home Base upgrade.
 - Open:
-  1. **Getting them to the van.** Today a saved survivor isn't on the board. Do they become a figure that follows
-     the investigator who saved them (or is carried, slowing them)? Can the monster or an Event kill them on the way?
-     What happens to an escort if their investigator falls?
-  2. **"Other safe zones"**: which places count (the church, a lit building, a landmark)? Is there one per map?
-  3. **Grades in numbers.** Quirks aren't designed yet. For Power Level, say the win's survivor point range minus
-     1–2 points (★ 6–9 instead of 8–10)?
+  1. **"They take whatever the player takes."** Today a hit through the escort's defense kills them outright. Does the
+     designer mean that (one hit, they die), or that they take the same injuries the escort takes and die only at
+     their own Death's Door?
+  2. **How much worse, in numbers.** Suggested: rescued survivors' quirk odds 40% / 15% / 5% for 1 / 2 / 3 (against
+     35 / 10 / 5) and 1–2 fewer Power points than a win survivor of the same stars.
 
 ## The Tactical Operations Center (in design)
 Up to 3 more of the roster can sit in the van and help the hunters from there: docs/TOC.md. How it fits the

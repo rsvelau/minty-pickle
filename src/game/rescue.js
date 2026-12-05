@@ -32,6 +32,7 @@
 //   Door), the Wounded Deputy on a 4-6, a Stretcher, a Riot Shield's Cover this round, the Guardian Angel, a
 //   Protective teammate within Close (or the escort) with defense left, who spends it all.
 import { generateSurvivor } from './cards/survivors.js';
+import { QUIRK_BY_ID } from './cards/quirks.js';
 import { canSee } from './sight.js';
 import { STATS, gradeValue } from './cards/characters.js';
 import { cellRange, RANGE } from './cards/injuries.js';
@@ -90,7 +91,7 @@ export const SURVIVOR_STARS = [[1, 50], [2, 35], [3, 15]];
 //   B   their overall rating (no details)
 //   A   + their two best stats, with grades
 //   S   + every stat's grade
-//   SS  + their quirks and synergies (not designed into the game yet: shown as none)
+//   SS  + their quirks and synergies (synergies not designed into the game yet: shown as none)
 // Below B: nothing but their name.
 export const SURVIVOR_READ = { B: 1, A: 2, S: 3, SS: 4 };
 const STAT_IDS = STATS.map((st) => st.id);
@@ -105,7 +106,8 @@ export function readSurvivor(c, depth) {
   const out = { rating: c.rating };
   if (depth >= 2) out.best = [...STATS].sort((a, b) => gradeValue(c.stats[b.id]) - gradeValue(c.stats[a.id])).slice(0, 2).map((st) => ({ id: st.id, grade: c.stats[st.id] }));
   if (depth >= 3) out.stats = Object.fromEntries(STAT_IDS.map((id) => [id, c.stats[id]]));
-  if (depth >= 4) { out.quirks = c.quirks ?? []; out.synergies = c.synergies ?? []; }
+  // Quirks by name (a character's quirks are { id, from } entries: cards/quirks.js).
+  if (depth >= 4) { out.quirks = (c.quirks ?? []).map((q) => QUIRK_BY_ID[q.id ?? q]?.name ?? q.id ?? q); out.synergies = c.synergies ?? []; }
   return out;
 }
 // The reading in words (the log, the choice card, the Skills sheet).
