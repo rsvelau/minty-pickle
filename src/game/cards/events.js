@@ -73,7 +73,8 @@ export const EVENT_CARDS = [
   E('power-outage', 'Power Outage', 'global', 'All lights on the map go out at once, the clocktower light included. Vehicle lights stay on (they have their own power).', { lasting: true }),
   E('distant-screams', 'Distant Screams', 'event', 'All players take 💥 [M] rolled with −2, and attacks are avoided for the rest of the turn.'),
   E('sinkhole', 'Sinkhole', 'hazard', 'This space costs 5 movement to cross for the rest of the game.', { lasting: true }),
-  E('huddled-survivors', 'Huddled Survivors', 'decision', 'Choose: Live (Can discard 1 Weapon and 1 white 🎲 to investigate twice). Die (Do nothing).'),
+  // Renamed from Huddled Survivors (designer, 2026-12-05): one survivor. The id stays for saves and replays.
+  E('huddled-survivors', 'Cowardly Survivor', 'decision', 'Choose: Live (Can discard 1 Weapon and 1 white 🎲 to investigate twice). Die (Do nothing).'),
   E('insane-survivor', 'Insane Survivor', 'decision', 'Choose: Live (Take 💥 [P] and reveal an evidence card). Die (Do nothing).'),
   E('overgrown-brambles', 'Overgrown Brambles', 'hazard', 'Entering this space ends your movement for the turn. Can be destroyed with 🔥 or specific weapons.', { lasting: true }),
   // Page 4

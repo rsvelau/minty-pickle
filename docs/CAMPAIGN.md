@@ -50,11 +50,20 @@ the survivor who joins after a win does not join. **The dead stay dead**: revive
 rest, as after any game. 
 
 ## Rescued survivors join the roster (designer, 2026-12-05; not built yet)
-A survivor saved during the hunt (Live at a Survivor Event) joins the roster when the mission ends: after a win and
-when the hunt is called off. A **recap right after the mission** shows the survivors joining the team (before the
-revivals). Open: their grades (by the monster's stars like the win's survivor, or a step lower?); how many join from
-Huddled Survivors; whether they join after a loss; what a full roster (30) does with several at once; whether a
-rescued survivor must still be alive (not killed later by the monster or an Event) at the end.
+- A survivor saved during the hunt (Live at a Survivor Event: Injured, Cowardly, Insane) joins the roster **if they
+  made it to the van**. Other safe zones count only if the monster was defeated.
+- They join after a win and when the hunt is called off; **not after a team wipe**.
+- They're **a tiny bit worse than the win's survivor**: the win's survivor has fewer quirks and a slightly higher
+  Power Level on average.
+- A **recap right after the mission** shows them joining, **one at a time** (a full roster: retire someone or let
+  them go). The roster's size limit (30 today) will become a Home Base upgrade.
+- Open:
+  1. **Getting them to the van.** Today a saved survivor isn't on the board. Do they become a figure that follows
+     the investigator who saved them (or is carried, slowing them)? Can the monster or an Event kill them on the way?
+     What happens to an escort if their investigator falls?
+  2. **"Other safe zones"**: which places count (the church, a lit building, a landmark)? Is there one per map?
+  3. **Grades in numbers.** Quirks aren't designed yet. For Power Level, say the win's survivor point range minus
+     1–2 points (★ 6–9 instead of 8–10)?
 
 ## The Tactical Operations Center (in design)
 Up to 3 more of the roster can sit in the van and help the hunters from there: docs/TOC.md. How it fits the

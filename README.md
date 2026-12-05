@@ -261,7 +261,7 @@ Spray. A skill's stat requirement can name two stats (the better counts).
 
 **Events in play** (`src/game/eventPlay.js`). The card pops up; if it needs a choice (Decisions, optional "Can"
 Opportunities and Cursed Objects), the turn pauses until **the drawing character** chooses (alone):
-- **Survivors** (Injured, Huddled, Insane Survivor): Live or Die must be chosen (a Live you can't pay for is
+- **Survivors** (Injured, Cowardly, Insane Survivor): Live or Die must be chosen (a Live you can't pay for is
   greyed out). The team's choices are tallied (Casebook); **Police Patrol** advances the clock ⏳, or ⏳⏳ once
   any survivor has died.
 - **The clock** moves forward or back (Police Patrol, Bumped Shelf's Hide, Enigmatic Hourglass, Message Cypher,
@@ -288,7 +288,7 @@ Opportunities and Cursed Objects), the turn pauses until **the drawing character
 - Others: Spirit Board, Insane Survivor and Message Cypher reveal Evidence; Ominous VHS and Injured Survivor
   expose what Investigation spots hold (investigating there takes it); Tarot Cards play three more events then an
   Evidence card; Haunted Portrait clears your injuries but shuffles in a curse that kills whoever draws it; Fall
-  Through, Huddled Survivors and Wooden Boards investigate again; Distant Gunshots negates Attack cards and
+  Through, Cowardly Survivor and Wooden Boards investigate again; Distant Gunshots negates Attack cards and
   Distant Screams avoids attacks for the rest of the turn.
 - 💥 [P]/[M]/[S] on a card is one die of that type, defended as usual.
 - **Mindsets**: Reckless and Mighty double your equipment damage (Mighty: a weapon breaks after one use);
