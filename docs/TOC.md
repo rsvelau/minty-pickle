@@ -57,7 +57,7 @@ always on or used actively.
 
 | Stat | B | A | S | SS |
 |---|---|---|---|---|
-| ✊ Fighting | | | | |
+| ✊ Fighting | Defense slots: 1, 2 in light | 2 | 2, 3 in light | 3 |
 | ◎ Marksmanship | | | | |
 | ✶ Arcane | | | | |
 | ⚗ Alchemy | (quality on Alchemy: to come) | | | |
@@ -145,7 +145,28 @@ the same in blue and green. The Equipment recipe's quality is Engineering's +1/+
   5. **A disguise** (the Lesser Rakshasa's Deceptive Strike) **breaks until the monster puts it back with an action**;
      **clones** vanish **until an action brings them back** (its Illusory Allies on a 6), as when hit.
   6. **Nothing else** hidden is revealed (not a monster in Fog, a hidden incorporeal monster, or survivors left behind).
-- Open: if a Ping makes **both** clones vanish, is the Rakshasa stunned for a turn, as when both are hit?
+  7. A Ping that makes **both** clones vanish **stuns the Rakshasa for a turn**, as when both are hit.
+- Sleuthing's second part: none for now (the designer: Ping is strong enough).
+
+### ✊ Fighting: Defense slots (designer, 2026-12-05)
+Defense slots are redone around the TOC's Fighting (today: 1, +1 when the turn starts in light):
+
+| TOC's Fighting | Defense slots | In light |
+|---|---|---|
+| No TOC, E to C | 1 | 1 |
+| B | 1 | 2 |
+| A | 2 | 2 |
+| S | 2 | 3 |
+| SS | 3 | 3 |
+
+- Open:
+  1. **Every hunter** gets the TOC's slots (the TOC is the team's), whatever their own Fighting?
+  2. **No TOC loses the light's slot** (today +1): the new normal, like Speed's lower baseline?
+  3. **Light still gives its Movement slot** as today (only Defense changes)?
+  4. **What takes slots away still does**, after this: Paranoid (−1), a Terrified teammate nearby (−1), Hot-Headed
+     (1 at most), Reckless (none), Death's Door (one die a turn). Assumed.
+  5. **Night Eyes** (quirk: the dark gives the light's slots, the light doesn't): it only matters where light changes
+     the count (B and S). Keep it as it is? Its Power (+2, it helps) was calibrated on today's rule.
 
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),
