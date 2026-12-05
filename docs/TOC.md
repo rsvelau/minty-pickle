@@ -134,16 +134,18 @@ the same in blue and green. The Equipment recipe's quality is Engineering's +1/+
 - The TOC's Sleuthing: below B no Ping; **B** radius 3, once every 5 turns; **A** once every 3 turns; **S** the radius
   doubles (6); **SS** once every 2 turns. The **team shares** the one Ping.
 - A **disguised monster** inside the radius is revealed; **illusory clones** inside it disappear (the Lesser Rakshasa).
-- Open:
-  1. **Points of interest** = the markers that hide until someone sees them (sight.js: Investigation spots, Obols,
-     Keys, Research, Evidence...), revealed to the whole team as if seen, walls or not?
-  2. **The radius** counted like the game's ranges (diagonals count: a 7 × 7 square at 3, 13 × 13 at 6)?
-  3. **"Anywhere, at any time"**: any space, with no sight of it needed; and on any player's turn, or only on your own
-     (the monster's turn too)? Free (no die, no action)?
-  4. **"Turns"** = rounds (every player's turn once), counted from the round it was used; ready from the first round?
-  5. **A disguise revealed**: the Lesser Rakshasa's disguise falls for good, as when it moves? **Clones**: gone for
-     good, or as if hit (a 6 on its Illusory Allies brings them back)?
-  6. Anything else hidden: a monster in Fog, a hidden incorporeal monster, survivors left behind?
+- Decided (designer, 2026-12-05):
+  1. **Points of interest** = the markers that hide until seen (sight.js); a Ping makes them known to the whole team,
+     walls or not.
+  2. **The radius** counts like the game's ranges (diagonals count): a 7 × 7 square at 3, 13 × 13 at 6.
+  3. **Anywhere, no line of sight needed. A free action on the user's own turn**, like any other skill; never on
+     someone else's turn. **Online, only the host** can Ping (the host's roster fills the TOC).
+  4. **"Turns" are rounds**, counted from the last Ping. **It starts the game recharging**, as if just used (first
+     Ping on round 6 at B, 4 at A and S, 3 at SS).
+  5. **A disguise** (the Lesser Rakshasa's Deceptive Strike) **breaks until the monster puts it back with an action**;
+     **clones** vanish **until an action brings them back** (its Illusory Allies on a 6), as when hit.
+  6. **Nothing else** hidden is revealed (not a monster in Fog, a hidden incorporeal monster, or survivors left behind).
+- Open: if a Ping makes **both** clones vanish, is the Rakshasa stunned for a turn, as when both are hit?
 
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),
