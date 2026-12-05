@@ -11,6 +11,8 @@
 //   SHAMBLER='{...}' overrides the Shambler's chase numbers (start, grow, splitAt, cap, burstAfter).
 //   REPLAY=1 replays every game from its record and reports any that come out differently (game/replay.js).
 //   SURVIVORS=1 seats four survivors dealt for a 1★ fight (2…5 for more stars).
+//   QUIRKS=jumpy,numb gives the seated investigators those quirks (cards/quirks.js); QUIRK_SEATS=1 only the first
+//   n seats (default all four). QUIRK_FREE=1: quirks cost no Power (so no Luck), to measure the rule alone.
 //
 // The bot: before midnight it investigates the nearest markers; once the
 // monster is known it follows the monster's objective script (collect,
@@ -26,6 +28,7 @@ import { appendFileSync, readFileSync } from 'fs';
 import { makeBot } from '../src/game/bot.js';
 import { gridFromMap } from '../src/core/mapFormat.js';
 import { CHARACTER_BY_ID } from '../src/game/cards/characters.js';
+import { QUIRKS } from '../src/game/cards/quirks.js';
 import { generateSurvivor } from '../src/game/cards/survivors.js';
 import { mapWithLayout } from '../src/core/markerLayout.js';
 import { createBoard } from '../src/game/board.js';
@@ -68,7 +71,7 @@ function survivorTeam(seed) {
 // The seats: the four characters. STAT_ONLY=speed,sleuthing keeps their real grades in just those stats
 // (B in the rest), to see what each stat does to the game.
 // TEAM_GRADE=B: four investigators with every stat at that grade (E…SS): the balance protocol (tools/balance.mjs).
-const SEATED = (() => {
+const SEATED = withQuirks((() => {
   const ids = ['mikey', 'dylan', 'monica', 'susan'];
   if (process.env.TEAM_GRADE) {
     const g = process.env.TEAM_GRADE.toUpperCase();
@@ -87,7 +90,19 @@ const SEATED = (() => {
     CHARACTER_BY_ID[`${id}-only`] = { ...c, id: `${id}-only`, stats: Object.fromEntries(Object.entries(c.stats).map(([k, g]) => [k, only.includes(k) ? g : 'B'])) };
     return `${id}-only`;
   });
-})();
+})());
+if (process.env.QUIRK_FREE === '1') for (const q of QUIRKS) q.power = 0;
+// QUIRKS=a,b: the seated investigators (the first QUIRK_SEATS) carry those quirks.
+function withQuirks(ids) {
+  const qs = (process.env.QUIRKS ?? '').split(',').filter(Boolean);
+  if (!qs.length) return ids;
+  const n = Number(process.env.QUIRK_SEATS ?? ids.length);
+  return ids.map((id, k) => {
+    if (k >= n) return id;
+    CHARACTER_BY_ID[`${id}-q`] = { ...CHARACTER_BY_ID[id], id: `${id}-q`, quirks: qs.map((q) => ({ id: q, from: 'death' })) };
+    return `${id}-q`;
+  });
+}
 
 // --- one game -------------------------------------------------------------------------
 function play(monster, players, seed) {

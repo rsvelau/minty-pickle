@@ -37,6 +37,8 @@ test('stars → rating, from the rating up but never to the next ("+"); ★ just
       const c = generateSurvivor(seed * 7919 + stars, stars);
       const p = powerLevel(c);
       if (stars === 4 && p.rating === 'S') { const [slo, shi] = scoreRange('S'); assert.ok(p.score >= slo && p.score <= shi); rareS++; continue; }
+      // A quirky survivor is dealt more grades to make up their quirks' power, except where the grades top out (SS).
+      if (p.parts.quirks && p.parts.stats === 48) continue;
       assert.equal(p.rating, STAR_RATING[stars], `${stars}★ seed ${seed}: ${p.score}`);
       assert.ok(p.score >= lo && p.score <= hi, `${stars}★ score ${p.score}`);
       seen.add(p.score);

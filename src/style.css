@@ -1979,6 +1979,9 @@ button.sk-n { padding: 0 3px; margin: 0; min-height: 0; border: 0; border-radius
 .mat-head small { color: var(--muted); }
 .mat-power { display: inline-grid; place-items: center; min-width: 36px; height: 32px; padding: 0 4px; border-radius: 8px; background: var(--g); color: #111; font: 800 18px system-ui, sans-serif; }
 .mat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.mat-quirks { margin-top: 8px; font-size: 0.9em; }
+.mat-quirks ul { margin: 4px 0 0; padding-left: 18px; }
+.mat-quirks small { opacity: 0.7; }
 .mat-stat { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 2px 8px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); background: rgba(127, 127, 127, 0.06); }
 .mat-name { display: flex; align-items: center; gap: 5px; font-size: 13px; min-width: 0; }
 .mat-name small { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding: 0 3px; border-radius: 5px; background: var(--g); color: #111; font: 700 11px system-ui, sans-serif; }

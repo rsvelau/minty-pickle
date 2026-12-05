@@ -5,7 +5,7 @@ import { cellLabel } from '../core/state.js';
 import { OBOLS, monsterDef, obolCounts, OBOL_TYPES, INVENTORY_TABS } from './play.js';
 import { evidenceLabel, ATTACK_TYPES, LAIRS, OBSERVATIONS } from '../game/cards/evidence.js';
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
-import { RECIPE_BY_ID, RECIPES, blocked as craftBlocked, ANY, payFits, autoPay } from '../game/obolcraft.js';
+import { RECIPE_BY_ID, RECIPES, blocked as craftBlocked, ANY, payFits, payFor, recipeFor } from '../game/obolcraft.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS, starsText } from '../game/cards/monsters.js';
 import { matchesEvidence } from '../game/mystery.js';
 import { grid, ui } from '../app/config.js';
@@ -738,7 +738,7 @@ export function obolcraftHTML(pl) {
     const why = whyOf(r);
     // Which named colours are short, to dim them.
     const have = { ...counts };
-    const cost = r.cost.map((c) => {
+    const cost = recipeFor(pl, r).cost.map((c) => {
       if (c === ANY) return anyCoin();
       const ok = (have[c] ?? 0) > 0;
       if (ok) have[c]--;
@@ -754,7 +754,8 @@ export function obolcraftHTML(pl) {
   const list = obols.length ? '' : `<p class="inv-empty" style="padding:8px 2px">${INVENTORY_TABS.obolcraft.empty}</p>`;
   return summary + list + `<div class="craft-head">Recipes · ⚫ = any colour</div>${note}<div class="craft-list">${recipes}</div>`;
 }
-export function paySheetHTML(pl, r) {
+export function paySheetHTML(pl, printed) {
+  const r = recipeFor(pl, printed);   // (quirks: Numb pays a heal one Obol more)
   const obols = pl.inventory.obolcraft;
   const fits = payFits(r, obols, craftUI.pay);
   const dead = play.state.players.filter((p) => p.dead);
@@ -771,14 +772,14 @@ export function wireObolcraft(body, pl) {
     const r = RECIPE_BY_ID[b.dataset.recipe];
     if (craftUI.recipe === r.id) { craftUI.recipe = null; renderInventory(); return; }
     craftUI.recipe = r.id;
-    craftUI.pay = autoPay(r, pl.inventory.obolcraft) ?? [];
+    craftUI.pay = payFor(pl, r) ?? [];
     const dead = play.state.players.filter((p) => p.dead);
     craftUI.target = dead.length === 1 ? dead[0].seat : null;
     renderInventory();
   }));
   body.querySelectorAll('[data-pay]').forEach((b) => b.addEventListener('click', () => {
     const i = Number(b.dataset.pay);
-    const r = RECIPE_BY_ID[craftUI.recipe];
+    const r = recipeFor(pl, RECIPE_BY_ID[craftUI.recipe]);
     const at = craftUI.pay.indexOf(i);
     if (at >= 0) craftUI.pay.splice(at, 1);
     else {

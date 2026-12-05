@@ -747,7 +747,7 @@ function aftermathHTML() {
         <button class="primary" data-revive="${id}" ${cost > prof.obols ? 'disabled title="Not enough Obols"' : ''}>Revive</button>
         <button class="ghost" data-rest="${id}">Lay to rest</button></div>`;
     }).join('')}</div>
-    <p class="screen-note">Revival costs by rating: D free · C 2 · B 4 · A 8 · S 16 · SS 32. The revived come back hurt (no worse than tier 2).</p></section>`;
+    <p class="screen-note">Revival costs by rating: D free · C 2 · B 4 · A 8 · S 16 · SS 32. The revived come back hurt (no worse than tier 2), and with a new quirk (3 at most).</p></section>`;
 }
 function wireAftermath(el, redraw) {
   const prof = currentProfile();
@@ -778,7 +778,7 @@ function wireAftermath(el, redraw) {
     const name = findInRoster(prof.roster, b.dataset.revive)?.name;
     const r = decideFallen(prof, b.dataset.revive, true);
     if (!r.ok) { toast(r.error); return; }
-    toast(`${name} is back on their feet.`);
+    toast(r.quirk ? `${name} is back on their feet, but not quite the same: ${r.quirk.name}.` : `${name} is back on their feet.`);
     after();
   }));
   el.querySelectorAll('[data-rest]').forEach((b) => b.addEventListener('click', () => {

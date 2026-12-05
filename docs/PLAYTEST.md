@@ -985,3 +985,45 @@ Sniper Shots by Marksmanship, spells backfire below Arcane B, Rip total − 2, S
 Reel In 5, Shoot 7, Slash −2 toughness; the bots' Luck now nudges for a stat-dependent requirement. All-D / C / B / A /
 S: **447 / 810 / 1239 / 1392 / 1429** (was 446 / 812 / 1225 / 1391 / 1431). Sniper Shots uses D / C / B / A / S:
 10 / 5 / 44 / 76 / 73 (was 36 / 26 / 44 / 76 / 74). Per-skill table: docs/WEAPON_ANALYSIS.md.
+
+
+## Quirks (2026-12-04)
+
+**Calibrated Power**: a second, larger run with the quirks costing no Power (150 games a cell) set each quirk's Power; the table and method are in docs/QUIRKS.md (Calibrated Power). The table below is the first run, with the old flat costs (3 / 2) included.
+
+`node tools/quirkImpact.mjs 6 D,C,B,A,S`: the win rate with every investigator carrying the quirk, minus the same team without it. All monsters, 6 games each (90 a cell, about ±5 points of noise; the C column looks noisy). The change includes the Luck the quirk's Power cost takes away. One investigator with a quirk in a real team costs roughly a quarter of this. Old Wound's row is the new rule (Speed −1 grade for 5 turns), rerun at D–B; the old one (start Sprained) was −20/−50/−18 at D/C/B.
+
+| Quirk | Power | D | C | B | A | S | Mean change |
+|---|---|---|---|---|---|---|---|
+| (none) | | 22% | 59% | 80% | 92% | 92% | |
+| Old Wound (new rule) | 3 | +3 | -9 | -2 | -1 | +4 | -1.0 |
+| Gambler | 2 | -7 | -27 | -6 | -6 | +0 | -8.9 |
+| Heavy-Footed | 3 | -7 | -19 | -9 | -8 | +4 | -7.6 |
+| Non-Confrontational | 2 | -4 | -11 | -12 | -3 | +0 | -6.2 |
+| Hoarder | 2 | +0 | -14 | -8 | -2 | -1 | -5.1 |
+| Glass Jaw | 3 | +1 | -10 | -4 | +0 | -1 | -2.9 |
+| Creature of Habit | 3 | -3 | -6 | -3 | -1 | -1 | -2.9 |
+| Agoraphobic | 3 | -1 | -4 | -1 | -2 | -1 | -2.0 |
+| Claustrophobic | 3 | +0 | -2 | -2 | -4 | +0 | -1.8 |
+| Night Owl | 2 | +0 | -14 | -2 | +3 | +4 | -1.8 |
+| Clumsy | 3 | +2 | -7 | -6 | +1 | +0 | -1.8 |
+| Bleeder | 3 | -1 | -4 | -2 | -1 | +1 | -1.6 |
+| Butterfingers | 2 | +3 | -13 | -1 | +4 | +0 | -1.3 |
+| Death Wish | 2 | -1 | -3 | -6 | +0 | +4 | -1.1 |
+| Grave Chill | 2 | +1 | -2 | +0 | -1 | -1 | -0.7 |
+| Sleepwalker | 2 | +7 | -12 | -2 | +0 | +6 | -0.4 |
+| Hot-Headed | 2 | +3 | -4 | -3 | +0 | +2 | -0.4 |
+| Bad Influence | 3 | +1 | -3 | +0 | +0 | +0 | -0.4 |
+| Thin-Skinned | 3 | -1 | -1 | +0 | +0 | +1 | -0.2 |
+| Jinxed | 2 | +0 | +0 | +1 | -1 | -1 | -0.2 |
+| Restless | 2 | +1 | +1 | -1 | -2 | +1 | -0.0 |
+| Impatient | 2 | +3 | +1 | -3 | -2 | +1 | -0.0 |
+| Lightning Rod | 2 | +0 | +0 | +0 | +0 | +0 | +0.0 |
+| Compulsive | 2 | +0 | +0 | +0 | +0 | +0 | +0.0 |
+| Dropout | 3 | +0 | +1 | -2 | +0 | +2 | +0.2 |
+| Jumpy | 2 | +3 | +1 | -1 | +1 | +0 | +0.9 |
+| Sentimental | 3 | +3 | +1 | +1 | +1 | +0 | +1.3 |
+| Loner | 2 | +9 | -3 | +0 | -1 | +7 | +2.2 |
+| Night Eyes | 2 | +2 | +3 | -2 | +2 | +7 | +2.4 |
+| Numb | 2 | +11 | +2 | -2 | +2 | +3 | +3.3 |
+| Light Traveller | 2 | +14 | -2 | +0 | +0 | +4 | +3.3 |

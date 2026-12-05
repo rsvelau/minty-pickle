@@ -16,6 +16,8 @@ import { cellLabel } from '../core/state.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { flickeringNear } from './eventPlay.js';
 import { hurtMonster } from './equipmentPlay.js';
+import { playerHas } from './cards/quirks.js';
+import { dropObol } from './quirkRules.js';
 
 export const injuries = (pl) => (pl.injuries ??= { P: 0, M: 0, S: 0 });
 // Seized by the Ushi-Oni: at Death's Door while it holds them.
@@ -47,20 +49,27 @@ export function turnLimits(state, board, pl) {
   const inj = activeInjuries(pl);
   const lit = (board.light[pl.pos] ?? 0) >= state.config.litThreshold;
   const cfg = state.config;
-  let move = lit ? Math.max(cfg.litSlots, cfg.moveSlots) : cfg.moveSlots;
+  // Night Eyes (quirk): the dark gives the light's slots, the light doesn't.
+  const bright = playerHas(pl, 'night-eyes') ? !lit : lit;
+  // Numb (quirk): the first tier of an injury does nothing (Sprained, Paranoid; Doomed in defenseValue).
+  const numb = playerHas(pl, 'numb');
+  let move = bright ? Math.max(cfg.litSlots, cfg.moveSlots) : cfg.moveSlots;
   if (inj.P >= 2) move--;                                   // Hobbled
-  let defense = (cfg.defenseSlots ?? 1) + (lit ? 1 : 0);
-  if (inj.M >= 1) defense--;                                // Paranoid
-  // Terrified teammates nearby cost one defense slot.
+  let defense = (cfg.defenseSlots ?? 1) + (bright ? 1 : 0);
+  if (inj.M >= 1 && !numb) defense--;                       // Paranoid
+  // Terrified teammates nearby cost one defense slot (Bad Influence: at any range).
   const terrifiedNear = state.players.some((o) => o !== pl && !o.dead && activeInjuries(o).M >= 2
-    && cellRange(board.grid, o.pos, pl.pos) <= RANGE.mid);
+    && (playerHas(o, 'bad-influence') || cellRange(board.grid, o.pos, pl.pos) <= RANGE.mid));
   if (terrifiedNear) defense--;
+  if (playerHas(pl, 'hot-headed')) defense = Math.min(defense, 1);   // Hot-Headed: one Defense die at most
   let dice = state.blackCount - (pl.lostBlack ?? 0);           // black dice exhausted for good
-  if (inj.P >= 1) dice--;                                   // Sprained: one die in reserve
+  // Night Owl (quirk): a die fewer before midnight, one more from it.
+  if (playerHas(pl, 'night-owl')) dice += state.midnightDone ? 1 : -1;
+  if (inj.P >= 1 && !numb) dice--;                          // Sprained: one die in reserve
   const deathsDoor = !!pl.seized || Object.values(inj).some((t) => t >= DEATHS_DOOR);   // Seized: at Death's Door too
   // Encumbered (Enveloped by a Shambler, and the like): one die a turn too, though not injured.
   const encumbered = !!pl.encumbered || (pl.enveloped !== undefined && pl.enveloped !== null);
-  if (deathsDoor || encumbered) dice = 1;                   // one die per turn
+  if (deathsDoor || encumbered) dice = deathsDoor && !encumbered && playerHas(pl, 'death-wish') ? 2 : 1;   // one die per turn (Death Wish: two)
   return {
     lit, move: Math.max(0, move), defense: Math.max(0, defense), dice: Math.max(1, dice), deathsDoor, encumbered, terrifiedNear,
   };
@@ -70,7 +79,7 @@ export function turnLimits(state, board, pl) {
 // plus equipment's bonus defense for that damage type (or any type).
 export function defenseValue(pl, type = null) {
   if (type && pl.mods?.noDefense === type) return 0;       // Ominous Illumination
-  const doomed = activeInjuries(pl).S >= 1;
+  const doomed = activeInjuries(pl).S >= 1 && !playerHas(pl, 'numb');   // (Numb: tier 1 does nothing)
   const rushed = pl.mindset === 'rushed';                  // Rushed: defense dice count at most 3
   const dice = (pl.defense ?? []).reduce((a, d) => a + Math.min(rushed ? 3 : 99, doomed && d.v === 6 ? 1 : d.v), 0);
   const bonus = (pl.bonusDefense ?? []).filter((b) => !b.type || !type || b.type === type).reduce((a, b) => a + b.v, 0);
@@ -84,8 +93,12 @@ export const defenseLeft = (pl, type = null) => Math.max(0, defenseValue(pl, typ
 const where = (board, i) => { const { x, y } = board.grid.coords(i); return cellLabel(x, y); };
 
 // Deal `amount` damage of `type` (P/M/S) to a player. Returns the outcome.
-export function applyDamage(state, board, pl, type, amount, { log, source = 'An attack', ignoreLowest = false }, events) {
+// `area`: an Area or Global attack (Thin-Skinned).
+export function applyDamage(state, board, pl, type, amount, { log, source = 'An attack', ignoreLowest = false, area = false }, events) {
   if (pl.dead || pl.dying) return 'dead';
+  // Quirks: Thin-Skinned takes 1 more from Area and Global attacks; Grave Chill 1 less Spiritual.
+  if (area && playerHas(pl, 'thin-skinned')) amount += 1;
+  if (type === 'S' && playerHas(pl, 'grave-chill')) amount = Math.max(0, amount - 1);
   if (pl.hiding) {                                         // Hiding Spot (travel.js): out of reach
     log(state, `${source} can't reach ${pl.name}: they're hidden.`);
     events.push({ type: 'damage', seat: pl.seat, cell: pl.pos, attack: type, amount, defense: amount, source, outcome: 'blocked' });
@@ -135,8 +148,13 @@ export function applyDamage(state, board, pl, type, amount, { log, source = 'An 
     return out;
   }
   const inj = injuries(pl);
-  inj[type] = Math.min(DEATHS_DOOR, inj[type] + 1);
+  // Glass Jaw (quirk): the first Physical hit through each game gives two tiers.
+  const jaw = type === 'P' && playerHas(pl, 'glass-jaw') && !pl.jawHit;
+  if (jaw) pl.jawHit = true;
+  inj[type] = Math.min(DEATHS_DOOR, inj[type] + (jaw ? 2 : 1));
+  if (jaw) log(state, `Glass Jaw: ${pl.name} takes it badly.`);
   shakeLoose(state, pl, log);
+  dropObol(state, pl, log, events);   // Butterfingers (quirk)
   const tier = track.tiers[inj[type] - 1];
   log(state, `${source} hits ${pl.name} for ${amount} ${track.label} (defense ${block}): ${tier.name}. ${tier.text}.`);
   events.push({ ...base, outcome: 'injured', tier: inj[type] });
@@ -199,8 +217,8 @@ function turnAside(state, board, pl, ward, amount, { log, source }, events) {
   if (ward.kind === 'heal') {
     const inj = injuries(pl);
     const had = inj.S;
-    inj.S = Math.max(0, inj.S - 1);
-    log(state, `${source} hits ${pl.name} for ${amount} Spiritual, but the Weeping Barrier turns it to healing: ${had ? `Spiritual injury down to tier ${inj.S}` : 'nothing to heal'}.`);
+    if (!playerHas(pl, 'grave-chill')) inj.S = Math.max(0, inj.S - 1);   // (Grave Chill: no Spiritual healing)
+    log(state, `${source} hits ${pl.name} for ${amount} Spiritual, but the Weeping Barrier turns it to healing: ${had && inj.S < had ? `Spiritual injury down to tier ${inj.S}` : 'nothing it can heal'}.`);
     events.push({ ...base, outcome: 'healed' });
     return 'healed';
   }

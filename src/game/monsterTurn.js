@@ -14,6 +14,8 @@
 // Attack (dmg, Rad n / Rn), Global Attack (n), Heal (n). Anything else on the
 // card (Seize, Lure, Pin, Drag, Trap, Exhaust, Block doors...) is shown and
 // logged but not played yet; those come with each monster's own rules.
+import { playerHas } from './cards/quirks.js';
+import { jumpAway } from './quirkRules.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { cellLabel } from '../core/state.js';
 import { applyDamage, alive, defenseValue, killPlayer } from './combat.js';
@@ -360,7 +362,8 @@ function nearestTarget(state, board, from, monster = null) {
   for (const pl of prey(state, monster)) {
     const d = pl.pos === from ? 0 : field.dist[pl.pos];
     if (d < 0) continue;
-    if (!best || d < best.d) best = { pl, d, path: field.path(pl.pos) };
+    // Ties: lowest seat, but a Lightning Rod (quirk) draws it.
+    if (!best || d < best.d || (d === best.d && playerHas(pl, 'lightning-rod') && !playerHas(best.pl, 'lightning-rod'))) best = { pl, d, path: field.path(pl.pos) };
   }
   return best;
 }
@@ -713,7 +716,7 @@ export function strikeNow(state, board, monster, name, ctx, events) {
     const targets = o.op === 'global' ? targetable(state) : areaTargets(state, board, monster.pos, o, targetable(state));
     if (!targets.length) { ctx.log(state, `${source} strikes at no one.`); continue; }
     events.push({ type: 'monsterAttack', id: monster.id, seat: targets[0].seat, cell: monster.pos, area: true, attack: type });
-    for (const pl of targets) applyDamage(state, board, pl, type, rollDamage({ ...ctx, state }, o.dmg), { log: ctx.log, source }, events);
+    for (const pl of targets) applyDamage(state, board, pl, type, rollDamage({ ...ctx, state }, o.dmg), { log: ctx.log, source, area: true }, events);
   }
 }
 
@@ -1109,6 +1112,7 @@ export function executeIntent(state, board, monster, ctx, events) {
       cut += trap.cut;
     }
     if (move.steps.length) ctx.log(state, `The ${card.name} moves to ${label(board, monster.pos)}.`);
+    if (move.steps.length) jumpAway(state, board, monster, ctx, events);   // Jumpy (quirk)
     // Lesser Rakshasa: its disguise falls away once it has moved.
     if (move.steps.length && monster.disguise !== null && monster.disguise !== undefined) dropDisguise(state, monster, ctx, illusion ? null : 'it has moved');
     // Police Patrol's sirens pull one move; Distract holds for the whole turn.
@@ -1132,7 +1136,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         ctx.log(state, `${source}: with no victims left, the swarms fall on everyone.`);
         events.push({ type: 'monsterAttack', id: monster.id, seat: alive(state)[0].seat, cell: monster.pos, area: true, attack: type });
         hit = alive(state);
-        for (const pl of hit) applyDamage(state, board, pl, type, roll(o.dmg), opts, events);
+        for (const pl of hit) applyDamage(state, board, pl, type, roll(o.dmg), { ...opts, area: true }, events);
         continue;
       }
       if (o.op === 'attack' && card.actsBy === 'swarm') {
@@ -1321,7 +1325,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         hit = [];
         for (const pl of targets) {
           let out = null;
-          struck(state, monster, intent.name, pl, ctx, () => { out = applyDamage(state, board, pl, type, roll(o.dmg), opts, events); });
+          struck(state, monster, intent.name, pl, ctx, () => { out = applyDamage(state, board, pl, type, roll(o.dmg), { ...opts, area: true }, events); });
           if (out && out !== 'blocked' && out !== 'dead') hit.push(pl);
         }
       } else if (o.op === 'heal') {
@@ -1336,7 +1340,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         if (!targets.length) continue;
         hit = targets;
         events.push({ type: 'monsterAttack', id: monster.id, seat: targets[0].seat, cell: monster.pos, area: true, attack: type });
-        for (const pl of targets) applyDamage(state, board, pl, type, roll(o.dmg), opts, events);
+        for (const pl of targets) applyDamage(state, board, pl, type, roll(o.dmg), { ...opts, area: true }, events);
       }
     }
     // An action that came for someone (it moved toward them, or does something

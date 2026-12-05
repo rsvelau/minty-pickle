@@ -11,7 +11,7 @@
 //     settled: [game ids] }         the last games settled (a save of one loaded again doesn't count twice)
 //
 // Pure data; the app keeps profiles on the device (core/storage.js profiles, play/profileStore.js).
-import { newRoster, readRoster, settleGame, rewardSurvivor, revive, layToRest, revivalCost, findInRoster, addToRoster, retire, DEMORALIZED_GAMES, REVIVED_MAX_TIER } from './roster.js';
+import { newRoster, readRoster, settleGame, rewardSurvivor, reviveWithQuirk, layToRest, revivalCost, findInRoster, addToRoster, retire, DEMORALIZED_GAMES, REVIVED_MAX_TIER } from './roster.js';
 
 export const PROFILE_VERSION = 1;
 const SETTLED_KEEP = 50;
@@ -85,7 +85,9 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
   const id = state?.gameId;
   if (!id || profile.settled.includes(id)) return null;
   const outcome = state.won ? 'won' : 'lost';
-  const players = state.players.map((pl) => ({ character: pl.character, injuries: pl.injuries, dead: !!pl.dead }));
+  // Quirks gained in the game (a Resurrect) come home with the character (state.characters: their game copy).
+  const players = state.players.map((pl) => ({ character: pl.character, injuries: pl.injuries, dead: !!pl.dead,
+    ...(Array.isArray(state.characters?.[pl.character]?.quirks) ? { quirks: state.characters[pl.character].quirks } : {}) }));
   const { fallen } = settleGame(profile.roster, { id, outcome, monster, players });
   if (profile.active?.id === id) profile.active = null;
   profile.tally.games++;
@@ -156,8 +158,9 @@ export function takeSurvivor(profile, { retireId = null, decline = false } = {})
   return { ok: true };
 }
 
-// A fallen investigator: revived (if the Obols left cover their cost) or laid to rest.
-export function decideFallen(profile, id, reviveThem) {
+// A fallen investigator: revived (if the Obols left cover their cost; they gain a quirk: `quirk` in the result,
+// the card or null) or laid to rest.
+export function decideFallen(profile, id, reviveThem, r = Math.random) {
   const p = profile.pending;
   if (!p?.fallen.includes(id)) return { ok: false, error: 'not waiting on a revival' };
   const c = findInRoster(profile.roster, id);
@@ -165,8 +168,12 @@ export function decideFallen(profile, id, reviveThem) {
     const cost = revivalCost(c);
     if (cost > profile.obols) return { ok: false, error: `reviving ${c.name} takes ${cost} Obols (${profile.obols} in the purse)` };
     profile.obols -= cost;
-    revive(profile.roster, id);
-  } else layToRest(profile.roster, id);
+    const { quirk } = reviveWithQuirk(profile.roster, id, r);
+    p.fallen = p.fallen.filter((x) => x !== id);
+    tidyPending(profile);
+    return { ok: true, quirk };
+  }
+  layToRest(profile.roster, id);
   p.fallen = p.fallen.filter((x) => x !== id);
   tidyPending(profile);
   return { ok: true };
