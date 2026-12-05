@@ -60,7 +60,7 @@ test('at a fork: doubling back is offered, and the player can roll, slot, use an
   assert.ok(act({ type: 'slot', die: 2, to: 'defense' }).ok, 'slot it into Defense');
   assert.ok(act({ type: 'slot', die: 1, to: 'move' }).ok, 'slot the 4 into Movement');
   const craft = act({ type: 'craft', recipe: 'nothing' });
-  assert.notEqual(craft.error, 'finish moving first', 'Obolcraft is open at a stop');
+  assert.notEqual(craft.error, 'finish moving first', 'Alchemy is open at a stop');
   const use = act({ type: 'use', item: 0, ability: 0 });
   assert.notEqual(use.error, 'finish moving first', 'equipment is open at a stop');
   // Doubling back with the new die: 1 + 4 moves east.
@@ -97,7 +97,7 @@ test('out of moves: the turn waits for End turn while there is something left to
   const { state, act, moveBy, pl } = setup();
   pl.inventory.obolcraft.push({ type: 'event' });
   moveBy(2);
-  assert.equal(state.phase, 'slotting', 'holding an Obol: Obolcraft is still possible');
+  assert.equal(state.phase, 'slotting', 'holding an Obol: Alchemy is still possible');
   assert.ok(act({ type: 'end' }).ok);
   pl.inventory.obolcraft = [];
   moveBy(2);

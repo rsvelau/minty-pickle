@@ -1,11 +1,11 @@
-// Obolcraft: trade Obols for effects (recipes from the Player Mat).
+// Alchemy: trade Obols for effects (recipes from the Player Mat).
 //
 // Obol colours share the damage-type theme: Attack = red (Physical), Event =
 // blue (Mental), Equipment = green (Spiritual), plus yellow Evidence. A black
 // slot in a recipe takes an Obol of any colour.
 //
 // Crafting is an action on your own turn (before or after rolling):
-//   { type: 'craft', recipe, pay: [indices into your Obolcraft], target? }
+//   { type: 'craft', recipe, pay: [indices into your Alchemy], target? }
 // `pay` must fill the recipe exactly; autoPay() suggests a payment that keeps
 // your rarer colours.
 import { INJURY_TRACKS } from './cards/injuries.js';
@@ -14,11 +14,11 @@ import { gainQuirk, playerHas } from './cards/quirks.js';
 import { hoarderAllows } from './quirkRules.js';
 
 export const ANY = 'any';
+// The Resonant die recipe is gone (designer, 2026-12-05); rules.js still returns a die a save had made resonant.
 export const RECIPES = [
   { id: 'heal-P', cost: ['attack', ANY], text: 'Reduce Physical injury tier by 1', heal: 'P' },
   { id: 'heal-M', cost: ['event', ANY], text: 'Reduce Mental injury tier by 1', heal: 'M' },
   { id: 'heal-S', cost: ['equipment', ANY], text: 'Reduce Spiritual injury tier by 1', heal: 'S' },
-  { id: 'resonant', cost: ['evidence', ANY], text: 'Use a Resonant die without losing it', resonant: true },
   { id: 'equipment', cost: [ANY, ANY, ANY], text: 'Draw an Equipment card', draw: true },
   { id: 'resurrect', cost: ['attack', 'event', 'equipment', 'evidence', ANY, ANY, ANY], text: 'Resurrect a player at your location', resurrect: true },
 ];
@@ -114,11 +114,8 @@ export function craft(state, pl, action, ctx, events) {
     pl.injuries[recipe.heal]--;
     const now = pl.injuries[recipe.heal];
     msg = `${pl.name}'s ${INJURY_TRACKS[recipe.heal].label} injury eases to ${now ? INJURY_TRACKS[recipe.heal].tiers[now - 1].name : 'unhurt'}`;
-  } else if (recipe.resonant) {
-    pl.resonance = (pl.resonance ?? 0) + 1;
-    msg = `${pl.name}'s next white die will return to their reserve after use`;
   } else if (recipe.draw) {
-    const card = drawEquipment(state, pl, 'Obolcraft');
+    const card = drawEquipment(state, pl, 'Alchemy');
     msg = `${pl.name} draws an Equipment card: ${card.name}`;
     events.push({ type: 'card', deck: 'equipment', id: card.id, seat: pl.seat, cell: pl.pos });
   } else if (recipe.resurrect) {
@@ -138,7 +135,7 @@ export function craft(state, pl, action, ctx, events) {
       events.push({ type: 'quirk', seat: target.seat, quirk: quirk.id, text: `${target.name} gains a quirk: ${quirk.name}` });
     }
   }
-  ctx.log(state, `Obolcraft: ${msg} (spent ${spent.join(', ')}).`);
+  ctx.log(state, `Alchemy: ${msg} (spent ${spent.join(', ')}).`);
   events.push({ type: 'crafted', seat: pl.seat, recipe: recipe.id, spent, target: target?.seat ?? null, text: msg });
   return null;
 }

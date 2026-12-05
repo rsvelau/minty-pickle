@@ -60,7 +60,7 @@ always on or used actively.
 | ✊ Fighting | | | | |
 | ◎ Marksmanship | | | | |
 | ✶ Arcane | | | | |
-| ⚗ Alchemy | (quality on Obolcraft: to come) | | | |
+| ⚗ Alchemy | (quality on Alchemy: to come) | | | |
 | ⚙ Engineering | Half the Scouting and Care Package cards are +1 | All +1 | Half +1, half +2 | All +2 |
 | 🔍 Sleuthing | | | | |
 | ➶ Speed | Scouting and Care Packages offer players + 1 cards; survivors run for the van from 4 spaces | players + 2; 5 | players + 3; 6 | players + 4; 7 |
@@ -83,7 +83,7 @@ always on or used actively.
   4. **"Half" rounds up** (toward the better quality). The number of Scouting cards offered will be the TOC's Speed
      benefit.
   5. **Only Scouting and Care Packages** deal quality. Equipment Obols and Events stay plain; the TOC's Alchemy
-     benefit will bring quality to Obolcraft.
+     benefit will bring quality to Alchemy.
   6. Choosing at Scouting (the first picks taking the +1 cards) is intended.
   7. Exact-value requirements: accepted as they come.
 

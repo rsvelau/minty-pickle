@@ -1,6 +1,6 @@
 // Extras → Card viewer: every card in the game, to browse.
 //
-// Tabs by deck (Equipment, Monsters, Events, Mindsets, Obolcraft, Evidence).
+// Tabs by deck (Equipment, Monsters, Events, Mindsets, Alchemy, Evidence).
 // Each deck is a grid of collapsed tiles; tap one and it shows in full in the
 // panel above (the same pattern as Scouting and Care Packages). Equipment
 // tiles and cards carry their rarity frame (cards/equipment.js RARITIES).
@@ -49,9 +49,9 @@ const DECKS = {
     full: (c) => `<b class="cd-name">${esc(c.name)}</b><p class="cv-meta">Mindset · yours until another replaces it</p><p class="cv-text">${esc(c.text)}</p>`,
   },
   obolcraft: {
-    label: 'Obolcraft', cards: RECIPES.map((r) => ({ ...r, name: r.text })),
+    label: 'Alchemy', cards: RECIPES.map((r) => ({ ...r, name: r.text })),
     tile: (c) => `<span class="cv-obols">${c.cost.map((t) => (t === 'any' ? '<span class="cv-any">◉</span>' : obolHTML(t))).join('')}</span><span class="cv-small">${esc(c.text)}</span>`,
-    full: (c) => `<b class="cd-name">${esc(c.text)}</b><p class="cv-meta">Obolcraft recipe</p><p class="cv-text">Costs ${c.cost.length} Obols: ` +
+    full: (c) => `<b class="cd-name">${esc(c.text)}</b><p class="cv-meta">Alchemy recipe</p><p class="cv-text">Costs ${c.cost.length} Obols: ` +
       `${c.cost.map((t) => OBOL_LABEL[t] ?? t).join(', ')} <span class="cv-obols">${c.cost.map((t) => (t === 'any' ? '<span class="cv-any">◉</span>' : obolHTML(t))).join('')}</span></p>`,
   },
   evidence: {
@@ -68,7 +68,7 @@ const DECKS = {
 const ui = { deck: 'equipment', pick: null };
 
 // On/off (developer edition): the decks new games deal from (the same setting as Settings → Cards in the game,
-// config.deckCounts). Off = 0 copies; on = 1 copy (or the copies Settings gave it). Obolcraft and Evidence aren't decks.
+// config.deckCounts). Off = 0 copies; on = 1 copy (or the copies Settings gave it). Alchemy and Evidence aren't decks.
 const toggles = (deck) => DEV && !!GAME_DECKS[deck];
 const isOn = (deck, id) => copiesOf(gameConfig, deck, id) > 0;
 function setOn(deck, id, on) { if (on !== isOn(deck, id)) setCount(deck, id, on ? 1 : 0); }

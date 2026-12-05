@@ -1,5 +1,5 @@
 // The play demo's panels: evidence and cards, Casebook and Field Guide,
-// injuries and the monster's intent, Obolcraft and the inventory.
+// injuries and the monster's intent, Alchemy and the inventory.
 
 import { readText, runRange, specOf, canStash } from '../game/rescue.js';
 import { cellLabel } from '../core/state.js';
@@ -78,7 +78,7 @@ export function init() {
     __set_camTween({ t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos: p.clone().add(offset), toTarget: p });
   });
 
-  // --- Obolcraft: trade Obols for effects ---------------------------------------------------
+  // --- Alchemy: trade Obols for effects ---------------------------------------------------
   // A black slot takes any colour. Choose a recipe, check (or change) which
   // Obols pay for it, then Craft. Only on your own turn, before moving.
   craftUI = { recipe: null, pay: [], target: null };
@@ -300,7 +300,7 @@ export function showCardNow(c) {
       `${e.dice.some((d) => d.kind === 'black') ? '. One fewer black die from now on.' : '.'}</div>`;
   } else if (c.kind === 'craft') {
     const e = c.e;
-    html = `<div class="pc-kind">Obolcraft</div><div class="pc-glyph obol-row" style="justify-content:center">${e.spent.map((t) => obolHTML(t)).join('')}</div>` +
+    html = `<div class="pc-kind">Alchemy</div><div class="pc-glyph obol-row" style="justify-content:center">${e.spent.map((t) => obolHTML(t)).join('')}</div>` +
       `<div class="pc-title">${esc(RECIPE_BY_ID[e.recipe]?.text ?? '')}</div><div class="pc-sub">${esc(e.text)}.</div>`;
   } else if (c.kind === 'equipment') {
     const card = EQUIPMENT_BY_ID[c.e.id];
@@ -414,7 +414,7 @@ export function evidenceFound(e) {
   flyTo(e.cell ?? pl?.pos, 'hudCase', `${glyph} <b>${esc(label)}</b>`, 'evidence');
   notice(`${e.midnight ? '<b>Midnight</b>: the Lair is' : `${chipOf(pl)} found evidence:`} <b>${glyph} ${esc(label)}</b> <small>tap for the Casebook</small>`, () => openCasebook('case'));
 }
-// Obolcraft: a toast (the board shows ✦ over whoever it was for).
+// Alchemy: a toast (the board shows ✦ over whoever it was for).
 export function crafted(e) {
   const r = RECIPE_BY_ID[e.recipe];
   notice(`${chipOf(e.player)} crafted ${e.spent.map((t) => obolHTML(t)).join('')} <b>${esc(r?.text ?? '')}</b>`);
@@ -795,7 +795,7 @@ export function wireObolcraft(body, pl) {
   });
 }
 // Hand over: on your turn, one Equipment card or one Obol a turn to a teammate on your space
-// (rules.js 'give'). `kind`: 'equipment' (the Skills tab) or 'obol' (the Obolcraft tab).
+// (rules.js 'give'). `kind`: 'equipment' (the Skills tab) or 'obol' (the Alchemy tab).
 function handOverHTML(pl, kind) {
   const s = play.session.state;
   if (pl.seat !== s.cur || !['idle', 'slotting', 'choosing', 'asking'].includes(s.phase)) return '';
@@ -857,8 +857,8 @@ function wireHandOver(body) {
     if (!r.ok) b.textContent = r.error; else renderInventory();
   }; });
 }
-// The Skills sheet: a player's Equipment skills and their Obolcraft, in tabs.
-const SKILL_TABS = { skills: 'Skills', obolcraft: 'Obolcraft' };
+// The Skills sheet: a player's Equipment skills and their Alchemy, in tabs.
+const SKILL_TABS = { skills: 'Skills', obolcraft: 'Alchemy' };
 export function renderInventory() {
   const s = play.state;
   const pl = s.players[inv.player] ?? s.players[0];

@@ -26,7 +26,7 @@ stars fade out on the way down.
 - **Bots** (`src/game/bot.js`, driven by `src/play/bots.js`): play a team of up to 4 with you playing 1 to 3
   of them; the last seats are played by the expert bot (the same one the playtests use, marked 🤖). It plays
   everything a player does (scouting, investigating, naming the monster from the evidence, the objective's
-  steps, skills and Obolcraft, defense, discards and the Fetish when they're its to decide, the truck)
+  steps, skills and Alchemy, defense, discards and the Fetish when they're its to decide, the truck)
   quickly, a turn in about 4 to 6 seconds: it doesn't wait for the board to finish moving, so its pawn is
   still walking to its destination (outlined in its colour, pulsing) when the next turn starts. A banner under
   the clock shows its turn: the dice it rolled and what it did. While it plays the dock says so and the play
@@ -154,7 +154,7 @@ stars fade out on the way down.
     eighth: the badge on Rites and the Ninth Nail's minimum grade (Mikey E, Dylan D, Monica D, Susan C; a character
     saved before it existed is D in it).
   - **Card viewer** (play/cardViewer.js): every card in the game by deck (Equipment, Monsters, Events,
-    Mindsets, Obolcraft, Evidence), as tiles; tap one to see it in full above them. Evidence cards say which
+    Mindsets, Alchemy, Evidence), as tiles; tap one to see it in full above them. Evidence cards say which
     monsters leave them. In the developer edition each Equipment, Monster, Event and Mindset tile has an **On/Off**
     switch (and All on / All off): the same setting as Settings → Cards in the game (`config.deckCounts`), so a card
     switched off stays out of new games.
@@ -185,12 +185,12 @@ In a game the editor's tools are hidden and everything you press is in the **doc
 
 - **Team**: everyone's place, white dice, injury pips, Obols and conditions, plus the log. Tap a player for their
   injuries in full (and a shortcut to their Skills).
-- **Skills** (`I`): the Equipment skills and Obolcraft, in two tabs. Its badge counts the skills the current
+- **Skills** (`I`): the Equipment skills and Alchemy, in two tabs. Its badge counts the skills the current
   player can use **right now**. The Skills tab has two views: **Ready first** groups every skill into **Use now**
   (with the dice that work already picked: lowest first, so the high ones stay for moving), **Almost** (one thing
   missing: roll first, a monster out of range, an Obol short...), **Not now** (used up, someone else's turn, no
   monster on the board) and **Automatic** (Lunge, Sacrifice); **By item** is card by card, each skill with the
-  same reason under it. Obolcraft lists the recipes you can craft first. The check is `src/game/skills.js`
+  same reason under it. Alchemy lists the recipes you can craft first. The check is `src/game/skills.js`
   (`skillStatus`): it picks dice and a target, then tries the action on a copy of the game with the rules
   themselves, so it never offers something the rules would refuse. ✋ skills (resolved at the table) can only
   be checked for dice and Obols.
@@ -203,10 +203,10 @@ In a game the editor's tools are hidden and everything you press is in the **doc
 **Messages** (`src/play/feed.js`): every line the game logs is kept, but only what stands out pops up
 over the board, above the dock: a marker touched (key, dice, Research, Investigation, Obols, evidence), an
 attack on a player, an attack on a monster, a death (or a fall the Sacrificial Fetish could undo), skills
-used, Obolcraft, objective steps and midnight. Rolls, moves and turn changes stay quiet. Every player reads
+used, Alchemy, objective steps and midnight. Rolls, moves and turn changes stay quiet. Every player reads
 the same lines: they come from the game's shared log, not from whoever's device or turn it is. Colours:
 white on dark red a death, red the monster's actions, purple damage to a monster, gold objectives, teal evidence and
-Obols, green skills and Obolcraft, violet the night. Each fades after a few seconds. The 💬 button in the dock's status line
+Obols, green skills and Alchemy, violet the night. Each fades after a few seconds. The 💬 button in the dock's status line
 opens the recent history (every line, quiet ones too); tapping it again closes the history and turns the
 pop-ups off, and once more turns them back on. The full log is under Team.
 
@@ -246,7 +246,7 @@ All the cards from the card PDF are in the game as data (`src/game/cards/`): **4
 
 **Decks** (`src/game/decks.js`): each new game shuffles an Equipment and an Event deck with the game's seeded
 dice; they are part of the saved game. An **Equipment Obol** draws an Equipment card into the investigator's
-inventory, and the Obolcraft "Draw an Equipment card" recipe draws from the same deck. An **Event Obol** draws
+inventory, and the Alchemy "Draw an Equipment card" recipe draws from the same deck. An **Event Obol** draws
 an Event card, shown and logged; a **Global** event becomes the one in effect (shown beside the clock) until
 another Global replaces it. **Mindsets** are shuffled into the Event deck: drawing one gives it to that
 investigator (shown in the title of their Skills sheet), replacing any Mindset they had.
@@ -918,13 +918,12 @@ markers** in View hides them. Marker art lives in `src/render/markers.js`; the l
   it for later. **Yes** draws a random **Obol** from a shared bag for that player, shown in a short reveal and
   on the scoreboard.
 - **Skills.** Each player has their own Skills sheet with two tabs, **Skills** (their Equipment) and
-  **Obolcraft** (every Obol they draw). Open it from the dock (or `I`) for the current player; the player chips
+  **Alchemy** (every Obol they draw). Open it from the dock (or `I`) for the current player; the player chips
   at its top switch to anyone else.
-- **Obolcraft** (Obolcraft tab of the Skills sheet): trade Obols for effects, from the Player Mat. Obol colours
+- **Alchemy** (Alchemy tab of the Skills sheet; called Obolcraft until 2026-12-05): trade Obols for recipes. Obol colours
   share the damage-type theme (Attack red = Physical, Event blue = Mental, Equipment green = Spiritual, plus
   yellow Evidence); a black slot takes any colour. Recipes: red + any → reduce Physical injury by a tier; blue +
-  any → Mental; green + any → Spiritual; yellow + any → your next white die is **Resonant** (it returns to your
-  reserve after use); any three → draw an Equipment card; red + blue + green + yellow + any three → **resurrect** a
+  any → Mental; green + any → Spiritual (the Resonant die recipe was removed, 2026-12-05); any three → draw an Equipment card; red + blue + green + yellow + any three → **resurrect** a
   dead player at your location (unhurt). Tap **Craft**, check or swap which Obols pay (the game suggests a
   payment that keeps your rarer colours), and confirm. On your own turn, before or between moves.
 - **Obols** come in four kinds: **Attack** (bloody red), **Event** (misty blue), **Equipment** (shiny green)
@@ -967,7 +966,7 @@ markers** in View hides them. Marker art lives in `src/render/markers.js`; the l
     new games.
 - **Every stop is a stop.** Stopped anywhere (out of moves, at a fork or marker, at each step in Tactical, at
   the Investigate? prompt), the player can roll white dice, slot dice into Movement or Defense, use equipment
-  and Obolcraft. Movement dice slotted mid-move join the move when a direction is picked ("+2 joins your 3
+  and Alchemy. Movement dice slotted mid-move join the move when a direction is picked ("+2 joins your 3
   moves"). Stopped, **every reachable way is offered, back the way it came included**; only Quick movement's
   running between stops keeps going forward. Big round arrow buttons sit on the cells it can go to: tap or
   click one (a tap near one on the board works too), or use the **arrow keys** (relative to the camera).
@@ -1376,7 +1375,7 @@ Skills and damage show where they happen instead of in a card to dismiss (src/pl
 - **Evidence** (and the Attack card the first time something unseen strikes, and the Lair at midnight) flies into
   the Case button with a toast ("tap for the Casebook"); the unseen strike itself is a damage blob on the pawn.
 - **Small things on the board**: an Obol rises over the pawn as "+1 ● Evidence" in its colour; an Exhausted die
-  as "⛓ −1 die" (purple); Obolcraft as "✦ Obolcraft" over whoever it was for, with a toast naming the recipe; an
+  as "⛓ −1 die" (purple); Alchemy as "✦ Alchemy" over whoever it was for, with a toast naming the recipe; an
   Adze victim takes a damage blob, then "🛡 Saved", "Wounded" or "☠".
 - **Scouting and Care Packages**: the Equipment shows as collapsed tiles in even rows (five: three over two;
   four: two over two), each with its name and its elements (each once). Tap
@@ -1581,7 +1580,7 @@ menus (`src/main.js` explains the same at the top):
 - `src/editor/` — map-building tools: `painting.js`, `placing.js` (premade building preview), `walls.js`,
   `moveCheck.js`, `toolbar.js` (tools, brushes and the tile menu).
 - `src/play/` — the play demo: `play.js` (figures, animation, camera), `playView.js` (HUD, dice, clock,
-  choices), `panels.js` (evidence, Casebook, Field Guide, Team, Skills and Obolcraft, the dock), `sheets.js` (the dock's sheets),
+  choices), `panels.js` (evidence, Casebook, Field Guide, Team, Skills and Alchemy, the dock), `sheets.js` (the dock's sheets),
   `gameSettings.js`.
 - `src/app/` — the shell: `config.js` (colours, brushes, `ui` state, the grid, storage), `pointer.js` (mouse
   and touch), `controls.js`, `panelControls.js`, `files.js` (export/import, PNG, dialogs, Ready to play?),

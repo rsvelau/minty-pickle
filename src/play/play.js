@@ -1623,7 +1623,7 @@ export function createPlay({
         case 'crafted':
           sfx('craft');
           if (e.target !== null) placeAll(true); // brought back: stand them up beside their rescuer
-          cfx.label(() => view.actors[e.target ?? e.seat]?.at ?? null, '✦ Obolcraft', '#ffd24a');
+          cfx.label(() => view.actors[e.target ?? e.seat]?.at ?? null, '✦ Alchemy', '#ffd24a');
           onCraft({ ...e, player: state.players[e.seat], targetPlayer: e.target === null ? null : state.players[e.target] });
           break;
         case 'npcs':
@@ -2216,7 +2216,7 @@ export function createPlay({
     get disabledDice() { return g()?.disabledDice ?? 0; },
     get lit() { return !!g()?.lit; },
     get bag() { return g()?.bag ?? []; },
-    get decks() { return g()?.decks ?? null; }, // the card decks (Obolcraft's Draw an Equipment card reads them)
+    get decks() { return g()?.decks ?? null; }, // the card decks (Alchemy's Draw an Equipment card reads them)
     get ask() { return g()?.ask ?? null; },
     get lucky() { return !!g()?.lucky; },              // Lucky: dice values can be chosen
     get sacrifice() { return g()?.sacrifice ?? []; },  // fallen players waiting on a Sacrifice

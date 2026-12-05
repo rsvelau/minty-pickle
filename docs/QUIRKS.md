@@ -11,7 +11,7 @@ Mostly drawbacks, some with a niche use a creative player can find.
   rating (except at the very top, SS, where grades run out).
 - **Death**: every time a character dies and is brought back, by any means, they gain one quirk (designer: brought
   back twice, two quirks):
-  - the Obolcraft **Resurrect** recipe during a game: logged, on at once, and carried home at the end (an abandoned
+  - the Alchemy **Resurrect** recipe during a game: logged, on at once, and carried home at the end (an abandoned
     game's quirks don't stand, like its deaths);
   - a paid **revival** between games.
 - **At most 3.** At the cap no more are gained; a new quirk never pushes an old one off. No duplicates;
@@ -47,7 +47,7 @@ Power: what the quirk does to the Power score (calibrated, see below). *Death*: 
 | Old Wound (death) | −1 | For your first 5 turns each game, your Speed counts one grade lower. |
 | Death Wish (death) | 0 | You start every game Doomed; at Death's Door you roll two dice, not one. |
 | Jumpy | +1 | When the monster ends a move within Mid range of you, you step 1 space away from it at once. |
-| Numb | +2 | The first tier of an injury (Sprained, Paranoid, Doomed) does nothing to you; Obolcraft heals cost one Obol more. |
+| Numb | +2 | The first tier of an injury (Sprained, Paranoid, Doomed) does nothing to you; Alchemy heals cost one Obol more. |
 | Bleeder | −1 | At midnight and every 4 rounds after, a Physical injury of yours worsens by a tier. |
 | Lightning Rod | 0 | When the monster could go for you or another investigator just as near, it goes for you. |
 | Thin-Skinned | −1 | Area and Global attacks deal you 1 more damage. |

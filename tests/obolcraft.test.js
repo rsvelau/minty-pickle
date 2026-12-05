@@ -15,8 +15,8 @@ const setup = (players = 2) => {
   return { board, state, give, act: (a) => applyAction(state, board, { ...a, seat: state.cur }) };
 };
 
-test('recipes match the Player Mat', () => {
-  assert.equal(RECIPES.length, 6);
+test('the recipes (the Resonant die recipe removed, 2026-12-05)', () => {
+  assert.equal(RECIPES.length, 5);
   assert.deepEqual(RECIPE_BY_ID.resurrect.cost.filter((c) => c === 'any').length, 3);
 });
 
@@ -47,19 +47,13 @@ test('can\'t heal what isn\'t hurt, or pay with the wrong colours', () => {
   assert.equal(act({ type: 'craft', recipe: 'heal-P' }).ok, false);
 });
 
-test('draw Equipment, and resonant white dice come back', () => {
+test('draw Equipment (the Resonant die recipe is gone)', () => {
   const { state, give, act } = setup(1);
   const pl = state.players[0];
   give(pl, 'attack', 'attack', 'event', 'evidence', 'equipment');
   assert.ok(act({ type: 'craft', recipe: 'equipment' }).ok);
   assert.equal(pl.inventory.equipment.length, 1);
-  assert.ok(act({ type: 'craft', recipe: 'resonant' }).ok);
-  pl.white = 1;
-  act({ type: 'roll' });
-  act({ type: 'rollWhite' });
-  assert.equal(pl.white, 0);
-  act({ type: 'end' });
-  assert.equal(pl.white, 1, 'the resonant die returned to the reserve');
+  assert.equal(act({ type: 'craft', recipe: 'resonant' }).ok, false);
 });
 
 test('resurrect a dead player at your location', () => {

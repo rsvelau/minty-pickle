@@ -55,7 +55,7 @@ Keep the total for all sounds under ~3 MB: they all load on the first tap.
 | `coin` | ui | an Obol is gained |
 | `found` | ui | Equipment is found, or taken from a Care Package |
 | `evidence` | ui | evidence is found |
-| `craft` | ui | Obolcraft |
+| `craft` | ui | Alchemy |
 | `heal` | ui | a healing skill (Dress Wound, Sip, Rub, Fervent Prayer) |
 | `win` / `lose` | ui | the game ends |
 | `footstep` | sfx | each footfall while an investigator moves |

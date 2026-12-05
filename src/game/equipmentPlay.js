@@ -7,7 +7,7 @@
 // - item: index into your Equipment; ability: index into its abilities.
 // - dice: exactly the ability's dice count, from your rolled dice that aren't
 //   spent or slotted; their total must meet its requirement (cards/requirements.js).
-// - Obol costs are paid from your Obolcraft, any colour (most plentiful first).
+// - Obol costs are paid from your Alchemy, any colour (most plentiful first).
 // - Range is measured from you to the target (Close 1, Mid 2, Long any).
 //
 // Each ability's `fx` (cards/equipment.js) says what happens. Abilities marked

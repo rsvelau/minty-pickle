@@ -23,12 +23,12 @@ const KINDS = [
   ['hurt', /\b(takes \d+|damage|toughness|health left|falls|is destroyed|defeated|weakness)\b/i],
   ['objective', /\b(Cosor|sharpen|bless|deliver|cleanse|candle|escape|objective|picks up|Ring|Gown|Finger Bone|holy water|anchor)\w*/i],
   ['evidence', /\b(evidence|investigat\w*|Obol|Casebook|Lair|found)\b/i],
-  ['skill', /(\b(uses|Equipment|craft\w*|Lucky|Rally|refresh\w*|heal\w*|discards)\b|Obolcraft)/i],
+  ['skill', /(\b(uses|Equipment|craft\w*|Lucky|Rally|refresh\w*|heal\w*|discards)\b|Alchemy)/i],
   ['night', /\b(midnight|round|monster appears|rises|Care Package|night is closing|Lost in the night)\b/i],
 ];
 const kindOf = (text) => KINDS.find(([, re]) => re.test(text))?.[0] ?? 'plain';
 // What pops up: attacks either way, a death, objectives, evidence and Obols,
-// skills and Obolcraft, the markers (keys, dice, research) and the night; not
+// skills and Alchemy, the markers (keys, dice, research) and the night; not
 // rolls, moves, turns and other plain lines. Every player sees the same lines:
 // they come from the game's own log, which is shared (one game state).
 const POPS = new Set(['death', 'monster', 'hurt', 'objective', 'evidence', 'skill', 'night']);

@@ -5,7 +5,7 @@
 // Where quirks come from:
 //   - a survivor may come with some when first found or earned (SURVIVOR_QUIRK_ODDS: exclusive bands, so half of
 //     all survivors have none);
-//   - death: every time a character dies and is brought back, by any means (the Obolcraft Resurrect recipe during
+//   - death: every time a character dies and is brought back, by any means (the Alchemy Resurrect recipe during
 //     a game, a paid revival between games), they gain one.
 // At most QUIRK_MAX at a time. A character at the cap gains no more, and a new quirk never pushes an old one off.
 //
@@ -90,7 +90,7 @@ export const QUIRKS = [
   Q('old-wound', 'Old Wound', 'For your first 5 turns each game, your Speed counts one grade lower.', null, { origin: 'death' }),   // (designer, 2026-12-04: was "start Sprained", far too harsh)
   Q('death-wish', 'Death Wish', 'You start every game Doomed (Spiritual tier 1); at Death\'s Door you roll two dice, not one.', 'A dangerous last stand.', { origin: 'death' }),
   Q('jumpy', 'Jumpy', 'When the monster ends a move within Mid range of you, you step 1 space away from it at once.', 'Sometimes out of reach of the blow.'),
-  Q('numb', 'Numb', 'The first tier of an injury (Sprained, Paranoid, Doomed) does nothing to you; Obolcraft heals cost you one Obol more.', 'Shrug off a scratch.'),
+  Q('numb', 'Numb', 'The first tier of an injury (Sprained, Paranoid, Doomed) does nothing to you; Alchemy heals cost you one Obol more.', 'Shrug off a scratch.'),
   Q('bleeder', 'Bleeder', 'At midnight and every 4 rounds after, a Physical injury of yours worsens by a tier.', null),
   Q('lightning-rod', 'Lightning Rod', 'When the monster could go for you or another investigator just as near, it goes for you.', 'Draws attacks off a fragile teammate.'),
   Q('thin-skinned', 'Thin-Skinned', 'Area and Global attacks deal you 1 more damage.', null),

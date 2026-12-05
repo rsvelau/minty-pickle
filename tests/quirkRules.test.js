@@ -117,7 +117,7 @@ test('Butterfingers: whoever ends a turn on the dropped Obol picks it up', () =>
   assert.equal(state.droppedObols.length, 0);
 });
 
-test('Obolcraft: Numb pays a heal one more, Hoarder keeps a coin of each colour, Grave Chill can\'t heal the spirit', () => {
+test('Alchemy: Numb pays a heal one more, Hoarder keeps a coin of each colour, Grave Chill can\'t heal the spirit', () => {
   const { state } = setup([['numb'], ['hoarder', 'grave-chill']]);
   const [a, b] = state.players;
   assert.equal(recipeFor(a, RECIPE_BY_ID['heal-P']).cost.length, 3);

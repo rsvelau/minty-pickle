@@ -189,7 +189,7 @@ export const obolCounts = (pl) => Object.fromEntries(
   OBOL_TYPES.map((t) => [t, pl?.inventory?.obolcraft.filter((o) => o.type === t).length ?? 0]));
 export const INVENTORY_TABS = {
   equipment: { label: 'Equipment', empty: 'No equipment yet. Anything you find to use will be kept here.' },
-  obolcraft: { label: 'Obolcraft', empty: 'No Obols yet. Investigate to find them.' },
+  obolcraft: { label: 'Alchemy', empty: 'No Obols yet. Investigate to find them.' },
   injuries: { label: 'Injuries', empty: '' },
 };
 
@@ -381,7 +381,7 @@ function scout(state, action, events) {
 // step in Tactical movement ('choosing'), or asked "Investigate?" ('asking').
 // At every stop the player can roll white dice, slot dice (Movement dice
 // slotted mid-move add to the move when a direction is picked), and use
-// equipment and Obolcraft.
+// equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
 export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight'];
@@ -523,7 +523,7 @@ function applyActionNow(state, board, action) {
       for (let n = playerHas(pl, 'impatient') ? pl.white : 1; n > 0; n--) {
         pl.white--;
         const v = d6(state);
-        // Resonance (Obolcraft): this die returns to the reserve after the turn.
+        // Resonance (Alchemy): this die returns to the reserve after the turn.
         const resonant = (pl.resonance ?? 0) > 0;
         if (resonant) pl.resonance--;
         state.pool.push({ kind: 'white', v, ...(resonant ? { resonant: true } : {}) });
@@ -711,7 +711,7 @@ function applyActionNow(state, board, action) {
       break;
     }
     case 'craft': {
-      // Obolcraft: on your own turn, before rolling or at any stop.
+      // Alchemy: on your own turn, before rolling or at any stop.
       if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
       const err = craft(state, curPlayer(state), action, { log, randInt, random }, events);
       if (err) return fail(err);
@@ -1160,7 +1160,7 @@ function commitFresh(state) {
   return { total: p.total, dice: p.dice + (speed ? `, ${speed}` : '') };
 }
 
-// After equipment, Obolcraft or a discard at a fork: the pawn may have moved,
+// After equipment, Alchemy or a discard at a fork: the pawn may have moved,
 // died or been told to stop, so look at the ways on again.
 function restop(state, board, events) {
   if (state.phase !== 'choosing') return;
