@@ -45,10 +45,10 @@ Settled at once (closing the app afterwards changes nothing), then shown:
 A way out of a fight that's going badly, to avoid a team wipe: when **every living player is back on the start
 space** (the van) and the move that brought them there didn't complete the objective, the **host** is offered the
 option to quit that round. The team votes on it; quitting leaves every player who was hunting **Demoralized** (as
-abandoning does), never the TOC. **The host decides** (the vote is the team's say). The team **keeps its Obols and
-survivors** (they come home as after a win). **The dead stay dead**: revive them from the purse or lay them to rest,
-as after any game. Open: does the stars bonus come too (assumed not), and does "survivors" mean the survivor who
-joins after a win?
+abandoning does), never the TOC. **The host decides** (the vote is the team's say). The team **keeps its Obols** (they come home, but **no stars bonus**) and the **survivors rescued during the hunt**;
+the survivor who joins after a win does not join. **The dead stay dead**: revive them from the purse or lay them to
+rest, as after any game. Open: today a survivor saved with Live at a Survivor Event doesn't join the roster. Should
+they (on a win as well as when the hunt is called off)?
 
 ## The Tactical Operations Center (in design)
 Up to 3 more of the roster can sit in the van and help the hunters from there: docs/TOC.md. How it fits the
