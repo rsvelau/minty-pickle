@@ -41,6 +41,10 @@ Settled at once (closing the app afterwards changes nothing), then shown:
   1 game off being Demoralized.
 - Until the choices are made they come first: the title screen shows them before anything else.
 
+## The Tactical Operations Center (in design)
+Up to 3 more of the roster can sit in the van and help the hunters from there: docs/TOC.md. How it fits the
+campaign (healing, Demoralized, rewards) is still an open question there.
+
 ## Online play (designer, 2026-12-02; the server enforces it: docs/ONLINE.md)
 - **Events**: everyone sees the event and the choice made, but only the player who drew it decides.
 - **No turn timer**; if a player hasn't confirmed their action within 1 minute, the others can vote to skip them.

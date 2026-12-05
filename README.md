@@ -68,6 +68,8 @@ stars fade out on the way down.
   Graveyard. A win brings home the Obols your investigators hold plus a bonus by stars (★★ 5 … ★★★★★ 20). Injuries stay after a game; every game sat out heals a tier in each track. Abandoning a game (or
   starting another while one is under way) leaves everyone in it **Demoralized** for 3 games. New game →
   Difficulty picks the monster's stars.
+- **The Tactical Operations Center** (in design, docs/TOC.md): 0 to 3 roster characters stay in the van and give the
+  hunters broad benefits from the TOC's best grade in each stat (B to SS; nothing stacks). Not built yet.
 - **Replays** (`src/game/replay.js`): every game carries its setup and every action, and plays back to the same
   state from them (checked for every monster; `REPLAY=1` in the playtest tool). The ground work for a game server.
 - **Online play** (docs/ONLINE.md; `server/`, `src/net/remoteSession.js`): a game server that runs the same rules

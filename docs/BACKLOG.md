@@ -10,6 +10,18 @@ monster weaknesses/immunities/health, objectives (Kill automatic, others marked 
 
 ---
 
+## The Tactical Operations Center (designer, 2026-12-05) — in design
+0 to 3 roster characters sit in the van and give the hunters broad benefits from their best grade in each stat
+(B to SS; nothing stacks). Rules, reasoning and open questions: docs/TOC.md. Home Base comes next.
+
+## Parked: synergies (designer, 2026-12-04)
+The rules so far: a character dealt with two stats both at A or better gets a 20% chance of a synergy for that pair,
+rolled for every such pair. One effect per synergy, at three potencies set by the lower of the two stats (A, S, SS),
+and an S or SS pair can still roll a lower potency. They should be rare, and several at full potency should be very
+unlikely. They'll be designed for one of the field, the TOC or Home Base rather than all changing the night itself.
+The first list of ideas (two per stat pair) is set aside to be rerolled. `powerLevel()` already has a `synergies`
+slot (0 for now).
+
 ## The survivor roster (designer, 2026-12-01) — done
 All five phases are in (docs/CAMPAIGN.md): survivor templates and the generator (★ D+, ★★ C+, ★★★ B+, ★★★★ A+ with
 a rare S+, ★★★★★ SS), the roster and Graveyard, rewards and revivals after a game (Obols by rating), carried
