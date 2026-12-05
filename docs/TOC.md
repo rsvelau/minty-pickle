@@ -58,7 +58,7 @@ always on or used actively.
 | Stat | B | A | S | SS |
 |---|---|---|---|---|
 | ✊ Fighting | Defense slots: 1, 2 in light | 2 | 2, 3 in light | 3 |
-| ◎ Marksmanship | | | | |
+| ◎ Marksmanship | Projectile reloads one pip easier | + range +1 | + quick reload on 5-6 | range +2 |
 | ✶ Arcane | | | | |
 | ⚗ Alchemy | (quality on Alchemy: to come) | | | |
 | ⚙ Engineering | Half the Scouting and Care Package cards are +1 | All +1 | Half +1, half +2 | All +2 |
@@ -168,7 +168,7 @@ Defense slots are redone around the TOC's Fighting (today: 1, +1 when the turn s
   5. **Night Eyes** (quirk) is reworked (designer's pick, 2026-12-05): "Starting your turn in the dark, your Defense
      dice count 1 higher (6 at most); starting it lit, 1 lower." Its Power is recalibrated after the re-rating.
 
-### ◎ Marksmanship: easier reloads, longer range (proposal, 2026-12-05; waiting on the designer)
+### ◎ Marksmanship: easier reloads, longer range (designer, 2026-12-05: the proposal below, accepted)
 Today: a Reload is one die [4+] (some cards print their own: Rip and Stop the Clock [6], Heave and Smash [4+]); a 6
 is a quick reload (fire again at once). Ranges: Close 1 space, Mid up to 2, Long 3 or more (a Long skill can't fire
 at 2 or closer). Alternating the two halves a grade at a time, as Fighting and Ping do:
@@ -182,8 +182,14 @@ at 2 or closer). Alternating the two halves a grade at a time, as Fighting and P
 | SS | one pip easier; quick reload on a 5 or 6 | +2: Mid reaches 4; Long fires from 1; Close shots reach 3 |
 
 - **Projectile**: a damage skill with the Marksmanship badge fired or thrown: every shot (guns, crossbows, bows, the
-  Harpoon Gun, the Flare Gun's Direct Impact), Javelin, Hurl, Sling, Splash. Not the Close stabs (Pierce).
-- **Reloads**: every Reload, whatever the card (the Flare Gun's too, and the heavy melee weapons'?).
+  Harpoon Gun, the Flare Gun's Direct Impact, **the shotguns' Close shots**), Javelin, Hurl, Sling, Splash. Not the
+  Close stabs (Pierce).
+- **Reloads** (decided): a projectile's Reload, and the Reload of a non-damage skill **on a projectile weapon** (the
+  Flare Gun's Illuminate and Signal). Not the heavy melee weapons' (Heave, Rip, Smash).
+- **Range** (decided): only the projectile's own reach changes; nothing else that reads Close or Mid (Lunge, team
+  effects within Mid) moves.
+- To check when building: the Brine-Filled Super Soaker's Brine Jet counts as a projectile (a jet, Marksmanship);
+  the Silvered Pocket Watch's Stop the Clock doesn't (not a projectile weapon).
 
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),
