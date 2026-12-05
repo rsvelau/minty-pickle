@@ -43,7 +43,9 @@ Settled at once (closing the app afterwards changes nothing), then shown:
 
 ## The Tactical Operations Center (in design)
 Up to 3 more of the roster can sit in the van and help the hunters from there: docs/TOC.md. How it fits the
-campaign (healing, Demoralized, rewards) is still an open question there.
+campaign: hurt characters can sit in the van but don't heal there, Demoralized ones can't; a TOC seat counts as
+playing; it shares the account's rewards; it unlocks above roster rank D and grows with Obols spent at Home Base.
+The sitting-out healing rule will move to Home Base's Apothecary once it exists.
 
 ## Online play (designer, 2026-12-02; the server enforces it: docs/ONLINE.md)
 - **Events**: everyone sees the event and the choice made, but only the player who drew it decides.

@@ -22,26 +22,33 @@ for what each stat does. We work through them here first and build only once the
 - **Sending someone to the TOC is a trade-off.** Your strongest character is either hunting or helping from the
   van, never both. The TOC is where a high-grade specialist who would be weak in the field (for example all
   Engineering and Sleuthing) earns their place.
-- **Zero members is allowed.** That is the game as it plays today, so no current balance number changes until
-  someone is in the TOC.
+- **Zero members is the starting point.** A new campaign has no TOC, so no current balance number changes.
 
-## Open questions (to settle before building)
-1. **Who can sit in the TOC.** Can hurt, Demoralized or (obviously not) fallen characters? A Demoralized one
-   in the van would give a way to use them while they recover.
-2. **Campaign bookkeeping.** Does a TOC seat count as "played" or "sat out"? Sat out heals 1 tier per track and
-   counts a game off Demoralized. If an abandoned game leaves its hunters Demoralized, does it leave the TOC
-   Demoralized too?
-3. **Risk.** Can the van be attacked, and can the TOC be hurt or killed? Or is it always safe?
-4. **Rewards.** Do TOC members share a win's rewards, the Obols brought home, or a chance to improve?
-5. **Team size and stars.** Is it one TOC per team, whatever the number of hunters? With 1 hunter, a 3-member TOC
-   counts for far more than with 4. Should a monster's stars be rated without a TOC (as today) and the TOC
-   simply make the game easier?
-6. **Online play.** With every player bringing their own roster, whose characters go in the TOC? One shared TOC
-   chosen together, or one seat each?
-7. **When it applies.** Always on for the whole game? Or do some benefits need the hunters to be near the van, in
-   radio range, or to spend something (a turn, an Obol, a once-per-game call)?
-8. **Power Level and Luck.** Does a TOC member's Luck do anything, for example nudges the TOC hands out to the team?
-9. **Cooperative rule.** Whatever the TOC knows or does, everyone sees it (bots through `publicState`).
+## Decided (designer, 2026-12-05)
+1. **Who can sit in the TOC:** hurt characters can; Demoralized (and fallen) characters can't. **A hurt character
+   doesn't heal while in the TOC.**
+2. **A TOC seat counts as playing**, not sitting out. (The sitting-out rule will change: Home Base gets an
+   **Apothecary** where characters heal over time. Until it exists, the current rule stays.)
+3. **The van is safe.** The monster can't reach it; TOC members can't be hurt or killed.
+4. **Rewards:** they belong to the account (the purse, survivors joining), so the TOC shares them with the hunters.
+5. **Unlocking and capacity:** at **roster rank D** there is no TOC. Roster rank is the rank of the top 4
+   characters on the whole roster, so a new campaign (the four starters, all D) has none. As the roster rank
+   rises, the player **spends Obols at Home Base to upgrade the TOC's capacity** (more seats, up to 3).
+   Since the starters are D, the monsters' stars (rated with the starters) are always rated without a TOC.
+6. **Online:** the **host** fills the TOC from their own roster.
+7. **When a benefit applies varies by benefit**: some are always on, others need conditions or have a cost.
+   Each stat's entry below says which.
+
+## Still open
+1. **Roster rank, exactly.** Is it the average Power Level of the top 4, rounded the way `powerLevel()` rounds?
+   "Top 4" by Power Level?
+2. **Capacity prices and gates.** Which roster rank allows each seat (e.g. C 1 seat, B 2, A 3?) and what each
+   upgrade costs in Obols.
+3. **Losing rank.** If deaths or retirements drop the roster rank, does the TOC keep the seats already bought?
+4. **Abandoning a game.** A TOC seat counts as playing, so does abandoning a game leave the TOC Demoralized too?
+5. **Online bookkeeping.** Only the host's characters sit in the TOC, so only the host's roster takes the "played"
+   effects (no healing, Demoralized on abandon). Is that right?
+6. **Cooperative rule.** Whatever the TOC knows or does, everyone sees it (bots through `publicState`). Assumed.
 
 ## Stat benefits
 To be filled in from the designer's ideas. For each stat: what it gives at B, A, S and SS, and whether it's
