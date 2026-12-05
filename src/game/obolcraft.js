@@ -14,14 +14,32 @@ import { gainQuirk, playerHas } from './cards/quirks.js';
 import { hoarderAllows } from './quirkRules.js';
 
 export const ANY = 'any';
-// The Resonant die recipe is gone (designer, 2026-12-05); rules.js still returns a die a save had made resonant.
+// Costs (designer, 2026-12-05): high baselines, which the TOC's Alchemy grade discounts (docs/TOC.md; `tocCost`).
+// The Resonant die recipe is gone (rules.js still returns a die a save had made resonant); a new yellow recipe will
+// replace it.
+const R = 'attack', BL = 'event', G = 'equipment', Y = 'evidence';
 export const RECIPES = [
-  { id: 'heal-P', cost: ['attack', ANY], text: 'Reduce Physical injury tier by 1', heal: 'P' },
-  { id: 'heal-M', cost: ['event', ANY], text: 'Reduce Mental injury tier by 1', heal: 'M' },
-  { id: 'heal-S', cost: ['equipment', ANY], text: 'Reduce Spiritual injury tier by 1', heal: 'S' },
-  { id: 'equipment', cost: [ANY, ANY, ANY], text: 'Draw an Equipment card', draw: true },
-  { id: 'resurrect', cost: ['attack', 'event', 'equipment', 'evidence', ANY, ANY, ANY], text: 'Resurrect a player at your location', resurrect: true },
+  { id: 'heal-P', cost: [R, R, R, ANY], text: 'Reduce Physical injury tier by 1', heal: 'P' },
+  { id: 'heal-M', cost: [BL, BL, BL, ANY], text: 'Reduce Mental injury tier by 1', heal: 'M' },
+  { id: 'heal-S', cost: [G, G, G, ANY], text: 'Reduce Spiritual injury tier by 1', heal: 'S' },
+  { id: 'equipment', cost: [ANY, ANY, ANY, ANY], text: 'Draw an Equipment card', draw: true },
+  { id: 'resurrect', cost: [Y, R, BL, G, Y, ANY], text: 'Resurrect a player at your location', resurrect: true },
 ];
+// The TOC's Alchemy grade, B and up (designer, 2026-12-05). Coloured recipes step down a grade at a time: the last
+// Obol, if coloured, becomes a black (any colour); if black, it goes. Never below 1 Obol. The Equipment recipe has
+// its own ladder, with Engineering-style quality (+1 / +2) on the card drawn at A and up.
+const heal = (c) => ({ B: [c, c, ANY], A: [c, c], S: [c, ANY], SS: [c] });
+export const TOC_COSTS = {
+  'heal-P': heal(R), 'heal-M': heal(BL), 'heal-S': heal(G),
+  resurrect: { B: [Y, R, BL, G, Y], A: [Y, R, BL, G, ANY], S: [Y, R, BL, G], SS: [Y, R, BL, ANY] },
+  equipment: { B: [ANY, ANY, ANY], A: [ANY, ANY, ANY], S: [ANY, ANY], SS: [ANY, ANY] },
+};
+export const TOC_QUALITY = { equipment: { A: 1, S: 1, SS: 2 } };
+// A recipe at the TOC's Alchemy grade (no TOC, or below B: the baseline). Not wired into play yet (the TOC isn't
+// built): { cost, quality }.
+export function tocCost(recipe, grade) {
+  return { cost: TOC_COSTS[recipe.id]?.[grade] ?? recipe.cost, quality: TOC_QUALITY[recipe.id]?.[grade] ?? 0 };
+}
 export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 
 // Does `pay` (Obol indices) fill the recipe's cost exactly?

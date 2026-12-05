@@ -120,13 +120,13 @@ test('Butterfingers: whoever ends a turn on the dropped Obol picks it up', () =>
 test('Alchemy: Numb pays a heal one more, Hoarder keeps a coin of each colour, Grave Chill can\'t heal the spirit', () => {
   const { state } = setup([['numb'], ['hoarder', 'grave-chill']]);
   const [a, b] = state.players;
-  assert.equal(recipeFor(a, RECIPE_BY_ID['heal-P']).cost.length, 3);
-  assert.equal(recipeFor(b, RECIPE_BY_ID['heal-P']).cost.length, 2);
+  assert.equal(recipeFor(a, RECIPE_BY_ID['heal-P']).cost.length, 5);
+  assert.equal(recipeFor(b, RECIPE_BY_ID['heal-P']).cost.length, 4);
   a.injuries.P = 1;
-  a.inventory.obolcraft = [{ type: 'attack' }, { type: 'event' }];
+  a.inventory.obolcraft = [{ type: 'attack' }, { type: 'attack' }, { type: 'attack' }, { type: 'event' }];
   assert.equal(blocked(state, a, RECIPE_BY_ID['heal-P']), 'Not enough Obols');
   b.injuries = { P: 1, M: 0, S: 1 };
-  b.inventory.obolcraft = [{ type: 'attack' }, { type: 'event' }];
+  b.inventory.obolcraft = [{ type: 'attack' }, { type: 'attack' }, { type: 'attack' }, { type: 'event' }];
   assert.match(blocked(state, b, RECIPE_BY_ID['heal-P']), /Hoarder/);
   b.inventory.obolcraft.push({ type: 'attack' }, { type: 'event' });
   assert.equal(blocked(state, b, RECIPE_BY_ID['heal-P']), null);

@@ -113,25 +113,20 @@ always on or used actively.
 - Later: which recipes a character can use at all will depend on their own Alchemy grade (costs always the baseline,
   only the TOC discounts).
 - **A step**, for recipes with coloured Obols: the last Obol in the cost, if coloured, becomes a black (any colour);
-  if it's already black, it goes. For the all-black Equipment recipe: one black fewer.
+  if it's already black, it goes. The heals follow the designer's own ladder (below).
+- Decided (designer, 2026-12-05). **Baselines are in the game** (obolcraft.js RECIPES); the TOC's ladder is data
+  (`TOC_COSTS`, `tocCost`), wired in when the TOC is built:
 
 | Recipe | No TOC, E to C | B | A | S | SS |
 |---|---|---|---|---|---|
-| Heal Physical (as given) | R R B | R R | R B | R | B |
-| Heal Physical (from "4 Obols") | R R R B | R R R | R R B | R R | R B |
-| Resurrect | R Bl G R Bl G B | R Bl G R Bl G | R Bl G R Bl B | R Bl G R Bl | R Bl G R B |
-| Draw an Equipment card | B B B B B | B B B B | B B B | B B | B |
+| Heal Physical | R R R B | R R B | R R | R B | R |
+| Resurrect | Y R Bl G Y B | Y R Bl G Y | Y R Bl G B | Y R Bl G | Y R Bl B |
+| Draw an Equipment card | B B B B | B B B | B B B, card +1 | B B, card +1 | B B, card +2 |
 
-(R red Attack, Bl blue Event, G green Equipment, B black: any colour. Mental and Spiritual heals: the same pattern
-in blue and green.)
-- Open:
-  1. **Heal cost.** "Baselines for all injury healing will now be 4 Obols (red red red black)", but the worked
-     example starts at R R B (3). Which is it? Both rows above follow the rule.
-  2. **Yellow (Evidence) Obols** are in no recipe any more (the Resonant die and the Resurrect recipe's yellow are
-     gone): they only fill black slots. Intended?
-  3. **Quality.** Earlier: the TOC's Alchemy would bring Engineering's +1/+2 quality to the Draw an Equipment card
-     recipe. Still wanted (dealt by the TOC's Engineering, like Scouting), or dropped?
-  4. **The Numb quirk** pays one Obol more for a heal: added after the discount (assumed).
+(R red Attack, Bl blue Event, G green Equipment, Y yellow Evidence, B black: any colour. Mental and Spiritual heals:
+the same in blue and green. The Equipment recipe's quality is Engineering's +1/+2.)
+- Yellow is in the Resurrect recipe only, for now: a new yellow recipe will replace the Resonant die.
+- **Numb** (quirk) pays one Obol more for a heal, on top of the discount (assumed).
 
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),

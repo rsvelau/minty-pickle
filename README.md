@@ -922,9 +922,10 @@ markers** in View hides them. Marker art lives in `src/render/markers.js`; the l
   at its top switch to anyone else.
 - **Alchemy** (Alchemy tab of the Skills sheet; called Obolcraft until 2026-12-05): trade Obols for recipes. Obol colours
   share the damage-type theme (Attack red = Physical, Event blue = Mental, Equipment green = Spiritual, plus
-  yellow Evidence); a black slot takes any colour. Recipes: red + any → reduce Physical injury by a tier; blue +
-  any → Mental; green + any → Spiritual (the Resonant die recipe was removed, 2026-12-05); any three → draw an Equipment card; red + blue + green + yellow + any three → **resurrect** a
-  dead player at your location (unhurt). Tap **Craft**, check or swap which Obols pay (the game suggests a
+  yellow Evidence); a black slot takes any colour. Recipes (costs 2026-12-05; the TOC's Alchemy will discount
+  them: docs/TOC.md): three red + any → reduce Physical injury by a tier; three blue + any → Mental; three green + any
+  → Spiritual; any four → draw an Equipment card; yellow + red + blue + green + yellow + any → **resurrect** a dead
+  player at your location (unhurt). Tap **Craft**, check or swap which Obols pay (the game suggests a
   payment that keeps your rarer colours), and confirm. On your own turn, before or between moves.
 - **Obols** come in four kinds: **Attack** (bloody red), **Event** (misty blue), **Equipment** (shiny green)
   and **Evidence** (glowing yellow). The bag holds 7 of each (28) by default; when it's empty, investigating

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
-import { RECIPES, RECIPE_BY_ID, autoPay, payFits } from '../src/game/obolcraft.js';
+import { RECIPES, RECIPE_BY_ID, autoPay, payFits, tocCost } from '../src/game/obolcraft.js';
 
 const setup = (players = 2) => {
   const g = new GridState(20, 26);
@@ -17,21 +17,33 @@ const setup = (players = 2) => {
 
 test('the recipes (the Resonant die recipe removed, 2026-12-05)', () => {
   assert.equal(RECIPES.length, 5);
-  assert.deepEqual(RECIPE_BY_ID.resurrect.cost.filter((c) => c === 'any').length, 3);
+  // Baselines (designer, 2026-12-05): heals 3 of the colour + 1 black, Equipment 4 black, Resurrect Y R Bl G Y + 1 black.
+  assert.deepEqual(RECIPE_BY_ID['heal-P'].cost, ['attack', 'attack', 'attack', 'any']);
+  assert.deepEqual(RECIPE_BY_ID.equipment.cost, ['any', 'any', 'any', 'any']);
+  assert.deepEqual(RECIPE_BY_ID.resurrect.cost, ['evidence', 'attack', 'event', 'equipment', 'evidence', 'any']);
+});
+
+test('the TOC\'s Alchemy discounts (not in play yet): the designer\'s ladders', () => {
+  const h = RECIPE_BY_ID['heal-P'], e = RECIPE_BY_ID.equipment, r = RECIPE_BY_ID.resurrect;
+  const at = (rec, g) => tocCost(rec, g).cost.map((c) => ({ attack: 'R', event: 'Bl', equipment: 'G', evidence: 'Y', any: 'B' })[c]).join(' ');
+  assert.deepEqual(['C', 'B', 'A', 'S', 'SS'].map((g) => at(h, g)), ['R R R B', 'R R B', 'R R', 'R B', 'R']);
+  assert.deepEqual(['C', 'B', 'A', 'S', 'SS'].map((g) => at(r, g)), ['Y R Bl G Y B', 'Y R Bl G Y', 'Y R Bl G B', 'Y R Bl G', 'Y R Bl B']);
+  assert.deepEqual(['C', 'B', 'A', 'S', 'SS'].map((g) => [at(e, g), tocCost(e, g).quality]), [['B B B B', 0], ['B B B', 0], ['B B B', 1], ['B B', 1], ['B B', 2]]);
 });
 
 test('black slots take any colour; named slots need their colour', () => {
   const r = RECIPE_BY_ID['heal-P'];
-  assert.ok(payFits(r, [{ type: 'attack' }, { type: 'evidence' }], [0, 1]));
-  assert.ok(!payFits(r, [{ type: 'event' }, { type: 'evidence' }], [0, 1]));
-  assert.deepEqual(autoPay(r, [{ type: 'evidence' }, { type: 'attack' }, { type: 'event' }, { type: 'event' }]), [1, 2]);
+  const A = { type: 'attack' };
+  assert.ok(payFits(r, [A, A, A, { type: 'evidence' }], [0, 1, 2, 3]));
+  assert.ok(!payFits(r, [A, A, { type: 'event' }, { type: 'evidence' }], [0, 1, 2, 3]));
+  assert.deepEqual(autoPay(r, [{ type: 'evidence' }, A, A, A, { type: 'event' }, { type: 'event' }]), [1, 2, 3, 4]);
 });
 
 test('healing a tier spends the Obols', () => {
   const { state, give, act } = setup(1);
   const pl = state.players[0];
   pl.injuries.P = 2;
-  give(pl, 'attack', 'event');
+  give(pl, 'attack', 'attack', 'attack', 'event');
   assert.ok(act({ type: 'craft', recipe: 'heal-P' }).ok);
   assert.equal(pl.injuries.P, 1);
   assert.equal(pl.inventory.obolcraft.length, 0);
