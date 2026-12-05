@@ -39,16 +39,17 @@ for what each stat does. We work through them here first and build only once the
 7. **When a benefit applies varies by benefit**: some are always on, others need conditions or have a cost.
    Each stat's entry below says which.
 
+8. **Roster rank** = the top 4 characters by Power Level, their ratings averaged and rounded as `powerLevel()`
+   rounds.
+9. **Seats are bought at Home Base's Mechanic Shop**, staffed by engineers (designed with Home Base: which rank
+   opens each seat and its price come then).
+10. **No reversal:** seats already bought stay if the roster rank later drops.
+11. **Demoralized** only ever falls on the characters who were out hunting, never on the TOC.
+12. **Online:** the "played" bookkeeping (no healing while seated) applies only to the host, whose roster fills the
+    TOC.
+
 ## Still open
-1. **Roster rank, exactly.** Is it the average Power Level of the top 4, rounded the way `powerLevel()` rounds?
-   "Top 4" by Power Level?
-2. **Capacity prices and gates.** Which roster rank allows each seat (e.g. C 1 seat, B 2, A 3?) and what each
-   upgrade costs in Obols.
-3. **Losing rank.** If deaths or retirements drop the roster rank, does the TOC keep the seats already bought?
-4. **Abandoning a game.** A TOC seat counts as playing, so does abandoning a game leave the TOC Demoralized too?
-5. **Online bookkeeping.** Only the host's characters sit in the TOC, so only the host's roster takes the "played"
-   effects (no healing, Demoralized on abandon). Is that right?
-6. **Cooperative rule.** Whatever the TOC knows or does, everyone sees it (bots through `publicState`). Assumed.
+- **Cooperative rule.** Whatever the TOC knows or does, everyone sees it (bots through `publicState`). Assumed.
 
 ## Stat benefits
 To be filled in from the designer's ideas. For each stat: what it gives at B, A, S and SS, and whether it's

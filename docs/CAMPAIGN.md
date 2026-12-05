@@ -41,10 +41,18 @@ Settled at once (closing the app afterwards changes nothing), then shown:
   1 game off being Demoralized.
 - Until the choices are made they come first: the title screen shows them before anything else.
 
+## Calling off the hunt (designer, 2026-12-05; not built yet)
+A way out of a fight that's going badly, to avoid a team wipe: when **every living player is back on the start
+space** (the van) and the move that brought them there didn't complete the objective, the **host** is offered the
+option to quit that round. The team votes on it; quitting leaves every player who was hunting **Demoralized** (as
+abandoning does), never the TOC. Open: is it scored as a loss (no Obols home, no survivor)? Do deaths earlier in the
+hunt stand? Does the host decide alone after the vote, or does the vote decide? In a solo game the one player decides.
+
 ## The Tactical Operations Center (in design)
 Up to 3 more of the roster can sit in the van and help the hunters from there: docs/TOC.md. How it fits the
 campaign: hurt characters can sit in the van but don't heal there, Demoralized ones can't; a TOC seat counts as
-playing; it shares the account's rewards; it unlocks above roster rank D and grows with Obols spent at Home Base.
+playing; it shares the account's rewards; it unlocks above roster rank D and grows with Obols spent at Home Base's Mechanic Shop (seats bought stay if
+the rank later drops). Demoralized never falls on the TOC.
 The sitting-out healing rule will move to Home Base's Apothecary once it exists.
 
 ## Online play (designer, 2026-12-02; the server enforces it: docs/ONLINE.md)

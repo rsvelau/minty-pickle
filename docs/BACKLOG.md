@@ -14,6 +14,10 @@ monster weaknesses/immunities/health, objectives (Kill automatic, others marked 
 0 to 3 roster characters sit in the van and give the hunters broad benefits from their best grade in each stat
 (B to SS; nothing stacks). Rules, reasoning and open questions: docs/TOC.md. Home Base comes next.
 
+## Calling off the hunt (designer, 2026-12-05) — to build
+All living players back on the start space, objective not completed by that move → the host can quit the round
+after a team vote; the hunters are Demoralized. Rules and open points: docs/CAMPAIGN.md.
+
 ## Parked: synergies (designer, 2026-12-04)
 The rules so far: a character dealt with two stats both at A or better gets a 20% chance of a synergy for that pair,
 rolled for every such pair. One effect per synergy, at three potencies set by the lower of the two stats (A, S, SS),
