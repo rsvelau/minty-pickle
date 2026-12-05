@@ -125,7 +125,7 @@ export function readText(r) {
 // Couple, the Frightened Twins) is one entry that counts twice; the roster gets the one dealt.
 export function meetSurvivor(state, pl, card, cell, ctx, events, grade) {
   const seed = ctx.randInt(state, 2 ** 30) + 1;
-  const c = generateSurvivor(seed, rollStars(state, ctx));
+  const c = generateSurvivor(seed, rollStars(state, ctx), { rescued: true });   // a tiny bit worse than the hunt's survivor
   state.rescues ??= [];
   const r = { id: `sv${state.rescues.length + 1}`, card, name: c.name, short: c.short, model: c.model, template: c.template,
     character: { ...c, survivor: { ...c.survivor, rescued: card } }, status: 'met', seat: null, cell };

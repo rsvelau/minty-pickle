@@ -61,15 +61,10 @@ get quirks at the same odds as the win's survivor (cards/quirks.js SURVIVOR_QUIR
 **Designer, 2026-12-05 (to build):**
 - When the **hunt is called off**, survivors **brought to the van** still join. Other safe places count only when the
   monster is defeated (a win). **No one joins after a team wipe.**
-- Rescued survivors are **a tiny bit worse than the win's survivor**: more quirks and a slightly lower Power Level on
-  average.
 - The roster's size limit (30) becomes a Home Base upgrade.
-- Open:
-  1. **"They take whatever the player takes."** Today a hit through the escort's defense kills them outright. Does the
-     designer mean that (one hit, they die), or that they take the same injuries the escort takes and die only at
-     their own Death's Door?
-  2. **How much worse, in numbers.** Suggested: rescued survivors' quirk odds 40% / 15% / 5% for 1 / 2 / 3 (against
-     35 / 10 / 5) and 1–2 fewer Power points than a win survivor of the same stars.
+- **A hit that gets through the escort's defense kills the survivor** (confirmed: as built).
+- **Built (2026-12-05):** rescued survivors get quirks at 40% / 15% / 5% for 1 / 2 / 3 (the win's survivor: 35 / 10 / 5)
+  and are dealt 1 or 2 fewer Power points (`generateSurvivor(seed, stars, { rescued: true })`).
 
 ## The Tactical Operations Center (in design)
 Up to 3 more of the roster can sit in the van and help the hunters from there: docs/TOC.md. How it fits the

@@ -26,6 +26,9 @@
 export const QUIRK_MAX = 3;
 // A new survivor's quirks: 35% exactly one, 10% exactly two, 5% exactly three (and 50% none).
 export const SURVIVOR_QUIRK_ODDS = [{ n: 1, p: 0.35 }, { n: 2, p: 0.10 }, { n: 3, p: 0.05 }];
+// A survivor rescued in the night (rescue.js) is a tiny bit worse than the hunt's own survivor (designer, 2026-12-05):
+// more quirks, 40% one, 15% two, 5% three (40% none).
+export const RESCUED_QUIRK_ODDS = [{ n: 1, p: 0.40 }, { n: 2, p: 0.15 }, { n: 3, p: 0.05 }];
 
 // Each quirk's Power, calibrated from play (designer, 2026-12-04: "the positive quirks should have proportionate
 // weighting inverse to the negative"). Its effect on a team's win rate (every investigator carrying it, expert bots,
@@ -143,17 +146,17 @@ export function gainQuirk(c, r, { from = 'death', at = null, pool = liveQuirks(f
 }
 
 // How many quirks a new survivor comes with (r: a 0..1 generator; one draw).
-export function survivorQuirkCount(r) {
+export function survivorQuirkCount(r, odds = SURVIVOR_QUIRK_ODDS) {
   let x = r();
-  for (const { n, p } of SURVIVOR_QUIRK_ODDS) { if (x < p) return n; x -= p; }
+  for (const { n, p } of odds) { if (x < p) return n; x -= p; }
   return 0;
 }
 
 // Deal a new survivor's quirks onto `c`. Returns the cards gained.
-export function dealSurvivorQuirks(c, r, { pool = liveQuirks('survivor') } = {}) {
+export function dealSurvivorQuirks(c, r, { pool = liveQuirks('survivor'), odds = SURVIVOR_QUIRK_ODDS } = {}) {
   const gained = [];
   if (!pool.length) return gained;
-  for (let n = survivorQuirkCount(r); n > 0; n--) {
+  for (let n = survivorQuirkCount(r, odds); n > 0; n--) {
     const q = gainQuirk(c, r, { from: 'survivor', pool });
     if (q) gained.push(q);
   }

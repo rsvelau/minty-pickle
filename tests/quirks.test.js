@@ -151,3 +151,20 @@ test('the Resurrect recipe deals a quirk to the character in the game', () => wi
   assert.equal(quirksOf(state.characters[b.character]).length, 1);
   assert.ok(r.events.some((e) => e.type === 'quirk' && e.seat === 1));
 }));
+
+// Rescued survivors (designer, 2026-12-05): a tiny bit worse than the hunt's own survivor.
+test('rescued survivors: more quirks and 1-2 fewer Power points than the hunt survivor of the same seed', async () => {
+  const { generateSurvivor } = await import('../src/game/cards/survivors.js');
+  const { powerLevel } = await import('../src/game/cards/characters.js');
+  let qWin = 0, qRes = 0, pWin = 0, pRes = 0;
+  const N = 2000;
+  for (let s = 1; s <= N; s++) {
+    const w = generateSurvivor(s * 7919, 2), r = generateSurvivor(s * 7919, 2, { rescued: true });
+    assert.equal(w.name, r.name);                                   // the same person, dealt the same way
+    assert.ok([1, 2].includes(r.survivor.rescuedLoss));
+    qWin += (w.quirks ?? []).length; qRes += (r.quirks ?? []).length;
+    pWin += powerLevel(w).score; pRes += powerLevel(r).score;
+  }
+  assert.ok(qRes > qWin, `rescued quirks ${qRes} vs ${qWin}`);
+  assert.ok(pRes < pWin, `rescued power ${pRes} vs ${pWin}`);
+});
