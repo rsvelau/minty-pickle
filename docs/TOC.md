@@ -60,10 +60,10 @@ always on or used actively.
 | ✊ Fighting | | | | |
 | ◎ Marksmanship | | | | |
 | ✶ Arcane | | | | |
-| ⚗ Alchemy | | | | |
+| ⚗ Alchemy | (quality on Obolcraft: to come) | | | |
 | ⚙ Engineering | Half the Scouting and Care Package cards are +1 | All +1 | Half +1, half +2 | All +2 |
 | 🔍 Sleuthing | | | | |
-| ➶ Speed | | | | |
+| ➶ Speed | (more Scouting cards offered: to come) | | | |
 | ✝ Faith | | | | |
 
 ### ⚙ Engineering: better equipment (designer, 2026-12-05)
@@ -73,20 +73,19 @@ always on or used actively.
 - The TOC's Engineering grade sets the quality of the cards offered at **Scouting** (players + 1 cards) and in the
   **Care Packages** after midnight (5 cards each): B half +1, A all +1, S half +1 and half +2, SS all +2.
 - Always on: no condition, no cost.
-- Open:
-  1. **What "a grade higher" moves.** Only the badged number's modifier? Or every grade rule on that skill: the bend
-     above B, the Legendary minimum grades (Pyre needs Faith A), spells backfiring below Arcane B, the Engineering
-     Range/Potency ladder, Rites costing half below B? Suggested: all of them, since that's what "as if" says.
-  2. **Past SS.** An SS character with a +2 card: nothing more, or the modifier keeps climbing (+4, +5) with the
-     grade rules capped at SS? Suggested: the modifier keeps climbing, or quality is wasted on the best characters.
-  3. **Skills with no stat badge** (Bless, Seal, Illuminate, Medical Kit, …) gain nothing from quality. Fine, or
-     should they get something?
-  4. **"Half" of an odd number.** 3 or 5 cards: round up, round down, or each card a coin flip?
-  5. **Other sources.** Cards drawn with Equipment Obols, Obolcraft and Events stay plain (assumed).
-  6. **Choice makes it stronger.** At Scouting each player picks a card, so "half +1" lets the first picks all
-     take a +1 card.
-  7. **Exact-value requirements.** Lifting someone from B to A gives a bend, which roughly doubles the hit chance on
-     exact requirements ([6], [12], [4, 6]); STATS_AND_CARDS_SPEC.md §3 left this open.
+- Decided (designer, 2026-12-05):
+  1. **"A grade higher" moves every grade rule on that skill**: the badged number, the bend above B, Legendary
+     minimum grades (Pyre's Faith A), spells backfiring below Arcane B, the Engineering Range/Potency ladder,
+     Rites costing half below B.
+  2. **Past SS** the badged modifier keeps climbing (+4, +5); the other grade rules stop at SS.
+  3. **Skills with no stat badge get a unique upgrade at +1 and +2** (e.g. Medical Kit +2: Dress Wound heals every
+     injury, not just Physical). Each of the 66 unbadged skills needs its own +1 and +2 line: to be written.
+  4. **"Half" rounds up** (toward the better quality). The number of Scouting cards offered will be the TOC's Speed
+     benefit.
+  5. **Only Scouting and Care Packages** deal quality. Equipment Obols and Events stay plain; the TOC's Alchemy
+     benefit will bring quality to Obolcraft.
+  6. Choosing at Scouting (the first picks taking the +1 cards) is intended.
+  7. Exact-value requirements: accepted as they come.
 
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),

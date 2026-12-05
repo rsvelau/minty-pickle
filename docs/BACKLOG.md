@@ -19,6 +19,13 @@ All living players back on the start space, objective not completed by that move
 after a team vote (the host decides); the hunters are Demoralized, the team keeps its Obols and survivors, the
 dead stay dead. Rules and open points: docs/CAMPAIGN.md.
 
+## Rescued survivors join the roster (designer, 2026-12-05) — to build
+With a recap after the mission. Rules and open points: docs/CAMPAIGN.md.
+
+## Equipment quality (+1 / +2) (designer, 2026-12-05) — to build
+From the TOC's Engineering. Rules: docs/TOC.md. Needs a +1 and +2 upgrade written for each of the 66 skills with
+no stat badge.
+
 ## Parked: synergies (designer, 2026-12-04)
 The rules so far: a character dealt with two stats both at A or better gets a 20% chance of a synergy for that pair,
 rolled for every such pair. One effect per synergy, at three potencies set by the lower of the two stats (A, S, SS),
