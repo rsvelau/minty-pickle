@@ -159,14 +159,16 @@ Defense slots are redone around the TOC's Fighting (today: 1, +1 when the turn s
 | S | 2 | 3 |
 | SS | 3 | 3 |
 
-- Open:
-  1. **Every hunter** gets the TOC's slots (the TOC is the team's), whatever their own Fighting?
-  2. **No TOC loses the light's slot** (today +1): the new normal, like Speed's lower baseline?
-  3. **Light still gives its Movement slot** as today (only Defense changes)?
-  4. **What takes slots away still does**, after this: Paranoid (−1), a Terrified teammate nearby (−1), Hot-Headed
-     (1 at most), Reckless (none), Death's Door (one die a turn). Assumed.
-  5. **Night Eyes** (quirk: the dark gives the light's slots, the light doesn't): it only matters where light changes
-     the count (B and S). Keep it as it is? Its Power (+2, it helps) was calibrated on today's rule.
+- Decided (designer, 2026-12-05):
+  1. **Every hunter** gets the TOC's slots (it serves the whole team), whatever their own Fighting.
+  2. **No TOC means no light slot**: the new normal (re-rated with the rest after Home Base).
+  3. **Only Defense changes**; light still gives its Movement slot as today.
+  4. **What takes slots away still does**, after this: Paranoid (−1), a Terrified teammate nearby (−1), Hot-Headed (1
+     at most), Reckless (none), Death's Door (one die a turn).
+  5. **Night Eyes** (quirk) needs a rework: today "starting your turn lit doesn't give you the extra slots; starting
+     it in the dark does", and light now changes Defense only at B and S. Options put to the designer (chat,
+     2026-12-05): keep the swap for whatever light gives; Defense dice +1 in the dark and −1 in light; or the swap
+     for Movement plus a Defense die rerolled in the dark.
 
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),
