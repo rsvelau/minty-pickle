@@ -63,7 +63,7 @@ always on or used actively.
 | ⚗ Alchemy | (quality on Obolcraft: to come) | | | |
 | ⚙ Engineering | Half the Scouting and Care Package cards are +1 | All +1 | Half +1, half +2 | All +2 |
 | 🔍 Sleuthing | | | | |
-| ➶ Speed | (more Scouting cards offered: to come) | | | |
+| ➶ Speed | Scouting and Care Packages offer 4 cards; survivors run for the van from 4 spaces | 5; 5 | 6; 6 | 7; 7 |
 | ✝ Faith | | | | |
 
 ### ⚙ Engineering: better equipment (designer, 2026-12-05)
@@ -86,6 +86,27 @@ always on or used actively.
      benefit will bring quality to Obolcraft.
   6. Choosing at Scouting (the first picks taking the +1 cards) is intended.
   7. Exact-value requirements: accepted as they come.
+
+### ➶ Speed: more to choose from, a longer run home (designer, 2026-12-05)
+- **Cards to choose from** at Scouting and in each Care Package: 3 at E to C (and with no TOC), B 4, A 5, S 6, SS 7.
+- **Survivors' run to the van**: they break away and run for it from 3 spaces at E to C (and with no TOC), B 4, A 5,
+  S 6, SS 7.
+- Always on.
+- What the game does today, and the open points:
+  1. **Scouting deals players + 1 cards** (5 for 4 players) and each player takes one. With a base of 3, a team of
+     4 has one player with nothing. Is the number the size of the team's offer (players take one each until it runs
+     out), or how many cards each player chooses from (each still takes one)? Or does each player take one, the
+     offer being max(players + 1, the TOC's number)?
+  2. **Care Packages hold 5 cards** today, and whoever stands on the crate takes what they want. A base of 3 is a
+     cut. Is the number what the crate holds?
+  3. **The van's run is 5 spaces today** (rescue.js SAFE_RUN). A base of 3 is a cut.
+  4. **Balance.** Cuts in 1–3 make the game harder for teams with no TOC, which is every team at roster rank D, the
+     starters the stars are rated with. Either the stars are re-rated after the change, or the no-TOC base stays at
+     today's numbers (players + 1, 5, 5) and the TOC only ever adds.
+  5. **What else moves the run:** the Searchlight (Global) makes it 10, and an escort with Speed A or better adds 2.
+     Do these stay as they are on top of the TOC's number? Does the TOC's number also apply to the Police Cruiser
+     (a second van, same 5-space run today)?
+  6. With Engineering: "half" of 7 rounds up to 4 cards of the better quality.
 
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),
