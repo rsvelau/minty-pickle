@@ -1027,3 +1027,117 @@ S: **447 / 810 / 1239 / 1392 / 1429** (was 446 / 812 / 1225 / 1391 / 1431). Snip
 | Night Eyes | 2 | +2 | +3 | -2 | +2 | +7 | +2.4 |
 | Numb | 2 | +11 | +2 | -2 | +2 | +3 | +3.3 |
 | Light Traveller | 2 | +14 | -2 | +0 | +0 | +4 | +3.3 |
+
+## Event cards, round 2 (2026-12-04)
+What changed (designer): the Event play deck (40: 10% Globals, 10% Mindsets, 80% the rest), six survivor-tally cards
+(Grateful Townsfolk, Survivor’s Guilt, Survivor’s Testimony, Town in Panic, Trapped Survivor, Shaken Nurse; Distant
+Screams’ −2 only while no one has Died), Brambles and Flooded Out acting on monsters, the expert bots judging Event
+cards (bot.js judgeEvent) instead of taking every one, and the fix to monster step loss (it now stops short).
+
+All grades D-S, 4 players, expert bots, 100 games a monster (7,500 games each side), before = the code before the
+Event deck (b381d50~1). Points: the win rate of games where the card was drawn against games alike in grade,
+monster and number of Events drawn; with about 700 draws a card, ±4 is noise. 0 anomalies.
+
+| Grade | Win (now) | Win (before) | Events drawn per game |
+| --- | --- | --- | --- |
+| D | 31.4% | 29.8% | 3.1 (was 3.0) |
+| C | 59.7% | 54.0% | 3.8 (was 3.6) |
+| B | 89.5% | 82.6% | 4.9 (was 4.9) |
+| A | 95.0% | 92.8% | 5.2 (was 5.1) |
+| S | 97.2% | 95.3% | 5.7 (was 5.6) |
+
+| Card | Points now | Drawn | Points before | Drawn |
+| --- | --- | --- | --- | --- |
+| Lightning Storm | -18 | 640 | -18 | 1257 |
+| Survivor’s Testimony | -4 | 1195 | - | 0 |
+| Message Cypher | -4 | 750 | 0 | 656 |
+| Flooded Out | -3 | 905 | -2 | 953 |
+| Huddled Survivors | -3 | 772 | -2 | 848 |
+| Nailed Shut | -2 | 707 | -6 | 1000 |
+| Sinkhole | -2 | 1008 | 1 | 537 |
+| Curious | -2 | 349 | 3 | 1007 |
+| Police Patrol | -2 | 791 | 0 | 741 |
+| Insane Survivor | -2 | 961 | -7 | 898 |
+| Distant Gunshots | -2 | 521 | 0 | 896 |
+| Lockdown | -1 | 953 | -5 | 977 |
+| Spirit Board | -1 | 1105 | 3 | 888 |
+| Hiding Spot | -1 | 816 | 5 | 685 |
+| Shaken Nurse | -1 | 934 | - | 0 |
+| Town in Panic | -1 | 675 | - | 0 |
+| Distant Screams | 0 | 1017 | 0 | 564 |
+| Haunted Portrait | 0 | 869 | 1 | 858 |
+| Bumped Shelf | 0 | 855 | 2 | 906 |
+| Tarot Cards | 0 | 766 | -6 | 769 |
+| Ominous VHS | 0 | 759 | -4 | 915 |
+| Hidden Passage | 0 | 482 | 3 | 879 |
+| Overgrown Brambles | 0 | 938 | 2 | 842 |
+| Rushed | 0 | 269 | 5 | 992 |
+| Injured Survivor | 1 | 1067 | 2 | 793 |
+| Meticulous | 1 | 599 | 2 | 788 |
+| Peculiar Mirror | 1 | 866 | 3 | 934 |
+| Flickering Lights | 1 | 596 | 1 | 992 |
+| Reckless | 1 | 517 | 6 | 1329 |
+| Power Outage | 1 | 741 | -1 | 931 |
+| Roof Collapse | 1 | 612 | -3 | 739 |
+| Trapped Survivor | 2 | 1200 | - | 0 |
+| Decrepit Truck | 2 | 643 | 6 | 671 |
+| Grateful Townsfolk | 2 | 1192 | - | 0 |
+| Survivor’s Guilt | 2 | 791 | - | 0 |
+| Bright Moon | 2 | 659 | 1 | 952 |
+| Wooden Boards | 3 | 650 | 0 | 833 |
+| Fall Through | 3 | 676 | 3 | 786 |
+| Consecrated Ash | 3 | 582 | 5 | 620 |
+| Mighty | 4 | 437 | -2 | 943 |
+| Chalk-Scrawled Narrative | 4 | 697 | -8 | 735 |
+| Protective | 4 | 803 | 5 | 569 |
+| Enigmatic Hourglass | 5 | 772 | 4 | 715 |
+| Strong Winds | 8 | 632 | 8 | 1303 |
+| (Haunted Portrait’s curse) | - | 0 | -9 | 43 |
+
+Reading it: once the bots judge the cards, the old worst cards (Message Cypher, Chalk, Tarot, Huddled Survivors,
+Hourglass) are all within noise: they were bot misuse, not bad cards. **Lightning Storm** (−18) is the one card still
+clearly costly: damage with no upside. **Strong Winds** (+8) is the most helpful. The new survivor cards all sit in
+the noise band. Win rates rose 2-7 points at every grade: B teams now win 89.5% (the goal is to challenge D-B).
+
+## Survivors in the night (2026-12-04)
+The Survivor cards became escort missions (rescue.js). All grades D-S, 4 players, expert bots, **10 games a monster**
+(the designer's 10% protocol: 150 games a grade, about ±4 points by chance on each total). Before = the 100-a-monster run
+just above (survivor cards as plain Live/Die choices). 0 anomalies.
+
+| Grade | Win now | Win before | Avg rounds | Survivors met | Safe | Died in tow | Left behind | Still in tow at the end |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| D | 24.0% | 31.4% | 25.2 | 102 | 64 (63%) | 13 | 24 | 1 |
+| C | 54.7% | 59.7% | 22.3 | 125 | 52 (42%) | 29 | 35 | 9 |
+| B | 90.7% | 89.5% | 17.5 | 142 | 62 (44%) | 34 | 42 | 4 |
+| A | 96.7% | 95.0% | 16.2 | 153 | 109 (71%) | 23 | 18 | 3 |
+| S | 97.3% | 97.2% | 16.6 | 156 | 101 (65%) | 19 | 26 | 10 |
+
+Pace: 19.6 rounds a game on average against 19.7 before: no measurable slowdown (the bots escort only within 20 spaces of
+the van). About one survivor turns up a game; the bots bring roughly half of them home. D and C teams lost 5-7 points,
+at the edge of what 150 games can show; B-S unchanged.
+
+## Survivors, round two (2026-12-04)
+13 more Survivor cards, safe places (Police Cruiser, Safe House, Church Sanctuary, Emergency Shelter, boarded
+buildings, Hiding Spot), Searchlight, Rescue Helicopter, Volunteer Firefighters, Guardian Angel, Adrenaline, the
+Shepherd Mindset, Signal / Megaphone / Stretcher / Cover, and the stat effects (docs/SURVIVOR_CARDS.md). The Event pool
+is now 60 cards (8 Globals) and 7 Mindsets; the play deck still deals 40 (4 Globals, 4 Mindsets, 32 others: about 11
+of them Survivors). All grades D-S, 4 players, expert bots, **10 games a monster** (150 a grade, about ±4 points by
+chance on each total). Before = "Survivors in the night" just above. 0 anomalies.
+
+| Grade | Win now | Win before | Events drawn a game | Survivors saved a game | Died a game | Safe | Left behind | Died in tow | Still out at the end |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| D | 31.3% | 24.0% | 3.1 (3.5) | 0.36 | 0.53 | 54 | 41 | 23 | 4 |
+| C | 64.0% | 54.7% | 3.3 (4.1) | 0.25 | 0.79 | 38 | 70 | 34 | 7 |
+| B | 85.3% | 90.7% | 5.0 (5.2) | 0.75 | 0.72 | 113 | 58 | 36 | 17 |
+| A | 98.0% | 96.7% | 4.9 (5.5) | 0.83 | 0.55 | 124 | 57 | 11 | 5 |
+| S | 97.3% | 97.3% | 5.8 (5.8) | 0.77 | 0.85 | 116 | 71 | 41 | 14 |
+
+("Saved/Died a game" is the tally, pairs counting twice; "Still out" is in tow, sleepwalking or sheltered when the
+game ended.) Pace: 20.0 rounds a game against 19.6. D and C gained 7-9 points, B lost 5: all near the edge of what 150
+games show, so read it as no clear change overall. The bots now leave more survivors behind (the Deputy and the Twins
+exhaust a defense die for good, so the bots only take them with a white die; a Possessed Neighbour without a Holy card
+or Faith is a gamble): about 0.55-0.85 Dies a game against 0.25-0.5. No single new card stands out past the noise
+(every one drawn 3-165 times, mostly ±15 points).
+
+Afterwards (designer, 2026-12-04): the Deputy and the Twins now cost a white die only (from defense, else the reserve),
+so a black die is never lost to them; the bots always take them when they can pay.

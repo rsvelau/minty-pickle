@@ -155,7 +155,9 @@ stars fade out on the way down.
     saved before it existed is D in it).
   - **Card viewer** (play/cardViewer.js): every card in the game by deck (Equipment, Monsters, Events,
     Mindsets, Obolcraft, Evidence), as tiles; tap one to see it in full above them. Evidence cards say which
-    monsters leave them.
+    monsters leave them. In the developer edition each Equipment, Monster, Event and Mindset tile has an **On/Off**
+    switch (and All on / All off): the same setting as Settings → Cards in the game (`config.deckCounts`), so a card
+    switched off stays out of new games.
   - **Map editor**: the planner described below, exactly as before (⌂ in its panel goes back to the title).
 - **Equipment rarity** (cards/equipment.js `RARITIES`; a card's `rarity`, default `common`): shown only as the
   colour of the frame around the card, wherever equipment shows as a card (Skills → By item, Scouting, Care
@@ -238,7 +240,7 @@ with the built-in name and prints the Ready to play? report.
 
 All the cards from the card PDF are in the game as data (`src/game/cards/`): **44 Equipment** cards
 (`equipment.js`: each ability's range, damage kind, dice cost, requirement and Reload / 1️⃣ / 🔗 limit, word for word),
-**37 Event** cards in six categories (Event, Decision, Cursed Object, Hazard, Opportunity, Global) and
+**38 Event** cards in six categories (Event, Decision, Cursed Object, Hazard, Opportunity, Global) and
 **6 Mindsets** (`events.js`). `requirements.js` reads the bracketed die requirements ([4+], [12], [11-],
 [1,2], [2-3], [2, 5+], [Any], [2x Target's 🎲]).
 
@@ -263,17 +265,59 @@ Necromancer's Grimoire (Legendary: Word of Unmaking), Sledgehammer, Bug-Sprayer 
 The Pyre-Keeper's Torch (Legendary: Firewall, Inferno), Hunting Bow, Riot Shield (Cover: defense for a teammate) and Bear
 Spray. A skill's stat requirement can name two stats (the better counts).
 
+**The Event play deck** (2026-12-04): like Equipment, a game deals its Event deck rather than using the whole pool:
+40 cards (Game settings → Event deck; "Every card" turns it off), **10% Globals, 10% Mindsets, 80% the rest**. Globals
+and Mindsets are kept a small part of the deck, so a share short of cards isn't topped up from another: while the pool
+has 5 Globals, 6 Mindsets and 33 other cards, a game deals 4 + 4 + 32 = 40 (`decks.js dealEventDeck`).
+
 **Events in play** (`src/game/eventPlay.js`). The card pops up; if it needs a choice (Decisions, optional "Can"
 Opportunities and Cursed Objects), the turn pauses until **the drawing character** chooses (alone):
-- **Survivors** (Injured, Cowardly, Insane Survivor): Live or Die must be chosen (a Live you can't pay for is
-  greyed out). The team's choices are tallied (Casebook); **Police Patrol** advances the clock ⏳, or ⏳⏳ once
-  any survivor has died.
+- **Survivors in the night** (`rescue.js`; designer, 2026-12-04): the Survivor cards (Injured, Cowardly, Insane,
+  Trapped Survivor, Shaken Nurse) put a person on the map, too scared, insane or injured to move. **Live** pays the
+  card's up-front cost for its benefit, and they follow the player (shown at their heels; handed to a teammate on the
+  same space from the Skills sheet). Within 5 walking spaces of the van and in sight of it, they break away and run
+  there: a **Live**. A hit that gets through their escort's defense (or the escort's death) kills them: a **Die**.
+  **Die** leaves them where they were found (a Die at once); from midnight a monster's pursuit can go for them, and it
+  kills any it reaches. Brought to the van, they **join the roster after a win** (none after a loss), with the name
+  they had on the night and grades from the hunt's stars, after the hunt's own survivor. The expert bots escort a
+  survivor to the van when it's within 20 spaces, and don't search on the way. A survivor is dealt in full when met
+  (stars rolled then, 1★ 50% / 2★ 35% / 3★ 15%, not the hunt's: those would hint at the hidden monster), and **the
+  finder's Sleuthing reads them** for the whole team, fixed at that first meeting: **B** their overall rank, **A** +
+  their two best stats, **S** + every stat, **SS** + quirks and synergies (none exist yet); below B, only their name.
+  Shown on the choice card, in the log and on the Skills sheet; the rest stays hidden (publicState).
+- **Survivors, round two** (designer, 2026-12-04; docs/SURVIVOR_CARDS.md): 13 more Survivor cards, each with a
+  twist while in tow (`rescue.js SURVIVOR_SPEC`): the **Lost Child** (no investigating), **Wounded Deputy** (a hit
+  kills him only on 1-3), **Drunk Groundskeeper** (a Key; −1 movement), **Priest at the Altar** (a Holy card;
+  Spiritual hits −1), **Ranting Prophet** (2 suspects ruled out; at midnight the monster heads for him), **Elderly
+  Couple** and **Frightened Twins** (two survivors each; the Twins open a Hidden Passage), **Night-Shift Mechanic**
+  (a Decrepit Truck), **Barricaded Shopkeeper** (his shop becomes a Safe House; he stays inside, a Live at the end if
+  it stands), **Doctor on Call** (heals now, and her escort once), **Possessed Neighbour** (Evidence; a coin at
+  midnight), **Sleepwalker** (walks to the van on his own; any hit next to him kills him), **Escaped Inmate** (stops
+  one monster attack; may run off in the dark). **Safe places** besides the van: a **Police Cruiser** (a second van),
+  a **Safe House** (lost once a door of it is breached), the church (**Church Sanctuary**, Global), every lit building
+  (**Emergency Shelter**, Global), a building boarded up after midnight (Wooden Boards), a **Hiding Spot** (hide one
+  survivor in it). **Searchlight** (Global): the van's run is 10. **Help**: Rescue Helicopter (after midnight, lifts
+  everyone within 3; before, a patrol), Volunteer Firefighters (a Die becomes a Live), Guardian Angel, Adrenaline,
+  the **Shepherd** Mindset, Protective (spends its defense to spare them), Police Patrol after midnight (takes one left
+  within 5 to safety). Stats: Speed A+ makes the run 7; Alchemy B+ halves the Injured Survivor's cost and rolls the
+  Insane one's hit −2; Faith B+ makes the Priest and the Possessed Neighbour free. Equipment: the Flare Gun's
+  **Signal**, the **Megaphone** (calls back those left behind within 6), the **Stretcher** (spared one hit; −2
+  movement), the Riot Shield's **Cover** (covers their survivors too). The expert bots take survivors to the nearest
+  safe place within 20 spaces and use all of it.
+- **The survivors' tally feeds other cards** (designer, 2026-12-04): **Police Patrol** advances the clock ⏳, or ⏳⏳ once any
+  survivor has died; **Grateful Townsfolk** gives an Obol per survivor who Lived (up to 3); **Survivor's Guilt** is
+  a Mental hit plus one more per survivor who Died (up to 3 more); **Survivor's Testimony** reveals Evidence if any
+  survivor Lived; **Town in Panic** (Global) makes Attack Obols hit 1 harder while more have Died than Lived;
+  **Distant Screams'** −2 holds only while no one has Died.
 - **The clock** moves forward or back (Police Patrol, Bumped Shelf's Hide, Enigmatic Hourglass, Message Cypher,
   Wooden Boards); never from midnight on. **Chalk-Scrawled Narrative** reveals all evidence and ends the turn on
   the last turn before midnight.
 - **Hazards** appear on the space where they were found (a token on the board) and affect players and monsters,
   but not the player who found them until they move off: **Sinkhole** (entering costs 5 moves), **Flooded Out**
-  (moves cost double within 1), **Overgrown Brambles** (entering ends your movement), **Flickering Lights**
+  (moves cost double within 1; a monster loses a step per flooded space, unless it floats (Incorporeal, the
+  Banshee); a Wet Trail monster (Ushi-Oni, White Lady) moves 1 space further through it), **Overgrown Brambles**
+  (entering ends your movement; a monster is held up once and tears them apart; Incorporeal drift through; health
+  6, cut down with Fire or a bladed skill: Chop, Slash, Rip, Snip), **Flickering Lights**
   (Physical damage within 4 ignores your lowest defense die), **Consecrated Ash** (eases a player's Spiritual
   injury; stuns Incorporeal and Semi-Corporeal monsters).
 - **Traps** laid by players only affect monsters crossing them: Coil of Razor Wire, Rusty Bear Trap (optional;
@@ -295,6 +339,12 @@ Opportunities and Cursed Objects), the turn pauses until **the drawing character
   Through, Cowardly Survivor and Wooden Boards investigate again; Distant Gunshots negates Attack cards and
   Distant Screams avoids attacks for the rest of the turn.
 - 💥 [P]/[M]/[S] on a card is one die of that type, defended as usual.
+- **Steps a monster loses** to a trap or hazard (Razor Wire −5, Sinkhole −4, Flooded Out −1 a space) come off the
+  end of its walk: it stops short (fixed 2026-12-04; before, it skipped spaces mid-path and still arrived).
+- **The expert bots judge Event cards** (bot.js judgeEvent, 2026-12-04) instead of taking every one: Message Cypher
+  only with 5+ rounds to midnight and Evidence still hidden, Chalk only in the last 2 rounds, Tarot and Spirit Board
+  only while Evidence is needed, Haunted Portrait only when hurt, Cowardly Survivor's Live only with weapons to spare,
+  and so on.
 - **Mindsets**: Reckless and Mighty double your equipment damage (Mighty: a weapon breaks after one use);
   Reckless can't slot defense; Rushed doubles movement and counts defense dice at most 3; Meticulous can
   investigate a spot twice and counts movement dice at most 4; Protective lends your defense to a teammate in

@@ -112,6 +112,8 @@ export function publicState(state) {
     }
   }
   delete s.illusions;
+  // Survivors (rescue.js): only what the finder's Sleuthing read of them, not the whole character.
+  for (const r of s.rescues ?? []) delete r.character;
   // The play deck's make-up leans to the monster's weaknesses (decks.js dealPlayDeck): only its size is public.
   if (s.decks?.equipment) s.decks.equipment = s.decks.equipment.map(() => null);
   for (const mo of s.monsters ?? []) { delete mo.regenPool; delete mo.illusionsLost; }
@@ -155,6 +157,23 @@ export function revealEvidence(state, board, index, ctx, events) {
   identify(state, ctx, events);
 }
 
+// Strike `n` suspects off the Casebook for the whole team (the Ranting Prophet's visions): monsters the evidence so
+// far still fits, never the real one. Returns the ids.
+export function ruleOutSuspects(state, n, ctx, events, who = 'Someone') {
+  const m = state.mystery;
+  if (!m || m.revealed || m.identified) return [];
+  m.ruledOut ??= [];
+  const found = { attack: m.attack?.code ?? null, cards: m.found.filter((f) => f.kind !== 'attack'), ruledOut: m.ruledOut };
+  const open = (m.pool ?? []).filter((id) => id !== m.monster && MONSTER_BY_ID[id] && matchesEvidence(MONSTER_BY_ID[id], found));
+  const out = [];
+  while (out.length < n && open.length) out.push(open.splice(ctx.randInt(state, open.length), 1)[0]);
+  if (!out.length) return out;
+  m.ruledOut.push(...out);
+  ctx.log(state, `${who} rules out the ${out.map((id) => MONSTER_BY_ID[id].name).join(' and the ')}.`);
+  events.push({ type: 'ruledOut', ids: out });
+  return out;
+}
+
 // Sleuthing S / SS (stats.js): turning a card also strikes 1 / 2 more suspects off the Casebook, for the
 // whole team: monsters the evidence so far still fits, never the real one.
 function ruleOut(state, pl, ctx, events) {
@@ -191,7 +210,9 @@ export function attackObol(state, board, cell, ctx, events) {
   const card = MONSTER_BY_ID[m.monster];
   const type = card.evidence.attack;
   const pl = state.players[state.cur];
-  const amount = 1 + ctx.randInt(state, 6);
+  // Town in Panic (Global): while more survivors have Died than Lived, Attack Obols hit 1 harder.
+  const panic = state.global?.id === 'town-in-panic' && (state.survivors?.die ?? 0) > (state.survivors?.live ?? 0) ? 1 : 0;
+  const amount = 1 + ctx.randInt(state, 6) + panic;
   const first = !m.attack;
   if (first) {
     m.attack = { code: type, cell, seat: pl.seat, time: ctx.time() };

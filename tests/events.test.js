@@ -63,14 +63,23 @@ test('a Decision pauses for the drawing character; survivors are tallied; Police
 
 test('a Live choice you can’t pay for is refused', () => {
   const s = setup();
+  s.state.characters = { c: { id: 'c', name: 'C', stats: { alchemy: 'C' } } };
+  s.state.players[0].character = 'c';
   s.draw('injured-survivor', { obols: ['attack'] });
   assert.match(s.act({ type: 'event', choice: 'live' }).error, /not available/);
   s.finish();
   const t = setup();
+  t.state.characters = { c: { id: 'c', name: 'C', stats: { alchemy: 'C' } } };   // (Alchemy B+ pays only 2: below)
+  t.state.players[0].character = 'c';
   t.draw('injured-survivor', { obols: ['attack', 'event', 'equipment'] });
   assert.ok(t.act({ type: 'event', choice: 'live' }).ok);
   assert.deepEqual(t.state.players[0].inventory.obolcraft.map((o) => o.type), ['event']); // only the Event Obol just drawn
   assert.equal(Object.keys(t.state.exposed).length, 2);   // two spots exposed
+  // Alchemy B (and no character: B): 2 Obols.
+  const u = setup();
+  u.draw('injured-survivor', { obols: ['attack', 'event'] });
+  assert.ok(u.act({ type: 'event', choice: 'live' }).ok);
+  assert.deepEqual(u.state.players[0].inventory.obolcraft.map((o) => o.type), ['event']);
 });
 
 test('the clock moves back and forth before midnight, and not after', () => {

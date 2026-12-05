@@ -23,7 +23,8 @@ import { RANGE, cellRange } from './cards/injuries.js';
 import { buildingOf } from '../core/mapCheck.js'; // the same grouping the map check uses
 import { buildingCells } from '../core/buildings.js';
 import { endMonsterTurn, hurtMonster, strikeMonster, doorElementHit } from './equipmentPlay.js';
-import { monsterEnters, monsterDoorBanned } from './eventPlay.js';
+import { monsterEnters, monsterDoorBanned, inFlood, wetTrail } from './eventPlay.js';
+import { baitFor, monsterFeeds } from './rescue.js';
 import { anyDoor, blockDoor, buildingDoors } from './doors.js';
 import { envelop, checkAllEnveloped } from './shambler.js';
 import { declareTricks, dropDisguise, summonIllusions, isIllusion, isWeakTo } from './rakshasa.js';
@@ -355,11 +356,12 @@ function prey(state, monster) {
   const holder = all.find((pl) => (pl.carry ?? []).some((c) => c.item === 'cosor'));
   return holder ? [holder] : all;
 }
-function nearestTarget(state, board, from, monster = null) {
+// `bait`: a pursuit also goes for the survivors left to die (rescue.js; designer, 2026-12-04), whoever is nearer.
+function nearestTarget(state, board, from, monster = null, { bait = false } = {}) {
   const { x, y } = board.grid.coords(from);
   const field = monster ? monsterField(state, board, monster, from) : board.grid.moveField(x, y, { keys: false });
   let best = null;
-  for (const pl of prey(state, monster)) {
+  for (const pl of [...prey(state, monster), ...(bait && monster?.kind !== 'strigoi' ? baitFor(state, board, monster) : [])]) {
     const d = pl.pos === from ? 0 : field.dist[pl.pos];
     if (d < 0) continue;
     // Ties: lowest seat, but a Lightning Rod (quirk) draws it.
@@ -383,7 +385,7 @@ function planMovement(state, board, monster, ops, ctx) {
       continue;
     }
     if (o.op === 'pursue') {
-      const t = nearestTarget(state, board, pos, monster);
+      const t = nearestTarget(state, board, pos, monster, { bait: true });
       if (!t) continue;
       // Walk toward them, stopping next to them, or at a door it can't pass
       // (it may Bash it: see doorInPath).
@@ -409,7 +411,10 @@ function planMovement(state, board, monster, ops, ctx) {
         }
         continue;
       }
-      for (const cell of t.path.slice(1, 1 + o.n)) {
+      // Flooded Out: a Wet Trail monster moving in or into the floodwater goes 1 space further (designer, 2026-12-04).
+      const wet = wetTrail(monster.kind) && [pos, ...t.path.slice(1, 1 + o.n)].some((c) => inFlood(state, board, c));
+      if (wet) ctx?.log?.(state, `The ${MONSTER_BY_ID[monster.kind].name} surges through the floodwater.`);
+      for (const cell of t.path.slice(1, 1 + o.n + (wet ? 1 : 0))) {
         if (cell === t.pl.pos) break;
         if (!canWalk(board, monster, pos, cell, state)) break;
         steps.push(cell);
@@ -1069,7 +1074,7 @@ export function executeIntent(state, board, monster, ctx, events) {
     events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: intent.ops.some((o) => /^(attack|area|global|los|pin|seize|drag|consume|trample|exhaust)$/.test(o.op)) });
     const type = KIND_TO_TYPE[intent.kind] ?? card.evidence.attack;
     const source = `The ${card.name}'s ${intent.name}`;
-    const opts = { log: ctx.log, source, ignoreLowest: demonic };
+    const opts = { log: ctx.log, source, ignoreLowest: demonic, monster: true };
     // Move first (less if Bound, not at all if immobilized).
     const startPos = monster.pos;
     const move = planMovement(state, board, monster, intent.ops, ctx);
@@ -1090,7 +1095,11 @@ export function executeIntent(state, board, monster, ctx, events) {
       const at = move.steps.findIndex((st) => typeof st === 'object');
       if (at >= 0) { teleportHeld(state, monster, card, ctx); move.steps = move.steps.slice(0, at); }
     }
+    // Steps lost to traps and hazards (Razor Wire, Sinkhole, Flooded Out) come off the end of the walk: the
+    // monster stops short. (Until 2026-12-04 the lost steps were skipped mid-path, so it hopped over spaces and
+    // still arrived where it was going.)
     let cut = 0;
+    let walkLeft = move.steps.filter((st) => typeof st !== 'object').length;
     for (const st of move.steps) {
       monster.perched = false;               // any move brings her down off the roof
       if (typeof st === 'object') {
@@ -1098,7 +1107,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         monster.pos = st.teleport;
         continue;
       }
-      if (cut > 0) { cut--; continue; }
+      if (walkLeft-- <= cut) continue;
       if (bodyOf(monster.kind) !== 'incorporeal' && monsterDoorBanned(state, board, monster.pos, st)) { ctx.log(state, `The ${card.name} finds the door boarded up.`); break; }
       events.push({ type: 'monsterStep', id: monster.id, from: monster.pos, to: st });
       monster.prev = monster.pos;
@@ -1113,6 +1122,8 @@ export function executeIntent(state, board, monster, ctx, events) {
     }
     if (move.steps.length) ctx.log(state, `The ${card.name} moves to ${label(board, monster.pos)}.`);
     if (move.steps.length) jumpAway(state, board, monster, ctx, events);   // Jumpy (quirk)
+    // A survivor left to die within reach: it kills them (rescue.js).
+    monsterFeeds(state, board, monster, card.name, ctx, events, cellRange);
     // Lesser Rakshasa: its disguise falls away once it has moved.
     if (move.steps.length && monster.disguise !== null && monster.disguise !== undefined) dropDisguise(state, monster, ctx, illusion ? null : 'it has moved');
     // Police Patrol's sirens pull one move; Distract holds for the whole turn.
@@ -1448,7 +1459,7 @@ export function onPlayerEnters(state, board, pl, cell, ctx, events) {
     const ability = card.abilities.find((a) => a.roll === 'Persistent' && KIND_TO_TYPE[a.kind]);
     const type = KIND_TO_TYPE[rule.kind] ?? card.evidence.attack;
     events.push({ type: 'monsterAttack', id: monster.id, seat: pl.seat, cell, grab: true, attack: type });
-    struck(state, monster, ability?.name, pl, ctx, () => applyDamage(state, board, pl, type, rollDamage(ctx, damageSpec(rule.dmg)), { log: ctx.log, source: `The ${card.name}'s ${ability?.name ?? 'attack'}` }, events));
+    struck(state, monster, ability?.name, pl, ctx, () => applyDamage(state, board, pl, type, rollDamage(ctx, damageSpec(rule.dmg)), { log: ctx.log, source: `The ${card.name}'s ${ability?.name ?? 'attack'}`, monster: true }, events));
   }
 }
 

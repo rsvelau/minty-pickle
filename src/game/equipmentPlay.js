@@ -18,12 +18,14 @@
 // disabled { abilityName: rounds | true }, and `mods` for this turn:
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
+import { settleRescues, signal, signalBlocked, call, strapIn, inTow } from './rescue.js';
 import { EQUIPMENT_BY_ID, BACKFIRE } from './cards/equipment.js';
 import { STATS, GRADES, statMod, ENG_RANGE, ENG_POTENCY } from './cards/characters.js';
 import { statsOn, characterOf } from './stats.js';
 import { playerHas } from './cards/quirks.js';
 import { isKeepsake } from './quirkRules.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
+import { cutsBrambles, bramblesAt, hurtBrambles, BRAMBLE_HP } from './eventPlay.js';
 import { shamblerHit } from './shambler.js';
 import { isWeakTo, noteDamage, trickBlocks, isIllusion, dispelIllusion, clearIllusions, realMonsters } from './rakshasa.js';
 import { knownMonster } from './objectives/scripts.js';
@@ -232,13 +234,18 @@ export function targetsFor(state, board, pl, ability) {
       ? (state.swarms ?? []).filter((sw) => !sw.burning && cellRange(board.grid, pl.pos, sw.pos) <= reach && cellRange(board.grid, pl.pos, sw.pos) >= min)
         .map((sw) => ({ swarm: sw.id, name: `Swarm (after the ${state.npcs?.find((v) => v.id === sw.victim)?.name ?? 'victim'})` }))
       : [];
+    // Overgrown Brambles (designer, 2026-12-04): Fire and bladed weapons cut them down (eventPlay.js BRAMBLE_HP).
+    const brambles = cutsBrambles(ability)
+      ? bramblesAt(state).filter((h) => cellRange(board.grid, pl.pos, h.cell) <= reach && cellRange(board.grid, pl.pos, h.cell) >= min)
+        .map((h) => ({ bramble: h.cell, name: `Overgrown Brambles (${h.hp ?? BRAMBLE_HP}/${BRAMBLE_HP})` }))
+      : [];
     return [...state.monsters.filter((m) => {
       // Banshee on a rooftop: out of Close range.
       const d = Math.max(cellRange(board.grid, pl.pos, m.pos), m.perched ? RANGE.close + 1 : 0);
       // Lesser Rakshasa: in its Fog, out of Mid and Long range; disguised, out of every attack's (rakshasa.js).
       return MONSTER_BY_ID[m.kind] && d <= reach && d >= min && !trickBlocks(m, ability);
     })
-      .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms];
+      .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms, ...brambles];
   }
   if (fx.target === 'ally') {
     return state.players.filter((p) => !p.dead && (p === pl || cellRange(board.grid, pl.pos, p.pos) <= Math.max(reach, 0)))
@@ -317,6 +324,9 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (fx.passive) return `${a.name} is always on while you carry the ${card.name}`;
   if (fx.sacrifice) return `the ${card.name} is used the moment you or a teammate would die`;
   if (fx.lucky && state.lucky && state.luckyMax === undefined) return 'Lucky is already in play this turn';
+  // Survivors (rescue.js): the Flare Gun's Signal, the Stretcher.
+  if (fx.signal) { const why = signalBlocked(state, board, pl); if (why) return why; }
+  if (fx.strap && !inTow(state, pl).some((r) => !r.stretcher)) return 'no survivor with you to strap in';
 
   // Dice.
   const dice = [...new Set(action.dice ?? [])];
@@ -328,13 +338,14 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   const values = dice.map((n) => state.pool[n].v);
 
   // Target.
-  let monster = null, ally = null, door = null, spot = -1, onto = null, swarm = null;
+  let monster = null, ally = null, door = null, spot = -1, onto = null, swarm = null, bramble = null;
   if (fx.target === 'monster') {
     const options = targetsFor(state, board, pl, a);
-    const pick = options.find((o) => (o.monster !== undefined && o.monster === action.target?.monster) || (o.swarm !== undefined && o.swarm === action.target?.swarm))
+    const pick = options.find((o) => (o.monster !== undefined && o.monster === action.target?.monster) || (o.swarm !== undefined && o.swarm === action.target?.swarm) || (o.bramble !== undefined && o.bramble === action.target?.bramble))
       ?? (options.length === 1 || (fx.sweep && options.some((o) => o.monster !== undefined)) ? options.find((o) => o.monster !== undefined) ?? options[0] : null);
     if (!pick) return options.length ? 'choose a target' : 'no monster in range';
     if (pick.swarm !== undefined) swarm = state.swarms.find((sw) => sw.id === pick.swarm);
+    else if (pick.bramble !== undefined) bramble = bramblesAt(state).find((h) => h.cell === pick.bramble);
     else monster = state.monsters.find((m) => m.id === pick.monster);
   } else if (fx.target === 'ally') {
     const options = targetsFor(state, board, pl, a);
@@ -400,7 +411,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (bf) {
     const roll = ctx.randInt(state, 6) + 1;
     if (roll <= bf) {
-      monster = null; swarm = null;
+      monster = null; swarm = null; bramble = null;
       parts.push(`the spell backfires (rolled ${roll}, backfires on ${bf === 1 ? '1' : `1-${bf}`})`);
       if (atDeathsDoor(pl)) killPlayer(state, pl, { log: ctx.log, text: `${who}'s ${a.name} backfires. ${who} was at Death's Door` });
       else {
@@ -489,6 +500,12 @@ export function useEquipment(state, board, pl, action, ctx, events) {
       }
     }
   }
+  if (bramble) {
+    let { dmg } = baseDamage(fx, values);
+    if (pl.mods?.doubleAttack) dmg *= 2;
+    if (pl.mindset === 'reckless' || pl.mindset === 'mighty') dmg *= 2;
+    parts.push(hurtBrambles(state, bramble, dmg, ctx, events));
+  }
   if (swarm) {
     // Any Fire attack burns a swarm; enough of it (SWARM_HP) sets it alight.
     let { dmg } = baseDamage(fx, values);
@@ -511,6 +528,8 @@ export function useEquipment(state, board, pl, action, ctx, events) {
       (ally.bonusDefense ??= []).push(gentler(pl, fx.bonusDefense));
       parts.push(`+${fx.bonusDefense.v} ${fx.bonusDefense.type ? `${INJURY_TRACKS[fx.bonusDefense.type].label} ` : ''}defense for ${ally.name} until ${who}’s next turn`);
     }
+    // Cover also covers the survivors they escort: the next hit through their defense this round spares them (rescue.js).
+    if (a.name === 'Cover') { ally.coverRound = state.round; if (inTow(state, ally).length) parts.push(`${ally.name}'s survivors are covered too`); }
   }
   if (fx.target === 'self' && fx.openHouse) { pl.mods = { ...(pl.mods ?? {}), openHouse: true }; parts.push('Open House: this turn Knock Knock counts the whole team’s injuries'); }
   if (fx.target === 'self') {
@@ -532,6 +551,9 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     if (fx.noDefense) { pl.mods = { ...(pl.mods ?? {}), noDefense: fx.noDefense }; parts.push(`no defense against ${INJURY_TRACKS[fx.noDefense].label} damage this turn`); }
     if (fx.negateAll) { pl.mods = { ...(pl.mods ?? {}), negateAll: true }; parts.push('all damage negated until your next turn'); }
     if (fx.move) { state.moveBonus = (state.moveBonus ?? 0) + fx.move; parts.push(`+${fx.move} movement on your next move this turn`); }
+    if (fx.signal) parts.push(signal(state, board, pl, ctx, events));
+    if (fx.call) parts.push(call(state, board, pl, fx.call, ctx, events));
+    if (fx.strap) { const r = strapIn(state, pl); parts.push(`${r.name} ${r.count ? 'are' : 'is'} strapped onto the stretcher (your movement is 2 less while you carry them)`); }
     if (fx.refreshAs !== undefined) {
       // The paid die comes back with a new value, ready to slot again.
       for (const n of dice) {
@@ -741,7 +763,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   }
   if (a.limit === 'breaks' || snapped || fumbled || (pl.mindset === 'mighty' && fx.dmg !== undefined)) { pl.inventory.equipment.splice(action.item | 0, 1); broke = true; }
 
-  const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;
+  const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : bramble ? ' on the brambles' : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;
   ctx.log(state, text);
   events.push({ type: 'equipUse', seat: pl.seat, item: card.id, ability: a.name, monster: monster?.id ?? null, text, hp: monster?.hp ?? null, broke,
     // For the board: what kind of blow, the numbers, a weakness hit, who a support skill touched.
@@ -936,6 +958,7 @@ function checkDefeat(state, board, monster, mcard, ctx, events) {
 }
 
 function win(state, ctx, events) {
+  settleRescues(state, ctx, events);   // the Shopkeeper in a Safe House that still stands: a Live (rescue.js)
   state.won = true;
   state.ended = true;   // final: whatever the action that got here does next, the game stays over (rules.js)
   state.phase = 'over';

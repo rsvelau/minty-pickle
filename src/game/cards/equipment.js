@@ -101,6 +101,8 @@ export const EQUIPMENT_CARDS = [
   { id: 'flare-gun', name: 'Flare Gun', abilities: [
     A('mid', 'fire', 'Direct Impact', 2, '4-', 'Reduce target’s toughness by 2 this turn, then deal 7 damage.', HIT(7, { toughDown: 2 }), 'reload'),
     A('self', null, 'Illuminate', 1, 'Any', 'Increase two other 🎲 to 6.', { target: 'dice', raise: 2, to: 6 }, 'reload'),
+    // Survivors (designer, 2026-12-04): a flare over the van.
+    A('self', null, 'Signal', 1, 'Any', 'A survivor in tow within 10 spaces of the van sees the flare and runs for it.', { target: 'self', signal: 10 }, 'reload'),
   ] },
   { id: 'weathered-machete', name: 'Weathered Machete', abilities: [
     A('close', null, 'Chop', 1, '4+', 'Reduce target’s toughness by 1 this turn, then deal 🎲 damage', HIT('die', { toughDown: 1 })),
@@ -498,7 +500,7 @@ export const EQUIPMENT_CARDS = [
     A('long', null, 'Draw', 2, '5-', 'Deal 7 damage.', HIT(7), 'reload'),
   ] },
   { id: 'riot-shield', name: 'Riot Shield', rarity: 'uncommon', abilities: [
-    A('close', null, 'Cover', 1, '1,2', 'Change this 🎲 to 6 and set as bonus defense for a teammate next to you this turn', { target: 'ally', bonusDefense: { type: null, v: 6 } }),
+    A('close', null, 'Cover', 1, '1,2', 'Change this 🎲 to 6 and set as bonus defense for a teammate next to you this turn; it covers the survivors they escort too', { target: 'ally', bonusDefense: { type: null, v: 6 } }),
     A('self', null, 'Hunker Down', 1, '1,2', 'Change this 🎲 to 6 and set as bonus Physical defense this turn', { target: 'self', bonusDefense: { type: 'P', v: 6 } }),
   ] },
   { id: 'bear-spray', name: 'Bear Spray', abilities: [
@@ -521,6 +523,13 @@ export const EQUIPMENT_CARDS = [
   ] },
   { id: 'summoning-circle', name: 'Summoning Circle', abilities: [
     A('close', 'crystal', 'Draw the Circle', 2, '1, 6', 'At the start of the next round a revealed Demon is dragged into the circle and bound for two turns.', { trap: 'summoning-circle' }, 'breaks'),
+  ] },
+  // Survivors (designer, 2026-12-04: docs/SURVIVOR_CARDS.md E5, E7).
+  { id: 'megaphone', name: 'Megaphone', rarity: 'uncommon', abilities: [
+    A('self', null, 'Call', 1, 'Any', 'Every survivor left behind within 6 spaces comes to you and follows you (their Die is undone).', { target: 'self', call: 6 }),
+  ] },
+  { id: 'stretcher', name: 'Stretcher', abilities: [
+    A('self', null, 'Strap In', 1, 'Any', 'Strap a survivor in tow onto the stretcher: the next hit through your defense doesn’t kill them. You move 2 less while you carry them.', { target: 'self', strap: true }),
   ] },
   { id: 'fencing-shoes', name: 'Fencing Shoes', abilities: [
     A('self', null, 'Lunge', 0, null, 'Close range melee attacks can hit from Mid range.', { passive: 'lunge' }),
@@ -730,7 +739,10 @@ export const SKILL_TEXT = {
   Firewall: 'The spaces next to you burn until the end of the next round. A monster crossing one takes a die of Fire damage. Needs Alchemy D.',
   Inferno: 'The monster burns: at the start of each of its next 3 turns it takes 3 damage, through toughness. Needs Alchemy A.',
   Draw: 'Deal {N} damage.',
-  Cover: 'Turn this die into a 6 and add it to the defense of a teammate next to you (or yours) this turn.',
+  Cover: 'Turn this die into a 6 and add it to the defense of a teammate next to you (or yours) this turn. It covers the survivors they escort too: the next hit through their defense this round doesn’t kill them.',
+  Signal: 'Fire a flare over the van: a survivor in tow within 10 walking spaces of it runs for it (safe).',
+  Call: 'Every survivor left behind within 6 spaces comes to you and follows you. Their Die is undone (they count again once they are safe, or lost).',
+  'Strap In': 'Strap a survivor in tow onto the stretcher: the next hit through your defense doesn’t kill them (then the straps come loose). You move 2 less while you carry one.',
   'Hunker Down': 'Turn this die into a 6 and add it to your Physical defense this turn.',
   Mace: 'Deal 2 damage, ignoring toughness. Blind it: its next attack rolls a 1.',
   'Reel In': 'Deal {N} damage. Pull the monster up to 2 spaces toward you (not a ghost, and not through a shut door).',

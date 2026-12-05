@@ -732,7 +732,7 @@ function aftermathHTML() {
       <p class="screen-note">You saved ${esc(c.name)} from the ${esc(p.monster ?? 'monster')}. They want to fight back.</p>
       <div class="rw-surv"><div class="chv-stage rw-stage" id="rwStage"><span class="chv-stage-note" id="rwNote"></span></div>
         <div class="chv-info"><div class="chv-head"><b class="chv-name">${esc(c.name)}</b>${gradeTag(powerLevel(c).rating)}</div>
-        <p class="chv-sub">Saved from a ${'★'.repeat(c.survivor?.stars || 1)} hunt · Best at ${bestStats(c).map((x) => esc(x.label)).join(' & ')}</p>${matHTML(c)}</div></div>
+        <p class="chv-sub">${c.survivor?.rescued ? 'Brought to the van' : 'Saved'} from a ${'★'.repeat(c.survivor?.stars || 1)} hunt · Best at ${bestStats(c).map((x) => esc(x.label)).join(' & ')}</p>${matHTML(c)}</div></div>
       ${full ? `<p class="screen-note warn">The roster is full (${ROSTER_MAX}). Retire someone to make room, or let ${esc(c.short ?? c.name)} go.</p>
         <select id="rwRetire" class="screen-select"><option value="">Retire…</option>${roster.characters.filter((x) => !x.down).map((x) => `<option value="${x.id}">${esc(x.name)} · ${powerLevel(x).rating}</option>`).join('')}</select>` : ''}
       <div class="screen-menu end-menu"><button class="primary" data-rw="take" data-focus ${full ? 'disabled' : ''}>${full ? 'Retire them and welcome' : 'Welcome to the team'}</button>

@@ -859,6 +859,70 @@ export function createPlay({
       n.fig.userData.setDead(!v.alive);
     }
   }
+  // --- survivors from the Event cards (game/rescue.js): in tow at their escort's heels; left behind where found;
+  // gone from the board once safe at the van.
+  view.rescues = new Map();
+  function tickRescues(t, s, dt) {
+    const list = s.rescues ?? [];
+    const gone = (r) => r.status === 'safe' || r.status === 'gone';
+    for (const [id, n] of view.rescues) if (!list.some((r) => r.id === id && !gone(r))) { group.remove(n.fig); view.rescues.delete(id); }
+    tickSafePlaces(s);
+    const tow = new Map();
+    for (const r of list) {
+      if (gone(r)) continue;
+      let n = view.rescues.get(r.id);
+      if (!n) {
+        n = { fig: models.makeCivilian(r.short ?? r.name) };
+        group.add(n.fig);
+        view.rescues.set(r.id, n);
+        const p = r.status === 'following' && view.actors[r.seat]?.at ? view.actors[r.seat].at : centreOf(r.cell);
+        n.fig.position.set(p.x, p.y, p.z);
+      }
+      let goal;
+      if (r.status === 'following' && view.actors[r.seat]?.at) {
+        const k = tow.get(r.seat) ?? 0; tow.set(r.seat, k + 1);
+        const a = view.actors[r.seat].at;
+        goal = { x: a.x + 0.22 - 0.16 * k, y: a.y, z: a.z + 0.22 };
+      } else { const p = centreOf(r.cell); goal = { x: p.x + 0.2, y: p.y, z: p.z - 0.2 }; }
+      const f = Math.min(1, dt * 6);
+      n.fig.position.set(n.fig.position.x + (goal.x - n.fig.position.x) * f, goal.y, n.fig.position.z + (goal.z - n.fig.position.z) * f);
+      n.fig.userData.setDead(r.status === 'dead');
+      n.fig.userData.tick(t);
+    }
+  }
+  // Safe places for survivors (rescue.js): a Police Cruiser (blue and white) and a Safe House (a green ring at its door).
+  view.safeMarks = new Map();
+  const cruiserMat = new THREE.MeshStandardMaterial({ color: 0x2a4a8a, roughness: 0.5 });
+  const cruiserTop = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.5 });
+  const houseMat = new THREE.MeshBasicMaterial({ color: 0x58e0a0, transparent: true, opacity: 0.85 });
+  function tickSafePlaces(s) {
+    const want = new Map();
+    for (const p of s.safePoints ?? []) want.set(`car:${p.cell}`, { cell: p.cell, car: true });
+    for (const h of s.safeHouses ?? []) if (!h.fallen) want.set(`house:${h.anchor}`, { cell: h.anchor });
+    for (const [k, m] of view.safeMarks) if (!want.has(k)) { group.remove(m); view.safeMarks.delete(k); }
+    for (const [k, w] of want) {
+      if (view.safeMarks.has(k)) continue;
+      const p = centreOf(w.cell);
+      let m;
+      if (w.car) {
+        m = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.26), cruiserMat);
+        body.position.y = 0.1;
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.22), cruiserTop);
+        cab.position.y = 0.22;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.18), new THREE.MeshBasicMaterial({ color: 0xff3040 }));
+        bar.position.y = 0.29;
+        m.add(body, cab, bar);
+      } else {
+        m = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 32).rotateX(-Math.PI / 2).translate(0, 0.016, 0), houseMat);
+        m.renderOrder = 6;
+      }
+      m.raycast = () => {};
+      m.position.set(p.x, p.y, p.z);
+      group.add(m);
+      view.safeMarks.set(k, m);
+    }
+  }
   // Red rings under victims targeted this round.
   const victimRings = [0, 1, 2].map(() => {
     const r = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 28).rotateX(-Math.PI / 2).translate(0, 0.014, 0), dangerMat);
@@ -1353,6 +1417,10 @@ export function createPlay({
           view.monsters.clear();
           view.shownFinds = state.mystery?.found.length ?? 0;
           syncNpcs(true);
+          for (const [, n] of view.rescues) group.remove(n.fig);
+          for (const [, m] of view.safeMarks) group.remove(m);
+          view.safeMarks.clear();
+          view.rescues.clear();
           swarmGuide.reset();   // a new or loaded game: its swarms aren't new arrivals
           view.actors = [];
           placeAll(true);
@@ -1866,6 +1934,7 @@ export function createPlay({
     tickGrabs(dt);
     tickDarkness(t, s);
     tickNpcs(t, s);
+    tickRescues(t, s, dt);
     tickDrops(dt);
     tickTruck(dt);
     tickBotTarget(t);

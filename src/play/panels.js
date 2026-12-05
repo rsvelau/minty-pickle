@@ -1,6 +1,7 @@
 // The play demo's panels: evidence and cards, Casebook and Field Guide,
 // injuries and the monster's intent, Obolcraft and the inventory.
 
+import { readText, runRange, specOf, canStash } from '../game/rescue.js';
 import { cellLabel } from '../core/state.js';
 import { OBOLS, monsterDef, obolCounts, OBOL_TYPES, INVENTORY_TABS } from './play.js';
 import { evidenceLabel, ATTACK_TYPES, LAIRS, OBSERVATIONS } from '../game/cards/evidence.js';
@@ -811,7 +812,46 @@ function handOverHTML(pl, kind) {
   return `<details class="hand-over"${used ? '' : ' open'}><summary>Hand over${used ? ' (done this turn)' : ` to ${mates.map((m) => esc(m.name)).join(' or ')}`}</summary>` +
     `<p class="ho-note">Once a turn, free: one ${kind === 'equipment' ? 'card' : 'Obol'} to a teammate on your space.</p>${rows}</details>`;
 }
+// Survivors in tow (game/rescue.js): who follows this investigator, and handing them to a teammate on the space.
+function towHTML(pl) {
+  const s = play.session.state;
+  const tow = (s.rescues ?? []).filter((r) => r.status === 'following' && r.seat === pl.seat);
+  if (!tow.length) return '';
+  const can = pl.seat === s.cur && ['idle', 'slotting', 'choosing', 'asking'].includes(s.phase);
+  const mates = can ? s.players.filter((p) => p !== pl && !p.dead && !p.escaped && p.pos === pl.pos) : [];
+  const stash = can && canStash(s, pl);
+  return `<details class="hand-over" open><summary>Survivors with ${esc(pl.name)}</summary>` +
+    `<p class="ho-note">Get them within ${runRange(s, pl)} spaces of the van (or a police cruiser), in sight of it, and they run for it; or inside a Safe House. A hit that gets through ${esc(pl.name)}’s defense kills them.</p>` +
+    tow.map((r) => `<div class="ho-row"><span>${esc(r.name)}${r.count ? ` (${r.count})` : ''}${twistText(r) ? `<small class="ho-note"> · ${esc(twistText(r))}</small>` : ''}${r.known ? `<small class="ho-note"> · ${esc(readText(r))}</small>` : ''}</span>${mates.map((m) =>
+      `<button type="button" data-pass='${JSON.stringify({ survivor: r.id, to: m.seat })}'>→ <span class="chip" style="background:${m.colour}"></span>${esc(m.name)}</button>`).join('')}` +
+      `${stash ? `<button type="button" data-stash="${esc(r.id)}">Hide here</button>` : ''}</div>`).join('') +
+    `</details>`;
+}
+// What a survivor does while in tow (rescue.js SURVIVOR_SPEC), in a few words.
+function twistText(r) {
+  const sp = specOf(r);
+  const out = [];
+  if (sp.noInvestigate) out.push('holds your hand: no investigating');
+  if (sp.tough && !r.guardUsed) out.push('a hit kills him only on 1-3');
+  if (sp.slow) out.push('stumbles: −1 movement');
+  if (sp.prays) out.push('prays: Spiritual hits −1');
+  if (sp.raves && !r.raved) out.push('raves at midnight');
+  if (sp.medic && !r.healed) out.push('will heal you once');
+  if (sp.possessed && !r.raved) out.push('possessed: a coin at midnight');
+  if (sp.guard && !r.guardUsed) out.push('will stop one monster attack');
+  if (sp.runs) out.push('may run off in the dark');
+  if (r.stretcher) out.push('on the stretcher: −2 movement, spared one hit');
+  return out.join('; ');
+}
 function wireHandOver(body) {
+  body.querySelectorAll('[data-pass]').forEach((b) => { b.onclick = () => {
+    const r = play.session.dispatch({ type: 'passSurvivor', ...JSON.parse(b.dataset.pass), seat: play.session.state.cur });
+    if (!r.ok) b.textContent = r.error; else renderInventory();
+  }; });
+  body.querySelectorAll('[data-stash]').forEach((b) => { b.onclick = () => {
+    const r = play.session.dispatch({ type: 'stashSurvivor', survivor: b.dataset.stash, seat: play.session.state.cur });
+    if (!r.ok) b.textContent = r.error; else renderInventory();
+  }; });
   body.querySelectorAll('[data-give]').forEach((b) => { b.onclick = () => {
     const r = play.session.dispatch({ type: 'give', ...JSON.parse(b.dataset.give), seat: play.session.state.cur });
     if (!r.ok) b.textContent = r.error; else renderInventory();
@@ -860,14 +900,14 @@ function renderInventoryTab(s, pl, body) {
     `<button type="button" data-view="ready" class="${inv.view === 'ready' ? 'on' : ''}">Ready first</button>` +
     `<button type="button" data-view="items" class="${inv.view === 'items' ? 'on' : ''}">By item</button></div>`;
   // (Weakness discards in both views: they used to show only in By item.)
-  if (inv.view === 'ready') body.innerHTML = matTop + viewSeg + (mine ? discardHTML(pl) : '') + readySkillsHTML(pl) + handOverHTML(pl, 'equipment');
+  if (inv.view === 'ready') body.innerHTML = matTop + viewSeg + (mine ? discardHTML(pl) : '') + readySkillsHTML(pl) + towHTML(pl) + handOverHTML(pl, 'equipment');
   else {
     const status = statusByKey(pl);
     body.innerHTML = matTop + viewSeg + `<div class="eq-list">${items.map((e, i) => {
       const card = EQUIPMENT_BY_ID[e.id];
       return `<div class="eq-card rar"${rarStyle(card)}><b>${esc(e.label ?? card?.name ?? 'Item')}</b>${card ? abilitiesHTML(card, mine ? { item: e, i, status } : null, holderOf(pl)) : ''}` +
         `${e.from ? `<small class="eq-from">From ${esc(e.from)}</small>` : ''}</div>`;
-    }).join('')}${cosor ? `<div class="eq-card"><b>Blessed Cosor</b>${abilitiesHTML(COSOR_CARD, mine ? { item: { spent: [] }, i: 'cosor', status } : null)}<small class="eq-from">The Strigoi’s bane: sharpened and blessed</small></div>` : ''}</div>` + (mine ? discardHTML(pl) : '') + (mine ? '' : `<p class="inv-empty" style="padding:8px 4px">${inv.player === s.cur ? 'Equipment can be used during your turn: roll first if a skill needs dice.' : 'Only usable on this investigator’s own turn.'}</p>`) + handOverHTML(pl, 'equipment');
+    }).join('')}${cosor ? `<div class="eq-card"><b>Blessed Cosor</b>${abilitiesHTML(COSOR_CARD, mine ? { item: { spent: [] }, i: 'cosor', status } : null)}<small class="eq-from">The Strigoi’s bane: sharpened and blessed</small></div>` : ''}</div>` + (mine ? discardHTML(pl) : '') + (mine ? '' : `<p class="inv-empty" style="padding:8px 4px">${inv.player === s.cur ? 'Equipment can be used during your turn: roll first if a skill needs dice.' : 'Only usable on this investigator’s own turn.'}</p>`) + towHTML(pl) + handOverHTML(pl, 'equipment');
   }
   wireHandOver(body);
   body.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => {
@@ -1204,8 +1244,8 @@ function renderUseSheet(body, pl, items) {
   const reqOk = useUI.dice.length === a.dice && checkRequirement(req, values, { targetDie: mon ? actionRoll(mon) : null });
   const targeted = fx.target === 'monster' || fx.target === 'ally' || fx.target === 'either' || !!fx.door;
   // A target's id and what the rules expect for it.
-  const tid = (t) => t.monster ?? t.swarm ?? t.seat ?? t.edge;
-  const tpay = (t) => (t.monster ? { monster: t.monster } : t.swarm ? { swarm: t.swarm } : t.edge ? { edge: t.edge } : { seat: t.seat });
+  const tid = (t) => t.monster ?? t.swarm ?? (t.bramble !== undefined ? `b${t.bramble}` : undefined) ?? t.seat ?? t.edge;
+  const tpay = (t) => (t.monster ? { monster: t.monster } : t.swarm ? { swarm: t.swarm } : t.bramble !== undefined ? { bramble: t.bramble } : t.edge ? { edge: t.edge } : { seat: t.seat });
   const dieChip = (d, on, attr) => `<button type="button" class="use-die${on ? ' on' : ''}" ${attr}="${d.n}">${d.v}<small>${d.kind === 'white' ? 'white' : ''}</small></button>`;
   body.innerHTML = `<div class="use-sheet">
     <button type="button" class="screen-back use-back">‹ Skills</button>
@@ -1217,7 +1257,7 @@ function renderUseSheet(body, pl, items) {
     ${fx.raise ? `<p class="use-label">Raise ${fx.raise === 1 ? 'one other die' : `${fx.raise} other dice`} to ${fx.to}</p>
       <div class="use-dice">${free.filter((d) => !useUI.dice.includes(d.n)).map((d) => dieChip(d, useUI.raise.includes(d.n), 'data-raise')).join('')}</div>` : ''}
     ${targeted ? `<p class="use-label">${fx.door ? 'Door' : 'Target'}</p>
-      <div class="use-targets">${targets.map((t) => `<button type="button" class="${(useUI.target ? tid(t) === (useUI.target.monster ?? useUI.target.swarm ?? useUI.target.seat ?? useUI.target.edge) : t === targets[0]) ? 'on' : ''}" data-target='${JSON.stringify(tpay(t))}'>${esc(t.name)}</button>`).join('') || `<span class="inv-empty">${fx.door ? (fx.door === 'breach' ? 'No door next to you to breach.' : 'No door next to you to shut.') : fx.target === 'monster' ? `No monster in ${RANGE_LABEL[a.range]} range.` : 'No one in range.'}</span>`}</div>` : ''}
+      <div class="use-targets">${targets.map((t) => `<button type="button" class="${(useUI.target ? tid(t) === (useUI.target.monster ?? useUI.target.swarm ?? (useUI.target.bramble !== undefined ? `b${useUI.target.bramble}` : undefined) ?? useUI.target.seat ?? useUI.target.edge) : t === targets[0]) ? 'on' : ''}" data-target='${JSON.stringify(tpay(t))}'>${esc(t.name)}</button>`).join('') || `<span class="inv-empty">${fx.door ? (fx.door === 'breach' ? 'No door next to you to breach.' : 'No door next to you to shut.') : fx.target === 'monster' ? `No monster in ${RANGE_LABEL[a.range]} range.` : 'No one in range.'}</span>`}</div>` : ''}
     ${fx.breakCurse && mon ? `<p class="use-label">Break which ability?</p>
       <div class="use-targets">${curseOptions(mon, MONSTER_BY_ID[mon.kind]).map((n, j) => `<button type="button" class="${(useUI.curse ?? curseOptions(mon, MONSTER_BY_ID[mon.kind])[0]) === n ? 'on' : ''}" data-curse="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
     ${fx.manual ? '<p class="use-label">✋ Paid for and logged here; resolve its effect at the table.</p>' : ''}
@@ -1354,6 +1394,10 @@ export function renderEventChoice() {
   $('#evKind').textContent = `${EVENT_CATEGORIES[card.category]?.label ?? 'Event'} · ${pl.name} chooses`;
   $('#evTitle').textContent = card.name;
   $('#evText').textContent = play.midnight() && card.afterMidnight ? `After midnight: ${card.afterMidnight}` : card.text;
+  // A survivor: who they are, and what the finder's Sleuthing read of them (game/rescue.js).
+  const sv = (st.rescues ?? []).findLast((r) => r.status === 'met');
+  $('#evText').style.whiteSpace = 'pre-line';
+  if (sv) $('#evText').textContent += `\n\n${sv.name}: ${sv.known ? readText(sv) : 'you can’t tell much about them (Sleuthing B reads more).'}`;
   const opts = choicesFor(pe.id, st, pl) ?? [];
   const host = $('#evActions');
   host.innerHTML = opts.map((o) => `<button type="button" data-ev="${o.value}" ${o.ok ? '' : 'disabled title="You can’t pay for this"'}>${esc(o.label)}</button>`).join('');

@@ -1,6 +1,7 @@
 // Headless tests for the game rules: they run in plain Node, with no browser
 // or three.js, the way a multiplayer server would run them.
 //   npm test
+import { choicesFor } from '../src/game/eventPlay.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GridState } from '../src/core/state.js';
@@ -170,6 +171,7 @@ test('multiplayer shape: a host and two phones stay in sync; seats are enforced'
   for (let guard = 0; guard < 50 && st().phase !== 'idle'; guard++) {
     if (st().phase === 'choosing') phoneA.dispatch({ type: 'choose', cell: st().options[0].i });
     else if (st().phase === 'slotting') phoneA.dispatch({ type: 'end' });
+    else if (st().phase === 'eventing') phoneA.dispatch({ type: 'event', choice: choicesFor(st().pendingEvent.id, st(), st().players[0]).find((o) => o.ok).value });
     else if (st().phase === 'revealing') phoneA.dispatch({ type: 'reveal', card: st().mystery.deck.findIndex((c, k) => !st().mystery.flipped.includes(k)) });
     else phoneA.dispatch({ type: 'investigate', yes: true });
   }

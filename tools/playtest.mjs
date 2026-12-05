@@ -111,7 +111,7 @@ function play(monster, players, seed) {
   const { grid } = gridFromMap(seeds ? mapWithLayout(MAP, seeds[seed % seeds.length]) : MAP);
   const board = createBoard(grid);
   // Follow streets off: the bot's walking distances don't know the road's lanes.
-  const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster, stats: process.env.STATS !== '0', luck: process.env.LUCK !== '0', ...(process.env.PLAY_DECK !== undefined ? { playDeck: Number(process.env.PLAY_DECK) } : {}) }, characters: process.env.SURVIVORS ? survivorTeam(seed) : SEATED });
+  const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster, stats: process.env.STATS !== '0', luck: process.env.LUCK !== '0', ...(process.env.PLAY_DECK !== undefined ? { playDeck: Number(process.env.PLAY_DECK) } : {}), ...(process.env.EVENT_DECK !== undefined ? { eventDeck: Number(process.env.EVENT_DECK) } : {}) }, characters: process.env.SURVIVORS ? survivorTeam(seed) : SEATED });
   if (process.env.SIGHT === '0') state.markerSight = false;   // every marker known (as before hidden markers)
   const bot = makeBot(board, { expert: EXPERT, trace: TRACE });
   state.fullLog = [];
@@ -157,7 +157,7 @@ function play(monster, players, seed) {
   if (TRACE) console.log(state.fullLog.join('\n') + `\n=== END ${state.won ? 'win' : state.phase === 'over' ? 'loss' : 'undecided'} players=${state.players.length} round=${state.round} lair=${state.mystery?.spawnCell}`);
   const won = !!state.won;
   // EVENTS_OUT=file: one line a game, the Event cards drawn (for weighing them: bot.js EVENT_RISK).
-  if (process.env.EVENTS_OUT) appendFileSync(process.env.EVENTS_OUT, JSON.stringify({ monster, won: won || state.players.some((p) => p.escaped), rounds: state.round, events: state.decks?.eventDiscard ?? [] }) + '\n');
+  if (process.env.EVENTS_OUT) appendFileSync(process.env.EVENTS_OUT, JSON.stringify({ monster, won: won || state.players.some((p) => p.escaped), rounds: state.round, events: state.decks?.eventDiscard ?? [], rescues: (state.rescues ?? []).map((r) => r.status), tally: state.survivors ?? null }) + '\n');
   const escaped = state.players.filter((p) => p.escaped).length;
   // Damage that got through, by skill ("Hunting Rifle: Sniper Shots"), from the log.
   const skillDmg = {}, skillUses = {};

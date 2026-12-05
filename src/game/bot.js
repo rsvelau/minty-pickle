@@ -16,6 +16,7 @@
 //   const action = bot.act(state);   // the next action for whoever must act (or null: end the turn)
 // It only reads the state it's given (the players' view is enough: it never
 // needs the hidden monster).
+import { canStash, safeGoals } from './rescue.js';
 import { isWeakTo } from './rakshasa.js';
 import { parseEdgeKey } from '../core/state.js';
 import { unlockedFn, roadSides, DIRS } from './rules.js';
@@ -29,7 +30,7 @@ import { RANGE, cellRange, DEATHS_DOOR } from './cards/injuries.js';
 import { sixToSpend, RITUAL_MIN, memorialCells, wayOutOpen, graveOpen } from './objectives/verbs.js';
 import { matchesEvidence } from './mystery.js';
 import { toughnessOf, targetsFor, discardOptions, scaledFx, backfireOn, reqFor } from './equipmentPlay.js';
-import { characterOf, luckLeft } from './stats.js';
+import { characterOf, luckLeft, gradeIn } from './stats.js';
 import { bestStats } from './cards/characters.js';
 import { markerKnown, sightOn } from './sight.js';
 import { wouldHit, inTrap, previewRoute } from './monsterTurn.js';
@@ -279,6 +280,19 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     far.forEach((d, i) => { if (d >= bestD - 1 && d > 0 && g.cells[i].walkable) out.push(i); });
     return out.length ? out : null;
   }
+  // Escorting (designer, 2026-12-04): a survivor in tow and the van within ESCORT_MAX walking spaces. The expert
+  // goes straight there and doesn't search on the way (an Attack Obol's hit would kill them); farther off, it carries
+  // on as usual and takes them along if the night allows.
+  const ESCORT_MAX = 20;
+  // (Any safe place counts: the van, a Police Cruiser, a Safe House, the church... rescue.js safeGoals.) Returns the
+  // goal cells, or null.
+  function escorting(pl) {
+    if (!(state.rescues ?? []).some((r) => r.status === 'following' && r.seat === pl.seat)) return null;
+    const near = safeGoals(state, board).map((c) => ({ c, d: distTo(c)[pl.pos] })).filter((x) => x.d >= 0 && x.d <= ESCORT_MAX);
+    if (!near.length) return null;
+    const best = Math.min(...near.map((x) => x.d));
+    return near.filter((x) => x.d === best).map((x) => x.c);
+  }
   function goals(pl) {
     fighting = false;
     const sg = shamblerGoals(pl);
@@ -286,6 +300,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     // At Death's Door with the monster's blow coming: get out of its way first.
     const safe = safeSpots(pl);
     if (safe.length) return safe;
+    // A survivor in tow (rescue.js): take them to the van, if it isn't too far.
+    const esc = escorting(pl);
+    if (esc) return esc;
     // A trap of the team's on the monster's way (expert): stand where it will spring.
     const tp = trapGround(pl);
     if (tp) return tp;
@@ -514,7 +531,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         }
         return { type: 'roll', seat: state.cur };
       }
-      case 'asking': return { type: 'investigate', yes: state.ask?.anchor ? !!sixToSpend(state, state.ask.ritual ? RITUAL_MIN : 6) : true, seat: state.cur };
+      case 'asking': return { type: 'investigate', yes: state.ask?.anchor ? !!sixToSpend(state, state.ask.ritual ? RITUAL_MIN : 6) : !(expert && escorting(pl)), seat: state.cur };
       case 'revealing': {
         const m = state.mystery;
         // (Face-down cards are blank in the players' view: any one not turned over yet.)
@@ -536,7 +553,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const pe = state.pendingEvent;
         const opts = pe ? choicesFor(pe.id, state, pl) : null;
         // (A Hiding Spot is kept for later; a passage or mirror's far end: the first space offered.)
-        const pick = opts?.find((o) => o.ok && o.value !== 'hide') ?? opts?.find((o) => o.ok);
+        const want = expert && pe ? judgeEvent(pe.id, pl) : null;
+        const pick = (want && opts?.find((o) => o.ok && o.value === want)) ?? opts?.find((o) => o.ok && o.value !== 'hide') ?? opts?.find((o) => o.ok);
         return { type: 'event', choice: pick?.value, ...(pick?.pick ? { cell: pick.pick[0] } : {}), seat: state.cur };
       }
       // The truck's turn (travel.js): the bot parks it straight away.
@@ -545,7 +563,12 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       case 'choosing': {
         // Skills first: anything ready that hurts a monster, or heals me.
         const injured = Object.values(pl.injuries ?? {}).some((v) => v > 0);
+        // A survivor in tow on a Hiding Spot: hide them there (safe).
+        if (canStash(state, pl)) return { type: 'stashSurvivor', seat: state.cur };
         const ready = skillStatus(state, board, pl).filter((e) => e.status === 'now' && e.action && !e.manual);
+        // Survivor skills, when they can be used at all (skills.js offers them only then): Signal, Call, Strap In.
+        const helps = ready.find((e) => { const fx = (e.a ?? e.card.abilities[e.ability]).fx ?? {}; return fx.signal || fx.call || fx.strap; });
+        if (helps) return helps.action;
         // On a Care Package: take what can hurt the monster first, then a couple more (leave the rest).
         const crate = (state.crates ?? []).find((c) => c.cell === pl.pos);
         const ck = `${pl.seat}:${crate?.cell}`;
@@ -721,6 +744,49 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (free.length && !state.noMove && state.slots.length < state.maxSlots && !night && need > 0) return { type: 'slot', die: free[0].n, to: 'move', seat: state.cur };
         return null;
       }
+      default: return null;
+    }
+  }
+  // --- Event cards (expert; 2026-12-04) ------------------------------------------------------
+  // Judge an optional card or a choice the way a careful player would, instead of always taking it: what the card
+  // gives (Evidence still needed? clock time to spare? injuries to heal?) against what it costs. Returns the
+  // choice's value, or null for the default.
+  function judgeEvent(id, pl) {
+    const m = state.mystery;
+    const hidden = m ? m.deck.length - m.flipped.length : 0;
+    const need = !!m && !m.identified && !m.revealed && hidden > 0;            // Evidence still worth finding
+    const late = state.round + (state.clockShift ?? 0) > state.config.turnsToMidnight;
+    const left = state.config.turnsToMidnight - (state.round + (state.clockShift ?? 0));   // rounds before midnight
+    const inj = pl.injuries ?? {};
+    const safe = (t) => (inj[t] ?? 0) < DEATHS_DOOR - 1;                       // one more hit won't put me at Death's Door
+    const near = (r) => state.monsters.some((mo) => cellRange(g, pl.pos, mo.pos) <= r);
+    const use = (yes) => (yes ? 'use' : 'skip');
+    // Faith B+ makes the Priest and the Possessed Neighbour free (eventPlay.js blessed); else the hit must be safe to take.
+    const medicOrSafe = (stat, t) => ['B', 'A', 'S', 'SS'].includes(gradeIn(state, pl, stat)) || (t && safe(t));
+    switch (id) {
+      case 'message-cypher': return late ? null : use(need && left >= 5);
+      case 'chalk-scrawled-narrative': return late ? 'use' : use(need && hidden >= 2 && left <= 2);
+      case 'tarot-cards': return use(need && !late);
+      case 'spirit-board': return use(need && safe('S'));
+      case 'ominous-vhs': return use(!late && safe('M'));
+      case 'haunted-portrait': return use((inj.P ?? 0) + (inj.M ?? 0) + (inj.S ?? 0) >= 2);
+      case 'wooden-boards': return late ? use(near(5)) : use(left >= 3);
+      case 'roof-collapse': return 'stay';
+      case 'bumped-shelf': return late ? (near(6) ? 'hide' : 'leave') : (['P', 'M', 'S'].every(safe) ? 'leave' : 'hide');
+      case 'injured-survivor': return 'live';
+      case 'huddled-survivors': return pl.white >= 2 && pl.inventory.equipment.filter((e) => EQUIPMENT_BY_ID[e.id]?.abilities.some((a) => a.fx?.dmg !== undefined)).length >= 2 ? 'live' : 'die';
+      case 'insane-survivor': return safe('P') ? 'live' : 'die';
+      case 'trapped-survivor': return near(8) ? 'die' : 'live';
+      case 'shaken-nurse': return state.players.some((p) => !p.dead && cellRange(g, pl.pos, p.pos) <= 3 && ['P', 'M', 'S'].some((t) => (p.injuries?.[t] ?? 0) > 0)) ? 'live' : 'die';
+      // Second round (2026-12-04). The Deputy and the Twins cost a white die (eventPlay.js payWhite).
+      case 'lost-child': return 'live';
+      case 'wounded-deputy': case 'frightened-twins': return 'live';
+      case 'drunk-groundskeeper': case 'elderly-couple': case 'barricaded-shopkeeper': case 'doctor-on-call': case 'sleepwalker': return 'live';
+      case 'priest-at-the-altar': return medicOrSafe('faith', 'S') ? 'live' : 'die';
+      case 'ranting-prophet': return need && safe('M') ? 'live' : 'die';
+      case 'night-shift-mechanic': return near(8) ? 'die' : 'live';
+      case 'possessed-neighbour': return medicOrSafe('faith', null) || pl.inventory.equipment.some((e) => EQUIPMENT_BY_ID[e.id]?.abilities.some((a) => a.kind === 'holy')) ? 'live' : (inj.S ?? 0) === 0 ? 'hits' : 'die';
+      case 'escaped-inmate': return pl.inventory.equipment.filter((e) => EQUIPMENT_BY_ID[e.id]?.abilities.some((a) => a.fx?.dmg !== undefined)).length >= 2 ? 'live' : 'die';
       default: return null;
     }
   }

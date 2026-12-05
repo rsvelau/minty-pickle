@@ -1868,6 +1868,13 @@ body:has(#roundSummary:not([hidden])) .found-toast { bottom: calc(env(safe-area-
 .cv-obols { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 2px; vertical-align: middle; }
 .cv-any { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px dashed #6a5a46; color: #6a5a46; font-size: 11px; }
 .cv-legend { margin-top: 14px; }
+.cv-bulk { display: flex; align-items: center; gap: 8px; margin-top: 10px; font: 13px var(--type); }
+.cv-bulk span { flex: 1; color: var(--muted); }
+.cv-bulk button { padding: 4px 10px; font-size: 13px; }
+.cv-cell { display: flex; flex-direction: column; gap: 4px; }
+.cv-on { display: flex; align-items: center; justify-content: center; gap: 4px; font: 12px var(--type); color: var(--muted); cursor: pointer; }
+.cv-on input { accent-color: #58e0a0; }
+.screen-card .cv-grid .card-tile.off { opacity: 0.4; filter: grayscale(0.8); }
 .cv-rar { display: inline-block; width: 12px; height: 12px; margin: 0 4px 0 8px; border-radius: 3px; vertical-align: -1px; background: #2a2a2a; outline: 2px solid var(--rarity); }
 /* (The screen's own button style would make the tiles dark.) */
 .screen-card .cv-grid .card-tile { min-height: 0; padding: 10px 8px 8px; border-radius: 12px; background: var(--paper); color: var(--ink);

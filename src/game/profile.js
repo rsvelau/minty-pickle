@@ -11,6 +11,7 @@
 //     settled: [game ids] }         the last games settled (a save of one loaded again doesn't count twice)
 //
 // Pure data; the app keeps profiles on the device (core/storage.js profiles, play/profileStore.js).
+import { rescuedCharacters } from './rescue.js';
 import { newRoster, readRoster, settleGame, rewardSurvivor, reviveWithQuirk, layToRest, revivalCost, findInRoster, addToRoster, retire, DEMORALIZED_GAMES, REVIVED_MAX_TIER } from './roster.js';
 
 export const PROFILE_VERSION = 1;
@@ -101,6 +102,8 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
   const record = {
     game: id, outcome, monster, stars,
     survivor: state.won ? rewardSurvivor(profile.roster, stars, seed) : null,
+    // The survivors the team brought to the van (rescue.js), a win only: they come after the hunt's survivor.
+    rescued: rescuedCharacters(state, stars).filter((c) => !findInRoster(profile.roster, c.id)),
     fallen, earned: { carried, bonus },
   };
   profile.pending = record;
@@ -147,13 +150,15 @@ export function leaveOnlineGame(profile, ids) {
 // them go. Returns { ok, error? }.
 export function takeSurvivor(profile, { retireId = null, decline = false } = {}) {
   const p = profile.pending;
+  if (!p?.survivor && p?.rescued?.length) p.survivor = p.rescued.shift();
   if (!p?.survivor) return { ok: false, error: 'no survivor waiting' };
   if (!decline) {
     if (retireId) retire(profile.roster, retireId);
     const r = addToRoster(profile.roster, p.survivor);
     if (!r.ok) return r;
   }
-  p.survivor = null;
+  // Next: a survivor the team rescued, if any are waiting.
+  p.survivor = p.rescued?.shift() ?? null;
   tidyPending(profile);
   return { ok: true };
 }
@@ -181,5 +186,6 @@ export function decideFallen(profile, id, reviveThem, r = Math.random) {
 // Survivor joined and the fallen settled: all done. (The survivor comes first, then the fallen.)
 function tidyPending(profile) {
   const p = profile.pending;
+  if (p && !p.survivor && p.rescued?.length) p.survivor = p.rescued.shift();
   if (p && !p.survivor && !p.fallen.length) profile.pending = null;
 }

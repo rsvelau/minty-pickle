@@ -21,7 +21,7 @@
 // 💥 [P]/[M]/[S] damage on a card is one die of that type, defended as usual.
 // The travel cards (Hidden Passage, Peculiar Mirror, Decrepit Truck, Hiding
 // Spot) are played in travel.js.
-import { EVENT_BY_ID } from './cards/events.js';
+import { EVENT_BY_ID, EVENT_CARDS } from './cards/events.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { applyDamage, alive, killPlayer } from './combat.js';
@@ -30,6 +30,10 @@ import { exhaust } from './monsterTurn.js';
 import { cellRange } from './cards/injuries.js';
 import { blockDoor } from './doors.js';
 import { farEndCells, placeLink, placeHidingSpot, hide, placeTruck } from './travel.js';
+import { rescue, abandon, meetSurvivor, shelter, makeSafeHouse, parkCruiser, airlift, saveLeft, leftBehind, leftNear, inTow } from './rescue.js';
+import { gradeIn } from './stats.js';
+import { gradeValue } from './cards/characters.js';
+import { ruleOutSuspects } from './mystery.js';
 
 export const PORTRAIT_CURSE = 'portrait-curse'; // shuffled in by Haunted Portrait
 
@@ -37,10 +41,42 @@ export const PORTRAIT_CURSE = 'portrait-curse'; // shuffled in by Haunted Portra
 const CHOICES = {
   'roof-collapse': [['pass', 'Take 💥 [P] to get through it this turn'], ['stay', 'Stay on this side']],
   'bumped-shelf': [['hide', 'Hide (Advance ⏳)'], ['leave', 'Try to leave (flip 🪙: tails, attacked)']],
-  'injured-survivor': [['live', 'Live: pay 3 ◉ Obols to expose 2 ❓'], ['die', 'Die: do nothing']],
-  'huddled-survivors': [['live', 'Live: discard a weapon and a white die, investigate twice'], ['die', 'Die: do nothing']],
-  'insane-survivor': [['live', 'Live: take 💥 [P] and reveal an Evidence card'], ['die', 'Die: do nothing']],
+  'injured-survivor': [['live', 'Live: pay 3 ◉ Obols, expose 2 ❓; they follow you'], ['die', 'Die: leave them']],
+  'huddled-survivors': [['live', 'Live: give a weapon and a white die, investigate twice; they follow you'], ['die', 'Die: leave them']],
+  'insane-survivor': [['live', 'Live: take 💥 [P], reveal an Evidence card; they follow you'], ['die', 'Die: leave them']],
+  'trapped-survivor': [['live', 'Live: end your turn, take an Equipment card; they follow you'], ['die', 'Die: leave them']],
+  'shaken-nurse': [['live', 'Live: give her 2 ◉ Obols; everyone within 3 heals 1 tier; she follows you'], ['die', 'Die: leave her']],
+  // Second round (designer, 2026-12-04).
+  'lost-child': [['live', 'Live: end your movement, expose 2 ❓; they follow you (no investigating)'], ['die', 'Die: leave them']],
+  'wounded-deputy': [['live', 'Live: give up a white die, take his sidearm; he follows you'], ['die', 'Die: leave him']],
+  'drunk-groundskeeper': [['live', 'Live: pay 1 ◉ Obol, take his key; he stumbles after you (−1 movement)'], ['die', 'Die: leave him']],
+  'priest-at-the-altar': [['live', 'Live: take 💥 [S], draw a Holy card; he follows you'], ['die', 'Die: leave him']],
+  'ranting-prophet': [['live', 'Live: take 💥 [M], rule out 2 suspects; he follows you'], ['die', 'Die: leave him']],
+  'elderly-couple': [['live', 'Live: pay 3 ◉ Obols, take 2 Equipment cards; they follow you (two survivors)'], ['die', 'Die: leave them (two Dies)']],
+  'night-shift-mechanic': [['live', 'Live: end your turn; a Decrepit Truck appears; he follows you'], ['die', 'Die: leave him']],
+  'barricaded-shopkeeper': [['live', 'Live: pay 2 ◉ Obols; his building becomes a Safe House, and he stays in it'], ['die', 'Die: leave him']],
+  'doctor-on-call': [['live', 'Live: pay 2 ◉ Obols; she heals someone within 3 and follows you'], ['die', 'Die: leave her']],
+  'possessed-neighbour': [['live', 'Live: discard a Holy card, reveal an Evidence card; he follows you'], ['hits', 'Live: take 💥 [S] twice, reveal an Evidence card; he follows you'], ['die', 'Die: leave him']],
+  'frightened-twins': [['live', 'Live: give up a white die; a Hidden Passage opens; they follow you (two survivors)'], ['die', 'Die: leave them (two Dies)']],
+  'sleepwalker': [['live', 'Live: let him walk to the van on his own'], ['die', 'Die: leave him']],
+  'escaped-inmate': [['live', 'Live: give him a Weapon; he follows you and fights'], ['die', 'Die: leave him']],
 };
+// Stats that make a survivor cheaper (designer, 2026-12-04: docs/SURVIVOR_CARDS.md E2, E3).
+const atLeast = (state, pl, stat, min) => gradeValue(gradeIn(state, pl, stat)) >= gradeValue(min);
+export const medic = (state, pl) => atLeast(state, pl, 'alchemy', 'B');     // Injured: 2 Obols; Insane: the 💥 rolled −2
+export const blessed = (state, pl) => atLeast(state, pl, 'faith', 'B');     // the Priest and the Possessed Neighbour: free
+const isHoly = (id) => EQUIPMENT_BY_ID[id]?.abilities.some((a) => a.kind === 'holy');
+const reaches = (id) => EQUIPMENT_BY_ID[id]?.abilities.some((a) => a.range === 'mid' || a.range === 'long');
+const injuredCost = (state, pl) => (medic(state, pl) ? 2 : 3);
+// The labels a stat changes.
+function choiceLabel(id, value, label, state, pl) {
+  if (id === 'injured-survivor' && value === 'live' && medic(state, pl)) return 'Live: pay 2 ◉ Obols (Alchemy), expose 2 ❓; they follow you';
+  if (id === 'insane-survivor' && value === 'live' && medic(state, pl)) return 'Live: take 💥 [P] rolled −2 (Alchemy), reveal an Evidence card; they follow you';
+  if (id === 'priest-at-the-altar' && value === 'live' && blessed(state, pl)) return 'Live: free (Faith), draw a Holy card; he follows you';
+  if (id === 'possessed-neighbour' && value === 'live' && blessed(state, pl)) return 'Live: free (Faith), reveal an Evidence card; he follows you';
+  return label;
+}
+export const SURVIVOR_CARDS = new Set(EVENT_CARDS.filter((c) => c.survivor).map((c) => c.id));
 // Optional cards: use it or not.
 const OPTIONAL = new Set(['enigmatic-hourglass', 'spirit-board', 'ominous-vhs', 'tarot-cards', 'haunted-portrait',
   'chalk-scrawled-narrative', 'message-cypher', 'wooden-boards']);
@@ -75,15 +111,32 @@ export function choicesFor(id, state, pl) {
   const late = pastMidnight(state);
   if (late && AFTER_CHOICES[id]) return AFTER_CHOICES[id].map(([value, label]) => ({ value, label, ok: true }));
   if (late && id === 'message-cypher') return [{ value: 'use', label: 'Spend two rolled dice: trigger a weakness', ok: freeDice(state).length >= 2 && state.monsters.length > 0 }, { value: 'skip', label: 'Leave it', ok: true }];
+  // Volunteer Firefighters: which survivor left behind they carry to the van.
+  if (id === 'volunteer-firefighters' && state.pendingEvent?.cells) return [{ value: 'carry', label: 'Choose who they carry to the van (a survivor left behind)', ok: true, pick: state.pendingEvent.cells }];
   if (CHOICES[id]) {
-    return CHOICES[id].map(([value, label]) => ({ value, label, ok: choiceAllowed(id, value, state, pl) }));
+    return CHOICES[id].filter(([value]) => !(value === 'hits' && blessed(state, pl)))
+      .map(([value, label]) => ({ value, label: choiceLabel(id, value, label, state, pl), ok: choiceAllowed(id, value, state, pl) }));
   }
   if (OPTIONAL.has(id)) return [{ value: 'use', label: 'Use it', ok: true }, { value: 'skip', label: 'Leave it', ok: true }];
   return null;
 }
 function choiceAllowed(id, value, state, pl) {
-  if (id === 'injured-survivor' && value === 'live') return pl.inventory.obolcraft.length >= 3;
+  if (value === 'die') return true;
+  const obols = pl.inventory.obolcraft.length;
+  const deck = state.decks?.equipment?.length ?? 0;
+  switch (id) {
+    case 'injured-survivor': return obols >= injuredCost(state, pl);
+    case 'wounded-deputy': case 'frightened-twins': return hasWhite(pl);
+    case 'drunk-groundskeeper': return obols >= 1;
+    case 'elderly-couple': return obols >= 3;
+    case 'barricaded-shopkeeper': case 'doctor-on-call': return obols >= 2;
+    case 'possessed-neighbour': return value === 'hits' || blessed(state, pl) || pl.inventory.equipment.some((e) => isHoly(e.id));
+    case 'escaped-inmate': return pl.inventory.equipment.some((e) => isWeapon(e.id));
+    default:
+  }
   if (id === 'huddled-survivors' && value === 'live') return pl.white > 0 && pl.inventory.equipment.some((e) => isWeapon(e.id));
+  if (id === 'shaken-nurse' && value === 'live') return pl.inventory.obolcraft.length >= 2;
+  if (id === 'trapped-survivor' && value === 'live') return (state.decks?.equipment?.length ?? 0) > 0;
   return true;
 }
 const isWeapon = (id) => EQUIPMENT_BY_ID[id]?.abilities.some((a) => a.fx?.dmg !== undefined);
@@ -122,6 +175,16 @@ export function resolveEvent(state, board, id, cell, ctx, events) {
   }
   if (id === 'decrepit-truck') { placeTruck(state, board, pl, ctx, events); return; }
   if (id === 'hiding-spot') placeHidingSpot(state, board, cell, ctx, events);
+  // Volunteer Firefighters: the drawer picks one of the survivors left behind (none: nothing; one: no need to ask).
+  if (id === 'volunteer-firefighters') {
+    const left = leftBehind(state);
+    if (!left.length) { ctx.log(state, `${card.name}: no one has been left behind for them to carry.`); return; }
+    if (left.length === 1) { saveLeft(state, left[0], `The volunteer firefighters carry ${left[0].name} to the van`, ctx, events); return; }
+    state.pendingEvent = { id, seat: state.cur, cell, cells: [...new Set(left.map((r) => r.cell))] };
+    return;
+  }
+  // A survivor: met (and read by the finder's Sleuthing) before the choice (rescue.js).
+  if (SURVIVOR_CARDS.has(id)) meetSurvivor(state, pl, id, cell, ctx, events, ctx.sleuthing?.(state, pl));
   if (choicesFor(id, state, pl)) {
     state.pendingEvent = { id, seat: state.cur, cell };
     return;
@@ -153,12 +216,9 @@ function runEvent(state, board, id, choice, cell, ctx, events, action = {}) {
   const pl = ctx.curPlayer(state);
   const card = EVENT_BY_ID[id];
   const src = card.name;
-  const tally = (s) => {
-    state.survivors ??= { live: 0, die: 0 };
-    state.survivors[s]++;
-    ctx.log(state, `${pl.name} chooses ${s === 'live' ? 'Live' : 'Die'}: the survivor ${s === 'live' ? 'lives' : 'dies'}. (Team: ${state.survivors.live} lived, ${state.survivors.die} died.)`);
-    events.push({ type: 'survivor', outcome: s, tally: { ...state.survivors } });
-  };
+  // Survivors (rescue.js): Die leaves them behind (a Die now); Live pays the cost, gives the benefit, and they follow.
+  const follow = () => rescue(state, board, pl, id, cell, ctx, events, ctx.unlocked?.(state, board));
+  if (SURVIVOR_CARDS.has(id) && choice === 'die') { abandon(state, id, cell, ctx, events); return; }
   if (choice === 'skip') { ctx.log(state, `${pl.name} leaves the ${src} alone.`); return; }
   if (choice === 'place') { placeLink(state, board, id, cell, action.cell, ctx, events); return; }
   if (id === 'hiding-spot') {
@@ -167,6 +227,13 @@ function runEvent(state, board, id, choice, cell, ctx, events, action = {}) {
     return;
   }
   if (pastMidnight(state) && card.afterMidnight && afterMidnight(state, board, id, choice, cell, pl, ctx, events)) return;
+  if (choice === 'carry') {
+    const r = leftBehind(state).find((x) => x.cell === action.cell);
+    if (r) saveLeft(state, r, `The volunteer firefighters carry ${r.name} to the van`, ctx, events);
+    return;
+  }
+  // Survivors, second round: pay, get the benefit, then they follow (rescue.js SURVIVOR_SPEC: their twists in tow).
+  if (SURVIVOR_CARDS.has(id) && (choice === 'live' || choice === 'hits') && survivorLive(state, board, id, choice, cell, pl, ctx, events, follow, action)) return;
   switch (id) {
     case 'roof-collapse': {
       const k = nearestDoor(board, cell, state);
@@ -225,17 +292,16 @@ function runEvent(state, board, id, choice, cell, ctx, events, action = {}) {
       break;
     }
     case 'injured-survivor':
-      tally(choice);
       if (choice === 'live') {
-        const paid = pl.inventory.obolcraft.splice(0, 3);
-        ctx.log(state, `${pl.name} pays 3 Obols (${paid.map((o) => o.type).join(', ')}).`);
+        const paid = pl.inventory.obolcraft.splice(0, injuredCost(state, pl));
+        ctx.log(state, `${pl.name} pays ${paid.length} Obols (${paid.map((o) => o.type).join(', ')})${paid.length < 3 ? ': Alchemy patches them up for less' : ''}.`);
         const spots = exposeSpots(state, board, pl, 2, ctx);
         ctx.log(state, spots.length ? `Exposed: ${spots.map((s) => `${s.label} holds ${s.type ? `an ${s.type} Obol` : 'nothing'}`).join(', ')}.` : 'No spots left to expose.');
         events.push({ type: 'exposed', cells: spots.map((s) => s.cell) });
+        follow();
       }
       break;
     case 'huddled-survivors':
-      tally(choice);
       if (choice === 'live') {
         const k = Number.isInteger(action.item) && isWeapon(pl.inventory.equipment[action.item]?.id) ? action.item : pl.inventory.equipment.findIndex((e) => isWeapon(e.id));
         const [gone] = pl.inventory.equipment.splice(k, 1);
@@ -243,11 +309,12 @@ function runEvent(state, board, id, choice, cell, ctx, events, action = {}) {
         ctx.log(state, `${pl.name} gives up the ${EQUIPMENT_BY_ID[gone.id].name} and a white die, and investigates twice.`);
         ctx.investigateAgain(state, board, cell, events);
         ctx.investigateAgain(state, board, cell, events);
+        if (!pl.dead) follow();   // the benefit first, then they follow (designer, 2026-12-04)
       }
       break;
     case 'insane-survivor':
-      tally(choice);
-      if (choice === 'live') { hit(state, board, pl, 'P', ctx, events, src); ctx.revealEvidence(state, board, cell); }
+      // Calming them costs a Physical hit first; then they follow.
+      if (choice === 'live') { hit(state, board, pl, 'P', ctx, events, src, medic(state, pl) ? -2 : 0); ctx.revealEvidence(state, board, cell); if (!pl.dead) follow(); }
       break;
     case 'haunted-portrait': {
       pl.injuries = { P: 0, M: 0, S: 0 };
@@ -283,7 +350,8 @@ function runEvent(state, board, id, choice, cell, ctx, events, action = {}) {
       ctx.log(state, `${src}: for the rest of this turn the team negates Attack cards.`);
       break;
     case 'distant-screams':
-      for (const p of alive(state)) hit(state, board, p, 'M', ctx, events, src, -2);
+      // The −2 holds only while no survivor has Died (designer, 2026-12-04).
+      for (const p of alive(state)) hit(state, board, p, 'M', ctx, events, src, (state.survivors?.die ?? 0) > 0 ? 0 : -2);
       state.flags = { ...(state.flags ?? {}), avoidAttacks: state.round };
       ctx.log(state, `${src}: attacks are avoided for the rest of this turn.`);
       break;
@@ -292,6 +360,67 @@ function runEvent(state, board, id, choice, cell, ctx, events, action = {}) {
       ctx.log(state, `${src}: every door on the map is locked until ${pl.name}'s next turn. Touch any Key space to open every door for good.`);
       events.push({ type: 'doors' });
       break;
+    case 'trapped-survivor':
+      if (choice === 'live') {
+        const got = ctx.drawEquipment(state, pl, src);
+        ctx.log(state, `${pl.name} digs the survivor out${got ? `; they hand over a ${got.name}` : ''}. That's the turn.`);
+        state.steps = 0; state.endTurnNow = true;
+        follow();
+      }
+      break;
+    case 'shaken-nurse':
+      if (choice === 'live') {
+        pl.inventory.obolcraft.splice(0, 2);
+        const healed = [];
+        for (const p of alive(state)) {
+          if (cellRange(board.grid, pl.pos, p.pos) > 3) continue;
+          const worst = ['P', 'M', 'S'].filter((t) => (p.injuries?.[t] ?? 0) > 0).sort((a, b) => p.injuries[b] - p.injuries[a])[0];
+          if (worst) { p.injuries[worst]--; healed.push(p.name); }
+        }
+        ctx.log(state, `${pl.name} gives the nurse 2 Obols. ${healed.length ? `She patches up ${healed.join(', ')}.` : 'No one near needs patching up.'}`);
+        follow();
+      }
+      break;
+    case 'grateful-townsfolk': {
+      const n = Math.min(3, state.survivors?.live ?? 0);
+      const kinds = ['attack', 'event', 'equipment', 'evidence'];
+      for (let k = 0; k < n; k++) pl.inventory.obolcraft.push({ type: kinds[ctx.randInt(state, kinds.length)], at: src, turn: state.round });
+      ctx.log(state, n ? `${src}: the ${n === 1 ? 'survivor' : `${n} survivors`} you saved bring ${pl.name} ${n} Obol${n === 1 ? '' : 's'}.` : `${src}: no one you saved is out there to help.`);
+      break;
+    }
+    case 'survivors-guilt': {
+      const more = Math.min(3, state.survivors?.die ?? 0);
+      ctx.log(state, `${src}: ${pl.name} takes ${1 + more} Mental hit${more ? 's' : ''}${more ? ` (${more} for the dead)` : ''}.`);
+      for (let k = 0; k <= more && !pl.dead; k++) hit(state, board, pl, 'M', ctx, events, src);
+      break;
+    }
+    case 'survivors-testimony':
+      if ((state.survivors?.live ?? 0) > 0) { ctx.log(state, `${src}: a survivor tells what they saw.`); ctx.revealEvidence(state, board, cell); }
+      else ctx.log(state, `${src}: no survivor is left to tell what they saw.`);
+      break;
+    case 'safe-house': makeSafeHouse(state, board, cell, ctx, events); break;
+    case 'police-cruiser': parkCruiser(state, board, pl, ctx, events); break;
+    case 'rescue-helicopter': {
+      // Before midnight it's only a patrol.
+      const died = (state.survivors?.die ?? 0) > 0;
+      ctx.log(state, `${src}: too early, it's only a patrol${died ? ', and survivors have died: the questions take time' : ''}.`);
+      shiftClock(state, died ? 2 : 1, ctx);
+      break;
+    }
+    case 'guardian-angel':
+      state.guardianAngel = (state.guardianAngel ?? 0) + 1;
+      ctx.log(state, `${src}: the next hit that would kill a survivor in tow doesn't.`);
+      break;
+    case 'adrenaline': {
+      const esc = alive(state).filter((p) => inTow(state, p).length);
+      for (const p of esc) {
+        const v = 1 + ctx.randInt(state, 6);
+        (p.bonusDefense ??= []).push({ type: null, v, round: state.round });
+        ctx.log(state, `${src}: ${p.name} rolls a ${v} and adds it to their defense this round.`);
+      }
+      if (!esc.length) ctx.log(state, `${src}: no one is escorting a survivor.`);
+      break;
+    }
     case 'chalk-scrawled-narrative': {
       const m = state.mystery;
       if (m) for (let n = 0; n < m.deck.length; n++) if (!m.flipped.includes(n)) ctx.flipEvidence(state, board, n, cell, events);
@@ -308,6 +437,141 @@ function runEvent(state, board, id, choice, cell, ctx, events, action = {}) {
         events.push({ type: 'hazard', id, cell, by });
       }
   }
+}
+
+// The second round of Survivor cards (designer, 2026-12-04): the cost, the benefit, then they follow (or, the
+// Shopkeeper, stay). Returns true if handled.
+function survivorLive(state, board, id, choice, cell, pl, ctx, events, follow, action) {
+  const src = EVENT_BY_ID[id].name;
+  const pay = (n) => { const paid = pl.inventory.obolcraft.splice(0, n); ctx.log(state, `${pl.name} pays ${n} Obol${n === 1 ? '' : 's'} (${paid.map((o) => o.type).join(', ')}).`); };
+  const alive_ = () => !pl.dead && !pl.dying;
+  switch (id) {
+    case 'lost-child': {
+      state.steps = 0;
+      const spots = exposeSpots(state, board, pl, 2, ctx);
+      ctx.log(state, `${pl.name} stops for the child. ${spots.length ? `They point out: ${spots.map((s) => `${s.label} holds ${s.type ? `an ${s.type} Obol` : 'nothing'}`).join(', ')}.` : 'Nothing left to point out.'}`);
+      events.push({ type: 'exposed', cells: spots.map((s) => s.cell) });
+      follow();
+      return true;
+    }
+    case 'wounded-deputy': {
+      payWhite(state, pl, ctx, events, 'bandage the deputy');
+      const got = drawUntil(state, pl, reaches, ctx, src);
+      ctx.log(state, got ? `The deputy hands ${pl.name} his ${got.name}.` : 'The deputy has nothing left to hand over.');
+      follow();
+      return true;
+    }
+    case 'drunk-groundskeeper': {
+      pay(1);
+      const n = ctx.giveKey?.(state, board, pl);
+      ctx.log(state, n === null || n === undefined ? 'His key ring fits nothing still locked.' : `His key ring opens a building nearby (${n} door${n === 1 ? '' : 's'} unlocked for everyone).`);
+      follow();
+      return true;
+    }
+    case 'priest-at-the-altar': {
+      if (!blessed(state, pl)) hit(state, board, pl, 'S', ctx, events, src);
+      else ctx.log(state, `${pl.name}'s faith keeps the thing that clings to the priest at bay.`);
+      if (!alive_()) return true;
+      const got = drawUntil(state, pl, isHoly, ctx, src);
+      ctx.log(state, got ? `The priest blesses ${pl.name}: a ${got.name}.` : 'The priest has no blessing left to give.');
+      follow();
+      return true;
+    }
+    case 'ranting-prophet': {
+      hit(state, board, pl, 'M', ctx, events, src);
+      if (!alive_()) return true;
+      if (!ruleOutSuspects(state, 2, ctx, events, `${src}: his visions`).length) ctx.log(state, 'His visions tell the team nothing new.');
+      follow();
+      return true;
+    }
+    case 'elderly-couple': {
+      pay(3);
+      const got = [ctx.drawEquipment(state, pl, src), ctx.drawEquipment(state, pl, src)].filter(Boolean);
+      ctx.log(state, got.length ? `They pay ${pl.name} back: ${got.map((c) => c.name).join(' and ')}.` : 'They have nothing left to give.');
+      follow();
+      return true;
+    }
+    case 'night-shift-mechanic':
+      placeTruck(state, board, pl, ctx, events);
+      state.steps = 0; state.endTurnNow = true;
+      follow();
+      return true;
+    case 'barricaded-shopkeeper':
+      pay(2);
+      shelter(state, board, cell, ctx, events);
+      return true;
+    case 'doctor-on-call': {
+      pay(2);
+      const tiers = (p) => ['P', 'M', 'S'].reduce((a, t) => a + (p.injuries?.[t] ?? 0), 0);
+      const who = alive(state).filter((p) => cellRange(board.grid, pl.pos, p.pos) <= 3 && tiers(p) > 0).sort((a, b) => tiers(b) - tiers(a))[0];
+      if (who) { for (const t of ['P', 'M', 'S']) if ((who.injuries?.[t] ?? 0) > 0) who.injuries[t]--; ctx.log(state, `The doctor treats ${who.name}: 1 tier healed on every track.`); }
+      else ctx.log(state, 'No one near needs the doctor yet.');
+      follow();
+      return true;
+    }
+    case 'possessed-neighbour': {
+      if (blessed(state, pl)) ctx.log(state, `${pl.name}'s faith holds the thing inside him still.`);
+      else if (choice === 'hits') { hit(state, board, pl, 'S', ctx, events, src); if (alive_()) hit(state, board, pl, 'S', ctx, events, src); }
+      else {
+        const k = Number.isInteger(action.item) && isHoly(pl.inventory.equipment[action.item]?.id) ? action.item : pl.inventory.equipment.findIndex((e) => isHoly(e.id));
+        const [gone] = pl.inventory.equipment.splice(k, 1);
+        ctx.log(state, `${pl.name} gives up the ${EQUIPMENT_BY_ID[gone.id].name} to quiet it.`);
+      }
+      if (!alive_()) return true;
+      ctx.revealEvidence(state, board, cell);
+      follow();
+      return true;
+    }
+    case 'frightened-twins': {
+      payWhite(state, pl, ctx, events, 'coax the twins out');
+      // The shortcut: the farthest Investigation space within 10 not yet searched.
+      const far = farEndCells(state, board, 'hidden-passage', cell).filter((i) => !state.used.includes(i))
+        .sort((a, b) => cellRange(board.grid, cell, b) - cellRange(board.grid, cell, a))[0];
+      if (far !== undefined) placeLink(state, board, 'hidden-passage', cell, far, ctx, events);
+      else ctx.log(state, 'The shortcut they know leads nowhere useful.');
+      follow();
+      return true;
+    }
+    case 'sleepwalker':
+      follow();
+      return true;
+    case 'escaped-inmate': {
+      const k = Number.isInteger(action.item) && isWeapon(pl.inventory.equipment[action.item]?.id) ? action.item : pl.inventory.equipment.findIndex((e) => isWeapon(e.id));
+      const [gone] = pl.inventory.equipment.splice(k, 1);
+      ctx.log(state, `${pl.name} hands the inmate the ${EQUIPMENT_BY_ID[gone.id].name}.`);
+      follow();
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+// The Wounded Deputy and the Frightened Twins cost a white die, never a black one (designer, 2026-12-04): the
+// strongest white die committed to defense, or else one from the white reserve.
+export const hasWhite = (pl) => (pl.defense ?? []).some((d) => d.kind === 'white') || (pl.white ?? 0) > 0;
+function payWhite(state, pl, ctx, events, why) {
+  const whites = (pl.defense ?? []).map((d, k) => ({ d, k })).filter(({ d }) => d.kind === 'white');
+  if (whites.length) {
+    const { d, k } = whites.sort((a, b) => b.d.v - a.d.v)[0];
+    pl.defense.splice(k, 1);
+    ctx.log(state, `${pl.name} gives up a white defense die (${d.v}) to ${why}.`);
+    events.push({ type: 'exhausted', seat: pl.seat, dice: [{ ...d }], what: 'defense' });
+    return;
+  }
+  pl.white--;
+  ctx.log(state, `${pl.name} gives up a white die from the reserve to ${why} (${pl.white} left).`);
+}
+
+// Draw from the Equipment deck until a card that fits (the rest go back, shuffled). The card goes to `pl`.
+function drawUntil(state, pl, fits, ctx, from) {
+  const deck = state.decks?.equipment ?? [];
+  const k = deck.findLastIndex((cid) => fits(cid));   // (the top is last)
+  if (k < 0) return null;
+  const [cid] = deck.splice(k, 1);
+  for (let i = deck.length - 1; i > 0; i--) { const j = ctx.randInt(state, i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  const card = EQUIPMENT_BY_ID[cid];
+  pl.inventory.equipment.push({ id: cid, label: card.name, from });
+  return card;
 }
 
 // Queued follow-ups (Tarot Cards). Returns true if something was started.
@@ -362,7 +626,7 @@ export function keyTouched(state, ctx) {
 export function playerStepCost(state, board, i, seat) {
   let cost = 1;
   for (const h of state.hazards ?? []) {
-    if (h.by !== 'found' || h.waitFor === seat) continue;
+    if (h.by !== 'found' || h.used || h.waitFor === seat) continue;
     if (h.id === 'sinkhole' && h.cell === i) cost = Math.max(cost, 5);
     if (h.id === 'flooded-out' && cellRange(board.grid, h.cell, i) <= 1) cost = Math.max(cost, 2);
     if (h.id === 'overgrown-brambles' && h.cell === i) cost = Infinity;
@@ -393,6 +657,13 @@ export function monsterEnters(state, board, monster, i, ctx, events, hurt, { rea
   const traits = card?.traits ?? [];
   const corporeal = traits.includes('Corporeal');
   let stop = false, cut = 0;
+  // Flooded Out (designer, 2026-12-04): every space within 1 costs a monster double, as it does a player (one step
+  // lost per flooded space entered), unless it floats; a Wet Trail monster is at home there (monsterTurn.js
+  // planMovement: 1 space further).
+  if (!reach && inFlood(state, board, i) && !floats(monster.kind) && !wetTrail(monster.kind)) {
+    cut += 1;
+    if (!(monster.waded ??= []).includes(state.round)) { monster.waded.push(state.round); ctx.log(state, `The ${card.name} wades through the floodwater.`); }
+  }
   for (const h of state.hazards ?? []) {
     if (h.cell !== i || h.used) continue;
     if (reach && (h.by !== 'player' || h.id === 'flood')) continue;
@@ -444,7 +715,12 @@ export function monsterEnters(state, board, monster, i, ctx, events, hurt, { rea
         monster.mods = { ...(monster.mods ?? {}), interrupted: true };
         say(`the ${card.name} is hauled up off the ground until the end of its next turn (toughness −2).`); break;
       case 'sinkhole': cut += 4; say(`the ${card.name} wades through the sinkhole.`); break;
-      case 'flooded-out': cut += 1; break;
+      case 'overgrown-brambles':
+        // Holds a monster up once (its movement ends), and it tears them apart going through (designer, 2026-12-04).
+        // An Incorporeal monster drifts through them.
+        if (reach || traits.includes('Incorporeal')) break;
+        h.used = true; stop = true;
+        say(`the ${card.name} is held up in the brambles and tears them apart.`); break;
       default:
     }
   }
@@ -465,6 +741,25 @@ export function summon(state, ctx, events) {
     m.trap = { id: h.id, element: trapInfo(h.id).element };
     ctx.log(state, `The Summoning Circle drags the ${MONSTER_BY_ID[m.kind].name} in and binds it for two turns.`);
   }
+}
+
+// --- Flooded Out and Overgrown Brambles (designer, 2026-12-04) --------------------------------------------------
+// Monsters that float or fly over the water: the Incorporeal, and those marked `floats` on their card (the Banshee).
+export const floats = (kind) => !!MONSTER_BY_ID[kind]?.floats || !!MONSTER_BY_ID[kind]?.traits?.includes('Incorporeal');
+// Water dwellers: the monsters whose evidence is a Wet Trail. They move 1 space further through a flood.
+export const wetTrail = (kind) => !!MONSTER_BY_ID[kind]?.evidence?.observations?.includes('WT');
+export function inFlood(state, board, i) {
+  return (state.hazards ?? []).some((h) => h.id === 'flooded-out' && h.by === 'found' && !h.used && cellRange(board.grid, h.cell, i) <= 1);
+}
+// Brambles have health: Fire and bladed weapons cut them down (equipmentPlay.js: a target like a swarm).
+export const BRAMBLE_HP = 6;
+export const BLADED = new Set(['Chop', 'Slash', 'Rip', 'Snip']);   // the cutting skills (axes, machete, sabre, chainsaw, bolt cutters)
+export const cutsBrambles = (a) => a.fx?.dmg !== undefined && (a.kind === 'fire' || BLADED.has(a.name));
+export const bramblesAt = (state) => (state.hazards ?? []).filter((h) => h.id === 'overgrown-brambles' && !h.used);
+export function hurtBrambles(state, h, dmg, ctx, events) {
+  h.hp = Math.max(0, (h.hp ?? BRAMBLE_HP) - dmg);
+  if (h.hp === 0) { h.used = true; events.push({ type: 'hazard', id: h.id, cell: h.cell, gone: true }); return `${dmg}: the brambles are cut down`; }
+  return `${dmg}: the brambles are cut back (${h.hp}/${BRAMBLE_HP} left)`;
 }
 
 // --- helpers --------------------------------------------------------------------------
@@ -495,14 +790,14 @@ function nearestDoor(board, from, state) {
   }
   return best;
 }
-function nearestIndoor(board, from) {
+export function nearestIndoor(board, from) {
   const g = board.grid;
   if (g.cells[from].area === 'indoor') return from;
   let best = -1, bd = Infinity;
   g.cells.forEach((c, i) => { if (c.area === 'indoor') { const d = cellRange(g, from, i); if (d < bd) { bd = d; best = i; } } });
   return best;
 }
-function buildingCells(board, start) {
+export function buildingCells(board, start) {
   const g = board.grid;
   if (start < 0) return [];
   const seen = new Set([start]);
@@ -517,7 +812,7 @@ function buildingCells(board, start) {
   }
   return [...seen];
 }
-function buildingDoors(board, start) {
+export function buildingDoors(board, start) {
   const g = board.grid;
   const cells = new Set(buildingCells(board, start));
   const out = [];
@@ -537,10 +832,17 @@ function afterMidnight(state, board, id, choice, cell, pl, ctx, events) {
   const monster = state.monsters[0] ?? null;
   ctx.log(state, `${card.name}, after midnight: ${card.afterMidnight}`);
   switch (id) {
-    case 'police-patrol':
+    case 'police-patrol': {
+      // A survivor left behind within 5: the patrol takes them to safety instead (designer, 2026-12-04).
+      const r = leftNear(state, board, pl.pos, 5)[0];
+      if (r) { saveLeft(state, r, `The patrol finds ${r.name} and takes them to safety`, ctx, events); return true; }
+    }
       if ((state.survivors?.die ?? 0) > 0) { ctx.log(state, 'Survivors have died: the patrol doesn’t come.'); return true; }
       for (const m of state.monsters) m.lure = { cell };
       ctx.log(state, `Sirens at ${ctx.label(board, cell)}: the monster's next move heads there.`);
+      return true;
+    case 'rescue-helicopter':
+      airlift(state, board, pl, ctx, events);
       return true;
     case 'enigmatic-hourglass': {
       const heads = ctx.randInt(state, 2) === 0;
