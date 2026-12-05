@@ -105,6 +105,34 @@ always on or used actively.
      the same run as the van.
   5. With Engineering: "half" of an odd number rounds up to the better quality.
 
+### ⚗ Alchemy: cheaper recipes (designer, 2026-12-05)
+- **Obolcraft is renamed Alchemy** everywhere in the game (done). Obols keep their name. **The Resonant die recipe is
+  gone** (done).
+- Recipes get **high baseline costs**; the TOC's Alchemy grade discounts them, one step a grade from B (B 1, A 2,
+  S 3, SS 4 steps), **never below 1 Obol**.
+- Later: which recipes a character can use at all will depend on their own Alchemy grade (costs always the baseline,
+  only the TOC discounts).
+- **A step**, for recipes with coloured Obols: the last Obol in the cost, if coloured, becomes a black (any colour);
+  if it's already black, it goes. For the all-black Equipment recipe: one black fewer.
+
+| Recipe | No TOC, E to C | B | A | S | SS |
+|---|---|---|---|---|---|
+| Heal Physical (as given) | R R B | R R | R B | R | B |
+| Heal Physical (from "4 Obols") | R R R B | R R R | R R B | R R | R B |
+| Resurrect | R Bl G R Bl G B | R Bl G R Bl G | R Bl G R Bl B | R Bl G R Bl | R Bl G R B |
+| Draw an Equipment card | B B B B B | B B B B | B B B | B B | B |
+
+(R red Attack, Bl blue Event, G green Equipment, B black: any colour. Mental and Spiritual heals: the same pattern
+in blue and green.)
+- Open:
+  1. **Heal cost.** "Baselines for all injury healing will now be 4 Obols (red red red black)", but the worked
+     example starts at R R B (3). Which is it? Both rows above follow the rule.
+  2. **Yellow (Evidence) Obols** are in no recipe any more (the Resonant die and the Resurrect recipe's yellow are
+     gone): they only fill black slots. Intended?
+  3. **Quality.** Earlier: the TOC's Alchemy would bring Engineering's +1/+2 quality to the Draw an Equipment card
+     recipe. Still wanted (dealt by the TOC's Engineering, like Scouting), or dropped?
+  4. **The Numb quirk** pays one Obol more for a heal: added after the discount (assumed).
+
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),
   plus a derived `tocGrades` (the best grade per stat), kept in `publicState`.
