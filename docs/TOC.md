@@ -62,7 +62,7 @@ always on or used actively.
 | ✶ Arcane | | | | |
 | ⚗ Alchemy | (quality on Alchemy: to come) | | | |
 | ⚙ Engineering | Half the Scouting and Care Package cards are +1 | All +1 | Half +1, half +2 | All +2 |
-| 🔍 Sleuthing | | | | |
+| 🔍 Sleuthing | Ping: radius 3, once every 5 turns | radius 3, every 3 | radius 6, every 3 | radius 6, every 2 |
 | ➶ Speed | Scouting and Care Packages offer players + 1 cards; survivors run for the van from 4 spaces | players + 2; 5 | players + 3; 6 | players + 4; 7 |
 | ✝ Faith | | | | |
 
@@ -127,6 +127,23 @@ always on or used actively.
 the same in blue and green. The Equipment recipe's quality is Engineering's +1/+2.)
 - Yellow is in the Resurrect recipe only, for now: a new yellow recipe will replace the Resonant die.
 - **Numb** (quirk) pays one Obol more for a heal, on top of the discount (assumed).
+
+### 🔍 Sleuthing, part one: Ping (designer, 2026-12-05; part two to come)
+- A new **Ping** skill any player can use, **anywhere on the map, at any time**: it reveals **every point of interest
+  within 3 spaces** of where it's dropped.
+- The TOC's Sleuthing: below B no Ping; **B** radius 3, once every 5 turns; **A** once every 3 turns; **S** the radius
+  doubles (6); **SS** once every 2 turns. The **team shares** the one Ping.
+- A **disguised monster** inside the radius is revealed; **illusory clones** inside it disappear (the Lesser Rakshasa).
+- Open:
+  1. **Points of interest** = the markers that hide until someone sees them (sight.js: Investigation spots, Obols,
+     Keys, Research, Evidence...), revealed to the whole team as if seen, walls or not?
+  2. **The radius** counted like the game's ranges (diagonals count: a 7 × 7 square at 3, 13 × 13 at 6)?
+  3. **"Anywhere, at any time"**: any space, with no sight of it needed; and on any player's turn, or only on your own
+     (the monster's turn too)? Free (no die, no action)?
+  4. **"Turns"** = rounds (every player's turn once), counted from the round it was used; ready from the first round?
+  5. **A disguise revealed**: the Lesser Rakshasa's disguise falls for good, as when it moves? **Clones**: gone for
+     good, or as if hit (a 6 on its Illusory Allies brings them back)?
+  6. Anything else hidden: a monster in Fog, a hidden incorporeal monster, survivors left behind?
 
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),
