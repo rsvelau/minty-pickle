@@ -16,7 +16,8 @@ monster weaknesses/immunities/health, objectives (Kill automatic, others marked 
 
 ## Calling off the hunt (designer, 2026-12-05) — to build
 All living players back on the start space, objective not completed by that move → the host can quit the round
-after a team vote; the hunters are Demoralized. Rules and open points: docs/CAMPAIGN.md.
+after a team vote (the host decides); the hunters are Demoralized, the team keeps its Obols and survivors, the
+dead stay dead. Rules and open points: docs/CAMPAIGN.md.
 
 ## Parked: synergies (designer, 2026-12-04)
 The rules so far: a character dealt with two stats both at A or better gets a 20% chance of a synergy for that pair,

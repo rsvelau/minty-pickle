@@ -45,8 +45,10 @@ Settled at once (closing the app afterwards changes nothing), then shown:
 A way out of a fight that's going badly, to avoid a team wipe: when **every living player is back on the start
 space** (the van) and the move that brought them there didn't complete the objective, the **host** is offered the
 option to quit that round. The team votes on it; quitting leaves every player who was hunting **Demoralized** (as
-abandoning does), never the TOC. Open: is it scored as a loss (no Obols home, no survivor)? Do deaths earlier in the
-hunt stand? Does the host decide alone after the vote, or does the vote decide? In a solo game the one player decides.
+abandoning does), never the TOC. **The host decides** (the vote is the team's say). The team **keeps its Obols and
+survivors** (they come home as after a win). **The dead stay dead**: revive them from the purse or lay them to rest,
+as after any game. Open: does the stars bonus come too (assumed not), and does "survivors" mean the survivor who
+joins after a win?
 
 ## The Tactical Operations Center (in design)
 Up to 3 more of the roster can sit in the van and help the hunters from there: docs/TOC.md. How it fits the
