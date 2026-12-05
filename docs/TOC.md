@@ -165,10 +165,25 @@ Defense slots are redone around the TOC's Fighting (today: 1, +1 when the turn s
   3. **Only Defense changes**; light still gives its Movement slot as today.
   4. **What takes slots away still does**, after this: Paranoid (−1), a Terrified teammate nearby (−1), Hot-Headed (1
      at most), Reckless (none), Death's Door (one die a turn).
-  5. **Night Eyes** (quirk) needs a rework: today "starting your turn lit doesn't give you the extra slots; starting
-     it in the dark does", and light now changes Defense only at B and S. Options put to the designer (chat,
-     2026-12-05): keep the swap for whatever light gives; Defense dice +1 in the dark and −1 in light; or the swap
-     for Movement plus a Defense die rerolled in the dark.
+  5. **Night Eyes** (quirk) is reworked (designer's pick, 2026-12-05): "Starting your turn in the dark, your Defense
+     dice count 1 higher (6 at most); starting it lit, 1 lower." Its Power is recalibrated after the re-rating.
+
+### ◎ Marksmanship: easier reloads, longer range (proposal, 2026-12-05; waiting on the designer)
+Today: a Reload is one die [4+] (some cards print their own: Rip and Stop the Clock [6], Heave and Smash [4+]); a 6
+is a quick reload (fire again at once). Ranges: Close 1 space, Mid up to 2, Long 3 or more (a Long skill can't fire
+at 2 or closer). Alternating the two halves a grade at a time, as Fighting and Ping do:
+
+| TOC's Marksmanship | Reloads | Projectile range |
+|---|---|---|
+| No TOC, E to C | as today | as today |
+| B | one pip easier ([4+] → [3+], [6] → [5+]) | as today |
+| A | one pip easier | +1: Mid reaches 3; Long fires from 2; Close shots reach 2 |
+| S | one pip easier; quick reload on a 5 or 6 | +1 |
+| SS | one pip easier; quick reload on a 5 or 6 | +2: Mid reaches 4; Long fires from 1; Close shots reach 3 |
+
+- **Projectile**: a damage skill with the Marksmanship badge fired or thrown: every shot (guns, crossbows, bows, the
+  Harpoon Gun, the Flare Gun's Direct Impact), Javelin, Hurl, Sling, Splash. Not the Close stabs (Pierce).
+- **Reloads**: every Reload, whatever the card (the Flare Gun's too, and the heavy melee weapons'?).
 
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),
