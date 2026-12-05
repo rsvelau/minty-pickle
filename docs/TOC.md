@@ -70,7 +70,7 @@ always on or used actively.
 - **Equipment quality** (a new mechanic): any Equipment card can carry **+1** or **+2** after its name ("Hunting
   Rifle +2"). When its holder uses it, every skill on that card plays **as if the holder's grade in that skill's stat
   were 1 or 2 grades higher**.
-- The TOC's Engineering grade sets the quality of the cards offered at **Scouting** (players + 1 cards) and in the
+- The TOC's Engineering grade sets the quality of the cards offered at **Scouting** (players + the Speed bonus) and in the
   **Care Packages** after midnight (5 cards each): B half +1, A all +1, S half +1 and half +2, SS all +2.
 - Always on: no condition, no cost.
 - Decided (designer, 2026-12-05):
