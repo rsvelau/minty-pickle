@@ -71,7 +71,7 @@ always on or used actively.
   Rifle +2"). When its holder uses it, every skill on that card plays **as if the holder's grade in that skill's stat
   were 1 or 2 grades higher**.
 - The TOC's Engineering grade sets the quality of the cards offered at **Scouting** (players + the Speed bonus) and in the
-  **Care Packages** after midnight (5 cards each): B half +1, A all +1, S half +1 and half +2, SS all +2.
+  **Care Packages** after midnight (players + the Speed bonus): B half +1, A all +1, S half +1 and half +2, SS all +2.
 - Always on: no condition, no cost.
 - Decided (designer, 2026-12-05):
   1. **"A grade higher" moves every grade rule on that skill**: the badged number, the bend above B, Legendary
