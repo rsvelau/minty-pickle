@@ -16,6 +16,13 @@ monster weaknesses/immunities/health, objectives (Kill automatic, others marked 
 (Fighting, Speed, Marksmanship, Alchemy, Engineering quality). To build next: Ping, Sanctify, Pillar of Light, Arcane;
 then the bots, then balance. Seats are a stand-in by roster rank until Home Base's Mechanic Shop.
 
+## Blender models for the code-drawn monsters (designer, 2026-12-06) — later
+New models to design in Blender (tools/blender/, public/models/manifest.json), each with Idle, Walk, Hit and a clip per
+ability (tests/characters.test.js checks this once a card drops `figure: 'code'`). Drawn in code until then
+(render/monsterModels.js): the Shambler, the Lesser Rakshasa, the Malformed Werewolf (stunted, lopsided: one swollen
+arm, one withered; Vicious Pursuit, Terrifying Howl, Lick Wounds), the Prime Werewolf (a ~3 m pale-grey alpha, dark
+spiked mane, red eyes; Savage Pursuit, Rallying Call, Blood Feast, Alpha’s Hide). Add new monsters here as they come.
+
 ## Calling off the hunt (designer, 2026-12-05) — to build
 All living players back on the start space, objective not completed by that move → the host can quit the round
 after a team vote (the host decides); the hunters are Demoralized, the team keeps its Obols and survivors, the
