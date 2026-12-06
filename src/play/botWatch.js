@@ -23,6 +23,7 @@ import { EQUIPMENT_BY_ID } from '../game/cards/equipment.js';
 import { evidenceLabel } from '../game/cards/evidence.js';
 import { itemLabel } from '../game/objectives/verbs.js';
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
+import { STATS } from '../game/cards/characters.js';
 import { obolHTML } from './panels.js';
 import { gameConfig, screenOf } from './playView.js';
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
@@ -158,6 +159,14 @@ export function botAction(seat, action, s, events) {
 // --- showing it -----------------------------------------------------------------------------
 const FACE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 const where = (i) => { if (i === undefined || i < 0) return '–'; const { x, y } = grid.coords(i); return `${String.fromCharCode(65 + x)}${y + 1}`; };
+// The TOC (game/toc.js): who sits in the van, and the stats it gives (B and up).
+function tocRow(s) {
+  if (!s.toc) return '';
+  const names = (s.toc.members ?? []).map((id) => s.characters?.[id]?.name ?? id);
+  const gives = STATS.filter((st) => s.toc.grades?.[st.id]).map((st) => `<span title="${esc(st.label)}">${st.icon}${s.toc.grades[st.id]}</span>`).join(' ');
+  return `<div class="ts-row ts-toc"><span class="ts-chip" title="Tactical Operations Center: in the van">TOC${names.length ? ` · ${esc(names.join(', '))}` : ''}</span>` +
+    `<span class="ts-obols">${gives || '<i>nothing at B yet</i>'}</span></div>`;
+}
 function render(s) {
   const playing = !!s?.players?.length && document.body.classList.contains('playing') && !document.body.classList.contains('intro');
   // The team strip.
@@ -173,7 +182,7 @@ function render(s) {
           `<span class="ts-obols">${counts.map(([t, n]) => `${obolHTML(t)}<b>${n}</b>`).join('') || '<i>no Obols</i>'}</span>` +
           `<span class="ts-eq" title="Equipment">🎒${p.inventory.equipment.length}</span>${(p.carry ?? []).map((c) => `<span class="ts-carry${c.lit === false ? ' out' : ''}" title="Carrying: ${esc(describeItem(c))}">${itemIcon(c.item)}</span>`).join('')}${inj}` +
           '</div>';
-      }).join('');
+      }).join('') + tocRow(s);
     }
   }
   // The receipts.

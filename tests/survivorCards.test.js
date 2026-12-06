@@ -116,8 +116,8 @@ test('safe places: a Police Cruiser, a Safe House (lost when breached), the Sear
   s.draw('trapped-survivor');
   assert.ok(s.act({ type: 'event', choice: 'live' }).ok);
   s.state.safePoints = [{ cell: s.g.index(25, 5), name: 'the police cruiser' }];
-  walkTo(s, 20);
-  assert.equal(s.state.rescues[0].status, 'safe', '5 from the cruiser');
+  walkTo(s, 25 - SAFE_RUN);
+  assert.equal(s.state.rescues[0].status, 'safe', `${SAFE_RUN} from the cruiser`);
 
   // The Barricaded Shopkeeper: his shop becomes a Safe House; he stays in it.
   const t = setup();
@@ -145,7 +145,7 @@ test('safe places: a Police Cruiser, a Safe House (lost when breached), the Sear
   assert.equal(u.state.rescues[0].status, 'dead');
   assert.deepEqual(u.state.survivors, { live: 0, die: 1 });
 
-  // Searchlight: the van's run is 10; Speed A: +2.
+  // Searchlight: the van's run + 5; Speed A: +2.
   const v = setup();
   assert.equal(runRange(v.state, v.state.players[0]), SAFE_RUN);
   v.state.global = { id: 'searchlight' };

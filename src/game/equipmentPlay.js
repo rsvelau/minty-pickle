@@ -20,7 +20,8 @@
 // mods last until the monster has acted at the end of the round.
 import { settleRescues, signal, signalBlocked, call, strapIn, inTow } from './rescue.js';
 import { EQUIPMENT_BY_ID, BACKFIRE } from './cards/equipment.js';
-import { STATS, GRADES, statMod, ENG_RANGE, ENG_POTENCY } from './cards/characters.js';
+import { STATS, GRADES, GRADE_MOD, ENG_RANGE, ENG_POTENCY } from './cards/characters.js';
+import { marksmanship } from './toc.js';
 import { statsOn, characterOf } from './stats.js';
 import { playerHas } from './cards/quirks.js';
 import { isKeepsake } from './quirkRules.js';
@@ -44,28 +45,67 @@ const MIN_REACH = { long: RANGE.mid + 1 };
 // grade in that stat moves it: max(1, printed + modifier × badges), B = printed (the game as it was).
 // Character stats off (config.stats false), or a player with no character: everyone is B.
 export { statsOn, characterOf };
+
+// --- Equipment quality (the TOC's Engineering; docs/TOC.md, designer 2026-12-05) -----------------------------------
+// A card dealt at Scouting or in a Care Package can be +1 or +2 (item.quality). Its holder plays every skill on it as
+// if their grade in that skill's stat were 1 or 2 grades higher: every grade rule moves (the badged number, Legendary
+// minimum grades, spells' backfire, Engineering's Range and Potency, the Rites' half cost below B, a Sniper Shot's
+// bracket). Past SS only the badge's modifier keeps climbing (+4, +5); every other rule stops at SS.
+// abilityAt hands out the skill with `quality` on it (a Reload or Build view: on its `of` too).
+export const qualityOf = (a) => a?.quality ?? a?.of?.quality ?? 0;
+export const withQuality = (a, item) => (a && item?.quality ? { ...a, quality: item.quality } : a);
+// The holder's grade in `stat` for this skill: their own (B with no character or stats off), raised by its quality
+// (at most SS). `step`: how far past SS the quality would take it (the badge keeps climbing by that).
+export function skillGrade(state, pl, stat, a = null) {
+  const ch = characterOf(state, pl);
+  const own = GRADES.indexOf(statsOn(state) && ch ? ch.stats?.[stat] ?? 'B' : 'B');
+  const v = own + qualityOf(a);
+  return { grade: GRADES[Math.min(GRADES.length - 1, v)], over: Math.max(0, v - (GRADES.length - 1)) };
+}
+const skillMod = (state, pl, stat, a) => { const g = skillGrade(state, pl, stat, a); return (GRADE_MOD[g.grade] ?? 0) + g.over; };
+
+// --- the TOC's Marksmanship (docs/TOC.md, 2026-12-05) --------------------------------------------------------------
+// A projectile: a damage skill with the Marksmanship badge that's fired or thrown (every shot, the shotguns' Close
+// shots, Javelin, Hurl, Sling, Splash, Brine Jet); not the Close stabs (Pierce: close and no reload).
+export const isProjectile = (a) => !!a && a.stat?.id === 'marksmanship' && a.fx?.dmg !== undefined && (a.range !== 'close' || a.limit === 'reload');
+// A projectile weapon: a card with a projectile on it (its other reloads ease too: the Flare Gun's Illuminate and
+// Signal, the Dragon's Breath Shotgun's Breach); not the heavy melee weapons' or the Pocket Watch's.
+export const projectileWeapon = (card) => !!card?.abilities?.some(isProjectile);
+// One pip easier: '4+' → '3+', '6' → '5+'.
+const easier = (req, n) => {
+  if (!n) return req;
+  const m = /^(\d)\+?$/.exec(String(req));
+  return m ? `${Math.max(2, Number(m[1]) - n)}+` : req;
+};
+// A projectile's reach moved by the TOC (A, S +1; SS +2): Close shots and Mid reach further, Long fires from closer.
+const reachOf = (state, a) => {
+  const plus = isProjectile(a) ? marksmanship(state).range : 0;
+  const reach = REACH[a.range] ?? RANGE.close;
+  return { reach: reach + plus, min: Math.max(0, (MIN_REACH[a.range] ?? 0) - plus) };
+};
 // How this player's grade moves this skill's number: { id, n, on, grade, label, mod, shift } (shift =
 // modifier × badges), or null for a skill with no badge.
 export function statShift(state, pl, ability) {
   const st = ability?.stat;
   if (!st) return null;
   const ch = characterOf(state, pl);
-  // Engineering: its own ladder (Potency), not the usual ±1 a grade.
-  const mod = st.id === 'engineering' ? (ch ? ENG_POTENCY[ch.stats?.engineering] ?? 0 : 0) : statMod(ch, st.id);
+  const { grade } = skillGrade(state, pl, st.id, ability);
+  const quality = qualityOf(ability);
+  // Engineering: its own ladder (Potency), not the usual ±1 a grade. No character, no card quality: printed (B).
+  const mod = !ch && !quality ? 0 : st.id === 'engineering' ? ENG_POTENCY[grade] ?? 0 : skillMod(state, pl, st.id, ability);
   // `soft` (Faith on the Rites): below B it costs half, rounded down (E and D −1, C 0).
   const full = mod * st.n;
   const shift = st.soft && full < 0 ? -Math.floor(-full / 2) : full;
-  return { ...st, grade: ch?.stats?.[st.id] ?? 'B', label: STATS.find((x) => x.id === st.id)?.label ?? st.id, mod, shift };
+  return { ...st, grade, quality, label: STATS.find((x) => x.id === st.id)?.label ?? st.id, mod, shift };
 }
 // Legendary skills (designer, 2026-12-03): a minimum grade in a stat to use at all. Why not, or null. No character
 // (or Character stats off) counts as B.
 export function gradeBlocks(state, pl, ability) {
   const need = ability?.minGrade;
   if (!need) return null;
-  const ch = characterOf(state, pl);
   // One stat, or a choice of stats (the Flamethrower: Alchemy or Engineering): the best of them counts.
   const stats = [need.stat].flat();
-  const grades = stats.map((st) => (statsOn(state) && ch ? ch.stats?.[st] ?? 'B' : 'B'));
+  const grades = stats.map((st) => skillGrade(state, pl, st, ability).grade);
   const has = grades.reduce((b, g) => (GRADES.indexOf(g) > GRADES.indexOf(b) ? g : b));
   if (GRADES.indexOf(has) >= GRADES.indexOf(need.grade)) return null;
   const label = stats.map((st) => STATS.find((x) => x.id === st)?.label ?? st).join(' or ');
@@ -83,7 +123,7 @@ export function scaledFx(fx, ability, pl, state) {
 }
 // "5 − 2 (Marksmanship D) = 3", "18 − 6 (Marksmanship D × 3) = 12" (at least 1).
 export function workingText(w, printed, final) {
-  return `${printed} ${w.shift < 0 ? '−' : '+'} ${Math.abs(w.shift)} (${w.label} ${w.grade}${w.n > 1 ? ` × ${w.n}` : ''}${w.soft && w.mod < 0 ? ', halved' : ''}) = ${final}`;
+  return `${printed} ${w.shift < 0 ? '−' : '+'} ${Math.abs(w.shift)} (${w.label} ${w.grade}${w.quality ? ` with the card's +${w.quality}` : ''}${w.n > 1 ? ` × ${w.n}` : ''}${w.soft && w.mod < 0 ? ', halved' : ''}) = ${final}`;
 }
 // A damage skill's damage before anything else touches it: the dice or the number, then the stat.
 // Quirks on a skill's damage, after the stat: Hot-Headed +1 on Fighting skills, Non-Confrontational −2 (at least 1).
@@ -146,17 +186,29 @@ export const isEmpty = (item, k) => {
   return a?.limit === 'reload' && ((item.empty ?? []).includes(k) || (item.spent ?? []).includes(k));   // (spent: a save from before reloading)
 };
 // The skill as it stands: the printed one, or its Reload while it's empty.
+// (`who`: { state, pl }: the holder, for Engineering's Range and the TOC's Marksmanship.) A card with a quality
+// (+1 / +2) hands out its skills with `quality` on them (skillGrade).
 export function abilityAt(item, k, who = null) {
-  const a = EQUIPMENT_BY_ID[item.id]?.abilities[k];
+  const card = EQUIPMENT_BY_ID[item.id];
+  const a = withQuality(card?.abilities[k], item);
   if (!a) return a;
   // A Blueprint not yet built: its skill is "Build …", one die into an empty slot (`who`: { state, pl }, for Range).
-  if (a.blueprint && !item.built?.[k]) return buildView(item, k, a, who ? engRange(who.state, who.pl) : 0);
+  if (a.blueprint && !item.built?.[k]) return buildView(item, k, a, who ? engRange(who.state, who.pl, a) : 0);
   if (!isEmpty(item, k)) return a;
+  const { req, quick } = reloadFor(who?.state, card, a);
   return {
-    range: 'self', kind: null, name: a.reloadName ?? `Reload ${a.name}`, dice: 1, req: a.reloadReq ?? RELOAD_REQ, obols: 0, limit: 'empty', of: a,
-    text: `Ready again on your next turn. With a ${QUICK_RELOAD}: quick reload, fire again now.`,
+    range: 'self', kind: null, name: a.reloadName ?? `Reload ${a.name}`, dice: 1, req, quick, obols: 0, limit: 'empty', of: a,
+    text: `Ready again on your next turn. With a ${quick === 6 ? '6' : `${quick} or 6`}: quick reload, fire again now.`,
     fx: { target: 'self', reload: true },
   };
+}
+// A Reload's requirement and its quick-reload face: printed ([4+], a 6), eased by the TOC's Marksmanship on a
+// projectile weapon (B: one pip; S: quick on a 5 or 6).
+export function reloadFor(state, card, a) {
+  const base = a.reloadReq ?? RELOAD_REQ;
+  if (!state || !projectileWeapon(card)) return { req: base, quick: QUICK_RELOAD };
+  const m = marksmanship(state);
+  return { req: easier(base, m.ease), quick: Math.min(QUICK_RELOAD, m.quick) };
 }
 // --- Engineering (designer, 2026-12-03) --------------------------------------------------------------------------
 // Counterweight: two dice adding up to 7 ('counterweight'; cards/requirements.js). Blueprint: a row of slots
@@ -164,19 +216,21 @@ export function abilityAt(item, k, who = null) {
 // turn (item.bp[k]); with every slot filled the invention is built (item.built[k]) and its skill can be used whenever
 // you like, at no further cost. A new injury shakes every part loose (combat.js); a built invention stays built.
 // Range (cards/characters.js ENG_RANGE): +n lets n parts go into a slot one face wider; −1 narrows the widest slot.
-export const engRange = (state, pl) => { const ch = characterOf(state, pl); return ch ? ENG_RANGE[ch.stats?.engineering] ?? 0 : 0; };
+export const engRange = (state, pl, a = null) => {
+  if (!characterOf(state, pl) && !qualityOf(a)) return 0;
+  return ENG_RANGE[skillGrade(state, pl, 'engineering', a).grade] ?? 0;
+};
 // The requirement for this player: at Range +2 a Counterweight takes 6 to 8.
 // The requirement for this player: Counterweight widens with Engineering's Range; a skill with `reqByGrade` (the Sniper
 // Shots: Marksmanship) takes its bracket from the holder's grade in that stat (B with stats off).
 export const reqFor = (state, pl, a) => {
-  if (a?.reqByGrade) { const g = statsOn(state) && characterOf(state, pl) ? characterOf(state, pl).stats?.[a.reqByGrade.stat] ?? 'B' : 'B'; return a.reqByGrade[g] ?? a.req; }
-  return a?.req === 'counterweight' && engRange(state, pl) >= 2 ? 'counterweight 6-8' : a?.req;
+  if (a?.reqByGrade) return a.reqByGrade[skillGrade(state, pl, a.reqByGrade.stat, a).grade] ?? a.req;
+  return a?.req === 'counterweight' && engRange(state, pl, a) >= 2 ? 'counterweight 6-8' : a?.req;
 };
 // An offensive spell's backfire chance for this player (cards/equipment.js BACKFIRE): the highest die face that backfires, 0 for none.
 export const backfireOn = (state, pl, a) => {
   if (!a?.spell) return 0;
-  const g = statsOn(state) && characterOf(state, pl) ? characterOf(state, pl).stats?.arcane ?? 'B' : 'B';
-  return BACKFIRE[g] ?? 0;
+  return BACKFIRE[skillGrade(state, pl, 'arcane', a).grade] ?? 0;
 };
 export function blueprintSlots(a, range = 0) {
   const slots = a.blueprint.map((t) => { const [lo, hi] = String(t).split('-').map(Number); return { lo, hi: hi ?? lo, label: t }; });
@@ -226,9 +280,10 @@ export const lunges = (pl, ability) => ability.range === 'close' && ability.fx?.
 
 export function targetsFor(state, board, pl, ability) {
   const fx = ability.fx ?? {};
-  const reach = lunges(pl, ability) ? RANGE.mid : REACH[ability.range] ?? RANGE.close;
+  // (A projectile's reach: the TOC's Marksmanship, reachOf.)
+  const { reach: far, min } = reachOf(state, ability);
+  const reach = lunges(pl, ability) ? Math.max(RANGE.mid, far) : far;
   if (fx.target === 'monster') {
-    const min = MIN_REACH[ability.range] ?? 0;
     // Adze: a Fire attack can be turned on a swarm in the air (5 Fire in all sets it alight).
     const swarms = ability.kind === 'fire' && fx.dmg !== undefined
       ? (state.swarms ?? []).filter((sw) => !sw.burning && cellRange(board.grid, pl.pos, sw.pos) <= reach && cellRange(board.grid, pl.pos, sw.pos) >= min)
@@ -317,7 +372,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (low) return low;
   if (a.fx?.build && playerHas(pl, 'dropout')) return 'Dropout: you can’t build Blueprints';
   // Each skill once a turn (each copy of a card has its own); a Reload can follow the shot.
-  if (reloadedThisTurn(state, item, k) && !a.fx?.reload) return `${a.name} was reloaded this turn: it fires on your next turn (a ${QUICK_RELOAD} reloads at once)`;
+  if (reloadedThisTurn(state, item, k) && !a.fx?.reload) return `${a.name} was reloaded this turn: it fires on your next turn (a ${reloadFor(state, card, a).quick === 6 ? '6' : '5 or 6'} reloads at once)`;
   if (usedThisTurn(state, item, k) && !a.fx?.reload && !a.fx?.build) return `${a.name} has been used this turn (this card's once a turn)`;
   lastHit = null;
   const fx = scaledFx(a.fx ?? { manual: true }, a, pl, state);   // its badged number at this player's grade
@@ -379,7 +434,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (fx.release && !hung) return 'no monster hangs in your snare';
   const req = reqFor(state, pl, a);
   if (!checkRequirement(req, values, { targetDie: monster ? actionRoll(monster) : null })) {
-    if (fx.build) return `that die fits no empty slot: ${blueprintProgress(item, k, a.of, engRange(state, pl))}`;
+    if (fx.build) return `that die fits no empty slot: ${blueprintProgress(item, k, a.of, engRange(state, pl, a))}`;
     return `the dice don't meet [${req}]${a.req?.startsWith('2x') && monster ? ` (twice ${actionRoll(monster)})` : ''}`;
   }
 
@@ -711,7 +766,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
 
   if (fx.build) {
     // A part locked into the Blueprint.
-    const range = engRange(state, pl);
+    const range = engRange(state, pl, a);
     const fit = blueprintFit(item, k, a.of, range, values[0]);
     item.bp = { ...(item.bp ?? {}) };
     item.bp[k] = [...(item.bp[k] ?? [])];
@@ -736,7 +791,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (fx.reload) {
     item.empty = (item.empty ?? []).filter((x) => x !== k);
     item.spent = (item.spent ?? []).filter((x) => x !== k);
-    if (values[0] >= QUICK_RELOAD) {
+    if (values[0] >= (a.quick ?? QUICK_RELOAD)) {
       // Quick reload: ready to fire again this turn.
       const used = { ...(item.usedTurn ?? {}) }; delete used[k]; item.usedTurn = used;
       parts.push(`quick reload: ${a.of.name} can fire again right away`);

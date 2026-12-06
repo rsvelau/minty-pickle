@@ -57,8 +57,14 @@ test('grades in play: Heavy-Footed, Light Traveller, Dropout', () => {
 test('turn limits: Night Eyes, Hot-Headed, Night Owl, Numb, Death Wish, Bad Influence', () => {
   const { state, board } = setup([['night-eyes'], []]);
   const [a, b] = state.players;
-  const lit = turnLimits(state, board, b).lit;
-  assert.equal(turnLimits(state, board, a).defense, turnLimits(state, board, b).defense + (lit ? -1 : 1));
+  // Night Eyes (reworked 2026-12-05): the same slots; each Defense die 1 higher from a dark start, 1 lower from a lit one.
+  assert.equal(turnLimits(state, board, a).defense, turnLimits(state, board, b).defense);
+  a.defense = [{ v: 3 }, { v: 6 }]; b.defense = [{ v: 3 }, { v: 6 }];
+  a.turnLit = false;
+  assert.equal(defenseValue(a), defenseValue(b) + 1, 'dark: 4 + 6 (6 at most)');
+  a.turnLit = true;
+  assert.equal(defenseValue(a), defenseValue(b) - 2, 'lit: 2 + 5');
+  a.defense = []; b.defense = [];
   a.quirks = ['hot-headed'];
   state.config.defenseSlots = 3;
   assert.equal(turnLimits(state, board, a).defense, 1);

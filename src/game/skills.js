@@ -70,7 +70,7 @@ export function skillStatus(state, board, pl) {
       if (!abilityReady(item, k)) return set('not', 'Used up until refreshed');
       const low = gradeBlocks(state, pl, a);
       if (low) return set('not', low[0].toUpperCase() + low.slice(1));
-      if (reloadedThisTurn(state, item, k) && !fx.reload) return set('not', `Reloaded: fires on your next turn (a ${QUICK_RELOAD} reloads at once)`);
+      if (reloadedThisTurn(state, item, k) && !fx.reload) return set('not', `Reloaded: fires on your next turn (a ${a.quick === 5 ? "5 or 6" : QUICK_RELOAD} reloads at once)`);
       if (usedThisTurn(state, item, k) && !fx.reload && !fx.build) return set('not', 'Used this turn: once a turn per card');
       if (pl.dead) return set('not', `${pl.name} is dead`);
       if (!mine) return set('not', `On ${pl.name}’s turn`);

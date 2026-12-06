@@ -20,7 +20,7 @@ import { defenseTotal, dieHTML, endCellPick, play, startCellPick, cellPicking, s
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
 import { EQUIPMENT_BY_ID, rarityOf } from '../game/cards/equipment.js';
 import { EVENT_CATEGORIES } from '../game/cards/events.js';
-import { targetsFor, actionRoll, abilityReady, killObjective, discardOptions, abilityAt, curseOptions, reqFor, RELOAD_REQ, QUICK_RELOAD, FINISH_AFTER, roundsUntilFinish } from '../game/equipmentPlay.js';
+import { withQuality, targetsFor, actionRoll, abilityReady, killObjective, discardOptions, abilityAt, curseOptions, reqFor, RELOAD_REQ, QUICK_RELOAD, FINISH_AFTER, roundsUntilFinish } from '../game/equipmentPlay.js';
 import { checkRequirement } from '../game/cards/requirements.js';
 import { eventCard } from '../game/decks.js';
 import { choicesFor } from '../game/eventPlay.js';
@@ -739,7 +739,8 @@ export function obolcraftHTML(pl) {
     const why = whyOf(r);
     // Which named colours are short, to dim them.
     const have = { ...counts };
-    const cost = recipeFor(pl, r).cost.map((c) => {
+    const rr = recipeFor(pl, r, s);   // (the TOC's Alchemy discount; Numb)
+    const cost = rr.cost.map((c) => {
       if (c === ANY) return anyCoin();
       const ok = (have[c] ?? 0) > 0;
       if (ok) have[c]--;
@@ -748,7 +749,7 @@ export function obolcraftHTML(pl) {
     const open = craftUI.recipe === r.id;
     return `<div class="recipe${why ? '' : ' ready'}"><div class="cost">${cost}</div>` +
       `<button type="button" data-recipe="${r.id}" ${why || !canAct ? 'disabled' : ''}>${open ? 'Cancel' : 'Craft'}</button>` +
-      `<p>${esc(r.text)}</p>${why ? `<small>${esc(why)}</small>` : ''}</div>` + (open ? paySheetHTML(pl, r) : '');
+      `<p>${esc(r.text)}${rr.quality ? ` (+${rr.quality}: the TOC’s Alchemy)` : ''}</p>${why ? `<small>${esc(why)}</small>` : ''}</div>` + (open ? paySheetHTML(pl, r) : '');
   }).join('');
   const note = !mine ? `<p class="inv-empty" style="padding:8px 2px">Only ${esc(pl.name)} can craft with these, on their turn.</p>`
     : !canAct ? '<p class="inv-empty" style="padding:8px 2px">Craft on your turn, before or between moves.</p>' : '';
@@ -756,7 +757,7 @@ export function obolcraftHTML(pl) {
   return summary + list + `<div class="craft-head">Recipes · ⚫ = any colour</div>${note}<div class="craft-list">${recipes}</div>`;
 }
 export function paySheetHTML(pl, printed) {
-  const r = recipeFor(pl, printed);   // (quirks: Numb pays a heal one Obol more)
+  const r = recipeFor(pl, printed, play.state);   // (the TOC's Alchemy; quirks: Numb pays a heal one Obol more)
   const obols = pl.inventory.obolcraft;
   const fits = payFits(r, obols, craftUI.pay);
   const dead = play.state.players.filter((p) => p.dead);
@@ -773,14 +774,14 @@ export function wireObolcraft(body, pl) {
     const r = RECIPE_BY_ID[b.dataset.recipe];
     if (craftUI.recipe === r.id) { craftUI.recipe = null; renderInventory(); return; }
     craftUI.recipe = r.id;
-    craftUI.pay = payFor(pl, r) ?? [];
+    craftUI.pay = payFor(pl, r, play.state) ?? [];
     const dead = play.state.players.filter((p) => p.dead);
     craftUI.target = dead.length === 1 ? dead[0].seat : null;
     renderInventory();
   }));
   body.querySelectorAll('[data-pay]').forEach((b) => b.addEventListener('click', () => {
     const i = Number(b.dataset.pay);
-    const r = recipeFor(pl, RECIPE_BY_ID[craftUI.recipe]);
+    const r = recipeFor(pl, RECIPE_BY_ID[craftUI.recipe], play.state);
     const at = craftUI.pay.indexOf(i);
     if (at >= 0) craftUI.pay.splice(at, 1);
     else {
@@ -905,7 +906,7 @@ function renderInventoryTab(s, pl, body) {
     const status = statusByKey(pl);
     body.innerHTML = matTop + viewSeg + `<div class="eq-list">${items.map((e, i) => {
       const card = EQUIPMENT_BY_ID[e.id];
-      return `<div class="eq-card rar"${rarStyle(card)}><b>${esc(e.label ?? card?.name ?? 'Item')}</b>${card ? abilitiesHTML(card, mine ? { item: e, i, status } : null, holderOf(pl)) : ''}` +
+      return `<div class="eq-card rar"${rarStyle(card)}><b>${esc(e.label ?? card?.name ?? 'Item')}</b>${card ? abilitiesHTML(card, mine ? { item: e, i, status } : null, holderOf(pl), e.quality ?? 0) : ''}` +
         `${e.from ? `<small class="eq-from">From ${esc(e.from)}</small>` : ''}</div>`;
     }).join('')}${cosor ? `<div class="eq-card"><b>Blessed Cosor</b>${abilitiesHTML(COSOR_CARD, mine ? { item: { spent: [] }, i: 'cosor', status } : null)}<small class="eq-from">The Strigoi’s bane: sharpened and blessed</small></div>` : ''}</div>` + (mine ? discardHTML(pl) : '') + (mine ? '' : `<p class="inv-empty" style="padding:8px 4px">${inv.player === s.cur ? 'Equipment can be used during your turn: roll first if a skill needs dice.' : 'Only usable on this investigator’s own turn.'}</p>`) + towHTML(pl) + handOverHTML(pl, 'equipment');
   }
@@ -1071,9 +1072,10 @@ function abilityRow(a, extra = '', button = '', why = '', holder = null) {
 // With `use` ({ item, i, status }): a Use button per skill, lit when it can be
 // used now; otherwise the reason it can't, under the skill.
 // `holder` ({ state, pl }): show the badged numbers at that player's grades.
-export function abilitiesHTML(card, use = null, holder = null) {
+export function abilitiesHTML(card, use = null, holder = null, quality = 0) {
   return `<ul class="eq-abilities">${card.abilities.map((printed, k) => {
-    const a = use ? abilityAt(use.item, k, holder) : printed;   // a fired gun: its Reload; a Blueprint: Build
+    // (quality: a +1 / +2 card on offer, shown at the chooser's grades raised by it: equipmentPlay.js skillGrade)
+    const a = use ? abilityAt(use.item, k, holder) : withQuality(printed, { quality });   // a fired gun: its Reload; a Blueprint: Build
     // Lunge is always on; Sacrifice comes up by itself when someone would die.
     const auto = a.fx?.passive ? 'Always on' : a.fx?.sacrifice ? 'When needed' : '';
     const st = use?.status?.get(`${use.i}:${k}`);
@@ -1091,15 +1093,18 @@ const scoutUI = { key: null, cards: [], pick: null };
 // the one selected, in full above them (Scouting, Care Packages).
 // The rarity frame (a CSS variable for the .rar class).
 export const rarStyle = (card) => (card ? ` style="--rarity:${rarityOf(card).colour}"` : '');
-export function tileHTML(card) {
+// Equipment quality (the TOC's Engineering): "+1" / "+2" after the name.
+const qualityTag = (q) => (q ? ` <span class="q-tag">+${q}</span>` : '');
+export function tileHTML(card, quality = 0) {
   // Just its elements (each once); untyped skills and limits aren't shown here.
   const kinds = [...new Set((card?.abilities ?? []).map((a) => a.kind).filter((k) => k && DAMAGE_KINDS[k]))];
   const icons = kinds.map((k) => `<span class="ct-skill" title="${esc(DAMAGE_KINDS[k].label)}">${DAMAGE_KINDS[k].icon}</span>`).join('');
-  return `<b class="ct-name">${esc(card?.name ?? '')}</b><span class="ct-skills">${icons}</span>`;
+  return `<b class="ct-name">${esc(card?.name ?? '')}${qualityTag(quality)}</b><span class="ct-skills">${icons}</span>`;
 }
-export function cardDetailHTML(card, extra = '') {
+export function cardDetailHTML(card, extra = '', quality = 0, holder = null) {
   if (!card) return '<p class="cd-empty">Tap a card below to see it here.</p>';
-  return `<b class="cd-name">${esc(card.name)}</b>${abilitiesHTML(card)}${extra}`;
+  const note = quality ? `<p class="q-note">+${quality}: every skill on it plays as if its holder's grade in that skill's stat were ${quality === 1 ? 'a grade' : '2 grades'} higher${holder?.pl ? ` (shown for ${esc(holder.pl.name)})` : ''}.</p>` : '';
+  return `<b class="cd-name">${esc(card.name)}${qualityTag(quality)}</b>${note}${abilitiesHTML(card, null, quality ? holder : null, quality)}${extra}`;
 }
 // How many tiles to a row so the rows stay even (5: three over two; 4: two over two).
 const perRow = (n) => (n <= 3 ? n : n === 4 ? 2 : 3);
@@ -1114,9 +1119,9 @@ export function renderScouting() {
     return;
   }
   // The whole spread (taken ones first, in the order they went), built once.
-  const taken = Object.entries(sc.took).map(([seat, id]) => ({ id, seat: Number(seat) }));
-  const all = [...taken, ...sc.offer.map((id) => ({ id, seat: null }))];
-  const key = all.map((c) => c.id).sort().join(',');
+  const taken = Object.entries(sc.took).map(([seat, id]) => ({ id, seat: Number(seat), q: sc.tookQuality?.[seat] ?? 0 }));
+  const all = [...taken, ...sc.offer.map((id, k) => ({ id, seat: null, q: sc.quality?.[k] ?? 0 }))];
+  const key = all.map((c) => `${c.id}+${c.q}`).sort().join(',');
   const fresh = scoutUI.key !== key;
   if (fresh) {
     scoutUI.key = key;
@@ -1128,9 +1133,10 @@ export function renderScouting() {
       const card = EQUIPMENT_BY_ID[c.id];
       return `<button type="button" class="scout-card" data-k="${k}" style="--d:${0.25 + k * 0.18}s">` +
         `<span class="sc-face sc-back"><span class="sc-mark">✦</span><span class="sc-word">Equipment</span></span>` +
-        `<span class="sc-face sc-front rar"${rarStyle(card)}>${tileHTML(card)}<span class="sc-taken"></span></span></button>`;
+        `<span class="sc-face sc-front rar"${rarStyle(card)}>${tileHTML(card, c.q)}<span class="sc-taken"></span></span></button>`;
     }).join('');
     scoutUI.cards = all.map((c) => c.id);
+    scoutUI.quality = all.map((c) => c.q);
     $('#scoutCards').querySelectorAll('.scout-card').forEach((b) => { b.onclick = () => {
       if (b.classList.contains('taken')) return;
       scoutUI.pick = Number(b.dataset.k);
@@ -1142,7 +1148,8 @@ export function renderScouting() {
   // Who has what.
   const takenBy = new Map();
   for (const [seat, id] of Object.entries(sc.took)) {
-    const k = scoutUI.cards.findIndex((x, n) => x === id && !takenBy.has(n));
+    const q = sc.tookQuality?.[seat] ?? 0;
+    const k = scoutUI.cards.findIndex((x, n) => x === id && (scoutUI.quality?.[n] ?? 0) === q && !takenBy.has(n));
     if (k >= 0) takenBy.set(k, st.players[Number(seat)]);
   }
   host.querySelectorAll('.scout-card').forEach((b) => {
@@ -1156,8 +1163,9 @@ export function renderScouting() {
   if (takenBy.has(scoutUI.pick)) scoutUI.pick = null;
   // The selected card in full, above the row.
   const sel = scoutUI.pick === null ? null : EQUIPMENT_BY_ID[scoutUI.cards[scoutUI.pick]];
+  const selQ = scoutUI.pick === null ? 0 : scoutUI.quality?.[scoutUI.pick] ?? 0;
   const detail = $('#scoutDetail');
-  detail.innerHTML = cardDetailHTML(sel);
+  detail.innerHTML = cardDetailHTML(sel, '', selQ, { state: st, pl: st.players[st.cur] });
   detail.classList.toggle('rar', !!sel);
   if (sel) detail.style.setProperty('--rarity', rarityOf(sel).colour);
   detail.classList.toggle('empty', !sel);
@@ -1167,10 +1175,11 @@ export function renderScouting() {
   const btn = $('#scoutTake');
   const id = scoutUI.pick === null ? null : scoutUI.cards[scoutUI.pick];
   btn.disabled = !id;
-  btn.textContent = id ? `Take the ${EQUIPMENT_BY_ID[id]?.name ?? id}` : 'Choose a card';
+  btn.textContent = id ? `Take the ${EQUIPMENT_BY_ID[id]?.name ?? id}${selQ ? ` +${selQ}` : ''}` : 'Choose a card';
   btn.onclick = () => {
     if (!id) return;
-    const r = play.scout(sc.offer.indexOf(id));
+    const at = sc.offer.findIndex((x, k) => x === id && (sc.quality?.[k] ?? 0) === selQ);
+    const r = play.scout(at >= 0 ? at : sc.offer.indexOf(id));
     if (!r?.ok) toast(r?.error ?? 'That can’t be taken now.');
     scoutUI.pick = null;
   };
@@ -1485,9 +1494,10 @@ export function renderCrate() {
   // The selected one in full on top (with Take), the rest as tiles below.
   if (!(crateUI.pick >= 0 && crateUI.pick < crate.items.length)) crateUI.pick = 0;
   const sel = EQUIPMENT_BY_ID[crate.items[crateUI.pick]];
-  body.innerHTML = `<div class="card-detail crate-detail${sel ? ' rar' : ''}"${rarStyle(sel)}>${cardDetailHTML(sel, `<div class="case-actions"><button type="button" class="ink" data-take="${crateUI.pick}" ${mine ? '' : 'disabled'}>Take the ${esc(sel?.name ?? '')}</button></div>`)}</div>` +
+  const q = (k) => crate.quality?.[k] ?? 0;
+  body.innerHTML = `<div class="card-detail crate-detail${sel ? ' rar' : ''}"${rarStyle(sel)}>${cardDetailHTML(sel, `<div class="case-actions"><button type="button" class="ink" data-take="${crateUI.pick}" ${mine ? '' : 'disabled'}>Take the ${esc(sel?.name ?? '')}${q(crateUI.pick) ? ` +${q(crateUI.pick)}` : ''}</button></div>`, q(crateUI.pick), { state: st, pl })}</div>` +
     `<div class="card-tiles" style="--per-row:${perRow(crate.items.length)}">${crate.items.map((id, k) =>
-      `<button type="button" class="card-tile rar${k === crateUI.pick ? ' picked' : ''}" data-pick="${k}"${rarStyle(EQUIPMENT_BY_ID[id])}>${tileHTML(EQUIPMENT_BY_ID[id])}</button>`).join('')}</div>`;
+      `<button type="button" class="card-tile rar${k === crateUI.pick ? ' picked' : ''}" data-pick="${k}"${rarStyle(EQUIPMENT_BY_ID[id])}>${tileHTML(EQUIPMENT_BY_ID[id], q(k))}</button>`).join('')}</div>`;
   body.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { crateUI.pick = Number(b.dataset.pick); renderCrate(); }; });
   body.querySelectorAll('[data-take]').forEach((b) => { b.onclick = () => {
     const r = play.session.dispatch({ type: 'crate', item: Number(b.dataset.take), seat: st.cur });

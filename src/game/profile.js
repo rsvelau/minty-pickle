@@ -5,13 +5,16 @@
 //     roster,                       game/roster.js
 //     tally: { games, wins, losses, abandoned },
 //     obols,                        the purse: Obols, the game's currency, kept between games (designer, 2026-12-02)
-//     active: { id, characters: [ids], monster? } | null,   the game being played (its saves carry state.gameId)
+//     active: { id, characters: [ids], toc?: [ids], monster? } | null,   the game being played (its saves carry
+//                                   state.gameId); toc: who sits in the van (game/toc.js)
+//     tocSeats,                     TOC seats the profile has (game/toc.js tocSeats: kept if the roster rank drops)
 //     pending: { game, outcome, monster, stars, survivor?, fallen: [ids], earned: { carried, bonus } } | null,
 //                                   rewards and revivals not yet decided (shown before anything else)
 //     settled: [game ids] }         the last games settled (a save of one loaded again doesn't count twice)
 //
 // Pure data; the app keeps profiles on the device (core/storage.js profiles, play/profileStore.js).
 import { rescuedCharacters } from './rescue.js';
+import { tocSeats } from './toc.js';
 import { newRoster, readRoster, settleGame, rewardSurvivor, reviveWithQuirk, layToRest, revivalCost, findInRoster, addToRoster, retire, DEMORALIZED_GAMES, REVIVED_MAX_TIER } from './roster.js';
 
 export const PROFILE_VERSION = 1;
@@ -34,8 +37,14 @@ export function newProfile(name = 'Player 1', { id, roster } = {}) {
     roster: roster ? readRoster(roster) : newRoster(),
     tally: { games: 0, wins: 0, losses: 0, abandoned: 0 },
     obols: 0,
+    tocSeats: 0,
     active: null, pending: null, settled: [],
   };
+}
+// The TOC's seats, brought up to the roster's rank (never down: designer, 2026-12-05). Returns the count.
+export function refreshSeats(profile) {
+  profile.tocSeats = tocSeats(profile);
+  return profile.tocSeats;
 }
 export const cleanName = (name) => String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Player';
 
@@ -50,26 +59,30 @@ export function readProfile(stored) {
   p.active = stored.active && typeof stored.active.id === 'string' ? stored.active : null;
   p.pending = stored.pending && typeof stored.pending.game === 'string' ? stored.pending : null;
   p.settled = Array.isArray(stored.settled) ? stored.settled.slice(-SETTLED_KEEP) : [];
+  p.tocSeats = Math.max(0, Number(stored.tocSeats) | 0);
+  refreshSeats(p);
   return p;
 }
 
 // A game starts: it's the profile's game under way (one that was still under way is abandoned first: returns
 // what settling it did, or null).
-export function beginGame(profile, { id, characters, monster = null }) {
+export function beginGame(profile, { id, characters, toc = [], monster = null }) {
   let abandoned = null;
   if (profile.active && profile.active.id !== id) abandoned = abandonGame(profile);
   profile.active = { id, characters: [...characters].filter(Boolean), monster };
+  const seated = [...toc].filter((t) => t && !profile.active.characters.includes(t));
+  if (seated.length) profile.active.toc = seated;
   return abandoned;
 }
 
-// The game under way is given up: everyone in it Demoralized.
+// The game under way is given up: everyone hunting in it Demoralized (the TOC never is: it just counts as playing).
 export function abandonGame(profile, players = null) {
   const a = profile.active;
   if (!a) return null;
   profile.active = null;
   if (profile.settled.includes(a.id)) return null;
   const out = settleGame(profile.roster, {
-    id: a.id, outcome: 'abandoned',
+    id: a.id, outcome: 'abandoned', seated: a.toc ?? [],
     players: players ?? a.characters.map((character) => ({ character, injuries: findInRoster(profile.roster, character)?.injuries })),
   });
   profile.tally.abandoned++;
@@ -89,7 +102,7 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
   // Quirks gained in the game (a Resurrect) come home with the character (state.characters: their game copy).
   const players = state.players.map((pl) => ({ character: pl.character, injuries: pl.injuries, dead: !!pl.dead,
     ...(Array.isArray(state.characters?.[pl.character]?.quirks) ? { quirks: state.characters[pl.character].quirks } : {}) }));
-  const { fallen } = settleGame(profile.roster, { id, outcome, monster, players });
+  const { fallen } = settleGame(profile.roster, { id, outcome, monster, players, seated: state.toc?.members ?? [] });
   if (profile.active?.id === id) profile.active = null;
   profile.tally.games++;
   profile.tally[state.won ? 'wins' : 'losses']++;
@@ -160,6 +173,7 @@ export function takeSurvivor(profile, { retireId = null, decline = false } = {})
   // Next: a survivor the team rescued, if any are waiting.
   p.survivor = p.rescued?.shift() ?? null;
   tidyPending(profile);
+  refreshSeats(profile);   // a stronger roster may open a TOC seat
   return { ok: true };
 }
 

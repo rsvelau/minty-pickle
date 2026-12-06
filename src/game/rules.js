@@ -38,6 +38,7 @@ import { syncRescues, passSurvivor, stashSurvivor, towSlow, cantInvestigate, sta
 import { setupDecks, dealPlayDeck, dealEventDeck, drawEquipment, drawCard, eventCard, isMindset } from './decks.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
+import { setupToc, offerCount, dealQualities } from './toc.js';
 import { useEquipment, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective } from './equipmentPlay.js';
 import { EVENT_CATEGORIES } from './cards/events.js';
 import {
@@ -158,6 +159,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   monsterPick: 'random', // or a monster id: always fight that one (testing)
   deckCounts: Object.freeze({}), // cards in the game: changes from 1 copy each (decks.js)
   seatCharacters: null,  // New game → who plays each seat (character ids); null: the models' manifest order
+  tocCharacters: null,   // New game → who sits in the TOC (game/toc.js): character ids
   luck: true,            // Luck: each investigator may nudge a die ±1 a few times a game (their rating: stats.js)
   stats: true,           // Character stats change badged numbers and mat rules (false: everyone plays as grade B)
   scouting: true,        // a Scouting phase before the first turn (newGame with setup.scout)
@@ -279,6 +281,8 @@ export function newGame(board, setup = {}) {
   // The players' characters, carried with the game (a save loads even after one has left the roster).
   state.characters = {};
   for (const p of state.players) if (p.character) state.characters[p.character] = JSON.parse(JSON.stringify(charOf(p.character)));
+  // The TOC (toc.js): who sits in the van, and the best grade in each stat.
+  setupToc(state, setup, charOf);
   // The replay record (game/replay.js): the setup as given (its seed and characters pinned) and, appended by
   // applyAction, every action asked for. Never sent to players (publicState): the seed would give the game away.
   state.replay = { rulesVersion: RULES_VERSION, setup: { ...JSON.parse(JSON.stringify(setup)), seed, characterData: JSON.parse(JSON.stringify(state.characters)) }, actions: [] };
@@ -295,6 +299,11 @@ export function newGame(board, setup = {}) {
     }
     dealPlayDeck(state, randInt);   // the monster is chosen: deal the play deck (decks.js)
     dealEventDeck(state, randInt);  // and the Event play deck: 10% Globals, 10% Mindsets, 80% the rest
+    if (state.toc) {
+      const gives = Object.entries(state.toc.grades).filter(([, g]) => g).map(([st, g]) => `${st[0].toUpperCase()}${st.slice(1)} ${g}`);
+      const names = state.toc.members.map((id) => state.characters[id]?.name ?? id);
+      log(state, `The TOC${names.length ? ` (${names.join(', ')})` : ''} is in the van: ${gives.length ? gives.join(', ') : 'nothing at B or better'}.`);
+    }
     log(state, (state.startMode === 'midnight' ? 'Midnight. The town is waiting, and the objectives are out. ' : '') +
       `${config.players === 1 ? 'Playing solo: P1 is' : `${config.players} players`} ready on the Start space ` +
       `(${label(board, start)}), in the van's headlights: starting light ${Math.round(board.light[start] * 100)}%. ` +
@@ -317,7 +326,7 @@ export function newGame(board, setup = {}) {
 
 // --- Scouting ------------------------------------------------------------------------
 // Before the first turn: someone left what they could gather at the edge of
-// town (who, and how it went, is the SCOUTING_STORY for the monster's stars). Players + 1 Equipment
+// town (who, and how it went, is the SCOUTING_STORY for the monster's stars). Players + the TOC's Speed bonus Equipment
 // cards are drawn and shown face up; the players take turns, in seat order,
 // each taking one (the 'scout' action, { card: index into the offer }). Once
 // everyone has chosen, what's left is shuffled back into the deck and the
@@ -339,13 +348,17 @@ function nightStars(state) {
 }
 function startScouting(state, events) {
   const offer = [];
-  for (let k = 0; k <= state.players.length; k++) {
+  // The players' number, plus the TOC's Speed bonus (toc.js; designer, 2026-12-05: no TOC, players + 0).
+  for (let k = 0; k < offerCount(state); k++) {
     const id = drawCard(state, 'equipment');
     if (id) offer.push(id);
   }
   if (!offer.length) return;
   const stars = nightStars(state);
   state.scouting = { offer, order: state.players.map((p) => p.seat), at: 0, took: {}, stars, story: SCOUTING_STORY[stars] };
+  // The TOC's Engineering (toc.js): the cards' quality (+1 / +2), best first (parallel to offer).
+  const quality = dealQualities(state, offer.length);
+  if (quality.some(Boolean)) state.scouting.quality = quality;
   state.phase = 'scouting';
   state.cur = state.scouting.order[0];
   log(state, `Scouting: ${offer.length} item${offer.length === 1 ? '' : 's'} at the edge of town. ${SCOUTING_STORY[stars]} ` +
@@ -360,9 +373,12 @@ function scout(state, action, events) {
   if (!id) return 'choose one of the cards';
   const card = EQUIPMENT_BY_ID[id];
   sc.offer.splice(k, 1);
-  pl.inventory.equipment.push({ id, label: card?.name ?? id, from: 'Scouting' });
+  const q = sc.quality?.splice(k, 1)[0] ?? 0;
+  const name = `${card?.name ?? id}${q ? ` +${q}` : ''}`;
+  pl.inventory.equipment.push({ id, label: name, from: 'Scouting', ...(q ? { quality: q } : {}) });
   sc.took[pl.seat] = id;
-  log(state, `${pl.name} takes the ${card?.name ?? id}.`);
+  if (q) (sc.tookQuality ??= {})[pl.seat] = q;
+  log(state, `${pl.name} takes the ${name}.`);
   events.push({ type: 'scouted', seat: pl.seat, id });
   sc.at++;
   if (sc.at < sc.order.length && sc.offer.length) { state.cur = sc.order[sc.at]; return null; }
@@ -431,6 +447,7 @@ function applyActionNow(state, board, action) {
       const pl = curPlayer(state);
       if (pl.hiding) comeOut(state, pl, { log }, events);   // rolling brings a hidden player out
       const lim = turnLimits(state, board, pl);
+      pl.turnLit = lim.lit;                          // Night Eyes (quirk): how the turn started
       pl.defense = [];                               // last turn's defense is spent
       // ...and equipment's "this turn" effects (a teammate's Rally this round
       // stays, through the monster's turn: its entries carry the round).

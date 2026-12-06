@@ -1834,6 +1834,7 @@ export function createPlay({
       characters: PLAYERS.map((_, k) => pickFor(k)),   // and their character (the picker's, else the manifest's seats)
       gameId: campaign.gameId ?? null,
       injuries: campaign.injuries ?? null,   // carried in from their last game
+      toc: campaign.toc ?? [],               // the TOC (game/toc.js): [{ character, injuries }]
     });
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));   // the New game picker may have reseated them
   }

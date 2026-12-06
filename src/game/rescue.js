@@ -6,7 +6,7 @@
 // can go for them (monsterTurn.js: they are prey for its pursuit, and it kills any it reaches).
 //   - A survivor in tow follows their escort (on the escort's space). Teammates on the same space can hand them
 //     over (action { type: 'passSurvivor', survivor, to }).
-//   - The van is the only safe place by default: the moment a survivor is within SAFE_RUN walking spaces of the
+//   - The van is the only safe place by default: the moment a survivor is within runRange walking spaces (the TOC's Speed: 3 with none) of the
 //     van's front space and can see it, they break away and run there. A Live on the tally.
 //   - Any hit that gets through the escort's defense (an injury, Death's Door or death) kills everyone they have in
 //     tow: a Die. So does the escort's death. (A blocked hit doesn't.) An escort who escapes takes them along: a Live.
@@ -41,9 +41,12 @@ import { gradeIn } from './stats.js';
 import { atDeathsDoor, defenseValue, applyDamage } from './combat.js';
 import { buildingCells, buildingDoors, nearestIndoor } from './eventPlay.js';
 import { hidingSpotAt } from './travel.js';
+import { survivorRun } from './toc.js';
 
-export const SAFE_RUN = 5;        // walking spaces from the van's front within which a survivor breaks away and runs
-export const SEARCHLIGHT_RUN = 10;  // the van's run under the Searchlight (Global)
+export const SAFE_RUN = 3;        // walking spaces from the van's front within which a survivor breaks away and runs
+                                  // (with no TOC: the TOC's Speed lengthens it, toc.js; 5 before 2026-12-06)
+export const SEARCHLIGHT_BONUS = 5;  // more under the Searchlight (Global), the van's run only
+export const SEARCHLIGHT_RUN = SAFE_RUN + SEARCHLIGHT_BONUS;   // (with no TOC)
 export const SPEEDY_RUN = 2;      // more for an escort with Speed A or better
 export const MEGAPHONE_RANGE = 6;
 export const SIGNAL_RANGE = 10;
@@ -170,9 +173,10 @@ export const leftBehind = (state) => (state.rescues ?? []).filter((r) => r.statu
 const towHas = (state, pl, key) => inTow(state, pl).find((r) => specOf(r)[key]);
 
 // --- safe places ---------------------------------------------------------------------------------------------
-// The van's run for survivors with this escort: 5; the Searchlight 10; an escort with Speed A or better +2.
+// The van's run for survivors with this escort: the TOC's Speed (toc.js: 3 with no TOC, B 4 ... SS 7); the
+// Searchlight +5 (the van's only); an escort with Speed A or better +2. (A police cruiser: the same run as the van.)
 export function runRange(state, esc, van = true) {
-  const base = van && state.global?.id === 'searchlight' ? SEARCHLIGHT_RUN : SAFE_RUN;
+  const base = survivorRun(state) + (van && state.global?.id === 'searchlight' ? SEARCHLIGHT_BONUS : 0);
   return base + (esc && atLeast(gradeIn(state, esc, 'speed'), 'A') ? SPEEDY_RUN : 0);
 }
 const lit = (state, board, i) => (board.light?.[i] ?? 0) >= (state.config?.litThreshold ?? 0.5);
@@ -445,7 +449,7 @@ export function parkCruiser(state, board, pl, ctx, events) {
   });
   if (best < 0) { ctx.log(state, 'A police cruiser would pull up, but there is no road.'); return; }
   (state.safePoints ??= []).push({ cell: best, name: 'the police cruiser' });
-  ctx.log(state, `A police cruiser pulls up at ${ctx.label ? ctx.label(board, best) : best}: survivors who get within ${SAFE_RUN} spaces in sight of it run for it, as to the van.`);
+  ctx.log(state, `A police cruiser pulls up at ${ctx.label ? ctx.label(board, best) : best}: survivors who get within ${runRange(state, null, false)} spaces in sight of it run for it, as to the van.`);
   events.push({ type: 'rescues', cruiser: best });
 }
 // The Rescue Helicopter (after midnight): every survivor in tow and every one left behind within 3 of `pl`.

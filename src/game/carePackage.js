@@ -6,22 +6,24 @@
 //
 // Care Packages: every 6 turns after midnight (6, 12, 18) a military crate
 // falls from a purple portal onto a random Investigation marker (investigated
-// or not); the marker is a crate from then on. It holds 5 Equipment cards from
-// the deck, at least one with a skill in the monster's weakness elements
+// or not); the marker is a crate from then on. It holds the players' number + the
+// TOC's Speed bonus of Equipment cards from the deck (toc.js; 5 before the TOC), each with its quality (the TOC's
+// Engineering: +1 / +2), at least one with a skill in the monster's weakness elements
 // (guaranteeWeakness); whoever stands on it takes what they want ('crate' action), and
 // what they leave stays for the others. An empty crate is gone.
-//   state.crates = [{ cell, items: [equipment id] }]
+//   state.crates = [{ cell, items: [equipment id], quality?: [0 | 1 | 2, parallel to items] }]
 //   state.midnightRound: the round midnight struck
 import { weaknessesOf } from './rakshasa.js';
 import { shamblerNight } from './shambler.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { drawCard } from './decks.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
+import { offerCount, dealQualities } from './toc.js';
 
 export const NIGHT_TURNS = 24;
 export const NIGHT_WARNING = 19;
 export const CRATE_EVERY = 6;
-export const CRATE_ITEMS = 5;
+export const CRATE_ITEMS = 5;   // (before the TOC, 2026-12-06: now offerCount)
 
 // Turns since midnight (0 the turn it strikes), or null before it.
 export const turnsAfterMidnight = (state) => (state.midnightRound === undefined || state.midnightRound === null ? null : state.round - state.midnightRound);
@@ -78,10 +80,11 @@ export function dropCrate(state, board, ctx, events) {
   if (!spots.length) return null;
   const cell = spots[ctx.randInt(state, spots.length)];
   const items = [];
-  for (let k = 0; k < CRATE_ITEMS; k++) { const id = drawCard(state, 'equipment'); if (id) items.push(id); }
+  for (let k = 0; k < offerCount(state); k++) { const id = drawCard(state, 'equipment'); if (id) items.push(id); }
   guaranteeWeakness(state, items, ctx);
   if (!items.length) { ctx.log(state, 'A purple portal opens in the sky, but the Care Package it drops is empty: the Equipment deck has run out.'); return null; }
-  (state.crates ??= []).push({ cell, items });
+  const quality = dealQualities(state, items.length);
+  (state.crates ??= []).push({ cell, items, ...(quality.some(Boolean) ? { quality } : {}) });
   const { x, y } = g.coords(cell);
   ctx.log(state, `A Care Package falls from a purple portal at ${String.fromCharCode(65 + x)}${y + 1}: ${items.length} pieces of Equipment inside. Stand on it to take what you need.`);
   events.push({ type: 'carePackage', cell, items: items.length });
@@ -95,9 +98,11 @@ export function takeFromCrate(state, pl, k, ctx, events) {
   const id = crate.items[k];
   if (!id) return 'not in the crate';
   crate.items.splice(k, 1);
+  const q = crate.quality?.splice(k, 1)[0] ?? 0;
   const card = EQUIPMENT_BY_ID[id];
-  pl.inventory.equipment.push({ id, label: card?.name ?? id, from: 'Care Package' });
-  ctx.log(state, `${pl.name} takes the ${card?.name ?? id} from the Care Package${crate.items.length ? ` (${crate.items.length} left)` : ': it is empty'}.`);
+  const name = `${card?.name ?? id}${q ? ` +${q}` : ''}`;
+  pl.inventory.equipment.push({ id, label: name, from: 'Care Package', ...(q ? { quality: q } : {}) });
+  ctx.log(state, `${pl.name} takes the ${name} from the Care Package${crate.items.length ? ` (${crate.items.length} left)` : ': it is empty'}.`);
   events.push({ type: 'crateTake', seat: pl.seat, cell: crate.cell, item: id, left: crate.items.length });
   if (!crate.items.length) state.crates = state.crates.filter((c) => c !== crate);
   return null;

@@ -10,6 +10,8 @@
 //   CARD='{"id":{...}}' overrides any card's numbers for the run (toughness, hp, badge, regenUnweak...).
 //   SHAMBLER='{...}' overrides the Shambler's chase numbers (start, grow, splitAt, cap, burstAfter).
 //   REPLAY=1 replays every game from its record and reports any that come out differently (game/replay.js).
+//   TOC_GRADE=B: a TOC (game/toc.js) with every stat at that grade; TOC_STAT=speed:A,fighting:S sets single stats (on
+//   top of TOC_GRADE, or alone). The TOC's members aren't seated: only their grades count.
 //   SURVIVORS=1 seats four survivors dealt for a 1★ fight (2…5 for more stars).
 //   QUIRKS=jumpy,numb gives the seated investigators those quirks (cards/quirks.js); QUIRK_SEATS=1 only the first
 //   n seats (default all four). QUIRK_FREE=1: quirks cost no Power (so no Luck), to measure the rule alone.
@@ -70,6 +72,11 @@ function survivorTeam(seed) {
 }
 // The seats: the four characters. STAT_ONLY=speed,sleuthing keeps their real grades in just those stats
 // (B in the rest), to see what each stat does to the game.
+// TOC_GRADE / TOC_STAT: a stand-in TOC (rules.js newGame setup.tocGrades), or none.
+const TOC_GRADES = process.env.TOC_GRADE || process.env.TOC_STAT
+  ? { ...(process.env.TOC_GRADE ? { all: process.env.TOC_GRADE.toUpperCase() } : {}),
+    ...Object.fromEntries((process.env.TOC_STAT ?? '').split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split(':'); return [k, v.toUpperCase()]; })) }
+  : null;
 // TEAM_GRADE=B: four investigators with every stat at that grade (E…SS): the balance protocol (tools/balance.mjs).
 const SEATED = withQuirks((() => {
   const ids = ['mikey', 'dylan', 'monica', 'susan'];
@@ -111,7 +118,7 @@ function play(monster, players, seed) {
   const { grid } = gridFromMap(seeds ? mapWithLayout(MAP, seeds[seed % seeds.length]) : MAP);
   const board = createBoard(grid);
   // Follow streets off: the bot's walking distances don't know the road's lanes.
-  const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster, stats: process.env.STATS !== '0', luck: process.env.LUCK !== '0', ...(process.env.PLAY_DECK !== undefined ? { playDeck: Number(process.env.PLAY_DECK) } : {}), ...(process.env.EVENT_DECK !== undefined ? { eventDeck: Number(process.env.EVENT_DECK) } : {}) }, characters: process.env.SURVIVORS ? survivorTeam(seed) : SEATED });
+  const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster, stats: process.env.STATS !== '0', luck: process.env.LUCK !== '0', ...(process.env.PLAY_DECK !== undefined ? { playDeck: Number(process.env.PLAY_DECK) } : {}), ...(process.env.EVENT_DECK !== undefined ? { eventDeck: Number(process.env.EVENT_DECK) } : {}) }, characters: process.env.SURVIVORS ? survivorTeam(seed) : SEATED, tocGrades: TOC_GRADES });
   if (process.env.SIGHT === '0') state.markerSight = false;   // every marker known (as before hidden markers)
   const bot = makeBot(board, { expert: EXPERT, trace: TRACE });
   state.fullLog = [];

@@ -12,6 +12,7 @@ import { INJURY_TRACKS } from './cards/injuries.js';
 import { drawEquipment } from './decks.js';
 import { gainQuirk, playerHas } from './cards/quirks.js';
 import { hoarderAllows } from './quirkRules.js';
+import { tocGrade } from './toc.js';
 
 export const ANY = 'any';
 // Costs (designer, 2026-12-05): high baselines, which the TOC's Alchemy grade discounts (docs/TOC.md; `tocCost`).
@@ -35,8 +36,7 @@ export const TOC_COSTS = {
   equipment: { B: [ANY, ANY, ANY], A: [ANY, ANY, ANY], S: [ANY, ANY], SS: [ANY, ANY] },
 };
 export const TOC_QUALITY = { equipment: { A: 1, S: 1, SS: 2 } };
-// A recipe at the TOC's Alchemy grade (no TOC, or below B: the baseline). Not wired into play yet (the TOC isn't
-// built): { cost, quality }.
+// A recipe at the TOC's Alchemy grade (no TOC, or below B: the baseline): { cost, quality }.
 export function tocCost(recipe, grade) {
   return { cost: TOC_COSTS[recipe.id]?.[grade] ?? recipe.cost, quality: TOC_QUALITY[recipe.id]?.[grade] ?? 0 };
 }
@@ -78,15 +78,19 @@ export function autoPay(recipe, obols) {
   return pay;
 }
 
-// The recipe as this player pays it (quirks): Numb pays one Obol more (any colour) for a heal.
-export function recipeFor(pl, recipe) {
-  if (recipe?.heal && playerHas(pl, 'numb')) return { ...recipe, cost: [...recipe.cost, ANY] };
-  return recipe;
+// The recipe as this player pays it: at the TOC's Alchemy (toc.js; `quality`: the Equipment recipe's card), then
+// quirks: Numb pays one Obol more (any colour) for a heal, after the discount.
+export function recipeFor(pl, recipe, state = null) {
+  if (!recipe) return recipe;
+  const g = state ? tocGrade(state, 'alchemy') : null;
+  const r = g ? { ...recipe, ...tocCost(recipe, g) } : recipe;
+  if (r.heal && playerHas(pl, 'numb')) return { ...r, cost: [...r.cost, ANY] };
+  return r;
 }
 // A payment this player may make (autoPay, then, for a Hoarder, one that keeps a coin of every colour they hold),
 // or null.
-export function payFor(pl, recipe) {
-  const r = recipeFor(pl, recipe);
+export function payFor(pl, recipe, state = null) {
+  const r = recipeFor(pl, recipe, state);
   const obols = pl.inventory.obolcraft;
   const first = autoPay(r, obols);
   if (!first || hoarderAllows(pl, first)) return first;
@@ -105,7 +109,7 @@ export function blocked(state, pl, recipe) {
   if (recipe.heal && !(pl.injuries?.[recipe.heal] > 0)) return `No ${INJURY_TRACKS[recipe.heal].label} injury to heal`;
   if (recipe.resurrect && !state.players.some((p) => p.dead)) return 'No one has died';
   if (recipe.draw && !state.decks?.equipment?.length) return 'The Equipment deck is empty';
-  if (!payFor(pl, recipe)) return playerHas(pl, 'hoarder') && autoPay(recipeFor(pl, recipe), pl.inventory.obolcraft) ? 'Hoarder: it would spend the last of a colour' : 'Not enough Obols';
+  if (!payFor(pl, recipe, state)) return playerHas(pl, 'hoarder') && autoPay(recipeFor(pl, recipe, state), pl.inventory.obolcraft) ? 'Hoarder: it would spend the last of a colour' : 'Not enough Obols';
   return null;
 }
 
@@ -115,9 +119,9 @@ export function craft(state, pl, action, ctx, events) {
   if (!printed) return 'no such recipe';
   const why = blocked(state, pl, printed);
   if (why) return why.toLowerCase();
-  const recipe = recipeFor(pl, printed);   // (Numb: a heal costs one more)
+  const recipe = recipeFor(pl, printed, state);   // (the TOC's Alchemy; Numb: a heal costs one more)
   const obols = pl.inventory.obolcraft;
-  const pay = action.pay ?? payFor(pl, printed);
+  const pay = action.pay ?? payFor(pl, printed, state);
   if (!payFits(recipe, obols, pay)) return "those Obols don't fit the recipe";
   if (!hoarderAllows(pl, pay)) return 'hoarder: you can’t spend the last Obol of a colour';
   let target = null;
@@ -134,7 +138,10 @@ export function craft(state, pl, action, ctx, events) {
     msg = `${pl.name}'s ${INJURY_TRACKS[recipe.heal].label} injury eases to ${now ? INJURY_TRACKS[recipe.heal].tiers[now - 1].name : 'unhurt'}`;
   } else if (recipe.draw) {
     const card = drawEquipment(state, pl, 'Alchemy');
-    msg = `${pl.name} draws an Equipment card: ${card.name}`;
+    // The TOC's Alchemy at A and up: the card drawn is +1 or +2 (as Engineering's quality).
+    const item = pl.inventory.equipment.at(-1);
+    if (recipe.quality && item?.id === card.id) { item.quality = recipe.quality; item.label = `${card.name} +${recipe.quality}`; }
+    msg = `${pl.name} draws an Equipment card: ${card.name}${recipe.quality ? ` +${recipe.quality}` : ''}`;
     events.push({ type: 'card', deck: 'equipment', id: card.id, seat: pl.seat, cell: pl.pos });
   } else if (recipe.resurrect) {
     target.dead = false;

@@ -108,7 +108,7 @@ export const QUIRKS = [
   Q('loner', 'Loner', 'End your turn with a teammate on your space and your lowest Defense die is lost; start it with no one within Mid range and you move 1 further.', 'The scout.'),
   Q('bad-influence', 'Bad Influence', 'Your Terrified (Mental tier 2) reaches teammates at any range, not just Mid.', null),
   // Light
-  Q('night-eyes', 'Night Eyes', 'Starting your turn lit doesn\'t give you the extra slots; starting it in the dark does.', 'At home in the dark.'),
+  Q('night-eyes', 'Night Eyes', 'Starting your turn in the dark, your Defense dice count 1 higher (6 at most); starting it lit, 1 lower.', 'At home in the dark.'),
   Q('grave-chill', 'Grave Chill', 'Spiritual injuries can\'t be healed on you; Spiritual attacks deal you 1 less damage.', 'Half on the other side already.', { origin: 'death' }),
 ];
 export const QUIRK_BY_ID = Object.fromEntries(QUIRKS.map((q) => [q.id, q]));

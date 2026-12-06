@@ -1,7 +1,7 @@
 // Combat: defense, damage and injuries (Player Mat rules).
 //
 // - Each turn a player slots rolled dice into Movement and Defense slots.
-//   Defense slots: 1, +1 when the turn starts in light. Defense dice stay
+//   Defense slots: the TOC's Fighting (toc.js). Defense dice stay
 //   committed until that player's next turn, so they protect against the
 //   monster's action at the end of the round and anything mid-turn.
 // - Damage (from a monster's attack, an Attack Obol, an Event...) is compared
@@ -19,6 +19,7 @@ import { hurtMonster } from './equipmentPlay.js';
 import { playerHas } from './cards/quirks.js';
 import { dropObol } from './quirkRules.js';
 import { beforeHit, afterHit } from './rescue.js';
+import { defenseSlots } from './toc.js';
 
 export const injuries = (pl) => (pl.injuries ??= { P: 0, M: 0, S: 0 });
 // Seized by the Ushi-Oni: at Death's Door while it holds them.
@@ -50,13 +51,13 @@ export function turnLimits(state, board, pl) {
   const inj = activeInjuries(pl);
   const lit = (board.light[pl.pos] ?? 0) >= state.config.litThreshold;
   const cfg = state.config;
-  // Night Eyes (quirk): the dark gives the light's slots, the light doesn't.
-  const bright = playerHas(pl, 'night-eyes') ? !lit : lit;
   // Numb (quirk): the first tier of an injury does nothing (Sprained, Paranoid; Doomed in defenseValue).
   const numb = playerHas(pl, 'numb');
-  let move = bright ? Math.max(cfg.litSlots, cfg.moveSlots) : cfg.moveSlots;
+  let move = lit ? Math.max(cfg.litSlots, cfg.moveSlots) : cfg.moveSlots;
   if (inj.P >= 2) move--;                                   // Hobbled
-  let defense = (cfg.defenseSlots ?? 1) + (bright ? 1 : 0);
+  // Defense slots: the TOC's Fighting (toc.js; designer, 2026-12-05): no TOC 1, lit or not; B 1 (2 lit); A 2; S 2 (3
+  // lit); SS 3. config.defenseSlots (old saves, tests) adds to it from 1. (Night Eyes moves the dice: defenseValue.)
+  let defense = defenseSlots(state, lit) + ((cfg.defenseSlots ?? 1) - 1);
   if (inj.M >= 1 && !numb) defense--;                       // Paranoid
   // Terrified teammates nearby cost one defense slot (Bad Influence: at any range).
   const terrifiedNear = state.players.some((o) => o !== pl && !o.dead && activeInjuries(o).M >= 2
@@ -82,7 +83,11 @@ export function defenseValue(pl, type = null) {
   if (type && pl.mods?.noDefense === type) return 0;       // Ominous Illumination
   const doomed = activeInjuries(pl).S >= 1 && !playerHas(pl, 'numb');   // (Numb: tier 1 does nothing)
   const rushed = pl.mindset === 'rushed';                  // Rushed: defense dice count at most 3
-  const dice = (pl.defense ?? []).reduce((a, d) => a + Math.min(rushed ? 3 : 99, doomed && d.v === 6 ? 1 : d.v), 0);
+  // Night Eyes (quirk; reworked 2026-12-05): starting the turn in the dark, each Defense die counts 1 higher (6 at
+  // most); starting it lit, 1 lower (pl.turnLit, set as the turn's dice are rolled).
+  const eyes = playerHas(pl, 'night-eyes') && pl.turnLit !== undefined ? (pl.turnLit ? -1 : 1) : 0;
+  const face = (v) => (eyes ? Math.max(1, Math.min(6, v + eyes)) : v);
+  const dice = (pl.defense ?? []).reduce((a, d) => a + Math.min(rushed ? 3 : 99, doomed && d.v === 6 ? 1 : face(d.v)), 0);
   const bonus = (pl.bonusDefense ?? []).filter((b) => !b.type || !type || b.type === type).reduce((a, b) => a + b.v, 0);
   const candle = (pl.carry ?? []).some((c) => c.item === 'candle' && c.lit) ? 1 : 0;   // Shadow People: a lit candle holds the dark back
   return dice + bonus + candle;

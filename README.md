@@ -68,8 +68,12 @@ stars fade out on the way down.
   Graveyard. A win brings home the Obols your investigators hold plus a bonus by stars (★★ 5 … ★★★★★ 20). Injuries stay after a game; every game sat out heals a tier in each track. Abandoning a game (or
   starting another while one is under way) leaves everyone in it **Demoralized** for 3 games. New game →
   Difficulty picks the monster's stars.
-- **The Tactical Operations Center** (in design, docs/TOC.md): 0 to 3 roster characters stay in the van and give the
-  hunters broad benefits from the TOC's best grade in each stat (B to SS; nothing stacks). Not built yet.
+- **The Tactical Operations Center** (docs/TOC.md, game/toc.js): 0 to 3 roster characters stay in the van and give the
+  hunters broad benefits from the TOC's best grade in each stat (B to SS; nothing stacks). Picked on the New game
+  screen once the roster's rank reaches C (seats: C 1, B 2, A 3 for now). Built: Fighting (Defense slots), Speed
+  (cards offered at Scouting and in Care Packages, survivors' run), Marksmanship (projectile reloads and range),
+  Alchemy (recipe costs), Engineering (+1/+2 cards). With no TOC: Scouting and Care Packages offer one card a player,
+  1 Defense slot lit or not, survivors run from 3. Ping, Sanctify, Pillar of Light and Arcane: next.
 - **Replays** (`src/game/replay.js`): every game carries its setup and every action, and plays back to the same
   state from them (checked for every monster; `REPLAY=1` in the playtest tool). The ground work for a game server.
 - **Online play** (docs/ONLINE.md; `server/`, `src/net/remoteSession.js`): a game server that runs the same rules
@@ -922,7 +926,7 @@ markers** in View hides them. Marker art lives in `src/render/markers.js`; the l
   at its top switch to anyone else.
 - **Alchemy** (Alchemy tab of the Skills sheet; called Obolcraft until 2026-12-05): trade Obols for recipes. Obol colours
   share the damage-type theme (Attack red = Physical, Event blue = Mental, Equipment green = Spiritual, plus
-  yellow Evidence); a black slot takes any colour. Recipes (costs 2026-12-05; the TOC's Alchemy will discount
+  yellow Evidence); a black slot takes any colour. Recipes (costs 2026-12-05; the TOC's Alchemy discounts
   them: docs/TOC.md): three red + any → reduce Physical injury by a tier; three blue + any → Mental; three green + any
   → Spiritual; any four → draw an Equipment card; yellow + red + blue + green + yellow + any → **resurrect** a dead
   player at your location (unhurt). Tap **Craft**, check or swap which Obols pay (the game suggests a

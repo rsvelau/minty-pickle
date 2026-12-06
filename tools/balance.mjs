@@ -3,6 +3,7 @@
 // improves (cards/survivors.js: a ★ hunt saves D+ survivors, ★★ C+, ★★★ B+, ★★★★ A+, ★★★★★ SS).
 //
 //   node tools/balance.mjs [games per cell = 40] [grades = D,C,B,A,S,SS] [monsters = all]
+//   With TOC_GRADE / TOC_STAT (tools/playtest.mjs) every game has that TOC; such a run never rewrites docs/BALANCE.md.
 //
 // Each grade runs as its own process (tools/playtest.mjs with TEAM_GRADE), a few at a time. Prints a win-rate table
 // (monster × grade) and writes it to docs/BALANCE.md with the date and the number of games.
@@ -57,7 +58,7 @@ console.log(table);
 
 const date = new Date().toISOString().slice(0, 10);
 // Only a full run (every monster, D to SS) replaces docs/BALANCE.md; a narrower one just prints.
-if (ONLY !== 'all' || GRADES.join() !== 'D,C,B,A,S,SS') { console.error('(A partial run: docs/BALANCE.md left as it is.)'); process.exit(0); }
+if (ONLY !== 'all' || GRADES.join() !== 'D,C,B,A,S,SS' || process.env.TOC_GRADE || process.env.TOC_STAT) { console.error('(A partial run: docs/BALANCE.md left as it is.)'); process.exit(0); }
 writeFileSync(new URL('../docs/BALANCE.md', import.meta.url), `# Monster balance by team grade
 
 The protocol (\`node tools/balance.mjs [games] [grades] [monsters]\`): every monster against full 4-investigator teams

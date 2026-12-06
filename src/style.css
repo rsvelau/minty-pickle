@@ -2005,6 +2005,7 @@ details.mat-wrap > summary { cursor: pointer; font-weight: 600; margin-bottom: 4
 .ng-char { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 8px; }
 .ng-char small { grid-column: 2; color: var(--muted); font-size: 12px; }
 .ng-seat { display: inline-grid; place-items: center; width: 34px; height: 28px; border-radius: 8px; color: #111; font: 700 13px system-ui, sans-serif; }
+.ng-seat.ng-toc { background: #5a6270; color: #eee; }
 .def-typed { margin-left: 3px; font-size: 0.55em; font-weight: 700; opacity: 0.9; vertical-align: super; }
 .def-typed.def-M { color: #b48cff; }
 .def-typed.def-S { color: #f0d27a; }
@@ -2066,3 +2067,7 @@ body.online-game .offline-only { display: none !important; }
 #onlineBar button { min-height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--accent); background: rgba(217, 164, 106, 0.15); color: #efe6d6; font-size: 12px; }
 #onlineBar small { color: var(--muted); }
 #onlineBar .on-bar-code { font-family: ui-monospace, monospace; letter-spacing: 0.1em; }
+/* Equipment quality (+1 / +2: the TOC's Engineering) */
+.q-tag { display: inline-block; padding: 0 5px; margin-left: 4px; border-radius: 6px; background: #3d8bd6; color: #fff; font-size: 0.8em; font-weight: 700; }
+.q-note { margin: 2px 0 6px; font-size: 12px; opacity: 0.85; }
+.ts-row.ts-toc .ts-chip { background: #5a6270; color: #eee; }

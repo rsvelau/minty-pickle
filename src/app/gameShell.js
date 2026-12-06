@@ -20,11 +20,12 @@ import { checkMap } from '../core/mapCheck.js';
 import builtinHawthorn from '../maps/hawthorn-bend.json';
 import hawthornLayouts from '../maps/hawthorn-bend.layouts.json';
 import { mapWithLayout } from '../core/markerLayout.js';
-import { CHARACTER_BY_ID, GRADE_COLOURS, powerLevel, bestStats } from '../game/cards/characters.js';
+import { CHARACTER_BY_ID, GRADE_COLOURS, STATS, powerLevel, bestStats } from '../game/cards/characters.js';
 import { TEMPLATES, generateSurvivor, starRating } from '../game/cards/survivors.js';
 import { getRoster } from '../play/rosterStore.js';
 import { currentProfile, saveProfile, listProfiles, switchProfile, createProfile, renameProfile, deleteProfile, saveId } from '../play/profileStore.js';
-import { newGameId, beginGame, abandonGame, finishGame, takeSurvivor, decideFallen } from '../game/profile.js';
+import { newGameId, beginGame, abandonGame, finishGame, takeSurvivor, decideFallen, refreshSeats } from '../game/profile.js';
+import { tocGradesOf, rosterRank } from '../game/toc.js';
 import { findInRoster, rosterFull, available, unavailableWhy, injured, revivalCost, ROSTER_MAX, DEMORALIZED_GAMES } from '../game/roster.js';
 import { matHTML } from '../play/cardText.js';
 import { showCharacter } from '../render/characterPreview.js';
@@ -289,6 +290,9 @@ function showNewGame() {
     <h3 class="screen-sub">Characters</h3>
     <div class="ng-chars" id="ngChars"></div>
     <p class="screen-note" id="ngCharsNote"></p>
+    <h3 class="screen-sub">Tactical Operations Center</h3>
+    <div class="ng-chars" id="ngToc"></div>
+    <p class="screen-note" id="ngTocNote"></p>
     <h3 class="screen-sub">Difficulty</h3>
     <div class="seg" id="ngStars">${STAR_CHOICES.map(([n, label]) => `<button data-stars="${n}" class="${(gameConfig.monsterStars | 0) === n ? 'on' : ''}">${label}</button>`).join('')}</div>
     <p class="screen-note" id="ngStarsNote"></p>
@@ -355,6 +359,38 @@ function showNewGame() {
         if (other >= 0 && other !== k) seatIds[other] = seatIds[k];
         seatIds[k] = sel.value;
         drawChars();
+      }));
+      drawToc();
+    };
+    // The TOC (game/toc.js): up to its seats (the roster's rank opens them), from the roster, never a hunter;
+    // hurt is fine (they don't heal while seated), Demoralized and fallen can't.
+    const seats = refreshSeats(prof);
+    const tocIds = (Array.isArray(gameConfig.tocCharacters) ? gameConfig.tocCharacters : []).slice(0, seats);
+    const drawToc = () => {
+      const host = el.querySelector('#ngToc');
+      const hunting = new Set(seatIds.slice(0, players));
+      for (let k = 0; k < seats; k++) if (!tocIds[k] || hunting.has(tocIds[k]) || !free.some((c) => c.id === tocIds[k]) || tocIds.indexOf(tocIds[k]) !== k) tocIds[k] = null;
+      host.innerHTML = Array.from({ length: seats }, (_, k) => {
+        const opts = ROSTER.map((x) => {
+          const w = why(x) ?? (hunting.has(x.id) ? 'hunting' : null);
+          return `<option value="${x.id}"${x.id === tocIds[k] ? ' selected' : ''}${w ? ' disabled' : ''}>${esc(x.name)} · ${powerLevel(x).rating}${injured(x) ? ' · hurt' : ''}${w ? ` (${esc(w)})` : ''}</option>`;
+        }).join('');
+        const c = CHARACTER_BY_ID[tocIds[k]];
+        return `<label class="ng-char"><span class="ng-seat ng-toc">T${k + 1}</span>` +
+          `<select data-toc="${k}" class="screen-select"><option value=""${tocIds[k] ? '' : ' selected'}>Empty seat</option>${opts}</select>` +
+          `${c ? `<small>${esc(bestStats(c).map((st) => `${st.label} ${c.stats[st.id]}`).join(' & '))}${injured(c) ? ` · <b class="ng-hurt">Hurt: ${esc(injuryText(c))} (no healing while seated)</b>` : ''}</small>` : ''}</label>`;
+      }).join('');
+      const members = tocIds.filter(Boolean).map((id) => CHARACTER_BY_ID[id]).filter(Boolean);
+      const grades = tocGradesOf(members);
+      const gives = STATS.filter((st) => grades[st.id]).map((st) => `${st.icon} ${st.label} ${grades[st.id]}`);
+      el.querySelector('#ngTocNote').textContent = !seats
+        ? `No TOC yet: it opens when your roster's rank (its top 4) reaches C (now ${rosterRank(prof.roster)}).`
+        : `They sit in the van all night and help the hunters with their best stats (B and up count). ${gives.length ? `Now: ${gives.join(', ')}.` : 'No stat at B or better yet.'}`;
+      host.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => {
+        const k = Number(sel.dataset.toc), other = tocIds.indexOf(sel.value);
+        if (other >= 0 && other !== k) tocIds[other] = null;
+        tocIds[k] = sel.value || null;
+        drawToc();
       }));
     };
     let chosen = null;
@@ -435,6 +471,7 @@ function showNewGame() {
       const [kind, id] = PLAYER ? ['pool', 'all'] : el.querySelector('#ngMonster').value.split(':');
       const layouts = chosen.layouts?.length ? chosen.layouts : null;
       gameConfig.seatCharacters = seatIds.slice(0, 4);
+      gameConfig.tocCharacters = tocIds.filter((id) => id && !seatIds.slice(0, players).includes(id));
       gameConfig.monsterStars = stars;
       startGame({ map: chosen.file, name: chosen.name, layouts, markerLayout: layouts ? layout : null, players, bots: players - humans, startMode, movement, monster: { kind, id } });
     });
@@ -480,15 +517,20 @@ function beginCampaignGame() {
   if (prof.active) abandonActive();
   const ids = (gameConfig.seatCharacters ?? []).slice(0, gameConfig.players);
   const gameId = newGameId();
-  beginGame(prof, { id: gameId, characters: ids.filter((id) => findInRoster(prof.roster, id)) });
+  // The TOC (game/toc.js): roster characters who can play and aren't hunting, up to the profile's seats.
+  const toc = (gameConfig.tocCharacters ?? []).filter((id) => !ids.includes(id) && available(findInRoster(prof.roster, id)))
+    .slice(0, refreshSeats(prof));
+  beginGame(prof, { id: gameId, characters: ids.filter((id) => findInRoster(prof.roster, id)), toc });
   saveProfile();
-  return { gameId, injuries: ids.map((id) => findInRoster(prof.roster, id)?.injuries ?? null) };
+  return { gameId, injuries: ids.map((id) => findInRoster(prof.roster, id)?.injuries ?? null),
+    toc: toc.map((id) => ({ character: id, injuries: findInRoster(prof.roster, id)?.injuries ?? null })) };
 }
 // The same game again from the start (dev edition's Restart): the same game id, the injuries they came in with.
 function restartCampaignGame() {
   const st = play.saveState();
   const ids = st?.players.map((p) => p.character) ?? [];
-  return { gameId: st?.gameId ?? null, injuries: ids.map((id) => findInRoster(getRoster(), id)?.injuries ?? null) };
+  return { gameId: st?.gameId ?? null, injuries: ids.map((id) => findInRoster(getRoster(), id)?.injuries ?? null),
+    toc: (st?.toc?.members ?? []).map((id) => ({ character: id, injuries: st.toc.injuries?.[id] ?? null })) };
 }
 // Give up the game under way: everyone in it Demoralized (with the injuries they have in it now, where its
 // autosave or the board says), its autosave gone. Returns the names, for a toast.

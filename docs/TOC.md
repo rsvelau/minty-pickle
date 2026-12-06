@@ -1,7 +1,8 @@
 # The Tactical Operations Center (TOC)
 
-Designer's rules (2026-12-05). **Status: in design. Nothing here is built yet.** The designer is sharing ideas
-for what each stat does. We work through them here first and build only once they're settled.
+Designer's rules (2026-12-05). **Status (2026-12-06): the core is built** (`src/game/toc.js`): members and grades, the
+New game picker, and the always-on stats (Fighting, Speed, Marksmanship, Alchemy, Engineering). Still to build: the
+active skills (Ping, Sanctify, Pillar of Light, Arcane), the bots' use of them, then balance.
 
 ## What it is
 - The TOC is a unit of **0 to 3 characters from your roster**. They don't go out on the hunt: they sit in the
@@ -60,7 +61,7 @@ always on or used actively.
 | ✊ Fighting | Defense slots: 1, 2 in light | 2 | 2, 3 in light | 3 |
 | ◎ Marksmanship | Projectile reloads one pip easier | + range +1 | + quick reload on 5-6 | range +2 |
 | ✶ Arcane | 1 Black Dice marker known at the start | + the team picks where Care Packages land | 2 known | all known; + a Care Package at midnight |
-| ⚗ Alchemy | (quality on Alchemy: to come) | | | |
+| ⚗ Alchemy | Recipes a step cheaper (the table below) | 2 steps; the Equipment recipe's card +1 | 3 steps, +1 | 4 steps, +2 |
 | ⚙ Engineering | Half the Scouting and Care Package cards are +1 | All +1 | Half +1, half +2 | All +2 |
 | 🔍 Sleuthing | Ping: radius 3, once every 5 turns | radius 3, every 3 | radius 6, every 3 | radius 6, every 2 |
 | ➶ Speed | Scouting and Care Packages offer players + 1 cards; survivors run for the van from 4 spaces | players + 2; 5 | players + 3; 6 | players + 4; 7 |
@@ -242,7 +243,21 @@ Build order (designer, 2026-12-06): the TOC itself and its always-on stats; the 
 Pillar, Arcane); the bots; then balance; then Home Base (account and character progression and healing, not the
 night itself).
 
-## When it's built (a sketch, not decided)
+## As built (2026-12-06)
+- `state.toc = { members, injuries, grades }` (`src/game/toc.js setupToc`), the members' characters in
+  `state.characters`; public. A game's setup takes `toc: [id | { character, injuries }]`; tests and the playtest tools
+  use `tocGrades` (a stand-in TOC with no members: `TOC_GRADE=B`, `TOC_STAT=speed:A` in `tools/playtest.mjs`).
+- **Seats (a stand-in until the Mechanic Shop):** roster rank C 1, B 2, A and up 3; `profile.tocSeats` only grows.
+- **The account:** a seat counts as playing (no rest, no healing) and is never Demoralized, hurt or killed
+  (`roster.js settleGame seated`). Online: not wired yet (online is on the back burner).
+- **Night Eyes** reworked as decided; the van, the strip and the log show the TOC.
+- Equipment quality: `item.quality`; `equipmentPlay.js skillGrade` raises every grade rule on the card (the badge,
+  minimum grades, backfire, Engineering's ladder, the Rites, the Sniper Shots' bracket); past SS the badge climbs.
+  Skills with no badge: their upgrades wait on docs/EQUIPMENT_QUALITY.md.
+- Marksmanship: `isProjectile` (Marksmanship damage, fired or thrown: not Close without a reload), `reloadFor`, the
+  reach in `targetsFor`.
+
+## When it's built (the sketch, kept)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),
   plus a derived `tocGrades` (the best grade per stat), kept in `publicState`.
 - Rules in `src/game/toc.js`; the picker on the New game screen (from the same roster, never someone who is also

@@ -114,13 +114,15 @@ const setInjuries = (c, inj, cap = DEATHS_DOOR) => {
 //   won / lost   the living carry their injuries out; the dead are `down` until revived or buried;
 //   abandoned    everyone in it is Demoralized for DEMORALIZED_GAMES games (the dead too: an abandoned game's
 //                deaths don't stand), keeping the injuries they had;
-// and everyone who sat it out rests (restOthers). Returns { fallen: [ids] }.
+// and everyone who sat it out rests (restOthers). `seated`: the TOC's members (game/toc.js): it counts as playing (no
+// rest, so no healing), but they're never hurt, killed or Demoralized by it (designer, 2026-12-05).
+// Returns { fallen: [ids] }.
 export function settleGame(roster, game) {
-  const played = new Set();
+  const played = new Set((game.seated ?? []).filter((id) => findInRoster(roster, id)));
   const fallen = [];
   for (const p of game.players ?? []) {
     const c = findInRoster(roster, p.character);
-    if (!c || played.has(c.id)) continue;
+    if (!c || played.has(c.id)) continue;   // (a hunter can't also be seated: toc.js setupToc)
     played.add(c.id);
     if (game.outcome !== 'abandoned' && Array.isArray(p.quirks)) setQuirks(c, p.quirks);
     if (game.outcome === 'abandoned') {

@@ -1,4 +1,4 @@
-// Scouting: before the first turn, players + 1 Equipment cards are offered
+// Scouting: before the first turn, players + the TOC's Speed bonus Equipment cards are offered (no TOC: players + 0)
 // and each player takes one, in seat order.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,16 +6,22 @@ import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
 
-function setup(players = 3, scout = true) {
+function setup(players = 3, scout = true, tocGrades = { speed: 'B' }) {
   const g = new GridState(20, 10);
   for (let x = 0; x < 20; x++) g.apply(g.index(x, 5), { area: 'outdoor', sub: 'street' }, { silent: true });
   g.apply(g.index(19, 5), { area: 'outdoor', sub: 'start', walkable: false, facing: 3 }, { silent: true });
   const board = createBoard(g);
-  const { state, events } = newGame(board, { seed: 9, scout, config: { players, monster: 'none' } });
+  const { state, events } = newGame(board, { seed: 9, scout, tocGrades, config: { players, monster: 'none' } });
   return { board, state, events, act: (a) => applyAction(state, board, a) };
 }
 
-test('the offer: players + 1 cards from the Equipment deck, face up, before anyone rolls', () => {
+test('the offer: players + 0 with no TOC; + 1 a grade of the TOC\'s Speed from B', () => {
+  for (const [speed, n] of [[null, 3], ['C', 3], ['B', 4], ['A', 5], ['S', 6], ['SS', 7]]) {
+    assert.equal(setup(3, true, speed ? { speed } : null).state.scouting.offer.length, n, `Speed ${speed}`);
+  }
+});
+
+test('the offer (TOC Speed B): players + 1 cards from the Equipment deck, face up, before anyone rolls', () => {
   const s = setup(3);
   assert.equal(s.state.phase, 'scouting');
   assert.equal(s.state.scouting.offer.length, 4);
@@ -23,7 +29,7 @@ test('the offer: players + 1 cards from the Equipment deck, face up, before anyo
   assert.match(s.act({ type: 'roll', seat: 0 }).error, /cannot roll/);
 });
 
-test('each takes one in seat order; the rest are shuffled back in; then P1 rolls', () => {
+test('(TOC Speed B) each takes one in seat order; the rest are shuffled back in; then P1 rolls', () => {
   const s = setup(3);
   const deck = s.state.decks.equipment.length;
   const offer = [...s.state.scouting.offer];
@@ -43,7 +49,7 @@ test('each takes one in seat order; the rest are shuffled back in; then P1 rolls
   assert.ok(s.act({ type: 'roll', seat: 0 }).ok);
 });
 
-test('solo: two cards, one choice; turned off, no scouting', () => {
+test('(TOC Speed B) solo: two cards, one choice; turned off, no scouting', () => {
   const s = setup(1);
   assert.equal(s.state.scouting.offer.length, 2);
   assert.ok(s.act({ type: 'scout', seat: 0, card: 0 }).ok);

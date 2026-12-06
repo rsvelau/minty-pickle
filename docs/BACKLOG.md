@@ -10,9 +10,11 @@ monster weaknesses/immunities/health, objectives (Kill automatic, others marked 
 
 ---
 
-## The Tactical Operations Center (designer, 2026-12-05) — in design
+## The Tactical Operations Center (designer, 2026-12-05) — core built 2026-12-06
 0 to 3 roster characters sit in the van and give the hunters broad benefits from their best grade in each stat
-(B to SS; nothing stacks). Rules, reasoning and open questions: docs/TOC.md. Home Base comes next.
+(B to SS; nothing stacks). Rules: docs/TOC.md. Built: members, grades, the New game picker, the always-on stats
+(Fighting, Speed, Marksmanship, Alchemy, Engineering quality). To build next: Ping, Sanctify, Pillar of Light, Arcane;
+then the bots, then balance. Seats are a stand-in by roster rank until Home Base's Mechanic Shop.
 
 ## Calling off the hunt (designer, 2026-12-05) — to build
 All living players back on the start space, objective not completed by that move → the host can quit the round
@@ -23,9 +25,9 @@ dead stay dead. Rules and open points: docs/CAMPAIGN.md.
 Escorting, safe places and joining after a win are built (rescue.js). Built 2026-12-05: a little worse than the win's survivor. To build
 with calling off the hunt: joining then (van only). docs/CAMPAIGN.md.
 
-## Equipment quality (+1 / +2) (designer, 2026-12-05) — to build
-From the TOC's Engineering. Rules: docs/TOC.md. Needs a +1 and +2 upgrade written for each of the 66 skills with
-no stat badge.
+## Equipment quality (+1 / +2) (designer, 2026-12-05) — built for badged skills (2026-12-06)
+From the TOC's Engineering. Rules: docs/TOC.md. Built: every grade rule on a +1/+2 card moves. Still to build: the
+unique upgrades for skills with no stat badge (drafted in docs/EQUIPMENT_QUALITY.md, waiting on the designer).
 
 ## Parked: synergies (designer, 2026-12-04)
 The rules so far: a character dealt with two stats both at A or better gets a 20% chance of a synergy for that pair,

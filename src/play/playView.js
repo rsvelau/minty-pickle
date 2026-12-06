@@ -288,7 +288,7 @@ export function positionChoices() {
 export const CONFIG_KEY = 'minty-pickle.gameConfig';
 // The player edition (app/edition.js) plays the default rules: only these choices are kept (the New game screen's
 // and the display switches); everything else is the default, whatever was saved.
-export const PLAYER_KEYS = new Set(['players', 'bots', 'movement', 'monsterStars', 'seatCharacters',
+export const PLAYER_KEYS = new Set(['players', 'bots', 'movement', 'monsterStars', 'seatCharacters', 'tocCharacters',
   'botSpeed', 'botReceipts', 'botFly', 'teamStrip', 'roundSummary', 'botTrails', 'monsterRoute']);
 export function loadConfig() {
   const cfg = defaultConfig();

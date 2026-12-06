@@ -50,7 +50,7 @@ test('the night ends the game through play: turns run out', () => {
   assert.ok(state.lostInNight);
 });
 
-test('Care Packages: every 6 turns after midnight, on an Investigation marker, 5 pieces of Equipment to take', () => {
+test('Care Packages: every 6 turns after midnight, on an Investigation marker, one piece of Equipment a player (no TOC)', () => {
   const { g, board, state, ctx } = setup();
   const deck = state.decks.equipment.length;
   state.round = state.midnightRound + 5;
@@ -62,8 +62,9 @@ test('Care Packages: every 6 turns after midnight, on an Investigation marker, 5
   assert.equal(state.crates.length, 1);
   const crate = state.crates[0];
   assert.equal(g.cells[crate.cell].marker, 'investigation');
-  assert.equal(crate.items.length, 5);
-  assert.equal(state.decks.equipment.length, deck - 5);
+  const n = state.players.length;
+  assert.equal(crate.items.length, n);
+  assert.equal(state.decks.equipment.length, deck - n);
   assert.ok(ev.some((e) => e.type === 'carePackage' && e.cell === crate.cell));
   // A second one goes elsewhere.
   dropCrate(state, board, ctx, []);
@@ -73,12 +74,12 @@ test('Care Packages: every 6 turns after midnight, on an Investigation marker, 5
   pl.pos = crate.cell;
   state.phase = 'idle';
   const had = pl.inventory.equipment.length;
-  const want = crate.items[2];
-  assert.ok(applyAction(state, board, { type: 'crate', item: 2, seat: state.cur }).ok);
+  const want = crate.items[n - 1];
+  assert.ok(applyAction(state, board, { type: 'crate', item: n - 1, seat: state.cur }).ok);
   assert.equal(pl.inventory.equipment.length, had + 1);
   assert.equal(pl.inventory.equipment.at(-1).id, want);
-  assert.equal(crateAt(state, crate.cell).items.length, 4);
-  for (let k = 0; k < 4; k++) assert.ok(applyAction(state, board, { type: 'crate', item: 0, seat: state.cur }).ok);
+  assert.equal(crateAt(state, crate.cell).items.length, n - 1);
+  for (let k = 0; k < n - 1; k++) assert.ok(applyAction(state, board, { type: 'crate', item: 0, seat: state.cur }).ok);
   assert.equal(crateAt(state, crate.cell), null, 'empty: gone');
   pl.pos = g.index(0, 5);
   assert.equal(applyAction(state, board, { type: 'crate', item: 0, seat: state.cur }).ok, false);
