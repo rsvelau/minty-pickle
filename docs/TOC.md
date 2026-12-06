@@ -59,12 +59,12 @@ always on or used actively.
 |---|---|---|---|---|
 | ✊ Fighting | Defense slots: 1, 2 in light | 2 | 2, 3 in light | 3 |
 | ◎ Marksmanship | Projectile reloads one pip easier | + range +1 | + quick reload on 5-6 | range +2 |
-| ✶ Arcane | | | | |
+| ✶ Arcane | 1 Black Dice marker known at the start | + the team picks where Care Packages land | 2 known | all known; + a Care Package at midnight |
 | ⚗ Alchemy | (quality on Alchemy: to come) | | | |
 | ⚙ Engineering | Half the Scouting and Care Package cards are +1 | All +1 | Half +1, half +2 | All +2 |
 | 🔍 Sleuthing | Ping: radius 3, once every 5 turns | radius 3, every 3 | radius 6, every 3 | radius 6, every 2 |
 | ➶ Speed | Scouting and Care Packages offer players + 1 cards; survivors run for the van from 4 spaces | players + 2; 5 | players + 3; 6 | players + 4; 7 |
-| ✝ Faith | | | | |
+| ✝ Faith | Sanctify 1 a game; Pillar of Light 1 a game | 2; 2 | 3; 3 | 4; 4 |
 
 ### ⚙ Engineering: better equipment (designer, 2026-12-05)
 - **Equipment quality** (a new mechanic): any Equipment card can carry **+1** or **+2** after its name ("Hunting
@@ -190,6 +190,36 @@ at 2 or closer). Alternating the two halves a grade at a time, as Fighting and P
   effects within Mid) moves.
 - To check when building: the Brine-Filled Super Soaker's Brine Jet counts as a projectile (a jet, Marksmanship);
   the Silvered Pocket Watch's Stop the Clock doesn't (not a projectile weapon).
+
+### ✶ Arcane: Black Dice markers known, Care Packages steered (proposal, 2026-12-06; waiting on the designer)
+The designer's frame: two effects, one on the Care Packages after midnight, one on how many Black Dice markers are
+known from the start. Today: Black Dice markers (3 on Hawthorn Bend) hide until seen; attuning one gives every
+player a black die more. A Care Package opens over a random Investigation marker at turns 6, 12 and 18 after
+midnight. Alternating, as the other ladders do:
+
+| TOC's Arcane | Black Dice markers known at the start | Care Packages |
+|---|---|---|
+| No TOC, E to C | none | as today |
+| B | 1 (the nearest to the van) | as today |
+| A | 1 | **the team picks the Investigation marker** each one opens over |
+| S | 2 | picks |
+| SS | all | picks; **one more at midnight** (turns 0, 6, 12, 18) |
+
+### ✝ Faith: Sanctify and Pillar of Light (designer, 2026-12-06)
+- **Sanctify** (new skill): makes an Investigation space safe from what drawing an Attack Obol there does. Uses a
+  game: B 1, A 2, S 3, SS 4.
+- **Pillar of Light** (after midnight only): placed on any space with no monster on it; **monsters can't cross it for
+  3 turns**. Uses a game: B 1, A 2, S 3, SS 4.
+- Open:
+  1. **Sanctify, when**: placed on a space before anyone investigates it (it stays safe until investigated)? Or
+     used on the spot, cancelling an Attack Obol just drawn? The Obol is still collected (as Distant Gunshots)?
+  2. **Sanctify, where**: any Investigation space on the map, like Ping, or your own / one next to you?
+  3. **Both skills, who and when**: a free action on the user's own turn, the team sharing the uses, only the host
+     online (as Ping)?
+  4. **Pillar, "can't cross"**: can't enter or pass through that one space (like a Salt Circle)? Does it stop
+     teleports landing there, and incorporeal monsters?
+  5. **Pillar, light**: does it light its space (a lit space for the Defense slots at B and S, and Night Eyes)?
+  6. **Pillar, "3 turns"** = 3 rounds (the monster's next 3 turns)? Can investigators stand on it?
 
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),
