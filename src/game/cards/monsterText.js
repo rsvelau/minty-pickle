@@ -73,14 +73,14 @@ export const MONSTER_TEXT = {
   'alpha-pack': {
     rules: [
       'The Alpha and two Barghests. None can enter buildings or be worn down.',
-      'Flush Out: the Alpha picks a building with someone inside and a wall within 2 spaces of it, where it does the most harm: a crowd, or someone close to the way out. Everyone inside is driven out through the door furthest from the Alpha, and every door of the building is blocked (25 health; melee attacks break them).',
+      'Flush Out: the Alpha closes in up to 8 spaces on the building it wants, then picks one with someone inside and a wall within 2 spaces of it, where it does the most harm: a crowd, or someone close to the way out. Everyone inside is driven out through the door furthest from the Alpha, and every door of the building is blocked (25 health; melee attacks break them).',
       'Cleanse at the Church {9} before crossing the river; the way out opens 3 rounds after midnight.',
     ],
     goal: 'Escape: one cleansed investigator reaching the Start space once the way out is open wins for the team.',
     says: {
       'Death Gaze': '{los} At the end of its turn, everyone it can see takes 10.',
       Stalk: '{move} 5 toward the nearest player.',
-      'Flush Out': 'Drives everyone out of the building it chooses near it, and bars its doors.',
+      'Flush Out': '{move} up to 8 toward the building it wants, then drives everyone out of the building it chooses near it, and bars its doors.',
       'Shadow Trap': 'Vanishes into the shadow of the nearest light, and a trap of 2 dice springs there.',
     },
     track: ['Its Death Gaze is off for a round', 'Flush Out is off for a round', 'Flush Out is disabled for good'],

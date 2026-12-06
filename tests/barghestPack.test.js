@@ -46,7 +46,7 @@ test('the cards: three Barghests (★★★); the Alpha and two (☠); every abi
     for (const a of c.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.name);
     assert.equal(OBJECTIVES[c.id], OBJECTIVES.barghest);
   }
-  assert.deepEqual(parseAbility(ALPHA.abilities.find((a) => a.name === 'Flush Out').text).ops, [{ op: 'flush' }]);
+  assert.deepEqual(parseAbility(ALPHA.abilities.find((a) => a.name === 'Flush Out').text).ops, [{ op: 'flush', n: 8 }]);
   assert.deepEqual(ALPHA.abilities.map((a) => a.roll), ['Persistent', '1-2', '3-5', '6']);
 });
 

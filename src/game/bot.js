@@ -35,7 +35,8 @@ import { bestStats, GRADE_MOD } from './cards/characters.js';
 import { markerKnown, sightOn } from './sight.js';
 import { pingSpec, pingWait, faithLeft, sanctifyTargets, pillarTargets, pillarAt, crateSpots } from './tocSkills.js';
 import { defenseLeft } from './combat.js';
-import { wouldHit, inTrap, previewRoute, lineOfSight } from './monsterTurn.js';
+import { wouldHit, inTrap, previewRoute, lineOfSight, parseAbility } from './monsterTurn.js';
+import { buildingShell } from './barghestPack.js';
 import { checkRequirement, riteOf } from './cards/requirements.js';
 
 // --- the bot ------------------------------------------------------------------------
@@ -329,10 +330,24 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const hidden = g.cells.map((c, i) => (c.walkable && c.area === 'indoor' && !seen(i, ms) ? i : -1)).filter((i) => i >= 0);
     if (pl === runner && wayOutOpen(state)) return [start];
     // Hidden already: stay (every step on open ground is a gaze). Else the nearest hiding place by walking.
-    if (hidden.includes(pl.pos)) return [pl.pos];
+    // Against Flush Out (the Alpha Pack, 2026-12-06): one to a building, and none where the Alpha can reach (a wall
+    // within its close-in plus Mid range): a flush then catches one at most, or no one.
+    const flushers = state.monsters.filter((m) => m.pos >= 0 && !m.disabled?.['Flush Out'] && MONSTER_BY_ID[m.kind]?.abilities.some((a) => a.name === 'Flush Out'));
+    const shellOf = new Map();
+    const shell = (c) => {
+      if (!shellOf.has(c)) { const b = buildingShell(board, c); for (const k of b?.cells ?? [c]) shellOf.set(k, b); }
+      return shellOf.get(c);
+    };
+    const reachOfFlush = (m) => RANGE.mid + (parseAbility(MONSTER_BY_ID[m.kind].abilities.find((a) => a.name === 'Flush Out').text).ops[0]?.n ?? 0);
+    const exposed = (c) => flushers.some((m) => (shell(c)?.edges ?? []).some((e) => cellRange(g, m.pos, e.out) <= reachOfFlush(m)));
+    const crowded = (c) => team.some((p) => p !== pl && p !== runner && p.pos >= 0 && shell(c)?.cells.includes(p.pos));
+    const risk = (c) => (flushers.length ? (crowded(c) ? 2 : 0) + (exposed(c) ? 1 : 0) : 0);
+    if (hidden.includes(pl.pos) && !risk(pl.pos)) return [pl.pos];
     const { x, y } = g.coords(pl.pos);
     const walk = g.moveField(x, y, { keys: false }).dist;
-    const ok = hidden.filter((i) => walk[i] >= 0 && walk[i] <= HIDE_REACH).sort((a2, b2) => walk[a2] - walk[b2]);
+    const reach = flushers.length ? HIDE_REACH + 4 : HIDE_REACH;
+    const ok = hidden.filter((i) => walk[i] >= 0 && walk[i] <= reach).sort((a2, b2) => risk(a2) - risk(b2) || walk[a2] - walk[b2]);
+    if (hidden.includes(pl.pos) && (!ok.length || risk(ok[0]) >= risk(pl.pos))) return [pl.pos];
     return ok.length ? ok.slice(0, 2) : null;   // no cover close by: the long walk is worse than the old way (head for the way out)
   }
   function goals(pl) {

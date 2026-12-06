@@ -1311,3 +1311,26 @@ takes longer, so it did 20-40 points worse with the plan; it now keeps the old w
 heads for the way out, whoever is first escapes). The bait (decoys standing nearer the pack than the runner) didn't
 help on its own: the pack's gaze reaches the decoys wherever they wait in the open. The Pack of Barghests with these
 bots: ★★★ by the rule (B 80%); the starters 25%.
+
+## The Pack of Barghests (★★★) and the Alpha Pack (☠) (2026-12-06)
+
+The cards: `barghest-pack` (three Barghests; Hidden Cavern) and `alpha-pack` (the Alpha and two Barghests; Uncovered
+Grave). Melee skill damage now breaks blocked doors. 4 players, expert bots, `TEAM_GRADE`.
+
+**Pack of Barghests**, 10 games a grade: D 40%, C 50%, **B 80%**, A 100%, S 90%, SS 100%: ★★★ by the rule, as planned.
+
+**Alpha Pack**, what was tried:
+
+| Version | Games | C | B | A | S | SS |
+|---|---|---|---|---|---|---|
+| Flush Out as specified (no move): fizzled 26 times in 27, the Alpha is rarely within 2 of a building with someone in it | 10 | 60% | 80% | 100% | 80% | 100% |
+| + it closes in 5 first | 10 | 60% | 90% | 100% | 70% | 80% |
+| + closes in 8 (the hiders are 10-25 spaces off) | 20 | 50% | 75% | 80% | 65% | 70% |
+| + bots: one to a building, none within the Alpha's reach | 20 | 50% | 60% | 75% | 70% | 75% |
+| pack of 3 or 4 Barghests besides the Alpha (`CARD` pack.count) | 10 | – | 70%/60% | 60%/60% | 40%/60% | – |
+| the way out opens 5 / 7 rounds after midnight (card `wayOutAfter`) | 20 | – | – | 50%/45% | 45%/40% | 50%/35% |
+
+Reading: the Barghest's objective hardly cares about the team's grade. The gaze lands as an injury whatever its size,
+the escape needs one runner, and the stats that grow with grade (damage, toughness) don't touch either. Every lever
+moved all the grades together, so the card is either ★★★★ (A 75%) or too hard for anyone at 75%; it can't be made
+☠ (S under 75%, SS at 75%) by its numbers alone. It needs something that grows with grade: see the report.

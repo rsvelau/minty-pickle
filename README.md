@@ -109,6 +109,17 @@ stars fade out on the way down.
   someone it heals 2; a turn it draws no blood it withers 3. When it falls the win is secured: its Goblins run for the
   edge of the map, Retreat there and vanish 2 turns later, each taking 5 Obols of the bonus loot; the night ends when
   none is left. Evidence: the Redcap's observations, an Unsettling Room for a lair. Drawn in code.
+- **The Pack of Barghests** (2026-12-06, ★★★): three Barghests (the card's `pack`: two more on the nearest road
+  spaces, monsters.js spawnPack), each with its own Death Gaze, Stalk and Shadow Trap; the Barghest's escape
+  objective. Evidence: the Barghest's observations, a Hidden Cavern for a lair.
+- **The Alpha Pack of Barghests** (`src/game/barghestPack.js`, 2026-12-06, ☠ by design, ★★★★ measured): the Alpha and
+  two Barghests. **Flush Out** (3-5): the Alpha closes in up to 8 on the building it values most (a crowd, a cleansed
+  investigator near the way out, the hurt), then, with a wall of it within Mid range, drives everyone inside out at the
+  door furthest from it and blocks every door of the building (25 health each). Track: Death Gaze off ⌛, Flush Out
+  off ⌛, Flush Out off for good. Evidence: the Barghest's observations, an Uncovered Grave. Drawn in code (a bigger,
+  pale-maned Barghest).
+- **Breaking blocked doors** (2026-12-06): melee skill damage (Close reach, no projectile) can target a blocked door
+  beside you; every point counts, no toughness (equipmentPlay.js hurtDoor). At 0 it is breached for good.
 - **Two editions** (`src/app/edition.js`): `npm run build` is the **dev** edition (every setting, map, monster and
   the map editor, every look as a character outside the campaign, save slots, Restart, dev tools on the Characters
   screen and `window.__addSurvivor(stars)`); `npm run build:player` (into `dist-player/`) is the **player**

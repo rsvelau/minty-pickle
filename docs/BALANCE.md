@@ -50,6 +50,8 @@ so a monster near 75% at its grade needs a bigger run before its card changes:
 | Prime Werewolf | ☠ | 0% | 0% | 0% | 30% | 60% | 70% | ☠ (SS 76% over 50 games) |
 | Goblin | ★ | 54% | 100% | 100% | 100% | 100% | 100% | ★ (D 76% over 70 games) |
 | Red Monarch | ☠ | 0% | 0% | 0% | 30% | 60% | 80% | ☠ (SS 78% over 40, S 40-60%) |
+| Pack of Barghests | ★★★ | 40% | 50% | 80% | 100% | 90% | 100% | ★★★ |
+| Alpha Pack of Barghests | ☠ | – | 50% | 60% | 75% | 70% | 75% | ★★★★ (20 games a grade; flat B-SS: see PLAYTEST) |
 
 ## The 2026-12-02 grade table (the old baseline)
 
@@ -78,6 +80,8 @@ This table shows how each monster holds up as the roster improves.
 | Prime Werewolf | ☠ | 0% | 0% | 0% | 30% | 60% | 70% |
 | Goblin | ★ | 54% | 100% | 100% | 100% | 100% | 100% |
 | Red Monarch | ☠ | 0% | 0% | 0% | 30% | 60% | 80% |
+| Pack of Barghests | ★★★ | 40% | 50% | 80% | 100% | 90% | 100% |
+| Alpha Pack of Barghests | ☠ | – | 50% | 60% | 75% | 70% | 75% |
 
 \* Added 2026-12-03 after this run: 60 games a cell (`node tools/balance.mjs 60 D,C,B,A,S,SS lesser-rakshasa`), 0 anomalies.
 
@@ -99,4 +103,4 @@ What it shows (2026-12-03):
   table above predates both.
 
 
-Malformed Werewolf, Prime Werewolf, Goblin and Red Monarch rows: added 2026-12-06 from their own runs (10 games per grade, the new no-TOC baseline), not part of the run above.
+Malformed Werewolf, Prime Werewolf, Goblin, Red Monarch and the two Barghest packs' rows: added 2026-12-06 from their own runs (10 games per grade, the new no-TOC baseline), not part of the run above.

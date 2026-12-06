@@ -147,7 +147,7 @@ export const MONSTER_CARDS = [
     abilities: [
       A('mental', 'Death Gaze', 'Persistent', 'At end of turn, LoS Attack (10)'),
       A('none', 'Stalk', '1-2', 'Pursue (5)'),
-      A('none', 'Flush Out', '3-5', 'Flush Out (a building with a wall within Mid range)'),
+      A('none', 'Flush Out', '3-5', 'Flush Out (a building with a wall within Mid range; it closes in 8 first)'),
       A('spiritual', 'Shadow Trap', '6', 'Teleport (nearest light source) and Trap (2 dice)'),
     ],
     evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UG' },

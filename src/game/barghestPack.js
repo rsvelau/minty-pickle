@@ -35,7 +35,7 @@ export function buildingShell(board, cell) {
 }
 
 // Every building it could flush now, scored; the best first. [{ cells, edges, who, score, exit }]
-export function flushChoices(state, board, monster) {
+export function flushChoices(state, board, monster, { anyReach = false } = {}) {
   const g = board.grid;
   const start = board.startCell?.() ?? -1;
   const done = new Set();
@@ -44,7 +44,7 @@ export function flushChoices(state, board, monster) {
     if (!inside(pl) || pl.pos < 0 || g.cells[pl.pos]?.area !== 'indoor' || done.has(pl.pos)) continue;
     const b = buildingShell(board, pl.pos);
     for (const c of b.cells) done.add(c);
-    if (!b.edges.some((e) => cellRange(g, monster.pos, e.out) <= RANGE.mid)) continue;   // no wall within Mid range
+    if (!anyReach && !b.edges.some((e) => cellRange(g, monster.pos, e.out) <= RANGE.mid)) continue;   // no wall within Mid range
     const exit = flushExit(state, board, monster, b);
     if (!exit) continue;
     const cellSet = new Set(b.cells);
@@ -68,6 +68,26 @@ function flushExit(state, board, monster, b) {
   const doors = b.edges.filter((e) => e.door && state.doors?.[e.k] !== 'blocked' && g.cells[e.out]?.area !== 'indoor');
   if (!doors.length) return null;
   return doors.map((e) => ({ ...e, d: cellRange(g, monster.pos, e.out) })).sort((a, b) => b.d - a.d || a.out - b.out)[0];
+}
+
+// Where it closes in first (designer's build, 2026-12-06: 'it closes in 5 first'): with no building in reach, it walks
+// up to `n` spaces toward the building it values most, stopping as soon as one is in reach. `field(pos)` is its walk
+// field from a space (monsterTurn.js monsterField); `canWalk(a, b)` whether it can step. Returns the spaces it walks.
+export function flushApproach(state, board, monster, n, field, canWalk) {
+  if (flushChoices(state, board, monster).length) return [];
+  const best = flushChoices(state, board, monster, { anyReach: true })[0];
+  if (!best) return [];
+  const f = field(monster.pos);
+  const outs = best.edges.map((e) => e.out).filter((c) => f.dist[c] >= 0).sort((a, b) => f.dist[a] - f.dist[b]);
+  if (!outs.length) return [];
+  const steps = [];
+  let pos = monster.pos;
+  for (const cell of (f.path(outs[0]) ?? []).slice(1, 1 + n)) {
+    if (!canWalk(pos, cell)) break;
+    steps.push(cell); pos = cell;
+    if (flushChoices(state, board, { ...monster, pos }).length) break;
+  }
+  return steps;
 }
 
 // Flush Out: returns the investigators driven out (empty when no building is in reach).

@@ -27,6 +27,7 @@
 // [{ item, cell, ... }], anchors: [cells], ceremony: { held } }.
 import { revealWeaknesses, disruptRitual } from '../rakshasa.js';
 import { scriptOf, mapSites, knownMonster, OBJECTIVES } from './scripts.js';
+import { MONSTER_BY_ID } from '../cards/monsters.js';
 import { siteLabel } from '../../core/sites.js';
 import { achieveObjective, banishMonster, FINISH_AFTER } from '../equipmentPlay.js';
 import { watch, offer } from '../reactions.js';
@@ -160,7 +161,7 @@ export function onSiteEnter(state, board, pl, cell, ctx, events) {
       // The way out opens WAY_OUT_AFTER rounds after midnight (Barghest).
       if (step.opens === 'midnight' && !wayOutOpen(state)) {
         const told = (ob.toldShut ??= {});
-        if (told[pl.seat] !== state.round) { told[pl.seat] = state.round; say(`${pl.name} reaches ${where}, but the way out won't open until ${WAY_OUT_AFTER} rounds after midnight.`); }
+        if (told[pl.seat] !== state.round) { told[pl.seat] = state.round; say(`${pl.name} reaches ${where}, but the way out won't open until ${wayOutAfter(state)} rounds after midnight.`); }
         continue;
       }
       if (step.requires && !pl.status?.[step.requires]) {
@@ -239,7 +240,9 @@ export const atMidnight = (state) => state.midnightRound !== undefined && state.
 // The Barghest's way out opens this many rounds after midnight (it gets that
 // many turns to hunt the team before anyone can leave).
 export const WAY_OUT_AFTER = FINISH_AFTER;
-export const wayOutOpen = (state) => atMidnight(state) && state.round - state.midnightRound >= WAY_OUT_AFTER;
+// A card can hold the way out shut longer (wayOutAfter).
+export const wayOutAfter = (state) => MONSTER_BY_ID[knownMonster(state) ?? state.mystery?.monster]?.wayOutAfter ?? WAY_OUT_AFTER;
+export const wayOutOpen = (state) => atMidnight(state) && state.round - state.midnightRound >= wayOutAfter(state);
 
 // The Banshee's grave takes the heirloom only this many rounds after she rises
 // (laid early, she was beaten before she ever appeared).

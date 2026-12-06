@@ -33,7 +33,7 @@ import { watch, offer, offerGroup, reactionFor } from './reactions.js';
 import { mapSites } from './objectives/scripts.js';
 import { summonWolf, packBonus, hideHeal } from './primeWerewolf.js';
 import { crownMark, crownTurnEnd, fleeTurn } from './redMonarch.js';
-import { flushOut, flushVictims } from './barghestPack.js';
+import { flushOut, flushVictims, flushApproach } from './barghestPack.js';
 import { siteByNumber } from '../core/sites.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
@@ -329,7 +329,7 @@ export function parseAbility(text) {
     [/Consume \(([^)]*)\)/, (m) => ({ op: 'consume', dmg: damageSpec(m[1]) })],
     [/Seize player/, () => ({ op: 'seize', dmg: { dice: 2 } })],
     // Flush Out (…): the Alpha Pack's (barghestPack.js).
-    [/Flush Out \(([^)]*)\)/, () => ({ op: 'flush' })],
+    [/Flush Out \(([^)]*)\)/, (m) => ({ op: 'flush', n: Number(/closes in (\d+)/.exec(m[1])?.[1] ?? 0) })],
     // Summon (Werewolf, 3): the Prime Werewolf's Rallying Call (primeWerewolf.js); what follows is only done when it can't.
     [/Summon \(([^,)]*),\s*(\d+)\)/, (m) => ({ op: 'summon', name: m[1].trim(), cap: Number(m[2]) })],
   ];
@@ -385,6 +385,11 @@ function planMovement(state, board, monster, ops, ctx) {
   let pos = monster.pos;
   const steps = [];
   for (const o of ops) {
+    if (o.op === 'flush') {
+      // The Alpha closes in on the building it values most first (barghestPack.js).
+      for (const cell of flushApproach(state, board, { ...monster, pos }, o.n ?? 5, (from) => monsterField(state, board, monster, from), (a, b) => canWalk(board, monster, a, b, state))) { steps.push(cell); pos = cell; }
+      continue;
+    }
     if (o.op === 'pursue' && monster.lure) {
       // Police Patrol (after midnight): this move heads for the sirens.
       const path = monsterField(state, board, monster, pos).path(monster.lure.cell) ?? [];
