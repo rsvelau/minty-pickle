@@ -178,3 +178,108 @@ test('the account: roster rank, seats (kept when the rank drops), the TOC plays 
   finishGame(p, state);
   assert.deepEqual(findInRoster(p.roster, 'monica').injuries, { P: 1, M: 0, S: 0 });
 });
+
+// --- the active skills (tocSkills.js) ------------------------------------------------------------------------------
+import { pingWait, faithLeft, pillarAt } from '../src/game/tocSkills.js';
+import { armMonster } from '../src/game/equipmentPlay.js';
+import { summonIllusions, isIllusion } from '../src/game/rakshasa.js';
+import { applyDamage } from '../src/game/combat.js';
+import { nightTurn } from '../src/game/carePackage.js';
+
+// An open yard with hidden markers; `toc`: tocGrades.
+function yard(toc, players = 2) {
+  const g = new GridState(30, 9);
+  for (let y = 0; y < 9; y++) for (let x = 0; x < 30; x++) g.apply(g.index(x, y), { area: 'outdoor', sub: 'street' }, { silent: true });
+  g.apply(g.index(29, 8), { area: 'outdoor', sub: 'start', walkable: false, facing: 3 }, { silent: true });
+  // Markers far off west, out of sight of the van.
+  for (const [x, m] of [[2, 'investigation'], [4, 'investigation'], [8, 'blackDice'], [14, 'blackDice'], [20, 'blackDice'], [6, 'investigation']]) g.apply(g.index(x, 0), { marker: m }, { silent: true });
+  const board = createBoard(g);
+  // (Sleuthing D: they see 5 spaces, so the markers far off stay hidden.)
+  const { state } = newGame(board, { seed: 3, config: { players, monster: 'none' }, tocGrades: toc, characters: ['mikey', 'dylan'] });
+  return { g, board, state, act: (a) => applyAction(state, board, { ...a, seat: state.cur }) };
+}
+
+test('Ping: recharging from the start; reveals hidden markers in its square; B every 5 rounds', () => {
+  const { g, state, act } = yard({ sleuthing: 'B' });
+  assert.equal(pingWait(state), 5);
+  assert.match(act({ type: 'ping', cell: g.index(3, 1) }).error, /recharging/);
+  state.round += 5;
+  assert.equal(pingWait(state), 0);
+  assert.ok(act({ type: 'ping', cell: g.index(3, 3) }).ok);
+  assert.ok(state.seenMarkers.includes(g.index(2, 0)) && state.seenMarkers.includes(g.index(4, 0)) && state.seenMarkers.includes(g.index(6, 0)));
+  assert.ok(!state.seenMarkers.includes(g.index(8, 0)), 'out of the radius');
+  assert.equal(pingWait(state), 5);
+  assert.match(yard(null).act({ type: 'ping', cell: 0 }).error, /no Ping/);
+  const s = yard({ sleuthing: 'SS' });
+  assert.equal(pingWait(s.state), 2);
+});
+
+test('Ping: a disguise breaks; clones in it vanish (both: the Rakshasa is stunned)', () => {
+  const { g, board, state, act } = yard({ sleuthing: 'S' });
+  state.round += 3;
+  const m = { id: 'm1', kind: 'lesser-rakshasa', pos: g.index(10, 4), prev: -1, revealed: true };
+  armMonster(m);
+  state.monsters.push(m);
+  summonIllusions(state, board, m, { state, log: () => {}, randInt: () => 0 }, [], { swap: false });
+  for (const c of state.monsters.filter((x) => isIllusion(state, x))) c.pos = g.index(12, 5);
+  m.disguise = 0;
+  assert.ok(act({ type: 'ping', cell: g.index(10, 4) }).ok);
+  assert.equal(m.disguise, null);
+  assert.equal(state.monsters.length, 1);
+  assert.ok(m.stunned);
+});
+
+test('Sanctify: on a known, uninvestigated Investigation space; its Attack Obol strikes no one', () => {
+  const { g, state, act } = yard({ faith: 'B' });
+  const spot = g.index(2, 0);
+  assert.match(act({ type: 'sanctify', cell: spot }).error, /known Investigation space/);
+  state.seenMarkers.push(spot);
+  assert.ok(act({ type: 'sanctify', cell: spot }).ok);
+  assert.equal(faithLeft(state, 'sanctify'), 0);
+  state.seenMarkers.push(g.index(4, 0));
+  assert.match(act({ type: 'sanctify', cell: g.index(4, 0) }).error, /used up/);
+  assert.deepEqual(state.sanctified, [spot]);
+});
+
+test('Pillar of Light: after midnight; a salt circle that lights; a Close Physical blow fails and stuns', () => {
+  const { g, board, state, act } = yard({ faith: 'A' });
+  const pl = state.players[0];
+  pl.pos = g.index(10, 4);
+  assert.match(act({ type: 'pillar', cell: pl.pos }).error, /after midnight/);
+  state.midnightDone = true;
+  assert.ok(act({ type: 'pillar', cell: pl.pos }).ok);
+  assert.ok(pillarAt(state, pl.pos));
+  assert.equal(state.saltCircles.at(-1).until, state.round + 2, 'the monster\'s next 3 turns');
+  board.light[pl.pos] = 0;
+  assert.ok(turnLimits(state, board, pl).lit, 'it lights its space');
+  const m = { id: 'm1', kind: 'werewolf', pos: g.index(11, 4), prev: -1, revealed: true };
+  armMonster(m);
+  state.monsters.push(m);
+  const log = () => {};
+  assert.equal(applyDamage(state, board, pl, 'P', 9, { log, source: 'test', monster: true, attacker: m }, []), 'blocked');
+  assert.ok(m.stunned);
+  assert.notEqual(applyDamage(state, board, pl, 'M', 1, { log, source: 'test', monster: true, attacker: m }, []), undefined);
+  assert.equal(pl.injuries.M + pl.injuries.P >= 0, true);
+});
+
+test('Arcane: Black Dice markers known from the start; the team picks where a Care Package lands', () => {
+  assert.equal(yard({ arcane: 'B' }).state.seenMarkers.filter((i) => i < 30).length, 1);
+  const s = yard({ arcane: 'S' });
+  assert.equal(s.state.seenMarkers.filter((i) => i < 30).length, 2);
+  assert.ok(s.state.seenMarkers.includes(s.g.index(20, 0)), 'the nearest to the van first');
+  // A: the team chooses (the player whose turn it is).
+  const a = yard({ arcane: 'A' });
+  a.state.midnightDone = true;
+  a.state.midnightRound = a.state.round - 6;
+  nightTurn(a.state, a.board, { state: a.state, log: () => {}, randInt: () => 0 }, []);
+  assert.ok(a.state.cratePick);
+  assert.match(a.act({ type: 'roll' }).error, /Care Package/);
+  assert.ok(a.act({ type: 'crateSpot', cell: a.g.index(4, 0) }).ok);
+  assert.equal(a.state.crates[0].cell, a.g.index(4, 0));
+  // SS: one more at midnight.
+  const ss = yard({ arcane: 'SS' });
+  ss.state.midnightDone = true;
+  ss.state.midnightRound = ss.state.round;
+  nightTurn(ss.state, ss.board, { state: ss.state, log: () => {}, randInt: () => 0 }, []);
+  assert.ok(ss.state.cratePick, 'turn 0 at SS');
+});

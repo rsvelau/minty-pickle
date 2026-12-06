@@ -1074,7 +1074,7 @@ export function executeIntent(state, board, monster, ctx, events) {
     events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: intent.ops.some((o) => /^(attack|area|global|los|pin|seize|drag|consume|trample|exhaust)$/.test(o.op)) });
     const type = KIND_TO_TYPE[intent.kind] ?? card.evidence.attack;
     const source = `The ${card.name}'s ${intent.name}`;
-    const opts = { log: ctx.log, source, ignoreLowest: demonic, monster: true };
+    const opts = { log: ctx.log, source, ignoreLowest: demonic, monster: true, attacker: monster };   // (attacker: the Pillar of Light)
     // Move first (less if Bound, not at all if immobilized).
     const startPos = monster.pos;
     const move = planMovement(state, board, monster, intent.ops, ctx);
@@ -1459,7 +1459,7 @@ export function onPlayerEnters(state, board, pl, cell, ctx, events) {
     const ability = card.abilities.find((a) => a.roll === 'Persistent' && KIND_TO_TYPE[a.kind]);
     const type = KIND_TO_TYPE[rule.kind] ?? card.evidence.attack;
     events.push({ type: 'monsterAttack', id: monster.id, seat: pl.seat, cell, grab: true, attack: type });
-    struck(state, monster, ability?.name, pl, ctx, () => applyDamage(state, board, pl, type, rollDamage(ctx, damageSpec(rule.dmg)), { log: ctx.log, source: `The ${card.name}'s ${ability?.name ?? 'attack'}`, monster: true }, events));
+    struck(state, monster, ability?.name, pl, ctx, () => applyDamage(state, board, pl, type, rollDamage(ctx, damageSpec(rule.dmg)), { log: ctx.log, source: `The ${card.name}'s ${ability?.name ?? 'attack'}`, monster: true, attacker: monster }, events));
   }
 }
 

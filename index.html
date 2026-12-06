@@ -221,6 +221,7 @@
       </div>
       <div class="ask-actions">
         <button id="askNo" type="button">No</button>
+        <button id="askSanctify" type="button" hidden title="The TOC's Faith: sanctify this space first, so an Attack Obol drawn here can't strike">✝ Sanctify, then yes</button>
         <button id="askYes" type="button" class="on">Yes</button>
       </div>
     </div>
@@ -304,6 +305,7 @@
     <div id="playHud" class="play-hud dock" hidden>
       <div class="dock-status"><div class="die die-sm" id="hudDie" aria-label="Black die"></div><p class="hud-status" id="hudStatus"></p>
         <button id="stayBtn" class="crate-btn" type="button" hidden title="Stay hidden: your turn passes">🫥 Stay hidden</button>
+        <button id="tocBtn" class="crate-btn" type="button" hidden title="The TOC in the van: Ping, Sanctify, Pillar of Light">🛰 TOC</button>
         <button id="crateBtn" class="crate-btn" type="button" hidden title="A Care Package is here: take what you need">📦 Care Package</button>
         <button id="feedToggle" class="feed-toggle" type="button" aria-label="Messages on or off" aria-pressed="true">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v10h-9l-4.5 3.5v-3.5h-1.5z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
@@ -345,6 +347,13 @@
     <div id="feed" class="feed" role="log" aria-live="polite" title="Tap for recent messages"><div id="feedLines" class="feed-lines"></div></div>
     <!-- Team: everyone's place, dice, injuries and Obols; one player's injuries in full; the log. -->
     <!-- A Care Package: the Equipment in the crate under the current player. -->
+    <!-- The TOC (game/toc.js): who is in the van, what it gives, and its active skills. -->
+    <div id="tocSheet" class="dialog sheet" hidden role="dialog" aria-labelledby="tocTitle">
+      <div class="dialog-card sheet-card">
+        <div class="inv-head sheet-head"><h3 id="tocTitle">Tactical Operations Center</h3><button type="button" class="inv-close" data-close aria-label="Close">✕</button></div>
+        <div class="sheet-body" id="tocBody"></div>
+      </div>
+    </div>
     <div id="crateSheet" class="dialog sheet" hidden role="dialog" aria-labelledby="crateTitle">
       <div class="dialog-card sheet-card">
         <div class="inv-head sheet-head"><h3 id="crateTitle">Care Package</h3><button type="button" class="inv-close" data-close aria-label="Close">✕</button></div>

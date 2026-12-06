@@ -19,6 +19,7 @@ import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { drawCard } from './decks.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { offerCount, dealQualities } from './toc.js';
+import { arcaneSpec, crateSpots } from './tocSkills.js';
 
 export const NIGHT_TURNS = 24;
 export const NIGHT_WARNING = 19;
@@ -47,7 +48,17 @@ export function nightTurn(state, board, ctx, events) {
     ctx.log(state, `The night is closing in: ${NIGHT_TURNS - n} turns left. Finish the monster before the night swallows the team.`);
     events.push({ type: 'nightWarning', left: NIGHT_TURNS - n });
   }
-  if (n > 0 && n % CRATE_EVERY === 0) dropCrate(state, board, ctx, events);
+  // The TOC's Arcane (tocSkills.js): at SS one more at midnight (turn 0); from A the team picks where it lands (the
+  // player whose turn it is: rules.js 'crateSpot').
+  if ((n > 0 && n % CRATE_EVERY === 0) || (n === 0 && arcaneSpec(state).midnight)) crateDue(state, board, ctx, events);
+}
+// A Care Package is due: it falls (or, with the TOC's Arcane at A and up, waits for the team to choose where).
+export function crateDue(state, board, ctx, events) {
+  if (arcaneSpec(state).pick && crateSpots(state, board).length > 1) {
+    state.cratePick = { round: state.round };
+    ctx.log(state, 'A purple portal is opening: the TOC can steer it. Choose the Investigation marker the Care Package lands on.');
+    events.push({ type: 'cratePick' });
+  } else dropCrate(state, board, ctx, events);
 }
 
 // A crate falls on a random Investigation marker that doesn't hold one yet.
@@ -78,7 +89,7 @@ export function dropCrate(state, board, ctx, events) {
   const g = board.grid;
   const spots = g.cells.map((c, i) => (c.marker === 'investigation' && !crateAt(state, i) ? i : -1)).filter((i) => i >= 0);
   if (!spots.length) return null;
-  const cell = spots[ctx.randInt(state, spots.length)];
+  const cell = spots.includes(ctx.spot) ? ctx.spot : spots[ctx.randInt(state, spots.length)];   // (ctx.spot: the team's pick)
   const items = [];
   for (let k = 0; k < offerCount(state); k++) { const id = drawCard(state, 'equipment'); if (id) items.push(id); }
   guaranteeWeakness(state, items, ctx);

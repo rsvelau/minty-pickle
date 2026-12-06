@@ -2071,3 +2071,5 @@ body.online-game .offline-only { display: none !important; }
 .q-tag { display: inline-block; padding: 0 5px; margin-left: 4px; border-radius: 6px; background: #3d8bd6; color: #fff; font-size: 0.8em; font-weight: 700; }
 .q-note { margin: 2px 0 6px; font-size: 12px; opacity: 0.85; }
 .ts-row.ts-toc .ts-chip { background: #5a6270; color: #eee; }
+.toc-gives { margin: 4px 0 8px 18px; padding: 0; font-size: 13px; }
+.toc-gives li { margin: 2px 0; }

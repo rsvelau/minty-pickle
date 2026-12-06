@@ -1,7 +1,7 @@
 // The dock's menus open as sheets over the board, just above the dock: one at
 // a time (opening one closes the others), and the dock button of the open one
 // is lit. Team, Skills (#inventory), Case (#casebook) and More.
-export const SHEETS = ['teamSheet', 'inventory', 'casebook', 'moreSheet', 'crateSheet'];
+export const SHEETS = ['teamSheet', 'inventory', 'casebook', 'moreSheet', 'crateSheet', 'tocSheet'];
 const el = (id) => document.getElementById(id);
 
 function syncDock() {

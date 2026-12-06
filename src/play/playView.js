@@ -1,6 +1,7 @@
 // The play demo on the board: HUD, dice tray, clock, direction choices,
 // and the Investigate prompt.
 
+import { renderTocUi } from './tocPanel.js';
 import * as THREE from 'three';
 import { PLAYER } from '../app/edition.js';
 import { createPlay, obolCounts, OBOL_TYPES, OBOLS, monsterDef, defaultConfig, formatClock } from './play.js';
@@ -511,4 +512,5 @@ export function renderCrateBtn() {
   const on = ui.tool === 'play' && !!pl && !pl.dead && !!crateAt(st, pl.pos) && st.phase !== 'over';
   $('#crateBtn').hidden = !on;
   if (sheetOpen('crateSheet')) renderCrate();
+  renderTocUi();   // the TOC (tocPanel.js)
 }

@@ -925,6 +925,13 @@ export function doorElementHit(state, board, monster, edge, ctx, events) {
   return n;
 }
 
+// The Pillar of Light's Holy weakness hit on a monster that struck into it (tocSkills.js, combat.js applyDamage).
+export function holyHit(state, board, monster, ctx, events) {
+  const mcard = MONSTER_BY_ID[monster.kind];
+  if (!mcard) return;
+  const out = weaknessHit(state, board, monster, mcard, ctx, events, null, 'holy');
+  ctx.log(state, `The light sears the ${mcard.name}: ${out.join('; ')}.`);
+}
 // A hit with a weakness element: count it, and trigger any track marks reached.
 function weaknessHit(state, board, monster, mcard, ctx, events, later = null, kind = null) {
   monster.weakHits = (monster.weakHits ?? 0) + 1;

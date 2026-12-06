@@ -15,11 +15,13 @@ import { INJURY_TRACKS, DEATHS_DOOR, RANGE, cellRange } from './cards/injuries.j
 import { cellLabel } from '../core/state.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { flickeringNear } from './eventPlay.js';
-import { hurtMonster } from './equipmentPlay.js';
+import { hurtMonster, holyHit } from './equipmentPlay.js';
 import { playerHas } from './cards/quirks.js';
 import { dropObol } from './quirkRules.js';
 import { beforeHit, afterHit } from './rescue.js';
 import { defenseSlots } from './toc.js';
+import { pillarStops, pillarLights } from './tocSkills.js';
+import { isWeakTo } from './rakshasa.js';
 
 export const injuries = (pl) => (pl.injuries ??= { P: 0, M: 0, S: 0 });
 // Seized by the Ushi-Oni: at Death's Door while it holds them.
@@ -49,7 +51,8 @@ export function walkDistance(board, a, b, max = 30) {
 // What the current player may use this turn, after injuries.
 export function turnLimits(state, board, pl) {
   const inj = activeInjuries(pl);
-  const lit = (board.light[pl.pos] ?? 0) >= state.config.litThreshold;
+  // (A Pillar of Light lights its space: tocSkills.js.)
+  const lit = (board.light[pl.pos] ?? 0) >= state.config.litThreshold || pillarLights(state, pl.pos);
   const cfg = state.config;
   // Numb (quirk): the first tier of an injury does nothing (Sprained, Paranoid; Doomed in defenseValue).
   const numb = playerHas(pl, 'numb');
@@ -103,6 +106,17 @@ const where = (board, i) => { const { x, y } = board.grid.coords(i); return cell
 // (And their twists: the Escaped Inmate cancels a monster attack, the Priest takes 1 off a Spiritual hit; a
 // Sleepwalker within a space of any hit dies. rescue.js beforeHit / afterHit.)
 export function applyDamage(state, board, pl, type, amount, opts, events) {
+  // The TOC's Pillar of Light (tocSkills.js): a monster's Close Physical attack on someone standing in it fails; the
+  // monster is stunned and, if weak to Holy, takes a weakness hit.
+  if (!pl.dead && pillarStops(state, board, opts?.attacker, pl, type, opts)) {
+    const m = opts.attacker;
+    const name = MONSTER_BY_ID[m.kind]?.name ?? 'monster';
+    m.stunned = true;
+    opts.log?.(state, `The Pillar of Light turns the ${name}'s blow aside from ${pl.name}: the ${name} is stunned.`);
+    events?.push({ type: 'damage', seat: pl.seat, cell: pl.pos, attack: type, amount, defense: amount, source: opts.source, outcome: 'blocked' });
+    if (isWeakTo(state, m, 'holy')) holyHit(state, board, m, { log: opts.log, randInt }, events ?? []);
+    return 'blocked';
+  }
   if (!state.rescues?.length) return takeDamage(state, board, pl, type, amount, opts, events);
   const a = pl.dead || pl.dying ? amount : beforeHit(state, pl, type, amount, opts);
   if (a === null) {

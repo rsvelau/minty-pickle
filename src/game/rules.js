@@ -30,7 +30,7 @@ import { siteOf, siteLabel } from '../core/sites.js';
 import { craft } from './obolcraft.js';
 import { playerHas } from './cards/quirks.js';
 import { setupQuirks, endTurnQuirks, roundEndQuirks, markKeepsake, isKeepsake } from './quirkRules.js';
-import { nightTurn, crateAt, takeFromCrate } from './carePackage.js';
+import { nightTurn, crateAt, takeFromCrate, dropCrate, crateDue } from './carePackage.js';
 import { travelOptions, afterTravel, isTravelEnd, hide, comeOut, board_ as boardTruck, leftTruck, truckDue, driveOptions, driveStep, wreckTruck, TRUCK_DRIVE } from './travel.js';
 import { refreshThreat, onPlayerEnters, setupVictims } from './monsterTurn.js';
 import { setupMystery, evidenceObol, revealEvidence, attackObol, nameMonster, revealMonster } from './mystery.js';
@@ -39,6 +39,7 @@ import { setupDecks, dealPlayDeck, dealEventDeck, drawEquipment, drawCard, event
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { setupToc, offerCount, dealQualities } from './toc.js';
+import { setupTocSkills, ping, sanctify, pillar, takeSanctified, arcaneStart, crateSpots, arcaneSpec } from './tocSkills.js';
 import { useEquipment, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective } from './equipmentPlay.js';
 import { EVENT_CATEGORIES } from './cards/events.js';
 import {
@@ -288,6 +289,7 @@ export function newGame(board, setup = {}) {
   state.replay = { rulesVersion: RULES_VERSION, setup: { ...JSON.parse(JSON.stringify(setup)), seed, characterData: JSON.parse(JSON.stringify(state.characters)) }, actions: [] };
   setupQuirks(state, log);   // quirks (quirkRules.js): who has which, and the injuries some start with
   if (state.startMode === 'midnight') { state.round = config.turnsToMidnight + 1; state.midnightDone = true; state.midnightRound = state.round; }
+  setupTocSkills(state);   // the TOC's Ping (recharging from the start), Sanctify and Pillar uses
   setupDecks(state, randInt);
   const events = [{ type: 'start' }];
   if (start >= 0) {
@@ -319,6 +321,12 @@ export function newGame(board, setup = {}) {
   }
   // Markers in sight (sight.js): the team starts knowing only what they can see from the start.
   state.seenMarkers = [];
+  // The TOC's Arcane (tocSkills.js): Black Dice markers known from the start.
+  const known = arcaneStart(state, board, start);
+  if (known.length) {
+    log(state, `The TOC knows where ${known.length === 1 ? 'a Black Dice marker is' : `${known.length} Black Dice markers are`}: ${known.map((i) => label(board, i)).join(', ')}.`);
+    events.push({ type: 'sighted', seat: null, cells: known });
+  }
   const seen = teamLooks(state, board);
   if (seen.length) events.push({ type: 'sighted', seat: null, cells: seen });
   return { state, events };
@@ -400,7 +408,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -440,6 +448,7 @@ function applyActionNow(state, board, action) {
   } else {
     if (action.seat !== undefined && action.seat !== state.cur) return fail('not your turn');
     if (sac && action.type !== 'setting') return fail(`waiting for ${sac.carrier.name} to decide on the Sacrificial Fetish`);
+    if (state.cratePick && !['crateSpot', 'setting'].includes(action.type)) return fail('choose where the Care Package lands first');
   }
   switch (action.type) {
     case 'roll': {
@@ -733,6 +742,23 @@ function applyActionNow(state, board, action) {
       const err = craft(state, curPlayer(state), action, { log, randInt, random }, events);
       if (err) return fail(err);
       restop(state, board, events);
+      break;
+    }
+    // The TOC's active skills (tocSkills.js): free actions on your own turn, like Equipment.
+    case 'ping': case 'sanctify': case 'pillar': {
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const ctx = { log, label };
+      const fn = { ping, sanctify, pillar }[action.type];
+      const err = fn(state, board, action.cell | 0, ctx, events);
+      if (err) return fail(err);
+      break;
+    }
+    case 'crateSpot': {
+      // Where the Care Package lands (the TOC's Arcane, A and up): the player whose turn it is chooses.
+      if (!state.cratePick) return fail('no Care Package to place');
+      if (!crateSpots(state, board).includes(action.cell)) return fail('a Care Package lands on an Investigation marker without one');
+      state.cratePick = null;
+      dropCrate(state, board, { state, log, randInt, spot: action.cell }, events);
       break;
     }
     case 'use': {
@@ -1324,6 +1350,8 @@ function obolGained(state, board, i, type, events) {
   if (type === 'attack') {
     if (state.flags?.ignoreAttack) log(state, 'The attack is ignored (Wooden Boards).');
     else if (state.flags?.negateAttackCards === state.round) log(state, 'The attack is negated (Distant Gunshots).');
+    // Sanctified by the TOC (tocSkills.js): the Obol is kept, the attack doesn't happen.
+    else if (takeSanctified(state, i)) { log(state, 'The space is sanctified: the attack never comes.'); events.push({ type: 'sanctified', cell: i }); }
     else attackObol(state, board, i, mysteryCtx(state), events);
   }
   if (type === 'equipment') {
@@ -1617,6 +1645,8 @@ function strikeMidnight(state, board, events, skipped = false) {
   events.push({ type: 'midnight', skipped });
   revealMonster(state, board, mysteryCtx(state), events);
   spawnMonsters(state, board, events, random, log);
+  // Skipped to: the round doesn't end, so the TOC's midnight Care Package (Arcane SS) comes now.
+  if (skipped && arcaneSpec(state).midnight) crateDue(state, board, { state, log, randInt }, events);
 }
 // Skip to midnight: once all the evidence is in, at the start of a turn (before rolling).
 export function canSkipToMidnight(state) {

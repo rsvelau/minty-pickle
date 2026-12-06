@@ -73,7 +73,8 @@ stars fade out on the way down.
   screen once the roster's rank reaches C (seats: C 1, B 2, A 3 for now). Built: Fighting (Defense slots), Speed
   (cards offered at Scouting and in Care Packages, survivors' run), Marksmanship (projectile reloads and range),
   Alchemy (recipe costs), Engineering (+1/+2 cards). With no TOC: Scouting and Care Packages offer one card a player,
-  1 Defense slot lit or not, survivors run from 3. Ping, Sanctify, Pillar of Light and Arcane: next.
+  1 Defense slot lit or not, survivors run from 3. Active (the 🛰 TOC button, free on your turn): Ping (Sleuthing),
+  Sanctify and Pillar of Light (Faith); Arcane knows Black Dice markers from the start and steers Care Packages.
 - **Replays** (`src/game/replay.js`): every game carries its setup and every action, and plays back to the same
   state from them (checked for every monster; `REPLAY=1` in the playtest tool). The ground work for a game server.
 - **Online play** (docs/ONLINE.md; `server/`, `src/net/remoteSession.js`): a game server that runs the same rules

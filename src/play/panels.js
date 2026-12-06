@@ -32,6 +32,7 @@ import { crateAt } from '../game/carePackage.js';
 import { MONSTER_TEXT } from '../game/cards/monsterText.js';
 import { showSheet, hideSheet, sheetOpen, dragToClose } from './sheets.js';
 import { initFeed } from './feed.js';
+import { initToc } from './tocPanel.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 export let OBOL_GLYPHS, DMG_SVG, ATTACK_GLYPH, cardQueue, caseUI, craftUI;
@@ -46,6 +47,7 @@ export function init() {
     equipment: '<circle cx="8" cy="12" r="3.6"/><path d="M11.6 12H20M17 12v3.2M19.6 12v2.2"/>',
     evidence: '<path d="M3 12c4-6.5 14-6.5 18 0-4 6.5-14 6.5-18 0z"/><circle cx="12" cy="12" r="2.6"/>',
   };
+  initToc();   // the TOC's button, sheet and Sanctify (tocPanel.js)
   $('#askYes').addEventListener('click', () => play.answerInvestigate(true));
   $('#askNo').addEventListener('click', () => play.answerInvestigate(false));
   $('#obolReveal').addEventListener('click', () => { $('#obolReveal').hidden = true; });

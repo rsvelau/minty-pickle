@@ -1,8 +1,9 @@
 # The Tactical Operations Center (TOC)
 
 Designer's rules (2026-12-05). **Status (2026-12-06): the core is built** (`src/game/toc.js`): members and grades, the
-New game picker, and the always-on stats (Fighting, Speed, Marksmanship, Alchemy, Engineering). Still to build: the
-active skills (Ping, Sanctify, Pillar of Light, Arcane), the bots' use of them, then balance.
+New game picker, the always-on stats (Fighting, Speed, Marksmanship, Alchemy, Engineering) and the active skills
+(Ping, Sanctify, Pillar of Light, Arcane: `src/game/tocSkills.js`, the 🛰 TOC button in play). Still to build: the
+bots' use of them, then balance.
 
 ## What it is
 - The TOC is a unit of **0 to 3 characters from your roster**. They don't go out on the hunt: they sit in the
@@ -254,6 +255,11 @@ night itself).
 - Equipment quality: `item.quality`; `equipmentPlay.js skillGrade` raises every grade rule on the card (the badge,
   minimum grades, backfire, Engineering's ladder, the Rites, the Sniper Shots' bracket); past SS the badge climbs.
   Skills with no badge: their upgrades wait on docs/EQUIPMENT_QUALITY.md.
+- Active skills (`tocSkills.js`): actions `ping`, `sanctify`, `pillar` (free, on your own turn) and `crateSpot` (the
+  Care Package's landing, asked of the player whose turn it is; nothing else can happen until it's chosen). A
+  sanctified space stays sanctified until an Attack Obol is drawn there. The Pillar is a Salt Circle entry with
+  `pillar: true`; its block counts a monster's Physical, non-area attack from within 1 space as Close. A skipped
+  midnight still brings Arcane SS's crate.
 - Marksmanship: `isProjectile` (Marksmanship damage, fired or thrown: not Close without a reload), `reloadFor`, the
   reach in `targetsFor`.
 
