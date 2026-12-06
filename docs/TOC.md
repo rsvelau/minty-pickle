@@ -191,7 +191,7 @@ at 2 or closer). Alternating the two halves a grade at a time, as Fighting and P
 - To check when building: the Brine-Filled Super Soaker's Brine Jet counts as a projectile (a jet, Marksmanship);
   the Silvered Pocket Watch's Stop the Clock doesn't (not a projectile weapon).
 
-### ✶ Arcane: Black Dice markers known, Care Packages steered (proposal, 2026-12-06; waiting on the designer)
+### ✶ Arcane: Black Dice markers known, Care Packages steered (designer, 2026-12-06: the proposal below, accepted)
 The designer's frame: two effects, one on the Care Packages after midnight, one on how many Black Dice markers are
 known from the start. Today: Black Dice markers (3 on Hawthorn Bend) hide until seen; attuning one gives every
 player a black die more. A Care Package opens over a random Investigation marker at turns 6, 12 and 18 after
@@ -221,13 +221,30 @@ midnight. Alternating, as the other ladders do:
   6. **It lasts the monster's next 3 turns.** Investigators can stand on it, and while they do **a monster's Close
      Physical attack can't hurt them**: a monster that tries is **stunned** and takes a **Holy ("blessed") weakness
      hit**.
-- Open:
-  1. **Sanctify and the Attack Obol**: the Obol drawn there is still collected (as Distant Gunshots negates Attack
-     cards), only its attack doesn't happen?
-  2. **The blessed weakness hit**: as a Holy hit on a monster weak to Holy (a weakness tick), or one that lands even
-     on a monster not weak to Holy?
-  3. **Which attacks**: only Close Physical ones are stopped (Mental, Spiritual, Area, Global and Mid/Long attacks
-     still land on someone standing in the Pillar)?
+  7. **Sanctify**: the Attack Obol drawn there is still collected; only its attack doesn't happen (as Distant Gunshots).
+  8. **The Pillar's stun hits any monster**; the **weakness hit** only one weak to Holy.
+  9. **Only Close Physical attacks** are stopped in the Pillar (Mental, Spiritual, Area, Global, Mid and Long still
+     land).
+
+## Gaps (Claude's suggestions, 2026-12-06; for the designer)
+Every stat now has a ladder. What's left:
+1. **Who decides online for Arcane's Care Package pick?** Ping is the host's; Sanctify and the Pillar anyone's.
+   Suggested: the player whose turn it is when the crate is due, as Event choices are.
+2. **The TOC members' Luck.** Unused today. Suggested: "calls from the van": the team shares a pool of nudges equal
+   to half the TOC's total Luck (rounded down), used like a player's Luck.
+3. **The TOC members' quirks.** Do they apply from the van? Suggested: only a few, by their own rule (a Jinxed
+   member costs the team a nudge; most do nothing).
+4. **Hurt members.** They can sit but don't heal. Suggested: a member at Death's Door counts a grade lower in every
+   stat (the van is safe, but they're not at their best).
+5. **Synergies** (parked) fit the TOC well: a pair of the member's stats at A+ adds a cross-stat effect (e.g.
+   Sleuthing + Arcane: a Ping also shows where the next Care Package will land).
+6. **The van as a place.** A hunter who ends a turn at the van could get something from the TOC once a game (heal a
+   tier, swap an Equipment card with the crate's leftovers): a reason to come back, and it ties in with calling off
+   the hunt.
+7. **Value across stats.** Fighting (Defense slots) and Speed reach every turn; Arcane and Faith are a few uses a
+   game. Worth watching in the balance runs which stats every TOC takes, and adding to the rest if three stand out.
+8. **Bots** need to use Ping, Sanctify, the Pillar and the Care Package pick, or the balance runs undersell the TOC.
+9. **The Engineering upgrades**: +1 and +2 lines for the 66 skills with no stat badge are still to write.
 
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),
