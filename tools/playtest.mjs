@@ -48,6 +48,8 @@ if (process.env.TUNE) {
 }
 // SHAMBLER='{"grow":0.5,"burstAfter":12}': try other numbers on the Shambler's card (cards/monsters.js chase).
 if (process.env.SHAMBLER) Object.assign(MONSTER_BY_ID.shambler.chase, JSON.parse(process.env.SHAMBLER));
+// PACK=2: the night's monster brings 2 more of itself at the nearest road spaces (monsters.js spawnPack; a test hook).
+// PACK_OFF='Death Gaze': abilities the extra ones don't have.
 // CARD='{"lesser-rakshasa":{"toughness":2,"regenUnweak":4}}': try other numbers on any monster card (a test, not saved).
 if (process.env.CARD) for (const [id, patch] of Object.entries(JSON.parse(process.env.CARD))) Object.assign(MONSTER_BY_ID[id], patch);
 const MAP = JSON.parse(readFileSync(new URL('../src/maps/hawthorn-bend.json', import.meta.url)));
@@ -118,7 +120,7 @@ function play(monster, players, seed) {
   const { grid } = gridFromMap(seeds ? mapWithLayout(MAP, seeds[seed % seeds.length]) : MAP);
   const board = createBoard(grid);
   // Follow streets off: the bot's walking distances don't know the road's lanes.
-  const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster, stats: process.env.STATS !== '0', luck: process.env.LUCK !== '0', ...(process.env.PLAY_DECK !== undefined ? { playDeck: Number(process.env.PLAY_DECK) } : {}), ...(process.env.EVENT_DECK !== undefined ? { eventDeck: Number(process.env.EVENT_DECK) } : {}) }, characters: process.env.SURVIVORS ? survivorTeam(seed) : SEATED, tocGrades: TOC_GRADES });
+  const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster, ...(process.env.PACK ? { pack: Number(process.env.PACK) } : {}), ...(process.env.PACK_OFF ? { packDisabled: process.env.PACK_OFF.split(',') } : {}), stats: process.env.STATS !== '0', luck: process.env.LUCK !== '0', ...(process.env.PLAY_DECK !== undefined ? { playDeck: Number(process.env.PLAY_DECK) } : {}), ...(process.env.EVENT_DECK !== undefined ? { eventDeck: Number(process.env.EVENT_DECK) } : {}) }, characters: process.env.SURVIVORS ? survivorTeam(seed) : SEATED, tocGrades: TOC_GRADES });
   if (process.env.SIGHT === '0') state.markerSight = false;   // every marker known (as before hidden markers)
   const bot = makeBot(board, { expert: EXPERT, trace: TRACE });
   state.fullLog = [];

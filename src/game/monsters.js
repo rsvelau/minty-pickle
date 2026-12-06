@@ -151,6 +151,31 @@ export function spawnMonsters(state, board, events, random, log) {
     monster.gathering = true;              // a round's warning: its swarms set out next turn
   }
   if (MONSTER_BY_ID[kind]) declareIntent(state, board, monster, context(state, board, random, log), events);
+  spawnPack(state, board, monster, events, random, log);
+}
+
+// A test hook (config.pack, 2026-12-06: the "Pack of Barghests" hypothesis): `pack` more of the same monster, each on
+// the nearest road space to the first that is at least 2 spaces from the others.
+function spawnPack(state, board, first, events, random, log) {
+  const n = state.config.pack | 0;
+  if (n <= 0 || !MONSTER_BY_ID[first.kind]) return;
+  const g = board.grid;
+  const d = (a, b) => { const p = g.coords(a), q = g.coords(b); return Math.abs(p.x - q.x) + Math.abs(p.y - q.y); };
+  const taken = [first.pos];
+  const roads = g.cells.map((c, i) => (c.sub === 'street' && c.walkable !== false ? i : -1)).filter((i) => i >= 0)
+    .sort((a, b) => d(a, first.pos) - d(b, first.pos) || a - b);
+  for (let k = 0; k < n; k++) {
+    const cell = roads.find((i) => taken.every((t) => d(i, t) >= 2));
+    if (cell === undefined) return;
+    taken.push(cell);
+    const m = { id: `m${state.monsters.length + 1}`, kind: first.kind, pos: cell, prev: -1, revealed: true };
+    armMonster(m);
+    for (const name of state.config.packDisabled ?? []) m.disabled[name] = 'perm';   // (a test: abilities only the first has)
+    state.monsters.push(m);
+    log(state, `Another stirs at ${label(board, cell)}.`);
+    events.push({ type: 'monsterSpawn', id: m.id, kind: m.kind, cell });
+    declareIntent(state, board, m, context(state, board, random, log), events);
+  }
 }
 
 // Every monster takes its turn.

@@ -1264,3 +1264,25 @@ The Crown in practice (20 SS games): it drank blood in 44 of its 51 turns and dr
 they don't try to starve it (turtle behind defense and salt for a few turns), so the Crown is mostly a heal for it
 here. A bot that plays for the Crown is a possible upgrade; a human team that does will find it easier than this.
 The court's flight works: in 3 secured wins out of 20 with Goblins out, 2 of 5 fleeing Goblins got away.
+
+## Hypothesis: a Pack of Barghests (2026-12-06)
+
+Three Barghests at once: the usual one at the town entrance by the bridge, two more on the nearest road spaces
+(`PACK=2`: monsters.js spawnPack, a test hook; `PACK_OFF='Death Gaze'` takes abilities off the extra ones). Expert
+bots, 4 players, 20 games a grade, the same seeds:
+
+| Barghests | D | C | B | A | S | SS | By the rule |
+|---|---|---|---|---|---|---|---|
+| one (the card) | 95% | 100% | 75% | 95% | 90% | 80% | ★ |
+| three | 25% | 50% | 30% | 30% | 33% | 22% | beyond ☠ |
+| three, Death Gaze 6 | 30% | 50% | 30% | 35% | 29% | 22% | beyond ☠ |
+| three, Death Gaze 4 | 30% | 55% | 25% | 40% | 29% | 26% | beyond ☠ |
+| three, only the first has Death Gaze | 80% | 90% | 45% | 60% | 75% | 35% | ★ (noisy) |
+
+Reading: the pack doesn't get easier as the team gets better: nothing can wear a Barghest down, so grades buy little
+against it. Death Gaze decides it (53 of 72 deaths in 20 SS games; one Barghest's Gaze: 32), and its damage hardly
+matters: every unblocked hit is an injury tier, so three Gazes put three tiers a turn on anyone in a line of sight
+(at Gaze 4 it still killed 49). The bots also make it worse for themselves: they reach the Start space before the way
+out opens and wait there in the open, where the pack rises (35-48 "reaches the Start space, but the way out won't
+open" a seat in 20 games). Levers for a Pack of Barghests card: one Gaze for the pack (the alpha's), Gazes that don't
+stack on one player in a turn, a shorter sight line, or a bot that waits out of sight until the way opens.
