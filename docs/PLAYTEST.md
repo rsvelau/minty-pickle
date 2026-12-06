@@ -1334,3 +1334,22 @@ Reading: the Barghest's objective hardly cares about the team's grade. The gaze 
 the escape needs one runner, and the stats that grow with grade (damage, toughness) don't touch either. Every lever
 moved all the grades together, so the card is either ★★★★ (A 75%) or too hard for anyone at 75%; it can't be made
 ☠ (S under 75%, SS at 75%) by its numbers alone. It needs something that grows with grade: see the report.
+
+## Werewolf movement and the full re-rating (2026-12-06)
+
+The designer's rules for all three werewolves: they leap through windows both ways (straight across, never diagonally)
+and move at half speed indoors (a step onto an indoor space costs 2). Then the full balance protocol, D to SS, 10 games
+a cell, every monster (docs/BALANCE.md, 1,260 games, 0 anomalies), and every card re-rated by the 75% rule:
+
+| Rating | Monsters |
+|---|---|
+| ★ | Barghest, Malformed Werewolf, Goblin |
+| ★★ | none |
+| ★★★ | Redcap, Banshee, White Lady, Poltergeist, Hellhounds, Skinwalker, Shadow People, Ushi-Oni, Strigoi, Shambler, Pack of Barghests |
+| ★★★★ | Werewolf, Wendigo, Lesser Rakshasa |
+| ★★★★★ | Adze |
+| ☠ | Prime Werewolf, Red Monarch, Alpha Pack of Barghests |
+
+With the werewolf rules the Werewolf did better at B (50% → 70%) and the Malformed Werewolf at D (73% → 90%): slowed
+indoors, a werewolf that leaps in after a team in a building takes longer to reach them. The Prime Werewolf's SS fell to
+70% in this run's 10 games (76% over the earlier 50); it keeps ☠.

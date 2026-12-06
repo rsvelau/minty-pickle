@@ -87,6 +87,9 @@ stars fade out on the way down.
 - **The Lesser Rakshasa** (`src/game/rakshasa.js`): two secret weaknesses found at the Library (new sites: Library,
   Pharmacy, Market; a ritual disrupted with a 4+ adds a weakness), regeneration of non-weakness damage, Impenetrable
   Fog, a disguise as one of the investigators, and illusory clones. Drawn in code until its Blender model exists.
+- **Werewolf movement** (designer, 2026-12-06): all three werewolves leap through windows, in or out, straight across
+  (never diagonally; boarded windows stop them), and move at half speed indoors: each step onto an indoor space costs 2
+  of a move (card flags `leapsWindows`, `halfIndoors`; monsterTurn.js).
 - **The Malformed Werewolf** (2026-12-06): the first of the ★ monsters for new teams, a straight downgrade of the
   Werewolf (one die, health 12, toughness 2, Attack 3, Howl 3, Heal 3; silver takes 1 toughness at 2 and 4 hits).
   Same Claw Marks, Strange Howl and Transformation Site, but Odd Tracks instead of the Mangled Window. Drawn in code.
@@ -208,8 +211,8 @@ here first, and what they gathered was left at the edge of town. How it went dep
 **difficulty**, 1 to 5 stars on its card (`stars` in `src/game/cards/monsters.js`), set from the expert bots'
 4-player win rate. **The rule (designer, 2026-12-06):** a monster's rating is the lowest team grade that beats it
 75% of the time (teams of four, every stat at that grade, no TOC): 1★ D, 2★ C, 3★ B, 4★ A, 5★ S, and 1 Skull (☠) SS.
-The cards still carry the ratings from the old rule (the starters' win rate: 1★ 80%+, 2★ 60-79%, 3★ below) until
-they are re-rated; docs/BALANCE.md has the provisional re-rating. Difficulty isn't evidence: the stars only show when the monster's identity comes out (on its card,
+Every card was re-rated by it on 2026-12-06 (the full D-SS run in docs/BALANCE.md, with the bigger runs for the
+Prime Werewolf, the Goblin and the Alpha Pack). Difficulty isn't evidence: the stars only show when the monster's identity comes out (on its card,
 with its name), and in the card list under Game settings. The Scouting screen shows only the story
 (`SCOUTING_STORY` in rules.js): 1 ★ whoever called us left supplies; 2 ★ somebody left in a hurry; 3 ★ a
 scouting team found this much before things got too hot; 4 ★ paid for in blood; 5 ★ a slaughter, the

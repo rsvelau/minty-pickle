@@ -52,7 +52,7 @@ Develop on `claude/3d-board-game-grid-ioelvd`; commit and push after each piece 
 - **Stars** (difficulty; designer, 2026-12-06): the lowest team grade that wins **75%** at 4 players, expert bots,
   `TEAM_GRADE=<g>`, no TOC, 10 games a grade: ★ = 75%+ wins with an all-D team, ★★ all-C, ★★★ all-B, ★★★★ all-A, ★★★★★ all-S, ☠ (1 Skull) all-SS.
   Rating it needs the full D-SS run (`node tools/balance.mjs 10 D,C,B,A,S,SS <id>`). docs/BALANCE.md has the rule and the
-  provisional re-rating; the cards' `stars` still hold the old ratings (starters: 80%+ ★, 60-79% ★★) until re-rated.
+  latest run; every card's `stars` was re-rated by it on 2026-12-06.
 - **Current goal:** a base of simple-mechanic monsters that challenge D-B rank teams. Tougher variants, complex
   high-rank monsters and a second mode (fight a pre-identified monster from midnight) come later.
 - The player edition always uses random marker layouts; the default layouts are kept for a future story mode.

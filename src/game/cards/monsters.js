@@ -42,7 +42,7 @@ const A = (kind, name, roll, text, tags = {}) => ({ kind, name, roll, text, ...t
 
 export const MONSTER_CARDS = [
   {
-    id: 'werewolf', name: 'Werewolf', hp: 20, toughness: 4, badge: 3, stars: 2,
+    id: 'werewolf', name: 'Werewolf', hp: 20, toughness: 4, badge: 3, stars: 4,
     traits: ['Corporeal', 'Beast'],
     note: 'Half speed indoors. Leaps through windows.',
     halfIndoors: true, leapsWindows: true,   // (designer, 2026-12-06: all three werewolves; monsterTurn.js)
@@ -156,7 +156,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UG' },
   },
   {
-    id: 'hellhounds', name: 'Hellhounds', hp: 3, toughness: 2, badge: 4, stars: 1,
+    id: 'hellhounds', name: 'Hellhounds', hp: 3, toughness: 2, badge: 4, stars: 3,
     // Later (monster health): killing a hound sends the whole pack back to the
     // Lair; the pack only shrinks through its weakness.
     pack: true,
@@ -173,7 +173,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'P', observations: ['CM', 'SS', 'SH'], lair: 'OR' },
   },
   {
-    id: 'skinwalker', name: 'Skinwalker', hp: 20, toughness: 4, badge: 2, stars: 1,
+    id: 'skinwalker', name: 'Skinwalker', hp: 20, toughness: 4, badge: 2, stars: 3,
     fourPlayers: { dice: 1 },   // with 4 investigators: one more action die
     traits: ['Corporeal', 'Intelligent', 'Cursed'],
     note: 'Avoids traps. When the first player reaches the Lair, stun Skinwalker and reduce its toughness to 0 for ⌛.',
@@ -188,7 +188,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'S', observations: ['SD', 'SH', 'ES'], lair: 'TS' },
   },
   {
-    id: 'wendigo', name: 'Wendigo', hp: 20, toughness: 1, badge: 2, stars: 2,
+    id: 'wendigo', name: 'Wendigo', hp: 20, toughness: 1, badge: 2, stars: 4,
     traits: ['Corporeal', 'Intelligent', 'Regenerative'],
     note: 'Avoids traps. Consume heals equal to damage. Lure causes players to move towards Wendigo.',
     objective: 'Kill: wear its health down to 0.',
@@ -202,7 +202,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'M', observations: ['CM', 'IS', 'SD'], lair: 'HC' }, // card prints HS; the ref sheet says Inhuman Shriek
   },
   {
-    id: 'banshee', name: 'Banshee', hp: 15, toughness: 2, badge: 1, stars: 1,
+    id: 'banshee', name: 'Banshee', hp: 15, toughness: 2, badge: 1, stars: 3,
     fourPlayers: { dice: 1 },   // with 4 investigators: one more action die
     traits: ['Corporeal', 'Fae'],
     floats: true,   // she flies (Perch, Swoop): floodwater doesn't slow her (eventPlay.js floats; designer, 2026-12-04)
@@ -218,7 +218,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'M', observations: ['CS', 'LT', 'IS'], lair: 'UG' },
   },
   {
-    id: 'ushi-oni', name: 'Ushi-Oni', hp: 30, toughness: 5, badge: 1, stars: 2,
+    id: 'ushi-oni', name: 'Ushi-Oni', hp: 30, toughness: 5, badge: 1, stars: 3,
     traits: ['Corporeal', 'Demon'],
     note: 'End of turn: Move (10) toward Lair. Ignores walls; can’t cross salt. Seized players are at Death’s Door. Carried to Lair = killed.',
     objective: 'Kill: wear its health down to 0.',
@@ -289,7 +289,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'P', observations: ['FW', 'PB', 'MW'], lair: 'UR' },
   },
   {
-    id: 'poltergeist', name: 'Poltergeist', hp: null, toughness: null, badge: 1, stars: 1,
+    id: 'poltergeist', name: 'Poltergeist', hp: null, toughness: null, badge: 1, stars: 3,
     traits: ['Incorporeal', 'Spirit'],
     note: 'Has no physical body. When it hurts you, discard a Salt item to disrupt that attack for everyone it hit.',
     objective: 'Destroy the Anchors: at 4 Objective markers, then at the Lair, slot a 6 to destroy the spiritual anchor there.',
@@ -303,7 +303,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'M', observations: ['CS', 'FW', 'LT'], lair: 'UR' },
   },
   {
-    id: 'white-lady', name: 'White Lady', hp: null, toughness: null, badge: 1, stars: 1,
+    id: 'white-lady', name: 'White Lady', hp: null, toughness: null, badge: 1, stars: 3,
     traits: ['Incorporeal', 'Spirit'],
     note: 'If no occupied building is targeted, uses Infatuation (ignore die).',
     objective: 'Set her soul free: bring the Decayed Wedding Gown (Boutique {3}), the Tarnished Wedding Ring (Curio Shop {7}) and the Desiccated Finger Bone (Funeral Parlor {11}) to the Church {9} to complete the wedding ritual.',
@@ -317,7 +317,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'M', observations: ['CS', 'WT', 'EV'], lair: 'UG' },
   },
   {
-    id: 'strigoi', name: 'Strigoi', hp: 10, toughness: null, badge: 1, stars: 2,
+    id: 'strigoi', name: 'Strigoi', hp: 10, toughness: null, badge: 1, stars: 3,
     traits: ['Corporeal', 'Revenant'],
     note: 'Only damaged by the Blessed Cosor (one of your dice, ignoring toughness). Drain and Unholy Burn always target the Cosor holder, wherever they are; with no one holding it, they strike whoever is in Close range.',
     objective: 'Kill with the Blessed Cosor: take the Cosor (a Romanian knife) from the Lair, sharpen it at the Outdoor Store {12}, bless it at the Church {9}, then strike the Strigoi with it.',
@@ -332,7 +332,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'S', observations: ['WR', 'IS', 'PB'], lair: 'UG' },
   },
   {
-    id: 'adze', name: 'Adze', hp: 30, toughness: 2, badge: 3, stars: 2,
+    id: 'adze', name: 'Adze', hp: 30, toughness: 2, badge: 3, stars: 5,
     fourPlayers: { hp: 60, swarmDice: 1 },   // with 4 investigators: the Nest has 60 health, swarms strike with one more die
     // It stays in its cocoon in the Lair; its actions are carried out by fly
     // swarms that cross any terrain but not walls.
@@ -350,7 +350,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'S', observations: ['UI', 'FW', 'SL'], lair: 'TS' },
   },
   {
-    id: 'shadow-people', name: 'Shadow People', hp: null, toughness: null, badge: 0, stars: 2,
+    id: 'shadow-people', name: 'Shadow People', hp: null, toughness: null, badge: 0, stars: 3,
     // No body: the darkness around players ripples; it only takes shape to
     // strike (Umbral Stab, when a player enters a lit space).
     body: 'none', onEnterLit: { kind: 'physical', dmg: 'die' },
@@ -382,7 +382,7 @@ export const MONSTER_CARDS = [
   {
     // Designer, 2026-12-03. Its weaknesses are secret (game/rakshasa.js): two random, found at the Library; a ritual
     // disrupted (Pharmacy, Market) adds another.
-    id: 'lesser-rakshasa', name: 'Lesser Rakshasa', hp: 12, toughness: 1, badge: 2, stars: 3,   // starters 34% at 4 players: docs/PLAYTEST.md
+    id: 'lesser-rakshasa', name: 'Lesser Rakshasa', hp: 12, toughness: 1, badge: 2, stars: 4,   // starters 34% at 4 players: docs/PLAYTEST.md
     hiddenWeakness: 2, regenUnweak: 4,   // designer, 2026-12-03: was hp 15, toughness 3, 3 dice, regen 8
     figure: 'code',   // no Blender model yet: render/monsterModels.js draws it
     traits: ['Corporeal', 'Demon'],
