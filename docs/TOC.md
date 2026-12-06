@@ -210,16 +210,24 @@ midnight. Alternating, as the other ladders do:
   game: B 1, A 2, S 3, SS 4.
 - **Pillar of Light** (after midnight only): placed on any space with no monster on it; **monsters can't cross it for
   3 turns**. Uses a game: B 1, A 2, S 3, SS 4.
+- Decided (designer, 2026-12-06):
+  1. **Sanctify is placed beforehand**, on a space no one has investigated yet; it stays safe until investigated.
+     It is offered **in the "Investigate?" prompt** too (sanctify, then investigate).
+  2. **Sanctify goes on any revealed Investigation space** on the map (known to the team), no sight needed.
+  3. **Both work like Ping** (a free action on the user's own turn, the uses shared by the team), but **online any
+     player can use them** on their own turn (Ping: the host only).
+  4. **The Pillar works like a Salt Circle**: no monster can enter or cross its space.
+  5. **The Pillar lights its space** (light for the Defense slots at B and S, and for Night Eyes).
+  6. **It lasts the monster's next 3 turns.** Investigators can stand on it, and while they do **a monster's Close
+     Physical attack can't hurt them**: a monster that tries is **stunned** and takes a **Holy ("blessed") weakness
+     hit**.
 - Open:
-  1. **Sanctify, when**: placed on a space before anyone investigates it (it stays safe until investigated)? Or
-     used on the spot, cancelling an Attack Obol just drawn? The Obol is still collected (as Distant Gunshots)?
-  2. **Sanctify, where**: any Investigation space on the map, like Ping, or your own / one next to you?
-  3. **Both skills, who and when**: a free action on the user's own turn, the team sharing the uses, only the host
-     online (as Ping)?
-  4. **Pillar, "can't cross"**: can't enter or pass through that one space (like a Salt Circle)? Does it stop
-     teleports landing there, and incorporeal monsters?
-  5. **Pillar, light**: does it light its space (a lit space for the Defense slots at B and S, and Night Eyes)?
-  6. **Pillar, "3 turns"** = 3 rounds (the monster's next 3 turns)? Can investigators stand on it?
+  1. **Sanctify and the Attack Obol**: the Obol drawn there is still collected (as Distant Gunshots negates Attack
+     cards), only its attack doesn't happen?
+  2. **The blessed weakness hit**: as a Holy hit on a monster weak to Holy (a weakness tick), or one that lands even
+     on a monster not weak to Holy?
+  3. **Which attacks**: only Close Physical ones are stopped (Mental, Spiritual, Area, Global and Mid/Long attacks
+     still land on someone standing in the Pillar)?
 
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),
