@@ -33,6 +33,8 @@ import { toughnessOf, targetsFor, discardOptions, scaledFx, backfireOn, reqFor }
 import { characterOf, luckLeft, gradeIn } from './stats.js';
 import { bestStats } from './cards/characters.js';
 import { markerKnown, sightOn } from './sight.js';
+import { pingSpec, pingWait, faithLeft, sanctifyTargets, pillarTargets, pillarAt, crateSpots } from './tocSkills.js';
+import { defenseLeft } from './combat.js';
 import { wouldHit, inTrap, previewRoute } from './monsterTurn.js';
 import { checkRequirement, riteOf } from './cards/requirements.js';
 
@@ -509,10 +511,69 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   };
 
   // One bot action for whoever must act. Returns the action (or null: end turn).
+  // --- the TOC (tocSkills.js): its active skills, from what the team can see (publicState) ----------------------
+  // A Care Package the TOC steers (Arcane A+): the spot the living team can reach soonest, away from the monster.
+  function crateChoice() {
+    const team = state.players.filter((p) => !p.dead && !p.escaped && p.pos >= 0);
+    const score = (i) => Math.min(...team.map((p) => cellRange(g, p.pos, i)), 99)
+      + (state.monsters.some((m) => cellRange(g, m.pos, i) <= 2) ? 6 : 0);
+    return crateSpots(state, board).sort((a, b) => score(a) - score(b) || a - b)[0];
+  }
+  // Ping: on a Rakshasa's figures (its clones vanish and a disguise breaks), else where the most ground lies
+  // unexplored (far from where anyone has been: memo.visited, and from everyone now).
+  function pingChoice(pl) {
+    const p = pingSpec(state);
+    if (!p || pingWait(state) !== 0) return null;
+    const figures = state.monsters.filter((m) => MONSTER_BY_ID[m.kind]?.hiddenWeakness);
+    if (figures.length >= 2 || figures.some((m) => m.disguise !== null && m.disguise !== undefined)) {
+      const best = g.cells.map((_, i) => ({ i, n: figures.filter((m) => cellRange(g, i, m.pos) <= p.radius).length }))
+        .sort((a, b) => b.n - a.n)[0];
+      if (best?.n) return best.i;
+    }
+    if (!sightOn(state)) return null;
+    // Explored: within 5 spaces of anyone now or anywhere a bot has stood (memo.visited).
+    const seen = new Uint8Array(g.cells.length);
+    for (const e of [...state.players.filter((q) => !q.dead && q.pos >= 0).map((q) => q.pos), ...memo.visited]) {
+      const { x, y } = g.coords(e);
+      for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (g.inBounds(x + dx, y + dy)) seen[g.index(x + dx, y + dy)] = 1;
+    }
+    let best = null;
+    for (let i = 0; i < g.cells.length; i += 2) {
+      let n = 0;
+      const { x, y } = g.coords(i);
+      for (let dy = -p.radius; dy <= p.radius; dy++) for (let dx = -p.radius; dx <= p.radius; dx++) {
+        if (!g.inBounds(x + dx, y + dy)) continue;
+        const j = g.index(x + dx, y + dy);
+        if (g.cells[j]?.walkable && !seen[j]) n++;
+      }
+      if (!best || n > best.n) best = { i, n };
+    }
+    return best && best.n >= 6 ? best.i : null;
+  }
+  // The Pillar of Light on my own space: after midnight, a monster close enough to reach me, and it hits Physical or
+  // is weak to Holy (its blow then stuns it and burns a weakness).
+  function pillarChoice(pl) {
+    if (!state.midnightDone || faithLeft(state, 'pillar') <= 0 || pillarAt(state, pl.pos)) return null;
+    if (!pillarTargets(state, board).includes(pl.pos)) return null;
+    const near = state.monsters.filter((m) => MONSTER_BY_ID[m.kind] && cellRange(g, m.pos, pl.pos) <= 4);
+    const worth = near.some((m) => isWeakTo(state, m, 'holy') || MONSTER_BY_ID[m.kind].evidence?.attack === 'P');
+    const hurt = Object.values(pl.injuries ?? {}).some((v) => v > 0);
+    return worth && (hurt || defenseLeft(pl) < 6 || near.some((m) => isWeakTo(state, m, 'holy'))) ? pl.pos : null;
+  }
+  function tocPlay(pl, after) {
+    if (!expert || !state.toc) return null;
+    const c = pingChoice(pl);
+    if (c !== null) return { type: 'ping', cell: c, seat: state.cur };
+    if (after) { const p = pillarChoice(pl); if (p !== null) return { type: 'pillar', cell: p, seat: state.cur }; }
+    return null;
+  }
+
   function act() {
     const pl = state.players[state.cur];
     if (state.reactions?.length) return { type: 'react', yes: true, seat: state.reactions[0].seat };
     if (state.sacrifice?.length) return { type: 'sacrifice', yes: true };
+    if (state.cratePick) { const c = crateChoice(); if (c !== undefined) return { type: 'crateSpot', cell: c, seat: state.cur }; }
+    if (pl?.pos >= 0) memo.visited.add(pl.pos);
     switch (state.phase) {
       case 'scouting': return { type: 'scout', card: 0, seat: state.cur };
       case 'idle': {
@@ -520,6 +581,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (c) return c;
         const h = handOver(pl);
         if (h) return h;
+        const t = tocPlay(pl, false);
+        if (t) return t;
         // Name the monster once the evidence fits only one (Initiative).
         const my = state.mystery;
         if (my && !my.guess && !my.revealed) {
@@ -531,7 +594,12 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         }
         return { type: 'roll', seat: state.cur };
       }
-      case 'asking': return { type: 'investigate', yes: state.ask?.anchor ? !!sixToSpend(state, state.ask.ritual ? RITUAL_MIN : 6) : !(expert && escorting(pl)), seat: state.cur };
+      case 'asking':
+        // The TOC's Sanctify first, when an Attack Obol could hurt (a thin defense, or already hurt).
+        if (expert && faithLeft(state, 'sanctify') > 0 && !state.ask?.relight && !state.ask?.ritual && !state.ask?.anchor && !state.ask?.curious
+          && sanctifyTargets(state, board).includes(state.ask?.i) && !(expert && escorting(pl))
+          && (defenseLeft(pl) < 4 || Object.values(pl.injuries ?? {}).some((v) => v > 0))) return { type: 'sanctify', cell: state.ask.i, seat: state.cur };
+        return { type: 'investigate', yes: state.ask?.anchor ? !!sixToSpend(state, state.ask.ritual ? RITUAL_MIN : 6) : !(expert && escorting(pl)), seat: state.cur };
       case 'revealing': {
         const m = state.mystery;
         // (Face-down cards are blank in the players' view: any one not turned over yet.)
@@ -578,7 +646,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           const m0 = state.monsters[0];
           // Expert: the piece worth most against this monster (through its toughness, its weaknesses).
           const k = expert && m0 && m0.hp !== null
-            ? crate.items.map((id, i) => ({ i, v: itemValue(id, m0) })).sort((x, y) => y.v - x.v)[0]?.i ?? 0
+            ? crate.items.map((id, i) => ({ i, v: itemValue(id, m0) + (crate.quality?.[i] ?? 0) })).sort((x, y) => y.v - x.v)[0]?.i ?? 0
             : Math.max(0, crate.items.findIndex(hurts));
           memo.crates.set(ck, (memo.crates.get(ck) ?? 0) + 1);
           return { type: 'crate', item: k, seat: state.cur };
@@ -586,6 +654,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // A teammate here who'd do more with one of my weapons: hand it over.
         const h = handOver(pl);
         if (h) return h;
+        // The TOC: Ping when it's ready; the Pillar of Light under me when a monster is close.
+        const t = tocPlay(pl, true);
+        if (t) return t;
         // Beside a memorial with the candle out: relight it for an Obol.
         const relight = ready.find((e) => e.item === 'relight');
         if (relight) return relight.action;
