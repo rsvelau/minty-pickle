@@ -47,6 +47,7 @@ so a monster near 75% at its grade needs a bigger run before its card changes:
 | Shambler | ★★★ | 60% | 70% | 80% | 90% | 70% | – | ★★★ |
 | Lesser Rakshasa | ★★★ | 20% | 40% | 70% | 90% | 100% | – | ★★★★ |
 | Malformed Werewolf | ★ | 73% | 82% | 100% | 100% | 90% | 100% | ★★ |
+| Prime Werewolf | ☠ | 0% | 0% | 0% | 30% | 60% | 70% | ☠ (SS 76% over 50 games) |
 
 ## The 2026-12-02 grade table (the old baseline)
 
@@ -72,6 +73,7 @@ This table shows how each monster holds up as the roster improves.
 | Shambler | ★★★ | 44% | 68% | 78% | 90% | 92% | 84% |
 | Lesser Rakshasa* | ★★★ | 26% | 50% | 89% | 98% | 100% | 95% |
 | Malformed Werewolf | ★ | 73% | 82% | 100% | 100% | 90% | 100% |
+| Prime Werewolf | ☠ | 0% | 0% | 0% | 30% | 60% | 70% |
 
 \* Added 2026-12-03 after this run: 60 games a cell (`node tools/balance.mjs 60 D,C,B,A,S,SS lesser-rakshasa`), 0 anomalies.
 
@@ -93,4 +95,4 @@ What it shows (2026-12-03):
   table above predates both.
 
 
-Malformed Werewolf row: added 2026-12-06 from its own run (10 games per grade, the new no-TOC baseline), not part of the run above.
+Malformed Werewolf and Prime Werewolf rows: added 2026-12-06 from their own runs (10 games per grade, the new no-TOC baseline), not part of the run above.

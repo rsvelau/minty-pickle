@@ -17,7 +17,7 @@
 // multiplayer host can send each phone only what the players know.
 import { setupSecretWeak } from './rakshasa.js';
 import { monsterAvailability } from './objectives/scripts.js';
-import { MONSTER_BY_ID, MONSTER_POOLS } from './cards/monsters.js';
+import { MONSTER_BY_ID, MONSTER_POOLS, SKULL } from './cards/monsters.js';
 import { ATTACK_TYPES, evidenceLabel } from './cards/evidence.js';
 import { applyDamage } from './combat.js';
 import { evidenceSkill } from './stats.js';
@@ -62,7 +62,9 @@ export function setupMystery(state, board, { random, randInt, farthestCell }) {
   // Difficulty (config.monsterStars, 1–5; 0 any): the secret monster is one of the pool's of those stars; the
   // suspects are still the whole pool.
   const rated = pool.filter((id) => MONSTER_BY_ID[id]?.stars === state.config.monsterStars);
-  const from = state.config.monsterStars && rated.length ? rated : pool;
+  // "Any" never draws a ☠ monster (cards/monsters.js SKULL): those are only met when chosen.
+  const tame = pool.filter((id) => (MONSTER_BY_ID[id]?.stars ?? 1) < SKULL);
+  const from = state.config.monsterStars && rated.length ? rated : tame.length ? tame : pool;
   const id = pick ?? from[randInt(state, from.length)];
   if (pick && !pool.includes(pick)) pool.push(pick);
   const card = MONSTER_BY_ID[id];

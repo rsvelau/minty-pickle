@@ -42,6 +42,20 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−1 toughness', 'Terrifying Howl is disabled'],
   },
+  'prime-werewolf': {
+    rules: [
+      'Every monster on the map must die: the Prime and every wolf it has summoned.',
+      'The Pack: each other wolf within 3 spaces adds +1 to the damage of its attacks.',
+    ],
+    goal: 'Kill it, and every wolf it has called: wear their health down to 0.',
+    says: {
+      'Savage Pursuit': '{move} 12 toward the nearest player, attacks for 6, and whoever it hurts loses a defense die.',
+      'Rallying Call': 'A Malformed Werewolf answers at the Investigation marker nearest it (at most 3 at a time). If none can: {area} everyone within 4 spaces takes 5.',
+      'Blood Feast': '{move} 6 toward the nearest player, bites everyone close for 4, then {heal} heals what it dealt and 4 more.',
+      'Alpha’s Hide': '{heal} At the end of its turn it heals 3, unless silver hit it this round.',
+    },
+    track: ['−2 toughness', 'Rallying Call only howls: no more wolves', 'Alpha’s Hide stops healing', 'One fewer action die'],
+  },
   barghest: {
     rules: [
       'Starts at the town entrance and can’t enter buildings.',

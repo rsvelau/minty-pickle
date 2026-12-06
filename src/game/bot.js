@@ -17,7 +17,7 @@
 // It only reads the state it's given (the players' view is enough: it never
 // needs the hidden monster).
 import { canStash, safeGoals } from './rescue.js';
-import { isWeakTo } from './rakshasa.js';
+import { isWeakTo, realMonsters } from './rakshasa.js';
 import { parseEdgeKey } from '../core/state.js';
 import { unlockedFn, roadSides, DIRS } from './rules.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
@@ -936,7 +936,12 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         : fx.stopClock ? (firstHits ? 5 : 0)
         : fx.serpent ? (m.hp !== null && m.serpent !== state.round ? (mc.traits.includes('Demon') ? 6 : 3) : 0)
         : fx.toughDown || fx.immobile || fx.halve || fx.blind ? 2 : 0;
-      const score = through + weak + support - bfP * 4 - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);
+      // Several monsters at once (the Prime Werewolf's pack; 2026-12-06): finish one off (its dice and its Pack bonus
+      // are gone with it), lean on the most worn-down one, and silver on the Prime also stops that round's Alpha’s Hide.
+      const crowd = realMonsters(state).length > 1 && m.hp !== null && m.hp > 0
+        ? (through >= m.hp ? 6 + MONSTER_BY_ID[m.kind].badge : 3 * Math.min(1, through / m.hp)) : 0;
+      const hide = weak && m.silverRound !== state.round && mc.abilities.some((x) => x.name === 'Alpha’s Hide' && !m.disabled?.[x.name]) ? 3 : 0;
+      const score = through + weak + support + crowd + hide - bfP * 4 - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);
       if (onlyKills && !(m.hp !== null && through >= m.hp)) continue;
       if (score > 0 && (!best || score > best.score)) best = { score, action };
     }

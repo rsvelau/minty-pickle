@@ -119,6 +119,33 @@ export function createMonsterModels(terrainify) {
     return rig(body);
   };
 
+  // The Prime Werewolf: the Werewolf's build at a quarter more size (~3 m), a pale silver-grey alpha with a
+  // dark spiked mane down its back and red eyes.
+  B['prime-werewolf'] = () => {
+    const p = parts();
+    const fur = '#8a8780', dark = '#2a2622', claw = '#efe6d0';
+    for (const s of [-1, 1]) {
+      p.limb([s * 0.22, 0.95, -0.05], [s * 0.26, 0.5, 0.18], 0.14, 0.11, fur);
+      p.limb([s * 0.26, 0.5, 0.18], [s * 0.25, 0.12, -0.12], 0.1, 0.08, fur);
+      p.box(0.16, 0.08, 0.34, [s * 0.25, 0.04, -0.02], dark);
+      p.limb([s * 0.45, 1.72, 0.18], [s * 0.6, 1.15, 0.35], 0.13, 0.11, fur);
+      p.limb([s * 0.6, 1.15, 0.35], [s * 0.55, 0.6, 0.52], 0.11, 0.08, fur);
+      for (let k = -1; k <= 1; k++) p.cone(0.03, 0.22, [s * 0.55 + k * 0.045, 0.48, 0.58], claw, [Math.PI * 0.8, 0, 0], 5);
+      p.cone(0.08, 0.26, [s * 0.13, 2.36, 0.3], dark, [-0.2, 0, s * 0.2], 5);
+    }
+    p.ball(0.46, [0, 1.37, 0.05], fur, [1.1, 1.15, 0.9], [0.45, 0, 0]);
+    p.ball(0.31, [0, 0.98, -0.05], dark, [1, 0.9, 0.9]);
+    p.ball(0.21, [0, 2.1, 0.38], fur, [1, 0.95, 1.1]);
+    p.box(0.17, 0.15, 0.32, [0, 2.02, 0.62], dark);
+    for (let k = 0; k < 6; k++) p.cone(0.07, 0.32, [0, 2.05 - k * 0.17, -0.05 - k * 0.04], dark, [-0.6 - k * 0.12, 0, 0], 5);   // the mane
+    p.cone(0.1, 0.8, [0, 0.95, -0.45], dark, [-1.9, 0, 0], 6);
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.08, 2.14, 0.57], '#ff2a18', 0.04, 0.4);
+    body.scale.setScalar(1.25);
+    return rig(body);
+  };
+
   // The Malformed Werewolf: a stunted, lopsided wolf-man ~1.9 m: one swollen arm, one withered, patchy
   // mangy fur over pale skin, a crooked spine, and the gait that leaves its Odd Tracks.
   B['malformed-werewolf'] = () => {

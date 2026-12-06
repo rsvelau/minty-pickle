@@ -8,7 +8,7 @@
 import { connectOnline } from '../net/remoteSession.js';
 import { sacrificeSeat, SEATS } from '../game/rules.js';
 import { powerLevel, bestStats } from '../game/cards/characters.js';
-import { MONSTER_CARDS } from '../game/cards/monsters.js';
+import { MONSTER_CARDS, SKULL, starLabel } from '../game/cards/monsters.js';
 import { available, unavailableWhy, injured } from '../game/roster.js';
 import { finishOnlineGame, leaveOnlineGame } from '../game/profile.js';
 import { currentProfile, saveProfile } from '../play/profileStore.js';
@@ -28,7 +28,7 @@ export function serverUrl() {
 export const onlineOffered = () => !!serverUrl() || DEV;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const STAR_CHOICES = [[0, 'Any'], ...[1, 2, 3, 4, 5].filter((n) => MONSTER_CARDS.some((c) => c.stars === n)).map((n) => [n, '★'.repeat(n)])];
+const STAR_CHOICES = [[0, 'Any'], ...[1, 2, 3, 4, 5, SKULL].filter((n) => MONSTER_CARDS.some((c) => c.stars === n)).map((n) => [n, starLabel(n)])];
 
 // The shell's side (app/gameShell.js passes these in: initOnline).
 let shell = null;
@@ -212,7 +212,7 @@ function showLobby() {
     ${unavailable.length ? `<p class="screen-note">Not offered: ${unavailable.map((c) => `${esc(c.short ?? c.name)} (${esc(unavailableWhy(c))})`).join(', ')}.</p>` : ''}
     <h3 class="screen-sub">Difficulty</h3>
     ${isHost ? `<div class="seg" id="onStars">${STAR_CHOICES.map(([k, label]) => `<button data-stars="${k}" class="${k === room.settings.stars ? 'on' : ''}">${label}</button>`).join('')}</div>`
-      : `<p class="screen-note">${room.settings.stars ? `A ${'★'.repeat(room.settings.stars)} monster` : 'Any monster'} (the host chooses).</p>`}
+      : `<p class="screen-note">${room.settings.stars ? `A ${starLabel(room.settings.stars)} monster` : 'Any monster'} (the host chooses).</p>`}
     ${isHost ? `<button class="primary screen-go" id="onStart" ${ready ? '' : 'disabled'}>${ready ? 'Start the night' : 'Fill every seat to start'}</button>`
       : `<p class="screen-note on-wait">${ready ? `Waiting for ${esc(nameOf(room.host))} to start.` : 'Waiting for every seat to be filled.'}</p>`}`, (el) => {
     el.querySelector('[data-back]').addEventListener('click', () => { disconnect(); showOnline(); });

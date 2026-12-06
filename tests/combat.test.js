@@ -312,7 +312,7 @@ test('Exhaust (Movement die) takes a die the player moved with', async () => {
 test('each action carries the damage type of its icon colour on the card (red P, blue M, green S, grey none)', () => {
   // Read off the monster cards: the symbol left of each action.
   const icons = {
-    werewolf: ['P', 'M', '-'], 'malformed-werewolf': ['P', 'M', '-'], barghest: ['M', '-', 'S'], hellhounds: ['-', 'P', 'P'], skinwalker: ['P', 'P', 'S'],
+    werewolf: ['P', 'M', '-'], 'malformed-werewolf': ['P', 'M', '-'], 'prime-werewolf': ['P', 'M', 'P', '-'], barghest: ['M', '-', 'S'], hellhounds: ['-', 'P', 'P'], skinwalker: ['P', 'P', 'S'],
     wendigo: ['-', 'P', 'P'], banshee: ['-', 'M', 'P'], 'ushi-oni': ['P', 'P', 'S'], redcap: ['P', 'P'],
     poltergeist: ['M', 'P'], 'white-lady': ['-', 'P', 'M'], strigoi: ['S', 'S', 'P'], adze: ['S', 'S', 'S'],
     'shadow-people': ['P', '-'], shambler: [], 'lesser-rakshasa': ['P', 'P', '-'],

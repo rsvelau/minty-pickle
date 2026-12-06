@@ -935,6 +935,7 @@ export function holyHit(state, board, monster, ctx, events) {
 // A hit with a weakness element: count it, and trigger any track marks reached.
 function weaknessHit(state, board, monster, mcard, ctx, events, later = null, kind = null) {
   monster.weakHits = (monster.weakHits ?? 0) + 1;
+  monster.silverRound = state.round;   // (the Prime Werewolf's Alpha’s Hide doesn't heal this round)
   // The Shambler: no track of counts but a path of different elements, its own per Shambler (shambler.js).
   if (mcard.actsBy === 'chase') return shamblerHit(state, board, monster, kind, ctx, events);
   const out = [`weakness hit ${monster.weakHits}`];
@@ -961,7 +962,8 @@ function applyTrackEffect(monster, mcard, text, state) {
   if (d) monster.diceLost += (d[1] === '−' ? 1 : -1) * Number(d[2]);
   const hp = /−(\d+) HP/.exec(text);
   if (hp && monster.hp !== null) { monster.maxHp = Math.max(0, monster.maxHp - Number(hp[1])); monster.hp = Math.min(monster.hp, monster.maxHp); }
-  const dis = /Disable ([A-Z][\w ]+?)(?: for ⌛| until| permanently|$|,)/.exec(text);
+  if (/only howls/.test(text)) monster.callSilenced = true;   // Prime Werewolf: no more summons
+  const dis = /Disable ([A-Z][\w ’']+?)(?: for ⌛| until| permanently|$|,)/.exec(text);
   if (dis) {
     const name = dis[1].trim();
     // For a round (1), until something restarts it (true: Wendigo's Regeneration

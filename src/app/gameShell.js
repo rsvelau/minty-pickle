@@ -10,7 +10,7 @@
 // a game never overwrites it.
 import { showTitleView, leaveTitleView, playIntro } from './intro.js';
 import { monsterAvailability, objectiveProblems } from '../game/objectives/scripts.js';
-import { MONSTER_CARDS, MONSTER_POOLS } from '../game/cards/monsters.js';
+import { MONSTER_CARDS, MONSTER_POOLS, SKULL, starLabel } from '../game/cards/monsters.js';
 import { RULES_VERSION, SEATS, clockMinutes, formatClock, migrateState } from '../game/rules.js';
 import { readMap, writeMap, normalizeMeta, newId, gridFromMap } from '../core/mapFormat.js';
 import { createBoard } from '../game/board.js';
@@ -248,7 +248,7 @@ function mapChoices() {
 }
 
 // Difficulty choices: the stars that have monsters.
-const STAR_CHOICES = [[0, 'Any'], ...[1, 2, 3, 4, 5].filter((n) => MONSTER_CARDS.some((c) => c.stars === n)).map((n) => [n, '★'.repeat(n)])];
+const STAR_CHOICES = [[0, 'Any'], ...[1, 2, 3, 4, 5, SKULL].filter((n) => MONSTER_CARDS.some((c) => c.stars === n)).map((n) => [n, starLabel(n)])];
 const nameList = (ids) => ids.map((id) => CHARACTER_BY_ID[id]?.short ?? CHARACTER_BY_ID[id]?.name ?? id).join(', ');
 const TRACK_NAMES = { P: 'Physical', M: 'Mental', S: 'Spiritual' };
 const injuryText = (c) => Object.entries(c?.injuries ?? {}).filter(([, v]) => v > 0).map(([t, v]) => `${TRACK_NAMES[t]} ${v}`).join(', ');
@@ -317,7 +317,7 @@ function showNewGame() {
     const drawStars = () => {
       el.querySelectorAll('#ngStars button').forEach((b) => b.classList.toggle('on', Number(b.dataset.stars) === stars));
       el.querySelector('#ngStarsNote').textContent = stars
-        ? `A ${'★'.repeat(stars)} monster. Win, and you save a survivor of about ${starRating(stars, () => 1)} rating${stars === 4 ? ' (now and then S)' : ''}.`
+        ? `A ${starLabel(stars)} monster. Win, and you save a survivor of about ${starRating(stars, () => 1)} rating${stars === 4 ? ' (now and then S)' : ''}.`
         : 'Any monster. Win, and the survivor you save matches its stars.';
     };
     el.querySelectorAll('#ngStars button').forEach((b) => b.addEventListener('click', () => { stars = Number(b.dataset.stars); drawStars(); }));
@@ -760,7 +760,7 @@ function purseHTML(prof) {
   const e = prof.pending?.earned;
   const got = e ? e.carried + e.bonus : 0;
   const how = !e ? '' : prof.pending.outcome !== 'won' ? 'A lost night: no Obols come home.'
-    : got ? `${got} Obol${got === 1 ? '' : 's'} come home: ${e.carried} carried${e.bonus ? `, ${e.bonus} for a ${'★'.repeat(prof.pending.stars)} hunt` : ''}.` : 'No Obols came home this time.';
+    : got ? `${got} Obol${got === 1 ? '' : 's'} come home: ${e.carried} carried${e.bonus ? `, ${e.bonus} for a ${starLabel(prof.pending.stars)} hunt` : ''}.` : 'No Obols came home this time.';
   return `<p class="screen-note rw-purse">${esc(how)} Purse: <b>${prof.obols}</b>.</p>`;
 }
 function aftermathHTML() {

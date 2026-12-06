@@ -90,6 +90,14 @@ stars fade out on the way down.
 - **The Malformed Werewolf** (2026-12-06): the first of the ★ monsters for new teams, a straight downgrade of the
   Werewolf (one die, health 12, toughness 2, Attack 3, Howl 3, Heal 3; silver takes 1 toughness at 2 and 4 hits).
   Same Claw Marks, Strange Howl and Transformation Site, but Odd Tracks instead of the Mangled Window. Drawn in code.
+- **The Prime Werewolf** (`src/game/primeWerewolf.js`, 2026-12-06): the first ☠ (1 Skull) monster, the Werewolf pushed
+  to extremes. 32 health, toughness 5, 4 dice. Savage Pursuit (Pursue 12, Attack 6, takes a Defense die), Rallying
+  Call (a Malformed Werewolf answers at the Investigation marker nearest it with no summoned wolf on it, at most 3;
+  when none can, a howl of 5 within 4), Blood Feast (bites everyone close for 4 and heals what it dealt, +4), Alpha’s
+  Hide (heals 3 a turn unless silver hit it that round) and the Pack (+1 damage for each other wolf within 3). Silver:
+  −2 toughness at 2 hits, no more summons at 4, no Hide at 6, a die fewer at 8. Every monster on the map must die.
+  Its evidence is the Werewolf's but for the lair (Hidden Cavern). "Any" difficulty never draws a ☠ monster; the
+  Difficulty picker has a ☠ choice. Drawn in code.
 - **Two editions** (`src/app/edition.js`): `npm run build` is the **dev** edition (every setting, map, monster and
   the map editor, every look as a character outside the campaign, save slots, Restart, dev tools on the Characters
   screen and `window.__addSurvivor(stars)`); `npm run build:player` (into `dist-player/`) is the **player**

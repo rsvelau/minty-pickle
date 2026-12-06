@@ -26,7 +26,7 @@
 // The abilities and wounds are here as data so later phases can play them.
 
 // Difficulty, as stars on the card. "★☆☆☆☆".
-export const starsText = (n) => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
+export const starsText = (n) => (n >= 6 ? '☠'.repeat(n - 5) : '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n)));   // 6+: Skulls (designer, 2026-12-06)
 
 export const DAMAGE_KINDS = {
   silver: { label: 'Silver', icon: '☾' },
@@ -73,6 +73,28 @@ export const MONSTER_CARDS = [
       A('none', 'Lick Wounds', '6', 'Retreat (5) and Heal (3)'),
     ],
     evidence: { attack: 'P', observations: ['CM', 'OT', 'SH'], lair: 'TS' },
+  },
+  // Prime Werewolf (designer, 2026-12-06): ☠ (1 Skull: 75% wins only for an all-SS team), the Werewolf pushed to
+  // extremes. Answers: Rallying Call's wolf was an experiment: a Malformed Werewolf (all-SS teams 78%; a full Werewolf: 53%); at most 3
+  // summoned at a time; the night is won only when every monster on the map is dead; a wolf answers at the
+  // Investigation marker nearest the Prime with no summoned wolf on it; the evidence is the Werewolf's but for the
+  // lair (Hidden Cavern, its den), so the two can't be told apart until the lair is found. Rules: primeWerewolf.js.
+  {
+    id: 'prime-werewolf', name: 'Prime Werewolf', hp: 32, toughness: 5, badge: 4, stars: 6,   // 6: ☠ (1 Skull)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    traits: ['Corporeal', 'Beast'],
+    note: 'Summons up to 3 wolves. Every monster on the map must die. Each other wolf within 3 adds +1 to its damage.',
+    objective: 'Kill: wear its health down to 0, and every wolf it has summoned.',
+    weakness: ['silver'], immune: [],
+    packHunter: true,
+    weaknessTrack: [{ hits: 2, text: '−2 toughness' }, { hits: 4, text: 'Rallying Call only howls' }, { hits: 6, text: 'Disable Alpha’s Hide' }, { hits: 8, text: '−1 die' }],
+    abilities: [
+      A('physical', 'Savage Pursuit', '1-3', 'Pursue (12) and Attack (6), then Exhaust (defensive die)'),
+      A('mental', 'Rallying Call', '4-5', 'Summon (Malformed Werewolf, 3). If it can’t: Area Attack (5, Rad 4)'),
+      A('physical', 'Blood Feast', '6', 'Pursue (6), Consume (4) and Heal (4)'),
+      A('none', 'Alpha’s Hide', 'Persistent', 'At end of turn Heal (3), unless silver hit it this round'),
+    ],
+    evidence: { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'HC' },
   },
   {
     id: 'barghest', name: 'Barghest', hp: null, toughness: null, badge: 2, stars: 1,
@@ -288,6 +310,10 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'M', observations: ['LH', 'WN', 'PB'], lair: 'OR' },
   },
 ];
+
+// A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).
+export const SKULL = 6;
+export const starLabel = (n) => (n >= SKULL ? '☠'.repeat(n - SKULL + 1) : '★'.repeat(Math.max(1, n | 0)));
 
 export const MONSTER_BY_ID = Object.fromEntries(MONSTER_CARDS.map((c) => [c.id, c]));
 

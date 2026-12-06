@@ -11,7 +11,7 @@
 import { spawn } from 'child_process';
 import { cpus } from 'os';
 import { writeFileSync } from 'fs';
-import { MONSTER_CARDS } from '../src/game/cards/monsters.js';
+import { MONSTER_CARDS, starLabel } from '../src/game/cards/monsters.js';
 
 const GAMES = Number(process.argv[2] ?? 40);
 const GRADES = (process.argv[3] ?? 'D,C,B,A,S,SS').split(',');
@@ -51,8 +51,11 @@ await Promise.all(Array.from({ length: PARALLEL }, async () => {
 
 const monsters = MONSTER_CARDS.filter((c) => ONLY === 'all' || ONLY.split(',').includes(c.id));
 const pct = (r) => (r ? Math.round((100 * r.win) / Math.max(1, r.games)) : null);
-const head = `| Monster | ★ | ${GRADES.map((g) => `All ${g}`).join(' | ')} |\n|---|---|${GRADES.map(() => '---').join('|')}|`;
-const body = monsters.map((c) => `| ${c.name} | ${'★'.repeat(c.stars)} | ${GRADES.map((g) => { const v = pct(results[g]?.rows[c.name]); return v === null ? '–' : `${v}%`; }).join(' | ')} |`).join('\n');
+// Its rating by the designer's rule (2026-12-06): the lowest grade whose team wins 75% (D ★ … S ★★★★★, SS ☠).
+const RATED = { D: 1, C: 2, B: 3, A: 4, S: 5, SS: 6 };
+const rated = (c) => { const g = GRADES.find((x) => (pct(results[x]?.rows[c.name]) ?? -1) >= 75); return g ? starLabel(RATED[g]) : 'beyond ☠'; };
+const head = `| Monster | Card | ${GRADES.map((g) => `All ${g}`).join(' | ')} | By the rule |\n|---|---|${GRADES.map(() => '---').join('|')}|---|`;
+const body = monsters.map((c) => `| ${c.name} | ${starLabel(c.stars)} | ${GRADES.map((g) => { const v = pct(results[g]?.rows[c.name]); return v === null ? '–' : `${v}%`; }).join(' | ')} | ${rated(c)} |`).join('\n');
 const table = `${head}\n${body}`;
 console.log(table);
 
@@ -65,8 +68,13 @@ The protocol (\`node tools/balance.mjs [games] [grades] [monsters]\`): every mon
 whose stats are all one grade, played by the expert bots. A ★ hunt saves D+ survivors, ★★ C+, ★★★ B+, ★★★★ A+ (now
 and then S+), ★★★★★ SS (cards/survivors.js), so a campaign's team climbs this table as it wins.
 
-Grade B is the cards as printed. The star rating comes from the starters at 4 players (docs/PLAYTEST.md); this table
-shows how each monster holds up as the roster improves.
+Grade B is the cards as printed.
+
+**Star ratings (designer, 2026-12-06):** a monster's rating is the lowest team grade that wins **75%** of its games
+(4 investigators, every stat at that grade, expert bots, no TOC): ★ all D, ★★ all C, ★★★ all B, ★★★★ all A,
+★★★★★ all S, ☠ (1 Skull) all SS. "By the rule" below applies it to this run; "Card" is the rating the card carries
+(the old rule's for most, until the designer re-rates them). With few games a cell a monster near 75% can land a
+grade either side by chance.
 
 ${date} · ${GAMES} games per cell (${GAMES * monsters.length * GRADES.length} games) · expert bots · 4 investigators
 

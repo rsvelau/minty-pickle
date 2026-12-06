@@ -31,6 +31,7 @@ import { declareTricks, dropDisguise, summonIllusions, isIllusion, isWeakTo } fr
 import { edgeKey } from '../core/state.js';
 import { watch, offer, offerGroup, reactionFor } from './reactions.js';
 import { mapSites } from './objectives/scripts.js';
+import { summonWolf, packBonus, hideHeal } from './primeWerewolf.js';
 import { siteByNumber } from '../core/sites.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
@@ -325,6 +326,8 @@ export function parseAbility(text) {
     [/Lure \(([^,)]*),\s*R(\d+)\)/, (m) => ({ op: 'lure', dmg: damageSpec(m[1]), radius: Number(m[2]) })],
     [/Consume \(([^)]*)\)/, (m) => ({ op: 'consume', dmg: damageSpec(m[1]) })],
     [/Seize player/, () => ({ op: 'seize', dmg: { dice: 2 } })],
+    // Summon (Werewolf, 3): the Prime Werewolf's Rallying Call (primeWerewolf.js); what follows is only done when it can't.
+    [/Summon \(([^,)]*),\s*(\d+)\)/, (m) => ({ op: 'summon', name: m[1].trim(), cap: Number(m[2]) })],
   ];
   for (const [re, make] of late) {
     const mm = re.exec(text);
@@ -332,6 +335,9 @@ export function parseAbility(text) {
   }
   ops.sort((a, b) => (a._at ?? -1) - (b._at ?? -1));
   for (const o of ops) delete o._at;
+  // A summon comes first; everything else in the ability is what it does when it can't.
+  const sm = ops.findIndex((o) => o.op === 'summon');
+  if (sm >= 0) { const [s] = ops.splice(sm, 1); for (const o of ops) o.orElse = true; ops.unshift(s); }
   for (const w of ['Seize', 'Lure', 'Consume', 'Drag', 'Trap', 'Trample']) {
     if (new RegExp(`\\b${w}\\b`).test(text)) unknown.push(w);
   }
@@ -1001,6 +1007,8 @@ export function executeIntent(state, board, monster, ctx, events) {
     }
     if (dmg?.dice && mods.blind) { mods.blind = false; ctx.log(state, `The ${card.name} is blinded: its attack rolls 1.`); }
     total += dmg?.fixed ?? 0;
+    const pack = packBonus(state, board, monster);   // the Prime Werewolf's Pack (primeWerewolf.js)
+    if (pack && (dmg?.dice || dmg?.fixed)) total += pack;
     return mods.halve ? Math.floor(total / 2) : total;
   };
   // Stigmata (the Ninth Nail): it bleeds at the start of its turn.
@@ -1133,6 +1141,7 @@ export function executeIntent(state, board, monster, ctx, events) {
     // Exhaust); `aim` = the player a Target picked (attacks go to them).
     let hit = [];
     let aim = null;
+    let summoned = false;
     let attacked = false;   // after an attack, Exhaust / Pull fall on `hit` alone (even no one)
     let bashed = false;
     for (const o of intent.ops) {
@@ -1212,6 +1221,11 @@ export function executeIntent(state, board, monster, ctx, events) {
         for (const pl of caught) pull(state, board, pl, monster, n, ctx, events);
         continue;
       }
+      if (o.op === 'summon') {
+        if (summonWolf(state, board, monster, card, o, ctx, events, declareIntent)) summoned = true;
+        continue;
+      }
+      if (o.orElse && summoned) continue;   // Rallying Call answered: no howl
       if (o.op === 'consume') {
         // Feed: everyone now in Close range; it heals all the damage that got through.
         const caught = inClose(state, board, monster.pos).filter((pl) => targetable(state).includes(pl));
@@ -1620,6 +1634,8 @@ function endOfTurn(state, board, monster, card, ctx, events, roll) {
     const o = parseAbility(regen.text).ops.find((x) => x.op === 'heal');
     if (o) healMonster(state, monster, card, o.n, ctx, events);
   }
+  const hide = hideHeal(state, monster, card);   // the Prime Werewolf's Alpha’s Hide
+  if (hide) healMonster(state, monster, card, hide, ctx, events);
   if (card.id === 'ushi-oni' && !monster.mods?.immobile) {
     const lair = lairCell(state);
     if (lair >= 0 && monster.pos !== lair) {

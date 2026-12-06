@@ -7,7 +7,7 @@ import { OBOLS, monsterDef, obolCounts, OBOL_TYPES, INVENTORY_TABS } from './pla
 import { evidenceLabel, ATTACK_TYPES, LAIRS, OBSERVATIONS } from '../game/cards/evidence.js';
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
 import { RECIPE_BY_ID, RECIPES, blocked as craftBlocked, ANY, payFits, payFor, recipeFor } from '../game/obolcraft.js';
-import { MONSTER_BY_ID, DAMAGE_KINDS, starsText } from '../game/cards/monsters.js';
+import { MONSTER_BY_ID, DAMAGE_KINDS, starsText, starLabel } from '../game/cards/monsters.js';
 import { matchesEvidence } from '../game/mystery.js';
 import { grid, ui } from '../app/config.js';
 import { $ } from '../app/dom.js';
@@ -350,7 +350,7 @@ export function showCardNow(c) {
     const m = MONSTER_BY_ID[c.monster];
     card.classList.add('monster');
     html = `<div class="pc-kind" style="text-align:center">${c.identified ? 'All the evidence is in · its objectives are marked' : 'Midnight · it\'s here'}</div><div class="pc-title">The ${esc(m.name)}</div>` +
-      `<div class="pc-stars" title="Difficulty ${m.stars ?? 1} of 5">${starsText(m.stars ?? 1)}</div>` +
+      `<div class="pc-stars" title="Difficulty ${starLabel(m.stars ?? 1)}">${starsText(m.stars ?? 1)}</div>` +
       (c.correct ? '<div class="pc-sub" style="text-align:center">You named it right</div>' : '') +
       guideDetails(m, currentFound(), true, { reveal: true });
     stay = true;

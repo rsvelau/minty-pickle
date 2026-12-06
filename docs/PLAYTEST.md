@@ -1203,3 +1203,27 @@ Levers if it should be easier: toughness 1 (88% in the CARD= tests); harder: hea
 
 Under the star rule of 2026-12-06 (the lowest team grade winning 75%; docs/BALANCE.md) its D run (73%) puts it at
 ★★, a whisker short of ★: the card keeps ★ for now, pending a bigger D run or a small nudge (toughness 1 gave 88%).
+
+## The Prime Werewolf (2026-12-06)
+
+The first ☠ (1 Skull) monster: 75% wins only for an all-SS team. The designer's answers: the summoned wolf by
+experiment; at most 3 at a time; every monster on the map must die; a wolf answers at the Investigation marker nearest
+the Prime with no summoned wolf on it; the Werewolf's evidence but for the lair (Hidden Cavern); the extras (Blood
+Moon, a wolf already out at midnight, Alpha's Command) only if needed to reach the target. None was needed.
+
+**Which wolf answers** (4 players, expert bots, 40 games each):
+
+| Team | Summons a Werewolf | Summons a Malformed Werewolf |
+|---|---|---|
+| All SS | 53% | **78%** |
+| All S | 30% | 43% |
+
+Chosen: the Malformed Werewolf. **The full protocol** (10 games a grade): D 0%, C 0%, B 0%, A 30%, S 60%, SS 70%. All
+the SS games together: 38 of 50 (76%); S: 23 of 50 (46%). Starters: 0 of 10.
+
+**The bots.** With several monsters out they now finish off a monster they can kill (its dice and its Pack bonus go
+with it), lean on the most worn-down one, and value silver on the Prime more (it also stops that round's Alpha’s
+Hide). Over the same 40 seeds at SS and at S it changed choices but not a single result (78% and 43% either way): the
+fight is decided by Savage Pursuit (25 of 52 deaths in 40 SS games; Blood Feast 8, the Howl 6), which reaches 12
+spaces and can't be run from. Levers: Savage Pursuit's reach or damage (easier), a full Werewolf answering (53% at
+SS: harder), Blood Moon or a wolf already out at midnight (harder).
