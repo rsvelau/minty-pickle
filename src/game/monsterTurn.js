@@ -103,7 +103,8 @@ function walkField(state, board, monster, from, avoid) {
   const { x, y } = g.coords(from);
   const real = g.edgeOverride;
   const was = salt.map((i) => g.cells[i].walkable);
-  g.edgeOverride = (k, t) => (anyDoor(t) ? 'door' : real ? real(k, t) : t);
+  const leaps = MONSTER_BY_ID[monster.kind]?.leapsWindows;   // the werewolves: through windows, straight across
+  g.edgeOverride = (k, t) => (anyDoor(t) || (leaps && t === 'window') ? 'door' : real ? real(k, t) : t);
   for (const i of salt) g.cells[i].walkable = false;
   try { return g.moveField(x, y, { keys: false }); } finally {
     g.edgeOverride = real;
@@ -125,7 +126,25 @@ function canWalk(board, monster, a, b, state = null) {
   if (MONSTER_BY_ID[monster.kind]?.outdoorsOnly && board.grid.cells[b]?.area === 'indoor') return false;
   if (bodyOf(monster.kind) === 'incorporeal') return true;
   const p = board.grid.coords(a), q = board.grid.coords(b);
+  if (MONSTER_BY_ID[monster.kind]?.leapsWindows && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) === 1) {
+    const real = board.grid.edgeOverride;
+    return board.grid.canStep(p.x, p.y, q.x - p.x, q.y - p.y, undefined, (k, t) => (t === 'window' ? 'door' : real ? real(k, t) : t));
+  }
   return board.grid.canStep(p.x, p.y, q.x - p.x, q.y - p.y);
+}
+// Half speed indoors (the werewolves): each step onto an indoor space costs 2 of a move's n. Trims `steps` from
+// index `from` (the move's own walk) to what n buys; returns where it ends.
+function halfIndoors(board, monster, steps, from, n, start) {
+  if (!MONSTER_BY_ID[monster.kind]?.halfIndoors || !n) return null;
+  let cost = 0, pos = start;
+  for (let k = from; k < steps.length; k++) {
+    const st = steps[k];
+    if (typeof st === 'object') return null;   // a teleport: not a walk
+    cost += board.grid.cells[st]?.area === 'indoor' ? 2 : 1;
+    if (cost > n) { steps.length = k; break; }
+    pos = st;
+  }
+  return pos;
 }
 // --- Harpoon Gun: pulled toward an investigator (designer, 2026-12-03) ----------------------------------------
 // Only a monster that walks in through doorways can be pulled: not an Incorporeal one, not the outdoors-only
@@ -384,7 +403,16 @@ function nearestTarget(state, board, from, monster = null, { bait = false } = {}
 function planMovement(state, board, monster, ops, ctx) {
   let pos = monster.pos;
   const steps = [];
+  let open = null;   // the last walk, for half speed indoors: { from, n, start }
+  const settle = () => {
+    if (!open) return;
+    const end = halfIndoors(board, monster, steps, open.from, open.n, open.start);
+    if (end !== null) pos = end;
+    open = null;
+  };
   for (const o of ops) {
+    settle();
+    if (/^(pursue|retreat|flush)$/.test(o.op)) open = { from: steps.length, n: o.n ?? 0, start: pos };
     if (o.op === 'flush') {
       // The Alpha closes in on the building it values most first (barghestPack.js).
       for (const cell of flushApproach(state, board, { ...monster, pos }, o.n ?? 5, (from) => monsterField(state, board, monster, from), (a, b) => canWalk(board, monster, a, b, state))) { steps.push(cell); pos = cell; }
@@ -456,6 +484,7 @@ function planMovement(state, board, monster, ops, ctx) {
       if (target >= 0) { steps.push({ teleport: target }); pos = target; }
     }
   }
+  settle();
   void ctx;
   return { pos, steps };
 }

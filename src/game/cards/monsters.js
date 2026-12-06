@@ -44,7 +44,8 @@ export const MONSTER_CARDS = [
   {
     id: 'werewolf', name: 'Werewolf', hp: 20, toughness: 4, badge: 3, stars: 2,
     traits: ['Corporeal', 'Beast'],
-    note: 'Half speed indoors.',
+    note: 'Half speed indoors. Leaps through windows.',
+    halfIndoors: true, leapsWindows: true,   // (designer, 2026-12-06: all three werewolves; monsterTurn.js)
     objective: 'Kill: wear its health down to 0.',
     weakness: ['silver'], immune: [],
     weaknessTrack: [{ hits: 2, text: '−2 toughness' }, { hits: 4, text: '−1 die' }, { hits: 6, text: 'Disable Terrifying Howl' }],
@@ -63,7 +64,8 @@ export const MONSTER_CARDS = [
     id: 'malformed-werewolf', name: 'Malformed Werewolf', hp: 12, toughness: 2, badge: 1, stars: 1,
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     traits: ['Corporeal', 'Beast'],
-    note: 'Half speed indoors.',
+    note: 'Half speed indoors. Leaps through windows.',
+    halfIndoors: true, leapsWindows: true,   // (designer, 2026-12-06: all three werewolves; monsterTurn.js)
     objective: 'Kill: wear its health down to 0.',
     weakness: ['silver'], immune: [],
     weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−1 toughness' }, { hits: 6, text: 'Disable Terrifying Howl' }],
@@ -83,7 +85,8 @@ export const MONSTER_CARDS = [
     id: 'prime-werewolf', name: 'Prime Werewolf', hp: 32, toughness: 5, badge: 4, stars: 6,   // 6: ☠ (1 Skull)
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     traits: ['Corporeal', 'Beast'],
-    note: 'Summons up to 3 wolves. Every monster on the map must die. Each other wolf within 3 adds +1 to its damage.',
+    note: 'Summons up to 3 wolves. Every monster on the map must die. Each other wolf within 3 adds +1 to its damage. Half speed indoors. Leaps through windows.',
+    halfIndoors: true, leapsWindows: true,
     objective: 'Kill: wear its health down to 0, and every wolf it has summoned.',
     weakness: ['silver'], immune: [],
     packHunter: true,

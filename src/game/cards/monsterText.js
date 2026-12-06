@@ -23,7 +23,7 @@
 
 export const MONSTER_TEXT = {
   werewolf: {
-    rules: ['Moves at half speed indoors.'],
+    rules: ['Moves at half speed indoors: each step onto an indoor space costs 2.', 'Leaps through windows, in or out (straight across, never diagonally).'],
     goal: 'Kill it: wear its health down to 0.',
     says: {
       'Vicious Pursuit': '{move} 8 toward the nearest player, then attacks for 4.',
@@ -33,7 +33,7 @@ export const MONSTER_TEXT = {
     track: ['−2 toughness', 'One fewer action die', 'Terrifying Howl is disabled'],
   },
   'malformed-werewolf': {
-    rules: ['Moves at half speed indoors.'],
+    rules: ['Moves at half speed indoors: each step onto an indoor space costs 2.', 'Leaps through windows, in or out (straight across, never diagonally).'],
     goal: 'Kill it: wear its health down to 0.',
     says: {
       'Vicious Pursuit': '{move} 8 toward the nearest player, then attacks for 3.',
@@ -46,6 +46,8 @@ export const MONSTER_TEXT = {
     rules: [
       'Every monster on the map must die: the Prime and every wolf it has summoned.',
       'The Pack: each other wolf within 3 spaces adds +1 to the damage of its attacks.',
+      'Moves at half speed indoors: each step onto an indoor space costs 2.',
+      'Leaps through windows, in or out (straight across, never diagonally).',
     ],
     goal: 'Kill it, and every wolf it has called: wear their health down to 0.',
     says: {
