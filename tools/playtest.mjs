@@ -72,9 +72,9 @@ function survivorTeam(seed) {
 }
 // The seats: the four characters. STAT_ONLY=speed,sleuthing keeps their real grades in just those stats
 // (B in the rest), to see what each stat does to the game.
-// TOC_GRADE / TOC_STAT: a stand-in TOC (rules.js newGame setup.tocGrades), or none.
+// TOC_GRADE / TOC_STAT: a stand-in TOC (rules.js newGame setup.tocGrades), or none. TOC_GRADE=same: the team's grade (TEAM_GRADE).
 const TOC_GRADES = process.env.TOC_GRADE || process.env.TOC_STAT
-  ? { ...(process.env.TOC_GRADE ? { all: process.env.TOC_GRADE.toUpperCase() } : {}),
+  ? { ...(process.env.TOC_GRADE ? { all: (process.env.TOC_GRADE === 'same' ? process.env.TEAM_GRADE ?? 'B' : process.env.TOC_GRADE).toUpperCase() } : {}),
     ...Object.fromEntries((process.env.TOC_STAT ?? '').split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split(':'); return [k, v.toUpperCase()]; })) }
   : null;
 // TEAM_GRADE=B: four investigators with every stat at that grade (E…SS): the balance protocol (tools/balance.mjs).
