@@ -18,6 +18,7 @@
 // disabled { abilityName: rounds | true }, and `mods` for this turn:
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
+import { courtFlees } from './redMonarch.js';
 import { settleRescues, signal, signalBlocked, call, strapIn, inTow } from './rescue.js';
 import { EQUIPMENT_BY_ID, BACKFIRE } from './cards/equipment.js';
 import { STATS, GRADES, GRADE_MOD, ENG_RANGE, ENG_POTENCY } from './cards/characters.js';
@@ -858,11 +859,11 @@ function damageMonster(state, monster, mcard, fx, a, values, pl) {
   monster.hp = Math.max(0, monster.hp - through);
   noteDamage(state, monster, hpBefore - monster.hp, a.kind);   // Lesser Rakshasa: what it can regenerate
   // Redcap: Piercing attacks (the ones that ignore toughness) can't land the killing blow.
-  const spared = mcard.id === 'redcap' && pierce && monster.hp === 0 && through > 0;
+  const spared = mcard.pierceSpares && pierce && monster.hp === 0 && through > 0;
   if (spared) monster.hp = 1;
   lastHit = { dmg, blocked: Math.min(dmg, tough === Infinity ? dmg : tough), through: hpBefore - monster.hp, pierce };
   return `${shown} damage${pierce ? ' (ignoring toughness)' : tough ? ` − toughness ${tough}` : ''}: ${through} gets through (${monster.hp}/${monster.maxHp} health left)` +
-    `${spared ? '. A Piercing blow can’t kill the Redcap: it clings on at 1' : ''}${tail}`;
+    `${spared ? `. A Piercing blow can’t kill the ${mcard.name}: it clings on at 1` : ''}${tail}`;
 }
 
 // Break the Curse (the Cursebreaker Dagger): one of the monster's abilities (`name`, or the one it has declared,
@@ -1018,9 +1019,11 @@ function checkDefeat(state, board, monster, mcard, ctx, events) {
   ctx.log(state, `The ${mcard.name} is destroyed!`);
   events.push({ type: 'monsterDefeated', id: monster.id, kind: monster.kind });
   for (const id of clearIllusions(state, monster)) events.push({ type: 'monsterDefeated', id, kind: monster.kind, illusion: true });   // its clones fade with it
+  courtFlees(state, monster, ctx);   // the Red Monarch: the win is secured, its Goblins run (redMonarch.js)
   if (!realMonsters(state).length) win(state, ctx, events);
 }
 
+export const winNight = (state, ctx, events) => win(state, ctx, events);
 function win(state, ctx, events) {
   settleRescues(state, ctx, events);   // the Shopkeeper in a Safe House that still stands: a Live (rescue.js)
   state.won = true;

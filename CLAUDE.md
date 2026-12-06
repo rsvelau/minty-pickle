@@ -8,7 +8,7 @@ this file is the working guide.
 - `src/game/` the rules, pure and deterministic (no DOM, no three.js): `rules.js` (applyAction), `monsterTurn.js`,
   `equipmentPlay.js`, `mystery.js` (setup, publicState), `bot.js` (expert bots), `stats.js` (character grades),
   `cards/` (monsters, equipment, events, characters, evidence), `objectives/` (scripts + verbs). One file per
-  complex monster: `shambler.js`, `rakshasa.js`, `primeWerewolf.js`.
+  complex monster: `shambler.js`, `rakshasa.js`, `primeWerewolf.js` (also the summoning), `redMonarch.js`.
 - `src/render/` three.js drawing (`monsterModels.js`: procedural figures for monsters with no Blender model);
   `src/play/` the in-game interface; `src/editor/` the map editor; `src/app/` shell; `src/net/` + `server/` online
   play (on the back burner).

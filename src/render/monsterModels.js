@@ -355,6 +355,54 @@ export function createMonsterModels(terrainify) {
   };
 
   // A wizened, goblin-like old man ~1.2 m: blood-red cap, iron boots, a pikestaff.
+  // The Goblin: a smaller, scrawnier redcap (~0.9 m), green-grey skin, a grubby brown cap, a rusty knife, no boots.
+  B.goblin = () => {
+    const p = parts();
+    const skin = '#7d8a5a', rag = '#4a3a2a', cap = '#5a3a24', rust = '#7a4a2a';
+    for (const s of [-1, 1]) {
+      p.limb([s * 0.08, 0.42, 0], [s * 0.1, 0.08, 0.04], 0.045, 0.035, skin);
+      p.box(0.1, 0.05, 0.16, [s * 0.1, 0.03, 0.06], skin);                        // bare feet
+      p.limb([s * 0.15, 0.7, 0.04], [s * 0.22, 0.42, 0.18], 0.035, 0.03, skin);
+      p.cone(0.035, 0.16, [s * 0.15, 0.86, 0.04], skin, [0, 0, s * 1.5], 4);      // big ears
+    }
+    p.ball(0.18, [0, 0.6, 0], rag, [1, 1.1, 0.85], [0.4, 0, 0]);
+    p.ball(0.12, [0, 0.84, 0.1], skin, [1, 0.95, 1.05]);
+    p.cone(0.03, 0.09, [0, 0.82, 0.24], skin, [Math.PI / 2, 0, 0], 4);            // a long nose
+    p.cone(0.11, 0.26, [0.02, 1.02, 0.04], cap, [-0.45, 0, 0.15], 7);
+    p.limb([0.22, 0.42, 0.18], [0.26, 0.62, 0.34], 0.015, 0.012, rust);           // rusty knife
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.04, 0.87, 0.2], '#e8d040', 0.018, 0.12);
+    return rig(body);
+  };
+
+  // The Red Monarch: the king of the redcaps (~1.6 m): the cap become a dripping crimson crown, a long red-black
+  // cloak, iron boots and gauntlets, a great iron pike.
+  B['red-monarch'] = () => {
+    const p = parts();
+    const skin = '#9a8a70', cloak = '#3a0a10', iron = '#3e4046', blood = '#9a0a14', gold = '#8a6a2a';
+    for (const s of [-1, 1]) {
+      p.limb([s * 0.14, 0.75, 0], [s * 0.16, 0.2, 0.04], 0.08, 0.065, cloak);
+      p.box(0.18, 0.24, 0.3, [s * 0.16, 0.12, 0.06], iron);
+      p.limb([s * 0.28, 1.3, 0.05], [s * 0.4, 0.8, 0.28], 0.06, 0.05, cloak);
+      p.box(0.11, 0.12, 0.12, [s * 0.4, 0.76, 0.3], iron);                        // gauntlets
+      p.cone(0.05, 0.16, [s * 0.24, 1.52, 0.05], skin, [0, 0, s * 1.4], 4);
+    }
+    p.cone(0.42, 1.2, [0, 0.62, -0.05], cloak, [0, 0, 0], 10);                    // the cloak
+    p.ball(0.3, [0, 1.12, 0], cloak, [1, 1.1, 0.85], [0.2, 0, 0]);
+    p.ball(0.19, [0, 1.5, 0.08], skin);
+    p.cone(0.16, 0.16, [0, 1.35, 0.24], '#d0c8b0', [Math.PI, 0, 0], 6);           // long teeth
+    p.cone(0.2, 0.5, [0.02, 1.8, 0.02], blood, [-0.25, 0, 0.08], 8);              // the crimson cap
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; p.cone(0.035, 0.14, [Math.cos(a) * 0.17, 1.72, Math.sin(a) * 0.17 + 0.02], gold, [0, 0, 0], 4); }   // crown points
+    for (let k = 0; k < 4; k++) p.ball(0.025, [Math.cos(k * 1.7) * 0.15, 1.6, Math.sin(k * 1.7) * 0.15 + 0.06], blood, [1, 2, 1]);   // drips
+    p.limb([0.42, 0.05, 0.36], [0.5, 2.3, 0.42], 0.035, 0.03, '#2a1e14');          // the pike
+    p.cone(0.08, 0.42, [0.51, 2.5, 0.43], iron, [0, 0, 0], 4);
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.06, 1.53, 0.24], '#ff1a0a', 0.03, 0.25);
+    return rig(body);
+  };
+
   B.redcap = () => {
     const p = parts();
     const skin = '#9a8a70', coat = '#3c3024', iron = '#4a4c52', cap = '#8a0a12';

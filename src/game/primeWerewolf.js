@@ -51,7 +51,7 @@ export function summonWolf(state, board, monster, card, op, ctx, events, declare
   armMonster(wolf);
   state.monsters.push(wolf);
   const { x, y } = board.grid.coords(cell);
-  ctx.log(state, `The ${card.name}'s Rallying Call: a ${MONSTER_BY_ID[kind].name} answers at ${cellLabel(x, y)} (${summonedBy(state, monster).length} of ${op.cap}).`);
+  ctx.log(state, `The ${card.name} calls: a ${MONSTER_BY_ID[kind].name} answers at ${cellLabel(x, y)} (${summonedBy(state, monster).length} of ${op.cap}).`);
   events.push({ type: 'monsterSpawn', id: wolf.id, kind, cell, summoned: monster.id });
   declare(state, board, wolf, ctx, events);
   return wolf;

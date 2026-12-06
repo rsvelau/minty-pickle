@@ -21,7 +21,10 @@ New models to design in Blender (tools/blender/, public/models/manifest.json), e
 ability (tests/characters.test.js checks this once a card drops `figure: 'code'`). Drawn in code until then
 (render/monsterModels.js): the Shambler, the Lesser Rakshasa, the Malformed Werewolf (stunted, lopsided: one swollen
 arm, one withered; Vicious Pursuit, Terrifying Howl, Lick Wounds), the Prime Werewolf (a ~3 m pale-grey alpha, dark
-spiked mane, red eyes; Savage Pursuit, Rallying Call, Blood Feast, Alpha’s Hide). Add new monsters here as they come.
+spiked mane, red eyes; Savage Pursuit, Rallying Call, Blood Feast, Alpha’s Hide), the Goblin (a scrawny ~0.9 m redcap, green-grey, a
+grubby cap and a rusty knife; Chase, Route, Skulk; it also needs a run-away for the Red Monarch's fleeing court), the
+Red Monarch (~1.6 m, a dripping crimson cap-crown, red-black cloak, iron boots and gauntlets, a great pike; Iron-Shod
+Charge, Flanking Hunt, Muster the Court, Blood-Soaked Crown). Add new monsters here as they come.
 
 ## Calling off the hunt (designer, 2026-12-05) — to build
 All living players back on the start space, objective not completed by that move → the host can quit the round

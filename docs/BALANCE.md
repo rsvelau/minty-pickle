@@ -48,6 +48,8 @@ so a monster near 75% at its grade needs a bigger run before its card changes:
 | Lesser Rakshasa | ★★★ | 20% | 40% | 70% | 90% | 100% | – | ★★★★ |
 | Malformed Werewolf | ★ | 73% | 82% | 100% | 100% | 90% | 100% | ★★ |
 | Prime Werewolf | ☠ | 0% | 0% | 0% | 30% | 60% | 70% | ☠ (SS 76% over 50 games) |
+| Goblin | ★ | 54% | 100% | 100% | 100% | 100% | 100% | ★ (D 76% over 70 games) |
+| Red Monarch | ☠ | 0% | 0% | 0% | 30% | 60% | 80% | ☠ (SS 78% over 40, S 40-60%) |
 
 ## The 2026-12-02 grade table (the old baseline)
 
@@ -74,6 +76,8 @@ This table shows how each monster holds up as the roster improves.
 | Lesser Rakshasa* | ★★★ | 26% | 50% | 89% | 98% | 100% | 95% |
 | Malformed Werewolf | ★ | 73% | 82% | 100% | 100% | 90% | 100% |
 | Prime Werewolf | ☠ | 0% | 0% | 0% | 30% | 60% | 70% |
+| Goblin | ★ | 54% | 100% | 100% | 100% | 100% | 100% |
+| Red Monarch | ☠ | 0% | 0% | 0% | 30% | 60% | 80% |
 
 \* Added 2026-12-03 after this run: 60 games a cell (`node tools/balance.mjs 60 D,C,B,A,S,SS lesser-rakshasa`), 0 anomalies.
 
@@ -95,4 +99,4 @@ What it shows (2026-12-03):
   table above predates both.
 
 
-Malformed Werewolf and Prime Werewolf rows: added 2026-12-06 from their own runs (10 games per grade, the new no-TOC baseline), not part of the run above.
+Malformed Werewolf, Prime Werewolf, Goblin and Red Monarch rows: added 2026-12-06 from their own runs (10 games per grade, the new no-TOC baseline), not part of the run above.

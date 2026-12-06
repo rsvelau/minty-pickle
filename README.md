@@ -98,6 +98,17 @@ stars fade out on the way down.
   −2 toughness at 2 hits, no more summons at 4, no Hide at 6, a die fewer at 8. Every monster on the map must die.
   Its evidence is the Werewolf's but for the lair (Hidden Cavern). "Any" difficulty never draws a ☠ monster; the
   Difficulty picker has a ☠ choice. Drawn in code.
+- **The Goblin** (2026-12-06): the Redcap for beginners (★): 7 health, toughness 3, 1 die, weak to iron and holy
+  (−3 health at 1 and 3 hits, no extra dice), Piercing can't land the killing blow (the Redcap's rule, now the card
+  flag `pierceSpares`). Chase (Pursue 6, Attack 5), Route (Outflank 8, Attack 3), Skulk (Retreat 6). Evidence: the
+  Redcap's, Signs of Distress for the Mangled Window. Drawn in code.
+- **The Red Monarch** (`src/game/redMonarch.js`, 2026-12-06): the king of the redcaps (☠). 22 health, toughness 8,
+  2 dice, Piercing can't kill it; iron and holy take 4 health (+1 die at 1 and 3 hits), silence its court at 6.
+  Iron-Shod Charge (Pursue 8, Attack 12), Flanking Hunt (Outflank 14, Attack 8), Muster the Court (a Goblin at the
+  nearest free Investigation marker, 2 at most; else Area Attack 6 within 3). **Blood-Soaked Crown:** a turn it hurts
+  someone it heals 2; a turn it draws no blood it withers 3. When it falls the win is secured: its Goblins run for the
+  edge of the map, Retreat there and vanish 2 turns later, each taking 5 Obols of the bonus loot; the night ends when
+  none is left. Evidence: the Redcap's observations, an Unsettling Room for a lair. Drawn in code.
 - **Two editions** (`src/app/edition.js`): `npm run build` is the **dev** edition (every setting, map, monster and
   the map editor, every look as a character outside the campaign, save slots, Restart, dev tools on the Characters
   screen and `window.__addSurvivor(stars)`); `npm run build:player` (into `dist-player/`) is the **player**

@@ -8,11 +8,12 @@
 //     active: { id, characters: [ids], toc?: [ids], monster? } | null,   the game being played (its saves carry
 //                                   state.gameId); toc: who sits in the van (game/toc.js)
 //     tocSeats,                     TOC seats the profile has (game/toc.js tocSeats: kept if the roster rank drops)
-//     pending: { game, outcome, monster, stars, survivor?, fallen: [ids], earned: { carried, bonus } } | null,
+//     pending: { game, outcome, monster, stars, survivor?, fallen: [ids], earned: { carried, bonus, stolen? } } | null,
 //                                   rewards and revivals not yet decided (shown before anything else)
 //     settled: [game ids] }         the last games settled (a save of one loaded again doesn't count twice)
 //
 // Pure data; the app keeps profiles on the device (core/storage.js profiles, play/profileStore.js).
+import { stolenObols } from './redMonarch.js';
 import { rescuedCharacters } from './rescue.js';
 import { tocSeats } from './toc.js';
 import { newRoster, readRoster, settleGame, rewardSurvivor, reviveWithQuirk, layToRest, revivalCost, findInRoster, addToRoster, retire, DEMORALIZED_GAMES, REVIVED_MAX_TIER } from './roster.js';
@@ -110,14 +111,16 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
   // Into the purse (a win only): the Obols this profile's investigators hold, and the stars' bonus.
   const carried = state.won ? state.players.filter((pl) => findInRoster(profile.roster, pl.character))
     .reduce((n, pl) => n + (pl.inventory?.obolcraft?.length ?? 0), 0) : 0;
-  const bonus = state.won ? starBonus(stars) : 0;
+  // The Red Monarch's Goblins that got away took 5 Obols each from the bonus (redMonarch.js).
+  const stolen = state.won ? Math.min(starBonus(stars), stolenObols(state)) : 0;
+  const bonus = state.won ? starBonus(stars) - stolen : 0;
   profile.obols += carried + bonus;
   const record = {
     game: id, outcome, monster, stars,
     survivor: state.won ? rewardSurvivor(profile.roster, stars, seed) : null,
     // The survivors the team brought to the van (rescue.js), a win only: they come after the hunt's survivor.
     rescued: rescuedCharacters(state, stars).filter((c) => !findInRoster(profile.roster, c.id)),
-    fallen, earned: { carried, bonus },
+    fallen, earned: { carried, bonus, ...(stolen ? { stolen } : {}) },
   };
   profile.pending = record;
   tidyPending(profile);   // nothing to decide (a loss with no one fallen): nothing pending

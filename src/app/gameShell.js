@@ -761,7 +761,8 @@ function purseHTML(prof) {
   const got = e ? e.carried + e.bonus : 0;
   const how = !e ? '' : prof.pending.outcome !== 'won' ? 'A lost night: no Obols come home.'
     : got ? `${got} Obol${got === 1 ? '' : 's'} come home: ${e.carried} carried${e.bonus ? `, ${e.bonus} for a ${starLabel(prof.pending.stars)} hunt` : ''}.` : 'No Obols came home this time.';
-  return `<p class="screen-note rw-purse">${esc(how)} Purse: <b>${prof.obols}</b>.</p>`;
+  const stole = e?.stolen ? ` The Red Monarch's Goblins got away with ${e.stolen} Obols of the bonus.` : '';
+  return `<p class="screen-note rw-purse">${esc(how + stole)} Purse: <b>${prof.obols}</b>.</p>`;
 }
 function aftermathHTML() {
   const prof = currentProfile();

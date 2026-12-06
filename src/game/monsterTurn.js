@@ -22,7 +22,7 @@ import { applyDamage, alive, defenseValue, killPlayer } from './combat.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { buildingOf } from '../core/mapCheck.js'; // the same grouping the map check uses
 import { buildingCells } from '../core/buildings.js';
-import { endMonsterTurn, hurtMonster, strikeMonster, doorElementHit } from './equipmentPlay.js';
+import { endMonsterTurn, hurtMonster, strikeMonster, doorElementHit, winNight } from './equipmentPlay.js';
 import { monsterEnters, monsterDoorBanned, inFlood, wetTrail } from './eventPlay.js';
 import { baitFor, monsterFeeds } from './rescue.js';
 import { anyDoor, blockDoor, buildingDoors } from './doors.js';
@@ -32,6 +32,7 @@ import { edgeKey } from '../core/state.js';
 import { watch, offer, offerGroup, reactionFor } from './reactions.js';
 import { mapSites } from './objectives/scripts.js';
 import { summonWolf, packBonus, hideHeal } from './primeWerewolf.js';
+import { crownMark, crownTurnEnd, fleeTurn } from './redMonarch.js';
 import { siteByNumber } from '../core/sites.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
@@ -736,6 +737,7 @@ export function strikeNow(state, board, monster, name, ctx, events) {
 export function declareIntent(state, board, monster, ctx, events) {
   const card = MONSTER_BY_ID[monster.kind];
   if (!card) return;
+  if (monster.fleeing) { monster.intents = []; monster.danger = []; return; }   // the Red Monarch's court, running (redMonarch.js)
   if (card.actsBy === 'chase') { declareChase(state, board, monster, card, ctx, events); return; }
   // A Lesser Rakshasa's clone: it takes the real one's declared actions, and wears what it wears (rakshasa.js).
   if (isIllusion(state, monster)) {
@@ -990,6 +992,13 @@ function attackVictim(state, board, monster, card, intent, o, ctx, events) {
 export function executeIntent(state, board, monster, ctx, events) {
   const card = MONSTER_BY_ID[monster.kind];
   if (!card || !monster.intents) return;
+  // The Red Monarch's court, running for the edge once it has fallen (redMonarch.js).
+  if (monster.fleeing) {
+    if (fleeTurn(state, board, monster, card, ctx, events, (a, b) => canWalk(board, monster, a, b, state)) && !state.monsters.length) winNight(state, ctx, events);
+    endMonsterTurn(monster);
+    return;
+  }
+  crownMark(state, monster);   // the Red Monarch's crown: did this turn draw blood?
   const mods = (monster.mods ??= {});
   // Equipment effects on the monster this turn (equipmentPlay.js).
   const illusion = isIllusion(state, monster);
@@ -1634,6 +1643,11 @@ function endOfTurn(state, board, monster, card, ctx, events, roll) {
     const o = parseAbility(regen.text).ops.find((x) => x.op === 'heal');
     if (o) healMonster(state, monster, card, o.n, ctx, events);
   }
+  crownTurnEnd(state, board, monster, card, ctx, events, {
+    heal: (n) => healMonster(state, monster, card, n, ctx, events),
+    strike: (n) => strikeMonster(state, board, monster, n, null, ctx, events),
+  });
+  if (!state.monsters.includes(monster)) return;   // withered away
   const hide = hideHeal(state, monster, card);   // the Prime Werewolf's Alpha’s Hide
   if (hide) healMonster(state, monster, card, hide, ctx, events);
   if (card.id === 'ushi-oni' && !monster.mods?.immobile) {

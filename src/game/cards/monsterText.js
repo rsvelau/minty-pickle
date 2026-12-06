@@ -145,6 +145,31 @@ export const MONSTER_TEXT = {
     },
     track: ['−3 health, but one more action die', '−3 health, but one more action die', '−3 health'],
   },
+  goblin: {
+    rules: ['Piercing attacks (the ones that ignore toughness) can hurt it, but can’t land the killing blow: it clings on at 1.'],
+    goal: 'Kill it: wear its health down to 0.',
+    says: {
+      Chase: '{move} 6 toward the nearest player, then attacks for 5.',
+      Route: '{move} 8 around to the nearest player, then attacks for 3.',
+      Skulk: '{move} 6 away from everyone.',
+    },
+    track: ['−3 health', '−3 health'],
+  },
+  'red-monarch': {
+    rules: [
+      'Piercing attacks (the ones that ignore toughness) can hurt it, but can’t land the killing blow.',
+      'Blood-Soaked Crown: at the end of its turn, if it hurt someone it heals 2; if it drew no blood, it loses 3.',
+      'When it falls the win is secured; its Goblins flee for the edge of town and vanish 2 turns after they get there. Each that escapes steals 5 Obols of the bonus.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Then stop its Goblins getting away with the loot.',
+    says: {
+      'Iron-Shod Charge': '{move} 8 toward the nearest player, then attacks for 12.',
+      'Flanking Hunt': '{move} 14 around to the nearest player, then attacks for 8.',
+      'Muster the Court': 'A Goblin answers at the Investigation marker nearest it (at most 2 at a time). If none can: {area} everyone within 3 spaces takes 6.',
+      'Blood-Soaked Crown': '{heal} Heals 2 at the end of a turn it drew blood; withers 3 at the end of one it didn’t.',
+    },
+    track: ['−4 health, but one more action die', '−4 health, but one more action die', 'Muster the Court only howls: no more Goblins', '−4 health'],
+  },
   poltergeist: {
     rules: [
       'No body: only its anchors can be destroyed.',

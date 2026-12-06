@@ -1227,3 +1227,40 @@ Hide). Over the same 40 seeds at SS and at S it changed choices but not a single
 fight is decided by Savage Pursuit (25 of 52 deaths in 40 SS games; Blood Feast 8, the Howl 6), which reaches 12
 spaces and can't be run from. Levers: Savage Pursuit's reach or damage (easier), a full Werewolf answering (53% at
 SS: harder), Blood Moon or a wolf already out at midnight (harder).
+
+## The Redcap's levels: the Goblin and the Red Monarch (2026-12-06)
+
+**The Goblin** (★, target 75% for all-D teams): the Redcap with normal weapons biting a little, no extra dice from
+its track, and Skulk (Retreat 6). All-D, by toughness and health:
+
+| Card | Games | All D |
+|---|---|---|
+| toughness 4, 8 health | 40 | 53% |
+| toughness 3, 8 health | 40 + 30 | 75%, 66% (71%) |
+| toughness 2, 8 health | 40 | 98% |
+| **toughness 3, 7 health** | 40 + 30 | 80%, 71% (**76%**) |
+
+The protocol's 10 games (the 30's first 10 again): D 54%, C to SS 100%. Starters: 15 of 20 (75%).
+
+**The Red Monarch** (☠, target 75% for all-SS teams). The designer's answers: SS around 75% makes it ☠; once it falls
+the win is secured, and its Goblins flee for the edge of the map, Retreat there and vanish two turns later, each one
+stealing 5 Obols of the bonus loot; the Blood-Soaked Crown as pitched; the Redcap's observations with its own lair;
+the Goblins keep their Skulk. All-SS, 40 games each:
+
+| Card | All SS |
+|---|---|
+| 18 health, toughness 10 (as pitched) | 60% |
+| Iron-Shod Charge 10 / health 15 / court's howl 4 / health 16 with Charge 10 | 63% / 65% / 60% / 65% |
+| one die from the track instead of two | 63% |
+| toughness 9 (18, 16 or 14 health) | 70% / 70% / 70% |
+| toughness 8, 18 health | 85% |
+| toughness 8, 20 health | 83% |
+| **toughness 8, 22 health** | **78%** |
+
+At toughness 10 an SS weapon (about 9) can't hurt it: only iron, holy and Piercing do, and the first iron hits give it
+dice. The protocol at 22 / 8: D 0%, C 0%, B 0%, A 30%, S 60% (40% over 40 more), SS 80%. Starters: 0 of 20.
+
+The Crown in practice (20 SS games): it drank blood in 44 of its 51 turns and dried in 7. The bots fight it head-on;
+they don't try to starve it (turtle behind defense and salt for a few turns), so the Crown is mostly a heal for it
+here. A bot that plays for the Crown is a possible upgrade; a human team that does will find it easier than this.
+The court's flight works: in 3 secured wins out of 20 with Goblins out, 2 of 5 fleeing Goblins got away.

@@ -915,7 +915,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const tough = fx.ignoreToughness || (fx.deathsDoorPierce && Object.values(pl.injuries ?? {}).some((v) => v >= DEATHS_DOOR)) ? 0 : Math.max(0, toughnessOf(m) - (fx.toughLess ?? 0));
       let through = tough === Infinity ? 0 : Math.max(0, raw - tough);
       // Redcap: a piercing blow can't land the killing blow; it stops at 1 (worth nothing once it's there).
-      if (fx.ignoreToughness && mc.id === 'redcap' && m.hp !== null) through = Math.min(through, Math.max(0, m.hp - 1));
+      if (fx.ignoreToughness && mc.pierceSpares && m.hp !== null) through = Math.min(through, Math.max(0, m.hp - 1));
       // The Shambler: only a fresh element counts, and the one that splits it only with someone inside to free.
       if (mc.actsBy === 'chase') {
         const had = m.elementsHit ?? [];

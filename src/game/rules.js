@@ -1044,6 +1044,7 @@ function afterSacrifice(state, board, events) {
   if (state.reactions?.length || pendingSacrifice(state)) return;
   if (state.players.every((p) => p.dead || p.escaped)) {
     state.phase = 'over';
+    if (state.secured) state.won = true;   // the Red Monarch fell: the win was secured (redMonarch.js)
     log(state, state.won ? 'Everyone still standing has escaped. The investigators win.' : 'Everyone is dead. The night wins.');
     events.push({ type: state.won ? 'won' : 'gameOver' });
     return;
@@ -1523,7 +1524,11 @@ function nextPlayer(state, board, events) {
   state.options = [];
   if (state.players.every(gone)) {
     state.phase = 'over';
-    if (state.players.some((pl) => pl.escaped)) {
+    if (state.secured) {   // the Red Monarch fell: the win was secured (redMonarch.js)
+      state.won = true;
+      log(state, 'The Red Monarch fell before the end: the investigators win.');
+      events.push({ type: 'won' });
+    } else if (state.players.some((pl) => pl.escaped)) {
       log(state, `Everyone still standing has escaped (${state.players.filter((pl) => pl.escaped).map((pl) => pl.name).join(', ')}). The investigators win.`);
       events.push({ type: 'won' });
     } else {

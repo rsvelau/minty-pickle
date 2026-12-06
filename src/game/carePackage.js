@@ -37,6 +37,12 @@ export function nightTurn(state, board, ctx, events) {
   const n = turnsAfterMidnight(state);
   if (n === null || state.phase === 'over' || state.won) return;   // a won game is over for the night too
   if (shamblerNight(state, board, n, ctx, events)) return;          // the Shambler: grows every 5 turns, bursts after 20
+  if (n >= NIGHT_TURNS && state.secured) {   // the Red Monarch fell; its court is still about: a win all the same
+    state.won = true; state.phase = 'over';
+    ctx.log(state, 'Dawn comes. The Red Monarch fell in the night: the investigators win.');
+    events.push({ type: 'won' });
+    return;
+  }
   if (n >= NIGHT_TURNS) {
     state.phase = 'over';
     state.lostInNight = true;

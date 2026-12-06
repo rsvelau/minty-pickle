@@ -189,6 +189,7 @@ export const MONSTER_CARDS = [
   },
   {
     id: 'redcap', name: 'Redcap', hp: 9, toughness: 10, badge: 1, stars: 3,
+    pierceSpares: true,   // a Piercing blow can't kill it: it clings on at 1 (equipmentPlay.js)
     traits: ['Corporeal', 'Fae'],
     note: 'Piercing attacks can damage Redcap, but can’t land the killing blow.',
     objective: 'Kill: wear its health down to 0.',
@@ -199,6 +200,49 @@ export const MONSTER_CARDS = [
       A('physical', 'Route', '4-6', 'Outflank (10) Attack (6)'),
     ],
     evidence: { attack: 'P', observations: ['FW', 'PB', 'MW'], lair: 'BR' },
+  },
+  // Goblin (designer, 2026-12-06): the Redcap for beginners, target ★ (75% for an all-D team). Normal weapons bite a
+  // little (toughness 3), iron and holy hits take health without making it angrier, and it Skulks away ("it knows
+  // it's fighting humans that can kill it"). Evidence: the Redcap's, Signs of Distress for the Mangled Window.
+  // Also the Red Monarch's court (redMonarch.js): summoned Goblins flee when their Monarch falls.
+  {
+    id: 'goblin', name: 'Goblin', hp: 7, toughness: 3, badge: 1, stars: 1,   // all-D teams: 76% over 70 games (8 health: 71%; toughness 4: 53%, 2: 98%)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    pierceSpares: true,
+    traits: ['Corporeal', 'Fae'],
+    note: 'Piercing attacks can damage it, but can’t land the killing blow.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['iron', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 1, text: '−3 HP' }, { hits: 3, text: '−3 HP' }],
+    abilities: [
+      A('physical', 'Chase', '1-3', 'Pursue (6) Attack (5)'),
+      A('physical', 'Route', '4-5', 'Outflank (8) Attack (3)'),
+      A('none', 'Skulk', '6', 'Retreat (6)'),
+    ],
+    evidence: { attack: 'P', observations: ['FW', 'PB', 'SD'], lair: 'BR' },
+  },
+  // Red Monarch (designer, 2026-12-06): the king of the redcaps, the Redcap's expert level. ☠ if all-SS teams win
+  // about 75%. Answers: Muster the Court summons Goblins (most 2); once the Monarch falls the win is secured, and its
+  // Goblins flee for the edge of the map, Retreat there and are gone two turns later, each escaping with 5 Obols of
+  // the bonus loot; the Blood-Soaked Crown as pitched; the Redcap's observations with its own lair (an Unsettling
+  // Room, its court); Goblins keep their Skulk. Rules: redMonarch.js.
+  {
+    id: 'red-monarch', name: 'Red Monarch', hp: 22, toughness: 8, badge: 2, stars: 6,   // 6: ☠ (1 Skull). Tuned 2026-12-06: all-SS 78% (toughness 10, 18 health: 60%)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    pierceSpares: true,
+    bloodCrown: true,
+    traits: ['Corporeal', 'Fae'],
+    note: 'Piercing attacks can’t land the killing blow. Its crown must drink: a turn it draws no blood, it withers. When it falls, its Goblins flee with the loot.',
+    objective: 'Kill: wear its health down to 0. Its Goblins flee when it falls; each that escapes steals 5 Obols of the bonus.',
+    weakness: ['iron', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 1, text: '−4 HP, +1 die' }, { hits: 3, text: '−4 HP, +1 die' }, { hits: 6, text: 'Muster the Court only howls' }, { hits: 9, text: '−4 HP' }],
+    abilities: [
+      A('physical', 'Iron-Shod Charge', '1-2', 'Pursue (8) Attack (12)'),
+      A('physical', 'Flanking Hunt', '3-4', 'Outflank (14) Attack (8)'),
+      A('mental', 'Muster the Court', '5-6', 'Summon (Goblin, 2). If it can’t: Area Attack (6, Rad 3)'),
+      A('none', 'Blood-Soaked Crown', 'Persistent', 'End of turn: drew blood, it heals 2; drew none, it loses 3'),
+    ],
+    evidence: { attack: 'P', observations: ['FW', 'PB', 'MW'], lair: 'UR' },
   },
   {
     id: 'poltergeist', name: 'Poltergeist', hp: null, toughness: null, badge: 1, stars: 1,
