@@ -226,25 +226,21 @@ midnight. Alternating, as the other ladders do:
   9. **Only Close Physical attacks** are stopped in the Pillar (Mental, Spiritual, Area, Global, Mid and Long still
      land).
 
-## Gaps (Claude's suggestions, 2026-12-06; for the designer)
-Every stat now has a ladder. What's left:
-1. **Who decides online for Arcane's Care Package pick?** Ping is the host's; Sanctify and the Pillar anyone's.
-   Suggested: the player whose turn it is when the crate is due, as Event choices are.
-2. **The TOC members' Luck.** Unused today. Suggested: "calls from the van": the team shares a pool of nudges equal
-   to half the TOC's total Luck (rounded down), used like a player's Luck.
-3. **The TOC members' quirks.** Do they apply from the van? Suggested: only a few, by their own rule (a Jinxed
-   member costs the team a nudge; most do nothing).
-4. **Hurt members.** They can sit but don't heal. Suggested: a member at Death's Door counts a grade lower in every
-   stat (the van is safe, but they're not at their best).
-5. **Synergies** (parked) fit the TOC well: a pair of the member's stats at A+ adds a cross-stat effect (e.g.
-   Sleuthing + Arcane: a Ping also shows where the next Care Package will land).
-6. **The van as a place.** A hunter who ends a turn at the van could get something from the TOC once a game (heal a
-   tier, swap an Equipment card with the crate's leftovers): a reason to come back, and it ties in with calling off
-   the hunt.
-7. **Value across stats.** Fighting (Defense slots) and Speed reach every turn; Arcane and Faith are a few uses a
-   game. Worth watching in the balance runs which stats every TOC takes, and adding to the rest if three stand out.
-8. **Bots** need to use Ping, Sanctify, the Pillar and the Care Package pick, or the balance runs undersell the TOC.
-9. **The Engineering upgrades**: +1 and +2 lines for the 66 skills with no stat badge are still to write.
+## Gaps, settled (designer, 2026-12-06)
+1. **Online, Arcane's Care Package pick** is made by the player whose turn it is when the crate is due.
+2. **The TOC members' Luck** doesn't touch the hunters' game.
+3. **Quirks for the TOC**: new ones will be designed that apply to the TOC specifically (today's don't act from the
+   van).
+4. **A member at Death's Door counts a grade lower in every stat.**
+5. **Synergies**: some will apply to the TOC specifically (designed later).
+6. The van as a place to come back to: not for now.
+7. Balance comes after the tests.
+8. **Bots** use everything the TOC gives, as well as they can, without cheating (only `publicState`).
+9. **The Engineering upgrades** for skills with no stat badge: drafted in docs/EQUIPMENT_QUALITY.md for review.
+
+Build order (designer, 2026-12-06): the TOC itself and its always-on stats; the active skills (Ping, Sanctify, the
+Pillar, Arcane); the bots; then balance; then Home Base (account and character progression and healing, not the
+night itself).
 
 ## When it's built (a sketch, not decided)
 - Data: `state.toc` = the members' character ids (the game's own copies go in `state.characters`, like the team's),
