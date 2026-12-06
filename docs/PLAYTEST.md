@@ -1286,3 +1286,28 @@ matters: every unblocked hit is an injury tier, so three Gazes put three tiers a
 out opens and wait there in the open, where the pack rises (35-48 "reaches the Start space, but the way out won't
 open" a seat in 20 games). Levers for a Pack of Barghests card: one Gaze for the pack (the alpha's), Gazes that don't
 stack on one player in a turn, a shorter sight line, or a bot that waits out of sight until the way opens.
+
+### The bots learn to survive the pack (2026-12-06)
+
+Only one cleansed investigator has to reach the way out (bot.js gazeEscape). The plan: one runner (the least hurt,
+cleansed or the one who goes to be; it stays the runner while it lives) and everyone else hides: indoors, where no
+Barghest can go, out of every gaze's line, the nearest such space within 6 steps, and stays put there; nobody else
+walks to the Church. When the way out opens the runner goes for it. Only a quick team plays it (Speed B+ on average).
+
+What was tried, 20 games a grade (pack = three Barghests; one = the card):
+
+| Bots | Pack D | C | B | A | S | SS | One D | C | B | A | S | SS |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| before | 25% | 50% | 30% | 30% | 33% | 22% | 95% | 100% | 75% | 95% | 90% | 80% |
+| everyone cleansed hides, runner near the way out, others nearer the pack (the bait) | 15% | 40% | 75% | 80% | 100% | 95% | 90% | 75% | 100% | 100% | 77% | 100% |
+| + the uncleansed hide too (only the runner cleanses) | 5% | 50% | 80% | 85% | 100% | 95% | 71% | 100% | 100% | 100% | 77% | 100% |
+| + the nearest cover by walking, stay once hidden | 5% | 30% | 75% | 90% | 90% | 90% | 52% | 80% | 100% | 100% | 95% | 100% |
+| + a sticky runner | 5% | 25% | 80% | 90% | 85% | 95% | 52% | 61% | 100% | 100% | 95% | 100% |
+| **+ only a Speed B+ team plays it** | 25% | 50% | **80%** | **90%** | **85%** | **95%** | 95% | 100% | **100%** | 95% | 95% | **100%** |
+
+Reading: hiding wins the pack for a team that can get to cover between gazes (B and up: +50 to +70 points). A slow
+team (D, C: 2-4 spaces a turn) can't: it is caught on open ground on the way to cover, and waiting for the way out
+takes longer, so it did 20-40 points worse with the plan; it now keeps the old way (everyone cleansed, everyone
+heads for the way out, whoever is first escapes). The bait (decoys standing nearer the pack than the runner) didn't
+help on its own: the pack's gaze reaches the decoys wherever they wait in the open. The Pack of Barghests with these
+bots: ★★★ by the rule (B 80%); the starters 25%.

@@ -31,11 +31,11 @@ import { sixToSpend, RITUAL_MIN, memorialCells, wayOutOpen, graveOpen } from './
 import { matchesEvidence } from './mystery.js';
 import { toughnessOf, targetsFor, discardOptions, scaledFx, backfireOn, reqFor } from './equipmentPlay.js';
 import { characterOf, luckLeft, gradeIn } from './stats.js';
-import { bestStats } from './cards/characters.js';
+import { bestStats, GRADE_MOD } from './cards/characters.js';
 import { markerKnown, sightOn } from './sight.js';
 import { pingSpec, pingWait, faithLeft, sanctifyTargets, pillarTargets, pillarAt, crateSpots } from './tocSkills.js';
 import { defenseLeft } from './combat.js';
-import { wouldHit, inTrap, previewRoute } from './monsterTurn.js';
+import { wouldHit, inTrap, previewRoute, lineOfSight } from './monsterTurn.js';
 import { checkRequirement, riteOf } from './cards/requirements.js';
 
 // --- the bot ------------------------------------------------------------------------
@@ -295,6 +295,46 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const best = Math.min(...near.map((x) => x.d));
     return near.filter((x) => x.d === best).map((x) => x.c);
   }
+  // Escaping gazers (the Barghest, and the Pack of Barghests hypothesis, 2026-12-06): only one escape is needed. One
+  // runner, the least hurt (cleansed, or the one who goes to be), and everyone else hides: indoors, where no Barghest
+  // can go, out of every gaze's line, the nearest such space by walking, and once there stays put. When the way out
+  // opens the runner goes for it.
+  const HIDE_REACH = Number(process.env.HIDE_REACH ?? 6);   // cover further than this isn't worth the walk in the open
+  const gazers = () => state.monsters.filter((m) => m.pos >= 0 && MONSTER_BY_ID[m.kind]?.abilities.some((a) => a.name === 'Death Gaze') && !m.disabled?.['Death Gaze']);
+  const seen = (cell, ms) => ms.some((m) => m.pos === cell || lineOfSight(board, m.pos, cell));
+  function gazeEscape(pl) {
+    const id = knownMonster(state);
+    const sc = scriptOf(id);
+    if (!sc?.steps.some((st) => st.do === 'escape') || !state.monsters.length || process.env.GAZE_PLAN === '0') return null;
+    const ms = gazers();
+    if (!ms.length) return null;
+    const team = state.players.filter((p) => !p.dead && !p.escaped && p.pos >= 0);
+    // Only a quick team plays it (Speed B+ on average): a slow one can't get to cover between gazes, and does better
+    // committing to the run (playtests 2026-12-06: the plan cost all-D and all-C teams 20-40 points).
+    const quick = team.reduce((t, p) => t + GRADE_MOD[gradeIn(state, p, 'speed')], 0) / Math.max(1, team.length);
+    if (quick < GRADE_MOD.B - 0.01) return null;
+    const cleansed = team.filter((p) => p.status?.cleanse);
+    const hurt = (p) => Object.values(p.injuries ?? {}).reduce((t, v) => t + v, 0);
+    const start = board.startCell();
+    const fromStart = distTo(start);
+    // The runner: the least hurt of the cleansed; with none cleansed yet, the least hurt goes to be (the script's
+    // cleanse step) while the others keep hidden: only the runner needs to cross the river.
+    const pick = (list) => [...list].sort((a, b) => hurt(a) - hurt(b) || (fromStart[a.pos] ?? 99) - (fromStart[b.pos] ?? 99) || a.seat - b.seat)[0];
+    // (Sticky: once chosen, the runner stays the runner while it lives, so the role doesn't hop as gazes land; a
+    // runner not cleansed yet gives way to one who is.)
+    let runner = team.find((p) => p.seat === memo.runner);
+    if (!runner || (!runner.status?.cleanse && cleansed.length)) runner = pick(cleansed.length ? cleansed : team);
+    memo.runner = runner?.seat;
+    if (pl === runner && !pl.status?.cleanse) return null;
+    const hidden = g.cells.map((c, i) => (c.walkable && c.area === 'indoor' && !seen(i, ms) ? i : -1)).filter((i) => i >= 0);
+    if (pl === runner && wayOutOpen(state)) return [start];
+    // Hidden already: stay (every step on open ground is a gaze). Else the nearest hiding place by walking.
+    if (hidden.includes(pl.pos)) return [pl.pos];
+    const { x, y } = g.coords(pl.pos);
+    const walk = g.moveField(x, y, { keys: false }).dist;
+    const ok = hidden.filter((i) => walk[i] >= 0 && walk[i] <= HIDE_REACH).sort((a2, b2) => walk[a2] - walk[b2]);
+    return ok.length ? ok.slice(0, 2) : null;   // no cover close by: the long walk is worse than the old way (head for the way out)
+  }
   function goals(pl) {
     fighting = false;
     const sg = shamblerGoals(pl);
@@ -310,6 +350,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     if (tp) return tp;
     // Nothing that can hurt the monster, and a Care Package is out: go and get something.
     if (state.crates?.length && state.monsters.length && !armed(pl)) return state.crates.map((c) => c.cell);
+    const gz = gazeEscape(pl);
+    if (gz) return gz;
     const ob = state.objective ?? {};
     const id = knownMonster(state);
     const sc = scriptOf(id);

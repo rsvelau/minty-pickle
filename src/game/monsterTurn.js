@@ -1521,7 +1521,7 @@ function seeThrough(g, a, b, target) {
   const c = g.cells[b];
   return b === target || c.walkable || c.area === 'water';
 }
-function lineOfSight(board, a, b) {
+export function lineOfSight(board, a, b) {
   const g = board.grid;
   const A = g.coords(a), B = g.coords(b);
   const n = Math.max(Math.abs(B.x - A.x), Math.abs(B.y - A.y)) * 4;
