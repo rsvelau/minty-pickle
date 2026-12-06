@@ -132,3 +132,17 @@ test('melee skill damage breaks a blocked door (no toughness, every point counts
   const ranged = Object.values(EQUIPMENT_BY_ID).flatMap((c) => c.abilities ?? []).find((a) => a.fx?.dmg !== undefined && !meleeDamage(s.state, a));
   assert.ok(ranged, 'some damage is out of melee');
 });
+
+test('Flush Out closes in on the building it wants when none is in reach, and stops once one is', async () => {
+  const { flushApproach } = await import('../src/game/barghestPack.js');
+  const s = setup();
+  s.state.players[0].pos = s.g.index(3, 2);                // in house A
+  s.alpha.pos = s.g.index(14, 6);                           // far off
+  const field = (from) => { const { x, y } = s.g.coords(from); return s.g.moveField(x, y, { keys: false }); };
+  const steps = flushApproach(s.state, s.board, s.alpha, 20, field, () => true);
+  assert.ok(steps.length > 3);
+  assert.ok(flushChoices(s.state, s.board, { ...s.alpha, pos: steps.at(-1) }).length, 'in reach at the end');
+  assert.ok(!flushChoices(s.state, s.board, { ...s.alpha, pos: steps.at(-2) }).length, 'not a step further than needed');
+  assert.deepEqual(flushApproach(s.state, s.board, { ...s.alpha, pos: steps.at(-1) }, 20, field, () => true), [], 'in reach: stays');
+  assert.equal(flushApproach(s.state, s.board, s.alpha, 3, field, () => true).length, 3, 'no further than it may');
+});
