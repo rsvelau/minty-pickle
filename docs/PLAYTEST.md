@@ -1200,3 +1200,6 @@ Starters, 4 players, expert bots, no TOC: **44 of 60 (73%)**, 0.9 dead a game, 2
 By grade (10 games each): D 73%, C 82%, B 100%, A 100%, S 90%, SS 100%.
 
 Levers if it should be easier: toughness 1 (88% in the CARD= tests); harder: health 14 with Attack 4 (67%).
+
+Under the star rule of 2026-12-06 (the lowest team grade winning 75%; docs/BALANCE.md) its D run (73%) puts it at
+★★, a whisker short of ★: the card keeps ★ for now, pending a bigger D run or a small nudge (toughness 1 gave 88%).

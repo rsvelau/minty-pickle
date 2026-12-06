@@ -4,8 +4,53 @@ The protocol (`node tools/balance.mjs [games] [grades] [monsters]`): every monst
 whose stats are all one grade, played by the expert bots. A ★ hunt saves D+ survivors, ★★ C+, ★★★ B+, ★★★★ A+ (now
 and then S+), ★★★★★ SS (cards/survivors.js), so a campaign's team climbs this table as it wins.
 
-Grade B is the cards as printed. The star rating comes from the starters at 4 players (docs/PLAYTEST.md); this table
-shows how each monster holds up as the roster improves.
+Grade B is the cards as printed.
+
+## Star ratings (designer, 2026-12-06)
+
+A monster's rating is the **lowest team grade that wins 75%** of its games (4 investigators, every stat at that
+grade, expert bots, no TOC, 10 games a grade):
+
+| Rating | 75% wins at |
+|---|---|
+| ★ | all D |
+| ★★ | all C |
+| ★★★ | all B |
+| ★★★★ | all A |
+| ★★★★★ | all S |
+| ☠ (1 Skull) | all SS |
+
+This replaces the old rule (the four starters: ★ 80%+, ★★ 60-79%, ★★★ below). The starters are about grade D, so
+the D column is the old rule's ground at a new cut. The cards' `stars` still hold the old ratings: re-rating them
+changes the Scouting story and which survivors a hunt saves, so it waits for the designer. Skulls aren't in the code
+yet (the card field is 1-5 stars).
+
+**Provisional re-rating** from the current baseline (the TOC run of 2026-12-06, no TOC, 10 games a grade; D-S only, so
+SS is untested; the Malformed Werewolf from its own D-SS run). With 10 games a cell moves about ±15 points by chance,
+so a monster near 75% at its grade needs a bigger run before its card changes:
+
+| Monster | Card now | D | C | B | A | S | SS | New rule |
+|---|---|---|---|---|---|---|---|---|
+| Werewolf | ★★ | 0% | 0% | 50% | 80% | 90% | – | ★★★★ |
+| Barghest | ★ | 100% | 100% | 60% | 100% | 90% | – | ★ |
+| Hellhounds | ★ | 20% | 45% | 80% | 100% | 90% | – | ★★★ |
+| Skinwalker | ★ | 10% | 70% | 80% | 90% | 100% | – | ★★★ |
+| Wendigo | ★★ | 0% | 30% | 70% | 100% | 90% | – | ★★★★ |
+| Banshee | ★ | 10% | 30% | 100% | 100% | 90% | – | ★★★ |
+| Ushi-Oni | ★★ | 0% | 20% | 90% | 90% | 90% | – | ★★★ |
+| Redcap | ★★★ | 10% | 20% | 80% | 90% | 90% | – | ★★★ |
+| Poltergeist | ★ | 33% | 64% | 100% | 100% | 90% | – | ★★★ |
+| White Lady | ★ | 18% | 67% | 100% | 100% | 90% | – | ★★★ |
+| Strigoi | ★★ | 8% | 33% | 100% | 100% | 80% | – | ★★★ |
+| Adze | ★★ | 20% | 20% | 70% | 73% | 100% | – | ★★★★★ |
+| Shadow People | ★★ | 55% | 21% | 80% | 100% | 90% | – | ★★★ |
+| Shambler | ★★★ | 60% | 70% | 80% | 90% | 70% | – | ★★★ |
+| Lesser Rakshasa | ★★★ | 20% | 40% | 70% | 90% | 100% | – | ★★★★ |
+| Malformed Werewolf | ★ | 73% | 82% | 100% | 100% | 90% | 100% | ★★ |
+
+## The 2026-12-02 grade table (the old baseline)
+
+This table shows how each monster holds up as the roster improves.
 
 2026-12-02 · 50 games per cell (4200 games) · expert bots · 4 investigators
 

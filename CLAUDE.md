@@ -49,9 +49,10 @@ Develop on `claude/3d-board-game-grid-ioelvd`; commit and push after each piece 
 
 ## The designer's rules
 - **Cooperative: nothing is private.** Every player sees everything the team knows (bots see `publicState`).
-- **Stars** (difficulty), from the four starters (Mikey, Dylan, Monica, Susan, about grade D) at 4 players, expert
-  bots, 10 games (10% of the old 100; designer, 2026-12-04): ★ = 80%+ wins, ★★ = 60-79%, ★★★ = under 60%. ★★★★-★★★★★ are kept for monsters that need team
-  strategy.
+- **Stars** (difficulty; designer, 2026-12-06): the lowest team grade that wins **75%** at 4 players, expert bots,
+  `TEAM_GRADE=<g>`, no TOC, 10 games a grade: ★ = 75%+ wins with an all-D team, ★★ all-C, ★★★ all-B, ★★★★ all-A, ★★★★★ all-S, ☠ (1 Skull) all-SS.
+  Rating it needs the full D-SS run (`node tools/balance.mjs 10 D,C,B,A,S,SS <id>`). docs/BALANCE.md has the rule and the
+  provisional re-rating; the cards' `stars` still hold the old ratings (starters: 80%+ ★, 60-79% ★★) until re-rated.
 - **Current goal:** a base of simple-mechanic monsters that challenge D-B rank teams. Tougher variants, complex
   high-rank monsters and a second mode (fight a pre-identified monster from midnight) come later.
 - The player edition always uses random marker layouts; the default layouts are kept for a future story mode.
@@ -63,7 +64,7 @@ Develop on `claude/3d-board-game-grid-ioelvd`; commit and push after each piece 
    `src/render/discoveries.js`), objective script in `objectives/scripts.js`, new sites in `core/sites.js` /
    `core/buildings.js`, rules in its own `src/game/<monster>.js`, bot goals in `bot.js`, figure in
    `render/monsterModels.js`, tests in `tests/<monster>.test.js`.
-3. Playtest the starters at 4 players for the stars, run the balance protocol D-SS for it, record results in
+3. Run the balance protocol D-SS for it (its stars: the lowest grade winning 75%), playtest the starters at 4 players, record results in
    `docs/PLAYTEST.md` (and its row in `docs/BALANCE.md`), a line in the README.
 4. Report to the designer: what was built, win rates in a table, and tuning options (test levers with `CARD=`)
    when it misses the target. Then publish both editions.

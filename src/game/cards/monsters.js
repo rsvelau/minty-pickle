@@ -8,8 +8,9 @@
 //   The game is designed for 4 investigators and balanced there first; a monster
 //   too soft for a full table gets this rather than new printed stats (docs/PLAYTEST.md).
 //   id, name, hp, toughness (null = ∞), badge (the number in the top-right
-//   corner), stars (difficulty, 1 to 5: sets the Scouting story; set from the expert bots' 4-player win rate:
-//   1★ 80%+, 2★ 60-79%, 3★ below that; 4-5★ are for monsters that need real team strategy), traits, note (the rules text under the name), objective,
+//   corner), stars (difficulty, 1 to 5: sets the Scouting story. New rule, designer 2026-12-06: the lowest
+//   team grade winning 75% (1★ D, 2★ C, 3★ B, 4★ A, 5★ S, 1 Skull SS); the values below are still the old
+//   rule's (starters: 1★ 80%+, 2★ 60-79%, 3★ below) until re-rated, see docs/BALANCE.md), traits, note (the rules text under the name), objective,
 //   weakness / immune (damage kinds, see DAMAGE_KINDS), weaknessTrack (the
 //   arrows on the art: after `hits` attacks with a weapon of a weakness element,
 //   that effect happens, once; hits null = the purple ∞, an effect that can
