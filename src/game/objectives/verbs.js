@@ -26,7 +26,7 @@
 // On the state: objective { delivered: { item: n }, taken: { item }, dropped:
 // [{ item, cell, ... }], anchors: [cells], ceremony: { held } }.
 import { revealWeaknesses, disruptRitual } from '../rakshasa.js';
-import { scriptOf, mapSites, knownMonster } from './scripts.js';
+import { scriptOf, mapSites, knownMonster, OBJECTIVES } from './scripts.js';
 import { siteLabel } from '../../core/sites.js';
 import { achieveObjective, banishMonster, FINISH_AFTER } from '../equipmentPlay.js';
 import { watch, offer } from '../reactions.js';
@@ -248,7 +248,7 @@ export const graveOpen = (state) => state.monsters.length > 0 && atMidnight(stat
 
 // Barghest: an investigator who isn't cleansed can't cross the river (onto a bridge).
 export function crossingBlocked(state, board, pl, to) {
-  if (knownMonster(state) !== 'barghest' || pl.status?.cleanse) return false;
+  if (!(OBJECTIVES[knownMonster(state)]?.steps ?? []).some((st) => st.do === 'cleanse') || pl.status?.cleanse) return false;   // (the Barghest and its packs)
   const g = board.grid;
   return !!g.cells[to]?.bridge && !g.cells[pl.pos]?.bridge;
 }

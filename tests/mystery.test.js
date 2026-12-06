@@ -44,7 +44,7 @@ function investigateNext(state, act, obol, board = null) {
 }
 
 test('every monster card has 1 attack, 3 observations and 1 lair, all named', () => {
-  assert.equal(MONSTER_CARDS.length, 19);   // + Red Monarch (2026-12-06)   // + Goblin (2026-12-06)   // + Prime Werewolf (2026-12-06)   // + Malformed Werewolf (2026-12-06)
+  assert.equal(MONSTER_CARDS.length, 21);   // + the Barghest packs (2026-12-06)   // + Red Monarch (2026-12-06)   // + Goblin (2026-12-06)   // + Prime Werewolf (2026-12-06)   // + Malformed Werewolf (2026-12-06)
   for (const c of MONSTER_CARDS) {
     assert.ok(ATTACK_TYPES[c.evidence.attack], `${c.name} attack`);
     assert.equal(c.evidence.observations.length, 3, `${c.name} observations`);

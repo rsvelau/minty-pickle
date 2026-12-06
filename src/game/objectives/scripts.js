@@ -93,6 +93,9 @@ export const OBJECTIVES = {
 };
 
 // Lesser Rakshasa (game/rakshasa.js): the Library tells its two secret weaknesses; each ritual disrupted adds one.
+// The Barghest packs (2026-12-06): the Barghest's objective.
+OBJECTIVES['barghest-pack'] = OBJECTIVES.barghest;
+OBJECTIVES['alpha-pack'] = OBJECTIVES.barghest;
 OBJECTIVES['lesser-rakshasa'] = {
   needs: ['library', 'pharmacy', 'market'],
   steps: [

@@ -156,9 +156,12 @@ export function spawnMonsters(state, board, events, random, log) {
 
 // A test hook (config.pack, 2026-12-06: the "Pack of Barghests" hypothesis): `pack` more of the same monster, each on
 // the nearest road space to the first that is at least 2 spaces from the others.
+// A card's own pack (the Barghest packs: card.pack = { kind, count }) comes the same way.
 function spawnPack(state, board, first, events, random, log) {
-  const n = state.config.pack | 0;
-  if (n <= 0 || !MONSTER_BY_ID[first.kind]) return;
+  const card = MONSTER_BY_ID[first.kind];
+  const n = card?.pack?.count ?? (state.config.pack | 0);
+  const kind = card?.pack?.kind ?? first.kind;
+  if (n <= 0 || !card) return;
   const g = board.grid;
   const d = (a, b) => { const p = g.coords(a), q = g.coords(b); return Math.abs(p.x - q.x) + Math.abs(p.y - q.y); };
   const taken = [first.pos];
@@ -168,9 +171,9 @@ function spawnPack(state, board, first, events, random, log) {
     const cell = roads.find((i) => taken.every((t) => d(i, t) >= 2));
     if (cell === undefined) return;
     taken.push(cell);
-    const m = { id: `m${state.monsters.length + 1}`, kind: first.kind, pos: cell, prev: -1, revealed: true };
+    const m = { id: `m${state.monsters.length + 1}`, kind, pos: cell, prev: -1, revealed: true, packOf: first.id };
     armMonster(m);
-    for (const name of state.config.packDisabled ?? []) m.disabled[name] = 'perm';   // (a test: abilities only the first has)
+    if (!card.pack) for (const name of state.config.packDisabled ?? []) m.disabled[name] = 'perm';   // (a test: abilities only the first has)
     state.monsters.push(m);
     log(state, `Another stirs at ${label(board, cell)}.`);
     events.push({ type: 'monsterSpawn', id: m.id, kind: m.kind, cell });

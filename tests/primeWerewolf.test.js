@@ -110,5 +110,5 @@ test('"Any" difficulty never draws a ☠ monster; ☠ chosen always does', async
   const any = drawn(0);
   assert.ok(any.size > 5);
   for (const id of any) assert.ok(MONSTER_BY_ID[id].stars < 6, id);
-  assert.deepEqual([...drawn(6)], MONSTER_CARDS.filter((c) => c.stars === 6).map((c) => c.id));
+  assert.deepEqual([...drawn(6)].sort(), MONSTER_CARDS.filter((c) => c.stars === 6).map((c) => c.id).sort());
 });

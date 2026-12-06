@@ -33,6 +33,7 @@ import { watch, offer, offerGroup, reactionFor } from './reactions.js';
 import { mapSites } from './objectives/scripts.js';
 import { summonWolf, packBonus, hideHeal } from './primeWerewolf.js';
 import { crownMark, crownTurnEnd, fleeTurn } from './redMonarch.js';
+import { flushOut, flushVictims } from './barghestPack.js';
 import { siteByNumber } from '../core/sites.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
@@ -327,6 +328,8 @@ export function parseAbility(text) {
     [/Lure \(([^,)]*),\s*R(\d+)\)/, (m) => ({ op: 'lure', dmg: damageSpec(m[1]), radius: Number(m[2]) })],
     [/Consume \(([^)]*)\)/, (m) => ({ op: 'consume', dmg: damageSpec(m[1]) })],
     [/Seize player/, () => ({ op: 'seize', dmg: { dice: 2 } })],
+    // Flush Out (…): the Alpha Pack's (barghestPack.js).
+    [/Flush Out \(([^)]*)\)/, () => ({ op: 'flush' })],
     // Summon (Werewolf, 3): the Prime Werewolf's Rallying Call (primeWerewolf.js); what follows is only done when it can't.
     [/Summon \(([^,)]*),\s*(\d+)\)/, (m) => ({ op: 'summon', name: m[1].trim(), cap: Number(m[2]) })],
   ];
@@ -585,6 +588,7 @@ export function previewRoute(state, board, monster) {
       else if (o.op === 'trample') for (const pl of trampled(state, board, monster, from, plan.steps)) add(pl, { melee: true });
       else if (o.op === 'trap' || o.op === 'consume') for (const pl of inClose(state, board, pos)) add(pl, { melee: true });
       else if (o.op === 'los') for (const pl of inSight(state, board, pos)) add(pl);
+      else if (o.op === 'flush') for (const pl of flushVictims(state, board, { ...monster, pos })) add(pl, { area: true });
       else if (o.op === 'area') for (const pl of areaTargets(state, board, pos, o, alive(state))) add(pl, { area: true });
       else if (o.op === 'global' || (o.op === 'ritual' && (monster.rituals ?? 0) + 1 >= o.at)) for (const pl of alive(state)) add(pl, { area: true });
     }
@@ -625,6 +629,8 @@ function predictVictims(state, board, monster, intents) {
         for (const pl of inClose(state, board, pos)) seats.add(pl.seat);
       } else if (o.op === 'los') {
         for (const pl of inSight(state, board, pos)) seats.add(pl.seat);
+      } else if (o.op === 'flush') {
+        for (const pl of flushVictims(state, board, { ...monster, pos })) seats.add(pl.seat);
       } else if (o.op === 'target') {
         const t = pickTarget(state, board, { ...monster, pos }, o.who);
         if (t) seats.add(t.seat);
@@ -1275,6 +1281,10 @@ export function executeIntent(state, board, monster, ctx, events) {
           struck(state, monster, intent.name, pl, ctx, () => applyDamage(state, board, pl, type, roll(o.dmg), opts, events));
         }
         ctx.log(state, `${source} tramples ${victims.map((p) => p.name).join(', ')}.`);
+        continue;
+      }
+      if (o.op === 'flush') {
+        hit = flushOut(state, board, monster, card, ctx, events);
         continue;
       }
       if (o.op === 'pull') {

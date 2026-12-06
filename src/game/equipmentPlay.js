@@ -34,7 +34,8 @@ import { knownMonster } from './objectives/scripts.js';
 import { checkRequirement } from './cards/requirements.js';
 import { RANGE, cellRange, INJURY_TRACKS, DEATHS_DOOR } from './cards/injuries.js';
 import { injuries, atDeathsDoor, killPlayer } from './combat.js';
-import { doorsAround } from './doors.js';
+import { doorsAround, anyDoor } from './doors.js';
+import { edgeKey } from '../core/state.js';
 import { strikeNow, SWARM_HP, DOOR_HP, pullBlocked, pullMonster, cancelIntent } from './monsterTurn.js';
 
 const REACH = { close: RANGE.close, mid: RANGE.mid, long: Infinity, self: 0, all: Infinity, any: Infinity };
@@ -295,13 +296,17 @@ export function targetsFor(state, board, pl, ability) {
       ? bramblesAt(state).filter((h) => cellRange(board.grid, pl.pos, h.cell) <= reach && cellRange(board.grid, pl.pos, h.cell) >= min)
         .map((h) => ({ bramble: h.cell, name: `Overgrown Brambles (${h.hp ?? BRAMBLE_HP}/${BRAMBLE_HP})` }))
       : [];
+    // A blocked door beside you (designer, 2026-12-06): melee damage breaks it down, as a monster's bashing does
+    // (its health: state.doorHp, DOOR_HP by default; the Alpha Barghest's blocks have 25).
+    const doorsHere = meleeDamage(state, ability) ? blockedDoorsBeside(state, board, pl.pos)
+      .map((k) => ({ blockedDoor: k, name: `Blocked door (${state.doorHp?.[k] ?? DOOR_HP} health)` })) : [];
     return [...state.monsters.filter((m) => {
       // Banshee on a rooftop: out of Close range.
       const d = Math.max(cellRange(board.grid, pl.pos, m.pos), m.perched ? RANGE.close + 1 : 0);
       // Lesser Rakshasa: in its Fog, out of Mid and Long range; disguised, out of every attack's (rakshasa.js).
       return MONSTER_BY_ID[m.kind] && d <= reach && d >= min && !trickBlocks(m, ability);
     })
-      .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms, ...brambles];
+      .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms, ...brambles, ...doorsHere];
   }
   if (fx.target === 'ally') {
     return state.players.filter((p) => !p.dead && (p === pl || cellRange(board.grid, pl.pos, p.pos) <= Math.max(reach, 0)))
@@ -394,14 +399,15 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   const values = dice.map((n) => state.pool[n].v);
 
   // Target.
-  let monster = null, ally = null, door = null, spot = -1, onto = null, swarm = null, bramble = null;
+  let monster = null, ally = null, door = null, spot = -1, onto = null, swarm = null, bramble = null, blockedDoor = null;
   if (fx.target === 'monster') {
     const options = targetsFor(state, board, pl, a);
-    const pick = options.find((o) => (o.monster !== undefined && o.monster === action.target?.monster) || (o.swarm !== undefined && o.swarm === action.target?.swarm) || (o.bramble !== undefined && o.bramble === action.target?.bramble))
+    const pick = options.find((o) => (o.monster !== undefined && o.monster === action.target?.monster) || (o.swarm !== undefined && o.swarm === action.target?.swarm) || (o.bramble !== undefined && o.bramble === action.target?.bramble) || (o.blockedDoor !== undefined && o.blockedDoor === action.target?.blockedDoor))
       ?? (options.length === 1 || (fx.sweep && options.some((o) => o.monster !== undefined)) ? options.find((o) => o.monster !== undefined) ?? options[0] : null);
     if (!pick) return options.length ? 'choose a target' : 'no monster in range';
     if (pick.swarm !== undefined) swarm = state.swarms.find((sw) => sw.id === pick.swarm);
     else if (pick.bramble !== undefined) bramble = bramblesAt(state).find((h) => h.cell === pick.bramble);
+    else if (pick.blockedDoor !== undefined) blockedDoor = pick.blockedDoor;
     else monster = state.monsters.find((m) => m.id === pick.monster);
   } else if (fx.target === 'ally') {
     const options = targetsFor(state, board, pl, a);
@@ -555,6 +561,13 @@ export function useEquipment(state, board, pl, action, ctx, events) {
         }
       }
     }
+  }
+  if (blockedDoor) {
+    let { dmg } = baseDamage(fx, values);
+    dmg = quirkDamage(pl, a, dmg);
+    if (pl.mods?.doubleAttack) dmg *= 2;
+    if (pl.mindset === 'reckless' || pl.mindset === 'mighty') dmg *= 2;
+    parts.push(hurtDoor(state, blockedDoor, dmg, events));
   }
   if (bramble) {
     let { dmg } = baseDamage(fx, values);
@@ -819,7 +832,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   }
   if (a.limit === 'breaks' || snapped || fumbled || (pl.mindset === 'mighty' && fx.dmg !== undefined)) { pl.inventory.equipment.splice(action.item | 0, 1); broke = true; }
 
-  const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : bramble ? ' on the brambles' : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;
+  const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : bramble ? ' on the brambles' : blockedDoor ? ' on the blocked door' : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;
   ctx.log(state, text);
   events.push({ type: 'equipUse', seat: pl.seat, item: card.id, ability: a.name, monster: monster?.id ?? null, text, hp: monster?.hp ?? null, broke,
     // For the board: what kind of blow, the numbers, a weakness hit, who a support skill touched.
@@ -956,7 +969,7 @@ function weaknessHit(state, board, monster, mcard, ctx, events, later = null, ki
 
 // What the game can play of a weakness-track effect; the rest is announced.
 // Returns the name of an ability it sets off at once (Trigger Regret), if any.
-function applyTrackEffect(monster, mcard, text, state) {
+export function applyTrackEffect(monster, mcard, text, state) {
   const t = /−(\d+) toughness/.exec(text);
   if (t) monster.toughLost += Number(t[1]);
   const d = /([−+])(\d+) die/.exec(text);
@@ -1024,6 +1037,27 @@ function checkDefeat(state, board, monster, mcard, ctx, events) {
 }
 
 export const winNight = (state, ctx, events) => win(state, ctx, events);
+
+// Melee damage (designer, 2026-12-06): a damage skill of Close reach that isn't thrown or fired.
+export const meleeDamage = (state, a) => a.fx?.dmg !== undefined && reachOf(state, a).reach <= RANGE.close && !isProjectile(a);
+// The blocked doors on the sides of a space.
+export function blockedDoorsBeside(state, board, cell) {
+  if (cell < 0) return [];
+  const g = board.grid;
+  const { x, y } = g.coords(cell);
+  return [edgeKey('v', x + 1, y), edgeKey('v', x, y), edgeKey('h', x, y + 1), edgeKey('h', x, y)]
+    .filter((k) => state.doors?.[k] === 'blocked' && anyDoor(g.edgeAt(k)));
+}
+// Damage to a blocked door: at 0 it's broken down, an open doorway for good (as a monster's bash: monsterTurn.js).
+export function hurtDoor(state, k, dmg, events) {
+  const left = Math.max(0, (state.doorHp?.[k] ?? DOOR_HP) - dmg);
+  if (left > 0) { (state.doorHp ??= {})[k] = left; events.push({ type: 'doorBash', edge: k, amount: dmg, hp: left }); return `${dmg} to the blocked door: it holds (${left} left)`; }
+  if (state.doorHp) delete state.doorHp[k];
+  if (state.doorElement) delete state.doorElement[k];
+  (state.doors ??= {})[k] = 'breached';
+  events.push({ type: 'doors', edge: k, change: 'breach' });
+  return `${dmg} to the blocked door: it gives way, an open doorway now`;
+}
 function win(state, ctx, events) {
   settleRescues(state, ctx, events);   // the Shopkeeper in a Safe House that still stands: a Live (rescue.js)
   state.won = true;

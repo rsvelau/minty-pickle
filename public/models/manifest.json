@@ -39,6 +39,7 @@
   "monsters": {
     "werewolf": "monsters/werewolf.glb",
     "barghest": "monsters/barghest.glb",
+    "barghest-pack": "monsters/barghest.glb",
     "hellhounds": "monsters/hellhounds.glb",
     "skinwalker": "monsters/skinwalker.glb",
     "wendigo": "monsters/wendigo.glb",

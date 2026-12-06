@@ -203,6 +203,15 @@ export function createMonsterModels(terrainify) {
     return rig(body);
   };
 
+  B['barghest-pack'] = B.barghest;   // (the pack's first; the other two are plain Barghests)
+  // The Alpha: a Barghest a third bigger, with an ash-pale mane and a longer chain.
+  B['alpha-pack'] = () => {
+    const fig = B.barghest();
+    fig.scale.multiplyScalar(1.35);
+    fig.traverse((o) => { if (o.isMesh && o.material?.color && o.material.color.getHex() === 0x1a161c) { o.material = o.material.clone(); o.material.color.set('#8a8490'); } });
+    return fig;
+  };
+
   // A wiry dog ~0.8 m at the shoulder, charred black with ember cracks and fire.
   function hellhound() {
     const p = parts();

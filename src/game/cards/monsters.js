@@ -111,6 +111,47 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UD' },
   },
+  // Pack of Barghests (designer, 2026-12-06): ★★★. Three Barghests: the card's at its lair, two more on the nearest road
+  // spaces (monsters.js spawnPack). The Barghest's objective (one cleansed escape wins) and abilities, each its own.
+  // Evidence: the Barghest's observations, a Hidden Cavern (the pack's den) for its lair.
+  {
+    id: 'barghest-pack', name: 'Pack of Barghests', hp: null, toughness: null, badge: 2, stars: 3,
+    pack: { kind: 'barghest', count: 2 },
+    outdoorsOnly: true,
+    traits: ['Semi-Corporeal', 'Dissipating'],
+    note: 'Three of them: each one’s gaze lands on its own. Can’t enter buildings. Cleanse at {9} to cross the river. The way out opens 3 rounds after midnight.',
+    objective: 'Escape: every investigator must be cleansed at the Holy Water Basin in the Church {9} before they can cross the river. The way out opens 3 rounds after midnight: from then, one cleansed investigator reaching the Start space wins for the team.',
+    weakness: ['salt', 'holy'], immune: ['crystal', 'iron', 'fire', 'silver'],
+    weaknessTrack: [{ hits: 1, text: 'Disable Death Gaze for ⌛' }, { hits: 2, text: 'Disable Death Gaze for ⌛' }, { hits: 4, text: 'Disable Shadow Trap' }],
+    abilities: [
+      A('mental', 'Death Gaze', 'Persistent', 'At end of turn, LoS Attack (10)'),
+      A('none', 'Stalk', '1-4', 'Pursue (5)'),
+      A('spiritual', 'Shadow Trap', '5-6', 'Teleport (nearest light source) and Trap (2 dice)'),
+    ],
+    evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'HC' },
+  },
+  // Alpha Pack of Barghests (designer, 2026-12-06): ☠. The Alpha and two Barghests. Flush Out (redMonarch.js-style
+  // own file: barghestPack.js): the Alpha weighs every building with a wall within Mid range of it and someone inside,
+  // drives them out through the door furthest from it, and blocks all the building's doors (25 health each; melee
+  // breaks them). Evidence: the Barghest's observations, an Uncovered Grave for its lair.
+  {
+    id: 'alpha-pack', name: 'Alpha Pack of Barghests', hp: null, toughness: null, badge: 2, stars: 6,   // 6: ☠ (1 Skull)
+    figure: 'code',   // the Alpha: drawn in render/monsterModels.js (no Blender model yet)
+    pack: { kind: 'barghest', count: 2 },
+    outdoorsOnly: true,
+    traits: ['Semi-Corporeal', 'Dissipating'],
+    note: 'The Alpha and two Barghests. Can’t enter buildings, but Flushes Out the one it chooses near it and bars its doors. Cleanse at {9} to cross the river. The way out opens 3 rounds after midnight.',
+    objective: 'Escape: every investigator must be cleansed at the Holy Water Basin in the Church {9} before they can cross the river. The way out opens 3 rounds after midnight: from then, one cleansed investigator reaching the Start space wins for the team.',
+    weakness: ['salt', 'holy'], immune: ['crystal', 'iron', 'fire', 'silver'],
+    weaknessTrack: [{ hits: 1, text: 'Disable Death Gaze for ⌛' }, { hits: 2, text: 'Disable Flush Out for ⌛' }, { hits: 4, text: 'Disable Flush Out permanently' }],
+    abilities: [
+      A('mental', 'Death Gaze', 'Persistent', 'At end of turn, LoS Attack (10)'),
+      A('none', 'Stalk', '1-2', 'Pursue (5)'),
+      A('none', 'Flush Out', '3-5', 'Flush Out (a building with a wall within Mid range)'),
+      A('spiritual', 'Shadow Trap', '6', 'Teleport (nearest light source) and Trap (2 dice)'),
+    ],
+    evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UG' },
+  },
   {
     id: 'hellhounds', name: 'Hellhounds', hp: 3, toughness: 2, badge: 4, stars: 1,
     // Later (monster health): killing a hound sends the whole pack back to the
