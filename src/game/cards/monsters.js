@@ -1,0 +1,370 @@
+// Monster cards, transcribed from the physical game (midnight_shift_cards.pdf).
+//
+// Evidence and attack types are checked against the Monster Ref Sheet
+// (Monsters_and_Injuries_11-20-2026.xlsx).
+//
+// Each card:
+//   fourPlayers (optional) the card's "With 4 investigators" rule: { dice, hp, swarmDice }.
+//   The game is designed for 4 investigators and balanced there first; a monster
+//   too soft for a full table gets this rather than new printed stats (docs/PLAYTEST.md).
+//   id, name, hp, toughness (null = ∞), badge (the number in the top-right
+//   corner), stars (difficulty, 1 to 5: sets the Scouting story. New rule, designer 2026-12-06: the lowest
+//   team grade winning 75% (1★ D, 2★ C, 3★ B, 4★ A, 5★ S, 1 Skull SS); the values below are still the old
+//   rule's (starters: 1★ 80%+, 2★ 60-79%, 3★ below) until re-rated, see docs/BALANCE.md), traits, note (the rules text under the name), objective,
+//   weakness / immune (damage kinds, see DAMAGE_KINDS), weaknessTrack (the
+//   arrows on the art: after `hits` attacks with a weapon of a weakness element,
+//   that effect happens, once; hits null = the purple ∞, an effect that can
+//   happen any number of times, usually by discarding that kind of item; `react`:
+//   offered at the moment it happens: 'exhaust', 'attack', or an ability name), abilities
+//   (the rows at the bottom: kind = physical | mental | spiritual | none,
+//   roll = which die faces trigger it), and evidence:
+//     attack: 'P' | 'M' | 'S'   the Attack card (Physical, Mental, Spiritual)
+//     observations: [3 codes]   the Observation cards (see evidence.js)
+//     lair: code                the Lair card
+//
+// Phase A uses the evidence and the descriptive text (Casebook, Field Guide).
+// The abilities and wounds are here as data so later phases can play them.
+
+// Difficulty, as stars on the card. "★☆☆☆☆".
+export const starsText = (n) => (n >= 6 ? '☠'.repeat(n - 5) : '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n)));   // 6+: Skulls (designer, 2026-12-06)
+
+export const DAMAGE_KINDS = {
+  silver: { label: 'Silver', icon: '☾' },
+  salt: { label: 'Salt', icon: '⛰' },
+  holy: { label: 'Holy', icon: '✺' },
+  // 'crystal' is the id the code has always used; the designer's element is Magic (2026-12-03).
+  crystal: { label: 'Magic', icon: '🔮' },
+  iron: { label: 'Iron', icon: '⚔' },
+  fire: { label: 'Fire', icon: '🔥' },
+};
+
+const A = (kind, name, roll, text, tags = {}) => ({ kind, name, roll, text, ...tags });
+
+export const MONSTER_CARDS = [
+  {
+    id: 'werewolf', name: 'Werewolf', hp: 20, toughness: 4, badge: 3, stars: 2,
+    traits: ['Corporeal', 'Beast'],
+    note: 'Half speed indoors.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['silver'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−2 toughness' }, { hits: 4, text: '−1 die' }, { hits: 6, text: 'Disable Terrifying Howl' }],
+    abilities: [
+      A('physical', 'Vicious Pursuit', '1-3', 'Pursue (8) and Attack (4)'),
+      A('mental', 'Terrifying Howl', '4-5', 'Area Attack (4, Rad 3)'),
+      A('none', 'Lick Wounds', '6', 'Retreat (5) and Heal (6)'),
+    ],
+    evidence: { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'TS' },
+  },
+  // Malformed Werewolf (designer, 2026-12-06): a straight downgrade of the Werewolf, meant for ★, tuned so the
+  // starters win about 75% (Option A: 1 die, health 12, toughness 2, every number down). With one die, "−1 die"
+  // would leave it nothing to roll, so its 4-hit step takes toughness instead. Evidence: the Werewolf's, with
+  // Odd Tracks (its lopsided gait) in place of the Mangled Window, so the two are told apart.
+  {
+    id: 'malformed-werewolf', name: 'Malformed Werewolf', hp: 12, toughness: 2, badge: 1, stars: 1,
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    traits: ['Corporeal', 'Beast'],
+    note: 'Half speed indoors.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['silver'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−1 toughness' }, { hits: 6, text: 'Disable Terrifying Howl' }],
+    abilities: [
+      A('physical', 'Vicious Pursuit', '1-3', 'Pursue (8) and Attack (3)'),
+      A('mental', 'Terrifying Howl', '4-5', 'Area Attack (3, Rad 3)'),
+      A('none', 'Lick Wounds', '6', 'Retreat (5) and Heal (3)'),
+    ],
+    evidence: { attack: 'P', observations: ['CM', 'OT', 'SH'], lair: 'TS' },
+  },
+  // Prime Werewolf (designer, 2026-12-06): ☠ (1 Skull: 75% wins only for an all-SS team), the Werewolf pushed to
+  // extremes. Answers: Rallying Call's wolf was an experiment: a Malformed Werewolf (all-SS teams 78%; a full Werewolf: 53%); at most 3
+  // summoned at a time; the night is won only when every monster on the map is dead; a wolf answers at the
+  // Investigation marker nearest the Prime with no summoned wolf on it; the evidence is the Werewolf's but for the
+  // lair (Hidden Cavern, its den), so the two can't be told apart until the lair is found. Rules: primeWerewolf.js.
+  {
+    id: 'prime-werewolf', name: 'Prime Werewolf', hp: 32, toughness: 5, badge: 4, stars: 6,   // 6: ☠ (1 Skull)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    traits: ['Corporeal', 'Beast'],
+    note: 'Summons up to 3 wolves. Every monster on the map must die. Each other wolf within 3 adds +1 to its damage.',
+    objective: 'Kill: wear its health down to 0, and every wolf it has summoned.',
+    weakness: ['silver'], immune: [],
+    packHunter: true,
+    weaknessTrack: [{ hits: 2, text: '−2 toughness' }, { hits: 4, text: 'Rallying Call only howls' }, { hits: 6, text: 'Disable Alpha’s Hide' }, { hits: 8, text: '−1 die' }],
+    abilities: [
+      A('physical', 'Savage Pursuit', '1-3', 'Pursue (12) and Attack (6), then Exhaust (defensive die)'),
+      A('mental', 'Rallying Call', '4-5', 'Summon (Malformed Werewolf, 3). If it can’t: Area Attack (5, Rad 4)'),
+      A('physical', 'Blood Feast', '6', 'Pursue (6), Consume (4) and Heal (4)'),
+      A('none', 'Alpha’s Hide', 'Persistent', 'At end of turn Heal (3), unless silver hit it this round'),
+    ],
+    evidence: { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'HC' },
+  },
+  {
+    id: 'barghest', name: 'Barghest', hp: null, toughness: null, badge: 2, stars: 1,
+    outdoorsOnly: true,   // can't enter buildings
+    traits: ['Semi-Corporeal', 'Dissipating'],
+    note: 'Start: Town Entrance. Can’t enter buildings. Cleanse at {9} to cross the river. The way out opens 3 rounds after midnight.',
+    objective: 'Escape: every investigator must be cleansed at the Holy Water Basin in the Church {9} before they can cross the river. The way out opens 3 rounds after midnight: from then, one cleansed investigator reaching the Start space wins for the team.',
+    weakness: ['salt', 'holy'], immune: ['crystal', 'iron', 'fire', 'silver'],
+    weaknessTrack: [{ hits: 1, text: 'Disable Death Gaze for ⌛' }, { hits: 2, text: 'Disable Death Gaze for ⌛' }, { hits: 4, text: 'Disable Shadow Trap' }],
+    abilities: [
+      A('mental', 'Death Gaze', 'Persistent', 'At end of turn, LoS Attack (10)'),
+      A('none', 'Stalk', '1-4', 'Pursue (5)'),
+      A('spiritual', 'Shadow Trap', '5-6', 'Teleport (nearest light source) and Trap (2 dice)'),
+    ],
+    evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UD' },
+  },
+  {
+    id: 'hellhounds', name: 'Hellhounds', hp: 3, toughness: 2, badge: 4, stars: 1,
+    // Later (monster health): killing a hound sends the whole pack back to the
+    // Lair; the pack only shrinks through its weakness.
+    pack: true,
+    traits: ['Corporeal', 'Demon'],
+    note: 'Respawns at Lair when killed. Pinned players cannot move.',
+    objective: 'Disrupt the Ritual: carry holy water from the Holy Water Basin in the Church {9} to the Lair.',
+    weakness: ['holy', 'crystal'], immune: ['fire'],
+    weaknessTrack: [{ hits: 1, text: '−1 die' }, { hits: 3, text: '−1 die' }, { hits: 5, text: '−1 die' }],
+    abilities: [
+      A('none', 'Demonic Fire', 'Persistent', 'Ignores lowest defensive die'),
+      A('physical', 'Harrow', '1-4', 'Pursue (5) and Attack (3)'),
+      A('physical', 'Pin', '5-6', 'Pursue (5) and Pin (5)'),
+    ],
+    evidence: { attack: 'P', observations: ['CM', 'SS', 'SH'], lair: 'OR' },
+  },
+  {
+    id: 'skinwalker', name: 'Skinwalker', hp: 20, toughness: 4, badge: 2, stars: 1,
+    fourPlayers: { dice: 1 },   // with 4 investigators: one more action die
+    traits: ['Corporeal', 'Intelligent', 'Cursed'],
+    note: 'Avoids traps. When the first player reaches the Lair, stun Skinwalker and reduce its toughness to 0 for ⌛.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['crystal', 'holy'], immune: ['silver'],
+    weaknessTrack: [{ hits: 1, text: 'Reset Curseblood Ritual' }, { hits: 3, text: '−2 toughness' }, { hits: 6, text: 'Disable Curseblood Ritual' }],
+    abilities: [
+      A('physical', 'Wolf Prowl', '1-3', 'Outflank (15) and Attack (die)'),
+      A('physical', 'Bear Maul', '4-5', 'Pursue (5) and Drag (die, 5M into nearest building)'),
+      A('spiritual', 'Curseblood Ritual', '6', 'Teleport to Lair, +1 ritual. At 3 ritual: Global Attack (10)'),
+    ],
+    evidence: { attack: 'S', observations: ['SD', 'SH', 'ES'], lair: 'TS' },
+  },
+  {
+    id: 'wendigo', name: 'Wendigo', hp: 20, toughness: 1, badge: 2, stars: 2,
+    traits: ['Corporeal', 'Intelligent', 'Regenerative'],
+    note: 'Avoids traps. Consume heals equal to damage. Lure causes players to move towards Wendigo.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['fire'], immune: ['iron', 'silver'],
+    weaknessTrack: [{ hits: 1, text: 'Disable Regeneration until Wendigo feeds' }, { hits: 3, text: 'Disable Regeneration until Wendigo feeds' }, { hits: 5, text: 'Disable Regeneration permanently' }],
+    abilities: [
+      A('none', 'Regeneration', 'Persistent', 'At end of turn Heal (4)'),
+      A('physical', 'Inhuman Speed', '1-3', 'Outflank (20) Attack (die)'),
+      A('physical', 'Feed', '4-6', 'Lure (die, R4), Consume (die)'),
+    ],
+    evidence: { attack: 'M', observations: ['CM', 'IS', 'SD'], lair: 'HC' }, // card prints HS; the ref sheet says Inhuman Shriek
+  },
+  {
+    id: 'banshee', name: 'Banshee', hp: 15, toughness: 2, badge: 1, stars: 1,
+    fourPlayers: { dice: 1 },   // with 4 investigators: one more action die
+    traits: ['Corporeal', 'Fae'],
+    floats: true,   // she flies (Perch, Swoop): floodwater doesn't slow her (eventPlay.js floats; designer, 2026-12-04)
+    note: 'While on rooftops, Banshee is outside Close range.',
+    objective: 'Kill: wear its health down to 0. Side objective: from 3 rounds after she rises, bring the heirloom to the Unmarked Grave in the cemetery, and she is defeated at once.',
+    weakness: ['iron', 'silver'], immune: [],
+    weaknessTrack: [{ hits: 1, text: 'Grounded until next Perch' }, { hits: 3, text: 'Grounded until next Perch' }, { hits: null, text: 'Discard Silver to pull her down to your space', pull: true }],
+    abilities: [
+      A('none', 'Perch', 'Persistent', 'Move to the rooftop nearest the player closest to the heirloom'),
+      A('mental', 'Keen', '1-4', 'Area Attack (2 dice, R5). Only affects outdoor spaces'),
+      A('physical', 'Swoop', '5-6', 'Immediately land adjacent to the nearest player and Attack (5)'),
+    ],
+    evidence: { attack: 'M', observations: ['CS', 'LT', 'IS'], lair: 'UG' },
+  },
+  {
+    id: 'ushi-oni', name: 'Ushi-Oni', hp: 30, toughness: 5, badge: 1, stars: 2,
+    traits: ['Corporeal', 'Demon'],
+    note: 'End of turn: Move (10) toward Lair. Ignores walls; can’t cross salt. Seized players are at Death’s Door. Carried to Lair = killed.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['salt', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 1, text: '−1 toughness and drop player' }, { hits: 2, text: '−1 toughness and drop player' }, { hits: 3, text: '−1 toughness and drop player' }],
+    abilities: [
+      A('physical', 'Abduct', '1-3', 'Pursue (10) and Seize player'),
+      A('physical', 'Run Down', '4-5', 'Trample (die, 5)'),
+      A('spiritual', 'Miasma', '6', 'Area Attack (4, Rad 3)'),
+    ],
+    evidence: { attack: 'P', observations: ['OT', 'LT', 'WT'], lair: 'HC' },
+  },
+  {
+    id: 'redcap', name: 'Redcap', hp: 9, toughness: 10, badge: 1, stars: 3,
+    pierceSpares: true,   // a Piercing blow can't kill it: it clings on at 1 (equipmentPlay.js)
+    traits: ['Corporeal', 'Fae'],
+    note: 'Piercing attacks can damage Redcap, but can’t land the killing blow.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['iron', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 1, text: '−3 HP, +1 die' }, { hits: 4, text: '−3 HP, +1 die' }, { hits: 8, text: '−3 HP' }],
+    abilities: [
+      A('physical', 'Chase', '1-3', 'Pursue (6) Attack (10)'),
+      A('physical', 'Route', '4-6', 'Outflank (10) Attack (6)'),
+    ],
+    evidence: { attack: 'P', observations: ['FW', 'PB', 'MW'], lair: 'BR' },
+  },
+  // Goblin (designer, 2026-12-06): the Redcap for beginners, target ★ (75% for an all-D team). Normal weapons bite a
+  // little (toughness 3), iron and holy hits take health without making it angrier, and it Skulks away ("it knows
+  // it's fighting humans that can kill it"). Evidence: the Redcap's, Signs of Distress for the Mangled Window.
+  // Also the Red Monarch's court (redMonarch.js): summoned Goblins flee when their Monarch falls.
+  {
+    id: 'goblin', name: 'Goblin', hp: 7, toughness: 3, badge: 1, stars: 1,   // all-D teams: 76% over 70 games (8 health: 71%; toughness 4: 53%, 2: 98%)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    pierceSpares: true,
+    traits: ['Corporeal', 'Fae'],
+    note: 'Piercing attacks can damage it, but can’t land the killing blow.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['iron', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 1, text: '−3 HP' }, { hits: 3, text: '−3 HP' }],
+    abilities: [
+      A('physical', 'Chase', '1-3', 'Pursue (6) Attack (5)'),
+      A('physical', 'Route', '4-5', 'Outflank (8) Attack (3)'),
+      A('none', 'Skulk', '6', 'Retreat (6)'),
+    ],
+    evidence: { attack: 'P', observations: ['FW', 'PB', 'SD'], lair: 'BR' },
+  },
+  // Red Monarch (designer, 2026-12-06): the king of the redcaps, the Redcap's expert level. ☠ if all-SS teams win
+  // about 75%. Answers: Muster the Court summons Goblins (most 2); once the Monarch falls the win is secured, and its
+  // Goblins flee for the edge of the map, Retreat there and are gone two turns later, each escaping with 5 Obols of
+  // the bonus loot; the Blood-Soaked Crown as pitched; the Redcap's observations with its own lair (an Unsettling
+  // Room, its court); Goblins keep their Skulk. Rules: redMonarch.js.
+  {
+    id: 'red-monarch', name: 'Red Monarch', hp: 22, toughness: 8, badge: 2, stars: 6,   // 6: ☠ (1 Skull). Tuned 2026-12-06: all-SS 78% (toughness 10, 18 health: 60%)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    pierceSpares: true,
+    bloodCrown: true,
+    traits: ['Corporeal', 'Fae'],
+    note: 'Piercing attacks can’t land the killing blow. Its crown must drink: a turn it draws no blood, it withers. When it falls, its Goblins flee with the loot.',
+    objective: 'Kill: wear its health down to 0. Its Goblins flee when it falls; each that escapes steals 5 Obols of the bonus.',
+    weakness: ['iron', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 1, text: '−4 HP, +1 die' }, { hits: 3, text: '−4 HP, +1 die' }, { hits: 6, text: 'Muster the Court only howls' }, { hits: 9, text: '−4 HP' }],
+    abilities: [
+      A('physical', 'Iron-Shod Charge', '1-2', 'Pursue (8) Attack (12)'),
+      A('physical', 'Flanking Hunt', '3-4', 'Outflank (14) Attack (8)'),
+      A('mental', 'Muster the Court', '5-6', 'Summon (Goblin, 2). If it can’t: Area Attack (6, Rad 3)'),
+      A('none', 'Blood-Soaked Crown', 'Persistent', 'End of turn: drew blood, it heals 2; drew none, it loses 3'),
+    ],
+    evidence: { attack: 'P', observations: ['FW', 'PB', 'MW'], lair: 'UR' },
+  },
+  {
+    id: 'poltergeist', name: 'Poltergeist', hp: null, toughness: null, badge: 1, stars: 1,
+    traits: ['Incorporeal', 'Spirit'],
+    note: 'Has no physical body. When it hurts you, discard a Salt item to disrupt that attack for everyone it hit.',
+    objective: 'Destroy the Anchors: at 4 Objective markers, then at the Lair, slot a 6 to destroy the spiritual anchor there.',
+    weakness: ['salt', 'iron'], immune: [],
+    weaknessTrack: [{ hits: 1, text: 'Interrupt this turn' }, { hits: 2, text: 'Interrupt this turn' }, { hits: 3, text: 'Interrupt this turn' },
+      { hits: null, text: 'Discard Salt to disrupt an attack', react: 'disrupt' }],
+    abilities: [
+      A('mental', 'Torment', '1-3', 'Area Attack (die, nearest occupied building to Lair)'),
+      A('physical', 'Heave', '4-6', 'Target (nearest player to Lair) and Pin (5)'),
+    ],
+    evidence: { attack: 'M', observations: ['CS', 'FW', 'LT'], lair: 'UR' },
+  },
+  {
+    id: 'white-lady', name: 'White Lady', hp: null, toughness: null, badge: 1, stars: 1,
+    traits: ['Incorporeal', 'Spirit'],
+    note: 'If no occupied building is targeted, uses Infatuation (ignore die).',
+    objective: 'Set her soul free: bring the Decayed Wedding Gown (Boutique {3}), the Tarnished Wedding Ring (Curio Shop {7}) and the Desiccated Finger Bone (Funeral Parlor {11}) to the Church {9} to complete the wedding ritual.',
+    weakness: ['salt', 'fire'], immune: ['iron'],
+    weaknessTrack: [{ hits: 1, text: 'Trigger Regret' }, { hits: 3, text: 'Trigger Regret' }, { hits: 6, text: 'Trigger Regret, disable Wrath' }],
+    abilities: [
+      A('none', 'Infatuation', '1-3', 'Target & appear inside (occupied building nearest {9}), Block (all doors)'),
+      A('physical', 'Wrath', '4-5', 'Target (least injured player inside), Attack (3 dice)'),
+      A('mental', 'Regret', '6', 'Unblock (all doors), Area Attack (die, all players inside)'),
+    ],
+    evidence: { attack: 'M', observations: ['CS', 'WT', 'EV'], lair: 'UG' },
+  },
+  {
+    id: 'strigoi', name: 'Strigoi', hp: 10, toughness: null, badge: 1, stars: 2,
+    traits: ['Corporeal', 'Revenant'],
+    note: 'Only damaged by the Blessed Cosor (one of your dice, ignoring toughness). Drain and Unholy Burn always target the Cosor holder, wherever they are; with no one holding it, they strike whoever is in Close range.',
+    objective: 'Kill with the Blessed Cosor: take the Cosor (a Romanian knife) from the Lair, sharpen it at the Outdoor Store {12}, bless it at the Church {9}, then strike the Strigoi with it.',
+    weakness: ['holy'], immune: [],
+    weaknessTrack: [{ hits: null, text: 'Discard Holy to prevent Exhaust', react: 'exhaust' }],
+    abilities: [
+      // Reworked by the designer (Nov 2026): every attack hunts the Cosor holder or reels players in.
+      A('spiritual', 'Drain', '1-3', 'Target (Cosor holder) and Attack (die), then Exhaust (defensive die)'),
+      A('spiritual', 'Charm', '4-5', 'Area Attack (4, Rad 8); everyone it hurts: Pull (4) toward it and Exhaust (all defensive dice)'),
+      A('physical', 'Unholy Burn', '6', 'Target (Cosor holder) and Attack (4), then Drop (Cosor): it lies there, and they can’t move or pick it up on their next turn'),
+    ],
+    evidence: { attack: 'S', observations: ['WR', 'IS', 'PB'], lair: 'UG' },
+  },
+  {
+    id: 'adze', name: 'Adze', hp: 30, toughness: 2, badge: 3, stars: 2,
+    fourPlayers: { hp: 60, swarmDice: 1 },   // with 4 investigators: the Nest has 60 health, swarms strike with one more die
+    // It stays in its cocoon in the Lair; its actions are carried out by fly
+    // swarms that cross any terrain but not walls.
+    body: 'cocoon', actsBy: 'swarm',
+    traits: ['Corporeal', 'Intelligent'],
+    note: 'Attacks target only NPCs. NPCs are Frail and can be Defended. On NPC death: Global Attack (die × ☠). No NPCs left: attacks are Global.',
+    objective: 'Kill the Nest at the Lair, while defending the victims at the Hotel {1}, the Bar {5} and the Hospital {13} from its fly swarms.',
+    weakness: ['fire', 'holy'], immune: ['crystal', 'salt', 'silver'],
+    weaknessTrack: [{ hits: 1, text: '−1 toughness' }, { hits: 3, text: '−1 toughness' }, { hits: 5, text: '−1 die' }],
+    abilities: [
+      A('spiritual', 'Hotel Victim', '1-2', 'Attack ({1}, die) and Exhaust (defensive die)'),
+      A('spiritual', 'Bar Victim', '3-4', 'Attack ({5}, die) and Exhaust (defensive die)'),
+      A('spiritual', 'Infirmary Victim', '5-6', 'Attack ({13}, die) and Exhaust (defensive die)'),
+    ],
+    evidence: { attack: 'S', observations: ['UI', 'FW', 'SL'], lair: 'TS' },
+  },
+  {
+    id: 'shadow-people', name: 'Shadow People', hp: null, toughness: null, badge: 0, stars: 2,
+    // No body: the darkness around players ripples; it only takes shape to
+    // strike (Umbral Stab, when a player enters a lit space).
+    body: 'none', onEnterLit: { kind: 'physical', dmg: 'die' },
+    traits: ['Incorporeal', 'Darkness'],
+    note: 'Has no singular body. Attacks erupt from lit spaces. Dark spaces smother lit objects. All defensive dice are exhausted upon use.',
+    objective: 'Light the Dark Room: carry lit candles from the Votive Candle Stand in the Church {9} to the Lair, one per investigator; the dark can snuff them out on the way.',
+    weakness: ['fire', 'crystal'], immune: ['salt', 'holy', 'iron', 'silver'],
+    weaknessTrack: [{ hits: null, text: 'Discard Fire & avoid 1 attack', react: 'attack' }, { hits: null, text: 'Discard Fire & keep candle lit', react: 'candle' }, { hits: null, text: 'Discard Magic & no light for ⌛' }],
+    abilities: [
+      A('physical', 'Umbral Stab', 'Persistent', 'Attack (die) any player the first time they enter a lit space on each move', { darkness: true }),
+      A('none', 'Suffocating Darkness', 'Persistent', 'A player with a lit candle who ends their turn in the dark flips a coin. Tails: extinguish'),
+    ],
+    evidence: { attack: 'M', observations: ['CS', 'FW', 'US'], lair: 'UD' },
+  },
+  {
+    // Designer, 2026-12-02. No dice (badge 0): it takes no actions, it chases (monsterTurn.js shamblerTurn).
+    id: 'shambler', name: 'Shambler', hp: null, toughness: null, badge: 0, stars: 3,   // expert bots win 45% at 4 players (2026-12-02): docs/PLAYTEST.md
+    actsBy: 'chase',
+    figure: 'code',   // no Blender model yet: render/monsterModels.js draws it
+    chase: { start: 4, grow: 0.5, splitAt: 3, cap: 8, burstAfter: 12, growEvery: 5 },   // designer, 2026-12-02: 4, +1 every other turn, bursts at 12
+    traits: ['Anomaly'],
+    note: 'Rises at the Lair at midnight. Takes no actions: each turn it chases the nearest investigator, 4 spaces at midnight and 1 more every other turn. Reaching an investigator Envelops them: no damage, but they are trapped inside it (Encumbered: one die a turn) until freed.',
+    objective: 'Survive: 12 turns after midnight it bursts into shimmering, shadowy gas. If every investigator is Enveloped, the night wins.',
+    weakness: ['silver', 'salt', 'holy', 'crystal', 'iron', 'fire'], immune: [],
+    weaknessTrack: [{ hits: null, text: 'Hit by 3 different elements: it releases everyone it has Enveloped, then splits in two. Both are stunned for a turn, then move again from 4.' }],
+    abilities: [],
+    evidence: { attack: 'M', observations: ['VN', 'SA', 'US'], lair: 'IL' },
+  },
+  {
+    // Designer, 2026-12-03. Its weaknesses are secret (game/rakshasa.js): two random, found at the Library; a ritual
+    // disrupted (Pharmacy, Market) adds another.
+    id: 'lesser-rakshasa', name: 'Lesser Rakshasa', hp: 12, toughness: 1, badge: 2, stars: 3,   // starters 34% at 4 players: docs/PLAYTEST.md
+    hiddenWeakness: 2, regenUnweak: 4,   // designer, 2026-12-03: was hp 15, toughness 3, 3 dice, regen 8
+    figure: 'code',   // no Blender model yet: render/monsterModels.js draws it
+    traits: ['Corporeal', 'Demon'],
+    note: 'Two weaknesses, random each game and hidden until someone reaches the Library. Regenerates up to 4 a turn of the damage it takes from anything it isn’t weak to.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: [], immune: [],
+    weaknessTrack: [],
+    abilities: [
+      A('physical', 'Impenetrable Fog', '1-3', 'Pursue (6) and Attack (die)', { fog: true }),
+      A('physical', 'Deceptive Strike', '4-5', 'Pursue (6) and Attack (die)', { disguise: true }),
+      A('none', 'Illusory Allies', '6', 'Two illusory clones at random places; it swaps places with one', { illusions: true }),
+    ],
+    evidence: { attack: 'M', observations: ['LH', 'WN', 'PB'], lair: 'OR' },
+  },
+];
+
+// A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).
+export const SKULL = 6;
+export const starLabel = (n) => (n >= SKULL ? '☠'.repeat(n - SKULL + 1) : '★'.repeat(Math.max(1, n | 0)));
+
+export const MONSTER_BY_ID = Object.fromEntries(MONSTER_CARDS.map((c) => [c.id, c]));
+
+// Premade monster pools (Game settings). Difficulty levels come later.
+export const MONSTER_POOLS = {
+  all: { label: 'All monsters', ids: MONSTER_CARDS.map((c) => c.id) },
+  corporeal: { label: 'Flesh and blood', ids: MONSTER_CARDS.filter((c) => c.traits.includes('Corporeal')).map((c) => c.id) },
+  spirits: { label: 'Spirits and shadows', ids: MONSTER_CARDS.filter((c) => !c.traits.includes('Corporeal')).map((c) => c.id) },
+  folklore: { label: 'Old-world folklore', ids: ['banshee', 'redcap', 'ushi-oni', 'strigoi', 'adze', 'white-lady', 'barghest'] },
+};

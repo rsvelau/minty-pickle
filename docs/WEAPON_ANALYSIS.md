@@ -1,0 +1,107 @@
+# Weapon analysis (2026-12-04, after the designer's final tuning)
+
+Every skill that deals damage, from the five-grade protocol (all-D / C / B / A / S teams, 4 players, 100 games per
+monster: 7,500 games; wins 447 / 810 / 1239 / 1392 / 1429). The tuning: Sniper Shots' dice by Marksmanship (D-C [3-],
+B-S [4-], SS [5-]), offensive spells backfire below Arcane B, Rip the total − 2, Sling 5 [2-4], the plain elemental
+Bludgeons the die + 1, Reel In 5, Spear-Gun Shoot 7, Sabre Slash −2 toughness (earlier: Hunting Bow Draw 7, the
+Pyre-Keeper's Torch Bludgeon the die + 1). "dmg/use" is the damage that got through toughness per use (all grades),
+then by grade; z is the distance from its rarity's mean in standard deviations (skills used 40+ times). Not shown:
+weakness hits (an elemental skill's real worth against a monster weak to it) and support riders (Blind, pins, pulls,
+doors). Sniper Shots uses by grade, D / C / B / A / S: 10 / 5 / 44 / 76 / 73 (before the change 36 / 26 / 44 / 76 / 74).
+
+```
+
+## legendary: 9 skills, mean 3.01/use (sd 1.97)
+dmg/use  D     C     B     A     S   | uses  dice | z    | skill
+ 6.71   -     7.2   6.7   6.5   6.7 |   130   2        | +1.9 | Saint Michael’s Lance: Cast Down (holy, close)
+ 6.35   4.2   4.9   6.8   7.0   7.7 |   120   2        | +1.7 | Necromancer’s Grimoire: Eldritch Bolt (crystal, mid)
+ 3.22   -     3.7   1.5   5.0   2.7 |   112   1        | +0.1 | Death’s Door Knocker: Knock Knock (iron, close)
+ 2.50   1.0   0.8   1.9   3.3   3.6 |   525   1        | -0.3 | Witch Hunter’s Sword: Smite (holy, close)
+ 2.16   1.2   1.3   2.2   2.5   3.3 |   555   1        | -0.4 | Saint Michael’s Lance: Thrust (holy, close)
+ 1.93   1.4   1.3   2.1   1.9   2.3 |   400   1        | -0.6 | The Pyre-Keeper’s Torch: Bludgeon (fire, close)
+ 1.69   0.5   1.5   2.2   2.3   2.7 |   326   1        | -0.7 | The Ninth Nail: Pierce (iron, close)
+ 1.43   0.4   0.6   2.0   2.1   2.3 |   292   1        | -0.8 | Cursebreaker Dagger: Pierce (silver, close)
+ 1.12   0.1   0.4   0.9   2.0   1.6 |   134   1        | -1.0 | Death’s Door Knocker: Bludgeon (iron, close)
+
+## common: 52 skills, mean 2.76/use (sd 2.40)
+dmg/use  D     C     B     A     S   | uses  dice | z    | skill
+14.52   9.6   9.0  14.3  13.8  16.4 |   208   3 reload | +4.9 | Hunting Rifle: Sniper Shots (-, long)
+ 9.25   5.7   8.8   8.8   9.9  12.6 |   165   3 reload | +2.7 | Leaky Old Chainsaw: Rip (-, close)
+ 8.57   4.6   6.0   8.9  10.2  12.3 |   117   1 breaks | +2.4 | Baseball Bat: Shatter (-, close)
+ 6.48   2.2   4.4   6.0   6.9   9.8 |   259   2 breaks | +1.6 | Improvised Spear: Javelin (iron, mid)
+ 5.35   2.6   3.7   5.9   6.2   6.8 |   402   3 reload | +1.1 | Hunting Rifle: Center Shots (-, mid)
+ 5.05   1.0   3.9   4.7   5.9   5.9 |   386   3 reload | +1.0 | Compact Revolver: Controlled Shots (-, mid)
+ 4.47   2.9   5.0   4.5   5.0   6.1 |   528   2 reload | +0.7 | Dragon’s Breath Shotgun: Incendiary Shot (fire, close)
+ 4.08   -     3.0   3.5   4.1   4.7 |   173   1 breaks | +0.5 | Brick: Hurl (-, mid)
+ 4.07   -     3.0   3.9   3.6   4.8 |   102   2 breaks | +0.5 | Jumper Cables & Car Battery: Jolt (-, close)
+ 3.96   3.0   3.9   4.4   4.2   4.0 |   369   3 reload | +0.5 | Compact Revolver: Hip Fire (-, mid)
+ 3.86   2.5   3.6   3.5   5.0   5.0 |   308   2 reload | +0.5 | Eccentric Crossbow: Piercing Tip (-, mid)
+ 3.43   2.2   3.3   3.6   4.3   3.9 |   799   2 reload | +0.3 | Flare Gun: Direct Impact (fire, mid)
+ 3.23   2.6   2.4   4.0   3.8   3.7 |   495   2 reload | +0.2 | Splitting Maul: Heave (-, close)
+ 2.75   1.0   1.5   2.7   3.0   5.1 |   449   2        | -0.0 | Iron Chain: Choke (iron, close)
+ 2.59   1.3   2.0   2.7   3.4   3.6 |  1418   1        | -0.1 | Weathered Machete: Chop (-, close)
+ 2.53   1.2   1.8   2.9   2.8   3.1 |   342   2        | -0.1 | Log Peavey: Gaffe (-, close)
+ 2.46   0.8   2.0   2.6   2.5   3.5 |   489   1 breaks | -0.1 | Mason Jar of Salt: Hurl (salt, mid)
+ 2.18   1.0   1.5   2.9   2.7   3.2 |  1064   1        | -0.2 | Fireman’s Axe: Chop (-, close)
+ 2.12   0.7   1.2   2.3   2.5   3.8 |   501   2        | -0.3 | Heavy Silver Chain: Choke (silver, close)
+ 2.06   1.0   1.8   2.3   2.7   2.8 |   902   1        | -0.3 | Kitchen Knife: Pierce (-, close)
+ 2.05   0.9   2.2   2.0   3.0   2.4 |   508   1        | -0.3 | Cast-Iron Skillet: Clang (iron, close)
+ 2.03   1.0   1.6   1.8   2.6   3.5 |  1022   1        | -0.3 | Rune-Carved Walking Staff: Bludgeon (crystal, close)
+ 2.00   0.5   1.1   2.1   2.7   2.7 |   255   2 breaks | -0.3 | Molotov Cocktail: Immolate (fire, mid)
+ 1.98   0.8   1.0   1.7   2.9   3.4 |   447   1        | -0.3 | Jagged Quartz Shard: Pierce (crystal, close)
+ 1.94   0.6   1.6   1.9   2.5   3.3 |   808   2 reload | -0.3 | Eccentric Crossbow: Flighted Bolt (-, long)
+ 1.93   0.8   1.2   2.2   2.6   3.2 |   618   1        | -0.3 | Cut Spike: Pierce (iron, close)
+ 1.92   1.1   1.6   2.2   2.2   2.7 |  1923   1        | -0.4 | Gravedigger’s Shovel: Bludgeon (holy, close)
+ 1.90   0.7   1.3   2.1   2.8   3.1 |  1231   1        | -0.4 | Hairspray & Lighter: Flame Burst (fire, close)
+ 1.84   1.0   1.6   2.1   2.7   2.7 |   617   1        | -0.4 | Ice Axe: Chop (-, close)
+ 1.84   1.0   1.5   2.2   2.2   2.6 |  2098   1        | -0.4 | Heavy Silver Crucifix: Smite (holy, close)
+ 1.78   0.7   1.5   1.9   2.7   2.4 |   866   1        | -0.4 | Marlin Spike: Pierce (-, close)
+ 1.72   0.6   0.6   1.5   2.2   2.6 |  1050   1        | -0.4 | Pin-Cushion Poppet: Stick a Pin (crystal, any)
+ 1.69   0.8   1.3   1.3   2.4   2.2 |   107   2 reload | -0.4 | Rock Salt Shotgun: Salt Shot (salt, close)
+ 1.63   0.7   1.3   1.6   2.2   2.7 |  1504   1        | -0.5 | Nail-Studded 2×4: Swing (-, close)
+ 1.61   0.8   1.3   1.7   2.2   2.5 |   816   1        | -0.5 | Makeshift Torch: Bludgeon (fire, close)
+ 1.56   0.6   0.4   0.9   2.2   2.8 |   342   1 breaks | -0.5 | Road Flare: Sear (fire, close)
+ 1.55   1.5   1.6   1.7   1.5   1.6 |   513   1 breaks | -0.5 | Bear Spray: Mace (-, close)
+ 1.54   0.1   0.6   1.2   2.0   2.8 |   731   1 breaks | -0.5 | Flask of Holy Water: Splash (holy, mid)
+ 1.53   0.9   1.4   1.8   1.7   2.3 |  1287   1        | -0.5 | Salt-Crusted Shovel: Bludgeon (salt, close)
+ 1.51   0.6   1.0   1.6   2.2   2.8 |  1103   1        | -0.5 | Silver-Tipped Cane: Bludgeon (silver, close)
+ 1.46   0.7   1.2   1.3   1.9   2.1 |   730   2 reload | -0.5 | Harpoon Gun: Reel In (iron, long)
+ 1.40   0.8   1.0   1.4   1.8   1.9 |   481   2        | -0.6 | Nail Gun: Tack (iron, mid)
+ 1.34   0.7   0.9   1.4   2.1   1.9 |   736   1        | -0.6 | Salt Lick: Bludgeon (salt, close)
+ 1.31   0.5   0.5   1.2   1.7   2.6 |   299   1 breaks | -0.6 | Kerosene Lantern: Smash Lantern (fire, mid)
+ 1.30   0.5   1.1   1.5   1.8   2.1 |  1127   1        | -0.6 | Marlin Spike: Bludgeon (-, close)
+ 1.27   0.4   0.7   1.5   1.8   2.7 |   822   1        | -0.6 | Silver Letter Opener: Pierce (silver, close)
+ 1.26   0.4   0.7   1.7   2.0   2.2 |  1085   1        | -0.6 | Railroad Hammer: Bludgeon (iron, close)
+ 1.25   0.5   0.9   1.2   1.9   2.1 |  1016   1        | -0.6 | Crowbar: Bludgeon (iron, close)
+ 1.24   0.5   0.8   1.7   1.5   2.5 |   454   1        | -0.6 | Improvised Spear: Pierce (iron, close)
+ 1.22   0.6   1.0   1.3   1.5   2.3 |  1331   1        | -0.6 | Rock Salt Shotgun: Bludgeon (-, close)
+ 1.03   0.6   0.7   1.1   1.3   1.6 |  1194   1        | -0.7 | Slingshot & Rock Salt: Sling (salt, mid)
+ 0.90   0.5   0.5   1.0   1.9   1.8 |   608   1        | -0.8 | Baseball Bat: Bludgeon (-, close)
+
+## uncommon: 10 skills, mean 2.89/use (sd 1.51)
+dmg/use  D     C     B     A     S   | uses  dice | z    | skill
+ 6.23   4.5   5.3   6.0   7.4   7.7 |   275   2 breaks | +2.2 | Thermite Charge: Burn Through (fire, close)
+ 4.26   1.7   3.8   4.0   5.3   5.7 |   373   2        | +0.9 | Wand of Rowan: Rowan Bolt (crystal, mid)
+ 4.25   2.8   3.9   5.3   5.1   3.9 |   182   2 reload | +0.9 | Sledgehammer: Smash (iron, close)
+ 2.89   1.6   2.3   3.4   3.1   3.3 |  1124   2 reload | +0.0 | Hunting Bow: Draw (-, long)
+ 2.76   1.6   2.3   3.0   2.9   3.9 |   971   2 reload | -0.1 | Brine-Filled Super Soaker: Brine Jet (salt, mid)
+ 2.22   1.4   2.7   2.2   2.2   2.8 |   288   2        | -0.4 | Welding Torch: Torch (fire, close)
+ 2.10   1.3   1.5   1.8   2.5   3.1 |   673   2 reload | -0.5 | Box of Silver Bullets: Silver Round (silver, mid)
+ 1.53   0.6   0.9   1.5   1.9   2.9 |   674   1        | -0.9 | Witch’s Athame: Pierce (crystal, close)
+ 1.34   0.5   1.0   1.4   2.3   2.4 |  1490   1        | -1.0 | Pipe Wrench: Bludgeon (-, close)
+ 1.32   0.3   0.7   1.2   1.8   1.7 |   453   2        | -1.0 | Bolt Cutters: Snip (-, close)
+
+## rare: 11 skills, mean 2.74/use (sd 1.07)
+dmg/use  D     C     B     A     S   | uses  dice | z    | skill
+ 5.48   2.9   4.7   6.3   6.9   5.8 |   258   2        | +2.6 | Water-Stained Grimoire: Eldritch Bolt (crystal, mid)
+ 3.60   -     2.6   2.8   3.4   4.5 |   328   2        | +0.8 | Bug-Sprayer Flamethrower: Gout (fire, close)
+ 3.37   2.8   3.1   2.5   4.5   3.6 |   641   2        | +0.6 | Bone Rosary: Decade (holy, close)
+ 3.12   1.4   1.6   3.0   4.1   3.7 |   219   2        | +0.4 | Silver-Wire Garrotte: Strangle (silver, close)
+ 2.60   2.0   2.3   2.2   2.8   3.3 |   708   2        | -0.1 | Aspergillum: Sprinkle (holy, mid)
+ 2.34   1.7   2.5   2.1   2.1   3.2 |   436   2        | -0.4 | Swinging Censer: Incense (holy, close)
+ 2.32   1.5   1.5   2.7   2.6   2.8 |   435   2        | -0.4 | Rebar Spear-Gun: Shoot (iron, mid)
+ 2.04   0.4   1.3   2.7   2.0   2.3 |   218   3        | -0.7 | Pillar of Salt Idol: Petrify (salt, mid)
+ 1.87   0.9   1.4   1.9   2.6   2.6 |   601   1        | -0.8 | Antique Cavalry Sabre: Slash (silver, close)
+ 1.86   0.6   0.7   2.0   1.7   2.4 |   206   3        | -0.8 | Rebar Spear-Gun: Pin It (iron, mid)
+ 1.56   0.5   1.2   1.8   1.8   2.9 |   860   1        | -1.1 | Swinging Censer: Bludgeon (holy, close)
+```

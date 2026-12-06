@@ -1,0 +1,2299 @@
+// Play demo: the 3D view and controls for a game. The game itself (turns,
+// dice, movement rules, markers, Obols, the clock, monsters) lives in
+// src/game/ as plain data and pure functions; this file only shows it.
+//
+// - It talks to a session (src/game/session.js): actions go in with
+//   session.dispatch, and every change comes back as (state, events). Today
+//   the session is local (everyone on one device); a multiplayer session
+//   plugs in the same way.
+// - Events are animated: players jog cell to cell (~2.7 m/s; hold the board
+//   to fast-forward), markers burst when the runner actually reaches them,
+//   doors visibly unlock when the key is reached, dice tumble, monsters
+//   stalk and lunge.
+// - Players are small stylised 90s figures (to scale) that each stand in
+//   their own quarter of a cell, with a name tag (it fades when zoomed in).
+import { itemIcon } from '../game/objectives/verbs.js';
+import * as THREE from 'three';
+import { m, METERS_PER_CELL } from '../core/scale.js';
+import { dreadUniforms, flickerAt } from '../render/dread.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  DIRS, startMinutes as rulesStartMinutes, clockMinutes as rulesClockMinutes, isMidnight, defaultConfig, sacrificeSeat, OBOLS, movePreview,
+} from '../game/rules.js';
+import { createBoard } from '../game/board.js';
+import { edgeKey } from '../core/state.js';
+import { createLocalSession } from '../game/session.js';
+import { createDiscoveries, PAINT } from '../render/discoveries.js';
+import { createMonsterModels } from '../render/monsterModels.js';
+import { createCharacters, SOCKET_SCALE } from '../render/characters.js';
+import { CHARACTER_BY_ID } from '../game/cards/characters.js';
+import { skillClip, abilityClip } from './skillAnims.js';
+import { sfx } from '../app/sound.js';
+import { MONSTER_BY_ID } from '../game/cards/monsters.js';
+import { EQUIPMENT_BY_ID } from '../game/cards/equipment.js';
+import { evidenceVisual, ATTACK_TYPES } from '../game/cards/evidence.js';
+
+export {
+  DEFAULT_CONFIG, defaultConfig, OBOLS, OBOL_TYPES, obolCounts, INVENTORY_TABS, formatClock, MIDNIGHT,
+} from '../game/rules.js';
+import { MONSTERS, monsterDef } from '../game/monsters.js';
+import { DOOR_HP, SWARM_HP } from '../game/monsterTurn.js';
+import { createSwarmGuide } from './swarmGuide.js';
+import { createMonsterRoute } from './monsterRoute.js';
+import { createCombatFx } from './combatFx.js';
+import { INJURY_TRACKS } from '../game/cards/injuries.js';
+import { atDeathsDoor } from '../game/combat.js';
+import { makeHole, makeMirror, makeHideSpot, setHiding, makeTruck } from '../render/travelProps.js';
+export { MONSTERS, monsterDef };
+
+// The four players' looks: jacket colour (also the name tag), hair, extras.
+export const PLAYERS = [
+  { name: 'P1', colour: '#18b7a6', accent: '#f2e9d0', hair: '#2a1a10', cap: false, pack: 'schoolbag', torch: '#1c1c1e' },
+  { name: 'P2', colour: '#e0407e', accent: '#2b2b6e', hair: '#d9b25a', cap: false, pack: 'neon', torch: '#e8c22a' },
+  { name: 'P3', colour: '#f0b52a', accent: '#5a2a8a', hair: '#1a1410', cap: true, pack: 'daypack', torch: '#b8252a' },
+  { name: 'P4', colour: '#7a54e8', accent: '#2fd0c0', hair: '#7a3a1c', cap: false, pack: 'hiker', torch: '#5a5f66' },
+];
+// Where each player stands inside a cell (cell units from its centre).
+const SLOTS = [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]];
+
+// Players jog: ~2.7 m/s, so one 7 m cell takes about 2.6 s. Holding the
+// screen fast-forwards to FAST_STEP per cell. Monsters stalk a bit slower.
+const JOG_SPEED = 3.2;                        // metres per second (a jog, a little brisk)
+const STEP_TIME = (TILE_M) => TILE_M / JOG_SPEED;
+const FAST_STEP = 0.32;                       // seconds per cell when fast-forwarding
+const MONSTER_STEP = 1.4;                     // seconds per cell for a stalking monster
+const STRIDES_PER_M = 0.78;                   // running cadence: leg cycles per metre
+const ROLL_TIME = 0.7;    // die tumble before it lands
+const LUNGE_TIME = 0.7;   // a monster's attack lunge
+
+export function createPlay({
+  grid, scene, camera, controls, cellToWorld, cellTop, terrainify, cellLabel, onChange,
+  onUsed = () => {}, onSighted = () => {}, onReset = () => {}, onCollect = () => {}, onObol = () => {}, onAttack = () => {}, onMonster = () => {},
+  onEvidence = () => {}, onAttacked = () => {}, onNamed = () => {}, onMonsterRevealed = () => {},
+  onDamage = () => {}, onIntent = () => {}, onGameOver = () => {}, onNpc = () => {}, onExhaust = () => {}, onCraft = () => {}, onCard = () => {}, onEquip = () => {}, onSacrifice = () => {}, onEscaped = () => {},
+  onCarePackage = () => {}, onCrateHere = () => {}, onNightWarning = () => {},
+  config = defaultConfig(),
+}) {
+  const cfg = config; // live: Game settings edits this object; used at the next new game
+  const board = createBoard(grid);
+  // View-only state: animation, camera, what has visibly happened.
+  const view = {
+    startMode: 'standard',
+    followStreets: true,
+    follow: true,
+    fast: false,             // fast-forward held
+    pan: true,               // camera pans to the current player
+    rollT: ROLL_TIME,        // die tumble timer (>= ROLL_TIME: landed)
+    rollFace: 1,
+    shownUsed: new Set(),    // marker cells a runner has visibly reached
+    shownSeen: new Set(),    // hidden markers the team has visibly come in sight of (src/game/sight.js)
+    shownKeys: 0,            // key groups whose doors visibly unlocked
+    actors: [],              // per seat: { at, face, vis, queue, anim }
+    monsters: new Map(),     // id -> { fig, at, face, vis, queue, anim, lunge }
+    watch: null,             // { id, until }: the camera visits a monster (when it appears or moves)
+    shownFinds: 0,           // how many evidence finds have visibly happened (runner got there)
+  };
+  // The game being drawn: this device's own (a local session), or an online one (net/remoteSession.js: the server
+  // applies the rules and sends everyone the result; app/online.js hands it over with goOnline).
+  const local = createLocalSession({ board, onUpdate: (state, events) => handleEvents(state, events) });
+  let remote = null;
+  const session = {
+    get state() { return remote ? remote.state : local.state; },
+    dispatch: (action) => (remote ? remote.dispatch(action) : local.dispatch(action)),
+    start: (setup) => local.start(setup),
+    snapshot: () => (remote ? null : local.snapshot()),   // an online game is saved by its server, not here
+    load: (saved) => local.load(saved),
+    get online() { return !!remote; },
+  };
+  const g = () => session.state;
+
+  // --- players ---------------------------------------------------------------
+  const group = new THREE.Group(); // everything the demo shows
+  // Damage blobs, lunges and tracers, Death's Door halos (combatFx.js). Only for show: a slip in
+  // one of them is logged, never allowed to stop the game's own handling of an event.
+  const cfxRaw = createCombatFx(group);
+  const guard = (f) => (...args) => { try { return f(...args); } catch (err) { console.error(err); return undefined; } };
+  const cfx = Object.fromEntries(Object.entries(cfxRaw).map(([k, f]) => [k, typeof f === 'function' ? guard(f) : f]));
+  group.visible = false;
+  scene.add(group);
+  const figureMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  terrainify(figureMat, { bridge: true });
+  // Dim, warm 90s incandescent flashlight: a glowing lens and a faint cone.
+  // Each figure gets its own pair so its flashlight can flicker on its own
+  // at midnight.
+  const LENS_COLOUR = new THREE.Color('#ffe2a8'), BEAM_OPACITY = 0.12;
+  function flashlightMats() {
+    const lensMat = new THREE.MeshBasicMaterial({ color: LENS_COLOUR.clone() });
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: '#ffcf8a', transparent: true, opacity: BEAM_OPACITY, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+    terrainify(lensMat, { bridge: true });
+    terrainify(beamMat, { bridge: true });
+    return { lensMat, beamMat };
+  }
+  // Cone along +z from the lens: ~3 m long, ~1.2 m wide at the far end.
+  const beamGeo = new THREE.CylinderGeometry(m(0.6), m(0.04), m(3), 16, 1, true)
+    .translate(0, m(1.5), 0).rotateX(Math.PI / 2);
+
+  function makeFigure(p) {
+    // Built in metres, base at y = 0, facing +z, ~1.75 m tall. Legs hinge at
+    // the hips and arms at the shoulders so the figure can jog.
+    const HIP = 0.86, SHOULDER = 1.38;
+    const groups = { body: [], legL: [], legR: [], armL: [], armR: [] };
+    const add = (part, geo, hex) => {
+      geo = geo.index ? geo.toNonIndexed() : geo;
+      geo.deleteAttribute('uv');
+      const c = new THREE.Color(hex);
+      const col = new Float32Array(geo.attributes.position.count * 3);
+      for (let i = 0; i < col.length; i += 3) col.set([c.r, c.g, c.b], i);
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      groups[part].push(geo);
+    };
+    // Box at (x, y..y+h, z) in metres, relative to a pivot height.
+    const box = (part, w, h, d, x, y, z, hex, pivot = 0) =>
+      add(part, new THREE.BoxGeometry(m(w), m(h), m(d)).translate(m(x), m(y + h / 2 - pivot), m(z)), hex);
+    const skin = '#d8a27c';
+    for (const [part, x] of [['legL', -0.09], ['legR', 0.09]]) {
+      box(part, 0.13, 0.1, 0.27, x, 0, 0.03, '#f4f2ec', HIP);  // sneaker
+      box(part, 0.14, 0.78, 0.16, x, 0.08, 0, '#4f6f9e', HIP); // stonewashed jeans
+    }
+    for (const [part, x] of [['armL', -0.28], ['armR', 0.28]]) {
+      box(part, 0.11, 0.56, 0.13, x, 0.86, 0, p.colour, SHOULDER); // sleeve
+      box(part, 0.09, 0.1, 0.1, x, 0.77, 0, skin, SHOULDER);       // hand
+    }
+    box('body', 0.44, 0.58, 0.26, 0, 0.84, 0, p.colour);          // windbreaker
+    box('body', 0.45, 0.12, 0.27, 0, 1.08, 0, p.accent);          // colour-block stripe
+    box('body', 0.46, 0.06, 0.28, 0, 0.84, 0, p.accent);          // hem
+    box('body', 0.1, 0.08, 0.1, 0, 1.42, 0, skin);                // neck
+    add('body', new THREE.SphereGeometry(m(0.13), 12, 9).scale(1, 1.12, 1).translate(0, m(1.6), 0), skin); // head
+    add('body', new THREE.SphereGeometry(m(0.135), 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(1.04, 1.1, 1.06)
+      .translate(0, m(1.615), m(-0.01)), p.hair);                 // hair
+    if (p.cap) {
+      add('body', new THREE.CylinderGeometry(m(0.14), m(0.14), m(0.07), 14).translate(0, m(1.72), 0), p.accent);
+      box('body', 0.18, 0.02, 0.14, 0, 1.69, -0.17, p.accent);    // backwards brim
+    }
+    // Backpack (on the back, -z), a different kind for each player.
+    const strap = (hex) => { box('body', 0.05, 0.46, 0.03, -0.12, 0.92, 0.135, hex); box('body', 0.05, 0.46, 0.03, 0.12, 0.92, 0.135, hex); };
+    if (p.pack === 'schoolbag') {          // classic 90s school pack: navy, front pocket, leather patch
+      box('body', 0.36, 0.42, 0.16, 0, 0.92, -0.21, '#2b3a6a');
+      add('body', new THREE.CylinderGeometry(m(0.18), m(0.18), m(0.16), 12, 1, false, 0, Math.PI)
+        .rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(0, m(1.34), m(-0.21)), '#2b3a6a');
+      box('body', 0.28, 0.18, 0.06, 0, 0.95, -0.31, '#2b3a6a');
+      box('body', 0.06, 0.06, 0.02, 0, 1.06, -0.345, '#7a4a26');
+      strap('#1d2748');
+    } else if (p.pack === 'neon') {        // neon colour-block pack
+      box('body', 0.34, 0.2, 0.15, 0, 0.92, -0.2, '#2fd0c0');
+      box('body', 0.34, 0.22, 0.15, 0, 1.12, -0.2, '#f04fa0');
+      box('body', 0.35, 0.04, 0.16, 0, 1.11, -0.2, '#f2e830');
+      box('body', 0.26, 0.14, 0.05, 0, 0.96, -0.29, '#2b2b6e');
+      strap('#222');
+    } else if (p.pack === 'daypack') {     // small canvas daypack with a rolled blanket
+      box('body', 0.3, 0.32, 0.13, 0, 0.98, -0.2, '#6f6a3e');
+      box('body', 0.31, 0.06, 0.14, 0, 1.24, -0.2, '#4a4528');
+      add('body', new THREE.CylinderGeometry(m(0.07), m(0.07), m(0.4), 10).rotateZ(Math.PI / 2)
+        .translate(0, m(0.92), m(-0.22)), '#8a3a2a');
+      strap('#3a3720');
+    } else {                               // tall external-frame hiking pack + bedroll
+      box('body', 0.34, 0.6, 0.18, 0, 0.84, -0.22, '#a24a2a');
+      box('body', 0.03, 0.78, 0.03, -0.19, 0.78, -0.15, '#9a9ca0');
+      box('body', 0.03, 0.78, 0.03, 0.19, 0.78, -0.15, '#9a9ca0');
+      add('body', new THREE.CylinderGeometry(m(0.09), m(0.09), m(0.44), 10).rotateZ(Math.PI / 2)
+        .translate(0, m(1.52), m(-0.22)), '#2f5a3a');
+      strap('#4a2a1a');
+    }
+    // Flashlight in the right hand, pointing forward.
+    add('armR', new THREE.CylinderGeometry(m(0.028), m(0.024), m(0.24), 10).rotateX(Math.PI / 2)
+      .translate(m(0.28), m(0.82 - SHOULDER), m(0.12)), p.torch);
+    add('armR', new THREE.CylinderGeometry(m(0.04), m(0.03), m(0.05), 10).rotateX(Math.PI / 2)
+      .translate(m(0.28), m(0.82 - SHOULDER), m(0.26)), p.torch);
+    const root = new THREE.Group();   // placed on the ground, turned to face travel
+    const torso = new THREE.Group();  // bobs and leans while running
+    root.add(torso);
+    const mesh = (geos) => {
+      const o = new THREE.Mesh(mergeGeometries(geos), figureMat);
+      o.castShadow = true;
+      o.raycast = () => {};
+      return o;
+    };
+    torso.add(mesh(groups.body));
+    const limbs = {};
+    for (const [part, pivot] of [['legL', HIP], ['legR', HIP], ['armL', SHOULDER], ['armR', SHOULDER]]) {
+      const g = new THREE.Group();
+      g.position.y = m(pivot);
+      g.add(mesh(groups[part]));
+      (part.startsWith('leg') ? root : torso).add(g);
+      limbs[part] = g;
+    }
+    // The flashlight's lens and dim beam (unlit, warm, faint), on the arm.
+    const { lensMat, beamMat } = flashlightMats();
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(m(0.035), 12).translate(0, 0, 0), lensMat);
+    lens.position.set(m(0.28), m(0.82 - SHOULDER), m(0.29));
+    const beam = new THREE.Mesh(beamGeo, beamMat);
+    beam.position.copy(lens.position);
+    beam.rotation.x = 0.62; // the arm is held up; aim the beam a little down at the ground ahead
+    beam.renderOrder = 4;
+    lens.raycast = beam.raycast = () => {};
+    limbs.armR.add(lens, beam);
+    root.userData = { torso, limbs, phase: 0, run: 0, lensMat, beamMat };
+    return root;
+  }
+
+  // Name tag: a rounded label in the player's colour with a pointer.
+  // `label`: the character's name when the player has one (Mikey...), else P1. The tag widens to fit;
+  // userData.aspect (width over height) keeps it in proportion when it's scaled.
+  function makeTag(p, label = p.name) {
+    const font = '800 40px system-ui, -apple-system, "Segoe UI", sans-serif';
+    const c = document.createElement('canvas');
+    const g = c.getContext('2d');
+    g.font = font;
+    const w = Math.max(108, Math.ceil(g.measureText(label).width) + 40);
+    c.width = w + 20; c.height = 96;
+    const mid = c.width / 2;
+    g.fillStyle = p.colour;
+    g.strokeStyle = 'rgba(0,0,0,0.85)';
+    g.lineWidth = 6;
+    g.beginPath();
+    g.roundRect(10, 6, w, 62, 18);
+    g.moveTo(mid - 12, 66); g.lineTo(mid, 90); g.lineTo(mid + 12, 66);
+    g.fill(); g.stroke();
+    g.fillStyle = '#fff';
+    g.font = font;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineWidth = 6;
+    g.strokeText(label, mid, 39);
+    g.fillText(label, mid, 39);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, fog: false }));
+    sprite.center.set(0.5, 0);
+    sprite.renderOrder = 25;
+    sprite.raycast = () => {};
+    sprite.userData.aspect = c.width / c.height;
+    return sprite;
+  }
+  // The tag again, with a new label (a character's name, once their model is in).
+  function relabel(f, p, label) {
+    const fresh = makeTag(p, label);
+    f.tag.material.map.dispose();
+    f.tag.material.map = fresh.material.map;
+    f.tag.material.needsUpdate = true;
+    f.tag.userData.aspect = fresh.userData.aspect;
+  }
+
+  // Ring under the player whose turn it is.
+  const haloMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, depthWrite: false });
+  terrainify(haloMat, { bridge: true });
+  // Red rings under players a monster's declared action would hit.
+  const dangerMat = new THREE.MeshBasicMaterial({ color: '#ff2a1a', transparent: true, opacity: 0.8, depthWrite: false });
+  terrainify(dangerMat, { bridge: true });
+  // One per damage type: a ring shows in the colour of what's coming.
+  const dangerMats = Object.fromEntries(Object.entries(ATTACK_TYPES).map(([k, t]) => {
+    const mat = new THREE.MeshBasicMaterial({ color: t.colour, transparent: true, opacity: 0.8, depthWrite: false });
+    terrainify(mat, { bridge: true });
+    return [k, mat];
+  }));
+  const dangerRings = [0, 1, 2, 3].map(() => {
+    const r = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 28).rotateX(-Math.PI / 2).translate(0, 0.014, 0), dangerMat);
+    r.raycast = () => {};
+    r.renderOrder = 6;
+    r.visible = false;
+    return r;
+  });
+  const halo = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.14, 28).rotateX(-Math.PI / 2).translate(0, 0.012, 0), haloMat);
+  halo.raycast = () => {};
+  halo.renderOrder = 6;
+  group.add(halo);
+  for (const r of dangerRings) group.add(r);
+
+  const figures = PLAYERS.map((p) => {
+    const fig = makeFigure(p);
+    const tag = makeTag(p);
+    group.add(fig, tag);
+    return { fig, tag, badge: null, badgeKey: '', codeFig: fig, dressed: undefined };
+  });
+
+  // Animated figures from Blender (src/render/characters.js), where public/models/manifest.json lists
+  // one. Until (and unless) they load, everyone keeps the code-built figures above.
+  const characters = createCharacters({ terrainify, lazyMonsters: true });   // a monster's model is fetched when it appears
+  // Who sits in seat k: the New game picker's choice (config.seatCharacters), else the manifest's seats.
+  // (A game under way: the character its player has; a saved game carries its own.)
+  const seatChoice = (k) => {
+    const pl = g()?.players?.[k];
+    if (pl && pl.character !== undefined) return pl.character ?? null;
+    return (cfg.seatCharacters?.[k] !== undefined ? cfg.seatCharacters[k] : characters.seatId(k)) ?? null;
+  };
+  // Who a character id is: the game's own copy first (a save), else the lookup (the roster, the starters).
+  const characterCard = (id) => (id ? g()?.characters?.[id] ?? CHARACTER_BY_ID[id] ?? null : null);
+  // Dress seat k as character `id`: their model from Blender (cards/characters.js model → models/manifest.json),
+  // or the code-built figure when there's none (or it hasn't loaded); their name on the tag.
+  function dressSeat(k, id) {
+    const f = figures[k];
+    if (!f || f.dressed === id) return;
+    const card = characterCard(id);
+    const ch = card?.model ? characters.make(`inv:${card.model}`) : null;
+    if (id && card?.model && !ch && !characters.has(`inv:${card.model}`)) {
+      // Not loaded yet (only the manifest's seats load up front): fetch it, then dress the seat.
+      characters.want(`inv:${card.model}`).then((ok) => { if (ok && seatChoice(k) === id) dressSeat(k, id); }).catch(() => {});
+      return;
+    }
+    f.dressed = id;
+    relabel(f, PLAYERS[k], card?.short ?? card?.name ?? PLAYERS[k].name);   // (a survivor's tag drops the rank)
+    let target = f.codeFig;
+    if (ch) {
+      // The flashlight's lens and beam move to the left-hand socket (Y axis points along the torch).
+      const { lensMat, beamMat } = f.codeFig.userData;
+      const hand = ch.socket('socket_hand_L');
+      if (hand) {
+        const holder = new THREE.Group();
+        holder.scale.setScalar(SOCKET_SCALE);          // the model is in metres; these are in cells
+        // (Its direction is set every frame in world terms, below: pointed down at the ground ahead.)
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(m(0.035), 12), lensMat);
+        const beam = new THREE.Mesh(beamGeo, beamMat);
+        beam.renderOrder = 4;
+        lens.raycast = beam.raycast = () => {};
+        holder.add(lens, beam);
+        hand.add(holder);
+        ch.root.userData.torch = holder;
+      }
+      Object.assign(ch.root.userData, { lensMat, beamMat, phase: 0, run: 0 });
+      target = ch.root;
+    }
+    if (target === f.fig) return;
+    target.visible = f.fig.visible;
+    target.position.copy(f.fig.position);
+    target.rotation.copy(f.fig.rotation);
+    group.remove(f.fig);
+    group.add(target);
+    f.fig = target;
+  }
+  characters.load().then(() => {
+    figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
+  }).catch((err) => console.error(err));
+
+  // The sound of each kind of skill (src/app/sound.js), by the clip it plays (src/play/skillAnims.js).
+  const SKILL_SOUND = { Melee_Swing: 'swing', Melee_Stab: 'stab', Shoot_Pistol: 'shot', Shoot_Long: 'shot', Throw: 'throw', Cast: 'cast', Use: 'use', Reload: 'reload' };
+
+  // An animated figure's torch: it rides in the hand, but points where the figure looks (its facing plus the
+  // wandering aim), TORCH_DOWN below level, so the beam lands on the ground a few metres ahead and its far
+  // end stays out of sight, whatever pose the animation holds the hand in.
+  const TORCH_DOWN = 0.62;   // radians (~35°): a 3 m beam from hand height meets the ground before its end
+  const _tq = new THREE.Quaternion(), _tq2 = new THREE.Quaternion(), _te = new THREE.Euler(0, 0, 0, 'YXZ');
+  function aimTorch(fig, aim) {
+    const torch = fig.userData.torch;
+    if (!torch?.parent) return;
+    _te.set(TORCH_DOWN - aim.pitch, fig.rotation.y + aim.yaw, 0);   // +x pitches +z (the beam) down
+    _tq.setFromEuler(_te);
+    torch.parent.updateWorldMatrix(true, false);
+    torch.parent.getWorldQuaternion(_tq2);
+    torch.quaternion.copy(_tq2.invert().multiply(_tq));
+  }
+
+  // Carrying an objective item (the heirloom, the candle, the cosor...): a gold
+  // badge with its icon bobs over their name tag, so everyone can see who has it.
+  function makeBadge(carry) {
+    const icons = carry.slice(0, 3).map((c) => itemIcon(c.item));
+    const dim = carry.every((c) => c.lit === false);   // only a candle gone out
+    const c = document.createElement('canvas');
+    const R = 44, W = 24 + icons.length * 2 * R - (icons.length - 1) * 14, H = 2 * R + 24;
+    c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    icons.forEach((icon, n) => {
+      const cx = 12 + R + n * (2 * R - 14), cy = H / 2;
+      x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2);
+      x.fillStyle = 'rgba(20, 16, 8, 0.92)'; x.fill();
+      x.lineWidth = 7; x.strokeStyle = dim ? '#8a8f98' : '#f3d27a'; x.stroke();
+      x.font = `${R * 1.15}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = '#f3d27a';
+      x.fillText(icon, cx, cy + 3);
+    });
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, fog: false }));
+    sp.center.set(0.5, 0);
+    sp.renderOrder = 26;
+    sp.raycast = () => {};
+    sp.userData.aspect = W / H;
+    return sp;
+  }
+  function placeBadge(f, carry, tag, size, t, k) {
+    const key = carry.map((c) => `${c.item}${c.lit === false ? '-out' : ''}`).join(',');
+    if (key !== f.badgeKey) {
+      if (f.badge) { group.remove(f.badge); f.badge.material.map.dispose(); f.badge.material.dispose(); f.badge = null; }
+      if (key) { f.badge = makeBadge(carry); group.add(f.badge); }
+      f.badgeKey = key;
+    }
+    if (!f.badge) return;
+    const h = size * 0.85;
+    f.badge.visible = tag.visible;
+    f.badge.scale.set(h * f.badge.userData.aspect, h, 1);
+    f.badge.position.set(tag.position.x, tag.position.y + size * 0.8 + h * 0.08 * Math.sin(t * 2.4 + k), tag.position.z);
+    f.badge.material.opacity = Math.max(0.75, tag.material.opacity);
+  }
+
+  // Choice arrows (up to 4): a plate on the option cell and an arrow.
+  const optMat = new THREE.MeshBasicMaterial({ color: '#58e0a0', transparent: true, opacity: 0.55, depthWrite: false });
+  const arrowMat = new THREE.MeshBasicMaterial({ color: '#c8ffe4' });
+  const arrowShape = new THREE.Shape();
+  arrowShape.moveTo(0, 0.28); arrowShape.lineTo(0.2, 0.02); arrowShape.lineTo(0.08, 0.02); arrowShape.lineTo(0.08, -0.22);
+  arrowShape.lineTo(-0.08, -0.22); arrowShape.lineTo(-0.08, 0.02); arrowShape.lineTo(-0.2, 0.02); arrowShape.closePath();
+  const optionMeshes = DIRS.map(() => {
+    const g = new THREE.Group();
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2), optMat);
+    const arrow = new THREE.Mesh(new THREE.ShapeGeometry(arrowShape).rotateX(-Math.PI / 2), arrowMat);
+    arrow.position.y = 0.01;
+    plate.renderOrder = arrow.renderOrder = 7;
+    plate.raycast = arrow.raycast = () => {};
+    g.add(plate, arrow);
+    g.visible = false;
+    scene.add(g);
+    return { g, arrow };
+  });
+  for (const mat of [optMat, arrowMat]) terrainify(mat, { bridge: true });
+
+  // --- monsters (looks) ---------------------------------------------------------
+  // Each monster definition names a `look`; build its figure here. New
+  // monsters add a look (or reuse one). Figures face +z, base at y = 0.
+  const monsterMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  terrainify(monsterMat, { bridge: true });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: '#ff5a3a', fog: false });
+  terrainify(eyeMat, { bridge: true });
+  const glowTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr;
+    x.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  const eyeGlowMat = new THREE.SpriteMaterial({
+    map: glowTex, color: '#ff3a1a', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const groundGlowMat = new THREE.MeshBasicMaterial({
+    map: glowTex, color: '#8a0a10', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  terrainify(groundGlowMat, { bridge: true });
+  const monsterLooks = {
+    // A gaunt, stooped shape about 2.4 m tall with long arms and ember eyes.
+    shade() {
+      const parts = [];
+      const add = (geo, hex) => {
+        geo = geo.index ? geo.toNonIndexed() : geo;
+        geo.deleteAttribute('uv');
+        const c = new THREE.Color(hex);
+        const col = new Float32Array(geo.attributes.position.count * 3);
+        for (let i = 0; i < col.length; i += 3) col.set([c.r, c.g, c.b], i);
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        parts.push(geo);
+      };
+      const cloak = '#16141a', skin = '#3a3438';
+      add(new THREE.ConeGeometry(m(0.55), m(1.9), 9, 1, true).translate(0, m(0.95), 0), cloak);      // ragged robe
+      add(new THREE.CylinderGeometry(m(0.22), m(0.34), m(0.7), 9).translate(0, m(1.95), m(0.08)), cloak); // stooped chest
+      add(new THREE.SphereGeometry(m(0.2), 10, 8).scale(0.9, 1.15, 1).translate(0, m(2.35), m(0.22)), skin); // head, thrust forward
+      for (const s of [-1, 1]) {
+        add(new THREE.CylinderGeometry(m(0.05), m(0.04), m(1.3), 6).rotateX(-0.35).translate(s * m(0.34), m(1.55), m(0.28)), skin); // long arm
+        add(new THREE.BoxGeometry(m(0.16), m(0.04), m(0.28)).translate(s * m(0.36), m(0.95), m(0.5)), skin);                     // claw
+      }
+      const root = new THREE.Group();
+      const body = new THREE.Group();
+      root.add(body);
+      const mesh = new THREE.Mesh(mergeGeometries(parts), monsterMat);
+      mesh.castShadow = true;
+      mesh.raycast = () => {};
+      body.add(mesh);
+      for (const s of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(m(0.05), 8, 6), eyeMat);
+        eye.position.set(s * m(0.08), m(2.38), m(0.39));
+        eye.raycast = () => {};
+        body.add(eye);
+        // A soft ember halo round each eye, visible from any side and far off.
+        const halo = new THREE.Sprite(eyeGlowMat);
+        halo.position.copy(eye.position);
+        halo.scale.setScalar(m(0.55));
+        halo.renderOrder = 8;
+        halo.raycast = () => {};
+        body.add(halo);
+      }
+      // A faint blood-red stain of light on the ground where it stands.
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(m(2.4), 24).rotateX(-Math.PI / 2), groundGlowMat);
+      pool.position.y = m(0.06);
+      pool.renderOrder = 3;
+      pool.raycast = () => {};
+      root.add(pool);
+      root.userData = { body };
+      return root;
+    },
+  };
+
+  const MONSTER_LOOK = (kind) => monsterDef(kind)?.look ?? 'shade';
+  // Card monsters have their own figures (src/monsterModels.js); anything
+  // else uses a look from monsterLooks. Each stands on a faint red glow.
+  const models = createMonsterModels(terrainify);
+  // An animated model from Blender for this monster (loaded already), or null. Hellhounds come as a
+  // pack, one hound per action die; the Shadow People have no body on the board (their models rise
+  // only to strike: startGrab).
+  function animatedMonster(kind) {
+    const card = MONSTER_BY_ID[kind];
+    if (card?.body === 'none') return null;
+    const ch = kind === 'hellhounds' ? characters.makePack(kind, card?.badge ?? 4) : characters.make(kind);
+    if (!ch) return null;
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(m(2.4), 24).rotateX(-Math.PI / 2), groundGlowMat);
+    pool.position.y = m(0.06);
+    pool.renderOrder = 3;
+    pool.raycast = () => {};
+    ch.root.add(pool);
+    return ch.root;
+  }
+  function monsterFigure(kind) {
+    const card = MONSTER_BY_ID[kind];
+    const animated = animatedMonster(kind);
+    if (animated) return animated;
+    const fig = card ? models.buildMonster(kind, { count: card.badge }) : null;
+    if (!fig) return (monsterLooks[MONSTER_LOOK(kind)] ?? monsterLooks.shade)();
+    if (card.body === 'none') return fig; // nothing stands on the board
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(m(2.4), 24).rotateX(-Math.PI / 2), groundGlowMat);
+    pool.position.y = m(0.06);
+    pool.renderOrder = 3;
+    pool.raycast = () => {};
+    fig.add(pool);
+    return fig;
+  }
+
+  // --- placing figures -----------------------------------------------------------
+  // Where player k stands in cell i (its own quarter of the cell).
+  function standAt(k, i) {
+    const { x, y } = grid.coords(i);
+    const p = cellToWorld(x, y);
+    return new THREE.Vector3(p.x + SLOTS[k][0], cellTop(i), p.z + SLOTS[k][1]);
+  }
+  function centreOf(i) {
+    const { x, y } = grid.coords(i);
+    const p = cellToWorld(x, y);
+    return new THREE.Vector3(p.x, cellTop(i), p.z);
+  }
+  // A step through a door (or a wall's opening): the middle of the edge between the two cells, where the path
+  // must pass; null for open ground or a diagonal step (no single edge).
+  function doorwayOf(from, to) {
+    const a = grid.coords(from), b = grid.coords(to);
+    const dx = b.x - a.x, dy = b.y - a.y;
+    if (Math.abs(dx) + Math.abs(dy) !== 1) return null;
+    const k = dx ? edgeKey('v', dx > 0 ? a.x + 1 : a.x, a.y) : edgeKey('h', a.x, dy > 0 ? a.y + 1 : a.y);
+    if (!grid.edgeAt(k)) return null;
+    return centreOf(from).lerp(centreOf(to), 0.5);
+  }
+  // A smooth curve from p0 to p1 that passes through the doorway d at its midpoint (a quadratic Bézier whose
+  // control point is set so the curve meets d at t = 0.5), and its direction at t.
+  const _c = new THREE.Vector3();
+  const doorControl = (p0, d, p1) => _c.copy(d).multiplyScalar(2).addScaledVector(p0, -0.5).addScaledVector(p1, -0.5);
+  function throughDoor(p0, d, p1, t) {
+    const c = doorControl(p0, d, p1), u = 1 - t;
+    return new THREE.Vector3().addScaledVector(p0, u * u).addScaledVector(c, 2 * u * t).addScaledVector(p1, t * t);
+  }
+  function throughDoorHeading(p0, d, p1, t) {
+    const c = doorControl(p0, d, p1);
+    return new THREE.Vector3().subVectors(c, p0).multiplyScalar(2 * (1 - t)).addScaledVector(new THREE.Vector3().subVectors(p1, c), 2 * t);
+  }
+  const running = (a) => !!(a && (a.anim || a.queue.length));
+  const inBoard = (i) => i >= 0 && i < grid.cells.length;
+  function placeAll(force = false) {
+    const s = g();
+    if (!s) return;
+    s.players.forEach((pl, k) => {
+      const a = (view.actors[k] ??= { at: null, face: 0, vis: pl.pos, queue: [], anim: null });
+      if (!inBoard(pl.pos) || (!force && running(a))) return;
+      if (force) { a.queue = []; a.anim = null; }
+      a.at = standAt(k, pl.pos);
+      a.vis = pl.pos;
+    });
+    view.actors.length = s.players.length;
+    syncMonsters(force);
+  }
+  // A Lesser Rakshasa in disguise (game/rakshasa.js): its own figure hidden, a copy of the investigator it wears
+  // (their figure and name tag) standing in its place until the disguise falls.
+  function dropDecoy(mv) {
+    if (!mv.decoy) return;
+    group.remove(mv.decoy.fig, mv.decoy.tag);
+    mv.decoy = null;
+  }
+  function tickDisguises(s) {
+    for (const mo of s.monsters ?? []) {
+      const mv = view.monsters.get(mo.id);
+      if (!mv) continue;
+      const seat = mo.disguise;
+      if (seat === null || seat === undefined || !s.players[seat] || !mv.at) {
+        if (mv.decoy) { dropDecoy(mv); mv.fig.visible = true; }
+        continue;
+      }
+      if (!mv.decoy || mv.decoy.seat !== seat) {
+        dropDecoy(mv);
+        mv.decoy = { seat, fig: makeFigure(PLAYERS[seat]), tag: makeTag(PLAYERS[seat], s.players[seat].name) };
+        group.add(mv.decoy.fig, mv.decoy.tag);
+      }
+      mv.fig.visible = false;
+      mv.decoy.fig.position.copy(mv.fig.position);
+      mv.decoy.fig.rotation.y = mv.fig.rotation.y;
+      const d = camera.position.distanceTo(mv.fig.position);
+      const size = Math.max(0.14, d * 0.035);
+      mv.decoy.tag.position.set(mv.fig.position.x, mv.fig.position.y + m(2.1), mv.fig.position.z);
+      mv.decoy.tag.scale.set(size * 0.75 * (mv.decoy.tag.userData.aspect ?? 4 / 3), size * 0.75, 1);
+    }
+  }
+  // Monster figures follow state.monsters (created / removed as needed).
+  const fallen = [];   // defeated monsters' animated models, playing Death before they go
+  function syncMonsters(force = false) {
+    const s = g();
+    const ids = new Set((s?.monsters ?? []).map((mo) => mo.id));
+    for (const [id, mv] of view.monsters) {
+      if (ids.has(id)) continue;
+      // Gone (defeated): an animated model with a Death clip plays it out first, then goes.
+      const ch = mv.fig.userData.character;
+      if (ch?.has('Death') && !force) { ch.die(); fallen.push({ fig: mv.fig, ch, t: 0 }); } else group.remove(mv.fig);
+      if (mv.hp) group.remove(mv.hp.g);
+      for (const o of mv.props ?? []) group.remove(o);
+      dropDecoy(mv);
+      view.monsters.delete(id);
+    }
+    for (const mo of s?.monsters ?? []) {
+      let mv = view.monsters.get(mo.id);
+      if (!mv) {
+        mv = { fig: monsterFigure(mo.kind), at: null, face: 0, vis: mo.pos, queue: [], anim: null, lunge: 0, lungeDir: 0, born: mo.pos, props: [] };
+        group.add(mv.fig);
+        view.monsters.set(mo.id, mv);
+        force = true;
+        if (!mv.fig.userData.character) adoptModel(mo.id, mo.kind);
+        else arrive(mv, mo.kind);
+      }
+      if (inBoard(mo.pos) && (force || !running(mv))) { mv.at = centreOf(mo.pos); mv.vis = mo.pos; if (force) { mv.queue = []; mv.anim = null; } }
+      mv.fig.userData.setGrown?.(mo.grown ?? 0);   // the Shambler swells every 5 turns
+    }
+  }
+
+  // The monster's Blender model, fetched now that it's on the board: it takes the code-built figure's place.
+  function adoptModel(id, kind) {
+    // The Shadow People's silhouettes: theirs to strike with, and the Strigoi's shadows reaching from afar.
+    if (kind === 'shadow-people' || kind === 'strigoi') characters.want('shadow-people').catch(() => {});
+    characters.want(kind).then((ok) => {
+      const mv = view.monsters.get(id);
+      if (!ok || !mv || mv.fig.userData.character) return;
+      const fig = animatedMonster(kind);
+      if (!fig) return;
+      fig.position.copy(mv.fig.position);
+      fig.rotation.copy(mv.fig.rotation);
+      fig.visible = mv.fig.visible;
+      group.remove(mv.fig);
+      group.add(fig);
+      mv.fig = fig;
+      arrive(mv, kind);
+    }).catch((err) => console.error(err));
+  }
+  // A model's entrance. The Strigoi climbs out of its coffin, which stays where it lay (when the model is in
+  // before the Strigoi has moved off).
+  function arrive(mv, kind) {
+    if (kind !== 'strigoi' || mv.vis !== mv.born || running(mv) || !inBoard(mv.born)) return;
+    const ch = mv.fig.userData.character;
+    characters.want('prop:coffin').then((ok) => {
+      if (!ok || mv.props.length || !view.monsters.size || ![...view.monsters.values()].includes(mv)) return;
+      const coffin = characters.prop('coffin');
+      if (!coffin) return;
+      // Its head end (+X) to the Strigoi's back (−Z), so it lies in it as it rises.
+      coffin.position.copy(centreOf(mv.born));
+      coffin.rotation.y = mv.face + Math.PI / 2;
+      group.add(coffin);
+      mv.props.push(coffin);
+      if (ch?.has('Coffin_Rise') && mv.vis === mv.born && !running(mv)) ch.play('Coffin_Rise');
+    }).catch((err) => console.error(err));
+  }
+
+  // --- monster health: a ring at its feet, and the damage rising off it ------------------------
+  // The bright arc is the health left (green, then amber, then red as it
+  // falls), the dim red arc what it has lost; a monster nothing can wear down
+  // (∞ health) has none. A hit floats its damage up from the monster.
+  const hpLeftMat = new THREE.MeshBasicMaterial({ color: 0x58e0a0, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
+  const hpLostMat = new THREE.MeshBasicMaterial({ color: 0x6a1010, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide });
+  const hpBackMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide });
+  for (const mat of [hpLeftMat, hpLostMat, hpBackMat]) terrainify(mat, { bridge: true });
+  const R0 = 0.33, R1 = 0.4;
+  const arc = (from, len) => new THREE.RingGeometry(R0, R1, Math.max(3, Math.ceil(48 * len / (Math.PI * 2))), 1, from, len).rotateX(-Math.PI / 2);
+  function healthRing(mv, mo) {
+    if (mo.hp === null || mo.hp === undefined || !mo.maxHp) { if (mv.hp) { group.remove(mv.hp.g); mv.hp = null; } return; }
+    if (!mv.hp) {
+      const g2 = new THREE.Group();
+      const back = new THREE.Mesh(new THREE.RingGeometry(R0 - 0.015, R1 + 0.015, 48).rotateX(-Math.PI / 2), hpBackMat);
+      g2.add(back);
+      for (const o of [back]) { o.raycast = () => {}; o.renderOrder = 4; }
+      group.add(g2);
+      mv.hp = { g: g2, shown: null, left: null, lost: null, mat: hpLeftMat.clone() };
+      terrainify(mv.hp.mat, { bridge: true });
+    }
+    const h = mv.hp;
+    if (h.shown === mo.hp && h.max === mo.maxHp) return;
+    // Damage taken since last shown: float it up.
+    if (h.shown !== null && mo.hp < h.shown) {
+      // A skill's hit already shows its own blob (blocked / through): only the rest floats here.
+      const d = h.shown - mo.hp, skip = Math.min(d, mv.skipPop ?? 0);
+      mv.skipPop = (mv.skipPop ?? 0) - skip;
+      if (d - skip > 0) damagePop(mv, d - skip);
+    }
+    h.shown = mo.hp; h.max = mo.maxHp;
+    for (const k of ['left', 'lost']) if (h[k]) { h.g.remove(h[k]); h[k].geometry.dispose(); h[k] = null; }
+    const f = Math.max(0, Math.min(1, mo.hp / mo.maxHp));
+    const full = Math.PI * 2, start = Math.PI / 2;       // from the top, clockwise as seen from above
+    h.mat.color.set(f > 0.5 ? 0x58e0a0 : f > 0.25 ? 0xf0c040 : 0xff4a3a);
+    if (f > 0) { h.left = new THREE.Mesh(arc(start, full * f), h.mat); h.g.add(h.left); }
+    if (f < 1) { h.lost = new THREE.Mesh(arc(start + full * f, full * (1 - f)), hpLostMat); h.g.add(h.lost); }
+    for (const o of [h.left, h.lost]) if (o) { o.raycast = () => {}; o.renderOrder = 5; o.position.y = 0.002; }
+    // "6/10" in front of the ring.
+    if (!h.label) {
+      h.canvas = document.createElement('canvas');
+      h.canvas.width = 256; h.canvas.height = 96;
+      h.tex = new THREE.CanvasTexture(h.canvas);
+      h.tex.colorSpace = THREE.SRGBColorSpace;
+      h.label = new THREE.Sprite(new THREE.SpriteMaterial({ map: h.tex, transparent: true, depthTest: false, fog: false }));
+      h.label.renderOrder = 30; h.label.raycast = () => {};
+      h.label.scale.set(0.34, 0.13, 1);
+      h.label.position.set(0, 0.06, R1 + 0.08);
+      h.g.add(h.label);
+    }
+    const x = h.canvas.getContext('2d');
+    x.clearRect(0, 0, 256, 96);
+    x.font = '800 60px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineWidth = 10; x.strokeStyle = 'rgba(0,0,0,0.85)'; x.strokeText(`${mo.hp}/${mo.maxHp}`, 128, 50);
+    x.fillStyle = `#${h.mat.color.getHexString()}`; x.fillText(`${mo.hp}/${mo.maxHp}`, 128, 50);
+    h.tex.needsUpdate = true;
+  }
+  const pops = [];
+  function damagePop(mv, amount) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    const x = c.getContext('2d');
+    x.font = '800 84px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineWidth = 12; x.strokeStyle = 'rgba(0,0,0,0.85)'; x.strokeText(`−${amount}`, 128, 66);
+    x.fillStyle = '#ff6a5a'; x.fillText(`−${amount}`, 128, 66);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, fog: false }));
+    sp.renderOrder = 31; sp.raycast = () => {};
+    sp.scale.set(0.6, 0.3, 1);
+    group.add(sp);
+    pops.push({ sp, mv, age: 0 });
+  }
+  function tickHealth(s, dt) {
+    for (const mo of s.monsters ?? []) {
+      const mv = view.monsters.get(mo.id);
+      if (!mv) continue;
+      healthRing(mv, mo);
+      if (mv.hp) { mv.hp.g.visible = !!mv.at && mv.fig.visible; if (mv.at) mv.hp.g.position.set(mv.at.x, mv.fig.position.y + 0.012, mv.at.z); }
+    }
+    for (let k = pops.length - 1; k >= 0; k--) {
+      const p = pops[k];
+      p.age += dt;
+      const at = p.mv.at ?? p.sp.position;
+      p.sp.position.set(at.x, at.y + 0.9 + p.age * 0.45, at.z);
+      p.sp.material.opacity = Math.max(0, 1 - Math.max(0, p.age - 0.9) / 0.8);
+      if (p.age > 1.7) { group.remove(p.sp); p.sp.material.map.dispose(); p.sp.material.dispose(); pops.splice(k, 1); }
+    }
+  }
+
+  // --- swarms in flight (Adze): a cloud where each one is, drifting on --------------------------
+  const swarmClouds = new Map();   // swarm id -> cloud
+  // Flight lines, victim colours and badges (play/swarmGuide.js).
+  const swarmGuide = createSwarmGuide({ group, centreOf, board, getState: () => g() });
+  // The monster's declared route and where it strikes (play/monsterRoute.js; the "Monster's route" setting).
+  const monsterRoute = createMonsterRoute({ group, centreOf, board, getState: () => g(),
+    isShown: (id) => !!view.monsters.get(id)?.fig.visible, enabled: () => cfg.monsterRoute !== false });
+  if (typeof window !== 'undefined') window.addEventListener('watch-settings', () => monsterRoute.sync());
+  const syncAt = new Map();        // where a re-coloured cloud picks up from
+  function syncSwarms() {
+    const live = new Map((g()?.swarms ?? []).map((sw) => [sw.id, sw]));
+    for (const [id, c] of swarmClouds) if (!live.has(id)) { group.remove(c); swarmClouds.delete(id); }
+    for (const [id, sw] of live) {
+      if (!inBoard(sw.pos)) continue;
+      let c = swarmClouds.get(id);
+      // In its victim's colour; orange once alight (a new cloud where the old one was).
+      const tint = swarmGuide.swarmColour(sw);
+      if (c && (!!c.userData.burning !== !!sw.burning || c.userData.tint !== tint)) { group.remove(c); swarmClouds.delete(id); syncAt.set(id, c.position.clone()); c = null; }
+      if (!c) {
+        c = models.makeSwarm({ burning: !!sw.burning, tint });
+        c.userData.burning = !!sw.burning;
+        c.userData.tint = tint;
+        c.userData.goal = centreOf(sw.pos);
+        c.position.copy(syncAt.get(id) ?? c.userData.goal);
+        syncAt.delete(id);
+        group.add(c); swarmClouds.set(id, c);
+      }
+      c.userData.goal = centreOf(sw.pos);
+      // Singed by Fire but not alight: part of the cloud glows orange.
+      c.userData.setSinge?.(sw.burning ? 0 : 1 - (sw.hp ?? sw.maxHp ?? 1) / (sw.maxHp ?? SWARM_HP));
+    }
+    swarmGuide.sync();
+    monsterRoute.sync();
+  }
+  function tickSwarms(t, dt) {
+    swarmGuide.tick(t);
+    monsterRoute.tick(t);
+    for (const [, c] of swarmClouds) {
+      c.position.lerp(c.userData.goal, Math.min(1, dt * 1.5));
+      c.userData.tick(t);
+    }
+  }
+
+  // --- townspeople (the Adze's victims) ------------------------------------------------------
+  view.npcs = new Map();
+  function syncNpcs(reset = false) {
+    if (reset) { for (const [, n] of view.npcs) group.remove(n.fig); view.npcs.clear(); }
+    for (const v of g()?.npcs ?? []) {
+      let n = view.npcs.get(v.id);
+      if (!n) {
+        n = { fig: models.makeCivilian(v.name) };
+        group.add(n.fig);
+        view.npcs.set(v.id, n);
+      }
+      const p = centreOf(v.cell);
+      n.fig.position.set(p.x - 0.18, p.y, p.z + 0.18);
+      n.fig.userData.setDead(!v.alive);
+    }
+  }
+  // --- survivors from the Event cards (game/rescue.js): in tow at their escort's heels; left behind where found;
+  // gone from the board once safe at the van.
+  view.rescues = new Map();
+  function tickRescues(t, s, dt) {
+    const list = s.rescues ?? [];
+    const gone = (r) => r.status === 'safe' || r.status === 'gone';
+    for (const [id, n] of view.rescues) if (!list.some((r) => r.id === id && !gone(r))) { group.remove(n.fig); view.rescues.delete(id); }
+    tickSafePlaces(s);
+    const tow = new Map();
+    for (const r of list) {
+      if (gone(r)) continue;
+      let n = view.rescues.get(r.id);
+      if (!n) {
+        n = { fig: models.makeCivilian(r.short ?? r.name) };
+        group.add(n.fig);
+        view.rescues.set(r.id, n);
+        const p = r.status === 'following' && view.actors[r.seat]?.at ? view.actors[r.seat].at : centreOf(r.cell);
+        n.fig.position.set(p.x, p.y, p.z);
+      }
+      let goal;
+      if (r.status === 'following' && view.actors[r.seat]?.at) {
+        const k = tow.get(r.seat) ?? 0; tow.set(r.seat, k + 1);
+        const a = view.actors[r.seat].at;
+        goal = { x: a.x + 0.22 - 0.16 * k, y: a.y, z: a.z + 0.22 };
+      } else { const p = centreOf(r.cell); goal = { x: p.x + 0.2, y: p.y, z: p.z - 0.2 }; }
+      const f = Math.min(1, dt * 6);
+      n.fig.position.set(n.fig.position.x + (goal.x - n.fig.position.x) * f, goal.y, n.fig.position.z + (goal.z - n.fig.position.z) * f);
+      n.fig.userData.setDead(r.status === 'dead');
+      n.fig.userData.tick(t);
+    }
+  }
+  // Safe places for survivors (rescue.js): a Police Cruiser (blue and white) and a Safe House (a green ring at its door).
+  view.safeMarks = new Map();
+  const cruiserMat = new THREE.MeshStandardMaterial({ color: 0x2a4a8a, roughness: 0.5 });
+  const cruiserTop = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.5 });
+  const houseMat = new THREE.MeshBasicMaterial({ color: 0x58e0a0, transparent: true, opacity: 0.85 });
+  function tickSafePlaces(s) {
+    const want = new Map();
+    for (const p of s.safePoints ?? []) want.set(`car:${p.cell}`, { cell: p.cell, car: true });
+    for (const h of s.safeHouses ?? []) if (!h.fallen) want.set(`house:${h.anchor}`, { cell: h.anchor });
+    for (const [k, m] of view.safeMarks) if (!want.has(k)) { group.remove(m); view.safeMarks.delete(k); }
+    for (const [k, w] of want) {
+      if (view.safeMarks.has(k)) continue;
+      const p = centreOf(w.cell);
+      let m;
+      if (w.car) {
+        m = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.26), cruiserMat);
+        body.position.y = 0.1;
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.22), cruiserTop);
+        cab.position.y = 0.22;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.18), new THREE.MeshBasicMaterial({ color: 0xff3040 }));
+        bar.position.y = 0.29;
+        m.add(body, cab, bar);
+      } else {
+        m = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 32).rotateX(-Math.PI / 2).translate(0, 0.016, 0), houseMat);
+        m.renderOrder = 6;
+      }
+      m.raycast = () => {};
+      m.position.set(p.x, p.y, p.z);
+      group.add(m);
+      view.safeMarks.set(k, m);
+    }
+  }
+  // Red rings under victims targeted this round.
+  const victimRings = [0, 1, 2].map(() => {
+    const r = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 28).rotateX(-Math.PI / 2).translate(0, 0.014, 0), dangerMat);
+    r.raycast = () => {};
+    r.renderOrder = 6;
+    r.visible = false;
+    group.add(r);
+    return r;
+  });
+  function tickNpcs(t, s) {
+    const targeted = new Set((s.monsters ?? []).flatMap((mo) => (mo.intents ?? []).flatMap((i) => i.ops.filter((o) => o.target !== undefined).map((o) => o.target))));
+    const living = (s.npcs ?? []).filter((v) => v.alive);
+    let k = 0;
+    for (const v of s.npcs ?? []) {
+      const n = view.npcs.get(v.id);
+      if (!n) continue;
+      n.fig.userData.tick(t);
+      // A dead victim's target falls to the next living one.
+      const aimed = v.alive && (targeted.has(v.target) || (living.length && [...targeted].some((tg) => !living.some((x) => x.target === tg)) && v === living[0]));
+      if (aimed && k < victimRings.length) { victimRings[k].position.copy(n.fig.position); victimRings[k++].visible = true; }
+    }
+    for (; k < victimRings.length; k++) victimRings[k].visible = false;
+  }
+
+  // --- strikes that aren't a lunge: swarms and shadow grabs ---------------------------------
+  const SWARM_STEP = 0.16; // seconds per cell for an Adze swarm
+  function runStrike(strike) {
+    if (strike.done) return;
+    strike.done = true;
+    for (const f of strike.fx ?? []) { try { f(); } catch (err) { console.error(err); } }
+  }
+  const grabs = [];
+  // Shadow People rising round the player: three of the Blender silhouettes striking inward when the model
+  // is in, else the code-built ones.
+  function shadowGrab() {
+    const ring = [0, 1, 2].map((k) => characters.make('shadow-people'));
+    if (ring.some((ch) => !ch)) return models.makeShadowGrab();
+    const fig = new THREE.Group();
+    const clips = ['Umbral_Stab', 'Suffocating_Darkness', 'Umbral_Stab'];
+    ring.forEach((ch, k) => {
+      const a = (k / 3) * Math.PI * 2 + 0.4;
+      ch.root.position.set(m(Math.cos(a) * 1.3), 0, m(Math.sin(a) * 1.3));
+      ch.root.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));   // facing the player in the middle
+      ch.root.scale.setScalar(0.9 + 0.1 * k);
+      fig.add(ch.root);
+      ch.play(clips[k]);
+    });
+    fig.userData.grow = (v) => { for (const ch of ring) ch.root.scale.y = Math.max(0.01, v) * ch.root.scale.x; };
+    fig.userData.tick = (dt) => { for (const ch of ring) ch.update(dt); };
+    return fig;
+  }
+  function startGrab(seat, strike, type) {
+    const a = view.actors[seat];
+    const fig = shadowGrab();
+    fig.position.copy(a?.at ?? centreOf(g().players[seat].pos));
+    fig.userData.grow(0.01);
+    group.add(fig);
+    grabs.push({ fig, t: 0, strike });
+    onAttack({ seat, cell: g().players[seat].pos, attack: type });
+  }
+  function tickGrabs(dt) {
+    for (let k = grabs.length - 1; k >= 0; k--) {
+      const gb = grabs[k];
+      gb.t += dt;
+      gb.fig.userData.tick?.(dt);
+      gb.fig.userData.grow(gb.t < 0.5 ? gb.t / 0.5 : gb.t > 1.5 ? Math.max(0, 1 - (gb.t - 1.5) / 0.5) : 1);
+      if (gb.t > 0.6) runStrike(gb.strike);
+      if (gb.t > 2) { group.remove(gb.fig); grabs.splice(k, 1); }
+    }
+  }
+  // Shadow People: the darkness around each player standing in an unlit cell
+  // ripples and reaches unnaturally.
+  const darkTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    let seed = 7;
+    PAINT.shadow(c.getContext('2d'), () => ((seed = (seed * 16807) % 2147483647) / 2147483647));
+    return new THREE.CanvasTexture(c);
+  })();
+  const darkness = [0, 1, 2, 3].map(() => {
+    const mat = new THREE.MeshBasicMaterial({ map: darkTex, transparent: true, depthWrite: false, opacity: 0.7 });
+    terrainify(mat, { bridge: true });
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat);
+    o.position.y = 0.02;
+    o.renderOrder = 2;
+    o.raycast = () => {};
+    o.visible = false;
+    group.add(o);
+    return o;
+  });
+  function tickDarkness(t, s) {
+    const on = (s.monsters ?? []).some((mo) => MONSTER_BY_ID[mo.kind]?.body === 'none');
+    darkness.forEach((o, k) => {
+      const pl = s.players[k], a = view.actors[k];
+      o.visible = on && !!pl && !pl.dead && !!a?.at && (board.light[pl.pos] ?? 0) < (s.config?.litThreshold ?? 0.5);
+      if (!o.visible) return;
+      o.position.set(a.at.x, a.at.y + 0.004, a.at.z);
+      o.rotation.y = 0.4 * Math.sin(t * 0.7 + k) + t * 0.15;
+      const w = 0.75 + 0.12 * Math.sin(t * 1.9 + k * 2) + 0.06 * Math.sin(t * 4.3 + k);
+      o.scale.set(w, 1, 0.75 + 0.12 * Math.cos(t * 1.6 + k));
+      o.material.opacity = 0.55 + 0.25 * Math.sin(t * 2.6 + k * 1.3);
+    });
+  }
+
+  // --- evidence on the board ----------------------------------------------------------
+  const discoveries = createDiscoveries(group, { cellToWorld, cellTop, terrainify });
+  discoveries.setGrid(grid);
+  // Hazards and traps from Event cards: a token on the cell.
+  const HAZARD_ICONS = {
+    sinkhole: '🕳', 'flooded-out': '🌊', 'flickering-lights': '💡', 'overgrown-brambles': '🌿', 'consecrated-ash': '✝',
+    'coil-of-razor-wire': '➰', 'rusty-bear-trap': '⚙', 'deadfall-trap': '🪵', bonfire: '🔥', 'summoning-circle': '⛧',
+    flood: '🌊', 'live-wire': '⚡', 'tripwire-alarm': '🔔', 'spring-snare': '🪢',
+  };
+  const hazardTokens = new Map(); // cell:id -> mesh
+  const hazardTex = {};
+  function hazardTexture(id, trap) {
+    const key = `${id}${trap}`;
+    if (hazardTex[key]) return hazardTex[key];
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const x = c.getContext('2d');
+    x.fillStyle = trap ? '#3a2f22' : '#3a1414';
+    x.beginPath(); x.arc(64, 64, 60, 0, Math.PI * 2); x.fill();
+    x.lineWidth = 8; x.strokeStyle = trap ? '#c8a060' : '#e05040'; x.stroke();
+    x.font = '64px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(HAZARD_ICONS[id] ?? '!', 64, 70);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return (hazardTex[key] = t);
+  }
+  function syncHazards() {
+    const want = new Map((g()?.hazards ?? []).filter((h) => !h.used).map((h) => [`${h.cell}:${h.id}`, h]));
+    for (const [k, mesh] of hazardTokens) if (!want.has(k)) { group.remove(mesh); hazardTokens.delete(k); }
+    for (const [k, h] of want) {
+      if (hazardTokens.has(k) || !inBoard(h.cell)) continue;
+      const mat = new THREE.MeshBasicMaterial({ map: hazardTexture(h.id, h.by === 'player'), transparent: true, depthWrite: false });
+      terrainify(mat, { bridge: true });
+      const mesh = new THREE.Mesh(new THREE.CircleGeometry(0.28, 32).rotateX(-Math.PI / 2), mat);
+      const at = centreOf(h.cell);
+      mesh.position.set(at.x + 0.22, at.y + 0.02, at.z + 0.22);
+      mesh.renderOrder = 3;
+      group.add(mesh);
+      hazardTokens.set(k, mesh);
+    }
+  }
+
+  // Things dropped on the ground (the Cosor after Unholy Burn): the item lying
+  // there in a soft gold glow until someone picks it up.
+  const droppedTokens = new Map(); // item:cell -> group
+  function syncDropped() {
+    const want = new Map((g()?.objective?.dropped ?? []).map((d) => [`${d.item}:${d.cell}`, d]));
+    for (const [k, obj] of droppedTokens) if (!want.has(k)) { group.remove(obj); droppedTokens.delete(k); }
+    for (const [k, d] of want) {
+      if (droppedTokens.has(k) || !inBoard(d.cell)) continue;
+      const obj = new THREE.Group();
+      const glowMat = new THREE.MeshBasicMaterial({ color: d.blessed ? 0xffe08a : 0xd8c8a0, transparent: true, opacity: 0.55, depthWrite: false });
+      terrainify(glowMat, { bridge: true });
+      const glow = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.17, 28).rotateX(-Math.PI / 2), glowMat);
+      glow.renderOrder = 3;
+      // The item itself, small, lying on the ground.
+      const mat = (color) => { const m = new THREE.MeshLambertMaterial({ color }); terrainify(m, { bridge: true }); return m; };
+      const lay = (geo, color, x = 0, y = 0.014, z = 0) => { const m = new THREE.Mesh(geo, mat(color)); m.position.set(x, y, z); m.raycast = () => {}; return m; };
+      const item = new THREE.Group();
+      if (d.item === 'heirloom' || d.item === 'ring') {
+        // A gold ring (the Banshee's signet, the White Lady's wedding ring).
+        item.add(lay(new THREE.TorusGeometry(0.045, 0.012, 6, 16).rotateX(Math.PI / 2), d.item === 'ring' ? 0xb8a070 : 0xd8b040));
+      } else if (d.item === 'candle') {
+        item.add(lay(new THREE.CylinderGeometry(0.022, 0.022, 0.09, 10), 0xeee6d0, 0, 0.045));
+        if (d.lit !== false) item.add(new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffb040 })).translateY(0.105));
+      } else if (d.item === 'holy-water') {
+        item.add(lay(new THREE.CylinderGeometry(0.025, 0.03, 0.07, 10), 0x6fa8e0, 0, 0.035), lay(new THREE.CylinderGeometry(0.01, 0.01, 0.025, 8), 0x5a3a24, 0, 0.082));
+      } else if (d.item === 'gown') {
+        item.add(lay(new THREE.BoxGeometry(0.15, 0.025, 0.11), 0xd8d2c4, 0, 0.0125));
+      } else if (d.item === 'finger-bone') {
+        item.add(lay(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 6).rotateZ(Math.PI / 2), 0xe0d8c0, 0, 0.01), lay(new THREE.SphereGeometry(0.013, 6, 5), 0xe0d8c0, 0.037, 0.012), lay(new THREE.SphereGeometry(0.013, 6, 5), 0xe0d8c0, -0.037, 0.012));
+      } else if (d.item === 'cosor') {
+        item.add(lay(new THREE.BoxGeometry(0.14, 0.008, 0.03), 0xc8ccd0, 0.05, 0.012), lay(new THREE.BoxGeometry(0.07, 0.016, 0.026), 0x5a3a24, -0.055, 0.014));
+      } else {
+        item.add(lay(new THREE.BoxGeometry(0.08, 0.05, 0.06), 0x8a7a5a, 0, 0.025));   // anything else: a small parcel
+      }
+      item.rotation.y = 0.6;
+      obj.add(glow, item);
+      glow.raycast = () => {};
+      const at = centreOf(d.cell);
+      obj.position.set(at.x - 0.2, at.y + 0.01, at.z - 0.2);
+      obj.userData.glow = glowMat;
+      group.add(obj);
+      droppedTokens.set(k, obj);
+    }
+  }
+
+  // Holding the monster back, on the board: a ring of salt on each Salt
+  // Circle, and the boombox (with its sound) on a Distract space. They go when
+  // the effect does (after the monster's turn).
+  const wardTokens = new Map(); // kind:cell -> mesh
+  const wardTex = {};
+  function wardTexture(kind) {
+    if (wardTex[kind]) return wardTex[kind];
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const x = c.getContext('2d');
+    let seed = 7;
+    const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    if (kind === 'salt') {
+      // Coarse white grains poured in a ring.
+      for (let k = 0; k < 2600; k++) {
+        const a = r() * Math.PI * 2, rad = 96 + (r() - 0.5) * 22 * (1 + r());
+        x.fillStyle = `rgba(${235 + r() * 20},${235 + r() * 20},${230 + r() * 20},${0.55 + r() * 0.45})`;
+        x.fillRect(128 + Math.cos(a) * rad, 128 + Math.sin(a) * rad, 1.5 + r() * 2.5, 1.5 + r() * 2.5);
+      }
+    } else {
+      // Sound rings round a little boombox.
+      x.strokeStyle = 'rgba(255,214,120,0.8)';
+      for (let k = 1; k <= 3; k++) { x.lineWidth = 7 - k * 1.5; x.beginPath(); x.arc(128, 128, 40 + k * 26, -0.9, 0.9); x.stroke(); x.beginPath(); x.arc(128, 128, 40 + k * 26, Math.PI - 0.9, Math.PI + 0.9); x.stroke(); }
+      x.fillStyle = '#26282c'; x.fillRect(80, 100, 96, 56);
+      x.fillStyle = '#c9a23a'; x.fillRect(80, 94, 96, 8);
+      x.fillStyle = '#9a9ea4';
+      for (const cx of [104, 152]) { x.beginPath(); x.arc(cx, 128, 18, 0, Math.PI * 2); x.fill(); }
+      x.fillStyle = '#26282c';
+      for (const cx of [104, 152]) { x.beginPath(); x.arc(cx, 128, 7, 0, Math.PI * 2); x.fill(); }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return (wardTex[kind] = t);
+  }
+  function syncWards() {
+    const s = g();
+    const want = new Map();
+    for (const c of s?.saltCircles ?? []) if (c.round <= s.round && (c.until ?? c.round) >= s.round) want.set(`salt:${c.cell}`, { kind: 'salt', cell: c.cell });
+    for (const mo of s?.monsters ?? []) if (mo.lure?.round === s.round) want.set(`lure:${mo.lure.cell}`, { kind: 'lure', cell: mo.lure.cell });
+    for (const [k, mesh] of wardTokens) if (!want.has(k)) { group.remove(mesh); wardTokens.delete(k); }
+    for (const [k, w] of want) {
+      if (wardTokens.has(k) || !inBoard(w.cell)) continue;
+      const mat = new THREE.MeshBasicMaterial({ map: wardTexture(w.kind), transparent: true, depthWrite: false });
+      terrainify(mat, { bridge: true });
+      const size = w.kind === 'salt' ? 0.98 : 0.7;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), mat);
+      const at = centreOf(w.cell);
+      mesh.position.set(at.x, at.y + 0.025, at.z);
+      mesh.renderOrder = 3;
+      group.add(mesh);
+      wardTokens.set(k, mesh);
+    }
+  }
+
+  // Picking a space on the board (Distract): the spaces that can be chosen,
+  // lit amber.
+  const pickMat = new THREE.MeshBasicMaterial({ color: '#ffc04a', transparent: true, opacity: 0.32, depthWrite: false });
+  terrainify(pickMat, { bridge: true });
+  let pickMesh = null;
+  function showPick(cells) {
+    if (pickMesh) { group.remove(pickMesh); pickMesh.dispose(); pickMesh = null; }
+    if (!cells?.length) return;
+    pickMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.86, 0.86).rotateX(-Math.PI / 2), pickMat, cells.length);
+    const m4 = new THREE.Matrix4();
+    cells.forEach((cell, n) => { const at = centreOf(cell); m4.makeTranslation(at.x, at.y + 0.03, at.z); pickMesh.setMatrixAt(n, m4); });
+    pickMesh.renderOrder = 4;
+    pickMesh.raycast = () => {};
+    group.add(pickMesh);
+  }
+
+  // A bot's destination (play/bots.js): the space it's walking to, outlined in
+  // its colour and gently pulsing, until its pawn gets there.
+  const botTarget = { obj: null, cell: -1, seat: -1 };
+  function showBotTarget(cell, colour = '#ffffff', seat = -1) {
+    if (botTarget.obj) { group.remove(botTarget.obj); botTarget.obj = null; }
+    botTarget.cell = cell ?? -1;
+    botTarget.seat = seat;
+    if (cell === null || cell === undefined || !inBoard(cell)) return;
+    const obj = new THREE.Group();
+    const fill = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.28, depthWrite: false }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.45, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.9, depthWrite: false }));
+    for (const mh of [fill, ring]) { mh.renderOrder = 5; mh.raycast = () => {}; obj.add(mh); }
+    const at = centreOf(cell);
+    obj.position.set(at.x, at.y + 0.035, at.z);
+    group.add(obj);
+    botTarget.obj = obj;
+  }
+  // A bot's trail (play/botWatch.js): dots along the way it just walked, in its
+  // colour, fading out over a few seconds.
+  const trails = [];   // { obj, age, life }
+  const trailGeo = new THREE.CircleGeometry(0.07, 10).rotateX(-Math.PI / 2);
+  function showTrail(cells, colour = '#ffffff', life = 6) {
+    const path = (cells ?? []).filter(inBoard);
+    if (path.length < 2) return;
+    const pts = [];
+    for (let k = 0; k < path.length; k++) {
+      const a = centreOf(path[k]);
+      pts.push(a);
+      if (k + 1 < path.length) { const b = centreOf(path[k + 1]); if (a.distanceTo(b) < 1.6) pts.push(a.clone().lerp(b, 0.5)); }
+    }
+    const mat = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.85, depthWrite: false });
+    const obj = new THREE.InstancedMesh(trailGeo, mat, pts.length);
+    const m4 = new THREE.Matrix4();
+    pts.forEach((p, n) => { m4.makeTranslation(p.x, p.y + 0.03, p.z); obj.setMatrixAt(n, m4); });
+    obj.renderOrder = 5;
+    obj.raycast = () => {};
+    group.add(obj);
+    trails.push({ obj, age: 0, life });
+  }
+  function tickTrails(dt) {
+    for (const tr of [...trails]) {
+      tr.age += dt;
+      tr.obj.material.opacity = 0.85 * Math.max(0, 1 - tr.age / tr.life);
+      if (tr.age >= tr.life) { group.remove(tr.obj); tr.obj.material.dispose(); trails.splice(trails.indexOf(tr), 1); }
+    }
+  }
+  function tickBotTarget(t) {
+    const o = botTarget.obj;
+    if (!o) return;
+    const a = view.actors[botTarget.seat];
+    if (a && !running(a) && a.vis === botTarget.cell) { showBotTarget(null); return; }   // arrived
+    const k = 0.5 + 0.5 * Math.sin(t * 6);
+    o.children[0].material.opacity = 0.18 + 0.2 * k;
+    o.scale.setScalar(0.92 + 0.1 * k);
+  }
+
+  // Care Packages: a military crate on each (state.crates), and the drop itself:
+  // a purple portal opens over the space and the crate falls out of it.
+  const crateTokens = new Map();   // cell -> group
+  const drops = [];                // { cell, t, portal, crate }
+  function makeCrate() {
+    const crate = new THREE.Group();
+    const mat = (color) => { const m = new THREE.MeshLambertMaterial({ color }); terrainify(m, { bridge: true }); return m; };
+    const add = (geo, color, x, y, z) => { const m = new THREE.Mesh(geo, mat(color)); m.position.set(x, y, z); m.raycast = () => {}; crate.add(m); return m; };
+    add(new THREE.BoxGeometry(0.42, 0.24, 0.3), 0x4b5320, 0, 0.12, 0);              // olive drab body
+    add(new THREE.BoxGeometry(0.44, 0.04, 0.32), 0x3a4019, 0, 0.25, 0);             // lid
+    for (const x of [-0.16, 0.16]) add(new THREE.BoxGeometry(0.025, 0.245, 0.305), 0x2e3314, x, 0.12, 0); // straps
+    add(new THREE.BoxGeometry(0.16, 0.06, 0.004), 0xe8e4d0, 0, 0.13, 0.152);        // stencil plate
+    add(new THREE.BoxGeometry(0.03, 0.03, 0.006), 0xc23030, 0, 0.13, 0.155);        // the red cross on it
+    return crate;
+  }
+  function makePortal() {
+    const portal = new THREE.Group();
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xb050ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+    const discMat = new THREE.MeshBasicMaterial({ color: 0x5a1a9a, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 10, 40).rotateX(Math.PI / 2), ringMat);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 40).rotateX(Math.PI / 2), discMat);
+    for (const m of [ring, disc]) { m.raycast = () => {}; m.renderOrder = 8; portal.add(m); }
+    const light = new THREE.PointLight(0xb050ff, 2.5, 3.5);
+    portal.add(light);
+    portal.userData = { ringMat, discMat, light };
+    return portal;
+  }
+  function syncCrates() {
+    const want = new Set((g()?.crates ?? []).map((c) => c.cell));
+    for (const [cell, obj] of crateTokens) if (!want.has(cell)) { group.remove(obj); crateTokens.delete(cell); }
+    for (const cell of want) {
+      if (crateTokens.has(cell) || !inBoard(cell)) continue;
+      const crate = makeCrate();
+      const at = centreOf(cell);
+      crate.position.set(at.x, at.y, at.z);
+      crate.rotation.y = 0.35;
+      group.add(crate);
+      crateTokens.set(cell, crate);
+    }
+  }
+  function startDrop(cell) {
+    syncCrates();
+    const crate = crateTokens.get(cell);
+    if (!crate) return;
+    const portal = makePortal();
+    const at = centreOf(cell);
+    portal.position.set(at.x, at.y + 2.4, at.z);
+    portal.scale.setScalar(0.01);
+    group.add(portal);
+    crate.position.y = at.y + 2.3;
+    crate.visible = false;
+    drops.push({ cell, t: -1.2, portal, crate, floor: at.y });   // a moment for the cameras to get there first
+  }
+  function tickDrops(dt) {
+    for (const d of [...drops]) {
+      d.t += dt;
+      const t = Math.max(0, d.t);
+      const open = Math.min(1, t / 0.6);                       // 0-0.6s the portal opens
+      const close = t > 1.8 ? Math.max(0, 1 - (t - 1.8) / 0.8) : 1;
+      d.portal.scale.setScalar(Math.max(0.01, open * close));
+      d.portal.rotation.y += dt * 2.5;
+      d.portal.userData.light.intensity = 2.5 * open * close;
+      if (t > 0.6) {
+        d.crate.visible = true;
+        const f = Math.min(1, (t - 0.6) / 0.7);                // 0.6-1.3s it falls
+        d.crate.position.y = d.floor + 2.3 * (1 - f * f);
+        d.crate.rotation.y = 0.35 + (1 - f) * 2;
+      }
+      if (t > 4.2) { group.remove(d.portal); drops.splice(drops.indexOf(d), 1); if (!drops.length) view.dropReturn = true; }   // and a moment to look at it; then back to whoever's up
+    }
+  }
+
+  // The travel Events (game/travel.js) on the board: passage holes, mirrors,
+  // hiding spots and the truck (which rolls from space to space as it's driven).
+  const travelTokens = new Map();     // key -> group
+  const truckView = { obj: null, moves: [], t: 0 };
+  function syncTravel() {
+    const t = g()?.travel;
+    const want = new Map();
+    for (const l of t?.passages ?? []) for (const c of [l.a, l.b]) want.set(`hole:${c}`, { c, make: makeHole });
+    for (const l of t?.mirrors ?? []) for (const c of [l.a, l.b]) want.set(`mirror:${c}`, { c, make: makeMirror, face: c === l.a ? l.b : l.a });
+    for (const h of t?.hiding ?? []) {
+      const hider = g().players.find((p) => p.hiding && p.pos === h.cell);
+      if (!h.used || hider) want.set(`hide:${h.cell}`, { c: h.cell, make: makeHideSpot, hiding: !!hider });
+    }
+    for (const [k, obj] of travelTokens) if (!want.has(k)) { group.remove(obj); travelTokens.delete(k); }
+    for (const [k, w] of want) {
+      if (!inBoard(w.c)) continue;
+      let obj = travelTokens.get(k);
+      if (!obj) {
+        obj = w.make();
+        obj.traverse((o) => { for (const mt of [].concat(o.material ?? [])) terrainify(mt, { bridge: true }); });
+        const at = centreOf(w.c);
+        obj.position.set(at.x, at.y, at.z);
+        if (w.face !== undefined) { const p = centreOf(w.face); obj.rotation.y = Math.atan2(p.x - at.x, p.z - at.z); }
+        group.add(obj);
+        travelTokens.set(k, obj);
+      }
+      if (k.startsWith('hide:')) setHiding(obj, w.hiding);
+    }
+    // The truck.
+    const tr = t?.truck;
+    if (!tr) { if (truckView.obj) { group.remove(truckView.obj); truckView.obj = null; truckView.moves = []; } return; }
+    if (!truckView.obj) {
+      truckView.obj = makeTruck();
+      truckView.obj.traverse((o) => { for (const mt of [].concat(o.material ?? [])) terrainify(mt, { bridge: true }); });
+      group.add(truckView.obj);
+      const at = centreOf(tr.cell);
+      truckView.obj.position.set(at.x, at.y, at.z);
+      truckView.obj.rotation.y = roadHeading(tr.cell);
+    }
+  }
+  // Which way a parked truck faces: along the road it's on.
+  function roadHeading(i) {
+    const { x, y } = grid.coords(i);
+    const road = (dx, dy) => grid.inBounds(x + dx, y + dy) && (grid.cells[grid.index(x + dx, y + dy)].sub === 'street' || grid.cells[grid.index(x + dx, y + dy)].bridge);
+    return road(0, 1) || road(0, -1) ? 0 : Math.PI / 2;
+  }
+  function tickTruck(dt) {
+    const mv = truckView.moves[0];
+    if (!mv || !truckView.obj) return;
+    truckView.t = Math.min(1, truckView.t + dt / 0.28);
+    const a = centreOf(mv.from), b = centreOf(mv.to);
+    truckView.obj.position.lerpVectors(a, b, truckView.t);
+    truckView.obj.rotation.y = mv.heading;
+    if (truckView.t >= 1) { truckView.moves.shift(); truckView.t = 0; }
+  }
+
+  function refreshDiscoveries() {
+    syncHazards();
+    syncDropped();
+    syncTravel();
+    if (!drops.length) syncCrates();
+    syncWards();
+    const my = g()?.mystery;
+    const list = (my?.found ?? []).slice(0, view.shownFinds).map((f) => ({
+      cell: f.cell, visual: evidenceVisual(f.kind, f.code), lair: f.kind === 'lair',
+    }));
+    if (my && my.spawnCell >= 0 && !my.revealed) list.push({ cell: my.spawnCell, visual: 'spawn', lair: false });
+    discoveries.update(list);
+  }
+
+  // --- events from the rules → animation -------------------------------------------
+  function attachToArrival(a, cell, fx) {
+    // Play `fx` when the runner reaches `cell` (or now, if already there).
+    const q = a && [...a.queue].reverse().find((e) => e.to === cell && !e.fx);
+    if (q) q.fx = fx;
+    else if (a?.anim && a.anim.to === cell && !a.anim.fx) a.anim.fx = fx;
+    else fx();
+  }
+  // Like attachToArrival, but adding to whatever already waits for that arrival.
+  function alsoOnArrival(a, cell, fx) {
+    const q = a && [...a.queue].reverse().find((e) => e.to === cell);
+    const step = q ?? (a?.anim && a.anim.to === cell ? a.anim : null);
+    if (!step) { fx(); return; }
+    const before = step.fx;
+    step.fx = () => { before?.(); fx(); };
+  }
+  function handleEvents(state, events) {
+    for (const e of events) {
+      switch (e.type) {
+        case 'loaded':
+        case 'start':
+          onReset();
+          // A loaded game shows what had already happened: markers used,
+          // doors unlocked, evidence found, monsters where they stood.
+          view.shownUsed = new Set(e.type === 'loaded' ? state.used ?? [] : []);
+          view.shownSeen = new Set(e.type === 'loaded' ? state.seenMarkers ?? [] : []);
+          view.shownKeys = e.type === 'loaded' ? state.keys ?? 0 : 0;
+          view.rollT = ROLL_TIME;
+          view.pan = true;
+          for (const [, mv] of view.monsters) { group.remove(mv.fig); if (mv.hp) group.remove(mv.hp.g); }
+          for (const f of fallen.splice(0)) group.remove(f.fig);
+          view.monsters.clear();
+          view.shownFinds = state.mystery?.found.length ?? 0;
+          syncNpcs(true);
+          for (const [, n] of view.rescues) group.remove(n.fig);
+          for (const [, m] of view.safeMarks) group.remove(m);
+          view.safeMarks.clear();
+          view.rescues.clear();
+          swarmGuide.reset();   // a new or loaded game: its swarms aren't new arrivals
+          view.actors = [];
+          placeAll(true);
+          if (e.type === 'loaded') { syncMonsters(true); refreshDiscoveries(); }
+          onUsed();
+          break;
+        case 'sighted': {
+          // Markers come into sight (sight.js): shown once the one who saw them is visibly there.
+          const show = () => { for (const c of e.cells) view.shownSeen.add(c); onUsed(); onSighted(e.cells); };
+          if (e.seat === null || e.seat === undefined) show(); else alsoOnArrival(view.actors[e.seat], e.at, show);
+          break;
+        }
+        case 'rolled':
+          view.rollT = 0;
+          sfx('dice-roll');
+          break;
+        case 'step': {
+          const a = view.actors[e.seat];
+          if (a) a.queue.push({ from: e.from, to: e.to, fx: null, jump: !!e.teleport });
+          break;
+        }
+        case 'travel':
+        case 'hide':
+        case 'truckBoard':
+          sfx('truck');
+          syncTravel();
+          break;
+        case 'truck':
+          if (e.gone) syncTravel();
+          else { syncTravel(); if (e.from !== undefined && truckView.obj) truckView.moves.push({ from: e.from, to: e.cell, heading: e.heading }); }
+          break;
+        case 'collect':
+          attachToArrival(view.actors[e.seat], e.cell, () => {
+            view.shownUsed.add(e.cell);
+            if (e.keyGroup >= 0) view.shownKeys |= 1 << e.keyGroup;
+            onCollect(e.cell, e.marker, e.text);
+            onUsed();
+          });
+          break;
+        case 'obol': {
+          sfx('coin');
+          // A coin's worth of words over the pawn: what kind of Obol (the bag count is in the feed).
+          const ob = OBOLS[e.obol];
+          cfx.label(() => view.actors[e.seat]?.at ?? null, ob ? `+1 ● ${ob.label}` : 'Nothing found', ob?.colour ?? '#8d8a84');
+          onObol({ player: state.players[e.seat], type: e.obol, left: e.left });
+          break;
+        }
+        case 'equipUse': {
+          // On the board: the blow (a lunge or a tracer) and its numbers (combatFx.js).
+          const actor = view.actors[e.seat];
+          const mv = e.monster ? view.monsters.get(e.monster) : null;
+          const cloud = e.swarm ? swarmClouds.get(e.swarm) : null;
+          const ally = e.ally !== null && e.ally !== undefined ? view.actors[e.ally] : null;
+          if (mv && e.hit) mv.skipPop = (mv.skipPop ?? 0) + (e.hit.through ?? 0);
+          const target = mv?.at ?? cloud?.position ?? ally?.at ?? null;
+          const anchor = mv ? () => mv.at : cloud ? () => cloud.position : ally ? () => ally.at : () => actor?.at;
+          // An animated model: turn to the target and play the weapon's clip; the tracer, blob and
+          // flinch wait for the clip's hit time (combatFx keeps the code lunge otherwise).
+          const ch = figures[e.seat]?.fig.userData.character;
+          const card = EQUIPMENT_BY_ID[e.item];
+          const clip = ch ? skillClip(card, card?.abilities.find((x) => x.name === e.ability) ?? (e.reload ? { fx: { reload: true } } : null)) : null;
+          if (ch && actor && target && actor.at) actor.face = Math.atan2(target.x - actor.at.x, target.z - actor.at.z);
+          let played = false;
+          const land = () => {
+            cfx.skillUsed(e, { pawn: actor?.at ?? centreOf(state.players[e.seat].pos), target, targetAnchor: anchor, noLunge: played });
+            sfx(SKILL_SOUND[clip ?? skillClip(card, card?.abilities.find((x) => x.name === e.ability))] ?? 'use', { at: actor?.at });
+            if (e.hit) sfx(e.hit.immune ? 'blocked' : e.hit.through > 0 ? (e.weak ? 'hit-weak' : 'hit') : 'blocked', { at: target ?? actor?.at });
+            else if (/heal|dress|sip|rub|prayer/i.test(e.ability)) sfx('heal');
+            if (mv && e.hit?.through > 0) mv.fig.userData.character?.hit();   // an animated monster flinches
+          };
+          if (clip) played = ch.play(clip, { onHit: land }) > 0;
+          if (!played) land();
+          onEquip({ ...e, player: state.players[e.seat] });
+          break;
+        }
+        case 'won':
+          sfx('win');
+          onGameOver({ won: true });
+          break;
+        case 'hazard':
+        case 'trap':
+          sfx('trap');
+          refreshDiscoveries();
+          break;
+        case 'doors':
+          refreshDiscoveries();
+          onUsed(); // redraw the walls: nailed, chained or breached doors
+          break;
+        case 'doorBash':
+          sfx('door-bash');
+          onUsed(); // the door shows the damage
+          break;
+        // What an investigation turns up shows the moment it happens (the rules
+        // have already played it), not when the pawn gets there.
+        case 'card':
+          sfx('card');
+          onCard({ ...e, player: state.players[e.seat] });
+          break;
+        case 'turn':
+          view.pan = true;
+          break;
+        case 'midnight':
+          sfx('midnight-bell');
+          onUsed(); // objectives appear
+          break;
+        case 'evidence':
+          sfx('evidence');
+          view.shownFinds = Math.max(view.shownFinds, (g()?.mystery?.found.findIndex((f) => f.cell === e.cell && f.code === e.code) ?? -1) + 1);
+          refreshDiscoveries();
+          onEvidence({ ...e, player: g()?.players[e.seat] });
+          break;
+        case 'attacked':
+          view.shownFinds = Math.max(view.shownFinds, g()?.mystery?.found.length ?? 0);
+          refreshDiscoveries();
+          onAttack({ seat: e.seat, cell: e.cell, attack: e.attack });
+          {   // Something unseen strikes (an Attack Obol): the blob, the flinch, the injury's name.
+            const inj = g()?.players[e.seat]?.injuries?.[e.attack] ?? 0;
+            const tierName = e.outcome === 'injured' ? INJURY_TRACKS[e.attack]?.tiers[Math.max(0, inj - 1)]?.name : null;
+            cfx.hurt({ ...e, tierName }, () => view.actors[e.seat]?.at ?? null, null);
+          }
+          onAttacked({ ...e, player: g()?.players[e.seat] });
+          break;
+        // Objectives (objectives/verbs.js): a word over the site as the pawn arrives.
+        case 'objStep':
+          attachToArrival(view.actors[e.seat], e.cell, () => { syncDropped(); onCollect(e.cell, 'objective', e.text); });
+          break;
+        case 'escaped':
+          attachToArrival(view.actors[e.seat], g()?.players[e.seat]?.pos ?? -1, () => onEscaped({ ...e, player: g()?.players[e.seat] }));
+          break;
+        case 'identified':
+          onMonsterRevealed({ monster: e.monster, identified: true });
+          refreshDiscoveries();
+          onUsed(); // its objectives appear
+          break;
+        case 'named':
+          onNamed(e);
+          refreshDiscoveries();
+          onUsed();
+          break;
+        case 'monsterRevealed':
+          onMonsterRevealed(e);
+          refreshDiscoveries();
+          break;
+        case 'monsterDefeated':
+          // Its figure goes (an animated model plays Death first: syncMonsters).
+          sfx('monster-defeated');
+          syncMonsters();
+          break;
+        case 'monsterSpawn':
+          syncMonsters(true);
+          if (MONSTER_BY_ID[e.kind]?.body !== 'none') sfx('monster-appears');
+          { const mv = view.monsters.get(e.id); if (mv) mv.silent = ['incorporeal', 'none'].includes(MONSTER_BY_ID[e.kind]?.body); }
+          if (MONSTER_BY_ID[e.kind]?.body !== 'none') view.watch = { id: e.id, until: performance.now() + 3200 };
+          onMonster({ kind: e.kind, cell: e.cell, appeared: true });
+          break;
+        case 'monsterStep': {
+          syncMonsters();
+          const mv = view.monsters.get(e.id);
+          if (mv) mv.queue.push({ from: e.from, to: e.to });
+          view.watch = { id: e.id, until: performance.now() + 1500 };
+          break;
+        }
+        case 'monsterAct': {
+          // Which card ability the monster is carrying out (for an animated model's clip).
+          const mv = view.monsters.get(e.id);
+          if (/howl|wail|shriek|keen|scream|torment/i.test(e.ability)) sfx('monster-howl', { at: mv?.at });
+          else if (/gaze|roar|wrath|regret/i.test(e.ability)) sfx('monster-roar', { at: mv?.at });
+          if (mv) mv.acting = e.ability;
+          // A non-attack ability with a clip of its own (Perch, a howl) plays now.
+          const mch = mv?.fig.userData.character;
+          const own = mch && abilityClip(e.ability);
+          if (mch && own && mch.has(own) && !e.attacks) mch.play(own);
+          break;
+        }
+        case 'monsterAttack': {
+          if (e.ranged) {
+            // The Strigoi reaching the Cosor holder from afar: shadows rise
+            // around them where they stand (no lunge across the map).
+            const strike = { fx: [] };
+            view.lastStrike = strike;
+            startGrab(e.seat, strike, e.attack);
+            view.watch = { id: e.id, until: performance.now() + 1500 };
+            break;
+          }
+          if (e.grab) {
+            // Shadow People: silhouettes rise around the player when they
+            // visibly step into the light, reaching for their shadow.
+            const strike = { fx: [] };
+            view.lastStrike = strike;
+            attachToArrival(view.actors[e.seat], e.cell, () => startGrab(e.seat, strike, e.attack));
+            break;
+          }
+          const mv = view.monsters.get(e.id);
+          const strike = { attack: e.seat, cell: e.cell, type: e.attack, fx: [] };
+          view.lastStrike = strike;
+          if (mv) mv.queue.push(strike);
+          view.watch = { id: e.id, until: performance.now() + 1500 };
+          break;
+        }
+        case 'crafted':
+          sfx('craft');
+          if (e.target !== null) placeAll(true); // brought back: stand them up beside their rescuer
+          cfx.label(() => view.actors[e.target ?? e.seat]?.at ?? null, '✦ Alchemy', '#ffd24a');
+          onCraft({ ...e, player: state.players[e.seat], targetPlayer: e.target === null ? null : state.players[e.target] });
+          break;
+        case 'npcs':
+          syncNpcs();
+          break;
+        case 'npcAttacked': {
+          const fx = () => {
+            const n = view.npcs.get(e.npc);
+            if (n && e.outcome === 'killed') n.fig.userData.setDead(true);
+            // Over the victim: the numbers, then what came of it.
+            if (n) {
+              const at = () => n.fig.position;
+              cfx.blob(at, { blocked: Math.min(e.amount ?? 0, e.defense ?? 0), through: e.outcome === 'saved' ? 0 : Math.max(0, (e.amount ?? 0) - (e.defense ?? 0)), colour: '#ff5a4a' });
+              const word = { saved: ['🛡 Saved', '#b9c6d3'], wounded: ['Wounded', '#f0b040'], killed: ['☠', '#ff4040'] }[e.outcome];
+              if (word) cfx.label(at, word[0], word[1], { delay: 0.35, lift: 0.42 });
+            }
+            onNpc({ ...e, npc: g()?.npcs?.find((v) => v.id === e.npc), defenderPlayer: e.defender === null ? null : g()?.players[e.defender] });
+          };
+          if (view.lastStrike && !view.lastStrike.done) view.lastStrike.fx.push(fx); else fx();
+          break;
+        }
+        case 'exhausted': {
+          const fx = () => {
+            cfx.label(() => view.actors[e.seat]?.at ?? null, `⛓ −${e.dice.length} ${e.dice.length === 1 ? 'die' : 'dice'}`, '#c78aff', { delay: 0.5, lift: 0.3 });
+            onExhaust({ ...e, player: g()?.players[e.seat] });
+          };
+          if (view.lastStrike && !view.lastStrike.done) view.lastStrike.fx.push(fx); else fx();
+          break;
+        }
+        case 'monsterSwarm': {
+          sfx('swarm');
+          // Adze: a fly swarm leaves the cocoon and flies to its victim.
+          const mv = view.monsters.get(e.id);
+          const strike = { swarm: e.path, type: e.attack, fx: [] };
+          view.lastStrike = strike;
+          if (mv) mv.queue.push(strike);
+          break;
+        }
+        case 'monsterTeleport': {
+          const mv = view.monsters.get(e.id);
+          if (mv) mv.queue.push({ from: e.to, to: e.to });
+          break;
+        }
+        case 'damage': {
+          if (e.source === 'Something unseen') break; // shown with the Attack Obol
+          const fx = () => {
+            // On the board: the pawn flinches and the numbers rise (blocked / through, the injury's name).
+            const tierName = e.outcome === 'injured' ? INJURY_TRACKS[e.attack]?.tiers[(e.tier ?? 1) - 1]?.name : null;
+            const from = [...view.monsters.values()][0]?.at ?? null;
+            cfx.hurt({ ...e, tierName }, () => view.actors[e.seat]?.at ?? null, from);
+            figures[e.seat]?.fig.userData.character?.hit();   // an animated model's own flinch
+            const at = view.actors[e.seat]?.at;
+            sfx(['dead', 'killed', 'dying'].includes(e.outcome) ? 'death' : e.outcome === 'blocked' ? 'blocked' : 'hurt', { at });
+            if (e.outcome === 'injured') sfx('injury');
+            onDamage({ ...e, player: g()?.players[e.seat] });
+          };
+          // Monster strikes: show when the blow visibly lands (lunge, swarm, grab).
+          if (view.lastStrike && !view.lastStrike.done) view.lastStrike.fx.push(fx); else fx();
+          break;
+        }
+        case 'sacrifice':
+          onSacrifice({ ...e, player: g()?.players[e.seat], carrierPlayer: g()?.players[e.carrier] });
+          break;
+        case 'reacted':
+          if (e.item) onSacrifice({ ...e, reacted: true, player: g()?.players[e.seat] });
+          break;
+        case 'monsterIntent':
+          onIntent(e);
+          break;
+        case 'gameOver':
+          sfx(e.won ? 'win' : 'lose');
+          onGameOver(e);
+          break;
+        case 'carePackage':
+          sfx('crate-drop');
+          startDrop(e.cell);
+          onUsed();   // the Investigation marker under it goes
+          onCarePackage(e);
+          break;
+        case 'crateHere':
+          attachToArrival(view.actors[e.seat], e.cell, () => onCrateHere(e));
+          break;
+        case 'crateTake':
+          sfx('found');
+          syncCrates();
+          onUsed();
+          break;
+        case 'nightWarning':
+          sfx('night-warning');
+          onNightWarning(e);
+          break;
+        // Quirks (game/quirkRules.js): Sleepwalker and Jumpy move a figure a space; the rest show a word over them.
+        case 'quirkMove': {
+          const a = view.actors[e.seat];
+          if (a) a.queue.push({ from: e.from, to: e.to, fx: null, jump: e.quirk === 'jumpy' });
+          break;
+        }
+        case 'quirk':
+          cfx.label(() => view.actors[e.seat]?.at ?? null, e.text, '#c9a0ff');
+          break;
+        default:
+      }
+    }
+    // A Lockdown lifting, or a Key breaking it: redraw the doors.
+    const lockSig = `${!!g()?.lockdown}|${!!g()?.allDoorsOpen}`;
+    if (lockSig !== view.lockSig) { if (view.lockSig !== undefined) onUsed(); view.lockSig = lockSig; }
+    refreshDiscoveries();
+    syncSwarms();
+    applyVisibility();
+    showOptions();
+    onChange();
+  }
+
+  // --- actions (everything goes through the session) ------------------------------
+  const act = (action) => {
+    const s = g();
+    if (!s) return false;
+    return session.dispatch({ ...action, seat: s.cur }).ok;
+  };
+  const rolling = () => view.rollT < ROLL_TIME;
+  function roll() { return g()?.phase === 'idle' && act({ type: 'roll' }); }
+  function toggleSlot(n, to = 'move') { if (!rolling() && act({ type: 'slot', die: n, to })) sfx('dice-slot'); }
+  function rollWhite() { if (!rolling()) act({ type: 'rollWhite' }); }
+  function confirmMove() { if (!rolling()) act({ type: 'move' }); }
+  function endTurn() { if (!rolling()) act({ type: 'end' }); }
+  function answerInvestigate(yes) { act({ type: 'investigate', yes: !!yes }); }
+  // At a fork: that way. Driving the truck (travel.js): one space along the road.
+  function choose(i) { return g()?.phase === 'choosing' ? act({ type: 'choose', cell: i }) : g()?.phase === 'driving' && act({ type: 'drive', cell: i }); }
+  function craft(recipe, pay, target) { return act({ type: 'craft', recipe, pay, target }); }
+  // Equipment: returns { ok, error } so the sheet can say why not.
+  function useEquipment(use) {
+    const s = g();
+    if (!s) return { ok: false, error: 'no game' };
+    return session.dispatch({ type: 'use', ...use, seat: s.cur });
+  }
+  // Sacrifice: the Fetish's carrier answers, whoever's turn it is.
+  function sacrifice(yes) {
+    const s = g();
+    return !!s && session.dispatch({ type: 'sacrifice', yes: !!yes, seat: sacrificeSeat(s) }).ok;
+  }
+  // A weakness discard offered at the moment: the player who was hit answers.
+  function react(yes) {
+    const s = g();
+    return !!s && session.dispatch({ type: 'react', yes: !!yes, seat: sacrificeSeat(s) }).ok;
+  }
+  // The Blessed Cosor's strike (Strigoi).
+  // Scouting: take one of the cards on offer.
+  function scout(card) { const s = g(); return s ? session.dispatch({ type: 'scout', card, seat: s.cur }) : { ok: false }; }
+  function strike(die) { const s = g(); return s ? session.dispatch({ type: 'strike', die, seat: s.cur }) : { ok: false }; }
+  // Lucky: set a die's value.
+  function setDie(n, v) { return act({ type: 'setDie', die: n, v }); }
+  function luck(n, dir) { return act({ type: 'luck', die: n, dir }); }
+  function revealCard(n) { return act({ type: 'reveal', card: n }); }
+  function nameMonster(id) { return act({ type: 'name', monster: id }); }
+  // Pips on dice slotted into Movement but not yet moved.
+  // What Move would move now: the slotted dice with every bonus (Mindsets, Wind, Drink, Close Gap, Speed):
+  // the rules' own sum (rules.js movePreview), so the tray's number is the move.
+  const slotTotal = () => { const s = g(); return (s && movePreview(s)?.total) || 0; };
+  const slotWhy = () => { const s = g(); const p = s && movePreview(s); return p ? [p.dice, ...p.parts].join(' · ') : ''; };
+  // Rolled dice not used for movement or defense (ending the turn wastes them).
+  const unusedCount = () => { const s = g(); return s ? s.pool.filter((d, n) => !d.spent && !s.defSlots.includes(n)).length : 0; };
+
+  // Arrow keys: pick the option closest to the camera-relative direction.
+  function chooseByKey(key) {
+    const s = g();
+    if (s?.phase !== 'choosing') return false;
+    const fwd = new THREE.Vector3();
+    camera.getWorldDirection(fwd);
+    fwd.y = 0;
+    if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
+    fwd.normalize();
+    const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    const want = { ArrowUp: fwd, ArrowDown: fwd.clone().negate(), ArrowRight: right, ArrowLeft: right.clone().negate() }[key];
+    if (!want) return false;
+    let best = null, bestDot = 0.3;
+    for (const o of s.options) {
+      const d = o.dx * want.x + o.dy * want.z;
+      if (d > bestDot) { bestDot = d; best = o; }
+    }
+    if (best) choose(best.i);
+    return true;
+  }
+
+  function showOptions() {
+    const opts = g()?.phase === 'choosing' ? g().options : [];
+    optionMeshes.forEach((mo, n) => {
+      const o = opts[n];
+      mo.g.visible = !!o && group.visible;
+      if (!o) return;
+      const { x, y } = grid.coords(o.i);
+      const p = cellToWorld(x, y);
+      mo.g.position.set(p.x, cellTop(o.i) + 0.03, p.z);
+      mo.arrow.rotation.y = Math.atan2(-o.dx, -o.dy);
+    });
+  }
+
+  // --- new games ------------------------------------------------------------------------
+  // `campaign`: { gameId, injuries: [per seat] } from the profile (app/gameShell.js), else a game outside it.
+  function reset(campaign = {}) {
+    const pickFor = (k) => (cfg.seatCharacters?.[k] !== undefined ? cfg.seatCharacters[k] : characters.seatId(k)) ?? null;
+    session.start({
+      config: cfg,
+      startMode: view.startMode,
+      followStreets: view.followStreets,
+      seed: (Math.random() * 2 ** 32) >>> 0,
+      scout: true,            // Scouting first (if the setting is on)
+      names: PLAYERS.map((_, k) => CHARACTER_BY_ID[pickFor(k)]?.name ?? characters.seatName(k)),   // who each seat is: Mikey...
+      characters: PLAYERS.map((_, k) => pickFor(k)),   // and their character (the picker's, else the manifest's seats)
+      gameId: campaign.gameId ?? null,
+      injuries: campaign.injuries ?? null,   // carried in from their last game
+      toc: campaign.toc ?? [],               // the TOC (game/toc.js): [{ character, injuries }]
+    });
+    figures.forEach((f, k) => dressSeat(k, seatChoice(k)));   // the New game picker may have reseated them
+  }
+  // Saved games: the full rules state out, and back in.
+  function saveState() { return session.snapshot(); }
+  function loadState(saved) {
+    view.startMode = saved.startMode === 'midnight' ? 'midnight' : 'standard';
+    view.followStreets = saved.followStreets ?? true;
+    stale = false;
+    session.load(saved);
+    figures.forEach((f, k) => dressSeat(k, seatChoice(k)));   // as the saved game has them
+  }
+  // Online: draw the server's game. `r`: the remote session (null: back to this device's own game).
+  function goOnline(r) { remote = r; stale = !r; }
+  // An update from the server: drawn as a local game's are; the seats dressed as its investigators.
+  function remoteUpdate(state, events) {
+    if (!remote) return;
+    handleEvents(state, events);
+    if (events.some((e) => e.type === 'start' || e.type === 'loaded')) figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
+  }
+  function setStartMode(mode, campaign) {
+    view.startMode = mode === 'midnight' ? 'midnight' : 'standard';
+    reset(campaign);
+  }
+  function setPlayers(n) {
+    cfg.players = Math.max(1, Math.min(4, n | 0 || 1));
+    reset();
+  }
+
+  // --- per frame ---------------------------------------------------------------------------
+  const tmp = new THREE.Vector3();
+  let last = performance.now();
+  // Is anything animating (so the renderer should run at full rate)?
+  // The game-start camera move (app/intro.js) holds the follow camera off.
+  // The camera over `seat` (the Team sheet's names: app/pointer.js focusPlayer).
+  // Following the player who is up is just the usual follow.
+  function focusOn(seat) {
+    const st = g();
+    view.focus = st && seat !== st.cur ? { seat, cur: st.cur, turn: st.turn } : null;
+    view.pan = false; view.dropReturn = false; view.watch = null;
+  }
+  function holdCamera(on) { view.hold = !!on; if (!on) view.pan = false; }
+  function busy() {
+    return rolling() || !!view.watch || !!view.dropReturn || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
+      || (view.pan && !view.hold && group.visible)
+      || fallen.length > 0 || figures.some((f) => f.fig.userData.character?.busy()) || [...view.monsters.values()].some((mv) => mv.fig.userData.character?.busy());
+  }
+  function tick(_dt, t) {
+    // Wall-clock timing so rolls and hops take the same time on slow machines.
+    const now = performance.now();
+    const dt = Math.min(0.5, (now - last) / 1000);
+    last = now;
+    if (!group.visible) return;
+    const s = g();
+    discoveries.tick(t);
+    halo.material.opacity = 0.55 + 0.3 * Math.sin(t * 3);
+    halo.material.color.set(s.players[s.cur]?.colour ?? '#fff');
+    for (const mo of optionMeshes) if (mo.g.visible) mo.arrow.position.y = 0.01 + 0.02 * (1 + Math.sin(t * 5));
+    if (rolling()) {
+      view.rollT += dt;
+      const face = 1 + Math.floor((view.rollT * 14) % 6);
+      if (face !== view.rollFace || !rolling()) { view.rollFace = face; onChange(); }
+    }
+    // Every player runs their own queued path (several can run at once).
+    const stepTime = view.fast ? FAST_STEP : STEP_TIME(METERS_PER_CELL);
+    view.actors.forEach((a, k) => {
+      if (!a.anim && a.queue.length) a.anim = { ...a.queue.shift(), t: 0 };
+      const an = a.anim;
+      if (!an) return;
+      an.t = an.jump ? 1 : Math.min(1, an.t + dt / stepTime);   // through a passage or mirror: there at once
+      // Steady jog, no stop between cells. Each investigator stands off the cell's centre, so a straight line
+      // between their spots would cut through the wall beside a door: through a doorway the path curves
+      // through the door's middle instead (doorwayOf).
+      an.via ??= an.jump ? false : doorwayOf(an.from, an.to);
+      const p0 = standAt(k, an.from), p1 = standAt(k, an.to);
+      if (an.via) {
+        a.at = throughDoor(p0, an.via, p1, an.t);
+        const d = throughDoorHeading(p0, an.via, p1, an.t);
+        a.face = Math.atan2(d.x, d.z);
+      } else {
+        a.at = p0.lerp(p1, an.t);
+        const da = grid.coords(an.from), db = grid.coords(an.to);
+        a.face = Math.atan2(db.x - da.x, db.y - da.y);
+      }
+      figures[k].fig.userData.phase += (METERS_PER_CELL * dt / stepTime) * STRIDES_PER_M * Math.PI * 2;
+      const foot = Math.floor(figures[k].fig.userData.phase / Math.PI);   // a footfall every half stride
+      if (foot !== a.foot && !an.jump) { a.foot = foot; sfx('footstep', { at: a.at }); }
+      if (an.t >= 1) {
+        a.anim = null;
+        a.vis = an.to;
+        a.at = standAt(k, an.to);
+        try { an.fx?.(); } catch (e) { console.error(e); } // marker burst when they actually get there
+        if (!running(a)) onChange(); // arrived: refresh the status
+      }
+    });
+    // Monsters: stalk cell to cell, then lunge.
+    const mStep = view.fast ? FAST_STEP : MONSTER_STEP;
+    tickGrabs(dt);
+    tickDarkness(t, s);
+    tickNpcs(t, s);
+    tickRescues(t, s, dt);
+    tickDrops(dt);
+    tickTruck(dt);
+    tickBotTarget(t);
+    tickTrails(dt);
+    tickSwarms(t, dt);
+    for (const [, mv] of view.monsters) {
+      if (!mv.anim && mv.queue.length) mv.anim = Object.assign(mv.queue.shift(), { t: 0 });
+      const an = mv.anim;
+      if (an?.swarm) {
+        // Fly the swarm along its route, strike, then let it scatter.
+        if (!an.cloud) { an.cloud = models.makeSwarm(); group.add(an.cloud); }
+        const n = an.swarm.length - 1;
+        an.t = Math.min(n + 0.6, an.t + dt / SWARM_STEP);
+        const k = Math.min(n, an.t), i = Math.floor(k);
+        const a = centreOf(an.swarm[i]), b = centreOf(an.swarm[Math.min(n, i + 1)]);
+        an.cloud.position.copy(a.lerp(b, k - i));
+        an.cloud.userData.tick(t);
+        an.cloud.scale.setScalar(an.t > n ? Math.max(0.05, 1 - (an.t - n) / 0.6) : 1);
+        if (an.t >= n && !an.done) { onAttack({ attack: an.type }); runStrike(an); }
+        if (an.t >= n + 0.6) { group.remove(an.cloud); mv.anim = null; }
+      } else if (an?.attack !== undefined) {
+        // Lunge toward the victim's cell, then recoil.
+        if (an.t === 0) {
+          const tc = grid.coords(an.cell), mc = grid.coords(mv.vis);
+          if (an.cell !== mv.vis) mv.face = Math.atan2(tc.x - mc.x, tc.y - mc.y);
+          onAttack({ seat: an.attack, cell: an.cell, attack: an.type });
+          sfx('monster-attack', { at: mv.at });
+          // An animated model: the acting ability's clip when it has one (Swoop, Seize...), else Attack_Close.
+          const mch = mv.fig.userData.character;
+          if (mch) { const own = mv.acting && abilityClip(mv.acting); mch.play(own && mch.has(own) ? own : 'Attack_Close'); }
+        }
+        an.t = Math.min(1, an.t + dt / LUNGE_TIME);
+        mv.lunge = Math.sin(an.t * Math.PI);
+        if (an.t >= 1) {
+          mv.anim = null; mv.lunge = 0;
+          runStrike(an);
+        }
+      } else if (an) {
+        an.t = Math.min(1, an.t + dt / mStep);
+        mv.at = centreOf(an.from).lerp(centreOf(an.to), an.t);
+        const da = grid.coords(an.from), db = grid.coords(an.to);
+        mv.face = Math.atan2(db.x - da.x, db.y - da.y);
+        if (an.t >= 1) {
+          mv.anim = null; mv.vis = an.to; mv.at = centreOf(an.to);
+          if (!mv.silent) sfx('monster-step', { at: mv.at });
+        }
+      }
+      if (!mv.at) continue;
+      mv.fig.visible = true;
+      mv.fig.position.copy(mv.at);
+      // On a rooftop (Banshee's Perch): up on the roof.
+      if (s.monsters?.find((x) => view.monsters.get(x.id) === mv)?.perched && !running(mv)) mv.fig.position.y += 0.5;
+      mv.fig.rotation.y += (((mv.face - mv.fig.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6);
+      const body = mv.fig.userData.body;
+      const ch = mv.fig.userData.character;
+      if (ch) {
+        // An animated model: its clips do the stoop and sway; the game only carries it into the lunge.
+        body.position.z = m(0.9) * mv.lunge;
+        const stalking = !!an && an.attack === undefined && !an.swarm && an.from !== an.to;
+        ch.update(dt, { moving: stalking, speed: METERS_PER_CELL / mStep });
+        continue;
+      }
+      const idle = mv.fig.userData.tick;
+      body.rotation.x = (idle ? 0 : 0.15) + 0.5 * mv.lunge + 0.04 * Math.sin(t * 1.3);   // (stoop), lunge forward
+      body.position.z = m(0.9) * mv.lunge;
+      if (idle) idle(t, dt);
+      else body.position.y = m(0.04) * Math.sin(t * 2.1);                    // a slow, uneasy sway
+    }
+    tickDisguises(s);
+    tickHealth(s, dt);
+    for (let k = fallen.length - 1; k >= 0; k--) {
+      const f = fallen[k];
+      f.t += dt;
+      f.ch.update(dt);
+      if (f.t > 3) { group.remove(f.fig); fallen.splice(k, 1); }   // a moment lying there, then gone
+    }
+    cfx.tick(dt);
+    // Death's Door on the player whose turn it is: a red edge on the screen.
+    const dd = !!s.players[s.cur] && !s.players[s.cur].dead && atDeathsDoor(s.players[s.cur]);
+    if (dd !== view.ddEdge) { view.ddEdge = dd; document.body.classList.toggle('deaths-door', dd); }
+    // Figures, the turn ring and name tags.
+    const danger = new Set((s.monsters ?? []).flatMap((mo) => mo.danger ?? []));
+    dangerMat.opacity = 0.55 + 0.4 * Math.sin(t * 6);
+    for (const mat of Object.values(dangerMats)) mat.opacity = dangerMat.opacity;
+    dangerRings.forEach((r, k) => {
+      const a = view.actors[k];
+      r.visible = danger.has(k) && !!a?.at && !s.players[k]?.dead;
+      if (!r.visible) return;
+      r.position.copy(a.at);
+      // Several threats of different types: the ring cycles through their colours.
+      const types = [...new Set((s.monsters ?? []).flatMap((mo) => mo.dangerTypes?.[k] ?? []))];
+      r.material = dangerMats[types[Math.floor(t * 1.2) % Math.max(1, types.length)]] ?? dangerMat;
+    });
+    figures.forEach((f, k) => {
+      const { fig, tag } = f;
+      const a = view.actors[k];
+      const pl = s.players[k];
+      const ch = fig.userData.character;
+      // An animated model plays Death and stays where they fell; the code-built figure is hidden.
+      const down = !!pl?.dead || !!pl?.dying;
+      if (ch) { if (down && !ch.dead) ch.die(); else if (!down && ch.dead) ch.revive(); }
+      const on = !!a && !!a.at && (!pl?.dead || !!ch?.dead);
+      // Enveloped (the Shambler): inside it, out of sight; their name tag rides along with it.
+      fig.visible = on && !pl?.enveloped;
+      tag.visible = on && !pl?.dead;
+      if (!on || pl?.dead) {
+        cfx.halo(k, null, false); if (f.badge) f.badge.visible = false;
+        if (on && ch) { fig.position.copy(a.at); ch.update(dt); fig.userData.beamMat.opacity = 0; fig.userData.lensMat.color.setScalar(0.08); }   // (the Death clip plays out; the torch is out)
+        return;
+      }
+      fig.position.copy(a.at);
+      cfx.pawnOffset(k, fig.position);                       // a lunge, a flinch
+      cfx.halo(k, a.at, atDeathsDoor(s.players[k]), t);       // Death's Door
+      // Midnight: the flashlight flickers too, each on its own rhythm.
+      const fl = flickerAt(0.13 + 0.21 * k, dreadUniforms.uDreadTime.value, dreadUniforms.uDread.value);
+      fig.userData.lensMat.color.copy(LENS_COLOUR).multiplyScalar(fl);
+      fig.userData.beamMat.opacity = BEAM_OPACITY * fl;
+      // Run pose: blend in while moving, out when stopped.
+      const u = fig.userData;
+      // The flashlight arm doesn't swing with the stride: it's held up and
+      // steady, and deliberately points around, settling on a new spot every
+      // few seconds (narrower while running, wider when standing still).
+      const aim = (u.aim ??= { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0, next: 0 });
+      if (t >= aim.next) {
+        const wide = a.anim ? 0.3 : 0.75;
+        const r = Math.sin(t * 12.9898 + k * 78.233) * 43758.5453;
+        const f = r - Math.floor(r);
+        aim.toYaw = (f * 2 - 1) * wide;
+        aim.toPitch = a.anim ? 0 : ((f * 7) % 1 - 0.5) * 0.25;
+        aim.next = t + 1.8 + 2.5 * ((f * 13) % 1);
+      }
+      const ease = 1 - Math.exp(-dt * 2.2);   // smooth, unhurried turns
+      aim.yaw += (aim.toYaw - aim.yaw) * ease;
+      aim.pitch += (aim.toPitch - aim.pitch) * ease;
+      if (u.character) {
+        // An animated model: Walk / Run at the jog's real speed (its stride keeps the feet planted),
+        // with the same wandering aim layered on its flashlight arm and head.
+        u.character.aim(aim.yaw, aim.pitch);
+        u.character.update(dt, { moving: !!a.anim && !a.anim.jump, speed: METERS_PER_CELL / stepTime });
+        aimTorch(fig, aim);
+      } else {
+        const target = a.anim ? 1 : 0;
+        u.run += (target - u.run) * Math.min(1, dt * 8);
+        const sw = Math.sin(u.phase) * u.run;
+        u.limbs.legL.rotation.x = sw * 0.75;
+        u.limbs.legR.rotation.x = -sw * 0.75;
+        u.limbs.armL.rotation.x = -sw * 0.7;
+        u.limbs.armR.rotation.set(-0.34 + aim.pitch + 0.03 * sw, aim.yaw, 0);
+        u.torso.position.y = Math.abs(Math.cos(u.phase)) * m(0.06) * u.run;
+        u.torso.rotation.x = 0.12 * u.run; // lean into the run
+      }
+      fig.rotation.y += (((a.face - fig.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 10);
+      // Tag: stays a readable size on screen, and fades out when zoomed in
+      // close (where the figures themselves are easy to see).
+      const d = camera.position.distanceTo(a.at);
+      const size = Math.max(0.14, d * 0.035);
+      // Players sharing a cell stack their tags so they don't cover each other.
+      const sameCell = a.anim ? 0 : view.actors.filter((q, j) => j < k && q && !q.anim && q.vis === a.vis).length;
+      const fade = THREE.MathUtils.smoothstep(d, 2.5, 7);
+      tag.position.set(a.at.x, a.at.y + m(2.1) + sameCell * size * 0.8 * fade, a.at.z);
+      tag.scale.set(size * 0.75 * (tag.userData.aspect ?? 4 / 3), size * 0.75, 1);
+      const pulse = k === s.cur ? 0.15 * Math.sin(t * 4) : 0;
+      tag.material.opacity = Math.min(1, 0.12 + 0.88 * fade + pulse);
+      placeBadge(f, s.players[k]?.carry ?? [], tag, size, t, k);
+    });
+    const cur = view.actors[s.cur];
+    if (cur?.at) halo.position.copy(cur.at);
+    halo.visible = !!cur?.at;
+    // Picked on the Team sheet (focusOn): the camera follows them instead,
+    // until the turn moves on (or they leave the board).
+    if (view.focus && (view.focus.cur !== s.cur || view.focus.turn !== g()?.turn || !view.actors[view.focus.seat]?.at || !inBoard(s.players[view.focus.seat]?.pos ?? -1))) view.focus = null;
+    const focal = view.focus ? view.actors[view.focus.seat] : cur;
+
+    if (view.hold) return;   // the game-start camera move has the camera
+    // A Care Package falling: every camera goes to look (as for a monster), then back.
+    if (drops.length) {
+      const at = centreOf(drops[0].cell);
+      tmp.set(at.x, 0, at.z).sub(controls.target);
+      tmp.y = 0;
+      tmp.multiplyScalar(Math.min(1, dt * 5));
+      controls.target.add(tmp);
+      camera.position.add(tmp);
+      view.pan = true;
+      return;
+    }
+    // After a Care Package: back to whoever's turn it is (whether or not the camera follows them).
+    if (view.dropReturn && focal?.at) {
+      tmp.set(focal.at.x, 0, focal.at.z).sub(controls.target);
+      tmp.y = 0;
+      if (tmp.length() < 0.05) view.dropReturn = false;
+      tmp.multiplyScalar(Math.min(1, dt * 3));
+      controls.target.add(tmp);
+      camera.position.add(tmp);
+      return;
+    }
+    // Camera visits a monster when it appears or moves (and stays while it
+    // stalks or lunges), then returns to the current player.
+    const wmv = view.watch && view.monsters.get(view.watch.id);
+    if (wmv && (running(wmv) || wmv.lunge > 0 || performance.now() < view.watch.until)) {
+      if (view.follow && wmv.at) {
+        tmp.set(wmv.at.x, 0, wmv.at.z).sub(controls.target);
+        tmp.y = 0;
+        tmp.multiplyScalar(Math.min(1, dt * 3));
+        controls.target.add(tmp);
+        camera.position.add(tmp);
+      }
+      view.pan = true; // come back to the player afterwards
+      return;
+    }
+    view.watch = null;
+    // Following someone picked on the Team sheet: keep them in view as they move.
+    if (focal !== cur) {
+      if (running(focal) || view.pan) {
+        tmp.set(focal.at.x, 0, focal.at.z).sub(controls.target);
+        tmp.y = 0;
+        if (!running(focal) && tmp.length() < 0.05) view.pan = false;
+        tmp.multiplyScalar(Math.min(1, dt * 3));
+        controls.target.add(tmp);
+        camera.position.add(tmp);
+      }
+      return;
+    }
+    // Camera follows the current player gently (keeps the same viewing
+    // angle): while they run, and to pan over when the turn changes.
+    if (view.follow && (running(cur) || view.pan) && cur?.at) {
+      // While running, drift ahead toward where the runner will next stop for
+      // a decision (a fork, a marker, the end of the move): the rules have
+      // already taken them there.
+      const dest = running(cur) && inBoard(s.players[s.cur]?.pos ?? -1) ? centreOf(s.players[s.cur].pos) : cur.at;
+      const lead = running(cur) ? 0.65 : 0;
+      tmp.set(cur.at.x + (dest.x - cur.at.x) * lead, 0, cur.at.z + (dest.z - cur.at.z) * lead).sub(controls.target);
+      tmp.y = 0;
+      if (!running(cur) && tmp.length() < 0.05) view.pan = false;
+      tmp.multiplyScalar(Math.min(1, dt * (running(cur) ? 1.6 : 3)));
+      controls.target.add(tmp);
+      camera.position.add(tmp);
+    } else if (!running(cur)) view.pan = false;
+  }
+
+  let active = false;
+  let stale = false; // settings changed since this game started: start afresh next time
+  function applyVisibility() { group.visible = active && inBoard(g()?.players[g().cur]?.pos ?? -1); }
+  function setActive(on) {
+    active = on;
+    const s = g();
+    if (on && !remote && (stale || !s || !inBoard(s.players[s.cur]?.pos ?? -1) || s.phase === 'nostart')) { stale = false; reset(); }
+    applyVisibility();
+    showOptions();
+  }
+
+  // The board changed: keep playing if the pawn's cell still exists.
+  function boardChanged() {
+    board.invalidate();
+    const s = g();
+    if (!s) return;
+    if (!remote && (s.players.some((pl) => pl.pos >= grid.cells.length) || (s.phase === 'nostart' && board.startCell() >= 0))) reset();
+    else { placeAll(); showOptions(); }
+  }
+
+  // What the rest of the app reads: the game state plus view details.
+  const cp = () => g()?.players[g().cur];
+  const state = {
+    get phase() { return rolling() ? 'rolling' : g()?.phase ?? 'nostart'; },
+    get players() { return g()?.players ?? []; },
+    get cur() { return g()?.cur ?? 0; },
+    get pos() { return cp()?.pos ?? -1; },
+    get prev() { return cp()?.prev ?? -1; },
+    get white() { return cp()?.white ?? 0; },
+    get steps() { return g()?.steps ?? 0; },
+    get roll() { return g()?.roll ?? 0; },
+    get options() { return ['choosing', 'driving'].includes(g()?.phase) ? g().options : []; },
+    get stopReason() { return g()?.stopReason ?? ''; },
+    get pool() { return g()?.pool ?? []; },
+    get slots() { return g()?.slots ?? []; },
+    get maxSlots() { return g()?.maxSlots ?? 0; },
+    get defSlots() { return g()?.defSlots ?? []; },
+    get maxDefense() { return g()?.maxDefense ?? 0; },
+    get deathsDoor() { return !!g()?.deathsDoor; },
+    get disabledDice() { return g()?.disabledDice ?? 0; },
+    get lit() { return !!g()?.lit; },
+    get bag() { return g()?.bag ?? []; },
+    get decks() { return g()?.decks ?? null; }, // the card decks (Alchemy's Draw an Equipment card reads them)
+    get ask() { return g()?.ask ?? null; },
+    get lucky() { return !!g()?.lucky; },              // Lucky: dice values can be chosen
+    get sacrifice() { return g()?.sacrifice ?? []; },  // fallen players waiting on a Sacrifice
+    get keys() { return g()?.keys ?? 0; },
+    get turn() { return g()?.turn ?? 0; },
+    get round() { return g()?.round ?? 1; },
+    set round(v) { if (g()) g().round = v; },
+    get log() { return g()?.log ?? []; },
+    get blackCount() { return g()?.blackCount ?? 0; },
+    get monsters() { return g()?.monsters ?? []; },
+    get mystery() { return g()?.mystery ?? null; },
+    get npcs() { return g()?.npcs ?? []; },
+    get cfg() { return g()?.config ?? cfg; },
+    get count() { return g()?.players.length ?? cfg.players; },
+    get startMode() { return view.startMode; },
+    get followStreets() { return view.followStreets; },
+    set followStreets(v) { view.followStreets = !!v; if (g()) act({ type: 'setting', key: 'followStreets', value: !!v }); },
+    // Quick or Tactical movement: switchable mid-game (the rules read it at
+    // every step), and kept as the default for new games.
+    get movement() { return (g()?.config ?? cfg).movement === 'tactical' ? 'tactical' : 'quick'; },
+    set movement(v) {
+      const m = v === 'tactical' ? 'tactical' : 'quick';
+      cfg.movement = m;
+      if (g()) act({ type: 'setting', key: 'movement', value: m });
+    },
+    get follow() { return view.follow; },
+    set follow(v) { view.follow = !!v; },
+    get fast() { return view.fast; },
+    get rollFace() { return view.rollFace; },
+    get shownUsed() { return view.shownUsed; },
+    get shownSeen() { return view.shownSeen; },
+  };
+
+  return {
+    // Game settings changed outside a game: the next game starts fresh with them.
+    invalidate: () => { stale = true; },
+    fx: cfx,   // combat effects (combatFx.js), for checking them
+    state, session, board, roll, reset, setStartMode, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
+    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, rollWhite, busy, holdCamera, focusOn, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
+    clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
+    startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
+    midnight: () => (g() ? isMidnight(g()) : false),
+    setFast: (on) => { view.fast = !!on; },
+    // Doors visibly unlocked by keys the runners have reached (edge keys).
+    unlockedEdges: () => {
+      const out = new Set();
+      if (!view.shownKeys) return out;
+      board.keyGroups().groups.forEach((kg, gi) => { if (view.shownKeys & (1 << gi)) for (const k of kg.doors) out.add(k); });
+      return out;
+    },
+    showPick,
+    // Doors the game changed: edge key -> 'blocked' | 'breached' | 'open'.
+    // Doors the game changed (nailed, breached), and during a Lockdown every
+    // other door drawn locked (then, after a Key breaks it, every door open).
+    doorLooks: () => {
+      const s = g();
+      const looks = new Map(Object.entries(s?.doors ?? {}));
+      if (s?.lockdown || s?.allDoorsOpen) for (const [k, t] of grid.allEdges()) if (/door/i.test(t) && t !== 'boardedDoor' && !looks.has(k)) looks.set(k, s.lockdown ? 'locked' : 'open');
+      return looks;
+    },
+    // Doors blocked with elemental Equipment: edge key -> [element kinds] (game/equipmentPlay.js doorElementHit).
+    doorElements: () => new Map(Object.entries(g()?.doorElement ?? {})),
+    // Doors a monster has been bashing: edge key -> share of health gone (0..1).
+    doorDamage: () => {
+      const s = g();
+      const out = new Map();
+      for (const [k, hp] of Object.entries(s?.doorHp ?? {})) {
+        const max = s.doorMax?.[k] ?? DOOR_HP;
+        if (hp < max) out.set(k, Math.min(1, (max - hp) / max));
+      }
+      return out;
+    },
+    // Is anyone still running into place?
+    anyRunning: () => view.actors.some(running),
+    isOption: (i) => g()?.phase === 'choosing' && g().options.some((o) => o.i === i),
+  };
+}
+
+const rulesStartMinutesFor = (cfg) => 24 * 60 - cfg.turnMinutes * cfg.turnsToMidnight;

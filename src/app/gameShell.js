@@ -1,0 +1,1087 @@
+// The game shell: title screen, New Game, Continue / Load / Save, the in-game
+// menu, autosave, and the editor's "My maps".
+//
+// Three modes (ui.mode, and a class on <body>):
+//   'title'  the title screen over the dimmed board
+//   'editor' the map planner, exactly as before (its board autosaves on its own)
+//   'game'   a game on a chosen map: the play view with the editor tools hidden
+// A game's map is loaded into the same board the editor uses, so the editor's
+// own board is set aside first and put back when you return to the editor;
+// a game never overwrites it.
+import { showTitleView, leaveTitleView, playIntro } from './intro.js';
+import { monsterAvailability, objectiveProblems } from '../game/objectives/scripts.js';
+import { MONSTER_CARDS, MONSTER_POOLS, SKULL, starLabel } from '../game/cards/monsters.js';
+import { RULES_VERSION, SEATS, clockMinutes, formatClock, migrateState } from '../game/rules.js';
+import { readMap, writeMap, normalizeMeta, newId, gridFromMap } from '../core/mapFormat.js';
+import { createBoard } from '../game/board.js';
+import { verifyReplay } from '../game/replay.js';
+import { makeSave, readSave } from '../core/saveFormat.js';
+import { checkMap } from '../core/mapCheck.js';
+import builtinHawthorn from '../maps/hawthorn-bend.json';
+import hawthornLayouts from '../maps/hawthorn-bend.layouts.json';
+import { mapWithLayout } from '../core/markerLayout.js';
+import { CHARACTER_BY_ID, GRADE_COLOURS, STATS, powerLevel, bestStats } from '../game/cards/characters.js';
+import { TEMPLATES, generateSurvivor, starRating } from '../game/cards/survivors.js';
+import { getRoster } from '../play/rosterStore.js';
+import { currentProfile, saveProfile, listProfiles, switchProfile, createProfile, renameProfile, deleteProfile, saveId } from '../play/profileStore.js';
+import { newGameId, beginGame, abandonGame, finishGame, takeSurvivor, decideFallen, refreshSeats } from '../game/profile.js';
+import { tocGradesOf, rosterRank } from '../game/toc.js';
+import { findInRoster, rosterFull, available, unavailableWhy, injured, revivalCost, ROSTER_MAX, DEMORALIZED_GAMES } from '../game/roster.js';
+import { matHTML } from '../play/cardText.js';
+import { showCharacter } from '../render/characterPreview.js';
+import { PLAYER, DEV } from './edition.js';
+import { initOnline, showOnline, disconnect as leaveOnline, leaveGame as leaveOnlineOnPurpose, onlineOffered } from './online.js';
+import { grid, storage, ui } from './config.js';
+import { $ } from './dom.js';
+import { toast } from './files.js';
+import { applyTerrain } from './panelControls.js';
+import { setTool } from './pointer.js';
+import { setOrbitMode } from '../editor/toolbar.js';
+import { updateUndoButtons } from './shell.js';
+import { gameConfig, play, renderPlay, saveConfig } from '../play/playView.js';
+import { openSettings } from '../play/gameSettings.js';
+import { cardViewerHTML, wireCardViewer } from '../play/cardViewer.js';
+import { characterViewerHTML, wireCharacterViewer } from '../play/characterViewer.js';
+import { hideSheet, hideSheets } from '../play/sheets.js';
+
+export const BUILTIN_MAPS = [builtinHawthorn];
+// Dev edition: window.__replayCheck() replays the game on the board from its record (game/replay.js) on a fresh copy
+// of its map, and says whether it comes out the same.
+if (DEV && typeof window !== 'undefined') {
+  window.__replayCheck = () => {
+    const st = play.saveState();
+    if (!st || !game) return 'no game';
+    if (!st.replay) return 'this game has no replay record (started before replays)';
+    const v = verifyReplay(createBoard(gridFromMap(game.map).grid), st);
+    return v.ok ? `ok: ${st.replay.actions.length} actions replay to the same state` : v.error;
+  };
+  // (For checking the board from a test page: the live game's state.)
+  window.__gameState = () => play?.session?.state ?? null;
+  window.__play = () => play;
+}
+// The profile on this device (the last one played) and its roster: loaded and registered at once, so seats can be
+// dressed as anyone on it.
+currentProfile();
+// Dev edition: every look as a character too (New game → Characters), outside the campaign (never settled).
+const DEV_LOOKS = DEV ? TEMPLATES.map((t, k) => {
+  const c = generateSurvivor(1000 + k, 3, { template: t.id });
+  return { ...c, id: `dev-${t.id}`, dev: true };
+}) : [];
+for (const c of DEV_LOOKS) CHARACTER_BY_ID[c.id] = c;
+// Random marker layouts per built-in map (map id -> seeds; tools/markerSeeds.mjs).
+const LAYOUTS = { [hawthornLayouts.map]: hawthornLayouts.seeds };
+// Save slots are the profile's own (play/profileStore.js saveId): "<profile>.autosave", "<profile>.slot1"...
+const SLOTS = ['slot1', 'slot2', 'slot3'];
+const autoId = () => saveId('autosave');
+
+// What the board currently holds, and the game in progress.
+let boardHolds = 'editor';   // 'editor' | 'game' | 'test' (the stress test)
+let game = null;             // { map: <map file>, name } while a game is loaded
+let autosaveTimer = 0;
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const when = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+};
+
+// --- modes ------------------------------------------------------------------------
+// In a game, one finger orbits the camera (nothing to paint there); the
+// editor gets back whatever it had.
+let editorOrbit = false;
+function setMode(mode) {
+  if (mode === 'game' && ui.mode !== 'game') { editorOrbit = ui.orbitMode; setOrbitMode(true); }
+  if (mode === 'editor' && ui.mode !== 'editor') setOrbitMode(editorOrbit);
+  ui.mode = mode;
+  for (const m of ['title', 'editor', 'game']) document.body.classList.toggle(`mode-${m}`, mode === m);
+  $('#gameMenuBtn').hidden = mode !== 'game';
+  $('#panelTitle').textContent = mode === 'game' ? (game?.name ?? 'Midnight Shift') : 'Grid Planner';
+  $('#expand').textContent = mode === 'game' ? 'Investigators ☰' : 'Grid Planner ☰';
+  // In a game the view controls live in the dock's More sheet; the editor
+  // keeps them in its view menu, top right.
+  const list = $('#viewList');
+  if (mode === 'game') { $('#moreView').append(list); list.hidden = false; } else if (list.parentElement !== $('#viewMenu')) {
+    $('#viewMenu').append(list); list.hidden = true; $('#viewToggle').setAttribute('aria-expanded', 'false');
+  }
+  if (mode !== 'game') { hideSheets(); $('#scoutScreen').hidden = true; }
+}
+
+// Put the editor's board back on the board (after a game used it).
+function restoreEditorBoard() {
+  if (boardHolds === 'editor') return;
+  let data = null;
+  try { const saved = storage.plannerBoard.get(); if (saved) data = readMap(saved).data; } catch { /* corrupt: start empty */ }
+  if (data) { applyTerrain(data.terrain ?? 'flat'); grid.load(data); }
+  grid.clearHistory();
+  updateUndoButtons();
+  boardHolds = 'editor';
+}
+
+// Put a map on the board for a game (the editor's board is safe in storage).
+function loadGameBoard(mapFile) {
+  const { data } = readMap(mapFile);
+  if (boardHolds === 'editor') storage.plannerBoard.set(grid.toJSON()); // flush the editor's latest
+  boardHolds = 'game'; // before loading: from here on the editor's autosave stays off
+  applyTerrain(data.terrain ?? 'flat');
+  grid.load(data);
+  grid.clearHistory();
+  updateUndoButtons();
+}
+
+// The stress test borrows the board the same way a game does: the editor's
+// board is flushed to storage first and autosave stays off until it's back.
+export function borrowBoard(data) {
+  if (boardHolds === 'editor') storage.plannerBoard.set(grid.toJSON());
+  boardHolds = 'test';
+  applyTerrain(data.terrain ?? 'flat');
+  grid.load(data);
+  grid.clearHistory();
+  updateUndoButtons();
+}
+export const returnBoard = () => restoreEditorBoard();
+
+// Is the editor's own board the one on screen (so the editor may autosave it)?
+export const editorBoardShown = () => boardHolds === 'editor';
+
+export function enterEditor() {
+  closeScreen();
+  leaveTitleView();
+  restoreEditorBoard();
+  game = null;
+  setMode('editor');
+  setTool('cells');
+}
+
+// --- screens (one overlay, re-rendered per screen) ----------------------------------
+function openScreen(html, wire) {
+  const el = $('#screen');
+  el.innerHTML = `<div class="screen-card">${html}</div>`;
+  el.hidden = false;
+  wire?.(el);
+  el.querySelector('[data-focus]')?.focus();
+}
+export function closeScreen() { $('#screen').hidden = true; $('#screen').innerHTML = ''; }
+const back = (fn) => `<button class="screen-back" data-back>‹ Back</button>${fn ? '' : ''}`;
+
+export function showTitle() {
+  endReturn(false);
+  if (game?.online) leaveOnlineGame();
+  if (ui.mode === 'game') autosaveNow();
+  setMode('title');
+  if (ui.tool === 'play') setTool('cells');
+  showTitleView();   // the town under a full moon (intro.js)
+  const prof = currentProfile();
+  // A finished game still waiting on its rewards and the fallen: that comes first.
+  if (prof.pending) { showAftermath(); return; }
+  const mine = storage.saves.list().filter((s) => s.id.startsWith(`${prof.id}.`));
+  const auto = mine.find((s) => s.id === autoId());
+  openScreen(`
+    <div class="title-block">
+      <h1 class="title-name">Midnight Shift</h1>
+      <button class="title-profile" data-act="profile" title="Profiles">${esc(prof.name)} · ${prof.roster.characters.length} investigator${prof.roster.characters.length === 1 ? '' : 's'} · ${prof.obols} Obol${prof.obols === 1 ? '' : 's'}${DEV ? ' · dev' : ''} <span>Change ›</span></button>
+    </div>
+    <div class="screen-menu">
+      ${auto ? `<button class="primary" data-act="continue" data-focus>Continue<small>${esc(auto.name)}</small></button>` : ''}
+      <button ${auto ? '' : 'class="primary" data-focus'} data-act="new">New game</button>
+      ${onlineOffered() ? '<button data-act="online">Play online<small>With friends, by game code</small></button>' : ''}
+      ${PLAYER ? '' : `<button data-act="load" ${mine.length ? '' : 'disabled'}>Load game</button>`}
+      <button data-act="settings">Game settings</button>
+      <button data-act="extras">Extras<small>${PLAYER ? 'Characters · Card viewer' : 'Characters · Card viewer · Map editor'}</small></button>
+    </div>`, (el) => {
+    el.querySelector('[data-act="profile"]').addEventListener('click', showProfiles);
+    el.querySelector('[data-act="continue"]')?.addEventListener('click', () => loadSlot(autoId()));
+    el.querySelector('[data-act="new"]').addEventListener('click', showNewGame);
+    el.querySelector('[data-act="online"]')?.addEventListener('click', () => showOnline());
+    el.querySelector('[data-act="load"]')?.addEventListener('click', () => showLoad(showTitle));
+    el.querySelector('[data-act="settings"]').addEventListener('click', openSettings);
+    el.querySelector('[data-act="extras"]').addEventListener('click', showExtras);
+  });
+}
+
+// --- Extras: Characters, the Card viewer and the Map editor ------------------------------------------
+function showExtras() {
+  openScreen(`
+    ${back()}
+    <h2 class="screen-title">Extras</h2>
+    <div class="screen-menu">
+      <button class="primary" data-act="characters" data-focus>Characters<small>Every investigator to collect</small></button>
+      <button data-act="cards">Card viewer<small>Every card in the game</small></button>
+      ${PLAYER ? '' : '<button data-act="editor">Map editor<small>Build and edit maps</small></button>'}
+    </div>`, (el) => {
+    el.querySelector('[data-back]').addEventListener('click', showTitle);
+    el.querySelector('[data-act="characters"]').addEventListener('click', showCharacterViewer);
+    el.querySelector('[data-act="cards"]').addEventListener('click', showCardViewer);
+    el.querySelector('[data-act="editor"]')?.addEventListener('click', enterEditor);
+  });
+}
+function showCharacterViewer() {
+  openScreen(characterViewerHTML(), (el) => {
+    el.querySelector('.screen-card').classList.add('chv-card');
+    el.querySelector('[data-back]').addEventListener('click', showExtras);
+    wireCharacterViewer(el);
+  });
+}
+function showCardViewer() {
+  openScreen(cardViewerHTML(), (el) => {
+    el.querySelector('.screen-card').classList.add('cv-card');
+    el.querySelector('[data-back]').addEventListener('click', showExtras);
+    wireCardViewer(el);
+  });
+}
+
+// --- New game ---------------------------------------------------------------------------
+// Maps to choose from: built-in, your maps, and the editor's current board.
+function mapChoices() {
+  const out = BUILTIN_MAPS.map((m) => ({ key: `builtin:${m.meta.id}`, name: m.meta.name, note: 'Built-in', get: () => m, layouts: LAYOUTS[m.meta.id] }));
+  if (PLAYER) return out;
+  for (const e of storage.maps.list()) out.push({ key: `mine:${e.id}`, name: e.name, note: `My map · ${when(e.updated)}`, get: () => storage.maps.get(e.id) });
+  out.push({
+    key: 'editor', name: 'The editor\'s board', note: 'Whatever is in the map editor now',
+    get: () => {
+      if (boardHolds === 'editor') return writeMap(grid, { name: 'Editor board' });
+      const saved = storage.plannerBoard.get();
+      return saved ? { ...JSON.parse(saved), meta: normalizeMeta({ name: 'Editor board' }) } : null;
+    },
+  });
+  return out;
+}
+
+// Difficulty choices: the stars that have monsters.
+const STAR_CHOICES = [[0, 'Any'], ...[1, 2, 3, 4, 5, SKULL].filter((n) => MONSTER_CARDS.some((c) => c.stars === n)).map((n) => [n, starLabel(n)])];
+const nameList = (ids) => ids.map((id) => CHARACTER_BY_ID[id]?.short ?? CHARACTER_BY_ID[id]?.name ?? id).join(', ');
+const TRACK_NAMES = { P: 'Physical', M: 'Mental', S: 'Spiritual' };
+const injuryText = (c) => Object.entries(c?.injuries ?? {}).filter(([, v]) => v > 0).map(([t, v]) => `${TRACK_NAMES[t]} ${v}`).join(', ');
+
+let newGameChoice = null;
+function showNewGame() {
+  const prof = currentProfile();
+  const maps = mapChoices();
+  if (!maps.some((m) => m.key === newGameChoice)) newGameChoice = maps[0].key;
+  const monsterOptions = [
+    ...Object.entries(MONSTER_POOLS).map(([id, p]) => `<option value="pool:${id}">Random: ${esc(p.label)}</option>`),
+    '<option disabled>──────────</option>',
+    ...MONSTER_CARDS.map((c) => `<option value="pick:${c.id}">${esc(c.name)}</option>`),
+  ].join('');
+  const picked = MONSTER_CARDS.some((c) => c.id === gameConfig.monsterPick);
+  const current = picked ? `pick:${gameConfig.monsterPick}` : `pool:${MONSTER_POOLS[gameConfig.monsterPool] ? gameConfig.monsterPool : 'all'}`;
+  openScreen(`
+    ${back()}
+    <h2 class="screen-title">New game</h2>
+    <h3 class="screen-sub">Map</h3>
+    <div class="map-list">${maps.map((m) => `
+      <label class="map-pick"><input type="radio" name="map" value="${esc(m.key)}" ${m.key === newGameChoice ? 'checked' : ''} />
+        <span><b>${esc(m.name)}</b><small>${esc(m.note)}</small></span></label>`).join('')}
+    </div>
+    <div class="map-check" id="ngCheck"></div>
+    <div id="ngMarkersBox" hidden>
+      <h3 class="screen-sub">Markers</h3>
+      <div class="seg" id="ngMarkers">
+        <button data-layout="default">Default</button>
+        <button data-layout="random">Random</button>
+      </div>
+      <p class="screen-note" id="ngMarkersNote"></p>
+    </div>
+    <h3 class="screen-sub">Investigators</h3>
+    <div class="seg" id="ngPlayers">${[1, 2, 3, 4].map((n) => `<button data-n="${n}" class="${gameConfig.players === n ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <h3 class="screen-sub">You play</h3>
+    <div class="seg" id="ngHumans"></div>
+    <p class="screen-note" id="ngBotNote"></p>
+    <h3 class="screen-sub">Characters</h3>
+    <div class="ng-chars" id="ngChars"></div>
+    <p class="screen-note" id="ngCharsNote"></p>
+    <h3 class="screen-sub">Tactical Operations Center</h3>
+    <div class="ng-chars" id="ngToc"></div>
+    <p class="screen-note" id="ngTocNote"></p>
+    <h3 class="screen-sub">Difficulty</h3>
+    <div class="seg" id="ngStars">${STAR_CHOICES.map(([n, label]) => `<button data-stars="${n}" class="${(gameConfig.monsterStars | 0) === n ? 'on' : ''}">${label}</button>`).join('')}</div>
+    <p class="screen-note" id="ngStarsNote"></p>
+    ${PLAYER ? '' : `<h3 class="screen-sub">Monster</h3>
+    <select id="ngMonster" class="screen-select">${monsterOptions}</select>`}
+    <h3 class="screen-sub">Movement</h3>
+    <div class="seg" id="ngMove">
+      <button data-move="quick" class="${gameConfig.movement === 'tactical' ? '' : 'on'}">Quick</button>
+      <button data-move="tactical" class="${gameConfig.movement === 'tactical' ? 'on' : ''}">Tactical</button>
+    </div>
+    <p class="screen-note" id="ngMoveNote"></p>
+    ${PLAYER ? '' : `<h3 class="screen-sub">Start</h3>
+    <div class="seg" id="ngStart">
+      <button data-start="standard" class="on">11 PM</button>
+      <button data-start="midnight">Midnight</button>
+    </div>`}
+    ${prof.active ? `<p class="screen-note warn ng-abandon">A game is under way. Starting a new one abandons it: ${esc(nameList(prof.active.characters))} ${prof.active.characters.length === 1 ? 'is' : 'are'} Demoralized for ${DEMORALIZED_GAMES} games.</p>` : ''}
+    <button class="primary screen-go" id="ngGo">${prof.active ? 'Abandon it and start the night' : 'Start the night'}</button>`, (el) => {
+    el.querySelector('[data-back]').addEventListener('click', showTitle);
+    if (!PLAYER) el.querySelector('#ngMonster').value = current;
+    let stars = gameConfig.monsterStars | 0;
+    const drawStars = () => {
+      el.querySelectorAll('#ngStars button').forEach((b) => b.classList.toggle('on', Number(b.dataset.stars) === stars));
+      el.querySelector('#ngStarsNote').textContent = stars
+        ? `A ${starLabel(stars)} monster. Win, and you save a survivor of about ${starRating(stars, () => 1)} rating${stars === 4 ? ' (now and then S)' : ''}.`
+        : 'Any monster. Win, and the survivor you save matches its stars.';
+    };
+    el.querySelectorAll('#ngStars button').forEach((b) => b.addEventListener('click', () => { stars = Number(b.dataset.stars); drawStars(); }));
+    drawStars();
+    let players = gameConfig.players ?? 1;
+    // How many of the investigators you play; expert bots play the rest (the last seats).
+    let humans = Math.max(1, players - (gameConfig.bots ?? 0));
+    // Who sits where (cards/characters.js): picking someone already seated swaps the two.
+    // (From the roster: anyone retired or fallen since last time gives up their seat.)
+    // Only those who can play: not Demoralized, not fallen, not in the game under way (it's abandoned on Start).
+    const ROSTER = getRoster().characters;
+    const busy = new Set(prof.active?.characters ?? []);
+    const why = (c) => unavailableWhy(c) ?? (busy.has(c.id) ? 'in the game under way' : null);
+    const canPlay = (id) => { const c = ROSTER.find((x) => x.id === id) ?? DEV_LOOKS.find((x) => x.id === id); return !!c && !why(c); };
+    const free = ROSTER.filter((c) => !why(c));
+    // Seats: last time's picks where they can still play, else the first who can (the starters, on a new profile).
+    const seatIds = (Array.isArray(gameConfig.seatCharacters) ? gameConfig.seatCharacters : []).slice(0, 4).map((id) => (canPlay(id) ? id : undefined));
+    for (let k = 0; k < 4; k++) if (seatIds[k] === undefined || seatIds.indexOf(seatIds[k]) !== k) seatIds[k] = free.find((x) => !seatIds.includes(x.id))?.id ?? null;
+    const optionFor = (x, k) => {
+      const w = why(x);
+      return `<option value="${x.id}"${x.id === seatIds[k] ? ' selected' : ''}${w ? ' disabled' : ''}>${esc(x.name)} · ${powerLevel(x).rating}${injured(x) ? ' · hurt' : ''}${w ? ` (${esc(w)})` : ''}</option>`;
+    };
+    const drawChars = () => {
+      const host = el.querySelector('#ngChars');
+      host.innerHTML = Array.from({ length: players }, (_, k) => {
+        const c = CHARACTER_BY_ID[seatIds[k]];
+        const p = c ? powerLevel(c) : null;
+        return `<label class="ng-char"><span class="ng-seat" style="background:${SEATS[k].colour}">P${k + 1}</span>` +
+          `<select data-seat="${k}" class="screen-select">${seatIds[k] ? '' : '<option value="" selected disabled>No one left to play</option>'}${ROSTER.map((x) => optionFor(x, k)).join('')}` +
+          `${DEV_LOOKS.length ? `<optgroup label="Dev: every look (outside the campaign)">${DEV_LOOKS.map((x) => optionFor(x, k)).join('')}</optgroup>` : ''}</select>` +
+          `${p ? `<small>Luck ${p.luck} · ${esc(bestStats(c).map((s) => s.label).join(' & '))}${injured(c) ? ` · <b class="ng-hurt">Hurt: ${esc(injuryText(c))}</b>` : ''}</small>` : ''}</label>`;
+      }).join('');
+      const short = seatIds.slice(0, players).some((id) => !id);
+      el.querySelector('#ngCharsNote').textContent = short ? `Not enough investigators can play (${free.length}): Demoralized ones are back after ${DEMORALIZED_GAMES} games, and resting heals.` : '';
+      const go = el.querySelector('#ngGo');
+      if (go) go.disabled = !chosen || short;
+      host.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => {
+        const k = Number(sel.dataset.seat), other = seatIds.indexOf(sel.value);
+        if (other >= 0 && other !== k) seatIds[other] = seatIds[k];
+        seatIds[k] = sel.value;
+        drawChars();
+      }));
+      drawToc();
+    };
+    // The TOC (game/toc.js): up to its seats (the roster's rank opens them), from the roster, never a hunter;
+    // hurt is fine (they don't heal while seated), Demoralized and fallen can't.
+    const seats = refreshSeats(prof);
+    const tocIds = (Array.isArray(gameConfig.tocCharacters) ? gameConfig.tocCharacters : []).slice(0, seats);
+    const drawToc = () => {
+      const host = el.querySelector('#ngToc');
+      const hunting = new Set(seatIds.slice(0, players));
+      for (let k = 0; k < seats; k++) if (!tocIds[k] || hunting.has(tocIds[k]) || !free.some((c) => c.id === tocIds[k]) || tocIds.indexOf(tocIds[k]) !== k) tocIds[k] = null;
+      host.innerHTML = Array.from({ length: seats }, (_, k) => {
+        const opts = ROSTER.map((x) => {
+          const w = why(x) ?? (hunting.has(x.id) ? 'hunting' : null);
+          return `<option value="${x.id}"${x.id === tocIds[k] ? ' selected' : ''}${w ? ' disabled' : ''}>${esc(x.name)} · ${powerLevel(x).rating}${injured(x) ? ' · hurt' : ''}${w ? ` (${esc(w)})` : ''}</option>`;
+        }).join('');
+        const c = CHARACTER_BY_ID[tocIds[k]];
+        return `<label class="ng-char"><span class="ng-seat ng-toc">T${k + 1}</span>` +
+          `<select data-toc="${k}" class="screen-select"><option value=""${tocIds[k] ? '' : ' selected'}>Empty seat</option>${opts}</select>` +
+          `${c ? `<small>${esc(bestStats(c).map((st) => `${st.label} ${c.stats[st.id]}`).join(' & '))}${injured(c) ? ` · <b class="ng-hurt">Hurt: ${esc(injuryText(c))} (no healing while seated)</b>` : ''}</small>` : ''}</label>`;
+      }).join('');
+      const members = tocIds.filter(Boolean).map((id) => CHARACTER_BY_ID[id]).filter(Boolean);
+      const grades = tocGradesOf(members);
+      const gives = STATS.filter((st) => grades[st.id]).map((st) => `${st.icon} ${st.label} ${grades[st.id]}`);
+      el.querySelector('#ngTocNote').textContent = !seats
+        ? `No TOC yet: it opens when your roster's rank (its top 4) reaches C (now ${rosterRank(prof.roster)}).`
+        : `They sit in the van all night and help the hunters with their best stats (B and up count). ${gives.length ? `Now: ${gives.join(', ')}.` : 'No stat at B or better yet.'}`;
+      host.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => {
+        const k = Number(sel.dataset.toc), other = tocIds.indexOf(sel.value);
+        if (other >= 0 && other !== k) tocIds[other] = null;
+        tocIds[k] = sel.value || null;
+        drawToc();
+      }));
+    };
+    let chosen = null;
+    const drawHumans = () => {
+      humans = Math.min(Math.max(1, humans), players);
+      el.querySelector('#ngHumans').innerHTML = Array.from({ length: players }, (_, k) => k + 1)
+        .map((n) => `<button data-h="${n}" class="${n === humans ? 'on' : ''}">${n === players && players > 1 ? `All ${n}` : n}</button>`).join('');
+      el.querySelectorAll('#ngHumans button').forEach((b) => b.addEventListener('click', () => { humans = Number(b.dataset.h); drawHumans(); }));
+      const bots = players - humans;
+      el.querySelector('#ngBotNote').textContent = bots ? `🤖 ${bots === 1 ? 'A bot plays' : `Bots play`} the last ${bots === 1 ? 'seat' : `${bots} seats`} (P${humans + 1}${bots > 1 ? `–P${players}` : ''}), as a team that knows the rules inside out.` : players === 1 ? 'Just you.' : 'You play every investigator (pass the device round).';
+    };
+    let startMode = 'standard';
+    let movement = gameConfig.movement === 'tactical' ? 'tactical' : 'quick';
+    const moveNote = () => { el.querySelector('#ngMoveNote').textContent = movement === 'tactical' ? 'Choose a direction at every step.' : 'Run on by yourself to the next fork or marker.'; };
+    moveNote();
+    el.querySelectorAll('#ngMove button').forEach((b) => b.addEventListener('click', () => {
+      movement = b.dataset.move;
+      el.querySelectorAll('#ngMove button').forEach((x) => x.classList.toggle('on', x === b));
+      moveNote();
+    }));
+    // The player edition's missions always deal the markers at random; the map's own (hand-placed) layout is kept
+    // in the map file for the story mode to come (docs/CAMPAIGN.md).
+    let layout = PLAYER || gameConfig.markerLayout === 'random' ? 'random' : 'default';
+    const drawLayout = () => {
+      el.querySelectorAll('#ngMarkers button').forEach((x) => x.classList.toggle('on', x.dataset.layout === layout));
+      el.querySelector('#ngMarkersNote').textContent = layout === 'random'
+        ? 'Every marker dealt somewhere new (objectives and keys stay in their building).'
+        : 'The markers where the map puts them.';
+    };
+    el.querySelectorAll('#ngMarkers button').forEach((b) => b.addEventListener('click', () => { layout = b.dataset.layout; drawLayout(); }));
+    drawLayout();
+    const recheck = () => {
+      newGameChoice = el.querySelector('input[name="map"]:checked')?.value;
+      const pick = maps.find((m) => m.key === newGameChoice);
+      chosen = null;
+      let html;
+      try {
+        const file = pick?.get();
+        if (!file) throw new Error('That map is empty.');
+        const { data } = readMap(file);
+        const probe = new grid.constructor(data.cols, data.rows);
+        probe.load(data);
+        const { ok, problems: base } = checkMap(probe);
+        const problems = [...base, ...objectiveProblems(probe)];
+        chosen = ok ? { file, name: pick.name, layouts: pick.layouts } : null;
+        el.querySelector('#ngMarkersBox').hidden = PLAYER || !pick.layouts?.length;
+        // Monsters this map can't host (their objectives need sites it lacks): greyed out.
+        const { disabled } = monsterAvailability(probe);
+        const off = new Set(disabled.map((d) => d.id));
+        el.querySelectorAll('#ngMonster option[value^="pick:"]').forEach((o) => {
+          const id = o.value.slice(5);
+          o.disabled = off.has(id);
+          o.textContent = `${MONSTER_CARDS.find((c) => c.id === id)?.name ?? id}${off.has(id) ? ' (not on this map)' : ''}`;
+        });
+        if (el.querySelector('#ngMonster')?.selectedOptions[0]?.disabled) el.querySelector('#ngMonster').value = 'pool:all';
+        html = !problems.length ? '<p class="ok">✓ Ready to play.</p>'
+          : `<p class="${ok ? 'warn' : 'bad'}">${ok ? '✓ Playable, but:' : '✕ Not playable yet:'}</p><ul>${problems.map((p) => `<li class="${p.level}">${esc(p.text)}</li>`).join('')}</ul>`
+            + (ok ? '' : '<p class="hint">Fix it in the Map editor (its "Ready to play?" button lists the same things).</p>');
+      } catch (err) {
+        html = `<p class="bad">✕ ${esc(err.message)}</p>`;
+      }
+      el.querySelector('#ngCheck').innerHTML = html;
+      el.querySelector('#ngGo').disabled = !chosen || seatIds.slice(0, players).some((id) => !id);
+    };
+    el.querySelectorAll('input[name="map"]').forEach((r) => r.addEventListener('change', recheck));
+    el.querySelectorAll('#ngPlayers button').forEach((b) => b.addEventListener('click', () => {
+      players = Number(b.dataset.n);
+      el.querySelectorAll('#ngPlayers button').forEach((x) => x.classList.toggle('on', x === b));
+      drawHumans();
+      drawChars();
+    }));
+    el.querySelectorAll('#ngStart button').forEach((b) => b.addEventListener('click', () => {
+      startMode = b.dataset.start;
+      el.querySelectorAll('#ngStart button').forEach((x) => x.classList.toggle('on', x === b));
+    }));
+    el.querySelector('#ngGo').addEventListener('click', () => {
+      if (!chosen || seatIds.slice(0, players).some((id) => !id)) return;
+      const [kind, id] = PLAYER ? ['pool', 'all'] : el.querySelector('#ngMonster').value.split(':');
+      const layouts = chosen.layouts?.length ? chosen.layouts : null;
+      gameConfig.seatCharacters = seatIds.slice(0, 4);
+      gameConfig.tocCharacters = tocIds.filter((id) => id && !seatIds.slice(0, players).includes(id));
+      gameConfig.monsterStars = stars;
+      startGame({ map: chosen.file, name: chosen.name, layouts, markerLayout: layouts ? layout : null, players, bots: players - humans, startMode, movement, monster: { kind, id } });
+    });
+    drawHumans();
+    drawChars();
+    recheck();
+  });
+}
+
+function startGame({ map, name, layouts = null, markerLayout = null, players, bots = 0, startMode, movement = 'quick', monster }) {
+  // The choices also become the defaults for the play demo and next time.
+  gameConfig.players = players;
+  gameConfig.bots = Math.max(0, Math.min(players - 1, bots));
+  gameConfig.movement = movement;
+  gameConfig.monster = 'mystery'; // the real game: a secret monster found out through evidence
+  if (monster.kind === 'pick') gameConfig.monsterPick = monster.id;
+  else { gameConfig.monsterPick = 'random'; gameConfig.monsterPool = monster.id; }
+  if (markerLayout) gameConfig.markerLayout = markerLayout;
+  saveConfig();
+  // Random markers: one of the map's layout seeds dealt onto the map file, which is then the game's map
+  // (so a save keeps the layout).
+  if (markerLayout === 'random' && layouts?.length) {
+    const seed = layouts[Math.floor(Math.random() * layouts.length)];
+    const dealt = mapWithLayout(readMapFile(map), seed);
+    if (dealt) { map = dealt; name = `${name} · layout ${layouts.indexOf(seed) + 1}`; }
+  }
+  loadGameBoard(map);
+  game = { map: readMapFile(map), name };
+  closeScreen();
+  setMode('game');
+  play.setStartMode(PLAYER ? 'standard' : startMode, beginCampaignGame()); // a fresh game on this map with these settings
+  setTool('play');
+  renderPlay();
+  playIntro();   // down from the moon to the town, then to the player (intro.js)
+  autosaveNow();
+  // No pop-up: the board, the clock and the play bar say a game has begun.
+}
+// --- the campaign (game/profile.js) -------------------------------------------------------------
+// A new game for the profile: the game under way (if any) is abandoned first; the seats' injuries come with them.
+// Returns the setup for play.reset: { gameId, injuries }.
+function beginCampaignGame() {
+  const prof = currentProfile();
+  if (prof.active) abandonActive();
+  const ids = (gameConfig.seatCharacters ?? []).slice(0, gameConfig.players);
+  const gameId = newGameId();
+  // The TOC (game/toc.js): roster characters who can play and aren't hunting, up to the profile's seats.
+  const toc = (gameConfig.tocCharacters ?? []).filter((id) => !ids.includes(id) && available(findInRoster(prof.roster, id)))
+    .slice(0, refreshSeats(prof));
+  beginGame(prof, { id: gameId, characters: ids.filter((id) => findInRoster(prof.roster, id)), toc });
+  saveProfile();
+  return { gameId, injuries: ids.map((id) => findInRoster(prof.roster, id)?.injuries ?? null),
+    toc: toc.map((id) => ({ character: id, injuries: findInRoster(prof.roster, id)?.injuries ?? null })) };
+}
+// The same game again from the start (dev edition's Restart): the same game id, the injuries they came in with.
+function restartCampaignGame() {
+  const st = play.saveState();
+  const ids = st?.players.map((p) => p.character) ?? [];
+  return { gameId: st?.gameId ?? null, injuries: ids.map((id) => findInRoster(getRoster(), id)?.injuries ?? null),
+    toc: (st?.toc?.members ?? []).map((id) => ({ character: id, injuries: st.toc.injuries?.[id] ?? null })) };
+}
+// Give up the game under way: everyone in it Demoralized (with the injuries they have in it now, where its
+// autosave or the board says), its autosave gone. Returns the names, for a toast.
+function abandonActive() {
+  const prof = currentProfile();
+  if (!prof.active) return [];
+  let state = play.session.state?.gameId === prof.active.id ? play.saveState() : null;
+  if (!state) { try { const raw = storage.saves.get(autoId()); state = raw ? readSave(raw, { rulesVersion: RULES_VERSION, migrate: migrateState }).state : null; } catch { state = null; } }
+  const players = state?.gameId === prof.active.id ? state.players.map((p) => ({ character: p.character, injuries: p.injuries, dead: !!p.dead })) : null;
+  const out = abandonGame(prof, players);
+  storage.saves.remove(autoId());
+  saveProfile();
+  return out?.characters ?? [];
+}
+// The game just ended (won or lost): settle it on the profile (game/profile.js finishGame), at once, so closing
+// the app now changes nothing. The rewards and the fallen are then shown (showAftermath).
+function settleEnded() {
+  if (game?.online) return;   // an online game is settled from the server's results (app/online.js)
+  const st = play.saveState();
+  if (!st?.gameId) return;
+  const card = MONSTER_CARDS.find((c) => c.id === st.mystery?.monster);
+  if (finishGame(currentProfile(), st, { stars: card?.stars ?? 1, monster: card?.name ?? null })) {
+    storage.saves.remove(autoId());
+    saveProfile();
+  }
+}
+// Another night with the same team, if they can all still play (else the New game screen).
+function playAgain() {
+  const ids = (gameConfig.seatCharacters ?? []).slice(0, gameConfig.players);
+  const roster = getRoster();
+  const ok = ids.every((id) => { const c = findInRoster(roster, id); return c ? available(c) : DEV_LOOKS.some((x) => x.id === id); });
+  if (!ok) { showNewGame(); return; }
+  endReturn(false); closeScreen();
+  play.reset(beginCampaignGame());
+  renderPlay(); playIntro(); autosaveNow();
+}
+
+// --- online games (app/online.js) -----------------------------------------------------------------
+// The server started the game: its map (the built-in, with the marker layout the room dealt) on the board, and the
+// play view drawing the server's game.
+function enterOnlineGame(conn, room) {
+  const map = room?.layout != null ? mapWithLayout(builtinHawthorn, room.layout) ?? builtinHawthorn : builtinHawthorn;
+  loadGameBoard(map);
+  game = { map: readMapFile(map), name: `Online · ${room?.code ?? ''}`, online: true };
+  closeScreen();
+  setMode('game');
+  document.body.classList.add('online-game');
+  play.goOnline(conn);
+  setTool('play');
+  renderPlay();
+  playIntro();
+}
+// Leave it: the server's bots play our seats (its rules), and the board goes back to this device's own games.
+function leaveOnlineGame() {
+  leaveOnline();
+  play.goOnline(null);
+  document.body.classList.remove('online-game');
+  if (game?.online) game = null;
+}
+
+// A map file object, always with its details.
+const readMapFile = (file) => (typeof file === 'string' ? JSON.parse(file) : file);
+
+// --- saving and loading ----------------------------------------------------------------
+function currentSave(name) {
+  const state = play.saveState();
+  if (!state || !game) return null;
+  return makeSave({ map: game.map, state, name: name ?? saveName(state) });
+}
+function menuNote() {
+  const s = play.saveState();
+  if (!s) return '';
+  return `${formatClock(clockMinutes(s))} · round ${s.round} · ${s.players.length} investigator${s.players.length === 1 ? '' : 's'}`;
+}
+function saveName(state) {
+  const time = formatClock(clockMinutes(state));
+  return `${game?.name ?? 'Game'} · ${time} · ${state.players.length} investigator${state.players.length === 1 ? '' : 's'}`;
+}
+
+// Called whenever the game updates: autosave at the start of each turn.
+export function onGameUpdate() {
+  if (ui.mode !== 'game') return;
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(() => { if (play.state.phase === 'idle') autosaveNow(); }, 600);
+}
+function autosaveNow() {
+  if (ui.mode !== 'game' || !game || game.online || play.session.state?.phase === 'over') return;
+  const save = currentSave();
+  if (save) storage.saves.put(save, autoId());
+}
+
+function loadSlot(id) {
+  let loaded;
+  try {
+    const raw = storage.saves.get(id);
+    if (!raw) throw new Error('That save is empty.');
+    loaded = readSave(raw, { rulesVersion: RULES_VERSION, migrate: migrateState });
+  } catch (err) {
+    toast(`Couldn't load: ${err.message}`);
+    return;
+  }
+  const mapFile = writeMapFromData(loaded.map);
+  loadGameBoard(mapFile);
+  game = { map: mapFile, name: loaded.map.meta?.name ?? 'Saved map' };
+  closeScreen();
+  setMode('game');
+  // A saved game of this profile's that isn't settled becomes the game under way (dev edition: Load game).
+  const prof = currentProfile();
+  const gid = loaded.state.gameId;
+  if (gid && !prof.settled.includes(gid) && prof.active?.id !== gid && loaded.state.phase !== 'over') {
+    if (prof.active) abandonActive();
+    beginGame(prof, { id: gid, characters: loaded.state.players.map((p) => p.character).filter((id) => findInRoster(prof.roster, id)) });
+    saveProfile();
+  }
+  play.loadState(loaded.state);
+  setTool('play');
+  renderPlay();
+  playIntro();
+}
+// The map from a save, as a map file again (data + details).
+function writeMapFromData({ data, meta }) {
+  const probe = new grid.constructor(data.cols, data.rows);
+  probe.load(data);
+  return writeMap(probe, meta ?? { name: 'Saved map' });
+}
+
+function slotRows(withEmpty) {
+  const list = storage.saves.list();
+  const byId = Object.fromEntries(list.map((s) => [s.id, s]));
+  const ids = [autoId(), ...SLOTS.map(saveId)];
+  return ids.filter((id) => withEmpty || byId[id]).map((id) => ({
+    id, label: id === autoId() ? 'Autosave' : `Slot ${id.slice(-1)}`, entry: byId[id] ?? null,
+  }));
+}
+
+function showLoad(onBack) {
+  const rows = slotRows(false);
+  openScreen(`
+    ${back()}
+    <h2 class="screen-title">Load game</h2>
+    ${rows.length ? `<div class="slot-list">${rows.map((r) => `
+      <div class="slot">
+        <div class="slot-info"><b>${esc(r.label)}</b><small>${esc(r.entry.name)}</small><small>${esc(when(r.entry.savedAt ?? r.entry.updated))}</small></div>
+        <button class="primary" data-load="${r.id}">Load</button>
+        ${r.id === autoId() ? '' : `<button class="ghost" data-del="${r.id}" aria-label="Delete ${esc(r.label)}">✕</button>`}
+      </div>`).join('')}</div>` : '<p class="screen-note">No saved games yet.</p>'}`, (el) => {
+    el.querySelector('[data-back]').addEventListener('click', onBack);
+    el.querySelectorAll('[data-load]').forEach((b) => b.addEventListener('click', () => loadSlot(b.dataset.load)));
+    el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.confirm) { storage.saves.remove(b.dataset.del); showLoad(onBack); return; }
+      b.dataset.confirm = '1'; b.textContent = 'Delete?'; b.classList.add('danger');
+    }));
+  });
+}
+
+function showSave(onBack = showPauseMenu) {
+  const rows = slotRows(true).filter((r) => r.id !== autoId());
+  openScreen(`
+    ${back()}
+    <h2 class="screen-title">Save game</h2>
+    <div class="slot-list">${rows.map((r) => `
+      <div class="slot">
+        <div class="slot-info"><b>${esc(r.label)}</b><small>${r.entry ? esc(r.entry.name) : 'Empty'}</small>${r.entry ? `<small>${esc(when(r.entry.savedAt ?? r.entry.updated))}</small>` : ''}</div>
+        <button class="primary" data-save="${r.id}">${r.entry ? 'Overwrite' : 'Save here'}</button>
+      </div>`).join('')}</div>
+    <p class="screen-note">The game also autosaves at the start of every turn.</p>`, (el) => {
+    el.querySelector('[data-back]').addEventListener('click', () => onBack());
+    el.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('click', () => {
+      const save = currentSave();
+      if (!save) return;
+      if (storage.saves.put(save, b.dataset.save)) { toast(`Saved to slot ${b.dataset.save.slice(-1)}.`); closeScreen(); } else toast('Saving failed: storage is full or blocked here.');
+    }));
+  });
+}
+
+// The game is over (won, everyone dead, or lost in the night): say how it went
+// and ask whether the team plays another round (a fresh night on the same map,
+// same investigators and bots, same monster setting) or goes back to the title.
+export function showGameEnd() {
+  const st = play.session.state;
+  if (!st || ui.mode !== 'game') return;
+  const escaped = st.players.filter((p) => p.escaped);
+  const outcome = st.won
+    ? { kind: 'Dawn, at last', glyph: '☀', title: escaped.length ? 'They got away' : 'The investigators win',
+      sub: escaped.length ? `${escaped.map((p) => p.name).join(', ')} escaped the night.` : 'The monster is beaten and the night is survived.' }
+    : st.allEnveloped
+      ? { kind: 'The night wins', glyph: '◉', title: 'Swallowed whole', sub: 'Every investigator is inside the Shambler, and it drifts on into the dark.' }
+      : st.lostInNight
+      ? { kind: 'The night wins', glyph: '☾', title: 'Lost in the night', sub: '24 turns after midnight the monster still stands. Dawn never comes.' }
+      : { kind: 'The night wins', glyph: '☠', title: 'Everyone is dead', sub: 'No one made it to morning.' };
+  const dead = st.players.filter((p) => p.dead).length;
+  const pending = currentProfile().pending;
+  openScreen(`
+    <div class="end-block ${st.won ? 'won' : 'lost'}">
+      <div class="end-kind">${esc(outcome.kind)}</div>
+      <div class="end-glyph">${outcome.glyph}</div>
+      <h2 class="screen-title">${esc(outcome.title)}</h2>
+      <p class="screen-note">${esc(outcome.sub)} ${st.round} rounds · ${dead ? `${dead} of ${st.players.length} fell` : 'everyone lived'}.</p>
+      ${carriedNote(st)}
+    </div>
+    ${pending ? aftermathHTML() : `<p class="end-ask">${game?.online ? 'Another night online?' : 'Play another round?'}</p>
+    <div class="screen-menu end-menu">
+      <button class="primary" data-act="again" data-focus>${game?.online ? 'Play online again' : 'Play another round'}</button>
+      <button data-act="look">Look at the board</button>
+      <button data-act="quit">Quit to title</button>
+    </div>`}`, (el) => {
+    if (pending) { wireAftermath(el, showGameEnd); return; }
+    el.querySelector('[data-act="again"]').addEventListener('click', () => {
+      if (!game?.online) { playAgain(); return; }
+      endReturn(false); leaveOnlineGame(); showOnline();
+    });
+    el.querySelector('[data-act="look"]').addEventListener('click', () => { closeScreen(); endReturn(true); });
+    el.querySelector('[data-act="quit"]').addEventListener('click', () => { endReturn(false); showTitle(); });
+  });
+  endReturn(false);
+}
+// Who leaves the night hurt (it stays with them: game/roster.js).
+function carriedNote(st) {
+  const hurt = st.players.filter((p) => !p.dead && Object.values(p.injuries ?? {}).some((v) => v > 0) && findInRoster(getRoster(), p.character));
+  return hurt.length ? `<p class="screen-note end-hurt">Still hurt: ${hurt.map((p) => esc(p.name)).join(', ')}. Injuries stay until they heal: every game sat out heals a tier of each.</p>` : '';
+}
+
+// --- after a game: the survivor, then the fallen (game/profile.js pending) ---------------------------------------
+const gradeTag = (g) => `<span class="chv-grade big" style="--g:${GRADE_COLOURS[g] ?? '#777'}">${esc(g)}</span>`;
+// What came home to the purse (designer, 2026-12-02).
+function purseHTML(prof) {
+  const e = prof.pending?.earned;
+  const got = e ? e.carried + e.bonus : 0;
+  const how = !e ? '' : prof.pending.outcome !== 'won' ? 'A lost night: no Obols come home.'
+    : got ? `${got} Obol${got === 1 ? '' : 's'} come home: ${e.carried} carried${e.bonus ? `, ${e.bonus} for a ${starLabel(prof.pending.stars)} hunt` : ''}.` : 'No Obols came home this time.';
+  const stole = e?.stolen ? ` The Red Monarch's Goblins got away with ${e.stolen} Obols of the bonus.` : '';
+  return `<p class="screen-note rw-purse">${esc(how + stole)} Purse: <b>${prof.obols}</b>.</p>`;
+}
+function aftermathHTML() {
+  const prof = currentProfile();
+  const p = prof.pending;
+  const roster = prof.roster;
+  if (p.survivor) {
+    const c = p.survivor;
+    const full = rosterFull(roster);
+    return `${purseHTML(prof)}<section class="rw-block"><h3 class="screen-sub">A survivor joins</h3>
+      <p class="screen-note">You saved ${esc(c.name)} from the ${esc(p.monster ?? 'monster')}. They want to fight back.</p>
+      <div class="rw-surv"><div class="chv-stage rw-stage" id="rwStage"><span class="chv-stage-note" id="rwNote"></span></div>
+        <div class="chv-info"><div class="chv-head"><b class="chv-name">${esc(c.name)}</b>${gradeTag(powerLevel(c).rating)}</div>
+        <p class="chv-sub">${c.survivor?.rescued ? 'Brought to the van' : 'Saved'} from a ${'★'.repeat(c.survivor?.stars || 1)} hunt · Best at ${bestStats(c).map((x) => esc(x.label)).join(' & ')}</p>${matHTML(c)}</div></div>
+      ${full ? `<p class="screen-note warn">The roster is full (${ROSTER_MAX}). Retire someone to make room, or let ${esc(c.short ?? c.name)} go.</p>
+        <select id="rwRetire" class="screen-select"><option value="">Retire…</option>${roster.characters.filter((x) => !x.down).map((x) => `<option value="${x.id}">${esc(x.name)} · ${powerLevel(x).rating}</option>`).join('')}</select>` : ''}
+      <div class="screen-menu end-menu"><button class="primary" data-rw="take" data-focus ${full ? 'disabled' : ''}>${full ? 'Retire them and welcome' : 'Welcome to the team'}</button>
+        <button data-rw="decline">Let them go</button></div></section>`;
+  }
+  return `${purseHTML(prof)}<section class="rw-block"><h3 class="screen-sub">The fallen</h3>
+    <p class="screen-note">Revive them now from the purse, or they go to the Graveyard for good.</p>
+    <div class="slot-list">${p.fallen.map((id) => {
+      const c = findInRoster(roster, id);
+      const cost = revivalCost(c);
+      return `<div class="slot"><div class="slot-info"><b>${esc(c?.name ?? id)}</b><small>Power ${powerLevel(c).rating}</small><small>Revive: ${cost ? `${cost} Obols` : 'free'}</small></div>
+        <button class="primary" data-revive="${id}" ${cost > prof.obols ? 'disabled title="Not enough Obols"' : ''}>Revive</button>
+        <button class="ghost" data-rest="${id}">Lay to rest</button></div>`;
+    }).join('')}</div>
+    <p class="screen-note">Revival costs by rating: D free · C 2 · B 4 · A 8 · S 16 · SS 32. The revived come back hurt (no worse than tier 2), and with a new quirk (3 at most).</p></section>`;
+}
+function wireAftermath(el, redraw) {
+  const prof = currentProfile();
+  const p = prof.pending;
+  const after = () => { saveProfile(); redraw(); };
+  if (p.survivor) {
+    const note = el.querySelector('#rwNote');
+    showCharacter(el.querySelector('#rwStage'), p.survivor.model ?? null, (x) => { note.textContent = x === 'loading' ? 'Loading…' : x === 'none' ? 'No figure yet' : ''; });
+    const sel = el.querySelector('#rwRetire');
+    const take = el.querySelector('[data-rw="take"]');
+    sel?.addEventListener('change', () => { take.disabled = !sel.value; });
+    take.addEventListener('click', () => {
+      const name = p.survivor.name;
+      const r = takeSurvivor(prof, { retireId: sel?.value || null });
+      if (!r.ok) { toast(r.error); return; }
+      toast(`${name} joins the roster.`);
+      after();
+    });
+    el.querySelector('[data-rw="decline"]').addEventListener('click', (ev) => {
+      const b = ev.currentTarget;
+      if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.textContent = 'Let them go? Tap again'; return; }
+      takeSurvivor(prof, { decline: true });
+      after();
+    });
+    return;
+  }
+  el.querySelectorAll('[data-revive]').forEach((b) => b.addEventListener('click', () => {
+    const name = findInRoster(prof.roster, b.dataset.revive)?.name;
+    const r = decideFallen(prof, b.dataset.revive, true);
+    if (!r.ok) { toast(r.error); return; }
+    toast(r.quirk ? `${name} is back on their feet, but not quite the same: ${r.quirk.name}.` : `${name} is back on their feet.`);
+    after();
+  }));
+  el.querySelectorAll('[data-rest]').forEach((b) => b.addEventListener('click', () => {
+    if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.textContent = 'To the Graveyard?'; b.classList.add('danger'); return; }
+    decideFallen(prof, b.dataset.rest, false);
+    after();
+  }));
+}
+// The rewards and the fallen outside a game (the app closed before they were decided): before anything else.
+function showAftermath() {
+  if (!currentProfile().pending) { showTitle(); return; }
+  openScreen(`<h2 class="screen-title">Before the next night</h2>${aftermathHTML()}`, (el) => wireAftermath(el, showAftermath));
+}
+// Looking over the board after the game: a pill at the top brings the end
+// screen back (Play another round, Quit).
+function endReturn(on) {
+  let b = document.getElementById('endReturn');
+  if (!on) { b?.remove(); return; }
+  if (!b) {
+    b = document.createElement('button');
+    b.id = 'endReturn';
+    b.addEventListener('click', () => showGameEnd());
+    document.body.appendChild(b);
+  }
+  const st = play.session.state;
+  b.innerHTML = `${st?.won ? '☀' : '☾'} Game over <span>· Results &amp; new game ›</span>`;
+}
+
+export function showPauseMenu() {
+  if (ui.mode !== 'game') return;
+  if (game?.online) { showOnlinePause(); return; }
+  openScreen(`
+    <h2 class="screen-title">${esc(game?.name ?? 'Paused')}</h2>
+    <p class="screen-note">${esc(menuNote())}</p>
+    <div class="screen-menu">
+      <button class="primary" data-act="resume" data-focus>Resume</button>
+      ${PLAYER ? '' : `<button data-act="save">Save game</button>
+      <button data-act="load">Load game</button>
+      <button data-act="restart">Restart this map</button>`}
+      ${currentProfile().active ? `<button data-act="abandon">Abandon game<small>Everyone in it Demoralized for ${DEMORALIZED_GAMES} games</small></button>` : ''}
+      <button data-act="quit">Quit to title<small>The game waits: Continue</small></button>
+    </div>`, (el) => {
+    el.querySelector('[data-act="resume"]').addEventListener('click', closeScreen);
+    el.querySelector('[data-act="save"]')?.addEventListener('click', () => showSave());
+    el.querySelector('[data-act="load"]')?.addEventListener('click', () => showLoad(showPauseMenu));
+    el.querySelector('[data-act="restart"]')?.addEventListener('click', (ev) => {
+      if (!ev.currentTarget.dataset.confirm) { ev.currentTarget.dataset.confirm = '1'; ev.currentTarget.textContent = 'Restart? Tap again'; return; }
+      closeScreen(); play.reset(restartCampaignGame()); renderPlay(); autosaveNow();
+    });
+    el.querySelector('[data-act="abandon"]')?.addEventListener('click', (ev) => {
+      if (!ev.currentTarget.dataset.confirm) { ev.currentTarget.dataset.confirm = '1'; ev.currentTarget.innerHTML = 'Abandon? Tap again'; ev.currentTarget.classList.add('danger'); return; }
+      abandonFromGame();
+    });
+    el.querySelector('[data-act="quit"]').addEventListener('click', showTitle);
+  });
+}
+
+// An online game's menu: no saves or restarts (the server keeps the game); leaving hands your seats to a bot.
+function showOnlinePause() {
+  openScreen(`
+    <h2 class="screen-title">${esc(game?.name ?? 'Online game')}</h2>
+    <p class="screen-note">${esc(menuNote())}</p>
+    <div class="screen-menu">
+      <button class="primary" data-act="resume" data-focus>Resume</button>
+      <button data-act="leave">Leave the game<small>A bot plays your investigators; they'll be Demoralized for ${DEMORALIZED_GAMES} games</small></button>
+    </div>
+    <p class="screen-note">Dropped by accident? Rejoin with the same code: your seat is kept for you.</p>`, (el) => {
+    el.querySelector('[data-act="resume"]').addEventListener('click', closeScreen);
+    el.querySelector('[data-act="leave"]').addEventListener('click', (ev) => {
+      const b = ev.currentTarget;
+      if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.innerHTML = 'Leave? Tap again'; b.classList.add('danger'); return; }
+      leaveOnlineOnPurpose();
+      showTitle();
+    });
+  });
+}
+
+// Abandon the game on the board, and back to the title.
+function abandonFromGame() {
+  const names = nameList(abandonActive());
+  game = null;   // nothing to autosave
+  showTitle();
+  if (names) toast(`Game abandoned. ${names}: Demoralized for ${DEMORALIZED_GAMES} games.`);
+}
+
+// --- Profiles: one campaign each, on this device ------------------------------------------------------------
+function showProfiles() {
+  const cur = currentProfile();
+  const list = listProfiles();
+  openScreen(`
+    ${back()}
+    <h2 class="screen-title">Profiles</h2>
+    <p class="screen-note">Each profile is its own campaign: its own roster (starting from the first four), Graveyard and saved game.</p>
+    <div class="slot-list">${list.map((p) => `
+      <div class="slot ${p.id === cur.id ? 'on' : ''}">
+        <div class="slot-info"><b>${esc(p.name)}${p.id === cur.id ? ' · playing' : ''}</b><small>${p.roster} investigator${p.roster === 1 ? '' : 's'} · ${p.games} game${p.games === 1 ? '' : 's'} · ${p.wins} won</small><small>${esc(when(p.updated))}</small></div>
+        ${p.id === cur.id ? '' : `<button class="primary" data-use="${p.id}">Play</button>`}
+        <button class="ghost" data-ren="${p.id}">Rename</button>
+        <button class="ghost" data-del="${p.id}" aria-label="Delete ${esc(p.name)}">✕</button>
+      </div>`).join('')}</div>
+    <h3 class="screen-sub">New profile</h3>
+    <div class="save-map">
+      <input type="text" id="pfName" class="screen-input" placeholder="Name" maxlength="40" />
+      <button class="primary" id="pfNew">Create and play</button>
+    </div>`, (el) => {
+    el.querySelector('[data-back]').addEventListener('click', showTitle);
+    el.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => { switchProfile(b.dataset.use); showTitle(); }));
+    el.querySelectorAll('[data-ren]').forEach((b) => b.addEventListener('click', () => {
+      const old = list.find((p) => p.id === b.dataset.ren)?.name ?? '';
+      const name = window.prompt('Rename profile', old);
+      if (name && name.trim()) { renameProfile(b.dataset.ren, name); showProfiles(); }
+    }));
+    el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+      if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.textContent = 'Delete it all?'; b.classList.add('danger'); return; }
+      deleteProfile(b.dataset.del);
+      showProfiles();
+    }));
+    const make = () => {
+      const name = el.querySelector('#pfName').value.trim();
+      if (!name) { el.querySelector('#pfName').focus(); return; }
+      createProfile(name);
+      toast(`${name}: a new campaign, with the first four.`);
+      showTitle();
+    };
+    el.querySelector('#pfNew').addEventListener('click', make);
+    el.querySelector('#pfName').addEventListener('keydown', (e) => { if (e.key === 'Enter') make(); });
+  });
+}
+
+// --- My maps (editor) ----------------------------------------------------------------------
+// The name the board was opened under: a built-in or a copy is saved as
+// "<name> (copy)", so the original is never overwritten.
+let boardName = '';
+// Put a map file on the editor's board (undoable).
+function openOnBoard(file) {
+  const { data } = readMap(file);
+  applyTerrain(data.terrain ?? 'flat');
+  grid.replaceAll(data.cols, data.rows, data.cells, data.edges);
+  updateUndoButtons();
+}
+// A name not taken in My maps: "Name (copy)", "Name (copy 2)"...
+function copyName(name, maps) {
+  const taken = new Set(maps.map((m) => m.name.toLowerCase()));
+  name = name.replace(/ \(copy(?: \d+)?\)$/, '');   // a copy of a copy is "Name (copy 2)"
+  let n = `${name} (copy)`;
+  for (let k = 2; taken.has(n.toLowerCase()); k++) n = `${name} (copy ${k})`;
+  return n;
+}
+export function showMyMaps() {
+  const maps = storage.maps.list();
+  openScreen(`
+    ${back()}
+    <h2 class="screen-title">My maps</h2>
+    <div class="save-map">
+      <input type="text" id="mmName" class="screen-input" placeholder="Name this map" maxlength="80" value="${esc(boardName)}" />
+      <button class="primary" id="mmSave">Save current board</button>
+    </div>
+    ${maps.length ? `<div class="slot-list">${maps.map((m) => `
+      <div class="slot">
+        <div class="slot-info"><b>${esc(m.name)}</b><small>${m.cols}×${m.rows} · ${esc(when(m.updated))}</small></div>
+        <button data-open="${m.id}">Open</button>
+        <button class="ghost" data-copy="${m.id}" title="Save a copy of this map to My maps">Copy</button>
+        <button class="ghost" data-del="${m.id}" aria-label="Delete ${esc(m.name)}">✕</button>
+      </div>`).join('')}</div>` : '<p class="screen-note">No saved maps yet. Saved maps appear in New game.</p>'}
+    <h3 class="screen-sub">Built-in maps</h3>
+    <p class="screen-note">Opens a copy on the board: the built-in map itself never changes. Save it here under a new name, or Export JSON to send it in.</p>
+    <div class="slot-list">${BUILTIN_MAPS.map((m) => `
+      <div class="slot">
+        <div class="slot-info"><b>${esc(m.meta.name)}</b><small>${m.cols}×${m.rows} · Built-in</small></div>
+        <button data-builtin="${esc(m.meta.id)}">Open a copy</button>
+      </div>`).join('')}</div>`, (el) => {
+    el.querySelector('[data-back]').addEventListener('click', closeScreen);
+    el.querySelectorAll('[data-builtin]').forEach((b) => b.addEventListener('click', () => {
+      if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.textContent = 'Replace board?'; return; }
+      const m = BUILTIN_MAPS.find((x) => x.meta.id === b.dataset.builtin);
+      try {
+        openOnBoard(m);
+        boardName = copyName(m.meta.name, maps);
+        closeScreen();
+        toast(`${m.meta.name} opened as a copy: the built-in stays as it is. Undo puts your previous board back.`);
+      } catch (err) { toast(`Couldn't open: ${err.message}`); }
+    }));
+    el.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => {
+      const src = storage.maps.get(b.dataset.copy);
+      const name = copyName(maps.find((m) => m.id === b.dataset.copy)?.name ?? 'Map', maps);
+      const id = newId('map');
+      const now = new Date().toISOString();
+      const file = { ...src, meta: { ...(src?.meta ?? {}), id, name, created: now, updated: now } };
+      if (storage.maps.put(file, id)) { toast(`Saved "${name}".`); showMyMaps(); } else toast('Copying failed: storage is full or blocked here.');
+    }));
+    el.querySelector('#mmSave').addEventListener('click', () => {
+      const name = el.querySelector('#mmName').value.trim() || 'Untitled map';
+      boardName = name;
+      const existing = maps.find((m) => m.name.toLowerCase() === name.toLowerCase());
+      const file = writeMap(grid, { id: existing?.id, name, created: existing ? storage.maps.get(existing.id)?.meta?.created : undefined });
+      if (storage.maps.put(file, file.meta.id)) { toast(`Saved "${name}" to My maps.`); showMyMaps(); } else toast('Saving failed: storage is full or blocked here.');
+    });
+    el.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => {
+      if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.textContent = 'Replace board?'; return; }
+      try {
+        openOnBoard(storage.maps.get(b.dataset.open));
+        boardName = maps.find((m) => m.id === b.dataset.open)?.name ?? '';
+        closeScreen();
+        toast('Map opened. Undo puts your previous board back.');
+      } catch (err) { toast(`Couldn't open: ${err.message}`); }
+    }));
+    el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.confirm) { storage.maps.remove(b.dataset.del); showMyMaps(); return; }
+      b.dataset.confirm = '1'; b.textContent = 'Delete?'; b.classList.add('danger');
+    }));
+  });
+}
+
+// Run once at startup (called from src/main.js, after everything else).
+export function init() {
+  $('#gameMenuBtn').addEventListener('click', showPauseMenu);
+  initOnline({ openScreen, closeScreen, showTitle, play, enterOnlineGame });
+  // The play view says when a game ends (playView.js onGameOver): a moment to see the board, then the window.
+  window.addEventListener('game-end', () => { settleEnded(); setTimeout(showGameEnd, 1400); });
+  document.body.classList.add(`edition-${PLAYER ? 'player' : 'dev'}`);
+  // The dock's More sheet: settings, and (in a game) save, load, restart, quit.
+  $('#moreMenu').innerHTML = `<span class="vm-label">Game</span><div class="more-grid">
+    <button type="button" data-more="settings">Game settings</button>
+    ${PLAYER ? '' : `<button type="button" data-more="save" class="game-only offline-only">Save game</button>
+    <button type="button" data-more="load" class="game-only offline-only">Load game</button>
+    <button type="button" data-more="restart" class="game-only offline-only">Restart this map</button>`}
+    <button type="button" data-more="abandon" class="game-only offline-only">Abandon game</button>
+    <button type="button" data-more="quit" class="game-only">Quit to title</button></div>`;
+  const more = (k, fn) => $(`[data-more="${k}"]`)?.addEventListener('click', fn);
+  more('settings', () => { hideSheet('moreSheet'); openSettings(); });
+  more('save', () => { hideSheet('moreSheet'); showSave(closeScreen); });
+  more('load', () => { hideSheet('moreSheet'); showLoad(closeScreen); });
+  more('restart', (ev) => {
+    const b = ev.currentTarget;
+    if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.textContent = 'Restart? Tap again'; return; }
+    delete b.dataset.confirm; b.textContent = 'Restart this map';
+    hideSheet('moreSheet'); play.reset(restartCampaignGame()); renderPlay(); autosaveNow();
+  });
+  more('abandon', (ev) => {
+    const b = ev.currentTarget;
+    if (!currentProfile().active) { hideSheet('moreSheet'); toast('No campaign game under way.'); return; }
+    if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.textContent = `Abandon? Demoralized ${DEMORALIZED_GAMES} games`; return; }
+    delete b.dataset.confirm; b.textContent = 'Abandon game';
+    hideSheet('moreSheet'); abandonFromGame();
+  });
+  more('quit', () => { hideSheet('moreSheet'); showTitle(); });
+  $('#toTitle').addEventListener('click', showTitle);
+  $('#myMaps').addEventListener('click', showMyMaps);
+  window.addEventListener('keydown', (e) => {
+    if (!$('#deckScreen').hidden) { if (e.key === 'Escape') { e.stopImmediatePropagation(); $('#deckScreen').hidden = true; } return; }
+    if ($('#screen').hidden) {
+      // Escape in a game opens the menu (unless something else wants it).
+      const free = ['#dialog', '#settings', '#inventory', '#casebook', '#teamSheet', '#moreSheet', '#cardPop', '#revealSheet', '#endConfirm'].every((s) => $(s).hidden);
+      if (e.key === 'Escape' && ui.mode === 'game' && free && play.state.phase !== 'asking') { e.stopImmediatePropagation(); showPauseMenu(); }
+      return;
+    }
+    if (!$('#settings').hidden || !$('#dialog').hidden) return; // a dialog over the screen takes its own keys
+    // A screen is open: keys belong to it (typing still works), not the board.
+    e.stopImmediatePropagation();
+    if (e.key === 'Escape' && ui.mode !== 'title') closeScreen();
+  }, true);
+  showTitle();
+}
