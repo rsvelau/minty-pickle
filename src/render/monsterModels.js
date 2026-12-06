@@ -119,6 +119,35 @@ export function createMonsterModels(terrainify) {
     return rig(body);
   };
 
+  // The Malformed Werewolf: a stunted, lopsided wolf-man ~1.9 m: one swollen arm, one withered, patchy
+  // mangy fur over pale skin, a crooked spine, and the gait that leaves its Odd Tracks.
+  B['malformed-werewolf'] = () => {
+    const p = parts();
+    const fur = '#5a4636', skin = '#b49a86', dark = '#2e231b', claw = '#d8cfb8';
+    p.limb([-0.2, 0.8, -0.05], [-0.24, 0.42, 0.15], 0.12, 0.09, fur);        // left thigh
+    p.limb([-0.24, 0.42, 0.15], [-0.22, 0.1, -0.1], 0.08, 0.06, fur);        // left shin
+    p.limb([0.2, 0.8, -0.05], [0.2, 0.4, 0.05], 0.09, 0.07, skin);           // right leg, short and thin
+    p.limb([0.2, 0.4, 0.05], [0.18, 0.16, 0.0], 0.07, 0.05, skin);
+    p.box(0.14, 0.08, 0.3, [-0.22, 0.04, -0.02], dark);                     // paws
+    p.box(0.11, 0.07, 0.22, [0.18, 0.1, 0.02], dark);
+    p.limb([-0.4, 1.38, 0.15], [-0.6, 0.9, 0.35], 0.14, 0.11, fur);          // swollen left arm
+    p.limb([-0.6, 0.9, 0.35], [-0.55, 0.38, 0.5], 0.12, 0.09, fur);
+    for (let k = -1; k <= 1; k++) p.cone(0.03, 0.2, [-0.55 + k * 0.05, 0.28, 0.56], claw, [Math.PI * 0.8, 0, 0], 5);
+    p.limb([0.34, 1.35, 0.18], [0.4, 1.05, 0.38], 0.06, 0.05, skin);         // withered right arm, held close
+    p.limb([0.4, 1.05, 0.38], [0.3, 0.9, 0.5], 0.05, 0.04, skin);
+    p.ball(0.36, [-0.05, 1.12, 0.05], fur, [1.1, 1.05, 0.85], [0.6, 0, 0.25]);   // hunched, twisted chest
+    p.ball(0.18, [0.16, 1.2, 0.22], skin, [1, 0.8, 0.7]);                    // a bald patch
+    p.ball(0.26, [0, 0.82, -0.05], dark, [1, 0.9, 0.9]);                     // hips
+    p.ball(0.17, [-0.1, 1.58, 0.42], fur, [1, 0.9, 1.15]);                   // head, slumped low and to one side
+    p.box(0.13, 0.11, 0.24, [-0.12, 1.5, 0.62], dark);                       // snout
+    p.cone(0.06, 0.16, [-0.2, 1.78, 0.36], dark, [-0.2, 0, 0.3], 5);         // one ear (the other torn away)
+    p.cone(0.06, 0.4, [0, 0.8, -0.38], dark, [-2.1, 0, 0.3], 5);             // stub of a tail
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.07, 1.62, 0.56], '#e8c050');
+    return rig(body);
+  };
+
   // A calf-sized black dog with a shaggy mane, dragging a chain; smoky, half there.
   B.barghest = () => {
     const p = parts();

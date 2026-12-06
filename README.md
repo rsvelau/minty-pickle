@@ -87,6 +87,9 @@ stars fade out on the way down.
 - **The Lesser Rakshasa** (`src/game/rakshasa.js`): two secret weaknesses found at the Library (new sites: Library,
   Pharmacy, Market; a ritual disrupted with a 4+ adds a weakness), regeneration of non-weakness damage, Impenetrable
   Fog, a disguise as one of the investigators, and illusory clones. Drawn in code until its Blender model exists.
+- **The Malformed Werewolf** (2026-12-06): the first of the ★ monsters for new teams, a straight downgrade of the
+  Werewolf (one die, health 12, toughness 2, Attack 3, Howl 3, Heal 3; silver takes 1 toughness at 2 and 4 hits).
+  Same Claw Marks, Strange Howl and Transformation Site, but Odd Tracks instead of the Mangled Window. Drawn in code.
 - **Two editions** (`src/app/edition.js`): `npm run build` is the **dev** edition (every setting, map, monster and
   the map editor, every look as a character outside the campaign, save slots, Restart, dev tools on the Characters
   screen and `window.__addSurvivor(stars)`); `npm run build:player` (into `dist-player/`) is the **player**

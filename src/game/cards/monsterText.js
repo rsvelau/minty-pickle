@@ -32,6 +32,16 @@ export const MONSTER_TEXT = {
     },
     track: ['−2 toughness', 'One fewer action die', 'Terrifying Howl is disabled'],
   },
+  'malformed-werewolf': {
+    rules: ['Moves at half speed indoors.'],
+    goal: 'Kill it: wear its health down to 0.',
+    says: {
+      'Vicious Pursuit': '{move} 8 toward the nearest player, then attacks for 3.',
+      'Terrifying Howl': '{area} Everyone within 3 spaces takes 3.',
+      'Lick Wounds': '{move} 5 away from everyone, then {heal} heals 3.',
+    },
+    track: ['−1 toughness', '−1 toughness', 'Terrifying Howl is disabled'],
+  },
   barghest: {
     rules: [
       'Starts at the town entrance and can’t enter buildings.',

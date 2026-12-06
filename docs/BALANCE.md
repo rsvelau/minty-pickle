@@ -26,6 +26,7 @@ shows how each monster holds up as the roster improves.
 | Shadow People | ★★ | 12% | 18% | 51% | 81% | 80% | 75% |
 | Shambler | ★★★ | 44% | 68% | 78% | 90% | 92% | 84% |
 | Lesser Rakshasa* | ★★★ | 26% | 50% | 89% | 98% | 100% | 95% |
+| Malformed Werewolf | ★ | 73% | 82% | 100% | 100% | 90% | 100% |
 
 \* Added 2026-12-03 after this run: 60 games a cell (`node tools/balance.mjs 60 D,C,B,A,S,SS lesser-rakshasa`), 0 anomalies.
 
@@ -45,3 +46,6 @@ What it shows (2026-12-03):
   up to 2 (at least 1): 97.9%, level with S. Then (designer) SS became S's "draw 3, keep 1" plus seeing the Event
   and Equipment cards first, the bots passing up the worst Events: **SS 99.0%** (15 losses), now ahead of S. The
   table above predates both.
+
+
+Malformed Werewolf row: added 2026-12-06 from its own run (10 games per grade, the new no-TOC baseline), not part of the run above.

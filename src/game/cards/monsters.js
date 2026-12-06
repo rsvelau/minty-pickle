@@ -54,6 +54,25 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'TS' },
   },
+  // Malformed Werewolf (designer, 2026-12-06): a straight downgrade of the Werewolf, meant for ★, tuned so the
+  // starters win about 75% (Option A: 1 die, health 12, toughness 2, every number down). With one die, "−1 die"
+  // would leave it nothing to roll, so its 4-hit step takes toughness instead. Evidence: the Werewolf's, with
+  // Odd Tracks (its lopsided gait) in place of the Mangled Window, so the two are told apart.
+  {
+    id: 'malformed-werewolf', name: 'Malformed Werewolf', hp: 12, toughness: 2, badge: 1, stars: 1,
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    traits: ['Corporeal', 'Beast'],
+    note: 'Half speed indoors.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['silver'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−1 toughness' }, { hits: 6, text: 'Disable Terrifying Howl' }],
+    abilities: [
+      A('physical', 'Vicious Pursuit', '1-3', 'Pursue (8) and Attack (3)'),
+      A('mental', 'Terrifying Howl', '4-5', 'Area Attack (3, Rad 3)'),
+      A('none', 'Lick Wounds', '6', 'Retreat (5) and Heal (3)'),
+    ],
+    evidence: { attack: 'P', observations: ['CM', 'OT', 'SH'], lair: 'TS' },
+  },
   {
     id: 'barghest', name: 'Barghest', hp: null, toughness: null, badge: 2, stars: 1,
     outdoorsOnly: true,   // can't enter buildings

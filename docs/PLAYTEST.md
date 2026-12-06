@@ -1187,3 +1187,16 @@ chance at 10 games), Werewolf 50% → 90%. At A with a TOC only the Shadow Peopl
 Reading: the new baseline hits the low grades hardest (C −22 points, D −7, the starters about −14); a B team barely
 notices it. A TOC adds little at B (one grade in each stat is B: the smallest step of each ladder) and closes the
 game out at A and S. A real TOC is up to three specialists, not every stat at one grade: these rows are its ceiling.
+
+## The Malformed Werewolf (2026-12-06)
+
+The first of the ★ monsters for new teams (designer: a straight downgrade of the Werewolf, starters ~75%). Option A
+from the CARD= tests: one die, health 12, toughness 2, Attack 3, Howl 3 (radius 3), Heal 3. With one die the Werewolf's
+"−1 die" at 4 silver hits would leave it nothing to roll (the CARD= runs kept it: 47/60, 78%), so its track is
+−1 toughness at 2 hits, −1 toughness at 4, Howl disabled at 6.
+
+Starters, 4 players, expert bots, no TOC: **44 of 60 (73%)**, 0.9 dead a game, 23.8 rounds.
+
+By grade (10 games each): D 73%, C 82%, B 100%, A 100%, S 90%, SS 100%.
+
+Levers if it should be easier: toughness 1 (88% in the CARD= tests); harder: health 14 with Attack 4 (67%).
