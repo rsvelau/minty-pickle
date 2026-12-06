@@ -1141,3 +1141,49 @@ or Faith is a gamble): about 0.55-0.85 Dies a game against 0.25-0.5. No single n
 
 Afterwards (designer, 2026-12-04): the Deputy and the Twins now cost a white die only (from defense, else the reserve),
 so a black die is never lost to them; the bots always take them when they can pay.
+
+## The TOC and the new baseline (2026-12-06)
+The TOC is built (docs/TOC.md), with the designer's new no-TOC baseline: Scouting offers one card a player (was
+players + 1), a Care Package holds one a player (was 5), 1 Defense slot lit or not (was 2 lit), survivors run from 3
+(was 5). Expert bots, 4 players, **10 games a monster** (150 a row, about ±4 points by chance on a total). 0 anomalies.
+
+**Starters (Mikey, Dylan, Monica, Susan), no TOC:** 27 / 150 (18%). Barghest 9/10; Shambler 5; Poltergeist 4; White
+Lady 3; the rest 0-2. By the stars rule every monster but the Barghest is now ★★★. The stars in the cards are not
+changed (the designer: re-rate after the TOC and Home Base).
+
+Which part of the new baseline costs the most, measured by giving the starters a stand-in TOC that restores it
+(`TOC_STAT`; Speed B is players + 1 cards and a run of 4, close to the old):
+
+| Starters with | Wins / 150 |
+|---|---|
+| Nothing (the new baseline) | 27 (18%) |
+| TOC Fighting B (the light slot back) | 34 (23%) |
+| TOC Speed B (one more card to choose; run 4) | 40 (27%) |
+| Both (about the old game) | 48 (32%) |
+
+**Grades, no TOC** (now / the last run before, "Survivors, round two"):
+
+| Grade | Win now | Before |
+|---|---|---|
+| D | 24% | 31% |
+| C | 42% | 64% |
+| B | 81% | 85% |
+| A | 94% | 98% |
+| S | 90% | 97% |
+
+**Grades with a TOC of the same grade in every stat** (`TOC_GRADE=same`; at C it gives nothing, and the C row came out
+identical to the no-TOC run, game for game):
+
+| Grade | No TOC | TOC at the same grade |
+|---|---|---|
+| C | 42% | 42% |
+| B | 81% | 82% |
+| A | 94% | 97% |
+| S | 90% | 99% |
+
+By monster (no TOC → same-grade TOC), the ones still hard at B: Redcap 80% → 50%, Shadow People 80% → 33% (both ±15 by
+chance at 10 games), Werewolf 50% → 90%. At A with a TOC only the Shadow People (90%) and the Shambler (80%) drop a game.
+
+Reading: the new baseline hits the low grades hardest (C −22 points, D −7, the starters about −14); a B team barely
+notices it. A TOC adds little at B (one grade in each stat is B: the smallest step of each ladder) and closes the
+game out at A and S. A real TOC is up to three specialists, not every stat at one grade: these rows are its ceiling.
