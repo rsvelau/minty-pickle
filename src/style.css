@@ -2073,3 +2073,15 @@ body.online-game .offline-only { display: none !important; }
 .ts-row.ts-toc .ts-chip { background: #5a6270; color: #eee; }
 .toc-gives { margin: 4px 0 8px 18px; padding: 0; font-size: 13px; }
 .toc-gives li { margin: 2px 0; }
+
+/* Combat close-up (src/play/play.js closeUp; designer, 2026-12-07): every menu fades out quickly while the camera
+   dives in on a blow, and comes back after. */
+#playHud, #gameClock, #moveModeBtn, #feed, #playTray, #trayPill, #intentBanner, #askCard, #cardPop, .choice-btn,
+#gameMenuBtn, .dialog.sheet, #playChoices { transition: opacity 0.18s ease; }
+body.combat-cam #playHud, body.combat-cam #gameClock, body.combat-cam #moveModeBtn, body.combat-cam #feed,
+body.combat-cam #playTray, body.combat-cam #trayPill, body.combat-cam #intentBanner, body.combat-cam #askCard,
+body.combat-cam #cardPop, body.combat-cam .choice-btn, body.combat-cam #gameMenuBtn, body.combat-cam .dialog.sheet,
+body.combat-cam #playChoices {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

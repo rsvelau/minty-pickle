@@ -121,6 +121,10 @@ stars fade out on the way down.
   door furthest from it and blocks every door of the building (25 health each). Track: Death Gaze off ⌛, Flush Out
   off ⌛, Flush Out off for good. Evidence: the Barghest's observations, an Uncovered Grave. Drawn in code (a bigger,
   pale-maned Barghest).
+- **Combat close-up** (designer, 2026-12-07; `src/play/play.js` closeUp): before any blow (an Attack Obol, a monster's
+  strike, grab or swarm, an investigator's attack once the skill is used) the menus fade out, the camera dives in on
+  the investigator being hit or doing the hitting (about 0.35 s, to 45% of its distance), then the animation plays;
+  after it the camera eases back out and the menus return. Blows in a row go from one close-up to the next.
 - **Breaking blocked doors** (2026-12-06): melee skill damage (Close reach, no projectile) can target a blocked door
   beside you; every point counts, no toughness (equipmentPlay.js hurtDoor). At 0 it is breached for good.
 - **Two editions** (`src/app/edition.js`): `npm run build` is the **dev** edition (every setting, map, monster and

@@ -837,7 +837,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   events.push({ type: 'equipUse', seat: pl.seat, item: card.id, ability: a.name, monster: monster?.id ?? null, text, hp: monster?.hp ?? null, broke,
     // For the board: what kind of blow, the numbers, a weakness hit, who a support skill touched.
     range: a.range, kind: a.kind, reload: !!fx.reload, hit: lastHit, weak: !!(monster && isWeakTo(state, monster, a.kind)),
-    swarm: swarm?.id ?? null, ally: ally && ally !== pl ? ally.seat : null });
+    swarm: swarm?.id ?? null, blockedDoor: blockedDoor ?? null, ally: ally && ally !== pl ? ally.seat : null });
   for (const f of later) f();
   return null;
 }

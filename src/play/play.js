@@ -949,6 +949,67 @@ export function createPlay({
 
   // --- strikes that aren't a lunge: swarms and shadow grabs ---------------------------------
   const SWARM_STEP = 0.16; // seconds per cell for an Adze swarm
+  // Combat close-up (designer, 2026-12-07): before any blow (an Attack Obol, a monster's strike, an investigator's
+  // attack once the skill is used) every menu fades away, the camera dives in on the investigator being hit or
+  // doing the hitting, and only then does the animation play. When it's over the camera eases back out and the
+  // menus come back. Blows in a row (several victims, a second monster) go from one close-up to the next.
+  const SHOT_IN = 0.35;       // seconds to dive in
+  const SHOT_OUT = 0.45;      // seconds to ease back out
+  const SHOT_MIN = 0.9;       // the shortest look at the blow, after it starts
+  const SHOT_ZOOM = 0.45;     // the camera's distance at the close-up, of what it was
+  const shot = { cur: null, queue: [], dist0: 0, out: null };
+  function closeUp(at, then) {
+    const req = { at, then, start: 0, fired: 0 };
+    if (view.hold || !group.visible || !at()) { then(); return; }   // the game-start move, or nothing to look at
+    if (shot.cur) { shot.queue.push(req); return; }
+    if (!shot.out) shot.dist0 = camera.position.distanceTo(controls.target);
+    shot.out = null;
+    req.start = performance.now() / 1000;
+    shot.cur = req;
+    document.body.classList.add('combat-cam');
+  }
+  // Is the blow still playing (lunges, grabs, numbers, clips)?
+  const blowBusy = () => grabs.length > 0 || cfx.busy() || swarmClouds.size > 0
+    || [...view.monsters.values()].some((mv) => mv.anim?.attack !== undefined || mv.anim?.swarm || mv.lunge > 0 || mv.fig.userData.character?.busy())
+    || figures.some((f) => f.fig.userData.character?.busy());
+  function dolly(dist, k) {
+    tmp.copy(camera.position).sub(controls.target);
+    const len = tmp.length();
+    if (len < 1e-6) return;
+    tmp.multiplyScalar((len + (dist - len) * k) / len);
+    camera.position.copy(controls.target).add(tmp);
+  }
+  // The camera's part (from the per-frame camera code). Returns true while it has the camera.
+  // (Timed by the clock, not by frames: the first frame after the board has been idle carries a long step.)
+  function tickShot(dt) {
+    dt = Math.min(dt, 0.05);
+    const now = performance.now() / 1000;
+    const c = shot.cur;
+    if (c) {
+      c.start ||= now;
+      const at = c.at();
+      if (at) {
+        tmp.set(at.x, 0, at.z).sub(controls.target);
+        tmp.y = 0;
+        tmp.multiplyScalar(Math.min(1, dt * 12));
+        controls.target.add(tmp);
+        camera.position.add(tmp);
+      }
+      dolly(Math.max(controls.minDistance * 1.6, shot.dist0 * SHOT_ZOOM), Math.min(1, dt * 10));
+      if (!c.fired && (now - c.start >= SHOT_IN || !at)) { c.fired = now; try { c.then(); } catch (err) { console.error(err); } }
+      if (c.fired && now - c.fired >= SHOT_MIN && !blowBusy()) {
+        shot.cur = shot.queue.shift() ?? null;
+        if (!shot.cur) { shot.out = { start: now }; document.body.classList.remove('combat-cam'); }
+      }
+      return true;
+    }
+    if (shot.out) {
+      dolly(shot.dist0, Math.min(1, dt * 8));
+      if (now - shot.out.start >= SHOT_OUT) { dolly(shot.dist0, 1); shot.out = null; view.pan = true; }   // then back to whoever's turn it is
+      return true;
+    }
+    return false;
+  }
   function runStrike(strike) {
     if (strike.done) return;
     strike.done = true;
@@ -1491,8 +1552,12 @@ export function createPlay({
             else if (/heal|dress|sip|rub|prayer/i.test(e.ability)) sfx('heal');
             if (mv && e.hit?.through > 0) mv.fig.userData.character?.hit();   // an animated monster flinches
           };
-          if (clip) played = ch.play(clip, { onHit: land }) > 0;
-          if (!played) land();
+          const blow = () => {
+            if (clip) played = ch.play(clip, { onHit: land }) > 0;
+            if (!played) land();
+          };
+          // An attack (on a monster, a swarm, a blocked door): the close-up on the attacker first.
+          if (e.hit || mv || cloud || e.blockedDoor) closeUp(() => actor?.at ?? null, blow); else blow();
           onEquip({ ...e, player: state.players[e.seat] });
           break;
         }
@@ -1535,13 +1600,17 @@ export function createPlay({
         case 'attacked':
           view.shownFinds = Math.max(view.shownFinds, g()?.mystery?.found.length ?? 0);
           refreshDiscoveries();
-          onAttack({ seat: e.seat, cell: e.cell, attack: e.attack });
-          {   // Something unseen strikes (an Attack Obol): the blob, the flinch, the injury's name.
+          {   // Something unseen strikes (an Attack Obol): the close-up, then the blob, the flinch, the injury's name.
             const inj = g()?.players[e.seat]?.injuries?.[e.attack] ?? 0;
             const tierName = e.outcome === 'injured' ? INJURY_TRACKS[e.attack]?.tiers[Math.max(0, inj - 1)]?.name : null;
-            cfx.hurt({ ...e, tierName }, () => view.actors[e.seat]?.at ?? null, null);
+            const player = g()?.players[e.seat];
+            closeUp(() => view.actors[e.seat]?.at ?? null, () => {
+              onAttack({ seat: e.seat, cell: e.cell, attack: e.attack });
+              cfx.hurt({ ...e, tierName }, () => view.actors[e.seat]?.at ?? null, null);
+              figures[e.seat]?.fig.userData.character?.hit();
+              onAttacked({ ...e, player });
+            });
           }
-          onAttacked({ ...e, player: g()?.players[e.seat] });
           break;
         // Objectives (objectives/verbs.js): a word over the site as the pawn arrives.
         case 'objStep':
@@ -1601,8 +1670,7 @@ export function createPlay({
             // around them where they stand (no lunge across the map).
             const strike = { fx: [] };
             view.lastStrike = strike;
-            startGrab(e.seat, strike, e.attack);
-            view.watch = { id: e.id, until: performance.now() + 1500 };
+            closeUp(() => view.actors[e.seat]?.at ?? null, () => startGrab(e.seat, strike, e.attack));
             break;
           }
           if (e.grab) {
@@ -1610,7 +1678,7 @@ export function createPlay({
             // visibly step into the light, reaching for their shadow.
             const strike = { fx: [] };
             view.lastStrike = strike;
-            attachToArrival(view.actors[e.seat], e.cell, () => startGrab(e.seat, strike, e.attack));
+            attachToArrival(view.actors[e.seat], e.cell, () => closeUp(() => view.actors[e.seat]?.at ?? null, () => startGrab(e.seat, strike, e.attack)));
             break;
           }
           const mv = view.monsters.get(e.id);
@@ -1657,7 +1725,7 @@ export function createPlay({
           sfx('swarm');
           // Adze: a fly swarm leaves the cocoon and flies to its victim.
           const mv = view.monsters.get(e.id);
-          const strike = { swarm: e.path, type: e.attack, fx: [] };
+          const strike = { swarm: e.path, type: e.attack, seat: e.seat, fx: [] };
           view.lastStrike = strike;
           if (mv) mv.queue.push(strike);
           break;
@@ -1878,7 +1946,7 @@ export function createPlay({
   }
   function holdCamera(on) { view.hold = !!on; if (!on) view.pan = false; }
   function busy() {
-    return rolling() || !!view.watch || !!view.dropReturn || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
+    return !!shot.cur || !!shot.out || rolling() || !!view.watch || !!view.dropReturn || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
       || (view.pan && !view.hold && group.visible)
       || fallen.length > 0 || figures.some((f) => f.fig.userData.character?.busy()) || [...view.monsters.values()].some((mv) => mv.fig.userData.character?.busy());
   }
@@ -1942,9 +2010,19 @@ export function createPlay({
     tickTrails(dt);
     tickSwarms(t, dt);
     for (const [, mv] of view.monsters) {
-      if (!mv.anim && mv.queue.length) mv.anim = Object.assign(mv.queue.shift(), { t: 0 });
+      if (!mv.anim && mv.queue.length) {
+        const a = mv.anim = Object.assign(mv.queue.shift(), { t: 0 });
+        // A strike: the close-up on its victim first (a swarm's: where it lands), then the blow.
+        if (a.attack !== undefined || a.swarm) {
+          a.wait = true;
+          const seat = a.attack ?? a.seat;
+          closeUp(() => (seat !== undefined && seat !== null ? view.actors[seat]?.at ?? null : a.swarm ? centreOf(a.swarm.at(-1)) : null), () => { a.wait = false; });
+        }
+      }
       const an = mv.anim;
-      if (an?.swarm) {
+      if (an?.wait) {
+        // (waiting for the close-up)
+      } else if (an?.swarm) {
         // Fly the swarm along its route, strike, then let it scatter.
         if (!an.cloud) { an.cloud = models.makeSwarm(); group.add(an.cloud); }
         const n = an.swarm.length - 1;
@@ -2110,6 +2188,7 @@ export function createPlay({
     const focal = view.focus ? view.actors[view.focus.seat] : cur;
 
     if (view.hold) return;   // the game-start camera move has the camera
+    if (tickShot(dt)) return;   // a combat close-up has it
     // A Care Package falling: every camera goes to look (as for a monster), then back.
     if (drops.length) {
       const at = centreOf(drops[0].cell);
@@ -2255,6 +2334,7 @@ export function createPlay({
     // Game settings changed outside a game: the next game starts fresh with them.
     invalidate: () => { stale = true; },
     fx: cfx,   // combat effects (combatFx.js), for checking them
+    closeUp,   // the combat close-up, for checking it
     state, session, board, roll, reset, setStartMode, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
     boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, rollWhite, busy, holdCamera, focusOn, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
