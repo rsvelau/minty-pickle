@@ -44,7 +44,7 @@ test('Rites: matching dice (pair, pair 5+, pair 2-, triple), in words', () => {
 
 test('Faith: the eighth stat; the starters stay D; an old save’s character is D in it', () => {
   assert.equal(STATS.at(-1).id, 'faith');
-  assert.deepEqual(['mikey', 'dylan', 'monica', 'susan'].map((id) => CHARACTER_BY_ID[id].stats.faith), ['E', 'D', 'D', 'C']);
+  assert.deepEqual(['mikey', 'dylan', 'monica', 'susan'].map((id) => CHARACTER_BY_ID[id].stats.faith), ['D', 'D', 'D', 'C']);
   for (const id of ['mikey', 'dylan', 'monica', 'susan']) assert.equal(powerLevel(CHARACTER_BY_ID[id]).rating, 'D');
   const s = setup([]);
   s.state.characters = { old: { id: 'old', name: 'Old', stats: { fighting: 'C' } } };
@@ -57,7 +57,7 @@ test('Bone Rosary: Decade deals the pair’s face × 2, badged with Faith', () =
   assert.match(s.use(0, 0, [0, 1]).error, /dice don't meet/);
   assert.ok(s.use(0, 0, [1, 2]).ok);
   assert.equal(s.monster.hp, 20 - (8 - 4));
-  // Faith below B costs half: Mikey (Faith E, −3) loses 1: 8 − 1 = 7; Susan (Faith C, −1) loses nothing.
+  // Faith below B costs half: Mikey (Faith D, −2) loses 1: 8 − 1 = 7; Susan (Faith C, −1) loses nothing.
   for (const [who, dmg] of [['mikey', 7], ['susan', 8], ['all-A', 9]]) {
     const m = setup([['werewolf', 5]], { items: ['bone-rosary'], pool: [4, 4] });
     m.state.config.stats = true; m.pl.character = who;

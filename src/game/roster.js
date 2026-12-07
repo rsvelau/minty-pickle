@@ -14,7 +14,7 @@
 //                come back from (a revival here, or the Resurrect recipe in a game, carried home by settleGame).
 // registerRoster() puts everyone in CHARACTER_BY_ID, the one lookup the rest of the game reads (a saved game also
 // carries its own players' characters: rules.js state.characters, so it loads after a retirement).
-import { CHARACTERS, CHARACTER_BY_ID, powerLevel } from './cards/characters.js';
+import { CHARACTERS, CHARACTER_BY_ID, powerLevel, FAITH_DEFAULT } from './cards/characters.js';
 import { DEATHS_DOOR } from './cards/injuries.js';
 import { generateSurvivor, TEMPLATES } from './cards/survivors.js';
 import { gainQuirk } from './cards/quirks.js';
@@ -35,10 +35,17 @@ export function readRoster(stored) {
   const ok = (c) => c && typeof c.id === 'string' && typeof c.name === 'string' && c.stats && typeof c.stats === 'object';
   const seen = new Set();
   const uniq = (c) => (seen.has(c.id) ? false : (seen.add(c.id), true));
+  // Faith: a starter always has their card's (rosters from before Faith had none, 2026-12-03, and Mikey's was E until
+  // 2026-12-07; nothing in play changes a stat); anyone else missing it gets the default (D).
+  const faith = (c) => {
+    const card = c.starter && CHARACTER_BY_ID[c.id]?.stats.faith;
+    if (card ? c.stats.faith === card : c.stats.faith) return c;
+    return { ...c, stats: { ...c.stats, faith: card || FAITH_DEFAULT } };
+  };
   return {
     version: ROSTER_VERSION,
-    characters: stored.characters.filter(ok).filter(uniq).slice(0, ROSTER_MAX),
-    graveyard: (Array.isArray(stored.graveyard) ? stored.graveyard : []).filter(ok).filter(uniq),
+    characters: stored.characters.filter(ok).filter(uniq).slice(0, ROSTER_MAX).map(faith),
+    graveyard: (Array.isArray(stored.graveyard) ? stored.graveyard : []).filter(ok).filter(uniq).map(faith),
   };
 }
 

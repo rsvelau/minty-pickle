@@ -156,3 +156,20 @@ test('profiles: starting another game abandons the one under way; a full roster 
   assert.equal(p.roster.characters.length, ROSTER_MAX);
   assert.equal(findInRoster(p.roster, 'susan'), null);
 });
+
+test('the starters\' Faith: each at 8 Power points (D on average), and an old roster takes it from the cards', async () => {
+  const { CHARACTERS, powerLevel } = await import('../src/game/cards/characters.js');
+  const { readRoster } = await import('../src/game/roster.js');
+  const faith = Object.fromEntries(CHARACTERS.map((c) => [c.id, c.stats.faith]));
+  assert.deepEqual(faith, { mikey: 'D', dylan: 'D', monica: 'D', susan: 'C' });
+  for (const c of CHARACTERS) assert.equal(powerLevel(c).score, 8, c.id);
+  // A roster saved before Faith (none), and one with Mikey's old E: both take the card's; others missing it get D.
+  const old = newRoster();
+  delete old.characters[0].stats.faith;
+  old.characters[1].stats.faith = 'E';
+  old.characters.push({ id: 'sv-x', name: 'X', stats: { fighting: 'C' } });
+  const r = readRoster(JSON.parse(JSON.stringify(old)));
+  assert.equal(r.characters[0].stats.faith, faith[r.characters[0].id]);
+  assert.equal(r.characters[1].stats.faith, faith[r.characters[1].id]);
+  assert.equal(r.characters.find((c) => c.id === 'sv-x').stats.faith, 'D');
+});

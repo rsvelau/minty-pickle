@@ -5,7 +5,9 @@
 // the id of their figure in public/models/manifest.json (investigators), when they have one.
 //
 // The first four (the ones with models) were dealt random grades with C at the top and D on average; their Faith
-// (added 2026-12-03) keeps each one's Power Level at D.
+// (added 2026-12-03) brings each one to 8 Power points, D on average over the eight stats (designer, 2026-12-07:
+// Mikey's was E, a point short; now D). Mikey D (the brawler: some, not much), Dylan D, Monica D (her Arcane is the
+// occult side), Susan C (the healer and the steadiest of them).
 
 import { quirkPower } from './quirks.js';
 
@@ -30,7 +32,7 @@ export const FAITH_DEFAULT = 'D';
 
 export const CHARACTERS = [
   { id: 'mikey', name: 'Mikey', model: 'mikey',
-    stats: { fighting: 'C', marksmanship: 'D', arcane: 'E', alchemy: 'D', engineering: 'E', sleuthing: 'D', speed: 'C', faith: 'E' } },
+    stats: { fighting: 'C', marksmanship: 'D', arcane: 'E', alchemy: 'D', engineering: 'E', sleuthing: 'D', speed: 'C', faith: 'D' } },
   { id: 'dylan', name: 'Dylan', model: 'dylan',
     stats: { fighting: 'D', marksmanship: 'C', arcane: 'E', alchemy: 'D', engineering: 'C', sleuthing: 'D', speed: 'E', faith: 'D' } },
   { id: 'monica', name: 'Monica', model: 'monica',

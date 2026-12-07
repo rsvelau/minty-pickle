@@ -196,8 +196,8 @@ stars fade out on the way down.
     turning on a stand (render/characterPreview.js, the game's models). Adding a character is one entry in
     the data file (`model`: their id in public/models/manifest.json, if they have a figure). Mikey, Dylan,
     Monica and Susan have random grades with C at the top and D on average. **Faith** (2026-12-03) is the
-    eighth: the badge on Rites and the Ninth Nail's minimum grade (Mikey E, Dylan D, Monica D, Susan C; a character
-    saved before it existed is D in it).
+    eighth: the badge on Rites and the Ninth Nail's minimum grade (Mikey D, Dylan D, Monica D, Susan C: each starter
+    at 8 Power points, D on average; a starter on an older roster takes their card's, anyone else saved before it is D).
   - **Card viewer** (play/cardViewer.js): every card in the game by deck (Equipment, Monsters, Events,
     Mindsets, Alchemy, Evidence), as tiles; tap one to see it in full above them. Evidence cards say which
     monsters leave them. In the developer edition each Equipment, Monster, Event and Mindset tile has an **On/Off**
