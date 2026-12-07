@@ -136,8 +136,8 @@ stars fade out on the way down.
   **templates**, looks with a sex, a name style (law and military carry their rank: "Detective …", "SWAT Operator
   …"; civilians are plain, now and then "Dr.") and, for law and military, the stats their role leans to.
   `generateSurvivor(seed, stars)` deals a new person on one: a random name in that style and random grades whose
-  Power Level is the fight's rating (★ D+, ★★ C+, ★★★ B+, ★★★★ A+ with a rare S+, ★★★★★ SS), with upward variance only. A ★
-  survivor is a step above the starters (8–10 points against their 6–7), enough to build a team for ★★ monsters. `node tools/survivors.mjs [n] [stars]` prints samples. Investigator models other than the
+  Power Level is about the fight's rank: ★ about D, ★★ C, ★★★ B, ★★★★ A, ★★★★★ S, ☠ S with an SS (designer, 2026-12-07: slow progression; the best stat above the hunt's rank only now and then: cards/survivors.js PEAK_ODDS). A ★
+  survivor is 8–12 points against the starters' 6–8. `node tools/survivors.mjs [n] [stars]` prints samples. Investigator models other than the
   seated four now load only when wanted (a seat, the Characters screen): 34 would be ~14 MB at start.
 - **Quirks** (docs/QUIRKS.md, `src/game/cards/quirks.js`): afflictions on one investigator. Survivors may come with
   some (35% one, 10% two, 5% three); every death a character is brought back from (Resurrect in a game, a revival

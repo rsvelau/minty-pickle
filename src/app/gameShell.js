@@ -317,7 +317,7 @@ function showNewGame() {
     const drawStars = () => {
       el.querySelectorAll('#ngStars button').forEach((b) => b.classList.toggle('on', Number(b.dataset.stars) === stars));
       el.querySelector('#ngStarsNote').textContent = stars
-        ? `A ${starLabel(stars)} monster. Win, and you save a survivor of about ${starRating(stars, () => 1)} rating${stars === 4 ? ' (now and then S)' : ''}.`
+        ? `A ${starLabel(stars)} monster. Win, and you save a survivor about ${starRating(stars)} rank${stars >= 6 ? ', with an SS in something' : ', now and then with a stat above it'}.`
         : 'Any monster. Win, and the survivor you save matches its stars.';
     };
     el.querySelectorAll('#ngStars button').forEach((b) => b.addEventListener('click', () => { stars = Number(b.dataset.stars); drawStars(); }));

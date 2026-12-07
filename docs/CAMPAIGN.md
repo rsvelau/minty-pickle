@@ -29,8 +29,7 @@ The designer's rules (2026-12-01) for playing from the first four investigators 
 ## When a game ends
 Settled at once (closing the app afterwards changes nothing), then shown:
 1. **A survivor joins** (a win only): one survivor dealt for the monster's stars, on a look the roster doesn't have
-   yet where it can. ★ D+ (8–10 points), ★★ C+ (14–17), ★★★ B+ (21–24), ★★★★ A+ (28–31) with a 15% chance of S+
-   (35–38), ★★★★★ SS (39–42). With 30 on the roster, retire someone to take them on, or let them go.
+   yet where it can. ★ about D, ★★ C, ★★★ B, ★★★★ A, ★★★★★ S, ☠ S with an SS (designer, 2026-12-07: slow progression; the best stat above the hunt's rank only now and then: cards/survivors.js PEAK_ODDS). With 30 on the roster, retire someone to take them on, or let them go.
 2. **The fallen**: revive each from the purse, by Power rating: E and D free, C 2, B 4, A 8, S 16, SS 32; the
    revived come back hurt (no track past tier 2). Or lay them to rest: the Graveyard.
 - **The purse** (designer, 2026-12-02): Obols are the game's currency, kept on the profile between games. Win, and

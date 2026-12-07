@@ -1,8 +1,8 @@
 # Monster balance by team grade
 
 The protocol (`node tools/balance.mjs [games] [grades] [monsters]`): every monster against full 4-investigator teams
-whose stats are all one grade, played by the expert bots. A ★ hunt saves D+ survivors, ★★ C+, ★★★ B+, ★★★★ A+ (now
-and then S+), ★★★★★ SS (cards/survivors.js), so a campaign's team climbs this table as it wins.
+whose stats are all one grade, played by the expert bots. A ★ hunt saves survivors about D, ★★ C, ★★★ B, ★★★★ A,
+★★★★★ S, ☠ S with an SS (cards/survivors.js; slow, 2026-12-07), so a campaign's team climbs this table as it wins.
 
 Grade B is the cards as printed.
 

@@ -3,15 +3,12 @@
 // TEMPLATES are looks, not people: the thirty roster models from Blender (public/models/manifest.json,
 // tools/blender/make_roster.py), each with its sex, its name style and, for law enforcement and the military,
 // the stats its role leans to. generateSurvivor(seed, stars) deals a new person on one of them: a random name in
-// the template's style and random grades whose Power Level lands on the rating the fight earned:
-//
-//   ★ D+ (8–10 points)  ★★ C+ (14–17)  ★★★ B+ (21–24)  ★★★★ A+ (28–31), now and then S+ (35–38)  ★★★★★ SS (39–42)
-//
-// A ★ survivor is a step above the starters (D, 7–8 points) without being far ahead of them: the aim is a team
-// that can take on ★★ monsters. "+": the rating with variance upwards only, never reaching the next rating (a
-// rating is the Power score ÷ 7, rounded: cards/characters.js powerLevel). Grades are dealt one point at a time to random
-// stats (E 0 … SS 6), twice as likely to land on the template's leaning stats (a civilian's leaning is
-// random). The same seed always deals the same survivor.
+// the template's style and random grades, slow to climb (designer, 2026-12-07). The hunt's stars set a rank (★ D,
+// ★★ C, ★★★ B, ★★★★ A, ★★★★★ S, ☠ SS); the best stat reaches 1, 2 or 3 ranks above it only now and then, rarer the
+// harder the hunt (PEAK_ODDS: ★ B 45%, A 5%; ★★★★ S 10%, SS 0.5%; ☠ always one SS, never all); no other stat goes
+// past the best one; and the Power varies round a level a little under the rank (POWER_RANGE). Grades are dealt one
+// point at a time to random stats (E 0 … SS 6), twice as likely to land on the template's leaning stats (a
+// civilian's leaning is random). The same seed always deals the same survivor.
 import { STATS, GRADES, powerLevel } from './characters.js';
 import { dealSurvivorQuirks, quirkPower, RESCUED_QUIRK_ODDS } from './quirks.js';
 
@@ -79,31 +76,40 @@ export function survivorName(t, r) {
   return `${title ? `${title} ` : ''}${first} ${last}`;
 }
 
-// Stars → rating. The rating's index g (cards/characters.js GRADES: E 0 … SS 6), and the score range a survivor
-// of that rating is dealt from (the rating with upward variance only).
-export const STAR_RATING = { 1: 'D', 2: 'C', 3: 'B', 4: 'A', 5: 'SS' };
-// A ★★★★ hunt: mostly A+, rarely S+ (designer, 2026-12-01).
-export const RARE_S_CHANCE = 0.15;
-// The rating a survivor of `stars` is dealt at (r: the survivor's generator).
-export function starRating(stars, r = Math.random) {
-  const n = Math.max(1, Math.min(5, stars | 0));
-  return n === 4 && r() < RARE_S_CHANCE ? 'S' : STAR_RATING[n];
+// Stars → the hunt's rank (designer, 2026-12-07; the star rule: ★ is a D fight … ★★★★★ S, ☠ SS). A survivor's best
+// stat sits at that rank or above it, rarer the further above and rarer the harder the hunt (PEAK_ODDS), and their
+// Power varies round a level a little under the rank (POWER_RANGE): progression is slow, and a lucky find stands out.
+export const HUNT_RANK = { 1: 'D', 2: 'C', 3: 'B', 4: 'A', 5: 'S', 6: 'SS' };
+// The chance the best stat reaches at least 1, 2, 3 ranks above the hunt's (designer: ★ B 45%, A 5%; ★★★★ S 10%,
+// SS 0.5%; the rest follow the pattern, the designer's yes to the proposal). ☠: always SS (the top there is).
+export const PEAK_ODDS = { 1: [0.90, 0.45, 0.05], 2: [0.60, 0.20, 0.015], 3: [0.30, 0.05, 0.002], 4: [0.10, 0.005], 5: [0.03], 6: [] };
+// Power points (a grade in one stat each, E 0 … SS 6; 8 stats) dealt for each hunt, low to high: the sum of two
+// draws, so the middle is likeliest. ★: 8–12 (the starters are 7–8). ☠: one SS at least, never all SS (48).
+export const POWER_RANGE = { 1: [8, 12], 2: [12, 19], 3: [18, 26], 4: [24, 32], 5: [30, 38], 6: [36, 44] };
+const huntStars = (stars) => Math.max(1, Math.min(6, stars | 0));
+// The hunt's rank (for the New game note): the rank a survivor of `stars` sits about.
+export const starRating = (stars) => HUNT_RANK[huntStars(stars)];
+// The best stat's grade (its index in GRADES) for a hunt of `stars`.
+export function peakGrade(stars, r) {
+  const n = huntStars(stars);
+  const base = GRADES.indexOf(HUNT_RANK[n]);
+  const x = r();
+  let up = 0;
+  PEAK_ODDS[n].forEach((p, k) => { if (x < p) up = k + 1; });
+  return Math.min(GRADES.length - 1, base + up);
 }
-// The Power score a rating's survivors are dealt from: from the rating's middle up to its top (D: above the
-// starters' 7–8, so 9–11).
-export function scoreRange(rating) {
-  const g = GRADES.indexOf(rating);
-  const max = STATS.length * (GRADES.length - 1);                       // 48: SS in everything
-  if (g >= GRADES.length - 1) return [max - 3, max];
-  if (g === 1) return [9, 11];                                          // D: a step above the starters (7–8)
-  return [STATS.length * g, Math.min(max, STATS.length * g + 3)];
+export function powerRoll(stars, r) {
+  const [lo, hi] = POWER_RANGE[huntStars(stars)];
+  const span = hi - lo;
+  return lo + Math.round((r() + r()) / 2 * span);
 }
 
-// Grades summing to `score` points (E 0 … SS 6 each), dealt a point at a time; `lean` stats twice as likely.
-export function dealGrades(score, lean, r) {
-  const pts = Object.fromEntries(STATS.map((s) => [s.id, 0]));
+// Grades summing to `score` points (E 0 … SS 6 each), dealt a point at a time; `lean` stats twice as likely; no stat
+// above `cap` (a grade index; while every stat is at the cap the points stop). `pts`: deal on top of these.
+export function dealGrades(score, lean, r, { cap = GRADES.length - 1, pts = null } = {}) {
+  pts = pts ?? Object.fromEntries(STATS.map((s) => [s.id, 0]));
   for (let k = 0; k < score; k++) {
-    const open = STATS.filter((s) => pts[s.id] < GRADES.length - 1);
+    const open = STATS.filter((s) => pts[s.id] < cap);
     if (!open.length) break;
     const weights = open.map((s) => (lean.includes(s.id) ? 2 : 1));
     let x = r() * weights.reduce((a, b) => a + b, 0);
@@ -127,16 +133,36 @@ export const RESCUED_POWER_LOSS = [1, 2];
 export function generateSurvivor(seed, stars, { template = null, quirkPool, rescued = false } = {}) {
   const r = rng(seed);
   const t = (template && TEMPLATE_BY_ID[template]) || pick(r, TEMPLATES);
-  const rating = starRating(stars, r);
-  const [lo, hi] = scoreRange(rating);
-  const score = lo + Math.floor(r() * (hi - lo + 1));
+  const peak = peakGrade(stars, r);
   const lean = t.lean ?? (() => { const a = pick(r, STATS).id; let b = pick(r, STATS).id; if (b === a) b = pick(r, STATS).id; return [a, b]; })();
   const name = survivorName(t, r);
   const quirky = { quirks: [] };
   dealSurvivorQuirks(quirky, rng((seed ^ 0x51ed270b) >>> 0), { ...(quirkPool ? { pool: quirkPool } : {}), ...(rescued ? { odds: RESCUED_QUIRK_ODDS } : {}) });
   const [l0, l1] = RESCUED_POWER_LOSS;
   const loss = rescued ? l0 + Math.floor(rng((seed ^ 0x2c1b3c6d) >>> 0)() * (l1 - l0 + 1)) : 0;
-  const stats = dealGrades(Math.max(0, score - loss) + quirkPower(quirky), lean, r);
+  // The best stat first (a leaning one likelier), at its peak; then the rest of the Power, none above the peak (all
+  // at the peak is as far as it goes). ☠ never deals all SS: its Power tops out under it.
+  const score = Math.min(STATS.length * peak, Math.max(peak, powerRoll(stars, r) - loss));
+  const pts = Object.fromEntries(STATS.map((s) => [s.id, 0]));
+  const weights = STATS.map((s) => (lean.includes(s.id) ? 2 : 1));
+  let x = r() * weights.reduce((a, b) => a + b, 0), i = 0;
+  while (x >= weights[i]) { x -= weights[i]; i++; }
+  pts[STATS[i].id] = peak;
+  dealGrades(score - peak, lean, r, { cap: peak, pts });
+  // Quirks: the grades their power is worth come on top (the survivor's Power still lands where it would have). A
+  // rescued survivor's may go a grade past the peak (designer, 2026-12-07: quirks often, which sometimes push their
+  // stats higher to make up for them).
+  let stats = dealGrades(quirkPower(quirky), lean, r, { cap: peak, pts });
+  const left = quirkPower(quirky) - (STATS.reduce((t, st) => t + pts[st.id], 0) - score);
+  if (rescued && left > 0 && peak < GRADES.length - 1) {
+    // (One stat past the peak at most: the leaning one likeliest.)
+    let y = r() * weights.reduce((a2, b2) => a2 + b2, 0), j = 0;
+    while (y >= weights[j]) { y -= weights[j]; j++; }
+    pts[STATS[j].id] = Math.max(pts[STATS[j].id], peak + 1);
+    stats = Object.fromEntries(STATS.map((st) => [st.id, GRADES[pts[st.id]]]));
+  }
+  // Never all SS (designer, 2026-12-07: not even from a ☠ hunt).
+  if (STATS.every((st) => pts[st.id] >= GRADES.length - 1)) { pts[STATS[(i + 1) % STATS.length].id]--; stats = Object.fromEntries(STATS.map((st) => [st.id, GRADES[pts[st.id]]])); }
   // `short`: the name without the rank or title (name tags on the board).
   const short = name.replace(/^(Dr\.|Detective|Officer|Sergeant Major|Special Agent|Corporal|Deputy|SWAT Operator|Lieutenant|State Trooper|Military Police Specialist) /, '');
   const c = { id: `sv-${(seed >>> 0).toString(36)}`, name, short, model: t.model, template: t.id, stats, survivor: { seed: seed >>> 0, stars: stars | 0, lean, ...(rescued ? { rescuedLoss: loss } : {}) } };

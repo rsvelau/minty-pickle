@@ -14,10 +14,9 @@ import { newGame } from '../src/game/rules.js';
 test('revival costs by rating: D free … SS 32', () => {
   assert.deepEqual(REVIVE_COST, { E: 0, D: 0, C: 2, B: 4, A: 8, S: 16, SS: 32 });
   assert.equal(revivalCost(newRoster().characters[0]), 0);               // the starters are D
-  for (const [stars, r] of [[2, 'C'], [3, 'B'], [5, 'SS']]) {
+  for (const stars of [2, 3, 5, 6]) {
     const c = generateSurvivor(99 + stars, stars);
-    assert.equal(powerLevel(c).rating, r);
-    assert.equal(revivalCost(c), REVIVE_COST[r]);
+    assert.equal(revivalCost(c), REVIVE_COST[powerLevel(c).rating]);
   }
 });
 

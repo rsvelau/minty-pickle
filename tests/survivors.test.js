@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TEMPLATES, STAR_RATING, scoreRange, dealGrades, generateSurvivor, survivorName } from '../src/game/cards/survivors.js';
+import { TEMPLATES, HUNT_RANK, POWER_RANGE, dealGrades, generateSurvivor, survivorName } from '../src/game/cards/survivors.js';
 import { STATS, GRADES, powerLevel } from '../src/game/cards/characters.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../public/models/manifest.json', import.meta.url), 'utf8'));
@@ -21,33 +21,40 @@ test('thirty templates, each a roster model in the manifest; ranks and leanings 
   assert.equal(TEMPLATES.filter((t) => t.style === 'law').length, 10);
 });
 
-test('stars → rating, from the rating up but never to the next ("+"); ★ just above the starters', () => {
-  assert.deepEqual(STAR_RATING, { 1: 'D', 2: 'C', 3: 'B', 4: 'A', 5: 'SS' });
-  assert.deepEqual(scoreRange('A'), [32, 35]);
-  assert.deepEqual(scoreRange('S'), [40, 43]);
-  assert.deepEqual(scoreRange('D'), [9, 11]);                     // above the starters (7–8)
-  assert.deepEqual(scoreRange('C'), [16, 19]);
-  assert.deepEqual(scoreRange('B'), [24, 27]);
-  assert.deepEqual(scoreRange('SS'), [45, 48]);
-  let rareS = 0;
-  for (let stars = 1; stars <= 5; stars++) {
-    const [lo, hi] = scoreRange(STAR_RATING[stars]);
-    const seen = new Set();
-    for (let seed = 1; seed <= 400; seed++) {
+test('slow progression (designer, 2026-12-07): the best stat above the hunt\'s rank only now and then, Power varied', () => {
+  assert.deepEqual(HUNT_RANK, { 1: 'D', 2: 'C', 3: 'B', 4: 'A', 5: 'S', 6: 'SS' });
+  // At least 1, 2, 3 ranks above: ★ B 45%, A 5%; ★★★★ S 10%, SS 0.5%; ☠ always SS.
+  const want = { 1: [0.90, 0.45, 0.05], 2: [0.60, 0.20, 0.015], 3: [0.30, 0.05, 0.002], 4: [0.10, 0.005, 0], 5: [0.03, 0, 0], 6: [0, 0, 0] };
+  const N = 4000;
+  for (let stars = 1; stars <= 6; stars++) {
+    const base = GRADES.indexOf(HUNT_RANK[stars]);
+    const above = [0, 0, 0];
+    const scores = new Set();
+    for (let seed = 1; seed <= N; seed++) {
       const c = generateSurvivor(seed * 7919 + stars, stars);
-      const p = powerLevel(c);
-      if (stars === 4 && p.rating === 'S') { const [slo, shi] = scoreRange('S'); assert.ok(p.score >= slo && p.score <= shi); rareS++; continue; }
-      // A quirky survivor is dealt more grades to make up their quirks' power, except where the grades top out (SS).
-      if (p.parts.quirks && p.parts.stats === 48) continue;
-      assert.equal(p.rating, STAR_RATING[stars], `${stars}★ seed ${seed}: ${p.score}`);
-      assert.ok(p.score >= lo && p.score <= hi, `${stars}★ score ${p.score}`);
-      seen.add(p.score);
-      for (const s of STATS) assert.ok(GRADES.includes(c.stats[s.id]));
+      const vals = STATS.map((s) => GRADES.indexOf(c.stats[s.id]));
+      const top = Math.max(...vals);
+      assert.ok(top >= base, `${stars}★ seed ${seed}: best stat under the hunt's rank`);
+      for (let k = 1; k <= 3; k++) if (top >= base + k) above[k - 1]++;
+      assert.ok(!vals.every((v) => v === GRADES.length - 1), 'never all SS');
+      if (!c.quirks) scores.add(vals.reduce((a, b) => a + b, 0));
     }
-    assert.ok(seen.size >= 3, `${stars}★ varies (${[...seen]})`);
+    above.forEach((n, k) => assert.ok(Math.abs(n / N - want[stars][k]) <= Math.max(0.025, want[stars][k] * 0.2), `${stars}★ +${k + 1}: ${n / N} vs ${want[stars][k]}`));
+    assert.ok(scores.size >= 4, `${stars}★ Power varies (${[...scores]})`);
+    const [lo, hi] = POWER_RANGE[stars];
+    for (const sc of scores) assert.ok(sc <= hi && sc >= Math.min(lo, base), `${stars}★ score ${sc}`);
   }
-  // ★★★★: mostly A+, now and then S+ (about 15%).
-  assert.ok(rareS > 20 && rareS < 100, `rare S+ in 400: ${rareS}`);
+});
+
+test('rescued survivors: the same table, more quirks, whose grades sometimes go a rank past the peak', () => {
+  let over = 0, quirky = 0;
+  for (let seed = 1; seed <= 3000; seed++) {
+    const c = generateSurvivor(seed * 31 + 4, 4, { rescued: true });
+    if (c.quirks) quirky++;
+    if (STATS.filter((s) => GRADES.indexOf(c.stats[s.id]) >= GRADES.indexOf('S')).length) over++;
+  }
+  assert.ok(quirky > 1500, `quirky ${quirky}`);
+  assert.ok(over / 3000 > 0.08 && over / 3000 < 0.2, `S or better ${over / 3000}`);
 });
 
 test('the same seed, the same survivor; a template can be forced; leanings show', () => {
