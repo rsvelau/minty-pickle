@@ -3,7 +3,7 @@
 // Package lands (Arcane A and up).
 import { STATS } from '../game/cards/characters.js';
 import { pingSpec, pingWait, faithUses, faithLeft, sanctifyTargets, pillarTargets, crateSpots, arcaneSpec } from '../game/tocSkills.js';
-import { TOC_SPEED_CARDS, TOC_SURVIVOR_RUN, TOC_DEFENSE, TOC_MARKS, tocLadder } from '../game/toc.js';
+import { TOC_SPEED_CARDS, TOC_SURVIVOR_RUN, TOC_FIGHT_DEFENSE, TOC_MARKS, tocLadder } from '../game/toc.js';
 import { $ } from '../app/dom.js';
 import { toast } from '../app/files.js';
 import { ui } from '../app/config.js';
@@ -29,7 +29,7 @@ export function openToc() { renderToc(); showSheet('tocSheet'); }
 function givesLines(st) {
   const g = st.toc?.grades ?? {};
   const out = [];
-  if (g.fighting) { const [d, l] = tocLadder(st, 'fighting', TOC_DEFENSE); out.push(`✊ Fighting ${g.fighting}: ${d} Defense slot${d === 1 ? '' : 's'}${l !== d ? `, ${l} lit` : ''}`); }
+  if (g.fighting) out.push(`✊ Fighting ${g.fighting}: +${tocLadder(st, 'fighting', TOC_FIGHT_DEFENSE)} Defense for every hunter, any damage, lit or dark`);
   if (g.marksmanship) { const m = tocLadder(st, 'marksmanship', TOC_MARKS); out.push(`◎ Marksmanship ${g.marksmanship}: projectile reloads a pip easier${m.quick < 6 ? ', quick on a 5 or 6' : ''}${m.range ? `, range +${m.range}` : ''}`); }
   if (g.speed) out.push(`➶ Speed ${g.speed}: ${tocLadder(st, 'speed', TOC_SPEED_CARDS)} more card(s) to choose from; survivors run from ${tocLadder(st, 'speed', TOC_SURVIVOR_RUN)}`);
   if (g.alchemy) out.push(`⚗ Alchemy ${g.alchemy}: cheaper recipes`);

@@ -43,6 +43,7 @@ import { createMonsterRoute } from './monsterRoute.js';
 import { createCombatFx } from './combatFx.js';
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
 import { atDeathsDoor } from '../game/combat.js';
+import { litAt } from '../game/light.js';
 import { makeHole, makeMirror, makeHideSpot, setHiding, makeTruck } from '../render/travelProps.js';
 export { MONSTERS, monsterDef };
 
@@ -70,7 +71,7 @@ export function createPlay({
   grid, scene, camera, controls, cellToWorld, cellTop, terrainify, cellLabel, onChange,
   onUsed = () => {}, onSighted = () => {}, onReset = () => {}, onCollect = () => {}, onObol = () => {}, onAttack = () => {}, onMonster = () => {},
   onEvidence = () => {}, onAttacked = () => {}, onNamed = () => {}, onMonsterRevealed = () => {},
-  onDamage = () => {}, onIntent = () => {}, onGameOver = () => {}, onNpc = () => {}, onExhaust = () => {}, onCraft = () => {}, onCard = () => {}, onEquip = () => {}, onSacrifice = () => {}, onEscaped = () => {},
+  onDamage = () => {}, onLight = () => {}, onIntent = () => {}, onGameOver = () => {}, onNpc = () => {}, onExhaust = () => {}, onCraft = () => {}, onCard = () => {}, onEquip = () => {}, onSacrifice = () => {}, onEscaped = () => {},
   onCarePackage = () => {}, onCrateHere = () => {}, onNightWarning = () => {},
   config = defaultConfig(),
 }) {
@@ -1074,6 +1075,29 @@ export function createPlay({
     group.add(o);
     return o;
   });
+  // Light or dark (designer, 2026-12-08: "it must be unmistakable at all times"): a ring at each pawn's feet, warm gold
+  // on a lit space, cold blue in the dark (light.js litAt: where they stand right now).
+  const lightRings = [0, 1, 2, 3].map(() => {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffd25a, transparent: true, depthWrite: false, opacity: 0.8 });
+    terrainify(mat, { bridge: true });
+    const o = new THREE.Mesh(new THREE.RingGeometry(0.33, 0.43, 40).rotateX(-Math.PI / 2), mat);
+    o.renderOrder = 3;
+    o.raycast = () => {};
+    o.visible = false;
+    group.add(o);
+    return o;
+  });
+  function tickLightRings(t, s) {
+    lightRings.forEach((o, k) => {
+      const pl = s.players[k], a = view.actors[k];
+      o.visible = !!pl && !pl.dead && !pl.escaped && !!a?.at && s.phase !== 'over';
+      if (!o.visible) return;
+      const lit = litAt(s, board, a.vis ?? pl.pos);
+      o.material.color.setHex(lit ? 0xffd25a : 0x4f74ff);
+      o.material.opacity = lit ? 0.85 : 0.55 + 0.15 * Math.sin(t * 2.2 + k);
+      o.position.set(a.at.x, a.at.y + 0.006, a.at.z);
+    });
+  }
   function tickDarkness(t, s) {
     const on = (s.monsters ?? []).some((mo) => MONSTER_BY_ID[mo.kind]?.body === 'none');
     darkness.forEach((o, k) => {
@@ -1503,6 +1527,10 @@ export function createPlay({
           if (a) a.queue.push({ from: e.from, to: e.to, fx: null, jump: !!e.teleport });
           break;
         }
+        // Into or out of the light (rules.js takeStep): a banner and a sound as the pawn gets there.
+        case 'light':
+          alsoOnArrival(view.actors[e.seat], e.cell, () => { sfx(e.lit ? 'heal' : 'footstep'); onLight({ ...e, player: state.players[e.seat] }); });
+          break;
         case 'travel':
         case 'hide':
         case 'truckBoard':
@@ -1849,8 +1877,9 @@ export function createPlay({
   // Pips on dice slotted into Movement but not yet moved.
   // What Move would move now: the slotted dice with every bonus (Mindsets, Wind, Drink, Close Gap, Speed):
   // the rules' own sum (rules.js movePreview), so the tray's number is the move.
-  const slotTotal = () => { const s = g(); return (s && movePreview(s)?.total) || 0; };
-  const slotWhy = () => { const s = g(); const p = s && movePreview(s); return p ? [p.dice, ...p.parts].join(' · ') : ''; };
+  const slotTotal = () => { const s = g(); return (s && movePreview(s, board)?.total) || 0; };
+  const slotWhy = () => { const s = g(); const p = s && movePreview(s, board); return p ? p.calc.text : ''; };
+  const slotCalc = () => { const s = g(); return (s && movePreview(s, board)?.calc) || null; };
   // Rolled dice not used for movement or defense (ending the turn wastes them).
   const unusedCount = () => { const s = g(); return s ? s.pool.filter((d, n) => !d.spent && !s.defSlots.includes(n)).length : 0; };
 
@@ -2002,6 +2031,7 @@ export function createPlay({
     const mStep = view.fast ? FAST_STEP : MONSTER_STEP;
     tickGrabs(dt);
     tickDarkness(t, s);
+    tickLightRings(t, s);
     tickNpcs(t, s);
     tickRescues(t, s, dt);
     tickDrops(dt);
@@ -2293,8 +2323,9 @@ export function createPlay({
     get defSlots() { return g()?.defSlots ?? []; },
     get maxDefense() { return g()?.maxDefense ?? 0; },
     get deathsDoor() { return !!g()?.deathsDoor; },
-    get disabledDice() { return g()?.disabledDice ?? 0; },
     get lit() { return !!g()?.lit; },
+    get defLocked() { return g()?.defLocked ?? []; },  // Defense dice locked by investigating (rules.js lockDefense)
+    get limitsWhy() { return g()?.limitsWhy ?? null; },   // how this turn's slots and dice were counted (formula view)
     get bag() { return g()?.bag ?? []; },
     get decks() { return g()?.decks ?? null; }, // the card decks (Alchemy's Draw an Equipment card reads them)
     get ask() { return g()?.ask ?? null; },
@@ -2336,7 +2367,7 @@ export function createPlay({
     fx: cfx,   // combat effects (combatFx.js), for checking them
     closeUp,   // the combat close-up, for checking it
     state, session, board, roll, reset, setStartMode, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
-    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, rollWhite, busy, holdCamera, focusOn, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
+    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
     midnight: () => (g() ? isMidnight(g()) : false),

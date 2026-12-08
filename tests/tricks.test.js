@@ -6,7 +6,7 @@ import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
 import { armMonster, targetsFor } from '../src/game/equipmentPlay.js';
-import { applyDamage, defenseLeft, turnLimits } from '../src/game/combat.js';
+import { applyDamage, defenseLeft, defenseValue, turnLimits } from '../src/game/combat.js';
 import { EQUIPMENT_BY_ID } from '../src/game/cards/equipment.js';
 
 // A street along row 5, the van at the east end; P1 at (10,5), P2 at (11,5),
@@ -79,6 +79,9 @@ test('Rally: one die, and you and teammates within Mid get +4 Mental through the
 test('Toss: injuries’ effects are held off until the next injury; tiers stay; a blocked hit doesn’t end it', () => {
   const s = setup({ players: 1 });
   s.pl.injuries = { P: 2, M: 1, S: 0 };                  // Sprained + Hobbled, Paranoid
+  s.pl.pos = s.g.index(10, 5);                            // (in the dark: fear bites)
+  s.pl.defense = [{ v: 5 }];
+  const scared = defenseValue(s.pl, 'M', { state: s.state, board: s.board });
   const was = turnLimits(s.state, s.board, s.pl);
   s.ready(['worry-stone'], { obols: 1 });
   s.state.maxSlots = was.move; s.state.maxDefense = was.defense;
@@ -87,11 +90,10 @@ test('Toss: injuries’ effects are held off until the next injury; tiers stay; 
   assert.ok(s.pl.tossed);
   assert.deepEqual(s.pl.injuries, { P: 2, M: 1, S: 0 }, 'the tiers are still marked');
   const now = turnLimits(s.state, s.board, s.pl);
-  assert.equal(now.dice, was.dice + 1, 'the Sprained die is back');
-  assert.equal(s.state.pool.length, 2, '...and rolled at once');
+  assert.equal(now.dice, was.dice, 'Sprained takes no die (2026-12-08)');
   assert.equal(s.state.maxSlots, was.move + 1, 'Hobbled lifted');
-  assert.equal(s.state.maxDefense, was.defense + 1, 'Paranoid lifted');
   s.pl.defense = [{ v: 5 }];
+  assert.equal(defenseValue(s.pl, 'M', { state: s.state, board: s.board }), scared + 1, 'Paranoid lifted');
   assert.equal(s.hit(s.pl, 4), 'blocked');
   assert.ok(s.pl.tossed, 'blocked: still holding');
   assert.equal(s.hit(s.pl, 9), 'injured');
@@ -110,21 +112,19 @@ test('Toss covers Death’s Door (all your dice), but a hit that gets through st
 
 test('Drink: Physical injuries ignored and movement doubled, this turn only', () => {
   const s = setup({ players: 1 });
-  s.pl.injuries = { P: 1, M: 0, S: 0 };                  // Sprained: a die in reserve
+  s.pl.injuries = { P: 1, M: 0, S: 0 };                  // Sprained: 2 less a turn (2026-12-08)
+  s.state.config.litMoveBonus = 0;
   s.ready(['questionable-stimulant'], { dice: [3] });
-  s.state.disabledDice = 1;
   assert.ok(s.act({ type: 'use', item: 0, ability: 0, dice: [] }).ok);
-  assert.equal(s.state.pool.length, 2, 'the Sprained die is rolled');
-  assert.equal(s.state.disabledDice, 0);
   s.state.pool = [{ kind: 'black', v: 3 }, { kind: 'black', v: 1 }];
   assert.ok(s.act({ type: 'slot', die: 0, to: 'move' }).ok);
   const from = s.pl.pos;
   assert.ok(s.act({ type: 'move' }).ok);
   if (s.state.phase === 'choosing') assert.ok(s.act({ type: 'choose', cell: s.pl.pos - 1 }).ok); // west
-  assert.equal(Math.abs(s.g.coords(s.pl.pos).x - s.g.coords(from).x), 6, '3 doubled');
+  assert.equal(Math.abs(s.g.coords(s.pl.pos).x - s.g.coords(from).x), 6, '3 doubled, and no Sprained −2');
   if (s.state.phase !== 'idle') assert.ok(s.act({ type: 'end' }).ok);
   assert.ok(!s.pl.drinking, 'worn off');
-  assert.equal(turnLimits(s.state, s.board, s.pl).dice, s.state.blackCount - 1, 'Sprained again');
+  assert.equal(turnLimits(s.state, s.board, s.pl).dice, s.state.blackCount, 'Sprained takes no die');
 });
 
 test('Sacrifice: the carrier decides; yes heals every injury, pays an Obol and the Fetish crumbles', () => {

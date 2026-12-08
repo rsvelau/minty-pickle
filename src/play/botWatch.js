@@ -179,6 +179,8 @@ function render(s) {
         const inj = ['P', 'M', 'S'].map((t) => (p.injuries?.[t] ? `<span class="bw-inj bw-${t}">${p.injuries[t]}</span>` : '')).join('');
         return `<div class="ts-row${k === s.cur ? ' cur' : ''}${p.dead ? ' dead' : ''}" data-seat="${k}">` +
           `<span class="ts-chip" style="background:${p.colour}">${esc(p.name)}${p.bot ? ' 🤖' : ''}</span>` +
+          // Light or dark where they stand (light.js; the rules keep p.lit up to date after every action).
+          (p.dead ? '' : `<span class="light-dot" title="${p.lit ? 'In light' : 'In the dark'}">${p.lit ? '☀' : '☾'}</span>`) +
           `<span class="ts-obols">${counts.map(([t, n]) => `${obolHTML(t)}<b>${n}</b>`).join('') || '<i>no Obols</i>'}</span>` +
           `<span class="ts-eq" title="Equipment">🎒${p.inventory.equipment.length}</span>${(p.carry ?? []).map((c) => `<span class="ts-carry${c.lit === false ? ' out' : ''}" title="Carrying: ${esc(describeItem(c))}">${itemIcon(c.item)}</span>`).join('')}${inj}` +
           '</div>';

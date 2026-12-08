@@ -15,6 +15,7 @@ import { toast } from '../app/files.js';
 import { skillChips, skillText, wireWorking, matHTML } from './cardText.js';
 import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { luckLeft, statsOn, characterData } from '../game/stats.js';
+import { holdNum } from './formula.js';
 import { requirementWords } from '../game/cards/requirements.js';
 import { defenseTotal, dieHTML, endCellPick, play, startCellPick, cellPicking, screenOf } from './playView.js';
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
@@ -1435,6 +1436,24 @@ export function renderSacrifice() {
   const st = play.session.state;
   // A weakness discard comes first (reactions.js).
   const r = st?.reactions?.[0];
+  // Close Call (closeCall.js; designer, 2026-12-08): a hit 1 short of being blocked; a Luck pip blocks it.
+  if (r?.luck && ui.tool === 'play') {
+    const show = $('#cardPop').hidden;
+    $('#sacrificeAsk').hidden = !show;
+    if (!show) return;
+    const pl = st.players[r.seat];
+    const track = { P: 'Physical', M: 'Mental', S: 'Spiritual' }[r.type] ?? '';
+    $('#sacKind').textContent = 'Close Call · Luck';
+    $('#sacTitle').textContent = `Short by 1: spend a Luck pip to block it? (${luckLeft(st, pl)} left)`;
+    $('#sacText').innerHTML = `<b style="color:${pl.colour}">${esc(pl.name)}</b>: ${esc(r.source)} hit for <b>${r.amount}</b> ${track}; ` +
+      `the Defense held <b>${r.block}</b>. ${r.fell ? 'It would kill you.' : 'It would injure you.'}<br>` +
+      `<small>Defense: ${holdNum('closecall', r.block, r.pool ?? `${r.block}`)} · with Luck: ${r.block} + 1 = ${r.block + 1}</small>`;
+    $('#sacNo').textContent = 'Take the hit';
+    $('#sacYes').textContent = 'Spend Luck';
+    $('#sacNo').onclick = () => play.react(false);
+    $('#sacYes').onclick = () => play.react(true);
+    return;
+  }
   if (r && ui.tool === 'play') {
     const show = $('#cardPop').hidden;
     $('#sacrificeAsk').hidden = !show;

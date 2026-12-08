@@ -82,7 +82,7 @@ test('Pyre-Keeper’s Torch: Firewall sets the spaces next to you burning until 
 test('Riot Shield: Cover turns a die into 6 defense for a teammate next to you', () => {
   const s = setup('werewolf', { items: ['riot-shield'], pool: [2] });
   assert.ok(s.use(0, 0, [0], { target: { seat: 1 } }).ok);
-  assert.deepEqual(s.state.players[1].bonusDefense, [{ type: null, v: 6 }]);
+  assert.deepEqual(s.state.players[1].bonusDefense, [{ type: null, v: 6, label: 'Cover' }]);
 });
 
 test('Bear Spray: 2 through toughness and Blind; Sledgehammer: the total − 2, then winded', () => {

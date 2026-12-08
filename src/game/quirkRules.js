@@ -49,8 +49,8 @@ function neighbours(board, cell) {
 }
 const free = (pl) => !pl.dead && !pl.dying && !pl.escaped && !pl.hiding && !pl.seized && (pl.enveloped === undefined || pl.enveloped === null) && !pl.pinned;
 
-// The end of a player's turn (their defense set): Claustrophobic, Agoraphobic, Creature of Habit and Loner cost the
-// lowest Defense die; anyone ending a turn on a dropped Obol (Butterfingers) picks it up.
+// The end of a player's turn (their defense set): Claustrophobic, Agoraphobic, Creature of Habit and Loner take 2
+// off their Defense until their next turn; anyone ending a turn on a dropped Obol (Butterfingers) picks it up.
 export function endTurnQuirks(state, board, pl, { log }, events) {
   if (pl.dead) return;
   const indoor = board.grid.cells[pl.pos]?.area === 'indoor';
@@ -63,12 +63,12 @@ export function endTurnQuirks(state, board, pl, { log }, events) {
     else been.push(pl.pos);
   }
   if (playerHas(pl, 'loner') && state.players.some((o) => o !== pl && !o.dead && !o.escaped && o.pos === pl.pos)) lose.push('Loner');
+  // (Designer, 2026-12-08: with one Defense slot, losing the lowest die cost the whole defense.) Each now takes 2 off
+  // the Defense pool until their next turn (combat.js defenseCalc; at least 0).
   for (const why of lose) {
-    if (!pl.defense?.length) break;
-    const k = pl.defense.reduce((a, d, j) => (d.v < pl.defense[a].v ? j : a), 0);
-    const [d] = pl.defense.splice(k, 1);
-    log(state, `${why}: ${pl.name} loses a Defense die (${d.v}).`);
-    events.push({ type: 'quirk', seat: pl.seat, quirk: why, text: `${why}: a Defense die lost` });
+    (pl.defensePenalty ??= []).push({ why, v: 2 });
+    log(state, `${why}: ${pl.name}'s Defense counts 2 less until their next turn.`);
+    events.push({ type: 'quirk', seat: pl.seat, quirk: why, text: `${why}: Defense −2` });
   }
   pickUpObols(state, board, pl, { log }, events);
 }

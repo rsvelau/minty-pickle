@@ -14,7 +14,7 @@ function setup(config = {}) {
   for (let y = 0; y < 12; y++) g.apply(g.index(10, y), { area: 'outdoor', sub: 'street' }, { silent: true });
   g.apply(g.index(19, 5), { area: 'outdoor', sub: 'start', walkable: false, facing: 3 }, { silent: true });
   const board = createBoard(g);
-  const { state } = newGame(board, { seed: 7, config: { players: 1, monster: 'none', ...config } });
+  const { state } = newGame(board, { seed: 7, config: { players: 1, monster: 'none', litMoveBonus: 0, ...config } });   // (paths only: no light bonus)
   const act = (a) => applyAction(state, board, { ...a, seat: state.cur });
   const at = (x, y) => g.index(x, y);
   // Roll, then set the dice (so moves are known) and move by the first.

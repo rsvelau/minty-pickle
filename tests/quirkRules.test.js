@@ -54,43 +54,53 @@ test('grades in play: Heavy-Footed, Light Traveller, Dropout', () => {
   assert.equal(gradeIn(state, b, 'engineering'), 'E');           // Dropout: Dylan's C counts as E
 });
 
-test('turn limits: Night Eyes, Hot-Headed, Night Owl, Numb, Death Wish, Bad Influence', () => {
-  const { state, board } = setup([['night-eyes'], []]);
+test('turn limits and the Defense pool: Night Eyes, Hot-Headed, Night Owl, Numb, Death Wish, Bad Influence (2026-12-08)', () => {
+  const { state, board, cell } = setup([['night-eyes'], []]);
   const [a, b] = state.players;
-  // Night Eyes (reworked 2026-12-05): the same slots; each Defense die 1 higher from a dark start, 1 lower from a lit one.
+  const ctx = { state, board };
+  const dice = (pl, ...v) => { pl.defense = v.map((x) => ({ v: x })); };
+  // Night Eyes: the same slots; in the dark each Defense die counts 1 higher (6 at most); lit, no change. Tested
+  // where they stand when the hit lands. (Untyped pools: no stat defense; both at the van's lit start, then the dark.)
   assert.equal(turnLimits(state, board, a).defense, turnLimits(state, board, b).defense);
-  a.defense = [{ v: 3 }, { v: 6 }]; b.defense = [{ v: 3 }, { v: 6 }];
-  a.turnLit = false;
-  assert.equal(defenseValue(a), defenseValue(b) + 1, 'dark: 4 + 6 (6 at most)');
-  a.turnLit = true;
-  assert.equal(defenseValue(a), defenseValue(b) - 2, 'lit: 2 + 5');
-  a.defense = []; b.defense = [];
+  dice(a, 3, 6); dice(b, 3, 6);
+  a.pos = b.pos = cell(5);                                         // dark
+  assert.equal(defenseValue(a, null, ctx), defenseValue(b, null, ctx) + 1, 'dark: 4 + 6 (6 at most)');
+  a.pos = b.pos = cell(18);                                        // lit by the van's headlights
+  assert.equal(defenseValue(a, null, ctx), defenseValue(b, null, ctx), 'lit: no change');
+  assert.equal(defenseValue(b, null, ctx), 3 + 6 + 2, 'lit: + 2 with a die slotted');
+  // Hot-Headed: no longer a slot limit; each Defense die counts at most 4.
   a.quirks = ['hot-headed'];
   state.config.defenseSlots = 3;
-  assert.equal(turnLimits(state, board, a).defense, 1);
+  assert.equal(turnLimits(state, board, a).defense, turnLimits(state, board, b).defense);
+  a.pos = b.pos = cell(5);
+  assert.equal(defenseValue(a, null, ctx), 3 + 4);
+  state.config.defenseSlots = 1;
+  a.defense = []; b.defense = [];
   a.quirks = ['night-owl'];
   const plain = turnLimits(state, board, b).dice;
   assert.equal(turnLimits(state, board, a).dice, plain - 1);
   state.midnightDone = true;
   assert.equal(turnLimits(state, board, a).dice, plain + 1);
   state.midnightDone = false;
+  // Numb: the first tiers do nothing (Doomed here; Paranoid and Sprained: tests/movementDefense.test.js).
   a.quirks = ['numb'];
-  a.injuries = { P: 1, M: 1, S: 1 };
-  b.injuries = { P: 1, M: 1, S: 1 };
-  assert.equal(turnLimits(state, board, a).dice, turnLimits(state, board, b).dice + 1);
-  assert.equal(turnLimits(state, board, a).defense, turnLimits(state, board, b).defense + 1);
-  a.defense = [{ v: 6 }]; b.defense = [{ v: 6 }];
+  a.injuries = { P: 1, M: 0, S: 1 };
+  b.injuries = { P: 1, M: 0, S: 1 };
+  assert.equal(turnLimits(state, board, a).dice, turnLimits(state, board, b).dice, 'Sprained takes no die');
+  dice(a, 6); dice(b, 6);
   assert.equal(defenseValue(a), 6);
   assert.equal(defenseValue(b), 1);                              // Doomed: a 6 counts 1
   a.quirks = ['death-wish'];
   a.injuries = { P: 3, M: 0, S: 0 };
   assert.equal(turnLimits(state, board, a).dice, 2);
+  // Bad Influence: a Terrified investigator frightens teammates at any range (in the dark).
   a.injuries = { P: 0, M: 2, S: 0 };
   b.injuries = { P: 0, M: 0, S: 0 };
-  b.pos = a.pos + 10 > 19 * 1 ? a.pos - 10 : a.pos + 10;
-  const far = turnLimits(state, board, b).defense;
+  a.pos = cell(15); b.pos = cell(5);
+  dice(b, 4);
+  const far = defenseValue(b, null, ctx);
   a.quirks = ['bad-influence'];
-  assert.equal(turnLimits(state, board, b).defense, far - 1);   // Terrified, at any range
+  assert.equal(defenseValue(b, null, ctx), far - 1);             // Terrified, at any range
 });
 
 test('damage: Glass Jaw, Thin-Skinned, Grave Chill, Butterfingers', () => {
@@ -106,10 +116,12 @@ test('damage: Glass Jaw, Thin-Skinned, Grave Chill, Butterfingers', () => {
   pl.injuries.P = 0;
   applyDamage(state, board, pl, 'P', 3, { log }, ev);
   assert.equal(pl.injuries.P, 1);                                // one, after
-  pl.defense = [{ v: 3 }]; pl.defenseUsed = 0;
-  assert.equal(applyDamage(state, board, pl, 'M', 3, { log, area: true }, ev), 'injured');   // 3 + 1 against 3
-  pl.defense = [{ v: 2 }]; pl.defenseUsed = 0;
-  assert.equal(applyDamage(state, board, pl, 'S', 3, { log }, ev), 'blocked');               // 3 − 1 against 2
+  // (In the dark, so no light bonus. Mikey: Arcane E and Faith D, −1 each to those pools.)
+  pl.pos = board.grid.index(5, 12);
+  pl.defense = [{ v: 4 }]; pl.defenseUsed = 0;
+  assert.equal(applyDamage(state, board, pl, 'M', 3, { log, area: true }, ev), 'injured');   // 3 + 1 against 4 − 1
+  pl.defense = [{ v: 3 }]; pl.defenseUsed = 0; pl.injuries.M = 0;   // (not Paranoid in the dark)
+  assert.equal(applyDamage(state, board, pl, 'S', 3, { log }, ev), 'blocked');               // 3 − 1 against 3 − 1
 });
 
 test('Butterfingers: whoever ends a turn on the dropped Obol picks it up', () => {
@@ -190,16 +202,17 @@ test('Restless: ending a turn without moving moves 1 first', () => {
   assert.equal(state.cur, 1);
 });
 
-test('end of turn: Claustrophobic / Agoraphobic, Creature of Habit and Loner lose the lowest Defense die', () => {
+test('end of turn: Claustrophobic / Agoraphobic, Creature of Habit and Loner each take 2 off the Defense (2026-12-08)', () => {
   const { state, board, log } = setup([['agoraphobic', 'creature-of-habit', 'loner'], []]);
   const [a, b] = state.players;
-  a.defense = [{ v: 5 }, { v: 2 }, { v: 4 }, { v: 6 }];
+  a.defense = [{ v: 5 }, { v: 2 }];
   a.pos = b.pos;
-  endTurnQuirks(state, board, a, { log }, []);                   // outdoors and with a teammate: two lost
-  assert.deepEqual(a.defense.map((d) => d.v), [5, 6]);
+  endTurnQuirks(state, board, a, { log }, []);                   // outdoors and with a teammate: −4
+  assert.deepEqual(a.defense.map((d) => d.v), [5, 2], 'no die is lost');
+  assert.equal(defenseValue(a), 7 - 4);
   b.pos = -5;
-  endTurnQuirks(state, board, a, { log }, []);                   // outdoors, and back where they ended before
-  assert.deepEqual(a.defense.map((d) => d.v), []);
+  endTurnQuirks(state, board, a, { log }, []);                   // outdoors, and back where they ended before: −4 more
+  assert.equal(defenseValue(a), 0, 'never below 0');
 });
 
 test('end of round: Sleepwalker drifts to the dark; Bleeder bleeds at midnight and every 4 rounds', () => {

@@ -29,10 +29,11 @@ export function init() {
     { section: 'Dice & movement' },
     { key: 'startBlack', label: 'Starting black dice', note: 'Everyone; renew each turn', min: 1, max: 6 },
     { key: 'moveSlots', label: 'Movement slots', min: 1, max: 4 },
-    { key: 'litSlots', label: 'Slots when starting in light', min: 1, max: 5 },
     { key: 'movement', label: 'Movement', note: 'Quick: run on to the next fork or marker. Tactical: choose every step',
       choice: [['quick', 'Quick'], ['tactical', 'Tactical']] },
     { key: 'litThreshold', label: 'Light that counts as lit', min: 0.1, max: 1, step: 0.1, fmt: (v) => `${Math.round(v * 100)}%` },
+    { key: 'litMoveBonus', label: 'Light: extra steps', note: 'Once a turn, committing Movement dice on a lit space', min: 0, max: 4 },
+    { key: 'litDefenseBonus', label: 'Light: extra Defense', note: 'A hit landing on a lit space, with a Defense die slotted', min: 0, max: 4 },
     { section: 'Clock' },
     { key: 'turnMinutes', label: 'Minutes per turn', min: 1, max: 15, fmt: (v) => `${v} min` },
     { key: 'turnsToMidnight', label: 'Turns until midnight', note: 'start', min: 1, max: 24 },
@@ -171,9 +172,6 @@ export function renderSettings() {
     const get = () => (f.obol ? gameConfig.obols[f.obol] : gameConfig[f.key]);
     const set = (v) => {
       if (f.obol) gameConfig.obols[f.obol] = v; else gameConfig[f.key] = v;
-      // Keep the lit slots at least the normal slots.
-      if (f.key === 'moveSlots' && gameConfig.litSlots < v) gameConfig.litSlots = v;
-      if (f.key === 'litSlots' && gameConfig.moveSlots > v) gameConfig.moveSlots = v;
       // Display settings (Following the bots) take effect at once; rules settings restart the game.
       if (f.live) window.dispatchEvent(new Event('watch-settings')); else settingsDirty = true;
       saveConfig();

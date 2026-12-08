@@ -119,7 +119,7 @@ test('a Mindset drawn from the Event deck replaces the old one', async () => {
   g.apply(g.index(19, 5), { area: 'outdoor', sub: 'start', walkable: false, facing: 3 }, { silent: true });
   for (let x = 2; x < 18; x++) g.apply(g.index(x, 5), { marker: 'investigation' }, { silent: true });
   const board = createBoard(g);
-  const { state } = newGame(board, { seed: 2, config: { players: 1, monster: 'none', obols: { attack: 0, event: 20, equipment: 0, evidence: 0 } } });
+  const { state } = newGame(board, { seed: 2, config: { players: 1, monster: 'none', litMoveBonus: 0, obols: { attack: 0, event: 20, equipment: 0, evidence: 0 } } });
   const lines = [];
   const realLog = state.log;
   state.log = new Proxy(realLog, { get: (t, k) => (k === 'unshift' ? (m) => { lines.push(m); return t.unshift(m); } : t[k]), set: (t, k, v) => { t[k] = v; return true; } });

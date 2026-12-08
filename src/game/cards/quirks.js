@@ -75,13 +75,13 @@ export const QUIRKS = [
   // Movement and position
   Q('restless', 'Restless', 'You can\'t Stay put: end a turn without having moved, and you move 1 space anyway.', 'Never stranded by a weak roll.'),
   Q('heavy-footed', 'Heavy-Footed', 'Your Speed counts one grade lower.', null),
-  Q('claustrophobic', 'Claustrophobic', 'End your turn indoors and your lowest Defense die is lost.', null, { excludes: ['agoraphobic'] }),
-  Q('agoraphobic', 'Agoraphobic', 'End your turn outdoors and your lowest Defense die is lost.', null, { excludes: ['claustrophobic'] }),
+  Q('claustrophobic', 'Claustrophobic', 'End your turn indoors and your Defense counts 2 less until your next turn (at least 0).', null, { excludes: ['agoraphobic'] }),
+  Q('agoraphobic', 'Agoraphobic', 'End your turn outdoors and your Defense counts 2 less until your next turn (at least 0).', null, { excludes: ['claustrophobic'] }),
   Q('sleepwalker', 'Sleepwalker', 'At the end of every round you drift 1 space to the darkest space next to you, if it is darker.', 'A free step, if the dark goes your way.'),
-  Q('creature-of-habit', 'Creature of Habit', 'End your turn on a space you have ended on before this game and your lowest Defense die is lost.', null),
+  Q('creature-of-habit', 'Creature of Habit', 'End your turn on a space you have ended on before this game and your Defense counts 2 less until your next turn (at least 0).', null),
   // Dice and Luck
   Q('jinxed', 'Jinxed', 'Your Luck only nudges dice down.', 'Low requirements and pairs.'),
-  Q('hot-headed', 'Hot-Headed', 'At most one die in your Defense slots; your Fighting skills deal +1 damage.', 'A brawler who hits first.'),
+  Q('hot-headed', 'Hot-Headed', 'Your Defense dice count at most 4 each; your Fighting skills deal +1 damage.', 'A brawler who hits first.'),
   Q('impatient', 'Impatient', 'Rolling a white die rolls every white die in your reserve.', 'Big burst turns.'),
   Q('night-owl', 'Night Owl', 'Before midnight you roll one black die fewer; from midnight, one more.', 'Built for the fight, not the search.'),
   Q('gambler', 'Gambler', 'Each turn your highest black die is rerolled, and you keep the new roll.', 'Sometimes it comes up better.'),
@@ -105,10 +105,10 @@ export const QUIRKS = [
   Q('non-confrontational', 'Non-Confrontational', 'Your skills deal 2 less damage (at least 1); your healing and defense skills are 1 stronger.', 'The team\'s support.'),
   Q('dropout', 'Dropout', 'Your Engineering counts as E, and you can\'t build Blueprints.', null),
   // The team
-  Q('loner', 'Loner', 'End your turn with a teammate on your space and your lowest Defense die is lost; start it with no one within Mid range and you move 1 further.', 'The scout.'),
+  Q('loner', 'Loner', 'End your turn with a teammate on your space and your Defense counts 2 less until your next turn (at least 0); start it with no one within Mid range and you move 1 further.', 'The scout.'),
   Q('bad-influence', 'Bad Influence', 'Your Terrified (Mental tier 2) reaches teammates at any range, not just Mid.', null),
   // Light
-  Q('night-eyes', 'Night Eyes', 'Starting your turn in the dark, your Defense dice count 1 higher (6 at most); starting it lit, 1 lower.', 'At home in the dark.'),
+  Q('night-eyes', 'Night Eyes', 'In the dark, your Defense dice count 1 higher (6 at most), checked when the hit lands; lit, no change.', 'At home in the dark.'),
   Q('grave-chill', 'Grave Chill', 'Spiritual injuries can\'t be healed on you; Spiritual attacks deal you 1 less damage.', 'Half on the other side already.', { origin: 'death' }),
 ];
 export const QUIRK_BY_ID = Object.fromEntries(QUIRKS.map((q) => [q.id, q]));

@@ -351,8 +351,8 @@ function spare(state, board, pl, r, ctx) {
   if (pl.coverRound === state.round) { delete pl.coverRound; return 'the Riot Shield covers them'; }
   if ((state.guardianAngel ?? 0) > 0) { state.guardianAngel--; return 'a Guardian Angel watches over them'; }
   const guard = board && state.players.find((o) => !o.dead && o.mindset === 'protective' && cellRange(board.grid, o.pos, pl.pos) <= RANGE.close
-    && defenseValue(o) - (o.defenseUsed ?? 0) > 0);
-  if (guard) { guard.defenseUsed = defenseValue(guard); return `${guard.name} throws themselves over them and spends the rest of their defense (Protective)`; }
+    && defenseValue(o, null, { state, board }) - (o.defenseUsed ?? 0) > 0);
+  if (guard) { guard.defenseUsed = defenseValue(guard, null, { state, board }); return `${guard.name} throws themselves over them and spends the rest of their defense (Protective)`; }
   return null;
 }
 

@@ -48,6 +48,13 @@ export const GRADE_MOD = { E: -3, D: -2, C: -1, B: 0, A: 1, S: 2, SS: 3 };
 // Engineering's ladder (designer, 2026-12-03): cards are printed at B; Range makes inventions easier to build (a
 // Blueprint slot widened by a face per step; at +2 a Counterweight also takes 6 or 8; at −1 the widest slot narrows),
 // Potency makes them stronger (+1 a step on the invention's number; door health ±2 a step).
+// Speed's own ladder (designer, 2026-12-08: docs/MOVEMENT_DEFENSE_SPEC.md §3): the bottom softened (E −2, D and C −1),
+// the top as GRADE_MOD. Steps a turn and Close Gap's badge read it; every other stat keeps GRADE_MOD.
+export const SPEED_MOD = { E: -2, D: -1, C: -1, B: 0, A: 1, S: 2, SS: 3 };
+// Stat defense (designer, 2026-12-08: §6.3): Physical ← Fighting, Spiritual ← Faith, Mental ← Arcane, added once to
+// the Defense pool of each hit of that type.
+export const DEFENSE_MOD = { E: -1, D: -1, C: 0, B: 0, A: 1, S: 2, SS: 3 };
+export const DEFENSE_STAT = { P: 'fighting', S: 'faith', M: 'arcane' };
 export const ENG_RANGE = { E: -1, D: 0, C: 0, B: 0, A: 1, S: 1, SS: 2 };
 export const ENG_POTENCY = { E: -2, D: -2, C: -1, B: 0, A: 0, S: 1, SS: 1 };
 export const CHARACTER_BY_ID = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
