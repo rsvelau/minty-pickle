@@ -181,3 +181,10 @@ over sites, `src/game/objectives/scripts.js`).
 ~~1~~ → ~~2~~ → ~~3~~ → ~~4~~ · ~~9 and 8~~ (Perch and the candle wait for the objective rework) ·
 ~~6~~ · ~~5~~ · 7 and 10 together, one monster at a time.
 
+
+## Alpha Pack ☠: Faith check on the Death Gaze (designer, 2026-12-08: after the movement and Defense changes)
+The Alpha Pack's win curve is flat (B 70%, A 73%, S 70%, SS 77% over 30 games a grade) because its gaze injures everyone
+it sees whatever their grade. Proposed (option 1): on this card only, each investigator the gaze sees rolls against
+their Faith to look away unharmed (E 0, D 1 in 6, C 2/6, B 3/6, A 4/6, S 5/6, SS always). Then make the card harder
+(stronger gaze, more Barghests, later way out) until S stays under 75% and SS reaches it, with 30 games a grade.
+Wait for the designer's movement and Defense changes first.
