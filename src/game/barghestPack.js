@@ -70,7 +70,8 @@ function flushExit(state, board, monster, b) {
   return doors.map((e) => ({ ...e, d: cellRange(g, monster.pos, e.out) })).sort((a, b) => b.d - a.d || a.out - b.out)[0];
 }
 
-// Where it closes in first (designer's build, 2026-12-06: 'it closes in 5 first'): with no building in reach, it walks
+// Where it closes in first (designer's build, 2026-12-06: 'it closes in 5 first'; 8 on the card, approved by the
+// designer 2026-12-08): with no building in reach, it walks
 // up to `n` spaces toward the building it values most, stopping as soon as one is in reach. `field(pos)` is its walk
 // field from a space (monsterTurn.js monsterField); `canWalk(a, b)` whether it can step. Returns the spaces it walks.
 export function flushApproach(state, board, monster, n, field, canWalk) {

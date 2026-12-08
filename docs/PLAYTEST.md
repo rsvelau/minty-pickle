@@ -1325,7 +1325,7 @@ Grave). Melee skill damage now breaks blocked doors. 4 players, expert bots, `TE
 |---|---|---|---|---|---|---|
 | Flush Out as specified (no move): fizzled 26 times in 27, the Alpha is rarely within 2 of a building with someone in it | 10 | 60% | 80% | 100% | 80% | 100% |
 | + it closes in 5 first | 10 | 60% | 90% | 100% | 70% | 80% |
-| + closes in 8 (the hiders are 10-25 spaces off) | 20 | 50% | 75% | 80% | 65% | 70% |
+| + closes in 8 (the hiders are 10-25 spaces off; the designer approved it, 2026-12-08) | 20 | 50% | 75% | 80% | 65% | 70% |
 | + bots: one to a building, none within the Alpha's reach | 20 | 50% | 60% | 75% | 70% | 75% |
 | pack of 3 or 4 Barghests besides the Alpha (`CARD` pack.count) | 10 | – | 70%/60% | 60%/60% | 40%/60% | – |
 | the way out opens 5 / 7 rounds after midnight (card `wayOutAfter`) | 20 | – | – | 50%/45% | 45%/40% | 50%/35% |
