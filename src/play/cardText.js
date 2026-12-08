@@ -9,7 +9,7 @@ import { STATS, GRADE_MOD, GRADE_COLOURS, powerLevel } from '../game/cards/chara
 import { matRules } from '../game/stats.js';
 import { DAMAGE_KINDS } from '../game/cards/monsters.js';
 import { requirementWords } from '../game/cards/requirements.js';
-import { scaledFx, statShift } from '../game/equipmentPlay.js';
+import { scaledFx, statShift, skillGrade } from '../game/equipmentPlay.js';
 import { quirksOf, QUIRK_BY_ID, QUIRK_MAX } from '../game/cards/quirks.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -70,6 +70,30 @@ export function skillChips(a) {
   }
   if (a.limit && LIMIT_LABEL[a.limit]) chips.push(`<span class="sk-chip limit ${a.limit}" title="${LIMIT_TITLE[a.limit]}">${LIMIT_LABEL[a.limit]}</span>`);
   return `<span class="sk-chips">${chips.join('')}</span>`;
+}
+
+// The stats a skill reads: its badge, a minimum grade (one stat or a choice), a requirement set by grade,
+// and a spell's Arcane check.
+export function skillStats(a) {
+  const ids = [a?.stat?.id, ...[a?.minGrade?.stat ?? []].flat(), a?.reqByGrade?.stat, a?.spell ? 'arcane' : null];
+  return [...new Set(ids.filter((id) => id && STAT_STYLE[id]))];
+}
+const GRADE_ORDER = ['E', 'D', 'C', 'B', 'A', 'S', 'SS'];
+// The chooser's grade in each stat a skill reads (Scouting, a Care Package), so a card can be picked to suit
+// them: "🎯 C", or "C→B" when the card's quality lifts it. `holder`: { state, pl }.
+export function skillGradesHTML(a, holder) {
+  if (!holder?.state || !holder.pl) return '';
+  return skillStats(a).map((id) => {
+    const own = skillGrade(holder.state, holder.pl, id).grade;
+    const played = skillGrade(holder.state, holder.pl, id, a).grade;
+    // Below a Legendary skill's minimum (the best of its stats counts): can't use it yet.
+    const need = a.minGrade && [a.minGrade.stat].flat().includes(id) ? a.minGrade.grade : null;
+    const best = need ? Math.max(...[a.minGrade.stat].flat().map((x) => GRADE_ORDER.indexOf(skillGrade(holder.state, holder.pl, x, a).grade))) : 0;
+    const short = need && best < GRADE_ORDER.indexOf(need);
+    const title = `${holder.pl.name}’s ${statLabel(id)}: ${own}${played !== own ? ` (plays as ${played} with this card’s quality)` : ''}${short ? ` · needs ${need} to use` : ''}`;
+    return `<span class="sk-grade${short ? ' short' : ''}" style="--g:${GRADE_COLOURS[played] ?? '#888'}" title="${esc(title)}">${statIcon(id, { title: false })}` +
+      `<b>${played !== own ? `${own}→${played}` : own}</b></span>`;
+  }).join('');
 }
 
 // The badged number: { html, value } for the holder ({ state, pl }), or printed when there's none.

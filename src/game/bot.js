@@ -300,13 +300,15 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   // runner, the least hurt (cleansed, or the one who goes to be), and everyone else hides: indoors, where no Barghest
   // can go, out of every gaze's line, the nearest such space by walking, and once there stays put. When the way out
   // opens the runner goes for it.
-  const HIDE_REACH = Number(process.env.HIDE_REACH ?? 6);   // cover further than this isn't worth the walk in the open
+  // (Tuning levers from the environment in node; the browser has no `process`.)
+  const env = (typeof process !== 'undefined' && process.env) || {};
+  const HIDE_REACH = Number(env.HIDE_REACH ?? 6);   // cover further than this isn't worth the walk in the open
   const gazers = () => state.monsters.filter((m) => m.pos >= 0 && MONSTER_BY_ID[m.kind]?.abilities.some((a) => a.name === 'Death Gaze') && !m.disabled?.['Death Gaze']);
   const seen = (cell, ms) => ms.some((m) => m.pos === cell || lineOfSight(board, m.pos, cell));
   function gazeEscape(pl) {
     const id = knownMonster(state);
     const sc = scriptOf(id);
-    if (!sc?.steps.some((st) => st.do === 'escape') || !state.monsters.length || process.env.GAZE_PLAN === '0') return null;
+    if (!sc?.steps.some((st) => st.do === 'escape') || !state.monsters.length || env.GAZE_PLAN === '0') return null;
     const ms = gazers();
     if (!ms.length) return null;
     const team = state.players.filter((p) => !p.dead && !p.escaped && p.pos >= 0);

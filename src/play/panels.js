@@ -12,9 +12,10 @@ import { matchesEvidence } from '../game/mystery.js';
 import { grid, ui } from '../app/config.js';
 import { $ } from '../app/dom.js';
 import { toast } from '../app/files.js';
-import { skillChips, skillText, wireWorking, matHTML } from './cardText.js';
-import { CHARACTER_BY_ID } from '../game/cards/characters.js';
-import { luckLeft, statsOn, characterData } from '../game/stats.js';
+import { skillChips, skillText, wireWorking, matHTML, skillGradesHTML, skillStats, statIcon } from './cardText.js';
+import { quirksOf, QUIRK_BY_ID } from '../game/cards/quirks.js';
+import { CHARACTER_BY_ID, STATS, GRADE_COLOURS, powerLevel } from '../game/cards/characters.js';
+import { luckLeft, statsOn, characterData, characterOf } from '../game/stats.js';
 import { requirementWords } from '../game/cards/requirements.js';
 import { defenseTotal, dieHTML, endCellPick, play, startCellPick, cellPicking, screenOf } from './playView.js';
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
@@ -1064,17 +1065,20 @@ wireWorking((text) => toast(text));
 // With `use` ({ item, i }): a Use button per ability that is ready.
 // One printed skill as a row; `extra` (where it's from), a Use button, a reason.
 // (cardText.js: chips, the effect sentence, the badged number: printed with its badges, or `holder`'s final one.)
-function abilityRow(a, extra = '', button = '', why = '', holder = null) {
+// `chooser` ({ state, pl }): the player choosing a card (Scouting, a Care Package): their grade in each stat
+// the skill reads, beside its name.
+function abilityRow(a, extra = '', button = '', why = '', holder = null, chooser = null) {
+  const grades = chooser ? `<span class="sk-grades">${skillGradesHTML(a, chooser)}</span>` : '';
   const ammo = a.limit === 'empty' ? ` ${ammoIcon(false)}` : '';   // (Reload is a chip)
   const manual = a.fx?.manual ? ' <span class="eq-manual" title="Played at the table for now">✋</span>' : '';
-  return `<li class="sk-row"><span class="sk-body"><span class="sk-title"><b>${esc(a.name)}</b>${ammo}${manual}</span>${skillChips(a)}` +
+  return `<li class="sk-row"><span class="sk-body"><span class="sk-title"><b>${esc(a.name)}</b>${ammo}${manual}${grades}</span>${skillChips(a)}` +
     `<span class="sk-text">${skillText(a, holder)}</span>${extra}` +
     `${why ? `<small class="sk-why">${esc(why)}</small>` : ''}</span>${button}</li>`;
 }
 // With `use` ({ item, i, status }): a Use button per skill, lit when it can be
 // used now; otherwise the reason it can't, under the skill.
 // `holder` ({ state, pl }): show the badged numbers at that player's grades.
-export function abilitiesHTML(card, use = null, holder = null, quality = 0) {
+export function abilitiesHTML(card, use = null, holder = null, quality = 0, chooser = null) {
   return `<ul class="eq-abilities">${card.abilities.map((printed, k) => {
     // (quality: a +1 / +2 card on offer, shown at the chooser's grades raised by it: equipmentPlay.js skillGrade)
     const a = use ? abilityAt(use.item, k, holder) : withQuality(printed, { quality });   // a fired gun: its Reload; a Blueprint: Build
@@ -1083,7 +1087,7 @@ export function abilitiesHTML(card, use = null, holder = null, quality = 0) {
     const st = use?.status?.get(`${use.i}:${k}`);
     const button = !use ? '' : auto ? `<span class="eq-auto">${auto}</span>`
       : `<button type="button" class="eq-use${st?.status === 'now' ? ' go' : ''}" data-use="${use.i}:${k}" ${abilityReady(use.item, k) ? '' : 'disabled title="Used up until refreshed"'}>Use</button>`;
-    return abilityRow(a, '', button, use && !auto && st && st.status !== 'now' ? st.why : '', holder);
+    return abilityRow(a, '', button, use && !auto && st && st.status !== 'now' ? st.why : '', holder, chooser);
   }).join('')}</ul>`;
 }
 
@@ -1106,8 +1110,44 @@ export function tileHTML(card, quality = 0) {
 export function cardDetailHTML(card, extra = '', quality = 0, holder = null) {
   if (!card) return '<p class="cd-empty">Tap a card below to see it here.</p>';
   const note = quality ? `<p class="q-note">+${quality}: every skill on it plays as if its holder's grade in that skill's stat were ${quality === 1 ? 'a grade' : '2 grades'} higher${holder?.pl ? ` (shown for ${esc(holder.pl.name)})` : ''}.</p>` : '';
-  return `<b class="cd-name">${esc(card.name)}${qualityTag(quality)}</b>${note}${abilitiesHTML(card, null, quality ? holder : null, quality)}${extra}`;
+  return `<b class="cd-name">${esc(card.name)}${qualityTag(quality)}</b>${note}${abilitiesHTML(card, null, quality ? holder : null, quality, holder?.pl ? holder : null)}${extra}`;
 }
+// --- The team at a glance (Scouting, Care Packages): a fold that pops open over the cards, with every
+// investigator's stat grades, quirks, synergies and what they already carry, to pick Equipment to suit them.
+// `card`: the Equipment selected, whose stats are picked out in the grid. Stays open or closed between draws.
+const teamFold = { open: false };
+export function teamFoldHTML(st, card = null) {
+  if (!st?.players?.length) return '';
+  const used = new Set((card?.abilities ?? []).flatMap((a) => skillStats(a)));
+  const head = `<div class="tf-row tf-head"><span></span>${STATS.map((x) => `<span class="tf-cell${used.has(x.id) ? ' used' : ''}">${statIcon(x.id)}</span>`).join('')}</div>`;
+  const rows = st.players.map((pl, seat) => {
+    const raw = characterData(st, pl.character);
+    const ch = characterOf(st, pl);
+    const power = raw ? powerLevel(raw) : null;
+    const grades = STATS.map((x) => {
+      const g = statsOn(st) ? ch?.stats?.[x.id] ?? 'B' : 'B';
+      return `<span class="tf-cell${used.has(x.id) ? ' used' : ''}"><b class="tf-g" style="--g:${GRADE_COLOURS[g]}" title="${esc(`${pl.name}’s ${x.label}: ${g}`)}">${g}</b></span>`;
+    }).join('');
+    const quirks = raw ? quirksOf(raw).map((q) => QUIRK_BY_ID[q.id] ?? { name: q.id, text: '' }) : [];
+    const syn = raw?.synergies ?? [];
+    const gear = (pl.inventory?.equipment ?? []).map((e) => `${e.label ?? EQUIPMENT_BY_ID[e.id]?.name ?? e.id}${e.quality ? ` +${e.quality}` : ''}`);
+    return `<div class="tf-player${seat === st.cur ? ' me' : ''}${pl.dead ? ' dead' : ''}">` +
+      `<div class="tf-row"><span class="tf-name"><span class="chip" style="background:${pl.colour}"></span><b>${esc(pl.name)}</b>` +
+      `${power ? ` <small class="tf-power" style="--g:${GRADE_COLOURS[power.rating]}" title="Power ${power.rating}">${power.rating}</small>` : ''}</span>${grades}</div>` +
+      `<div class="tf-notes">${raw && raw.name !== pl.name ? `<span>${esc(raw.name)}</span>` : ''}` +
+      `<span><b>Quirks</b> ${quirks.length ? quirks.map((q) => `<span class="tf-quirk" title="${esc(q.text ?? '')}">${esc(q.name)}</span>`).join(', ') : 'none'}</span>` +
+      `<span><b>Synergies</b> ${syn.length ? syn.map((x) => esc(x.name ?? x)).join(', ') : 'none'}</span>` +
+      `<span><b>Carrying</b> ${gear.length ? esc(gear.join(', ')) : 'nothing yet'}</span></div></div>`;
+  }).join('');
+  return `<details class="team-fold"${teamFold.open ? ' open' : ''}><summary>👥 Team stats, quirks &amp; synergies</summary>` +
+    `<div class="tf-body">${statsOn(st) ? '' : '<p class="tf-off">Character stats are off: everyone plays as grade B.</p>'}${head}${rows}` +
+    `${used.size ? '<p class="tf-key">Highlighted: the stats the selected card reads.</p>' : ''}</div></details>`;
+}
+// Remember whether it's open (the screens redraw).
+export function wireTeamFold(root) {
+  root.querySelectorAll('details.team-fold').forEach((d) => { d.ontoggle = () => { teamFold.open = d.open; }; });
+}
+
 // How many tiles to a row so the rows stay even (5: three over two; 4: two over two).
 const perRow = (n) => (n <= 3 ? n : n === 4 ? 2 : 3);
 
@@ -1171,6 +1211,8 @@ export function renderScouting() {
   detail.classList.toggle('rar', !!sel);
   if (sel) detail.style.setProperty('--rarity', rarityOf(sel).colour);
   detail.classList.toggle('empty', !sel);
+  $('#scoutTeam').innerHTML = teamFoldHTML(st, sel);
+  wireTeamFold($('#scoutTeam'));
   const pl = st.players[st.cur];
   $('#scoutWho').innerHTML = `<span class="who-chip" style="background:${pl.colour}">${esc(pl.name)}</span> ` +
     (st.players.length === 1 ? 'choose one to take with you' : `choose one · ${sc.order.length - sc.at} still to choose`);
@@ -1497,9 +1539,10 @@ export function renderCrate() {
   if (!(crateUI.pick >= 0 && crateUI.pick < crate.items.length)) crateUI.pick = 0;
   const sel = EQUIPMENT_BY_ID[crate.items[crateUI.pick]];
   const q = (k) => crate.quality?.[k] ?? 0;
-  body.innerHTML = `<div class="card-detail crate-detail${sel ? ' rar' : ''}"${rarStyle(sel)}>${cardDetailHTML(sel, `<div class="case-actions"><button type="button" class="ink" data-take="${crateUI.pick}" ${mine ? '' : 'disabled'}>Take the ${esc(sel?.name ?? '')}${q(crateUI.pick) ? ` +${q(crateUI.pick)}` : ''}</button></div>`, q(crateUI.pick), { state: st, pl })}</div>` +
+  body.innerHTML = teamFoldHTML(st, sel) + `<div class="card-detail crate-detail${sel ? ' rar' : ''}"${rarStyle(sel)}>${cardDetailHTML(sel, `<div class="case-actions"><button type="button" class="ink" data-take="${crateUI.pick}" ${mine ? '' : 'disabled'}>Take the ${esc(sel?.name ?? '')}${q(crateUI.pick) ? ` +${q(crateUI.pick)}` : ''}</button></div>`, q(crateUI.pick), { state: st, pl })}</div>` +
     `<div class="card-tiles" style="--per-row:${perRow(crate.items.length)}">${crate.items.map((id, k) =>
       `<button type="button" class="card-tile rar${k === crateUI.pick ? ' picked' : ''}" data-pick="${k}"${rarStyle(EQUIPMENT_BY_ID[id])}>${tileHTML(EQUIPMENT_BY_ID[id], q(k))}</button>`).join('')}</div>`;
+  wireTeamFold(body);
   body.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { crateUI.pick = Number(b.dataset.pick); renderCrate(); }; });
   body.querySelectorAll('[data-take]').forEach((b) => { b.onclick = () => {
     const r = play.session.dispatch({ type: 'crate', item: Number(b.dataset.take), seat: st.cur });
