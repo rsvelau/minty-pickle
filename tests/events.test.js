@@ -20,7 +20,7 @@ function setup({ players = 1 } = {}) {
   for (let y = 2; y < 5; y++) { g.setEdge('v', 2, y, 'wall'); g.setEdge('v', 5, y, 'wall'); }
   for (let x = 6; x < 18; x++) g.apply(g.index(x, 5), { marker: 'investigation' }, { silent: true });
   const board = createBoard(g);
-  const { state } = newGame(board, { seed: 4, config: { players, monster: 'none' } });
+  const { state } = newGame(board, { seed: 4, config: { players, monster: 'none', litMoveBonus: 0 } });   // (exact steps: no light bonus)
   const act = (a) => applyAction(state, board, a);
   // Draw `id` from the Event deck at the next spot (one step west).
   const draw = (id, { obols = [] } = {}) => {

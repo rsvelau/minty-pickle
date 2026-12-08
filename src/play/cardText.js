@@ -5,7 +5,7 @@
 // number followed by its stat badge(s). In a player's hands (Skills sheet, Use dialog) it's their final number,
 // red when lower than printed, green when higher; tap it for the working ("5 printed − 2 (Marksmanship D) = 3").
 // Stat badges: one icon per stat in its colour (white strokes), repeated once per badge.
-import { STATS, GRADE_MOD, GRADE_COLOURS, powerLevel } from '../game/cards/characters.js';
+import { STATS, GRADE_MOD, SPEED_MOD, GRADE_COLOURS, powerLevel } from '../game/cards/characters.js';
 import { matRules } from '../game/stats.js';
 import { DAMAGE_KINDS } from '../game/cards/monsters.js';
 import { requirementWords } from '../game/cards/requirements.js';
@@ -161,7 +161,7 @@ export function matHTML(character, { luckLeft = null, statsOff = false } = {}) {
     `<span><b>Power ${p.rating}</b> · ${p.score} points<br><small>Luck ${luckLeft === null ? `${p.luck} a game` : `${luckLeft} of ${p.luck} left`}</small></span></div>`;
   const cells = STATS.map((s) => {
     const g = character.stats[s.id] ?? 'B';
-    const m = GRADE_MOD[g] ?? 0;
+    const m = (s.id === 'speed' ? SPEED_MOD : GRADE_MOD)[g] ?? 0;   // (Speed: its own ladder, 2026-12-08)
     const rule = rules[s.id];
     return `<div class="mat-stat${m < 0 ? ' minus' : m > 0 ? ' plus' : ''}">${statIcon(s.id, { big: true })}` +
       `<span class="mat-name">${esc(s.label)}<small style="--g:${GRADE_COLOURS[g]}">${g}</small></span><b class="mat-mod">${sign(m)}</b>` +

@@ -19,10 +19,12 @@ import { CHARACTERS, CHARACTER_BY_ID, FAITH_DEFAULT } from './cards/characters.j
 import { MARKERS, streetMask, edgeKey, cellLabel } from '../core/state.js';
 import { gameDoorOverride, doorsAround } from './doors.js';
 import { MONSTERS, spawnMonsters, monstersAct, farthestFromPlayers } from './monsters.js';
-import { turnLimits, injuries, applyDamage, sacrificeCarrier, killPlayer, dropCarried } from './combat.js';
+import { turnLimits, activeInjuries, applyDamage, sacrificeCarrier, killPlayer, dropCarried } from './combat.js';
 import { answer as answerReaction } from './reactions.js';
 import { lookAround, teamLooks } from './sight.js';
-import { speedSteps, gradeIn, sightRange, obolDraw, evidenceSkill, luckLeft, luckPerGame } from './stats.js';
+import { speedMod, gradeIn, sightRange, obolDraw, evidenceSkill, luckLeft, luckPerGame } from './stats.js';
+import { playerLit } from './light.js';
+import { calc, termText } from './calc.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { objectiveLive, knownMonster } from './objectives/scripts.js';
 import { onSiteEnter, crossingBlocked, suffocate, relightHere, memorialPass, relightForObol, canRelightAtMemorial, destroyAnchor, holdRound, pickUpHere, itemLabel } from './objectives/verbs.js';
@@ -126,9 +128,12 @@ export const SEATS = [
 
 // Game configuration: the adjustable mechanics (Game settings in the UI).
 // - players: 1 (solo) to 4.
-// - Dice: everyone starts with `startBlack` black dice (renew each turn);
-//   `moveSlots` movement slots, or `litSlots` when the turn starts in a cell
-//   lit at least `litThreshold` (0..1).
+// - Dice: everyone starts with `startBlack` black dice (renew each turn) and
+//   `moveSlots` movement slots. Light (a cell lit at least `litThreshold`,
+//   0..1, or a Pillar of Light; light.js) is read where the player stands at
+//   the moment a rule uses it (designer, 2026-12-08): `litMoveBonus` steps,
+//   once a turn, committing Movement dice while lit; `litDefenseBonus` on the
+//   Defense pool of a hit that lands on a lit cell (a die slotted).
 // - Clock: each turn (every player moving once) is `turnMinutes`; midnight
 //   comes after `turnsToMidnight` turns (11 PM with the defaults). Objective
 //   markers stay hidden until midnight.
@@ -144,8 +149,9 @@ export const DEFAULT_CONFIG = Object.freeze({
   players: 4,
   startBlack: 2,
   moveSlots: 2,
-  litSlots: 3,
   litThreshold: 0.5,
+  litMoveBonus: 2,       // light: + steps once a turn (designer, 2026-12-08; docs/MOVEMENT_DEFENSE_SPEC.md §5)
+  litDefenseBonus: 2,    // light: + Defense on a lit cell when the hit lands, with a die slotted (§6.2)
   turnMinutes: 5,
   turnsToMidnight: 12,
   stopAtMarkers: true,
@@ -155,7 +161,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   obols: Object.freeze({ attack: 7, event: 7, equipment: 7, evidence: 7 }),
   monster: 'mystery',
   monsterPool: 'all',
-  defenseSlots: 1,       // Defense slots (+1 when the turn starts in light)
+  defenseSlots: 1,       // Defense slots: 1, +1 per 2 black dice past 2 (combat.js defenseSlotCalc); more here adds
   monsterStars: 0,       // difficulty: the secret monster has these stars (1–5); 0: any
   monsterPick: 'random', // or a monster id: always fight that one (testing)
   deckCounts: Object.freeze({}), // cards in the game: changes from 1 copy each (decks.js)
@@ -423,6 +429,8 @@ export function applyAction(state, board, action) {
     if (state.ended) state.phase = 'over';
     // Markers in sight (sight.js): whoever ended up where (moved by a monster, a passage, the truck...).
     if (r.ok) { const cells = teamLooks(state, board, unlockedFn(state, board)); if (cells.length) r.events.push({ type: 'sighted', seat: null, cells }); }
+    // Where everyone stands, lit or dark (light.js: pl.lit, for the screen and any rule run without a board).
+    if (r.ok) for (const p of state.players) if (!p.dead) playerLit(state, board, p);
     return r;
   } finally { board.grid.edgeOverride = null; }
 }
@@ -456,15 +464,18 @@ function applyActionNow(state, board, action) {
       const pl = curPlayer(state);
       if (pl.hiding) comeOut(state, pl, { log }, events);   // rolling brings a hidden player out
       const lim = turnLimits(state, board, pl);
-      pl.turnLit = lim.lit;                          // Night Eyes (quirk): how the turn started
+      delete pl.turnLit;                             // (old saves: light is read at the moment a rule uses it now)
       pl.defense = [];                               // last turn's defense is spent
+      delete pl.defensePenalty;                      // Claustrophobic & co.: −2 until this turn
+      state.defLocked = [];                          // investigating locks the Defense dice slotted (§10)
       // ...and equipment's "this turn" effects (a teammate's Rally this round
       // stays, through the monster's turn: its entries carry the round).
       pl.bonusDefense = (pl.bonusDefense ?? []).filter((b) => b.round === state.round);
       pl.defenseUsed = 0;                            // ...and what attacks wore off it
       pl.mods = {};
       state.moveBonus = 0;
-      state.speedDone = false;                       // Speed (stats.js): once, on the turn's first move
+      state.speedDone = false;                       // Speed (stats.js): once, on the turn's first move (Sprained too)
+      state.litMoveDone = false;                     // light's +2 steps: once a turn, the first commit made while lit
       state.restlessDone = false;                    // Restless (quirk): once a turn
       pl.turnsTaken = (pl.turnsTaken ?? 0) + 1;      // their own turns this game (Old Wound, quirk)
       state.windDouble = false;
@@ -496,6 +507,7 @@ function applyActionNow(state, board, action) {
       state.slots = [];
       state.defSlots = [];
       state.lit = lim.lit;
+      state.limitsWhy = lim.why;                     // the formula view: how the slots and dice were counted
       state.maxSlots = lim.move;
       // Strong Winds (Global): starting outside, flip a coin.
       if (state.global?.id === 'strong-winds' && board.grid.cells[pl.pos]?.area !== 'indoor') {
@@ -507,12 +519,11 @@ function applyActionNow(state, board, action) {
       state.maxDefense = pl.mindset === 'reckless' ? 0 : lim.defense; // Reckless: no defense slots (equipment bonuses still count)
       state.deathsDoor = lim.deathsDoor;
       state.encumbered = lim.encumbered;   // Enveloped (the Shambler), and the like: one die, as at Death's Door
-      state.disabledDice = Math.max(0, state.blackCount - lim.dice);
       state.roll = 0;
       state.phase = 'slotting';
       state.turn++;
       log(state, `${who(state)} rolled black ${state.pool.map((d) => d.v).join(', ')}. ` +
-        `${state.maxSlots} movement and ${state.maxDefense} defense slot${state.maxDefense === 1 ? '' : 's'}${state.lit ? ' (standing in light)' : ''}` +
+        `${state.maxSlots} movement and ${state.maxDefense} defense slot${state.maxDefense === 1 ? '' : 's'}${state.lit ? ' (standing in light)' : ' (in the dark)'}` +
         `${lim.deathsDoor ? '. At Death\'s Door: one die only' : ''}.`);
       events.push({ type: 'rolled', seat: state.cur, pool: state.pool.map((d) => ({ ...d })) });
       break;
@@ -528,6 +539,8 @@ function applyActionNow(state, board, action) {
       if (state.pool[n].spent) return fail('that die has been used to move');
       if (to === 'defSlots' && curPlayer(state).mindset === 'reckless' && state.defSlots.indexOf(n) < 0) return fail('Reckless: no defense slots (equipment defense bonuses still count)');
       const other = to === 'slots' ? 'defSlots' : 'slots';
+      // Investigating locks the Defense dice slotted at that moment until the next turn (designer, 2026-12-08: §10).
+      if ((state.defLocked ?? []).includes(n) && state.defSlots.includes(n)) return fail('that Defense die is locked in: you investigated with it slotted');
       const at = state[to].indexOf(n);
       if (at >= 0) { state[to].splice(at, 1); syncDefense(state); break; }
       const max = to === 'slots' ? state.maxSlots : state.maxDefense;
@@ -564,7 +577,7 @@ function applyActionNow(state, board, action) {
       // again, or end it. With nothing new slotted, this ends the turn.
       if (state.phase !== 'slotting') return fail('not slotting');
       if (state.noMove && state.slots.some((n) => !state.pool[n].spent)) return fail('you can’t move this turn (camouflaged or pinned)');
-      const fresh = commitFresh(state);
+      const fresh = commitFresh(state, board);
       if (!fresh) { if (!restless(state, board, events)) endTurn(state, board, events); break; }
       state.roll = fresh.total;
       state.steps = state.roll;
@@ -601,7 +614,7 @@ function applyActionNow(state, board, action) {
       const o = state.options.find((p) => p.i === action.cell);
       if (!o) return fail('not an option');
       // Movement dice slotted while stopped join the move now.
-      const fresh = commitFresh(state);
+      const fresh = commitFresh(state, board);
       if (fresh) {
         state.steps += fresh.total;
         state.roll += fresh.total;
@@ -638,6 +651,7 @@ function applyActionNow(state, board, action) {
         }
       } else if (action.yes || playerHas(curPlayer(state), 'compulsive')) {
         if (!action.yes) log(state, `Compulsive: ${who(state)} can't pass it by.`);
+        lockDefense(state);
         investigate(state, board, i, events);
       } else {
         log(state, `${who(state)} passes the investigation spot at ${label(board, i)}.`);
@@ -1078,7 +1092,6 @@ function relimit(state, board, pl, before, events) {
   if (more > 0) {
     const rolled = Array.from({ length: more }, () => ({ kind: 'black', v: d6(state) }));
     state.pool.push(...rolled);
-    state.disabledDice = Math.max(0, (state.disabledDice ?? 0) - more);
     log(state, `${who(state)} rolls ${more === 1 ? 'the black die' : `${more} black dice`} the injuries held back: ${rolled.map((d) => d.v).join(', ')}.`);
     events.push({ type: 'rolled', seat: state.cur, pool: state.pool.map((d) => ({ ...d })) });
   }
@@ -1172,36 +1185,56 @@ export function nextOptions(state, board, { back = false } = {}) {
 }
 
 // What the Movement dice slotted now would move, and why (the dice tray shows it before Move: the same sum
-// the move will use). { total, dice, parts: [labels of what changed it] }, or null with nothing slotted.
-export function movePreview(state) {
+// the move will use). { total, dice, parts: [labels of what changed it], calc (the formula view), flags }, or null
+// with nothing slotted. The order (designer, 2026-12-08: docs/MOVEMENT_DEFENSE_SPEC.md §5):
+//   1. the fresh dice (Meticulous: each at most 4);  2. ×2 Rushed, Favorable Wind, Drink;
+//   3. Speed (SPEED_MOD), the turn's first commit only, never below one per die;  4. + Close Gap;
+//   5. + light (config.litMoveBonus), once a turn, the first commit made while standing lit;
+//   6. − Sprained (2), the turn's first commit only;  7. at least one step per Movement die of this commit.
+// (Then, in 'move': Loner +1, survivors in tow slowing them; those may go below the floor.)
+// `board`: to read the light where they stand (without it, the light last seen there: pl.lit).
+export function movePreview(state, board = null) {
   const fresh = state.slots.filter((n) => state.pool[n] && !state.pool[n].spent).map((n) => state.pool[n]);
   if (!fresh.length) return null;
   const pl = curPlayer(state);
   const mind = pl.mindset;
-  const parts = [];
-  let total = fresh.reduce((a, d) => a + (mind === 'meticulous' ? Math.min(4, d.v) : d.v), 0);
-  if (mind === 'meticulous' && fresh.some((d) => d.v > 4)) parts.push('Meticulous: dice count at most 4');
-  if (mind === 'rushed') { total *= 2; parts.push('×2 Rushed'); }
-  if (state.windDouble) { total *= 2; parts.push('×2 Favorable Wind'); }
-  if (pl.drinking) { total *= 2; parts.push('×2 Drink'); }   // Drink (Questionable Stimulant)
-  if (state.moveBonus) { total += state.moveBonus; parts.push(`+${state.moveBonus} equipment (Close Gap)`); }
-  // Speed: the turn's steps + the modifier, after Drink and Close Gap, never fewer than one per Movement die.
-  if (!state.speedDone) {
-    const moved = speedSteps(state, pl, total, fresh.length);
-    if (moved !== total) parts.push(`Speed ${gradeIn(state, pl, 'speed')}: ${total} → ${moved}`);
-    total = moved;
+  const c = calc('Move');
+  c.base(`Dice ${fresh.map((d) => d.v).join(' + ')}`, fresh.reduce((a, d) => a + d.v, 0));
+  if (mind === 'meticulous') c.add('Meticulous: dice count at most 4', fresh.reduce((a, d) => a + Math.min(4, d.v) - d.v, 0));
+  if (mind === 'rushed') c.mul('Rushed', 2);
+  if (state.windDouble) c.mul('Favorable Wind', 2);
+  if (pl.drinking) c.mul('Drink', 2);   // Drink (Questionable Stimulant)
+  const first = !state.speedDone;
+  if (first) {
+    const g = gradeIn(state, pl, 'speed');
+    c.add(`Speed ${g}`, speedMod(state, pl));
+    c.floor('one step per Movement die', fresh.length);
   }
-  return { total, dice: fresh.map((d) => `${d.kind} ${d.v}`).join(' + '), parts };
+  if (state.moveBonus) c.add('Close Gap', state.moveBonus);
+  const lit = !state.litMoveDone && playerLit(state, board, pl);
+  if (lit) c.add('standing in light (once a turn)', state.config.litMoveBonus ?? 2);
+  // Sprained (Physical tier 1; Numb: nothing; Drink, Toss: held off): 2 less, the turn's first commit.
+  const sprained = first && activeInjuries(pl).P >= 1 && !playerHas(pl, 'numb');
+  if (sprained) c.add('Sprained', -2);
+  c.floor('one step per Movement die', fresh.length);
+  const done = c.done();
+  const parts = done.terms.slice(1).map(termText);
+  return { total: done.value, dice: fresh.map((d) => `${d.kind} ${d.v}`).join(' + '), parts, calc: done, lit };
 }
 // Movement dice slotted but not yet moved: spend them and say what they add (movePreview).
-function commitFresh(state) {
-  const p = movePreview(state);
+function commitFresh(state, board = null) {
+  const p = movePreview(state, board);
   if (!p) return null;
   for (const n of state.slots) if (state.pool[n]) state.pool[n].spent = true;
   state.moveBonus = 0;
   state.speedDone = true;
-  const speed = p.parts.find((x) => x.startsWith('Speed '));
-  return { total: p.total, dice: p.dice + (speed ? `, ${speed}` : '') };
+  if (p.lit) state.litMoveDone = true;
+  return { total: p.total, dice: p.calc.text };
+}
+// Investigating locks the Defense dice slotted at that moment (designer, 2026-12-08: §10): committed and unremovable
+// until the next turn, Attack Obol or not. More dice may still go into free slots; Luck may still nudge one.
+function lockDefense(state) {
+  state.defLocked = [...new Set([...(state.defLocked ?? []), ...state.defSlots])];
 }
 
 // After equipment, Alchemy or a discard at a fork: the pawn may have moved,
@@ -1255,7 +1288,7 @@ function enter(state, board, i, events) {
     state.stopReason = 'Investigation';
     return;
   }
-  if (m === 'investigation') { investigate(state, board, i, events); return; }
+  if (m === 'investigation') { lockDefense(state); investigate(state, board, i, events); return; }
   state.used.push(i);
   const pl = curPlayer(state);
   let text = MARKERS[m].label, msg = '', keyGroup = -1;
@@ -1478,6 +1511,7 @@ function takeStep(state, board, o, events) {
   state.steps = cost === Infinity ? 0 : state.steps - cost;
   if (cost === Infinity) log(state, `${who(state)} is caught in the brambles: that's all the movement for this turn.`);
   events.push({ type: 'step', seat: state.cur, from, to: o.i, ...(o.travel ? { teleport: true } : {}) });
+  const wasLit = !!pl.lit;
   // What they can see from here (sight.js), as they pass through: shown when they get there.
   const seen = lookAround(state, board, [{ cell: o.i, range: sightRange(state, pl) }], unlockedFn(state, board));
   if (seen.length) events.push({ type: 'sighted', seat: state.cur, at: o.i, cells: seen });
@@ -1487,8 +1521,16 @@ function takeStep(state, board, o, events) {
   enter(state, board, o.i, events);
   onSiteEnter(state, board, pl, o.i, { state, log, randInt }, events);
   if (state.monsters.length) onPlayerEnters(state, board, pl, o.i, { state, log, randInt }, events);
+  lightChange(state, board, pl, wasLit, events);
   if (pl.enveloped) { state.steps = 0; state.options = []; return; }   // walked into a Shambler: that's the move over
   if (!pl.dead) memorialPass(state, board, pl, o.i);   // Shadow People: relight at a memorial for an Obol?
+}
+// Into or out of the light (the turn bar's ☀ / ☾, the pawn's ring and a banner: play/). After the step's own events,
+// so the screen plays it once the pawn gets there.
+function lightChange(state, board, pl, wasLit, events) {
+  if (pl.dead) return;
+  const nowLit = playerLit(state, board, pl);
+  if (wasLit !== nowLit) events.push({ type: 'light', seat: pl.seat, lit: nowLit, cell: pl.pos });
 }
 function step(state, board, o, events) {
   takeStep(state, board, o, events);
@@ -1620,7 +1662,7 @@ function endTurn(state, board, events) {
   state.pool = [];
   state.slots = [];
   state.defSlots = [];
-  state.disabledDice = 0;
+  state.defLocked = [];
   nextPlayer(state, board, events);
 }
 

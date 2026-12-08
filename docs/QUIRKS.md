@@ -30,16 +30,18 @@ Mostly drawbacks, some with a niche use a creative player can find.
 
 Power: what the quirk does to the Power score (calibrated, see below). *Death*: only from coming back from the dead.
 
+Rules as of the Movement and Defense rework (designer, 2026-12-08: docs/MOVEMENT_DEFENSE_SPEC.md). Power scores are from before it.
+
 | Quirk | Power | Rule |
 |---|---|---|
 | Restless | 0 | You can't Stay put: end a turn without having moved, and you move 1 space anyway. |
 | Heavy-Footed | −3 | Your Speed counts one grade lower. |
-| Claustrophobic | −1 | End your turn indoors and your lowest Defense die is lost. |
-| Agoraphobic | −1 | End your turn outdoors and your lowest Defense die is lost. |
+| Claustrophobic | −1 | End your turn indoors: −2 Defense until your next turn. |
+| Agoraphobic | −1 | End your turn outdoors: −2 Defense until your next turn. |
 | Sleepwalker | 0 | At the end of every round you drift 1 space to the darkest space next to you, if it is darker. |
-| Creature of Habit | −1 | End your turn on a space you have ended on before this game and your lowest Defense die is lost. |
+| Creature of Habit | −1 | End your turn on a space you have ended on before this game: −2 Defense until your next turn. |
 | Jinxed | 0 | Your Luck only nudges dice down. |
-| Hot-Headed | 0 | At most one die in your Defense slots; your Fighting skills deal +1 damage. |
+| Hot-Headed | 0 | Each of your Defense dice counts at most 4; your Fighting skills deal +1 damage. |
 | Impatient | 0 | Rolling a white die rolls every white die in your reserve. |
 | Night Owl | −2 | Before midnight you roll one black die fewer; from midnight, one more. |
 | Gambler | −4 | Each turn your highest black die is rerolled, and you keep the new roll. |
@@ -59,9 +61,9 @@ Power: what the quirk does to the Power score (calibrated, see below). *Death*: 
 | Sentimental | −1 | The first Equipment card you get each game can't be handed over or discarded. |
 | Non-Confrontational | −3 | Your skills deal 2 less damage (at least 1); your healing and defense skills are 1 stronger. |
 | Dropout | −1 | Your Engineering counts as E, and you can't build Blueprints. |
-| Loner | +2 | End your turn with a teammate on your space: lowest Defense die lost; start it with no one within Mid range: move 1 further. |
+| Loner | +2 | End your turn with a teammate on your space: −2 Defense until your next turn; start it with no one within Mid range: move 1 further. |
 | Bad Influence | −1 | Your Terrified (Mental tier 2) reaches teammates at any range, not just Mid. |
-| Night Eyes | 0 | Starting your turn lit doesn't give you the extra slots; starting it in the dark does. |
+| Night Eyes | 0 | In the dark, each of your Defense dice counts 1 higher (6 at most); lit, no change. |
 | Grave Chill (death) | 0 | Spiritual injuries can't be healed on you; Spiritual attacks deal you 1 less damage. |
 
 ### Changed from the pitch, to work without new choices (bots and players)

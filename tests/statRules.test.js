@@ -27,7 +27,7 @@ function street() {
 }
 const game = (character, players = 1) => {
   const board = createBoard(street());
-  const { state } = newGame(board, { seed: 3, config: { players }, characters: [character, 'all-B'] });
+  const { state } = newGame(board, { seed: 3, config: { players, litMoveBonus: 0 }, characters: [character, 'all-B'] });   // (no light bonus: tests/movementDefense.test.js)
   const act = (a) => applyAction(state, board, { ...a, seat: state.cur });
   return { board, state, act };
 };
@@ -43,8 +43,8 @@ function investigateNext(state, act, bag) {
   if (state.phase === 'asking') act({ type: 'investigate', yes: true });
 }
 
-test('Speed: the turn’s steps + the modifier, never fewer than one per Movement die', () => {
-  for (const [who, dice, want] of [['all-E', [1, 2], 2], ['all-E', [6, 5], 8], ['all-SS', [1, 1], 5], ['all-B', [3, 2], 5], [null, [3, 2], 5]]) {
+test('Speed (its own ladder, 2026-12-08: E −2, D and C −1): the turn’s steps + the modifier, never fewer than one per Movement die', () => {
+  for (const [who, dice, want] of [['all-E', [1, 2], 2], ['all-E', [6, 5], 9], ['all-D', [6, 5], 10], ['all-C', [6, 5], 10], ['all-SS', [1, 1], 5], ['all-B', [3, 2], 5], [null, [3, 2], 5]]) {
     const { state, act } = game(who);
     act({ type: 'roll' });
     state.pool = dice.map((v) => ({ kind: 'black', v }));
@@ -201,7 +201,9 @@ test('Alchemy: a Salt Circle lasts the monster’s next 1 / 2 / 4 turns at C / A
 
 test('the mat’s lines at a character’s grades', () => {
   const m = matRules(CHARACTER_BY_ID['all-D']);
-  assert.equal(m.speed, 'Moves −2 each turn');
+  assert.equal(m.speed, 'Moves −1 each turn');                 // (SPEED_MOD, 2026-12-08)
+  assert.equal(m.defense, 'Defense: Physical −1 · Spiritual −1 · Mental −1');
+  assert.equal(matRules(CHARACTER_BY_ID['all-SS']).defense, 'Defense: Physical +3 · Spiritual +3 · Mental +3');
   assert.match(m.sleuthing, /Sight: 5 spaces/);
   assert.equal(m.engineering, 'Inventions: Range 0, Potency −2');
   assert.equal(matRules(CHARACTER_BY_ID['all-SS']).engineering, 'Inventions: Range +2, Potency +1 · Counterweight takes 6 to 8');
@@ -212,7 +214,7 @@ test('the dice tray’s move number is the move: every bonus included before Mov
   const { movePreview } = await import('../src/game/rules.js');
   for (const [who, setup, want] of [
     ['all-B', {}, 5],                                   // 3 + 2
-    ['all-E', {}, 2],                                   // Speed E: 5 − 3
+    ['all-E', {}, 3],                                   // Speed E: 5 − 2
     ['all-B', { drinking: true }, 10],                  // Drink ×2
     ['all-B', { moveBonus: 4 }, 9],                     // Close Gap +4
     ['all-SS', { drinking: true, moveBonus: 4 }, 17],   // (5 × 2 + 4) + 3

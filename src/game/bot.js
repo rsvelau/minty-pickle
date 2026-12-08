@@ -34,7 +34,9 @@ import { characterOf, luckLeft, gradeIn } from './stats.js';
 import { bestStats, GRADE_MOD } from './cards/characters.js';
 import { markerKnown, sightOn } from './sight.js';
 import { pingSpec, pingWait, faithLeft, sanctifyTargets, pillarTargets, pillarAt, crateSpots } from './tocSkills.js';
-import { defenseLeft } from './combat.js';
+import { defenseLeft, defenseValue, activeInjuries } from './combat.js';
+import { litAt } from './light.js';
+import { playerHas } from './cards/quirks.js';
 import { wouldHit, inTrap, previewRoute, lineOfSight, parseAbility } from './monsterTurn.js';
 import { buildingShell } from './barghestPack.js';
 import { checkRequirement, riteOf } from './cards/requirements.js';
@@ -617,7 +619,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const near = state.monsters.filter((m) => MONSTER_BY_ID[m.kind] && cellRange(g, m.pos, pl.pos) <= 4);
     const worth = near.some((m) => isWeakTo(state, m, 'holy') || MONSTER_BY_ID[m.kind].evidence?.attack === 'P');
     const hurt = Object.values(pl.injuries ?? {}).some((v) => v > 0);
-    return worth && (hurt || defenseLeft(pl) < 6 || near.some((m) => isWeakTo(state, m, 'holy'))) ? pl.pos : null;
+    return worth && (hurt || defenseLeft(pl, null, { state, board }) < 6 || near.some((m) => isWeakTo(state, m, 'holy'))) ? pl.pos : null;
   }
   function tocPlay(pl, after) {
     if (!expert || !state.toc) return null;
@@ -657,7 +659,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // The TOC's Sanctify first, when an Attack Obol could hurt (a thin defense, or already hurt).
         if (expert && faithLeft(state, 'sanctify') > 0 && !state.ask?.relight && !state.ask?.ritual && !state.ask?.anchor && !state.ask?.curious
           && sanctifyTargets(state, board).includes(state.ask?.i) && !(expert && escorting(pl))
-          && (defenseLeft(pl) < 4 || Object.values(pl.injuries ?? {}).some((v) => v > 0))) return { type: 'sanctify', cell: state.ask.i, seat: state.cur };
+          && (defenseLeft(pl, null, { state, board }) < 4 || Object.values(pl.injuries ?? {}).some((v) => v > 0))) return { type: 'sanctify', cell: state.ask.i, seat: state.cur };
         return { type: 'investigate', yes: state.ask?.anchor ? !!sixToSpend(state, state.ask.ritual ? RITUAL_MIN : 6) : !(expert && escorting(pl)), seat: state.cur };
       case 'revealing': {
         const m = state.mystery;
@@ -800,9 +802,14 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           const tk = `${state.round}:${state.cur}`;
           if (memo.travelTurn !== tk) { memo.travelTurn = tk; memo.travels = 0; }
           const opts = state.options.filter((o) => !o.travel || memo.travels < 2);
+          // Afraid (Paranoid, or a Terrified teammate's fear) with the monster's blow coming: fear only bites in the dark
+          // (designer, 2026-12-08), so between equal ways, the lit one.
+          const afraid = (activeInjuries(pl).M >= 1 && !playerHas(pl, 'numb'))
+            || state.players.some((o) => o !== pl && !o.dead && activeInjuries(o).M >= 2);
+          const threatened = afraid && state.monsters.some((m) => (m.danger ?? []).includes(pl.seat));
           for (const o of (opts.length ? opts : state.options)) {
             const n = nearest(o.i, gl);
-            const d = n ? n.d : 999;
+            const d = (n ? n.d : 999) - (threatened && litAt(state, board, o.i) ? 0.5 : 0);
             if (!best || d < best.d) best = { o, d };
           }
           if (best?.o.travel) memo.travels++;
@@ -1107,7 +1114,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   function expertDefense(pl, free, adjacent) {
     const need = threatOn(pl);
     if (!need) return null;
-    const have = state.defSlots.reduce((t, n) => t + (state.pool[n]?.v ?? 0), 0);
+    // The pool as it counts now (designer, 2026-12-08: light, fear, stat and the TOC's Fighting; combat.js defenseCalc).
+    const have = defenseValue(pl, null, { state, board });
     if (have >= need) return null;
     if (state.defSlots.length < state.maxDefense) {
       const pick = free.filter((d) => !(sc6(pl) && d.v === 6));

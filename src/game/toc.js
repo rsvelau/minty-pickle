@@ -8,7 +8,7 @@
 // every stat), and public: every player sees what the TOC gives. A stat does nothing below B.
 //
 // Always on (this file's ladders, read where the rule lives):
-//   Fighting      Defense slots (combat.js turnLimits)
+//   Fighting      flat Defense for every hunter, any damage type (combat.js defenseCalc; designer, 2026-12-08)
 //   Speed         cards offered at Scouting and in Care Packages; survivors' run to the van (rescue.js)
 //   Marksmanship  projectile reloads and range (equipmentPlay.js)
 //   Alchemy       recipe costs and the Equipment recipe's quality (obolcraft.js tocCost)
@@ -66,9 +66,11 @@ export const tocGrade = (state, stat) => (state?.config?.stats === false ? null 
 export const tocLadder = (state, stat, ladder) => ladder[tocGrade(state, stat) ?? 'none'] ?? ladder.none;
 
 // --- the ladders (docs/TOC.md) ----------------------------------------------------------------------------------
-// ✊ Fighting: Defense slots [dark, lit].
-export const TOC_DEFENSE = { none: [1, 1], B: [1, 2], A: [2, 2], S: [2, 3], SS: [3, 3] };
-export const defenseSlots = (state, lit) => tocLadder(state, 'fighting', TOC_DEFENSE)[lit ? 1 : 0];
+// ✊ Fighting (designer, 2026-12-08: docs/MOVEMENT_DEFENSE_SPEC.md §6.4): the van's cover fire. Flat Defense added to
+// every hunter's pool, any damage type, lit or dark, with or without a die slotted (Reckless too). It no longer
+// gives Defense slots (those grow with the team's black dice: combat.js defenseSlotCalc).
+export const TOC_FIGHT_DEFENSE = { none: 0, B: 1, A: 2, S: 3, SS: 4 };
+export const tocFightDefense = (state) => tocLadder(state, 'fighting', TOC_FIGHT_DEFENSE);
 // ➶ Speed: cards offered over the players' number (Scouting, Care Packages); survivors' run to the van.
 export const TOC_SPEED_CARDS = { none: 0, B: 1, A: 2, S: 3, SS: 4 };
 export const TOC_SURVIVOR_RUN = { none: 3, B: 4, A: 5, S: 6, SS: 7 };

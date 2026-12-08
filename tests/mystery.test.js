@@ -29,6 +29,7 @@ const setup = (extra = {}) => {
 };
 // Move one cell west onto the next Investigation space and say yes.
 function investigateNext(state, act, obol, board = null) {
+  state.config.litMoveBonus = 0;   // (one step at a time: the van's light would add 2)
   if (state.phase === 'slotting') act({ type: 'end' });
   state.bag = [obol];
   act({ type: 'roll' });

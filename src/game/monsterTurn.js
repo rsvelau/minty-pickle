@@ -997,7 +997,7 @@ function attackVictim(state, board, monster, card, intent, o, ctx, events) {
   const type = KIND_TO_TYPE[intent.kind] ?? card.evidence.attack;
   const dmg = rollDamage(ctx, o.dmg);
   const guards = alive(state).filter((pl) => !pl.hiding && cellRange(board.grid, pl.pos, v.cell) <= RANGE.close);   // a hidden player can't assist
-  const left = (pl) => Math.max(0, defenseValue(pl, type) - (pl.defenseUsed ?? 0));
+  const left = (pl) => Math.max(0, defenseValue(pl, type, { state, board }) - (pl.defenseUsed ?? 0));
   const best = guards.reduce((a, pl) => (!a || left(pl) > left(a) ? pl : a), null);
   const block = best ? left(best) : 0;
   if (best) best.defenseUsed = (best.defenseUsed ?? 0) + Math.min(block, dmg);

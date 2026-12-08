@@ -86,7 +86,7 @@ test('healing, bonus defense and refreshed dice', () => {
   assert.ok(s.use(0, 0, [0]).ok);
   assert.equal(s.pl.injuries.P, 0);                   // all Physical tiers
   assert.ok(s.use(1, 0, [1]).ok);                     // Pacifying Song [1,2] with a 1
-  assert.deepEqual(s.pl.bonusDefense, [{ type: 'M', v: 6 }]);
+  assert.deepEqual(s.pl.bonusDefense, [{ type: 'M', v: 6, label: 'Pacifying Song' }]);
   assert.ok(s.use(2, 0, [2]).ok);                     // Illuminate: die becomes a 6, ready again
   assert.equal(s.state.pool[2].v, 6);
   assert.equal(s.state.pool[2].spent, false);

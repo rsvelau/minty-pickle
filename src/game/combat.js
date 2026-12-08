@@ -1,7 +1,7 @@
 // Combat: defense, damage and injuries (Player Mat rules).
 //
 // - Each turn a player slots rolled dice into Movement and Defense slots.
-//   Defense slots: the TOC's Fighting (toc.js). Defense dice stay
+//   Defense slots: one, growing with the team's black dice (defenseSlotCalc). Defense dice stay
 //   committed until that player's next turn, so they protect against the
 //   monster's action at the end of the round and anything mid-turn.
 // - Damage (from a monster's attack, an Attack Obol, an Event...) is compared
@@ -19,8 +19,12 @@ import { hurtMonster, holyHit } from './equipmentPlay.js';
 import { playerHas } from './cards/quirks.js';
 import { dropObol } from './quirkRules.js';
 import { beforeHit, afterHit } from './rescue.js';
-import { defenseSlots } from './toc.js';
-import { pillarStops, pillarLights } from './tocSkills.js';
+import { tocFightDefense, tocGrade } from './toc.js';
+import { pillarStops } from './tocSkills.js';
+import { playerLit } from './light.js';
+import { calc, calcText } from './calc.js';
+import { statsOn, statDefense } from './stats.js';
+import { closeCallReady, closeCallStart, closeCallOffer } from './closeCall.js';
 import { isWeakTo } from './rakshasa.js';
 
 export const injuries = (pl) => (pl.injuries ??= { P: 0, M: 0, S: 0 });
@@ -48,56 +52,133 @@ export function walkDistance(board, a, b, max = 30) {
   return d < 0 ? Infinity : d;
 }
 
-// What the current player may use this turn, after injuries.
+// Defense slots (designer, 2026-12-08: docs/MOVEMENT_DEFENSE_SPEC.md §6.1): one for everyone, lit or dark, growing
+// with the team's black dice (2–3 dice: 1, 4–5: 2, 6–7: 3; before injuries and Night Owl). The TOC no longer gives
+// slots. config.defenseSlots (old saves, tests) adds to it from 1. Returns a calc (the formula view).
+export function defenseSlotCalc(state) {
+  const black = state.blackCount ?? state.config?.startBlack ?? 2;
+  return calc('Defense slots').base('everyone', 1)
+    .add(`${black} black dice`, Math.max(0, Math.floor((black - 2) / 2)))
+    .add('Game settings', (state.config?.defenseSlots ?? 1) - 1).done();
+}
+
+// What the current player may use this turn, after injuries. `why`: the formula of each number (the formula view).
+// (Designer, 2026-12-08: no lit Movement slot, Sprained no longer takes a die, fear no longer takes Defense slots.)
 export function turnLimits(state, board, pl) {
   const inj = activeInjuries(pl);
-  // (A Pillar of Light lights its space: tocSkills.js.)
-  const lit = (board.light[pl.pos] ?? 0) >= state.config.litThreshold || pillarLights(state, pl.pos);
+  const lit = playerLit(state, board, pl);              // (for the turn bar: rules read light at the moment they use it)
   const cfg = state.config;
-  // Numb (quirk): the first tier of an injury does nothing (Sprained, Paranoid; Doomed in defenseValue).
-  const numb = playerHas(pl, 'numb');
-  let move = lit ? Math.max(cfg.litSlots, cfg.moveSlots) : cfg.moveSlots;
-  if (inj.P >= 2) move--;                                   // Hobbled
-  // Defense slots: the TOC's Fighting (toc.js; designer, 2026-12-05): no TOC 1, lit or not; B 1 (2 lit); A 2; S 2 (3
-  // lit); SS 3. config.defenseSlots (old saves, tests) adds to it from 1. (Night Eyes moves the dice: defenseValue.)
-  let defense = defenseSlots(state, lit) + ((cfg.defenseSlots ?? 1) - 1);
-  if (inj.M >= 1 && !numb) defense--;                       // Paranoid
-  // Terrified teammates nearby cost one defense slot (Bad Influence: at any range).
-  const terrifiedNear = state.players.some((o) => o !== pl && !o.dead && activeInjuries(o).M >= 2
-    && (playerHas(o, 'bad-influence') || cellRange(board.grid, o.pos, pl.pos) <= RANGE.mid));
-  if (terrifiedNear) defense--;
-  if (playerHas(pl, 'hot-headed')) defense = Math.min(defense, 1);   // Hot-Headed: one Defense die at most
+  const moveC = calc('Movement slots').base('Movement slots', cfg.moveSlots);
+  if (inj.P >= 2) moveC.add('Hobbled', -1);
+  const defC = calc('Defense slots').base('Defense slots', defenseSlotCalc(state).value);
   let dice = state.blackCount - (pl.lostBlack ?? 0);           // black dice exhausted for good
+  const diceC = calc('Black dice').base('the team\'s black dice', state.blackCount).add('exhausted for good', -(pl.lostBlack ?? 0));
   // Night Owl (quirk): a die fewer before midnight, one more from it.
-  if (playerHas(pl, 'night-owl')) dice += state.midnightDone ? 1 : -1;
-  if (inj.P >= 1 && !numb) dice--;                          // Sprained: one die in reserve
+  if (playerHas(pl, 'night-owl')) { const n = state.midnightDone ? 1 : -1; dice += n; diceC.add('Night Owl', n); }
   const deathsDoor = !!pl.seized || Object.values(inj).some((t) => t >= DEATHS_DOOR);   // Seized: at Death's Door too
   // Encumbered (Enveloped by a Shambler, and the like): one die a turn too, though not injured.
   const encumbered = !!pl.encumbered || (pl.enveloped !== undefined && pl.enveloped !== null);
-  if (deathsDoor || encumbered) dice = deathsDoor && !encumbered && playerHas(pl, 'death-wish') ? 2 : 1;   // one die per turn (Death Wish: two)
+  if (deathsDoor || encumbered) {
+    dice = deathsDoor && !encumbered && playerHas(pl, 'death-wish') ? 2 : 1;   // one die per turn (Death Wish: two)
+    diceC.set(encumbered ? 'Encumbered' : dice === 2 ? "Death's Door (Death Wish)" : "Death's Door", dice);
+  }
+  diceC.floor('at least one', 1);
+  const move = Math.max(0, moveC.value), defense = Math.max(0, defC.value);
   return {
-    lit, move: Math.max(0, move), defense: Math.max(0, defense), dice: Math.max(1, dice), deathsDoor, encumbered, terrifiedNear,
+    lit, move, defense, dice: Math.max(1, dice), deathsDoor, encumbered,
+    why: { move: moveC.done(), defense: defC.done(), dice: diceC.done() },
   };
 }
 
-// The total a player's committed defense dice block (Doomed: 6s count as 1),
-// plus equipment's bonus defense for that damage type (or any type).
-export function defenseValue(pl, type = null) {
-  if (type && pl.mods?.noDefense === type) return 0;       // Ominous Illumination
-  const doomed = activeInjuries(pl).S >= 1 && !playerHas(pl, 'numb');   // (Numb: tier 1 does nothing)
-  const rushed = pl.mindset === 'rushed';                  // Rushed: defense dice count at most 3
-  // Night Eyes (quirk; reworked 2026-12-05): starting the turn in the dark, each Defense die counts 1 higher (6 at
-  // most); starting it lit, 1 lower (pl.turnLit, set as the turn's dice are rolled).
-  const eyes = playerHas(pl, 'night-eyes') && pl.turnLit !== undefined ? (pl.turnLit ? -1 : 1) : 0;
-  const face = (v) => (eyes ? Math.max(1, Math.min(6, v + eyes)) : v);
-  const dice = (pl.defense ?? []).reduce((a, d) => a + Math.min(rushed ? 3 : 99, doomed && d.v === 6 ? 1 : face(d.v)), 0);
-  const bonus = (pl.bonusDefense ?? []).filter((b) => !b.type || !type || b.type === type).reduce((a, b) => a + b.v, 0);
-  const candle = (pl.carry ?? []).some((c) => c.item === 'candle' && c.lit) ? 1 : 0;   // Shadow People: a lit candle holds the dark back
-  return dice + bonus + candle;
+// Fear (Mental injuries; designer, 2026-12-08: §7): only in the dark, the defender's cell when the hit lands.
+// Paranoid (their own tier 1, not Numb) and Terrified (a teammate's tier 2 within Mid range; Bad Influence: any
+// range) each make the Defense dice count 1 less (at least 1); they stack. A Terrified investigator isn't scared by
+// their own Terrified.
+export function fearOf(state, board, pl, lit) {
+  if (lit) return { paranoid: false, terrified: null };
+  const paranoid = activeInjuries(pl).M >= 1 && !playerHas(pl, 'numb');
+  const scary = (state?.players ?? []).find((o) => o !== pl && !o.dead && activeInjuries(o).M >= 2
+    && (playerHas(o, 'bad-influence') || (board?.grid && cellRange(board.grid, o.pos, pl.pos) <= RANGE.mid)));
+  return { paranoid, terrified: scary ?? null };
 }
 
-// Defense still standing this turn: the total less what attacks wore off it.
-export const defenseLeft = (pl, type = null) => Math.max(0, defenseValue(pl, type) - (pl.defenseUsed ?? 0));
+const TYPE_LABEL = { P: 'Physical', M: 'Mental', S: 'Spiritual' };
+const STAT_LABEL = { fighting: 'Fighting', faith: 'Faith', arcane: 'Arcane' };
+
+// The Defense pool against a hit of `type` (P/M/S, or null: any), as a calc (designer, 2026-12-08: §6.2). In order:
+//   1. each Defense die as counted: Doomed (a raw 6 counts 1), Night Eyes (dark +1, 6 at most), fear (−1 each, at
+//      least 1), Rushed (at most 3), Hot-Headed (at most 4);
+//   2. + bonus defense (cards: Barrier, Hunker Down, Invoke, Rally...) and a lit candle (+1);
+//   3. + light (config.litDefenseBonus, 2) if the defender's cell is lit and a Defense die is slotted;
+//   4. + stat defense (Fighting / Faith / Arcane: DEFENSE_MOD) if the pool has anything in it;
+//   5. + the TOC's Fighting, always;
+//   −  the end-of-turn quirks' −2 (Claustrophobic, Agoraphobic, Creature of Habit, Loner);
+//   6. Flickering Lights / Demonic Fire (ctx.ignoreLowest): the lowest die as counted goes; flat terms stay;
+//   7. never below 0. (defenseLeftCalc takes off what attacks wore off it.)
+// ctx: { state, board, ignoreLowest }. Without a state (old callers): dice, bonuses and the candle only.
+export function defenseCalc(pl, type = null, ctx = {}) {
+  const { state = null, board = null, ignoreLowest = false } = ctx;
+  const c = calc(`Defense${type ? ` (${TYPE_LABEL[type]})` : ''}`);
+  if (type && pl.mods?.noDefense === type) return c.base('Ominous Illumination: no Spiritual defense', 0).done();
+  const cfg = state?.config ?? {};
+  const lit = state ? playerLit(state, board, pl) : false;
+  const dice = pl.defense ?? [];
+  // 1. the dice, each as counted.
+  const doomed = activeInjuries(pl).S >= 1 && !playerHas(pl, 'numb');   // (Numb: tier 1 does nothing)
+  const eyes = playerHas(pl, 'night-eyes') && state && !lit;            // Night Eyes: dark +1; lit, no change
+  const fear = state ? fearOf(state, board, pl, lit) : { paranoid: false, terrified: null };
+  const fearN = (fear.paranoid ? 1 : 0) + (fear.terrified ? 1 : 0);
+  const rushed = pl.mindset === 'rushed';
+  const hot = playerHas(pl, 'hot-headed');
+  const delta = { doomed: 0, eyes: 0, fear: 0, rushed: 0, hot: 0 };
+  const counted = dice.map((d) => {
+    let v = d.v;
+    if (doomed && v === 6) { delta.doomed += 1 - v; v = 1; }
+    if (eyes) { const w = Math.min(6, v + 1); delta.eyes += w - v; v = w; }
+    if (fearN) { const w = Math.max(1, v - fearN); delta.fear += w - v; v = w; }
+    if (rushed && v > 3) { delta.rushed += 3 - v; v = 3; }
+    if (hot && v > 4) { delta.hot += 4 - v; v = 4; }
+    return v;
+  });
+  c.base(dice.length ? `Defense dice ${dice.map((d) => d.v).join(' + ')}` : 'no Defense dice', dice.reduce((a, d) => a + d.v, 0));
+  c.add('Doomed: a 6 counts 1', delta.doomed);
+  c.add('Night Eyes, in the dark', delta.eyes);
+  const fearWho = [fear.paranoid ? 'Paranoid' : null, fear.terrified ? `${fear.terrified.name} Terrified` : null].filter(Boolean).join(', ');
+  c.add(`afraid in the dark: ${fearWho}`, delta.fear);
+  c.add('Rushed: at most 3 a die', delta.rushed);
+  c.add('Hot-Headed: at most 4 a die', delta.hot);
+  // 2. bonus defense and the candle.
+  const bonus = (pl.bonusDefense ?? []).filter((b) => !b.type || !type || b.type === type);
+  for (const b of bonus) c.add(`${b.label ?? 'card'}${b.type ? ` (${TYPE_LABEL[b.type]})` : ''}`, b.v);
+  const candle = (pl.carry ?? []).some((it) => it.item === 'candle' && it.lit) ? 1 : 0;   // Shadow People: a lit candle holds the dark back
+  c.add('lit candle', candle);
+  const toc = state ? tocFightDefense(state) : 0;
+  const source = dice.length > 0 || bonus.some((b) => b.v > 0) || candle > 0 || toc > 0;
+  // 3. light.
+  if (lit && dice.length) c.add('standing in light', cfg.litDefenseBonus ?? 2);
+  // 4. stat defense.
+  if (state && type && source && statsOn(state)) {
+    const sd = statDefense(state, pl, type);
+    if (sd) c.add(`${STAT_LABEL[sd.stat]} ${sd.grade}`, sd.mod);
+  }
+  // 5. the TOC's Fighting.
+  if (toc) c.add(`TOC Fighting ${tocGrade(state, 'fighting')}`, toc);
+  for (const p of pl.defensePenalty ?? []) c.add(p.why, -p.v);
+  // 6. the lowest die, as counted.
+  if (ignoreLowest && counted.length) c.add(ignoreLowest === true ? 'lowest die ignored' : ignoreLowest, -Math.min(...counted));
+  c.floor('never below 0', 0);
+  return c.done();
+}
+export const defenseValue = (pl, type = null, ctx = {}) => defenseCalc(pl, type, ctx).value;
+// Defense still standing: the pool less what attacks wore off it this turn.
+export function defenseLeftCalc(pl, type = null, ctx = {}) {
+  const full = defenseCalc(pl, type, ctx);
+  const used = pl.defenseUsed ?? 0;
+  const value = Math.max(0, full.value - used);
+  const terms = used ? [...full.terms, { label: 'worn off by attacks', op: 'add', amount: -Math.min(used, full.value), after: value }] : full.terms;
+  return { label: full.label, value, terms, text: calcText(terms, value) };
+}
+export const defenseLeft = (pl, type = null, ctx = {}) => defenseLeftCalc(pl, type, ctx).value;
 
 const where = (board, i) => { const { x, y } = board.grid.coords(i); return cellLabel(x, y); };
 
@@ -117,18 +198,24 @@ export function applyDamage(state, board, pl, type, amount, opts, events) {
     if (isWeakTo(state, m, 'holy')) holyHit(state, board, m, { log: opts.log, randInt }, events ?? []);
     return 'blocked';
   }
-  if (!state.rescues?.length) return takeDamage(state, board, pl, type, amount, opts, events);
+  const hold = {};   // Close Call (closeCall.js): what to put back if a Luck pip blocks it
+  if (!state.rescues?.length) {
+    const out = takeDamage(state, board, pl, type, amount, opts, events, hold);
+    closeCallOffer(state, hold.cc, out, { log: opts.log });
+    return out;
+  }
   const a = pl.dead || pl.dying ? amount : beforeHit(state, pl, type, amount, opts);
   if (a === null) {
     events?.push({ type: 'damage', seat: pl.seat, cell: pl.pos, attack: type, amount, defense: amount, source: opts.source, outcome: 'blocked' });
     return 'blocked';
   }
-  const out = takeDamage(state, board, pl, type, a, opts, events);
+  const out = takeDamage(state, board, pl, type, a, opts, events, hold);
   afterHit(state, board, pl, out, { log: opts.log, randInt }, events ?? []);
+  closeCallOffer(state, hold.cc, out, { log: opts.log });
   return out;
 }
 // `area`: an Area or Global attack (Thin-Skinned).
-function takeDamage(state, board, pl, type, amount, { log, source = 'An attack', ignoreLowest = false, area = false }, events) {
+function takeDamage(state, board, pl, type, amount, { log, source = 'An attack', ignoreLowest = false, area = false }, events, hold = null) {
   if (pl.dead || pl.dying) return 'dead';
   // Quirks: Thin-Skinned takes 1 more from Area and Global attacks; Grave Chill 1 less Spiritual.
   if (area && playerHas(pl, 'thin-skinned')) amount += 1;
@@ -158,20 +245,33 @@ function takeDamage(state, board, pl, type, amount, { log, source = 'An attack',
     const beast = state.monsters?.some((m) => MONSTER_BY_ID[m.kind]?.traits.includes('Beast'));
     amount = Math.max(0, amount + (type === 'P' && beast ? 2 : -1));
   }
-  let own = Math.max(0, defenseValue(pl, type) - (pl.defenseUsed ?? 0));
-  // Flickering Lights (Hazard): Physical damage within 4 ignores the lowest defense die.
-  // Demonic Fire (Hellhounds): their attacks ignore it too.
-  if (((type === 'P' && board && flickeringNear(state, board, pl)) || ignoreLowest) && pl.defense?.length) own = Math.max(0, own - Math.min(...pl.defense.map((d) => d.v)));
-  // Protective: a teammate in Close range can lend their defense.
-  const guard = board && state.players.find((o) => o !== pl && !o.dead && o.mindset === 'protective'
-    && cellRange(board.grid, o.pos, pl.pos) <= RANGE.close && Math.max(0, defenseValue(o, type) - (o.defenseUsed ?? 0)) > own);
-  const block = guard ? Math.max(0, defenseValue(guard, type) - (guard.defenseUsed ?? 0)) : own;
+  // The pool, as it stands when the hit lands (§6.2): light, fear and Night Eyes read the defender's cell now.
+  // Flickering Lights (Hazard): Physical damage within 4 ignores the lowest defense die. Demonic Fire (Hellhounds):
+  // their attacks ignore it too. (Flat bonuses are never ignored.)
+  const lowest = type === 'P' && board && flickeringNear(state, board, pl) ? 'Flickering Lights: lowest die ignored'
+    : ignoreLowest ? 'lowest die ignored' : false;
+  const ownC = defenseLeftCalc(pl, type, { state, board, ignoreLowest: lowest });
+  const own = ownC.value;
+  // Protective: a teammate in Close range can lend their defense (their own pool, light and grades).
+  let guardC = null;
+  const guard = board && state.players.find((o) => {
+    if (o === pl || o.dead || o.mindset !== 'protective' || cellRange(board.grid, o.pos, pl.pos) > RANGE.close) return false;
+    const gc = defenseLeftCalc(o, type, { state, board });
+    if (gc.value <= own) return false;
+    guardC = gc;
+    return true;
+  });
+  const poolC = guard ? guardC : ownC;
+  const block = poolC.value;
   const user = guard ?? pl;
   const track = INJURY_TRACKS[type];
-  const base = { type: 'damage', seat: pl.seat, cell: pl.pos, attack: type, amount, defense: block, source };
+  const base = { type: 'damage', seat: pl.seat, cell: pl.pos, attack: type, amount, defense: block, source, formula: poolC.text };
+  if (block < amount && amount - block === 1 && hold && closeCallReady(state, pl)) {
+    hold.cc = closeCallStart(state, pl, user, { type, amount, block, source, pool: poolC });
+  }
   user.defenseUsed = (user.defenseUsed ?? 0) + Math.min(block, amount); // attacks wear the defense down
   if (block >= amount) {
-    log(state, `${source} hits ${pl.name} for ${amount} ${track.label}: blocked by ${guard ? `${guard.name}'s defense (Protective)` : 'defense'} ${block} (${block - amount} left).`);
+    log(state, `${source} hits ${pl.name} for ${amount} ${track.label}: blocked by ${guard ? `${guard.name}'s defense (Protective)` : 'defense'} ${block} (${block - amount} left). [${poolC.text}]`);
     events.push({ ...base, outcome: 'blocked' });
     return 'blocked';
   }
@@ -190,7 +290,7 @@ function takeDamage(state, board, pl, type, amount, { log, source = 'An attack',
   shakeLoose(state, pl, log);
   dropObol(state, pl, log, events);   // Butterfingers (quirk)
   const tier = track.tiers[inj[type] - 1];
-  log(state, `${source} hits ${pl.name} for ${amount} ${track.label} (defense ${block}): ${tier.name}. ${tier.text}.`);
+  log(state, `${source} hits ${pl.name} for ${amount} ${track.label} (defense ${block}: ${poolC.text}): ${tier.name}. ${tier.text}.`);
   events.push({ ...base, outcome: 'injured', tier: inj[type] });
   return 'injured';
 }

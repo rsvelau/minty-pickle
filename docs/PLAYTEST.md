@@ -1353,3 +1353,10 @@ a cell, every monster (docs/BALANCE.md, 1,260 games, 0 anomalies), and every car
 With the werewolf rules the Werewolf did better at B (50% → 70%) and the Malformed Werewolf at D (73% → 90%): slowed
 indoors, a werewolf that leaps in after a team in a building takes longer to reach them. The Prime Werewolf's SS fell to
 70% in this run's 10 games (76% over the earlier 50); it keeps ☠.
+
+## The Movement and Defense rework (2026-12-08)
+docs/MOVEMENT_DEFENSE_SPEC.md built (Speed ladder, light bonuses read where you stand, one Defense slot plus stat
+Defense, TOC Fighting as flat Defense, fear only in the dark, Close Call, the investigation lock). No rebalance yet
+(the designer asked to wait; docs/BALANCE.md is marked stale). Smoke run, starters, expert bots, 4 players,
+`REPLAY=1 BOT=expert node tools/playtest.mjs 4 all 4`: **59 of 84 won (70%)**, 0 replay anomalies. The bots do spend
+Close Call (10 Luck blocks in 6 Werewolf games).

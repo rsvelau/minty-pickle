@@ -1,4 +1,7 @@
 // Injuries, from the Player Mat (Monsters_and_Injuries spreadsheet).
+// Sprained, Paranoid and Terrified reworked (designer, 2026-12-08: docs/MOVEMENT_DEFENSE_SPEC.md §4, §7): Physical is a
+// movement track (Sprained −2 steps once a turn, no die lost); Mental is fear, and fear only bites in the dark (the
+// defender's cell when the hit lands).
 //
 // Three tracks: Physical, Mental, Spiritual. Each has three tiers; tiers are
 // additive (tier 2 keeps tier 1's effect), and a player can carry tiers on
@@ -8,7 +11,7 @@ export const INJURY_TRACKS = {
   P: {
     label: 'Physical',
     tiers: [
-      { name: 'Sprained', text: 'Place one Attunement die in reserve', colour: '#f0c030' },
+      { name: 'Sprained', text: 'Moves 2 less each turn', colour: '#f0c030' },
       { name: 'Hobbled', text: 'Lose use of one movement slot', colour: '#f07a20' },
       { name: 'Death’s Door', text: 'Can only roll one die per turn. Any unblocked damage will kill you', colour: '#d0202a' },
     ],
@@ -16,8 +19,8 @@ export const INJURY_TRACKS = {
   M: {
     label: 'Mental',
     tiers: [
-      { name: 'Paranoid', text: 'Lose use of one Defense slot', colour: '#f0c030' },
-      { name: 'Terrified', text: 'Teammates within Mid range lose use of one Defense slot', colour: '#f07a20' },
+      { name: 'Paranoid', text: 'In the dark, your Defense dice count 1 less each (at least 1)', colour: '#f0c030' },
+      { name: 'Terrified', text: 'In the dark, teammates within Mid range: their Defense dice count 1 less each (at least 1)', colour: '#f07a20' },
       { name: 'Death’s Door', text: 'Can only roll one die per turn. Any unblocked damage will kill you', colour: '#d0202a' },
     ],
   },

@@ -55,6 +55,13 @@ stars fade out on the way down.
 - **Luck**: a few times a game each investigator may nudge a rolled die up or down by 1 (the dice tray's Luck row),
   for any skill, spells included. How many: the character's Power Level rating (stat points, later synergies and
   quirks; E 0 … SS 6 Luck); the current four are D, 1 each. Game settings → Luck (`config.luck`).
+- **Movement and Defense** (docs/MOVEMENT_DEFENSE_SPEC.md, 2026-12-08): light is read where you stand when a rule
+  uses it (☀ LIT / ☾ DARK on your chip, a ring under your pawn). Move = dice × doublers, + Speed (E −2 … SS +3, never
+  below one per die), + Close Gap, + 2 standing in light (once a turn), − 2 Sprained. Defense: one slot each (+1 per 2
+  black dice past 2); the pool is the dice (Doomed, Night Eyes, fear in the dark, Rushed, Hot-Headed), bonuses, + 2 in
+  light with a die, + your stat's Defense (Physical Fighting, Spiritual Faith, Mental Arcane), + the TOC's Fighting.
+  **Close Call**: 1 short of blocking a hit, spend a Luck pip to block it. Investigating locks your slotted Defense dice
+  (🔒). **Formula view**: hold any computed number (or focus it and press Enter) to see how it was worked out.
 - **Hand over** (cooperation): on your turn, once a turn and free, give one Equipment card or one Obol to a
   teammate on your space (Skills sheet → Hand over; `rules.js` 'give').
 - **The roster** (`src/game/roster.js`): your investigators, at most 30 (the four starters to begin with), and the
@@ -70,10 +77,10 @@ stars fade out on the way down.
   Difficulty picks the monster's stars.
 - **The Tactical Operations Center** (docs/TOC.md, game/toc.js): 0 to 3 roster characters stay in the van and give the
   hunters broad benefits from the TOC's best grade in each stat (B to SS; nothing stacks). Picked on the New game
-  screen once the roster's rank reaches C (seats: C 1, B 2, A 3 for now). Built: Fighting (Defense slots), Speed
+  screen once the roster's rank reaches C (seats: C 1, B 2, A 3 for now). Built: Fighting (flat Defense: B 1, A 2, S 3, SS 4), Speed
   (cards offered at Scouting and in Care Packages, survivors' run), Marksmanship (projectile reloads and range),
   Alchemy (recipe costs), Engineering (+1/+2 cards). With no TOC: Scouting and Care Packages offer one card a player,
-  1 Defense slot lit or not, survivors run from 3. Active (the 🛰 TOC button, free on your turn): Ping (Sleuthing),
+  no flat Defense, survivors run from 3. Active (the 🛰 TOC button, free on your turn): Ping (Sleuthing),
   Sanctify and Pillar of Light (Faith); Arcane knows Black Dice markers from the start and steers Care Packages.
 - **Replays** (`src/game/replay.js`): every game carries its setup and every action, and plays back to the same
   state from them (checked for every monster; `REPLAY=1` in the playtest tool). The ground work for a game server.

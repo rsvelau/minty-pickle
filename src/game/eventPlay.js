@@ -415,7 +415,7 @@ function runEvent(state, board, id, choice, cell, ctx, events, action = {}) {
       const esc = alive(state).filter((p) => inTow(state, p).length);
       for (const p of esc) {
         const v = 1 + ctx.randInt(state, 6);
-        (p.bonusDefense ??= []).push({ type: null, v, round: state.round });
+        (p.bonusDefense ??= []).push({ type: null, v, round: state.round, label: 'Adrenaline' });
         ctx.log(state, `${src}: ${p.name} rolls a ${v} and adds it to their defense this round.`);
       }
       if (!esc.length) ctx.log(state, `${src}: no one is escorting a survivor.`);

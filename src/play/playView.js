@@ -7,7 +7,10 @@ import { PLAYER } from '../app/edition.js';
 import { createPlay, obolCounts, OBOL_TYPES, OBOLS, monsterDef, defaultConfig, formatClock } from './play.js';
 import { terrainify, terrainHeight } from '../render/terrain.js';
 import { cellLabel } from '../core/state.js';
-import { defenseLeft, defenseValue } from '../game/combat.js';
+import { defenseCalc, defenseLeftCalc, fearOf } from '../game/combat.js';
+import { litAt } from '../game/light.js';
+import { playerHas } from '../game/cards/quirks.js';
+import { holdNum, setHoldNum, initFormulaView } from './formula.js';
 import { WATER_Y, grid, ui } from '../app/config.js';
 import { toast } from '../app/files.js';
 import { $ } from '../app/dom.js';
@@ -62,6 +65,8 @@ export function init() {
     onNamed: (e) => showCard({ kind: 'named', monster: e.monster, correct: e.correct }),
     // Damage and skills show on the board (combatFx.js: blobs, lunges, tracers); the feed has the words.
     onDamage: () => {},
+    // Into or out of the light: a banner (designer, 2026-12-08: light must be unmistakable).
+    onLight: (e) => lightBanner(e),
     onIntent: () => renderIntent(),
     // The end of the game: the window asking about another round (gameShell.js showGameEnd).
     onGameOver: () => window.dispatchEvent(new Event('game-end')),
@@ -108,6 +113,7 @@ export function init() {
   });
   initBots(play);
   initBotWatch(play);
+  initFormulaView(() => renderPlay());   // hold a number to see its formula (formula.js)
   __set_markerUsed((i) => ui.tool === 'play' && play.state.shownUsed.has(i));
   // Objectives appear once the monster is known (midnight, or named early), and only its own sites.
   // A Care Package replaces the Investigation marker it fell on.
@@ -135,12 +141,13 @@ export function renderPlay() {
   roll.disabled = !['idle', 'done'].includes(s.phase);
   const here = s.pos >= 0 ? (() => { const c = grid.coords(s.pos); return cellLabel(c.x, c.y); })() : '';
   const cur = s.players[s.cur];
-  const chip = cur ? `<span class="who-chip" style="background:${cur.colour}">${cur.name}${cur.bot ? ' 🤖' : ''}</span> ` : '';
+  const light = lightInfo(play.session?.state, cur);
+  const chip = (cur ? `<span class="who-chip" style="background:${cur.colour}">${cur.name}${cur.bot ? ' 🤖' : ''}</span> ` : '') + (light?.badge ?? '');
   $('#playStatus').innerHTML = chip + ({
     nostart: 'No Start space yet. Paint one (Spaces → Outdoor → Start space).',
     idle: `On <b>${here}</b>. Roll to move.`,
     rolling: 'Rolling…',
-    slotting: `Slot dice into up to <b>${s.maxSlots}</b> movement slots${s.lit ? ' (in light: extra slot open)' : ''}, then Move.`,
+    slotting: `Slot dice into up to <b>${s.maxSlots}</b> movement slots, then Move.`,
     asking: `${s.ask?.relight ? 'A memorial. Relight your candle?' : s.ask?.ritual ? 'A ritual. Disrupt it?' : s.ask?.anchor ? 'An anchor. Destroy it?' : 'Investigation spot. Investigate?'} <b>${s.steps}</b> move${s.steps === 1 ? '' : 's'} left.`,
     revealing: 'Evidence! Choose a face-down card to turn over.',
     eventing: 'An event: make your choice.',
@@ -148,7 +155,7 @@ export function renderPlay() {
     moving: s.fast ? `Fast-forward ⏩ <b>${s.steps}</b> left` : `Running… <b>${s.steps}</b> left (press and hold the board to fast-forward)`,
     choosing: `${s.stopReason ? `Stopped at <b>${s.stopReason}</b>. ` : ''}Choose a direction: <b>${s.steps}</b> move${s.steps === 1 ? '' : 's'} left (${s.options.map((o) => o.name).join(', ')}). You can also roll and slot dice, use equipment or Alchemy.`,
     done: `On <b>${here}</b>. Roll again.`,
-  }[s.phase] ?? '');
+  }[s.phase] ?? '') + (light?.line ?? '');
   // The pawn's light: whatever lights its cell (at the start, the van's headlights).
   const inHeadlights = s.pos >= 0 && grid.cells.some((c, j) => c.sub === 'start' && grid.startFront(j) === s.pos);
   const lightHere = s.pos >= 0 ? `Light <b>${Math.round(lightLevels[s.pos] * 100)}%</b>${inHeadlights ? ' (van headlights)' : ''} · ` : '';
@@ -162,7 +169,7 @@ export function renderPlay() {
     const inDanger = s.monsters.some((mo) => mo.danger?.includes(k));
     const dangerType = s.monsters.flatMap((mo) => mo.dangerTypes?.[k] ?? [])[0];
     return `<div class="pl${k === s.cur ? ' cur' : ''}${p.dead ? ' dead' : ''}${inDanger && !p.dead ? ` danger${dangerType ? ` danger-${dangerType}` : ''}` : ''}" data-inv="${k}" title="${p.name}'s injuries and skills"><span class="chip" style="background:${p.colour}" title="Camera on ${p.name}">${p.name}${p.bot ? ' 🤖' : ''}${(p.carry ?? []).map((c) => `<i class="carry-ico${c.lit === false ? ' out' : ''}" title="${describeItem(c)}">${itemIcon(c.item)}</i>`).join('')}</span>` +
-      `<span>${c ? cellLabel(c.x, c.y) : '–'}</span><span>White dice ${p.white}</span>` +
+      `<span>${c ? cellLabel(c.x, c.y) : '–'}${!p.dead && p.pos >= 0 && play.board ? ` <span class="light-dot" title="${litAt(play.session.state, play.board, p.pos) ? 'In light' : 'In the dark'}">${litAt(play.session.state, play.board, p.pos) ? '☀' : '☾'}</span>` : ''}</span><span>White dice ${p.white}</span>` +
       `<span class="inj-row">${injuryPips(p)}${p.dead ? ' <b>Dead</b>' : inDanger ? ` <b class="${dangerType ? `dmg-${dangerType}` : ''}" style="${dangerType ? '' : 'color:#ff6a50'}">${dangerType ? dmgIcon(dangerType) : ''}In danger</b>` : ''}` +
       // Through the monster's next turn (Viper Hood, Ice Axe).
       `${!p.dead && p.enveloped ? ' <b style="color:#b98cff" title="Inside the Shambler: Encumbered, one die a turn, can\'t move. Three different elements split it open.">Enveloped</b>' : ''}` +
@@ -237,7 +244,7 @@ export function renderPlay() {
     eventing: 'An event: make your choice',
     over: ss?.won ? '☀ The investigators win' : ss?.lostInNight ? '☾ Lost in the night' : '☠ Everyone is dead',
     done: `On <b>${here}</b>. Roll again.`,
-  }[s.phase] ?? '');
+  }[s.phase] ?? '') + (light && s.phase !== 'over' ? light.line : '');
   renderChoices();
   renderCrateBtn();
   $('#stayBtn').hidden = !(ui.tool === 'play' && hidingNow);
@@ -369,9 +376,7 @@ export function renderTray() {
   const rolling = s.phase === 'rolling';
   // While rolling, every die tumbles.
   $('#trayPool').innerHTML = s.pool.map((d, n) =>
-    dieHTML(rolling ? { ...d, v: 1 + ((s.rollFace + n * 2) % 6) } : d, s.slots.includes(n) || s.defSlots.includes(n) ? 'used' : '')).join('') +
-    // Sprained: a black die sits out, disabled.
-    Array.from({ length: rolling ? 0 : s.disabledDice }, () => '<span class="tdie disabled" title="Sprained: one black die is disabled">✕</span>').join('');
+    dieHTML(rolling ? { ...d, v: 1 + ((s.rollFace + n * 2) % 6) } : d, s.slots.includes(n) || s.defSlots.includes(n) ? 'used' : '')).join('');
   [...$('#trayPool').querySelectorAll('button.tdie')].forEach((b, n) => { b.onclick = () => play.toggleSlot(n, trayTarget); });
   // Luck (stats.js): a few times a game, tap a die, then ▲ or ▼ to nudge it by 1.
   const full = play.session.state;
@@ -397,25 +402,25 @@ export function renderTray() {
   $('#trayLucky').querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { luckyPick = Number(b.dataset.n) === luckyPick ? -1 : Number(b.dataset.n); renderTray(); }; });
   $('#trayLucky').querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { play.setDie(luckyPick, Number(b.dataset.v)); luckyPick = -1; }; });
   document.querySelectorAll('#trayTarget [data-to]').forEach((b) => b.classList.toggle('on', b.dataset.to === trayTarget));
-  // Defense slots (Defense ⬜ +💡⬜), after injuries.
+  // Defense slots: one for everyone, more with the team's black dice (combat.js defenseSlotCalc); a die locked by
+  // investigating shows a 🔒 (rules.js lockDefense). The slot count is holdable (its formula).
   const defs = [];
-  const dBase = s.cfg.defenseSlots ?? 1;
-  for (let k = 0; k < Math.max(s.maxDefense, dBase + 1); k++) {
+  const locked = s.defLocked ?? [];
+  for (let k = 0; k < s.maxDefense; k++) {
     const n = s.defSlots[k];
-    if (n !== undefined) defs.push(dieHTML(s.pool[n], 'in-def'));
-    else if (k < s.maxDefense) defs.push(`<span class="tdie slot def">${k >= dBase ? 'light' : ''}</span>`);
-    else defs.push('<span class="tdie slot def" title="Needs light (or lost to an injury)" style="opacity:.35">—</span>');
+    if (n !== undefined) defs.push(dieHTML(s.pool[n], `in-def${locked.includes(n) ? ' locked' : ''}`));
+    else defs.push('<span class="tdie slot def"></span>');
   }
+  if (!s.maxDefense) defs.push('<span class="tdie slot def" title="No Defense slots (Reckless)" style="opacity:.35">—</span>');
   $('#trayDefense').innerHTML = defs.join('');
   [...$('#trayDefense').querySelectorAll('.in-def')].forEach((b, k) => { b.onclick = () => play.toggleSlot(s.defSlots[k], 'defense'); });
   defenseTotal($('#trayDefTotal'), s.players[s.cur]);
+  // Movement slots (no light slot since 2026-12-08: light adds steps instead).
   const slots = [];
-  const base = s.cfg.moveSlots, most = Math.max(base, s.cfg.litSlots);
-  for (let k = 0; k < most; k++) {
+  for (let k = 0; k < Math.max(s.maxSlots, s.slots.length); k++) {
     const n = s.slots[k];
     if (n !== undefined) slots.push(dieHTML(s.pool[n], s.pool[n].spent ? 'in-slot spent' : 'in-slot'));
-    else if (k < s.maxSlots) slots.push(`<span class="tdie slot${k >= base ? ' lit' : ''}">${k >= base ? 'light' : ''}</span>`);
-    else slots.push('<span class="tdie slot" title="Extra slots need a lit cell at the start of the turn" style="opacity:.35">dark</span>');
+    else slots.push('<span class="tdie slot"></span>');
   }
   $('#traySlots').innerHTML = slots.join('');
   // Unrolled white dice in this player's reserve: tap one to roll it for this turn.
@@ -425,7 +430,8 @@ export function renderTray() {
   [...$('#trayReserve').children].forEach((b) => { b.onclick = () => play.rollWhite(); });
   [...$('#traySlots').querySelectorAll('.in-slot')].forEach((b, k) => { b.onclick = () => play.toggleSlot(s.slots[k], 'move'); });
   const moved = s.pool.some((d) => d.spent);
-  $('#trayTotal').textContent = rolling ? '…' : play.slotTotal();
+  if (rolling) $('#trayTotal').textContent = '…';
+  else setHoldNum($('#trayTotal'), 'move', play.slotTotal(), play.slotCalc());
   $('#trayTotal').title = rolling ? '' : play.slotWhy() || 'Slot dice to move';
   $('#trayMove').disabled = rolling;
   // At a fork the arrows move: dice slotted now join the move.
@@ -449,26 +455,51 @@ export function renderTray() {
 export let trayTarget = 'move';
 let luckyPick = -1; // Lucky: the die being set
 let luckPick = -1;  // Luck: the die being nudged
-// The Defense total: what's left after this turn's attacks ("3/6" once
-// something has hit; equipment bonuses, Rushed and Doomed counted).
-// The defense number: what stands against any attack (dice, untyped bonuses like Barrier, a lit candle), then
-// bonuses that only count against one damage type (Pacifying Song, Invoke, Rally...) as "+6 M" beside it.
-const TRACK_SHORT = { P: 'P', M: 'M', S: 'S' };
+// The Defense total: what stands now (the pool as it would count for a hit landing where they stand: dice, card
+// bonuses, light, the TOC's Fighting; combat.js defenseCalc), "3/6" once attacks have worn it down. Beside it, the
+// pool against each damage type (your Fighting, Faith or Arcane, and typed bonuses), each holdable for its formula.
+const TYPES = [['P', 'Physical'], ['M', 'Mental'], ['S', 'Spiritual']];
 export function defenseTotal(el, pl) {
   if (!pl) { el.textContent = '0'; return; }
-  const typed = {};
-  for (const b of pl.bonusDefense ?? []) if (b.type) typed[b.type] = (typed[b.type] ?? 0) + b.v;
-  const typedSum = Object.values(typed).reduce((a, v) => a + v, 0);
-  const full = defenseValue(pl) - typedSum;                      // against anything
+  const state = play.session?.state, board = play.board;
+  const ctx = state ? { state, board } : {};
+  const any = defenseLeftCalc(pl, null, ctx);
   const used = pl.defenseUsed ?? 0;
-  const left = Math.max(0, full - used);
-  const extra = Object.entries(typed).map(([t, v]) => `<small class="def-typed def-${t}" title="+${v} against ${{ P: 'Physical', M: 'Mental', S: 'Spiritual' }[t]} only">+${v}${TRACK_SHORT[t]}</small>`).join('');
-  el.innerHTML = `${used > 0 ? `${left}/${full}` : full}${extra}`;
-  const dice = (pl.defense ?? []).map((d) => d.v);
-  const why = [dice.length ? `dice ${dice.join(' + ')}` : 'no dice',
-    ...(pl.bonusDefense ?? []).map((b) => `+${b.v}${b.type ? ` ${{ P: 'Physical', M: 'Mental', S: 'Spiritual' }[b.type]} only` : ''}`),
-    (pl.carry ?? []).some((c) => c.item === 'candle' && c.lit) ? '+1 lit candle' : null].filter(Boolean).join(', ');
-  el.title = `${used > 0 ? `${left} of ${full} left (attacks wore ${used} off). ` : ''}Defense: ${why}`;
+  const full = defenseCalc(pl, null, ctx).value;
+  const typed = TYPES.map(([t, name]) => {
+    const c = defenseLeftCalc(pl, t, ctx);
+    return `<small class="def-typed def-${t}">${t} ${holdNum(`def-${pl.seat}-${t}`, c.value, c)}</small>`;
+  }).join('');
+  el.innerHTML = `${holdNum(`def-${pl.seat}`, used > 0 ? `${any.value}/${full}` : any.value, any)}${typed}`;
+  el.title = `${used > 0 ? `${any.value} left (attacks wore ${used} off). ` : ''}Defense: ${any.text}. Hold a number to see its formula; P, M, S: against each damage type.`;
+}
+// Light, for the turn bar (designer, 2026-12-08): a ☀ LIT / ☾ DARK badge and what light is doing for them right now.
+export function lightInfo(state, pl) {
+  if (!state || !pl || pl.dead || state.phase === 'over' || !play.board) return null;
+  const lit = litAt(state, play.board, pl.pos);
+  const cfg = state.config ?? {};
+  const badge = `<span class="light-badge ${lit ? 'lit' : 'dark'}" title="${lit ? 'Standing in light' : 'Standing in the dark'}">${lit ? '☀ LIT' : '☾ DARK'}</span>`;
+  let text;
+  if (lit) {
+    const mv = state.cur === pl.seat && state.litMoveDone ? 'Move bonus used this turn' : `+${cfg.litMoveBonus ?? 2} Move (once a turn)`;
+    text = `Lit: +${cfg.litDefenseBonus ?? 2} Defense (with a die slotted) · ${mv}`;
+  } else {
+    const fear = fearOf(state, play.board, pl, false);
+    const bits = [];
+    if (fear.paranoid) bits.push('Paranoid: Defense dice −1 each');
+    if (fear.terrified) bits.push(`${fear.terrified.name} is Terrified: Defense dice −1 each`);
+    if (playerHas(pl, 'night-eyes')) bits.push('Night Eyes: Defense dice +1 each');
+    text = `Dark: ${bits.length ? bits.join(' · ') : 'no light bonus'}`;
+  }
+  return { lit, badge, line: `<span class="light-line ${lit ? 'lit' : 'dark'}">${text}</span>` };
+}
+function lightBanner(e) {
+  if (!e?.player || ui.tool !== 'play') return;
+  const el = document.createElement('div');
+  el.className = `light-banner ${e.lit ? 'lit' : 'dark'}`;
+  el.textContent = e.lit ? `☀ ${e.player.name} steps into the light` : `☾ ${e.player.name} steps into the dark`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1700);
 }
 // Minimized to the Dice pill (for a clear view of the board).
 let trayMin = false;

@@ -5,7 +5,7 @@ import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
 import { publicState } from '../src/game/mystery.js';
-import { turnLimits } from '../src/game/combat.js';
+import { turnLimits, defenseValue } from '../src/game/combat.js';
 import { runRange } from '../src/game/rescue.js';
 import { dropCrate } from '../src/game/carePackage.js';
 import { abilityAt, statShift, gradeBlocks, reqFor, targetsFor, isProjectile, reloadFor } from '../src/game/equipmentPlay.js';
@@ -50,14 +50,19 @@ test('members come into the game as their own copies, never a hunter; the grades
   assert.equal(setup().state.toc, null, 'no TOC: none');
 });
 
-test('Fighting: Defense slots by the TOC\'s grade, lit and dark', () => {
-  for (const [g, dark, lit] of [[null, 1, 1], ['C', 1, 1], ['B', 1, 2], ['A', 2, 2], ['S', 2, 3], ['SS', 3, 3]]) {
+test('Fighting: flat Defense for every hunter by the TOC\'s grade, any type, lit or dark, no slots (2026-12-08)', () => {
+  for (const [g, plus] of [[null, 0], ['C', 0], ['B', 1], ['A', 2], ['S', 3], ['SS', 4]]) {
     const { state, board } = setup({ tocGrades: g ? { fighting: g } : undefined });
     const pl = state.players[0];
+    state.config.stats = true;
     board.light[pl.pos] = 0;
-    assert.equal(turnLimits(state, board, pl).defense, dark, `${g} dark`);
+    assert.equal(turnLimits(state, board, pl).defense, 1, `${g}: one slot`);
+    pl.defense = [];
+    assert.equal(defenseValue(pl, null, { state, board }), plus, `${g}: even with no die`);
+    pl.defense = [{ v: 3 }];
+    assert.equal(defenseValue(pl, null, { state, board }), 3 + plus, `${g} dark`);
     board.light[pl.pos] = 1;
-    assert.equal(turnLimits(state, board, pl).defense, lit, `${g} lit`);
+    assert.equal(defenseValue(pl, null, { state, board }), 3 + 2 + plus, `${g} lit`);
   }
 });
 

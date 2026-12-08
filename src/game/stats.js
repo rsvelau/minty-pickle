@@ -13,7 +13,8 @@
 //     Engineering: its own ladder (cards/characters.js ENG_RANGE, ENG_POTENCY): Range eases Blueprints, Potency
 //     moves the badged number on its inventions (door health ±2 a step).
 // Character stats off (config.stats false), or a player with no character: B in everything.
-import { CHARACTER_BY_ID, GRADES, GRADE_MOD, ENG_RANGE, ENG_POTENCY, powerLevel } from './cards/characters.js';
+import { CHARACTER_BY_ID, GRADES, GRADE_MOD, SPEED_MOD, DEFENSE_MOD, DEFENSE_STAT, ENG_RANGE, ENG_POTENCY, powerLevel } from './cards/characters.js';
+export { SPEED_MOD, DEFENSE_MOD, DEFENSE_STAT };
 import { playerHas } from './cards/quirks.js';
 
 export const statsOn = (state) => state?.config?.stats !== false;
@@ -50,10 +51,21 @@ export const luckPerGame = (state, pl) => {
 };
 export const luckLeft = (state, pl) => Math.max(0, luckPerGame(state, pl) - (pl?.luckUsed ?? 0));
 
-// Speed: the turn's total steps, moved by the modifier, but never fewer than one per Movement die.
+// Speed (its own ladder, SPEED_MOD; designer, 2026-12-08): the turn's total steps, moved by the modifier, but never
+// fewer than one per Movement die.
+export const speedMod = (state, pl) => SPEED_MOD[gradeIn(state, pl, 'speed')] ?? 0;
 export function speedSteps(state, pl, total, diceCount) {
-  const mod = modIn(state, pl, 'speed');
+  const mod = speedMod(state, pl);
   return mod ? Math.max(diceCount, total + mod) : total;
+}
+
+// Stat defense (DEFENSE_MOD; designer, 2026-12-08): what the grade of the stat behind this damage type adds to the
+// Defense pool of each hit. { stat, grade, mod }, or null for an untyped hit.
+export function statDefense(state, pl, type) {
+  const stat = DEFENSE_STAT[type];
+  if (!stat) return null;
+  const grade = gradeIn(state, pl, stat);
+  return { stat, grade, mod: DEFENSE_MOD[grade] ?? 0 };
 }
 
 // Sleuthing: how many spaces away (along the line of sight) this investigator reveals markers.
@@ -82,11 +94,16 @@ export const SURVIVOR_READ_TEXT = {
 // The mat's lines at a character's grades (the interface prints these: Team strip, character viewer).
 export function matRules(character) {
   const g = (id) => character?.stats?.[id] ?? 'B';
-  const mod = (id) => GRADE_MOD[g(id)] ?? 0;
   const sign = (n) => (n > 0 ? `+${n}` : `−${-n}`);
-  const sp = mod('speed'), sl = g('sleuthing'), draw = OBOL_DRAW[sl];
+  const sp = SPEED_MOD[g('speed')] ?? 0, sl = g('sleuthing'), draw = OBOL_DRAW[sl];
+  const dm = (t) => DEFENSE_MOD[g(DEFENSE_STAT[t])] ?? 0;
   return {
     speed: sp ? `Moves ${sign(sp)} each turn` : 'Moves as rolled',
+    // Stat defense (designer, 2026-12-08): one entry per damage type.
+    defense: `Defense: Physical ${dm('P') ? sign(dm('P')) : '0'} · Spiritual ${dm('S') ? sign(dm('S')) : '0'} · Mental ${dm('M') ? sign(dm('M')) : '0'}`,
+    fighting: `Physical Defense ${dm('P') ? sign(dm('P')) : '±0'}`,
+    faith: `Spiritual Defense ${dm('S') ? sign(dm('S')) : '±0'}`,
+    arcane: `Mental Defense ${dm('M') ? sign(dm('M')) : '±0'}`,
     sleuthing: [
       SIGHT_RANGE[sl] ? `Sight: ${SIGHT_RANGE[sl]} spaces` : 'Sight: as far as the board goes',
       draw ? `Investigate: draw ${draw.draw}, keep ${draw.keep}${draw.peek ? ', seeing the Event and Equipment cards first' : ''}` : null,

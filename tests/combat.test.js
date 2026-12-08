@@ -52,18 +52,16 @@ test('defense at least the damage blocks; less gives one tier; tiers stack per t
   assert.ok(pl.dead);
 });
 
-test('injuries change what a player can use', () => {
+test('injuries change what a player can use (designer, 2026-12-08: Sprained moves less, fear only in the dark)', () => {
   const board = createBoard(street());
-  const { state } = newGame(board, { seed: 1, config: { players: 2 } });
-  const [a, b] = state.players;
+  const { state } = newGame(board, { seed: 1, config: { players: 2, stats: false } });
+  const [a] = state.players;
   const base = turnLimits(state, board, a);
   a.injuries = { P: 2, M: 1, S: 0 };      // Sprained + Hobbled, Paranoid
   const hurt = turnLimits(state, board, a);
-  assert.equal(hurt.move, base.move - 1);
-  assert.equal(hurt.defense, base.defense - 1);
-  assert.equal(hurt.dice, base.dice - 1);
-  b.injuries = { P: 0, M: 2, S: 0 };      // Terrified, standing with a
-  assert.equal(turnLimits(state, board, a).defense, Math.max(0, base.defense - 2));
+  assert.equal(hurt.move, base.move - 1, 'Hobbled: a Movement slot');
+  assert.equal(hurt.defense, base.defense, 'Paranoid no longer takes a slot');
+  assert.equal(hurt.dice, base.dice, 'Sprained no longer takes a die');
   a.injuries = { P: 0, M: 0, S: 3 };      // Death's Door
   assert.equal(turnLimits(state, board, a).dice, 1);
   a.injuries = { P: 0, M: 0, S: 1 };      // Doomed
@@ -359,7 +357,7 @@ test('at the Investigate? prompt you can still brace: slot dice and roll white d
 test('every attack wears down what defense is left: 6 blocks a 3, leaving 3, so a 4 hits', async () => {
   const { defenseLeft } = await import('../src/game/combat.js');
   const board = createBoard(street());
-  const { state } = newGame(board, { seed: 1, config: { players: 1 } });
+  const { state } = newGame(board, { seed: 1, config: { players: 1, stats: false, litDefenseBonus: 0 } });
   const pl = state.players[0];
   const ev = [];
   pl.defense = [{ kind: 'black', v: 6 }];

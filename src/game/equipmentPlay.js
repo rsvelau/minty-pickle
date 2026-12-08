@@ -21,7 +21,7 @@
 import { courtFlees } from './redMonarch.js';
 import { settleRescues, signal, signalBlocked, call, strapIn, inTow } from './rescue.js';
 import { EQUIPMENT_BY_ID, BACKFIRE } from './cards/equipment.js';
-import { STATS, GRADES, GRADE_MOD, ENG_RANGE, ENG_POTENCY } from './cards/characters.js';
+import { STATS, GRADES, GRADE_MOD, SPEED_MOD, ENG_RANGE, ENG_POTENCY } from './cards/characters.js';
 import { marksmanship } from './toc.js';
 import { statsOn, characterOf } from './stats.js';
 import { playerHas } from './cards/quirks.js';
@@ -93,8 +93,10 @@ export function statShift(state, pl, ability) {
   const ch = characterOf(state, pl);
   const { grade } = skillGrade(state, pl, st.id, ability);
   const quality = qualityOf(ability);
-  // Engineering: its own ladder (Potency), not the usual ±1 a grade. No character, no card quality: printed (B).
-  const mod = !ch && !quality ? 0 : st.id === 'engineering' ? ENG_POTENCY[grade] ?? 0 : skillMod(state, pl, st.id, ability);
+  // Engineering: its own ladder (Potency), not the usual ±1 a grade. Speed: its own ladder too (SPEED_MOD; designer,
+  // 2026-12-08: Close Gap follows it). No character, no card quality: printed (B).
+  const mod = !ch && !quality ? 0 : st.id === 'engineering' ? ENG_POTENCY[grade] ?? 0
+    : st.id === 'speed' ? (SPEED_MOD[grade] ?? 0) + skillGrade(state, pl, st.id, ability).over : skillMod(state, pl, st.id, ability);
   // `soft` (Faith on the Rites): below B it costs half, rounded down (E and D −1, C 0).
   const full = mod * st.n;
   const shift = st.soft && full < 0 ? -Math.floor(-full / 2) : full;
@@ -594,7 +596,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     if (fx.heal) parts.push(heal(ally, fx.heal, pl));
     // Cover (the Riot Shield): defense for a teammate.
     if (fx.bonusDefense) {
-      (ally.bonusDefense ??= []).push(gentler(pl, fx.bonusDefense));
+      (ally.bonusDefense ??= []).push({ ...gentler(pl, fx.bonusDefense), label: a.name });
       parts.push(`+${fx.bonusDefense.v} ${fx.bonusDefense.type ? `${INJURY_TRACKS[fx.bonusDefense.type].label} ` : ''}defense for ${ally.name} until ${who}’s next turn`);
     }
     // Cover also covers the survivors they escort: the next hit through their defense this round spares them (rescue.js).
@@ -614,12 +616,20 @@ export function useEquipment(state, board, pl, action, ctx, events) {
       parts.push(`${Object.keys(fx.healAround).map((t) => INJURY_TRACKS[t].label).join(', ')} injury −1 tier for ${near.map((p) => p.name).join(', ')}`);
     }
     if (fx.bonusDefense) {
-      (pl.bonusDefense ??= []).push(gentler(pl, fx.bonusDefense));
+      (pl.bonusDefense ??= []).push({ ...gentler(pl, fx.bonusDefense), label: a.name });
       parts.push(`+${fx.bonusDefense.v} ${fx.bonusDefense.type ? `${INJURY_TRACKS[fx.bonusDefense.type].label} ` : ''}defense until your next turn`);
     }
     if (fx.noDefense) { pl.mods = { ...(pl.mods ?? {}), noDefense: fx.noDefense }; parts.push(`no defense against ${INJURY_TRACKS[fx.noDefense].label} damage this turn`); }
     if (fx.negateAll) { pl.mods = { ...(pl.mods ?? {}), negateAll: true }; parts.push('all damage negated until your next turn'); }
-    if (fx.move) { state.moveBonus = (state.moveBonus ?? 0) + fx.move; parts.push(`+${fx.move} movement on your next move this turn`); }
+    // Close Gap (designer, 2026-12-08): used mid-move with no fresh Movement dice slotted, its steps join the move at
+    // once; with dice slotted (or before moving), it joins their commit (rules.js movePreview), not Speed-adjusted again.
+    if (fx.move) {
+      const fresh = state.slots?.some((n) => state.pool[n] && !state.pool[n].spent);
+      if (state.phase === 'choosing' && (state.steps ?? 0) > 0 && !fresh) {
+        state.steps += fx.move; state.roll = (state.roll ?? 0) + fx.move;
+        parts.push(`+${fx.move} movement now: ${state.steps} left`);
+      } else { state.moveBonus = (state.moveBonus ?? 0) + fx.move; parts.push(`+${fx.move} movement on your next move this turn`); }
+    }
     if (fx.signal) parts.push(signal(state, board, pl, ctx, events));
     if (fx.call) parts.push(call(state, board, pl, fx.call, ctx, events));
     if (fx.strap) { const r = strapIn(state, pl); parts.push(`${r.name} ${r.count ? 'are' : 'is'} strapped onto the stretcher (your movement is 2 less while you carry them)`); }
@@ -760,7 +770,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   // the monster's next turn (it carries the round: see rules.js roll / endRound).
   if (fx.rally) {
     const near = state.players.filter((p) => !p.dead && !p.dying && (p === pl || cellRange(board.grid, pl.pos, p.pos) <= REACH[a.range]));
-    for (const p of near) (p.bonusDefense ??= []).push(gentler(pl, { type: 'M', v: fx.rally, round: state.round }));
+    for (const p of near) (p.bonusDefense ??= []).push(gentler(pl, { type: 'M', v: fx.rally, round: state.round, label: a.name }));
     parts.push(`+${fx.rally} Mental defense for ${near.map((p) => p.name).join(', ')} through the monster’s next turn`);
   }
   if (fx.toss) {

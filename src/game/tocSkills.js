@@ -129,7 +129,7 @@ export function pillarStops(state, board, monster, pl, type, opts) {
   if (!monster || type !== 'P' || opts?.area || !pillarAt(state, pl.pos)) return false;
   return cellRange(board.grid, monster.pos, pl.pos) <= 1;
 }
-// Lit by a Pillar (the Defense slots' light, Night Eyes).
+// Lit by a Pillar (light.js litAt: the light bonuses, fear, Night Eyes).
 export const pillarLights = (state, cell) => pillarAt(state, cell);
 
 // --- Arcane ---------------------------------------------------------------------------------------------------------

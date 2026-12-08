@@ -1,3 +1,4 @@
+// (state.reactions also queues Close Call prompts, { luck: true }: closeCall.js.)
 // Weakness discards played at the moment it happens (the ∞ entries on a
 // monster's weakness track marked `react`): the Banshee's Swoop damage
 // (Silver), the Strigoi's Exhaust (Holy), a Shadow People attack (Fire).
@@ -9,6 +10,7 @@
 // A hit that would kill leaves the player down ('dying') until they answer.
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
+import { closeCallAnswer } from './closeCall.js';
 
 const ELEMENTS = Object.fromEntries(Object.entries(DAMAGE_KINDS).map(([k, v]) => [v.label.toLowerCase(), k]));
 
@@ -74,6 +76,7 @@ export function offerGroup(state, monster, snaps, ctx) {
 // Returns { discarded } or an error string.
 export function answer(state, yes, item, { log, killPlayer }) {
   const r = state.reactions.shift();
+  if (r.luck) return closeCallAnswer(state, r, yes, { log, killPlayer });   // Close Call (closeCall.js): a Luck pip
   const pl = state.players[r.seat];
   const mcard = MONSTER_BY_ID[state.monsters.find((m) => m.id === r.monster)?.kind];
   if (r.group) return answerGroup(state, r, pl, mcard, yes, item, { log, killPlayer });
