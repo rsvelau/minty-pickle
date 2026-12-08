@@ -65,7 +65,9 @@ All five phases are in, with the designer's changes: Engineering as door health,
 - **Synergies and quirks**: they add to a character's Power Level (`powerLevel` in cards/characters.js counts them
   as 0 for now) and so to their rating and Luck.
 - **Pair bonuses** (two stats at A / S / SS unlock one of 21 effects): the designer has them; not built until asked.
-- **Defense, Mental and Spiritual resistance** have no stat yet (Rally, Barrier and the defense cards stay unbadged).
+- **Defense** now has stats (2026-12-08: Physical ← Fighting, Spiritual ← Faith, Mental ← Arcane; MOVEMENT_DEFENSE_SPEC.md).
+- **Alpha Pack redesign** (follow-up to MOVEMENT_DEFENSE_SPEC.md): its pack rules lean on the old slot counts.
+- **Rebalance after the Movement and Defense rework**: the designer asked to wait; docs/BALANCE.md is stale until then.
 - **Balance**: with the four D-rated investigators, expert bots win 25% at 4 players against 79% before stats
   (docs/PLAYTEST.md). Speed and sight ranges are the strongest levers.
 - **Networked play**: Sleuthing's rule-out and Luck are shared; nothing is private any more.

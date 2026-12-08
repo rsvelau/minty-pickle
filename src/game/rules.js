@@ -19,7 +19,7 @@ import { CHARACTERS, CHARACTER_BY_ID, FAITH_DEFAULT } from './cards/characters.j
 import { MARKERS, streetMask, edgeKey, cellLabel } from '../core/state.js';
 import { gameDoorOverride, doorsAround } from './doors.js';
 import { MONSTERS, spawnMonsters, monstersAct, farthestFromPlayers } from './monsters.js';
-import { turnLimits, injuries, activeInjuries, applyDamage, sacrificeCarrier, killPlayer, dropCarried } from './combat.js';
+import { turnLimits, activeInjuries, applyDamage, sacrificeCarrier, killPlayer, dropCarried } from './combat.js';
 import { answer as answerReaction } from './reactions.js';
 import { lookAround, teamLooks } from './sight.js';
 import { speedMod, gradeIn, sightRange, obolDraw, evidenceSkill, luckLeft, luckPerGame } from './stats.js';

@@ -55,7 +55,7 @@ test('defense at least the damage blocks; less gives one tier; tiers stack per t
 test('injuries change what a player can use (designer, 2026-12-08: Sprained moves less, fear only in the dark)', () => {
   const board = createBoard(street());
   const { state } = newGame(board, { seed: 1, config: { players: 2, stats: false } });
-  const [a, b] = state.players;
+  const [a] = state.players;
   const base = turnLimits(state, board, a);
   a.injuries = { P: 2, M: 1, S: 0 };      // Sprained + Hobbled, Paranoid
   const hurt = turnLimits(state, board, a);

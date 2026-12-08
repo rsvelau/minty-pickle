@@ -1,5 +1,9 @@
 # Monster balance by team grade
 
+> **Stale (2026-12-08):** this run predates the Movement and Defense rework (docs/MOVEMENT_DEFENSE_SPEC.md: Speed
+> ladder, light bonuses, one Defense slot plus stat Defense, Close Call). The designer asked to hold the rebalance;
+> re-run the full D-SS protocol before reading stars from this table.
+
 The protocol (`node tools/balance.mjs [games] [grades] [monsters]`): every monster against full 4-investigator teams
 whose stats are all one grade, played by the expert bots. A ★ hunt saves survivors about D, ★★ C, ★★★ B, ★★★★ A,
 ★★★★★ S, ☠ S with an SS (cards/survivors.js; slow, 2026-12-07), so a campaign's team climbs this table as it wins.

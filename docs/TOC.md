@@ -167,6 +167,8 @@ Defense slots are redone around the TOC's Fighting (today: 1, +1 when the turn s
   3. **Only Defense changes**; light still gives its Movement slot as today.
   4. **What takes slots away still does**, after this: Paranoid (−1), a Terrified teammate nearby (−1), Hot-Headed (1
      at most), Reckless (none), Death's Door (one die a turn).
+  > **Superseded (designer, 2026-12-08: docs/MOVEMENT_DEFENSE_SPEC.md):** Fighting now gives flat Defense (B 1, A 2,
+  > S 3, SS 4) to every hunter, no slots; light gives +2 Defense with a die slotted; Night Eyes is dark +1, lit no change.
   5. **Night Eyes** (quirk) is reworked (designer's pick, 2026-12-05): "Starting your turn in the dark, your Defense
      dice count 1 higher (6 at most); starting it lit, 1 lower." Its Power is recalibrated after the re-rating.
 
