@@ -28,7 +28,8 @@ test('the factory board: a valid map, every station on its plot with floor in fr
     }
   }
   const doors = file.edges.filter((e) => e.type === 'door');
-  assert.equal(doors.length, GATES.length);
+  const outer = doors.filter((e) => (e.edge === 'h' && (e.y === 1 || e.y === 18)) || (e.edge === 'v' && (e.x === 1 || e.x === 14)));
+  assert.equal(outer.length, GATES.length);   // (the rest: the stations' room doors)
   assert.ok(file.edges.filter((e) => e.type === 'wall').length > 50);
   // Every station's floor reaches every gate (the board is one open floor).
   const seen = new Set(['7,17']), q = [[7, 17]];

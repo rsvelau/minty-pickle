@@ -14,15 +14,21 @@ Without a home in a game's setup every rule is as before: playtests, balance run
   incursions; tap on stations to access their services").** A 15 x 21 board (`factory.js`): a walled factory floor with
   the 3 x 5 station plots (each a 3 x 2 bay with a strip of floor in front; the Dormitory 7 wide; two spare plots as
   collapsed bays), aisles between them, the yard outside, four gates (north, west, east, and the loading gate south where
-  the van parks). Each bay is drawn by its station's level (`factoryProps.js`): a rusted half-fallen ruin at 0 (caution
+  the van parks). The outer walls stand 6 m; **inner walls** (designer, 2026-12-09) make each plot a room, walled
+  3.5 m on its west and east sides, with a door onto the aisle at its floor strip (the bottom row also walled along
+  the aisle, a door in the middle); people and raiders go through the doors (`innerWallBetween`, `stepOpen`). The bays'
+  back walls are 4 m, low enough not to hide whoever stands in front of the next bay. Each bay is drawn by its station's level (`factoryProps.js`): a rusted half-fallen ruin at 0 (caution
   tape), then the shell, a lamp a level, the name board lit from 2, more props a level (the shop's car on the lift, the
   Library's shelves, the Dormitory's bunks: 2 + 2 a level...), a glow at 4; a damaged station smokes. Name tags float
   over each bay with its level pips and staff. Everyone at home starts at their post (staff at their station, the Watch at
   the gates, the rest by the Dormitory) and then **lives there** (designer, 2026-12-09: "pace, wander, and stop to think,
-  tinker, sleep"; `idle.js`, played by `homeBoard.js`): the unassigned wander a few squares, pace up and down, stop to
-  think (a "?" over them, looking round), go and tinker at a working station's bench (the Use motion, sparks), or lie down
-  on a bedroll by the Dormitory's bunks (z's drifting up); staff tinker and think at their station; the Watch paces and
-  looks round by their gate. Purely for show (not saved, not seeded); drawn at the idle frame rate. **Tap a station** for its sheet (upgrade, staff, its actions: the same panels as
+  tinker, sleep"; second pass: "walking speed, pause at stations, cover more of the facility"; `idle.js`, played by
+  `homeBoard.js`): the unassigned walk at 1.4 m/s (5 s a square) on tours of two or three stations, 4-8 s at each
+  (looking the bay over, thinking, or lending a hand), or to the quietest far corner; they also pace, stop to think (a
+  "?" over them), tinker at a working station's bench (the Use motion, sparks), or lie down on a bedroll by the
+  Dormitory's bunks (z's drifting up, the name faded). They pass each other but don't stop on the same square. Staff
+  tinker and think at their station; the Watch paces and looks round by their gate. Purely for show (not saved); drawn
+  at the idle frame rate. The walk itself is the rig's clip (the designer will redo it in Blender). **Tap a station** for its sheet (upgrade, staff, its actions: the same panels as
   before); the bar on top has the Roster, the Armory, the Log, **Next hunt ›** (or tap the van) and the title.
   **After every hunt** the after-action ends with **Back to the base ›**, onto this board; title → Home Base too. The
   stations are also in the map editor's tile menu ("Home Base factory").

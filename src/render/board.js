@@ -17,7 +17,7 @@ import { anyDoor } from '../game/doors.js';
 import { flickerize } from './dread.js';
 import { colLabel, parseEdgeKey, isLandmark } from '../core/state.js';
 import { m } from '../core/scale.js';
-import { BASE, BED_H, DECK_T, DECK_TOP, DOOR_H, DOOR_W, FLOOR_H, PALETTE, RAIL_H, SUB_LOOK, TILE, WALL_FULL, WALL_LOW, WALL_T, WATER_Y, grid, hoverIndex, rand32, ui } from '../app/config.js';
+import { BASE, BED_H, DECK_T, DECK_TOP, DOOR_H, DOOR_W, FLOOR_H, PALETTE, RAIL_H, SUB_LOOK, TILE, WALL_FULL, HOME_WALL, WALL_LOW, WALL_T, WATER_Y, grid, hoverIndex, rand32, ui } from '../app/config.js';
 import { play } from '../play/playView.js';
 import { BUILDING_STYLES, INTERIOR_STYLES, board, bridgeDepthMat, buildingSeeds, buildingStyle, cellToWorld, deckMat, doorMat, frameMat, glassDarkMat, glassLitMat, groundHole, innerGroundMat, interiorStyle, outerGroundMat, outerHole, poolGeo, poolMat, railMat, scene, slabMat, tileGeoBase, tileMat, unitBoxGeo, wallMat, resetShadowWindow } from './scene.js';
 import { buildRain, buildSurroundings, firGeo, firMat } from './surroundings.js';
@@ -396,7 +396,10 @@ export function refreshPropsAndWalls() {
   });
 
   // Walls and doors.
-  const H = ui.lowWalls ? WALL_LOW : WALL_FULL;
+  // The Home Base factory's walls stand tall (designer, 2026-12-09): a factory, not a house. ui.homeWalls(o, x, y):
+  // the outer walls' height or the inner ones' (lower, so they don't hide the aisles).
+  const H0 = ui.lowWalls ? WALL_LOW : WALL_FULL;
+  let H = H0;
   let nw = 0, nd = 0;
   // Each edge takes the style of the building it belongs to (the indoor cell
   // on either side); edges with no building beside them use their own hash.
@@ -521,6 +524,7 @@ export function refreshPropsAndWalls() {
     const cz = vertical ? y - grid.rows / 2 + 0.5 : y - grid.rows / 2;
     ({ base: EY, drop: DROP } = edgeBase(o, x, y));
     edgeFaces(o, x, y);
+    H = !ui.lowWalls && ui.homeWalls ? ui.homeWalls(o, x, y, HOME_WALL) : H0;
     if (type === 'wall') {
       piece(cx, cz, 0, TILE + WALL_T, FLOOR_H, H, vertical);
       continue;

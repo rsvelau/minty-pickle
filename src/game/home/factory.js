@@ -108,6 +108,35 @@ export function posts(assignments) {
   return out;
 }
 
+// The inner walls (designer, 2026-12-09: "internal walls with doors to separate the stations from each other"): each
+// plot (station or rubble) is a room, walled on its west and east sides from its back to its floor strip, with a door
+// onto the aisle at the floor strip; the bottom row's rooms are also walled along the south, a door in the middle.
+// Front to back the bays' own back walls close the rooms. Edges as [orientation, x, y] ('v' x y: the west side of
+// cell (x, y); 'h' x y: its north side) with type 'wall' or 'door'.
+export const INNER_WALLS = (() => {
+  const out = [];
+  for (const { building: b, floor: f } of [...STATION_IDS.map((id) => PLOTS[id]), ...SPARE_PLOTS]) {
+    for (let y = b.y; y <= f.y; y++) for (const x of [b.x, b.x + b.w]) out.push({ o: 'v', x, y, type: y === f.y ? 'door' : 'wall' });
+    if (f.y === INSIDE.y1 - 1) for (let x = b.x; x < b.x + b.w; x++) out.push({ o: 'h', x, y: f.y + 1, type: x === b.x + Math.floor(b.w / 2) ? 'door' : 'wall' });
+  }
+  return out;
+})();
+const INNER_SHUT = new Set(INNER_WALLS.filter((e) => e.type === 'wall').map((e) => `${e.o}${e.x},${e.y}`));
+// Is there a solid inner wall between two side-by-side cells? (Doors and the outer walls are not counted.)
+export function innerWallBetween(a, b) {
+  const [ax, ay] = a, [bx, by] = b;
+  if (ay === by && Math.abs(ax - bx) === 1) return INNER_SHUT.has(`v${Math.max(ax, bx)},${ay}`);
+  if (ax === bx && Math.abs(ay - by) === 1) return INNER_SHUT.has(`h${ax},${Math.max(ay, by)}`);
+  return false;
+}
+// Can someone step from a to b (side by side) without going through a wall? (Not the outer walls: see gates.)
+export function stepOpen(a, b) { return !innerWallBetween(a, b); }
+// Diagonal neighbours touch round a corner only if one of the two L-shaped routes has no inner wall in it.
+export function cornerOpen(a, b) {
+  const c1 = [b[0], a[1]], c2 = [a[0], b[1]];
+  return (stepOpen(a, c1) && stepOpen(c1, b)) || (stepOpen(a, c2) && stepOpen(c2, b));
+}
+
 // The board in the game's map format (core/mapFormat.js readMap): the factory floor, the stations (landmarks with a
 // fixed footprint, facing south), rubble in the spare plots, the yard round it, the walls and gates, the van.
 export function factoryMap() {
@@ -140,6 +169,10 @@ export function factoryMap() {
   // ('h' x y: the north side of cell (x, y); 'v' x y: its west side.)
   for (let x = x0; x <= x1; x++) { wall('h', x, y0, [x, y0 - 1], [x, y0]); wall('h', x, y1 + 1, [x, y1], [x, y1 + 1]); }
   for (let y = y0; y <= y1; y++) { wall('v', x0, y, [x0 - 1, y], [x0, y]); wall('v', x1 + 1, y, [x1, y], [x1 + 1, y]); }
+  for (const e of INNER_WALLS) {
+    const [a, b] = e.o === 'v' ? [[e.x - 1, e.y], [e.x, e.y]] : [[e.x, e.y - 1], [e.x, e.y]];
+    edges.push({ edge: e.o, x: e.x, y: e.y, type: e.type, between: [label(...a), label(...b)] });
+  }
   return { format: 'minty-pickle-grid', version: 3, cols, rows, terrain: 'flat', cells, edges,
     meta: { id: 'builtin-home-base', name: 'Home Base', description: 'The rusted factory the team calls home.', created: '2026-12-09T00:00:00.000Z', updated: '2026-12-09T00:00:00.000Z' } };
 }

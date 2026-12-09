@@ -23,7 +23,7 @@ import { DEATHS_DOOR } from '../cards/injuries.js';
 import { INCURSION, STATIONS, STATION_IDS, RARITY_LADDER } from './costs.js';
 import { working } from './base.js';
 import { stackKey, takeCard, cardName, equippable, gearScore } from './gear.js';
-import { GATES, RAID_GATES, ARMORY_FRONT, walkableAt, isInside, gateBetween, posts } from './factory.js';
+import { GATES, RAID_GATES, ARMORY_FRONT, walkableAt, isInside, gateBetween, posts, stepOpen, cornerOpen } from './factory.js';
 
 export const RAID = { maxRounds: 40, raiderMoves: 3, attackChance: 0.5, deathChance: 0.1 };
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -116,7 +116,7 @@ const gateOpen = (raid, g) => raid.gates[g.id] <= 0;
 // Can a unit step from a to b? (Walls between inside and out; a gate lets defenders through always, raiders once
 // broken.)
 function canStep(raid, u, a, b) {
-  if (!walkableAt(b[0], b[1])) return false;
+  if (!walkableAt(b[0], b[1]) || !stepOpen(a, b)) return false;
   if (isInside(a[0], a[1]) !== isInside(b[0], b[1])) {
     const g = gateBetween(a, b);
     if (!g) return false;
@@ -129,7 +129,7 @@ function canStep(raid, u, a, b) {
 export function adjacent(a, b) {
   if (Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) !== 1) return false;
   const ai = isInside(a.x, a.y), bi = isInside(b.x, b.y);
-  if (ai === bi) return true;
+  if (ai === bi) return cornerOpen([a.x, a.y], [b.x, b.y]);   // (not through the stations' inner walls)
   const [o, i] = ai ? [b, a] : [a, b];
   return GATES.some((g) => g.out[0] === o.x && g.out[1] === o.y && Math.max(Math.abs(g.in[0] - i.x), Math.abs(g.in[1] - i.y)) <= 1);
 }
@@ -144,7 +144,7 @@ function paths(raid, u, { through = false, gateCost = 4, occupiedCost = null, in
     if (out.get(key(x, y)).d < d) continue;
     for (const [dx, dy] of DIRS) {
       const nx = x + dx, ny = y + dy;
-      if (!walkableAt(nx, ny)) continue;
+      if (!walkableAt(nx, ny) || !stepOpen([x, y], [nx, ny])) continue;
       let cost = 1, gate = null;
       if (inside && !isInside(nx, ny)) continue;
       if (isInside(x, y) !== isInside(nx, ny)) {

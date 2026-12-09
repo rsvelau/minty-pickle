@@ -6,7 +6,7 @@
 // The shell (app/gameShell.js) loads the board and calls show / hide; the frame loop calls tick; app/pointer.js
 // sends taps here while ui.tool is 'home'.
 import * as THREE from 'three';
-import { m } from '../core/scale.js';
+import { m, METERS_PER_CELL } from '../core/scale.js';
 import { ui, TILE } from '../app/config.js';
 import { scene, cellToWorld, camera, controls, __set_camTween, board, markShadows, fitPreset } from '../render/scene.js';
 import { terrainify } from '../render/terrain.js';
@@ -17,7 +17,7 @@ import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { MONSTER_CARDS } from '../game/cards/monsters.js';
 import { STATIONS, STATION_IDS } from '../game/home/costs.js';
 import { assignmentOf, working, slotsOf } from '../game/home/base.js';
-import { PLOTS, GATES, ARMORY_FRONT, STATION_SUB, stationAt, posts, VAN } from '../game/home/factory.js';
+import { PLOTS, GATES, ARMORY_FRONT, STATION_SUB, stationAt, posts, VAN, INSIDE } from '../game/home/factory.js';
 import { options, command, autoDefend, endTurn, waiting, unitAt } from '../game/home/raid.js';
 import { nextIdle } from '../game/home/idle.js';
 
@@ -53,7 +53,8 @@ function cellHeight(x, y) {
   }
   return heights.get(k);
 }
-const STROLL_TIME = 0.6;       // seconds a square while someone at home strolls about
+const WALK_SPEED = 1.4;        // m/s: someone at home strolling about (designer, 2026-12-09: "walking speed")
+const STROLL_TIME = METERS_PER_CELL / WALK_SPEED;   // seconds a square (a square is 7 m)
 
 function ensure() {
   if (root) return;
@@ -191,6 +192,7 @@ export function hide() {
   reset();
   cur = null;
   ui.homeLevels = null;
+  ui.homeWalls = null;
 }
 // Everything the last view put on the board (figures, tags, highlights, numbers, the raid's HUD) taken away.
 function reset() {
@@ -210,6 +212,8 @@ export const busy = () => !!cur && (busy_ > 0 || queue.length > 0 || floaters.le
 // The stations' looks on the board (render/landmarks.js reads ui.homeLevels).
 function levels(prof) {
   heights = new Map();
+  // The factory's walls drawn tall (render/board.js): 6 m round the outside, 3.5 m between the stations.
+  ui.homeWalls = (o, x, y, outer) => ((o === 'h' && (y === INSIDE.y0 || y === INSIDE.y1 + 1)) || (o === 'v' && (x === INSIDE.x0 || x === INSIDE.x1 + 1)) ? outer : m(3.5));
   ui.homeLevels = Object.fromEntries(STATION_IDS.map((id) => {
     const st = prof.home.stations[id];
     return [STATION_SUB[id], { level: st.renovating && st.level === 0 ? 0 : st.level, damaged: !!st.damaged }];
@@ -270,7 +274,7 @@ function takenBy(me) {
     if (f === me || !f.life) continue;
     s.add(`${f.gx},${f.gy}`);
     s.add(`${f.life.to[0]},${f.life.to[1]}`);
-    for (const [x, y] of f.path ?? []) s.add(`${x},${y}`);
+    if (f.path?.length) s.add(`${f.path[0][0]},${f.path[0][1]}`);
   }
   return s;
 }
@@ -287,7 +291,7 @@ function endPose(f) {
   if (L.pose === 'sleep') {
     if (f.ch) { if (L.lie) L.lie.timeScale = 1; L.lie = null; f.ch.revive(); } else f.obj.rotation.x = 0;
     if (L.bed) { root.remove(L.bed); L.bed = null; }
-    if (f.nameTag) f.nameTag.visible = true;
+    if (f.nameTag) f.nameTag.material.opacity = 1;
     const cell = cellToWorld(f.gx, f.gy);
     f.obj.position.set(cell.x, cellHeight(f.gx, f.gy), cell.z);
   }
@@ -300,7 +304,7 @@ function startPose(f, step) {
   if (step.face != null) L.turnTo = step.face;
   if (step.pose === 'think') L.bubble = puff(f, Math.random() < 0.5 ? '?' : '…', { onHead: true, h: 2.0, rise: 0, life: step.secs, scale: 0.7, hex: '#ffe9a8' });
   if (step.pose === 'sleep') {
-    if (f.nameTag) f.nameTag.visible = false;
+    if (f.nameTag) f.nameTag.material.opacity = 0.35;   // (faded, not gone: they're still there)
     // Step up into the bay by the bunks, lie down on a bedroll (the rig's fall, slowed), z's drifting up.
     const cell = cellToWorld(f.gx, f.gy), north = cellToWorld(f.gx, f.gy - 1);
     const z = cell.z + (north.z - cell.z) * 0.6;
@@ -628,7 +632,7 @@ export function tick(dt) {
       const want = ahead ? cellHeight(...f.path[0]) : cellHeight(f.gx, f.gy);
       f.obj.position.y += (want - f.obj.position.y) * Math.min(1, dt * 12);
     }
-    f.ch?.update(dt, { moving, speed: moving ? (f.life ? 1.1 : 1) : 0 });
+    f.ch?.update(dt, { moving, speed: moving ? (f.life ? WALK_SPEED : 1) : 0 });
     if (moving || f.fade !== undefined || f.life?.turnTo != null) markShadows();
   }
   puffs = puffs.filter((p) => {
@@ -656,5 +660,6 @@ if (typeof window !== 'undefined') {
   window.__homeRaid = () => cur?.raid ?? null;
   window.__homeState = () => ({ shown: !!cur, tool: ui.tool, mode: ui.mode });
   window.__homeTap = (x, y) => tap({ x, y });
+  window.__homeSkip = (secs) => { for (let t = 0; t < secs; t += 0.1) tick(0.1); };
   window.__homeLife = () => [...figures.values()].filter((f) => f.life).map((f) => ({ id: f.id, at: [f.gx, f.gy], who: f.life.who, act: f.life.act, pose: f.life.pose }));
 }

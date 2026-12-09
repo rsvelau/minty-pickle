@@ -9,7 +9,7 @@ import { readMap } from '../core/mapFormat.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 export let BASE, WATER_Y, BED_H, DECK_TOP, DECK_T, RAIL_H;
-export let WALL_FULL, WALL_LOW, DOOR_W, DOOR_H, SUB_LOOK, PALETTE;
+export let WALL_FULL, HOME_WALL, WALL_LOW, DOOR_W, DOOR_H, SUB_LOOK, PALETTE;
 export let BRUSHES, BRUSH_KEYS, grid, ui;
 
 export function __set_hoverIndex(v) { hoverIndex = v; return v; }
@@ -26,6 +26,7 @@ export function init() {
   DECK_T = m(0.5);        // deck thickness
   RAIL_H = m(1.1);        // railing height
   WALL_FULL = m(2.6);     // interior wall height
+  HOME_WALL = m(6);       // the Home Base factory's walls (tall: a factory; ui.homeWalls)
   WALL_LOW = m(0.8);          // wall thickness (thin enough to rise with a levelled building)
   DOOR_W = m(1.2);        // door opening, centred on its edge
   DOOR_H = m(2.1);        // door height (lintel above when walls are full height)

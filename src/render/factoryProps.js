@@ -36,19 +36,19 @@ export function factoryBuilders({ parts, lightPanel, plane, signTex, halo, rng }
     const panels = Math.max(4, Math.round(w / 2.2));
     for (let k = 0; k < panels; k++) {
       if (ruin && rnd() < 0.35) continue;
-      const h = ruin ? 2 + rnd() * 3.5 : 6;
+      const h = ruin ? 1.5 + rnd() * 2.5 : 4;   // (low enough not to hide whoever stands behind it, in front of the next bay)
       p.box(w / panels - 0.08, h, 0.25, [-w / 2 + (k + 0.5) * w / panels, 0.2, -d / 2 + 0.2], RUST[k % RUST.length]);
     }
     // Side partitions (half the depth) and steel posts.
     for (const sx of [-1, 1]) {
       p.box(0.25, ruin ? 2.5 : 4, d * 0.5, [sx * (w / 2 - 0.15), 0.2, -d * 0.25], ruin ? RUST[2] : '#5e5a54');
-      p.box(0.4, 7, 0.4, [sx * (w / 2 - 0.3), 0.2, -d / 2 + 0.3], STEEL);
+      p.box(0.4, 5, 0.4, [sx * (w / 2 - 0.3), 0.2, -d / 2 + 0.3], STEEL);
     }
     // The gantry beam over the back (fallen at one end in a ruin).
     if (ruin) p.box(w * 0.9, 0.5, 0.5, [0, 1.2, -d * 0.3], STEEL, [0, 0.15, 0.22]);
-    else p.box(w, 0.5, 0.5, [0, 7, -d / 2 + 0.3], STEEL);
+    else p.box(w, 0.5, 0.5, [0, 5, -d / 2 + 0.3], STEEL);
     // A painted stripe along the wall once it's in use; brighter as it grows.
-    if (!ruin) p.box(w * 0.94, 0.35, 0.1, [0, 3.2, -d / 2 + 0.36], acc);
+    if (!ruin) p.box(w * 0.94, 0.35, 0.1, [0, 2.6, -d / 2 + 0.36], acc);
     if (ruin) {
       // Rubble, a broken drum, weeds of rust.
       for (let k = 0; k < 7; k++) p.box(0.8 + rnd() * 1.6, 0.3 + rnd() * 0.9, 0.8 + rnd() * 1.4, [(rnd() - 0.5) * w * 0.8, 0.2, (rnd() - 0.5) * d * 0.7], k % 2 ? CONCRETE : RUST[k % 4], [0, rnd() * 3, 0]);
@@ -60,15 +60,15 @@ export function factoryBuilders({ parts, lightPanel, plane, signTex, halo, rng }
     if (SIGN[sub]) {
       const lit = level >= 2 && !damaged;
       const sign = plane(signTex(SIGN[sub], { fg: lit ? acc : '#8a8070', bg: '#1a1816', glowCol: lit ? acc : null, font: '800 56px system-ui', w: 512, h: 96 }), Math.min(w * 0.7, 10), 1.5, { lit, flick: lit });
-      sign.position.set(0, m(ruin ? 4.6 : 6.4), m(-d / 2 + 0.5));
+      sign.position.set(0, m(ruin ? 3.2 : 4.6), m(-d / 2 + 0.5));
       if (ruin) sign.rotation.z = 0.12;
       g.add(sign);
     }
     // Work lamps: one per level, on the gantry, each with a pool of light.
     for (let k = 0; k < Math.min(4, Math.max(0, level)) && !damaged; k++) {
       const x = -w / 2 + (k + 0.5) * w / Math.min(4, level);
-      p.box(0.6, 0.4, 0.6, [x, 6.4, -d / 2 + 0.9], DARK);
-      const bulb = lightPanel(0.5, 0.5, [x, 6.38, -d / 2 + 0.9], '#fff2c8', { flick: k === 0 });
+      p.box(0.6, 0.4, 0.6, [x, 4.6, -d / 2 + 0.9], DARK);
+      const bulb = lightPanel(0.5, 0.5, [x, 4.58, -d / 2 + 0.9], '#fff2c8', { flick: k === 0 });
       bulb.rotation.x = Math.PI / 2;
       const pool = halo('#ffe0a0', 9, 0.18);
       pool.position.set(m(x), m(1.5), m(-d / 2 + 2.5));
