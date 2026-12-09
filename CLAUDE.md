@@ -44,8 +44,11 @@ this file is the working guide.
   way when it does).
 
 ## Git
-Develop on `claude/3d-board-game-grid-ioelvd`; commit and push after each piece of work
-(`git push -u origin claude/3d-board-game-grid-ioelvd`). No pull requests unless asked.
+`main` is the central branch (designer, 2026-12-09) and GitHub's default. Each session works on its own branch (the one
+it's given, or a new `claude/<topic>` from the latest `main`), commits and pushes there after each piece of work, then
+merges straight into `main` (no pull requests unless asked): `git fetch origin main && git merge origin/main`, then
+`git push origin HEAD:main`. Keep `main` working: tests passing before every push to it. The old working branch
+`claude/3d-board-game-grid-ioelvd` is retired (its history is all in `main`).
 
 ## The designer's rules
 - **Cooperative: nothing is private.** Every player sees everything the team knows (bots see `publicState`).
