@@ -223,7 +223,7 @@ function showHomeBase({ report = null, fight = false } = {}) {
   if (ui.mode === 'game') autosaveNow();
   const prof = currentProfile();
   if (prof.pending) { showAftermath(); return; }
-  loadGameBoard(factoryMap());
+  loadGameBoard(factoryMap(prof.home));
   game = null;
   setMode('home');
   setTool('home');
@@ -254,6 +254,7 @@ function drawHomeHud() {
       if (what === 'title') showTitle();
       else if (what === 'hunt') { if (currentProfile().home.raid) { toast('Raiders are at the gates: defend the base first.'); return; } showNewGame(); }
       else if (what === 'defend') showHomeBase({ fight: true });
+      else if (what === 'resume') loadSlot(autoId());
       else openSheet({ tab: what });
     });
     document.body.appendChild(el);
@@ -262,9 +263,19 @@ function drawHomeHud() {
   el.hidden = fighting;
   el.innerHTML = `<div class="hh-top"><b>Home Base</b><span>Day ${h.day} · <b>${prof.obols}</b> Obols · <b>${prof.scrap ?? 0}</b> Scrap · Roster ${prof.roster.characters.length}/${rosterMax(h)}${h.day >= 3 ? ` · Raid chance ${Math.round(100 * incursionChance(prof))}%` : ''}</span></div>
     ${h.raid ? '<button class="hh-raid" data-home="defend">⚠ Raiders at the gates! Defend the base ›</button>' : ''}
+    ${prof.active && storage.saves.list().some((x) => x.id === autoId()) ? '<button class="hh-raid hh-resume" data-home="resume">Carry on the hunt under way ›</button>' : ''}
     <div class="hh-btns"><button data-home="roster">Roster</button><button data-home="armory">Armory</button><button data-home="log">Log</button>
       <button class="primary" data-home="hunt">Next hunt ›</button><button class="ghost" data-home="title">Title</button></div>
-    <p class="hh-hint">Tap a station to use it.</p>`;
+    <p class="hh-hint">${away(prof)}Tap a station to use it.</p>`;
+}
+// Who's not at the base: the team of a hunt still under way (saved), and the badly hurt. (They aren't drawn on the
+// board; without this the factory just looks empty.)
+function away(prof) {
+  const name = (id) => esc(prof.roster.characters.find((c) => c.id === id)?.name ?? id);
+  const out = [...(prof.active?.characters ?? []), ...(prof.active?.toc ?? [])];
+  const home = prof.roster.characters.length - out.length;
+  if (!out.length) return '';
+  return `<b>Out on a hunt:</b> ${out.map(name).join(', ')} (back when it's finished). ${home ? '' : 'The factory is empty. '}`;
 }
 function openStation(sid) {
   if (sid === 'van') { if (currentProfile().home.raid) { toast('Raiders are at the gates: defend the base first.'); return; } showNewGame(); return; }

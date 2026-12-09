@@ -7,7 +7,8 @@
 // sends taps here while ui.tool is 'home'.
 import * as THREE from 'three';
 import { m, METERS_PER_CELL } from '../core/scale.js';
-import { ui, TILE } from '../app/config.js';
+import { ui, TILE, grid } from '../app/config.js';
+import { refreshAll } from '../render/tileLook.js';
 import { scene, cellToWorld, camera, controls, __set_camTween, board, markShadows, fitPreset } from '../render/scene.js';
 import { terrainify } from '../render/terrain.js';
 import { createCharacters } from '../render/characters.js';
@@ -17,7 +18,7 @@ import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { MONSTER_CARDS } from '../game/cards/monsters.js';
 import { STATIONS, STATION_IDS } from '../game/home/costs.js';
 import { assignmentOf, working, slotsOf } from '../game/home/base.js';
-import { PLOTS, GATES, ARMORY_FRONT, STATION_SUB, stationAt, posts, VAN, INSIDE } from '../game/home/factory.js';
+import { PLOTS, GATES, ARMORY_FRONT, STATION_SUB, stationAt, posts, VAN, INSIDE, lightSources } from '../game/home/factory.js';
 import { options, command, autoDefend, endTurn, waiting, unitAt } from '../game/home/raid.js';
 import { nextIdle } from '../game/home/idle.js';
 
@@ -53,6 +54,8 @@ function cellHeight(x, y) {
   }
   return heights.get(k);
 }
+// Figures here are drawn larger than life (a square is 7 m; a 1.8 m person was a speck at the factory's full view).
+const FIGURE_SCALE = 1.7;
 const WALK_SPEED = 1.4;        // m/s: someone at home strolling about (designer, 2026-12-09: "walking speed")
 const STROLL_TIME = METERS_PER_CELL / WALK_SPEED;   // seconds a square (a square is 7 m)
 
@@ -150,6 +153,7 @@ function swap(f, ch) {
   for (const c of [...f.obj.children]) if (c.isSprite) ch.root.add(c);
   for (const p of puffs) if (p.parent === f.obj) p.parent = ch.root;
   ch.root.rotation.x = 0;
+  ch.root.scale.copy(f.obj.scale);
   f.obj = ch.root; f.ch = ch;
   if (f.life?.pose === 'sleep' && ch.play('Death')) f.life.lie = ch.oneShot?.action ?? null;
 }
@@ -162,6 +166,7 @@ function place(key, { kind, id, x, y, name, face = 0 }) {
     figures.set(key, f);
   }
   const p = cellToWorld(x, y);
+  f.obj.scale.setScalar(FIGURE_SCALE);
   f.obj.position.set(p.x, 0, p.z);
   f.obj.rotation.y = face;
   f.gx = x; f.gy = y;
@@ -193,6 +198,7 @@ export function hide() {
   cur = null;
   ui.homeLevels = null;
   ui.homeWalls = null;
+  ui.homeDoor = null;
 }
 // Everything the last view put on the board (figures, tags, highlights, numbers, the raid's HUD) taken away.
 function reset() {
@@ -213,6 +219,18 @@ export const busy = () => !!cur && (busy_ > 0 || queue.length > 0 || floaters.le
 function levels(prof) {
   heights = new Map();
   // The factory's walls drawn tall (render/board.js): 6 m round the outside, 3.5 m between the stations.
+  const outerEdge = (o, x, y) => (o === 'h' && (y === INSIDE.y0 || y === INSIDE.y1 + 1)) || (o === 'v' && (x === INSIDE.x0 || x === INSIDE.x1 + 1));
+  ui.homeDoor = (o, x, y) => (outerEdge(o, x, y) ? { w: m(5), h: m(4.2) } : { w: m(4.2), h: m(3) });   // roll-up factory doors
+  // The light: the stations' lamps and the ceiling lamps still working (game/home/factory.js lightSources).
+  const src = lightSources(prof.home);
+  for (let y = INSIDE.y0; y <= INSIDE.y1; y++) for (let x = INSIDE.x0; x <= INSIDE.x1; x++) {
+    const c = grid.cells[grid.index(x, y)];
+    if (!c) continue;
+    const r = src.get(`${x},${y}`);
+    c.lit = r !== undefined;
+    c.radius = r ?? 0;
+  }
+  refreshAll();
   ui.homeWalls = (o, x, y, outer) => ((o === 'h' && (y === INSIDE.y0 || y === INSIDE.y1 + 1)) || (o === 'v' && (x === INSIDE.x0 || x === INSIDE.x1 + 1)) ? outer : m(3.5));
   ui.homeLevels = Object.fromEntries(STATION_IDS.map((id) => {
     const st = prof.home.stations[id];
@@ -255,7 +273,8 @@ function drawResidents() {
     const f = place(`c:${c.id}`, { kind: 'def', id: c.id, x: at[0], y: at[1], name: c.short ?? c.name, face: Math.PI });
     const where = assignmentOf(prof, c.id);
     f.tag = label(c.short ?? c.name, { scale: 0.55, bg: where === 'watch' ? 'rgba(90,60,20,0.9)' : 'rgba(14,16,22,0.8)' });
-    f.tag.position.set(0, m(2.8), 0);
+    f.tag.position.set(0, m(2.5), 0);
+    f.tag.scale.multiplyScalar(1 / FIGURE_SCALE);   // (the figure is scaled up; its name isn't)
     f.obj.add(f.tag);
     f.nameTag = f.tag;
     f.tag = null;   // (rides on the figure)
@@ -315,9 +334,10 @@ function startPose(f, step) {
     const pillow = new THREE.Mesh(new THREE.BoxGeometry(m(0.7), m(0.14), m(0.4)).translate(0, m(0.08), -m(0.8)), mat('#e0d8c4'));
     roll.receiveShadow = pillow.receiveShadow = true;
     L.bed.add(roll, pillow);
+    L.bed.scale.setScalar(FIGURE_SCALE);
     L.bed.position.copy(f.obj.position);
     L.bed.rotation.y = f.obj.rotation.y;
-    L.bed.position.x -= Math.sin(f.obj.rotation.y) * m(0.9); L.bed.position.z -= Math.cos(f.obj.rotation.y) * m(0.9);   // they fall backwards
+    L.bed.position.x -= Math.sin(f.obj.rotation.y) * m(0.9 * FIGURE_SCALE); L.bed.position.z -= Math.cos(f.obj.rotation.y) * m(0.9 * FIGURE_SCALE);   // they fall backwards
     L.bed.position.y = floorAt(L.bed.position.x, L.bed.position.z) + m(0.01);
     root.add(L.bed);
     if (f.ch && f.ch.play('Death')) { L.lie = f.ch.oneShot?.action ?? null; if (L.lie) L.lie.timeScale = 0.6; }

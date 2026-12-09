@@ -2222,6 +2222,7 @@ body.mode-home #camMode { display: none !important; }
 .hh-raid { width: 100%; margin-top: 6px; min-height: 36px; border-color: #c0392b !important; background: rgba(150, 30, 20, 0.85) !important;
   color: #fff !important; font-weight: 700; animation: hh-pulse 1.4s ease-in-out infinite; }
 @keyframes hh-pulse { 50% { box-shadow: 0 0 0 4px rgba(220, 60, 40, 0.35); } }
+.hh-raid.hh-resume { border-color: #4a7ab0 !important; background: rgba(30, 60, 110, 0.85) !important; animation: none; }
 #homeSheet {
   position: fixed; z-index: 31; left: 50%; transform: translateX(-50%); bottom: max(8px, env(safe-area-inset-bottom));
   width: min(560px, calc(100% - 16px)); max-height: 58vh; overflow: auto; padding: 12px 14px 14px; border-radius: 16px;

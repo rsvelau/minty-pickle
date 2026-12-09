@@ -150,3 +150,17 @@ test('a raid left unfought: the bots play it before the next hunt leaves', () =>
   assert.equal(resolveWaitingRaid(p), null);
   void runIncursion; void seeded;
 });
+
+test('raid light: the lit squares come from the base; lit defenders move farther', async () => {
+  const { newRaid, litAt, RAID_LIGHT } = await import('../src/game/home/raid.js');
+  const { STATIONS } = await import('../src/game/home/costs.js');
+  const p = newProfile();
+  for (const id in p.home.stations) p.home.stations[id].level = STATIONS[id].max;
+  const c = p.roster.characters[0];
+  const raid = newRaid({ defenders: [{ c, where: 'rest', ready: true }], party: ['goblin'], fort: { perimeter: 4, door: 4 }, home: p.home, seed: 3 });
+  const u = raid.units[0];
+  assert.equal(litAt(raid, u.x, u.y), true);
+  assert.equal(u.steps, u.moves + RAID_LIGHT.moves);
+  const copy = JSON.parse(JSON.stringify(raid));   // (saved and loaded)
+  assert.equal(litAt(copy, u.x, u.y), true);
+});

@@ -74,3 +74,22 @@ test('people spread over the factory: tours and walks reach every part of the fl
   }
   assert.equal(seen.size, 9, [...seen].join(' '));   // every third of the floor, across and down
 });
+
+test('factory light: very dark at first, patchy as it grows, all lit at the top', async () => {
+  const { factoryLight, factoryProgress } = await import('../src/game/home/factory.js');
+  const { STATIONS } = await import('../src/game/home/costs.js');
+  const home = newHome();
+  const share = () => {
+    const L = factoryLight(home);
+    let lit = 0, n = 0;
+    for (let y = 1; y <= 17; y++) for (let x = 1; x <= 13; x++) if (walkableAt(x, y)) { n++; if (L.lit(x, y)) lit++; }
+    return lit / n;
+  };
+  assert.ok(share() < 0.1, `start ${share()}`);
+  for (const id in home.stations) home.stations[id].level = Math.ceil(STATIONS[id].max / 2);
+  const mid = share();
+  assert.ok(mid > 0.1 && mid < 0.6, `mid ${mid}`);
+  for (const id in home.stations) home.stations[id].level = STATIONS[id].max;
+  assert.equal(factoryProgress(home), 1);
+  assert.equal(share(), 1);
+});

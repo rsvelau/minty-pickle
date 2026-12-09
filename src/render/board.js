@@ -596,6 +596,28 @@ export function refreshPropsAndWalls() {
       if (door && bashed.has(k)) damage(k, cx, cz, vertical, open, y0, y1, bashed.get(k));
       continue;
     }
+    // The Home Base factory's doors (designer, 2026-12-09: "wider, so they read as factory doors"): a wide opening
+    // with its roll-up shutter rolled up under the lintel, steel jambs striped yellow and black at the foot.
+    const fd = type === 'door' && ui.homeDoor ? ui.homeDoor(o, x, y) : null;
+    if (fd) {
+      const W = Math.min(fd.w, TILE - 2 * m(0.6)), DH = Math.min(fd.h, H - m(0.3));
+      const sideW = (TILE - W) / 2;
+      piece(cx, cz, -(W / 2 + sideW / 2), sideW + WALL_T, FLOOR_H, H, vertical);
+      piece(cx, cz, W / 2 + sideW / 2, sideW + WALL_T, FLOOR_H, H, vertical);
+      piece(cx, cz, 0, W, FLOOR_H + DH, H - DH, vertical);
+      const roomF = frames.instanceMatrix.count - nf;
+      if (roomF >= 7) {
+        strip(frames, nf++, cx, cz, 0, W, FLOOR_H + DH - m(0.55), FLOOR_H + DH, WALL_T * 5, vertical, '#4a4e52');   // the rolled shutter
+        strip(frames, nf++, cx, cz, 0, W * 0.98, FLOOR_H + DH - m(0.7), FLOOR_H + DH - m(0.55), WALL_T * 2.2, vertical, '#c8a020');   // its bottom rail
+        for (const sgn of [-1, 1]) {
+          const along = sgn * (W / 2 + m(0.12));
+          strip(frames, nf++, cx, cz, along, m(0.25), FLOOR_H, FLOOR_H + DH, WALL_T * 3, vertical, '#5a5e62');   // steel jamb
+          strip(frames, nf++, cx, cz, along, m(0.27), FLOOR_H, FLOOR_H + m(1.0), WALL_T * 3.2, vertical, '#d8b020');   // hazard paint
+        }
+        strip(frames, nf++, cx, cz, 0, W, FLOOR_H, FLOOR_H + m(0.03), m(0.5), vertical, '#c8a020');   // the threshold line
+      }
+      continue;
+    }
     // Door: wall either side of a centred opening.
     const side = (TILE - DOOR_W) / 2;
     piece(cx, cz, -(DOOR_W / 2 + side / 2), side + WALL_T, FLOOR_H, H, vertical);

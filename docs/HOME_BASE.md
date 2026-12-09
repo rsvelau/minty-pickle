@@ -16,7 +16,20 @@ Without a home in a game's setup every rule is as before: playtests, balance run
   collapsed bays), aisles between them, the yard outside, four gates (north, west, east, and the loading gate south where
   the van parks). The outer walls stand 6 m; **inner walls** (designer, 2026-12-09) make each plot a room, walled
   3.5 m on its west and east sides, with a door onto the aisle at its floor strip (the bottom row also walled along
-  the aisle, a door in the middle); people and raiders go through the doors (`innerWallBetween`, `stepOpen`). The bays'
+  the aisle, a door in the middle); people and raiders go through the doors (`innerWallBetween`, `stepOpen`). The
+  doors are factory doors (designer: "wider, so they read as factory doors"): 4.2 m roll-up openings inside, 5 m gates
+  in the outer wall, the shutter rolled up under the lintel, hazard-striped jambs.
+- **Light** (designer, 2026-12-09: "spotty and uneven inside, light and dark bonuses; the first factory very dark, the
+  top one consistently lit"; `factory.js lightSources / factoryLight`). Each working station lights the floor in front of
+  it (wider a level: 1 a dim bulb, 4 a bright work light; walls stop it); the ceiling lamps come back on as the factory
+  is done up (progress = station levels over top levels, squared: none at the start, most near the top), in a fixed
+  scattered order; with every station at its top level the whole floor is lit. A new campaign: about 5 of 129 squares
+  lit; halfway: about a third, in pools; the top: all. **In a raid** (`raid.js RAID_LIGHT`, the hunt's rule: lit is
+  where you stand right now): a defender on a lit square gets +2 Defense against a raider's blow and +1 square that
+  round; a raider in the dark is hard to hit (−1 from each blow). The bot defenders prefer lit squares to fight and
+  guard from. Raids saved before this have no light (no bonuses).
+- People at home are drawn 1.7x life size (a square is 7 m: at the full view a 1.8 m person was a speck). The bar says
+  who's out on a hunt still under way (they aren't at the base), with a button to carry it on. The bays'
   back walls are 4 m, low enough not to hide whoever stands in front of the next bay. Each bay is drawn by its station's level (`factoryProps.js`): a rusted half-fallen ruin at 0 (caution
   tape), then the shell, a lamp a level, the name board lit from 2, more props a level (the shop's car on the lift, the
   Library's shelves, the Dormitory's bunks: 2 + 2 a level...), a glow at 4; a damaged station smokes. Name tags float

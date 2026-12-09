@@ -23,7 +23,7 @@ import { DEATHS_DOOR } from '../cards/injuries.js';
 import { INCURSION, STATIONS, STATION_IDS, RARITY_LADDER } from './costs.js';
 import { working } from './base.js';
 import { stackKey, takeCard, cardName, equippable, gearScore } from './gear.js';
-import { GATES, RAID_GATES, ARMORY_FRONT, walkableAt, isInside, gateBetween, posts, stepOpen, cornerOpen } from './factory.js';
+import { GATES, RAID_GATES, ARMORY_FRONT, walkableAt, isInside, gateBetween, posts, stepOpen, cornerOpen, factoryLight } from './factory.js';
 
 export const RAID = { maxRounds: 40, raiderMoves: 3, attackChance: 0.5, deathChance: 0.1 };
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -50,7 +50,8 @@ export const movesOf = (c) => Math.max(2, Math.min(5, 3 + Math.ceil((GRADE_MOD[c
 export function newRaid({ defenders, party, fort, home, seed = 1, stars = 1 }) {
   const raid = { v: 1, seed: seed >>> 0, rs: seed >>> 0, round: 1, phase: 'defend', stars, party: [...party], units: [],
     gates: Object.fromEntries(GATES.map((g) => [g.id, fort.perimeter])), gateMax: fort.perimeter, door: fort.door, doorMax: fort.door,
-    reserved: {}, stolen: [], lines: [], over: null };
+    reserved: {}, stolen: [], lines: [], over: null,
+    lit: home ? factoryLight(home).litKeys() : null };   // the lit squares (the stations' lamps, the ceiling lights)
   const spots = posts(defenders.map(({ c, where }) => ({ id: c.id, where })));
   defenders.forEach(({ c, ready }, k) => {
     const [x, y] = spots.get(c.id) ?? [7, 16];
@@ -110,6 +111,16 @@ function arm(raid, u, home, fromArmory = true) {
 }
 
 // --- the board ---------------------------------------------------------------------------------------------
+// Light (designer, 2026-12-09: "light and dark bonuses inside"), as in a hunt (game/light.js: lit is where you stand
+// right now): a defender in the light gets +2 Defense against a raider's blow and +1 square a round (moving off a lit
+// square); a raider in the dark is hard to hit, −1 from each blow against it. null: a raid saved before light.
+export const RAID_LIGHT = { defense: 2, moves: 1, darkCover: 1 };
+const litSets = new WeakMap();   // (a cache beside the raid: the raid itself stays plain JSON for the save)
+export function litAt(raid, x, y) {
+  if (!raid.lit) return null;
+  if (!litSets.has(raid)) litSets.set(raid, new Set(raid.lit));
+  return litSets.get(raid).has(key(x, y));
+}
 const active = (u) => (u.side === 'def' ? !u.out : !u.dead && !u.gone);
 export const unitAt = (raid, x, y) => raid.units.find((u) => active(u) && u.x === x && u.y === y) ?? null;
 const gateOpen = (raid, g) => raid.gates[g.id] <= 0;
@@ -208,7 +219,8 @@ export function command(raid, cmd, home) {
 }
 function strike(raid, u, t) {
   const roll = d6(raid) + d6(raid);
-  const dmg = Math.max(0, roll + u.atk + weaponBonus(u.weapon) - t.tough);
+  const dark = litAt(raid, t.x, t.y) === false ? RAID_LIGHT.darkCover : 0;
+  const dmg = Math.max(0, roll + u.atk + weaponBonus(u.weapon) - t.tough - dark);
   if (dmg <= 0) return { type: 'miss', k: u.k, target: t.k };
   t.hp -= dmg;
   const ev = { type: 'hit', k: u.k, target: t.k, dmg, killed: false };
@@ -258,7 +270,9 @@ function botDefender(raid, u, home) {
     let best = null;
     for (const [dx, dy] of DIRS) {
       const n = tree.get(key(r.x + dx, r.y + dy));
-      if (n && adjacent({ x: n.x, y: n.y }, r) && (!best || n.d < best.d)) best = n;
+      // (a lit square beside it beats a dark one a step or so nearer: +2 Defense there)
+      const score = (q) => q.d - (litAt(raid, q.x, q.y) ? 1.5 : 0);
+      if (n && adjacent({ x: n.x, y: n.y }, r) && (!best || score(n) < score(best))) best = n;
     }
     return best;
   };
@@ -273,7 +287,7 @@ function botDefender(raid, u, home) {
   else if (!target && !near) {
     // Nothing in reach: guard the Armory's door (the next square free next to it).
     const spot = [...tree.values()].filter((n) => n.d > 0 && ARMORY_FRONT.some(([x, y]) => Math.abs(x - n.x) + Math.abs(y - n.y) <= 1))
-      .sort((a, b) => a.d - b.d)[0];
+      .sort((a, b) => (a.d - (litAt(raid, a.x, a.y) ? 3 : 0)) - (b.d - (litAt(raid, b.x, b.y) ? 3 : 0)))[0];   // (in the light if there is any)
     const here = ARMORY_FRONT.some(([x, y]) => Math.abs(x - u.x) + Math.abs(y - u.y) <= 1);
     if (spot && !here) {
       const path = pathTo(tree, key(spot.x, spot.y));
@@ -307,7 +321,7 @@ export function endTurn(raid, home) {
 }
 function startRound(raid) {
   raid.phase = 'defend';
-  for (const u of raid.units) if (u.side === 'def') { u.steps = u.out ? 0 : u.moves; u.acted = u.out; }
+  for (const u of raid.units) if (u.side === 'def') { u.steps = u.out ? 0 : u.moves + (litAt(raid, u.x, u.y) ? RAID_LIGHT.moves : 0); u.acted = u.out; }
 }
 function raiderTurn(raid, r, home) {
   const events = [];
@@ -377,7 +391,7 @@ const dist = (n, [x, y]) => Math.abs(n.x - x) + Math.abs(n.y - y);
 const roll = (raid, n) => Array.from({ length: n }, () => d6(raid)).reduce((a, b) => a + b, 0);
 function maul(raid, r, d) {
   const blow = roll(raid, r.dice);
-  if (blow < 4 + r.dice) return { type: 'miss', k: r.k, target: d.k };
+  if (blow < 4 + r.dice + (litAt(raid, d.x, d.y) ? RAID_LIGHT.defense : 0)) return { type: 'miss', k: r.k, target: d.k };
   d.hurt++;
   const ev = { type: 'hit', k: r.k, target: d.k, dmg: 1, killed: false };
   if (d.start + d.hurt >= DEATHS_DOOR) { d.out = true; ev.killed = true; raid.lines.push(`${d.name} is knocked unconscious by the ${r.name}.`); }

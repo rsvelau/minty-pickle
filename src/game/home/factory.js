@@ -9,6 +9,7 @@
 // strip of floor in front of it (where its staff stand). The Dormitory's plot is two wide. The yard round the walls is
 // outside; four gates lead in (north, west, east, and the loading gate south, where the van parks).
 import { STATIONS, STATION_IDS } from './costs.js';
+import { GridState } from '../../core/state.js';
 
 export const FACTORY = { cols: 15, rows: 21 };
 const PLOT_X = [2, 6, 10], PLOT_Y = [2, 5, 8, 11, 14];
@@ -139,7 +140,8 @@ export function cornerOpen(a, b) {
 
 // The board in the game's map format (core/mapFormat.js readMap): the factory floor, the stations (landmarks with a
 // fixed footprint, facing south), rubble in the spare plots, the yard round it, the walls and gates, the van.
-export function factoryMap() {
+export function factoryMap(home = null) {
+  const lights = lightSources(home);
   const { cols, rows } = FACTORY;
   const label = (x, y) => `${colName(x)}${y + 1}`;
   const cells = [];
@@ -157,7 +159,7 @@ export function factoryMap() {
       if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) { area = 'outdoor'; sub = RUBBLE_SUB; walkable = false; facing = 2; }
     }
     if (x === VAN.x && y === VAN.y) { sub = 'start'; walkable = false; facing = VAN.facing; }
-    cells.push({ x, y, id: label(x, y), area, sub, walkable, bridge: false, lit: inside(x, y), lamp: false, marker: null, elevation: 0, light: inside(x, y) ? 0.5 : 0,
+    cells.push({ x, y, id: label(x, y), area, sub, walkable, bridge: false, lit: lights.has(key(x, y)), ...(lights.has(key(x, y)) ? { radius: lights.get(key(x, y)) } : {}), lamp: false, marker: null, elevation: 0,
       ...(facing !== undefined ? { facing } : {}) });
   }
   const edges = [];
@@ -177,3 +179,52 @@ export function factoryMap() {
     meta: { id: 'builtin-home-base', name: 'Home Base', description: 'The rusted factory the team calls home.', created: '2026-12-09T00:00:00.000Z', updated: '2026-12-09T00:00:00.000Z' } };
 }
 const colName = (x) => { let s = ''; x += 1; while (x > 0) { const r = (x - 1) % 26; s = String.fromCharCode(65 + r) + s; x = Math.floor((x - 1) / 26); } return s; };
+
+// --- light (designer, 2026-12-09: "spotty and uneven inside, for light and dark bonuses; the first factory very dark,
+// the top one consistently lit") ------------------------------------------------------------------------------------
+// The factory's progress: its stations' levels over their top levels (0..1).
+export function factoryProgress(home) {
+  if (!home?.stations) return 0;
+  let have = 0, top = 0;
+  for (const id of STATION_IDS) { have += Math.max(0, home.stations[id]?.level ?? 0); top += STATIONS[id].max; }
+  return top ? have / top : 0;
+}
+// The ceiling lamps that still work, in the order they come back on as the factory is done up (aisle crossings and
+// halfway down the long aisles; spread so the early ones light scattered pools, not one corner).
+export const CEILING_LAMPS = [[5, 10], [1, 4], [13, 14], [5, 16], [9, 2], [13, 6], [1, 12], [7, 17], [5, 7], [9, 12],
+  [3, 1], [11, 17], [1, 16], [13, 1], [9, 16], [5, 2], [11, 1], [3, 17], [7, 4], [13, 10]];
+const key = (x, y) => `${x},${y}`;
+// Where the light comes from: Map "x,y" -> radius (the board's light sources). Each working station lights the floor
+// in front of it, wider a level (1: a dim bulb; 4: a bright work light; the Dormitory two lamps); the ceiling lamps
+// come on as the factory progresses (none at first, all but a few near the top). At the top (every station at its top
+// level) the whole floor is lit: consistent factory lighting.
+export function lightSources(home) {
+  const out = new Map();
+  const p = factoryProgress(home);
+  if (p >= 1) {
+    for (let y = INSIDE.y0; y <= INSIDE.y1; y++) for (let x = INSIDE.x0; x <= INSIDE.x1; x++) if (walkableAt(x, y)) out.set(key(x, y), 1);
+    return out;
+  }
+  if (!home) return out;
+  for (const id of STATION_IDS) {
+    const st = home.stations?.[id];
+    if (!st || st.level < 1 || st.damaged) continue;
+    const f = PLOTS[id].floor;
+    const r = 0.5 + 0.5 * st.level;
+    const spots = f.w > 3 ? [f.x + 1, f.x + f.w - 2] : [f.x + 1];
+    for (const x of spots) out.set(key(x, f.y), Math.max(out.get(key(x, f.y)) ?? 0, r));
+  }
+  const n = Math.round(p * p * CEILING_LAMPS.length * 1.1);
+  for (const [x, y] of CEILING_LAMPS.slice(0, n)) if (!out.has(key(x, y))) out.set(key(x, y), 1.5);
+  return out;
+}
+export const LIT = 0.5;   // the game's lit threshold (rules.js config.litThreshold)
+// The light on every square (0..1), as the board shows it (walls stop it): { at(x, y), lit(x, y), litKeys() }.
+export function factoryLight(home) {
+  const map = factoryMap(home);
+  const g = new GridState(map.cols, map.rows);
+  g.load(g.parse(map));
+  const lv = g.lightLevels();
+  const at = (x, y) => (x < 0 || y < 0 || x >= map.cols || y >= map.rows ? 0 : lv[y * map.cols + x]);
+  return { at, lit: (x, y) => at(x, y) >= LIT, litKeys: () => { const o = []; for (let y = 0; y < map.rows; y++) for (let x = 0; x < map.cols; x++) if (at(x, y) >= LIT) o.push(key(x, y)); return o; } };
+}
