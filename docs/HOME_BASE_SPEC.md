@@ -52,10 +52,12 @@ The base is **huge**: a **rusted-out old factory**, its stations joined by **ele
   station **cleaner and better organised** and **fortifies the base, especially the outside perimeter** (boarded
   breaches, then barricades, then walls and gates, then defences). Each station has a look for every level (level 0
   derelict through max), built in the editor from one prop set per level.
-  **Proposed rules:** total station levels give a **Fortification** score that (a) cuts Heat (§7), (b) closes
-  perimeter entrances one by one, so raiders have fewer ways in, and (c) gives barricades hit points the raiders must
-  break. Derelict clutter is cover and slows movement; cleaner levels have less. The Incursion map is assembled from the
-  current levels, so a level-0 base and a level-4 base are different fights.
+  **Decided (2026-12-09):** the Incursion is **chance**, with a few slight ways to lower it (Guard Post, Situation Room
+  and the pity timer in §7); its odds are **not tied to station or facility levels**. The **outer fortifications and the
+  factory's doors have health** (barricades, gates, doors the raiders must break); upgrades build and strengthen them.
+  **Clutter is cosmetic** (no cover or movement rules). A **level 0 station works after a paltry Obol cost to renovate,
+  taking effect over the course of a hunt** (it's ready after the next settled game). The Incursion map is assembled
+  from the current fortification state.
 
 ## 3. Stations
 All the plots exist from the start, derelict. A station is **level 0 (derelict, doesn't work) up to max**; the Dormitory and the Armory start at level 1 (a roster of 10 has to live somewhere). Level sets its **slots** (1 to 4, "two steps
@@ -170,9 +172,7 @@ Sell spare gear for Obols (price by card rarity and quality). Open: Obols per ra
 - **Open:** do trainers (a higher grade in that stat in another character) reduce time? Not for v1.
 
 ## 7. Incursion
-- **When:** after a mission settles, a chance (Proposed): a **Heat** meter rises with the last monster's stars, the value
-  held in the Armory and missions since the last Incursion, and falls with the Guard Post, the Situation Room and a pity
-  timer. No Incursion in the first N missions (Proposed 3). The Situation Room gives warning (the player may see odds, and at
+- **When:** after a mission settles, a chance (Proposed): a mostly random chance, nudged up by the last monster's stars and missions since the last Incursion, and nudged down a little by the Guard Post and the Situation Room (never by station levels), with a pity timer. No Incursion in the first N missions (Proposed 3). The Situation Room gives warning (the player may see odds, and at
   high levels, prepare: reassign the Watch before it lands).
 - **Who defends:** everyone not on the mission or in the TOC (a TOC seat is in the van, away), **played by bots**,
   injuries included. **Watch** characters start **armed** from the Armory loadout; everyone else starts unarmed and
@@ -220,8 +220,8 @@ function `advanceDay(home, roster, rng)` called once per settled game.
 8. Docs: README, `docs/CAMPAIGN.md`, `docs/TOC.md` updates (remove the roster-rank gate), balance table.
 
 ## 10. Still open (need the designer)
-1. Plot count: the double-size Dormitory makes 13 slots for 12 stations (§2). Recommend a 3 x 5 grid with two spare derelict plots (future annexes).
-2. Fortification rules (§2): is the proposed Fortification score (Heat, entrances, barricades) right, or only cosmetic at first? Do level 0 stations work at all?
+1. ~~Plot count~~ decided: a **3 x 5 grid, two spare derelict plots** (future annexes).
+2. ~~Fortification rules~~ decided (§2): chance-based Incursion, fortifications and doors have health, renovation is cheap, clutter is cosmetic.
 3. Loss penalties' caps and amounts for the Incursion (§7), and the raider list (the monsters that qualify).
 4. **Obol pricing (decided 2026-12-09): the build session calibrates it.** Target: a player should need **10 to 15
    games** to afford the **higher-end** things (the top Dormitory, Mechanic Shop and Training Yard levels, the SS
