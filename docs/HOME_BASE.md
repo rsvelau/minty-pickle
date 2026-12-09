@@ -17,8 +17,12 @@ Without a home in a game's setup every rule is as before: playtests, balance run
   the van parks). Each bay is drawn by its station's level (`factoryProps.js`): a rusted half-fallen ruin at 0 (caution
   tape), then the shell, a lamp a level, the name board lit from 2, more props a level (the shop's car on the lift, the
   Library's shelves, the Dormitory's bunks: 2 + 2 a level...), a glow at 4; a damaged station smokes. Name tags float
-  over each bay with its level pips and staff. Everyone at home stands at their post (staff at their station, the Watch at
-  the gates, the rest by the Dormitory). **Tap a station** for its sheet (upgrade, staff, its actions: the same panels as
+  over each bay with its level pips and staff. Everyone at home starts at their post (staff at their station, the Watch at
+  the gates, the rest by the Dormitory) and then **lives there** (designer, 2026-12-09: "pace, wander, and stop to think,
+  tinker, sleep"; `idle.js`, played by `homeBoard.js`): the unassigned wander a few squares, pace up and down, stop to
+  think (a "?" over them, looking round), go and tinker at a working station's bench (the Use motion, sparks), or lie down
+  on a bedroll by the Dormitory's bunks (z's drifting up); staff tinker and think at their station; the Watch paces and
+  looks round by their gate. Purely for show (not saved, not seeded); drawn at the idle frame rate. **Tap a station** for its sheet (upgrade, staff, its actions: the same panels as
   before); the bar on top has the Roster, the Armory, the Log, **Next hunt ›** (or tap the van) and the title.
   **After every hunt** the after-action ends with **Back to the base ›**, onto this board; title → Home Base too. The
   stations are also in the map editor's tile menu ("Home Base factory").

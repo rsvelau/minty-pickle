@@ -77,7 +77,7 @@ stars fade out on the way down.
   Difficulty picks the monster's stars.
 - **Home Base** (docs/HOME_BASE.md, game/home/, play/homeBoard.js; title → Home Base, and after every hunt): the roster
   lives in an old factory between hunts, a 3D board of its own (each station's bay drawn by its level; tap a station to
-  use it). Twelve stations to renovate, upgrade and staff (Mechanic Shop, Sanctuary, Apothecary, Library, Armory,
+  use it; the people at home wander, pace, think, tinker and sleep there). Twelve stations to renovate, upgrade and staff (Mechanic Shop, Sanctuary, Apothecary, Library, Armory,
   Pawn Shop, Guard Post, Situation Room, Dispatch, Training Yard, the altar, a two-wide Dormitory); every settled game is a
   day. Field gear: a won hunt's found Equipment is a face-down pile, pick 3; the Armory identifies, fuses, trades up,
   salvages; one piece per character goes on the hunt. Raids (Incursions) now and then while the team is out, fought on

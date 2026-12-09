@@ -7,7 +7,7 @@
 // sends taps here while ui.tool is 'home'.
 import * as THREE from 'three';
 import { m } from '../core/scale.js';
-import { ui } from '../app/config.js';
+import { ui, TILE } from '../app/config.js';
 import { scene, cellToWorld, camera, controls, __set_camTween, board, markShadows, fitPreset } from '../render/scene.js';
 import { terrainify } from '../render/terrain.js';
 import { createCharacters } from '../render/characters.js';
@@ -19,6 +19,7 @@ import { STATIONS, STATION_IDS } from '../game/home/costs.js';
 import { assignmentOf, working, slotsOf } from '../game/home/base.js';
 import { PLOTS, GATES, ARMORY_FRONT, STATION_SUB, stationAt, posts, VAN } from '../game/home/factory.js';
 import { options, command, autoDefend, endTurn, waiting, unitAt } from '../game/home/raid.js';
+import { nextIdle } from '../game/home/idle.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STEP_TIME = 0.16;   // seconds a square while a figure walks
@@ -31,6 +32,28 @@ let floaters = [];             // rising numbers / words
 let queue = [];                // raid events still to show
 let busy_ = 0;                  // seconds the current event still takes
 let cur = null;                // { prof, raid, home, onStation, onRaidOver, sel }
+let puffs = [];                // idle touches (z's, sparks, a thought): not "busy", the board keeps its idle rate
+// The floor's height at a point (the stations' concrete pads stand proud of the board): a ray down onto the board.
+const _ray = new THREE.Raycaster();
+// From knee height (so a table or a bunk doesn't count as floor).
+function floorAt(x, z) {
+  _ray.set(new THREE.Vector3(x, m(0.6), z), new THREE.Vector3(0, -1, 0));
+  _ray.far = m(1);
+  const hit = _ray.intersectObjects(scene.children.filter((o) => o !== root && o.visible), true).find((h) => !h.object.isSprite && h.object.isMesh);
+  return hit ? Math.max(0, hit.point.y) : 0;
+}
+// The floor's height on each square, measured once a view is up (cleared when the stations change).
+let heights = new Map();
+function cellHeight(x, y) {
+  const k = `${x},${y}`;
+  if (!heights.has(k)) {
+    if (!heights.size) scene.updateMatrixWorld();
+    const p = cellToWorld(x, y);
+    heights.set(k, floorAt(p.x, p.z));
+  }
+  return heights.get(k);
+}
+const STROLL_TIME = 0.6;       // seconds a square while someone at home strolls about
 
 function ensure() {
   if (root) return;
@@ -122,7 +145,12 @@ function swap(f, ch) {
   ch.root.visible = f.obj.visible;
   root.remove(f.obj);
   root.add(ch.root);
+  // The name tag and any thought bubble ride along to the model.
+  for (const c of [...f.obj.children]) if (c.isSprite) ch.root.add(c);
+  for (const p of puffs) if (p.parent === f.obj) p.parent = ch.root;
+  ch.root.rotation.x = 0;
   f.obj = ch.root; f.ch = ch;
+  if (f.life?.pose === 'sleep' && ch.play('Death')) f.life.lie = ch.oneShot?.action ?? null;
 }
 function place(key, { kind, id, x, y, name, face = 0 }) {
   let f = figures.get(key);
@@ -139,7 +167,7 @@ function place(key, { kind, id, x, y, name, face = 0 }) {
   return f;
 }
 function clearFigures() {
-  for (const [, f] of figures) { root.remove(f.obj); f.ch?.dispose?.(); if (f.tag) root.remove(f.tag); }
+  for (const [, f] of figures) { root.remove(f.obj); f.ch?.dispose?.(); if (f.tag) root.remove(f.tag); if (f.life?.bed) root.remove(f.life.bed); }
   figures = new Map();
 }
 
@@ -170,16 +198,18 @@ function reset() {
   for (const t of [...tags, ...gateSprites]) root.remove(t);
   tags = []; gateSprites = [];
   marks.clear();
-  for (const f of floaters) root.remove(f.s);
-  floaters = []; queue = []; busy_ = 0;
+  for (const f of [...floaters, ...puffs]) (f.parent ?? root).remove(f.s);
+  floaters = []; puffs = []; queue = []; busy_ = 0;
   raidHud(null);
 }
 export const shown = () => !!cur;
 export const inRaid = () => !!cur?.raid && !cur.raid.over;
 // Anything moving (the frame loop runs at full rate meanwhile): figures walking, numbers rising, a raid playing.
-export const busy = () => !!cur && (busy_ > 0 || queue.length > 0 || floaters.length > 0 || [...figures.values()].some((f) => f.path?.length));
+// People idling about at home don't count: that's ambient, drawn at the idle rate.
+export const busy = () => !!cur && (busy_ > 0 || queue.length > 0 || floaters.length > 0 || [...figures.values()].some((f) => f.path?.length && !f.life));
 // The stations' looks on the board (render/landmarks.js reads ui.homeLevels).
 function levels(prof) {
+  heights = new Map();
   ui.homeLevels = Object.fromEntries(STATION_IDS.map((id) => {
     const st = prof.home.stations[id];
     return [STATION_SUB[id], { level: st.renovating && st.level === 0 ? 0 : st.level, damaged: !!st.damaged }];
@@ -221,11 +251,108 @@ function drawResidents() {
     const f = place(`c:${c.id}`, { kind: 'def', id: c.id, x: at[0], y: at[1], name: c.short ?? c.name, face: Math.PI });
     const where = assignmentOf(prof, c.id);
     f.tag = label(c.short ?? c.name, { scale: 0.55, bg: where === 'watch' ? 'rgba(90,60,20,0.9)' : 'rgba(14,16,22,0.8)' });
-    f.tag.position.set(0, m(2.4), 0);
+    f.tag.position.set(0, m(2.8), 0);
     f.obj.add(f.tag);
+    f.nameTag = f.tag;
     f.tag = null;   // (rides on the figure)
+    // Their own little life (game/home/idle.js): the unassigned wander, pace, think, tinker and sleep; staff
+    // tinker at their station; the Watch paces by the gate. A staggered start so they don't all move at once.
+    const who = where === 'watch' ? 'watch' : where?.startsWith('station:') ? 'staff' : 'rest';
+    f.life = { who, post: [...at], steps: [], t: Math.random() * 3, pose: null, to: [...at] };
   }
 }
+
+// --- life at home ----------------------------------------------------------------------------------------------
+// Squares the others stand on or are heading for.
+function takenBy(me) {
+  const s = new Set();
+  for (const [, f] of figures) {
+    if (f === me || !f.life) continue;
+    s.add(`${f.gx},${f.gy}`);
+    s.add(`${f.life.to[0]},${f.life.to[1]}`);
+    for (const [x, y] of f.path ?? []) s.add(`${x},${y}`);
+  }
+  return s;
+}
+function puff(f, text, { hex = '#fff', life = 1.6, rise = m(1.2), dx = 0, h = 2.0, scale = 0.45, onHead = false } = {}) {
+  const s = label(text, { scale, bg: 'rgba(0,0,0,0)', fg: hex });
+  if (onHead) { s.position.set(dx, m(h), 0); f.obj.add(s); }
+  else { s.position.set(f.obj.position.x + dx, m(h), f.obj.position.z); root.add(s); }
+  const p = { s, t: 0, life, rise, parent: onHead ? f.obj : root };
+  puffs.push(p);
+  return p;
+}
+function endPose(f) {
+  const L = f.life;
+  if (L.pose === 'sleep') {
+    if (f.ch) { if (L.lie) L.lie.timeScale = 1; L.lie = null; f.ch.revive(); } else f.obj.rotation.x = 0;
+    if (L.bed) { root.remove(L.bed); L.bed = null; }
+    if (f.nameTag) f.nameTag.visible = true;
+    const cell = cellToWorld(f.gx, f.gy);
+    f.obj.position.set(cell.x, cellHeight(f.gx, f.gy), cell.z);
+  }
+  if (L.bubble) { L.bubble.t = L.bubble.life; L.bubble = null; }
+  L.pose = null;
+}
+function startPose(f, step) {
+  const L = f.life;
+  L.pose = step.pose; L.t = step.secs; L.every = 0;
+  if (step.face != null) L.turnTo = step.face;
+  if (step.pose === 'think') L.bubble = puff(f, Math.random() < 0.5 ? '?' : '…', { onHead: true, h: 2.0, rise: 0, life: step.secs, scale: 0.7, hex: '#ffe9a8' });
+  if (step.pose === 'sleep') {
+    if (f.nameTag) f.nameTag.visible = false;
+    // Step up into the bay by the bunks, lie down on a bedroll (the rig's fall, slowed), z's drifting up.
+    const cell = cellToWorld(f.gx, f.gy), north = cellToWorld(f.gx, f.gy - 1);
+    const z = cell.z + (north.z - cell.z) * 0.6;
+    f.obj.position.set(cell.x, floorAt(cell.x, z), z);   // up on the bay's concrete pad
+    f.obj.rotation.y = Math.atan2(north.x - cell.x, north.z - cell.z) + Math.PI / 2;
+    L.bed = new THREE.Group();
+    const roll = new THREE.Mesh(new THREE.BoxGeometry(m(0.95), m(0.1), m(2.1)).translate(0, m(0.05), 0), mat('#a8623c'));
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(m(0.7), m(0.14), m(0.4)).translate(0, m(0.08), -m(0.8)), mat('#e0d8c4'));
+    roll.receiveShadow = pillow.receiveShadow = true;
+    L.bed.add(roll, pillow);
+    L.bed.position.copy(f.obj.position);
+    L.bed.rotation.y = f.obj.rotation.y;
+    L.bed.position.x -= Math.sin(f.obj.rotation.y) * m(0.9); L.bed.position.z -= Math.cos(f.obj.rotation.y) * m(0.9);   // they fall backwards
+    L.bed.position.y = floorAt(L.bed.position.x, L.bed.position.z) + m(0.01);
+    root.add(L.bed);
+    if (f.ch && f.ch.play('Death')) { L.lie = f.ch.oneShot?.action ?? null; if (L.lie) L.lie.timeScale = 0.6; }
+    else f.obj.rotation.x = -Math.PI / 2;
+  }
+}
+function live(f, dt) {
+  const L = f.life;
+  if (f.path.length) return;
+  // Turning to face something, gently.
+  if (L.turnTo != null) {
+    let d = ((L.turnTo - f.obj.rotation.y + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    const k = Math.min(Math.abs(d), dt * 3);
+    f.obj.rotation.y += Math.sign(d) * k;
+    if (Math.abs(d) < 0.02) L.turnTo = null;
+  }
+  if (L.t > 0) {
+    L.t -= dt;
+    L.every -= dt;
+    if (L.every <= 0) {
+      if (L.pose === 'tinker') { L.every = 1.2 + Math.random() * 0.8; if (!f.ch?.play('Use')) L.bob = 0.3; if (Math.random() < 0.6) puff(f, Math.random() < 0.5 ? '✦' : 'tink', { hex: '#ffcf6a', h: 1.0, dx: m(Math.random() - 0.5), life: 0.8, scale: 0.35 }); }
+      else if (L.pose === 'sleep') { L.every = 1.3; puff(f, 'z', { hex: '#bcd4ff', h: 1.0, dx: m(0.4), life: 2.2, rise: m(1.0), scale: 0.4 }); }
+      else if (L.pose === 'think') { L.every = 1.6 + Math.random(); L.turnTo = f.obj.rotation.y + (Math.random() - 0.5) * 1.2; }
+      else L.every = 99;
+    }
+    if (L.bob > 0) { L.bob -= dt; f.obj.position.y = cellHeight(f.gx, f.gy) + Math.max(0, Math.sin(L.bob * 20)) * m(0.15); }
+    return;
+  }
+  endPose(f);
+  if (!L.steps.length) {
+    const plan = nextIdle(Math.random, [f.gx, f.gy], { who: L.who, home: cur.prof.home, blocked: takenBy(f), post: L.post });
+    L.steps = plan.steps; L.to = plan.to; L.act = plan.act;
+  }
+  const step = L.steps.shift();
+  if (!step) return;
+  if (step.walk) { f.path = step.walk.map((c) => [...c]); f.stepT = 0; }
+  else startPose(f, step);
+}
+
 
 // --- taps ------------------------------------------------------------------------------------------------------
 // A tap on the board (cell { x, y } or null). Returns true when it was used.
@@ -486,17 +613,31 @@ export function tick(dt) {
       const [nx, ny] = f.path[0];
       const to = cellToWorld(nx, ny);
       const dx = to.x - f.obj.position.x, dz = to.z - f.obj.position.z;
-      const d = Math.hypot(dx, dz), step = dt / (STEP_TIME * (cur.autoAll ? 0.35 : 1));
-      if (d <= step) { f.obj.position.x = to.x; f.obj.position.z = to.z; f.path.shift(); }
+      const d = Math.hypot(dx, dz), step = dt / (f.life ? STROLL_TIME : STEP_TIME * (cur.autoAll ? 0.35 : 1));
+      if (d <= step) { f.obj.position.x = to.x; f.obj.position.z = to.z; f.path.shift(); f.gx = nx; f.gy = ny; }
       else { f.obj.position.x += dx / d * step; f.obj.position.z += dz / d * step; f.obj.rotation.y = Math.atan2(dx, dz); }
       moving = true;
     }
     if (f.lunge > 0) { f.lunge -= dt; }
     if (f.dead && !f.ch && f.fall !== undefined && f.fall < 1) { f.fall = Math.min(1, f.fall + dt * 3); f.obj.rotation.x = -f.fall * Math.PI / 2; }
     if (f.fade !== undefined) { f.fade += dt * 2.5; f.obj.visible = f.fade < 1; }
-    f.ch?.update(dt, { moving, speed: moving ? 1 : 0 });
-    if (moving || f.fade !== undefined) markShadows();
+    if (f.life && !cur.raid) live(f, dt);
+    // Up onto the stations' pads and down again (the square ahead once past halfway).
+    if (!f.dead && f.life?.pose !== 'sleep' && f.fall === undefined && !(f.life?.bob > 0)) {
+      const ahead = f.path?.length && Math.hypot(cellToWorld(...f.path[0]).x - f.obj.position.x, cellToWorld(...f.path[0]).z - f.obj.position.z) < TILE / 2;
+      const want = ahead ? cellHeight(...f.path[0]) : cellHeight(f.gx, f.gy);
+      f.obj.position.y += (want - f.obj.position.y) * Math.min(1, dt * 12);
+    }
+    f.ch?.update(dt, { moving, speed: moving ? (f.life ? 1.1 : 1) : 0 });
+    if (moving || f.fade !== undefined || f.life?.turnTo != null) markShadows();
   }
+  puffs = puffs.filter((p) => {
+    p.t += dt;
+    p.s.position.y += p.rise * dt;
+    p.s.material.opacity = Math.max(0, Math.min(1, 1 - (p.t / p.life) ** 3));
+    if (p.t >= p.life) { p.parent.remove(p.s); return false; }
+    return true;
+  });
   floaters = floaters.filter((fl) => {
     fl.t += dt;
     if (fl.rise) fl.s.position.y += fl.rise * dt;
@@ -515,4 +656,5 @@ if (typeof window !== 'undefined') {
   window.__homeRaid = () => cur?.raid ?? null;
   window.__homeState = () => ({ shown: !!cur, tool: ui.tool, mode: ui.mode });
   window.__homeTap = (x, y) => tap({ x, y });
+  window.__homeLife = () => [...figures.values()].filter((f) => f.life).map((f) => ({ id: f.id, at: [f.gx, f.gy], who: f.life.who, act: f.life.act, pose: f.life.pose }));
 }
