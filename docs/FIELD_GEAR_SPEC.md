@@ -73,9 +73,14 @@ Concern: a **Legendary +2** card too early would trivialise a hunt. So cards don
 ## 5. Equipping
 - **One piece per character** (decided). A character has `gear: stackKey | null`. Exceptions for specialised synergies are a later
   hook (`carry: n` on a character card), not v1.
-- Equipping **checks the item out of the Armory**; it returns on a win (broken ones Broken). A loss, a called-off
-  hunt or an abandoned game: **Proposed:** the loadout item still comes home (you lose the pile, not what you owned).
-  A character who dies with an item loses it to the Graveyard; revival returns it. **Open (build session proposes):** dying with gear.
+- Equipping **checks the item out of the Armory**; it always comes home, even after a loss (you lose the pile, never what you
+  owned). **Decided (2026-12-09), what state it comes home in:**
+  - **Team wiped: every loadout item comes home Broken.**
+  - **A player killed in a hunt: their item has a 50% chance of coming home Broken** (rolled at settlement from the game's seed;
+    revived or buried makes no difference).
+  - Otherwise it comes home as it left (a piece that broke in play comes home Broken, as in §2).
+  - A called-off hunt or an abandoned game: the loadout comes home as it left (Proposed; the pile is lost).
+  Broken items are repaired at the Mechanic Shop for Scrap, or used as Fuse fodder.
 - A hunt's team starts with that item in hand, **in addition to** what Scouting offers (so expect difficulty creep:
   that's progression; stars are rated without Home Base).
 - **At home:** a Watch character stands guard armed with theirs. A **Resting or working** character, at the start of an
@@ -96,8 +101,8 @@ Concern: a **Legendary +2** card too early would trivialise a hunt. So cards don
   maths, stack caps, Incursion grab rules, replays of equipped hunts.
 
 ## 7. Still open
-1. The list of curses and Cursed odds (Proposed: a quirk while carried + free +1).
+1. The list of Cursed odds (the curse itself is decided: a free +1 and a quirk while carried; start at about 8%).
 2. The exact numbers: Salvage values, Fuse Scrap costs, capacities, picks, clearance grades. Calibrate with the playtest harness:
-   target is that a legendary at +2 isn't reachable in the first 10 games.
-3. Dying with gear (above), and a loss or called-off hunt returning the loadout (Proposed yes).
-4. Whether Unidentified status also applies to cards found at +1/+2 on the field (Proposed yes: same clearance rule).
+   the target is that a Legendary +2 isn't reachable in the first 10 games.
+3. A called-off or abandoned hunt returning the loadout as it left (Proposed; confirm).
+4. **Decided:** cards found at +1/+2 in the field are Unidentified under the same clearance rule.
