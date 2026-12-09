@@ -95,11 +95,11 @@ const when = (iso) => {
 };
 
 // --- modes ------------------------------------------------------------------------
-// In a game, one finger orbits the camera (nothing to paint there); the
+// In a game, one finger moves the camera (nothing to paint there); the
 // editor gets back whatever it had.
 let editorOrbit = false;
 function setMode(mode) {
-  const orbits = (x) => x === 'game' || x === 'home';   // one finger orbits on the board (nothing to paint there)
+  const orbits = (x) => x === 'game' || x === 'home';   // one finger moves the camera on the board (nothing to paint there)
   if (orbits(mode) && !orbits(ui.mode)) { editorOrbit = ui.orbitMode; setOrbitMode(true); }
   if (mode === 'editor' && ui.mode !== 'editor') setOrbitMode(editorOrbit);
   ui.mode = mode;

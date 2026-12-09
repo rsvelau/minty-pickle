@@ -8,16 +8,19 @@ import { controls, renderer } from '../render/scene.js';
 // Camera bindings
 // ---------------------------------------------------------------------------
 
+// Designer, 2026-12-09: in every mode, two fingers turn the camera round a point (and pinch zooms); one finger moves it
+// (pans across the board) wherever one finger isn't painting (the game, the Home Base, the editor in Orbit mode or with
+// Space held). The mouse matches: left-drag pans there, right-drag turns, middle-drag pans, the wheel zooms.
 export function applyControlBindings() {
-  const orbitLeft = ui.orbitMode || ui.spaceHeld;
+  const freeHand = ui.orbitMode || ui.spaceHeld;
   controls.mouseButtons = {
-    LEFT: orbitLeft ? THREE.MOUSE.ROTATE : null,
+    LEFT: freeHand ? THREE.MOUSE.PAN : null,
     MIDDLE: THREE.MOUSE.PAN,
     RIGHT: THREE.MOUSE.ROTATE,
   };
   controls.touches = {
-    ONE: orbitLeft ? THREE.TOUCH.ROTATE : null,
-    TWO: THREE.TOUCH.DOLLY_PAN, // pinch zooms toward the fingers, drag pans
+    ONE: freeHand ? THREE.TOUCH.PAN : null,
+    TWO: THREE.TOUCH.DOLLY_ROTATE, // pinch zooms, two-finger drag turns the camera round the point between them
   };
-  if (renderer) renderer.domElement.style.cursor = orbitLeft ? 'grab' : 'crosshair';
+  if (renderer) renderer.domElement.style.cursor = freeHand ? 'grab' : 'crosshair';
 }

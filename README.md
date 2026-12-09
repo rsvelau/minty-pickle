@@ -1036,7 +1036,7 @@ markers** in View hides them. Marker art lives in `src/render/markers.js`; the l
   opens it. **Stop here & end turn** gives up the moves left (it asks first).
 - **Minimize the dice tray** with its **–** button for a clear view of the board: it tucks into a small
   **🎲 Dice** pill (tap to bring it back). A new roll opens it again, so you always see what you rolled.
-- **Starting a game** turns on **Orbit mode** (one finger turns the camera; the editor keeps its own setting)
+- **Starting a game** turns on **Orbit mode** (one finger moves the camera, two fingers turn it; the editor keeps its own setting)
   and frames the board from behind the players, slanted, looking a few cells ahead of them: out of the van,
   or the way they last moved (`frameAhead` in `src/app/pointer.js`).
 - **When the moves run out** the turn waits for **End turn** while there's anything left to use (dice, white
@@ -1297,13 +1297,13 @@ button is always reachable. Elevation presets stay in the side panel (they're sa
 | Markers | `P` (pick a marker, click/drag on walkable cells) |
 | Movement check | `M` (click start, hover/click destination, `Esc` clears) |
 | Walls & doors | `W` wall · `D` unlocked door · `K` locked door · `O` one-way door · `G` window · `X` erase |
-| Orbit camera | Right-drag, or hold `Space` and left-drag, or **Orbit mode** |
+| Orbit camera | Right-drag, or two-finger drag on touch (every mode) |
 | Zoom | Mouse wheel or pinch; zooms toward the pointer, so you can zoom into any corner of the board |
-| Pan | Middle-drag, Shift + right-drag (trackpads), arrow keys, or two-finger drag on touch |
+| Pan | Middle-drag, Shift + right-drag (trackpads), hold `Space` and left-drag, arrow keys; in **Orbit mode** (the game, Home Base) left-drag or one finger |
 | Focus a cell | `F` flies in close to the cell or edge under the pointer |
 | Camera presets | `A` angled · `T` top-down |
 | Undo / redo | `Ctrl/Cmd+Z` / `Ctrl/Cmd+Shift+Z` (or `Ctrl+Y`) |
-| Touch | One finger paints, two fingers orbit/zoom |
+| Touch | One finger paints (moves the camera in Orbit mode, the game and Home Base); two fingers turn the camera round the point between them, pinch zooms |
 
 **Board size** sets columns and rows. Cells are kept from the top-left (A1) corner; shrinking removes cells past
 the new edge, and undo restores them.
