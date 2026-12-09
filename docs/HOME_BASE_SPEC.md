@@ -41,18 +41,24 @@ The base is **huge**: a **rusted-out old factory**, its stations joined by **ele
 - **Combat consequences (the Incursion plays here):** one-wide catwalks are chokepoints (one body wide, so no
   flanking and no passing a teammate), plots are small clusters of cover, and a factory has lots of doors and
   shutters. The build session should use the existing door and light rules.
-- **Open: "elevated".** The board's elevation (`src/terrain.js`, `state.elevationAt`) is a visual and export
-  preset, **not a rule**. Recommend v1 treat the catwalks as ordinary one-cell corridors with open rails
-  (sight and ranged attacks pass over the sides to the factory floor beneath), drawn raised, with no vertical movement
-  or falling. Do you want gameplay height later (falling off, shooting down)?
-- **Expansion (Obols):** **Open:** what an expansion adds now that the base starts large. Recommend added plots (a new
-  row of 4 x 4 plots and catwalks) that hold extra Guard Post wings, a watchtower, and Armory annexes. The stations
-  themselves are fixed at 12.
-- **Read "two cells" (confirm):** I read each plot as 4 x 4 board cells with two of its four 2 x 2 quarters walkable and
-  two blocked, so 8 walkable and 8 blocked cells. If you meant something smaller, say so.
+- **Catwalks (decided 2026-12-09):** ordinary one-cell corridors drawn raised, with open rails (ranged attacks and sight
+  pass over the sides); **no gameplay height for v1**. "We'll see how it plays" before falling or shooting down.
+- **Plot reading (confirmed 2026-12-09):** each plot is 4 x 4 cells, two 2 x 2 quarters walkable and cluttered, two blocked.
+- **Dormitory (decided 2026-12-09): twice the size of the other stations, 4 x 2 quarters (8 x 4 cells, two plots side by
+  side)**, since 40 people end up living there; same rule (half walkable, half blocked bunks). It makes **13 plot-slots
+  for the 12 stations**: **Open** (§10).
+- **Condition and fortification (decided 2026-12-09; replaces "expansion adds plots"):** at the start the base is a **big,
+  vacant, dilapidated factory** and the unupgraded stations are **rusted and derelict too**. Every upgrade makes its
+  station **cleaner and better organised** and **fortifies the base, especially the outside perimeter** (boarded
+  breaches, then barricades, then walls and gates, then defences). Each station has a look for every level (level 0
+  derelict through max), built in the editor from one prop set per level.
+  **Proposed rules:** total station levels give a **Fortification** score that (a) cuts Heat (§7), (b) closes
+  perimeter entrances one by one, so raiders have fewer ways in, and (c) gives barricades hit points the raiders must
+  break. Derelict clutter is cover and slows movement; cleaner levels have less. The Incursion map is assembled from the
+  current levels, so a level-0 base and a level-4 base are different fights.
 
 ## 3. Stations
-All 12 plots exist from the start. A station is **unbuilt, level 1 … max**. Level sets its **slots** (1 to 4, "two steps
+All the plots exist from the start, derelict. A station is **level 0 (derelict, doesn't work) up to max**; the Dormitory and the Armory start at level 1 (a roster of 10 has to live somewhere). Level sets its **slots** (1 to 4, "two steps
 in between") and its tier of benefit. Upgrades cost Obols and some need a **minimum grade**: the best grade among the
 staffed characters in the station's stat must be at least the stated one before it can be upgraded.
 
@@ -214,8 +220,8 @@ function `advanceDay(home, roster, rng)` called once per settled game.
 8. Docs: README, `docs/CAMPAIGN.md`, `docs/TOC.md` updates (remove the roster-rank gate), balance table.
 
 ## 10. Still open (need the designer)
-1. What an expansion adds to the huge factory (§2), and whether catwalks ever get real height rules.
-2. Confirm the plot reading: 4 x 4 cells, two 2 x 2 quarters walkable and two blocked (§2).
+1. Plot count: the double-size Dormitory makes 13 slots for 12 stations (§2). Recommend a 3 x 5 grid with two spare derelict plots (future annexes).
+2. Fortification rules (§2): is the proposed Fortification score (Heat, entrances, barricades) right, or only cosmetic at first? Do level 0 stations work at all?
 3. Loss penalties' caps and amounts for the Incursion (§7), and the raider list (the monsters that qualify).
 4. **Obol pricing (decided 2026-12-09): the build session calibrates it.** Target: a player should need **10 to 15
    games** to afford the **higher-end** things (the top Dormitory, Mechanic Shop and Training Yard levels, the SS
