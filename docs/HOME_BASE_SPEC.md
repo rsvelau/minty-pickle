@@ -182,7 +182,7 @@ Sell spare gear for Obols (price by card rarity and quality). Open: Obols per ra
   "Kill: wear its health down to 0"; `cards/monsters.js`). They arrive in groups ("multiple enemies"). They go for the
   Armory, grab an item and run for the exit; killing the carrier recovers it (the survivor-escort logic and
   `redMonarch.js` stolen Obols are precedents). Build: tag the eligible monsters (`raider: true`, a short list to
-  start), pick the group by Heat and the defenders' Power, and let the harness prove each group is beatable. Their special
+  start), pick the group by the last monster's stars and the defenders' Power, and let the harness prove each group is beatable. Their special
   rules that need markers, evidence or objectives are not used.
 - **Unconsciousness (decided):** a defender at Death's Door **falls unconscious** instead of dying. They wake after the
   Incursion (Proposed: carrying their injuries as in any fight). **If the whole base is unconscious** (everyone
