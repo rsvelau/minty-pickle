@@ -158,16 +158,15 @@ test('Alchemy: the recipes at the TOC\'s grade; Numb after; the Equipment recipe
   assert.equal(pl.inventory.obolcraft.length, 0, 'three Obols at A');
 });
 
-test('the account: roster rank, seats (kept when the rank drops), the TOC plays but never Demoralized', () => {
+test('the account: seats from the Mechanic Shop (kept), the TOC plays but never Demoralized', () => {
   const p = newProfile('T');
   assert.equal(rosterRank(p.roster), 'D');
   assert.equal(tocSeats(p), 0);
   for (const c of p.roster.characters) c.stats = all('B');
-  assert.equal(rosterRank(p.roster), 'B');
-  assert.equal(tocSeats(p), 2);
-  p.tocSeats = 2;
+  assert.equal(tocSeats(p), 0, 'no roster-rank gate any more (docs/HOME_BASE_SPEC.md §3.1)');
+  p.home.tocSeats = 2;
   for (const c of p.roster.characters) c.stats = all('D');
-  assert.equal(tocSeats(p), 2, 'no reversal');
+  assert.equal(tocSeats(p), 2, 'bought seats are kept');
   // Seated: no rest (no healing), and not Demoralized by an abandoned game.
   findInRoster(p.roster, 'susan').injuries = { P: 1, M: 0, S: 0 };
   findInRoster(p.roster, 'monica').injuries = { P: 1, M: 0, S: 0 };
@@ -176,7 +175,7 @@ test('the account: roster rank, seats (kept when the rank drops), the TOC plays 
   assert.equal(findInRoster(p.roster, 'mikey').demoralized, 3);
   assert.equal(findInRoster(p.roster, 'susan').demoralized, undefined);
   assert.deepEqual(findInRoster(p.roster, 'susan').injuries, { P: 1, M: 0, S: 0 }, 'seated: no healing');
-  assert.equal(findInRoster(p.roster, 'monica').injuries, undefined, 'sat out: healed');
+  assert.deepEqual(findInRoster(p.roster, 'monica').injuries, { P: 1, M: 0, S: 0 }, 'resting: a level-1 Dormitory heals every 2 games');
   // A finished game: the same.
   findInRoster(p.roster, 'monica').injuries = { P: 1, M: 0, S: 0 };
   const state = { gameId: 'g2', won: false, players: [], toc: { members: ['monica'] } };

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newRoster, settleGame, revive, layToRest, revivalCost, available, unavailableWhy, rewardSurvivor, findInRoster,
-  REVIVE_COST, DEMORALIZED_GAMES, ROSTER_MAX, addToRoster } from '../src/game/roster.js';
+  REVIVE_COST, DEMORALIZED_GAMES, rosterCap, addToRoster } from '../src/game/roster.js';
 import { newProfile, readProfile, beginGame, abandonGame, finishGame, takeSurvivor, decideFallen, STAR_BONUS } from '../src/game/profile.js';
 import { generateSurvivor, TEMPLATES } from '../src/game/cards/survivors.js';
 import { powerLevel } from '../src/game/cards/characters.js';
@@ -148,12 +148,13 @@ test('profiles: starting another game abandons the one under way; a full roster 
   assert.equal(findInRoster(p.roster, 'mikey').demoralized, 3);
   assert.equal(p.tally.abandoned, 1);
   assert.equal(abandonGame(p).characters.length, 2);
-  while (p.roster.characters.length < ROSTER_MAX) addToRoster(p.roster, generateSurvivor(p.roster.characters.length * 31, 1));
+  assert.equal(rosterCap(p.roster), 10, 'a level-1 Dormitory (docs/HOME_BASE_SPEC.md §4)');
+  while (p.roster.characters.length < rosterCap(p.roster)) addToRoster(p.roster, generateSurvivor(p.roster.characters.length * 31, 1));
   beginGame(p, { id: 'g3', characters: ['monica'] });
   finishGame(p, endState('g3', true, [{ character: 'monica' }]), { stars: 1, seed: 9 });
   assert.equal(takeSurvivor(p).ok, false);                                // full
   assert.equal(takeSurvivor(p, { retireId: 'susan' }).ok, true);
-  assert.equal(p.roster.characters.length, ROSTER_MAX);
+  assert.equal(p.roster.characters.length, rosterCap(p.roster));
   assert.equal(findInRoster(p.roster, 'susan'), null);
 });
 

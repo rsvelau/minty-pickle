@@ -37,7 +37,7 @@ import { travelOptions, afterTravel, isTravelEnd, hide, comeOut, board_ as board
 import { refreshThreat, onPlayerEnters, setupVictims } from './monsterTurn.js';
 import { setupMystery, evidenceObol, revealEvidence, attackObol, nameMonster, revealMonster } from './mystery.js';
 import { syncRescues, passSurvivor, stashSurvivor, towSlow, cantInvestigate, startTurnRescues, endTurnRescues } from './rescue.js';
-import { setupDecks, dealPlayDeck, dealEventDeck, drawEquipment, drawCard, eventCard, isMindset } from './decks.js';
+import { setupDecks, dealPlayDeck, dealEventDeck, drawEquipment, drawCard, eventCard, isMindset, noteFound } from './decks.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { setupToc, offerCount, dealQualities } from './toc.js';
@@ -231,6 +231,32 @@ const d6 = (state) => 1 + randInt(state, 6);
 // --- directions --------------------------------------------------------------------
 export const DIRS = [[0, -1, 'north', 1], [1, 0, 'east', 2], [0, 1, 'south', 4], [-1, 0, 'west', 8]];
 
+// --- Home Base (docs/HOME_BASE_SPEC.md, docs/FIELD_GEAR_SPEC.md) ---------------------------------------------------
+// setup.home (absent: every rule as without a home): { gear: [{ character, id, quality, key, curse? }] }, the loadout:
+// one Armory piece per hunter (a TOC member's stays home). state.home = { found: [{ id, quality }], loadout: [keys] }.
+// A Cursed piece gives its holder a quirk while they carry it (its id: `curse`), for this game only.
+function setupHome(state, home) {
+  if (!home || typeof home !== 'object') return;
+  state.home = { found: [], loadout: [] };
+  for (const g of loadoutOf(state, home)) {
+    const ch = state.characters[g.character];
+    if (g.curse && ch && !(ch.quirks ?? []).some((q) => q.id === g.curse)) ch.quirks = [...(ch.quirks ?? []), { id: g.curse, from: 'curse' }];
+  }
+}
+const loadoutOf = (state, home) => (Array.isArray(home?.gear) ? home.gear : [])
+  .filter((g) => g && EQUIPMENT_BY_ID[g.id] && state.players.some((p) => p.character && p.character === g.character))
+  .filter((g, k, all) => all.findIndex((x) => x.character === g.character) === k);   // one piece each
+function giveLoadout(state, home) {
+  if (!state.home) return;
+  for (const g of loadoutOf(state, home)) {
+    const pl = state.players.find((p) => p.character === g.character);
+    const q = Math.max(0, Math.min(2, g.quality | 0));
+    const card = EQUIPMENT_BY_ID[g.id];
+    pl.inventory.equipment.push({ id: g.id, label: `${card.name}${q ? ` +${q}` : ''}`, from: 'Armory', loadout: String(g.key ?? g.id), ...(q ? { quality: q } : {}) });
+    state.home.loadout.push(String(g.key ?? g.id));
+  }
+}
+
 // --- new game ---------------------------------------------------------------------
 // setup: { config, startMode: 'standard' | 'midnight', seed, followStreets }
 // Injuries a player starts with (carried from their last game): tiers 0 to Death's Door.
@@ -293,10 +319,12 @@ export function newGame(board, setup = {}) {
   // The replay record (game/replay.js): the setup as given (its seed and characters pinned) and, appended by
   // applyAction, every action asked for. Never sent to players (publicState): the seed would give the game away.
   state.replay = { rulesVersion: RULES_VERSION, setup: { ...JSON.parse(JSON.stringify(setup)), seed, characterData: JSON.parse(JSON.stringify(state.characters)) }, actions: [] };
+  setupHome(state, setup.home);   // Home Base (docs/HOME_BASE_SPEC.md): the found-card record, curses carried
   setupQuirks(state, log);   // quirks (quirkRules.js): who has which, and the injuries some start with
   if (state.startMode === 'midnight') { state.round = config.turnsToMidnight + 1; state.midnightDone = true; state.midnightRound = state.round; }
   setupTocSkills(state);   // the TOC's Ping (recharging from the start), Sanctify and Pillar uses
   setupDecks(state, randInt);
+  giveLoadout(state, setup.home);   // the Armory's gear, in the hunters' hands from the start
   const events = [{ type: 'start' }];
   if (start >= 0) {
     if (config.monster === 'mystery') {
@@ -389,7 +417,7 @@ function scout(state, action, events) {
   sc.offer.splice(k, 1);
   const q = sc.quality?.splice(k, 1)[0] ?? 0;
   const name = `${card?.name ?? id}${q ? ` +${q}` : ''}`;
-  pl.inventory.equipment.push({ id, label: name, from: 'Scouting', ...(q ? { quality: q } : {}) });
+  pl.inventory.equipment.push(noteFound(state, { id, label: name, from: 'Scouting', ...(q ? { quality: q } : {}) }));
   sc.took[pl.seat] = id;
   if (q) (sc.tookQuality ??= {})[pl.seat] = q;
   log(state, `${pl.name} takes the ${name}.`);

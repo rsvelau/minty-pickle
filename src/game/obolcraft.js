@@ -9,7 +9,7 @@
 // `pay` must fill the recipe exactly; autoPay() suggests a payment that keeps
 // your rarer colours.
 import { INJURY_TRACKS } from './cards/injuries.js';
-import { drawEquipment } from './decks.js';
+import { drawEquipment, renoteFound } from './decks.js';
 import { gainQuirk, playerHas } from './cards/quirks.js';
 import { hoarderAllows } from './quirkRules.js';
 import { tocGrade } from './toc.js';
@@ -109,6 +109,8 @@ export function blocked(state, pl, recipe) {
   if (recipe.heal && !(pl.injuries?.[recipe.heal] > 0)) return `No ${INJURY_TRACKS[recipe.heal].label} injury to heal`;
   if (recipe.resurrect && !state.players.some((p) => p.dead)) return 'No one has died';
   if (recipe.draw && !state.decks?.equipment?.length) return 'The Equipment deck is empty';
+  // Home Base: the Apothecary decides which recipes exist in this hunt (config.recipes; absent: all of them).
+  if (Array.isArray(state.config?.recipes) && !state.config.recipes.includes(recipe.id)) return 'Not unlocked at the Apothecary';
   if (!payFor(pl, recipe, state)) return playerHas(pl, 'hoarder') && autoPay(recipeFor(pl, recipe, state), pl.inventory.obolcraft) ? 'Hoarder: it would spend the last of a colour' : 'Not enough Obols';
   return null;
 }
@@ -140,7 +142,7 @@ export function craft(state, pl, action, ctx, events) {
     const card = drawEquipment(state, pl, 'Alchemy');
     // The TOC's Alchemy at A and up: the card drawn is +1 or +2 (as Engineering's quality).
     const item = pl.inventory.equipment.at(-1);
-    if (recipe.quality && item?.id === card.id) { item.quality = recipe.quality; item.label = `${card.name} +${recipe.quality}`; }
+    if (recipe.quality && item?.id === card.id) { item.quality = recipe.quality; item.label = `${card.name} +${recipe.quality}`; renoteFound(state, item); }
     msg = `${pl.name} draws an Equipment card: ${card.name}${recipe.quality ? ` +${recipe.quality}` : ''}`;
     events.push({ type: 'card', deck: 'equipment', id: card.id, seat: pl.seat, cell: pl.pos });
   } else if (recipe.resurrect) {

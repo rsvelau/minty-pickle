@@ -18,7 +18,7 @@
 import { GRADES, STATS, powerLevel } from './cards/characters.js';
 import { DEATHS_DOOR } from './cards/injuries.js';
 
-export const TOC_MAX = 3;
+export const TOC_MAX = 4;   // (designer, 2026-12-08: the Mechanic Shop fits up to 4 seats; docs/HOME_BASE_SPEC.md §3.1)
 const at = (g) => GRADES.indexOf(g ?? 'E');
 const B = at('B');
 // A TOC grade that counts (B and up), else null.
@@ -111,10 +111,9 @@ export function rosterRank(roster) {
   const avg = top.reduce((s, p) => s + at(p.rating), 0) / top.length;
   return GRADES[Math.max(0, Math.min(GRADES.length - 1, Math.round(avg)))];
 }
-// Seats. They will be bought at Home Base's Mechanic Shop (not designed yet). Until then (a stand-in): seats come
-// with the roster rank, C 1, B 2, A and up 3, and are kept if the rank drops (profile.tocSeats only grows).
-export const TEMP_SEATS_BY_RANK = { E: 0, D: 0, C: 1, B: 2, A: 3, S: 3, SS: 3 };
+// Seats (docs/HOME_BASE_SPEC.md §3.1; designer, 2026-12-08): bought at Home Base's Mechanic Shop for Obols
+// (home/base.js buySeat), as many as its staffing allows, and kept for good (TOC.md decision 10). The old roster-rank
+// gate is gone. A profile without a home (older tools) keeps whatever profile.tocSeats says.
 export function tocSeats(profile) {
-  const now = TEMP_SEATS_BY_RANK[rosterRank(profile?.roster)] ?? 0;
-  return Math.min(TOC_MAX, Math.max(now, profile?.tocSeats | 0));
+  return Math.max(0, Math.min(TOC_MAX, profile?.home ? profile.home.tocSeats | 0 : profile?.tocSeats | 0));
 }

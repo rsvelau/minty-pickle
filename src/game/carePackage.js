@@ -16,7 +16,7 @@
 import { weaknessesOf } from './rakshasa.js';
 import { shamblerNight } from './shambler.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
-import { drawCard } from './decks.js';
+import { drawCard, noteFound } from './decks.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { offerCount, dealQualities } from './toc.js';
 import { arcaneSpec, crateSpots } from './tocSkills.js';
@@ -118,7 +118,7 @@ export function takeFromCrate(state, pl, k, ctx, events) {
   const q = crate.quality?.splice(k, 1)[0] ?? 0;
   const card = EQUIPMENT_BY_ID[id];
   const name = `${card?.name ?? id}${q ? ` +${q}` : ''}`;
-  pl.inventory.equipment.push({ id, label: name, from: 'Care Package', ...(q ? { quality: q } : {}) });
+  pl.inventory.equipment.push(noteFound(state, { id, label: name, from: 'Care Package', ...(q ? { quality: q } : {}) }));
   ctx.log(state, `${pl.name} takes the ${name} from the Care Package${crate.items.length ? ` (${crate.items.length} left)` : ': it is empty'}.`);
   events.push({ type: 'crateTake', seat: pl.seat, cell: crate.cell, item: id, left: crate.items.length });
   if (!crate.items.length) state.crates = state.crates.filter((c) => c !== crate);

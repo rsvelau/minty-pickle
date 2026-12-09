@@ -43,6 +43,7 @@ const A = (kind, name, roll, text, tags = {}) => ({ kind, name, roll, text, ...t
 export const MONSTER_CARDS = [
   {
     id: 'werewolf', name: 'Werewolf', hp: 20, toughness: 4, badge: 3, stars: 4,
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     traits: ['Corporeal', 'Beast'],
     note: 'Half speed indoors. Leaps through windows.',
     halfIndoors: true, leapsWindows: true,   // (designer, 2026-12-06: all three werewolves; monsterTurn.js)
@@ -62,6 +63,7 @@ export const MONSTER_CARDS = [
   // Odd Tracks (its lopsided gait) in place of the Mangled Window, so the two are told apart.
   {
     id: 'malformed-werewolf', name: 'Malformed Werewolf', hp: 12, toughness: 2, badge: 1, stars: 1,
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     traits: ['Corporeal', 'Beast'],
     note: 'Half speed indoors. Leaps through windows.',
@@ -174,6 +176,7 @@ export const MONSTER_CARDS = [
   },
   {
     id: 'skinwalker', name: 'Skinwalker', hp: 20, toughness: 4, badge: 2, stars: 3,
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     fourPlayers: { dice: 1 },   // with 4 investigators: one more action die
     traits: ['Corporeal', 'Intelligent', 'Cursed'],
     note: 'Avoids traps. When the first player reaches the Lair, stun Skinwalker and reduce its toughness to 0 for ⌛.',
@@ -189,6 +192,7 @@ export const MONSTER_CARDS = [
   },
   {
     id: 'wendigo', name: 'Wendigo', hp: 20, toughness: 1, badge: 2, stars: 4,
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     traits: ['Corporeal', 'Intelligent', 'Regenerative'],
     note: 'Avoids traps. Consume heals equal to damage. Lure causes players to move towards Wendigo.',
     objective: 'Kill: wear its health down to 0.',
@@ -219,6 +223,7 @@ export const MONSTER_CARDS = [
   },
   {
     id: 'ushi-oni', name: 'Ushi-Oni', hp: 30, toughness: 5, badge: 1, stars: 3,
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     traits: ['Corporeal', 'Demon'],
     note: 'End of turn: Move (10) toward Lair. Ignores walls; can’t cross salt. Seized players are at Death’s Door. Carried to Lair = killed.',
     objective: 'Kill: wear its health down to 0.',
@@ -233,6 +238,7 @@ export const MONSTER_CARDS = [
   },
   {
     id: 'redcap', name: 'Redcap', hp: 9, toughness: 10, badge: 1, stars: 3,
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     pierceSpares: true,   // a Piercing blow can't kill it: it clings on at 1 (equipmentPlay.js)
     traits: ['Corporeal', 'Fae'],
     note: 'Piercing attacks can damage Redcap, but can’t land the killing blow.',
@@ -251,6 +257,7 @@ export const MONSTER_CARDS = [
   // Also the Red Monarch's court (redMonarch.js): summoned Goblins flee when their Monarch falls.
   {
     id: 'goblin', name: 'Goblin', hp: 7, toughness: 3, badge: 1, stars: 1,   // all-D teams: 76% over 70 games (8 health: 71%; toughness 4: 53%, 2: 98%)
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     pierceSpares: true,
     traits: ['Corporeal', 'Fae'],

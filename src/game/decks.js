@@ -170,8 +170,22 @@ export function drawEquipment(state, pl, from) {
   const id = drawCard(state, 'equipment');
   if (!id) return null;
   const card = EQUIPMENT_BY_ID[id];
-  pl.inventory.equipment.push({ id, label: card.name, from });
+  pl.inventory.equipment.push(noteFound(state, { id, label: card.name, from }));
   return card;
+}
+
+// Home Base (docs/FIELD_GEAR_SPEC.md §2): with a home (state.home, setup.home), every Equipment card the team gains in
+// the hunt is noted (state.home.found), broken or spent later or not: after a win the pile is dealt from it. The loadout
+// (brought from the Armory) isn't. Returns the item. No home: nothing noted (balance runs unchanged).
+export function noteFound(state, item) {
+  if (!state?.home || item.loadout) return item;
+  item.found = state.home.found.length;
+  state.home.found.push({ id: item.id, quality: item.quality | 0 });
+  return item;
+}
+// The item's quality changed after it was noted (the Equipment recipe at the TOC's Alchemy).
+export function renoteFound(state, item) {
+  if (state?.home && item?.found !== undefined && state.home.found[item.found]) state.home.found[item.found].quality = item.quality | 0;
 }
 
 export const eventCard = (id) => EVENT_BY_ID[id] ?? (MINDSET_BY_ID[id] ? { ...MINDSET_BY_ID[id], category: 'mindset' } : null);

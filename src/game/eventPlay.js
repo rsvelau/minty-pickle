@@ -24,6 +24,7 @@
 import { EVENT_BY_ID, EVENT_CARDS } from './cards/events.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
+import { noteFound } from './decks.js';
 import { applyDamage, alive, killPlayer } from './combat.js';
 import { triggerWeakness, strikeMonster } from './equipmentPlay.js';
 import { exhaust } from './monsterTurn.js';
@@ -570,7 +571,7 @@ function drawUntil(state, pl, fits, ctx, from) {
   const [cid] = deck.splice(k, 1);
   for (let i = deck.length - 1; i > 0; i--) { const j = ctx.randInt(state, i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
   const card = EQUIPMENT_BY_ID[cid];
-  pl.inventory.equipment.push({ id: cid, label: card.name, from });
+  pl.inventory.equipment.push(noteFound(state, { id: cid, label: card.name, from }));
   return card;
 }
 

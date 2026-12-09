@@ -120,7 +120,7 @@ function play(monster, players, seed) {
   const { grid } = gridFromMap(seeds ? mapWithLayout(MAP, seeds[seed % seeds.length]) : MAP);
   const board = createBoard(grid);
   // Follow streets off: the bot's walking distances don't know the road's lanes.
-  const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster, ...(process.env.PACK ? { pack: Number(process.env.PACK) } : {}), ...(process.env.PACK_OFF ? { packDisabled: process.env.PACK_OFF.split(',') } : {}), stats: process.env.STATS !== '0', luck: process.env.LUCK !== '0', ...(process.env.PLAY_DECK !== undefined ? { playDeck: Number(process.env.PLAY_DECK) } : {}), ...(process.env.EVENT_DECK !== undefined ? { eventDeck: Number(process.env.EVENT_DECK) } : {}) }, characters: process.env.SURVIVORS ? survivorTeam(seed) : SEATED, tocGrades: TOC_GRADES });
+  const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster, ...(process.env.PACK ? { pack: Number(process.env.PACK) } : {}), ...(process.env.PACK_OFF ? { packDisabled: process.env.PACK_OFF.split(',') } : {}), stats: process.env.STATS !== '0', luck: process.env.LUCK !== '0', ...(process.env.PLAY_DECK !== undefined ? { playDeck: Number(process.env.PLAY_DECK) } : {}), ...(process.env.EVENT_DECK !== undefined ? { eventDeck: Number(process.env.EVENT_DECK) } : {}) }, characters: process.env.SURVIVORS ? survivorTeam(seed) : SEATED, tocGrades: TOC_GRADES, ...(process.env.HOME_BASE === '1' ? { home: {} } : {}) });
   if (process.env.SIGHT === '0') state.markerSight = false;   // every marker known (as before hidden markers)
   const bot = makeBot(board, { expert: EXPERT, trace: TRACE });
   state.fullLog = [];
@@ -183,6 +183,10 @@ function play(monster, players, seed) {
     skillDmg, skillUses,
     result: won || escaped ? 'win' : state.phase === 'over' ? 'loss' : 'undecided',
     rounds: state.round, dead: state.players.filter((p) => p.dead).length,
+    // HOME_BASE=1 (docs/HOME_BASE_SPEC.md §10.4, FIELD_GEAR_SPEC.md §2): the purse a win brings home before the stars'
+    // bonus (the Obols still held) and the Equipment cards the team collected (the pile).
+    carried: state.players.reduce((n, p) => n + (p.inventory?.obolcraft?.length ?? 0), 0),
+    found: state.home?.found?.length ?? 0,
     identified: !!state.mystery?.revealed || !!knownMonster(state),
     objective: !!state.objectiveDone,
     lostInNight: !!state.lostInNight,
@@ -208,6 +212,11 @@ for (const id of ids) {
       dead: (games.reduce((s, x) => s + x.dead, 0) / games.length).toFixed(1),
       objective: tally((x) => x.objective),
       night: tally((x) => x.lostInNight),
+      ...(process.env.HOME_BASE === '1' ? (() => {
+        const w = games.filter((x) => x.result === 'win');
+        const avg = (xs, f) => (xs.length ? (xs.reduce((s, x) => s + f(x), 0) / xs.length).toFixed(1) : '-');
+        return { home: `carried on a win ${avg(w, (x) => x.carried)} · pile on a win ${avg(w, (x) => x.found)} · pile overall ${avg(games, (x) => x.found)}` };
+      })() : {}),
     });
     for (const x of games) for (const [k, v] of Object.entries(x.skillDmg)) skillTotals[k] = (skillTotals[k] ?? 0) + v;
     for (const x of games) for (const [k, v] of Object.entries(x.skillUses)) useTotals[k] = (useTotals[k] ?? 0) + v;
@@ -216,7 +225,7 @@ for (const id of ids) {
 }
 console.log(`| Monster | Team | Win | Loss | Lost in the night | Undecided | Avg rounds | Avg dead | Objective done |`);
 console.log(`|---|---|---|---|---|---|---|---|---|`);
-for (const r of rows) console.log(`| ${r.monster} | ${r.players} | ${r.win} | ${r.loss} | ${r.night} | ${r.undecided} | ${r.rounds} | ${r.dead} | ${r.objective} |`);
+for (const r of rows) console.log(`| ${r.monster} | ${r.players} | ${r.win} | ${r.loss} | ${r.night} | ${r.undecided} | ${r.rounds} | ${r.dead} | ${r.objective} |${r.home ? ` ${r.home}` : ''}`);
 const total = rows.reduce((a, r) => a + r.win, 0), all = rows.length * GAMES;
 console.log(`\nWins: ${total} of ${all} (${Math.round((100 * total) / Math.max(1, all))}%)`);
 console.log(`\nDamage through, by skill (top 12):`);

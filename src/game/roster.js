@@ -1,6 +1,7 @@
 // The roster: the investigators you have (designer, 2026-12-01). It starts with the four starters (Mikey, Dylan,
 // Monica and Susan: cards/characters.js CHARACTERS); every won hunt adds a survivor (cards/survivors.js). At most
-// ROSTER_MAX: past that, someone has to be retired to make room (the starters too). An investigator who dies on
+// its cap (roster.cap: the Home Base Dormitory's, 10 to 40, set by game/profile.js; ROSTER_MAX without one): past
+// that, someone has to be retired to make room (the starters too). An investigator who dies on
 // a mission and isn't revived right after it goes to the Graveyard, for good.
 //
 // Pure data, kept on the device by the app (core/storage.js roster):
@@ -19,7 +20,8 @@ import { DEATHS_DOOR } from './cards/injuries.js';
 import { generateSurvivor, TEMPLATES } from './cards/survivors.js';
 import { gainQuirk } from './cards/quirks.js';
 
-export const ROSTER_MAX = 30;
+export const ROSTER_MAX = 40;   // the most any roster holds (the top Dormitory: docs/HOME_BASE_SPEC.md §4)
+export const rosterCap = (roster) => Math.min(ROSTER_MAX, roster?.cap ?? ROSTER_MAX);
 export const ROSTER_VERSION = 1;
 
 const copy = (c) => JSON.parse(JSON.stringify(c));
@@ -44,19 +46,20 @@ export function readRoster(stored) {
   };
   return {
     version: ROSTER_VERSION,
+    ...(stored.cap ? { cap: Math.max(1, Math.min(ROSTER_MAX, stored.cap | 0)) } : {}),
     characters: stored.characters.filter(ok).filter(uniq).slice(0, ROSTER_MAX).map(faith),
     graveyard: (Array.isArray(stored.graveyard) ? stored.graveyard : []).filter(ok).filter(uniq).map(faith),
   };
 }
 
-export const rosterFull = (roster) => roster.characters.length >= ROSTER_MAX;
+export const rosterFull = (roster) => roster.characters.length >= rosterCap(roster);
 export const findInRoster = (roster, id) => roster.characters.find((c) => c.id === id) ?? null;
 
 // Add a character: { ok } or { ok: false, error } (full, or already in it).
 export function addToRoster(roster, c) {
   if (!c?.id) return { ok: false, error: 'not a character' };
   if (findInRoster(roster, c.id)) return { ok: false, error: `${c.name} is already on the roster` };
-  if (rosterFull(roster)) return { ok: false, error: `the roster is full (${ROSTER_MAX}): retire someone first` };
+  if (rosterFull(roster)) return { ok: false, error: `the roster is full (${rosterCap(roster)}): retire someone first` };
   roster.characters.push(copy(c));
   return { ok: true };
 }
@@ -99,11 +102,12 @@ export function unavailableWhy(c) {
   return null;
 }
 
-// Everyone who sat a game out: 1 injury tier healed in every track, 1 game less Demoralized.
-function restOthers(roster, played) {
+// Everyone who sat a game out: 1 injury tier healed in every track, 1 game less Demoralized. With a Home Base
+// (`heal` false) the Dormitory heals instead (home/base.js advanceDay: only the Resting, at its rate).
+function restOthers(roster, played, heal = true) {
   for (const c of roster.characters) {
     if (played.has(c.id) || c.down) continue;
-    if (c.injuries) {
+    if (heal && c.injuries) {
       for (const t of TRACKS) c.injuries[t] = Math.max(0, (c.injuries[t] ?? 0) - 1);
       if (!injured(c)) delete c.injuries;
     }
@@ -141,7 +145,7 @@ export function settleGame(roster, game) {
       fallen.push(c.id);
     } else setInjuries(c, p.injuries);
   }
-  restOthers(roster, played);
+  restOthers(roster, played, game.heal !== false);
   return { fallen };
 }
 

@@ -10,15 +10,26 @@
 //     tocSeats,                     TOC seats the profile has (game/toc.js tocSeats: kept if the roster rank drops)
 //     pending: { game, outcome, monster, stars, survivor?, fallen: [ids], earned: { carried, bonus, stolen? } } | null,
 //                                   rewards and revivals not yet decided (shown before anything else)
-//     settled: [game ids] }         the last games settled (a save of one loaded again doesn't count twice)
+//     settled: [game ids],          the last games settled (a save of one loaded again doesn't count twice)
+//     home,                         Home Base (home/base.js; docs/HOME_BASE_SPEC.md): stations, assignments, the
+//                                   Armory's field gear (home/gear.js); the roster's cap and the TOC's seats come from it
+//     scrap }                       Scrap, the field gear currency (docs/FIELD_GEAR_SPEC.md §4)
+// A settled game is a Home Base day (home/base.js advanceDay); a won hunt's pile waits in pending.pile (home/gear.js), and
+// an Incursion's report in pending.incursion (home/incursion.js).
 //
 // Pure data; the app keeps profiles on the device (core/storage.js profiles, play/profileStore.js).
 import { stolenObols } from './redMonarch.js';
 import { rescuedCharacters } from './rescue.js';
 import { tocSeats } from './toc.js';
 import { newRoster, readRoster, settleGame, rewardSurvivor, reviveWithQuirk, layToRest, revivalCost, findInRoster, addToRoster, retire, DEMORALIZED_GAMES, REVIVED_MAX_TIER } from './roster.js';
+import { newHome, readHome, rosterMax, advanceDay, leaveForMission, forget, countQuirks, seeded } from './home/base.js';
+import { gearDay, newPick, settleLoadout, receive, cardName } from './home/gear.js';
+import { maybeIncursion } from './home/incursion.js';
+import { EQUIPMENT_CARDS } from './cards/equipment.js';
 
-export const PROFILE_VERSION = 1;
+// Version 2 (designer, 2026-12-08): Home Base. Older profiles are deleted, not migrated (docs/HOME_BASE_SPEC.md §1):
+// readProfile refuses them, and the app clears them (play/profileStore.js).
+export const PROFILE_VERSION = 2;
 const SETTLED_KEEP = 50;
 
 // The purse (designer, 2026-12-02): win, and every Obol your roster's investigators still hold at the end comes
@@ -30,28 +41,37 @@ export const newGameId = () => `g-${Date.now().toString(36)}-${Math.floor(Math.r
 
 export function newProfile(name = 'Player 1', { id, roster } = {}) {
   const now = new Date().toISOString();
-  return {
+  const p = {
     version: PROFILE_VERSION,
     id: id ?? `prof-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`,
     name: cleanName(name),
     created: now, updated: now,
     roster: roster ? readRoster(roster) : newRoster(),
     tally: { games: 0, wins: 0, losses: 0, abandoned: 0 },
-    obols: 0,
+    obols: 0, scrap: 0,
     tocSeats: 0,
+    home: newHome(),
     active: null, pending: null, settled: [],
   };
+  syncHome(p);
+  return p;
 }
-// The TOC's seats, brought up to the roster's rank (never down: designer, 2026-12-05). Returns the count.
-export function refreshSeats(profile) {
+// The roster's cap and the TOC's seats, from the base (after an upgrade, a purchase, a load).
+export function syncHome(profile) {
+  profile.roster.cap = rosterMax(profile.home);
   profile.tocSeats = tocSeats(profile);
-  return profile.tocSeats;
+  return profile;
+}
+// The TOC's seats (bought at the Mechanic Shop: home/base.js buySeat). Returns the count.
+export function refreshSeats(profile) {
+  return syncHome(profile).tocSeats;
 }
 export const cleanName = (name) => String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Player';
 
 // A stored profile, checked.
 export function readProfile(stored) {
   if (!stored || typeof stored !== 'object' || typeof stored.id !== 'string') return null;
+  if (stored.version !== PROFILE_VERSION) return null;   // from before Home Base: deleted (spec §1)
   const p = newProfile(stored.name, { id: stored.id, roster: stored.roster });
   p.created = stored.created ?? p.created;
   p.updated = stored.updated ?? p.updated;
@@ -60,8 +80,9 @@ export function readProfile(stored) {
   p.active = stored.active && typeof stored.active.id === 'string' ? stored.active : null;
   p.pending = stored.pending && typeof stored.pending.game === 'string' ? stored.pending : null;
   p.settled = Array.isArray(stored.settled) ? stored.settled.slice(-SETTLED_KEEP) : [];
-  p.tocSeats = Math.max(0, Number(stored.tocSeats) | 0);
-  refreshSeats(p);
+  p.scrap = Math.max(0, Number(stored.scrap) | 0);
+  p.home = readHome(stored.home);
+  syncHome(p);
   return p;
 }
 
@@ -73,6 +94,8 @@ export function beginGame(profile, { id, characters, toc = [], monster = null })
   profile.active = { id, characters: [...characters].filter(Boolean), monster };
   const seated = [...toc].filter((t) => t && !profile.active.characters.includes(t));
   if (seated.length) profile.active.toc = seated;
+  // Home Base: the hunters and the TOC leave their stations and the Watch (one assignment each: spec §1).
+  if (profile.home) leaveForMission(profile, [...profile.active.characters, ...seated]);
   return abandoned;
 }
 
@@ -83,12 +106,17 @@ export function abandonGame(profile, players = null) {
   profile.active = null;
   if (profile.settled.includes(a.id)) return null;
   const out = settleGame(profile.roster, {
-    id: a.id, outcome: 'abandoned', seated: a.toc ?? [],
+    id: a.id, outcome: 'abandoned', seated: a.toc ?? [], heal: !profile.home,
     players: players ?? a.characters.map((character) => ({ character, injuries: findInRoster(profile.roster, character)?.injuries })),
   });
   profile.tally.abandoned++;
   markSettled(profile, a.id);
-  return { ...out, characters: a.characters };
+  // A Home Base day all the same (the loadout comes home as it left; the pile is lost).
+  const home = profile.home ? homeDay(profile, { played: [...a.characters, ...(a.toc ?? [])], stars: a.stars ?? 1, seed: hashId(a.id) }) : null;
+  if (home?.incursion?.died?.length) {
+    profile.pending = { game: a.id, outcome: 'abandoned', monster: null, stars: 0, survivor: null, rescued: [], fallen: [...home.incursion.died], earned: { carried: 0, bonus: 0 }, home };
+  } else if (home && profile.home) profile.home.lastReport = home;
+  return { ...out, characters: a.characters, home };
 }
 const markSettled = (profile, id) => { profile.settled = [...profile.settled.filter((x) => x !== id), id].slice(-SETTLED_KEEP); };
 
@@ -103,7 +131,7 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
   // Quirks gained in the game (a Resurrect) come home with the character (state.characters: their game copy).
   const players = state.players.map((pl) => ({ character: pl.character, injuries: pl.injuries, dead: !!pl.dead,
     ...(Array.isArray(state.characters?.[pl.character]?.quirks) ? { quirks: state.characters[pl.character].quirks } : {}) }));
-  const { fallen } = settleGame(profile.roster, { id, outcome, monster, players, seated: state.toc?.members ?? [] });
+  const { fallen } = settleGame(profile.roster, { id, outcome, monster, players, seated: state.toc?.members ?? [], heal: !profile.home });
   if (profile.active?.id === id) profile.active = null;
   profile.tally.games++;
   profile.tally[state.won ? 'wins' : 'losses']++;
@@ -122,9 +150,43 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
     rescued: rescuedCharacters(state, stars).filter((c) => !findInRoster(profile.roster, c.id)),
     fallen, earned: { carried, bonus, ...(stolen ? { stolen } : {}) },
   };
+  // Home Base: the loadout comes home, a win's pile waits to be picked, a day passes (and maybe an Incursion).
+  if (profile.home) {
+    const r = seeded(seed ^ 0x5bd1e995);
+    const lines = settleLoadout(profile, { outcome, players: state.players.map((pl) => ({ character: pl.character, dead: !!pl.dead })),
+      held: heldLoadout(state) }, r);
+    if (state.won && state.home) record.pile = newPick(profile, state.home.found, r);
+    record.home = homeDay(profile, { played: [...state.players.map((pl) => pl.character), ...(state.toc?.members ?? [])], stars, r });
+    record.home.lines.unshift(...lines);
+    if (record.home.lines.length) record.home.unread = true;   // shown in the after-action report, then closed
+    if (record.home.incursion) record.incursion = record.home.incursion;
+    record.fallen.push(...(record.home.incursion?.died ?? []));
+  }
   profile.pending = record;
   tidyPending(profile);   // nothing to decide (a loss with no one fallen): nothing pending
   return record;
+}
+
+// The loadout keys still in someone's hands at the end of a game (rules.js giveLoadout: key = the owner's id).
+const heldLoadout = (state) => state.players.flatMap((pl) => (pl.inventory?.equipment ?? []).map((it) => it.loadout).filter(Boolean));
+const hashId = (id) => [...String(id)].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 7);
+
+// A Home Base day after a settled game: the day tick (base.js advanceDay, with the Library and the shop: gear.js
+// gearDay), Dispatch's finds into the Armory, and the Incursion roll. Returns { lines, obols, scrap, incursion? }.
+function homeDay(profile, { played = [], stars = 1, r = null, seed = 1 }) {
+  r ??= seeded(seed);
+  countQuirks(profile.roster);
+  const day = advanceDay(profile, { played: new Set(played), r, gear: gearDay });
+  // A Dispatch runner's field card: a Common or Uncommon, through identification.
+  for (const f of day.found) {
+    const pool = EQUIPMENT_CARDS.filter((c) => !c.rarity || c.rarity === 'uncommon');
+    const card = { cardId: pool[Math.floor(r() * pool.length)].id, quality: 0 };
+    day.lines.push(`Dispatch brought home a ${cardName(card)}.`, ...receive(profile, card));
+  }
+  const incursion = maybeIncursion(profile, { stars, r });
+  if (incursion) day.lines.push(...incursion.lines);
+  syncHome(profile);
+  return { lines: day.lines, obols: day.obols, scrap: day.scrap, ...(incursion ? { incursion } : {}) };
 }
 
 // An online game's end (server/room.js results), for this player (`you`: their public id in the room). Only their
@@ -140,7 +202,7 @@ export function finishOnlineGame(profile, results, you) {
     ? { character: p.character, injuries: p.dead ? Object.fromEntries(Object.entries(p.injuries ?? {}).map(([t, v]) => [t, Math.min(v, REVIVED_MAX_TIER)])) : p.injuries, dead: false }
     : { character: p.character, injuries: p.injuries, dead: !!p.dead }));
   const outcome = results.won ? 'won' : 'lost';
-  const { fallen } = settleGame(profile.roster, { id, outcome, monster: results.monster, players });
+  const { fallen } = settleGame(profile.roster, { id, outcome, monster: results.monster, players, heal: !profile.home });
   for (const p of mine) if (p.dropped) findInRoster(profile.roster, p.character).demoralized = DEMORALIZED_GAMES;
   profile.tally.games++;
   profile.tally[results.won ? 'wins' : 'losses']++;
@@ -150,6 +212,7 @@ export function finishOnlineGame(profile, results, you) {
   profile.obols += carried + bonus;
   const survivor = results.won && results.survivor ? JSON.parse(JSON.stringify(results.survivor)) : null;
   const record = { game: id, outcome, monster: results.monster, stars: results.stars, survivor, fallen, earned: { carried, bonus }, online: true };
+  if (profile.home) { record.home = homeDay(profile, { played: mine.map((p) => p.character), stars: results.stars, seed: hashId(id) }); record.fallen.push(...(record.home.incursion?.died ?? [])); if (record.home.incursion) record.incursion = record.home.incursion; }
   profile.pending = record;
   tidyPending(profile);
   return record;
@@ -169,7 +232,7 @@ export function takeSurvivor(profile, { retireId = null, decline = false } = {})
   if (!p?.survivor && p?.rescued?.length) p.survivor = p.rescued.shift();
   if (!p?.survivor) return { ok: false, error: 'no survivor waiting' };
   if (!decline) {
-    if (retireId) retire(profile.roster, retireId);
+    if (retireId) { retire(profile.roster, retireId); if (profile.home) forget(profile.home, retireId); }
     const r = addToRoster(profile.roster, p.survivor);
     if (!r.ok) return r;
   }
@@ -196,6 +259,7 @@ export function decideFallen(profile, id, reviveThem, r = Math.random) {
     return { ok: true, quirk };
   }
   layToRest(profile.roster, id);
+  if (profile.home) forget(profile.home, id);
   p.fallen = p.fallen.filter((x) => x !== id);
   tidyPending(profile);
   return { ok: true };
@@ -204,5 +268,19 @@ export function decideFallen(profile, id, reviveThem, r = Math.random) {
 function tidyPending(profile) {
   const p = profile.pending;
   if (p && !p.survivor && p.rescued?.length) p.survivor = p.rescued.shift();
-  if (p && !p.survivor && !p.fallen.length) profile.pending = null;
+  if (p && !p.survivor && !p.fallen.length && (!p.pile || p.pile.done) && !p.home?.unread) {
+    if (profile.home && p.home) profile.home.lastReport = p.home;
+    profile.pending = null;
+  }
+}
+// Done with the after-action's pick (the pile's flips seen) and the base's report: close what's left.
+export function closePile(profile) {
+  const p = profile.pending;
+  if (p?.pile) { p.pile.done = true; p.pile.rescue = false; }
+  tidyPending(profile);
+}
+export function closeReport(profile) {
+  const p = profile.pending;
+  if (p?.home) p.home.unread = false;
+  tidyPending(profile);
 }
