@@ -123,6 +123,7 @@ export const INCURSION = {
   obolShare: 0.25,    // a loss: this share of the purse taken
   lootObols: [4, 8],  // a win: Obols, by raider count (min, max)
   repair: 10,         // Obols to repair a damaged station
+  holdRounds: [1.5, 0.5],   // the raiders' health budget: the defenders' damage a round x (a + b x stars)
 };
 // Raiders (decided: plain "Kill" monsters, no objectives or gimmicks): the ones tagged on their cards (`raider: true`).
 // Fortifications (decided: they have health; upgrades build them): the perimeter's health per base level total.

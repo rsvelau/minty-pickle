@@ -129,8 +129,9 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
   if (!id || profile.settled.includes(id)) return null;
   const outcome = state.won ? 'won' : 'lost';
   // Quirks gained in the game (a Resurrect) come home with the character (state.characters: their game copy).
+  // (A Cursed piece's quirk stays on the card: from 'curse', home/gear.js.)
   const players = state.players.map((pl) => ({ character: pl.character, injuries: pl.injuries, dead: !!pl.dead,
-    ...(Array.isArray(state.characters?.[pl.character]?.quirks) ? { quirks: state.characters[pl.character].quirks } : {}) }));
+    ...(Array.isArray(state.characters?.[pl.character]?.quirks) ? { quirks: state.characters[pl.character].quirks.filter((q) => q.from !== 'curse') } : {}) }));
   const { fallen } = settleGame(profile.roster, { id, outcome, monster, players, seated: state.toc?.members ?? [], heal: !profile.home });
   if (profile.active?.id === id) profile.active = null;
   profile.tally.games++;
@@ -179,7 +180,7 @@ function homeDay(profile, { played = [], stars = 1, r = null, seed = 1 }) {
   const day = advanceDay(profile, { played: new Set(played), r, gear: gearDay });
   // A Dispatch runner's field card: a Common or Uncommon, through identification.
   for (const f of day.found) {
-    const pool = EQUIPMENT_CARDS.filter((c) => !c.rarity || c.rarity === 'uncommon');
+    const pool = EQUIPMENT_CARDS.filter((c) => ['common', 'uncommon'].includes(c.rarity ?? 'common'));
     const card = { cardId: pool[Math.floor(r() * pool.length)].id, quality: 0 };
     day.lines.push(`Dispatch brought home a ${cardName(card)}.`, ...receive(profile, card));
   }

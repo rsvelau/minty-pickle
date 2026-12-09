@@ -47,14 +47,26 @@ export function defendersOf(profile) {
   });
 }
 
-// The raiding party: raiders up to the last monster's stars, as many as the defenders' Power calls for (2 to 6).
+// The raiding party (spec §7: picked by the last monster's stars and the defenders' Power): raiders up to those stars,
+// their health (weighted by toughness) adding up to about what the defenders can deal in a few rounds (more rounds
+// for a higher-star monster: INCURSION.holdRounds), 1 to 6 of them. Tuned with tools/incursion.mjs.
 export function raidingParty(profile, stars, r) {
   const defs = defendersOf(profile);
-  const power = defs.reduce((s, d) => s + powerLevel(d.c).score, 0);
+  const perRound = defs.reduce((s, d) => s + Math.max(1, 5 + attackGrade(d.c) + weaponBonus(profile.home.equipped[d.c.id] ?? { cardId: 'baseball-bat' })), 0);
+  let budget = Math.max(1, perRound) * (INCURSION.holdRounds[0] + INCURSION.holdRounds[1] * Math.max(1, Math.min(5, stars | 0)));
   const pool = RAIDERS.filter((m) => m.stars <= Math.max(1, stars | 0));
   const list = pool.length ? pool : RAIDERS.filter((m) => m.stars === 1);
-  const n = Math.max(1, Math.min(6, Math.round(power / 16) + Math.floor((stars | 0) / 3)));
-  return Array.from({ length: n }, () => list[Math.min(list.length - 1, Math.floor(r() * list.length))].id);
+  const weight = (m) => m.hp * (1 + (m.toughness ?? 0) / 4);
+  const party = [];
+  while (party.length < 6) {
+    const fits = list.filter((m) => weight(m) <= budget);
+    if (!fits.length) break;
+    const m = fits[Math.min(fits.length - 1, Math.floor(r() * fits.length))];
+    party.push(m.id);
+    budget -= weight(m);
+  }
+  if (!party.length) party.push(list.slice().sort((a, b) => weight(a) - weight(b))[0].id);
+  return party;
 }
 
 // The fortifications' health: the perimeter from every station level, the Armory's door from the Armory's.
