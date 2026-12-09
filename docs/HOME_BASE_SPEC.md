@@ -1,6 +1,6 @@
 # Home Base: spec for the build session
 
-**Status: design spec, nothing built (2026-12-08).** Written with the designer for a build session. "Decided" means the
+**Status: built 2026-12-09 (see `docs/HOME_BASE.md` for what was built, the calibration and what is not yet).** Written with the designer for a build session. "Decided" means the
 designer said it; "Proposed" is Claude's draft awaiting a yes; "Open" needs an answer before that part is built.
 All numbers are **first drafts**: put them in one data file (`src/game/home/costs.js`) and tune them with the harnesses.
 

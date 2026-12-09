@@ -1922,7 +1922,7 @@ export function createPlay({
   function reset(campaign = {}) {
     const pickFor = (k) => (cfg.seatCharacters?.[k] !== undefined ? cfg.seatCharacters[k] : characters.seatId(k)) ?? null;
     session.start({
-      config: cfg,
+      config: campaign.recipes ? { ...cfg, recipes: campaign.recipes } : cfg,   // Home Base: the Apothecary's recipes
       startMode: view.startMode,
       followStreets: view.followStreets,
       seed: (Math.random() * 2 ** 32) >>> 0,
@@ -1932,6 +1932,7 @@ export function createPlay({
       gameId: campaign.gameId ?? null,
       injuries: campaign.injuries ?? null,   // carried in from their last game
       toc: campaign.toc ?? [],               // the TOC (game/toc.js): [{ character, injuries }]
+      ...(campaign.home ? { home: campaign.home } : {}),   // Home Base: the loadout (rules.js setupHome)
     });
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));   // the New game picker may have reseated them
   }

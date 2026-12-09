@@ -1,6 +1,6 @@
 # Field gear: spec for the build session
 
-**Status: design spec, nothing built (2026-12-09).** Part of Home Base (`docs/HOME_BASE_SPEC.md`: the Armory, §5; the
+**Status: built 2026-12-09 (`docs/HOME_BASE.md`).** Part of Home Base (`docs/HOME_BASE_SPEC.md`: the Armory, §5; the
 Library, §3.4; the Mechanic Shop, §3.1; the Pawn Shop, §3.7). "Decided" is the designer's word, "Proposed" is Claude's
 draft awaiting a yes. All numbers are first drafts: put them in `src/game/home/costs.js` (or a `gear.js` table) and tune
 them with the harnesses.

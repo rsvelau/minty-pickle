@@ -2,7 +2,7 @@
 // one played, else the first, else a new "Player 1" (taking over the roster and saves from before profiles).
 // Its roster is registered in the character lookup; every change is saved at once.
 import { storage } from '../app/config.js';
-import { newProfile, readProfile, cleanName } from '../game/profile.js';
+import { newProfile, readProfile, cleanName, PROFILE_VERSION } from '../game/profile.js';
 import { registerRoster, unregisterRoster } from '../game/roster.js';
 
 const LAST = 'lastProfile';
@@ -18,21 +18,27 @@ function load(id) {
   return profile;
 }
 
-// The first profile on a device that had a roster and saves before profiles: they become its own.
-function firstProfile() {
-  const p = newProfile('Player 1', { roster: storage.roster.get() });
-  storage.profiles.put(p, p.id);
-  for (const old of ['autosave', 'slot1', 'slot2', 'slot3']) {
-    const save = storage.saves.get(old);
-    if (!save) continue;
-    storage.saves.put(save, `${p.id}.${old}`);
-    storage.saves.remove(old);
+// Home Base (designer, 2026-12-08: docs/HOME_BASE_SPEC.md §1): existing saves are deleted, no migration. Profiles
+// from before (version 1), their saves, and the roster and saves from before profiles are cleared once.
+function purgeOld() {
+  for (const e of storage.profiles.list()) {
+    const stored = storage.profiles.get(e.id);
+    if (stored?.version === PROFILE_VERSION) continue;
+    for (const s of storage.saves.list()) if (s.id.startsWith(`${e.id}.`)) storage.saves.remove(s.id);
+    storage.profiles.remove(e.id);
   }
+  for (const old of ['autosave', 'slot1', 'slot2', 'slot3']) if (storage.saves.get(old)) storage.saves.remove(old);
+}
+// A new campaign: the four starters, no Obols, a level-1 base.
+function firstProfile() {
+  const p = newProfile('Player 1');
+  storage.profiles.put(p, p.id);
   return p.id;
 }
 
 export function currentProfile() {
   if (profile) return profile;
+  purgeOld();
   const last = storage.prefs.get(LAST);
   if (last && load(last)) return profile;
   const any = storage.profiles.list()[0];

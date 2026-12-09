@@ -24,9 +24,12 @@ import { CHARACTER_BY_ID, GRADE_COLOURS, STATS, powerLevel, bestStats } from '..
 import { TEMPLATES, generateSurvivor, starRating } from '../game/cards/survivors.js';
 import { getRoster } from '../play/rosterStore.js';
 import { currentProfile, saveProfile, listProfiles, switchProfile, createProfile, renameProfile, deleteProfile, saveId } from '../play/profileStore.js';
-import { newGameId, beginGame, abandonGame, finishGame, takeSurvivor, decideFallen, refreshSeats } from '../game/profile.js';
-import { tocGradesOf, rosterRank } from '../game/toc.js';
-import { findInRoster, rosterFull, available, unavailableWhy, injured, revivalCost, ROSTER_MAX, DEMORALIZED_GAMES } from '../game/roster.js';
+import { newGameId, beginGame, abandonGame, finishGame, takeSurvivor, decideFallen, refreshSeats, closePile, closeReport } from '../game/profile.js';
+import { tocGradesOf } from '../game/toc.js';
+import { findInRoster, rosterFull, rosterCap, available, unavailableWhy, injured, revivalCost, DEMORALIZED_GAMES } from '../game/roster.js';
+import { homeBusyWhy, unlockedRecipes } from '../game/home/base.js';
+import { loadoutFor, autoEquip, cardName, overCapacity } from '../game/home/gear.js';
+import { homeBaseHTML, wireHomeBase, pileHTML, wirePile, reportHTML } from '../play/homeBase.js';
 import { matHTML } from '../play/cardText.js';
 import { showCharacter } from '../render/characterPreview.js';
 import { PLAYER, DEV } from './edition.js';
@@ -184,6 +187,7 @@ export function showTitle() {
     <div class="screen-menu">
       ${auto ? `<button class="primary" data-act="continue" data-focus>Continue<small>${esc(auto.name)}</small></button>` : ''}
       <button ${auto ? '' : 'class="primary" data-focus'} data-act="new">New game</button>
+      <button data-act="home">Home Base<small>Day ${prof.home.day} · ${prof.scrap ?? 0} Scrap · stations, training, field gear</small></button>
       ${onlineOffered() ? '<button data-act="online">Play online<small>With friends, by game code</small></button>' : ''}
       ${PLAYER ? '' : `<button data-act="load" ${mine.length ? '' : 'disabled'}>Load game</button>`}
       <button data-act="settings">Game settings</button>
@@ -192,10 +196,21 @@ export function showTitle() {
     el.querySelector('[data-act="profile"]').addEventListener('click', showProfiles);
     el.querySelector('[data-act="continue"]')?.addEventListener('click', () => loadSlot(autoId()));
     el.querySelector('[data-act="new"]').addEventListener('click', showNewGame);
+    el.querySelector('[data-act="home"]').addEventListener('click', showHomeBase);
     el.querySelector('[data-act="online"]')?.addEventListener('click', () => showOnline());
     el.querySelector('[data-act="load"]')?.addEventListener('click', () => showLoad(showTitle));
     el.querySelector('[data-act="settings"]').addEventListener('click', openSettings);
     el.querySelector('[data-act="extras"]').addEventListener('click', showExtras);
+  });
+}
+
+// --- Home Base (play/homeBase.js; docs/HOME_BASE_SPEC.md) --------------------------------------------
+function showHomeBase(backTo = showTitle) {
+  const prof = currentProfile();
+  const back = typeof backTo === 'function' ? backTo : showTitle;
+  openScreen(homeBaseHTML(prof), (el) => {
+    el.querySelector('.screen-card').classList.add('hb-card-wide');
+    wireHomeBase(el, prof, { after: () => { saveProfile(); showHomeBase(back); }, back, toast });
   });
 }
 
@@ -290,6 +305,8 @@ function showNewGame() {
     <h3 class="screen-sub">Characters</h3>
     <div class="ng-chars" id="ngChars"></div>
     <p class="screen-note" id="ngCharsNote"></p>
+    <h3 class="screen-sub">Loadout <small>from the Armory</small></h3>
+    <div id="ngLoadout"></div>
     <h3 class="screen-sub">Tactical Operations Center</h3>
     <div class="ng-chars" id="ngToc"></div>
     <p class="screen-note" id="ngTocNote"></p>
@@ -330,7 +347,7 @@ function showNewGame() {
     // Only those who can play: not Demoralized, not fallen, not in the game under way (it's abandoned on Start).
     const ROSTER = getRoster().characters;
     const busy = new Set(prof.active?.characters ?? []);
-    const why = (c) => unavailableWhy(c) ?? (busy.has(c.id) ? 'in the game under way' : null);
+    const why = (c) => unavailableWhy(c) ?? homeBusyWhy(prof, c.id) ?? (busy.has(c.id) ? 'in the game under way' : null);
     const canPlay = (id) => { const c = ROSTER.find((x) => x.id === id) ?? DEV_LOOKS.find((x) => x.id === id); return !!c && !why(c); };
     const free = ROSTER.filter((c) => !why(c));
     // Seats: last time's picks where they can still play, else the first who can (the starters, on a new profile).
@@ -354,6 +371,7 @@ function showNewGame() {
       el.querySelector('#ngCharsNote').textContent = short ? `Not enough investigators can play (${free.length}): Demoralized ones are back after ${DEMORALIZED_GAMES} games, and resting heals.` : '';
       const go = el.querySelector('#ngGo');
       if (go) go.disabled = !chosen || short;
+      drawLoadout();
       host.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => {
         const k = Number(sel.dataset.seat), other = seatIds.indexOf(sel.value);
         if (other >= 0 && other !== k) seatIds[other] = seatIds[k];
@@ -361,6 +379,20 @@ function showNewGame() {
         drawChars();
       }));
       drawToc();
+    };
+    // The loadout (docs/FIELD_GEAR_SPEC.md §5): each hunter's equipped Armory piece goes with them (the Mechanic Shop's
+    // +1/+2 on top for the hunt). Equipping is done at Home Base; Auto-equip gives the best left to those with none.
+    const drawLoadout = () => {
+      const host = el.querySelector('#ngLoadout');
+      const ids = seatIds.slice(0, players).filter((id) => id && findInRoster(prof.roster, id));
+      const gear = loadoutFor(prof, ids);
+      const over = overCapacity(prof.home);
+      host.innerHTML = `<p class="screen-note">${ids.map((id) => { const g = gear.find((x) => x.character === id); return `${esc(CHARACTER_BY_ID[id]?.name ?? id)}: ${g ? esc(cardName({ cardId: g.id, quality: g.quality })) : 'nothing'}`; }).join(' · ') || 'No one picked.'}</p>
+        ${over ? `<p class="screen-note warn">The Armory is ${over} over capacity: sort it out at Home Base first.</p>` : ''}
+        ${prof.home.armory.length ? '<button class="ghost" id="ngAutoEquip">Auto-equip the hunters with nothing</button>' : ''}`;
+      host.querySelector('#ngAutoEquip')?.addEventListener('click', () => { autoEquip(prof, ids); saveProfile(); drawLoadout(); });
+      const go = el.querySelector('#ngGo');
+      if (go && over) go.disabled = true;
     };
     // The TOC (game/toc.js): up to its seats (the roster's rank opens them), from the roster, never a hunter;
     // hurt is fine (they don't heal while seated), Demoralized and fallen can't.
@@ -384,7 +416,7 @@ function showNewGame() {
       const grades = tocGradesOf(members);
       const gives = STATS.filter((st) => grades[st.id]).map((st) => `${st.icon} ${st.label} ${grades[st.id]}`);
       el.querySelector('#ngTocNote').textContent = !seats
-        ? `No TOC yet: it opens when your roster's rank (its top 4) reaches C (now ${rosterRank(prof.roster)}).`
+        ? 'No TOC yet: fit seats in the van at Home Base\'s Mechanic Shop.'
         : `They sit in the van all night and help the hunters with their best stats (B and up count). ${gives.length ? `Now: ${gives.join(', ')}.` : 'No stat at B or better yet.'}`;
       host.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => {
         const k = Number(sel.dataset.toc), other = tocIds.indexOf(sel.value);
@@ -522,15 +554,18 @@ function beginCampaignGame() {
     .slice(0, refreshSeats(prof));
   beginGame(prof, { id: gameId, characters: ids.filter((id) => findInRoster(prof.roster, id)), toc });
   saveProfile();
+  // Home Base (docs/HOME_BASE_SPEC.md): the hunters' loadout, and the recipes the Apothecary has unlocked.
   return { gameId, injuries: ids.map((id) => findInRoster(prof.roster, id)?.injuries ?? null),
-    toc: toc.map((id) => ({ character: id, injuries: findInRoster(prof.roster, id)?.injuries ?? null })) };
+    toc: toc.map((id) => ({ character: id, injuries: findInRoster(prof.roster, id)?.injuries ?? null })),
+    home: { gear: loadoutFor(prof, ids.filter((id) => findInRoster(prof.roster, id))) }, recipes: unlockedRecipes(prof.home, prof.roster) };
 }
 // The same game again from the start (dev edition's Restart): the same game id, the injuries they came in with.
 function restartCampaignGame() {
   const st = play.saveState();
   const ids = st?.players.map((p) => p.character) ?? [];
   return { gameId: st?.gameId ?? null, injuries: ids.map((id) => findInRoster(getRoster(), id)?.injuries ?? null),
-    toc: (st?.toc?.members ?? []).map((id) => ({ character: id, injuries: st.toc.injuries?.[id] ?? null })) };
+    toc: (st?.toc?.members ?? []).map((id) => ({ character: id, injuries: st.toc.injuries?.[id] ?? null })),
+    ...(st?.replay?.setup?.home ? { home: st.replay.setup.home } : {}), ...(st?.config?.recipes ? { recipes: st.config.recipes } : {}) };
 }
 // Give up the game under way: everyone in it Demoralized (with the injuries they have in it now, where its
 // autosave or the board says), its autosave gone. Returns the names, for a toast.
@@ -750,7 +785,7 @@ export function showGameEnd() {
 // Who leaves the night hurt (it stays with them: game/roster.js).
 function carriedNote(st) {
   const hurt = st.players.filter((p) => !p.dead && Object.values(p.injuries ?? {}).some((v) => v > 0) && findInRoster(getRoster(), p.character));
-  return hurt.length ? `<p class="screen-note end-hurt">Still hurt: ${hurt.map((p) => esc(p.name)).join(', ')}. Injuries stay until they heal: every game sat out heals a tier of each.</p>` : '';
+  return hurt.length ? `<p class="screen-note end-hurt">Still hurt: ${hurt.map((p) => esc(p.name)).join(', ')}. Injuries stay until they heal: Resting at Home Base, they heal at the Dormitory's rate.</p>` : '';
 }
 
 // --- after a game: the survivor, then the fallen (game/profile.js pending) ---------------------------------------
@@ -776,10 +811,13 @@ function aftermathHTML() {
       <div class="rw-surv"><div class="chv-stage rw-stage" id="rwStage"><span class="chv-stage-note" id="rwNote"></span></div>
         <div class="chv-info"><div class="chv-head"><b class="chv-name">${esc(c.name)}</b>${gradeTag(powerLevel(c).rating)}</div>
         <p class="chv-sub">${c.survivor?.rescued ? 'Brought to the van' : 'Saved'} from a ${'★'.repeat(c.survivor?.stars || 1)} hunt · Best at ${bestStats(c).map((x) => esc(x.label)).join(' & ')}</p>${matHTML(c)}</div></div>
-      ${full ? `<p class="screen-note warn">The roster is full (${ROSTER_MAX}). Retire someone to make room, or let ${esc(c.short ?? c.name)} go.</p>
+      ${full ? `<p class="screen-note warn">The roster is full (${rosterCap(roster)}: upgrade the Dormitory for more). Retire someone to make room, or let ${esc(c.short ?? c.name)} go.</p>
         <select id="rwRetire" class="screen-select"><option value="">Retire…</option>${roster.characters.filter((x) => !x.down).map((x) => `<option value="${x.id}">${esc(x.name)} · ${powerLevel(x).rating}</option>`).join('')}</select>` : ''}
       <div class="screen-menu end-menu"><button class="primary" data-rw="take" data-focus ${full ? 'disabled' : ''}>${full ? 'Retire them and welcome' : 'Welcome to the team'}</button>
         <button data-rw="decline">Let them go</button></div></section>`;
+  }
+  if (!p.fallen.length) {
+    return `${p.pile && !p.pile.closed ? pileHTML(prof) : ''}${(!p.pile || p.pile.closed) ? `${reportHTML(p.home)}<div class="screen-menu end-menu"><button class="primary" data-rw="home-done" data-focus>Done</button><button data-rw="home-base">To Home Base</button></div>` : ''}`;
   }
   return `${purseHTML(prof)}<section class="rw-block"><h3 class="screen-sub">The fallen</h3>
     <p class="screen-note">Revive them now from the purse, or they go to the Graveyard for good.</p>
@@ -815,6 +853,12 @@ function wireAftermath(el, redraw) {
       takeSurvivor(prof, { decline: true });
       after();
     });
+    return;
+  }
+  if (!p.fallen.length) {
+    wirePile(el, prof, { after, toast, close: () => { p.pile.closed = true; after(); } });
+    el.querySelector('[data-rw="home-done"]')?.addEventListener('click', () => { closePile(prof); closeReport(prof); after(); });
+    el.querySelector('[data-rw="home-base"]')?.addEventListener('click', () => { closePile(prof); closeReport(prof); saveProfile(); endReturn(false); showHomeBase(); });
     return;
   }
   el.querySelectorAll('[data-revive]').forEach((b) => b.addEventListener('click', () => {

@@ -60,7 +60,7 @@ get quirks at the same odds as the win's survivor (cards/quirks.js SURVIVOR_QUIR
 **Designer, 2026-12-05 (to build):**
 - When the **hunt is called off**, survivors **brought to the van** still join. Other safe places count only when the
   monster is defeated (a win). **No one joins after a team wipe.**
-- The roster's size limit (30) becomes a Home Base upgrade.
+- The roster's size limit becomes a Home Base upgrade. **Built (2026-12-09):** the Dormitory, 10 / 20 / 30 / 40.
 - **A hit that gets through the escort's defense kills the survivor** (confirmed: as built).
 - **Built (2026-12-05):** rescued survivors get quirks at 40% / 15% / 5% for 1 / 2 / 3 (the win's survivor: 35 / 10 / 5)
   and are dealt 1 or 2 fewer Power points (`generateSurvivor(seed, stars, { rescued: true })`).
@@ -70,7 +70,9 @@ Up to 3 more of the roster can sit in the van and help the hunters from there: d
 campaign: hurt characters can sit in the van but don't heal there, Demoralized ones can't; a TOC seat counts as
 playing; it shares the account's rewards; it unlocks above roster rank D and grows with Obols spent at Home Base's Mechanic Shop (seats bought stay if
 the rank later drops). Demoralized never falls on the TOC.
-The sitting-out healing rule will move to Home Base's Apothecary once it exists.
+**Built (2026-12-09): Home Base** (docs/HOME_BASE.md). The sitting-out heal is gone: only Resting characters heal on their
+own, at the Dormitory's rate; the Apothecary and the Sanctuary heal for Obols. Seats are bought at the Mechanic Shop (up to
+4); the roster-rank gate is gone. A won hunt's found Equipment comes home as a pile to pick from (field gear).
 
 ## Online play (designer, 2026-12-02; the server enforces it: docs/ONLINE.md)
 - **Events**: everyone sees the event and the choice made, but only the player who drew it decides.

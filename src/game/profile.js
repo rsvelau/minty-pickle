@@ -179,7 +179,7 @@ function homeDay(profile, { played = [], stars = 1, r = null, seed = 1 }) {
   countQuirks(profile.roster);
   const day = advanceDay(profile, { played: new Set(played), r, gear: gearDay });
   // A Dispatch runner's field card: a Common or Uncommon, through identification.
-  for (const f of day.found) {
+  for (let n = day.found.length; n > 0; n--) {
     const pool = EQUIPMENT_CARDS.filter((c) => ['common', 'uncommon'].includes(c.rarity ?? 'common'));
     const card = { cardId: pool[Math.floor(r() * pool.length)].id, quality: 0 };
     day.lines.push(`Dispatch brought home a ${cardName(card)}.`, ...receive(profile, card));

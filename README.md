@@ -75,9 +75,15 @@ stars fade out on the way down.
   Graveyard. A win brings home the Obols your investigators hold plus a bonus by stars (★★ 5 … ★★★★★ 20). Injuries stay after a game; every game sat out heals a tier in each track. Abandoning a game (or
   starting another while one is under way) leaves everyone in it **Demoralized** for 3 games. New game →
   Difficulty picks the monster's stars.
-- **The Tactical Operations Center** (docs/TOC.md, game/toc.js): 0 to 3 roster characters stay in the van and give the
+- **Home Base** (docs/HOME_BASE.md, game/home/, play/homeBase.js; title → Home Base): the roster lives in an old factory
+  between hunts. Twelve stations to renovate, upgrade and staff (Mechanic Shop, Sanctuary, Apothecary, Library, Armory,
+  Pawn Shop, Guard Post, Situation Room, Dispatch, Training Yard, the altar, a two-wide Dormitory); every settled game is a
+  day. Field gear: a won hunt's found Equipment is a face-down pile, pick 3; the Armory identifies, fuses, trades up,
+  salvages; one piece per character goes on the hunt. Raids (Incursions) now and then while the team is out.
+  `HOME_BASE=1` in tools/playtest.mjs measures the purse and the pile; `node tools/incursion.mjs` the raids.
+- **The Tactical Operations Center** (docs/TOC.md, game/toc.js): 0 to 4 roster characters stay in the van and give the
   hunters broad benefits from the TOC's best grade in each stat (B to SS; nothing stacks). Picked on the New game
-  screen once the roster's rank reaches C (seats: C 1, B 2, A 3 for now). Built: Fighting (flat Defense: B 1, A 2, S 3, SS 4), Speed
+  screen once seats are fitted at Home Base's Mechanic Shop (up to 4). Built: Fighting (flat Defense: B 1, A 2, S 3, SS 4), Speed
   (cards offered at Scouting and in Care Packages, survivors' run), Marksmanship (projectile reloads and range),
   Alchemy (recipe costs), Engineering (+1/+2 cards). With no TOC: Scouting and Care Packages offer one card a player,
   no flat Defense, survivors run from 3. Active (the 🛰 TOC button, free on your turn): Ping (Sleuthing),

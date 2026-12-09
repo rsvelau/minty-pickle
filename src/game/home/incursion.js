@@ -15,7 +15,7 @@
 // unconscious, each has a 10% chance to die (revival is offered for Obols in the after-action report).
 import { MONSTER_CARDS } from '../cards/monsters.js';
 import { EQUIPMENT_BY_ID } from '../cards/equipment.js';
-import { GRADE_MOD, powerLevel } from '../cards/characters.js';
+import { GRADE_MOD } from '../cards/characters.js';
 import { DEATHS_DOOR } from '../cards/injuries.js';
 import { INCURSION, FORT, STATIONS, STATION_IDS, RARITY_LADDER } from './costs.js';
 import { staffedAverage, assignmentOf, working } from './base.js';
@@ -37,7 +37,6 @@ export function incursionChance(profile, stars = profile.home.lastStars ?? 1) {
 // Who defends: everyone at home (not hunting, not in the TOC, not on a Dispatch run, not fallen). Armed from the
 // start: the Watch and the Guard Post's staff, with their equipped piece.
 export function defendersOf(profile) {
-  const home = profile.home;
   return profile.roster.characters.filter((c) => {
     const a = assignmentOf(profile, c.id);
     return !['mission', 'toc', 'down'].includes(a) && a !== 'station:dispatch';

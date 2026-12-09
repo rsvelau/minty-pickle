@@ -33,7 +33,7 @@ bots' use of them, then balance.
    **Apothecary** where characters heal over time. Until it exists, the current rule stays.)
 3. **The van is safe.** The monster can't reach it; TOC members can't be hurt or killed.
 4. **Rewards:** they belong to the account (the purse, survivors joining), so the TOC shares them with the hunters.
-5. **Unlocking and capacity:** at **roster rank D** there is no TOC. Roster rank is the rank of the top 4
+5. **(Superseded 2026-12-09 by Home Base: seats come from the Mechanic Shop, up to 4, no rank gate.)** **Unlocking and capacity:** at **roster rank D** there is no TOC. Roster rank is the rank of the top 4
    characters on the whole roster, so a new campaign (the four starters, all D) has none. As the roster rank
    rises, the player **spends Obols at Home Base to upgrade the TOC's capacity** (more seats, up to 3).
    Since the starters are D, the monsters' stars (rated with the starters) are always rated without a TOC.
@@ -250,7 +250,7 @@ night itself).
 - `state.toc = { members, injuries, grades }` (`src/game/toc.js setupToc`), the members' characters in
   `state.characters`; public. A game's setup takes `toc: [id | { character, injuries }]`; tests and the playtest tools
   use `tocGrades` (a stand-in TOC with no members: `TOC_GRADE=B`, `TOC_STAT=speed:A` in `tools/playtest.mjs`).
-- **Seats (a stand-in until the Mechanic Shop):** roster rank C 1, B 2, A and up 3; `profile.tocSeats` only grows.
+- **Seats (built 2026-12-09, docs/HOME_BASE.md):** bought at Home Base's Mechanic Shop, min(engineers staffed, B 1 / A 2 / S 3 / SS 4 by their average), kept for good; `TOC_MAX` is 4. Decisions 5 and 9's roster-rank gate is removed.
 - **The account:** a seat counts as playing (no rest, no healing) and is never Demoralized, hurt or killed
   (`roster.js settleGame seated`). Online: not wired yet (online is on the back burner).
 - **Night Eyes** reworked as decided; the van, the strip and the log show the TOC.

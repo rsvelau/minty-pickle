@@ -20,7 +20,6 @@ import { EQUIPMENT_CARDS } from '../src/game/cards/equipment.js';
 
 const MAP = JSON.parse(readFileSync(new URL('../src/maps/hawthorn-bend.json', import.meta.url)));
 const freshBoard = () => createBoard(gridFromMap(MAP).grid);
-const all = (g) => ({ fighting: g, marksmanship: g, arcane: g, alchemy: g, engineering: g, sleuthing: g, speed: g, faith: g });
 const rich = () => { const p = newProfile('G'); p.obols = 500; p.scrap = 500; return p; };
 const staff = (p, sid, id, g, stat) => { p.home.stations[sid].level = Math.max(1, p.home.stations[sid].level); findInRoster(p.roster, id).stats[stat] = g; assert.equal(assign(p, id, `station:${sid}`).ok, true); };
 const known = (cardId, quality = 0) => ({ cardId, quality, state: 'known' });
