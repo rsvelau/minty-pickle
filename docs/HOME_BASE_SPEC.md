@@ -24,22 +24,32 @@ abandoned or called off). Nothing runs on a real-world clock. While the team is 
 Mission team · TOC seat · Station slot · Watch (Incursion defender, §7) · Dispatch run · Training · Resting.
 Resting characters heal at the Dormitory rate. The Watch and Resting are the default.
 - **Decided:** hurt characters can staff stations; **Demoralized characters can staff too** (and keep counting down).
-- **Proposed (confirm):** a character staffing a station, in the TOC, or training **doesn't heal naturally**
-  (the TOC rule, extended). The Apothecary and Sanctuary still heal them for Obols. Only Resting characters get the
-  Dormitory's natural healing.
+- **Decided (2026-12-09):** **only characters with no assignment (Resting) heal naturally.** Anyone staffing a station,
+  in the TOC, training, on Dispatch or on the Watch doesn't heal over time. The Apothecary and Sanctuary still heal
+  them for Obols.
 - The fallen can't be assigned. Unconscious characters (§7) are Resting until they wake.
 
-## 2. Map and expansion
-- **Decided:** the base starts as a **3 x 4 rectangle** (12 plots) with the stations occupying blocked spaces.
-- **Open (recommend):** is a plot one **board cell** or a **room** in the existing board format? 12 single cells can't
-  hold 10 defenders plus raiders. Recommend: each plot is a **room** (about 5 x 5 cells in the existing map format,
-  `src/maps/`), joined by doors and corridors, with the station's furniture as blocked cells. Fixed, pre-authored plots
-  for v1, no free placement.
-- Expansion (**Obols**, grows with size, bought at the Dormitory's ledger): **Open:** what it adds. Recommend one new
-  row or column of plots at a time (3x4 → 4x4 → 4x5 …) that holds a second Guard Post wing, a Watch tower, or the
-  Armory annex; stations themselves are fixed at 12.
-- The map is a normal board for the Incursion, so the build session should author it with the existing map editor and
-  keep light, doors and cover meaningful (the Incursion plays on it).
+## 2. Map and expansion (decided 2026-12-09, replaces the 3 x 4 cell idea)
+The base is **huge**: a **rusted-out old factory**, its stations joined by **elevated catwalks**.
+- **Layout:** 3 x 4 = **12 station plots**. Each plot is **4 x 4 board cells**: **two cells are walkable** (still
+  cluttered with props you walk around, so they act as cover and slow movement) and **two cells are blocked**, holding the
+  station's main props (the shop's lathe, the sanctuary's shrine, the apothecary's still, and so on). Between all the
+  plots run **walkways one cell wide**: the catwalks. Staff slots (1-4) stand on a station's walkable cells.
+- **Size:** 3 plots wide by 4 deep = 14 x 19 cells with the one-cell walkways between plots, plus an outer ring
+  for entrances (build session sets the exact outline). Fixed, pre-authored layout for v1, built with the existing map
+  editor in the board format (`src/maps/`); no free placement.
+- **Combat consequences (the Incursion plays here):** one-wide catwalks are chokepoints (one body wide, so no
+  flanking and no passing a teammate), plots are small clusters of cover, and a factory has lots of doors and
+  shutters. The build session should use the existing door and light rules.
+- **Open: "elevated".** The board's elevation (`src/terrain.js`, `state.elevationAt`) is a visual and export
+  preset, **not a rule**. Recommend v1 treat the catwalks as ordinary one-cell corridors with open rails
+  (sight and ranged attacks pass over the sides to the factory floor beneath), drawn raised, with no vertical movement
+  or falling. Do you want gameplay height later (falling off, shooting down)?
+- **Expansion (Obols):** **Open:** what an expansion adds now that the base starts large. Recommend added plots (a new
+  row of 4 x 4 plots and catwalks) that hold extra Guard Post wings, a watchtower, and Armory annexes. The stations
+  themselves are fixed at 12.
+- **Read "two cells" (confirm):** I read each plot as 4 x 4 board cells with two of its four 2 x 2 quarters walkable and
+  two blocked, so 8 walkable and 8 blocked cells. If you meant something smaller, say so.
 
 ## 3. Stations
 All 12 plots exist from the start. A station is **unbuilt, level 1 … max**. Level sets its **slots** (1 to 4, "two steps
@@ -126,8 +136,10 @@ Sell spare gear for Obols (price by card rarity and quality). Open: Obols per ra
 - Today's rule (every game sat out heals 1 tier) is replaced. Demoralized still counts down by 1 per game played.
 
 ## 5. Armory and field gear
-- **New system:** equipment found in the field can be **brought home**. On a **win** (and a called-off hunt?) the gear the
-  team holds comes home into the Armory, like held Obols; on a loss it is lost. **Open:** called-off hunts.
+- **New system:** equipment found in the field can be **brought home**. **Decided (2026-12-09): gear comes home only after a
+  successful hunt (a win).** A loss, a called-off hunt or an abandoned game loses what the team held. Wins bring it
+  into the Armory, like held Obols. **The field gear system is the next design session** (what is found, where, how
+  Unidentified and Cursed work, the loadout flow); this section is only the hook it plugs into.
 - Stored gear keeps its quality (+1/+2) and state (Unidentified/Cursed/Broken). Capacity by Armory level (Proposed 8 /
   16 / 24 / 40; extra cards can be sold).
 - **Loadout:** before a mission the player assigns Armory gear to the hunters (and to the Watch). Gear taken is absent
@@ -159,9 +171,13 @@ Sell spare gear for Obols (price by card rarity and quality). Open: Obols per ra
 - **Who defends:** everyone not on the mission or in the TOC (a TOC seat is in the van, away), **played by bots**,
   injuries included. **Watch** characters start **armed** from the Armory loadout; everyone else starts unarmed and
   sprints to the Armory. The player may spectate ("Following the bots").
-- **Raiders:** go for the Armory, grab an item and run for the exit; killing the carrier recovers it (the survivor-escort
-  logic, and `redMonarch.js` stolen Obols are precedents). **Open:** the raider roster: new cards or the existing monster
-  pool's minions? Scale to the defenders' Power so it's never unwinnable.
+- **Raiders (decided 2026-12-09):** a subset of the monsters invented for the investigations: those with **health and
+  toughness that can be killed outright, without objectives or gimmicks** (the cards whose objective is plain
+  "Kill: wear its health down to 0"; `cards/monsters.js`). They arrive in groups ("multiple enemies"). They go for the
+  Armory, grab an item and run for the exit; killing the carrier recovers it (the survivor-escort logic and
+  `redMonarch.js` stolen Obols are precedents). Build: tag the eligible monsters (`raider: true`, a short list to
+  start), pick the group by Heat and the defenders' Power, and let the harness prove each group is beatable. Their special
+  rules that need markers, evidence or objectives are not used.
 - **Unconsciousness (decided):** a defender at Death's Door **falls unconscious** instead of dying. They wake after the
   Incursion (Proposed: carrying their injuries as in any fight). **If the whole base is unconscious** (everyone
   assigned to defend), each of them has a **10% chance to die**. The after-action report offers **revival for
@@ -198,10 +214,12 @@ function `advanceDay(home, roster, rng)` called once per settled game.
 8. Docs: README, `docs/CAMPAIGN.md`, `docs/TOC.md` updates (remove the roster-rank gate), balance table.
 
 ## 10. Still open (need the designer)
-1. Plot = cell or room (§2); what an expansion adds.
-2. Do staffed/training/TOC characters heal naturally? (§1, proposed no.)
-3. Called-off hunts and field gear (§5).
-4. Raider roster (§7) and loss caps.
-5. Obol prices and costs (§3, §6): the build session should first measure the average purse per win by grade with the
-   playtest harness, then fit prices to it.
-6. Sell prices, Armory capacities, dispatch rewards.
+1. What an expansion adds to the huge factory (§2), and whether catwalks ever get real height rules.
+2. Confirm the plot reading: 4 x 4 cells, two 2 x 2 quarters walkable and two blocked (§2).
+3. Loss penalties' caps and amounts for the Incursion (§7), and the raider list (the monsters that qualify).
+4. **Obol pricing (decided 2026-12-09): the build session calibrates it.** Target: a player should need **10 to 15
+   games** to afford the **higher-end** things (the top Dormitory, Mechanic Shop and Training Yard levels, the SS
+   raises). Method: first measure the purse per win by team grade with `tools/playtest.mjs` and the star bonuses
+   (`STAR_BONUS`), then fit every price in `costs.js` and report a table (games to afford each).
+5. Sell prices, Armory capacities and Dispatch rewards, tuned in the same pass.
+6. **Next design session: field gear** (found equipment that comes home, win only).
