@@ -16,7 +16,7 @@ abandoned or called off). Nothing runs on a real-world clock. While the team is 
   today, so all playtests, balance runs and star ratings (rated with the starters, no TOC) are unchanged. Home Base
   effects reach the game only through setup (`newGame` setup, like `toc` and `injuries`).
 - **Cooperative: nothing is private.** Everything Home Base knows is public state (bots see it through `publicState`).
-- **Single player / host only for v1.** Online play is on the back burner; the host's profile owns the base.
+- **Online is on the back burner.** Home Base belongs to each player's own profile; each online player uses their own Armory (field gear, `docs/FIELD_GEAR_SPEC.md`); the host's roster still fills the TOC.
 - **Existing saves are deleted** (designer). New profile version, no migration. A new campaign starts with the four
   starters, 0 Obols and a level-1 base.
 
@@ -144,6 +144,7 @@ Sell spare gear for Obols (price by card rarity and quality). Open: Obols per ra
 - Today's rule (every game sat out heals 1 tier) is replaced. Demoralized still counts down by 1 per game played.
 
 ## 5. Armory and field gear
+- **The full field gear design is `docs/FIELD_GEAR_SPEC.md`** (pile and pick, identification, Fuse, Trade-up, Scrap, equipping, Incursion grabs). The notes below are the original hook.
 - **New system:** equipment found in the field can be **brought home**. **Decided (2026-12-09): gear comes home only after a
   successful hunt (a win).** A loss, a called-off hunt or an abandoned game loses what the team held. Wins bring it
   into the Armory, like held Obols. **The field gear system is the next design session** (what is found, where, how
