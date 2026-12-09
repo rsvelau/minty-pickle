@@ -29,7 +29,7 @@ Resting characters heal at the Dormitory rate. The Watch and Resting are the def
   them for Obols.
 - The fallen can't be assigned. Unconscious characters (§7) are Resting until they wake.
 
-## 2. Map and expansion (decided 2026-12-09, replaces the 3 x 4 cell idea)
+## 2. Map and condition (decided 2026-12-09)
 The base is **huge**: a **rusted-out old factory**, its stations joined by **elevated catwalks**.
 - **Layout:** 3 x 4 = **12 station plots**. Each plot is **4 x 4 board cells**: **two cells are walkable** (still
   cluttered with props you walk around, so they act as cover and slow movement) and **two cells are blocked**, holding the
