@@ -41,6 +41,7 @@ grade either side by chance.
 | Shadow People | ★★ | 55% | 21% | 80% | 100% | 90% | 100% | ★★★ |
 | Shambler | ★★★ | 60% | 70% | 80% | 90% | 70% | 70% | ★★★ |
 | Lesser Rakshasa | ★★★ | 20% | 40% | 70% | 90% | 100% | 100% | ★★★★ |
+| Shade (2026-12-09, its own run, after the Movement and Defense rework) | ★ | 82% | 100% | 100% | 100% | 100% | 100% | ★ |
 
 Anomalies (stuck or broken games): D 0, C 0, B 0, A 0, S 0, SS 0.
 

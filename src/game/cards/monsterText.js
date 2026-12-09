@@ -176,6 +176,18 @@ export const MONSTER_TEXT = {
     },
     track: ['−3 health, but one more action die', '−3 health, but one more action die', '−3 health'],
   },
+  shade: {
+    rules: [
+      'Shadow-bound: standing in a dark space, its toughness is 2 higher. Standing in a lit space, it has no toughness at all. Fight it in the light.',
+    ],
+    goal: 'Kill it: wear its health down to 0.',
+    says: {
+      'Chill Touch': '{move} 6 toward the nearest player, then attacks for 4.',
+      'Slip Through Shadows': 'Steps out of the dark space nearest the nearest player (within 3 of them), then attacks for 3.',
+      Fade: '{move} 6 away from everyone, into the dark.',
+    },
+    track: ['−2 health', 'Slip Through Shadows is disabled'],
+  },
   goblin: {
     rules: ['Piercing attacks (the ones that ignore toughness) can hurt it, but can’t land the killing blow: it clings on at 1.'],
     goal: 'Kill it: wear its health down to 0.',

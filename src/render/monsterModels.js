@@ -14,9 +14,10 @@ export function createMonsterModels(terrainify) {
   const solid = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const ghost = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.62, depthWrite: false });
   const shadow = new THREE.MeshBasicMaterial({ color: '#050407', transparent: true, opacity: 0.88, depthWrite: false });
+  const smokeMat = new THREE.MeshBasicMaterial({ color: '#0a0810', transparent: true, opacity: 0.4, depthWrite: false });   // the Shade's wisps
   const glowCache = {};
   const glowMat = (hex) => (glowCache[hex] ??= new THREE.MeshBasicMaterial({ color: hex, fog: false }));
-  for (const mat of [solid, ghost, shadow]) terrainify(mat, { bridge: true });
+  for (const mat of [solid, ghost, shadow, smokeMat]) terrainify(mat, { bridge: true });
   const spriteTex = (() => {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
@@ -475,6 +476,38 @@ export function createMonsterModels(terrainify) {
     glow.scale.setScalar(m(3.0));
     body.add(glow);
     return rig(body, (t) => { body.position.y = m(0.25 + 0.1 * Math.sin(t * 1.1)); });
+  };
+
+  // The Shade (designer, 2026-12-09): a tall, faceless silhouette of smoke (~2 m), shoulders hunched, long thin arms
+  // trailing into wisps, the hem frayed into the ground; two pale cold eyes; wisps of shadow curl around it.
+  B.shade = () => {
+    const p = parts();
+    const dark = '#121018', smoke = '#24202e';
+    p.cone(0.4, 1.5, [0, 0.75, 0], dark, [0, 0, 0], 9);                        // the trailing body
+    p.ball(0.26, [0, 1.52, 0.02], dark, [1.2, 0.9, 0.8], [0.3, 0, 0]);          // hunched shoulders
+    p.ball(0.15, [0, 1.84, 0.12], dark, [0.9, 1.25, 0.95]);                     // a faceless head
+    for (const s of [-1, 1]) {
+      p.limb([s * 0.28, 1.52, 0.04], [s * 0.42, 1.0, 0.26], 0.05, 0.03, dark);   // long thin arms
+      p.limb([s * 0.42, 1.0, 0.26], [s * 0.36, 0.62, 0.42], 0.03, 0.01, smoke);  // fingers of smoke
+    }
+    for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2; p.cone(0.07, 0.3, [Math.cos(a) * 0.36, 0.1, Math.sin(a) * 0.36], smoke, [Math.PI, 0, 0], 4); }   // a frayed hem
+    const body = new THREE.Group();
+    body.add(p.mesh(ghost));
+    eyes(body, [0.05, 1.86, 0.24], '#c8e0ff', 0.022, 0.22);
+    const wisps = [];
+    for (let k = 0; k < 4; k++) {
+      const w = noRay(new THREE.Mesh(new THREE.SphereGeometry(m(0.16), 8, 6).scale(1.6, 0.7, 1), smokeMat));
+      w.userData = { a: (k / 4) * Math.PI * 2, h: 0.4 + k * 0.35 };
+      body.add(w); wisps.push(w);
+    }
+    return rig(body, (t) => {
+      body.position.y = m(0.05 + 0.05 * Math.sin(t * 1.3));
+      for (const w of wisps) {
+        const u = w.userData, a = u.a + t * 0.6;
+        w.position.set(m(Math.cos(a) * 0.55), m(u.h + 0.12 * Math.sin(t * 1.9 + u.a)), m(Math.sin(a) * 0.55));
+        w.scale.setScalar(0.7 + 0.35 * Math.sin(t * 2.3 + u.a * 3));
+      }
+    });
   };
 
   // A hunched, bald revenant ~1.9 m in a rotting burial shroud, long nails, red eyes.

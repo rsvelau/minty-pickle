@@ -35,6 +35,8 @@ import { summonWolf, packBonus, hideHeal } from './primeWerewolf.js';
 import { crownMark, crownTurnEnd, fleeTurn } from './redMonarch.js';
 import { flushOut, flushVictims, flushApproach } from './barghestPack.js';
 import { siteByNumber } from '../core/sites.js';
+import { litAt } from './light.js';
+import { shadeLight, refreshShades } from './shade.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
 // Corporeal: stopped by locked, nailed, chained, boarded and one-way doors, but
@@ -290,9 +292,11 @@ export function parseAbility(text) {
       continue;
     }
     if (word === 'Pursue' || word === 'Outflank') push({ op: 'pursue', n: parseInt(arg, 10) || 0, word });
-    else if (word === 'Retreat') push({ op: 'retreat', n: parseInt(arg, 10) || 0 });
+    // "Retreat (6) into the dark": it ends in the dark space farthest from everyone it can reach (the Shade's Fade).
+    else if (word === 'Retreat') push({ op: 'retreat', n: parseInt(arg, 10) || 0, ...(/^\s*into the dark/i.test(text.slice(re.lastIndex)) ? { dark: true } : {}) });
     else if (word === 'Heal') push({ op: 'heal', n: parseInt(arg, 10) || 0 });
-    else if (word === 'Teleport') push({ op: 'teleport', to: /light/i.test(arg) ? 'light' : 'lair' });
+    // "Teleport (dark space nearest the nearest player)": the Shade's Slip Through Shadows (shade.js).
+    else if (word === 'Teleport') push({ op: 'teleport', to: /dark/i.test(arg) ? 'dark' : /light/i.test(arg) ? 'light' : 'lair' });
     else if (word === 'Area Attack') {
       const [dmg, rad] = arg.split(',');
       const r = /(\d+)/.exec(rad ?? '');
@@ -463,6 +467,8 @@ function planMovement(state, board, monster, ops, ctx) {
         steps.push(cell);
         pos = cell;
       }
+    } else if (o.op === 'retreat' && o.dark && darkRetreat(state, board, monster, pos, o.n, steps)) {
+      pos = steps[steps.length - 1] ?? pos;
     } else if (o.op === 'retreat') {
       for (let k = 0; k < o.n; k++) {
         const { x, y } = board.grid.coords(pos);
@@ -480,7 +486,8 @@ function planMovement(state, board, monster, ops, ctx) {
         pos = best.c;
       }
     } else if (o.op === 'teleport') {
-      const target = o.to === 'lair' ? lairCell(state) : o.to === 'player' ? besideNearest(state, board, pos) : nearestLight(state, board, pos);
+      const target = o.to === 'lair' ? lairCell(state) : o.to === 'player' ? besideNearest(state, board, pos)
+        : o.to === 'dark' ? darkNearest(state, board, pos) : nearestLight(state, board, pos);
       if (target >= 0) { steps.push({ teleport: target }); pos = target; }
     }
   }
@@ -504,6 +511,47 @@ function besideNearest(state, board, from) {
     if (d < bd) { bd = d; best = c; }
   }
   return best;
+}
+// The Shade's Slip Through Shadows: the free dark space nearest the nearest player (as the crow flies), within 3 of
+// them; ties: nearer to where it is. -1 (it stays) when there's no dark within 3 of anyone it can come for.
+const SLIP_REACH = 3;
+function darkNearest(state, board, from) {
+  const g = board.grid;
+  const pl = [...chaseable(state)].sort((a, b) => gridDist(board, from, a.pos) - gridDist(board, from, b.pos) || a.seat - b.seat)[0];
+  if (!pl) return -1;
+  const taken = new Set(state.players.filter((p) => !p.dead).map((p) => p.pos));
+  for (const m of state.monsters) if (m.pos !== from) taken.add(m.pos);
+  const salt = new Set(saltedCells(state));
+  let best = -1, bd = Infinity, bf = Infinity;
+  const { x, y } = g.coords(pl.pos);
+  for (let dy = -SLIP_REACH; dy <= SLIP_REACH; dy++) for (let dx = -SLIP_REACH; dx <= SLIP_REACH; dx++) {
+    if (!g.inBounds(x + dx, y + dy)) continue;
+    const c = g.index(x + dx, y + dy);
+    if (!g.cells[c].walkable || taken.has(c) || salt.has(c) || litAt(state, board, c)) continue;
+    const d = gridDist(board, c, pl.pos), f = gridDist(board, from, c);
+    if (d < bd || (d === bd && f < bf)) { best = c; bd = d; bf = f; }
+  }
+  return best;
+}
+// The Shade's Fade: walk (up to n) to the dark space it can reach that is farthest from every player (as the crow
+// flies); ties: the shorter walk. Pushes the steps; false when no dark space is in reach (it retreats as usual).
+function darkRetreat(state, board, monster, from, n, steps) {
+  const field = monsterField(state, board, monster, from);
+  const players = chaseable(state);
+  let best = -1, bs = -1, bw = Infinity;
+  field.dist.forEach((d, c) => {
+    if (d < 1 || d > n || litAt(state, board, c) || players.some((pl) => pl.pos === c)) return;
+    const away = players.length ? Math.min(...players.map((pl) => gridDist(board, c, pl.pos))) : 0;
+    if (away > bs || (away === bs && d < bw)) { best = c; bs = away; bw = d; }
+  });
+  if (best < 0) return false;
+  const was = steps.length;
+  let pos = from;
+  for (const cell of (field.path(best) ?? []).slice(1)) {
+    if (!canWalk(board, monster, pos, cell, state)) break;
+    steps.push(cell); pos = cell;
+  }
+  return steps.length > was;
 }
 function lairCell(state) {
   return state.mystery?.spawnCell ?? -1;
@@ -817,6 +865,7 @@ export function refreshThreat(state, board, log = null) {
   for (const monster of state.monsters) {
     if (monster.intents) monster.danger = predictVictims(state, board, monster, monster.intents);
   }
+  refreshShades(state, board);   // a lamp lit, a Pillar of Light raised, a monster pulled: the Shade's light now
 }
 
 // --- Exhaust ---------------------------------------------------------------------
@@ -1434,6 +1483,7 @@ export function executeIntent(state, board, monster, ctx, events) {
     hitGroup = null;
   }
   if (state.monsters.includes(monster)) endOfTurn(state, board, monster, card, ctx, events, roll);
+  shadeLight(state, board, monster);   // the Shade: the light where it ends up
   // Lesser Rakshasa: its Fog and disguise last until it has acted.
   monster.fog = false;
   monster.disguise = null;

@@ -18,6 +18,7 @@
 // disabled { abilityName: rounds | true }, and `mods` for this turn:
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
+import { SHADE_DARK, shadeLight, shadeNote } from './shade.js';
 import { courtFlees } from './redMonarch.js';
 import { settleRescues, signal, signalBlocked, call, strapIn, inTow } from './rescue.js';
 import { EQUIPMENT_BY_ID, BACKFIRE } from './cards/equipment.js';
@@ -169,7 +170,9 @@ export const nailed = (monster) => !!monster.trap?.fast && ((monster.immobileRou
 export function toughnessOf(monster) {
   if (monster.mods?.toughZero || nailed(monster) || monster.pyre > 0) return 0;   // (Pyre: the Witch Hunter's Sword)
   if (monster.tough === null || monster.tough === undefined) return Infinity;
-  return Math.max(0, monster.tough - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0));   // (hoisted: the Spring Snare)
+  if (monster.shadow === 'lit') return 0;   // the Shade in the light (shade.js)
+  const dark = monster.shadow === 'dark' ? SHADE_DARK : 0;   // ... and in the dark
+  return Math.max(0, monster.tough + dark - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0));   // (hoisted: the Spring Snare)
 }
 
 // The target monster's action roll this turn (all its dice added), for Choke.
@@ -512,7 +515,11 @@ export function useEquipment(state, board, pl, action, ctx, events) {
         if (fx.demonToughnessZero) {
           if (mcard.traits.includes('Demon')) { monster.mods.toughZero = true; parts.push('toughness 0 this turn'); } else parts.push(`no effect: the ${mcard.name} is not a Demon`);
         }
-        if (fx.dmg !== undefined) parts.push(damageMonster(state, monster, mcard, fx, a, values, pl));
+        if (fx.dmg !== undefined) {
+          const shade = shadeLight(state, board, monster) && shadeNote(monster);   // the Shade: light or dark, where it stands now
+          if (shade) parts.push(shade);
+          parts.push(damageMonster(state, monster, mcard, fx, a, values, pl));
+        }
         if (fx.moveDown) { monster.mods.moveDown = (monster.mods.moveDown ?? 0) + fx.moveDown; parts.push(`movement −${fx.moveDown} this turn`); }
         if (fx.immobile) { monster.mods.immobile = true; parts.push('immobilized this turn'); }
         if (fx.halve) { monster.mods.halve = true; parts.push('its attack damage is halved this turn'); }
@@ -1202,6 +1209,7 @@ export function hurtMonster(state, board, monster, dice, kind, rollDie, ctx, eve
   if (kind && mcard.immune.includes(kind)) { ctx.log(state, `The ${mcard.name} is immune to ${DAMAGE_KINDS[kind].label}.`); return 0; }
   let dmg = 0;
   for (let k = 0; k < dice; k++) dmg += rollDie();
+  shadeLight(state, board, monster);   // the Shade: light or dark, where it stands now
   const tough = toughnessOf(monster);
   const through = tough === Infinity ? 0 : Math.max(0, dmg - tough);
   if (monster.hp !== null) { noteDamage(state, monster, Math.min(through, monster.hp), kind); monster.hp = Math.max(0, monster.hp - through); }

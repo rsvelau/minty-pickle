@@ -1360,3 +1360,23 @@ Defense, TOC Fighting as flat Defense, fear only in the dark, Close Call, the in
 (the designer asked to wait; docs/BALANCE.md is marked stale). Smoke run, starters, expert bots, 4 players,
 `REPLAY=1 BOT=expert node tools/playtest.mjs 4 all 4`: **59 of 84 won (70%)**, 0 replay anomalies. The bots do spend
 Close Call (10 Luck blocks in 6 Werewolf games).
+
+## The Shade (2026-12-09)
+A ★ spirit for low-level teams, Incursions and (later) roaming spawns: 8 health, toughness 2, 1 die, weak to Fire and
+Holy, a plain Kill (game/shade.js). **Shadow-bound:** +2 toughness in a dark space, none in a lit one. **Slip Through
+Shadows** (4-5): teleport to the dark space nearest the nearest player (within 3), Attack 3. Chill Touch (1-3: Pursue
+6, Attack 4), Fade (6: Retreat 6 into the dark). The expert bots don't follow it into the dark: they stand in a pool of
+light (a lit space with every neighbour lit), so its Chill Touch has to come out into the light and its Slip lands out
+of reach. Before that bot rule they struck it in the light 7 times in 93; after, 24 in 45.
+
+Full protocol, `node tools/balance.mjs 10 D,C,B,A,S,SS shade` (0 anomalies):
+
+| Monster | Card | All D | All C | All B | All A | All S | All SS | By the rule |
+|---|---|---|---|---|---|---|---|---|
+| Shade | ★ | 82% | 100% | 100% | 100% | 100% | 100% | ★ |
+
+Starters, 4 players: 20 of 20 (0.3 dead a game); random layouts with `REPLAY=1`: 10 of 10, 0 replay anomalies.
+Grade D at 40 games: 97 to 100% across runs, with the draft numbers and with stronger ones (Attack 6/5, 12 health,
+toughness 3, 2 dice: all 97-100%). Since the Movement and Defense rework the other ★ raiders are there too (Goblin and
+Malformed Werewolf: 40 of 40 at D, no one dead), so the card keeps the designer's draft numbers until the rebalance.
+In Incursions (home/raid.js) raiders use only health, toughness and dice: there it's an 8/2 one-die raider.

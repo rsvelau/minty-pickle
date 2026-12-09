@@ -1,0 +1,41 @@
+// The Shade (designer, 2026-12-09): a ★ spirit, fodder for low-level teams in hunts and Incursions, and a future
+// roaming spawn. A plain Kill with no sites or objective, so it works anywhere. Two mechanics, both about light:
+//   Shadow-bound: in a dark space its toughness is SHADE_DARK higher; in a lit space it has none (light.js litAt:
+//     the map's light, or a TOC Pillar of Light). Read where it stands at the moment a blow lands.
+//   Slip Through Shadows: it teleports to the dark space nearest the nearest investigator and strikes
+//     (monsterTurn.js teleport 'dark'); Fade retreats into the dark (retreat { dark: true }).
+// Answers (designer, 2026-12-09, the draft as proposed): a Semi-Corporeal Spirit with health, so it can raid; +2 in
+// the dark, 0 in the light; weak to Fire and Holy, immune to nothing; an Incursion raider; Cold Spot, Uncanny Shadows,
+// Echoing Voices, an Uncovered Grave (two observations shared with the Shadow People: told apart by the Spiritual
+// attack and the lair); a procedural figure until there's a Blender model.
+//
+// No DOM, no three.js. The light it stands in is kept on the monster (monster.shadow: 'lit' | 'dark') so that
+// toughnessOf (equipmentPlay.js), which has no board to hand, can read it; refreshShades keeps it current after
+// every action, after the monster moves, and just before a blow lands.
+import { MONSTER_BY_ID } from './cards/monsters.js';
+import { litAt } from './light.js';
+
+export const SHADE_DARK = 2;   // extra toughness in the dark
+
+export const shadowBound = (monster) => !!MONSTER_BY_ID[monster?.kind]?.shadowBound;
+
+// Note the light the monster stands in (no-op for any other monster). Returns 'lit' | 'dark' | null.
+export function shadeLight(state, board, monster) {
+  if (!shadowBound(monster) || !board) return null;
+  monster.shadow = litAt(state, board, monster.pos) ? 'lit' : 'dark';
+  return monster.shadow;
+}
+
+export function refreshShades(state, board) {
+  for (const m of state.monsters ?? []) shadeLight(state, board, m);
+}
+
+// Its toughness, given what toughnessOf works out from its card (null: not a Shade, leave it as it is).
+export function shadeToughness(monster, base) {
+  if (!monster?.shadow) return null;
+  return monster.shadow === 'lit' ? 0 : base + SHADE_DARK;
+}
+
+// A line for the log when a blow lands on it.
+export const shadeNote = (monster) =>
+  monster?.shadow === 'lit' ? 'it stands in the light: no toughness' : monster?.shadow === 'dark' ? `it is shrouded in darkness: toughness +${SHADE_DARK}` : null;

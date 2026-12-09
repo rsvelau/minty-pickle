@@ -464,9 +464,32 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const away = explore(pl);
       if (away.length) return away;
     }
+    // The Shade (shade.js), lurking in the dark at toughness +2: don't go in after it. Stand in a pool of light (a lit
+    // space whose every neighbour is lit too): its Chill Touch has to come out into the light to reach you, and its
+    // Slip Through Shadows can't land beside you. Next to it already, strike anyway (the dice are there).
+    if (expert && monster && monster.hp !== null && monster.shadow === 'dark' && cellRange(g, pl.pos, monster.pos) > RANGE.close) {
+      const pools = lightPools();
+      if (pools.length) return pools;
+    }
     // A monster to fight.
     if (monster && monster.hp !== null) { fighting = true; return [monster.pos]; }
     return [board.startCell()];
+  }
+  // Pools of light: lit walkable spaces with every walkable neighbour (diagonals too) lit. Kept until the light changes.
+  function lightPools() {
+    if (memo.pools?.light === board.light) return memo.pools.cells;
+    const cells = g.cells.map((c, i) => {
+      if (!c.walkable || !litAt(state, board, i)) return -1;
+      const { x, y } = g.coords(i);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if ((!dx && !dy) || !g.inBounds(x + dx, y + dy)) continue;
+        const n = g.index(x + dx, y + dy);
+        if (g.cells[n].walkable && !litAt(state, board, n)) return -1;
+      }
+      return i;
+    }).filter((i) => i >= 0);
+    memo.pools = { light: board.light, cells };
+    return cells;
   }
   // Searching (hidden markers, sight.js): the open spaces at least 4 steps from anywhere the team has
   // stood (the bot remembers where it has seen everyone), indoor ones first. Fair: it knows nothing of

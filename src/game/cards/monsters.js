@@ -404,6 +404,25 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'M', observations: ['LH', 'WN', 'PB'], lair: 'OR' },
   },
+  // Shade (designer, 2026-12-09): ★ fodder for low-level teams, in hunts and Incursions, and a future roaming spawn.
+  // A plain Kill; two mechanics, both about light (rules: game/shade.js, with the designer's answers).
+  {
+    id: 'shade', name: 'Shade', hp: 8, toughness: 2, badge: 1, stars: 1,
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    shadowBound: true,   // +2 toughness in a dark space, none in a lit one (shade.js)
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'Shadow-bound: in the dark its toughness is 2 higher; in the light it has none.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['fire', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 1, text: '−2 HP' }, { hits: 3, text: 'Disable Slip Through Shadows' }],
+    abilities: [
+      A('spiritual', 'Chill Touch', '1-3', 'Pursue (6) and Attack (4)'),
+      A('spiritual', 'Slip Through Shadows', '4-5', 'Teleport (dark space nearest the nearest player) and Attack (3)'),
+      A('none', 'Fade', '6', 'Retreat (6) into the dark'),
+    ],
+    evidence: { attack: 'S', observations: ['CS', 'US', 'EV'], lair: 'UG' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

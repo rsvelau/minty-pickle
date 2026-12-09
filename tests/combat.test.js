@@ -313,7 +313,7 @@ test('each action carries the damage type of its icon colour on the card (red P,
     werewolf: ['P', 'M', '-'], 'malformed-werewolf': ['P', 'M', '-'], 'prime-werewolf': ['P', 'M', 'P', '-'], barghest: ['M', '-', 'S'], 'barghest-pack': ['M', '-', 'S'], 'alpha-pack': ['M', '-', '-', 'S'], hellhounds: ['-', 'P', 'P'], skinwalker: ['P', 'P', 'S'],
     wendigo: ['-', 'P', 'P'], banshee: ['-', 'M', 'P'], 'ushi-oni': ['P', 'P', 'S'], redcap: ['P', 'P'], goblin: ['P', 'P', '-'], 'red-monarch': ['P', 'P', 'M', '-'],
     poltergeist: ['M', 'P'], 'white-lady': ['-', 'P', 'M'], strigoi: ['S', 'S', 'P'], adze: ['S', 'S', 'S'],
-    'shadow-people': ['P', '-'], shambler: [], 'lesser-rakshasa': ['P', 'P', '-'],
+    'shadow-people': ['P', '-'], shambler: [], 'lesser-rakshasa': ['P', 'P', '-'], shade: ['S', 'S', '-'],
   };
   const code = { physical: 'P', mental: 'M', spiritual: 'S', none: '-' };
   for (const c of MONSTER_CARDS) assert.deepEqual(c.abilities.map((a) => code[a.kind]), icons[c.id], c.name);
