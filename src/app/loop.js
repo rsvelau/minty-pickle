@@ -8,6 +8,7 @@ import { BRUSHES, FLOOR_H, TILE, grid, hoverIndex, ui } from './config.js';
 import { positionPlaceBar } from '../editor/placing.js';
 import { $ } from './dom.js';
 import { play, positionChoices } from '../play/playView.js';
+import * as homeBoard from '../play/homeBoard.js';
 import { N, clocktowers, heights, landmarks, markers, props, targetHeights, tiles, visibleTop, water } from '../render/board.js';
 import { FOG, QUALITY_KEY, RES_STEPS, applyResolution, fitShadows, inShadowWindow, SKY, __clearShadowsDirty, resScale, setResScale, __set_camTween, applyQuality, markShadows, shadowsDirty, camTween, camera, cellToWorld, clampTarget, controls, hemi, moon, quality, qualityName, renderer, scene, wake, wakeUntil } from '../render/scene.js';
 import { HOUSE_D, HOUSE_W, atmos, cullForest, ghostHouse, houseWindow, porchLight, updateRain, updateTreeFade } from '../render/surroundings.js';
@@ -47,7 +48,7 @@ export function init() {
   renderer.setAnimationLoop(() => {
     // Full rate while anything moves; the idle rate otherwise (see wake()).
     const now = performance.now();
-    const active = now < wakeUntil || !!camTween || !!cameraDriver || heightsEasing || play.busy() || markers.busy()
+    const active = now < wakeUntil || !!camTween || !!cameraDriver || heightsEasing || play.busy() || markers.busy() || homeBoard.busy()
       || clocktowers.busy() || (dread > 0 && dread < 1) || (towerOut > 0 && towerOut < 1);
     // After midnight things move all the time: a smoother rate than idle.
     const restFps = dread > 0 || skyMoon.visible ? quality.midnightFps : quality.idleFps;   // the moon's red glow breathes
@@ -119,6 +120,7 @@ export function init() {
     // A bug in game code must never stop the render loop (the board would
     // freeze and stop taking input): log it and keep going.
     try { play.tick(dt, clock.elapsedTime); } catch (e) { console.error(e); }
+    try { homeBoard.tick(dt); } catch (e) { console.error(e); }
     // Clocktower dials: the game time while playing, 11 PM (the start) otherwise.
     clocktowers.setTime(ui.tool === 'play' ? play.clockMinutes() : play.startMinutes());
     clocktowers.tick(dt);

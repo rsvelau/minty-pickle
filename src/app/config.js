@@ -44,6 +44,7 @@ export function init() {
     brambles: { unlit: '#2e2926', lit: '#7a6a5c', area: '#6b4a5e' },
     hardwood: { unlit: '#7a5338', lit: '#f0a85a', area: '#9a6a3e' },
     carpet: { unlit: '#58303a', lit: '#c4727c', area: '#8a3f52' },
+    factory: { unlit: '#3e3c38', lit: '#6e6a60', area: '#7a6a58' },   // oil-stained concrete under work lamps
     church: { unlit: '#5a4a3c', lit: '#d9a46c', area: '#6c5a8c' }, // worn oak boards
     hospital: { unlit: '#4e5a56', lit: '#c9d6c4', area: '#5f9a94' }, // pale linoleum under fluorescents
     condemned: { unlit: '#3a3430', lit: '#8a7a68', area: '#6a4a3e' },

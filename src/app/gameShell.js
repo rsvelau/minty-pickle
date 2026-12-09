@@ -29,7 +29,12 @@ import { tocGradesOf } from '../game/toc.js';
 import { findInRoster, rosterFull, rosterCap, available, unavailableWhy, injured, revivalCost, DEMORALIZED_GAMES } from '../game/roster.js';
 import { homeBusyWhy, unlockedRecipes } from '../game/home/base.js';
 import { loadoutFor, autoEquip, cardName, overCapacity } from '../game/home/gear.js';
-import { homeBaseHTML, wireHomeBase, pileHTML, wirePile, reportHTML } from '../play/homeBase.js';
+import { wireHomeBase, pileHTML, wirePile, reportHTML, homeSheetHTML } from '../play/homeBase.js';
+import * as homeBoard from '../play/homeBoard.js';
+import { factoryMap } from '../game/home/factory.js';
+import { startRaid, endRaid } from '../game/profile.js';
+import { incursionChance } from '../game/home/incursion.js';
+import { rosterMax } from '../game/home/base.js';
 import { matHTML } from '../play/cardText.js';
 import { showCharacter } from '../render/characterPreview.js';
 import { PLAYER, DEV } from './edition.js';
@@ -94,10 +99,12 @@ const when = (iso) => {
 // editor gets back whatever it had.
 let editorOrbit = false;
 function setMode(mode) {
-  if (mode === 'game' && ui.mode !== 'game') { editorOrbit = ui.orbitMode; setOrbitMode(true); }
+  const orbits = (x) => x === 'game' || x === 'home';   // one finger orbits on the board (nothing to paint there)
+  if (orbits(mode) && !orbits(ui.mode)) { editorOrbit = ui.orbitMode; setOrbitMode(true); }
   if (mode === 'editor' && ui.mode !== 'editor') setOrbitMode(editorOrbit);
   ui.mode = mode;
-  for (const m of ['title', 'editor', 'game']) document.body.classList.toggle(`mode-${m}`, mode === m);
+  if (mode !== 'home' && ui.mode === 'home') leaveHome();
+  for (const m of ['title', 'editor', 'game', 'home']) document.body.classList.toggle(`mode-${m}`, mode === m);
   $('#gameMenuBtn').hidden = mode !== 'game';
   $('#panelTitle').textContent = mode === 'game' ? (game?.name ?? 'Midnight Shift') : 'Grid Planner';
   $('#expand').textContent = mode === 'game' ? 'Investigators ☰' : 'Grid Planner ☰';
@@ -172,7 +179,7 @@ export function showTitle() {
   if (game?.online) leaveOnlineGame();
   if (ui.mode === 'game') autosaveNow();
   setMode('title');
-  if (ui.tool === 'play') setTool('cells');
+  if (ui.tool === 'play' || ui.tool === 'home') setTool('cells');
   showTitleView();   // the town under a full moon (intro.js)
   const prof = currentProfile();
   // A finished game still waiting on its rewards and the fallen: that comes first.
@@ -196,7 +203,7 @@ export function showTitle() {
     el.querySelector('[data-act="profile"]').addEventListener('click', showProfiles);
     el.querySelector('[data-act="continue"]')?.addEventListener('click', () => loadSlot(autoId()));
     el.querySelector('[data-act="new"]').addEventListener('click', showNewGame);
-    el.querySelector('[data-act="home"]').addEventListener('click', showHomeBase);
+    el.querySelector('[data-act="home"]').addEventListener('click', () => showHomeBase());
     el.querySelector('[data-act="online"]')?.addEventListener('click', () => showOnline());
     el.querySelector('[data-act="load"]')?.addEventListener('click', () => showLoad(showTitle));
     el.querySelector('[data-act="settings"]').addEventListener('click', openSettings);
@@ -204,14 +211,94 @@ export function showTitle() {
   });
 }
 
-// --- Home Base (play/homeBase.js; docs/HOME_BASE_SPEC.md) --------------------------------------------
-function showHomeBase(backTo = showTitle) {
+// --- Home Base: the factory on the 3D board (play/homeBoard.js; docs/HOME_BASE_SPEC.md) ---------------------------
+// The team comes back here after every hunt (designer, 2026-12-09). Tap a station for its services (a sheet over the
+// board); the bar on top has the roster, the Armory, the log, the next hunt and the title. A raid waiting at the base
+// is fought here on the board.
+let homeSheet = null;   // what the sheet shows: { station } | { tab } | null
+function showHomeBase({ report = null, fight = false } = {}) {
+  closeScreen();
+  endReturn(false);
+  leaveTitleView();
+  if (ui.mode === 'game') autosaveNow();
   const prof = currentProfile();
-  const back = typeof backTo === 'function' ? backTo : showTitle;
-  openScreen(homeBaseHTML(prof), (el) => {
-    el.querySelector('.screen-card').classList.add('hb-card-wide');
-    wireHomeBase(el, prof, { after: () => { saveProfile(); showHomeBase(back); }, back, toast });
+  if (prof.pending) { showAftermath(); return; }
+  loadGameBoard(factoryMap());
+  game = null;
+  setMode('home');
+  setTool('home');
+  homeSheet = null;
+  const raid = fight ? startRaid(prof) : null;
+  homeBoard.show(prof, { onStation: openStation, raid, onRaidOver: raidOver });
+  homeBoard.frameHome(true);
+  drawHomeHud();
+  if (report?.lines?.length) openHomeReport(report);
+}
+function leaveHome() {
+  homeBoard.hide();
+  $('#homeHud')?.remove();
+  $('#homeSheet')?.remove();
+  homeSheet = null;
+}
+function drawHomeHud() {
+  const prof = currentProfile();
+  const h = prof.home;
+  let el = $('#homeHud');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'homeHud';
+    el.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-home]');
+      if (!b) return;
+      const what = b.dataset.home;
+      if (what === 'title') showTitle();
+      else if (what === 'hunt') { if (currentProfile().home.raid) { toast('Raiders are at the gates: defend the base first.'); return; } showNewGame(); }
+      else if (what === 'defend') showHomeBase({ fight: true });
+      else openSheet({ tab: what });
+    });
+    document.body.appendChild(el);
+  }
+  const fighting = homeBoard.shown() && homeBoard.inRaid();
+  el.hidden = fighting;
+  el.innerHTML = `<div class="hh-top"><b>Home Base</b><span>Day ${h.day} · <b>${prof.obols}</b> Obols · <b>${prof.scrap ?? 0}</b> Scrap · Roster ${prof.roster.characters.length}/${rosterMax(h)}${h.day >= 3 ? ` · Raid chance ${Math.round(100 * incursionChance(prof))}%` : ''}</span></div>
+    ${h.raid ? '<button class="hh-raid" data-home="defend">⚠ Raiders at the gates! Defend the base ›</button>' : ''}
+    <div class="hh-btns"><button data-home="roster">Roster</button><button data-home="armory">Armory</button><button data-home="log">Log</button>
+      <button class="primary" data-home="hunt">Next hunt ›</button><button class="ghost" data-home="title">Title</button></div>
+    <p class="hh-hint">Tap a station to use it.</p>`;
+}
+function openStation(sid) {
+  if (sid === 'van') { if (currentProfile().home.raid) { toast('Raiders are at the gates: defend the base first.'); return; } showNewGame(); return; }
+  openSheet({ station: sid });
+}
+function openSheet(what) {
+  homeSheet = what;
+  const prof = currentProfile();
+  let el = $('#homeSheet');
+  if (!el) { el = document.createElement('div'); el.id = 'homeSheet'; document.body.appendChild(el); }
+  el.className = what.station ? 'hs-station' : 'hs-tab';
+  el.innerHTML = homeSheetHTML(prof, what);
+  wireHomeBase(el, prof, {
+    after: () => { saveProfile(); homeBoard.refresh(prof); drawHomeHud(); openSheet(homeSheet); },
+    back: closeSheet, toast,
   });
+}
+function closeSheet() { $('#homeSheet')?.remove(); homeSheet = null; }
+function openHomeReport(rep) {
+  let el = $('#homeSheet');
+  if (!el) { el = document.createElement('div'); el.id = 'homeSheet'; document.body.appendChild(el); }
+  el.className = 'hs-tab';
+  el.innerHTML = `<button class="hb-sheet-close" data-back aria-label="Close">✕</button>${reportHTML(rep)}
+    ${currentProfile().home.raid ? '<div class="screen-menu end-menu"><button class="primary" data-home-defend>Defend the base</button></div>' : ''}`;
+  el.querySelector('[data-back]').addEventListener('click', closeSheet);
+  el.querySelector('[data-home-defend]')?.addEventListener('click', () => showHomeBase({ fight: true }));
+}
+// The raid fought: settle it, then the fallen (if any) and the base's report.
+function raidOver(raid) {
+  const prof = currentProfile();
+  const rep = endRaid(prof, raid);
+  saveProfile();
+  if (prof.pending) { showAftermath(); return; }
+  showHomeBase({ report: rep ? { lines: rep.lines, incursion: rep } : null });
 }
 
 // --- Extras: Characters, the Card viewer and the Map editor ------------------------------------------
@@ -587,7 +674,7 @@ function settleEnded() {
   const st = play.saveState();
   if (!st?.gameId) return;
   const card = MONSTER_CARDS.find((c) => c.id === st.mystery?.monster);
-  if (finishGame(currentProfile(), st, { stars: card?.stars ?? 1, monster: card?.name ?? null })) {
+  if (finishGame(currentProfile(), st, { stars: card?.stars ?? 1, monster: card?.name ?? null, fight: true })) {
     storage.saves.remove(autoId());
     saveProfile();
   }
@@ -768,7 +855,8 @@ export function showGameEnd() {
     </div>
     ${pending ? aftermathHTML() : `<p class="end-ask">${game?.online ? 'Another night online?' : 'Play another round?'}</p>
     <div class="screen-menu end-menu">
-      <button class="primary" data-act="again" data-focus>${game?.online ? 'Play online again' : 'Play another round'}</button>
+      ${game?.online ? '' : '<button class="primary" data-act="base" data-focus>Back to the base ›</button>'}
+      <button ${game?.online ? 'class="primary" data-focus' : ''} data-act="again">${game?.online ? 'Play online again' : 'Play another round'}</button>
       <button data-act="look">Look at the board</button>
       <button data-act="quit">Quit to title</button>
     </div>`}`, (el) => {
@@ -777,6 +865,7 @@ export function showGameEnd() {
       if (!game?.online) { playAgain(); return; }
       endReturn(false); leaveOnlineGame(); showOnline();
     });
+    el.querySelector('[data-act="base"]')?.addEventListener('click', () => showHomeBase({ fight: !!currentProfile().home?.raid }));
     el.querySelector('[data-act="look"]').addEventListener('click', () => { closeScreen(); endReturn(true); });
     el.querySelector('[data-act="quit"]').addEventListener('click', () => { endReturn(false); showTitle(); });
   });
@@ -817,7 +906,7 @@ function aftermathHTML() {
         <button data-rw="decline">Let them go</button></div></section>`;
   }
   if (!p.fallen.length) {
-    return `${p.pile && !p.pile.closed ? pileHTML(prof) : ''}${(!p.pile || p.pile.closed) ? `${reportHTML(p.home)}<div class="screen-menu end-menu"><button class="primary" data-rw="home-done" data-focus>Done</button><button data-rw="home-base">To Home Base</button></div>` : ''}`;
+    return `${p.pile && !p.pile.closed ? pileHTML(prof) : ''}${(!p.pile || p.pile.closed) ? `${reportHTML(p.home)}<div class="screen-menu end-menu"><button class="primary" data-rw="home-base" data-focus>${p.home?.raid ? 'Back to the base: defend it ›' : 'Back to the base ›'}</button><button data-rw="home-done">Quit to title</button></div>` : ''}`;
   }
   return `${purseHTML(prof)}<section class="rw-block"><h3 class="screen-sub">The fallen</h3>
     <p class="screen-note">Revive them now from the purse, or they go to the Graveyard for good.</p>
@@ -858,7 +947,10 @@ function wireAftermath(el, redraw) {
   if (!p.fallen.length) {
     wirePile(el, prof, { after, toast, close: () => { p.pile.closed = true; after(); } });
     el.querySelector('[data-rw="home-done"]')?.addEventListener('click', () => { closePile(prof); closeReport(prof); after(); });
-    el.querySelector('[data-rw="home-base"]')?.addEventListener('click', () => { closePile(prof); closeReport(prof); saveProfile(); endReturn(false); showHomeBase(); });
+    el.querySelector('[data-rw="home-base"]')?.addEventListener('click', () => {
+      const fight = !!p.home?.raid && !!prof.home.raid;
+      closePile(prof); closeReport(prof); saveProfile(); endReturn(false); showHomeBase({ fight });
+    });
     return;
   }
   el.querySelectorAll('[data-revive]').forEach((b) => b.addEventListener('click', () => {

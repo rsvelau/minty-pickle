@@ -18,6 +18,7 @@ import { refreshKeyHighlight, refreshMarkers, refreshPropsAndWalls } from '../re
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
 import { hoverBox } from '../render/tileLook.js';
 import { syncPowerOut } from '../play/playView.js';
+import * as homeBoard from '../play/homeBoard.js';
 
 // Run once at startup (called from src/main.js, in order).
 export function init() {
@@ -28,6 +29,11 @@ export function init() {
     }
     // Play: a tap (down and up without moving: see pointerup) picks a
     // direction or a space, orbit mode or not; holding fast-forwards runners.
+    // The Home Base board: a tap picks a station (or, in a raid, a defender, a square, a raider).
+    if (ui.tool === 'home') {
+      tapStart = ev.button === 0 && activeTouches.size <= 1 ? { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: performance.now() } : null;
+      return;
+    }
     if (ui.tool === 'play') {
       tapStart = ev.button === 0 && activeTouches.size <= 1 ? { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: performance.now() } : null;
       if (play.anyRunning() || play.state.phase === 'rolling') {
@@ -60,6 +66,7 @@ export function init() {
 
   canvas.addEventListener('pointermove', (ev) => {
     const cell = pickCell(ev, { clamp: !!painting });
+    if (ui.tool === 'home') { setHover(cell); canvas.style.cursor = cell && homeBoard.tappable(cell) ? 'pointer' : 'grab'; return; }
     if (ui.tool === 'play') {
       setHover(cell);
       canvas.style.cursor = cell && play.isOption(grid.index(cell.x, cell.y)) ? 'pointer' : 'crosshair';
@@ -93,8 +100,9 @@ export function init() {
   canvas.addEventListener('pointerup', (ev) => {
     const t = tapStart;
     tapStart = null;
-    if (ui.tool !== 'play' || !t || t.id !== ev.pointerId) return;
+    if ((ui.tool !== 'play' && ui.tool !== 'home') || !t || t.id !== ev.pointerId) return;
     if (Math.hypot(ev.clientX - t.x, ev.clientY - t.y) > 10 || performance.now() - t.t > 600) return; // a drag or a hold
+    if (ui.tool === 'home') { homeBoard.tap(pickCell(ev)); return; }
     playTap(ev);
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {

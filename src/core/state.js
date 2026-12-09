@@ -52,6 +52,20 @@ export const LANDMARK_SUBS = {
   trailerPark: L('Trailer park', 'rural', 'fill', '#3d3a2e'),
   waterTower: L('Water tower', 'rural', [2, 2], '#353a33'),
   junkyard: L('Junkyard', 'rural', 'fill', '#3a342c'),
+  // The Home Base's factory (game/home/factory.js; render/factoryProps.js draws each by its station's level).
+  hbShop: L('Mechanic Shop', 'factory', [3, 2], '#3a3632'),
+  hbSanctuary: L('Sanctuary', 'factory', [3, 2], '#3a3632'),
+  hbApothecary: L('Apothecary', 'factory', [3, 2], '#3a3632'),
+  hbLibrary: L('Library', 'factory', [3, 2], '#3a3632'),
+  hbArmory: L('Armory', 'factory', [3, 2], '#3a3632'),
+  hbPawn: L('Pawn Shop', 'factory', [3, 2], '#3a3632'),
+  hbGuard: L('Guard Post', 'factory', [3, 2], '#3a3632'),
+  hbSituation: L('Situation Room', 'factory', [3, 2], '#3a3632'),
+  hbDispatch: L('Dispatch', 'factory', [3, 2], '#3a3632'),
+  hbYard: L('Training Yard', 'factory', [3, 2], '#3a3632'),
+  hbAltar: L('The Altar', 'factory', [3, 2], '#3a3632'),
+  hbDorm: L('Dormitory', 'factory', [7, 2], '#3a3632'),
+  hbRubble: L('Collapsed bay', 'factory', [3, 2], '#3a3632'),
 };
 
 // Tile menu categories, in order. Every subcategory names its `cat`.
@@ -65,6 +79,7 @@ export const TILE_CATEGORIES = [
   { id: 'pnw', label: 'Pacific Northwest' },
   { id: 'unsettling', label: 'Unsettling' },
   { id: 'rural', label: 'Rural' },
+  { id: 'factory', label: 'Home Base factory' },
 ];
 
 // Space categories and their subcategories. Add a subcategory here and it is
@@ -99,6 +114,8 @@ export const AREAS = {
     subs: {
       hardwood: { label: 'Hardwood', cat: 'interiors' },
       carpet: { label: 'Carpet', cat: 'interiors' },
+      // The Home Base's factory floor: oil-stained concrete.
+      factory: { label: 'Factory floor', cat: 'factory' },
       // Church, Hospital and every other kind of building: plain floor here,
       // then the Buildings tool says what it is (src/core/buildings.js).
       // Condemned building: walls go up automatically round the outside of

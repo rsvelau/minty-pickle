@@ -1,0 +1,146 @@
+// The Home Base board: the rusted factory (designer, 2026-12-09: "players literally return here after missions and
+// fight here during incursions; tap a station to use it"). Pure layout, no DOM: the board (factoryMap, in the game's
+// map format), the station plots, the gates, and the cells the Incursion is fought over (home/raid.js).
+//
+//   x:  0 yard | 1 aisle | 2-4 plot | 5 aisle | 6-8 plot | 9 aisle | 10-12 plot | 13 aisle | 14 yard
+//   y:  0 yard | 1 aisle | five plot rows of 3 (2 rows of station, 1 row of floor in front) | 17 aisle | 18-20 yard
+//
+// Each station's plot (costs.js STATIONS[id].plot = [column, row]) holds its building at the back (blocked) and a
+// strip of floor in front of it (where its staff stand). The Dormitory's plot is two wide. The yard round the walls is
+// outside; four gates lead in (north, west, east, and the loading gate south, where the van parks).
+import { STATIONS, STATION_IDS } from './costs.js';
+
+export const FACTORY = { cols: 15, rows: 21 };
+const PLOT_X = [2, 6, 10], PLOT_Y = [2, 5, 8, 11, 14];
+export const INSIDE = { x0: 1, y0: 1, x1: 13, y1: 17 };   // the walls run round this rectangle (inclusive)
+const inside = (x, y) => x >= INSIDE.x0 && x <= INSIDE.x1 && y >= INSIDE.y0 && y <= INSIDE.y1;
+
+// Station sub (the board's landmark for each station; render/factoryProps.js draws them by level).
+export const STATION_SUB = Object.fromEntries(STATION_IDS.map((id) => [id, `hb${id[0].toUpperCase()}${id.slice(1)}`]));
+export const SUB_STATION = Object.fromEntries(Object.entries(STATION_SUB).map(([id, sub]) => [sub, id]));
+export const RUBBLE_SUB = 'hbRubble';
+
+// The plot of a station: its building { x, y, w, h } and the floor strip in front { x, y, w } (one row).
+export function plotOf(id) {
+  const st = STATIONS[id];
+  const [px, py] = st?.plot ?? [0, 0];
+  const w = st?.wide ? 7 : 3;
+  const x = PLOT_X[px], y = PLOT_Y[py];
+  return { id, building: { x, y, w, h: 2 }, floor: { x, y: y + 2, w } };
+}
+export const PLOTS = Object.fromEntries(STATION_IDS.map((id) => [id, plotOf(id)]));
+// Plots with no station: rubble.
+export const SPARE_PLOTS = (() => {
+  const taken = new Set();
+  for (const id of STATION_IDS) {
+    const { building: b } = PLOTS[id];
+    for (let dx = 0; dx < b.w; dx += 4) taken.add(`${b.x + dx},${b.y}`);
+  }
+  const out = [];
+  for (const y of PLOT_Y) for (const x of PLOT_X) if (!taken.has(`${x},${y}`)) out.push({ building: { x, y, w: 3, h: 2 }, floor: { x, y: y + 2, w: 3 } });
+  return out;
+})();
+
+// The station a board cell belongs to (its building or the floor in front of it), or null.
+export function stationAt(x, y) {
+  for (const id of STATION_IDS) {
+    const { building: b, floor: f } = PLOTS[id];
+    if (x >= b.x && x < b.x + b.w && ((y >= b.y && y < b.y + b.h) || y === f.y)) return id;
+  }
+  return null;
+}
+
+// The gates: the wall edge they sit on (between `in` and `out`), by side.
+export const GATES = [
+  { id: 'north', in: [7, 1], out: [7, 0] },
+  { id: 'west', in: [1, 9], out: [0, 9] },
+  { id: 'east', in: [13, 9], out: [14, 9] },
+  { id: 'south', in: [7, 17], out: [7, 18] },
+];
+// Where raiders come from (outside each gate but the van's), and where the van parks.
+export const RAID_GATES = ['north', 'west', 'east'];
+export const VAN = { x: 7, y: 20, facing: 0 };   // the 'start' cell; the team steps out onto (7, 19)
+
+// The Armory's door: the floor in front of the Armory (raiders bash it from there; the unarmed arm there).
+export const ARMORY_FRONT = (() => { const f = PLOTS.armory.floor; return Array.from({ length: f.w }, (_, k) => [f.x + k, f.y]); })();
+
+// Is this cell open floor (not a building, not outside the board)?
+export function walkableAt(x, y) {
+  if (x < 0 || y < 0 || x >= FACTORY.cols || y >= FACTORY.rows) return false;
+  if (x === VAN.x && y === VAN.y) return false;
+  for (const id of STATION_IDS) { const b = PLOTS[id].building; if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return false; }
+  for (const s of SPARE_PLOTS) { const b = s.building; if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return false; }
+  return true;
+}
+export const isInside = inside;
+// A wall between two neighbouring cells (one in, one out), and not a gate? Gates are walls with a door.
+export function wallBetween(a, b) {
+  if (inside(a[0], a[1]) === inside(b[0], b[1])) return false;
+  return true;
+}
+export function gateBetween(a, b) {
+  return GATES.find((g) => (g.in[0] === a[0] && g.in[1] === a[1] && g.out[0] === b[0] && g.out[1] === b[1])
+    || (g.in[0] === b[0] && g.in[1] === b[1] && g.out[0] === a[0] && g.out[1] === a[1])) ?? null;
+}
+
+// Where everyone stands at home: staff in front of their station, the Watch at the gates, the rest by the Dormitory.
+// assignments: [{ id, where }] with where 'station:<id>', 'watch', 'rest', ... Returns Map id -> [x, y].
+export function posts(assignments) {
+  const used = new Set();
+  const out = new Map();
+  const free = (cands) => cands.find(([x, y]) => walkableAt(x, y) && !used.has(`${x},${y}`));
+  const take = (id, cands) => { const c = free(cands); if (c) { used.add(`${c[0]},${c[1]}`); out.set(id, c); } };
+  const around = (x0, y0, w = 3) => { const c = []; for (let r = 0; r < 3; r++) for (let k = 0; k < w; k++) c.push([x0 + k, y0 + r]); return c; };
+  for (const { id, where } of assignments) {
+    if (where?.startsWith('station:')) { const f = PLOTS[where.slice(8)]?.floor; if (f) take(id, [...Array.from({ length: f.w }, (_, k) => [f.x + k, f.y]), ...around(f.x, f.y + 1, f.w)]); }
+  }
+  let g = 0;
+  for (const { id, where } of assignments) {
+    if (where !== 'watch') continue;
+    const side = RAID_GATES[g++ % RAID_GATES.length];
+    const gate = GATES.find((x) => x.id === side);
+    const [ix, iy] = gate.in;
+    take(id, [[ix, iy], [ix + (ix === 1 ? 1 : ix === 13 ? -1 : 0), iy + (iy === 1 ? 1 : 0)], [ix, iy + 1], [ix, iy - 1], [ix + 1, iy], [ix - 1, iy]]);
+  }
+  const dorm = PLOTS.dorm.floor;
+  const rest = [...Array.from({ length: dorm.w }, (_, k) => [dorm.x + k, dorm.y]), ...around(1, 17, 13), ...around(1, 1, 13)];
+  for (const { id } of assignments) if (!out.has(id)) take(id, rest);
+  return out;
+}
+
+// The board in the game's map format (core/mapFormat.js readMap): the factory floor, the stations (landmarks with a
+// fixed footprint, facing south), rubble in the spare plots, the yard round it, the walls and gates, the van.
+export function factoryMap() {
+  const { cols, rows } = FACTORY;
+  const label = (x, y) => `${colName(x)}${y + 1}`;
+  const cells = [];
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    let area = 'outdoor', sub = 'ground', walkable = true, facing;
+    if (inside(x, y)) { area = 'indoor'; sub = 'factory'; }
+    else if (x === VAN.x && y >= 18) sub = 'path';
+    else if ((x === 0 || x === cols - 1) && (y === 0 || y === rows - 1)) { sub = 'junkyard'; walkable = false; }
+    for (const id of STATION_IDS) {
+      const b = PLOTS[id].building;
+      if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) { area = 'outdoor'; sub = STATION_SUB[id]; walkable = false; facing = 2; }
+    }
+    for (const s of SPARE_PLOTS) {
+      const b = s.building;
+      if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) { area = 'outdoor'; sub = RUBBLE_SUB; walkable = false; facing = 2; }
+    }
+    if (x === VAN.x && y === VAN.y) { sub = 'start'; walkable = false; facing = VAN.facing; }
+    cells.push({ x, y, id: label(x, y), area, sub, walkable, bridge: false, lit: inside(x, y), lamp: false, marker: null, elevation: 0, light: inside(x, y) ? 0.5 : 0,
+      ...(facing !== undefined ? { facing } : {}) });
+  }
+  const edges = [];
+  const wall = (o, x, y, a, b) => {
+    const gate = gateBetween(a, b);
+    edges.push({ edge: o, x, y, type: gate ? 'door' : 'wall', between: [label(...a), label(...b)] });
+  };
+  const { x0, y0, x1, y1 } = INSIDE;
+  // ('h' x y: the north side of cell (x, y); 'v' x y: its west side.)
+  for (let x = x0; x <= x1; x++) { wall('h', x, y0, [x, y0 - 1], [x, y0]); wall('h', x, y1 + 1, [x, y1], [x, y1 + 1]); }
+  for (let y = y0; y <= y1; y++) { wall('v', x0, y, [x0 - 1, y], [x0, y]); wall('v', x1 + 1, y, [x1, y], [x1 + 1, y]); }
+  return { format: 'minty-pickle-grid', version: 3, cols, rows, terrain: 'flat', cells, edges,
+    meta: { id: 'builtin-home-base', name: 'Home Base', description: 'The rusted factory the team calls home.', created: '2026-12-09T00:00:00.000Z', updated: '2026-12-09T00:00:00.000Z' } };
+}
+const colName = (x) => { let s = ''; x += 1; while (x > 0) { const r = (x - 1) % 26; s = String.fromCharCode(65 + r) + s; x = Math.floor((x - 1) / 26); } return s; };

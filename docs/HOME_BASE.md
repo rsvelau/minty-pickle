@@ -1,17 +1,27 @@
 # Home Base and field gear: what was built (2026-12-09)
 
 Built from `docs/HOME_BASE_SPEC.md` and `docs/FIELD_GEAR_SPEC.md`. Code: `src/game/home/` (`costs.js` every number,
-`base.js` stations and the day tick, `gear.js` field gear, `incursion.js` the raids), `src/game/profile.js` (the
-settlement), `src/play/homeBase.js` (the screen), engine hooks in `rules.js` (`setup.home`: the loadout, the found-card
-record, curses) and `obolcraft.js` (`config.recipes`). Tests: `tests/homeBase.test.js`, `tests/fieldGear.test.js`.
+`base.js` stations and the day tick, `gear.js` field gear, `incursion.js` the raids, `factory.js` the board, `raid.js`
+the fight on it), `src/game/profile.js` (the settlement), `src/play/homeBoard.js` (the 3D board: figures, taps, the
+raid's HUD), `src/play/homeBase.js` (the stations' sheets), `src/render/factoryProps.js` (each station's bay by level), engine hooks in `rules.js` (`setup.home`: the loadout, the found-card
+record, curses) and `obolcraft.js` (`config.recipes`). Tests: `tests/homeBase.test.js`, `tests/fieldGear.test.js`, `tests/homeRaid.test.js`.
 Without a home in a game's setup every rule is as before: playtests, balance runs and stars are unchanged.
 
 ## What a player has now
 - **Profile version 2.** Older profiles, their saves and the pre-profile roster are deleted on start (no migration). A new
   campaign: the four starters, 0 Obols, 0 Scrap, a derelict factory with the Dormitory, Armory, Pawn Shop and the altar working.
-- **The map:** 3 x 5 plots on the Home Base screen (title → Home Base), the Dormitory two wide, two spare plots; each plot's
-  colour follows its level (rust when derelict, clean and lit at the top). Fortifications (perimeter and the Armory's door)
-  get health from the station levels. The 3D factory board (4 x 4-cell plots, catwalks) is **not built** (see Not yet).
+- **The factory board (designer, 2026-12-09: "players literally return here after missions as well as fight here during
+  incursions; tap on stations to access their services").** A 15 x 21 board (`factory.js`): a walled factory floor with
+  the 3 x 5 station plots (each a 3 x 2 bay with a strip of floor in front; the Dormitory 7 wide; two spare plots as
+  collapsed bays), aisles between them, the yard outside, four gates (north, west, east, and the loading gate south where
+  the van parks). Each bay is drawn by its station's level (`factoryProps.js`): a rusted half-fallen ruin at 0 (caution
+  tape), then the shell, a lamp a level, the name board lit from 2, more props a level (the shop's car on the lift, the
+  Library's shelves, the Dormitory's bunks: 2 + 2 a level...), a glow at 4; a damaged station smokes. Name tags float
+  over each bay with its level pips and staff. Everyone at home stands at their post (staff at their station, the Watch at
+  the gates, the rest by the Dormitory). **Tap a station** for its sheet (upgrade, staff, its actions: the same panels as
+  before); the bar on top has the Roster, the Armory, the Log, **Next hunt ›** (or tap the van) and the title.
+  **After every hunt** the after-action ends with **Back to the base ›**, onto this board; title → Home Base too. The
+  stations are also in the map editor's tile menu ("Home Base factory").
 - **Stations:** renovate (3 Obols, working after the next settled game), upgrade to 2 / 3 / 4 (Obols, and the best staffed
   grade C / B / A), staff 1 to 4 per level. The staffed average rounds half up (E0 ... SS6).
 - **Assignments:** Resting (default), the Watch, a station, Training; the hunt and the TOC take characters off their post.
@@ -34,9 +44,19 @@ Without a home in a game's setup every rule is as before: playtests, balance run
 - **Incursion:** after each settled game from the 4th: 10% + 2% a star + 3% a mission since the last, minus the Guard Post
   and Situation Room (never station levels), 4% to 60%, certain after 8. Raiders: the plain-Kill monsters (`raider: true`:
   Werewolf, Malformed Werewolf, Skinwalker, Wendigo, Ushi-Oni, Redcap, Goblin), as many as the defenders' damage can handle
-  in a few rounds. Played out round by round (see Not yet): the Watch and the Guard Post start armed, the rest run to the
-  Armory; raiders break the perimeter, then the door, grab the best item and run. Won: Obols and Scrap. Partial: up to 3
-  items lost. Lost: items, a quarter of the purse, a station damaged (10 Obols to repair); everyone out: 10% each to die.
+  in a few rounds. **Fought on the factory board** (`raid.js`): after the hunt the raid waits at the base (saved with
+  the profile; the report says so, and the bar shows "Raiders at the gates! Defend the base"). Raiders come from outside
+  the north, west and east gates; each batters a gate (the gates share the perimeter's health), crosses the floor to
+  the Armory, breaks its door, grabs the best piece and runs for the nearest way out. Your turn: tap a defender (blue
+  base), then a green square to move (Speed: D 2, C/B 3, A/S 4, SS 5 squares) or a red-ringed raider to hit (any of the
+  eight squares round; through a gate from beside it). The unarmed arm at the Armory's door (their own piece, else one
+  from the Armory); the Watch and the Guard Post start armed. A hit: 2d6 + Fighting or Marksmanship + the weapon − the
+  raider's toughness, off its health; a raider's blow (its dice, 4 + dice or more) wounds a tier; at Death's Door a
+  defender falls unconscious. Buttons: Arm, Hold / Done, **Auto round** (the bots play your defenders this round),
+  End turn, **Auto-fight** (the bots play it out, faster). 40 rounds at most (then the raiders still inside run).
+  Won: Obols and Scrap. Partial: up to 3 items lost. Lost: items, a quarter of the purse, a station damaged (10 Obols to
+  repair); everyone out: 10% each to die (the fallen are offered revival). A raid not fought before the next hunt
+  leaves is played by the bots; online games and abandoned ones are too (`runIncursion`).
 
 ## Obol calibration (spec §10.4)
 Measured (`HOME_BASE=1 BOT=expert TEAM_GRADE=<g> node tools/playtest.mjs 6 all 4`, 126 games a grade, replays verified):
@@ -66,92 +86,94 @@ Games to afford (at the stage you'd buy it; the higher-end target is 10 to 15):
 Field gear: a Legendary +2 needs a duplicate Legendary (7 of 113 cards), 2 x 6 x 10 = 120+ Scrap of Fuse, an A-staffed
 shop and an S-staffed Library: well past 10 games (spec target).
 
-## The Incursion harness (`node tools/incursion.mjs 200`)
-Defenders every stat at the grade, half on the Watch with a Pipe Wrench, every station at level 1. Every party is
-beatable; the base falls only when no one is home (or nearly).
+## The Incursion harness (`node tools/incursion.mjs 40`)
+Fought on the factory board by the bots on both sides (`raid.js` autoRaid; 2026-12-09). Defenders every stat at the
+grade, half on the Watch with a Pipe Wrench, the rest Resting (they walk to the Armory to arm: a few Commons there),
+every station at level 1. 40 raids a row. Every party is beatable; D teams have long fights against 3-star-and-up raiders
+(a Redcap's toughness 10 is hard to get through), and the base rarely falls with anyone home. Rounds are board rounds.
 
 | Grade | Defenders | Stars | Party (usual) | Won | Partial | Lost | Avg rounds |
 |---|---|---|---|---|---|---|---|
-| D | 2 | 1 | 1 raiders | 100% | 0% | 0% | 2.1 |
-| D | 2 | 2 | 2 raiders | 100% | 0% | 0% | 2.8 |
-| D | 2 | 3 | 2 raiders | 70% | 31% | 0% | 6.9 |
-| D | 2 | 4 | 2 raiders | 77% | 23% | 0% | 6.4 |
-| D | 2 | 5 | 2 raiders | 76% | 24% | 0% | 6.9 |
-| D | 4 | 1 | 3 raiders | 100% | 0% | 0% | 2.7 |
-| D | 4 | 2 | 4 raiders | 100% | 0% | 0% | 3.3 |
-| D | 4 | 3 | 3 raiders | 55% | 46% | 0% | 6.8 |
-| D | 4 | 4 | 3 raiders | 64% | 37% | 0% | 5.4 |
-| D | 4 | 5 | 3 raiders | 71% | 29% | 0% | 5.4 |
-| D | 6 | 1 | 4 raiders | 100% | 0% | 0% | 2.7 |
-| D | 6 | 2 | 5 raiders | 100% | 0% | 0% | 3.3 |
-| D | 6 | 3 | 3 raiders | 54% | 46% | 0% | 5.7 |
-| D | 6 | 4 | 4 raiders | 61% | 40% | 0% | 5.2 |
-| D | 6 | 5 | 4 raiders | 51% | 50% | 0% | 5.3 |
-| C | 2 | 1 | 2 raiders | 100% | 0% | 0% | 2.5 |
-| C | 2 | 2 | 2 raiders | 100% | 0% | 0% | 3.0 |
-| C | 2 | 3 | 2 raiders | 82% | 18% | 0% | 6.6 |
-| C | 2 | 4 | 2 raiders | 86% | 14% | 0% | 5.8 |
-| C | 2 | 5 | 2 raiders | 80% | 20% | 0% | 6.1 |
-| C | 4 | 1 | 3 raiders | 100% | 0% | 0% | 2.7 |
-| C | 4 | 2 | 4 raiders | 100% | 0% | 0% | 3.1 |
-| C | 4 | 3 | 3 raiders | 73% | 27% | 0% | 5.5 |
-| C | 4 | 4 | 3 raiders | 71% | 30% | 0% | 5.0 |
-| C | 4 | 5 | 3 raiders | 63% | 37% | 0% | 5.3 |
-| C | 6 | 1 | 5 raiders | 100% | 0% | 0% | 2.8 |
-| C | 6 | 2 | 6 raiders | 100% | 0% | 0% | 3.2 |
-| C | 6 | 3 | 4 raiders | 59% | 41% | 0% | 5.4 |
-| C | 6 | 4 | 5 raiders | 63% | 38% | 0% | 4.9 |
-| C | 6 | 5 | 6 raiders | 46% | 55% | 0% | 5.0 |
-| B | 2 | 1 | 2 raiders | 100% | 0% | 0% | 2.3 |
-| B | 2 | 2 | 2 raiders | 100% | 0% | 0% | 3.0 |
-| B | 2 | 3 | 2 raiders | 95% | 5% | 0% | 6.3 |
-| B | 2 | 4 | 2 raiders | 93% | 7% | 0% | 5.3 |
-| B | 2 | 5 | 2 raiders | 90% | 10% | 1% | 5.6 |
-| B | 4 | 1 | 4 raiders | 100% | 0% | 0% | 2.6 |
-| B | 4 | 2 | 5 raiders | 100% | 0% | 0% | 3.2 |
-| B | 4 | 3 | 4 raiders | 84% | 16% | 0% | 5.1 |
-| B | 4 | 4 | 4 raiders | 80% | 21% | 0% | 4.9 |
-| B | 4 | 5 | 4 raiders | 68% | 33% | 0% | 5.1 |
-| B | 6 | 1 | 6 raiders | 100% | 0% | 0% | 2.8 |
-| B | 6 | 2 | 6 raiders | 100% | 0% | 0% | 3.0 |
-| B | 6 | 3 | 4 raiders | 79% | 21% | 0% | 4.9 |
-| B | 6 | 4 | 5 raiders | 66% | 34% | 0% | 4.7 |
-| B | 6 | 5 | 6 raiders | 60% | 41% | 0% | 4.8 |
-| A | 2 | 1 | 2 raiders | 100% | 0% | 0% | 2.4 |
-| A | 2 | 2 | 3 raiders | 100% | 0% | 0% | 3.2 |
-| A | 2 | 3 | 2 raiders | 97% | 4% | 0% | 5.0 |
-| A | 2 | 4 | 2 raiders | 96% | 5% | 0% | 4.6 |
-| A | 2 | 5 | 3 raiders | 97% | 4% | 0% | 5.1 |
-| A | 4 | 1 | 4 raiders | 100% | 0% | 0% | 2.9 |
-| A | 4 | 2 | 6 raiders | 100% | 0% | 0% | 3.3 |
-| A | 4 | 3 | 4 raiders | 93% | 7% | 0% | 4.6 |
-| A | 4 | 4 | 4 raiders | 84% | 16% | 0% | 4.5 |
-| A | 4 | 5 | 5 raiders | 78% | 23% | 0% | 4.9 |
-| A | 6 | 1 | 6 raiders | 100% | 0% | 0% | 2.8 |
-| A | 6 | 2 | 6 raiders | 100% | 0% | 0% | 2.8 |
-| A | 6 | 3 | 6 raiders | 90% | 11% | 0% | 4.4 |
-| A | 6 | 4 | 6 raiders | 78% | 22% | 0% | 4.4 |
-| A | 6 | 5 | 6 raiders | 78% | 23% | 0% | 4.5 |
-| S | 2 | 1 | 2 raiders | 100% | 0% | 0% | 2.5 |
-| S | 2 | 2 | 3 raiders | 100% | 0% | 0% | 3.0 |
-| S | 2 | 3 | 2 raiders | 99% | 1% | 0% | 4.4 |
-| S | 2 | 4 | 3 raiders | 99% | 1% | 0% | 4.3 |
-| S | 2 | 5 | 3 raiders | 95% | 5% | 0% | 4.7 |
-| S | 4 | 1 | 5 raiders | 100% | 0% | 0% | 2.9 |
-| S | 4 | 2 | 6 raiders | 100% | 0% | 0% | 3.2 |
-| S | 4 | 3 | 4 raiders | 99% | 2% | 0% | 4.1 |
-| S | 4 | 4 | 4 raiders | 95% | 6% | 0% | 4.3 |
-| S | 4 | 5 | 6 raiders | 83% | 18% | 0% | 4.6 |
-| S | 6 | 1 | 6 raiders | 100% | 0% | 0% | 2.5 |
-| S | 6 | 2 | 6 raiders | 100% | 0% | 0% | 2.6 |
-| S | 6 | 3 | 6 raiders | 96% | 4% | 0% | 4.0 |
-| S | 6 | 4 | 6 raiders | 93% | 8% | 0% | 4.1 |
-| S | 6 | 5 | 6 raiders | 88% | 12% | 0% | 4.2 |
+| D | 2 | 1 | 1 raiders | 100% | 0% | 0% | 5.7 |
+| D | 2 | 2 | 1 raiders | 100% | 0% | 0% | 7.2 |
+| D | 2 | 3 | 2 raiders | 60% | 25% | 15% | 18.3 |
+| D | 2 | 4 | 2 raiders | 80% | 8% | 13% | 13.0 |
+| D | 2 | 5 | 2 raiders | 53% | 25% | 23% | 17.3 |
+| D | 4 | 1 | 3 raiders | 100% | 0% | 0% | 8.4 |
+| D | 4 | 2 | 4 raiders | 100% | 0% | 0% | 9.5 |
+| D | 4 | 3 | 3 raiders | 55% | 40% | 5% | 26.2 |
+| D | 4 | 4 | 2 raiders | 68% | 28% | 5% | 23.3 |
+| D | 4 | 5 | 2 raiders | 75% | 20% | 5% | 18.6 |
+| D | 6 | 1 | 4 raiders | 100% | 0% | 0% | 5.6 |
+| D | 6 | 2 | 5 raiders | 100% | 0% | 0% | 7.5 |
+| D | 6 | 3 | 3 raiders | 65% | 33% | 3% | 23.8 |
+| D | 6 | 4 | 4 raiders | 73% | 25% | 3% | 22.9 |
+| D | 6 | 5 | 4 raiders | 55% | 40% | 5% | 25.6 |
+| C | 2 | 1 | 2 raiders | 100% | 0% | 0% | 6.1 |
+| C | 2 | 2 | 2 raiders | 100% | 0% | 0% | 7.0 |
+| C | 2 | 3 | 2 raiders | 75% | 8% | 18% | 12.3 |
+| C | 2 | 4 | 1 raiders | 85% | 3% | 13% | 12.9 |
+| C | 2 | 5 | 3 raiders | 85% | 0% | 15% | 12.0 |
+| C | 4 | 1 | 3 raiders | 100% | 0% | 0% | 6.7 |
+| C | 4 | 2 | 4 raiders | 100% | 0% | 0% | 7.5 |
+| C | 4 | 3 | 4 raiders | 88% | 10% | 3% | 14.7 |
+| C | 4 | 4 | 3 raiders | 88% | 3% | 10% | 16.6 |
+| C | 4 | 5 | 3 raiders | 83% | 8% | 10% | 16.1 |
+| C | 6 | 1 | 5 raiders | 100% | 0% | 0% | 5.8 |
+| C | 6 | 2 | 6 raiders | 100% | 0% | 0% | 6.9 |
+| C | 6 | 3 | 4 raiders | 83% | 13% | 5% | 20.4 |
+| C | 6 | 4 | 5 raiders | 90% | 5% | 5% | 19.8 |
+| C | 6 | 5 | 6 raiders | 88% | 10% | 3% | 21.3 |
+| B | 2 | 1 | 2 raiders | 100% | 0% | 0% | 5.7 |
+| B | 2 | 2 | 2 raiders | 100% | 0% | 0% | 7.3 |
+| B | 2 | 3 | 2 raiders | 85% | 0% | 15% | 11.5 |
+| B | 2 | 4 | 2 raiders | 90% | 3% | 8% | 10.7 |
+| B | 2 | 5 | 2 raiders | 90% | 0% | 10% | 11.4 |
+| B | 4 | 1 | 4 raiders | 100% | 0% | 0% | 6.9 |
+| B | 4 | 2 | 5 raiders | 100% | 0% | 0% | 8.1 |
+| B | 4 | 3 | 2 raiders | 98% | 0% | 3% | 13.1 |
+| B | 4 | 4 | 3 raiders | 95% | 3% | 3% | 14.1 |
+| B | 4 | 5 | 4 raiders | 93% | 0% | 8% | 14.8 |
+| B | 6 | 1 | 6 raiders | 100% | 0% | 0% | 5.5 |
+| B | 6 | 2 | 6 raiders | 100% | 0% | 0% | 6.2 |
+| B | 6 | 3 | 4 raiders | 100% | 0% | 0% | 12.7 |
+| B | 6 | 4 | 6 raiders | 100% | 0% | 0% | 14.5 |
+| B | 6 | 5 | 6 raiders | 93% | 5% | 3% | 17.8 |
+| A | 2 | 1 | 2 raiders | 100% | 0% | 0% | 5.0 |
+| A | 2 | 2 | 3 raiders | 100% | 0% | 0% | 6.0 |
+| A | 2 | 3 | 2 raiders | 98% | 0% | 3% | 9.2 |
+| A | 2 | 4 | 2 raiders | 98% | 0% | 3% | 7.9 |
+| A | 2 | 5 | 3 raiders | 95% | 0% | 5% | 9.6 |
+| A | 4 | 1 | 4 raiders | 100% | 0% | 0% | 6.3 |
+| A | 4 | 2 | 6 raiders | 100% | 0% | 0% | 7.6 |
+| A | 4 | 3 | 3 raiders | 100% | 0% | 0% | 9.5 |
+| A | 4 | 4 | 4 raiders | 100% | 0% | 0% | 10.9 |
+| A | 4 | 5 | 5 raiders | 98% | 0% | 3% | 11.6 |
+| A | 6 | 1 | 6 raiders | 100% | 0% | 0% | 4.8 |
+| A | 6 | 2 | 6 raiders | 100% | 0% | 0% | 5.5 |
+| A | 6 | 3 | 5 raiders | 100% | 0% | 0% | 11.3 |
+| A | 6 | 4 | 6 raiders | 98% | 0% | 3% | 11.6 |
+| A | 6 | 5 | 6 raiders | 98% | 3% | 0% | 14.2 |
+| S | 2 | 1 | 2 raiders | 100% | 0% | 0% | 5.4 |
+| S | 2 | 2 | 3 raiders | 100% | 0% | 0% | 5.7 |
+| S | 2 | 3 | 2 raiders | 98% | 0% | 3% | 7.5 |
+| S | 2 | 4 | 3 raiders | 100% | 0% | 0% | 8.4 |
+| S | 2 | 5 | 3 raiders | 100% | 0% | 0% | 8.4 |
+| S | 4 | 1 | 5 raiders | 100% | 0% | 0% | 6.6 |
+| S | 4 | 2 | 6 raiders | 100% | 0% | 0% | 7.3 |
+| S | 4 | 3 | 4 raiders | 100% | 0% | 0% | 8.3 |
+| S | 4 | 4 | 3 raiders | 100% | 0% | 0% | 10.0 |
+| S | 4 | 5 | 6 raiders | 98% | 0% | 3% | 11.1 |
+| S | 6 | 1 | 6 raiders | 100% | 0% | 0% | 4.6 |
+| S | 6 | 2 | 6 raiders | 100% | 0% | 0% | 4.9 |
+| S | 6 | 3 | 6 raiders | 100% | 0% | 0% | 9.3 |
+| S | 6 | 4 | 6 raiders | 100% | 0% | 0% | 10.6 |
+| S | 6 | 5 | 6 raiders | 100% | 0% | 0% | 11.7 |
 
 ## Not yet (needs the designer or a later session)
-- The **3D factory board** (the editor-built 14 x 19 layout with catwalks, props per level) and an Incursion **played on
-  it by the bots with tokens to watch** ("Following the bots"). The Incursion is resolved by `incursion.js`'s round-by-round
-  bots instead, deterministic from the game's seed.
+- The board's figures use the investigators' models when loaded, else plain pawns; raiders use their models or the
+  code-built figures. No special raider rules (only health, toughness and dice), no ranged attacks, no gate repairs
+  mid-raid: first-draft rules, every number in `raid.js` `RAID` and `costs.js`.
 - Library **Spells** (no spell cards exist yet), **Dossiers** (wait for the pre-identified-monster mode) and Black Dice top-ups.
 - The Situation Room's **advance warning** (reassigning the Watch before a raid lands): it shows the odds for now.
 - Loadout **presets** on the screen (the rules have `savePreset` / `loadPreset`); online Armories (online is on the back burner).

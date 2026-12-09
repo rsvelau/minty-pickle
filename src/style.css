@@ -2201,3 +2201,47 @@ body.combat-cam #playChoices {
 .screen-card .hb-card.foil.up { background: linear-gradient(115deg, rgba(255,255,255,0.05) 20%, rgba(180, 220, 255, 0.18) 45%, rgba(255, 200, 240, 0.16) 55%, rgba(255,255,255,0.05) 80%); }
 .screen-card .hb-card.legend.up { animation: hb-flourish 1.2s ease-out 1; }
 @keyframes hb-flourish { 0% { box-shadow: 0 0 0 rgba(255, 140, 26, 0); } 40% { box-shadow: 0 0 28px rgba(255, 140, 26, 0.9); } 100% { box-shadow: 0 0 12px rgba(255, 140, 26, 0.45); } }
+
+/* --- Home Base on the factory board (play/homeBoard.js, app/gameShell.js showHomeBase) --- */
+body.mode-home #panel, body.mode-home #expand, body.mode-home #viewMenu, body.mode-home #info, body.mode-home .help,
+body.mode-home #placeBar, body.mode-home .editor-only, body.mode-home .stress-panel, body.mode-home #gameMenuBtn,
+body.mode-home #camMode { display: none !important; }
+#homeHud, #raidHud {
+  position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); width: min(620px, calc(100% - 16px));
+  padding: 8px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); backdrop-filter: blur(6px);
+}
+#homeHud { top: max(8px, env(safe-area-inset-top)); }
+#homeHud .hh-top { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+#homeHud .hh-top b:first-child { font: 700 16px Georgia, serif; color: #e9e2d2; letter-spacing: 0.04em; }
+#homeHud .hh-top span { color: var(--muted); font-size: 12px; }
+#homeHud .hh-top span b { color: var(--accent); }
+.hh-btns, .rh-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.hh-btns button, .rh-btns button { flex: 1 1 auto; min-height: 34px; padding: 4px 10px; }
+.hh-hint { margin: 6px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+.hh-raid { width: 100%; margin-top: 6px; min-height: 36px; border-color: #c0392b !important; background: rgba(150, 30, 20, 0.85) !important;
+  color: #fff !important; font-weight: 700; animation: hh-pulse 1.4s ease-in-out infinite; }
+@keyframes hh-pulse { 50% { box-shadow: 0 0 0 4px rgba(220, 60, 40, 0.35); } }
+#homeSheet {
+  position: fixed; z-index: 31; left: 50%; transform: translateX(-50%); bottom: max(8px, env(safe-area-inset-bottom));
+  width: min(560px, calc(100% - 16px)); max-height: 58vh; overflow: auto; padding: 12px 14px 14px; border-radius: 16px;
+  border: 1px solid var(--line); background: rgba(14, 17, 22, 0.96); box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.55);
+  animation: hs-up 0.18s ease-out;
+}
+@keyframes hs-up { from { transform: translate(-50%, 20px); opacity: 0; } }
+#homeSheet .hb-sheet-close { position: sticky; top: 0; float: right; margin: -4px -4px 0 8px; width: 32px; height: 32px; padding: 0;
+  border-radius: 50%; z-index: 1; }
+#homeSheet .hb-station { margin: 0; }
+#raidHud { bottom: max(8px, env(safe-area-inset-bottom)); }
+#raidHud .rh-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+#raidHud .rh-head b { color: #ff8a6a; font-size: 14px; }
+#raidHud .rh-head span, #raidHud .rh-lines { color: var(--muted); font-size: 12px; }
+#raidHud .rh-note { margin: 4px 0 0; font-size: 13px; }
+#raidHud .rh-lines { margin: 6px 0 0; padding-left: 16px; }
+#raidHud.over .rh-title { display: block; font: 700 18px Georgia, serif; text-align: center; color: #e9e2d2; }
+#raidHud.over.won .rh-title { color: #8ae89a; }
+#raidHud.over.lost .rh-title { color: #ff8a7a; }
+@media (min-width: 900px) {
+  #homeSheet { left: auto; right: 12px; transform: none; top: 118px; bottom: auto; width: 430px; max-height: calc(100vh - 132px); animation: hs-side 0.18s ease-out; }
+  @keyframes hs-side { from { transform: translateX(20px); opacity: 0; } }
+}

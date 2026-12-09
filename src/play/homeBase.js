@@ -58,6 +58,20 @@ export function homeBaseHTML(prof) {
     <div class="hb-body">${view.tab === 'base' ? baseHTML(prof) : view.tab === 'roster' ? rosterHTML(prof) : view.tab === 'armory' ? armoryHTML(prof) : logHTML(prof)}</div>`;
 }
 
+// The factory board's sheet (play/homeBoard.js): one station's panel (what: { station }), or a tab (what: { tab:
+// 'roster' | 'armory' | 'log' }), with a close button. Wired by wireHomeBase like the screen.
+export function homeSheetHTML(prof, what) {
+  syncHome(prof);
+  const h = prof.home;
+  const title = what.station ? '' : { roster: 'Roster', armory: `Armory · ${armoryCount(h)}/${capacity(h)}`, log: 'Log' }[what.tab] ?? '';
+  const over = overCapacity(h);
+  return `<button class="hb-sheet-close" data-back aria-label="Close">✕</button>
+    ${title ? `<h3 class="screen-sub">${esc(title)}</h3>` : ''}
+    ${over && what.tab === 'armory' ? `<p class="screen-note warn">Over capacity by ${over}: salvage, sell or upgrade before the next hunt.</p>` : ''}
+    ${what.station ? stationHTML(prof, what.station) : what.tab === 'roster' ? rosterHTML(prof) : what.tab === 'armory' ? armoryHTML(prof) : logHTML(prof)}`;
+}
+export const stationLevelText = (st) => levelText(st);
+
 function baseHTML(prof) {
   const h = prof.home;
   // The factory: a 3 x 5 grid of plots (the Dormitory two wide; two spare derelict plots), catwalks between them.

@@ -52,6 +52,11 @@ export function readHome(stored) {
     h.stations[id] = { level: Math.max(0, Math.min(STATIONS[id].max, s?.level | 0)), staff: Array.isArray(s?.staff) ? s.staff.filter((x) => typeof x === 'string') : [],
       ...(s?.renovating ? { renovating: true } : {}), ...(s?.damaged ? { damaged: true } : {}) };
   }
+  // The last after-action report (the Log tab), kept as it was.
+  if (stored.lastReport && typeof stored.lastReport === 'object' && Array.isArray(stored.lastReport.lines)) h.lastReport = JSON.parse(JSON.stringify(stored.lastReport));
+  // A raid waiting to be fought on the factory board (home/incursion.js maybeIncursion with fight).
+  const w = stored.raid;
+  if (w && Array.isArray(w.raiders) && w.raiders.every((id) => typeof id === 'string')) h.raid = { raiders: [...w.raiders], stars: Math.max(1, w.stars | 0), seed: w.seed >>> 0 };
   return h;
 }
 

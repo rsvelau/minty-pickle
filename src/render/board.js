@@ -378,6 +378,7 @@ export function refreshPropsAndWalls() {
   });
   landmarks.update(grid, {
     visible: ui.view === 'all',
+    levels: ui.homeLevels ?? null,   // the Home Base's station levels (play/homeBoard.js)
     cellToWorld,
     baseY: (i) => targetHeights[i],
     deckY: WATER_Y,

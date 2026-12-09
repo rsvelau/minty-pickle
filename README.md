@@ -75,11 +75,13 @@ stars fade out on the way down.
   Graveyard. A win brings home the Obols your investigators hold plus a bonus by stars (★★ 5 … ★★★★★ 20). Injuries stay after a game; every game sat out heals a tier in each track. Abandoning a game (or
   starting another while one is under way) leaves everyone in it **Demoralized** for 3 games. New game →
   Difficulty picks the monster's stars.
-- **Home Base** (docs/HOME_BASE.md, game/home/, play/homeBase.js; title → Home Base): the roster lives in an old factory
-  between hunts. Twelve stations to renovate, upgrade and staff (Mechanic Shop, Sanctuary, Apothecary, Library, Armory,
+- **Home Base** (docs/HOME_BASE.md, game/home/, play/homeBoard.js; title → Home Base, and after every hunt): the roster
+  lives in an old factory between hunts, a 3D board of its own (each station's bay drawn by its level; tap a station to
+  use it). Twelve stations to renovate, upgrade and staff (Mechanic Shop, Sanctuary, Apothecary, Library, Armory,
   Pawn Shop, Guard Post, Situation Room, Dispatch, Training Yard, the altar, a two-wide Dormitory); every settled game is a
   day. Field gear: a won hunt's found Equipment is a face-down pile, pick 3; the Armory identifies, fuses, trades up,
-  salvages; one piece per character goes on the hunt. Raids (Incursions) now and then while the team is out.
+  salvages; one piece per character goes on the hunt. Raids (Incursions) now and then while the team is out, fought on
+  the factory board (move and hit with each defender, or let the bots play it out).
   `HOME_BASE=1` in tools/playtest.mjs measures the purse and the pile; `node tools/incursion.mjs` the raids.
 - **The Tactical Operations Center** (docs/TOC.md, game/toc.js): 0 to 4 roster characters stay in the van and give the
   hunters broad benefits from the TOC's best grade in each stat (B to SS; nothing stacks). Picked on the New game

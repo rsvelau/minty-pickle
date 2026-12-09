@@ -10,12 +10,13 @@ test('every tile belongs to a known menu category', () => {
 });
 
 test('landmarks are blocked, sized and listed as landmarks', () => {
-  assert.equal(Object.keys(LANDMARK_SUBS).length, 26); // plus the fishing dock, under Water
+  assert.equal(Object.keys(LANDMARK_SUBS).length, 26 + 13); // plus the fishing dock, under Water; 13 Home Base bays
   for (const [sub, d] of Object.entries(LANDMARK_SUBS)) {
     assert.equal(defaultWalkable('outdoor', sub), false, sub);
     assert.ok(isLandmark(sub), sub);
     const fp = footprintOf('outdoor', sub);
-    assert.ok(fp === 'fill' || (Array.isArray(fp) && fp.every((n) => n >= 1 && n <= 4)), `${sub} footprint`);
+    const most = d.cat === 'factory' ? 7 : 4;   // (the Dormitory's bay is 7 wide)
+    assert.ok(fp === 'fill' || (Array.isArray(fp) && fp.every((n) => n >= 1 && n <= most)), `${sub} footprint`);
     assert.match(d.ground, /^#[0-9a-f]{6}$/);
   }
   assert.ok(isLandmark('clocktower') && isLandmark('dock'));

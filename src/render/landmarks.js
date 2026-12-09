@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { m, METERS_PER_CELL } from '../core/scale.js';
 import { LANDMARK_SUBS, AREAS } from '../core/state.js';
+import { factoryBuilders } from './factoryProps.js';
 
 const CELL = METERS_PER_CELL;
 const FACES = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // N E S W
@@ -711,6 +712,9 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
 
   // --- placing them -----------------------------------------------------------------------
   let items = new Map(); // key -> { group, ticks }
+  // The Home Base's stations (render/factoryProps.js), drawn by their level (ctx.levels: sub -> { level, damaged }).
+  Object.assign(B, factoryBuilders({ parts, lightPanel, plane, signTex, halo, rng }));
+
   const footprints = Object.entries({ ...LANDMARK_SUBS }).filter(([, d]) => Array.isArray(d.footprint));
   const fills = [...Object.entries(LANDMARK_SUBS).filter(([, d]) => d.footprint === 'fill').map(([s]) => s), 'dock'];
 
@@ -728,7 +732,7 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
   // One premade building on its w x h block (NW cell x, y), front to `face`.
   function placeFixed(sub, x, y, w, h, face, flip, baseY, ctx) {
     const front = face % 2 ? h : w, depth = face % 2 ? w : h;
-    const built = B[sub](front * CELL * 0.92, depth * CELL * 0.92);
+    const built = B[sub](front * CELL * 0.92, depth * CELL * 0.92, ctx.levels?.[sub]);
     const c = ctx.cellToWorld(x, y);
     built.g.position.set(c.x + (w - 1) / 2, baseY, c.z + (h - 1) / 2);
     built.g.rotation.y = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][face];
@@ -799,7 +803,8 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
         for (const blk of grid.landmarkBlocks(sub)) {
           if (preview?.hide === blk.anchor && preview.sub === sub) continue; // picked up: shown as the preview
           const face = blk.face ?? autoFace(grid, blk.x, blk.y, blk.w, blk.h);
-          want.set(`${sub}:${blk.anchor}:${blk.w}x${blk.h}:${face}:${+blk.flip}`, () => placeFixed(sub, blk.x, blk.y, blk.w, blk.h, face, blk.flip, ctx.baseY(blk.anchor), ctx));
+          const look = ctx.levels?.[sub];
+          want.set(`${sub}:${blk.anchor}:${blk.w}x${blk.h}:${face}:${+blk.flip}${look ? `:L${look.level}${look.damaged ? 'd' : ''}` : ''}`, () => placeFixed(sub, blk.x, blk.y, blk.w, blk.h, face, blk.flip, ctx.baseY(blk.anchor), ctx));
         }
       }
       // Fill landmarks, cell by cell.

@@ -1,0 +1,518 @@
+// The Home Base on the 3D board (designer, 2026-12-09): the rusted factory (game/home/factory.js) with its stations
+// drawn by level (render/factoryProps.js), everyone at home standing at their posts, and the Incursion fought on it
+// (game/home/raid.js). Tap a station for its services (play/homeBase.js homeSheetHTML); in a raid, tap a defender,
+// then a lit square to move or a ringed raider to hit.
+//
+// The shell (app/gameShell.js) loads the board and calls show / hide; the frame loop calls tick; app/pointer.js
+// sends taps here while ui.tool is 'home'.
+import * as THREE from 'three';
+import { m } from '../core/scale.js';
+import { ui } from '../app/config.js';
+import { scene, cellToWorld, camera, controls, __set_camTween, board, markShadows, fitPreset } from '../render/scene.js';
+import { terrainify } from '../render/terrain.js';
+import { createCharacters } from '../render/characters.js';
+import { createMonsterModels } from '../render/monsterModels.js';
+import { refreshPropsAndWalls } from '../render/board.js';
+import { CHARACTER_BY_ID } from '../game/cards/characters.js';
+import { MONSTER_CARDS } from '../game/cards/monsters.js';
+import { STATIONS, STATION_IDS } from '../game/home/costs.js';
+import { assignmentOf, working, slotsOf } from '../game/home/base.js';
+import { PLOTS, GATES, ARMORY_FRONT, STATION_SUB, stationAt, posts, VAN } from '../game/home/factory.js';
+import { options, command, autoDefend, endTurn, waiting, unitAt } from '../game/home/raid.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const STEP_TIME = 0.16;   // seconds a square while a figure walks
+
+let root = null, characters = null, models = null;
+let figures = new Map();       // key -> { obj, ch, x, z, path: [[x, y]], dead, tag }
+let tags = [];                 // station tags (sprites)
+let marks = null;              // raid highlights
+let floaters = [];             // rising numbers / words
+let queue = [];                // raid events still to show
+let busy_ = 0;                  // seconds the current event still takes
+let cur = null;                // { prof, raid, home, onStation, onRaidOver, sel }
+
+function ensure() {
+  if (root) return;
+  root = new THREE.Group();
+  root.name = 'homeBoard';
+  scene.add(root);
+  characters = createCharacters({ terrainify, lazyMonsters: true, lazyInvestigators: true });
+  characters.load().catch(() => {});
+  models = createMonsterModels(terrainify);
+  marks = new THREE.Group();
+  root.add(marks);
+}
+
+// --- materials and little shapes ---------------------------------------------------------------------------------
+const mats = {};
+function mat(hex, opts = {}) {
+  const k = `${hex}|${JSON.stringify(opts)}`;
+  if (!mats[k]) {
+    mats[k] = opts.basic ? new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: opts.opacity ?? 1, depthWrite: false, fog: false })
+      : new THREE.MeshLambertMaterial({ color: hex });
+    terrainify(mats[k], { bridge: true });
+  }
+  return mats[k];
+}
+// A code-built pawn (anyone with no model yet): a capsule body and a head.
+function pawn(hex) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(m(0.28), m(0.34), m(1.2), 10).translate(0, m(0.6), 0), mat(hex));
+  const head = new THREE.Mesh(new THREE.SphereGeometry(m(0.2), 10, 8).translate(0, m(1.45), 0), mat('#d8a27c'));
+  body.castShadow = head.castShadow = true;
+  g.add(body, head);
+  return g;
+}
+function label(text, { bg = 'rgba(14,16,22,0.88)', fg = '#fff', sub = '', subFg = '#ffd27a', scale = 0.9 } = {}) {
+  const c = document.createElement('canvas');
+  const x = c.getContext('2d');
+  const font = '800 34px system-ui, sans-serif', font2 = '700 26px system-ui, sans-serif';
+  x.font = font;
+  let w = x.measureText(text).width;
+  x.font = font2;
+  w = Math.max(w, sub ? x.measureText(sub).width : 0);
+  c.width = Math.ceil(w) + 40; c.height = sub ? 96 : 60;
+  x.fillStyle = bg;
+  x.beginPath(); x.roundRect(2, 2, c.width - 4, c.height - 4, 14); x.fill();
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = fg; x.font = font; x.fillText(text, c.width / 2, sub ? 32 : c.height / 2 + 1);
+  if (sub) { x.fillStyle = subFg; x.font = font2; x.fillText(sub, c.width / 2, 70); }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, fog: false }));
+  s.center.set(0.5, 0);
+  s.scale.set(scale * c.width / c.height * 0.42, scale * 0.42, 1);
+  s.renderOrder = 20;
+  s.raycast = () => {};
+  return s;
+}
+const pips = (n, max) => '●'.repeat(n) + '○'.repeat(Math.max(0, max - n));
+
+// --- figures ------------------------------------------------------------------------------------------------------
+function figureFor(kind, id) {
+  if (kind === 'def') {
+    const card = CHARACTER_BY_ID[id];
+    const key = card?.model ? `inv:${card.model}` : null;
+    const ch = key ? characters.make(key) : null;
+    if (key && !ch && !characters.has(key)) characters.want(key).then((ok) => { if (ok) redress(id, key); }).catch(() => {});
+    return ch ? { obj: ch.root, ch } : { obj: pawn(card?.colour ?? '#4f8fd0'), ch: null };
+  }
+  const ch = characters.make(id);
+  if (!ch && !characters.has(id)) characters.want(id).then((ok) => { if (ok) redressMonster(id); }).catch(() => {});
+  if (ch) return { obj: ch.root, ch };
+  const card = MONSTER_CARDS.find((x) => x.id === id);
+  const built = card ? models.buildMonster(id, { count: 1 }) : null;
+  return { obj: built ?? pawn('#8a2020'), ch: null };
+}
+function redress(id, key) {
+  for (const [, f] of figures) {
+    if (f.id !== id || f.ch) continue;
+    const ch = characters.make(key);
+    if (!ch) continue;
+    swap(f, ch);
+  }
+}
+function redressMonster(id) {
+  for (const [, f] of figures) if (f.id === id && f.kind === 'raid' && !f.ch && !f.dead) { const ch = characters.make(id); if (ch) swap(f, ch); }
+}
+function swap(f, ch) {
+  ch.root.position.copy(f.obj.position);
+  ch.root.rotation.copy(f.obj.rotation);
+  ch.root.visible = f.obj.visible;
+  root.remove(f.obj);
+  root.add(ch.root);
+  f.obj = ch.root; f.ch = ch;
+}
+function place(key, { kind, id, x, y, name, face = 0 }) {
+  let f = figures.get(key);
+  if (!f) {
+    const { obj, ch } = figureFor(kind, id);
+    f = { key, kind, id, obj, ch, path: [], dead: false, tag: null, name };
+    root.add(obj);
+    figures.set(key, f);
+  }
+  const p = cellToWorld(x, y);
+  f.obj.position.set(p.x, 0, p.z);
+  f.obj.rotation.y = face;
+  f.gx = x; f.gy = y;
+  return f;
+}
+function clearFigures() {
+  for (const [, f] of figures) { root.remove(f.obj); f.ch?.dispose?.(); if (f.tag) root.remove(f.tag); }
+  figures = new Map();
+}
+
+// --- the home view ----------------------------------------------------------------------------------------------
+// prof: the profile. onStation(sid): a station was tapped. raid: a raid state to fight (or null).
+export function show(prof, { onStation, raid = null, onRaidOver = null } = {}) {
+  ensure();
+  root.visible = true;
+  reset();
+  cur = { prof, home: prof.home, onStation, raid, onRaidOver, sel: null };
+  levels(prof);
+  clearFigures();
+  drawTags();
+  if (raid) startRaidView();
+  else drawResidents();
+  drawMarks();
+}
+export function hide() {
+  if (!root) return;
+  root.visible = false;
+  reset();
+  cur = null;
+  ui.homeLevels = null;
+}
+// Everything the last view put on the board (figures, tags, highlights, numbers, the raid's HUD) taken away.
+function reset() {
+  clearFigures();
+  for (const t of [...tags, ...gateSprites]) root.remove(t);
+  tags = []; gateSprites = [];
+  marks.clear();
+  for (const f of floaters) root.remove(f.s);
+  floaters = []; queue = []; busy_ = 0;
+  raidHud(null);
+}
+export const shown = () => !!cur;
+export const inRaid = () => !!cur?.raid && !cur.raid.over;
+// Anything moving (the frame loop runs at full rate meanwhile): figures walking, numbers rising, a raid playing.
+export const busy = () => !!cur && (busy_ > 0 || queue.length > 0 || floaters.length > 0 || [...figures.values()].some((f) => f.path?.length));
+// The stations' looks on the board (render/landmarks.js reads ui.homeLevels).
+function levels(prof) {
+  ui.homeLevels = Object.fromEntries(STATION_IDS.map((id) => {
+    const st = prof.home.stations[id];
+    return [STATION_SUB[id], { level: st.renovating && st.level === 0 ? 0 : st.level, damaged: !!st.damaged }];
+  }));
+  refreshPropsAndWalls();
+}
+// Refresh after a change in a station's sheet (an upgrade, a new assignment).
+export function refresh(prof) {
+  if (!cur || cur.raid) return;
+  cur.prof = prof;
+  levels(prof);
+  clearFigures();
+  drawTags();
+  drawResidents();
+}
+function drawTags() {
+  for (const t of tags) root.remove(t);
+  tags = [];
+  const h = cur.prof.home;
+  for (const id of STATION_IDS) {
+    const st = h.stations[id], card = STATIONS[id], { building: b } = PLOTS[id];
+    const status = st.damaged ? 'Damaged' : st.renovating ? 'Renovating' : st.level === 0 ? 'Derelict · tap to renovate'
+      : `${pips(st.level, card.max)}${card.staffed && working(h, id) ? ` · ${st.staff.length}/${slotsOf(h, id)} staff` : ''}`;
+    const t = label(card.name, { sub: status, subFg: st.damaged ? '#ff8a7a' : st.level === 0 ? '#c8c0b0' : '#ffd27a', scale: cur.raid ? 1.1 : 1.9 });
+    const p = cellToWorld(b.x + (b.w - 1) / 2, b.y + 0.5);
+    t.position.set(p.x, m(cur.raid ? 12 : 10), p.z);
+    t.material.opacity = cur.raid ? 0.55 : 1;
+    root.add(t);
+    tags.push(t);
+  }
+}
+function drawResidents() {
+  const prof = cur.prof;
+  const home = prof.roster.characters.filter((c) => !['mission', 'toc', 'down'].includes(assignmentOf(prof, c.id)));
+  const spots = posts(home.map((c) => ({ id: c.id, where: assignmentOf(prof, c.id) })));
+  for (const c of home) {
+    const at = spots.get(c.id);
+    if (!at) continue;
+    const f = place(`c:${c.id}`, { kind: 'def', id: c.id, x: at[0], y: at[1], name: c.short ?? c.name, face: Math.PI });
+    const where = assignmentOf(prof, c.id);
+    f.tag = label(c.short ?? c.name, { scale: 0.55, bg: where === 'watch' ? 'rgba(90,60,20,0.9)' : 'rgba(14,16,22,0.8)' });
+    f.tag.position.set(0, m(2.4), 0);
+    f.obj.add(f.tag);
+    f.tag = null;   // (rides on the figure)
+  }
+}
+
+// --- taps ------------------------------------------------------------------------------------------------------
+// A tap on the board (cell { x, y } or null). Returns true when it was used.
+export function tap(cell) {
+  if (!cur || !cell) return false;
+  if (!cur.raid) {
+    const sid = stationAt(cell.x, cell.y);
+    if (sid) { cur.onStation?.(sid); pulse(sid); return true; }
+    if (cell.x === VAN.x && cell.y >= VAN.y - 1) { cur.onStation?.('van'); return true; }
+    return false;
+  }
+  return raidTap(cell);
+}
+// Would a tap here do something? (the pointer's cursor)
+export function tappable(cell) {
+  if (!cur || !cell) return false;
+  if (!cur.raid) return !!stationAt(cell.x, cell.y) || (cell.x === VAN.x && cell.y >= VAN.y - 1);
+  const u = unitAt(cur.raid, cell.x, cell.y);
+  if (u?.side === 'def' && !u.acted) return true;
+  if (cur.sel === null) return false;
+  const opt = options(cur.raid, cur.sel, cur.home);
+  return (u && opt.attacks.includes(u.k)) || opt.moves.some((mo) => mo.x === cell.x && mo.y === cell.y);
+}
+function pulse(sid) {
+  const { building: b } = PLOTS[sid];
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(b.w, b.h + 1).rotateX(-Math.PI / 2), mat('#ffd27a', { basic: true, opacity: 0.35 }));
+  const p = cellToWorld(b.x + (b.w - 1) / 2, b.y + 1);
+  g.position.set(p.x, 0.12, p.z);
+  g.renderOrder = 8;
+  g.raycast = () => {};
+  root.add(g);
+  floaters.push({ s: g, t: 0, life: 0.5, fade: true, rise: 0 });
+}
+
+// --- the raid --------------------------------------------------------------------------------------------------
+function startRaidView() {
+  for (const u of cur.raid.units) {
+    const f = place(`u:${u.k}`, { kind: u.side, id: u.id, x: u.x, y: u.y, name: u.name, face: u.side === 'def' ? Math.PI : 0 });
+    f.unit = u.k;
+    const t = label(u.name, { scale: 0.8, bg: u.side === 'def' ? 'rgba(20,50,90,0.92)' : 'rgba(120,20,20,0.92)' });
+    t.position.set(0, m(u.side === 'def' ? 2.6 : 3.4), 0);
+    f.obj.add(t);
+    f.hpTag = t;
+    // A coloured base under each piece (blue: the defenders; red: the raiders), so they read from above.
+    const base = new THREE.Mesh(new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2), mat(u.side === 'def' ? '#3a8ad8' : '#d83a2a', { basic: true, opacity: 0.6 }));
+    base.position.y = 0.025;
+    base.renderOrder = 7;
+    base.raycast = () => {};
+    f.obj.add(base);
+    f.base = base;
+  }
+  frame(true);
+  pickNext();
+  raidHud(cur.raid);
+  gateTags();
+}
+let gateSprites = [];
+function gateTags() {
+  for (const s of gateSprites) root.remove(s);
+  gateSprites = [];
+  if (!cur?.raid) return;
+  const r = cur.raid;
+  for (const g of GATES) {
+    const hp = r.gates[g.id];
+    const s = label(hp > 0 ? `Gate ${hp}/${r.gateMax}` : 'Gate broken', { scale: 0.5, bg: hp > 0 ? 'rgba(40,40,40,0.85)' : 'rgba(140,30,20,0.9)' });
+    const a = cellToWorld(...g.in), b = cellToWorld(...g.out);
+    s.position.set((a.x + b.x) / 2, m(4), (a.z + b.z) / 2);
+    root.add(s); gateSprites.push(s);
+  }
+  const [dx, dy] = ARMORY_FRONT[1];
+  const d = label(r.door > 0 ? `Armory door ${r.door}/${r.doorMax}` : 'Armory open!', { scale: 0.55, bg: r.door > 0 ? 'rgba(60,50,20,0.9)' : 'rgba(140,30,20,0.9)' });
+  const p = cellToWorld(dx, dy - 0.5);
+  d.position.set(p.x, m(5), p.z);
+  root.add(d); gateSprites.push(d);
+}
+function frame(instant = false) {
+  // The board's perspective view, a little closer (the factory is small), looking in from the van's side.
+  const fit = fitPreset('persp');
+  const target = fit.target.clone().setZ(board.d * 0.06);
+  const portrait = window.innerHeight > window.innerWidth;
+  const pos = target.clone().add(fit.pos.clone().sub(fit.target).multiplyScalar(portrait ? 0.6 : 0.78));
+  if (instant) { __set_camTween(null); camera.position.copy(pos); controls.target.copy(target); controls.update(); }
+  else __set_camTween({ t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos: pos, toTarget: target });
+}
+export const frameHome = frame;
+
+// The first defender still to act (the player's turn), selected.
+function pickNext() {
+  const r = cur.raid;
+  if (!r || r.over || r.phase !== 'defend') { cur.sel = null; drawMarks(); return; }
+  if (cur.sel === null || r.units[cur.sel]?.acted || r.units[cur.sel]?.out) cur.sel = waiting(r)[0]?.k ?? null;
+  drawMarks();
+  raidHud(r);
+}
+function raidTap(cell) {
+  const r = cur.raid;
+  if (busy_ > 0 || queue.length || r.over || r.phase !== 'defend') return true;
+  const u = unitAt(r, cell.x, cell.y);
+  if (u && u.side === 'def' && !u.acted) { cur.sel = u.k; drawMarks(); raidHud(r); return true; }
+  if (cur.sel === null) return true;
+  const opt = options(r, cur.sel, cur.home);
+  if (u && u.side === 'raid' && opt.attacks.includes(u.k)) { run(command(r, { type: 'attack', k: cur.sel, target: u.k }, cur.home)); return true; }
+  const mv = opt.moves.find((mo) => mo.x === cell.x && mo.y === cell.y);
+  if (mv) { run(command(r, { type: 'move', k: cur.sel, x: cell.x, y: cell.y }, cur.home)); return true; }
+  return true;
+}
+function run(res) {
+  if (res && res.ok === false) { flash(res.error); return; }
+  queue.push(...(res?.events ?? res ?? []));
+  cur.next = true;   // once these have played: carry on (tick)
+  marks.clear();
+  raidHud(cur.raid);
+}
+// After the events have played: the raiders' turn when every defender has acted, the bots' when on Auto-fight,
+// else the player's next defender.
+function carryOn() {
+  const r = cur?.raid;
+  if (!r) return;
+  gateTags();
+  if (r.over) { raidHud(r); drawMarks(); return; }
+  if (r.phase === 'defend' && !waiting(r).length) {
+    run([{ type: 'turn', who: 'raid' }, ...endTurn(r, cur.home), { type: 'turn', who: 'def' }]);
+    return;
+  }
+  if (cur.autoAll) { run(autoDefend(r, cur.home)); return; }
+  pickNext();
+}
+// The HUD's buttons.
+export function raidAction(what) {
+  const r = cur?.raid;
+  if (!r || busy_ > 0 || queue.length) return;
+  if (r.over) { cur.onRaidOver?.(r); return; }
+  if (r.phase !== 'defend') return;
+  if (what === 'arm' && cur.sel !== null) run(command(r, { type: 'arm', k: cur.sel }, cur.home));
+  else if (what === 'wait' && cur.sel !== null) run(command(r, { type: 'wait', k: cur.sel }, cur.home));
+  else if (what === 'auto') run(autoDefend(r, cur.home));
+  else if (what === 'end') { for (const u of waiting(r)) command(r, { type: 'wait', k: u.k }, cur.home); run([]); }
+  else if (what === 'all') { cur.autoAll = true; run(autoDefend(r, cur.home)); }
+}
+function drawMarks() {
+  if (!marks) return;
+  marks.clear();
+  const r = cur?.raid;
+  if (!r || r.over || r.phase !== 'defend' || cur.sel === null || busy_ > 0 || queue.length) return;
+  const opt = options(r, cur.sel, cur.home);
+  const tile = (x, y, hex, op, sz = 0.86) => {
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz).rotateX(-Math.PI / 2), mat(hex, { basic: true, opacity: op }));
+    const p = cellToWorld(x, y);
+    o.position.set(p.x, 0.1, p.z);
+    o.renderOrder = 9;
+    o.raycast = () => {};
+    marks.add(o);
+  };
+  const ring = (x, y, hex) => {
+    const o = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 28).rotateX(-Math.PI / 2), mat(hex, { basic: true, opacity: 0.95 }));
+    const p = cellToWorld(x, y);
+    o.position.set(p.x, 0.12, p.z);
+    o.renderOrder = 10;
+    o.raycast = () => {};
+    marks.add(o);
+  };
+  for (const mo of opt.moves) tile(mo.x, mo.y, '#5fd08a', 0.35);
+  const u = r.units[cur.sel];
+  ring(u.x, u.y, '#7fc8ff');
+  for (const w of waiting(r)) if (w.k !== cur.sel) ring(w.x, w.y, '#3a6a9a');
+  for (const k of opt.attacks) ring(r.units[k].x, r.units[k].y, '#ff4a3a');
+  if (opt.arm) for (const [x, y] of ARMORY_FRONT) tile(x, y, '#ffd27a', 0.25, 0.6);
+}
+
+// The raid HUD (DOM): whose turn, what the selected defender can do, the buttons, the latest lines.
+function raidHud(r) {
+  let el = document.getElementById('raidHud');
+  if (!r) { el?.remove(); return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'raidHud';
+    el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-raid]'); if (b) raidAction(b.dataset.raid); });
+    document.body.appendChild(el);
+  }
+  const u = cur.sel !== null ? r.units[cur.sel] : null;
+  const opt = u ? options(r, u.k, cur.home) : null;
+  const foes = r.units.filter((x) => x.side === 'raid');
+  const left = foes.filter((x) => !x.dead && !x.gone).length;
+  const anim = busy_ > 0 || queue.length;
+  const outcome = { won: 'The base holds!', partial: 'The raiders are driven off.', lost: 'The base falls.' }[r.over];
+  el.className = r.over ? `over ${r.over}` : '';
+  el.innerHTML = r.over
+    ? `<b class="rh-title">${esc(outcome)}</b><ul class="rh-lines">${r.lines.slice(-5).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+       <div class="rh-btns"><button class="primary" data-raid="done">Continue</button></div>`
+    : `<div class="rh-head"><b>Incursion · Round ${r.round}</b><span>${left} raider${left === 1 ? '' : 's'} left · ${foes.filter((x) => x.dead).length} down</span></div>
+       <p class="rh-note">${anim ? (r.phase === 'raid' ? 'The raiders move…' : '…') : u ? `<b>${esc(u.name)}</b>${u.armed ? (u.weapon ? ` · ${esc(u.weapon.cardId ? cardLabel(u.weapon) : '')}` : ' · bare-handed') : ' · unarmed (arm at the Armory door)'} · ${u.steps} move${u.steps === 1 ? '' : 's'} left${u.hurt ? ` · hurt ${u.hurt}` : ''}. Tap a green square to move, a red ring to hit.` : 'Tap a defender.'}</p>
+       <div class="rh-btns">
+         ${opt?.arm ? '<button class="primary" data-raid="arm">Arm</button>' : ''}
+         <button data-raid="wait" ${u && !anim ? '' : 'disabled'}>${u?.steps < u?.moves ? 'Done' : 'Hold'}</button>
+         <button data-raid="auto" ${anim ? 'disabled' : ''} title="The bots play your defenders this round">Auto round</button>
+         <button data-raid="end" ${anim ? 'disabled' : ''}>End turn</button>
+         <button class="ghost" data-raid="all" ${anim ? 'disabled' : ''} title="The bots play out the rest of the fight">Auto-fight</button>
+       </div>
+       <ul class="rh-lines">${r.lines.slice(-2).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
+}
+const cardLabel = (c) => c.cardId.replace(/-/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase()) + (c.quality ? ` +${c.quality}` : '');
+let flashTimer = 0;
+function flash(text) {
+  const el = document.getElementById('raidHud');
+  const n = el?.querySelector('.rh-note');
+  if (n) { n.textContent = text; clearTimeout(flashTimer); flashTimer = setTimeout(() => raidHud(cur?.raid), 1400); }
+}
+
+// --- animation ---------------------------------------------------------------------------------------------------
+function floatText(x, y, text, hex) {
+  const s = label(text, { scale: 0.6, bg: 'rgba(0,0,0,0)', fg: hex });
+  const p = cellToWorld(x, y);
+  s.position.set(p.x, m(3), p.z);
+  root.add(s);
+  floaters.push({ s, t: 0, life: 1.1, rise: m(3) });
+}
+function startEvent(ev) {
+  const k = cur.autoAll ? 0.35 : 1;   // Auto-fight plays faster
+  return k * startEvent1(ev);
+}
+function startEvent1(ev) {
+  const r = cur.raid;
+  const fig = (k) => figures.get(`u:${k}`);
+  if (ev.type === 'move') { const f = fig(ev.k); if (f) { f.path = ev.path.map((p) => [...p]); f.stepT = 0; } return ev.path.length * STEP_TIME + 0.05; }
+  if (ev.type === 'hit' || ev.type === 'miss') {
+    const a = fig(ev.k), t = r.units[ev.target];
+    if (a) { const tp = cellToWorld(t.x, t.y); a.obj.rotation.y = Math.atan2(tp.x - a.obj.position.x, tp.z - a.obj.position.z); a.ch?.play?.('Attack'); a.lunge = 0.3; }
+    if (ev.type === 'miss') floatText(t.x, t.y, 'miss', '#c8c8c8');
+    else {
+      floatText(t.x, t.y, t.side === 'raid' ? `−${ev.dmg}` : 'wounded', t.side === 'raid' ? '#ffd27a' : '#ff6a5a');
+      const tf = fig(ev.target);
+      if (tf) { if (ev.killed) { tf.dead = true; tf.ch?.die?.(); tf.fall = 0; if (tf.base) tf.base.material = mat('#555555', { basic: true, opacity: 0.4 }); } else tf.ch?.hit?.(); }
+    }
+    return 0.55;
+  }
+  if (ev.type === 'bash') {
+    const u = r.units[ev.k];
+    floatText(u.x, u.y, ev.broken ? (ev.gate === 'armory' ? 'Door smashed!' : 'Gate down!') : `bash ${ev.blow}`, ev.broken ? '#ff4a3a' : '#e0a060');
+    fig(ev.k)?.ch?.play?.('Attack');
+    return 0.45;
+  }
+  if (ev.type === 'grab') { const u = r.units[ev.k]; floatText(u.x, u.y, ev.card ? `grabs ${ev.card}` : 'finds nothing', '#ff8a4a'); return 0.6; }
+  if (ev.type === 'escape') { const f = fig(ev.k); if (f) f.fade = 0; return 0.4; }
+  if (ev.type === 'arm') { const u = r.units[ev.k]; floatText(u.x, u.y, ev.card ? `arms: ${ev.card}` : 'arms', '#7fe08a'); return 0.4; }
+  if (ev.type === 'turn') { raidHud(r); return ev.who === 'raid' ? 0.2 : 0.1; }
+  return 0;
+}
+
+export function tick(dt) {
+  if (!cur || !root?.visible) return;
+  if (busy_ > 0) busy_ -= dt;
+  while (busy_ <= 0 && queue.length) busy_ = startEvent(queue.shift());
+  if (busy_ <= 0 && !queue.length && cur.next) { busy_ = 0; cur.next = false; carryOn(); }
+  for (const [, f] of figures) {
+    let moving = false;
+    if (f.path?.length) {
+      f.stepT = (f.stepT ?? 0) + dt;
+      const [nx, ny] = f.path[0];
+      const to = cellToWorld(nx, ny);
+      const dx = to.x - f.obj.position.x, dz = to.z - f.obj.position.z;
+      const d = Math.hypot(dx, dz), step = dt / (STEP_TIME * (cur.autoAll ? 0.35 : 1));
+      if (d <= step) { f.obj.position.x = to.x; f.obj.position.z = to.z; f.path.shift(); }
+      else { f.obj.position.x += dx / d * step; f.obj.position.z += dz / d * step; f.obj.rotation.y = Math.atan2(dx, dz); }
+      moving = true;
+    }
+    if (f.lunge > 0) { f.lunge -= dt; }
+    if (f.dead && !f.ch && f.fall !== undefined && f.fall < 1) { f.fall = Math.min(1, f.fall + dt * 3); f.obj.rotation.x = -f.fall * Math.PI / 2; }
+    if (f.fade !== undefined) { f.fade += dt * 2.5; f.obj.visible = f.fade < 1; }
+    f.ch?.update(dt, { moving, speed: moving ? 1 : 0 });
+    if (moving || f.fade !== undefined) markShadows();
+  }
+  floaters = floaters.filter((fl) => {
+    fl.t += dt;
+    if (fl.rise) fl.s.position.y += fl.rise * dt;
+    if (fl.s.material) fl.s.material.opacity = Math.max(0, 1 - fl.t / fl.life);
+    if (fl.t >= fl.life) { root.remove(fl.s); return false; }
+    return true;
+  });
+}
+
+// (For checking the board from a test page: where cell (x, y) is on screen, and the raid under way.)
+if (typeof window !== 'undefined') {
+  window.__homeCellScreen = (x, y) => {
+    const v = cellToWorld(x, y).project(camera);
+    return { x: (v.x + 1) / 2 * window.innerWidth, y: (1 - v.y) / 2 * window.innerHeight };
+  };
+  window.__homeRaid = () => cur?.raid ?? null;
+  window.__homeState = () => ({ shown: !!cur, tool: ui.tool, mode: ui.mode });
+  window.__homeTap = (x, y) => tap({ x, y });
+}

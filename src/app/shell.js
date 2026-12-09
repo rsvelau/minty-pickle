@@ -37,7 +37,7 @@ export function init() {
     if (!panelOpen && !viewOpen) return;
     const t = ev.target;
     const inside = (sel) => t instanceof Element && !!t.closest(sel);
-    if (ui.mode === 'title' || inside('#screen') || inside('#gameMenuBtn')) return; // the game shell's screens
+    if (ui.mode === 'title' || ui.mode === 'home' || inside('#screen') || inside('#gameMenuBtn')) return; // the game shell's screens
     if (inside('#dialog') || inside('#settings') || inside('#inventory') || inside('#playHud') || inside('#playChoices') || inside('#playTray')
       || inside('#teamSheet') || inside('#moreSheet') || inside('#askCard') || inside('#obolReveal') || inside('#revealSheet') || inside('#cardPop') || inside('#casebook') || inside('#intentBanner') || inside('#endConfirm')) return;
     let closed = false;

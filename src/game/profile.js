@@ -24,7 +24,7 @@ import { tocSeats } from './toc.js';
 import { newRoster, readRoster, settleGame, rewardSurvivor, reviveWithQuirk, layToRest, revivalCost, findInRoster, addToRoster, retire, DEMORALIZED_GAMES, REVIVED_MAX_TIER } from './roster.js';
 import { newHome, readHome, rosterMax, advanceDay, leaveForMission, forget, countQuirks, seeded } from './home/base.js';
 import { gearDay, newPick, settleLoadout, receive, cardName } from './home/gear.js';
-import { maybeIncursion } from './home/incursion.js';
+import { maybeIncursion, startIncursion, finishIncursion, resolveWaitingRaid } from './home/incursion.js';
 import { EQUIPMENT_CARDS } from './cards/equipment.js';
 
 // Version 2 (designer, 2026-12-08): Home Base. Older profiles are deleted, not migrated (docs/HOME_BASE_SPEC.md §1):
@@ -89,6 +89,11 @@ export function readProfile(stored) {
 // A game starts: it's the profile's game under way (one that was still under way is abandoned first: returns
 // what settling it did, or null).
 export function beginGame(profile, { id, characters, toc = [], monster = null }) {
+  // A raid left waiting at the base: the bots play it out before anyone leaves (the shell asks to fight it first).
+  if (profile.home?.raid) {
+    const report = resolveWaitingRaid(profile);
+    if (report) profile.home.lastReport = { lines: report.lines, incursion: report, unread: false };
+  }
   let abandoned = null;
   if (profile.active && profile.active.id !== id) abandoned = abandonGame(profile);
   profile.active = { id, characters: [...characters].filter(Boolean), monster };
@@ -100,7 +105,7 @@ export function beginGame(profile, { id, characters, toc = [], monster = null })
 }
 
 // The game under way is given up: everyone hunting in it Demoralized (the TOC never is: it just counts as playing).
-export function abandonGame(profile, players = null) {
+export function abandonGame(profile, players = null, { fight = false } = {}) {
   const a = profile.active;
   if (!a) return null;
   profile.active = null;
@@ -112,7 +117,7 @@ export function abandonGame(profile, players = null) {
   profile.tally.abandoned++;
   markSettled(profile, a.id);
   // A Home Base day all the same (the loadout comes home as it left; the pile is lost).
-  const home = profile.home ? homeDay(profile, { played: [...a.characters, ...(a.toc ?? [])], stars: a.stars ?? 1, seed: hashId(a.id) }) : null;
+  const home = profile.home ? homeDay(profile, { played: [...a.characters, ...(a.toc ?? [])], stars: a.stars ?? 1, seed: hashId(a.id), fight }) : null;
   if (home?.incursion?.died?.length) {
     profile.pending = { game: a.id, outcome: 'abandoned', monster: null, stars: 0, survivor: null, rescued: [], fallen: [...home.incursion.died], earned: { carried: 0, bonus: 0 }, home };
   } else if (home && profile.home) profile.home.lastReport = home;
@@ -124,7 +129,9 @@ const markSettled = (profile, id) => { profile.settled = [...profile.settled.fil
 // leaves the choices (pending) for the player. Returns the game's record (survivor, fallen, what the purse gained; it is
 // also profile.pending while there is something to decide), or null (not this profile's game, or already settled).
 // `stars`: the monster's stars; `seed`: for the survivor (default: random).
-export function finishGame(profile, state, { stars = 1, monster = null, seed = (Math.random() * 2 ** 32) >>> 0 } = {}) {
+// `fight`: an Incursion after it waits for the player to fight it on the factory board (profile.home.raid; startRaid,
+// endRaid); otherwise the bots play it out at once.
+export function finishGame(profile, state, { stars = 1, monster = null, seed = (Math.random() * 2 ** 32) >>> 0, fight = false } = {}) {
   const id = state?.gameId;
   if (!id || profile.settled.includes(id)) return null;
   const outcome = state.won ? 'won' : 'lost';
@@ -157,7 +164,7 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
     const lines = settleLoadout(profile, { outcome, players: state.players.map((pl) => ({ character: pl.character, dead: !!pl.dead })),
       held: heldLoadout(state) }, r);
     if (state.won && state.home) record.pile = newPick(profile, state.home.found, r);
-    record.home = homeDay(profile, { played: [...state.players.map((pl) => pl.character), ...(state.toc?.members ?? [])], stars, r });
+    record.home = homeDay(profile, { played: [...state.players.map((pl) => pl.character), ...(state.toc?.members ?? [])], stars, r, fight });
     record.home.lines.unshift(...lines);
     if (record.home.lines.length) record.home.unread = true;   // shown in the after-action report, then closed
     if (record.home.incursion) record.incursion = record.home.incursion;
@@ -174,8 +181,9 @@ const hashId = (id) => [...String(id)].reduce((h, ch) => (Math.imul(h, 31) + ch.
 
 // A Home Base day after a settled game: the day tick (base.js advanceDay, with the Library and the shop: gear.js
 // gearDay), Dispatch's finds into the Armory, and the Incursion roll. Returns { lines, obols, scrap, incursion? }.
-function homeDay(profile, { played = [], stars = 1, r = null, seed = 1 }) {
+function homeDay(profile, { played = [], stars = 1, r = null, seed = 1, fight = false }) {
   r ??= seeded(seed);
+  resolveWaitingRaid(profile);   // (one left unfought from before: the bots have played it)
   countQuirks(profile.roster);
   const day = advanceDay(profile, { played: new Set(played), r, gear: gearDay });
   // A Dispatch runner's field card: a Common or Uncommon, through identification.
@@ -184,10 +192,33 @@ function homeDay(profile, { played = [], stars = 1, r = null, seed = 1 }) {
     const card = { cardId: pool[Math.floor(r() * pool.length)].id, quality: 0 };
     day.lines.push(`Dispatch brought home a ${cardName(card)}.`, ...receive(profile, card));
   }
-  const incursion = maybeIncursion(profile, { stars, r });
+  const incursion = maybeIncursion(profile, { stars, r, fight });
   if (incursion) day.lines.push(...incursion.lines);
   syncHome(profile);
+  if (incursion?.deferred) return { lines: day.lines, obols: day.obols, scrap: day.scrap, raid: true };
   return { lines: day.lines, obols: day.obols, scrap: day.scrap, ...(incursion ? { incursion } : {}) };
+}
+
+// --- the Incursion on the factory board (home/raid.js; designer, 2026-12-09) ------------------------------------
+// The raid waiting at the base (profile.home.raid), set up to be fought: a raid state for play/homeBoard.js, or null.
+export function startRaid(profile) {
+  const w = profile.home?.raid;
+  return w ? startIncursion(profile, w) : null;
+}
+// The raid fought (raid.over): settle it. The fallen (10% each when the base falls) wait in the after-action screen
+// for revival; the report becomes the base's latest. Returns the report.
+export function endRaid(profile, raid) {
+  if (!profile.home?.raid || !raid?.over) return null;
+  delete profile.home.raid;
+  const report = finishIncursion(profile, raid);
+  syncHome(profile);
+  const home = { lines: report.lines, incursion: report, unread: false };
+  if (report.died.length) {
+    if (profile.pending) { profile.pending.fallen.push(...report.died); profile.pending.incursion = report; }
+    else profile.pending = { game: `raid-${profile.home.incursions}`, outcome: 'raid', monster: null, stars: 0, survivor: null, rescued: [], fallen: [...report.died], earned: { carried: 0, bonus: 0 }, home, incursion: report };
+  }
+  profile.home.lastReport = home;
+  return report;
 }
 
 // An online game's end (server/room.js results), for this player (`you`: their public id in the room). Only their
@@ -213,7 +244,7 @@ export function finishOnlineGame(profile, results, you) {
   profile.obols += carried + bonus;
   const survivor = results.won && results.survivor ? JSON.parse(JSON.stringify(results.survivor)) : null;
   const record = { game: id, outcome, monster: results.monster, stars: results.stars, survivor, fallen, earned: { carried, bonus }, online: true };
-  if (profile.home) { record.home = homeDay(profile, { played: mine.map((p) => p.character), stars: results.stars, seed: hashId(id) }); record.fallen.push(...(record.home.incursion?.died ?? [])); if (record.home.incursion) record.incursion = record.home.incursion; }
+  if (profile.home) { record.home = homeDay(profile, { played: mine.map((p) => p.character), stars: results.stars, seed: hashId(id), fight: true }); record.fallen.push(...(record.home.incursion?.died ?? [])); if (record.home.incursion) record.incursion = record.home.incursion; }
   profile.pending = record;
   tidyPending(profile);
   return record;
