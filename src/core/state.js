@@ -38,6 +38,12 @@ export const LANDMARK_SUBS = {
   cairn: L('Driftwood & cairns', 'pnw', [1, 1], '#3a3d36'),
   clearCut: L('Clear-cut', 'pnw', 'fill', '#4a3c2c'),
   cedarGrove: L('Cedar grove & nurse log', 'pnw', [2, 2], '#1e2a20'),
+  // Set pieces for dark hillside trails (designer, 2026-12-10).
+  trailhead: L('Trailhead kiosk', 'trail', [1, 1], '#4a4538'),
+  campsite: L('Abandoned campsite', 'trail', [1, 1], '#3a3a2e'),
+  trailShelter: L('Trail shelter', 'trail', [1, 2], '#3a3a2e'),
+  mineAdit: L('Old mine entrance', 'trail', [1, 2], '#3e3a34'),
+  hermitCabin: L("Hermit's cabin", 'trail', [2, 2], '#33362c'),
   // Unsettling
   rectory: L('Abandoned rectory', 'unsettling', [2, 2], '#2e2f2a'),
   burnedHouse: L('Burned house', 'unsettling', [2, 2], '#26231f'),
@@ -84,6 +90,7 @@ export const TILE_CATEGORIES = [
   { id: 'interiors', label: 'Buildings & interiors' },
   { id: 'town', label: '90s town' },
   { id: 'pnw', label: 'Pacific Northwest' },
+  { id: 'trail', label: 'Backcountry trails' },
   { id: 'unsettling', label: 'Unsettling' },
   { id: 'rural', label: 'Rural' },
   { id: 'factory', label: 'Home Base factory' },
@@ -113,6 +120,15 @@ export const AREAS = {
       forestCemetery: { label: 'Forest cemetery', walkable: false, cat: 'cemetery' },
       forest: { label: 'Forest', walkable: false, cat: 'nature' },
       brambles: { label: 'Brambles', walkable: false, cat: 'nature' },
+      // More PNW ground (designer, 2026-12-10): walkable understory...
+      ferns: { label: 'Fern understory', cat: 'nature' },
+      mossyClearing: { label: 'Mossy clearing', cat: 'nature' },
+      stumps: { label: 'Old-growth stumps', cat: 'nature' },
+      // ...and blocked woods and rock.
+      mixedWoods: { label: 'Mixed woods', walkable: false, cat: 'nature' },
+      oldGrowth: { label: 'Old-growth giant', walkable: false, cat: 'nature' },
+      windfall: { label: 'Windfall', walkable: false, cat: 'nature' },
+      boulders: { label: 'Mossy boulders', walkable: false, cat: 'nature' },
       ...LANDMARK_SUBS,
     },
   },

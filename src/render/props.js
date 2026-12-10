@@ -40,11 +40,211 @@ const box = (w, h, d, hex, x = 0, z = 0, y = 0) =>
   part(new THREE.BoxGeometry(m(w), m(h), m(d)).translate(m(x), m(y) + m(h) / 2, m(z)), hex);
 const merge = (...parts) => mergeGeometries(parts);
 
+// --- Pacific Northwest nature (designer, 2026-12-10) ---------------------------------------------------------
+// Invasive Himalayan blackberry, the trees of a wet PNW wood (western red cedar, bigleaf maple, red alder,
+// old-growth Douglas fir, dead snags) and the ground under them (sword fern, salal, old-growth stumps,
+// mushrooms, skunk cabbage, mossy rocks, windfall). Metres, base at y = 0.
+// A lumpy blob: an icosahedron with its corners nudged (seeded), flattened by sy.
+function lump(r, sy, hex, rnd, [x, y, z] = [0, 0, 0], detail = 1) {
+  const g = new THREE.IcosahedronGeometry(m(r), detail);
+  const pos = g.attributes.position;
+  const seen = new Map();
+  for (let i = 0; i < pos.count; i++) {
+    const k = `${pos.getX(i).toFixed(4)},${pos.getY(i).toFixed(4)},${pos.getZ(i).toFixed(4)}`;
+    if (!seen.has(k)) seen.set(k, 0.82 + rnd() * 0.36);
+    const f = seen.get(k);
+    pos.setXYZ(i, pos.getX(i) * f, pos.getY(i) * f * sy, pos.getZ(i) * f);
+  }
+  return part(g.translate(m(x), m(y), m(z)), hex);
+}
+// A cane or branch: a tube along a quadratic curve a -> c (control b), metres.
+const arc = (a, b, c, r, hex, seg = 7) => part(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(
+  new THREE.Vector3(...a.map(m)), new THREE.Vector3(...b.map(m)), new THREE.Vector3(...c.map(m))), seg, m(r), 3, false), hex);
+const rod = (a, b, r, hex, seg = 5) => {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const g = new THREE.CylinderGeometry(m(r), m(r), m(A.distanceTo(B)), seg)
+    .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()));
+  const mid = A.add(B).multiplyScalar(0.5);
+  return part(g.translate(m(mid.x), m(mid.y), m(mid.z)), hex);
+};
+const seeded = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+function natureKinds() {
+  const rnd = seeded(4242);
+  const LEAF = ['#1d3822', '#24432a', '#1a321f'], CANE = '#5c2a36', DEAD = '#8a7c66';
+  const berries = (x, y, z, n, out) => {
+    for (let k = 0; k < n; k++) {
+      const red = rnd() < 0.3;
+      out.push(part(new THREE.IcosahedronGeometry(m(0.07), 0).translate(m(x + (rnd() - 0.5) * 0.25), m(y + (rnd() - 0.5) * 0.15), m(z + (rnd() - 0.5) * 0.25)), red ? '#8e1c26' : '#1a0c1a'));
+    }
+  };
+  // Himalayan blackberry: a mound of dark leaves, thick purple-red canes arching up out of it and down to root
+  // at their tips, a few dead pale canes from last year, clusters of black (and some red) berries.
+  const thicket = (R, H, canes) => {
+    const out = [];
+    out.push(lump(R * 0.75, H / (R * 0.75) * 0.62, LEAF[0], rnd, [0, H * 0.3, 0]));
+    for (let k = 0; k < 5; k++) {
+      const a = k * 1.26 + rnd() * 0.4, d = R * (0.45 + rnd() * 0.25);
+      out.push(lump(R * (0.38 + rnd() * 0.14), 0.7, LEAF[k % 3], rnd, [Math.cos(a) * d, H * 0.18, Math.sin(a) * d]));
+    }
+    for (let k = 0; k < canes; k++) {
+      const a = (k / canes) * Math.PI * 2 + rnd() * 0.5, d0 = R * 0.2, d1 = R * (1.15 + rnd() * 0.35), top = H * (1.05 + rnd() * 0.35);
+      const dead = k % 4 === 3;
+      const A = [Math.cos(a) * d0, H * 0.55, Math.sin(a) * d0], Bc = [Math.cos(a) * d1 * 0.55, top, Math.sin(a) * d1 * 0.55], C = [Math.cos(a) * d1, 0.05, Math.sin(a) * d1];
+      out.push(arc(A, Bc, C, dead ? 0.035 : 0.05, dead ? DEAD : CANE));
+      if (!dead) {
+        // leaf clumps along it, the tip rooting in a tuft, berries hanging under the arch
+        for (const t of [0.4, 0.62]) {   // leaves lie along the arch (flat sprays, not balls on sticks)
+          const u = 1 - t, P = [0, 1, 2].map((i) => u * u * A[i] + 2 * u * t * Bc[i] + t * t * C[i]);
+          out.push(lump(0.42 + rnd() * 0.12, 0.3, LEAF[(k + 1) % 3], rnd, [P[0], P[1] - 0.05, P[2]], 0));
+        }
+        out.push(lump(0.3, 0.5, LEAF[2], rnd, [C[0], 0.12, C[2]], 0));
+        const t = 0.55, u = 1 - t, P = [0, 1, 2].map((i) => u * u * A[i] + 2 * u * t * Bc[i] + t * t * C[i]);
+        berries(P[0], P[1] - 0.2, P[2], 3, out);
+      }
+    }
+    for (let k = 0; k < 4; k++) { const a = rnd() * 6.28, d = R * (0.5 + rnd() * 0.4); berries(Math.cos(a) * d, H * (0.5 + rnd() * 0.4), Math.sin(a) * d, 3, out); }
+    return mergeGeometries(out);
+  };
+  // One long cane creeping in along the ground (walkable cells at a thicket's edge), +x.
+  const creeper = () => {
+    const out = [arc([0, 0.05, 0], [1.2, 1.3, 0.2], [2.6, 0.05, 0.4], 0.04, CANE), arc([0.2, 0.05, 0.1], [1.0, 0.9, -0.5], [2.0, 0.05, -0.9], 0.035, CANE)];
+    for (const [x, y, z] of [[1.1, 0.95, 0.15], [1.9, 0.6, 0.3], [1.0, 0.6, -0.45], [2.6, 0.12, 0.4], [2.0, 0.12, -0.9]]) out.push(lump(0.26, 0.55, LEAF[1], rnd, [x, y, z], 0));
+    berries(1.4, 0.8, 0.2, 4, out);
+    return mergeGeometries(out);
+  };
+  // Western red cedar (~15 m): a buttressed, fluted red-brown trunk and drooping, layered sprays.
+  const cedar = () => {
+    const out = [part(new THREE.CylinderGeometry(m(0.35), m(0.75), m(6), 9).translate(0, m(3), 0), '#6a3a2a'),
+      part(new THREE.CylinderGeometry(m(0.9), m(1.1), m(0.6), 9).translate(0, m(0.3), 0), '#5a3224')];
+    for (let t = 0; t < 7; t++) {
+      const r = 3.0 - t * 0.38, y = 3 + t * 1.6;
+      out.push(part(new THREE.ConeGeometry(m(r), m(2.4), 9).translate(0, m(y + 1.2), 0), t % 2 ? '#1f3d29' : '#23452e'));
+      // the sprays droop: a skirt hanging below each tier
+      out.push(part(new THREE.CylinderGeometry(m(r * 0.98), m(r * 1.06), m(0.7), 9, 1, true).translate(0, m(y + 0.1), 0), '#1b3624'));
+    }
+    out.push(part(new THREE.ConeGeometry(m(0.3), m(1.6), 6).rotateZ(0.35).translate(m(0.25), m(15), 0), '#23452e'));   // nodding leader
+    return mergeGeometries(out);
+  };
+  // Bigleaf maple (~11 m): a thick trunk furred with moss and licorice fern, forking low, a broad lumpy crown.
+  const maple = () => {
+    const out = [part(new THREE.CylinderGeometry(m(0.4), m(0.6), m(3.2), 8).translate(0, m(1.6), 0), '#4c5236')];
+    for (const [x, z] of [[-1.8, 0.6], [1.6, -0.8], [0.3, 1.9]]) out.push(rod([0, 3.0, 0], [x, 7, z], 0.24, '#4c5236', 6));
+    out.push(lump(0.7, 0.5, '#3e5a2a', rnd, [0.35, 2.2, 0.2], 0));       // moss
+    for (const [x, y, z, r] of [[-1.8, 8, 0.6, 2.6], [1.7, 8.2, -0.8, 2.5], [0.3, 8.6, 1.9, 2.4], [0, 9.8, 0, 2.6]]) out.push(lump(r, 0.72, rnd() < 0.5 ? '#2f4a22' : '#36542a', rnd, [x, y, z]));
+    return mergeGeometries(out);
+  };
+  // Red alder (~10 m): a slim pale trunk with dark eyes, a small oval crown.
+  const alder = () => {
+    const out = [part(new THREE.CylinderGeometry(m(0.14), m(0.2), m(7), 6).translate(0, m(3.5), 0), '#a8a69a')];
+    for (const y of [1.6, 2.9, 4.1]) out.push(part(new THREE.BoxGeometry(m(0.08), m(0.12), m(0.2)).translate(m(0.15), m(y), 0), '#3a3a34'));
+    out.push(lump(1.6, 1.5, '#324e2c', rnd, [0, 7.4, 0]));
+    out.push(lump(1.0, 1.2, '#2c4628', rnd, [0.7, 6.2, 0.4]));
+    return mergeGeometries(out);
+  };
+  // A dead snag (~10 m): silver-grey, its top snapped off jagged, a few stub branches, a woodpecker's holes.
+  const snag = () => {
+    const out = [part(new THREE.CylinderGeometry(m(0.32), m(0.5), m(9), 7).translate(0, m(4.5), 0), '#8a8478'),
+      part(new THREE.ConeGeometry(m(0.3), m(1.4), 5).rotateZ(0.2).translate(m(0.12), m(9.6), 0), '#7a7468')];
+    for (const [y, a, l] of [[5.5, 0.4, 1.6], [6.8, 2.6, 1.2], [4.2, 4.4, 1.0], [7.8, 1.4, 0.8]]) out.push(rod([0, y, 0], [Math.cos(a) * l, y + 0.5, Math.sin(a) * l], 0.06, '#6e685c', 4));
+    for (const y of [3.4, 3.9, 6.1]) out.push(part(new THREE.BoxGeometry(m(0.12), m(0.16), m(0.1)).translate(m(0.36), m(y), 0), '#1a1816'));
+    return mergeGeometries(out);
+  };
+  // Old-growth Douglas fir (~22 m): a massive furrowed trunk bare to well overhead, then a ragged crown.
+  const oldFir = () => {
+    const out = [part(new THREE.CylinderGeometry(m(0.8), m(1.35), m(12), 10).translate(0, m(6), 0), '#4a3426')];
+    for (let k = 0; k < 10; k++) { const a = k * 0.63; out.push(part(new THREE.BoxGeometry(m(0.12), m(10), m(0.16)).rotateY(-a).translate(m(Math.cos(a) * 1.05), m(5), m(Math.sin(a) * 1.05)), '#3a281c')); }   // furrows
+    for (let t = 0; t < 5; t++) out.push(lump(3.4 - t * 0.55, 0.55, t % 2 ? '#22402f' : '#274834', rnd, [(rnd() - 0.5) * 0.8, 12 + t * 2.3, (rnd() - 0.5) * 0.8]));
+    out.push(part(new THREE.ConeGeometry(m(0.8), m(2.6), 7).translate(0, m(23.6), 0), '#274834'));
+    return mergeGeometries(out);
+  };
+  // Sword fern: a fountain of long dark fronds, rising then arching over (~1.6 m across).
+  const fern = () => {
+    const out = [];
+    const seg = (len, w, tilt, a, [x, y, z], hex) => out.push(part(new THREE.ConeGeometry(m(w), m(len), 3).scale(1, 1, 0.3)
+      .translate(0, m(len / 2), 0).rotateZ(-tilt).rotateY(a).translate(m(x), m(y), m(z)), hex));
+    for (let k = 0; k < 12; k++) {
+      const a = k * 0.53 + rnd() * 0.3, t0 = 0.45 + rnd() * 0.25, l0 = 0.5 + rnd() * 0.15, l1 = 0.45 + rnd() * 0.15;
+      const hex = k % 2 ? '#2b5a2e' : '#245028';
+      // the lower half rises, the upper half bends over from where it ends
+      const ex = Math.sin(t0) * l0, ey = Math.cos(t0) * l0;
+      seg(l0 * 1.1, 0.1, t0, a, [0, 0.05, 0], hex);
+      seg(l1, 0.08, t0 + 0.9, a, [Math.cos(a) * ex, 0.05 + ey, -Math.sin(a) * ex], hex);
+    }
+    return mergeGeometries(out);
+  };
+  const salal = () => mergeGeometries([lump(0.7, 0.55, '#2a4a2c', rnd, [0, 0.35, 0]), lump(0.45, 0.6, '#30522f', rnd, [0.5, 0.3, 0.3], 0), lump(0.4, 0.6, '#264428', rnd, [-0.5, 0.25, -0.2], 0)]);
+  // An old-growth stump (~2.2 m across): springboard notches cut by the fallers, a mossy top, a huckleberry on it.
+  const stump = () => mergeGeometries([
+    part(new THREE.CylinderGeometry(m(0.95), m(1.2), m(1.7), 10).translate(0, m(0.85), 0), '#4a3628'),
+    part(new THREE.CylinderGeometry(m(0.9), m(0.9), m(0.06), 10).translate(0, m(1.72), 0), '#8a7558'),
+    lump(0.6, 0.3, '#3e5a2e', rnd, [0.25, 1.75, 0.1], 0),
+    part(new THREE.BoxGeometry(m(0.3), m(0.14), m(0.3)).translate(m(1.0), m(1.0), 0), '#1c1612'),
+    part(new THREE.BoxGeometry(m(0.3), m(0.14), m(0.3)).translate(m(-0.95), m(0.8), m(0.3)), '#1c1612'),
+    lump(0.35, 1.0, '#2f5a30', rnd, [-0.2, 2.05, -0.2], 0),
+    rod([-0.2, 1.75, -0.2], [-0.2, 2.0, -0.2], 0.03, '#5a3a2a', 4),
+  ]);
+  const mushrooms = () => {
+    const out = [];
+    for (let k = 0; k < 6; k++) {
+      const x = (rnd() - 0.5) * 0.6, z = (rnd() - 0.5) * 0.6, h = 0.08 + rnd() * 0.12, r = 0.06 + rnd() * 0.06;
+      out.push(part(new THREE.CylinderGeometry(m(0.018), m(0.025), m(h), 4).translate(m(x), m(h / 2), m(z)), '#d8d0bc'));
+      out.push(part(new THREE.SphereGeometry(m(r), 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.6, 1).translate(m(x), m(h), m(z)), k % 3 ? '#b08050' : '#a8422e'));
+    }
+    return mergeGeometries(out);
+  };
+  // Skunk cabbage: a yellow hood among huge paddle leaves (it grows where the ground stays wet).
+  const skunkCabbage = () => {
+    const out = [part(new THREE.ConeGeometry(m(0.12), m(0.45), 6).scale(1, 1, 0.7).translate(0, m(0.23), 0), '#d8c23a')];
+    for (let k = 0; k < 5; k++) out.push(part(new THREE.SphereGeometry(m(0.5), 6, 4).scale(0.35, 0.08, 1).translate(0, m(0.2), m(0.45)).rotateX(-0.45).rotateY(k * 1.26), '#3a6a2a'));
+    return mergeGeometries(out);
+  };
+  const mossRock = () => mergeGeometries([lump(0.95, 0.7, '#555c54', rnd, [0, 0.45, 0], 1), lump(0.8, 0.3, '#3d5a30', rnd, [0.05, 0.9, 0], 1)]);
+  const talus = () => mergeGeometries([lump(1.7, 0.75, '#5a5e5a', rnd, [0, 0.9, 0], 0), lump(1.2, 0.25, '#3d5a30', rnd, [0.2, 1.95, -0.1], 1), lump(0.8, 0.8, '#646862', rnd, [1.6, 0.4, 0.8], 0)]);
+  // Windfall: a fallen trunk (~8 m, along x) with its root wad torn up on end, soil still in it.
+  const rootWad = () => {
+    const out = [part(new THREE.CylinderGeometry(m(0.45), m(0.6), m(8), 8).rotateZ(Math.PI / 2).translate(m(1.3), m(0.55), 0), '#4a3a2a'),
+      lump(0.6, 0.3, '#30482a', rnd, [2.2, 1.0, 0], 0),
+      part(new THREE.CylinderGeometry(m(1.8), m(1.8), m(0.55), 10).rotateZ(Math.PI / 2).translate(m(-2.85), m(1.6), 0), '#3a2c20')];
+    for (let k = 0; k < 9; k++) { const a = k * 0.7; out.push(rod([-3.1, 1.6 + Math.sin(a) * 1.4, Math.cos(a) * 1.4], [-3.5, 1.6 + Math.sin(a) * 2.1, Math.cos(a) * 2.1], 0.06, '#2e241a', 4)); }
+    return mergeGeometries(out);
+  };
+  const deadfall = () => mergeGeometries([
+    part(new THREE.CylinderGeometry(m(0.42), m(0.5), m(7.5), 8).rotateZ(Math.PI / 2).translate(0, m(0.45), 0), '#3e3226'),
+    ...[-2.4, -0.6, 1.4].map((x, k) => lump(0.55 + k * 0.1, 0.35, k % 2 ? '#30482a' : '#2c4226', rnd, [x, 0.82, 0.05], 0)),   // moss, in patches
+    rod([1.8, 0.7, 0], [2.4, 1.6, 0.6], 0.07, '#3e3226', 4), rod([-1.4, 0.7, 0], [-2.0, 1.2, -0.8], 0.06, '#3e3226', 4),
+  ]);
+  const branches = () => mergeGeometries(Array.from({ length: 7 }, (_, k) => {
+    const a = rnd() * 6.28, l = 0.8 + rnd() * 1.2, x = (rnd() - 0.5) * 0.8, z = (rnd() - 0.5) * 0.8;
+    return rod([x, 0.06 + k * 0.02, z], [x + Math.cos(a) * l, 0.08 + k * 0.02, z + Math.sin(a) * l], 0.035, k % 2 ? '#4a3a2a' : '#5a4836', 4);
+  }));
+  // Swallowed by the thicket: a sagging barbed-wire fence (posts along x) and a rusted-out car.
+  const fence = () => mergeGeometries([
+    ...[-3, -1, 1, 3].map((x, k) => part(new THREE.CylinderGeometry(m(0.08), m(0.09), m(1.3), 5).translate(0, m(0.65), 0).rotateZ(k === 2 ? 0.35 : 0.06 * (k - 1)).translate(m(x), 0, 0), '#5a4a38')),
+    ...[0.5, 0.85, 1.15].map((y) => rod([-3, y, 0], [3, y - 0.15, 0], 0.012, '#6a6058', 3)),
+  ]);
+  const carHulk = () => mergeGeometries([
+    box(4.2, 0.75, 1.75, '#6a3a22', 0, 0, 0.25), box(2.2, 0.6, 1.6, '#5a321e', -0.3, 0, 1.0),
+    box(2.1, 0.45, 1.62, '#1a1a18', -0.3, 0, 1.05),
+    ...[[1.3, 0.85], [-1.4, -0.85]].map(([x, z]) => part(new THREE.CylinderGeometry(m(0.33), m(0.33), m(0.2), 8).rotateX(Math.PI / 2).translate(m(x), m(0.3), m(z)), '#1a1612')),
+  ]);
+  return {
+    blackberry: thicket(1.7, 1.8, 9), blackberryLow: thicket(1.2, 1.0, 6), blackberryCane: creeper(),
+    cedar: cedar(), maple: maple(), alder: alder(), snag: snag(), oldFir: oldFir(),
+    // (Ground plants drawn a little larger than life, so they read from the camera at board scale.)
+    swordFern: fern().scale(1.7, 1.5, 1.7), salal: salal().scale(1.5, 1.4, 1.5), stump: stump().scale(1.15, 1.15, 1.15),
+    mushrooms: mushrooms().scale(2.2, 2.2, 2.2), skunkCabbage: skunkCabbage().scale(1.7, 1.7, 1.7),
+    mossRock: mossRock(), talus: talus(), rootWad: rootWad(), deadfall: deadfall(), branches: branches(),
+    wireFence: fence(), carHulk: carHulk(),
+  };
+}
+
 // All prop shapes, modelled along the x axis (rotate 90 degrees to run along z).
 function buildKinds() {
   const stone = '#8b908c';
   const iron = '#3c3e42';
   return {
+    ...natureKinds(),
     headstone: merge(box(0.6, 0.9, 0.2, stone)),
     // Round-topped headstone ~0.6 m wide, 0.9 m tall.
     roundstone: merge(
@@ -74,7 +274,6 @@ function buildKinds() {
     ),
     boulder: merge(part(new THREE.IcosahedronGeometry(m(0.8), 0).scale(1, 0.7, 1).translate(0, m(0.35), 0), '#5d615e')),
     shrub: merge(part(new THREE.IcosahedronGeometry(m(0.9), 1).scale(1, 0.8, 1).translate(0, m(0.6), 0), '#284034')),
-    bramble: merge(part(new THREE.IcosahedronGeometry(m(0.9), 0).scale(1, 0.6, 1).translate(0, m(0.3), 0), '#5e4a4e')),
     // Sawhorse barricade, ~2.4 m wide, orange/white rails.
     barricade: merge(
       box(0.1, 1.0, 0.5, '#4a4a48', -1.0), box(0.1, 1.0, 0.5, '#4a4a48', 1.0),
@@ -784,19 +983,101 @@ const VARIANTS = {
       [smallMarker(rnd), 0.05, -0.05, jit(rnd, 0.6), 0.9],
     ],
   },
+  // Forest (designer, 2026-12-10: more tree configurations). Each cell picks one stand.
   forest: {
-    // A clearing with one young fir.
-    walkable: ({ rnd }) => [['fir', 0.3 * (rnd() > 0.5 ? 1 : -1), 0.3 * (rnd() > 0.5 ? 1 : -1), rnd() * 6, 0.7]],
-    // Dense stand of young firs with undergrowth.
-    blocked: ({ rnd }) => [
-      ...scatter(rnd, 3, 0.3, () => ['fir', 0.85 + rnd() * 0.45]),
-      ['shrub', jit(rnd, 0.5), jit(rnd, 0.5), 0, 0.9],
-    ],
+    walkable: ({ rnd }) => {
+      const [sx, sz] = CORNERS[Math.floor(rnd() * 4)], [ox, oz] = [-sx, -sz];
+      const v = rnd();
+      if (v < 0.35) return [['fir', 0.3 * sx, 0.3 * sz, rnd() * 6, 0.7]];                     // one young fir
+      if (v < 0.6) return [['stump', CORNER * sx, CORNER * sz, rnd() * 6, 0.7], ['swordFern', CORNER * ox, CORNER * sz, rnd() * 6, 0.8], ['swordFern', CORNER * sx, CORNER * oz, rnd() * 6, 0.7]];
+      if (v < 0.8) return [['alder', CORNER * sx, CORNER * sz, rnd() * 6, 0.8], ['swordFern', CORNER * ox, CORNER * oz, rnd() * 6, 0.8], ['mushrooms', 0.42 * sx, 0.1 * sz, rnd() * 6]];
+      return [['cedar', 0.36 * sx, 0.36 * sz, rnd() * 6, 0.55], ['salal', CORNER * ox, CORNER * sz, rnd() * 6, 0.6]];
+    },
+    blocked: ({ rnd }) => {
+      const v = rnd();
+      // Dense stand of young firs with undergrowth.
+      if (v < 0.3) return [...scatter(rnd, 3, 0.3, () => ['fir', 0.85 + rnd() * 0.45]), ['shrub', jit(rnd, 0.5), jit(rnd, 0.5), 0, 0.9]];
+      // Firs round a red cedar, and a dead snag.
+      if (v < 0.55) return [['cedar', jit(rnd, 0.2), jit(rnd, 0.2), rnd() * 6, 0.75 + rnd() * 0.2], ['fir', -0.32, 0.3, rnd() * 6, 0.9], ['fir', 0.3, -0.3, rnd() * 6, 1.05], ['snag', 0.3, 0.32, rnd() * 6, 0.8], ['swordFern', -0.3, -0.3, rnd() * 6]];
+      // One old-growth Douglas fir, ferns at its feet.
+      if (v < 0.75) return [['oldFir', jit(rnd, 0.1), jit(rnd, 0.1), rnd() * 6, 0.75 + rnd() * 0.15], ...CORNERS.map(([sx, sz]) => ['swordFern', sx * 0.36, sz * 0.36, rnd() * 6, 0.9 + rnd() * 0.3])];
+      // Cedars and an alder over salal and ferns.
+      return [['cedar', -0.24, -0.2, rnd() * 6, 0.7], ['cedar', 0.26, 0.22, rnd() * 6, 0.6], ['alder', 0.3, -0.3, rnd() * 6, 0.9], ['salal', -0.3, 0.3, rnd() * 6, 1.1], ['swordFern', 0, 0.02, rnd() * 6, 1.1]];
+    },
   },
+  // Himalayan blackberry (designer, 2026-12-10: the invasive PNW brambles): mounds of dark leaves under arching
+  // purple-red canes, black and red berries; it swallows fences and abandoned cars.
   brambles: {
-    walkable: ({ rnd }) => [['bramble', 0.3, -0.28, rnd() * 6, 0.55], ['bramble', -0.3, 0.3, rnd() * 6, 0.45]],
-    // A solid thorn thicket.
-    blocked: ({ rnd }) => scatter(rnd, 4, 0.24, () => ['bramble', 1.3 + rnd() * 0.6]),
+    // A low mound in a corner, its canes creeping out along one or both edges (the middle stays clear).
+    walkable: ({ rnd }) => {
+      const [sx, sz] = CORNERS[Math.floor(rnd() * 4)];
+      const out = [['blackberryLow', CORNER * sx, CORNER * sz, rnd() * 6, 0.8 + rnd() * 0.2],
+        ['blackberryCane', 0.3 * sx, 0.42 * sz, sx > 0 ? Math.PI : 0, 0.9]];                      // along the x edge
+      if (rnd() < 0.6) out.push(['blackberryCane', 0.42 * sx, 0.3 * sz, sz > 0 ? Math.PI / 2 : -Math.PI / 2, 0.8]);   // and the z edge
+      return out;
+    },
+    blocked: ({ rnd, across }) => {
+      const v = rnd();
+      const mounds = (n) => scatter(rnd, n, 0.3, () => ['blackberry', 0.85 + rnd() * 0.35]);
+      // A solid thicket, higher than your head.
+      if (v < 0.5) return [...mounds(2), ['blackberry', jit(rnd, 0.1), jit(rnd, 0.1), rnd() * 6, 1.1]];
+      // An old barbed-wire fence it has swallowed, posts poking out.
+      if (v < 0.75) return [['wireFence', 0, jit(rnd, 0.1), across + jit(rnd, 0.2)], ...mounds(2)];
+      // A rusted-out car it has nearly buried.
+      return [['carHulk', jit(rnd, 0.1), jit(rnd, 0.1), rnd() * 6], ['blackberry', -0.25, -0.2, rnd() * 6, 1.1], ['blackberry', 0.25, 0.22, rnd() * 6, 1.0], ['blackberry', 0.3, -0.3, rnd() * 6, 0.8]];
+    },
+  },
+  // New PNW ground (designer, 2026-12-10). Walkable cells keep their middle clear (pawns stand there): things
+  // grow in the corners and along the edges.
+  ferns: {
+    walkable: ({ rnd }) => shuffled(rnd, CORNERS).slice(0, 3).map(([sx, sz], k) => [k === 2 && rnd() < 0.5 ? 'salal' : 'swordFern', sx * CORNER, sz * CORNER, rnd() * 6, 0.8 + rnd() * 0.35]),
+    blocked: ({ rnd }) => [...scatter(rnd, 3, 0.25, (k) => [k % 4 === 1 ? 'salal' : 'swordFern', 1.1 + rnd() * 0.4]), ['deadfall', 0, jit(rnd, 0.2), rnd() * 6, 0.6]],
+  },
+  mossyClearing: {
+    walkable: ({ rnd }) => {
+      const [a, b, c] = shuffled(rnd, CORNERS);
+      return [['mossRock', a[0] * CORNER, a[1] * CORNER, rnd() * 6, 0.8], ['skunkCabbage', b[0] * CORNER, b[1] * CORNER, rnd() * 6], ['skunkCabbage', b[0] * 0.25, b[1] * 0.42, rnd() * 6, 0.8],
+        ['mushrooms', c[0] * CORNER, c[1] * CORNER, rnd() * 6], ['branches', -a[0] * 0.05, a[1] * 0.42, rnd() * 6, 0.8]];
+    },
+    blocked: ({ rnd }) => [['mossRock', -0.25, -0.22, rnd() * 6, 1.6], ['mossRock', 0.28, 0.2, rnd() * 6, 1.3], ['deadfall', 0, 0.05, rnd() * 6, 0.75], ['skunkCabbage', -0.3, 0.3, rnd() * 6, 1.2], ['mushrooms', 0.3, -0.3, rnd() * 6]],
+  },
+  stumps: {
+    walkable: ({ rnd }) => {
+      const [a, b, c] = shuffled(rnd, CORNERS);
+      return [['stump', a[0] * 0.35, a[1] * 0.35, rnd() * 6, 0.85], ['swordFern', b[0] * CORNER, b[1] * CORNER, rnd() * 6, 0.8], ['mushrooms', c[0] * CORNER, c[1] * CORNER, rnd() * 6]];
+    },
+    blocked: ({ rnd }) => [['stump', -0.26, -0.24, rnd() * 6, 1.1], ['stump', 0.26, 0.04, rnd() * 6, 0.95], ['stump', -0.2, 0.3, rnd() * 6, 0.8], ['swordFern', 0.3, 0.34, rnd() * 6], ['salal', 0.32, -0.32, rnd() * 6]],
+  },
+  mixedWoods: {
+    walkable: ({ rnd }) => {
+      const [a, b] = shuffled(rnd, CORNERS);
+      return [[rnd() < 0.5 ? 'alder' : 'maple', a[0] * 0.36, a[1] * 0.36, rnd() * 6, 0.6], ['swordFern', b[0] * CORNER, b[1] * CORNER, rnd() * 6, 0.8]];
+    },
+    blocked: ({ rnd }) => {
+      const v = rnd();
+      if (v < 0.35) return [['maple', -0.15, -0.1, rnd() * 6, 0.85], ['alder', 0.3, 0.25, rnd() * 6, 0.9], ['alder', 0.32, -0.32, rnd() * 6, 0.75], ['swordFern', -0.3, 0.3, rnd() * 6, 1.1], ['salal', 0.05, 0.38, rnd() * 6]];
+      if (v < 0.7) return [['cedar', -0.25, 0.2, rnd() * 6, 0.65], ['maple', 0.2, -0.2, rnd() * 6, 0.75], ['snag', 0.32, 0.32, rnd() * 6, 0.7], ['swordFern', -0.32, -0.32, rnd() * 6, 1.0]];
+      return [['cedar', 0.22, 0.2, rnd() * 6, 0.7], ['alder', -0.3, -0.28, rnd() * 6, 0.85], ['alder', -0.32, 0.3, rnd() * 6, 0.7], ['fir', 0.3, -0.3, rnd() * 6, 0.75], ['salal', 0, 0, rnd() * 6, 1.0]];
+    },
+  },
+  oldGrowth: {
+    walkable: ({ rnd }) => {
+      const [a, b] = shuffled(rnd, CORNERS);
+      return [['oldFir', a[0] * 0.38, a[1] * 0.38, rnd() * 6, 0.5], ['swordFern', b[0] * CORNER, b[1] * CORNER, rnd() * 6, 0.9]];
+    },
+    blocked: ({ rnd }) => [[rnd() < 0.6 ? 'oldFir' : 'cedar', jit(rnd, 0.08), jit(rnd, 0.08), rnd() * 6, 0.85 + rnd() * 0.2],
+      ...CORNERS.map(([sx, sz], k) => [k === 1 ? 'salal' : 'swordFern', sx * 0.36, sz * 0.36, rnd() * 6, 1.0 + rnd() * 0.3]), ['mushrooms', 0.18, -0.02, rnd() * 6]],
+  },
+  windfall: {
+    walkable: ({ rnd, along }) => [['deadfall', 0, CORNER * (rnd() < 0.5 ? 1 : -1), along + jit(rnd, 0.2), 0.75], ['branches', 0.3, -0.3, rnd() * 6]],
+    blocked: ({ rnd }) => {
+      const a = rnd() * 3;
+      return [['rootWad', 0.05, -0.12, a, 0.75], ['deadfall', 0, 0.18, a + 1.0 + jit(rnd, 0.3), 0.85], ['deadfall', 0.05, 0.05, a - 0.6, 0.7], ['snag', -0.32, 0.32, rnd() * 6, 0.75], ['branches', 0.28, 0.3, rnd() * 6]];
+    },
+  },
+  boulders: {
+    walkable: ({ rnd }) => shuffled(rnd, CORNERS).slice(0, 2).map(([sx, sz], k) => [k ? 'swordFern' : 'mossRock', sx * CORNER, sz * CORNER, rnd() * 6, 0.8]),
+    blocked: ({ rnd }) => [['talus', -0.2, -0.18, rnd() * 6, 1.05], ['talus', 0.24, 0.2, rnd() * 6, 0.9], ['mossRock', 0.3, -0.3, rnd() * 6, 1.2], ['swordFern', -0.3, 0.32, rnd() * 6]],
   },
   hardwood: {
     // A storeroom: wardrobes along the back, stacked crates in front.

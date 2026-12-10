@@ -708,7 +708,7 @@ the edges between cells.
 
 | Category | Subcategories |
 |----------|---------------|
-| Outdoor | Ground (default), Street, Start space, Old Clocktower\*, Path, Cemetery, Cemetery path, Forest cemetery\*, Forest\*, Brambles\* |
+| Outdoor | Ground (default), Street, Start space, Old Clocktower\*, Path, Cemetery, Cemetery path, Forest cemetery\*, Forest\*, Brambles\*, Fern understory, Mossy clearing, Old-growth stumps, Mixed woods\*, Old-growth giant\*, Windfall\*, Mossy boulders\* |
 | Indoor | Hardwood (default), Carpet, Condemned\* (then the Buildings tool says what a building is) |
 | Water | Lake, River (always start blocked), Fishing dock & boathouse\* |
 | Outdoor landmarks | 26 ready-made blocked landmarks (see **Landmarks** below) |
@@ -857,6 +857,7 @@ with fences running round the outside and signs on the first cell.
 |---------|-----------------|
 | 90s town | Video rental store 2×2 (neon VIDEO, posters, returns slot, a TV of static), Shuttered diner 2×3 (railcar, CLOSED, one lit booth), Gas station 2×3 (canopy, 2 pumps, ice machine, payphone with the handset hanging), Laundromat 1×2 (one dryer turning), Arcade 2×2 (blacked-out windows, GAME OVER), Motel strip *area* (numbered doors, VAC NCY sign), Payphone & news boxes 1×1 (LOCAL TEEN STILL MISSING), Old Clocktower 2×2 |
 | Pacific Northwest | Lumber mill 3×4 (corrugated sheds, log stacks, conveyor, rusted saw blade, steam stack), Log deck *area*, Fire lookout tower 1×1, Grange hall 2×3 (board of MISSING flyers), Driftwood & cairns 1×1, Clear-cut *area* (stumps, slash, dead snags), Cedar grove & nurse log 2×2, Fishing dock & boathouse *area, on water* |
+| Backcountry trails | Trailhead kiosk 1×1 (trail map, register box, fingerpost, MISSING HIKER flyer, a dropped flashlight still on), Abandoned campsite 1×1 (collapsed tent, cold fire ring, tipped cooler and chair, a sleeping bag dragged off, the food bag still hung, a lantern left burning), Trail shelter 1×2 (log lean-to, sleeping platform, fire ring with embers, benches, woodpile, axe in the block), Old mine entrance 1×2 (timbered adit in the hillside, boarded badly, rails and a rusted ore cart, tailings, DANGER sign, a light deep inside), Hermit's cabin 2×2 (one lit window, porch and rocking chair, antlers, woodpile, outhouse, laundry on the line) |
 | Unsettling | Abandoned rectory 2×2 (boarded windows, crooked steeple, swaying bell rope), Burned house 2×2 (swing still moving), Overturned school bus 1×3 (lies across a road: the middle cell is road under the bus, joined to the streets on both sides but still blocked; its ends crush scrub and dirt on the verges, and the rigid bus tilts to the ground with no levelling; blinking hazard light), Wrecked car in a ditch 1×1 (works like the bus: its cell is walkable road under the car, running across its facing, joined to the streets; pawns stand behind the car and walk round it; the car skidded across it and over the curb, nose down in ploughed scrub on the next cell, door open, headlights on), Empty playground 2×2 (merry-go-round turning on its own), Radio tower 1×1 (red light that skips a beat), Quarantine fence *area*, Missing-person memorial 1×1 (candles, photo, ribbon, teddy bear) |
 | Rural | Farmhouse & barn 3×3 (rusted tractor, porch light), Trailer park *area* (dog chain, no dog), Water tower 2×2 (HAWTHORN BEND, and something red near the top), Junkyard *area* (stacked cars, crane) |
 
@@ -936,8 +937,15 @@ the cells around them (across a road, along a path).
 | Cemetery | Sparse grave markers (2–3 per cell) | Dense rows of markers with one or two large monuments (obelisks, family monuments) |
 | Cemetery path | Clear gravel | Wrought-iron gate across the path |
 | Forest cemetery | One fir and a headstone | Dense firs and headstones |
-| Forest | A clearing with one young fir | Dense young firs |
-| Brambles | Trampled, a couple of low mounds | Thick thorn mounds |
+| Forest | One of: a young fir; an old-growth stump and sword ferns; a red alder, ferns and mushrooms; a young cedar and salal | One of: dense young firs; firs round a red cedar with a dead snag; one old-growth Douglas fir in ferns; cedars and an alder over salal |
+| Brambles | Himalayan blackberry: a low mound in a corner, canes creeping along the edges | Himalayan blackberry thicket (dark mounds, arching purple-red canes, dead pale canes, black and red berries), sometimes swallowing an old barbed-wire fence or a rusted-out car |
+| Fern understory | Sword ferns and salal in the corners | Waist-high ferns and salal over a mossy log |
+| Mossy clearing | A mossy rock, skunk cabbage, mushrooms, fallen branches | Big mossy rocks, a mossy log, skunk cabbage |
+| Old-growth stumps | One springboard-notched stump, a fern, mushrooms | Three big stumps, ferns and salal |
+| Mixed woods | A sapling maple or alder and a fern | Bigleaf maple, red alder, red cedar, snag and fir in one of three stands |
+| Old-growth giant | A giant's trunk in a corner, ferns | One old-growth Douglas fir (or red cedar) ringed with ferns |
+| Windfall | A mossy log along the edge, branches | A root wad torn up on end, crossed fallen trunks, a snag |
+| Mossy boulders | A mossy rock and a fern | Moss-capped boulders and ferns |
 | Hardwood | Clear floor | Wardrobe and stacked crates |
 | Carpet | Clear floor | 90s sofa, armchair and coffee table |
 | Lake / River | Stepping stones (a ford) | Open water |

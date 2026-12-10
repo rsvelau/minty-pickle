@@ -42,7 +42,14 @@ export function init() {
     cemeteryPath: { unlit: '#5a564c', lit: '#b3ab92', area: '#a39a80' },
     forestCemetery: { unlit: '#24312a', lit: '#6f8f74', area: '#3f5a44' },
     forest: { unlit: '#1e2c24', lit: '#5f8566', area: '#24503a' },
-    brambles: { unlit: '#2e2926', lit: '#7a6a5c', area: '#6b4a5e' },
+    brambles: { unlit: '#262c22', lit: '#6a7458', area: '#6b4a5e' },   // trampled leaves and dirt under blackberry
+    ferns: { unlit: '#243326', lit: '#6a8a64', area: '#3e7a48' },
+    mossyClearing: { unlit: '#2e3d2a', lit: '#7f9a6a', area: '#5a8a3e' },
+    stumps: { unlit: '#33362a', lit: '#8a8a6a', area: '#7a6a3e' },
+    mixedWoods: { unlit: '#222e24', lit: '#647f62', area: '#2f5a3a' },
+    oldGrowth: { unlit: '#1c2620', lit: '#56705a', area: '#1f4a32' },
+    windfall: { unlit: '#2c2c24', lit: '#77745e', area: '#6a5a3a' },
+    boulders: { unlit: '#363a36', lit: '#8a8e84', area: '#6a706a' },
     hardwood: { unlit: '#7a5338', lit: '#f0a85a', area: '#9a6a3e' },
     carpet: { unlit: '#58303a', lit: '#c4727c', area: '#8a3f52' },
     factory: { unlit: '#3e3c38', lit: '#6e6a60', area: '#7a6a58' },   // oil-stained concrete under work lamps

@@ -386,6 +386,198 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     return { g, ticks: [] };
   };
 
+  // --- Set pieces for dark hillside trails (designer, 2026-12-10). Front (+z) faces the trail. -----------------
+  const canvasTex = (w, h, draw) => {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    draw(c.getContext('2d'));
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  // A small flame that flickers: a glowing bead and its halo (lanterns, embers, a flashlight left on).
+  const ember = (g, ticks, [x, y, z], hex, size, r = 0.08, seed = 1) => {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(m(r), 6, 4), glow(hex));
+    b.position.set(m(x), m(y), m(z));
+    const h = halo(hex, size, 0.55);
+    h.position.copy(b.position);
+    g.add(b, h);
+    ticks.push((t) => h.scale.setScalar(m(size * (0.85 + 0.15 * Math.sin(t * 7.3 + seed) * Math.sin(t * 3.1 + seed * 2)))));
+  };
+  const stones = (p, [cx, cz], r, n = 9) => { for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2; p.ball(0.22, [cx + Math.cos(a) * r, 0.08, cz + Math.sin(a) * r], k % 2 ? '#6e6c66' : '#5a5854', [1.2, 0.7, 1]); } };
+
+  // Trailhead kiosk: a shake-roofed map board, the trail register, a fingerpost, a missing hiker's flyer, and
+  // a flashlight someone dropped, still on.
+  B.trailhead = (w, d) => {
+    const p = parts(), g = new THREE.Group(), ticks = [];
+    p.box(w * 0.9, 0.06, d * 0.8, [0, 0, 0], '#5a5446');                          // gravel pad
+    const kz = -d * 0.2;
+    for (const x of [-1.4, 1.4]) p.box(0.22, 2.7, 0.22, [x, 0, kz], '#4a3626');
+    p.box(3.0, 1.5, 0.12, [0, 1.0, kz], '#3a2c1e');
+    p.gable(3.6, 1.4, 0.7, [0, 2.7, kz], '#3a3a2c');
+    p.box(0.2, 1.1, 0.2, [2.2, 0, kz + 1.4], '#4a3626');                          // register box on its post
+    p.box(0.5, 0.4, 0.35, [2.2, 1.1, kz + 1.4], '#6a5a3e');
+    p.box(0.14, 2.6, 0.14, [-2.4, 0, kz + 2.2], '#4a3626');                       // fingerpost
+    p.box(1.6, 0.3, 0.06, [-2.4 + 0.75, 2.05, kz + 2.2], '#7a5a34');
+    p.box(1.5, 0.3, 0.06, [-2.4 - 0.7, 1.6, kz + 2.2], '#7a5a34', [0, 0.5, 0]);
+    p.box(0.4, 0.12, 0.16, [0.9, 0.02, kz + 3.1], '#2a2a2a', [0, 0.7, 0]);         // the dropped flashlight
+    g.add(p.mesh());
+    const map = canvasTex(512, 256, (x) => {
+      x.fillStyle = '#d8ccaa'; x.fillRect(0, 0, 512, 256);
+      x.strokeStyle = 'rgba(120,100,70,0.5)'; x.lineWidth = 2;
+      for (let k = 0; k < 9; k++) { x.beginPath(); x.ellipse(300 + k * 4, 130, 40 + k * 22, 24 + k * 11, 0.3, 0, Math.PI * 2); x.stroke(); }
+      x.strokeStyle = '#a02a20'; x.lineWidth = 4; x.setLineDash([10, 8]);
+      x.beginPath(); x.moveTo(40, 220); x.bezierCurveTo(140, 140, 220, 230, 300, 120); x.bezierCurveTo(350, 60, 420, 90, 480, 40); x.stroke();
+      x.setLineDash([]); x.fillStyle = '#a02a20'; x.beginPath(); x.arc(40, 220, 9, 0, 7); x.fill();
+      x.fillStyle = '#2a2418'; x.font = '700 20px system-ui'; x.fillText('YOU ARE HERE', 56, 226); x.fillText('LOST LAKE', 400, 30);
+      x.fillStyle = '#ece6d4'; x.fillRect(430, 150, 66, 90);
+      x.fillStyle = '#101010'; x.font = '800 13px system-ui'; x.fillText('MISSING', 436, 166); x.fillText('HIKER', 444, 232);
+      x.fillStyle = '#7a7a70'; x.fillRect(444, 172, 38, 44);
+    });
+    const board = plane(map, 2.8, 1.35, { lit: false });
+    board.position.set(0, m(1.75), m(kz + 0.07));
+    g.add(board);
+    for (const [txt, y, x, ry] of [['LOST LAKE  2.1 MI', 2.2, -2.4 + 0.75, 0], ['RIDGE TRAIL  4.6 MI', 1.75, -3.1, 0.5]]) {
+      const sgn = plane(signTex(txt, { fg: '#f0e6c8', font: '700 52px system-ui', w: 512, h: 96 }), 1.45, 0.26, { lit: false });
+      sgn.position.set(m(x), m(y), m(kz + 2.24));
+      sgn.rotation.y = ry;
+      g.add(sgn);
+    }
+    ember(g, ticks, [0.72, 0.08, kz + 3.0], '#fff2c0', 1.4, 0.05, 3);
+    return { g, ticks };
+  };
+
+  // Abandoned campsite: a collapsed tent, a cold fire ring, a knocked-over chair and cooler, a sleeping bag
+  // dragged off toward the trees, the food bag still hung from a dead tree, a lantern left burning on a stump.
+  B.campsite = (w, d) => {
+    const p = parts(), g = new THREE.Group(), ticks = [];
+    p.ball(1.6, [-1.5, 0, -1.3], '#a8582a', [1.25, 0.32, 1]);                      // the tent, fallen in
+    p.beam([-2.6, 0.1, -1.0], [-1.7, 1.1, -1.9], 0.03, '#2a2a2a');                // a snapped pole
+    p.box(1.2, 0.04, 0.9, [-0.4, 0.05, -0.6], '#b8682e', [0.2, 0.6, 0.1]);        // a torn flap
+    stones(p, [0.9, 0.5], 0.75);
+    p.cyl(0.62, 0.62, 0.04, [0.9, 0, 0.5], '#2a2622', [0, 0, 0], 10);             // ash
+    for (const a of [0.3, 1.6, 2.6]) p.beam([0.9 + Math.cos(a) * 0.5, 0.1, 0.5 + Math.sin(a) * 0.5], [0.9 - Math.cos(a) * 0.3, 0.2, 0.5 - Math.sin(a) * 0.3], 0.07, '#1a1614');
+    p.box(0.7, 0.45, 0.45, [2.1, 0, -0.5], '#3a6a9a', [0, 0.4, Math.PI / 2]);     // cooler on its side
+    p.box(0.72, 0.06, 0.47, [2.6, 0, 0.3], '#e0e0d8', [0, 1.1, 0]);               // its lid
+    p.box(0.55, 0.05, 0.5, [1.9, 0.3, 1.6], '#2a4a6a', [1.1, 0.3, 0]);            // camp chair, tipped
+    p.beam([1.6, 0, 1.4], [2.2, 0.5, 1.9], 0.02, '#888');
+    p.beam([2.2, 0, 1.4], [1.6, 0.5, 1.9], 0.02, '#888');
+    p.box(0.8, 0.22, 2.2, [-2.2, 0, 1.6], '#5a2a3a', [0, 0.7, 0]);                // sleeping bag, dragged
+    p.box(0.08, 0.01, 1.8, [-2.9, 0.01, 2.6], '#2e2a20', [0, 0.7, 0]);            // drag marks
+    p.box(0.08, 0.01, 1.8, [-2.6, 0.01, 2.8], '#2e2a20', [0, 0.7, 0]);
+    p.cyl(0.2, 0.32, 5.5, [2.6, 0, -2.4], '#7a7468', [0, 0, 0], 6);               // dead tree, food bag hung
+    p.beam([2.6, 4.6, -2.4], [0.8, 5.0, -2.4], 0.07, '#6e685c');
+    p.beam([1.2, 4.9, -2.4], [1.2, 3.0, -2.4], 0.01, '#c8c0a8');
+    p.ball(0.3, [1.2, 2.75, -2.4], '#3a4a3a', [1, 1.3, 1]);
+    p.cyl(0.35, 0.42, 0.55, [-0.3, 0, 1.9], '#4a3628', [0, 0, 0], 8);             // stump
+    p.cyl(0.08, 0.1, 0.3, [-0.3, 0.55, 1.9], '#3a3a36', [0, 0, 0], 6);            // its lantern
+    g.add(p.mesh());
+    ember(g, ticks, [-0.3, 0.75, 1.9], '#ffcf80', 2.4, 0.09, 5);
+    return { g, ticks };
+  };
+
+  // Trail shelter: a three-sided log lean-to, the roof sloping down to the back, a plank sleeping platform, a
+  // fire ring out front with the last embers in it, log benches, a woodpile and the shelter's carved name.
+  B.trailShelter = (w, d) => {
+    const p = parts(), g = new THREE.Group(), ticks = [];
+    const SW = 5.4, back = -d / 2 + 0.6, front = back + 3.4, hiF = 3.1, hiB = 1.7;
+    for (let y = 0.2; y < hiB; y += 0.34) p.cyl(0.17, 0.17, SW + 0.5, [0, y, back], y % 0.68 < 0.34 ? '#5a4632' : '#4e3c2a', [0, 0, Math.PI / 2], 7);   // back wall logs
+    for (const sx of [-1, 1]) {
+      const sh = new THREE.Shape([new THREE.Vector2(m(back), 0), new THREE.Vector2(m(front), 0), new THREE.Vector2(m(front), m(hiF)), new THREE.Vector2(m(back), m(hiB))]);
+      p.add(new THREE.ExtrudeGeometry(sh, { depth: m(0.2), bevelEnabled: false }).rotateY(-Math.PI / 2).translate(m(sx * SW / 2 + 0.1), 0, 0), '#4a3a28');
+      p.box(0.24, hiF, 0.24, [sx * SW / 2, 0, front], '#3e2e20');
+    }
+    const len = Math.hypot(front - back + 0.8, hiF - hiB), ang = Math.atan2(hiF - hiB, front - back + 0.8);
+    p.box(SW + 0.8, 0.16, len, [0, (hiF + hiB) / 2 - 0.08, (front + back) / 2 + 0.1], '#3a4632', [-ang, 0, 0]);   // the roof (mossy shakes)
+    p.box(SW - 0.4, 0.45, 2.2, [0, 0, back + 1.25], '#5a4630');                      // sleeping platform
+    p.box(SW + 0.3, 0.3, 0.3, [0, hiF - 0.3, front], '#3e2e20');                       // front beam
+    stones(p, [0, front + 2.0], 0.7);
+    p.cyl(0.6, 0.6, 0.04, [0, 0, front + 2.0], '#2a2622', [0, 0, 0], 10);
+    for (const sx of [-1, 1]) p.cyl(0.24, 0.26, 2.2, [sx * 1.9, 0.25, front + 2.0], '#5a4632', [Math.PI / 2, 0, 0], 7);   // log benches
+    for (let k = 0; k < 9; k++) p.cyl(0.14, 0.14, 0.8, [SW / 2 + 1.0 + (k % 3) * 0.3, 0.15 + Math.floor(k / 3) * 0.27, back + 1.2], '#6a5038', [Math.PI / 2, 0, 0], 6);   // woodpile
+    p.box(0.5, 0.5, 0.5, [-SW / 2 - 0.9, 0, front + 0.6], '#4a3628');                   // chopping block
+    p.beam([-SW / 2 - 0.9, 0.5, front + 0.6], [-SW / 2 - 0.5, 1.1, front + 0.4], 0.03, '#6a4a2a');   // axe handle
+    p.box(0.3, 0.18, 0.05, [-SW / 2 - 0.5, 1.0, front + 0.4], '#7a7e80', [0, 0, 0.6]);
+    g.add(p.mesh());
+    const name = plane(signTex('MARTEN CREEK SHELTER', { fg: '#e8dcb8', bg: '#3a2a1c', font: '700 44px Georgia, serif', w: 640, h: 80 }), 2.6, 0.33, { lit: false });
+    name.position.set(0, m(hiF - 0.15), m(front + 0.17));
+    g.add(name);
+    for (const [x, z, k] of [[-0.15, 0.1, 1], [0.2, -0.1, 2], [0.05, 0.25, 3]]) ember(g, ticks, [x, 0.08, front + 2.0 + z], '#ff5a20', 1.2, 0.07, k);
+    return { g, ticks };
+  };
+
+  // Old mine entrance: a timbered adit dug into the hillside, boarded up (badly), rails running out to a rusted
+  // ore cart, a tailings heap, a warning sign, and a light deep inside that shouldn't be there.
+  B.mineAdit = (w, d) => {
+    const p = parts(), g = new THREE.Group(), ticks = [], r = rng(57);
+    const pz = -d / 2 + 2.4;                                                          // the portal's face
+    for (let k = 0; k < 9; k++) {
+      const x = -w / 2 + 0.8 + k * (w - 1.6) / 8, h = 3.6 + r() * 2.2 - Math.abs(x) * 0.12;
+      // the hillside behind, kept back from the portal (its face is at pz)
+      p.ball(2.6 + r() * 0.8, [x, h * 0.45, -d / 2 - 0.1 + r() * 0.3], k % 2 ? '#4a463e' : '#3e3a34', [1, h / 5.2, 0.6]);
+      if (r() < 0.6) p.ball(1.2, [x + 0.3, h * 0.88, -d / 2 - 0.2], '#34442c', [1.3, 0.35, 1]);                       // moss on top
+      if (k % 3 === 1) p.cone(1.0, 3.4, [x, h * 0.85, -d / 2 - 0.4], '#1f3826', [0, 0, 0], 7);                         // a fir clinging on
+    }
+    p.box(2.5, 3.0, 1.6, [0, 0, pz - 0.8], '#050505');                               // the dark
+    for (const x of [-1.35, 1.35]) p.box(0.38, 3.2, 0.38, [x, 0, pz], '#5a4632');
+    p.box(3.4, 0.42, 0.45, [0, 3.1, pz], '#4e3c2a');
+    p.box(2.6, 0.22, 0.06, [0, 2.0, pz + 0.24], '#7a6448', [0, 0, 0.15]);            // boards across it
+    p.box(2.6, 0.22, 0.06, [0, 1.1, pz + 0.24], '#7a6448', [0, 0, -0.1]);
+    p.box(2.4, 0.22, 0.06, [0.4, 0.15, pz + 0.24], '#6e5a40', [0, 0, 0.9]);          // one hanging loose
+    p.box(2.2, 0.06, 0.22, [0.6, 0.03, pz + 1.0], '#6e5a40', [0, 0.4, 0]);           // one torn off
+    for (const x of [-0.45, 0.45]) p.box(0.08, 0.1, d / 2 - pz + 1.0, [x, 0.05, (pz - 1.2 + d / 2) / 2], '#5a4a40');   // rails
+    for (let z = pz - 1.0; z < d / 2 - 0.2; z += 0.6) p.box(1.3, 0.06, 0.18, [0, 0, z], '#3a2e22');                   // sleepers
+    p.box(1.2, 0.85, 1.6, [0.05, 0.25, pz + 2.6], '#6a4a32', [0.08, 0, 0.12]);        // ore cart, off true
+    for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) p.cyl(0.2, 0.2, 0.1, [x, 0.2, pz + 2.6 + z], '#2a2420', [0, 0, Math.PI / 2], 8);
+    p.ball(2.2, [w / 2 - 2.2, 0, pz + 1.6], '#6a5e4e', [1.2, 0.45, 1]);               // tailings
+    p.box(0.12, 1.9, 0.12, [-2.6, 0, pz + 1.2], '#5a4632');
+    g.add(p.mesh());
+    const sign = plane(signTex('DANGER · KEEP OUT', { fg: '#b01a14', bg: '#e8e2d0', font: '800 52px system-ui', w: 512, h: 96 }), 1.5, 0.3, { lit: false });
+    sign.position.set(m(-2.6), m(1.75), m(pz + 1.28));
+    sign.rotation.z = 0.08;
+    g.add(sign);
+    ember(g, ticks, [0.3, 1.0, pz - 1.4], '#ffb050', 1.8, 0.05, 9);
+    return { g, ticks };
+  };
+
+  // Hermit's cabin: a small shake cabin with one window still lit, a porch and a rocking chair, antlers over
+  // the door, a stovepipe, a woodpile, an outhouse, a chopping block and laundry hung out in the dark.
+  B.hermitCabin = (w, d) => {
+    const p = parts(), g = new THREE.Group(), ticks = [];
+    const CW = 6.2, CD = 4.6, cz = -d * 0.12, fz = cz + CD / 2;
+    p.box(CW, 2.7, CD, [0, 0.2, cz], '#4a3a2a');
+    for (let y = 0.5; y < 2.8; y += 0.38) p.box(CW + 0.12, 0.05, CD + 0.12, [0, y, cz], '#3a2c1e');   // log courses
+    p.gable(CW + 0.8, CD + 0.9, 2.2, [0, 2.9, cz], '#34402c');
+    p.cyl(0.14, 0.14, 1.6, [-1.8, 3.6, cz - 0.6], '#2a2a2a', [0, 0, 0], 6);           // stovepipe
+    p.box(1.0, 2.0, 0.08, [-0.9, 0.2, fz + 0.02], '#2e2218');                         // door
+    p.box(0.9, 0.8, 0.06, [-2.3, 1.2, fz + 0.03], '#101214');                         // dark window
+    p.box(CW, 0.25, 1.7, [0, 0, fz + 0.85], '#5a4630');                              // porch
+    for (const x of [-CW / 2 + 0.15, CW / 2 - 0.15]) p.box(0.16, 2.4, 0.16, [x, 0.25, fz + 1.6], '#3e2e20');
+    p.box(CW + 0.3, 0.1, 1.9, [0, 2.65, fz + 0.9], '#34402c', [-0.12, 0, 0]);           // porch roof
+    p.box(0.55, 0.06, 0.5, [1.0, 0.7, fz + 0.9], '#5a4632');                          // rocking chair
+    p.box(0.55, 0.7, 0.06, [1.0, 0.7, fz + 0.65], '#5a4632', [-0.2, 0, 0]);
+    p.box(0.08, 0.1, 0.7, [0.75, 0.3, fz + 0.9], '#5a4632', [0.3, 0, 0]);
+    p.box(0.08, 0.1, 0.7, [1.25, 0.3, fz + 0.9], '#5a4632', [0.3, 0, 0]);
+    for (const sx of [-1, 1]) { p.beam([-0.9, 2.45, fz + 0.06], [-0.9 + sx * 0.6, 2.95, fz + 0.1], 0.04, '#d8ccb0'); p.beam([-0.9 + sx * 0.35, 2.66, fz + 0.08], [-0.9 + sx * 0.5, 3.0, fz + 0.1], 0.03, '#d8ccb0'); }   // antlers
+    for (let k = 0; k < 15; k++) p.cyl(0.15, 0.15, 0.75, [-CW / 2 - 0.7 - (k % 2) * 0.32, 0.15 + Math.floor(k / 2) * 0.28, cz - 1.4 + (k % 5) * 0.62], '#6a5038', [Math.PI / 2, 0, 0], 6);   // woodpile
+    p.cyl(0.4, 0.4, 0.9, [CW / 2 + 0.4, 0, fz - 0.4], '#3a3a36', [0, 0, 0], 10);       // rain barrel
+    const ox = w / 2 - 1.6, oz = -d / 2 + 1.6;                                        // outhouse
+    p.box(1.3, 2.2, 1.3, [ox, 0, oz], '#5a4632');
+    p.box(1.5, 0.1, 1.6, [ox, 2.25, oz], '#34402c', [-0.15, 0, 0]);
+    p.ball(0.1, [ox, 1.75, oz + 0.66], '#0a0a0a', [1, 1, 0.3]);                       // its crescent moon
+    p.cyl(0.4, 0.45, 0.6, [-2.8, 0, d / 2 - 1.6], '#4a3628', [0, 0, 0], 8);           // chopping block and axe
+    p.beam([-2.8, 0.62, d / 2 - 1.6], [-2.4, 1.3, d / 2 - 1.8], 0.03, '#6a4a2a');
+    p.box(0.3, 0.18, 0.05, [-2.4, 1.2, d / 2 - 1.8], '#7a7e80', [0, 0, 0.6]);
+    for (const x of [1.4, 4.4]) p.box(0.1, 2.0, 0.1, [x, 0, d / 2 - 1.2], '#4a3626');  // clothesline
+    p.beam([1.4, 1.9, d / 2 - 1.2], [4.4, 1.85, d / 2 - 1.2], 0.01, '#c8c0a8');
+    p.box(0.6, 0.8, 0.02, [2.3, 1.05, d / 2 - 1.2], '#8a8a80', [0, 0, 0.05]);
+    p.box(0.5, 0.95, 0.02, [3.4, 0.9, d / 2 - 1.2], '#6a3a3a', [0, 0, -0.08]);
+    for (let k = 0; k < 4; k++) p.cyl(0.32, 0.32, 0.05, [-0.9 + (k % 2) * 0.3, 0, fz + 2.2 + k * 0.85], '#6a6860', [0, 0, 0], 8);   // stepping stones
+    g.add(p.mesh());
+    g.add(lightPanel(0.9, 0.8, [1.9, 1.6, fz + 0.06], '#ffb060'));                    // the one lit window
+    ember(g, ticks, [1.9, 1.6, fz + 0.3], '#ffb060', 2.2, 0.01, 4);
+    return { g, ticks };
+  };
+
   B.rectory = (w, d) => {
     const p = parts(), g = new THREE.Group(), ticks = [];
     lot(p, w, d, '#2e2f2a');
