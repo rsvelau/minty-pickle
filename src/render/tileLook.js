@@ -134,7 +134,10 @@ export function cellLook(cell, level = 0, lamp = false) {
 export function refreshCell(i) {
   // A typed building's special floor (church boards, linoleum) shows over the painted one.
   const floor = BUILDING_TYPES[typeAt(grid, i)]?.floor;
-  const cell = floor ? { ...grid.cells[i], sub: floor } : grid.cells[i];
+  // The road under a wreck (school bus, wrecked car) is a street tile: its own ground tile would stand over
+  // the asphalt and hide the lane paint.
+  const sub = floor ?? (grid.wreckRoads?.().has(i) ? 'street' : null);
+  const cell = sub ? { ...grid.cells[i], sub } : grid.cells[i];
   const look = cellLook(cell, lightLevels[i], lampsOn[i]);
   tmpColor.set(look.color);
   tmpColor.offsetHSL(0, 0, jitter[i] * (ui.view === 'all' ? 0.18 : 0.06));
