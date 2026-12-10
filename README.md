@@ -124,7 +124,8 @@ stars fade out on the way down.
   toughness 2, 1 die, weak to Fire and Holy, a plain Kill. **Shadow-bound:** +2 toughness standing in the dark, none in
   the light. Chill Touch (Pursue 6, Attack 4), Slip Through Shadows (teleport to the dark space nearest the nearest
   player, within 3, then Attack 3), Fade (Retreat 6 into the dark). Fire or Holy: −2 health at 1 hit, no Slip at 3. The
-  expert bots wait for it in pools of light. Evidence: Cold Spot, Uncanny Shadows, Echoing Voices, Uncovered Grave.
+  expert bots wait for it in pools of light. In Incursions Shadow-bound holds on the factory floor's lit and dark
+  squares (`home/raid.js raiderToughness`). Evidence: Cold Spot, Uncanny Shadows, Echoing Voices, Uncovered Grave.
   Drawn in code.
 - **The Red Monarch** (`src/game/redMonarch.js`, 2026-12-06): the king of the redcaps (☠). 22 health, toughness 8,
   2 dice, Piercing can't kill it; iron and holy take 4 health (+1 die at 1 and 3 hits), silence its court at 6.

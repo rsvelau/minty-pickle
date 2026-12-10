@@ -1379,4 +1379,5 @@ Starters, 4 players: 20 of 20 (0.3 dead a game); random layouts with `REPLAY=1`:
 Grade D at 40 games: 97 to 100% across runs, with the draft numbers and with stronger ones (Attack 6/5, 12 health,
 toughness 3, 2 dice: all 97-100%). Since the Movement and Defense rework the other ★ raiders are there too (Goblin and
 Malformed Werewolf: 40 of 40 at D, no one dead), so the card keeps the designer's draft numbers until the rebalance.
-In Incursions (home/raid.js) raiders use only health, toughness and dice: there it's an 8/2 one-die raider.
+In Incursions (home/raid.js) raiders use only health, toughness and dice; from 2026-12-10 the Shade's Shadow-bound
+holds there too (docs/HOME_BASE.md, Light).

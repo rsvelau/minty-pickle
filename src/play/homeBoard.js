@@ -19,7 +19,7 @@ import { MONSTER_CARDS } from '../game/cards/monsters.js';
 import { STATIONS, STATION_IDS } from '../game/home/costs.js';
 import { assignmentOf, working, slotsOf } from '../game/home/base.js';
 import { PLOTS, GATES, ARMORY_FRONT, STATION_SUB, stationAt, posts, VAN, INSIDE, lightSources } from '../game/home/factory.js';
-import { options, command, autoDefend, endTurn, waiting, unitAt } from '../game/home/raid.js';
+import { options, command, autoDefend, endTurn, waiting, unitAt, litAt as raidLit, raiderToughness } from '../game/home/raid.js';
 import { nextIdle } from '../game/home/idle.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -412,6 +412,12 @@ function pulse(sid) {
 }
 
 // --- the raid --------------------------------------------------------------------------------------------------
+// The Shade's Shadow-bound (game/shade.js) on the factory floor: where each one stands now, and its toughness there.
+function shadeNote(r) {
+  const shades = r.units.filter((x) => x.side === 'raid' && !x.dead && !x.gone && x.shadowBound && raidLit(r, x.x, x.y) !== null);
+  if (!shades.length) return '';
+  return ' ' + shades.map((x) => `The ${esc(x.name)} is ${raidLit(r, x.x, x.y) ? 'in the light: toughness 0' : `in the dark: toughness ${raiderToughness(r, x)}`}.`).join(' ');
+}
 function startRaidView() {
   for (const u of cur.raid.units) {
     const f = place(`u:${u.k}`, { kind: u.side, id: u.id, x: u.x, y: u.y, name: u.name, face: u.side === 'def' ? Math.PI : 0 });
@@ -567,7 +573,7 @@ function raidHud(r) {
     ? `<b class="rh-title">${esc(outcome)}</b><ul class="rh-lines">${r.lines.slice(-5).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
        <div class="rh-btns"><button class="primary" data-raid="done">Continue</button></div>`
     : `<div class="rh-head"><b>Incursion · Round ${r.round}</b><span>${left} raider${left === 1 ? '' : 's'} left · ${foes.filter((x) => x.dead).length} down</span></div>
-       <p class="rh-note">${anim ? (r.phase === 'raid' ? 'The raiders move…' : '…') : u ? `<b>${esc(u.name)}</b>${u.armed ? (u.weapon ? ` · ${esc(u.weapon.cardId ? cardLabel(u.weapon) : '')}` : ' · bare-handed') : ' · unarmed (arm at the Armory door)'} · ${u.steps} move${u.steps === 1 ? '' : 's'} left${u.hurt ? ` · hurt ${u.hurt}` : ''}. Tap a green square to move, a red ring to hit.` : 'Tap a defender.'}</p>
+       <p class="rh-note">${anim ? (r.phase === 'raid' ? 'The raiders move…' : '…') : u ? `<b>${esc(u.name)}</b>${u.armed ? (u.weapon ? ` · ${esc(u.weapon.cardId ? cardLabel(u.weapon) : '')}` : ' · bare-handed') : ' · unarmed (arm at the Armory door)'} · ${u.steps} move${u.steps === 1 ? '' : 's'} left${u.hurt ? ` · hurt ${u.hurt}` : ''}. Tap a green square to move, a red ring to hit.` : 'Tap a defender.'}${shadeNote(r)}</p>
        <div class="rh-btns">
          ${opt?.arm ? '<button class="primary" data-raid="arm">Arm</button>' : ''}
          <button data-raid="wait" ${u && !anim ? '' : 'disabled'}>${u?.steps < u?.moves ? 'Done' : 'Hold'}</button>

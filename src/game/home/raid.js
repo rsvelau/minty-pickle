@@ -23,6 +23,7 @@ import { DEATHS_DOOR } from '../cards/injuries.js';
 import { INCURSION, STATIONS, STATION_IDS, RARITY_LADDER } from './costs.js';
 import { working } from './base.js';
 import { stackKey, takeCard, cardName, equippable, gearScore } from './gear.js';
+import { SHADE_DARK } from '../shade.js';
 import { GATES, RAID_GATES, ARMORY_FRONT, walkableAt, isInside, gateBetween, posts, stepOpen, cornerOpen, factoryLight } from './factory.js';
 
 export const RAID = { maxRounds: 40, raiderMoves: 3, attackChance: 0.5, deathChance: 0.1 };
@@ -70,7 +71,7 @@ export function newRaid({ defenders, party, fort, home, seed = 1, stars = 1 }) {
     const [x, y] = outsideNear(gate, taken);
     taken.add(key(x, y));
     raid.units.push({ k: raid.units.length, side: 'raid', id, name: m?.name ?? id, x, y, hp: m?.hp ?? 4, maxHp: m?.hp ?? 4,
-      tough: m?.toughness ?? 0, dice: Math.max(1, m?.badge ?? 1), moves: RAID.raiderMoves, dead: false, gone: false, carrying: null });
+      tough: m?.toughness ?? 0, ...(m?.shadowBound ? { shadowBound: true } : {}), dice: Math.max(1, m?.badge ?? 1), moves: RAID.raiderMoves, dead: false, gone: false, carrying: null });
   });
   raid.lines.push(`Raiders at the gates: ${raid.units.filter((u) => u.side === 'raid').map((u) => u.name).join(', ')}.`);
   startRound(raid);
@@ -120,6 +121,14 @@ export function litAt(raid, x, y) {
   if (!raid.lit) return null;
   if (!litSets.has(raid)) litSets.set(raid, new Set(raid.lit));
   return litSets.get(raid).has(key(x, y));
+}
+// The Shade's Shadow-bound (game/shade.js), on the factory floor too: no toughness on a lit square, SHADE_DARK more on
+// a dark one (and the dark's cover on top, as for every raider). A raid saved before light: as printed.
+const shadowBound = (u) => u.shadowBound ?? !!MONSTER_CARDS.find((c) => c.id === u.id)?.shadowBound;
+export function raiderToughness(raid, t) {
+  const lit = litAt(raid, t.x, t.y);
+  if (!shadowBound(t) || lit === null) return t.tough;
+  return lit ? 0 : t.tough + SHADE_DARK;
 }
 const active = (u) => (u.side === 'def' ? !u.out : !u.dead && !u.gone);
 export const unitAt = (raid, x, y) => raid.units.find((u) => active(u) && u.x === x && u.y === y) ?? null;
@@ -220,7 +229,7 @@ export function command(raid, cmd, home) {
 function strike(raid, u, t) {
   const roll = d6(raid) + d6(raid);
   const dark = litAt(raid, t.x, t.y) === false ? RAID_LIGHT.darkCover : 0;
-  const dmg = Math.max(0, roll + u.atk + weaponBonus(u.weapon) - t.tough - dark);
+  const dmg = Math.max(0, roll + u.atk + weaponBonus(u.weapon) - raiderToughness(raid, t) - dark);
   if (dmg <= 0) return { type: 'miss', k: u.k, target: t.k };
   t.hp -= dmg;
   const ev = { type: 'hit', k: u.k, target: t.k, dmg, killed: false };
@@ -295,7 +304,9 @@ function botDefender(raid, u, home) {
       if (step) doIt({ type: 'move', k: u.k, x: step[0], y: step[1] });
     }
   }
-  const hit = raid.units.filter((r) => r.side === 'raid' && active(r) && adjacent(u, r)).sort((a, b) => prio(a) - prio(b) || a.hp - b.hp)[0];
+  // (among equals, the one easiest to hurt where it stands now: a Shade caught in the light)
+  const hit = raid.units.filter((r) => r.side === 'raid' && active(r) && adjacent(u, r))
+    .sort((a, b) => prio(a) - prio(b) || raiderToughness(raid, a) - raiderToughness(raid, b) || a.hp - b.hp)[0];
   if (hit) doIt({ type: 'attack', k: u.k, target: hit.k });
   else if (!u.acted && !raid.over) doIt({ type: 'wait', k: u.k });
   return events;

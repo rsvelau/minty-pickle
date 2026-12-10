@@ -164,3 +164,47 @@ test('raid light: the lit squares come from the base; lit defenders move farther
   const copy = JSON.parse(JSON.stringify(raid));   // (saved and loaded)
   assert.equal(litAt(copy, u.x, u.y), true);
 });
+
+// A base with every station at level 1: some of the floor lit, most of it dark.
+async function dimBase() {
+  const { STATIONS } = await import('../src/game/home/costs.js');
+  const p = newProfile();
+  for (const id in p.home.stations) p.home.stations[id].level = Math.min(1, STATIONS[id].max);
+  return p;
+}
+const floor = () => [...Array(15).keys()].flatMap((x) => [...Array(21).keys()].map((y) => [x, y])).filter(([x, y]) => isInside(x, y) && walkableAt(x, y));
+
+test('raid light and the Shade: no toughness on a lit square, 2 more on a dark one (and the dark\'s cover)', async () => {
+  const { newRaid, litAt, raiderToughness, command, RAID_LIGHT } = await import('../src/game/home/raid.js');
+  const p = await dimBase();
+  const c = p.roster.characters[0];
+  const make = () => newRaid({ defenders: [{ c, where: 'rest', ready: true }], party: ['shade', 'goblin'], fort: { perimeter: 4, door: 4 }, home: p.home, seed: 3 });
+  const raid = make();
+  const shade = raid.units.find((u) => u.id === 'shade'), gob = raid.units.find((u) => u.id === 'goblin');
+  // A lit square and a dark one, each with a free floor square beside it for the defender.
+  const beside = ([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy])
+    .find((q) => isInside(...q) && walkableAt(...q) && adjacent({ x, y }, { x: q[0], y: q[1] }));
+  const lit = floor().find((q) => litAt(raid, ...q) && beside(q));
+  const dark = floor().find((q) => !litAt(raid, ...q) && beside(q));
+  assert.ok(lit && dark);
+  [shade.x, shade.y] = lit;
+  assert.equal(raiderToughness(raid, shade), 0);
+  [shade.x, shade.y] = dark;
+  assert.equal(raiderToughness(raid, shade), 2 + 2);
+  [gob.x, gob.y] = lit;
+  assert.equal(raiderToughness(raid, gob), 3, 'other raiders as printed');
+  assert.equal(raiderToughness({ ...raid, lit: null }, shade), 2, 'a raid saved before light: as printed');
+  // The same blow (same seed) in the light and in the dark: the dark takes 4 toughness and 1 cover off it.
+  const blow = (q) => {
+    const r = make();
+    const s = r.units.find((u) => u.id === 'shade'), d = r.units[0];
+    r.units.find((u) => u.id === 'goblin').x = -9;   // (out of the way)
+    s.hp = s.maxHp = 99;
+    [s.x, s.y] = q; [d.x, d.y] = beside(q);
+    const ev = command(r, { type: 'attack', k: d.k, target: s.k }, p.home).events[0];
+    return ev.type === 'hit' ? ev.dmg : 0;
+  };
+  const inLight = blow(lit), inDark = blow(dark);
+  assert.ok(inLight > 0);
+  assert.equal(inDark, Math.max(0, inLight - 4 - RAID_LIGHT.darkCover));
+});

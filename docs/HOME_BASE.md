@@ -27,7 +27,12 @@ Without a home in a game's setup every rule is as before: playtests, balance run
   lit; halfway: about a third, in pools; the top: all. **In a raid** (`raid.js RAID_LIGHT`, the hunt's rule: lit is
   where you stand right now): a defender on a lit square gets +2 Defense against a raider's blow and +1 square that
   round; a raider in the dark is hard to hit (−1 from each blow). The bot defenders prefer lit squares to fight and
-  guard from. Raids saved before this have no light (no bonuses).
+  guard from. Raids saved before this have no light (no bonuses). **The Shade's Shadow-bound** holds on the factory
+  floor too (`raid.js raiderToughness`, 2026-12-10): on a lit square it has no toughness, on a dark one 2 more (4,
+  and the dark's −1 on top). The bot defenders, with more than one raider in reach, hit the one easiest to hurt where
+  it stands. Its Slip Through Shadows and Fade aren't played in raids (no raider plays its abilities there). Six Shades
+  against four D defenders (200 raids a row): a level-1 base 97% won, 0.91 knocked out a raid (6 Goblins: 98.5%,
+  0.50); a top-level base, all lit: 100%, none knocked out.
 - People at home are drawn 1.7x life size (a square is 7 m: at the full view a 1.8 m person was a speck). The bar says
   who's out on a hunt still under way (they aren't at the base), with a button to carry it on. The bays'
   back walls are 4 m, low enough not to hide whoever stands in front of the next bay. Each bay is drawn by its station's level (`factoryProps.js`): a rusted half-fallen ruin at 0 (caution
