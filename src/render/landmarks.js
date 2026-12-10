@@ -14,6 +14,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { m, METERS_PER_CELL } from '../core/scale.js';
 import { LANDMARK_SUBS, AREAS } from '../core/state.js';
 import { factoryBuilders } from './factoryProps.js';
+import { terrainHeight, cellLevel, terrainId } from './terrain.js';
 
 const CELL = METERS_PER_CELL;
 const FACES = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // N E S W
@@ -34,6 +35,11 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
   const sheet = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
   terrainify(solid, { instance: true });
   terrainify(sheet, { instance: true });
+  // Fitted to the ground on the CPU (the overturned school bus: `drape`), so the shader leaves them be.
+  const solidDraped = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  terrainify(solidDraped, { none: true });
+  const glowDraped = new THREE.MeshBasicMaterial({ color: '#ff9a20', fog: false });
+  terrainify(glowDraped, { none: true });
   const glowMats = {};
   const glow = (hex, flick = true) => {
     const k = `${hex}${flick}`;
@@ -107,6 +113,7 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     };
     const place = (geo, [x, y, z], [rx, ry, rz] = [0, 0, 0]) => geo.rotateX(rx).rotateY(ry).rotateZ(rz).translate(m(x), m(y), m(z));
     const api = {
+      add,
       // Box sitting on y (base at y), centred on x, z.
       box: (w, h, d, [x, y, z], hex, rot) => add(place(new THREE.BoxGeometry(m(w), m(h), m(d)).translate(0, m(h) / 2, 0), [x, y, z], rot), hex),
       cyl: (r1, r2, h, [x, y, z], hex, rot, seg = 8) => add(place(new THREE.CylinderGeometry(m(r1), m(r2), m(h), seg).translate(0, m(h) / 2, 0), [x, y, z], rot), hex),
@@ -135,7 +142,7 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
       mesh: (mat = solid) => {
         if (!list.length) return new THREE.Group();
         const o = new THREE.Mesh(mergeGeometries(list), mat);
-        o.castShadow = o.receiveShadow = mat === solid;
+        o.castShadow = o.receiveShadow = mat === solid || mat === solidDraped;
         o.raycast = () => {};
         return o;
       },
@@ -436,22 +443,111 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     return { g, ticks };
   };
 
-  B.schoolBus = (w, d) => {
-    const p = parts(), g = new THREE.Group(), ticks = [];
-    // The footprint's long side is the frontage: the bus lies along x, on its side.
-    p.box(w * 0.9, 0.15, d * 0.9, [0, 0, 0], '#33362f');
-    const L = Math.min(11, w * 0.8);
-    p.box(L, 2.5, 3.0, [0, 0, 0], '#e0a818');                              // body, on its side (height = width)
-    p.box(L + 0.12, 0.25, 3.12, [0, 1.1, 0], '#1a1a1a');                   // black stripe, wrapping the body
-    for (let k = 0; k < 8; k++) p.box(0.9, 0.08, 1.4, [-L / 2 + 1 + k * 1.2, 2.5, 0.4], '#5a6468'); // fogged windows (facing up)
-    for (const x of [-L * 0.35, L * 0.35]) p.cyl(0.55, 0.55, 0.35, [x, 0.6, -1.6], '#141414', [Math.PI / 2, 0, 0], 10);
-    g.add(p.mesh());
-    const hz = new THREE.Mesh(new THREE.SphereGeometry(m(0.18), 8, 6), glow('#ff9a20', false));
-    hz.position.set(m(L / 2 + 0.05), m(2.0), m(1.2));
-    const hh = halo('#ff9a20', 2.5, 0.7); hh.position.copy(hz.position);
+  // Overturned school bus (designer, 2026-12-10): lying on its side across a road. Its middle cell is the road
+  // (drawn as street, joined to the streets beside it: core/state.js busRoads), its nose and tail hang off onto
+  // the verge, over flattened scrub and dirt it churned up. Nothing under it is levelled: the bus and the ground
+  // dressing are fitted to the terrain on the CPU when placed (`drape`), so it lies on the slope like a wreck.
+  // Built along x (the footprint's long side), roof toward +z, undercarriage toward -z, its left side up.
+  B.schoolBus = (w) => {
+    const bus = parts(), ground = parts(), g = new THREE.Group(), ticks = [];
+    const rnd = rng(911);
+    const L = 12.4, Y = 2.45, H = 2.9;          // length, width (now its height off the ground), height (along z)
+    const SEG = 24;                             // body segments along its length, so it can follow the ground
+    const segBox = (len, h, dep, [x, y, z], hex, n = SEG) => bus.add(new THREE.BoxGeometry(m(len), m(h), m(dep), n, 1, 1)
+      .translate(m(x), m(y + h / 2), m(z)), hex);
+    const yellow = '#d9a01c', black = '#161616', glass = '#3a4448';
+    segBox(L, Y, H, [0, 0, 0], yellow);                                              // the body
+    segBox(L + 0.1, 0.14, H + 0.1, [0, 0.55, 0], black);                            // black rub rails, wrapping it
+    segBox(L + 0.1, 0.14, H + 0.1, [0, 1.85, 0], black);
+    segBox(L - 0.6, 0.06, 0.32, [-0.2, Y, -0.2], black);                            // the side (facing up): a rail,
+    for (let k = 0; k < 10; k++) {                                                 // a row of windows (two smashed)
+      const x = -L / 2 + 1.4 + k * 1.05;
+      bus.box(0.86, 0.05, 0.86, [x, Y, 0.72], k === 3 || k === 7 ? '#0c0e10' : glass);
+    }
+    bus.box(0.7, 0.05, 1.6, [L / 2 - 0.6, Y, 0.35], glass);                          // the door at the front
+    // The nose: a conventional school bus hood, grille, bumpers; an emergency door at the back.
+    segBox(2.0, 2.15, 1.75, [L / 2 + 1.0, 0.15, -0.55], yellow, 4);
+    bus.box(0.08, 1.6, 1.3, [L / 2 + 2.02, 0.4, -0.6], '#2a2a28');                    // grille
+    for (const y of [0.3, 1.75]) bus.box(0.1, 0.35, 0.25, [L / 2 + 2.04, y, -0.95], '#e8e0c0');   // headlamps
+    bus.box(0.25, 2.5, 0.35, [L / 2 + 2.1, 0, -1.25], black);                       // front bumper
+    bus.box(0.25, Y + 0.1, 0.35, [-L / 2 - 0.12, 0, -1.25], black);                 // rear bumper
+    bus.box(0.06, 1.5, 2.1, [-L / 2 - 0.03, 0.45, 0.1], '#c08a14');                 // emergency door
+    bus.box(0.07, 0.5, 0.7, [-L / 2 - 0.04, 0.95, 0.6], glass);
+    // The undercarriage (toward -z): axles, and the wheels on both sides (the lower ones half buried).
+    for (const x of [L / 2 - 1.3, -L / 2 + 3.3]) {
+      bus.cyl(0.08, 0.08, Y - 0.2, [x, 0.1, -H / 2 - 0.35], '#2a2a2a', [0, 0, 0], 6);
+      for (const y of [0.45, Y - 0.45]) bus.cyl(0.52, 0.52, 0.34, [x, y, -H / 2 - 0.34], '#121212', [Math.PI / 2, 0, 0], 12);
+    }
+    bus.box(L - 3, 0.4, 0.2, [-0.6, 1.0, -H / 2 - 0.1], '#262626');                 // the frame rail
+    g.add(bus.mesh(solidDraped));
+
+    // The ground: churned dirt and flattened scrub under the nose and tail (the verge cells), gouges where it
+    // slid, scrub still standing round the edges, glass across the road.
+    const flat = (len, dep, [x, z], hex, lift = 0.03, rot = 0) => ground.add(new THREE.PlaneGeometry(m(len), m(dep), 6, 6)
+      .rotateX(-Math.PI / 2).rotateY(rot).translate(m(x), m(lift), m(z)), hex);
+    const crushed = (x, z, r, hex) => ground.add(new THREE.IcosahedronGeometry(m(r), 1).scale(1.3, 0.28, 1).rotateY(rnd() * 6).translate(m(x), m(r * 0.12), m(z)), hex);
+    const shrub = (x, z, r, lean = 0) => ground.add(new THREE.IcosahedronGeometry(m(r), 1).scale(1, 0.8, 1).rotateZ(lean).translate(m(x), m(r * 0.6), m(z)), rnd() < 0.5 ? '#284034' : '#2e4a36');
+    const half = w / 2;                          // the footprint reaches +-half along x; the road is the middle third
+    for (const sgn of [1, -1]) {
+      const end = sgn * (L / 2 + (sgn > 0 ? 2.1 : 0.2));   // the nose (+x) and the tail (-x)
+      flat(5.6, 5.4, [sgn * (L / 2 + 0.1), 0.1], '#4a3a27', 0.03, rnd() * 0.2);       // churned earth (the verge only)
+      flat(2.4, 3.4, [end + sgn * 1.0, -0.2], '#3e301f', 0.05, 0.15 * sgn);           // ploughed up past the end
+      for (let k = 0; k < 2; k++) ground.ball(0.8 + rnd() * 0.3, [end + sgn * (0.7 + k * 0.6), 0.05, -1.3 + k * 2.2], '#4f3d28', [1.3, 0.38, 1]);   // dirt heaped by the end
+      for (let k = 0; k < 7; k++) crushed(sgn * (L / 2 - 2.6 + rnd() * 4), -2.2 + rnd() * 4.4, 0.6 + rnd() * 0.4, rnd() < 0.5 ? '#2c3a28' : '#3b3a24');  // scrub flattened under it
+      for (let k = 0; k < 4; k++) {                                                    // snapped branches
+        const x = sgn * (L / 2 - 1.5 + rnd() * 3), z = -2.6 + rnd() * 5.2, a = rnd() * 6;
+        ground.beam([x, 0.08, z], [x + Math.cos(a) * 1.1, 0.12, z + Math.sin(a) * 1.1], 0.035, '#4a3826');
+      }
+      for (let k = 0; k < 5; k++) {                                                    // scrub still standing round it
+        const x = sgn * (L / 2 + 2.6 + rnd() * (half - L / 2 - 3.2));
+        shrub(x, -2.6 + rnd() * 5.2, 0.55 + rnd() * 0.35, sgn * (0.15 + rnd() * 0.25));
+      }
+      for (const z of [-2.9, 2.9]) shrub(sgn * (L / 2 - 1 + rnd() * 2), z + (rnd() - 0.5) * 0.4, 0.5 + rnd() * 0.3, (z > 0 ? 1 : -1) * 0.3);   // pushed aside
+    }
+    // Where it slid along the road before it went over: two gouges in the asphalt, and glass.
+    for (const x of [-1.1, 1.3]) flat(0.22, 1.8, [x, 2.4], '#1d1f20', 0.025, 0.06);
+    for (let k = 0; k < 26; k++) ground.box(0.12, 0.02, 0.09, [-3 + rnd() * 6, 0.02, -2.6 + rnd() * 5.6], rnd() < 0.5 ? '#9ab0b8' : '#c8d4d8', [0, rnd() * 6, 0]);
+    g.add(ground.mesh(solidDraped));
+
+    // Its hazard light, still blinking, at the top front corner.
+    const hz = new THREE.Mesh(new THREE.SphereGeometry(m(0.18), 8, 6), glowDraped);
+    const hzLocal = [L / 2 - 0.1, Y + 0.05, 1.3];
+    const hh = halo('#ff9a20', 2.5, 0.7);
     g.add(hz, hh);
     ticks.push((t) => { const on = Math.sin(t * 5.5) > 0; hz.visible = hh.visible = on; });
-    return { g, ticks };
+
+    // Fitting it to the ground, once the group stands on the board (placeFixed): the bus is one rigid wreck,
+    // pitched and rolled to the best-fitting plane of the ground under it, then raised just enough that it
+    // sinks no more than a hand's depth into the scrub (so where the road dips it bridges across, and where the
+    // verge drops away its end hangs). The dirt, scrub and glass follow the ground exactly: nothing is levelled.
+    const drape = (grp) => {
+      grp.updateMatrix();
+      const v = new THREE.Vector3();
+      const at = (xm, zm) => { v.set(m(xm), 0, m(zm)).applyMatrix4(grp.matrix); return terrainHeight(v.x, v.z); };
+      const pts = [];
+      for (let x = -L / 2; x <= L / 2 + 0.01; x += 0.5) for (const z of [-1.4, 0, 1.4]) pts.push([x, z, at(x, z)]);
+      const n = pts.length, mx = pts.reduce((a, p) => a + p[0], 0) / n, mh = pts.reduce((a, p) => a + p[2], 0) / n;
+      let sxx = 0, sxh = 0, szz = 0, szh = 0;
+      for (const [x, z, h] of pts) { sxx += (x - mx) ** 2; sxh += (x - mx) * (h - mh); szz += z * z; szh += z * h; }
+      const pitch = sxh / sxx, roll = szh / szz;   // world height per metre
+      const plane = (xm, zm) => mh + pitch * (xm - mx) + roll * zm;
+      const sink = m(0.15);
+      const rise = Math.max(...pts.map(([x, z, h]) => h - plane(x, z))) - sink;
+      const busAt = (xm, zm) => plane(xm, zm) + rise;
+      const lift = (o, fn) => {
+        const pos = o.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + fn(pos.getX(i) * CELL, pos.getZ(i) * CELL));
+        pos.needsUpdate = true;
+        o.geometry.computeBoundingSphere();
+      };
+      const [busMesh, groundMesh] = g.children;
+      lift(busMesh, busAt);
+      lift(groundMesh, (xm, zm) => at(xm, zm));
+      const [hx, hy, hzz] = hzLocal;
+      hz.position.set(m(hx), m(hy) + busAt(hx, hzz), m(hzz));
+      hh.position.copy(hz.position);
+    };
+    return { g, ticks, drape };
   };
 
   B.wreckedCar = (w, d) => {
@@ -718,6 +814,14 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
   const footprints = Object.entries({ ...LANDMARK_SUBS }).filter(([, d]) => Array.isArray(d.footprint));
   const fills = [...Object.entries(LANDMARK_SUBS).filter(([, d]) => d.footprint === 'fill').map(([s]) => s), 'dock'];
 
+  // The ground under and beside a block (its cells and their neighbours: road levels move with the road), as a key.
+  function groundSig(grid, blk) {
+    const out = [];
+    for (let y = blk.y - 1; y <= blk.y + blk.h; y++) for (let x = blk.x - 1; x <= blk.x + blk.w; x++) {
+      if (grid.inBounds(x, y)) out.push(cellLevel(x, y).toFixed(3));
+    }
+    return out.join(',');
+  }
   // Older boards (no stored facing): face the side with the most road along it
   // (long sides only for oblongs), south on a tie.
   function autoFace(grid, x, y, w, h) {
@@ -740,6 +844,7 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
       built.g.scale.x = -1; // mirror the layout left to right...
       built.g.traverse((o) => { if (o.userData.text) o.scale.x *= -1; }); // ...but keep signs readable
     }
+    built.drape?.(built.g);   // fitted to the ground where it lies (the overturned school bus)
     return built;
   }
 
@@ -804,7 +909,9 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
           if (preview?.hide === blk.anchor && preview.sub === sub) continue; // picked up: shown as the preview
           const face = blk.face ?? autoFace(grid, blk.x, blk.y, blk.w, blk.h);
           const look = ctx.levels?.[sub];
-          want.set(`${sub}:${blk.anchor}:${blk.w}x${blk.h}:${face}:${+blk.flip}${look ? `:L${look.level}${look.damaged ? 'd' : ''}` : ''}`, () => placeFixed(sub, blk.x, blk.y, blk.w, blk.h, face, blk.flip, ctx.baseY(blk.anchor), ctx));
+          // A landmark fitted to the ground is rebuilt when the ground under it (or round it) changes.
+          const ground = sub === 'schoolBus' ? `:${terrainId()}:${groundSig(grid, blk)}` : '';
+          want.set(`${sub}:${blk.anchor}${ground}:${blk.w}x${blk.h}:${face}:${+blk.flip}${look ? `:L${look.level}${look.damaged ? 'd' : ''}` : ''}`, () => placeFixed(sub, blk.x, blk.y, blk.w, blk.h, face, blk.flip, ctx.baseY(blk.anchor), ctx));
         }
       }
       // Fill landmarks, cell by cell.

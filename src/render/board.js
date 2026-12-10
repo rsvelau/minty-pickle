@@ -731,7 +731,7 @@ export function refreshPropsAndWalls() {
   let nfd = 0;
   if (!isFlat()) {
     for (let i = 0; i < N; i++) {
-      const kind = (c) => (c.area === 'indoor' ? 'indoor' : c.area === 'outdoor' && isLandmark(c.sub) ? `tower:${c.sub}` : null);
+      const kind = (c) => (c.area === 'indoor' ? 'indoor' : c.area === 'outdoor' && isLandmark(c.sub) && c.sub !== 'schoolBus' ? `tower:${c.sub}` : null);
       const k0 = kind(grid.cells[i]);
       if (!k0) continue;
       const { x, y } = grid.coords(i);

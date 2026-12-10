@@ -295,7 +295,8 @@ export function updateOverrides(grid) {
     const c = grid.cells[i];
     if (c.area === 'water') return c.sub === 'river' ? 'river' : 'lake';
     if (c.area === 'indoor') return 'indoor';
-    if (c.area === 'outdoor' && isLandmark(c.sub)) return `tower:${c.sub}`; // landmarks are levelled like buildings
+    // Landmarks are levelled like buildings; the overturned school bus isn't (a wreck lies on the ground as it is).
+    if (c.area === 'outdoor' && isLandmark(c.sub) && c.sub !== 'schoolBus') return `tower:${c.sub}`;
     return null;
   };
   if (current !== 'flat') {
@@ -345,9 +346,10 @@ export function updateOverrides(grid) {
     // in front of a levelled building or landmark, toward that building's
     // floor, so the road there runs level with the building. A road cell at a
     // bridge end is held at the deck level, so road and bridge meet exactly.
+    const busRoads = grid.busRoads?.() ?? new Map();   // the road under an overturned school bus
     const isRoad = (i) => {
       const c = grid.cells[i];
-      return c.area === 'outdoor' && (c.sub === 'street' || c.sub === 'start' || c.sub === 'path');
+      return c.area === 'outdoor' && (c.sub === 'street' || c.sub === 'start' || c.sub === 'path' || busRoads.has(i));
     };
     const roads = [];
     for (let i = 0; i < n; i++) if (isRoad(i)) roads.push(i);

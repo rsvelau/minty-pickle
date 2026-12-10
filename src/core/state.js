@@ -41,7 +41,10 @@ export const LANDMARK_SUBS = {
   // Unsettling
   rectory: L('Abandoned rectory', 'unsettling', [2, 2], '#2e2f2a'),
   burnedHouse: L('Burned house', 'unsettling', [2, 2], '#26231f'),
-  schoolBus: L('Overturned school bus', 'unsettling', [1, 3], '#33362f'),
+  // Lies across a road (designer, 2026-12-10): its middle cell is road under the bus (busRoads; still blocked),
+  // joined to the streets either side; its ends hang off onto scrub and churned dirt. Its cells keep their own
+  // ground (never levelled) and the bus follows it, like a wreck.
+  schoolBus: L('Overturned school bus', 'unsettling', [1, 3], '#3b3828'),
   wreckedCar: L('Wrecked car in a ditch', 'unsettling', [1, 1], '#2e3329'),
   playground: L('Empty playground', 'unsettling', [2, 2], '#4a3f30'),
   radioTower: L('Radio tower', 'unsettling', [1, 1], '#2f3530'),
@@ -239,20 +242,37 @@ export const LAMP_CODES = { street: 1, lantern: 2, gaslight: 3 };
 // as open when the road runs straight through from the opposite side.
 export function streetMask(grid, x, y) {
   const N = 1, E = 2, S = 4, W = 8;
-  const conn = (nx, ny) => {
+  // The road under an overturned school bus runs across it, always (busRoads).
+  const bus = grid.busRoads?.().get(grid.index(x, y));
+  if (bus !== undefined && grid.inBounds(x, y)) return bus;
+  const conn = (nx, ny, back) => {
     if (!grid.inBounds(nx, ny)) return null; // decided below
     const c = grid.cells[grid.index(nx, ny)];
+    if (c.sub === 'schoolBus') return !!((grid.busRoads?.().get(grid.index(nx, ny)) ?? 0) & back);
     return c.sub === 'street' || c.sub === 'start' || c.bridge;
   };
   const sides = [[N, 0, -1, S], [E, 1, 0, W], [S, 0, 1, N], [W, -1, 0, E]];
   const open = {};
-  for (const [bit, dx, dy] of sides) open[bit] = conn(x + dx, y + dy);
+  for (const [bit, dx, dy, opp] of sides) open[bit] = conn(x + dx, y + dy, opp);
   let mask = 0;
   for (const [bit, , , opp] of sides) {
     if (open[bit] === true) mask |= bit;
     else if (open[bit] === null && open[opp] === true) mask |= bit;
   }
   return mask;
+}
+
+// The road under each overturned school bus: its middle cell, the road running
+// across the bus (a bus along x sits on a north-south road). Map: cell -> its
+// streetMask (N=1, E=2, S=4, W=8). The cell stays a blocked landmark cell.
+export function busRoadCells(grid) {
+  const out = new Map();
+  for (const b of grid.landmarkBlocks?.('schoolBus') ?? []) {
+    const alongX = b.w > b.h;
+    const i = grid.index(b.x + (alongX ? 1 : 0), b.y + (alongX ? 0 : 1));
+    out.set(i, alongX ? 1 | 4 : 2 | 8);
+  }
+  return out;
 }
 
 // Street lamps: one at every intersection (a street cell open on 3 or 4
@@ -712,9 +732,11 @@ export class GridState {
   // is no longer an intersection does nothing.)
   // Everything worked out from the cells and edges (lamp posts, buildings,
   // rooms, building types): dropped whenever anything changes.
-  forgetDerived() { this._lamps = this._lanterns = this._bids = this._rooms = this._btypes = this._units = null; }
+  forgetDerived() { this._lamps = this._lanterns = this._busRoads = this._bids = this._rooms = this._btypes = this._units = null; }
   // Every cell with a street lamp post (cached until the board changes).
   streetLamps() { return (this._lamps ??= streetLampCells(this)); }
+  // The road under each overturned school bus (cached until the board changes): cell -> street mask.
+  busRoads() { return (this._busRoads ??= busRoadCells(this)); }
   // Every path junction with a lantern (cached until the board changes).
   pathLanterns() { return (this._lanterns ??= pathLanternCells(this)); }
   // The lamp fixture a cell has, if any: 'street', 'lantern', 'gaslight' or null.
