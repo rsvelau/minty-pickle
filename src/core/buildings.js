@@ -11,7 +11,9 @@
 // repainting; cells painted into a typed building take its type.
 //
 //   label     the name in the editor
-//   site      the objective site it is (src/core/sites.js), if any
+//   site      the objective site it is (src/core/sites.js), if any: a type
+//             may stand in for another's site (the Creepy Mansion's markers are
+//             the Hospital's, for every monster's objectives)
 //   sign      the sign over its front door: text, ink, board colours; `glow`
 //             lights it (neon, a lit cross)
 //   exterior  the outside finish it always gets (a BUILDING_STYLES name)
@@ -37,9 +39,12 @@ export const BUILDING_TYPES = {
   outdoor: { label: 'Outdoor Store', site: 'outdoor', sign: { text: 'OUTFITTERS', fg: '#f0e2b8', bg: '#2e3a24' }, exterior: 'Grey-brown board-and-batten', interior: 'Grey-green plaster' },
   funeral: { label: 'Funeral Parlor', site: 'funeral', sign: { text: 'FUNERAL HOME', fg: '#d8d4c8', bg: '#16161a' }, exterior: 'Old cream clapboard', interior: 'Dark walnut panelling' },
   hospital: { label: 'Hospital', site: 'hospital', sign: { text: '✚ HOSPITAL', fg: '#ffffff', bg: '#a3201c', glow: true }, exterior: 'Worn plaster', interior: 'Grey-green plaster', floor: 'hospital' },
+  // Creepy Mansion (designer, 2026-12-10): a haunted, abandoned Victorian mansion. Its Objective markers count
+  // as the Hospital's for monster objectives (the Adze's victim lies in one of its old four-poster beds).
+  mansion: { label: 'Creepy Mansion', site: 'hospital', sign: { text: 'ASHGROVE MANOR', fg: '#c9c2a8', bg: '#1c1418' }, exterior: 'Peeling charcoal clapboard', interior: 'Faded oxblood damask' },
   pharmacy: { label: 'Pharmacy', site: 'pharmacy', sign: { text: '✚ PHARMACY', fg: '#e8fff0', bg: '#1e6a3a', glow: true }, exterior: 'Worn plaster', interior: 'Mint beadboard', floor: 'hospital' },
 };
-export const BUILDING_ORDER = ['church', 'hotel', 'apartments', 'boutique', 'market', 'bar', 'library', 'curio', 'florist', 'cafe', 'outdoor', 'funeral', 'hospital', 'pharmacy'];
+export const BUILDING_ORDER = ['church', 'hotel', 'apartments', 'boutique', 'market', 'bar', 'library', 'curio', 'florist', 'cafe', 'outdoor', 'funeral', 'hospital', 'pharmacy', 'mansion'];
 export const buildingLabel = (t) => BUILDING_TYPES[t]?.label ?? 'Building';
 
 // Old maps painted special floors; they become plain hardwood in a building of

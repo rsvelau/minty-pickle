@@ -22,6 +22,14 @@ export let quality, slabMat, groundMat, groundHole, outerHole, innerGroundMat;
 export let outerGroundMat, tileGeoBase, tileMat, deckMat, railMat, bridgeDepthMat;
 export let poolMat, poolGeo, unitBoxGeo, wallMat, doorMat, frameMat;
 export let glassDarkMat, glassLitMat, FRAME_COLOURS, BUILDING_STYLES, INTERIOR_STYLES;
+// Finishes only a building type wears (src/core/buildings.js), never dealt to
+// generic buildings, so adding one leaves every other building's look as it was.
+export const TYPE_EXTERIORS = [
+  { name: 'Peeling charcoal clapboard', colour: '#5f5a62', tex: 0 },   // the Creepy Mansion
+];
+export const TYPE_INTERIORS = [
+  { name: 'Faded oxblood damask', colour: '#8a5654', tex: 6 },         // the Creepy Mansion
+];
 
 export function __set_camTween(v) { camTween = v; return v; }
 

@@ -19,7 +19,7 @@ import { colLabel, parseEdgeKey, isLandmark } from '../core/state.js';
 import { m } from '../core/scale.js';
 import { BASE, BED_H, DECK_T, DECK_TOP, DOOR_H, DOOR_W, FLOOR_H, PALETTE, RAIL_H, SUB_LOOK, TILE, WALL_FULL, HOME_WALL, WALL_LOW, WALL_T, WATER_Y, grid, hoverIndex, rand32, ui } from '../app/config.js';
 import { play } from '../play/playView.js';
-import { BUILDING_STYLES, INTERIOR_STYLES, board, bridgeDepthMat, buildingSeeds, buildingStyle, cellToWorld, deckMat, doorMat, frameMat, glassDarkMat, glassLitMat, groundHole, innerGroundMat, interiorStyle, outerGroundMat, outerHole, poolGeo, poolMat, railMat, scene, slabMat, tileGeoBase, tileMat, unitBoxGeo, wallMat, resetShadowWindow } from './scene.js';
+import { BUILDING_STYLES, INTERIOR_STYLES, TYPE_EXTERIORS, TYPE_INTERIORS, board, bridgeDepthMat, buildingSeeds, buildingStyle, cellToWorld, deckMat, doorMat, frameMat, glassDarkMat, glassLitMat, groundHole, innerGroundMat, interiorStyle, outerGroundMat, outerHole, poolGeo, poolMat, railMat, scene, slabMat, tileGeoBase, tileMat, unitBoxGeo, wallMat, resetShadowWindow } from './scene.js';
 import { buildRain, buildSurroundings, firGeo, firMat } from './surroundings.js';
 import { lampsOn, lightLevels, makeLabel, mixHex, refreshAll, tmpColor, tmpMatrix, tmpPos, tmpQuat, tmpScale } from './tileLook.js';
 
@@ -409,12 +409,12 @@ export function refreshPropsAndWalls() {
   const outside = (s) => {
     const t = BUILDING_TYPES[types.get(s)];
     const st = buildingStyle(s);
-    const f = t && BUILDING_STYLES.find((b) => b.name === t.exterior);
+    const f = t && [...BUILDING_STYLES, ...TYPE_EXTERIORS].find((b) => b.name === t.exterior);
     return f ? { ...st, colour: f.colour, tex: f.tex } : st;
   };
   const inside = (s) => {
     const t = BUILDING_TYPES[types.get(s)];
-    return (t && INTERIOR_STYLES.find((b) => b.name === t.interior)) || interiorStyle(s);
+    return (t && [...INTERIOR_STYLES, ...TYPE_INTERIORS].find((b) => b.name === t.interior)) || interiorStyle(s);
   };
   const wa = walls.geometry.attributes;
   // The two faces of the current edge, and its building's style (windows).

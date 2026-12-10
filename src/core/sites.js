@@ -55,6 +55,16 @@ export const IMPLICIT_SITES = {
 };
 
 export const siteLabel = (id) => SITES[id]?.label ?? IMPLICIT_SITES[id]?.label ?? 'Objective';
+// What an Objective marker is called where it stands: its site's name, or, in a
+// building that stands in for another type's site (the Creepy Mansion for the
+// Hospital), that building and what it counts as.
+export function siteNameAt(cell, grid = null, i = -1) {
+  const site = siteOf(cell, grid, i);
+  if (!site) return null;
+  const type = !SITES[cell.site] && grid && i >= 0 ? typeAt(grid, i) : null;
+  const t = BUILDING_TYPES[type];
+  return t && t.site === site && t.label !== siteLabel(site) ? `${t.label} (counts as ${siteLabel(site)})` : siteLabel(site);
+}
 export const siteByNumber = (n) => Object.keys(SITES).find((id) => SITES[id].number === n) ?? null;
 
 // The site a cell's Objective marker stands for: the author's pick, else its

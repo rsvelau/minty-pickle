@@ -89,3 +89,26 @@ test('every type has a sign and finishes; the editor lists them all', () => {
     assert.ok(d.label && d.sign?.text && d.exterior && d.interior, t);
   }
 });
+
+test('Creepy Mansion: its Objective markers count as the Hospital for monster objectives', async () => {
+  const { siteNameAt } = await import('../src/core/sites.js');
+  const { monsterAvailability, objectiveCells } = await import('../src/game/objectives/scripts.js');
+  assert.ok(BUILDING_ORDER.includes('mansion'));
+  assert.equal(BUILDING_TYPES.mansion.label, 'Creepy Mansion');
+  const g = town();
+  const at = g.index(6, 3);
+  tag(g, at, 'mansion');
+  g.apply(at, { marker: 'objective', site: null });
+  assert.equal(siteOf(g.cells[at], g, at), 'hospital');
+  assert.deepEqual(mapSites(g).hospital, [at]);
+  assert.equal(siteNameAt(g.cells[at], g, at), 'Creepy Mansion (counts as Hospital)');
+  // With a Hotel and a Bar, the Adze (Hotel, Bar, Hospital) can be drawn, and its victim lies in the mansion.
+  g.apply(g.index(0, 6), { marker: 'objective', site: 'hotel' });
+  g.apply(g.index(1, 6), { marker: 'objective', site: 'bar' });
+  assert.ok(!monsterAvailability(g).disabled.some((d) => d.id === 'adze'));
+  assert.ok(objectiveCells(g, 'adze').includes(at));
+  // A marker the author pinned to another site keeps it.
+  g.apply(at, { marker: 'objective', site: 'church' });
+  assert.equal(siteOf(g.cells[at], g, at), 'church');
+  assert.equal(siteNameAt(g.cells[at], g, at), 'Church');
+});

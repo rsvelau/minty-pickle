@@ -784,7 +784,7 @@ new floor painted into a typed building takes its type). **Generic** clears it. 
 buildings and what they are; hovering an indoor cell names its type.
 
 Types: **Church, Hotel, Apartments, Boutique, Market, Bar, Library, Curio Shop, Florist, Cafe, Outdoor
-Store, Funeral Parlor, Hospital, Pharmacy** (`src/core/buildings.js`). Each one sets:
+Store, Funeral Parlor, Hospital, Pharmacy, Creepy Mansion** (`src/core/buildings.js`). Each one sets:
 
 - **Furniture** (`src/render/props.js` BUILDING_VARIANTS): **blocked** cells hold the heavy pieces, **walkable**
   cells get ordinary things: chairs, armchairs, small tables, a dresser, a floor lamp, an old TV set,
@@ -804,7 +804,9 @@ Store, Funeral Parlor, Hospital, Pharmacy** (`src/core/buildings.js`). Each one 
   counter, stools; Market and Pharmacy: gondola shelving, produce, the pharmacy counter; Boutique: clothes
   rails and mannequins; Curio Shop: glass cabinets, a grandfather clock; Florist: tiered flower stands and
   buckets; Cafe: counter, round tables and chairs; Outdoor Store: gear racks, tents, a canoe; Funeral Parlor:
-  caskets, wreaths, rows of chairs.
+  caskets, wreaths, rows of chairs; Creepy Mansion (a haunted, abandoned Victorian house): four-poster beds
+  under torn canopies, a grand piano, dust sheets over the chairs and sofa, iron candelabras, gilt portraits,
+  grandfather clocks.
 - **Hotel and Apartments** tell rooms apart: a small room (up to 6 cells) behind a single door from the
   building's own floor is a private unit (a bed, nightstand and dresser; in a flat, sometimes a kitchenette),
   everything else is common area (the hotel's front desk and lounge chairs; the apartments' mailboxes).
@@ -815,7 +817,10 @@ Store, Funeral Parlor, Hospital, Pharmacy** (`src/core/buildings.js`). Each one 
 - **Floor**: the Church keeps its worn oak boards, the Hospital, Market and Pharmacy pale linoleum; the others
   show the floor you painted.
 - **Objective site**: an Objective marker inside is that site with no tagging (Hotel {1}, Boutique {3}, Bar {5},
-  Curio Shop {7}, Church {9}, Funeral Parlor {11}, Outdoor Store {12}, Hospital {13}).
+  Curio Shop {7}, Church {9}, Funeral Parlor {11}, Outdoor Store {12}, Hospital {13}). A type can stand in for
+  another's site: the **Creepy Mansion**'s markers are the Hospital's for every monster objective (hover:
+  "Creepy Mansion (counts as Hospital)"). Its finishes (peeling charcoal clapboard, faded oxblood damask) are
+  never dealt to generic buildings (`TYPE_EXTERIORS` / `TYPE_INTERIORS` in `src/render/scene.js`).
 
 Old maps: Church floor and Hospital floor cells load as Hardwood in a Church or Hospital.
 

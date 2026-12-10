@@ -462,6 +462,48 @@ function buildingKinds() {
     pharmCounter: merge(box(2.0, 1.0, 0.6, cream), box(2.1, 0.05, 0.66, '#6a8a7a', 0, 0, 1.0), box(0.5, 0.15, 0.05, '#2aa05a', 0, -0.2, 1.8), box(0.15, 0.5, 0.05, '#2aa05a', 0, -0.2, 1.62)),
     // Market: angled produce bins.
     produce: merge(box(1.8, 0.7, 0.9, '#7a5a3a'), ...[[-0.6, '#c8402a'], [0, '#e0a030'], [0.6, '#5a9a3a']].map(([x, c]) => ball(0.32, c, x, 0, 0.75, 0.45))),
+    // Creepy Mansion: Victorian furniture left to rot. A four-poster bed under a
+    // torn canopy, a grand piano with its lid up, dust sheets over the chairs
+    // and the sofa, an iron candelabra, a tall gilt-framed portrait.
+    fourPoster: (() => {
+      const wood = '#2e1c14', cover = '#5a2a34', linen = '#bdb39c', canopy = '#4a2630';
+      return merge(
+        box(2.1, 0.45, 1.5, wood), box(2.0, 0.2, 1.42, linen, 0, 0, 0.45), box(1.3, 0.14, 1.46, cover, 0.33, 0, 0.58),
+        box(0.4, 0.14, 0.5, '#d2c8b0', -0.72, -0.33, 0.66), box(0.4, 0.14, 0.5, '#d2c8b0', -0.72, 0.33, 0.66),
+        box(0.08, 1.3, 1.5, wood, -1.02, 0, 0.45),                                       // headboard
+        ...[[-1.0, -0.71], [1.0, -0.71], [-1.0, 0.71], [1.0, 0.71]].map(([x, z]) => box(0.09, 2.2, 0.09, wood, x, z)),
+        box(2.1, 0.08, 0.08, wood, 0, -0.71, 2.15), box(2.1, 0.08, 0.08, wood, 0, 0.71, 2.15),
+        box(0.08, 0.08, 1.5, wood, -1.0, 0, 2.15), box(0.08, 0.08, 1.5, wood, 1.0, 0, 2.15),
+        box(1.9, 0.02, 1.36, canopy, -0.05, 0, 2.18),                                     // sagging canopy
+        box(0.03, 1.2, 0.5, canopy, -1.0, -0.5, 0.95), box(0.03, 0.9, 0.4, canopy, 1.0, 0.52, 1.25),   // torn drapes
+      );
+    })(),
+    grandPiano: (() => {
+      const black = '#141214', lid = part(new THREE.BoxGeometry(m(1.5), m(0.03), m(1.3)).rotateX(-0.75).translate(0, m(1.45), m(-0.25)), '#1c1a1c');
+      return merge(
+        box(1.5, 0.35, 1.9, black, 0, 0, 0.62), box(1.5, 0.12, 0.3, '#e8e0cc', 0, 0.98, 0.72), box(1.5, 0.05, 0.3, black, 0, 0.98, 0.84),
+        ...[[-0.65, 0.85], [0.65, 0.85], [0, -0.8]].map(([x, z]) => box(0.1, 0.62, 0.1, black, x, z)),
+        lid, box(0.04, 0.75, 0.04, black, 0.6, 0.1, 0.97),
+        box(0.9, 0.48, 0.35, black, 0, 1.45),                                              // bench
+      ).translate(0, 0, m(-0.2));
+    })(),
+    sheeted: merge(
+      box(0.95, 0.5, 0.95, '#c4beb0'), box(0.95, 0.5, 0.28, '#cfc9bb', 0, -0.34, 0.5),
+      ball(0.5, '#d3cdbf', 0, -0.1, 0.55, 0.5), box(1.05, 0.06, 1.05, '#b6b0a2', 0, 0, 0),
+    ),
+    sheetedSofa: merge(
+      box(2.3, 0.5, 0.95, '#c4beb0'), box(2.3, 0.55, 0.28, '#cfc9bb', 0, -0.34, 0.5),
+      ball(0.6, '#d3cdbf', -0.55, -0.05, 0.55, 0.45), ball(0.6, '#d3cdbf', 0.55, -0.05, 0.55, 0.45), box(2.4, 0.06, 1.05, '#b6b0a2'),
+    ),
+    candelabra: merge(
+      cyl(0.18, 0.05, '#2a2622'), cyl(0.025, 1.5, '#2a2622'), box(0.6, 0.03, 0.03, '#2a2622', 0, 0, 1.5),
+      ...[-0.28, 0, 0.28].flatMap((x) => [cyl(0.04, 0.05, '#2a2622', x, 0, 1.52), cyl(0.025, x ? 0.16 : 0.22, '#e8e0c4', x, 0, 1.57)]),
+    ),
+    portrait: merge(
+      box(1.0, 1.5, 0.08, '#8a6a2a', 0, 0, 0.3), box(0.84, 1.3, 0.02, '#2a2420', 0, 0.05, 0.4),
+      box(0.36, 0.5, 0.02, '#4a3a34', 0, 0.065, 0.85), ball(0.13, '#8a7a6a', 0, 0.07, 1.25, 1.2),
+      box(1.0, 0.3, 0.3, '#3a2a20'),
+    ),
     ...clutterKinds(),
   };
 }
@@ -851,6 +893,22 @@ const BUILDING_VARIANTS = {
   funeral: {
     walkable: (ctx) => litter(ctx, [[['wreath', 0, W + 0.04, 0]], [['chairRow', 0, W + 0.05, 0, 0.9]]], ['candles', 'deadFlowers', 'chairTipped', 'frameDown', 'stain']),
     blocked: (ctx) => atWall(ctx, [['casket', 0, -0.2, 0], ['wreath', -0.38, W + 0.04, 0.3], ['wreath', 0.38, W + 0.04, -0.3], ['chairRow', 0, 0.32, Math.PI]]),
+  },
+  // Creepy Mansion: a dead family's house. Walkable rooms keep a grandfather
+  // clock, a portrait or a sheeted chair against the wall; blocked cells are a
+  // bedroom (four-poster), a music room (piano) or a parlour under dust sheets.
+  mansion: {
+    walkable: (ctx) => litter(ctx, [[['clock', 0, W + 0.03, 0]], [['portrait', 0, W + 0.02, 0]], [['sheeted', 0, W + 0.08, 0]],
+      [['candelabra', -0.18, W + 0.04, 0], ['candelabra', 0.18, W + 0.04, 0]]],
+    ['candles', 'sheeted', 'frameDown', 'doll', 'bookPile', 'chairTipped', 'lampToppled', 'candelabra'], [...BITS, 'candles']),
+    blocked: (ctx) => {
+      const r = ctx.rnd();
+      return atWall(ctx, r < 0.4
+        ? [['fourPoster', -0.02, -0.25, 0], ['nightstand', 0.4, W + 0.03, 0], ['candelabra', -0.4, -0.05, 0], ['dresser', 0.05, 0.38, Math.PI], ['clock', -0.4, 0.36, Math.PI]]
+        : r < 0.7
+          ? [['grandPiano', -0.08, -0.12, 0.25], ['portrait', 0.32, W + 0.02, 0], ['candelabra', 0.38, 0.05, 0], ['sheeted', 0.3, 0.33, Math.PI * 0.8], ['chair', -0.35, 0.35, 2.4]]
+          : [['sheetedSofa', 0, -0.26, 0], ['table', 0, 0.04, 0], ['sheeted', -0.33, 0.3, Math.PI * 0.85], ['sheeted', 0.33, 0.3, -Math.PI * 0.85], ['portrait', -0.38, W + 0.02, 0], ['candelabra', 0.42, -0.2, 0]]);
+    },
   },
   pharmacy: {
     walkable: (ctx) => litter(ctx, [[['storeShelf', 0, W + 0.04, 0]], [['pharmCounter', 0, W + 0.05, 0, 0.9]]], ['boxes', 'papers', 'bottles', 'chairTipped', 'stain']),
