@@ -23,8 +23,12 @@ Without a home in a game's setup every rule is as before: playtests, balance run
   top one consistently lit"; `factory.js lightSources / factoryLight`). Each working station lights the floor in front of
   it (wider a level: 1 a dim bulb, 4 a bright work light; walls stop it); the ceiling lamps come back on as the factory
   is done up (progress = station levels over top levels, squared: none at the start, most near the top), in a fixed
-  scattered order; with every station at its top level the whole floor is lit. A new campaign: about 5 of 129 squares
-  lit; halfway: about a third, in pools; the top: all. **In a raid** (`raid.js RAID_LIGHT`, the hunt's rule: lit is
+  scattered order. A station at its top level lights its whole floor strip. **The top keeps its dark** (designer,
+  2026-12-10, replacing "consistently lit": "enough dark spread out in clumps around the facility, for monster effects
+  that rely on dark areas; the stations all lit, most of the halls between them dark"): with every station at its top
+  level all 40 station-floor squares are lit and 54 of the 89 hall squares dark, in clumps down the aisles between the
+  station doors, in the corners and on the rubble plots. A new campaign: 9 station-floor squares lit, no hall; every
+  station at level 1: 20 and 2; level 2: 23 and 6; level 3: 40 and 18. **In a raid** (`raid.js RAID_LIGHT`, the hunt's rule: lit is
   where you stand right now): a defender on a lit square gets +2 Defense against a raider's blow and +1 square that
   round; a raider in the dark is hard to hit (−1 from each blow). The bot defenders prefer lit squares to fight and
   guard from. Raids saved before this have no light (no bonuses). **The Shade's Shadow-bound** holds on the factory
@@ -32,7 +36,8 @@ Without a home in a game's setup every rule is as before: playtests, balance run
   and the dark's −1 on top). The bot defenders, with more than one raider in reach, hit the one easiest to hurt where
   it stands. Its Slip Through Shadows and Fade aren't played in raids (no raider plays its abilities there). Six Shades
   against four D defenders (200 raids a row): a level-1 base 97% won, 0.91 knocked out a raid (6 Goblins: 98.5%,
-  0.50); a top-level base, all lit: 100%, none knocked out.
+  0.50); a top-level base (dark halls, 2026-12-10): 99.5%, 1.00 knocked out (6 Goblins: 100%, 0.47; when the top
+  was lit all over, nobody was knocked out by either).
 - People at home are drawn 1.7x life size (a square is 7 m: at the full view a 1.8 m person was a speck). The bar says
   who's out on a hunt still under way (they aren't at the base), with a button to carry it on. The bays'
   back walls are 4 m, low enough not to hide whoever stands in front of the next bay. Each bay is drawn by its station's level (`factoryProps.js`): a rusted half-fallen ruin at 0 (caution

@@ -75,8 +75,8 @@ test('people spread over the factory: tours and walks reach every part of the fl
   assert.equal(seen.size, 9, [...seen].join(' '));   // every third of the floor, across and down
 });
 
-test('factory light: very dark at first, patchy as it grows, all lit at the top', async () => {
-  const { factoryLight, factoryProgress } = await import('../src/game/home/factory.js');
+test('factory light: very dark at first, patchy as it grows; at the top the stations lit, the halls dark in clumps', async () => {
+  const { factoryLight, factoryProgress, PLOTS, stepOpen } = await import('../src/game/home/factory.js');
   const { STATIONS } = await import('../src/game/home/costs.js');
   const home = newHome();
   const share = () => {
@@ -91,5 +91,32 @@ test('factory light: very dark at first, patchy as it grows, all lit at the top'
   assert.ok(mid > 0.1 && mid < 0.6, `mid ${mid}`);
   for (const id in home.stations) home.stations[id].level = STATIONS[id].max;
   assert.equal(factoryProgress(home), 1);
-  assert.equal(share(), 1);
+  // (designer, 2026-12-10: dark left in clumps round the facility, for monsters that rely on the dark)
+  const L = factoryLight(home);
+  const floor = new Set();
+  for (const id in PLOTS) { const f = PLOTS[id].floor; for (let k = 0; k < f.w; k++) floor.add(`${f.x + k},${f.y}`); }
+  for (const k of floor) assert.ok(L.lit(...k.split(',').map(Number)), `station floor ${k} lit`);
+  const hall = [];
+  for (let y = 1; y <= 17; y++) for (let x = 1; x <= 13; x++) if (walkableAt(x, y) && !floor.has(`${x},${y}`)) hall.push([x, y]);
+  const dark = hall.filter(([x, y]) => !L.lit(x, y));
+  assert.ok(dark.length / hall.length > 0.5, `${dark.length} of ${hall.length} hall squares dark`);
+  // Clumps: dark squares joined side by side (no wall between). At least 4 of 3 or more, in the north, middle and south.
+  const left = new Set(dark.map(([x, y]) => `${x},${y}`));
+  const clumps = [];
+  for (const start of dark) {
+    if (!left.has(`${start[0]},${start[1]}`)) continue;
+    const c = [], todo = [start];
+    left.delete(`${start[0]},${start[1]}`);
+    while (todo.length) {
+      const [x, y] = todo.pop(); c.push([x, y]);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = `${x + dx},${y + dy}`;
+        if (left.has(k) && stepOpen([x, y], [x + dx, y + dy])) { left.delete(k); todo.push([x + dx, y + dy]); }
+      }
+    }
+    clumps.push(c);
+  }
+  const big = clumps.filter((c) => c.length >= 3);
+  assert.ok(big.length >= 4, `${big.length} clumps of 3+`);
+  for (const [lo, hi] of [[1, 6], [7, 11], [12, 17]]) assert.ok(big.some((c) => c.some(([, y]) => y >= lo && y <= hi)), `a clump in rows ${lo}-${hi}`);
 });

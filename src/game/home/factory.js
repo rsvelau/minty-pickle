@@ -195,22 +195,21 @@ export const CEILING_LAMPS = [[5, 10], [1, 4], [13, 14], [5, 16], [9, 2], [13, 6
   [3, 1], [11, 17], [1, 16], [13, 1], [9, 16], [5, 2], [11, 1], [3, 17], [7, 4], [13, 10]];
 const key = (x, y) => `${x},${y}`;
 // Where the light comes from: Map "x,y" -> radius (the board's light sources). Each working station lights the floor
-// in front of it, wider a level (1: a dim bulb; 4: a bright work light; the Dormitory two lamps); the ceiling lamps
-// come on as the factory progresses (none at first, all but a few near the top). At the top (every station at its top
-// level) the whole floor is lit: consistent factory lighting.
+// in front of it, wider a level (1: a dim bulb; 4: a bright work light; the Dormitory two lamps; at its top level the
+// whole strip, TOP_LIGHT); the ceiling lamps come on as the factory progresses (none at first, all 20 near the top).
+// Even at the top the halls keep their dark (designer, 2026-12-10, replacing "the top one consistently lit": "enough
+// dark in it spread out in clumps around the facility, for monster effects that rely on dark areas; the stations all
+// lit, most of the halls between them dark"): every station's floor lit, about 60% of the hall squares dark, in
+// clumps down the aisles between the station doors, in the corners and on the rubble plots.
 export function lightSources(home) {
   const out = new Map();
   const p = factoryProgress(home);
-  if (p >= 1) {
-    for (let y = INSIDE.y0; y <= INSIDE.y1; y++) for (let x = INSIDE.x0; x <= INSIDE.x1; x++) if (walkableAt(x, y)) out.set(key(x, y), 1);
-    return out;
-  }
   if (!home) return out;
   for (const id of STATION_IDS) {
     const st = home.stations?.[id];
     if (!st || st.level < 1 || st.damaged) continue;
     const f = PLOTS[id].floor;
-    const r = 0.5 + 0.5 * st.level;
+    const r = st.level >= STATIONS[id].max ? TOP_LIGHT : 0.5 + 0.5 * st.level;   // (at its top level: the whole floor in front)
     const spots = f.w > 3 ? [f.x + 1, f.x + f.w - 2] : [f.x + 1];
     for (const x of spots) out.set(key(x, f.y), Math.max(out.get(key(x, f.y)) ?? 0, r));
   }
@@ -218,6 +217,7 @@ export function lightSources(home) {
   for (const [x, y] of CEILING_LAMPS.slice(0, n)) if (!out.has(key(x, y))) out.set(key(x, y), 1.5);
   return out;
 }
+const TOP_LIGHT = 2.5;
 export const LIT = 0.5;   // the game's lit threshold (rules.js config.litThreshold)
 // The light on every square (0..1), as the board shows it (walls stop it): { at(x, y), lit(x, y), litKeys() }.
 export function factoryLight(home) {
