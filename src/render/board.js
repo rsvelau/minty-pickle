@@ -380,7 +380,8 @@ export function refreshPropsAndWalls() {
     visible: ui.view === 'all',
     levels: ui.homeLevels ?? null,   // the Home Base's station levels (play/homeBoard.js)
     cellToWorld,
-    baseY: (i) => targetHeights[i],
+    // A wrecked car's cell is road (core/state.js wreckRoads): it stands on the asphalt, so its skid marks show.
+    baseY: (i) => targetHeights[i] + (grid.wreckRoads().has(i) ? STREET_LIFT : 0),
     deckY: WATER_Y,
   });
   props.update(grid, {
