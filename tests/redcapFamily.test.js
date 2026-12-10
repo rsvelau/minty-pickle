@@ -38,10 +38,16 @@ test('the Goblin: a Redcap for beginners (7 health, toughness 3, 1 die, no extra
   assert.equal(parseAbility(GOB.abilities[2].text).ops[0].op, 'retreat');
 });
 
-test('every card\'s evidence is its own (the Goblin, the Red Monarch and the Redcap told apart)', () => {
+test('every card\'s evidence is its own, but within a family (the Goblin, the Red Monarch and the Redcap share it)', () => {
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
-  const keys = MONSTER_CARDS.map((c) => key(c.evidence));
-  assert.equal(new Set(keys).size, keys.length);
+  const byKey = new Map();
+  for (const c of MONSTER_CARDS) {
+    const k = key(c.evidence);
+    const other = byKey.get(k);
+    if (other) assert.ok(c.family && c.family === other.family, `${c.name} shares ${other.name}'s evidence outside a family`);
+    else byKey.set(k, c);
+  }
+  for (const id of ['goblin', 'red-monarch']) assert.deepEqual(MONSTER_CARDS.find((c) => c.id === id).evidence, MONSTER_CARDS.find((c) => c.id === 'redcap').evidence, id);
 });
 
 test('the Red Monarch: 22 health, toughness 8, 2 dice, ☠; Muster the Court summons Goblins, 2 at most', () => {

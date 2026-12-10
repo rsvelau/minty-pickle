@@ -49,7 +49,7 @@ await Promise.all(Array.from({ length: PARALLEL }, async () => {
   }
 }));
 
-const monsters = MONSTER_CARDS.filter((c) => ONLY === 'all' || ONLY.split(',').includes(c.id));
+const monsters = MONSTER_CARDS.filter((c) => !c.summonOnly && (ONLY === 'all' || ONLY.split(',').includes(c.id)));
 const pct = (r) => (r ? Math.round((100 * r.win) / Math.max(1, r.games)) : null);
 // Its rating by the designer's rule (2026-12-06): the lowest grade whose team wins 75% (D ★ … S ★★★★★, SS ☠).
 const RATED = { D: 1, C: 2, B: 3, A: 4, S: 5, SS: 6 };

@@ -37,9 +37,10 @@ function setup() {
   return { g, board, state, alpha, ctx };
 }
 
-test('the cards: three Barghests (★★★); the Alpha and two (☠); every ability parses; their evidence', () => {
-  assert.deepEqual([PACK.stars, PACK.pack, PACK.evidence.lair], [3, { kind: 'barghest', count: 2 }, 'HC']);
-  assert.deepEqual([ALPHA.stars, ALPHA.pack, ALPHA.evidence.lair], [6, { kind: 'barghest', count: 2 }, 'UG']);
+test('the cards: three Barghests (★★★); the Alpha and two (☠); every ability parses; the family\'s evidence', () => {
+  // The barghest family (2026-12-10): the Barghest's evidence exactly, its Underground lair included.
+  assert.deepEqual([PACK.stars, PACK.pack, PACK.evidence.lair, PACK.family], [3, { kind: 'barghest', count: 2 }, 'UD', 'barghest']);
+  assert.deepEqual([ALPHA.stars, ALPHA.pack, ALPHA.evidence.lair, ALPHA.family], [6, { kind: 'barghest', count: 2 }, 'UD', 'barghest']);
   for (const c of [PACK, ALPHA]) {
     assert.deepEqual(c.evidence.observations, ['CS', 'DT', 'SH']);
     assert.equal(c.evidence.attack, 'M');

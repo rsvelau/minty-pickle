@@ -32,6 +32,31 @@ play its team as one.
 Follow streets is off for the bot (its routes don't know the road's lanes; every marker is reachable
 either way). **Win rates measure this bot, not good players**: read them as relative difficulty.
 
+## Attack tiers and monster families: smoke test (2026-12-10, docs/ATTACK_TIERS_SPEC.md §10)
+
+Not a balance run (the designer rebalances later; docs/BALANCE.md untouched). Expert bots, 4 players, `TEAM_GRADE=B`,
+10 games a monster, `REPLAY=1`: **0 anomalies, every replay verified** (102 games, the 9 family monsters plus Adze,
+Lesser Rakshasa and Wendigo). Old B column from docs/BALANCE.md (2026-12-06) for reference; 10 games move a row about
+±15 points by chance.
+
+| Monster | Stars | Bag (Sl/N/Sa/D) | B now | B before |
+|---|---|---|---|---|
+| Malformed Werewolf | ★ | 5/2/0/0 | 100% | 100% |
+| Werewolf | ★★★★ | 0/6/1/0 | 90% | 70% |
+| Prime Werewolf | ☠ | 0/3/3/1 | 0% | 0% |
+| Barghest | ★ | 5/2/0/0 | 100% | 100% |
+| Pack of Barghests | ★★★ | 0/7/0/0 | 50% | 80% |
+| Alpha Pack of Barghests | ☠ | 0/3/3/1 | 40% | 90% |
+| Goblin | ★ | 5/2/0/0 | 100% | 100% |
+| Redcap | ★★★ | 0/7/0/0 | 80% | 80% |
+| Red Monarch | ☠ | 0/3/3/1 | 0% | 0% |
+
+Summons happen: a traced run (10 games each of Werewolf, Prime, Alpha Pack, Red Monarch at B) drew 53 Savage and 15
+Devastating Attacks, raised 68 minions, and the team killed 61 of them. Two effects to watch in the balance run:
+a family member can no longer be identified by its evidence before midnight while Normal Attacks fit all three (no
+early objectives, no skip to midnight: the Pack of Barghests, all Normal, never is); and a Devastating Attack raises a
+★★★-★★★★ raider before midnight (a Wendigo in the Alpha Pack's hunt).
+
 ## Results (2026-11-26, improved bot, 12 games per monster and team size, 624 games, no anomalies)
 
 Wins by team size: 18% solo, 41% with 2, 44% with 3, 55% with 4.

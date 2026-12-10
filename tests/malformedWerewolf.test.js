@@ -30,10 +30,10 @@ test('a straight downgrade: the Werewolf\'s abilities, every number at or below 
   });
 });
 
-test('its evidence tells it apart from the Werewolf (Odd Tracks for the Mangled Window), and from every other card', () => {
-  assert.deepEqual(MW.evidence, { attack: 'P', observations: ['CM', 'OT', 'SH'], lair: 'TS' });
+test('its evidence is the Werewolf\'s exactly (the werewolf family), and no card outside the family shares it', () => {
+  assert.deepEqual(MW.evidence, { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'TS' });
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
-  for (const c of MONSTER_CARDS) if (c !== MW) assert.notEqual(key(c.evidence), key(MW.evidence), c.name);
+  for (const c of MONSTER_CARDS) if (c !== MW && c.family !== 'werewolf') assert.notEqual(key(c.evidence), key(MW.evidence), c.name);
 });
 
 test('silver wears it down: −1 toughness at 2 hits and 4 (it never loses its only die), then the Howl stops', () => {

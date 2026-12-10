@@ -107,19 +107,19 @@ stars fade out on the way down.
   of a move (card flags `leapsWindows`, `halfIndoors`; monsterTurn.js).
 - **The Malformed Werewolf** (2026-12-06): the first of the ★ monsters for new teams, a straight downgrade of the
   Werewolf (one die, health 12, toughness 2, Attack 3, Howl 3, Heal 3; silver takes 1 toughness at 2 and 4 hits).
-  Same Claw Marks, Strange Howl and Transformation Site, but Odd Tracks instead of the Mangled Window. Drawn in code.
+  Evidence: the Werewolf's exactly (the werewolf family, 2026-12-10; it had Odd Tracks): Sluggish Attacks give it away. Drawn in code.
 - **The Prime Werewolf** (`src/game/primeWerewolf.js`, 2026-12-06): the first ☠ (1 Skull) monster, the Werewolf pushed
   to extremes. 32 health, toughness 5, 4 dice. Savage Pursuit (Pursue 12, Attack 6, takes a Defense die), Rallying
   Call (a Malformed Werewolf answers at the Investigation marker nearest it with no summoned wolf on it, at most 3;
   when none can, a howl of 5 within 4), Blood Feast (bites everyone close for 4 and heals what it dealt, +4), Alpha’s
   Hide (heals 3 a turn unless silver hit it that round) and the Pack (+1 damage for each other wolf within 3). Silver:
   −2 toughness at 2 hits, no more summons at 4, no Hide at 6, a die fewer at 8. Every monster on the map must die.
-  Its evidence is the Werewolf's but for the lair (Hidden Cavern). "Any" difficulty never draws a ☠ monster; the
+  Its evidence is the Werewolf's exactly (the werewolf family, 2026-12-10; its lair was a Hidden Cavern). "Any" difficulty never draws a ☠ monster; the
   Difficulty picker has a ☠ choice. Drawn in code.
 - **The Goblin** (2026-12-06): the Redcap for beginners (★): 7 health, toughness 3, 1 die, weak to iron and holy
   (−3 health at 1 and 3 hits, no extra dice), Piercing can't land the killing blow (the Redcap's rule, now the card
   flag `pierceSpares`). Chase (Pursue 6, Attack 5), Route (Outflank 8, Attack 3), Skulk (Retreat 6). Evidence: the
-  Redcap's, Signs of Distress for the Mangled Window. Drawn in code.
+  Redcap's exactly (the redcap family, 2026-12-10; it had Signs of Distress). Drawn in code.
 - **The Shade** (`src/game/shade.js`, 2026-12-09): ★ fodder for low-level teams and an Incursion raider. 8 health,
   toughness 2, 1 die, weak to Fire and Holy, a plain Kill. **Shadow-bound:** +2 toughness standing in the dark, none in
   the light. Chill Touch (Pursue 6, Attack 4), Slip Through Shadows (teleport to the dark space nearest the nearest
@@ -133,16 +133,28 @@ stars fade out on the way down.
   nearest free Investigation marker, 2 at most; else Area Attack 6 within 3). **Blood-Soaked Crown:** a turn it hurts
   someone it heals 2; a turn it draws no blood it withers 3. When it falls the win is secured: its Goblins run for the
   edge of the map, Retreat there and vanish 2 turns later, each taking 5 Obols of the bonus loot; the night ends when
-  none is left. Evidence: the Redcap's observations, an Unsettling Room for a lair. Drawn in code.
+  none is left. Evidence: the Redcap's exactly (the redcap family, 2026-12-10; its lair was an Unsettling Room). Drawn in code.
 - **The Pack of Barghests** (2026-12-06, ★★★): three Barghests (the card's `pack`: two more on the nearest road
   spaces, monsters.js spawnPack), each with its own Death Gaze, Stalk and Shadow Trap; the Barghest's escape
-  objective. Evidence: the Barghest's observations, a Hidden Cavern for a lair.
+  objective. Evidence: the Barghest's exactly (the barghest family, 2026-12-10; its lair was a Hidden Cavern).
 - **The Alpha Pack of Barghests** (`src/game/barghestPack.js`, 2026-12-06, ☠ by design, ★★★★ measured): the Alpha and
   two Barghests. **Flush Out** (3-5): the Alpha closes in up to 8 on the building it values most (a crowd, a cleansed
   investigator near the way out, the hurt), then, with a wall of it within Mid range, drives everyone inside out at the
   door furthest from it and blocks every door of the building (25 health each). Track: Death Gaze off ⌛, Flush Out
-  off ⌛, Flush Out off for good. Evidence: the Barghest's observations, an Uncovered Grave. Drawn in code (a bigger,
+  off ⌛, Flush Out off for good. Evidence: the Barghest's exactly (2026-12-10; it had an Uncovered Grave). Drawn in code (a bigger,
   pale-maned Barghest).
+- **Attack tiers and monster families** (`src/game/attackTiers.js`, `src/game/minions.js`, docs/ATTACK_TIERS_SPEC.md,
+  2026-12-10): every Attack Obol is still red, but has a tier set secretly by the hunted monster's stars:
+  **Sluggish Attack** (1d6 − 2 damage, ★–★★ only), **Normal Attack** (1d6, as before), **Savage Attack** (1d6, then a
+  ★ raider rises beside you: ★★★★ and up) and **Devastating Attack** (1d6, then a ★★★–★★★★ raider rises: ☠). The bag
+  at 7 Attack Obols: ★ 5 Sluggish 2 Normal; ★★ 3/4; ★★★ 7 Normal; ★★★★ 6 Normal 1 Savage; ★★★★★ 4/3; ☠ 3 Normal 3
+  Savage 1 Devastating. The Casebook's **Attacks seen** narrows the suspects (a monster fits only if its stars' bag holds
+  every tier seen). Three **families** share all their evidence: werewolf (Malformed ★, Werewolf ★★★★, Prime ☠),
+  barghest (Barghest ★, Pack ★★★, Alpha ☠) and redcap (Goblin ★, Redcap ★★★, Red Monarch ☠): the Attacks seen tell
+  the members apart, and all the evidence names a monster only when one suspect is left. A summoned raider (the hunt's
+  own family member if the pool has one, else one of its Attack type) hunts the team at once, even before midnight,
+  and must die before the night is won. New raider: the **Barghest Whelp** (★, Mental, 8 health, toughness 2, weak to
+  salt and holy; summoned only, never hunted). Drawn in code.
 - **Combat close-up** (designer, 2026-12-07; `src/play/play.js` closeUp): before any blow (an Attack Obol, a monster's
   strike, grab or swarm, an investigator's attack once the skill is used) the menus fade out, the camera dives in on
   the investigator being hit or doing the hitting (about 0.35 s, to 45% of its distance), then the animation plays;

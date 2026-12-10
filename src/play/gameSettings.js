@@ -59,7 +59,7 @@ export function init() {
     { key: 'monsterPool', label: 'Monster pool', note: 'Which monsters the mystery can be', when: () => gameConfig.monster === 'mystery',
       select: Object.entries(MONSTER_POOLS).map(([id, p]) => [id, `${p.label} (${p.ids.length})`]) },
     { key: 'monsterPick', label: 'Specific monster', note: 'For testing: always fight this one', when: () => gameConfig.monster === 'mystery',
-      select: [['random', 'Random from the pool'], ...[...MONSTER_CARDS].sort((a, b) => a.name.localeCompare(b.name)).map((c) => [c.id, c.name])] },
+      select: [['random', 'Random from the pool'], ...[...MONSTER_CARDS].filter((c) => !c.summonOnly).sort((a, b) => a.name.localeCompare(b.name)).map((c) => [c.id, c.name])] },
     { section: 'Cards' },
     { key: 'playDeck', label: 'Play deck', note: 'Each game deals its Equipment deck from the cards below: 35% non-elemental, the rest spread over the six elements, leaning a little to the monster’s weaknesses; rarer cards turn up more for stronger teams',
       choice: [[50, '50 cards'], [0, 'Every card']] },

@@ -21,6 +21,12 @@
 //     attack: 'P' | 'M' | 'S'   the Attack card (Physical, Mental, Spiritual)
 //     observations: [3 codes]   the Observation cards (see evidence.js)
 //     lair: code                the Lair card
+//   family (optional) 'werewolf' | 'barghest' | 'redcap' (docs/ATTACK_TIERS_SPEC.md §4; designer, 2026-12-10): every
+//   member of a family has the family original's evidence exactly; only the Attack tiers (game/attackTiers.js, by
+//   stars) tell them apart. A family member that is also a raider is the "family variant" a Savage or Devastating
+//   Attack summons (game/minions.js).
+//   summonOnly (optional): a raider that only comes summoned (an Attack's minion, an Incursion), never hunted: it is
+//   in no monster pool.
 //
 // Phase A uses the evidence and the descriptive text (Casebook, Field Guide).
 // The abilities and wounds are here as data so later phases can play them.
@@ -42,7 +48,7 @@ const A = (kind, name, roll, text, tags = {}) => ({ kind, name, roll, text, ...t
 
 export const MONSTER_CARDS = [
   {
-    id: 'werewolf', name: 'Werewolf', hp: 20, toughness: 4, badge: 3, stars: 4,
+    id: 'werewolf', name: 'Werewolf', hp: 20, toughness: 4, badge: 3, stars: 4, family: 'werewolf',
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     traits: ['Corporeal', 'Beast'],
     note: 'Half speed indoors. Leaps through windows.',
@@ -59,10 +65,10 @@ export const MONSTER_CARDS = [
   },
   // Malformed Werewolf (designer, 2026-12-06): a straight downgrade of the Werewolf, meant for ★, tuned so the
   // starters win about 75% (Option A: 1 die, health 12, toughness 2, every number down). With one die, "−1 die"
-  // would leave it nothing to roll, so its 4-hit step takes toughness instead. Evidence: the Werewolf's, with
-  // Odd Tracks (its lopsided gait) in place of the Mangled Window, so the two are told apart.
+  // would leave it nothing to roll, so its 4-hit step takes toughness instead. Evidence: the Werewolf's exactly
+  // (the werewolf family, 2026-12-10: it had Odd Tracks for the Mangled Window); Sluggish Attacks tell it apart.
   {
-    id: 'malformed-werewolf', name: 'Malformed Werewolf', hp: 12, toughness: 2, badge: 1, stars: 1,
+    id: 'malformed-werewolf', name: 'Malformed Werewolf', hp: 12, toughness: 2, badge: 1, stars: 1, family: 'werewolf',
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     traits: ['Corporeal', 'Beast'],
@@ -76,15 +82,15 @@ export const MONSTER_CARDS = [
       A('mental', 'Terrifying Howl', '4-5', 'Area Attack (3, Rad 3)'),
       A('none', 'Lick Wounds', '6', 'Retreat (5) and Heal (3)'),
     ],
-    evidence: { attack: 'P', observations: ['CM', 'OT', 'SH'], lair: 'TS' },
+    evidence: { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'TS' },
   },
   // Prime Werewolf (designer, 2026-12-06): ☠ (1 Skull: 75% wins only for an all-SS team), the Werewolf pushed to
   // extremes. Answers: Rallying Call's wolf was an experiment: a Malformed Werewolf (all-SS teams 78%; a full Werewolf: 53%); at most 3
   // summoned at a time; the night is won only when every monster on the map is dead; a wolf answers at the
-  // Investigation marker nearest the Prime with no summoned wolf on it; the evidence is the Werewolf's but for the
-  // lair (Hidden Cavern, its den), so the two can't be told apart until the lair is found. Rules: primeWerewolf.js.
+  // Investigation marker nearest the Prime with no summoned wolf on it; the evidence is the Werewolf's exactly (the
+  // werewolf family, 2026-12-10: its lair was a Hidden Cavern): Savage and Devastating Attacks tell it apart. Rules: primeWerewolf.js.
   {
-    id: 'prime-werewolf', name: 'Prime Werewolf', hp: 32, toughness: 5, badge: 4, stars: 6,   // 6: ☠ (1 Skull)
+    id: 'prime-werewolf', name: 'Prime Werewolf', hp: 32, toughness: 5, badge: 4, stars: 6, family: 'werewolf',   // 6: ☠ (1 Skull)
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     traits: ['Corporeal', 'Beast'],
     note: 'Summons up to 3 wolves. Every monster on the map must die. Each other wolf within 3 adds +1 to its damage. Half speed indoors. Leaps through windows.',
@@ -99,10 +105,10 @@ export const MONSTER_CARDS = [
       A('physical', 'Blood Feast', '6', 'Pursue (6), Consume (4) and Heal (4)'),
       A('none', 'Alpha’s Hide', 'Persistent', 'At end of turn Heal (3), unless silver hit it this round'),
     ],
-    evidence: { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'HC' },
+    evidence: { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'TS' },
   },
   {
-    id: 'barghest', name: 'Barghest', hp: null, toughness: null, badge: 2, stars: 1,
+    id: 'barghest', name: 'Barghest', hp: null, toughness: null, badge: 2, stars: 1, family: 'barghest',
     outdoorsOnly: true,   // can't enter buildings
     traits: ['Semi-Corporeal', 'Dissipating'],
     note: 'Start: Town Entrance. Can’t enter buildings. Cleanse at {9} to cross the river. The way out opens 3 rounds after midnight.',
@@ -118,9 +124,9 @@ export const MONSTER_CARDS = [
   },
   // Pack of Barghests (designer, 2026-12-06): ★★★. Three Barghests: the card's at its lair, two more on the nearest road
   // spaces (monsters.js spawnPack). The Barghest's objective (one cleansed escape wins) and abilities, each its own.
-  // Evidence: the Barghest's observations, a Hidden Cavern (the pack's den) for its lair.
+  // Evidence: the Barghest's exactly (the barghest family, 2026-12-10: its lair was a Hidden Cavern).
   {
-    id: 'barghest-pack', name: 'Pack of Barghests', hp: null, toughness: null, badge: 2, stars: 3,
+    id: 'barghest-pack', name: 'Pack of Barghests', hp: null, toughness: null, badge: 2, stars: 3, family: 'barghest',
     pack: { kind: 'barghest', count: 2 },
     outdoorsOnly: true,
     traits: ['Semi-Corporeal', 'Dissipating'],
@@ -133,14 +139,14 @@ export const MONSTER_CARDS = [
       A('none', 'Stalk', '1-4', 'Pursue (5)'),
       A('spiritual', 'Shadow Trap', '5-6', 'Teleport (nearest light source) and Trap (2 dice)'),
     ],
-    evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'HC' },
+    evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UD' },
   },
   // Alpha Pack of Barghests (designer, 2026-12-06): ☠. The Alpha and two Barghests. Flush Out (redMonarch.js-style
   // own file: barghestPack.js): the Alpha weighs every building with a wall within Mid range of it and someone inside,
   // drives them out through the door furthest from it, and blocks all the building's doors (25 health each; melee
-  // breaks them). Evidence: the Barghest's observations, an Uncovered Grave for its lair.
+  // breaks them). Evidence: the Barghest's exactly (the barghest family, 2026-12-10: its lair was an Uncovered Grave).
   {
-    id: 'alpha-pack', name: 'Alpha Pack of Barghests', hp: null, toughness: null, badge: 2, stars: 6,   // 6: ☠ (1 Skull)
+    id: 'alpha-pack', name: 'Alpha Pack of Barghests', hp: null, toughness: null, badge: 2, stars: 6, family: 'barghest',   // 6: ☠ (1 Skull)
     figure: 'code',   // the Alpha: drawn in render/monsterModels.js (no Blender model yet)
     pack: { kind: 'barghest', count: 2 },
     outdoorsOnly: true,
@@ -155,7 +161,7 @@ export const MONSTER_CARDS = [
       A('none', 'Flush Out', '3-5', 'Flush Out (a building with a wall within Mid range; it closes in 8 first)'),
       A('spiritual', 'Shadow Trap', '6', 'Teleport (nearest light source) and Trap (2 dice)'),
     ],
-    evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UG' },
+    evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UD' },
   },
   {
     id: 'hellhounds', name: 'Hellhounds', hp: 3, toughness: 2, badge: 4, stars: 3,
@@ -237,7 +243,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'P', observations: ['OT', 'LT', 'WT'], lair: 'HC' },
   },
   {
-    id: 'redcap', name: 'Redcap', hp: 9, toughness: 10, badge: 1, stars: 3,
+    id: 'redcap', name: 'Redcap', hp: 9, toughness: 10, badge: 1, stars: 3, family: 'redcap',
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     pierceSpares: true,   // a Piercing blow can't kill it: it clings on at 1 (equipmentPlay.js)
     traits: ['Corporeal', 'Fae'],
@@ -253,10 +259,11 @@ export const MONSTER_CARDS = [
   },
   // Goblin (designer, 2026-12-06): the Redcap for beginners, target ★ (75% for an all-D team). Normal weapons bite a
   // little (toughness 3), iron and holy hits take health without making it angrier, and it Skulks away ("it knows
-  // it's fighting humans that can kill it"). Evidence: the Redcap's, Signs of Distress for the Mangled Window.
+  // it's fighting humans that can kill it"). Evidence: the Redcap's exactly (the redcap family,
+  // 2026-12-10: it had Signs of Distress for the Mangled Window).
   // Also the Red Monarch's court (redMonarch.js): summoned Goblins flee when their Monarch falls.
   {
-    id: 'goblin', name: 'Goblin', hp: 7, toughness: 3, badge: 1, stars: 1,   // all-D teams: 76% over 70 games (8 health: 71%; toughness 4: 53%, 2: 98%)
+    id: 'goblin', name: 'Goblin', hp: 7, toughness: 3, badge: 1, stars: 1, family: 'redcap',   // all-D teams: 76% over 70 games (8 health: 71%; toughness 4: 53%, 2: 98%)
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     pierceSpares: true,
@@ -270,15 +277,15 @@ export const MONSTER_CARDS = [
       A('physical', 'Route', '4-5', 'Outflank (8) Attack (3)'),
       A('none', 'Skulk', '6', 'Retreat (6)'),
     ],
-    evidence: { attack: 'P', observations: ['FW', 'PB', 'SD'], lair: 'BR' },
+    evidence: { attack: 'P', observations: ['FW', 'PB', 'MW'], lair: 'BR' },
   },
   // Red Monarch (designer, 2026-12-06): the king of the redcaps, the Redcap's expert level. ☠ if all-SS teams win
   // about 75%. Answers: Muster the Court summons Goblins (most 2); once the Monarch falls the win is secured, and its
   // Goblins flee for the edge of the map, Retreat there and are gone two turns later, each escaping with 5 Obols of
-  // the bonus loot; the Blood-Soaked Crown as pitched; the Redcap's observations with its own lair (an Unsettling
-  // Room, its court); Goblins keep their Skulk. Rules: redMonarch.js.
+  // the bonus loot; the Blood-Soaked Crown as pitched; the Redcap's evidence exactly (the redcap family, 2026-12-10:
+  // its lair was an Unsettling Room); Goblins keep their Skulk. Rules: redMonarch.js.
   {
-    id: 'red-monarch', name: 'Red Monarch', hp: 22, toughness: 8, badge: 2, stars: 6,   // 6: ☠ (1 Skull). Tuned 2026-12-06: all-SS 78% (toughness 10, 18 health: 60%)
+    id: 'red-monarch', name: 'Red Monarch', hp: 22, toughness: 8, badge: 2, stars: 6, family: 'redcap',   // 6: ☠ (1 Skull). Tuned 2026-12-06: all-SS 78% (toughness 10, 18 health: 60%)
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     pierceSpares: true,
     bloodCrown: true,
@@ -293,7 +300,7 @@ export const MONSTER_CARDS = [
       A('mental', 'Muster the Court', '5-6', 'Summon (Goblin, 2). If it can’t: Area Attack (6, Rad 3)'),
       A('none', 'Blood-Soaked Crown', 'Persistent', 'End of turn: drew blood, it heals 2; drew none, it loses 3'),
     ],
-    evidence: { attack: 'P', observations: ['FW', 'PB', 'MW'], lair: 'UR' },
+    evidence: { attack: 'P', observations: ['FW', 'PB', 'MW'], lair: 'BR' },
   },
   {
     id: 'poltergeist', name: 'Poltergeist', hp: null, toughness: null, badge: 1, stars: 3,
@@ -423,6 +430,25 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'S', observations: ['CS', 'US', 'EV'], lair: 'UG' },
   },
+  // Barghest Whelp (docs/ATTACK_TIERS_SPEC.md §5; 2026-12-10): the ★ Mental raider the Savage Attack's pool lacked,
+  // and the barghest family's minion. Summoned only (an Attack's minion, an Incursion raider), never hunted: it would
+  // share the Barghest's stars and evidence. A plain Kill, no gimmick; unlike its elders it is solid enough to wound.
+  {
+    id: 'barghest-whelp', name: 'Barghest Whelp', hp: 8, toughness: 2, badge: 1, stars: 1, family: 'barghest',
+    raider: true, summonOnly: true,
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    traits: ['Semi-Corporeal', 'Beast'],
+    note: 'A young black hound with ember eyes. Its stare chills the mind.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['salt', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 1, text: '−2 HP' }, { hits: 3, text: 'Disable Mournful Bay' }],
+    abilities: [
+      A('mental', 'Baleful Stare', '1-3', 'Pursue (5) and Attack (4)'),
+      A('mental', 'Mournful Bay', '4-5', 'Area Attack (3, Rad 2)'),
+      A('none', 'Slink', '6', 'Retreat (5)'),
+    ],
+    evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UD' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).
@@ -432,9 +458,11 @@ export const starLabel = (n) => (n >= SKULL ? '☠'.repeat(n - SKULL + 1) : '★
 export const MONSTER_BY_ID = Object.fromEntries(MONSTER_CARDS.map((c) => [c.id, c]));
 
 // Premade monster pools (Game settings). Difficulty levels come later.
+// (Summon-only raiders, `summonOnly`, are in none: they are never the hunted monster.)
+const HUNTED = MONSTER_CARDS.filter((c) => !c.summonOnly);
 export const MONSTER_POOLS = {
-  all: { label: 'All monsters', ids: MONSTER_CARDS.map((c) => c.id) },
-  corporeal: { label: 'Flesh and blood', ids: MONSTER_CARDS.filter((c) => c.traits.includes('Corporeal')).map((c) => c.id) },
-  spirits: { label: 'Spirits and shadows', ids: MONSTER_CARDS.filter((c) => !c.traits.includes('Corporeal')).map((c) => c.id) },
+  all: { label: 'All monsters', ids: HUNTED.map((c) => c.id) },
+  corporeal: { label: 'Flesh and blood', ids: HUNTED.filter((c) => c.traits.includes('Corporeal')).map((c) => c.id) },
+  spirits: { label: 'Spirits and shadows', ids: HUNTED.filter((c) => !c.traits.includes('Corporeal')).map((c) => c.id) },
   folklore: { label: 'Old-world folklore', ids: ['banshee', 'redcap', 'ushi-oni', 'strigoi', 'adze', 'white-lady', 'barghest'] },
 };

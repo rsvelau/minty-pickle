@@ -7,6 +7,7 @@ import { PLAYER } from '../app/edition.js';
 import { createPlay, obolCounts, OBOL_TYPES, OBOLS, monsterDef, defaultConfig, formatClock } from './play.js';
 import { terrainify, terrainHeight } from '../render/terrain.js';
 import { cellLabel } from '../core/state.js';
+import { TIER_INFO } from '../game/attackTiers.js';
 import { defenseCalc, defenseLeftCalc, fearOf } from '../game/combat.js';
 import { litAt } from '../game/light.js';
 import { playerHas } from '../game/cards/quirks.js';
@@ -55,13 +56,15 @@ export function init() {
     // Obols, Exhaust, crafting, victims: words and numbers on the board (combatFx.js), toasts for the rest.
     onObol: () => {},
     // A monster appears: say so (the camera goes to look at it).
-    onMonster: ({ kind, cell }) => {
+    onMonster: ({ kind, cell, minion, tier }) => {
       const { x, y } = grid.coords(cell);
+      // A summoned minion (a Savage or Devastating Attack: game/minions.js).
+      if (minion) { toast(`${TIER_INFO[tier]?.label ?? 'An attack'}! A ${monsterDef(kind)?.label ?? 'monster'} rises at ${cellLabel(x, y)}. It must die before the night is won.`); return; }
       toast(`The ${monsterDef(kind)?.label ?? 'monster'} has appeared at ${cellLabel(x, y)}.`);
     },
     // Evidence flies into the Case button; the unseen attack is a blob on the pawn (and, the first time, its card flies to the Case).
     onEvidence: (e) => { evidenceFound(e); markCaseNew(); },
-    onAttacked: (e) => { if (e.first) { evidenceFound({ ...e, kind: 'attack', code: e.attack }); markCaseNew(); } },
+    onAttacked: (e) => { if (e.first) { evidenceFound({ ...e, kind: 'attack', code: e.attack }); markCaseNew(); } else if (e.newTier) markCaseNew(); },
     onNamed: (e) => showCard({ kind: 'named', monster: e.monster, correct: e.correct }),
     // Damage and skills show on the board (combatFx.js: blobs, lunges, tracers); the feed has the words.
     onDamage: () => {},

@@ -32,6 +32,7 @@ import { cutsBrambles, bramblesAt, hurtBrambles, BRAMBLE_HP } from './eventPlay.
 import { shamblerHit } from './shambler.js';
 import { isWeakTo, noteDamage, trickBlocks, isIllusion, dispelIllusion, clearIllusions, realMonsters } from './rakshasa.js';
 import { knownMonster } from './objectives/scripts.js';
+import { isMinion, minionsLeft, huntedMonster } from './minions.js';
 import { checkRequirement } from './cards/requirements.js';
 import { RANGE, cellRange, INJURY_TRACKS, DEATHS_DOOR } from './cards/injuries.js';
 import { injuries, atDeathsDoor, killPlayer } from './combat.js';
@@ -1047,10 +1048,12 @@ function checkDefeat(state, board, monster, mcard, ctx, events) {
   }
   state.monsters = state.monsters.filter((m) => m !== monster);
   ctx.log(state, `The ${mcard.name} is destroyed!`);
-  events.push({ type: 'monsterDefeated', id: monster.id, kind: monster.kind });
+  events.push({ type: 'monsterDefeated', id: monster.id, kind: monster.kind, ...(isMinion(monster) ? { minion: true } : {}) });
+  // A summoned minion (minions.js): the night is won once the hunted monster is down and the last minion with it.
+  if (isMinion(monster)) { if (state.bossDown && !minionsLeft(state).length) win(state, ctx, events); return; }
   for (const id of clearIllusions(state, monster)) events.push({ type: 'monsterDefeated', id, kind: monster.kind, illusion: true });   // its clones fade with it
   courtFlees(state, monster, ctx);   // the Red Monarch: the win is secured, its Goblins run (redMonarch.js)
-  if (!realMonsters(state).length) win(state, ctx, events);
+  if (!realMonsters(state).filter((m) => !isMinion(m)).length) win(state, ctx, events);
 }
 
 export const winNight = (state, ctx, events) => win(state, ctx, events);
@@ -1076,6 +1079,16 @@ export function hurtDoor(state, k, dmg, events) {
   return `${dmg} to the blocked door: it gives way, an open doorway now`;
 }
 function win(state, ctx, events) {
+  // Summoned minions still about (minions.js): the hunted monster is beaten, but the night isn't won till they die.
+  if (minionsLeft(state).length) {
+    if (!state.bossDown) {
+      state.bossDown = true;
+      const n = minionsLeft(state).length;
+      ctx.log(state, `The hunted monster is beaten, but ${n === 1 ? 'a summoned creature still hunts' : `${n} summoned creatures still hunt`}: destroy ${n === 1 ? 'it' : 'them'} to end the night.`);
+      events.push({ type: 'bossDown' });
+    }
+    return;
+  }
   settleRescues(state, ctx, events);   // the Shopkeeper in a Safe House that still stands: a Live (rescue.js)
   state.won = true;
   state.ended = true;   // final: whatever the action that got here does next, the game stays over (rules.js)
@@ -1099,7 +1112,7 @@ export function settlePendingObjective(state, ctx, events) {
 // The players mark the monster's objective achieved (objectives other than Kill
 // are played at the table for now).
 export function achieveObjective(state, ctx, events) {
-  const m = state.monsters.find((x) => MONSTER_BY_ID[x.kind]);
+  const m = huntedMonster(state);   // (not a summoned minion: minions.js)
   // Before midnight the monster isn't on the board yet, but once the evidence
   // has named it its objective can already be done (it counts when it rises).
   const mcard = m ? MONSTER_BY_ID[m.kind] : MONSTER_BY_ID[knownMonster(state)] ?? null;
@@ -1125,7 +1138,7 @@ export function achieveObjective(state, ctx, events) {
 
 // Defeated at once, whatever its health (the Banshee laid to rest by her heirloom).
 export function banishMonster(state, ctx, events) {
-  const m = state.monsters.find((x) => MONSTER_BY_ID[x.kind]);
+  const m = huntedMonster(state);
   if (!m) {
     // Before it rises (named by its evidence): it never will.
     const known = MONSTER_BY_ID[knownMonster(state)];
@@ -1140,7 +1153,7 @@ export function banishMonster(state, ctx, events) {
   state.monsters = state.monsters.filter((x) => x !== m);
   ctx.log(state, `The ${mcard.name} is laid to rest: defeated at once.`);
   events.push({ type: 'monsterDefeated', id: m.id, kind: m.kind });
-  if (!state.monsters.length) win(state, ctx, events);
+  if (!state.monsters.some((x) => !isMinion(x))) win(state, ctx, events);
 }
 
 // ∞ weakness effects that discard an item: "Discard Silver to …". Any time on

@@ -8,7 +8,8 @@ import { evidenceLabel, ATTACK_TYPES, LAIRS, OBSERVATIONS } from '../game/cards/
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
 import { RECIPE_BY_ID, RECIPES, blocked as craftBlocked, ANY, payFits, payFor, recipeFor } from '../game/obolcraft.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS, starsText, starLabel } from '../game/cards/monsters.js';
-import { matchesEvidence } from '../game/mystery.js';
+import { matchesEvidence, foundOf } from '../game/mystery.js';
+import { TIERS, TIER_INFO, ATTACK_BAGS } from '../game/attackTiers.js';
 import { grid, ui } from '../app/config.js';
 import { $ } from '../app/dom.js';
 import { toast } from '../app/files.js';
@@ -139,6 +140,28 @@ export function init() {
     }
     renderTeam();
   });
+}
+
+// The four Attack tiers' Obols (attackTiers.js): all red Attack Obols, dull to blazing.
+const TIER_GLYPHS = {
+  sluggish: '<path d="M11 6.5 12.5 17.5"/>',
+  normal: '<path d="M7 4.5 10.5 19.5M11.5 4 14 18.5M16 5 17.5 15.5"/>',
+  savage: '<path d="M6 4.5 9.5 19.5M11 4 13.5 18.5M15.5 5 17 15.5M3.5 9l3 1M20.5 9.5l-3 .8"/>',
+  devastating: '<path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5M5.3 5.3l3.5 3.5M15.2 15.2l3.5 3.5M18.7 5.3l-3.5 3.5M8.8 15.2l-3.5 3.5"/><circle cx="12" cy="12" r="2.4"/>',
+};
+export function tierObolHTML(tier, big = false) {
+  const t = TIER_GLYPHS[tier] ? tier : 'normal';
+  return `<span class="obol obol-attack tier-${t}${big ? ' big' : ''}" title="${esc(TIER_INFO[t].label)}: ${esc(TIER_INFO[t].text)}" aria-hidden="true"><svg viewBox="0 0 24 24">${TIER_GLYPHS[t]}</svg></span>`;
+}
+// The Casebook's "Attacks seen": every tier that has struck so far (they narrow the suspects).
+function attacksSeenHTML(my) {
+  const seen = my.tiersSeen ?? [];
+  return `<div class="case-tiers"><span class="cs-kind">Attacks seen</span>` +
+    (seen.length ? TIERS.filter((t) => seen.includes(t)).map((t) => `<span class="ct-tier">${tierObolHTML(t)}${esc(TIER_INFO[t].short)}</span>`).join('')
+      : '<span class="ct-none">None yet: how hard it strikes tells its strength.</span>') + '</div>' +
+    // The in-game help for the tiers.
+    `<details class="case-help"><summary>What the Attacks mean</summary><ul>${TIERS.map((t) => `<li>${tierObolHTML(t)} <b>${esc(TIER_INFO[t].label)}</b>: ${esc(TIER_INFO[t].text)}</li>`).join('')}` +
+    `<li>A weak monster strikes Sluggish; only a strong one strikes Savage, and only the deadliest Devastating. Every tier seen rules out the monsters that can't strike that way. Whatever rises must die before the night is won.</li></ul></details>`;
 }
 
 export function obolHTML(type, big = false) {
@@ -463,7 +486,7 @@ export function hideCard() {
 // What's been found, in the shape matchesEvidence wants.
 export function currentFound() {
   const my = play.state.mystery;
-  return { attack: my?.attack?.code ?? null, cards: (my?.found ?? []).filter((f) => f.kind !== 'attack'), ruledOut: my?.ruledOut ?? [] };
+  return foundOf(my);
 }
 export function markCaseNew() { $('#caseBadge').hidden = !$('#casebook').hidden ? true : false; }
 export function openCasebook(tab) {
@@ -559,6 +582,7 @@ export function casebookHTML(my) {
     [0, 1, 2].map((k) => slot('observation', obs[k], `Observation ${k + 1}`)).join('') +
     slot('lair', lair, 'Lair') +
     `</div>` +
+    attacksSeenHTML(my) +
     `<p class="case-note">${fits.length === 1 ? 'Only <b>one</b> monster fits' : `<b>${fits.length}</b> of ${pool.length} monsters fit`} the evidence so far.</p>` +
     `<p class="case-note">${status}</p>` +
     skipHTML(my) +
@@ -600,6 +624,9 @@ export function guideDetails(c, found, open, { reveal = false } = {}) {
     chip(`${dmgIcon(ev.attack)} ${esc(ATTACK_TYPES[ev.attack].label)} attack`, `atk-${ev.attack}${found.attack === ev.attack ? ' hit' : ''}`),
     ...ev.observations.map((o) => chip(esc(OBSERVATIONS[o].label), hitObs.has(o) ? 'hit' : '')),
     chip(`⚰ ${esc(LAIRS[ev.lair].label)}`, `lair${hitLair === ev.lair ? ' hit' : ''}`),
+    // The Attack tiers its strength can bring (attackTiers.js): how a family's members are told apart.
+    chip(`Attacks: ${TIERS.filter((t) => (ATTACK_BAGS[Math.min(8, Math.max(1, c.stars | 0))]?.[t] ?? 0) > 0).map((t) => esc(TIER_INFO[t].short)).join(' · ')}`,
+      `tiers${(found.tiers ?? []).length ? ' hit' : ''}`),
   ].join('');
   const stat = (v) => (v === null || v === undefined ? '∞' : v);
   // One chip for all it's weak to, one for all it's immune to.

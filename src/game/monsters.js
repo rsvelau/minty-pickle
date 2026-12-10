@@ -129,11 +129,11 @@ const label = (board, i) => { const { x, y } = board.grid.coords(i); return cell
 export function spawnMonsters(state, board, events, random, log) {
   const kind = state.config.monster === 'mystery' ? state.mystery?.monster : state.config.monster;
   const def = monsterDef(kind);
-  if (!def || state.monsters.length) return;
+  if (!def || state.monsters.some((m) => !m.minion)) return;   // (summoned minions, minions.js, don't count)
   const ctx = context(state, board, random);
   const cell = def.spawn(ctx);
   if (cell < 0) return;
-  const monster = { id: `m${state.monsters.length + 1}`, kind, pos: cell, prev: -1, revealed: true };
+  const monster = { id: `m${1 + Math.max(0, ...state.monsters.map((m) => Number(String(m.id).replace(/\D/g, '')) || 0))}`, kind, pos: cell, prev: -1, revealed: true };
   armMonster(monster); // health, toughness, weakness track (equipmentPlay.js)
   // With 4 investigators some monsters have more health (cards/monsters.js fourPlayers).
   const big = fourPlayers(state, MONSTER_BY_ID[kind]);
@@ -142,7 +142,7 @@ export function spawnMonsters(state, board, events, random, log) {
   if (kind === 'adze' && (state.config.players ?? state.players.length) === 1) monster.tough = 0;
   // The Banshee rises onto the rooftop over her Lair (monsterTurn.js riseOnRoof).
   const roof = riseOnRoof(state, board, monster);
-  state.monsters.push(monster);
+  state.monsters.unshift(monster);   // first: the hunted monster (minions risen before midnight come after it)
   log(state, roof ? `Something rises onto the rooftop at ${label(board, monster.pos)}.` : `Something stirs at ${label(board, cell)}.`);
   events.push({ type: 'monsterSpawn', id: monster.id, kind: monster.kind, cell: monster.pos });
   // Card monsters declare their first action straight away.
@@ -171,7 +171,7 @@ function spawnPack(state, board, first, events, random, log) {
     const cell = roads.find((i) => taken.every((t) => d(i, t) >= 2));
     if (cell === undefined) return;
     taken.push(cell);
-    const m = { id: `m${state.monsters.length + 1}`, kind, pos: cell, prev: -1, revealed: true, packOf: first.id };
+    const m = { id: `m${1 + Math.max(0, ...state.monsters.map((x) => Number(String(x.id).replace(/\D/g, '')) || 0))}`, kind, pos: cell, prev: -1, revealed: true, packOf: first.id };
     armMonster(m);
     if (!card.pack) for (const name of state.config.packDisabled ?? []) m.disabled[name] = 'perm';   // (a test: abilities only the first has)
     state.monsters.push(m);
@@ -181,12 +181,28 @@ function spawnPack(state, board, first, events, random, log) {
   }
 }
 
+// A summoned minion's turn (minions.js): its action and its next roll, told in one line.
+function minionTurn(state, board, monster, ctx, events) {
+  const said = [];
+  const quiet = { ...ctx, log: (_s, text) => { if (text) said.push(String(text)); } };
+  const from = events.length;
+  executeIntent(state, board, monster, quiet, events);
+  if (alive(state).length && state.monsters.includes(monster)) declareIntent(state, board, monster, quiet, events);
+  for (let k = from; k < events.length; k++) events[k].minion = true;   // the view: no camera pans for these
+  // The action's lines, without the next roll's (the danger marks show that).
+  const name = MONSTER_BY_ID[monster.kind].name;
+  const acts = said.filter((t, k) => !t.startsWith(`The ${name} rolls`) && t !== said[k - 1]);   // (a repeat said once)
+  ctx.log(state, acts.length ? acts.join(' ') : `The ${name} bides its time.`);
+}
+
 // Every monster takes its turn.
 export function monstersAct(state, board, events, random, log) {
   const ctx = context(state, board, random, log);
   // (A snapshot: a Lesser Rakshasa's clones come and go during its turn.)
   for (const monster of [...state.monsters]) {
     if (!state.monsters.includes(monster)) continue;
+    // Summoned minions (minions.js): a short beat, one log line each.
+    if (monster.minion && MONSTER_BY_ID[monster.kind]) { minionTurn(state, board, monster, ctx, events); continue; }
     // Card monsters: carry out the declared action, then declare the next.
     if (MONSTER_BY_ID[monster.kind]) {
       executeIntent(state, board, monster, ctx, events);

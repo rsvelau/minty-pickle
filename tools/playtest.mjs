@@ -196,7 +196,7 @@ function play(monster, players, seed) {
 }
 
 // --- all of them ---------------------------------------------------------------------
-const ids = MONSTER_CARDS.map((c) => c.id).filter((id) => !ONLY || ONLY.includes(id));
+const ids = MONSTER_CARDS.filter((c) => !c.summonOnly).map((c) => c.id).filter((id) => !ONLY || ONLY.includes(id));
 const rows = [];
 const problems = [];
 const skillTotals = {}, useTotals = {};

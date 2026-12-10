@@ -30,6 +30,7 @@ import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { skillClip, abilityClip } from './skillAnims.js';
 import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
+import { TIER_INFO } from '../game/attackTiers.js';
 import { EQUIPMENT_BY_ID } from '../game/cards/equipment.js';
 import { evidenceVisual, ATTACK_TYPES } from '../game/cards/evidence.js';
 
@@ -1634,6 +1635,9 @@ export function createPlay({
             const player = g()?.players[e.seat];
             closeUp(() => view.actors[e.seat]?.at ?? null, () => {
               onAttack({ seat: e.seat, cell: e.cell, attack: e.attack });
+              // Its tier (attackTiers.js), by name, in its colour.
+              const ti = TIER_INFO[e.attackTier];
+              if (ti) cfx.label(() => view.actors[e.seat]?.at ?? null, `${ti.label}!`, ti.colour, { lift: 0.55 });
               cfx.hurt({ ...e, tierName }, () => view.actors[e.seat]?.at ?? null, null);
               figures[e.seat]?.fig.userData.character?.hit();
               onAttacked({ ...e, player });
@@ -1670,14 +1674,15 @@ export function createPlay({
           syncMonsters(true);
           if (MONSTER_BY_ID[e.kind]?.body !== 'none') sfx('monster-appears');
           { const mv = view.monsters.get(e.id); if (mv) mv.silent = ['incorporeal', 'none'].includes(MONSTER_BY_ID[e.kind]?.body); }
-          if (MONSTER_BY_ID[e.kind]?.body !== 'none') view.watch = { id: e.id, until: performance.now() + 3200 };
-          onMonster({ kind: e.kind, cell: e.cell, appeared: true });
+          // (A summoned minion, minions.js: no camera trip for it; the toast says it.)
+          if (MONSTER_BY_ID[e.kind]?.body !== 'none' && !e.minion) view.watch = { id: e.id, until: performance.now() + 3200 };
+          onMonster({ kind: e.kind, cell: e.cell, appeared: true, minion: !!e.minion, tier: e.tier ?? null });
           break;
         case 'monsterStep': {
           syncMonsters();
           const mv = view.monsters.get(e.id);
           if (mv) mv.queue.push({ from: e.from, to: e.to });
-          view.watch = { id: e.id, until: performance.now() + 1500 };
+          if (!e.minion) view.watch = { id: e.id, until: performance.now() + 1500 };   // (minions move without the camera)
           break;
         }
         case 'monsterAct': {
@@ -1713,7 +1718,7 @@ export function createPlay({
           const strike = { attack: e.seat, cell: e.cell, type: e.attack, fx: [] };
           view.lastStrike = strike;
           if (mv) mv.queue.push(strike);
-          view.watch = { id: e.id, until: performance.now() + 1500 };
+          if (!e.minion) view.watch = { id: e.id, until: performance.now() + 1500 };
           break;
         }
         case 'crafted':

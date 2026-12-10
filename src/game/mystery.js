@@ -7,7 +7,8 @@
 //     flips for everyone, and the cell they stand on changes to show it.
 //   - Attack Obol: the monster strikes the investigator for one die of
 //     damage; the first time, its Attack card (Physical / Mental / Spiritual)
-//     flips for everyone.
+//     flips for everyone. Each Attack Obol has a tier (attackTiers.js) set by
+//     the monster's stars; the tiers seen narrow the suspects (m.tiersSeen).
 //   - Before midnight the team may name the monster once (Field Guide). A
 //     correct name earns Initiative: the spawn cell is marked and the
 //     objective markers show early.
@@ -21,13 +22,24 @@ import { MONSTER_BY_ID, MONSTER_POOLS, SKULL } from './cards/monsters.js';
 import { ATTACK_TYPES, evidenceLabel } from './cards/evidence.js';
 import { applyDamage } from './combat.js';
 import { evidenceSkill } from './stats.js';
+import { tiersFit, buildAttackBag, nextTier, tierDamage, TIER_INFO } from './attackTiers.js';
+
+// What the team has found, as matchesEvidence reads it (works on the secret mystery and on publicState's copy).
+export const foundOf = (m) => ({
+  attack: m?.attack?.code ?? null, cards: (m?.found ?? []).filter((f) => f.kind !== 'attack'),
+  ruledOut: m?.ruledOut ?? [], tiers: m?.tiersSeen ?? [],
+});
+// The suspects the evidence still fits.
+export const fitting = (m) => (m?.pool ?? []).filter((id) => MONSTER_BY_ID[id] && matchesEvidence(MONSTER_BY_ID[id], foundOf(m)));
 
 // Monsters consistent with the evidence found so far.
-// found: { attack, cards, ruledOut? } (ruledOut: monster ids struck off by Sleuthing, stats.js).
+// found: { attack, cards, ruledOut?, tiers? } (ruledOut: monster ids struck off by Sleuthing, stats.js; tiers: the
+// Attack tiers seen, attackTiers.js: a monster fits only if its stars' bag holds every one).
 export function matchesEvidence(card, found) {
   if (found.ruledOut?.includes(card.id)) return false;
   const ev = card.evidence;
   if (found.attack && found.attack !== ev.attack) return false;
+  if (found.tiers?.length && !tiersFit(card.stars, found.tiers)) return false;
   for (const f of found.cards) {
     if (f.kind === 'lair' ? f.code !== ev.lair : !ev.observations.includes(f.code)) return false;
   }
@@ -58,7 +70,7 @@ export function setupMystery(state, board, { random, randInt, farthestCell }) {
   const kept = base.filter((id) => state.config.deckCounts?.[`monsters:${id}`] !== 0);
   const pool = kept.length ? kept : base;
   // A specific monster (Game settings, for testing), else a random one from the pool.
-  const pick = MONSTER_BY_ID[state.config.monsterPick] && available.includes(state.config.monsterPick) ? state.config.monsterPick : null;
+  const pick = MONSTER_BY_ID[state.config.monsterPick] && !MONSTER_BY_ID[state.config.monsterPick].summonOnly && available.includes(state.config.monsterPick) ? state.config.monsterPick : null;
   // Difficulty (config.monsterStars, 1–5; 0 any): the secret monster is one of the pool's of those stars; the
   // suspects are still the whole pool.
   const rated = pool.filter((id) => MONSTER_BY_ID[id]?.stars === state.config.monsterStars);
@@ -84,6 +96,9 @@ export function setupMystery(state, board, { random, randInt, farthestCell }) {
     initiative: false,
     revealed: false,      // midnight has come: the monster is known
     pendingReveal: null,  // { cell } while an investigator chooses a card
+    tiersSeen: [],        // Attack tiers resolved so far (attackTiers.js), in the order first seen
+    // The tiers of the Attack Obols in the bag (secret, attackTiers.js): by the monster's stars.
+    attackBag: buildAttackBag(state, card.stars, (state.bag ?? []).filter((t) => t === 'attack').length),
   };
   // Lesser Rakshasa: its two secret weaknesses, chosen now (rakshasa.js).
   if (MONSTER_BY_ID[id]?.hiddenWeakness) setupSecretWeak(state, randInt);
@@ -101,6 +116,7 @@ export function publicState(state) {
     if (!m.revealed && !m.identified) m.monster = null;
     m.deck = m.deck.map((c, i) => (m.flipped.includes(i) ? c : null));
     if (!m.initiative && !m.revealed && !m.identified) m.spawnCell = -1;
+    delete m.attackBag;   // the tiers still in the bag would give the difficulty away
   }
   // Lesser Rakshasa (rakshasa.js): its weaknesses stay secret until the Library; which ones are clones stays secret
   // (a clone shows the real one's health and toughness).
@@ -165,14 +181,14 @@ export function ruleOutSuspects(state, n, ctx, events, who = 'Someone') {
   const m = state.mystery;
   if (!m || m.revealed || m.identified) return [];
   m.ruledOut ??= [];
-  const found = { attack: m.attack?.code ?? null, cards: m.found.filter((f) => f.kind !== 'attack'), ruledOut: m.ruledOut };
-  const open = (m.pool ?? []).filter((id) => id !== m.monster && MONSTER_BY_ID[id] && matchesEvidence(MONSTER_BY_ID[id], found));
+  const open = fitting(m).filter((id) => id !== m.monster);
   const out = [];
   while (out.length < n && open.length) out.push(open.splice(ctx.randInt(state, open.length), 1)[0]);
   if (!out.length) return out;
   m.ruledOut.push(...out);
   ctx.log(state, `${who} rules out the ${out.map((id) => MONSTER_BY_ID[id].name).join(' and the ')}.`);
   events.push({ type: 'ruledOut', ids: out });
+  identify(state, ctx, events);
   return out;
 }
 
@@ -183,8 +199,7 @@ function ruleOut(state, pl, ctx, events) {
   const n = evidenceSkill(state, pl).ruleOut;
   if (!n || m.revealed || m.identified) return;
   m.ruledOut ??= [];
-  const found = { attack: m.attack?.code ?? null, cards: m.found.filter((f) => f.kind !== 'attack'), ruledOut: m.ruledOut };
-  const open = (m.pool ?? []).filter((id) => id !== m.monster && MONSTER_BY_ID[id] && matchesEvidence(MONSTER_BY_ID[id], found));
+  const open = fitting(m).filter((id) => id !== m.monster);
   const out = [];
   while (out.length < n && open.length) out.push(open.splice(ctx.randInt(state, open.length), 1)[0]);
   if (!out.length) return;
@@ -194,37 +209,60 @@ function ruleOut(state, pl, ctx, events) {
 }
 
 // All five pieces of evidence (the three Observations, the Lair and the
-// Attack card) identify the monster before midnight: its objectives appear
-// and work can start on them (objectives/scripts.js knownMonster).
+// Attack card) identify the monster before midnight, once they leave only one
+// suspect: its objectives appear and work can start on them
+// (objectives/scripts.js knownMonster). A family (cards/monsters.js `family`)
+// shares all five: then the Attack tiers seen, the Sleuthing rule-outs or
+// midnight tell its members apart (or the team names one, nameMonster).
 function identify(state, ctx, events) {
   const m = state.mystery;
-  if (!m || m.revealed || m.identified || m.flipped.length < m.deck.length || !m.attack) return;
+  if (!m || m.revealed || m.identified || !m.deck || (m.flipped?.length ?? 0) < m.deck.length || !m.attack) return;
+  const fits = fitting(m);
+  if (fits.length !== 1 || fits[0] !== m.monster) {
+    if (!m.familyNoted && fits.length > 1) {
+      m.familyNoted = true;
+      ctx.log(state, `All the evidence is in, but it fits ${fits.length} monsters: ${fits.map((id) => `the ${MONSTER_BY_ID[id].name}`).join(', ')}. How hard it strikes may tell them apart.`);
+    }
+    return;
+  }
   m.identified = true;
   ctx.log(state, `All the evidence is in: it's the ${MONSTER_BY_ID[m.monster].name}. Its objectives are marked.`);
   events.push({ type: 'identified', monster: m.monster });
 }
 
 // The monster strikes an investigator (Attack Obol): one die of damage of
-// its Attack type, and the Attack card flips the first time.
-export function attackObol(state, board, cell, ctx, events) {
+// its Attack type (less for a Sluggish Attack), and the Attack card flips the
+// first time. Returns the tier (attackTiers.js): a Savage or Devastating one
+// then raises a raider (minions.js, called by rules.js), or null.
+export function attackObol(state, board, cell, ctx, events, { tier: fixed = null } = {}) {
   const m = state.mystery;
-  if (!m) return;
+  if (!m) return null;
   const card = MONSTER_BY_ID[m.monster];
   const type = card.evidence.attack;
   const pl = state.players[state.cur];
-  // Town in Panic (Global): while more survivors have Died than Lived, Attack Obols hit 1 harder.
+  const tier = fixed ?? nextTier(state);   // an Event's attack is a plain Normal one, not an Obol from the bag
+  const name = TIER_INFO[tier].label;
+  // Town in Panic (Global): while more survivors have Died than Lived, Attack Obols hit 1 harder (every tier).
   const panic = state.global?.id === 'town-in-panic' && (state.survivors?.die ?? 0) > (state.survivors?.live ?? 0) ? 1 : 0;
-  const amount = 1 + ctx.randInt(state, 6) + panic;
+  const amount = tierDamage(tier, 1 + ctx.randInt(state, 6)) + panic;
   const first = !m.attack;
   if (first) {
     m.attack = { code: type, cell, seat: pl.seat, time: ctx.time() };
-    m.found.push({ kind: 'attack', code: type, cell, seat: pl.seat, time: ctx.time() });
+    m.found.push({ kind: 'attack', code: type, cell, seat: pl.seat, time: ctx.time(), tier });
   }
-  if (first) ctx.log(state, `Something attacks ${pl.name} at ${label(board, cell, ctx.cellLabel)}. The Attack card is revealed: ${ATTACK_TYPES[type].label}.`);
-  // One die of damage against their slotted defense.
-  const outcome = applyDamage(state, board, pl, type, amount, { log: ctx.log, source: 'Something unseen' }, events);
-  events.push({ type: 'attacked', seat: pl.seat, cell, attack: type, amount, first, outcome, defense: events.at(-1)?.defense ?? 0 });
-  if (first) identify(state, ctx, events);
+  m.tiersSeen ??= [];
+  const newTier = !m.tiersSeen.includes(tier);
+  if (newTier) m.tiersSeen.push(tier);
+  ctx.log(state, first
+    ? `${name}! Something attacks ${pl.name} at ${label(board, cell, ctx.cellLabel)}. The Attack card is revealed: ${ATTACK_TYPES[type].label}.`
+    : `${name}! Something attacks ${pl.name} at ${label(board, cell, ctx.cellLabel)}.`);
+  // One die of damage against their slotted defense (a Sluggish Attack can come to nothing).
+  let outcome = 'none';
+  if (amount > 0) outcome = applyDamage(state, board, pl, type, amount, { log: ctx.log, source: 'Something unseen' }, events);
+  else ctx.log(state, `The blow is feeble: ${pl.name} shrugs it off.`);
+  events.push({ type: 'attacked', seat: pl.seat, cell, attack: type, attackTier: tier, amount, first, newTier, outcome, defense: amount > 0 ? events.at(-1)?.defense ?? 0 : 0 });
+  if (first || newTier) identify(state, ctx, events);
+  return tier;
 }
 
 // The team names the monster (once, before midnight).

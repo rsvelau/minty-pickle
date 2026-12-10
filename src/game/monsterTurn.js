@@ -1083,7 +1083,7 @@ export function executeIntent(state, board, monster, ctx, events) {
   if (!card || !monster.intents) return;
   // The Red Monarch's court, running for the edge once it has fallen (redMonarch.js).
   if (monster.fleeing) {
-    if (fleeTurn(state, board, monster, card, ctx, events, (a, b) => canWalk(board, monster, a, b, state)) && !state.monsters.length) winNight(state, ctx, events);
+    if (fleeTurn(state, board, monster, card, ctx, events, (a, b) => canWalk(board, monster, a, b, state)) && !state.monsters.some((m) => !m.minion)) winNight(state, ctx, events);
     endMonsterTurn(monster);
     return;
   }

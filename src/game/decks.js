@@ -21,7 +21,7 @@ export const DECKS = {
   equipment: { label: 'Equipment', cards: EQUIPMENT_CARDS },
   events: { label: 'Events', cards: EVENT_CARDS },
   mindsets: { label: 'Mindsets', cards: MINDSET_CARDS },
-  monsters: { label: 'Monsters', cards: MONSTER_CARDS, maxCopies: 1 },
+  monsters: { label: 'Monsters', cards: MONSTER_CARDS.filter((c) => !c.summonOnly), maxCopies: 1 },   // (summon-only raiders are never hunted)
 };
 export const MAX_COPIES = 3;
 

@@ -36,6 +36,7 @@ import { nightTurn, crateAt, takeFromCrate, dropCrate, crateDue } from './carePa
 import { travelOptions, afterTravel, isTravelEnd, hide, comeOut, board_ as boardTruck, leftTruck, truckDue, driveOptions, driveStep, wreckTruck, TRUCK_DRIVE } from './travel.js';
 import { refreshThreat, onPlayerEnters, setupVictims } from './monsterTurn.js';
 import { setupMystery, evidenceObol, revealEvidence, attackObol, nameMonster, revealMonster } from './mystery.js';
+import { summonMinion } from './minions.js';
 import { syncRescues, passSurvivor, stashSurvivor, towSlow, cantInvestigate, startTurnRescues, endTurnRescues } from './rescue.js';
 import { setupDecks, dealPlayDeck, dealEventDeck, drawEquipment, drawCard, eventCard, isMindset, noteFound } from './decks.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
@@ -188,7 +189,7 @@ export const defaultConfig = () => ({ ...DEFAULT_CONFIG, obols: { ...DEFAULT_CON
 // Colours match the damage types: Attack = Physical red, Event = Mental
 // blue, Equipment = Spiritual green; Evidence is yellow.
 export const OBOLS = {
-  attack: { label: 'Attack', note: 'bloody red', colour: '#d42a2a', theme: 'P' },
+  attack: { label: 'Attack', note: 'bloody red; split into Sluggish, Normal, Savage and Devastating by the monster’s strength (attackTiers.js)', colour: '#d42a2a', theme: 'P' },
   event: { label: 'Event', note: 'misty blue', colour: '#3a7ae0', theme: 'M' },
   equipment: { label: 'Equipment', note: 'shiny green', colour: '#2fb04a', theme: 'S' },
   evidence: { label: 'Evidence', note: 'glowing yellow', colour: '#e0b020' },
@@ -1131,7 +1132,7 @@ const eventCtx = () => ({
   log, randInt, curPlayer, isMidnight, label,
   revealEvidence: (state, board, cell) => evidenceObol(state, board, cell, mysteryCtx(state)),
   flipEvidence: (state, board, n, cell, events) => { state.mystery.pendingReveal = { cell }; revealEvidence(state, board, n, mysteryCtx(state), events); },
-  attack: (state, board, cell, events) => attackObol(state, board, cell, mysteryCtx(state), events),
+  attack: (state, board, cell, events) => attackObol(state, board, cell, mysteryCtx(state), events, { tier: 'normal' }),   // not an Obol: a plain Normal Attack
   investigateAgain: (state, board, cell, events) => investigate(state, board, cell, events, { again: true }),
   drawEvent: (state, board, cell, events) => drawEventCard(state, board, curPlayer(state), cell, events),
   drawEquipment: (state, pl, from) => drawEquipment(state, pl, from),
@@ -1414,7 +1415,11 @@ function obolGained(state, board, i, type, events) {
     else if (state.flags?.negateAttackCards === state.round) log(state, 'The attack is negated (Distant Gunshots).');
     // Sanctified by the TOC (tocSkills.js): the Obol is kept, the attack doesn't happen.
     else if (takeSanctified(state, i)) { log(state, 'The space is sanctified: the attack never comes.'); events.push({ type: 'sanctified', cell: i }); }
-    else attackObol(state, board, i, mysteryCtx(state), events);
+    else {
+      // The tier (attackTiers.js): a Savage or Devastating one raises a raider here, after the damage (minions.js).
+      const tier = attackObol(state, board, i, mysteryCtx(state), events);
+      if (tier) summonMinion(state, board, tier, i, { state, board, log, randInt, random: () => random(state) }, events);
+    }
   }
   if (type === 'equipment') {
     const card = drawEquipment(state, pl, 'Investigation');
@@ -1698,7 +1703,8 @@ function endTurn(state, board, events) {
 function endRound(state, board, events) {
   const was = isMidnight(state);
   // Monsters already out carry out the action they declared, and declare the next.
-  if (was && state.monsters.length) monstersAct(state, board, events, random, log);
+  // Before midnight only summoned minions can be out (minions.js): they hunt from the moment they rise.
+  if ((was || state.monsters.some((m) => m.minion)) && state.monsters.length) monstersAct(state, board, events, random, log);
   roundEndQuirks(state, board, { log, midnight: was }, events);   // Sleepwalker, Bleeder
   holdRound(state, board, { state, log, randInt }, events);   // White Lady: the ceremony counts a round
   state.round++;

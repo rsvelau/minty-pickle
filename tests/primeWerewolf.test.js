@@ -27,12 +27,12 @@ function setup(markers = [[5, 1], [10, 1], [20, 1], [25, 1]]) {
   return { g, board, state, ctx, prime };
 }
 
-test('the card: 32 health, toughness 5, 4 dice, ☠; the Werewolf\'s evidence but its den for a lair', () => {
+test('the card: 32 health, toughness 5, 4 dice, ☠; the Werewolf\'s evidence exactly (the werewolf family)', () => {
   assert.deepEqual([PW.hp, PW.toughness, PW.badge, PW.stars], [32, 5, 4, 6]);
   assert.equal(starsText(PW.stars), '☠');
-  assert.deepEqual(PW.evidence, { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'HC' });
-  const ww = MONSTER_BY_ID.werewolf.evidence;
-  assert.notEqual(ww.lair, PW.evidence.lair);
+  assert.deepEqual(PW.evidence, { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'TS' });
+  assert.deepEqual(PW.evidence, MONSTER_BY_ID.werewolf.evidence);
+  assert.equal(PW.family, 'werewolf');
   for (const a of PW.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.name);
 });
 

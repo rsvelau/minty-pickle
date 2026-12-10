@@ -374,7 +374,7 @@ function showNewGame() {
   const monsterOptions = [
     ...Object.entries(MONSTER_POOLS).map(([id, p]) => `<option value="pool:${id}">Random: ${esc(p.label)}</option>`),
     '<option disabled>──────────</option>',
-    ...MONSTER_CARDS.map((c) => `<option value="pick:${c.id}">${esc(c.name)}</option>`),
+    ...MONSTER_CARDS.filter((c) => !c.summonOnly).map((c) => `<option value="pick:${c.id}">${esc(c.name)}</option>`),
   ].join('');
   const picked = MONSTER_CARDS.some((c) => c.id === gameConfig.monsterPick);
   const current = picked ? `pick:${gameConfig.monsterPick}` : `pool:${MONSTER_POOLS[gameConfig.monsterPool] ? gameConfig.monsterPool : 'all'}`;

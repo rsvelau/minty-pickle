@@ -148,7 +148,7 @@ export function createMonsterModels(terrainify) {
   };
 
   // The Malformed Werewolf: a stunted, lopsided wolf-man ~1.9 m: one swollen arm, one withered, patchy
-  // mangy fur over pale skin, a crooked spine, and the gait that leaves its Odd Tracks.
+  // mangy fur over pale skin, a crooked spine, and a lopsided gait.
   B['malformed-werewolf'] = () => {
     const p = parts();
     const fur = '#5a4636', skin = '#b49a86', dark = '#2e231b', claw = '#d8cfb8';
@@ -211,6 +211,34 @@ export function createMonsterModels(terrainify) {
     fig.scale.multiplyScalar(1.35);
     fig.traverse((o) => { if (o.isMesh && o.material?.color && o.material.color.getHex() === 0x1a161c) { o.material = o.material.clone(); o.material.color.set('#8a8490'); } });
     return fig;
+  };
+
+  // The Barghest Whelp (2026-12-10): a gangly black pup ~0.7 m at the shoulder, solid (it can be wounded), a sparse
+  // mane, oversized paws and ember eyes; one wisp of the family's smoke.
+  B['barghest-whelp'] = () => {
+    const p = parts();
+    const coat = '#141116', mane = '#262028';
+    p.ball(0.3, [0, 0.66, 0], coat, [0.8, 0.8, 1.55]);                          // body
+    p.ball(0.21, [0, 0.9, 0.5], coat, [1, 0.95, 1.1]);                          // head, big for its body
+    p.box(0.15, 0.13, 0.24, [0, 0.85, 0.72], coat);                             // muzzle
+    for (const [x, z] of [[-0.16, 0.32], [0.16, 0.32], [-0.16, -0.36], [0.16, -0.36]]) {
+      p.limb([x, 0.62, z], [x, 0.04, z + 0.04], 0.07, 0.05, coat);
+      p.ball(0.07, [x, 0.04, z + 0.07], coat, [1, 0.6, 1.3]);                  // the oversized paws
+    }
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      p.cone(0.05, 0.28, [Math.cos(a) * 0.2, 0.95 + Math.sin(a) * 0.1, 0.3], mane, [Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2], 4);
+    }
+    for (const s of [-1, 1]) p.cone(0.06, 0.2, [s * 0.12, 1.1, 0.48], coat, [0, 0, s * 0.4], 5);   // ears, too big
+    p.cone(0.045, 0.45, [0, 0.74, -0.55], coat, [-1.9, 0, 0], 5);              // tail
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.08, 0.96, 0.68], '#ff6a1a', 0.035, 0.3);
+    const smoke = noRay(new THREE.Sprite(spriteMat('#40304a', 0.4)));
+    smoke.position.set(0, m(0.3), m(-0.3));
+    smoke.scale.setScalar(m(1.0));
+    body.add(smoke);
+    return rig(body);
   };
 
   // A wiry dog ~0.8 m at the shoulder, charred black with ember cracks and fire.

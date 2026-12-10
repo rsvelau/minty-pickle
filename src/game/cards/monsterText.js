@@ -188,6 +188,16 @@ export const MONSTER_TEXT = {
     },
     track: ['−2 health', 'Slip Through Shadows is disabled'],
   },
+  'barghest-whelp': {
+    rules: ['Comes only when summoned: a Savage Attack in a hunt, or a raid on Home Base. It must die before the night can be won.'],
+    goal: 'Kill it: wear its health down to 0.',
+    says: {
+      'Baleful Stare': '{move} 5 toward the nearest player, then attacks for 4.',
+      'Mournful Bay': '{area} Everyone within 2 spaces takes 3.',
+      Slink: '{move} 5 away from everyone.',
+    },
+    track: ['−2 health', 'Mournful Bay is disabled'],
+  },
   goblin: {
     rules: ['Piercing attacks (the ones that ignore toughness) can hurt it, but can’t land the killing blow: it clings on at 1.'],
     goal: 'Kill it: wear its health down to 0.',

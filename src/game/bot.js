@@ -28,7 +28,7 @@ import { choicesFor, doorOverride } from './eventPlay.js';
 import { scriptOf, mapSites, knownMonster } from './objectives/scripts.js';
 import { RANGE, cellRange, DEATHS_DOOR } from './cards/injuries.js';
 import { sixToSpend, RITUAL_MIN, memorialCells, wayOutOpen, graveOpen } from './objectives/verbs.js';
-import { matchesEvidence } from './mystery.js';
+import { matchesEvidence, foundOf } from './mystery.js';
 import { toughnessOf, targetsFor, discardOptions, scaledFx, backfireOn, reqFor } from './equipmentPlay.js';
 import { characterOf, luckLeft, gradeIn } from './stats.js';
 import { bestStats, GRADE_MOD } from './cards/characters.js';
@@ -371,6 +371,11 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     if (state.crates?.length && state.monsters.length && !armed(pl)) return state.crates.map((c) => c.cell);
     const gz = gazeEscape(pl);
     if (gz) return gz;
+    // A summoned minion (minions.js) close by: it has to die before the night is won, so fight it. (It isn't the
+    // hunted monster: the bots know only what the Casebook shows.)
+    const minion = state.monsters.filter((m) => m.minion && m.pos >= 0 && m.hp !== null)
+      .sort((a, b) => cellRange(g, pl.pos, a.pos) - cellRange(g, pl.pos, b.pos))[0];
+    if (minion && (cellRange(g, pl.pos, minion.pos) <= 5 || state.bossDown)) { fighting = true; return [minion.pos]; }
     const ob = state.objective ?? {};
     const id = knownMonster(state);
     const sc = scriptOf(id);
@@ -670,8 +675,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Name the monster once the evidence fits only one (Initiative).
         const my = state.mystery;
         if (my && !my.guess && !my.revealed) {
-          const found = { attack: my.attack?.code ?? null, cards: (my.found ?? []).filter((f) => f.kind !== 'attack'), ruledOut: my.ruledOut ?? [] };
-          const fits = (my.pool ?? []).filter((id) => matchesEvidence(MONSTER_BY_ID[id], found));
+          const fits = (my.pool ?? []).filter((id) => matchesEvidence(MONSTER_BY_ID[id], foundOf(my)));
           if (fits.length === 1 && !named.has(fits[0])) { named.add(fits[0]); return { type: 'name', monster: fits[0], seat: state.cur }; }
           const late = state.round >= state.config.turnsToMidnight - 1;
           if (expert && late && fits.length === 2 && !named.size) { named.add(fits[0]); return { type: 'name', monster: fits[0], seat: state.cur }; }
