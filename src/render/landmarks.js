@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { m, METERS_PER_CELL } from '../core/scale.js';
-import { LANDMARK_SUBS, AREAS } from '../core/state.js';
+import { LANDMARK_SUBS, AREAS, WRECKS, wreckedCarFace } from '../core/state.js';
 import { factoryBuilders } from './factoryProps.js';
 import { terrainHeight, cellLevel, terrainId } from './terrain.js';
 
@@ -158,21 +158,6 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     return o;
   }
   const rng = (seed) => { let s = (seed * 2654435761) >>> 0 || 1; return () => ((s = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) >>> 0) / 4294967296); };
-
-  // A 90s car body (metres, along x), used by several landmarks.
-  function car(p, [x, y, z], hex, rot = [0, 0, 0]) {
-    const q = new THREE.Group();
-    void q;
-    const pp = parts();
-    pp.box(4.4, 0.8, 1.8, [0, 0.35, 0], hex);
-    pp.box(2.4, 0.65, 1.7, [-0.2, 1.15, 0], hex);
-    pp.box(2.3, 0.5, 1.82, [-0.2, 1.2, 0], '#1c2328');
-    for (const [wx, wz] of [[1.4, 0.9], [1.4, -0.9], [-1.4, 0.9], [-1.4, -0.9]]) pp.cyl(0.36, 0.36, 0.26, [wx, 0.36, wz - (wz > 0 ? 0.13 : -0.13) * 0], '#141414', [Math.PI / 2, 0, 0], 10);
-    const mesh = pp.mesh();
-    mesh.position.set(m(x), m(y), m(z));
-    mesh.rotation.set(...rot);
-    return mesh;
-  }
 
   // --- the fixed-footprint landmarks: build(w, d) in metres, front at +z ---------------
   const B = {};
@@ -444,7 +429,7 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
   };
 
   // Overturned school bus (designer, 2026-12-10): lying on its side across a road. Its middle cell is the road
-  // (drawn as street, joined to the streets beside it: core/state.js busRoads), its nose and tail hang off onto
+  // (drawn as street, joined to the streets beside it: core/state.js wreckRoads), its nose and tail hang off onto
   // the verge, over flattened scrub and dirt it churned up. Nothing under it is levelled: the bus and the ground
   // dressing are fitted to the terrain on the CPU when placed (`drape`), so it lies on the slope like a wreck.
   // Built along x (the footprint's long side), roof toward +z, undercarriage toward -z, its left side up.
@@ -550,30 +535,126 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     return { g, ticks, drape };
   };
 
-  B.wreckedCar = (w, d) => {
-    const p = parts(), g = new THREE.Group(), ticks = [];
-    p.box(w * 0.8, 0.1, d * 0.5, [0, -0.2, 0], '#24291f');                // ditch
-    g.add(p.mesh());
-    const c = car(p, [0, -0.1, 0], '#6a2a24', [0, 0.4, 0.22]);
-    g.add(c);
-    const door = new THREE.Mesh(new THREE.BoxGeometry(m(1.1), m(0.9), m(0.06)), solid);
-    door.position.set(m(-0.4), m(0.9), m(1.3));
-    door.rotation.y = 0.9;
-    g.add(door);
-    const beamMat = new THREE.MeshBasicMaterial({ color: '#ffe0a0', transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
-    terrainify(beamMat, { instance: true });
-    flickerize(beamMat);
-    for (const s of [-0.6, 0.6]) {
-      // Headlights still on: a faint cone from each lamp, along the ground.
-      const b = new THREE.Mesh(new THREE.ConeGeometry(m(0.9), m(4.5), 10, 1, true).rotateZ(Math.PI / 2).translate(m(2.25), 0, 0), beamMat);
-      b.position.set(m(2.2), m(0.6), m(s));
-      b.rotation.z = -0.06;
-      b.raycast = () => {};
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(m(0.12), 6, 4), glow('#fff0c0'));
-      lamp.position.set(m(2.22), m(0.6), m(s));
-      c.add(b, lamp);
+  // Wrecked car in a ditch (designer, 2026-12-10: works like the school bus). Its cell is road, running across
+  // its facing (core/state.js wreckRoads; still blocked). The car skidded along the road, swerved over the curb
+  // on its front side and ploughed nose down into the scrub and dirt of the next cell: door open, headlights
+  // still on. Nothing is levelled: the car (rigid) and the ground dressing are fitted to the terrain (`drape`).
+  // Local frame: front (its facing) toward +z, the road along x.
+  B.wreckedCar = (w) => {
+    const car = parts(), ground = parts(), g = new THREE.Group(), ticks = [];
+    const rnd = rng(523);
+    const half = w / 2 / 0.92;                    // the cell edge (the footprint is 92% of the cell)
+    const red = '#6a2a24', dark = '#1c2328';
+    // The car, built along +x (nose at +x), then turned and set down where it came to rest.
+    car.box(4.4, 0.8, 1.8, [0, 0.3, 0], red);
+    car.box(2.4, 0.65, 1.7, [-0.3, 1.1, 0], red);
+    car.box(2.3, 0.5, 1.82, [-0.3, 1.15, 0], dark);                            // windows (side)
+    car.box(0.06, 0.5, 1.5, [0.92, 1.12, 0], '#0c0e10', [0, 0, 0.5]);          // the windscreen, smashed
+    car.box(1.3, 0.12, 1.86, [1.6, 1.02, 0], red, [0, 0, -0.32]);              // the bonnet, buckled up
+    car.box(0.25, 0.5, 1.9, [2.2, 0.15, 0], '#2a2a28', [0, 0, 0.35]);          // crumpled bumper
+    for (const [x, z] of [[1.4, 0.92], [1.4, -0.92], [-1.4, 0.92], [-1.4, -0.92]]) car.cyl(0.36, 0.36, 0.26, [x, 0.36, z - 0.13], '#141414', [Math.PI / 2, 0, 0], 10);
+    car.box(1.1, 0.9, 0.06, [0, 0, 0], red);                                   // placeholder for the door (moved below)
+    const A = 0.62, CX = 0.1, CZ = half - 0.6;    // its heading (toward the front) and where its middle lies
+    const dir = [Math.cos(A), Math.sin(A)];
+    const mesh = car.mesh(solidDraped);
+    // The door hangs open on the road side: rebuild that last box as a door swung out.
+    const pos = mesh.geometry.attributes.position;
+    const doorStart = pos.count - 24;              // a BoxGeometry has 24 vertices
+    const door = new THREE.Matrix4().makeTranslation(m(-0.55), 0, 0)        // hinge at its front edge
+      .premultiply(new THREE.Matrix4().makeRotationY(-1.0))                   // swung out and back
+      .premultiply(new THREE.Matrix4().makeTranslation(m(0.75), m(0.3), m(-0.93)));
+    const v = new THREE.Vector3();
+    for (let i = doorStart; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(door); pos.setXYZ(i, v.x, v.y, v.z); }
+    mesh.geometry.rotateY(-A).translate(m(CX), 0, m(CZ));
+    g.add(mesh);
+
+    // The ground: tyre marks on the road where it skidded, the curb it jumped, the verge it ploughed up.
+    const flat = (len, dep, [x, z], hex, lift = 0.03, rot = 0) => ground.add(new THREE.PlaneGeometry(m(len), m(dep), 6, 6)
+      .rotateX(-Math.PI / 2).rotateY(rot).translate(m(x), m(lift), m(z)), hex);
+    const crushed = (x, z, r, hex) => ground.add(new THREE.IcosahedronGeometry(m(r), 1).scale(1.3, 0.28, 1).rotateY(rnd() * 6).translate(m(x), m(r * 0.12), m(z)), hex);
+    const shrub = (x, z, r, lean = 0) => ground.add(new THREE.IcosahedronGeometry(m(r), 1).scale(1, 0.8, 1).rotateZ(lean).translate(m(x), m(r * 0.6), m(z)), rnd() < 0.5 ? '#284034' : '#2e4a36');
+    // Skid marks: two curving pairs from the back of the cell to the rear wheels.
+    for (const side of [-0.8, 0.8]) {
+      let x = -half, z = 0.2 + side * 0.9;
+      for (let k = 0; k < 6; k++) {
+        const t = (k + 1) / 6;
+        const nx = -half + (CX - 1.4 * dir[0] + half) * t, nz = 0.2 + (CZ - 1.4 * dir[1] - 0.2) * t * t + side * 0.9;
+        const len = Math.hypot(nx - x, nz - z);
+        flat(len + 0.1, 0.24, [(x + nx) / 2, (z + nz) / 2], '#141516', 0.025, -Math.atan2(nz - z, nx - x));
+        x = nx; z = nz;
+      }
     }
-    return { g, ticks };
+    // The verge it went into (the next cell): ploughed dirt, flattened scrub, snapped branches, heaped earth.
+    const nose = [CX + 2.2 * dir[0], CZ + 2.2 * dir[1]];
+    flat(4.2, 3.4, [nose[0] - 0.6, half + 1.4], '#4a3a27', 0.03, -0.25);
+    flat(2.6, 1.6, [nose[0] - 0.2, half + 0.2], '#3e301f', 0.05, -0.4);              // torn up over the curb
+    for (let k = 0; k < 3; k++) ground.ball(0.7 + rnd() * 0.3, [nose[0] + 0.5 + rnd() * 0.6, 0.02, nose[1] + 0.2 + k * 0.5 - 0.5], '#4f3d28', [1.3, 0.4, 1]);
+    for (let k = 0; k < 6; k++) crushed(nose[0] - 2.4 + rnd() * 3, half + 0.4 + rnd() * 2.4, 0.5 + rnd() * 0.35, rnd() < 0.5 ? '#2c3a28' : '#3b3a24');
+    for (let k = 0; k < 4; k++) {
+      const x = nose[0] - 2 + rnd() * 3, z = half + 0.4 + rnd() * 2.2, a = rnd() * 6;
+      ground.beam([x, 0.08, z], [x + Math.cos(a) * 0.9, 0.12, z + Math.sin(a) * 0.9], 0.03, '#4a3826');
+    }
+    for (let k = 0; k < 4; k++) shrub(nose[0] + 1.4 + rnd() * 1.2, half + 0.6 + rnd() * 2.4, 0.5 + rnd() * 0.3, 0.2 + rnd() * 0.2);   // still standing, beyond
+    for (let k = 0; k < 3; k++) shrub(nose[0] - 3.2 - rnd() * 1.2, half + 0.8 + rnd() * 2, 0.45 + rnd() * 0.3, -0.25);             // pushed aside
+    // A road marker post it flattened at the curb, and glass on the road.
+    ground.box(0.12, 0.12, 1.2, [nose[0] - 1.6, 0.06, half - 0.2], '#d8d4c8', [0, 0.5, 0]);
+    ground.box(0.13, 0.05, 0.16, [nose[0] - 1.6 + 0.35, 0.13, half - 0.55], '#ff6a3a', [0, 0.5, 0]);
+    for (let k = 0; k < 18; k++) ground.box(0.1, 0.02, 0.08, [CX - 1 + rnd() * 3.4, 0.02, CZ - 1.6 + rnd() * 3.4], rnd() < 0.5 ? '#9ab0b8' : '#c8d4d8', [0, rnd() * 6, 0]);
+    g.add(ground.mesh(solidDraped));
+
+    // Headlights still on: a faint cone from each lamp, into the scrub.
+    const beamMat = new THREE.MeshBasicMaterial({ color: '#ffe0a0', transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    terrainify(beamMat, { none: true });
+    flickerize(beamMat);
+    const lampMat = new THREE.MeshBasicMaterial({ color: '#fff0c0', fog: false });
+    terrainify(lampMat, { none: true });
+    flickerize(lampMat);
+    const lights = [];
+    for (const s of [-0.6, 0.6]) {
+      const lx = CX + 2.25 * dir[0] - s * dir[1], lz = CZ + 2.25 * dir[1] + s * dir[0];
+      const b = new THREE.Mesh(new THREE.ConeGeometry(m(0.9), m(4.5), 10, 1, true).rotateZ(Math.PI / 2).translate(m(2.25), 0, 0), beamMat);
+      b.raycast = () => {};
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(m(0.12), 6, 4), lampMat);
+      g.add(b, lamp);
+      lights.push([lx, lz, b, lamp]);
+    }
+
+    // Fitting it to the ground (placeFixed): the car is rigid, pitched and rolled to the best-fitting plane of
+    // the ground under it, its nose dug a little deeper into the dirt; the dressing follows the ground exactly.
+    const drape = (grp) => {
+      grp.updateMatrix();
+      const w3 = new THREE.Vector3();
+      const at = (xm, zm) => { w3.set(m(xm), 0, m(zm)).applyMatrix4(grp.matrix); return terrainHeight(w3.x, w3.z); };
+      const pts = [];
+      for (let u = -2.2; u <= 2.21; u += 0.55) for (const s of [-0.9, 0, 0.9]) {
+        const x = CX + u * dir[0] - s * dir[1], z = CZ + u * dir[1] + s * dir[0];
+        pts.push([u, s, at(x, z)]);
+      }
+      const n = pts.length, mh = pts.reduce((a, p) => a + p[2], 0) / n;
+      let suu = 0, suh = 0, sss = 0, ssh = 0;
+      for (const [u, s, h] of pts) { suu += u * u; suh += u * (h - mh); sss += s * s; ssh += s * (h - mh); }
+      const pitch = suh / suu, roll = ssh / sss;
+      const dip = m(0.09);                            // nose down into the ditch (per metre forward)
+      const plane = (u, s) => mh + pitch * u + roll * s - dip * u;
+      const rise = Math.max(...pts.filter((p) => p[0] <= 0).map(([u, s, h]) => h - plane(u, s))) - m(0.12);
+      const carAt = (x, z) => { const dx = x - CX, dz = z - CZ; return plane(dx * dir[0] + dz * dir[1], -dx * dir[1] + dz * dir[0]) + rise; };
+      const lift = (o, fn) => {
+        const p2 = o.geometry.attributes.position;
+        for (let i = 0; i < p2.count; i++) p2.setY(i, p2.getY(i) + fn(p2.getX(i) / m(1), p2.getZ(i) / m(1)));
+        p2.needsUpdate = true;
+        o.geometry.computeBoundingSphere();
+      };
+      const [carMesh, groundMesh] = g.children;
+      lift(carMesh, carAt);
+      lift(groundMesh, at);
+      for (const [lx, lz, b, lamp] of lights) {
+        const y = m(0.6) + carAt(lx, lz);
+        lamp.position.set(m(lx), y, m(lz));
+        b.position.copy(lamp.position);
+        b.rotation.set(0, -A, -0.06 + Math.atan((pitch - dip) / m(1)));
+      }
+    };
+    return { g, ticks, drape };
   };
 
   B.playground = (w, d) => {
@@ -844,7 +925,7 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
       built.g.scale.x = -1; // mirror the layout left to right...
       built.g.traverse((o) => { if (o.userData.text) o.scale.x *= -1; }); // ...but keep signs readable
     }
-    built.drape?.(built.g);   // fitted to the ground where it lies (the overturned school bus)
+    built.drape?.(built.g);   // fitted to the ground where it lies (the wrecks)
     return built;
   }
 
@@ -907,10 +988,10 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
         if (!B[sub]) continue;
         for (const blk of grid.landmarkBlocks(sub)) {
           if (preview?.hide === blk.anchor && preview.sub === sub) continue; // picked up: shown as the preview
-          const face = blk.face ?? autoFace(grid, blk.x, blk.y, blk.w, blk.h);
+          const face = sub === 'wreckedCar' ? wreckedCarFace(grid, blk.x, blk.y, blk.face) : blk.face ?? autoFace(grid, blk.x, blk.y, blk.w, blk.h);
           const look = ctx.levels?.[sub];
           // A landmark fitted to the ground is rebuilt when the ground under it (or round it) changes.
-          const ground = sub === 'schoolBus' ? `:${terrainId()}:${groundSig(grid, blk)}` : '';
+          const ground = WRECKS.has(sub) ? `:${terrainId()}:${groundSig(grid, blk)}` : '';
           want.set(`${sub}:${blk.anchor}${ground}:${blk.w}x${blk.h}:${face}:${+blk.flip}${look ? `:L${look.level}${look.damaged ? 'd' : ''}` : ''}`, () => placeFixed(sub, blk.x, blk.y, blk.w, blk.h, face, blk.flip, ctx.baseY(blk.anchor), ctx));
         }
       }

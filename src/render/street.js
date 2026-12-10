@@ -91,11 +91,11 @@ export function createStreets(group) {
     const buckets = new Map(); // key -> { mask, wear, lit, positions[] }
     const items = [];          // street furniture: [kind, x, y, z, rotY]
     if (visible) {
-      const busRoads = grid.busRoads?.() ?? new Map();
+      const wreckRoads = grid.wreckRoads?.() ?? new Map();
       grid.cells.forEach((c, i) => {
         // Start spaces are drawn as street (the van is a prop on top), and so is the road under an overturned
         // school bus (the bus lies across it).
-        if (c.sub !== 'street' && c.sub !== 'start' && !busRoads.has(i)) return;
+        if (c.sub !== 'street' && c.sub !== 'start' && !wreckRoads.has(i)) return;
         const { x, y } = grid.coords(i);
         const mask = streetMask(grid, x, y);
         const lamp = !!lampsOn?.[i];
