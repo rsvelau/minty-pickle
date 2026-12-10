@@ -21,7 +21,7 @@ import {
   DIRS, startMinutes as rulesStartMinutes, clockMinutes as rulesClockMinutes, isMidnight, defaultConfig, sacrificeSeat, OBOLS, movePreview,
 } from '../game/rules.js';
 import { createBoard } from '../game/board.js';
-import { edgeKey } from '../core/state.js';
+import { edgeKey, wreckedCarFace } from '../core/state.js';
 import { createLocalSession } from '../game/session.js';
 import { createDiscoveries, PAINT } from '../render/discoveries.js';
 import { createMonsterModels } from '../render/monsterModels.js';
@@ -57,6 +57,11 @@ export const PLAYERS = [
 ];
 // Where each player stands inside a cell (cell units from its centre).
 const SLOTS = [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]];
+// In a wrecked car's cell (play.js wreckFrame): behind the car, and round its tail (in the car's frame, front +z).
+const WRECK_SLOTS = [[-0.2, -0.13], [0.2, -0.13], [-0.2, -0.33], [0.2, -0.33]];
+// Waypoints round it, by the neighbour stepped to or from: front (the verge it's in) and front-left round its
+// tail, front-right past its nose (checked against its footprint for every standing spot and monster path).
+const WRECK_VIA = { front: [-0.44, 0.24], frontLeft: [-0.42, 0.1], frontRight: [0.46, 0.16] };
 
 // Players jog: ~2.7 m/s, so one 7 m cell takes about 2.6 s. Holding the
 // screen fast-forwards to FAST_STEP per cell. Monsters stalk a bit slower.
@@ -569,10 +574,38 @@ export function createPlay({
 
   // --- placing figures -----------------------------------------------------------
   // Where player k stands in cell i (its own quarter of the cell).
+  // A wrecked car (render/landmarks.js B.wreckedCar) fills the front of its walkable cell: there the
+  // investigators stand behind it (WRECK_SLOTS), and a step to or from a cell round its front curves round
+  // the car (WRECK_VIA). Cell units, in the car's own frame: front (its facing) +z.
+  // Its frame: a cell-local point turned onto the board, and the neighbours round its front.
+  function wreckFrame(i) {
+    const c = grid.cells[i];
+    if (c?.sub !== 'wreckedCar') return null;
+    const { x, y } = grid.coords(i);
+    const face = wreckedCarFace(grid, x, y, c.facing);
+    const th = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][face], cos = Math.cos(th), sin = Math.sin(th);
+    const turn = ([lx, lz]) => { const sx = c.flip ? -lx : lx; return [sx * cos + lz * sin, -sx * sin + lz * cos]; };
+    // The neighbours round its front, by the cell a local offset (in cells, rounded) lands on.
+    const at = (l) => { const [dx, dz] = turn(l).map(Math.round); return grid.inBounds(x + dx, y + dz) ? grid.index(x + dx, y + dz) : -1; };
+    return { turn, near: { front: at([0, 1]), frontLeft: at([-1, 1]), frontRight: at([1, 1]) } };
+  }
   function standAt(k, i) {
     const { x, y } = grid.coords(i);
     const p = cellToWorld(x, y);
-    return new THREE.Vector3(p.x + SLOTS[k][0], cellTop(i), p.z + SLOTS[k][1]);
+    const [dx, dz] = wreckFrame(i)?.turn(WRECK_SLOTS[k]) ?? SLOTS[k];
+    return new THREE.Vector3(p.x + dx, cellTop(i), p.z + dz);
+  }
+  // The point a step between a wrecked car's cell and a neighbour round its front passes through, or null.
+  function wreckVia(from, to) {
+    for (const [car, other] of [[from, to], [to, from]]) {
+      const w = wreckFrame(car);
+      const side = w && Object.keys(w.near).find((k) => w.near[k] === other);
+      if (!side) continue;
+      const { x, y } = grid.coords(car), p = cellToWorld(x, y);
+      const [dx, dz] = w.turn(WRECK_VIA[side]);
+      return new THREE.Vector3(p.x + dx, cellTop(car), p.z + dz);
+    }
+    return null;
   }
   function centreOf(i) {
     const { x, y } = grid.coords(i);
@@ -2011,7 +2044,7 @@ export function createPlay({
       // Steady jog, no stop between cells. Each investigator stands off the cell's centre, so a straight line
       // between their spots would cut through the wall beside a door: through a doorway the path curves
       // through the door's middle instead (doorwayOf).
-      an.via ??= an.jump ? false : doorwayOf(an.from, an.to);
+      an.via ??= an.jump ? false : doorwayOf(an.from, an.to) ?? wreckVia(an.from, an.to);
       const p0 = standAt(k, an.from), p1 = standAt(k, an.to);
       if (an.via) {
         a.at = throughDoor(p0, an.via, p1, an.t);
@@ -2089,9 +2122,17 @@ export function createPlay({
         }
       } else if (an) {
         an.t = Math.min(1, an.t + dt / mStep);
-        mv.at = centreOf(an.from).lerp(centreOf(an.to), an.t);
-        const da = grid.coords(an.from), db = grid.coords(an.to);
-        mv.face = Math.atan2(db.x - da.x, db.y - da.y);
+        an.via ??= wreckVia(an.from, an.to) ?? false;   // round a wrecked car
+        if (an.via) {
+          const p0 = centreOf(an.from), p1 = centreOf(an.to);
+          mv.at = throughDoor(p0, an.via, p1, an.t);
+          const d = throughDoorHeading(p0, an.via, p1, an.t);
+          mv.face = Math.atan2(d.x, d.z);
+        } else {
+          mv.at = centreOf(an.from).lerp(centreOf(an.to), an.t);
+          const da = grid.coords(an.from), db = grid.coords(an.to);
+          mv.face = Math.atan2(db.x - da.x, db.y - da.y);
+        }
         if (an.t >= 1) {
           mv.anim = null; mv.vis = an.to; mv.at = centreOf(an.to);
           if (!mv.silent) sfx('monster-step', { at: mv.at });

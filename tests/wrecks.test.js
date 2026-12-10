@@ -30,14 +30,14 @@ test('a bus along y lies on an east-west road; side streets stay closed to its e
   assert.equal(streetMask(g, 6, 4) & 8, 0, 'a street beside the bus end does not join the bus');
 });
 
-test('a wrecked car is road under the car, running across its facing, and stays blocked', () => {
+test('a wrecked car is road under the car, running across its facing, and walkable', () => {
   const g = new GridState(12, 12);
   for (let x = 0; x < 12; x++) put(g, x, 5, { sub: 'street' });
-  put(g, 5, 5, { sub: 'wreckedCar', walkable: false, facing: 2 });   // nose south, off an east-west street
+  put(g, 5, 5, { sub: 'wreckedCar', facing: 2 });   // nose south, off an east-west street
   assert.equal(streetMask(g, 5, 5), 2 | 8);
   assert.equal(streetMask(g, 4, 5) & 2, 2, 'the street west joins it');
   assert.equal(streetMask(g, 6, 5) & 8, 8, 'the street east joins it');
-  assert.equal(g.cells[g.index(5, 5)].walkable, false);
+  assert.equal(g.cells[g.index(5, 5)].walkable, true, 'pawns stand behind the car');
   const h = new GridState(12, 12);
   put(h, 5, 5, { sub: 'wreckedCar', walkable: false, facing: 1 });
   assert.equal(streetMask(h, 5, 5), 1 | 4, 'a car facing east lies on a north-south road');

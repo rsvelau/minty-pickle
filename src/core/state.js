@@ -45,10 +45,11 @@ export const LANDMARK_SUBS = {
   // joined to the streets either side; its ends hang off onto scrub and churned dirt. Its cells keep their own
   // ground (never levelled) and the bus follows it, like a wreck.
   schoolBus: L('Overturned school bus', 'unsettling', [1, 3], '#3b3828'),
-  // Works the same way (designer, 2026-12-10): its cell is road (wreckRoads; still blocked), joined to the
-  // streets either side; the car has skidded across it and over the curb on its front side, nose down in the
-  // scrub and dirt of the next cell. Never levelled.
-  wreckedCar: L('Wrecked car in a ditch', 'unsettling', [1, 1], '#3a3a36'),
+  // Works the same way (designer, 2026-12-10): its cell is road (wreckRoads), joined to the streets either
+  // side; the car has skidded across it and over the curb on its front side, nose down in the scrub and dirt
+  // of the next cell. Never levelled. Walkable (designer, 2026-12-10): pawns stand behind the car and walk
+  // round it (play/play.js wreckSpots).
+  wreckedCar: { ...L('Wrecked car in a ditch', 'unsettling', [1, 1], '#3a3a36'), walkable: true },
   playground: L('Empty playground', 'unsettling', [2, 2], '#4a3f30'),
   radioTower: L('Radio tower', 'unsettling', [1, 1], '#2f3530'),
   quarantine: L('Quarantine fence', 'unsettling', 'fill', '#3a3a34'),
@@ -279,7 +280,8 @@ export function wreckedCarFace(grid, x, y, face) {
 // The road under each wreck. A school bus: its middle cell, the road running across
 // the bus (a bus along x sits on a north-south road). A wrecked car: its cell, the
 // road running across its facing (a car facing north is on an east-west road).
-// Map: cell -> its streetMask (N=1, E=2, S=4, W=8). The cells stay blocked.
+// Map: cell -> its streetMask (N=1, E=2, S=4, W=8). The bus stays blocked; the
+// car's cell is walkable.
 export function wreckRoadCells(grid) {
   const out = new Map();
   for (const b of grid.landmarkBlocks?.('schoolBus') ?? []) {

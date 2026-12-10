@@ -364,7 +364,7 @@ export function refreshKeyHighlight() {
 
 // Streets are lifted STREET_LIFT above their tile (street.js); visibleTop
 // includes it, so pawns, decals and markers sit on the asphalt.
-const onStreet = (c) => ui.view === 'all' && (c.sub === 'street' || c.sub === 'start');
+const onStreet = (c, i) => ui.view === 'all' && (c.sub === 'street' || c.sub === 'start' || grid.wreckRoads().has(i));
 
 // Props on cells (main view only) and walls/doors on edges (every view).
 export function refreshPropsAndWalls() {
@@ -381,7 +381,7 @@ export function refreshPropsAndWalls() {
     levels: ui.homeLevels ?? null,   // the Home Base's station levels (play/homeBoard.js)
     cellToWorld,
     // A wrecked car's cell is road (core/state.js wreckRoads): it stands on the asphalt, so its skid marks show.
-    baseY: (i) => targetHeights[i] + (grid.wreckRoads().has(i) ? STREET_LIFT : 0),
+    baseY: (i) => targetHeights[i] + (onStreet(grid.cells[i], i) ? STREET_LIFT : 0),
     deckY: WATER_Y,
   });
   props.update(grid, {
@@ -393,7 +393,7 @@ export function refreshPropsAndWalls() {
       const c = grid.cells[i];
       if (c.bridge) return DECK_TOP;
       if (c.area === 'water') return WATER_Y;
-      return targetHeights[i] + (onStreet(c) ? STREET_LIFT : 0);   // the van and anything else on the asphalt
+      return targetHeights[i] + (onStreet(c, i) ? STREET_LIFT : 0);   // the van and anything else on the asphalt
     },
   });
 
@@ -797,7 +797,7 @@ export function visibleTop(i) {
   const c = grid.cells[i];
   if (deckVisible[i]) return DECK_TOP;
   if (c.area === 'water' && water.mesh.visible) return WATER_Y;
-  return heights[i] + (onStreet(c) ? STREET_LIFT : 0);   // the asphalt, not the tile under it
+  return heights[i] + (onStreet(c, i) ? STREET_LIFT : 0);   // the asphalt, not the tile under it
 }
 
 // Triangles the board draws with everything in view (instances counted, the
