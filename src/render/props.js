@@ -9,7 +9,7 @@ import { flickerize } from './dread.js';
 import { m } from '../core/scale.js';
 import { terrainify } from './terrain.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { isLandmark } from '../core/state.js';
+import { isLandmark, pathMask } from '../core/state.js';
 import { STREET_LIFT } from './street.js';
 import { BUILDING_TYPES, buildingIds, roomIds, typeAt, unitRooms } from '../core/buildings.js';
 
@@ -504,8 +504,79 @@ function buildingKinds() {
       box(0.36, 0.5, 0.02, '#4a3a34', 0, 0.065, 0.85), ball(0.13, '#8a7a6a', 0, 0.07, 1.25, 1.2),
       box(1.0, 0.3, 0.3, '#3a2a20'),
     ),
+    ...lampKinds(),
     ...clutterKinds(),
   };
+}
+
+// --- Lamps that the Lit lamp brush switches on (src/core/state.js LAMP_KINDS) ---------------------------
+// Path lanterns (designer, 2026-12-10): antique carriage lanterns at path junctions, in four styles. Each style
+// is three pieces: the fixture (iron or stone, always there), its glass dark (`Off`) or burning (`On`, unlit
+// material, flickers at midnight) and, when burning, a soft halo. Creepy Mansion gaslights: brass wall sconces
+// with tulip glass (a standing gas lamp where a cell has no wall), drawn only while lit.
+export const LANTERN_STYLES = ['lanternPost', 'lanternHook', 'lanternTwin', 'lanternStone'];
+const IRON = '#1c2420', IRON_HI = '#2c3830';
+const GLASS_OFF = '#2f3a36';
+// A carriage lantern whose base plate sits at height y (m): plate, corner posts, top plate, pyramid roof,
+// finial and a hanging ring. Its glass, 0.2 x 0.3 m, is centred LANTERN_GLASS above y.
+const LANTERN_GLASS = 0.2;
+function lanternHead(x, y, z) {
+  const posts = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => box(0.025, 0.34, 0.025, IRON, x + a * 0.11, z + b * 0.11, y + 0.03));
+  return [
+    box(0.26, 0.04, 0.26, IRON, x, z, y), ...posts, box(0.27, 0.03, 0.27, IRON_HI, x, z, y + 0.36),
+    part(new THREE.ConeGeometry(m(0.2), m(0.16), 4).rotateY(Math.PI / 4).translate(m(x), m(y + 0.39 + 0.08), m(z)), IRON),
+    ball(0.035, IRON_HI, x, z, y + 0.5), cyl(0.05, 0.03, IRON, x, z, y - 0.04),
+  ];
+}
+const lanternGlass = (x, y, z) => box(0.2, 0.3, 0.2, '#ffffff', x, z, y + LANTERN_GLASS - 0.15);
+const lanternHalo = (x, y, z) => part(new THREE.SphereGeometry(m(0.6), 12, 8).translate(m(x), m(y + LANTERN_GLASS), m(z)), '#ffffff');
+// Where each style's lanterns hang: [x, base y, z] in metres (the style's arm points along +x).
+const LANTERN_HEADS = {
+  lanternPost: [[0, 2.25, 0]],                    // a slim iron post, the lantern on top
+  lanternHook: [[0.52, 1.92, 0]],                  // a shepherd's hook, the lantern hanging from its arm
+  lanternTwin: [[-0.42, 1.98, 0], [0.42, 1.98, 0]],   // a crossbar post, a lantern hanging from each end
+  lanternStone: [[0, 1.2, 0]],                    // a lantern on a squat stone pillar (cemetery paths)
+};
+function lampKinds() {
+  const stone = '#7d817c', stoneHi = '#8d918c';
+  const post = (h) => [cyl(0.13, 0.08, IRON), part(new THREE.CylinderGeometry(m(0.05), m(0.09), m(0.4), 8).translate(0, m(0.08 + 0.2), 0), IRON),
+    cyl(0.035, h, IRON, 0, 0, 0.45), cyl(0.06, 0.05, IRON_HI, 0, 0, 1.2)];
+  const fixtures = {
+    lanternPost: [...post(1.8), cyl(0.06, 0.05, IRON_HI, 0, 0, 2.2)],
+    lanternHook: [...post(2.0), box(0.58, 0.035, 0.035, IRON, 0.27, 0, 2.4), ball(0.05, IRON_HI, 0, 0, 2.47),
+      part(new THREE.TorusGeometry(m(0.06), m(0.015), 4, 10, Math.PI * 1.5).translate(m(0.58), m(2.38), 0), IRON),
+      box(0.015, 0.12, 0.015, IRON, 0.52, 0, 2.31)],
+    lanternTwin: [...post(2.15), box(1.0, 0.04, 0.04, IRON, 0, 0, 2.55), ball(0.05, IRON_HI, 0, 0, 2.62),
+      ...[-0.42, 0.42].map((x) => box(0.015, 0.1, 0.015, IRON, x, 0, 2.45)),
+      ...[-1, 1].map((sx) => part(new THREE.BoxGeometry(m(0.3), m(0.025), m(0.025)).rotateZ(sx * 0.7).translate(m(sx * 0.12), m(2.44), 0), IRON))],
+    lanternStone: [box(0.46, 0.14, 0.46, stone), box(0.32, 0.9, 0.32, stoneHi, 0, 0, 0.14), box(0.42, 0.12, 0.42, stone, 0, 0, 1.04),
+      box(0.3, 0.04, 0.3, '#3a3e3a', 0, 0, 1.16)],
+  };
+  const out = {};
+  for (const style of LANTERN_STYLES) {
+    const heads = LANTERN_HEADS[style];
+    out[style] = merge(...fixtures[style], ...heads.flatMap(([x, y, z]) => lanternHead(x, y, z)));
+    out[`${style}Off`] = merge(...heads.map(([x, y, z]) => part(lanternGlass(x, y, z), GLASS_OFF)));
+    out[`${style}On`] = merge(...heads.map(([x, y, z]) => lanternGlass(x, y, z)));
+    out[`${style}Halo`] = merge(...heads.map(([x, y, z]) => lanternHalo(x, y, z)));
+  }
+  // Gaslight: a brass backplate on the wall (local -z), a curved arm, the burner cup and an etched tulip shade
+  // (the glowing part), ~1.75 m up. Modelled with its back at z = 0.
+  const brass = '#8a6a2a', brassHi = '#b08a3a';
+  const SHADE_Y = 1.78, SHADE_Z = 0.2;
+  out.gasSconce = merge(
+    box(0.1, 0.24, 0.025, brass, 0, 0.012, 1.55), ball(0.03, brassHi, 0, 0.03, 1.67),
+    part(new THREE.BoxGeometry(m(0.025), m(0.025), m(0.2)).rotateX(-0.35).translate(0, m(1.62), m(0.1)), brass),
+    box(0.025, 0.08, 0.025, brass, 0, SHADE_Z, 1.62), cyl(0.045, 0.04, brassHi, 0, SHADE_Z, 1.69),
+  );
+  out.gasShade = merge(part(new THREE.CylinderGeometry(m(0.09), m(0.045), m(0.15), 10).translate(0, m(1.73 + 0.075), m(SHADE_Z)), '#ffffff'));
+  out.gasHalo = merge(part(new THREE.SphereGeometry(m(0.32), 10, 8).translate(0, m(SHADE_Y), m(SHADE_Z)), '#ffffff'));
+  // A standing gas lamp: a turned iron pedestal and column, the same tulip shade on top.
+  out.gasStandard = merge(cyl(0.17, 0.05, IRON), part(new THREE.CylinderGeometry(m(0.04), m(0.12), m(0.3), 10).translate(0, m(0.2), 0), IRON),
+    cyl(0.022, 1.25, brass, 0, 0, 0.35), cyl(0.045, 0.06, brassHi, 0, 0, 0.9), cyl(0.045, 0.05, brassHi, 0, 0, 1.6));
+  out.gasStandardShade = merge(part(new THREE.CylinderGeometry(m(0.1), m(0.05), m(0.16), 10).translate(0, m(1.65 + 0.08), 0), '#ffffff'));
+  out.gasStandardHalo = merge(part(new THREE.SphereGeometry(m(0.32), 10, 8).translate(0, m(1.73), 0), '#ffffff'));
+  return out;
 }
 
 // --- Clutter: small things left where they fell -----------------------------------
@@ -837,6 +908,56 @@ const GRAVE_CLUTTER = ['stoneTipped', 'bouquet', 'urnTipped', 'graveLantern', 's
 // Untyped indoor floor (hardwood, carpet) left walkable: the aftermath of whatever happened.
 const HOUSE_CLUTTER = ['chairTipped', 'bookPile', 'lampToppled', 'boxes', 'doll', 'tvBroken', 'armchairTipped', 'tableTipped', 'cabinetFallen', 'suitcase', 'chairTipped'];
 const atWall = (ctx, list) => turn(list, ctx.back);
+
+// A path junction's lantern(s), by the shape of the junction (`mask`: N=1, E=2, S=4, W=8 sides joined to path)
+// and a per-cell hash: at a T, beside the path on its closed side; at a crossing, on a corner (a hook leaning
+// in over the crossing, a twin-armed post, or a pair of posts on opposite corners). Cemetery paths get stone
+// lanterns. Lit: its glass burns and a halo shows. Everything stays clear of the middle and the quarter points
+// where people stand.
+const SIDE_DIR = { 1: [0, -1], 2: [1, 0], 4: [0, 1], 8: [-1, 0] };
+const toward = (vx, vz) => Math.atan2(-vz, vx);   // the turn that points a style's +x arm along (vx, vz)
+export function lanternLayout(mask, hash, cemetery) {
+  const open = [1, 2, 4, 8].filter((b) => mask & b);
+  const spots = [];   // [style, x, z, rot]
+  if (open.length === 3) {
+    const closed = [1, 2, 4, 8].find((b) => !(mask & b));
+    const [ex, ez] = SIDE_DIR[closed];
+    const slide = (hash & 1 ? 1 : -1) * 0.2;
+    const x = ex * 0.42 + (ez ? slide : 0), z = ez * 0.42 + (ex ? slide : 0);
+    const style = cemetery ? 'lanternStone' : ['lanternPost', 'lanternHook', 'lanternPost'][hash % 3];
+    spots.push([style, x, z, toward(-ex, -ez)]);          // a hook reaches out over the path
+  } else {
+    const corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
+    const [cx, cz] = corners[hash % 4];
+    const at = 0.41;
+    const config = cemetery ? 2 : (hash >> 2) % 3;
+    if (config === 0) spots.push(['lanternHook', cx * at, cz * at, toward(-cx, -cz)]);
+    else if (config === 1) spots.push(['lanternTwin', cx * at, cz * at, toward(-cz, cx)]);   // crossbar across the corner
+    else {
+      const style = cemetery ? 'lanternStone' : 'lanternPost';
+      spots.push([style, cx * at, cz * at, 0], [style, -cx * at, -cz * at, 0]);
+    }
+  }
+  return spots;
+}
+function lanternItems(spots, lit) {
+  const out = [];
+  for (const [style, x, z, rot] of spots) {
+    out.push([style, x, z, rot], [`${style}${lit ? 'On' : 'Off'}`, x, z, rot]);
+    if (lit) out.push([`${style}Halo`, x, z, rot]);
+  }
+  return out;
+}
+// A lit Creepy Mansion cell's gaslights: a pair of sconces on its wall (the side `wt` turns local -z onto), or,
+// with no wall of its own, a standing gas lamp in a corner.
+const SCONCE_Z = -0.5 + 0.025 + 0.004;   // just off the wall's inner face (WALL_T / 2)
+function gaslightItems(wt, rnd) {
+  if (wt !== null) {
+    return turn([-0.28, 0.28].flatMap((x) => [['gasSconce', x, SCONCE_Z, 0], ['gasShade', x, SCONCE_Z, 0], ['gasHalo', x, SCONCE_Z, 0]]), wt);
+  }
+  const [sx, sz] = CORNERS[Math.floor(rnd() * 4)];
+  return [['gasStandard', sx * 0.4, sz * 0.4, 0], ['gasStandardShade', sx * 0.4, sz * 0.4, 0], ['gasStandardHalo', sx * 0.4, sz * 0.4, 0]];
+}
 const BUILDING_VARIANTS = {
   hotel: {
     walkable: (ctx) => (ctx.unit ? litter(ctx, [[['dresser', 0, W + 0.02, 0]], [['nightstand', 0.1, W + 0.02, 0]]], ['suitcase', 'lampToppled', 'tableTipped', 'chairTipped', 'doll', 'armchairTipped'])
@@ -1062,6 +1183,14 @@ export function createProps(group, { firGeo, firMat }) {
     }),
     startFrame: new THREE.MeshBasicMaterial({ color: '#ffd23a', transparent: true, opacity: 0.95 }),
   };
+  // Lamps the Lit lamp brush switches on: burning glass, and a soft halo round it (both flicker at midnight).
+  const flame = new THREE.MeshBasicMaterial({ color: '#ffd9a0' });
+  const gasFlame = new THREE.MeshBasicMaterial({ color: '#ffc982' });
+  const halo = new THREE.MeshBasicMaterial({ color: '#ffc370', transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending });
+  const gasHalo = new THREE.MeshBasicMaterial({ color: '#f0a050', transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending });
+  for (const mat of [flame, gasFlame, halo, gasHalo]) { flickerize(mat); terrainify(mat, { instance: true }); }
+  for (const style of LANTERN_STYLES) { glow[`${style}On`] = flame; glow[`${style}Halo`] = halo; }
+  Object.assign(glow, { gasShade: gasFlame, gasStandardShade: gasFlame, gasHalo, gasStandardHalo: gasHalo });
   // Headlight beams are lifted as a whole by the van's cell (not point by
   // point), so they stay level with the road and bridge deck instead of
   // dipping into a lowered river ahead.
@@ -1145,6 +1274,8 @@ export function createProps(group, { firGeo, firMat }) {
           const v = type === 'hospital' ? VARIANTS.hospital : BUILDING_VARIANTS[type];
           const make = v[c.walkable ? 'walkable' : 'blocked'];
           list = make ? make({ rnd, along, across: along + Math.PI / 2, back: wt ?? along, walled: wt !== null, unit }) : [];
+          // Its lamps, when lit (the Creepy Mansion's gaslights).
+          if (BUILDING_TYPES[type]?.gaslights && ctx.lampsOn?.[i]) list = [...list, ...gaslightItems(wt, rnd)];
         } else if (c.area === 'indoor' && c.walkable && (c.sub === 'hardwood' || c.sub === 'carpet' || c.sub === 'condemned')) {
           // Plain indoor floor, walkable: things left where they fell.
           let seed = (i * 2654435761) % 2147483647 || 1;
@@ -1165,6 +1296,11 @@ export function createProps(group, { firGeo, firMat }) {
           const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
           const axis = runAxis(grid, x, y, c);
           list = variant({ rnd, along: axis === 'x' ? 0 : Math.PI / 2, across: axis === 'x' ? Math.PI / 2 : 0 });
+        }
+        // A path junction's lantern(s): always standing, burning when its lamp is on.
+        if ((c.sub === 'path' || c.sub === 'cemeteryPath') && grid.pathLanterns?.().has(i)) {
+          const hash = (x * 31 + y * 17) >>> 0;
+          list = [...(list ?? []), ...lanternItems(lanternLayout(pathMask(grid, x, y), hash, c.sub === 'cemeteryPath'), !!ctx.lampsOn?.[i])];
         }
         if (!list.length) return;
         // Outdoors, next to a building, a wall or the clocktower, props stay

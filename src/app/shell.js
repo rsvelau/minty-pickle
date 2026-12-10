@@ -1,7 +1,7 @@
 // The app shell: panel minimise, tap-off-to-close, keyboard shortcuts,
 // undo buttons, the cell info box, board counts and autosave.
 
-import { cellLabel, AREAS, areaLabel, FACING_NAMES, hasFixedFootprint, blocksLight, MARKERS, lightKind } from '../core/state.js';
+import { cellLabel, AREAS, areaLabel, FACING_NAMES, hasFixedFootprint, blocksLight, MARKERS, lightKind, LAMP_KINDS } from '../core/state.js';
 import { BRUSH_KEYS, grid, hoverIndex, storage, ui } from './config.js';
 import { applyControlBindings } from './controls.js';
 import { closeDialog, dlg } from './files.js';
@@ -190,7 +190,7 @@ export function markerLabel(c, i) {
 
 export function lightLabel(c, i) {
   const pct = `${Math.round(lightLevels[i] * 100)}%`;
-  if (lampsOn[i]) return `Lit lamp · ${pct}`;
+  if (lampsOn[i]) return `Lit lamp (${LAMP_KINDS[grid.lampOn(i)]?.label ?? 'lamp'}) · ${pct}`;
   if (c.lit) return `Light source r ${c.radius} (${lightKind(c.radius)}) · ${pct}`;
   return lightLevels[i] > 0 ? `Light ${pct}` : 'Dark';
 }

@@ -1,7 +1,7 @@
 // Grid data model: cell attributes, strokes with undo/redo, and (de)serialization.
 
 import { SITES } from './sites.js';
-import { BUILDING_TYPES, FLOOR_TYPES } from './buildings.js';
+import { BUILDING_TYPES, FLOOR_TYPES, typeAt } from './buildings.js';
 export const COLS = 20;
 export const ROWS = 26;
 export const FORMAT_VERSION = 3;
@@ -166,10 +166,12 @@ export const defaultWalkable = (area, sub) =>
   (AREAS[area]?.walkable ?? true) && (AREAS[area]?.subs[sub]?.walkable ?? true);
 
 // bridge: a walkable deck over a water cell (only valid when area is water).
-// lamp:   the cell's street lamp is switched on ("Lit lamp"). Only street
-//         cells with a lamp post (junctions, and posts spaced along the
-//         streets: streetLampCells) can have one; it lights the cell fully
-//         and spills dimmer light onto its neighbours.
+// lamp:   the cell's lamp is switched on ("Lit lamp"). Only cells with a lamp
+//         fixture can have one (lampKind): street lamp posts (junctions, and
+//         posts spaced along the streets: streetLampCells), path lanterns
+//         (path junctions: pathLanternCells) and a Creepy Mansion's gaslights
+//         (any of its cells). Each kind lights its cell and spills light onto
+//         its neighbours by its own profile (LAMP_KINDS).
 // lit:    the cell holds a light source of the given `radius` (in cells).
 // marker: an optional gameplay marker on a walkable cell (see MARKERS). It
 //         sits on top of the cell and never changes the cell itself.
@@ -210,8 +212,27 @@ export function lightKind(r) {
   if (r < 4) return 'Floodlight';
   return 'Stadium / searchlight';
 }
-// A switched-on street lamp is a source like any other.
-export const LAMP_SOURCE = { radius: 1.5, brightness: 1 };
+// A switched-on lamp is a source like any other. Brightness at distance d (cell centres):
+//   centre * (1 - d / (radius + 1)) ^ curve, nothing past `radius`.
+//   street    100% on its cell, 60% beside it (Lit), 42% diagonally.
+//   lantern   an antique path lantern (designer, 2026-12-10): a little dimmer than a street lamp; 90% on its
+//             cell, 54% beside it (just Lit), 39% diagonally.
+//   gaslight  a Creepy Mansion's wall gaslights (designer, 2026-12-10: "just enough to give that cell Lit status,
+//             and some light to nearby cells, but not enough to give nearby cells Lit status"): 60% on its cell,
+//             22% beside it, 11% diagonally. Light adds up, so it takes three lit gaslights around one dark cell
+//             to light it (two give 39%).
+export const LAMP_KINDS = {
+  street: { label: 'Street lamp', radius: 1.5, centre: 1, curve: 1 },
+  lantern: { label: 'Path lantern', radius: 1.5, centre: 0.9, curve: 1 },
+  gaslight: { label: 'Gaslight', radius: 1.5, centre: 0.6, curve: 2 },
+};
+export const LAMP_SOURCE = LAMP_KINDS.street;   // (older name)
+export const lampLight = (kind, d) => {
+  const k = LAMP_KINDS[kind];
+  return !k || d > k.radius + 1e-6 ? 0 : k.centre * (1 - d / (k.radius + 1)) ** k.curve;
+};
+// Codes for a lamp kind in a byte array (the renderer's lampsOn): 0 none.
+export const LAMP_CODES = { street: 1, lantern: 2, gaslight: 3 };
 
 // Street layout: which sides continue the road (street or bridge
 // neighbours), as a N=1, E=2, S=4, W=8 bitmask. Off the board, a side counts
@@ -300,6 +321,36 @@ export function streetLampCells(grid) {
       const at = run[Math.round((j * (n + 1)) / (k + 1)) - 1];
       if (at !== undefined && !near(at)) out.add(at);
     }
+  });
+  return out;
+}
+
+// Path lanterns: one at every path junction (a path or cemetery path cell
+// joined to three or four others), never within one cell of another (a wide
+// patch of path gets every other one).
+const PATHS = new Set(['path', 'cemeteryPath']);
+export function isPathJunction(grid, x, y) {
+  if (!grid.inBounds(x, y) || !PATHS.has(grid.cells[grid.index(x, y)].sub)) return false;
+  return pathMask(grid, x, y) !== null && openSides(pathMask(grid, x, y)) >= 3;
+}
+// Which sides of a path cell carry on along a path (N=1, E=2, S=4, W=8).
+export function pathMask(grid, x, y) {
+  let mask = 0;
+  for (const [bit, dx, dy] of [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]]) {
+    if (grid.inBounds(x + dx, y + dy) && PATHS.has(grid.cells[grid.index(x + dx, y + dy)].sub)) mask |= bit;
+  }
+  return mask;
+}
+export function pathLanternCells(grid) {
+  const out = new Set();
+  const taken = [];
+  grid.cells.forEach((c, i) => {
+    if (!PATHS.has(c.sub)) return;
+    const { x, y } = grid.coords(i);
+    if (!isPathJunction(grid, x, y)) return;
+    if (taken.some((q) => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) <= 1)) return;
+    taken.push({ x, y });
+    out.add(i);
   });
   return out;
 }
@@ -661,14 +712,22 @@ export class GridState {
   // is no longer an intersection does nothing.)
   // Everything worked out from the cells and edges (lamp posts, buildings,
   // rooms, building types): dropped whenever anything changes.
-  forgetDerived() { this._lamps = this._bids = this._rooms = this._btypes = this._units = null; }
+  forgetDerived() { this._lamps = this._lanterns = this._bids = this._rooms = this._btypes = this._units = null; }
   // Every cell with a street lamp post (cached until the board changes).
   streetLamps() { return (this._lamps ??= streetLampCells(this)); }
-  lampOn(i) {
-    if (!this.cells[i].lamp) return false;
-    const { x, y } = this.coords(i);
-    return hasStreetLamp(this, x, y);
+  // Every path junction with a lantern (cached until the board changes).
+  pathLanterns() { return (this._lanterns ??= pathLanternCells(this)); }
+  // The lamp fixture a cell has, if any: 'street', 'lantern', 'gaslight' or null.
+  lampKind(i) {
+    const c = this.cells[i];
+    if (!c) return null;
+    if (c.sub === 'street') return this.streetLamps().has(i) ? 'street' : null;
+    if (PATHS.has(c.sub)) return this.pathLanterns().has(i) ? 'lantern' : null;
+    if (c.area === 'indoor' && BUILDING_TYPES[typeAt(this, i)]?.gaslights) return 'gaslight';
+    return null;
   }
+  // The kind of lamp switched on in this cell (null: none, or off).
+  lampOn(i) { return this.cells[i].lamp ? this.lampKind(i) : null; }
 
   // Light level per cell, 0..1, from every light source (lit cells and
   // switched-on street lamps). Overlapping lights add up like real light
@@ -690,9 +749,11 @@ export class GridState {
       const lamp = this.lampOn(i);
       if ((!c.lit && !lamp) || powerOut) return;
       from = i;
-      const r = lamp ? Math.max(LAMP_SOURCE.radius, c.lit ? c.radius : 0) : c.radius;
+      // A lamp outshines the cell's own light setting, or none: the Lit lamp brush leaves lit on (radius 0, a
+      // 45% glow on its own cell only), which a gaslight (60%) or a lantern still beats.
+      const r = lamp ? Math.max(LAMP_KINDS[lamp].radius, c.lit ? c.radius : 0) : c.radius;
       const bright = (d) => (lamp
-        ? Math.max(LAMP_SOURCE.brightness * (d > LAMP_SOURCE.radius ? 0 : 1 - d / (LAMP_SOURCE.radius + 1)), c.lit ? lightAt(c.radius, d) : 0)
+        ? Math.max(lampLight(lamp, d), c.lit ? lightAt(c.radius, d) : 0)
         : lightAt(r, d));
       const { x: sx, y: sy } = this.coords(i);
       const reach = Math.floor(r);
@@ -1145,7 +1206,7 @@ export class GridState {
           area: c.area, sub: c.sub, walkable: c.walkable, bridge: c.bridge,
           lit: c.lit, // light source here
           ...(c.lit ? { radius: c.radius } : {}),
-          lamp: this.lampOn(i),
+          lamp: !!this.lampOn(i),
           marker: c.marker,
           ...(c.marker === 'objective' && c.site ? { site: c.site } : {}),
           ...(c.use && c.area === 'indoor' ? { use: c.use } : {}),

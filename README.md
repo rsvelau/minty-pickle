@@ -903,8 +903,19 @@ add up. **Light travels in straight lines: walls and closed (locked or one-way) 
 windows and open (unlocked) doors let it through**,
 so a lit shop spills light onto the street through its storefront but not through its side walls.
 
-**Lit lamp** (`L`) switches on a street lamp: at a junction, or one of the posts along a street (it does nothing elsewhere).
-A street lamp is a light source of radius 1.5 at full brightness.
+**Lit lamp** (`L`) switches on a lamp, where a cell has one (it does nothing elsewhere). Each kind has its own
+light (`LAMP_KINDS` in `src/core/state.js`; Lit means 50%+):
+- **Street lamp**: at a junction, or one of the posts along a street. 100% on its cell, 60% beside it (Lit), 42%
+  diagonally.
+- **Path lantern**: at every path junction (a path or cemetery path cell joined to 3 or 4 others; never two side
+  by side). Antique carriage lanterns in four styles, by the junction: at a T, a post lantern or a shepherd's
+  hook beside the path on its closed side; at a crossing, a hook leaning in from a corner, a twin-armed post, or
+  a pair of posts on opposite corners; on cemetery paths, stone lantern pillars. The lanterns always stand; Lit
+  lamp sets them burning. 90% on its cell, 54% beside it (just Lit), 39% diagonally.
+- **Gaslight**: any cell of a **Creepy Mansion**, walkable or blocked: a pair of brass wall sconces with tulip
+  shades on the cell's wall (a standing gas lamp where it has none), shown only while lit. Just enough to make
+  its own cell Lit (60%); its neighbours glow (22% beside, 11% diagonally) but stay dark for the rules, even
+  between two gaslights (39%; it takes three around one cell). Walls keep the light in the room.
 
 Light levels are data: hovering a cell shows its light (`Light 50 %`, `Light source r 3 (Floodlight)`), the
 **Light** view shows the levels as a gradient, storefront glass glows when light reaches either side, and

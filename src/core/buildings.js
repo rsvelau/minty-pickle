@@ -21,6 +21,8 @@
 //   floor     a special floor look over what was painted (a SUB_LOOK key:
 //             church boards, linoleum); otherwise hardwood or carpet as painted
 //   awning    a striped awning over the front door (shops)
+//   gaslights every cell can take a lit lamp ("Lit lamp"): antique gaslights on its walls (the Creepy Mansion;
+//             src/core/state.js LAMP_KINDS.gaslight)
 //   rooms     small rooms behind one door are private units (Hotel rooms,
 //             Apartments); the rest are common areas (lobby, halls)
 import { edgeKey } from './state.js';
@@ -41,7 +43,7 @@ export const BUILDING_TYPES = {
   hospital: { label: 'Hospital', site: 'hospital', sign: { text: '✚ HOSPITAL', fg: '#ffffff', bg: '#a3201c', glow: true }, exterior: 'Worn plaster', interior: 'Grey-green plaster', floor: 'hospital' },
   // Creepy Mansion (designer, 2026-12-10): a haunted, abandoned Victorian mansion. Its Objective markers count
   // as the Hospital's for monster objectives (the Adze's victim lies in one of its old four-poster beds).
-  mansion: { label: 'Creepy Mansion', site: 'hospital', sign: { text: 'ASHGROVE MANOR', fg: '#c9c2a8', bg: '#1c1418' }, exterior: 'Peeling charcoal clapboard', interior: 'Faded oxblood damask' },
+  mansion: { label: 'Creepy Mansion', site: 'hospital', sign: { text: 'ASHGROVE MANOR', fg: '#c9c2a8', bg: '#1c1418' }, exterior: 'Peeling charcoal clapboard', interior: 'Faded oxblood damask', gaslights: true },
   pharmacy: { label: 'Pharmacy', site: 'pharmacy', sign: { text: '✚ PHARMACY', fg: '#e8fff0', bg: '#1e6a3a', glow: true }, exterior: 'Worn plaster', interior: 'Mint beadboard', floor: 'hospital' },
 };
 export const BUILDING_ORDER = ['church', 'hotel', 'apartments', 'boutique', 'market', 'bar', 'library', 'curio', 'florist', 'cafe', 'outdoor', 'funeral', 'hospital', 'pharmacy', 'mansion'];

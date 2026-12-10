@@ -3,7 +3,7 @@
 
 import { installTerrain } from '../render/terrain.js';
 import { m } from '../core/scale.js';
-import { LANDMARK_SUBS, defaultCell, GridState, COLS, ROWS, defaultWalkable, hasStreetLamp, AREAS, FACINGS } from '../core/state.js';
+import { LANDMARK_SUBS, defaultCell, GridState, COLS, ROWS, defaultWalkable, AREAS, FACINGS } from '../core/state.js';
 import { createStorage } from '../core/storage.js';
 import { readMap } from '../core/mapFormat.js';
 
@@ -68,6 +68,7 @@ export function init() {
     blockedShade: 0.88,
     glowOutdoor: '#c6e0c0',
     glowLamp: '#ffd38a',       // warm incandescent glow of an antique street lamp
+    glowGas: '#e8a65a',        // a gaslight's low amber glow (Creepy Mansion)
     lightLamp: '#fff0c4',      // Light view: the lamp cell itself
     spillWarm: '#b89a62',      // surfaces near a lit lamp
     glowIndoor: '#ffbe73',
@@ -85,11 +86,9 @@ export function init() {
     unlit: { lit: false, radius: 0, lamp: false },
     // Light source with the radius set in the panel.
     lit: () => ({ lit: true, radius: ui.lightRadius }),
-    // Switch on the street lamp: only where one stands (T-junctions, crossings).
-    lamp: (c, i, g) => {
-      const { x, y } = g.coords(i);
-      return hasStreetLamp(g, x, y) ? { lamp: true, lit: true } : null;
-    },
+    // Switch on the cell's lamp: only where one stands (street lamp posts, path lanterns at path junctions,
+    // any cell of a Creepy Mansion: its gaslights).
+    lamp: (c, i, g) => (g.lampKind(i) ? { lamp: true, lit: true } : null),
     walkable: { walkable: true },
     blocked: { walkable: false },
     reset: defaultCell(),

@@ -386,6 +386,7 @@ export function refreshPropsAndWalls() {
   props.update(grid, {
     visible: ui.view === 'all',
     cellToWorld,
+    lampsOn,   // lit lamps: path lanterns burn, a mansion's gaslights show
     // Props stand on whatever the cell's surface is: deck, water or floor.
     baseY: (i) => {
       const c = grid.cells[i];

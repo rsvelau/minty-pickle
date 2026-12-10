@@ -1,6 +1,7 @@
 // How each cell looks: surface colour, light, height; per-cell refresh.
 
 import { BUILDING_TYPES, typeAt } from '../core/buildings.js';
+import { LAMP_CODES } from '../core/state.js';
 import * as THREE from 'three';
 import { setLightSeeds } from './dread.js';
 import { BASE, BED_H, DECK_TOP, FLOOR_H, PALETTE, SUB_LOOK, TILE, WATER_Y, grid, ui } from '../app/config.js';
@@ -54,7 +55,8 @@ export function recomputeLight() {
   const src = new Int32Array(grid.cells.length);
   lightLevels = grid.lightLevels(src, { powerOut });
   setLightSeeds(grid.cols, grid.rows, src); // which light each cell flickers with
-  lampsOn = Uint8Array.from(grid.cells, (_, i) => (!powerOut && grid.lampOn(i) ? 1 : 0));
+  // Which lamp is on in each cell: 0 none, else its LAMP_CODES (1 street lamp, 2 path lantern, 3 gaslight).
+  lampsOn = Uint8Array.from(grid.cells, (_, i) => (powerOut ? 0 : LAMP_CODES[grid.lampOn(i)] ?? 0));
 }
 
 export const mixHex = (a, b, t) => tmpColor2.set(a).lerp(new THREE.Color(b), t).getHex();
@@ -78,8 +80,9 @@ export function cellLook(cell, level = 0, lamp = false) {
     case 'light':
       // Gradient: dark -> lit by light level; lamp cells brightest.
       return {
-        color: lamp ? PALETTE.lightLamp : mixHex(PALETTE.lightOff, PALETTE.lightOn, level),
-        glow: lamp ? 0.6 : 0.45 * level,
+        // (A gaslight is a dim lamp: its cell shows its real level.)
+        color: lamp && lamp !== LAMP_CODES.gaslight ? PALETTE.lightLamp : mixHex(PALETTE.lightOff, PALETTE.lightOn, level),
+        glow: lamp && lamp !== LAMP_CODES.gaslight ? 0.6 : 0.45 * level,
         height: isWater ? BED_H : FLOOR_H, pool: null,
       };
     case 'walk':
@@ -94,11 +97,19 @@ export function cellLook(cell, level = 0, lamp = false) {
         };
       }
       const set = SUB_LOOK[cell.sub] ?? PALETTE[cell.area];
-      if (lamp) {
-        // Bright pool spreading over the neighbouring cells.
+      if (lamp === LAMP_CODES.gaslight) {
+        // Gaslights: a soft amber pool inside the room, its colour only as bright as the light on it.
         return {
-          color: set.lit, glow: 0.3, height,
-          pool: PALETTE.glowLamp, poolScale: 1.15, poolY: FLOOR_H + 0.045,
+          color: mixHex(set.unlit, set.lit, level), glow: 0.18, height,
+          pool: PALETTE.glowGas, poolScale: 0.85, poolY: FLOOR_H + 0.045,
+          shade: blocked ? PALETTE.blockedShade : 1,
+        };
+      }
+      if (lamp) {
+        // Bright pool spreading over the neighbouring cells (a path lantern's a little smaller).
+        return {
+          color: set.lit, glow: lamp === LAMP_CODES.lantern ? 0.25 : 0.3, height,
+          pool: PALETTE.glowLamp, poolScale: lamp === LAMP_CODES.lantern ? 1.0 : 1.15, poolY: FLOOR_H + 0.045,
           shade: blocked ? PALETTE.blockedShade : 1,
         };
       }
@@ -124,7 +135,7 @@ export function refreshCell(i) {
   // A typed building's special floor (church boards, linoleum) shows over the painted one.
   const floor = BUILDING_TYPES[typeAt(grid, i)]?.floor;
   const cell = floor ? { ...grid.cells[i], sub: floor } : grid.cells[i];
-  const look = cellLook(cell, lightLevels[i], !!lampsOn[i]);
+  const look = cellLook(cell, lightLevels[i], lampsOn[i]);
   tmpColor.set(look.color);
   tmpColor.offsetHSL(0, 0, jitter[i] * (ui.view === 'all' ? 0.18 : 0.06));
   if (look.shade) tmpColor.multiplyScalar(look.shade);
