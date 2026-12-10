@@ -9,6 +9,7 @@
 // own board is set aside first and put back when you return to the editor;
 // a game never overwrites it.
 import { showTitleView, leaveTitleView, playIntro } from './intro.js';
+import { setCamera } from '../render/scene.js';
 import { monsterAvailability, objectiveProblems } from '../game/objectives/scripts.js';
 import { MONSTER_CARDS, MONSTER_POOLS, SKULL, starLabel } from '../game/cards/monsters.js';
 import { RULES_VERSION, SEATS, clockMinutes, formatClock, migrateState } from '../game/rules.js';
@@ -161,6 +162,9 @@ export function enterEditor() {
   game = null;
   setMode('editor');
   setTool('cells');
+  // The title left the camera far out past the forest, where the night fog hides the board (only the markers
+  // showed). A board of a new size reframes itself; the same size didn't, so frame the whole board here.
+  setCamera(window.innerWidth < window.innerHeight ? 'top' : 'angled', true);
 }
 
 // --- screens (one overlay, re-rendered per screen) ----------------------------------
