@@ -490,10 +490,11 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
       for (const z of [-2.9, 2.9]) shrub(sgn * (L / 2 - 1 + rnd() * 2), z + (rnd() - 0.5) * 0.4, 0.5 + rnd() * 0.3, (z > 0 ? 1 : -1) * 0.3);   // pushed aside
     }
     // Where it slid along the road before it went over: two gouges in the asphalt, and glass.
-    // (Pale scrapes, where the side of the bus ground the asphalt: dark gouges didn't show on dark asphalt at night.)
+    // Pale scrapes (dark gouges didn't show on dark asphalt at night), on the undercarriage side (-z) only: it
+    // was coming from there, so it slid on across the road the way it was going, away from them (designer).
     for (const [x, len, wd] of [[-1.3, 3.0, 0.16], [-1.0, 2.4, 0.08], [1.1, 3.2, 0.18], [1.45, 2.2, 0.08]]) {
-      flat(wd, len, [x, 1.45 + len / 2 - 0.2], '#7a7c78', 0.045, 0.05);
-      flat(wd * 2.2, len * 0.9, [x + 0.02, 1.45 + len / 2 - 0.25], '#232527', 0.04, 0.05);     // the dark rut round it
+      flat(wd, len, [x, -(1.45 + len / 2 - 0.2)], '#7a7c78', 0.045, -0.05);
+      flat(wd * 2.2, len * 0.9, [x + 0.02, -(1.45 + len / 2 - 0.25)], '#232527', 0.04, -0.05);   // the dark rut round it
     }
     for (let k = 0; k < 26; k++) ground.box(0.12, 0.02, 0.09, [-3 + rnd() * 6, 0.02, -2.6 + rnd() * 5.6], rnd() < 0.5 ? '#9ab0b8' : '#c8d4d8', [0, rnd() * 6, 0]);
     g.add(ground.mesh(solidDraped));
