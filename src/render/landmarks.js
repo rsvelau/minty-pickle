@@ -458,10 +458,13 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     bus.box(0.25, Y + 0.1, 0.35, [-L / 2 - 0.12, 0, -1.25], black);                 // rear bumper
     bus.box(0.06, 1.5, 2.1, [-L / 2 - 0.03, 0.45, 0.1], '#c08a14');                 // emergency door
     bus.box(0.07, 0.5, 0.7, [-L / 2 - 0.04, 0.95, 0.6], glass);
-    // The undercarriage (toward -z): axles, and the wheels on both sides (the lower ones half buried).
+    // The undercarriage (toward -z): axles, and a wheel at each end of them. On its side the axles stand upright,
+    // so the wheels lie flat, one pair against the ground, the other up in the air with its hub showing.
+    const WZ = -H / 2 - 0.15;                     // wheel centres, just below the floor
     for (const x of [L / 2 - 1.3, -L / 2 + 3.3]) {
-      bus.cyl(0.08, 0.08, Y - 0.2, [x, 0.1, -H / 2 - 0.35], '#2a2a2a', [0, 0, 0], 6);
-      for (const y of [0.45, Y - 0.45]) bus.cyl(0.52, 0.52, 0.34, [x, y, -H / 2 - 0.34], '#121212', [Math.PI / 2, 0, 0], 12);
+      bus.cyl(0.08, 0.08, Y - 0.2, [x, 0.1, WZ], '#2a2a2a', [0, 0, 0], 6);
+      for (const y of [0.04, Y - 0.38]) bus.cyl(0.52, 0.52, 0.34, [x, y, WZ], '#121212', [0, 0, 0], 14);
+      bus.cyl(0.26, 0.26, 0.05, [x, Y - 0.04, WZ], '#8a8a84', [0, 0, 0], 10);    // the upper wheel's hub
     }
     bus.box(L - 3, 0.4, 0.2, [-0.6, 1.0, -H / 2 - 0.1], '#262626');                 // the frame rail
     g.add(bus.mesh(solidDraped));
