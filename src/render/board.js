@@ -12,7 +12,7 @@ import { createStreets, STREET_LIFT } from './street.js';
 import { createClocktowers } from './clocktower.js';
 import { createLandmarks } from './landmarks.js';
 import { createBuildingDress } from './buildingDress.js';
-import { BUILDING_TYPES, buildingTypes, frontDoor } from '../core/buildings.js';
+import { BUILDING_TYPES, buildingTypes, frontDoor, roomIds, roomTypes, typeAt } from '../core/buildings.js';
 import { anyDoor } from '../game/doors.js';
 import { flickerize } from './dread.js';
 import { colLabel, parseEdgeKey, isLandmark, FOLLOW_GROUND } from '../core/state.js';
@@ -414,8 +414,9 @@ export function refreshPropsAndWalls() {
     const f = t && [...BUILDING_STYLES, ...TYPE_EXTERIORS].find((b) => b.name === t.exterior);
     return f ? { ...st, colour: f.colour, tex: f.tex } : st;
   };
-  const inside = (s) => {
-    const t = BUILDING_TYPES[types.get(s)];
+  // Inside faces follow the room's type: a wing (a room typed on its own) wears its own interior.
+  const inside = (s, i) => {
+    const t = BUILDING_TYPES[typeAt(grid, i)];
     return (t && [...INTERIOR_STYLES, ...TYPE_INTERIORS].find((b) => b.name === t.interior)) || interiorStyle(s);
   };
   const wa = walls.geometry.attributes;
@@ -430,8 +431,8 @@ export function refreshPropsAndWalls() {
     const sa = seedOf(ca), sb = seedOf(cb);
     const own = sa >= 0 ? sa : sb >= 0 ? sb : 100000 + (o === 'v' ? 1 : 2) * 7919 + x * 131 + y;
     style = outside(own);
-    faceNeg = sa >= 0 ? inside(sa) : sb >= 0 ? outside(sb) : style;
-    facePos = sb >= 0 ? inside(sb) : sa >= 0 ? outside(sa) : style;
+    faceNeg = sa >= 0 ? inside(sa, grid.index(ca.x, ca.y)) : sb >= 0 ? outside(sb) : style;
+    facePos = sb >= 0 ? inside(sb, grid.index(cb.x, cb.y)) : sa >= 0 ? outside(sa) : style;
   };
   let EY = 0, DROP = 0; // current edge: floor level, and how far the ground falls below it
   const piece = (cx, cz, along, len, base, height, vertical) => {
@@ -772,16 +773,26 @@ export function refreshPropsAndWalls() {
 
   // Typed buildings: a sign (and a shop's awning) over the front door.
   const signs = [];
-  const byBuilding = new Map();
-  seeds.forEach((b, i) => { if (b >= 0 && types.has(b)) (byBuilding.get(b) ?? byBuilding.set(b, []).get(b)).push(i); });
-  for (const [b, cells] of byBuilding) {
+  // A building's sign goes over a door of its own (not a wing's) floor; a typed wing with its own door to outside
+  // gets its own sign there.
+  const byBuilding = new Map(), byWing = new Map();
+  const rooms = roomIds(grid), wings = roomTypes(grid);
+  seeds.forEach((b, i) => {
+    if (b < 0) return;
+    const w = wings.get(rooms[i]);
+    if (w !== undefined) { if (w) (byWing.get(rooms[i]) ?? byWing.set(rooms[i], []).get(rooms[i])).push(i); }
+    else if (types.has(b)) (byBuilding.get(b) ?? byBuilding.set(b, []).get(b)).push(i);
+  });
+  const sign = (type, cells) => {
     const door = frontDoor(grid, cells);
-    if (!door) continue;
+    if (!door) return;
     const { o, x, y } = parseEdgeKey(door.edge);
     const cx = o === 'v' ? x - grid.cols / 2 : x - grid.cols / 2 + 0.5;
     const cz = o === 'v' ? y - grid.rows / 2 + 0.5 : y - grid.rows / 2;
-    signs.push({ type: types.get(b), cx, cz, y: edgeBase(o, x, y).base + FLOOR_H, out: door.out, off: WALL_T / 2 + 0.006 });
-  }
+    signs.push({ type, cx, cz, y: edgeBase(o, x, y).base + FLOOR_H, out: door.out, off: WALL_T / 2 + 0.006 });
+  };
+  for (const [b, cells] of byBuilding) sign(types.get(b), cells);
+  for (const [r, cells] of byWing) sign(wings.get(r), cells);
   dress.update(signs, { visible: ui.view === 'all' && !ui.lowWalls });
 }
 

@@ -39,6 +39,7 @@ import { cellRange, RANGE } from './cards/injuries.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { gradeIn } from './stats.js';
 import { atDeathsDoor, defenseValue, applyDamage } from './combat.js';
+import { typeAt } from '../core/buildings.js';
 import { buildingCells, buildingDoors, nearestIndoor } from './eventPlay.js';
 import { hidingSpotAt } from './travel.js';
 import { survivorRun } from './toc.js';
@@ -186,7 +187,7 @@ const churchCache = new WeakMap();
 export function churchCells(board) {
   if (churchCache.has(board.grid)) return churchCache.get(board.grid);
   const g = board.grid;
-  let cells = g.cells.map((c, i) => (c.area === 'indoor' && (c.sub === 'church' || c.use === 'church') ? i : -1)).filter((i) => i >= 0);
+  let cells = g.cells.map((c, i) => (c.area === 'indoor' && (c.sub === 'church' || typeAt(g, i) === 'church') ? i : -1)).filter((i) => i >= 0);
   if (!cells.length) { const van = board.startCell(); cells = van >= 0 ? buildingCells(board, nearestIndoor(board, van)) : []; }
   const set = new Set(cells);
   churchCache.set(g, set);

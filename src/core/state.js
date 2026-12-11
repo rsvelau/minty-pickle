@@ -202,6 +202,7 @@ export const defaultCell = () => ({
   area: 'outdoor', sub: 'ground', lit: false, radius: 0, walkable: true, bridge: false, lamp: false, marker: null,
   site: null,   // Objective marker: the site it stands for (src/core/sites.js), null = from its building, or none
   use: null,    // indoor: the building type (src/core/buildings.js), null = generic
+  wing: false,  // indoor: `use` is this room's own type (a wing: Buildings tool, One room), not its building's
   facing: null, // start space / premade building: which way it faces (index into FACINGS); null = automatic
   flip: false,  // premade building: mirrored left to right
 });
@@ -466,6 +467,7 @@ export function normalizeCell(c = {}) {
     marker: MARKERS[c.marker] ? c.marker : null,
     site: c.marker === 'objective' && SITES[c.site] ? c.site : null,
     use,
+    wing: area === 'indoor' && !!c.wing,
     facing: (sub === 'start' || hasFixedFootprint(sub)) && Number.isInteger(c.facing) && c.facing >= 0 && c.facing < 4 ? c.facing : null,
     flip: hasFixedFootprint(sub) && !!c.flip,
   };
@@ -772,7 +774,7 @@ export class GridState {
   // is no longer an intersection does nothing.)
   // Everything worked out from the cells and edges (lamp posts, buildings,
   // rooms, building types): dropped whenever anything changes.
-  forgetDerived() { this._lamps = this._lanterns = this._wreckRoads = this._bids = this._rooms = this._btypes = this._units = null; }
+  forgetDerived() { this._lamps = this._lanterns = this._wreckRoads = this._bids = this._rooms = this._btypes = this._rtypes = this._units = null; }
   // Every cell with a street lamp post (cached until the board changes).
   streetLamps() { return (this._lamps ??= streetLampCells(this)); }
   // The road under each overturned school bus (cached until the board changes): cell -> street mask.
@@ -1272,6 +1274,7 @@ export class GridState {
           marker: c.marker,
           ...(c.marker === 'objective' && c.site ? { site: c.site } : {}),
           ...(c.use && c.area === 'indoor' ? { use: c.use } : {}),
+          ...(c.wing && c.area === 'indoor' ? { wing: true } : {}),
           ...(hasFixedFootprint(c.sub) && c.facing !== null ? { facing: c.facing, faces: FACING_NAMES[c.facing], flip: !!c.flip } : {}),
           ...(c.sub === 'start' ? (() => {
             const f = this.startFacing(i);

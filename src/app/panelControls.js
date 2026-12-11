@@ -5,7 +5,7 @@ import { MAX_RADIUS, MARKERS, centreBrightness, lightKind, MIN_SIZE, MAX_SIZE, d
 import { setTerrain, terrainId, TERRAIN_PRESETS } from '../render/terrain.js';
 import { drawMarkerIcon } from '../render/markers.js';
 import { SITES, FIXTURES } from '../core/sites.js';
-import { BUILDING_TYPES, BUILDING_ORDER, buildingIds, buildingTypes } from '../core/buildings.js';
+import { BUILDING_TYPES, BUILDING_ORDER, buildingIds, buildingTypes, roomTypes } from '../core/buildings.js';
 import { monsterAvailability } from '../game/objectives/scripts.js';
 import { METERS_PER_CELL } from '../core/scale.js';
 import { grid, ui } from './config.js';
@@ -59,15 +59,18 @@ export function init() {
   $('#siteBrush').value = ui.siteBrush;
   $('#siteBrush').addEventListener('change', (e) => { ui.siteBrush = e.target.value; renderSiteNote(); });
   // Buildings tool: one button per type, and Generic to clear.
-  $('#buildingTypes').innerHTML = [['', 'Generic'], ...BUILDING_ORDER.map((t) => [t, BUILDING_TYPES[t].label])]
-    .map(([t, label]) => `<button class="brush" data-btype="${t}">${label}</button>`).join('');
+  $('#buildingTypes').innerHTML = [['', 'Generic'], ...BUILDING_ORDER.map((t) => [t, BUILDING_TYPES[t].label]), ['=', 'Same as building']]
+    .map(([t, label]) => `<button class="brush" data-btype="${t}"${t === '=' ? ' data-room-only' : ''}>${label}</button>`).join('');
+  document.querySelectorAll('[data-bscope]').forEach((b) => b.addEventListener('click', () => { setTool('buildings'); setBuildingScope(b.dataset.bscope); }));
+  setBuildingScope(ui.buildingScope);
   document.querySelectorAll('[data-btype]').forEach((b) => b.addEventListener('click', () => {
     setTool('buildings');
     setBuildingBrush(b.dataset.btype);
     // On a phone the panel covers the board: get it out of the way so the next tap tags a building.
     if (window.innerWidth < 700) {
       minimizePanel();
-      toast(`Tap a building to make it ${b.dataset.btype ? `a ${BUILDING_TYPES[b.dataset.btype].label}` : 'generic'}.`);
+      const what = b.dataset.btype === '=' ? 'its building\'s type' : b.dataset.btype ? `a ${BUILDING_TYPES[b.dataset.btype].label}` : 'generic';
+      toast(ui.buildingScope === 'room' ? `Tap a room to make it ${what}.` : `Tap a building to make it ${what}.`);
     }
   }));
   setBuildingBrush(ui.buildingBrush);
@@ -128,17 +131,28 @@ export function setMarkerBrush(name) {
   $('#siteRow').hidden = name !== 'objective';
   renderSiteNote();
 }
+// Buildings tool: the whole building, or one room (a wing).
+export function setBuildingScope(s) {
+  ui.buildingScope = s === 'room' ? 'room' : 'building';
+  document.querySelectorAll('[data-bscope]').forEach((b) => b.classList.toggle('on', b.dataset.bscope === ui.buildingScope));
+  document.querySelectorAll('[data-room-only]').forEach((b) => { b.hidden = ui.buildingScope !== 'room'; });
+  if (ui.buildingScope !== 'room' && ui.buildingBrush === '=') setBuildingBrush('');
+  $('#buildingNote').hidden = ui.buildingScope === 'room';
+  $('#roomNote').hidden = ui.buildingScope !== 'room';
+}
 export function setBuildingBrush(t) {
   ui.buildingBrush = t;
   document.querySelectorAll('[data-btype]').forEach((b) => b.classList.toggle('on', b.dataset.btype === t));
 }
 // The buildings on this map and what they are.
 function renderBuildingList() {
-  const ids = buildingIds(grid), types = buildingTypes(grid);
+  const ids = buildingIds(grid), types = buildingTypes(grid), wings = roomTypes(grid);
   const all = new Set([...ids].filter((b) => b >= 0));
-  const named = [...types.values()].reduce((m, t) => ({ ...m, [t]: (m[t] ?? 0) + 1 }), {});
+  const count = (list) => Object.entries(list.reduce((m, t) => ({ ...m, [t]: (m[t] ?? 0) + 1 }), {}))
+    .map(([t, n]) => `${BUILDING_TYPES[t]?.label ?? 'Generic'}${n > 1 ? ` ×${n}` : ''}`).join(', ');
   $('#buildingList').innerHTML = all.size
-    ? `<b>${all.size} building${all.size === 1 ? '' : 's'}</b>, ${types.size} given a type${types.size ? `: ${Object.entries(named).map(([t, n]) => `${BUILDING_TYPES[t].label}${n > 1 ? ` ×${n}` : ''}`).join(', ')}` : ''}.`
+    ? `<b>${all.size} building${all.size === 1 ? '' : 's'}</b>, ${types.size} given a type${types.size ? `: ${count([...types.values()])}` : ''}.`
+      + (wings.size ? ` <b>${wings.size} room${wings.size === 1 ? '' : 's'}</b> typed on their own: ${count([...wings.values()])}.` : '')
     : 'No buildings yet: paint indoor floor and walls first.';
 }
 // What the chosen site always holds.

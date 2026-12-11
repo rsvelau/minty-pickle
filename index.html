@@ -112,8 +112,13 @@
 
           <!-- Buildings: what each building is (src/core/buildings.js). -->
           <div id="buildingTools" hidden>
+            <div class="building-scope">
+              <button class="brush" data-bscope="building" title="The whole building takes the type (its wings keep theirs)">Whole building</button>
+              <button class="brush" data-bscope="room" title="Just the room you tap: a wing of the building with its own type">One room</button>
+            </div>
             <div class="building-grid" id="buildingTypes"></div>
-            <p class="note">Tap a building to make it this type: the whole building takes it (floors joined by open floor or doors; walls and windows split buildings). Lay it out with plain floor, walls, windows and doors first: walkable cells stay clear to walk, blocked cells get the heavy furniture. A sign goes over its front door, and Objective markers inside become that site. In a Hotel or Apartments, small rooms behind one door are private rooms; the rest are halls and lobbies.</p>
+            <p class="note" id="roomNote" hidden>Tap or drag across rooms to type them on their own, as a wing of a bigger building: three rooms side by side as a Hospital wing, one big room as a Library. A room is floor joined by open floor; walls, windows and doors split rooms. A wing keeps its type when the whole building is painted, and gets its type's floor, furniture, inside walls and Objective site, and a sign over its own door to outside if it has one. <b>Same as building</b> puts a room back.</p>
+            <p class="note" id="buildingNote">Tap a building to make it this type: the whole building takes it (floors joined by open floor or doors; walls and windows split buildings). Lay it out with plain floor, walls, windows and doors first: walkable cells stay clear to walk, blocked cells get the heavy furniture. A sign goes over its front door, and Objective markers inside become that site. In a Hotel or Apartments, small rooms behind one door are private rooms; the rest are halls and lobbies.</p>
             <p class="note" id="buildingList"></p>
           </div>
 

@@ -787,6 +787,14 @@ row of shops sharing walls is several. One type per building, stored on its cell
 new floor painted into a typed building takes its type). **Generic** clears it. The panel counts the map's
 buildings and what they are; hovering an indoor cell names its type.
 
+**Wings** (One room): the tool's **Whole building / One room** switch. In One room mode a tap (or a drag across
+several) types just the room under it, as a wing of a bigger building: three rooms side by side as a Hospital
+wing, one big room as a Library, inside a Creepy Mansion. A room is floor joined by open floor; walls, windows
+and doors split rooms. A wing keeps its type when the whole building is painted again (Whole building skips it),
+new floor painted into it takes its type, and **Same as building** puts it back. **Generic** in One room makes a
+plain room inside a typed building. A wing gets its type's floor, furniture, inside walls and Objective site,
+and a sign over its own door to outside if it has one; the building's outside walls keep the building's finish.
+
 Types: **Church, Hotel, Apartments, Boutique, Market, Bar, Library, Curio Shop, Florist, Cafe, Outdoor
 Store, Funeral Parlor, Hospital, Pharmacy, Creepy Mansion** (`src/core/buildings.js`). Each one sets:
 

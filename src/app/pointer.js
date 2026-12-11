@@ -123,9 +123,12 @@ export function finishPainting(ev) {
   if (painting.skipped) toast('Markers only go on walkable cells; blocked cells were skipped.');
   // Buildings tool: always say what happened.
   if (ui.tool === 'buildings') {
-    const label = ui.buildingBrush ? BUILDING_TYPES[ui.buildingBrush].label : 'generic';
+    const label = BUILDING_TYPES[ui.buildingBrush]?.label;
     const n = painting.buildings?.size ?? 0;
-    if (n) toast(n === 1 ? `That building is now ${ui.buildingBrush ? `a ${label}` : 'generic'}.` : `${n} buildings are now ${ui.buildingBrush ? `${label}s` : 'generic'}.`);
+    if (n && ui.buildingScope === 'room') {
+      const what = ui.buildingBrush === '=' ? 'back to its building\'s type' : label ? `a ${label} wing` : 'a generic room';
+      toast(n === 1 ? `That room is now ${what}.` : `${n} rooms are now ${ui.buildingBrush === '=' ? 'back to their building\'s type' : label ? `a ${label} wing` : 'generic rooms'}.`);
+    } else if (n) toast(n === 1 ? `That building is now ${label ? `a ${label}` : 'generic'}.` : `${n} buildings are now ${label ? `${label}s` : 'generic'}.`);
     else if (painting.missed !== undefined) {
       const c = grid.cells[painting.missed];
       toast(isLandmark(c.sub)

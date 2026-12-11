@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GridState } from '../src/core/state.js';
-import { buildingIds, buildingCells, typeAt, unitRooms, roomIds, frontDoor, BUILDING_TYPES, BUILDING_ORDER } from '../src/core/buildings.js';
+import { buildingIds, buildingCells, typeAt, unitRooms, roomIds, roomCells, roomTypes, buildingTypes, frontDoor, BUILDING_TYPES, BUILDING_ORDER } from '../src/core/buildings.js';
 import { siteOf } from '../src/core/sites.js';
 import { gridFromMap } from '../src/core/mapFormat.js';
 import { mapSites } from '../src/game/objectives/scripts.js';
@@ -111,4 +111,53 @@ test('Creepy Mansion: its Objective markers count as the Hospital for monster ob
   g.apply(at, { marker: 'objective', site: 'church' });
   assert.equal(siteOf(g.cells[at], g, at), 'church');
   assert.equal(siteNameAt(g.cells[at], g, at), 'Church');
+});
+
+// Wings (designer, 2026-12-11): rooms typed on their own inside a bigger building.
+function wingTown() {
+  const g = town();
+  g.setEdge('v', 5, 4, 'door');                                     // A and B are one building now...
+  for (let y = 2; y < 6; y++) g.setEdge('v', 4, y, y === 3 ? 'door' : 'wall');   // ...and x = 4 is a room of its own
+  return g;
+}
+const wing = (g, i, use) => { for (const j of roomCells(g, i)) g.apply(j, use === '=' ? { use: null, wing: false } : { use, wing: true }); };
+
+test('wings: a room typed on its own keeps its type inside a building of another type', () => {
+  const g = wingTown();
+  tag(g, g.index(3, 3), 'mansion');
+  assert.equal(roomCells(g, g.index(4, 3)).length, 4, 'the x = 4 room');
+  wing(g, g.index(4, 3), 'library');
+  assert.equal(typeAt(g, g.index(4, 2)), 'library');
+  assert.equal(typeAt(g, g.index(3, 3)), 'mansion', 'the rest of the building');
+  assert.equal(typeAt(g, g.index(6, 3)), 'mansion');
+  assert.equal(buildingTypes(g).get(buildingIds(g)[g.index(3, 3)]), 'mansion', 'wings do not vote');
+  // Painting the whole building again leaves the wing alone (the editor skips wing cells; the vote ignores them).
+  for (const j of buildingCells(g, g.index(3, 3))) if (!g.cells[j].wing) g.apply(j, { use: 'hotel' });
+  assert.equal(typeAt(g, g.index(4, 4)), 'library');
+  assert.equal(typeAt(g, g.index(2, 4)), 'hotel');
+  // New floor painted into the wing takes the wing's type; Same as building puts it back.
+  g.apply(g.index(4, 5), { use: null, wing: false });
+  assert.equal(typeAt(g, g.index(4, 5)), 'library');
+  wing(g, g.index(4, 3), '=');
+  assert.equal(typeAt(g, g.index(4, 3)), 'hotel');
+  assert.equal(roomTypes(g).size, 0);
+});
+
+test('wings: a generic room in a typed building, and sites follow the wing', () => {
+  const g = wingTown();
+  tag(g, g.index(3, 3), 'hotel');
+  wing(g, g.index(4, 3), '');
+  assert.equal(typeAt(g, g.index(4, 3)), null, 'a generic room');
+  wing(g, g.index(4, 3), 'hospital');
+  g.apply(g.index(4, 4), { marker: 'objective' });
+  assert.equal(siteOf(g.cells[g.index(4, 4)], g, g.index(4, 4)), 'hospital');
+});
+
+test('wings survive saving and loading', () => {
+  const g = wingTown();
+  tag(g, g.index(3, 3), 'mansion');
+  wing(g, g.index(4, 3), 'library');
+  const { grid } = gridFromMap(g.toJSON());
+  assert.equal(typeAt(grid, grid.index(4, 3)), 'library');
+  assert.equal(typeAt(grid, grid.index(6, 3)), 'mansion');
 });

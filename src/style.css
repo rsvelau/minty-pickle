@@ -1246,6 +1246,7 @@ body.stress-on #info { display: none !important; }
 .tray-strike { border-color: #f3d27a; color: #f7e6b0; background: rgba(243, 210, 122, 0.12); }
 
 /* Buildings tool: one button per building type. */
+.building-scope { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 6px; }
 .building-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .building-grid .brush { font-size: 12px; padding: 6px 4px; }
 

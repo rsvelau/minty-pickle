@@ -136,7 +136,8 @@ export function init() {
     lightRadius: 1,      // radius for the Light source brush (cells)
     markerBrush: 'investigation', // marker the Markers tool places ('erase' removes)
     siteBrush: '',                // Objective markers: the site they stand for ('' = from the building)
-    buildingBrush: 'hotel',       // Buildings tool: the type a tapped building becomes ('' = generic)
+    buildingBrush: 'hotel',       // Buildings tool: the type a tapped building becomes ('' = generic; '=' in One room: back to its building's)
+    buildingScope: 'building',    // Buildings tool: 'building' (the whole building) | 'room' (one room: a wing)
     showMarkers: true,
     shape: 'brush',      // 'brush' | 'rect'
     view: 'all',         // 'all' | 'area' | 'light' | 'walk'

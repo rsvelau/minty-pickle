@@ -10,6 +10,16 @@
 // buildings). Its type is stored on its cells (`use`), so it survives
 // repainting; cells painted into a typed building take its type.
 //
+// Wings (designer, 2026-12-11: "paint three contiguous rooms to be a hospital
+// wing, a big room to be a library"): the Buildings tool's One room mode types
+// a single room (floor joined by open floor; walls, windows and doors split
+// rooms) on its own. Its cells carry `wing` and their own `use`; a wing keeps
+// its type whatever the rest of the building is (and is left alone when the
+// whole building is painted), and cells painted into it later take its type.
+// A wing has its type's floor, furniture, inside walls and Objective site, and
+// a sign over its own door to outside, if it has one; the building's outside
+// walls keep the building's finish.
+//
 //   label     the name in the editor
 //   site      the objective site it is (src/core/sites.js), if any: a type
 //             may stand in for another's site (the Creepy Mansion's markers are
@@ -96,13 +106,13 @@ export function buildingCells(grid, i) {
 }
 
 // Each building's type: the one most of its cells carry (so cells painted
-// into a typed building take its type). Map: building id -> type or null.
+// into a typed building take its type); wings don't vote. Map: building id -> type.
 export function buildingTypes(grid) {
   if (grid._btypes) return grid._btypes;
   const ids = buildingIds(grid);
   const votes = new Map();
   grid.cells.forEach((c, i) => {
-    if (ids[i] < 0 || !BUILDING_TYPES[c.use]) return;
+    if (ids[i] < 0 || c.wing || !BUILDING_TYPES[c.use]) return;
     const v = votes.get(ids[i]) ?? {};
     v[c.use] = (v[c.use] ?? 0) + 1;
     votes.set(ids[i], v);
@@ -111,10 +121,40 @@ export function buildingTypes(grid) {
   for (const [b, v] of votes) out.set(b, Object.entries(v).sort((a, z) => z[1] - a[1])[0][0]);
   return (grid._btypes = out);
 }
-// The type of the building cell i is in (null: generic, or outdoors).
+// Each wing's type: the one most of a room's wing cells carry ('' = a generic
+// room in a typed building). Map: room id -> type or ''; rooms that are no wing are absent.
+export function roomTypes(grid) {
+  if (grid._rtypes) return grid._rtypes;
+  const rooms = roomIds(grid);
+  const votes = new Map();
+  grid.cells.forEach((c, i) => {
+    if (rooms[i] < 0 || !c.wing) return;
+    const t = BUILDING_TYPES[c.use] ? c.use : '';
+    const v = votes.get(rooms[i]) ?? {};
+    v[t] = (v[t] ?? 0) + 1;
+    votes.set(rooms[i], v);
+  });
+  const out = new Map();
+  for (const [r, v] of votes) out.set(r, Object.entries(v).sort((a, z) => z[1] - a[1])[0][0]);
+  return (grid._rtypes = out);
+}
+// The cells of the room cell i is in.
+export function roomCells(grid, i) {
+  const ids = roomIds(grid);
+  if (ids[i] < 0) return [];
+  const out = [];
+  ids.forEach((r, k) => { if (r === ids[i]) out.push(k); });
+  return out;
+}
+// Is cell i in a wing (a room typed on its own)?
+export const inWing = (grid, i) => roomTypes(grid).has(roomIds(grid)[i]);
+// The type at cell i (null: generic, or outdoors): its wing's, else its building's.
 export function typeAt(grid, i) {
-  const b = buildingIds(grid)[i];
-  return b >= 0 ? buildingTypes(grid).get(b) ?? null : null;
+  const r = roomIds(grid)[i];
+  if (r < 0) return null;
+  const w = roomTypes(grid).get(r);
+  if (w !== undefined) return w || null;
+  return buildingTypes(grid).get(buildingIds(grid)[i]) ?? null;
 }
 
 // Rooms of a building with private units (Hotel, Apartments): a small room

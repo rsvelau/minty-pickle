@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { isFlat, rayTerrain } from '../render/terrain.js';
 import { footprintOf } from '../core/state.js';
-import { buildingCells } from '../core/buildings.js';
+import { buildingCells, roomCells, inWing } from '../core/buildings.js';
 import { BRUSHES, FLOOR_H, TILE, WATER_Y, grid, ui } from '../app/config.js';
 import { decks, tiles, water } from '../render/board.js';
 import { camera, renderer } from '../render/scene.js';
@@ -73,7 +73,12 @@ export const paintAllowed = () => !ui.orbitMode && !ui.spaceHeld;
 
 // What a stroke paints: a cell brush, or (Markers tool) just the marker.
 export function currentPatch() {
-  if (ui.tool === 'buildings') return { use: ui.buildingBrush || null };   // applied to a whole building (applyAt)
+  // Buildings tool (applyAt): a whole building takes the type; One room makes the room a wing of that type, or
+  // ('=') puts it back to its building's.
+  if (ui.tool === 'buildings') {
+    if (ui.buildingScope !== 'room') return { use: ui.buildingBrush || null };
+    return ui.buildingBrush === '=' ? { use: null, wing: false } : { use: ui.buildingBrush || null, wing: true };
+  }
   if (ui.tool !== 'markers') return BRUSHES[ui.brush];
   if (ui.markerBrush === 'erase') return (c) => (c.marker ? { marker: null, site: null } : null);
   return (c) => {
@@ -94,10 +99,13 @@ export function brushFootprint() {
   return Array.isArray(fp) && (fp[0] > 1 || fp[1] > 1) ? { sub, w: fp[0], h: fp[1] } : null;
 }
 export function applyAt(x, y, patch, opts) {
-  // Buildings tool: the whole building under the pointer takes the type.
+  // Buildings tool: the whole building under the pointer takes the type (its wings keep theirs), or in One room
+  // mode the room under it.
   if (ui.tool === 'buildings') {
     const at = grid.index(x, y);
-    const cells = buildingCells(grid, at);
+    const room = ui.buildingScope === 'room';
+    let cells = room ? roomCells(grid, at) : buildingCells(grid, at);
+    if (!room) cells = cells.filter((i) => !inWing(grid, i));
     // Remember what the stroke hit, to say so when it ends (pointer.js finishPainting).
     if (painting) {
       if (cells.length) (painting.buildings ??= new Set()).add(cells[0]);
