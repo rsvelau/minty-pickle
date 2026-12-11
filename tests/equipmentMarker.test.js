@@ -54,21 +54,26 @@ test('Elderwood Manor: every layout has an Equipment marker in each sealed hotel
   }
 });
 
-test('an expert bot with Bolt Cutters cuts its way into a sealed room for its Equipment', async () => {
-  const { makeBot } = await import('../src/game/bot.js');
-  const { publicState } = await import('../src/game/mystery.js');
-  const map = JSON.parse(readFileSync(new URL('../src/maps/elderwood-manor.json', import.meta.url), 'utf8'));
-  const { grid } = gridFromMap(map);
-  const sealed = layoutRegions(grid).sealedRooms.flat();
-  grid.cells.forEach((c, i) => { if (c.marker && c.marker !== 'objective' && !sealed.includes(i)) c.marker = null; });   // nothing else to go for
-  const board = createBoard(grid);
-  const { state } = newGame(board, { seed: 11, followStreets: true, config: { players: 1, monsterPick: 'werewolf' } });
-  state.players[0].inventory.equipment.push({ id: 'bolt-cutters', label: 'Bolt Cutters' });
-  state.seenMarkers = [...new Set([...(state.seenMarkers ?? []), ...sealed])];   // the team has seen them through the windows
-  const bot = makeBot(board, { expert: true });
-  for (let n = 0; n < 3000 && state.phase !== 'over' && !sealed.some((i) => state.used.includes(i)); n++) {
-    const r = applyAction(state, board, bot.act(publicState(state)) ?? { type: 'end', seat: state.cur });
-    if (!r.ok) applyAction(state, board, { type: 'end', seat: state.cur });
-  }
-  assert.ok(sealed.some((i) => state.used.includes(i)), `took a sealed cache by round ${state.round}`);
-});
+// Every door opener gets in (designer, 2026-12-11: "weren't there others?"): Cut the Lock, and every Breach.
+const OPENERS = ['bolt-cutters', 'crowbar', 'firemans-axe', 'dragons-breath-shotgun', 'splitting-maul', 'sledgehammer', 'thermite-charge'];
+for (const id of OPENERS) {
+  test(`an expert bot with the ${id} opens a sealed room for its Equipment`, async () => {
+    const { makeBot } = await import('../src/game/bot.js');
+    const { publicState } = await import('../src/game/mystery.js');
+    const { EQUIPMENT_BY_ID } = await import('../src/game/cards/equipment.js');
+    const map = JSON.parse(readFileSync(new URL('../src/maps/elderwood-manor.json', import.meta.url), 'utf8'));
+    const { grid } = gridFromMap(map);
+    const sealed = layoutRegions(grid).sealedRooms.flat();
+    grid.cells.forEach((c, i) => { if (c.marker && c.marker !== 'objective' && !sealed.includes(i)) c.marker = null; });   // nothing else to go for
+    const board = createBoard(grid);
+    const { state } = newGame(board, { seed: 11, followStreets: true, config: { players: 1, monsterPick: 'werewolf' } });
+    state.players[0].inventory.equipment.push({ id, label: EQUIPMENT_BY_ID[id].name });
+    state.seenMarkers = [...new Set([...(state.seenMarkers ?? []), ...sealed])];   // the team has seen them through the windows
+    const bot = makeBot(board, { expert: true });
+    for (let n = 0; n < 3000 && state.phase !== 'over' && !sealed.some((i) => state.used.includes(i)); n++) {
+      const r = applyAction(state, board, bot.act(publicState(state)) ?? { type: 'end', seat: state.cur });
+      if (!r.ok) applyAction(state, board, { type: 'end', seat: state.cur });
+    }
+    assert.ok(sealed.some((i) => state.used.includes(i)), `took a sealed cache by round ${state.round}`);
+  });
+}

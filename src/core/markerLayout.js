@@ -88,7 +88,7 @@ export function layoutRegions(grid) {
     }
     // A room no key on the map can ever open (a locked door whose building holds no key) is sealed: no marker
     // goes in it (Elderwood Manor, 2026-12-11: the hotel's two locked rooms have no key in the hotel).
-    // Equipment markers are dealt into them first (one each, designer 2026-12-11): Bolt Cutters or a Crowbar get in.
+    // Equipment markers are dealt into them first (one each, designer 2026-12-11): Bolt Cutters or any Breach item gets in.
     const withKeys = grid.moveField(x, y, { keys: true }).dist;
     const open = reachable.slice();
     for (let i = 0; i < n; i++) if (reachable[i] && withKeys[i] < 0 && grid.cells[i].area === 'indoor') reachable[i] = 0;

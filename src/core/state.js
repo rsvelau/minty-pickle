@@ -216,7 +216,7 @@ export const MARKERS = {
   key: { label: 'Key', note: 'Touching it unlocks every locked and one-way door in its building' },
   research: { label: 'Research', note: 'Single use: uncovers a piece of evidence without investigating' },
   // Equipment (designer, 2026-12-11): an Equipment Obol and an Equipment card. Random layouts deal one into each
-  // sealed room first (a locked room no key opens: Bolt Cutters or a Crowbar get you in).
+  // sealed room first (a locked room no key opens: Bolt Cutters or any Breach item gets you in).
   equipment: { label: 'Equipment', note: 'Single use: an Equipment Obol and an Equipment card. Dealt first into sealed rooms (locked, no key)' },
 };
 

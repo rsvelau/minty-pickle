@@ -1536,8 +1536,9 @@ pools: all, flesh and blood, spirits and shadows, old-world folklore). Its 13 ca
 - **Equipment markers** (green toolbox): touching one gives an **Equipment Obol** (for the Alchemy) and draws an
   **Equipment card** as if the Obol had been drawn (once per marker). A **sealed room** is a locked room no key on
   the map opens (its building holds no Key). Random layouts deal Equipment markers into the sealed rooms first, one
-  each; only **Bolt Cutters** (Cut the Lock) or a **Crowbar** (Breach) get in. Expert bots carrying either go for a
-  cache they've seen. Elderwood Manor's two hotel rooms (E7, F7) always hold one.
+  each. Keys don't open them; any door opener does: **Bolt Cutters** (Cut the Lock, no roll) or any item with
+  **Breach** (Crowbar, Fireman's Axe, Dragon's Breath Shotgun, Splitting Maul, Sledgehammer, Thermite Charge).
+  Expert bots carrying one go for a cache they've seen. Elderwood Manor's two hotel rooms (E7, F7) always hold one.
 - **Evidence Obol:** the investigator chooses one of the remaining face-down Evidence cards (3 Observations +
   1 Lair). It flips for everyone, and the cell they're standing on changes to show it (frost, claw marks,
   blood, howl rings...). A **Lair** transforms its cell for good: an opened grave, a cave mouth, a scorched

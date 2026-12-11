@@ -463,7 +463,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       // (An Equipment marker in a sealed room counts once a way in is open.)
       const marks = g.cells.map((c, i) => (['investigation', 'research', 'whiteDice', 'blackDice', 'key', 'equipment'].includes(c.marker) && !used.has(i) && markerKnown(state, i, c.marker)
         && (c.marker !== 'equipment' || distTo(i)[pl.pos] >= 0) ? i : -1)).filter((i) => i >= 0);
-      // Expert, carrying Bolt Cutters or a Crowbar: the doorstep of a sealed room with an Equipment marker in it.
+      // Expert, carrying Bolt Cutters or a Breach item: the doorstep of a sealed room with an Equipment marker in it.
       if (expert && opensLocks(pl)) marks.push(...sealedDoorsteps(pl).map((s) => s.step));
       if (marks.length) {
         if (!expert) return marks;
@@ -587,8 +587,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     return best;
   };
   // Sealed rooms (a locked room no key opens, Elderwood Manor's hotel): an Equipment marker the team knows of behind
-  // a locked door, and the space outside that door ({ step, edge }). Bolt Cutters (Cut the Lock) or a Crowbar
-  // (Breach) get in.
+  // a locked door, and the space outside that door ({ step, edge }). Bolt Cutters (Cut the Lock) or any Breach item
+  // (Crowbar, Fireman's Axe, Dragon's Breath Shotgun, Splitting Maul, Sledgehammer, Thermite Charge) gets in.
   const opensLocks = (pl) => pl.inventory.equipment.some((it) => (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).some((a) => a.fx?.door === 'cut' || a.fx?.door === 'breach'));
   const sealedDoorsteps = (pl) => {
     const used = new Set(state.used ?? []), out = [];

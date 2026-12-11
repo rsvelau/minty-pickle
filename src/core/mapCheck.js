@@ -73,7 +73,7 @@ export function checkMap(grid, { triangles = null } = {}) {
     const field = grid.moveField(x, y, { keys: true });
     const reachable = (i) => field.dist[i] >= 0;
     const walkableMarkers = Object.values(byMarker).flat().filter((i) => grid.cells[i].walkable);
-    // An Equipment marker in a sealed room (locked, no key) is meant to be: Bolt Cutters or a Crowbar get in.
+    // An Equipment marker in a sealed room (locked, no key) is meant to be: Bolt Cutters or any Breach item gets in.
     const sealed = new Set(layoutRegions(grid).sealedRooms.flat());
     const stranded = walkableMarkers.filter((i) => !reachable(i) && !(grid.cells[i].marker === 'equipment' && sealed.has(i)));
     if (stranded.length) add('warning', 'unreachable', `Players can't reach these markers from the start: ${list(stranded)}.`, stranded);
