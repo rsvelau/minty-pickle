@@ -311,10 +311,14 @@ return to the map editor. The editor's **Play demo** still test-plays the editor
 Hawthorn Bend on the board without touching the built-in one; the name field then reads "Hawthorn Bend (copy)",
 so saving never overwrites anything. To change the built-in map, tweak the copy and send its **Export JSON**.
 
-The built-in map is the designer's own board: `maps-src/hawthorn-bend.export.json` is the file exported from
-the editor (File → Export JSON). To update it, export the board again, replace that file, and run
-`node tools/import-hawthorn-bend.mjs` (or pass the exported file's path); it writes `src/maps/hawthorn-bend.json`
-with the built-in name and prints the Ready to play? report.
+The built-in maps are the designer's own boards: **Hawthorn Bend** and **Elderwood Manor** (a hilltop creepy
+mansion above wooded trails, a hermit's cabin and a strip of town). `maps-src/<map>.export.json` is the file
+exported from the editor (File → Export JSON). To update one, export the board again, replace that file, and run
+`node tools/import-map.mjs <hawthorn-bend|elderwood-manor>` (or pass the exported file's path after the name); it
+writes `src/maps/<map>.json` with the built-in name and prints the Ready to play? report. Then run
+`node tools/markerSeeds.mjs <map>` for its random marker layouts. A built-in map shows in New game only once it is
+Ready to play and has layouts; Elderwood Manor has no Investigation spots or Objective markers yet, so for now it
+only opens in the editor (My maps → Built-in maps).
 
 ## Cards
 

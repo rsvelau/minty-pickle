@@ -20,6 +20,8 @@ import { makeSave, readSave } from '../core/saveFormat.js';
 import { checkMap } from '../core/mapCheck.js';
 import builtinHawthorn from '../maps/hawthorn-bend.json';
 import hawthornLayouts from '../maps/hawthorn-bend.layouts.json';
+import builtinElderwood from '../maps/elderwood-manor.json';
+import elderwoodLayouts from '../maps/elderwood-manor.layouts.json';
 import { mapWithLayout } from '../core/markerLayout.js';
 import { CHARACTER_BY_ID, GRADE_COLOURS, STATS, powerLevel, bestStats } from '../game/cards/characters.js';
 import { TEMPLATES, generateSurvivor, starRating } from '../game/cards/survivors.js';
@@ -53,7 +55,7 @@ import { cardViewerHTML, wireCardViewer } from '../play/cardViewer.js';
 import { characterViewerHTML, wireCharacterViewer } from '../play/characterViewer.js';
 import { hideSheet, hideSheets } from '../play/sheets.js';
 
-export const BUILTIN_MAPS = [builtinHawthorn];
+export const BUILTIN_MAPS = [builtinHawthorn, builtinElderwood];
 // Dev edition: window.__replayCheck() replays the game on the board from its record (game/replay.js) on a fresh copy
 // of its map, and says whether it comes out the same.
 if (DEV && typeof window !== 'undefined') {
@@ -78,7 +80,12 @@ const DEV_LOOKS = DEV ? TEMPLATES.map((t, k) => {
 }) : [];
 for (const c of DEV_LOOKS) CHARACTER_BY_ID[c.id] = c;
 // Random marker layouts per built-in map (map id -> seeds; tools/markerSeeds.mjs).
-const LAYOUTS = { [hawthornLayouts.map]: hawthornLayouts.seeds };
+const LAYOUTS = { [hawthornLayouts.map]: hawthornLayouts.seeds, [elderwoodLayouts.map]: elderwoodLayouts.seeds };
+const playableCache = new Map();
+function builtinPlayable(m) {
+  if (!playableCache.has(m)) playableCache.set(m, !!LAYOUTS[m.meta.id]?.length && checkMap(gridFromMap(m).grid).ok);
+  return playableCache.get(m);
+}
 // Save slots are the profile's own (play/profileStore.js saveId): "<profile>.autosave", "<profile>.slot1"...
 const SLOTS = ['slot1', 'slot2', 'slot3'];
 const autoId = () => saveId('autosave');
@@ -350,7 +357,9 @@ function showCardViewer() {
 // --- New game ---------------------------------------------------------------------------
 // Maps to choose from: built-in, your maps, and the editor's current board.
 function mapChoices() {
-  const out = BUILTIN_MAPS.map((m) => ({ key: `builtin:${m.meta.id}`, name: m.meta.name, note: 'Built-in', get: () => m, layouts: LAYOUTS[m.meta.id] }));
+  // A built-in map is offered once it is Ready to play and has random marker layouts (Elderwood Manor, 2026-12-11,
+  // came in without its markers: it opens in the editor until they are placed).
+  const out = BUILTIN_MAPS.filter(builtinPlayable).map((m) => ({ key: `builtin:${m.meta.id}`, name: m.meta.name, note: 'Built-in', get: () => m, layouts: LAYOUTS[m.meta.id] }));
   if (PLAYER) return out;
   for (const e of storage.maps.list()) out.push({ key: `mine:${e.id}`, name: e.name, note: `My map · ${when(e.updated)}`, get: () => storage.maps.get(e.id) });
   out.push({
