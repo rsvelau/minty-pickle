@@ -15,7 +15,7 @@ import { createBuildingDress } from './buildingDress.js';
 import { BUILDING_TYPES, buildingTypes, frontDoor } from '../core/buildings.js';
 import { anyDoor } from '../game/doors.js';
 import { flickerize } from './dread.js';
-import { colLabel, parseEdgeKey, isLandmark, WRECKS } from '../core/state.js';
+import { colLabel, parseEdgeKey, isLandmark, FOLLOW_GROUND } from '../core/state.js';
 import { m } from '../core/scale.js';
 import { BASE, BED_H, DECK_T, DECK_TOP, DOOR_H, DOOR_W, FLOOR_H, PALETTE, RAIL_H, SUB_LOOK, TILE, WALL_FULL, HOME_WALL, WALL_LOW, WALL_T, WATER_Y, grid, hoverIndex, rand32, ui } from '../app/config.js';
 import { play } from '../play/playView.js';
@@ -732,7 +732,7 @@ export function refreshPropsAndWalls() {
   let nfd = 0;
   if (!isFlat()) {
     for (let i = 0; i < N; i++) {
-      const kind = (c) => (c.area === 'indoor' ? 'indoor' : c.area === 'outdoor' && isLandmark(c.sub) && !WRECKS.has(c.sub) ? `tower:${c.sub}` : null);
+      const kind = (c) => (c.area === 'indoor' ? 'indoor' : c.area === 'outdoor' && isLandmark(c.sub) && !FOLLOW_GROUND.has(c.sub) ? `tower:${c.sub}` : null);
       const k0 = kind(grid.cells[i]);
       if (!k0) continue;
       const { x, y } = grid.coords(i);

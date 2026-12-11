@@ -284,6 +284,10 @@ export function streetMask(grid, x, y) {
 
 // Wrecks lie on the ground as it is (never levelled) and on a road (wreckRoadCells).
 export const WRECKS = new Set(['schoolBus', 'wreckedCar']);
+// Landmarks that follow the ground where they stand: their cells are never levelled and get no stone retaining
+// walls on a slope; the model fits itself to the terrain (render/landmarks.js `drape`). The wrecks, and the
+// hermit's cabin (designer, 2026-12-11: a level cabin on piers down the hillside, its yard on the slope).
+export const FOLLOW_GROUND = new Set([...WRECKS, 'hermitCabin']);
 
 // The way a wrecked car faces (its nose, over the curb): its stored facing, or on
 // older boards (none stored) away from the road: south of an east-west street.

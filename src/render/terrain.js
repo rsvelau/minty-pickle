@@ -9,7 +9,7 @@
 // formula is valid in both languages.
 import * as THREE from 'three';
 import { METERS_PER_CELL } from '../core/scale.js';
-import { isLandmark, WRECKS } from '../core/state.js';
+import { isLandmark, FOLLOW_GROUND } from '../core/state.js';
 
 export const TERRAIN_PRESETS = {
   flat: {
@@ -296,7 +296,7 @@ export function updateOverrides(grid) {
     if (c.area === 'water') return c.sub === 'river' ? 'river' : 'lake';
     if (c.area === 'indoor') return 'indoor';
     // Landmarks are levelled like buildings; wrecks aren't (they lie on the ground as it is).
-    if (c.area === 'outdoor' && isLandmark(c.sub) && !WRECKS.has(c.sub)) return `tower:${c.sub}`;
+    if (c.area === 'outdoor' && isLandmark(c.sub) && !FOLLOW_GROUND.has(c.sub)) return `tower:${c.sub}`;
     return null;
   };
   if (current !== 'flat') {

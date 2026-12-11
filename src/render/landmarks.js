@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { m, METERS_PER_CELL } from '../core/scale.js';
-import { LANDMARK_SUBS, AREAS, WRECKS, wreckedCarFace } from '../core/state.js';
+import { LANDMARK_SUBS, AREAS, FOLLOW_GROUND, wreckedCarFace } from '../core/state.js';
 import { factoryBuilders } from './factoryProps.js';
 import { terrainHeight, cellLevel, terrainId } from './terrain.js';
 
@@ -41,11 +41,12 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
   const glowDraped = new THREE.MeshBasicMaterial({ color: '#ff9a20', fog: false });
   terrainify(glowDraped, { none: true });
   const glowMats = {};
-  const glow = (hex, flick = true) => {
-    const k = `${hex}${flick}`;
+  // draped: for a model fitted to the ground on the CPU (the hermit's cabin), which the shader leaves be.
+  const glow = (hex, flick = true, draped = false) => {
+    const k = `${hex}${flick}${draped}`;
     if (!glowMats[k]) {
       const mat = new THREE.MeshBasicMaterial({ color: hex, fog: false, ...DECAL });
-      terrainify(mat, { instance: true });
+      terrainify(mat, draped ? { none: true } : { instance: true });
       if (flick) flickerize(mat);
       glowMats[k] = mat;
     }
@@ -150,9 +151,9 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     return api;
   }
   // A glowing panel (window, sign face) in metres; `face` 'z' faces +z, 'x' faces +x.
-  function lightPanel(w, h, [x, y, z], hex, { face = 'z', flick = true } = {}) {
+  function lightPanel(w, h, [x, y, z], hex, { face = 'z', flick = true, draped = false } = {}) {
     const g = face === 'z' ? new THREE.PlaneGeometry(m(w), m(h)) : new THREE.PlaneGeometry(m(w), m(h)).rotateY(Math.PI / 2);
-    const o = new THREE.Mesh(g, glow(hex, flick));
+    const o = new THREE.Mesh(g, glow(hex, flick, draped));
     o.position.set(m(x), m(y), m(z));
     o.raycast = () => {};
     return o;
@@ -395,8 +396,8 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     return t;
   };
   // A small flame that flickers: a glowing bead and its halo (lanterns, embers, a flashlight left on).
-  const ember = (g, ticks, [x, y, z], hex, size, r = 0.08, seed = 1) => {
-    const b = new THREE.Mesh(new THREE.SphereGeometry(m(r), 6, 4), glow(hex));
+  const ember = (g, ticks, [x, y, z], hex, size, r = 0.08, seed = 1, draped = false) => {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(m(r), 6, 4), glow(hex, true, draped));
     b.position.set(m(x), m(y), m(z));
     const h = halo(hex, size, 0.55);
     h.position.copy(b.position);
@@ -541,9 +542,17 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
 
   // Hermit's cabin: a small shake cabin with one window still lit, a porch and a rocking chair, antlers over
   // the door, a stovepipe, a woodpile, an outhouse, a chopping block and laundry hung out in the dark.
+  // Hermit's cabin. Nothing is levelled (FOLLOW_GROUND, designer 2026-12-11: no retaining walls on a slope).
+  // The cabin is one rigid, level house standing on timber posts and stone footings down to the ground under it,
+  // with steps from the porch when it stands high; each yard piece (woodpile, outhouse, rain barrel, chopping
+  // block, clothesline posts) stands upright where it is; the stepping stones lie on the slope (`drape`).
   B.hermitCabin = (w, d) => {
-    const p = parts(), g = new THREE.Group(), ticks = [];
-    const CW = 6.2, CD = 4.6, cz = -d * 0.12, fz = cz + CD / 2;
+    const g = new THREE.Group(), ticks = [];
+    const CW = 6.2, CD = 4.6, cz = -d * 0.12, fz = cz + CD / 2, PZ = fz + 1.7;   // PZ: the porch's front edge
+    const cab = new THREE.Group();
+    g.add(cab);
+    const p = parts();
+    p.box(CW + 0.2, 0.22, CD + 0.2, [0, 0, cz], '#2e2418');                            // sill logs
     p.box(CW, 2.7, CD, [0, 0.2, cz], '#4a3a2a');
     for (let y = 0.5; y < 2.8; y += 0.38) p.box(CW + 0.12, 0.05, CD + 0.12, [0, y, cz], '#3a2c1e');   // log courses
     p.gable(CW + 0.8, CD + 0.9, 2.2, [0, 2.9, cz], '#34402c');
@@ -551,31 +560,108 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     p.box(1.0, 2.0, 0.08, [-0.9, 0.2, fz + 0.02], '#2e2218');                         // door
     p.box(0.9, 0.8, 0.06, [-2.3, 1.2, fz + 0.03], '#101214');                         // dark window
     p.box(CW, 0.25, 1.7, [0, 0, fz + 0.85], '#5a4630');                              // porch
-    for (const x of [-CW / 2 + 0.15, CW / 2 - 0.15]) p.box(0.16, 2.4, 0.16, [x, 0.25, fz + 1.6], '#3e2e20');
+    for (const x of [-CW / 2 + 0.15, CW / 2 - 0.15]) p.box(0.16, 2.4, 0.16, [x, 0.25, PZ - 0.1], '#3e2e20');
     p.box(CW + 0.3, 0.1, 1.9, [0, 2.65, fz + 0.9], '#34402c', [-0.12, 0, 0]);           // porch roof
     p.box(0.55, 0.06, 0.5, [1.0, 0.7, fz + 0.9], '#5a4632');                          // rocking chair
     p.box(0.55, 0.7, 0.06, [1.0, 0.7, fz + 0.65], '#5a4632', [-0.2, 0, 0]);
     p.box(0.08, 0.1, 0.7, [0.75, 0.3, fz + 0.9], '#5a4632', [0.3, 0, 0]);
     p.box(0.08, 0.1, 0.7, [1.25, 0.3, fz + 0.9], '#5a4632', [0.3, 0, 0]);
     for (const sx of [-1, 1]) { p.beam([-0.9, 2.45, fz + 0.06], [-0.9 + sx * 0.6, 2.95, fz + 0.1], 0.04, '#d8ccb0'); p.beam([-0.9 + sx * 0.35, 2.66, fz + 0.08], [-0.9 + sx * 0.5, 3.0, fz + 0.1], 0.03, '#d8ccb0'); }   // antlers
-    for (let k = 0; k < 15; k++) p.cyl(0.15, 0.15, 0.75, [-CW / 2 - 0.7 - (k % 2) * 0.32, 0.15 + Math.floor(k / 2) * 0.28, cz - 1.4 + (k % 5) * 0.62], '#6a5038', [Math.PI / 2, 0, 0], 6);   // woodpile
-    p.cyl(0.4, 0.4, 0.9, [CW / 2 + 0.4, 0, fz - 0.4], '#3a3a36', [0, 0, 0], 10);       // rain barrel
+    cab.add(p.mesh(solidDraped));
+    cab.add(lightPanel(0.9, 0.8, [1.9, 1.6, fz + 0.06], '#ffb060', { draped: true }));   // the one lit window
+    ember(cab, ticks, [1.9, 1.6, fz + 0.3], '#ffb060', 2.2, 0.01, 4, true);
+
+    // The yard: each piece its own rigid mesh, stood on the ground at its feet (the lowest of `pts`).
+    const yard = [];
+    const ring = (x, z, r) => [[x, z], [x - r, z - r], [x + r, z - r], [x - r, z + r], [x + r, z + r]];
+    const item = (pts, build) => { const q = parts(); build(q); const o = q.mesh(solidDraped); g.add(o); yard.push([o, pts]); };
+    for (let j = 0; j < 5; j++) {                                                        // woodpile, a stack at a time
+      const z = cz - 1.4 + j * 0.62;
+      item(ring(-CW / 2 - 0.86, z + 0.37, 0.4), (q) => {
+        for (let r = 0, rows = 3 + (j % 2) - (j === 4 ? 2 : 0); r < rows; r++) for (let c = 0; c < 2; c++) {
+          q.cyl(0.15, 0.15, 0.75, [-CW / 2 - 0.55 - c * 0.31 - (r % 2) * 0.05, 0.15 + r * 0.28, z], (r + c + j) % 3 ? '#6a5038' : '#7a5e42', [Math.PI / 2, 0, 0], 6);
+        }
+      });
+    }
+    item(ring(CW / 2 + 0.4, fz - 0.4, 0.4), (q) => q.cyl(0.4, 0.4, 0.9, [CW / 2 + 0.4, 0, fz - 0.4], '#3a3a36', [0, 0, 0], 10));   // rain barrel
     const ox = w / 2 - 1.6, oz = -d / 2 + 1.6;                                        // outhouse
-    p.box(1.3, 2.2, 1.3, [ox, 0, oz], '#5a4632');
-    p.box(1.5, 0.1, 1.6, [ox, 2.25, oz], '#34402c', [-0.15, 0, 0]);
-    p.ball(0.1, [ox, 1.75, oz + 0.66], '#0a0a0a', [1, 1, 0.3]);                       // its crescent moon
-    p.cyl(0.4, 0.45, 0.6, [-2.8, 0, d / 2 - 1.6], '#4a3628', [0, 0, 0], 8);           // chopping block and axe
-    p.beam([-2.8, 0.62, d / 2 - 1.6], [-2.4, 1.3, d / 2 - 1.8], 0.03, '#6a4a2a');
-    p.box(0.3, 0.18, 0.05, [-2.4, 1.2, d / 2 - 1.8], '#7a7e80', [0, 0, 0.6]);
-    for (const x of [1.4, 4.4]) p.box(0.1, 2.0, 0.1, [x, 0, d / 2 - 1.2], '#4a3626');  // clothesline
-    p.beam([1.4, 1.9, d / 2 - 1.2], [4.4, 1.85, d / 2 - 1.2], 0.01, '#c8c0a8');
-    p.box(0.6, 0.8, 0.02, [2.3, 1.05, d / 2 - 1.2], '#8a8a80', [0, 0, 0.05]);
-    p.box(0.5, 0.95, 0.02, [3.4, 0.9, d / 2 - 1.2], '#6a3a3a', [0, 0, -0.08]);
-    for (let k = 0; k < 4; k++) p.cyl(0.32, 0.32, 0.05, [-0.9 + (k % 2) * 0.3, 0, fz + 2.2 + k * 0.85], '#6a6860', [0, 0, 0], 8);   // stepping stones
-    g.add(p.mesh());
-    g.add(lightPanel(0.9, 0.8, [1.9, 1.6, fz + 0.06], '#ffb060'));                    // the one lit window
-    ember(g, ticks, [1.9, 1.6, fz + 0.3], '#ffb060', 2.2, 0.01, 4);
-    return { g, ticks };
+    item(ring(ox, oz, 0.65), (q) => {
+      q.box(1.4, 0.2, 1.4, [ox, -0.1, oz], '#4a4036');
+      q.box(1.3, 2.2, 1.3, [ox, 0, oz], '#5a4632');
+      q.box(1.5, 0.1, 1.6, [ox, 2.25, oz], '#34402c', [-0.15, 0, 0]);
+      q.ball(0.1, [ox, 1.75, oz + 0.66], '#0a0a0a', [1, 1, 0.3]);                     // its crescent moon
+    });
+    const bx = -2.8, bz = d / 2 - 1.6;                                                // chopping block and axe
+    item(ring(bx, bz, 0.4), (q) => {
+      q.cyl(0.4, 0.45, 0.6, [bx, 0, bz], '#4a3628', [0, 0, 0], 8);
+      q.beam([bx, 0.62, bz], [bx + 0.4, 1.3, bz - 0.2], 0.03, '#6a4a2a');
+      q.box(0.3, 0.18, 0.05, [bx + 0.4, 1.2, bz - 0.2], '#7a7e80', [0, 0, 0.6]);
+    });
+    const LZ = d / 2 - 1.2, posts = [1.4, 4.4];                                        // clothesline posts
+    for (const x of posts) item([[x, LZ]], (q) => q.box(0.1, 2.0, 0.1, [x, -0.15, LZ], '#4a3626'));
+
+    const drape = (grp) => {
+      grp.updateMatrix();
+      const v = new THREE.Vector3();
+      const at = (xm, zm) => { v.set(m(xm), 0, m(zm)).applyMatrix4(grp.matrix); return terrainHeight(v.x, v.z); };
+      const toM = (h) => h * CELL;                                                     // world height -> metres
+      const lift = (o, fn) => {
+        const pos = o.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + fn(pos.getX(i) * CELL, pos.getZ(i) * CELL));
+        pos.needsUpdate = true;
+        o.geometry.computeBoundingSphere();
+      };
+      // The cabin: level, its sill on the highest ground under it and the porch.
+      let floor = -Infinity;
+      for (let x = -CW / 2; x <= CW / 2 + 0.01; x += CW / 6) for (let z = cz - CD / 2; z <= PZ + 0.01; z += (PZ - cz + CD / 2) / 6) floor = Math.max(floor, at(x, z));
+      cab.position.y = floor;
+      const under = (x, z) => toM(at(x, z) - floor);                                    // ground below the sill, metres (<= 0)
+      const legs = parts();
+      const pier = (x, z) => {
+        const gy = under(x, z);
+        legs.box(0.5, 0.3, 0.5, [x, gy - 0.12, z], '#5a5854');                         // stone footing
+        if (gy < -0.1) legs.box(0.22, -gy, 0.22, [x, gy + 0.1, z], '#3a2c1e');           // timber post up to the sill
+        return gy;
+      };
+      const xs = [-CW / 2 + 0.2, -CW / 6, CW / 6, CW / 2 - 0.2];
+      for (const z of [cz - CD / 2 + 0.2, cz, fz - 0.2, PZ - 0.2]) {
+        const ys = xs.map((x) => pier(x, z));
+        for (let i = 0; i + 1 < xs.length; i++) {                                        // cross-bracing where it stands tall
+          if (Math.min(-ys[i], -ys[i + 1]) < 1.0) continue;
+          const [a, b2] = (i % 2) ? [i + 1, i] : [i, i + 1];
+          legs.beam([xs[a], -0.05, z], [xs[b2], ys[b2] + 0.25, z], 0.06, '#33271a');
+        }
+      }
+      for (const x of [-CW / 2 + 0.2, CW / 2 - 0.2]) {                                   // and along the sides
+        const zs = [cz - CD / 2 + 0.2, cz, fz - 0.2, PZ - 0.2], ys = zs.map((z) => under(x, z));
+        for (let i = 0; i + 1 < zs.length; i++) if (Math.min(-ys[i], -ys[i + 1]) >= 1.0) legs.beam([x, -0.05, zs[i]], [x, ys[i + 1] + 0.25, zs[i + 1]], 0.06, '#33271a');
+      }
+      // Steps down from the porch, by the door, when it stands above the ground in front.
+      const SX = -0.9, drop = 0.25 - under(SX, PZ + 0.4);
+      const n = drop > 0.3 ? Math.round(drop / 0.2) : drop > 0.12 ? 1 : 0, riser = drop / Math.max(n, 1);
+      for (let i = 1; i <= n; i++) {
+        const z = PZ + (i - 0.5) * 0.3, top = 0.25 - i * riser, gy = Math.min(under(SX - 0.6, z), under(SX + 0.6, z), top - 0.05);
+        legs.box(1.2, top - gy + 0.1, 0.3, [SX, gy - 0.1, z], i % 2 ? '#4e3c2a' : '#46362a');
+      }
+      if (n > 2) for (const sx of [SX - 0.62, SX + 0.62]) legs.beam([sx, 1.15, PZ], [sx, 1.15 - drop, PZ + n * 0.3], 0.03, '#3e2e20');   // handrails
+      cab.add(legs.mesh(solidDraped));
+      // The yard pieces, each on the ground at its feet (sunk a little, never floating).
+      for (const [o, pts] of yard) { const base = Math.min(...pts.map(([x, z]) => at(x, z))) - m(0.03); lift(o, () => base); }
+      // The clothesline between the two posts' tops, and the washing on it.
+      const [h1, h2] = posts.map((x) => toM(at(x, LZ)) - 0.18), line = parts();
+      const yAt = (x) => h1 + 1.95 + (h2 - h1 - 0.05) * (x - posts[0]) / (posts[1] - posts[0]);
+      line.beam([posts[0], yAt(posts[0]), LZ], [posts[1], yAt(posts[1]), LZ], 0.01, '#c8c0a8');
+      line.box(0.6, 0.8, 0.02, [2.3, yAt(2.3) - 0.82, LZ], '#8a8a80', [0, 0, 0.05]);
+      line.box(0.5, 0.95, 0.02, [3.4, yAt(3.4) - 0.97, LZ], '#6a3a3a', [0, 0, -0.08]);
+      g.add(line.mesh(solidDraped));
+      // Stepping stones from the foot of the steps, lying on the slope.
+      const flat = parts();
+      for (let k = 0; k < 4; k++) flat.cyl(0.32, 0.32, 0.05, [SX + (k % 2) * 0.3, 0, PZ + n * 0.3 + 0.5 + k * 0.85], '#6a6860', [0, 0, 0], 8);
+      const stones = flat.mesh(solidDraped);
+      g.add(stones);
+      lift(stones, at);
+    };
+    return { g, ticks, drape };
   };
 
   B.rectory = (w, d) => {
@@ -1191,7 +1277,7 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
           const face = sub === 'wreckedCar' ? wreckedCarFace(grid, blk.x, blk.y, blk.face) : blk.face ?? autoFace(grid, blk.x, blk.y, blk.w, blk.h);
           const look = ctx.levels?.[sub];
           // A landmark fitted to the ground is rebuilt when the ground under it (or round it) changes.
-          const ground = WRECKS.has(sub) ? `:${terrainId()}:${groundSig(grid, blk)}` : '';
+          const ground = FOLLOW_GROUND.has(sub) ? `:${terrainId()}:${groundSig(grid, blk)}` : '';
           want.set(`${sub}:${blk.anchor}${ground}:${blk.w}x${blk.h}:${face}:${+blk.flip}${look ? `:L${look.level}${look.damaged ? 'd' : ''}` : ''}`, () => placeFixed(sub, blk.x, blk.y, blk.w, blk.h, face, blk.flip, ctx.baseY(blk.anchor), ctx));
         }
       }
