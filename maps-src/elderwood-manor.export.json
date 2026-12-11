@@ -29,7 +29,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "objective",
       "use": "outdoor",
       "elevation": 0.3,
       "light": 0
@@ -44,7 +44,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
       "use": "outdoor",
       "elevation": 0.3,
       "light": 0
@@ -333,7 +333,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "whiteDice",
       "use": "outdoor",
       "elevation": 0.3,
       "light": 0
@@ -348,7 +348,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
       "use": "outdoor",
       "elevation": 0.3,
       "light": 0
@@ -425,7 +425,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "whiteDice",
       "elevation": 3.1,
       "light": 0.54
     },
@@ -484,7 +484,7 @@
       "lamp": false,
       "marker": null,
       "elevation": 4.7,
-      "light": 0.11
+      "light": 0
     },
     {
       "x": 13,
@@ -498,7 +498,7 @@
       "lamp": false,
       "marker": null,
       "elevation": 4.8,
-      "light": 0.38
+      "light": 0.11
     },
     {
       "x": 14,
@@ -512,7 +512,7 @@
       "lamp": false,
       "marker": null,
       "elevation": 4.8,
-      "light": 0.3
+      "light": 0
     },
     {
       "x": 15,
@@ -524,9 +524,9 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "whiteDice",
       "elevation": 4.8,
-      "light": 0.21
+      "light": 0.11
     },
     {
       "x": 16,
@@ -763,10 +763,10 @@
       "lit": true,
       "radius": 0,
       "lamp": true,
-      "marker": null,
+      "marker": "objective",
       "use": "mansion",
       "elevation": 4.8,
-      "light": 0.69
+      "light": 0.6
     },
     {
       "x": 13,
@@ -778,11 +778,12 @@
       "bridge": false,
       "lit": true,
       "radius": 0,
-      "lamp": true,
-      "marker": null,
-      "use": "mansion",
+      "lamp": false,
+      "marker": "investigation",
+      "use": "library",
+      "wing": true,
       "elevation": 4.8,
-      "light": 0.75
+      "light": 0.57
     },
     {
       "x": 14,
@@ -794,11 +795,12 @@
       "bridge": false,
       "lit": true,
       "radius": 0,
-      "lamp": true,
+      "lamp": false,
       "marker": null,
-      "use": "mansion",
+      "use": "library",
+      "wing": true,
       "elevation": 4.8,
-      "light": 0.69
+      "light": 0.45
     },
     {
       "x": 15,
@@ -810,10 +812,11 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
-      "use": "mansion",
+      "marker": "objective",
+      "use": "library",
+      "wing": true,
       "elevation": 4.8,
-      "light": 0.39
+      "light": 0.22
     },
     {
       "x": 16,
@@ -826,7 +829,7 @@
       "lit": true,
       "radius": 0,
       "lamp": true,
-      "marker": null,
+      "marker": "investigation",
       "use": "mansion",
       "elevation": 4.8,
       "light": 0.69
@@ -984,7 +987,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "whiteDice",
       "elevation": 0.6,
       "light": 0
     },
@@ -1040,7 +1043,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
       "elevation": 2.5,
       "light": 0
     },
@@ -1070,7 +1073,7 @@
       "lamp": false,
       "marker": null,
       "elevation": 4,
-      "light": 0.11
+      "light": 0
     },
     {
       "x": 10,
@@ -1097,8 +1100,10 @@
       "lit": false,
       "lamp": false,
       "marker": null,
+      "use": "funeral",
+      "wing": true,
       "elevation": 4.8,
-      "light": 0.11
+      "light": 0
     },
     {
       "x": 12,
@@ -1113,7 +1118,7 @@
       "marker": null,
       "use": "mansion",
       "elevation": 4.8,
-      "light": 0.3
+      "light": 0.22
     },
     {
       "x": 13,
@@ -1126,9 +1131,10 @@
       "lit": false,
       "lamp": false,
       "marker": null,
-      "use": "mansion",
+      "use": "library",
+      "wing": true,
       "elevation": 4.8,
-      "light": 0.38
+      "light": 0.11
     },
     {
       "x": 14,
@@ -1141,9 +1147,10 @@
       "lit": false,
       "lamp": false,
       "marker": null,
-      "use": "mansion",
+      "use": "library",
+      "wing": true,
       "elevation": 4.8,
-      "light": 0.3
+      "light": 0
     },
     {
       "x": 15,
@@ -1156,9 +1163,10 @@
       "lit": false,
       "lamp": false,
       "marker": null,
-      "use": "mansion",
+      "use": "library",
+      "wing": true,
       "elevation": 4.8,
-      "light": 0.21
+      "light": 0.11
     },
     {
       "x": 16,
@@ -1171,7 +1179,8 @@
       "lit": false,
       "lamp": false,
       "marker": null,
-      "use": "mansion",
+      "use": "hospital",
+      "wing": true,
       "elevation": 4.8,
       "light": 0
     },
@@ -1186,7 +1195,8 @@
       "lit": false,
       "lamp": false,
       "marker": null,
-      "use": "mansion",
+      "use": "hospital",
+      "wing": true,
       "elevation": 4.8,
       "light": 0
     },
@@ -1200,8 +1210,9 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
-      "use": "mansion",
+      "marker": "investigation",
+      "use": "hospital",
+      "wing": true,
       "elevation": 4.8,
       "light": 0
     },
@@ -1229,7 +1240,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "whiteDice",
       "use": "boutique",
       "elevation": 0.4,
       "light": 0
@@ -1244,7 +1255,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "objective",
       "use": "boutique",
       "elevation": 0.4,
       "light": 0.43
@@ -1359,7 +1370,7 @@
       "lamp": false,
       "marker": null,
       "elevation": 4.6,
-      "light": 0.3
+      "light": 0
     },
     {
       "x": 10,
@@ -1371,10 +1382,12 @@
       "bridge": false,
       "lit": true,
       "radius": 0,
-      "lamp": true,
-      "marker": null,
+      "lamp": false,
+      "marker": "investigation",
+      "use": "funeral",
+      "wing": true,
       "elevation": 4.8,
-      "light": 0.69
+      "light": 0.45
     },
     {
       "x": 11,
@@ -1387,8 +1400,10 @@
       "lit": false,
       "lamp": false,
       "marker": null,
+      "use": "funeral",
+      "wing": true,
       "elevation": 4.8,
-      "light": 0.3
+      "light": 0
     },
     {
       "x": 12,
@@ -1415,7 +1430,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "whiteDice",
       "use": "mansion",
       "elevation": 4.8,
       "light": 0
@@ -1473,7 +1488,8 @@
       "lit": false,
       "lamp": false,
       "marker": null,
-      "use": "mansion",
+      "use": "pharmacy",
+      "wing": true,
       "elevation": 4.8,
       "light": 0
     },
@@ -1487,8 +1503,9 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
-      "use": "mansion",
+      "marker": "whiteDice",
+      "use": "hospital",
+      "wing": true,
       "elevation": 4.8,
       "light": 0
     },
@@ -1538,19 +1555,19 @@
         {
           "edge": "h",
           "x": 0,
-          "y": 5,
-          "between": [
-            "A5",
-            "A6"
-          ]
-        },
-        {
-          "edge": "h",
-          "x": 0,
           "y": 6,
           "between": [
             "A6",
             "A7"
+          ]
+        },
+        {
+          "edge": "v",
+          "x": 2,
+          "y": 6,
+          "between": [
+            "B7",
+            "C7"
           ]
         }
       ],
@@ -1667,7 +1684,7 @@
       "lamp": false,
       "marker": null,
       "elevation": 4.7,
-      "light": 0.38
+      "light": 0
     },
     {
       "x": 10,
@@ -1679,10 +1696,12 @@
       "bridge": false,
       "lit": true,
       "radius": 0,
-      "lamp": true,
-      "marker": null,
+      "lamp": false,
+      "marker": "objective",
+      "use": "funeral",
+      "wing": true,
       "elevation": 4.8,
-      "light": 0.75
+      "light": 0.45
     },
     {
       "x": 11,
@@ -1694,7 +1713,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "blackDice",
       "elevation": 4.8,
       "light": 0
     },
@@ -1784,8 +1803,9 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
-      "use": "mansion",
+      "marker": "blackDice",
+      "use": "pharmacy",
+      "wing": true,
       "elevation": 4.8,
       "light": 0
     },
@@ -1800,7 +1820,8 @@
       "lit": false,
       "lamp": false,
       "marker": null,
-      "use": "mansion",
+      "use": "hospital",
+      "wing": true,
       "elevation": 4.8,
       "light": 0
     },
@@ -1828,7 +1849,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "blackDice",
       "use": "boutique",
       "elevation": 0.4,
       "light": 0
@@ -1846,7 +1867,7 @@
       "marker": null,
       "use": "boutique",
       "elevation": 0.4,
-      "light": 0.43
+      "light": 0
     },
     {
       "x": 2,
@@ -1872,7 +1893,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "whiteDice",
       "use": "hotel",
       "elevation": 1,
       "light": 0.43
@@ -1961,7 +1982,7 @@
       "lamp": false,
       "marker": null,
       "elevation": 4.6,
-      "light": 0.11
+      "light": 0
     },
     {
       "x": 10,
@@ -1973,10 +1994,12 @@
       "bridge": false,
       "lit": true,
       "radius": 0,
-      "lamp": true,
+      "lamp": false,
       "marker": null,
+      "use": "funeral",
+      "wing": true,
       "elevation": 4.8,
-      "light": 0.69
+      "light": 0.45
     },
     {
       "x": 11,
@@ -1988,7 +2011,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "whiteDice",
       "elevation": 4.8,
       "light": 0
     },
@@ -2003,7 +2026,7 @@
       "lit": true,
       "radius": 0,
       "lamp": true,
-      "marker": null,
+      "marker": "whiteDice",
       "use": "mansion",
       "elevation": 4.8,
       "light": 0.75
@@ -2049,7 +2072,7 @@
       "lit": true,
       "radius": 0,
       "lamp": true,
-      "marker": null,
+      "marker": "investigation",
       "elevation": 4.9,
       "light": 0.9
     },
@@ -2077,8 +2100,9 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
-      "use": "mansion",
+      "marker": "objective",
+      "use": "pharmacy",
+      "wing": true,
       "elevation": 4.8,
       "light": 0
     },
@@ -2093,7 +2117,8 @@
       "lit": false,
       "lamp": false,
       "marker": null,
-      "use": "mansion",
+      "use": "hospital",
+      "wing": true,
       "elevation": 4.8,
       "light": 0
     },
@@ -2178,7 +2203,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "objective",
       "use": "hotel",
       "elevation": 1,
       "light": 0
@@ -2193,7 +2218,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
       "use": "hotel",
       "elevation": 1,
       "light": 0
@@ -2252,7 +2277,7 @@
       "lamp": false,
       "marker": null,
       "elevation": 3.7,
-      "light": 0.11
+      "light": 0
     },
     {
       "x": 10,
@@ -2266,7 +2291,7 @@
       "lamp": false,
       "marker": null,
       "elevation": 4.1,
-      "light": 0.22
+      "light": 0
     },
     {
       "x": 11,
@@ -2280,7 +2305,7 @@
       "lamp": false,
       "marker": null,
       "elevation": 4.9,
-      "light": 0.21
+      "light": 0.11
     },
     {
       "x": 12,
@@ -2376,7 +2401,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "whiteDice",
       "elevation": 2.7,
       "light": 0
     },
@@ -2404,7 +2429,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "whiteDice",
       "use": "market",
       "elevation": -0.3,
       "light": 0
@@ -2419,7 +2444,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "whiteDice",
       "use": "market",
       "elevation": -0.3,
       "light": 0
@@ -2686,7 +2711,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "objective",
       "use": "market",
       "elevation": -0.3,
       "light": 0
@@ -2701,7 +2726,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
       "use": "market",
       "elevation": -0.3,
       "light": 0.43
@@ -2730,7 +2755,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "whiteDice",
       "elevation": 0.5,
       "light": 0.43
     },
@@ -2787,7 +2812,7 @@
       "lit": true,
       "radius": 0,
       "lamp": true,
-      "marker": null,
+      "marker": "investigation",
       "elevation": 1.2,
       "light": 0.9
     },
@@ -3041,6 +3066,7 @@
       "lit": false,
       "lamp": false,
       "marker": null,
+      "use": "church",
       "elevation": 0.4,
       "light": 0
     },
@@ -3050,13 +3076,14 @@
       "id": "G11",
       "area": "indoor",
       "sub": "condemned",
-      "walkable": false,
+      "walkable": true,
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "objective",
+      "use": "church",
       "elevation": 0.4,
-      "light": 0
+      "light": 0.39
     },
     {
       "x": 7,
@@ -3316,11 +3343,12 @@
       "id": "F12",
       "area": "indoor",
       "sub": "condemned",
-      "walkable": false,
+      "walkable": true,
       "bridge": false,
       "lit": false,
       "lamp": false,
       "marker": null,
+      "use": "church",
       "elevation": 0.4,
       "light": 0
     },
@@ -3334,7 +3362,8 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
+      "use": "church",
       "elevation": 0.4,
       "light": 0
     },
@@ -3460,7 +3489,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
       "elevation": 2.1,
       "light": 0
     },
@@ -3596,11 +3625,12 @@
       "id": "F13",
       "area": "indoor",
       "sub": "condemned",
-      "walkable": false,
+      "walkable": true,
       "bridge": false,
       "lit": false,
       "lamp": false,
       "marker": null,
+      "use": "church",
       "elevation": 0.4,
       "light": 0
     },
@@ -3615,6 +3645,7 @@
       "lit": false,
       "lamp": false,
       "marker": null,
+      "use": "church",
       "elevation": 0.4,
       "light": 0
     },
@@ -3684,7 +3715,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
       "elevation": 0.7,
       "light": 0.39
     },
@@ -3754,7 +3785,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "whiteDice",
       "elevation": 1.2,
       "light": 0
     },
@@ -4119,7 +4150,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
       "facing": 3,
       "faces": "west",
       "flip": false,
@@ -4468,7 +4499,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
       "use": "bar",
       "elevation": -1.5,
       "light": 0
@@ -4483,7 +4514,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
       "use": "bar",
       "elevation": -1.5,
       "light": 0
@@ -4512,7 +4543,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
       "use": "curio",
       "elevation": -0.9,
       "light": 0
@@ -4770,7 +4801,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "objective",
       "use": "bar",
       "elevation": -1.5,
       "light": 0.43
@@ -4814,7 +4845,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "objective",
       "use": "curio",
       "elevation": -0.9,
       "light": 0.43
@@ -4829,7 +4860,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
       "use": "curio",
       "elevation": -0.9,
       "light": 0.6
@@ -5084,7 +5115,7 @@
       "lit": true,
       "radius": 0,
       "lamp": true,
-      "marker": null,
+      "marker": "whiteDice",
       "elevation": -1.5,
       "light": 1
     },
@@ -5127,7 +5158,7 @@
       "lit": true,
       "radius": 0,
       "lamp": true,
-      "marker": null,
+      "marker": "whiteDice",
       "elevation": -0.8,
       "light": 1
     },
@@ -5183,7 +5214,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
       "facing": 2,
       "faces": "south",
       "flip": false,
@@ -5242,7 +5273,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "investigation",
       "elevation": 0.2,
       "light": 0
     },
@@ -5849,100 +5880,91 @@
       "edge": "h",
       "x": 5,
       "y": 10,
-      "type": "wall",
+      "type": "window",
       "between": [
         "F10",
         "F11"
-      ],
-      "auto": true
+      ]
     },
     {
       "edge": "v",
       "x": 5,
       "y": 10,
-      "type": "wall",
+      "type": "window",
       "between": [
         "E11",
         "F11"
-      ],
-      "auto": true
+      ]
     },
     {
       "edge": "h",
       "x": 6,
       "y": 10,
-      "type": "wall",
+      "type": "window",
       "between": [
         "G10",
         "G11"
-      ],
-      "auto": true
+      ]
     },
     {
       "edge": "v",
       "x": 7,
       "y": 10,
-      "type": "wall",
+      "type": "window",
       "between": [
         "G11",
         "H11"
-      ],
-      "auto": true
+      ]
     },
     {
       "edge": "v",
       "x": 5,
       "y": 11,
-      "type": "wall",
+      "type": "window",
       "between": [
         "E12",
         "F12"
-      ],
-      "auto": true
+      ]
     },
     {
       "edge": "v",
       "x": 7,
       "y": 11,
-      "type": "wall",
+      "type": "window",
       "between": [
         "G12",
         "H12"
-      ],
-      "auto": true
+      ]
     },
     {
       "edge": "h",
       "x": 5,
       "y": 13,
-      "type": "wall",
+      "type": "window",
       "between": [
         "F13",
         "F14"
-      ],
-      "auto": true
+      ]
     },
     {
       "edge": "v",
       "x": 5,
       "y": 12,
-      "type": "wall",
+      "type": "window",
       "between": [
         "E13",
         "F13"
-      ],
-      "auto": true
+      ]
     },
     {
       "edge": "h",
       "x": 6,
       "y": 13,
-      "type": "wall",
+      "type": "window",
       "between": [
         "G13",
         "G14"
-      ],
-      "auto": true
+      ]
     },
     {
       "edge": "v",
@@ -6968,7 +6990,7 @@
       "edge": "v",
       "x": 2,
       "y": 6,
-      "type": "door",
+      "type": "lockedDoor",
       "between": [
         "B7",
         "C7"
@@ -7076,16 +7098,6 @@
     },
     {
       "edge": "h",
-      "x": 0,
-      "y": 6,
-      "type": "lockedDoor",
-      "between": [
-        "A6",
-        "A7"
-      ]
-    },
-    {
-      "edge": "h",
       "x": 1,
       "y": 5,
       "type": "wall",
@@ -7098,7 +7110,7 @@
       "edge": "h",
       "x": 0,
       "y": 5,
-      "type": "lockedDoor",
+      "type": "door",
       "between": [
         "A5",
         "A6"
@@ -7232,6 +7244,26 @@
       "between": [
         "D1",
         "D2"
+      ]
+    },
+    {
+      "edge": "h",
+      "x": 0,
+      "y": 6,
+      "type": "lockedDoor",
+      "between": [
+        "A6",
+        "A7"
+      ]
+    },
+    {
+      "edge": "h",
+      "x": 4,
+      "y": 11,
+      "type": "window",
+      "between": [
+        "E11",
+        "E12"
       ]
     }
   ]

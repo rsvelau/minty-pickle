@@ -86,6 +86,10 @@ export function layoutRegions(grid) {
         if (!reachable[j]) { reachable[j] = 1; queue.push(j); }
       }
     }
+    // A room no key on the map can ever open (a locked door whose building holds no key) is sealed: no marker
+    // goes in it (Elderwood Manor, 2026-12-11: the hotel's two locked rooms have no key in the hotel).
+    const withKeys = grid.moveField(x, y, { keys: true }).dist;
+    for (let i = 0; i < n; i++) if (reachable[i] && withKeys[i] < 0 && grid.cells[i].area === 'indoor') reachable[i] = 0;
     lockedRooms = rooms.filter((r) => r.some((i) => reachable[i]) && r.every((i) => free[i] < 0));
   }
   return { buildingOf, buildings, rooms, lockedRooms, start, reachable };

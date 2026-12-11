@@ -52,7 +52,9 @@ if (process.env.SHAMBLER) Object.assign(MONSTER_BY_ID.shambler.chase, JSON.parse
 // PACK_OFF='Death Gaze': abilities the extra ones don't have.
 // CARD='{"lesser-rakshasa":{"toughness":2,"regenUnweak":4}}': try other numbers on any monster card (a test, not saved).
 if (process.env.CARD) for (const [id, patch] of Object.entries(JSON.parse(process.env.CARD))) Object.assign(MONSTER_BY_ID[id], patch);
-const MAP = JSON.parse(readFileSync(new URL('../src/maps/hawthorn-bend.json', import.meta.url)));
+// MAP=elderwood-manor: play another built-in map (default Hawthorn Bend).
+const MAP_NAME = process.env.MAP ?? 'hawthorn-bend';
+const MAP = JSON.parse(readFileSync(new URL(`../src/maps/${MAP_NAME}.json`, import.meta.url)));
 const GAMES = Number(process.argv[2] ?? 8);
 const ONLY = process.argv[3] && process.argv[3] !== 'all' ? process.argv[3].split(',') : null;
 const SIZES = (process.argv[4] ?? '1,2,3,4').split(',').map(Number);
@@ -116,7 +118,7 @@ function withQuirks(ids) {
 // --- one game -------------------------------------------------------------------------
 function play(monster, players, seed) {
   // LAYOUT=random: each game on one of the map's random marker layouts (New game → Markers: Random).
-  const seeds = process.env.LAYOUT === 'random' ? JSON.parse(readFileSync(new URL('../src/maps/hawthorn-bend.layouts.json', import.meta.url))).seeds : null;
+  const seeds = process.env.LAYOUT === 'random' ? JSON.parse(readFileSync(new URL(`../src/maps/${MAP_NAME}.layouts.json`, import.meta.url))).seeds : null;
   const { grid } = gridFromMap(seeds ? mapWithLayout(MAP, seeds[seed % seeds.length]) : MAP);
   const board = createBoard(grid);
   // Follow streets off: the bot's walking distances don't know the road's lanes.

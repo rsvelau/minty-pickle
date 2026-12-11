@@ -317,8 +317,8 @@ exported from the editor (File → Export JSON). To update one, export the board
 `node tools/import-map.mjs <hawthorn-bend|elderwood-manor>` (or pass the exported file's path after the name); it
 writes `src/maps/<map>.json` with the built-in name and prints the Ready to play? report. Then run
 `node tools/markerSeeds.mjs <map>` for its random marker layouts. A built-in map shows in New game only once it is
-Ready to play and has layouts; Elderwood Manor has no Investigation spots or Objective markers yet, so for now it
-only opens in the editor (My maps → Built-in maps).
+Ready to play and has layouts. Playtests take `MAP=elderwood-manor` to play it instead of Hawthorn Bend. A locked
+room no key on the map can open (its building holds no key) is sealed: the random layouts leave it empty.
 
 ## Cards
 
