@@ -180,7 +180,7 @@ export function markerLabel(c, i) {
   const site = c.marker === 'objective' ? siteNameAt(c, grid, i) : null;
   const label = site ? `Objective: ${site}` : `${MARKERS[c.marker].label} marker`;
   if (!c.walkable) return `${label} (cell is blocked)`;
-  if (markerUsed(i)) return `${label} (${{ whiteDice: 'collected', blackDice: 'attuned', key: 'picked up', investigation: 'visited', objective: 'visited' }[c.marker] ?? 'used'})`;
+  if (markerUsed(i)) return `${label} (${{ whiteDice: 'collected', blackDice: 'attuned', equipment: 'taken', key: 'picked up', investigation: 'visited', objective: 'visited' }[c.marker] ?? 'used'})`;
   if (c.marker === 'key') {
     const n = grid.keyDoors(i).length;
     return `${label}: unlocks ${n} door${n === 1 ? '' : 's'}`;

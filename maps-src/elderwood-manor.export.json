@@ -1908,7 +1908,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "equipment",
       "use": "hotel",
       "elevation": 1,
       "light": 0
@@ -1923,7 +1923,7 @@
       "bridge": false,
       "lit": false,
       "lamp": false,
-      "marker": null,
+      "marker": "equipment",
       "use": "hotel",
       "elevation": 1,
       "light": 0

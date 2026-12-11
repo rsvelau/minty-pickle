@@ -11,6 +11,7 @@ export const MARKER_STYLE = {
   blackDice: { ring: '#9aa0a8', bg: '#121315', fg: '#f2f0ea' },
   key: { ring: '#e6c25a', bg: '#2a2410', fg: '#f2d070' },
   research: { ring: '#a98be0', bg: '#1e1830', fg: '#c6aef5' },
+  equipment: { ring: '#5fbf7a', bg: '#122418', fg: '#8fe0a2' },   // green, like the Equipment Obol
   // Optional objective (play only, never painted): a Missing-person memorial
   // where the Shadow People's candles can be relit. Pale blue, not the red flag.
   shrine: { ring: '#7fcfe6', bg: '#102028', fg: '#9fe0f2' },
@@ -96,6 +97,15 @@ export function drawMarkerIcon(type, size = S) {
         g.beginPath(); g.moveTo(80, y); g.lineTo(116, y + 2); g.moveTo(140, y + 2); g.lineTo(176, y); g.stroke();
       }
       break;
+    case 'equipment': { // a toolbox
+      g.lineWidth = 10;
+      roundRect(g, 66, 108, 124, 76, 10);
+      g.globalAlpha = 0.3; g.fill(); g.globalAlpha = 1; g.stroke();
+      g.beginPath(); g.moveTo(104, 108); g.lineTo(104, 84); g.lineTo(152, 84); g.lineTo(152, 108); g.stroke();   // handle
+      g.beginPath(); g.moveTo(66, 136); g.lineTo(190, 136); g.stroke();                                       // lid line
+      g.fillRect(118, 128, 20, 18);                                                                            // clasp
+      break;
+    }
     default:
   }
   return c;

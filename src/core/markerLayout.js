@@ -71,7 +71,7 @@ export function layoutRegions(grid) {
     rooms.push(room);
   }
   const start = startCellOf(grid);
-  let lockedRooms = [];
+  let lockedRooms = [], sealedRooms = [];
   const reachable = new Uint8Array(n);   // reachable from the start with every door open (spaces a marker can go)
   if (start >= 0) {
     const { x, y } = grid.coords(start);
@@ -88,11 +88,14 @@ export function layoutRegions(grid) {
     }
     // A room no key on the map can ever open (a locked door whose building holds no key) is sealed: no marker
     // goes in it (Elderwood Manor, 2026-12-11: the hotel's two locked rooms have no key in the hotel).
+    // Equipment markers are dealt into them first (one each, designer 2026-12-11): Bolt Cutters or a Crowbar get in.
     const withKeys = grid.moveField(x, y, { keys: true }).dist;
+    const open = reachable.slice();
     for (let i = 0; i < n; i++) if (reachable[i] && withKeys[i] < 0 && grid.cells[i].area === 'indoor') reachable[i] = 0;
+    sealedRooms = rooms.filter((r) => r.some((i) => open[i] && !reachable[i] && grid.cells[i].walkable));
     lockedRooms = rooms.filter((r) => r.some((i) => reachable[i]) && r.every((i) => free[i] < 0));
   }
-  return { buildingOf, buildings, rooms, lockedRooms, start, reachable };
+  return { buildingOf, buildings, rooms, lockedRooms, sealedRooms, start, reachable };
 }
 
 // Where a marker may go: a walkable space that isn't the van's or the one in front of it.
@@ -127,7 +130,8 @@ export function checkLayout(grid, regions = layoutRegions(grid)) {
   if (regions.start >= 0) {
     const { x, y } = grid.coords(regions.start);
     const dist = grid.moveField(x, y, { keys: true }).dist;
-    const stuck = grid.cells.map((c, i) => (c.marker && c.walkable && dist[i] < 0 ? i : -1)).filter((i) => i >= 0);
+    const sealed = new Set(regions.sealedRooms.flat());
+    const stuck = grid.cells.map((c, i) => (c.marker && c.walkable && dist[i] < 0 && !(c.marker === 'equipment' && sealed.has(i)) ? i : -1)).filter((i) => i >= 0);
     if (stuck.length) problems.push(`${stuck.length} marker(s) can't be reached`);
   }
   return problems;
@@ -160,9 +164,16 @@ export function shuffleMarkers(grid, seed) {
     const spots = objectiveRegion(grid, m.i, regions).filter(free);
     put(spots.length ? pickOne(spots, r) : m.i, m);
   }
+  // Equipment markers: first one into every sealed room (a locked room no key opens), then with the rest.
+  let rest = shuffle(markers.filter((x) => x.marker !== 'objective' && x.marker !== 'key'), r);
+  for (const room of shuffle([...regions.sealedRooms], r)) {
+    const k = rest.findIndex((m) => m.marker === 'equipment');
+    const spots = room.filter((i) => !out.has(i) && grid.cells[i].walkable);
+    if (k < 0 || !spots.length) break;
+    put(pickOne(spots, r), rest.splice(k, 1)[0]);
+  }
   // The rest: first one into every locked room and every building still without a marker, then anywhere
   // of their kind (indoors or outdoors).
-  const rest = shuffle(markers.filter((x) => x.marker !== 'objective' && x.marker !== 'key'), r);
   const take = (indoor) => { const k = rest.findIndex((m) => m.indoor === indoor); return k < 0 ? null : rest.splice(k, 1)[0]; };
   const fill = (cells) => {
     if (cells.some((i) => out.has(i))) return;

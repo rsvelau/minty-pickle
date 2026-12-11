@@ -23,6 +23,7 @@ import { unlockedFn, roadSides, DIRS } from './rules.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { skillStatus } from './skills.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
+import { doorsAround } from './doors.js';
 import { RECIPES, blocked as craftBlocked } from './obolcraft.js';
 import { choicesFor, doorOverride } from './eventPlay.js';
 import { scriptOf, mapSites, knownMonster } from './objectives/scripts.js';
@@ -459,7 +460,11 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     if (!id || !state.monsters.length) {
       const used = new Set(state.used ?? []);
       // (Only markers the team knows about: sight.js.)
-      const marks = g.cells.map((c, i) => (['investigation', 'research', 'whiteDice', 'blackDice', 'key'].includes(c.marker) && !used.has(i) && markerKnown(state, i, c.marker) ? i : -1)).filter((i) => i >= 0);
+      // (An Equipment marker in a sealed room counts once a way in is open.)
+      const marks = g.cells.map((c, i) => (['investigation', 'research', 'whiteDice', 'blackDice', 'key', 'equipment'].includes(c.marker) && !used.has(i) && markerKnown(state, i, c.marker)
+        && (c.marker !== 'equipment' || distTo(i)[pl.pos] >= 0) ? i : -1)).filter((i) => i >= 0);
+      // Expert, carrying Bolt Cutters or a Crowbar: the doorstep of a sealed room with an Equipment marker in it.
+      if (expert && opensLocks(pl)) marks.push(...sealedDoorsteps(pl).map((s) => s.step));
       if (marks.length) {
         if (!expert) return marks;
         const t = claimMarker(pl, marks);
@@ -580,6 +585,24 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     let best = null;
     for (const c of cells) { const d = distTo(c)[from]; if (d >= 0 && (best === null || d < best.d)) best = { c, d }; }
     return best;
+  };
+  // Sealed rooms (a locked room no key opens, Elderwood Manor's hotel): an Equipment marker the team knows of behind
+  // a locked door, and the space outside that door ({ step, edge }). Bolt Cutters (Cut the Lock) or a Crowbar
+  // (Breach) get in.
+  const opensLocks = (pl) => pl.inventory.equipment.some((it) => (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).some((a) => a.fx?.door === 'cut' || a.fx?.door === 'breach'));
+  const sealedDoorsteps = (pl) => {
+    const used = new Set(state.used ?? []), out = [];
+    g.cells.forEach((c, i) => {
+      if (c.marker !== 'equipment' || used.has(i) || !markerKnown(state, i, c.marker) || distTo(i)[pl.pos] >= 0) return;
+      for (const d of doorsAround(state, board, i)) {
+        if (d.type !== 'lockedDoor' || d.status) continue;
+        const { o, x, y } = parseEdgeKey(d.edge);
+        const [a, b] = o === 'v' ? [g.index(x - 1, y), g.index(x, y)] : [g.index(x, y - 1), g.index(x, y)];
+        const step = a === i ? b : a;
+        if (g.cells[step]?.walkable && distTo(step)[pl.pos] >= 0) out.push({ step, edge: d.edge });
+      }
+    });
+    return out;
   };
 
   // Does this fight want 6s kept for something (the Poltergeist's anchors)?
@@ -748,6 +771,12 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Beside a memorial with the candle out: relight it for an Obol.
         const relight = ready.find((e) => e.item === 'relight');
         if (relight) return relight.action;
+        // At a sealed room's door with an Equipment marker behind it: Cut the Lock or Breach it. Expert only.
+        if (expert) {
+          const at = sealedDoorsteps(pl).find((s) => s.step === pl.pos);
+          const opener = at && ready.find((e) => ['cut', 'breach'].includes((e.a ?? e.card?.abilities[e.ability])?.fx?.door));
+          if (opener) return { ...opener.action, target: { edge: at.edge } };
+        }
         // Shut in, or a goal behind a locked door: Cut the Lock (Bolt Cutters), no roll. Expert only.
         const cutter = expert && ready.find((e) => (e.a ?? e.card?.abilities[e.ability])?.fx?.door === 'cut');
         if (cutter && !nearest(pl.pos, goals(pl))) {

@@ -1334,6 +1334,14 @@ function enter(state, board, i, events) {
     const open = state.mystery && evidenceObol(state, board, i, mysteryCtx(state));
     msg = open ? `${who(state)} used Research at ${label(board, i)}: choose a piece of evidence to reveal.`
       : `${who(state)} used Research at ${label(board, i)}, but there is no evidence left to find.`;
+  } else if (m === 'equipment') {
+    // Equipment marker (designer, 2026-12-11): an Equipment Obol for the Alchemy, and an Equipment card as drawn.
+    pl.inventory.obolcraft.push({ type: 'equipment', at: label(board, i), time: formatClock(clockMinutes(state)), turn: state.round });
+    const card = drawEquipment(state, pl, 'Equipment marker');
+    text = 'Equipment';
+    msg = `${who(state)} found an Equipment cache at ${label(board, i)}: an Equipment Obol${card ? ` and ${card.name}` : ' (the Equipment deck is empty)'}.`;
+    events.push({ type: 'obol', seat: state.cur, cell: i, obol: 'equipment', left: state.bag.length });
+    if (card) events.push({ type: 'card', deck: 'equipment', id: card.id, seat: state.cur, cell: i });
   } else if (m === 'objective') {
     msg = `Objective marker at ${label(board, i)} (active once the monster reveals itself).`;
   } else if (m === 'key') {

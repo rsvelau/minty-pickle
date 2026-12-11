@@ -32,7 +32,7 @@ const kindOf = (text) => KINDS.find(([, re]) => re.test(text))?.[0] ?? 'plain';
 // rolls, moves, turns and other plain lines. Every player sees the same lines:
 // they come from the game's own log, which is shared (one game state).
 const POPS = new Set(['death', 'monster', 'hurt', 'objective', 'evidence', 'skill', 'night']);
-const MARKER = /\b(to the ground where they died|picked up a key|collected a single-use White Die|attuned a Black Die|used Research|Objective marker|takes the)\b/;
+const MARKER = /\b(to the ground where they died|picked up a key|collected a single-use White Die|attuned a Black Die|used Research|found an Equipment cache|Objective marker|takes the)\b/;
 const pops = (text) => POPS.has(kindOf(text)) || MARKER.test(text);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

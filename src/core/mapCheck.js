@@ -5,6 +5,7 @@
 // `ok` is false only when there are errors: the game can't start. Warnings
 // are things that make for a poor game (unreachable markers, too few spots).
 import { MAX_SIZE, cellLabel } from './state.js';
+import { layoutRegions } from './markerLayout.js';
 
 export const EVIDENCE_CARDS = 4;     // 3 observations + the lair (src/game/mystery.js)
 
@@ -72,7 +73,9 @@ export function checkMap(grid, { triangles = null } = {}) {
     const field = grid.moveField(x, y, { keys: true });
     const reachable = (i) => field.dist[i] >= 0;
     const walkableMarkers = Object.values(byMarker).flat().filter((i) => grid.cells[i].walkable);
-    const stranded = walkableMarkers.filter((i) => !reachable(i));
+    // An Equipment marker in a sealed room (locked, no key) is meant to be: Bolt Cutters or a Crowbar get in.
+    const sealed = new Set(layoutRegions(grid).sealedRooms.flat());
+    const stranded = walkableMarkers.filter((i) => !reachable(i) && !(grid.cells[i].marker === 'equipment' && sealed.has(i)));
     if (stranded.length) add('warning', 'unreachable', `Players can't reach these markers from the start: ${list(stranded)}.`, stranded);
   }
 
