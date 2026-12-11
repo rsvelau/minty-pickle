@@ -68,8 +68,8 @@ export function init() {
     onNamed: (e) => showCard({ kind: 'named', monster: e.monster, correct: e.correct }),
     // Damage and skills show on the board (combatFx.js: blobs, lunges, tracers); the feed has the words.
     onDamage: () => {},
-    // Into or out of the light: a banner (designer, 2026-12-08: light must be unmistakable).
-    onLight: (e) => lightBanner(e),
+    // Into or out of the light: no banner (designer, 2026-12-11: the light badge bottom left is enough).
+    onLight: () => {},
     onIntent: () => renderIntent(),
     // The end of the game: the window asking about another round (gameShell.js showGameEnd).
     onGameOver: () => window.dispatchEvent(new Event('game-end')),
@@ -495,14 +495,6 @@ export function lightInfo(state, pl) {
     text = `Dark: ${bits.length ? bits.join(' · ') : 'no light bonus'}`;
   }
   return { lit, badge, line: `<span class="light-line ${lit ? 'lit' : 'dark'}">${text}</span>` };
-}
-function lightBanner(e) {
-  if (!e?.player || ui.tool !== 'play') return;
-  const el = document.createElement('div');
-  el.className = `light-banner ${e.lit ? 'lit' : 'dark'}`;
-  el.textContent = e.lit ? `☀ ${e.player.name} steps into the light` : `☾ ${e.player.name} steps into the dark`;
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 1700);
 }
 // Minimized to the Dice pill (for a clear view of the board).
 let trayMin = false;

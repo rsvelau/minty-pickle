@@ -2153,12 +2153,6 @@ body.combat-cam #playChoices {
 .light-line.lit { color: #ffe08a; }
 .light-line.dark { color: #a9b9ff; }
 .light-dot { display: inline-block; font-size: 11px; margin-left: 3px; }
-.light-banner { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 60; pointer-events: none;
-  padding: 8px 18px; border-radius: 999px; font-weight: 800; font-size: 16px; animation: lightBanner 1.6s ease-out forwards; }
-.light-banner.lit { background: #ffd25a; color: #3a2a00; box-shadow: 0 0 24px rgba(255, 210, 90, 0.8); }
-.light-banner.dark { background: #1c2a5a; color: #cfd9ff; border: 1px solid #4f74ff; }
-@keyframes lightBanner { 0% { opacity: 0; transform: translate(-50%, 8px); } 15% { opacity: 1; transform: translate(-50%, 0); }
-  75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -6px); } }
 .tdie.locked { position: relative; }
 .tdie.locked::after { content: '🔒'; position: absolute; right: -6px; top: -8px; font-size: 12px; }
 

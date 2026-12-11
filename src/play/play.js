@@ -1561,7 +1561,7 @@ export function createPlay({
           if (a) a.queue.push({ from: e.from, to: e.to, fx: null, jump: !!e.teleport });
           break;
         }
-        // Into or out of the light (rules.js takeStep): a banner and a sound as the pawn gets there.
+        // Into or out of the light (rules.js takeStep): a sound (and the onLight hook) as the pawn gets there.
         case 'light':
           alsoOnArrival(view.actors[e.seat], e.cell, () => { sfx(e.lit ? 'heal' : 'footstep'); onLight({ ...e, player: state.players[e.seat] }); });
           break;
