@@ -895,23 +895,39 @@ export function createPlay({
     }
   }
   // --- survivors from the Event cards (game/rescue.js): in tow at their escort's heels; left behind where found;
-  // gone from the board once safe at the van.
+  // gone from the board once safe at the van. Each is drawn as the roster model they were dealt (r.model, the
+  // same Blender figure they'll have as an investigator), walking and idling with its own clips; the code-built
+  // civilian stands in until the model loads, or when there's none.
   view.rescues = new Map();
-  function tickRescues(t, s, dt) {
+  function dressRescue(n, r) {
+    const key = r.model ? `inv:${r.model}` : null;
+    if (!key || n.ch) return;
+    if (!characters.has(key)) {
+      characters.want(key).then((ok) => { if (ok && view.rescues.get(r.id) === n) dressRescue(n, r); }).catch(() => {});
+      return;
+    }
+    const ch = characters.make(key);
+    if (!ch) return;
+    n.ch = ch;
+    n.fig.userData.body.visible = false;     // the civilian's body (and the Adze's green aura) give way to the model
+    n.fig.add(ch.root);
+  }
+  function tickRescues(t, s, dt, stepTime) {
     const list = s.rescues ?? [];
     const gone = (r) => r.status === 'safe' || r.status === 'gone';
-    for (const [id, n] of view.rescues) if (!list.some((r) => r.id === id && !gone(r))) { group.remove(n.fig); view.rescues.delete(id); }
+    for (const [id, n] of view.rescues) if (!list.some((r) => r.id === id && !gone(r))) { group.remove(n.fig); n.ch?.dispose(); view.rescues.delete(id); }
     tickSafePlaces(s);
     const tow = new Map();
     for (const r of list) {
       if (gone(r)) continue;
       let n = view.rescues.get(r.id);
       if (!n) {
-        n = { fig: models.makeCivilian(r.short ?? r.name) };
+        n = { fig: models.makeCivilian(r.short ?? r.name), ch: null };
         group.add(n.fig);
         view.rescues.set(r.id, n);
         const p = r.status === 'following' && view.actors[r.seat]?.at ? view.actors[r.seat].at : centreOf(r.cell);
         n.fig.position.set(p.x, p.y, p.z);
+        dressRescue(n, r);
       }
       let goal;
       if (r.status === 'following' && view.actors[r.seat]?.at) {
@@ -919,10 +935,23 @@ export function createPlay({
         const a = view.actors[r.seat].at;
         goal = { x: a.x + 0.22 - 0.16 * k, y: a.y, z: a.z + 0.22 };
       } else { const p = centreOf(r.cell); goal = { x: p.x + 0.2, y: p.y, z: p.z - 0.2 }; }
-      const f = Math.min(1, dt * 6);
-      n.fig.position.set(n.fig.position.x + (goal.x - n.fig.position.x) * f, goal.y, n.fig.position.z + (goal.z - n.fig.position.z) * f);
-      n.fig.userData.setDead(r.status === 'dead');
-      n.fig.userData.tick(t);
+      // Walk there at an investigator's pace (a little quicker when far behind), not a snap: the board keeps
+      // drawing while anyone is still on their way (busy()).
+      const gx = goal.x - n.fig.position.x, gz = goal.z - n.fig.position.z, dist = Math.hypot(gx, gz);
+      const step = Math.min(dist, (dt / stepTime) * (dist > 1.2 ? 1.6 : 1));
+      const dx = dist > 1e-4 ? (gx / dist) * step : 0, dz = dist > 1e-4 ? (gz / dist) * step : 0;
+      n.fig.position.set(n.fig.position.x + dx, goal.y, n.fig.position.z + dz);
+      n.moving = dist - step > 0.02;
+      const dead = r.status === 'dead';
+      n.fig.userData.setDead(dead);
+      if (n.ch) {
+        // Walk (or run) while catching up with their escort, turned the way they go; idle once there.
+        const speed = dt > 0 ? (step / dt) * METERS_PER_CELL : 0;   // m/s
+        const moving = !dead && step > 1e-4;
+        if (moving) n.fig.rotation.y += (((Math.atan2(dx, dz) - n.fig.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 10);
+        if (dead && !n.ch.dead) n.ch.die(); else if (!dead && n.ch.dead) n.ch.revive();
+        n.ch.update(dt, { moving, speed });
+      } else n.fig.userData.tick(t);
     }
   }
   // Safe places for survivors (rescue.js): a Police Cruiser (blue and white) and a Safe House (a green ring at its door).
@@ -1536,7 +1565,7 @@ export function createPlay({
           view.monsters.clear();
           view.shownFinds = state.mystery?.found.length ?? 0;
           syncNpcs(true);
-          for (const [, n] of view.rescues) group.remove(n.fig);
+          for (const [, n] of view.rescues) { group.remove(n.fig); n.ch?.dispose(); }
           for (const [, m] of view.safeMarks) group.remove(m);
           view.safeMarks.clear();
           view.rescues.clear();
@@ -2016,7 +2045,7 @@ export function createPlay({
   function busy() {
     return !!shot.cur || !!shot.out || rolling() || !!view.watch || !!view.dropReturn || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
       || (view.pan && !view.hold && group.visible)
-      || fallen.length > 0 || figures.some((f) => f.fig.userData.character?.busy()) || [...view.monsters.values()].some((mv) => mv.fig.userData.character?.busy());
+      || fallen.length > 0 || [...view.rescues.values()].some((n) => n.moving || n.ch?.busy()) || figures.some((f) => f.fig.userData.character?.busy()) || [...view.monsters.values()].some((mv) => mv.fig.userData.character?.busy());
   }
   function tick(_dt, t) {
     // Wall-clock timing so rolls and hops take the same time on slow machines.
@@ -2072,7 +2101,7 @@ export function createPlay({
     tickDarkness(t, s);
     tickLightRings(t, s);
     tickNpcs(t, s);
-    tickRescues(t, s, dt);
+    tickRescues(t, s, dt, stepTime);
     tickDrops(dt);
     tickTruck(dt);
     tickBotTarget(t);
