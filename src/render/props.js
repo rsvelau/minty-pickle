@@ -1006,7 +1006,7 @@ const VARIANTS = {
     },
   },
   // Himalayan blackberry (designer, 2026-12-10: the invasive PNW brambles): mounds of dark leaves under arching
-  // purple-red canes, black and red berries; it swallows fences and abandoned cars.
+  // purple-red canes, black and red berries; it swallows fences and fallen logs.
   brambles: {
     // A low mound in a corner, its canes creeping out along one or both edges (the middle stays clear).
     walkable: ({ rnd }) => {
@@ -1023,8 +1023,9 @@ const VARIANTS = {
       if (v < 0.5) return [...mounds(2), ['blackberry', jit(rnd, 0.1), jit(rnd, 0.1), rnd() * 6, 1.1]];
       // An old barbed-wire fence it has swallowed, posts poking out.
       if (v < 0.75) return [['wireFence', 0, jit(rnd, 0.1), across + jit(rnd, 0.2)], ...mounds(2)];
-      // A rusted-out car it has nearly buried.
-      return [['carHulk', jit(rnd, 0.1), jit(rnd, 0.1), rnd() * 6], ['blackberry', -0.25, -0.2, rnd() * 6, 1.1], ['blackberry', 0.25, 0.22, rnd() * 6, 1.0], ['blackberry', 0.3, -0.3, rnd() * 6, 0.8]];
+      // A fallen log it has grown over. (No rusted-out car any more, designer 2026-12-12: a red car repeating
+      // across a big bramble patch gave the tiling away.)
+      return [['deadfall', jit(rnd, 0.1), jit(rnd, 0.1), rnd() * 6, 0.7], ['blackberry', -0.25, -0.2, rnd() * 6, 1.1], ['blackberry', 0.25, 0.22, rnd() * 6, 1.0], ['blackberry', 0.3, -0.3, rnd() * 6, 0.8]];
     },
   },
   // New PNW ground (designer, 2026-12-10). Walkable cells keep their middle clear (pawns stand there): things

@@ -950,7 +950,7 @@ the cells around them (across a road, along a path).
 | Cemetery path | Clear gravel | Wrought-iron gate across the path |
 | Forest cemetery | One fir and a headstone | Dense firs and headstones |
 | Forest | One of: a young fir; an old-growth stump and sword ferns; a red alder, ferns and mushrooms; a young cedar and salal | One of: dense young firs; firs round a red cedar with a dead snag; one old-growth Douglas fir in ferns; cedars and an alder over salal |
-| Brambles | Himalayan blackberry: a low mound in a corner, canes creeping along the edges | Himalayan blackberry thicket (dark mounds, arching purple-red canes, dead pale canes, black and red berries), sometimes swallowing an old barbed-wire fence or a rusted-out car |
+| Brambles | Himalayan blackberry: a low mound in a corner, canes creeping along the edges | Himalayan blackberry thicket (dark mounds, arching purple-red canes, dead pale canes, black and red berries), sometimes swallowing an old barbed-wire fence or a fallen log |
 | Fern understory | Sword ferns and salal in the corners | Waist-high ferns and salal over a mossy log |
 | Mossy clearing | A mossy rock, skunk cabbage, mushrooms, fallen branches | Big mossy rocks, a mossy log, skunk cabbage |
 | Old-growth stumps | One springboard-notched stump, a fern, mushrooms | Three big stumps, ferns and salal |
