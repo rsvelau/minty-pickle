@@ -2007,10 +2007,11 @@ details.mat-wrap > summary { cursor: pointer; font-weight: 600; margin-bottom: 4
 .ng-char small { grid-column: 2; color: var(--muted); font-size: 12px; }
 .ng-seat { display: inline-grid; place-items: center; width: 34px; height: 28px; border-radius: 8px; color: #111; font: 700 13px system-ui, sans-serif; }
 .ng-seat.ng-toc { background: #5a6270; color: #eee; }
-.def-typed { margin-left: 3px; font-size: 0.55em; font-weight: 700; opacity: 0.9; vertical-align: super; }
-.def-typed.def-M { color: #b48cff; }
-.def-typed.def-S { color: #f0d27a; }
-.def-typed.def-P { color: #ff8c7a; }
+/* P, M, S Defense in the Obols' colours (designer, 2026-12-12): Attack red, Event blue, Equipment green. */
+.def-typed { margin-left: 3px; font-size: 0.55em; font-weight: 700; vertical-align: super; }
+.def-typed.def-P, .def-typed.def-P * { color: #d42a2a; }
+.def-typed.def-M, .def-typed.def-M * { color: #3a7ae0; }
+.def-typed.def-S, .def-typed.def-S * { color: #2fb04a; }
 .chv-tabs { margin: 10px 0 4px; }
 .chv-tabs button small { color: var(--muted); margin-left: 4px; }
 .chv-stage.fallen canvas { filter: grayscale(1) brightness(0.7); }
