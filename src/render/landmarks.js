@@ -983,6 +983,96 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     return { g, ticks };
   };
 
+  // A headless angel: robed, wings up, on a cracked plinth, rotting under moss and ivy. Its head lies face-down in
+  // the grass in front; the left wing has snapped off near the root (the piece lies by the plinth), the raised arm
+  // ends at the elbow. One candle someone left gutters at its feet.
+  B.headlessAngel = (w, d) => {
+    const p = parts(), g = new THREE.Group(), ticks = [], r = rng(13);
+    const STONE = '#8a8c82', DARK = '#64675e', PALE = '#b2b0a4', ROT = '#3a3a30';
+    const MOSS = ['#3e5a2a', '#4f6b30', '#2f4a24', '#5a7434'];
+    const moss = (s, [x, y, z], flat = 0.45) => p.ball(s, [x, y, z], MOSS[Math.floor(r() * MOSS.length)], [1.2, flat, 1.1]);
+    const drip = (x, y, z, len) => p.cone(0.035, len, [x, y, z], MOSS[2], [Math.PI, 0, 0], 5);   // hanging moss
+    // Moss mat and weeds round the base.
+    for (let k = 0; k < 14; k++) { const a = r() * Math.PI * 2, rr = 1.3 + r() * 1.3; moss(0.35 + r() * 0.3, [Math.cos(a) * rr, 0, Math.sin(a) * rr], 0.25); }
+    for (let k = 0; k < 10; k++) { const a = r() * Math.PI * 2, rr = 1.4 + r() * 1.6; p.cone(0.06, 0.5 + r() * 0.5, [Math.cos(a) * rr, 0, Math.sin(a) * rr], '#4a4a32', [(r() - 0.5) * 0.5, 0, (r() - 0.5) * 0.5], 4); }
+    // Plinth: a step, the die, a cap; the cap's front-right corner has broken away.
+    p.box(2.4, 0.35, 2.4, [0, 0, 0], DARK);
+    p.box(1.8, 1.3, 1.8, [0, 0.35, 0], STONE);
+    p.box(1.5, 0.2, 2.0, [-0.25, 1.65, 0], '#7a7c72');
+    p.box(0.5, 0.2, 1.4, [0.75, 1.65, -0.3], '#7a7c72');
+    p.box(0.42, 0.12, 0.5, [0.75, 1.65, 0.75], PALE);                         // the raw break
+    p.box(0.5, 0.35, 0.6, [1.55, 0, 1.25], '#7a7c72', [0.3, 0.6, 0.25]);    // the corner, fallen
+    // Rot streaks down the die, cracks, and an inscription plate gone green.
+    for (const [x, h] of [[-0.6, 0.9], [-0.15, 1.2], [0.45, 0.7], [0.7, 1.05]]) p.box(0.09, h, 0.04, [x, 1.65 - h, 0.93], ROT);
+    for (const [z, h] of [[-0.5, 1.1], [0.3, 0.8]]) { p.box(0.04, h, 0.09, [0.93, 1.65 - h, z], ROT); p.box(0.04, h * 0.8, 0.09, [-0.93, 1.65 - h * 0.8, -z], ROT); }
+    p.beam([0.2, 1.6, 0.92], [0.05, 1.0, 0.92], 0.025, '#2a2a24');
+    p.beam([0.05, 1.0, 0.92], [0.3, 0.45, 0.92], 0.025, '#2a2a24');
+    p.box(0.9, 0.45, 0.05, [0, 0.75, 0.92], '#5a6450');
+    // Ivy up the die: a vine with leaf clumps.
+    const vine = [[-0.92, 0.3, 0.6], [-0.95, 0.8, 0.3], [-0.92, 1.3, 0.55], [-0.6, 1.75, 0.8], [-0.2, 2.2, 0.35]];
+    for (let k = 1; k < vine.length; k++) p.beam(vine[k - 1], vine[k], 0.03, '#3a3a22');
+    for (const [x, y, z] of vine) for (let j = 0; j < 3; j++) p.ball(0.11, [x + (r() - 0.5) * 0.25, y + (r() - 0.5) * 0.25, z + (r() - 0.5) * 0.25], '#2e4a22', [1, 0.5, 1]);
+    // Moss heaped on the step and the cap.
+    for (const [x, z, s] of [[-1.0, 1.0, 0.3], [1.0, -1.0, 0.35], [-1.05, -0.6, 0.28], [0.9, 0.9, 0.22], [-0.7, 0.85, 0.3], [0.6, -0.8, 0.3], [-0.85, -0.85, 0.35], [0.85, 0.2, 0.25]]) moss(s, [x, x > 0.6 && z > 0.6 ? 0.3 : (Math.abs(x) > 0.95 || Math.abs(z) > 0.95 ? 0.3 : 1.82), z]);
+    // The angel: robe, folds, torso, shoulders, the broken neck.
+    const y0 = 1.85;
+    p.cyl(0.36, 0.62, 1.55, [0, y0, 0], STONE, [0, 0, 0], 10);
+    for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2 + 0.2; p.beam([Math.cos(a) * 0.58, y0 + 0.05, Math.sin(a) * 0.58], [Math.cos(a) * 0.35, y0 + 1.5, Math.sin(a) * 0.35], 0.055, k % 3 ? DARK : '#7e8076'); }
+    p.cyl(0.32, 0.36, 0.75, [0, y0 + 1.5, 0], STONE, [0, 0, 0], 10);
+    p.box(0.7, 0.22, 0.42, [0, y0 + 2.05, 0], STONE);
+    for (const sx of [-0.33, 0.33]) p.ball(0.16, [sx, y0 + 2.18, 0], STONE);
+    p.cyl(0.11, 0.13, 0.14, [0, y0 + 2.25, 0], STONE, [0, 0, 0], 7);
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; p.cone(0.05, 0.08 + r() * 0.1, [Math.cos(a) * 0.08, y0 + 2.38, Math.sin(a) * 0.08], PALE, [(r() - 0.5) * 0.6, 0, (r() - 0.5) * 0.6], 4); }
+    p.box(0.16, 0.03, 0.16, [0, y0 + 2.38, 0], PALE);                         // the snapped neck, raw stone
+    p.box(0.06, 1.3, 0.03, [0.03, y0 + 1.05, 0.33], ROT);                    // a dark weep down the chest
+    // Arms: the right across the breast, the left raised once, now gone at the elbow.
+    p.beam([0.38, y0 + 2.1, 0.02], [0.4, y0 + 1.6, 0.2], 0.09, STONE);
+    p.beam([0.4, y0 + 1.6, 0.2], [-0.05, y0 + 1.8, 0.36], 0.08, STONE);
+    p.ball(0.09, [-0.08, y0 + 1.8, 0.37], STONE);
+    p.beam([-0.38, y0 + 2.1, 0], [-0.62, y0 + 2.55, 0.12], 0.09, STONE);
+    p.cyl(0.09, 0.09, 0.03, [-0.63, y0 + 2.56, 0.12], PALE, [0, 0, 0.5], 6);
+    // Wings: flat feathered blades from the shoulder blades, swept back. The left is snapped short.
+    // Each blade carries a darker inner layer of feathers, standing a little proud of both faces.
+    const wing = (pts, side) => {
+      const blade = (q, depth, hex) => {
+        const sh = new THREE.Shape(q.map(([x, y]) => new THREE.Vector2(m(x * side), m(y))));
+        const geo = new THREE.ExtrudeGeometry(sh, { depth: m(depth), bevelEnabled: false }).translate(0, 0, -m(depth / 2));
+        p.add(geo.rotateY(side * 0.55).translate(m(0.14 * side), m(y0 + 1.75), m(-0.3)), hex);
+      };
+      blade(pts, 0.12, STONE);
+      blade(pts.map(([x, y]) => [x * 0.72, 0.3 + (y - 0.3) * 0.72]), 0.17, DARK);
+    };
+    wing([[0, 0.4], [0.5, 0.95], [1.0, 1.2], [1.35, 1.05], [1.42, 0.5], [1.28, -0.1], [1.1, -0.75], [0.98, -0.4], [0.84, -1.25], [0.68, -0.6], [0.52, -1.45], [0.38, -0.55], [0.22, -1.05], [0.06, -0.2]], 1);
+    wing([[0, 0.4], [0.5, 0.95], [0.92, 1.16], [1.02, 0.82], [0.9, 0.6], [1.05, 0.32], [0.88, 0.05], [0.95, -0.35], [0.8, -0.75], [0.68, -0.6], [0.52, -1.45], [0.38, -0.55], [0.22, -1.05], [0.06, -0.2]], -1);
+    for (const side of [1, -1]) for (let k = 0; k < (side > 0 ? 4 : 3); k++) {
+      const t = k / 4, x = 0.14 * side + side * (0.3 + t * 0.9) * Math.cos(0.55), z = -0.3 - (0.3 + t * 0.9) * Math.sin(0.55);
+      moss(0.12 + r() * 0.06, [x, y0 + 2.75 + Math.sin(t * Math.PI) * 0.35 - 0.05, z], 0.5);
+      drip(x, y0 + 2.7 + Math.sin(t * Math.PI) * 0.3 - 0.35, z + 0.07, 0.3 + r() * 0.3);
+    }
+    // Moss on the shoulders, the neck, the folds of the hem; strands off the arms.
+    for (const [x, y, z, s] of [[0.33, 2.33, 0, 0.13], [-0.33, 2.33, 0.02, 0.15], [0, 2.4, 0, 0.1], [0.4, 0.05, 0.4, 0.22], [-0.5, 0.05, 0.25, 0.2], [0.1, 0.05, -0.55, 0.22], [-0.25, 1.3, 0.38, 0.1], [0.3, 0.9, 0.42, 0.11]]) moss(s, [x, y0 + y, z], 0.55);
+    drip(0.4, y0 + 1.55, 0.22, 0.35); drip(-0.62, y0 + 2.5, 0.12, 0.45); drip(-0.3, y0 + 2.2, 0.05, 0.3);
+    // On the ground: the head face-down and mossed, the wing piece, rubble.
+    p.ball(0.19, [0.85, 0.15, 1.75], STONE, [1, 0.95, 1.1]);
+    p.ball(0.2, [0.86, 0.26, 1.72], '#7a7c72', [1, 0.45, 1]);                 // hair, cut in waves
+    p.cyl(0.08, 0.09, 0.1, [0.85, 0.12, 1.53], PALE, [Math.PI / 2 - 0.2, 0, 0], 6);
+    moss(0.14, [0.8, 0.3, 1.75], 0.5); moss(0.2, [1.0, 0, 1.85], 0.35);
+    const piece = new THREE.Shape([[0, 0], [0.5, -0.1], [0.9, 0.2], [1.0, 0.7], [0.7, 1.2], [0.45, 0.6], [0.3, 1.0], [0.1, 0.5]].map(([x, y]) => new THREE.Vector2(m(x), m(y))));
+    p.add(new THREE.ExtrudeGeometry(piece, { depth: m(0.1), bevelEnabled: false }).rotateX(-Math.PI / 2 + 0.12).rotateY(2.2).translate(m(-1.65), m(0.06), m(0.9)), STONE);
+    moss(0.15, [-1.75, 0.08, 0.6], 0.4);
+    for (let k = 0; k < 7; k++) { const a = r() * Math.PI * 2, rr = 1.4 + r() * 0.9, s = 0.08 + r() * 0.12; p.box(s * 1.4, s, s, [Math.cos(a) * rr, 0, Math.sin(a) * rr], k % 2 ? STONE : DARK, [r(), r() * 3, r()]); }
+    g.add(p.mesh());
+    // A candle stub at the foot of the plinth, guttering.
+    const cp = parts();
+    cp.cyl(0.05, 0.05, 0.14, [-0.5, 0.35, 1.05], '#d8d0b8');
+    g.add(cp.mesh());
+    const flame = halo('#ffb040', 0.55, 0.85);
+    flame.position.set(m(-0.5), m(0.56), m(1.05));
+    g.add(flame);
+    ticks.push((t) => { const f = Math.sin(t * 7) * Math.sin(t * 2.3 + 1); flame.scale.setScalar(m(f < -0.85 ? 0.12 : 0.4 + 0.12 * Math.sin(t * 11))); });
+    return { g, ticks };
+  };
+
   B.memorial = (w, d) => {
     const p = parts(), g = new THREE.Group(), ticks = [];
     p.box(0.1, 1.4, 0.1, [0, 0, -0.4], '#5a4632');                         // post

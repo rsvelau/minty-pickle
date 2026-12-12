@@ -60,6 +60,9 @@ export const LANDMARK_SUBS = {
   radioTower: L('Radio tower', 'unsettling', [1, 1], '#2f3530'),
   quarantine: L('Quarantine fence', 'unsettling', 'fill', '#3a3a34'),
   memorial: L('Missing-person memorial', 'unsettling', [1, 1], '#3a3d40'),
+  // A weeping angel on a cracked plinth, its head gone (lying mossed over in the grass), one wing snapped,
+  // the stone green with moss and streaked with rot (designer, 2026-12-12).
+  headlessAngel: L('Headless angel statue', 'unsettling', [1, 1], '#2f3a2a'),
   // Rural
   farm: L('Farmhouse & barn', 'rural', [3, 3], '#3a3a26'),
   trailerPark: L('Trailer park', 'rural', 'fill', '#3d3a2e'),
