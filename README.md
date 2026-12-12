@@ -1100,7 +1100,9 @@ markers** in View hides them. Marker art lives in `src/render/markers.js`; the l
 - **When the moves run out** the turn waits for **End turn** while there's anything left to use (dice, white
   dice, equipment or Obols); with nothing left, it ends by itself.
 - **Follow streets** (on by default): on a street, the start space or a bridge, the pawn only goes where the
-  road goes (two ways on a straight street, three at a T, and so on), plus through any door beside it.
+  road goes (two ways on a straight street, three at a T, and so on), plus through any door beside it and onto
+  any walking path that meets the road (a path joining the side of a street is a junction: Quick movement stops
+  there, and bots route along it).
 - **Phones:** a floating bar at the bottom holds the die, the status and a big **Roll** button, so the panel
   can stay folded away; starting the demo on a phone folds the panel and zooms in on the pawn.
 - Movement follows the board rules: walkable cells only; walls, windows, locked doors and one-way doors

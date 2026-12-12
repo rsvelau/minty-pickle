@@ -1172,7 +1172,9 @@ export function unlockedFn(state, board) {
 
 // On a street, start space or bridge (with Follow streets on), the pawn keeps
 // to the road: only the sides the road continues on, plus any side with a
-// door in it (stepping off the road into a building).
+// door in it (stepping off the road into a building), plus any side where a
+// walking path joins the road (the path meets the road like a side street: an
+// intersection, so Quick movement stops there and the pawn can turn onto it).
 export function roadSides(state, board, x, y) {
   const grid = board.grid;
   const c = grid.cells[grid.index(x, y)];
@@ -1182,6 +1184,7 @@ export function roadSides(state, board, x, y) {
     const k = dx ? edgeKey('v', dx > 0 ? x + 1 : x, y) : edgeKey('h', x, dy > 0 ? y + 1 : y);
     const t = grid.edges.get(k);
     if (t === 'door' || t === 'lockedDoor' || t?.startsWith('oneWayDoor')) mask |= bit;
+    if (grid.inBounds(x + dx, y + dy) && grid.cells[grid.index(x + dx, y + dy)].sub === 'path') mask |= bit;
   }
   return mask || null;
 }

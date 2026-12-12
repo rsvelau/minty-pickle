@@ -118,3 +118,34 @@ test('movement mode and Follow streets can be switched mid-game, through the rul
   assert.equal(state.followStreets, false);
   assert.equal(act({ type: 'setting', key: 'nope', value: 1 }).ok, false);
 });
+
+test('a walking path meeting the side of a street is an intersection (Elderwood Manor, by the lumber mill)', async () => {
+  const { boardFromJSON } = await import('../src/game/board.js');
+  const { roadSides } = await import('../src/game/rules.js');
+  const { readFileSync } = await import('node:fs');
+  const board = boardFromJSON(readFileSync(new URL('../src/maps/elderwood-manor.json', import.meta.url), 'utf8'));
+  const g = board.grid;
+  const state = { followStreets: true };
+  // K18 (10,17) is the east-west street; the mill's west path comes down from K17 (10,16).
+  assert.equal(g.cells[g.index(10, 16)].sub, 'path');
+  assert.equal(g.cells[g.index(10, 17)].sub, 'street');
+  assert.equal(roadSides(state, board, 10, 17), 1 | 2 | 8, 'north onto the path, plus east and west along the street');
+  assert.equal(roadSides(state, board, 15, 17), 1 | 2 | 8, 'P18: the east path joins too');
+  assert.equal(roadSides(state, board, 11, 17), 2 | 8, 'beside the mill: no path, street only');
+
+  // In play, Quick movement stops on the join with the path as a way on.
+  const { state: s } = newGame(board, { seed: 7, followStreets: true, config: { players: 1, monster: 'none', litMoveBonus: 0, movement: 'quick' } });
+  const pl = s.players[0];
+  pl.pos = g.index(12, 17); pl.prev = g.index(13, 17);  // M18, walking west (beside the mill)
+  const act = (a) => applyAction(s, board, { ...a, seat: s.cur });
+  assert.ok(act({ type: 'roll' }).ok);
+  s.pool = [{ kind: 'black', v: 6 }];
+  s.maxSlots = 3;
+  assert.ok(act({ type: 'slot', die: 0, to: 'move' }).ok);
+  assert.ok(act({ type: 'move' }).ok);
+  if (s.phase === 'choosing' && pl.pos === g.index(12, 17)) assert.ok(act({ type: 'choose', cell: g.index(11, 17) }).ok);
+  assert.equal(pl.pos, g.index(10, 17), 'stops at the path junction (K18)');
+  assert.equal(s.phase, 'choosing');
+  assert.ok(s.options.some((o) => o.i === g.index(10, 16)), 'the path north is a way on');
+  assert.ok(act({ type: 'choose', cell: g.index(10, 16) }).ok);
+});
