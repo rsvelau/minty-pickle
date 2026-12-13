@@ -14,6 +14,8 @@ import { syncHome } from '../game/profile.js';
 import { STATS, GRADES, GRADE_COLOURS, powerLevel } from '../game/cards/characters.js';
 import { EQUIPMENT_BY_ID, rarityOf } from '../game/cards/equipment.js';
 import { QUIRK_BY_ID } from '../game/cards/quirks.js';
+import { INJURY_TRACKS } from '../game/cards/injuries.js';
+import { ATTACK_TYPES } from '../game/cards/evidence.js';
 import { seeded } from '../game/home/base.js';
 import { withQuality } from '../game/equipmentPlay.js';
 import { matHTML, statIcon, skillChips, skillText, skillStats, skillGradesHTML } from './cardText.js';
@@ -179,26 +181,59 @@ function actionsHTML(prof, sid) {
   return '';
 }
 
+// The Roster (designer, 2026-12-13): every character on the same card, nothing trailing off. Top line: name and Power,
+// then their state as icons (the three injury tracks, always shown, pips lit by tier, as in the game; Demoralized,
+// Trained, Fallen), the assignment at the right. Then the 8 grades in fixed columns, then what they carry (always a
+// line, "nothing" when empty), then the fold-outs. The words behind each icon are in its tooltip and in All stats.
+const INJ_SVG = {   // (as play/panels.js DMG_SVG: claws, a brain, a skull)
+  P: '<path d="M6 3.5 9.5 20M11.5 3 13.5 19.5M17 4.5 17.5 17"/>',
+  M: '<path d="M9 5a3.2 3.2 0 0 0-5 3 3 3 0 0 0 0 5 3.2 3.2 0 0 0 5 4.5V5zM15 5a3.2 3.2 0 0 1 5 3 3 3 0 0 1 0 5 3.2 3.2 0 0 1-5 4.5V5z"/><path d="M9 9.5H7M15 9.5h2M9 14H6.5M15 14h2.5"/>',
+  S: '<path d="M12 3a7 7 0 0 0-7 7c0 2.6 1.3 4.3 3 5.3V19h8v-3.7c1.7-1 3-2.7 3-5.3a7 7 0 0 0-7-7z"/><circle cx="9.2" cy="10.5" r="1.6"/><circle cx="14.8" cy="10.5" r="1.6"/><path d="M10.5 19v2M13.5 19v2"/>',
+};
+const injTier = (c, t) => { const n = c.injuries?.[t] ?? 0; return n ? INJURY_TRACKS[t].tiers[Math.min(n, 3) - 1] : null; };
+function injuryIcons(c) {
+  return `<span class="hb-inj">${['P', 'M', 'S'].map((t) => {
+    const n = c.injuries?.[t] ?? 0, tier = injTier(c, t);
+    return `<span class="inj${n ? ' hurt' : ''}" style="--trk:${ATTACK_TYPES[t].colour};--trk-soft:${ATTACK_TYPES[t].soft}" title="${esc(`${TRACK[t]}: ${tier ? `${tier.name} (${n} of 3). ${tier.text}` : 'unhurt'}`)}" role="img" aria-label="${esc(`${TRACK[t]} ${tier ? tier.name : 'unhurt'}`)}">` +
+      `<span class="dmg-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${INJ_SVG[t]}</svg></span>${[1, 2, 3].map((k) => `<i class="${n >= k ? `on${k}` : ''}"></i>`).join('')}</span>`;
+  }).join('')}</span>`;
+}
+function stateIcons(c) {
+  const out = [];
+  if (c.down) out.push('<span class="hb-st down" title="Fell in the last hunt: revive or bury">✝</span>');
+  if (c.demoralized > 0) out.push(`<span class="hb-st" title="Demoralized: sits out ${c.demoralized} more hunt${c.demoralized === 1 ? '' : 's'}">☁<b>${c.demoralized}</b></span>`);
+  if (c.trained) out.push(`<span class="hb-st" title="Trained: ${esc(Object.keys(c.trained).map(statLabel).join(', '))} (${Object.keys(c.trained).length} of 4)">▲<b>${Object.keys(c.trained).length}</b></span>`);
+  return out.join('');
+}
+// In words, for the All stats fold: what each injury does, and the rest of their state.
+function conditionHTML(c) {
+  const lines = ['P', 'M', 'S'].filter((t) => injTier(c, t)).map((t) => { const tier = injTier(c, t); return `<li style="--trk-soft:${ATTACK_TYPES[t].soft}"><b class="trk">${TRACK[t]} · ${esc(tier.name)}</b> ${esc(tier.text)}</li>`; });
+  if (c.demoralized > 0) lines.push(`<li><b>Demoralized</b> sits out ${c.demoralized} more hunt${c.demoralized === 1 ? '' : 's'}</li>`);
+  if (c.trained) lines.push(`<li><b>Trained</b> ${esc(Object.keys(c.trained).map(statLabel).join(', '))} (${Object.keys(c.trained).length} of 4 ever)</li>`);
+  return `<ul class="hb-cond">${lines.join('') || '<li>Unhurt, in good spirits.</li>'}</ul>`;
+}
 function rosterHTML(prof) {
   const h = prof.home;
   const opts = (c) => {
     const a = assignmentOf(prof, c.id);
-    if (['mission', 'toc', 'down', 'training'].includes(a)) return `<small>${esc(assignLabel(prof, c.id))}</small>`;
+    if (['mission', 'toc', 'down', 'training'].includes(a)) return `<span class="hb-assign hb-assign-fixed">${esc(assignLabel(prof, c.id))}</span>`;
     const choices = [['rest', 'Resting'], ['watch', 'On the Watch'], ...STATION_IDS.filter((sid) => STATIONS[sid].staffed && working(h, sid)).map((sid) => [`station:${sid}`, STATIONS[sid].name])];
-    return `<select class="screen-select hb-assign" data-assign="${c.id}">${choices.map(([v, l]) => `<option value="${v}"${v === a ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    return `<select class="screen-select hb-assign" data-assign="${c.id}" aria-label="${esc(c.name)}’s assignment">${choices.map(([v, l]) => `<option value="${v}"${v === a ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   };
   return `<p class="screen-note">Everyone has one assignment. Only the Resting heal on their own; the Watch stands guard armed (with their equipped piece) if raiders come.</p>
+    <p class="screen-note hb-key"><span>${injuryIcons({ injuries: { P: 1, M: 2, S: 3 } })} Physical · Mental · Spiritual injury: a pip a tier, the third is Death’s Door</span><span><span class="hb-st">☁</span> Demoralized</span><span><span class="hb-st">▲</span> Trained</span><span><span class="hb-st down">✝</span> Fallen</span></p>
     <button data-auto>Auto-equip everyone with nothing</button>
-    <div class="slot-list">${prof.roster.characters.map((c) => {
+    <div class="hb-roster">${prof.roster.characters.map((c) => {
       const it = h.equipped[c.id];
-      const inj = Object.entries(c.injuries ?? {}).filter(([, v]) => v > 0).map(([t, v]) => `${TRACK[t]} ${v}`).join(', ');
       const card = it ? EQUIPMENT_BY_ID[it.cardId] : null;
-      return `<div class="slot hb-char"><div class="slot-info"><b>${esc(c.name)} ${grade(powerLevel(c).rating)}</b>
-        <small>${it ? `Carries the ${esc(cardName(it))}${it.state === 'cursed' ? ' (Cursed)' : ''}` : 'Carries nothing'}${inj ? ` · Hurt: ${esc(inj)}` : ''}${c.demoralized ? ` · Demoralized ${c.demoralized}` : ''}${c.trained ? ` · Trained: ${Object.keys(c.trained).map(statLabel).join(', ')}` : ''}</small>
-        ${gradeStrip(c)}</div>
-        ${opts(c)}${it ? `<button class="ghost" data-unequip="${c.id}">Unequip</button>` : ''}
-        ${fold(`char:${c.id}`, 'All stats', matHTML(c))}
-        ${card ? fold(`carry:${c.id}`, `The ${esc(cardName(it))} in ${esc(c.short ?? c.name)}’s hands`, skillsHTML(card, it.quality | 0, c)) : ''}</div>`;
+      return `<article class="hb-rc${c.down ? ' down' : ''}">
+        <div class="hb-rc-head">${grade(powerLevel(c).rating)}<b class="hb-rc-name" title="${esc(c.name)}">${esc(c.name)}</b>
+          ${injuryIcons(c)}<span class="hb-rc-state">${stateIcons(c)}</span>${opts(c)}</div>
+        ${gradeStrip(c)}
+        <div class="hb-rc-gear"><span class="hb-rc-label">Carries</span>${it ? `<b class="hb-rc-item" title="${esc(cardName(it))}">${esc(cardName(it))}${it.state === 'cursed' ? ' <span class="hb-curse" title="Cursed">☠</span>' : ''}</b><button class="ghost hb-rc-btn" data-unequip="${c.id}">Unequip</button>` : '<span class="hb-dim">nothing</span>'}</div>
+        ${fold(`char:${c.id}`, 'All stats', conditionHTML(c) + matHTML(c))}
+        ${fold(`carry:${c.id}`, it ? `Skills of the ${esc(cardName(it))}` : 'Skills', card ? skillsHTML(card, it.quality | 0, c) : '<p class="screen-note">Nothing equipped: equip a card from the Armory.</p>')}
+      </article>`;
     }).join('')}</div>`;
 }
 

@@ -2208,11 +2208,11 @@ body.combat-cam #playChoices {
 .hb-station { margin-top: 10px; display: grid; gap: 8px; }
 .hb-why { display: block; color: #e8c070; font-size: 12px; }
 .hb-dim { color: var(--muted); font-size: 12px; }
-.hb-char .hb-assign { width: auto; max-width: 46%; min-height: 36px; font-size: 13px; }
 .hb-stack { border-left: 4px solid var(--r, #888); flex-wrap: wrap; }
-.hb-char { flex-wrap: wrap; }
 /* Reviewing stats at Home Base: a grade strip, fold-out panels (all stats, a card's skills), who suits a card. */
 .hb-grades { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.hb-rc .hb-grades { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin: 0; }
+.hb-rc .hb-g { justify-content: center; padding: 2px 0; }
 .hb-g { display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px 1px 2px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid color-mix(in srgb, var(--g) 55%, transparent); }
 .hb-g .stat-badge { width: 16px; height: 16px; }
 .hb-g b { font: 700 11px system-ui, sans-serif; color: var(--g); display: inline; }
@@ -2222,8 +2222,8 @@ body.combat-cam #playChoices {
 .hb-fold[open] summary { color: var(--text); }
 .hb-fold summary { list-style: none; }
 .hb-fold summary::-webkit-details-marker { display: none; }
-.hb-fold summary::before { content: '▸'; font-size: 11px; }
-.hb-fold[open] summary::before { content: '▾'; }
+.hb-fold summary::before { content: '\25B8'; font-size: 11px; }
+.hb-fold[open] summary::before { content: '\25BE'; }
 .hb-fold-body { padding-top: 8px; }
 .hb-fit { gap: 4px; }
 .hb-fit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
@@ -2345,3 +2345,39 @@ body.map-open .game-clock { top: calc(var(--map-h, 300px) + 8px); }
 body.map-open .bot-banner { top: calc(var(--map-h, 300px) + 36px); }
 body.map-open .intent-banner { top: calc(var(--map-h, 300px) + 40px); }
 body.map-open .place-title { top: calc(var(--map-h, 300px) + 60px); }
+
+/* The Roster: one card per character, the same rows in the same places (designer, 2026-12-13). */
+.hb-roster { display: grid; gap: 8px; }
+.hb-rc { display: grid; gap: 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.02); }
+.hb-rc.down { opacity: .6; }
+.hb-rc-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 64px minmax(120px, 38%); align-items: center; gap: 8px; min-height: 36px; }
+.hb-rc-name { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hb-rc-state { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-start; }
+.hb-inj { display: inline-flex; gap: 6px; }
+.hb-inj .inj { gap: 2px; }
+.hb-inj .inj .dmg-icon { color: var(--muted); opacity: .45; width: 15px; height: 15px; }
+.hb-inj .inj.hurt .dmg-icon { color: var(--trk-soft); opacity: 1; }
+.hb-inj .inj i { width: 5px; height: 11px; border-radius: 1.5px; }
+.hb-st { display: inline-flex; align-items: center; gap: 1px; font-size: 13px; color: #e8d9a8; cursor: default; }
+.hb-st b { font-size: 11px; }
+.hb-st.down { color: #e07060; }
+.hb-rc .hb-assign { width: 100%; max-width: none; min-height: 34px; font-size: 13px; }
+.hb-assign-fixed { display: flex; align-items: center; justify-content: center; min-height: 34px; border-radius: 8px; border: 1px dashed var(--line); color: var(--muted); font-size: 12px; }
+.hb-rc-gear { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; gap: 8px; height: 32px; font-size: 13px; }
+.hb-rc-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.hb-rc-item { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hb-rc-btn { min-height: 30px; padding: 0 10px; font-size: 12px; }
+.hb-rc .hb-fold { margin: 0; }
+.hb-curse { color: #c07ae0; }
+.hb-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.hb-key > span { display: inline-flex; align-items: center; gap: 4px; }
+.hb-key .hb-inj { flex: none; }
+.hb-rc-head > .chv-grade { justify-self: start; }
+.hb-cond { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.hb-cond b { color: var(--text); margin-right: 4px; }
+.hb-cond b.trk { color: var(--trk-soft); }
+@media (max-width: 480px) {
+  .hb-rc-head { grid-template-columns: auto minmax(0, 1fr) auto 52px; }
+  .hb-rc-head .hb-assign { grid-column: 1 / -1; }
+  .hb-rc .hb-g .stat-badge { width: 14px; height: 14px; }
+}
