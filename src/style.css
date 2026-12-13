@@ -2210,6 +2210,25 @@ body.combat-cam #playChoices {
 .hb-dim { color: var(--muted); font-size: 12px; }
 .hb-char .hb-assign { width: auto; max-width: 46%; min-height: 36px; font-size: 13px; }
 .hb-stack { border-left: 4px solid var(--r, #888); flex-wrap: wrap; }
+.hb-char { flex-wrap: wrap; }
+/* Reviewing stats at Home Base: a grade strip, fold-out panels (all stats, a card's skills), who suits a card. */
+.hb-grades { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.hb-g { display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px 1px 2px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid color-mix(in srgb, var(--g) 55%, transparent); }
+.hb-g .stat-badge { width: 16px; height: 16px; }
+.hb-g b { font: 700 11px system-ui, sans-serif; color: var(--g); display: inline; }
+.hb-fold { flex-basis: 100%; border-top: 1px solid var(--line); padding-top: 6px; }
+.hb-fold summary { cursor: pointer; font-size: 12px; color: var(--muted); letter-spacing: .03em; display: flex; align-items: center; gap: 6px; }
+.hb-fold summary .stat-badge { width: 16px; height: 16px; }
+.hb-fold[open] summary { color: var(--text); }
+.hb-fold summary { list-style: none; }
+.hb-fold summary::-webkit-details-marker { display: none; }
+.hb-fold summary::before { content: '▸'; font-size: 11px; }
+.hb-fold[open] summary::before { content: '▾'; }
+.hb-fold-body { padding-top: 8px; }
+.hb-fit { gap: 4px; }
+.hb-fit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.hb-fit-row .hb-grades { margin: 0; }
+.hb-fit-row small { color: var(--muted); font-size: 11px; }
 .hb-acts { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .hb-acts .screen-select { width: auto; min-height: 36px; font-size: 13px; }
 .screen-card .hb-acts button { min-height: 36px; font-size: 13px; }

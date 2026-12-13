@@ -11,16 +11,42 @@ import { capacity, armoryCount, overCapacity, stackKey, cardName, clearance, equ
   rescuePile } from '../game/home/gear.js';
 import { incursionChance, fortifications } from '../game/home/incursion.js';
 import { syncHome } from '../game/profile.js';
-import { STATS, GRADE_COLOURS, powerLevel } from '../game/cards/characters.js';
+import { STATS, GRADES, GRADE_COLOURS, powerLevel } from '../game/cards/characters.js';
 import { EQUIPMENT_BY_ID, rarityOf } from '../game/cards/equipment.js';
 import { QUIRK_BY_ID } from '../game/cards/quirks.js';
 import { seeded } from '../game/home/base.js';
+import { withQuality } from '../game/equipmentPlay.js';
+import { matHTML, statIcon, skillChips, skillText, skillStats, skillGradesHTML } from './cardText.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const grade = (g) => (g ? `<span class="chv-grade mini" style="--g:${GRADE_COLOURS[g] ?? '#777'}">${esc(g)}</span>` : '<span class="hb-dim">none</span>');
 const TRACK = { P: 'Physical', M: 'Mental', S: 'Spiritual' };
 const statLabel = (id) => (id === 'guard' ? 'Fighting / Marksmanship' : STATS.find((s) => s.id === id)?.label ?? '');
-const view = { tab: 'base', station: 'dorm' };
+const view = { tab: 'base', station: 'dorm', open: new Set() };   // open: the stat panels unfolded (kept across redraws)
+
+// --- reviewing stats at Home Base (designer, 2026-12-13): a character's grades, their full mat, a card's skills ------
+// A roster character as a hunter would play them (stats.js characterOf: their own card, their quirks), for the
+// card helpers that read { state, pl }.
+const asHolder = (c) => (c ? { state: { characters: { [c.id]: c } }, pl: { character: c.id, name: c.name, quirks: (c.quirks ?? []).map((q) => q.id) } } : null);
+// Every stat as icon + grade, in one line.
+const gradeStrip = (c, only = null) => `<span class="hb-grades">${STATS.filter((st) => !only || only.includes(st.id)).map((st) =>
+  `<span class="hb-g" title="${esc(st.label)} ${esc(c.stats[st.id] ?? 'B')}" style="--g:${GRADE_COLOURS[c.stats[st.id] ?? 'B'] ?? '#777'}">${statIcon(st.id, { title: false })}<b>${esc(c.stats[st.id] ?? 'B')}</b></span>`).join('')}</span>`;
+// The stats a card's skills read (its badges, minimum grades, spells).
+const cardStats = (card) => [...new Set((card?.abilities ?? []).flatMap(skillStats))];
+const statWords = (c, ids) => ids.map((id) => `${STATS.find((x) => x.id === id)?.label ?? id} ${c.stats[id] ?? 'B'}`).join(', ');
+// A card's skills: printed (with its +1/+2), or at a character's grades when `c` is given (their final numbers, and
+// their grade in each stat it reads beside the skill's name).
+function skillsHTML(card, quality = 0, c = null) {
+  if (!card) return '';
+  const h = asHolder(c);
+  return `<ul class="eq-abilities hb-skills">${card.abilities.map((printed) => {
+    const a = withQuality(printed, { quality });
+    const grades = h ? `<span class="sk-grades">${skillGradesHTML(a, h)}</span>` : '';
+    return `<li class="sk-row"><span class="sk-body"><span class="sk-title"><b>${esc(a.name)}</b>${grades}</span>${skillChips(a)}<span class="sk-text">${skillText(a, h)}</span></span></li>`;
+  }).join('')}</ul>`;
+}
+// A fold-out panel; its open state survives the redraw after each action.
+const fold = (key, label, body) => `<details class="hb-fold" data-fold="${esc(key)}"${view.open.has(key) ? ' open' : ''}><summary>${label}</summary><div class="hb-fold-body">${body}</div></details>`;
 const rnd = () => seeded((Date.now() ^ (Math.random() * 2 ** 31)) >>> 0);
 
 // What each station does, in a line (and its benefit now).
@@ -142,7 +168,7 @@ function actionsHTML(prof, sid) {
     return `${list ? `<div class="slot-list">${list}</div>` : ''}<h3 class="screen-sub">Train</h3>
       <select class="screen-select" id="hbTrainWho"><option value="">Who…</option>${charOptions(prof, (c) => !['mission', 'toc', 'training'].includes(assignmentOf(prof, c.id)))}</select>
       <select class="screen-select" id="hbTrainStat">${STATS.map((s) => `<option value="${s.id}">${s.label}</option>`).join('')}</select>
-      <button data-train>Start training</button><small class="hb-why" id="hbTrainNote"></small>
+      <button data-train>Start training</button><small class="hb-why" id="hbTrainNote"></small><div id="hbTrainGrades"></div>
       <p class="screen-note">Up to 4 stats, a rank each, ever. Days / Obols: ${Object.entries(TRAIN).map(([g, t]) => `${g} ${t.days}/${t.obols}`).join(' · ')}.</p>`;
   }
   if (sid === 'pawn') {
@@ -166,16 +192,36 @@ function rosterHTML(prof) {
     <div class="slot-list">${prof.roster.characters.map((c) => {
       const it = h.equipped[c.id];
       const inj = Object.entries(c.injuries ?? {}).filter(([, v]) => v > 0).map(([t, v]) => `${TRACK[t]} ${v}`).join(', ');
+      const card = it ? EQUIPMENT_BY_ID[it.cardId] : null;
       return `<div class="slot hb-char"><div class="slot-info"><b>${esc(c.name)} ${grade(powerLevel(c).rating)}</b>
-        <small>${it ? `Carries the ${esc(cardName(it))}${it.state === 'cursed' ? ' (Cursed)' : ''}` : 'Carries nothing'}${inj ? ` · Hurt: ${esc(inj)}` : ''}${c.demoralized ? ` · Demoralized ${c.demoralized}` : ''}${c.trained ? ` · Trained: ${Object.keys(c.trained).map(statLabel).join(', ')}` : ''}</small></div>
-        ${opts(c)}${it ? `<button class="ghost" data-unequip="${c.id}">Unequip</button>` : ''}</div>`;
+        <small>${it ? `Carries the ${esc(cardName(it))}${it.state === 'cursed' ? ' (Cursed)' : ''}` : 'Carries nothing'}${inj ? ` · Hurt: ${esc(inj)}` : ''}${c.demoralized ? ` · Demoralized ${c.demoralized}` : ''}${c.trained ? ` · Trained: ${Object.keys(c.trained).map(statLabel).join(', ')}` : ''}</small>
+        ${gradeStrip(c)}</div>
+        ${opts(c)}${it ? `<button class="ghost" data-unequip="${c.id}">Unequip</button>` : ''}
+        ${fold(`char:${c.id}`, 'All stats', matHTML(c))}
+        ${card ? fold(`carry:${c.id}`, `The ${esc(cardName(it))} in ${esc(c.short ?? c.name)}’s hands`, skillsHTML(card, it.quality | 0, c)) : ''}</div>`;
     }).join('')}</div>`;
 }
 
+// Under a card's skills: who on the roster suits it, by their grades in the stats it reads (best first).
+function equipFitFor(prof) {
+  return (card, quality) => {
+    const ids = cardStats(card);
+    if (!ids.length) return '<p class="screen-note">Its skills read no stat: anyone plays it as printed.</p>';
+    const list = prof.roster.characters.filter((c) => !c.down).map((c) => ({ c, v: ids.reduce((n, id) => n + GRADES.indexOf(c.stats[id] ?? 'B'), 0) }))
+      .sort((a, b) => b.v - a.v);
+    return `<p class="use-label hb-fit-label">The roster's grades in what it reads${quality ? ` (+${quality} lifts each a grade in play)` : ''}</p>
+      <div class="slot-list hb-fit">${list.map(({ c }) => `<div class="hb-fit-row"><b>${esc(c.name)}</b>${gradeStrip(c, ids)}${prof.home.equipped[c.id] ? `<small>has the ${esc(cardName(prof.home.equipped[c.id]))}</small>` : ''}</div>`).join('')}</div>`;
+  };
+}
 function armoryHTML(prof) {
+  const equipFit = equipFitFor(prof);
   const h = prof.home;
   if (!h.armory.length) return '<p class="screen-note">The Armory is empty. Win a hunt and pick from what the team found.</p>';
-  const who = charOptions(prof, (c) => !['mission', 'toc'].includes(assignmentOf(prof, c.id)));
+  const free = (c) => !c.down && !['mission', 'toc'].includes(assignmentOf(prof, c.id));
+  // The Equip menu: each name with their grades in the stats this card reads, and what they carry now.
+  const who = (card) => { const ids = cardStats(card); return prof.roster.characters.filter(free).map((c) => {
+    const now = h.equipped[c.id];
+    return `<option value="${c.id}">${esc(c.name)}${ids.length ? ` · ${esc(statWords(c, ids))}` : ''}${now ? ` (has the ${esc(cardName(now))})` : ''}</option>`; }).join(''); };
   const stateText = { known: '', unidentified: 'Unidentified', cursed: 'Cursed', broken: 'Broken', repairing: 'Being repaired' };
   return `<p class="screen-note">Salvage: Scrap · Fuse: two copies + Scrap make one +1 higher (the shop: B for +1, A for +2) · Trade-up: tick five +0 of a rarity.</p>
     <div class="slot-list">${h.armory.map((s) => {
@@ -185,13 +231,15 @@ function armoryHTML(prof) {
       return `<div class="slot hb-stack" style="--r:${ra.colour}"><div class="slot-info"><b>${unid ? `? ${esc(ra.label)} card` : esc(cardName(s))} ×${s.count}</b>
         <small>${esc(ra.label)}${stateText[s.state] ? ` · ${stateText[s.state]}` : ''}${s.state === 'cursed' && s.curse ? ` (${esc(QUIRK_BY_ID[s.curse]?.name ?? s.curse)})` : ''}${unid ? ` · the Library needs ${clearance(s.cardId, s.quality) ?? 'none'}` : ''}</small></div>
         <div class="hb-acts">
-          ${equippable(s) ? `<select class="screen-select" data-equip="${key}"><option value="">Equip…</option>${who}</select>` : ''}
+          ${equippable(s) ? `<select class="screen-select" data-equip="${key}"><option value="">Equip…</option>${who(card)}</select>` : ''}
           ${s.state === 'broken' ? `<button class="ghost" data-repair="${key}" title="${repairCost(s)} Scrap">Repair ${repairCost(s)}</button>` : ''}
           ${f.ok ? `<button class="ghost" data-fuse="${key}">Fuse ${f.cost}</button>` : ''}
           ${!unid && s.state !== 'repairing' ? `<button class="ghost" data-sell="${key}">Sell ${sellPrice(s)}</button>` : ''}
           <button class="ghost" data-salvage="${key}">Scrap ${salvageValue(s)}</button>
           ${s.quality === 0 && (s.state === 'known' || s.state === 'broken') ? `<label class="hb-tick"><input type="checkbox" data-trade="${key}"> Trade</label>` : ''}
-        </div></div>`;
+        </div>
+        ${unid ? '' : fold(`card:${stackKey(s)}`, `Skills${cardStats(card).length ? ` · reads ${cardStats(card).map((id) => statIcon(id)).join('')}` : ''}`,
+          skillsHTML(card, s.quality | 0) + equipFit(card, s.quality | 0))}</div>`;
     }).join('')}</div>
     <button data-tradeup disabled>Trade up the ticked five</button>`;
 }
@@ -216,8 +264,10 @@ export function wireHomeBase(el, prof, { after, back, toast }) {
   el.querySelectorAll('[data-cure]').forEach((b) => b.addEventListener('click', () => { const [id, q] = b.dataset.cure.split(':'); done(startCure(prof, id, q), 'The cure has begun.'); }));
   el.querySelectorAll('[data-lift]').forEach((b) => b.addEventListener('click', () => done(liftCurse(prof, b.dataset.lift), 'The curse is lifted.')));
   const who = el.querySelector('#hbTrainWho'), stat = el.querySelector('#hbTrainStat'), note = el.querySelector('#hbTrainNote');
-  const trainNote = () => { if (!who?.value) { if (note) note.textContent = ''; return; } const c = trainCheck(prof, who.value, stat.value); note.textContent = c.ok ? `To ${c.to}: ${c.days} game(s), ${c.obols} Obols` : c.error; };
-  who?.addEventListener('change', trainNote); stat?.addEventListener('change', trainNote);
+  const trainNote = () => { if (!who?.value) { if (note) note.textContent = ''; return; } const ch = prof.roster.characters.find((x) => x.id === who.value); const c = trainCheck(prof, who.value, stat.value); note.textContent = `${statLabel(stat.value)} now ${ch?.stats[stat.value] ?? 'B'} · ${c.ok ? `to ${c.to}: ${c.days} game(s), ${c.obols} Obols` : c.error}`; };
+  const trainGrades = () => { const g = el.querySelector('#hbTrainGrades'); const ch = prof.roster.characters.find((x) => x.id === who?.value); if (g) g.innerHTML = ch ? gradeStrip(ch) : ''; };
+  who?.addEventListener('change', () => { trainNote(); trainGrades(); }); stat?.addEventListener('change', trainNote);
+  el.querySelectorAll('details[data-fold]').forEach((d) => d.addEventListener('toggle', () => { if (d.open) view.open.add(d.dataset.fold); else view.open.delete(d.dataset.fold); }));
   el.querySelector('[data-train]')?.addEventListener('click', () => who.value && done(startTraining(prof, who.value, stat.value), 'Off to the Training Yard.'));
   el.querySelector('[data-scrap]')?.addEventListener('click', () => done(scrapToObols(prof, 10)));
   el.querySelectorAll('[data-assign]').forEach((s) => s.addEventListener('change', () => done(assign(prof, s.dataset.assign, s.value))));
