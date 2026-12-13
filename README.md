@@ -279,10 +279,16 @@ In a game the editor's tools are hidden and everything you press is in the **doc
   be checked for dice and Obols.
 - **Case** (`C`): the Casebook and the Field Guide. A dot means new evidence.
 - **Camera: Board / Shoulder** (More, or the **O** key; remembered): Board is the usual view from above and behind.
-  Shoulder is a low view from ~18 m behind whoever is up, aimed at the horizon; it moves along the middle of their
-  cell (not every sidestep) and swings round behind them as they move and at each turn (in between, drag to look
-  around). Inside a building it rises to look down, slightly tilted, on about 4 x 4 cells round them, and the
-  building's name fades in and out. Fork choices there are a big Ahead / Left / Right / Back pad above the dock.
+  Shoulder looks down 30° from about a two-storey roof (~7.5 m up) behind whoever is up; it moves along the middle
+  of their cell (not every sidestep) and swings round behind them as they move and at each turn (in between, drag to
+  look around). Inside a building it rises to look down, slightly tilted, on about 4 x 4 cells round them, and the
+  building's name fades in and out. Fork choices there are one compact row (Left / Ahead / Back / Right) above the
+  dock; the dice tray folds to its pill and the round summary closes while it's up.
+- **Map** (the icon top right; stays open until tapped again, remembered; `src/play/minimap.js`): a see-through,
+  north-up map of the whole board across the top: walkable ground (stranded cells left dark), walls, windows,
+  doors (locked: amber; blocked by the game: red), every marker the team has seen (hollow once used), Hazards and
+  traps, townsfolk, the investigators (arrows), the monsters and the camera's view. The Global event in play shows
+  by name (tap for its card). Tap an investigator or a monster to send the camera there.
 - **More** (Esc opens the full game menu): Quick / Tactical movement, Follow camera, Follow streets, the view
   controls (layer, camera, labels, quality), **Game settings, Save game** (3 slots), **Load game, Restart this
   map, Quit to title**.

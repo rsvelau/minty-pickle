@@ -2070,11 +2070,44 @@ export function createPlay({
     const st = g();
     view.focus = st && seat !== st.cur ? { seat, cur: st.cur, turn: st.turn } : null;
     view.pan = view.shoulder; view.dropReturn = false; view.watch = null;   // (the Shoulder camera swings round to them)
+    view.visit = null;
   }
-  // The Shoulder camera's pose for a figure at `at` facing `yaw` (designer, 2026-12-13, from a reference shot):
-  // ~18 m behind them and a touch to their left, ~3.6 m up, tipped ~2.5° down at a point 20 m ahead of them, so the
-  // horizon sits just above the middle and the whole figure stands below it, near the centre.
-  const SHOULDER = { back: m(17.8), side: -m(0.5), up: m(3.6), ahead: m(20), eye: m(1.95) };
+  // The map's travelling camera (designer, 2026-12-13: "for now, only between players and the monster(s)"): the
+  // camera glides to a monster and stays over it until the player who is up acts (rolls, moves...), the turn moves on,
+  // or another figure is picked (focusOn).
+  function visitMonster(id) {
+    const st = g();
+    if (!st || !view.monsters.get(id)?.at) return false;
+    view.focus = null; view.watch = null; view.dropReturn = false;
+    view.visit = { id, cur: st.cur, turn: st.turn, phase: st.phase };
+    view.pan = view.shoulder;
+    return true;
+  }
+  // What the map draws (playView minimap): the figures where they stand on screen now, mid-run included.
+  // { players: [{ seat, x, z, face, colour, cur }], monsters: [{ id, kind, x, z }], npcs: [{ id, cell, alive }] }
+  function mapFigures() {
+    const st = g();
+    if (!st) return { players: [], monsters: [], npcs: [] };
+    const players = [];
+    st.players.forEach((pl, k) => {
+      const a = view.actors[k];
+      if (!a?.at || !inBoard(pl.pos)) return;
+      players.push({ seat: k, x: a.at.x, z: a.at.z, face: a.face ?? restHeading(k), colour: pl.colour, cur: k === st.cur });
+    });
+    const monsters = [];
+    for (const mo of st.monsters ?? []) {
+      const mv = view.monsters.get(mo.id);
+      if (!mv?.at || !mv.fig.visible || !inBoard(mo.pos)) continue;
+      monsters.push({ id: mo.id, kind: mo.kind, x: mv.at.x, z: mv.at.z });
+    }
+    const npcs = (st.npcs ?? []).filter((v) => inBoard(v.cell)).map((v) => ({ id: v.id, cell: v.cell, alive: v.alive }));
+    return { players, monsters, npcs };
+  }
+  // The Shoulder camera's pose for a figure at `at` facing `yaw` (designer, 2026-12-13, second pass: "the height of a
+  // second floor rooftop ... angled down on the player by maybe 30 degrees from horizontal"): ~7.5 m up, behind them
+  // and a touch to their left, looking 30° down straight at their chest, so they stand near the middle of the screen.
+  const SHOULDER_UP = m(7.5), SHOULDER_PITCH = THREE.MathUtils.degToRad(30), SHOULDER_AIM = m(1.2);
+  const SHOULDER = { up: SHOULDER_UP, side: -m(0.5), aim: SHOULDER_AIM, back: (SHOULDER_UP - SHOULDER_AIM) / Math.tan(SHOULDER_PITCH) };
   const shoulderT = new THREE.Vector3(), shoulderP = new THREE.Vector3();
   function shoulderPose(at, yaw, target, pos) {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);   // forward (+z at yaw 0, as the figures face)
@@ -2082,7 +2115,7 @@ export function createPlay({
     // The figures are drawn lifted by the terrain under them (render/terrain.js, in the shader): so is the camera.
     const y = at.y + terrainHeight(at.x, at.z, { bridge: true });
     pos.set(at.x - fx * SHOULDER.back + rx * SHOULDER.side, y + SHOULDER.up, at.z - fz * SHOULDER.back + rz * SHOULDER.side);
-    target.set(at.x + fx * SHOULDER.ahead + rx * SHOULDER.side, y + SHOULDER.eye, at.z + fz * SHOULDER.ahead + rz * SHOULDER.side);
+    target.set(at.x + rx * SHOULDER.side, y + SHOULDER.aim, at.z + rz * SHOULDER.side);
   }
   // The overhead view indoors: looking down, tipped OVERHEAD_TILT from straight down (the top of the screen the
   // way they came in), far enough up that about OVERHEAD_SPAN cells fit across the narrower side of the screen.
@@ -2415,6 +2448,29 @@ export function createPlay({
       return;
     }
     view.watch = null;
+    // The map's travelling camera, over a monster (visitMonster).
+    if (view.visit && (view.visit.cur !== s.cur || view.visit.turn !== g()?.turn || view.visit.phase !== g()?.phase || running(cur) || !view.monsters.get(view.visit.id)?.at)) { view.visit = null; view.pan = true; }
+    const vmv = view.visit && view.monsters.get(view.visit.id);
+    if (vmv) {
+      if (view.shoulder) {
+        const here = cellUnder(vmv.at);
+        view.shoulderYaw ??= 0;
+        if (here >= 0 && grid.cells[here].area === 'indoor') overheadPose(vmv.at, view.shoulderYaw, shoulderT, shoulderP);
+        else shoulderPose(vmv.at, view.shoulderYaw, shoulderT, shoulderP);
+        const k = Math.min(1, dt * 3);
+        controls.target.lerp(shoulderT, k);
+        camera.position.lerp(shoulderP, k);
+        view.shoulderIndoor = null;   // (re-read on the way back)
+      } else {
+        tmp.set(vmv.at.x, 0, vmv.at.z).sub(controls.target);
+        tmp.y = 0;
+        tmp.multiplyScalar(Math.min(1, dt * 3));
+        controls.target.add(tmp);
+        camera.position.add(tmp);
+        view.pan = true;
+      }
+      return;
+    }
     // The Shoulder camera (designer, 2026-12-13): zoomed in behind the investigator's shoulder, looking past them
     // out to the horizon. It swings round behind them as they move and when the turn changes; while they stand
     // still the camera is free to look around (it comes back on their next move).
@@ -2584,7 +2640,7 @@ export function createPlay({
     fx: cfx,   // combat effects (combatFx.js), for checking them
     closeUp,   // the combat close-up, for checking it
     state, session, board, roll, reset, setStartMode, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
-    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
+    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
     midnight: () => (g() ? isMidnight(g()) : false),

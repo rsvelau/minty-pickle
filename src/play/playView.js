@@ -34,6 +34,7 @@ import { lightLevels } from '../render/tileLook.js';
 import { onGameUpdate } from '../app/gameShell.js';
 import { EVENT_BY_ID } from '../game/cards/events.js';
 import { setPowerOut } from '../render/tileLook.js';
+import { initMap, syncMap } from './minimap.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 export let PIPS, choiceButtons, projTmp, gameConfig, play;
@@ -119,6 +120,7 @@ export function init() {
   });
   initBots(play);
   initBotWatch(play);
+  initMap(play);
   initFormulaView(() => renderPlay());   // hold a number to see its formula (formula.js)
   __set_markerUsed((i) => ui.tool === 'play' && play.state.shownUsed.has(i));
   // Objectives appear once the monster is known (midnight, or named early), and only its own sites.
@@ -397,6 +399,7 @@ export function renderMoveMode() {
 export function renderClock() {
   renderMoveMode();
   const el = $('#gameClock');
+  syncMap();
   el.hidden = ui.tool !== 'play' || play.state.phase === 'nostart';
   if (el.hidden) return;
   const r = play.state.round + (play.session.state?.clockShift ?? 0); // cards can move the clock
