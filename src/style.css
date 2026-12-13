@@ -359,6 +359,19 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
   animation: choicePulse 1.2s ease-in-out infinite;
 }
 .choice-btn span { display: block; transition: transform 0.1s; }
+/* The Shoulder camera's turn pad (play/playView.js positionPad): the same buttons on a cross above the dock. */
+.play-choices.pad .choice-btn { width: 64px; height: 64px; margin: 0 0 0 -32px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; animation: none; }
+.play-choices.pad .choice-btn span { font-size: 26px; }
+.play-choices.pad .choice-btn small { font: 600 11px/1 system-ui, sans-serif; letter-spacing: 0.02em; opacity: 0.9; }
+/* A building's name as the Shoulder camera follows someone in: fades in, holds a second, fades out. */
+.place-title {
+  position: fixed; left: 0; right: 0; top: 18%; z-index: 9; pointer-events: none;
+  text-align: center; font: 700 40px/1.1 var(--hand); color: #f3e3cf; letter-spacing: 0.03em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+}
+.place-title.show { animation: placeTitle 2.2s ease-in-out forwards; }
+@keyframes placeTitle { 0% { opacity: 0; } 27% { opacity: 1; } 73% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes choicePulse { 50% { box-shadow: 0 0 0 8px rgba(88, 224, 160, 0.25), 0 4px 16px rgba(0, 0, 0, 0.55); } }
 @media (max-width: 700px) {
   body.playing .info { display: none; }

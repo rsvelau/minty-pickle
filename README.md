@@ -279,8 +279,10 @@ In a game the editor's tools are hidden and everything you press is in the **doc
   be checked for dice and Obols.
 - **Case** (`C`): the Casebook and the Field Guide. A dot means new evidence.
 - **Camera: Board / Shoulder** (More, or the **O** key; remembered): Board is the usual view from above and behind.
-  Shoulder is a low view from ~18 m behind whoever is up, aimed at the horizon; it swings round
-  behind them as they move and at each turn (in between, drag to look around). Marker badges are smaller there.
+  Shoulder is a low view from ~18 m behind whoever is up, aimed at the horizon; it moves along the middle of their
+  cell (not every sidestep) and swings round behind them as they move and at each turn (in between, drag to look
+  around). Inside a building it rises to look down, slightly tilted, on about 4 x 4 cells round them, and the
+  building's name fades in and out. Fork choices there are a big Ahead / Left / Right / Back pad above the dock.
 - **More** (Esc opens the full game menu): Quick / Tactical movement, Follow camera, Follow streets, the view
   controls (layer, camera, labels, quality), **Game settings, Save game** (3 slots), **Load game, Restart this
   map, Quit to title**.

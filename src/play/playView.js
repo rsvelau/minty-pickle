@@ -26,7 +26,8 @@ import { describeItem, itemIcon } from '../game/objectives/verbs.js';
 import { sightOn, hidesUntilSeen } from '../game/sight.js';
 import { RANGE, cellRange } from '../game/cards/injuries.js';
 import { __set_markerHidden, __set_markerExtras, __set_markerUsed, markers, refreshMarkers, refreshPropsAndWalls, visibleTop } from '../render/board.js';
-import { camera, cellToWorld, controls, scene, wake } from '../render/scene.js';
+import { camera, cellToWorld, controls, scene, wake, buildingSeeds, buildingStyle } from '../render/scene.js';
+import { BUILDING_TYPES, typeAt } from '../core/buildings.js';
 import { crateAt, turnsLeftInNight } from '../game/carePackage.js';
 import { sheetOpen } from './sheets.js';
 import { lightLevels } from '../render/tileLook.js';
@@ -85,6 +86,8 @@ export function init() {
     // The current player reaches a crate: open it.
     onCrateHere: (e) => { if (e.seat === play.session.state?.cur) openCrate(); },
     onNightWarning: (e) => toast(`The night is closing in: ${e.left} turns left.`),
+    // The Shoulder camera follows someone into a building: its name fades in and out (designer, 2026-12-13).
+    onEnterBuilding: ({ cell }) => showPlaceTitle(buildingName(cell)),
     // Equipment found flies into the Skills button; an Event is a banner (or, with a choice, just its choice card).
     onCard: (e) => (e.deck === 'events' ? eventShown(e) : equipmentFound(e)),
     onEquip: () => {},
@@ -252,24 +255,60 @@ export function renderPlay() {
   renderCrateBtn();
   $('#stayBtn').hidden = !(ui.tool === 'play' && hidingNow);
 }
+// The Shoulder camera's turn pad (designer, 2026-12-13): from low behind the investigator the arrows over the cells
+// sit too close together to tap, so every way they can go is a big button on a cross above the dock instead:
+// Ahead, Left, Right, Back, as seen from the camera (re-sorted as the camera turns).
+const padMode = () => !!ui.shoulderCam && ui.mode === 'game';
 export function renderChoices() {
   const host = $('#playChoices');
   const s = play.state;
   const opts = ui.tool === 'play' && ['choosing', 'driving'].includes(s.phase) ? s.options : [];
-  const key = opts.map((o) => o.i).join(',');
+  const pad = padMode();
+  const key = opts.map((o) => o.i).join(',') + (pad ? '|pad' : '');
   if (host.dataset.key === key) return;
   host.dataset.key = key;
   host.replaceChildren();
+  host.classList.toggle('pad', pad && opts.length > 0);
   choiceButtons = opts.map((o) => {
     const b = document.createElement('button');
     b.className = 'choice-btn';
     b.setAttribute('aria-label', `Move ${o.name}`);
-    b.innerHTML = '<span>↑</span>';
+    b.innerHTML = pad ? '<span>↑</span><small></small>' : '<span>↑</span>';
     b.addEventListener('click', (e) => { e.stopPropagation(); play.choose(o.i); });
     host.appendChild(b);
     return { b, o };
   });
   positionChoices();
+}
+const PAD_SLOTS = [['Ahead', 0, -1], ['Right', 1, 0], ['Back', 0, 1], ['Left', -1, 0]];   // name, column, row offsets
+const padFwd = new THREE.Vector3();
+function positionPad() {
+  camera.getWorldDirection(padFwd);
+  padFwd.y = 0;
+  if (padFwd.lengthSq() < 1e-6) padFwd.set(0, 0, -1);
+  padFwd.normalize();
+  // The cross sits just above the dock, centred.
+  const hud = $('#playHud');
+  const top = hud && !hud.hidden ? hud.getBoundingClientRect().top : window.innerHeight;
+  const size = 64, gap = 6, cx = window.innerWidth / 2, cy = top - 16 - size * 1.5 - gap;
+  const taken = new Set();
+  // Each choice to its nearest free slot of the four (two in one quadrant: the second takes the next nearest).
+  const placed = choiceButtons.map(({ b, o }) => {
+    const rel = Math.atan2(o.dx * -padFwd.z + o.dy * padFwd.x, o.dx * padFwd.x + o.dy * padFwd.z);   // 0 ahead, + right
+    return { b, rel };
+  }).sort((p, q) => Math.abs(p.rel) - Math.abs(q.rel));
+  for (const { b, rel } of placed) {
+    const order = [0, 1, 2, 3].map((n) => ({ n, d: Math.abs(((rel - n * Math.PI / 2 + Math.PI * 3) % (Math.PI * 2)) - Math.PI) })).sort((p, q) => p.d - q.d);
+    const slot = order.find(({ n }) => !taken.has(n))?.n ?? 0;
+    taken.add(slot);
+    const [name, col, row] = PAD_SLOTS[slot];
+    b.style.left = `${cx + col * (size + gap)}px`;
+    b.style.top = `${cy + row * (size + gap)}px`;
+    b.style.visibility = 'visible';
+    b.firstChild.style.transform = `rotate(${rel}rad)`;   // the arrow still points the true way, from the camera
+    const label = b.querySelector('small');
+    if (label && label.textContent !== name) label.textContent = name;
+  }
 }
 export function screenOf(i) {
   const { x, y } = grid.coords(i);
@@ -280,6 +319,7 @@ export function screenOf(i) {
 }
 export function positionChoices() {
   if (!choiceButtons.length) return;
+  if ($('#playChoices').classList.contains('pad')) { positionPad(); return; }
   const from = screenOf(play.state.pos);
   for (const { b, o } of choiceButtons) {
     const to = screenOf(o.i);
@@ -539,4 +579,21 @@ export function renderCrateBtn() {
   $('#crateBtn').hidden = !on;
   if (sheetOpen('crateSheet')) renderCrate();
   renderTocUi();   // the TOC (tocPanel.js)
+}
+
+// A building's name: its type (the Hotel), else the look of the building.
+function buildingName(cell) {
+  const t = BUILDING_TYPES[typeAt(grid, cell)];
+  if (t) return t.label;
+  try { return buildingStyle(buildingSeeds()[cell]).name; } catch { return 'Building'; }
+}
+// A place's name across the screen: fades in, stays a second, fades out (style.css .place-title).
+export function showPlaceTitle(text) {
+  if (!text) return;
+  let el = document.getElementById('placeTitle');
+  if (!el) { el = document.createElement('div'); el.id = 'placeTitle'; el.className = 'place-title'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+  el.textContent = text;
+  el.classList.remove('show');
+  void el.offsetWidth;   // restart the fade
+  el.classList.add('show');
 }

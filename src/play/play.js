@@ -23,6 +23,7 @@ import {
 } from '../game/rules.js';
 import { createBoard } from '../game/board.js';
 import { edgeKey, wreckedCarFace, FACINGS } from '../core/state.js';
+import { buildingIds } from '../core/buildings.js';
 import { clutterPath, clutterSpot } from '../core/clutter.js';
 import { createLocalSession } from '../game/session.js';
 import { createDiscoveries, PAINT } from '../render/discoveries.js';
@@ -80,7 +81,7 @@ export function createPlay({
   onUsed = () => {}, onSighted = () => {}, onReset = () => {}, onCollect = () => {}, onObol = () => {}, onAttack = () => {}, onMonster = () => {},
   onEvidence = () => {}, onAttacked = () => {}, onNamed = () => {}, onMonsterRevealed = () => {},
   onDamage = () => {}, onLight = () => {}, onIntent = () => {}, onGameOver = () => {}, onNpc = () => {}, onExhaust = () => {}, onCraft = () => {}, onCard = () => {}, onEquip = () => {}, onSacrifice = () => {}, onEscaped = () => {},
-  onCarePackage = () => {}, onCrateHere = () => {}, onNightWarning = () => {},
+  onCarePackage = () => {}, onCrateHere = () => {}, onNightWarning = () => {}, onEnterBuilding = () => {},
   config = defaultConfig(),
 }) {
   const cfg = config; // live: Game settings edits this object; used at the next new game
@@ -92,6 +93,8 @@ export function createPlay({
     follow: true,
     shoulder: false,         // the Shoulder camera: low behind whoever is up, looking out to the horizon
     shoulderYaw: null,       // its heading, eased toward the figure's facing
+    shoulderIndoor: null,    // it's looking down on someone inside a building
+    shoulderBuilding: -1,    // the building they're in (its name shows when they enter another)
     fast: false,             // fast-forward held
     pan: true,               // camera pans to the current player
     rollT: ROLL_TIME,        // die tumble timer (>= ROLL_TIME: landed)
@@ -2081,6 +2084,23 @@ export function createPlay({
     pos.set(at.x - fx * SHOULDER.back + rx * SHOULDER.side, y + SHOULDER.up, at.z - fz * SHOULDER.back + rz * SHOULDER.side);
     target.set(at.x + fx * SHOULDER.ahead + rx * SHOULDER.side, y + SHOULDER.eye, at.z + fz * SHOULDER.ahead + rz * SHOULDER.side);
   }
+  // The overhead view indoors: looking down, tipped OVERHEAD_TILT from straight down (the top of the screen the
+  // way they came in), far enough up that about OVERHEAD_SPAN cells fit across the narrower side of the screen.
+  const OVERHEAD_TILT = THREE.MathUtils.degToRad(15), OVERHEAD_SPAN = 4.4;
+  const shoulderBase = new THREE.Vector3();
+  function overheadPose(at, yaw, target, pos) {
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const dist = (OVERHEAD_SPAN / 2) / Math.min(tanV, tanV * camera.aspect);
+    const y = at.y + terrainHeight(at.x, at.z, { bridge: true });
+    target.set(at.x, y, at.z);
+    const back = Math.sin(OVERHEAD_TILT) * dist;
+    pos.set(at.x - Math.sin(yaw) * back, y + Math.cos(OVERHEAD_TILT) * dist, at.z - Math.cos(yaw) * back);
+  }
+  // The board cell under a world point (or -1).
+  function cellUnder(p) {
+    const x = Math.round(p.x + grid.cols / 2 - 0.5), y = Math.round(p.z + grid.rows / 2 - 0.5);
+    return x >= 0 && y >= 0 && x < grid.cols && y < grid.rows ? grid.index(x, y) : -1;
+  }
   // Which way someone standing still is headed (as the board camera reads it, app/pointer.js aheadPose): the way
   // they last came, or out of the van; as a yaw (0 = +z).
   function restHeading(seat) {
@@ -2406,21 +2426,45 @@ export function createPlay({
       focal = view.actors[seat];
       if (runner >= 0) view.pan = true;   // (then back to whoever is up)
       const face = running(focal) ? focal.face ?? restHeading(seat) : restHeading(seat);
+      // Inside a building (designer, 2026-12-13): the street view would sit behind its walls, so the camera rises to
+      // look down, slightly tilted, on about 4 x 4 cells round them; the building's name shows as it does.
+      const here = cellUnder(focal.at);
+      const indoor = here >= 0 && grid.cells[here].area === 'indoor';
+      if (indoor !== view.shoulderIndoor) {
+        view.shoulderIndoor = indoor;
+        view.pan = true;
+        const bid = indoor ? buildingIds(grid)[here] : -1;
+        if (indoor && bid !== view.shoulderBuilding && !view.hold) onEnterBuilding({ cell: here, seat });
+        view.shoulderBuilding = bid;
+      }
       view.shoulderYaw ??= face;
-      const turnK = Math.min(1, dt * (running(focal) ? 3 : 4));
-      view.shoulderYaw += (((face - view.shoulderYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * turnK;
+      // (Overhead, the view keeps the heading it came in with: it doesn't spin at every turn in a hallway.)
+      if (!indoor) {
+        const turnK = Math.min(1, dt * (running(focal) ? 3 : 4));
+        view.shoulderYaw += (((face - view.shoulderYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * turnK;
+      }
       if (running(focal) || view.pan) {
-        // Carried along with the figure (a runner never outruns it), then eased into place behind them.
+        const fx = Math.sin(view.shoulderYaw), fz = Math.cos(view.shoulderYaw);
+        // Carried along with the figure (a runner never outruns it): only along the way they're headed on the
+        // street (the camera keeps over the middle of the cell, not every sidestep), all of it overhead.
         if (view.shoulderAt && view.shoulderSeat === seat) {
           tmp.subVectors(focal.at, view.shoulderAt);
+          if (!indoor) { const along = tmp.x * fx + tmp.z * fz; tmp.set(fx * along, tmp.y, fz * along); }
           if (tmp.lengthSq() < 4) { controls.target.add(tmp); camera.position.add(tmp); }   // (not a teleport)
         }
-        shoulderPose(focal.at, view.shoulderYaw, shoulderT, shoulderP);
+        if (indoor) overheadPose(focal.at, view.shoulderYaw, shoulderT, shoulderP);
+        else {
+          // On the street: their progress along the way they're headed, measured from the middle of their cell.
+          const c = here >= 0 ? centreOf(here) : focal.at;
+          const along = (focal.at.x - c.x) * fx + (focal.at.z - c.z) * fz;
+          shoulderBase.set(c.x + fx * along, focal.at.y, c.z + fz * along);
+          shoulderPose(shoulderBase, view.shoulderYaw, shoulderT, shoulderP);
+        }
         const k = Math.min(1, dt * 3.5);
         controls.target.lerp(shoulderT, k);
         camera.position.lerp(shoulderP, k);
         if (!running(focal) && camera.position.distanceTo(shoulderP) < 0.01 && controls.target.distanceTo(shoulderT) < 0.02
-          && Math.abs((((face - view.shoulderYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI)) < 0.01) view.pan = false;
+          && (indoor || Math.abs((((face - view.shoulderYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI)) < 0.01)) view.pan = false;
       }
       (view.shoulderAt ??= new THREE.Vector3()).copy(focal.at);
       view.shoulderSeat = seat;
@@ -2525,7 +2569,7 @@ export function createPlay({
       if (g()) act({ type: 'setting', key: 'movement', value: m });
     },
     get shoulder() { return view.shoulder; },
-    set shoulder(v) { view.shoulder = !!v; view.shoulderYaw = null; view.pan = true; },
+    set shoulder(v) { view.shoulder = !!v; view.shoulderYaw = null; view.shoulderIndoor = null; view.shoulderBuilding = -1; view.pan = true; },
     get follow() { return view.follow; },
     set follow(v) { view.follow = !!v; },
     get fast() { return view.fast; },

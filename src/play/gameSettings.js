@@ -11,7 +11,7 @@ import { setEdgeBrush } from '../editor/moveCheck.js';
 import { setOrbitMode, setShape, setView } from '../editor/toolbar.js';
 import { $, $$ } from '../app/dom.js';
 import { obolHTML } from './panels.js';
-import { gameConfig, play, renderPlay, saveConfig, setTrayMin, toggleTrayOpen } from './playView.js';
+import { gameConfig, play, renderChoices, renderPlay, saveConfig, setTrayMin, toggleTrayOpen } from './playView.js';
 import { setCamera } from '../render/scene.js';
 import { frameAhead } from '../app/pointer.js';
 import { openDecks } from './deckBuilder.js';
@@ -275,4 +275,5 @@ export function setShoulderCam(on, quiet = false) {
   try { localStorage.setItem(SHOULDER_KEY, ui.shoulderCam ? '1' : '0'); } catch { /* ignore */ }
   $$('[data-shoulder]').forEach((b) => b.classList.toggle('on', (b.dataset.shoulder === '1') === ui.shoulderCam));
   if (!quiet && !ui.shoulderCam && ui.tool === 'play') frameAhead();
+  renderChoices();   // the turn pad (Shoulder) or the arrows over the cells (Board)
 }
