@@ -2119,8 +2119,9 @@ export function createPlay({
     target.set(at.x + rx * SHOULDER.side, y + SHOULDER.aim, at.z + rz * SHOULDER.side);
   }
   // The overhead view indoors: looking down, tipped OVERHEAD_TILT from straight down (the top of the screen the
-  // way they came in), far enough up that about OVERHEAD_SPAN cells fit across the narrower side of the screen.
-  const OVERHEAD_TILT = THREE.MathUtils.degToRad(15), OVERHEAD_SPAN = 4.4;
+  // way they came in), far enough up that about OVERHEAD_SPAN cells fit across the narrower side of the screen
+  // (designer, 2026-12-13: a third closer to the player than the old 4.4 cells).
+  const OVERHEAD_TILT = THREE.MathUtils.degToRad(15), OVERHEAD_SPAN = 4.4 * 2 / 3;
   const shoulderBase = new THREE.Vector3();
   function overheadPose(at, yaw, target, pos) {
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
