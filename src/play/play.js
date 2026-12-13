@@ -2068,9 +2068,10 @@ export function createPlay({
     view.focus = st && seat !== st.cur ? { seat, cur: st.cur, turn: st.turn } : null;
     view.pan = view.shoulder; view.dropReturn = false; view.watch = null;   // (the Shoulder camera swings round to them)
   }
-  // The Shoulder camera's pose for a figure at `at` facing `yaw`: a few metres behind and a little to the right of
-  // them, a bit above head height, aimed at a point far ahead at eye level, so the horizon sits near the middle.
-  const SHOULDER = { back: m(2.6), side: m(0.75), up: m(2.05), ahead: m(14), eye: m(1.85) };
+  // The Shoulder camera's pose for a figure at `at` facing `yaw` (designer, 2026-12-13, from a reference shot):
+  // ~18 m behind them and a touch to their left, ~3.6 m up, tipped ~2.5° down at a point 20 m ahead of them, so the
+  // horizon sits just above the middle and the whole figure stands below it, near the centre.
+  const SHOULDER = { back: m(17.8), side: -m(0.5), up: m(3.6), ahead: m(20), eye: m(1.95) };
   const shoulderT = new THREE.Vector3(), shoulderP = new THREE.Vector3();
   function shoulderPose(at, yaw, target, pos) {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);   // forward (+z at yaw 0, as the figures face)
