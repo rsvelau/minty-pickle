@@ -953,6 +953,7 @@ function applyActionNow(state, board, action) {
       if (v < 1 || v > 6) return fail(dir > 0 ? 'it can’t go above 6' : 'it can’t go below 1');
       const was = d.v;
       d.v = v;
+      d.luck = true;                                 // drawn with a clover (playView dieHTML)
       pl.luckUsed = (pl.luckUsed ?? 0) + 1;
       syncDefense(state);
       log(state, `${who(state)} uses Luck: ${was} → ${v} (${luckLeft(state, pl)} left this game).`);
@@ -973,6 +974,7 @@ function applyActionNow(state, board, action) {
         if (!set.includes(action.die | 0)) set.push(action.die | 0);
       }
       d.v = v;
+      d.luck = true;
       syncDefense(state);
       break;
     }

@@ -434,10 +434,17 @@ export function renderClock() {
 
 // Dice tray: tap rolled dice into movement slots, then Move.
 export function dieHTML(d, extra = '') {
+  // Marks: an X over a die expended on a skill (or a strike / forcing a door: spent but not in a Movement slot,
+  // so it can't be spent again), and a small clover in the corner of a die bent by Luck (or set by Lucky).
+  const expended = extra.split(' ').includes('expended');
+  const marks = (expended ? '<span class="die-x" aria-hidden="true"></span>' : '') +
+    (d.luck ? '<span class="die-clover" aria-hidden="true">🍀</span>' : '');
+  const label = `${d.kind} ${d.v}${d.luck ? ', bent by Luck' : ''}${expended ? `, used${d.usedFor ? ` for ${d.usedFor}` : ''}` : ''}`;
+  const title = expended ? ` title="Used${d.usedFor ? ` for ${d.usedFor}` : ''}: can't be spent again"` : '';
   // A die past 6 (doubled by Ominous Illumination) has no pips: its number instead.
-  if (!PIPS[d.v]) return `<button class="tdie ${d.kind} big ${extra}" aria-label="${d.kind} ${d.v}"><b>${d.v}</b></button>`;
-  return `<button class="tdie ${d.kind} ${extra}" aria-label="${d.kind} ${d.v}">` +
-    Array.from({ length: 9 }, (_, n) => `<i class="${PIPS[d.v].includes(n) ? 'on' : ''}"></i>`).join('') + '</button>';
+  if (!PIPS[d.v]) return `<button class="tdie ${d.kind} big ${extra}" aria-label="${label}"${title}><b>${d.v}</b>${marks}</button>`;
+  return `<button class="tdie ${d.kind} ${extra}" aria-label="${label}"${title}>` +
+    Array.from({ length: 9 }, (_, n) => `<i class="${PIPS[d.v].includes(n) ? 'on' : ''}"></i>`).join('') + marks + '</button>';
 }
 export function renderTray() {
   const s = play.state;
@@ -461,7 +468,7 @@ export function renderTray() {
   const rolling = s.phase === 'rolling';
   // While rolling, every die tumbles.
   $('#trayPool').innerHTML = s.pool.map((d, n) =>
-    dieHTML(rolling ? { ...d, v: 1 + ((s.rollFace + n * 2) % 6) } : d, s.slots.includes(n) || s.defSlots.includes(n) ? 'used' : '')).join('');
+    dieHTML(rolling ? { ...d, v: 1 + ((s.rollFace + n * 2) % 6) } : d, s.slots.includes(n) || s.defSlots.includes(n) ? 'used' : d.spent && !rolling ? 'expended' : '')).join('');
   [...$('#trayPool').querySelectorAll('button.tdie')].forEach((b, n) => { b.onclick = () => play.toggleSlot(n, trayTarget); });
   // Luck (stats.js): a few times a game, tap a die, then ▲ or ▼ to nudge it by 1.
   const full = play.session.state;

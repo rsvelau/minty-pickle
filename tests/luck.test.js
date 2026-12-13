@@ -51,6 +51,8 @@ test('Luck nudges a die by 1, up or down, within 1 to 6, as many times a game as
   assert.match(act({ type: 'luck', die: 2, dir: -1 }).error, /below 1/);
   assert.ok(act({ type: 'luck', die: 0, dir: 1 }).ok);
   assert.equal(state.pool[0].v, 4);
+  assert.equal(state.pool[0].luck, true);              // the tray draws a clover on it
+  assert.ok(!state.pool[1].luck);
   assert.equal(luckLeft(state, pl), 0);
   assert.match(act({ type: 'luck', die: 0, dir: 1 }).error, /no Luck left/);
   assert.match(state.log.join('\n'), /uses Luck: 3 → 4 \(0 left this game\)/);

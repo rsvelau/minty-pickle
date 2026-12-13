@@ -1278,7 +1278,7 @@ function renderStrikeSheet(body, pl) {
     ${abilitiesHTML(COSOR_CARD)}
     ${m ? `<p class="use-label">The Strigoi: <b>${m.hp}</b> of ${m.maxHp} health left.</p>` : ''}
     <p class="use-label">Strike with one die: its value is the damage.</p>
-    <div class="use-dice">${free.map((d) => `<button type="button" class="use-die${d.n === pick ? ' on' : ''}" data-die="${d.n}">${d.v}<small>${d.kind === 'white' ? 'white' : ''}</small></button>`).join('') || '<span class="inv-empty">No free dice: roll first, or unslot one.</span>'}</div>
+    <div class="use-dice">${free.map((d) => `<button type="button" class="use-die${d.n === pick ? ' on' : ''}" data-die="${d.n}">${d.v}<small>${d.kind === 'white' ? 'white' : ''}</small>${d.luck ? '<span class="die-clover" aria-hidden="true">🍀</span>' : ''}</button>`).join('') || '<span class="inv-empty">No free dice: roll first, or unslot one.</span>'}</div>
     <p class="use-status ${ok ? 'ok' : ''}">${useUI.error ? esc(useUI.error) : status && status.status !== 'now' ? esc(status.why) : ok ? `✓ ${s.pool[pick].v} damage` : 'Pick a die'}</p>
     <button type="button" class="use-go" ${ok ? '' : 'disabled'}>Strike${ok ? ` for ${s.pool[pick].v}` : ''}</button>
   </div>`;
@@ -1327,7 +1327,7 @@ function renderUseSheet(body, pl, items) {
   // A target's id and what the rules expect for it.
   const tid = (t) => t.monster ?? t.swarm ?? (t.bramble !== undefined ? `b${t.bramble}` : undefined) ?? t.seat ?? t.edge;
   const tpay = (t) => (t.monster ? { monster: t.monster } : t.swarm ? { swarm: t.swarm } : t.bramble !== undefined ? { bramble: t.bramble } : t.edge ? { edge: t.edge } : { seat: t.seat });
-  const dieChip = (d, on, attr) => `<button type="button" class="use-die${on ? ' on' : ''}" ${attr}="${d.n}">${d.v}<small>${d.kind === 'white' ? 'white' : ''}</small></button>`;
+  const dieChip = (d, on, attr) => `<button type="button" class="use-die${on ? ' on' : ''}" ${attr}="${d.n}">${d.v}<small>${d.kind === 'white' ? 'white' : ''}</small>${d.luck ? '<span class="die-clover" aria-hidden="true">🍀</span>' : ''}</button>`;
   body.innerHTML = `<div class="use-sheet">
     <button type="button" class="screen-back use-back">‹ Skills</button>
     <b class="use-title">${esc(card.name)} · ${esc(a.name)}</b>

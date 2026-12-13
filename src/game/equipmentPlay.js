@@ -648,6 +648,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
         d.v = fx.refreshAs === 'double' ? d.v * 2 : fx.refreshAs;
         d.spent = false;
         delete d.usedFor;
+        delete d.luck;                               // a new value: no longer the one Luck bent
       }
       parts.push(`${dice.length === 1 ? 'the die is' : 'the dice are'} refreshed as ${dice.map((n) => state.pool[n].v).join(' and ')}`);
     }

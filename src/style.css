@@ -498,6 +498,15 @@ body.playing .help { display: none; }
 .tdie.white { background: #f4f2ec; border: 2px solid #c9c4b4; }
 .tdie.white i { background: #1b1b1d; }
 .tdie.used { opacity: 0.25; }
+/* A die expended on a skill: crossed out so it isn't spent twice. A die bent by Luck: a clover in its corner. */
+.tdie { position: relative; }
+.tdie.expended { cursor: default; }
+.tdie.expended i, .tdie.expended b { opacity: 0.45; }
+.die-x { position: absolute; inset: 2px; pointer-events: none; }
+.die-x::before, .die-x::after { content: ''; position: absolute; left: 50%; top: 50%; width: 130%; height: 4px; border-radius: 2px;
+  background: #e0453a; box-shadow: 0 0 0 1px rgba(0,0,0,.45); transform: translate(-50%, -50%) rotate(45deg); }
+.die-x::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.die-clover { position: absolute; left: -5px; top: -7px; font-size: 13px; line-height: 1; pointer-events: none; filter: drop-shadow(0 0 1px #000); }
 .tdie.big { grid-template: 1fr / 1fr; place-items: center; }
 .tdie.big b { font: 800 17px/1 system-ui, sans-serif; color: inherit; }
 .tdie.big.black { color: #f2f0ea; }
@@ -1132,6 +1141,7 @@ body.mode-game .editor-only, body.mode-game #info, body.mode-game .help { displa
 .use-label { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 .use-dice, .use-targets { display: flex; flex-wrap: wrap; gap: 6px; }
 .use-die { width: 48px; height: 48px; border-radius: 10px; border: 1px solid var(--line); background: #e9e4d6; color: #151515; font: 700 20px system-ui, sans-serif; cursor: pointer; display: grid; place-items: center; line-height: 1; }
+.use-die { position: relative; }
 .use-die small { font: 500 9px system-ui, sans-serif; color: #666; }
 .use-die.on { outline: 3px solid #5fcf6a; outline-offset: 1px; }
 .use-targets button { min-height: 40px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255,255,255,0.05); color: var(--text); cursor: pointer; }
