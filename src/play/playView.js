@@ -308,7 +308,7 @@ function positionPad() {
   let top = window.innerHeight;
   for (const id of ['playHud', 'playTray', 'roundSummary']) {
     const el = document.getElementById(id);
-    if (el && !el.hidden && el.offsetParent !== null) top = Math.min(top, el.getBoundingClientRect().top);
+    const r = el && !el.hidden && el.getBoundingClientRect(); if (r && r.height > 0) top = Math.min(top, r.top);   // (fixed: no offsetParent)
   }
   const w = 60, h = 52, gap = 8;
   const taken = new Map();   // quadrant -> button
