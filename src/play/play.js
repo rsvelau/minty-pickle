@@ -2005,7 +2005,8 @@ export function createPlay({
     const opts = g()?.phase === 'choosing' ? g().options : [];
     optionMeshes.forEach((mo, n) => {
       const o = opts[n];
-      mo.g.visible = !!o && group.visible;
+      // (Not in the Shoulder view, designer 2026-12-13: there the turn pad above the dock is the way to choose.)
+      mo.g.visible = !!o && group.visible && !view.shoulder;
       if (!o) return;
       const { x, y } = grid.coords(o.i);
       const p = cellToWorld(x, y);
@@ -2104,9 +2105,9 @@ export function createPlay({
     return { players, monsters, npcs };
   }
   // The Shoulder camera's pose for a figure at `at` facing `yaw` (designer, 2026-12-13, second pass: "the height of a
-  // second floor rooftop ... angled down on the player by maybe 30 degrees from horizontal"): ~7.5 m up, behind them
-  // and a touch to their left, looking 30° down straight at their chest, so they stand near the middle of the screen.
-  const SHOULDER_UP = m(7.5), SHOULDER_PITCH = THREE.MathUtils.degToRad(30), SHOULDER_AIM = m(1.2);
+  // second floor rooftop ... angled down on the player by maybe 30 degrees from horizontal", then "5 more degrees up"): ~7.5 m up, behind
+  // them and a touch to their left, looking 25° down straight at their chest, so they stand near the middle of the screen.
+  const SHOULDER_UP = m(7.5), SHOULDER_PITCH = THREE.MathUtils.degToRad(25), SHOULDER_AIM = m(1.2);
   const SHOULDER = { up: SHOULDER_UP, side: -m(0.5), aim: SHOULDER_AIM, back: (SHOULDER_UP - SHOULDER_AIM) / Math.tan(SHOULDER_PITCH) };
   const shoulderT = new THREE.Vector3(), shoulderP = new THREE.Vector3();
   function shoulderPose(at, yaw, target, pos) {
@@ -2625,7 +2626,7 @@ export function createPlay({
       if (g()) act({ type: 'setting', key: 'movement', value: m });
     },
     get shoulder() { return view.shoulder; },
-    set shoulder(v) { view.shoulder = !!v; view.shoulderYaw = null; view.shoulderIndoor = null; view.shoulderBuilding = -1; view.pan = true; },
+    set shoulder(v) { view.shoulder = !!v; view.shoulderYaw = null; view.shoulderIndoor = null; view.shoulderBuilding = -1; view.pan = true; showOptions(); },
     get follow() { return view.follow; },
     set follow(v) { view.follow = !!v; },
     get fast() { return view.fast; },
