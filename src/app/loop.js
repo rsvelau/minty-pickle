@@ -10,7 +10,7 @@ import { $ } from './dom.js';
 import { play, positionChoices } from '../play/playView.js';
 import * as homeBoard from '../play/homeBoard.js';
 import { N, clocktowers, heights, landmarks, markers, props, targetHeights, tiles, visibleTop, water } from '../render/board.js';
-import { FOG, QUALITY_KEY, RES_STEPS, applyResolution, fitShadows, inShadowWindow, SKY, __clearShadowsDirty, resScale, setResScale, __set_camTween, applyQuality, markShadows, shadowsDirty, camTween, camera, cellToWorld, clampTarget, controls, hemi, moon, quality, qualityName, renderer, scene, wake, wakeUntil } from '../render/scene.js';
+import { FOG, QUALITY_KEY, RES_STEPS, applyResolution, fitShadows, inShadowWindow, SKY, __clearShadowsDirty, resScale, setResScale, __set_camTween, applyQuality, markShadows, shadowsDirty, camTween, camera, cellToWorld, clampTarget, controls, setShoulderLens, hemi, moon, quality, qualityName, renderer, scene, wake, wakeUntil } from '../render/scene.js';
 import { HOUSE_D, HOUSE_W, atmos, cullForest, ghostHouse, houseWindow, porchLight, updateRain, updateTreeFade } from '../render/surroundings.js';
 import { hoverBox, tmpPos, writeTileMatrix } from '../render/tileLook.js';
 import { powerOut } from '../render/tileLook.js';
@@ -22,6 +22,7 @@ export let TINT, clock, fpsMeter, skyMoon;
 // Something that moves the camera itself, once per frame, just before the frame
 // is drawn (the game-start camera move): fn(now). Set to null when done.
 let cameraDriver = null;
+let shoulderLens = false;   // the Shoulder camera's lens is on (render/scene.js setShoulderLens)
 export function driveCamera(fn) { cameraDriver = fn; }
 
 // Run once at startup (called from src/main.js, in order).
@@ -76,9 +77,12 @@ export function init() {
     if (cameraDriver) { try { cameraDriver(now); } catch (e) { console.error(e); cameraDriver = null; } }
     // The title (and the start of the game's camera move) points the camera up
     // at the moon, which the orbit controls can't do: they keep their hands off.
+    // The Shoulder camera (in a game only): its own lens, and it may look past the edge of the board.
+    const shoulder = ui.shoulderCam && (ui.mode === 'game' || ui.mode === 'editor') && ui.tool === 'play' && !ui.freeCamera;
+    if (shoulder !== shoulderLens) { shoulderLens = shoulder; setShoulderLens(shoulder); markers.setCloseView?.(shoulder); }
     if (!ui.freeCamera) {
       controls.update();
-      clampTarget();
+      if (!shoulder) clampTarget();
     }
 
     // Ease tile heights toward their targets.

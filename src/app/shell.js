@@ -12,7 +12,7 @@ import { cancelPlacing, confirmPlacing, flipPlacing, placing, rotatePlacing } fr
 import { setBrush, setShape } from '../editor/toolbar.js';
 import { $ } from './dom.js';
 import { hoverEdge } from '../editor/walls.js';
-import { closeSettings, requestEndTurn } from '../play/gameSettings.js';
+import { closeSettings, requestEndTurn, setShoulderCam } from '../play/gameSettings.js';
 import { closeCasebook, closeInventory, hideCard, openCasebook, openInventory } from '../play/panels.js';
 import { hideSheet } from '../play/sheets.js';
 import { play } from '../play/playView.js';
@@ -91,6 +91,7 @@ export function init() {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     const mod = e.ctrlKey || e.metaKey;
     // Outside the editor, only camera and view keys (no tools, brushes or undo).
+    if (ui.mode === 'game' && ui.tool === 'play' && !mod && e.key.toLowerCase() === 'o') { setShoulderCam(!ui.shoulderCam); return; }
     if (ui.mode !== 'editor' && (mod || !['v', 't', 'a', ' '].includes(e.key.toLowerCase()))) return;
     if (mod && e.key.toLowerCase() === 'z') {
       e.preventDefault();

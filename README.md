@@ -278,6 +278,9 @@ In a game the editor's tools are hidden and everything you press is in the **doc
   themselves, so it never offers something the rules would refuse. ✋ skills (resolved at the table) can only
   be checked for dice and Obols.
 - **Case** (`C`): the Casebook and the Field Guide. A dot means new evidence.
+- **Camera: Board / Shoulder** (More, or the **O** key; remembered): Board is the usual view from above and behind.
+  Shoulder is zoomed in, low behind the right shoulder of whoever is up, aimed at the horizon; it swings round
+  behind them as they move and at each turn (in between, drag to look around). Marker badges are smaller there.
 - **More** (Esc opens the full game menu): Quick / Tactical movement, Follow camera, Follow streets, the view
   controls (layer, camera, labels, quality), **Game settings, Save game** (3 slots), **Load game, Restart this
   map, Quit to title**.

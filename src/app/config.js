@@ -142,6 +142,7 @@ export function init() {
     shape: 'brush',      // 'brush' | 'rect'
     view: 'all',         // 'all' | 'area' | 'light' | 'walk'
     orbitMode: false,    // toggle: left-drag orbits
+    shoulderCam: false,  // in a game: the Shoulder camera (play/gameSettings.js setShoulderCam)
     spaceHeld: false,
     labels: true,
     atmosphere: true,

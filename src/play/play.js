@@ -16,12 +16,13 @@ import { itemIcon } from '../game/objectives/verbs.js';
 import * as THREE from 'three';
 import { m, METERS_PER_CELL } from '../core/scale.js';
 import { dreadUniforms, flickerAt } from '../render/dread.js';
+import { terrainHeight } from '../render/terrain.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   DIRS, startMinutes as rulesStartMinutes, clockMinutes as rulesClockMinutes, isMidnight, defaultConfig, sacrificeSeat, OBOLS, movePreview,
 } from '../game/rules.js';
 import { createBoard } from '../game/board.js';
-import { edgeKey, wreckedCarFace } from '../core/state.js';
+import { edgeKey, wreckedCarFace, FACINGS } from '../core/state.js';
 import { clutterPath, clutterSpot } from '../core/clutter.js';
 import { createLocalSession } from '../game/session.js';
 import { createDiscoveries, PAINT } from '../render/discoveries.js';
@@ -89,6 +90,8 @@ export function createPlay({
     startMode: 'standard',
     followStreets: true,
     follow: true,
+    shoulder: false,         // the Shoulder camera: low behind whoever is up, looking out to the horizon
+    shoulderYaw: null,       // its heading, eased toward the figure's facing
     fast: false,             // fast-forward held
     pan: true,               // camera pans to the current player
     rollT: ROLL_TIME,        // die tumble timer (>= ROLL_TIME: landed)
@@ -698,7 +701,7 @@ export function createPlay({
       mv.decoy.fig.position.copy(mv.fig.position);
       mv.decoy.fig.rotation.y = mv.fig.rotation.y;
       const d = camera.position.distanceTo(mv.fig.position);
-      const size = Math.max(0.14, d * 0.035);
+      const size = Math.max(view.shoulder ? 0.05 : 0.14, d * 0.035);
       mv.decoy.tag.position.set(mv.fig.position.x, mv.fig.position.y + m(2.1), mv.fig.position.z);
       mv.decoy.tag.scale.set(size * 0.75 * (mv.decoy.tag.userData.aspect ?? 4 / 3), size * 0.75, 1);
     }
@@ -2063,9 +2066,35 @@ export function createPlay({
   function focusOn(seat) {
     const st = g();
     view.focus = st && seat !== st.cur ? { seat, cur: st.cur, turn: st.turn } : null;
-    view.pan = false; view.dropReturn = false; view.watch = null;
+    view.pan = view.shoulder; view.dropReturn = false; view.watch = null;   // (the Shoulder camera swings round to them)
   }
-  function holdCamera(on) { view.hold = !!on; if (!on) view.pan = false; }
+  // The Shoulder camera's pose for a figure at `at` facing `yaw`: a few metres behind and a little to the right of
+  // them, a bit above head height, aimed at a point far ahead at eye level, so the horizon sits near the middle.
+  const SHOULDER = { back: m(2.6), side: m(0.75), up: m(2.05), ahead: m(14), eye: m(1.85) };
+  const shoulderT = new THREE.Vector3(), shoulderP = new THREE.Vector3();
+  function shoulderPose(at, yaw, target, pos) {
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);   // forward (+z at yaw 0, as the figures face)
+    const rx = -fz, rz = fx;                        // the figure's right
+    // The figures are drawn lifted by the terrain under them (render/terrain.js, in the shader): so is the camera.
+    const y = at.y + terrainHeight(at.x, at.z, { bridge: true });
+    pos.set(at.x - fx * SHOULDER.back + rx * SHOULDER.side, y + SHOULDER.up, at.z - fz * SHOULDER.back + rz * SHOULDER.side);
+    target.set(at.x + fx * SHOULDER.ahead + rx * SHOULDER.side, y + SHOULDER.eye, at.z + fz * SHOULDER.ahead + rz * SHOULDER.side);
+  }
+  // Which way someone standing still is headed (as the board camera reads it, app/pointer.js aheadPose): the way
+  // they last came, or out of the van; as a yaw (0 = +z).
+  function restHeading(seat) {
+    const pl = g()?.players[seat];
+    if (!pl || !inBoard(pl.pos)) return view.actors[seat]?.face ?? 0;
+    const c = grid.coords(pl.pos);
+    let fx = 0, fy = -1;
+    if ((pl.prev ?? -1) >= 0 && inBoard(pl.prev)) { const q = grid.coords(pl.prev); fx = c.x - q.x; fy = c.y - q.y; }
+    else {
+      const van = grid.cells.findIndex((cell, j) => cell.sub === 'start' && grid.startFront(j) === pl.pos);
+      if (van >= 0) [fx, fy] = FACINGS[grid.startFacing(van)];
+    }
+    return fx || fy ? Math.atan2(fx, fy) : view.actors[seat]?.face ?? 0;
+  }
+  function holdCamera(on) { view.hold = !!on; if (!on) view.pan = view.shoulder; }
   function busy() {
     return !!shot.cur || !!shot.out || rolling() || !!view.watch || !!view.dropReturn || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
       || (view.pan && !view.hold && group.visible)
@@ -2309,14 +2338,14 @@ export function createPlay({
       // Tag: stays a readable size on screen, and fades out when zoomed in
       // close (where the figures themselves are easy to see).
       const d = camera.position.distanceTo(a.at);
-      const size = Math.max(0.14, d * 0.035);
+      const size = Math.max(view.shoulder ? 0.05 : 0.14, d * 0.035);   // the Shoulder camera is close: small tags
       // Players sharing a cell stack their tags so they don't cover each other.
       const sameCell = a.anim ? 0 : view.actors.filter((q, j) => j < k && q && !q.anim && q.vis === a.vis).length;
       const fade = THREE.MathUtils.smoothstep(d, 2.5, 7);
       tag.position.set(a.at.x, a.at.y + m(2.1) + sameCell * size * 0.8 * fade, a.at.z);
       tag.scale.set(size * 0.75 * (tag.userData.aspect ?? 4 / 3), size * 0.75, 1);
       const pulse = k === s.cur ? 0.15 * Math.sin(t * 4) : 0;
-      tag.material.opacity = Math.min(1, 0.12 + 0.88 * fade + pulse);
+      tag.material.opacity = view.shoulder && k === (view.focus?.seat ?? s.cur) ? 0 : Math.min(1, (view.shoulder ? 0 : 0.12) + 0.88 * fade + pulse);   // (not over the one the Shoulder camera looks past; none up close)
       placeBadge(f, s.players[k]?.carry ?? [], tag, size, t, k);
     });
     const cur = view.actors[s.cur];
@@ -2325,7 +2354,7 @@ export function createPlay({
     // Picked on the Team sheet (focusOn): the camera follows them instead,
     // until the turn moves on (or they leave the board).
     if (view.focus && (view.focus.cur !== s.cur || view.focus.turn !== g()?.turn || !view.actors[view.focus.seat]?.at || !inBoard(s.players[view.focus.seat]?.pos ?? -1))) view.focus = null;
-    const focal = view.focus ? view.actors[view.focus.seat] : cur;
+    let focal = view.focus ? view.actors[view.focus.seat] : cur;
 
     if (view.hold) return;   // the game-start camera move has the camera
     if (tickShot(dt)) return;   // a combat close-up has it
@@ -2365,6 +2394,37 @@ export function createPlay({
       return;
     }
     view.watch = null;
+    // The Shoulder camera (designer, 2026-12-13): zoomed in behind the investigator's shoulder, looking past them
+    // out to the horizon. It swings round behind them as they move and when the turn changes; while they stand
+    // still the camera is free to look around (it comes back on their next move).
+    if (view.shoulder && focal?.at) {
+      // The rules move on before the figures do: stay with whoever is still running (the last player's move
+      // playing out) before swinging round to whoever is up.
+      const runner = view.focus ? -1 : view.actors.findIndex((a, k) => k !== s.cur && a?.at && running(a));
+      const seat = view.focus ? view.focus.seat : runner >= 0 ? runner : s.cur;
+      focal = view.actors[seat];
+      if (runner >= 0) view.pan = true;   // (then back to whoever is up)
+      const face = running(focal) ? focal.face ?? restHeading(seat) : restHeading(seat);
+      view.shoulderYaw ??= face;
+      const turnK = Math.min(1, dt * (running(focal) ? 3 : 4));
+      view.shoulderYaw += (((face - view.shoulderYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * turnK;
+      if (running(focal) || view.pan) {
+        // Carried along with the figure (a runner never outruns it), then eased into place behind them.
+        if (view.shoulderAt && view.shoulderSeat === seat) {
+          tmp.subVectors(focal.at, view.shoulderAt);
+          if (tmp.lengthSq() < 4) { controls.target.add(tmp); camera.position.add(tmp); }   // (not a teleport)
+        }
+        shoulderPose(focal.at, view.shoulderYaw, shoulderT, shoulderP);
+        const k = Math.min(1, dt * 3.5);
+        controls.target.lerp(shoulderT, k);
+        camera.position.lerp(shoulderP, k);
+        if (!running(focal) && camera.position.distanceTo(shoulderP) < 0.01 && controls.target.distanceTo(shoulderT) < 0.02
+          && Math.abs((((face - view.shoulderYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI)) < 0.01) view.pan = false;
+      }
+      (view.shoulderAt ??= new THREE.Vector3()).copy(focal.at);
+      view.shoulderSeat = seat;
+      return;
+    }
     // Following someone picked on the Team sheet: keep them in view as they move.
     if (focal !== cur) {
       if (running(focal) || view.pan) {
@@ -2463,6 +2523,8 @@ export function createPlay({
       cfg.movement = m;
       if (g()) act({ type: 'setting', key: 'movement', value: m });
     },
+    get shoulder() { return view.shoulder; },
+    set shoulder(v) { view.shoulder = !!v; view.shoulderYaw = null; view.pan = true; },
     get follow() { return view.follow; },
     set follow(v) { view.follow = !!v; },
     get fast() { return view.fast; },

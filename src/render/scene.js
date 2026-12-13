@@ -382,6 +382,14 @@ export function focusHovered() {
   };
 }
 
+// The Shoulder camera's lens (src/play/play.js, the per-frame follow): it sits a few metres behind the
+// figure, so it may come in much closer than the board camera, with a nearer near plane, and look level.
+export function setShoulderLens(on) {
+  controls.minDistance = on ? 0.35 : 1.5;
+  controls.maxPolarAngle = on ? Math.PI * 0.5 : Math.PI * 0.47;
+  camera.near = on ? 0.08 : 0.3;
+  camera.updateProjectionMatrix();
+}
 export function setCamera(name, instant = false) {
   const c = fitPreset(name);
   if (instant) {

@@ -13,6 +13,7 @@ import { $, $$ } from '../app/dom.js';
 import { obolHTML } from './panels.js';
 import { gameConfig, play, renderPlay, saveConfig, setTrayMin, toggleTrayOpen } from './playView.js';
 import { setCamera } from '../render/scene.js';
+import { frameAhead } from '../app/pointer.js';
 import { openDecks } from './deckBuilder.js';
 import { deckList } from '../game/decks.js';
 
@@ -104,6 +105,9 @@ export function init() {
     saveConfig();
     renderPlay();
   }));
+  // The camera: Board (above and behind) or Shoulder (close behind, looking at the horizon); remembered.
+  $$('[data-shoulder]').forEach((b) => b.addEventListener('click', () => setShoulderCam(b.dataset.shoulder === '1')));
+  setShoulderCam(loadShoulder(), true);
   $('#trayMin').addEventListener('click', () => setTrayMin(true));
   $('#trayPill').addEventListener('click', () => setTrayMin(false));
   $('#endNo').addEventListener('click', () => { $('#endConfirm').hidden = true; });
@@ -259,4 +263,16 @@ export function requestEndTurn() {
 // The panel's player buttons and Game settings share one setting.
 export function syncPlayerButtons() {
   document.querySelectorAll('[data-players]').forEach((o) => o.classList.toggle('on', Number(o.dataset.players) === gameConfig.players));
+}
+
+// The Shoulder camera (designer, 2026-12-13): zoomed in over the shoulder of whoever is up, looking out to the
+// horizon (the follow itself is in play.js). Off: back to the usual view behind and above them.
+const SHOULDER_KEY = 'minty-pickle.shoulderCam';
+function loadShoulder() { try { return localStorage.getItem(SHOULDER_KEY) === '1'; } catch { return false; } }
+export function setShoulderCam(on, quiet = false) {
+  ui.shoulderCam = !!on;
+  play.state.shoulder = ui.shoulderCam;
+  try { localStorage.setItem(SHOULDER_KEY, ui.shoulderCam ? '1' : '0'); } catch { /* ignore */ }
+  $$('[data-shoulder]').forEach((b) => b.classList.toggle('on', (b.dataset.shoulder === '1') === ui.shoulderCam));
+  if (!quiet && !ui.shoulderCam && ui.tool === 'play') frameAhead();
 }

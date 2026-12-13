@@ -200,6 +200,7 @@ export function setTool(tool, start) {
 // of the van).
 const AHEAD = 2.5, CAM_DIST = 11, CAM_PITCH = THREE.MathUtils.degToRad(42);
 export function frameAhead() {
+  if (ui.shoulderCam) { play.state.shoulder = true; return; }   // the Shoulder camera finds its own way there (play.js)
   const pose = aheadPose();
   if (pose) __set_camTween({ t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos: pose.pos, toTarget: pose.target });
 }
@@ -209,6 +210,7 @@ export function focusPlayer(seat) {
   const pose = aheadPose(seat);
   if (!pose) return false;
   play.focusOn(seat);
+  if (ui.shoulderCam) return true;   // the Shoulder camera swings round behind them itself (play.js)
   __set_camTween({ t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos: pose.pos, toTarget: pose.target });
   return true;
 }
