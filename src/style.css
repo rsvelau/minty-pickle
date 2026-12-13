@@ -360,8 +360,10 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
 }
 .choice-btn span { display: block; transition: transform 0.1s; }
 /* The Shoulder camera's turn pad (play/playView.js positionPad): the same buttons on a cross above the dock. */
-.play-choices.pad .choice-btn { width: 64px; height: 64px; margin: 0 0 0 -32px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; animation: none; }
-.play-choices.pad .choice-btn span { font-size: 26px; }
+.play-choices.pad .choice-btn { width: 60px; height: 52px; margin: 0 0 0 -30px; border-radius: 14px; border-width: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; animation: none; }
+.play-choices.pad .choice-btn span { font-size: 22px; }
+/* The tray's Dice pill rides over the pad (play/playView.js setPadUp). */
+body.turn-pad .tray-pill { bottom: calc(var(--dock-h) + 8px + 60px); }
 .play-choices.pad .choice-btn small { font: 600 11px/1 system-ui, sans-serif; letter-spacing: 0.02em; opacity: 0.9; }
 /* A building's name as the Shoulder camera follows someone in: fades in, holds a second, fades out. */
 .place-title {

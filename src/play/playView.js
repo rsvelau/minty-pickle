@@ -268,7 +268,9 @@ export function renderChoices() {
   if (host.dataset.key === key) return;
   host.dataset.key = key;
   host.replaceChildren();
-  host.classList.toggle('pad', pad && opts.length > 0);
+  const padUp = pad && opts.length > 0;
+  host.classList.toggle('pad', padUp);
+  setPadUp(padUp);
   choiceButtons = opts.map((o) => {
     const b = document.createElement('button');
     b.className = 'choice-btn';
@@ -280,35 +282,54 @@ export function renderChoices() {
   });
   positionChoices();
 }
-const PAD_SLOTS = [['Ahead', 0, -1], ['Right', 1, 0], ['Back', 0, 1], ['Left', -1, 0]];   // name, column, row offsets
+// While the pad is up (designer, 2026-12-13: the cross was covered by the tray and the round summary) the dice tray
+// folds to its Dice pill (lifted over the pad, style.css) and the round summary closes; both come back after.
+// Opened again (the pill) or pinned (the summary), the pad moves up over them instead.
+let padUp = false, padFolded = false;
+function setPadUp(on) {
+  if (on === padUp) return;
+  padUp = on;
+  document.body.classList.toggle('turn-pad', on);
+  if (on) {
+    if (!trayMin) { padFolded = true; setTrayMin(true); }
+    const rs = $('#roundSummary');
+    if (rs && !rs.hidden && !rs.classList.contains('pinned')) rs.hidden = true;
+  } else if (padFolded) { padFolded = false; setTrayMin(false); }
+}
+// Slots left to right: Left, Ahead, Back, Right (as seen from the camera).
+const PAD_SLOTS = [['Ahead', 1], ['Right', 3], ['Back', 2], ['Left', 0]];   // by quadrant: name, place in the row
 const padFwd = new THREE.Vector3();
 function positionPad() {
   camera.getWorldDirection(padFwd);
   padFwd.y = 0;
   if (padFwd.lengthSq() < 1e-6) padFwd.set(0, 0, -1);
   padFwd.normalize();
-  // The cross sits just above the dock, centred.
-  const hud = $('#playHud');
-  const top = hud && !hud.hidden ? hud.getBoundingClientRect().top : window.innerHeight;
-  const size = 64, gap = 6, cx = window.innerWidth / 2, cy = top - 16 - size * 1.5 - gap;
-  const taken = new Set();
-  // Each choice to its nearest free slot of the four (two in one quadrant: the second takes the next nearest).
-  const placed = choiceButtons.map(({ b, o }) => {
-    const rel = Math.atan2(o.dx * -padFwd.z + o.dy * padFwd.x, o.dx * padFwd.x + o.dy * padFwd.z);   // 0 ahead, + right
-    return { b, rel };
-  }).sort((p, q) => Math.abs(p.rel) - Math.abs(q.rel));
-  for (const { b, rel } of placed) {
-    const order = [0, 1, 2, 3].map((n) => ({ n, d: Math.abs(((rel - n * Math.PI / 2 + Math.PI * 3) % (Math.PI * 2)) - Math.PI) })).sort((p, q) => p.d - q.d);
-    const slot = order.find(({ n }) => !taken.has(n))?.n ?? 0;
-    taken.add(slot);
-    const [name, col, row] = PAD_SLOTS[slot];
-    b.style.left = `${cx + col * (size + gap)}px`;
-    b.style.top = `${cy + row * (size + gap)}px`;
+  // One row just over the dock, or over the tray / a pinned round summary when they're up.
+  let top = window.innerHeight;
+  for (const id of ['playHud', 'playTray', 'roundSummary']) {
+    const el = document.getElementById(id);
+    if (el && !el.hidden && el.offsetParent !== null) top = Math.min(top, el.getBoundingClientRect().top);
+  }
+  const w = 60, h = 52, gap = 8;
+  const taken = new Map();   // quadrant -> button
+  // Each choice to its nearest free quadrant (two in one: the second takes the next nearest).
+  const placed = choiceButtons.map(({ b, o }) => ({ b, rel: Math.atan2(o.dx * -padFwd.z + o.dy * padFwd.x, o.dx * padFwd.x + o.dy * padFwd.z) }))
+    .sort((p, q) => Math.abs(p.rel) - Math.abs(q.rel));
+  for (const pl of placed) {
+    const order = [0, 1, 2, 3].map((n) => ({ n, d: Math.abs(((pl.rel - n * Math.PI / 2 + Math.PI * 3) % (Math.PI * 2)) - Math.PI) })).sort((p, q) => p.d - q.d);
+    pl.slot = order.find(({ n }) => !taken.has(n))?.n ?? 0;
+    taken.set(pl.slot, pl);
+  }
+  const row = placed.sort((p, q) => PAD_SLOTS[p.slot][1] - PAD_SLOTS[q.slot][1]);
+  const x0 = window.innerWidth / 2 - ((row.length - 1) * (w + gap)) / 2;
+  row.forEach(({ b, rel, slot }, n) => {
+    b.style.left = `${x0 + n * (w + gap)}px`;
+    b.style.top = `${top - gap - h}px`;
     b.style.visibility = 'visible';
     b.firstChild.style.transform = `rotate(${rel}rad)`;   // the arrow still points the true way, from the camera
     const label = b.querySelector('small');
-    if (label && label.textContent !== name) label.textContent = name;
-  }
+    if (label && label.textContent !== PAD_SLOTS[slot][0]) label.textContent = PAD_SLOTS[slot][0];
+  });
 }
 export function screenOf(i) {
   const { x, y } = grid.coords(i);
