@@ -13,6 +13,7 @@ import { isLandmark, pathMask } from '../core/state.js';
 import { STREET_LIFT } from './street.js';
 import { BUILDING_TYPES, buildingIds, roomIds, typeAt, unitRooms } from '../core/buildings.js';
 import { clutterOf } from '../core/clutter.js';
+import { interiorKinds } from './interiorProps.js';
 import { marketKinds } from './marketProps.js';
 
 
@@ -242,7 +243,7 @@ function natureKinds() {
 }
 
 // All prop shapes, modelled along the x axis (rotate 90 degrees to run along z).
-function buildKinds() {
+export function buildKinds() {
   const stone = '#8b908c';
   const iron = '#3c3e42';
   return {
@@ -708,6 +709,7 @@ function buildingKinds() {
     ...lampKinds(),
     ...clutterKinds(),
     ...marketKinds({ box, cyl, ball, merge, lay, rows, part }),
+    ...interiorKinds({ box, cyl, ball, merge, lay, rows, part }),
   };
 }
 
@@ -1549,7 +1551,12 @@ export function createProps(group, { firGeo, firMat }) {
         let list = variant ? null : [];
         const type = c.area === 'indoor' ? typeAt(grid, i) : null;
         if (clutter.cells.has(i)) {
-          list = (clutterIn.get(i) ?? []).map((it) => [it.kind, it.x - (x + 0.5), it.z - (y + 0.5), it.rot, it.scale]);
+          list = (clutterIn.get(i) ?? []).filter((it) => it.kind).map((it) => [it.kind, it.x - (x + 0.5), it.z - (y + 0.5), it.rot, it.scale, it.y ?? 0]);
+          // Its lamps, when lit (the Creepy Mansion's gaslights).
+          if (BUILDING_TYPES[type]?.gaslights && ctx.lampsOn?.[i]) {
+            let seed = (i * 2654435761) % 2147483647 || 1;
+            list.push(...gaslightItems(wallTurn(grid, i, ids), () => ((seed = (seed * 16807) % 2147483647) / 2147483647)));
+          }
         } else
         // Church: a pew facing the pulpit, or the pulpit facing the pews.
         if (type === 'church') {

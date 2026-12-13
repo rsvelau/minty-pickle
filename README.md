@@ -798,7 +798,7 @@ new floor painted into it takes its type, and **Same as building** puts it back.
 plain room inside a typed building. A wing gets its type's floor, furniture, inside walls and Objective site,
 and a sign over its own door to outside if it has one; the building's outside walls keep the building's finish.
 
-**Realistic clutter (experiment, Market only; designer, 2026-12-13)** (`src/core/clutter.js`): a Market is laid
+**Realistic clutter (every building type; designer, 2026-12-13)** (`src/core/clutter.js`): a Market is laid
 out like a real grocery across all its cells, walkable and blocked, on a 6 x 6 sub-grid per cell (a sub is 7/6 m,
 one gondola deep; two make an aisle). From its front door: checkout lanes on one side of the entrance (up to four,
 lane lights numbered) and bakery racks beyond them, produce tables and fruit barrels on the other, a cart corral by
@@ -810,6 +810,17 @@ floor in one piece, a crossing to each walkable neighbour, a clear middle and cl
 free floor (the sub nearest their quarter) and every step into, out of or across the Market follows an A* route
 round the pieces (corners rounded; through a door it passes the doorway's middle); monsters too. The rules don't
 change. Pieces: `src/render/marketProps.js`; signs: `src/render/clutterSigns.js` (hidden with Low walls).
+Every other type is furnished the same way, room by room (`src/core/clutterTypes.js`, one layout per type; pieces
+in `src/render/interiorProps.js`): the Church's pews either side of a carpeted aisle up to the altar and pulpit; the
+Hotel's reception and lounge, guest rooms (double bed, nightstands, dresser with TV, luggage rack) and corridors; the
+Apartments' mailboxes and stairs, flats (bed, kitchenette, fridge, table, sofa); the Boutique's window mannequins,
+rails, round racks, cubbies and fitting rooms; the Bar's back bar, counter and stools, booths, high-tops, pool table
+and jukebox; the Library's stacks with subject signs, reading tables, issue desk and card catalogue; the Curio
+Shop's crammed cases and heaped tables; the Florist's flower coolers, buckets and work tables; the Cafe's pastry case,
+espresso machine and little tables; the Outdoor Store's shelving, jacket racks, tents and canoe; the Funeral
+Parlor's casket and rows of chairs; the Hospital's waiting room, nurses' station and curtained ward bays; the
+Pharmacy's gondolas and counter; the Creepy Mansion's grand stair, four-posters, long dining table and sheeted
+parlours. Big rooms get a little scene in each bare cell. Blocked cells are packed with each type's own wreckage.
 
 Types: **Church, Hotel, Apartments, Boutique, Market, Bar, Library, Curio Shop, Florist, Cafe, Outdoor
 Store, Funeral Parlor, Hospital, Pharmacy, Creepy Mansion** (`src/core/buildings.js`). Each one sets:

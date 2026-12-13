@@ -1,11 +1,12 @@
-// Market clutter (core/clutter.js): realistic aisles, tills and produce on a sub-grid, and walking routes round
-// them. The pieces may go anywhere in a blocked cell, but a walkable cell must stay walkable: every pawn's spot is
+// Building clutter (core/clutter.js + clutterTypes.js): every building type furnished realistically on a sub-grid
+// (the market's aisles and tills, a church's pews, a library's stacks...), and walking routes round it. The pieces may go anywhere in a blocked cell, but a walkable cell must stay walkable: every pawn's spot is
 // on free floor and every step to a joined walkable neighbour has a route round the clutter.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { GridState } from '../src/core/state.js';
-import { buildingCells } from '../src/core/buildings.js';
+import { buildingCells, BUILDING_TYPES } from '../src/core/buildings.js';
+import { buildKinds } from '../src/render/props.js';
 import { clutterOf, clutterPath, clutterSpot, isCluttered, N } from '../src/core/clutter.js';
 
 const load = (name) => {
@@ -74,11 +75,45 @@ test('the market is dressed: aisles, tills, produce, coolers and signs', () => {
   assert.ok(L.signs.some((s) => s.sub), 'aisle signs name their aisle');
 });
 
-test('only markets are cluttered (for now)', () => {
-  const g = market(4, 3, { use: 'library' });
+test('every building type is cluttered; plain floor and untyped buildings are not', () => {
+  for (const use of Object.keys(BUILDING_TYPES)) {
+    const L = clutterOf(market(4, 3, { use }));
+    assert.equal(L.cells.size, 12, use);
+    assert.ok(L.items.filter((it) => it.kind).length >= 8, `${use} is furnished`);
+  }
+  const g = market(4, 3, { use: '' });
   assert.equal(clutterOf(g).cells.size, 0);
   assert.equal(isCluttered(g, g.index(3, 2)), false);
   assert.equal(clutterPath(g, g.index(3, 2), g.index(4, 2), [3.3, 2.3], [4.3, 2.3]), null, 'walk straight elsewhere');
+});
+
+// A W x H building of `use` with a corridor along the street side and rooms of 2 x 2 behind it, each with its own
+// door onto the corridor (the hotel's guest rooms, apartments).
+function corridor(W, H, use) {
+  const g = market(W, H, { use });
+  for (let x = 2; x < W + 2; x++) g.setEdge('h', x, H, x % 2 ? 'wall' : 'door', { silent: true });
+  for (let x = 4; x < W + 2; x += 2) for (let y = 1; y < H; y++) g.setEdge('v', x, y, 'wall', { silent: true });
+  g.forgetDerived();
+  return g;
+}
+
+test('every type stays walkable at every size, with or without inner rooms', () => {
+  for (const use of Object.keys(BUILDING_TYPES)) {
+    for (const [w, h] of [[1, 1], [2, 1], [2, 2], [3, 2], [5, 4], [1, 4], [6, 3]]) assert.ok(checkWalkable(market(w, h, { use })) > 0 || w * h === 1, `${use} ${w}x${h}`);
+    for (const [w, h] of [[4, 3], [6, 3]]) checkWalkable(corridor(w, h, use));
+  }
+});
+
+test('every piece and blocked filler has a model', () => {
+  const kinds = buildKinds();
+  for (const use of Object.keys(BUILDING_TYPES)) {
+    for (const g of [market(5, 4, { use }), corridor(6, 3, use)]) {
+      const cells = buildingCells(g, g.index(3, 2));
+      for (let n = 0; n < 6; n++) g.apply(cells[(n * 7) % cells.length], { walkable: false });
+      g.forgetDerived();
+      for (const it of clutterOf(g).items) if (it.kind) assert.ok(kinds[it.kind], `${use}: ${it.kind}`);
+    }
+  }
 });
 
 test('the same board always gets the same clutter', () => {
@@ -91,9 +126,10 @@ test('walkable market cells stay walkable: spots on free floor, routes round the
   for (const name of ['hawthorn-bend', 'elderwood-manor']) assert.ok(checkWalkable(load(name)) > 0, name);
 });
 
-test('blocked market cells are packed solid; their walkable neighbours still get through', () => {
-  for (let seed = 1; seed <= 12; seed++) {
-    const g = market(5, 4);
+test('blocked cells are packed solid; their walkable neighbours still get through', () => {
+  for (let seed = 1; seed <= 12 * Object.keys(BUILDING_TYPES).length; seed++) {
+    const use = Object.keys(BUILDING_TYPES)[seed % Object.keys(BUILDING_TYPES).length];
+    const g = seed % 3 ? market(5, 4, { use }) : corridor(6, 3, use);
     // Block a few cells (never all of one row, so the store stays one piece most of the time).
     let s = seed * 7919;
     const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -106,7 +142,7 @@ test('blocked market cells are packed solid; their walkable neighbours still get
       const { x, y } = g.coords(i);
       let free = 0;
       for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) if (L.occ[(y * N + j) * L.W + x * N + k] === 0) free++;
-      assert.equal(free, 0, `blocked ${x},${y} is packed`);
+      assert.equal(free, 0, `${use}: blocked ${x},${y} is packed`);
     }
     checkWalkable(g);
   }

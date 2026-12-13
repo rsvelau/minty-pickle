@@ -25,13 +25,18 @@
 // Coordinates. "Board space": cell (x, y) spans [x, x + 1) x [y, y + 1) (its centre is x + 0.5, y + 0.5).
 // A sub (gx, gy) spans [gx / N, (gx + 1) / N) in board space. Cell-local offsets (lx, lz) are from the centre,
 // in cells, as render/props.js and play/play.js use them.
-import { buildingIds, roomIds, roomTypes, typeAt, frontDoor } from './buildings.js';
+import { buildingIds, roomIds, roomTypes, typeAt, frontDoor, unitRooms } from './buildings.js';
+import { DRESS } from './clutterTypes.js';
 import { edgeKey } from './state.js';
 import { m } from './scale.js';
 
 export const N = 6;
 
-export const CLUTTER_TYPES = new Set(['market']);
+// Every building type is cluttered (designer, 2026-12-13: "Let's do all other building types now"). The Market is
+// planned across its whole building (one store, its aisles running on through inner doorways); every other type
+// room by room (a hotel's lobby, halls and guest rooms each get their own furniture). Layouts: core/clutterTypes.js.
+export const CLUTTER_TYPES = new Set(Object.keys(DRESS));
+const BY_BUILDING = new Set(['market']);
 
 const passable = (t) => !t || t === 'door' || t === 'lockedDoor' || t === 'boardedDoor' || (t && t.startsWith('oneWayDoor'));
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -41,10 +46,6 @@ function hashRnd(seed) {
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
 }
 
-// The aisle signs' categories, in order.
-const AISLES = ['CEREAL · BREAKFAST', 'CANNED GOODS', 'PASTA · RICE', 'BAKING', 'SNACKS · CHIPS', 'BEVERAGES', 'HOUSEHOLD', 'PET · PAPER', 'CANDY', 'SOUPS'];
-const COOLERS = ['DAIRY', 'FROZEN', 'MEAT', 'DELI'];
-
 // The whole board's clutter, cached on the grid until it changes (state.js forgetDerived).
 export function clutterOf(grid) {
   if (grid._clutter) return grid._clutter;
@@ -52,66 +53,113 @@ export function clutterOf(grid) {
   const L = {
     W, H,
     occ: new Int32Array(W * H),     // 0 free, -1 not cluttered floor, k > 0: piece k - 1
-    keep: new Uint8Array(W * H),    // kept clear: door aprons, cell middles, the aisle side of shelves
+    keep: new Uint8Array(W * H),    // kept clear: door aprons, cell middles, the side pieces are used from
     cells: new Set(),               // cluttered cells
-    items: [],                      // pieces: { kind, subs: [g], x, z (board space centre), rot, scale, cell }
-    signs: [],                      // hanging signs: { text, sub, x, z, rot, width, cell, colour }
+    items: [],                      // pieces: { kind, subs: [g], x, z (board space centre), rot, scale, cell, y }
+    signs: [],                      // hanging signs: { text, sub, x, z, rot, width, height, cell, colour, lamp }
     spots: new Map(),               // cell -> standing spots [[lx, lz] x 4] and the middle
   };
   L.occ.fill(-1);
   const groups = new Map();
   const rooms = roomIds(grid), ids = buildingIds(grid), wings = roomTypes(grid);
   grid.cells.forEach((c, i) => {
-    if (c.area !== 'indoor' || !CLUTTER_TYPES.has(typeAt(grid, i))) return;
-    const key = wings.has(rooms[i]) ? `r${rooms[i]}` : `b${ids[i]}`;
-    (groups.get(key) ?? groups.set(key, []).get(key)).push(i);
+    const type = c.area === 'indoor' ? typeAt(grid, i) : null;
+    if (!CLUTTER_TYPES.has(type)) return;
+    const key = `${type}:${BY_BUILDING.has(type) && !wings.has(rooms[i]) ? `b${ids[i]}` : `r${rooms[i]}`}`;
+    if (!groups.has(key)) groups.set(key, { type, cells: [] });
+    groups.get(key).cells.push(i);
   });
-  for (const [, cells] of groups) {
+  for (const [, { cells }] of groups) {
     for (const i of cells) {
       L.cells.add(i);
       const { x, y } = grid.coords(i);
       for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) L.occ[(y * N + j) * W + x * N + k] = 0;
     }
   }
-  for (const [, cells] of groups) dressMarket(grid, L, cells);
+  const units = unitRooms(grid);
+  for (const [, { type, cells }] of groups) {
+    const P = planner(grid, L, cells, type, units);
+    DRESS[type](P);
+    P.fillBlocked(P.blockedPool ?? FILL);
+  }
   for (const i of L.cells) L.spots.set(i, standingSpots(grid, L, i));
   return (grid._clutter = L);
 }
 export const isCluttered = (grid, i) => clutterOf(grid).cells.has(i);
 
-// --- placing ---------------------------------------------------------------------------------------------------------
+// What a blocked cell is packed with when its type says nothing else: [kind, weight].
+const FILL = [['ixCrateStack', 3], ['boxes', 3], ['ixRubble', 2], ['ixFurniturePile', 2]];
 
-function dressMarket(grid, L, cells) {
+// --- the planner -----------------------------------------------------------------------------------------------------
+// A group of cells (a store, a room) seen from its entrance: u runs across, v from the entrance wall (v = 0) into the
+// room. Faces are board directions: P.F.front points back towards the entrance, P.F.back away from it, P.F.left and
+// P.F.right across. A piece faces the way its front (+z, as modelled) points.
+
+// The way into a group: its door to outside (core/buildings.js frontDoor), else any door or opening to the rest
+// of the building. { cell, out: [dx, dy] } or null.
+function entrance(grid, cells) {
+  const d = frontDoor(grid, cells);
+  if (d) return d;
+  const inGroup = new Set(cells);
+  let best = null;
+  for (const i of cells) {
+    const { x, y } = grid.coords(i);
+    for (const [dx, dy] of DIRS) {
+      const t = grid.edgeAt(edgeOf(x, y, dx, dy));
+      if (!grid.inBounds(x + dx, y + dy) || inGroup.has(grid.index(x + dx, y + dy))) continue;
+      if (!passable(t) || grid.cells[grid.index(x + dx, y + dy)].area !== 'indoor') continue;
+      const score = t ? 2 : 1;           // a doorway over open floor
+      if (!best || score > best.score) best = { cell: i, out: [dx, dy], score, open: !t };
+    }
+  }
+  return best;
+}
+
+function planner(grid, L, cells, type, units) {
   const { W } = L;
   const inGroup = new Set(cells);
-  const rnd = hashRnd(cells[0] + 7);
-  // The entrance: aisles run away from it (v grows into the store), u runs across.
-  const door = frontDoor(grid, cells);
-  let out = door?.out;
+  const rnd = hashRnd(cells[0] * 31 + type.length * 7 + 7);
+  const door = entrance(grid, cells);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const i of cells) { const { x, y } = grid.coords(i); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-  if (!out) out = (x1 - x0) >= (y1 - y0) ? [-1, 0] : [0, -1];
+  const out = door?.out ?? ((x1 - x0) >= (y1 - y0) ? [-1, 0] : [0, -1]);
   const along = out[0] ? 'x' : 'y';
-  // Sub index -> (u, v) and back. v = 0 at the front wall's row of subs.
-  const frontCellLine = along === 'x' ? (out[0] < 0 ? x0 : x1) : (out[1] < 0 ? y0 : y1);
-  const toUV = (gx, gy) => (along === 'y'
-    ? { u: gx, v: out[1] < 0 ? gy - frontCellLine * N : (frontCellLine + 1) * N - 1 - gy }
-    : { u: gy, v: out[0] < 0 ? gx - frontCellLine * N : (frontCellLine + 1) * N - 1 - gx });
+  const frontLine = along === 'x' ? (out[0] < 0 ? x0 : x1) : (out[1] < 0 ? y0 : y1);
+  const toUVxy = (gx, gy) => (along === 'y'
+    ? { u: gx, v: out[1] < 0 ? gy - frontLine * N : (frontLine + 1) * N - 1 - gy }
+    : { u: gy, v: out[0] < 0 ? gx - frontLine * N : (frontLine + 1) * N - 1 - gx });
   const fromUV = (u, v) => (along === 'y'
-    ? [u, out[1] < 0 ? v + frontCellLine * N : (frontCellLine + 1) * N - 1 - v]
-    : [out[0] < 0 ? v + frontCellLine * N : (frontCellLine + 1) * N - 1 - v, u]);
-  const gAt = (u, v) => { const [gx, gy] = fromUV(u, v); return gx < 0 || gy < 0 || gx >= L.W || gy >= L.H ? -1 : gy * W + gx; };
-  // Turn that faces a piece's front (+z) into the store along -v (towards the front) etc.: [dx, dy] in board space.
+    ? [u, out[1] < 0 ? v + frontLine * N : (frontLine + 1) * N - 1 - v]
+    : [out[0] < 0 ? v + frontLine * N : (frontLine + 1) * N - 1 - v, u]);
+  // A sub of this group, or -1 (off the board, or in another room: a group never reaches into its neighbours).
+  const gAt = (u, v) => {
+    const [gx, gy] = fromUV(u, v);
+    if (gx < 0 || gy < 0 || gx >= L.W || gy >= L.H) return -1;
+    return inGroup.has(grid.index(Math.floor(gx / N), Math.floor(gy / N))) ? gy * W + gx : -1;
+  };
+  const uvOf = (g) => toUVxy(g % W, Math.floor(g / W));
   const vDir = along === 'y' ? [0, -out[1]] : [-out[0], 0];          // +v on the board
   const uDir = along === 'y' ? [1, 0] : [0, 1];                       // +u on the board
+  const neg = ([a, b]) => [-a, -b];
+  const same = (p, q) => p[0] === q[0] && p[1] === q[1];
+  const F = { back: vDir, front: neg(vDir), right: uDir, left: neg(uDir) };
   const rotFacing = ([dx, dy]) => Math.atan2(dx, dy);                 // local +z onto board (dx, dy)
-
   const cellOfSub = (g) => grid.index(Math.floor((g % W) / N), Math.floor(g / W / N));
   const free = (g) => g >= 0 && L.occ[g] === 0;
   const walk = (i) => grid.cells[i].walkable;
+  const corners = (i) => { const { x, y } = grid.coords(i); return [uvOf(y * N * W + x * N), uvOf((y * N + N - 1) * W + x * N + N - 1)]; };
+  const cellU = (i) => Math.min(...corners(i).map((c) => c.u));
+  const cellV0 = (i) => Math.min(...corners(i).map((c) => c.v));
+  let u0 = Infinity, u1 = -Infinity, vMax = 0;
+  for (const i of cells) { u0 = Math.min(u0, cellU(i)); u1 = Math.max(u1, cellU(i) + N - 1); vMax = Math.max(vMax, cellV0(i) + N - 1); }
+  const doorU = door ? uvOf(stripOf(door.cell, door.out, 0)[2]).u + 0.5 : (u0 + u1 + 1) / 2;
+  const unit = units.has(roomIds(grid)[cells[0]]);
+  const lobby = !!frontDoor(grid, cells);
+  const spanU = (u1 - u0 + 1) / N, spanV = (vMax + 1) / N;
+  const hall = Math.min(spanU, spanV) <= 1 && cells.length >= 3;
 
-  // Door aprons (both sides of every passable edge of a cluttered cell, two subs deep, the middle two subs wide;
-  // the front door's three deep) and walkable cells' middles stay clear.
+  // Door aprons (both sides of every passable edge of a cell, two subs deep, the middle two subs wide; the
+  // entrance three deep) and walkable cells' middles stay clear.
   for (const i of cells) {
     const { x, y } = grid.coords(i);
     for (const [dx, dy] of DIRS) {
@@ -126,21 +174,21 @@ function dressMarket(grid, L, cells) {
     if (walk(i)) for (const a of [2, 3]) for (const b of [2, 3]) L.keep[(y * N + a) * W + x * N + b] = 1;
   }
 
-  // Would these subs (a piece) and its access subs fit, keeping every walkable cell walkable?
   const crossEdge = (ga, gb) => {
     const ca = cellOfSub(ga), cb = cellOfSub(gb);
     if (ca === cb) return null;
     const a = grid.coords(ca), b = grid.coords(cb);
+    if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== 1) return 'apart';
     return grid.edgeAt(edgeOf(a.x, a.y, b.x - a.x, b.y - a.y));
   };
-  function fits(subs, access, { blockedOnly = false } = {}) {
+  // Would these subs (a piece) and its access subs fit, keeping every walkable cell walkable?
+  function fits(subs, access, { blockedOnly = false, ignoreKeep = false } = {}) {
     for (const g of subs) {
-      if (!free(g) || L.keep[g]) return false;
+      if (!free(g) || (L.keep[g] && !ignoreKeep)) return false;
       if (blockedOnly && walk(cellOfSub(g))) return false;
     }
-    // A piece never straddles a wall.
-    for (const a of subs) for (const b of subs) {
-      if (a < b && (Math.abs(a - b) === 1 || Math.abs(a - b) === W) && crossEdge(a, b)) return false;
+    for (const a of subs) for (const b of subs) {   // never straddling a wall
+      if (a < b && (b - a === 1 || b - a === W) && crossEdge(a, b)) return false;
     }
     for (const g of access) if (!free(g) || subs.includes(g)) return false;
     const touched = new Set(subs.map(cellOfSub).filter(walk));
@@ -151,205 +199,189 @@ function dressMarket(grid, L, cells) {
     for (const g of subs) L.occ[g] = 0;
     return ok;
   }
-  function place(kind, subs, access, { rot = 0, scale = 1, at = null, blockedOnly = false } = {}) {
-    if (subs.some((g) => g < 0) || access.some((g) => g < 0)) return false;
-    if (!fits(subs, access, { blockedOnly })) return false;
+  // The journal, so a group of pieces can be taken back if one of them doesn't fit.
+  let journal = null;
+  function place(kind, subs, access = [], { rot = 0, scale = 1, at = null, y = 0, blockedOnly = false, ignoreKeep = false } = {}) {
+    if (!subs.length || subs.some((g) => g < 0) || access.some((g) => g < 0)) return false;
+    if (!fits(subs, access, { blockedOnly, ignoreKeep })) return false;
     const id = L.items.length;
     for (const g of subs) L.occ[g] = id + 1;
-    for (const g of access) L.keep[g] = 1;
+    const kept = access.filter((g) => !L.keep[g]);
+    for (const g of kept) L.keep[g] = 1;
     let sx = 0, sz = 0;
     for (const g of subs) { sx += (g % W + 0.5) / N; sz += (Math.floor(g / W) + 0.5) / N; }
     const pos = at ?? [sx / subs.length, sz / subs.length];
-    L.items.push({ kind, subs, x: pos[0], z: pos[1], rot, scale, cell: cellOfSub(subs[0]) });
+    L.items.push({ kind, subs, x: pos[0], z: pos[1], rot, scale, y, cell: cellOfSub(subs[0]) });
+    journal?.push({ id, kept });
     return true;
   }
+  function undo(entries) {
+    for (const { id, kept } of entries.reverse()) {
+      const it = L.items[id];
+      for (const g of it.subs) L.occ[g] = 0;
+      for (const g of kept) L.keep[g] = 0;
+      it.kind = null;   // dropped: the renderer skips it
+    }
+  }
+  // All of fn's pieces, or none.
+  function group(fn) {
+    const outer = journal;
+    journal = [];
+    const ok = fn() !== false;
+    const mine = journal;
+    journal = outer;
+    if (!ok) { undo(mine); return false; }
+    outer?.push(...mine);
+    return true;
+  }
+
+  // A piece by its footprint: corner (u, v), w subs across its front, d subs deep (front to back), facing `face`.
+  // opts: depth (metres; the piece stands back against the far side of its footprint), access ('front', 'sides',
+  // 'around' or none: subs kept free for using it), yaw (a model built along another axis), scale, lift.
+  function piece(kind, u, v, w, d, face, opts = {}) {
+    const faceIsV = same(face, F.back) || same(face, F.front);
+    const uExt = faceIsV ? w : d, vExt = faceIsV ? d : w;
+    const subs = [];
+    for (let a = 0; a < uExt; a++) for (let b = 0; b < vExt; b++) subs.push(gAt(u + a, v + b));
+    const access = [];
+    const ring = (du, dv) => { for (let a = 0; a < uExt; a++) for (let b = 0; b < vExt; b++) access.push(gAt(u + a + du, v + b + dv)); };
+    const fu = same(face, F.right) ? 1 : same(face, F.left) ? -1 : 0, fv = same(face, F.back) ? 1 : same(face, F.front) ? -1 : 0;
+    const acc = new Set();
+    const addRing = (du, dv) => { const before = access.length; ring(du, dv); for (const g of access.splice(before)) if (!subs.includes(g)) acc.add(g); };
+    if (opts.access === 'front' || opts.access === 'sides' || opts.access === 'around') addRing(fu, fv);
+    if (opts.access === 'sides' || opts.access === 'around') { if (fu) { addRing(0, 1); addRing(0, -1); } else { addRing(1, 0); addRing(-1, 0); } }
+    if (opts.access === 'around') addRing(-fu, -fv);
+    let at = null;
+    if (subs.every((g) => g >= 0)) {
+      let sx = 0, sz = 0;
+      for (const g of subs) { sx += (g % W + 0.5) / N; sz += (Math.floor(g / W) + 0.5) / N; }
+      at = [sx / subs.length, sz / subs.length];
+      if (opts.depth !== undefined) {
+        const back = d / N / 2 - m(opts.depth) / 2 - 0.004;
+        at = [at[0] - face[0] * back, at[1] - face[1] * back];
+      }
+    }
+    return place(kind, subs, [...acc].filter((g) => g >= 0 && L.occ[g] !== -1), { rot: rotFacing(face) + (opts.yaw ?? 0), scale: opts.scale ?? 1, at, y: opts.lift ?? 0, blockedOnly: opts.blockedOnly, ignoreKeep: opts.ignoreKeep });
+  }
+  // Is side (dx, dy) of cell i closed ('wall', 'window'), or open (false)?
   const sideOf = (i, [dx, dy]) => {
-    // Is the side (dx, dy) of cell i closed: a wall or window, or the edge of the store?
     const { x, y } = grid.coords(i);
     const t = grid.edgeAt(edgeOf(x, y, dx, dy));
-    if (t) return !passable(t);
+    if (t) return passable(t) ? false : /window/i.test(t) ? 'window' : 'wall';
     const n = grid.inBounds(x + dx, y + dy) ? grid.index(x + dx, y + dy) : -1;
-    return n < 0 || !inGroup.has(n);
+    return n < 0 || !inGroup.has(n) ? 'wall' : false;
   };
-  // The subs of cell i along its side (dx, dy), depth d in from it, in order across.
-  const strip = (i, [dx, dy], d) => {
+  function stripOf(i, [dx, dy], d) {
     const { x, y } = grid.coords(i);
-    const out = [];
+    const s = [];
     for (let w = 0; w < N; w++) {
       const lx = dx ? (dx > 0 ? N - 1 - d : d) : w, ly = dy ? (dy > 0 ? N - 1 - d : d) : w;
-      out.push((y * N + ly) * W + x * N + lx);
+      s.push((y * N + ly) * W + x * N + lx);
     }
-    return out;
-  };
-  const neg = ([a, b]) => [-a, -b];
-  const cornerV = (i) => { const { x, y } = grid.coords(i); return [toUV(x * N, y * N).v, toUV(x * N + N - 1, y * N + N - 1).v]; };
-  const frontRow = (i) => Math.min(...cornerV(i)) < N;
-  const wallPos = (g, [dx, dy], inset) => {
-    // A wall piece's centre: its sub's middle, pushed back to the wall (inset: half the piece's depth, cells).
+    return s;
+  }
+  // Pieces along the closed sides of the cells. pick(ctx) -> null (leave a gap) or { kind, len (subs along the
+  // wall), deep (subs out from it), depth (metres), access (default 'front'), yaw, scale }. ctx: { i, side
+  // ('back'...), dir, wall ('wall' | 'window'), w (sub along the strip), n (pieces placed on this side so far),
+  // front (cell in the entrance row) }.
+  function alongWalls(pick, { sides = ['back', 'left', 'right', 'front'] } = {}) {
+    for (const i of cells) {
+      for (const side of sides) {
+        const dir = F[side];
+        const wall = sideOf(i, dir);
+        if (!wall) continue;
+        let n = 0;
+        for (let w = 0; w < N;) {
+          const p = pick({ i, side, dir, wall, w, n, front: cellV0(i) < N });
+          if (!p) { w++; continue; }
+          const len = p.len ?? 1, deep = p.deep ?? 1;
+          if (w + len > N) { w++; continue; }
+          const subs = [];
+          for (let d = 0; d < deep; d++) { const s = stripOf(i, dir, d); for (let k = w; k < w + len; k++) subs.push(s[k]); }
+          const inner = stripOf(i, dir, deep);
+          const acc = (p.access ?? 'front') === 'front' ? inner.slice(w, w + len) : [];
+          let sx = 0, sz = 0;
+          for (const g of subs) { sx += (g % W + 0.5) / N; sz += (Math.floor(g / W) + 0.5) / N; }
+          let at = [sx / subs.length, sz / subs.length];
+          const back = deep / N / 2 - m(p.depth ?? 0.6) / 2 - 0.006;
+          at = [at[0] + dir[0] * back, at[1] + dir[1] * back];
+          if (place(p.kind, subs, acc, { rot: rotFacing(neg(dir)) + (p.yaw ?? 0), scale: p.scale ?? 1, at, y: p.lift ?? 0 })) { n++; w += len; } else w++;
+        }
+      }
+    }
+  }
+  // Loose things on walkable floor: in each walkable cell with chance `chance`, one of pool (kinds) somewhere free.
+  function loose(pool, chance = 0.5, { tries = 6, perCell = 1 } = {}) {
+    for (const i of cells) {
+      if (!walk(i)) continue;
+      const { x, y } = grid.coords(i);
+      for (let k = 0; k < perCell; k++) {
+        if (rnd() > chance) continue;
+        const kind = pool[Math.floor(rnd() * pool.length)];
+        for (let n = 0; n < tries; n++) {
+          const g = (y * N + Math.floor(rnd() * N)) * W + x * N + Math.floor(rnd() * N);
+          if (place(kind, [g], [], { rot: rnd() * Math.PI * 2 })) break;
+        }
+      }
+    }
+  }
+  // Blocked cells: packed solid. pool: [[kind, weight], ...] of one-sub pieces; big: [[kind, w, d], ...] tried first.
+  function fillBlocked(pool, big = P.blockedBig ?? []) {
+    const total = pool.reduce((s, [, wt]) => s + wt, 0);
+    const pick = () => { let r = rnd() * total; for (const [k, wt] of pool) if ((r -= wt) < 0) return k; return pool[0][0]; };
+    for (const i of cells) {
+      if (walk(i)) continue;
+      const { x, y } = grid.coords(i);
+      for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) L.keep[(y * N + j) * W + x * N + k] = 0;
+      for (const [kind, w, d] of big) {
+        if (rnd() < 0.5) continue;
+        const k = Math.floor(rnd() * (N - w + 1)), j = Math.floor(rnd() * (N - d + 1));
+        const subs = [];
+        for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) subs.push((y * N + j + b) * W + x * N + k + a);
+        place(kind, subs, [], { rot: (rnd() < 0.5 ? 0 : Math.PI / 2) + (rnd() - 0.5) * 0.3, blockedOnly: true });
+      }
+      for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) {
+        const g = (y * N + j) * W + x * N + k;
+        if (L.occ[g] !== 0) continue;
+        place(pick(), [g], [], { rot: Math.floor(rnd() * 4) * Math.PI / 2 + (rnd() - 0.5) * 0.4, blockedOnly: true });
+      }
+    }
+  }
+  // Decor: drawn, but no obstacle (rugs, runners, things hung from the ceiling or on a wall). Board space.
+  function decor(kind, x, z, face = F.front, { scale = 1, y = 0, yaw = 0 } = {}) {
+    const cell = grid.index(Math.min(grid.cols - 1, Math.floor(x)), Math.min(grid.rows - 1, Math.floor(z)));
+    if (!inGroup.has(cell)) return false;
+    L.items.push({ kind, subs: [], x, z, rot: rotFacing(face) + yaw, scale, y, cell });
+    return true;
+  }
+  // The board-space point at (u, v) in subs, fractions allowed: (u + 0.5, v + 0.5) is the middle of sub (u, v).
+  const uvPoint = (u, v) => {
+    const fu = Math.floor(u), fv = Math.floor(v);
+    const g = gAt(fu, fv);
+    if (g < 0) return null;
     const cx = (g % W + 0.5) / N, cz = (Math.floor(g / W) + 0.5) / N;
-    const back = 0.5 / N - inset - 0.004;
-    return [cx + dx * back, cz + dy * back];
+    const du = (u - fu - 0.5) / N, dv = (v - fv - 0.5) / N;
+    return [cx + uDir[0] * du + vDir[0] * dv, cz + uDir[1] * du + vDir[1] * dv];
   };
-
-  // Back wall (the far side, +v): refrigerated cases, their glass towards the store. Side walls: wall shelving.
-  const same = (p, q) => p[0] === q[0] && p[1] === q[1];
-  let coolerRun = 0;
-  for (const i of cells) {
-    for (const side of [vDir, uDir, neg(uDir)]) {
-      if (!sideOf(i, side)) continue;
-      const isBack = same(side, vDir);
-      if (!isBack && frontRow(i)) continue;              // the front row has the tills and the produce
-      const depth = isBack ? m(0.85) : m(0.55);
-      const row = strip(i, side, 0), inner = strip(i, side, 1);
-      let placed = 0;
-      row.forEach((g, w) => {
-        const kind = isBack ? `mkCooler${'AB'[(g * 7) % 2]}` : `mkWallShelf${'ABC'[(g * 7) % 3]}`;
-        if (place(kind, [g], [inner[w]], { rot: rotFacing(neg(side)), at: wallPos(g, side, depth / 2) })) placed++;
-      });
-      if (isBack && placed >= 3 && coolerRun < COOLERS.length && !(i % 2)) {
-        const p = subPos(L, inner[2], 0.5 * Math.abs(side[1]) || 0, 0.5 * Math.abs(side[0]) || 0);
-        L.signs.push({ text: COOLERS[coolerRun++ % COOLERS.length], x: p.x, z: p.z, rot: rotFacing(neg(side)), width: 2.0, height: 2.45, colour: '#2a5a8a', cell: i });
-      }
-    }
+  // A hanging sign at (u, v) (sub units, fractions allowed), facing `face`.
+  function sign(text, u, v, { face = F.front, sub = null, width = 1.8, height = 2.5, colour = '#2a3a4a', lamp = false } = {}) {
+    const p = uvPoint(u, v);
+    if (!p) return false;
+    const cell = grid.index(Math.floor(p[0]), Math.floor(p[1]));
+    if (!inGroup.has(cell)) return false;
+    L.signs.push({ text, sub, x: p[0], z: p[1], rot: rotFacing(face), width, height, colour, lamp, cell });
+    return true;
   }
-
-  // The front row: tills on one side of the entrance, produce on the other. Lanes run along v, on every third u.
-  const uvOf = (g) => toUV(g % W, Math.floor(g / W));
-  const cellU = (i) => { const { x, y } = grid.coords(i); return Math.min(uvOf(y * N * W + x * N).u, uvOf((y * N + N - 1) * W + x * N + N - 1).u); };
-  const cellV0 = (i) => { const { x, y } = grid.coords(i); return Math.min(uvOf(y * N * W + x * N).v, uvOf((y * N + N - 1) * W + x * N + N - 1).v); };
-  const doorU = door ? uvOf(strip(door.cell, door.out, 0)[2]).u + 0.5 : -1;
-  const tillsLeft = rnd() < 0.5;
-  let lane = 1, produceSigned = false, bakerySigned = false;
-  for (const i of cells.filter(frontRow)) {
-    const v0 = cellV0(i);
-    for (let w = 0; w < N; w++) {
-      const u = cellU(i) + w;
-      if (((u % 3) + 3) % 3 !== 1) continue;
-      const tillSide = doorU < 0 ? w < N / 2 : (u < doorU) === tillsLeft;
-      // Up to four lanes, nearest the door; further along that side, the bakery racks.
-      const tills = tillSide && lane <= 4 && (doorU < 0 || Math.abs(u - doorU) < 3 * N);
-      if (tillSide && !tills) {
-        place('mkBakery', [gAt(u, v0 + 2), gAt(u, v0 + 3)], [gAt(u - 1, v0 + 2)], { rot: rotFacing(uDir) });
-        if (!bakerySigned) { bakerySigned = true; const p = subPos(L, gAt(u, v0 + 2), 0, 0.5); L.signs.push({ text: 'BAKERY', x: p.x, z: p.z, rot: rotFacing(neg(vDir)), width: 1.8, height: 2.5, colour: '#8a4a1e', cell: i }); }
-      } else if (tills) {
-        const subs = [gAt(u, v0 + 2), gAt(u, v0 + 3)];
-        const access = [gAt(u - 1, v0 + 2), gAt(u + 1, v0 + 2)];
-        if (place('mkCheckout', subs, access, { rot: rotFacing(uDir) })) {
-          const p = subPos(L, subs[0], 0, 0);
-          L.signs.push({ text: String(lane++), x: p.x, z: p.z, lamp: true, rot: rotFacing(neg(vDir)), width: 0.45, height: 2.25, colour: '#b8222a', cell: i });
-        }
-      } else {
-        const table = [gAt(u, v0 + 1), gAt(u, v0 + 2)];
-        if (place('mkProduceTable', table, [], { rot: rotFacing(uDir) }) && !produceSigned) {
-          produceSigned = true;
-          const p = subPos(L, table[1], 0, 0);
-          L.signs.push({ text: 'PRODUCE', x: p.x, z: p.z, rot: rotFacing(neg(vDir)), width: 2.0, height: 2.5, colour: '#3a6a2a', cell: i });
-        }
-        const kinds = ['mkBarrelApples', 'mkBarrelMelons', 'mkBarrelOranges'];
-        place(kinds[Math.floor(rnd() * 3)], [gAt(u, v0 + 4)], [], { rot: rnd() * 6 });
-        if (rnd() < 0.6) place(kinds[Math.floor(rnd() * 3)], [gAt(u + 1, v0 + 4)], [], { rot: rnd() * 6 });
-      }
-    }
-  }
-  // A cart corral beside the front door, against the front wall.
-  if (door) {
-    const g0 = strip(door.cell, door.out, 0);
-    for (const w of [1, 4, 0, 5]) {
-      const pair = w < 3 ? [g0[w - 1 < 0 ? 0 : w - 1], g0[w]] : [g0[w], g0[Math.min(N - 1, w + 1)]];
-      if (pair[0] === pair[1]) continue;
-      if (place('mkCartCorral', pair, [], { rot: rotFacing(vDir) })) break;
-    }
-  }
-
-  // Gondola runs: double-sided, four subs long, on every third u, across each cell's v boundary, end caps at
-  // both ends; an aisle sign hangs over each aisle near its front end.
-  const vMax = Math.max(...cells.flatMap(cornerV));
-  const uAll = cells.flatMap((i) => { const { x, y } = grid.coords(i); return [toUV(x * N, y * N).u, toUV(x * N + N - 1, y * N + N - 1).u]; });
-  const u0 = Math.min(...uAll), u1 = Math.max(...uAll);
-  const aisleSigned = new Set();
-  let aisleNo = 1;
-  for (let u = u0; u <= u1; u++) {
-    if (((u % 3) + 3) % 3 !== 1) continue;
-    for (let vs = N; vs <= vMax; vs += N) {
-      // A run is the subs v = vs .. vs + 3 that fit; shorter where something is in the way.
-      let run = [];
-      const flush = () => {
-        if (run.length >= 2) {
-          run.forEach((g, n) => {
-            const end = n === 0 ? -1 : n === run.length - 1 ? 1 : 0;
-            L.items[L.occ[g] - 1].kind = end ? 'mkGondolaEnd' : `mkGondola${'ABC'[(g * 5 + u) % 3]}`;
-            if (end) L.items[L.occ[g] - 1].rot = rotFacing(end < 0 ? neg(vDir) : vDir);
-          });
-        } else for (const g of run) { const it = L.items[L.occ[g] - 1]; it.kind = 'mkDisplay'; }
-        run = [];
-      };
-      for (let v = vs; v < vs + 4; v++) {
-        const g = gAt(u, v);
-        if (g < 0 || L.occ[g] !== 0) { flush(); continue; }
-        const c = cellOfSub(g);
-        if (frontRow(c)) { flush(); continue; }
-        const access = [gAt(u - 1, v), gAt(u + 1, v)].filter((a) => a >= 0 && L.occ[a] !== -1);
-        if (access.length < 2) { flush(); continue; }
-        if (place('mkGondolaA', [g], access, { rot: rotFacing(uDir) })) run.push(g); else flush();
-      }
-      flush();
-    }
-  }
-  // Aisle signs: over the aisle between two gondola lines, at the first cross aisle in from the front.
-  for (let u = u0; u <= u1; u++) {
-    if (((u % 3) + 3) % 3 !== 2) continue;
-    for (let v = N; v <= vMax; v++) {
-      const a = gAt(u, v), b = gAt(u + 1, v);
-      if (a < 0 || b < 0 || L.occ[a] !== 0 || L.occ[b] !== 0) continue;
-      const lg = gAt(u - 1, v), rg = gAt(u + 2, v);
-      const gond = (g) => g >= 0 && L.occ[g] > 0 && /^mkGondola/.test(L.items[L.occ[g] - 1].kind);
-      if (!gond(lg) && !gond(rg)) continue;
-      if (aisleSigned.has(u)) break;
-      aisleSigned.add(u);
-      const pa = subPos(L, a, 0, 0), pb = subPos(L, b, 0, 0);
-      L.signs.push({ text: String(aisleNo), sub: AISLES[(aisleNo - 1) % AISLES.length], x: (pa.x + pb.x) / 2, z: (pa.z + pb.z) / 2, rot: rotFacing(neg(vDir)), width: 1.6, height: 2.55, colour: '#1e4a7a', cell: cellOfSub(a) });
-      aisleNo++;
-      break;
-    }
-  }
-
-  // Loose: a stray cart or a spill now and then on walkable floor.
-  for (const i of cells) {
-    if (!walk(i)) continue;
-    const r = rnd();
-    if (r > 0.55) continue;
-    const { x, y } = grid.coords(i);
-    const tries = 6;
-    for (let n = 0; n < tries; n++) {
-      const g = (y * N + Math.floor(rnd() * N)) * W + x * N + Math.floor(rnd() * N);
-      const kind = r < 0.25 ? (rnd() < 0.15 ? 'mkCartTipped' : 'mkCart') : r < 0.4 ? 'mkSpill' : 'mkBoxes';
-      if (place(kind, [g], [], { rot: rnd() * Math.PI * 2 })) break;
-    }
-  }
-
-  // Blocked cells: packed solid with stock and wreckage.
-  for (const i of cells) {
-    if (walk(i)) continue;
-    const { x, y } = grid.coords(i);
-    // Maybe a toppled gondola lying across two subs first.
-    if (rnd() < 0.5) {
-      const k = Math.floor(rnd() * (N - 1)), j = Math.floor(rnd() * N);
-      const a = (y * N + j) * W + x * N + k;
-      place('mkGondolaFallen', [a, a + 1], [], { rot: Math.PI / 2 + (rnd() - 0.5) * 0.3, blockedOnly: true });
-    }
-    for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) {
-      const g = (y * N + j) * W + x * N + k;
-      if (L.occ[g] !== 0) continue;
-      const r = rnd();
-      const kind = r < 0.35 ? 'mkPallet' : r < 0.65 ? 'mkBoxStack' : r < 0.8 ? 'mkCartPile' : r < 0.92 ? 'mkBoxes' : 'mkSpill';
-      L.keep[g] = 0;
-      place(kind, [g], [], { rot: Math.floor(rnd() * 4) * Math.PI / 2 + (rnd() - 0.5) * 0.4, blockedOnly: true });
-    }
-  }
-}
-// The board-space centre of sub g, nudged (du, dv in subs along x and y).
-function subPos(L, g, dx, dy) {
-  return { x: (g % L.W + 0.5 + dx) / N, z: (Math.floor(g / L.W) + 0.5 + dy) / N };
+  const P = {
+    grid, L, N, type, cells, rnd, walk, door, F, neg, same, rotFacing, gAt, uvOf, cellU, cellV0, cellOfSub, free,
+    u0, u1, vMax, doorU, unit, lobby, hall, spanU, spanV, sideOf, strip: stripOf, place, piece, group, alongWalls,
+    loose, fillBlocked, decor, sign, uvPoint, m,
+    // Is (u, v) in this group's floor?
+    inside: (u, v) => { const g = gAt(u, v); return g >= 0 && L.occ[g] !== -1; },
+    frontRow: (i) => cellV0(i) < N,
+    blockedPool: null, blockedBig: null,
+  };
+  return P;
 }
 // Is walkable cell i still walkable: its free subs in one piece, its middle free, a free crossing to each joined
 // walkable neighbour? (L.occ: 0 free; anything else taken.)
