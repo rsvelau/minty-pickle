@@ -278,7 +278,14 @@ export function renderChoices() {
     b.className = 'choice-btn';
     b.setAttribute('aria-label', `Move ${o.name}`);
     b.innerHTML = pad ? '<span>↑</span><small></small>' : '<span>↑</span>';
-    b.addEventListener('click', (e) => { e.stopPropagation(); play.choose(o.i); });
+    // A pad button that has just appeared or moved ignores taps for a moment (designer, 2026-12-13): a tap meant for
+    // the old pad doesn't land on whatever took its place.
+    if (pad) b._armedAt = performance.now() + PAD_ARM_MS;
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (b._armedAt && performance.now() < b._armedAt) return;
+      play.choose(o.i);
+    });
     host.appendChild(b);
     return { b, o };
   });
@@ -298,9 +305,15 @@ function setPadUp(on) {
     if (rs && !rs.hidden && !rs.classList.contains('pinned')) rs.hidden = true;
   } else if (padFolded) { padFolded = false; setTrayMin(false); }
 }
-// Slots left to right: Left, Ahead, Back, Right (as seen from the camera).
+// Slots left to right: Left, Ahead, Back, Right (as seen from the camera). Each has its own fixed place in the row
+// (designer, 2026-12-13: a button never slides into another's spot because a way opened or closed, or the camera
+// turned), so a tap lands on the way meant: an empty slot is left empty, not closed up.
 const PAD_SLOTS = [['Ahead', 1], ['Right', 3], ['Back', 2], ['Left', 0]];   // by quadrant: name, place in the row
+// A button keeps its slot as the camera turns until its way is this far past the quadrant's edge (no flicker at 45°).
+const PAD_STICK = Math.PI / 4 + Math.PI / 9;
+const PAD_ARM_MS = 250;
 const padFwd = new THREE.Vector3();
+const quadDist = (rel, n) => Math.abs(((rel - n * Math.PI / 2 + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
 function positionPad() {
   camera.getWorldDirection(padFwd);
   padFwd.y = 0;
@@ -314,18 +327,23 @@ function positionPad() {
   }
   const w = 60, h = 52, gap = 8;
   const taken = new Map();   // quadrant -> button
-  // Each choice to its nearest free quadrant (two in one: the second takes the next nearest).
-  const placed = choiceButtons.map(({ b, o }) => ({ b, rel: Math.atan2(o.dx * -padFwd.z + o.dy * padFwd.x, o.dx * padFwd.x + o.dy * padFwd.z) }))
-    .sort((p, q) => Math.abs(p.rel) - Math.abs(q.rel));
+  const placed = choiceButtons.map(({ b, o }) => ({ b, rel: Math.atan2(o.dx * -padFwd.z + o.dy * padFwd.x, o.dx * padFwd.x + o.dy * padFwd.z) }));
+  // Buttons already on the pad keep their slot while their way is still about there.
   for (const pl of placed) {
-    const order = [0, 1, 2, 3].map((n) => ({ n, d: Math.abs(((pl.rel - n * Math.PI / 2 + Math.PI * 3) % (Math.PI * 2)) - Math.PI) })).sort((p, q) => p.d - q.d);
+    const prev = pl.b._padSlot;
+    if (prev != null && !taken.has(prev) && quadDist(pl.rel, prev) < PAD_STICK) { pl.slot = prev; taken.set(prev, pl); }
+  }
+  // The rest each to its nearest free quadrant (two in one: the second takes the next nearest).
+  for (const pl of placed.filter((p) => p.slot == null).sort((p, q) => Math.abs(p.rel) - Math.abs(q.rel))) {
+    const order = [0, 1, 2, 3].map((n) => ({ n, d: quadDist(pl.rel, n) })).sort((p, q) => p.d - q.d);
     pl.slot = order.find(({ n }) => !taken.has(n))?.n ?? 0;
     taken.set(pl.slot, pl);
   }
-  const row = placed.sort((p, q) => PAD_SLOTS[p.slot][1] - PAD_SLOTS[q.slot][1]);
-  const x0 = window.innerWidth / 2 - ((row.length - 1) * (w + gap)) / 2;
-  row.forEach(({ b, rel, slot }, n) => {
-    b.style.left = `${x0 + n * (w + gap)}px`;
+  const x0 = window.innerWidth / 2 - (3 * (w + gap)) / 2;   // four fixed places, centred
+  placed.forEach(({ b, rel, slot }) => {
+    if (b._padSlot != null && b._padSlot !== slot) b._armedAt = performance.now() + PAD_ARM_MS;
+    b._padSlot = slot;
+    b.style.left = `${x0 + PAD_SLOTS[slot][1] * (w + gap)}px`;
     b.style.top = `${top - gap - h}px`;
     b.style.visibility = 'visible';
     b.firstChild.style.transform = `rotate(${rel}rad)`;   // the arrow still points the true way, from the camera
