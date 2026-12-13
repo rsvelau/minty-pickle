@@ -476,15 +476,21 @@ export function renderTray() {
   const luckDice = left ? s.pool.map((d, n) => ({ d, n })).filter(({ d }) => !d.spent) : [];
   if (!luckDice.some(({ n }) => n === luckPick)) luckPick = -1;
   $('#trayLuckRow').hidden = !luckDice.length;
+  // Folded behind a clover (designer, 2026-12-13): press it to show the dice to bend; press again to fold.
+  if (!luckDice.length) luckOpen = false;
+  $('#trayLuck').hidden = !luckOpen;
+  $('#trayLuckToggle').classList.toggle('on', luckOpen);
+  $('#trayLuckToggle').setAttribute('aria-expanded', String(luckOpen));
+  $('#trayLuckToggle').title = `Luck: ${left} left this game. ${luckOpen ? 'Hide' : 'Nudge a die up or down by 1'}`;
+  $('#trayLuckToggle').onclick = () => { luckOpen = !luckOpen; luckPick = -1; renderTray(); };
   $('#trayLuckLeft').textContent = left ? `${left}` : '';
-  $('#trayLuckLeft').title = `${left} Luck left this game: nudge a die up or down by 1`;
   const pv = luckPick >= 0 ? s.pool[luckPick].v : 0;
   $('#trayLuck').innerHTML = luckDice.map(({ d, n }) => `<button type="button" class="lucky-die${n === luckPick ? ' on' : ''}" data-ln="${n}" aria-label="Luck on the ${d.v}">${d.v}</button>`).join('') +
     (luckPick >= 0 ? `<span class="lucky-to">→</span>` +
-      `<button type="button" class="lucky-v" data-dir="-1" ${pv <= 1 ? 'disabled' : ''} aria-label="Down to ${pv - 1}">▼ ${pv - 1}</button>` +
-      `<button type="button" class="lucky-v" data-dir="1" ${pv >= 6 ? 'disabled' : ''} aria-label="Up to ${pv + 1}">▲ ${pv + 1}</button>` : '');
+      `<button type="button" class="lucky-v" data-die="${luckPick}" data-dir="-1" ${pv <= 1 ? 'disabled' : ''} aria-label="Down to ${pv - 1}">▼ ${pv - 1}</button>` +
+      `<button type="button" class="lucky-v" data-die="${luckPick}" data-dir="1" ${pv >= 6 ? 'disabled' : ''} aria-label="Up to ${pv + 1}">▲ ${pv + 1}</button>` : '');
   $('#trayLuck').querySelectorAll('[data-ln]').forEach((b) => { b.onclick = () => { luckPick = Number(b.dataset.ln) === luckPick ? -1 : Number(b.dataset.ln); renderTray(); }; });
-  $('#trayLuck').querySelectorAll('[data-dir]').forEach((b) => { b.onclick = () => { play.luck(luckPick, Number(b.dataset.dir)); luckPick = -1; }; });
+  $('#trayLuck').querySelectorAll('[data-dir]').forEach((b) => { b.onclick = () => { luckPick = -1; luckOpen = false; play.luck(Number(b.dataset.die), Number(b.dataset.dir)); }; });
   // Lucky: pick a die, then its new value.
   const luckyDice = s.lucky && !rolling ? s.pool.map((d, n) => ({ d, n })).filter(({ d }) => !d.spent) : [];
   if (!luckyDice.some(({ n }) => n === luckyPick)) luckyPick = -1;
@@ -547,6 +553,7 @@ export function renderTray() {
 export let trayTarget = 'move';
 let luckyPick = -1; // Lucky: the die being set
 let luckPick = -1;  // Luck: the die being nudged
+let luckOpen = false;  // Luck: the clover pressed, the dice to bend showing
 // The Defense total: what stands now (the pool as it would count for a hit landing where they stand: dice, card
 // bonuses, light, the TOC's Fighting; combat.js defenseCalc), "3/6" once attacks have worn it down. Beside it, the
 // pool against each damage type (your Fighting, Faith or Arcane, and typed bonuses), each holdable for its formula.

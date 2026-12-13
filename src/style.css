@@ -1258,6 +1258,11 @@ body.stress-on #info { display: none !important; }
 .lucky-die.on { background: #d9c27a; color: #1a1408; }
 .lucky-v { border-color: var(--line); background: rgba(255, 255, 255, 0.06); color: var(--text); }
 .lucky-to { align-self: center; color: var(--muted); }
+.luck-toggle { flex: none; min-width: 52px; height: 34px; padding: 0 8px; border-radius: 17px; border: 1px solid #d9c27a; background: rgba(217, 194, 122, 0.12);
+  color: #f4e9c4; font: 600 16px/1 system-ui, sans-serif; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.luck-toggle b { font: 700 12px system-ui, sans-serif; }
+.luck-toggle.on { background: #d9c27a; color: #1a1408; }
+.tray-dice[hidden] { display: none; }
 #sacrificeAsk { background: #0d1117; }
 
 /* Objective sites in the Markers tool. */
