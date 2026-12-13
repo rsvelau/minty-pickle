@@ -780,7 +780,7 @@ export class GridState {
   // is no longer an intersection does nothing.)
   // Everything worked out from the cells and edges (lamp posts, buildings,
   // rooms, building types): dropped whenever anything changes.
-  forgetDerived() { this._lamps = this._lanterns = this._wreckRoads = this._bids = this._rooms = this._btypes = this._rtypes = this._units = null; }
+  forgetDerived() { this._lamps = this._lanterns = this._wreckRoads = this._bids = this._rooms = this._btypes = this._rtypes = this._units = this._clutter = null; }
   // Every cell with a street lamp post (cached until the board changes).
   streetLamps() { return (this._lamps ??= streetLampCells(this)); }
   // The road under each overturned school bus (cached until the board changes): cell -> street mask.

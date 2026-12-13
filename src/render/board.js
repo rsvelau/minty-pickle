@@ -12,6 +12,7 @@ import { createStreets, STREET_LIFT } from './street.js';
 import { createClocktowers } from './clocktower.js';
 import { createLandmarks } from './landmarks.js';
 import { createBuildingDress } from './buildingDress.js';
+import { createClutterSigns } from './clutterSigns.js';
 import { BUILDING_TYPES, buildingTypes, frontDoor, roomIds, roomTypes, typeAt } from '../core/buildings.js';
 import { anyDoor } from '../game/doors.js';
 import { flickerize } from './dread.js';
@@ -100,6 +101,7 @@ export let props = null; // walkable/blocked variants of every surface (src/prop
 export let bridges = null; // steel truss bridge structures (src/bridge.js)
 export let streets = null;
 let dress = null; // typed buildings' signs and awnings (src/render/buildingDress.js)
+let clutterSigns = null; // hanging signs in cluttered buildings (src/render/clutterSigns.js)
 
 export function disposeChildren(group) {
   for (const child of [...group.children]) {
@@ -193,6 +195,8 @@ export function buildBoard() {
   landmarks = createLandmarks(boardGroup, { terrainify, flickerize });
   dress?.clear();
   dress = createBuildingDress(boardGroup);
+  clutterSigns?.clear();
+  clutterSigns = createClutterSigns(boardGroup);
 
   // Walls and doors on cell edges (a door = two short wall pieces, an
   // optional lintel, and an open door leaf).
@@ -396,6 +400,8 @@ export function refreshPropsAndWalls() {
       return targetHeights[i] + (onStreet(c, i) ? STREET_LIFT : 0);   // the van and anything else on the asphalt
     },
   });
+
+  clutterSigns.update(grid, { visible: ui.view === 'all' && !ui.lowWalls, baseY: (i) => targetHeights[i] });
 
   // Walls and doors.
   // The Home Base factory's walls stand tall (designer, 2026-12-09): a factory, not a house. ui.homeWalls(o, x, y):

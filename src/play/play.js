@@ -22,6 +22,7 @@ import {
 } from '../game/rules.js';
 import { createBoard } from '../game/board.js';
 import { edgeKey, wreckedCarFace } from '../core/state.js';
+import { clutterPath, clutterSpot } from '../core/clutter.js';
 import { createLocalSession } from '../game/session.js';
 import { createDiscoveries, PAINT } from '../render/discoveries.js';
 import { createMonsterModels } from '../render/monsterModels.js';
@@ -592,8 +593,31 @@ export function createPlay({
   function standAt(k, i) {
     const { x, y } = grid.coords(i);
     const p = cellToWorld(x, y);
-    const [dx, dz] = wreckFrame(i)?.turn(WRECK_SLOTS[k]) ?? SLOTS[k];
+    // In a cluttered building (core/clutter.js, the Market): the free floor nearest their quarter.
+    const [dx, dz] = wreckFrame(i)?.turn(WRECK_SLOTS[k]) ?? clutterSpot(grid, i, k) ?? SLOTS[k];
     return new THREE.Vector3(p.x + dx, cellTop(i), p.z + dz);
+  }
+  // A step into, out of or through a cluttered building walks round its aisles, tills and shelves: the route
+  // core/clutter.js finds from p0 (in cell from) to p1 (in to), as a smooth curve; null for a straight line (or
+  // when neither cell is cluttered), which walks as before.
+  function clutterCurve(from, to, p0, p1) {
+    const ox = grid.cols / 2, oz = grid.rows / 2;
+    const pts = clutterPath(grid, from, to, [p0.x + ox, p0.z + oz], [p1.x + ox, p1.z + oz]);
+    if (!pts || pts.length < 3) return null;
+    const n = pts.length - 1;
+    const v = pts.map(([x, z], k) => new THREE.Vector3(x - ox, p0.y + (p1.y - p0.y) * (k / n), z - oz));
+    // Straight runs with each corner rounded off over a short distance (a spline would swing wide into a shelf).
+    const path = new THREE.CurvePath();
+    let at = v[0];
+    for (let k = 1; k < n; k++) {
+      const r = Math.min(0.08, at.distanceTo(v[k]) * 0.45, v[k].distanceTo(v[k + 1]) * 0.45);
+      const a = v[k].clone().lerp(at, r / Math.max(1e-6, at.distanceTo(v[k]))), b = v[k].clone().lerp(v[k + 1], r / Math.max(1e-6, v[k].distanceTo(v[k + 1])));
+      if (at.distanceTo(a) > 1e-6) path.add(new THREE.LineCurve3(at, a));
+      path.add(new THREE.QuadraticBezierCurve3(a, v[k], b));
+      at = b;
+    }
+    path.add(new THREE.LineCurve3(at, v[n]));
+    return path;
   }
   // The point a step between a wrecked car's cell and a neighbour round its front passes through, or null.
   function wreckVia(from, to) {
@@ -2075,7 +2099,12 @@ export function createPlay({
       // through the door's middle instead (doorwayOf).
       an.via ??= an.jump ? false : doorwayOf(an.from, an.to) ?? wreckVia(an.from, an.to);
       const p0 = standAt(k, an.from), p1 = standAt(k, an.to);
-      if (an.via) {
+      an.curve ??= (!an.jump && clutterCurve(an.from, an.to, p0, p1)) || false;
+      if (an.curve) {
+        a.at = an.curve.getPointAt(an.t);
+        const d = an.curve.getTangentAt(an.t);
+        a.face = Math.atan2(d.x, d.z);
+      } else if (an.via) {
         a.at = throughDoor(p0, an.via, p1, an.t);
         const d = throughDoorHeading(p0, an.via, p1, an.t);
         a.face = Math.atan2(d.x, d.z);
@@ -2152,7 +2181,12 @@ export function createPlay({
       } else if (an) {
         an.t = Math.min(1, an.t + dt / mStep);
         an.via ??= wreckVia(an.from, an.to) ?? false;   // round a wrecked car
-        if (an.via) {
+        an.curve ??= clutterCurve(an.from, an.to, centreOf(an.from), centreOf(an.to)) || false;   // round the clutter
+        if (an.curve) {
+          mv.at = an.curve.getPointAt(an.t);
+          const d = an.curve.getTangentAt(an.t);
+          mv.face = Math.atan2(d.x, d.z);
+        } else if (an.via) {
           const p0 = centreOf(an.from), p1 = centreOf(an.to);
           mv.at = throughDoor(p0, an.via, p1, an.t);
           const d = throughDoorHeading(p0, an.via, p1, an.t);

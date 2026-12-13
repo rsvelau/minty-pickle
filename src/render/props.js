@@ -12,6 +12,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { isLandmark, pathMask } from '../core/state.js';
 import { STREET_LIFT } from './street.js';
 import { BUILDING_TYPES, buildingIds, roomIds, typeAt, unitRooms } from '../core/buildings.js';
+import { clutterOf } from '../core/clutter.js';
+import { marketKinds } from './marketProps.js';
 
 
 // --- geometry helpers --------------------------------------------------------
@@ -705,6 +707,7 @@ function buildingKinds() {
     ),
     ...lampKinds(),
     ...clutterKinds(),
+    ...marketKinds({ box, cyl, ball, merge, lay, rows, part }),
   };
 }
 
@@ -1536,11 +1539,18 @@ export function createProps(group, { firGeo, firMat }) {
     if (ctx.visible) {
       const ids = buildingIds(grid);
       const units = unitRooms(grid);
+      // Cluttered buildings (core/clutter.js, the Market): their pieces, by the cell each belongs to.
+      const clutter = clutterOf(grid);
+      const clutterIn = new Map();
+      for (const it of clutter.items) (clutterIn.get(it.cell) ?? clutterIn.set(it.cell, []).get(it.cell)).push(it);
       grid.cells.forEach((c, i) => {
         const variant = VARIANTS[c.sub]?.[c.walkable ? 'walkable' : 'blocked'];
         const { x, y } = grid.coords(i);
         let list = variant ? null : [];
         const type = c.area === 'indoor' ? typeAt(grid, i) : null;
+        if (clutter.cells.has(i)) {
+          list = (clutterIn.get(i) ?? []).map((it) => [it.kind, it.x - (x + 0.5), it.z - (y + 0.5), it.rot, it.scale]);
+        } else
         // Church: a pew facing the pulpit, or the pulpit facing the pews.
         if (type === 'church') {
           const [fx, fz] = churchFacing(grid, i);

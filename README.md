@@ -798,6 +798,19 @@ new floor painted into it takes its type, and **Same as building** puts it back.
 plain room inside a typed building. A wing gets its type's floor, furniture, inside walls and Objective site,
 and a sign over its own door to outside if it has one; the building's outside walls keep the building's finish.
 
+**Realistic clutter (experiment, Market only; designer, 2026-12-13)** (`src/core/clutter.js`): a Market is laid
+out like a real grocery across all its cells, walkable and blocked, on a 6 x 6 sub-grid per cell (a sub is 7/6 m,
+one gondola deep; two make an aisle). From its front door: checkout lanes on one side of the entrance (up to four,
+lane lights numbered) and bakery racks beyond them, produce tables and fruit barrels on the other, a cart corral by
+the door; refrigerated cases along the back wall (DAIRY, FROZEN... signs), wall shelving down the sides; gondola
+runs with end caps between, a cross aisle through every cell's middle, numbered aisle signs (1 CEREAL ·
+BREAKFAST...) hanging over them; the odd stray cart or spill. Blocked cells are packed solid with pallets, box
+stacks, jammed carts and toppled shelving. A piece is only placed if every walkable cell it touches keeps its free
+floor in one piece, a crossing to each walkable neighbour, a clear middle and clear door aprons. Pawns stand on
+free floor (the sub nearest their quarter) and every step into, out of or across the Market follows an A* route
+round the pieces (corners rounded; through a door it passes the doorway's middle); monsters too. The rules don't
+change. Pieces: `src/render/marketProps.js`; signs: `src/render/clutterSigns.js` (hidden with Low walls).
+
 Types: **Church, Hotel, Apartments, Boutique, Market, Bar, Library, Curio Shop, Florist, Cafe, Outdoor
 Store, Funeral Parlor, Hospital, Pharmacy, Creepy Mansion** (`src/core/buildings.js`). Each one sets:
 
