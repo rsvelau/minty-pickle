@@ -1407,6 +1407,50 @@ Malformed Werewolf: 40 of 40 at D, no one dead), so the card keeps the designer'
 In Incursions (home/raid.js) raiders use only health, toughness and dice; from 2026-12-10 the Shade's Shadow-bound
 holds there too (docs/HOME_BASE.md, Light).
 
+## The Mare and the ★3 blind-spot fix (2026-12-14)
+The first monster designed against docs/MONSTER_DESIGN.md: a ★★ plain Kill with one mechanic (Ride) and one small
+rule (Keyholes); game/mare.js has the rules and the designer's answers. It rides a lone investigator (no teammate
+within 2): Encumbered, no moving, and no harming it. Each of its turns, **Ridden Hard** steers them up to 4 spaces away
+from the team (a dark space counts 2 farther), then the **Nightmare** deals Mental 3, then 4, 5... Ridden Hard is the
+answer to the designer's question 3 ("a way to disrupt the group while riding"): reaching the rider costs movement
+every turn. The bots run to a ridden teammate and favour the blow that throws it off.
+
+**Tuning (20 games a row, D unless noted).** As pitched (14 health, toughness 3, Attack 3/4, any hit through toughness
+throws it off): 100% at every grade from D to SS. Ranged hits broke every ride before it had a turn. The changes:
+only a blow from beside the rider (Close) throws it off, through its toughness or with Iron or Magic; it rides hard the
+moment it climbs on; it steers into the dark. Then the numbers:
+
+| Variant (die attacks, Nightmare 3) | D wins |
+|---|---|
+| toughness 5 | 70% |
+| toughness 6 | 55% |
+| 24 health | 85% |
+| toughness 5, 20 health | 65% |
+| toughness 6, 20 health (the card) | 45% |
+| toughness 5, 3 dice | 65% |
+| toughness 4, 20 health, 3 dice | 65% |
+| toughness 7 | 50% |
+
+Nightmare 2 / 3 / 4 alone barely moved D (95-100%): the ride has to last before its damage matters. Toughness was
+the sharpest lever, as the design doc says. Traced, the card at D: 12 rides, 7 throw-offs, 28 Nightmares and 5 riders
+killed in 10 games; at C: 9 rides, 5 throw-offs, 30 Nightmares, 5 riders killed (9 of 10 won).
+
+Full protocol, `node tools/balance.mjs 10 D,C,B,A,S,SS mare` (0 anomalies):
+
+| Monster | Card | All D | All C | All B | All A | All S | All SS | By the rule |
+|---|---|---|---|---|---|---|---|---|
+| Mare | ★★ | 27% | 90% | 100% | 100% | 100% | 100% | ★★ |
+
+On the target curve: the grade below (D) under 50%, C at 75%+, two grades up 90%+. Starters, 4 players: 10 of 20 (1.8
+dead a game, 4 lost at dawn), in line with the ★★★ Redcap (9 of 20) and Pack of Barghests (10 of 20) and well below the
+★ Goblin (20 of 20). Starter teams mix grades, and a lone D-speed investigator is the Mare's prey. Random layouts with
+`REPLAY=1`: 0 replay anomalies in 6 games.
+
+**The ★3 blind spot** (attackTiers.js `tiersFit`): a star's bag now has to hold at least as many of each tier as the
+team has drawn (the Event deck's attack doesn't count), so 4 Normals rule out ★1 and ☠ and name a ★3 sibling. Expert
+bots draw 4.0 Attack Obols before midnight at D, 5.2 at B, 2.6 at S (20 games each, Pack of Barghests and Redcap). No
+bag changes, so no balance change.
+
 ## Cape Lament, the third map (2026-12-14)
 A new built-in map (README, Cape Lament): a fishing town on the Oregon coast split by a tidal bay, with three ways
 across (the highway bridge, the sandbar at low tide and the trail round the bay head), the lighthouse on a dead-end

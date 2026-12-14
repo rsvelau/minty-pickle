@@ -82,6 +82,9 @@ Priority: **P1** must hold, or the monster doesn't ship. **P2** should hold; bre
     decides doors, walls, floodwater and traps. Traits also hook into equipment and events: Intelligent avoids traps;
     a Beast is hit by Bright Moon; a Demon by Summoning Circle and Saint Michael's Lance; a Fae by the Rusty Bear Trap for
     2 turns. A trait the cards ignore is just flavour; one they use is free interaction.
+    *Keyholes* [D 2026-12-14, the Mare]: a card flag (`keyholes`) that lets a Semi-Corporeal monster slip through any
+    door, locked, chained or nailed, but not walls, salt or Wooden Boards. Look for other Semi-Corporeal creatures it
+    suits, and maybe a future piece of equipment that grants or blocks it.
 15. **The weakness track can't break the monster.** [L: Malformed Werewolf] Its steps (usually 1-2, 3-4 and 6+ hits)
     should weaken the monster in ways that still leave it a functioning monster: a 1-die monster can't lose a die. The
     last step usually disables its signature ability. At low tiers the track shouldn't punish the team: the Goblin's
@@ -133,8 +136,9 @@ The three sibling ladders are one good way to build a family, not the only one.
 3. **Siblings sit on different Attack-tier rows.** [D 2026-12-10, a consequence] Siblings are only told apart by
    tiers. ★1-2 draw Sluggish, ★3 only Normal, ★4-5 Savage, ☠ Devastating. Two siblings on the same row (★1 and ★2, or
    ★4 and ★5) can't be told apart. Cousins can sit at any star, because their Observation tells them apart.
-   *The ★3 blind spot:* a ★3 sibling's all-Normal bag fits every row, so it can't be identified before midnight (the
-   Pack of Barghests never is). The designer wants it fixed; the proposed fix is in section 4.
+   *The ★3 blind spot (fixed 2026-12-14):* a ★3 sibling's all-Normal bag used to fit every row, so it couldn't be
+   identified before midnight. Now the tiers are counted, not just seen (`attackTiers.js tiersFit`): 4 Normals name a
+   ★3 between a ★1 and a ☠ sibling. Section 4 has the details.
 
 ### P2: should hold
 
@@ -187,13 +191,13 @@ The three sibling ladders are one good way to build a family, not the only one.
    | Stars | Hunted monsters | Count |
    |---|---|---|
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade | 4 |
-   | ★★ | none | **0** |
+   | ★★ | Mare (2026-12-14) | 1 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler | 11 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa | 3 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
 
-   ★★ is the biggest gap, and the one that fits the current goal.
+   ★★ is the biggest gap, and the one that fits the current goal. The Mare is the first.
 3. **Each tier has all three Attack types.** [D 2026-12-10 §5] Summons match the hunt's Attack type, so raider pools
    need Physical, Mental and Spiritual at ★1 and at ★3-4. ★1 has all three today (P Malformed Werewolf and Goblin,
    M Whelp, S Shade). ★3-4 raiders have P (Werewolf, Ushi-Oni, Redcap), M (Wendigo) and S (Skinwalker): one each of
@@ -241,10 +245,19 @@ The three sibling ladders are one good way to build a family, not the only one.
 7. Many more base monsters before more family members (§3.1, §2.9).
 8. The tracker's star rule updated to the 75% rule.
 
-**Open: the ★3 blind-spot fix (proposed, awaiting a go-ahead).** Narrowing today asks only *whether* a tier has been
+**Built (2026-12-14): the ★3 blind-spot fix.** Narrowing today asks only *whether* a tier has been
 seen, so Normal Attacks fit every row. Proposal: also count them. A row fits only if its bag holds at least as many of
 each tier as the team has seen (`splitAttacks` for the game's Attack total; an Event's plain attack doesn't count, as
 it isn't from the bag). With the default bags, 3 Normals rule out ★1, 4 rule out ☠, and 5 rule out ★2 and ★5, so a ★3
 barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. Expert bots draw 4.0 Attack Obols before midnight at D, 5.2 at B and 2.6 at S
 (20 games each, Pack of Barghests and Redcap, 2026-12-14). No bag changes, so no balance change. The Casebook's
 "Attacks seen" line shows the counts, and the Field Guide shows each star's bag, so players can do the same sum.
+
+**Lessons from the Mare (2026-12-14):**
+- *A grab that any ranged hit breaks never lands.* As pitched, any blow through its toughness threw the Mare off, so
+  ranged teams broke every ride before it had a turn (100% wins at every grade). Freeing a teammate now needs someone
+  beside them, which is the decision the mechanic is for. Check how fast the team can undo a mechanic before tuning
+  its numbers.
+- *Disrupt the rescue, not just the victim* [D]: Ridden Hard steers the rider away from the team and into the dark,
+  so coming to their aid costs movement. Moving the victim is a lever that doesn't add damage.
+

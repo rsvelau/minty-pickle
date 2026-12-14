@@ -26,7 +26,8 @@ grubby cap and a rusty knife; Chase, Route, Skulk; it also needs a run-away for 
 Red Monarch (~1.6 m, a dripping crimson cap-crown, red-black cloak, iron boots and gauntlets, a great pike; Iron-Shod
 Charge, Flanking Hunt, Muster the Court, Blood-Soaked Crown), the Alpha Barghest (a third bigger than the Barghest,
 an ash-pale mane, a longer chain; Death Gaze, Stalk, Flush Out, Shadow Trap; the Pack of Barghests uses the Barghest's
-model). Add new monsters here as they come.
+model), the Mare (a crouched, gaunt hag under a curtain of matted, knotted hair, pale eyes; Creep, Ride (climbing
+onto a chest), Ridden Hard (crouched on a rider's back), Slip Away, and squeezing through a keyhole). Add new monsters here as they come.
 
 ## Calling off the hunt (designer, 2026-12-05) — to build
 All living players back on the start space, objective not completed by that move → the host can quit the round

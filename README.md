@@ -127,6 +127,18 @@ stars fade out on the way down.
   expert bots wait for it in pools of light. In Incursions Shadow-bound holds on the factory floor's lit and dark
   squares (`home/raid.js raiderToughness`). Evidence: Cold Spot, Uncanny Shadows, Echoing Voices, Uncovered Grave.
   Drawn in code.
+- **The Mare** (`src/game/mare.js`, 2026-12-14): the first ★★ monster, built against `docs/MONSTER_DESIGN.md`. A
+  Semi-Corporeal Spirit, 20 health, toughness 6, 2 dice, weak to Iron and Magic, a plain Kill and a raider. **Ride**
+  (4-5): Pursue 8 to a lone investigator (no teammate within 2) and climb onto their chest: Encumbered, no moving, and
+  they can't harm it. Each turn after, **Ridden Hard** (it steers them up to 4 spaces away from the team, into the dark)
+  and the **Nightmare** (Mental 3, then 4, 5...). Only a teammate beside the rider throws it off: a blow through its
+  toughness, or Iron or Magic; hits from farther off hurt it but don't wake them. **Keyholes:** it slips through any
+  door, locked, chained or nailed (walls, salt and Wooden Boards still stop it). Creep (1-3: Pursue 8, Attack a die),
+  Slip Away (6: Retreat 6). Iron or Magic: −1 toughness at 2 hits, −3 health at 4, no Ride at 6. Expert bots run to a
+  ridden teammate and prefer the blow that wakes them. Evidence: Mental, Waking Nightmare, Feeling of Being Watched,
+  Knotted Hair (new), Unsettling Room. Drawn in code.
+- **Attack tiers are counted** (2026-12-14): a star's bag must hold at least as many of each tier as the team has drawn
+  (an Event's attack doesn't count), so a ★3 sibling's all-Normal bag is named after 4 Normals (the ★3 blind spot).
 - **The Red Monarch** (`src/game/redMonarch.js`, 2026-12-06): the king of the redcaps (☠). 22 health, toughness 8,
   2 dice, Piercing can't kill it; iron and holy take 4 health (+1 die at 1 and 3 hits), silence its court at 6.
   Iron-Shod Charge (Pursue 8, Attack 12), Flanking Hunt (Outflank 14, Attack 8), Muster the Court (a Goblin at the
