@@ -28,6 +28,7 @@ import { tiersFit, buildAttackBag, nextTier, tierDamage, TIER_INFO } from './att
 export const foundOf = (m) => ({
   attack: m?.attack?.code ?? null, cards: (m?.found ?? []).filter((f) => f.kind !== 'attack'),
   ruledOut: m?.ruledOut ?? [], tiers: m?.tiersSeen ?? [],
+  tierCounts: m?.tierCounts ?? null, attackTotal: m?.attackTotal ?? 7,
 });
 // The suspects the evidence still fits.
 export const fitting = (m) => (m?.pool ?? []).filter((id) => MONSTER_BY_ID[id] && matchesEvidence(MONSTER_BY_ID[id], foundOf(m)));
@@ -39,7 +40,7 @@ export function matchesEvidence(card, found) {
   if (found.ruledOut?.includes(card.id)) return false;
   const ev = card.evidence;
   if (found.attack && found.attack !== ev.attack) return false;
-  if (found.tiers?.length && !tiersFit(card.stars, found.tiers)) return false;
+  if (found.tiers?.length && !tiersFit(card.stars, found.tiers, found.tierCounts, found.attackTotal)) return false;
   for (const f of found.cards) {
     if (f.kind === 'lair' ? f.code !== ev.lair : !ev.observations.includes(f.code)) return false;
   }
@@ -97,9 +98,11 @@ export function setupMystery(state, board, { random, randInt, farthestCell }) {
     revealed: false,      // midnight has come: the monster is known
     pendingReveal: null,  // { cell } while an investigator chooses a card
     tiersSeen: [],        // Attack tiers resolved so far (attackTiers.js), in the order first seen
+    tierCounts: {},       // how many of each tier have come out of the bag (not Events' attacks): they narrow too
     // The tiers of the Attack Obols in the bag (secret, attackTiers.js): by the monster's stars.
     attackBag: buildAttackBag(state, card.stars, (state.bag ?? []).filter((t) => t === 'attack').length),
   };
+  state.mystery.attackTotal = state.mystery.attackBag.length;   // public: Game settings' number of Attack Obols
   // Lesser Rakshasa: its two secret weaknesses, chosen now (rakshasa.js).
   if (MONSTER_BY_ID[id]?.hiddenWeakness) setupSecretWeak(state, randInt);
   void random;
@@ -221,7 +224,7 @@ function identify(state, ctx, events) {
   if (fits.length !== 1 || fits[0] !== m.monster) {
     if (!m.familyNoted && fits.length > 1) {
       m.familyNoted = true;
-      ctx.log(state, `All the evidence is in, but it fits ${fits.length} monsters: ${fits.map((id) => `the ${MONSTER_BY_ID[id].name}`).join(', ')}. How hard it strikes may tell them apart.`);
+      ctx.log(state, `All the evidence is in, but it fits ${fits.length} monsters: ${fits.map((id) => `the ${MONSTER_BY_ID[id].name}`).join(', ')}. How hard, and how often, it strikes may tell them apart.`);
     }
     return;
   }
@@ -253,6 +256,12 @@ export function attackObol(state, board, cell, ctx, events, { tier: fixed = null
   m.tiersSeen ??= [];
   const newTier = !m.tiersSeen.includes(tier);
   if (newTier) m.tiersSeen.push(tier);
+  // Count the bag's draws (an Event's attack isn't one): a count past what a star's bag holds rules that star out.
+  let newCount = false;
+  if (!fixed && m.tierCounts) {
+    m.tierCounts[tier] = (m.tierCounts[tier] ?? 0) + 1;
+    newCount = true;
+  }
   ctx.log(state, first
     ? `${name}! Something attacks ${pl.name} at ${label(board, cell, ctx.cellLabel)}. The Attack card is revealed: ${ATTACK_TYPES[type].label}.`
     : `${name}! Something attacks ${pl.name} at ${label(board, cell, ctx.cellLabel)}.`);
@@ -261,7 +270,7 @@ export function attackObol(state, board, cell, ctx, events, { tier: fixed = null
   if (amount > 0) outcome = applyDamage(state, board, pl, type, amount, { log: ctx.log, source: 'Something unseen' }, events);
   else ctx.log(state, `The blow is feeble: ${pl.name} shrugs it off.`);
   events.push({ type: 'attacked', seat: pl.seat, cell, attack: type, attackTier: tier, amount, first, newTier, outcome, defense: amount > 0 ? events.at(-1)?.defense ?? 0 : 0 });
-  if (first || newTier) identify(state, ctx, events);
+  if (first || newTier || newCount) identify(state, ctx, events);
   return tier;
 }
 

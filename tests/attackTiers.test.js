@@ -210,6 +210,42 @@ test('the tiers seen narrow the suspects: Sluggish ★1-2, Savage ★4 and up, D
   assert.ok(tiersFit(2, ['sluggish']) && !tiersFit(3, ['sluggish']) && tiersFit(3, ['normal']) && !tiersFit(5, ['devastating']));
 });
 
+test('the ★3 blind spot: counts narrow too (3 Normals rule out ★1, 4 rule out ☠, 5 rule out ★2 and ★5)', () => {
+  const fam = ['barghest', 'barghest-pack', 'alpha-pack'].map((id) => MONSTER_BY_ID[id]);
+  const fits = (n, total = 7) => fam.filter((c) => matchesEvidence(c, { attack: 'M', cards: [], tiers: ['normal'],
+    tierCounts: { normal: n }, attackTotal: total })).map((c) => c.id);
+  assert.deepEqual(fits(2), ['barghest', 'barghest-pack', 'alpha-pack']);
+  assert.deepEqual(fits(3), ['barghest-pack', 'alpha-pack']);
+  assert.deepEqual(fits(4), ['barghest-pack'], 'four Normals: only the ★3 pack is left');
+  assert.ok(tiersFit(2, ['normal'], { normal: 4 }) && !tiersFit(2, ['normal'], { normal: 5 }));
+  assert.ok(tiersFit(5, ['normal'], { normal: 4 }) && !tiersFit(5, ['normal'], { normal: 5 }));
+  // The counts follow the game's Attack total (Game settings): 14 Obols double every share.
+  assert.deepEqual(fits(4, 14), ['barghest', 'barghest-pack', 'alpha-pack']);
+  // No counts (an old save): as before, only which tiers were seen.
+  assert.ok(matchesEvidence(MONSTER_BY_ID.barghest, { attack: 'M', cards: [], tiers: ['normal'] }));
+});
+
+test('Attack Obols from the bag are counted, an Event\'s plain attack is not; the 4th Normal names the ★3 sibling', () => {
+  const { board, state } = hunt('barghest-pack');
+  const m = state.mystery;
+  assert.equal(m.attackTotal, 7);
+  m.flipped = m.deck.map((_, i) => i);
+  m.found = m.deck.map((c) => ({ ...c, cell: 0, seat: 0, time: '' }));
+  const ctx = { ...noLog, randInt: () => 0 };
+  const strike = (opts) => attackObol(state, board, state.players[0].pos, ctx, [], opts);
+  strike({ tier: 'normal' });   // an Event's attack
+  assert.deepEqual(m.tierCounts, {});
+  for (let k = 0; k < 3; k++) strike();
+  assert.equal(m.tierCounts.normal, 3);
+  assert.ok(!m.identified, 'three Normals: the pack or the Alpha Pack');
+  const ev = [];
+  attackObol(state, board, state.players[0].pos, ctx, ev);
+  assert.equal(m.tierCounts.normal, 4);
+  assert.ok(m.identified && ev.some((e) => e.type === 'identified' && e.monster === 'barghest-pack'));
+  // The counts are public (the team saw every one); the tiers still in the bag are not.
+  assert.deepEqual(publicState(state).mystery.tierCounts, { normal: 4 });
+});
+
 test('all the evidence names the monster only when one suspect is left; naming still earns Initiative', () => {
   const play = (id, tier) => {
     const { board, state } = hunt(id);

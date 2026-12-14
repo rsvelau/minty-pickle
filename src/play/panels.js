@@ -9,7 +9,7 @@ import { INJURY_TRACKS } from '../game/cards/injuries.js';
 import { RECIPE_BY_ID, RECIPES, blocked as craftBlocked, ANY, payFits, payFor, recipeFor } from '../game/obolcraft.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS, starsText, starLabel } from '../game/cards/monsters.js';
 import { matchesEvidence, foundOf } from '../game/mystery.js';
-import { TIERS, TIER_INFO, ATTACK_BAGS } from '../game/attackTiers.js';
+import { TIERS, TIER_INFO, splitAttacks } from '../game/attackTiers.js';
 import { grid, ui } from '../app/config.js';
 import { $ } from '../app/dom.js';
 import { toast } from '../app/files.js';
@@ -147,12 +147,13 @@ export function tierObolHTML(tier, big = false) {
 // The Casebook's "Attacks seen": every tier that has struck so far (they narrow the suspects).
 function attacksSeenHTML(my) {
   const seen = my.tiersSeen ?? [];
+  const counts = my.tierCounts ?? {};   // how many of each came out of the bag (they narrow too: MONSTER_DESIGN.md §4)
   return `<div class="case-tiers"><span class="cs-kind">Attacks seen</span>` +
-    (seen.length ? TIERS.filter((t) => seen.includes(t)).map((t) => `<span class="ct-tier">${tierObolHTML(t)}${esc(TIER_INFO[t].short)}</span>`).join('')
+    (seen.length ? TIERS.filter((t) => seen.includes(t)).map((t) => `<span class="ct-tier">${tierObolHTML(t)}${esc(TIER_INFO[t].short)}${counts[t] > 1 ? ` ×${counts[t]}` : ''}</span>`).join('')
       : '<span class="ct-none">None yet: how hard it strikes tells its strength.</span>') + '</div>' +
     // The in-game help for the tiers.
     `<details class="case-help"><summary>What the Attacks mean</summary><ul>${TIERS.map((t) => `<li>${tierObolHTML(t)} <b>${esc(TIER_INFO[t].label)}</b>: ${esc(TIER_INFO[t].text)}</li>`).join('')}` +
-    `<li>A weak monster strikes Sluggish; only a strong one strikes Savage, and only the deadliest Devastating. Every tier seen rules out the monsters that can't strike that way. Whatever rises must die before the night is won.</li></ul></details>`;
+    `<li>A weak monster strikes Sluggish; only a strong one strikes Savage, and only the deadliest Devastating. Every tier seen rules out the monsters that can't strike that way, and so does a count: a monster's bag holds only so many of each (the Field Guide lists them), so a fourth Normal Attack rules out a monster with three. Whatever rises must die before the night is won.</li></ul></details>`;
 }
 
 export function obolHTML(type, big = false) {
@@ -616,7 +617,8 @@ export function guideDetails(c, found, open, { reveal = false } = {}) {
     ...ev.observations.map((o) => chip(esc(OBSERVATIONS[o].label), hitObs.has(o) ? 'hit' : '')),
     chip(`⚰ ${esc(LAIRS[ev.lair].label)}`, `lair${hitLair === ev.lair ? ' hit' : ''}`),
     // The Attack tiers its strength can bring (attackTiers.js): how a family's members are told apart.
-    chip(`Attacks: ${TIERS.filter((t) => (ATTACK_BAGS[Math.min(8, Math.max(1, c.stars | 0))]?.[t] ?? 0) > 0).map((t) => esc(TIER_INFO[t].short)).join(' · ')}`,
+    // With how many of each its bag holds at this game's Attack total: a count past it rules the monster out.
+    chip(`Attacks: ${(() => { const bag = splitAttacks(c.stars, found.attackTotal ?? 7); return TIERS.filter((t) => bag[t] > 0).map((t) => `${esc(TIER_INFO[t].short)} ${bag[t]}`).join(' · '); })()}`,
       `tiers${(found.tiers ?? []).length ? ' hit' : ''}`),
   ].join('');
   const stat = (v) => (v === null || v === undefined ? '∞' : v);

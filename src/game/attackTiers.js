@@ -65,8 +65,17 @@ export function splitAttacks(stars, total = 7) {
   return out;
 }
 
-// Does a monster of these stars fit every tier seen? (Its §2.1 row holds each one.)
-export const tiersFit = (stars, seen = []) => seen.every((t) => (ATTACK_BAGS[rowFor(stars)][t] ?? 0) > 0);
+// Does a monster of these stars fit the tiers seen? Its §2.1 row must hold each one, and (the ★3 blind spot; designer,
+// 2026-12-14, docs/MONSTER_DESIGN.md §4) its bag must hold at least as many of each tier as have come out of the bag:
+// 3 Normal Attacks rule out a ★1 monster (2 in its bag), 4 rule out ☠ (3), 5 rule out ★2 and ★5 (4). `counts` are the
+// bag's draws only (an Event's plain attack isn't from the bag); `total` the game's Attack Obols (Game settings).
+export function tiersFit(stars, seen = [], counts = null, total = 7) {
+  const row = ATTACK_BAGS[rowFor(stars)];
+  if (!seen.every((t) => (row[t] ?? 0) > 0)) return false;
+  if (!counts) return true;
+  const bag = splitAttacks(stars, total);
+  return TIERS.every((t) => (counts[t] ?? 0) <= bag[t]);
+}
 
 // A small mulberry32 of its own, seeded from the game's dice state (never advancing it).
 function shuffleRng(seed) {
