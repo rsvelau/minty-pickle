@@ -294,6 +294,13 @@ In a game the editor's tools are hidden and everything you press is in the **doc
   map, Quit to title**.
 - **The action button** does what comes next: **Roll**, then **Move** (the dice slotted), then **End turn**.
 
+**Monster tracker** (`src/play/monsterTracker.js`): from midnight, a compact strip at the very top shows the hunted
+monster's health (a bar and the number), its toughness right now (the printed value struck through beside it when
+lowered), and its weakness track as a thin line of dots: one dot per weakness hit, a circle where an effect triggers
+(filled once it has), the purple ∞ circle for an any-time effect; the weakness elements are tiny symbols at the left.
+Tap a circle for a small window with its effect. The objective is folded away underneath in very small type. The
+Shambler's circles are its path of different elements; the Lesser Rakshasa's weaknesses show "?" until the Library.
+
 **Messages** (`src/play/feed.js`): every line the game logs is kept, but only what stands out pops up
 over the board, above the dock: a marker touched (key, dice, Research, Investigation, Obols, evidence), an
 attack on a player, an attack on a monster, a death (or a fall the Sacrificial Fetish could undo), skills

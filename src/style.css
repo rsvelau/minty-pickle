@@ -521,7 +521,7 @@ body.playing .help { display: none; }
 /* Game clock: tiny and quiet, top centre (between the menu buttons). */
 .game-clock {
   position: fixed;
-  top: calc(18px + env(safe-area-inset-top, 0px));
+  top: calc(18px + env(safe-area-inset-top, 0px) + var(--mtrack-h));
   left: 50%;
   transform: translateX(-50%);
   z-index: 7;
@@ -872,7 +872,7 @@ body.playing .fps { bottom: calc(var(--dock-h) + 8px); }
 .tray-total.def { color: #8ab8ff; }
 .tdie.slot.def { border-color: #6aa8ff; color: #8ab8ff; }
 .intent-banner {
-  position: fixed; top: calc(46px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);
+  position: fixed; top: calc(46px + env(safe-area-inset-top, 0px) + var(--mtrack-h)); left: 50%; transform: translateX(-50%);
   z-index: 7; width: min(440px, calc(100% - 140px)); padding: 6px 10px; border-radius: 10px;
   background: rgba(30, 6, 8, 0.82); border: 1px solid #a02020; color: #f3d6d0; font-size: 12px; line-height: 1.35;
   text-align: center; cursor: pointer;
@@ -881,7 +881,7 @@ body.playing .fps { bottom: calc(var(--dock-h) + 8px); }
 .intent-banner b { color: #ffb0a0; }
 .intent-banner .danger { color: #ff6a50; font-weight: 700; }
 .intent-banner .muted { color: #b08a84; }
-@media (max-width: 520px) { .intent-banner { width: calc(100% - 24px); top: calc(58px + env(safe-area-inset-top, 0px)); } }
+@media (max-width: 520px) { .intent-banner { width: calc(100% - 24px); top: calc(58px + env(safe-area-inset-top, 0px) + var(--mtrack-h)); } }
 .inj { display: inline-flex; gap: 3px; align-items: center; font-size: 11px; color: var(--muted); }
 .inj i { width: 9px; height: 9px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); display: inline-block; }
 .inj i.on1 { background: #f0c030; } .inj i.on2 { background: #f07a20; } .inj i.on3 { background: #d0202a; }
@@ -1216,7 +1216,7 @@ body.stress-on #info { display: none !important; }
 /* Quick / Tactical movement switch, under the game clock. */
 .move-mode {
   position: fixed; z-index: 7; left: 50%; transform: translateX(-50%);
-  top: calc(46px + env(safe-area-inset-top, 0px));
+  top: calc(46px + env(safe-area-inset-top, 0px) + var(--mtrack-h));
   min-height: 30px; padding: 0 11px; border-radius: 999px;
   border: 1px solid rgba(232, 226, 205, 0.18); background: rgba(10, 12, 16, 0.55);
   color: rgba(232, 226, 205, 0.85); font: 500 12px system-ui, sans-serif; letter-spacing: 0.02em;
@@ -1224,7 +1224,7 @@ body.stress-on #info { display: none !important; }
 }
 .move-mode[hidden] { display: none; }
 .move-mode.tactical { border-color: rgba(240, 192, 96, 0.55); color: #f0c060; }
-@media (max-width: 520px) { .move-mode { top: calc(40px + env(safe-area-inset-top, 0px)); min-height: 28px; font-size: 11px; } }
+@media (max-width: 520px) { .move-mode { top: calc(40px + env(safe-area-inset-top, 0px) + var(--mtrack-h)); min-height: 28px; font-size: 11px; } }
 
 /* The dice tray tucks away to a small pill for a clear view of the board. */
 .tray-min {
@@ -1242,7 +1242,7 @@ body.stress-on #info { display: none !important; }
 
 /* Picking a space on the board (Distract): a slim bar under the clock. */
 .pick-bar {
-  position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); top: calc(84px + env(safe-area-inset-top, 0px));
+  position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); top: calc(84px + env(safe-area-inset-top, 0px) + var(--mtrack-h));
   display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px);
   padding: 6px 6px 6px 14px; border-radius: 999px; border: 1px solid #ffc04a;
   background: var(--panel); color: var(--text); font: 500 13px system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
@@ -1577,10 +1577,10 @@ details.mc-solo[open] summary { margin-bottom: 4px; }
 
 /* The game-start camera move (src/app/intro.js): the play display is hidden
    and locked while the camera comes down from the moon, then fades in. */
-#playHud, #gameClock, #moveModeBtn, #feed, #playTray, #trayPill, #intentBanner, #scoutScreen, #askCard, #cardPop, .choice-btn {
+#playHud, #gameClock, #monsterTrack, #moveModeBtn, #feed, #playTray, #trayPill, #intentBanner, #scoutScreen, #askCard, #cardPop, .choice-btn {
   transition: opacity 0.7s ease;
 }
-body.intro #playHud, body.intro #gameClock, body.intro #moveModeBtn, body.intro #feed, body.intro #playTray,
+body.intro #playHud, body.intro #gameClock, body.intro #monsterTrack, body.intro #moveModeBtn, body.intro #feed, body.intro #playTray,
 body.intro #trayPill, body.intro #intentBanner, body.intro #scoutScreen, body.intro #askCard, body.intro #cardPop,
 body.intro .choice-btn, body.intro #gameMenuBtn {
   opacity: 0 !important;
@@ -1628,7 +1628,7 @@ body.bot-turn #hudRoll, body.bot-turn .choice-btn, body.bot-turn #playTray { opa
 
 /* A bot's turn: the dice it rolled and what it did, top centre under the clock. */
 .bot-banner {
-  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 40px); left: 50%; transform: translateX(-50%);
+  position: fixed; top: calc(env(safe-area-inset-top, 0px) + var(--mtrack-h) + 40px); left: 50%; transform: translateX(-50%);
   z-index: 25; width: min(440px, calc(100vw - 32px)); padding: 8px 12px 9px; border-radius: 12px;
   background: rgba(12, 14, 20, 0.86); border: 1px solid rgba(255, 255, 255, 0.12); color: #e9e2d2;
   font-size: 13px; line-height: 1.35; pointer-events: none; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
@@ -1728,7 +1728,7 @@ body.bot-turn #playTray, body.bot-turn #trayPill { display: none !important; }
 .bot-banner {
   width: auto; max-width: min(420px, calc(100vw - 32px)); padding: 3px 10px 3px 4px; border-radius: 999px;
   display: flex; align-items: center; gap: 7px; font-size: 12px; white-space: nowrap; overflow: hidden;
-  top: calc(env(safe-area-inset-top, 0px) + 38px);
+  top: calc(env(safe-area-inset-top, 0px) + var(--mtrack-h) + 38px);
 }
 .bot-banner[hidden] { display: none; }
 .bot-banner .bb-dice { gap: 2px; }
@@ -1797,7 +1797,7 @@ body.deaths-door::after {
 
 /* Events: a banner at the top that fades by itself; tap to read it all (panels.js eventShown). */
 .event-banner {
-  position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 44px); transform: translateX(-50%); z-index: 12;
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + var(--mtrack-h) + 44px); transform: translateX(-50%); z-index: 12;
   width: min(460px, calc(100vw - 32px)); display: grid; gap: 2px; text-align: left; cursor: pointer;
   padding: 8px 12px 7px; border-radius: 12px; border: 1px solid rgba(110, 160, 255, 0.45);
   background: rgba(12, 16, 26, 0.93); color: #e2e6ee; font: 13px/1.35 system-ui, sans-serif;
@@ -1813,7 +1813,7 @@ body.deaths-door::after {
 .event-banner .ft-chip { padding: 1px 7px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 11px; letter-spacing: 0; text-transform: none; }
 @keyframes eb-in { from { opacity: 0; transform: translate(-50%, -10px); } }
 /* (Below the monster's declared actions when both show.) */
-body:has(#intentBanner:not([hidden])) .event-banner { top: calc(env(safe-area-inset-top, 0px) + 128px); }
+body:has(#intentBanner:not([hidden])) .event-banner { top: calc(env(safe-area-inset-top, 0px) + var(--mtrack-h) + 128px); }
 /* Evidence flying into the Case button. */
 .found-fly.evidence { background: linear-gradient(160deg, #3a3020, #241c12); color: #f0d890; border: 1px solid rgba(240, 216, 144, 0.5); }
 #hudCase.got { animation: inv-got 0.6s ease-out; }
@@ -2121,9 +2121,9 @@ body.online-game .offline-only { display: none !important; }
 
 /* Combat close-up (src/play/play.js closeUp; designer, 2026-12-07): every menu fades out quickly while the camera
    dives in on a blow, and comes back after. */
-#playHud, #gameClock, #moveModeBtn, #feed, #playTray, #trayPill, #intentBanner, #askCard, #cardPop, .choice-btn,
+#playHud, #gameClock, #monsterTrack, #moveModeBtn, #feed, #playTray, #trayPill, #intentBanner, #askCard, #cardPop, .choice-btn,
 #gameMenuBtn, .dialog.sheet, #playChoices { transition: opacity 0.18s ease; }
-body.combat-cam #playHud, body.combat-cam #gameClock, body.combat-cam #moveModeBtn, body.combat-cam #feed,
+body.combat-cam #playHud, body.combat-cam #gameClock, body.combat-cam #monsterTrack, body.combat-cam #moveModeBtn, body.combat-cam #feed,
 body.combat-cam #playTray, body.combat-cam #trayPill, body.combat-cam #intentBanner, body.combat-cam #askCard,
 body.combat-cam #cardPop, body.combat-cam .choice-btn, body.combat-cam #gameMenuBtn, body.combat-cam .dialog.sheet,
 body.combat-cam #playChoices {
@@ -2394,3 +2394,66 @@ body.map-open .place-title { top: calc(var(--map-h, 300px) + 60px); }
   .hb-rc-head .hb-assign { grid-column: 1 / -1; }
   .hb-rc .hb-g .stat-badge { width: 14px; height: 14px; }
 }
+
+/* --- The monster tracker (play/monsterTracker.js; designer, 2026-12-13): a compact strip at the very top from
+   midnight: health bar and number, toughness, the weakness track as a line of dots with circles where effects trigger
+   (tap one for its effect), the weakness elements beside it, and the objective folded away in very small type. The
+   clock and the banners in the top centre move down under it (--mtrack-h). */
+:root { --mtrack-h: 0px; }
+.monster-track {
+  position: fixed; z-index: 9; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 4px);
+  width: min(300px, calc(100% - 196px)); min-width: 176px; padding: 4px 8px 3px; border-radius: 10px;
+  background: rgba(14, 8, 10, 0.82); border: 1px solid rgba(255, 90, 74, 0.45); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  color: #f3e3cf; font: 11px/1.25 system-ui, sans-serif; display: grid; gap: 3px;
+}
+.monster-track[hidden], body:not(.playing) .monster-track { display: none; }
+.mt-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mt-name { font-weight: 700; color: #ffc8c0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 48%; flex: none; }
+.mt-gap { flex: 1; }
+.mt-name small { color: var(--muted); font-weight: 400; }
+.mt-top i { font-style: normal; opacity: 0.85; margin-right: 2px; }
+.mt-hp { flex: 1; display: flex; align-items: center; min-width: 0; color: #ff8a7a; }
+.mt-bar { flex: 1; height: 6px; min-width: 30px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; margin-right: 4px; }
+.mt-bar > span { display: block; height: 100%; background: linear-gradient(90deg, #c8322a, #ff6a50); transition: width 0.4s ease; }
+.mt-hp.mid .mt-bar > span { background: linear-gradient(90deg, #c8702a, #f0a040); }
+.mt-hp.low .mt-bar > span { background: linear-gradient(90deg, #8a1010, #d02020); }
+.mt-hp b, .mt-tough b { color: #f3e3cf; font-variant-numeric: tabular-nums; }
+.mt-tough { flex: none; color: #9ec3ff; white-space: nowrap; }
+.mt-tough s { color: var(--muted); margin-left: 3px; font-size: 9.5px; }
+.mt-track { display: flex; align-items: center; gap: 5px; min-height: 16px; }
+.mt-els { display: flex; gap: 1px; flex: none; font-size: 10px; line-height: 1; }
+.mt-el { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); }
+.mt-el.unknown { color: var(--muted); font-weight: 700; }
+.mt-line {
+  flex: 1; display: flex; align-items: center; justify-content: space-between; position: relative; min-width: 0;
+  --mt-fill: 0;
+}
+.mt-line::before, .mt-line::after { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px; margin-top: -1px; border-radius: 1px; }
+.mt-line::before { background: rgba(255, 255, 255, 0.16); }
+.mt-line::after { right: auto; width: calc((100% - 8px) * var(--mt-fill)); background: #c58aff; transition: width 0.4s ease; }
+.mt-dot { position: relative; z-index: 1; width: 4px; height: 4px; border-radius: 50%; background: #5a5f68; }
+.mt-dot.done { background: #c58aff; }
+.mt-mark {
+  position: relative; z-index: 1; flex: none; width: 15px; height: 15px; min-height: 0; padding: 0; border-radius: 50%;
+  border: 1.5px solid #c58aff; background: #1a1220; color: #e6d2ff; font: 700 8.5px/1 system-ui, sans-serif;
+  display: grid; place-items: center; cursor: pointer; touch-action: manipulation;
+}
+.mt-mark::before { content: ''; position: absolute; inset: -7px; }   /* a bigger target than it looks */
+.mt-mark.done { background: #c58aff; color: #1a1220; }
+.mt-mark.inf { border-color: #9a6aff; color: #c8b0ff; font-size: 11px; margin-left: 2px; }
+.mt-mark.on { box-shadow: 0 0 0 2px rgba(243, 227, 207, 0.7); }
+.mt-goal summary { cursor: pointer; color: var(--muted); font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase; list-style: none; }
+.mt-goal summary::-webkit-details-marker { display: none; }
+.mt-goal summary::before { content: '▸ '; }
+.mt-goal[open] summary::before { content: '▾ '; }
+.mt-goal p { margin: 1px 0 1px; font-size: 9.5px; line-height: 1.3; color: #d8dde2; }
+.mt-pop {
+  position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); z-index: 2;
+  width: min(240px, calc(100vw - 24px)); padding: 7px 9px; border-radius: 9px; background: rgba(20, 14, 26, 0.97);
+  border: 1px solid #c58aff; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55); font-size: 11.5px;
+}
+.mt-pop b { color: #e6d2ff; }
+.mt-pop em { float: right; font-style: normal; font-size: 10px; color: var(--muted); }
+.mt-pop em.done { color: #c58aff; }
+.mt-pop p { margin: 4px 0 0; color: #f3e3cf; }
+.monster-track:has(.mt-pop) { z-index: 31; }   /* the effect window over the banners under the strip */

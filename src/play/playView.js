@@ -19,6 +19,7 @@ import { openCrate, renderCrate, craftUI, dmgIcon, hitText, injuryPips, markCase
 import { objectiveLive } from '../game/objectives/scripts.js';
 import { memorialsLive, memorialCells } from '../game/objectives/verbs.js';
 import { feedUpdate, feedReset } from './feed.js';
+import { renderMonsterTracker } from './monsterTracker.js';
 import { luckLeft } from '../game/stats.js';
 import { initBots, botUpdate, botsReset, botActing, othersActing } from './bots.js';
 import { initBotWatch, watchUpdate, watchReset } from './botWatch.js';
@@ -202,6 +203,7 @@ export function renderPlay() {
   $('#playLog').innerHTML = s.log.map((l) => `<li>${l}</li>`).join('');
   renderTray();
   renderClock();
+  renderMonsterTracker();
   renderAsk();
   renderSacrifice();
   renderEventChoice();
