@@ -1423,15 +1423,14 @@ headland, the cannery pier and the beach. Same sweep on all three maps for compa
 | S | 90% | 96% | 89% |
 
 Cape Lament plays like Elderwood Manor (within 2 points at every grade) and 4 to 9 points harder than Hawthorn
-Bend: the bay makes the walk between the two halves of town long, and the bots lose time on the crossings.
+Bend (likely the bay: the walk between the two halves of town is long; not measured).
 By monster (Cape Lament D / C / B / A / S, 10 games each; Hawthorn Bend in brackets):
 
 - **Shambler** 50 / 40 / 40 / 80 / 80 (80 / 90 / 50 / 100 / 100): every loss is the whole team Enveloped with
-  no one dead. Its chase pins them on the headland, the sandbar and the bridge, the map's dead ends and
-  bottlenecks. The biggest map effect in the sweep; if it should match the other maps, the lever is the bot
+  no one dead. Likely its chase pins them on the headland, the sandbar and the bridge, the map's dead ends
+  and bottlenecks (not traced). The biggest map effect in the sweep; if it should match the other maps, the lever is the bot
   (keep away from dead ends while it's chasing), not the map.
 - **White Lady** 70 / 90 / 70 / 90 / 90 (100 at every grade); Elderwood Manor is 40-50.
-- **Alpha Pack of Barghests** 0 / 10 / 30 / 40 / 50 (30 / 30 / 60 / 80 / 80): the packs reach everyone fast
-  across the open beach and dunes.
-- **Adze** at D: 50 (10); Elderwood also 10. The Nest is never far from a lit building on this map.
+- **Alpha Pack of Barghests** 0 / 10 / 30 / 40 / 50 (30 / 30 / 60 / 80 / 80).
+- **Adze** at D: 50 (10); Elderwood also 10; worth a look, but 10 games.
 - The rest are within the ±15 points ten games allow.
