@@ -242,22 +242,56 @@ function natureKinds() {
     }
     return mergeGeometries(out);
   };
-  // Driftwood: a bleached, silver-white log (~6 m, along x) with a stub of root at one end.
-  const driftLog = () => mergeGeometries([
-    part(new THREE.CylinderGeometry(m(0.32), m(0.42), m(6), 7).rotateZ(Math.PI / 2).translate(0, m(0.36), 0), '#8e8a7e'),
-    lump(0.75, 0.8, '#827e72', rnd, [-3.1, 0.6, 0], 0),
-    rod([-3.2, 0.6, 0], [-3.8, 1.4, 0.5], 0.08, '#767266', 4), rod([-3.2, 0.5, 0], [-3.9, 0.3, -0.6], 0.07, '#767266', 4),
-  ]);
-  // A driftwood log jam: storm-thrown logs piled across each other, higher than your head.
+  // Driftwood (designer, 2026-12-14: "the grey colour and the identical orientation of all the logs breaks the
+  // illusion"): weathered wood in warm tans, bleached on top and dark where it's wet, the colour mottled along each
+  // log. Four shapes (straight with a root wad, bent with snapped branches, a short split chunk, a thin limb), and
+  // the cells turn them every which way (VARIANTS.beach). Each lies along local x, metres.
+  const DRIFT = [['#a88c68', '#8a6e50'], ['#94714c', '#76583c'], ['#6e5238', '#57402c'], ['#b09a76', '#8e7656']];
+  // Weathering: each vertex a little lighter or darker, darker still low down (wet from the sand and the tide).
+  const weather = (geo) => {
+    const col = geo.attributes.color, pos = geo.attributes.position;
+    for (let v = 0; v < col.count; v++) {
+      const f = (0.82 + rnd() * 0.3) * (pos.getY(v) < m(0.25) ? 0.78 : 1);
+      col.setXYZ(v, col.getX(v) * f, col.getY(v) * f, col.getZ(v) * f);
+    }
+    return geo;
+  };
+  // A tapered piece of wood from a to b (radius r0 at a, r1 at b), metres.
+  const wood = (a, b, r0, r1, hex, seg = 7) => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+    const g = new THREE.CylinderGeometry(m(r1), m(r0), m(A.distanceTo(B)), seg)
+      .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()));
+    const mid = A.add(B).multiplyScalar(0.5);
+    return part(g.translate(m(mid.x), m(mid.y), m(mid.z)), hex);
+  };
+  const driftLogs = [
+    // A long, nearly straight trunk with its root wad.
+    ([c, d]) => [wood([-3.2, 0.4, 0], [0.4, 0.36, 0.1], 0.44, 0.38, c), wood([0.4, 0.36, 0.1], [3.4, 0.3, -0.15], 0.38, 0.27, c),
+      lump(0.85, 0.85, d, rnd, [-3.3, 0.65, 0], 0),
+      wood([-3.4, 0.7, 0.1], [-4.1, 1.5, 0.7], 0.12, 0.05, d, 4), wood([-3.4, 0.5, -0.1], [-4.2, 0.25, -0.7], 0.1, 0.04, d, 4),
+      wood([-3.5, 1.0, -0.2], [-3.9, 1.7, -0.6], 0.09, 0.03, d, 4)],
+    // Bent in the middle, two branches snapped short.
+    ([c, d]) => [wood([-2.6, 0.3, -0.5], [0.1, 0.34, 0.15], 0.34, 0.3, c), wood([0.1, 0.34, 0.15], [2.4, 0.26, -0.45], 0.3, 0.2, c),
+      wood([-0.9, 0.45, -0.05], [-0.7, 0.75, 0.75], 0.1, 0.06, d, 4), wood([1.2, 0.4, -0.1], [1.8, 0.85, 0.3], 0.08, 0.04, d, 4)],
+    // A short, thick chunk, split at one end.
+    ([c, d]) => [wood([-1.5, 0.45, 0], [1.2, 0.45, 0.05], 0.5, 0.46, c, 8),
+      wood([1.1, 0.55, 0.15], [1.8, 0.6, 0.3], 0.2, 0.12, d, 5), wood([1.1, 0.35, -0.15], [1.7, 0.3, -0.35], 0.18, 0.1, d, 5)],
+    // A thin limb with a fork.
+    ([c, d]) => [wood([-2.4, 0.18, 0], [2.0, 0.16, 0.2], 0.17, 0.1, c, 6), wood([0.6, 0.18, 0.1], [2.1, 0.22, -0.7], 0.09, 0.05, d, 5)],
+  ];
+  const driftLog = (k) => weather(mergeGeometries(driftLogs[k](DRIFT[k])));
+  // A driftwood log jam: storm-thrown logs piled across each other, higher than your head, each its own shade.
   const driftJam = () => {
     const out = [];
-    for (let k = 0; k < 7; k++) {
-      const a = (k * 0.9 + rnd() * 0.6) % Math.PI, y = 0.35 + Math.floor(k / 3) * 0.6, l = 5 + rnd() * 2.5;
-      out.push(part(new THREE.CylinderGeometry(m(0.3 + rnd() * 0.15), m(0.4 + rnd() * 0.15), m(l), 7).rotateZ(Math.PI / 2).rotateY(a)
-        .translate(m((rnd() - 0.5) * 1.2), m(y), m((rnd() - 0.5) * 1.2)), k % 3 ? '#8e8a7e' : '#7e7a6e'));
+    for (let k = 0; k < 8; k++) {
+      const a = rnd() * Math.PI, y = 0.35 + Math.floor(k / 3) * 0.55 + rnd() * 0.15, l = 4 + rnd() * 3.5, r = 0.25 + rnd() * 0.2;
+      const [c] = DRIFT[Math.floor(rnd() * DRIFT.length)];
+      const tilt = (rnd() - 0.5) * 0.25;
+      out.push(part(new THREE.CylinderGeometry(m(r * 0.75), m(r), m(l), 7).rotateZ(Math.PI / 2 + tilt).rotateY(a)
+        .translate(m((rnd() - 0.5) * 1.6), m(y), m((rnd() - 0.5) * 1.6)), c));
     }
-    out.push(lump(0.9, 0.8, '#767266', rnd, [1.8, 0.7, 1.4], 0));
-    return mergeGeometries(out);
+    out.push(lump(0.9, 0.8, DRIFT[2][1], rnd, [1.8, 0.7, 1.4], 0), lump(0.7, 0.7, DRIFT[0][1], rnd, [-1.9, 0.6, -1.1], 0));
+    return weather(mergeGeometries(out));
   };
   // Bull kelp washed up: a dark brown tangle of stipes with their bulbs.
   const kelp = () => {
@@ -309,7 +343,8 @@ function natureKinds() {
     ...[0, 1, 2, 3, 4].map((k) => part(new THREE.BoxGeometry(m(0.28), m(0.05), m(0.07)).translate(m(0.14), 0, 0).rotateY(k * 1.2566).translate(m(-0.6), m(0.28), m(-0.3)), '#7a3a6a')),
   ]);
   return {
-    shorePine: shorePine(), driftLog: driftLog(), driftJam: driftJam(), kelp: kelp().scale(1.4, 1.4, 1.4),
+    shorePine: shorePine(), driftLog: driftLog(0), driftLog2: driftLog(1), driftLog3: driftLog(2), driftLog4: driftLog(3),
+    driftJam: driftJam(), driftJam2: driftJam(), kelp: kelp().scale(1.4, 1.4, 1.4),
     beachGrass: beachGrass().scale(1.5, 1.4, 1.5), dune: dune(), basaltCols: basaltCols(), tidePool: tidePool(),
     blackberry: thicket(1.7, 1.8, 9), blackberryLow: thicket(1.2, 1.0, 6), blackberryCane: creeper(),
     cedar: cedar(), maple: maple(), alder: alder(), snag: snag(), oldFir: oldFir(),
@@ -1219,15 +1254,19 @@ const VARIANTS = {
   sea: { walkable: (ctx) => ford(ctx) },
   // The Oregon coast (Cape Lament, 2026-12-14). Walkable cells keep their middle clear for the pawns.
   beach: {
-    // A driftwood log along one edge, a tangle of kelp or a tuft of grass in a corner.
-    walkable: ({ rnd, along }) => {
+    // Driftwood (designer, 2026-12-14: not all lying the same way): one log, sometimes two, each one of four shapes,
+    // turned any way at all and lying across the cell's edge (tangent to a ring round the middle, so the pawns'
+    // spot stays clear); a tangle of kelp or a tuft of grass in a corner.
+    walkable: ({ rnd }) => {
       const [a, b] = shuffled(rnd, CORNERS);
-      const out = [['driftLog', 0, 0.42 * (rnd() < 0.5 ? 1 : -1), along + jit(rnd, 0.3), 0.8 + rnd() * 0.2]];
+      const out = [driftAt(rnd, rnd() * Math.PI * 2)];
+      if (rnd() < 0.35) out.push(driftAt(rnd, out[0][3] + Math.PI + jit(rnd, 1.2), 0.75));
       out.push(rnd() < 0.6 ? ['kelp', a[0] * CORNER, a[1] * CORNER, rnd() * 6] : ['beachGrass', a[0] * CORNER, a[1] * CORNER, rnd() * 6]);
       if (rnd() < 0.4) out.push(['kelp', b[0] * CORNER, b[1] * CORNER, rnd() * 6, 0.8]);
       return out;
     },
-    blocked: ({ rnd }) => [['driftJam', jit(rnd, 0.1), jit(rnd, 0.1), rnd() * 6, 0.95 + rnd() * 0.15], ['kelp', 0.32, -0.34, rnd() * 6], ['driftLog', -0.2, 0.36, rnd() * 6, 0.8]],
+    blocked: ({ rnd }) => [[rnd() < 0.5 ? 'driftJam' : 'driftJam2', jit(rnd, 0.1), jit(rnd, 0.1), rnd() * 6, 0.95 + rnd() * 0.15],
+      ['kelp', 0.32, -0.34, rnd() * 6], driftAt(rnd, rnd() * Math.PI * 2, 0.8)],
   },
   dunes: {
     walkable: ({ rnd }) => shuffled(rnd, CORNERS).slice(0, 3).map(([sx, sz]) => ['beachGrass', sx * CORNER, sz * CORNER, rnd() * 6, 0.8 + rnd() * 0.4]),
@@ -1264,6 +1303,12 @@ const W = -0.43;   // against the back wall (cell units)
 // spot. `walls`: lists of wall pieces to pick from; `pool`: corner clutter.
 const CORNER = 0.37;
 const CORNERS = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+// A driftwood log (props: driftLog .. driftLog4) lying along `angle`, pushed off the middle at right angles to it.
+const DRIFT_KINDS = ['driftLog', 'driftLog2', 'driftLog3', 'driftLog4'];
+function driftAt(rnd, angle, size = 1) {
+  const d = 0.36 + rnd() * 0.08;
+  return [DRIFT_KINDS[Math.floor(rnd() * DRIFT_KINDS.length)], Math.sin(angle) * d, Math.cos(angle) * d, angle, (0.65 + rnd() * 0.25) * size];
+}
 function shuffled(rnd, list) {
   const a = list.slice();
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -1642,6 +1687,7 @@ export function createProps(group, { firGeo, firMat }) {
     mesh.receiveShadow = true;
     mesh.raycast = () => {};
     mesh.count = 0;
+    mesh.name = key;
     meshes[key] = mesh;
     group.add(mesh);
     return mesh;

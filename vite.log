@@ -1,0 +1,9 @@
+
+  VITE v5.4.21  ready in 553 ms
+
+  ➜  Local:   http://localhost:5179/
+  ➜  Network: use --host to expose
+3:03:54 PM [vite] page reload src/render/scene.js
+3:03:59 PM [vite] page reload src/render/props.js
+3:05:01 PM [vite] page reload src/render/props.js
+3:05:52 PM [vite] page reload src/render/scene.js
