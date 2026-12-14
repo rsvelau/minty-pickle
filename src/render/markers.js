@@ -332,17 +332,27 @@ export function createMarkers(group) {
   let close = false;
   function setCloseView(v) { close = !!v; }
   const CLOSE_SIZE = 0.1, CLOSE_LIFT = 0.22, CLOSE_RING = 0.45;
+  // Inside a building the Shoulder camera rises to look down on ~3 cells (play.js overheadPose, 15 degrees off
+  // straight down): there the street-level badges are specks, so they grow back to about board size (designer,
+  // 2026-12-14: "easily visible at that level of zoom"). Read from the camera's pitch, so it eases in and out with
+  // the camera's own move (the street view looks 25 degrees down; overhead, about 75).
+  const OVER_SIZE = 0.48, OVER_LIFT = 0.42, OVER_RING = 0.85, OVER_GROW = 0.03;
+  const lerp = THREE.MathUtils.lerp, dir = new THREE.Vector3();
   function tick(t, camera) {
     tickBursts(t, camera);
-    const minSize = close ? CLOSE_SIZE : SIZE, lift = close ? CLOSE_LIFT : LIFT, grow = close ? 0.012 : 0.03;
+    const over = close && camera ? THREE.MathUtils.smoothstep(-camera.getWorldDirection(dir).y, 0.7, 0.9) : 0;
+    const minSize = close ? lerp(CLOSE_SIZE, OVER_SIZE, over) : SIZE;
+    const lift = close ? lerp(CLOSE_LIFT, OVER_LIFT, over) : LIFT;
+    const grow = close ? lerp(0.012, OVER_GROW, over) : 0.03;
+    const ringK = close ? lerp(CLOSE_RING, OVER_RING, over) : 1, stemK = close ? lerp(0.5, 1, over) : 1;
     for (const it of items) {
       const h = hopOffset(it, t);
-      it.sprite.position.y = it.baseY + lift + Math.sin(t * 1.6 + it.phase) * (close ? 0.008 : 0.025);
-      it.ring.scale.setScalar(close ? CLOSE_RING : 1);
-      it.stem.scale.set(close ? 0.5 : 1, lift - minSize / 2, close ? 0.5 : 1);
+      it.sprite.position.y = it.baseY + lift + Math.sin(t * 1.6 + it.phase) * (close ? lerp(0.008, 0.02, over) : 0.025);
+      it.ring.scale.setScalar(ringK);
+      it.stem.scale.set(stemK, lift - minSize / 2, stemK);
       if (camera) {
         const d = camera.position.distanceTo(tmp.copy(it.sprite.position));
-        const near = close ? THREE.MathUtils.smoothstep(d, 0.35, 0.8) : 1;   // (shrinks away right at the Shoulder camera)
+        const near = close ? Math.max(over, THREE.MathUtils.smoothstep(d, 0.35, 0.8)) : 1;   // (shrinks away right at the Shoulder camera)
         const size = Math.max(minSize, d * grow) * (it.dim ? 0.7 : 1) * near;
         it.sprite.scale.set(Math.max(1e-4, size * h.s), Math.max(1e-4, size * h.s), 1);
         // Lift big badges so they clear their ring and the cell (and the hop scales with them).
