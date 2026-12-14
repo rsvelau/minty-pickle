@@ -299,6 +299,7 @@ function setPadUp(on) {
   if (on === padUp) return;
   padUp = on;
   document.body.classList.toggle('turn-pad', on);
+  if (!on) document.documentElement.style.setProperty('--pad-lift', '0px');
   if (on) {
     if (!trayMin) { padFolded = true; setTrayMin(true); }
     const rs = $('#roundSummary');
@@ -350,6 +351,8 @@ function positionPad() {
     const label = b.querySelector('small');
     if (label && label.textContent !== PAD_SLOTS[slot][0]) label.textContent = PAD_SLOTS[slot][0];
   });
+  // The message feed rides above the pad (designer, 2026-12-13: it covered the movement buttons).
+  document.documentElement.style.setProperty('--pad-lift', `${Math.round(window.innerHeight - (top - gap - h) + 8)}px`);
 }
 export function screenOf(i) {
   const { x, y } = grid.coords(i);

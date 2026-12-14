@@ -1383,10 +1383,11 @@ body.mode-game #camMode { display: none; }
 }
 
 /* --- The message feed: colour-coded lines over the board, above the dock and tray. --- */
-:root { --tray-h: 0px; }
+:root { --tray-h: 0px; --pad-lift: 0px; }
+/* Newest line on top (designer, 2026-12-13); lifted over the Shoulder camera's movement pad when it's up. */
 .feed {
   position: fixed; z-index: 7; left: calc(8px + env(safe-area-inset-left, 0px));
-  bottom: calc(var(--dock-h) + var(--tray-h) + 8px);
+  bottom: max(calc(var(--dock-h) + var(--tray-h) + 8px), var(--pad-lift));
   width: min(360px, calc(100% - 16px - var(--dock-w))); pointer-events: none;
 }
 .feed[hidden] { display: none; }
@@ -1408,12 +1409,24 @@ body:not(.playing) .feed { display: none; }
 .fk-evidence { border-left-color: #4ac8e0; color: #c4eef6; }
 .fk-skill { border-left-color: #58e0a0; color: #c8f5df; }
 .fk-night { border-left-color: #8a7aff; color: #d6d0ff; }
-.feed.open { pointer-events: auto; }
-.feed.open .feed-lines {
-  max-height: min(42vh, 320px); overflow: auto; padding: 6px; border-radius: 10px;
-  background: rgba(8, 10, 14, 0.86); border: 1px solid var(--line);
+.feed-head { display: none; }
+/* Opened, it pops out over everything (sheets and dialogs included) until minimized (designer, 2026-12-13). */
+.feed.open {
+  pointer-events: auto; z-index: 75; left: 50%; transform: translateX(-50%);
+  bottom: max(calc(var(--dock-h) + 8px), var(--pad-lift));
+  max-height: calc(100% - max(calc(var(--dock-h) + 8px), var(--pad-lift)) - env(safe-area-inset-top, 0px) - 56px);
+  width: min(520px, calc(100% - 16px)); display: flex; flex-direction: column;
+  border-radius: 12px; background: rgba(8, 10, 14, 0.94); border: 1px solid var(--line);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
 }
-.feed.open .feed-line { background: none; animation: none; }
+.feed.open .feed-head {
+  display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--line);
+  color: #f3e3cf; font: 600 13px system-ui, sans-serif;
+}
+.feed.open .feed-head small { color: var(--muted); font-weight: 400; }
+.feed-min { margin-left: auto; width: 34px; height: 28px; min-height: 0; padding: 0; border-radius: 8px; font-size: 18px; line-height: 1; }
+.feed.open .feed-lines { flex: 1; min-height: 0; overflow: auto; padding: 6px; }
+.feed.open .feed-line { background: none; animation: none; cursor: default; }
 .feed-toggle {
   flex: none; width: 34px; height: 26px; min-height: 0; padding: 0; margin-left: auto; display: grid; place-items: center;
   border-radius: 8px; color: var(--muted); touch-action: manipulation;

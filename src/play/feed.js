@@ -4,7 +4,7 @@
 // step, midnight. Rolls, moves and turn changes stay quiet. Each line fades
 // after a few seconds; the 💬 button in the dock's status line turns the
 // pop-ups on or off, and tapping it (or a line) opens the recent history,
-// every line in colour. The full log is under Team.
+// every line in colour, newest on top, over everything until minimized. The full log is under Team.
 //
 // It reads the game's own log (rules.js log(): state.log, newest first, and
 // state.logN, how many lines were ever logged) and shows the lines that are
@@ -14,7 +14,8 @@ import { $ } from '../app/dom.js';
 const KEY = 'minty-pickle.feed';
 const SHOW = 5;            // lines on screen at once
 const LIFE = 7000;         // ms before a line fades
-const GAP = 420;           // ms between lines arriving together
+const GAP = 420;
+const OPEN_LINES = 60;     // lines in the opened history           // ms between lines arriving together
 
 // Colour by what the line is about.
 const KINDS = [
@@ -49,7 +50,9 @@ export function initFeed() {
   $('#feedToggle').addEventListener('click', () => {
     if (on && !open) { open = true; render(); } else if (open) { open = false; render(); setOn(false); } else setOn(true);
   });
-  $('#feed').addEventListener('click', () => { open = !open; render(); });
+  // Tapping a pop-up opens the history; once open it stays up until minimized (– or the 💬 button).
+  $('#feed').addEventListener('click', (e) => { if (!open) { open = true; render(); e.stopPropagation(); } });
+  $('#feedMin').addEventListener('click', (e) => { e.stopPropagation(); open = false; render(); });
   sync();
 }
 function setOn(v) {
@@ -93,18 +96,18 @@ function addLine(text) {
   const el = document.createElement('div');
   el.className = `feed-line fk-${kindOf(text)}`;
   el.innerHTML = esc(text);
-  host.append(el);
-  while (host.children.length > SHOW) host.firstElementChild.remove();
+  host.prepend(el);   // newest on top
+  while (host.children.length > SHOW) host.lastElementChild.remove();
   setTimeout(() => { el.classList.add('gone'); setTimeout(() => el.remove(), 700); }, LIFE);
 }
-// Open: the recent history (newest at the bottom), not fading.
+// Open: the recent history (newest on top), not fading.
 function render() {
   sync();
   const f = $('#feed');
   f.classList.toggle('open', open);
   const host = $('#feedLines');
   if (!open) { host.innerHTML = ''; return; }
-  const lines = (lastState?.log ?? []).slice(0, 12).reverse();
+  const lines = (lastState?.log ?? []).slice(0, OPEN_LINES);
   host.innerHTML = lines.map((t) => `<div class="feed-line fk-${kindOf(t)}">${esc(t)}</div>`).join('') || '<div class="feed-line">Nothing yet.</div>';
-  host.scrollTop = host.scrollHeight;
+  host.scrollTop = 0;
 }
