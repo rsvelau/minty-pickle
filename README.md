@@ -140,7 +140,7 @@ stars fade out on the way down.
 - **The Dullahan** (`src/game/dullahan.js`, 2026-12-14): the second ★★ monster, and the Mare's opposite (it punishes
   a team that bunches up). A Corporeal Fae on a black horse, 20 health, toughness 5, 2 dice, weak to Silver alone, a
   plain Kill and a raider. **Bloody Lash:** Gallop (1-3: Pursue 8, Lash a die) hits its target for the roll and
-  everyone within 1 space of them for half, rounded up. Ride Down (4-5: Trample a die, 6), Wheel Away (6: Retreat 6).
+  everyone within 1 space of them for the same (full damage: designer, 2026-12-14). Ride Down (4-5: Trample a die, 6), Wheel Away (6: Retreat 6).
   **Gates Flung Open:** every locked, nailed, chained, boarded or one-way door it crosses is smashed open for good
   (breached, for everyone); walls, windows, salt and Wooden Boards still stop it. Silver: −1 toughness at 2 hits, −3
   health at 4, the Lash hits only its target at 6. Expert bots fight it from a space with no teammate beside them.

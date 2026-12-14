@@ -11,7 +11,6 @@ import { MONSTER_BY_ID, MONSTER_CARDS } from '../src/game/cards/monsters.js';
 import { MONSTER_TEXT } from '../src/game/cards/monsterText.js';
 import { OBSERVATIONS } from '../src/game/cards/evidence.js';
 import { RAIDERS } from '../src/game/home/incursion.js';
-import { lashHalf } from '../src/game/dullahan.js';
 
 const DU = MONSTER_BY_ID.dullahan;
 
@@ -65,13 +64,13 @@ test('Lash parses as an Attack that splashes', () => {
   assert.deepEqual(ops[1].dmg, { dice: 1 });
 });
 
-test('Bloody Lash: the target takes the roll, everyone beside them half of it rounded up, anyone farther nothing', () => {
+test('Bloody Lash: the target takes the roll, everyone beside them the same roll, anyone farther nothing', () => {
   // Target (6,4); beside them (7,5) and (6,3); two away (8,4).
   const s = setup({ ps: [[6, 4], [7, 5], [6, 3], [8, 4]], die: 5 });
   const ev = s.turn('Gallop');
   assert.deepEqual(s.dmg(ev, s.P[0]), [5]);
-  assert.deepEqual(s.dmg(ev, s.P[1]), [lashHalf(5)]);
-  assert.deepEqual(s.dmg(ev, s.P[2]), [3]);
+  assert.deepEqual(s.dmg(ev, s.P[1]), [5]);
+  assert.deepEqual(s.dmg(ev, s.P[2]), [5]);
   assert.deepEqual(s.dmg(ev, s.P[3]), []);
 });
 

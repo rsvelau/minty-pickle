@@ -1487,6 +1487,12 @@ C sits on the line: 73% in the protocol's 10 games, 88% in the 40 above, so the 
 as for the 2026-12-06 re-rating). Starters, 4 players: 13 of 20 (1.3 dead a game; the Mare 10 of 20). Random layouts
 with `REPLAY=1`: 0 replay anomalies in 6 games.
 
+**Full-damage Lash (designer, same day).** Everyone beside the target now takes the full roll. 40 games a cell: D 43%,
+C 85%, B 100%; the protocol: D 33%, C 73%, B-SS 100% (0 anomalies), so the card stays ★★, still borderline at C. Now
+spacing does what it should against the Lash: in 20 traced games at D, spaced bots took 122 splash hits against 217
+bunched. But Ride Down's charge hit them more (223 against 185), and the wins came out even (8 against 10 of 20; 40
+games: 43% against 45%). Trample punishes the spread-out line as the Lash punishes the clump, so neither formation wins.
+
 ## Cape Lament, the third map (2026-12-14)
 A new built-in map (README, Cape Lament): a fishing town on the Oregon coast split by a tidal bay, with three ways
 across (the highway bridge, the sandbar at low tide and the trail round the bay head), the lighthouse on a dead-end

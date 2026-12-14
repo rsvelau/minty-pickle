@@ -269,8 +269,11 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   seeded games with and without it found an old Trample bug: a target on the monster's own space was never hit, so
   crowding it was a shield. Run the habit on and off before trusting either number.
 - *A splash at half damage is a nudge, not a question.* Half of a die (1-3) is mostly blocked by Defense, so spacing
-  wins little (D 25-33% either way). If "where do you stand" should matter more, the levers are full damage on
-  bystanders or a splash range of 2.
+  won little (D 25-33% either way). The designer made it full damage. Then spacing nearly halved the splash hits, but
+  Ride Down's Trample hit the spread-out team more and the wins came out even.
+- *Two position punishers cancel out.* A monster that punishes both clumps (Lash) and lines (Trample) has no right
+  formation, so the formation question disappears. Give a monster one positional threat, and make its other actions
+  neutral about where the team stands.
 - *Pairs of opposites make the evidence matter.* The Mare (stay together) and the Dullahan (spread out) want opposite
   formations at midnight, so naming the right one is worth something beyond the objective.
 

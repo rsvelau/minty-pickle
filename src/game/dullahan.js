@@ -8,12 +8,13 @@
 //   2. Gates: not slipping through like the Mare's Keyholes, but leaving the doors wide open. It smashes through
 //      every locked, blocked (nailed, chained) and one-way door it passes, and each is breached for good: an open
 //      doorway to everyone after.
-//   3. The Lash deals half damage to those beside its target.
+//   3. The Lash deals half damage to those beside its target. Changed the same day, after the balance run (half of a
+//      die was mostly blocked by Defense, so standing apart hardly mattered): full damage to everyone beside them.
 //   4. A new Observation: Gates Flung Open.
 //
 // The rules:
 //   Bloody Lash  its Lash (Gallop's attack) hits its target for the roll, and everyone within 1 space of them
-//                (as the crow flies) for half of it, rounded up. Two fighters on opposite sides of it are 2 apart, so
+//                (as the crow flies) for the same roll. Two fighters on opposite sides of it are 2 apart, so
 //                flanking still works. Its weakness track's last step (6 Silver hits) leaves the Lash on its target
 //                alone (monster.lashBroken).
 //   Gates Flung Open (card flag `flingsGates`): it plans and walks through any door, locked, blocked, boarded or
@@ -36,8 +37,6 @@ export function lashed(board, monster, t, pool) {
   return pool.filter((pl) => pl !== t && cellRange(board.grid, pl.pos, t.pos) <= LASH_SPLASH);
 }
 
-// Half of a Lash, rounded up, for those beside the target.
-export const lashHalf = (n) => Math.ceil(n / 2);
 
 // The edge key between two neighbouring cells.
 function edgeOf(grid, a, b) {

@@ -484,7 +484,7 @@ export const MONSTER_CARDS = [
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     flingsGates: true,   // through any door, and every locked, blocked or one-way door it crosses is breached (dullahan.js)
     traits: ['Corporeal', 'Fae'],
-    note: 'Bloody Lash: its Lash hits everyone beside its target for half. Gates fly open before it: every locked, blocked or one-way door it passes is smashed wide open for good.',
+    note: 'Bloody Lash: its Lash hits everyone beside its target too. Gates fly open before it: every locked, blocked or one-way door it passes is smashed wide open for good.',
     objective: 'Kill: wear its health down to 0.',
     weakness: ['silver'], immune: [],
     weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }, { hits: 6, text: 'Lash hits only its target' }],

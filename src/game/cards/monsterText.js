@@ -205,12 +205,12 @@ export const MONSTER_TEXT = {
   },
   dullahan: {
     rules: [
-      'Bloody Lash: when its Lash strikes, everyone within 1 space of the target (as the crow flies) takes half the damage, rounded up. Stand apart.',
+      'Bloody Lash: when its Lash strikes, everyone within 1 space of the target (as the crow flies) takes the same damage. Stand apart.',
       'Gates fly open before it: it rides through any door, and every locked, nailed, chained, boarded or one-way door it passes is smashed wide open for good, for everyone. Walls, windows, salt and Wooden Boards still stop it.',
     ],
     goal: 'Kill it: wear its health down to 0. Don’t bunch up.',
     says: {
-      Gallop: '{move} 8 toward the nearest player, then lashes them for 🎲, and everyone beside them for half.',
+      Gallop: '{move} 8 toward the nearest player, then lashes them for 🎲, and everyone beside them for the same.',
       'Ride Down': 'Charges {move} 6 at the nearest player, straight through them and on. Everyone in its path takes 🎲.',
       'Wheel Away': '{move} 6 away from everyone.',
     },

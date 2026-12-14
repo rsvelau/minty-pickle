@@ -38,7 +38,7 @@ import { siteByNumber } from '../core/sites.js';
 import { litAt } from './light.js';
 import { shadeLight, refreshShades } from './shade.js';
 import { riding, rideTarget, mount, rideIntent, rideTurn, ridHard, syncRides, rideOf } from './mare.js';
-import { lashed, lashHalf, flingGate } from './dullahan.js';
+import { lashed, flingGate } from './dullahan.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
 // Corporeal: stopped by locked, nailed, chained, boarded and one-way doors, but
@@ -365,7 +365,7 @@ export function parseAbility(text) {
     // Ride (8): the Mare (mare.js): to the nearest lone investigator within 8, and on. The Attack after it is what it
     // does when no one is alone in reach.
     [/Ride \((\d+)\)/, (m) => ({ op: 'ride', n: Number(m[1]) })],
-    // Lash (die): the Dullahan's Bloody Lash (dullahan.js): an Attack on its target, and half of it on everyone beside them.
+    // Lash (die): the Dullahan's Bloody Lash (dullahan.js): an Attack on its target, and the same on everyone beside them.
     [/Lash \(([^)]*)\)/, (m) => ({ op: 'attack', dmg: damageSpec(m[1]), lash: true })],
     // Summon (Werewolf, 3): the Prime Werewolf's Rallying Call (primeWerewolf.js); what follows is only done when it can't.
     [/Summon \(([^,)]*),\s*(\d+)\)/, (m) => ({ op: 'summon', name: m[1].trim(), cap: Number(m[2]) })],
@@ -1520,15 +1520,15 @@ export function executeIntent(state, board, monster, ctx, events) {
         attacked = true;
         events.push({ type: 'monsterAttack', id: monster.id, seat: t.seat, cell: t.pos, attack: type, ranged: aim === t && cellRange(board.grid, monster.pos, t.pos) > RANGE.close });
         const n = roll(o.dmg);
-        // The Dullahan's Bloody Lash: everyone beside the target first takes half (dullahan.js; who stood there as it struck).
+        // The Dullahan's Bloody Lash: everyone beside the target takes the same roll (dullahan.js; who stood there as it struck).
         const beside = o.lash ? lashed(board, monster, t, targetable(state)) : [];
         struck(state, monster, intent.name, t, ctx, () => applyDamage(state, board, t, type, n, opts, events));
         if (beside.length) {
-          ctx.log(state, `${source}: the lash cracks across ${beside.map((p) => p.name).join(', ')} too (${lashHalf(n)}).`);
+          ctx.log(state, `${source}: the lash cracks across ${beside.map((p) => p.name).join(', ')} too (${n}).`);
           for (const pl of beside) {
             if (pl.dead) continue;
             events.push({ type: 'monsterAttack', id: monster.id, seat: pl.seat, cell: pl.pos, attack: type, area: true });
-            struck(state, monster, intent.name, pl, ctx, () => applyDamage(state, board, pl, type, lashHalf(n), { ...opts, area: true }, events));
+            struck(state, monster, intent.name, pl, ctx, () => applyDamage(state, board, pl, type, n, { ...opts, area: true }, events));
           }
           hit = [t, ...beside];
         }
