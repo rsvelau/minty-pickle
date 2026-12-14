@@ -33,6 +33,7 @@ import { progressLines, describeItem } from '../game/objectives/verbs.js';
 import { skillStatus, COSOR_CARD } from '../game/skills.js';
 import { crateAt } from '../game/carePackage.js';
 import { MONSTER_TEXT } from '../game/cards/monsterText.js';
+import { renderMonsterTracker } from './monsterTracker.js';
 import { showSheet, hideSheet, sheetOpen, dragToClose } from './sheets.js';
 import { initFeed } from './feed.js';
 import { initToc } from './tocPanel.js';
@@ -71,17 +72,7 @@ export function init() {
   caseUI = { tab: 'case', showAll: false, seen: 0 };
   $('#caseClose').addEventListener('click', closeCasebook);
   document.querySelectorAll('[data-ctab]').forEach((b) => b.addEventListener('click', () => { caseUI.tab = b.dataset.ctab; renderCasebook(); }));
-  $('#intentBanner').addEventListener('click', () => {
-    const mo = play.state.monsters.find((m) => m.intents);
-    if (!mo) return;
-    intentOpen = !intentOpen;
-    renderIntent();
-    if (!intentOpen) return;
-    const { x, y } = grid.coords(mo.pos);
-    const p = cellToWorld(x, y);
-    const offset = camera.position.clone().sub(controls.target);
-    __set_camTween({ t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos: p.clone().add(offset), toTarget: p });
-  });
+  $('#intentBanner').addEventListener('click', toggleIntent);
 
   // --- Alchemy: trade Obols for effects ---------------------------------------------------
   // A black slot takes any colour. Choose a recipe, check (or change) which
@@ -755,6 +746,46 @@ export function renderIntent() {
     ` <span class="muted">· acts at the end of the round · tap for ${intentOpen ? 'less' : 'details'}</span>`;
 }
 export let intentOpen = false;
+// Tap the monster's actions (the banner, or the midnight tracker's actions line): open them into the card text
+// and swing the camera to the monster; tap again for less.
+export function toggleIntent() {
+  const mo = play.state.monsters.find((m) => m.intents);
+  if (!mo) return;
+  intentOpen = !intentOpen;
+  renderIntent();
+  renderMonsterTracker();
+  if (!intentOpen) return;
+  const { x, y } = grid.coords(mo.pos);
+  const p = cellToWorld(x, y);
+  const offset = camera.position.clone().sub(controls.target);
+  __set_camTween({ t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos: p.clone().add(offset), toTarget: p });
+}
+// The monster's actions for the midnight tracker (monsterTracker.js): one compact line, or (open) a line per
+// action with its card text; who is in danger. '' when no monster has rolled.
+export function intentLine() {
+  const s = play.state;
+  const mo = ui.tool === 'play' ? s.monsters.find((m) => m.intents) : null;
+  if (!mo) return '';
+  const danger = (mo.danger ?? []).map((k) => s.players[k]?.name).filter(Boolean);
+  let dz = danger.length ? `<span class="danger">⚠ ${esc(danger.join(', '))}</span>` : '<span class="muted">no one in reach</span>';
+  if (!mo.intents.length) {
+    const card = MONSTER_BY_ID[mo.kind];
+    const constant = (card?.abilities ?? []).filter((a) => a.roll === 'Persistent').map((a) => `<b>${esc(a.name)}</b>${intentOpen ? `: ${esc(a.text)}` : ''}`).join(intentOpen ? '<br>' : ' · ');
+    return `<span class="muted">No actions, always at work:</span> ${constant}`;
+  }
+  const one = (i) => `<span class="${kindType(i.kind) ? `dmg-${kindType(i.kind)}` : ''}">🎲${i.roll} ${kindType(i.kind) ? dmgIcon(kindType(i.kind)) : ''}<b>${esc(i.name)}</b></span>`;
+  // The Adze: who its swarms are after, and whether anyone stands guard.
+  const victims = (s.npcs ?? []).map((v) => {
+    const { x, y } = grid.coords(v.cell);
+    const guarded = s.players.some((p) => !p.dead && (() => { const c = grid.coords(p.pos); return Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) <= 1; })());
+    return `${v.alive ? '' : '☠ '}${esc(v.name)}${v.alive ? (guarded ? '' : ' <span class="danger">unguarded</span>') : ''}`;
+  });
+  // (Who's in danger first: on a phone the end of the line is cut off.)
+  if (!intentOpen) return `${danger.length ? `${dz} · ` : ''}${mo.intents.map(one).join(' → ')}${danger.length ? '' : ` · ${dz}`}${victims.length ? ` · ${victims.join(', ')}` : ''}`;
+  if (victims.length) dz += ` · <span class="muted">Victims:</span> ${victims.join(' · ')}`;
+  return mo.intents.map((i, n) => `<span class="act">${mo.intents.length > 1 ? `${n + 1}. ` : ''}${one(i)}${i.ability >= 0 ? ` · ${esc(i.text)}` : ''}</span>`).join('') +
+    `<span class="act">${dz} <span class="muted">· acts at the end of the round</span></span>`;
+}
 export const anyCoin = () => '<span class="obol obol-any" aria-label="any colour"><span>any</span></span>';
 export function obolcraftHTML(pl) {
   const s = play.state;

@@ -1379,7 +1379,7 @@ body.mode-game #camMode { display: none; }
   .dialog.sheet { inset: 0 var(--dock-w) 0 auto; padding: 8px 0; place-items: center end; }
   .dialog.sheet > .dialog-card { width: min(440px, calc(100vw - var(--dock-w) - 16px)); max-height: calc(100vh - 16px); border-radius: 14px 0 0 14px; border-bottom: 1px solid var(--line); border-right: 0; }
   .play-tray, .ask-card { margin-left: calc(var(--dock-w) / -2); }
-  .game-clock, .intent-banner { margin-left: calc(var(--dock-w) / -2); }
+  .game-clock, .intent-banner, .monster-track { margin-left: calc(var(--dock-w) / -2); }
 }
 
 /* --- The message feed: colour-coded lines over the board, above the dock and tray. --- */
@@ -2401,13 +2401,45 @@ body.map-open .place-title { top: calc(var(--map-h, 300px) + 60px); }
    clock and the banners in the top centre move down under it (--mtrack-h). */
 :root { --mtrack-h: 0px; }
 .monster-track {
-  position: fixed; z-index: 9; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 4px);
-  width: min(300px, calc(100% - 196px)); min-width: 176px; padding: 4px 8px 3px; border-radius: 10px;
-  background: rgba(14, 8, 10, 0.82); border: 1px solid rgba(255, 90, 74, 0.45); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-  color: #f3e3cf; font: 11px/1.25 system-ui, sans-serif; display: grid; gap: 3px;
+  position: fixed; z-index: 9; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 3px);
+  width: min(460px, calc(100% - 68px)); padding: 3px 7px 3px; border-radius: 9px;
+  background: rgba(14, 8, 10, 0.84); border: 1px solid rgba(255, 90, 74, 0.45); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  color: #f3e3cf; font: 11px/1.2 system-ui, sans-serif;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 7px; row-gap: 2px; align-items: center;
 }
+/* Phones: off the map button on the right. */
+@media (max-width: 560px) { .monster-track { left: 6px; transform: none; width: auto; right: 60px; } }
+body.map-open .monster-track { top: calc(var(--map-h, 300px) + 6px); }
+/* While it is up it holds the clock and the monster's actions: those banners step aside. */
+body.mtrack #gameClock, body.mtrack #intentBanner { display: none !important; }
 .monster-track[hidden], body:not(.playing) .monster-track { display: none; }
-.mt-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mt-clock {
+  grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  padding-right: 7px; border-right: 1px solid rgba(255, 255, 255, 0.12); color: #f0c060; font-variant-numeric: tabular-nums;
+  white-space: nowrap; line-height: 1.1;
+}
+.mt-clock .mt-time { font-weight: 700; font-size: 11px; }
+.mt-clock .night-left { font-size: 8.5px; color: #c8b0ff; }
+.mt-clock .night-left.late { color: #ff8a6a; font-weight: 700; }
+.mt-clock .glob { font-size: 8px; color: #9fe6ff; max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
+.mt-top, .mt-track { grid-column: 2; }
+.mt-top { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 15px; }
+.mt-goal, .mt-acts { grid-column: 1 / -1; }
+.mt-goal-btn {
+  flex: none; min-height: 0; height: 15px; padding: 0 5px; margin-left: 2px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.16);
+  background: none; color: var(--muted); font: 600 8.5px/1 system-ui, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
+}
+.mt-goal-btn.on { color: #f3e3cf; border-color: rgba(243, 227, 207, 0.4); }
+.mt-goal { margin: 0; font-size: 9.5px; line-height: 1.25; color: #d8dde2; padding-top: 2px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.mt-acts {
+  padding-top: 2px; border-top: 1px solid rgba(255, 255, 255, 0.08); color: #f3d6d0; font-size: 10.5px; line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+.mt-acts b { color: inherit; }
+.mt-acts .danger { color: #ff6a50; font-weight: 700; }
+.mt-acts .muted { color: #b08a84; }
+.mt-acts.open { white-space: normal; max-height: 30vh; overflow: auto; }
+.mt-acts.open .act { display: block; }
 .mt-name { font-weight: 700; color: #ffc8c0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 48%; flex: none; }
 .mt-gap { flex: 1; }
 .mt-name small { color: var(--muted); font-weight: 400; }
@@ -2420,7 +2452,7 @@ body.map-open .place-title { top: calc(var(--map-h, 300px) + 60px); }
 .mt-hp b, .mt-tough b { color: #f3e3cf; font-variant-numeric: tabular-nums; }
 .mt-tough { flex: none; color: #9ec3ff; white-space: nowrap; }
 .mt-tough s { color: var(--muted); margin-left: 3px; font-size: 9.5px; }
-.mt-track { display: flex; align-items: center; gap: 5px; min-height: 16px; }
+.mt-track { display: flex; align-items: center; gap: 5px; min-height: 15px; }
 .mt-els { display: flex; gap: 1px; flex: none; font-size: 10px; line-height: 1; }
 .mt-el { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); }
 .mt-el.unknown { color: var(--muted); font-weight: 700; }
@@ -2442,11 +2474,6 @@ body.map-open .place-title { top: calc(var(--map-h, 300px) + 60px); }
 .mt-mark.done { background: #c58aff; color: #1a1220; }
 .mt-mark.inf { border-color: #9a6aff; color: #c8b0ff; font-size: 11px; margin-left: 2px; }
 .mt-mark.on { box-shadow: 0 0 0 2px rgba(243, 227, 207, 0.7); }
-.mt-goal summary { cursor: pointer; color: var(--muted); font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase; list-style: none; }
-.mt-goal summary::-webkit-details-marker { display: none; }
-.mt-goal summary::before { content: '▸ '; }
-.mt-goal[open] summary::before { content: '▾ '; }
-.mt-goal p { margin: 1px 0 1px; font-size: 9.5px; line-height: 1.3; color: #d8dde2; }
 .mt-pop {
   position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); z-index: 2;
   width: min(240px, calc(100vw - 24px)); padding: 7px 9px; border-radius: 9px; background: rgba(20, 14, 26, 0.97);

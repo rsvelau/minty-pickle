@@ -299,7 +299,9 @@ monster's health (a bar and the number), its toughness right now (the printed va
 lowered), and its weakness track as a thin line of dots: one dot per weakness hit, a circle where an effect triggers
 (filled once it has), the purple ∞ circle for an any-time effect; the weakness elements are tiny symbols at the left.
 Tap a circle for a small window with its effect. The objective is folded away underneath in very small type. The
-Shambler's circles are its path of different elements; the Lesser Rakshasa's weaknesses show "?" until the Library.
+Shambler's circles are its path of different elements; the Lesser Rakshasa's weaknesses show "?" until the Library. The
+clock sits at the strip's left, and the monster's actions run along its bottom (who is in danger first; tap for the
+card text), so the separate clock and actions banner step aside while it is up: one compact source for the night's fight.
 
 **Messages** (`src/play/feed.js`): every line the game logs is kept, but only what stands out pops up
 over the board, above the dock: a marker touched (key, dice, Research, Investigation, Obols, evidence), an

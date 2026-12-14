@@ -425,13 +425,20 @@ export function renderClock() {
   syncMap();
   el.hidden = ui.tool !== 'play' || play.state.phase === 'nostart';
   if (el.hidden) return;
+  el.classList.toggle('midnight', play.midnight());
+  el.innerHTML = clockHTML();
+}
+// The clock's text (also in the midnight tracker, monsterTracker.js: `short` drops the words that fit no phone).
+export function clockHTML({ short = false } = {}) {
   const r = play.state.round + (play.session.state?.clockShift ?? 0); // cards can move the clock
   const t = formatClock(play.clockMinutes());
-  el.classList.toggle('midnight', play.midnight());
   const turns = play.state.cfg.turnsToMidnight;
   // The clock stops at midnight; after it, the fight happens outside time.
   const glob = play.session.state?.global ? EVENT_BY_ID[play.session.state.global.id] : null;
-  el.innerHTML = (r <= turns
+  const left = turnsLeftInNight(play.session.state ?? {});
+  if (short) return `<span class="mt-time">${t}</span>${left !== null ? `<span class="night-left${left <= 5 ? ' late' : ''}" title="Turns until dawn">${left} to dawn</span>` : ''}` +
+    (glob ? `<span class="glob" title="${glob.text.replace(/"/g, '&quot;')}">${glob.name}</span>` : '');
+  return (r <= turns
     ? `${t}<span class="sep">·</span><span class="turn-word">Turn </span>${r}/${turns}`
     : `${t}<span class="sep">·</span>Midnight${turnsLeftInNight(play.session.state ?? {}) !== null ? `<span class="sep">·</span><span class="night-left${turnsLeftInNight(play.session.state) <= 5 ? ' late' : ''}">${turnsLeftInNight(play.session.state)} turns to dawn</span>` : ''}`)
     + (glob ? `<span class="sep">·</span><span class="glob" title="${glob.text.replace(/"/g, '&quot;')}">${glob.name}</span>` : '');

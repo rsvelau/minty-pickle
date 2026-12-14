@@ -1,8 +1,11 @@
 // The monster tracker (designer, 2026-12-13): a compact strip at the very top of the screen from midnight on, for the
-// hunted monster (game/minions.js huntedMonster):
+// hunted monster (game/minions.js huntedMonster). From midnight it is the one place for the night's fight (designer,
+// 2026-12-14): the clock sits beside the monster, and the monster's actions (the intent banner's line) run under
+// both; the separate clock and actions banner hide while it is up.
 //   - its name, health (a bar and "7/12") and toughness right now (equipmentPlay.js toughnessOf: what gets through
 //     this turn; the printed value beside it when something has lowered it);
-//   - the objective to defeat it, in very small type, folded away until tapped (the fold is remembered);
+//   - the objective to defeat it, in very small type, folded away until Goal is tapped (the fold is remembered);
+//   - what it rolled this round (panels.js intentLine), tap for the card text (panels.js toggleIntent);
 //   - its weakness track as a thin progress line of dots: one dot per weakness hit, a circle where an effect
 //     triggers (filled once it has); the purple ∞ circle for an effect that can happen any number of times. The
 //     weakness elements are tiny symbols at the line's left. Tapping a circle pops up a small window with its effect.
@@ -10,8 +13,8 @@
 // the elements already used shown in them. The Lesser Rakshasa's weaknesses stay "?" until the Library reveals them
 // (rakshasa.js weaknessesOf; everything here is from the public state: nothing is private, but secrets stay secret).
 import { $ } from '../app/dom.js';
-import { play } from './playView.js';
-import { monsterText } from './panels.js';
+import { play, clockHTML } from './playView.js';
+import { monsterText, intentLine, toggleIntent, intentOpen } from './panels.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from '../game/cards/monsters.js';
 import { MONSTER_TEXT } from '../game/cards/monsterText.js';
 import { toughnessOf } from '../game/equipmentPlay.js';
@@ -81,8 +84,8 @@ function html(state, mo) {
     }
     const line = `<span class="mt-line" style="--mt-fill:${max ? Math.min(1, hits / max) : 0}">${steps.join('')}</span>`;
     const infs = inf.map((m) => `<button type="button" class="mt-mark inf${popFor === m.k ? ' on' : ''}" data-mark="${m.k}" aria-label="Any time: ${esc(m.text)}">∞</button>`).join('');
-    track = `<div class="mt-track"><span class="mt-els">${weak}</span>${max ? line : ''}${infs}</div>`;
-  } else if (weak) track = `<div class="mt-track"><span class="mt-els">${weak}</span></div>`;
+    track = `<span class="mt-els">${weak}</span>${max ? line : '<span class="mt-gap"></span>'}${infs}`;
+  } else track = `<span class="mt-els">${weak}</span><span class="mt-gap"></span>`;
   let pop = '';
   if (popFor !== null && marks[popFor]) {
     const m = marks[popFor];
@@ -92,14 +95,27 @@ function html(state, mo) {
   }
   let goalOpen = false;
   try { goalOpen = localStorage.getItem(KEY) === 'open'; } catch { /* ignore */ }
-  return `<div class="mt-top"><span class="mt-name">${esc(c.name)}${count}</span>${hp}${tough}</div>` + track +
-    `<details class="mt-goal"${goalOpen ? ' open' : ''}><summary>Objective</summary><p>${monsterText(tx.goal ?? c.objective ?? '')}</p></details>` + pop;
+  const goalBtn = `<button type="button" class="mt-goal-btn${goalOpen ? ' on' : ''}" data-goal aria-expanded="${goalOpen}">Goal ${goalOpen ? '▴' : '▾'}</button>`;
+  const acts = intentLine();
+  // Left: the clock (time over turns to dawn). Right: the monster (name, health, toughness; then the weakness line and
+  // the objective's fold). Under both: what it rolled, one tappable line.
+  return `<div class="mt-clock">${clockHTML({ short: true })}</div>` +
+    `<div class="mt-top"><span class="mt-name">${esc(c.name)}${count}</span>${hp}${tough}</div>` +
+    `<div class="mt-track">${track}${goalBtn}</div>` +
+    (goalOpen ? `<p class="mt-goal">${monsterText(tx.goal ?? c.objective ?? '')}</p>` : '') +
+    (acts ? `<div class="mt-acts${intentOpen ? ' open' : ''}" data-acts role="button" tabindex="0" title="${intentOpen ? 'Tap for less' : 'Tap for the card text'}">${acts}</div>` : '') + pop;
 }
 
 function wire() {
   wired = true;
   const host = $('#monsterTrack');
   host.addEventListener('click', (e) => {
+    if (e.target.closest('[data-goal]')) {
+      let open = false;
+      try { open = localStorage.getItem(KEY) === 'open'; localStorage.setItem(KEY, open ? 'closed' : 'open'); } catch { /* ignore */ }
+      lastKey = ''; renderMonsterTracker(); return;
+    }
+    if (e.target.closest('[data-acts]')) { toggleIntent(); return; }
     const b = e.target.closest('[data-mark]');
     if (!b) return;
     e.stopPropagation();
@@ -108,11 +124,6 @@ function wire() {
     lastKey = '';
     renderMonsterTracker();
   });
-  host.addEventListener('toggle', (e) => {
-    if (!e.target.matches?.('.mt-goal')) return;
-    try { localStorage.setItem(KEY, e.target.open ? 'open' : 'closed'); } catch { /* ignore */ }
-    measure();
-  }, true);
   // A tap anywhere else closes the effect window.
   document.addEventListener('pointerdown', (e) => {
     if (popFor === null || e.target.closest?.('#monsterTrack .mt-mark, #monsterTrack .mt-pop')) return;
