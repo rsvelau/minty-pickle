@@ -473,6 +473,28 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'M', observations: ['WN', 'FW', 'KH'], lair: 'UR' },
   },
+  // The Dullahan (designer, 2026-12-14): ★★, the Irish headless rider, the Mare's opposite (it punishes a team that
+  // bunches up). A standalone monster, a plain Kill. One signature mechanic, Bloody Lash, and one small rule, Gates
+  // Flung Open (rules and the designer's answers: game/dullahan.js).
+  {
+    // Tuned 2026-12-14 (expert bots, 4 players, 40 games a cell): as pitched (16 health, toughness 4) D won 85%.
+    // Toughness 5 and 20 health: D 40%, C 88% (toughness 6: D 25-33%, C 78-83%).
+    id: 'dullahan', name: 'Dullahan', hp: 20, toughness: 5, badge: 2, stars: 2,
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    flingsGates: true,   // through any door, and every locked, blocked or one-way door it crosses is breached (dullahan.js)
+    traits: ['Corporeal', 'Fae'],
+    note: 'Bloody Lash: its Lash hits everyone beside its target for half. Gates fly open before it: every locked, blocked or one-way door it passes is smashed wide open for good.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['silver'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }, { hits: 6, text: 'Lash hits only its target' }],
+    abilities: [
+      A('physical', 'Gallop', '1-3', 'Pursue (8) and Lash (die)'),
+      A('physical', 'Ride Down', '4-5', 'Trample (die, 6)'),
+      A('none', 'Wheel Away', '6', 'Retreat (6)'),
+    ],
+    evidence: { attack: 'P', observations: ['OT', 'PB', 'GF'], lair: 'BR' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

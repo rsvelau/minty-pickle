@@ -38,6 +38,7 @@ import { siteByNumber } from '../core/sites.js';
 import { litAt } from './light.js';
 import { shadeLight, refreshShades } from './shade.js';
 import { riding, rideTarget, mount, rideIntent, rideTurn, ridHard, syncRides, rideOf } from './mare.js';
+import { lashed, lashHalf, flingGate } from './dullahan.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
 // Corporeal: stopped by locked, nailed, chained, boarded and one-way doors, but
@@ -130,7 +131,8 @@ function canWalk(board, monster, a, b, state = null) {
   if (bodyOf(monster.kind) === 'incorporeal') return true;
   const p = board.grid.coords(a), q = board.grid.coords(b);
   // Keyholes (the Mare; designer, 2026-12-14): through any door, locked, chained, nailed or blocked; not walls.
-  if (MONSTER_BY_ID[monster.kind]?.keyholes && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) === 1) {
+  // Gates Flung Open (the Dullahan, 2026-12-14): the same doors, but each one it crosses is breached (dullahan.js).
+  if ((MONSTER_BY_ID[monster.kind]?.keyholes || MONSTER_BY_ID[monster.kind]?.flingsGates) && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) === 1) {
     const real = board.grid.edgeOverride;
     return board.grid.canStep(p.x, p.y, q.x - p.x, q.y - p.y, undefined, (k, t) => (anyDoor(t) ? 'door' : real ? real(k, t) : t));
   }
@@ -205,6 +207,7 @@ export function pullMonster(state, board, monster, to, n, ctx, events) {
       if (dist.get(j) === here - 1 && !taken(j) && canWalk(board, monster, monster.pos, j, state)) { next = j; break; }
     }
     if (next < 0) break;
+    flingGate(state, board, monster, monster.pos, next, ctx, events);   // the Dullahan: a locked door gives way
     events.push({ type: 'monsterStep', id: monster.id, from: monster.pos, to: next });
     monster.prev = monster.pos; monster.pos = next;
     for (const pl of carried) { events.push({ type: 'step', seat: pl.seat, from: pl.pos, to: next, pulled: true }); pl.pos = next; }
@@ -362,6 +365,8 @@ export function parseAbility(text) {
     // Ride (8): the Mare (mare.js): to the nearest lone investigator within 8, and on. The Attack after it is what it
     // does when no one is alone in reach.
     [/Ride \((\d+)\)/, (m) => ({ op: 'ride', n: Number(m[1]) })],
+    // Lash (die): the Dullahan's Bloody Lash (dullahan.js): an Attack on its target, and half of it on everyone beside them.
+    [/Lash \(([^)]*)\)/, (m) => ({ op: 'attack', dmg: damageSpec(m[1]), lash: true })],
     // Summon (Werewolf, 3): the Prime Werewolf's Rallying Call (primeWerewolf.js); what follows is only done when it can't.
     [/Summon \(([^,)]*),\s*(\d+)\)/, (m) => ({ op: 'summon', name: m[1].trim(), cap: Number(m[2]) })],
   ];
@@ -689,6 +694,7 @@ export function previewRoute(state, board, monster) {
       else if (o.op === 'attack') {
         const t = aim ?? closeTarget(state, board, pos, monster);
         add(t, { melee: !!t && cellRange(board.grid, pos, t.pos) <= RANGE.close });
+        if (o.lash) for (const pl of lashed(board, monster, t, alive(state))) add(pl, { area: true });
       } else if (o.op === 'drag' || o.op === 'seize') add(closeTarget(state, board, pos, monster), { melee: true });
       else if (o.op === 'trample') for (const pl of trampled(state, board, monster, from, plan.steps)) add(pl, { melee: true });
       else if (o.op === 'trap' || o.op === 'consume') for (const pl of inClose(state, board, pos)) add(pl, { melee: true });
@@ -737,6 +743,7 @@ function predictVictims(state, board, monster, intents) {
         if (o.ifNoRide && rode) continue;
         const t = closeTarget(state, board, pos, monster);
         if (t) seats.add(t.seat);
+        if (o.lash) for (const pl of lashed(board, monster, t, alive(state))) seats.add(pl.seat);
       } else if (o.op === 'trample') {
         for (const pl of trampled(state, board, monster, from, plan.steps)) seats.add(pl.seat);
       } else if (o.op === 'drag' || o.op === 'seize') {
@@ -764,9 +771,11 @@ function predictVictims(state, board, monster, intents) {
 }
 
 // Trample: who a charge along `steps` (cells) runs over: anyone standing on a
-// space it passes through or ends on.
+// space it passes through or ends on, and anyone on its own space as it sets off
+// (2026-12-14: before, a target sharing its space gave the charge nowhere to go, and no one was hit).
 function trampled(state, board, monster, from, steps) {
   const cells = new Set(steps.filter((st) => typeof st !== 'object'));
+  cells.add(from);
   return targetable(state).filter((pl) => cells.has(pl.pos));
 }
 
@@ -1271,6 +1280,7 @@ export function executeIntent(state, board, monster, ctx, events) {
       }
       if (walkLeft-- <= cut) continue;
       if (bodyOf(monster.kind) !== 'incorporeal' && monsterDoorBanned(state, board, monster.pos, st)) { ctx.log(state, `The ${card.name} finds the door boarded up.`); break; }
+      flingGate(state, board, monster, monster.pos, st, ctx, events);   // the Dullahan: gates fly open (dullahan.js)
       events.push({ type: 'monsterStep', id: monster.id, from: monster.pos, to: st });
       monster.prev = monster.pos;
       monster.pos = st;
@@ -1509,7 +1519,19 @@ export function executeIntent(state, board, monster, ctx, events) {
         hit = [t];
         attacked = true;
         events.push({ type: 'monsterAttack', id: monster.id, seat: t.seat, cell: t.pos, attack: type, ranged: aim === t && cellRange(board.grid, monster.pos, t.pos) > RANGE.close });
-        struck(state, monster, intent.name, t, ctx, () => applyDamage(state, board, t, type, roll(o.dmg), opts, events));
+        const n = roll(o.dmg);
+        // The Dullahan's Bloody Lash: everyone beside the target first takes half (dullahan.js; who stood there as it struck).
+        const beside = o.lash ? lashed(board, monster, t, targetable(state)) : [];
+        struck(state, monster, intent.name, t, ctx, () => applyDamage(state, board, t, type, n, opts, events));
+        if (beside.length) {
+          ctx.log(state, `${source}: the lash cracks across ${beside.map((p) => p.name).join(', ')} too (${lashHalf(n)}).`);
+          for (const pl of beside) {
+            if (pl.dead) continue;
+            events.push({ type: 'monsterAttack', id: monster.id, seat: pl.seat, cell: pl.pos, attack: type, area: true });
+            struck(state, monster, intent.name, pl, ctx, () => applyDamage(state, board, pl, type, lashHalf(n), { ...opts, area: true }, events));
+          }
+          hit = [t, ...beside];
+        }
       } else if (o.op === 'area' || o.op === 'global') {
         const targets = o.op === 'global' ? targetable(state) : areaTargets(state, board, monster.pos, o, targetable(state));
         if (!targets.length && bash(state, board, monster, card, monster.intents.slice(at + 1), roll, ctx, events)) { bashed = true; continue; }

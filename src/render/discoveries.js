@@ -318,6 +318,21 @@ export const PAINT = {
       g.stroke();
     }
   },
+  // Gates Flung Open (the Dullahan): a door torn half off its hinges, the lock burst, splinters across the floor.
+  gates(g, r) {
+    g.strokeStyle = 'rgba(70,48,30,0.85)'; g.lineWidth = 3;
+    for (let k = 0; k < 16; k++) {
+      const x = 40 + r() * 176, y = 150 + r() * 80, a = r() * 6.28, l = 8 + r() * 18;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+    }
+    g.save(); g.translate(128, 120); g.rotate(-0.5);
+    g.fillStyle = 'rgba(96,64,38,0.92)'; g.fillRect(-34, -70, 68, 130);                          // the door, askew
+    g.strokeStyle = 'rgba(40,26,16,0.9)'; g.lineWidth = 2;
+    for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(k * 13, -68); g.lineTo(k * 13, 58); g.stroke(); }
+    g.fillStyle = 'rgba(150,150,140,0.9)'; g.fillRect(18, -6, 12, 16);                           // the burst lock
+    g.fillStyle = 'rgba(20,12,8,0.95)'; g.fillRect(21, 0, 5, 6);
+    g.restore();
+  },
   // The Impossible Labyrinth (Shambler's Lair): a door into geometry that folds in on itself.
   labyrinth(g) {
     g.strokeStyle = 'rgba(170,120,255,0.85)'; g.lineWidth = 4;

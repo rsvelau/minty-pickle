@@ -41,6 +41,7 @@ import { playerHas } from './cards/quirks.js';
 import { wouldHit, inTrap, previewRoute, lineOfSight, parseAbility } from './monsterTurn.js';
 import { buildingShell } from './barghestPack.js';
 import { wakes } from './mare.js';
+import { LASH_SPLASH } from './dullahan.js';
 import { checkRequirement, riteOf } from './cards/requirements.js';
 
 // --- the bot ------------------------------------------------------------------------
@@ -110,6 +111,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   // Set by goals(): the goal is the monster itself (stop beside it to fight), not a
   // place it happens to stand on (a Lair to deliver to).
   let fighting = false;
+  let spacing = false;   // fighting the Dullahan from a space apart (goals: spacedBeside)
   // Can this investigator hurt the monster at all (a damaging skill it isn't immune to)?
   // What a piece of Equipment is worth against this monster (expert): the
   // damage it can expect to get through the toughness, more for a weakness hit
@@ -358,6 +360,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   }
   function goals(pl) {
     fighting = false;
+    spacing = false;
     const sg = shamblerGoals(pl);
     if (sg) return sg;
     // At Death's Door with the monster's blow coming: get out of its way first.
@@ -485,9 +488,32 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const pools = lightPools();
       if (pools.length) return pools;
     }
+    // The Dullahan (dullahan.js, 2026-12-14): its Lash hits everyone beside the target too. Close in on a space beside
+    // it with no teammate within 1 (flanking from opposite sides: 2 apart); none free, go for it all the same.
+    // (Fighting all the same: dice kept for blows and Defense. A space more than 2 farther than the monster isn't worth it.)
+    if (expert && monster && monster.hp !== null && (id === 'dullahan' || (monster.revealed && monster.kind === 'dullahan'))) {
+      const direct = Math.max(0, distTo(monster.pos)[pl.pos] - 1);
+      const spaced = spacedBeside(pl, monster).filter((c) => distTo(c)[pl.pos] <= direct + 2);
+      if (spaced.length) { fighting = true; spacing = true; return spaced; }
+    }
     // A monster to fight.
     if (monster && monster.hp !== null) { fighting = true; return [monster.pos]; }
     return [board.startCell()];
+  }
+  // Spaces beside `m` with no other investigator within LASH_SPLASH of them (the Dullahan's Lash), free to stand on.
+  function spacedBeside(pl, m) {
+    const mates = state.players.filter((p) => p !== pl && !p.dead && !p.escaped);
+    const { x, y } = g.coords(m.pos);
+    const out = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if ((!dx && !dy) || !g.inBounds(x + dx, y + dy)) continue;
+      const c = g.index(x + dx, y + dy);
+      if (!g.cells[c].walkable || (c !== pl.pos && distTo(c)[pl.pos] < 0)) continue;
+      if (mates.some((p) => cellRange(g, p.pos, c) <= LASH_SPLASH)) continue;
+      if (state.monsters.some((o) => o.pos === c)) continue;
+      out.push(c);
+    }
+    return out;
   }
   // Pools of light: lit walkable spaces with every walkable neighbour (diagonals too) lit. Kept until the light changes.
   function lightPools() {
@@ -883,9 +909,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const monster = state.monsters[0];
         const night = monster || knownMonster(state);   // a monster about (the Poltergeist has no body)
         const gl = reachable(pl);
-        const hunting = monster && fighting && gl.length === 1 && gl[0] === monster.pos;
+        const hunting = monster && fighting && ((gl.length === 1 && gl[0] === monster.pos) || spacing);
         const near = nearest(pl.pos, gl);
-        const need = !near ? 0 : hunting ? Math.max(0, near.d - 1) : near.d;
+        const need = !near ? 0 : hunting && !spacing ? Math.max(0, near.d - 1) : near.d;
         // Trace: why a bot that isn't going anywhere waits (once a turn).
         if (trace && need === 0 && state.fullLog && memo.waits.get(pl.seat) !== state.turn) {
           memo.waits.set(pl.seat, state.turn);

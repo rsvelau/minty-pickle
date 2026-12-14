@@ -1012,6 +1012,7 @@ export function applyTrackEffect(monster, mcard, text, state) {
   }
   if (/drop player/.test(text)) release(state, monster);                // Ushi-Oni lets go
   if (/Interrupt this turn/.test(text)) monster.mods.interrupted = true;
+  if (/Lash hits only its target/.test(text)) monster.lashBroken = true;   // the Dullahan (dullahan.js)
   if (/Grounded/.test(text)) monster.perched = false;                   // Banshee: down off the roof until her next Perch
   if (/Reset Curseblood Ritual/.test(text)) monster.rituals = 0;      // the count starts over
   const trig = /Trigger ([A-Z][\w ]+?)(?:,|$)/.exec(text);

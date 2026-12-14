@@ -568,6 +568,50 @@ export function createMonsterModels(terrainify) {
     return rig(body, (t) => { body.rotation.x = 0.06 * Math.sin(t * 0.9); body.position.y = m(0.02 * Math.sin(t * 1.8)); });
   };
 
+  // The Dullahan (2026-12-14): a headless rider on a black horse (~2.5 m to the shoulders). A long dark coat, its
+  // own pale head held up in its left hand (grinning, glowing eyes), a whip of white vertebrae in its right. The horse
+  // is gaunt and black, eyes like coals; it paws and tosses its head, and the whip sways.
+  B.dullahan = () => {
+    const p = parts();
+    const horse = '#141214', coat = '#1e1a1c', bone = '#e4dcc6', skin = '#c8c4b4';
+    // The horse: a barrel body, a long neck and head, four legs, a tail.
+    p.ball(0.42, [0, 1.2, 0], horse, [0.75, 0.72, 1.55]);                      // barrel
+    p.limb([0, 1.35, 0.55], [0, 1.85, 0.9], 0.15, 0.1, horse);                  // neck
+    p.ball(0.14, [0, 1.9, 1.05], horse, [0.7, 0.75, 1.7], [0.6, 0, 0]);         // head
+    for (const [x, z] of [[-0.18, 0.5], [0.18, 0.5], [-0.18, -0.5], [0.18, -0.5]]) {
+      p.limb([x, 1.0, z], [x, 0.5, z + 0.04], 0.07, 0.05, horse);
+      p.limb([x, 0.5, z + 0.04], [x, 0.04, z], 0.05, 0.045, horse);
+    }
+    p.limb([0, 1.3, -0.62], [0, 0.6, -0.85], 0.06, 0.02, horse);                // tail
+    // The rider: a headless torso in a long coat, sat astride; a stump of collar.
+    p.cone(0.3, 0.9, [0, 1.9, -0.05], coat, [0, 0, 0], 8);                      // coat and torso
+    p.cyl(0.1, 0.12, 0.08, [0, 2.36, -0.05], '#5a1010');                        // the bloody neck
+    for (const s0 of [-1, 1]) p.limb([s0 * 0.2, 1.55, -0.05], [s0 * 0.34, 1.05, 0.1], 0.07, 0.05, coat);   // legs astride
+    p.limb([-0.24, 2.15, -0.05], [-0.42, 1.95, 0.28], 0.05, 0.04, coat);        // left arm out
+    p.limb([-0.42, 1.95, 0.28], [-0.4, 2.2, 0.42], 0.04, 0.035, coat);          // ...holding up
+    p.ball(0.13, [-0.4, 2.36, 0.44], skin, [0.9, 1.1, 0.95]);                   // its own head
+    p.limb([0.24, 2.15, -0.05], [0.46, 2.0, 0.2], 0.05, 0.04, coat);            // right arm, the whip hand
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    // The whip: a chain of small bones from the hand, swaying.
+    const whip = new THREE.Group();
+    whip.position.set(m(0.46), m(2.0), m(0.2));
+    const w = parts();
+    for (let k = 0; k < 10; k++) w.ball(0.035 - k * 0.002, [0.04 * k, -0.11 * k, 0.05 * k], bone, [1, 0.7, 1]);
+    whip.add(w.mesh());
+    body.add(whip);
+    const held = new THREE.Group();                                             // the held head's eyes
+    held.position.set(m(-0.4), m(2.38), m(0.44));
+    eyes(held, [0.045, 0, 0.11], '#a0ff60', 0.02, 0.25);
+    body.add(held);
+    eyes(body, [0.07, 1.98, 1.28], '#ff4a10', 0.022, 0.22);                     // the horse's coals
+    return rig(body, (t) => {
+      whip.rotation.z = 0.35 * Math.sin(t * 2.1);
+      whip.rotation.x = 0.2 * Math.sin(t * 1.3);
+      body.position.y = m(0.03 * Math.abs(Math.sin(t * 1.6)));
+    });
+  };
+
   // A hunched, bald revenant ~1.9 m in a rotting burial shroud, long nails, red eyes.
   B.strigoi = () => {
     const p = parts();

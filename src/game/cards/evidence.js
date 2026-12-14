@@ -41,6 +41,7 @@ export const OBSERVATIONS = {
   LH: { label: 'Looping Hallways', visual: 'loop' },           // the same corridor, again and again (Lesser Rakshasa)
   WN: { label: 'Waking Nightmare', visual: 'nightmare' },
   KH: { label: 'Knotted Hair', visual: 'knots' },              // mare-locks: hair tangled in the night (the Mare)
+  GF: { label: 'Gates Flung Open', visual: 'gates' },          // locks burst, doors hanging off their hinges (the Dullahan)
 };
 
 export const LAIRS = {
