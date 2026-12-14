@@ -40,6 +40,7 @@ import { shadeLight, refreshShades } from './shade.js';
 import { riding, rideTarget, mount, rideIntent, rideTurn, ridHard, syncRides, rideOf } from './mare.js';
 import { lashed, flingGate } from './dullahan.js';
 import { hungerOf, growHunger } from './preta.js';
+import { marks, ensureMark, markedOf, canFetch, cartPath, cartStuck } from './ankou.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
 // Corporeal: stopped by locked, nailed, chained, boarded and one-way doors, but
@@ -277,6 +278,8 @@ function damageSpec(spec) {
   const t = String(spec).trim().replace(/^\{[^}]*\}\s*,\s*/, '');
   const n = /^(\d+)\s*dice/.exec(t);
   if (n) return { dice: Number(n[1]) };
+  const plus = /^die\s*\+\s*(\d+)/.exec(t);   // "die + 1" (the Ankou's Fetch)
+  if (plus) return { dice: 1, fixed: Number(plus[1]) };
   if (/^die/.test(t)) return { dice: 1 };
   const f = /^(\d+)/.exec(t);
   return f ? { fixed: Number(f[1]) } : null;
@@ -317,7 +320,8 @@ export function parseAbility(text) {
       // "Only affects outdoor spaces" (Banshee's Keen).
       else push({ op: 'area', dmg: damageSpec(dmg), radius: r ? Number(r[1]) : 2, ...(/outdoor/i.test(text) ? { outdoor: true } : {}) });
     } else if (word === 'Global Attack') push({ op: 'global', dmg: damageSpec(arg) });
-    else if (word === 'LoS Attack') push({ op: 'los', dmg: damageSpec(arg) });
+    // "LoS Attack (die, nearest)": only the nearest it can see (the Ankou's The Head Turns).
+    else if (word === 'LoS Attack') push({ op: 'los', dmg: damageSpec(arg), ...(/nearest/i.test(arg) ? { nearest: true } : {}) });
     else if (word === 'Attack') {
       const d = damageSpec(arg);
       const target = /^\{(\d+)\}/.exec(String(arg).trim());
@@ -368,6 +372,8 @@ export function parseAbility(text) {
     [/Ride \((\d+)\)/, (m) => ({ op: 'ride', n: Number(m[1]) })],
     // Lash (die): the Dullahan's Bloody Lash (dullahan.js): an Attack on its target, and the same on everyone beside them.
     [/Lash \(([^)]*)\)/, (m) => ({ op: 'attack', dmg: damageSpec(m[1]), lash: true })],
+    // Fetch (die + 1): the Ankou's companion walks from the cart to the one he has come for (ankou.js).
+    [/Fetch \(([^)]*)\)/, (m) => ({ op: 'fetch', dmg: damageSpec(m[1]) })],
     // Summon (Werewolf, 3): the Prime Werewolf's Rallying Call (primeWerewolf.js); what follows is only done when it can't.
     [/Summon \(([^,)]*),\s*(\d+)\)/, (m) => ({ op: 'summon', name: m[1].trim(), cap: Number(m[2]) })],
   ];
@@ -391,7 +397,7 @@ export function parseAbility(text) {
 
 const rollDie = (ctx) => 1 + ctx.randInt(ctx.state, 6);
 const rollDamage = (ctx, dmg) => (dmg?.fixed ?? 0) + Array.from({ length: dmg?.dice ?? 0 }, () => rollDie(ctx)).reduce((a, b) => a + b, 0);
-const describeDamage = (dmg) => (!dmg ? '?' : dmg.fixed !== undefined ? `${dmg.fixed}` : dmg.dice === 1 ? '1 die' : `${dmg.dice} dice`);
+const describeDamage = (dmg) => (!dmg ? '?' : dmg.fixed !== undefined && dmg.dice ? `${dmg.dice === 1 ? '1 die' : `${dmg.dice} dice`} + ${dmg.fixed}` : dmg.fixed !== undefined ? `${dmg.fixed}` : dmg.dice === 1 ? '1 die' : `${dmg.dice} dice`);
 const label = (board, i) => { const { x, y } = board.grid.coords(i); return cellLabel(x, y); };
 
 // The living player nearest the monster by walking (ties: lowest seat).
@@ -456,6 +462,15 @@ function planMovement(state, board, monster, ops, ctx) {
       const path = monsterField(state, board, monster, pos).path(monster.lure.cell) ?? [];
       for (const cell of path.slice(1, 1 + o.n)) {
         if (!canWalk(board, monster, pos, cell, state)) break;   // a door or salt in the way
+        steps.push(cell); pos = cell;
+      }
+      continue;
+    }
+    if (o.op === 'pursue' && marks(monster.kind) && markedOf(state, monster)) {
+      // The Ankou: the cart drives to where a companion has the shortest walk to the one he has come for (ankou.js).
+      const path = cartPath(state, board, monster, pos, monsterField(state, board, monster, pos), o.n, saltedCells(state)) ?? [];
+      for (const cell of path.slice(1, 1 + o.n)) {
+        if (!canWalk(board, monster, pos, cell, state)) break;
         steps.push(cell); pos = cell;
       }
       continue;
@@ -685,7 +700,7 @@ export function previewRoute(state, board, monster) {
   for (const intent of monster.intents) {
     const type = KIND_TO_TYPE[intent.kind] ?? card.evidence?.attack ?? 'P';
     const from = pos;
-    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure }, intent.ops, null);
+    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked }, intent.ops, null);
     pos = plan.pos;
     const strikes = [];
     const add = (pl, more = {}) => { if (pl && !strikes.some((x) => x.seat === pl.seat)) strikes.push({ cell: pl.pos, seat: pl.seat, ...more }); };
@@ -699,7 +714,8 @@ export function previewRoute(state, board, monster) {
       } else if (o.op === 'drag' || o.op === 'seize') add(closeTarget(state, board, pos, monster), { melee: true });
       else if (o.op === 'trample') for (const pl of trampled(state, board, monster, from, plan.steps)) add(pl, { melee: true });
       else if (o.op === 'trap' || o.op === 'consume') for (const pl of inClose(state, board, pos)) add(pl, { melee: true });
-      else if (o.op === 'los') for (const pl of inSight(state, board, pos)) add(pl);
+      else if (o.op === 'los') for (const pl of losTargets(state, board, pos, o)) add(pl);
+      else if (o.op === 'fetch') { const t = markedOf(state, monster); if (t && canFetch(board, monster, pos, t, saltedCells(state))) add(t, { melee: true }); }
       else if (o.op === 'flush') for (const pl of flushVictims(state, board, { ...monster, pos })) add(pl, { area: true });
       else if (o.op === 'area') for (const pl of areaTargets(state, board, pos, o, alive(state))) add(pl, { area: true });
       else if (o.op === 'global' || (o.op === 'ritual' && (monster.rituals ?? 0) + 1 >= o.at)) for (const pl of alive(state)) add(pl, { area: true });
@@ -728,7 +744,7 @@ function predictVictims(state, board, monster, intents) {
     const type = KIND_TO_TYPE[intent.kind] ?? card?.evidence.attack;
     const before = new Set(seats);
     const from = pos;
-    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure }, intent.ops, null);
+    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked }, intent.ops, null);
     pos = plan.pos;
     const swarm = MONSTER_BY_ID[monster.kind]?.actsBy === 'swarm';
     for (const o of intent.ops) {
@@ -753,7 +769,10 @@ function predictVictims(state, board, monster, intents) {
       } else if (o.op === 'trap' || o.op === 'consume') {
         for (const pl of inClose(state, board, pos)) seats.add(pl.seat);
       } else if (o.op === 'los') {
-        for (const pl of inSight(state, board, pos)) seats.add(pl.seat);
+        for (const pl of losTargets(state, board, pos, o)) seats.add(pl.seat);
+      } else if (o.op === 'fetch') {
+        const t = markedOf(state, monster);
+        if (t && canFetch(board, monster, pos, t, saltedCells(state))) seats.add(t.seat);
       } else if (o.op === 'flush') {
         for (const pl of flushVictims(state, board, { ...monster, pos })) seats.add(pl.seat);
       } else if (o.op === 'target') {
@@ -848,6 +867,31 @@ function fallbackIntent(state, board, monster, card, intent, ctx) {
   return { ...intent, name: a.name, kind: a.kind, text: a.text, ...parseAbility(a.text) };
 }
 
+// A move at once, outside its turn: away from everyone, `n` spaces by its own walking rules (the Ankou's cart bolting
+// when a linchpin is pulled: ankou.js). Its declared actions then play from where it ends up (who's in danger, again).
+export function boltNow(state, board, monster, n, ctx, events) {
+  if (!n || monster.pos < 0) return;
+  const card = MONSTER_BY_ID[monster.kind];
+  // To the space within n of its drive farthest from every investigator (as the crow flies; ties: the shorter drive).
+  const field = monsterField(state, board, monster, monster.pos);
+  const living = alive(state);
+  const far = (i) => (living.length ? Math.min(...living.map((pl) => cellRange(board.grid, pl.pos, i))) : 0);
+  let best = monster.pos;
+  for (let i = 0; i < field.dist.length; i++) {
+    const d = field.dist[i];
+    if (d <= 0 || d > n) continue;
+    if (far(i) > far(best) || (far(i) === far(best) && d < (field.dist[best] || 0))) best = i;
+  }
+  const steps = best === monster.pos ? [] : field.path(best).slice(1);
+  for (const st of steps) {
+    events.push({ type: 'monsterStep', id: monster.id, from: monster.pos, to: st });
+    monster.prev = monster.pos;
+    monster.pos = st;
+  }
+  if (steps.length) ctx.log(state, `The ${card.name}'s cart bolts down the street to ${label(board, monster.pos)}.`);
+  if (monster.intents) monster.danger = predictVictims(state, board, monster, monster.intents);
+}
+
 // An ability carried out at once, outside the monster's turn (a weakness
 // track's "Trigger Regret"): its attacks only, from where the monster stands.
 export function strikeNow(state, board, monster, name, ctx, events) {
@@ -890,6 +934,7 @@ export function declareIntent(state, board, monster, ctx, events) {
     return;
   }
   growHunger(state, monster, ctx);   // the Preta: one hungrier each round (preta.js)
+  if (marks(monster.kind)) ensureMark(state, board, monster, ctx, events);   // the Ankou: who he has come for (ankou.js)
   const n = Math.max(0, (card.badge | 0) + fourPlayers(state, card).dice - (monster.diceLost ?? 0));
   monster.intents = Array.from({ length: n }, () => actionFor(card, rollDie(ctx), monster));
   // Enigmatic Hourglass (after midnight): the next declared action is cancelled.
@@ -1207,6 +1252,13 @@ export function executeIntent(state, board, monster, ctx, events) {
   if ((monster.immobileRounds ?? 0) > 0) { mods.immobile = true; mods.trapHeld = !!monster.trap; monster.immobileRounds--; }
   else delete monster.trap;        // (a trap it has already shaken off)
   if (mods.immobile) ctx.log(state, `The ${card.name} is held in place this turn.`);
+  // The Ankou: horses that shied, or a wheel off, hold the cart where it is (ankou.js).
+  if (cartStuck(monster) && !mods.immobile) {
+    mods.immobile = true;
+    ctx.log(state, monster.wheelOff ? `The ${card.name}'s cart sits on its broken axle.` : `The ${card.name}'s horses are still shying: the cart stays where it is.`);
+  }
+  delete monster.shy;
+  if (marks(monster.kind)) ensureMark(state, board, monster, ctx, events);
   // The Mare, riding: Ridden Hard, then the Nightmare (mare.js). A trap or Choke holding it holds the ride still.
   syncRides(state);
   if (riding(monster)) {
@@ -1426,8 +1478,19 @@ export function executeIntent(state, board, monster, ctx, events) {
         }
         continue;
       }
+      if (o.op === 'fetch') {
+        // The Ankou's companion: from the cart, through any door, to the one he has come for (ankou.js).
+        attacked = true;   // (no door to bash: the cart keeps to the streets)
+        const t = markedOf(state, monster);
+        if (!t || !canFetch(board, monster, monster.pos, t, saltedCells(state))) { ctx.log(state, `${source}: his companion can't reach ${t ? t.name : 'anyone'} from the cart.`); continue; }
+        hit = [t];
+        events.push({ type: 'monsterAttack', id: monster.id, seat: t.seat, cell: t.pos, attack: type });
+        ctx.log(state, `${source}: a companion steps down from the cart and walks to ${t.name}.`);
+        struck(state, monster, intent.name, t, ctx, () => applyDamage(state, board, t, type, roll(o.dmg), opts, events));
+        continue;
+      }
       if (o.op === 'los') {
-        const seen = inSight(state, board, monster.pos);
+        const seen = losTargets(state, board, monster.pos, o);
         if (!seen.length) continue;
         attacked = true;
         hit = seen;
@@ -1731,6 +1794,11 @@ export function lineOfSight(board, a, b) {
   return true;
 }
 const inSight = (state, board, from) => targetable(state).filter((pl) => pl.pos === from || lineOfSight(board, from, pl.pos));
+// An LoS Attack's targets: everyone it sees, or (`nearest`) the nearest of them (ties: the lowest seat).
+const losTargets = (state, board, from, o) => {
+  const seen = inSight(state, board, from);
+  return o?.nearest ? seen.sort((a, b) => cellRange(board.grid, from, a.pos) - cellRange(board.grid, from, b.pos) || a.seat - b.seat).slice(0, 1) : seen;
+};
 
 // Drag (Bear Maul): up to n spaces along their walk to the nearest building's floor.
 function drag(state, board, pl, n, ctx, events) {

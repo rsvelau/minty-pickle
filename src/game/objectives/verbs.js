@@ -33,6 +33,7 @@ import { achieveObjective, banishMonster, FINISH_AFTER } from '../equipmentPlay.
 import { watch, offer } from '../reactions.js';
 import { buildingOf } from '../../core/mapCheck.js';
 import { buildingCells } from '../../core/buildings.js';
+import { marks, ankouStatus } from '../ankou.js';
 
 // icon: the badge over whoever carries it (play.js) and on their Team row.
 export const ITEMS = {
@@ -360,6 +361,7 @@ export function progressLines(state) {
     if (step.do === 'destroy' && step.count) out.push(`Anchors destroyed: ${(state.objective?.anchors ?? []).length} of ${step.count + 1}`);
     if (step.do === 'hold' && state.objective?.ceremony) out.push(`Ceremony: ${state.objective.ceremony.held} of ${step.rounds} rounds`);
     if (step.do === 'cleanse') out.push(`Cleansed: ${state.players.filter((p) => p.status?.cleanse).map((p) => p.name).join(', ') || 'no one yet'}`);
+    if (step.do === 'unpin') { const m = (state.monsters ?? []).find((x) => marks(x.kind)); if (m) out.push(ankouStatus(state, m)); }
     if (step.do === 'escape') out.push(`Escaped: ${state.players.filter((p) => p.escaped).map((p) => p.name).join(', ') || 'no one yet'}`);
   }
   const carrying = state.players.filter((p) => p.carry?.length).map((p) => `${p.name}: ${p.carry.map(describeItem).join(', ')}`);

@@ -644,6 +644,67 @@ export function createMonsterModels(terrainify) {
     });
   };
 
+  // The Ankou (2026-12-14): Death's servant driving his cart. A lean white horse in the shafts; a rough two-wheeled
+  // cart; standing in it a tall gaunt figure (~2.1 m) in a black cloak and a wide-brimmed hat, long white hair, a
+  // scythe with its blade turned outward. The wheels creak round, the horse nods, and his head turns slowly all the
+  // way round (the legend: he sees everything).
+  B.ankou = () => {
+    const p = parts();
+    const horse = '#d8d2c4', wood = '#4a3a2a', iron = '#5a5a5e', cloak = '#141216', bone = '#d8d0b8';
+    // The horse, ahead of the cart (+z): thin, ribs showing, head low.
+    p.ball(0.3, [0, 1.0, 0.95], horse, [0.7, 0.75, 1.5]);
+    p.limb([0, 1.1, 1.3], [0, 1.35, 1.6], 0.11, 0.07, horse);
+    p.ball(0.11, [0, 1.3, 1.72], horse, [0.7, 0.75, 1.6], [0.9, 0, 0]);
+    for (const [x, z] of [[-0.14, 1.25], [0.14, 1.25], [-0.14, 0.65], [0.14, 0.65]]) p.limb([x, 0.85, z], [x, 0.02, z], 0.05, 0.035, horse);
+    for (let k = 0; k < 3; k++) p.limb([-0.2, 1.05, 0.8 + k * 0.12], [0.2, 1.05, 0.8 + k * 0.12], 0.01, 0.01, '#8a8478');   // ribs
+    // The shafts and the cart bed.
+    for (const s0 of [-1, 1]) p.limb([s0 * 0.3, 0.75, 0.3], [s0 * 0.22, 0.95, 1.2], 0.025, 0.02, wood);
+    p.box(0.9, 0.08, 0.9, [0, 0.7, -0.15], wood);
+    for (const s0 of [-1, 1]) p.box(0.06, 0.3, 0.9, [s0 * 0.42, 0.88, -0.15], wood);
+    p.box(0.9, 0.3, 0.06, [0, 0.88, -0.58], wood);
+    p.cyl(0.03, 0.03, 1.1, [0, 0.45, -0.15], iron, [0, 0, Math.PI / 2]);   // the axle; linchpins at its ends
+    for (const s0 of [-1, 1]) p.cyl(0.02, 0.02, 0.12, [s0 * 0.56, 0.45, -0.15], '#9a9a9e');
+    // Death's servant, standing in the cart.
+    p.cone(0.28, 1.15, [0, 1.35, -0.2], cloak, [0, 0, 0], 8);
+    p.ball(0.18, [0, 1.85, -0.2], cloak, [1.15, 0.7, 0.9]);                // shoulders
+    for (const s0 of [-1, 1]) p.limb([s0 * 0.2, 1.82, -0.2], [s0 * 0.3, 1.45, 0.05], 0.05, 0.04, cloak);
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    // The wheels, which turn.
+    const wheels = [-1, 1].map((s0) => {
+      const w = new THREE.Group();
+      w.position.set(m(s0 * 0.5), m(0.45), m(-0.15));
+      const q = parts();
+      q.cyl(0.42, 0.42, 0.05, [0, 0, 0], wood, [0, 0, Math.PI / 2], 14);
+      for (let k = 0; k < 6; k++) q.limb([0, 0, 0], [0, Math.cos(k * Math.PI / 3) * 0.4, Math.sin(k * Math.PI / 3) * 0.4], 0.015, 0.015, '#2a2018');
+      w.add(q.mesh());
+      body.add(w);
+      return w;
+    });
+    // The scythe, blade turned outward, in his right hand.
+    const sc = parts();
+    sc.limb([0.3, 0.75, 0.1], [0.3, 2.45, 0.05], 0.022, 0.018, wood);
+    sc.cone(0.05, 0.7, [0.62, 2.4, 0.05], '#b8bcc0', [0, 0, Math.PI / 2], 4);   // the blade, facing out
+    body.add(sc.mesh());
+    // His head: the hat, long white hair, a pale bony face; it turns.
+    const head = new THREE.Group();
+    head.position.set(0, m(2.0), m(-0.2));
+    const h = parts();
+    h.ball(0.12, [0, 0.02, 0], bone, [0.85, 1.1, 0.95]);
+    h.cyl(0.32, 0.32, 0.03, [0, 0.12, 0], cloak, [0, 0, 0], 14);              // the brim
+    h.cyl(0.13, 0.15, 0.16, [0, 0.21, 0], cloak);                              // the crown
+    for (let k = 0; k < 8; k++) { const a = Math.PI * 0.5 + (k / 7) * Math.PI; h.cone(0.035, 0.5, [Math.sin(a) * 0.12, -0.18, Math.cos(a) * 0.1], '#e8e6e0', [Math.PI, 0, 0], 4); }
+    head.add(h.mesh());
+    eyes(head, [0.04, 0.03, 0.1], '#bfe8ff', 0.016, 0.2);
+    body.add(head);
+    eyes(body, [0.05, 1.33, 1.86], '#e8f0ff', 0.016, 0.15);                  // the horse's pale eyes
+    return rig(body, (t) => {
+      for (const w of wheels) w.rotation.x = t * 0.6;
+      head.rotation.y = t * 0.35;
+      body.position.y = m(0.015 * Math.abs(Math.sin(t * 1.5)));
+    });
+  };
+
   // A hunched, bald revenant ~1.9 m in a rotting burial shroud, long nails, red eyes.
   B.strigoi = () => {
     const p = parts();

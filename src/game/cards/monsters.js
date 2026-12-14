@@ -518,6 +518,27 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'S', observations: ['UI', 'WR', 'SO'], lair: 'OR' },
   },
+  // The Ankou (designer, 2026-12-14): ★★, Death's servant of Breton folklore, the first objective monster at ★★. Built
+  // from the legend: his creaking cart keeps to the streets and comes for one investigator; break it by pulling its
+  // linchpins, and whoever pulls one is the one he comes for (rules, the lore and the designer's answers: game/ankou.js).
+  {
+    // Tuned 2026-12-14 (ankou.js has the steps): D 48%, C 80%, B 83% at 40 games a grade.
+    id: 'ankou', name: 'Ankou', hp: null, toughness: 4, badge: 2, stars: 2,
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    outdoorsOnly: true,   // the cart keeps to the streets; a companion walks in (ankou.js Fetch)
+    marks: true,          // the Mark, the linchpins, shying horses (ankou.js)
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'He has come for one investigator (the most hurt): his cart drives to where a companion can walk to them, indoors too, and strike. Beside the cart, spend a 6 to pull a linchpin (one a round): Death\'s touch hurts you, you become the one he has come for, and the horses bolt. A blow through his toughness, or any Magic, makes the horses shy: no move next turn.',
+    objective: 'Break the Cart: from beside it, spend a rolled 6 to pull a linchpin, one a round (whoever pulls one takes Death\'s touch and is the one he comes for next). With all 4 pulled, the wheel comes off and the Ankou is banished.',
+    weakness: ['crystal'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: 'A linchpin works loose' }, { hits: 6, text: 'Disable The Head Turns permanently' }],
+    abilities: [
+      A('spiritual', 'Drive On', '1-3', 'Pursue (8) and Fetch (2 dice)'),
+      A('spiritual', 'The Head Turns', '4-5', 'Pursue (4) and LoS Attack (die)'),
+      A('spiritual', 'The Scythe', '6', 'Area Attack (die, 1)'),
+    ],
+    evidence: { attack: 'S', observations: ['OT', 'GF', 'CW'], lair: 'OS' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

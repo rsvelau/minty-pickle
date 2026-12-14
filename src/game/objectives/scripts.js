@@ -106,6 +106,15 @@ OBJECTIVES['lesser-rakshasa'] = {
   ],
 };
 
+// The Ankou (ankou.js): the linchpins are pulled from beside the cart (the 'unpin' action), not at a site; the
+// script only tells the Casebook (and marks the objective as played by the game).
+OBJECTIVES.ankou = {
+  played: true,
+  steps: [
+    { do: 'unpin', at: 'cart', text: 'Beside the cart, spend a rolled 6 to pull a linchpin, one a round: 4 of them, and the wheel comes off. Whoever pulls one takes Death’s touch and is the one he comes for next' },
+  ],
+};
+
 export const scriptOf = (id) => OBJECTIVES[id] ?? null;
 
 // The sites (cell indices) of a map, by site id; `all` = every Objective marker.

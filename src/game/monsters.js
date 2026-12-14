@@ -30,6 +30,7 @@ import { isIllusion, regenerate } from './rakshasa.js';
 import { cellLabel } from '../core/state.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { declareIntent, executeIntent, setupVictims, fourPlayers, riseOnRoof } from './monsterTurn.js';
+import { marks, cartRises } from './ankou.js';
 import { alive } from './combat.js';
 import { armMonster } from './equipmentPlay.js';
 
@@ -142,6 +143,7 @@ export function spawnMonsters(state, board, events, random, log) {
   if (kind === 'adze' && (state.config.players ?? state.players.length) === 1) monster.tough = 0;
   // The Banshee rises onto the rooftop over her Lair (monsterTurn.js riseOnRoof).
   const roof = riseOnRoof(state, board, monster);
+  if (marks(kind)) monster.pos = cartRises(board, cell);   // the Ankou's cart sets out from the street by its Lair
   state.monsters.unshift(monster);   // first: the hunted monster (minions risen before midnight come after it)
   log(state, roof ? `Something rises onto the rooftop at ${label(board, monster.pos)}.` : `Something stirs at ${label(board, cell)}.`);
   events.push({ type: 'monsterSpawn', id: monster.id, kind: monster.kind, cell: monster.pos });

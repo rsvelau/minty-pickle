@@ -230,6 +230,21 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health', 'Its Hunger stops growing', 'Discard any Equipment from beside it: Hunger to 0'],
   },
+  ankou: {
+    rules: [
+      'He can’t be killed. At midnight he comes for the most hurt investigator; if they die or escape, the next most hurt.',
+      'His cart keeps to the streets: it never enters a building. It stops where a companion can walk to the one he has come for (up to 8 spaces, through any door), as far from everyone else as it can: being indoors is no refuge.',
+      'Linchpins: on your turn, beside the cart, spend a rolled 6 (not slotted) to pull one; one a round. Death’s touch: you take 🎲🎲 Spiritual, and become the one he has come for. Then the horses bolt 8 spaces away from everyone.',
+      'A blow that gets through his toughness, or any Magic blow, makes the horses shy: the cart doesn’t move on its next turn.',
+    ],
+    goal: 'Break the Cart: pull all 4 linchpins and the wheel comes off. Choose where he stops, and who pulls next.',
+    says: {
+      'Drive On': '{move} 8 along the streets toward the one he has come for; a companion walks up to 8 spaces from the cart and strikes them for 🎲🎲.',
+      'The Head Turns': '{move} 4 along the streets, then attacks for 🎲 everyone he can see, in any direction.',
+      'The Scythe': '{area} Everyone beside the cart takes 🎲.',
+    },
+    track: ['−1 toughness', 'A linchpin works loose', 'The Head Turns is disabled'],
+  },
   'barghest-whelp': {
     rules: ['Comes only when summoned: a Savage Attack in a hunt, or a raid on Home Base. It must die before the night can be won.'],
     goal: 'Kill it: wear its health down to 0.',

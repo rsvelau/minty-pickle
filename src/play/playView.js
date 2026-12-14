@@ -1,6 +1,7 @@
 // The play demo on the board: HUD, dice tray, clock, direction choices,
 // and the Investigate prompt.
 
+import { ankouStatus } from '../game/ankou.js';
 import { renderTocUi } from './tocPanel.js';
 import * as THREE from 'three';
 import { PLAYER } from '../app/edition.js';
@@ -202,7 +203,9 @@ export function renderPlay() {
       // The Preta: its Hunger (added to every attack; an offering from beside it resets it).
       `${mo.hunger ? `<span style="color:#c8e8a0" title="Added to every attack it makes. Discard any Equipment from beside it to reset it.">Hunger ${mo.hunger}</span>` : ''}` +
       // The Mare: who it rides.
-      `${mo.riding !== undefined && mo.riding !== null && s.players[mo.riding] ? `<span style="color:#9ec3ff">Riding ${s.players[mo.riding].name}</span>` : ''}</div>`;
+      `${mo.riding !== undefined && mo.riding !== null && s.players[mo.riding] ? `<span style="color:#9ec3ff">Riding ${s.players[mo.riding].name}</span>` : ''}` +
+      // The Ankou: who he has come for, the linchpins pulled, shying horses.
+      `${ankouStatus(s, mo) ? `<span style="color:#e8dcb0" title="His cart comes for this investigator. Beside the cart, a 6 pulls a linchpin (one a round).">${ankouStatus(s, mo)}</span>` : ''}</div>`;
   }).join('');
   $('#playLog').innerHTML = s.log.map((l) => `<li>${l}</li>`).join('');
   renderTray();

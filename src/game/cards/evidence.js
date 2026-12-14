@@ -43,6 +43,7 @@ export const OBSERVATIONS = {
   KH: { label: 'Knotted Hair', visual: 'knots' },              // mare-locks: hair tangled in the night (the Mare)
   GF: { label: 'Gates Flung Open', visual: 'gates' },          // locks burst, doors hanging off their hinges (the Dullahan)
   SO: { label: 'Spoiled Offerings', visual: 'offerings' },     // food left out, rotted overnight, bowls licked clean (the Preta)
+  CW: { label: 'Creaking Wheels', visual: 'creak' },          // an ungreased axle in the street at night, and ruts (the Ankou)
 };
 
 export const LAIRS = {
@@ -54,6 +55,10 @@ export const LAIRS = {
   UR: { label: 'Unsettling Room', visual: 'room' },
   BR: { label: 'Bloodstained Room', visual: 'ruin' },
   IL: { label: 'Impossible Labyrinth', visual: 'labyrinth' },   // a door you can't go through, into impossible geometry (Shambler)
+  // The Ossuary (designer, 2026-12-14: a new Lair with broad use, for the Ankou first): a charnel house of stacked
+  // skulls and long bones. It fits any death-bound monster (reapers, ghouls, revenants, the restless dead); some
+  // Uncovered Grave monsters may move here later.
+  OS: { label: 'Ossuary', visual: 'ossuary' },
 };
 
 export const evidenceLabel = (kind, code) =>

@@ -26,6 +26,7 @@ import { gradeBlocks, abilityReady, targetsFor, actionRoll, usedThisTurn, abilit
 import { applyAction } from './rules.js';
 import { RANGE, cellRange, INJURY_TRACKS } from './cards/injuries.js';
 import { doorsAround } from './doors.js';
+import { cartBeside } from './ankou.js';
 import { canRelightAtMemorial, memorialBeside, memorialsLive } from './objectives/verbs.js';
 import { hidingSpotAt, canBoard } from './travel.js';
 
@@ -162,6 +163,8 @@ export function skillStatus(state, board, pl) {
   if ((pl.carry ?? []).some((c) => c.item === 'cosor' && c.blessed)) out.push(cosorStrike(state, board, pl, mine, free));
   // Beside a blocked door (Nailed Shut and the like): force it with a 6.
   if (doorsAround(state, board, pl.pos).some((d) => d.status === 'blocked')) out.push(forceDoor(state, board, pl, mine, free));
+  // The Ankou: beside his cart, pull a linchpin with a 6.
+  if (cartBeside(state, board, pl)) out.push(unpinSkill(state, board, pl, mine, free));
   // Shadow People: beside a memorial with a candle that went out: relight it for an Obol.
   if (memorialsLive(state) && memorialBeside(board, pl.pos) >= 0 && (pl.carry ?? []).some((c) => c.item === 'candle' && c.lit === false)) out.push(relightSkill(state, board, pl, mine));
   // The travel Events (travel.js): a Hiding Spot underfoot, the truck within a space.
@@ -229,6 +232,28 @@ function forceDoor(state, board, pl, mine, free) {
   if (!six) return set('almost', 'Needs a free 6');
   const door = doorsAround(state, board, pl.pos).find((d) => d.status === 'blocked');
   const action = { type: 'force', seat: state.cur, die: six.n, edge: door.edge };
+  const r = tryOnCopy(state, board, action);
+  if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
+  e.action = action;
+  return set('now');
+}
+
+// The Ankou's cart (ankou.js): anyone beside it can pull a linchpin with a 6 (item 'unpin').
+export const LINCHPIN_CARD = {
+  name: 'The Ankou’s cart',
+  abilities: [{ range: 'close', kind: null, name: 'Pull a linchpin', dice: 1, req: '6', limit: null,
+    text: 'Spend a 6 to pull one of the cart’s linchpins (one a round). Death’s touch: 🎲🎲 Spiritual to you, and you become the one he has come for.', fx: {} }],
+};
+function unpinSkill(state, board, pl, mine, free) {
+  const e = { item: 'unpin', ability: 0, name: 'Pull a linchpin', card: LINCHPIN_CARD, status: 'not', why: '', action: null, manual: false };
+  const set = (status, why = '') => { e.status = status; e.why = why; return e; };
+  if (pl.dead) return set('not', `${pl.name} is dead`);
+  if (!mine) return set('not', `On ${pl.name}’s turn`);
+  if (!USE_PHASES.includes(state.phase)) return set('not', state.phase === 'moving' ? 'Finish moving first' : 'Not right now');
+  if (state.phase === 'idle' && !(state.pool ?? []).length) return set('almost', 'Roll first: needs a 6');
+  const six = free.find((d) => d.v === 6);
+  if (!six) return set('almost', 'Needs a free 6');
+  const action = { type: 'unpin', seat: state.cur, die: six.n };
   const r = tryOnCopy(state, board, action);
   if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
   e.action = action;

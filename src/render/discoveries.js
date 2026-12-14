@@ -345,6 +345,32 @@ export const PAINT = {
     for (let k = 0; k < 4; k++) { const x = 190 + k * 9; g.beginPath(); g.moveTo(x, 150); g.lineTo(x + 2, 128 + r() * 8); g.stroke(); }   // stubs
     g.fillStyle = 'rgba(160,150,140,0.6)'; for (let k = 0; k < 10; k++) { g.beginPath(); g.arc(186 + r() * 40, 150 + r() * 10, 1.5, 0, 7); g.fill(); }   // ash
   },
+  // Creaking Wheels (the Ankou): two deep cart ruts down the street, a dropped linchpin, and the creak itself as
+  // short pale arcs hanging over the ruts.
+  creak(g, r) {
+    g.strokeStyle = 'rgba(30,22,16,0.85)'; g.lineCap = 'round';
+    for (const off of [-34, 34]) {
+      g.lineWidth = 11; g.beginPath(); g.moveTo(128 + off, 10); g.quadraticCurveTo(128 + off + (r() - 0.5) * 20, 128, 128 + off, 246); g.stroke();
+      g.strokeStyle = 'rgba(90,70,50,0.5)'; g.lineWidth = 3; g.stroke(); g.strokeStyle = 'rgba(30,22,16,0.85)';
+    }
+    g.save(); g.translate(150, 170); g.rotate(0.6);                                                // the linchpin
+    g.fillStyle = 'rgba(120,110,100,0.95)'; g.fillRect(-3, -16, 6, 32); g.beginPath(); g.arc(0, -18, 6, 0, 7); g.fill();
+    g.restore();
+    g.strokeStyle = 'rgba(220,215,190,0.55)'; g.lineWidth = 2;
+    for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(128, 90, 18 + k * 12, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
+  },
+  // The Ossuary (Lair; the Ankou first): skulls and long bones stacked in an arched niche, candle stubs before it.
+  ossuary(g, r) {
+    g.fillStyle = 'rgba(40,34,28,0.92)'; g.beginPath(); g.moveTo(40, 230); g.lineTo(40, 100); g.arc(128, 100, 88, Math.PI, 0); g.lineTo(216, 230); g.fill();
+    g.strokeStyle = 'rgba(200,190,160,0.9)'; g.lineWidth = 7; g.lineCap = 'round';
+    for (let k = 0; k < 6; k++) { const y = 190 + (k % 3) * 12; g.beginPath(); g.moveTo(58 + (k > 2 ? 70 : 0), y); g.lineTo(128 + (k > 2 ? 70 : 0), y + (r() - 0.5) * 6); g.stroke(); }
+    for (const [x, y] of [[84, 160], [128, 156], [172, 160], [106, 120], [150, 120], [128, 84]]) {
+      g.fillStyle = 'rgba(225,215,185,0.95)'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill();
+      g.fillStyle = 'rgba(20,14,10,0.95)'; g.beginPath(); g.arc(x - 5, y - 1, 4, 0, 7); g.arc(x + 5, y - 1, 4, 0, 7); g.fill();
+      g.fillRect(x - 1.5, y + 4, 3, 4);
+    }
+    g.fillStyle = 'rgba(240,230,200,0.9)'; for (const x of [70, 186]) g.fillRect(x - 4, 236, 8, 14);
+  },
   // The Impossible Labyrinth (Shambler's Lair): a door into geometry that folds in on itself.
   labyrinth(g) {
     g.strokeStyle = 'rgba(170,120,255,0.85)'; g.lineWidth = 4;
@@ -361,7 +387,7 @@ export const PAINT = {
 // Which looks glow (additive, unlit) rather than stain the ground.
 const GLOWS = new Set(['shriek', 'frost', 'howl', 'motes', 'psychic', 'ectoplasm', 'whispers', 'static', 'ritual', 'spawn', 'sparks', 'shimmer', 'labyrinth', 'nightmare']);
 // Lair glow colours.
-const LAIR_GLOW = { scorched: '#ff6a20', grave: '#7aff9a', cave: '#4ab0ff', ritual: '#ff2a1a', ruin: '#c01020', room: '#b080ff', pit: '#6a20c0', labyrinth: '#8a40ff' };
+const LAIR_GLOW = { scorched: '#ff6a20', grave: '#7aff9a', cave: '#4ab0ff', ritual: '#ff2a1a', ruin: '#c01020', room: '#b080ff', pit: '#6a20c0', labyrinth: '#8a40ff', ossuary: '#e8dcb0' };
 
 export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify }) {
   const root = new THREE.Group();

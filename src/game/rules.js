@@ -34,7 +34,7 @@ import { playerHas } from './cards/quirks.js';
 import { setupQuirks, endTurnQuirks, roundEndQuirks, markKeepsake, isKeepsake } from './quirkRules.js';
 import { nightTurn, crateAt, takeFromCrate, dropCrate, crateDue } from './carePackage.js';
 import { travelOptions, afterTravel, isTravelEnd, hide, comeOut, board_ as boardTruck, leftTruck, truckDue, driveOptions, driveStep, wreckTruck, TRUCK_DRIVE } from './travel.js';
-import { refreshThreat, onPlayerEnters, setupVictims } from './monsterTurn.js';
+import { refreshThreat, onPlayerEnters, setupVictims, boltNow } from './monsterTurn.js';
 import { setupMystery, evidenceObol, revealEvidence, attackObol, nameMonster, revealMonster } from './mystery.js';
 import { summonMinion } from './minions.js';
 import { syncRescues, passSurvivor, stashSurvivor, towSlow, cantInvestigate, startTurnRescues, endTurnRescues } from './rescue.js';
@@ -44,6 +44,7 @@ import { MONSTER_BY_ID } from './cards/monsters.js';
 import { setupToc, offerCount, dealQualities } from './toc.js';
 import { setupTocSkills, ping, sanctify, pillar, takeSanctified, arcaneStart, crateSpots, arcaneSpec } from './tocSkills.js';
 import { useEquipment, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective } from './equipmentPlay.js';
+import { cartBeside, pullPin, ankouOf } from './ankou.js';
 import { EVENT_CATEGORIES } from './cards/events.js';
 import {
   resolveEvent, answerEvent, runQueue, doorOverride, startOfTurn, keyTouched, playerStepCost, playerEnters, summon,
@@ -227,6 +228,15 @@ export function random(state) {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 export const randInt = (state, n) => Math.floor(random(state) * n);
+// Death's touch (the Ankou's linchpins): '2 dice', 'die + 1', or a number.
+const rollTouch = (state, spec) => {
+  const m = /^(\d+)?\s*(dice|die)?\s*(?:\+\s*(\d+))?$/.exec(String(spec).trim());
+  if (!m) return 0;
+  const dice = m[2] ? Number(m[1] ?? 1) : 0;
+  let t = m[2] ? Number(m[3] ?? 0) : Number(m[1] ?? 0);
+  for (let k = 0; k < dice; k++) t += 1 + randInt(state, 6);
+  return t;
+};
 const d6 = (state) => 1 + randInt(state, 6);
 
 // --- directions --------------------------------------------------------------------
@@ -443,7 +453,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -938,6 +948,35 @@ function applyActionNow(state, board, action) {
       if (state.doorElement) delete state.doorElement[door.edge];
       log(state, `${who(state)} forces the blocked ${door.side} door with a 6: it's broken open for good.`);
       events.push({ type: 'doors', edge: door.edge, change: 'breach' });
+      restop(state, board, events);
+      break;
+    }
+    case 'unpin': {
+      // The Ankou (ankou.js): beside his cart, spend a rolled 6 (not slotted or spent) to pull a linchpin. Whoever
+      // pulls it is the one he comes for now; with both pulled the wheel comes off (the objective).
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      if (!state.pool.length) return fail('roll first: pulling a linchpin takes a 6');
+      const n = action.die | 0;
+      const die = state.pool[n];
+      if (!die || die.spent || state.slots.includes(n) || state.defSlots.includes(n)) return fail('pull it with a rolled die that is not slotted or spent');
+      if (die.v !== 6) return fail('pulling a linchpin takes a 6');
+      const m = cartBeside(state, board, pl);
+      if (!m) return fail('stand beside the cart');
+      if (ankouOf(m.kind).perRound && m.pinRound === state.round) return fail('the other linchpins hold fast until the next round');
+      m.pinRound = state.round;
+      die.spent = true;
+      die.usedFor = 'Linchpin';
+      // Death's touch: the man who mended the linchpin died soon after. Whoever pulls one takes a Spiritual blow.
+      const touch = ankouOf(m.kind).touch;
+      if (touch) {
+        events.push({ type: 'monsterAttack', id: m.id, seat: pl.seat, cell: pl.pos, attack: 'S' });
+        applyDamage(state, board, pl, 'S', rollTouch(state, touch), { log, source: `Death's touch (the ${MONSTER_BY_ID[m.kind].name}'s linchpin)`, monster: true, attacker: m }, events);
+        if (pl.dead && !state.players.some((p) => !p.dead && !p.escaped)) break;
+      }
+      if (pullPin(state, board, m, pl, { log, state }, events)) { if (!state.objectiveDone) achieveObjective(state, { log, state, randInt }, events); }
+      else boltNow(state, board, m, ankouOf(m.kind).bolt, { log, state }, events);   // the horses bolt (ankou.js)
+      if (state.phase === 'over') break;
       restop(state, board, events);
       break;
     }

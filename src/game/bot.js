@@ -22,6 +22,7 @@ import { parseEdgeKey } from '../core/state.js';
 import { unlockedFn, roadSides, DIRS } from './rules.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { skillStatus } from './skills.js';
+import { marks, markedOf } from './ankou.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { doorsAround } from './doors.js';
 import { RECIPES, blocked as craftBlocked } from './obolcraft.js';
@@ -43,7 +44,9 @@ import { buildingShell } from './barghestPack.js';
 import { wakes } from './mare.js';
 import { LASH_SPLASH } from './dullahan.js';
 // The Preta's Hunger at which an expert bot beside it feeds it a card (preta.js).
-const PRETA_FEED = 2;   // (2026-12-14, 40 games a cell: at 1 about the same, at 3 worse; never: C 40%, D 5%)
+const PRETA_FEED = 2;
+// The Ankou (ankou.js): within this many steps of the cart a bot closes in on it (with a 6, 6 more).
+const ANKOU_CLOSE_IN = 3;   // (and, to make the horses shy, a teammate this close to hold it for)   // (2026-12-14, 40 games a cell: at 1 about the same, at 3 worse; never: C 40%, D 5%)
 import { checkRequirement, riteOf } from './cards/requirements.js';
 
 // --- the bot ------------------------------------------------------------------------
@@ -498,9 +501,38 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const spaced = spacedBeside(pl, monster).filter((c) => distTo(c)[pl.pos] <= direct + 2);
       if (spaced.length) { fighting = true; spacing = true; return spaced; }
     }
+    // The Ankou (ankou.js, 2026-12-14): his cart comes to the one he has come for. With a free 6: to a space beside the
+    // cart, to pull a linchpin. Without: wait by the one he has come for (where the cart will stop); and they, if
+    // indoors, step out into the street, so the cart stops beside the team.
+    if (monster && marks(monster.kind) && monster.pos >= 0 && !monster.wheelOff) {
+      const six = state.cur === pl.seat && (state.pool ?? []).some((d, n) => d.v === 6 && !d.spent && !state.slots.includes(n) && !state.defSlots.includes(n));
+      const away = distTo(monster.pos)[pl.pos];
+      const by = (six && away >= 0 && away <= ANKOU_CLOSE_IN + 6) || (away >= 0 && away <= ANKOU_CLOSE_IN) ? besideFree(pl, monster.pos) : [];
+      if (by.length) { fighting = true; spacing = true; return by; }
+      const marked = markedOf(state, monster);
+      if (expert && marked && marked !== pl) { const near = besideFree(pl, marked.pos); if (near.length) return near; }
+      if (expert && marked === pl && g.cells[pl.pos].area === 'indoor') {
+        const out = g.cells.map((c, i) => (c.area !== 'indoor' && c.walkable && distTo(i)[pl.pos] >= 0 ? i : -1)).filter((i) => i >= 0);
+        const n = nearest(pl.pos, out);
+        if (n) return [n.c];
+      }
+      if (expert) return [pl.pos];
+    }
     // A monster to fight.
     if (monster && monster.hp !== null) { fighting = true; return [monster.pos]; }
     return [board.startCell()];
+  }
+  // Free spaces beside `cell` (diagonals too) that `pl` can walk to, or stands on.
+  function besideFree(pl, cell) {
+    const { x, y } = g.coords(cell);
+    const out = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if ((!dx && !dy) || !g.inBounds(x + dx, y + dy)) continue;
+      const c = g.index(x + dx, y + dy);
+      if (!g.cells[c].walkable || (c !== pl.pos && distTo(c)[pl.pos] < 0) || state.monsters.some((o) => o.pos === c)) continue;
+      out.push(c);
+    }
+    return out;
   }
   // Spaces beside `m` with no other investigator within LASH_SPLASH of them (the Dullahan's Lash), free to stand on.
   function spacedBeside(pl, m) {
@@ -637,8 +669,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     return out;
   };
 
-  // Does this fight want 6s kept for something (the Poltergeist's anchors)?
-  const sc6 = () => scriptOf(knownMonster(state))?.steps.some((st) => st.do === 'destroy');
+  // Does this fight want 6s kept for something (the Poltergeist's anchors, the Ankou's linchpins)?
+  const sc6 = () => scriptOf(knownMonster(state))?.steps.some((st) => st.do === 'destroy' || st.do === 'unpin');
   // Goals it can't reach yet (behind a locked door): fetch a key first.
   const reachable = (pl) => {
     const gl = goals(pl);
@@ -803,6 +835,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Beside a memorial with the candle out: relight it for an Obol.
         const relight = ready.find((e) => e.item === 'relight');
         if (relight) return relight.action;
+        // Beside the Ankou's cart with a 6: pull a linchpin (ankou.js).
+        const unpin = ready.find((e) => e.item === 'unpin');
+        if (unpin) return unpin.action;
         // At a sealed room's door with an Equipment marker behind it: Cut the Lock or Breach it. Expert only.
         if (expert) {
           const at = sealedDoorsteps(pl).find((s) => s.step === pl.pos);
@@ -1109,6 +1144,13 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const hide = weak && m.silverRound !== state.round && mc.abilities.some((x) => x.name === 'Alpha’s Hide' && !m.disabled?.[x.name]) ? 3 : 0;
       // The Mare (2026-12-14): a blow from beside its rider that gets through (or Iron or Magic) throws it off.
       const wake = (through > 0 || weak) && wakes(board, pl, m) ? 8 : 0;
+      // The Ankou (ankou.js): nothing wears him down, but a blow through (or Magic) makes the horses shy for a turn.
+      // Only worth it to hold the cart where the team can reach it (a teammate within ANKOU_CLOSE_IN of it): shied from
+      // afar, it never comes, and the linchpins are never pulled (2026-12-14: 0 wins of 30, the cart frozen far off).
+      if (marks(m.kind)) {
+        const held = state.players.some((o) => !o.dead && !o.escaped && o.pos >= 0 && cellRange(g, o.pos, m.pos) <= ANKOU_CLOSE_IN);
+        through = (through > 0 || a.kind === 'crystal') && !m.shy && !m.wheelOff && held ? 5 : 0;
+      }
       const score = through + weak + support + crowd + hide + wake - bfP * 4 - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);
       if (onlyKills && !(m.hp !== null && through >= m.hp)) continue;
       if (score > 0 && (!best || score > best.score)) best = { score, action };

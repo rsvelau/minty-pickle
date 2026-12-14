@@ -32,6 +32,7 @@ import { cutsBrambles, bramblesAt, hurtBrambles, BRAMBLE_HP } from './eventPlay.
 import { shamblerHit } from './shambler.js';
 import { throwOff, wakes } from './mare.js';
 import { feed } from './preta.js';
+import { shyHorses, loosenPin, cartBroken } from './ankou.js';
 import { isWeakTo, noteDamage, trickBlocks, isIllusion, dispelIllusion, clearIllusions, realMonsters } from './rakshasa.js';
 import { knownMonster } from './objectives/scripts.js';
 import { isMinion, minionsLeft, huntedMonster } from './minions.js';
@@ -892,7 +893,8 @@ function damageMonster(state, monster, mcard, fx, a, values, pl) {
   // Seized (Ushi-Oni): any damage through its defense frees the one it holds.
   const freed = through > 0 && monster.carrying === pl.seat ? release(state, monster) : null;
   const tail = freed ? `; ${pl.name} breaks free` : '';
-  if (monster.hp === null) { lastHit = { dmg, blocked: dmg, through: 0, pierce, immune: true }; return `${working ? `${working}, then ${dmg}` : dmg} damage, but the ${mcard.name} cannot be worn down by damage${tail}`; }
+  const shy = monster.hp === null ? shyHorses(monster, through, a.kind) : '';   // the Ankou (ankou.js)
+  if (monster.hp === null) { lastHit = { dmg, blocked: dmg, through: 0, pierce, immune: true }; return `${working ? `${working}, then ${dmg}` : dmg} damage, but the ${mcard.name} cannot be worn down by damage${tail}${shy}`; }
   // The damage as logged, with the stat's working when a stat moved it.
   const shown = working ? (dmg === base ? working : `${working}, then ${dmg}`) : `${dmg}`;
   const hpBefore = monster.hp;
@@ -986,6 +988,7 @@ function weaknessHit(state, board, monster, mcard, ctx, events, later = null, ki
     out.push(`weakness: ${w.text}`);
     const strike = applyTrackEffect(monster, mcard, w.text, state);
     events.push({ type: 'weakness', id: monster.id, text: w.text, hits: w.hits });
+    if (cartBroken(monster) && !state.objectiveDone) { ctx.log(state, `The last linchpin works loose: the ${mcard.name}'s wheel comes off.`); achieveObjective(state, ctx, events); }
     if (strike) {
       const f = () => { ctx.log(state, `The ${mcard.name}'s weakness triggers ${strike}.`); strikeNow(state, board, monster, strike, ctx, events); };
       if (later) later.push(f); else f();
@@ -1015,6 +1018,7 @@ export function applyTrackEffect(monster, mcard, text, state) {
   if (/Interrupt this turn/.test(text)) monster.mods.interrupted = true;
   if (/Lash hits only its target/.test(text)) monster.lashBroken = true;   // the Dullahan (dullahan.js)
   if (/Hunger stops growing/.test(text)) monster.hungerStopped = true;   // the Preta (preta.js)
+  if (/A linchpin works loose/.test(text)) loosenPin(monster);          // the Ankou (ankou.js)
   if (/Grounded/.test(text)) monster.perched = false;                   // Banshee: down off the roof until her next Perch
   if (/Reset Curseblood Ritual/.test(text)) monster.rituals = 0;      // the count starts over
   const trig = /Trigger ([A-Z][\w ]+?)(?:,|$)/.exec(text);
