@@ -1434,3 +1434,31 @@ By monster (Cape Lament D / C / B / A / S, 10 games each; Hawthorn Bend in brack
 - **Alpha Pack of Barghests** 0 / 10 / 30 / 40 / 50 (30 / 30 / 60 / 80 / 80).
 - **Adze** at D: 50 (10); Elderwood also 10; worth a look, but 10 games.
 - The rest are within the ±15 points ten games allow.
+
+## Cape Lament: walkable lanes only (2026-12-14)
+The designer: many spaces were walkable that shouldn't be; be intentional about the paths (bypasses and shortcuts
+included) and block everything else, so the bots don't wander into nooks. The plan (`tools/build-cape-lament.mjs`)
+now has one-space lanes only: the highway (barricaded where it leaves the map), Front Street, Harbor Road, Bay Street,
+the headland trail and cemetery path, the bay-head trail, the beach and sandbar, the alley between the market and
+the pharmacy (a new shortcut), three short spurs that lead somewhere (the Unmarked Grave, the chapel doorstep, the
+cannery pier). 303 walkable spaces before, 192 after (the buildings unchanged). 25 markers moved onto the lanes.
+
+Same sweep as above, old and new map side by side (expert bots, 4 players, `LAYOUT=random REPLAY=1`, 22 monsters ×
+10 games a cell; the old map's numbers reproduce the table above exactly; 0 anomalies in 2,200 games):
+
+| Grade | New | Old |
+|---|---|---|
+| D | 55% | 53% |
+| C | 71% | 69% |
+| B | 77% | 74% |
+| A | 82% | 84% |
+| S | 90% | 90% |
+
+Overall the same map to play. By monster (D / C / B / A / S, new then old), only these moved more than ten games
+allow:
+- **Barghest** 40 / 50 / 80 / 90 / 90 (70 / 90 / 100 / 90 / 100), and **Alpha Pack of Barghests** 0 / 0 / 0 / 10 / 50
+  (0 / 10 / 30 / 40 / 50): harder. Likely the hounds run the team down on one-space lanes with fewer ways round
+  (not traced).
+- **White Lady** 80 / 100 / 90 / 90 / 100 (70 / 90 / 70 / 90 / 90), **Adze** 50 / 90 / 90 / 80 / 90
+  (50 / 60 / 50 / 80 / 90): easier.
+- **Shambler** 60 / 70 / 70 / 50 / 70 (50 / 40 / 40 / 80 / 80): the dead-end effect noted above is smaller.

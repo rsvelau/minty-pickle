@@ -364,6 +364,12 @@ import it and deal its layouts as above (`cape-lament`). Or open a copy in the e
 - **North of the bay**, on the cliff top: the Seamen's Chapel and its windswept cemetery, the hotel, the library,
   the gas station and the espresso stand on 101. **The lighthouse** stands at the end of a dead-end trail out on
   the headland: the farthest, most exposed place on the map, its beam sweeping through the rain.
+- **Walkable only where it's meant to be** (2026-12-14): one-space lanes (the highway, Front Street, Harbor Road,
+  Bay Street, the headland trail and cemetery path, the bay-head trail, the beach, an alley between the market and
+  the pharmacy) and three short spurs that lead somewhere (the Unmarked Grave, the chapel doorstep, the cannery
+  pier); every space between them is blocked, and the highway is barricaded where it leaves the map. A loop on the
+  headland (Bay Street, the cemetery gate, the headland trail, the beach) and the chapel itself (side door in, front
+  door out) are the shortcuts.
 - Every site the monsters use (all 22 can be drawn), 23 Investigation spots, two sealed rooms (the chapel's bell
   stair, the tavern's storeroom) with Equipment, three keyed rooms (hotel, clinic, funeral home).
 

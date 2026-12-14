@@ -15,6 +15,18 @@
 //     trail out on the headland: the farthest, darkest, most exposed spot on the map.
 //   - A long beach runs the whole west side (driftwood, kelp, sea stacks offshore, a trawler driven up the sand),
 //     a lonely second route north and south that only the brave or the hunted take.
+//
+// Where you can walk (designer, 2026-12-14: "be intentional about the player's path ... make all other spaces
+// unwalkable so the bots don't wander into nooks"): one-space lanes, everything between them blocked.
+//   - Highway 101 (Q) north-south through town, over the bridge; barricaded where it leaves the map (Q1-2, Q20-22).
+//   - Front Street (row 15, the van at its east end) and Harbor Road (row 19), joined by the highway, the alley
+//     between the market and the pharmacy (N16-18, a shortcut) and the beach.
+//   - Bay Street (row 6) from the highway west to the beach; the headland trail (row 4) from the beach to the
+//     lighthouse steps (C4) and east along the cemetery path to the chapel's side door. The cemetery gate (J5) joins
+//     them; the chapel itself is a shortcut from the cemetery path to the highway (side door in, front door out).
+//   - The bay-head trail (R8-T8, then U down to Front Street): the long way round the bridge.
+//   - The beach (D, from the headland trail to Harbor Road) over the sandbar: the far way round.
+//   - Spurs that lead somewhere: the Unmarked Grave (K2-K3), the chapel's doorstep (P3), the cannery pier (J13-J14).
 import { writeFileSync } from 'node:fs';
 import { GridState, edgeKey, normalizeCell } from '../src/core/state.js';
 import { checkMap } from '../src/core/mapCheck.js';
@@ -22,7 +34,8 @@ import { checkMap } from '../src/core/mapCheck.js';
 // --- the plan: 24 columns (A-X) by 22 rows ----------------------------------------------------------------------
 // Ground:  ~ ocean   = sandbar (walkable ocean)   # Highway 101 bridge over the bay
 //          . beach   : driftwood jam   , dune grass   D dune   P shore pine   p shore pines (blocked)
-//          t tide pools   b basalt   S street   s path   g ground   G ground (blocked)   F ferns   f forest
+//          t tide pools   b basalt   S street   R street (barricaded)   s path   g ground   G ground (blocked)
+//          F ferns   h ferns (blocked)   f forest
 //          m mixed woods   c cemetery   C cemetery (blocked)   k cemetery path   y forest cemetery
 // Landmarks: L lighthouse  N cannery  K sea stack  T beached trawler  Z tsunami siren  B bait shack  E gas station
 //            X missing-person memorial  A headless angel  Q payphone  Y trailer park  d fishing dock  V the van
@@ -30,36 +43,36 @@ import { checkMap } from '../src/core/mapCheck.js';
 const PLAN = [
   //        1111111111222
   //234567890123456789 0123
-  '~bbbbDppyyyypppgSpppffff', //  1
-  '~bLLt,DPcccc111gS%%gPpff', //  2
-  '~bLLt,,PcCcc111gS%%gppff', //  3
-  '~bssssssskkk111gSgggPpmf', //  4
-  '~tt,,s,DccAcggGgSEEgssPm', //  5
-  '~~t.,sssSSSSSSSSSEEgsPpf', //  6
-  '~K..,,DDG222333gSEEZspPf', //  7
-  '~~...,,Gg222333XSgggsPff', //  8
-  '~~~....tttbbtbbtStggspff', //  9
-  '~~~=~~~~~~~~~~~~#~~FsPpf', // 10
-  '~~~=~~~~~~~~~~~~#~~FspPf', // 11
-  '~~~=~~~~~dd~~~~~#~~FsPpf', // 12
-  '~~~..,NNNtbbtbggS444sPpf', // 13
-  '~~~..,NNNggQgBggS444sPpp', // 14
+  '~bbbbDppyyyypppGRpppffff', //  1
+  '~bLLbDDpCCcC111GR%%Gppff', //  2
+  '~bLLbDDpCCcC111gS%%Gppff', //  3
+  '~bssssssskkk111GSGGGppmf', //  4
+  '~bb.DDDDCkACGGGGSEEGpppm', //  5
+  '~~b.,sssSSSSSSSSSEEGpppf', //  6
+  '~K:.DDDDG222333GSEEZpppf', //  7
+  '~~:.:DDGG222333XSgggspff', //  8
+  '~~~.:D:bbbbbbbbbSbGGspff', //  9
+  '~~~=~~~~~~~~~~~~#~~hsppf', // 10
+  '~~~=~~~~~~~~~~~~#~~hsppf', // 11
+  '~~~=~~~~~dd~~~~~#~~hsppf', // 12
+  '~~~.:DNNNtbbbbGGS444sppf', // 13
+  '~~~.:DNNNgGQGBGGS444sppp', // 14
   '~~~.,SSSSSSSSSSSSSSSSSSV', // 15
-  '~~K.,55566777g88S999gPpf', // 16
-  '~~~.D55566777g88S999gZpf', // 17
-  '~~~.,555gg777GggSggggPmF', // 18
-  '~~~.,SSSSSSSSSSSSSSSSsPm', // 19
-  '~~~T,000g@@@@@FgS$$$YYYf', // 20
-  '~K~T,000G@@@@@fgS$$$YYYf', // 21
-  '~~~..Dppf@@@@@ffS$$$mfff', // 22
+  '~~K.D55566777g88S999Gppf', // 16
+  '~~~.D55566777g88S999GZpf', // 17
+  '~~~.D555GG777gGGSGGGGpmh', // 18
+  '~~~.,SSSSSSSSSSSSSSSSppm', // 19
+  '~~~TD000G@@@@@hGR$$$YYYf', // 20
+  '~K~TD000G@@@@@fGR$$$YYYf', // 21
+  '~~~:DDppf@@@@@ffR$$$mfff', // 22
 ];
 
 const GROUND = {
   '~': ['water', 'sea', false], '=': ['water', 'sea', true], '#': ['water', 'sea', true, { bridge: true }],
   '.': ['outdoor', 'beach', true], ':': ['outdoor', 'beach', false], ',': ['outdoor', 'dunes', true], D: ['outdoor', 'dunes', false],
   P: ['outdoor', 'shorePines', true], p: ['outdoor', 'shorePines', false], t: ['outdoor', 'basalt', true], b: ['outdoor', 'basalt', false],
-  S: ['outdoor', 'street', true], s: ['outdoor', 'path', true], g: ['outdoor', 'ground', true], G: ['outdoor', 'ground', false],
-  F: ['outdoor', 'ferns', true], f: ['outdoor', 'forest', false], m: ['outdoor', 'mixedWoods', false],
+  S: ['outdoor', 'street', true], R: ['outdoor', 'street', false], s: ['outdoor', 'path', true], g: ['outdoor', 'ground', true], G: ['outdoor', 'ground', false],
+  F: ['outdoor', 'ferns', true], h: ['outdoor', 'ferns', false], f: ['outdoor', 'forest', false], m: ['outdoor', 'mixedWoods', false],
   c: ['outdoor', 'cemetery', true], C: ['outdoor', 'cemetery', false], k: ['outdoor', 'cemeteryPath', true], y: ['outdoor', 'forestCemetery', false],
   Y: ['outdoor', 'trailerPark', false], d: ['water', 'dock', false], K: ['water', 'seaStack', false],
 };
@@ -111,9 +124,9 @@ const MARKERS = {
   // Twelve sites (one per building type with one, and the cliff-top cemetery's Unmarked Grave) and two with no
   // site: the lighthouse steps and the old cannery pier.
   objective: ['N3', 'K2', 'J8', 'N8', 'S13', 'G17', 'I17', 'L17', 'O17', 'S17', 'G21', 'K22', 'C4', 'J14'],
-  investigation: ['E2', 'F5', 'L5', 'P3', 'S2', 'T4', 'J7', 'N7', 'E8', 'I9', 'T11', 'V13', 'D14', 'M14', 'G18', 'N17',
-    'T17', 'U18', 'D18', 'I20', 'L21', 'S21', 'P21'],
-  whiteDice: ['F2', 'H2', 'I3', 'P4', 'U2', 'M4', 'R8', 'P9', 'F7', 'D9', 'S9', 'U12', 'R13', 'J13', 'K14', 'E16', 'J16', 'O18', 'R18', 'H20', 'S22', 'V18'],
+  investigation: ['H4', 'D5', 'J5', 'P3', 'S2', 'T8', 'J7', 'N7', 'D8', 'L6', 'U11', 'U14', 'D14', 'K15', 'G18', 'N17',
+    'T17', 'N18', 'D18', 'I19', 'L21', 'S21', 'P19'],
+  whiteDice: ['E4', 'K3', 'L4', 'Q5', 'U9', 'M4', 'R8', 'Q8', 'G6', 'D9', 'U13', 'U12', 'R13', 'J13', 'H15', 'D16', 'J16', 'N16', 'T15', 'H20', 'S22', 'T19'],
   blackDice: ['D6', 'U10', 'K18'],
   key: ['O7', 'J21', 'F21'],
   equipment: ['M2', 'F18'],
