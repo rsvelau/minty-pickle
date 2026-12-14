@@ -41,6 +41,16 @@ export const TERRAIN_PRESETS = {
       + ' + 0.9 * exp(-((X + Z * 0.8) * (X + Z * 0.8)) / 900.0)'
       + ' + 0.35 * sin(X * 0.21 + Z * 0.13)',
   },
+  // The Oregon coast (Cape Lament, 2026-12-14): the sea and beach low along the left (west) edge, a bluff rising
+  // to the town (~5 m over three or four spaces), a headland lifting toward the top left, and a gentle hill on the right.
+  coastal: {
+    label: 'Coastal bluff',
+    note: 'Low beach along the left edge, a bluff (about 5 m) up to the town, a headland toward the top left and a hill on the right.',
+    expr: '5.0 / (1.0 + exp(-(X + 48.0) / 6.0)) - 1.2'
+      + ' + 3.0 * exp(-((X + 60.0) * (X + 60.0) + (Z + 64.0) * (Z + 64.0)) / 520.0)'
+      + ' + 1.4 * exp(-((X - 75.0) * (X - 75.0) + (Z - 10.0) * (Z - 10.0)) / 1800.0)'
+      + ' + 0.3 * sin(X * 0.17 + Z * 0.23)',
+  },
 };
 
 let current = 'flat';
@@ -293,7 +303,7 @@ export function updateOverrides(grid) {
   };
   const kind = (i) => {
     const c = grid.cells[i];
-    if (c.area === 'water') return c.sub === 'river' ? 'river' : 'lake';
+    if (c.area === 'water') return c.sub === 'river' ? 'river' : c.sub === 'sea' || c.sub === 'seaStack' ? 'sea' : 'lake';
     if (c.area === 'indoor') return 'indoor';
     // Landmarks are levelled like buildings; wrecks aren't (they lie on the ground as it is).
     if (c.area === 'outdoor' && isLandmark(c.sub) && !FOLLOW_GROUND.has(c.sub)) return `tower:${c.sub}`;

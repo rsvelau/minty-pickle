@@ -123,7 +123,7 @@ test('the same board always gets the same clutter', () => {
 
 test('walkable market cells stay walkable: spots on free floor, routes round the clutter', () => {
   for (const [w, h] of [[2, 2], [3, 2], [5, 4], [6, 3], [1, 4], [7, 5]]) assert.ok(checkWalkable(market(w, h)) > 0, `${w}x${h}`);
-  for (const name of ['hawthorn-bend', 'elderwood-manor']) assert.ok(checkWalkable(load(name)) > 0, name);
+  for (const name of ['hawthorn-bend', 'elderwood-manor', 'cape-lament']) assert.ok(checkWalkable(load(name)) > 0, name);
 });
 
 test('blocked cells are packed solid; their walkable neighbours still get through', () => {

@@ -1130,6 +1130,208 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     return { g, ticks: [] };
   };
 
+  // --- The Oregon coast (Cape Lament, 2026-12-14). Front (+z) faces the road or trail. -------------------------
+  // A light beam: a long, faint cone (additive, no depth write) from the lamp out along +x.
+  const beamMat = (() => {
+    // Brightest at the lamp, fading to nothing at its far end (the cone's v runs 1 at the apex to 0 at its mouth).
+    const fade = canvasTex(4, 128, (x) => {
+      const gr = x.createLinearGradient(0, 0, 0, 128);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(160,160,160,1)'); gr.addColorStop(1, 'rgba(0,0,0,1)');
+      x.fillStyle = gr; x.fillRect(0, 0, 4, 128);
+    });
+    const mat = new THREE.MeshBasicMaterial({ color: '#fff0c8', map: fade, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide, fog: false });
+    terrainify(mat, { instance: true });
+    flickerize(mat);
+    return mat;
+  })();
+  const beam = (len, r) => {
+    const o = new THREE.Mesh(new THREE.ConeGeometry(m(r), m(len), 16, 1, true).translate(0, -m(len) / 2, 0).rotateZ(Math.PI / 2), beamMat);
+    o.raycast = () => {};
+    o.renderOrder = 3;
+    return o;
+  };
+
+  // Lighthouse: a white conical tower on a basalt point, the gallery and its rail, the lantern room burning, a red
+  // cap; the keeper's cottage dark beside it, a picket fence. Two beams sweep slowly round through the fog.
+  B.lighthouse = (w, d) => {
+    const p = parts(), g = new THREE.Group(), ticks = [], r = rng(53);
+    p.box(w * 0.94, 0.3, d * 0.94, [0, 0, 0], '#3e403c');                                   // rock shelf
+    for (let k = 0; k < 9; k++) { const a = k * 0.7 + r(); p.ball(1.3 + r() * 0.8, [Math.cos(a) * w * 0.4, 0.3, Math.sin(a) * d * 0.4 - 1], k % 2 ? '#323434' : '#3a3c3a', [1.2, 0.6, 1]); }
+    const tx = -w * 0.14, tz = -d * 0.12, H = 15;
+    p.cyl(2.9, 3.1, 1.2, [tx, 0.2, tz], '#9a9890', [0, 0, 0], 12);                          // stone base
+    p.cyl(1.55, 2.35, H, [tx, 1.4, tz], '#e8e6dc', [0, 0, 0], 14);                           // the tower
+    p.cyl(1.62, 1.68, 0.5, [tx, 1.4 + H * 0.55, tz], '#2a2a2c', [0, 0, 0], 14);              // a black band
+    p.cyl(2.3, 2.3, 0.3, [tx, 1.4 + H, tz], '#2a2a2c', [0, 0, 0], 14);                       // gallery deck
+    for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2; p.box(0.06, 1.0, 0.06, [tx + Math.cos(a) * 2.2, 1.7 + H, tz + Math.sin(a) * 2.2], '#2a2a2c'); }
+    p.add(new THREE.TorusGeometry(m(2.22), m(0.05), 4, 28).rotateX(Math.PI / 2).translate(m(tx), m(2.7 + H), m(tz)), '#2a2a2c');   // rail
+    p.cyl(1.25, 1.25, 0.4, [tx, 1.7 + H, tz], '#2a2a2c', [0, 0, 0], 12);                     // lantern sill
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; p.box(0.08, 1.9, 0.08, [tx + Math.cos(a) * 1.2, 2.1 + H, tz + Math.sin(a) * 1.2], '#2a2a2c'); }
+    p.cone(1.55, 1.3, [tx, 4.0 + H, tz], '#7a2420', [0, 0, 0], 12);                          // red cap
+    p.ball(0.3, [tx, 5.4 + H, tz], '#2a2a2c');
+    p.box(0.9, 2.0, 0.12, [tx, 1.4, tz + 2.3], '#3a2a22');                                   // door
+    // The keeper's cottage, dark: white clapboard, red roof, a porch.
+    const cx = w * 0.24, cz = d * 0.16;
+    p.box(4.6, 3.0, 3.8, [cx, 0.3, cz], '#d8d6cc');
+    p.gable(5.0, 4.3, 1.8, [cx, 3.3, cz], '#6a2420');
+    p.box(1.0, 0.8, 0.12, [cx - 1.2, 1.6, cz + 1.96], '#14181c');
+    p.box(1.0, 0.8, 0.12, [cx + 1.2, 1.6, cz + 1.96], '#14181c');
+    p.box(0.8, 1.9, 0.12, [cx, 0.3, cz + 1.96], '#3a2a22');
+    p.cyl(0.25, 0.25, 1.2, [cx + 1.6, 3.6, cz - 0.8], '#6a5a4a');                             // chimney
+    for (let k = 0; k < 16; k++) p.box(0.08, 1.0, 0.08, [-w * 0.44 + k * (w * 0.88) / 15, 0.3, d * 0.44], '#cfcdc4');   // picket fence
+    p.box(w * 0.88, 0.08, 0.06, [0, 1.0, d * 0.44], '#cfcdc4');
+    g.add(p.mesh());
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(m(1.05), m(1.05), m(1.6), 12), glow('#ffe9a8'));
+    lamp.position.set(m(tx), m(2.9 + H), m(tz));
+    const lh = halo('#ffe0a0', 16, 0.55);
+    lh.position.copy(lamp.position);
+    const spin = new THREE.Group();
+    spin.position.copy(lamp.position);
+    const b1 = beam(42, 4.5), b2 = beam(42, 4.5);
+    b2.rotation.y = Math.PI;
+    b1.rotation.z = b2.rotation.z = -0.06;   // tipped a little down, to sweep the ground
+    spin.add(b1, b2);
+    g.add(lamp, lh, spin);
+    ticks.push((t) => { spin.rotation.y = t * 0.5; lh.material.opacity = 0.4 + 0.25 * Math.abs(Math.sin(t * 0.5)); });
+    return { g, ticks };
+  };
+
+  // The shut-down cannery: corrugated sheds on pilings out over the water (behind, -z), the retort tanks, a
+  // conveyor up from the dock, stacked fish totes, a smokestack, the company's name fading on the front, and
+  // one light still on in the office.
+  B.cannery = (w, d) => {
+    const p = parts(), g = new THREE.Group(), ticks = [];
+    lot(p, w, d, '#33362f');
+    const bw = w * 0.62, bd = d * 0.62, bx = -w * 0.1, bz = -d * 0.12;
+    for (let k = 0; k < 12; k++) p.box(bw / 12, 6.5, bd, [bx - bw / 2 + (k + 0.5) * bw / 12, 0, bz], k % 2 ? '#7a6a5a' : '#6a5e52');   // corrugated, rust-streaked
+    p.gable(bw + 0.6, bd + 0.8, 2.4, [bx, 6.5, bz], '#5a3a28');
+    p.box(4.0, 4.2, 0.2, [bx - bw * 0.2, 0, bz + bd / 2 + 0.05], '#3a3632');                 // roll-up door, shut
+    for (let k = 0; k < 8; k++) p.box(3.9, 0.05, 0.05, [bx - bw * 0.2, 0.4 + k * 0.5, bz + bd / 2 + 0.17], '#2a2622');
+    // The pier behind, over the bay: deck and pilings going down into the water.
+    p.box(w * 0.9, 0.35, 5.0, [0, -0.2, -d / 2 - 2.0], '#5a4a38');
+    for (let k = 0; k < 7; k++) for (const z of [-d / 2 - 0.2, -d / 2 - 2.2, -d / 2 - 4.2]) p.cyl(0.22, 0.24, 6.5, [-w * 0.42 + k * w * 0.14, -6.5, z], '#3a3026', [0, 0, 0], 6);
+    for (let k = 0; k < 3; k++) p.cyl(1.2, 1.2, 4.6, [w * 0.33, 1.3, -d * 0.3 + k * 2.6], k === 1 ? '#6a4a34' : '#7a5a3e', [0, 0, Math.PI / 2], 12);   // retort tanks
+    p.box(1.0, 0.3, 10, [-w * 0.42, 2.2, -d * 0.2], '#4a4440', [-0.35, 0, 0]);              // conveyor up from the pier
+    p.cyl(0.6, 0.75, 13, [bx + bw * 0.35, 0, bz - bd * 0.25], '#4a3e34');                   // smokestack
+    // The office, a lean-to on the front corner.
+    const ox = w * 0.3, oz = d * 0.2;
+    p.box(4.2, 3.0, 3.2, [ox, 0, oz], '#8a8070');
+    p.box(4.6, 0.25, 3.6, [ox, 3.0, oz], '#3a3632', [0.08, 0, 0]);
+    p.box(0.9, 2.0, 0.1, [ox + 1.2, 0, oz + 1.62], '#3a2a22');
+    // Fish totes, stacked: faded blue and white.
+    for (let k = 0; k < 7; k++) p.box(1.2, 0.7, 1.0, [-w * 0.1 + (k % 4) * 1.3, Math.floor(k / 4) * 0.72, d * 0.36], k % 3 ? '#3a6a9a' : '#d8d8d0');
+    p.box(2.4, 1.2, 1.4, [-w * 0.38, 0, d * 0.3], '#a08a3a');                               // an old forklift
+    p.box(0.1, 2.4, 0.1, [-w * 0.38 + 1.0, 1.2, d * 0.3 + 0.4], '#2a2a2a');
+    g.add(p.mesh());
+    const sign = plane(canvasTex(1024, 160, (x) => {
+      x.fillStyle = 'rgba(0,0,0,0)'; x.fillRect(0, 0, 1024, 160);
+      x.fillStyle = 'rgba(232,222,196,0.78)'; x.font = '800 92px Georgia, serif'; x.textAlign = 'center';
+      x.fillText('PACIFIC PRIDE PACKING CO.', 512, 112);
+      x.globalCompositeOperation = 'destination-out';   // peeled and weathered
+      for (let k = 0; k < 220; k++) { x.fillRect((k * 397) % 1024, (k * 151) % 160, 8 + (k % 5) * 6, 3 + (k % 3) * 3); }
+    }), bw * 0.9, 1.5, { lit: false });
+    sign.position.set(m(bx), m(5.2), m(bz + bd / 2 + 0.1));
+    const office = lightPanel(1.5, 1.0, [ox - 0.7, 1.5, oz + 1.62], '#ffd890');
+    const oh = halo('#ffc070', 4, 0.3);
+    oh.position.set(m(ox - 0.7), m(1.5), m(oz + 2.4));
+    g.add(sign, office, oh);
+    ticks.push((t) => { office.visible = !(Math.sin(t * 1.3) > 0.985); });
+    return { g, ticks };
+  };
+
+  // A trawler driven up the beach in a storm and left: listing on the sand, rust running from her scuppers, the
+  // trawl gantry still up, nets hanging, her name on the bow. Someone has left the wheelhouse light on.
+  B.trawler = (w, d) => {
+    const sand = parts(), p = parts(), g = new THREE.Group(), ticks = [];
+    sand.box(w * 0.94, 0.08, d * 0.9, [0, 0, 0], '#7a6e58');                                // churned sand
+    g.add(sand.mesh());
+    const L = w * 0.78, B2 = 2.2;
+    const hull = new THREE.Shape([[-L / 2, -B2], [L * 0.22, -B2], [L / 2, 0], [L * 0.22, B2], [-L / 2, B2]].map(([x, z]) => new THREE.Vector2(m(x), m(z))));
+    const ext = (h, y, hex) => p.add(new THREE.ExtrudeGeometry(hull, { depth: m(h), bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, m(y + h), 0), hex);
+    ext(1.6, -0.6, '#7a2a22');                                                                // red bottom, half buried
+    ext(1.7, 1.0, '#d8d4c8');                                                                 // white topsides
+    ext(0.25, 2.7, '#4a4640');                                                                // rail cap
+    p.box(L * 0.3, 2.6, 3.2, [-L * 0.18, 2.9, 0], '#e0dcd0');                                // wheelhouse
+    p.box(L * 0.32, 0.25, 3.5, [-L * 0.18, 5.5, 0], '#3a3a36');
+    p.box(0.12, 6, 0.12, [L * 0.12, 2.9, 0], '#5a5650');                                     // mast
+    p.beam([-L / 2 + 0.6, 2.9, -1.8], [-L / 2 + 0.6, 7.5, 0], 0.1, '#8a4a2a');                // the trawl gantry
+    p.beam([-L / 2 + 0.6, 2.9, 1.8], [-L / 2 + 0.6, 7.5, 0], 0.1, '#8a4a2a');
+    p.beam([L * 0.12, 8.5, 0], [L * 0.35, 3.2, 0], 0.05, '#5a5650');                         // stay
+    for (let k = 0; k < 5; k++) p.box(0.25, 1.4, 0.06, [-L * 0.3 + k * L * 0.15, 1.2, B2 * (1 - 0.06 * Math.abs(k - 1))], '#8a4a2a');   // rust streaks
+    p.cyl(1.0, 1.0, 1.6, [-L / 2 + 1.0, 3.1, 0], '#3a4a3a', [Math.PI / 2, 0, 0], 10);          // net drum
+    const hullGroup = new THREE.Group();
+    hullGroup.add(p.mesh());
+    const net = parts(); net.box(3.4, 2.4, 0.02, [-L / 2 + 0.8, 0.5, 2.0], '#6a7a6a'); hullGroup.add(net.mesh(sheet));
+    const name = plane(signTex('MARIANNE', { fg: '#1a1a1a', font: '800 84px Georgia, serif' }), 2.6, 0.6, { lit: false });
+    name.position.set(m(L * 0.28), m(2.0), m(B2 * 0.62 + 0.06));
+    name.rotation.y = -0.47;
+    const port = name.clone(); port.position.z = -port.position.z; port.rotation.y = Math.PI + 0.47;
+    const win = lightPanel(L * 0.2, 0.9, [-L * 0.18, 4.4, 1.62], '#ffd27a');
+    const wh = halo('#ffc070', 5, 0.35);
+    wh.position.set(m(-L * 0.18), m(4.4), m(2.6));
+    hullGroup.add(name, port, win, wh);
+    hullGroup.rotation.x = 0.2;                                                               // listing to port
+    hullGroup.rotation.y = 0.12;
+    g.add(hullGroup);
+    ticks.push((t) => { win.visible = !(Math.sin(t * 0.7) > 0.97 && Math.sin(t * 23) > 0); });
+    return { g, ticks };
+  };
+
+  // A tsunami warning siren: a horn cluster on a tall pole, a red beacon that blinks, the control box at its
+  // foot, and the blue sign: TSUNAMI HAZARD ZONE, the wave, IN CASE OF EARTHQUAKE GO TO HIGH GROUND.
+  B.tsunamiSiren = (w, d) => {
+    const p = parts(), g = new THREE.Group(), ticks = [];
+    p.box(w * 0.6, 0.12, d * 0.6, [0, 0, 0], '#5a5c5a');
+    p.cyl(0.18, 0.24, 11, [0, 0, -0.6], '#6a6a64', [0, 0, 0], 8);
+    p.box(1.0, 1.0, 1.0, [0, 11, -0.6], '#8a8a84');
+    for (let k = 0; k < 4; k++) {   // the horns, flaring outward
+      const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+      p.add(new THREE.CylinderGeometry(m(0.6), m(0.12), m(1.5), 10, 1, true).rotateZ(-Math.PI / 2).translate(m(1.25), 0, 0).rotateY(-a).translate(0, m(11.5), m(-0.6)), '#9a9a94');
+    }
+    p.box(0.9, 1.3, 0.5, [0.6, 0.6, -0.6], '#4a5a4a');                                        // control box
+    for (const x of [-1.6, -0.4]) p.box(0.1, 2.6, 0.1, [x, 0, 1.2], '#6a6a64');
+    g.add(p.mesh());
+    const sign = plane(canvasTex(512, 400, (x) => {
+      x.fillStyle = '#1e4a9a'; x.fillRect(0, 0, 512, 400);
+      x.strokeStyle = '#f0f0ea'; x.lineWidth = 10; x.strokeRect(10, 10, 492, 380);
+      x.fillStyle = '#f0f0ea'; x.textAlign = 'center'; x.font = '800 54px system-ui'; x.fillText('TSUNAMI', 256, 78); x.fillText('HAZARD ZONE', 256, 138);
+      x.lineWidth = 12; x.beginPath(); x.moveTo(110, 300); x.bezierCurveTo(150, 170, 260, 150, 300, 220); x.bezierCurveTo(250, 210, 240, 260, 280, 300); x.stroke();
+      x.font = '700 26px system-ui'; x.fillText('IN CASE OF EARTHQUAKE,', 256, 340); x.fillText('GO TO HIGH GROUND', 256, 372);
+    }), 1.6, 1.25, { lit: false });
+    sign.position.set(m(-1.0), m(2.0), m(1.27));
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(m(0.22), 8, 6), glow('#ff2a1a'));
+    beacon.position.set(0, m(12.3), m(-0.6));
+    const bh = halo('#ff3020', 4, 0.6);
+    bh.position.copy(beacon.position);
+    g.add(sign, beacon, bh);
+    ticks.push((t) => { const on = (t % 2.2) < 0.25; beacon.visible = bh.visible = on; });
+    return { g, ticks };
+  };
+
+  // A bait and tackle shack: a weathered shingle hut with a shed roof, LIVE BAIT in a buzzing window sign, ICE on
+  // the chest freezer outside, crab pots stacked, a bare bulb over the door.
+  B.baitShop = (w, d) => {
+    const p = parts(), g = new THREE.Group(), ticks = [];
+    p.box(w * 0.9, 0.12, d * 0.9, [0, 0, 0], '#4a4a44');
+    const bz = -d * 0.12;
+    p.box(4.4, 3.0, 3.4, [0, 0, bz], '#6a5e4c');
+    p.box(4.8, 0.2, 4.0, [0, 3.0, bz + 0.1], '#3a3a36', [0.12, 0, 0]);
+    p.box(0.9, 2.0, 0.1, [-1.2, 0, bz + 1.72], '#3a2e24');
+    p.box(1.6, 1.0, 0.8, [1.6, 0, bz + 2.4], '#e8e8e0');                                     // ice chest
+    for (let k = 0; k < 5; k++) p.box(0.9, 0.5, 0.9, [-2.4 + (k % 2) * 0.1, Math.floor(k / 2) * 0.52 + 0.06, bz + 2.2 + (k % 2) * 0.95], '#8a8a80');   // crab pots
+    p.box(0.08, 3.5, 0.08, [2.4, 0, bz + 2.9], '#4a3a2a');                                     // a gaff leaning
+    g.add(p.mesh());
+    const neon = plane(signTex('LIVE BAIT', { fg: '#ff6a3a', glowCol: '#ff6a3a', font: '800 84px system-ui' }), 1.9, 0.5, { flick: true });
+    neon.position.set(m(0.7), m(1.8), m(bz + 1.8));
+    const ice = plane(signTex('ICE', { fg: '#2a6ac8', bg: '#e8e8e0', font: '900 90px system-ui', w: 256, h: 128 }), 0.9, 0.45, { lit: false });
+    ice.position.set(m(1.6), m(0.55), m(bz + 2.82));
+    const top = plane(signTex('BAIT · TACKLE · ICE', { fg: '#f0e8d0', bg: '#2a3a4a', font: '800 56px system-ui', w: 768, h: 112 }), 3.8, 0.55, { lit: false });
+    top.position.set(0, m(3.5), m(bz + 1.95));
+    g.add(neon, ice, top);
+    ember(g, ticks, [-1.2, 2.5, bz + 1.95], '#ffe0a0', 2.2, 0.08, 5);
+    ticks.push((t) => { neon.material.opacity = Math.sin(t * 17) > 0.9 && Math.sin(t * 0.8) > 0.3 ? 0.35 : 1; });
+    return { g, ticks };
+  };
+
   // --- 'fill' landmarks: one cell (7 m), knowing its neighbours ---------------------------
   // ctx: { n, e, s, w (same-landmark neighbours), first (first cell of its area), face (0..3), rnd }
   const F = {};
@@ -1247,6 +1449,23 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     return { g, ticks: [] };
   };
 
+  // (On the water, a fill: one stack a space.) A basalt sea stack: a black column of rock rising out of the surf, ledges white with the gulls, a cap of
+  // salal and grass and one dead spruce leaning out of it.
+  F.seaStack = (ctx) => {
+    const p = parts(), g = new THREE.Group(), r = ctx.rnd;
+    let y = -2.5, rad = 3.1;
+    for (let k = 0; k < 7; k++) {
+      p.ball(rad, [(r() - 0.5) * 0.8, y + rad * 0.5, (r() - 0.5) * 0.8], k % 2 ? '#2e3030' : '#383a38', [1, 0.75, 0.95]);
+      if (k > 1 && k % 2) p.ball(rad * 0.45, [(r() - 0.5) * 1.2, y + rad * 0.95, rad * 0.5], '#9a9a92', [1.4, 0.12, 0.7]);   // the gulls' white on a ledge
+      y += rad * 0.95; rad *= 0.86;
+    }
+    p.ball(rad + 0.6, [0, y + 0.1, 0], '#3a4a2e', [1.1, 0.4, 1.1]);
+    p.beam([0.2, y, 0.1], [1.6, y + 5.5, 0.4], 0.16, '#8a8478');                             // the dead spruce
+    for (const [a, l, hh] of [[0.4, 1.4, 2.5], [2.8, 1.1, 3.4], [4.6, 0.9, 4.2]]) p.beam([0.2 + 1.4 * hh / 5.5, y + hh, 0.1], [0.2 + 1.4 * hh / 5.5 + Math.cos(a) * l, y + hh + 0.4, Math.sin(a) * l], 0.05, '#6e685c');
+    g.add(p.mesh());
+    return { g, ticks: [] };
+  };
+
   F.dock = (ctx) => {
     const p = parts(), g = new THREE.Group(), r = ctx.rnd;
     const top = 0.9;
@@ -1269,7 +1488,7 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
   Object.assign(B, factoryBuilders({ parts, lightPanel, plane, signTex, halo, rng }));
 
   const footprints = Object.entries({ ...LANDMARK_SUBS }).filter(([, d]) => Array.isArray(d.footprint));
-  const fills = [...Object.entries(LANDMARK_SUBS).filter(([, d]) => d.footprint === 'fill').map(([s]) => s), 'dock'];
+  const fills = [...Object.entries(LANDMARK_SUBS).filter(([, d]) => d.footprint === 'fill').map(([s]) => s), 'dock', 'seaStack'];
 
   // The ground under and beside a block (its cells and their neighbours: road levels move with the road), as a key.
   function groundSig(grid, blk) {
@@ -1401,9 +1620,9 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
         want.set(key, () => {
           const built = F[c.sub]({ ...nb, first: regionFirst.get(i) === i, face, k: i, rnd: rng(i + 17) });
           const p = ctx.cellToWorld(x, y);
-          built.g.position.set(p.x, c.sub === 'dock' ? ctx.deckY : ctx.baseY(i), p.z);
+          built.g.position.set(p.x, c.sub === 'dock' || c.sub === 'seaStack' ? ctx.deckY : ctx.baseY(i), p.z);
           // Fences and stacks use the grid's sides; buildings turn to their face.
-          if (!['junkyard', 'quarantine', 'logDeck', 'clearCut', 'dock'].includes(c.sub)) built.g.rotation.y = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][face];
+          if (!['junkyard', 'quarantine', 'logDeck', 'clearCut', 'dock', 'seaStack'].includes(c.sub)) built.g.rotation.y = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][face];
           return built;
         });
       });

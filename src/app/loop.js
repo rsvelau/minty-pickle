@@ -11,7 +11,7 @@ import { play, positionChoices } from '../play/playView.js';
 import * as homeBoard from '../play/homeBoard.js';
 import { N, clocktowers, heights, landmarks, markers, props, targetHeights, tiles, visibleTop, water } from '../render/board.js';
 import { FOG, QUALITY_KEY, RES_STEPS, applyResolution, fitShadows, inShadowWindow, SKY, __clearShadowsDirty, resScale, setResScale, __set_camTween, applyQuality, markShadows, shadowsDirty, camTween, camera, cellToWorld, clampTarget, controls, setShoulderLens, hemi, moon, quality, qualityName, renderer, scene, wake, wakeUntil } from '../render/scene.js';
-import { HOUSE_D, HOUSE_W, atmos, cullForest, ghostHouse, houseWindow, porchLight, updateRain, updateTreeFade } from '../render/surroundings.js';
+import { HOUSE_D, HOUSE_W, atmos, cullForest, ghostHouse, houseWindow, openSea, porchLight, updateRain, updateTreeFade } from '../render/surroundings.js';
 import { hoverBox, tmpPos, writeTileMatrix } from '../render/tileLook.js';
 import { powerOut } from '../render/tileLook.js';
 import { createSkyMoon } from '../render/skyMoon.js';
@@ -117,6 +117,7 @@ export function init() {
     ghostHouse.visible = ui.ghost && hoverIndex >= 0;
 
     water.tick(clock.elapsedTime);
+    openSea?.userData.tick(clock.elapsedTime);
     props?.tick(clock.elapsedTime);
     landmarks?.tick(clock.elapsedTime);
     markers.tick(clock.elapsedTime, camera);

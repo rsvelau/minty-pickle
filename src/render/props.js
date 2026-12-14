@@ -231,7 +231,86 @@ function natureKinds() {
     box(2.1, 0.45, 1.62, '#1a1a18', -0.3, 0, 1.05),
     ...[[1.3, 0.85], [-1.4, -0.85]].map(([x, z]) => part(new THREE.CylinderGeometry(m(0.33), m(0.33), m(0.2), 8).rotateX(Math.PI / 2).translate(m(x), m(0.3), m(z)), '#1a1612')),
   ]);
+  // --- The Oregon coast (Cape Lament, 2026-12-14) ---------------------------------------------------------------
+  // Shore pine (~7 m): a lodgepole bent by the onshore wind, its trunk leaning and twisting, the crown a flat,
+  // dark, ragged shelf swept to one side (+x, downwind).
+  const shorePine = () => {
+    const out = [rod([0, 0, 0], [0.9, 2.6, 0.1], 0.26, '#4a3a2e', 6), rod([0.9, 2.6, 0.1], [2.2, 4.4, -0.2], 0.2, '#4a3a2e', 6),
+      rod([2.2, 4.4, -0.2], [3.4, 5.4, 0.1], 0.13, '#4a3a2e', 5), rod([1.4, 3.3, 0], [0.2, 4.6, 0.6], 0.09, '#4a3a2e', 4)];
+    for (const [x, y, z, r, sy] of [[2.6, 5.4, 0, 2.2, 0.38], [3.8, 5.6, 0.4, 1.5, 0.4], [0.5, 4.8, 0.6, 1.3, 0.45], [1.8, 4.4, -0.8, 1.4, 0.4]]) {
+      out.push(lump(r, sy, rnd() < 0.5 ? '#1c2e20' : '#22361f', rnd, [x, y, z], 1));
+    }
+    return mergeGeometries(out);
+  };
+  // Driftwood: a bleached, silver-white log (~6 m, along x) with a stub of root at one end.
+  const driftLog = () => mergeGeometries([
+    part(new THREE.CylinderGeometry(m(0.32), m(0.42), m(6), 7).rotateZ(Math.PI / 2).translate(0, m(0.36), 0), '#8e8a7e'),
+    lump(0.75, 0.8, '#827e72', rnd, [-3.1, 0.6, 0], 0),
+    rod([-3.2, 0.6, 0], [-3.8, 1.4, 0.5], 0.08, '#767266', 4), rod([-3.2, 0.5, 0], [-3.9, 0.3, -0.6], 0.07, '#767266', 4),
+  ]);
+  // A driftwood log jam: storm-thrown logs piled across each other, higher than your head.
+  const driftJam = () => {
+    const out = [];
+    for (let k = 0; k < 7; k++) {
+      const a = (k * 0.9 + rnd() * 0.6) % Math.PI, y = 0.35 + Math.floor(k / 3) * 0.6, l = 5 + rnd() * 2.5;
+      out.push(part(new THREE.CylinderGeometry(m(0.3 + rnd() * 0.15), m(0.4 + rnd() * 0.15), m(l), 7).rotateZ(Math.PI / 2).rotateY(a)
+        .translate(m((rnd() - 0.5) * 1.2), m(y), m((rnd() - 0.5) * 1.2)), k % 3 ? '#8e8a7e' : '#7e7a6e'));
+    }
+    out.push(lump(0.9, 0.8, '#767266', rnd, [1.8, 0.7, 1.4], 0));
+    return mergeGeometries(out);
+  };
+  // Bull kelp washed up: a dark brown tangle of stipes with their bulbs.
+  const kelp = () => {
+    const out = [];
+    for (let k = 0; k < 4; k++) {
+      const a = rnd() * 6.28, l = 1.6 + rnd();
+      out.push(arc([0, 0.05, 0], [Math.cos(a + 0.5) * l * 0.5, 0.12, Math.sin(a + 0.5) * l * 0.5], [Math.cos(a) * l, 0.05, Math.sin(a) * l], 0.04, '#4a3a1a', 5));
+      out.push(part(new THREE.SphereGeometry(m(0.12), 6, 4).translate(m(Math.cos(a) * l), m(0.1), m(Math.sin(a) * l)), '#5a4620'));
+    }
+    out.push(lump(0.5, 0.25, '#3e3418', rnd, [0, 0.08, 0], 0));
+    return mergeGeometries(out);
+  };
+  // European beach grass: a tuft of pale, stiff blades (~1 m).
+  const beachGrass = () => {
+    const out = [];
+    for (let k = 0; k < 11; k++) {
+      const a = rnd() * 6.28, tilt = 0.2 + rnd() * 0.35, h = 0.8 + rnd() * 0.5;
+      out.push(part(new THREE.ConeGeometry(m(0.05), m(h), 3).translate(0, m(h / 2), 0).rotateZ(-tilt).rotateY(a)
+        .translate(m((rnd() - 0.5) * 0.4), 0, m((rnd() - 0.5) * 0.4)), k % 3 ? '#8a8a5a' : '#a8a070'));
+    }
+    return mergeGeometries(out);
+  };
+  // A dune: a long sandy hump (~2.5 m high) furred with beach grass.
+  const dune = () => {
+    const out = [lump(3.4, 0.42, '#6a6450', rnd, [0, 0.2, 0], 1), lump(2.4, 0.42, '#726a54', rnd, [1.8, 0.1, 1.2], 1)];
+    for (let k = 0; k < 9; k++) {
+      const a = rnd() * 6.28, d = rnd() * 2.2, x = Math.cos(a) * d, z = Math.sin(a) * d;
+      for (let b = 0; b < 4; b++) out.push(part(new THREE.ConeGeometry(m(0.05), m(0.9), 3).translate(0, m(0.45), 0).rotateZ(-0.3).rotateY(rnd() * 6.28)
+        .translate(m(x), m(1.3 - d * 0.4), m(z)), b % 2 ? '#7a7a4e' : '#8a865a'));
+    }
+    return mergeGeometries(out);
+  };
+  // Columnar basalt: a cluster of black hexagonal columns at different heights, broken tops.
+  const basaltCols = () => {
+    const out = [];
+    for (let k = 0; k < 9; k++) {
+      const a = k * 2.4, d = k ? 0.6 + (k % 3) * 0.55 : 0, h = 1.2 + rnd() * 2.6 - d * 0.5;
+      out.push(part(new THREE.CylinderGeometry(m(0.45), m(0.48), m(h), 6).translate(m(Math.cos(a) * d), m(h / 2), m(Math.sin(a) * d)), k % 2 ? '#2e3030' : '#3a3c3a'));
+    }
+    out.push(lump(1.1, 0.6, '#323434', rnd, [1.6, 0.4, -1.2], 0), lump(0.4, 0.3, '#3a4a32', rnd, [0, 3.2, 0], 0));
+    return mergeGeometries(out);
+  };
+  // A tide-pool shelf: a flat black rock with pools of dark water, green anemones and a purple sea star.
+  const tidePool = () => mergeGeometries([
+    lump(1.4, 0.18, '#2e3030', rnd, [0, 0.12, 0], 1),
+    part(new THREE.CylinderGeometry(m(0.5), m(0.5), m(0.04), 8).translate(m(0.3), m(0.27), m(-0.2)), '#18262c'),
+    part(new THREE.CylinderGeometry(m(0.35), m(0.35), m(0.04), 8).translate(m(-0.5), m(0.25), m(0.4)), '#18262c'),
+    ...[[0.1, -0.5], [-0.2, 0.2], [0.7, 0.3]].map(([x, z]) => part(new THREE.SphereGeometry(m(0.1), 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(m(x), m(0.27), m(z)), '#4a8a6a')),
+    ...[0, 1, 2, 3, 4].map((k) => part(new THREE.BoxGeometry(m(0.28), m(0.05), m(0.07)).translate(m(0.14), 0, 0).rotateY(k * 1.2566).translate(m(-0.6), m(0.28), m(-0.3)), '#7a3a6a')),
+  ]);
   return {
+    shorePine: shorePine(), driftLog: driftLog(), driftJam: driftJam(), kelp: kelp().scale(1.4, 1.4, 1.4),
+    beachGrass: beachGrass().scale(1.5, 1.4, 1.5), dune: dune(), basaltCols: basaltCols(), tidePool: tidePool(),
     blackberry: thicket(1.7, 1.8, 9), blackberryLow: thicket(1.2, 1.0, 6), blackberryCane: creeper(),
     cedar: cedar(), maple: maple(), alder: alder(), snag: snag(), oldFir: oldFir(),
     // (Ground plants drawn a little larger than life, so they read from the camera at board scale.)
@@ -1137,6 +1216,39 @@ const VARIANTS = {
   // Water: a ford of stepping stones when walkable; open water otherwise.
   lake: { walkable: (ctx) => ford(ctx) },
   river: { walkable: (ctx) => ford(ctx) },
+  sea: { walkable: (ctx) => ford(ctx) },
+  // The Oregon coast (Cape Lament, 2026-12-14). Walkable cells keep their middle clear for the pawns.
+  beach: {
+    // A driftwood log along one edge, a tangle of kelp or a tuft of grass in a corner.
+    walkable: ({ rnd, along }) => {
+      const [a, b] = shuffled(rnd, CORNERS);
+      const out = [['driftLog', 0, 0.42 * (rnd() < 0.5 ? 1 : -1), along + jit(rnd, 0.3), 0.8 + rnd() * 0.2]];
+      out.push(rnd() < 0.6 ? ['kelp', a[0] * CORNER, a[1] * CORNER, rnd() * 6] : ['beachGrass', a[0] * CORNER, a[1] * CORNER, rnd() * 6]);
+      if (rnd() < 0.4) out.push(['kelp', b[0] * CORNER, b[1] * CORNER, rnd() * 6, 0.8]);
+      return out;
+    },
+    blocked: ({ rnd }) => [['driftJam', jit(rnd, 0.1), jit(rnd, 0.1), rnd() * 6, 0.95 + rnd() * 0.15], ['kelp', 0.32, -0.34, rnd() * 6], ['driftLog', -0.2, 0.36, rnd() * 6, 0.8]],
+  },
+  dunes: {
+    walkable: ({ rnd }) => shuffled(rnd, CORNERS).slice(0, 3).map(([sx, sz]) => ['beachGrass', sx * CORNER, sz * CORNER, rnd() * 6, 0.8 + rnd() * 0.4]),
+    blocked: ({ rnd }) => [['dune', jit(rnd, 0.1), jit(rnd, 0.1), rnd() * 6, 0.9 + rnd() * 0.15], ['beachGrass', -0.36, 0.36, rnd() * 6, 1.2], ['beachGrass', 0.38, -0.36, rnd() * 6]],
+  },
+  shorePines: {
+    // Every pine leans the same way: the wind off the sea (from the west) bends them east.
+    walkable: ({ rnd }) => {
+      const [a, b] = shuffled(rnd, CORNERS);
+      return [['shorePine', a[0] * 0.34, a[1] * 0.34, jit(rnd, 0.5), 0.55], ['salal', b[0] * CORNER, b[1] * CORNER, rnd() * 6, 0.7]];
+    },
+    blocked: ({ rnd }) => [['shorePine', -0.3, -0.2, jit(rnd, 0.5), 0.95 + rnd() * 0.2], ['shorePine', 0.05, 0.28, jit(rnd, 0.5), 0.8], ['shorePine', 0.2, -0.32, jit(rnd, 0.5), 0.7],
+      ['salal', 0.32, 0.3, rnd() * 6, 1.1], ['salal', -0.32, 0.34, rnd() * 6, 0.9], ['beachGrass', 0.36, -0.05, rnd() * 6]],
+  },
+  basalt: {
+    walkable: ({ rnd }) => {
+      const [a, b] = shuffled(rnd, CORNERS);
+      return [['tidePool', a[0] * 0.3, a[1] * 0.3, rnd() * 6, 0.9], ['mossRock', b[0] * CORNER, b[1] * CORNER, rnd() * 6, 0.6]];
+    },
+    blocked: ({ rnd }) => [['basaltCols', jit(rnd, 0.15), jit(rnd, 0.15), rnd() * 6, 1.0 + rnd() * 0.2], ['talus', 0.3, 0.3, rnd() * 6, 0.7], ['basaltCols', -0.3, 0.32, rnd() * 6, 0.6]],
+  },
 };
 
 // --- Typed buildings (src/core/buildings.js) ----------------------------------

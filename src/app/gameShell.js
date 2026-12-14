@@ -22,6 +22,8 @@ import builtinHawthorn from '../maps/hawthorn-bend.json';
 import hawthornLayouts from '../maps/hawthorn-bend.layouts.json';
 import builtinElderwood from '../maps/elderwood-manor.json';
 import elderwoodLayouts from '../maps/elderwood-manor.layouts.json';
+import builtinCapeLament from '../maps/cape-lament.json';
+import capeLamentLayouts from '../maps/cape-lament.layouts.json';
 import { mapWithLayout } from '../core/markerLayout.js';
 import { CHARACTER_BY_ID, GRADE_COLOURS, STATS, powerLevel, bestStats } from '../game/cards/characters.js';
 import { TEMPLATES, generateSurvivor, starRating } from '../game/cards/survivors.js';
@@ -55,7 +57,7 @@ import { cardViewerHTML, wireCardViewer } from '../play/cardViewer.js';
 import { characterViewerHTML, wireCharacterViewer } from '../play/characterViewer.js';
 import { hideSheet, hideSheets } from '../play/sheets.js';
 
-export const BUILTIN_MAPS = [builtinHawthorn, builtinElderwood];
+export const BUILTIN_MAPS = [builtinHawthorn, builtinElderwood, builtinCapeLament];
 // Dev edition: window.__replayCheck() replays the game on the board from its record (game/replay.js) on a fresh copy
 // of its map, and says whether it comes out the same.
 if (DEV && typeof window !== 'undefined') {
@@ -80,7 +82,7 @@ const DEV_LOOKS = DEV ? TEMPLATES.map((t, k) => {
 }) : [];
 for (const c of DEV_LOOKS) CHARACTER_BY_ID[c.id] = c;
 // Random marker layouts per built-in map (map id -> seeds; tools/markerSeeds.mjs).
-const LAYOUTS = { [hawthornLayouts.map]: hawthornLayouts.seeds, [elderwoodLayouts.map]: elderwoodLayouts.seeds };
+const LAYOUTS = { [hawthornLayouts.map]: hawthornLayouts.seeds, [elderwoodLayouts.map]: elderwoodLayouts.seeds, [capeLamentLayouts.map]: capeLamentLayouts.seeds };
 const playableCache = new Map();
 function builtinPlayable(m) {
   if (!playableCache.has(m)) playableCache.set(m, !!LAYOUTS[m.meta.id]?.length && checkMap(gridFromMap(m).grid).ok);

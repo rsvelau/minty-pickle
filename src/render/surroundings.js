@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { m } from '../core/scale.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { swayFir } from './dread.js';
-import { grid, rand32, ui } from '../app/config.js';
+import { WATER_Y, grid, rand32, ui } from '../app/config.js';
 import { dread } from '../app/loop.js';
 import { syncSizeInputs } from '../app/panelControls.js';
 import { setHover } from '../app/pointer.js';
@@ -15,6 +15,8 @@ import { play, renderPlay } from '../play/playView.js';
 import { N, buildBoard, disposeChildren, refreshWaterAndBridges } from './board.js';
 import { FOG, board, camera, quality, scene, setCamera } from './scene.js';
 import { flagDirty, lampsOn, lightLevels, recomputeLight, refreshCell, tmpMatrix, tmpPos, tmpQuat, tmpScale } from './tileLook.js';
+import { coastOf, createOpenSea, isOpenSea, setCoast } from './openSea.js';
+import { terrainId } from './terrain.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 export let atmos, surroundGroup, firGeo, fadeUniforms, firMat, HOUSE_W;
@@ -170,11 +172,24 @@ export function makeHouse({ ghost = false } = {}) {
 }
 
 export let porchLight = null, houseWindow = null;
+// The open sea past a coastline edge (render/openSea.js): its plane (ticked by the loop) and what it was built
+// from, so the surroundings are rebuilt when the coast changes (refreshCoast).
+export let openSea = null;
+let coastKey = '';
+const coastSig = (coast) => `${terrainId()}|${JSON.stringify(coast)}`;
+export function refreshCoast() {
+  if (coastSig(coastOf(grid)) !== coastKey) buildSurroundings();
+}
 export function buildSurroundings() {
   disposeChildren(surroundGroup);
   const rnd = rand32(90210);
   const halfW = board.w / 2;
   const halfD = board.d / 2;
+  const coast = coastOf(grid);
+  coastKey = coastSig(coast);
+  setCoast(coast);
+  openSea = coast ? createOpenSea(coast, WATER_Y) : null;
+  if (openSea) surroundGroup.add(openSea);
 
   // Reference house in the clearing off the right edge, near the front.
   const house = makeHouse();
@@ -208,6 +223,7 @@ export function buildSurroundings() {
     const edge = Math.max(Math.abs(x) - halfW, Math.abs(z) - halfD); // distance past the board edge
     if (edge < clear) continue;
     if (Math.hypot(x - house.position.x, z - house.position.z) < 3.2) continue;
+    if (isOpenSea(coast, x, z)) continue;
     const k = key(x, z);
     if (cellHash.has(k)) continue;
     cellHash.set(k, true);

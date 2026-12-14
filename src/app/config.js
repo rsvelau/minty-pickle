@@ -50,6 +50,11 @@ export function init() {
     oldGrowth: { unlit: '#1c2620', lit: '#56705a', area: '#1f4a32' },
     windfall: { unlit: '#2c2c24', lit: '#77745e', area: '#6a5a3a' },
     boulders: { unlit: '#363a36', lit: '#8a8e84', area: '#6a706a' },
+    // The Oregon coast: grey-tan wet sand, pale dune sand, needle duff under shore pines, black basalt.
+    beach: { unlit: '#5a5648', lit: '#c8bc98', area: '#c8b078' },
+    dunes: { unlit: '#4e5040', lit: '#b4b088', area: '#a8a060' },
+    shorePines: { unlit: '#2a2e24', lit: '#6e7458', area: '#3a5a3a' },
+    basalt: { unlit: '#2c2e2e', lit: '#6e7270', area: '#4a4e52' },
     hardwood: { unlit: '#7a5338', lit: '#f0a85a', area: '#9a6a3e' },
     carpet: { unlit: '#58303a', lit: '#c4727c', area: '#8a3f52' },
     factory: { unlit: '#3e3c38', lit: '#6e6a60', area: '#7a6a58' },   // oil-stained concrete under work lamps
@@ -58,6 +63,7 @@ export function init() {
     condemned: { unlit: '#3a3430', lit: '#8a7a68', area: '#6a4a3e' },
     clocktower: { unlit: '#46443f', lit: '#a39d8e', area: '#b08850' }, // cobbled plaza
     dock: { unlit: '#2a3a44', lit: '#6a8a94', area: '#6a5a44' },
+    seaStack: { unlit: '#2a2d2c', lit: '#5a5e5c', area: '#4a4e52' },
     // Landmarks: the lot / yard under each ready-made building.
     ...Object.fromEntries(Object.entries(LANDMARK_SUBS).map(([sub, d]) => [sub, { unlit: d.ground, lit: mixHexEarly(d.ground, '#c8c0a8', 0.45), area: mixHexEarly(d.ground, '#d0a060', 0.5) }])),
   };

@@ -68,6 +68,19 @@ export const LANDMARK_SUBS = {
   trailerPark: L('Trailer park', 'rural', 'fill', '#3d3a2e'),
   waterTower: L('Water tower', 'rural', [2, 2], '#353a33'),
   junkyard: L('Junkyard', 'rural', 'fill', '#3a342c'),
+  // Oregon coast (Cape Lament, 2026-12-14): set pieces for a fog-bound 90s fishing town.
+  // A white conical lighthouse on a basalt point, its lamp sweeping two beams through the fog (they stutter at
+  // midnight), the keeper's cottage dark beside it.
+  lighthouse: L('Lighthouse', 'coast', [2, 2], '#3a3d3a'),
+  // The shut-down fish cannery: corrugated sheds on a pier, rusting retort tanks, a conveyor, fish totes, a
+  // faded PACIFIC PRIDE PACKING CO., one light still on in the office.
+  cannery: L('Fish cannery', 'coast', [2, 3], '#33362f'),
+  // A wooden fishing trawler driven up the beach in a storm and left there, listing, its wheelhouse light on.
+  trawler: L('Beached trawler', 'coast', [1, 2], '#7a6e58'),
+  // A tsunami siren on its pole (horn cluster, a red beacon that blinks) and the blue EVACUATION ROUTE sign.
+  tsunamiSiren: L('Tsunami siren', 'coast', [1, 1], '#3a3e38'),
+  // A bait and tackle shack on the waterfront: LIVE BAIT · ICE · TACKLE, crab pots stacked, a chest freezer humming.
+  baitShop: L('Bait & tackle shack', 'coast', [1, 1], '#3a3a36'),
   // The Home Base's factory (game/home/factory.js; render/factoryProps.js draws each by its station's level).
   hbShop: L('Mechanic Shop', 'factory', [3, 2], '#3a3632'),
   hbSanctuary: L('Sanctuary', 'factory', [3, 2], '#3a3632'),
@@ -96,6 +109,7 @@ export const TILE_CATEGORIES = [
   { id: 'trail', label: 'Backcountry trails' },
   { id: 'unsettling', label: 'Unsettling' },
   { id: 'rural', label: 'Rural' },
+  { id: 'coast', label: 'Oregon coast' },
   { id: 'factory', label: 'Home Base factory' },
 ];
 
@@ -132,6 +146,13 @@ export const AREAS = {
       oldGrowth: { label: 'Old-growth giant', walkable: false, cat: 'nature' },
       windfall: { label: 'Windfall', walkable: false, cat: 'nature' },
       boulders: { label: 'Mossy boulders', walkable: false, cat: 'nature' },
+      // The Oregon coast (Cape Lament, 2026-12-14): sand with driftwood and kelp (blocked: a driftwood log jam),
+      // dunes in beach grass (blocked: a tall dune), wind-bent shore pines (walkable: one small pine in salal) and
+      // black basalt (walkable: a tide-pool shelf; blocked: broken columns and boulders).
+      beach: { label: 'Beach', cat: 'coast' },
+      dunes: { label: 'Dune grass', cat: 'coast' },
+      shorePines: { label: 'Shore pines', walkable: false, cat: 'coast' },
+      basalt: { label: 'Basalt rocks', walkable: false, cat: 'coast' },
       ...LANDMARK_SUBS,
     },
   },
@@ -155,6 +176,11 @@ export const AREAS = {
     subs: {
       lake: { label: 'Lake', cat: 'water' },
       river: { label: 'River', cat: 'water' },
+      // The Pacific: swells rolling in to the nearest shore and breaking white on it (render/water.js).
+      sea: { label: 'Ocean', cat: 'coast' },
+      // A basalt sea stack standing off the beach, the surf breaking round it, a lone dead spruce on top and the
+      // gulls' white on its ledges (paint any ocean space: one stack each).
+      seaStack: { label: 'Sea stack', cat: 'coast', footprint: 'fill', landmark: true },
       // Fishing dock & boathouse: pilings, planks, crab pots and nets over the
       // water (paint any area).
       dock: { label: 'Fishing dock & boathouse', cat: 'water', footprint: 'fill', landmark: true },
@@ -162,7 +188,7 @@ export const AREAS = {
   },
 };
 // Subcategories painted as whole blocks or dressed areas (landmarks and the clocktower).
-export const isLandmark = (sub) => !!(LANDMARK_SUBS[sub] || sub === 'clocktower' || sub === 'dock');
+export const isLandmark = (sub) => !!(LANDMARK_SUBS[sub] || sub === 'clocktower' || sub === 'dock' || sub === 'seaStack');
 export const footprintOf = (area, sub) => AREAS[area]?.subs[sub]?.footprint ?? null;
 // Premade buildings: a fixed footprint (the clocktower, a 3x4 mill...).
 const fixedFootprint = (sub) => (sub === 'clocktower' ? [2, 2] : Array.isArray(LANDMARK_SUBS[sub]?.footprint) ? LANDMARK_SUBS[sub].footprint : null);

@@ -334,14 +334,34 @@ return to the map editor. The editor's **Play demo** still test-plays the editor
 Hawthorn Bend on the board without touching the built-in one; the name field then reads "Hawthorn Bend (copy)",
 so saving never overwrites anything. To change the built-in map, tweak the copy and send its **Export JSON**.
 
-The built-in maps are the designer's own boards: **Hawthorn Bend** and **Elderwood Manor** (a hilltop creepy
-mansion above wooded trails, a hermit's cabin and a strip of town). `maps-src/<map>.export.json` is the file
+The built-in maps are the designer's own boards, **Hawthorn Bend** and **Elderwood Manor** (a hilltop creepy
+mansion above wooded trails, a hermit's cabin and a strip of town), and **Cape Lament**, Claude's design
+(2026-12-14; see below). `maps-src/<map>.export.json` is the file
 exported from the editor (File → Export JSON). To update one, export the board again, replace that file, and run
 `node tools/import-map.mjs <hawthorn-bend|elderwood-manor>` (or pass the exported file's path after the name); it
 writes `src/maps/<map>.json` with the built-in name and prints the Ready to play? report. Then run
 `node tools/markerSeeds.mjs <map>` for its random marker layouts. A built-in map shows in New game only once it is
 Ready to play and has layouts. Playtests take `MAP=elderwood-manor` to play it instead of Hawthorn Bend. A locked
 room no key on the map can open (its building holds no key) is sealed: the random layouts leave it empty.
+
+**Cape Lament** (24 × 22, Coastal bluff elevation): a fog-bound fishing town on the Oregon coast, 1994. It is
+written out as a plan in `tools/build-cape-lament.mjs` (one character a space, plus its buildings' doors, windows,
+locked rooms and markers); `node tools/build-cape-lament.mjs` writes `maps-src/cape-lament.export.json`, then
+import it and deal its layouts as above (`cape-lament`). Or open a copy in the editor and change it by hand.
+- **The Pacific along the whole west edge**, the swells rolling in and breaking on the long beach (driftwood,
+  kelp, dune grass, three sea stacks offshore, the trawler *Marianne* driven up the sand), and past the board's
+  edge the open sea instead of the forest ring.
+- **The harbour cuts the town in two.** Three ways across: the Highway 101 truss bridge (three spaces of open
+  deck, the fast way and a choke point), the sandbar at the bay mouth (a ford out on the beach, far from
+  everything) and the trail round the bay head through the shore pines (the long way).
+- **The van comes in from the east** on Front Street, the waterfront: the cannery on its pier, the bait shack,
+  marine supply, the Rusty Anchor tavern, the curio shop, the market and the pharmacy; the clinic, the funeral
+  home and the apartments a street back; the trailer park in the pines.
+- **North of the bay**, on the cliff top: the Seamen's Chapel and its windswept cemetery, the hotel, the library,
+  the gas station and the espresso stand on 101. **The lighthouse** stands at the end of a dead-end trail out on
+  the headland: the farthest, most exposed place on the map, its beam sweeping through the rain.
+- Every site the monsters use (all 22 can be drawn), 23 Investigation spots, two sealed rooms (the chapel's bell
+  stair, the tavern's storeroom) with Equipment, three keyed rooms (hotel, clinic, funeral home).
 
 ## Cards
 
@@ -735,13 +755,13 @@ the edges between cells.
 
 | Category | Subcategories |
 |----------|---------------|
-| Outdoor | Ground (default), Street, Start space, Old Clocktower\*, Path, Cemetery, Cemetery path, Forest cemetery\*, Forest\*, Brambles\*, Fern understory, Mossy clearing, Old-growth stumps, Mixed woods\*, Old-growth giant\*, Windfall\*, Mossy boulders\* |
+| Outdoor | Ground (default), Street, Start space, Old Clocktower\*, Path, Cemetery, Cemetery path, Forest cemetery\*, Forest\*, Brambles\*, Fern understory, Mossy clearing, Old-growth stumps, Mixed woods\*, Old-growth giant\*, Windfall\*, Mossy boulders\*, Beach, Dune grass, Shore pines\*, Basalt rocks\* |
 | Indoor | Hardwood (default), Carpet, Condemned\* (then the Buildings tool says what a building is) |
-| Water | Lake, River (always start blocked), Fishing dock & boathouse\* |
+| Water | Lake, River, Ocean (always start blocked), Fishing dock & boathouse\*, Sea stack\* |
 | Outdoor landmarks | 26 ready-made blocked landmarks (see **Landmarks** below) |
 
 The tile menu sorts every subcategory into collapsible sections (Ground & roads, Nature, Cemetery, Water,
-Buildings & interiors, 90s town, Pacific Northwest, Unsettling, Rural) with a **Find a tile** search box on
+Buildings & interiors, 90s town, Pacific Northwest, Unsettling, Rural, Oregon coast) with a **Find a tile** search box on
 top. Each button shows its size (`2×3`, or `area` for ones you paint in any shape). Which sections are open
 is remembered on that device. Categories are the `cat` on each subcategory in `src/core/state.js` (`TILE_CATEGORIES`).
 
@@ -919,6 +939,7 @@ with fences running round the outside and signs on the first cell.
 | Backcountry trails | Trailhead kiosk 1×1 (trail map, register box, fingerpost, MISSING HIKER flyer, a dropped flashlight still on), Abandoned campsite 1×1 (collapsed tent, cold fire ring, tipped cooler and chair, a sleeping bag dragged off, the food bag still hung, a lantern left burning), Trail shelter 1×2 (log lean-to, sleeping platform, fire ring with embers, benches, woodpile, axe in the block), Old mine entrance 1×2 (timbered adit in the hillside, boarded badly, rails and a rusted ore cart, tailings, DANGER sign, a light deep inside), Hermit's cabin 2×2 (one lit window, porch and rocking chair, antlers, woodpile, outhouse, laundry on the line; never levelled: on a slope the cabin stands level on posts and stone footings, braced where tall, with steps down from the porch, and its yard pieces stand on the ground where they are) |
 | Unsettling | Abandoned rectory 2×2 (boarded windows, crooked steeple, swaying bell rope), Burned house 2×2 (swing still moving), Overturned school bus 1×3 (lies across a road: the middle cell is road under the bus, joined to the streets on both sides but still blocked; its ends crush scrub and dirt on the verges, and the rigid bus tilts to the ground with no levelling; blinking hazard light), Wrecked car in a ditch 1×1 (works like the bus: its cell is walkable road under the car, running across its facing, joined to the streets; pawns stand behind the car and walk round it; the car skidded across it and over the curb, nose down in ploughed scrub on the next cell, door open, headlights on), Empty playground 2×2 (merry-go-round turning on its own), Radio tower 1×1 (red light that skips a beat), Quarantine fence *area*, Missing-person memorial 1×1 (candles, photo, ribbon, teddy bear), Headless angel statue 1×1 (a robed angel on a cracked plinth, head snapped off and lying mossed over in the grass, one wing broken, moss and ivy over everything, rot streaking the stone, one guttering candle) |
 | Rural | Farmhouse & barn 3×3 (rusted tractor, porch light), Trailer park *area* (dog chain, no dog), Water tower 2×2 (HAWTHORN BEND, and something red near the top), Junkyard *area* (stacked cars, crane) |
+| Oregon coast | Lighthouse 2×2 (white tower on a basalt point, gallery and lantern room, two beams sweeping slowly round and fading into the rain, stuttering at midnight; the keeper's cottage dark, a picket fence), Fish cannery 2×3 (corrugated sheds on a pier over the water behind, retort tanks, conveyor, smokestack, stacked fish totes, a forklift, PACIFIC PRIDE PACKING CO. peeling off the front, one light on in the office), Beached trawler 1×2 (the *Marianne*, listing on the sand, trawl gantry and nets, rust running down her side, her wheelhouse light on), Tsunami siren 1×1 (horn cluster on a pole, a red beacon blinking, the blue TSUNAMI HAZARD ZONE sign), Bait & tackle shack 1×1 (LIVE BAIT buzzing in the window, the ICE chest, crab pots, a bare bulb), Sea stack *on the ocean, one a space* (a basalt pillar in the surf, the gulls' white on its ledges, a dead spruce on top) |
 
 To add one: an entry in `LANDMARK_SUBS` (`src/core/state.js`) with its section, footprint and ground colour, and a
 builder of the same name in `B` (fixed) or `F` (area) in `src/render/landmarks.js`.
@@ -1008,6 +1029,11 @@ the cells around them (across a road, along a path).
 | Hardwood | Clear floor | Wardrobe and stacked crates |
 | Carpet | Clear floor | 90s sofa, armchair and coffee table |
 | Lake / River | Stepping stones (a ford) | Open water |
+| Ocean | Stepping stones (a sandbar) | Open sea: swells roll in toward the nearest shore and break white along it (`render/water.js`) |
+| Beach | A bleached driftwood log along an edge, kelp or beach grass in a corner | A driftwood log jam, higher than your head |
+| Dune grass | Tufts of beach grass in the corners | A dune furred with grass |
+| Shore pines | One small wind-bent pine and salal | Shore pines bent east by the wind off the sea, salal under them |
+| Basalt rocks | A tide-pool shelf (anemones, a sea star) and a rock | Black columnar basalt and boulders |
 | Bridge | Open deck | Barricade on the deck |
 
 The variants live in `VARIANTS` in `src/render/props.js`: one entry per subcategory, each returning the props
@@ -1270,6 +1296,7 @@ light or movement work.
 | Gentle hillside | Rises about 4 % from the bottom row to the top (≈7 m over the default board), with soft left-to-right undulations |
 | Rolling hills | Soft hills and dips across the whole board, up to about 3 m either way |
 | Hill and hollow | A rounded rise toward the top right (≈5 m), a damp hollow toward the bottom left, a low ridge between |
+| Coastal bluff | Low beach along the left (west) edge, a bluff of about 5 m up to the town over three or four spaces, a headland rising toward the top left, a gentle hill on the right (Cape Lament) |
 
 Everything follows the ground: tiles, streets, water, walls, props, bridges, lamps, markers and the
 surrounding forest. Each preset is one height formula in `TERRAIN_PRESETS` (`src/render/terrain.js`), written so
@@ -1747,6 +1774,9 @@ menus (`src/main.js` explains the same at the top):
   - `scene.js` — renderer, camera, lights, sky, quality presets, shared materials.
   - `board.js` — builds and refreshes the board from the grid. `tileLook.js` — each cell's look.
   - `surroundings.js` — the forest ring, reference house, rain, atmosphere.
+  - `openSea.js` — the open sea past a coastline edge: a side of the board whose edge is mostly Ocean opens onto
+    the sea (no trees there, the forest floor steps aside, swells roll in toward the board); `water.js` draws the
+    board's own sea, lakes and rivers.
   - `terrain.js` (elevation, road and bridge levels), `water.js`, `props.js`, `street.js`, `bridge.js`,
     `clocktower.js`, `landmarks.js`, `markers.js`, `dread.js` (midnight), `monsterModels.js`, `discoveries.js`.
 - `src/editor/` — map-building tools: `painting.js`, `placing.js` (premade building preview), `walls.js`,

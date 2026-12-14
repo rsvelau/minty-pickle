@@ -10,7 +10,7 @@ test('every tile belongs to a known menu category', () => {
 });
 
 test('landmarks are blocked (but the wrecked car), sized and listed as landmarks', () => {
-  assert.equal(Object.keys(LANDMARK_SUBS).length, 27 + 5 + 13); // plus the fishing dock, under Water; 5 trail set pieces; 13 Home Base bays
+  assert.equal(Object.keys(LANDMARK_SUBS).length, 27 + 5 + 13 + 5); // plus the fishing dock and sea stack, under Water; 5 trail set pieces; 13 Home Base bays; 5 coast
   for (const [sub, d] of Object.entries(LANDMARK_SUBS)) {
     assert.equal(defaultWalkable('outdoor', sub), sub === 'wreckedCar', sub);   // (the wrecked car's cell is walkable road)
     assert.ok(isLandmark(sub), sub);

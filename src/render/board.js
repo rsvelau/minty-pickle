@@ -21,7 +21,7 @@ import { m } from '../core/scale.js';
 import { BASE, BED_H, DECK_T, DECK_TOP, DOOR_H, DOOR_W, FLOOR_H, PALETTE, RAIL_H, SUB_LOOK, TILE, WALL_FULL, HOME_WALL, WALL_LOW, WALL_T, WATER_Y, grid, hoverIndex, rand32, ui } from '../app/config.js';
 import { play } from '../play/playView.js';
 import { BUILDING_STYLES, INTERIOR_STYLES, TYPE_EXTERIORS, TYPE_INTERIORS, board, bridgeDepthMat, buildingSeeds, buildingStyle, cellToWorld, deckMat, doorMat, frameMat, glassDarkMat, glassLitMat, groundHole, innerGroundMat, interiorStyle, outerGroundMat, outerHole, poolGeo, poolMat, railMat, scene, slabMat, tileGeoBase, tileMat, unitBoxGeo, wallMat, resetShadowWindow } from './scene.js';
-import { buildRain, buildSurroundings, firGeo, firMat } from './surroundings.js';
+import { buildRain, buildSurroundings, firGeo, firMat, refreshCoast } from './surroundings.js';
 import { lampsOn, lightLevels, makeLabel, mixHex, refreshAll, tmpColor, tmpMatrix, tmpPos, tmpQuat, tmpScale } from './tileLook.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
@@ -275,6 +275,7 @@ export function buildBoard() {
 export function refreshWaterAndBridges() {
   updateOverrides(grid);
   water.update(grid, grid.riverFlow());
+  refreshCoast();   // a coastline edge opens onto the sea (render/openSea.js)
   water.mesh.visible = ui.view === 'all' || ui.view === 'area';
   water.setFlat(ui.view === 'area');
 

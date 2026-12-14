@@ -14,6 +14,7 @@ import { applyControlBindings } from '../app/controls.js';
 import { hoverEdge } from '../editor/walls.js';
 import { setForestDensity } from './surroundings.js';
 import { makeRadialTexture } from './textures.js';
+import { OPEN_SEA_GLSL, coastUniforms } from './openSea.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 export let container, renderer, scene, SKY, FOG, camera;
@@ -551,16 +552,18 @@ export function wake(ms = 1200) { wakeUntil = Math.max(wakeUntil, performance.no
 export const cellToWorld = (x, y) => new THREE.Vector3(
   (x - grid.cols / 2 + 0.5) * TILE, 0, (y - grid.rows / 2 + 0.5) * TILE,
 );
+// (It also steps aside over the open sea past a coastline edge: render/openSea.js.)
 export function holedGround(hole) {
   const mat = new THREE.MeshLambertMaterial({ color: '#0b100e' });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uHole = hole;
+    Object.assign(shader.uniforms, coastUniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vGroundXZ;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vGroundXZ;\nuniform vec2 uHole;')
-      .replace('void main() {', 'void main() {\n  if (abs(vGroundXZ.x) < uHole.x && abs(vGroundXZ.y) < uHole.y) discard;');
+      .replace('#include <common>', `#include <common>\nvarying vec2 vGroundXZ;\nuniform vec2 uHole;\n${OPEN_SEA_GLSL}`)
+      .replace('void main() {', 'void main() {\n  if ((abs(vGroundXZ.x) < uHole.x && abs(vGroundXZ.y) < uHole.y) || openSea(vGroundXZ)) discard;');
   };
   return mat;
 }

@@ -18,6 +18,12 @@ export const BUILTINS = {
     description: 'Elderwood Manor at night: the creepy mansion on the hilltop, the wooded trails, the hermit\'s cabin and the town below.',
     created: '2026-12-11T00:00:00.000Z',
   },
+  // Made by tools/build-cape-lament.mjs (Claude's design, 2026-12-14).
+  'cape-lament': {
+    name: 'Cape Lament',
+    description: 'Cape Lament at night: a fog-bound fishing town on the Oregon coast, 1994. The harbour cuts the town in two under the Highway 101 bridge; the cannery, the waterfront, the chapel and cemetery on the cliff, the long beach and the lighthouse out on the headland.',
+    created: '2026-12-14T00:00:00.000Z',
+  },
 };
 
 const slug = process.argv[2];
