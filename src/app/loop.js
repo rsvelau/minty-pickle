@@ -16,6 +16,7 @@ import { hoverBox, tmpPos, writeTileMatrix } from '../render/tileLook.js';
 import { powerOut } from '../render/tileLook.js';
 import { createSkyMoon } from '../render/skyMoon.js';
 import { setAmbience, setListener } from './sound.js';
+import { setShoulderBindings } from './controls.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 export let TINT, clock, fpsMeter, skyMoon;
@@ -79,7 +80,13 @@ export function init() {
     // at the moon, which the orbit controls can't do: they keep their hands off.
     // The Shoulder camera (in a game only): its own lens, and it may look past the edge of the board.
     const shoulder = ui.shoulderCam && (ui.mode === 'game' || ui.mode === 'editor') && ui.tool === 'play' && !ui.freeCamera;
-    if (shoulder !== shoulderLens) { shoulderLens = shoulder; setShoulderLens(shoulder); markers.setCloseView?.(shoulder); }
+    if (shoulder !== shoulderLens) {
+      shoulderLens = shoulder;
+      setShoulderLens(shoulder);
+      setShoulderBindings(shoulder);   // one finger looks around, two move (app/controls.js)
+      markers.setCloseView?.(shoulder);
+      document.body.classList.toggle('shoulder-cam', shoulder);   // compact menus (style.css)
+    }
     if (!ui.freeCamera) {
       controls.update();
       if (!shoulder) clampTarget();

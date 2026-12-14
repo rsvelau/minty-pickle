@@ -31,7 +31,7 @@ const NEW_FOR = 5000;   // ms a new swarm is called new
 const GROW = 1400;     // ms its line takes to draw out
 const TRAIL = 3500;    // ms its trail from the Lair takes to fade   // badge canvas, and its width (a share of the view's height)
 
-export function createSwarmGuide({ group, centreOf, board, getState }) {
+export function createSwarmGuide({ group, centreOf, board, getState, close = () => false }) {
   const g = board.grid;
   const root = new THREE.Group();
   root.name = 'swarmGuide';
@@ -236,7 +236,7 @@ export function createSwarmGuide({ group, centreOf, board, getState }) {
     for (const [, v] of victims) {
       if (!v.badge.visible) continue;
       v.badge.material.opacity = v.warn ? 0.7 + 0.3 * pulse : 1;
-      const s = v.warn ? BADGE * (1 + 0.06 * pulse) : BADGE;
+      const s = (v.warn ? BADGE * (1 + 0.06 * pulse) : BADGE) * (close() ? 0.5 : 1);   // (the Shoulder camera: half size)
       v.badge.scale.set(s, s * H / W, 1);
     }
     lines.traverse((o) => { if (o.userData.pulse) o.scale.setScalar(0.9 + 0.2 * pulse); });

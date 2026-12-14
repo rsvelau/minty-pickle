@@ -22,7 +22,7 @@ const LIFT = 0.055;
 const LABEL = 0.16;   // a label 600 canvas pixels wide: this share of the view's height
 const HOW = { melee: '🗡', area: '◎', ranged: '🎯' };
 
-export function createMonsterRoute({ group, centreOf, board, getState, isShown, enabled }) {
+export function createMonsterRoute({ group, centreOf, board, getState, isShown, enabled, close = () => false }) {
   const root = new THREE.Group();
   root.name = 'monsterRoute';
   group.add(root);
@@ -38,6 +38,10 @@ export function createMonsterRoute({ group, centreOf, board, getState, isShown, 
   const endGeo = new THREE.RingGeometry(0.17, 0.24, 28).rotateX(-Math.PI / 2);
   const hitGeo = new THREE.RingGeometry(0.3, 0.38, 32).rotateX(-Math.PI / 2);
   const at = (i) => { const p = centreOf(i); return new THREE.Vector3(p.x, p.y + LIFT, p.z); };
+  // The Shoulder camera (designer, 2026-12-14): drawn much slimmer, the rings smaller and the labels about half size
+  // (the board view is unchanged). k is set from close() at each build.
+  let k = { line: 1, ring: 1, label: 1 };
+  const CLOSE = { line: 0.35, ring: 0.55, label: 0.5 };
 
   // A label on the board, the same size on screen however far away: lines of [text, colour] (widest sets the width).
   const labels = [];
@@ -61,8 +65,8 @@ export function createMonsterRoute({ group, centreOf, board, getState, isShown, 
     sp.raycast = () => {};
     sp.renderOrder = 26;
     sp.center.set(0.5, 0);
-    const k = (LABEL / 600) * size;   // screen size per canvas pixel
-    sp.scale.set(w * k, h * k, 1);
+    const px = (LABEL / 600) * size * k.label;   // screen size per canvas pixel
+    sp.scale.set(w * px, h * px, 1);
     sp.position.copy(pos).add(new THREE.Vector3(0, lift, 0));
     labels.push(sp);
     return sp;
@@ -72,13 +76,13 @@ export function createMonsterRoute({ group, centreOf, board, getState, isShown, 
   function segment(a, b, colour, opacity, parent) {
     const s = noRay(new THREE.Mesh(segGeo, mat(colour, opacity)));
     s.position.copy(a).lerp(b, 0.5);
-    s.scale.x = a.distanceTo(b);
+    s.scale.set(a.distanceTo(b), 1, k.line);
     s.lookAt(b.x, s.position.y, b.z); s.rotateY(Math.PI / 2);
     parent.add(s);
   }
   function dotted(a, b, colour, opacity, parent) {
-    const n = Math.max(2, Math.round(a.distanceTo(b) / 0.22));
-    for (let k = 1; k < n; k++) { const d = noRay(new THREE.Mesh(dotGeo, mat(colour, opacity))); d.position.copy(a).lerp(b, k / n); parent.add(d); }
+    const n2 = Math.max(2, Math.round(a.distanceTo(b) / (0.22 * Math.max(0.5, k.line))));
+    for (let j = 1; j < n2; j++) { const d = noRay(new THREE.Mesh(dotGeo, mat(colour, opacity))); d.position.copy(a).lerp(b, j / n2); d.scale.setScalar(k.line); parent.add(d); }
   }
 
   let drawn = new THREE.Group(); root.add(drawn);
@@ -94,6 +98,7 @@ export function createMonsterRoute({ group, centreOf, board, getState, isShown, 
   }
   function build(plans) {
     clear();
+    k = close() ? CLOSE : { line: 1, ring: 1, label: 1 };
     const hits = new Map();   // cell -> the strikes there
     for (const { monster, route } of plans) {
       let n = 0;
@@ -114,6 +119,7 @@ export function createMonsterRoute({ group, centreOf, board, getState, isShown, 
         if (moved) {
           const end = noRay(new THREE.Mesh(endGeo, mat(colour, 0.95)));
           end.position.copy(at(act.to));
+          end.scale.setScalar(k.ring);
           drawn.add(end);
           drawn.add(numberTag(n, colour, at(act.to)));
         }
@@ -137,6 +143,7 @@ export function createMonsterRoute({ group, centreOf, board, getState, isShown, 
       const t = list[0].t;
       const ring = noRay(new THREE.Mesh(hitGeo, mat(t.colour, 0.95)));
       ring.position.copy(at(cell));
+      ring.userData.k = k.ring;
       drawn.add(ring);
       pulsing.push(ring);
       // The actions that strike here, by number, each with how (🗡 melee: sets off a trap here; ◎ area; 🎯 ranged).
@@ -148,14 +155,15 @@ export function createMonsterRoute({ group, centreOf, board, getState, isShown, 
     const state = getState();
     const on = enabled() && state && state.phase !== 'over';
     const plans = on ? (state.monsters ?? []).filter((mo) => isShown(mo.id)).map((monster) => ({ monster, route: previewRoute(state, board, monster) })).filter((p) => p.route.length) : [];
-    const next = JSON.stringify(plans.map(({ monster, route }) => [monster.id, route.map((a) => [a.name, a.type, a.from, a.steps, a.to, a.strikes])]));
+    const next = (close() ? 'close|' : '') + JSON.stringify(plans.map(({ monster, route }) => [monster.id, route.map((a) => [a.name, a.type, a.from, a.steps, a.to, a.strikes])]));
     if (next === sig) return;
     sig = next;
     build(plans);
   }
   function tick(t) {
     const pulse = 0.5 + 0.5 * Math.sin(t * 5);
-    for (const r of pulsing) r.scale.setScalar(0.92 + 0.16 * pulse);
+    for (const r of pulsing) r.scale.setScalar((0.92 + 0.16 * pulse) * (r.userData.k ?? 1));
+    if (close() !== (k === CLOSE)) sync();   // the camera changed: draw it again at the other size
   }
   return { sync, tick };
 }

@@ -297,6 +297,9 @@ export function createPlay({
   }
 
   // Ring under the player whose turn it is.
+  // The Shoulder camera (designer, 2026-12-14): rings under the figures (the turn halo, danger, light) and paths on the
+  // ground (bots' trails, where a bot is headed) drawn smaller there.
+  const CLOSE_RING = 0.75, CLOSE_PATH = 0.5, CLOSE_LIGHT = 0.55;
   const haloMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, depthWrite: false });
   terrainify(haloMat, { bridge: true });
   // Red rings under players a monster's declared action would hit.
@@ -704,8 +707,8 @@ export function createPlay({
       mv.decoy.fig.position.copy(mv.fig.position);
       mv.decoy.fig.rotation.y = mv.fig.rotation.y;
       const d = camera.position.distanceTo(mv.fig.position);
-      const size = Math.max(view.shoulder ? 0.05 : 0.14, d * 0.035);
-      mv.decoy.tag.position.set(mv.fig.position.x, mv.fig.position.y + m(2.1), mv.fig.position.z);
+      const size = view.shoulder ? Math.max(0.035, d * 0.02) : Math.max(0.14, d * 0.035);
+      mv.decoy.tag.position.set(mv.fig.position.x, mv.fig.position.y + terrainHeight(mv.fig.position.x, mv.fig.position.z, { bridge: true }) + m(2.1), mv.fig.position.z);
       mv.decoy.tag.scale.set(size * 0.75 * (mv.decoy.tag.userData.aspect ?? 4 / 3), size * 0.75, 1);
     }
   }
@@ -868,10 +871,10 @@ export function createPlay({
   // --- swarms in flight (Adze): a cloud where each one is, drifting on --------------------------
   const swarmClouds = new Map();   // swarm id -> cloud
   // Flight lines, victim colours and badges (play/swarmGuide.js).
-  const swarmGuide = createSwarmGuide({ group, centreOf, board, getState: () => g() });
+  const swarmGuide = createSwarmGuide({ group, centreOf, board, getState: () => g(), close: () => !!view.shoulder });
   // The monster's declared route and where it strikes (play/monsterRoute.js; the "Monster's route" setting).
   const monsterRoute = createMonsterRoute({ group, centreOf, board, getState: () => g(),
-    isShown: (id) => !!view.monsters.get(id)?.fig.visible, enabled: () => cfg.monsterRoute !== false });
+    isShown: (id) => !!view.monsters.get(id)?.fig.visible, enabled: () => cfg.monsterRoute !== false, close: () => !!view.shoulder });
   if (typeof window !== 'undefined') window.addEventListener('watch-settings', () => monsterRoute.sync());
   const syncAt = new Map();        // where a re-coloured cloud picks up from
   function syncSwarms() {
@@ -1189,6 +1192,7 @@ export function createPlay({
       o.material.color.setHex(lit ? 0xffd25a : 0x4f74ff);
       o.material.opacity = lit ? 0.85 : 0.55 + 0.15 * Math.sin(t * 2.2 + k);
       o.position.set(a.at.x, a.at.y + 0.006, a.at.z);
+      o.scale.setScalar(view.shoulder ? CLOSE_LIGHT : 1);   // (still unmistakable, not a 3 m hoop round them)
     });
   }
   function tickDarkness(t, s) {
@@ -1396,7 +1400,8 @@ export function createPlay({
     const mat = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.85, depthWrite: false });
     const obj = new THREE.InstancedMesh(trailGeo, mat, pts.length);
     const m4 = new THREE.Matrix4();
-    pts.forEach((p, n) => { m4.makeTranslation(p.x, p.y + 0.03, p.z); obj.setMatrixAt(n, m4); });
+    const k = view.shoulder ? CLOSE_PATH : 1;   // (thin dots up close)
+    pts.forEach((p, n) => { m4.makeScale(k, 1, k).setPosition(p.x, p.y + 0.03, p.z); obj.setMatrixAt(n, m4); });
     obj.renderOrder = 5;
     obj.raycast = () => {};
     group.add(obj);
@@ -1416,7 +1421,7 @@ export function createPlay({
     if (a && !running(a) && a.vis === botTarget.cell) { showBotTarget(null); return; }   // arrived
     const k = 0.5 + 0.5 * Math.sin(t * 6);
     o.children[0].material.opacity = 0.18 + 0.2 * k;
-    o.scale.setScalar(0.92 + 0.1 * k);
+    o.scale.setScalar((0.92 + 0.1 * k) * (view.shoulder ? CLOSE_PATH : 1));
   }
 
   // Care Packages: a military crate on each (state.crates), and the drop itself:
@@ -2107,7 +2112,9 @@ export function createPlay({
   // The Shoulder camera's pose for a figure at `at` facing `yaw` (designer, 2026-12-13, second pass: "the height of a
   // second floor rooftop ... angled down on the player by maybe 30 degrees from horizontal", then "5 more degrees up"): ~7.5 m up, behind
   // them and a touch to their left, looking 25° down straight at their chest, so they stand near the middle of the screen.
-  const SHOULDER_UP = m(7.5), SHOULDER_PITCH = THREE.MathUtils.degToRad(25), SHOULDER_AIM = m(1.2);
+  // Designer, 2026-12-14: zoomed out twice as far along the same line (SHOULDER_ZOOM): ~13.8 m up, ~27 m back.
+  const SHOULDER_ZOOM = 2, SHOULDER_PITCH = THREE.MathUtils.degToRad(25), SHOULDER_AIM = m(1.2);
+  const SHOULDER_UP = SHOULDER_AIM + (m(7.5) - SHOULDER_AIM) * SHOULDER_ZOOM;
   const SHOULDER = { up: SHOULDER_UP, side: -m(0.5), aim: SHOULDER_AIM, back: (SHOULDER_UP - SHOULDER_AIM) / Math.tan(SHOULDER_PITCH) };
   const shoulderT = new THREE.Vector3(), shoulderP = new THREE.Vector3();
   function shoulderPose(at, yaw, target, pos) {
@@ -2328,6 +2335,7 @@ export function createPlay({
       r.visible = danger.has(k) && !!a?.at && !s.players[k]?.dead;
       if (!r.visible) return;
       r.position.copy(a.at);
+      r.scale.setScalar(view.shoulder ? CLOSE_RING : 1);
       // Several threats of different types: the ring cycles through their colours.
       const types = [...new Set((s.monsters ?? []).flatMap((mo) => mo.dangerTypes?.[k] ?? []))];
       r.material = dangerMats[types[Math.floor(t * 1.2) % Math.max(1, types.length)]] ?? dangerMat;
@@ -2394,11 +2402,12 @@ export function createPlay({
       // Tag: stays a readable size on screen, and fades out when zoomed in
       // close (where the figures themselves are easy to see).
       const d = camera.position.distanceTo(a.at);
-      const size = Math.max(view.shoulder ? 0.05 : 0.14, d * 0.035);   // the Shoulder camera is close: small tags
+      const size = view.shoulder ? Math.max(0.035, d * 0.02) : Math.max(0.14, d * 0.035);   // the Shoulder camera: small tags (designer, 2026-12-14)
       // Players sharing a cell stack their tags so they don't cover each other.
       const sameCell = a.anim ? 0 : view.actors.filter((q, j) => j < k && q && !q.anim && q.vis === a.vis).length;
       const fade = THREE.MathUtils.smoothstep(d, 2.5, 7);
-      tag.position.set(a.at.x, a.at.y + m(2.1) + sameCell * size * 0.8 * fade, a.at.z);
+      // (The figures are lifted by the terrain under them in the shader, onto bridges too: so is the tag.)
+      tag.position.set(a.at.x, a.at.y + terrainHeight(a.at.x, a.at.z, { bridge: true }) + m(2.1) + sameCell * size * 0.8 * fade, a.at.z);
       tag.scale.set(size * 0.75 * (tag.userData.aspect ?? 4 / 3), size * 0.75, 1);
       const pulse = k === s.cur ? 0.15 * Math.sin(t * 4) : 0;
       tag.material.opacity = view.shoulder && k === (view.focus?.seat ?? s.cur) ? 0 : Math.min(1, (view.shoulder ? 0 : 0.12) + 0.88 * fade + pulse);   // (not over the one the Shoulder camera looks past; none up close)
@@ -2406,6 +2415,7 @@ export function createPlay({
     });
     const cur = view.actors[s.cur];
     if (cur?.at) halo.position.copy(cur.at);
+    halo.scale.setScalar(view.shoulder ? CLOSE_RING : 1);
     halo.visible = !!cur?.at;
     // Picked on the Team sheet (focusOn): the camera follows them instead,
     // until the turn moves on (or they leave the board).

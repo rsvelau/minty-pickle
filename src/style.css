@@ -2484,3 +2484,26 @@ body.mtrack #gameClock, body.mtrack #intentBanner { display: none !important; }
 .mt-pop em.done { color: #c58aff; }
 .mt-pop p { margin: 4px 0 0; color: #f3e3cf; }
 .monster-track:has(.mt-pop) { z-index: 31; }   /* the effect window over the banners under the strip */
+
+/* The Shoulder camera (app/loop.js toggles body.shoulder-cam; designer, 2026-12-14): the menus over the board much more
+   compact, so the street view isn't buried. The Board camera keeps the full-size ones. */
+body.shoulder-cam .play-hud.dock { width: min(440px, 100%); gap: 4px; padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px)); }
+body.shoulder-cam .dock .hud-status { font-size: 11px; line-height: 1.25; }
+body.shoulder-cam .dock-status { min-height: 18px; }
+body.shoulder-cam .dock-row { gap: 4px; }
+body.shoulder-cam .dock-btn { min-height: 40px; padding: 3px 2px; gap: 1px; font-size: 10px; border-radius: 8px; }
+body.shoulder-cam .dock-btn svg { width: 17px; height: 17px; }
+body.shoulder-cam .dock .hud-roll { min-height: 40px; font-size: 14px; }
+body.shoulder-cam .play-tray { width: min(330px, calc(100% - 24px)); padding: 6px 7px; gap: 4px; border-radius: 10px; }
+body.shoulder-cam .play-tray .tray-row { gap: 5px; }
+body.shoulder-cam .play-tray .tray-label { width: 40px; font-size: 9px; }
+body.shoulder-cam .play-tray .tray-dice { gap: 4px; min-height: 32px; }
+body.shoulder-cam .play-tray .tdie { width: 32px; height: 32px; padding: 3px; border-radius: 6px; }
+body.shoulder-cam .play-tray .tdie i { width: 5px; height: 5px; }
+body.shoulder-cam .play-tray .tdie.big b { font-size: 13px; }
+body.shoulder-cam .play-tray .tray-total { font-size: 17px; }
+body.shoulder-cam .play-tray .tray-target button { min-height: 28px; font-size: 11.5px; }
+body.shoulder-cam .play-tray .tray-actions .tray-hint { font-size: 10.5px; }
+body.shoulder-cam .play-tray button { font-size: 12px; }
+body.shoulder-cam .play-tray .tray-actions .hud-roll { min-width: 90px; }
+body.shoulder-cam .place-title { font-size: 28px; }

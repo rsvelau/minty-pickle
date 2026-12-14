@@ -327,19 +327,23 @@ export function createMarkers(group) {
   // smaller on screen than about 3% of the camera distance, so they stay
   // easy to spot when zoomed out; up close they're 0.62 cells across.
   const tmp = new THREE.Vector3();
-  // The Shoulder camera (app/loop.js) looks from street level: smaller badges, lower down, there.
+  // The Shoulder camera (app/loop.js) looks from street level: small badges, low down, small rings, there
+  // (designer, 2026-12-14: "much, much more compact": about chest height, ~0.7 m across up close).
   let close = false;
   function setCloseView(v) { close = !!v; }
+  const CLOSE_SIZE = 0.1, CLOSE_LIFT = 0.22, CLOSE_RING = 0.45;
   function tick(t, camera) {
     tickBursts(t, camera);
-    const minSize = close ? SIZE * 0.4 : SIZE, lift = close ? LIFT * 0.6 : LIFT;
+    const minSize = close ? CLOSE_SIZE : SIZE, lift = close ? CLOSE_LIFT : LIFT, grow = close ? 0.012 : 0.03;
     for (const it of items) {
       const h = hopOffset(it, t);
-      it.sprite.position.y = it.baseY + lift + Math.sin(t * 1.6 + it.phase) * 0.025;
+      it.sprite.position.y = it.baseY + lift + Math.sin(t * 1.6 + it.phase) * (close ? 0.008 : 0.025);
+      it.ring.scale.setScalar(close ? CLOSE_RING : 1);
+      it.stem.scale.set(close ? 0.5 : 1, lift - minSize / 2, close ? 0.5 : 1);
       if (camera) {
         const d = camera.position.distanceTo(tmp.copy(it.sprite.position));
         const near = close ? THREE.MathUtils.smoothstep(d, 0.35, 0.8) : 1;   // (shrinks away right at the Shoulder camera)
-        const size = Math.max(minSize, d * 0.03) * (it.dim ? 0.7 : 1) * near;
+        const size = Math.max(minSize, d * grow) * (it.dim ? 0.7 : 1) * near;
         it.sprite.scale.set(Math.max(1e-4, size * h.s), Math.max(1e-4, size * h.s), 1);
         // Lift big badges so they clear their ring and the cell (and the hop scales with them).
         it.sprite.position.y += Math.max(0, size - minSize) * 0.5 + h.y * (size / SIZE);

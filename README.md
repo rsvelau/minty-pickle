@@ -279,9 +279,13 @@ In a game the editor's tools are hidden and everything you press is in the **doc
   be checked for dice and Obols.
 - **Case** (`C`): the Casebook and the Field Guide. A dot means new evidence.
 - **Camera: Board / Shoulder** (More, or the **O** key; remembered): Board is the usual view from above and behind.
-  Shoulder looks down 25° from about a two-storey roof (~7.5 m up) behind whoever is up; it moves along the middle
-  of their cell (not every sidestep) and swings round behind them as they move and at each turn (in between, drag to
-  look around; no green squares on the ground: choose with the pad). Inside a building it rises to look down, slightly tilted, on about 4 x 4 cells round them, and the
+  Shoulder looks down 25° at whoever is up from ~13.8 m up and ~27 m behind (twice the first version's distance,
+  2026-12-14); it moves along the middle
+  of their cell (not every sidestep) and swings round behind them as they move and at each turn (in between, one
+  finger or left-drag turns the camera round them to look around, two fingers or right-drag move it across the map,
+  pinch zooms; no green squares on the ground: choose with the pad). Everything over the board is compact there:
+  small chest-height marker badges and rings, slim monster routes with half-size labels, smaller light/turn rings
+  under the figures, thinner bot trails, and a smaller dock and dice tray. Inside a building it rises to look down, slightly tilted, on about 4 x 4 cells round them, and the
   building's name fades in and out. Fork choices there are one compact row (Left / Ahead / Back / Right) above the
   dock; the dice tray folds to its pill and the round summary closes while it's up.
 - **Map** (the icon top right; stays open until tapped again, remembered; `src/play/minimap.js`): a see-through,
