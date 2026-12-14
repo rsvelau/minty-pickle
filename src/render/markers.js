@@ -285,18 +285,31 @@ export function createMarkers(group) {
       const b = bursts[k];
       b.age += dt;
       const d = camera ? camera.position.distanceTo(tmp.set(b.x, b.y, b.z)) : 10;
-      const f = Math.max(1, (d * 0.03) / SIZE); // same minimum size as badges
-      const a1 = Math.min(1, b.age / 0.8);
-      b.pop.position.set(b.x, b.y + LIFT * f + a1 * 0.3 * f, b.z);
-      b.pop.scale.setScalar(SIZE * f * (1 + a1 * 1.6));
-      b.pop.material.opacity = 1 - a1;
-      b.flash.position.set(b.x, b.y + LIFT * f, b.z);
-      b.flash.scale.setScalar(SIZE * f * (0.8 + a1 * 3));
-      b.flash.material.opacity = 1 - a1;
-      const a2 = Math.min(1, b.age / 2.2);
-      b.label.position.set(b.x, b.y + (LIFT + 0.45 + a2 * 0.9) * f, b.z);
-      b.label.scale.set(1.8 * f, 0.45 * f, 1);
+      const a1 = Math.min(1, b.age / 0.8), a2 = Math.min(1, b.age / 2.2);
+      b.pop.material.opacity = b.flash.material.opacity = 1 - a1;
       b.label.material.opacity = a2 < 0.6 ? 1 : 1 - (a2 - 0.6) / 0.4;
+      if (close) {
+        // The Shoulder camera (designer, 2026-12-14: "flashed and took up most of my screen"): it sits ~4 cells
+        // from the figure, so the board-size burst (a 2.4-cell flash, a 1.8-cell label) filled the view. Up close
+        // it starts from the badge as it's drawn there (tick: tiny on the street, bigger overhead in a building),
+        // swells less, and the label is sized to the camera distance (about 4% of the screen's height).
+        const v = view(camera), size = Math.max(v.minSize, d * v.grow), y = b.y + v.lift;
+        b.pop.position.set(b.x, y + a1 * size * 0.6, b.z);
+        b.pop.scale.setScalar(size * (1 + a1 * 0.8));
+        b.flash.position.set(b.x, y, b.z);
+        b.flash.scale.setScalar(size * (0.8 + a1 * 1.4));
+        const lh = d * 0.032;
+        b.label.position.set(b.x, y + size * 0.6 + lh * (1 + a2 * 2.5), b.z);
+        b.label.scale.set(lh * 4, lh, 1);
+      } else {
+        const f = Math.max(1, (d * 0.03) / SIZE); // same minimum size as badges
+        b.pop.position.set(b.x, b.y + LIFT * f + a1 * 0.3 * f, b.z);
+        b.pop.scale.setScalar(SIZE * f * (1 + a1 * 1.6));
+        b.flash.position.set(b.x, b.y + LIFT * f, b.z);
+        b.flash.scale.setScalar(SIZE * f * (0.8 + a1 * 3));
+        b.label.position.set(b.x, b.y + (LIFT + 0.45 + a2 * 0.9) * f, b.z);
+        b.label.scale.set(1.8 * f, 0.45 * f, 1);
+      }
       if (b.age >= 2.2) {
         for (const s of [b.pop, b.flash, b.label]) {
           root.remove(s);
@@ -338,12 +351,19 @@ export function createMarkers(group) {
   // the camera's own move (the street view looks 25 degrees down; overhead, about 75).
   const OVER_SIZE = 0.48, OVER_LIFT = 0.42, OVER_RING = 0.85, OVER_GROW = 0.03;
   const lerp = THREE.MathUtils.lerp, dir = new THREE.Vector3();
+  // The badge sizing for this camera: { over, minSize, lift, grow } (bursts use it too).
+  function view(camera) {
+    const over = close && camera ? THREE.MathUtils.smoothstep(-camera.getWorldDirection(dir).y, 0.7, 0.9) : 0;
+    return {
+      over,
+      minSize: close ? lerp(CLOSE_SIZE, OVER_SIZE, over) : SIZE,
+      lift: close ? lerp(CLOSE_LIFT, OVER_LIFT, over) : LIFT,
+      grow: close ? lerp(0.012, OVER_GROW, over) : 0.03,
+    };
+  }
   function tick(t, camera) {
     tickBursts(t, camera);
-    const over = close && camera ? THREE.MathUtils.smoothstep(-camera.getWorldDirection(dir).y, 0.7, 0.9) : 0;
-    const minSize = close ? lerp(CLOSE_SIZE, OVER_SIZE, over) : SIZE;
-    const lift = close ? lerp(CLOSE_LIFT, OVER_LIFT, over) : LIFT;
-    const grow = close ? lerp(0.012, OVER_GROW, over) : 0.03;
+    const { over, minSize, lift, grow } = view(camera);
     const ringK = close ? lerp(CLOSE_RING, OVER_RING, over) : 1, stemK = close ? lerp(0.5, 1, over) : 1;
     for (const it of items) {
       const h = hopOffset(it, t);
