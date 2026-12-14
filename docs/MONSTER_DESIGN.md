@@ -1,6 +1,6 @@
 # Monster Design Principles
 
-Draft 1 (2026-12-14), for the designer to dial in. This is the brief Claude designs new monsters and variants against.
+Draft 2 (2026-12-14): the designer's first answers are in (section 4). This is the brief Claude designs new monsters and variants against.
 It collects what has been decided about monsters so far, from card comments, specs, playtests and the tracker, and puts it
 in priority order. The checklist for building a monster stays in `CLAUDE.md` ("Adding a monster"); this file is about
 what makes a monster good.
@@ -22,11 +22,16 @@ Priority: **P1** must hold, or the monster doesn't ship. **P2** should hold; bre
 1. **It is rated by the star rule, and designed to a target star.** [D 2026-12-06] Its stars are the lowest team grade
    that wins **75%** at 4 players (expert bots, `TEAM_GRADE`, no TOC, 10 games a grade, D to SS): ★ D, ★★ C, ★★★ B,
    ★★★★ A, ★★★★★ S, ☠ SS. A design starts with its target star, and it isn't finished until the protocol puts it there.
+   **Until the full rebalance, stars are placeholders** [D 2026-12-14]: a new monster is rated on the current rules and
+   carries that rating; the full rebalance later re-rates every monster.
 2. **Its win curve climbs with team grade.** [L: Barghest packs, Alpha Pack, 2026-12-06] Every grade above the target
    should win at least as often as the target grade, and every grade below it clearly less often. If the danger can't be
    answered by anything that improves with grade (damage against toughness, Defense against damage, Speed against reach,
    Faith, Sleuthing), the curve goes flat and the monster can't be rated: the Alpha Pack's gaze injured everyone whatever
    their grade, and every lever moved all the grades together. When you add a threat, name the stat that answers it.
+   **The target curve** [D 2026-12-14]: the grade just below the target loses most of its games (under 50%), the
+   target grade wins 75%+, and grades two or more above the target win nearly always (90%+ as a working number). A ★★
+   monster beats most D teams; S teams beat it almost every time. With 10 games a grade, read the shape, not one cell.
 3. **Balanced at 4 players first.** [D, PLAYTEST.md] If it's too soft for a full table, give it a "With 4 investigators"
    rule (`fourPlayers`: more dice, health, swarm dice) rather than changing its printed numbers, so solo to 3 players
    still play as printed. *Plain health rarely helps: a team of four burns through it. More threat does.*
@@ -54,9 +59,18 @@ Priority: **P1** must hold, or the monster doesn't ship. **P2** should hold; bre
     break a clone. An attack nothing can answer decides the game on its own: the Prime's Savage Pursuit reaches 12
     spaces and "can't be run from" (25 of 52 deaths), and Death Gaze lands as a full injury whatever its size.
     Unavoidable damage belongs on the ☠ tier, if anywhere.
-11. **Low tiers are simple.** [D 2026-12-09 and the current goal] ★ to ★★★ monsters have **one or two signature
-    mechanics**, on top of the standard verbs. The Shade has "two mechanics, both about light", and the Goblin's Skulk is
-    one behaviour. Complexity goes up with the stars.
+11. **Low tiers are simple; complexity climbs with the stars.** [D 2026-12-14] Signature mechanics, on top of the
+    standard verbs:
+
+    | Stars | Signature mechanics |
+    |---|---|
+    | ★ | 1 |
+    | ★★ | 1-2 |
+    | ★★★ | 2 |
+    | ★★★★ and ★★★★★ | 2-3, plus one passive |
+    | ☠ | one new layer on top of that |
+
+    The Shade has "two mechanics, both about light"; the Goblin's Skulk is one behaviour.
 12. **Mechanics have a theme.** [P, from the Shade, Goblin and Red Monarch] Each mechanic should express one idea that
     the folklore and the name already suggest (a redcap dies when its cap dries, so the Red Monarch's crown must drink).
     A player who knows the legend should be able to guess the answer.
@@ -98,46 +112,63 @@ Priority: **P1** must hold, or the monster doesn't ship. **P2** should hold; bre
 
 ## 2. Monster families
 
-A family is a monster at several difficulty levels: the werewolves, barghests and redcaps today
-(designer, 2026-12-06 and 2026-12-10, `ATTACK_TIERS_SPEC.md` §4).
+A family is a group of monsters that **share almost all their evidence**, so they're easily confused with each other,
+and that have **similar looks or mechanics** [D 2026-12-14]. How close the relation is varies:
+
+- **Siblings** share the family's evidence exactly; only the Attack tiers tell them apart. The werewolf, barghest and
+  redcap families are all siblings (2026-12-06, 2026-12-10, `ATTACK_TIERS_SPEC.md` §4), built as difficulty ladders.
+- **Cousins** share all the evidence but one Observation, swapped for a new one that hints at the cousin's twist. The
+  designer's example: a lightning-infused werewolf with the Werewolf's evidence, except Static Shocks in place of
+  Strange Howl, designed like a werewolf with a lightning mechanic added.
+
+The three sibling ladders are one good way to build a family, not the only one.
 
 ### P1: must hold
 
-1. **Every member of a family has the original's evidence, exactly.** [D 2026-12-10] Only the Attack tiers (Sluggish,
-   Normal, Savage, Devastating, set by stars) tell the members apart. A test checks it.
-2. **Members share the family's identity.** [L, all three families; P as a rule] Same weaknesses, same body and traits,
-   same signature rules (all werewolves move at half speed indoors and leap through windows; all redcaps survive a
-   Piercing killing blow). A player who has beaten one member has learned something about the others.
-3. **Members sit at different Attack-tier rows.** [D 2026-12-10, a consequence] Members are only told apart by tiers,
-   so put them on rows with different bags. ★1-2 draw Sluggish, ★3 draws only Normal, ★4-5 draw Savage, ☠ draws
-   Devastating. Two members on the same row (★1 and ★2, or ★4 and ★5) can't be told apart by Attack Obols. **A ★3 member
-   can never be identified before midnight** (an all-Normal bag fits every row): the Pack of Barghests never is.
+1. **Siblings have the family's evidence, exactly.** [D 2026-12-10] Only the Attack tiers tell them apart. A test
+   checks it.
+2. **A cousin differs by one Observation.** [D 2026-12-14; P: exactly one, and an Observation] Its Attack type, Lair
+   and other two Observations are the family's. The new Observation is the strong clue: finding it names the cousin,
+   and not finding it leaves the team guessing between relatives.
+3. **Siblings sit on different Attack-tier rows.** [D 2026-12-10, a consequence] Siblings are only told apart by
+   tiers. ★1-2 draw Sluggish, ★3 only Normal, ★4-5 Savage, ☠ Devastating. Two siblings on the same row (★1 and ★2, or
+   ★4 and ★5) can't be told apart. Cousins can sit at any star, because their Observation tells them apart.
+   *The ★3 blind spot:* a ★3 sibling's all-Normal bag fits every row, so it can't be identified before midnight (the
+   Pack of Barghests never is). The designer wants it fixed; the proposed fix is in section 4.
 
 ### P2: should hold
 
-4. **The rungs.** [D 2026-12-06, the three families]
+4. **Relatives look and play alike.** [D 2026-12-14] Similar looks or mechanics. The usual way is shared weaknesses,
+   body, traits and signature rules: all werewolves move at half speed indoors and leap through windows, and all
+   redcaps survive a Piercing killing blow. [P] A cousin may trade one of these for its twist, but it should still read
+   as the same kind of creature at a glance.
+5. **The sibling ladder.** [D 2026-12-06, the three families]
    - **Entry (★):** a straight downgrade. Same mechanics with lower numbers (fewer dice, less health and toughness), the
      punishing parts removed, maybe a gentler behaviour (the Goblin's Skulk: "it knows it's fighting humans that can
      kill it"). Target: a D team wins about 75%.
    - **Original (★3-4):** the reference monster.
    - **Apex (☠):** "the original pushed to extremes". The same core, bigger numbers, **one new layer** (summoning, a
      court, Flush Out), and a passive that can be answered (Alpha's Hide: silver stops it; the Crown: starve it).
-5. **The apex summons the family's entry rung.** [D 2026-12-06] The Prime summons Malformed Werewolves (at most 3) and
+6. **The apex summons the family's entry rung.** [D 2026-12-06] The Prime summons Malformed Werewolves (at most 3) and
    the Red Monarch summons Goblins (at most 2). Summons are capped, and the night is won only when every monster is
    dead. Pick which monster answers by testing.
-6. **Each family has a raider at ★1, and ideally one at ★3-4.** [D 2026-12-10] Savage and Devastating Attacks summon
+7. **Each family has a raider at ★1, and ideally one at ★3-4.** [D 2026-12-10] Savage and Devastating Attacks summon
    the hunt's own family variant first. The Barghest Whelp was added for that. A summon-only minion (`summonOnly`) is
    never hunted, because it would share stars and evidence.
-7. **Minions are a speed bump.** [D 2026-12-10 §6] A summoned member is a plain-kill raider card: no objective, no
+8. **Minions are a speed bump.** [D 2026-12-10 §6] A summoned member is a plain-kill raider card: no objective, no
    gimmick, no summons of its own. One log line a turn, no camera pans. A summon that hints at the family is accepted.
 
 ### P3: guidelines
 
-8. **Art reuse.** [D/L] Variants may share the original's model (the Pack uses the Barghest's) or start as a procedural
-   figure (`figure: 'code'`) until a Blender model is made. The tracker asks for animation sets reused across similar
-   bodies.
-9. **Fill rungs where the family has gaps** [P]. Werewolf: ★1, ★4, ☠. Barghest: ★1, ★3, ☠. Redcap: ★1, ★3, ☠. Point 3
-   limits where a new member can go: a ★2 next to a ★1 can't be told apart from it.
+9. **Base monsters first; families later.** [D 2026-12-14] Many more base monsters come before any new family member.
+   Some monsters stay unique entities and never get a family. [P] When a base monster might grow a family one day, give
+   it a common Observation that a cousin could swap out; don't build the relatives yet.
+10. **Art reuse.** [D/L] Relatives may share the original's model (the Pack uses the Barghest's) or start as a
+    procedural figure (`figure: 'code'`) until a Blender model is made. The tracker asks for animation sets reused
+    across similar bodies.
+11. **In code** [P]: `family` on a card means siblings today (`minions.js` matches summons on it, and a test requires
+    identical evidence). The first cousin needs its own field (e.g. `cousinOf: 'werewolf'`), so that test and summon
+    matching keep meaning siblings.
 
 ---
 
@@ -146,12 +177,12 @@ A family is a monster at several difficulty levels: the werewolves, barghests an
 ### P1: must hold
 
 1. **The current goal: a base of simple monsters that challenge D to B teams.** [D, CLAUDE.md] That means ★ to ★★★
-   with simple mechanics. Tougher variants, complex high-rank monsters and the "fight a known monster from midnight"
-   mode come later.
+   with simple mechanics, and **new base monsters, not new family members** [D 2026-12-14]. Tougher variants, complex
+   high-rank monsters and the "fight a known monster from midnight" mode come later.
 2. **Every star tier has monsters, then variety within it.** [D, the tracker: "at least 4 per star tier"] The
    campaign depends on it: a team climbs the table as it wins (survivors and Obols scale with stars), so an empty tier
-   is a hole in the progression. Current counts (cards' stars; **stale since the Movement and Defense rework of
-   2026-12-08**):
+   is a hole in the progression. Current counts (cards' stars, placeholders: they predate the Movement and Defense
+   rework of 2026-12-08):
 
    | Stars | Hunted monsters | Count |
    |---|---|---|
@@ -194,24 +225,26 @@ A family is a monster at several difficulty levels: the werewolves, barghests an
    Adze, Rakshasa); the Shambler and Shade are originals. The tracker asks that names be free to use. Avoid recreating
    a monster from a specific existing game.
 10. **Production cost scales with complexity.** [D, tracker] Each monster needs rules, a model, animations, cards and
-    balance runs. Simple monsters on existing bodies are cheap, and fit the current goal; a new body plan should pay
-    for itself with a family.
+    balance runs. Simple monsters with existing mechanics and familiar body types are cheap, and fit the current goal.
 
 ---
 
-## 4. Open questions for the designer
+## 4. Decisions and open questions
 
-1. **The baseline.** `docs/BALANCE.md` is stale since the Movement and Defense rework, and you asked to hold the
-   rebalance. Should new monsters be rated on the current rules anyway (their stars then come from a fresh run), or
-   wait for the rebalance?
-2. **How steep should the curve be?** The rule fixes only where 75% falls. Should a ★★ monster also *beat* D teams
-   (say under 50% at D), and should grades well above the target win nearly always? A target shape would make
-   "too easy" and "too hard" measurable.
-3. **How many mechanics per tier?** Draft: ★ 1, ★★ 1-2, ★★★ 2, ★★★★+ 2-3 plus one passive, ☠ one new layer on top.
-4. **Is family identity a rule?** Shared weaknesses and signature rules hold in all three families, but were never
-   stated (§2.2).
-5. **The ★3 identification blind spot** (§2.3). Is it acceptable that a ★3 family member can't be identified before
-   midnight, or should the ★3 bag hold one Savage (or one Sluggish)?
-6. **Should every monster become a family eventually,** or should standalone monsters stay the norm?
-7. **Priorities for the next monsters:** fill ★★ first? New families, or new rungs on the three existing ones?
-8. **The tracker's star rule is the old one** (80% / 60%). Update it to the 75% rule?
+**The designer's answers (2026-12-14), folded in above:**
+1. Stars are rated on the current rules as placeholders; a full rebalance comes later (§1.1).
+2. Target curve: the grade below the target under 50%, two or more above nearly always (§1.2).
+3. Mechanics per tier as drafted (§1.11).
+4. Families are broader than exact-evidence ladders: siblings and cousins (§2).
+5. The ★3 blind spot must be fixed (§2.3; fix below).
+6. Some monsters stay unique entities; not every monster becomes a family (§2.9).
+7. Many more base monsters before more family members (§3.1, §2.9).
+8. The tracker's star rule updated to the 75% rule.
+
+**Open: the ★3 blind-spot fix (proposed, awaiting a go-ahead).** Narrowing today asks only *whether* a tier has been
+seen, so Normal Attacks fit every row. Proposal: also count them. A row fits only if its bag holds at least as many of
+each tier as the team has seen (`splitAttacks` for the game's Attack total; an Event's plain attack doesn't count, as
+it isn't from the bag). With the default bags, 3 Normals rule out ★1, 4 rule out ☠, and 5 rule out ★2 and ★5, so a ★3
+barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. Expert bots draw 4.0 Attack Obols before midnight at D, 5.2 at B and 2.6 at S
+(20 games each, Pack of Barghests and Redcap, 2026-12-14). No bag changes, so no balance change. The Casebook's
+"Attacks seen" line shows the counts, and the Field Guide shows each star's bag, so players can do the same sum.
