@@ -538,6 +538,36 @@ export function createMonsterModels(terrainify) {
     });
   };
 
+  // The Mare (2026-12-14): a gaunt night-hag ~1.3 m crouched on its haunches, ash-grey skin stretched over long,
+  // spindly limbs, a curtain of matted black hair hanging to the floor (the knotted mare-locks), pale empty eyes.
+  // It sways, as if leaning over a sleeper's chest.
+  B.mare = () => {
+    const p = parts();
+    const skin = '#9a9aa6', hair = '#14100e', knot = '#2a2018';
+    p.ball(0.26, [0, 0.72, 0], skin, [0.85, 1.05, 0.75], [0.55, 0, 0]);       // a crooked, crouching torso
+    p.ball(0.15, [0, 1.06, 0.2], skin, [0.85, 1.05, 0.95]);                     // the head, thrust forward
+    for (const s0 of [-1, 1]) {
+      p.limb([s0 * 0.16, 0.5, -0.06], [s0 * 0.34, 0.62, 0.22], 0.06, 0.04, skin);   // thighs drawn up
+      p.limb([s0 * 0.34, 0.62, 0.22], [s0 * 0.26, 0.04, 0.16], 0.04, 0.03, skin);   // shins to the floor
+      p.limb([s0 * 0.2, 0.9, 0.08], [s0 * 0.36, 0.5, 0.42], 0.04, 0.03, skin);      // long arms reaching down
+      p.limb([s0 * 0.36, 0.5, 0.42], [s0 * 0.3, 0.12, 0.56], 0.03, 0.015, skin);    // and longer fingers
+    }
+    // The hair: a curtain of strands from the crown to the floor, a few twisted into knots.
+    for (let k = 0; k < 14; k++) {
+      const a = -1.2 + (k / 13) * 2.4;
+      p.cone(0.05, 0.95, [Math.sin(a) * 0.15, 0.62, 0.2 + Math.cos(a) * 0.08], hair, [Math.PI, 0, -Math.sin(a) * 0.15], 4);
+      if (k % 4 === 1) p.ball(0.045, [Math.sin(a) * 0.15, 0.55, 0.24 + Math.cos(a) * 0.08], knot);
+    }
+    for (let k = 0; k < 9; k++) {
+      const a = Math.PI * 0.6 + (k / 8) * Math.PI * 0.8;
+      p.cone(0.06, 1.05, [Math.sin(a) * 0.17, 0.6, 0.1 + Math.cos(a) * 0.2], hair, [Math.PI + 0.12, 0, 0], 4);   // down its back
+    }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.05, 1.08, 0.33], '#e8f0ff', 0.024, 0.22);
+    return rig(body, (t) => { body.rotation.x = 0.06 * Math.sin(t * 0.9); body.position.y = m(0.02 * Math.sin(t * 1.8)); });
+  };
+
   // A hunched, bald revenant ~1.9 m in a rotting burial shroud, long nails, red eyes.
   B.strigoi = () => {
     const p = parts();

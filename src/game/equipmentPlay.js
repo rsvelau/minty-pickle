@@ -30,6 +30,7 @@ import { isKeepsake } from './quirkRules.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { cutsBrambles, bramblesAt, hurtBrambles, BRAMBLE_HP } from './eventPlay.js';
 import { shamblerHit } from './shambler.js';
+import { throwOff, wakes } from './mare.js';
 import { isWeakTo, noteDamage, trickBlocks, isIllusion, dispelIllusion, clearIllusions, realMonsters } from './rakshasa.js';
 import { knownMonster } from './objectives/scripts.js';
 import { isMinion, minionsLeft, huntedMonster } from './minions.js';
@@ -310,7 +311,8 @@ export function targetsFor(state, board, pl, ability) {
       // Banshee on a rooftop: out of Close range.
       const d = Math.max(cellRange(board.grid, pl.pos, m.pos), m.perched ? RANGE.close + 1 : 0);
       // Lesser Rakshasa: in its Fog, out of Mid and Long range; disguised, out of every attack's (rakshasa.js).
-      return MONSTER_BY_ID[m.kind] && d <= reach && d >= min && !trickBlocks(m, ability);
+      // The Mare's rider can't harm it: "you can't wake yourself" (mare.js).
+      return MONSTER_BY_ID[m.kind] && d <= reach && d >= min && !trickBlocks(m, ability) && pl.ridden !== m.id;
     })
       .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms, ...brambles, ...doorsHere];
   }
@@ -520,6 +522,11 @@ export function useEquipment(state, board, pl, action, ctx, events) {
           const shade = shadeLight(state, board, monster) && shadeNote(monster);   // the Shade: light or dark, where it stands now
           if (shade) parts.push(shade);
           parts.push(damageMonster(state, monster, mcard, fx, a, values, pl));
+          // The Mare: a blow from beside the rider that gets through its toughness, or any Iron or Magic blow from
+          // there, throws it off (mare.js). From farther off it only hurts it.
+          if ((lastHit?.through > 0 || isWeakTo(state, monster, a.kind)) && state.monsters.includes(monster) && wakes(board, pl, monster)) {
+            const off = throwOff(state, board, monster, null, events); if (off) parts.push(off);
+          }
         }
         if (fx.moveDown) { monster.mods.moveDown = (monster.mods.moveDown ?? 0) + fx.moveDown; parts.push(`movement −${fx.moveDown} this turn`); }
         if (fx.immobile) { monster.mods.immobile = true; parts.push('immobilized this turn'); }
@@ -1228,6 +1235,7 @@ export function hurtMonster(state, board, monster, dice, kind, rollDie, ctx, eve
   const through = tough === Infinity ? 0 : Math.max(0, dmg - tough);
   if (monster.hp !== null) { noteDamage(state, monster, Math.min(through, monster.hp), kind); monster.hp = Math.max(0, monster.hp - through); }
   ctx.log(state, `The ${mcard.name} takes ${dmg}${tough && tough !== Infinity ? ` − toughness ${tough}` : ''}: ${through} gets through${monster.hp === null ? '' : ` (${monster.hp}/${monster.maxHp})`}.`);
+  if (through > 0) throwOff(state, board, monster, ctx, events);   // the Mare (mare.js)
   if (isWeakTo(state, monster, kind)) weaknessHit(state, board, monster, mcard, ctx, events, null, kind);
   checkDefeat(state, board, monster, mcard, ctx, events);
   return through;

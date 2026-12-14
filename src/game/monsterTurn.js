@@ -37,6 +37,7 @@ import { flushOut, flushVictims, flushApproach } from './barghestPack.js';
 import { siteByNumber } from '../core/sites.js';
 import { litAt } from './light.js';
 import { shadeLight, refreshShades } from './shade.js';
+import { riding, rideTarget, mount, rideIntent, rideTurn, ridHard, syncRides, rideOf } from './mare.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
 // Corporeal: stopped by locked, nailed, chained, boarded and one-way doors, but
@@ -128,6 +129,11 @@ function canWalk(board, monster, a, b, state = null) {
   if (MONSTER_BY_ID[monster.kind]?.outdoorsOnly && board.grid.cells[b]?.area === 'indoor') return false;
   if (bodyOf(monster.kind) === 'incorporeal') return true;
   const p = board.grid.coords(a), q = board.grid.coords(b);
+  // Keyholes (the Mare; designer, 2026-12-14): through any door, locked, chained, nailed or blocked; not walls.
+  if (MONSTER_BY_ID[monster.kind]?.keyholes && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) === 1) {
+    const real = board.grid.edgeOverride;
+    return board.grid.canStep(p.x, p.y, q.x - p.x, q.y - p.y, undefined, (k, t) => (anyDoor(t) ? 'door' : real ? real(k, t) : t));
+  }
   if (MONSTER_BY_ID[monster.kind]?.leapsWindows && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) === 1) {
     const real = board.grid.edgeOverride;
     return board.grid.canStep(p.x, p.y, q.x - p.x, q.y - p.y, undefined, (k, t) => (t === 'window' ? 'door' : real ? real(k, t) : t));
@@ -353,6 +359,9 @@ export function parseAbility(text) {
     [/Seize player/, () => ({ op: 'seize', dmg: { dice: 2 } })],
     // Flush Out (…): the Alpha Pack's (barghestPack.js).
     [/Flush Out \(([^)]*)\)/, (m) => ({ op: 'flush', n: Number(/closes in (\d+)/.exec(m[1])?.[1] ?? 0) })],
+    // Ride (8): the Mare (mare.js): to the nearest lone investigator within 8, and on. The Attack after it is what it
+    // does when no one is alone in reach.
+    [/Ride \((\d+)\)/, (m) => ({ op: 'ride', n: Number(m[1]) })],
     // Summon (Werewolf, 3): the Prime Werewolf's Rallying Call (primeWerewolf.js); what follows is only done when it can't.
     [/Summon \(([^,)]*),\s*(\d+)\)/, (m) => ({ op: 'summon', name: m[1].trim(), cap: Number(m[2]) })],
   ];
@@ -365,6 +374,9 @@ export function parseAbility(text) {
   // A summon comes first; everything else in the ability is what it does when it can't.
   const sm = ops.findIndex((o) => o.op === 'summon');
   if (sm >= 0) { const [s] = ops.splice(sm, 1); for (const o of ops) o.orElse = true; ops.unshift(s); }
+  // Ride comes first too (the Mare); an Attack in the same ability is what it does when no one is alone in reach.
+  const rd = ops.findIndex((o) => o.op === 'ride');
+  if (rd >= 0) { const [r] = ops.splice(rd, 1); for (const o of ops) if (o.op === 'attack') o.ifNoRide = true; ops.unshift(r); }
   for (const w of ['Seize', 'Lure', 'Consume', 'Drag', 'Trap', 'Trample']) {
     if (new RegExp(`\\b${w}\\b`).test(text)) unknown.push(w);
   }
@@ -422,6 +434,17 @@ function planMovement(state, board, monster, ops, ctx) {
       for (const cell of flushApproach(state, board, { ...monster, pos }, o.n ?? 5, (from) => monsterField(state, board, monster, from), (a, b) => canWalk(board, monster, a, b, state))) { steps.push(cell); pos = cell; }
       continue;
     }
+    if (o.op === 'ride') {
+      // Ride (the Mare): a lone investigator in reach: to them. Else it pursues the nearest (below).
+      const t = rideTarget(state, board, monster.kind, chaseable(state), monsterField(state, board, monster, pos), o.n);
+      if (t) {
+        for (const cell of t.path.slice(1, 1 + o.n)) {
+          if (cell === t.pl.pos || !canWalk(board, monster, pos, cell, state)) break;
+          steps.push(cell); pos = cell;
+        }
+        continue;
+      }
+    }
     if (o.op === 'pursue' && monster.lure) {
       // Police Patrol (after midnight): this move heads for the sirens.
       const path = monsterField(state, board, monster, pos).path(monster.lure.cell) ?? [];
@@ -431,7 +454,7 @@ function planMovement(state, board, monster, ops, ctx) {
       }
       continue;
     }
-    if (o.op === 'pursue') {
+    if (o.op === 'pursue' || o.op === 'ride') {
       const t = nearestTarget(state, board, pos, monster, { bait: true });
       if (!t) continue;
       // Walk toward them, stopping next to them, or at a door it can't pass
@@ -681,9 +704,17 @@ export function previewRoute(state, board, monster) {
 
 // Who the declared actions would hit if the round ended now: the actions
 // play in order, each starting where the last one left the monster.
+// The Mare's rider's walking field (as a player walks), for Ridden Hard (mare.js).
+const riderField = (board) => (from) => { const { x, y } = board.grid.coords(from); return board.grid.moveField(x, y, { keys: false }); };
+// Would Ride climb onto `pl` (beside it and alone)? (mare.js)
+const isLoneFor = (state, board, monster, pl) => !(pl.ridden !== undefined && pl.ridden !== null)
+  && !state.players.some((o) => o !== pl && !o.dead && !o.dying && !o.escaped && cellRange(board.grid, o.pos, pl.pos) <= rideOf(monster.kind).lone);
 function predictVictims(state, board, monster, intents) {
   const seats = new Set();
   const types = {};
+  // The Mare, riding: only its rider is in danger (mare.js).
+  if (riding(monster)) { monster.dangerTypes = { [monster.riding]: ['M'] }; return [monster.riding]; }
+  let rode = false;
   let pos = monster.pos;
   const card = MONSTER_BY_ID[monster.kind];
   for (const intent of intents) {
@@ -699,7 +730,11 @@ function predictVictims(state, board, monster, intents) {
       } else if (o.op === 'attack' && swarm) {
         const v = swarmVictim(state, swarmRoute(state, board, pos));
         if (v) seats.add(v.seat);
+      } else if (o.op === 'ride') {
+        const t = closeTarget(state, board, pos, monster);
+        if (t && (rode = isLoneFor(state, board, monster, t))) seats.add(t.seat);
       } else if (o.op === 'attack') {
+        if (o.ifNoRide && rode) continue;
         const t = closeTarget(state, board, pos, monster);
         if (t) seats.add(t.seat);
       } else if (o.op === 'trample') {
@@ -836,6 +871,14 @@ export function declareIntent(state, board, monster, ctx, events) {
     monster.danger = predictVictims(state, board, monster, monster.intents);
     return;
   }
+  // The Mare, riding: no dice; its turn is the ride (mare.js).
+  if (riding(monster)) {
+    monster.intents = [rideIntent(state, monster)];
+    monster.danger = predictVictims(state, board, monster, monster.intents);
+    ctx.log(state, `The ${card.name} rides ${state.players[monster.riding].name}: ${monster.intents[0].text}.`);
+    events.push({ type: 'monsterIntent', id: monster.id, rolls: [], danger: [...monster.danger] });
+    return;
+  }
   const n = Math.max(0, (card.badge | 0) + fourPlayers(state, card).dice - (monster.diceLost ?? 0));
   monster.intents = Array.from({ length: n }, () => actionFor(card, rollDie(ctx), monster));
   // Enigmatic Hourglass (after midnight): the next declared action is cancelled.
@@ -862,6 +905,7 @@ export function refreshThreat(state, board, log = null) {
       for (const c of state.monsters) if (isIllusion(state, c) && c.of === monster.id) c.disguise = null;
     }
   }
+  syncRides(state);   // the Mare: a rider gone, or moved by something else (mare.js)
   for (const monster of state.monsters) {
     if (monster.intents) monster.danger = predictVictims(state, board, monster, monster.intents);
   }
@@ -1150,6 +1194,17 @@ export function executeIntent(state, board, monster, ctx, events) {
   if ((monster.immobileRounds ?? 0) > 0) { mods.immobile = true; mods.trapHeld = !!monster.trap; monster.immobileRounds--; }
   else delete monster.trap;        // (a trap it has already shaken off)
   if (mods.immobile) ctx.log(state, `The ${card.name} is held in place this turn.`);
+  // The Mare, riding: Ridden Hard, then the Nightmare (mare.js). A trap or Choke holding it holds the ride still.
+  syncRides(state);
+  if (riding(monster)) {
+    const salted = saltedCells(state);
+    rideTurn(state, board, monster, ctx, events, {
+      field: mods.immobile ? () => ({ dist: [], path: (c) => [c] }) : riderField(board),
+      salted,
+    });
+    monster.intents = null; monster.danger = []; endMonsterTurn(monster);
+    return;
+  }
   // The Shambler takes no actions: it chases (shambler.js).
   if (card.actsBy === 'chase') {
     chaseTurn(state, board, monster, card, mods, ctx, events);
@@ -1164,6 +1219,7 @@ export function executeIntent(state, board, monster, ctx, events) {
     for (const [at, declared] of monster.intents.entries()) {
       disrupt(state);   // (the action before this one)
       if (!alive(state).length) break;
+      if (riding(monster)) break;   // the Mare has climbed on: the rest of its roll is spent on the ride
     // White Lady: with no one inside her building, Wrath and Regret become Infatuation.
     const intent = fallbackIntent(state, board, monster, card, declared, ctx);
     // Lesser Rakshasa: Illusory Allies (rakshasa.js). Its clones copy the roll but summon nothing.
@@ -1240,6 +1296,7 @@ export function executeIntent(state, board, monster, ctx, events) {
     let hit = [];
     let aim = null;
     let summoned = false;
+    let rodeNow = false;    // the Mare climbed on this action: no fallback Attack
     let attacked = false;   // after an attack, Exhaust / Pull fall on `hit` alone (even no one)
     let bashed = false;
     for (const o of intent.ops) {
@@ -1310,6 +1367,17 @@ export function executeIntent(state, board, monster, ctx, events) {
         }
         continue;
       }
+      if (o.op === 'ride') {
+        // Ride (the Mare): onto a lone investigator beside it; else the Attack that follows (mare.js).
+        const t = aim ?? closeTarget(state, board, monster.pos, monster);
+        if (t && mount(state, board, monster, t, ctx, events)) {
+          hit = [t]; attacked = true; rodeNow = true;
+          // ... and rides them hard at once, away from the team.
+          if (!mods.immobile) ridHard(state, board, monster, t, ctx, events, { field: riderField(board), salted: saltedCells(state) });
+        }
+        continue;
+      }
+      if (o.op === 'attack' && o.ifNoRide && rodeNow) continue;
       if (o.op === 'lure') {
         // Feed: everyone within the radius is pulled the same die of spaces toward it.
         const caught = targetable(state).filter((pl) => gridDist(board, monster.pos, pl.pos) <= o.radius);

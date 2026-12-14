@@ -40,6 +40,7 @@ import { litAt } from './light.js';
 import { playerHas } from './cards/quirks.js';
 import { wouldHit, inTrap, previewRoute, lineOfSight, parseAbility } from './monsterTurn.js';
 import { buildingShell } from './barghestPack.js';
+import { wakes } from './mare.js';
 import { checkRequirement, riteOf } from './cards/requirements.js';
 
 // --- the bot ------------------------------------------------------------------------
@@ -372,6 +373,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     if (state.crates?.length && state.monsters.length && !armed(pl)) return state.crates.map((c) => c.cell);
     const gz = gazeEscape(pl);
     if (gz) return gz;
+    // The Mare (2026-12-14): a teammate being ridden comes first; only a blow from beside them throws it off.
+    const ridden = state.players.find((p) => p !== pl && !p.dead && p.ridden && state.monsters.some((m) => m.id === p.ridden));
+    if (ridden && !pl.ridden) { fighting = true; return [ridden.pos]; }
     // A summoned minion (minions.js) close by: it has to die before the night is won, so fight it. (It isn't the
     // hunted monster: the bots know only what the Casebook shows.)
     const minion = state.monsters.filter((m) => m.minion && m.pos >= 0 && m.hp !== null)
@@ -1063,7 +1067,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const crowd = realMonsters(state).length > 1 && m.hp !== null && m.hp > 0
         ? (through >= m.hp ? 6 + MONSTER_BY_ID[m.kind].badge : 3 * Math.min(1, through / m.hp)) : 0;
       const hide = weak && m.silverRound !== state.round && mc.abilities.some((x) => x.name === 'Alpha’s Hide' && !m.disabled?.[x.name]) ? 3 : 0;
-      const score = through + weak + support + crowd + hide - bfP * 4 - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);
+      // The Mare (2026-12-14): a blow from beside its rider that gets through (or Iron or Magic) throws it off.
+      const wake = (through > 0 || weak) && wakes(board, pl, m) ? 8 : 0;
+      const score = through + weak + support + crowd + hide + wake - bfP * 4 - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);
       if (onlyKills && !(m.hp !== null && through >= m.hp)) continue;
       if (score > 0 && (!best || score > best.score)) best = { score, action };
     }

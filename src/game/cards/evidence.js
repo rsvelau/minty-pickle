@@ -40,6 +40,7 @@ export const OBSERVATIONS = {
   SA: { label: 'Shimmering Air', visual: 'shimmer' },
   LH: { label: 'Looping Hallways', visual: 'loop' },           // the same corridor, again and again (Lesser Rakshasa)
   WN: { label: 'Waking Nightmare', visual: 'nightmare' },
+  KH: { label: 'Knotted Hair', visual: 'knots' },              // mare-locks: hair tangled in the night (the Mare)
 };
 
 export const LAIRS = {

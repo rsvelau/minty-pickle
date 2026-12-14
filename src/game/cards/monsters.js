@@ -449,6 +449,30 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UD' },
   },
+  // The Mare (designer, 2026-12-14): ★★ (a placeholder on the current rules until the full rebalance), the first ★★
+  // monster and the night-rider that gave the nightmare its name. A standalone monster, a plain Kill. One signature
+  // mechanic, Ride, and one small rule, Keyholes (rules and the designer's answers: game/mare.js).
+  {
+    // Tuned 2026-12-14 (expert bots, 4 players, 20 games a cell): as pitched (14 health, toughness 3, Attacks 3 and 4,
+    // Nightmare 2) every grade won 100%: Mental hits of 2-4 were blocked, and it died in a few turns. Toughness was
+    // the lever (6: D 55%; 7: 50%; 6 with 20 health: D 45%, C and B 90-95%), with die attacks and Nightmare 3.
+    id: 'mare', name: 'Mare', hp: 20, toughness: 6, badge: 2, stars: 2,
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    keyholes: true,   // through any door, locked, chained or nailed (monsterTurn.js canWalk)
+    ride: { reach: 8, lone: 2, steer: 4, nightmare: 3, dark: 2 },   // mare.js
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'Rides a lone investigator: Encumbered, steered away from the team, and the Nightmare grows each turn. Slips through keyholes: no door stops it.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['iron', 'crystal'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }, { hits: 6, text: 'Disable Ride permanently' }],
+    abilities: [
+      A('mental', 'Creep', '1-3', 'Pursue (8) and Attack (die)'),
+      A('mental', 'Ride', '4-5', 'Ride (8) onto a lone investigator. None alone in reach: Attack (die)'),
+      A('none', 'Slip Away', '6', 'Retreat (6)'),
+    ],
+    evidence: { attack: 'M', observations: ['WN', 'FW', 'KH'], lair: 'UR' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

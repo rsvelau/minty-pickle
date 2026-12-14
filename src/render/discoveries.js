@@ -301,6 +301,23 @@ export const PAINT = {
     g.fillStyle = 'rgba(160,20,20,0.95)'; g.beginPath(); g.arc(128, 128, 22, 0, 7); g.fill();
     g.fillStyle = 'rgba(10,0,0,1)'; g.beginPath(); g.arc(128, 128, 10, 0, 7); g.fill();
   },
+  // Knotted Hair (the Mare): long dark hairs on the floor, twisted into tight knots and loops (mare-locks).
+  knots(g, r) {
+    for (let k = 0; k < 11; k++) {
+      g.strokeStyle = k % 3 ? 'rgba(38,28,22,0.85)' : 'rgba(92,70,48,0.8)';
+      g.lineWidth = 1.2 + r() * 1.3;
+      const cx = 50 + r() * 156, cy = 50 + r() * 156, a0 = r() * 6.28;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a0) * 60, cy + Math.sin(a0) * 60);
+      // a strand that winds into a knot and out again
+      for (let t = 0; t <= 1; t += 0.04) {
+        const w = 14 * Math.sin(t * Math.PI);
+        const a = a0 + Math.PI + t * 9;
+        g.lineTo(cx + Math.cos(a0) * 60 * (1 - 2 * t) + Math.cos(a) * w, cy + Math.sin(a0) * 60 * (1 - 2 * t) + Math.sin(a) * w);
+      }
+      g.stroke();
+    }
+  },
   // The Impossible Labyrinth (Shambler's Lair): a door into geometry that folds in on itself.
   labyrinth(g) {
     g.strokeStyle = 'rgba(170,120,255,0.85)'; g.lineWidth = 4;

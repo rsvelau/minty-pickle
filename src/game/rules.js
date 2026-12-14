@@ -514,6 +514,8 @@ function applyActionNow(state, board, action) {
       // Seized (Ushi-Oni): held fast; damage through its defense frees them.
       if (pl.seized) { state.noMove = true; log(state, `${who(state)} is held by the monster: no moving until they break free.`); }
       // Enveloped (the Shambler): trapped inside it, Encumbered (one die); a third element splits it open.
+      // Ridden (the Mare): Encumbered, one die, no moving on their own; a teammate has to throw it off (mare.js).
+      if (pl.ridden !== undefined && pl.ridden !== null) { state.noMove = true; log(state, `${who(state)} is ridden by the Mare: Encumbered, one die, no moving, and no harming it. A teammate beside them has to throw it off (a blow through its toughness, or Iron or Magic).`); }
       if (pl.enveloped) { state.noMove = true; log(state, `${who(state)} is Enveloped inside the Shambler: Encumbered, one die, no moving. Three different elements will split it open.`); }
       // Discard Magic & no light for ⌛ (Shadow People): over when its player's turn comes round again.
       if (state.flags?.noLight && state.flags.noLight.seat === state.cur && state.flags.noLight.round !== state.round) delete state.flags.noLight;

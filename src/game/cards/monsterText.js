@@ -188,6 +188,21 @@ export const MONSTER_TEXT = {
     },
     track: ['−2 health', 'Slip Through Shadows is disabled'],
   },
+  mare: {
+    rules: [
+      'Ride: it climbs onto an investigator with no teammate within 2 spaces and rides them away at once. The rider is Encumbered (one die a turn), can’t move on their own, and can’t harm it.',
+      'While it rides it rolls no dice. Each turn it steers its rider up to 4 spaces away from the team, into the dark if it can, then the Nightmare strikes them: 3 Mental damage, 1 more each turn.',
+      'To wake the rider you have to reach them: a teammate’s blow from beside them that gets through its toughness, or any Iron or Magic blow from there, throws it off. Hits from farther away only hurt it.',
+      'Keyholes: it slips through any door, locked, chained or nailed. Walls, salt and Wooden Boards still stop it.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Don’t get caught alone.',
+    says: {
+      Creep: '{move} 8 toward the nearest player, then attacks for 🎲.',
+      Ride: '{move} up to 8 to a player with no teammate within 2 spaces, and climbs on. No one alone in reach: {move} toward the nearest player and attacks for 🎲.',
+      'Slip Away': '{move} 6 away from everyone.',
+    },
+    track: ['−1 toughness', '−3 health', 'Ride is disabled for good'],
+  },
   'barghest-whelp': {
     rules: ['Comes only when summoned: a Savage Attack in a hunt, or a raid on Home Base. It must die before the night can be won.'],
     goal: 'Kill it: wear its health down to 0.',

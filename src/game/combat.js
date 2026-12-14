@@ -77,7 +77,8 @@ export function turnLimits(state, board, pl) {
   if (playerHas(pl, 'night-owl')) { const n = state.midnightDone ? 1 : -1; dice += n; diceC.add('Night Owl', n); }
   const deathsDoor = !!pl.seized || Object.values(inj).some((t) => t >= DEATHS_DOOR);   // Seized: at Death's Door too
   // Encumbered (Enveloped by a Shambler, and the like): one die a turn too, though not injured.
-  const encumbered = !!pl.encumbered || (pl.enveloped !== undefined && pl.enveloped !== null);
+  // Ridden by the Mare (mare.js): Encumbered as well.
+  const encumbered = !!pl.encumbered || (pl.enveloped !== undefined && pl.enveloped !== null) || (pl.ridden !== undefined && pl.ridden !== null);
   if (deathsDoor || encumbered) {
     dice = deathsDoor && !encumbered && playerHas(pl, 'death-wish') ? 2 : 1;   // one die per turn (Death Wish: two)
     diceC.set(encumbered ? 'Encumbered' : dice === 2 ? "Death's Door (Death Wish)" : "Death's Door", dice);
