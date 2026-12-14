@@ -1531,6 +1531,49 @@ night read 8 of 11. The column came in on 2026-12-10, so only runs since then ar
 today; the Shade's run and the 2026-12-06 table predate it). Fixed, and all three re-run (above and in BALANCE.md):
 Mare D 40%, C 90%; Dullahan D 40%, C 80%; Preta D 30%, C 80%; all ★★, B to SS 100%.
 
+## The Ankou (2026-12-14)
+The fourth ★★ monster, the first objective monster at ★★, and the first redesigned from its legend under
+docs/MONSTER_DESIGN.md §1.13. The first pitch parked Death's cart at a lair and banished him by sitting on it; the
+designer asked whether that matched the folklore (it didn't), and the redesign maps each item of the Breton legend to a
+rule (the list heads `src/game/ankou.js`). **He can't be killed** (no health). The cart keeps to the streets; from
+midnight he has **come for one investigator** (the most hurt), and a companion walks from the cart through any door to
+strike them, so a building is no refuge (the designer's answer 3). **Win by pulling the linchpins:** beside the cart, an
+unslotted rolled 6 pulls one, one a round, 4 in all; Death's touch hurts the puller (2 dice, Spiritual) and makes them
+the Marked, then the horses bolt 8 spaces away. Magic, or a blow through his toughness, makes the horses **shy**: the
+cart doesn't move on its next turn. Weak to Magic (answer 2). A new Lair, the **Ossuary** (answer 4: a charnel house,
+meant for any death-bound monster). New Observation: Creaking Wheels.
+
+**Tuning (expert bots, 4 players; 20 games a cell, then 40).** As pitched (2 pins, reach 4, Fetch a die + 1, The Head
+Turns on the nearest) every team won: D, C and B 100%. The cart drove into the team's arms and both pins came out in a
+round. The fixes, in order: the cart stops farthest from the other investigators, the horses bolt after each pin,
+Death's touch, one pin a round, 4 pins, reach 8, Fetch 2 dice, and The Head Turns on everyone in sight. The steps in
+between ran 20 games a cell and stayed between 60% and 100% at D to B until the last few came in together.
+
+| Card | All D | All C | All B | All A |
+|---|---|---|---|---|
+| As pitched (20 games) | 100% | 100% | 100% | |
+| All the fixes above (40 games, two runs) | 48% | 75-80% | 83% | 85% |
+| **Plus steady horses: no shying two turns running (the card; 40 games)** | **50%** | **75%** | **78%** | **93%** |
+
+The last fix came from the A teams' losses: 5 of their 6 were "lost in the night". Bots with a crossbow and a Pin-Cushion
+Poppet made the horses shy from range every turn (27 times in one traced game), so the cart sat where no one could reach
+it and the companion "can't reach" the Marked; nobody pulled a pin, and dawn came. Two smaller fixes on the way: the cart
+rises on the street nearest its Lair (a Lair in a walled yard stranded it), and bots shy the horses only when a teammate
+can walk to the cart's side within 3 steps.
+
+Full protocol, `node tools/balance.mjs 10 D,C,B,A,S,SS ankou` (0 anomalies):
+
+| Monster | Card | All D | All C | All B | All A | All S | All SS | By the rule |
+|---|---|---|---|---|---|---|---|---|
+| Ankou | ★★ | 40% | 70% | 80% | 80% | 100% | 100% | ★★★ |
+
+By the rule's 10 games that's ★★★ (C 70%); over 40 games C won 75%, exactly the bar. The card keeps ★★ as a
+borderline placeholder, as the Dullahan did. The curve is flatter than the others (D to B within 30 points): pulling a
+pin needs a 6, which no grade improves, so luck evens the grades out.
+
+Starters, 4 players: 8 of 20 (2.8 dead a game). The monster row shows whom he has come for, the linchpins pulled, and
+whether the horses are shying or steady.
+
 ## Cape Lament, the third map (2026-12-14)
 A new built-in map (README, Cape Lament): a fishing town on the Oregon coast split by a tidal bay, with three ways
 across (the highway bridge, the sandbar at low tide and the trail round the bay head), the lighthouse on a dead-end

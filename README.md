@@ -153,6 +153,16 @@ stars fade out on the way down.
   **An offering:** standing beside it, discard any Equipment card and its Hunger drops to 0 (the Equipment panel offers
   it). Fire: −1 toughness at 2 hits, −3 health at 4, Hunger stops growing at 6. Expert bots feed it at Hunger 2.
   Evidence: Spiritual, Unexplained Illness, Withered Remains, Spoiled Offerings (new), Occult Ritual. Drawn in code.
+- **The Ankou** (`src/game/ankou.js`, 2026-12-14): Death's carter from Breton folklore, the fourth ★★ monster
+  (borderline ★★★) and the first objective at ★★, built from the legend item by item. He can't be killed. His cart keeps
+  to the streets (rising on the one nearest his Lair) and from midnight he has come for one investigator, the most hurt:
+  Drive On (1-3: Pursue 8 along the streets, to the stop farthest from everyone else, and a companion walks up to 8
+  spaces through any door to strike the Marked for 2 dice), The Head Turns (4-5: Pursue 4, an LoS Attack on everyone he
+  sees), The Scythe (6: everyone beside the cart). **Break the Cart:** beside it, spend an unslotted rolled 6 to pull a
+  linchpin, one a round, 4 in all; the puller takes Death's touch (2 dice) and becomes the Marked, and the horses bolt 8
+  spaces. Magic, or a blow through toughness 4, makes the horses shy (no move next turn; then steady for a turn). Magic:
+  −1 toughness at 2 hits, a linchpin works loose at 4, The Head Turns disabled at 6. Evidence: Spiritual, Odd Tracks,
+  Gates Flung Open, Creaking Wheels (new), and a new Lair, the Ossuary. Drawn in code.
 - **Attack tiers are counted** (2026-12-14): a star's bag must hold at least as many of each tier as the team has drawn
   (an Event's attack doesn't count), so a ★3 sibling's all-Normal bag is named after 4 Normals (the ★3 blind spot).
 - **The Red Monarch** (`src/game/redMonarch.js`, 2026-12-06): the king of the redcaps (☠). 22 health, toughness 8,

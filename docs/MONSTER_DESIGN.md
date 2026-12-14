@@ -204,13 +204,14 @@ The three sibling ladders are one good way to build a family, not the only one.
    | Stars | Hunted monsters | Count |
    |---|---|---|
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade | 4 |
-   | ★★ | Mare, Dullahan, Preta (2026-12-14) | 3 |
+   | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14) | 4 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler | 11 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa | 3 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
 
-   ★★ is the biggest gap, and the one that fits the current goal. The Mare, the Dullahan and the Preta are the first (M, P and S).
+   ★★ is the biggest gap, and the one that fits the current goal. The Mare, the Dullahan and the Preta are the first (M, P and S); the Ankou (S, an
+   objective, borderline ★★★) makes four, the tracker's minimum.
 3. **Each tier has all three Attack types.** [D 2026-12-10 §5] Summons match the hunt's Attack type, so raider pools
    need Physical, Mental and Spiritual at ★1 and at ★3-4. ★1 has all three today (P Malformed Werewolf and Goblin,
    M Whelp, S Shade). ★3-4 raiders have P (Werewolf, Ushi-Oni, Redcap), M (Wendigo) and S (Skinwalker): one each of
@@ -232,7 +233,8 @@ The three sibling ladders are one good way to build a family, not the only one.
    Reuse common Observations (Cold Spot, Strange Howl, Feeling of Being Watched) so no single card gives a monster away,
    and keep a few rare ones as strong clues. Lairs set where the monster rises: spread them. Counting only standalone monsters and one per family, Uncovered
    Grave already has four (Banshee, White Lady, Strigoi, Shade) and Transformation Site three (werewolves, Skinwalker,
-   Adze); the other six lairs have one or two each.
+   Adze); the other six lairs have one or two each. The Ossuary (2026-12-14, the Ankou's) is a new Lair for any
+   death-bound monster: some Uncovered Grave monsters may move there (designer, to review later).
 8. **Pools stay meaningful.** [L] Game settings has pools: flesh and blood (Corporeal), spirits and shadows (the rest),
    old-world folklore. A balanced roster gives each pool monsters at every tier.
 
@@ -287,6 +289,18 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   neutral about where the team stands.
 - *Pairs of opposites make the evidence matter.* The Mare (stay together) and the Dullahan (spread out) want opposite
   formations at midnight, so naming the right one is worth something beyond the objective.
+
+**Lessons from the Ankou (2026-12-14):**
+- *Start from the legend.* The first pitch fit a story to a roster gap, and it showed. Listing what the folklore says,
+  then turning each item into a rule, gave a stronger monster with fewer invented parts (§1.13).
+- *An unkillable monster needs a clock that hurts.* With no health to whittle, the pressure is the Mark and the time
+  it takes to pull the pins; as pitched, the pins came out in a round and every grade won.
+- *Predictable stops make ambushes trivial.* A cart that stopped beside its target let the team wait there; stopping
+  far from everyone else, and bolting after each pin, made reaching it the work.
+- *Watch for counterplay that freezes a monster.* Shying the horses every turn from range held the cart out of reach
+  all night: a stall nobody enjoys. A cooldown (steady horses) keeps the counter without the lock.
+- *A die-roll gate flattens the curve.* Pulling a pin needs a 6 at any grade, so D to B sit within 30 points. If a
+  monster's win rests on luck rather than stats, expect a flat curve.
 
 **Lessons from the Preta (2026-12-14):**
 - *A cost the team chooses to pay is a good question.* Feeding it (one Equipment card from beside it) is the whole

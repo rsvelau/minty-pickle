@@ -152,6 +152,8 @@ test('shying horses: a blow through his toughness, or Magic, and the cart does n
   s.act('Drive On');
   assert.equal(s.monster.pos, from, 'held where it was');
   assert.ok(!s.monster.shy, 'for that turn only');
+  assert.doesNotMatch(shyHorses(s.monster, 5, 'iron'), /the cart won't move/, 'steady the turn after: no shying twice running');
+  assert.ok(!s.monster.shy);
   s.act('Drive On');
   assert.notEqual(s.monster.pos, from);
 });

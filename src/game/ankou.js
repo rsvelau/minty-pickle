@@ -31,13 +31,16 @@
 //               horses bolt, `bolt` spaces down the streets away from everyone. With `pins` pulled the wheel comes off:
 //               the cart can't move, and the objective is done (it takes hold 3 rounds after he rises: FINISH_AFTER).
 //   Shying      a blow that gets through his toughness, or any Magic blow, makes the horses shy: the cart doesn't
-//               move on its next turn (its other actions still happen).
+//               move on its next turn (its other actions still happen). Horses that have just stood shying are
+//               steady for the turn after (no shying two turns running: 2026-12-14, ranged teams held the cart out
+//               of reach all night and lost to the dawn).
 //   On the road he rises at the street space nearest his Lair (the cart sets out from the churchyard).
 //
 // Tuning (2026-12-14, expert bots, 4 players, 40 games a cell; the record in docs/PLAYTEST.md). As pitched (2 pins,
 // reach 4, Fetch die + 1, The Head Turns on the nearest): 100% wins at D, C and B: the cart drove into the team's arms
 // and both pins came out in a round. Then, in turn: the cart keeps its distance, the bolt, Death's touch, one pin a
-// round, 4 pins, reach 8, Fetch 2 dice and The Head Turns on all he can see: D 48%, C 80%, B 83%.
+// round, 4 pins, reach 8, Fetch 2 dice and The Head Turns on all he can see: D 48%, C 80%, B 83%. Then steady horses
+// (no shying twice running; ranged teams had frozen the cart out of reach): D 50%, C 75%, B 78%, A 93%.
 // Departures from the legend these added: 4 linchpins (a cart has 2; read it as 2 a wheel), the bolt and one a round.
 //
 // The numbers sit on the card (`ankou`), so CARD='{"ankou":{"ankou":{"reach":6}}}' tries others in a playtest.
@@ -171,21 +174,24 @@ export function loosenPin(monster) {
 // log, or ''.
 export function shyHorses(monster, through, kind) {
   if (!marks(monster.kind) || monster.wheelOff || (through <= 0 && kind !== 'crystal')) return '';
+  if (monster.steady) return '; the horses are steady now and won\'t shy again this turn';
   monster.shy = true;
   return '; the horses shy: the cart won\'t move on its next turn';
 }
 
-// The cart rises in the street nearest its Lair (if the Lair is indoors). Returns the cell, or the Lair.
+// The cart rises on the road nearest its Lair (a street space; none to be had, any outdoor one): the cart sets out
+// along the road (2026-12-14: a Lair in a walled yard left it stranded there all night). Returns the cell, or the Lair.
 export function cartRises(board, cell) {
   const g = board.grid;
-  if (g.cells[cell]?.area !== 'indoor') return cell;
+  if (g.cells[cell]?.sub === 'street' || (g.cells[cell]?.area !== 'indoor' && !g.cells.some((c) => c.sub === 'street'))) return cell;
   const { x, y } = g.coords(cell);
   const f = g.moveField(x, y, { keys: false });
   let best = -1;
   for (let i = 0; i < g.cells.length; i++) {
     const c = g.cells[i];
     if (c.area === 'indoor' || !c.walkable || f.dist[i] < 0) continue;
-    if (best < 0 || f.dist[i] < f.dist[best] || (f.dist[i] === f.dist[best] && c.sub === 'street' && g.cells[best].sub !== 'street')) best = i;
+    const road = (j) => (g.cells[j].sub === 'street' ? 0 : 1);
+    if (best < 0 || road(i) < road(best) || (road(i) === road(best) && f.dist[i] < f.dist[best])) best = i;
   }
   return best < 0 ? cell : best;
 }
@@ -195,7 +201,7 @@ export function ankouStatus(state, monster) {
   if (!marks(monster?.kind)) return '';
   const pl = markedOf(state, monster);
   const need = ankouOf(monster.kind).pins;
-  return [pl && `Come for ${pl.name}`, `Linchpins ${Math.min(pinsPulled(monster), need)} of ${need}`, monster.shy && 'horses shying'].filter(Boolean).join(' · ');
+  return [pl && `Come for ${pl.name}`, `Linchpins ${Math.min(pinsPulled(monster), need)} of ${need}`, monster.shy && 'horses shying', monster.steady && 'horses steady'].filter(Boolean).join(' · ');
 }
 
 export { label as ankouLabel };

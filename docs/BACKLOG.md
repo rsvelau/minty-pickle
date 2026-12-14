@@ -30,7 +30,10 @@ model), the Mare (a crouched, gaunt hag under a curtain of matted, knotted hair,
 onto a chest), Ridden Hard (crouched on a rider's back), Slip Away, and squeezing through a keyhole), the Dullahan (a headless rider in a long dark coat on a gaunt black horse, its own
 grinning head held up in one hand, a whip of vertebrae in the other; Gallop, Lash, Ride Down, Wheel Away, and kicking
 a door off its hinges), the Preta (a floating, emaciated grey-green ghost, a vast swollen belly, a needle-thin neck and a
-pinhole mouth, legs fading into smoke; Grasp, Devour, Drift, and taking an offering). Add new monsters here as they come.
+pinhole mouth, legs fading into smoke; Grasp, Devour, Drift, and taking an offering), the Ankou (a tall gaunt figure in a
+long cloak and broad-brimmed hat, long white hair, on a creaking cart drawn by a pale horse, the scythe's blade turned
+outward; Drive On, The Head Turns (the head swivelling all the way round), The Scythe, the companion walking to a door, and
+the wheel coming off). Add new monsters here as they come.
 
 ## Calling off the hunt (designer, 2026-12-05) — to build
 All living players back on the start space, objective not completed by that move → the host can quit the round

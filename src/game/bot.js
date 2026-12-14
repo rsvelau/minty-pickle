@@ -1148,8 +1148,10 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       // Only worth it to hold the cart where the team can reach it (a teammate within ANKOU_CLOSE_IN of it): shied from
       // afar, it never comes, and the linchpins are never pulled (2026-12-14: 0 wins of 30, the cart frozen far off).
       if (marks(m.kind)) {
-        const held = state.players.some((o) => !o.dead && !o.escaped && o.pos >= 0 && cellRange(g, o.pos, m.pos) <= ANKOU_CLOSE_IN);
-        through = (through > 0 || a.kind === 'crystal') && !m.shy && !m.wheelOff && held ? 5 : 0;
+        // (Walking distance to a space beside the cart: a cart that rose off the road, where no one can get beside it,
+        // was held there all night; 2026-12-14.)
+        const held = state.players.some((o) => !o.dead && !o.escaped && o.pos >= 0 && besideFree(o, m.pos).some((c) => distTo(c)[o.pos] >= 0 && distTo(c)[o.pos] <= ANKOU_CLOSE_IN));
+        through = (through > 0 || a.kind === 'crystal') && !m.shy && !m.steady && !m.wheelOff && held ? 5 : 0;
       }
       const score = through + weak + support + crowd + hide + wake - bfP * 4 - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);
       if (onlyKills && !(m.hp !== null && through >= m.hp)) continue;

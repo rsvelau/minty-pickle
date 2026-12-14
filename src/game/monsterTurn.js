@@ -1257,6 +1257,7 @@ export function executeIntent(state, board, monster, ctx, events) {
     mods.immobile = true;
     ctx.log(state, monster.wheelOff ? `The ${card.name}'s cart sits on its broken axle.` : `The ${card.name}'s horses are still shying: the cart stays where it is.`);
   }
+  if (monster.shy) monster.steady = true; else delete monster.steady;   // the Ankou: no shying two turns running
   delete monster.shy;
   if (marks(monster.kind)) ensureMark(state, board, monster, ctx, events);
   // The Mare, riding: Ridden Hard, then the Nightmare (mare.js). A trap or Choke holding it holds the ride still.
