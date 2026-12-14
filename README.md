@@ -1021,7 +1021,7 @@ the cells around them (across a road, along a path).
 
 | Surface | Walkable | Blocked |
 |---------|----------|---------|
-| Ground | Open grass | Boulders and shrubs |
+| Ground (muddy grass) | A tuft or two of rough grass and a smear of mud in the corners | Nothing dumped there (it sits in town too): most often a deep puddle (or two run together) with a muddy bank, reeds and grass, the water catching the moon; else churned mud with two flooded ruts, a patch gone to shoulder-high weeds and scrub, or a clipped hedge across the space |
 | Street | Open road | Two sawhorse barricades across both lanes, cones on the curbs |
 | Path | Clear | Fallen log across the path, rocks |
 | Cemetery | Sparse grave markers (2–3 per cell) | Dense rows of markers with one or two large monuments (obelisks, family monuments) |
@@ -1040,7 +1040,7 @@ the cells around them (across a road, along a path).
 | Carpet | Clear floor | 90s sofa, armchair and coffee table |
 | Lake / River | Stepping stones (a ford) | Open water |
 | Ocean | Stepping stones (a sandbar) | Open sea: swells roll in toward the nearest shore and break white along it (`render/water.js`) |
-| Beach | A bleached driftwood log along an edge, kelp or beach grass in a corner | A driftwood log jam, higher than your head |
+| Beach | One or two driftwood logs (four shapes, weathered tans and browns) lying any way across the space's edge, kelp or beach grass in a corner | A driftwood log jam, higher than your head, and a loose log |
 | Dune grass | Tufts of beach grass in the corners | A dune furred with grass |
 | Shore pines | One small wind-bent pine and salal | Shore pines bent east by the wind off the sea, salal under them |
 | Basalt rocks | A tide-pool shelf (anemones, a sea star) and a rock | Black columnar basalt and boulders |

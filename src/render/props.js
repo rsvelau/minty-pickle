@@ -342,7 +342,95 @@ function natureKinds() {
     ...[[0.1, -0.5], [-0.2, 0.2], [0.7, 0.3]].map(([x, z]) => part(new THREE.SphereGeometry(m(0.1), 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(m(x), m(0.27), m(z)), '#4a8a6a')),
     ...[0, 1, 2, 3, 4].map((k) => part(new THREE.BoxGeometry(m(0.28), m(0.05), m(0.07)).translate(m(0.14), 0, 0).rotateY(k * 1.2566).translate(m(-0.6), m(0.28), m(-0.3)), '#7a3a6a')),
   ]);
+  // --- Ground (designer, 2026-12-14): muddy grass, and why you wouldn't walk across a blocked patch of it in town ----
+  // Nothing dumped there: deep standing water, churned-up mud, a patch gone to weeds, a hedge. Metres, base at y = 0.
+  // A flat, ragged blob of radius r (n corners), lying at height y.
+  const blob = (r, y, hex, { n = 22, rough = 0.14, sx = 1, x = 0, z = 0 } = {}) => {
+    const sh = new THREE.Shape();
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2, rr = m(r) * (1 - rough / 2 + rnd() * rough);
+      const px = Math.cos(a) * rr * sx, pz = Math.sin(a) * rr;
+      if (k) sh.lineTo(px, pz); else sh.moveTo(px, pz);
+    }
+    return part(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2).translate(m(x), m(y), m(z)), hex);
+  };
+  const MUD = ['#584832', '#4e402c', '#62503a'], TUFT = ['#4e5a30', '#5a6236', '#6a6640'];
+  // A tuft of rough grass (~0.5 m).
+  const tuft = (x, z, h = 0.5, out = []) => {
+    for (let k = 0; k < 6; k++) {
+      const a = rnd() * 6.28, tilt = 0.15 + rnd() * 0.4, hh = h * (0.6 + rnd() * 0.6);
+      out.push(part(new THREE.ConeGeometry(m(0.04), m(hh), 3).translate(0, m(hh / 2), 0).rotateZ(-tilt).rotateY(a)
+        .translate(m(x + (rnd() - 0.5) * 0.25), 0, m(z + (rnd() - 0.5) * 0.25)), TUFT[k % 3]));
+    }
+    return out;
+  };
+  // Soft reeds round the wet edge (~1 m): taller, straighter blades.
+  const reeds = (x, z, _h, out = []) => {
+    for (let k = 0; k < 9; k++) {
+      const a = rnd() * 6.28, h = 0.8 + rnd() * 0.5;
+      out.push(part(new THREE.ConeGeometry(m(0.03), m(h), 3).translate(0, m(h / 2), 0).rotateZ(-0.1 - rnd() * 0.2).rotateY(a)
+        .translate(m(x + (rnd() - 0.5) * 0.4), 0, m(z + (rnd() - 0.5) * 0.4)), k % 2 ? '#5a6a38' : '#6e6a42'));
+    }
+    return out;
+  };
+  // Water: dark, deepest in the middle (drawn with the glossy puddle material, which catches the moon).
+  const pool = (r, opts = {}) => [blob(r, 0.05, '#3a4a50', opts), blob(r * 0.62, 0.055, '#30404a', { ...opts, rough: 0.2 })];
+  // Its muddy bank: a wider blob of mud a touch lower, low slumped heaps along the edge, grass and reeds.
+  const bank = (r, opts = {}, wet = 3) => {
+    const out = [blob(r * 1.18, 0.03, MUD[0], { ...opts, rough: 0.3 })];
+    for (let k = 0; k < 6; k++) {
+      const a = rnd() * 6.28, rr = r * (opts.sx ?? 1) * 1.05;
+      out.push(lump(0.45 + rnd() * 0.3, 0.14, MUD[1 + (k % 2)], rnd, [(opts.x ?? 0) + Math.cos(a) * rr, 0.02, (opts.z ?? 0) + Math.sin(a) * r * 1.05], 0));
+    }
+    for (let k = 0; k < wet; k++) {
+      const a = rnd() * 6.28, x = (opts.x ?? 0) + Math.cos(a) * r * (opts.sx ?? 1) * 1.15, z = (opts.z ?? 0) + Math.sin(a) * r * 1.15;
+      (k ? tuft : reeds)(x, z, 0.55, out);
+    }
+    return out;
+  };
+  // A deep puddle across most of the space (~5 m), and a pair of puddles run together.
+  const P1 = { x: 0, z: 0 }, P2a = { x: -1.0, z: 0.7, sx: 1.2 }, P2b = { x: 1.2, z: -0.9 };
+  const puddleWater = () => mergeGeometries(pool(2.3, P1));
+  const puddleBank = () => mergeGeometries(bank(2.3, P1, 4));
+  const puddlesWater = () => mergeGeometries([...pool(1.5, P2a), ...pool(1.3, P2b)]);
+  const puddlesBank = () => mergeGeometries([...bank(1.5, P2a, 3), ...bank(1.3, P2b, 2)]);
+  // Churned mud: deep ruts full of water where something heavy got stuck, the ridges between them heaped up.
+  const RUTS = [-1.0, 1.0];
+  const rutsWater = () => mergeGeometries(RUTS.flatMap((z) => [blob(0.55, 0.05, '#3a4a50', { z, sx: 4.6, rough: 0.12, n: 24 }),
+    blob(0.3, 0.055, '#30404a', { z, x: (rnd() - 0.5) * 2, sx: 3, rough: 0.15 })]));
+  const rutsMud = () => {
+    const out = [blob(3.1, 0.03, MUD[0], { rough: 0.2, sx: 1.05 })];
+    // Heaped ridges between and beside the ruts, and a few clods thrown up.
+    for (const z of [-2.1, 0, 2.1]) for (const x of [-2.1, -0.7, 0.7, 2.1]) out.push(lump(0.42 + rnd() * 0.18, 0.3, MUD[1 + Math.floor(rnd() * 2)], rnd, [x + (rnd() - 0.5) * 0.4, 0.02, z + (rnd() - 0.5) * 0.2], 0));
+    for (const [x, z] of [[-2.6, -2.5], [2.5, 2.5], [2.4, -2.6]]) tuft(x, z, 0.5, out);
+    return mergeGeometries(out);
+  };
+  // Gone to weeds: knee-to-chest-high grass and a few scrubby bushes, too thick to push through.
+  const weeds = () => {
+    const out = [blob(2.9, 0.025, '#4a4a2c', { rough: 0.2 })];
+    // Scrubby bushes, each a cluster of small leafy clumps (not one ball), and rank grass shoulder-high between them.
+    for (const [x, z, r] of [[-1.4, -0.9, 0.7], [1.2, 1.1, 0.6], [0.9, -1.6, 0.5]]) {
+      for (let k = 0; k < 4; k++) {
+        const a = rnd() * 6.28, d = r * 0.6;
+        out.push(lump(r * (0.55 + rnd() * 0.25), 1.1, ['#2c4028', '#34482a', '#3a4e2c'][k % 3], rnd, [x + Math.cos(a) * d, r * (0.5 + rnd() * 0.5), z + Math.sin(a) * d], 0));
+      }
+    }
+    for (let k = 0; k < 26; k++) tuft((rnd() - 0.5) * 5.2, (rnd() - 0.5) * 5.2, 0.9 + rnd() * 0.6, out);
+    return mergeGeometries(out);
+  };
+  // A clipped hedge across the space (~6 m long, 1.4 m high), a little ragged on top.
+  const hedge = () => {
+    const out = [part(new THREE.BoxGeometry(m(6.2), m(1.1), m(1.1)).translate(0, m(0.55), 0), '#22382a')];
+    for (let k = 0; k < 9; k++) out.push(lump(0.55 + rnd() * 0.15, 0.6, k % 2 ? '#284230' : '#2e4a32', rnd, [-2.8 + k * 0.7, 1.15, (rnd() - 0.5) * 0.2], 0));
+    for (const x of [-2.4, -0.6, 1.4]) { tuft(x, 1.0, 0.5, out); tuft(x + 0.7, -1.0, 0.5, out); }
+    return mergeGeometries(out);
+  };
+  // Walkable ground: a few tufts of grass and a smear of mud, kept to the corners.
+  const grassTufts = () => mergeGeometries([...tuft(0, 0, 0.45), ...tuft(0.5, 0.3, 0.35)]);
+  const mudPatch = () => mergeGeometries([blob(0.9, 0.03, MUD[0], { rough: 0.35, sx: 1.4 }), blob(0.35, 0.035, '#40525a', { rough: 0.3, x: 0.2 })]);
   return {
+    puddleWater: puddleWater(), puddleBank: puddleBank(), puddlesWater: puddlesWater(), puddlesBank: puddlesBank(),
+    rutsWater: rutsWater(), rutsMud: rutsMud(), weeds: weeds(), hedge: hedge(), grassTufts: grassTufts(), mudPatch: mudPatch(),
     shorePine: shorePine(), driftLog: driftLog(0), driftLog2: driftLog(1), driftLog3: driftLog(2), driftLog4: driftLog(3),
     driftJam: driftJam(), driftJam2: driftJam(), kelp: kelp().scale(1.4, 1.4, 1.4),
     beachGrass: beachGrass().scale(1.5, 1.4, 1.5), dune: dune(), basaltCols: basaltCols(), tidePool: tidePool(),
@@ -1025,8 +1113,24 @@ const smallMarker = (r) => { const v = r(); return v < 0.5 ? 'headstone' : v < 0
 
 const VARIANTS = {
   ground: {
-    // Overgrown: boulders in a thicket of shrubs.
-    blocked: ({ rnd }) => scatter(rnd, 3, 0.3, (k) => (k % 3 === 1 ? ['boulder', 1.2 + rnd() * 0.6] : ['shrub', 1.1 + rnd() * 0.6])),
+    // Muddy grass (designer, 2026-12-14): a tuft or two and a smear of mud in the corners.
+    walkable: ({ rnd }) => {
+      const [a, b] = shuffled(rnd, CORNERS);
+      const out = [['grassTufts', a[0] * CORNER, a[1] * CORNER, rnd() * 6, 0.8 + rnd() * 0.4]];
+      if (rnd() < 0.5) out.push(['mudPatch', b[0] * 0.3, b[1] * 0.3, rnd() * 6, 0.7 + rnd() * 0.4]);
+      else if (rnd() < 0.5) out.push(['grassTufts', b[0] * CORNER, b[1] * CORNER, rnd() * 6, 0.7]);
+      return out;
+    },
+    // Why nobody walks across it, in the middle of town as well as out of it (designer, 2026-12-14: not random junk):
+    // deep standing water most often, else churned-up mud with flooded ruts, a patch gone to weeds or a hedge.
+    blocked: ({ rnd, along }) => {
+      const v = rnd(), rot = rnd() * 6, s = 0.95 + rnd() * 0.1;
+      if (v < 0.3) return [['puddleWater', 0, 0, rot, s], ['puddleBank', 0, 0, rot, s]];
+      if (v < 0.5) return [['puddlesWater', 0, 0, rot, s], ['puddlesBank', 0, 0, rot, s]];
+      if (v < 0.68) { const r = along + jit(rnd, 0.3); return [['rutsWater', 0, 0, r, s], ['rutsMud', 0, 0, r, s]]; }
+      if (v < 0.88) return [['weeds', 0, 0, rot, s]];
+      return [['hedge', 0, jit(rnd, 0.1), along + (rnd() < 0.5 ? 0 : Math.PI), 0.95], ['grassTufts', 0.3, 0.32, rnd() * 6], ['grassTufts', -0.3, -0.34, rnd() * 6]];
+    },
   },
   street: {
     // Two sawhorse barricades across both lanes, cones on the sidewalk edge.
@@ -1627,6 +1731,10 @@ export function createProps(group, { firGeo, firMat }) {
     }),
     startFrame: new THREE.MeshBasicMaterial({ color: '#ffd23a', transparent: true, opacity: 0.95 }),
   };
+  // Standing water in the ground's puddles and ruts: dark, glossy enough to catch the moon and the street lamps.
+  const puddleMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
+  terrainify(puddleMat, { instance: true });
+  Object.assign(glow, { puddleWater: puddleMat, puddlesWater: puddleMat, rutsWater: puddleMat });
   // Lamps the Lit lamp brush switches on: burning glass, and a soft halo round it (both flicker at midnight).
   const flame = new THREE.MeshBasicMaterial({ color: '#ffd9a0' });
   const gasFlame = new THREE.MeshBasicMaterial({ color: '#ffc982' });
@@ -1651,6 +1759,8 @@ export function createProps(group, { firGeo, firMat }) {
     reach[kind] = Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z));
   }
   reach.fir = m(7) * 0.3;
+  // The ground's water and its bank are placed as one: the same reach, so keepInside moves and shrinks them together.
+  for (const [w, b] of [['puddleWater', 'puddleBank'], ['puddlesWater', 'puddlesBank'], ['rutsWater', 'rutsMud']]) reach[w] = reach[b] = Math.max(reach[w], reach[b]);
   terrainify(glow.vanCone, { centre: true });
   terrainify(glow.vanBeam, { centre: true });
   // The painted start box and glow follow the start cell only (their edges

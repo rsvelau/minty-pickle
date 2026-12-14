@@ -34,7 +34,7 @@ export function init() {
   // Per-subcategory surface colours (night) and tile heights. Street cells are
   // drawn by src/street.js on top of a tile just below street level.
   SUB_LOOK = {
-    ground: { unlit: '#4a6158', lit: '#9fbf8f', area: '#3e6b5a' },
+    ground: { unlit: '#454c2e', lit: '#a2a672', area: '#3e6b5a' },   // muddy grass (designer, 2026-12-14)
     street: { unlit: '#34383b', lit: '#8a9599', area: '#4a5058', h: FLOOR_H - 0.01 },
     start: { unlit: '#34383b', lit: '#8a9599', area: '#e0b030', h: FLOOR_H - 0.01 },
     path: { unlit: '#544537', lit: '#b5946f', area: '#8c6a45' },
