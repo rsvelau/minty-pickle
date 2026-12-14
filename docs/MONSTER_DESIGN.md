@@ -85,6 +85,9 @@ Priority: **P1** must hold, or the monster doesn't ship. **P2** should hold; bre
     *Keyholes* [D 2026-12-14, the Mare]: a card flag (`keyholes`) that lets a Semi-Corporeal monster slip through any
     door, locked, chained or nailed, but not walls, salt or Wooden Boards. Look for other Semi-Corporeal creatures it
     suits, and maybe a future piece of equipment that grants or blocks it.
+    *Gates Flung Open* [D 2026-12-14, the Dullahan]: the loud cousin of Keyholes (`flingsGates`). A Corporeal monster
+    that smashes through every locked, blocked or one-way door it crosses and leaves it breached for good, for
+    everyone. Keyholes hides the monster's path; Gates Flung Open changes the map for the rest of the night.
 15. **The weakness track can't break the monster.** [L: Malformed Werewolf] Its steps (usually 1-2, 3-4 and 6+ hits)
     should weaken the monster in ways that still leave it a functioning monster: a 1-die monster can't lose a die. The
     last step usually disables its signature ability. At low tiers the track shouldn't punish the team: the Goblin's
@@ -191,13 +194,13 @@ The three sibling ladders are one good way to build a family, not the only one.
    | Stars | Hunted monsters | Count |
    |---|---|---|
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade | 4 |
-   | ★★ | Mare (2026-12-14) | 1 |
+   | ★★ | Mare, Dullahan (2026-12-14) | 2 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler | 11 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa | 3 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
 
-   ★★ is the biggest gap, and the one that fits the current goal. The Mare is the first.
+   ★★ is the biggest gap, and the one that fits the current goal. The Mare and the Dullahan are the first (M and P).
 3. **Each tier has all three Attack types.** [D 2026-12-10 §5] Summons match the hunt's Attack type, so raider pools
    need Physical, Mental and Spiritual at ★1 and at ★3-4. ★1 has all three today (P Malformed Werewolf and Goblin,
    M Whelp, S Shade). ★3-4 raiders have P (Werewolf, Ushi-Oni, Redcap), M (Wendigo) and S (Skinwalker): one each of
@@ -260,4 +263,14 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   its numbers.
 - *Disrupt the rescue, not just the victim* [D]: Ridden Hard steers the rider away from the team and into the dark,
   so coming to their aid costs movement. Moving the victim is a lever that doesn't add damage.
+
+**Lessons from the Dullahan (2026-12-14):**
+- *Measure the counterplay, not just the monster.* The bots' spacing habit at first lost games. Comparing the same
+  seeded games with and without it found an old Trample bug: a target on the monster's own space was never hit, so
+  crowding it was a shield. Run the habit on and off before trusting either number.
+- *A splash at half damage is a nudge, not a question.* Half of a die (1-3) is mostly blocked by Defense, so spacing
+  wins little (D 25-33% either way). If "where do you stand" should matter more, the levers are full damage on
+  bystanders or a splash range of 2.
+- *Pairs of opposites make the evidence matter.* The Mare (stay together) and the Dullahan (spread out) want opposite
+  formations at midnight, so naming the right one is worth something beyond the objective.
 

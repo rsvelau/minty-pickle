@@ -1451,6 +1451,42 @@ team has drawn (the Event deck's attack doesn't count), so 4 Normals rule out �
 bots draw 4.0 Attack Obols before midnight at D, 5.2 at B, 2.6 at S (20 games each, Pack of Barghests and Redcap). No
 bag changes, so no balance change.
 
+## The Dullahan (2026-12-14)
+The second ★★ monster designed against docs/MONSTER_DESIGN.md, and the Mare's opposite: a team that bunches up gets
+lashed together (game/dullahan.js has the rules and the designer's answers). **Bloody Lash:** Gallop (Pursue 8, Lash a
+die) hits its target for the roll and everyone within 1 space of them for half, rounded up. **Gates Flung Open:** every
+locked, blocked or one-way door it crosses is breached for good. Ride Down is the Ushi-Oni's Trample (a die, 6).
+
+**Tuning (expert bots, 4 players).** As pitched (16 health, toughness 4): D 85%, C 90%, B 100% (20 games). Then, 40
+games a cell, with the bots' spacing habit:
+
+| Card | All D | All C |
+|---|---|---|
+| toughness 6, 20 health | 25% | 80% |
+| toughness 6, 16 health | 33% | 83% |
+| toughness 5, 20 health (the card) | 40% | 88% |
+
+**The spacing habit, and a Trample bug.** The expert bots now close in on a space beside the Dullahan with no teammate
+within 1 (flanking from opposite sides leaves them 2 apart), if it costs at most 2 more spaces than walking straight at
+it. At first that *lost* games at D (33% against 50% without it, 40 games, toughness 6 and 20 health), and Ride Down hit
+twice as often (75 charges landed in 10 games against 38). Bunched-up bots kept ending on the monster's own space, and
+a Trample whose target shares its space had no path, so the charge went nowhere: crowding it was a shield. Now a charge
+runs over anyone on its own space as it sets off (monsterTurn.js `trampled`; the Ushi-Oni has the same Run Down and
+stays where it was: 45/80/100% at D/C/B before, 50/85/100% after, 20 games). With the fix, spacing is about even: D 25%
+spaced against 33% bunched, C 80% against 78% (40 games each). The half-damage Lash is mostly blocked by Defense (1-3
+damage), so standing apart wins little; standing together costs little. The Lash *was* landing: 37-75 splashes in 10
+games at D.
+
+Full protocol, `node tools/balance.mjs 10 D,C,B,A,S,SS dullahan` (0 anomalies):
+
+| Monster | Card | All D | All C | All B | All A | All S | All SS | By the rule |
+|---|---|---|---|---|---|---|---|---|
+| Dullahan | ★★ | 36% | 73% | 100% | 100% | 100% | 100% | ★★★ |
+
+C sits on the line: 73% in the protocol's 10 games, 88% in the 40 above, so the card keeps ★★ (the bigger run decides,
+as for the 2026-12-06 re-rating). Starters, 4 players: 13 of 20 (1.3 dead a game; the Mare 10 of 20). Random layouts
+with `REPLAY=1`: 0 replay anomalies in 6 games.
+
 ## Cape Lament, the third map (2026-12-14)
 A new built-in map (README, Cape Lament): a fishing town on the Oregon coast split by a tidal bay, with three ways
 across (the highway bridge, the sandbar at low tide and the trail round the bay head), the lighthouse on a dead-end

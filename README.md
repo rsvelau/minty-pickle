@@ -137,6 +137,15 @@ stars fade out on the way down.
   Slip Away (6: Retreat 6). Iron or Magic: −1 toughness at 2 hits, −3 health at 4, no Ride at 6. Expert bots run to a
   ridden teammate and prefer the blow that wakes them. Evidence: Mental, Waking Nightmare, Feeling of Being Watched,
   Knotted Hair (new), Unsettling Room. Drawn in code.
+- **The Dullahan** (`src/game/dullahan.js`, 2026-12-14): the second ★★ monster, and the Mare's opposite (it punishes
+  a team that bunches up). A Corporeal Fae on a black horse, 20 health, toughness 5, 2 dice, weak to Silver alone, a
+  plain Kill and a raider. **Bloody Lash:** Gallop (1-3: Pursue 8, Lash a die) hits its target for the roll and
+  everyone within 1 space of them for half, rounded up. Ride Down (4-5: Trample a die, 6), Wheel Away (6: Retreat 6).
+  **Gates Flung Open:** every locked, nailed, chained, boarded or one-way door it crosses is smashed open for good
+  (breached, for everyone); walls, windows, salt and Wooden Boards still stop it. Silver: −1 toughness at 2 hits, −3
+  health at 4, the Lash hits only its target at 6. Expert bots fight it from a space with no teammate beside them.
+  Evidence: Physical, Odd Tracks, Pooling Blood, Gates Flung Open (new), Bloodstained Room. Drawn in code. (With it,
+  Trample also runs over anyone standing on the monster's own space as it sets off; before, the charge went nowhere.)
 - **Attack tiers are counted** (2026-12-14): a star's bag must hold at least as many of each tier as the team has drawn
   (an Event's attack doesn't count), so a ★3 sibling's all-Normal bag is named after 4 Normals (the ★3 blind spot).
 - **The Red Monarch** (`src/game/redMonarch.js`, 2026-12-06): the king of the redcaps (☠). 22 health, toughness 8,
