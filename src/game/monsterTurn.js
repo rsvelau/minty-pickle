@@ -39,6 +39,7 @@ import { litAt } from './light.js';
 import { shadeLight, refreshShades } from './shade.js';
 import { riding, rideTarget, mount, rideIntent, rideTurn, ridHard, syncRides, rideOf } from './mare.js';
 import { lashed, flingGate } from './dullahan.js';
+import { hungerOf, growHunger } from './preta.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
 // Corporeal: stopped by locked, nailed, chained, boarded and one-way doors, but
@@ -888,6 +889,7 @@ export function declareIntent(state, board, monster, ctx, events) {
     events.push({ type: 'monsterIntent', id: monster.id, rolls: [], danger: [...monster.danger] });
     return;
   }
+  growHunger(state, monster, ctx);   // the Preta: one hungrier each round (preta.js)
   const n = Math.max(0, (card.badge | 0) + fourPlayers(state, card).dice - (monster.diceLost ?? 0));
   monster.intents = Array.from({ length: n }, () => actionFor(card, rollDie(ctx), monster));
   // Enigmatic Hourglass (after midnight): the next declared action is cancelled.
@@ -1160,6 +1162,8 @@ export function executeIntent(state, board, monster, ctx, events) {
     total += dmg?.fixed ?? 0;
     const pack = packBonus(state, board, monster);   // the Prime Werewolf's Pack (primeWerewolf.js)
     if (pack && (dmg?.dice || dmg?.fixed)) total += pack;
+    const hunger = hungerOf(monster);                // the Preta's Hunger (preta.js)
+    if (hunger && (dmg?.dice || dmg?.fixed)) total += hunger;
     return mods.halve ? Math.floor(total / 2) : total;
   };
   // Stigmata (the Ninth Nail): it bleeds at the start of its turn.

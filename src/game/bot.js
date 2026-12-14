@@ -42,6 +42,8 @@ import { wouldHit, inTrap, previewRoute, lineOfSight, parseAbility } from './mon
 import { buildingShell } from './barghestPack.js';
 import { wakes } from './mare.js';
 import { LASH_SPLASH } from './dullahan.js';
+// The Preta's Hunger at which an expert bot beside it feeds it a card (preta.js).
+const PRETA_FEED = 2;   // (2026-12-14, 40 games a cell: at 1 about the same, at 3 worse; never: C 40%, D 5%)
 import { checkRequirement, riteOf } from './cards/requirements.js';
 
 // --- the bot ------------------------------------------------------------------------
@@ -851,12 +853,24 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // weapon to hit her with, give up the least useful Silver to pull her down here.
         const perched = state.monsters.find((m) => m.perched);
         if (expert && perched && !Object.values(pl.injuries ?? {}).some((v) => v >= DEATHS_DOOR) && memo.pulled !== state.turn) {
-          const pulls = discardOptions(state, pl).filter((o) => MONSTER_BY_ID[perched.kind]?.weaknessTrack[o.track]?.pull);
+          const pulls = discardOptions(state, pl, board).filter((o) => MONSTER_BY_ID[perched.kind]?.weaknessTrack[o.track]?.pull);
           const freeDie = state.pool.some((d, n) => !d.spent && !state.slots.includes(n) && !state.defSlots.includes(n));
           const weapons = pl.inventory.equipment.map((it, i) => ({ i, v: itemValue(it.id, perched) })).filter((w) => w.v > 0);
           const give = pulls.map((o) => ({ o, v: itemValue(pl.inventory.equipment[o.item].id, perched) })).sort((a, b) => a.v - b.v)[0];
           if (give && freeDie && weapons.some((w) => w.i !== give.o.item)) {
             memo.pulled = state.turn;
+            return { type: 'discard', item: give.o.item, track: give.o.track, monster: give.o.monster, seat: state.cur };
+          }
+        }
+        // The Preta (preta.js): beside it with its Hunger at PRETA_FEED or more, offer it the least useful card, so long as
+        // a weapon that can hurt it stays in hand (or someone else's).
+        const hungry = state.monsters.find((m) => MONSTER_BY_ID[m.kind]?.hungers && (m.hunger ?? 0) >= PRETA_FEED);
+        if (expert && hungry && memo.fed !== `${state.round}:${hungry.id}`) {
+          const offers = discardOptions(state, pl, board).filter((o) => o.monster === hungry.id && MONSTER_BY_ID[hungry.kind].weaknessTrack[o.track]?.feed);
+          const give = offers.map((o) => ({ o, v: itemValue(pl.inventory.equipment[o.item].id, hungry) })).sort((a, b) => a.v - b.v)[0];
+          const keeps = pl.inventory.equipment.some((it, i) => i !== give?.o.item && itemValue(it.id, hungry) > 0);
+          if (give && (keeps || give.v === 0)) {
+            memo.fed = `${state.round}:${hungry.id}`;
             return { type: 'discard', item: give.o.item, track: give.o.track, monster: give.o.monster, seat: state.cur };
           }
         }

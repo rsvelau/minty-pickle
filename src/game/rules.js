@@ -1021,7 +1021,7 @@ function applyActionNow(state, board, action) {
     case 'discard': {
       // Discard an item for a monster's ∞ weakness effect: any time on your turn.
       if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
-      const err = discardForWeakness(state, curPlayer(state), action, { log }, events);
+      const err = discardForWeakness(state, curPlayer(state), action, { log }, events, board);
       if (err) return fail(err);
       restop(state, board, events);
       break;

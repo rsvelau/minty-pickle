@@ -198,7 +198,11 @@ export function renderPlay() {
     return `<div class="pl monster-row"><span class="chip" style="background:#6a0a12">!</span>` +
       `<span>${monsterDef(mo.kind)?.label ?? mo.kind}</span><span>${cellLabel(c.x, c.y)}</span>` +
       // Skinwalker: Curseblood Rituals so far (the 3rd sets off a Global Attack).
-      `${mo.rituals ? `<span style="color:#c58aff">Ritual ${mo.rituals}/3</span>` : ''}</div>`;
+      `${mo.rituals ? `<span style="color:#c58aff">Ritual ${mo.rituals}/3</span>` : ''}` +
+      // The Preta: its Hunger (added to every attack; an offering from beside it resets it).
+      `${mo.hunger ? `<span style="color:#c8e8a0" title="Added to every attack it makes. Discard any Equipment from beside it to reset it.">Hunger ${mo.hunger}</span>` : ''}` +
+      // The Mare: who it rides.
+      `${mo.riding !== undefined && mo.riding !== null && s.players[mo.riding] ? `<span style="color:#9ec3ff">Riding ${s.players[mo.riding].name}</span>` : ''}</div>`;
   }).join('');
   $('#playLog').innerHTML = s.log.map((l) => `<li>${l}</li>`).join('');
   renderTray();

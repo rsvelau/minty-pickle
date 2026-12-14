@@ -495,6 +495,29 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'P', observations: ['OT', 'PB', 'GF'], lair: 'BR' },
   },
+  // The Preta (designer, 2026-12-14): ★★, the hungry ghost (Sanskrit preta), the first Spiritual ★★. A standalone
+  // monster, a plain Kill. One signature mechanic, Hunger, and the offering that answers it (rules and the
+  // designer's answers: game/preta.js).
+  {
+    // Tuned 2026-12-14 (expert bots, 4 players, 40 games a cell): as pitched (18 health) D 18%, C 78%; 16 health: D 25%,
+    // C 83% (toughness 3: D 43%, C 90%). Feeding is the counterplay: with the bots never feeding it, C won 40%.
+    id: 'preta', name: 'Preta', hp: 16, toughness: 4, badge: 2, stars: 2,
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    hungers: true,   // Hunger: +1 a round, added to every attack; an offering resets it (preta.js)
+    traits: ['Incorporeal', 'Spirit'],
+    note: 'Hunger: it grows 1 hungrier each round, and every attack deals its Hunger more. From beside it, discard any Equipment card as an offering: its Hunger drops to 0.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['fire'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }, { hits: 6, text: 'Hunger stops growing' },
+      { hits: null, text: 'Discard any Equipment from beside it: its Hunger drops to 0', feed: true }],
+    abilities: [
+      A('spiritual', 'Grasp', '1-3', 'Pursue (6) and Attack (die)'),
+      A('spiritual', 'Devour', '4-5', 'Pursue (6) and Consume (die)'),
+      A('none', 'Drift', '6', 'Retreat (6)'),
+    ],
+    evidence: { attack: 'S', observations: ['UI', 'WR', 'SO'], lair: 'OR' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

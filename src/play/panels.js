@@ -1448,9 +1448,9 @@ function objectiveHTML(my) {
     (!kill && !done && !st?.won && !sc?.played ? '<div class="case-actions"><button type="button" class="ink" id="objDone">Objective achieved</button></div>' : '');
 }
 
-// "Discard [element]" weakness effects the current monster offers.
+// "Discard [element]" weakness effects the current monster offers (and the Preta's offering: any card, from beside it).
 function discardHTML(pl) {
-  const opts = discardOptions(play.session.state, pl);
+  const opts = discardOptions(play.session.state, pl, play.board);
   if (!opts.length) return '';
   return `<div class="eq-discards"><p class="use-label">The monster’s weakness lets you discard:</p>${opts.map((o) =>
     `<button type="button" class="eq-discard" data-discard='${JSON.stringify({ item: o.item, track: o.track, monster: o.monster })}'>` +

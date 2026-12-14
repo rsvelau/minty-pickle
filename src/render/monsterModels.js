@@ -612,6 +612,38 @@ export function createMonsterModels(terrainify) {
     });
   };
 
+  // The Preta (2026-12-14): a hungry ghost ~1.8 m, drifting a little off the ground. Pale grey-green skin over a
+  // skeleton, a vast swollen belly, a neck as thin as a needle and a mouth no bigger than a pinhole; long arms
+  // reaching out, the legs fading into smoke. Its belly heaves as it floats, and a sickly glow hangs around it.
+  B.preta = () => {
+    const p = parts();
+    const skin = '#a8b49a', dark = '#59624c';
+    p.ball(0.36, [0, 0.95, 0.06], skin, [1, 1.05, 1.05]);                     // the swollen belly
+    p.ball(0.17, [0, 1.42, -0.02], skin, [1.15, 0.8, 0.7]);                    // a bony chest, ribs and all
+    for (let k = 0; k < 4; k++) p.limb([-0.15, 1.36 + k * 0.05, 0.08], [0.15, 1.36 + k * 0.05, 0.08], 0.012, 0.012, dark);
+    p.limb([0, 1.52, 0], [0, 1.78, 0.02], 0.018, 0.015, skin);                 // the needle-thin neck
+    p.ball(0.15, [0, 1.9, 0.04], skin, [0.85, 1.1, 0.9]);                      // a gaunt head
+    p.ball(0.012, [0, 1.84, 0.17], '#20180e');                                  // the pinhole mouth
+    for (const s0 of [-1, 1]) {
+      p.limb([s0 * 0.17, 1.46, 0], [s0 * 0.36, 1.15, 0.3], 0.03, 0.022, skin);  // long thin arms
+      p.limb([s0 * 0.36, 1.15, 0.3], [s0 * 0.3, 1.02, 0.62], 0.022, 0.012, skin); // reaching
+      p.cone(0.09, 0.55, [s0 * 0.1, 0.42, 0], dark, [Math.PI, 0, 0], 6);         // legs fading to smoke
+    }
+    const body = new THREE.Group();
+    const flesh = p.mesh(ghost);
+    body.add(flesh);
+    eyes(body, [0.05, 1.94, 0.15], '#e8ffb0', 0.018, 0.2);
+    const glow = noRay(new THREE.Sprite(spriteMat('#c8e8a0', 0.35)));
+    glow.position.y = m(1.1);
+    glow.scale.setScalar(m(2.6));
+    body.add(glow);
+    return rig(body, (t) => {
+      body.position.y = m(0.2 + 0.08 * Math.sin(t * 1.2));
+      const heave = 1 + 0.04 * Math.sin(t * 2.4);
+      flesh.scale.set(heave, 1, heave);
+    });
+  };
+
   // A hunched, bald revenant ~1.9 m in a rotting burial shroud, long nails, red eyes.
   B.strigoi = () => {
     const p = parts();

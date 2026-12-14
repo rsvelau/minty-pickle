@@ -31,6 +31,7 @@ import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { cutsBrambles, bramblesAt, hurtBrambles, BRAMBLE_HP } from './eventPlay.js';
 import { shamblerHit } from './shambler.js';
 import { throwOff, wakes } from './mare.js';
+import { feed } from './preta.js';
 import { isWeakTo, noteDamage, trickBlocks, isIllusion, dispelIllusion, clearIllusions, realMonsters } from './rakshasa.js';
 import { knownMonster } from './objectives/scripts.js';
 import { isMinion, minionsLeft, huntedMonster } from './minions.js';
@@ -1013,6 +1014,7 @@ export function applyTrackEffect(monster, mcard, text, state) {
   if (/drop player/.test(text)) release(state, monster);                // Ushi-Oni lets go
   if (/Interrupt this turn/.test(text)) monster.mods.interrupted = true;
   if (/Lash hits only its target/.test(text)) monster.lashBroken = true;   // the Dullahan (dullahan.js)
+  if (/Hunger stops growing/.test(text)) monster.hungerStopped = true;   // the Preta (preta.js)
   if (/Grounded/.test(text)) monster.perched = false;                   // Banshee: down off the roof until her next Perch
   if (/Reset Curseblood Ritual/.test(text)) monster.rituals = 0;      // the count starts over
   const trig = /Trigger ([A-Z][\w ]+?)(?:,|$)/.exec(text);
@@ -1171,12 +1173,18 @@ export function banishMonster(state, ctx, events) {
 //   Discard Magic & no light for ⌛: lit spaces are safe from the Shadow
 //   People until your next turn. The rest are announced, played at the table.
 const ELEMENT_WORDS = { silver: 'silver', holy: 'holy', fire: 'fire', magic: 'crystal', salt: 'salt', iron: 'iron' };
-export function discardOptions(state, pl) {
+export function discardOptions(state, pl, board = null) {
   const out = [];
   for (const m of state.monsters) {
     const mcard = MONSTER_BY_ID[m.kind];
     mcard?.weaknessTrack.forEach((w, t) => {
       if (w.hits !== null || w.react) return;
+      // The Preta's offering (preta.js): any Equipment card, from beside it.
+      if (w.feed) {
+        if (!board || m.pos < 0 || cellRange(board.grid, pl.pos, m.pos) > RANGE.close) return;
+        pl.inventory.equipment.forEach((item, i) => { if (!isKeepsake(pl, item)) out.push({ item: i, monster: m.id, track: t, text: w.text, kind: null }); });
+        return;
+      }
       const word = /Discard (\w+)/i.exec(w.text)?.[1]?.toLowerCase();
       const kind = ELEMENT_WORDS[word];
       if (!kind) return;
@@ -1188,13 +1196,18 @@ export function discardOptions(state, pl) {
   }
   return out;
 }
-export function discardForWeakness(state, pl, action, ctx, events) {
-  const opt = discardOptions(state, pl).find((o) => o.item === (action.item | 0) && o.track === (action.track | 0) && o.monster === action.monster);
+export function discardForWeakness(state, pl, action, ctx, events, board = null) {
+  const opt = discardOptions(state, pl, board).find((o) => o.item === (action.item | 0) && o.track === (action.track | 0) && o.monster === action.monster);
   if (!opt) return 'that card can’t be discarded for this';
   const [item] = pl.inventory.equipment.splice(opt.item, 1);
   const monster = state.monsters.find((m) => m.id === opt.monster);
   const mcard = MONSTER_BY_ID[monster.kind];
   const entry = mcard.weaknessTrack[opt.track];
+  if (entry?.feed) {
+    ctx.log(state, feed(state, monster, pl, EQUIPMENT_BY_ID[item.id].name));
+    events.push({ type: 'weaknessDiscard', seat: pl.seat, item: item.id, text: opt.text });
+    return null;
+  }
   const noLight = /no light for ⌛/i.test(opt.text);
   if (noLight) (state.flags ??= {}).noLight = { seat: pl.seat, round: state.round };
   // Discard Silver (Banshee): she is pulled down to the ground on your space, at once.

@@ -216,6 +216,20 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health', 'The Lash hits only its target'],
   },
+  preta: {
+    rules: [
+      'Hunger: it starts at 0. Each round, as it rolls its dice, its Hunger grows by 1, and every attack it makes deals its Hunger more damage.',
+      'An offering: on your turn, standing beside it, discard any Equipment card. Its Hunger drops to 0. It still attacks.',
+      'Incorporeal: it drifts through walls and doors. Salt still stops it.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Keep it fed, but not with what you need.',
+    says: {
+      Grasp: '{move} 6 toward the nearest player, then attacks for 🎲 + its Hunger.',
+      Devour: '{move} 6 toward the nearest player, then everyone beside it takes 🎲 + its Hunger, and it heals what gets through.',
+      Drift: '{move} 6 away from everyone.',
+    },
+    track: ['−1 toughness', '−3 health', 'Its Hunger stops growing', 'Discard any Equipment from beside it: Hunger to 0'],
+  },
   'barghest-whelp': {
     rules: ['Comes only when summoned: a Savage Attack in a hunt, or a raid on Home Base. It must die before the night can be won.'],
     goal: 'Kill it: wear its health down to 0.',

@@ -42,6 +42,7 @@ export const OBSERVATIONS = {
   WN: { label: 'Waking Nightmare', visual: 'nightmare' },
   KH: { label: 'Knotted Hair', visual: 'knots' },              // mare-locks: hair tangled in the night (the Mare)
   GF: { label: 'Gates Flung Open', visual: 'gates' },          // locks burst, doors hanging off their hinges (the Dullahan)
+  SO: { label: 'Spoiled Offerings', visual: 'offerings' },     // food left out, rotted overnight, bowls licked clean (the Preta)
 };
 
 export const LAIRS = {

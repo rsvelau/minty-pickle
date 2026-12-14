@@ -333,6 +333,18 @@ export const PAINT = {
     g.fillStyle = 'rgba(20,12,8,0.95)'; g.fillRect(21, 0, 5, 6);
     g.restore();
   },
+  // Spoiled Offerings (the Preta): bowls of food left out overnight, rotted grey-green, one licked clean, joss sticks
+  // burnt down to stubs.
+  offerings(g, r) {
+    for (const [x, y, full] of [[80, 110, 1], [150, 96, 1], [120, 170, 0]]) {
+      g.fillStyle = 'rgba(200,190,170,0.9)'; g.beginPath(); g.ellipse(x, y, 30, 18, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = full ? 'rgba(110,120,70,0.9)' : 'rgba(170,160,140,0.9)'; g.beginPath(); g.ellipse(x, y, 22, 12, 0, 0, Math.PI * 2); g.fill();
+      if (full) for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(60,70,40,0.8)'; g.beginPath(); g.arc(x - 14 + r() * 28, y - 6 + r() * 12, 2 + r() * 3, 0, 7); g.fill(); }
+    }
+    g.strokeStyle = 'rgba(90,40,30,0.9)'; g.lineWidth = 2;
+    for (let k = 0; k < 4; k++) { const x = 190 + k * 9; g.beginPath(); g.moveTo(x, 150); g.lineTo(x + 2, 128 + r() * 8); g.stroke(); }   // stubs
+    g.fillStyle = 'rgba(160,150,140,0.6)'; for (let k = 0; k < 10; k++) { g.beginPath(); g.arc(186 + r() * 40, 150 + r() * 10, 1.5, 0, 7); g.fill(); }   // ash
+  },
   // The Impossible Labyrinth (Shambler's Lair): a door into geometry that folds in on itself.
   labyrinth(g) {
     g.strokeStyle = 'rgba(170,120,255,0.85)'; g.lineWidth = 4;
