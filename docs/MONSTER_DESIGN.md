@@ -1,6 +1,6 @@
 # Monster Design Principles
 
-Draft 2 (2026-12-14): the designer's first answers are in (section 4). This is the brief Claude designs new monsters and variants against.
+Draft 3 (2026-12-14): the designer's answers are in (section 4); gameplay first, then the lore. This is the brief Claude designs new monsters and variants against.
 It collects what has been decided about monsters so far, from card comments, specs, playtests and the tracker, and puts it
 in priority order. The checklist for building a monster stays in `CLAUDE.md` ("Adding a monster"); this file is about
 what makes a monster good.
@@ -19,12 +19,16 @@ Priority: **P1** must hold, or the monster doesn't ship. **P2** should hold; bre
 
 ### P1: must hold
 
-1. **It is rated by the star rule, and designed to a target star.** [D 2026-12-06] Its stars are the lowest team grade
+1. **Fun, engaging, varied gameplay.** [D 2026-12-14] The first test of every design, above balance and lore. The
+   monster gives the team real decisions, moments of tension and a counterplay that feels clever, and it plays
+   differently from every monster already in the roster. A rule that is faithful to the legend but dull gets changed; a
+   monster that is balanced but plays like one we already have hasn't earned its place.
+2. **It is rated by the star rule, and designed to a target star.** [D 2026-12-06] Its stars are the lowest team grade
    that wins **75%** at 4 players (expert bots, `TEAM_GRADE`, no TOC, 10 games a grade, D to SS): ★ D, ★★ C, ★★★ B,
    ★★★★ A, ★★★★★ S, ☠ SS. A design starts with its target star, and it isn't finished until the protocol puts it there.
    **Until the full rebalance, stars are placeholders** [D 2026-12-14]: a new monster is rated on the current rules and
    carries that rating; the full rebalance later re-rates every monster.
-2. **Its win curve climbs with team grade.** [L: Barghest packs, Alpha Pack, 2026-12-06] Every grade above the target
+3. **Its win curve climbs with team grade.** [L: Barghest packs, Alpha Pack, 2026-12-06] Every grade above the target
    should win at least as often as the target grade, and every grade below it clearly less often. If the danger can't be
    answered by anything that improves with grade (damage against toughness, Defense against damage, Speed against reach,
    Faith, Sleuthing), the curve goes flat and the monster can't be rated: the Alpha Pack's gaze injured everyone whatever
@@ -32,34 +36,34 @@ Priority: **P1** must hold, or the monster doesn't ship. **P2** should hold; bre
    **The target curve** [D 2026-12-14]: the grade just below the target loses most of its games (under 50%), the
    target grade wins 75%+, and grades two or more above the target win nearly always (90%+ as a working number). A ★★
    monster beats most D teams; S teams beat it almost every time. With 10 games a grade, read the shape, not one cell.
-3. **Balanced at 4 players first.** [D, PLAYTEST.md] If it's too soft for a full table, give it a "With 4 investigators"
+4. **Balanced at 4 players first.** [D, PLAYTEST.md] If it's too soft for a full table, give it a "With 4 investigators"
    rule (`fourPlayers`: more dice, health, swarm dice) rather than changing its printed numbers, so solo to 3 players
    still play as printed. *Plain health rarely helps: a team of four burns through it. More threat does.*
-4. **Cooperative: nothing about it is private.** [D] Once the team learns something, everyone knows it. A monster can
+5. **Cooperative: nothing about it is private.** [D] Once the team learns something, everyone knows it. A monster can
    hide things from the whole team (the Rakshasa's weaknesses until the Library, its clones), but never from just one
    player.
-5. **The fight happens at night.** [D/L: Barghest, Banshee, 2026-11] An objective only finishes the monster 3 rounds
+6. **The fight happens at night.** [D/L: Barghest, Banshee, 2026-11] An objective only finishes the monster 3 rounds
    after it rises (`FINISH_AFTER`). Knowing early buys preparation, never a way to skip the fight. Any new win condition
    (escape, ritual, delivery) has to respect this.
-6. **It fits the mystery.** [D] Evidence is 3 Observations, a Lair and an Attack type. Outside a family, its set must
+7. **It fits the mystery.** [D] Evidence is 3 Observations, a Lair and an Attack type. Outside a family, its set must
    differ from every other monster's. Sharing two Observations is fine if the Attack type and Lair still tell it apart
    (the Shade and the Shadow People, 2026-12-09). New evidence needs paint in `render/discoveries.js`.
-7. **It works on every map and on random layouts.** [D] The player edition always uses random marker layouts. An
+8. **It works on every map and on random layouts.** [D] The player edition always uses random marker layouts. An
    objective needs sites the maps can host (`core/sites.js`); a plain Kill works anywhere.
-8. **The expert bots can play its intended counterplay before it's rated.** [L: Shade, Pack of Barghests, Red Monarch]
+9. **The expert bots can play its intended counterplay before it's rated.** [L: Shade, Pack of Barghests, Red Monarch]
    A rating measures the bots. If they don't use the answer (standing in light against the Shade, hiding from the
    gaze, starving the Red Monarch's crown), the rating is wrong. Teach the bot (`bot.js`), or record that it doesn't know.
-9. **Ask before guessing.** [D, CLAUDE.md] If a spec is ambiguous, ask numbered questions. Record the answers in the
+10. **Ask before guessing.** [D, CLAUDE.md] If a spec is ambiguous, ask numbered questions. Record the answers in the
    code comments of the monster's rules file.
 
 ### P2: should hold
 
-10. **Threats can be read and answered.** [L] Declared actions, the route preview and the danger rings let the team see
+11. **Threats can be read and answered.** [L] Declared actions, the route preview and the danger rings let the team see
     what's coming. A good mechanic gives them a move to make: step into light, hide out of line of sight, salt a doorway,
     break a clone. An attack nothing can answer decides the game on its own: the Prime's Savage Pursuit reaches 12
     spaces and "can't be run from" (25 of 52 deaths), and Death Gaze lands as a full injury whatever its size.
     Unavoidable damage belongs on the ☠ tier, if anywhere.
-11. **Low tiers are simple; complexity climbs with the stars.** [D 2026-12-14] Signature mechanics, on top of the
+12. **Low tiers are simple; complexity climbs with the stars.** [D 2026-12-14] Signature mechanics, on top of the
     standard verbs:
 
     | Stars | Signature mechanics |
@@ -71,14 +75,20 @@ Priority: **P1** must hold, or the monster doesn't ship. **P2** should hold; bre
     | ☠ | one new layer on top of that |
 
     The Shade has "two mechanics, both about light"; the Goblin's Skulk is one behaviour.
-12. **Mechanics have a theme.** [P, from the Shade, Goblin and Red Monarch] Each mechanic should express one idea that
-    the folklore and the name already suggest (a redcap dies when its cap dries, so the Red Monarch's crown must drink).
-    A player who knows the legend should be able to guess the answer.
-13. **Use the shared vocabulary first.** [L] Abilities are written in the verbs the monster turn already plays:
+13. **Follow the lore where possible; mechanics have a theme.** [D 2026-12-14; P from the Shade, Goblin and Red Monarch]
+    Start from the legend, not from the roster gap. Before pitching, list what the folklore says the creature is, how it
+    moves, what it does and wants, what it fears, and how people escape or defeat it. Build the mechanics from that
+    list, then pick, among the legends that fit, the one that fills a gap. Each mechanic should express one idea the
+    folklore and the name already suggest (a redcap dies when its cap dries, so the Red Monarch's crown must drink). A
+    player who knows the legend should be able to guess the answer. Gameplay comes first (§1.1): depart from the legend
+    when play needs it, and name each departure in the pitch. *The first Ankou pitch (2026-12-14) parked Death's cart at
+    a lair while he walked the streets, and banished him by sitting on it; the legend supports neither.*
+
+14. **Use the shared vocabulary first.** [L] Abilities are written in the verbs the monster turn already plays:
     Pursue, Attack, Area Attack, Retreat, Heal, Teleport, Outflank, Exhaust, Pin, Seize, Drag, Lure, Consume, Trap,
     Trample, LoS Attack, Target, Block, Summon, Global Attack. A new verb is fine when it earns its keep. Build it to be
     reused (the Shambler's Encumbered is "a status other monsters can use too").
-14. **Traits and body carry rules, so pick them on purpose.** [L] The body (Corporeal, Semi-Corporeal, Incorporeal)
+15. **Traits and body carry rules, so pick them on purpose.** [L] The body (Corporeal, Semi-Corporeal, Incorporeal)
     decides doors, walls, floodwater and traps. Traits also hook into equipment and events: Intelligent avoids traps;
     a Beast is hit by Bright Moon; a Demon by Summoning Circle and Saint Michael's Lance; a Fae by the Rusty Bear Trap for
     2 turns. A trait the cards ignore is just flavour; one they use is free interaction.
@@ -88,23 +98,23 @@ Priority: **P1** must hold, or the monster doesn't ship. **P2** should hold; bre
     *Gates Flung Open* [D 2026-12-14, the Dullahan]: the loud cousin of Keyholes (`flingsGates`). A Corporeal monster
     that smashes through every locked, blocked or one-way door it crosses and leaves it breached for good, for
     everyone. Keyholes hides the monster's path; Gates Flung Open changes the map for the rest of the night.
-15. **The weakness track can't break the monster.** [L: Malformed Werewolf] Its steps (usually 1-2, 3-4 and 6+ hits)
+16. **The weakness track can't break the monster.** [L: Malformed Werewolf] Its steps (usually 1-2, 3-4 and 6+ hits)
     should weaken the monster in ways that still leave it a functioning monster: a 1-die monster can't lose a die. The
     last step usually disables its signature ability. At low tiers the track shouldn't punish the team: the Goblin's
     track gives no extra dice, the Redcap's does.
-16. **Weaknesses and immunities make elements matter.** [D/L] The play deck weights the monster's weakness elements
+17. **Weaknesses and immunities make elements matter.** [D/L] The play deck weights the monster's weakness elements
     1.5×, and Care Packages always hold one, so a weakness is always reachable. Immunities set the problem the team has
     to solve (the Barghest is immune to four elements, so it can only be escaped). Immune to everything but the
     objective is for objective monsters only.
 
 ### P3: guidelines
 
-17. **The usual ability layout.** [L] Action dice = the badge. Faces 1-3: the main move, usually Pursue and Attack.
+18. **The usual ability layout.** [L] Action dice = the badge. Faces 1-3: the main move, usually Pursue and Attack.
     Faces 4-5: the signature or area threat. Face 6: the rare one, an escape, heal or big move. A Persistent ability
     covers rules that happen every turn. Break the layout when the idea needs it (the Shambler has no dice at all).
-18. **Raider-ready if it can be.** [D 2026-12-09] A monster with health and a plain Kill can raid (Incursions) and be
+19. **Raider-ready if it can be.** [D 2026-12-09] A monster with health and a plain Kill can raid (Incursions) and be
     summoned (Attack tiers). Tag it `raider: true` unless its rules need sites.
-19. **Levers to tune by** (what has moved win rates). [L]
+20. **Levers to tune by** (what has moved win rates). [L]
     - **Toughness** is the sharpest lever against low grades. Goblin at D: toughness 2 won 98%, 3 won 75%, 4 won 53%.
     - **Action dice** set how much it threatens per turn (the Rakshasa went from 3 dice to 2).
     - **Reach and speed** decide who can run (Pursue range; the Shambler's growth).
@@ -229,7 +239,7 @@ The three sibling ladders are one good way to build a family, not the only one.
 ### P3: guidelines
 
 9. **Folklore first, originals welcome.** [L/D] Most of the roster is world folklore (Barghest, Ushi-Oni, Strigoi,
-   Adze, Rakshasa); the Shambler and Shade are originals. The tracker asks that names be free to use. Avoid recreating
+   Adze, Rakshasa); the Shambler and Shade are originals. A folklore monster follows its legend where play allows (§1.13). The tracker asks that names be free to use. Avoid recreating
    a monster from a specific existing game.
 10. **Production cost scales with complexity.** [D, tracker] Each monster needs rules, a model, animations, cards and
     balance runs. Simple monsters with existing mechanics and familiar body types are cheap, and fit the current goal.
@@ -239,14 +249,15 @@ The three sibling ladders are one good way to build a family, not the only one.
 ## 4. Decisions and open questions
 
 **The designer's answers (2026-12-14), folded in above:**
-1. Stars are rated on the current rules as placeholders; a full rebalance comes later (§1.1).
-2. Target curve: the grade below the target under 50%, two or more above nearly always (§1.2).
-3. Mechanics per tier as drafted (§1.11).
+1. Stars are rated on the current rules as placeholders; a full rebalance comes later (§1.2).
+2. Target curve: the grade below the target under 50%, two or more above nearly always (§1.3).
+3. Mechanics per tier as drafted (§1.12).
 4. Families are broader than exact-evidence ladders: siblings and cousins (§2).
 5. The ★3 blind spot must be fixed (§2.3; fix below).
 6. Some monsters stay unique entities; not every monster becomes a family (§2.9).
 7. Many more base monsters before more family members (§3.1, §2.9).
 8. The tracker's star rule updated to the 75% rule.
+9. The first priority is fun, engaging, varied gameplay (§1.1); the lore is followed where possible (§1.13).
 
 **Built (2026-12-14): the ★3 blind-spot fix.** Narrowing today asks only *whether* a tier has been
 seen, so Normal Attacks fit every row. Proposal: also count them. A row fits only if its bag holds at least as many of
