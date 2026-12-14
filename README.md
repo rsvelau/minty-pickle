@@ -146,6 +146,13 @@ stars fade out on the way down.
   health at 4, the Lash hits only its target at 6. Expert bots fight it from a space with no teammate beside them.
   Evidence: Physical, Odd Tracks, Pooling Blood, Gates Flung Open (new), Bloodstained Room. Drawn in code. (With it,
   Trample also runs over anyone standing on the monster's own space as it sets off; before, the charge went nowhere.)
+- **The Preta** (`src/game/preta.js`, 2026-12-14): the hungry ghost, the third ★★ monster and the first Spiritual one.
+  An Incorporeal Spirit (through walls; salt stops it), 16 health, toughness 4, 2 dice, weak to Fire alone, a plain
+  Kill and a raider. **Hunger:** +1 each round as it rolls, added to every attack: Grasp (1-3: Pursue 6, Attack a
+  die), Devour (4-5: Pursue 6, Consume a die: everyone beside it, healing what gets through), Drift (6: Retreat 6).
+  **An offering:** standing beside it, discard any Equipment card and its Hunger drops to 0 (the Equipment panel offers
+  it). Fire: −1 toughness at 2 hits, −3 health at 4, Hunger stops growing at 6. Expert bots feed it at Hunger 2.
+  Evidence: Spiritual, Unexplained Illness, Withered Remains, Spoiled Offerings (new), Occult Ritual. Drawn in code.
 - **Attack tiers are counted** (2026-12-14): a star's bag must hold at least as many of each tier as the team has drawn
   (an Event's attack doesn't count), so a ★3 sibling's all-Normal bag is named after 4 Normals (the ★3 blind spot).
 - **The Red Monarch** (`src/game/redMonarch.js`, 2026-12-06): the king of the redcaps (☠). 22 health, toughness 8,

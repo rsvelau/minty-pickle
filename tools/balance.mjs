@@ -26,11 +26,13 @@ function runGrade(grade) {
     p.stderr.on('data', (d) => { out += d; });
     p.on('close', (code) => {
       if (code) { reject(new Error(`grade ${grade}: exit ${code}\n${out.slice(-800)}`)); return; }
-      // "| Werewolf | 4 | 31 | 9 | 0 | 0 | ..." -> name → wins
+      // "| Werewolf | 4 | 31 | 9 | 2 | 0 | ..." (Win | Loss | Lost in the night | Undecided) -> name → wins. "Lost in the
+      // night" counts games already among the others: not more games (2026-12-14: from 2026-12-10, when that column
+      // came in, it was added to the count, so every rate with a game lost in the night came out low).
       const rows = {};
       for (const line of out.split('\n')) {
         const m = /^\| ([^|]+) \| 4 \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|/.exec(line);
-        if (m) rows[m[1].trim()] = { win: +m[2], games: +m[2] + +m[3] + +m[4] + +m[5] };
+        if (m) rows[m[1].trim()] = { win: +m[2], games: +m[2] + +m[3] + +m[5] };
       }
       const anomalies = /(\d+) anomalies/.exec(out)?.[1] ?? '?';
       resolve({ grade, rows, anomalies });

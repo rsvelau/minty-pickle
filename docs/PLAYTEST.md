@@ -1439,9 +1439,9 @@ Full protocol, `node tools/balance.mjs 10 D,C,B,A,S,SS mare` (0 anomalies):
 
 | Monster | Card | All D | All C | All B | All A | All S | All SS | By the rule |
 |---|---|---|---|---|---|---|---|---|
-| Mare | ★★ | 27% | 90% | 100% | 100% | 100% | 100% | ★★ |
+| Mare | ★★ | 40% | 90% | 100% | 100% | 100% | 100% | ★★ |
 
-On the target curve: the grade below (D) under 50%, C at 75%+, two grades up 90%+. Starters, 4 players: 10 of 20 (1.8
+(Corrected 2026-12-14: first printed as D 27%, by the balance.mjs miscount noted under the Preta.) On the target curve: the grade below (D) under 50%, C at 75%+, two grades up 90%+. Starters, 4 players: 10 of 20 (1.8
 dead a game, 4 lost at dawn), in line with the ★★★ Redcap (9 of 20) and Pack of Barghests (10 of 20) and well below the
 ★ Goblin (20 of 20). Starter teams mix grades, and a lone D-speed investigator is the Mare's prey. Random layouts with
 `REPLAY=1`: 0 replay anomalies in 6 games.
@@ -1483,15 +1483,53 @@ Full protocol, `node tools/balance.mjs 10 D,C,B,A,S,SS dullahan` (0 anomalies):
 |---|---|---|---|---|---|---|---|---|
 | Dullahan | ★★ | 36% | 73% | 100% | 100% | 100% | 100% | ★★★ |
 
-C sits on the line: 73% in the protocol's 10 games, 88% in the 40 above, so the card keeps ★★ (the bigger run decides,
-as for the 2026-12-06 re-rating). Starters, 4 players: 13 of 20 (1.3 dead a game; the Mare 10 of 20). Random layouts
+(First printed as C 73% and called borderline: the balance.mjs miscount noted under the Preta. Recounted with the
+half-damage Lash it was C 80%.) Starters, 4 players: 13 of 20 (1.3 dead a game; the Mare 10 of 20). Random layouts
 with `REPLAY=1`: 0 replay anomalies in 6 games.
 
 **Full-damage Lash (designer, same day).** Everyone beside the target now takes the full roll. 40 games a cell: D 43%,
-C 85%, B 100%; the protocol: D 33%, C 73%, B-SS 100% (0 anomalies), so the card stays ★★, still borderline at C. Now
+C 85%, B 100%; the protocol: D 40%, C 80%, B-SS 100% (0 anomalies): ★★. Recounted (the balance.mjs fix): D 40%, C 80%, B-SS 100%, ★★. Now
 spacing does what it should against the Lash: in 20 traced games at D, spaced bots took 122 splash hits against 217
 bunched. But Ride Down's charge hit them more (223 against 185), and the wins came out even (8 against 10 of 20; 40
 games: 43% against 45%). Trample punishes the spread-out line as the Lash punishes the clump, so neither formation wins.
+
+## The Preta (2026-12-14)
+The third ★★ monster designed against docs/MONSTER_DESIGN.md and the first Spiritual one: the hungry ghost (Sanskrit
+*preta*; the designer asked for an older, more exotic name than "Hungry Ghost"). An Incorporeal Spirit weak to Fire
+alone, a plain Kill (game/preta.js). **Hunger** grows by 1 each round as it rolls and is added to every attack (Grasp:
+Pursue 6, Attack a die; Devour: Pursue 6, Consume a die, healing what gets through; Drift: Retreat 6). **An offering:**
+an investigator beside it discards any Equipment card and its Hunger drops to 0 (its weakness track's ∞ entry, so the
+Equipment panel offers it). The question it asks: what will you give up? Expert bots feed it at Hunger 2 or more, the
+card they value least against it, keeping a weapon that can hurt it.
+
+**Tuning (expert bots, 4 players, 40 games a cell).** Feeding is the counterplay, and it works:
+
+| Bots feed it at Hunger | All D | All C |
+|---|---|---|
+| never | 5% | 40% |
+| 1 | 23% | 78% |
+| 2 (kept) | 18% | 78% |
+| 3 | 10% | 75% |
+
+At Hunger 2 they fed it 26 times in 10 games at C; its Hunger reached 3 or more in 10 rounds of 72. Then the card:
+as pitched (18 health) D 18%, C 78%; toughness 3: D 43%, C 90%; **16 health (the card): D 25%, C 83%.**
+
+Full protocol, `node tools/balance.mjs 10 D,C,B,A,S,SS preta` (0 anomalies):
+
+| Monster | Card | All D | All C | All B | All A | All S | All SS | By the rule |
+|---|---|---|---|---|---|---|---|---|
+| Preta | ★★ | 30% | 80% | 100% | 100% | 100% | 100% | ★★ |
+
+Starters, 4 players: 7 of 20 (2.6 dead a game: starter teams, low in Fighting, struggle to get through toughness 4 and
+pay in cards). Random layouts with `REPLAY=1`: 0 replay anomalies in 6 games. The monster row on screen shows its
+Hunger (and, while the Mare rides, whom it rides).
+
+**A tool bug found on the way.** The Preta's C came out 73% in the protocol, exactly as the Dullahan's had twice.
+`tools/balance.mjs` read playtest.mjs's columns (Win, Loss, Lost in the night, Undecided) and added all four up as the
+games played; "Lost in the night" counts games already among the others, so 8 wins in 10 games with one lost in the
+night read 8 of 11. The column came in on 2026-12-10, so only runs since then are off (the Mare, Dullahan and Preta
+today; the Shade's run and the 2026-12-06 table predate it). Fixed, and all three re-run (above and in BALANCE.md):
+Mare D 40%, C 90%; Dullahan D 40%, C 80%; Preta D 30%, C 80%; all ★★, B to SS 100%.
 
 ## Cape Lament, the third map (2026-12-14)
 A new built-in map (README, Cape Lament): a fishing town on the Oregon coast split by a tidal bay, with three ways

@@ -194,13 +194,13 @@ The three sibling ladders are one good way to build a family, not the only one.
    | Stars | Hunted monsters | Count |
    |---|---|---|
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade | 4 |
-   | ★★ | Mare, Dullahan (2026-12-14) | 2 |
+   | ★★ | Mare, Dullahan, Preta (2026-12-14) | 3 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler | 11 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa | 3 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
 
-   ★★ is the biggest gap, and the one that fits the current goal. The Mare and the Dullahan are the first (M and P).
+   ★★ is the biggest gap, and the one that fits the current goal. The Mare, the Dullahan and the Preta are the first (M, P and S).
 3. **Each tier has all three Attack types.** [D 2026-12-10 §5] Summons match the hunt's Attack type, so raider pools
    need Physical, Mental and Spiritual at ★1 and at ★3-4. ★1 has all three today (P Malformed Werewolf and Goblin,
    M Whelp, S Shade). ★3-4 raiders have P (Werewolf, Ushi-Oni, Redcap), M (Wendigo) and S (Skinwalker): one each of
@@ -276,4 +276,11 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   neutral about where the team stands.
 - *Pairs of opposites make the evidence matter.* The Mare (stay together) and the Dullahan (spread out) want opposite
   formations at midnight, so naming the right one is worth something beyond the objective.
+
+**Lessons from the Preta (2026-12-14):**
+- *A cost the team chooses to pay is a good question.* Feeding it (one Equipment card from beside it) is the whole
+  counterplay: with bots that never feed it, C teams won 40%; feeding at Hunger 2, 78%. The tension holds because the
+  card comes out of the kit that kills it.
+- *Check the tool when numbers repeat.* Three monsters landing on exactly 73% at C was a miscount in balance.mjs (games
+  lost in the night counted twice), not balance. Read the raw wins and games before trusting a rate.
 

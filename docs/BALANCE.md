@@ -42,8 +42,13 @@ grade either side by chance.
 | Shambler | ★★★ | 60% | 70% | 80% | 90% | 70% | 70% | ★★★ |
 | Lesser Rakshasa | ★★★ | 20% | 40% | 70% | 90% | 100% | 100% | ★★★★ |
 | Shade (2026-12-09, its own run, after the Movement and Defense rework) | ★ | 82% | 100% | 100% | 100% | 100% | 100% | ★ |
-| Mare (2026-12-14, its own run, current rules) | ★★ | 27% | 90% | 100% | 100% | 100% | 100% | ★★ |
-| Dullahan (2026-12-14, its own run, current rules, full-damage Lash; C 85% over 40 more games, so ★★) | ★★ | 33% | 73% | 100% | 100% | 100% | 100% | ★★★ |
+| Mare (2026-12-14, its own run, current rules) | ★★ | 40% | 90% | 100% | 100% | 100% | 100% | ★★ |
+| Dullahan (2026-12-14, its own run, current rules, full-damage Lash) | ★★ | 40% | 80% | 100% | 100% | 100% | 100% | ★★ |
+| Preta (2026-12-14, its own run, current rules) | ★★ | 30% | 80% | 100% | 100% | 100% | 100% | ★★ |
+
+(2026-12-14: `tools/balance.mjs` counted games lost in the night twice from 2026-12-10, when playtest.mjs gained that
+column, so rates with such a game came out low; fixed, and the Mare, Dullahan and Preta rows above are from the fixed
+tool. The 2026-12-06 table and the Shade's row predate it.)
 
 Anomalies (stuck or broken games): D 0, C 0, B 0, A 0, S 0, SS 0.
 
