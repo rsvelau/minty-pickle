@@ -26,6 +26,7 @@
 //
 // Helpers for writing AI are exported below: distances and paths over the
 // board's movement rules, the nearest player, light levels.
+import { standLegs } from './manananggal.js';
 import { isIllusion, regenerate } from './rakshasa.js';
 import { cellLabel } from '../core/state.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
@@ -144,6 +145,7 @@ export function spawnMonsters(state, board, events, random, log) {
   // The Banshee rises onto the rooftop over her Lair (monsterTurn.js riseOnRoof).
   const roof = riseOnRoof(state, board, monster);
   if (marks(kind)) monster.pos = cartRises(board, cell);   // the Ankou's cart sets out from the street by its Lair
+  standLegs(monster, cell);   // the Manananggal's legs stay standing at her Lair (manananggal.js)
   state.monsters.unshift(monster);   // first: the hunted monster (minions risen before midnight come after it)
   log(state, roof ? `Something rises onto the rooftop at ${label(board, monster.pos)}.` : `Something stirs at ${label(board, cell)}.`);
   events.push({ type: 'monsterSpawn', id: monster.id, kind: monster.kind, cell: monster.pos });

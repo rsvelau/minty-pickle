@@ -145,6 +145,23 @@ OBJECTIVES.jiangshi = {
   ],
 };
 
+// Kuchisake-onna (kuchisake.js): a plain Kill; the candy that stops a blow is fetched from the Market.
+OBJECTIVES['kuchisake-onna'] = {
+  needs: ['market'],
+  steps: [
+    { do: 'collect', at: 'market', item: 'candy', text: 'Take a bag of hard candy at the Market (one at a time; come back for more)' },
+    { do: 'kill', at: 'lair', text: 'Choose your answer on your turn (Skills): Yes, No, “You’re average…” (Faith), or throw the candy. Kill her: wear her health down to 0' },
+  ],
+};
+
+// The Manananggal (manananggal.js): a plain Kill; her legs stand at her Lair, and salt or fire blows struck at them
+// build up until they are ruined. The script only tells the Casebook.
+OBJECTIVES.manananggal = {
+  steps: [
+    { do: 'kill', at: 'lair', text: 'Her legs stand at her Lair: strike them with salt or fire (any such Equipment blow in reach), 3 blows, and she can never rejoin them (−2 toughness, no more healing). Kill her: wear her health down to 0' },
+  ],
+};
+
 export const scriptOf = (id) => OBJECTIVES[id] ?? null;
 
 // The sites (cell indices) of a map, by site id; `all` = every Objective marker.

@@ -35,6 +35,8 @@ import { feed } from './preta.js';
 import { spilled } from './kappa.js';
 import { shyHorses, loosenPin, cartBroken } from './ankou.js';
 import { woundedThisRound, noteWound } from './ghul.js';
+import { noteGrudge } from './golem.js';
+import { legsTargets, strikeLegs } from './manananggal.js';
 import { isWeakTo, noteDamage, trickBlocks, isIllusion, dispelIllusion, clearIllusions, realMonsters } from './rakshasa.js';
 import { knownMonster } from './objectives/scripts.js';
 import { isMinion, minionsLeft, huntedMonster } from './minions.js';
@@ -319,7 +321,8 @@ export function targetsFor(state, board, pl, ability) {
       // The Mare's rider can't harm it: "you can't wake yourself" (mare.js).
       return MONSTER_BY_ID[m.kind] && d <= reach && d >= min && !trickBlocks(m, ability) && pl.ridden !== m.id;
     })
-      .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms, ...brambles, ...doorsHere];
+      .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms, ...brambles, ...doorsHere,
+      ...legsTargets(state, board, pl, ability, reach, min)];   // the Manananggal's legs: salt and fire build up (manananggal.js)
   }
   if (fx.target === 'ally') {
     return state.players.filter((p) => !p.dead && (p === pl || cellRange(board.grid, pl.pos, p.pos) <= Math.max(reach, 0)))
@@ -412,15 +415,16 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   const values = dice.map((n) => state.pool[n].v);
 
   // Target.
-  let monster = null, ally = null, door = null, spot = -1, onto = null, swarm = null, bramble = null, blockedDoor = null;
+  let monster = null, ally = null, door = null, spot = -1, onto = null, swarm = null, bramble = null, blockedDoor = null, legsOf = null;
   if (fx.target === 'monster') {
     const options = targetsFor(state, board, pl, a);
-    const pick = options.find((o) => (o.monster !== undefined && o.monster === action.target?.monster) || (o.swarm !== undefined && o.swarm === action.target?.swarm) || (o.bramble !== undefined && o.bramble === action.target?.bramble) || (o.blockedDoor !== undefined && o.blockedDoor === action.target?.blockedDoor))
+    const pick = options.find((o) => (o.monster !== undefined && o.monster === action.target?.monster) || (o.swarm !== undefined && o.swarm === action.target?.swarm) || (o.bramble !== undefined && o.bramble === action.target?.bramble) || (o.blockedDoor !== undefined && o.blockedDoor === action.target?.blockedDoor) || (o.legs !== undefined && o.legs === action.target?.legs))
       ?? (options.length === 1 || (fx.sweep && options.some((o) => o.monster !== undefined)) ? options.find((o) => o.monster !== undefined) ?? options[0] : null);
     if (!pick) return options.length ? 'choose a target' : 'no monster in range';
     if (pick.swarm !== undefined) swarm = state.swarms.find((sw) => sw.id === pick.swarm);
     else if (pick.bramble !== undefined) bramble = bramblesAt(state).find((h) => h.cell === pick.bramble);
     else if (pick.blockedDoor !== undefined) blockedDoor = pick.blockedDoor;
+    else if (pick.legs !== undefined) legsOf = state.monsters.find((m) => m.id === pick.legs);
     else monster = state.monsters.find((m) => m.id === pick.monster);
   } else if (fx.target === 'ally') {
     const options = targetsFor(state, board, pl, a);
@@ -486,7 +490,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (bf) {
     const roll = ctx.randInt(state, 6) + 1;
     if (roll <= bf) {
-      monster = null; swarm = null; bramble = null;
+      monster = null; swarm = null; bramble = null; legsOf = null;
       parts.push(`the spell backfires (rolled ${roll}, backfires on ${bf === 1 ? '1' : `1-${bf}`})`);
       if (atDeathsDoor(pl)) killPlayer(state, pl, { log: ctx.log, text: `${who}'s ${a.name} backfires. ${who} was at Death's Door` });
       else {
@@ -591,6 +595,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     if (pl.mindset === 'reckless' || pl.mindset === 'mighty') dmg *= 2;
     parts.push(hurtDoor(state, blockedDoor, dmg, events));
   }
+  if (legsOf) parts.push(strikeLegs(state, legsOf, a.kind, ctx, events));   // the Manananggal's legs: one more of the element (manananggal.js)
   if (bramble) {
     let { dmg } = baseDamage(fx, values);
     if (pl.mods?.doubleAttack) dmg *= 2;
@@ -863,7 +868,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   }
   if (a.limit === 'breaks' || snapped || fumbled || (pl.mindset === 'mighty' && fx.dmg !== undefined)) { pl.inventory.equipment.splice(action.item | 0, 1); broke = true; }
 
-  const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : bramble ? ' on the brambles' : blockedDoor ? ' on the blocked door' : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;
+  const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : bramble ? ' on the brambles' : blockedDoor ? ' on the blocked door' : legsOf ? ` on the ${MONSTER_BY_ID[legsOf.kind].name}'s legs` : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;
   ctx.log(state, text);
   events.push({ type: 'equipUse', seat: pl.seat, item: card.id, ability: a.name, monster: monster?.id ?? null, text, hp: monster?.hp ?? null, broke,
     // For the board: what kind of blow, the numbers, a weakness hit, who a support skill touched.
@@ -876,6 +881,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
 // The numbers of the last hit damageMonster dealt (for the board's damage blob).
 let lastHit = null;
 function damageMonster(state, monster, mcard, fx, a, values, pl) {
+  noteGrudge(monster, pl);   // the Golem: it hunts whoever last struck at it (golem.js)
   // Order: the stat first, then Stock Strike's bonus, then doubling (Bless, Mindsets), then toughness.
   let { dmg, working } = baseDamage(fx, values);
   // Knock Knock: +perInjury for every injury tier the attacker has.

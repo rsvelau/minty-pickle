@@ -402,6 +402,49 @@ export const PAINT = {
       g.restore();
     }
   },
+  // Crumbled Clay (the Golem): great grey footprints of river clay, dried and flaking at the edges, clods broken off.
+  clay(g, r) {
+    for (const [x, y, a] of [[90, 200, -0.15], [150, 140, 0.1], [100, 70, -0.1]]) {
+      g.save(); g.translate(x, y); g.rotate(a);
+      g.fillStyle = 'rgba(128,122,110,0.92)'; g.beginPath(); g.ellipse(0, 0, 22, 36, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(88,82,72,0.9)'; g.beginPath(); g.ellipse(0, 4, 14, 26, 0, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(170,164,150,0.8)'; g.lineWidth = 1.5;
+      for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(-14 + r() * 28, -20 + r() * 40); g.lineTo(-14 + r() * 28, -20 + r() * 40); g.stroke(); }   // cracks
+      g.restore();
+    }
+    g.fillStyle = 'rgba(140,134,120,0.9)';
+    for (let k = 0; k < 9; k++) { g.beginPath(); g.arc(40 + r() * 180, 30 + r() * 200, 3 + r() * 5, 0, 7); g.fill(); }   // clods
+  },
+  // Discarded Mask (Kuchisake-onna): a white face mask in the gutter, its ear loops snapped, torn at both cheeks, and
+  // red smears beside it.
+  mask(g, r) {
+    g.save(); g.translate(128, 132); g.rotate(-0.25);
+    g.fillStyle = 'rgba(244,244,238,0.96)'; g.beginPath(); g.moveTo(-50, -26); g.quadraticCurveTo(0, -40, 50, -26); g.lineTo(46, 22); g.quadraticCurveTo(0, 44, -46, 22); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(190,190,180,0.9)'; g.lineWidth = 2;
+    for (const y of [-12, 0, 12]) { g.beginPath(); g.moveTo(-40, y); g.lineTo(40, y); g.stroke(); }   // the pleats
+    g.strokeStyle = 'rgba(160,20,24,0.9)'; g.lineWidth = 3;
+    for (const s0 of [-1, 1]) { g.beginPath(); g.moveTo(s0 * 46, 4); g.lineTo(s0 * 28, 10); g.stroke(); }   // torn at the cheeks
+    g.strokeStyle = 'rgba(230,230,224,0.9)'; g.lineWidth = 2;
+    for (const s0 of [-1, 1]) { g.beginPath(); g.moveTo(s0 * 50, -20); g.quadraticCurveTo(s0 * 70, -34, s0 * 62, -50); g.stroke(); }   // snapped loops
+    g.restore();
+    g.fillStyle = 'rgba(140,16,20,0.75)';
+    for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(70 + r() * 120, 190 + r() * 40, 4 + r() * 8, 2 + r() * 3, r() * 3, 0, 7); g.fill(); }
+  },
+  // Leathery Wingbeats (the Manananggal): roof thatch torn and scattered, and two great bat-wing shadows passing over.
+  wings(g, r) {
+    g.strokeStyle = 'rgba(150,120,60,0.85)'; g.lineWidth = 2;
+    for (let k = 0; k < 26; k++) { const x = 30 + r() * 196, y = 150 + r() * 90, a = r() * Math.PI; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 18, y + Math.sin(a) * 18); g.stroke(); }   // thatch
+    g.fillStyle = 'rgba(14,10,14,0.55)';
+    for (const [cx, cy, s] of [[128, 80, 1], [80, 140, 0.6]]) {
+      g.beginPath(); g.moveTo(cx, cy);
+      for (const side of [-1, 1]) {
+        g.moveTo(cx, cy);
+        g.quadraticCurveTo(cx + side * 40 * s, cy - 30 * s, cx + side * 90 * s, cy - 10 * s);
+        g.lineTo(cx + side * 70 * s, cy + 6 * s); g.lineTo(cx + side * 56 * s, cy - 2 * s); g.lineTo(cx + side * 40 * s, cy + 12 * s); g.lineTo(cx, cy + 6 * s);
+      }
+      g.fill();
+    }
+  },
   // The Ossuary (Lair; the Ankou first): skulls and long bones stacked in an arched niche, candle stubs before it.
   ossuary(g, r) {
     g.fillStyle = 'rgba(40,34,28,0.92)'; g.beginPath(); g.moveTo(40, 230); g.lineTo(40, 100); g.arc(128, 100, 88, Math.PI, 0); g.lineTo(216, 230); g.fill();

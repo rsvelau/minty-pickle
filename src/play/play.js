@@ -1310,7 +1310,19 @@ export function createPlay({
     const x = c.getContext('2d');
     let seed = 7;
     const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    if (kind === 'salt') {
+    if (kind.startsWith('legs')) {
+      // The Manananggal's legs (manananggal.js): a pair of legs standing alone, cut off at the waist; salt and ash
+      // crusting them, one band for each blow built up (kind 'legs<n>'), or grey all over once ruined ('legsX').
+      const ruined = kind === 'legsX';
+      const n = ruined ? 3 : Number(kind.slice(4)) || 0;
+      const skin = ruined ? '#8a8478' : '#c89878';
+      x.fillStyle = 'rgba(0,0,0,0.35)'; x.beginPath(); x.ellipse(128, 214, 70, 18, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = skin;
+      for (const s0 of [-1, 1]) { x.beginPath(); x.moveTo(128 + s0 * 8, 58); x.lineTo(128 + s0 * 44, 60); x.lineTo(128 + s0 * 34, 206); x.lineTo(128 + s0 * 14, 206); x.closePath(); x.fill(); }
+      x.fillStyle = '#7a1418'; x.beginPath(); x.ellipse(128, 58, 40, 10, 0, 0, Math.PI * 2); x.fill();   // cut at the waist
+      x.fillStyle = 'rgba(240,240,232,0.9)';
+      for (let k = 0; k < n; k++) for (let j = 0; j < 140; j++) x.fillRect(78 + r() * 100, 190 - k * 46 - r() * 30, 2 + r() * 2, 2 + r() * 2);
+    } else if (kind === 'salt') {
       // Coarse white grains poured in a ring.
       for (let k = 0; k < 2600; k++) {
         const a = r() * Math.PI * 2, rad = 96 + (r() - 0.5) * 22 * (1 + r());
@@ -1357,6 +1369,7 @@ export function createPlay({
     const want = new Map();
     for (const c of s?.saltCircles ?? []) if (c.round <= s.round && (c.until ?? c.round) >= s.round) want.set(`salt:${c.cell}`, { kind: 'salt', cell: c.cell });
     for (const sc of s?.scatters ?? []) want.set(`${sc.item}:${sc.cell}`, { kind: sc.item, cell: sc.cell });   // the Duppy's handfuls
+    for (const mo of s?.monsters ?? []) if (mo.legs) { const kind = mo.legs.ruined ? 'legsX' : `legs${mo.legs.built}`; want.set(`${kind}:${mo.legs.cell}`, { kind, cell: mo.legs.cell }); }   // the Manananggal's legs
     for (const mo of s?.monsters ?? []) if (mo.lure?.round === s.round) want.set(`lure:${mo.lure.cell}`, { kind: 'lure', cell: mo.lure.cell });
     // The space the seal is done from, while someone holds it (facing.js: the nail, the talisman).
     for (const mo of s?.monsters ?? []) {

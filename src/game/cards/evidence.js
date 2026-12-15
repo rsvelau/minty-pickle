@@ -47,6 +47,9 @@ export const OBSERVATIONS = {
   PL: { label: 'Phantom Lights', visual: 'phantomLights' },   // pale lights bobbing where no one walks, a smashed lantern (the Lantern Man)
   SW: { label: 'Sickly Sweet Scent', visual: 'sweetScent' },  // frangipani blossoms where none grow, browning to rot (the Pontianak)
   TT: { label: 'Torn Talismans', visual: 'talismans' },         // yellow paper charms torn from a doorframe (the Jiangshi)
+  CC: { label: 'Crumbled Clay', visual: 'clay' },               // grey river clay in great footprints, dried and flaking (the Golem)
+  DM: { label: 'Discarded Mask', visual: 'mask' },              // a white face mask in the gutter, torn at the cheeks (Kuchisake-onna)
+  LW: { label: 'Leathery Wingbeats', visual: 'wings' },         // heavy wings overhead in the dark, torn roof thatch (the Manananggal)
 };
 
 export const LAIRS = {

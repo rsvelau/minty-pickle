@@ -47,6 +47,8 @@ import { setupToc, offerCount, dealQualities } from './toc.js';
 import { setupTocSkills, ping, sanctify, pillar, takeSanctified, arcaneStart, crateSpots, arcaneSpec } from './tocSkills.js';
 import { useEquipment, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective, finishOpen, FINISH_AFTER } from './equipmentPlay.js';
 import { cartBeside, pullPin, ankouOf } from './ankou.js';
+import { golemBeside, eraseError, erase, emetOf } from './golem.js';
+import { answerError, setAnswer } from './kuchisake.js';
 import { sealTarget, sealOf, sealWhere, sealIt, objectiveCells, facingSide } from './facing.js';
 import { EVENT_CATEGORIES } from './cards/events.js';
 import {
@@ -456,7 +458,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'bow', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'bow', 'erase', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -1023,6 +1025,43 @@ function applyActionNow(state, board, action) {
       events.push({ type: 'bow', seat: pl.seat, id: m.id });
       refreshThreat(state, board);
       restop(state, board, events);
+      break;
+    }
+    case 'erase': {
+      // The Golem (golem.js): beside it, spend a free rolled die of your Arcane need to rub out a letter on its brow.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      if (!state.pool.length) return fail('roll first: rubbing out a letter takes a die');
+      const n = action.die | 0;
+      const die = state.pool[n];
+      if (!die || die.spent || state.slots.includes(n) || state.defSlots.includes(n)) return fail('use a rolled die that is not slotted or spent');
+      const err = eraseError(state, board, pl, die.v);
+      if (err) return fail(err);
+      const m = golemBeside(state, board, pl);
+      die.spent = true;
+      die.usedFor = 'Emet';
+      const r = erase(state, m, pl);
+      log(state, r.line);
+      events.push({ type: 'objStep', seat: pl.seat, cell: m.pos, text: r.topple ? 'Met: it falls' : `Letter ${m.letters} rubbed out` });
+      if (r.topple) {
+        // Topple: the clay falls on the one who rubbed out the last letter.
+        const crush = emetOf(m.kind).crush;
+        const amount = (crush.fixed ?? 0) + Array.from({ length: crush.dice ?? 0 }, () => 1 + randInt(state, 6)).reduce((a, b) => a + b, 0);
+        applyDamage(state, board, pl, 'P', amount, { log, source: `The falling ${MONSTER_BY_ID[m.kind].name}`, monster: true }, events);
+        if (state.phase === 'over') break;
+      }
+      refreshThreat(state, board);
+      restop(state, board, events);
+      break;
+    }
+    case 'answer': {
+      // Kuchisake-onna (kuchisake.js): what you will answer when she asks. Any time on your turn.
+      const pl = curPlayer(state);
+      if (!pl || pl.dead) return fail('not now');
+      const err = answerError(state, pl, action.answer);
+      if (err) return fail(err);
+      log(state, setAnswer(state, pl, action.answer));
+      events.push({ type: 'answer', seat: pl.seat, answer: action.answer });
       break;
     }
     case 'scatter': {

@@ -44,6 +44,8 @@ import { buildingShell } from './barghestPack.js';
 import { wakes } from './mare.js';
 import { LASH_SPLASH } from './dullahan.js';
 import { HANDFULS, counts } from './duppy.js';
+import { questionLive, answerOf, hasCandy, faithNeed, asks } from './kuchisake.js';
+import { legsStanding, legsOf } from './manananggal.js';
 import { faces, faceToward, inFront, objectiveCell, objectiveCells, sealItem, sealTarget, sealOf } from './facing.js';
 import { woundedThisRound } from './ghul.js';
 import { breathes } from './jiangshi.js';
@@ -53,6 +55,12 @@ const KAPPA_BOW = (globalThis.process?.env?.BOT_BOW ?? '1') !== '0';
 // scatter, to measure it.
 const DUPPY_FETCH = 10;
 const DUPPY_SCATTER = (globalThis.process?.env?.BOT_SCATTER ?? '1') !== '0';
+// The Golem (golem.js): rub out the letters on its brow; BOT_ERASE=0: never (to measure what it's worth).
+const GOLEM_ERASE = (globalThis.process?.env?.BOT_ERASE ?? '1') !== '0';
+// Kuchisake-onna (kuchisake.js): answer by Faith, throw the candy when she comes; BOT_ANSWER=0: always Yes, no candy.
+const KUCHISAKE_ANSWER = (globalThis.process?.env?.BOT_ANSWER ?? '1') !== '0';
+// The Manananggal (manananggal.js): up to this many go to strike her legs with salt or fire; BOT_LEGS=0: never.
+const MANANANGGAL_LEGS = Number(globalThis.process?.env?.BOT_LEGS ?? 2);
 // The Jiangshi (jiangshi.js): one runner keeps moving round it and the rest hold still; BOT_RUNNER=0: everyone closes
 // in on it instead, to measure the play.
 const JIANGSHI_RUNNER = (globalThis.process?.env?.BOT_RUNNER ?? '1') !== '0';
@@ -412,7 +420,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     if (id && sc) {
       for (const st of sc.steps) {
         const at = siteCells(st.at);
-        if (st.do === 'collect' && HANDFULS[st.item]) {
+        if (st.do === 'collect' && (HANDFULS[st.item] || (st.item === 'candy' && KUCHISAKE_ANSWER))) {
           // The Duppy's handfuls (duppy.js): everyone carries one of each. Go for one not too far off (any distance
           // before it rises), then fight.
           if (!carrying(pl, st.item) && at.length && (!monster || at.some((c) => (distTo(c)[pl.pos] ?? -1) >= 0 && distTo(c)[pl.pos] <= DUPPY_FETCH))) return at;
@@ -579,6 +587,16 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (n) return [n.c];
       }
       if (expert) return [pl.pos];
+    }
+    // The Manananggal (manananggal.js): her legs stand at her Lair. Up to MANANANGGAL_LEGS of those carrying salt or fire
+    // (the nearest to the legs) go and strike them; the rest fight her.
+    if (expert && MANANANGGAL_LEGS > 0 && monster && legsStanding(monster)) {
+      const kinds = legsOf(monster.kind).kinds;
+      const burns = (p) => p.inventory.equipment.some((it) => (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).some((a) => a.fx?.dmg !== undefined && kinds.includes(a.kind)));
+      const to = distTo(monster.legs.cell);
+      const runners = state.players.filter((p) => !p.dead && !p.escaped && !p.dying && burns(p) && (to[p.pos] ?? -1) >= 0)
+        .sort((a, b) => to[a.pos] - to[b.pos] || a.seat - b.seat).slice(0, MANANANGGAL_LEGS);
+      if (runners.includes(pl)) return [monster.legs.cell];
     }
     // A monster to fight.
     if (monster && monster.hp !== null) { fighting = true; return [monster.pos]; }
@@ -827,6 +845,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (h) return h;
         const t = tocPlay(pl, false);
         if (t) return t;
+        const ans = answerPlay(pl);
+        if (ans) return ans;
         // Name the monster once the evidence fits only one (Initiative).
         const my = state.mystery;
         if (my && !my.guess && !my.revealed) {
@@ -880,6 +900,13 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Survivor skills, when they can be used at all (skills.js offers them only then): Signal, Call, Strap In.
         const helps = ready.find((e) => { const fx = (e.a ?? e.card.abilities[e.ability]).fx ?? {}; return fx.signal || fx.call || fx.strap; });
         if (helps) return helps.action;
+        // Beside the Golem with a die of my Arcane need: rub out a letter before the blows land (golem.js). Not the
+        // last one at Death's Door: the falling clay would finish me.
+        const er = GOLEM_ERASE && ready.find((e) => e.item === 'erase');
+        if (er) {
+          const gm = state.monsters.find((m) => m.letters === 2);
+          if (!(gm && Object.values(pl.injuries ?? {}).some((v) => v >= DEATHS_DOOR))) return er.action;
+        }
         // On a Care Package: take what can hurt the monster first, then a couple more (leave the rest).
         const crate = (state.crates ?? []).find((c) => c.cell === pl.pos);
         const ck = `${pl.seat}:${crate?.cell}`;
@@ -1051,7 +1078,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Carrying an objective item to where it's needed (the Strigoi's Cosor: its Drain
         // reaches the holder anywhere, so they are always in danger): the run comes first,
         // Defense gets what's left once this turn's movement is slotted.
-        const carrying = expert && (pl.carry ?? []).some((c) => !HANDFULS[c.item]) && near && near.d > 0 && pending < need && !state.noMove;
+        const carrying = expert && (pl.carry ?? []).some((c) => !HANDFULS[c.item] && c.item !== 'candy') && near && near.d > 0 && pending < need && !state.noMove;
         if (expert && !fleeing && !carrying) {
           const plan = expertDefense(pl, free, hunting && near && near.d <= 1);
           if (plan) return plan;
@@ -1142,8 +1169,31 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   // --- expert play ------------------------------------------------------------------
   // The attack that does the most: damage through toughness, a weakness hit
   // worth extra (it advances the weakness track), one-die weapons with the highest die.
+  // Kuchisake-onna (kuchisake.js): what to answer. The candy when her blow is coming my way (unless my Faith all but
+  // guarantees "average"); "average" when Faith makes it an even chance or better and she wasn't baffled last turn;
+  // else Yes (No only adds 2).
+  function answerPlay(pl) {
+    if (!KUCHISAKE_ANSWER || !questionLive(state)) return null;
+    const m = state.monsters.find((x) => asks(x));
+    const p = (7 - faithNeed(state, pl)) / 6;
+    const averageOk = m.baffledRound !== state.round - 1;
+    const threat = (m.danger ?? []).includes(pl.seat);
+    let want = 'yes';
+    if (hasCandy(pl) && threat && !(averageOk && p >= 5 / 6)) want = 'candy';
+    else if (averageOk && p >= 0.5) want = 'average';
+    return answerOf(pl) === want ? null : { type: 'answer', answer: want, seat: state.cur };
+  }
   function bestAttack(pl, ready, onlyKills = false) {
     let best = null;
+    // The Manananggal's legs (manananggal.js): a salt or fire blow in reach of them goes on them while they stand.
+    if (MANANANGGAL_LEGS > 0) {
+      for (const e of ready) {
+        const a = (e.a ?? e.card.abilities[e.ability]);
+        if (e.item === 'cosor' || a.fx?.dmg === undefined || !e.action?.dice) continue;
+        const lg = targetsFor(state, board, pl, a).find((t) => t.legs !== undefined);
+        if (lg) return { ...e.action, target: { legs: lg.legs } };
+      }
+    }
     // Adze: burn the swarms with Fire (4 health; alight, they turn back and burn the Nest).
     for (const e of ready) {
       const a = (e.a ?? e.card.abilities[e.ability]);

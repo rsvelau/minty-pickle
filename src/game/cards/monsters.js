@@ -667,6 +667,69 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'M', observations: ['OT', 'LT', 'WR'], lair: 'UD' },
   },
+  // The Golem (designer, 2026-12-15): ★★, the clay giant of Jewish folklore, a Physical ★★ raider. A plain Kill; Emet
+  // (rub out the letters on its brow, an Arcane test), Literal (it hunts whoever last struck at it) and Topple (rules,
+  // the lore and the designer's answers: game/golem.js).
+  {
+    id: 'golem', name: 'Golem', hp: 20, toughness: 8, badge: 2, stars: 2,
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    emet: { letters: 3, step: 2, crush: { dice: 2 } },   // golem.js
+    literal: true,    // golem.js: it hunts whoever last struck at it
+    traits: ['Corporeal', 'Construct'],
+    note: 'Emet: beside it, spend a free die of your Arcane need (B 4+) to rub out a letter on its brow: −2 toughness. The third letter drops it on you. Literal: it hunts whoever last struck at it or touched its brow.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['crystal'], immune: ['fire'],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('physical', 'Clay Fists', '1-3', 'Pursue (4) and Attack (die + 2)'),
+      A('physical', 'Crushing Grip', '4-5', 'Pursue (3) and Attack (2 dice)'),
+      A('physical', 'Unbidden', '6', 'Pursue (6) and Attack (2 dice)'),
+    ],
+    evidence: { attack: 'P', observations: ['CC', 'ES', 'OT'], lair: 'OR' },
+  },
+  // Kuchisake-onna (designer, 2026-12-15): ★, the Slit-Mouthed Woman of Japanese folklore, a Mental ★ Kill. The
+  // Question: before every blow she asks, and the answer decides it; candy from the Market stops a blow (rules, the
+  // lore and the designer's answers: game/kuchisake.js). Not a raider: the candy needs the Market.
+  {
+    // "Pretty aggressive for her star level" (designer): 2 dice, blows of die + 2 and 2 dice, a face-6 that lands
+    // beside you, and No adds 2.
+    id: 'kuchisake-onna', name: 'Kuchisake-onna', hp: 16, toughness: 4, badge: 2, stars: 1,
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    question: { no: 2 },   // kuchisake.js
+    traits: ['Corporeal', 'Cursed'],
+    note: 'Before every blow she asks, "Am I pretty?", and the answer you chose on your turn decides it. Yes: she hunts you next turn. No: +2 damage. "You’re average…": a Faith test, and if it holds she is baffled and her turn ends. Candy from the Market: she stops to gather it, no blow.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['silver', 'crystal'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('mental', 'Am I Pretty?', '1-3', 'Pursue (6) and Attack (die + 2)'),
+      A('mental', 'Scissors', '4-5', 'Pursue (6) and Attack (2 dice)'),
+      A('mental', 'Right Behind You', '6', 'Immediately land adjacent to the nearest player and Attack (2 dice)'),
+    ],
+    evidence: { attack: 'M', observations: ['LT', 'EV', 'DM'], lair: 'BR' },
+  },
+  // The Manananggal (designer, 2026-12-15): ★★, the self-segmenting aswang of Philippine folklore, a Physical ★★ Kill.
+  // Her legs stand at her Lair: salt or fire blows struck at them build up and ruin them, so she can't rejoin (heal);
+  // she flies, and goes for whoever is alone indoors (rules, the lore and the designer's answers: game/manananggal.js).
+  // Not a raider: the legs need her Lair.
+  {
+    id: 'manananggal', name: 'Manananggal', hp: 18, toughness: 4, badge: 2, stars: 2,
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    legs: { build: 3, ruinedTough: 2, lone: 2 },   // manananggal.js
+    flies: true,      // over walls, doors and buildings (monsterTurn.js walkField); salt still stops her
+    traits: ['Corporeal', 'Cursed'],
+    note: 'Her legs stand at her Lair. Strike them with salt or fire (any such Equipment blow in reach): 3 blows ruin them. Until then anyone beside them is hunted first, and on a 6 she flies home and heals 6. Ruined: −2 toughness and no more healing. She flies over walls, and comes for whoever is alone indoors.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['salt', 'fire'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('physical', 'Swooping Claws', '1-3', 'Pursue (6) and Attack (die + 2)'),
+      A('physical', 'Through the Thatch', '4-5', 'Through the Thatch (8) and Attack (2 dice)'),
+      A('none', 'Rejoin', '6', 'Teleport to Lair and Heal (6)'),
+    ],
+    evidence: { attack: 'P', observations: ['PB', 'SD', 'LW'], lair: 'HC' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).
@@ -682,5 +745,5 @@ export const MONSTER_POOLS = {
   all: { label: 'All monsters', ids: HUNTED.map((c) => c.id) },
   corporeal: { label: 'Flesh and blood', ids: HUNTED.filter((c) => c.traits.includes('Corporeal')).map((c) => c.id) },
   spirits: { label: 'Spirits and shadows', ids: HUNTED.filter((c) => !c.traits.includes('Corporeal')).map((c) => c.id) },
-  folklore: { label: 'Old-world folklore', ids: ['banshee', 'redcap', 'ushi-oni', 'strigoi', 'adze', 'white-lady', 'barghest', 'lantern-man', 'kappa', 'duppy', 'pontianak', 'jiangshi', 'ghul'] },
+  folklore: { label: 'Old-world folklore', ids: ['banshee', 'redcap', 'ushi-oni', 'strigoi', 'adze', 'white-lady', 'barghest', 'lantern-man', 'kappa', 'duppy', 'pontianak', 'jiangshi', 'ghul', 'golem', 'kuchisake-onna', 'manananggal'] },
 };

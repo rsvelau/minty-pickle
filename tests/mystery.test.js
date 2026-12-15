@@ -45,7 +45,7 @@ function investigateNext(state, act, obol, board = null) {
 }
 
 test('every monster card has 1 attack, 3 observations and 1 lair, all named', () => {
-  assert.equal(MONSTER_CARDS.length, 33);   // + Duppy (2026-12-15)   // + Kappa (2026-12-15)   // + Lantern Man (2026-12-15)   // + Ankou (2026-12-14)   // + Preta (2026-12-14)   // + Dullahan (2026-12-14)   // + Mare (2026-12-14)   // + Barghest Whelp (2026-12-10)   // + Shade (2026-12-09)   // + the Barghest packs (2026-12-06)   // + Red Monarch (2026-12-06)   // + Goblin (2026-12-06)   // + Prime Werewolf (2026-12-06)   // + Malformed Werewolf (2026-12-06)
+  assert.equal(MONSTER_CARDS.length, 36);   // + Golem, Kuchisake-onna, Manananggal (2026-12-15)   // + Duppy (2026-12-15)   // + Kappa (2026-12-15)   // + Lantern Man (2026-12-15)   // + Ankou (2026-12-14)   // + Preta (2026-12-14)   // + Dullahan (2026-12-14)   // + Mare (2026-12-14)   // + Barghest Whelp (2026-12-10)   // + Shade (2026-12-09)   // + the Barghest packs (2026-12-06)   // + Red Monarch (2026-12-06)   // + Goblin (2026-12-06)   // + Prime Werewolf (2026-12-06)   // + Malformed Werewolf (2026-12-06)
   for (const c of MONSTER_CARDS) {
     assert.ok(ATTACK_TYPES[c.evidence.attack], `${c.name} attack`);
     assert.equal(c.evidence.observations.length, 3, `${c.name} observations`);
@@ -111,7 +111,9 @@ test('the evidence narrows the field guide to the right monster', () => {
   const card = MONSTER_BY_ID[state.mystery.monster];
   const found = { attack: card.evidence.attack, cards: state.mystery.deck };
   const left = MONSTER_CARDS.filter((c) => matchesEvidence(c, found));
-  assert.deepEqual(left.map((c) => c.id), [card.id]);
+  // (Siblings share their family's evidence exactly: only the Attack tiers tell them apart, docs/MONSTER_DESIGN.md §2.)
+  assert.ok(left.some((c) => c.id === card.id));
+  assert.deepEqual(left.filter((c) => c.id !== card.id && !(card.family && c.family === card.family)).map((c) => c.id), []);
 });
 
 test('naming the monster: once, before midnight; correct gives Initiative', () => {

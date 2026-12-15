@@ -938,7 +938,7 @@ export function renderInventory() {
     `<span class="chip" style="background:${p.colour}"></span>${p.name}</button>`).join('');
   host.querySelectorAll('button').forEach((b) => { b.onclick = () => { inv.player = Number(b.dataset.k); useUI.item = null; renderInventory(); }; });
   if (!SKILL_TABS[inv.tab]) inv.tab = 'skills';
-  const ready = skillStatus(play.session.state, play.board, play.session.state.players[pl.seat]).filter((e) => e.status === 'now').length;
+  const ready = skillStatus(play.session.state, play.board, play.session.state.players[pl.seat]).filter((e) => e.status === 'now' && e.item !== 'answer').length;
   const tabs = $('#invTabs');
   tabs.innerHTML = Object.entries(SKILL_TABS).map(([id, label]) =>
     `<button type="button" role="tab" data-tab="${id}" class="${id === inv.tab ? 'on' : ''}" aria-selected="${id === inv.tab}">` +
@@ -990,7 +990,7 @@ function renderInventoryTab(s, pl, body) {
   body.querySelectorAll('[data-use]').forEach((b) => { b.onclick = () => {
     const [i0, k0] = b.dataset.use.split(':');
     const st = statusByKey(pl).get(b.dataset.use);
-    if (['force', 'unpin', 'seal', 'bow', 'scatter', 'relight', 'hide', 'board'].includes(i0)) {
+    if (['force', 'unpin', 'seal', 'bow', 'erase', 'answer', 'scatter', 'relight', 'hide', 'board'].includes(i0)) {
       // Forcing a blocked door (the 6 is already chosen) or relighting at a memorial: nothing to pick.
       launch(b, () => {
         const r = st?.action ? play.session.dispatch(st.action) : { ok: false, error: 'not right now' };
@@ -1047,7 +1047,7 @@ export function openInventory(k = play.state.cur, tab = null) {
 export function renderSkillBadge() {
   const st = play.session.state;
   const pl = st?.players?.[st.cur];
-  const n = pl && play.state.phase !== 'nostart' ? skillStatus(st, play.board, pl).filter((e) => e.status === 'now').length : 0;
+  const n = pl && play.state.phase !== 'nostart' ? skillStatus(st, play.board, pl).filter((e) => e.status === 'now' && e.item !== 'answer').length : 0;
   const b = $('#skillBadge');
   b.hidden = !n;
   b.textContent = n ? String(n) : '';

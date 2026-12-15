@@ -46,6 +46,9 @@ import { countHere } from './duppy.js';
 import { marks, ensureMark, markedOf, canFetch, cartPath, cartStuck } from './ankou.js';
 import { faces, faceToward, inFront } from './facing.js';
 import { breathPrey, breathes } from './jiangshi.js';
+import { literalPrey, literal } from './golem.js';
+import { asks, ask, questionPrey } from './kuchisake.js';
+import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
 // Corporeal: stopped by locked, nailed, chained, boarded and one-way doors, but
@@ -110,7 +113,7 @@ function walkField(state, board, monster, from, avoid) {
   // Outdoors only (the Barghest): building floors are as good as walls.
   if (MONSTER_BY_ID[monster.kind]?.outdoorsOnly) g.cells.forEach((c, i) => { if (c.area === 'indoor') salt.push(i); });
   salt = [...new Set([...salt, ...avoid])];
-  if (bodyOf(monster.kind) === 'incorporeal') return phaseField(g, from, new Set(salt));
+  if (bodyOf(monster.kind) === 'incorporeal' || flies(monster.kind)) return phaseField(g, from, new Set(salt));   // (the Manananggal flies)
   const { x, y } = g.coords(from);
   const real = g.edgeOverride;
   const was = salt.map((i) => g.cells[i].walkable);
@@ -135,7 +138,7 @@ function edgeBetween(grid, a, b) {
 function canWalk(board, monster, a, b, state = null) {
   if (state && saltedCells(state).includes(b)) return false;   // salt stops every body
   if (MONSTER_BY_ID[monster.kind]?.outdoorsOnly && board.grid.cells[b]?.area === 'indoor') return false;
-  if (bodyOf(monster.kind) === 'incorporeal') return true;
+  if (bodyOf(monster.kind) === 'incorporeal' || flies(monster.kind)) return true;
   const p = board.grid.coords(a), q = board.grid.coords(b);
   // Keyholes (the Mare; designer, 2026-12-14): through any door, locked, chained, nailed or blocked; not walls.
   // Gates Flung Open (the Dullahan, 2026-12-14): the same doors, but each one it crosses is breached (dullahan.js).
@@ -375,6 +378,9 @@ export function parseAbility(text) {
     // Ride (8): the Mare (mare.js): to the nearest lone investigator within 8, and on. The Attack after it is what it
     // does when no one is alone in reach.
     [/Ride \((\d+)\)/, (m) => ({ op: 'ride', n: Number(m[1]) })],
+    // Through the Thatch (8): the Manananggal (manananggal.js): to the nearest investigator alone indoors within 8; the
+    // Attack after it falls on them. No one alone indoors in reach: she pursues the nearest.
+    [/Through the Thatch \((\d+)\)/, (m) => ({ op: 'thatch', n: Number(m[1]) })],
     // Lash (die): the Dullahan's Bloody Lash (dullahan.js): an Attack on its target, and the same on everyone beside them.
     [/Lash \(([^)]*)\)/, (m) => ({ op: 'attack', dmg: damageSpec(m[1]), lash: true })],
     // Fetch (die + 1): the Ankou's companion walks from the cart to the one he has come for (ankou.js).
@@ -394,6 +400,9 @@ export function parseAbility(text) {
   // Ride comes first too (the Mare); an Attack in the same ability is what it does when no one is alone in reach.
   const rd = ops.findIndex((o) => o.op === 'ride');
   if (rd >= 0) { const [r] = ops.splice(rd, 1); for (const o of ops) if (o.op === 'attack') o.ifNoRide = true; ops.unshift(r); }
+  // Through the Thatch comes first too (the Manananggal): the swoop, then the Attack on whoever it found.
+  const th = ops.findIndex((o) => o.op === 'thatch');
+  if (th > 0) { const [t] = ops.splice(th, 1); ops.unshift(t); }
   for (const w of ['Seize', 'Lure', 'Consume', 'Drag', 'Trap', 'Trample']) {
     if (new RegExp(`\\b${w}\\b`).test(text)) unknown.push(w);
   }
@@ -417,6 +426,9 @@ function prey(state, monster, board = null) {
   const all = chaseable(state);
   if (board && drawnToLight(monster)) return lightPrey(state, board, monster, all);
   if (breathes(monster)) return breathPrey(state, all);   // the Jiangshi: only those who moved this round (jiangshi.js)
+  if (literal(monster)) return literalPrey(monster, all);   // the Golem: whoever last struck at it (golem.js)
+  if (asks(monster)) return questionPrey(state, monster, all);    // Kuchisake-onna: whoever said Yes (kuchisake.js)
+  if (monster?.legs) return guardPrey(state, board, monster, all);   // the Manananggal: whoever stands by her legs (manananggal.js)
   if (monster?.kind !== 'strigoi') return all;
   const holder = all.find((pl) => (pl.carry ?? []).some((c) => c.item === 'cosor'));
   return holder ? [holder] : all;
@@ -448,7 +460,7 @@ function planMovement(state, board, monster, ops, ctx) {
   };
   for (const o of ops) {
     settle();
-    if (/^(pursue|retreat|flush)$/.test(o.op)) open = { from: steps.length, n: o.n ?? 0, start: pos };
+    if (/^(pursue|retreat|flush|thatch)$/.test(o.op)) open = { from: steps.length, n: o.n ?? 0, start: pos };
     if (o.op === 'flush') {
       // The Alpha closes in on the building it values most first (barghestPack.js).
       for (const cell of flushApproach(state, board, { ...monster, pos }, o.n ?? 5, (from) => monsterField(state, board, monster, from), (a, b) => canWalk(board, monster, a, b, state))) { steps.push(cell); pos = cell; }
@@ -483,7 +495,19 @@ function planMovement(state, board, monster, ops, ctx) {
       }
       continue;
     }
-    if (o.op === 'pursue' || o.op === 'ride') {
+    if (o.op === 'thatch') {
+      // Through the Thatch (the Manananggal): the nearest investigator alone indoors in reach: to them. Else (below)
+      // she pursues the nearest.
+      const t = thatchTarget(state, board, monster.kind, prey(state, monster, board), monsterField(state, board, monster, pos), o.n);
+      if (t) {
+        for (const cell of t.path.slice(1, 1 + o.n)) {
+          if (cell === t.pl.pos || !canWalk(board, monster, pos, cell, state)) break;
+          steps.push(cell); pos = cell;
+        }
+        continue;
+      }
+    }
+    if (o.op === 'pursue' || o.op === 'ride' || o.op === 'thatch') {
       const t = nearestTarget(state, board, pos, monster, { bait: true });
       if (!t) continue;
       // Walk toward them, stopping next to them, or at a door it can't pass
@@ -695,7 +719,7 @@ function areaPrey(state, board, monster, pos, players) {
 function actionFor(card, roll, monster = null) {
   const idx = card.abilities.findIndex((a) => { const r = rollRange(a.roll); return r && roll >= r[0] && roll <= r[1]; });
   if (idx < 0) return { roll, ability: -1, name: 'Waits', text: 'Nothing on its card for this roll', ops: [], unknown: [] };
-  const a = card.abilities[idx];
+  const a = strandedAbility(monster, card.abilities[idx]) ?? card.abilities[idx];   // the Manananggal, legs ruined (manananggal.js)
   // Disabled by its weakness track.
   if (monster?.disabled?.[a.name]) return { roll, ability: -1, name: `${a.name} (disabled)`, text: 'Disabled by its weakness', ops: [], unknown: [] };
   const { ops, unknown } = parseAbility(a.text);
@@ -730,7 +754,7 @@ export function previewRoute(state, board, monster) {
   for (const intent of monster.intents) {
     const type = KIND_TO_TYPE[intent.kind] ?? card.evidence?.attack ?? 'P';
     const from = pos;
-    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked }, intent.ops, null);
+    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, fixed: monster.fixed, legs: monster.legs }, intent.ops, null);
     pos = plan.pos;
     const strikes = [];
     const add = (pl, more = {}) => { if (pl && !strikes.some((x) => x.seat === pl.seat)) strikes.push({ cell: pl.pos, seat: pl.seat, ...more }); };
@@ -762,6 +786,11 @@ const riderField = (board) => (from) => { const { x, y } = board.grid.coords(fro
 // Would Ride climb onto `pl` (beside it and alone)? (mare.js)
 const isLoneFor = (state, board, monster, pl) => !(pl.ridden !== undefined && pl.ridden !== null)
   && !state.players.some((o) => o !== pl && !o.dead && !o.dying && !o.escaped && cellRange(board.grid, o.pos, pl.pos) <= rideOf(monster.kind).lone);
+// Through the Thatch (the Manananggal): the investigator alone indoors beside `pos` she flew to, or null.
+function thatchNear(state, board, monster, pos) {
+  const near = { dist: board.grid.cells.map((_, i) => (cellRange(board.grid, pos, i) <= RANGE.close ? 0 : -1)), path: (c) => [c] };
+  return thatchTarget(state, board, monster.kind, prey(state, monster, board), near, 0)?.pl ?? null;
+}
 function predictVictims(state, board, monster, intents) {
   const seats = new Set();
   const types = {};
@@ -774,11 +803,13 @@ function predictVictims(state, board, monster, intents) {
     const type = KIND_TO_TYPE[intent.kind] ?? card?.evidence.attack;
     const before = new Set(seats);
     const from = pos;
-    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked }, intent.ops, null);
+    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, fixed: monster.fixed, legs: monster.legs }, intent.ops, null);
     pos = plan.pos;
     const swarm = MONSTER_BY_ID[monster.kind]?.actsBy === 'swarm';
+    let thAim = null;
     for (const o of intent.ops) {
-      if (o.op === 'attack' && swarm && o.target !== undefined) {
+      if (o.op === 'thatch') thAim = thatchNear(state, board, { ...monster, pos }, pos);
+      else if (o.op === 'attack' && swarm && o.target !== undefined) {
         if (!livingVictims(state).length) for (const pl of alive(state)) seats.add(pl.seat);
       } else if (o.op === 'attack' && swarm) {
         const v = swarmVictim(state, swarmRoute(state, board, pos));
@@ -788,7 +819,7 @@ function predictVictims(state, board, monster, intents) {
         if (t && (rode = isLoneFor(state, board, monster, t))) seats.add(t.seat);
       } else if (o.op === 'attack') {
         if (o.ifNoRide && rode) continue;
-        const t = closeTarget(state, board, pos, monster);
+        const t = thAim ?? closeTarget(state, board, pos, monster);
         if (t) seats.add(t.seat);
         if (o.lash) for (const pl of lashed(board, monster, t, alive(state))) seats.add(pl.seat);
       } else if (o.op === 'trample') {
@@ -1322,6 +1353,7 @@ export function executeIntent(state, board, monster, ctx, events) {
     const intent = fallbackIntent(state, board, monster, card, declared, ctx);
     // The Duppy (duppy.js): a handful scattered on or beside it: it stops to count, and its turn is over.
     if (countHere(state, board, monster, monster.pos, ctx, events)) break;
+    if (monster.baffledRound === state.round) break;   // Kuchisake-onna, baffled (kuchisake.js): the rest of her turn is lost
     // Lesser Rakshasa: Illusory Allies (rakshasa.js). Its clones copy the roll but summon nothing.
     if (card.abilities[intent.ability]?.illusions) {
       if (!illusion) {
@@ -1481,6 +1513,12 @@ export function executeIntent(state, board, monster, ctx, events) {
         continue;
       }
       if (o.op === 'attack' && o.ifNoRide && rodeNow) continue;
+      if (o.op === 'thatch') {
+        // Through the Thatch (the Manananggal: manananggal.js): the one alone indoors she flew to; the Attack is theirs.
+        const lone = thatchNear(state, board, monster, monster.pos);
+        if (lone) { aim = lone; ctx.log(state, `${source}: she drops through the roof onto ${lone.name}, alone indoors.`); }
+        continue;
+      }
       if (o.op === 'lure') {
         // Feed: everyone within the radius is pulled the same die of spaces toward it.
         // (The Lantern Man's Lead Astray: those in light, if any stand within it: lanternMan.js.)
@@ -1624,8 +1662,17 @@ export function executeIntent(state, board, monster, ctx, events) {
         }
         hit = [t];
         attacked = true;
+        // Kuchisake-onna (kuchisake.js): she asks first, and the answer decides the blow.
+        let bonus = 0;
+        if (asks(monster) && !illusion) {
+          const q = ask(state, monster, t, () => rollDie(ctx));
+          ctx.log(state, q.line);
+          events.push({ type: 'question', id: monster.id, seat: t.seat, answer: t.answer ?? 'yes', skip: q.skip });
+          if (q.skip) { hit = []; continue; }
+          bonus = q.bonus;
+        }
         events.push({ type: 'monsterAttack', id: monster.id, seat: t.seat, cell: t.pos, attack: type, ranged: aim === t && cellRange(board.grid, monster.pos, t.pos) > RANGE.close });
-        const n = roll(o.dmg);
+        const n = roll(o.dmg) + bonus;
         // The Dullahan's Bloody Lash: everyone beside the target takes the same roll (dullahan.js; who stood there as it struck).
         const beside = o.lash ? lashed(board, monster, t, targetable(state)) : [];
         struck(state, monster, intent.name, t, ctx, () => applyDamage(state, board, t, type, n, opts, events));

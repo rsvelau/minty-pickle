@@ -326,6 +326,50 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  golem: {
+    rules: [
+      'Emet: on your turn, beside it, spend a free die of your Arcane need (B 4+; one less a grade above, one more a grade below, never above 6) to rub out a letter on its brow. Each letter: −2 toughness for the night. One letter a turn each.',
+      'Topple: the third letter makes emet met. The clay falls on whoever rubbed it out (🎲🎲 {P}), it lies still through its next turn, and it has no toughness left.',
+      'Literal: it hunts whoever last struck at it or touched its brow, wherever they are.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Rub out the letters, and choose who it hates.',
+    says: {
+      'Clay Fists': '{move} 4 toward the one it hunts, then attacks for 🎲 + 2.',
+      'Crushing Grip': '{move} 3 toward the one it hunts, then attacks for 🎲🎲.',
+      Unbidden: '{move} 6 toward the one it hunts, then attacks for 🎲🎲.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
+  'kuchisake-onna': {
+    rules: [
+      'Your answer: on your turn, choose what you will say when she asks (Skills): Yes, No, or “You’re average…”; or, with a bag of candy from the Market, throw it. It stays chosen until you change it.',
+      'The Question: before every blow she asks, “Am I pretty?” Yes: the blow lands, and she hunts you through her next turn. No: the blow lands 2 harder.',
+      '“You’re average…”: a Faith test (B 4+; one less a grade above, one more below). Pass: she is baffled, no blow, and her turn is over; not two turns running. Fail: as No.',
+      'Candy: she stoops to gather it: no blow. One bag at a time; go back to the Market for more.',
+    ],
+    goal: 'Kill her: wear her health down to 0. Answer well.',
+    says: {
+      'Am I Pretty?': '{move} 6 toward the nearest player, asks, then attacks for 🎲 + 2.',
+      Scissors: '{move} 6 toward the nearest player, asks, then attacks for 🎲🎲.',
+      'Right Behind You': 'She lands beside the nearest player, asks, then attacks for 🎲🎲.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
+  manananggal: {
+    rules: [
+      'Her legs stand at her Lair. Any Equipment blow of salt or fire with them in reach can be struck at them: 3 such blows ruin them (damage doesn’t matter; the element builds up).',
+      'Until they are ruined: anyone beside her legs is hunted first, and on a 6 she flies home and {heal} heals 6.',
+      'Ruined: she can’t rejoin them: −2 toughness for the night, no more healing, and her 6 becomes a frenzy.',
+      'Wings: she flies over walls, doors and buildings. Salt still stops her.',
+    ],
+    goal: 'Kill her: wear her health down to 0. Send someone to her legs, but don’t leave anyone alone indoors.',
+    says: {
+      'Swooping Claws': '{move} 6 toward the nearest player, then attacks for 🎲 + 2.',
+      'Through the Thatch': '{move} 8 toward the nearest player alone indoors (no one within 2), then attacks them for 🎲🎲. No one alone indoors: toward the nearest.',
+      Rejoin: 'She flies home to her legs (her Lair), then {heal} heals 6. Legs ruined: Stranded, {move} 8 toward the nearest player and attacks for 🎲 + 2.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   'barghest-whelp': {
     rules: ['Comes only when summoned: a Savage Attack in a hunt, or a raid on Home Base. It must die before the night can be won.'],
     goal: 'Kill it: wear its health down to 0.',

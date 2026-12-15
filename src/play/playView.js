@@ -41,6 +41,9 @@ import { kappaStatus } from '../game/kappa.js';
 import { faces, facingSide, facingName } from '../game/facing.js';
 import { breathes } from '../game/jiangshi.js';
 import { ghulStatus } from '../game/ghul.js';
+import { golemStatus } from '../game/golem.js';
+import { kuchisakeStatus } from '../game/kuchisake.js';
+import { legsStatus } from '../game/manananggal.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 export let PIPS, choiceButtons, projTmp, gameConfig, play;
@@ -209,6 +212,9 @@ export function renderPlay() {
       // The Kappa: the Dish to mirror with a bow, or spilled (kappa.js).
       `${faces(mo) ? `<span style="color:#e8d0a0" title="${facingSide(mo) === 'behind' ? 'She strikes only what is in front of her. The nail goes in from behind her (any of the three spaces at her back).' : 'It strikes only what is in front of it. The talisman goes on from the space directly in front of it.'}">Facing ${facingName(mo)}${breathes(mo) ? ' · finds only those who move' : ''}</span>` : ''}` +
       `${ghulStatus(s, mo) ? `<span style="color:#c8a0e8" title="Strike it only once: each round only the first blow that gets through wounds it.">${ghulStatus(s, mo)}</span>` : ''}` +
+      `${golemStatus(s, mo) ? `<span style="color:#d0c0a0" title="Beside it, spend a free die of your Arcane need to rub out a letter on its brow: −2 toughness. The third drops it on you. It hunts whoever last struck at it.">${golemStatus(s, mo)}</span>` : ''}` +
+      `${kuchisakeStatus(s, mo) ? `<span style="color:#e8a0b0" title="Before every blow she asks. Choose your answer on your turn (Skills).">${kuchisakeStatus(s, mo)}</span>` : ''}` +
+      `${legsStatus(mo) ? `<span style="color:#e8c080" title="Her legs stand at her Lair: strike them with salt or fire, 3 blows, and she can never rejoin them.">${legsStatus(mo)}</span>` : ''}` +
       `${kappaStatus(mo) ? `<span style="color:#8ad0e8" title="Beside it, spend free dice that mirror its Dish exactly to bow: it spills the water (no toughness, half damage) until it refills it.">${kappaStatus(mo)}</span>` : ''}` +
       // The Mare: who it rides.
       `${mo.riding !== undefined && mo.riding !== null && s.players[mo.riding] ? `<span style="color:#9ec3ff">Riding ${s.players[mo.riding].name}</span>` : ''}` +

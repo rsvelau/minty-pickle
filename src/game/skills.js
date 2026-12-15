@@ -30,6 +30,8 @@ import { cartBeside } from './ankou.js';
 import { sealTarget, sealOf, sealWhere } from './facing.js';
 import { canRelightAtMemorial, memorialBeside, memorialsLive } from './objectives/verbs.js';
 import { kappaBeside, mirrorDice } from './kappa.js';
+import { golemBeside, eraseNeed, emetOf } from './golem.js';
+import { questionLive, answerOf, hasCandy, ANSWERS, ANSWER_KEYS, faithNeed } from './kuchisake.js';
 import { HANDFULS } from './duppy.js';
 import { hidingSpotAt, canBoard } from './travel.js';
 
@@ -174,6 +176,10 @@ export function skillStatus(state, board, pl) {
   if ((pl.carry ?? []).some((c) => HANDFULS[c.item])) out.push(simpleSkill(state, board, pl, mine, 'scatter', SCATTER_CARD, { type: 'scatter' }));
   // The Kappa: beside it with its dish full, bow with dice that mirror its Dish.
   if (kappaBeside(state, board, pl)) out.push(bowSkill(state, board, pl, mine, free));
+  // The Golem: beside it, rub out a letter on its brow with a die of your Arcane need.
+  if (golemBeside(state, board, pl)) out.push(eraseSkill(state, board, pl, mine, free));
+  // Kuchisake-onna: what you will answer when she asks (one row each; the chosen one is Automatic).
+  if (questionLive(state)) out.push(...answerSkills(state, board, pl, mine));
   // Shadow People: beside a memorial with a candle that went out: relight it for an Obol.
   if (memorialsLive(state) && memorialBeside(board, pl.pos) >= 0 && (pl.carry ?? []).some((c) => c.item === 'candle' && c.lit === false)) out.push(relightSkill(state, board, pl, mine));
   // The travel Events (travel.js): a Hiding Spot underfoot, the truck within a space.
@@ -273,6 +279,53 @@ function bowSkill(state, board, pl, mine, free) {
   if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
   e.action = action;
   return set('now');
+}
+
+// The Golem (golem.js): anyone beside it can rub out a letter on its brow (item 'erase').
+export const ERASE_CARD = {
+  name: 'The Golem’s brow',
+  abilities: [{ range: 'close', kind: null, name: 'Rub out a letter', dice: 1, req: null, limit: null,
+    text: 'Spend a free die of your Arcane need (B 4+): −2 toughness for the night, and it hunts you. The third letter makes emet met: it falls on you (🎲🎲 Physical), lies still a turn, and has no toughness left.', fx: {} }],
+};
+function eraseSkill(state, board, pl, mine, free) {
+  const e = { item: 'erase', ability: 0, name: 'Rub out a letter', card: ERASE_CARD, status: 'not', why: '', action: null, manual: false };
+  const set = (status, why = '') => { e.status = status; e.why = why; return e; };
+  const m = golemBeside(state, board, pl);
+  const need = eraseNeed(state, pl);
+  if (pl.dead) return set('not', `${pl.name} is dead`);
+  if (!mine) return set('not', `On ${pl.name}’s turn`);
+  if (pl.erasedTurn === state.turn) return set('not', 'One letter a turn');
+  if (!USE_PHASES.includes(state.phase)) return set('not', state.phase === 'moving' ? 'Finish moving first' : 'Not right now');
+  if (state.phase === 'idle' && !(state.pool ?? []).length) return set('almost', `Roll first: needs a ${need}+ (Arcane)`);
+  const die = [...free].filter((d) => d.v >= need).sort((a, b) => a.v - b.v)[0];
+  if (!die) return set('almost', `Needs a free ${need}+ (Arcane) · ${m.letters ?? 0}/${emetOf(m.kind).letters} letters`);
+  const action = { type: 'erase', seat: state.cur, die: die.n };
+  const r = tryOnCopy(state, board, action);
+  if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
+  e.action = action;
+  return set('now');
+}
+
+// Kuchisake-onna (kuchisake.js): the answers, one row each (item 'answer', ability = the answer's index). The chosen
+// one shows as Automatic.
+export const ANSWER_CARD = {
+  name: 'Your answer: “Am I pretty?”',
+  abilities: ANSWER_KEYS.map((k) => ({ range: 'self', kind: null, name: ANSWERS[k].label, dice: 0, req: null, limit: null, text: ANSWERS[k].text, fx: {} })),
+};
+function answerSkills(state, board, pl, mine) {
+  return ANSWER_KEYS.map((key, k) => {
+    const e = { item: 'answer', ability: k, name: ANSWERS[key].label, card: ANSWER_CARD, status: 'not', why: '', action: null, manual: false };
+    const set = (status, why = '') => { e.status = status; e.why = why; return e; };
+    if (pl.dead) return set('not', `${pl.name} is dead`);
+    if (answerOf(pl) === key) return set('auto', `Your answer${key === 'average' ? ` (Faith: needs ${faithNeed(state, pl)}+)` : ''}`);
+    if (key === 'candy' && !hasCandy(pl)) return set('not', 'Take a bag of candy at the Market');
+    if (!mine) return set('not', `On ${pl.name}’s turn`);
+    const action = { type: 'answer', seat: state.cur, answer: key };
+    const r = tryOnCopy(state, board, action);
+    if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
+    e.action = action;
+    return set('now', key === 'average' ? `Faith: needs ${faithNeed(state, pl)}+` : '');
+  });
 }
 
 // The seal (facing.js): the Pontianak's iron nail, the Jiangshi's talisman (item 'seal'), shaped like an Equipment skill.

@@ -888,6 +888,90 @@ export function createMonsterModels(terrainify) {
     return rig(body, (t) => { body.rotation.x = 0.05 * Math.sin(t * 0.9); body.rotation.y = 0.15 * Math.sin(t * 0.4); });
   };
 
+  // The Golem (2026-12-15): a hulking man of grey river clay ~2.4 m, blocky and rough, thumb-marks in its flanks; on its
+  // brow the word emet, glowing faintly. It sways from foot to foot, slow and heavy.
+  B.golem = () => {
+    const p = parts();
+    const clay = '#7a7268', dark = '#5a544c';
+    p.box(0.8, 0.9, 0.5, [0, 1.45, 0], clay);                                   // the trunk
+    p.box(0.66, 0.5, 0.44, [0, 0.82, 0], dark);                                 // the hips
+    p.box(0.36, 0.38, 0.36, [0, 2.12, 0.04], clay);                             // a square head
+    p.box(0.3, 0.05, 0.02, [0, 2.2, 0.23], '#3a342e');                          // the brow ridge
+    for (const s0 of [-1, 1]) {
+      p.limb([s0 * 0.48, 1.8, 0], [s0 * 0.58, 1.1, 0.08], 0.14, 0.12, clay);     // great arms
+      p.limb([s0 * 0.58, 1.1, 0.08], [s0 * 0.56, 0.62, 0.16], 0.12, 0.13, clay);
+      p.ball(0.15, [s0 * 0.56, 0.52, 0.18], dark, [1, 1.1, 1]);                  // fists
+      p.limb([s0 * 0.2, 0.6, 0], [s0 * 0.22, 0.08, 0.02], 0.15, 0.16, clay);     // legs like pillars
+      p.box(0.3, 0.1, 0.38, [s0 * 0.22, 0.05, 0.06], dark);                      // feet
+      for (let k = 0; k < 3; k++) p.ball(0.04, [s0 * 0.41, 1.3 + k * 0.18, 0.18], dark, [1, 1, 0.4]);   // thumb-marks
+    }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    const word = noRay(new THREE.Mesh(new THREE.BoxGeometry(m(0.22), m(0.05), m(0.01)), glowMat('#ffd890')));
+    word.position.set(0, m(2.27), m(0.225));
+    body.add(word);
+    eyes(body, [0.08, 2.14, 0.22], '#ffcc66', 0.025, 0.14);
+    return rig(body, (t) => { body.rotation.z = 0.04 * Math.sin(t * 0.7); body.position.y = m(0.02 * Math.abs(Math.sin(t * 0.7))); });
+  };
+
+  // Kuchisake-onna (2026-12-15): a slim woman ~1.7 m in a long pale trench coat, black hair to her shoulders, a white
+  // mask over her mouth; long shears in one hand. She stands very still, head tilted, then tilts it the other way.
+  B['kuchisake-onna'] = () => {
+    const p = parts();
+    const coat = '#c8bca4', skin = '#e8dcd0', hair = '#0e0c0e', mask = '#f4f4ee', steel = '#b8bcc4';
+    p.cone(0.34, 1.25, [0, 0.72, 0], coat, [0, 0, 0], 10);                      // the long coat
+    p.ball(0.18, [0, 1.38, 0], coat, [1.15, 0.8, 0.8]);                         // shoulders
+    p.limb([0, 1.44, 0], [0, 1.54, 0.01], 0.045, 0.04, skin);                    // the neck
+    p.ball(0.12, [0, 1.64, 0.02], skin, [0.85, 1.1, 0.95]);                     // the head
+    p.ball(0.135, [0, 1.68, -0.02], hair, [1, 1, 0.95]);                        // hair
+    p.box(0.22, 0.24, 0.1, [0, 1.58, -0.08], hair);                             // to the shoulders
+    p.box(0.16, 0.08, 0.04, [0, 1.6, 0.12], mask);                              // the mask
+    for (const s0 of [-1, 1]) p.limb([s0 * 0.18, 1.38, 0], [s0 * 0.22, 1.02, 0.08], 0.04, 0.032, coat);   // sleeves
+    p.limb([0.22, 1.02, 0.08], [0.22, 0.98, 0.14], 0.03, 0.025, skin);
+    p.box(0.03, 0.42, 0.015, [0.21, 0.8, 0.18], steel, [0.15, 0, 0]);            // the shears, blades down
+    p.box(0.03, 0.42, 0.015, [0.24, 0.8, 0.18], steel, [0.15, 0, 0.08]);
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.04, 1.67, 0.11], '#ff5050', 0.014, 0.12);
+    return rig(body, (t) => { body.rotation.z = 0.06 * Math.sin(t * 0.45); });
+  };
+
+  // The Manananggal (2026-12-15): a woman's upper body alone, cut off at the waist, entrails trailing, hanging in the
+  // air on great leathery bat wings; long black hair, a long tongue. Her legs stand at her Lair (play.js draws them).
+  B.manananggal = () => {
+    const p = parts();
+    const skin = '#b88870', hair = '#120c0c', wing = '#2a1c1e', gut = '#7a1418';
+    p.ball(0.2, [0, 1.6, 0], skin, [1.1, 1.3, 0.8]);                             // the torso
+    p.ball(0.12, [0, 1.95, 0.04], skin, [0.85, 1.1, 0.95]);                      // the head
+    p.cone(0.15, 0.7, [0, 1.7, -0.08], hair, [0, 0, 0], 8);                      // long hair down her back
+    p.ball(0.13, [0, 1.99, 0], hair, [1, 0.95, 1]);
+    p.limb([0, 1.88, 0.14], [0, 1.6, 0.3], 0.015, 0.008, '#8a2030');             // the tongue
+    for (const s0 of [-1, 1]) {
+      p.limb([s0 * 0.18, 1.72, 0], [s0 * 0.24, 1.42, 0.2], 0.04, 0.03, skin);     // arms, clawing
+      for (let k = -1; k <= 1; k++) p.cone(0.01, 0.1, [s0 * 0.24 + k * 0.02, 1.37, 0.25], '#e8d8c0', [Math.PI / 2, 0, 0], 4);
+    }
+    for (let k = 0; k < 4; k++) p.limb([(k - 1.5) * 0.06, 1.38, 0], [(k - 1.5) * 0.1, 1.0 - k * 0.06, 0.04], 0.03, 0.015, gut);   // trailing entrails
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    const wings = [];
+    for (const s0 of [-1, 1]) {
+      const w = parts();
+      w.box(0.9, 0.03, 0.5, [s0 * 0.5, 0, 0], wing);                             // the membrane
+      w.limb([0, 0, 0], [s0 * 0.95, 0.1, 0.05], 0.03, 0.015, '#1a1012');          // the wing bone
+      const mesh = w.mesh();
+      const g0 = new THREE.Group();
+      g0.add(mesh);
+      g0.position.set(m(s0 * 0.12), m(1.72), m(-0.12));
+      body.add(g0);
+      wings.push({ g: g0, s: s0 });
+    }
+    eyes(body, [0.04, 1.97, 0.12], '#ff3a20', 0.016, 0.16);
+    return rig(body, (t) => {
+      body.position.y = m(0.25 + 0.1 * Math.sin(t * 2.4));
+      for (const w of wings) w.g.rotation.z = w.s * (0.35 * Math.sin(t * 4.8));
+    });
+  };
+
   // A hunched, bald revenant ~1.9 m in a rotting burial shroud, long nails, red eyes.
   B.strigoi = () => {
     const p = parts();
