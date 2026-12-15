@@ -2061,3 +2061,21 @@ Soul Pull deaths 1.05 (1.70). But The Flock still kills the sheltered (2.5 a gam
 refuge, sheltering is worth 10 points at C, but the fight stalls: The Flock finds no one in reach 13.3 times a game
 (2.1 before) and games run 27 rounds (24).
 
+**Trial: the shelter gives way** (designer, 2026-12-15; `refuge: 'batter'`, `latch`): with souls as dice and
+protected souls, a Flock blow at someone behind a shut west side lands on the shutters; at `latch` damage (that
+building, all night) the west side gives way, open again until someone shuts it again (another die). 40 games a
+cell, win % (dead per game):
+
+| Version | All D | All C | All B |
+|---|---|---|---|
+| latch 8 | | 48 (2.5) | |
+| **latch 12** | 20 (3.1) | 53 (2.4) | 95 (0.6) |
+| latch 16 | | 65 (2.0) | 98 (0.5) |
+| latch 24 | | 68 (1.9) | 98 (0.5) |
+| latch 12, no sheltering | 3 (3.9) | 30 (3.3) | 85 (1.3) |
+
+Sheltering is worth 17 points at D, 23 at C and 10 at B, and the fight doesn't stall (24 rounds at C). At C, latch 12,
+per game: 3.7 buildings shut, 6.6 Flock blows on the shutters, 2.7 shutters broken; Flock deaths 1.4 (2.4 without
+sheltering), Soul Pull deaths 1.5; souls taken 3.2 (4.3), freed 2.0. The Sweep still crosses an empty row 4.3 times
+in 5.4.
+

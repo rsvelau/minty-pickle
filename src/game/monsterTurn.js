@@ -51,7 +51,7 @@ import { asks, ask, questionPrey } from './kuchisake.js';
 import { sweepOf, sweep, cryOf, cryCount, cryTargets, recede } from './llorona.js';
 import { sabotages, sabotageOf, tinkererPrey, jam, snatch } from './gremlin.js';
 import { hides, sickPrey, intoCrowd } from './aswang.js';
-import { isHost, hostOf, soulsOf, takeSoul, pullTarget, sweepTargets, sheltered, soulDice, soulDamage, sweepRow } from './sluagh.js';
+import { isHost, hostOf, batters, batter, soulsOf, takeSoul, pullTarget, sweepTargets, sheltered, soulDice, soulDamage, sweepRow } from './sluagh.js';
 import { renders, renderOf, drain, feedOnTallow } from './pishtaco.js';
 import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
 
@@ -444,7 +444,7 @@ function prey(state, monster, board = null) {
   if (asks(monster)) return questionPrey(state, monster, all);    // Kuchisake-onna: her Interest (kuchisake.js)
   if (sabotages(monster)) return tinkererPrey(all);              // the Gremlin: the most working gear (gremlin.js)
   if (hides(monster)) return sickPrey(all);                       // the Aswang: the most injured (aswang.js)
-  if (isHost(monster)) return sickPrey(board && hostOf(monster.kind).refuge ? all.filter((pl) => !sheltered(state, board, pl)) : all);   // the Sluagh: the dying (sluagh.js; refuge: not behind a shut west side)
+  if (isHost(monster)) return sickPrey(board && hostOf(monster.kind).refuge === true ? all.filter((pl) => !sheltered(state, board, pl)) : all);   // the Sluagh: the dying (sluagh.js; refuge: not behind a shut west side)
   if (monster?.legs) return guardPrey(state, board, monster, all);   // the Manananggal: whoever stands by her legs (manananggal.js)
   if (monster?.kind !== 'strigoi') return all;
   const holder = all.find((pl) => (pl.carry ?? []).some((c) => c.item === 'cosor'));
@@ -1731,6 +1731,8 @@ export function executeIntent(state, board, monster, ctx, events) {
         const wasDoor = atDeathsDoor(t);
         events.push({ type: 'monsterAttack', id: monster.id, seat: t.seat, cell: t.pos, attack: type, ranged: aim === t && cellRange(board.grid, monster.pos, t.pos) > RANGE.close });
         const n = roll(o.dmg) + bonus;
+        // The Sluagh beating at a shut west side (sluagh.js, `refuge: 'batter'`): the blow lands on the shutters.
+        if (isHost(monster) && !illusion && batters(state, board, monster, t)) { ctx.log(state, batter(state, board, monster, t, n)); hit = []; continue; }
         // The Dullahan's Bloody Lash: everyone beside the target takes the same roll (dullahan.js; who stood there as it struck).
         const beside = o.lash ? lashed(board, monster, t, targetable(state)) : [];
         let landed = null;

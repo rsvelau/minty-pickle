@@ -37,7 +37,9 @@ import { atDeathsDoor } from './combat.js';
 // damage; `shelterSouls`, a sheltered investigator's soul can't be taken; `sweepAt: 'injured'`, the Sweep crosses the row of the most injured unsheltered investigator.
 const hurt = (pl) => Object.values(pl.injuries ?? {}).reduce((a, b) => a + (b | 0), 0);
 // `refuge`: The Flock can't reach anyone behind a shut west side either.
-export const HOST_DEFAULTS = { cap: 3, pull: 6, soulDice: false, shelterSouls: false, refuge: false, sweepAt: 'self' };
+// `refuge: 'batter'`: a Flock blow at someone behind a shut west side lands on the shutters instead; at `latch`
+// damage (all its blows on that building, all night) the west side gives way and is open again.
+export const HOST_DEFAULTS = { cap: 3, pull: 6, soulDice: false, shelterSouls: false, refuge: false, latch: 12, sweepAt: 'self' };
 export const hostOf = (kind) => (MONSTER_BY_ID[kind]?.host ? { ...HOST_DEFAULTS, ...MONSTER_BY_ID[kind].host } : null);
 export const isHost = (monster) => !!hostOf(monster?.kind);
 export const sluaghIn = (state) => (state.monsters ?? []).find(isHost) ?? null;
@@ -98,6 +100,22 @@ export function shut(state, board, pl) {
   return `${pl.name} latches the west windows of the building: shut against the Sluagh for the night.`;
 }
 export const canShutHere = (state, board, pl) => !shutError(state, board, pl);
+
+// A shut west side, beaten at (refuge: 'batter').
+export const batters = (state, board, monster, pl) => hostOf(monster.kind)?.refuge === 'batter' && sheltered(state, board, pl);
+export function batter(state, board, monster, pl, n) {
+  const h = hostOf(monster.kind);
+  const b = buildingOf(board, pl.pos);
+  state.shutters ??= {};
+  state.shutters[b] = (state.shutters[b] ?? 0) + n;
+  state.batterBlows = (state.batterBlows ?? 0) + 1;
+  const name = MONSTER_BY_ID[monster.kind].name;
+  if (state.shutters[b] < h.latch) return `The ${name} beats at the shut west windows where ${pl.name} shelters: ${n} (the shutters have taken ${state.shutters[b]} of ${h.latch}).`;
+  state.shut = (state.shut ?? []).filter((x) => x !== b);
+  delete state.shutters[b];
+  state.shuttersBroken = (state.shuttersBroken ?? 0) + 1;
+  return `The ${name} beats at the shut west windows where ${pl.name} shelters: ${n}. The shutters give way: the west side is open again.`;
+}
 
 // The Host: after one of its blows on `pl` (was they at Death's Door before, and what landed).
 // `shelterSouls` (trial option): inside a shut building, a soul can't be taken.

@@ -116,3 +116,21 @@ test('shutting the west side: inside a building, any free die; once', () => {
   assert.ok(!skillStatus(s.state, s.board, s.P[0]).some((e) => e.item === 'shut'), 'already shut');
   assert.ok(!skillStatus(s.state, s.board, s.P[1]).some((e) => e.item === 'shut'), 'outdoors');
 });
+
+test('trial `refuge: batter`: a Flock blow at the sheltered lands on the shutters; at `latch` they give way', async () => {
+  const { MONSTER_BY_ID: M } = await import('../src/game/cards/monsters.js');
+  const keep = M.sluagh.host;
+  M.sluagh.host = { ...keep, refuge: 'batter', latch: 10 };
+  try {
+    const s = setup({ ps: [[11, 1], [16, 7], [18, 7]], at: [13, 1], die: 3 });
+    s.state.shut = [buildingOf(s.board, s.P[0].pos)];
+    s.P[0].injuries = { P: 1, M: 0, S: 0 };
+    s.turn('The Flock');
+    assert.equal(hurt(s.P[0]), 1, 'the shutters take it');
+    assert.equal(s.state.shutters[s.state.shut[0]], 6);
+    s.turn('The Flock');
+    assert.deepEqual(s.state.shut, [], 'given way at 12 of 10');
+    s.turn('The Flock');
+    assert.equal(hurt(s.P[0]), 2, 'open again: the blow lands');
+  } finally { M.sluagh.host = keep; }
+});
