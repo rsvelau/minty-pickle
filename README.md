@@ -214,10 +214,10 @@ stars fade out on the way down.
   taken there, Soul Pull (an injury on the most injured within 6, Defense no help) and the **Westward Sweep** (it
   strafes the whole row of the most injured: 2 dice to everyone in it) can't reach inside, and The Flock beats at the
   shutters until they give way (12 damage; shut them again). Drawn in code; new Observation: Birds at the West Window.
-- **The Corrupted Yaksha** (2026-12-15; ★★★★, Spiritual, 28 health, toughness 4, weak to fire and salt): its **grove**
+- **The Corrupted Yaksha** (2026-12-15; ★★★★, Spiritual, 34 health, toughness 5, weak to fire and salt): its **grove**
   starts at its Lair and spreads 2 spaces a turn toward the nearest investigator, through walls (up to 20); each grove
-  space costs 2 movement, and in it the Yaksha has +2 toughness and heals 3. **Cut the roots** (a die of your Fighting
-  need); fire blows at it burn the grove around it, salt withers it for good. **Strangling Roots** roots anyone it
+  space costs 2 movement. **Cut the roots** (a die of your Fighting need; not the shrine, its Lair); **severing**: grove
+  cut off from the shrine withers at once, 1 damage to it a space (toughness no help), and never regrows; fire blows at it burn the grove around it, salt withers it for good. **Strangling Roots** roots anyone it
   strikes on the grove (movement costs double next turn); **Root Surge** leaps the grove 3 spaces, striking and rooting
   whoever it claims; **Through the Trees** steps out of the grove beside the most injured. Dead, its grove stays as
   rough ground. Drawn in code; new Observation: Roots Through the Floor.

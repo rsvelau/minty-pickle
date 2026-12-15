@@ -365,6 +365,10 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   nothing; neither did cutting it back, though cutting did its job (in-grove blows 4.2 to 0.8, healing 6.9 to 2.9).
 - *Territory pays through what grows on it.* Without its grove (cap 1) C wins 55% instead of 28%: the grove's worth
   is its attacks (Root Surge, rooting, stepping out of the trees) and the rough ground, not the Yaksha's home.
+- *Clearing territory that grows back feeds it.* With severing and no home bonus, bots that cut won less (C 45% vs
+  55%): under its cap the grove kept regrowing toward them (27 spaces a game), and the cutter stood where Root Surge
+  lands. Stumps (cut ground never regrows) cut Root Surge hits to a quarter; a wound per space severed made a cut die
+  worth about a blow. Cutting is now an even trade, a real choice, not a must (C 53% vs 50%, B 70% vs 75%).
 
 **Lessons from the Sluagh (2026-12-15):**
 - *+N damage means little when any blow that gets through is one injury.* The host's souls (+1 damage each) changed

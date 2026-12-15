@@ -41,8 +41,8 @@ function setup({ at = [5, 4], ps = [[12, 4], [15, 4], [18, 4]], die = 3 } = {}) 
   return { g, board, state, monster, turn, pool, ctx, P: state.players };
 }
 
-test('the card: 28 health, toughness 4, 2 dice, ★★★★; Spiritual, weak to fire and salt; a Kill', () => {
-  assert.deepEqual([YK.hp, YK.toughness, YK.badge, YK.stars], [28, 4, 2, 4]);
+test('the card: 34 health, toughness 5, 2 dice, ★★★★; Spiritual, weak to fire and salt; a Kill', () => {
+  assert.deepEqual([YK.hp, YK.toughness, YK.badge, YK.stars], [34, 5, 2, 4]);
   assert.deepEqual(YK.weakness, ['fire', 'salt']);
   assert.match(YK.objective, /^Kill/);
   assert.equal(MONSTER_TEXT['corrupted-yaksha'].track.length, YK.weaknessTrack.length);
@@ -72,7 +72,7 @@ test('the grove: 3 spaces at midnight, then 2 a turn toward the nearest investig
 test('no home bonus: its grove neither toughens nor heals it', () => {
   const s = setup();
   plantGrove(s.state, s.board, s.monster);
-  assert.equal(toughnessOf(s.monster), 4);
+  assert.equal(toughnessOf(s.monster), 5);
   s.monster.hp = 20;
   groveTurn(s.state, s.board, s.monster);
   assert.equal(s.monster.hp, 20);
@@ -93,6 +93,9 @@ test('severing: cut a neck and the grove beyond it withers; the shrine itself ca
   assert.ok(applyAction(s.state, s.board, cut.action).ok);
   assert.deepEqual(s.state.grove, row([5]));
   assert.equal(s.state.groveSevered, 3);
+  assert.equal(s.monster.hp, 34 - 3, 'each space severed: 1 damage, toughness no help');
+  grow(s.state, s.board, s.monster, 10, s.g.index(9, 4));
+  for (const x of [6, 7, 8, 9]) assert.ok(!inGrove(s.state, s.g.index(x, 4)), 'stumps never regrow');
 });
 
 test('grove spaces cost 2 movement; Rooted doubles it', () => {

@@ -52,7 +52,7 @@ import { pickUpGear, fixError, fix } from './gremlin.js';
 import { lookError, look, lead, lurking } from './aswang.js';
 import { burnError, burn, pishtacoIn, renderOf } from './pishtaco.js';
 import { shutError, shut } from './sluagh.js';
-import { cuttable, cutError, cut } from './yaksha.js';
+import { cuttable, cutError, cut, severWound, yakshaIn } from './yaksha.js';
 import { answerError, setAnswer } from './kuchisake.js';
 import { sealTarget, sealOf, sealWhere, sealIt, objectiveCells, facingSide } from './facing.js';
 import { EVENT_CATEGORIES } from './cards/events.js';
@@ -1118,6 +1118,9 @@ function applyActionNow(state, board, action) {
       die.spent = true;
       die.usedFor = 'Cut';
       log(state, cut(state, board, pl, cell));
+      // Each space severed wounds it, toughness no help (designer, 2026-12-15).
+      { const yk = yakshaIn(state), w = severWound(state, state.lastSevered ?? 0);
+        if (yk && w > 0) { state.groveWounds = (state.groveWounds ?? 0) + w; strikeMonster(state, board, yk, w, null, { log, state, randInt }, events); } }
       events.push({ type: 'objStep', seat: pl.seat, cell, text: 'Roots cut' });
       refreshThreat(state, board);
       restop(state, board, events);

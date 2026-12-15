@@ -2133,3 +2133,23 @@ burnt 1.0, salted 0.8; healed 2.9 (6.9 never cutting). Blows on it: 6.7 outside 
 inside (0.7). 2.1 Rooted, 1.8 Root Surge hits. Deaths 1.0 by Strangling Roots, 0.3 by Root Surge, 0.3 by Through the
 Trees. At C: grove peak 15.6, cut 12.3 a game, 4.2 Rooted, 3.0 Root Surge hits, 1.9 deaths by Strangling Roots.
 
+### Rework: severing, no home bonus (2026-12-15, designer)
+Severing (grove cut off from its shrine, the Lair, withers; the shrine can't be cut), the home bonus dropped, stumps
+(cut and severed ground never regrows), each space severed deals it 1 damage through toughness, toughness 5, 34 health.
+
+| Step (40 games a grade, 4 players) | C, cutting / never | B, cutting / never |
+|---|---|---|
+| Severing, no home bonus (28 health, toughness 4) | 45 / 55 | 78 / 88 |
+| + a budget (the 20 spaces for the whole night) | 52 / 60 | 90 / 88 |
+| + stumps | 62 / 55 | 85 / 88 |
+| + stumps, toughness 5 | 52 / 48 | 72 / 78 |
+| + stumps, wound 1, toughness 5 | 60 / 55 | 83 / 85 |
+| **Final: + 34 health** | **53 / 50** | **70 / 75** |
+
+Why cutting cost wins under severing alone (C): the grove regrew 27 spaces a game against 20 never cutting (under
+its cap it keeps growing), and Root Surge hits went 2.1 to 3.1 (the cutter stands at its edge). With stumps and the
+wound, at C: 3.4 cuts and 7.6 spaces severed a game, 7.4 damage from severing (about 2.2 a cut die, about a blow);
+Root Surge hits 0.5 (2.2 never cutting).
+
+Final card, full run: D 23%, C 53%, B 70%, A-SS 100% (★★★★). Starters 3/10; all-B random layouts 18/20.
+

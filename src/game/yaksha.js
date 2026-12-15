@@ -25,6 +25,8 @@
 //   Cut the roots    on or beside a grove space, a die of your Fighting need (B 4+): that space is cleared. Not the
 //                    shrine itself (state.groveRoot, its Lair).
 //   Severing         grove no longer joined (side by side) to the shrine withers at once, after any cut, burn or salt.
+//                    Each space severed wounds it for `wound` (1), toughness no help. Cut and severed ground is
+//                    stumps: the roots never regrow there (designer, 2026-12-15).
 //   Burn             a fire blow at it burns the grove on its space and the spaces around it.
 //   Salt             a salt blow at it withers the grove on its space and around it, for good (state.salted).
 //   Rooted           pl.rooted = the round of their next turn: their movement costs double.
@@ -36,7 +38,7 @@ import { RANGE, cellRange } from './cards/injuries.js';
 import { gradeIn } from './stats.js';
 
 // budget: the cap counts every space it ever grew (cut ones are lost for good); stumps: cut and severed ground never regrows.
-export const GROVE_DEFAULTS = { start: 3, spread: 2, cap: 20, cost: 2, budget: false, stumps: false };
+export const GROVE_DEFAULTS = { start: 3, spread: 2, cap: 20, cost: 2, budget: false, stumps: false, wound: 0 };
 export const groveOf = (kind) => (MONSTER_BY_ID[kind]?.grove ? { ...GROVE_DEFAULTS, ...MONSTER_BY_ID[kind].grove } : null);
 export const isYaksha = (monster) => !!groveOf(monster?.kind);
 export const yakshaIn = (state) => (state.monsters ?? []).find(isYaksha) ?? null;
@@ -144,11 +146,14 @@ export function cutError(state, board, pl, cell, v) {
   if (v < need) return `cutting the roots takes a ${need}+ (Fighting)`;
   return null;
 }
+// How much a cut's severing wounds it (rules.js deals it, through toughness, with strikeMonster).
+export const severWound = (state, n) => { const m = yakshaIn(state); return m ? n * groveOf(m.kind).wound : 0; };
 export function cut(state, board, pl, cell) {
   state.grove = state.grove.filter((c) => c !== cell);
   state.groveCut = (state.groveCut ?? 0) + 1;
   stump(state, [cell]);
   const n = sever(state, board);
+  state.lastSevered = n;
   return `${pl.name} hacks the roots apart: a space of grove cleared.${withered(n)} (${state.grove.length} left.)`;
 }
 
@@ -162,8 +167,11 @@ export function groveBlow(state, board, monster, kind) {
   if (kind === 'salt') state.salted = [...new Set([...(state.salted ?? []), ...near])];
   state[kind === 'fire' ? 'groveBurnt' : 'groveSalted'] = (state[kind === 'fire' ? 'groveBurnt' : 'groveSalted'] ?? 0) + gone.length;
   const n = sever(state, board);
-  if (kind === 'salt') return `The salt sinks into the soil: ${gone.length ? `${gone.length} space${gone.length === 1 ? '' : 's'} of grove wither${gone.length === 1 ? 's' : ''}` : 'nothing will grow'} there for good.${withered(n)}`;
-  return gone.length ? `The fire catches its roots: ${gone.length} space${gone.length === 1 ? '' : 's'} of grove burn.${withered(n)}` : null;
+  // Severed by a blow: the wound (the blow's own defeat check follows; never below 1 here).
+  const w = n * groveOf(monster.kind).wound;
+  if (w && monster.hp != null) { monster.hp = Math.max(1, monster.hp - w); state.groveWounds = (state.groveWounds ?? 0) + w; }
+  if (kind === 'salt') return `The salt sinks into the soil: ${gone.length ? `${gone.length} space${gone.length === 1 ? '' : 's'} of grove wither${gone.length === 1 ? 's' : ''}` : 'nothing will grow'} there for good.${withered(n)}${w ? ` It shudders: ${w} damage (${monster.hp}/${monster.maxHp}).` : ''}`;
+  return gone.length ? `The fire catches its roots: ${gone.length} space${gone.length === 1 ? '' : 's'} of grove burn.${withered(n)}${w ? ` It shudders: ${w} damage (${monster.hp}/${monster.maxHp}).` : ''}` : null;
 }
 
 // Rooted: their movement costs double on their next turn.
