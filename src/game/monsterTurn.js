@@ -2145,11 +2145,10 @@ function endOfTurn(state, board, monster, card, ctx, events, roll) {
     }
     recede(state);
   }
-  // The Corrupted Yaksha's grove (yaksha.js): at home it heals; then the roots spread.
+  // The Corrupted Yaksha's grove (yaksha.js): the roots spread.
   if (isYaksha(monster) && monster.pos >= 0) {
     const before = state.grove?.length ?? 0;
-    const { healed, lines } = groveTurn(state, board, monster);
-    if (healed) events.push({ type: 'monsterHeal', id: monster.id, amount: healed, hp: monster.hp });
+    const { lines } = groveTurn(state, board, monster);
     if ((state.grove?.length ?? 0) > before) events.push({ type: 'grove', cells: state.grove.slice(before), monster: monster.id });
     for (const l of lines) ctx.log(state, l);
   }

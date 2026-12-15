@@ -1117,7 +1117,7 @@ function applyActionNow(state, board, action) {
       if (err) return fail(err);
       die.spent = true;
       die.usedFor = 'Cut';
-      log(state, cut(state, pl, cell));
+      log(state, cut(state, board, pl, cell));
       events.push({ type: 'objStep', seat: pl.seat, cell, text: 'Roots cut' });
       refreshThreat(state, board);
       restop(state, board, events);

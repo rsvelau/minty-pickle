@@ -387,13 +387,13 @@ export const MONSTER_TEXT = {
   'corrupted-yaksha': {
     rules: [
       'The Grove: at midnight its Lair and the spaces around it. At the end of each of its turns the roots claim 2 more spaces, toward the nearest investigator, through walls and doors (up to 20). Each grove space costs 2 movement.',
-      'At home: standing in its grove it has +2 toughness, and heals 3 at the end of its turn.',
-      'Cut the roots: on or beside a grove space, spend a free die of your Fighting need (B 4+): that space is cleared.',
+      'Cut the roots: on or beside a grove space, spend a free die of your Fighting need (B 4+): that space is cleared. Its Lair, the shrine, cannot be cut.',
       'Fire and salt: a fire blow at it burns the grove on its space and around it; a salt blow withers it there for good.',
+      'Severing: any grove no longer joined, space by space, to the shrine withers at once. Cut a narrow neck and the whole branch beyond it dies.',
       'Rooted: your movement costs double on your next turn.',
       'When it dies the grove dies with it, and stays: ugly, rooty, dead rough ground (2 movement a space).',
     ],
-    goal: 'Kill it: wear its health down to 0. Draw it out of its grove, and cut the roots back.',
+    goal: 'Kill it: wear its health down to 0. Sever the roots that reach for you.',
     says: {
       'Strangling Roots': '{move} 6 toward the nearest player, then attacks for 🎲🎲: anyone it strikes on the grove is Rooted.',
       'Root Surge': 'The grove leaps 3 spaces toward the nearest player: anyone on a newly claimed space takes 🎲 and is Rooted.',

@@ -1,6 +1,6 @@
 // The Corrupted Yaksha (designer, 2026-12-15): ★★★★, a Spiritual plain Kill. Its grove spreads toward the
-// investigators (cap 20); in it the Yaksha is tougher and heals; cut it (Fighting), burn it (fire), salt it; Rooted
-// doubles movement; dead, the grove stays as rough ground (game/yaksha.js).
+// investigators (cap 20); cut it (Fighting), burn it (fire), salt it, and what's cut off from its shrine withers;
+// Rooted doubles movement; dead, the grove stays as rough ground (game/yaksha.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GridState } from '../src/core/state.js';
@@ -13,7 +13,7 @@ import { MONSTER_BY_ID, MONSTER_CARDS } from '../src/game/cards/monsters.js';
 import { MONSTER_TEXT } from '../src/game/cards/monsterText.js';
 import { OBSERVATIONS } from '../src/game/cards/evidence.js';
 import { skillStatus } from '../src/game/skills.js';
-import { plantGrove, grow, groveTurn, groveBlow, groveDies, inGrove, syncGrove } from '../src/game/yaksha.js';
+import { plantGrove, grow, groveTurn, groveBlow, inGrove, severs, cutError } from '../src/game/yaksha.js';
 
 const YK = MONSTER_BY_ID['corrupted-yaksha'];
 
@@ -69,17 +69,30 @@ test('the grove: 3 spaces at midnight, then 2 a turn toward the nearest investig
   assert.equal(s.state.grove.length, 20);
 });
 
-test('at home: +2 toughness in the grove, and it heals 3 at the end of its turn', () => {
+test('no home bonus: its grove neither toughens nor heals it', () => {
   const s = setup();
   plantGrove(s.state, s.board, s.monster);
-  assert.equal(toughnessOf(s.monster), 6);
-  s.monster.hp = 20;
-  const r = groveTurn(s.state, s.board, s.monster);
-  assert.equal(r.healed, 3);
-  assert.equal(s.monster.hp, 23);
-  s.state.grove = s.state.grove.filter((c) => c !== s.monster.pos);
-  syncGrove(s.state);
   assert.equal(toughnessOf(s.monster), 4);
+  s.monster.hp = 20;
+  groveTurn(s.state, s.board, s.monster);
+  assert.equal(s.monster.hp, 20);
+});
+
+test('severing: cut a neck and the grove beyond it withers; the shrine itself cannot be cut', () => {
+  const s = setup({ ps: [[8, 4], [15, 4], [18, 4]] });
+  const row = (xs) => xs.map((x) => s.g.index(x, 4));
+  s.state.grove = row([5, 6, 7, 8, 9]);
+  s.state.groveRoot = s.g.index(5, 4);
+  assert.equal(severs(s.state, s.board, s.g.index(7, 4)), 3, 'itself and the two beyond');
+  assert.equal(severs(s.state, s.board, s.g.index(9, 4)), 1);
+  s.P[0].pos = s.g.index(6, 4);
+  assert.match(cutError(s.state, s.board, s.P[0], s.g.index(5, 4), 6), /shrine/);
+  s.pool(0, [6]);
+  const cut = skillStatus(s.state, s.board, s.P[0]).find((e) => e.item === 'cut');
+  assert.equal(cut.action.cell, s.g.index(6, 4), 'the cut that severs most first');
+  assert.ok(applyAction(s.state, s.board, cut.action).ok);
+  assert.deepEqual(s.state.grove, row([5]));
+  assert.equal(s.state.groveSevered, 3);
 });
 
 test('grove spaces cost 2 movement; Rooted doubles it', () => {
@@ -109,6 +122,7 @@ test('fire burns the grove around it; salt withers it there for good', () => {
   const s = setup();
   plantGrove(s.state, s.board, s.monster);
   grow(s.state, s.board, s.monster, 4);
+  s.monster.pos = s.state.grove.find((c) => c !== s.state.groveRoot && s.g.coords(c).x > 6) ?? s.state.grove[1];
   const before = s.state.grove.length;
   assert.match(groveBlow(s.state, s.board, s.monster, 'fire'), /burn/);
   assert.ok(s.state.grove.length < before);

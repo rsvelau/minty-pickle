@@ -28,7 +28,7 @@ import { isWeapon } from './decks.js';
 import { strangers, suspects } from './aswang.js';
 import { burnNeedFor, lairOf } from './pishtaco.js';
 import { sluaghIn, sheltered, buildingOf } from './sluagh.js';
-import { yakshaIn, inGrove, cutNeed } from './yaksha.js';
+import { yakshaIn, cutNeed, severs } from './yaksha.js';
 import { doorsAround } from './doors.js';
 import { RECIPES, blocked as craftBlocked } from './obolcraft.js';
 import { choicesFor, doorOverride } from './eventPlay.js';
@@ -445,12 +445,16 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       }).map((gr) => gr.cell);
       if (near.length) return near;
     }
-    // The Corrupted Yaksha (yaksha.js): standing in its grove, the best cutter of us (then the nearest) goes to it.
+    // The Corrupted Yaksha (yaksha.js): the best cutter of us goes to the neck that severs most (3+ spaces).
     const yk = yakshaIn(state);
-    if (YAKSHA_CUT && yk && yk.pos >= 0 && inGrove(state, yk.pos)) {
+    if (YAKSHA_CUT && yk && yk.pos >= 0 && state.grove?.length) {
       const score = (p) => cutNeed(state, p) * 100 + cellRange(g, p.pos, yk.pos);
       const cutter = state.players.filter((p) => !p.dead && !p.dying && !p.escaped).sort((a, b) => score(a) - score(b))[0];
-      if (cutter === pl) return [yk.pos];
+      if (cutter === pl) {
+        const necks = state.grove.map((c) => [c, severs(state, board, c)]).filter(([, n]) => n >= 3)
+          .sort((a, b) => b[1] - a[1] || cellRange(g, pl.pos, a[0]) - cellRange(g, pl.pos, b[0]));
+        if (necks.length) return [necks[0][0]];
+      }
     }
     // The Sluagh (sluagh.js): out of the Sweep's row; the wounded go behind a shut west side (or into the nearest
     // building, to shut it).
@@ -1002,9 +1006,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           const safe = ready.find((e) => e.item === 'lead' && !sus.includes(e.action.stranger));
           if (safe) return safe.action;
         }
-        // The Corrupted Yaksha (yaksha.js): roots within 2 of it: cut them (its own space first).
+        // The Corrupted Yaksha (yaksha.js): a cut that severs 2+ spaces, or roots within 2 of it.
         const ct = YAKSHA_CUT && ready.find((e) => e.item === 'cut');
-        if (ct) { const yk2 = yakshaIn(state); if (yk2 && cellRange(board.grid, ct.action.cell, yk2.pos) <= 2) return ct.action; }
+        if (ct) { const yk2 = yakshaIn(state); if (yk2 && (severs(state, board, ct.action.cell) >= 2 || cellRange(board.grid, ct.action.cell, yk2.pos) <= 2)) return ct.action; }
         // The Sluagh (sluagh.js): inside a building with someone wounded in it (me first), shut its west side.
         const sh = SLUAGH_SHUT && ready.find((e) => e.item === 'shut');
         if (sh) {
