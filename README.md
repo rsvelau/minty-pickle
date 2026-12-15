@@ -180,7 +180,7 @@ stars fade out on the way down.
   silver): **One Blow**, only the first damaging blow each round counts. All three drawn in code.
 - **Three more** (2026-12-15): the **Golem** (★★, Physical, raider, 18 health, toughness 8, weak to crystal, immune
   to fire): beside it, spend a free die of your Arcane need to rub out a letter of **emet** (−2 toughness each); the
-  third drops the clay on you (🎲🎲), it lies still a turn and keeps 4 toughness; **Literal**, it hunts whoever last
+  third drops the clay on everyone beside it (🎲🎲 each), it lies still a turn and keeps 4 toughness; **Literal**, it hunts whoever last
   struck it. The **Kuchisake-onna** (★, Mental, 18 health, toughness 3): before each blow she asks **Am I pretty?**
   (Yes: a normal blow and she comes back for you; No: +2; Average: a Faith test baffles her, not twice running; or
   throw hard **candy** from the Market to stop the blow). The **Manananggal** (★★, Physical, flies, 22 health): her

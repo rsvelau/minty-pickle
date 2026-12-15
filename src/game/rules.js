@@ -47,7 +47,7 @@ import { setupToc, offerCount, dealQualities } from './toc.js';
 import { setupTocSkills, ping, sanctify, pillar, takeSanctified, arcaneStart, crateSpots, arcaneSpec } from './tocSkills.js';
 import { useEquipment, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective, finishOpen, FINISH_AFTER } from './equipmentPlay.js';
 import { cartBeside, pullPin, ankouOf } from './ankou.js';
-import { golemBeside, eraseError, erase, emetOf } from './golem.js';
+import { golemBeside, eraseError, erase, emetOf, underClay } from './golem.js';
 import { answerError, setAnswer } from './kuchisake.js';
 import { sealTarget, sealOf, sealWhere, sealIt, objectiveCells, facingSide } from './facing.js';
 import { EVENT_CATEGORIES } from './cards/events.js';
@@ -1044,10 +1044,13 @@ function applyActionNow(state, board, action) {
       log(state, r.line);
       events.push({ type: 'objStep', seat: pl.seat, cell: m.pos, text: r.topple ? 'Met: it falls' : `Letter ${m.letters} rubbed out` });
       if (r.topple) {
-        // Topple: the clay falls on the one who rubbed out the last letter.
+        // Topple: the clay falls on everyone beside it (designer, 2026-12-15), each rolling their own crush.
         const crush = emetOf(m.kind).crush;
-        const amount = (crush.fixed ?? 0) + Array.from({ length: crush.dice ?? 0 }, () => 1 + randInt(state, 6)).reduce((a, b) => a + b, 0);
-        applyDamage(state, board, pl, 'P', amount, { log, source: `The falling ${MONSTER_BY_ID[m.kind].name}`, monster: true }, events);
+        for (const v of underClay(state, board, m)) {
+          const amount = (crush.fixed ?? 0) + Array.from({ length: crush.dice ?? 0 }, () => 1 + randInt(state, 6)).reduce((a, b) => a + b, 0);
+          applyDamage(state, board, v, 'P', amount, { log, source: `The falling ${MONSTER_BY_ID[m.kind].name}`, monster: true }, events);
+          if (state.phase === 'over') break;
+        }
         if (state.phase === 'over') break;
       }
       refreshThreat(state, board);

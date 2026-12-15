@@ -677,7 +677,7 @@ export const MONSTER_CARDS = [
     emet: { letters: 3, step: 2, crush: { dice: 2 }, fallen: 4 },   // golem.js; fallen: the clay keeps half its toughness (2026-12-15: at 0 the fall decided every fight, D won 100%)
     literal: true,    // golem.js: it hunts whoever last struck at it
     traits: ['Corporeal', 'Construct'],
-    note: 'Emet: beside it, spend a free die of your Arcane need (B 4+) to rub out a letter on its brow: −2 toughness. The third letter drops it on you: it lies still a turn and keeps 4 toughness. Literal: it hunts whoever last struck at it or touched its brow.',
+    note: 'Emet: beside it, spend a free die of your Arcane need (B 4+) to rub out a letter on its brow: −2 toughness. The third letter drops it on everyone beside it: it lies still a turn and keeps 4 toughness. Literal: it hunts whoever last struck at it or touched its brow.',
     objective: 'Kill: wear its health down to 0.',
     weakness: ['crystal'], immune: ['fire'],
     weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],

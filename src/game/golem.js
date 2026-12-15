@@ -54,6 +54,11 @@ export function golemBeside(state, board, pl) {
     && cellRange(board.grid, pl.pos, m.pos) <= RANGE.close) ?? null;
 }
 
+// Topple (designer, 2026-12-15: "everyone"): the clay falls on everyone beside it, the eraser included.
+export function underClay(state, board, monster) {
+  return alive(state).filter((p) => p.pos >= 0 && cellRange(board.grid, p.pos, monster.pos) <= RANGE.close);
+}
+
 // Why `pl` can't rub out a letter now (with a free die `v`), or null.
 export function eraseError(state, board, pl, v) {
   const m = golemBeside(state, board, pl);
@@ -86,7 +91,7 @@ export function erase(state, monster, pl) {
     monster.toughLost = Math.max(0, (monster.tough ?? 0) - keep);
     monster.stunned = true;
     monster.toppled = true;
-    return { topple: true, line: `${pl.name} rubs out the last letter on the ${name}'s brow: emet is met. The clay sags and falls, and ${pl.name} is under it. ${keep ? `It keeps ${keep} toughness` : 'It has no toughness left'}, and it lies still through its next turn.` };
+    return { topple: true, line: `${pl.name} rubs out the last letter on the ${name}'s brow: emet is met. The clay sags and falls on everyone beside it. ${keep ? `It keeps ${keep} toughness` : 'It has no toughness left'}, and it lies still through its next turn.` };
   }
   monster.toughLost = (monster.toughLost ?? 0) + e.step;
   return { topple: false, line: `${pl.name} rubs out a letter on the ${name}'s brow (${monster.letters} of ${e.letters}): ${e.step} toughness gone, and it turns on ${pl.name}.` };

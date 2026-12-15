@@ -1743,7 +1743,8 @@ Pitched from their legends (docs/MONSTER_DESIGN.md §1.13); designer's answers i
 
 - **The Golem** (`src/game/golem.js`): Prague's clay servant, Physical, ★★, a raider. **Emet:** beside it, spend a free
   die of your Arcane need (B 4+, one less a grade above, one more below, never above 6) to rub out a letter: −2
-  toughness each, one a turn each. The third letter **topples** it on whoever rubbed it out (🎲🎲 Physical), it lies
+  toughness each, one a turn each. The third letter **topples** it on everyone beside it (🎲🎲 Physical each;
+  designer: everyone, not only the eraser), it lies
   still a turn and keeps 4 toughness. **Literal:** it hunts whoever last struck at it or touched its brow.
 - **The Kuchisake-onna** (`src/game/kuchisake.js`): the Slit-Mouthed Woman, Mental, ★, "pretty aggressive for her
   star level" (designer). **Am I pretty?** Before each blow her target's chosen answer decides it: Yes (a normal blow,
@@ -1799,3 +1800,8 @@ Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS golem,kuchisake-onna,mana
 
 Starters, 4 players, 10 games each (`REPLAY=1`, replays verified): Golem 3, Kuchisake-onna 7, Manananggal 7. Random
 layouts (all-D, 20 games): 12, 14, 13. 0 anomalies.
+
+**Topple on everyone (designer, 2026-12-15).** The falling clay now lands on everyone beside the Golem, not only on the
+one who rubbed out the last letter; the bots hold the last letter while anyone beside it is at Death's Door. 40 games a
+cell: D 28%, C 78%, B-SS 100%: still ★★ (it was D 38%, C 83%), card numbers unchanged.
+

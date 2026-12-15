@@ -52,7 +52,7 @@ grade either side by chance.
 | Pontianak (2026-12-15, its own run, current rules, 40 games a cell) | ★ | 88% | 95% | 90% | 95% | 98% | 98% | ★ |
 | Jiangshi (2026-12-15, its own run, current rules, 40 games a cell; borderline: C 75%) | ★★ | 68% | 75% | 88% | 93% | 100% | 95% | ★★ |
 | Ghūl (2026-12-15, its own run, current rules, 40 games a cell) | ★★ | 60% | 93% | 100% | 100% | 100% | 100% | ★★ |
-| Golem (2026-12-15, its own run, current rules, 40 games a cell) | ★★ | 38% | 83% | 100% | 100% | 100% | 100% | ★★ |
+| Golem (2026-12-15, its own run, current rules: Topple on everyone beside it, 40 games a cell) | ★★ | 28% | 78% | 100% | 100% | 100% | 100% | ★★ |
 | Kuchisake-onna (2026-12-15, its own run, current rules, 40 games a cell) | ★ | 78% | 90% | 100% | 100% | 100% | 100% | ★ |
 | Manananggal (2026-12-15, its own run, current rules, 40 games a cell) | ★★ | 43% | 78% | 95% | 100% | 100% | 100% | ★★ |
 

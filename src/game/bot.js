@@ -49,6 +49,7 @@ import { legsStanding, legsOf } from './manananggal.js';
 import { faces, faceToward, inFront, objectiveCell, objectiveCells, sealItem, sealTarget, sealOf } from './facing.js';
 import { woundedThisRound } from './ghul.js';
 import { breathes } from './jiangshi.js';
+import { hasEmet, emetOf, underClay } from './golem.js';
 // Whether the bots bow to the Kappa when they can (kappa.js): BOT_BOW=0 turns it off, to measure the bow.
 const KAPPA_BOW = (globalThis.process?.env?.BOT_BOW ?? '1') !== '0';
 // The Duppy (duppy.js): how far (steps) a bot goes out of its way for a handful once it has risen; BOT_SCATTER=0: never
@@ -901,11 +902,13 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const helps = ready.find((e) => { const fx = (e.a ?? e.card.abilities[e.ability]).fx ?? {}; return fx.signal || fx.call || fx.strap; });
         if (helps) return helps.action;
         // Beside the Golem with a die of my Arcane need: rub out a letter before the blows land (golem.js). Not the
-        // last one at Death's Door: the falling clay would finish me.
+        // last one while anyone beside it is at Death's Door: the falling clay lands on all of them.
         const er = GOLEM_ERASE && ready.find((e) => e.item === 'erase');
         if (er) {
-          const gm = state.monsters.find((m) => m.letters === 2);
-          if (!(gm && Object.values(pl.injuries ?? {}).some((v) => v >= DEATHS_DOOR))) return er.action;
+          const gm = state.monsters.find((m) => hasEmet(m) && (m.letters ?? 0) === emetOf(m.kind).letters - 1
+            && cellRange(board.grid, pl.pos, m.pos) <= RANGE.close);
+          const frail = (p) => Object.values(p.injuries ?? {}).some((v) => v >= DEATHS_DOOR);
+          if (!(gm && underClay(state, board, gm).some(frail))) return er.action;
         }
         // On a Care Package: take what can hurt the monster first, then a couple more (leave the rest).
         const crate = (state.crates ?? []).find((c) => c.cell === pl.pos);

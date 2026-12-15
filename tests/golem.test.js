@@ -102,6 +102,17 @@ test('Topple: the third letter makes emet met: it falls on the eraser, lies stil
   assert.ok(!ev.some((e) => e.type === 'damage'), 'it lies still through its next turn');
 });
 
+test('Topple falls on everyone beside it (designer: everyone), not on those away from it', () => {
+  const s = setup({ ps: [[6, 4], [4, 4], [12, 4]] });
+  s.erase(0, 6); s.erase(1, 6);
+  const before = s.P.map((p) => JSON.stringify(p.injuries));
+  const r = s.erase(0, 6);
+  assert.ok(r.ok, r.error);
+  assert.notEqual(JSON.stringify(s.P[0].injuries), before[0], 'the eraser is under it');
+  assert.notEqual(JSON.stringify(s.P[1].injuries), before[1], 'so is the one beside it');
+  assert.equal(JSON.stringify(s.P[2].injuries), before[2], 'the one across the yard is not');
+});
+
 test('Literal: it hunts whoever last struck at it, even past someone nearer', () => {
   const s = setup({ at: [5, 4], ps: [[6, 4], [9, 4]] });
   // A blow struck at it: the striker is the one it hates now.
