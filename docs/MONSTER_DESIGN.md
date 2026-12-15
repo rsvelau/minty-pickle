@@ -203,8 +203,8 @@ The three sibling ladders are one good way to build a family, not the only one.
 
    | Stars | Hunted monsters | Count |
    |---|---|---|
-   | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy (2026-12-15) | 7 |
-   | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14) | 4 |
+   | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak (2026-12-15) | 8 |
+   | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl (2026-12-15) | 6 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler | 11 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa | 3 |
    | ★★★★★ | Adze | 1 |
@@ -213,11 +213,14 @@ The three sibling ladders are one good way to build a family, not the only one.
    ★★ was the biggest gap: the Mare, the Dullahan and the Preta are the first (M, P and S); the Ankou (S, an
    objective, borderline ★★★) makes four, the tracker's minimum. ★ then had only one standalone base monster (the
    Shade; the rest are family entry rungs): the Lantern Man (M), the Kappa (P) and the Duppy (S) fill it (2026-12-15).
-   Win conditions: ★ is now 6 Kills (the Duppy a hybrid, its counterplay fetched from sites) and 1 objective
-   (the Barghest's Escape); ★★ 3 Kills and 1 objective. Both want a pure objective next (§3.5).
+   Win conditions: ★ is now 6 Kills (the Duppy a hybrid, its counterplay fetched from sites) and 2 objectives
+   (the Barghest's Escape, the Pontianak's nail); ★★ 4 Kills and 2 objectives (the Ankou's linchpins, the Jiangshi's
+   talisman), the 2/3-1/3 mix of §3.5. The Pontianak and the Ghūl (2026-12-15) are Mental, the attack type ★★ had
+   only one of (the Mare).
 3. **Each tier has all three Attack types.** [D 2026-12-10 §5] Summons match the hunt's Attack type, so raider pools
    need Physical, Mental and Spiritual at ★1 and at ★3-4. ★1 has all three today (P Malformed Werewolf, Goblin and
-   Kappa, M Whelp and Lantern Man, S Shade; the Duppy isn't a raider, its counterplay needs sites). ★3-4 raiders have P (Werewolf, Ushi-Oni, Redcap), M (Wendigo) and S (Skinwalker): one each of
+   Kappa, M Whelp and Lantern Man, S Shade; the Duppy isn't a raider, its counterplay needs sites). The Ghūl (★★, M)
+   is a raider too (2026-12-15). ★3-4 raiders have P (Werewolf, Ushi-Oni, Redcap), M (Wendigo) and S (Skinwalker): one each of
    M and S.
 
 ### P2: should hold
@@ -326,4 +329,17 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   matter.
 - *Not every Kill is a raider.* A monster whose counterplay needs sites (the Duppy's handfuls) can't raid Home Base or
   answer another hunt's summons fairly: leave `raider` off (§1.19).
+
+**Lessons from the Pontianak, the Jiangshi and the Ghūl (2026-12-15):**
+- *A facing rule meets the map's walls.* "Directly behind her" stalemated: with her back to a wall she faced the
+  decoy all night (SS teams lost a third of their nights). Behind became any of the three spaces at her back, and the
+  bots learned to draw her out to open ground. Test a positional rule on the real map, not just the open test grid.
+- *A rule can save lives without moving wins.* The Jiangshi's Breath (it finds only those who moved) cut deaths at D
+  from 1.7 to 1.2 a game but wins hardly moved (78% against 80%). It stays: it makes the talisman a stealth play, which
+  is the legend. Measure deaths too, not only wins.
+- *Speed bonuses overshoot exact spaces.* An SS carrier ran past the nail's space; a run now stops on the seal space
+  for whoever holds the seal.
+- *A punishing rule must not be triggerable by one player against the rest.* The Ghūl's legend heals on the second
+  blow; the designer cut the healing (a griefer could undo the team's work). One blow a round does damage, the rest do
+  nothing: still the decision, no sabotage.
 

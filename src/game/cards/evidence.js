@@ -45,6 +45,8 @@ export const OBSERVATIONS = {
   SO: { label: 'Spoiled Offerings', visual: 'offerings' },     // food left out, rotted overnight, bowls licked clean (the Preta)
   CW: { label: 'Creaking Wheels', visual: 'creak' },          // an ungreased axle in the street at night, and ruts (the Ankou)
   PL: { label: 'Phantom Lights', visual: 'phantomLights' },   // pale lights bobbing where no one walks, a smashed lantern (the Lantern Man)
+  SW: { label: 'Sickly Sweet Scent', visual: 'sweetScent' },  // frangipani blossoms where none grow, browning to rot (the Pontianak)
+  TT: { label: 'Torn Talismans', visual: 'talismans' },         // yellow paper charms torn from a doorframe (the Jiangshi)
 };
 
 export const LAIRS = {

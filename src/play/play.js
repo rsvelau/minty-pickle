@@ -13,6 +13,7 @@
 // - Players are small stylised 90s figures (to scale) that each stand in
 //   their own quarter of a cell, with a name tag (it fades when zoomed in).
 import { itemIcon } from '../game/objectives/verbs.js';
+import { sealOf, sealItem, objectiveCells } from '../game/facing.js';
 import * as THREE from 'three';
 import { m, METERS_PER_CELL } from '../core/scale.js';
 import { dreadUniforms, flickerAt } from '../render/dread.js';
@@ -1327,6 +1328,15 @@ export function createPlay({
         else x.arc(128 + Math.cos(a) * rad, 128 + Math.sin(a) * rad, 4, 0, Math.PI * 2);
         x.fill();
       }
+    } else if (kind === 'nail' || kind === 'paper') {
+      // Where the Pontianak's nail goes in (behind her), the Jiangshi's talisman goes on (in front): facing.js.
+      x.strokeStyle = kind === 'nail' ? 'rgba(190,200,215,0.9)' : 'rgba(240,200,60,0.9)';
+      x.lineWidth = 10;
+      x.setLineDash([22, 14]);
+      x.beginPath(); x.arc(128, 128, 104, 0, Math.PI * 2); x.stroke();
+      x.setLineDash([]);
+      x.font = '110px serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(kind === 'nail' ? '📌' : '📜', 128, 136);
     } else {
       // Sound rings round a little boombox.
       x.strokeStyle = 'rgba(255,214,120,0.8)';
@@ -1348,6 +1358,12 @@ export function createPlay({
     for (const c of s?.saltCircles ?? []) if (c.round <= s.round && (c.until ?? c.round) >= s.round) want.set(`salt:${c.cell}`, { kind: 'salt', cell: c.cell });
     for (const sc of s?.scatters ?? []) want.set(`${sc.item}:${sc.cell}`, { kind: sc.item, cell: sc.cell });   // the Duppy's handfuls
     for (const mo of s?.monsters ?? []) if (mo.lure?.round === s.round) want.set(`lure:${mo.lure.cell}`, { kind: 'lure', cell: mo.lure.cell });
+    // The space the seal is done from, while someone holds it (facing.js: the nail, the talisman).
+    for (const mo of s?.monsters ?? []) {
+      const seal = sealOf(mo);
+      if (!seal || !s.players.some((p) => !p.dead && sealItem(p, mo))) continue;
+      for (const at of objectiveCells(board, mo)) want.set(`${seal.item}:${at}`, { kind: seal.item, cell: at });
+    }
     for (const [k, mesh] of wardTokens) if (!want.has(k)) { group.remove(mesh); wardTokens.delete(k); }
     for (const [k, w] of want) {
       if (wardTokens.has(k) || !inBoard(w.cell)) continue;
@@ -2305,6 +2321,8 @@ export function createPlay({
           if (!mv.silent) sfx('monster-step', { at: mv.at });
         }
       }
+      // Facing (facing.js: the Pontianak, the Jiangshi): standing, it looks the way it faces.
+      if (!mv.anim) { const mo = s.monsters?.find((x) => view.monsters.get(x.id) === mv); if (mo?.facing && mv.vis === mo.pos) mv.face = Math.atan2(mo.facing[0], mo.facing[1]); }
       if (!mv.at) continue;
       mv.fig.visible = true;
       mv.fig.position.copy(mv.at);

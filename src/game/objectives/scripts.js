@@ -125,6 +125,26 @@ OBJECTIVES.duppy = {
   ],
 };
 
+// The Pontianak and the Jiangshi (facing.js): the item fetched (and written) at the sites, then the seal done from
+// beside the monster (the 'seal' action), not at a site; the script tells the Casebook and marks it as played.
+OBJECTIVES.pontianak = {
+  needs: ['outdoor'],
+  played: true,
+  steps: [
+    { do: 'collect', at: 'outdoor', item: 'nail', text: 'Take an iron nail at the Outdoor Store {12} (one at a time; there are more)' },
+    { do: 'seal', at: 'monster', text: 'From behind her (any of the three spaces at her back) (she faces the one she hunts), spend a free die of 4 or more to drive it into the nape of her neck. It holds from 3 rounds after she rises' },
+  ],
+};
+OBJECTIVES.jiangshi = {
+  needs: ['curio', 'church'],
+  played: true,
+  steps: [
+    { do: 'collect', at: 'curio', item: 'paper', text: 'Take yellow paper at the Curio Shop {7} (one at a time; there is more)' },
+    { do: 'upgrade', at: 'church', item: 'paper', set: 'written', text: 'Have it written at the Church {9}: a talisman' },
+    { do: 'seal', at: 'monster', text: 'From the space directly in front of it (it faces the one it hunts), spend a free die of 5 or more to stick the talisman on its forehead. It holds from 3 rounds after it rises' },
+  ],
+};
+
 export const scriptOf = (id) => OBJECTIVES[id] ?? null;
 
 // The sites (cell indices) of a map, by site id; `all` = every Objective marker.

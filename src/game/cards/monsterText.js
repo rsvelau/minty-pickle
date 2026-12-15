@@ -286,6 +286,46 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  pontianak: {
+    rules: [
+      'Facing: she faces the investigator she hunts (shown on the board), and strikes only what is in front of her: never beside or behind her.',
+      'The nail: once she is known, take an iron nail at the Outdoor Store (one at a time; there are more).',
+      'From behind her (any of the three spaces at her back), spend a free die of 4 or more to drive it into the nape of her neck. It holds from 3 rounds after she rises.',
+    ],
+    goal: 'Nail her: let her chase one of you while another circles round behind her with the nail.',
+    says: {
+      'Frangipani on the Wind': '{move} 6 toward the one she hunts, then attacks for 🎲 + 2.',
+      'Long Nails': '{move} 4 toward the one she hunts, then attacks for 🎲🎲.',
+      'The Cry Falls Silent': '{move} 8 toward the one she hunts, then attacks for 🎲.',
+    },
+    track: ['Her turn is interrupted', 'Her turn is interrupted'],
+  },
+  jiangshi: {
+    rules: [
+      'Breath: blind, it finds the living by their breath. Each round it hunts only the investigators who moved on their turn (any step of their own). Stand still and it can’t find you, or strike you, so long as someone else moved: if no one did, it finds everyone.',
+      'Facing: it faces the one it hunts, and strikes only what is in front of it.',
+      'The talisman: once it is known, take yellow paper at the Curio Shop and have it written at the Church. From the space directly in front of it, spend a free die of 5 or more to stick it on its forehead. It holds from 3 rounds after it rises.',
+    ],
+    goal: 'Stop it with the talisman: let a runner draw it, while the one with the talisman waits, still, in its path.',
+    says: {
+      Hop: '{move} 6 toward the nearest who moved, then attacks for 🎲 + 2.',
+      'Drain Qi': '{move} 4 toward the nearest who moved, then everyone within 2 in front of it who moved takes 🎲🎲.',
+      'Stiff-Armed Lunge': '{move} 8 toward the nearest who moved, then attacks for 🎲🎲.',
+    },
+    track: ['Its turn is interrupted', 'Its turn is interrupted'],
+  },
+  ghul: {
+    rules: [
+      'One Blow: strike it only once. Each round, only the first blow that gets through its toughness wounds it; every blow after that, until the next round, does nothing.',
+    ],
+    goal: 'Kill it: wear its health down to 0, one big blow a round. Choose who strikes.',
+    says: {
+      'Calling by Name': '{move} 4 toward the nearest player, pulls everyone within 4 🎲 spaces toward it, then attacks for 🎲 + 2.',
+      Rend: '{move} 6 toward the nearest player, then attacks for 🎲🎲.',
+      'Among the Ruins': '{move} 6 away from everyone, into the dark.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   'barghest-whelp': {
     rules: ['Comes only when summoned: a Savage Attack in a hunt, or a raid on Home Base. It must die before the night can be won.'],
     goal: 'Kill it: wear its health down to 0.',

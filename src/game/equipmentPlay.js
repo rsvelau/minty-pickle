@@ -34,6 +34,7 @@ import { throwOff, wakes } from './mare.js';
 import { feed } from './preta.js';
 import { spilled } from './kappa.js';
 import { shyHorses, loosenPin, cartBroken } from './ankou.js';
+import { woundedThisRound, noteWound } from './ghul.js';
 import { isWeakTo, noteDamage, trickBlocks, isIllusion, dispelIllusion, clearIllusions, realMonsters } from './rakshasa.js';
 import { knownMonster } from './objectives/scripts.js';
 import { isMinion, minionsLeft, huntedMonster } from './minions.js';
@@ -899,6 +900,12 @@ function damageMonster(state, monster, mcard, fx, a, values, pl) {
   if (monster.hp === null) { lastHit = { dmg, blocked: dmg, through: 0, pierce, immune: true }; return `${working ? `${working}, then ${dmg}` : dmg} damage, but the ${mcard.name} cannot be worn down by damage${tail}${shy}`; }
   // The damage as logged, with the stat's working when a stat moved it.
   const shown = working ? (dmg === base ? working : `${working}, then ${dmg}`) : `${dmg}`;
+  // One Blow (the Ghūl: ghul.js): wounded once this round already, nothing more gets through.
+  if (through > 0 && woundedThisRound(state, monster)) {
+    lastHit = { dmg, blocked: dmg, through: 0, pierce };
+    return `${shown} damage, but the ${mcard.name} has been struck once this round already: a second blow does nothing${tail}`;
+  }
+  if (through > 0) noteWound(state, monster);
   const hpBefore = monster.hp;
   monster.hp = Math.max(0, monster.hp - through);
   noteDamage(state, monster, hpBefore - monster.hp, a.kind);   // Lesser Rakshasa: what it can regenerate

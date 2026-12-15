@@ -49,6 +49,9 @@ grade either side by chance.
 | Lantern Man (2026-12-15, its own run, current rules, 40 games a cell) | ★ | 78% | 100% | 100% | 100% | 100% | 100% | ★ |
 | Kappa (2026-12-15, its own run, current rules, 40 games a cell) | ★ | 88% | 98% | 100% | 100% | 100% | 100% | ★ |
 | Duppy (2026-12-15, its own run, current rules, 40 games a cell) | ★ | 83% | 90% | 100% | 100% | 100% | 100% | ★ |
+| Pontianak (2026-12-15, its own run, current rules, 40 games a cell) | ★ | 88% | 95% | 90% | 95% | 98% | 98% | ★ |
+| Jiangshi (2026-12-15, its own run, current rules, 40 games a cell; borderline: C 75%) | ★★ | 68% | 75% | 88% | 93% | 100% | 95% | ★★ |
+| Ghūl (2026-12-15, its own run, current rules, 40 games a cell) | ★★ | 60% | 93% | 100% | 100% | 100% | 100% | ★★ |
 
 (2026-12-14: `tools/balance.mjs` counted games lost in the night twice from 2026-12-10, when playtest.mjs gained that
 column, so rates with such a game came out low; fixed, and the Mare, Dullahan and Preta rows above are from the fixed

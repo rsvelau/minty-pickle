@@ -374,6 +374,34 @@ export const PAINT = {
     g.fillStyle = 'rgba(210,230,240,0.75)';
     for (let k = 0; k < 9; k++) { const x = 96 + r() * 80, y = 200 + r() * 40; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6 + r() * 6, y + 2); g.lineTo(x + 2, y + 7 + r() * 4); g.fill(); }
   },
+  // Sickly Sweet Scent (the Pontianak): frangipani blossoms where none grow, the outer ones browning to rot, and a
+  // haze drifting off them.
+  sweetScent(g, r) {
+    const gr = g.createRadialGradient(128, 128, 10, 128, 128, 120);
+    gr.addColorStop(0, 'rgba(255,236,200,0.35)'); gr.addColorStop(1, 'rgba(255,236,200,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    [[96, 100, 0], [160, 92, 0], [128, 150, 0], [70, 170, 1], [190, 170, 1], [130, 210, 1]].forEach(([x, y, rot]) => {
+      for (let k = 0; k < 5; k++) {
+        const a = k * 1.2566 + r() * 0.2;
+        g.save(); g.translate(x, y); g.rotate(a);
+        g.fillStyle = rot ? 'rgba(130,96,52,0.9)' : 'rgba(250,246,232,0.95)';
+        g.beginPath(); g.ellipse(0, -12, 7, 13, 0.3, 0, 7); g.fill();
+        g.restore();
+      }
+      g.fillStyle = rot ? 'rgba(90,64,30,0.95)' : 'rgba(250,206,70,0.95)'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();
+    });
+  },
+  // Torn Talismans (the Jiangshi): strips of yellow paper torn from a doorframe, red brush strokes on them.
+  talismans(g, r) {
+    for (const [x, y, a] of [[80, 90, -0.3], [150, 70, 0.2], [180, 160, 0.5], [100, 180, -0.1]]) {
+      g.save(); g.translate(x, y); g.rotate(a + (r() - 0.5) * 0.2);
+      g.fillStyle = 'rgba(236,200,60,0.95)';
+      g.beginPath(); g.moveTo(-14, -40); g.lineTo(14, -40); g.lineTo(14, 18); g.lineTo(6, 26); g.lineTo(0, 16); g.lineTo(-6, 30); g.lineTo(-14, 20); g.fill();
+      g.strokeStyle = 'rgba(190,30,24,0.95)'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(-6, -32); g.lineTo(6, -32); g.moveTo(0, -36); g.lineTo(0, 8); g.moveTo(-7, -14); g.lineTo(7, -18); g.moveTo(-6, 0); g.lineTo(6, -4); g.stroke();
+      g.restore();
+    }
+  },
   // The Ossuary (Lair; the Ankou first): skulls and long bones stacked in an arched niche, candle stubs before it.
   ossuary(g, r) {
     g.fillStyle = 'rgba(40,34,28,0.92)'; g.beginPath(); g.moveTo(40, 230); g.lineTo(40, 100); g.arc(128, 100, 88, Math.PI, 0); g.lineTo(216, 230); g.fill();

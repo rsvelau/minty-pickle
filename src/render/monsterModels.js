@@ -819,6 +819,75 @@ export function createMonsterModels(terrainify) {
     });
   };
 
+  // The Pontianak (2026-12-15): a pale woman ~1.7 m in a long white gown, black hair to her knees hiding her face,
+  // long nails; at the nape of her neck, under the hair, the hole for the nail. She faces the way she faces (facing.js),
+  // so no turning about.
+  B.pontianak = () => {
+    const p = parts();
+    const gown = '#e8e4dc', skin = '#d8d0c8', hair = '#0c0a0c';
+    p.cone(0.38, 1.4, [0, 0.72, 0], gown, [0, 0, 0], 12);                     // the long gown
+    p.ball(0.19, [0, 1.42, 0], gown, [1.15, 0.8, 0.8]);                        // shoulders
+    p.ball(0.12, [0, 1.66, 0.02], skin, [0.85, 1.1, 0.95]);                    // the head
+    p.ball(0.15, [0, 1.68, -0.03], hair, [0.95, 1.05, 0.95]);                  // hair over the crown
+    p.cone(0.17, 1.15, [0, 1.12, -0.07], hair, [0, 0, 0], 8);                  // hair to the knees, down the back
+    for (const s0 of [-0.07, 0.07]) p.limb([s0, 1.66, 0.1], [s0 * 1.3, 1.3, 0.14], 0.03, 0.02, hair);   // strands over the face
+    for (const s0 of [-1, 1]) {
+      p.limb([s0 * 0.19, 1.42, 0], [s0 * 0.25, 1.08, 0.2], 0.04, 0.032, gown);   // sleeves, reaching
+      p.limb([s0 * 0.25, 1.08, 0.2], [s0 * 0.2, 1.0, 0.36], 0.028, 0.02, skin);
+      for (let k = -1; k <= 1; k++) p.cone(0.01, 0.16, [s0 * 0.2 + k * 0.022, 0.99, 0.44], '#f0ead8', [Math.PI / 2, 0, 0], 4);   // long nails
+    }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.04, 1.68, 0.12], '#ff4040', 0.016, 0.14);
+    return rig(body, (t) => { body.position.y = m(0.08 + 0.04 * Math.sin(t * 0.8)); body.rotation.z = 0.03 * Math.sin(t * 0.5); });
+  };
+
+  // The Jiangshi (2026-12-15): a stiff corpse ~1.8 m in Qing official's robes and a round hat, arms held straight out;
+  // a strip of yellow paper hangs from the hat's brim in front of its face. It hops.
+  B.jiangshi = () => {
+    const p = parts();
+    const robe = '#1e2a48', trim = '#a8862a', skin = '#9aa890';
+    p.box(0.5, 1.2, 0.32, [0, 0.72, 0], robe);                                   // the robe, stiff
+    p.box(0.52, 0.06, 0.34, [0, 0.16, 0], trim);                                 // its hem
+    p.box(0.24, 0.24, 0.02, [0, 1.0, 0.17], trim);                               // the rank badge
+    p.ball(0.13, [0, 1.5, 0], skin, [0.9, 1.1, 0.95]);                           // the head
+    p.cone(0.2, 0.08, [0, 1.64, 0], '#141418', [0, 0, 0], 10);                    // the hat's brim
+    p.ball(0.11, [0, 1.68, 0], '#141418', [1, 0.6, 1]);                          // the crown
+    p.ball(0.03, [0, 1.76, 0], '#c02020');                                       // the knob
+    p.box(0.07, 0.22, 0.01, [0.05, 1.5, 0.15], '#e8c83c');                       // a torn talisman, hanging from the brim
+    for (const s0 of [-1, 1]) {
+      p.limb([s0 * 0.22, 1.25, 0], [s0 * 0.18, 1.25, 0.6], 0.06, 0.05, robe);    // arms, straight out
+      p.limb([s0 * 0.18, 1.25, 0.6], [s0 * 0.17, 1.24, 0.74], 0.035, 0.025, skin);
+    }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.04, 1.52, 0.12], '#d8ffd0', 0.014, 0.1);
+    return rig(body, (t) => { const h = Math.abs(Math.sin(t * 2.2)); body.position.y = m(0.12 * h); });
+  };
+
+  // The Ghūl (2026-12-15): a gaunt, grey-brown shape ~2 m, long-armed and stooped, a jackal's muzzle, a desert wrap
+  // in rags; under it, a donkey's hooves.
+  B.ghul = () => {
+    const p = parts();
+    const hide = '#6a5a4a', rag = '#a89878', hoof = '#2a2420';
+    p.cone(0.36, 0.9, [0, 1.05, -0.02], rag, [0.15, 0, 0], 9);                   // the ragged wrap
+    p.ball(0.24, [0, 1.5, 0.12], hide, [1.1, 0.9, 0.85], [0.4, 0, 0]);           // stooped shoulders
+    p.ball(0.13, [0, 1.62, 0.34], hide, [0.85, 0.95, 1.1]);                       // the head
+    p.cone(0.07, 0.2, [0, 1.6, 0.5], hide, [Math.PI / 2, 0, 0], 6);               // a jackal's muzzle
+    for (const s0 of [-1, 1]) {
+      p.cone(0.04, 0.14, [s0 * 0.08, 1.76, 0.32], hide, [0, 0, s0 * 0.4], 4);       // ears
+      p.limb([s0 * 0.24, 1.48, 0.14], [s0 * 0.34, 0.95, 0.3], 0.05, 0.04, hide);   // long arms
+      p.limb([s0 * 0.34, 0.95, 0.3], [s0 * 0.3, 0.6, 0.38], 0.04, 0.03, hide);
+      p.limb([s0 * 0.13, 0.66, 0], [s0 * 0.14, 0.34, 0.08], 0.07, 0.05, hide);     // the legs
+      p.limb([s0 * 0.14, 0.34, 0.08], [s0 * 0.14, 0.06, -0.02], 0.05, 0.04, hide);
+      p.ball(0.06, [s0 * 0.14, 0.04, 0.01], hoof, [1, 0.7, 1.2]);                   // donkey's hooves
+    }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.05, 1.66, 0.44], '#ffb030', 0.018, 0.16);
+    return rig(body, (t) => { body.rotation.x = 0.05 * Math.sin(t * 0.9); body.rotation.y = 0.15 * Math.sin(t * 0.4); });
+  };
+
   // A hunched, bald revenant ~1.9 m in a rotting burial shroud, long nails, red eyes.
   B.strigoi = () => {
     const p = parts();

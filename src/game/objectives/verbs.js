@@ -46,11 +46,14 @@ export const ITEMS = {
   heirloom: { label: 'Heirloom (a signed ring)', icon: '💍' },
   beans: { label: 'Dry beans', icon: '🫘' },   // the Duppy's (duppy.js)
   beads: { label: 'Beads', icon: '📿' },
+  nail: { label: 'Iron nail', icon: '📌' },          // the Pontianak's (facing.js)
+  paper: { label: 'Yellow paper', icon: '📜' },      // the Jiangshi's: written at the Church, a talisman
 };
 export const itemLabel = (id) => ITEMS[id]?.label ?? id;
 export const itemIcon = (id) => ITEMS[id]?.icon ?? '★';
 // An item with its marks: "Cosor (sharpened, blessed)", "Candle (out)".
 export const describeItem = (c) => {
+  if (c.item === 'paper' && c.written) return 'Talisman (written)';
   const marks = [c.lit === false && 'out', c.sharp && 'sharpened', c.blessed && 'blessed'].filter(Boolean);
   return `${c.blessed ? 'Blessed ' : ''}${itemLabel(c.item)}${marks.length && !c.blessed ? ` (${marks.join(', ')})` : c.lit === false ? ' (out)' : ''}`;
 };
@@ -139,7 +142,7 @@ export function onSiteEnter(state, board, pl, cell, ctx, events) {
         continue;
       }
       thing[step.set] = true;
-      say(`${pl.name}'s ${itemLabel(step.item).toLowerCase()} is ${step.set === 'sharp' ? 'sharpened' : step.set} at ${where}.`);
+      say(step.set === 'written' ? `At ${where}, the talisman is written on ${pl.name}'s yellow paper.` : `${pl.name}'s ${itemLabel(step.item).toLowerCase()} is ${step.set === 'sharp' ? 'sharpened' : step.set} at ${where}.`);
       if (step.completes && !state.objectiveDone) achieveObjective(state, ctx, events);
     } else if (step.do === 'destroy') {
       ob.anchors ??= [];

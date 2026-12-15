@@ -44,6 +44,8 @@ import { drawnToLight, lightPrey } from './lanternMan.js';
 import { rollDish, spilled } from './kappa.js';
 import { countHere } from './duppy.js';
 import { marks, ensureMark, markedOf, canFetch, cartPath, cartStuck } from './ankou.js';
+import { faces, faceToward, inFront } from './facing.js';
+import { breathPrey, breathes } from './jiangshi.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
 // Corporeal: stopped by locked, nailed, chained, boarded and one-way doors, but
@@ -414,6 +416,7 @@ const chaseable = (state) => targetable(state).filter((pl) => pl.camoRound !== s
 function prey(state, monster, board = null) {
   const all = chaseable(state);
   if (board && drawnToLight(monster)) return lightPrey(state, board, monster, all);
+  if (breathes(monster)) return breathPrey(state, all);   // the Jiangshi: only those who moved this round (jiangshi.js)
   if (monster?.kind !== 'strigoi') return all;
   const holder = all.find((pl) => (pl.carry ?? []).some((c) => c.item === 'cosor'));
   return holder ? [holder] : all;
@@ -664,7 +667,28 @@ function closeTarget(state, board, pos, monster = null) {
     if (clear.length) near = clear;
   }
   const t = nearestTarget(state, board, pos, monster);
+  // Facing (facing.js: the Pontianak, the Jiangshi): turned to the one it hunts, it strikes only what is in front.
+  if (faces(monster)) {
+    const look = { ...monster, pos };
+    if (t) faceToward(board, look, t.pl.pos);
+    near = near.filter((pl) => inFront(board, look, pl.pos));
+    if (!near.length) return null;
+  }
   return near.find((pl) => pl === t?.pl) ?? near[0];
+}
+
+// Who an Area Attack from `pos` can strike, of those in its reach: the Jiangshi only those who moved (jiangshi.js);
+// a facing monster only what is in front of it, turned to the one it hunts (facing.js).
+function areaPrey(state, board, monster, pos, players) {
+  let out = players;
+  if (breathes(monster)) { const heard = new Set(breathPrey(state, alive(state))); out = out.filter((pl) => heard.has(pl)); }
+  if (faces(monster)) {
+    const look = { ...monster, pos };
+    const t = nearestTarget(state, board, pos, monster);
+    if (t) faceToward(board, look, t.pl.pos);
+    out = out.filter((pl) => inFront(board, look, pl.pos));
+  }
+  return out;
 }
 
 // One action from one die: the card ability whose roll range includes it.
@@ -682,7 +706,8 @@ function actionFor(card, roll, monster = null) {
 // `pos` instead (the bot looking for a safe space: bot.js)? Nothing is changed.
 export function wouldHit(state, board, monster, seat, pos) {
   if (!monster?.intents?.length) return false;
-  const view = { ...state, players: state.players.map((p) => (p.seat === seat ? { ...p, pos } : p)) };
+  // (Standing somewhere else means moving there: the Jiangshi finds whoever moved: jiangshi.js.)
+  const view = { ...state, players: state.players.map((p) => (p.seat === seat ? { ...p, pos, ...(pos !== p.pos ? { movedRound: state.round } : {}) } : p)) };
   return predictVictims(view, board, { ...monster }, monster.intents).includes(seat);
 }
 
@@ -722,7 +747,7 @@ export function previewRoute(state, board, monster) {
       else if (o.op === 'los') for (const pl of losTargets(state, board, pos, o)) add(pl);
       else if (o.op === 'fetch') { const t = markedOf(state, monster); if (t && canFetch(board, monster, pos, t, saltedCells(state))) add(t, { melee: true }); }
       else if (o.op === 'flush') for (const pl of flushVictims(state, board, { ...monster, pos })) add(pl, { area: true });
-      else if (o.op === 'area') for (const pl of areaTargets(state, board, pos, o, alive(state))) add(pl, { area: true });
+      else if (o.op === 'area') for (const pl of areaPrey(state, board, monster, pos, areaTargets(state, board, pos, o, alive(state)))) add(pl, { area: true });
       else if (o.op === 'global' || (o.op === 'ritual' && (monster.rituals ?? 0) + 1 >= o.at)) for (const pl of alive(state)) add(pl, { area: true });
     }
     out.push({ name: intent.name, roll: intent.roll, type, from, steps: plan.steps, to: pos, strikes });
@@ -784,7 +809,7 @@ function predictVictims(state, board, monster, intents) {
         const t = pickTarget(state, board, { ...monster, pos }, o.who);
         if (t) seats.add(t.seat);
       } else if (o.op === 'area') {
-        for (const pl of areaTargets(state, board, pos, o, alive(state))) seats.add(pl.seat);
+        for (const pl of areaPrey(state, board, monster, pos, areaTargets(state, board, pos, o, alive(state)))) seats.add(pl.seat);
       } else if (o.op === 'global' || (o.op === 'ritual' && (monster.rituals ?? 0) + 1 >= o.at)) {
         for (const pl of alive(state)) seats.add(pl.seat);
       }
@@ -941,6 +966,7 @@ export function declareIntent(state, board, monster, ctx, events) {
   growHunger(state, monster, ctx);   // the Preta: one hungrier each round (preta.js)
   rollDish(state, monster, () => rollDie(ctx), ctx);   // the Kappa: its Dish, to be mirrored (kappa.js)
   if (marks(monster.kind)) ensureMark(state, board, monster, ctx, events);   // the Ankou: who he has come for (ankou.js)
+  if (faces(monster)) { const t = nearestTarget(state, board, monster.pos, monster); if (t) faceToward(board, monster, t.pl.pos); }   // facing.js
   const n = Math.max(0, (card.badge | 0) + fourPlayers(state, card).dice - (monster.diceLost ?? 0));
   monster.intents = Array.from({ length: n }, () => actionFor(card, rollDie(ctx), monster));
   // Enigmatic Hourglass (after midnight): the next declared action is cancelled.
@@ -1613,7 +1639,7 @@ export function executeIntent(state, board, monster, ctx, events) {
           hit = [t, ...beside];
         }
       } else if (o.op === 'area' || o.op === 'global') {
-        const targets = o.op === 'global' ? targetable(state) : areaTargets(state, board, monster.pos, o, targetable(state));
+        const targets = o.op === 'global' ? targetable(state) : areaPrey(state, board, monster, monster.pos, areaTargets(state, board, monster.pos, o, targetable(state)));
         if (!targets.length && bash(state, board, monster, card, monster.intents.slice(at + 1), roll, ctx, events)) { bashed = true; continue; }
         if (!targets.length) { ctx.log(state, `${source} strikes at nothing.`); continue; }
         attacked = true;

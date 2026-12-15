@@ -604,6 +604,69 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'S', observations: ['EV', 'FW', 'WR'], lair: 'OS' },
   },
+  // The Pontianak (designer, 2026-12-15): ★, the woman's ghost of Malay folklore, a Mental ★ pure objective. Facing:
+  // she faces the one she hunts and strikes only what is in front of her; drive an iron nail into her nape from directly
+  // behind her (rules, the lore and the designer's answers: game/pontianak.js, game/facing.js).
+  {
+    id: 'pontianak', name: 'Pontianak', hp: null, toughness: null, badge: 2, stars: 1,
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    facing: 'behind', // facing.js: her weak spot is behind her
+    seal: { item: 'nail', label: 'Drive the nail', verb: 'drives the iron nail into the nape of the Pontianak’s neck: she is a harmless woman again.',
+      text: 'From behind her (any of the three spaces at her back), spend a free die of 4 or more: the nail goes in, and she is beaten.' },
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'She faces the investigator she hunts and strikes only what is in front of her. Fetch an iron nail from the Outdoor Store and, from behind her (any of the three spaces at her back), drive it in with a free die of 4 or more.',
+    objective: 'Nail Her: take an iron nail at the Outdoor Store {12}; from behind her (any of the three spaces at her back), spend a free die of 4 or more to drive it into the nape of her neck (from 3 rounds after she rises).',
+    weakness: ['iron'], immune: [],
+    weaknessTrack: [{ hits: 1, text: 'Interrupt this turn' }, { hits: 3, text: 'Interrupt this turn' }],
+    abilities: [
+      A('mental', 'Frangipani on the Wind', '1-3', 'Pursue (6) and Attack (die + 2)'),
+      A('mental', 'Long Nails', '4-5', 'Pursue (4) and Attack (2 dice)'),
+      A('mental', 'The Cry Falls Silent', '6', 'Pursue (8) and Attack (die)'),
+    ],
+    evidence: { attack: 'M', observations: ['EV', 'FW', 'SW'], lair: 'UD' },
+  },
+  // The Jiangshi (designer, 2026-12-15): ★★, the hopping corpse of Chinese folklore, a Physical ★★ pure objective.
+  // Breath: it hunts only those who moved this round; stick a written talisman on it from directly in front (rules, the
+  // lore and the designer's answers: game/jiangshi.js, game/facing.js).
+  {
+    id: 'jiangshi', name: 'Jiangshi', hp: null, toughness: null, badge: 2, stars: 2,
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    facing: 'front',  // facing.js: the talisman goes on its forehead
+    breath: true,     // jiangshi.js: it finds only those who moved
+    seal: { item: 'paper', mark: 'written', min: 5, label: 'Stick the talisman', verb: 'slaps the written talisman onto the Jiangshi’s forehead: it stops dead.',
+      text: 'From the space directly in front of it, spend a free die of 5 or more: the talisman sticks, and it is beaten.' },
+    traits: ['Corporeal', 'Revenant'],
+    note: 'Blind, it finds the living by their breath: each round it hunts only the investigators who moved on their turn (any step). Stand still while someone else moves and it can’t find you; if no one moved, it finds everyone. It faces the one it hunts and strikes only what is in front of it.',
+    objective: 'The Talisman: take yellow paper at the Curio Shop {7}, have it written at the Church {9}, then from the space directly in front of the Jiangshi spend a free die of 5 or more to stick it on its forehead (from 3 rounds after it rises).',
+    weakness: ['fire'], immune: [],
+    weaknessTrack: [{ hits: 1, text: 'Interrupt this turn' }, { hits: 3, text: 'Interrupt this turn' }],
+    abilities: [
+      A('physical', 'Hop', '1-3', 'Pursue (6) and Attack (die + 2)'),
+      A('physical', 'Drain Qi', '4-5', 'Pursue (4) and Area Attack (2 dice, 2)'),
+      A('physical', 'Stiff-Armed Lunge', '6', 'Pursue (8) and Attack (2 dice)'),
+    ],
+    evidence: { attack: 'P', observations: ['OT', 'SD', 'TT'], lair: 'IL' },
+  },
+  // The Ghūl (designer, 2026-12-15): ★★, the desert shapeshifter of Arabian folklore, a Mental ★★ raider. A plain Kill;
+  // one mechanic, One Blow: only the first blow that wounds it each round counts (rules, the lore and the designer's
+  // answers: game/ghul.js).
+  {
+    id: 'ghul', name: 'Ghūl', hp: 16, toughness: 3, badge: 2, stars: 2,
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    oneBlow: true,    // ghul.js: one wound a round
+    traits: ['Corporeal', 'Demon'],
+    note: 'Strike it only once: each round, only the first blow that deals it damage wounds it. Every blow after that, until the next round, does nothing.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['silver'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('mental', 'Calling by Name', '1-3', 'Pursue (4), Lure (die, R4) and Attack (die + 2)'),
+      A('mental', 'Rend', '4-5', 'Pursue (6) and Attack (2 dice)'),
+      A('none', 'Among the Ruins', '6', 'Retreat (6) into the dark'),
+    ],
+    evidence: { attack: 'M', observations: ['OT', 'LT', 'WR'], lair: 'UD' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).
@@ -619,5 +682,5 @@ export const MONSTER_POOLS = {
   all: { label: 'All monsters', ids: HUNTED.map((c) => c.id) },
   corporeal: { label: 'Flesh and blood', ids: HUNTED.filter((c) => c.traits.includes('Corporeal')).map((c) => c.id) },
   spirits: { label: 'Spirits and shadows', ids: HUNTED.filter((c) => !c.traits.includes('Corporeal')).map((c) => c.id) },
-  folklore: { label: 'Old-world folklore', ids: ['banshee', 'redcap', 'ushi-oni', 'strigoi', 'adze', 'white-lady', 'barghest', 'lantern-man', 'kappa', 'duppy'] },
+  folklore: { label: 'Old-world folklore', ids: ['banshee', 'redcap', 'ushi-oni', 'strigoi', 'adze', 'white-lady', 'barghest', 'lantern-man', 'kappa', 'duppy', 'pontianak', 'jiangshi', 'ghul'] },
 };

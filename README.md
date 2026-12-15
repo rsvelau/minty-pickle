@@ -172,6 +172,12 @@ stars fade out on the way down.
   salt and fire, not a raider: take **dry beans at the Market and beads at the Boutique**, **scatter** a handful on your
   space (Skills), and when it starts an action or steps on or beside one it stops to count, losing the rest of its
   turn. All three drawn in code. docs/PLAYTEST.md has the experiments (the Lantern Man's Lie Low, tried and dropped).
+- **Facing, two objectives and a one-blow Kill** (2026-12-15): `src/game/facing.js` turns a monster toward the one it
+  hunts each turn; its blows land only in front. The **Pontianak** (★, Mental, objective): take an iron nail outdoors
+  and, from any of the three spaces behind her, spend a free 4+ to drive it in. The **Jiangshi** (★★, Physical,
+  objective): yellow paper from the Curio shop, written at the church, stuck on from in front with a free 5+; its
+  **Breath** finds only those who moved this turn. The **Ghūl** (★★, Mental, raider, 16 health, toughness 3, weak to
+  silver): **One Blow**, only the first damaging blow each round counts. All three drawn in code.
 - **Attack tiers are counted** (2026-12-14): a star's bag must hold at least as many of each tier as the team has drawn
   (an Event's attack doesn't count), so a ★3 sibling's all-Normal bag is named after 4 Normals (the ★3 blind spot).
 - **The Red Monarch** (`src/game/redMonarch.js`, 2026-12-06): the king of the redcaps (☠). 22 health, toughness 8,

@@ -31,7 +31,7 @@ import { scriptOf, mapSites, knownMonster } from './objectives/scripts.js';
 import { RANGE, cellRange, DEATHS_DOOR } from './cards/injuries.js';
 import { sixToSpend, RITUAL_MIN, memorialCells, wayOutOpen, graveOpen } from './objectives/verbs.js';
 import { matchesEvidence, foundOf } from './mystery.js';
-import { toughnessOf, targetsFor, discardOptions, scaledFx, backfireOn, reqFor } from './equipmentPlay.js';
+import { toughnessOf, targetsFor, discardOptions, scaledFx, backfireOn, reqFor, finishOpen } from './equipmentPlay.js';
 import { characterOf, luckLeft, gradeIn } from './stats.js';
 import { bestStats, GRADE_MOD } from './cards/characters.js';
 import { markerKnown, sightOn } from './sight.js';
@@ -44,12 +44,18 @@ import { buildingShell } from './barghestPack.js';
 import { wakes } from './mare.js';
 import { LASH_SPLASH } from './dullahan.js';
 import { HANDFULS, counts } from './duppy.js';
+import { faces, faceToward, inFront, objectiveCell, objectiveCells, sealItem, sealTarget, sealOf } from './facing.js';
+import { woundedThisRound } from './ghul.js';
+import { breathes } from './jiangshi.js';
 // Whether the bots bow to the Kappa when they can (kappa.js): BOT_BOW=0 turns it off, to measure the bow.
 const KAPPA_BOW = (globalThis.process?.env?.BOT_BOW ?? '1') !== '0';
 // The Duppy (duppy.js): how far (steps) a bot goes out of its way for a handful once it has risen; BOT_SCATTER=0: never
 // scatter, to measure it.
 const DUPPY_FETCH = 10;
 const DUPPY_SCATTER = (globalThis.process?.env?.BOT_SCATTER ?? '1') !== '0';
+// The Jiangshi (jiangshi.js): one runner keeps moving round it and the rest hold still; BOT_RUNNER=0: everyone closes
+// in on it instead, to measure the play.
+const JIANGSHI_RUNNER = (globalThis.process?.env?.BOT_RUNNER ?? '1') !== '0';
 // The Preta's Hunger at which an expert bot beside it feeds it a card (preta.js).
 const PRETA_FEED = 2;
 // The Ankou (ankou.js): within this many steps of the cart a bot closes in on it (with a 6, 6 more).
@@ -124,6 +130,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   // place it happens to stand on (a Lair to deliver to).
   let fighting = false;
   let spacing = false;   // fighting the Dullahan from a space apart (goals: spacedBeside)
+  let luring = false;    // drawing a Pontianak out of a nook (goals): the move comes before Defense
   // Can this investigator hurt the monster at all (a damaging skill it isn't immune to)?
   // What a piece of Equipment is worth against this monster (expert): the
   // damage it can expect to get through the toughness, more for a weakness hit
@@ -372,6 +379,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   }
   function goals(pl) {
     fighting = false;
+    luring = false;
     spacing = false;
     const sg = shamblerGoals(pl);
     if (sg) return sg;
@@ -470,6 +478,47 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         } else if (st.do === 'research' && !state.secretWeak?.revealed && at.length) return at;   // Lesser Rakshasa: the Library first
         else if (st.do === 'disrupt' && state.secretWeak?.revealed && at.length && !(ob.rituals ?? []).some((c) => at.includes(c))
           && !pl.inventory.equipment.some((it) => (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).some((a) => a.fx?.dmg !== undefined && isWeakTo(state, monster, a.kind)))) return at;   // nothing it fears in hand: another weakness
+        else if (st.do === 'seal' && monster && monster.pos >= 0 && faces(monster)) {
+          // The Pontianak's nail, the Jiangshi's talisman (facing.js): whoever holds it goes for the space behind her
+          // (in front of it); till it will hold, beside it, out of its front. The rest close in: decoys, so it turns
+          // to them (and the Jiangshi, finding only those who move, finds them first, not the one with the talisman).
+          // (2026-12-15: held still, they left the carrier the only one moving, and it hunted them down.)
+          if (sealItem(pl, monster)) {
+            const at = objectiveCells(board, monster);
+            if (at.length && finishOpen(state)) return at;
+            const side = besideFree(pl, monster.pos).filter((c) => !inFront(board, monster, c));
+            if (side.length) return side;
+          }
+          // A decoy stands where, faced, it leaves the seal's space open (not with her back to a wall); 2026-12-15:
+          // backed into a corner, she faced the decoy all night and the nail never went in.
+          // The Jiangshi (jiangshi.js) finds only those who move: one runner (the least hurt) keeps stepping round it,
+          // and the rest hold still, unseen, where they are (the one with the talisman too, till it will hold).
+          if (expert && breathes(monster) && JIANGSHI_RUNNER) {
+            const hurt = (p) => Object.values(p.injuries ?? {}).reduce((a, b) => a + b, 0);
+            const runner = state.players.filter((p) => !p.dead && !p.escaped && !p.dying && !sealItem(p, monster)).sort((a, b) => hurt(a) - hurt(b) || a.seat - b.seat)[0];
+            if (pl === runner) {
+              fighting = true; spacing = true;
+              const by = besideFree(pl, monster.pos).filter((c) => c !== pl.pos);
+              return by.length ? by : [monster.pos];
+            }
+            if (!sealItem(pl, monster)) return [pl.pos];
+          }
+          if (expert && state.players.some((o) => !o.dead && sealItem(o, monster))) {
+            fighting = true;
+            const open = besideFree(pl, monster.pos).filter((c) => { const look = { ...monster }; faceToward(board, look, c); return objectiveCell(board, look) >= 0; });
+            if (open.length) { spacing = true; return open; }
+            // Backed into a nook where no side leaves it open: draw it out, to open ground 3-5 spaces off, where it
+            // will follow (2026-12-15: SS teams lost a third of their nights to a Pontianak with her back to a wall).
+            // Open enough there: some space beside it where she, standing and facing it, leaves a space at her back.
+            const roomy = (c) => { const { x, y } = g.coords(c); return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+              if (!g.inBounds(x + dx, y + dy) || !g.canStep(x, y, dx, dy)) return false;
+              const n = g.index(x + dx, y + dy); if (!g.cells[n].walkable) return false;
+              const look = { ...monster, pos: n }; faceToward(board, look, c); return objectiveCell(board, look) >= 0; }); };
+            const away = g.cells.map((c, i) => (c.walkable && cellRange(g, i, monster.pos) >= 3 && cellRange(g, i, monster.pos) <= 5 && (distTo(i)[pl.pos] ?? -1) >= 0 && roomy(i) ? i : -1)).filter((i) => i >= 0);
+            if (away.length) { fighting = false; luring = true; return away; }
+            return [monster.pos];
+          }
+        }
         else if (st.do === 'cleanse' && !pl.status?.cleanse && at.length) return at;
         else if (st.do === 'escape' && pl.status?.cleanse && (st.opens !== 'midnight' || wayOutOpen(state))) return at;   // (before midnight the way out is shut: go on investigating)
         else if (st.do === 'hold' && ob.ceremony && at.length) return at;
@@ -684,6 +733,12 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
 
   // Does this fight want 6s kept for something (the Poltergeist's anchors, the Ankou's linchpins)?
   const sc6 = () => scriptOf(knownMonster(state))?.steps.some((st) => st.do === 'destroy' || st.do === 'unpin');
+  // The seal (facing.js): holding the nail or the talisman, once it will hold, keep one free die of 4+ back.
+  const sealKeep = (pl, free) => {
+    const m = sealTarget(state, pl);
+    if (!m || !finishOpen(state)) return -1;
+    return [...free].filter((d) => d.v >= sealOf(m).min).sort((a, b) => a.v - b.v)[0]?.n ?? -1;
+  };
   // Goals it can't reach yet (behind a locked door): fetch a key first.
   const reachable = (pl) => {
     const gl = goals(pl);
@@ -848,6 +903,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Beside a memorial with the candle out: relight it for an Obol.
         const relight = ready.find((e) => e.item === 'relight');
         if (relight) return relight.action;
+        // Behind the Pontianak, in front of the Jiangshi, with a 4+: the nail, the talisman (facing.js).
+        const sealing = ready.find((e) => e.item === 'seal');
+        if (sealing) return sealing.action;
         // Beside the Ankou's cart with a 6: pull a linchpin (ankou.js).
         const unpin = ready.find((e) => e.item === 'unpin');
         if (unpin) return unpin.action;
@@ -989,7 +1047,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const canDef = state.defSlots.length < state.maxDefense;
         const threat = monster && (monster.danger ?? []).includes(pl.seat);
         // (Running for a safe space at Death's Door: the die goes on moving, not a Defense that can't hold.)
-        const fleeing = expert && safeSpots(pl).length > 0;
+        const fleeing = expert && (safeSpots(pl).length > 0 || (luring && near && near.d > 0));
         // Carrying an objective item to where it's needed (the Strigoi's Cosor: its Drain
         // reaches the holder anywhere, so they are always in danger): the run comes first,
         // Defense gets what's left once this turn's movement is slotted.
@@ -1003,13 +1061,13 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (expert && avoidLit() && need > 0 && !state.defSlots.length && canDef && free.length >= 2 && !fleeing) {
           return { type: 'slot', die: free[1].n, to: 'defense', seat: state.cur };
         }
-        const guard = free.filter((d) => !(sc6(pl) && d.v === 6));
+        const guard = free.filter((d) => !(sc6(pl) && d.v === 6) && d.n !== sealKeep(pl, free));
         const adjacent = hunting && near && near.d <= 1;
         if (guard.length && threat && canDef && !fleeing && !carrying && !(adjacent && guard.length === 1)) return { type: 'slot', die: guard[0].n, to: 'defense', seat: state.cur };
         if (free.length && !state.noMove && pending < need && state.slots.length < state.maxSlots) {
           const short = need - pending;
           // Poltergeist: keep a 6 back to destroy an anchor with.
-          const keepSix = sc6(pl) ? free.find((d) => d.v === 6) : null;
+          const keepSix = sc6(pl) ? free.find((d) => d.v === 6) : free.find((d) => d.n === sealKeep(pl, free)) ?? null;
           const movers = free.filter((d) => d !== keepSix);
           if (!movers.length) { if (pending > 0 && !state.noMove) return { type: 'move', seat: state.cur }; return null; }
           // The die that covers the walk; expert: of those, the one its weapons need least
@@ -1030,7 +1088,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           const build = expert && skillStatus(state, board, pl).find((e) => e.status === 'now' && e.action && e.a?.fx?.build);
           if (build) return build.action;
         }
-        const forDef = free.filter((d) => !(sc6(pl) && d.v === 6));
+        const forDef = free.filter((d) => !(sc6(pl) && d.v === 6) && d.n !== sealKeep(pl, free));
         if (forDef.length && canDef && night) return { type: 'slot', die: forDef[0].n, to: 'defense', seat: state.cur };
         if (free.length && !state.noMove && state.slots.length < state.maxSlots && !night && need > 0) return { type: 'slot', die: free[0].n, to: 'move', seat: state.cur };
         return null;
@@ -1136,6 +1194,10 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       let through = tough === Infinity ? 0 : Math.max(0, raw - tough);
       // Redcap: a piercing blow can't land the killing blow; it stops at 1 (worth nothing once it's there).
       if (fx.ignoreToughness && mc.pierceSpares && m.hp !== null) through = Math.min(through, Math.max(0, m.hp - 1));
+      // One Blow (the Ghūl: ghul.js): struck once this round already, nothing more wounds it.
+      if (woundedThisRound(state, m)) through = 0;
+      // The Pontianak, the Jiangshi (facing.js): no health to wear down; only their weakness counts (an Interrupt).
+      if (m.hp === null && faces(m)) through = 0;
       // The Shambler: only a fresh element counts, and the one that splits it only with someone inside to free.
       if (mc.actsBy === 'chase') {
         const had = m.elementsHit ?? [];
@@ -1283,7 +1345,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const have = defenseValue(pl, null, { state, board });
     if (have >= need) return null;
     if (state.defSlots.length < state.maxDefense) {
-      const pick = free.filter((d) => !(sc6(pl) && d.v === 6));
+      const pick = free.filter((d) => !(sc6(pl) && d.v === 6) && d.n !== sealKeep(pl, free));
       if (pick.length > (adjacent ? 1 : 0)) return { type: 'slot', die: pick[0].n, to: 'defense', seat: state.cur };
     }
     if (pl.white > 0 && !state.deathsDoor && state.phase !== 'idle') return { type: 'rollWhite', seat: state.cur };

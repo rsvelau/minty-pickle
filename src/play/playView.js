@@ -38,6 +38,9 @@ import { EVENT_BY_ID } from '../game/cards/events.js';
 import { setPowerOut } from '../render/tileLook.js';
 import { initMap, syncMap } from './minimap.js';
 import { kappaStatus } from '../game/kappa.js';
+import { faces, facingSide, facingName } from '../game/facing.js';
+import { breathes } from '../game/jiangshi.js';
+import { ghulStatus } from '../game/ghul.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 export let PIPS, choiceButtons, projTmp, gameConfig, play;
@@ -204,6 +207,8 @@ export function renderPlay() {
       // The Preta: its Hunger (added to every attack; an offering from beside it resets it).
       `${mo.hunger ? `<span style="color:#c8e8a0" title="Added to every attack it makes. Discard any Equipment from beside it to reset it.">Hunger ${mo.hunger}</span>` : ''}` +
       // The Kappa: the Dish to mirror with a bow, or spilled (kappa.js).
+      `${faces(mo) ? `<span style="color:#e8d0a0" title="${facingSide(mo) === 'behind' ? 'She strikes only what is in front of her. The nail goes in from behind her (any of the three spaces at her back).' : 'It strikes only what is in front of it. The talisman goes on from the space directly in front of it.'}">Facing ${facingName(mo)}${breathes(mo) ? ' · finds only those who move' : ''}</span>` : ''}` +
+      `${ghulStatus(s, mo) ? `<span style="color:#c8a0e8" title="Strike it only once: each round only the first blow that gets through wounds it.">${ghulStatus(s, mo)}</span>` : ''}` +
       `${kappaStatus(mo) ? `<span style="color:#8ad0e8" title="Beside it, spend free dice that mirror its Dish exactly to bow: it spills the water (no toughness, half damage) until it refills it.">${kappaStatus(mo)}</span>` : ''}` +
       // The Mare: who it rides.
       `${mo.riding !== undefined && mo.riding !== null && s.players[mo.riding] ? `<span style="color:#9ec3ff">Riding ${s.players[mo.riding].name}</span>` : ''}` +

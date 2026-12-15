@@ -38,7 +38,13 @@ no legs, a trailing tail of fog; Will-o'-the-Wisp, Lead Astray, Gutter Out), the
 turtle shell, beak, webbed hands, a fringe of hair round the water-filled dish on its head; Wrestle, Pull Under, Back to
 the River, and bowing back as the water spills), the Duppy (a gaunt figure in a tattered grey-white burial gown, a cloth
 tied under the jaw, green light in hollow sockets; Calling Your Name, Duppy Breath, Fade Among the Graves, and stopping
-to count a handful of beans). Add new monsters here as they come.
+to count a handful of beans), the Pontianak (a woman in a long white burial dress, black hair to her knees hiding her
+face, long hooked nails, a hole at the nape of her neck under the hair; Frangipani on the Wind, Long Nails, The Cry Falls
+Silent, and the iron nail driven in, turning her into a still, pale woman), the Jiangshi (a stiff corpse in Qing
+official's robes and a round hat with a button on top, arms held straight out, green-grey skin; Hop (both feet, arms
+out), Drain Qi, Stiff-Armed Lunge, and the yellow paper talisman slapped onto its forehead, freezing it mid-hop), the
+Ghūl (a hunched, hyena-thin desert ghoul with donkey's hooves, grey dust-caked hide, a long jaw, rags of a traveller's
+robe; Calling by Name, Rend, Among the Ruins, and staggering from the one blow). Add new monsters here as they come.
 
 ## Calling off the hunt (designer, 2026-12-05) — to build
 All living players back on the start space, objective not completed by that move → the host can quit the round

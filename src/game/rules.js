@@ -45,8 +45,9 @@ import { kappaBeside, mirrors, bow } from './kappa.js';
 import { scatterError, scatter } from './duppy.js';
 import { setupToc, offerCount, dealQualities } from './toc.js';
 import { setupTocSkills, ping, sanctify, pillar, takeSanctified, arcaneStart, crateSpots, arcaneSpec } from './tocSkills.js';
-import { useEquipment, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective } from './equipmentPlay.js';
+import { useEquipment, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective, finishOpen, FINISH_AFTER } from './equipmentPlay.js';
 import { cartBeside, pullPin, ankouOf } from './ankou.js';
+import { sealTarget, sealOf, sealWhere, sealIt, objectiveCells, facingSide } from './facing.js';
 import { EVENT_CATEGORIES } from './cards/events.js';
 import {
   resolveEvent, answerEvent, runQueue, doorOverride, startOfTurn, keyTouched, playerStepCost, playerEnters, summon,
@@ -455,7 +456,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'bow', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'bow', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -978,6 +979,31 @@ function applyActionNow(state, board, action) {
       }
       if (pullPin(state, board, m, pl, { log, state }, events)) { if (!state.objectiveDone) achieveObjective(state, { log, state, randInt }, events); }
       else boltNow(state, board, m, ankouOf(m.kind).bolt, { log, state }, events);   // the horses bolt (ankou.js)
+      if (state.phase === 'over') break;
+      restop(state, board, events);
+      break;
+    }
+    case 'seal': {
+      // The Pontianak's nail, the Jiangshi's talisman (facing.js): from behind her (any of the three spaces at her back) (in front of
+      // it), spend a free rolled die of 4+: the objective.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      const m = sealTarget(state, pl);
+      if (!m) return fail('nothing to seal it with');
+      const s = sealOf(m);
+      if (!state.pool.length) return fail(`roll first: it takes a ${s.min}+`);
+      const n = action.die | 0;
+      const die = state.pool[n];
+      if (!die || die.spent || state.slots.includes(n) || state.defSlots.includes(n)) return fail('use a rolled die that is not slotted or spent');
+      if (die.v < s.min) return fail(`it takes a ${s.min} or more`);
+      const where = sealWhere(board, pl, m);
+      if (where) return fail(where);
+      if (!finishOpen(state)) return fail(`it won't hold until ${FINISH_AFTER} rounds after the ${MONSTER_BY_ID[m.kind].name} rises`);
+      die.spent = true;
+      die.usedFor = s.label ?? 'Seal';
+      log(state, sealIt(state, m, pl));
+      events.push({ type: 'objStep', seat: pl.seat, cell: m.pos, text: s.label ?? 'Sealed' });
+      if (!state.objectiveDone) achieveObjective(state, { log, state, randInt }, events);
       if (state.phase === 'over') break;
       restop(state, board, events);
       break;
@@ -1624,6 +1650,7 @@ function takeStep(state, board, o, events) {
   const from = pl.pos;
   pl.prev = from;
   pl.pos = o.i;
+  pl.movedRound = state.round;   // the Jiangshi finds whoever moved (jiangshi.js)
   const cost = o.travel ? o.cost : playerStepCost(state, board, o.i, state.cur);
   state.steps = cost === Infinity ? 0 : state.steps - cost;
   if (cost === Infinity) log(state, `${who(state)} is caught in the brambles: that's all the movement for this turn.`);
@@ -1637,6 +1664,9 @@ function takeStep(state, board, o, events) {
   playerEnters(state, pl, o.i, eventCtx(state));
   enter(state, board, o.i, events);
   onSiteEnter(state, board, pl, o.i, { state, log, randInt }, events);
+  // Holding the nail or the talisman (facing.js), the run stops on the space it's done from, as on a marker.
+  const sealing = sealTarget(state, pl);
+  if (sealing && objectiveCells(board, sealing).includes(o.i) && state.steps > 0) { state.stopAt = o.i; state.stopReason = sealing && facingSide(sealing) === 'behind' ? 'right behind her' : 'right in front of it'; }
   if (state.monsters.length) onPlayerEnters(state, board, pl, o.i, { state, log, randInt }, events);
   lightChange(state, board, pl, wasLit, events);
   if (pl.enveloped) { state.steps = 0; state.options = []; return; }   // walked into a Shambler: that's the move over

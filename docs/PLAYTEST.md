@@ -1686,3 +1686,53 @@ Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS lantern-man,kappa,duppy` 
 
 Starters, 4 players, 10 games each (`REPLAY=1`, replays verified): Lantern Man 9, Kappa 7, Duppy 8. Random layouts
 (all-D, 20 games): 20, 16, 18. Elderwood Manor and Cape Lament (all-D, 10 games): 8 / 9, 5 / 10, 10 / 10. 0 anomalies.
+
+## Three more monsters: the Pontianak, the Jiangshi, the Ghūl (2026-12-15)
+The designer chose three more pitches, two of them pure objectives (★ and ★★ each had only one) and a ★★ Mental Kill.
+Their answers: keep facing on both, the nail needs a free 4+, any step counts as moving, and the Ghūl's One Blow is
+the first blow that deals damage, **with no healing on later blows** (a griefer could undo the team's work).
+
+- **A shared Facing rule** (`src/game/facing.js`): a facing monster turns at the end of each turn toward the one it hunts,
+  along the longer axis, and its blows land only in front of it (the half-board it faces, and its own space).
+- **The Pontianak** (`src/game/pontianak.js`): the Malay vampire-ghost, Mental, ★, a pure objective. Take an iron
+  **nail** at an outdoor site; from **behind her** (any of the three spaces at her back), spend a free 4+ to drive it
+  into the hole at her nape. Weak to iron. New Observation: Sickly Sweet Scent.
+- **The Jiangshi** (`src/game/jiangshi.js`): the hopping corpse, Physical, ★★, a pure objective. Take yellow **paper**
+  at the Curio shop, have the talisman **written** at the church, and from **in front of it** spend a free 5+ to stick it
+  on. **Breath:** it finds only those who moved this turn (any step); if no one moved, everyone. Weak to fire. New
+  Observation: Torn Talismans.
+- **The Ghūl** (`src/game/ghul.js`): the Arabian desert ghoul, Mental, ★★, a raider, 16 health, toughness 3, weak to
+  silver. **One Blow:** only the first blow each round that deals damage counts; later blows that round do nothing
+  (blows stopped by toughness, traps and Events don't use it up).
+- A seal (nail or talisman) holds only once three rounds have passed since midnight, like every objective's finish.
+
+**Experiments (expert bots, 4 players).**
+
+| | With it | Without it | Games |
+|---|---|---|---|
+| Ghūl: One Blow, all D | 50% | 80% | 20 |
+| Ghūl: One Blow, all C | 95% | 100% | 20 |
+| Jiangshi: Breath, all D | 78% (1.2 dead) | 80% (1.7 dead) | 40 |
+| Jiangshi: Breath, all C | 83% | 83% | 40 |
+
+- **The Jiangshi's seal die:** 4+ played as ★ (D 78%, C 83%); 6+ broke it (B 68%); **5+** gives ★★.
+- **Breath** hardly moves wins but saves about half a life a game: the team stands still and lets one runner draw it.
+  It stays: it makes the talisman a stealth play, which is the legend. Drain Qi became an Area Attack so Breath
+  matters (who moved gets hit).
+- **The Pontianak and walls.** As first built ("directly behind her"), a Pontianak with her back to a wall faced a
+  decoy all night; SS teams lost a third of their nights. Fixes: behind is any of the three spaces at her back; decoys
+  stand where she, turning to them, leaves a back space open, and when none does they draw her out to open ground; a
+  run stops on the seal space for whoever holds the seal (an SS carrier overshot it). SS went from 65% to 98%.
+- **One Blow** makes the team choose a striker each round; games run 3-4 rounds longer.
+
+Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS pontianak|jiangshi|ghul` (40 games a cell, 0 anomalies):
+
+| Monster | Card | All D | All C | All B | All A | All S | All SS | By the rule |
+|---|---|---|---|---|---|---|---|---|
+| Pontianak | ★ | 88% | 95% | 90% | 95% | 98% | 98% | ★ |
+| Jiangshi | ★★ | 68% | 75% | 88% | 93% | 100% | 95% | ★★ (C borderline) |
+| Ghūl | ★★ | 60% | 93% | 100% | 100% | 100% | 100% | ★★ |
+
+Starters, 4 players, 10 games each (`REPLAY=1`, replays verified): Pontianak 8, Jiangshi 4, Ghūl 8. Random layouts
+(all-D, 20 games): 19, 12, 17. Elderwood Manor and Cape Lament (all-D, 10 games): 9 / 9, 7 / 8, 3 / 8. 0 anomalies.
+The Jiangshi's starters (4 of 10) are its weak spot: it's ★★ and the talisman takes two sites and a 5+.
