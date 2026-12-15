@@ -50,6 +50,7 @@ export const OBSERVATIONS = {
   CC: { label: 'Crumbled Clay', visual: 'clay' },               // grey river clay in great footprints, dried and flaking (the Golem)
   DM: { label: 'Discarded Mask', visual: 'mask' },              // a white face mask in the gutter, torn at the cheeks (Kuchisake-onna)
   LW: { label: 'Leathery Wingbeats', visual: 'wings' },         // heavy wings overhead in the dark, torn roof thatch (the Manananggal)
+  DW: { label: 'Distant Weeping', visual: 'weeping' },          // a woman sobbing, farther away the nearer you get; wet footprints at the river (La Llorona)
 };
 
 export const LAIRS = {

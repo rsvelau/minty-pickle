@@ -731,6 +731,27 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'P', observations: ['PB', 'SD', 'LW'], lair: 'HC' },
   },
+  // La Llorona (designer, 2026-12-15): ★★, the Weeping Woman of Mexican and Latin American folklore, a Spiritual ★★
+  // Kill and a raider. The Cry finds whoever is farthest from her; Into the River sweeps its victim downstream and
+  // floods the ground behind them (rules, the lore and the designer's answers: game/llorona.js).
+  {
+    id: 'la-llorona', name: 'La Llorona', hp: 20, toughness: 3, badge: 2, stars: 2,   // tuned 2026-12-15: toughness 4 put C on the line (70-80%)
+    raider: true,     // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    cry: { dice: 1, twice: '¡Ay, mis hijos!' },                 // llorona.js: the end-of-turn Cry
+    sweep: { ability: 'Into the River', n: 4, rounds: 2 },      // llorona.js: swept downstream, Flooded Out behind
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'The Cry: at the end of her turn, 🎲 Spiritual on whoever is farthest from her (on a 6: the two farthest). Into the River: a blow that gets through sweeps them 4 spaces away from her, and the ground they were swept over is Flooded Out (2 movement a space) for 2 rounds.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['holy', 'salt'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('spiritual', 'Clutching Hands', '1-3', 'Pursue (6) and Attack (die + 2)'),
+      A('spiritual', 'Into the River', '4-5', 'Pursue (4) and Attack (2 dice)'),
+      A('spiritual', '¡Ay, mis hijos!', '6', 'Pursue (6) and Attack (die + 1)'),
+    ],
+    evidence: { attack: 'S', observations: ['WT', 'CS', 'DW'], lair: 'HC' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).
@@ -746,5 +767,5 @@ export const MONSTER_POOLS = {
   all: { label: 'All monsters', ids: HUNTED.map((c) => c.id) },
   corporeal: { label: 'Flesh and blood', ids: HUNTED.filter((c) => c.traits.includes('Corporeal')).map((c) => c.id) },
   spirits: { label: 'Spirits and shadows', ids: HUNTED.filter((c) => !c.traits.includes('Corporeal')).map((c) => c.id) },
-  folklore: { label: 'Old-world folklore', ids: ['banshee', 'redcap', 'ushi-oni', 'strigoi', 'adze', 'white-lady', 'barghest', 'lantern-man', 'kappa', 'duppy', 'pontianak', 'jiangshi', 'ghul', 'golem', 'kuchisake-onna', 'manananggal'] },
+  folklore: { label: 'Old-world folklore', ids: ['banshee', 'redcap', 'ushi-oni', 'strigoi', 'adze', 'white-lady', 'barghest', 'lantern-man', 'kappa', 'duppy', 'pontianak', 'jiangshi', 'ghul', 'golem', 'kuchisake-onna', 'manananggal', 'la-llorona'] },
 };

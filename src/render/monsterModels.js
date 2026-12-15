@@ -972,6 +972,29 @@ export function createMonsterModels(terrainify) {
     });
   };
 
+  // La Llorona (2026-12-15): a tall woman ~1.8 m in a soaked white dress and veil, long black hair plastered down,
+  // arms reaching out; water drips from the hem. She sways, drifting, the dress trailing on the ground.
+  B['la-llorona'] = () => {
+    const p = parts();
+    const dress = '#dcdcd4', veil = '#f0f0ec', skin = '#9aa8a8', hair = '#0a0c10', wet = '#6a8a98';
+    p.cone(0.42, 1.35, [0, 0.68, 0], dress, [0, 0, 0], 12);                     // the long wet dress
+    p.cone(0.46, 0.12, [0, 0.06, 0], wet, [0, 0, 0], 12);                       // the soaked hem, dripping
+    p.ball(0.17, [0, 1.42, 0], dress, [1.1, 0.8, 0.8]);                         // shoulders
+    p.limb([0, 1.48, 0], [0, 1.58, 0.01], 0.045, 0.04, skin);                    // the neck
+    p.ball(0.12, [0, 1.69, 0.02], skin, [0.85, 1.1, 0.95]);                     // the head
+    p.ball(0.135, [0, 1.73, -0.02], hair, [1, 1, 0.95]);                        // hair
+    p.box(0.24, 0.5, 0.08, [0, 1.45, -0.09], hair);                             // plastered down her back
+    p.cone(0.24, 0.85, [0, 1.42, -0.04], veil, [0, 0, 0], 10);                  // the veil
+    for (const s0 of [-1, 1]) {
+      p.limb([s0 * 0.17, 1.42, 0], [s0 * 0.26, 1.3, 0.34], 0.04, 0.03, dress);   // sleeves, reaching
+      p.limb([s0 * 0.26, 1.3, 0.34], [s0 * 0.24, 1.26, 0.48], 0.028, 0.022, skin);
+    }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.04, 1.72, 0.11], '#a8e0ff', 0.013, 0.1);
+    return rig(body, (t) => { body.rotation.z = 0.05 * Math.sin(t * 0.6); body.position.y = m(0.02 * Math.sin(t * 1.1)); });
+  };
+
   // A hunched, bald revenant ~1.9 m in a rotting burial shroud, long nails, red eyes.
   B.strigoi = () => {
     const p = parts();

@@ -445,6 +445,18 @@ export const PAINT = {
       g.fill();
     }
   },
+  // Distant Weeping (La Llorona): a white veil snagged on reeds at the water's edge, tear-wet footprints leading in.
+  weeping(g, r) {
+    g.fillStyle = 'rgba(40,70,90,0.55)'; g.fillRect(0, 170, 256, 86);                     // dark water
+    g.strokeStyle = 'rgba(150,190,210,0.5)'; g.lineWidth = 2;
+    for (let k = 0; k < 7; k++) { const y = 185 + k * 10; g.beginPath(); g.moveTo(10 + r() * 30, y); g.lineTo(240 - r() * 30, y); g.stroke(); }
+    g.strokeStyle = 'rgba(70,90,50,0.9)'; g.lineWidth = 3;
+    for (let k = 0; k < 9; k++) { const x = 150 + k * 10; g.beginPath(); g.moveTo(x, 190); g.lineTo(x + (r() - 0.5) * 16, 110 + r() * 30); g.stroke(); }   // reeds
+    g.fillStyle = 'rgba(235,235,240,0.8)';                                               // the veil
+    g.beginPath(); g.moveTo(160, 120); g.quadraticCurveTo(200, 140, 190, 185); g.lineTo(170, 180); g.quadraticCurveTo(175, 150, 150, 135); g.fill();
+    g.fillStyle = 'rgba(30,50,70,0.75)';                                                 // wet footprints, into the water
+    for (let k = 0; k < 5; k++) { const x = 40 + k * 22, y = 80 + k * 20; g.beginPath(); g.ellipse(x, y, 6, 10, 0.5, 0, 7); g.fill(); }
+  },
   // The Ossuary (Lair; the Ankou first): skulls and long bones stacked in an arched niche, candle stubs before it.
   ossuary(g, r) {
     g.fillStyle = 'rgba(40,34,28,0.92)'; g.beginPath(); g.moveTo(40, 230); g.lineTo(40, 100); g.arc(128, 100, 88, Math.PI, 0); g.lineTo(216, 230); g.fill();

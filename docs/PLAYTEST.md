@@ -1837,3 +1837,30 @@ for her Interest to climb. Full protocol (40 games a cell, 0 anomalies): D 45%, 
 (always Yes, no bekko-ame): D 33%, C 88%: worth 12 points at D, nothing at C (C teams kill her before it climbs).
 Starters (10, `REPLAY=1`): 3. Random layouts (all-D, 20): 8.
 
+## La Llorona (2026-12-15)
+
+The designer chose her from two pitches (Krampus dropped). `src/game/llorona.js`: the Weeping Woman, Spiritual, ★★, a
+plain Kill and a raider, weak to holy and salt; new Observation Distant Weeping (S, Wet Trail, Cold Spot, Distant
+Weeping, Hidden Cavern).
+- **The Cry:** at the end of her turn, 🎲 Spiritual on whoever is farthest from her, anywhere (as the crow flies); on
+  her 6 (¡Ay, mis hijos!) the two farthest.
+- **Into the River** (designer: disruptive, not just damage; then "the ground between becomes Flooded Out"): a blow
+  that gets through sweeps its victim up to 4 spaces away from her, each step farther, by ways they could walk; every
+  space they were swept from (not where they land) is Flooded Out for the players' next 2 rounds: 2 movement a space,
+  the Event card's hazard on that one space (`r: 0`, `until`). She has a Wet Trail: through floodwater she surges a
+  space further.
+- Log lines say "the ${name}": `rules.js log` now reads "the La Llorona" as "La Llorona".
+
+**Tuning (expert bots, 4 players).**
+
+| Card | All D | All C | Games |
+|---|---|---|---|
+| As built (20 health, toughness 4) | 10% | 70-80% | 10-20 |
+| 16 health, toughness 4 | 20% | 85% | 20 |
+| **20 health, toughness 3 (card)** | **48%** | **93%** | 40 |
+
+**What each rule is worth (card, all D, 40 games):** as printed 48%; no sweep 50%; no floods 53%; no Cry 65%.
+
+Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS la-llorona` (0 anomalies): D 48%, C 93%, B 98%, A-SS 100%: ★★.
+Starters (10, `REPLAY=1`): 4. Random layouts (all-D, 20): 12.
+

@@ -1297,8 +1297,10 @@ function giveKey(state, board, pl) {
 }
 const who = (state) => curPlayer(state)?.name ?? '';
 const label = (board, i) => { const { x, y } = board.grid.coords(i); return cellLabel(x, y); };
+// A name that carries its own article (La Llorona): "the La Llorona" reads "La Llorona" (the log lines say "the ${name}").
+const ownArticle = (msg) => (typeof msg === 'string' ? msg.replace(/\b[Tt]he (La|El) (?=[A-Z])/g, '$1 ') : msg);
 export function log(state, msg) {
-  state.log.unshift(msg);
+  state.log.unshift(ownArticle(msg));
   state.log.length = Math.min(state.log.length, 40);
   state.logN = (state.logN ?? 0) + 1;      // lines ever logged: the message feed shows the new ones
 }

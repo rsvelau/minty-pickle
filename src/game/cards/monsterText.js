@@ -370,6 +370,20 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  'la-llorona': {
+    rules: [
+      'The Cry: at the end of her turn she wails, and it finds whoever is farthest from her, anywhere: 🎲 {S}. If it sounds far away, she is right beside you. On her 6, the two farthest.',
+      'Into the River: a blow that gets through sweeps them up to 4 spaces downstream, away from her. The ground they were swept over is Flooded Out for 2 rounds: 2 movement a space.',
+      'Wet Trail: she surges a space further through floodwater.',
+    ],
+    goal: 'Kill her: wear her health down to 0. Stay close: the Cry finds whoever falls behind.',
+    says: {
+      'Clutching Hands': '{move} 6 toward the nearest player, then attacks for 🎲 + 2. Then the Cry.',
+      'Into the River': '{move} 4 toward the nearest player, then attacks for 🎲🎲: through, and they are swept downstream. Then the Cry.',
+      '¡Ay, mis hijos!': '{move} 6 toward the nearest player, then attacks for 🎲 + 1. Then the Cry finds the two farthest.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   'barghest-whelp': {
     rules: ['Comes only when summoned: a Savage Attack in a hunt, or a raid on Home Base. It must die before the night can be won.'],
     goal: 'Kill it: wear its health down to 0.',

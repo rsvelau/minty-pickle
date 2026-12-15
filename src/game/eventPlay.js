@@ -629,7 +629,7 @@ export function playerStepCost(state, board, i, seat) {
   for (const h of state.hazards ?? []) {
     if (h.by !== 'found' || h.used || h.waitFor === seat) continue;
     if (h.id === 'sinkhole' && h.cell === i) cost = Math.max(cost, 5);
-    if (h.id === 'flooded-out' && cellRange(board.grid, h.cell, i) <= 1) cost = Math.max(cost, 2);
+    if (h.id === 'flooded-out' && !(h.until !== undefined && state.round >= h.until) && cellRange(board.grid, h.cell, i) <= (h.r ?? 1)) cost = Math.max(cost, 2);   // (La Llorona's: r 0, until)
     if (h.id === 'overgrown-brambles' && h.cell === i) cost = Infinity;
   }
   return cost;
@@ -750,7 +750,7 @@ export const floats = (kind) => !!MONSTER_BY_ID[kind]?.floats || !!MONSTER_BY_ID
 // Water dwellers: the monsters whose evidence is a Wet Trail. They move 1 space further through a flood.
 export const wetTrail = (kind) => !!MONSTER_BY_ID[kind]?.evidence?.observations?.includes('WT');
 export function inFlood(state, board, i) {
-  return (state.hazards ?? []).some((h) => h.id === 'flooded-out' && h.by === 'found' && !h.used && cellRange(board.grid, h.cell, i) <= 1);
+  return (state.hazards ?? []).some((h) => h.id === 'flooded-out' && h.by === 'found' && !h.used && !(h.until !== undefined && state.round >= h.until) && cellRange(board.grid, h.cell, i) <= (h.r ?? 1));
 }
 // Brambles have health: Fire and bladed weapons cut them down (equipmentPlay.js: a target like a swarm).
 export const BRAMBLE_HP = 6;

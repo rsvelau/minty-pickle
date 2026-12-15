@@ -48,6 +48,7 @@ import { faces, faceToward, inFront } from './facing.js';
 import { breathPrey, breathes } from './jiangshi.js';
 import { literalPrey, literal } from './golem.js';
 import { asks, ask, questionPrey } from './kuchisake.js';
+import { sweepOf, sweep, cryOf, cryCount, cryTargets, recede } from './llorona.js';
 import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
@@ -1677,7 +1678,10 @@ export function executeIntent(state, board, monster, ctx, events) {
         const n = roll(o.dmg) + bonus;
         // The Dullahan's Bloody Lash: everyone beside the target takes the same roll (dullahan.js; who stood there as it struck).
         const beside = o.lash ? lashed(board, monster, t, targetable(state)) : [];
-        struck(state, monster, intent.name, t, ctx, () => applyDamage(state, board, t, type, n, opts, events));
+        let landed = null;
+        struck(state, monster, intent.name, t, ctx, () => { landed = applyDamage(state, board, t, type, n, opts, events); });
+        // La Llorona's Into the River (llorona.js): a blow that gets through sweeps them downstream, and floods behind.
+        if (landed && landed !== 'blocked' && landed !== 'dead' && sweepOf(monster.kind)?.ability === intent.name) sweep(state, board, monster, t, ctx, events);
         if (beside.length) {
           ctx.log(state, `${source}: the lash cracks across ${beside.map((p) => p.name).join(', ')} too (${n}).`);
           for (const pl of beside) {
@@ -1981,6 +1985,20 @@ function endOfTurn(state, board, monster, card, ctx, events, roll) {
     // Perch is a teleport: it takes her out of a trap, unless the trap is of her weakness (traps and teleports).
     const held = blinkChecked(monster);
     if (held ? !teleportHeld(state, monster, card, ctx) : !monster.mods?.immobile) perch(state, board, monster, card, ctx, events);
+  }
+  // La Llorona's Cry (llorona.js): the farthest from her (the two farthest, the turn she rolls ¡Ay, mis hijos!).
+  const cry = cryOf(monster.kind);
+  if (cry) {
+    const pool = targetable(state);
+    const who = cryTargets(board, monster, pool, cryCount(monster));
+    if (who.length) {
+      const type = card.evidence.attack;
+      ctx.log(state, `"¡Ay, mis hijos!" The ${card.name}'s cry sounds far away: she is right beside ${who.map((p) => p.name).join(' and ')}.`);
+      events.push({ type: 'monsterAct', id: monster.id, ability: 'The Cry', attacks: true });
+      events.push({ type: 'monsterAttack', id: monster.id, seat: who[0].seat, cell: monster.pos, area: true, attack: type });
+      for (const pl of who) struck(state, monster, 'The Cry', pl, ctx, () => applyDamage(state, board, pl, type, roll({ dice: cry.dice }), { log: ctx.log, source: `The ${card.name}'s Cry` }, events));
+    }
+    recede(state);
   }
   const regen = card.abilities.find((a) => a.name === 'Regeneration');
   if (regen && !off(regen.name)) {

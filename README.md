@@ -187,6 +187,10 @@ stars fade out on the way down.
   **bekko-ame** (the Market) frees you with no Wrath. The **Manananggal** (★★, Physical, flies, 22 health): her
   **legs** stand at her spawn; salt and fire blows on them build up, three ruin them (−2 toughness, no more Rejoin
   heal); **Through the Thatch** drops on a lone investigator indoors. All three drawn in code.
+- **La Llorona** (2026-12-15; ★★, Spiritual, raider, 20 health, toughness 3, weak to holy and salt): **the Cry**, at
+  the end of her turn, 🎲 Spiritual on whoever is farthest from her (on her 6, the two farthest); **Into the River**, a
+  blow that gets through sweeps its victim 4 spaces away, and the ground they were swept over is **Flooded Out** (2
+  movement a space) for 2 rounds. Drawn in code; new Observation: Distant Weeping.
 - **Attack tiers are counted** (2026-12-14): a star's bag must hold at least as many of each tier as the team has drawn
   (an Event's attack doesn't count), so a ★3 sibling's all-Normal bag is named after 4 Normals (the ★3 blind spot).
 - **The Red Monarch** (`src/game/redMonarch.js`, 2026-12-06): the king of the redcaps (☠). 22 health, toughness 8,
