@@ -44,6 +44,7 @@ import { ghulStatus } from '../game/ghul.js';
 import { golemStatus } from '../game/golem.js';
 import { kuchisakeStatus } from '../game/kuchisake.js';
 import { lloronaStatus } from '../game/llorona.js';
+import { gremlinStatus } from '../game/gremlin.js';
 import { legsStatus } from '../game/manananggal.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
@@ -215,6 +216,7 @@ export function renderPlay() {
       `${ghulStatus(s, mo) ? `<span style="color:#c8a0e8" title="Strike it only once: each round only the first blow that gets through wounds it.">${ghulStatus(s, mo)}</span>` : ''}` +
       `${golemStatus(s, mo) ? `<span style="color:#d0c0a0" title="Beside it, spend a free die of your Arcane need to rub out a letter on its brow: −2 toughness. The third drops it on you. It hunts whoever last struck at it.">${golemStatus(s, mo)}</span>` : ''}` +
       `${lloronaStatus(s, mo) ? `<span style="color:#a8d8f0" title="The Cry: at the end of her turn, whoever is farthest from her. Into the River: swept away, the ground behind Flooded Out.">${lloronaStatus(s, mo)}</span>` : ''}` +
+      `${gremlinStatus(s) ? `<span style="color:#c8d890" title="Sabotage: a jammed item can’t be used until fixed (a die of your Engineering need, Skills). A blow through its toughness makes it drop what it snatched.">${gremlinStatus(s)}</span>` : ''}` +
       `${kuchisakeStatus(s, mo) ? `<span style="color:#e8a0b0" title="Her Interest: she hunts them, each blow +1 harder than the last. Wrath: +1 on every blow. Choose your answer on your turn (Skills).">${kuchisakeStatus(s, mo)}</span>` : ''}` +
       `${legsStatus(mo) ? `<span style="color:#e8c080" title="Her legs stand at her Lair: strike them with salt or fire, 3 blows, and she can never rejoin them.">${legsStatus(mo)}</span>` : ''}` +
       `${kappaStatus(mo) ? `<span style="color:#8ad0e8" title="Beside it, spend free dice that mirror its Dish exactly to bow: it spills the water (no toughness, half damage) until it refills it.">${kappaStatus(mo)}</span>` : ''}` +

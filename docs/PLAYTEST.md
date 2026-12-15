@@ -1864,3 +1864,44 @@ Weeping, Hidden Cavern).
 Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS la-llorona` (0 anomalies): D 48%, C 93%, B 98%, A-SS 100%: ★★.
 Starters (10, `REPLAY=1`): 4. Random layouts (all-D, 20): 12.
 
+## The Gremlin (2026-12-15)
+
+The designer chose it from a fresh ★ pitch (the Nian dropped), with Spare Parts in place of On the Wing (Claude's
+option A) and its homecoming rule. `src/game/gremlin.js`: the RAF airfield sprite, Physical, ★, a plain Kill and a
+raider, weak to Magic and salt; new Observation Sabotaged Machinery (P, Feeling of Being Watched, Signs of Distress,
+Sabotaged Machinery, Unsettling Room).
+- **Sabotage:** a blow that gets through Defense jams one of the victim's items (the rarest weapon first, else the
+  rarest item). A jammed item's skills are refused. **Fix:** on your turn, a free die of your Engineering need (B 4+,
+  one less a grade above, one more below) on your own jammed item or a teammate's beside you (Skills: "Fix …").
+  Killing it unjams everything.
+- **Tinkerer:** it hunts whoever carries the most working Equipment.
+- **Spare Parts** (`Pursue (6) and Snatch (6)`): it takes one item from the one it reached (a jammed one first) and
+  bolts up to 6 spaces away from everyone. A blow through its toughness (or its death) drops what it carries on its
+  space (🔧); stepping there, or starting a turn there, picks it up.
+- **Into the Works:** it lands beside its prey and attacks.
+- **Homecoming** (designer; Claude's defaults taken): whatever it jammed or took comes home Broken (a found card's
+  record is marked; a loadout piece counts as not held); on a win, 3 distinct Broken cards a rarity above the hunt's
+  usual (★-★★ Uncommon, ★★★-★★★★ Rare, ★★★★★+ Legendary) join the pile you pick from.
+- Bots fix jammed weapons first when they have the die, and the nearest goes for dropped gear (`BOT_FIX=0`: neither).
+
+**Tuning (expert bots, 4 players, all D).**
+
+| Card | All D | Games |
+|---|---|---|
+| As built (14 health, toughness 3, Gnaw die + 1, Into the Works die) | 100% (C-SS 100%) | 40 a grade |
+| 20 health, toughness 4 | 85% | 20 |
+| 28 health, toughness 4 | 80% | 20 |
+| 18 health, toughness 6 | 25% | 20 |
+| Gnaw die + 2, Into the Works 2 dice, 18 health, toughness 4 | 65% | 20 |
+| Gnaw die + 2, Into the Works 2 dice, 16 health, toughness 4 | 73% | 40 |
+| **Gnaw die + 2, Into the Works 2 dice, 14 health, toughness 4 (card)** | **83%** | 40 |
+
+As built its blows rarely got through (10 traced games: 41 blows, 32 blocked, 12 jams, 23 snatches): the jam never
+bit and its body never lasted.
+
+**What each rule is worth (card, all D, 40 games):** as printed 83%; the team never fixes or picks up (`BOT_FIX=0`)
+65%; no jams and no tinkerer hunt (`CARD='{"gremlin":{"sabotage":null}}'`, it still snatches) 78%.
+
+Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS gremlin` (0 anomalies): D 83%, C 98%, B-SS 100%: ★.
+Starters (10, `REPLAY=1`): 7. Random layouts (all-D, 20): 14.
+

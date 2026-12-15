@@ -31,6 +31,7 @@ import { sealTarget, sealOf, sealWhere } from './facing.js';
 import { canRelightAtMemorial, memorialBeside, memorialsLive } from './objectives/verbs.js';
 import { kappaBeside, mirrorDice } from './kappa.js';
 import { golemBeside, eraseNeed, emetOf } from './golem.js';
+import { fixable, fixNeed } from './gremlin.js';
 import { questionLive, answerOf, hasCandy, ANSWERS, ANSWER_KEYS, faithNeed } from './kuchisake.js';
 import { HANDFULS } from './duppy.js';
 import { hidingSpotAt, canBoard } from './travel.js';
@@ -178,6 +179,8 @@ export function skillStatus(state, board, pl) {
   if (kappaBeside(state, board, pl)) out.push(bowSkill(state, board, pl, mine, free));
   // The Golem: beside it, rub out a letter on its brow with a die of your Arcane need.
   if (golemBeside(state, board, pl)) out.push(eraseSkill(state, board, pl, mine, free));
+  // The Gremlin: a jammed item (yours, or a teammate's beside you), fixed with a die of your Engineering need.
+  out.push(...fixSkills(state, board, pl, mine, free));
   // Kuchisake-onna: what you will answer when she asks (one row each; the chosen one is Automatic).
   if (questionLive(state)) out.push(...answerSkills(state, board, pl, mine));
   // Shadow People: beside a memorial with a candle that went out: relight it for an Obol.
@@ -304,6 +307,34 @@ function eraseSkill(state, board, pl, mine, free) {
   if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
   e.action = action;
   return set('now');
+}
+
+// The Gremlin (gremlin.js): one row per jammed item in reach (item 'fix', ability = its place in fixable()).
+export const FIX_CARD = {
+  name: 'Jammed gear',
+  abilities: [{ range: 'close', kind: null, name: 'Fix it', dice: 1, req: null, limit: null,
+    text: 'Spend a free die of your Engineering need (B 4+) on your own jammed item or a teammate’s beside you: it works again. (A patch job: it still comes home Broken.)', fx: {} }],
+};
+function fixSkills(state, board, pl, mine, free) {
+  if (pl.dead) return [];
+  return fixable(state, board, pl).map((f, k) => {
+    const o = state.players[f.seat];
+    const it = o.inventory.equipment[f.item];
+    const name = `Fix ${o === pl ? 'your' : `${o.name}’s`} ${it.label ?? it.id}`;
+    const e = { item: 'fix', ability: k, a: FIX_CARD.abilities[0], name, card: FIX_CARD, status: 'not', why: '', action: null, manual: false };
+    const set = (status, why = '') => { e.status = status; e.why = why; return e; };
+    const need = fixNeed(state, pl);
+    if (!mine) return set('not', `On ${pl.name}’s turn`);
+    if (!USE_PHASES.includes(state.phase)) return set('not', state.phase === 'moving' ? 'Finish moving first' : 'Not right now');
+    if (state.phase === 'idle' && !(state.pool ?? []).length) return set('almost', `Roll first: needs a ${need}+ (Engineering)`);
+    const die = [...free].filter((d) => d.v >= need).sort((a, b) => a.v - b.v)[0];
+    if (!die) return set('almost', `Needs a free ${need}+ (Engineering)`);
+    const action = { type: 'fix', seat: state.cur, owner: f.seat, item: f.item, die: die.n };
+    const r = tryOnCopy(state, board, action);
+    if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
+    e.action = action;
+    return set('now');
+  });
 }
 
 // Kuchisake-onna (kuchisake.js): the answers, one row each (item 'answer', ability = the answer's index). The chosen

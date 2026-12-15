@@ -457,6 +457,19 @@ export const PAINT = {
     g.fillStyle = 'rgba(30,50,70,0.75)';                                                 // wet footprints, into the water
     for (let k = 0; k < 5; k++) { const x = 40 + k * 22, y = 80 + k * 20; g.beginPath(); g.ellipse(x, y, 6, 10, 0.5, 0, 7); g.fill(); }
   },
+  // Sabotaged Machinery (the Gremlin): an engine block with its wires cut and splayed, and its bolts laid out beside it
+  // in a neat, spiteful row.
+  sabotage(g, r) {
+    g.fillStyle = 'rgba(70,74,80,0.95)'; g.fillRect(50, 60, 130, 90);                    // the engine block
+    g.fillStyle = 'rgba(46,48,52,0.95)'; for (let k = 0; k < 4; k++) g.fillRect(62 + k * 28, 46, 18, 20);   // cylinder heads
+    for (const [col, y] of [['rgba(200,40,30,0.95)', 80], ['rgba(230,190,40,0.95)', 100], ['rgba(40,90,200,0.95)', 120]]) {
+      g.strokeStyle = col; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(180, y); g.lineTo(205, y + (r() - 0.5) * 10); g.stroke();       // cut wires
+      g.beginPath(); g.moveTo(214, y + 6); g.lineTo(236, y + 4 + (r() - 0.5) * 20); g.stroke();
+    }
+    g.fillStyle = 'rgba(190,190,195,0.95)';                                             // the bolts, in a neat row
+    for (let k = 0; k < 8; k++) { const x = 40 + k * 24; g.fillRect(x, 200, 10, 22); g.beginPath(); g.arc(x + 5, 198, 8, 0, 7); g.fill(); }
+  },
   // The Ossuary (Lair; the Ankou first): skulls and long bones stacked in an arched niche, candle stubs before it.
   ossuary(g, r) {
     g.fillStyle = 'rgba(40,34,28,0.92)'; g.beginPath(); g.moveTo(40, 230); g.lineTo(40, 100); g.arc(128, 100, 88, Math.PI, 0); g.lineTo(216, 230); g.fill();

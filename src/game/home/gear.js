@@ -52,6 +52,8 @@ export const canIdentify = (home, roster, card) => !card.cursed && clears(home, 
 // Unidentified (a Cursed one always is). Logged in the Collection book when known. Returns the lines to report.
 export function receive(profile, card) {
   const home = profile.home;
+  // A Broken card (the Gremlin's, gremlin.js) goes to the Armory Broken, for the Mechanic Shop.
+  if (card.broken) { addCard(home, { cardId: card.cardId, quality: card.quality | 0, state: 'broken' }); return []; }
   const known = canIdentify(home, profile.roster, card);
   addCard(home, { cardId: card.cardId, quality: card.quality | 0, state: known ? 'known' : 'unidentified', ...(card.cursed ? { cursed: true } : {}) });
   return known ? logBook(profile, card.cardId) : [];
@@ -63,6 +65,8 @@ export function receive(profile, card) {
 export function dealPile(found, r) {
   const cards = (found ?? []).filter((f) => EQUIPMENT_BY_ID[f.id]).map((f) => {
     const q = Math.max(0, Math.min(2, f.quality | 0));
+    // Broken (the Gremlin's work, gremlin.js): it comes home Broken, never Cursed.
+    if (f.broken) return { cardId: f.id, quality: q, broken: true };
     const cursed = rarity(f.id) !== 'common' && r() < CURSE_ODDS;
     return { cardId: f.id, quality: cursed ? Math.min(2, q + 1) : q, ...(cursed ? { cursed: true } : {}) };
   });

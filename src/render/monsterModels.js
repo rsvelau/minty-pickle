@@ -995,6 +995,28 @@ export function createMonsterModels(terrainify) {
     return rig(body, (t) => { body.rotation.z = 0.05 * Math.sin(t * 0.6); body.position.y = m(0.02 * Math.sin(t * 1.1)); });
   };
 
+  // The Gremlin: a knee-high, wiry sprite in a scrap of flying jacket, huge bat ears and a long nose, a spanner in one
+  // fist, perched in a crouch.
+  B.gremlin = () => {
+    const p = parts();
+    const skin = '#7a8a4a', jacket = '#5a3a22', steel = '#9aa0a8';
+    p.ball(0.16, [0, 0.42, 0], jacket, [1, 1.15, 0.9]);                          // the body, in a scrap of flying jacket
+    p.ball(0.15, [0, 0.72, 0.04], skin, [1.1, 0.95, 1]);                         // the big head
+    p.cone(0.035, 0.2, [0, 0.7, 0.22], skin, [Math.PI / 2.2, 0, 0], 6);          // the long nose
+    for (const s0 of [-1, 1]) {
+      p.cone(0.09, 0.32, [s0 * 0.2, 0.84, 0], skin, [0, 0, s0 * 1.0], 5);         // the bat ears
+      p.limb([s0 * 0.1, 0.3, 0], [s0 * 0.16, 0.12, 0.08], 0.035, 0.03, skin);     // crouched legs
+      p.limb([s0 * 0.16, 0.12, 0.08], [s0 * 0.14, 0.02, 0.14], 0.03, 0.025, skin);
+      p.limb([s0 * 0.14, 0.5, 0], [s0 * 0.24, 0.36, 0.14], 0.03, 0.025, skin);    // long arms
+    }
+    p.limb([0.24, 0.36, 0.14], [0.3, 0.62, 0.18], 0.018, 0.018, steel);          // the spanner, raised
+    p.ball(0.04, [0.3, 0.64, 0.18], steel, [1.4, 0.6, 0.6]);
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.06, 0.76, 0.16], '#ffd84a', 0.018, 0.15);
+    return rig(body, (t) => { body.rotation.y = 0.3 * Math.sin(t * 2.3); body.position.y = m(0.02 * Math.abs(Math.sin(t * 4))); });
+  };
+
   // A hunched, bald revenant ~1.9 m in a rotting burial shroud, long nails, red eyes.
   B.strigoi = () => {
     const p = parts();

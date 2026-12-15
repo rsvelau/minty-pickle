@@ -752,6 +752,27 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'S', observations: ['WT', 'CS', 'DW'], lair: 'HC' },
   },
+  // The Gremlin (designer, 2026-12-15): ★, the airfield sprite of RAF folklore (the Second World War), a Physical ★ Kill
+  // and a raider. Sabotage: a blow that gets through jams one of your items (Engineering fixes it); it hunts whoever
+  // carries the most working gear; Spare Parts: it snatches an item and bolts with it (rules, the lore and the
+  // designer's answers: game/gremlin.js). What it broke comes home Broken; it leaves Broken spoils a rarity up.
+  {
+    id: 'gremlin', name: 'Gremlin', hp: 14, toughness: 4, badge: 2, stars: 1,   // tuned 2026-12-15: 14/3 with die + 1 and die blows won 100% at D (they rarely got through, so little jammed)
+    raider: true,     // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    sabotage: { snatch: 'Spare Parts', spoils: 3 },   // gremlin.js: jams, the tinkerer prey, Spare Parts, the spoils
+    traits: ['Corporeal', 'Fae'],
+    note: 'Sabotage: a blow that gets through Defense jams one of your items (your best weapon first): it can’t be used until fixed. On your turn, spend a free die of your Engineering need (B 4+) to fix your own jammed item or a teammate’s beside you. It hunts whoever carries the most working Equipment. Spare Parts: it snatches an item and bolts; a blow through its toughness makes it drop what it carries. Killed: everything comes unjammed, and it drops what it took.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['crystal', 'salt'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('physical', 'Gnaw', '1-3', 'Pursue (6) and Attack (die + 2)'),
+      A('physical', 'Spare Parts', '4-5', 'Pursue (6) and Snatch (6)'),
+      A('physical', 'Into the Works', '6', 'Immediately land adjacent to the nearest player and Attack (2 dice)'),   // the tinkerer it hunts
+    ],
+    evidence: { attack: 'P', observations: ['FW', 'SD', 'SM'], lair: 'UR' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

@@ -24,6 +24,7 @@ import { MONSTER_BY_ID } from './cards/monsters.js';
 import { skillStatus } from './skills.js';
 import { marks, markedOf } from './ankou.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
+import { isWeapon } from './decks.js';
 import { doorsAround } from './doors.js';
 import { RECIPES, blocked as craftBlocked } from './obolcraft.js';
 import { choicesFor, doorOverride } from './eventPlay.js';
@@ -60,6 +61,8 @@ const DUPPY_SCATTER = (globalThis.process?.env?.BOT_SCATTER ?? '1') !== '0';
 const GOLEM_ERASE = (globalThis.process?.env?.BOT_ERASE ?? '1') !== '0';
 // Kuchisake-onna (kuchisake.js): answer to hold her or let go; the nearest fetches the one bekko-ame; BOT_ANSWER=0:
 // always Yes, no bekko-ame. BOT_NO_AT: her Interest bonus at which her Interest lets go (No, or the bekko-ame).
+// The Gremlin (gremlin.js): fix jammed weapons, pick up dropped gear; BOT_FIX=0: neither.
+const GREMLIN_FIX = (globalThis.process?.env?.BOT_FIX ?? '1') !== '0';
 const KUCHISAKE_ANSWER = (globalThis.process?.env?.BOT_ANSWER ?? '1') !== '0';
 const KUCHISAKE_NO_AT = Number(globalThis.process?.env?.BOT_NO_AT ?? 3);
 // The Manananggal (manananggal.js): up to this many go to strike her legs with salt or fire; BOT_LEGS=0: never.
@@ -415,6 +418,14 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const minion = state.monsters.filter((m) => m.minion && m.pos >= 0 && m.hp !== null)
       .sort((a, b) => cellRange(g, pl.pos, a.pos) - cellRange(g, pl.pos, b.pos))[0];
     if (minion && (cellRange(g, pl.pos, minion.pos) <= 5 || state.bossDown)) { fighting = true; return [minion.pos]; }
+    // Gear the Gremlin dropped (gremlin.js): the nearest of us goes to pick it up.
+    if (GREMLIN_FIX && state.gear?.length) {
+      const near = state.gear.filter((gr) => {
+        const mine = cellRange(g, pl.pos, gr.cell);
+        return !state.players.some((p) => p !== pl && !p.dead && cellRange(g, p.pos, gr.cell) < mine);
+      }).map((gr) => gr.cell);
+      if (near.length) return near;
+    }
     const ob = state.objective ?? {};
     const id = knownMonster(state);
     const sc = scriptOf(id);
@@ -916,6 +927,10 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (helps) return helps.action;
         // Beside the Golem with a die of my Arcane need: rub out a letter before the blows land (golem.js). Not the
         // last one while anyone beside it is at Death's Door: the falling clay lands on all of them.
+        // A jammed weapon (the Gremlin, gremlin.js): fix it with a die of my Engineering need (mine first).
+        const fx = GREMLIN_FIX && ready.filter((e) => e.item === 'fix')
+          .find((e) => isWeapon(EQUIPMENT_BY_ID[state.players[e.action.owner]?.inventory.equipment[e.action.item]?.id] ?? { abilities: [] }));
+        if (fx) return fx.action;
         const er = GOLEM_ERASE && ready.find((e) => e.item === 'erase');
         if (er) {
           const gm = state.monsters.find((m) => hasEmet(m) && (m.letters ?? 0) === emetOf(m.kind).letters - 1

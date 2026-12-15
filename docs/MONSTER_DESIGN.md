@@ -203,7 +203,7 @@ The three sibling ladders are one good way to build a family, not the only one.
 
    | Stars | Hunted monsters | Count |
    |---|---|---|
-   | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak (2026-12-15) | 8 |
+   | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15) | 9 |
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15) | 10 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler | 11 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa | 3 |
@@ -217,11 +217,12 @@ The three sibling ladders are one good way to build a family, not the only one.
    (the Barghest's Escape, the Pontianak's nail); ★★ 4 Kills and 2 objectives (the Ankou's linchpins, the Jiangshi's
    talisman), the 2/3-1/3 mix of §3.5. The Pontianak and the Ghūl (2026-12-15) are Mental, the attack type ★★ had
    only one of (the Mare). The Golem, the Manananggal (★★, P, Kills) and the Kuchisake-onna (★★, M, a Kill; built ★,
-   moved up so her answers matter) came after (2026-12-15), then La Llorona (★★, S, a Kill, the third ★★ Spiritual):
-   ★ is 6 Kills and 2 objectives, ★★ 8 and 2.
+   moved up so her answers matter) came after (2026-12-15), then La Llorona (★★, S, a Kill, the third ★★ Spiritual)
+   and the Gremlin (★, P, a Kill and a raider, the first to go for the team's gear): ★ is 7 Kills and 2 objectives,
+   ★★ 8 and 2.
 3. **Each tier has all three Attack types.** [D 2026-12-10 §5] Summons match the hunt's Attack type, so raider pools
-   need Physical, Mental and Spiritual at ★1 and at ★3-4. ★1 has all three today (P Malformed Werewolf, Goblin and
-   Kappa, M Whelp and Lantern Man, S Shade; the Duppy isn't a raider, its counterplay needs sites). The Ghūl (★★, M)
+   need Physical, Mental and Spiritual at ★1 and at ★3-4. ★1 has all three today (P Malformed Werewolf, Goblin,
+   Kappa and Gremlin, M Whelp and Lantern Man, S Shade; the Duppy isn't a raider, its counterplay needs sites). The Ghūl (★★, M)
    is a raider too (2026-12-15), and the Golem (★★, P) another. ★3-4 raiders have P (Werewolf, Ushi-Oni, Redcap), M (Wendigo) and S (Skinwalker): one each of
    M and S.
 
@@ -346,6 +347,14 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   points. At ★★ numbers (24 health, toughness 4) they are worth 12-17; the designer moved her to ★★ for it.
 - *Build-up, not discard (designer).* Weakness blows on the Manananggal's legs build up (three ruin them) rather than
   the first salt ending it; ruined legs cost her Rejoin and 2 toughness but don't win the night, which kept her ★★.
+
+**Lessons from the Gremlin (2026-12-15):**
+- *A rule triggered by a blow getting through needs blows that get through.* Built with die + 1 and 1-die blows, it
+  jammed about once a game and lost 100% at every grade. Gnaw at die + 2, Into the Works at 2 dice and toughness 4
+  made it a ★ (all D 83%).
+- *Gear as the target makes Engineering a combat stat.* Without fixes or picking up what it drops, all D falls from
+  83% to 65%; with jams switched off altogether (it still snatches) 78%, within noise of the card: the jams hurt about
+  as much as the team's answers to them recover.
 
 **Lessons from La Llorona (2026-12-15):**
 - *A rule that always finds someone isn't a positioning puzzle, it's a who-takes-it choice.* Someone is always the

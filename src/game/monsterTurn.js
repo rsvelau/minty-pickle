@@ -49,6 +49,7 @@ import { breathPrey, breathes } from './jiangshi.js';
 import { literalPrey, literal } from './golem.js';
 import { asks, ask, questionPrey } from './kuchisake.js';
 import { sweepOf, sweep, cryOf, cryCount, cryTargets, recede } from './llorona.js';
+import { sabotages, tinkererPrey, jam, snatch } from './gremlin.js';
 import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
@@ -302,7 +303,7 @@ export function parseAbility(text) {
   if (/land adjacent to the nearest player/i.test(text)) ops.push({ op: 'teleport', to: 'player' });
   const rit = /\+1 ritual\.?\s*At (\d+) ritual:\s*Global Attack \(([^)]*)\)/i.exec(text);
   if (rit) text = text.replace(rit[0], '');
-  const re = /(Area Attack|Global Attack|LoS Attack|Attack|Exhaust|Pursue|Outflank|Retreat|Heal|Teleport)(?!\s*&)\s*(?:\(([^)]*)\)|\[(\d+)\]|to (Lair))?/g;
+  const re = /(Area Attack|Global Attack|LoS Attack|Attack|Exhaust|Pursue|Outflank|Retreat|Snatch|Heal|Teleport)(?!\s*&)\s*(?:\(([^)]*)\)|\[(\d+)\]|to (Lair))?/g;
   let m;
   const push = (o) => ops.push({ ...o, _at: m.index });   // in the card's order (see below)
   while ((m = re.exec(text))) {
@@ -317,6 +318,8 @@ export function parseAbility(text) {
     // "Retreat (6) into the dark": it ends in the dark space farthest from everyone it can reach (the Shade's Fade).
     else if (word === 'Retreat') push({ op: 'retreat', n: parseInt(arg, 10) || 0, ...(/^\s*into the dark/i.test(text.slice(re.lastIndex)) ? { dark: true } : {}) });
     else if (word === 'Heal') push({ op: 'heal', n: parseInt(arg, 10) || 0 });
+    // "Snatch (6)": the Gremlin's Spare Parts (gremlin.js): it takes an item from the one it reached and bolts n spaces.
+    else if (word === 'Snatch') push({ op: 'snatch', n: parseInt(arg, 10) || 0 });
     // "Teleport (dark space nearest the nearest player)": the Shade's Slip Through Shadows (shade.js).
     else if (word === 'Teleport') push({ op: 'teleport', to: /dark/i.test(arg) ? 'dark' : /light/i.test(arg) ? 'light' : 'lair' });
     else if (word === 'Area Attack') {
@@ -429,6 +432,7 @@ function prey(state, monster, board = null) {
   if (breathes(monster)) return breathPrey(state, all);   // the Jiangshi: only those who moved this round (jiangshi.js)
   if (literal(monster)) return literalPrey(monster, all);   // the Golem: whoever last struck at it (golem.js)
   if (asks(monster)) return questionPrey(state, monster, all);    // Kuchisake-onna: her Interest (kuchisake.js)
+  if (sabotages(monster)) return tinkererPrey(all);              // the Gremlin: the most working gear (gremlin.js)
   if (monster?.legs) return guardPrey(state, board, monster, all);   // the Manananggal: whoever stands by her legs (manananggal.js)
   if (monster?.kind !== 'strigoi') return all;
   const holder = all.find((pl) => (pl.carry ?? []).some((c) => c.item === 'cosor'));
@@ -574,9 +578,39 @@ function planMovement(state, board, monster, ops, ctx) {
 }
 // A free walkable space next to the nearest player (as the crow flies).
 // Kuchisake-onna (kuchisake.js): beside her Interest.
+// The Gremlin bolts with what it snatched (gremlin.js): up to n steps, each away from everyone it hunts, as it walks
+// (traps on the way go off). Returns false if it fell (its turn is over).
+function bolt(state, board, monster, n, ctx, events) {
+  const card = MONSTER_BY_ID[monster.kind];
+  const from = monster.pos;
+  for (let k = 0; k < n; k++) {
+    const { x, y } = board.grid.coords(monster.pos);
+    let best = null;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!board.grid.inBounds(x + dx, y + dy)) continue;
+      const c = board.grid.index(x + dx, y + dy);
+      if (!canWalk(board, monster, monster.pos, c, state)) continue;
+      if (state.players.some((p) => !p.dead && p.pos === c)) continue;
+      const t = nearestTarget(state, board, c);   // away from everyone, not only the ones it hunts
+      const d = t ? t.d : 99;
+      const here = nearestTarget(state, board, monster.pos)?.d ?? 99;
+      if (d > here && (!best || d > best.d)) best = { c, d };
+    }
+    if (!best) break;
+    events.push({ type: 'monsterStep', id: monster.id, from: monster.pos, to: best.c });
+    monster.prev = monster.pos;
+    monster.pos = best.c;
+    const trap = monsterEnters(state, board, monster, best.c, ctx, events,
+      (dice, kind) => hurtMonster(state, board, monster, dice, kind, () => rollDie(ctx), ctx, events));
+    if (!state.monsters.includes(monster) || !monster.intents) return false;
+    if (trap.stop) break;
+  }
+  if (monster.pos !== from) ctx.log(state, `The ${card.name} bolts to ${label(board, monster.pos)}.`);
+  return true;
+}
 function besideNearest(state, board, from, monster = null) {
   const g = board.grid;
-  const pool = asks(monster) ? questionPrey(state, monster, chaseable(state)) : chaseable(state);
+  const pool = asks(monster) ? questionPrey(state, monster, chaseable(state)) : sabotages(monster) ? tinkererPrey(chaseable(state)) : chaseable(state);
   const pl = [...pool].sort((a, b) => gridDist(board, from, a.pos) - gridDist(board, from, b.pos))[0];
   if (!pl) return -1;
   const { x, y } = g.coords(pl.pos);
@@ -1682,6 +1716,11 @@ export function executeIntent(state, board, monster, ctx, events) {
         struck(state, monster, intent.name, t, ctx, () => { landed = applyDamage(state, board, t, type, n, opts, events); });
         // La Llorona's Into the River (llorona.js): a blow that gets through sweeps them downstream, and floods behind.
         if (landed && landed !== 'blocked' && landed !== 'dead' && sweepOf(monster.kind)?.ability === intent.name) sweep(state, board, monster, t, ctx, events);
+        // The Gremlin's Sabotage (gremlin.js): a blow that gets through jams one of their items.
+        if (landed && landed !== 'blocked' && landed !== 'dead' && sabotages(monster) && !illusion) {
+          const line = jam(state, monster, t);
+          if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: 'Jammed' }); }
+        }
         if (beside.length) {
           ctx.log(state, `${source}: the lash cracks across ${beside.map((p) => p.name).join(', ')} too (${n}).`);
           for (const pl of beside) {
@@ -1704,6 +1743,17 @@ export function executeIntent(state, board, monster, ctx, events) {
           struck(state, monster, intent.name, pl, ctx, () => { out = applyDamage(state, board, pl, type, roll(o.dmg), { ...opts, area: true }, events); });
           if (out && out !== 'blocked' && out !== 'dead') hit.push(pl);
         }
+      } else if (o.op === 'snatch') {
+        // Spare Parts (gremlin.js): it takes an item from the one it reached, then bolts away from everyone with it.
+        const t = closeTarget(state, board, monster.pos, monster);
+        if (!t) { ctx.log(state, `${source} finds no one to rob.`); continue; }
+        attacked = true;
+        hit = [t];
+        const line = snatch(state, monster, t);
+        if (!line) { ctx.log(state, `${source}: ${t.name} has nothing it wants.`); continue; }
+        ctx.log(state, line);
+        events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: 'Snatched!' });
+        if (!bolt(state, board, monster, o.n, ctx, events)) return;
       } else if (o.op === 'heal') {
         healMonster(state, monster, card, o.n, ctx, events);
       } else if (o.op === 'ritual') {

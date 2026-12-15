@@ -36,6 +36,7 @@ import { spilled } from './kappa.js';
 import { shyHorses, loosenPin, cartBroken } from './ankou.js';
 import { woundedThisRound, noteWound } from './ghul.js';
 import { noteGrudge } from './golem.js';
+import { sabotages, dropLoot, gremlinDies } from './gremlin.js';
 import { legsTargets, strikeLegs } from './manananggal.js';
 import { isWeakTo, noteDamage, trickBlocks, isIllusion, dispelIllusion, clearIllusions, realMonsters } from './rakshasa.js';
 import { knownMonster } from './objectives/scripts.js';
@@ -386,6 +387,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   const item = pl.inventory.equipment[action.item | 0];
   const card = item && EQUIPMENT_BY_ID[item.id];
   if (!card) return 'no such equipment';
+  if (item.jammed) return `the ${item.label ?? card.name} is jammed: fix it first (a die of your Engineering need)`;   // the Gremlin (gremlin.js)
   const k = action.ability | 0;
   const a = abilityAt(item, k, { state, pl });
   if (!a) return 'no such skill';
@@ -536,6 +538,8 @@ export function useEquipment(state, board, pl, action, ctx, events) {
           if ((lastHit?.through > 0 || isWeakTo(state, monster, a.kind)) && state.monsters.includes(monster) && wakes(board, pl, monster)) {
             const off = throwOff(state, board, monster, null, events); if (off) parts.push(off);
           }
+          // The Gremlin (gremlin.js): a blow through its toughness shakes loose what it snatched.
+          if (lastHit?.through > 0 && monster.loot?.length) { const d = dropLoot(state, monster); if (d) parts.push(d.replace(/^the /, '')); }
         }
         if (fx.moveDown) { monster.mods.moveDown = (monster.mods.moveDown ?? 0) + fx.moveDown; parts.push(`movement −${fx.moveDown} this turn`); }
         if (fx.immobile) { monster.mods.immobile = true; parts.push('immobilized this turn'); }
@@ -1050,6 +1054,7 @@ export function strikeMonster(state, board, monster, dmg, kind, ctx, events) {
   noteDamage(state, monster, Math.min(dmg, monster.hp), kind);
   monster.hp = Math.max(0, monster.hp - dmg);
   ctx.log(state, `The ${mcard.name} takes ${dmg}, its toughness no help (${monster.hp}/${monster.maxHp}).`);
+  if (dmg > 0 && monster.loot?.length) { const d = dropLoot(state, monster); if (d) ctx.log(state, `${d[0].toUpperCase()}${d.slice(1)}.`); }   // the Gremlin (gremlin.js)
   events.push({ type: 'monsterHurt', id: monster.id, amount: before - monster.hp, hp: monster.hp });
   if (isWeakTo(state, monster, kind)) weaknessHit(state, board, monster, mcard, ctx, events, null, kind);
   checkDefeat(state, board, monster, mcard, ctx, events);
@@ -1078,6 +1083,7 @@ function checkDefeat(state, board, monster, mcard, ctx, events) {
   }
   state.monsters = state.monsters.filter((m) => m !== monster);
   ctx.log(state, `The ${mcard.name} is destroyed!`);
+  if (sabotages(monster)) for (const line of gremlinDies(state, monster)) ctx.log(state, line);   // the Gremlin (gremlin.js)
   events.push({ type: 'monsterDefeated', id: monster.id, kind: monster.kind, ...(isMinion(monster) ? { minion: true } : {}) });
   // A summoned minion (minions.js): the night is won once the hunted monster is down and the last minion with it.
   if (isMinion(monster)) { if (state.bossDown && !minionsLeft(state).length) win(state, ctx, events); return; }
@@ -1270,6 +1276,7 @@ export function hurtMonster(state, board, monster, dice, kind, rollDie, ctx, eve
   if (monster.hp !== null) { noteDamage(state, monster, Math.min(through, monster.hp), kind); monster.hp = Math.max(0, monster.hp - through); }
   ctx.log(state, `The ${mcard.name} takes ${dmg}${tough && tough !== Infinity ? ` − toughness ${tough}` : ''}: ${through} gets through${monster.hp === null ? '' : ` (${monster.hp}/${monster.maxHp})`}.`);
   if (through > 0) throwOff(state, board, monster, ctx, events);   // the Mare (mare.js)
+  if (through > 0 && monster.loot?.length) { const d = dropLoot(state, monster); if (d) ctx.log(state, `${d[0].toUpperCase()}${d.slice(1)}.`); }   // the Gremlin (gremlin.js)
   if (isWeakTo(state, monster, kind)) weaknessHit(state, board, monster, mcard, ctx, events, null, kind);
   checkDefeat(state, board, monster, mcard, ctx, events);
   return through;

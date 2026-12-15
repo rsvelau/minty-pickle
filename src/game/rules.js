@@ -48,6 +48,7 @@ import { setupTocSkills, ping, sanctify, pillar, takeSanctified, arcaneStart, cr
 import { useEquipment, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective, finishOpen, FINISH_AFTER } from './equipmentPlay.js';
 import { cartBeside, pullPin, ankouOf } from './ankou.js';
 import { golemBeside, eraseError, erase, emetOf, underClay } from './golem.js';
+import { pickUpGear, fixError, fix } from './gremlin.js';
 import { answerError, setAnswer } from './kuchisake.js';
 import { sealTarget, sealOf, sealWhere, sealIt, objectiveCells, facingSide } from './facing.js';
 import { EVENT_CATEGORIES } from './cards/events.js';
@@ -458,7 +459,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'bow', 'erase', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'bow', 'erase', 'fix', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -539,6 +540,7 @@ function applyActionNow(state, board, action) {
       // Standing on something dropped (the Cosor after Unholy Burn): pick it up, once allowed.
       pickUpHere(state, pl, pl.pos, (text) => { log(state, text); events.push({ type: 'objStep', seat: pl.seat, cell: pl.pos, text }); }, { burntOnly: true });
       relightHere(state, board, pl, { state, log, randInt }, events);   // Shadow People: starting on the candle stand
+      for (const line of pickUpGear(state, pl, pl.pos)) log(state, line);   // starting on gear the Gremlin dropped
       state.pool = Array.from({ length: lim.dice }, () => ({ kind: 'black', v: d6(state) }));
       // Gambler (quirk): the highest black die is rolled again, and stays as it falls.
       if (playerHas(pl, 'gambler') && state.pool.length) {
@@ -1054,6 +1056,25 @@ function applyActionNow(state, board, action) {
         if (state.phase === 'over') break;
       }
       refreshThreat(state, board);
+      restop(state, board, events);
+      break;
+    }
+    case 'fix': {
+      // The Gremlin (gremlin.js): spend a free rolled die of your Engineering need to fix a jammed item, your own or a
+      // teammate's beside you. { owner: the seat whose item, item, die }.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      if (!state.pool.length) return fail('roll first: a fix takes a die');
+      const n = action.die | 0;
+      const die = state.pool[n];
+      if (!die || die.spent || state.slots.includes(n) || state.defSlots.includes(n)) return fail('use a rolled die that is not slotted or spent');
+      const seat = action.owner ?? pl.seat;
+      const err = fixError(state, board, pl, seat, action.item | 0, die.v);
+      if (err) return fail(err);
+      die.spent = true;
+      die.usedFor = 'Fix';
+      log(state, fix(state, pl, seat, action.item | 0));
+      events.push({ type: 'objStep', seat, cell: state.players[seat].pos, text: 'Fixed' });
       restop(state, board, events);
       break;
     }
@@ -1708,6 +1729,8 @@ function takeStep(state, board, o, events) {
   playerEnters(state, pl, o.i, eventCtx(state));
   enter(state, board, o.i, events);
   onSiteEnter(state, board, pl, o.i, { state, log, randInt }, events);
+  // Gear the Gremlin dropped (gremlin.js): stepping there picks it up.
+  for (const line of pickUpGear(state, pl, o.i)) { log(state, line); events.push({ type: 'objStep', seat: pl.seat, cell: o.i, text: 'Picked up' }); }
   // Holding the nail or the talisman (facing.js), the run stops on the space it's done from, as on a marker.
   const sealing = sealTarget(state, pl);
   if (sealing && objectiveCells(board, sealing).includes(o.i) && state.steps > 0) { state.stopAt = o.i; state.stopReason = sealing && facingSide(sealing) === 'behind' ? 'right behind her' : 'right in front of it'; }

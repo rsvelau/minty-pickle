@@ -23,6 +23,7 @@ import { rescuedCharacters } from './rescue.js';
 import { tocSeats } from './toc.js';
 import { newRoster, readRoster, settleGame, rewardSurvivor, reviveWithQuirk, layToRest, revivalCost, findInRoster, addToRoster, retire, DEMORALIZED_GAMES, REVIVED_MAX_TIER } from './roster.js';
 import { newHome, readHome, rosterMax, advanceDay, leaveForMission, forget, countQuirks, seeded } from './home/base.js';
+import { spoilsFor } from './gremlin.js';
 import { gearDay, newPick, settleLoadout, receive, cardName } from './home/gear.js';
 import { maybeIncursion, startIncursion, finishIncursion, resolveWaitingRaid } from './home/incursion.js';
 import { EQUIPMENT_CARDS } from './cards/equipment.js';
@@ -163,7 +164,8 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
     const r = seeded(seed ^ 0x5bd1e995);
     const lines = settleLoadout(profile, { outcome, players: state.players.map((pl) => ({ character: pl.character, dead: !!pl.dead })),
       held: heldLoadout(state) }, r);
-    if (state.won && state.home) record.pile = newPick(profile, state.home.found, r);
+    // The Gremlin (gremlin.js): on a win it leaves Broken spoils a rarity up, in the pile with the rest.
+    if (state.won && state.home) record.pile = newPick(profile, [...state.home.found, ...spoilsFor(monster, r)], r);
     record.home = homeDay(profile, { played: [...state.players.map((pl) => pl.character), ...(state.toc?.members ?? [])], stars, r, fight });
     record.home.lines.unshift(...lines);
     if (record.home.lines.length) record.home.unread = true;   // shown in the after-action report, then closed
@@ -176,7 +178,8 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
 }
 
 // The loadout keys still in someone's hands at the end of a game (rules.js giveLoadout: key = the owner's id).
-const heldLoadout = (state) => state.players.flatMap((pl) => (pl.inventory?.equipment ?? []).map((it) => it.loadout).filter(Boolean));
+// A piece the Gremlin jammed (gremlin.js: sabotaged) counts as not held: it comes home Broken.
+const heldLoadout = (state) => state.players.flatMap((pl) => (pl.inventory?.equipment ?? []).filter((it) => !it.sabotaged).map((it) => it.loadout).filter(Boolean));
 const hashId = (id) => [...String(id)].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 7);
 
 // A Home Base day after a settled game: the day tick (base.js advanceDay, with the Library and the shop: gear.js
