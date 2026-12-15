@@ -51,7 +51,7 @@ import { asks, ask, questionPrey } from './kuchisake.js';
 import { sweepOf, sweep, cryOf, cryCount, cryTargets, recede } from './llorona.js';
 import { sabotages, sabotageOf, tinkererPrey, jam, snatch } from './gremlin.js';
 import { hides, sickPrey, intoCrowd } from './aswang.js';
-import { isHost, soulsOf, takeSoul, pullTarget, sweepTargets, sheltered, soulDice, soulDamage, sweepRow } from './sluagh.js';
+import { isHost, hostOf, soulsOf, takeSoul, pullTarget, sweepTargets, sheltered, soulDice, soulDamage, sweepRow } from './sluagh.js';
 import { renders, renderOf, drain, feedOnTallow } from './pishtaco.js';
 import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
 
@@ -444,7 +444,7 @@ function prey(state, monster, board = null) {
   if (asks(monster)) return questionPrey(state, monster, all);    // Kuchisake-onna: her Interest (kuchisake.js)
   if (sabotages(monster)) return tinkererPrey(all);              // the Gremlin: the most working gear (gremlin.js)
   if (hides(monster)) return sickPrey(all);                       // the Aswang: the most injured (aswang.js)
-  if (isHost(monster)) return sickPrey(all);                      // the Sluagh: the dying (sluagh.js)
+  if (isHost(monster)) return sickPrey(board && hostOf(monster.kind).refuge ? all.filter((pl) => !sheltered(state, board, pl)) : all);   // the Sluagh: the dying (sluagh.js; refuge: not behind a shut west side)
   if (monster?.legs) return guardPrey(state, board, monster, all);   // the Manananggal: whoever stands by her legs (manananggal.js)
   if (monster?.kind !== 'strigoi') return all;
   const holder = all.find((pl) => (pl.carry ?? []).some((c) => c.item === 'cosor'));
@@ -1735,7 +1735,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         const beside = o.lash ? lashed(board, monster, t, targetable(state)) : [];
         let landed = null;
         struck(state, monster, intent.name, t, ctx, () => { landed = applyDamage(state, board, t, type, n, opts, events); });
-        if (isHost(monster) && !illusion) { const line = takeSoul(state, monster, t, wasDoor, landed); if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: 'Soul taken' }); } }
+        if (isHost(monster) && !illusion) { const line = takeSoul(state, monster, t, wasDoor, landed, board); if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: 'Soul taken' }); } }
         // La Llorona's Into the River (llorona.js): a blow that gets through sweeps them downstream, and floods behind.
         if (landed && landed !== 'blocked' && landed !== 'dead' && sweepOf(monster.kind)?.ability === intent.name) sweep(state, board, monster, t, ctx, events);
         // The Pishtaco (pishtaco.js): a blow that gets through renders them (a black die, a jar of tallow at its Lair);
@@ -1790,7 +1790,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         let landed = null;
         struck(state, monster, intent.name, t, ctx, () => { landed = applyDamage(state, board, t, 'S', 1, { ...opts, pierce: true }, events); });
         state.pullsLanded = (state.pullsLanded ?? 0) + (landed && landed !== 'blocked' ? 1 : 0);
-        const line = takeSoul(state, monster, t, wasDoor, landed);
+        const line = takeSoul(state, monster, t, wasDoor, landed, board);
         if (line) ctx.log(state, line);
       } else if (o.op === 'westSweep') {
         // Westward Sweep (sluagh.js): the flock crosses the row it rolled in; everyone there, not sheltered.
@@ -1806,7 +1806,7 @@ export function executeIntent(state, board, monster, ctx, events) {
           const wasDoor = atDeathsDoor(pl);
           let landed = null;
           struck(state, monster, intent.name, pl, ctx, () => { landed = applyDamage(state, board, pl, type, roll(o.dmg) + soulDamage(monster), { ...opts, area: true }, events); });
-          const line = takeSoul(state, monster, pl, wasDoor, landed);
+          const line = takeSoul(state, monster, pl, wasDoor, landed, board);
           if (line) ctx.log(state, line);
         }
       } else if (o.op === 'snatch') {

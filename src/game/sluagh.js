@@ -34,9 +34,10 @@ import { cellRange } from './cards/injuries.js';
 import { atDeathsDoor } from './combat.js';
 
 // Trial options (off by default; 2026-12-15 analytics): `soulDice`, each soul is one more ability die instead of +1
-// damage; `sweepAt: 'injured'`, the Sweep crosses the row of the most injured unsheltered investigator.
+// damage; `shelterSouls`, a sheltered investigator's soul can't be taken; `sweepAt: 'injured'`, the Sweep crosses the row of the most injured unsheltered investigator.
 const hurt = (pl) => Object.values(pl.injuries ?? {}).reduce((a, b) => a + (b | 0), 0);
-export const HOST_DEFAULTS = { cap: 3, pull: 6, soulDice: false, sweepAt: 'self' };
+// `refuge`: The Flock can't reach anyone behind a shut west side either.
+export const HOST_DEFAULTS = { cap: 3, pull: 6, soulDice: false, shelterSouls: false, refuge: false, sweepAt: 'self' };
 export const hostOf = (kind) => (MONSTER_BY_ID[kind]?.host ? { ...HOST_DEFAULTS, ...MONSTER_BY_ID[kind].host } : null);
 export const isHost = (monster) => !!hostOf(monster?.kind);
 export const sluaghIn = (state) => (state.monsters ?? []).find(isHost) ?? null;
@@ -99,14 +100,22 @@ export function shut(state, board, pl) {
 export const canShutHere = (state, board, pl) => !shutError(state, board, pl);
 
 // The Host: after one of its blows on `pl` (was they at Death's Door before, and what landed).
-export function takeSoul(state, monster, pl, wasDoor, landed) {
+// `shelterSouls` (trial option): inside a shut building, a soul can't be taken.
+export function takeSoul(state, monster, pl, wasDoor, landed, board = null) {
   const h = hostOf(monster.kind);
   if (!h || !landed || landed === 'blocked') return null;
   const took = landed === 'dead' ? !wasDoor || pl.dead : !wasDoor && atDeathsDoor(pl);
   if (!took || soulsOf(monster) >= h.cap) return null;
+  const name = MONSTER_BY_ID[monster.kind].name;
+  if (h.shelterSouls && board && sheltered(state, board, pl)) {
+    state.soulsDenied = (state.soulsDenied ?? 0) + 1;
+    return `The ${name} reaches for ${pl.name}'s ${pl.dead ? 'soul' : 'breath'}, but the west side is shut: the host can't take it.`;
+  }
   monster.souls = soulsOf(monster) + 1;
   state.soulsTaken = (state.soulsTaken ?? 0) + 1;
-  return `The ${MONSTER_BY_ID[monster.kind].name} takes ${pl.name}'s ${pl.dead ? 'soul' : 'breath'} into the host: +${monster.souls} to its blows.`;
+  return h.soulDice
+    ? `The ${name} takes ${pl.name}'s ${pl.dead ? 'soul' : 'breath'} into the host: ${monster.souls} soul${monster.souls === 1 ? '' : 's'}, ${monster.souls} more ${monster.souls === 1 ? 'die' : 'dice'} a turn.`
+    : `The ${name} takes ${pl.name}'s ${pl.dead ? 'soul' : 'breath'} into the host: +${monster.souls} to its blows.`;
 }
 // A weakness hit frees a soul.
 export function freeSoul(state, monster) {

@@ -2043,3 +2043,21 @@ find everyone in reach sheltered; 0.8 deaths. 3.6 Sweeps: 3.0 cross an empty row
 
 With souls as dice the host is worth 28 points at C; aimed at the most injured, the Sweep hits 1.75 a game (0.57
 before) and is dodged 2.9 times. But with both, sheltering stops paying (35% vs 33%).
+
+**Trial: souls as dice, sheltered souls protected** (designer, 2026-12-15; options `soulDice`, `shelterSouls`, and
+`refuge`: The Flock can't reach behind a shut west side either). 40 games a cell, win % (dead per game):
+
+| Version | All D | All C | All B |
+|---|---|---|---|
+| Souls as dice + protected souls | 10 (3.8) | 33 (3.2) | 80 (1.4) |
+| the same, no sheltering | 3 (3.9) | 30 (3.3) | 85 (1.3) |
+| the same, no souls | 10 (3.8) | 55 (2.7) | 98 (1.1) |
+| the same, Sweep at the most injured | 8 (3.8) | 35 (3.0) | 80 (1.6) |
+| + refuge | 8 (3.4) | 40 (2.8) | 78 (0.9) |
+| + refuge, no sheltering | 3 (3.9) | 30 (3.3) | 85 (1.3) |
+
+At C, protected souls: 1.15 souls a game denied by a shut west side, souls taken 2.85 (4.28 without sheltering),
+Soul Pull deaths 1.05 (1.70). But The Flock still kills the sheltered (2.5 a game), and the wins don't move. With
+refuge, sheltering is worth 10 points at C, but the fight stalls: The Flock finds no one in reach 13.3 times a game
+(2.1 before) and games run 27 rounds (24).
+
