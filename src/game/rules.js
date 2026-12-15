@@ -41,6 +41,7 @@ import { syncRescues, passSurvivor, stashSurvivor, towSlow, cantInvestigate, sta
 import { setupDecks, dealPlayDeck, dealEventDeck, drawEquipment, drawCard, eventCard, isMindset, noteFound } from './decks.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
+import { kappaBeside, mirrors, bow } from './kappa.js';
 import { setupToc, offerCount, dealQualities } from './toc.js';
 import { setupTocSkills, ping, sanctify, pillar, takeSanctified, arcaneStart, crateSpots, arcaneSpec } from './tocSkills.js';
 import { useEquipment, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective } from './equipmentPlay.js';
@@ -453,7 +454,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'bow', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -977,6 +978,23 @@ function applyActionNow(state, board, action) {
       if (pullPin(state, board, m, pl, { log, state }, events)) { if (!state.objectiveDone) achieveObjective(state, { log, state, randInt }, events); }
       else boltNow(state, board, m, ankouOf(m.kind).bolt, { log, state }, events);   // the horses bolt (ankou.js)
       if (state.phase === 'over') break;
+      restop(state, board, events);
+      break;
+    }
+    case 'bow': {
+      // The Kappa (kappa.js): beside it, spend free rolled dice that mirror its Dish exactly; it bows back and spills it.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      if (!state.pool.length) return fail('roll first: a bow takes dice that mirror its Dish');
+      const m = kappaBeside(state, board, pl);
+      if (!m) return fail('stand beside the Kappa while its dish is full');
+      const picks = [...new Set((action.dice ?? []).map((n) => n | 0))];
+      if (picks.some((n) => !state.pool[n] || state.pool[n].spent || state.slots.includes(n) || state.defSlots.includes(n))) return fail('bow with rolled dice that are not slotted or spent');
+      if (!mirrors(m.dish, picks.map((n) => state.pool[n].v))) return fail(`a bow must mirror its Dish exactly: ${m.dish.join(' and ')}`);
+      for (const n of picks) { state.pool[n].spent = true; state.pool[n].usedFor = 'Bow'; }
+      log(state, bow(state, m, pl));
+      events.push({ type: 'bow', seat: pl.seat, id: m.id });
+      refreshThreat(state, board);
       restop(state, board, events);
       break;
     }

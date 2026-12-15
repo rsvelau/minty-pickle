@@ -43,6 +43,8 @@ import { wouldHit, inTrap, previewRoute, lineOfSight, parseAbility } from './mon
 import { buildingShell } from './barghestPack.js';
 import { wakes } from './mare.js';
 import { LASH_SPLASH } from './dullahan.js';
+// Whether the bots bow to the Kappa when they can (kappa.js): BOT_BOW=0 turns it off, to measure the bow.
+const KAPPA_BOW = (globalThis.process?.env?.BOT_BOW ?? '1') !== '0';
 // The Preta's Hunger at which an expert bot beside it feeds it a card (preta.js).
 const PRETA_FEED = 2;
 // The Ankou (ankou.js): within this many steps of the cart a bot closes in on it (with a 6, 6 more).
@@ -838,6 +840,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Beside the Ankou's cart with a 6: pull a linchpin (ankou.js).
         const unpin = ready.find((e) => e.item === 'unpin');
         if (unpin) return unpin.action;
+        // Beside the Kappa with dice that mirror its Dish: bow, so its dish spills before the blows land (kappa.js).
+        const bowing = KAPPA_BOW && ready.find((e) => e.item === 'bow');
+        if (bowing) return bowing.action;
         // At a sealed room's door with an Equipment marker behind it: Cut the Lock or Breach it. Expert only.
         if (expert) {
           const at = sealedDoorsteps(pl).find((s) => s.step === pl.pos);

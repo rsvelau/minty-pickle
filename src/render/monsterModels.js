@@ -751,6 +751,43 @@ export function createMonsterModels(terrainify) {
     });
   };
 
+  // The Kappa (2026-12-15): a river imp the size of a child (~1.1 m), green and slick, a turtle's shell on its back, a
+  // yellow beak, webbed hands, a fringe of dark hair around the dish in its crown, the dish brimming with water. It
+  // shifts from foot to foot in a wrestler's crouch; the water in the dish catches the light.
+  B.kappa = () => {
+    const p = parts();
+    const skin = '#5e8a4a', belly = '#a8b870', shell = '#4a4a2a', beak = '#d8b040', hair = '#1e2418';
+    p.ball(0.24, [0, 0.62, 0], skin, [1, 1.15, 0.85]);                         // a squat body
+    p.ball(0.2, [0, 0.62, 0.1], belly, [0.8, 0.95, 0.5]);                      // the pale belly
+    p.ball(0.27, [0, 0.66, -0.12], shell, [1, 1.1, 0.55]);                     // the shell on its back
+    p.ball(0.17, [0, 0.98, 0.04], skin, [1, 0.9, 1]);                          // the head
+    p.cone(0.07, 0.16, [0, 0.95, 0.24], beak, [Math.PI / 2, 0, 0], 6);         // the beak
+    p.cyl(0.12, 0.11, 0.04, [0, 1.12, 0.02], '#c8d0c0');                       // the dish
+    for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; p.cone(0.03, 0.1, [Math.cos(a) * 0.14, 1.06, 0.02 + Math.sin(a) * 0.14], hair, [Math.PI, 0, 0], 4); }   // the fringe
+    for (const s0 of [-1, 1]) {
+      p.limb([s0 * 0.14, 0.42, 0], [s0 * 0.22, 0.22, 0.08], 0.06, 0.05, skin);   // thighs, splayed
+      p.limb([s0 * 0.22, 0.22, 0.08], [s0 * 0.2, 0.02, 0.02], 0.05, 0.04, skin);
+      p.box(0.12, 0.03, 0.16, [s0 * 0.2, 0.015, 0.06], skin);                    // webbed feet
+      p.limb([s0 * 0.22, 0.78, 0.02], [s0 * 0.34, 0.6, 0.2], 0.05, 0.04, skin);   // arms out, ready to grapple
+      p.box(0.1, 0.03, 0.1, [s0 * 0.36, 0.56, 0.26], skin);                      // webbed hands
+    }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    const water = noRay(new THREE.Mesh(new THREE.CylinderGeometry(m(0.1), m(0.1), m(0.01), 12), glowMat('#80c8e0')));
+    water.position.set(0, m(1.145), m(0.02));
+    body.add(water);
+    const glint = noRay(new THREE.Sprite(spriteMat('#b0e8ff', 0.5)));
+    glint.position.copy(water.position);
+    glint.scale.setScalar(m(0.45));
+    body.add(glint);
+    eyes(body, [0.07, 1.02, 0.17], '#f0e060', 0.02, 0.12);
+    return rig(body, (t) => {
+      body.position.x = m(0.04 * Math.sin(t * 1.8));
+      body.rotation.z = 0.05 * Math.sin(t * 1.8);
+      glint.material.opacity = 0.35 + 0.2 * Math.sin(t * 3.1);
+    });
+  };
+
   // A hunched, bald revenant ~1.9 m in a rotting burial shroud, long nails, red eyes.
   B.strigoi = () => {
     const p = parts();

@@ -41,6 +41,7 @@ import { riding, rideTarget, mount, rideIntent, rideTurn, ridHard, syncRides, ri
 import { lashed, flingGate } from './dullahan.js';
 import { hungerOf, growHunger } from './preta.js';
 import { drawnToLight, lightPrey } from './lanternMan.js';
+import { rollDish, spilled } from './kappa.js';
 import { marks, ensureMark, markedOf, canFetch, cartPath, cartStuck } from './ankou.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
@@ -937,6 +938,7 @@ export function declareIntent(state, board, monster, ctx, events) {
     return;
   }
   growHunger(state, monster, ctx);   // the Preta: one hungrier each round (preta.js)
+  rollDish(state, monster, () => rollDie(ctx), ctx);   // the Kappa: its Dish, to be mirrored (kappa.js)
   if (marks(monster.kind)) ensureMark(state, board, monster, ctx, events);   // the Ankou: who he has come for (ankou.js)
   const n = Math.max(0, (card.badge | 0) + fourPlayers(state, card).dice - (monster.diceLost ?? 0));
   monster.intents = Array.from({ length: n }, () => actionFor(card, rollDie(ctx), monster));
@@ -1212,7 +1214,7 @@ export function executeIntent(state, board, monster, ctx, events) {
     if (pack && (dmg?.dice || dmg?.fixed)) total += pack;
     const hunger = hungerOf(monster);                // the Preta's Hunger (preta.js)
     if (hunger && (dmg?.dice || dmg?.fixed)) total += hunger;
-    return mods.halve ? Math.floor(total / 2) : total;
+    return mods.halve || spilled(monster) ? Math.floor(total / 2) : total;   // (spilled: the Kappa, kappa.js)
   };
   // Stigmata (the Ninth Nail): it bleeds at the start of its turn.
   if (monster.bleed?.n > 0 && !illusion) {

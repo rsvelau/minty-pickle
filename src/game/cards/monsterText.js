@@ -258,6 +258,20 @@ export const MONSTER_TEXT = {
     },
     track: ['−2 health', 'Lead Astray is disabled'],
   },
+  kappa: {
+    rules: [
+      'The Dish: each round, as it rolls its action dice, it rolls 2 more for the water in the dish on its head. Everyone sees them.',
+      'Bow: on your turn, beside it, spend free rolled dice (not slotted) that mirror its Dish exactly: the same faces (a Dish of 3 and 5 takes a 3 and a 5). It bows back, and the water spills.',
+      'Spilled: it has no toughness and its attacks deal half, through its next turn. Then it refills the dish and rolls a new Dish: bow early in the round, then strike.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Mind your manners: a bow can be worth more than a blow.',
+    says: {
+      Wrestle: '{move} 6 toward the nearest player, then attacks for 🎲 + 2.',
+      'Pull Under': '{move} 4 toward the nearest player, then attacks for 🎲🎲.',
+      'Back to the River': '{move} 6 away from everyone.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   'barghest-whelp': {
     rules: ['Comes only when summoned: a Savage Attack in a hunt, or a raid on Home Base. It must die before the night can be won.'],
     goal: 'Kill it: wear its health down to 0.',

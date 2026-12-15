@@ -119,7 +119,7 @@ test('an old save (no tiers): its Attack Obols strike as Normal', () => {
 
 test('raider pools: ★1 for Savage (with a Mental one now), ★3-4 for Devastating', () => {
   const savage = raiderPool('savage').map((c) => c.id).sort();
-  assert.deepEqual(savage, ['barghest-whelp', 'goblin', 'lantern-man', 'malformed-werewolf', 'shade']);   // + the Lantern Man (2026-12-15)
+  assert.deepEqual(savage, ['barghest-whelp', 'goblin', 'kappa', 'lantern-man', 'malformed-werewolf', 'shade']);   // + the Lantern Man, the Kappa (2026-12-15)
   assert.deepEqual(new Set(raiderPool('savage').map((c) => c.evidence.attack)), new Set(['P', 'M', 'S']));
   assert.deepEqual(raiderPool('devastating').map((c) => c.id).sort(), ['redcap', 'skinwalker', 'ushi-oni', 'wendigo', 'werewolf']);
   assert.deepEqual(raiderPool('normal'), []);

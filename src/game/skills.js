@@ -28,6 +28,7 @@ import { RANGE, cellRange, INJURY_TRACKS } from './cards/injuries.js';
 import { doorsAround } from './doors.js';
 import { cartBeside } from './ankou.js';
 import { canRelightAtMemorial, memorialBeside, memorialsLive } from './objectives/verbs.js';
+import { kappaBeside, mirrorDice } from './kappa.js';
 import { hidingSpotAt, canBoard } from './travel.js';
 
 const USE_PHASES = ['idle', 'slotting', 'choosing', 'asking'];
@@ -165,6 +166,8 @@ export function skillStatus(state, board, pl) {
   if (doorsAround(state, board, pl.pos).some((d) => d.status === 'blocked')) out.push(forceDoor(state, board, pl, mine, free));
   // The Ankou: beside his cart, pull a linchpin with a 6.
   if (cartBeside(state, board, pl)) out.push(unpinSkill(state, board, pl, mine, free));
+  // The Kappa: beside it with its dish full, bow with dice that mirror its Dish.
+  if (kappaBeside(state, board, pl)) out.push(bowSkill(state, board, pl, mine, free));
   // Shadow People: beside a memorial with a candle that went out: relight it for an Obol.
   if (memorialsLive(state) && memorialBeside(board, pl.pos) >= 0 && (pl.carry ?? []).some((c) => c.item === 'candle' && c.lit === false)) out.push(relightSkill(state, board, pl, mine));
   // The travel Events (travel.js): a Hiding Spot underfoot, the truck within a space.
@@ -232,6 +235,29 @@ function forceDoor(state, board, pl, mine, free) {
   if (!six) return set('almost', 'Needs a free 6');
   const door = doorsAround(state, board, pl.pos).find((d) => d.status === 'blocked');
   const action = { type: 'force', seat: state.cur, die: six.n, edge: door.edge };
+  const r = tryOnCopy(state, board, action);
+  if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
+  e.action = action;
+  return set('now');
+}
+
+// The Kappa (kappa.js): anyone beside it can bow with free dice that mirror its Dish (item 'bow').
+export const BOW_CARD = {
+  name: 'The Kappa’s dish',
+  abilities: [{ range: 'close', kind: null, name: 'Bow', dice: 2, req: null, limit: null,
+    text: 'Spend free dice that mirror its Dish exactly (the same faces). It bows back and spills the water: no toughness, and its blows are halved, through its next turn.', fx: {} }],
+};
+function bowSkill(state, board, pl, mine, free) {
+  const e = { item: 'bow', ability: 0, name: 'Bow', card: BOW_CARD, status: 'not', why: '', action: null, manual: false };
+  const set = (status, why = '') => { e.status = status; e.why = why; return e; };
+  const m = kappaBeside(state, board, pl);
+  if (pl.dead) return set('not', `${pl.name} is dead`);
+  if (!mine) return set('not', `On ${pl.name}’s turn`);
+  if (!USE_PHASES.includes(state.phase)) return set('not', state.phase === 'moving' ? 'Finish moving first' : 'Not right now');
+  if (state.phase === 'idle' && !(state.pool ?? []).length) return set('almost', `Roll first: needs ${m.dish.join(' and ')}`);
+  const dice = mirrorDice(m.dish, free);
+  if (!dice) return set('almost', `Needs free dice showing ${m.dish.join(' and ')}`);
+  const action = { type: 'bow', seat: state.cur, dice };
   const r = tryOnCopy(state, board, action);
   if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
   e.action = action;

@@ -561,6 +561,26 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'M', observations: ['WT', 'FW', 'PL'], lair: 'UR' },
   },
+  // The Kappa (designer, 2026-12-15): ★, the river imp of Japanese folklore, a Physical ★ raider. A plain Kill; one
+  // mechanic, the Dish and the bow that mirrors it (rules, the lore and the designer's answers: game/kappa.js).
+  {
+    // Tuned 2026-12-15 (expert bots, 4 players, 40 games): all-D 88% bowing, 60% when the bots never bow (BOT_BOW=0).
+    id: 'kappa', name: 'Kappa', hp: 14, toughness: 5, badge: 2, stars: 1,
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    dish: true,       // the Dish: rolled each round; mirror it from beside it to bow, and it spills (kappa.js)
+    traits: ['Corporeal', 'Fae'],
+    note: 'The Dish: each round it rolls 2 dice for the water in its dish. From beside it, spend free dice that mirror them exactly to bow: it bows back and spills it. Spilled, it has no toughness and its blows are halved through its next turn; then it refills the dish.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['iron'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('physical', 'Wrestle', '1-3', 'Pursue (6) and Attack (die + 2)'),
+      A('physical', 'Pull Under', '4-5', 'Pursue (4) and Attack (2 dice)'),
+      A('none', 'Back to the River', '6', 'Retreat (6)'),
+    ],
+    evidence: { attack: 'P', observations: ['WT', 'SD', 'CM'], lair: 'HC' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

@@ -37,6 +37,7 @@ import { onGameUpdate } from '../app/gameShell.js';
 import { EVENT_BY_ID } from '../game/cards/events.js';
 import { setPowerOut } from '../render/tileLook.js';
 import { initMap, syncMap } from './minimap.js';
+import { kappaStatus } from '../game/kappa.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 export let PIPS, choiceButtons, projTmp, gameConfig, play;
@@ -202,6 +203,8 @@ export function renderPlay() {
       `${mo.rituals ? `<span style="color:#c58aff">Ritual ${mo.rituals}/3</span>` : ''}` +
       // The Preta: its Hunger (added to every attack; an offering from beside it resets it).
       `${mo.hunger ? `<span style="color:#c8e8a0" title="Added to every attack it makes. Discard any Equipment from beside it to reset it.">Hunger ${mo.hunger}</span>` : ''}` +
+      // The Kappa: the Dish to mirror with a bow, or spilled (kappa.js).
+      `${kappaStatus(mo) ? `<span style="color:#8ad0e8" title="Beside it, spend free dice that mirror its Dish exactly to bow: it spills the water (no toughness, half damage) until it refills it.">${kappaStatus(mo)}</span>` : ''}` +
       // The Mare: who it rides.
       `${mo.riding !== undefined && mo.riding !== null && s.players[mo.riding] ? `<span style="color:#9ec3ff">Riding ${s.players[mo.riding].name}</span>` : ''}` +
       // The Ankou: who he has come for, the linchpins pulled, shying horses.

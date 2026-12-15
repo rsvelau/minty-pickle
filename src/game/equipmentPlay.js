@@ -32,6 +32,7 @@ import { cutsBrambles, bramblesAt, hurtBrambles, BRAMBLE_HP } from './eventPlay.
 import { shamblerHit } from './shambler.js';
 import { throwOff, wakes } from './mare.js';
 import { feed } from './preta.js';
+import { spilled } from './kappa.js';
 import { shyHorses, loosenPin, cartBroken } from './ankou.js';
 import { isWeakTo, noteDamage, trickBlocks, isIllusion, dispelIllusion, clearIllusions, realMonsters } from './rakshasa.js';
 import { knownMonster } from './objectives/scripts.js';
@@ -175,6 +176,7 @@ export function toughnessOf(monster) {
   if (monster.mods?.toughZero || nailed(monster) || monster.pyre > 0) return 0;   // (Pyre: the Witch Hunter's Sword)
   if (monster.tough === null || monster.tough === undefined) return Infinity;
   if (monster.shadow === 'lit') return 0;   // the Shade in the light (shade.js)
+  if (spilled(monster)) return 0;          // the Kappa, its dish spilled (kappa.js)
   const dark = monster.shadow === 'dark' ? SHADE_DARK : 0;   // ... and in the dark
   return Math.max(0, monster.tough + dark - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0));   // (hoisted: the Spring Snare)
 }
