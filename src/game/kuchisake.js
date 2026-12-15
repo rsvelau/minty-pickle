@@ -1,4 +1,4 @@
-// Kuchisake-onna, the Slit-Mouthed Woman (designer, 2026-12-15): a ★ Mental onryō of Japanese folklore (an urban
+// Kuchisake-onna, the Slit-Mouthed Woman (designer, 2026-12-15): a ★★ Mental (★ until the Interest rework) onryō of Japanese folklore (an urban
 // legend of the 1970s with older roots). A plain Kill whose counterplay is partly fetched from a site (the candy, at
 // the Market), so not a raider (docs/MONSTER_DESIGN.md §1.19). The question it asks: how do you answer her?
 //

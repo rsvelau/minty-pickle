@@ -203,8 +203,8 @@ The three sibling ladders are one good way to build a family, not the only one.
 
    | Stars | Hunted monsters | Count |
    |---|---|---|
-   | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Kuchisake-onna (2026-12-15) | 9 |
-   | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal (2026-12-15) | 8 |
+   | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak (2026-12-15) | 8 |
+   | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna (2026-12-15) | 9 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler | 11 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa | 3 |
    | ★★★★★ | Adze | 1 |
@@ -216,8 +216,8 @@ The three sibling ladders are one good way to build a family, not the only one.
    Win conditions: ★ is now 6 Kills (the Duppy a hybrid, its counterplay fetched from sites) and 2 objectives
    (the Barghest's Escape, the Pontianak's nail); ★★ 4 Kills and 2 objectives (the Ankou's linchpins, the Jiangshi's
    talisman), the 2/3-1/3 mix of §3.5. The Pontianak and the Ghūl (2026-12-15) are Mental, the attack type ★★ had
-   only one of (the Mare). The Golem and the Manananggal (★★, P, Kills) and the Kuchisake-onna (★, M, a Kill) came
-   after (2026-12-15): ★ is 7 Kills and 2 objectives, ★★ 6 and 2.
+   only one of (the Mare). The Golem, the Manananggal (★★, P, Kills) and the Kuchisake-onna (★★, M, a Kill; built ★,
+   moved up so her answers matter) came after (2026-12-15): ★ is 6 Kills and 2 objectives, ★★ 7 and 2.
 3. **Each tier has all three Attack types.** [D 2026-12-10 §5] Summons match the hunt's Attack type, so raider pools
    need Physical, Mental and Spiritual at ★1 and at ★3-4. ★1 has all three today (P Malformed Werewolf, Goblin and
    Kappa, M Whelp and Lantern Man, S Shade; the Duppy isn't a raider, its counterplay needs sites). The Ghūl (★★, M)
@@ -342,7 +342,7 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   toughness 3 kept her blows hard and her ★ (D 78%; after the Interest rework, 16 health).
 - *A counterplay needs a fight long enough to matter.* The Kuchisake-onna's Interest (each blow harder, 2 blows a
   turn) peaks at +3 because a ★ body dies within about six rounds of midnight: the answers move all-D wins by 0-10
-  points. At ★★ numbers (24 health, toughness 4) they are worth 17 (57% against 40%).
+  points. At ★★ numbers (24 health, toughness 4) they are worth 12-17; the designer moved her to ★★ for it.
 - *Build-up, not discard (designer).* Weakness blows on the Manananggal's legs build up (three ruin them) rather than
   the first salt ending it; ruined legs cost her Rejoin and 2 toughness but don't win the night, which kept her ★★.
 

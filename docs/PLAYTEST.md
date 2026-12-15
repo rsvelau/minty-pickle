@@ -1832,3 +1832,8 @@ turn) or at Death's Door.
 Full protocol (40 games a cell, 0 anomalies): D 78%, C 95%, B-SS 100%: ★. Starters (10, `REPLAY=1`): 7. Random
 layouts (all-D, 20): 19.
 
+**The Kuchisake-onna to ★★ (designer, 2026-12-15: option 2).** 24 health, toughness 4, so the fight lasts long enough
+for her Interest to climb. Full protocol (40 games a cell, 0 anomalies): D 45%, C 85%, B-SS 100%: ★★. Answers off
+(always Yes, no bekko-ame): D 33%, C 88%: worth 12 points at D, nothing at C (C teams kill her before it climbs).
+Starters (10, `REPLAY=1`): 3. Random layouts (all-D, 20): 8.
+

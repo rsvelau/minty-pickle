@@ -1,4 +1,4 @@
-// Kuchisake-onna (designer, 2026-12-15): ★, a plain Kill; her Interest (she sticks to the one she asks, each blow
+// Kuchisake-onna (designer, 2026-12-15): ★★, a plain Kill; her Interest (she sticks to the one she asks, each blow
 // harder), Wrath (each No), and the answer chosen on your turn: Yes, No, "You're average…" (Faith) or the one bag of
 // bekko-ame from the Market (game/kuchisake.js).
 import { test } from 'node:test';
@@ -43,8 +43,8 @@ function setup({ at = [5, 4], ps = [[6, 4], [12, 4]], die = 3 } = {}) {
   return { g, board, state, monster, turn, dmg, answer, P: state.players };
 }
 
-test('the card: 16 health, toughness 3, 2 dice, ★, very fast; Mental, weak to silver and Magic; not a raider', () => {
-  assert.deepEqual([KO.hp, KO.toughness, KO.badge, KO.stars], [16, 3, 2, 1]);
+test('the card: 24 health, toughness 4, 2 dice, ★★, very fast; Mental, weak to silver and Magic; not a raider', () => {
+  assert.deepEqual([KO.hp, KO.toughness, KO.badge, KO.stars], [24, 4, 2, 2]);
   assert.deepEqual(KO.question, { cap: 10, wrathCap: 3 });
   assert.deepEqual(KO.weakness, ['silver', 'crystal']);
   assert.match(KO.objective, /^Kill/);

@@ -181,7 +181,7 @@ stars fade out on the way down.
 - **Three more** (2026-12-15): the **Golem** (★★, Physical, raider, 18 health, toughness 8, weak to crystal, immune
   to fire): beside it, spend a free die of your Arcane need to rub out a letter of **emet** (−2 toughness each); the
   third drops the clay on everyone beside it (🎲🎲 each), it lies still a turn and keeps 4 toughness; **Literal**, it hunts whoever last
-  struck it. The **Kuchisake-onna** (★, Mental, 16 health, toughness 3, Pursue 8): the first she asks becomes her
+  struck it. The **Kuchisake-onna** (★★, Mental, 24 health, toughness 4, Pursue 8): the first she asks becomes her
   **Interest**; she hunts only them, each blow +1 harder than the last (to +10). **Yes** keeps her on you; **No** lets
   you go but adds **Wrath** (+1 on every blow, to +3); **Average** is a Faith test that baffles her; the one bag of
   **bekko-ame** (the Market) frees you with no Wrath. The **Manananggal** (★★, Physical, flies, 22 health): her

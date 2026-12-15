@@ -688,14 +688,14 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'P', observations: ['CC', 'ES', 'OT'], lair: 'OR' },
   },
-  // Kuchisake-onna (designer, 2026-12-15): ★, the Slit-Mouthed Woman of Japanese folklore, a Mental ★ Kill. Her
+  // Kuchisake-onna (designer, 2026-12-15): ★★, the Slit-Mouthed Woman of Japanese folklore, a Mental ★★ Kill. Her
   // Interest: once she asks you she sticks to you, each blow harder than the last; No buys you out with Wrath; the one
   // bag of bekko-ame at the Market frees you (rules, the lore and the designer's answers: game/kuchisake.js). Not a
   // raider: the bekko-ame needs the Market.
   {
     // "Pretty aggressive for her star level" (designer): 2 dice, blows of die + 2 and 2 dice, very fast (Pursue 8), a
     // face-6 that lands beside her Interest.
-    id: 'kuchisake-onna', name: 'Kuchisake-onna', hp: 16, toughness: 3, badge: 2, stars: 1,
+    id: 'kuchisake-onna', name: 'Kuchisake-onna', hp: 24, toughness: 4, badge: 2, stars: 2,   // ★★ (designer, 2026-12-15: option 2, so her answers matter; at 16/3 they moved nothing)
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     question: { cap: 10, wrathCap: 3 },   // kuchisake.js: her Interest bonus climbs to cap; Wrath to wrathCap
     traits: ['Corporeal', 'Cursed'],
