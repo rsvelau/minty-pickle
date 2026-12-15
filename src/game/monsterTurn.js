@@ -808,6 +808,7 @@ export function previewRoute(state, board, monster) {
     const strikes = [];
     const add = (pl, more = {}) => { if (pl && !strikes.some((x) => x.seat === pl.seat)) strikes.push({ cell: pl.pos, seat: pl.seat, ...more }); };
     let aim = null;
+    let row = null;   // the Sluagh's Westward Sweep: the whole row it strafes (sluagh.js)
     for (const o of intent.ops) {
       if (o.op === 'target') aim = pickTarget(state, board, { ...monster, pos }, o.who);
       else if (o.op === 'attack') {
@@ -822,8 +823,13 @@ export function previewRoute(state, board, monster) {
       else if (o.op === 'flush') for (const pl of flushVictims(state, board, { ...monster, pos })) add(pl, { area: true });
       else if (o.op === 'area') for (const pl of areaPrey(state, board, monster, pos, areaTargets(state, board, pos, o, alive(state)))) add(pl, { area: true });
       else if (o.op === 'global' || (o.op === 'ritual' && (monster.rituals ?? 0) + 1 >= o.at)) for (const pl of alive(state)) add(pl, { area: true });
+      else if (o.op === 'soulPull') add(pullTarget(state, board, monster, pos, alive(state).filter((pl) => !sheltered(state, board, pl))));
+      else if (o.op === 'westSweep') {
+        row = intent.row ?? board.grid.coords(pos).y;
+        for (const pl of sweepTargets(state, board, row, alive(state))) add(pl, { area: true });
+      }
     }
-    out.push({ name: intent.name, roll: intent.roll, type, from, steps: plan.steps, to: pos, strikes });
+    out.push({ name: intent.name, roll: intent.roll, type, from, steps: plan.steps, to: pos, strikes, ...(row !== null ? { row } : {}) });
   }
   return out;
 }

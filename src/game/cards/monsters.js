@@ -814,11 +814,11 @@ export const MONSTER_CARDS = [
   {
     id: 'sluagh', name: 'Sluagh', hp: 30, toughness: 5, badge: 2, stars: 3,
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
-    host: { cap: 3, pull: 6 },   // sluagh.js
+    host: { cap: 3, pull: 6, soulDice: true, shelterSouls: true, refuge: 'batter', latch: 12, sweepAt: 'injured' },   // sluagh.js (designer, 2026-12-15)
     flies: true,      // the flock: over walls, doors and buildings (monsterTurn.js walkField)
     floats: true,     // (floodwater doesn't slow it)
     traits: ['Semi-Corporeal', 'Spirit'],
-    note: 'It hunts the most injured. The host: each blow that drops someone to Death\'s Door (or kills) takes a soul, +1 to all its damage (up to +3); a holy or iron weakness hit frees one. Shut the west side: inside a building, spend any free die; it is shut for the night, and Soul Pull and the Westward Sweep can\'t reach anyone inside. Soul Pull: the most injured within 6 takes an injury, Defense no help. Westward Sweep: everyone in the row it rolled in takes 2 dice + souls.',
+    note: 'It hunts the most injured. The host: each blow that drops someone to Death\'s Door (or kills) takes a soul: one more die a turn (up to 3); a holy or iron weakness hit frees one. Shut the west side: inside a building, spend any free die. Behind it no soul can be taken, Soul Pull and the Westward Sweep can\'t reach, and The Flock beats at the shutters instead: after 12 damage they give way (shut them again with another die). Soul Pull: the most injured within 6 takes an injury, Defense no help. Westward Sweep: it strafes the whole row of the most injured: 2 dice to everyone in it.',
     objective: 'Kill: wear its health down to 0.',
     weakness: ['holy', 'iron'], immune: [],
     weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],

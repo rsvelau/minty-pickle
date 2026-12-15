@@ -160,5 +160,7 @@ export function sluaghStatus(state) {
   if (!m) return null;
   const n = (state.shut ?? []).length;
   const rows = [...new Set((m.intents ?? []).filter((i) => i.row !== undefined).map((i) => i.row + 1))];
-  return `The host: ${soulsOf(m)}/${hostOf(m.kind).cap} souls (+${soulsOf(m)} to its blows)${n ? ` · ${n} building${n === 1 ? '' : 's'} shut` : ''}${rows.length ? ` · Westward Sweep coming along row ${rows.join(', ')}` : ''}`;
+  const h = hostOf(m.kind);
+  const sh = Object.values(state.shutters ?? {});
+  return `The host: ${soulsOf(m)}/${h.cap} souls (${h.soulDice ? `+${soulsOf(m)} dice a turn` : `+${soulsOf(m)} to its blows`})${n ? ` · ${n} building${n === 1 ? '' : 's'} shut${sh.length ? ` (shutters ${sh.map((v) => `${v}/${h.latch}`).join(', ')})` : ''}` : ''}${rows.length ? ` · Westward Sweep coming along row ${rows.join(', ')}` : ''}`;
 }

@@ -12,7 +12,7 @@ import { MONSTER_BY_ID, MONSTER_CARDS } from '../src/game/cards/monsters.js';
 import { MONSTER_TEXT } from '../src/game/cards/monsterText.js';
 import { OBSERVATIONS } from '../src/game/cards/evidence.js';
 import { skillStatus } from '../src/game/skills.js';
-import { takeSoul, freeSoul, sheltered, buildingOf } from '../src/game/sluagh.js';
+import { takeSoul, freeSoul, sheltered, buildingOf, soulDice, soulDamage, soulsOf, sweepRow } from '../src/game/sluagh.js';
 
 const SL = MONSTER_BY_ID.sluagh;
 
@@ -59,7 +59,7 @@ test('its evidence is its own: Spiritual, Cold Spot, Lingering Terror, Birds at 
   for (const c of MONSTER_CARDS) if (c !== SL) assert.notEqual(key(c.evidence), key(SL.evidence), c.name);
 });
 
-test('the host: a blow to Death\'s Door takes a soul, +1 damage each, at most 3; a weakness hit frees one', () => {
+test('the host: a blow to Death\'s Door takes a soul, one more die each, at most 3; a weakness hit frees one; never behind a shut west side', () => {
   const s = setup();
   const t = s.P[0];
   t.injuries = { P: 0, M: 0, S: 2 };
@@ -72,11 +72,25 @@ test('the host: a blow to Death\'s Door takes a soul, +1 damage each, at most 3;
   assert.equal(takeSoul(s.state, s.monster, s.P[1], false, 'dead'), null, 'cap 3');
   assert.ok(freeSoul(s.state, s.monster));
   assert.equal(s.monster.souls, 2);
-  // Its blows: 2 dice + souls.
-  s.P[0].injuries = { P: 0, M: 0, S: 0 };
-  s.P[0].bonusDefense = [{ v: 7, label: 'test' }];   // 3 + 3 + 2 = 8 gets through 7
-  s.turn('The Flock');
-  assert.equal(hurt(s.P[0]), 1);
+  assert.equal(soulDice(s.monster), 2);
+  assert.equal(soulDamage(s.monster), 0);
+  const ctx = { state: s.state, log: () => {}, randInt: () => 0 };
+  declareIntent(s.state, s.board, s.monster, ctx, []);
+  assert.equal(s.monster.intents.length, 4, '2 dice + 2 souls');
+  // Behind a shut west side, no soul.
+  const u = setup({ ps: [[11, 1], [9, 4], [14, 4]] });
+  u.state.shut = [buildingOf(u.board, u.P[0].pos)];
+  u.P[0].injuries = { P: 0, M: 0, S: 3 };
+  assert.match(takeSoul(u.state, u.monster, u.P[0], false, 'injured', u.board), /can't take it/);
+  assert.equal(soulsOf(u.monster), 0);
+});
+
+test('Westward Sweep strafes the row of the most injured unsheltered investigator', () => {
+  const s = setup({ ps: [[2, 6], [9, 6], [14, 2]], at: [5, 4] });
+  s.P[2].injuries = { P: 2, M: 0, S: 0 };
+  assert.equal(sweepRow(s.state, s.board, s.monster), 2);
+  s.P[0].injuries = { P: 3, M: 0, S: 0 };
+  assert.equal(sweepRow(s.state, s.board, s.monster), 6);
 });
 
 test('Soul Pull: the most injured within 6 takes an injury through any Defense, unless the west side is shut', () => {
@@ -120,7 +134,7 @@ test('shutting the west side: inside a building, any free die; once', () => {
 test('trial `refuge: batter`: a Flock blow at the sheltered lands on the shutters; at `latch` they give way', async () => {
   const { MONSTER_BY_ID: M } = await import('../src/game/cards/monsters.js');
   const keep = M.sluagh.host;
-  M.sluagh.host = { ...keep, refuge: 'batter', latch: 10 };
+  M.sluagh.host = { ...keep, refuge: 'batter', latch: 10 };   // (the card's own is 12)
   try {
     const s = setup({ ps: [[11, 1], [16, 7], [18, 7]], at: [13, 1], die: 3 });
     s.state.shut = [buildingOf(s.board, s.P[0].pos)];

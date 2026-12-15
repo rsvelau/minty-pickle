@@ -369,6 +369,9 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   replaced by The Flock it is harder (C 43%).
 - *A shelter rule pays when it shields the ones the monster hunts.* Shutting the west side is worth 18 points at C
   (53% vs 35%), the one mechanic that changes results.
+- *A refuge needs a clock.* Protecting the sheltered changed nothing while The Flock could still fly in; a shelter
+  it could never reach stalled the fight (it found no one 13 times a game). Shutters that give way after 12 damage
+  made sheltering pay (17-22 points at D and C) with no stall: a decision the team makes again and again.
 - *Check the weakness against the starting kit.* Holy and iron are on many starter weapons (Swinging Censer, Cut
   Spike, Gravedigger's Shovel): as pitched (20 health, toughness 3) it was ★ (D 78%).
 

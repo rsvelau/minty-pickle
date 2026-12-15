@@ -387,16 +387,17 @@ export const MONSTER_TEXT = {
   sluagh: {
     rules: [
       'It flies, over walls and rooftops, and hunts the most injured.',
-      'The host: each of its blows that drops someone to Death\'s Door, or kills them, takes a soul: +1 to all its damage, up to +3. A holy or iron weakness hit frees a soul.',
-      'Shut the west side: inside a building, spend any free die. It stays shut for the night: Soul Pull and the Westward Sweep can\'t reach anyone inside (The Flock still can).',
+      'The host: each of its blows that drops someone to Death\'s Door, or kills them, takes a soul: one more die each turn, up to 3. A holy or iron weakness hit frees a soul.',
+      'Shut the west side: inside a building, spend any free die. Behind it no soul can be taken, and Soul Pull and the Westward Sweep can\'t reach anyone inside.',
+      'The Flock beats at the shutters: a blow at someone behind a shut west side lands on the shutters. At 12 damage they give way, open again until someone shuts them again (another die).',
       'Soul Pull: the most injured investigator within 6 takes an injury, Defense no help, unless they are inside a shut building.',
-      'Westward Sweep: everyone in the row it rolled in (shown as danger) takes 🎲🎲 + souls, unless they are inside a shut building.',
+      'Westward Sweep: it strafes the whole row where the most injured (not sheltered) stands, west edge to east: everyone in that row takes 🎲🎲, unless they are inside a shut building. The row is shown as it rolls.',
     ],
     goal: 'Kill it: wear its health down to 0. Shelter the wounded behind a shut west side.',
     says: {
-      'The Flock': '{move} 8 toward the most injured (flying), then attacks for 🎲🎲 + souls.',
+      'The Flock': '{move} 8 toward the most injured (flying), then attacks for 🎲🎲 (behind a shut west side: the shutters).',
       'Soul Pull': 'The most injured within 6 takes an injury, Defense no help (not inside a shut building).',
-      'Westward Sweep': 'The flock crosses its row from the west: 🎲🎲 + souls to everyone in the row (not inside a shut building).',
+      'Westward Sweep': 'The flock strafes the row of the most injured, west edge to east: 🎲🎲 to everyone in it (not inside a shut building).',
     },
     track: ['−1 toughness', '−3 health'],
   },

@@ -2079,3 +2079,22 @@ per game: 3.7 buildings shut, 6.6 Flock blows on the shutters, 2.7 shutters brok
 sheltering), Soul Pull deaths 1.5; souls taken 3.2 (4.3), freed 2.0. The Sweep still crosses an empty row 4.3 times
 in 5.4.
 
+**Adopted (designer, 2026-12-15): souls as dice, protected souls, the shelter gives way (latch 12), the Sweep at the
+most injured.** The Sweep strafes the whole row, west edge to east (everyone in it, not sheltered); it only chooses
+the row: where the most injured unsheltered investigator stands. The board's danger preview draws the row
+(play/monsterRoute.js). Full protocol (0 anomalies): D 25%, C 50%, B 90%, A-SS 100%: ★★★.
+
+| Version (40 games, win % / dead) | All D | All C | All B |
+|---|---|---|---|
+| As printed | 25 / 3.1 | 50 / 2.4 | 90 / 0.9 |
+| No sheltering | 3 / 3.9 | 33 / 3.3 | 83 / 1.6 |
+| No dodging the Sweep | 18 / 3.3 | 53 / 2.3 | 83 / 1.1 |
+| No souls | 8 / 3.9 | 55 / 2.7 | 95 / 1.2 |
+| No Soul Pull (The Flock on 1-5) | 20 / 3.2 | 73 / 1.8 | 93 / 1.1 |
+| No Sweep (The Flock on 6) | 25 / 3.1 | 50 / 2.6 | 90 / 1.0 |
+
+At C, per game: 3.0 buildings shut, 5.6 Flock blows on the shutters, 2.3 shutters broken; deaths 1.5 by The Flock,
+1.1 by Soul Pull, 0.3 by the Sweep; souls taken 3.1, freed 2.1. The Sweep: 5.1 a game, 2.2 hit someone (0.6 before),
+3.3 dodged or empty (2.3 when the bots don't dodge).
+
+Starters (10): 3. Random layouts (all-B, 20, `REPLAY=1`): 16.

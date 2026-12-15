@@ -123,6 +123,15 @@ export function createMonsterRoute({ group, centreOf, board, getState, isShown, 
           drawn.add(end);
           drawn.add(numberTag(n, colour, at(act.to)));
         }
+        // A strafe along a whole row (the Sluagh's Westward Sweep): a band from the west edge to the east.
+        if (act.row !== undefined) {
+          const t = ATTACK_TYPES[act.type] ?? ATTACK_TYPES.P;
+          const g = board.grid;
+          const west = at(g.index(0, act.row)), east = at(g.index(g.cols - 1, act.row));
+          segment(west.clone().add(new THREE.Vector3(-0.5, 0, 0)), east, t.colour, 0.45, drawn);
+          dotted(west, east, t.colour, 0.9, drawn);
+          drawn.add(label([[`${n} ◎ Westward Sweep: row ${act.row + 1}`, t.soft]], t.colour, west, m(1.3), 0.9));
+        }
         for (const hit of act.strikes) {
           const t = ATTACK_TYPES[act.type] ?? ATTACK_TYPES.P;
           if (hit.cell !== act.to) (hit.melee ? segment : dotted)(at(act.to), at(hit.cell), t.colour, 0.9, drawn);
@@ -155,7 +164,7 @@ export function createMonsterRoute({ group, centreOf, board, getState, isShown, 
     const state = getState();
     const on = enabled() && state && state.phase !== 'over';
     const plans = on ? (state.monsters ?? []).filter((mo) => isShown(mo.id)).map((monster) => ({ monster, route: previewRoute(state, board, monster) })).filter((p) => p.route.length) : [];
-    const next = (close() ? 'close|' : '') + JSON.stringify(plans.map(({ monster, route }) => [monster.id, route.map((a) => [a.name, a.type, a.from, a.steps, a.to, a.strikes])]));
+    const next = (close() ? 'close|' : '') + JSON.stringify(plans.map(({ monster, route }) => [monster.id, route.map((a) => [a.name, a.type, a.from, a.steps, a.to, a.strikes, a.row])]));
     if (next === sig) return;
     sig = next;
     build(plans);

@@ -322,7 +322,7 @@ function eraseSkill(state, board, pl, mine, free) {
 export const SHUT_CARD = {
   name: 'The west side',
   abilities: [{ range: 'close', kind: null, name: 'Shut the west side', dice: 1, req: null, limit: null,
-    text: 'Inside a building, spend any free die: its west side is shut for the night. Soul Pull and the Westward Sweep can\'t reach anyone inside.', fx: {} }],
+    text: 'Inside a building, spend any free die: its west side is shut. Behind it no soul can be taken and Soul Pull and the Westward Sweep can\'t reach; The Flock beats at the shutters (12 damage and they give way).', fx: {} }],
 };
 function shutSkill(state, pl, mine, free) {
   const e = { item: 'shut', ability: 0, a: SHUT_CARD.abilities[0], name: 'Shut the west side', card: SHUT_CARD, status: 'not', why: '', action: null, manual: false };
