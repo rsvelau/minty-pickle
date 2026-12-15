@@ -18,6 +18,7 @@
 // disabled { abilityName: rounds | true }, and `mods` for this turn:
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
+import { freeSoul } from './sluagh.js';
 import { SHADE_DARK, shadeLight, shadeNote } from './shade.js';
 import { courtFlees } from './redMonarch.js';
 import { settleRescues, signal, signalBlocked, call, strapIn, inTow } from './rescue.js';
@@ -997,6 +998,7 @@ export function holyHit(state, board, monster, ctx, events) {
 // A hit with a weakness element: count it, and trigger any track marks reached.
 function weaknessHit(state, board, monster, mcard, ctx, events, later = null, kind = null) {
   monster.weakHits = (monster.weakHits ?? 0) + 1;
+  { const line = freeSoul(state, monster); if (line) ctx.log(state, line); }   // the Sluagh (sluagh.js)
   monster.silverRound = state.round;   // (the Prime Werewolf's Alpha’s Hide doesn't heal this round)
   // The Shambler: no track of counts but a path of different elements, its own per Shambler (shambler.js).
   if (mcard.actsBy === 'chase') return shamblerHit(state, board, monster, kind, ctx, events);

@@ -990,7 +990,7 @@ function renderInventoryTab(s, pl, body) {
   body.querySelectorAll('[data-use]').forEach((b) => { b.onclick = () => {
     const [i0, k0] = b.dataset.use.split(':');
     const st = statusByKey(pl).get(b.dataset.use);
-    if (['force', 'unpin', 'seal', 'bow', 'erase', 'fix', 'look', 'lead', 'burn', 'answer', 'scatter', 'relight', 'hide', 'board'].includes(i0)) {
+    if (['force', 'unpin', 'seal', 'bow', 'erase', 'fix', 'look', 'lead', 'burn', 'shut', 'answer', 'scatter', 'relight', 'hide', 'board'].includes(i0)) {
       // Forcing a blocked door (the 6 is already chosen) or relighting at a memorial: nothing to pick.
       launch(b, () => {
         const r = st?.action ? play.session.dispatch(st.action) : { ok: false, error: 'not right now' };

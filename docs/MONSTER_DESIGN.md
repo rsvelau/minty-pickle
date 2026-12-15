@@ -205,7 +205,7 @@ The three sibling ladders are one good way to build a family, not the only one.
    |---|---|---|
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15) | 9 |
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15) | 10 |
-   | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15) | 13 |
+   | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15) | 14 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa | 3 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
@@ -358,6 +358,19 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   without end; once a night (then its 6 is a blow) kept the twist. Without it at all, B wins 95%.
 - *publicState strips only what it is told to.* The hidden Stranger's id lived in state.mystery and leaked until
   publicState deleted it: a secret needs a test that the players' view doesn't hold it.
+
+**Lessons from the Sluagh (2026-12-15):**
+- *+N damage means little when any blow that gets through is one injury.* The host's souls (+1 damage each) changed
+  nothing (C 55% without, 53% with); raising its blows from die + 2 to 2 dice or die + 4 moved nothing either. What
+  moves this game's monsters is how often a blow gets through and how long the fight lasts (health, toughness),
+  not how hard a blow lands.
+- *An area tied to the monster's own position whiffs.* The Westward Sweep crossed an empty row 3 times in 4: four
+  investigators rarely share the monster's row. An attack that is a weaker blow is a gift: with the Sweep or Soul Pull
+  replaced by The Flock it is harder (C 43%).
+- *A shelter rule pays when it shields the ones the monster hunts.* Shutting the west side is worth 18 points at C
+  (53% vs 35%), the one mechanic that changes results.
+- *Check the weakness against the starting kit.* Holy and iron are on many starter weapons (Swinging Censer, Cut
+  Spike, Gravedigger's Shovel): as pitched (20 health, toughness 3) it was ★ (D 78%).
 
 **Lessons from the Pishtaco (2026-12-15):**
 - *A counter that sits across the map is only worth what the trip costs.* Render and its healing are most of the

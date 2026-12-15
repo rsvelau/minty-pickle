@@ -1989,3 +1989,57 @@ renders, 16 burns, 13 jars used up, 160 health healed.
 **Scald (designer, 2026-12-15):** each jar burnt deals 2 damage to it, through toughness (`render.scald`).
 Full protocol again (0 anomalies): D 23%, C 48%, B 90%, A-SS 100%: ★★★. Never burning: D 10%, C 38%, B 85%.
 Burning at 1 jar: C 55%; at 3: C 50% (the bots keep 2).
+
+## The Sluagh (2026-12-15)
+
+The designer's answers (2026-12-15): souls cap at +3; shutting is a new action. West windows are rare on the maps
+(Hawthorn Bend has 5 west-facing window edges, Cape Lament 4), so a building's whole west side is shut from inside.
+`src/game/sluagh.js`:
+- It flies and hunts the most injured.
+- **The host** (`monster.souls`, 0-3): a blow of its that drops someone to Death's Door, or kills them, takes a
+  soul: +1 to all its damage. A weakness hit (holy, iron) frees one.
+- **Shut the west side** (Skills, item 'shut', any free die): the building (`state.shut`, by its lowest indoor cell)
+  is shut for the night. Soul Pull and the Sweep can't reach anyone inside; The Flock can.
+- **The Flock** (1-3): Pursue (8), Attack (2 dice) + souls. **Soul Pull** (4-5): the most injured unsheltered
+  investigator within 6 takes an injury, Defense no help (a Luck pip still saves: Close Call). **Westward Sweep** (6):
+  2 dice + souls to everyone in the row it rolled in (shown as danger), not sheltered.
+- Bots: a bot with 2+ injuries goes into the nearest shut building (or any building, to shut it); the one inside
+  with a wounded teammate shuts it; anyone in the Sweep's row steps out. `BOT_SHELTER=0`, `BOT_SHUT=0`,
+  `BOT_DODGE=0`, `BOT_SHELTER_AT=n` for sweeps.
+
+**Tuning:** as pitched (20 health, toughness 3, The Flock die + 2, the Sweep die) it was ★ (D 78%, C 95%). Harder
+blows moved nothing (any blow through is one injury); health and toughness did. Now 30 health, toughness 5, The Flock
+and the Sweep 2 dice. Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS sluagh` (0 anomalies): D 10%, C 53%,
+B 98%, A-SS 100%: ★★★. Starters (10): 2. Random layouts (all-B, 20, `REPLAY=1`): 17.
+
+**What each mechanic is worth** (40 games a cell, win %):
+
+| Version | All D | All C | All B |
+|---|---|---|---|
+| As printed | 10 | 53 | 98 |
+| No sheltering (never shut, never go in) | 8 | 35 | 93 |
+| No dodging the Sweep | 10 | 50 | 95 |
+| No souls (`host.cap: 0`) | 10 | 55 | 98 |
+| No Soul Pull (The Flock on 1-5) | 8 | 43 | 88 |
+| No Sweep (The Flock on 6) | 10 | 43 | 85 |
+| Shelter at 1 injury / at 3 | 13 / 8 | 45 / 43 | 95 / 93 |
+
+**What happens in a game** (all-C, 40 traced games, per game): 12.3 Flock rolls, 9.5 blows (5.9 through, 3.6
+blocked, 2.1 with no one in reach), 2.1 deaths by the Flock. 8.0 Soul Pulls: 5.2 land, 2.6 saved by a Luck pip, 2.4
+find everyone in reach sheltered; 0.8 deaths. 3.6 Sweeps: 3.0 cross an empty row, 0.6 hit anyone; 0.03 deaths.
+1.4 buildings shut. Souls: 3.4 taken, 2.5 freed. Without sheltering: 1.6 deaths by Soul Pull.
+
+**Trial options** (on the card's `host`, off): `soulDice` (each soul one more ability die instead of +1 damage) and
+`sweepAt: 'injured'` (the Sweep crosses the row of the most injured unsheltered investigator).
+
+| Version (40 games, win %) | All D | All C | All B |
+|---|---|---|---|
+| Souls as dice | | 30 | 78 |
+| Sweep at the most injured | | 63 | 95 |
+| Both | 8 | 35 | 83 |
+| Both, no souls | | 63 | 95 |
+| Both, no sheltering | | 33 | |
+| Both, no dodging | | 43 | |
+
+With souls as dice the host is worth 28 points at C; aimed at the most injured, the Sweep hits 1.75 a game (0.57
+before) and is dodged 2.9 times. But with both, sheltering stops paying (35% vs 33%).

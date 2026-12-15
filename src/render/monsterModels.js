@@ -1016,6 +1016,23 @@ export function createMonsterModels(terrainify) {
     return rig(body, (t) => { body.rotation.x = 0.04 * Math.sin(t * 1.3); });
   };
 
+  // The Sluagh: the host of the dead as a flock of black starlings swirling about a pale, hollow-eyed face.
+  B.sluagh = () => {
+    const p = parts();
+    p.ball(0.16, [0, 1.15, 0], '#d8dce0', [0.9, 1.15, 0.7]);                     // the pale face of the host
+    p.cone(0.3, 0.8, [0, 0.62, 0], '#1a1a22', [Math.PI, 0, 0], 8);               // a tail of shadow beneath
+    const birds = [];
+    for (let k = 0; k < 14; k++) {
+      const a = k * 2.4, r = 0.3 + (k % 4) * 0.08, y = 0.8 + (k % 5) * 0.16;
+      p.cone(0.06, 0.12, [Math.cos(a) * r, y, Math.sin(a) * r], '#121218', [Math.PI / 2, a, 0], 3);
+      birds.push(k);
+    }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.05, 1.18, 0.12], '#9fd8ff', 0.022, 0.15);
+    return rig(body, (t) => { body.rotation.y = t * 0.8; body.position.y = m(0.05 * Math.sin(t * 1.4)); });
+  };
+
   // The Pishtaco: a tall, gaunt butcher in a long dark coat over a stained apron, a broad hat, a cleaver in one hand
   // and a pouch of powder at the belt.
   B.pishtaco = () => {

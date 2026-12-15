@@ -34,6 +34,7 @@ import { golemBeside, eraseNeed, emetOf } from './golem.js';
 import { fixable, fixNeed } from './gremlin.js';
 import { strangers, lookable, leadable, lookNeed } from './aswang.js';
 import { canBurnHere, burnNeedFor } from './pishtaco.js';
+import { canShutHere } from './sluagh.js';
 import { questionLive, answerOf, hasCandy, ANSWERS, ANSWER_KEYS, faithNeed } from './kuchisake.js';
 import { HANDFULS } from './duppy.js';
 import { hidingSpotAt, canBoard } from './travel.js';
@@ -181,6 +182,8 @@ export function skillStatus(state, board, pl) {
   if (kappaBeside(state, board, pl)) out.push(bowSkill(state, board, pl, mine, free));
   // The Golem: beside it, rub out a letter on its brow with a die of your Arcane need.
   if (golemBeside(state, board, pl)) out.push(eraseSkill(state, board, pl, mine, free));
+  // The Sluagh: inside a building not yet shut, shut its west side (any free die).
+  if (canShutHere(state, board, pl)) out.push(shutSkill(state, pl, mine, free));
   // The Pishtaco: on or beside its Lair with tallow there, burn it (a die of your Alchemy need; any, with fire gear).
   if (canBurnHere(state, board, pl)) out.push(burnSkill(state, board, pl, mine, free));
   // The Aswang: a Stranger beside you: look them in the eye (a Sleuthing die), or take them along unchecked.
@@ -312,6 +315,25 @@ function eraseSkill(state, board, pl, mine, free) {
   const r = tryOnCopy(state, board, action);
   if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
   e.action = action;
+  return set('now');
+}
+
+// The Sluagh (sluagh.js): shut the west side of the building you're in (item 'shut').
+export const SHUT_CARD = {
+  name: 'The west side',
+  abilities: [{ range: 'close', kind: null, name: 'Shut the west side', dice: 1, req: null, limit: null,
+    text: 'Inside a building, spend any free die: its west side is shut for the night. Soul Pull and the Westward Sweep can\'t reach anyone inside.', fx: {} }],
+};
+function shutSkill(state, pl, mine, free) {
+  const e = { item: 'shut', ability: 0, a: SHUT_CARD.abilities[0], name: 'Shut the west side', card: SHUT_CARD, status: 'not', why: '', action: null, manual: false };
+  const set = (status, why = '') => { e.status = status; e.why = why; return e; };
+  if (pl.dead) return set('not', `${pl.name} is dead`);
+  if (!mine) return set('not', `On ${pl.name}’s turn`);
+  if (!USE_PHASES.includes(state.phase)) return set('not', state.phase === 'moving' ? 'Finish moving first' : 'Not right now');
+  if (state.phase === 'idle' && !(state.pool ?? []).length) return set('almost', 'Roll first: any die');
+  const die = [...free].sort((a, b) => a.v - b.v)[0];
+  if (!die) return set('almost', 'Needs a free die');
+  e.action = { type: 'shut', seat: state.cur, die: die.n };
   return set('now');
 }
 

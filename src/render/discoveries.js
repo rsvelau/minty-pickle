@@ -470,6 +470,19 @@ export const PAINT = {
     g.fillStyle = 'rgba(190,190,195,0.95)';                                             // the bolts, in a neat row
     for (let k = 0; k < 8; k++) { const x = 40 + k * 24; g.fillRect(x, 200, 10, 22); g.beginPath(); g.arc(x + 5, 198, 8, 0, 7); g.fill(); }
   },
+  // Birds at the West Window (the Sluagh): a window pane smeared with wing marks, dead starlings on the sill below.
+  starlings(g, r) {
+    g.fillStyle = 'rgba(60,50,40,0.95)'; g.fillRect(48, 24, 160, 150);                    // the frame
+    g.fillStyle = 'rgba(120,140,160,0.85)'; g.fillRect(58, 34, 66, 62); g.fillRect(132, 34, 66, 62); g.fillRect(58, 104, 66, 62); g.fillRect(132, 104, 66, 62);
+    g.strokeStyle = 'rgba(40,40,45,0.6)'; g.lineWidth = 3;                                 // wing smears on the glass
+    for (let k = 0; k < 6; k++) { const x = 70 + r() * 110, y = 44 + r() * 110; g.beginPath(); g.arc(x, y, 12, Math.PI * 1.1, Math.PI * 1.9); g.arc(x + 22, y, 12, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+    g.fillStyle = 'rgba(70,60,50,0.95)'; g.fillRect(40, 176, 176, 10);                    // the sill
+    for (let k = 0; k < 5; k++) {                                                          // dead starlings
+      const x = 50 + k * 38 + r() * 10, y = 210 + r() * 24;
+      g.fillStyle = 'rgba(25,25,35,0.95)'; g.beginPath(); g.ellipse(x, y, 14, 7, r() - 0.5, 0, 7); g.fill();
+      g.fillStyle = 'rgba(80,110,90,0.7)'; g.beginPath(); g.arc(x + 3, y - 1, 3, 0, 7); g.fill();
+    }
+  },
   // Rendered Tallow (the Pishtaco): a shelf of greasy jars of pale fat, drips down the glass, a meat hook above.
   tallow(g, r) {
     g.fillStyle = 'rgba(70,50,32,0.95)'; g.fillRect(24, 186, 208, 12);                   // the shelf

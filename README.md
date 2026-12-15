@@ -208,6 +208,11 @@ stars fade out on the way down.
   Lair. Each jar heals it up to 2 a turn and holds 6; emptied, it's gone and the die with it. On or beside its Lair, a
   die of your Alchemy need (any die with fire Equipment) **burns the tallow**: each jar scalds it for 2 (toughness no help), and the dice come back. **Sleeping
   Powder** (its 6): no Defense dice on your next turn. Drawn in code; new Observation: Rendered Tallow.
+- **The Sluagh** (2026-12-15; ★★★, Spiritual, 30 health, toughness 5, weak to holy and iron): a flock of the dead
+  that flies and hunts the most injured. **The host:** each blow that drops someone to Death's Door takes a soul (+1
+  damage, up to +3); a weakness hit frees one. **Shut the west side** of a building (any die): Soul Pull (an injury
+  on the most injured within 6, Defense no help) and the **Westward Sweep** (2 dice to everyone in its row) can't
+  reach inside. Drawn in code; new Observation: Birds at the West Window.
 - **Attack tiers are counted** (2026-12-14): a star's bag must hold at least as many of each tier as the team has drawn
   (an Event's attack doesn't count), so a ★3 sibling's all-Normal bag is named after 4 Normals (the ★3 blind spot).
 - **The Red Monarch** (`src/game/redMonarch.js`, 2026-12-06): the king of the redcaps (☠). 22 health, toughness 8,

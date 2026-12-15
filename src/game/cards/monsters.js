@@ -810,6 +810,25 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'P', observations: ['OT', 'SL', 'RT'], lair: 'UR' },
   },
+  // The Sluagh (designer, 2026-12-15): rules and the designer's answers in src/game/sluagh.js.
+  {
+    id: 'sluagh', name: 'Sluagh', hp: 30, toughness: 5, badge: 2, stars: 3,
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    host: { cap: 3, pull: 6 },   // sluagh.js
+    flies: true,      // the flock: over walls, doors and buildings (monsterTurn.js walkField)
+    floats: true,     // (floodwater doesn't slow it)
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'It hunts the most injured. The host: each blow that drops someone to Death\'s Door (or kills) takes a soul, +1 to all its damage (up to +3); a holy or iron weakness hit frees one. Shut the west side: inside a building, spend any free die; it is shut for the night, and Soul Pull and the Westward Sweep can\'t reach anyone inside. Soul Pull: the most injured within 6 takes an injury, Defense no help. Westward Sweep: everyone in the row it rolled in takes 2 dice + souls.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['holy', 'iron'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('spiritual', 'The Flock', '1-3', 'Pursue (8) and Attack (2 dice)'),
+      A('spiritual', 'Soul Pull', '4-5', 'Soul Pull (6)'),
+      A('spiritual', 'Westward Sweep', '6', 'Westward Sweep (2 dice)'),
+    ],
+    evidence: { attack: 'S', observations: ['CS', 'LT', 'BW'], lair: 'UG' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

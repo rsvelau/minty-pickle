@@ -18,7 +18,7 @@ import { playerHas } from './cards/quirks.js';
 import { jumpAway } from './quirkRules.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { cellLabel } from '../core/state.js';
-import { applyDamage, alive, defenseValue, killPlayer } from './combat.js';
+import { applyDamage, alive, defenseValue, killPlayer, atDeathsDoor } from './combat.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { buildingOf } from '../core/mapCheck.js'; // the same grouping the map check uses
 import { buildingCells } from '../core/buildings.js';
@@ -51,6 +51,7 @@ import { asks, ask, questionPrey } from './kuchisake.js';
 import { sweepOf, sweep, cryOf, cryCount, cryTargets, recede } from './llorona.js';
 import { sabotages, sabotageOf, tinkererPrey, jam, snatch } from './gremlin.js';
 import { hides, sickPrey, intoCrowd } from './aswang.js';
+import { isHost, soulsOf, takeSoul, pullTarget, sweepTargets, sheltered, soulDice, soulDamage, sweepRow } from './sluagh.js';
 import { renders, renderOf, drain, feedOnTallow } from './pishtaco.js';
 import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
 
@@ -305,6 +306,11 @@ export function parseAbility(text) {
   if (/land adjacent to the nearest player/i.test(text)) ops.push({ op: 'teleport', to: 'player' });
   // "Slip into the crowd": the Aswang's Back into the Crowd (aswang.js).
   if (/slip into the crowd/i.test(text)) ops.push({ op: 'crowd' });
+  // The Sluagh (sluagh.js): "Soul Pull (6)", "Westward Sweep (die)".
+  const pull = /Soul Pull \((\d+)\)/i.exec(text);
+  if (pull) { ops.push({ op: 'soulPull', n: Number(pull[1]) }); text = text.replace(pull[0], ''); }
+  const wsw = /Westward Sweep \(([^)]*)\)/i.exec(text);
+  if (wsw) { ops.push({ op: 'westSweep', dmg: damageSpec(wsw[1]) }); text = text.replace(wsw[0], ''); }
   const rit = /\+1 ritual\.?\s*At (\d+) ritual:\s*Global Attack \(([^)]*)\)/i.exec(text);
   if (rit) text = text.replace(rit[0], '');
   const re = /(Area Attack|Global Attack|LoS Attack|Attack|Exhaust|Pursue|Outflank|Retreat|Snatch|Heal|Teleport)(?!\s*&)\s*(?:\(([^)]*)\)|\[(\d+)\]|to (Lair))?/g;
@@ -438,6 +444,7 @@ function prey(state, monster, board = null) {
   if (asks(monster)) return questionPrey(state, monster, all);    // Kuchisake-onna: her Interest (kuchisake.js)
   if (sabotages(monster)) return tinkererPrey(all);              // the Gremlin: the most working gear (gremlin.js)
   if (hides(monster)) return sickPrey(all);                       // the Aswang: the most injured (aswang.js)
+  if (isHost(monster)) return sickPrey(all);                      // the Sluagh: the dying (sluagh.js)
   if (monster?.legs) return guardPrey(state, board, monster, all);   // the Manananggal: whoever stands by her legs (manananggal.js)
   if (monster?.kind !== 'strigoi') return all;
   const holder = all.find((pl) => (pl.carry ?? []).some((c) => c.item === 'cosor'));
@@ -881,6 +888,11 @@ function predictVictims(state, board, monster, intents) {
       } else if (o.op === 'target') {
         const t = pickTarget(state, board, { ...monster, pos }, o.who);
         if (t) seats.add(t.seat);
+      } else if (o.op === 'soulPull') {
+        const t = pullTarget(state, board, monster, pos, alive(state).filter((pl) => !sheltered(state, board, pl)));
+        if (t) seats.add(t.seat);
+      } else if (o.op === 'westSweep') {
+        for (const pl of sweepTargets(state, board, intent.row ?? board.grid.coords(pos).y, alive(state))) seats.add(pl.seat);
       } else if (o.op === 'area') {
         for (const pl of areaPrey(state, board, monster, pos, areaTargets(state, board, pos, o, alive(state)))) seats.add(pl.seat);
       } else if (o.op === 'global' || (o.op === 'ritual' && (monster.rituals ?? 0) + 1 >= o.at)) {
@@ -1040,10 +1052,12 @@ export function declareIntent(state, board, monster, ctx, events) {
   rollDish(state, monster, () => rollDie(ctx), ctx);   // the Kappa: its Dish, to be mirrored (kappa.js)
   if (marks(monster.kind)) ensureMark(state, board, monster, ctx, events);   // the Ankou: who he has come for (ankou.js)
   if (faces(monster)) { const t = nearestTarget(state, board, monster.pos, monster); if (t) faceToward(board, monster, t.pl.pos); }   // facing.js
-  const n = Math.max(0, (card.badge | 0) + fourPlayers(state, card).dice - (monster.diceLost ?? 0));
+  const n = Math.max(0, (card.badge | 0) + fourPlayers(state, card).dice - (monster.diceLost ?? 0) + soulDice(monster));   // soulDice: the Sluagh, souls as dice (sluagh.js; a trial option)
   monster.intents = Array.from({ length: n }, () => actionFor(card, rollDie(ctx), monster));
   // Enigmatic Hourglass (after midnight): the next declared action is cancelled.
   if (monster.cancelNext && monster.intents.length) { monster.cancelNext = false; const gone = monster.intents.shift(); ctx.log(state, `The Enigmatic Hourglass cancels the ${card.name}'s ${gone.name}.`); }
+  // The Sluagh's Westward Sweep (sluagh.js): the row it stands in as it rolls.
+  for (const i of monster.intents) if (i.ops?.some((o) => o.op === 'westSweep')) i.row = sweepRow(state, board, monster);
   // Lesser Rakshasa: Fog and disguise from the roll until it acts.
   if (card.hiddenWeakness) declareTricks(state, monster, monster.intents, ctx, events);
   monster.danger = predictVictims(state, board, monster, monster.intents);
@@ -1713,12 +1727,15 @@ export function executeIntent(state, board, monster, ctx, events) {
           if (q.skip) { hit = []; continue; }
           bonus = q.bonus;
         }
+        bonus += soulDamage(monster);   // the Sluagh's host (sluagh.js)
+        const wasDoor = atDeathsDoor(t);
         events.push({ type: 'monsterAttack', id: monster.id, seat: t.seat, cell: t.pos, attack: type, ranged: aim === t && cellRange(board.grid, monster.pos, t.pos) > RANGE.close });
         const n = roll(o.dmg) + bonus;
         // The Dullahan's Bloody Lash: everyone beside the target takes the same roll (dullahan.js; who stood there as it struck).
         const beside = o.lash ? lashed(board, monster, t, targetable(state)) : [];
         let landed = null;
         struck(state, monster, intent.name, t, ctx, () => { landed = applyDamage(state, board, t, type, n, opts, events); });
+        if (isHost(monster) && !illusion) { const line = takeSoul(state, monster, t, wasDoor, landed); if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: 'Soul taken' }); } }
         // La Llorona's Into the River (llorona.js): a blow that gets through sweeps them downstream, and floods behind.
         if (landed && landed !== 'blocked' && landed !== 'dead' && sweepOf(monster.kind)?.ability === intent.name) sweep(state, board, monster, t, ctx, events);
         // The Pishtaco (pishtaco.js): a blow that gets through renders them (a black die, a jar of tallow at its Lair);
@@ -1762,6 +1779,36 @@ export function executeIntent(state, board, monster, ctx, events) {
         // Back into the Crowd (aswang.js): it slips into the nearest building, a Stranger again among new ones.
         if (intoCrowd(state, board, monster, ctx, events)) return;
         continue;   // (slipped once already: the rest of the text, a blow)
+      } else if (o.op === 'soulPull') {
+        // Soul Pull (sluagh.js): the most injured within range, not sheltered: an injury, Defense no help.
+        const t = pullTarget(state, board, monster, monster.pos, targetable(state).filter((pl) => !sheltered(state, board, pl)));
+        if (!t) { ctx.log(state, `${source}: no one it can reach is left unsheltered.`); state.pullsMissed = (state.pullsMissed ?? 0) + 1; continue; }
+        attacked = true;
+        hit = [t];
+        events.push({ type: 'monsterAttack', id: monster.id, seat: t.seat, cell: t.pos, attack: 'S', ranged: true });
+        const wasDoor = atDeathsDoor(t);
+        let landed = null;
+        struck(state, monster, intent.name, t, ctx, () => { landed = applyDamage(state, board, t, 'S', 1, { ...opts, pierce: true }, events); });
+        state.pullsLanded = (state.pullsLanded ?? 0) + (landed && landed !== 'blocked' ? 1 : 0);
+        const line = takeSoul(state, monster, t, wasDoor, landed);
+        if (line) ctx.log(state, line);
+      } else if (o.op === 'westSweep') {
+        // Westward Sweep (sluagh.js): the flock crosses the row it rolled in; everyone there, not sheltered.
+        const row = intent.row ?? board.grid.coords(monster.pos).y;
+        const targets = sweepTargets(state, board, row, targetable(state));
+        state.sweeps = (state.sweeps ?? 0) + 1;
+        state.sweepHits = (state.sweepHits ?? 0) + targets.length;
+        if (!targets.length) { ctx.log(state, `${source}: the flock crosses an empty row.`); continue; }
+        attacked = true;
+        hit = targets;
+        events.push({ type: 'monsterAttack', id: monster.id, seat: targets[0].seat, cell: monster.pos, area: true, attack: type });
+        for (const pl of targets) {
+          const wasDoor = atDeathsDoor(pl);
+          let landed = null;
+          struck(state, monster, intent.name, pl, ctx, () => { landed = applyDamage(state, board, pl, type, roll(o.dmg) + soulDamage(monster), { ...opts, area: true }, events); });
+          const line = takeSoul(state, monster, pl, wasDoor, landed);
+          if (line) ctx.log(state, line);
+        }
       } else if (o.op === 'snatch') {
         // Spare Parts (gremlin.js): it takes an item from the one it reached, then bolts away from everyone with it.
         const t = closeTarget(state, board, monster.pos, monster);

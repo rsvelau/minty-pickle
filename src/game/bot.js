@@ -27,6 +27,7 @@ import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { isWeapon } from './decks.js';
 import { strangers, suspects } from './aswang.js';
 import { burnNeedFor, lairOf } from './pishtaco.js';
+import { sluaghIn, sheltered, buildingOf } from './sluagh.js';
 import { doorsAround } from './doors.js';
 import { RECIPES, blocked as craftBlocked } from './obolcraft.js';
 import { choicesFor, doorOverride } from './eventPlay.js';
@@ -70,7 +71,13 @@ const GREMLIN_FIX = (globalThis.process?.env?.BOT_FIX ?? '1') !== '0';
 // The Pishtaco (pishtaco.js): burn the tallow at its Lair once 2 jars wait; BOT_BURN=0: never.
 const PISHTACO_BURN = (globalThis.process?.env?.BOT_BURN ?? '1') !== '0';
 const BURN_AT = +(globalThis.process?.env?.BOT_BURN_AT ?? 2);
-const BURN_W = +(globalThis.process?.env?.BOT_BURN_W ?? 100);   // how much a lower Alchemy need outweighs distance
+const BURN_W = +(globalThis.process?.env?.BOT_BURN_W ?? 100);
+// The Sluagh (sluagh.js): the wounded shelter behind a shut west side (BOT_SHELTER=0: they don't), the one inside
+// shuts it (BOT_SHUT=0: never), and anyone in the Sweep's row steps out of it (BOT_DODGE=0: they don't).
+const SLUAGH_SHELTER = (globalThis.process?.env?.BOT_SHELTER ?? '1') !== '0';
+const SLUAGH_SHUT = (globalThis.process?.env?.BOT_SHUT ?? '1') !== '0';
+const SLUAGH_DODGE = (globalThis.process?.env?.BOT_DODGE ?? '1') !== '0';
+const SHELTER_AT = +(globalThis.process?.env?.BOT_SHELTER_AT ?? 2);   // total injuries that send a bot indoors   // how much a lower Alchemy need outweighs distance
 const KUCHISAKE_ANSWER = (globalThis.process?.env?.BOT_ANSWER ?? '1') !== '0';
 const KUCHISAKE_NO_AT = Number(globalThis.process?.env?.BOT_NO_AT ?? 3);
 // The Manananggal (manananggal.js): up to this many go to strike her legs with salt or fire; BOT_LEGS=0: never.
@@ -433,6 +440,29 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         return !state.players.some((p) => p !== pl && !p.dead && cellRange(g, p.pos, gr.cell) < mine);
       }).map((gr) => gr.cell);
       if (near.length) return near;
+    }
+    // The Sluagh (sluagh.js): out of the Sweep's row; the wounded go behind a shut west side (or into the nearest
+    // building, to shut it).
+    const sl = sluaghIn(state);
+    if (sl && sl.pos >= 0 && !sheltered(state, board, pl)) {
+      const myRow = g.coords(pl.pos).y;
+      if (SLUAGH_DODGE && (sl.intents ?? []).some((i) => i.row === myRow)) {
+        const out = [];
+        for (let d = 1; d <= 3 && !out.length; d++) for (const dy of [-d, d]) {
+          const y = myRow + dy;
+          if (y < 0 || y >= g.rows) continue;
+          for (let dx = -2; dx <= 2; dx++) { const x = g.coords(pl.pos).x + dx; if (g.inBounds(x, y) && g.cells[g.index(x, y)].walkable !== false) out.push(g.index(x, y)); }
+        }
+        if (out.length) return out;
+      }
+      const hurtN = Object.values(pl.injuries ?? {}).reduce((a, b) => a + (b | 0), 0);
+      if (SLUAGH_SHELTER && hurtN >= SHELTER_AT) {
+        const indoor = [];
+        for (let c = 0; c < g.cells.length; c++) if (g.cells[c].area === 'indoor' && cellRange(g, pl.pos, c) <= 10) indoor.push(c);
+        const shutIn = indoor.filter((c) => (state.shut ?? []).includes(buildingOf(board, c)));
+        const goal = shutIn.length ? shutIn : indoor;
+        if (goal.length) return goal;
+      }
     }
     // The Pishtaco's tallow (pishtaco.js): once enough jars wait, the one of us best placed to burn them goes (the
     // lowest need, then the nearest).
@@ -960,6 +990,14 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           if (looks.length) return looks[0].action;
           const safe = ready.find((e) => e.item === 'lead' && !sus.includes(e.action.stranger));
           if (safe) return safe.action;
+        }
+        // The Sluagh (sluagh.js): inside a building with someone wounded in it (me first), shut its west side.
+        const sh = SLUAGH_SHUT && ready.find((e) => e.item === 'shut');
+        if (sh) {
+          const b = buildingOf(board, pl.pos);
+          const wounded = state.players.some((p) => !p.dead && buildingOf(board, p.pos) === b
+            && Object.values(p.injuries ?? {}).reduce((a, v) => a + (v | 0), 0) >= SHELTER_AT);
+          if (wounded) return sh.action;
         }
         // The Pishtaco's tallow (pishtaco.js): beside its Lair with the die, burn it.
         const bn = PISHTACO_BURN && ready.find((e) => e.item === 'burn');

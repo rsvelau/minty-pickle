@@ -51,6 +51,7 @@ import { golemBeside, eraseError, erase, emetOf, underClay } from './golem.js';
 import { pickUpGear, fixError, fix } from './gremlin.js';
 import { lookError, look, lead, lurking } from './aswang.js';
 import { burnError, burn, pishtacoIn, renderOf } from './pishtaco.js';
+import { shutError, shut } from './sluagh.js';
 import { answerError, setAnswer } from './kuchisake.js';
 import { sealTarget, sealOf, sealWhere, sealIt, objectiveCells, facingSide } from './facing.js';
 import { EVENT_CATEGORIES } from './cards/events.js';
@@ -461,7 +462,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'bow', 'erase', 'fix', 'look', 'lead', 'burn', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'bow', 'erase', 'fix', 'look', 'lead', 'burn', 'shut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -1098,6 +1099,24 @@ function applyActionNow(state, board, action) {
       const ctx = { state, log, randInt };
       look(state, board, pl, action.stranger, ctx, events);
       if (state.phase === 'over') break;
+      refreshThreat(state, board);
+      restop(state, board, events);
+      break;
+    }
+    case 'shut': {
+      // The Sluagh (sluagh.js): inside a building, a free die (any) shuts its west side for the night. { die }.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      if (!state.pool.length) return fail('roll first: shutting the west side takes a die');
+      const n = action.die | 0;
+      const die = state.pool[n];
+      if (!die || die.spent || state.slots.includes(n) || state.defSlots.includes(n)) return fail('use a rolled die that is not slotted or spent');
+      const err = shutError(state, board, pl);
+      if (err) return fail(err);
+      die.spent = true;
+      die.usedFor = 'Shut';
+      log(state, shut(state, board, pl));
+      events.push({ type: 'objStep', seat: pl.seat, cell: pl.pos, text: 'West side shut' });
       refreshThreat(state, board);
       restop(state, board, events);
       break;

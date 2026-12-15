@@ -384,6 +384,22 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  sluagh: {
+    rules: [
+      'It flies, over walls and rooftops, and hunts the most injured.',
+      'The host: each of its blows that drops someone to Death\'s Door, or kills them, takes a soul: +1 to all its damage, up to +3. A holy or iron weakness hit frees a soul.',
+      'Shut the west side: inside a building, spend any free die. It stays shut for the night: Soul Pull and the Westward Sweep can\'t reach anyone inside (The Flock still can).',
+      'Soul Pull: the most injured investigator within 6 takes an injury, Defense no help, unless they are inside a shut building.',
+      'Westward Sweep: everyone in the row it rolled in (shown as danger) takes 🎲🎲 + souls, unless they are inside a shut building.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Shelter the wounded behind a shut west side.',
+    says: {
+      'The Flock': '{move} 8 toward the most injured (flying), then attacks for 🎲🎲 + souls.',
+      'Soul Pull': 'The most injured within 6 takes an injury, Defense no help (not inside a shut building).',
+      'Westward Sweep': 'The flock crosses its row from the west: 🎲🎲 + souls to everyone in the row (not inside a shut building).',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   pishtaco: {
     rules: [
       'Render: every blow that gets through your Defense takes a black die from you for the night (at most 2; you always keep 1) and leaves a jar of tallow at its Lair.',

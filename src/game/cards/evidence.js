@@ -53,7 +53,8 @@ export const OBSERVATIONS = {
   DW: { label: 'Distant Weeping', visual: 'weeping' },          // a woman sobbing, farther away the nearer you get; wet footprints at the river (La Llorona)
   SM: { label: 'Sabotaged Machinery', visual: 'sabotage' },     // cut wires, a car's bolts laid out in a neat row beside it (the Gremlin)
   IR: { label: 'Inverted Reflection', visual: 'reflection' },   // a mirror where a figure hangs upside down (the Aswang)
-  RT: { label: 'Rendered Tallow', visual: 'tallow' },           // greasy jars of pale fat, the smell of melted lard (the Pishtaco)
+  RT: { label: 'Rendered Tallow', visual: 'tallow' },
+  BW: { label: 'Birds at the West Window', visual: 'starlings' },   // dead starlings under a west window, wings smeared on the glass (the Sluagh)           // greasy jars of pale fat, the smell of melted lard (the Pishtaco)
 };
 
 export const LAIRS = {

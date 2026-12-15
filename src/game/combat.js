@@ -217,7 +217,7 @@ export function applyDamage(state, board, pl, type, amount, opts, events) {
   return out;
 }
 // `area`: an Area or Global attack (Thin-Skinned).
-function takeDamage(state, board, pl, type, amount, { log, source = 'An attack', ignoreLowest = false, area = false }, events, hold = null) {
+function takeDamage(state, board, pl, type, amount, { log, source = 'An attack', ignoreLowest = false, area = false, pierce = false }, events, hold = null) {
   if (pl.dead || pl.dying) return 'dead';
   // Quirks: Thin-Skinned takes 1 more from Area and Global attacks; Grave Chill 1 less Spiritual.
   if (area && playerHas(pl, 'thin-skinned')) amount += 1;
@@ -264,7 +264,7 @@ function takeDamage(state, board, pl, type, amount, { log, source = 'An attack',
     return true;
   });
   const poolC = guard ? guardC : ownC;
-  const block = poolC.value;
+  const block = pierce ? 0 : poolC.value;   // pierce: Defense no help (the Sluagh's Soul Pull)
   const user = guard ?? pl;
   const track = INJURY_TRACKS[type];
   const base = { type: 'damage', seat: pl.seat, cell: pl.pos, attack: type, amount, defense: block, source, formula: poolC.text };
