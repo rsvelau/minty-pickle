@@ -38,8 +38,8 @@ function setup({ at = [5, 4], ps = [[6, 4], [4, 4]] } = {}) {
   return { g, board, state, monster, pool, erase, turn, P: state.players };
 }
 
-test('the card: 20 health, toughness 8, 2 dice, ★★; a Corporeal Construct weak to Magic, immune to fire; a raider', () => {
-  assert.deepEqual([GO.hp, GO.toughness, GO.badge, GO.stars], [20, 8, 2, 2]);
+test('the card: 18 health, toughness 8, 2 dice, ★★; a Corporeal Construct weak to Magic, immune to fire; a raider', () => {
+  assert.deepEqual([GO.hp, GO.toughness, GO.badge, GO.stars], [18, 8, 2, 2]);
   assert.deepEqual(GO.traits, ['Corporeal', 'Construct']);
   assert.deepEqual([GO.weakness, GO.immune], [['crystal'], ['fire']]);
   assert.match(GO.objective, /^Kill/);
@@ -88,13 +88,13 @@ test('the skill shows up beside it, ready with a free die of the need', () => {
   assert.deepEqual(e.action, { type: 'erase', seat: 0, die: 1 });
 });
 
-test('Topple: the third letter makes emet met: it falls on the eraser, lies still a turn, no toughness left', () => {
+test('Topple: the third letter makes emet met: it falls on the eraser, lies still a turn, keeps 4 toughness', () => {
   const s = setup();
   s.erase(0, 6); s.erase(1, 6);
   const before = JSON.stringify(s.P[0].injuries);
   const r = s.erase(0, 6);
   assert.ok(r.ok, r.error);
-  assert.equal(toughnessOf(s.monster), 0);
+  assert.equal(toughnessOf(s.monster), 4, 'it keeps half its toughness (fallen 4)');
   assert.ok(s.monster.stunned);
   assert.notEqual(JSON.stringify(s.P[0].injuries), before, 'the clay fell on them (2 dice, no Defense)');
   assert.ok(!skillStatus(s.state, s.board, s.P[1]).some((x) => x.item === 'erase'), 'no letters left');

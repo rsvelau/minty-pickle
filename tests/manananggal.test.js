@@ -53,8 +53,8 @@ function setup({ at = [5, 4], legs = [2, 7], ps = [[6, 4], [16, 8]], die = 3, ho
   return { g, board, state, monster, ctx, turn, dmg, burn, P: state.players };
 }
 
-test('the card: 18 health, toughness 4, 2 dice, ★★; Physical, weak to salt and fire; not a raider (her legs)', () => {
-  assert.deepEqual([MA.hp, MA.toughness, MA.badge, MA.stars], [18, 4, 2, 2]);
+test('the card: 22 health, toughness 4, 2 dice, ★★; Physical, weak to salt and fire; not a raider (her legs)', () => {
+  assert.deepEqual([MA.hp, MA.toughness, MA.badge, MA.stars], [22, 4, 2, 2]);
   assert.deepEqual(MA.weakness, ['salt', 'fire']);
   assert.match(MA.objective, /^Kill/);
   assert.ok(MA.flies && MA.legs);
@@ -87,7 +87,7 @@ test('3 blows build up and ruin them: −2 toughness, no more Rejoin; her health
     assert.equal(s.monster.legs.built, k);
   }
   assert.ok(s.monster.legs.ruined);
-  assert.equal(s.monster.hp, 18);
+  assert.equal(s.monster.hp, 22);
   assert.equal(toughnessOf(s.monster), 2);
   assert.ok(!targetsFor(s.state, s.board, s.P[0], EQUIPMENT_BY_ID['hairspray-lighter'].abilities[0]).some((t) => t.legs !== undefined), 'ruined: no target');
   // Her 6 is a frenzy now.

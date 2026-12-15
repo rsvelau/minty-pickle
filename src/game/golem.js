@@ -36,7 +36,8 @@ import { MONSTER_BY_ID } from './cards/monsters.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { gradeIn } from './stats.js';
 
-export const EMET_DEFAULTS = { letters: 3, step: 2, crush: { dice: 2 } };
+// fallen: the toughness the clay keeps once it has fallen (balance lever, 2026-12-15).
+export const EMET_DEFAULTS = { letters: 3, step: 2, crush: { dice: 2 }, fallen: 0 };
 export const emetOf = (kind) => ({ ...EMET_DEFAULTS, ...(MONSTER_BY_ID[kind]?.emet ?? {}) });
 export const hasEmet = (monster) => !!MONSTER_BY_ID[monster?.kind]?.emet;
 export const literal = (monster) => !!MONSTER_BY_ID[monster?.kind]?.literal;
@@ -81,10 +82,11 @@ export function erase(state, monster, pl) {
   noteGrudge(monster, pl);
   const word = ['emet', 'met', 'et', 't'][Math.min(3, monster.letters)] ?? 'met';
   if (monster.letters >= e.letters) {
-    monster.toughLost = monster.tough ?? 0;
+    const keep = Math.min(e.fallen ?? 0, Math.max(0, (monster.tough ?? 0) - (monster.toughLost ?? 0)));
+    monster.toughLost = Math.max(0, (monster.tough ?? 0) - keep);
     monster.stunned = true;
     monster.toppled = true;
-    return { topple: true, line: `${pl.name} rubs out the last letter on the ${name}'s brow: emet is met. The clay sags and falls, and ${pl.name} is under it. It has no toughness left, and it lies still through its next turn.` };
+    return { topple: true, line: `${pl.name} rubs out the last letter on the ${name}'s brow: emet is met. The clay sags and falls, and ${pl.name} is under it. ${keep ? `It keeps ${keep} toughness` : 'It has no toughness left'}, and it lies still through its next turn.` };
   }
   monster.toughLost = (monster.toughLost ?? 0) + e.step;
   return { topple: false, line: `${pl.name} rubs out a letter on the ${name}'s brow (${monster.letters} of ${e.letters}): ${e.step} toughness gone, and it turns on ${pl.name}.` };

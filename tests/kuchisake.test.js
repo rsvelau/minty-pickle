@@ -42,8 +42,8 @@ function setup({ at = [5, 4], ps = [[6, 4], [12, 4]], die = 3 } = {}) {
   return { g, board, state, monster, turn, dmg, answer, P: state.players };
 }
 
-test('the card: 16 health, toughness 4, 2 dice, ★; Mental, weak to silver and Magic; not a raider (the candy)', () => {
-  assert.deepEqual([KO.hp, KO.toughness, KO.badge, KO.stars], [16, 4, 2, 1]);
+test('the card: 18 health, toughness 3, 2 dice, ★; Mental, weak to silver and Magic; not a raider (the candy)', () => {
+  assert.deepEqual([KO.hp, KO.toughness, KO.badge, KO.stars], [18, 3, 2, 1]);
   assert.deepEqual(KO.weakness, ['silver', 'crystal']);
   assert.match(KO.objective, /^Kill/);
   assert.ok(!RAIDERS.includes(KO));

@@ -329,7 +329,7 @@ export const MONSTER_TEXT = {
   golem: {
     rules: [
       'Emet: on your turn, beside it, spend a free die of your Arcane need (B 4+; one less a grade above, one more a grade below, never above 6) to rub out a letter on its brow. Each letter: −2 toughness for the night. One letter a turn each.',
-      'Topple: the third letter makes emet met. The clay falls on whoever rubbed it out (🎲🎲 {P}), it lies still through its next turn, and it has no toughness left.',
+      'Topple: the third letter makes emet met. The clay falls on whoever rubbed it out (🎲🎲 {P}), it lies still through its next turn, and it keeps only 4 toughness.',
       'Literal: it hunts whoever last struck at it or touched its brow, wherever they are.',
     ],
     goal: 'Kill it: wear its health down to 0. Rub out the letters, and choose who it hates.',

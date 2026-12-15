@@ -1736,3 +1736,66 @@ Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS pontianak|jiangshi|ghul` 
 Starters, 4 players, 10 games each (`REPLAY=1`, replays verified): Pontianak 8, Jiangshi 4, Ghūl 8. Random layouts
 (all-D, 20 games): 19, 12, 17. Elderwood Manor and Cape Lament (all-D, 10 games): 9 / 9, 7 / 8, 3 / 8. 0 anomalies.
 The Jiangshi's starters (4 of 10) are its weak spot: it's ★★ and the talisman takes two sites and a 5+.
+
+## Three more: the Golem, the Kuchisake-onna, the Manananggal (2026-12-15)
+
+Pitched from their legends (docs/MONSTER_DESIGN.md §1.13); designer's answers in each rules file's header.
+
+- **The Golem** (`src/game/golem.js`): Prague's clay servant, Physical, ★★, a raider. **Emet:** beside it, spend a free
+  die of your Arcane need (B 4+, one less a grade above, one more below, never above 6) to rub out a letter: −2
+  toughness each, one a turn each. The third letter **topples** it on whoever rubbed it out (🎲🎲 Physical), it lies
+  still a turn and keeps 4 toughness. **Literal:** it hunts whoever last struck at it or touched its brow.
+- **The Kuchisake-onna** (`src/game/kuchisake.js`): the Slit-Mouthed Woman, Mental, ★, "pretty aggressive for her
+  star level" (designer). **Am I pretty?** Before each blow her target's chosen answer decides it: Yes (a normal blow,
+  she hunts you next turn), No (+2), Average (a Faith test: passed, she's baffled and her turn ends; never two rounds
+  running), Candy (a bag from the Market stops the blow).
+- **The Manananggal** (`src/game/manananggal.js`): the Visayan self-segmenter, Physical, ★★, flies. Her **legs** stand
+  at her spawn: salt and fire blows on them **build up** (designer: build-up, not a discard), three ruin them (−2
+  toughness, Rejoin becomes a plain hunt). She guards whoever is beside the legs. **Through the Thatch** drops on an
+  investigator alone indoors. Ruined legs don't win (the designer found a legs win too easy).
+
+**Tuning (expert bots, 4 players, 20-40 games a cell).**
+
+| Change | All D | All C |
+|---|---|---|
+| Golem as built (20 health, the fall strips all toughness) | 100% | 100% |
+| Golem, 40 health | 65% | 85% |
+| Golem, faster (Pursue 6 / 4 / 8) | 85% | 100% |
+| Golem, the fall keeps 4 toughness, 20 health | 37% | 80% |
+| **Golem, keeps 4, 18 health (card)** | **38%** | **83%** |
+| Manananggal as built (18 health) | 80% | 90% |
+| **Manananggal, 22 health (card)** | **43%** | **78%** |
+| Manananggal, 22 health, toughness 5 | 20% | 75% |
+| Kuchisake-onna as built (16 health, toughness 4) | 68% | 83% |
+| Kuchisake-onna, toughness 5 | 15-20% | 60% |
+| **Kuchisake-onna, 18 health, toughness 3 (card)** | **78%** | **90%** |
+
+**The counterplay, on and off (cards as tuned, 40 games).**
+
+| | With it | Without it |
+|---|---|---|
+| Golem: rub out the letters, all D | 38% | 3% (3.8 dead) |
+| Golem, all C | 83% | 28% |
+| Manananggal: ruin the legs, all D | 43% | 18% |
+| Manananggal, all C | 78% | 75% |
+| Kuchisake-onna: answer (Average, candy), all D | 78% | 73% |
+| Kuchisake-onna, all C | 90% | 98% |
+
+- **The fall decided the Golem.** With no toughness left once fallen, health stopped mattering; keeping half its
+  toughness made health a lever again.
+- **The Kuchisake-onna's Question is mostly flavour for the bots:** they answer Yes unless Average is likely or they
+  carry candy, and the Market trip costs C teams about what the stopped blows save. Levers if she should lean on it
+  more: a stiffer Yes (she hunts you two rounds), or No adding more (bots rarely say No, so `question.no` moves
+  nothing today).
+- **The legs matter most at D** (43% against 18%); C teams kill her either way.
+
+Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS golem,kuchisake-onna,manananggal` (0 anomalies):
+
+| Monster | Card | All D | All C | All B | All A | All S | All SS | By the rule |
+|---|---|---|---|---|---|---|---|---|
+| Golem | ★★ | 38% | 83% | 100% | 100% | 100% | 100% | ★★ |
+| Kuchisake-onna | ★ | 78% | 90% | 100% | 100% | 100% | 100% | ★ |
+| Manananggal | ★★ | 43% | 78% | 95% | 100% | 100% | 100% | ★★ |
+
+Starters, 4 players, 10 games each (`REPLAY=1`, replays verified): Golem 3, Kuchisake-onna 7, Manananggal 7. Random
+layouts (all-D, 20 games): 12, 14, 13. 0 anomalies.

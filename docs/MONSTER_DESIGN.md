@@ -203,8 +203,8 @@ The three sibling ladders are one good way to build a family, not the only one.
 
    | Stars | Hunted monsters | Count |
    |---|---|---|
-   | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak (2026-12-15) | 8 |
-   | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl (2026-12-15) | 6 |
+   | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Kuchisake-onna (2026-12-15) | 9 |
+   | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal (2026-12-15) | 8 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler | 11 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa | 3 |
    | ★★★★★ | Adze | 1 |
@@ -216,11 +216,12 @@ The three sibling ladders are one good way to build a family, not the only one.
    Win conditions: ★ is now 6 Kills (the Duppy a hybrid, its counterplay fetched from sites) and 2 objectives
    (the Barghest's Escape, the Pontianak's nail); ★★ 4 Kills and 2 objectives (the Ankou's linchpins, the Jiangshi's
    talisman), the 2/3-1/3 mix of §3.5. The Pontianak and the Ghūl (2026-12-15) are Mental, the attack type ★★ had
-   only one of (the Mare).
+   only one of (the Mare). The Golem and the Manananggal (★★, P, Kills) and the Kuchisake-onna (★, M, a Kill) came
+   after (2026-12-15): ★ is 7 Kills and 2 objectives, ★★ 6 and 2.
 3. **Each tier has all three Attack types.** [D 2026-12-10 §5] Summons match the hunt's Attack type, so raider pools
    need Physical, Mental and Spiritual at ★1 and at ★3-4. ★1 has all three today (P Malformed Werewolf, Goblin and
    Kappa, M Whelp and Lantern Man, S Shade; the Duppy isn't a raider, its counterplay needs sites). The Ghūl (★★, M)
-   is a raider too (2026-12-15). ★3-4 raiders have P (Werewolf, Ushi-Oni, Redcap), M (Wendigo) and S (Skinwalker): one each of
+   is a raider too (2026-12-15), and the Golem (★★, P) another. ★3-4 raiders have P (Werewolf, Ushi-Oni, Redcap), M (Wendigo) and S (Skinwalker): one each of
    M and S.
 
 ### P2: should hold
@@ -329,6 +330,18 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   matter.
 - *Not every Kill is a raider.* A monster whose counterplay needs sites (the Duppy's handfuls) can't raid Home Base or
   answer another hunt's summons fairly: leave `raider` off (§1.19).
+
+**Lessons from the Golem, the Kuchisake-onna and the Manananggal (2026-12-15):**
+- *A counterplay that strips all toughness decides the fight on its own.* The Golem's fall first left it no
+  toughness: D teams won 100% at 20 health and 65% even at 40, because health never mattered once it fell. With the
+  clay keeping half its toughness (4), health is a lever again (18 health: D 38%, C 83%). Leave the team work to do
+  after the counterplay lands.
+- *Speeding up a monster that comes to its counterplay makes it easier.* A faster Golem (Pursue 6/8) walked into the
+  erasers sooner: D won 85%.
+- *Toughness is a steep lever at ★.* The Kuchisake-onna at toughness 5 fell from 80% to 15% at D; 18 health with
+  toughness 3 keeps her blows hard and her ★ (D 78%).
+- *Build-up, not discard (designer).* Weakness blows on the Manananggal's legs build up (three ruin them) rather than
+  the first salt ending it; ruined legs cost her Rejoin and 2 toughness but don't win the night, which kept her ★★.
 
 **Lessons from the Pontianak, the Jiangshi and the Ghūl (2026-12-15):**
 - *A facing rule meets the map's walls.* "Directly behind her" stalemated: with her back to a wall she faced the

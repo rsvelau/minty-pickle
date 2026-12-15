@@ -671,13 +671,13 @@ export const MONSTER_CARDS = [
   // (rub out the letters on its brow, an Arcane test), Literal (it hunts whoever last struck at it) and Topple (rules,
   // the lore and the designer's answers: game/golem.js).
   {
-    id: 'golem', name: 'Golem', hp: 20, toughness: 8, badge: 2, stars: 2,
+    id: 'golem', name: 'Golem', hp: 18, toughness: 8, badge: 2, stars: 2,
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
-    emet: { letters: 3, step: 2, crush: { dice: 2 } },   // golem.js
+    emet: { letters: 3, step: 2, crush: { dice: 2 }, fallen: 4 },   // golem.js; fallen: the clay keeps half its toughness (2026-12-15: at 0 the fall decided every fight, D won 100%)
     literal: true,    // golem.js: it hunts whoever last struck at it
     traits: ['Corporeal', 'Construct'],
-    note: 'Emet: beside it, spend a free die of your Arcane need (B 4+) to rub out a letter on its brow: −2 toughness. The third letter drops it on you. Literal: it hunts whoever last struck at it or touched its brow.',
+    note: 'Emet: beside it, spend a free die of your Arcane need (B 4+) to rub out a letter on its brow: −2 toughness. The third letter drops it on you: it lies still a turn and keeps 4 toughness. Literal: it hunts whoever last struck at it or touched its brow.',
     objective: 'Kill: wear its health down to 0.',
     weakness: ['crystal'], immune: ['fire'],
     weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
@@ -693,8 +693,8 @@ export const MONSTER_CARDS = [
   // lore and the designer's answers: game/kuchisake.js). Not a raider: the candy needs the Market.
   {
     // "Pretty aggressive for her star level" (designer): 2 dice, blows of die + 2 and 2 dice, a face-6 that lands
-    // beside you, and No adds 2.
-    id: 'kuchisake-onna', name: 'Kuchisake-onna', hp: 16, toughness: 4, badge: 2, stars: 1,
+    // beside you, and No adds 2. Tuned 2026-12-15: 18 health, toughness 3 (16/4: all D 68%; 18/3: D 78%, C 90%).
+    id: 'kuchisake-onna', name: 'Kuchisake-onna', hp: 18, toughness: 3, badge: 2, stars: 1,
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     question: { no: 2 },   // kuchisake.js
     traits: ['Corporeal', 'Cursed'],
@@ -714,7 +714,7 @@ export const MONSTER_CARDS = [
   // she flies, and goes for whoever is alone indoors (rules, the lore and the designer's answers: game/manananggal.js).
   // Not a raider: the legs need her Lair.
   {
-    id: 'manananggal', name: 'Manananggal', hp: 18, toughness: 4, badge: 2, stars: 2,
+    id: 'manananggal', name: 'Manananggal', hp: 22, toughness: 4, badge: 2, stars: 2,
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     legs: { build: 3, ruinedTough: 2, lone: 2 },   // manananggal.js
     flies: true,      // over walls, doors and buildings (monsterTurn.js walkField); salt still stops her

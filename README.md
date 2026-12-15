@@ -178,6 +178,14 @@ stars fade out on the way down.
   objective): yellow paper from the Curio shop, written at the church, stuck on from in front with a free 5+; its
   **Breath** finds only those who moved this turn. The **Ghūl** (★★, Mental, raider, 16 health, toughness 3, weak to
   silver): **One Blow**, only the first damaging blow each round counts. All three drawn in code.
+- **Three more** (2026-12-15): the **Golem** (★★, Physical, raider, 18 health, toughness 8, weak to crystal, immune
+  to fire): beside it, spend a free die of your Arcane need to rub out a letter of **emet** (−2 toughness each); the
+  third drops the clay on you (🎲🎲), it lies still a turn and keeps 4 toughness; **Literal**, it hunts whoever last
+  struck it. The **Kuchisake-onna** (★, Mental, 18 health, toughness 3): before each blow she asks **Am I pretty?**
+  (Yes: a normal blow and she comes back for you; No: +2; Average: a Faith test baffles her, not twice running; or
+  throw hard **candy** from the Market to stop the blow). The **Manananggal** (★★, Physical, flies, 22 health): her
+  **legs** stand at her spawn; salt and fire blows on them build up, three ruin them (−2 toughness, no more Rejoin
+  heal); **Through the Thatch** drops on a lone investigator indoors. All three drawn in code.
 - **Attack tiers are counted** (2026-12-14): a star's bag must hold at least as many of each tier as the team has drawn
   (an Event's attack doesn't count), so a ★3 sibling's all-Normal bag is named after 4 Normals (the ★3 blind spot).
 - **The Red Monarch** (`src/game/redMonarch.js`, 2026-12-06): the king of the redcaps (☠). 22 health, toughness 8,
