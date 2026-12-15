@@ -206,7 +206,7 @@ stars fade out on the way down.
 - **The Pishtaco** (2026-12-15; ★★★, Physical, 22 health, toughness 4, weak to fire and iron): **Render**, a blow
   through your Defense takes a black die for the night (at most 2, never below 1) and leaves a **jar of tallow** at its
   Lair. Each jar heals it up to 2 a turn and holds 6; emptied, it's gone and the die with it. On or beside its Lair, a
-  die of your Alchemy need (any die with fire Equipment) **burns the tallow** and the dice come back. **Sleeping
+  die of your Alchemy need (any die with fire Equipment) **burns the tallow**: each jar scalds it for 2 (toughness no help), and the dice come back. **Sleeping
   Powder** (its 6): no Defense dice on your next turn. Drawn in code; new Observation: Rendered Tallow.
 - **Attack tiers are counted** (2026-12-14): a star's bag must hold at least as many of each tier as the team has drawn
   (an Event's attack doesn't count), so a ★3 sibling's all-Normal bag is named after 4 Normals (the ★3 blind spot).

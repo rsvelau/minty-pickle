@@ -1985,3 +1985,7 @@ What each part is worth (40 games a cell):
 
 Burning at 1 or 3 jars, or sending the nearest instead of the best alchemist: C 35-40%. 10 traced games at C: 59
 renders, 16 burns, 13 jars used up, 160 health healed.
+
+**Scald (designer, 2026-12-15):** each jar burnt deals 2 damage to it, through toughness (`render.scald`).
+Full protocol again (0 anomalies): D 23%, C 48%, B 90%, A-SS 100%: ★★★. Never burning: D 10%, C 38%, B 85%.
+Burning at 1 jar: C 55%; at 3: C 50% (the bots keep 2).

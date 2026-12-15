@@ -113,8 +113,10 @@ test('burning the tallow: on or beside its Lair, a die of your Alchemy need (any
   const row = skillStatus(s.state, s.board, s.P[0]).find((e) => e.item === 'burn');
   assert.equal(row.status, 'now');
   assert.equal(row.action.die, 1);
+  const hp = s.monster.hp;
   const r = applyAction(s.state, s.board, row.action);
   assert.ok(r.ok, r.error);
+  assert.equal(s.monster.hp, hp - 4, '2 jars: 4 damage through toughness 4');
   assert.deepEqual(s.state.tallow, []);
   assert.equal(s.P[0].drained, 0);
   assert.equal(s.P[1].drained, 0);

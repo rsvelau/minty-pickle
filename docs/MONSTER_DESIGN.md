@@ -364,7 +364,8 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   threat (C wins 83% with no Render, 73% with no healing, 38% as printed), but burning the tallow at its Lair barely
   moves the bots (B 88% vs 85% never burning; C 38% vs 38%), whoever goes and at 1, 2 or 3 jars, and with slower
   jars (heal 1). The burner's lost turns cost about what the burn saves. A counter that is meant to pay has to be
-  cheap to reach, or pay more than it undoes.
+  cheap to reach, or pay more than it undoes. The designer's fix: each jar burnt scalds it for 2, through toughness.
+  Burning is now worth 13 points at D (23% vs 10%) and 10 at C (48% vs 38%); still ★★★.
 
 **Lessons from the Gremlin (2026-12-15):**
 - *A rule triggered by a blow getting through needs blows that get through.* Built with die + 1 and 1-die blows, it

@@ -797,9 +797,9 @@ export const MONSTER_CARDS = [
   {
     id: 'pishtaco', name: 'Pishtaco', hp: 22, toughness: 4, badge: 2, stars: 3,
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
-    render: { cap: 2, jar: 6, heal: 2 },   // pishtaco.js
+    render: { cap: 2, jar: 6, heal: 2, scald: 2 },   // pishtaco.js
     traits: ['Corporeal', 'Cursed'],
-    note: 'Render: a blow that gets through your Defense takes a black die for the night (at most 2; never below 1) and leaves a jar of tallow at its Lair. At the end of its turns each jar heals it (up to 2), holding 6; an emptied jar is gone, and the die with it. On or beside its Lair, spend a free die of your Alchemy need (B 4+; any die with fire Equipment): every jar burns and the dice come back. Sleeping Powder: no Defense dice on your next turn.',
+    note: 'Render: a blow that gets through your Defense takes a black die for the night (at most 2; never below 1) and leaves a jar of tallow at its Lair. At the end of its turns each jar heals it (up to 2), holding 6; an emptied jar is gone, and the die with it. On or beside its Lair, spend a free die of your Alchemy need (B 4+; any die with fire Equipment): every jar burns, scalding it for 2 each (toughness no help), and the dice come back. Sleeping Powder: no Defense dice on your next turn.',
     objective: 'Kill: wear its health down to 0.',
     weakness: ['fire', 'iron'], immune: [],
     weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],

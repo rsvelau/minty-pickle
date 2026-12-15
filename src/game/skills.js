@@ -319,7 +319,7 @@ function eraseSkill(state, board, pl, mine, free) {
 export const BURN_CARD = {
   name: 'The tallow',
   abilities: [{ range: 'close', kind: 'fire', name: 'Burn the tallow', dice: 1, req: null, limit: null,
-    text: 'On or beside its Lair, spend a free die of your Alchemy need (B 4+; any die if you carry fire Equipment): every jar burns, and each rendered investigator gets their die back.', fx: {} }],
+    text: 'On or beside its Lair, spend a free die of your Alchemy need (B 4+; any die if you carry fire Equipment): every jar burns and scalds it (2 damage each, toughness no help), and each rendered investigator gets their die back.', fx: {} }],
 };
 function burnSkill(state, board, pl, mine, free) {
   const e = { item: 'burn', ability: 0, a: BURN_CARD.abilities[0], name: 'Burn the tallow', card: BURN_CARD, status: 'not', why: '', action: null, manual: false };

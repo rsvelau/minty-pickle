@@ -50,7 +50,7 @@ import { cartBeside, pullPin, ankouOf } from './ankou.js';
 import { golemBeside, eraseError, erase, emetOf, underClay } from './golem.js';
 import { pickUpGear, fixError, fix } from './gremlin.js';
 import { lookError, look, lead, lurking } from './aswang.js';
-import { burnError, burn } from './pishtaco.js';
+import { burnError, burn, pishtacoIn, renderOf } from './pishtaco.js';
 import { answerError, setAnswer } from './kuchisake.js';
 import { sealTarget, sealOf, sealWhere, sealIt, objectiveCells, facingSide } from './facing.js';
 import { EVENT_CATEGORIES } from './cards/events.js';
@@ -1115,7 +1115,11 @@ function applyActionNow(state, board, action) {
       if (err) return fail(err);
       die.spent = true;
       die.usedFor = 'Burn';
+      const jars = state.tallow.length;
       log(state, burn(state, pl));
+      // Each jar burnt scalds it: 2 damage, toughness no help (designer, 2026-12-15).
+      const pm = pishtacoIn(state);
+      if (pm && pm.pos >= 0) strikeMonster(state, board, pm, jars * renderOf(pm.kind).scald, null, { log, state, randInt }, events);
       events.push({ type: 'objStep', seat: pl.seat, cell: pl.pos, text: 'Tallow burnt' });
       restop(state, board, events);
       break;

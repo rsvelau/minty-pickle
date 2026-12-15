@@ -26,6 +26,8 @@
 //                    (2) from what the jar holds. An emptied jar is gone, and its die is lost for the night.
 //   Burn the tallow  on or beside its Lair, on your turn, spend a free die of your Alchemy need (B 4+), or any free die
 //                    if you carry fire Equipment: every jar burns, and each one's investigator gets their die back.
+//                    Each jar burnt scalds it: `scald` (2) damage, through toughness (designer, 2026-12-15, after
+//                    burning first proved worth only about 3 points to the bots).
 //   Sleeping Powder  its 6: the one it strikes can't slot Defense on their next turn.
 //
 // The numbers sit on the card (`render`), so CARD='{"pishtaco":{"render":{"jar":8}}}' tries others.
@@ -34,7 +36,7 @@ import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { gradeIn } from './stats.js';
 
-export const RENDER_DEFAULTS = { cap: 2, jar: 6, heal: 2, powder: 'Sleeping Powder' };
+export const RENDER_DEFAULTS = { cap: 2, jar: 6, heal: 2, scald: 2, powder: 'Sleeping Powder' };
 export const renderOf = (kind) => (MONSTER_BY_ID[kind]?.render ? { ...RENDER_DEFAULTS, ...MONSTER_BY_ID[kind].render } : null);
 export const renders = (monster) => !!renderOf(monster?.kind);
 export const pishtacoIn = (state) => (state.monsters ?? []).find(renders) ?? null;
