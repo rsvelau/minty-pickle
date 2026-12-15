@@ -2098,3 +2098,38 @@ At C, per game: 3.0 buildings shut, 5.6 Flock blows on the shutters, 2.3 shutter
 3.3 dodged or empty (2.3 when the bots don't dodge).
 
 Starters (10): 3. Random layouts (all-B, 20, `REPLAY=1`): 16.
+
+## The Corrupted Yaksha (2026-12-15)
+
+The designer's answers (2026-12-15): the grove is capped at 20; cutting takes a die of your Fighting need; Rooted
+doubles movement costs; when it dies the grove stays as ugly, rooty, dead rough ground. `src/game/yaksha.js`:
+- **The Grove** (`state.grove`): its Lair and 2 spaces at midnight, then 2 a turn toward the nearest investigator,
+  through walls (cap 20); 2 movement a space (eventPlay.js playerStepCost). In it: +2 toughness (`monster.groveTough`,
+  read by toughnessOf) and it heals 3 at the end of its turn.
+- **Cut the roots** (Skills, item 'cut'): on or beside a grove space, a die of your Fighting need. A fire blow at it
+  burns the grove on and around its space; a salt blow withers it there for good (`state.salted`).
+- **Strangling Roots** (1-3): Pursue (6), Attack (2 dice); struck on the grove, Rooted (`pl.rooted`: movement x2 on
+  their next turn). **Root Surge** (4-5): the grove leaps 3 spaces; anyone claimed takes a die and is Rooted. **Through
+  the Trees** (6): it steps out of the grove space nearest the most injured, then Attack (2 dice).
+- Dead: `state.deadGrove`, 2 movement a space. Board tokens: 🌿 grove, 🪵 dead grove, 🧂 salted.
+- Bots: while it stands in its grove the best cutter goes to it; anyone with a die cuts roots within 2 of it.
+  `BOT_CUT=0` never cuts.
+
+Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS corrupted-yaksha` (0 anomalies): D 10%, C 28%, B 65%, A 98%,
+S-SS 100%: ★★★★. Starters (10): 3. Random layouts (all-B, 20, `REPLAY=1`): 18.
+
+| Version (40 games, win % / dead) | All C | All B | All A |
+|---|---|---|---|
+| As printed | 28 / 3.0 | 65 / 1.7 | 98 / 0.3 |
+| Never cutting | 33 / 2.8 | 68 / 1.4 | 98 / 0.2 |
+| No grove (cap 1) | 55 / 2.0 | 88 / 0.9 | 98 / 0.2 |
+| No healing in the grove | 33 / 2.9 | 65 / 1.6 | 98 / 0.3 |
+| No toughness in the grove | 28 / 3.0 | 65 / 1.6 | 98 / 0.3 |
+| Neither | 33 / 2.9 | 65 / 1.6 | 98 / 0.3 |
+| Home +4 toughness, heals 6: cutting / never | 25 | 63 / 65 | |
+
+At B, per game: grove peak 8.4 (12.5 never cutting); grown 7.7 at the end of its turns, 6.9 by Root Surge; cut 9.2,
+burnt 1.0, salted 0.8; healed 2.9 (6.9 never cutting). Blows on it: 6.7 outside its grove (17.4 damage through), 0.8
+inside (0.7). 2.1 Rooted, 1.8 Root Surge hits. Deaths 1.0 by Strangling Roots, 0.3 by Root Surge, 0.3 by Through the
+Trees. At C: grove peak 15.6, cut 12.3 a game, 4.2 Rooted, 3.0 Root Surge hits, 1.9 deaths by Strangling Roots.
+

@@ -48,6 +48,7 @@ import { gremlinStatus } from '../game/gremlin.js';
 import { aswangStatus } from '../game/aswang.js';
 import { pishtacoStatus } from '../game/pishtaco.js';
 import { sluaghStatus } from '../game/sluagh.js';
+import { yakshaStatus } from '../game/yaksha.js';
 import { legsStatus } from '../game/manananggal.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
@@ -219,6 +220,7 @@ export function renderPlay() {
       `${ghulStatus(s, mo) ? `<span style="color:#c8a0e8" title="Strike it only once: each round only the first blow that gets through wounds it.">${ghulStatus(s, mo)}</span>` : ''}` +
       `${golemStatus(s, mo) ? `<span style="color:#d0c0a0" title="Beside it, spend a free die of your Arcane need to rub out a letter on its brow: −2 toughness. The third drops it on you. It hunts whoever last struck at it.">${golemStatus(s, mo)}</span>` : ''}` +
       `${lloronaStatus(s, mo) ? `<span style="color:#a8d8f0" title="The Cry: at the end of her turn, whoever is farthest from her. Into the River: swept away, the ground behind Flooded Out.">${lloronaStatus(s, mo)}</span>` : ''}` +
+      `${yakshaStatus(s) ? `<span style="color:#9aff6a" title="The grove (🌿): 2 movement a space; it spreads 2 a turn toward the nearest investigator (up to 20). In it the Yaksha has +2 toughness and heals 3 a turn. Cut the roots (Skills: a die of your Fighting need); fire blows at it burn the grove around it, salt withers it for good.">${yakshaStatus(s)}</span>` : ''}` +
       `${sluaghStatus(s) ? `<span style="color:#9fd8ff" title="The host: each blow that drops someone to Death's Door takes a soul (one more die a turn, up to 3); a holy or iron weakness hit frees one. Shut the west side of a building (Skills, any die): no soul can be taken there, Soul Pull and the Westward Sweep can't reach inside, and The Flock beats at the shutters until they give way (12).">${sluaghStatus(s)}</span>` : ''}` +
       `${pishtacoStatus(s) ? `<span style="color:#e8c890" title="Render: a blow through your Defense takes a black die and leaves a jar of tallow at its Lair. Each jar heals it until empty (then the die is gone). Burn them at its Lair (Skills): everyone gets their dice back.">${pishtacoStatus(s)}</span>` : ''}` +
       `${gremlinStatus(s) ? `<span style="color:#c8d890" title="Sabotage: a jammed item can’t be used until fixed (a die of your Engineering need, Skills). A blow through its toughness makes it drop what it snatched.">${gremlinStatus(s)}</span>` : ''}` +

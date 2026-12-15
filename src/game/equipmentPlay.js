@@ -19,6 +19,7 @@
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
 import { freeSoul } from './sluagh.js';
+import { groveBlow, groveDies } from './yaksha.js';
 import { SHADE_DARK, shadeLight, shadeNote } from './shade.js';
 import { courtFlees } from './redMonarch.js';
 import { settleRescues, signal, signalBlocked, call, strapIn, inTow } from './rescue.js';
@@ -183,7 +184,7 @@ export function toughnessOf(monster) {
   if (monster.shadow === 'lit') return 0;   // the Shade in the light (shade.js)
   if (spilled(monster)) return 0;          // the Kappa, its dish spilled (kappa.js)
   const dark = monster.shadow === 'dark' ? SHADE_DARK : 0;   // ... and in the dark
-  return Math.max(0, monster.tough + dark - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0));   // (hoisted: the Spring Snare)
+  return Math.max(0, monster.tough + dark + (monster.groveTough ?? 0) - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0));   // (hoisted: the Spring Snare)
 }
 
 // The target monster's action roll this turn (all its dice added), for Choke.
@@ -999,6 +1000,7 @@ export function holyHit(state, board, monster, ctx, events) {
 function weaknessHit(state, board, monster, mcard, ctx, events, later = null, kind = null) {
   monster.weakHits = (monster.weakHits ?? 0) + 1;
   { const line = freeSoul(state, monster); if (line) ctx.log(state, line); }   // the Sluagh (sluagh.js)
+  { const line = groveBlow(state, board, monster, kind); if (line) ctx.log(state, line); }   // the Corrupted Yaksha (yaksha.js)
   monster.silverRound = state.round;   // (the Prime Werewolf's Alpha’s Hide doesn't heal this round)
   // The Shambler: no track of counts but a path of different elements, its own per Shambler (shambler.js).
   if (mcard.actsBy === 'chase') return shamblerHit(state, board, monster, kind, ctx, events);
@@ -1086,6 +1088,7 @@ function checkDefeat(state, board, monster, mcard, ctx, events) {
   state.monsters = state.monsters.filter((m) => m !== monster);
   ctx.log(state, `The ${mcard.name} is destroyed!`);
   if (sabotages(monster)) for (const line of gremlinDies(state, monster)) ctx.log(state, line);   // the Gremlin (gremlin.js)
+  for (const line of groveDies(state, monster)) ctx.log(state, line);   // the Corrupted Yaksha (yaksha.js)
   events.push({ type: 'monsterDefeated', id: monster.id, kind: monster.kind, ...(isMinion(monster) ? { minion: true } : {}) });
   // A summoned minion (minions.js): the night is won once the hunted monster is down and the last minion with it.
   if (isMinion(monster)) { if (state.bossDown && !minionsLeft(state).length) win(state, ctx, events); return; }

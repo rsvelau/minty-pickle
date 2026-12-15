@@ -35,6 +35,7 @@ import { fixable, fixNeed } from './gremlin.js';
 import { strangers, lookable, leadable, lookNeed } from './aswang.js';
 import { canBurnHere, burnNeedFor } from './pishtaco.js';
 import { canShutHere } from './sluagh.js';
+import { cuttable, cutNeed } from './yaksha.js';
 import { questionLive, answerOf, hasCandy, ANSWERS, ANSWER_KEYS, faithNeed } from './kuchisake.js';
 import { HANDFULS } from './duppy.js';
 import { hidingSpotAt, canBoard } from './travel.js';
@@ -182,6 +183,8 @@ export function skillStatus(state, board, pl) {
   if (kappaBeside(state, board, pl)) out.push(bowSkill(state, board, pl, mine, free));
   // The Golem: beside it, rub out a letter on its brow with a die of your Arcane need.
   if (golemBeside(state, board, pl)) out.push(eraseSkill(state, board, pl, mine, free));
+  // The Corrupted Yaksha: a grove space on or beside you, cut it (a die of your Fighting need).
+  { const cells = cuttable(state, board, pl); if (cells.length) out.push(cutSkill(state, pl, mine, free, cells[0])); }
   // The Sluagh: inside a building not yet shut, shut its west side (any free die).
   if (canShutHere(state, board, pl)) out.push(shutSkill(state, pl, mine, free));
   // The Pishtaco: on or beside its Lair with tallow there, burn it (a die of your Alchemy need; any, with fire gear).
@@ -315,6 +318,26 @@ function eraseSkill(state, board, pl, mine, free) {
   const r = tryOnCopy(state, board, action);
   if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
   e.action = action;
+  return set('now');
+}
+
+// The Corrupted Yaksha (yaksha.js): cut the roots (item 'cut'): the grove space in reach nearest it.
+export const CUT_CARD = {
+  name: 'The roots',
+  abilities: [{ range: 'close', kind: null, name: 'Cut the roots', dice: 1, req: null, limit: null,
+    text: 'On or beside a grove space, spend a free die of your Fighting need (B 4+): that space of grove is cleared.', fx: {} }],
+};
+function cutSkill(state, pl, mine, free, cell) {
+  const e = { item: 'cut', ability: 0, a: CUT_CARD.abilities[0], name: 'Cut the roots', card: CUT_CARD, status: 'not', why: '', action: null, manual: false };
+  const set = (status, why = '') => { e.status = status; e.why = why; return e; };
+  const need = cutNeed(state, pl);
+  if (pl.dead) return set('not', `${pl.name} is dead`);
+  if (!mine) return set('not', `On ${pl.name}’s turn`);
+  if (!USE_PHASES.includes(state.phase)) return set('not', state.phase === 'moving' ? 'Finish moving first' : 'Not right now');
+  if (state.phase === 'idle' && !(state.pool ?? []).length) return set('almost', `Roll first: needs a ${need}+ (Fighting)`);
+  const die = [...free].filter((d) => d.v >= need).sort((a, b) => a.v - b.v)[0];
+  if (!die) return set('almost', `Needs a free ${need}+ (Fighting)`);
+  e.action = { type: 'cut', seat: state.cur, die: die.n, cell };
   return set('now');
 }
 

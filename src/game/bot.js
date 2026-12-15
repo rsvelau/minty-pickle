@@ -28,6 +28,7 @@ import { isWeapon } from './decks.js';
 import { strangers, suspects } from './aswang.js';
 import { burnNeedFor, lairOf } from './pishtaco.js';
 import { sluaghIn, sheltered, buildingOf } from './sluagh.js';
+import { yakshaIn, inGrove, cutNeed } from './yaksha.js';
 import { doorsAround } from './doors.js';
 import { RECIPES, blocked as craftBlocked } from './obolcraft.js';
 import { choicesFor, doorOverride } from './eventPlay.js';
@@ -74,6 +75,9 @@ const BURN_AT = +(globalThis.process?.env?.BOT_BURN_AT ?? 2);
 const BURN_W = +(globalThis.process?.env?.BOT_BURN_W ?? 100);
 // The Sluagh (sluagh.js): the wounded shelter behind a shut west side (BOT_SHELTER=0: they don't), the one inside
 // shuts it (BOT_SHUT=0: never), and anyone in the Sweep's row steps out of it (BOT_DODGE=0: they don't).
+// The Corrupted Yaksha (yaksha.js): cut the roots near it (BOT_CUT=0: never); the best cutter goes to it while it
+// stands in its grove.
+const YAKSHA_CUT = (globalThis.process?.env?.BOT_CUT ?? '1') !== '0';
 const SLUAGH_SHELTER = (globalThis.process?.env?.BOT_SHELTER ?? '1') !== '0';
 const SLUAGH_SHUT = (globalThis.process?.env?.BOT_SHUT ?? '1') !== '0';
 const SLUAGH_DODGE = (globalThis.process?.env?.BOT_DODGE ?? '1') !== '0';
@@ -440,6 +444,13 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         return !state.players.some((p) => p !== pl && !p.dead && cellRange(g, p.pos, gr.cell) < mine);
       }).map((gr) => gr.cell);
       if (near.length) return near;
+    }
+    // The Corrupted Yaksha (yaksha.js): standing in its grove, the best cutter of us (then the nearest) goes to it.
+    const yk = yakshaIn(state);
+    if (YAKSHA_CUT && yk && yk.pos >= 0 && inGrove(state, yk.pos)) {
+      const score = (p) => cutNeed(state, p) * 100 + cellRange(g, p.pos, yk.pos);
+      const cutter = state.players.filter((p) => !p.dead && !p.dying && !p.escaped).sort((a, b) => score(a) - score(b))[0];
+      if (cutter === pl) return [yk.pos];
     }
     // The Sluagh (sluagh.js): out of the Sweep's row; the wounded go behind a shut west side (or into the nearest
     // building, to shut it).
@@ -991,6 +1002,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           const safe = ready.find((e) => e.item === 'lead' && !sus.includes(e.action.stranger));
           if (safe) return safe.action;
         }
+        // The Corrupted Yaksha (yaksha.js): roots within 2 of it: cut them (its own space first).
+        const ct = YAKSHA_CUT && ready.find((e) => e.item === 'cut');
+        if (ct) { const yk2 = yakshaIn(state); if (yk2 && cellRange(board.grid, ct.action.cell, yk2.pos) <= 2) return ct.action; }
         // The Sluagh (sluagh.js): inside a building with someone wounded in it (me first), shut its west side.
         const sh = SLUAGH_SHUT && ready.find((e) => e.item === 'shut');
         if (sh) {

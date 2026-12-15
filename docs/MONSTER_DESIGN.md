@@ -206,7 +206,7 @@ The three sibling ladders are one good way to build a family, not the only one.
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15) | 9 |
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15) | 10 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15) | 14 |
-   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa | 3 |
+   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15) | 4 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
 
@@ -358,6 +358,13 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   without end; once a night (then its 6 is a blow) kept the twist. Without it at all, B wins 95%.
 - *publicState strips only what it is told to.* The hidden Stranger's id lived in state.mystery and leaked until
   publicState deleted it: a secret needs a test that the players' view doesn't hold it.
+
+**Lessons from the Corrupted Yaksha (2026-12-15):**
+- *A home bonus only matters if the fight happens at home.* The Yaksha pursues the investigators out of its grove: at
+  B, 6.7 blows a game land on it outside and 0.8 inside. +2 toughness and healing in the grove (even +4 and 6) moved
+  nothing; neither did cutting it back, though cutting did its job (in-grove blows 4.2 to 0.8, healing 6.9 to 2.9).
+- *Territory pays through what grows on it.* Without its grove (cap 1) C wins 55% instead of 28%: the grove's worth
+  is its attacks (Root Surge, rooting, stepping out of the trees) and the rough ground, not the Yaksha's home.
 
 **Lessons from the Sluagh (2026-12-15):**
 - *+N damage means little when any blow that gets through is one injury.* The host's souls (+1 damage each) changed

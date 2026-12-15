@@ -829,6 +829,23 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'S', observations: ['CS', 'LT', 'BW'], lair: 'UG' },
   },
+  // The Corrupted Yaksha (designer, 2026-12-15): rules and the designer's answers in src/game/yaksha.js.
+  {
+    id: 'corrupted-yaksha', name: 'Corrupted Yaksha', hp: 28, toughness: 4, badge: 2, stars: 4,
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    grove: { start: 3, spread: 2, cap: 20, tough: 2, heal: 3 },   // yaksha.js
+    traits: ['Corporeal', 'Fae'],
+    note: 'The Grove: at midnight its Lair and the spaces around it; at the end of each of its turns 2 more spaces, toward the nearest investigator, through walls (up to 20). Each grove space costs 2 movement. In its grove it has +2 toughness and heals 3 at the end of its turn. Cut the roots: on or beside a grove space, a die of your Fighting need (B 4+) clears it. A fire blow at it burns the grove around it; a salt blow withers it there for good. Rooted: your movement costs double on your next turn. When it dies the grove stays, dead rough ground.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['fire', 'salt'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('spiritual', 'Strangling Roots', '1-3', 'Pursue (6) and Attack (2 dice)'),
+      A('spiritual', 'Root Surge', '4-5', 'Root Surge (3)'),
+      A('spiritual', 'Through the Trees', '6', 'Through the Trees and Attack (2 dice)'),
+    ],
+    evidence: { attack: 'S', observations: ['WR', 'FW', 'RF'], lair: 'OR' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

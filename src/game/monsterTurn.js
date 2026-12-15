@@ -51,6 +51,7 @@ import { asks, ask, questionPrey } from './kuchisake.js';
 import { sweepOf, sweep, cryOf, cryCount, cryTargets, recede } from './llorona.js';
 import { sabotages, sabotageOf, tinkererPrey, jam, snatch } from './gremlin.js';
 import { hides, sickPrey, intoCrowd } from './aswang.js';
+import { isYaksha, groveOf, grow, root, inGrove, treesSpot, groveTurn } from './yaksha.js';
 import { isHost, hostOf, batters, batter, soulsOf, takeSoul, pullTarget, sweepTargets, sheltered, soulDice, soulDamage, sweepRow } from './sluagh.js';
 import { renders, renderOf, drain, feedOnTallow } from './pishtaco.js';
 import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
@@ -309,6 +310,10 @@ export function parseAbility(text) {
   // The Sluagh (sluagh.js): "Soul Pull (6)", "Westward Sweep (die)".
   const pull = /Soul Pull \((\d+)\)/i.exec(text);
   if (pull) { ops.push({ op: 'soulPull', n: Number(pull[1]) }); text = text.replace(pull[0], ''); }
+  // The Corrupted Yaksha (yaksha.js): "Root Surge (3)", "Through the Trees".
+  const surge = /Root Surge \((\d+)\)/i.exec(text);
+  if (surge) { ops.push({ op: 'rootSurge', n: Number(surge[1]) }); text = text.replace(surge[0], ''); }
+  if (/Through the Trees/i.test(text)) { ops.push({ op: 'teleport', to: 'trees' }); text = text.replace(/Through the Trees/i, ''); }
   const wsw = /Westward Sweep \(([^)]*)\)/i.exec(text);
   if (wsw) { ops.push({ op: 'westSweep', dmg: damageSpec(wsw[1]) }); text = text.replace(wsw[0], ''); }
   const rit = /\+1 ritual\.?\s*At (\d+) ritual:\s*Global Attack \(([^)]*)\)/i.exec(text);
@@ -579,7 +584,8 @@ function planMovement(state, board, monster, ops, ctx) {
         pos = best.c;
       }
     } else if (o.op === 'teleport') {
-      const target = o.to === 'lair' ? lairCell(state) : o.to === 'player' ? besideNearest(state, board, pos, monster)
+      const target = o.to === 'trees' ? treesSpot(state, board, { ...monster, pos }, alive(state)) ?? -1
+        : o.to === 'lair' ? lairCell(state) : o.to === 'player' ? besideNearest(state, board, pos, monster)
         : o.to === 'dark' ? darkNearest(state, board, pos) : nearestLight(state, board, pos);
       if (target >= 0) { steps.push({ teleport: target }); pos = target; }
     }
@@ -1743,6 +1749,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         const beside = o.lash ? lashed(board, monster, t, targetable(state)) : [];
         let landed = null;
         struck(state, monster, intent.name, t, ctx, () => { landed = applyDamage(state, board, t, type, n, opts, events); });
+        if (isYaksha(monster) && !illusion && intent.name === 'Strangling Roots' && !t.dead && inGrove(state, t.pos)) ctx.log(state, root(state, t));   // (yaksha.js)
         if (isHost(monster) && !illusion) { const line = takeSoul(state, monster, t, wasDoor, landed, board); if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: 'Soul taken' }); } }
         // La Llorona's Into the River (llorona.js): a blow that gets through sweeps them downstream, and floods behind.
         if (landed && landed !== 'blocked' && landed !== 'dead' && sweepOf(monster.kind)?.ability === intent.name) sweep(state, board, monster, t, ctx, events);
@@ -1800,6 +1807,20 @@ export function executeIntent(state, board, monster, ctx, events) {
         state.pullsLanded = (state.pullsLanded ?? 0) + (landed && landed !== 'blocked' ? 1 : 0);
         const line = takeSoul(state, monster, t, wasDoor, landed, board);
         if (line) ctx.log(state, line);
+      } else if (o.op === 'rootSurge') {
+        // Root Surge (yaksha.js): the grove leaps toward the nearest investigator; anyone on a newly claimed space is
+        // struck (die) and Rooted.
+        const fresh = grow(state, board, monster, o.n);
+        ctx.log(state, `${source}: the roots burst up through ${fresh.length} more space${fresh.length === 1 ? '' : 's'} (${state.grove.length} of ${groveOf(monster.kind).cap}).`);
+        events.push({ type: 'grove', cells: fresh, monster: monster.id });
+        const caught = targetable(state).filter((pl) => fresh.includes(pl.pos));
+        state.surgeHits = (state.surgeHits ?? 0) + caught.length;
+        if (caught.length) { attacked = true; hit = caught; }
+        for (const pl of caught) {
+          events.push({ type: 'monsterAttack', id: monster.id, seat: pl.seat, cell: pl.pos, area: true, attack: type });
+          struck(state, monster, intent.name, pl, ctx, () => applyDamage(state, board, pl, type, rollDie(ctx), { ...opts, area: true }, events));
+          if (!pl.dead) ctx.log(state, root(state, pl));
+        }
       } else if (o.op === 'westSweep') {
         // Westward Sweep (sluagh.js): the flock crosses the row it rolled in; everyone there, not sheltered.
         const row = intent.row ?? board.grid.coords(monster.pos).y;
@@ -2123,6 +2144,14 @@ function endOfTurn(state, board, monster, card, ctx, events, roll) {
       for (const pl of who) struck(state, monster, 'The Cry', pl, ctx, () => applyDamage(state, board, pl, type, roll({ dice: cry.dice }), { log: ctx.log, source: `The ${card.name}'s Cry` }, events));
     }
     recede(state);
+  }
+  // The Corrupted Yaksha's grove (yaksha.js): at home it heals; then the roots spread.
+  if (isYaksha(monster) && monster.pos >= 0) {
+    const before = state.grove?.length ?? 0;
+    const { healed, lines } = groveTurn(state, board, monster);
+    if (healed) events.push({ type: 'monsterHeal', id: monster.id, amount: healed, hp: monster.hp });
+    if ((state.grove?.length ?? 0) > before) events.push({ type: 'grove', cells: state.grove.slice(before), monster: monster.id });
+    for (const l of lines) ctx.log(state, l);
   }
   // The Pishtaco's tallow (pishtaco.js): the jars at its Lair heal it.
   if (renders(monster)) {

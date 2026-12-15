@@ -470,6 +470,21 @@ export const PAINT = {
     g.fillStyle = 'rgba(190,190,195,0.95)';                                             // the bolts, in a neat row
     for (let k = 0; k < 8; k++) { const x = 40 + k * 24; g.fillRect(x, 200, 10, 22); g.beginPath(); g.arc(x + 5, 198, 8, 0, 7); g.fill(); }
   },
+  // Roots Through the Floor (the Corrupted Yaksha): floorboards split and heaved up by thick, knotted roots.
+  roots(g, r) {
+    g.fillStyle = 'rgba(110,80,50,0.95)';
+    for (let k = 0; k < 7; k++) g.fillRect(16 + k * 34, 20, 30, 216);                      // the floorboards
+    g.fillStyle = 'rgba(40,28,18,0.95)'; g.fillRect(84, 90, 96, 70);                       // the split
+    g.strokeStyle = 'rgba(70,52,30,0.98)'; g.lineCap = 'round';
+    for (let k = 0; k < 6; k++) {                                                          // the roots, writhing out
+      g.lineWidth = 14 - k * 1.5;
+      g.beginPath(); g.moveTo(132, 125);
+      g.bezierCurveTo(132 + (r() - 0.5) * 160, 125 + (r() - 0.5) * 160, 132 + (r() - 0.5) * 220, 125 + (r() - 0.5) * 220, 20 + r() * 216, 20 + r() * 216);
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(70,120,50,0.9)';                                                   // a sapling, overnight
+    for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(132 + (r() - 0.5) * 40, 80 + (r() - 0.5) * 30, 12, 6, r() * 3, 0, 7); g.fill(); }
+  },
   // Birds at the West Window (the Sluagh): a window pane smeared with wing marks, dead starlings on the sill below.
   starlings(g, r) {
     g.fillStyle = 'rgba(60,50,40,0.95)'; g.fillRect(48, 24, 160, 150);                    // the frame

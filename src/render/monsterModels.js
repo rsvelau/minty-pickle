@@ -1016,6 +1016,29 @@ export function createMonsterModels(terrainify) {
     return rig(body, (t) => { body.rotation.x = 0.04 * Math.sin(t * 1.3); });
   };
 
+  // The Corrupted Yaksha: a towering guardian of bark and root, a pot belly and crowned head of a temple yaksha,
+  // its limbs gnarled into branches, moss and rot on its shoulders, a sickly green glow in its eyes.
+  B['corrupted-yaksha'] = () => {
+    const p = parts();
+    const bark = '#4a3826', moss = '#4a6a2a', gold = '#8a7a3a';
+    p.cone(0.36, 0.9, [0, 0.45, 0], bark, [0, 0, 0], 7);                          // the trunk-legs, rooted
+    p.ball(0.3, [0, 1.05, 0.04], bark, [1, 1.05, 0.9]);                           // the pot belly
+    p.ball(0.22, [0, 1.42, 0], bark, [1.2, 0.7, 0.9]);                            // the shoulders
+    p.ball(0.15, [0, 1.68, 0.04], bark, [0.95, 1.1, 0.95]);                       // the head
+    p.cone(0.14, 0.26, [0, 1.9, 0], gold, [0, 0, 0], 6);                           // the temple crown, tarnished
+    for (const s0 of [-1, 1]) {
+      p.limb([s0 * 0.25, 1.42, 0], [s0 * 0.5, 1.05, 0.15], 0.07, 0.05, bark);      // branch arms
+      p.limb([s0 * 0.5, 1.05, 0.15], [s0 * 0.62, 0.8, 0.3], 0.05, 0.02, bark);
+      p.limb([s0 * 0.5, 1.05, 0.15], [s0 * 0.7, 1.2, 0.2], 0.03, 0.01, bark);       // twigs
+      p.ball(0.12, [s0 * 0.2, 1.5, -0.05], moss, [1.2, 0.5, 1]);                     // moss on the shoulders
+      p.limb([s0 * 0.15, 0.1, 0], [s0 * 0.45, 0.02, 0.2], 0.06, 0.02, bark);        // roots at its feet
+    }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.05, 1.7, 0.16], '#9aff6a', 0.022, 0.15);
+    return rig(body, (t) => { body.rotation.z = 0.03 * Math.sin(t * 0.5); });
+  };
+
   // The Sluagh: the host of the dead as a flock of black starlings swirling about a pale, hollow-eyed face.
   B.sluagh = () => {
     const p = parts();

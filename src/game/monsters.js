@@ -27,6 +27,7 @@
 // Helpers for writing AI are exported below: distances and paths over the
 // board's movement rules, the nearest player, light levels.
 import { crowdOf, hide, hiddenTurn } from './aswang.js';
+import { plantGrove } from './yaksha.js';
 import { standLegs } from './manananggal.js';
 import { isIllusion, regenerate } from './rakshasa.js';
 import { cellLabel } from '../core/state.js';
@@ -154,6 +155,7 @@ export function spawnMonsters(state, board, events, random, log) {
     if (hide(state, board, monster, crowd.strangers - 1, (n) => cx.randInt(state, n), cx, events)) return;
   }
   state.monsters.unshift(monster);   // first: the hunted monster (minions risen before midnight come after it)
+  plantGrove(state, board, monster);   // the Corrupted Yaksha: its grove at its Lair (yaksha.js)
   log(state, roof ? `Something rises onto the rooftop at ${label(board, monster.pos)}.` : `Something stirs at ${label(board, cell)}.`);
   events.push({ type: 'monsterSpawn', id: monster.id, kind: monster.kind, cell: monster.pos });
   // Card monsters declare their first action straight away.

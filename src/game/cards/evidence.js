@@ -54,7 +54,8 @@ export const OBSERVATIONS = {
   SM: { label: 'Sabotaged Machinery', visual: 'sabotage' },     // cut wires, a car's bolts laid out in a neat row beside it (the Gremlin)
   IR: { label: 'Inverted Reflection', visual: 'reflection' },   // a mirror where a figure hangs upside down (the Aswang)
   RT: { label: 'Rendered Tallow', visual: 'tallow' },
-  BW: { label: 'Birds at the West Window', visual: 'starlings' },   // dead starlings under a west window, wings smeared on the glass (the Sluagh)           // greasy jars of pale fat, the smell of melted lard (the Pishtaco)
+  BW: { label: 'Birds at the West Window', visual: 'starlings' },
+  RF: { label: 'Roots Through the Floor', visual: 'roots' },   // roots splitting floorboards and pavement, a tree where none stood yesterday (the Corrupted Yaksha)   // dead starlings under a west window, wings smeared on the glass (the Sluagh)           // greasy jars of pale fat, the smell of melted lard (the Pishtaco)
 };
 
 export const LAIRS = {

@@ -1220,6 +1220,9 @@ export function createPlay({
     flood: '🌊', 'live-wire': '⚡', 'tripwire-alarm': '🔔', 'spring-snare': '🪢',
     gear: '🔧',   // gear the Gremlin dropped (gremlin.js): step there to pick it up
     tallow: '🫙',  // the Pishtaco's jars of tallow at its Lair (pishtaco.js): burn them there
+    grove: '🌿',   // the Corrupted Yaksha's living grove (yaksha.js): 2 movement; it is at home there
+    deadGrove: '🪵',   // its grove, dead (rough ground, 2 movement)
+    salted: '🧂',   // salted ground: the grove can't grow there
   };
   const hazardTokens = new Map(); // cell:id -> mesh
   const hazardTex = {};
@@ -1241,7 +1244,9 @@ export function createPlay({
   }
   function syncHazards() {
     const want = new Map([...(g()?.hazards ?? []).filter((h) => !h.used), ...(g()?.gear ?? []).map((gr) => ({ id: 'gear', cell: gr.cell, by: 'player' })),
-      ...((g()?.tallow ?? []).length && g()?.mystery?.spawnCell >= 0 ? [{ id: 'tallow', cell: g().mystery.spawnCell, by: 'found' }] : [])]
+      ...((g()?.tallow ?? []).length && g()?.mystery?.spawnCell >= 0 ? [{ id: 'tallow', cell: g().mystery.spawnCell, by: 'found' }] : []),
+      ...(g()?.grove ?? []).map((cell) => ({ id: 'grove', cell, by: 'found' })), ...(g()?.deadGrove ?? []).map((cell) => ({ id: 'deadGrove', cell, by: 'found' })),
+      ...(g()?.monsters?.some((m) => m.kind === 'corrupted-yaksha') ? (g()?.salted ?? []) : []).map((cell) => ({ id: 'salted', cell, by: 'found' }))]
       .map((h) => [`${h.cell}:${h.id}`, h]));
     for (const [k, mesh] of hazardTokens) if (!want.has(k)) { group.remove(mesh); hazardTokens.delete(k); }
     for (const [k, h] of want) {

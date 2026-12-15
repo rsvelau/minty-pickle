@@ -23,6 +23,7 @@
 // Spot) are played in travel.js.
 import { EVENT_BY_ID, EVENT_CARDS } from './cards/events.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
+import { roughGround, rootedNow } from './yaksha.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { noteFound } from './decks.js';
 import { applyDamage, alive, killPlayer } from './combat.js';
@@ -632,6 +633,9 @@ export function playerStepCost(state, board, i, seat) {
     if (h.id === 'flooded-out' && !(h.until !== undefined && state.round >= h.until) && cellRange(board.grid, h.cell, i) <= (h.r ?? 1)) cost = Math.max(cost, 2);   // (La Llorona's: r 0, until)
     if (h.id === 'overgrown-brambles' && h.cell === i) cost = Infinity;
   }
+  // The Corrupted Yaksha (yaksha.js): its grove, living or dead, is 2 movement a space; Rooted doubles it all.
+  if (roughGround(state, i)) cost = Math.max(cost, 2);
+  if (rootedNow(state, state.players[seat])) cost *= 2;
   return cost;
 }
 // A player enters a cell: Consecrated Ash heals Spiritual injuries.
