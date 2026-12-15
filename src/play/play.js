@@ -1219,6 +1219,7 @@ export function createPlay({
     'coil-of-razor-wire': '➰', 'rusty-bear-trap': '⚙', 'deadfall-trap': '🪵', bonfire: '🔥', 'summoning-circle': '⛧',
     flood: '🌊', 'live-wire': '⚡', 'tripwire-alarm': '🔔', 'spring-snare': '🪢',
     gear: '🔧',   // gear the Gremlin dropped (gremlin.js): step there to pick it up
+    tallow: '🫙',  // the Pishtaco's jars of tallow at its Lair (pishtaco.js): burn them there
   };
   const hazardTokens = new Map(); // cell:id -> mesh
   const hazardTex = {};
@@ -1239,7 +1240,8 @@ export function createPlay({
     return (hazardTex[key] = t);
   }
   function syncHazards() {
-    const want = new Map([...(g()?.hazards ?? []).filter((h) => !h.used), ...(g()?.gear ?? []).map((gr) => ({ id: 'gear', cell: gr.cell, by: 'player' }))]
+    const want = new Map([...(g()?.hazards ?? []).filter((h) => !h.used), ...(g()?.gear ?? []).map((gr) => ({ id: 'gear', cell: gr.cell, by: 'player' })),
+      ...((g()?.tallow ?? []).length && g()?.mystery?.spawnCell >= 0 ? [{ id: 'tallow', cell: g().mystery.spawnCell, by: 'found' }] : [])]
       .map((h) => [`${h.cell}:${h.id}`, h]));
     for (const [k, mesh] of hazardTokens) if (!want.has(k)) { group.remove(mesh); hazardTokens.delete(k); }
     for (const [k, h] of want) {

@@ -1953,3 +1953,35 @@ it reveals itself once it has eaten them all) 58%; no Back into the Crowd (`slip
 Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS aswang` (0 anomalies): D 5%, C 33%, B 88%, A-SS 100%: ★★★.
 Starters (10, `REPLAY=1`): 1. Random layouts (all-B, 20): 17.
 
+## The Pishtaco (2026-12-15)
+
+The designer's answers (2026-12-15): the tallow burns at its Lair; at most 2 black dice drained per investigator,
+never below 1, black dice only; healing, but each jar holds a limited amount and, emptied, is gone with its die;
+nothing more. `src/game/pishtaco.js`:
+- **Render:** a Pishtaco blow through Defense (any ability) drains a black die (`pl.drained`, read by turnLimits) and
+  puts a jar `{ seat, left: 6 }` in `state.tallow`.
+- **Tallow:** at the end of each of its turns each jar, oldest first, heals it up to 2 of what it's missing; an
+  emptied jar is gone, and its die stays lost for the night.
+- **Burn the tallow** (Skills, item 'burn'): on or beside its Lair (`mystery.spawnCell`), a free die of your Alchemy
+  need (B 4+; any die with fire Equipment): every jar burns and every drained die comes back. A 🫙 token marks the
+  Lair while jars wait.
+- **Sleeping Powder** (its 6): the one it strikes has `drowsy` = next round: no Defense slots that turn.
+- Bots: once 2 jars wait, the investigator with the lowest burn need (then the nearest) goes; `BOT_BURN=0` never burns;
+  `BOT_BURN_AT`, `BOT_BURN_W` (Alchemy vs distance) for sweeps.
+
+Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS pishtaco` (0 anomalies): D 10%, C 38%, B 88%, A-SS 100%: ★★★.
+Starters (10): 1. Random layouts (all-B, 20, `REPLAY=1`): 17.
+
+What each part is worth (40 games a cell):
+
+| Version | All C | All B |
+|---|---|---|
+| As printed | 38% | 88% |
+| Never burning (`BOT_BURN=0`) | 38% | 85% |
+| No Render (`render.cap: 0`) | 83% | 100% |
+| Render, no healing (`render.heal: 0`) | 73% | 100% |
+| Heal 1, jar 8, burn at 1 jar / never | 48% / 45% | |
+| Jar 10, heal 3, burn / never | | 85% / 83% |
+
+Burning at 1 or 3 jars, or sending the nearest instead of the best alchemist: C 35-40%. 10 traced games at C: 59
+renders, 16 burns, 13 jars used up, 160 health healed.

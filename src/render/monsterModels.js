@@ -1016,6 +1016,27 @@ export function createMonsterModels(terrainify) {
     return rig(body, (t) => { body.rotation.x = 0.04 * Math.sin(t * 1.3); });
   };
 
+  // The Pishtaco: a tall, gaunt butcher in a long dark coat over a stained apron, a broad hat, a cleaver in one hand
+  // and a pouch of powder at the belt.
+  B.pishtaco = () => {
+    const p = parts();
+    const skin = '#d8cfc0', coat = '#2a2622', apron = '#c8b89a', steel = '#a8aeb4';
+    p.cone(0.34, 1.2, [0, 0.62, 0], coat, [0, 0, 0], 8);                          // the long coat
+    p.ball(0.17, [0, 1.3, 0], coat, [1, 1.2, 0.8]);                              // the shoulders
+    p.cone(0.18, 0.7, [0, 0.82, 0.12], apron, [0, 0, 0], 6);                      // the stained apron
+    p.ball(0.1, [0, 1.6, 0.02], skin, [0.85, 1.2, 0.95]);                         // the long pale face
+    p.cone(0.24, 0.04, [0, 1.72, 0], coat, [0, 0, 0], 12);                        // the hat brim
+    p.cone(0.11, 0.16, [0, 1.8, 0], coat, [0, 0, 0], 10);                         // the crown
+    for (const s0 of [-1, 1]) p.limb([s0 * 0.2, 1.32, 0], [s0 * 0.3, 0.9, 0.12], 0.045, 0.035, coat);   // long arms
+    p.limb([0.3, 0.9, 0.12], [0.32, 1.12, 0.22], 0.015, 0.015, '#5a3a22');       // the cleaver's handle
+    p.ball(0.09, [0.33, 1.2, 0.24], steel, [0.25, 1, 1.2]);                       // the blade
+    p.ball(0.06, [-0.2, 0.86, 0.14], '#6a5038', [1, 0.8, 0.7]);                   // the powder pouch
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.035, 1.62, 0.1], '#e8e0c0', 0.014, 0.1);
+    return rig(body, (t) => { body.rotation.y = 0.12 * Math.sin(t * 0.7); });
+  };
+
   // The Gremlin: a knee-high, wiry sprite in a scrap of flying jacket, huge bat ears and a long nose, a spanner in one
   // fist, perched in a crouch.
   B.gremlin = () => {

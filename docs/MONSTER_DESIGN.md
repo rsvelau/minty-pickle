@@ -205,7 +205,7 @@ The three sibling ladders are one good way to build a family, not the only one.
    |---|---|---|
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15) | 9 |
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15) | 10 |
-   | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15) | 12 |
+   | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15) | 13 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa | 3 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
@@ -358,6 +358,13 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   without end; once a night (then its 6 is a blow) kept the twist. Without it at all, B wins 95%.
 - *publicState strips only what it is told to.* The hidden Stranger's id lived in state.mystery and leaked until
   publicState deleted it: a secret needs a test that the players' view doesn't hold it.
+
+**Lessons from the Pishtaco (2026-12-15):**
+- *A counter that sits across the map is only worth what the trip costs.* Render and its healing are most of the
+  threat (C wins 83% with no Render, 73% with no healing, 38% as printed), but burning the tallow at its Lair barely
+  moves the bots (B 88% vs 85% never burning; C 38% vs 38%), whoever goes and at 1, 2 or 3 jars, and with slower
+  jars (heal 1). The burner's lost turns cost about what the burn saves. A counter that is meant to pay has to be
+  cheap to reach, or pay more than it undoes.
 
 **Lessons from the Gremlin (2026-12-15):**
 - *A rule triggered by a blow getting through needs blows that get through.* Built with die + 1 and 1-die blows, it

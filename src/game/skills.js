@@ -33,6 +33,7 @@ import { kappaBeside, mirrorDice } from './kappa.js';
 import { golemBeside, eraseNeed, emetOf } from './golem.js';
 import { fixable, fixNeed } from './gremlin.js';
 import { strangers, lookable, leadable, lookNeed } from './aswang.js';
+import { canBurnHere, burnNeedFor } from './pishtaco.js';
 import { questionLive, answerOf, hasCandy, ANSWERS, ANSWER_KEYS, faithNeed } from './kuchisake.js';
 import { HANDFULS } from './duppy.js';
 import { hidingSpotAt, canBoard } from './travel.js';
@@ -180,6 +181,8 @@ export function skillStatus(state, board, pl) {
   if (kappaBeside(state, board, pl)) out.push(bowSkill(state, board, pl, mine, free));
   // The Golem: beside it, rub out a letter on its brow with a die of your Arcane need.
   if (golemBeside(state, board, pl)) out.push(eraseSkill(state, board, pl, mine, free));
+  // The Pishtaco: on or beside its Lair with tallow there, burn it (a die of your Alchemy need; any, with fire gear).
+  if (canBurnHere(state, board, pl)) out.push(burnSkill(state, board, pl, mine, free));
   // The Aswang: a Stranger beside you: look them in the eye (a Sleuthing die), or take them along unchecked.
   out.push(...strangerSkills(state, board, pl, mine, free));
   // The Gremlin: a jammed item (yours, or a teammate's beside you), fixed with a die of your Engineering need.
@@ -309,6 +312,26 @@ function eraseSkill(state, board, pl, mine, free) {
   const r = tryOnCopy(state, board, action);
   if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
   e.action = action;
+  return set('now');
+}
+
+// The Pishtaco (pishtaco.js): burn the tallow at its Lair (item 'burn').
+export const BURN_CARD = {
+  name: 'The tallow',
+  abilities: [{ range: 'close', kind: 'fire', name: 'Burn the tallow', dice: 1, req: null, limit: null,
+    text: 'On or beside its Lair, spend a free die of your Alchemy need (B 4+; any die if you carry fire Equipment): every jar burns, and each rendered investigator gets their die back.', fx: {} }],
+};
+function burnSkill(state, board, pl, mine, free) {
+  const e = { item: 'burn', ability: 0, a: BURN_CARD.abilities[0], name: 'Burn the tallow', card: BURN_CARD, status: 'not', why: '', action: null, manual: false };
+  const set = (status, why = '') => { e.status = status; e.why = why; return e; };
+  const need = burnNeedFor(state, pl);
+  if (pl.dead) return set('not', `${pl.name} is dead`);
+  if (!mine) return set('not', `On ${pl.name}’s turn`);
+  if (!USE_PHASES.includes(state.phase)) return set('not', state.phase === 'moving' ? 'Finish moving first' : 'Not right now');
+  if (state.phase === 'idle' && !(state.pool ?? []).length) return set('almost', `Roll first: needs a ${need}+ (Alchemy)`);
+  const die = [...free].filter((d) => d.v >= need).sort((a, b) => a.v - b.v)[0];
+  if (!die) return set('almost', `Needs a free ${need}+ (Alchemy)`);
+  e.action = { type: 'burn', seat: state.cur, die: die.n };
   return set('now');
 }
 

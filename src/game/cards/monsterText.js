@@ -384,6 +384,21 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  pishtaco: {
+    rules: [
+      'Render: every blow that gets through your Defense takes a black die from you for the night (at most 2; you always keep 1) and leaves a jar of tallow at its Lair.',
+      'Tallow: at the end of each of its turns, each jar heals it (up to 2 each, oldest first). A jar holds 6; emptied, it is gone, and the die it took with it.',
+      'Burn the tallow: on or beside its Lair, spend a free die of your Alchemy need (B 4+; any die if you carry fire Equipment). Every jar burns, and everyone gets their dice back.',
+      'Sleeping Powder: the one it strikes can\'t slot Defense dice on their next turn.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Burn the tallow at its Lair before it heals it back.',
+    says: {
+      'Cleaver': '{move} 6 toward the nearest player, then attacks for 🎲 + 2.',
+      'Render': '{move} 4 toward the nearest player, then attacks for 🎲🎲.',
+      'Sleeping Powder': '{move} 6 toward the nearest player, then attacks for 🎲 + 1: no Defense dice on their next turn.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   aswang: {
     rules: [
       'The Strangers: at midnight no monster appears. 3 Strangers wait in different buildings, begging for help. One of them is the Aswang.',

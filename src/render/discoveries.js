@@ -470,6 +470,21 @@ export const PAINT = {
     g.fillStyle = 'rgba(190,190,195,0.95)';                                             // the bolts, in a neat row
     for (let k = 0; k < 8; k++) { const x = 40 + k * 24; g.fillRect(x, 200, 10, 22); g.beginPath(); g.arc(x + 5, 198, 8, 0, 7); g.fill(); }
   },
+  // Rendered Tallow (the Pishtaco): a shelf of greasy jars of pale fat, drips down the glass, a meat hook above.
+  tallow(g, r) {
+    g.fillStyle = 'rgba(70,50,32,0.95)'; g.fillRect(24, 186, 208, 12);                   // the shelf
+    for (let k = 0; k < 4; k++) {
+      const x = 40 + k * 48, h = 60 + r() * 20;
+      g.fillStyle = 'rgba(200,205,190,0.55)'; g.fillRect(x, 186 - h, 34, h);              // the jar
+      g.fillStyle = 'rgba(240,226,180,0.95)'; g.fillRect(x + 3, 186 - h * 0.7, 28, h * 0.7 - 2);   // the fat
+      g.fillStyle = 'rgba(120,90,60,0.95)'; g.fillRect(x - 2, 182 - h, 38, 8);            // the lid
+      g.fillStyle = 'rgba(230,215,160,0.7)'; g.fillRect(x + 6 + r() * 20, 190 - h, 4, 20 + r() * 30);   // a drip
+    }
+    g.strokeStyle = 'rgba(160,160,165,0.95)'; g.lineWidth = 5;                           // the meat hook
+    g.beginPath(); g.moveTo(128, 10); g.lineTo(128, 50); g.arc(118, 50, 10, 0, Math.PI); g.stroke();
+    g.fillStyle = 'rgba(230,215,160,0.6)';
+    for (let k = 0; k < 10; k++) { g.beginPath(); g.ellipse(30 + r() * 200, 230 + r() * 20, 10, 4, 0, 0, 7); g.fill(); }   // grease on the floor
+  },
   // Inverted Reflection (the Aswang): a cracked hall mirror; in it a figure hangs upside down where no one stands.
   reflection(g, r) {
     g.fillStyle = 'rgba(70,50,30,0.95)'; g.fillRect(60, 30, 136, 196);                   // the frame

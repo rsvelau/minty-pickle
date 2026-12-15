@@ -26,6 +26,7 @@ import { marks, markedOf } from './ankou.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { isWeapon } from './decks.js';
 import { strangers, suspects } from './aswang.js';
+import { burnNeedFor, lairOf } from './pishtaco.js';
 import { doorsAround } from './doors.js';
 import { RECIPES, blocked as craftBlocked } from './obolcraft.js';
 import { choicesFor, doorOverride } from './eventPlay.js';
@@ -66,6 +67,10 @@ const GOLEM_ERASE = (globalThis.process?.env?.BOT_ERASE ?? '1') !== '0';
 const ASWANG_LOOK = (globalThis.process?.env?.BOT_LOOK ?? '1') !== '0';
 // The Gremlin (gremlin.js): fix jammed weapons, pick up dropped gear; BOT_FIX=0: neither.
 const GREMLIN_FIX = (globalThis.process?.env?.BOT_FIX ?? '1') !== '0';
+// The Pishtaco (pishtaco.js): burn the tallow at its Lair once 2 jars wait; BOT_BURN=0: never.
+const PISHTACO_BURN = (globalThis.process?.env?.BOT_BURN ?? '1') !== '0';
+const BURN_AT = +(globalThis.process?.env?.BOT_BURN_AT ?? 2);
+const BURN_W = +(globalThis.process?.env?.BOT_BURN_W ?? 100);   // how much a lower Alchemy need outweighs distance
 const KUCHISAKE_ANSWER = (globalThis.process?.env?.BOT_ANSWER ?? '1') !== '0';
 const KUCHISAKE_NO_AT = Number(globalThis.process?.env?.BOT_NO_AT ?? 3);
 // The Manananggal (manananggal.js): up to this many go to strike her legs with salt or fire; BOT_LEGS=0: never.
@@ -428,6 +433,14 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         return !state.players.some((p) => p !== pl && !p.dead && cellRange(g, p.pos, gr.cell) < mine);
       }).map((gr) => gr.cell);
       if (near.length) return near;
+    }
+    // The Pishtaco's tallow (pishtaco.js): once enough jars wait, the one of us best placed to burn them goes (the
+    // lowest need, then the nearest).
+    if (PISHTACO_BURN && (state.tallow?.length ?? 0) >= BURN_AT && lairOf(state) >= 0) {
+      const lair = lairOf(state);
+      const score = (p) => burnNeedFor(state, p) * BURN_W + cellRange(g, p.pos, lair);
+      const burner = state.players.filter((p) => !p.dead && !p.dying && !p.escaped).sort((a, b) => score(a) - score(b))[0];
+      if (burner === pl) return [lair];
     }
     // The Aswang's Strangers (aswang.js): go and look the unchecked ones in the eye, the nearest of us to each.
     if (ASWANG_LOOK) {
@@ -948,6 +961,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           const safe = ready.find((e) => e.item === 'lead' && !sus.includes(e.action.stranger));
           if (safe) return safe.action;
         }
+        // The Pishtaco's tallow (pishtaco.js): beside its Lair with the die, burn it.
+        const bn = PISHTACO_BURN && ready.find((e) => e.item === 'burn');
+        if (bn) return bn.action;
         // A jammed weapon (the Gremlin, gremlin.js): fix it with a die of my Engineering need (mine first).
         const fx = GREMLIN_FIX && ready.filter((e) => e.item === 'fix')
           .find((e) => isWeapon(EQUIPMENT_BY_ID[state.players[e.action.owner]?.inventory.equipment[e.action.item]?.id] ?? { abilities: [] }));

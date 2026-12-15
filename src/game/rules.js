@@ -50,6 +50,7 @@ import { cartBeside, pullPin, ankouOf } from './ankou.js';
 import { golemBeside, eraseError, erase, emetOf, underClay } from './golem.js';
 import { pickUpGear, fixError, fix } from './gremlin.js';
 import { lookError, look, lead, lurking } from './aswang.js';
+import { burnError, burn } from './pishtaco.js';
 import { answerError, setAnswer } from './kuchisake.js';
 import { sealTarget, sealOf, sealWhere, sealIt, objectiveCells, facingSide } from './facing.js';
 import { EVENT_CATEGORIES } from './cards/events.js';
@@ -460,7 +461,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'bow', 'erase', 'fix', 'look', 'lead', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'bow', 'erase', 'fix', 'look', 'lead', 'burn', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -565,7 +566,8 @@ function applyActionNow(state, board, action) {
         if (heads) { state.windDouble = true; log(state, `Strong Winds: heads, a Favorable Wind (${who(state)}'s slotted movement is doubled).`); }
         else { state.maxSlots = Math.max(0, state.maxSlots - 1); log(state, `Strong Winds: tails, an Unfavorable Wind (${who(state)} loses a movement slot).`); }
       }
-      state.maxDefense = pl.mindset === 'reckless' ? 0 : lim.defense; // Reckless: no defense slots (equipment bonuses still count)
+      state.maxDefense = pl.mindset === 'reckless' || pl.drowsy === state.round ? 0 : lim.defense; // Reckless, or the Pishtaco's Sleeping Powder: no defense slots (equipment bonuses still count)
+      if (pl.drowsy === state.round) log(state, `${pl.name} is drowsy from the Sleeping Powder: no Defense dice this turn.`);
       state.deathsDoor = lim.deathsDoor;
       state.encumbered = lim.encumbered;   // Enveloped (the Shambler), and the like: one die, as at Death's Door
       state.roll = 0;
@@ -587,6 +589,7 @@ function applyActionNow(state, board, action) {
       if (to === 'slots' && !STOPPED.includes(state.phase)) return fail('finish moving first');
       if (state.pool[n].spent) return fail('that die has been used to move');
       if (to === 'defSlots' && curPlayer(state).mindset === 'reckless' && state.defSlots.indexOf(n) < 0) return fail('Reckless: no defense slots (equipment defense bonuses still count)');
+      if (to === 'defSlots' && curPlayer(state).drowsy === state.round && state.defSlots.indexOf(n) < 0) return fail('Sleeping Powder: no Defense dice this turn');   // the Pishtaco (pishtaco.js)
       const other = to === 'slots' ? 'defSlots' : 'slots';
       // Investigating locks the Defense dice slotted at that moment until the next turn (designer, 2026-12-08: §10).
       if ((state.defLocked ?? []).includes(n) && state.defSlots.includes(n)) return fail('that Defense die is locked in: you investigated with it slotted');
@@ -1099,6 +1102,24 @@ function applyActionNow(state, board, action) {
       restop(state, board, events);
       break;
     }
+    case 'burn': {
+      // The Pishtaco (pishtaco.js): on or beside its Lair, a free die of your Alchemy need (any, with fire Equipment)
+      // burns every jar of tallow; each gives its investigator their die back. { die }.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      if (!state.pool.length) return fail('roll first: burning the tallow takes a die');
+      const n = action.die | 0;
+      const die = state.pool[n];
+      if (!die || die.spent || state.slots.includes(n) || state.defSlots.includes(n)) return fail('use a rolled die that is not slotted or spent');
+      const err = burnError(state, board, pl, die.v);
+      if (err) return fail(err);
+      die.spent = true;
+      die.usedFor = 'Burn';
+      log(state, burn(state, pl));
+      events.push({ type: 'objStep', seat: pl.seat, cell: pl.pos, text: 'Tallow burnt' });
+      restop(state, board, events);
+      break;
+    }
     case 'lead': {
       // The Aswang (aswang.js): take a waiting Stranger along, unchecked (free). { stranger: id }.
       if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
@@ -1305,7 +1326,7 @@ function payObols(pl, n) {
 function relimit(state, board, pl, before, events) {
   const now = turnLimits(state, board, pl);
   state.maxSlots = Math.max(0, state.maxSlots + now.move - before.move);
-  if (pl.mindset !== 'reckless') state.maxDefense = Math.max(0, state.maxDefense + now.defense - before.defense);
+  if (pl.mindset !== 'reckless' && pl.drowsy !== state.round) state.maxDefense = Math.max(0, state.maxDefense + now.defense - before.defense);
   state.deathsDoor = now.deathsDoor;
   state.encumbered = now.encumbered;
   const more = now.dice - before.dice;

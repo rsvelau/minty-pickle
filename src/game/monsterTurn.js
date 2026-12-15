@@ -51,6 +51,7 @@ import { asks, ask, questionPrey } from './kuchisake.js';
 import { sweepOf, sweep, cryOf, cryCount, cryTargets, recede } from './llorona.js';
 import { sabotages, sabotageOf, tinkererPrey, jam, snatch } from './gremlin.js';
 import { hides, sickPrey, intoCrowd } from './aswang.js';
+import { renders, renderOf, drain, feedOnTallow } from './pishtaco.js';
 import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
@@ -1720,6 +1721,12 @@ export function executeIntent(state, board, monster, ctx, events) {
         struck(state, monster, intent.name, t, ctx, () => { landed = applyDamage(state, board, t, type, n, opts, events); });
         // La Llorona's Into the River (llorona.js): a blow that gets through sweeps them downstream, and floods behind.
         if (landed && landed !== 'blocked' && landed !== 'dead' && sweepOf(monster.kind)?.ability === intent.name) sweep(state, board, monster, t, ctx, events);
+        // The Pishtaco (pishtaco.js): a blow that gets through renders them (a black die, a jar of tallow at its Lair);
+        // Sleeping Powder: no Defense on their next turn, landed or not.
+        if (renders(monster) && !illusion) {
+          if (landed && landed !== 'blocked' && landed !== 'dead') { const line = drain(state, monster, t); if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: 'Rendered' }); } }
+          if (intent.name === renderOf(monster.kind).powder && !t.dead) { t.drowsy = state.round + 1; ctx.log(state, `${t.name} breathes the powder: no Defense dice on their next turn.`); }
+        }
         // The Gremlin's Sabotage (gremlin.js): a blow that gets through jams one of their items.
         // A blocked blow still gets its fingers in on a die of `blockedJam` (6).
         const sab = sabotages(monster) && !illusion ? sabotageOf(monster.kind) : null;
@@ -2061,6 +2068,13 @@ function endOfTurn(state, board, monster, card, ctx, events, roll) {
       for (const pl of who) struck(state, monster, 'The Cry', pl, ctx, () => applyDamage(state, board, pl, type, roll({ dice: cry.dice }), { log: ctx.log, source: `The ${card.name}'s Cry` }, events));
     }
     recede(state);
+  }
+  // The Pishtaco's tallow (pishtaco.js): the jars at its Lair heal it.
+  if (renders(monster)) {
+    const before = monster.hp;
+    const { healed, lines } = feedOnTallow(state, monster);
+    if (healed) { ctx.log(state, `The ${card.name} feeds on the tallow at its Lair: it heals ${healed} (${monster.hp}/${monster.maxHp}).`); events.push({ type: 'monsterHeal', id: monster.id, amount: monster.hp - before, hp: monster.hp }); }
+    for (const l of lines) ctx.log(state, l);
   }
   const regen = card.abilities.find((a) => a.name === 'Regeneration');
   if (regen && !off(regen.name)) {

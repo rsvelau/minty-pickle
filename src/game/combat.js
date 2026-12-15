@@ -73,6 +73,7 @@ export function turnLimits(state, board, pl) {
   const defC = calc('Defense slots').base('Defense slots', defenseSlotCalc(state).value);
   let dice = state.blackCount - (pl.lostBlack ?? 0);           // black dice exhausted for good
   const diceC = calc('Black dice').base('the team\'s black dice', state.blackCount).add('exhausted for good', -(pl.lostBlack ?? 0));
+  if (pl.drained) { dice -= pl.drained; diceC.add('rendered (the Pishtaco)', -pl.drained); }   // pishtaco.js
   // Night Owl (quirk): a die fewer before midnight, one more from it.
   if (playerHas(pl, 'night-owl')) { const n = state.midnightDone ? 1 : -1; dice += n; diceC.add('Night Owl', n); }
   const deathsDoor = !!pl.seized || Object.values(inj).some((t) => t >= DEATHS_DOOR);   // Seized: at Death's Door too
