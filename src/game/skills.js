@@ -318,7 +318,7 @@ function answerSkills(state, board, pl, mine) {
     const set = (status, why = '') => { e.status = status; e.why = why; return e; };
     if (pl.dead) return set('not', `${pl.name} is dead`);
     if (answerOf(pl) === key) return set('auto', `Your answer${key === 'average' ? ` (Faith: needs ${faithNeed(state, pl)}+)` : ''}`);
-    if (key === 'candy' && !hasCandy(pl)) return set('not', 'Take a bag of candy at the Market');
+    if (key === 'candy' && !hasCandy(pl)) return set('not', 'Take the bekko-ame at the Market (one bag)');
     if (!mine) return set('not', `On ${pl.name}’s turn`);
     const action = { type: 'answer', seat: state.cur, answer: key };
     const r = tryOnCopy(state, board, action);

@@ -145,12 +145,12 @@ OBJECTIVES.jiangshi = {
   ],
 };
 
-// Kuchisake-onna (kuchisake.js): a plain Kill; the candy that stops a blow is fetched from the Market.
+// Kuchisake-onna (kuchisake.js): a plain Kill; the one bag of bekko-ame, which frees her Interest, is at the Market.
 OBJECTIVES['kuchisake-onna'] = {
   needs: ['market'],
   steps: [
-    { do: 'collect', at: 'market', item: 'candy', text: 'Take a bag of hard candy at the Market (one at a time; come back for more)' },
-    { do: 'kill', at: 'lair', text: 'Choose your answer on your turn (Skills): Yes, No, “You’re average…” (Faith), or throw the candy. Kill her: wear her health down to 0' },
+    { do: 'collect', at: 'market', item: 'candy', unique: true, text: 'Take the bag of bekko-ame at the Market (there is only one): thrown when she asks, no blow, and she lets you go' },
+    { do: 'kill', at: 'lair', text: 'Choose your answer on your turn (Skills): Yes (she stays on you, each blow harder), No (she lets you go: +1 Wrath), “You’re average…” (Faith), or throw the bekko-ame. Kill her: wear her health down to 0' },
   ],
 };
 

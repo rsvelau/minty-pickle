@@ -1805,3 +1805,30 @@ layouts (all-D, 20 games): 12, 14, 13. 0 anomalies.
 one who rubbed out the last letter; the bots hold the last letter while anyone beside it is at Death's Door. 40 games a
 cell: D 28%, C 78%, B-SS 100%: still ★★ (it was D 38%, C 83%), card numbers unchanged.
 
+**The Kuchisake-onna reworked (designer, 2026-12-15: "more impactful").** Yes cost nothing, so the bots always said
+it. Now: the first she asks becomes her **Interest** (she hunts only them, Pursue 8, Right Behind You lands beside
+them), each blow at them +1 harder than the last, blocked or not, to **+10** (so Defense dice can't stall her). **No**:
+the blow lands, then she lets go, and **Wrath** +1 on every blow at anyone for the night (to +3). **Average**: Faith
+test; passed, no blow, her turn ends, the bonus holds (her Interest stays); failed, a Yes. **Bekko-ame**: one bag in
+the whole game, at the Market; thrown, no blow, she lets go, no Wrath. Bots: the nearest fetches the bag; her Interest
+lets go (bekko-ame, else Average at even odds, else No) once the bonus + 1 reaches 3 (`BOT_NO_AT`; she strikes twice a
+turn) or at Death's Door.
+
+| Card (all D unless said) | Answers on | Answers off | Games |
+|---|---|---|---|
+| **16 health, toughness 3 (card)** | **78%** | 78% | 40 |
+| 16 / 3, all C | 95% | 100% | 40 |
+| 24 health, toughness 3 | 70% | 60% | 30 |
+| 30 health, toughness 3 | 63% | 53% | 30 |
+| 20 health, toughness 4 | 57% | 47% | 30 |
+| 24 health, toughness 4 | 57% | 40% | 30 |
+| 16 health, toughness 5 | 50% | 40% | 30 |
+
+- When the bots let go hardly matters (`BOT_NO_AT` 2, 3, 5: 75-78%).
+- **At ★ numbers the answers don't move wins:** she dies within about six rounds of midnight, so her bonus peaks at +3
+  (traced: 10 games, 33 Interests, the highest +3; 17 No, 5 bekko-ame). She is deadlier per blow, not longer-lived.
+  A tougher body lets the mechanic bite (24 / 4: worth 17 points) but is ★★.
+
+Full protocol (40 games a cell, 0 anomalies): D 78%, C 95%, B-SS 100%: ★. Starters (10, `REPLAY=1`): 7. Random
+layouts (all-D, 20): 19.
+

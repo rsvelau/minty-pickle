@@ -339,7 +339,10 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
 - *Speeding up a monster that comes to its counterplay makes it easier.* A faster Golem (Pursue 6/8) walked into the
   erasers sooner: D won 85%.
 - *Toughness is a steep lever at ★.* The Kuchisake-onna at toughness 5 fell from 80% to 15% at D; 18 health with
-  toughness 3 keeps her blows hard and her ★ (D 78%).
+  toughness 3 kept her blows hard and her ★ (D 78%; after the Interest rework, 16 health).
+- *A counterplay needs a fight long enough to matter.* The Kuchisake-onna's Interest (each blow harder, 2 blows a
+  turn) peaks at +3 because a ★ body dies within about six rounds of midnight: the answers move all-D wins by 0-10
+  points. At ★★ numbers (24 health, toughness 4) they are worth 17 (57% against 40%).
 - *Build-up, not discard (designer).* Weakness blows on the Manananggal's legs build up (three ruin them) rather than
   the first salt ending it; ruined legs cost her Rejoin and 2 toughness but don't win the night, which kept her ★★.
 

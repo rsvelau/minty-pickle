@@ -44,7 +44,7 @@ import { buildingShell } from './barghestPack.js';
 import { wakes } from './mare.js';
 import { LASH_SPLASH } from './dullahan.js';
 import { HANDFULS, counts } from './duppy.js';
-import { questionLive, answerOf, hasCandy, faithNeed, asks } from './kuchisake.js';
+import { questionLive, answerOf, hasCandy, faithNeed, asks, interestOf } from './kuchisake.js';
 import { legsStanding, legsOf } from './manananggal.js';
 import { faces, faceToward, inFront, objectiveCell, objectiveCells, sealItem, sealTarget, sealOf } from './facing.js';
 import { woundedThisRound } from './ghul.js';
@@ -58,8 +58,10 @@ const DUPPY_FETCH = 10;
 const DUPPY_SCATTER = (globalThis.process?.env?.BOT_SCATTER ?? '1') !== '0';
 // The Golem (golem.js): rub out the letters on its brow; BOT_ERASE=0: never (to measure what it's worth).
 const GOLEM_ERASE = (globalThis.process?.env?.BOT_ERASE ?? '1') !== '0';
-// Kuchisake-onna (kuchisake.js): answer by Faith, throw the candy when she comes; BOT_ANSWER=0: always Yes, no candy.
+// Kuchisake-onna (kuchisake.js): answer to hold her or let go; the nearest fetches the one bekko-ame; BOT_ANSWER=0:
+// always Yes, no bekko-ame. BOT_NO_AT: her Interest bonus at which her Interest lets go (No, or the bekko-ame).
 const KUCHISAKE_ANSWER = (globalThis.process?.env?.BOT_ANSWER ?? '1') !== '0';
+const KUCHISAKE_NO_AT = Number(globalThis.process?.env?.BOT_NO_AT ?? 3);
 // The Manananggal (manananggal.js): up to this many go to strike her legs with salt or fire; BOT_LEGS=0: never.
 const MANANANGGAL_LEGS = Number(globalThis.process?.env?.BOT_LEGS ?? 2);
 // The Jiangshi (jiangshi.js): one runner keeps moving round it and the rest hold still; BOT_RUNNER=0: everyone closes
@@ -421,7 +423,18 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     if (id && sc) {
       for (const st of sc.steps) {
         const at = siteCells(st.at);
-        if (st.do === 'collect' && (HANDFULS[st.item] || (st.item === 'candy' && KUCHISAKE_ANSWER))) {
+        if (st.do === 'collect' && st.item === 'candy') {
+          // The one bag of bekko-ame (kuchisake.js): the nearest of us fetches it, while it lies at the Market.
+          if (!KUCHISAKE_ANSWER || ob.taken?.candy || !at.length) continue;
+          const lying = dropped.filter((d) => d.item === 'candy').map((d) => d.cell);
+          const goal = lying.length ? lying : at;
+          const d = distTo(goal[0]);
+          const mine = d[pl.pos] ?? Infinity;
+          const others = state.players.filter((p) => p !== pl && !p.dead && !p.dying && !p.escaped);
+          if (others.every((p) => (d[p.pos] ?? Infinity) >= mine) && mine < Infinity) return goal;
+          continue;
+        }
+        if (st.do === 'collect' && HANDFULS[st.item]) {
           // The Duppy's handfuls (duppy.js): everyone carries one of each. Go for one not too far off (any distance
           // before it rises), then fight.
           if (!carrying(pl, st.item) && at.length && (!monster || at.some((c) => (distTo(c)[pl.pos] ?? -1) >= 0 && distTo(c)[pl.pos] <= DUPPY_FETCH))) return at;
@@ -1172,18 +1185,22 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   // --- expert play ------------------------------------------------------------------
   // The attack that does the most: damage through toughness, a weakness hit
   // worth extra (it advances the weakness track), one-die weapons with the highest die.
-  // Kuchisake-onna (kuchisake.js): what to answer. The candy when her blow is coming my way (unless my Faith all but
-  // guarantees "average"); "average" when Faith makes it an even chance or better and she wasn't baffled last turn;
-  // else Yes (No only adds 2).
+  // Kuchisake-onna (kuchisake.js): what to answer. Only her Interest is asked. Hold her (Yes) while her bonus is low;
+  // once it reaches BOT_NO_AT, or at Death's Door, let go: the bekko-ame if I carry it (no Wrath), else "average" if
+  // my Faith makes it an even chance, else No. Below that, "average" too when it's an even chance (it stalls her).
   function answerPlay(pl) {
     if (!KUCHISAKE_ANSWER || !questionLive(state)) return null;
     const m = state.monsters.find((x) => asks(x));
+    const i = interestOf(state, m);
     const p = (7 - faithNeed(state, pl)) / 6;
     const averageOk = m.baffledRound !== state.round - 1;
-    const threat = (m.danger ?? []).includes(pl.seat);
+    const frail = Object.values(pl.injuries ?? {}).some((v) => v >= DEATHS_DOOR);
+    const mine = !i || i.seat === pl.seat;
     let want = 'yes';
-    if (hasCandy(pl) && threat && !(averageOk && p >= 5 / 6)) want = 'candy';
-    else if (averageOk && p >= 0.5) want = 'average';
+    // She strikes twice a turn (2 dice): the second blow comes at bonus + 1 before I can answer again.
+    if (mine && (frail || (i?.bonus ?? 0) + 1 >= KUCHISAKE_NO_AT)) {
+      want = hasCandy(pl) ? 'candy' : averageOk && p >= 0.5 ? 'average' : 'no';
+    } else if (mine && averageOk && p >= 0.5) want = 'average';
     return answerOf(pl) === want ? null : { type: 'answer', answer: want, seat: state.cur };
   }
   function bestAttack(pl, ready, onlyKills = false) {

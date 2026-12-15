@@ -688,24 +688,25 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'P', observations: ['CC', 'ES', 'OT'], lair: 'OR' },
   },
-  // Kuchisake-onna (designer, 2026-12-15): ★, the Slit-Mouthed Woman of Japanese folklore, a Mental ★ Kill. The
-  // Question: before every blow she asks, and the answer decides it; candy from the Market stops a blow (rules, the
-  // lore and the designer's answers: game/kuchisake.js). Not a raider: the candy needs the Market.
+  // Kuchisake-onna (designer, 2026-12-15): ★, the Slit-Mouthed Woman of Japanese folklore, a Mental ★ Kill. Her
+  // Interest: once she asks you she sticks to you, each blow harder than the last; No buys you out with Wrath; the one
+  // bag of bekko-ame at the Market frees you (rules, the lore and the designer's answers: game/kuchisake.js). Not a
+  // raider: the bekko-ame needs the Market.
   {
-    // "Pretty aggressive for her star level" (designer): 2 dice, blows of die + 2 and 2 dice, a face-6 that lands
-    // beside you, and No adds 2. Tuned 2026-12-15: 18 health, toughness 3 (16/4: all D 68%; 18/3: D 78%, C 90%).
-    id: 'kuchisake-onna', name: 'Kuchisake-onna', hp: 18, toughness: 3, badge: 2, stars: 1,
+    // "Pretty aggressive for her star level" (designer): 2 dice, blows of die + 2 and 2 dice, very fast (Pursue 8), a
+    // face-6 that lands beside her Interest.
+    id: 'kuchisake-onna', name: 'Kuchisake-onna', hp: 16, toughness: 3, badge: 2, stars: 1,
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
-    question: { no: 2 },   // kuchisake.js
+    question: { cap: 10, wrathCap: 3 },   // kuchisake.js: her Interest bonus climbs to cap; Wrath to wrathCap
     traits: ['Corporeal', 'Cursed'],
-    note: 'Before every blow she asks, "Am I pretty?", and the answer you chose on your turn decides it. Yes: she hunts you next turn. No: +2 damage. "You’re average…": a Faith test, and if it holds she is baffled and her turn ends. Candy from the Market: she stops to gather it, no blow.',
+    note: 'Her Interest: the first she asks, she hunts everywhere, each blow +1 harder than the last (to +10). Yes: she stays on you. No: she lets you go, +1 Wrath on every blow for the night (to +3). "You’re average…": a Faith test; if it holds, no blow and her turn ends. The one bag of bekko-ame (the Market): no blow, and she lets you go.',
     objective: 'Kill: wear its health down to 0.',
     weakness: ['silver', 'crystal'], immune: [],
     weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
     abilities: [
-      A('mental', 'Am I Pretty?', '1-3', 'Pursue (6) and Attack (die + 2)'),
-      A('mental', 'Scissors', '4-5', 'Pursue (6) and Attack (2 dice)'),
-      A('mental', 'Right Behind You', '6', 'Immediately land adjacent to the nearest player and Attack (2 dice)'),
+      A('mental', 'Am I Pretty?', '1-3', 'Pursue (8) and Attack (die + 2)'),
+      A('mental', 'Scissors', '4-5', 'Pursue (8) and Attack (2 dice)'),
+      A('mental', 'Right Behind You', '6', 'Immediately land adjacent to the nearest player and Attack (2 dice)'),   // her Interest, if she has one
     ],
     evidence: { attack: 'M', observations: ['LT', 'EV', 'DM'], lair: 'BR' },
   },

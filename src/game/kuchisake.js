@@ -5,15 +5,16 @@
 // What the folklore gives (docs/MONSTER_DESIGN.md §1.13), and the rule each item became:
 //   1. A woman in a mask stops people alone at dusk and asks, "Am I  -> The Question (below), before every blow.
 //      pretty?"
-//   2. "No": she kills you with her scissors.                         -> No: the blow lands 2 harder.
-//   3. "Yes": she takes off the mask, shows the mouth slit ear to     -> Yes: the blow lands as rolled, and she follows
-//      ear, asks again, and follows you home.                            you: she hunts you through her next turn.
+//   2. "No": she kills you with her scissors.                         -> No: she lets you go, insulted: Wrath, +1 on
+//                                                                        every blow for the night.
+//   3. "Yes": she takes off the mask, shows the mouth slit ear to     -> Her Interest: she follows the one she asked
+//      ear, asks again, and follows you home.                            everywhere, each blow 1 harder than the last.
 //   4. Answer "you're average" (or "so-so") and she is confused long  -> Average: a Faith test. Pass, and she is
 //      enough for you to get away.                                       baffled: no blow, and her turn is over.
-//   5. Throw her hard candy (bekko-ame) or fruit: she stops to pick   -> Candy: fetched at the Market; thrown, it stops
-//      it up.                                                             the blow.
-//   6. She is impossibly fast: run, and she is in front of you again. -> Right Behind You (face 6): she lands beside the
-//                                                                        nearest of you.
+//   5. Throw her hard candy (bekko-ame) or fruit: she stops to pick   -> Bekko-ame: one bag, at the Market; thrown, it
+//      it up.                                                             stops the blow and frees you of her.
+//   6. She is impossibly fast: run, and she is in front of you again. -> Pursue 8; Right Behind You (face 6): she lands
+//                                                                        beside her Interest.
 //   7. Her scissors; the mask; the terror she leaves.                 -> Discarded Mask; Lingering Terror; Echoing Voices
 //                                                                        (her question, asked again and again).
 //   8. Pomade, said three times, drives her off.                      -> (not used: no element fits). She is weak to
@@ -24,36 +25,46 @@
 //   1. Build it, ★, as pitched.
 //   4. Implement the candy, and make her stats pretty aggressive for her star level. (The bots answer by their Faith
 //      grade: Claude's proposal, not refused.)
+// The rework (designer, 2026-12-15, "more impactful": Yes cost nothing, so the bots always said it):
+//   - Once she takes an interest in you she sticks to you, doing more and more damage every turn; she still picks
+//     the nearest when she has no one, and she is very fast (Pursue 8).
+//   - No has a lasting impact too (Wrath), not more damage on that blow.
+//   - Only the candy clears her Interest (Average doesn't); one bag in the whole game, named bekko-ame.
+//   - The Interest bonus climbs to a cap of 10 (so a defender can't stall her with Defense dice forever: blocked
+//     blows count too). Wrath caps at 3 (Claude's proposal, not refused).
 //
 // The rules:
-//   Your answer  on your turn, choose what you will answer when she asks you (Skills): Yes, No, or "You're average…";
-//                or, carrying candy, throw the candy. It stays chosen until you change it (Yes to begin with). Everyone
-//                sees it.
-//   The Question before each of her Attacks on one investigator, she asks; their answer decides the blow:
-//     Yes        the blow as rolled, and she hunts them through her next turn (whoever else is nearer).
-//     No         the blow + `no` (2), and she stops hunting them.
+//   Her Interest  with no Interest she hunts the nearest; the first one she asks becomes her Interest (her Smile).
+//                 She hunts only them, wherever they are (if they can be hunted), and only they are asked. Each
+//                 blow she aims at them is 1 harder than the last: +0, +1, +2... up to `cap` (10), blocked or not.
+//                 It ends when they die, say No, or throw the bekko-ame; then the nearest again, from +0.
+//   Wrath         +1 on every blow she strikes, at anyone, for the night, each time she is told No (up to
+//                 `wrathCap`, 3).
+//   Your answer   on your turn, choose what you will answer when she asks you (Skills): Yes, No, "You're
+//                 average…", or (carrying it) throw the bekko-ame. It stays chosen (Yes to begin with).
+//     Yes        the blow + her Interest bonus + Wrath; the bonus grows by 1.
+//     No         the blow + her Interest bonus + Wrath; then she lets you go, and her Wrath grows by 1.
 //     Average    a Faith test: a die of at least their need (FAITH_NEED: B 4+, a grade above one less, below one
-//                more, never above 6). Pass: she is baffled: no blow, and the rest of her turn is lost. Fail: as No.
-//                She won't be baffled two turns running: the turn after, Average counts as Yes.
-//     Candy      (one bag at a time, from the Market) she stops to gather it up: no blow; the bag is gone. Nothing else
-//                of her turn is lost.
-//   (Her area and other attacks don't ask: she has none on her card.)
+//                more, never above 6). Pass: she is baffled: no blow, the rest of her turn is lost, and the bonus
+//                doesn't grow (her Interest stays). Fail: as Yes. Never two rounds running (then it counts as Yes).
+//     Bekko-ame  (one bag in the whole game, at the Market) she stoops to gather it: no blow, and she lets you go
+//                with no Wrath. The bag is gone.
 //
-// The numbers sit on the card (`question`), so CARD='{"kuchisake-onna":{"question":{"no":3}}}' tries others.
+// The numbers sit on the card (`question`), so CARD='{"kuchisake-onna":{"question":{"cap":6}}}' tries others.
 //
 // No DOM, no three.js.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { gradeIn } from './stats.js';
 
-export const QUESTION_DEFAULTS = { no: 2 };
+export const QUESTION_DEFAULTS = { cap: 10, wrathCap: 3 };
 export const questionOf = (kind) => ({ ...QUESTION_DEFAULTS, ...(MONSTER_BY_ID[kind]?.question ?? {}) });
 export const asks = (monster) => !!MONSTER_BY_ID[monster?.kind]?.question;
 
 export const ANSWERS = {
-  yes: { label: 'Yes', text: 'The blow lands as rolled, and she hunts you through her next turn.' },
-  no: { label: 'No', text: 'The blow lands 2 harder, and she stops hunting you.' },
-  average: { label: '“You’re average…”', text: 'A Faith test. Pass: she is baffled, no blow, and the rest of her turn is lost (not two turns running). Fail: as No.' },
-  candy: { label: 'Throw the candy', text: 'She stops to gather it: no blow. Your bag of candy is gone.' },
+  yes: { label: 'Yes', text: 'The blow lands with her Interest bonus, and the bonus grows by 1. She stays on you.' },
+  no: { label: 'No', text: 'The blow lands with her Interest bonus; then she lets you go, insulted: +1 Wrath (every blow, at anyone, for the night).' },
+  average: { label: '“You’re average…”', text: 'A Faith test. Pass: she is baffled: no blow, her turn is lost, the bonus doesn’t grow (not two rounds running). Fail: as Yes.' },
+  candy: { label: 'Throw the bekko-ame', text: 'She stoops to gather it: no blow, and she lets you go with no Wrath. The only bag is gone.' },
 };
 export const ANSWER_KEYS = ['yes', 'no', 'average', 'candy'];
 
@@ -68,11 +79,26 @@ export const answerOf = (pl) => (pl.answer === 'candy' && !hasCandy(pl) ? 'yes' 
 // Is anyone on the board one she asks?
 export const questionLive = (state) => (state.monsters ?? []).some((m) => asks(m) && m.pos >= 0);
 
+// Her Interest, while they live: { seat, bonus }, or null.
+export function interestOf(state, monster) {
+  const i = monster?.interest;
+  if (!i) return null;
+  const pl = state.players[i.seat];
+  if (!pl || pl.dead || pl.escaped) { delete monster.interest; return null; }
+  return i;
+}
+export const wrathOf = (monster) => monster?.wrath ?? 0;
+// What her next blow at `pl` adds (her Interest bonus if they are it, and Wrath).
+export function blowBonus(state, monster, pl) {
+  const i = interestOf(state, monster);
+  return wrathOf(monster) + (i && (!pl || i.seat === pl.seat) ? i.bonus : 0);
+}
+
 // Why `pl` can't choose `key` now, or null.
 export function answerError(state, pl, key) {
   if (!ANSWERS[key]) return 'no such answer';
   if (!questionLive(state)) return 'no one is asking';
-  if (key === 'candy' && !hasCandy(pl)) return 'carry a bag of candy (the Market)';
+  if (key === 'candy' && !hasCandy(pl)) return 'carry the bekko-ame (the Market)';
   if (answerOf(pl) === key) return 'that is your answer already';
   return null;
 }
@@ -81,29 +107,37 @@ export function setAnswer(state, pl, key) {
   return `${pl.name} will answer: ${ANSWERS[key].label}.`;
 }
 
-// Who she hunts: the one who said Yes, through her next turn, if they can be hunted; else everyone (`all`).
+// Who she hunts: her Interest, if they can be hunted; else everyone (`all`: the nearest).
 export function questionPrey(state, monster, all) {
-  const f = monster?.fixed;
-  if (!asks(monster) || !f || state.round > f.until) return all;
-  const t = all.find((pl) => pl.seat === f.seat);
+  const i = asks(monster) ? interestOf(state, monster) : null;
+  const t = i && all.find((pl) => pl.seat === i.seat);
   return t ? [t] : all;
 }
 
-// She asks `pl` before a blow. `roll` gives one die. Returns { skip, bonus, endTurn, line }.
+// She strikes at `pl`. `roll` gives one die. Returns { skip, bonus, endTurn, line } (line '' when she doesn't ask).
 export function ask(state, monster, pl, roll) {
   const q = questionOf(monster.kind);
   const name = MONSTER_BY_ID[monster.kind].name;
-  let a = answerOf(pl);
-  const pre = `"Am I pretty?" the ${name} asks ${pl.name}.`;
+  const wrath = wrathOf(monster);
+  let i = interestOf(state, monster);
+  let pre = '';
+  if (!i) {
+    i = monster.interest = { seat: pl.seat, bonus: 0 };
+    pre = `The ${name} takes an interest in ${pl.name}. `;
+  } else if (i.seat !== pl.seat) {
+    // Someone else in the way: no question, just the blow (and her Wrath).
+    return { skip: false, bonus: wrath, endTurn: false, line: '' };
+  }
+  pre += `"Am I pretty?" she asks ${pl.name}.`;
+  const a = answerOf(pl);
   if (a === 'candy') {
-    const k = pl.carry.findIndex((c) => c.item === 'candy');
-    pl.carry.splice(k, 1);
+    pl.carry.splice(pl.carry.findIndex((c) => c.item === 'candy'), 1);
     if (pl.answer === 'candy') pl.answer = 'yes';
-    return { skip: true, bonus: 0, endTurn: false, line: `${pre} ${pl.name} throws a bag of hard candy at her feet, and she stoops to gather every piece: no blow.` };
+    delete monster.interest;
+    return { skip: true, bonus: 0, endTurn: false, line: `${pre} ${pl.name} throws the bekko-ame at her feet, and she stoops to gather every amber piece: no blow, and she lets ${pl.name} go.` };
   }
   if (a === 'average' && monster.baffledRound === state.round - 1) {
-    a = 'yes';
-    return { ...yes(state, monster, pl), line: `${pre} "You're… average." She won't be fooled twice running: she takes it for a Yes, and tears off her mask. ${pl.name} is hers through her next turn.` };
+    return yes(i, q, wrath, `${pre} "You're… average." She won't be fooled twice running: she takes it for a Yes.`);
   }
   if (a === 'average') {
     const need = faithNeed(state, pl);
@@ -112,24 +146,27 @@ export function ask(state, monster, pl, roll) {
       monster.baffledRound = state.round;
       return { skip: true, bonus: 0, endTurn: true, line: `${pre} "You're… average." Faith ${v} (needs ${need}+): she stops, baffled, and the rest of her turn is lost.` };
     }
-    return { ...no(monster, pl, q), line: `${pre} "You're… average." Faith ${v} (needs ${need}+): she hears a No. The blow lands ${q.no} harder.` };
+    return yes(i, q, wrath, `${pre} "You're… average." Faith ${v} (needs ${need}+): she hears a Yes.`);
   }
-  if (a === 'no') return { ...no(monster, pl, q), line: `${pre} ${pl.name} says No. The blow lands ${q.no} harder.` };
-  return { ...yes(state, monster, pl), line: `${pre} ${pl.name} says Yes. She tears off her mask, and ${pl.name} is hers through her next turn.` };
+  if (a === 'no') {
+    const bonus = i.bonus + wrath;
+    delete monster.interest;
+    monster.wrath = Math.min(q.wrathCap, wrath + 1);
+    return { skip: false, bonus, endTurn: false, line: `${pre} ${pl.name} says No.${bonus ? ` The blow lands ${bonus} harder;` : ''} she lets ${pl.name} go, insulted: Wrath ${monster.wrath}.` };
+  }
+  return yes(i, q, wrath, `${pre} ${pl.name} says Yes.${i.bonus ? '' : ' She tears off her mask: “Even like this?”'}`);
 }
-function yes(state, monster, pl) {
-  monster.fixed = { seat: pl.seat, until: state.round + 1 };
-  return { skip: false, bonus: 0, endTurn: false };
-}
-function no(monster, pl, q) {
-  if (monster.fixed?.seat === pl.seat) delete monster.fixed;
-  return { skip: false, bonus: q.no, endTurn: false };
+function yes(i, q, wrath, line) {
+  const bonus = i.bonus + wrath;
+  i.bonus = Math.min(q.cap, i.bonus + 1);
+  return { skip: false, bonus, endTurn: false, line: `${line}${bonus ? ` The blow lands ${bonus} harder.` : ''} Her next: +${i.bonus}.` };
 }
 
 // What the monster row shows.
 export function kuchisakeStatus(state, monster) {
   if (!asks(monster)) return '';
-  const f = monster.fixed;
-  const t = f && state.round <= f.until ? state.players[f.seat] : null;
-  return `"Am I pretty?"${t && !t.dead ? ` · hunts ${t.name}` : ''}${monster.baffledRound === state.round - 1 || monster.baffledRound === state.round ? ' · no more "average"' : ''}`;
+  const i = interestOf(state, monster);
+  const t = i ? state.players[i.seat] : null;
+  const w = wrathOf(monster);
+  return `"Am I pretty?"${t ? ` · Interest: ${t.name} +${i.bonus}` : ''}${w ? ` · Wrath +${w}` : ''}${monster.baffledRound === state.round - 1 || monster.baffledRound === state.round ? ' · no more "average"' : ''}`;
 }

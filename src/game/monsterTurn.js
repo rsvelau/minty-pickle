@@ -427,7 +427,7 @@ function prey(state, monster, board = null) {
   if (board && drawnToLight(monster)) return lightPrey(state, board, monster, all);
   if (breathes(monster)) return breathPrey(state, all);   // the Jiangshi: only those who moved this round (jiangshi.js)
   if (literal(monster)) return literalPrey(monster, all);   // the Golem: whoever last struck at it (golem.js)
-  if (asks(monster)) return questionPrey(state, monster, all);    // Kuchisake-onna: whoever said Yes (kuchisake.js)
+  if (asks(monster)) return questionPrey(state, monster, all);    // Kuchisake-onna: her Interest (kuchisake.js)
   if (monster?.legs) return guardPrey(state, board, monster, all);   // the Manananggal: whoever stands by her legs (manananggal.js)
   if (monster?.kind !== 'strigoi') return all;
   const holder = all.find((pl) => (pl.carry ?? []).some((c) => c.item === 'cosor'));
@@ -562,7 +562,7 @@ function planMovement(state, board, monster, ops, ctx) {
         pos = best.c;
       }
     } else if (o.op === 'teleport') {
-      const target = o.to === 'lair' ? lairCell(state) : o.to === 'player' ? besideNearest(state, board, pos)
+      const target = o.to === 'lair' ? lairCell(state) : o.to === 'player' ? besideNearest(state, board, pos, monster)
         : o.to === 'dark' ? darkNearest(state, board, pos) : nearestLight(state, board, pos);
       if (target >= 0) { steps.push({ teleport: target }); pos = target; }
     }
@@ -572,9 +572,11 @@ function planMovement(state, board, monster, ops, ctx) {
   return { pos, steps };
 }
 // A free walkable space next to the nearest player (as the crow flies).
-function besideNearest(state, board, from) {
+// Kuchisake-onna (kuchisake.js): beside her Interest.
+function besideNearest(state, board, from, monster = null) {
   const g = board.grid;
-  const pl = [...chaseable(state)].sort((a, b) => gridDist(board, from, a.pos) - gridDist(board, from, b.pos))[0];
+  const pool = asks(monster) ? questionPrey(state, monster, chaseable(state)) : chaseable(state);
+  const pl = [...pool].sort((a, b) => gridDist(board, from, a.pos) - gridDist(board, from, b.pos))[0];
   if (!pl) return -1;
   const { x, y } = g.coords(pl.pos);
   const taken = new Set(state.players.filter((p) => !p.dead).map((p) => p.pos));
@@ -754,7 +756,7 @@ export function previewRoute(state, board, monster) {
   for (const intent of monster.intents) {
     const type = KIND_TO_TYPE[intent.kind] ?? card.evidence?.attack ?? 'P';
     const from = pos;
-    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, fixed: monster.fixed, legs: monster.legs }, intent.ops, null);
+    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, interest: monster.interest, legs: monster.legs }, intent.ops, null);
     pos = plan.pos;
     const strikes = [];
     const add = (pl, more = {}) => { if (pl && !strikes.some((x) => x.seat === pl.seat)) strikes.push({ cell: pl.pos, seat: pl.seat, ...more }); };
@@ -803,7 +805,7 @@ function predictVictims(state, board, monster, intents) {
     const type = KIND_TO_TYPE[intent.kind] ?? card?.evidence.attack;
     const before = new Set(seats);
     const from = pos;
-    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, fixed: monster.fixed, legs: monster.legs }, intent.ops, null);
+    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, interest: monster.interest, legs: monster.legs }, intent.ops, null);
     pos = plan.pos;
     const swarm = MONSTER_BY_ID[monster.kind]?.actsBy === 'swarm';
     let thAim = null;
@@ -1666,7 +1668,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         let bonus = 0;
         if (asks(monster) && !illusion) {
           const q = ask(state, monster, t, () => rollDie(ctx));
-          ctx.log(state, q.line);
+          if (q.line) ctx.log(state, q.line);
           events.push({ type: 'question', id: monster.id, seat: t.seat, answer: t.answer ?? 'yes', skip: q.skip });
           if (q.skip) { hit = []; continue; }
           bonus = q.bonus;

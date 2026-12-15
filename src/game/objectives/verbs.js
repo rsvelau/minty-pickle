@@ -48,7 +48,7 @@ export const ITEMS = {
   beads: { label: 'Beads', icon: '📿' },
   nail: { label: 'Iron nail', icon: '📌' },          // the Pontianak's (facing.js)
   paper: { label: 'Yellow paper', icon: '📜' },      // the Jiangshi's: written at the Church, a talisman
-  candy: { label: 'Bag of hard candy', icon: '🍬' }, // Kuchisake-onna's (kuchisake.js): thrown, she stops to gather it
+  candy: { label: 'Bag of bekko-ame', icon: '🍬' }, // Kuchisake-onna's (kuchisake.js): amber hard candy; thrown, she stops to gather it
 };
 export const itemLabel = (id) => ITEMS[id]?.label ?? id;
 export const itemIcon = (id) => ITEMS[id]?.icon ?? '★';
