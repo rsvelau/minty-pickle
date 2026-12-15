@@ -359,6 +359,21 @@ export const PAINT = {
     g.strokeStyle = 'rgba(220,215,190,0.55)'; g.lineWidth = 2;
     for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(128, 90, 18 + k * 12, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
   },
+  // Phantom Lights (the Lantern Man): pale yellow-green lights hanging in the dark where no one walks, and a lantern
+  // dropped and smashed, its glass in shards.
+  phantomLights(g, r) {
+    for (const [x, y, s] of [[70, 70, 30], [170, 54, 22], [200, 120, 16], [110, 120, 12]]) {
+      const gr = g.createRadialGradient(x, y, 0, x, y, s);
+      gr.addColorStop(0, 'rgba(250,255,190,0.95)'); gr.addColorStop(0.4, 'rgba(200,240,120,0.5)'); gr.addColorStop(1, 'rgba(150,200,80,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill();
+    }
+    g.save(); g.translate(128, 196); g.rotate(-0.5);                                                  // the lantern, on its side
+    g.strokeStyle = 'rgba(40,34,26,0.95)'; g.lineWidth = 4; g.strokeRect(-18, -24, 36, 48);
+    g.beginPath(); g.arc(0, -30, 9, Math.PI, 0); g.stroke();
+    g.restore();
+    g.fillStyle = 'rgba(210,230,240,0.75)';
+    for (let k = 0; k < 9; k++) { const x = 96 + r() * 80, y = 200 + r() * 40; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6 + r() * 6, y + 2); g.lineTo(x + 2, y + 7 + r() * 4); g.fill(); }
+  },
   // The Ossuary (Lair; the Ankou first): skulls and long bones stacked in an arched niche, candle stubs before it.
   ossuary(g, r) {
     g.fillStyle = 'rgba(40,34,28,0.92)'; g.beginPath(); g.moveTo(40, 230); g.lineTo(40, 100); g.arc(128, 100, 88, Math.PI, 0); g.lineTo(216, 230); g.fill();

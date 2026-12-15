@@ -40,6 +40,7 @@ import { shadeLight, refreshShades } from './shade.js';
 import { riding, rideTarget, mount, rideIntent, rideTurn, ridHard, syncRides, rideOf } from './mare.js';
 import { lashed, flingGate } from './dullahan.js';
 import { hungerOf, growHunger } from './preta.js';
+import { drawnToLight, lightPrey } from './lanternMan.js';
 import { marks, ensureMark, markedOf, canFetch, cartPath, cartStuck } from './ankou.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
@@ -407,8 +408,10 @@ const targetable = (state) => alive(state).filter((pl) => pl.hiddenRound !== sta
 // Who it will come for (and strike up close): not the camouflaged (Viper Hood).
 const chaseable = (state) => targetable(state).filter((pl) => pl.camoRound !== state.round);
 // The Strigoi always targets the Cosor holder (while someone holds it).
-function prey(state, monster) {
+// The Lantern Man comes for those standing in light first (lanternMan.js; needs the board).
+function prey(state, monster, board = null) {
   const all = chaseable(state);
+  if (board && drawnToLight(monster)) return lightPrey(state, board, monster, all);
   if (monster?.kind !== 'strigoi') return all;
   const holder = all.find((pl) => (pl.carry ?? []).some((c) => c.item === 'cosor'));
   return holder ? [holder] : all;
@@ -418,7 +421,7 @@ function nearestTarget(state, board, from, monster = null, { bait = false } = {}
   const { x, y } = board.grid.coords(from);
   const field = monster ? monsterField(state, board, monster, from) : board.grid.moveField(x, y, { keys: false });
   let best = null;
-  for (const pl of [...prey(state, monster), ...(bait && monster?.kind !== 'strigoi' ? baitFor(state, board, monster) : [])]) {
+  for (const pl of [...prey(state, monster, board), ...(bait && monster?.kind !== 'strigoi' ? baitFor(state, board, monster) : [])]) {
     const d = pl.pos === from ? 0 : field.dist[pl.pos];
     if (d < 0) continue;
     // Ties: lowest seat, but a Lightning Rod (quirk) draws it.
@@ -649,7 +652,7 @@ const swarmVictim = (state, path) => (path ? alive(state).find((pl) => pl.pos ==
 
 // The player a melee Attack goes for: in Close range, nearest first.
 function closeTarget(state, board, pos, monster = null) {
-  const allowed = new Set(prey(state, monster));
+  const allowed = new Set(prey(state, monster, board));
   let near = inClose(state, board, pos).filter((pl) => pl.hiddenRound !== state.round && allowed.has(pl));
   if (!near.length) return null;
   // Intelligent: not someone standing on a trap, if there's anyone else to hit.
@@ -826,7 +829,7 @@ function areaTargets(state, board, pos, o, players) {
 function pickTarget(state, board, monster, who) {
   // The Strigoi's Drain and Unholy Burn: whoever holds the Cosor, wherever they are.
   if (who === 'cosor') return chaseable(state).find((pl) => (pl.carry ?? []).some((c) => c.item === 'cosor')) ?? null;
-  const players = prey(state, monster);
+  const players = prey(state, monster, board);
   if (who === 'leastInjuredInside') {
     const inside = areaTargets(state, board, monster.pos, { inside: true }, players);
     const tiers = (pl) => Object.values(pl.injuries ?? {}).reduce((a, b) => a + b, 0);
@@ -1447,7 +1450,9 @@ export function executeIntent(state, board, monster, ctx, events) {
       if (o.op === 'attack' && o.ifNoRide && rodeNow) continue;
       if (o.op === 'lure') {
         // Feed: everyone within the radius is pulled the same die of spaces toward it.
-        const caught = targetable(state).filter((pl) => gridDist(board, monster.pos, pl.pos) <= o.radius);
+        // (The Lantern Man's Lead Astray: those in light, if any stand within it: lanternMan.js.)
+        const near = targetable(state).filter((pl) => gridDist(board, monster.pos, pl.pos) <= o.radius);
+        const caught = drawnToLight(monster) ? lightPrey(state, board, monster, near) : near;
         if (!caught.length) continue;
         const n = roll(o.dmg);
         ctx.log(state, `${source}: a lure of ${n}.`);

@@ -705,6 +705,52 @@ export function createMonsterModels(terrainify) {
     });
   };
 
+  // The Lantern Man (2026-12-15): a marsh light. A pale yellow-green flame the size of a lantern, bobbing at head height
+  // (~1.7 m) inside a faint, stretched figure of mist: long arms, no legs, a trailing tail of fog where its feet should
+  // be. The flame flickers and the whole thing sways, as if blown across the fen; two smaller sparks drift round it.
+  B['lantern-man'] = () => {
+    const p = parts();
+    const mist = '#7e8a78', murk = '#4a5448';
+    p.cone(0.3, 1.2, [0, 0.85, 0], mist, [Math.PI, 0, 0], 8);                  // the body of mist, tapering to the ground
+    p.ball(0.24, [0, 1.48, 0], mist, [1.1, 0.8, 0.8]);                         // stooped shoulders
+    for (const s of [-1, 1]) {
+      p.limb([s * 0.22, 1.5, 0], [s * 0.42, 1.15, 0.28], 0.04, 0.025, mist);   // long arms of fog
+      p.limb([s * 0.42, 1.15, 0.28], [s * 0.3, 1.55, 0.5], 0.025, 0.012, murk); // one reaching up to the light
+    }
+    p.cone(0.18, 0.5, [0, 0.12, -0.25], murk, [-1.2, 0, 0], 6);                 // a trailing tail of fog
+    const body = new THREE.Group();
+    body.add(p.mesh(ghost));
+    const core = noRay(new THREE.Mesh(new THREE.SphereGeometry(m(0.11), 10, 8), glowMat('#f4ffb0')));
+    core.position.set(0, m(1.72), m(0.38));
+    body.add(core);
+    const flame = noRay(new THREE.Sprite(spriteMat('#e8ff90', 0.85)));
+    flame.position.copy(core.position);
+    flame.scale.setScalar(m(1.1));
+    body.add(flame);
+    const halo = noRay(new THREE.Sprite(spriteMat('#b8e070', 0.35)));
+    halo.position.copy(core.position);
+    halo.scale.setScalar(m(3.2));
+    body.add(halo);
+    const sparks = [];
+    for (let k = 0; k < 2; k++) {
+      const s = noRay(new THREE.Sprite(spriteMat('#f0ffa0', 0.9)));
+      s.scale.setScalar(m(0.25));
+      s.userData = { a: k * Math.PI };
+      body.add(s); sparks.push(s);
+    }
+    return rig(body, (t) => {
+      body.position.y = m(0.15 + 0.12 * Math.sin(t * 1.1));
+      body.rotation.z = 0.06 * Math.sin(t * 0.7);
+      const f = 0.85 + 0.15 * Math.sin(t * 9.3) * Math.sin(t * 5.1);
+      flame.scale.setScalar(m(1.1 * f));
+      halo.material.opacity = 0.25 + 0.12 * f;
+      for (const s of sparks) {
+        const a = s.userData.a + t * 1.4;
+        s.position.set(m(Math.cos(a) * 0.6), m(1.6 + 0.25 * Math.sin(t * 2 + s.userData.a)), m(Math.sin(a) * 0.6));
+      }
+    });
+  };
+
   // A hunched, bald revenant ~1.9 m in a rotting burial shroud, long nails, red eyes.
   B.strigoi = () => {
     const p = parts();

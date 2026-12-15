@@ -44,6 +44,7 @@ export const OBSERVATIONS = {
   GF: { label: 'Gates Flung Open', visual: 'gates' },          // locks burst, doors hanging off their hinges (the Dullahan)
   SO: { label: 'Spoiled Offerings', visual: 'offerings' },     // food left out, rotted overnight, bowls licked clean (the Preta)
   CW: { label: 'Creaking Wheels', visual: 'creak' },          // an ungreased axle in the street at night, and ruts (the Ankou)
+  PL: { label: 'Phantom Lights', visual: 'phantomLights' },   // pale lights bobbing where no one walks, a smashed lantern (the Lantern Man)
 };
 
 export const LAIRS = {

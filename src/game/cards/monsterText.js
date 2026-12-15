@@ -245,6 +245,19 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', 'A linchpin works loose', 'The Head Turns is disabled'],
   },
+  'lantern-man': {
+    rules: [
+      'Drawn to the Light: it comes for the investigators standing in a lit space first, the nearest of them, and strikes only them. With no one in light, it comes for the nearest.',
+      'Light still gives its +2 Defense and Movement: choose who stands in it, and keep the hurt in the dark.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Choose who carries the light.',
+    says: {
+      "Will-o'-the-Wisp": '{move} 6 toward the nearest player in light, then attacks for 🎲 + 2.',
+      'Lead Astray': '{move} 4 toward the nearest player in light; those in light within 4 (or everyone, if no one is) are pulled 🎲 spaces toward it; then it attacks for 🎲 + 2.',
+      'Gutter Out': '{move} 6 away from everyone, into the dark.',
+    },
+    track: ['−2 health', 'Lead Astray is disabled'],
+  },
   'barghest-whelp': {
     rules: ['Comes only when summoned: a Savage Attack in a hunt, or a raid on Home Base. It must die before the night can be won.'],
     goal: 'Kill it: wear its health down to 0.',

@@ -539,6 +539,28 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'S', observations: ['OT', 'GF', 'CW'], lair: 'OS' },
   },
+  // The Lantern Man (designer, 2026-12-15): ★, the marsh light of the fens, the first standalone Mental ★ and a ★
+  // Mental raider. A plain Kill; one mechanic, Drawn to the Light (the Shade's opposite) (rules,
+  // the lore and the designer's answers: game/lanternMan.js).
+  {
+    // Tuned 2026-12-15 (expert bots, 4 players): as pitched (10 health, toughness 2, 1 die, Attack die) every grade won
+    // 100%: it died in 2 rounds. 14 health, toughness 4, 2 dice, attacks die + 2: all-D 86% over 160 games, all-C 99%.
+    id: 'lantern-man', name: 'Lantern Man', hp: 14, toughness: 4, badge: 2, stars: 1,
+    raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    drawnToLight: true,   // it comes for those standing in light first (lanternMan.js)
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'Drawn to the Light: it comes for the investigators standing in light first, the nearest of them.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['crystal', 'silver'], immune: [],
+    weaknessTrack: [{ hits: 1, text: '−2 HP' }, { hits: 3, text: 'Disable Lead Astray' }],
+    abilities: [
+      A('mental', "Will-o'-the-Wisp", '1-3', 'Pursue (6) and Attack (die + 2)'),
+      A('mental', 'Lead Astray', '4-5', 'Pursue (4), Lure (die, R4) and Attack (die + 2)'),
+      A('none', 'Gutter Out', '6', 'Retreat (6) into the dark'),
+    ],
+    evidence: { attack: 'M', observations: ['WT', 'FW', 'PL'], lair: 'UR' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

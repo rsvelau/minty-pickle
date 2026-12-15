@@ -1,6 +1,6 @@
 # Monster Design Principles
 
-Draft 3 (2026-12-14): the designer's answers are in (section 4); gameplay first, then the lore. This is the brief Claude designs new monsters and variants against.
+Draft 3 (2026-12-14, the win-condition mix 2026-12-15): the designer's answers are in (section 4); gameplay first, then the lore. This is the brief Claude designs new monsters and variants against.
 It collects what has been decided about monsters so far, from card comments, specs, playtests and the tracker, and puts it
 in priority order. The checklist for building a monster stays in `CLAUDE.md` ("Adding a monster"); this file is about
 what makes a monster good.
@@ -223,9 +223,11 @@ The three sibling ladders are one good way to build a family, not the only one.
    the light (Shade), escort and defend (Adze), carry things across town (White Lady, Shadow People), race a clock
    (Shambler), find the answer first (Rakshasa, Strigoi). A new monster that a team beats the same way it beats an
    existing one adds a name, not a game.
-5. **A mix of win conditions per tier.** [L] Kill, Escape, Disrupt a ritual, Collect and deliver, Destroy anchors,
-   Survive, Defend. Plain Kills keep the raider pools and Incursions stocked; objective monsters keep hunts varied.
-   [P] Aim for about half plain Kills at ★ to ★★, and more objectives higher up.
+5. **A mix of win conditions per tier: about 2/3 plain Kills, 1/3 pure objectives.** [D 2026-12-15] Kill, Escape,
+   Disrupt a ritual, Collect and deliver, Destroy anchors, Survive, Defend. Plain Kills keep the raider pools and
+   Incursions stocked; objective monsters keep hunts varied. Aim for about two plain Kills to every pure objective in
+   each tier, with wiggle room in the middle for hybrids: monsters that can be beaten either way, or Kills whose
+   counterplay sends the team to the sites (the Duppy's scatter, picked up at the Market and the Boutique).
 6. **Elements share the work.** [L] Of the 23 cards, holy is a weakness of 14, salt of 8, fire and iron of 6 each,
    silver of 5, and Magic of 4. The play deck leans toward the monster's weakness, so a lopsided spread makes some cards dead weight.
    [P] Steer new monsters toward silver, Magic and fire, and keep holy only where the folklore demands it.
