@@ -46,6 +46,9 @@ grade either side by chance.
 | Dullahan (2026-12-14, its own run, current rules, full-damage Lash) | ★★ | 40% | 80% | 100% | 100% | 100% | 100% | ★★ |
 | Preta (2026-12-14, its own run, current rules) | ★★ | 30% | 80% | 100% | 100% | 100% | 100% | ★★ |
 | Ankou (2026-12-14, its own run, current rules; borderline: C 75% over 40 games, card kept ★★) | ★★ | 40% | 70% | 80% | 80% | 100% | 100% | ★★★ |
+| Lantern Man (2026-12-15, its own run, current rules, 40 games a cell) | ★ | 78% | 100% | 100% | 100% | 100% | 100% | ★ |
+| Kappa (2026-12-15, its own run, current rules, 40 games a cell) | ★ | 88% | 98% | 100% | 100% | 100% | 100% | ★ |
+| Duppy (2026-12-15, its own run, current rules, 40 games a cell) | ★ | 83% | 90% | 100% | 100% | 100% | 100% | ★ |
 
 (2026-12-14: `tools/balance.mjs` counted games lost in the night twice from 2026-12-10, when playtest.mjs gained that
 column, so rates with such a game came out low; fixed, and the Mare, Dullahan and Preta rows above are from the fixed

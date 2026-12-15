@@ -619,5 +619,5 @@ export const MONSTER_POOLS = {
   all: { label: 'All monsters', ids: HUNTED.map((c) => c.id) },
   corporeal: { label: 'Flesh and blood', ids: HUNTED.filter((c) => c.traits.includes('Corporeal')).map((c) => c.id) },
   spirits: { label: 'Spirits and shadows', ids: HUNTED.filter((c) => !c.traits.includes('Corporeal')).map((c) => c.id) },
-  folklore: { label: 'Old-world folklore', ids: ['banshee', 'redcap', 'ushi-oni', 'strigoi', 'adze', 'white-lady', 'barghest'] },
+  folklore: { label: 'Old-world folklore', ids: ['banshee', 'redcap', 'ushi-oni', 'strigoi', 'adze', 'white-lady', 'barghest', 'lantern-man', 'kappa', 'duppy'] },
 };

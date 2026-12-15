@@ -203,18 +203,21 @@ The three sibling ladders are one good way to build a family, not the only one.
 
    | Stars | Hunted monsters | Count |
    |---|---|---|
-   | ★ | Malformed Werewolf, Barghest, Goblin, Shade | 4 |
+   | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy (2026-12-15) | 7 |
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14) | 4 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler | 11 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa | 3 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
 
-   ★★ is the biggest gap, and the one that fits the current goal. The Mare, the Dullahan and the Preta are the first (M, P and S); the Ankou (S, an
-   objective, borderline ★★★) makes four, the tracker's minimum.
+   ★★ was the biggest gap: the Mare, the Dullahan and the Preta are the first (M, P and S); the Ankou (S, an
+   objective, borderline ★★★) makes four, the tracker's minimum. ★ then had only one standalone base monster (the
+   Shade; the rest are family entry rungs): the Lantern Man (M), the Kappa (P) and the Duppy (S) fill it (2026-12-15).
+   Win conditions: ★ is now 6 Kills (the Duppy a hybrid, its counterplay fetched from sites) and 1 objective
+   (the Barghest's Escape); ★★ 3 Kills and 1 objective. Both want a pure objective next (§3.5).
 3. **Each tier has all three Attack types.** [D 2026-12-10 §5] Summons match the hunt's Attack type, so raider pools
-   need Physical, Mental and Spiritual at ★1 and at ★3-4. ★1 has all three today (P Malformed Werewolf and Goblin,
-   M Whelp, S Shade). ★3-4 raiders have P (Werewolf, Ushi-Oni, Redcap), M (Wendigo) and S (Skinwalker): one each of
+   need Physical, Mental and Spiritual at ★1 and at ★3-4. ★1 has all three today (P Malformed Werewolf, Goblin and
+   Kappa, M Whelp and Lantern Man, S Shade; the Duppy isn't a raider, its counterplay needs sites). ★3-4 raiders have P (Werewolf, Ushi-Oni, Redcap), M (Wendigo) and S (Skinwalker): one each of
    M and S.
 
 ### P2: should hold
@@ -310,4 +313,17 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   card comes out of the kit that kills it.
 - *Check the tool when numbers repeat.* Three monsters landing on exactly 73% at C was a miscount in balance.mjs (games
   lost in the night counted twice), not balance. Read the raw wins and games before trusting a rate.
+
+**Lessons from the Lantern Man, the Kappa and the Duppy (2026-12-15):**
+- *Switch the mechanic off and compare.* Every counterplay was measured with and without it on the same games: the
+  Kappa's bow is worth 28 points at D, the Duppy's scatter 32, Drawn to the Light 12; the Lantern Man's Lie Low 1. A
+  rule that moves nothing is a rule players learn for nothing: cut it.
+- *A spill that never ends is a lock; one round's spill is a timing play.* Spilled until a face-6 refill, the Kappa
+  lost its toughness for the rest of the fight. Spilled through its next turn, the bow has a moment (early in the round,
+  before the blows), which is the decision.
+- *At ★, toughness and threat matter, not health.* At 10 health, toughness 2 and 1 die, four D investigators killed the
+  Lantern Man in two rounds whatever its mechanic. Toughness 4, 2 dice and die + 2 attacks gave its mechanic time to
+  matter.
+- *Not every Kill is a raider.* A monster whose counterplay needs sites (the Duppy's handfuls) can't raid Home Base or
+  answer another hunt's summons fairly: leave `raider` off (§1.19).
 

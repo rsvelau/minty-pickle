@@ -163,6 +163,15 @@ stars fade out on the way down.
   spaces. Magic, or a blow through toughness 4, makes the horses shy (no move next turn; then steady for a turn). Magic:
   −1 toughness at 2 hits, a linchpin works loose at 4, The Head Turns disabled at 6. Evidence: Spiritual, Odd Tracks,
   Gates Flung Open, Creaking Wheels (new), and a new Lair, the Ossuary. Drawn in code.
+- **Three ★ base monsters** (2026-12-15), each with one mechanic from its legend; all ★ (all-D 78-88% over 40 games):
+  the **Lantern Man** (`src/game/lanternMan.js`), the fens' marsh light, Mental, 14 health, toughness 4, 2 dice, weak
+  to Magic and silver: **Drawn to the Light**, it comes for whoever stands in a lit space first (Phantom Lights, new
+  evidence). The **Kappa** (`src/game/kappa.js`), the river imp, Physical, toughness 5, weak to iron: each round it rolls
+  a 2-dice **Dish**; beside it, spend free dice that mirror it exactly to **bow** (Skills): no toughness and halved
+  blows through its next turn. The **Duppy** (`src/game/duppy.js`), the restless dead, Spiritual, 12 health, weak to
+  salt and fire, not a raider: take **dry beans at the Market and beads at the Boutique**, **scatter** a handful on your
+  space (Skills), and when it starts an action or steps on or beside one it stops to count, losing the rest of its
+  turn. All three drawn in code. docs/PLAYTEST.md has the experiments (the Lantern Man's Lie Low, tried and dropped).
 - **Attack tiers are counted** (2026-12-14): a star's bag must hold at least as many of each tier as the team has drawn
   (an Event's attack doesn't count), so a ★3 sibling's all-Normal bag is named after 4 Normals (the ★3 blind spot).
 - **The Red Monarch** (`src/game/redMonarch.js`, 2026-12-06): the king of the redcaps (☠). 22 health, toughness 8,

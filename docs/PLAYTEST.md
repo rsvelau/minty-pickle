@@ -1629,3 +1629,60 @@ allow:
 - **White Lady** 80 / 100 / 90 / 90 / 100 (70 / 90 / 70 / 90 / 90), **Adze** 50 / 90 / 90 / 80 / 90
   (50 / 60 / 50 / 80 / 90): easier.
 - **Shambler** 60 / 70 / 70 / 50 / 70 (50 / 40 / 40 / 80 / 80): the dead-end effect noted above is smaller.
+
+## Three ★ base monsters: the Lantern Man, the Kappa, the Duppy (2026-12-15)
+★ had four monsters but only one standalone base monster (the Shade); the other three are family entry rungs. The
+designer chose three pitches, each built from its legend (the lists head each rules file) with one signature mechanic,
+and asked for the Lantern Man's second idea to be tried and kept only if it proved both useful and fun.
+
+- **The Lantern Man** (`src/game/lanternMan.js`): the fens' marsh light, Mental, a raider. **Drawn to the Light:** it
+  comes for whoever stands in a lit space first. Light still gives +2 Defense and Movement, so the question is who
+  carries the light. Weak to Magic and silver. New Observation: Phantom Lights.
+- **The Kappa** (`src/game/kappa.js`): the river imp, Physical, a raider. **The Dish:** each round it rolls 2 dice
+  everyone can see; beside it, spend free dice that mirror them exactly (the designer's mirror) to **bow**. It bows back
+  and spills the water: no toughness, and halved blows, through its next turn. Weak to iron.
+- **The Duppy** (`src/game/duppy.js`): the restless dead, Spiritual. Not a raider: its counterplay needs sites. Take
+  **dry beans at the Market and beads at the Boutique** (the designer: one handful of each at a time; go back for
+  more), and **scatter** one on your space. If it starts an action on or beside a scattered space, or steps onto or
+  beside one, it stops to count: the rest of its turn is lost. Weak to salt and fire. A Kill whose counterplay sends the
+  team to the sites (the hybrid the new win-condition mix leaves room for).
+
+**Tuning (expert bots, 4 players).** As first carded (10 health, toughness 2, 1 die, Attack a die), the Lantern Man
+died in two rounds: 100% at every grade. Health alone moved nothing (14 health and toughness 3: still 100%), and nor did
+the second die alone. Toughness 4, 2 dice and die + 2 attacks brought all-D to 70-86% depending on the sample. The Kappa
+and the Duppy started from those numbers (toughness 5 for the Kappa, as its bow takes toughness away).
+
+**What each mechanic is worth** (the same games with the counterplay switched off):
+
+| | All D with it | All D without it | Games |
+|---|---|---|---|
+| Lantern Man: Drawn to the Light (`drawnToLight:false`) | 86% | 74% | 160 |
+| Lantern Man: Lie Low (`lieLow:false`) | 86% (137) | 85% (136) | 160 |
+| Kappa: bowing (`BOT_BOW=0`) | 88% | 60% | 40 |
+| Duppy: scattering (`BOT_SCATTER=0`), at 14 health | 72% | 40% | 40 |
+
+- **Lie Low was dropped.** As tried: on your turn, in the dark, lie face-down; your turn ends, and it passes you over
+  until your next turn. Bots lay low about once a game, when its blow was coming and they were too hurt to take it. It
+  changed nothing (deaths 0.8 against 0.9 a game) and games ran a round longer: a skip-your-turn button, not useful and
+  not much fun.
+- **Drawn to the Light helps the team** without any bot habit: it walks into the +2 Defense of whoever stands in the
+  light. A bot habit for it (at a fork, the hurt take the dark way and the fit the lit one) changed nothing (136 of
+  160), so it was left out.
+- **The Kappa's spill first lasted until a face-6 Refill.** A bow then spilled the dish for the rest of the fight (about
+  1.3 bows and 0.35 refills a game) and all-D won 98%. Now it refills as it rolls for the next round, so a bow pays off
+  for the teammates still to play that round: bow early, then strike.
+- **The Duppy's counting doesn't freeze it.** It loses about 45% of its turns (traced: 6.5 scatters and 5 counts a game
+  in 20 D games), and still kills (1.1 dead a game). A rule against counting two turns running (the Ankou's lesson)
+  changed nothing (68% against 72%), so it was left out. 14 health → 12 to reach the target.
+
+Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS lantern-man,kappa,duppy` (40 games a cell, 0 anomalies; the
+10-game run had the Lantern Man at D 60%, inside its ±15 points):
+
+| Monster | Card | All D | All C | All B | All A | All S | All SS | By the rule |
+|---|---|---|---|---|---|---|---|---|
+| Lantern Man | ★ | 78% | 100% | 100% | 100% | 100% | 100% | ★ |
+| Kappa | ★ | 88% | 98% | 100% | 100% | 100% | 100% | ★ |
+| Duppy | ★ | 83% | 90% | 100% | 100% | 100% | 100% | ★ |
+
+Starters, 4 players, 10 games each (`REPLAY=1`, replays verified): Lantern Man 9, Kappa 7, Duppy 8. Random layouts
+(all-D, 20 games): 20, 16, 18. Elderwood Manor and Cape Lament (all-D, 10 games): 8 / 9, 5 / 10, 10 / 10. 0 anomalies.

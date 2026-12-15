@@ -33,7 +33,12 @@ a door off its hinges), the Preta (a floating, emaciated grey-green ghost, a vas
 pinhole mouth, legs fading into smoke; Grasp, Devour, Drift, and taking an offering), the Ankou (a tall gaunt figure in a
 long cloak and broad-brimmed hat, long white hair, on a creaking cart drawn by a pale horse, the scythe's blade turned
 outward; Drive On, The Head Turns (the head swivelling all the way round), The Scythe, the companion walking to a door, and
-the wheel coming off). Add new monsters here as they come.
+the wheel coming off), the Lantern Man (a pale yellow-green flame at head height inside a stretched figure of mist,
+no legs, a trailing tail of fog; Will-o'-the-Wisp, Lead Astray, Gutter Out), the Kappa (a child-sized green river imp,
+turtle shell, beak, webbed hands, a fringe of hair round the water-filled dish on its head; Wrestle, Pull Under, Back to
+the River, and bowing back as the water spills), the Duppy (a gaunt figure in a tattered grey-white burial gown, a cloth
+tied under the jaw, green light in hollow sockets; Calling Your Name, Duppy Breath, Fade Among the Graves, and stopping
+to count a handful of beans). Add new monsters here as they come.
 
 ## Calling off the hunt (designer, 2026-12-05) — to build
 All living players back on the start space, objective not completed by that move → the host can quit the round
