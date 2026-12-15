@@ -44,6 +44,8 @@ export const ITEMS = {
   'finger-bone': { label: 'Desiccated Finger Bone', icon: '🦴' },
   cosor: { label: 'Cosor', icon: '🗡️' },
   heirloom: { label: 'Heirloom (a signed ring)', icon: '💍' },
+  beans: { label: 'Dry beans', icon: '🫘' },   // the Duppy's (duppy.js)
+  beads: { label: 'Beads', icon: '📿' },
 };
 export const itemLabel = (id) => ITEMS[id]?.label ?? id;
 export const itemIcon = (id) => ITEMS[id]?.icon ?? '★';

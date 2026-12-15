@@ -29,6 +29,7 @@ import { doorsAround } from './doors.js';
 import { cartBeside } from './ankou.js';
 import { canRelightAtMemorial, memorialBeside, memorialsLive } from './objectives/verbs.js';
 import { kappaBeside, mirrorDice } from './kappa.js';
+import { HANDFULS } from './duppy.js';
 import { hidingSpotAt, canBoard } from './travel.js';
 
 const USE_PHASES = ['idle', 'slotting', 'choosing', 'asking'];
@@ -166,6 +167,8 @@ export function skillStatus(state, board, pl) {
   if (doorsAround(state, board, pl.pos).some((d) => d.status === 'blocked')) out.push(forceDoor(state, board, pl, mine, free));
   // The Ankou: beside his cart, pull a linchpin with a 6.
   if (cartBeside(state, board, pl)) out.push(unpinSkill(state, board, pl, mine, free));
+  // The Duppy: a handful of beans or beads to scatter on your space.
+  if ((pl.carry ?? []).some((c) => HANDFULS[c.item])) out.push(simpleSkill(state, board, pl, mine, 'scatter', SCATTER_CARD, { type: 'scatter' }));
   // The Kappa: beside it with its dish full, bow with dice that mirror its Dish.
   if (kappaBeside(state, board, pl)) out.push(bowSkill(state, board, pl, mine, free));
   // Shadow People: beside a memorial with a candle that went out: relight it for an Obol.
@@ -180,6 +183,11 @@ export const HIDE_CARD = {
   name: 'Hiding Spot',
   abilities: [{ range: 'self', kind: null, name: 'Hide here', dice: 0, req: null, limit: null,
     text: 'Out of reach of every new attack for up to 2 rounds (your injuries stay). Your turn ends; on your next, roll to come out or stay hidden. Once in the game.', fx: {} }],
+};
+export const SCATTER_CARD = {
+  name: 'A handful',
+  abilities: [{ range: 'self', kind: null, name: 'Scatter', dice: 0, req: null, limit: null,
+    text: 'Scatter your dry beans (or beads) on your space. A Duppy that starts an action on or beside it, or steps onto or beside it, stops to count them: the rest of its turn is lost.', fx: {} }],
 };
 export const TRUCK_CARD = {
   name: 'Decrepit Truck',

@@ -1316,6 +1316,17 @@ export function createPlay({
         x.fillStyle = `rgba(${235 + r() * 20},${235 + r() * 20},${230 + r() * 20},${0.55 + r() * 0.45})`;
         x.fillRect(128 + Math.cos(a) * rad, 128 + Math.sin(a) * rad, 1.5 + r() * 2.5, 1.5 + r() * 2.5);
       }
+    } else if (kind === 'beans' || kind === 'beads') {
+      // The Duppy's handfuls (duppy.js): dry beans, or beads off a broken string, scattered over the space.
+      const cols = kind === 'beans' ? ['#7a4a2a', '#a8703e', '#e8e0c8', '#3a2418'] : ['#c8283c', '#e8c040', '#3a78c8', '#f0f0f0', '#2a9a5a'];
+      for (let k = 0; k < 160; k++) {
+        const a = r() * Math.PI * 2, rad = r() * 108;
+        x.fillStyle = cols[Math.floor(r() * cols.length)];
+        x.beginPath();
+        if (kind === 'beans') x.ellipse(128 + Math.cos(a) * rad, 128 + Math.sin(a) * rad, 6, 4, r() * 3, 0, Math.PI * 2);
+        else x.arc(128 + Math.cos(a) * rad, 128 + Math.sin(a) * rad, 4, 0, Math.PI * 2);
+        x.fill();
+      }
     } else {
       // Sound rings round a little boombox.
       x.strokeStyle = 'rgba(255,214,120,0.8)';
@@ -1335,13 +1346,14 @@ export function createPlay({
     const s = g();
     const want = new Map();
     for (const c of s?.saltCircles ?? []) if (c.round <= s.round && (c.until ?? c.round) >= s.round) want.set(`salt:${c.cell}`, { kind: 'salt', cell: c.cell });
+    for (const sc of s?.scatters ?? []) want.set(`${sc.item}:${sc.cell}`, { kind: sc.item, cell: sc.cell });   // the Duppy's handfuls
     for (const mo of s?.monsters ?? []) if (mo.lure?.round === s.round) want.set(`lure:${mo.lure.cell}`, { kind: 'lure', cell: mo.lure.cell });
     for (const [k, mesh] of wardTokens) if (!want.has(k)) { group.remove(mesh); wardTokens.delete(k); }
     for (const [k, w] of want) {
       if (wardTokens.has(k) || !inBoard(w.cell)) continue;
       const mat = new THREE.MeshBasicMaterial({ map: wardTexture(w.kind), transparent: true, depthWrite: false });
       terrainify(mat, { bridge: true });
-      const size = w.kind === 'salt' ? 0.98 : 0.7;
+      const size = w.kind === 'salt' || w.kind === 'beans' || w.kind === 'beads' ? 0.98 : 0.7;
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), mat);
       const at = centreOf(w.cell);
       mesh.position.set(at.x, at.y + 0.025, at.z);

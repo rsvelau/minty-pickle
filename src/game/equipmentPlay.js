@@ -1233,6 +1233,7 @@ export function discardForWeakness(state, pl, action, ctx, events, board = null)
 // After the monster acts: this turn's effects end; timed disables count down.
 export function endMonsterTurn(monster) {
   monster.mods = {};
+  delete monster.counting;   // the Duppy has done counting (duppy.js)
   if (monster.pyre > 0) monster.pyre--;
   for (const [name, v] of Object.entries(monster.disabled ?? {})) {
     if (typeof v !== 'number') continue;            // until restarted (true), or for good ('perm')

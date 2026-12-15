@@ -315,7 +315,7 @@ test('each action carries the damage type of its icon colour on the card (red P,
     poltergeist: ['M', 'P'], 'white-lady': ['-', 'P', 'M'], strigoi: ['S', 'S', 'P'], adze: ['S', 'S', 'S'],
     'shadow-people': ['P', '-'], shambler: [], 'lesser-rakshasa': ['P', 'P', '-'], shade: ['S', 'S', '-'],
     'barghest-whelp': ['M', 'M', '-'], mare: ['M', 'M', '-'], dullahan: ['P', 'P', '-'], preta: ['S', 'S', '-'],
-    'lantern-man': ['M', 'M', '-'], kappa: ['P', 'P', '-'], ankou: ['S', 'S', 'S'],
+    'lantern-man': ['M', 'M', '-'], kappa: ['P', 'P', '-'], duppy: ['S', 'S', '-'], ankou: ['S', 'S', 'S'],
   };
   const code = { physical: 'P', mental: 'M', spiritual: 'S', none: '-' };
   for (const c of MONSTER_CARDS) assert.deepEqual(c.abilities.map((a) => code[a.kind]), icons[c.id], c.name);

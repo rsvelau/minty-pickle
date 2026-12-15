@@ -42,6 +42,7 @@ import { setupDecks, dealPlayDeck, dealEventDeck, drawEquipment, drawCard, event
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { kappaBeside, mirrors, bow } from './kappa.js';
+import { scatterError, scatter } from './duppy.js';
 import { setupToc, offerCount, dealQualities } from './toc.js';
 import { setupTocSkills, ping, sanctify, pillar, takeSanctified, arcaneStart, crateSpots, arcaneSpec } from './tocSkills.js';
 import { useEquipment, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective } from './equipmentPlay.js';
@@ -454,7 +455,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'bow', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'bow', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -996,6 +997,17 @@ function applyActionNow(state, board, action) {
       events.push({ type: 'bow', seat: pl.seat, id: m.id });
       refreshThreat(state, board);
       restop(state, board, events);
+      break;
+    }
+    case 'scatter': {
+      // The Duppy (duppy.js): scatter a handful of beans or beads on your space, any time on your turn.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      const err = scatterError(state, pl);
+      if (err) return fail(err);
+      log(state, scatter(state, board, pl, action.item ?? null));
+      events.push({ type: 'scatter', seat: pl.seat, cell: pl.pos });
+      if (state.phase !== 'idle') restop(state, board, events);
       break;
     }
     case 'luck': {

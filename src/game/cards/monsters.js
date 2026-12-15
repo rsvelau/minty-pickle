@@ -581,6 +581,29 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'P', observations: ['WT', 'SD', 'CM'], lair: 'HC' },
   },
+  // The Duppy (designer, 2026-12-15): ★, the restless dead of Caribbean folklore, a Spiritual ★ raider. A plain Kill
+  // whose counterplay is fetched from the sites: dry beans at the Market, beads at the Boutique, scattered for it to
+  // count (rules, the lore and the designer's answers: game/duppy.js).
+  {
+    // Tuned 2026-12-15 (expert bots, 4 players, 40 games): 14 health: all-D 72% (40% when the bots never scatter),
+    // all-C 90%; 12 health: all-D 82%. A rule against counting two turns running changed nothing (D 68%): left out.
+    id: 'duppy', name: 'Duppy', hp: 12, toughness: 4, badge: 2, stars: 1,
+    // Not a raider (docs/MONSTER_DESIGN.md §1.19): its counterplay needs the Market and the Boutique, which neither a
+    // raid on Home Base nor another monster's hunt hands out.
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    counts: true,     // it stops to count scattered handfuls (duppy.js)
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'It must count: fetch dry beans from the Market or beads from the Boutique and scatter a handful on your space. If it starts an action on or beside a scattered space, or steps onto or beside one, it stops to count it, and the rest of its turn is lost.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['salt', 'fire'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('spiritual', 'Calling Your Name', '1-3', 'Pursue (6) and Attack (die + 2)'),
+      A('spiritual', 'Duppy Breath', '4-5', 'Pursue (4) and Area Attack (die, 1)'),
+      A('none', 'Fade Among the Graves', '6', 'Retreat (6) into the dark'),
+    ],
+    evidence: { attack: 'S', observations: ['EV', 'FW', 'WR'], lair: 'OS' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

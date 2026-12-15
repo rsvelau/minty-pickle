@@ -43,8 +43,13 @@ import { wouldHit, inTrap, previewRoute, lineOfSight, parseAbility } from './mon
 import { buildingShell } from './barghestPack.js';
 import { wakes } from './mare.js';
 import { LASH_SPLASH } from './dullahan.js';
+import { HANDFULS, counts } from './duppy.js';
 // Whether the bots bow to the Kappa when they can (kappa.js): BOT_BOW=0 turns it off, to measure the bow.
 const KAPPA_BOW = (globalThis.process?.env?.BOT_BOW ?? '1') !== '0';
+// The Duppy (duppy.js): how far (steps) a bot goes out of its way for a handful once it has risen; BOT_SCATTER=0: never
+// scatter, to measure it.
+const DUPPY_FETCH = 10;
+const DUPPY_SCATTER = (globalThis.process?.env?.BOT_SCATTER ?? '1') !== '0';
 // The Preta's Hunger at which an expert bot beside it feeds it a card (preta.js).
 const PRETA_FEED = 2;
 // The Ankou (ankou.js): within this many steps of the cart a bot closes in on it (with a 6, 6 more).
@@ -399,6 +404,12 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     if (id && sc) {
       for (const st of sc.steps) {
         const at = siteCells(st.at);
+        if (st.do === 'collect' && HANDFULS[st.item]) {
+          // The Duppy's handfuls (duppy.js): everyone carries one of each. Go for one not too far off (any distance
+          // before it rises), then fight.
+          if (!carrying(pl, st.item) && at.length && (!monster || at.some((c) => (distTo(c)[pl.pos] ?? -1) >= 0 && distTo(c)[pl.pos] <= DUPPY_FETCH))) return at;
+          continue;
+        }
         if (st.do === 'collect') {
           const done = (ob.delivered?.[st.item] ?? 0) > 0 || teamHas(st.item);
           const lying = dropped.filter((d) => d.item === st.item).map((d) => d.cell);
@@ -840,6 +851,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Beside the Ankou's cart with a 6: pull a linchpin (ankou.js).
         const unpin = ready.find((e) => e.item === 'unpin');
         if (unpin) return unpin.action;
+        // The Duppy's blow is coming my way, and I carry a handful: scatter it here, so it stops to count (duppy.js).
+        const scat = DUPPY_SCATTER && ready.find((e) => e.item === 'scatter');
+        if (scat && state.monsters.some((m) => counts(m) && (m.danger ?? []).includes(pl.seat))) return scat.action;
         // Beside the Kappa with dice that mirror its Dish: bow, so its dish spills before the blows land (kappa.js).
         const bowing = KAPPA_BOW && ready.find((e) => e.item === 'bow');
         if (bowing) return bowing.action;
@@ -979,7 +993,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Carrying an objective item to where it's needed (the Strigoi's Cosor: its Drain
         // reaches the holder anywhere, so they are always in danger): the run comes first,
         // Defense gets what's left once this turn's movement is slotted.
-        const carrying = expert && (pl.carry ?? []).length > 0 && near && near.d > 0 && pending < need && !state.noMove;
+        const carrying = expert && (pl.carry ?? []).some((c) => !HANDFULS[c.item]) && near && near.d > 0 && pending < need && !state.noMove;
         if (expert && !fleeing && !carrying) {
           const plan = expertDefense(pl, free, hunting && near && near.d <= 1);
           if (plan) return plan;

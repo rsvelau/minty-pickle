@@ -42,6 +42,7 @@ import { lashed, flingGate } from './dullahan.js';
 import { hungerOf, growHunger } from './preta.js';
 import { drawnToLight, lightPrey } from './lanternMan.js';
 import { rollDish, spilled } from './kappa.js';
+import { countHere } from './duppy.js';
 import { marks, ensureMark, markedOf, canFetch, cartPath, cartStuck } from './ankou.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
@@ -1293,6 +1294,8 @@ export function executeIntent(state, board, monster, ctx, events) {
       if (riding(monster)) break;   // the Mare has climbed on: the rest of its roll is spent on the ride
     // White Lady: with no one inside her building, Wrath and Regret become Infatuation.
     const intent = fallbackIntent(state, board, monster, card, declared, ctx);
+    // The Duppy (duppy.js): a handful scattered on or beside it: it stops to count, and its turn is over.
+    if (countHere(state, board, monster, monster.pos, ctx, events)) break;
     // Lesser Rakshasa: Illusory Allies (rakshasa.js). Its clones copy the roll but summon nothing.
     if (card.abilities[intent.ability]?.illusions) {
       if (!illusion) {
@@ -1353,6 +1356,7 @@ export function executeIntent(state, board, monster, ctx, events) {
       if (!monster.intents) return;                  // fell to a trap and rose again at its Lair: its turn is over
       if (trap.stop) break;
       cut += trap.cut;
+      if (countHere(state, board, monster, st, ctx, events)) break;   // the Duppy steps up to a scattered handful
     }
     if (move.steps.length) ctx.log(state, `The ${card.name} moves to ${label(board, monster.pos)}.`);
     if (move.steps.length) jumpAway(state, board, monster, ctx, events);   // Jumpy (quirk)
@@ -1363,6 +1367,7 @@ export function executeIntent(state, board, monster, ctx, events) {
     // Police Patrol's sirens pull one move; Distract holds for the whole turn.
     if (monster.lure && monster.lure.round === undefined && move.steps.length) { delete monster.lure; }
     if (monster.mods?.interrupted) { ctx.log(state, `The ${card.name} is interrupted.`); break; }
+    if (monster.counting) break;   // the Duppy, counting (duppy.js): the rest of its turn is lost
     // Then the rest in card order; `hit` = who the action is aimed at (for
     // Exhaust); `aim` = the player a Target picked (attacks go to them).
     let hit = [];

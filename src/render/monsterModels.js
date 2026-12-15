@@ -788,6 +788,37 @@ export function createMonsterModels(terrainify) {
     });
   };
 
+  // The Duppy (2026-12-15): the restless dead, ~1.9 m: a gaunt figure in a long grey-white burial gown gone to tatters,
+  // a cloth tied under the jaw, hollow sockets with a faint green light in them, long bony hands. It drifts a little
+  // above the ground, sways, and its head tilts as if listening for its name; a thin mist hangs round its hem.
+  B.duppy = () => {
+    const p = parts();
+    const gown = '#c8c4b4', skin = '#8a8a7a', tie = '#e8e4d8';
+    p.cone(0.36, 1.45, [0, 0.78, 0], gown, [0, 0, 0], 10);                     // the long gown
+    p.ball(0.2, [0, 1.5, 0], gown, [1.2, 0.8, 0.85]);                          // narrow shoulders
+    p.limb([0, 1.58, 0], [0, 1.68, 0.02], 0.05, 0.045, skin);                  // the neck
+    p.ball(0.13, [0, 1.8, 0.03], skin, [0.85, 1.1, 0.95]);                     // a gaunt head
+    p.limb([-0.12, 1.72, 0.03], [0.12, 1.72, 0.03], 0.03, 0.03, tie);          // the jaw-cloth, over the crown
+    p.limb([0, 1.92, 0.02], [0, 1.66, 0.12], 0.025, 0.025, tie);
+    for (const s0 of [-1, 1]) {
+      p.limb([s0 * 0.2, 1.5, 0], [s0 * 0.28, 1.1, 0.18], 0.045, 0.035, gown);   // sleeves
+      p.limb([s0 * 0.28, 1.1, 0.18], [s0 * 0.22, 0.9, 0.34], 0.025, 0.012, skin); // bony fingers
+    }
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; p.cone(0.06, 0.22, [Math.cos(a) * 0.33, 0.06, Math.sin(a) * 0.33], gown, [Math.PI, 0, 0], 4); }   // tatters
+    const body = new THREE.Group();
+    body.add(p.mesh(ghost));
+    eyes(body, [0.045, 1.83, 0.13], '#9aff9a', 0.018, 0.16);
+    const mist = noRay(new THREE.Sprite(spriteMat('#d8f0d8', 0.25)));
+    mist.position.y = m(0.2);
+    mist.scale.set(m(1.8), m(0.6), 1);
+    body.add(mist);
+    return rig(body, (t) => {
+      body.position.y = m(0.12 + 0.06 * Math.sin(t * 0.9));
+      body.rotation.z = 0.04 * Math.sin(t * 0.6);
+      body.rotation.y = 0.25 * Math.sin(t * 0.35);
+    });
+  };
+
   // A hunched, bald revenant ~1.9 m in a rotting burial shroud, long nails, red eyes.
   B.strigoi = () => {
     const p = parts();

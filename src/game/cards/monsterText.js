@@ -272,6 +272,20 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  duppy: {
+    rules: [
+      'Handfuls: once it is known, take dry beans at the Market and beads at the Boutique (one handful of each at a time; go back for more).',
+      'Scatter: on your turn, scatter a handful on your own space. It lies there until the Duppy counts it.',
+      'It must count: if it starts an action on or beside a scattered space, or steps onto or beside one, it stops and counts every grain. The handful is used up, and the rest of its turn is lost.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Scatter where it will come, and strike while it counts.',
+    says: {
+      'Calling Your Name': '{move} 6 toward the nearest player, then attacks for 🎲 + 2.',
+      'Duppy Breath': '{move} 4 toward the nearest player, then everyone beside it takes 🎲.',
+      'Fade Among the Graves': '{move} 6 away from everyone, into the dark.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   'barghest-whelp': {
     rules: ['Comes only when summoned: a Savage Attack in a hunt, or a raid on Home Base. It must die before the night can be won.'],
     goal: 'Kill it: wear its health down to 0.',

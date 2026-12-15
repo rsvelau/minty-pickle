@@ -115,6 +115,16 @@ OBJECTIVES.ankou = {
   ],
 };
 
+// The Duppy (duppy.js): a plain Kill; the handfuls it must count are fetched from the Market and the Boutique.
+OBJECTIVES.duppy = {
+  needs: ['market', 'boutique'],
+  steps: [
+    { do: 'collect', at: 'market', item: 'beans', text: 'Take a handful of dry beans at the Market (one at a time; come back for more)' },
+    { do: 'collect', at: 'boutique', item: 'beads', text: 'Take a handful of beads at the Boutique (one at a time; come back for more)' },
+    { do: 'kill', at: 'lair', text: 'Scatter them on your space (Skills) where it will come: on or beside a handful, it stops to count, and the rest of its turn is lost. Kill it: wear its health down to 0' },
+  ],
+};
+
 export const scriptOf = (id) => OBJECTIVES[id] ?? null;
 
 // The sites (cell indices) of a map, by site id; `all` = every Objective marker.
