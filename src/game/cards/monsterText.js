@@ -386,16 +386,16 @@ export const MONSTER_TEXT = {
   },
   gremlin: {
     rules: [
-      'Sabotage: a blow that gets through Defense jams one of your items, your best weapon first. A jammed item can’t be used.',
+      'Sabotage: a blow that gets through Defense jams one of your items, your best weapon first. Blocked, it still does on a 🎲 6. A jammed item can’t be used.',
       'Fix it: on your turn, spend a free die of your Engineering need (B 4+, one less a grade above, one more below) on your own jammed item or a teammate’s beside you. Killing it unjams everything.',
       'Tinkerer: it hunts whoever carries the most working Equipment.',
-      'Spare Parts: it snatches an item (a jammed one first) and bolts 6 spaces away with it. A blow that gets through its toughness makes it drop what it carries, and anyone can pick it up there.',
+      'Spare Parts: it snatches two items (jammed ones first) and bolts 8 spaces away with them. A blow that gets through its toughness makes it drop what it carries, and anyone can pick it up there.',
       'At home: what it jammed comes back Broken, and it leaves 3 Broken pieces a rarity above the usual.',
     ],
     goal: 'Kill it: wear its health down to 0. Keep your gear working, and get back what it took.',
     says: {
       'Gnaw': '{move} 6 toward whoever carries the most working gear, then attacks for 🎲 + 2: through, and an item jams.',
-      'Spare Parts': '{move} 6 toward whoever carries the most working gear, snatches an item and bolts 6 spaces away with it.',
+      'Spare Parts': '{move} 6 toward whoever carries the most working gear, snatches two items and bolts 8 spaces away with them.',
       'Into the Works': 'Vanishes into the nearest machine and lands beside whoever carries the most working gear, then attacks for 🎲🎲: through, and an item jams.',
     },
     track: ['−1 toughness', '−3 health'],

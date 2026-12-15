@@ -757,18 +757,18 @@ export const MONSTER_CARDS = [
   // carries the most working gear; Spare Parts: it snatches an item and bolts with it (rules, the lore and the
   // designer's answers: game/gremlin.js). What it broke comes home Broken; it leaves Broken spoils a rarity up.
   {
-    id: 'gremlin', name: 'Gremlin', hp: 14, toughness: 4, badge: 2, stars: 1,   // tuned 2026-12-15: 14/3 with die + 1 and die blows won 100% at D (they rarely got through, so little jammed)
+    id: 'gremlin', name: 'Gremlin', hp: 14, toughness: 3, badge: 2, stars: 1,   // tuned 2026-12-15: die + 1 / die blows won 100% at D; with the harsher Sabotage (two items, a 6 through a block, an 8-space bolt) toughness 4 fell to 55%
     raider: true,     // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
-    sabotage: { snatch: 'Spare Parts', spoils: 3 },   // gremlin.js: jams, the tinkerer prey, Spare Parts, the spoils
+    sabotage: { snatch: 'Spare Parts', take: 2, bolt: 8, blockedJam: 6, spoils: 3 },   // gremlin.js: jams, the tinkerer prey, Spare Parts, the spoils
     traits: ['Corporeal', 'Fae'],
-    note: 'Sabotage: a blow that gets through Defense jams one of your items (your best weapon first): it can’t be used until fixed. On your turn, spend a free die of your Engineering need (B 4+) to fix your own jammed item or a teammate’s beside you. It hunts whoever carries the most working Equipment. Spare Parts: it snatches an item and bolts; a blow through its toughness makes it drop what it carries. Killed: everything comes unjammed, and it drops what it took.',
+    note: 'Sabotage: a blow that gets through Defense jams one of your items (your best weapon first; a blocked blow still does on a 🎲 6): it can’t be used until fixed. On your turn, spend a free die of your Engineering need (B 4+) to fix your own jammed item or a teammate’s beside you. It hunts whoever carries the most working Equipment. Spare Parts: it snatches two items and bolts 8 spaces; a blow through its toughness makes it drop what it carries. Killed: everything comes unjammed, and it drops what it took.',
     objective: 'Kill: wear its health down to 0.',
     weakness: ['crystal', 'salt'], immune: [],
     weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
     abilities: [
       A('physical', 'Gnaw', '1-3', 'Pursue (6) and Attack (die + 2)'),
-      A('physical', 'Spare Parts', '4-5', 'Pursue (6) and Snatch (6)'),
+      A('physical', 'Spare Parts', '4-5', 'Pursue (6) and Snatch (8)'),
       A('physical', 'Into the Works', '6', 'Immediately land adjacent to the nearest player and Attack (2 dice)'),   // the tinkerer it hunts
     ],
     evidence: { attack: 'P', observations: ['FW', 'SD', 'SM'], lair: 'UR' },

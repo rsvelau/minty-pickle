@@ -49,7 +49,7 @@ import { breathPrey, breathes } from './jiangshi.js';
 import { literalPrey, literal } from './golem.js';
 import { asks, ask, questionPrey } from './kuchisake.js';
 import { sweepOf, sweep, cryOf, cryCount, cryTargets, recede } from './llorona.js';
-import { sabotages, tinkererPrey, jam, snatch } from './gremlin.js';
+import { sabotages, sabotageOf, tinkererPrey, jam, snatch } from './gremlin.js';
 import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
@@ -1717,7 +1717,11 @@ export function executeIntent(state, board, monster, ctx, events) {
         // La Llorona's Into the River (llorona.js): a blow that gets through sweeps them downstream, and floods behind.
         if (landed && landed !== 'blocked' && landed !== 'dead' && sweepOf(monster.kind)?.ability === intent.name) sweep(state, board, monster, t, ctx, events);
         // The Gremlin's Sabotage (gremlin.js): a blow that gets through jams one of their items.
-        if (landed && landed !== 'blocked' && landed !== 'dead' && sabotages(monster) && !illusion) {
+        // A blocked blow still gets its fingers in on a die of `blockedJam` (6).
+        const sab = sabotages(monster) && !illusion ? sabotageOf(monster.kind) : null;
+        const slipped = sab && landed === 'blocked' && sab.blockedJam && rollDie(ctx) >= sab.blockedJam;
+        if (slipped) ctx.log(state, `${source}: blocked, but its fingers get into the works anyway (a 6).`);
+        if (sab && landed && landed !== 'dead' && (landed !== 'blocked' || slipped)) {
           const line = jam(state, monster, t);
           if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: 'Jammed' }); }
         }
@@ -1753,7 +1757,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         if (!line) { ctx.log(state, `${source}: ${t.name} has nothing it wants.`); continue; }
         ctx.log(state, line);
         events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: 'Snatched!' });
-        if (!bolt(state, board, monster, o.n, ctx, events)) return;
+        if (!bolt(state, board, monster, sabotageOf(monster.kind)?.bolt ?? o.n, ctx, events)) return;
       } else if (o.op === 'heal') {
         healMonster(state, monster, card, o.n, ctx, events);
       } else if (o.op === 'ritual') {

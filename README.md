@@ -191,10 +191,10 @@ stars fade out on the way down.
   the end of her turn, 🎲 Spiritual on whoever is farthest from her (on her 6, the two farthest); **Into the River**, a
   blow that gets through sweeps its victim 4 spaces away, and the ground they were swept over is **Flooded Out** (2
   movement a space) for 2 rounds. Drawn in code; new Observation: Distant Weeping.
-- **The Gremlin** (2026-12-15; ★, Physical, raider, 14 health, toughness 4, weak to Magic and salt): **Sabotage**, a
-  blow that gets through Defense jams one of your items (your best weapon first) until someone fixes it with a die of
+- **The Gremlin** (2026-12-15; ★, Physical, raider, 14 health, toughness 3, weak to Magic and salt): **Sabotage**, a
+  blow that gets through Defense (or a blocked one, on a 🎲 6) jams one of your items (your best weapon first) until someone fixes it with a die of
   their Engineering need (yours, or a teammate's beside you); it hunts whoever carries the most **working** gear;
-  **Spare Parts** snatches an item and bolts 6 spaces (a blow through its toughness drops it, 🔧 on the board).
+  **Spare Parts** snatches two items and bolts 8 spaces (a blow through its toughness drops it, 🔧 on the board).
   What it jammed or took comes home **Broken**, and a win leaves 3 Broken cards a rarity up (Uncommon at ★) in the
   pile. Drawn in code; new Observation: Sabotaged Machinery.
 - **Attack tiers are counted** (2026-12-14): a star's bag must hold at least as many of each tier as the team has drawn

@@ -32,12 +32,14 @@
 // The rules:
 //   Sabotage        a Gremlin blow that gets through Defense (not blocked) jams one of the victim's working items: the
 //                   strongest weapon (rarest first), else the rarest item. A jammed item can't be used (its skills are
-//                   refused; it still counts as carried).
+//                   refused; it still counts as carried). A blocked blow still jams on a die of `blockedJam` (6).
+//   (2026-12-15, the designer: "make all of your changes to sabotage, Spare Parts, and bolting distance": two items,
+//   the 6 through a block, and an 8-space bolt, tested at 4, 6 and 8.)
 //   Fix             on your turn, spend a free rolled die of at least your Engineering need (FIX_NEED: B 4+, one less a
 //                   grade above, one more below, never above 6) on your own jammed item or a teammate's beside you.
 //   Tinkerer        it hunts whoever carries the most working Equipment (ties: all of them, the nearest first).
-//   Spare Parts     after its Pursue, it snatches one item from the investigator it reached (a jammed one first) and
-//                   bolts up to 6 spaces away from everyone, carrying it. A blow that gets through its toughness makes
+//   Spare Parts     after its Pursue, it snatches `take` (2) items from the investigator it reached (jammed ones first)
+//                   and bolts up to `bolt` (8) spaces away from everyone, carrying them. A blow that gets through its toughness makes
 //                   it drop everything it carries on its space; anyone stepping there picks it up.
 //   Into the Works  it lands beside its prey and attacks.
 //   Killed          every jammed item comes unjammed, and it drops what it carries.
@@ -49,7 +51,9 @@ import { EQUIPMENT_BY_ID, EQUIPMENT_CARDS } from './cards/equipment.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { gradeIn } from './stats.js';
 
-export const SABOTAGE_DEFAULTS = { snatch: 'Spare Parts', bolt: 6, spoils: 3 };
+// take: items Spare Parts snatches; bolt: spaces it bolts; blockedJam: a blocked blow still jams on a die of this or
+// higher (0: never); spoils: Broken cards a won hunt leaves (designer, 2026-12-15: "make all of your changes").
+export const SABOTAGE_DEFAULTS = { snatch: 'Spare Parts', take: 2, bolt: 8, blockedJam: 6, spoils: 3 };
 export const sabotageOf = (kind) => (MONSTER_BY_ID[kind]?.sabotage ? { ...SABOTAGE_DEFAULTS, ...MONSTER_BY_ID[kind].sabotage } : null);
 export const sabotages = (monster) => !!sabotageOf(monster?.kind);
 export const gremlinIn = (state) => (state.monsters ?? []).find(sabotages) ?? null;
@@ -123,17 +127,22 @@ export function fix(state, pl, seat, item) {
     : `${pl.name} fixes ${o.name}'s ${name}: it works again (a patch job: it comes home Broken).`;
 }
 
-// Spare Parts: snatch one item (a jammed one first, else the one it would jam). Returns the line, or null.
+// Spare Parts: snatch `take` (2) items, jammed ones first, then the ones it would jam. Returns the line, or null.
 export function snatch(state, monster, pl) {
   const inv = pl.inventory?.equipment ?? [];
-  let k = inv.findIndex((it) => it.jammed);
-  if (k < 0) k = jamPick(pl);
-  if (k < 0) return null;
-  const [it] = inv.splice(k, 1);
-  spoil(state, it);
-  delete it.jammed;
-  (monster.loot ??= []).push({ ...it, from: pl.seat });
-  return `The ${MONSTER_BY_ID[monster.kind].name} snatches ${pl.name}'s ${it.label ?? EQUIPMENT_BY_ID[it.id]?.name} and bolts!`;
+  const took = [];
+  for (let n = 0; n < (sabotageOf(monster.kind)?.take ?? 1); n++) {
+    let k = inv.findIndex((it) => it.jammed);
+    if (k < 0) k = jamPick(pl);
+    if (k < 0) break;
+    const [it] = inv.splice(k, 1);
+    spoil(state, it);
+    delete it.jammed;
+    (monster.loot ??= []).push({ ...it, from: pl.seat });
+    took.push(it.label ?? EQUIPMENT_BY_ID[it.id]?.name);
+  }
+  if (!took.length) return null;
+  return `The ${MONSTER_BY_ID[monster.kind].name} snatches ${pl.name}'s ${took.join(' and ')} and bolts!`;
 }
 // A blow through its toughness, or its death: it drops everything it carries on its space. Returns the clause
 // ("the Gremlin drops the …", no full stop), or null.

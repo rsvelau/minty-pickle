@@ -1905,3 +1905,20 @@ bit and its body never lasted.
 Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS gremlin` (0 anomalies): D 83%, C 98%, B-SS 100%: ★.
 Starters (10, `REPLAY=1`): 7. Random layouts (all-D, 20): 14.
 
+**Harsher Sabotage (designer, 2026-12-15: "make all of your changes to sabotage, Spare Parts, and bolting distance").**
+A blocked blow still jams on a 🎲 6 (a separate die, `blockedJam`); Spare Parts takes two items (`take`); the bolt was
+tried at 4, 6 and 8 spaces (`bolt`, now read from the card; it was the ability text's number before).
+
+| Card (all D, 40 games) | Bolt 4 | Bolt 6 | Bolt 8 |
+|---|---|---|---|
+| 14 health, toughness 4 | 70% | 55% | 63% |
+| 12 health, toughness 3 | | 85% | 80% |
+| 14 health, toughness 3 | | | **78% (card)** |
+| 10 health, toughness 4 | | | 73% |
+
+**What each rule is worth (card, all D, 40 games):** as printed 78%; never fixing or fetching (`BOT_FIX=0`) 83%; the
+old Sabotage on this body (one item, a 6-space bolt, no jam through a block) 88%.
+
+Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS gremlin` (0 anomalies): D 78%, C-SS 100%: ★. Starters (10,
+`REPLAY=1`): 8. Random layouts (all-D, 20): 18.
+

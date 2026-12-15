@@ -44,8 +44,8 @@ function setup({ at = [5, 4], ps = [[6, 4], [9, 4], [14, 4]], die = 3 } = {}) {
   return { g, board, state, monster, turn, pool, ctx, P: state.players };
 }
 
-test('the card: 14 health, toughness 4, 2 dice, ★; Physical, weak to Magic and salt; a raider', () => {
-  assert.deepEqual([GR.hp, GR.toughness, GR.badge, GR.stars], [14, 4, 2, 1]);
+test('the card: 14 health, toughness 3, 2 dice, ★; Physical, weak to Magic and salt; a raider', () => {
+  assert.deepEqual([GR.hp, GR.toughness, GR.badge, GR.stars], [14, 3, 2, 1]);
   assert.deepEqual(GR.weakness, ['crystal', 'salt']);
   assert.match(GR.objective, /^Kill/);
   assert.ok(RAIDERS.includes(GR));
@@ -75,6 +75,14 @@ test('Sabotage: a blow that gets through jams the best weapon; a blocked one jam
   assert.ok(s.P[0].inventory.equipment[2].sabotaged);
   s.turn('Gnaw');
   assert.ok(s.P[0].inventory.equipment[1].jammed, 'then the next weapon');
+});
+
+test('a blocked blow still jams on a 6', () => {
+  const s = setup({ die: 6 });
+  s.P[0].inventory.equipment = [item('rock-salt-shotgun')];
+  s.P[0].bonusDefense = [{ v: 30, label: 'test' }];
+  s.turn('Gnaw');
+  assert.ok(s.P[0].inventory.equipment[0].jammed);
 });
 
 test('a jammed item can’t be used; a die of your Engineering need fixes it, yours or a teammate’s beside you', () => {
@@ -108,23 +116,23 @@ test('Tinkerer: it hunts whoever carries the most working Equipment', () => {
   assert.ok(Math.abs(s.g.coords(s.monster.pos).x - 14) <= 1 || s.g.coords(s.monster.pos).x === 11, 'it heads for P2');
 });
 
-test('Spare Parts: it snatches an item (a jammed one first) and bolts; a blow through its toughness drops it, and stepping there picks it up', () => {
+test('Spare Parts: it snatches two items (jammed ones first) and bolts; a blow through its toughness drops it, and stepping there picks it up', () => {
   const s = setup({ ps: [[6, 4], [12, 4], [16, 4]] });
-  s.P[0].inventory.equipment = [item('rock-salt-shotgun'), item('medical-kit', { jammed: true })];
+  s.P[0].inventory.equipment = [item('singing-bowl'), item('rock-salt-shotgun'), item('medical-kit', { jammed: true })];
   const before = s.monster.pos;
   s.turn('Spare Parts');
-  assert.deepEqual(s.P[0].inventory.equipment.map((it) => it.id), ['rock-salt-shotgun']);
-  assert.deepEqual(s.monster.loot.map((it) => it.id), ['medical-kit']);
+  assert.deepEqual(s.P[0].inventory.equipment.map((it) => it.id), ['singing-bowl']);
+  assert.deepEqual(s.monster.loot.map((it) => it.id), ['medical-kit', 'rock-salt-shotgun']);
   assert.notEqual(s.monster.pos, before, 'it bolts');
   // A blow through its toughness: it drops what it carries on its space.
   const at = s.monster.pos;
   hurtMonster(s.state, s.board, s.monster, 2, null, () => 6, s.ctx, []);
   assert.deepEqual(s.monster.loot, []);
-  assert.deepEqual(s.state.gear.map((gr) => [gr.cell, gr.item.id]), [[at, 'medical-kit']]);
+  assert.deepEqual(s.state.gear.map((gr) => [gr.cell, gr.item.id]), [[at, 'medical-kit'], [at, 'rock-salt-shotgun']]);
   // Anyone stepping there (or starting their turn there) picks it up (rules.js takes these lines).
   const pl = s.P[1];
   assert.deepEqual(pickUpGear(s.state, pl, at + 1), []);
-  assert.equal(pickUpGear(s.state, pl, at).length, 1);
+  assert.equal(pickUpGear(s.state, pl, at).length, 2);
   assert.ok(pl.inventory.equipment.some((it) => it.id === 'medical-kit' && it.from === undefined));
   assert.deepEqual(s.state.gear, []);
 });

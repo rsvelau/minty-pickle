@@ -352,9 +352,10 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
 - *A rule triggered by a blow getting through needs blows that get through.* Built with die + 1 and 1-die blows, it
   jammed about once a game and lost 100% at every grade. Gnaw at die + 2, Into the Works at 2 dice and toughness 4
   made it a ★ (all D 83%).
-- *Gear as the target makes Engineering a combat stat.* Without fixes or picking up what it drops, all D falls from
-  83% to 65%; with jams switched off altogether (it still snatches) 78%, within noise of the card: the jams hurt about
-  as much as the team's answers to them recover.
+- *Gear as the target makes Engineering a combat stat, until the chase costs more than the gear.* At toughness 4
+  with one item and a 6-space bolt, never fixing or fetching cost all-D teams 18 points (83% → 65%). With two items
+  and an 8-space bolt (the designer's harsher version) it costs nothing measurable (78% vs 83%): running 8 spaces
+  after your gear is a turn not spent hitting it.
 
 **Lessons from La Llorona (2026-12-15):**
 - *A rule that always finds someone isn't a positioning puzzle, it's a who-takes-it choice.* Someone is always the
