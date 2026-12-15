@@ -43,6 +43,7 @@ import { typeAt } from '../core/buildings.js';
 import { buildingCells, buildingDoors, nearestIndoor } from './eventPlay.js';
 import { hidingSpotAt } from './travel.js';
 import { survivorRun } from './toc.js';
+import { isLurker, reveal } from './aswang.js';
 
 export const SAFE_RUN = 3;        // walking spaces from the van's front within which a survivor breaks away and runs
                                   // (with no TOC: the TOC's Speed lengthens it, toc.js; 5 before 2026-12-06)
@@ -243,6 +244,13 @@ export function syncRescues(state, board, ctx, events, unlocked) {
     if (r.status === 'wandering') { sleepwalk(state, board, r, ctx, events, unlocked); continue; }
     if (r.status !== 'following') continue;
     const esc = state.players[r.seat];
+    // The Aswang, led along unchecked (aswang.js): it never dies with its escort, nor runs for the van: it turns.
+    if (isLurker(state, r)) {
+      if (!esc || esc.dead) { reveal(state, board, ctx, events, { why: 'steps out of the dark' }); continue; }
+      r.cell = esc.pos;
+      if (board && safeAt(state, board, r.cell, esc, unlocked)) reveal(state, board, ctx, events, { strike: esc, how: 'ambush', why: `turns on ${esc.name} at the threshold` });
+      continue;
+    }
     if (!esc || esc.dead) { die(state, r, `${r.name} ${r.count ? 'are' : 'is'} lost with ${esc?.name ?? 'their escort'}`, ctx, events); continue; }
     r.cell = esc.pos;
     if (esc.escaped) { reachSafety(state, r, `${r.name} get${r.count ? '' : 's'} away with ${esc.name}`, ctx, events); continue; }
@@ -332,6 +340,7 @@ export function afterHit(state, board, pl, out, ctx, events) {
     if (board && cellRange(board.grid, r.cell, pl.pos) <= 1) die(state, r, `${r.name} wakes in the middle of the attack on ${pl.name} and doesn't survive it`, ctx, events);
   }
   for (const r of inTow(state, pl)) {
+    if (isLurker(state, r)) { if (board) reveal(state, board, ctx, events, { why: 'shrugs off the blow' }); continue; }   // the Aswang (aswang.js)
     if (out === 'injured') {
       const why = spare(state, board, pl, r, ctx);
       if (why) { ctx.log(state, `${r.name} live${r.count ? '' : 's'} through the attack on ${pl.name}: ${why}.`); continue; }

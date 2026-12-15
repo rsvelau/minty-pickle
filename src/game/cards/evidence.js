@@ -52,6 +52,7 @@ export const OBSERVATIONS = {
   LW: { label: 'Leathery Wingbeats', visual: 'wings' },         // heavy wings overhead in the dark, torn roof thatch (the Manananggal)
   DW: { label: 'Distant Weeping', visual: 'weeping' },          // a woman sobbing, farther away the nearer you get; wet footprints at the river (La Llorona)
   SM: { label: 'Sabotaged Machinery', visual: 'sabotage' },     // cut wires, a car's bolts laid out in a neat row beside it (the Gremlin)
+  IR: { label: 'Inverted Reflection', visual: 'reflection' },   // a mirror where a figure hangs upside down (the Aswang)
 };
 
 export const LAIRS = {

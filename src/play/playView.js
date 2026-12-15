@@ -45,6 +45,7 @@ import { golemStatus } from '../game/golem.js';
 import { kuchisakeStatus } from '../game/kuchisake.js';
 import { lloronaStatus } from '../game/llorona.js';
 import { gremlinStatus } from '../game/gremlin.js';
+import { aswangStatus } from '../game/aswang.js';
 import { legsStatus } from '../game/manananggal.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
@@ -225,6 +226,8 @@ export function renderPlay() {
       // The Ankou: who he has come for, the linchpins pulled, shying horses.
       `${ankouStatus(s, mo) ? `<span style="color:#e8dcb0" title="His cart comes for this investigator. Beside the cart, a 6 pulls a linchpin (one a round).">${ankouStatus(s, mo)}</span>` : ''}</div>`;
   }).join('');
+  // The Aswang, hidden among the Strangers (aswang.js): who waits, who has been checked (✓), how many it has taken.
+  if (aswangStatus(s)) $('#playBoard').innerHTML += `<div class="pl monster-row"><span class="chip" style="background:#6a0a12">?</span><span style="color:#d0a8a0" title="One of them is the Aswang. Beside one, look them in the eye (Skills, a die of your Sleuthing need). Each round it stays hidden it eats the Stranger nearest itself.">${aswangStatus(s)}</span></div>`;
   $('#playLog').innerHTML = s.log.map((l) => `<li>${l}</li>`).join('');
   renderTray();
   renderClock();

@@ -1922,3 +1922,34 @@ old Sabotage on this body (one item, a 6-space bolt, no jam through a block) 88%
 Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS gremlin` (0 anomalies): D 78%, C-SS 100%: ★. Starters (10,
 `REPLAY=1`): 8. Random layouts (all-D, 20): 18.
 
+## The Aswang (2026-12-15)
+
+The designer chose it from three ★★★ pitches (with the Pishtaco and the Sluagh), then refined it: "Why wouldn't
+players simply take their time to identify all the survivors? Won't this create a huge influx of new survivors?" ->
+feeding with clues, no reward, keep Back into the Crowd, the tik-tik call saved for later. `src/game/aswang.js`:
+Physical, ★★★, a plain Kill, not a raider, weak to salt and holy; new Observation Inverted Reflection (P, Withered
+Remains, Signs of Distress, Inverted Reflection, Bloodstained Room).
+- **The Strangers:** at midnight no monster appears; 3 Strangers wait in different buildings (survivors in
+  `state.rescues` with no character; status 'stranger'). Which one it is lives in `state.mystery.aswang`, stripped by
+  publicState.
+- **Look them in the eye** (Skills): beside one, a free die of your Sleuthing need (B 4+). Real: checked, follows you
+  (a Live at the van, never a recruit). The Aswang: revealed, 🎲🎲 on you; everyone else is known to be real.
+- **Take them along** (Skills, free): a waiting Stranger follows you unchecked. The Aswang turns on its escort at the
+  end of the round, or the moment it would reach safety (🎲🎲 + 2); a blow on the escort doesn't kill it, it reveals it.
+- **Feeding:** each round it stays hidden (after the monsters' turns) it eats the real Stranger nearest itself (as the
+  crow flies): a Die, +4 health, +1 toughness, the meal written down (`state.strangerMeals`, public). With none left it
+  reveals itself. Bots use `suspects()` (who it can still be, from the meals) to choose whom to check first, and take
+  along only Strangers the meals clear.
+- **Revealed:** it hunts the most injured. Claws (Pursue 6, die + 2), Long Tongue (Pursue 4, 2 dice).
+- **Back into the Crowd** (6): it slips into the nearest building, a Stranger again among 2 new ones; it doesn't feed
+  that round. Once a night (`crowd.slips`; at every 6 it reset the hunt endlessly); after that its 6 is Pursue 6,
+  die + 2.
+- Fixed on the way: the end-of-round monster turn didn't run while no monster stood on the board.
+
+**What each rule is worth (card, all B, 40 games):** as printed 88%; never looking anyone in the eye (`BOT_LOOK=0`:
+it reveals itself once it has eaten them all) 58%; no Back into the Crowd (`slips: 0`) 95%.
+10 traced games at B: 15 Strangers checked, 15 eaten, 15 found by a look, 4 revealed as the last one left, 9 slips.
+
+Full protocol, `node tools/balance.mjs 40 D,C,B,A,S,SS aswang` (0 anomalies): D 5%, C 33%, B 88%, A-SS 100%: ★★★.
+Starters (10, `REPLAY=1`): 1. Random layouts (all-B, 20): 17.
+

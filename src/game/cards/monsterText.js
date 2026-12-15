@@ -384,6 +384,22 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  aswang: {
+    rules: [
+      'The Strangers: at midnight no monster appears. 3 Strangers wait in different buildings, begging for help. One of them is the Aswang.',
+      'Look them in the eye: beside a Stranger, spend a free die of your Sleuthing need (B 4+). A real one follows you (bring them to the van: a Live; they never join the roster). If your reflection hangs upside down, it is the Aswang: it strikes you (🎲🎲).',
+      'Feeding: each round it stays hidden, it eats the Stranger nearest itself: +4 health, +1 toughness. Who it takes tells you where it was.',
+      'Take them along: a waiting Stranger follows you unchecked (free). If it is the Aswang, it turns on you at the end of the round, or at the van (🎲🎲 + 2).',
+      'Revealed, it hunts the most injured.',
+    ],
+    goal: 'Find it, then kill it: wear its health down to 0. Every round it stays hidden, it eats and grows.',
+    says: {
+      'Claws': '{move} 6 toward the most injured, then attacks for 🎲 + 2.',
+      'Long Tongue': '{move} 4 toward the most injured, then attacks for 🎲🎲.',
+      'Back into the Crowd': 'Slips into the nearest building: a Stranger again, among 2 new Strangers (once a night; after that: {move} 6 toward the most injured, then attacks for 🎲 + 2).',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   gremlin: {
     rules: [
       'Sabotage: a blow that gets through Defense jams one of your items, your best weapon first. Blocked, it still does on a 🎲 6. A jammed item can’t be used.',

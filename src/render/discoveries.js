@@ -470,6 +470,17 @@ export const PAINT = {
     g.fillStyle = 'rgba(190,190,195,0.95)';                                             // the bolts, in a neat row
     for (let k = 0; k < 8; k++) { const x = 40 + k * 24; g.fillRect(x, 200, 10, 22); g.beginPath(); g.arc(x + 5, 198, 8, 0, 7); g.fill(); }
   },
+  // Inverted Reflection (the Aswang): a cracked hall mirror; in it a figure hangs upside down where no one stands.
+  reflection(g, r) {
+    g.fillStyle = 'rgba(70,50,30,0.95)'; g.fillRect(60, 30, 136, 196);                   // the frame
+    g.fillStyle = 'rgba(150,165,175,0.9)'; g.fillRect(72, 42, 112, 172);                  // the glass
+    g.fillStyle = 'rgba(20,18,22,0.85)';                                                   // the figure, upside down
+    g.beginPath(); g.arc(128, 178, 14, 0, 7); g.fill();                                    // its head, at the bottom
+    g.fillRect(116, 92, 24, 74);                                                           // body
+    g.fillRect(114, 56, 9, 38); g.fillRect(133, 56, 9, 38);                                // legs, up
+    g.strokeStyle = 'rgba(230,235,240,0.8)'; g.lineWidth = 1.5;                            // a crack
+    g.beginPath(); g.moveTo(80, 60); g.lineTo(110 + r() * 10, 110); g.lineTo(100, 150); g.lineTo(150, 200); g.stroke();
+  },
   // The Ossuary (Lair; the Ankou first): skulls and long bones stacked in an arched niche, candle stubs before it.
   ossuary(g, r) {
     g.fillStyle = 'rgba(40,34,28,0.92)'; g.beginPath(); g.moveTo(40, 230); g.lineTo(40, 100); g.arc(128, 100, 88, Math.PI, 0); g.lineTo(216, 230); g.fill();

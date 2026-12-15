@@ -120,6 +120,7 @@ export function publicState(state) {
     m.deck = m.deck.map((c, i) => (m.flipped.includes(i) ? c : null));
     if (!m.initiative && !m.revealed && !m.identified) m.spawnCell = -1;
     delete m.attackBag;   // the tiers still in the bag would give the difficulty away
+    delete m.aswang;      // which Stranger is the Aswang (aswang.js): the whole puzzle
   }
   // Lesser Rakshasa (rakshasa.js): its weaknesses stay secret until the Library; which ones are clones stays secret
   // (a clone shows the real one's health and toughness).

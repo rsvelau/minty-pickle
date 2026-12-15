@@ -32,6 +32,7 @@ import { canRelightAtMemorial, memorialBeside, memorialsLive } from './objective
 import { kappaBeside, mirrorDice } from './kappa.js';
 import { golemBeside, eraseNeed, emetOf } from './golem.js';
 import { fixable, fixNeed } from './gremlin.js';
+import { strangers, lookable, leadable, lookNeed } from './aswang.js';
 import { questionLive, answerOf, hasCandy, ANSWERS, ANSWER_KEYS, faithNeed } from './kuchisake.js';
 import { HANDFULS } from './duppy.js';
 import { hidingSpotAt, canBoard } from './travel.js';
@@ -179,6 +180,8 @@ export function skillStatus(state, board, pl) {
   if (kappaBeside(state, board, pl)) out.push(bowSkill(state, board, pl, mine, free));
   // The Golem: beside it, rub out a letter on its brow with a die of your Arcane need.
   if (golemBeside(state, board, pl)) out.push(eraseSkill(state, board, pl, mine, free));
+  // The Aswang: a Stranger beside you: look them in the eye (a Sleuthing die), or take them along unchecked.
+  out.push(...strangerSkills(state, board, pl, mine, free));
   // The Gremlin: a jammed item (yours, or a teammate's beside you), fixed with a die of your Engineering need.
   out.push(...fixSkills(state, board, pl, mine, free));
   // Kuchisake-onna: what you will answer when she asks (one row each; the chosen one is Automatic).
@@ -307,6 +310,47 @@ function eraseSkill(state, board, pl, mine, free) {
   if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
   e.action = action;
   return set('now');
+}
+
+// The Aswang (aswang.js): per Stranger beside you, "Look … in the eye" (item 'look') and "Take … along" (item 'lead');
+// ability = the Stranger's place in strangers().
+export const LOOK_CARD = {
+  name: 'A Stranger',
+  abilities: [{ range: 'close', kind: null, name: 'Look them in the eye', dice: 1, req: null, limit: null,
+    text: 'Spend a free die of your Sleuthing need (B 4+). A real Stranger follows you (to the van: a Live). If your reflection in their eyes hangs upside down, it is the Aswang: it strikes you (🎲🎲).', fx: {} }],
+};
+export const LEAD_CARD = {
+  name: 'A Stranger',
+  abilities: [{ range: 'close', kind: null, name: 'Take them along', dice: 0, req: null, limit: null,
+    text: 'They follow you, unchecked. If it is the Aswang, at the end of the round (or at the van) it turns on you from behind (🎲🎲 + 2).', fx: {} }],
+};
+function strangerSkills(state, board, pl, mine, free) {
+  if (pl.dead) return [];
+  const all = strangers(state);
+  const out = [];
+  for (const r of lookable(state, board, pl)) {
+    const k = all.indexOf(r);
+    const e = { item: 'look', ability: k, a: LOOK_CARD.abilities[0], name: `Look ${r.name} in the eye`, card: LOOK_CARD, status: 'not', why: '', action: null, manual: false };
+    const set = (status, why = '') => { e.status = status; e.why = why; return e; };
+    const need = lookNeed(state, pl);
+    if (!mine) { out.push(set('not', `On ${pl.name}’s turn`)); continue; }
+    if (!USE_PHASES.includes(state.phase)) { out.push(set('not', state.phase === 'moving' ? 'Finish moving first' : 'Not right now')); continue; }
+    if (state.phase === 'idle' && !(state.pool ?? []).length) { out.push(set('almost', `Roll first: needs a ${need}+ (Sleuthing)`)); continue; }
+    const die = [...free].filter((d) => d.v >= need).sort((a, b) => a.v - b.v)[0];
+    if (!die) { out.push(set('almost', `Needs a free ${need}+ (Sleuthing)`)); continue; }
+    e.action = { type: 'look', seat: state.cur, stranger: r.id, die: die.n };
+    out.push(set('now'));
+  }
+  for (const r of leadable(state, board, pl)) {
+    const k = all.indexOf(r);
+    const e = { item: 'lead', ability: k, a: LEAD_CARD.abilities[0], name: `Take ${r.name} along${r.checked ? '' : ' (unchecked)'}`, card: LEAD_CARD, status: 'not', why: '', action: null, manual: false };
+    if (!mine) { e.why = `On ${pl.name}’s turn`; out.push(e); continue; }
+    if (!USE_PHASES.includes(state.phase)) { e.why = 'Not right now'; out.push(e); continue; }
+    e.action = { type: 'lead', seat: state.cur, stranger: r.id };
+    e.status = 'now';
+    out.push(e);
+  }
+  return out;
 }
 
 // The Gremlin (gremlin.js): one row per jammed item in reach (item 'fix', ability = its place in fixable()).

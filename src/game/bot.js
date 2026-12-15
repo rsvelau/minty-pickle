@@ -25,6 +25,7 @@ import { skillStatus } from './skills.js';
 import { marks, markedOf } from './ankou.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { isWeapon } from './decks.js';
+import { strangers, suspects } from './aswang.js';
 import { doorsAround } from './doors.js';
 import { RECIPES, blocked as craftBlocked } from './obolcraft.js';
 import { choicesFor, doorOverride } from './eventPlay.js';
@@ -61,6 +62,8 @@ const DUPPY_SCATTER = (globalThis.process?.env?.BOT_SCATTER ?? '1') !== '0';
 const GOLEM_ERASE = (globalThis.process?.env?.BOT_ERASE ?? '1') !== '0';
 // Kuchisake-onna (kuchisake.js): answer to hold her or let go; the nearest fetches the one bekko-ame; BOT_ANSWER=0:
 // always Yes, no bekko-ame. BOT_NO_AT: her Interest bonus at which her Interest lets go (No, or the bekko-ame).
+// The Aswang (aswang.js): look the Strangers in the eye, use the meals; BOT_LOOK=0: never (it reveals itself).
+const ASWANG_LOOK = (globalThis.process?.env?.BOT_LOOK ?? '1') !== '0';
 // The Gremlin (gremlin.js): fix jammed weapons, pick up dropped gear; BOT_FIX=0: neither.
 const GREMLIN_FIX = (globalThis.process?.env?.BOT_FIX ?? '1') !== '0';
 const KUCHISAKE_ANSWER = (globalThis.process?.env?.BOT_ANSWER ?? '1') !== '0';
@@ -425,6 +428,15 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         return !state.players.some((p) => p !== pl && !p.dead && cellRange(g, p.pos, gr.cell) < mine);
       }).map((gr) => gr.cell);
       if (near.length) return near;
+    }
+    // The Aswang's Strangers (aswang.js): go and look the unchecked ones in the eye, the nearest of us to each.
+    if (ASWANG_LOOK) {
+      const open = strangers(state).filter((r) => !r.checked && r.status === 'stranger');
+      const mine = open.filter((r) => {
+        const d = cellRange(g, pl.pos, r.cell);
+        return !state.players.some((p) => p !== pl && !p.dead && !p.dying && cellRange(g, p.pos, r.cell) < d);
+      });
+      if (mine.length) return mine.map((r) => r.cell);
     }
     const ob = state.objective ?? {};
     const id = knownMonster(state);
@@ -927,6 +939,15 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (helps) return helps.action;
         // Beside the Golem with a die of my Arcane need: rub out a letter before the blows land (golem.js). Not the
         // last one while anyone beside it is at Death's Door: the falling clay lands on all of them.
+        // The Aswang's Strangers (aswang.js): look one in the eye (the prime suspect first); take one along unchecked
+        // only when the meals clear them.
+        if (ASWANG_LOOK) {
+          const sus = suspects(state, board).map((r) => r.id);
+          const looks = ready.filter((e) => e.item === 'look').sort((a, b) => sus.indexOf(b.action.stranger) - sus.indexOf(a.action.stranger));
+          if (looks.length) return looks[0].action;
+          const safe = ready.find((e) => e.item === 'lead' && !sus.includes(e.action.stranger));
+          if (safe) return safe.action;
+        }
         // A jammed weapon (the Gremlin, gremlin.js): fix it with a die of my Engineering need (mine first).
         const fx = GREMLIN_FIX && ready.filter((e) => e.item === 'fix')
           .find((e) => isWeapon(EQUIPMENT_BY_ID[state.players[e.action.owner]?.inventory.equipment[e.action.item]?.id] ?? { abilities: [] }));

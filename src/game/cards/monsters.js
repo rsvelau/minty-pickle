@@ -773,6 +773,26 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'P', observations: ['FW', 'SD', 'SM'], lair: 'UR' },
   },
+  // The Aswang (designer, 2026-12-15): ★★★, the shapeshifter of Philippine folklore, a Physical ★★★ Kill. At midnight
+  // it is one of three Strangers begging for help; look them in the eye (Sleuthing) to find it; hidden, it eats the
+  // Stranger nearest itself and grows; revealed, it hunts the most injured; on a 6 it slips back into the crowd
+  // (rules, the lore and the designer's answers: game/aswang.js). Not a raider: the Strangers need the town.
+  {
+    id: 'aswang', name: 'Aswang', hp: 22, toughness: 4, badge: 2, stars: 3,
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    crowd: { strangers: 3, fresh: 2, feed: { hp: 4, tough: 1 } },   // aswang.js
+    traits: ['Corporeal', 'Cursed'],
+    note: 'The Strangers: at midnight it is one of 3 Strangers waiting in different buildings. Beside one, spend a free die of your Sleuthing need (B 4+) to look them in the eye: a real one follows you (a Live at the van; never a recruit); the Aswang strikes (🎲🎲). Each round it stays hidden it eats the Stranger nearest itself: +4 health, +1 toughness. Led along unchecked, it turns on you (🎲🎲 + 2). Revealed, it hunts the most injured; on a 6, once a night, it slips back into the crowd among 2 new Strangers.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['salt', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('physical', 'Claws', '1-3', 'Pursue (6) and Attack (die + 2)'),
+      A('physical', 'Long Tongue', '4-5', 'Pursue (4) and Attack (2 dice)'),
+      A('physical', 'Back into the Crowd', '6', 'Slip into the crowd (once a night); after that, Pursue (6) and Attack (die + 2)'),
+    ],
+    evidence: { attack: 'P', observations: ['WR', 'SD', 'IR'], lair: 'BR' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

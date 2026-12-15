@@ -50,6 +50,7 @@ import { literalPrey, literal } from './golem.js';
 import { asks, ask, questionPrey } from './kuchisake.js';
 import { sweepOf, sweep, cryOf, cryCount, cryTargets, recede } from './llorona.js';
 import { sabotages, sabotageOf, tinkererPrey, jam, snatch } from './gremlin.js';
+import { hides, sickPrey, intoCrowd } from './aswang.js';
 import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
@@ -301,6 +302,8 @@ export function parseAbility(text) {
   // count goes up each time; at the mark the Global Attack, and it starts over.
   // Swoop: "Immediately land adjacent to the nearest player": a teleport.
   if (/land adjacent to the nearest player/i.test(text)) ops.push({ op: 'teleport', to: 'player' });
+  // "Slip into the crowd": the Aswang's Back into the Crowd (aswang.js).
+  if (/slip into the crowd/i.test(text)) ops.push({ op: 'crowd' });
   const rit = /\+1 ritual\.?\s*At (\d+) ritual:\s*Global Attack \(([^)]*)\)/i.exec(text);
   if (rit) text = text.replace(rit[0], '');
   const re = /(Area Attack|Global Attack|LoS Attack|Attack|Exhaust|Pursue|Outflank|Retreat|Snatch|Heal|Teleport)(?!\s*&)\s*(?:\(([^)]*)\)|\[(\d+)\]|to (Lair))?/g;
@@ -433,6 +436,7 @@ function prey(state, monster, board = null) {
   if (literal(monster)) return literalPrey(monster, all);   // the Golem: whoever last struck at it (golem.js)
   if (asks(monster)) return questionPrey(state, monster, all);    // Kuchisake-onna: her Interest (kuchisake.js)
   if (sabotages(monster)) return tinkererPrey(all);              // the Gremlin: the most working gear (gremlin.js)
+  if (hides(monster)) return sickPrey(all);                       // the Aswang: the most injured (aswang.js)
   if (monster?.legs) return guardPrey(state, board, monster, all);   // the Manananggal: whoever stands by her legs (manananggal.js)
   if (monster?.kind !== 'strigoi') return all;
   const holder = all.find((pl) => (pl.carry ?? []).some((c) => c.item === 'cosor'));
@@ -1747,6 +1751,10 @@ export function executeIntent(state, board, monster, ctx, events) {
           struck(state, monster, intent.name, pl, ctx, () => { out = applyDamage(state, board, pl, type, roll(o.dmg), { ...opts, area: true }, events); });
           if (out && out !== 'blocked' && out !== 'dead') hit.push(pl);
         }
+      } else if (o.op === 'crowd') {
+        // Back into the Crowd (aswang.js): it slips into the nearest building, a Stranger again among new ones.
+        if (intoCrowd(state, board, monster, ctx, events)) return;
+        continue;   // (slipped once already: the rest of the text, a blow)
       } else if (o.op === 'snatch') {
         // Spare Parts (gremlin.js): it takes an item from the one it reached, then bolts away from everyone with it.
         const t = closeTarget(state, board, monster.pos, monster);

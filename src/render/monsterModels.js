@@ -995,6 +995,27 @@ export function createMonsterModels(terrainify) {
     return rig(body, (t) => { body.rotation.z = 0.05 * Math.sin(t * 0.6); body.position.y = m(0.02 * Math.sin(t * 1.1)); });
   };
 
+  // The Aswang, revealed: a gaunt grey-skinned figure, long-limbed and stooped, bat-winged shoulders, a long tongue
+  // lolling, the remains of a villager's clothes.
+  B.aswang = () => {
+    const p = parts();
+    const skin = '#6e6a72', cloth = '#8a7a5a', tongue = '#a03040';
+    p.ball(0.2, [0, 1.15, 0.06], skin, [1, 1.3, 0.8], [0.4, 0, 0]);               // the stooped torso
+    p.cone(0.3, 0.6, [0, 0.82, 0], cloth, [0, 0, 0], 8);                          // tattered clothes
+    p.ball(0.13, [0, 1.48, 0.24], skin, [0.85, 1.1, 1.05]);                       // the head, thrust forward
+    p.cone(0.02, 0.32, [0, 1.3, 0.38], tongue, [0.3, 0, 0], 5);                   // the long tongue
+    for (const s0 of [-1, 1]) {
+      p.limb([s0 * 0.1, 0.62, 0], [s0 * 0.14, 0.02, 0.05], 0.05, 0.035, skin);     // long legs
+      p.limb([s0 * 0.2, 1.3, 0.05], [s0 * 0.36, 0.85, 0.3], 0.04, 0.03, skin);     // long arms
+      p.limb([s0 * 0.36, 0.85, 0.3], [s0 * 0.34, 0.6, 0.42], 0.03, 0.02, skin);
+      p.cone(0.18, 0.5, [s0 * 0.32, 1.45, -0.15], '#2a2630', [0.3, 0, s0 * 0.9], 4);   // ragged wing-folds
+    }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.045, 1.52, 0.34], '#ff6a20', 0.02, 0.15);
+    return rig(body, (t) => { body.rotation.x = 0.04 * Math.sin(t * 1.3); });
+  };
+
   // The Gremlin: a knee-high, wiry sprite in a scrap of flying jacket, huge bat ears and a long nose, a spanner in one
   // fist, perched in a crouch.
   B.gremlin = () => {

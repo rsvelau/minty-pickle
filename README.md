@@ -197,6 +197,12 @@ stars fade out on the way down.
   **Spare Parts** snatches two items and bolts 8 spaces (a blow through its toughness drops it, 🔧 on the board).
   What it jammed or took comes home **Broken**, and a win leaves 3 Broken cards a rarity up (Uncommon at ★) in the
   pile. Drawn in code; new Observation: Sabotaged Machinery.
+- **The Aswang** (2026-12-15; ★★★, Physical, 22 health, toughness 4, weak to salt and holy): at midnight it is one
+  of **3 Strangers** waiting in different buildings. **Look them in the eye** (a die of your Sleuthing need): a real
+  one follows you (a Live at the van, never a recruit); the Aswang strikes. Hidden, it **eats** the Stranger nearest
+  itself each round (+4 health, +1 toughness), and the meal shows where it was; led along unchecked it turns on you.
+  Revealed it hunts the most injured; once a night it slips **back into the crowd** among 2 new Strangers. Drawn in
+  code; new Observation: Inverted Reflection.
 - **Attack tiers are counted** (2026-12-14): a star's bag must hold at least as many of each tier as the team has drawn
   (an Event's attack doesn't count), so a ★3 sibling's all-Normal bag is named after 4 Normals (the ★3 blind spot).
 - **The Red Monarch** (`src/game/redMonarch.js`, 2026-12-06): the king of the redcaps (☠). 22 health, toughness 8,

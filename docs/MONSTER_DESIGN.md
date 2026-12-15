@@ -205,7 +205,7 @@ The three sibling ladders are one good way to build a family, not the only one.
    |---|---|---|
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15) | 9 |
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15) | 10 |
-   | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler | 11 |
+   | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15) | 12 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa | 3 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
@@ -347,6 +347,17 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   points. At ★★ numbers (24 health, toughness 4) they are worth 12-17; the designer moved her to ★★ for it.
 - *Build-up, not discard (designer).* Weakness blows on the Manananggal's legs build up (three ruin them) rather than
   the first salt ending it; ruined legs cost her Rejoin and 2 toughness but don't win the night, which kept her ★★.
+
+**Lessons from the Aswang (2026-12-15):**
+- *A hidden-identity puzzle needs a clock that costs something and a clue that pays for waiting.* As first pitched,
+  checking was nearly free and waiting cost only a Die on the tally, so the best play was to check them all at
+  leisure (the designer's catch). Feeding (+4 health, +1 toughness a meal) is the clock; the meal, always the Stranger
+  nearest it, is the clue. Looking them in the eye is worth 30 points at B (88% vs 58% never looking).
+- *A rescue mechanic must not feed the roster.* Strangers are survivors with no character: a Live, never a recruit.
+- *A reset rule on a 2-dice monster fires a third of its turns.* Back into the Crowd on every 6 restarted the hunt
+  without end; once a night (then its 6 is a blow) kept the twist. Without it at all, B wins 95%.
+- *publicState strips only what it is told to.* The hidden Stranger's id lived in state.mystery and leaked until
+  publicState deleted it: a secret needs a test that the players' view doesn't hold it.
 
 **Lessons from the Gremlin (2026-12-15):**
 - *A rule triggered by a blow getting through needs blows that get through.* Built with die + 1 and 1-die blows, it

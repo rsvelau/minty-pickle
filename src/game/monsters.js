@@ -26,6 +26,7 @@
 //
 // Helpers for writing AI are exported below: distances and paths over the
 // board's movement rules, the nearest player, light levels.
+import { crowdOf, hide, hiddenTurn } from './aswang.js';
 import { standLegs } from './manananggal.js';
 import { isIllusion, regenerate } from './rakshasa.js';
 import { cellLabel } from '../core/state.js';
@@ -146,6 +147,12 @@ export function spawnMonsters(state, board, events, random, log) {
   const roof = riseOnRoof(state, board, monster);
   if (marks(kind)) monster.pos = cartRises(board, cell);   // the Ankou's cart sets out from the street by its Lair
   standLegs(monster, cell);   // the Manananggal's legs stay standing at her Lair (manananggal.js)
+  // The Aswang (aswang.js): no monster appears; it is one of the Strangers waiting in the town.
+  const crowd = crowdOf(kind);
+  if (crowd) {
+    const cx = context(state, board, random, log);
+    if (hide(state, board, monster, crowd.strangers - 1, (n) => cx.randInt(state, n), cx, events)) return;
+  }
   state.monsters.unshift(monster);   // first: the hunted monster (minions risen before midnight come after it)
   log(state, roof ? `Something rises onto the rooftop at ${label(board, monster.pos)}.` : `Something stirs at ${label(board, cell)}.`);
   events.push({ type: 'monsterSpawn', id: monster.id, kind: monster.kind, cell: monster.pos });
@@ -239,4 +246,6 @@ export function monstersAct(state, board, events, random, log) {
   }
   // Clones summoned this turn: they take the real one's declared actions.
   for (const m of state.monsters) if (isIllusion(state, m) && !m.intents && alive(state).length) declareIntent(state, board, m, ctx, events);
+  // The Aswang, hidden among the Strangers (aswang.js): it turns on whoever leads it, or it feeds.
+  if (alive(state).length) hiddenTurn(state, board, ctx, events);
 }
