@@ -329,7 +329,7 @@ The three sibling ladders are one good way to build a family, not the only one.
    |---|---|---|
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15), Kelpie (2026-12-16) | 10 |
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15), Erlking (2026-12-16) | 11 |
-   | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15) | 14 |
+   | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15), Nachzehrer (2026-12-16) | 15 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool, Night Hag (2026-12-16) | 6 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
@@ -344,7 +344,10 @@ The three sibling ladders are one good way to build a family, not the only one.
    moved up so her answers matter) came after (2026-12-15), then La Llorona (★★, S, a Kill, the third ★★ Spiritual)
    and the Gremlin (★, P, a Kill and a raider, the first to go for the team's gear): ★ is 7 Kills and 2 objectives,
    ★★ 8 and 2. The Erlking (★★, M, an escort, 2026-12-16) makes ★★ 8 Kills and 3 objectives, the 2/3-1/3 mix, and is
-   the first monster below ★★★★★ that has the team protect someone.
+   the first monster below ★★★★★ that has the team protect someone. The Nachzehrer (★★★, S, a Kill and a raider,
+   2026-12-16) makes ★★★ 8 Kills and 7 objectives, its fourth Spiritual and its fourth raider (and the first ★3-4
+   Spiritual raider since the Skinwalker); the first monster designed to the cost of a win (§1.3a) and the night's clock
+   (§1.3b): no damage past Defense, a dodgeable bell, a penalty that lifts at dawn, no healing.
 3. **Each tier has all three Attack types.** [D 2026-12-10 §5] Summons match the hunt's Attack type, so raider pools
    need Physical, Mental and Spiritual at ★1 and at ★3-4. ★1 has all three today (P Malformed Werewolf, Goblin,
    Kappa and Gremlin, M Whelp and Lantern Man, S Shade; the Duppy isn't a raider, its counterplay needs sites). The Ghūl (★★, M)
@@ -494,6 +497,19 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
 - *To make a counter decide fights, tie it to the body.* "Only an old woman in the light" (toughness −2 on a lit space)
   made the light worth 15 points at B (80% vs 65%) where steering the Weight was worth none; toughness 6 then put her
   back at ★★★★, with light still worth 10 (65% vs 55%). Bots don't lure her: she follows them into the light herself.
+
+**Lessons from the Nachzehrer (2026-12-16):**
+- *A fight of about five monster turns never builds a track.* Chewing on 4-5, then on 3-5, gave 1-2 chews a game:
+  the Shroud rarely reached 2. The mechanic only decides games when it's left to build (the coin off: C 20%, B 70%).
+- *Walls, not distance, hide the Kin in a town.* Its sight at 6 or 12 played the same; the Kin was out of sight behind
+  buildings far more often than out of range.
+- *Starting a gain already built hands the team an automatic answer.* Rising fed (Shroud 2) made the coin a first-turn
+  play: guarding, hiding and chewing then never happened (each switched off: no change). Rated on toughness instead.
+- *A guard the monster's own move can sidestep needs to stand by the one it guards.* Standing anywhere on the line
+  rarely held after the monster's first die moved it; beside the Kin, it holds. Bots still prefer hiding the Kin
+  (3 hidden turns a game at C against fewer than 1 guarded).
+- *A dodgeable area attack costs little either way:* the Bell with its turn's warning moved nothing (the bots' dodge on
+  and off within noise), which is what §1.3a asks of it.
 
 **Lessons from the Erlking (2026-12-16):**
 - *A burden the team holds in its arms is undone in its arms.* As first built, at full Enchantment the Child let go

@@ -50,6 +50,7 @@ import { RANGE, cellRange, INJURY_TRACKS, DEATHS_DOOR } from './cards/injuries.j
 import { injuries, atDeathsDoor, killPlayer } from './combat.js';
 import { doorsAround, anyDoor } from './doors.js';
 import { edgeKey } from '../core/state.js';
+import { shroudTough } from './nachzehrer.js';
 import { strikeNow, SWARM_HP, DOOR_HP, pullBlocked, pullMonster, cancelIntent } from './monsterTurn.js';
 
 const REACH = { close: RANGE.close, mid: RANGE.mid, long: Infinity, self: 0, all: Infinity, any: Infinity };
@@ -186,7 +187,7 @@ export function toughnessOf(monster) {
   if (monster.shadow === 'lit') return 0;   // the Shade in the light (shade.js)
   if (spilled(monster)) return 0;          // the Kappa, its dish spilled (kappa.js)
   const dark = monster.shadow === 'dark' ? SHADE_DARK : 0;   // ... and in the dark
-  return Math.max(0, monster.tough + dark - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0) - (monster.hagLit ?? 0));   // (hoisted: the Spring Snare)
+  return Math.max(0, monster.tough + dark - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0) - (monster.hagLit ?? 0) + shroudTough(monster));   // (hoisted: the Spring Snare; shroudTough: the Nachzehrer fed, nachzehrer.js)
 }
 
 // The target monster's action roll this turn (all its dice added), for Choke.

@@ -529,6 +529,24 @@ export const PAINT = {
     g.strokeStyle = 'rgba(60,100,60,0.9)'; g.lineWidth = 3;                                // a strand of river weed
     g.beginPath(); g.moveTo(150, 150); g.bezierCurveTo(170, 140, 160, 120, 185, 110); g.stroke();
   },
+  // A Bell Tolling at Night (the Nachzehrer): the church tower against the night, the bell swinging in its louvres,
+  // sound rings spreading; the tower door chained shut.
+  bell(g, r) {
+    g.fillStyle = 'rgba(20,24,40,0.97)'; g.fillRect(0, 0, 256, 256);                       // the night sky
+    g.fillStyle = 'rgba(220,220,240,0.6)';
+    for (let k = 0; k < 40; k++) g.fillRect(r() * 256, r() * 120, 1.5, 1.5);              // stars
+    g.fillStyle = 'rgba(55,50,48,1)'; g.fillRect(96, 70, 64, 186);                          // the tower
+    g.beginPath(); g.moveTo(90, 72); g.lineTo(128, 10); g.lineTo(166, 72); g.fill();        // its spire
+    g.fillStyle = 'rgba(15,12,10,1)'; g.fillRect(108, 90, 40, 50);                          // the belfry opening
+    g.save(); g.translate(128, 96); g.rotate(0.35);                                          // the bell, mid-swing
+    g.fillStyle = 'rgba(170,140,60,1)'; g.beginPath(); g.moveTo(-14, 30); g.quadraticCurveTo(-12, 4, 0, 2); g.quadraticCurveTo(12, 4, 14, 30); g.fill();
+    g.restore();
+    g.strokeStyle = 'rgba(200,190,150,0.35)'; g.lineWidth = 2;                              // the sound, spreading
+    for (let k = 1; k <= 4; k++) { g.beginPath(); g.arc(128, 115, 30 + k * 22, -0.9, 0.9); g.stroke(); g.beginPath(); g.arc(128, 115, 30 + k * 22, Math.PI - 0.9, Math.PI + 0.9); g.stroke(); }
+    g.fillStyle = 'rgba(70,45,30,1)'; g.fillRect(114, 210, 28, 46);                         // the tower door
+    g.strokeStyle = 'rgba(150,150,160,0.9)'; g.lineWidth = 3;                               // chained shut
+    g.beginPath(); g.moveTo(112, 228); g.lineTo(144, 238); g.moveTo(112, 238); g.lineTo(144, 228); g.stroke();
+  },
   // Fish Bones on the Rooftops (the Ahool): roof tiles strewn with fish skeletons and scales, a gutter torn away.
   fishbones(g, r) {
     g.fillStyle = 'rgba(120,60,45,0.95)';                                                  // the roof tiles

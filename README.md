@@ -229,6 +229,14 @@ stars fade out on the way down.
   beside them; the victim can try on their own turn too), or they drown. Holding someone it rolls no dice. The
   one **bridle** (Outdoor Store; it sinks if its carrier drowns) slipped on with a free 6 from beside it wins the night (not while you're stuck to it, and
   from 3 rounds after it rises). Drawn in code; new Observation: Hoofprints at the Water's Edge.
+- **The Nachzehrer** (2026-12-16; ★★★, Spiritual, 30 health, toughness 5, weak to silver and fire, a raider;
+  `src/game/nachzehrer.js`): the corpse that chews its shroud while its family wastes away. When it rises one
+  investigator is drawn by lot, its **Kin**. **Chewing the Shroud**: while it sees the Kin within 6 it stays and chews,
+  Shroud +1 (up to 4), each point +1 toughness; from 2 the Kin has −1 die until dawn. Walls, doors and investigators in
+  the line block its gaze (guard the Kin, or hide them); then it comes for the Kin. **The Bell** swings over the Kin's
+  row as it rolls and tolls on its turn: step out. **The coin**: beside it, an Obol and a free 5+: Shroud to 0, no
+  more chewing tonight. No damage past Defense, nothing that lasts past dawn, no healing. Drawn in code; new
+  Observation: A Bell Tolling at Night.
 - **The Erlking** (2026-12-16; ★★, Mental, no health, toughness 4, weak to silver and Magic; `src/game/erlking.js`):
   the elf-king of the ballads, an **escort**. When he rises **the Child** waits at an Objective marker far from the
   Start: carry them home to the Start and be there from 3 rounds after he rises. He comes only for the carrier: each

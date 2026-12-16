@@ -47,6 +47,7 @@ import { setupToc, offerCount, dealQualities } from './toc.js';
 import { setupTocSkills, ping, sanctify, pillar, takeSanctified, arcaneStart, crateSpots, arcaneSpec } from './tocSkills.js';
 import { shedWeight, wardError, hangStone } from './hag.js';
 import { calmable, calmNeed, calm, daughterStep, homeCheck } from './erlking.js';
+import { coinError, coinNeed, feedCoin } from './nachzehrer.js';
 import { syncKelpie, pullable, kelpieHolding, release, lureOf, drowning, breathOut } from './kelpie.js';
 import { useEquipment, banishMonster, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective, finishOpen, FINISH_AFTER } from './equipmentPlay.js';
 import { cartBeside, pullPin, ankouOf } from './ankou.js';
@@ -466,7 +467,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'ward', 'bow', 'erase', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'bow', 'erase', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -1085,6 +1086,25 @@ function applyActionNow(state, board, action) {
       calm(state, board, pl, { log }, events);
       erlHome(state, board, events);
       if (state.phase === 'over') break;
+      restop(state, board, events);
+      break;
+    }
+    case 'coin': {
+      // The Nachzehrer (nachzehrer.js): beside it, an Obol and a free rolled die of 5+: the Shroud to 0, no more chewing.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      const err = coinError(state, board, pl);
+      if (err) return fail(err);
+      const need = coinNeed(state);
+      if (!state.pool.length) return fail(`roll first: it takes a ${need}+`);
+      const n = action.die | 0;
+      const die = state.pool[n];
+      if (!die || die.spent || state.slots.includes(n) || state.defSlots.includes(n)) return fail('use a rolled die that is not slotted or spent');
+      if (die.v < need) return fail(`it takes a ${need} or more`);
+      die.spent = true;
+      die.usedFor = 'The coin in its mouth';
+      log(state, feedCoin(state, pl));
+      events.push({ type: 'objStep', seat: pl.seat, cell: pl.pos, text: 'The coin!' });
       restop(state, board, events);
       break;
     }

@@ -929,6 +929,25 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'M', observations: ['EV', 'SA', 'SF'], lair: 'IL' },
   },
+  // The Nachzehrer (designer, 2026-12-16): a corpse that chews its shroud while its Kin wastes away; guard the line,
+  // dodge the bell, put a coin in its mouth (rules, the lore and the designer's answers: game/nachzehrer.js).
+  {
+    id: 'nachzehrer', name: 'Nachzehrer', hp: 30, toughness: 5, badge: 2, stars: 3,
+    raider: true,     // an Incursion raider: as a raider it has no Kin and no Shroud (nachzehrer.js)
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    nach: { cap: 4, per: 1, waste: 2, sight: 6, need: 5, start: 0 },   // nachzehrer.js (tuning there)
+    traits: ['Corporeal', 'Revenant'],
+    note: 'When it rises one investigator is drawn by lot: its Kin. Chewing the Shroud: if it can see the Kin within 6 spaces it stays and chews: Shroud +1 (up to 4), each point +1 toughness; from Shroud 2 the Kin has −1 die until dawn. Walls, doors and investigators in the line block its view: stand in the way to guard the Kin. When it can\'t chew it comes for the Kin instead. The Bell: it swings over the Kin\'s row when rolled, and tolls on its turn: everyone still in that row takes the die. The coin: beside it, spend an Obol and a free 5+: the Shroud to 0, and it chews no more tonight. If the Kin dies, a new Kin is drawn.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['silver', 'fire'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('spiritual', 'Grave Hunger', '1-2', 'Pursue (6) and Attack (2 dice)'),
+      A('spiritual', 'Chewing the Shroud', '3-5', 'Chew the Shroud (6), or Pursue (6) the Kin and Attack (2 dice)'),
+      A('spiritual', 'The Bell', '6', 'The Bell (die)'),
+    ],
+    evidence: { attack: 'S', observations: ['UI', 'SL', 'BT'], lair: 'OS' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

@@ -46,6 +46,7 @@ import { defenseLeft, defenseValue, activeInjuries } from './combat.js';
 import { litAt } from './light.js';
 import { hagIn, weightOf, inWard } from './hag.js';
 import { erlkingIn, childOf, isErlking } from './erlking.js';
+import { nachIn, nachOf, chewCheck, gazeCells, kinOf } from './nachzehrer.js';
 import { playerHas } from './cards/quirks.js';
 import { wouldHit, inTrap, previewRoute, lineOfSight, parseAbility } from './monsterTurn.js';
 import { buildingShell } from './barghestPack.js';
@@ -94,6 +95,14 @@ const HAG_STONE = (globalThis.process?.env?.BOT_STONE ?? '1') !== '0';
 // BOT_CALM=0: never calm).
 const ERL_ESCORT = (globalThis.process?.env?.BOT_ESCORT ?? '1') !== '0';
 const ERL_CALM = (globalThis.process?.env?.BOT_CALM ?? '1') !== '0';
+// The Nachzehrer (nachzehrer.js): step out of the Bell's row (BOT_BELL=0: they don't), the nearest teammate stands in
+// the line between it and the Kin while it could chew (BOT_GUARD=0: no guard), and a coin goes in its mouth from beside
+// it once its Shroud is 2+ (BOT_COIN=0: never).
+const NACH_BELL = (globalThis.process?.env?.BOT_BELL ?? '1') !== '0';
+const NACH_GUARD = (globalThis.process?.env?.BOT_GUARD ?? '1') !== '0';
+const NACH_HIDE = (globalThis.process?.env?.BOT_HIDE ?? '1') !== '0';
+const NACH_COIN = (globalThis.process?.env?.BOT_COIN ?? '1') !== '0';
+const NACH_COIN_AT = +(globalThis.process?.env?.BOT_COIN_AT ?? 2);
 const KELPIE_PULL = (globalThis.process?.env?.BOT_PULL ?? '1') !== '0';
 const KELPIE_BRIDLE = (globalThis.process?.env?.BOT_BRIDLE ?? '1') !== '0';
 // ... and with someone Clutched, the rest get beside them to strike it free (BOT_FREE=0: they fight as usual).
@@ -521,6 +530,52 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const shutIn = indoor.filter((c) => (state.shut ?? []).includes(buildingOf(board, c)));
         const goal = shutIn.length ? shutIn : indoor;
         if (goal.length) return goal;
+      }
+    }
+    // The Nachzehrer (nachzehrer.js): out of the Bell's row; the nearest of us guards the line to its Kin; a coin.
+    const nz = nachIn(state);
+    if (nz) {
+      const myRow = g.coords(pl.pos).y;
+      if (NACH_BELL && (nz.intents ?? []).some((i) => i.row === myRow && i.ops?.some((o) => o.op === 'bell'))) {
+        const out = [];
+        for (let d = 1; d <= 2 && !out.length; d++) for (const dy of [-d, d]) {
+          const y = myRow + dy;
+          if (y < 0 || y >= g.rows) continue;
+          for (let dx = -2; dx <= 2; dx++) { const x = g.coords(pl.pos).x + dx; if (g.inBounds(x, y) && g.cells[g.index(x, y)].walkable !== false) out.push(g.index(x, y)); }
+        }
+        if (out.length) return out;
+      }
+      const kin = kinOf(state);
+      // It has declared Chewing the Shroud and sees its Kin: the Kin steps out of its sight if cover is 3 steps away or
+      // less (BOT_HIDE=0: never); else the nearest of us stands on the line right beside the Kin (a body there blocks
+      // the gaze wherever it ends up), the guard.
+      const chewing = (nz.intents ?? []).some((i) => i.ops?.[0]?.op === 'chew') && !state.nach.coined;
+      if (kin && chewing && chewCheck(state, board, nz.pos).ok) {
+        if (NACH_HIDE && kin === pl) {
+          const d = distTo(pl.pos);
+          const cover = [];
+          for (let c = 0; c < g.cells.length; c++) {
+            if (g.cells[c].walkable === false || cellRange(g, pl.pos, c) > 3 || (d[c] ?? -1) < 0 || d[c] > 3) continue;
+            if (cellRange(g, nz.pos, c) > nachOf(nz.kind).sight || !gazeCells(board, nz.pos, c)) cover.push(c);
+          }
+          if (cover.length) return cover;
+        }
+        if (NACH_GUARD && kin !== pl) {
+          const line = (gazeCells(board, nz.pos, kin.pos) ?? []).filter((c) => g.cells[c].walkable !== false && !state.monsters.some((m) => m.pos === c));
+          const spot = line.filter((c) => cellRange(g, c, kin.pos) <= 1);
+          const want = spot.length ? spot : line;
+          if (want.length) {
+            const reach = (p) => Math.min(...want.map((c) => (c === p.pos ? 0 : (distTo(c)[p.pos] ?? 99))));
+            const guard = state.players.filter((p) => !p.dead && !p.dying && !p.escaped && p.pos >= 0 && p !== kin).sort((a, b) => reach(a) - reach(b) || a.seat - b.seat)[0];
+            if (guard === pl && reach(pl) < 99) return want;
+          }
+        }
+      }
+      // The coin: whoever has an Obol, nearest it, goes beside it once the Shroud is up.
+      if (NACH_COIN && !state.nach.coined && (nz.shroud ?? 0) >= NACH_COIN_AT && (pl.inventory?.obolcraft ?? []).length) {
+        const holders = state.players.filter((p) => !p.dead && !p.dying && !p.escaped && p.pos >= 0 && (p.inventory?.obolcraft ?? []).length);
+        const near = holders.sort((a, b) => cellRange(g, a.pos, nz.pos) - cellRange(g, b.pos, nz.pos) || a.seat - b.seat)[0];
+        if (near === pl) { const by = besideFree(pl, nz.pos); if (by.length) { fighting = true; return by; } }
       }
     }
     // The Ahool (ahool.js): about to dive on its Quarry, the rest of us wait 2-3 spaces from them, outdoors.
@@ -1196,6 +1251,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Inside a building with the Hag Stone: hang it (hag.js).
         const ward = HAG_STONE && ready.find((e) => e.item === 'ward');
         if (ward) return ward.action;
+        // Beside the Nachzehrer with an Obol and a free 5+, its Shroud up: the coin in its mouth (nachzehrer.js).
+        const coin = NACH_COIN && (nachIn(state)?.shroud ?? 0) >= NACH_COIN_AT && ready.find((e) => e.item === 'coin');
+        if (coin) return coin.action;
         // The Erlking's Child beside me, enchanted, and a free 4+: calm them (erlking.js).
         const calming = ERL_CALM && ready.find((e) => e.item === 'calm');
         if (calming) return calming.action;

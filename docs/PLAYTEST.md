@@ -2394,3 +2394,32 @@ Tier totals (win% / clean%):
 3 D 58/19  C 69/27  B 91/42
 4 D 28/15  C 57/13  B 78/33
 5 D 0/0  C 10/0  B 40/20
+
+## The Nachzehrer (2026-12-16)
+
+★★★, Spiritual, a plain Kill and a raider; built to the designer's defaults (`src/game/nachzehrer.js`). Expert bots,
+4 players, 20 games a cell, default layouts. Bots: step out of the Bell's row, the Kin steps out of its sight when it
+has declared Chewing the Shroud (cover within 3), else the nearest teammate stands on the line beside the Kin, and the
+nearest with an Obol puts the coin in from Shroud 2.
+
+| Grade | Win | Clean wins | On a win: dead / tiers home / at Death's Door | Chews | Coins | Kin hidden | Guarded | Bell hits |
+|---|---|---|---|---|---|---|---|---|
+| D | 25% | 0 | 1.8 / 2.2 / 0.0 | 2.2 | 0.85 | 2.5 | 0.2 | 3.5 |
+| C | 65% | 1 | 0.8 / 4.8 / 0.3 | 2.1 | 0.7 | 3.0 | 0.15 | 3.5 |
+| B | 80% | 4 | 0.4 / 3.7 / 0.2 | 0.95 | 0.3 | 2.1 | 0.3 | 1.2 |
+| A | 100% | 13 | 0.1 / 3.6 / 0.3 | 0.8 | 0.2 | 1.1 | 0.35 | 0.65 |
+| S | 100% | 18 | 0.0 / 3.3 / 0.1 | 0.15 | 0 | 0.9 | 0.15 | 0.2 |
+| SS | 100% | 13 | 0.1 / 3.4 / 0.3 | 0.15 | 0 | 0.8 | 0.1 | 0.65 |
+
+Protocol (`balance.mjs 20 D,C,B,A,S,SS nachzehrer`): 25 / 65 / 80 / 100 / 100 / 100: ★★★.
+
+Switched off (C / B win): as built 65 / 80; no coin 20 / 70; no guard and no hiding 55 / 80; no Bell dodge 60 / 80.
+Starters 4/20. All-B: 2 players 3/20, 3 players 14/20; random layouts 19/20 with REPLAY=1, 0 anomalies.
+
+Tuning on the way (C / B, 20 games): toughness 3 (first build) 90 / 100 (★★); toughness 4 85 / 85; toughness 4 and
+health 36 60 / 80; rising fed (Shroud 2) with toughness 4 70 / 90 (★★★ too, but the coin became a first-turn play and
+the guard, hiding and chewing never mattered: each off, no change); chew on 3-5 instead of 4-5, and its sight 12 instead
+of 6, moved nothing (walls hide the Kin, not distance). Kept: toughness 5, Shroud from 0, chew on 3-5 (Grave Hunger 1-2: more of its rolls go to the Shroud than to blows).
+
+The cost of a win misses §1.3a: at B a quarter of the wins are clean (target: half), 0.4 deaths a win (target < 0.3).
+Most deaths are its plain two-dice blows on investigators already at Death's Door, as with most Kills.

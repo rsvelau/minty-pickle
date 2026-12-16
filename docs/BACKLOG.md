@@ -47,7 +47,10 @@ Ghūl (a hunched, hyena-thin desert ghoul with donkey's hooves, grey dust-caked 
 robe; Calling by Name, Rend, Among the Ruins, and staggering from the one blow), the Erlking (tall and thin, a long
 mist-grey robe trailing over the ground behind him, a pale narrow face, a wispy beard, a tarnished crown of alder twigs;
 Soft Whispers (leaning down, one long hand beckoning), His Daughters (arms spread, mist rising round him), Come With Me
-(stepping out of the mist beside the Child), and fading into the mist when the Child is home). Add new monsters here as
+(stepping out of the mist beside the Child), and fading into the mist when the Child is home), the Nachzehrer (a
+swollen, ruddy corpse in a grave shroud torn to rags, grave dirt in its hair; Grave Hunger (lurching, arms out), Chewing
+the Shroud (hunched, a strip of the shroud at its teeth), The Bell (head thrown back, as if hearing it), and falling
+still with a coin between its teeth). Add new monsters here as
 they come.
 
 ## Calling off the hunt (designer, 2026-12-05) — to build

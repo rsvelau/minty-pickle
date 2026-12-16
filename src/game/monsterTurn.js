@@ -53,6 +53,7 @@ import { sabotages, sabotageOf, tinkererPrey, jam, snatch } from './gremlin.js';
 import { hides, sickPrey, intoCrowd } from './aswang.js';
 import { isYaksha, groveOf, grow, root, inGrove, treesSpot, groveTurn } from './yaksha.js';
 import { isAhool, ahoolIntents, ahoolDanger, ahoolTurn } from './ahool.js';
+import { isNach, chewCheck, chew, noChewLine, kinCell, kinOf, bellRow, bellTargets } from './nachzehrer.js';
 const KELPIE_RUSH = (globalThis.process?.env?.KELPIE_RUSH ?? '1') !== '0';   // a trial switch: no drag on the turn it sticks
 import { isHag, hagPrey, inWard, warded, sleeperOf, landBeside, addWeight, smother, snuff, hagEndTurn } from './hag.js';
 import { isErlking, whisperAlways, erlPrey, erlGoal, erlLanding, whispered, placeDaughters, childTurn } from './erlking.js';
@@ -407,6 +408,10 @@ export function parseAbility(text) {
     // holds. Daughters (2): his daughters rise on the road home.
     [/Whisper \(([^)]*)\)/, (m) => ({ op: 'attack', dmg: damageSpec(m[1]), whisper: true })],
     [/Daughters \((\d+)\)/, (m) => ({ op: 'daughters', n: Number(m[1]) })],
+    // The Nachzehrer (nachzehrer.js): Chew the Shroud (6): if it sees its Kin within 6 it chews (Shroud +1) and the
+    // rest of the action is not done; else the rest (Pursue the Kin, Attack). The Bell (die): its row, fixed as it rolls.
+    [/Chew the Shroud \((\d+)\)/, (m) => ({ op: 'chew', n: Number(m[1]) })],
+    [/The Bell \(([^)]*)\)/, (m) => ({ op: 'bell', dmg: damageSpec(m[1]) })],
     // Stuck Fast (die + 1): the Kelpie (kelpie.js): an attack; through Defense, the one hit sticks to its hide.
     [/Stuck Fast \(([^)]*)\)/, (m) => ({ op: 'seize', dmg: damageSpec(m[1]), stick: true })],
     // Flush Out (…): the Alpha Pack's (barghestPack.js).
@@ -436,6 +441,9 @@ export function parseAbility(text) {
   // Ride comes first too (the Mare); an Attack in the same ability is what it does when no one is alone in reach.
   const rd = ops.findIndex((o) => o.op === 'ride');
   if (rd >= 0) { const [r] = ops.splice(rd, 1); for (const o of ops) if (o.op === 'attack') o.ifNoRide = true; ops.unshift(r); }
+  // Chew the Shroud comes first (the Nachzehrer); a Pursue in the same ability goes for the Kin.
+  const cw = ops.findIndex((o) => o.op === 'chew');
+  if (cw >= 0) { const [c] = ops.splice(cw, 1); for (const o of ops) if (o.op === 'pursue') o.kin = true; ops.unshift(c); }
   // Through the Thatch comes first too (the Manananggal): the swoop, then the Attack on whoever it found.
   const th = ops.findIndex((o) => o.op === 'thatch');
   if (th > 0) { const [t] = ops.splice(th, 1); ops.unshift(t); }
@@ -532,6 +540,17 @@ function planMovement(state, board, monster, ops, ctx) {
       const path = cartPath(state, board, monster, pos, monsterField(state, board, monster, pos), o.n, saltedCells(state)) ?? [];
       for (const cell of path.slice(1, 1 + o.n)) {
         if (!canWalk(board, monster, pos, cell, state)) break;
+        steps.push(cell); pos = cell;
+      }
+      continue;
+    }
+    // The Nachzehrer (nachzehrer.js): it sees its Kin: it stays and chews (no move). Else Pursue goes for the Kin.
+    if (o.op === 'chew') { if (isNach(monster) && chewCheck(state, board, pos).ok) return { pos, steps }; continue; }
+    if (o.op === 'pursue' && o.kin && isNach(monster) && kinCell(state) >= 0) {
+      const goal = kinCell(state);
+      const path = monsterField(state, board, monster, pos).path(goal) ?? [];
+      for (const cell of path.slice(1, 1 + o.n)) {
+        if (cellRange(board.grid, pos, goal) <= RANGE.close || cell === goal || !canWalk(board, monster, pos, cell, state)) break;
         steps.push(cell); pos = cell;
       }
       continue;
@@ -854,7 +873,8 @@ export function previewRoute(state, board, monster) {
     const add = (pl, more = {}) => { if (pl && !strikes.some((x) => x.seat === pl.seat)) strikes.push({ cell: pl.pos, seat: pl.seat, ...more }); };
     let aim = null;
     let row = null;   // the Sluagh's Westward Sweep: the whole row it strafes (sluagh.js)
-    for (const o of intent.ops) {
+    const chews = intent.ops[0]?.op === 'chew' && isNach(monster) && chewCheck(state, board, pos).ok;   // the Nachzehrer chews: nothing else (nachzehrer.js)
+    for (const o of chews ? [] : intent.ops) {
       if (o.op === 'target') aim = pickTarget(state, board, { ...monster, pos }, o.who);
       else if (o.op === 'hagride') aim = sleeperOf(state, board, pos, 1);   // the Night Hag lands beside the sleeper (hag.js)
       else if (o.op === 'attack') {
@@ -873,6 +893,9 @@ export function previewRoute(state, board, monster) {
       else if (o.op === 'westSweep') {
         row = intent.row ?? board.grid.coords(pos).y;
         for (const pl of sweepTargets(state, board, row, alive(state))) add(pl, { area: true });
+      } else if (o.op === 'bell') {
+        row = intent.row ?? board.grid.coords(pos).y;   // the Nachzehrer's Bell (nachzehrer.js)
+        for (const pl of bellTargets(board, row, alive(state))) add(pl, { area: true });
       }
     }
     out.push({ name: intent.name, roll: intent.roll, type, from, steps: plan.steps, to: pos, strikes, ...(row !== null ? { row } : {}) });
@@ -910,7 +933,8 @@ function predictVictims(state, board, monster, intents) {
     pos = plan.pos;
     const swarm = MONSTER_BY_ID[monster.kind]?.actsBy === 'swarm';
     let thAim = null;
-    for (const o of intent.ops) {
+    const chews = intent.ops[0]?.op === 'chew' && isNach(monster) && chewCheck(state, board, pos).ok;   // the Nachzehrer chews: no blow (nachzehrer.js)
+    for (const o of chews ? [] : intent.ops) {
       if (o.op === 'thatch') thAim = thatchNear(state, board, { ...monster, pos }, pos);
       else if (o.op === 'attack' && swarm && o.target !== undefined) {
         if (!livingVictims(state).length) for (const pl of alive(state)) seats.add(pl.seat);
@@ -947,6 +971,8 @@ function predictVictims(state, board, monster, intents) {
         if (t) seats.add(t.seat);
       } else if (o.op === 'westSweep') {
         for (const pl of sweepTargets(state, board, intent.row ?? board.grid.coords(pos).y, alive(state))) seats.add(pl.seat);
+      } else if (o.op === 'bell') {
+        for (const pl of bellTargets(board, intent.row ?? board.grid.coords(pos).y, alive(state))) seats.add(pl.seat);
       } else if (o.op === 'area') {
         for (const pl of areaPrey(state, board, monster, pos, areaTargets(state, board, pos, o, alive(state)))) seats.add(pl.seat);
       } else if (o.op === 'global' || (o.op === 'ritual' && (monster.rituals ?? 0) + 1 >= o.at)) {
@@ -1129,6 +1155,11 @@ export function declareIntent(state, board, monster, ctx, events) {
   if (monster.cancelNext && monster.intents.length) { monster.cancelNext = false; const gone = monster.intents.shift(); ctx.log(state, `The Enigmatic Hourglass cancels the ${card.name}'s ${gone.name}.`); }
   // The Sluagh's Westward Sweep (sluagh.js): the row it stands in as it rolls.
   for (const i of monster.intents) if (i.ops?.some((o) => o.op === 'westSweep')) i.row = sweepRow(state, board, monster);
+  // The Nachzehrer (nachzehrer.js): a dead Kin's place drawn again; the Bell swings over the Kin's row as it rolls.
+  if (isNach(monster)) {
+    kinOf(state, (n) => ctx.randInt(state, n), ctx.log);
+    for (const i of monster.intents) if (i.ops?.some((o) => o.op === 'bell')) i.row = bellRow(state, board, monster);
+  }
   // Lesser Rakshasa: Fog and disguise from the roll until it acts.
   if (card.hiddenWeakness) declareTricks(state, monster, monster.intents, ctx, events);
   monster.danger = predictVictims(state, board, monster, monster.intents);
@@ -1500,6 +1531,18 @@ export function executeIntent(state, board, monster, ctx, events) {
     const intent = fallbackIntent(state, board, monster, card, declared, ctx);
     // The Duppy (duppy.js): a handful scattered on or beside it: it stops to count, and its turn is over.
     if (countHere(state, board, monster, monster.pos, ctx, events)) break;
+    // The Nachzehrer (nachzehrer.js): Chew the Shroud: it sees its Kin: it stays and chews, and that is the action.
+    if (intent.ops[0]?.op === 'chew' && isNach(monster) && !illusion) {
+      kinOf(state, (n) => ctx.randInt(state, n), ctx.log);
+      const check = chewCheck(state, board, monster.pos);
+      if (check.ok) {
+        events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: false });
+        ctx.log(state, chew(state, monster, check.kin));
+        continue;
+      }
+      const line = noChewLine(state, monster, check);
+      if (line) ctx.log(state, line);
+    }
     if (monster.baffledRound === state.round) break;   // Kuchisake-onna, baffled (kuchisake.js): the rest of her turn is lost
     // Lesser Rakshasa: Illusory Allies (rakshasa.js). Its clones copy the roll but summon nothing.
     if (card.abilities[intent.ability]?.illusions) {
@@ -1930,6 +1973,18 @@ export function executeIntent(state, board, monster, ctx, events) {
           const line = takeSoul(state, monster, pl, wasDoor, landed, board);
           if (line) ctx.log(state, line);
         }
+      } else if (o.op === 'bell') {
+        // The Bell (nachzehrer.js): it tolls over the row it swung over when it rolled; everyone still in it.
+        const row = intent.row ?? board.grid.coords(monster.pos).y;
+        const targets = bellTargets(board, row, targetable(state));
+        state.nachBells = (state.nachBells ?? 0) + 1;
+        state.nachBellHits = (state.nachBellHits ?? 0) + targets.length;
+        if (!targets.length) { ctx.log(state, `${source}: the bell tolls over an empty row.`); continue; }
+        ctx.log(state, `${source}: the bell tolls over ${targets.map((p) => p.name).join(', ')}.`);
+        attacked = true;
+        hit = targets;
+        events.push({ type: 'monsterAttack', id: monster.id, seat: targets[0].seat, cell: monster.pos, area: true, attack: type });
+        for (const pl of targets) struck(state, monster, intent.name, pl, ctx, () => applyDamage(state, board, pl, type, roll(o.dmg), { ...opts, area: true }, events));
       } else if (o.op === 'snatch') {
         // Spare Parts (gremlin.js): it takes an item from the one it reached, then bolts away from everyone with it.
         const t = closeTarget(state, board, monster.pos, monster);

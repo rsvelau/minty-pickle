@@ -60,6 +60,7 @@ grade either side by chance.
 | Aswang (2026-12-15, its own run, current rules, 40 games a cell) | ★★★ | 5% | 33% | 88% | 100% | 100% | 100% | ★★★ |
 | Night Hag (2026-12-16, its own run, 40 games a cell; toughness 6, −2 in the light) | ★★★★ | 5% | 23% | 65% | 95% | 100% | 100% | ★★★★ |
 | Kelpie (2026-12-16, its own run, one bridle, 40 games a cell) | ★ | 88% | 100% | 100% | 100% | 100% | 100% | ★ |
+| Nachzehrer (2026-12-16, its own run, toughness 5, 20 games a cell) | ★★★ | 25% | 65% | 80% | 100% | 100% | 100% | ★★★ |
 | Erlking (2026-12-16, its own run, Whisper reaches the Child blocked or not, the Lured Child runs at once, 40 games a cell) | ★★ | 58% | 80% | 90% | 98% | 100% | 100% | ★★ |
 | Ahool (2026-12-16, its own run, freed only from beside, 40 games a cell) | ★★★★ | 15% | 40% | 70% | 98% | 90% | 93% | ★★★★ |
 | Corrupted Yaksha (2026-12-15, its own run, severing rules, 40 games a cell) | ★★★★ | 23% | 53% | 70% | 100% | 100% | 100% | ★★★★ |

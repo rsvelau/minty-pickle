@@ -130,7 +130,7 @@ export function createMonsterRoute({ group, centreOf, board, getState, isShown, 
           const west = at(g.index(0, act.row)), east = at(g.index(g.cols - 1, act.row));
           segment(west.clone().add(new THREE.Vector3(-0.5, 0, 0)), east, t.colour, 0.45, drawn);
           dotted(west, east, t.colour, 0.9, drawn);
-          drawn.add(label([[`${n} ◎ Westward Sweep: row ${act.row + 1}`, t.soft]], t.colour, west, m(1.3), 0.9));
+          drawn.add(label([[`${n} ◎ ${act.name}: row ${act.row + 1}`, t.soft]], t.colour, west, m(1.3), 0.9));   // (Westward Sweep; the Nachzehrer's Bell)
         }
         for (const hit of act.strikes) {
           const t = ATTACK_TYPES[act.type] ?? ATTACK_TYPES.P;

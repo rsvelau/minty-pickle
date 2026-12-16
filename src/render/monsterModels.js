@@ -1100,6 +1100,33 @@ export function createMonsterModels(terrainify) {
     return rig(body, (t) => { body.rotation.y = 0.06 * Math.sin(t * 0.5); body.position.y = m(0.02 * Math.sin(t * 1.1)); });
   };
 
+  // The Nachzehrer (2026-12-16): a corpse risen from its grave, stooped, swollen and ruddy from feeding, wrapped in a
+  // grave shroud torn to rags; one fist holds a strip of the shroud to its mouth, chewing; the other hand hangs. Its
+  // eyes a dull red.
+  B.nachzehrer = () => {
+    const p = parts();
+    const shroud = '#d8d0b8', rag = '#b8ae94', skin = '#b06a5a', dirt = '#5a4a38', mouth = '#3a1a18';
+    p.cyl(0.27, 0.36, 1.05, [0, 0.53, 0], shroud, [0, 0, 0], 10);                     // the shroud, to the ground
+    for (let k = 0; k < 8; k++) {                                                      // its torn hem
+      const a = (k / 8) * Math.PI * 2;
+      p.cone(0.06, 0.22, [Math.sin(a) * 0.3, 0.09, Math.cos(a) * 0.3], k % 2 ? rag : dirt, [Math.PI, 0, 0], 4);
+    }
+    p.ball(0.29, [0, 1.12, 0.04], shroud, [1, 0.85, 0.9]);                              // the swollen body, stooped
+    p.ball(0.2, [0, 1.42, 0.12], skin, [1.05, 0.9, 0.95]);                              // the ruddy shoulders, bare
+    p.ball(0.15, [0, 1.6, 0.22], skin, [1, 1.05, 1]);                                   // the fat face, thrust forward
+    p.ball(0.06, [0, 1.53, 0.35], mouth, [1, 0.6, 0.5]);                                // the chewing mouth
+    p.limb([0.2, 1.42, 0.1], [0.22, 1.2, 0.34], 0.06, 0.05, skin);                      // the arm up to the mouth
+    p.limb([0.22, 1.2, 0.34], [0.06, 1.5, 0.36], 0.05, 0.04, skin);
+    p.limb([0.06, 1.52, 0.38], [0.14, 1.0, 0.42], 0.025, 0.04, rag);                    // the strip of shroud, chewed
+    p.limb([-0.2, 1.42, 0.1], [-0.28, 0.95, 0.16], 0.06, 0.05, skin);                   // the other arm, hanging
+    p.ball(0.06, [-0.29, 0.9, 0.17], skin, [1, 1.2, 1]);                                // its hand
+    for (let k = 0; k < 5; k++) p.cone(0.02, 0.12, [-0.08 + k * 0.04, 1.74, 0.16], dirt, [-0.5, 0, 0], 4);   // lank grave-soiled hair
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.06, 1.64, 0.35], '#ff5040', 0.016, 0.1);
+    return rig(body, (t) => { body.rotation.x = 0.04 * Math.sin(t * 2.4); body.position.y = m(0.01 * Math.sin(t * 4.8)); });   // chewing
+  };
+
   // The Kelpie (2026-12-16): a fine grey horse, dripping wet, its mane hung with river weed, standing quiet with its
   // head low, as if waiting to be petted. Its eyes are a drowned green.
   B.kelpie = () => {

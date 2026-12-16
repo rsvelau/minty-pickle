@@ -59,6 +59,7 @@ export const OBSERVATIONS = {
   FB: { label: 'Fish Bones on the Rooftops', visual: 'fishbones' },
   HW: { label: "Hoofprints at the Water's Edge", visual: 'hoofprints' },
   SF: { label: 'Small Footprints Leading Away', visual: 'smallprints' },   // a child's bare footprints in the frost, walking off toward the trees, none coming back (the Erlking)
+  BT: { label: 'A Bell Tolling at Night', visual: 'bell' },   // the church bell heard at 3 a.m., the tower locked, the rope still swinging (the Nachzehrer)
   TB: { label: 'Tangled Bedsheets', visual: 'bedsheets' },   // a bed stripped and knotted, two hollows pressed deep into the mattress (the Night Hag)   // hoofprints that lead into the water and never come out (the Kelpie)   // fish bones and scales scattered over the roofs, gutters torn   // roots splitting floorboards and pavement, a tree where none stood yesterday (the Corrupted Yaksha)   // dead starlings under a west window, wings smeared on the glass (the Sluagh)           // greasy jars of pale fat, the smell of melted lard (the Pishtaco)
 };
 

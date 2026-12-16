@@ -384,6 +384,23 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  nachzehrer: {
+    rules: [
+      'Kin: when it rises, one investigator is drawn by lot. If the Kin dies, another is drawn; the Shroud stays.',
+      'Chewing the Shroud: if it can see its Kin within 6 spaces, it stays where it is and chews: Shroud +1 (up to 4). Each point of Shroud is +1 toughness. From Shroud 2 the Kin has −1 die until dawn.',
+      'Its gaze is stopped by walls, doors and investigators: stand in the line between it and the Kin to guard them.',
+      'When it can\'t chew (no sight of the Kin, someone in the way, the coin, the Shroud full), it comes for the Kin instead.',
+      'The Bell: it swings over the row its Kin stands in when it rolls, and tolls on its turn. Step out of that row.',
+      'The coin in its mouth: beside it, spend an Obol and a free 5+: the Shroud to 0, and it chews no more tonight.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Keep its eyes off its Kin, and get a coin in its mouth.',
+    says: {
+      'Grave Hunger': '{move} 6 toward the nearest player, then attacks for 🎲🎲.',
+      'Chewing the Shroud': 'Sees its Kin within 6: stays and chews (Shroud +1). Otherwise {move} 6 toward the Kin and attacks for 🎲🎲.',
+      'The Bell': 'The bell swings over its Kin\'s row; on its turn it tolls: 🎲 to everyone still in that row.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   erlking: {
     rules: [
       'The Child: when he rises, a child waits at an Objective marker far from the Start. Step onto them to take them by the hand.',
