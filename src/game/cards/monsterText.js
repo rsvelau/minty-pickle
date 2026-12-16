@@ -384,6 +384,24 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  kelpie: {
+    rules: [
+      'Stuck Fast: a Gentle Nuzzle or Mist off the Water through Defense sticks the one hit to its hide. They can\'t move on their own, and it rolls no dice while it holds them: it drags them to the water.',
+      'To the Water: up to 5 spaces a turn toward the nearest shore, and on reaching it, into the shallows.',
+      'Held Under: from the turn they go in, the team has 2 turns. Then they drown, whatever their health.',
+      'Pull free: any free die of 4+, theirs or a teammate\'s from beside them, on land or in the water.',
+      'The Bridle: take it at the Outdoor Store {12}; from beside the Kelpie spend a free 6, and it must obey.',
+    ],
+    goal: 'Kill it or Bridle it. Choose who goes in after the one it takes, and who fetches the bridle.',
+    says: {
+      'Gentle Nuzzle': '{move} 6 toward the nearest player, then attacks for 🎲 + 1: through Defense, they are Stuck Fast.',
+      'Rearing Hooves': '{move} 6 toward the nearest player, then rears: 🎲 to everyone beside it.',
+      'Mist off the Water': 'It appears beside the nearest player and attacks for 🎲: through Defense, they are Stuck Fast.',
+      'To the Water': 'It gallops up to 5 spaces for the shore with the one stuck to it, and drags them into the shallows.',
+      'Held Under': 'It holds them under. 2 turns to pull them free (any free 4+, from beside them), then they drown.',
+    },
+    track: ['−2 health', 'Mist off the Water is disabled'],
+  },
   ahool: {
     rules: [
       'Beats: it circles, then dives, over and over. Aloft, nothing can reach it.',

@@ -82,6 +82,9 @@ const YAKSHA_CUT = (globalThis.process?.env?.BOT_CUT ?? '1') !== '0';
 // The Ahool (ahool.js): while it's aloft and about to dive, the rest wait 2-3 spaces from its Quarry, outdoors, to
 // strike where it lands (BOT_AMBUSH=0: no ambush, they go about as usual).
 const AHOOL_AMBUSH = (globalThis.process?.env?.BOT_AMBUSH ?? '1') !== '0';
+// The Kelpie (kelpie.js): pull the stuck loose (BOT_PULL=0: never), fetch and slip on the bridle (BOT_BRIDLE=0: never).
+const KELPIE_PULL = (globalThis.process?.env?.BOT_PULL ?? '1') !== '0';
+const KELPIE_BRIDLE = (globalThis.process?.env?.BOT_BRIDLE ?? '1') !== '0';
 // ... and with someone Clutched, the rest get beside them to strike it free (BOT_FREE=0: they fight as usual).
 const AHOOL_FREE = (globalThis.process?.env?.BOT_FREE ?? '1') !== '0';
 const SLUAGH_SHELTER = (globalThis.process?.env?.BOT_SHELTER ?? '1') !== '0';
@@ -438,6 +441,16 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     // The Mare (2026-12-14): a teammate being ridden comes first; only a blow from beside them throws it off.
     const ridden = state.players.find((p) => p !== pl && !p.dead && p.ridden && state.monsters.some((m) => m.id === p.ridden));
     if (ridden && !pl.ridden) { fighting = true; return [ridden.pos]; }
+    // The Kelpie (kelpie.js): someone Stuck Fast, or under the water: the nearest two of us go beside them to pull
+    // them loose (any free 4+). Under the water, everyone who can get there.
+    const stuck = KELPIE_PULL && state.players.find((p) => p !== pl && !p.dead && p.stuck !== undefined && p.stuck !== null);
+    if (stuck && (pl.stuck === undefined || pl.stuck === null)) {
+      const by = besideFree(pl, stuck.pos);
+      const d = distTo(by.length ? by : [stuck.pos]);
+      const mine = d[pl.pos] ?? -1;
+      const closer = state.players.filter((p) => p !== pl && p !== stuck && !p.dead && !p.dying && (d[p.pos] ?? -1) >= 0 && (mine < 0 || d[p.pos] < mine)).length;
+      if (mine >= 0 && (stuck.drowning !== undefined || closer < 2)) { fighting = true; return by.length ? by : [stuck.pos]; }
+    }
     // A summoned minion (minions.js) close by: it has to die before the night is won, so fight it. (It isn't the
     // hunted monster: the bots know only what the Casebook shows.)
     const minion = state.monsters.filter((m) => m.minion && m.pos >= 0 && m.hp !== null)
@@ -541,6 +554,18 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           if (others.every((p) => (d[p.pos] ?? Infinity) >= mine) && mine < Infinity) return goal;
           continue;
         }
+        if (st.do === 'collect' && st.item === 'bridle') {
+          // The Kelpie's bridle (kelpie.js): the nearest of us fetches it, while no one has it.
+          if (!KELPIE_BRIDLE || teamHas('bridle')) continue;
+          if (!dropped.some((d) => d.item === 'bridle') && (!at.length || (st.unique && ob.taken?.bridle))) continue;
+          const lying = dropped.filter((d) => d.item === 'bridle').map((d) => d.cell);
+          const goal = lying.length ? lying : at;
+          const d = distTo(goal[0]);
+          const mine = d[pl.pos] ?? Infinity;
+          const others = state.players.filter((p) => p !== pl && !p.dead && !p.dying && !p.escaped && (p.stuck === undefined || p.stuck === null));
+          if (others.every((p) => (d[p.pos] ?? Infinity) >= mine) && mine < Infinity) return goal;
+          continue;
+        }
         if (st.do === 'collect' && HANDFULS[st.item]) {
           // The Duppy's handfuls (duppy.js): everyone carries one of each. Go for one not too far off (any distance
           // before it rises), then fight.
@@ -607,6 +632,10 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         } else if (st.do === 'research' && !state.secretWeak?.revealed && at.length) return at;   // Lesser Rakshasa: the Library first
         else if (st.do === 'disrupt' && state.secretWeak?.revealed && at.length && !(ob.rituals ?? []).some((c) => at.includes(c))
           && !pl.inventory.equipment.some((it) => (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).some((a) => a.fx?.dmg !== undefined && isWeakTo(state, monster, a.kind)))) return at;   // nothing it fears in hand: another weakness
+        else if (st.do === 'seal' && monster && monster.pos >= 0 && sealOf(monster)?.from === 'beside') {
+          // The Kelpie's bridle (kelpie.js): whoever holds it goes beside it, a 6 kept back; the rest fight as usual.
+          if (KELPIE_BRIDLE && sealItem(pl, monster)) { fighting = true; const at = objectiveCells(board, monster).filter((c) => c !== monster.pos); if (at.length) return at; }
+        }
         else if (st.do === 'seal' && monster && monster.pos >= 0 && faces(monster)) {
           // The Pontianak's nail, the Jiangshi's talisman (facing.js): whoever holds it goes for the space behind her
           // (in front of it); till it will hold, beside it, out of its front. The rest close in: decoys, so it turns
@@ -1080,6 +1109,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Beside a memorial with the candle out: relight it for an Obol.
         const relight = ready.find((e) => e.item === 'relight');
         if (relight) return relight.action;
+        // Someone stuck fast to the Kelpie, myself or beside me, and a free 4+: pull them loose (kelpie.js).
+        const unstick = KELPIE_PULL && ready.find((e) => e.item === 'unstick');
+        if (unstick) return unstick.action;
         // Behind the Pontianak, in front of the Jiangshi, with a 4+: the nail, the talisman (facing.js).
         const sealing = ready.find((e) => e.item === 'seal');
         if (sealing) return sealing.action;

@@ -28,6 +28,7 @@ import { RANGE, cellRange, INJURY_TRACKS } from './cards/injuries.js';
 import { doorsAround } from './doors.js';
 import { cartBeside } from './ankou.js';
 import { sealTarget, sealOf, sealWhere } from './facing.js';
+import { pullable, kelpieHolding, lureOf } from './kelpie.js';
 import { canRelightAtMemorial, memorialBeside, memorialsLive } from './objectives/verbs.js';
 import { kappaBeside, mirrorDice } from './kappa.js';
 import { golemBeside, eraseNeed, emetOf } from './golem.js';
@@ -175,6 +176,8 @@ export function skillStatus(state, board, pl) {
   if (doorsAround(state, board, pl.pos).some((d) => d.status === 'blocked')) out.push(forceDoor(state, board, pl, mine, free));
   // The Ankou: beside his cart, pull a linchpin with a 6.
   if (cartBeside(state, board, pl)) out.push(unpinSkill(state, board, pl, mine, free));
+  // The Kelpie (kelpie.js): pull someone Stuck Fast loose (yourself, or a teammate beside you) with a 4+.
+  if (pullable(state, board, pl)) out.push(unstickSkill(state, board, pl, mine, free));
   // The Pontianak's nail, the Jiangshi's talisman (facing.js): from behind her / in front of it, with a 4+.
   if (sealTarget(state, pl)) out.push(sealSkill(state, board, pl, mine, free));
   // The Duppy: a handful of beans or beads to scatter on your space.
@@ -488,6 +491,27 @@ function sealSkill(state, board, pl, mine, free) {
   const die = [...free].filter((d) => d.v >= s.min).sort((a, b) => a.v - b.v)[0];
   if (!die) return set('almost', `Needs a free ${s.min}+`);
   const action = { type: 'seal', seat: state.cur, die: die.n };
+  const r = tryOnCopy(state, board, action);
+  if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
+  e.action = action;
+  return set('now');
+}
+
+// The Kelpie (kelpie.js): pull the one Stuck Fast loose with any free 4+ (item 'unstick').
+function unstickSkill(state, board, pl, mine, free) {
+  const v = pullable(state, board, pl);
+  const need = lureOf(kelpieHolding(state, v)?.kind)?.free ?? 4;
+  const label = v === pl ? 'Tear free' : `Pull ${v.name} free`;
+  const card = { name: 'The Kelpie’s hide', abilities: [{ range: 'close', kind: null, name: label, dice: 1, req: `${need}+`, limit: null, text: `Spend a free ${need}+ to pull ${v === pl ? 'yourself' : v.name} loose from the Kelpie (out of the water, if under).`, fx: {} }] };
+  const e = { item: 'unstick', ability: 0, name: label, card, status: 'not', why: '', action: null, manual: false };
+  const set = (status, why = '') => { e.status = status; e.why = why; return e; };
+  if (pl.dead) return set('not', `${pl.name} is dead`);
+  if (!mine) return set('not', `On ${pl.name}’s turn`);
+  if (!USE_PHASES.includes(state.phase)) return set('not', state.phase === 'moving' ? 'Finish moving first' : 'Not right now');
+  if (state.phase === 'idle' && !(state.pool ?? []).length) return set('almost', `Roll first: needs a ${need}+`);
+  const die = [...free].filter((d) => d.v >= need).sort((a, b) => a.v - b.v)[0];
+  if (!die) return set('almost', `Needs a free ${need}+`);
+  const action = { type: 'unstick', seat: state.cur, die: die.n };
   const r = tryOnCopy(state, board, action);
   if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
   e.action = action;

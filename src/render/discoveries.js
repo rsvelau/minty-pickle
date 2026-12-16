@@ -485,6 +485,20 @@ export const PAINT = {
     g.fillStyle = 'rgba(70,120,50,0.9)';                                                   // a sapling, overnight
     for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(132 + (r() - 0.5) * 40, 80 + (r() - 0.5) * 30, 12, 6, r() * 3, 0, 7); g.fill(); }
   },
+  // Hoofprints at the Water's Edge (the Kelpie): wet hoofprints across the mud, leading into the water, none back.
+  hoofprints(g, r) {
+    g.fillStyle = 'rgba(70,60,45,0.95)'; g.fillRect(0, 0, 256, 256);                      // the mud bank
+    g.fillStyle = 'rgba(40,70,90,0.95)'; g.beginPath(); g.moveTo(0, 180); g.bezierCurveTo(80, 160, 170, 200, 256, 170); g.lineTo(256, 256); g.lineTo(0, 256); g.fill();   // the water
+    g.strokeStyle = 'rgba(160,190,210,0.5)'; g.lineWidth = 2;
+    for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(20 + k * 60, 205 + k * 8); g.lineTo(60 + k * 60, 205 + k * 8); g.stroke(); }   // ripples
+    for (let k = 0; k < 7; k++) {                                                          // hoofprints, toward the water
+      const x = 70 + k * 18 + (k % 2) * 22, y = 20 + k * 24;
+      g.fillStyle = 'rgba(25,20,15,0.95)'; g.beginPath(); g.arc(x, y, 11, Math.PI * 0.15, Math.PI * 1.85); g.fill();
+      g.fillStyle = 'rgba(120,150,170,0.6)'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();   // standing water in them
+    }
+    g.strokeStyle = 'rgba(60,100,60,0.9)'; g.lineWidth = 3;                                // a strand of river weed
+    g.beginPath(); g.moveTo(150, 150); g.bezierCurveTo(170, 140, 160, 120, 185, 110); g.stroke();
+  },
   // Fish Bones on the Rooftops (the Ahool): roof tiles strewn with fish skeletons and scales, a gutter torn away.
   fishbones(g, r) {
     g.fillStyle = 'rgba(120,60,45,0.95)';                                                  // the roof tiles

@@ -45,7 +45,8 @@ import { kappaBeside, mirrors, bow } from './kappa.js';
 import { scatterError, scatter } from './duppy.js';
 import { setupToc, offerCount, dealQualities } from './toc.js';
 import { setupTocSkills, ping, sanctify, pillar, takeSanctified, arcaneStart, crateSpots, arcaneSpec } from './tocSkills.js';
-import { useEquipment, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective, finishOpen, FINISH_AFTER } from './equipmentPlay.js';
+import { syncKelpie, pullable, kelpieHolding, release, lureOf, drowning, breathOut } from './kelpie.js';
+import { useEquipment, banishMonster, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective, finishOpen, FINISH_AFTER } from './equipmentPlay.js';
 import { cartBeside, pullPin, ankouOf } from './ankou.js';
 import { golemBeside, eraseError, erase, emetOf, underClay } from './golem.js';
 import { pickUpGear, fixError, fix } from './gremlin.js';
@@ -463,7 +464,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'bow', 'erase', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'bow', 'erase', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -536,6 +537,8 @@ function applyActionNow(state, board, action) {
       // Enveloped (the Shambler): trapped inside it, Encumbered (one die); a third element splits it open.
       // Ridden (the Mare): Encumbered, one die, no moving on their own; a teammate has to throw it off (mare.js).
       if (pl.ridden !== undefined && pl.ridden !== null) { state.noMove = true; log(state, `${who(state)} is ridden by the Mare: Encumbered, one die, no moving, and no harming it. A teammate beside them has to throw it off (a blow through its toughness, or Iron or Magic).`); }
+      // Stuck Fast (the Kelpie): stuck to its hide, or held under the water; any free 4+ pulls them loose (kelpie.js).
+      if (pl.stuck !== undefined && pl.stuck !== null) { state.noMove = true; log(state, drowning(pl) ? `${who(state)} is held under the water by the Kelpie: no moving. Any free die of 4+ pulls them loose, theirs or a teammate's from beside them.` : `${who(state)} is Stuck Fast to the Kelpie: no moving on their own. Any free die of 4+ pulls them loose, theirs or a teammate's from beside them.`); }
       if (pl.enveloped) { state.noMove = true; log(state, `${who(state)} is Enveloped inside the Shambler: Encumbered, one die, no moving. Three different elements will split it open.`); }
       // Discard Magic & no light for ⌛ (Shadow People): over when its player's turn comes round again.
       if (state.flags?.noLight && state.flags.noLight.seat === state.cur && state.flags.noLight.round !== state.round) delete state.flags.noLight;
@@ -1013,8 +1016,34 @@ function applyActionNow(state, board, action) {
       die.usedFor = s.label ?? 'Seal';
       log(state, sealIt(state, m, pl));
       events.push({ type: 'objStep', seat: pl.seat, cell: m.pos, text: s.label ?? 'Sealed' });
-      if (!state.objectiveDone) achieveObjective(state, { log, state, randInt }, events);
+      // The Kelpie's bridle (kelpie.js): it must obey, and the night is won at once (killing it wins too).
+      if (s.banish) { state.kelpieBridled = (state.kelpieBridled ?? 0) + 1; banishMonster(state, { log, state, randInt }, events); syncKelpie(state, board); }
+      else if (!state.objectiveDone) achieveObjective(state, { log, state, randInt }, events);
       if (state.phase === 'over') break;
+      restop(state, board, events);
+      break;
+    }
+    case 'unstick': {
+      // The Kelpie (kelpie.js): pull the one Stuck Fast loose (yourself, or a teammate beside you, on land or in the
+      // water) with any free rolled die of 4+ (designer, 2026-12-16: a general cost, not a Fighting die).
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      const v = pullable(state, board, pl);
+      if (!v) return fail('no one stuck to it beside you');
+      const m = kelpieHolding(state, v);
+      const need = lureOf(m.kind).free;
+      if (!state.pool.length) return fail(`roll first: it takes a ${need}+`);
+      const n = action.die | 0;
+      const die = state.pool[n];
+      if (!die || die.spent || state.slots.includes(n) || state.defSlots.includes(n)) return fail('use a rolled die that is not slotted or spent');
+      if (die.v < need) return fail(`it takes a ${need} or more`);
+      die.spent = true;
+      die.usedFor = 'Pull free';
+      const wet = drowning(v);
+      state.kelpieFreed = (state.kelpieFreed ?? 0) + 1;
+      release(state, board, m, { log }, events, v === pl
+        ? `${pl.name} tears free of the ${MONSTER_BY_ID[m.kind].name}${wet ? ' and struggles up out of the water' : ''}.`
+        : `${pl.name} hauls ${v.name} loose from the ${MONSTER_BY_ID[m.kind].name}${wet ? ', up out of the water' : ''}.`);
       restop(state, board, events);
       break;
     }
@@ -1960,6 +1989,7 @@ function endTurn(state, board, events) {
   if (state.rescues?.length && !pl.dead) endTurnRescues(state, board, pl, { log, randInt }, events);   // the Escaped Inmate, in the dark
   relightHere(state, board, pl, { state, log, randInt }, events); // Shadow People: ending the turn on the stand
   suffocate(state, board, pl, { state, log, randInt }, events);   // Shadow People: a lit candle in the dark
+  breathOut(state, board, pl, { log }, events);                    // the Kelpie: a teammate's turn gone by, the one under a breath nearer drowning
   const left = unusedDice(state);
   pl.lastMove = state.pool.filter((d) => d.spent).map((d) => ({ ...d })); // for Exhaust (Movement die)
   const back = state.pool.filter((d) => d.resonant).length;

@@ -867,6 +867,30 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'P', observations: ['IS', 'CM', 'FB'], lair: 'HC' },
   },
+  // The Kelpie (designer, 2026-12-16): ★, the water horse of Scottish folklore, a Spiritual Kill, or Bridle it. Whoever
+  // it strikes through Defense sticks fast to its hide; it drags them to the water and holds them under (rules, the
+  // lore and the designer's answers: game/kelpie.js).
+  {
+    id: 'kelpie', name: 'Kelpie', hp: 14, toughness: 5, badge: 2, stars: 1,
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    lure: { drag: 5, drown: 2, free: 4 },   // kelpie.js
+    seal: { item: 'bridle', min: 6, from: 'beside', banish: true, label: 'Slip the bridle on',
+      verb: 'slips the bridle over the Kelpie’s head: the water horse bows its neck and must obey.',
+      text: 'From beside it (or on its space), spend a free 6: it must obey, and the night is won.' },
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'Stuck Fast: its Gentle Nuzzle or Mist off the Water, through Defense, sticks the one hit to its hide. It drags them to the water (5 spaces a turn) and under; from then the team has 2 turns before they drown. Any free die of 4+ pulls them loose: theirs, or a teammate’s from beside them. Or fetch the bridle at the Outdoor Store and slip it on with a free 6 from beside it.',
+    objective: 'Kill or Bridle: wear its health down to 0, or take the bridle at the Outdoor Store {12} and, from beside the Kelpie, spend a free 6 to slip it on.',
+    weakness: ['iron', 'salt'], immune: [],
+    weaknessTrack: [{ hits: 1, text: '−2 HP' }, { hits: 3, text: 'Disable Mist off the Water' }],
+    abilities: [
+      A('spiritual', 'Gentle Nuzzle', '1-3', 'Pursue (6) and Stuck Fast (die + 1)'),
+      A('spiritual', 'Rearing Hooves', '4-5', 'Pursue (6) and Area Attack (die, 1)'),
+      A('spiritual', 'Mist off the Water', '6', 'Land adjacent to the nearest player and Stuck Fast (die)'),
+      A('spiritual', 'To the Water', 'Someone stuck', 'It gallops up to 5 spaces for the shore with them, and into the shallows'),
+      A('spiritual', 'Held Under', 'Someone under', 'It holds them under: 2 turns to pull them free, then they drown'),
+    ],
+    evidence: { attack: 'S', observations: ['WT', 'FW', 'HW'], lair: 'HC' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

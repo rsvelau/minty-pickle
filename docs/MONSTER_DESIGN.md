@@ -203,7 +203,7 @@ The three sibling ladders are one good way to build a family, not the only one.
 
    | Stars | Hunted monsters | Count |
    |---|---|---|
-   | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15) | 9 |
+   | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15), Kelpie (2026-12-16) | 10 |
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15) | 10 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15) | 14 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool (2026-12-16) | 5 |
@@ -358,6 +358,18 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   without end; once a night (then its 6 is a blow) kept the twist. Without it at all, B wins 95%.
 - *publicState strips only what it is told to.* The hidden Stranger's id lived in state.mystery and leaked until
   publicState deleted it: a secret needs a test that the players' view doesn't hold it.
+
+**Lessons from the Kelpie (2026-12-16):**
+- *A rescue clock counted in rounds is no clock with four rescuers.* "2 turns" counted as 2 rounds gave the team up
+  to 8 investigator turns, several dice each, to roll one 4+: no one drowned in 40 D games. Counted as teammates'
+  turns (designer's wording: "teammates on the shore have only 2 turns") it bites: about 1 in 4 dragged under drown.
+- *A stick that waits a turn is shaken off before it matters.* Stuck at the end of its turn, the victim's own next
+  turn freed them 3 times in 4 before any drag. It now gallops for the water at once (the rest of its roll).
+- *An alternate win that's only fetch-and-roll ends the night early.* With no wait, the bridle won 36 of 40 D games
+  within a few rounds of midnight. The standing rule (an objective holds from 3 rounds after it rises) and a tougher
+  body (toughness 5) make it the team's counter: worth 27 points at D (90% vs 63% never bridling).
+- *Saving lives isn't winning at ★.* Pulling free halves the deaths (0.8 vs 1.3 a game at D) but moves the win rate
+  only 2 points: a ★ D team wins with a drowned investigator.
 
 **Lessons from the Ahool (2026-12-16):**
 - *A monster that is only hittable half the time still dies fast if it attacks half as often.* As pitched (30

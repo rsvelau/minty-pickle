@@ -66,6 +66,7 @@ export function sideCell(board, monster, side) {
 // (the Pontianak's nape): any of the three spaces at her back, open to her (2026-12-15: built as only the space
 // directly behind, a Pontianak with her back to a wall was safe all night; all-SS teams lost a third of their nights).
 export function objectiveCells(board, monster) {
+  if (monster?.pos >= 0 && MONSTER_BY_ID[monster.kind]?.seal?.from === 'beside') return besideCells(board, monster);
   if (!faces(monster) || monster.pos < 0) return [];
   if (facingSide(monster) !== 'behind') { const c = sideCell(board, monster, 'front'); return c >= 0 ? [c] : []; }
   const f = monster.facing ?? [1, 0];
@@ -78,6 +79,20 @@ export function objectiveCells(board, monster) {
     const x = p.x + dx, y = p.y + dy;
     if (!g.inBounds(x, y) || !g.cells[g.index(x, y)].walkable) continue;
     // Open to her: one orthogonal step, or a diagonal by either way round without a wall.
+    const ok = !dx || !dy ? g.canStep(p.x, p.y, dx, dy)
+      : (g.canStep(p.x, p.y, dx, 0) && g.canStep(p.x + dx, p.y, 0, dy)) || (g.canStep(p.x, p.y, 0, dy) && g.canStep(p.x, p.y + dy, dx, 0));
+    if (ok) out.push(g.index(x, y));
+  }
+  return out;
+}
+// The Kelpie's bridle (kelpie.js; seal.from 'beside'): its own space and every walkable space beside it, open to it.
+function besideCells(board, monster) {
+  const g = board.grid;
+  const p = g.coords(monster.pos);
+  const out = [monster.pos];
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const x = p.x + dx, y = p.y + dy;
+    if (!g.inBounds(x, y) || !g.cells[g.index(x, y)].walkable) continue;
     const ok = !dx || !dy ? g.canStep(p.x, p.y, dx, dy)
       : (g.canStep(p.x, p.y, dx, 0) && g.canStep(p.x + dx, p.y, 0, dy)) || (g.canStep(p.x, p.y, 0, dy) && g.canStep(p.x, p.y + dy, dx, 0));
     if (ok) out.push(g.index(x, y));
@@ -111,8 +126,13 @@ export const sealTarget = (state, pl) => (state.monsters ?? []).find((m) => m.po
 // Why `pl` can't seal it from where they stand (no die checked), or '' if they can.
 export function sealWhere(board, pl, monster) {
   const at = objectiveCells(board, monster);
-  const side = facingSide(monster) === 'behind' ? 'behind' : 'directly in front of';
   const name = MONSTER_BY_ID[monster.kind].name;
+  if (sealOf(monster)?.from === 'beside') {
+    // Stuck Fast to its hide (kelpie.js), your hands aren't free to slip the bridle on.
+    if (pl.stuck === monster.id) return `you are stuck fast to the ${name}: pull free first`;
+    return at.includes(pl.pos) ? '' : `stand beside the ${name}`;
+  }
+  const side = facingSide(monster) === 'behind' ? 'behind' : 'directly in front of';
   if (!at.length) return `no open space ${side} the ${name} (it faces ${facingName(monster)})`;
   if (!at.includes(pl.pos)) return `stand ${side} the ${name} (it faces ${facingName(monster)})`;
   return '';

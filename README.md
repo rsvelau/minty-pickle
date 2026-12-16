@@ -214,6 +214,13 @@ stars fade out on the way down.
   taken there, Soul Pull (an injury on the most injured within 6, Defense no help) and the **Westward Sweep** (it
   strafes the whole row of the most injured: 2 dice to everyone in it) can't reach inside, and The Flock beats at the
   shutters until they give way (12 damage; shut them again). Drawn in code; new Observation: Birds at the West Window.
+- **The Kelpie** (2026-12-16; ★, Spiritual, 14 health, toughness 5, weak to iron and salt; `src/game/kelpie.js`): a
+  Scottish water horse. **Kill it or Bridle it.** A Gentle Nuzzle (or Mist off the Water) through Defense leaves the
+  one hit **Stuck Fast** to its hide: it gallops up to 5 spaces for the shore with them at once, and on reaching it
+  drags them **under**. From then the teammates have **2 turns between them** to pull them free (any free 4+, from
+  beside them; the victim can try on their own turn too), or they drown. Holding someone it rolls no dice. The
+  **bridle** (Outdoor Store) slipped on with a free 6 from beside it wins the night (not while you're stuck to it, and
+  from 3 rounds after it rises). Drawn in code; new Observation: Hoofprints at the Water's Edge.
 - **The Ahool** (2026-12-16; ★★★★, Physical, a raider, 40 health, toughness 4, weak to fire and iron; `src/game/ahool.js`):
   a giant Javan bat that **circles, then dives**. Aloft nothing can reach it. Circling, it picks its **Quarry** (the
   investigator outdoors farthest from their nearest teammate) and cries "A-hool!" at anyone beside them; then it dives,

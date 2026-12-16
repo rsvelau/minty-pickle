@@ -1051,6 +1051,29 @@ export function createMonsterModels(terrainify) {
     });
   };
 
+  // The Kelpie (2026-12-16): a fine grey horse, dripping wet, its mane hung with river weed, standing quiet with its
+  // head low, as if waiting to be petted. Its eyes are a drowned green.
+  B.kelpie = () => {
+    const p = parts();
+    const coat = '#8a9098', mane = '#2e4a3a', hoof = '#2a2a2a', weed = '#4a6a3a';
+    p.ball(0.3, [0, 0.95, 0], coat, [0.8, 0.75, 1.5]);                              // the barrel
+    p.limb([0, 1.1, 0.38], [0, 1.4, 0.58], 0.11, 0.08, coat);                      // the neck, arched
+    p.ball(0.11, [0, 1.38, 0.72], coat, [0.75, 0.8, 1.6]);                         // the long head, low
+    for (const s0 of [-1, 1]) {
+      p.cone(0.03, 0.1, [s0 * 0.05, 1.52, 0.62], coat, [0, 0, s0 * -0.2], 4);      // ears
+      for (const z of [-0.3, 0.3]) {
+        p.limb([s0 * 0.13, 0.8, z], [s0 * 0.14, 0.12, z + 0.02], 0.05, 0.035, coat);   // the legs
+        p.ball(0.05, [s0 * 0.14, 0.06, z + 0.03], hoof, [1, 0.6, 1.2]);                // hooves
+      }
+    }
+    for (let k = 0; k < 6; k++) p.cone(0.03, 0.22, [0, 1.42 - k * 0.06, 0.52 - k * 0.04], k % 2 ? weed : mane, [Math.PI * 0.9, 0, 0], 4);   // the dripping mane, weed in it
+    p.limb([0, 1.0, -0.44], [0, 0.55, -0.56], 0.04, 0.02, mane);                    // the tail, wet
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.06, 1.42, 0.74], '#6affc0', 0.018, 0.12);
+    return rig(body, (t) => { body.rotation.x = 0.02 * Math.sin(t * 0.9); body.position.y = m(0.01 * Math.sin(t * 1.8)); });
+  };
+
   // The Corrupted Yaksha: a towering guardian of bark and root, a pot belly and crowned head of a temple yaksha,
   // its limbs gnarled into branches, moss and rot on its shoulders, a sickly green glow in its eyes.
   B['corrupted-yaksha'] = () => {

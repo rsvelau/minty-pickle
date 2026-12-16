@@ -2211,3 +2211,34 @@ Per game at C: 1.8 Clutches, 1.0 carried off, 0.4 freed (before: 2.0, 0.8, 1.1).
 the most isolated by definition, and when it wheels onto someone else (its Quarry ducked indoors) the new victim is
 often far from everyone. Starters 5/10; all-B random layouts 14/20.
 
+## The Kelpie (2026-12-16)
+
+★ Spiritual, a Kill or Bridle it (`src/game/kelpie.js`). Designer's answers: pulling free is a general cost (any free
+4+), the victim dragged into the shallows has 2 teammates' turns before drowning, the bridle comes from the Outdoor
+Store and goes on with a free 6 from beside it, weak to iron and salt.
+
+Expert bots, 4 players, 40 games a grade, 0 anomalies:
+
+| All D | All C | All B | All A | All S | All SS |
+|---|---|---|---|---|---|
+| 90% | 100% | 100% | 100% | 100% | 100% |
+
+Starters 9/10; all-B random layouts 20/20.
+
+What each part is worth (all-D, 40 games; ±8 is noise):
+
+| Switched off | Win | Deaths a game | Drowned (40 games) |
+|---|---|---|---|
+| Nothing (as built) | 90% | 0.8 | 8 |
+| Pulling free (`BOT_PULL=0`) | 88% | 1.3 | 39 |
+| The bridle (`BOT_BRIDLE=0`) | 63% | 1.7 | 15 |
+| Galloping at once when it sticks (`KELPIE_RUSH=0`) | 88% | 0.8 | 0 |
+
+Per game at D: 1.6 investigators stuck, 0.85 dragged under, 0.2 drowned; 0.9 freed by themselves, 0.5 by a teammate.
+Wins: 33 by the bridle, 3 by killing it.
+
+Tuning from the first build (14 health, toughness 3, drowning counted in rounds, the stick waiting a turn, the
+bridle at once): D 95-98%, no one ever drowned. The rescue clock now counts teammates' turns, it gallops at once, the
+bridle waits the usual 3 rounds after it rises, toughness 5. Tried and dropped: the stuck one Encumbered, it hunting the
+bridle carrier, healing when it drowns someone, damage +1 (none moved D more than noise).
+

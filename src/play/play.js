@@ -1349,15 +1349,16 @@ export function createPlay({
         else x.arc(128 + Math.cos(a) * rad, 128 + Math.sin(a) * rad, 4, 0, Math.PI * 2);
         x.fill();
       }
-    } else if (kind === 'nail' || kind === 'paper') {
-      // Where the Pontianak's nail goes in (behind her), the Jiangshi's talisman goes on (in front): facing.js.
-      x.strokeStyle = kind === 'nail' ? 'rgba(190,200,215,0.9)' : 'rgba(240,200,60,0.9)';
+    } else if (kind === 'nail' || kind === 'paper' || kind === 'bridle') {
+      // Where the Pontianak's nail goes in (behind her), the Jiangshi's talisman goes on (in front), the Kelpie's
+      // bridle (beside it): facing.js.
+      x.strokeStyle = kind === 'nail' ? 'rgba(190,200,215,0.9)' : kind === 'bridle' ? 'rgba(170,120,70,0.9)' : 'rgba(240,200,60,0.9)';
       x.lineWidth = 10;
       x.setLineDash([22, 14]);
       x.beginPath(); x.arc(128, 128, 104, 0, Math.PI * 2); x.stroke();
       x.setLineDash([]);
       x.font = '110px serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText(kind === 'nail' ? '📌' : '📜', 128, 136);
+      x.fillText(kind === 'nail' ? '📌' : kind === 'bridle' ? '🪢' : '📜', 128, 136);
     } else {
       // Sound rings round a little boombox.
       x.strokeStyle = 'rgba(255,214,120,0.8)';

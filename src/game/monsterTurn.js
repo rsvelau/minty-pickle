@@ -53,6 +53,8 @@ import { sabotages, sabotageOf, tinkererPrey, jam, snatch } from './gremlin.js';
 import { hides, sickPrey, intoCrowd } from './aswang.js';
 import { isYaksha, groveOf, grow, root, inGrove, treesSpot, groveTurn } from './yaksha.js';
 import { isAhool, ahoolIntents, ahoolDanger, ahoolTurn } from './ahool.js';
+const KELPIE_RUSH = (globalThis.process?.env?.KELPIE_RUSH ?? '1') !== '0';   // a trial switch: no drag on the turn it sticks
+import { stuckTo, stickFast, kelpieIntent, kelpieDanger, kelpieTurn, syncKelpie } from './kelpie.js';
 import { isHost, hostOf, batters, batter, soulsOf, takeSoul, pullTarget, sweepTargets, sheltered, soulDice, soulDamage, sweepRow } from './sluagh.js';
 import { renders, renderOf, drain, feedOnTallow } from './pishtaco.js';
 import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
@@ -393,6 +395,8 @@ export function parseAbility(text) {
     [/Lure \(([^,)]*),\s*R(\d+)\)/, (m) => ({ op: 'lure', dmg: damageSpec(m[1]), radius: Number(m[2]) })],
     [/Consume \(([^)]*)\)/, (m) => ({ op: 'consume', dmg: damageSpec(m[1]) })],
     [/Seize player/, () => ({ op: 'seize', dmg: { dice: 2 } })],
+    // Stuck Fast (die + 1): the Kelpie (kelpie.js): an attack; through Defense, the one hit sticks to its hide.
+    [/Stuck Fast \(([^)]*)\)/, (m) => ({ op: 'seize', dmg: damageSpec(m[1]), stick: true })],
     // Flush Out (…): the Alpha Pack's (barghestPack.js).
     [/Flush Out \(([^)]*)\)/, (m) => ({ op: 'flush', n: Number(/closes in (\d+)/.exec(m[1])?.[1] ?? 0) })],
     // Ride (8): the Mare (mare.js): to the nearest lone investigator within 8, and on. The Attack after it is what it
@@ -859,6 +863,7 @@ function predictVictims(state, board, monster, intents) {
   // The Mare, riding: only its rider is in danger (mare.js).
   if (riding(monster)) { monster.dangerTypes = { [monster.riding]: ['M'] }; return [monster.riding]; }
   if (isAhool(monster)) return ahoolDanger(state, board, monster);   // the Ahool: its beats (ahool.js)
+  if (stuckTo(state, monster)) return kelpieDanger(state, monster);   // the Kelpie, holding someone (kelpie.js)
   let rode = false;
   let pos = monster.pos;
   const card = MONSTER_BY_ID[monster.kind];
@@ -1062,6 +1067,14 @@ export function declareIntent(state, board, monster, ctx, events) {
     events.push({ type: 'monsterIntent', id: monster.id, rolls: [], danger: [...monster.danger] });
     return;
   }
+  // The Kelpie, holding someone: no dice; its turn is the drag, or holding them under (kelpie.js).
+  if (stuckTo(state, monster)) {
+    monster.intents = [kelpieIntent(state, monster)];
+    monster.danger = predictVictims(state, board, monster, monster.intents);
+    ctx.log(state, `The ${card.name}: ${monster.intents[0].name} (${monster.intents[0].text}).`);
+    events.push({ type: 'monsterIntent', id: monster.id, rolls: [], danger: [...monster.danger] });
+    return;
+  }
   // The Ahool: no dice but on a dive; its turn is the beat it's on (ahool.js).
   if (isAhool(monster)) {
     monster.intents = ahoolIntents(state, board, monster, () => rollDie(ctx));
@@ -1104,6 +1117,7 @@ export function refreshThreat(state, board, log = null) {
     }
   }
   syncRides(state);   // the Mare: a rider gone, or moved by something else (mare.js)
+  syncKelpie(state, board);   // the Kelpie: a victim gone, or it gone (kelpie.js)
   for (const monster of state.monsters) {
     if (monster.intents) monster.danger = predictVictims(state, board, monster, monster.intents);
   }
@@ -1413,6 +1427,14 @@ export function executeIntent(state, board, monster, ctx, events) {
     monster.intents = null; monster.danger = []; endMonsterTurn(monster);
     return;
   }
+  // The Kelpie, holding someone: To the Water, or Held Under (kelpie.js). Let go meanwhile: it rolled for nothing.
+  syncKelpie(state, board);
+  if (monster.intents?.[0]?.kelpie) {
+    if (stuckTo(state, monster)) kelpieTurn(state, board, monster, ctx, events, { mods, salted: saltedCells(state) });
+    else ctx.log(state, `The ${card.name} tosses its wet mane: the one it held is gone.`);
+    monster.intents = null; monster.danger = []; endMonsterTurn(monster);
+    return;
+  }
   // The Ahool: circling, diving, carrying off (ahool.js).
   if (isAhool(monster)) {
     ahoolTurn(state, board, monster, ctx, events, { mods, rollDie: () => rollDie(ctx) });
@@ -1434,6 +1456,7 @@ export function executeIntent(state, board, monster, ctx, events) {
       disrupt(state);   // (the action before this one)
       if (!alive(state).length) break;
       if (riding(monster)) break;   // the Mare has climbed on: the rest of its roll is spent on the ride
+      if (stuckTo(state, monster)) break;   // the Kelpie has someone stuck fast: the rest of its roll is spent on the drag
     // White Lady: with no one inside her building, Wrath and Regret become Infatuation.
     const intent = fallbackIntent(state, board, monster, card, declared, ctx);
     // The Duppy (duppy.js): a handful scattered on or beside it: it stops to count, and its turn is over.
@@ -1579,6 +1602,8 @@ export function executeIntent(state, board, monster, ctx, events) {
         struck(state, monster, intent.name, t, ctx, () => { out = applyDamage(state, board, t, type, roll(o.dmg), opts, events); });
         if (out !== 'injured' || t.dead || t.dying) continue;
         if (o.op === 'drag') drag(state, board, t, o.n, ctx, events);
+        // ... and gallops for the water with them at once (kelpie.js; the rest of its roll is spent on the drag).
+        else if (o.stick) { if (stickFast(state, board, monster, t, ctx, events) && KELPIE_RUSH) kelpieTurn(state, board, monster, ctx, events, { mods, salted: saltedCells(state) }); }
         else if (monster.carrying === null || monster.carrying === undefined) {
           monster.carrying = t.seat;
           t.seized = monster.id;
