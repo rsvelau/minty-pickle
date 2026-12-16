@@ -1,6 +1,6 @@
 # Monster Design Principles
 
-Draft 3 (2026-12-14, the win-condition mix 2026-12-15, the cost of a win 2026-12-16): the designer's answers are in (section 4); gameplay first, then the lore. This is the brief Claude designs new monsters and variants against.
+Draft 3 (2026-12-14, the win-condition mix 2026-12-15, the cost of a win and the night's clock 2026-12-16): the designer's answers are in (section 4); gameplay first, then the lore. This is the brief Claude designs new monsters and variants against.
 It collects what has been decided about monsters so far, from card comments, specs, playtests and the tracker, and puts it
 in priority order. The checklist for building a monster stays in `CLAUDE.md` ("Adding a monster"); this file is about
 what makes a monster good.
@@ -97,6 +97,9 @@ playtests **[L]**.
 37. **Report what a win costs** [D 2026-12-16]: injuries go home (slow healing, back-to-back Operations), so a
     bloody win is barely better than a loss. Give the clean-win rate and the deaths and tiers per win beside every
     win table (§1.3a), and prefer threats the team can dodge, block or pay off over damage that always lands.
+38. **Don't make a monster waste the team's time** [D 2026-12-16]: the night's limit is the team's resource (regroup,
+    heal, try a wild plan), never the monster's weapon. No healing to full, no progress resets, no fleeing to heal, no
+    unreachable stretches the team can't end. Urgency that rewards acting sooner is fine (§1.3b).
 
 ---
 
@@ -141,6 +144,19 @@ playtests **[L]**.
      rate. When a rule exists to make a monster harder, say whether it does so by killing the team's chances or by
      taxing their health, and prefer the first.
    - **Report it** next to the win table for every new monster (clean wins per grade, deaths and tiers on a win).
+3b. **The night's clock belongs to the team, not the monster.** [D 2026-12-16] The time limit is there for the
+   players: room to fall back, heal up and regroup for another push, or to try an unorthodox plan against a monster
+   that outclasses them. Nobody wants to be trapped in a game with a monster that is trying to waste their time. So
+   **don't design mechanics meant to drag the fight toward the end of the night**:
+   - no healing back to full, no resets that undo the team's progress, no "it gorges / regrows" payoffs for being left
+     alone; a monster's lasting gains are capped and the team can answer them;
+   - no fleeing to heal, no stretches where it can't be reached or hurt that the team can't end on purpose (an
+     untouchable phase needs a counter the team can play, not a wait; see lessons 16 and 18);
+   - urgency is fine when it **rewards acting sooner** (it grows stronger while it feeds, up to a cap), not when it
+     rewards the monster for running out the clock.
+   The night running out should be the team's choice to spend, not the monster's win condition. Existing cards to
+   review in the full rebalance [P]: the Werewolf's Lick Wounds (runs 5 away and heals 6), the Malformed Werewolf's
+   Lick Wounds, the Wendigo's Regeneration (heals 4 every turn) and the Prime's Alpha's Hide.
 4. **Balanced at 4 players first.** [D, PLAYTEST.md] If it's too soft for a full table, give it a "With 4 investigators"
    rule (`fourPlayers`: more dice, health, swarm dice) rather than changing its printed numbers, so solo to 3 players
    still play as printed. *Plain health rarely helps: a team of four burns through it. More threat does.*
