@@ -568,7 +568,7 @@ function calmSkill(state, board, pl, mine, free) {
 
 // The Nachzehrer (nachzehrer.js): beside it, an Obol and any free 5+: its Shroud to 0, no more chewing (item 'coin').
 function coinSkill(state, board, pl, mine, free) {
-  const need = coinNeed(state);
+  const need = coinNeed(state, pl);
   const label = 'The coin in its mouth';
   const card = { name: 'The Nachzehrer', abilities: [{ range: 'close', kind: null, name: label, dice: 1, req: `${need}+`, limit: null, text: `Spend an Obol and a free ${need}+: its Shroud falls to 0 (and the toughness it fed on), and it chews no more tonight.`, fx: {} }] };
   const e = { item: 'coin', ability: 0, name: label, card, status: 'not', why: '', action: null, manual: false };

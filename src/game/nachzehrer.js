@@ -17,13 +17,14 @@
 //       for the Kin instead: Pursue (6) the Kin and Attack (2 dice), Defense as usual.
 //   - The Bell (6). Declared a turn ahead like every action: "the bell swings" over the Kin's row (the board row the
 //     Kin stands in when it rolls). On its turn it tolls: everyone still in that row takes the die, Defense as usual.
-//   - The coin in its mouth. Beside it, spend an Obol and a free die of `need`+: its Shroud to 0, and it chews no more
+//   - The coin in its mouth. Beside it, spend an Obol and a free die of the giver's Faith need (D 6+, C 5+, B 4+): its Shroud to 0, and it chews no more
 //     this night. Once a night (there is nothing left to stop).
 //
 // The designer's answers (2026-12-16, "use your defaults"):
 //   1. Shroud cap 4 (up to +4 toughness). The lever if too steep: +1 toughness per 2 Shroud (`per: 2`).
 //   2. The Kin: −1 die until dawn from Shroud 2.
-//   3. The coin: an Obol and a 5+.
+//   3. The coin: an Obol and a 5+. Changed (designer, 2026-12-16, option 2): an Obol and a die of the giver's Faith
+//      need, so the counterplay grows with grade.
 //   4. The Kin dies: a new Kin by lot; the Shroud stays.
 //   5. Raider (summoned, an Incursion): no Kin and no Shroud; its chew rolls hunt the nearest, the bell swings over the
 //      nearest investigator's row.
@@ -42,8 +43,9 @@
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { edgeKey } from '../core/state.js';
 import { cellRange, RANGE } from './cards/injuries.js';
+import { faithNeed } from './kuchisake.js';
 
-export const NACH_DEFAULTS = { cap: 4, per: 1, waste: 2, sight: 6, need: 5, start: 0 };
+export const NACH_DEFAULTS = { cap: 4, per: 1, waste: 2, sight: 6, need: 'faith', start: 0 };
 export const nachOf = (kind) => (MONSTER_BY_ID[kind]?.nach ? { ...NACH_DEFAULTS, ...MONSTER_BY_ID[kind].nach } : null);
 export const isNach = (monster) => !!nachOf(monster?.kind);
 const living = (p) => p && !p.dead && !p.dying && !p.escaped && p.pos >= 0;
@@ -200,7 +202,12 @@ export function coinError(state, board, pl) {
   if (!obolsOf(pl).length) return 'it takes an Obol';
   return null;
 }
-export const coinNeed = (state) => nachOf(nachIn(state)?.kind ?? 'nachzehrer')?.need ?? NACH_DEFAULTS.need;
+// `need`: 'faith' (designer, 2026-12-16: the giver's Faith test, kuchisake.js FAITH_NEED: D 6+, C 5+, B 4+, A 3+, S 2+),
+// or a flat number (the pitch's 5+).
+export function coinNeed(state, pl) {
+  const need = nachOf(nachIn(state)?.kind ?? 'nachzehrer')?.need ?? NACH_DEFAULTS.need;
+  return need === "faith" ? faithNeed(state, pl) : need;
+}
 // Spend an Obol (of the colour held most): its Shroud to 0, and it chews no more tonight. Returns the log line.
 export function feedCoin(state, pl) {
   const m = nachIn(state);

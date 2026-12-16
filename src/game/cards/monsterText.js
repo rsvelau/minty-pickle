@@ -391,7 +391,7 @@ export const MONSTER_TEXT = {
       'Its gaze is stopped by walls, doors and investigators: stand in the line between it and the Kin to guard them.',
       'When it can\'t chew (no sight of the Kin, someone in the way, the coin, the Shroud full), it comes for the Kin instead.',
       'The Bell: it swings over the row its Kin stands in when it rolls, and tolls on its turn. Step out of that row.',
-      'The coin in its mouth: beside it, spend an Obol and a free 5+: the Shroud to 0, and it chews no more tonight.',
+      'The coin in its mouth: beside it, spend an Obol and a free die of your Faith need (B 4+, a grade lower one more): the Shroud to 0, and it chews no more tonight.',
     ],
     goal: 'Kill it: wear its health down to 0. Keep its eyes off its Kin, and get a coin in its mouth.',
     says: {

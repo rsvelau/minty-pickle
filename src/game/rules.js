@@ -1095,7 +1095,7 @@ function applyActionNow(state, board, action) {
       const pl = curPlayer(state);
       const err = coinError(state, board, pl);
       if (err) return fail(err);
-      const need = coinNeed(state);
+      const need = coinNeed(state, pl);
       if (!state.pool.length) return fail(`roll first: it takes a ${need}+`);
       const n = action.die | 0;
       const die = state.pool[n];

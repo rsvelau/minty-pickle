@@ -14,7 +14,8 @@ import { MONSTER_BY_ID } from '../src/game/cards/monsters.js';
 import { MONSTER_TEXT } from '../src/game/cards/monsterText.js';
 import { OBSERVATIONS } from '../src/game/cards/evidence.js';
 import { publicState } from '../src/game/mystery.js';
-import { markKin, kinOf, chewCheck, gazeCells, wasting, bellRow, nachStatus } from '../src/game/nachzehrer.js';
+import { markKin, kinOf, chewCheck, gazeCells, wasting, bellRow, nachStatus, coinNeed } from '../src/game/nachzehrer.js';
+import { faithNeed } from '../src/game/kuchisake.js';
 
 const NZ = MONSTER_BY_ID.nachzehrer;
 
@@ -116,17 +117,20 @@ test('the Bell: the Kin\'s row, fixed as it rolls; everyone still in it takes th
   assert.ok(monster.intents.every((i) => i.row === g.coords(P[0].pos).y));
 });
 
-test('the coin: beside it, an Obol and a free 5+: Shroud to 0, no more chewing tonight', () => {
+test('the coin: beside it, an Obol and a free die of the giver\'s Faith need: Shroud to 0, no more chewing tonight', () => {
   const { g, board, state, monster, turn, P } = setup({ ps: [[3, 4], [10, 1]] });
   monster.shroud = 3;
   const me = P[0];
   me.inventory.obolcraft = [{ type: 'attack' }];
-  state.cur = 0; state.phase = 'slotting'; state.pool = [{ v: 4, kind: 'black' }, { v: 5, kind: 'black' }]; state.slots = []; state.defSlots = [];
-  assert.equal(applyAction(state, board, { type: 'coin', seat: 0, die: 0 }).ok, false, 'a 4 is not enough');
+  assert.equal(coinNeed(state, me), faithNeed(state, me));
+  assert.equal(coinNeed(state, me), 4, 'no character: Faith B, 4+');
+  state.cur = 0; state.phase = 'slotting'; state.pool = [{ v: 3, kind: 'black' }, { v: 4, kind: 'black' }]; state.slots = []; state.defSlots = [];
+  assert.equal(applyAction(state, board, { type: 'coin', seat: 0, die: 0 }).ok, false, 'a 3 is not enough at Faith B');
   assert.ok(applyAction(state, board, { type: 'coin', seat: 0, die: 1 }).ok);
   assert.equal(monster.shroud, 0);
   assert.equal(me.inventory.obolcraft.length, 0);
   assert.equal(state.nach.coined, true);
+  assert.equal(NZ.nach.need, 'faith');
   me.pos = g.index(6, 4);
   turn('Chewing the Shroud');
   assert.equal(monster.shroud, 0, 'no more chewing');

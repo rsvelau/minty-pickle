@@ -1251,7 +1251,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Inside a building with the Hag Stone: hang it (hag.js).
         const ward = HAG_STONE && ready.find((e) => e.item === 'ward');
         if (ward) return ward.action;
-        // Beside the Nachzehrer with an Obol and a free 5+, its Shroud up: the coin in its mouth (nachzehrer.js).
+        // Beside the Nachzehrer with an Obol and a free die of my Faith need, its Shroud up: the coin in its mouth (nachzehrer.js).
         const coin = NACH_COIN && (nachIn(state)?.shroud ?? 0) >= NACH_COIN_AT && ready.find((e) => e.item === 'coin');
         if (coin) return coin.action;
         // The Erlking's Child beside me, enchanted, and a free 4+: calm them (erlking.js).

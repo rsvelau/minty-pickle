@@ -2423,3 +2423,10 @@ of 6, moved nothing (walls hide the Kin, not distance). Kept: toughness 5, Shrou
 
 The cost of a win misses §1.3a: at B a quarter of the wins are clean (target: half), 0.4 deaths a win (target < 0.3).
 Most deaths are its plain two-dice blows on investigators already at Death's Door, as with most Kills.
+
+**The coin as a Faith test (designer, 2026-12-16, option 2).** The coin now takes a die of the giver's Faith need (the
+standard table: D 6+, C 5+, B 4+, A 3+, S 2+) instead of a flat 5+. Protocol (20 games a cell): 25 / 65 / 85 / 100 /
+100 / 100, still ★★★. Cost per win at B: 0.4 dead / 4.0 tiers / 0.3 at Death's Door, 4 clean wins of 17. Coin off:
+C 30%, B 75%. Starters 5/20; all-B random layouts 19/20, REPLAY=1, 0 anomalies.
+C is unchanged by construction (Faith C needs a 5, the old number); B gains a little (a 4 now does) and D loses a
+little (it needs a 6), within noise at 20 games. The curve did not steepen at C: C still wins 65%.

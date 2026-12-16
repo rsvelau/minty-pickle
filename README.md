@@ -234,7 +234,7 @@ stars fade out on the way down.
   investigator is drawn by lot, its **Kin**. **Chewing the Shroud**: while it sees the Kin within 6 it stays and chews,
   Shroud +1 (up to 4), each point +1 toughness; from 2 the Kin has −1 die until dawn. Walls, doors and investigators in
   the line block its gaze (guard the Kin, or hide them); then it comes for the Kin. **The Bell** swings over the Kin's
-  row as it rolls and tolls on its turn: step out. **The coin**: beside it, an Obol and a free 5+: Shroud to 0, no
+  row as it rolls and tolls on its turn: step out. **The coin**: beside it, an Obol and a free die of your Faith need (B 4+): Shroud to 0, no
   more chewing tonight. No damage past Defense, nothing that lasts past dawn, no healing. Drawn in code; new
   Observation: A Bell Tolling at Night.
 - **The Erlking** (2026-12-16; ★★, Mental, no health, toughness 4, weak to silver and Magic; `src/game/erlking.js`):
