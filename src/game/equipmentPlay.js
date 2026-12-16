@@ -545,7 +545,8 @@ export function useEquipment(state, board, pl, action, ctx, events) {
           // The Gremlin (gremlin.js): a blow through its toughness shakes loose what it snatched.
           if (lastHit?.through > 0 && monster.loot?.length) { const d = dropLoot(state, monster); if (d) parts.push(d.replace(/^the /, '')); }
           // The Ahool (ahool.js): a blow through its toughness makes it let go of whoever it Clutched.
-          if (lastHit?.through > 0) { const off = letGo(state, monster); if (off) parts.push(off); }
+          // (designer, 2026-12-16: only from a teammate beside the Clutched investigator)
+          if ((lastHit?.through > 0 || isWeakTo(state, monster, a.kind)) && state.monsters.includes(monster)) { const off = letGo(state, monster, board, pl); if (off) parts.push(off); }
         }
         if (fx.moveDown) { monster.mods.moveDown = (monster.mods.moveDown ?? 0) + fx.moveDown; parts.push(`movement −${fx.moveDown} this turn`); }
         if (fx.immobile) { monster.mods.immobile = true; parts.push('immobilized this turn'); }

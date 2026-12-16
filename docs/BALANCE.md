@@ -58,7 +58,7 @@ grade either side by chance.
 | La Llorona (2026-12-15, its own run, current rules, 40 games a cell) | ★★ | 48% | 93% | 98% | 100% | 100% | 100% | ★★ |
 | Gremlin (2026-12-15, its own run, current rules, 40 games a cell) | ★ | 78% | 100% | 100% | 100% | 100% | 100% | ★ |
 | Aswang (2026-12-15, its own run, current rules, 40 games a cell) | ★★★ | 5% | 33% | 88% | 100% | 100% | 100% | ★★★ |
-| Ahool (2026-12-16, its own run, current rules, 40 games a cell) | ★★★★ | 13% | 45% | 73% | 98% | 90% | 93% | ★★★★ |
+| Ahool (2026-12-16, its own run, freed only from beside, 40 games a cell) | ★★★★ | 15% | 40% | 70% | 98% | 90% | 93% | ★★★★ |
 | Corrupted Yaksha (2026-12-15, its own run, severing rules, 40 games a cell) | ★★★★ | 23% | 53% | 70% | 100% | 100% | 100% | ★★★★ |
 | Sluagh (2026-12-15, its own run, current rules, 40 games a cell) | ★★★ | 25% | 50% | 90% | 100% | 100% | 100% | ★★★ |
 | Pishtaco (2026-12-15, its own run, current rules, 40 games a cell) | ★★★ | 23% | 48% | 90% | 100% | 100% | 100% | ★★★ |

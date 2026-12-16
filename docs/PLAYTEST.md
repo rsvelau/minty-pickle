@@ -2190,3 +2190,24 @@ ducked indoors 1.0 times (it wheels onto someone else). At B: 5.8 dives, 1.4 Clu
 groundings, 1.7 Roof Slams. Deaths at C by it (40 games): Talon Dive 18, Low Pass 17, the drop 14, Roof Slam 11,
 Thrash 5, the call 3.
 
+### Freed only from beside (2026-12-16, designer: option 1)
+A Clutch is let go only by a blow through its toughness (or a fire or iron hit) from a teammate beside the Clutched
+investigator: not from range, not by the victim, not by a trap. Bots with someone Clutched walk beside them before
+striking. (The danger preview no longer marks the spaces beside the Clutched as in the call's way: they'll be carried
+off first.)
+
+| 40 games a grade | D | C | B | A | S | SS |
+|---|---|---|---|---|---|---|
+| Final card | 15% | 40% | 70% | 98% | 90% | 93% |
+
+| Switched off | C | B |
+|---|---|---|
+| Nothing | 40 | 70 |
+| The Clutch | 48 | 75 |
+| The ambush | 38 | 63 |
+| Bots walking beside the Clutched first | 40 | 68 |
+
+Per game at C: 1.8 Clutches, 1.0 carried off, 0.4 freed (before: 2.0, 0.8, 1.1). The bots free few: the Quarry is
+the most isolated by definition, and when it wheels onto someone else (its Quarry ducked indoors) the new victim is
+often far from everyone. Starters 5/10; all-B random layouts 14/20.
+

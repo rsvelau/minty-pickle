@@ -13,7 +13,7 @@ import { MONSTER_BY_ID, MONSTER_CARDS } from '../src/game/cards/monsters.js';
 import { MONSTER_TEXT } from '../src/game/cards/monsterText.js';
 import { OBSERVATIONS } from '../src/game/cards/evidence.js';
 import { cellRange } from '../src/game/cards/injuries.js';
-import { riseAhool, ahoolIntents, quarryOf, ahoolReach, groundAhool } from '../src/game/ahool.js';
+import { riseAhool, ahoolIntents, quarryOf, ahoolReach, groundAhool, letGo, canFree } from '../src/game/ahool.js';
 
 const AH = MONSTER_BY_ID.ahool;
 
@@ -115,14 +115,21 @@ test('Clutched: at the start of its next turn it carries them off, up to 4 space
   assert.ok(hurt(t.P[0]) > before, 'the fall');
 });
 
-test('a blow through its toughness makes it let go', () => {
+test('only a teammate beside the Clutched investigator can strike it free (not from range, not the victim, not a trap)', () => {
   const t = setup({ die: 1 });
   t.turn();
   t.ctx.randInt = () => 5;
   t.monster.intents = ahoolIntents(t.state, t.board, t.monster, () => 1);
   executeIntent(t.state, t.board, t.monster, t.ctx, []);
   assert.equal(t.monster.clutch, 0);
-  hurtMonster(t.state, t.board, t.monster, 2, null, () => 6, t.ctx, []);
+  hurtMonster(t.state, t.board, t.monster, 2, null, () => 6, t.ctx, []);   // a trap's damage: no one beside
+  assert.equal(t.monster.clutch, 0);
+  assert.equal(letGo(t.state, t.monster, t.board, t.P[1]), null, 'from across the street');
+  assert.equal(letGo(t.state, t.monster, t.board, t.P[0]), null, 'the victim');
+  const v = t.P[0].pos;
+  t.P[1].pos = t.g.cells.map((_, i) => i).find((i) => i !== v && i !== t.monster.pos && cellRange(t.g, i, v) === 1);
+  assert.equal(canFree(t.state, t.board, t.monster, t.P[1]), true);
+  assert.match(letGo(t.state, t.monster, t.board, t.P[1]), /lets go/);
   assert.equal(t.monster.clutch, null);
 });
 

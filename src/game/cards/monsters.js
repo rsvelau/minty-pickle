@@ -852,9 +852,9 @@ export const MONSTER_CARDS = [
     raider: true,     // an Incursion raider: open sky is on every map
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     flies: true, floats: true,
-    dive: { cry: 1, carry: 4, slam: 2, plunge: true, ground: 'fire' },   // ahool.js
+    dive: { cry: 1, carry: 4, slam: 2, plunge: true, ground: 'fire', free: 'beside' },   // ahool.js
     traits: ['Corporeal', 'Beast'],
-    note: 'It circles, then dives. Aloft nothing can reach it. Circling, it picks its Quarry (the investigator outdoors farthest from their nearest teammate; indoors you never are) and cries "A-hool!": 🎲 Mental to everyone beside them. Then it dives on the Quarry, lands beside them and is Down until its next turn. Talon Dive (your lowest Defense die does not count against it): through Defense, the Quarry is Clutched, and at the start of its next turn carried up to 4 spaces and dropped where they are most alone (one injury, Defense no help), unless a blow gets through its toughness first. A fire hit while it is Down grounds it for a turn. No one outdoors: it slams down on the middle of a roof (🎲🎲 to everyone inside); up there only Long-range weapons reach it.',
+    note: 'It circles, then dives. Aloft nothing can reach it. Circling, it picks its Quarry (the investigator outdoors farthest from their nearest teammate; indoors you never are) and cries "A-hool!": 🎲 Mental to everyone beside them. Then it dives on the Quarry, lands beside them and is Down until its next turn. Talon Dive (your lowest Defense die does not count against it): through Defense, the Quarry is Clutched, and at the start of its next turn carried up to 4 spaces and dropped where they are most alone (one injury, Defense no help), unless a teammate beside them lands a blow through its toughness (or a fire or iron hit) first. A fire hit while it is Down grounds it for a turn. No one outdoors: it slams down on the middle of a roof (🎲🎲 to everyone inside); up there only Long-range weapons reach it.',
     objective: 'Kill: wear its health down to 0.',
     weakness: ['fire', 'iron'], immune: [],
     weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],

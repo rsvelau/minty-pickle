@@ -366,7 +366,9 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   times a game, a free round Down each; fire only, about once a game, is worth 8-10 points to the team.
 - *A rescue the team makes anyway doesn't move wins.* A Clutch is let go before the carry 3 times in 5 (C) and 5 in 6
   (B): striking it while it's Down is what everyone does. The drop still kills (14 deaths in 40 games at C), but
-  turning the Clutch off moves nothing (C 48% vs 45%).
+  turning the Clutch off moved nothing (C 48% vs 45%). Freed only by a teammate beside the victim (like the Mare's
+  rider) it bites: C 40% vs 48% without the Clutch, B 70% vs 75%; carried off 1.0 times a game at C (was 0.8).
+  The Quarry is the most isolated by definition, so a team spread out can't reach them in time.
 - *Where you stand while it's aloft matters by keeping you outdoors.* The ambush (waiting 2-3 spaces from the Quarry)
   is worth 5 points at C and 10 at B, mostly by keeping the team out in the open: without it they duck indoors and
   draw the Roof Slam (3.9 a game against 2.1).

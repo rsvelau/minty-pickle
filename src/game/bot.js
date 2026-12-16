@@ -29,7 +29,7 @@ import { strangers, suspects } from './aswang.js';
 import { burnNeedFor, lairOf } from './pishtaco.js';
 import { sluaghIn, sheltered, buildingOf } from './sluagh.js';
 import { yakshaIn, cutNeed, severs } from './yaksha.js';
-import { ahoolIn } from './ahool.js';
+import { ahoolIn, canFree } from './ahool.js';
 import { doorsAround } from './doors.js';
 import { RECIPES, blocked as craftBlocked } from './obolcraft.js';
 import { choicesFor, doorOverride } from './eventPlay.js';
@@ -82,6 +82,8 @@ const YAKSHA_CUT = (globalThis.process?.env?.BOT_CUT ?? '1') !== '0';
 // The Ahool (ahool.js): while it's aloft and about to dive, the rest wait 2-3 spaces from its Quarry, outdoors, to
 // strike where it lands (BOT_AMBUSH=0: no ambush, they go about as usual).
 const AHOOL_AMBUSH = (globalThis.process?.env?.BOT_AMBUSH ?? '1') !== '0';
+// ... and with someone Clutched, the rest get beside them to strike it free (BOT_FREE=0: they fight as usual).
+const AHOOL_FREE = (globalThis.process?.env?.BOT_FREE ?? '1') !== '0';
 const SLUAGH_SHELTER = (globalThis.process?.env?.BOT_SHELTER ?? '1') !== '0';
 const SLUAGH_SHUT = (globalThis.process?.env?.BOT_SHUT ?? '1') !== '0';
 const SLUAGH_DODGE = (globalThis.process?.env?.BOT_DODGE ?? '1') !== '0';
@@ -485,6 +487,16 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     }
     // The Ahool (ahool.js): about to dive on its Quarry, the rest of us wait 2-3 spaces from them, outdoors.
     const ah = ahoolIn(state);
+    // Someone Clutched: get beside them (and beside it, for a close blow, if we can) to strike it free.
+    if (AHOOL_FREE && ah && ah.pos >= 0 && !ah.aloft && ah.clutch !== null && ah.clutch !== undefined && ah.clutch !== pl.seat) {
+      const v = state.players[ah.clutch];
+      if (v && !v.dead) {
+        const by = [];
+        for (let c = 0; c < g.cells.length; c++) if (c !== v.pos && c !== ah.pos && cellRange(g, v.pos, c) <= 1 && g.cells[c].walkable !== false) by.push(c);
+        const both = by.filter((c) => cellRange(g, ah.pos, c) <= 1);
+        if (both.length || by.length) { fighting = true; return both.length ? both : by; }
+      }
+    }
     if (AHOOL_AMBUSH && ah && ah.pos >= 0 && ah.aloft && ah.beat === 'dive') {
       const q = state.players[ah.quarry];
       if (q && q !== pl && !q.dead && !q.dying) {
@@ -1153,7 +1165,11 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         }
         if (expert) {
           // At Death's Door with somewhere safe to run: only an attack that finishes the monster beats running.
-          const best = bestAttack(pl, ready, safeSpots(pl).length > 0);
+          // The Ahool (ahool.js): someone Clutched and we're not beside them yet: walk there first, then strike.
+          const ahc = AHOOL_FREE && ahoolIn(state);
+          const holdFire = ahc && ahc.clutch !== null && ahc.clutch !== undefined && ahc.clutch !== pl.seat && !ahc.aloft
+            && !canFree(state, board, ahc, pl) && pl.movedRound !== state.round && !state.noMove;
+          const best = holdFire ? null : bestAttack(pl, ready, safeSpots(pl).length > 0);
           if (best) return best;
           // Nothing lands as rolled: a die nudged by Luck might make one (then it's found next time round).
           const lucky = luckNudge(pl);

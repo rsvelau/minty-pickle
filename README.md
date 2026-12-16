@@ -218,7 +218,8 @@ stars fade out on the way down.
   a giant Javan bat that **circles, then dives**. Aloft nothing can reach it. Circling, it picks its **Quarry** (the
   investigator outdoors farthest from their nearest teammate) and cries "A-hool!" at anyone beside them; then it dives,
   lands beside the Quarry and is **Down** until its next turn. A **Talon Dive** through Defense **Clutches** them:
-  carried up to 4 spaces and dropped where they are most alone, unless a blow gets through its toughness first. A fire
+  carried up to 4 spaces and dropped where they are most alone, unless a teammate beside them lands a blow through its
+  toughness (or a fire or iron hit) first; not from range. A fire
   hit while it's Down **grounds** it for a turn. With everyone indoors it **slams onto a roof** (2 dice to everyone
   inside; only Long-range weapons reach it up there). Drawn in code; new Observation: Fish Bones on the Rooftops.
 - **The Corrupted Yaksha** (2026-12-15; ★★★★, Spiritual, 34 health, toughness 5, weak to fire and salt): its **grove**

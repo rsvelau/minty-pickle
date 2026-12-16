@@ -389,7 +389,7 @@ export const MONSTER_TEXT = {
       'Beats: it circles, then dives, over and over. Aloft, nothing can reach it.',
       'The Quarry: circling, it picks the investigator outdoors farthest from their nearest teammate. Indoors you are never the Quarry.',
       'Down: after a dive it is on the ground beside the Quarry until its next turn. Strike now.',
-      'Clutched: a Talon Dive through Defense seizes the Quarry. At the start of its next turn it carries them up to 4 spaces and drops them where they are most alone: one injury, Defense no help. A blow through its toughness makes it let go.',
+      'Clutched: a Talon Dive through Defense seizes the Quarry. At the start of its next turn it carries them up to 4 spaces and drops them where they are most alone: one injury, Defense no help. A teammate beside them makes it let go: a blow through its toughness, or a fire or iron hit. Not from range.',
       'Grounded: a fire hit while it is Down: it can\'t climb next turn, and thrashes instead.',
       'Roof Slam: with no one outdoors it slams down on the middle of the roof of the building with the most inside: 🎲🎲 to each of them. On the roof only Long-range weapons reach it.',
     ],

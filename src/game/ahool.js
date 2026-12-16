@@ -31,7 +31,8 @@
 //                  Low Pass (5-6): a die to everyone on or beside its flight line to the Quarry, the Quarry too.
 //   Clutched       at the start of its next turn it climbs with them and drops them up to `carry` (4) spaces away,
 //                  outdoors, as far from their nearest teammate as it can: a fall, one injury (Defense no help).
-//                  While it's Down, any blow that gets through its toughness, or any weakness hit, makes it let go.
+//                  While it's Down, a blow through its toughness, or a weakness hit, from a teammate beside the
+//                  Clutched investigator makes it let go (designer, 2026-12-16: not from range, not the victim).
 //   Grounded       a fire hit while it's Down (`ground`: 'fire'; true: any weakness): it can't climb on its next turn. It Thrashes (attacks someone
 //                  beside it for 2 dice, crawling 2 spaces to reach them) and stays Down.
 //   Roof Slam      circling with no one outdoors: it slams onto the middle of the roof of the building with the
@@ -51,7 +52,7 @@ import { parseAbility } from './monsterTurn.js';
 
 // slam: the Roof Slam's dice; plunge: the Talon Dive ignores the lowest Defense die (a strike from above); ground: a
 // weakness hit while Down grounds it.
-export const DIVE_DEFAULTS = { cry: 1, carry: 4, slam: 1, fall: 1, hover: 2, crawl: 2, talon: 2, plunge: false, ground: true, clutch: true };
+export const DIVE_DEFAULTS = { cry: 1, carry: 4, slam: 1, fall: 1, hover: 2, crawl: 2, talon: 2, plunge: false, ground: true, clutch: true, free: 'any' };
 export const diveOf = (kind) => (MONSTER_BY_ID[kind]?.dive ? { ...DIVE_DEFAULTS, ...MONSTER_BY_ID[kind].dive } : null);
 export const isAhool = (monster) => !!diveOf(monster?.kind);
 export const ahoolIn = (state) => (state.monsters ?? []).find(isAhool) ?? null;
@@ -164,8 +165,11 @@ export function ahoolDanger(state, board, monster) {
     const t = thrashTarget(state, board, monster);
     if (t) seats.add(t.seat);
   } else if (intent.name === 'A-hool!' || intent.name === 'Roof Slam') {
-    const q = quarryOf(state, board);
-    if (q) { for (const pl of targetable(state)) if (pl !== q && cellRange(board.grid, pl.pos, q.pos) <= RANGE.close) seats.add(pl.seat); }
+    // Clutching someone: it carries them off first, so where its Quarry and call land then can't be told yet (and
+    // standing beside the Clutched to free them isn't standing in the call's way).
+    const carrying = monster.clutch !== null && monster.clutch !== undefined && state.players[monster.clutch] && !state.players[monster.clutch].dead;
+    const q = carrying ? null : quarryOf(state, board);
+    if (carrying) { /* the fall, below */ } else if (q) { for (const pl of targetable(state)) if (pl !== q && cellRange(board.grid, pl.pos, q.pos) <= RANGE.close) seats.add(pl.seat); }
     else for (const pl of slamTarget(state, board, monster)?.inside ?? []) seats.add(pl.seat);
     // (Clutched: the fall at the start of its turn.)
     if (monster.clutch !== null && monster.clutch !== undefined && state.players[monster.clutch] && !state.players[monster.clutch].dead) seats.add(monster.clutch);
@@ -240,7 +244,7 @@ export function ahoolTurn(state, board, monster, ctx, events, { mods = {}, rollD
   if (d.clutch && out === 'injured' && !q.dead && !q.dying) {
     monster.clutch = q.seat;
     state.ahoolClutches = (state.ahoolClutches ?? 0) + 1;
-    ctx.log(state, `Its talons close on ${q.name}: Clutched. At the start of its next turn it will carry them off, unless a blow gets through its toughness first.`);
+    ctx.log(state, `Its talons close on ${q.name}: Clutched. At the start of its next turn it will carry them off, unless a teammate beside them lands a blow through its toughness (or a fire or iron hit) first.`);
     events.push({ type: 'objStep', seat: q.seat, cell: q.pos, text: 'Clutched' });
   }
 }
@@ -317,22 +321,31 @@ export function ahoolReach(monster, ability) {
   if (monster.roofed) return ability?.range === 'long' || ability?.range === 'any';
   return true;
 }
-// A blow through its toughness, or a weakness hit: it lets go. Returns the line, or null.
-export function letGo(state, monster) {
+// Can `pl`'s blow free whoever it Clutches? `free`: 'beside' (designer, 2026-12-16): only a teammate beside the
+// Clutched investigator (not the victim, not from range, not a trap); 'any': any blow (the first build).
+export function canFree(state, board, monster, pl) {
+  if (!isAhool(monster) || monster.clutch === null || monster.clutch === undefined) return false;
+  if (diveOf(monster.kind).free !== 'beside') return true;
+  const v = state.players[monster.clutch];
+  return !!pl && !!v && pl !== v && cellRange(board.grid, pl.pos, v.pos) <= RANGE.close;
+}
+// A blow through its toughness, or a weakness hit, from someone who can free them: it lets go. Returns the line, or null.
+export function letGo(state, monster, board = null, by = null) {
   if (!isAhool(monster) || monster.clutch === null || monster.clutch === undefined) return null;
+  if (diveOf(monster.kind).free === 'beside' && !(board && canFree(state, board, monster, by))) return null;
   const pl = state.players[monster.clutch];
   monster.clutch = null;
   state.ahoolRescues = (state.ahoolRescues ?? 0) + 1;
   return pl ? `the ${name(monster)} lets go of ${pl.name}` : null;
 }
-// A weakness hit while it's Down: Grounded (it can't climb next turn), and it lets go.
+// A weakness hit while it's Down: Grounded (it can't climb next turn). (With `free: 'any'` it lets go too; with
+// 'beside', the blow frees them only from beside: equipmentPlay.js.)
 export function groundAhool(state, monster, kind = null) {
   const gr = isAhool(monster) ? diveOf(monster.kind).ground : false;
   if (!gr || monster.aloft || (gr !== true && gr !== kind)) return null;
   const parts = [];
   if (!monster.grounded) { monster.grounded = true; state.ahoolGrounded = (state.ahoolGrounded ?? 0) + 1; parts.push(`the ${name(monster)} is Grounded: it can't climb on its next turn`); }
-  const off = letGo(state, monster);
-  if (off) parts.push(off);
+  if (diveOf(monster.kind).free !== 'beside') { const off = letGo(state, monster); if (off) parts.push(off); }
   return parts.length ? parts.join('; ') : null;
 }
 
