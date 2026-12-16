@@ -390,7 +390,7 @@ export const MONSTER_TEXT = {
       'To the Water: up to 5 spaces a turn toward the nearest shore, and on reaching it, into the shallows.',
       'Held Under: from the turn they go in, the team has 2 turns. Then they drown, whatever their health.',
       'Pull free: any free die of 4+, theirs or a teammate\'s from beside them, on land or in the water.',
-      'The Bridle: take it at the Outdoor Store {12}; from beside the Kelpie spend a free 6, and it must obey.',
+      'The Bridle: there is only one, at the Outdoor Store {12}; from beside the Kelpie spend a free 6, and it must obey. If its carrier drowns, it sinks with them.',
     ],
     goal: 'Kill it or Bridle it. Choose who goes in after the one it takes, and who fetches the bridle.',
     says: {

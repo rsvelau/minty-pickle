@@ -154,3 +154,14 @@ test('the bridle: from beside it with a free 6, the night is won; not while stuc
   assert.ok(s.state.won);
   assert.equal(s.state.monsters.length, 0);
 });
+
+test('there is only one bridle, and it sinks with a carrier who drowns', () => {
+  assert.equal(scriptOf('kelpie').steps.find((st) => st.item === 'bridle').unique, true);
+  const s = setup({ ps: [[6, 6], [16, 2], [17, 2]] });
+  s.P[0].carry = [{ item: 'bridle' }];
+  s.turn('Gentle Nuzzle');
+  s.pool([1], 1); applyAction(s.state, s.board, { type: 'end', seat: 1 });
+  s.pool([1], 2); applyAction(s.state, s.board, { type: 'end', seat: 2 });
+  assert.ok(s.P[0].dead);
+  assert.ok(!(s.state.objective?.dropped ?? []).some((d) => d.item === 'bridle'), 'not washed up');
+});

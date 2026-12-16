@@ -25,8 +25,9 @@
 //                  Kelpie's turn comes and they drown, whatever their health.
 //   Pull free      any free die of `free` (4)+, by the victim (on land or in the water) or by a teammate beside them.
 //                  Freed from the water, they climb out onto the nearest free shore space. The Kelpie steps off them.
-//   The Bridle     an investigator carrying the bridle (Outdoor Store {12}, one at a time) spends a free 6 from beside
-//                  the Kelpie (or on its space): it must obey, and the night is won. Killing it wins too.
+//   The Bridle     whoever carries the bridle (Outdoor Store {12}) spends a free 6 from beside the Kelpie (or on its
+//                  space): it must obey, and the night is won. Killing it wins too. There is only one (designer,
+//                  2026-12-16), and it sinks if its carrier drowns.
 //
 // The numbers sit on the card (`lure`), so CARD='{"kelpie":{"lure":{"drown":3}}}' tries others in a playtest.
 //
@@ -221,6 +222,9 @@ function drownNow(state, board, monster, pl, ctx, events) {
   events.push({ type: 'step', seat: pl.seat, from: pl.pos, to: monster.pos, pulled: true });
   pl.pos = monster.pos;
   state.kelpieDrowned = (state.kelpieDrowned ?? 0) + 1;
+  // The one bridle (designer, 2026-12-16) sinks with them.
+  const k = (pl.carry ?? []).findIndex((c) => c.item === 'bridle');
+  if (k >= 0) { pl.carry.splice(k, 1); state.kelpieBridleLost = true; ctx.log(state, `The bridle sinks with ${pl.name}: there was only the one.`); }
   killPlayer(state, pl, { log: ctx.log, text: `The ${name(monster)} holds ${pl.name} under the black water until the struggling stops` });
   events.push({ type: 'objStep', seat: pl.seat, cell: pl.pos, text: `${pl.name} drowns` });
   // It shies off the body.

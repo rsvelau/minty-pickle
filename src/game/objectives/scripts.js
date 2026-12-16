@@ -132,7 +132,7 @@ OBJECTIVES.kelpie = {
   needs: ['outdoor'],
   played: true,
   steps: [
-    { do: 'collect', at: 'outdoor', item: 'bridle', text: 'Take the bridle at the Outdoor Store {12} (one at a time)' },
+    { do: 'collect', at: 'outdoor', item: 'bridle', unique: true, text: 'Take the bridle at the Outdoor Store {12} (there is only one: if its carrier drowns, it sinks with them)' },
     { do: 'seal', at: 'monster', text: 'From beside the Kelpie (or on its space), spend a free 6 to slip the bridle on: it must obey, and the night is won. Or kill it: wear its health down to 0' },
   ],
 };

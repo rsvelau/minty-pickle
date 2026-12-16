@@ -219,7 +219,7 @@ stars fade out on the way down.
   one hit **Stuck Fast** to its hide: it gallops up to 5 spaces for the shore with them at once, and on reaching it
   drags them **under**. From then the teammates have **2 turns between them** to pull them free (any free 4+, from
   beside them; the victim can try on their own turn too), or they drown. Holding someone it rolls no dice. The
-  **bridle** (Outdoor Store) slipped on with a free 6 from beside it wins the night (not while you're stuck to it, and
+  one **bridle** (Outdoor Store; it sinks if its carrier drowns) slipped on with a free 6 from beside it wins the night (not while you're stuck to it, and
   from 3 rounds after it rises). Drawn in code; new Observation: Hoofprints at the Water's Edge.
 - **The Ahool** (2026-12-16; ★★★★, Physical, a raider, 40 health, toughness 4, weak to fire and iron; `src/game/ahool.js`):
   a giant Javan bat that **circles, then dives**. Aloft nothing can reach it. Circling, it picks its **Quarry** (the

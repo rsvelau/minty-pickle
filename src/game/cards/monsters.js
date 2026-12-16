@@ -878,7 +878,7 @@ export const MONSTER_CARDS = [
       verb: 'slips the bridle over the Kelpie’s head: the water horse bows its neck and must obey.',
       text: 'From beside it (or on its space), spend a free 6: it must obey, and the night is won.' },
     traits: ['Semi-Corporeal', 'Spirit'],
-    note: 'Stuck Fast: its Gentle Nuzzle or Mist off the Water, through Defense, sticks the one hit to its hide. It drags them to the water (5 spaces a turn) and under; from then the team has 2 turns before they drown. Any free die of 4+ pulls them loose: theirs, or a teammate’s from beside them. Or fetch the bridle at the Outdoor Store and slip it on with a free 6 from beside it.',
+    note: 'Stuck Fast: its Gentle Nuzzle or Mist off the Water, through Defense, sticks the one hit to its hide. It drags them to the water (5 spaces a turn) and under; from then the team has 2 turns before they drown. Any free die of 4+ pulls them loose: theirs, or a teammate’s from beside them. Or fetch the bridle (there is only one; it sinks if its carrier drowns) at the Outdoor Store and slip it on with a free 6 from beside it.',
     objective: 'Kill or Bridle: wear its health down to 0, or take the bridle at the Outdoor Store {12} and, from beside the Kelpie, spend a free 6 to slip it on.',
     weakness: ['iron', 'salt'], immune: [],
     weaknessTrack: [{ hits: 1, text: '−2 HP' }, { hits: 3, text: 'Disable Mist off the Water' }],

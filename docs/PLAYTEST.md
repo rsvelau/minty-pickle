@@ -2242,3 +2242,5 @@ bridle at once): D 95-98%, no one ever drowned. The rescue clock now counts team
 bridle waits the usual 3 rounds after it rises, toughness 5. Tried and dropped: the stuck one Encumbered, it hunting the
 bridle carrier, healing when it drowns someone, damage +1 (none moved D more than noise).
 
+Then (designer, 2026-12-16): **only one bridle**, and it sinks with a carrier who drowns. All-D 88% (was 90%), C to SS
+100%: still ★. The designer keeps the difficulty as it is for a ★.
