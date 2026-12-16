@@ -2245,6 +2245,44 @@ bridle carrier, healing when it drowns someone, damage +1 (none moved D more tha
 Then (designer, 2026-12-16): **only one bridle**, and it sinks with a carrier who drowns. All-D 88% (was 90%), C to SS
 100%: still ★. The designer keeps the difficulty as it is for a ★.
 
+## The Erlking (2026-12-16)
+
+★★ Mental, an escort objective (`src/game/erlking.js`). Designer's answers: the pitch's defaults (escort only, no Kill;
+a Child taken makes him stronger and another appears far off, the third ends the night; weak to silver and Magic; the
+Child appears only when he rises, in the far half from the Start, and is home only from 3 rounds after he rises).
+
+Expert bots, 4 players, 40 games a grade, 0 anomalies:
+
+| All D | All C | All B | All A | All S | All SS |
+|---|---|---|---|---|---|
+| 58% | 80% | 90% | 98% | 100% | 100% |
+
+Starters 23/40 (58%); all-B random layouts 19/20 (replays verified). With 2 starters 2/10, 3 starters 8/10.
+
+Per game (40 games a grade):
+
+| Team | Enchantment +1 | Calmed | Loosened (blows) | Lured | Children taken | Daughters dispersed |
+|---|---|---|---|---|---|---|
+| All D | 9.5 | 3.2 | 2.0 | 1.3 | 1.1 | 5.0 |
+| All C | 8.7 | 3.2 | 2.7 | 0.8 | 0.6 | 3.9 |
+| All B | 7.2 | 2.4 | 2.9 | 0.6 | 0.35 | 3.9 |
+
+What each part is worth (40 games; ±8 is noise):
+
+| Switched off | All D | All C | Children taken (D) |
+|---|---|---|---|
+| Nothing (as built) | 58% | 80% | 1.1 |
+| Calming (`BOT_CALM=0`) | 50% | 72% | 1.65 |
+| The escort beside the carrier and clearing the Daughters (`BOT_ESCORT=0`) | 50% | 85% | 1.3 |
+
+Tuning from the first build (a Whisper had to get through the carrier's Defense; a Lured Child only walked at the start
+of his next turn): D 75%, C 90%, B 88%, A 98%, and a Child was taken in fewer than 1 game in 5. A Lured Child lay beside
+the team and was always calmed in time; losses came from damage alone. The cap at 2 (D 78%) or a calm of 5+ (D 73%)
+moved nothing. Then each Whisper at the carrier reaches the Child, blocked or not (`reach: 'any'`, "only the child hears
+him"): D 70%. And at the cap the Child runs 3 spaces to him at once (`run`), so beside him they are Taken on the spot:
+with both, D 58%, C 80%, a Child taken about once a D night. Losses: the whole team dead about half the time (he whispers
+only to the carrier, and each new carrier takes the blows), three Children taken the rest.
+
 ## The Night Hag (2026-12-16)
 
 ★★★★ Spiritual, a Kill (`src/game/hag.js`). Designer's answers: every default of the pitch (Weight −2 Movement and

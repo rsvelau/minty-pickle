@@ -286,7 +286,7 @@ The three sibling ladders are one good way to build a family, not the only one.
    | Stars | Hunted monsters | Count |
    |---|---|---|
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15), Kelpie (2026-12-16) | 10 |
-   | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15) | 10 |
+   | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15), Erlking (2026-12-16) | 11 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15) | 14 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool, Night Hag (2026-12-16) | 6 |
    | ★★★★★ | Adze | 1 |
@@ -301,7 +301,8 @@ The three sibling ladders are one good way to build a family, not the only one.
    only one of (the Mare). The Golem, the Manananggal (★★, P, Kills) and the Kuchisake-onna (★★, M, a Kill; built ★,
    moved up so her answers matter) came after (2026-12-15), then La Llorona (★★, S, a Kill, the third ★★ Spiritual)
    and the Gremlin (★, P, a Kill and a raider, the first to go for the team's gear): ★ is 7 Kills and 2 objectives,
-   ★★ 8 and 2.
+   ★★ 8 and 2. The Erlking (★★, M, an escort, 2026-12-16) makes ★★ 8 Kills and 3 objectives, the 2/3-1/3 mix, and is
+   the first monster below ★★★★★ that has the team protect someone.
 3. **Each tier has all three Attack types.** [D 2026-12-10 §5] Summons match the hunt's Attack type, so raider pools
    need Physical, Mental and Spiritual at ★1 and at ★3-4. ★1 has all three today (P Malformed Werewolf, Goblin,
    Kappa and Gremlin, M Whelp and Lantern Man, S Shade; the Duppy isn't a raider, its counterplay needs sites). The Ghūl (★★, M)
@@ -451,6 +452,17 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
 - *To make a counter decide fights, tie it to the body.* "Only an old woman in the light" (toughness −2 on a lit space)
   made the light worth 15 points at B (80% vs 65%) where steering the Weight was worth none; toughness 6 then put her
   back at ★★★★, with light still worth 10 (65% vs 55%). Bots don't lure her: she follows them into the light herself.
+
+**Lessons from the Erlking (2026-12-16):**
+- *A burden the team holds in its arms is undone in its arms.* As first built, at full Enchantment the Child let go
+  beside the carrier and walked to him only at his next turn: the escort calmed them first every time (a Child taken in
+  fewer than 1 game in 5, D 75%). A tighter cap or a costlier calm moved nothing. The Child running to him at once (and
+  each Whisper reaching them, blocked or not) moved the threat to *before* the cap: calm early, or lose them. D 58%.
+- *Defense that blocks the mechanic as well as the damage hides it.* With "through Defense" the Child's track barely
+  moved against a carrier with dice in Defense; "only the child hears him" kept Defense for the carrier's health and gave
+  the escort's calm a job every round.
+- *An escort monster that hits only the carrier still kills the team,* one carrier at a time: about half the D losses
+  were the whole team dead, each new carrier taking the blows.
 
 **Lessons from the Kelpie (2026-12-16):**
 - *A rescue clock counted in rounds is no clock with four rescuers.* "2 turns" counted as 2 rounds gave the team up

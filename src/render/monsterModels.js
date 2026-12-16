@@ -1078,6 +1078,9 @@ export function createMonsterModels(terrainify) {
     const p = parts();
     const robe = '#8a96a0', train = '#6e7a84', skin = '#d8dcd0', crown = '#b89a40', beard = '#c8ccc4', twig = '#5a4a30';
     p.cone(0.36, 1.6, [0, 0.8, 0], robe, [0, 0, 0], 10);                              // the robe, from the shoulders down
+    p.cyl(0.17, 0.2, 0.42, [0, 1.38, 0], robe, [0, 0, 0], 10);                        // the narrow chest
+    p.ball(0.19, [0, 1.56, 0], robe, [1, 0.45, 0.8]);                                 // the shoulders, sloping
+    p.cyl(0.05, 0.06, 0.12, [0, 1.62, 0.01], skin, [0, 0, 0], 8);                     // the neck
     p.cyl(0.02, 0.34, 0.06, [0, 0.03, -0.35], train, [Math.PI * 0.47, 0, 0], 10);     // the train, along the ground behind
     p.cone(0.3, 0.9, [0, 0.12, -0.55], train, [-Math.PI / 2, 0, 0], 10);
     p.ball(0.12, [0, 1.72, 0.02], skin, [0.8, 1.15, 0.9]);                            // the long pale face
@@ -1087,9 +1090,10 @@ export function createMonsterModels(terrainify) {
       const a = (k / 7) * Math.PI * 2;
       p.cone(0.018, 0.12, [Math.sin(a) * 0.11, 1.94, 0.02 + Math.cos(a) * 0.11], k % 2 ? crown : twig, [0, 0, 0], 4);
     }
-    p.limb([0.16, 1.45, 0.02], [0.3, 1.25, 0.32], 0.045, 0.035, robe);                // the beckoning arm, held out
+    p.limb([0.18, 1.54, 0.02], [0.3, 1.25, 0.32], 0.05, 0.04, robe);                  // the beckoning arm, held out
     p.limb([0.3, 1.25, 0.32], [0.33, 1.3, 0.55], 0.035, 0.02, skin);                  // the long hand
-    p.limb([-0.16, 1.45, 0.02], [-0.22, 0.95, 0.08], 0.045, 0.035, robe);             // the other, at his side
+    p.limb([-0.18, 1.54, 0.02], [-0.24, 1.0, 0.08], 0.05, 0.04, robe);                // the other, at his side
+    p.limb([-0.24, 1.0, 0.08], [-0.25, 0.86, 0.1], 0.03, 0.02, skin);                 // its long hand
     const body = new THREE.Group();
     body.add(p.mesh());
     eyes(body, [0.04, 1.75, 0.11], '#9fd0ff', 0.016, 0.14);

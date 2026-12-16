@@ -31,10 +31,12 @@
 //   The Child      when he rises, the Child (item 'child', one of them) waits at a random Objective marker in the far
 //                  half from the Start (by walking). Step onto them to take them by the hand (one carrier). A carrier who
 //                  dies drops them where they fall, Enchantment and all.
-//   Enchantment    on the Child (0 to `cap`, 3). +1 when his Whisper gets through the carrier's Defense; +1 when the
-//                  carrier walks into one of His Daughters; +1 at the start of his turn if the Child is alone beside him.
-//   Lured          at `cap` the Child lets go and is Lured: at the start of each of his turns they walk up to `walk` (3)
-//                  spaces toward him; beside him, they are Taken. A Lured Child can't be picked up until calmed.
+//   Enchantment    on the Child (0 to `cap`, 3). +1 for each Whisper at the carrier, blocked or not (`reach` 'any': only
+//                  the Child hears him; Defense keeps the carrier from harm); +1 when the carrier walks into one of His
+//                  Daughters; +1 at the start of his turn if the Child is alone beside him.
+//   Lured          at `cap` the Child lets go and is Lured: they run up to `walk` (3) spaces toward him at once (`run`),
+//                  and again at the start of each of his turns; beside him, they are Taken. A Lured Child can't be
+//                  picked up until calmed.
 //   Calm           anyone but the carrier, beside the Child (or on their space), spends a free die of `calm` (4)+: −1
 //                  Enchantment. A Lured Child calmed below `cap` takes the calmer's hand (if they're on or beside them).
 //   Loosen         a blow through his toughness loosens his hold: −1 Enchantment, once a round.
@@ -47,6 +49,13 @@
 //   Prey           with the Child carried, he comes only for the carrier (Pursue, Whisper). With the Child on the
 //                  ground, he walks to the Child; his 6 (Come With Me) lands beside the Child.
 //
+// Tuning (2026-12-16, expert bots, 4 players, 40 games a cell; the record in docs/PLAYTEST.md). As pitched (a Whisper
+// had to get through Defense; a Lured Child only walked at the start of his next turn): D 75%, C 90%, B 88%, A 98%,
+// and a Child was Taken in fewer than 1 game in 5: a Lured Child lay beside the team, and was always calmed in time.
+// The cap at 2 or a calm of 5+ moved nothing. Both of these together: D 58%, C 80%, and a Child Taken about once a
+// D night: `reach` 'any' (each Whisper at the carrier reaches the Child; the legend's "only the child hears him") and
+// `run` (at the cap the Child runs to him at once: calm early, before the third whisper).
+//
 // The numbers sit on the card (`erl`), so CARD='{"erlking":{"erl":{"cap":2}}}' tries others in a playtest.
 //
 // No DOM, no three.js.
@@ -55,9 +64,14 @@ import { cellLabel } from '../core/state.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { mapSites } from './objectives/scripts.js';
 
-export const ERL_DEFAULTS = { cap: 3, calm: 4, walk: 3, daughters: 4, lost: 3 };
+// reach: 'through' (a Whisper must get through the carrier's Defense to reach the Child) or 'any' (only the Child hears
+// him: any Whisper at the carrier reaches them, blocked or not).
+// run: at the cap the Lured Child runs to him at once (up to `walk` spaces; beside him, Taken), not only at the start
+// of his next turn.
+export const ERL_DEFAULTS = { cap: 3, calm: 4, walk: 3, daughters: 4, lost: 3, reach: 'through', run: false };
 export const erlOf = (kind) => (MONSTER_BY_ID[kind]?.erl ? { ...ERL_DEFAULTS, ...MONSTER_BY_ID[kind].erl } : null);
 export const isErlking = (monster) => !!erlOf(monster?.kind);
+export const whisperAlways = (monster) => erlOf(monster?.kind)?.reach === 'any';
 export const erlkingIn = (state) => (state.monsters ?? []).find((m) => isErlking(m) && !m.minion) ?? null;
 const name = (monster) => MONSTER_BY_ID[monster.kind].name;
 const label = (board, c) => cellLabel(board.grid.coords(c).x, board.grid.coords(c).y);
@@ -144,7 +158,11 @@ export function enchant(state, board, monster, ctx, events, why) {
       line += ` The Child slips out of ${c.holder.name}'s arms, Lured: they will walk to him. Calm them (a free ${e.calm}+, from beside them) before his turn.`;
     } else line += ` The Child is Lured: they will walk to him. Calm them (a free ${e.calm}+, from beside them).`;
     events.push({ type: 'objStep', seat: c.holder?.seat ?? -1, cell: c.cell, text: 'Lured' });
-  } else events.push({ type: 'objStep', seat: c.holder?.seat ?? -1, cell: c.cell, text: `Enchantment ${c.thing.ench}` });
+    ctx.log(state, line);
+    if (e.run && monster?.pos >= 0 && state.monsters.includes(monster)) walkToHim(state, board, monster, ctx, events);
+    return line;
+  }
+  events.push({ type: 'objStep', seat: c.holder?.seat ?? -1, cell: c.cell, text: `Enchantment ${c.thing.ench}` });
   ctx.log(state, line);
   return line;
 }
@@ -210,21 +228,26 @@ export function childTurn(state, board, monster, ctx, events) {
   if (!c || !e || monster.pos < 0) return;
   const g = board.grid;
   if (c.holder) return;
-  if (c.thing.lured) {
-    const f = walkField(board, monster.pos);
-    const path = (f.path(c.cell) ?? []).slice().reverse();   // from the Child to him
-    let walked = 0;
-    for (const to of path.slice(1)) {
-      if (cellRange(g, c.thing.cell, monster.pos) <= RANGE.close || walked >= e.walk) break;
-      if (to === monster.pos) break;
-      events.push({ type: 'objStep', seat: -1, cell: to, text: 'The Child walks' });
-      c.thing.cell = to; walked++;
-    }
-    if (cellRange(g, c.thing.cell, monster.pos) <= RANGE.close) { taken(state, board, monster, ctx, events); return; }
-    ctx.log(state, `The Lured Child walks toward the ${name(monster)}, ${walked} space${walked === 1 ? '' : 's'}, to ${label(board, c.thing.cell)}.`);
-    return;
-  }
+  if (c.thing.lured) { walkToHim(state, board, monster, ctx, events); return; }
   if (cellRange(g, c.cell, monster.pos) <= RANGE.close) enchant(state, board, monster, ctx, events, `Alone, the Child hears the ${name(monster)} calling`);
+}
+
+// The Lured Child (on the ground) walks up to `walk` spaces toward him; beside him, Taken. Returns true if Taken.
+function walkToHim(state, board, monster, ctx, events) {
+  const c = childOf(state);
+  const e = erlOf(monster.kind);
+  if (!c || c.holder || !c.thing.lured) return false;
+  const g = board.grid;
+  const path = (walkField(board, monster.pos).path(c.cell) ?? []).slice().reverse();   // from the Child to him
+  let walked = 0;
+  for (const to of path.slice(1)) {
+    if (cellRange(g, c.thing.cell, monster.pos) <= RANGE.close || walked >= e.walk || to === monster.pos) break;
+    events.push({ type: 'objStep', seat: -1, cell: to, text: 'The Child walks' });
+    c.thing.cell = to; walked++;
+  }
+  if (cellRange(g, c.thing.cell, monster.pos) <= RANGE.close) { taken(state, board, monster, ctx, events); return true; }
+  ctx.log(state, `The Lured Child walks toward the ${name(monster)}, ${walked} space${walked === 1 ? '' : 's'}, to ${label(board, c.thing.cell)}.`);
+  return false;
 }
 
 // The Child is Taken.

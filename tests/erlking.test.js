@@ -93,7 +93,7 @@ test('stepping onto the Child takes them by the hand; a Lured Child can\'t be pi
   assert.equal(childOf(s.state).holder, null);
 });
 
-test('he comes only for whoever carries the Child: his Whisper through Defense is +1 Enchantment', () => {
+test('he comes only for whoever carries the Child: his Whisper is +1 Enchantment', () => {
   // P0 beside him; P1 carries the Child, 6 spaces off.
   const s = setup({ at: [5, 4], ps: [[6, 4], [11, 4]] });
   s.give(s.P[1]);
@@ -104,31 +104,39 @@ test('he comes only for whoever carries the Child: his Whisper through Defense i
   assert.equal(s.P[0].injuries.M ?? 0, 0, 'P0 untouched');
 });
 
-test('a Whisper the carrier\'s Defense stops does nothing to the Child', () => {
+test('only the Child hears him: a Whisper the carrier\'s Defense stops still reaches the Child', () => {
   const s = setup({ at: [5, 4], ps: [[6, 4]] });
   s.give(s.P[0]);
   s.P[0].bonusDefense = [{ round: s.state.round, v: 20, label: 'test' }];
   s.turn('Soft Whispers');
-  assert.equal(childOf(s.state).thing.ench, 0);
+  assert.equal(childOf(s.state).thing.ench, 1);
+  assert.equal(s.P[0].injuries.M ?? 0, 0, 'the carrier unharmed');
 });
 
-test('at 3 the Child lets go, Lured; at the start of his turn they walk 3 toward him, and beside him are Taken', () => {
+test('at 3 the Child lets go, Lured, and runs 3 toward him at once; 3 more each of his turns; beside him, Taken', () => {
   const s = setup({ at: [2, 4], ps: [[12, 4]] });
   s.give(s.P[0], 2);
   enchant(s.state, s.board, s.monster, s.ctx, [], 'test');
   let c = childOf(s.state);
   assert.equal(c.holder, null);
   assert.ok(c.thing.lured);
-  assert.equal(c.cell, s.P[0].pos);
-  childTurn(s.state, s.board, s.monster, s.ctx, []);
-  assert.equal(s.g.coords(childOf(s.state).cell).x, 9, '3 spaces toward him');
+  assert.equal(s.g.coords(c.cell).x, 9, 'out of their arms and 3 spaces toward him at once');
   const tough = toughnessOf(s.monster);
-  childTurn(s.state, s.board, s.monster, s.ctx, []);   // x 6
+  childTurn(s.state, s.board, s.monster, s.ctx, []);
+  assert.equal(s.g.coords(childOf(s.state).cell).x, 6);
   childTurn(s.state, s.board, s.monster, s.ctx, []);   // x 3: beside him, Taken
   assert.equal(s.state.erlTaken, 1);
   assert.equal(toughnessOf(s.monster), tough + 1);
   c = childOf(s.state);
-  assert.ok(c && !c.lured && c.thing.ench === 0, 'another Child appears');
+  assert.ok(c && !c.thing.lured && c.thing.ench === 0, 'another Child appears');
+});
+
+test('Lured beside him, the Child is Taken at once', () => {
+  const s = setup({ at: [5, 4], ps: [[6, 4]] });
+  s.give(s.P[0], 2);
+  enchant(s.state, s.board, s.monster, s.ctx, [], 'test');
+  assert.equal(s.state.erlTaken, 1);
+  assert.equal(childOf(s.state).holder, null);
 });
 
 test('the third Child taken ends the night', () => {

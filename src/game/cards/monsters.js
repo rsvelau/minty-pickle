@@ -916,9 +916,9 @@ export const MONSTER_CARDS = [
   {
     id: 'erlking', name: 'Erlking', hp: null, toughness: 4, badge: 2, stars: 2,
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
-    erl: { cap: 3, calm: 4, walk: 3, daughters: 4, lost: 3 },   // erlking.js
+    erl: { cap: 3, calm: 4, walk: 3, daughters: 4, lost: 3, reach: 'any', run: true },   // erlking.js (tuning there)
     traits: ['Semi-Corporeal', 'Fae'],
-    note: 'The Child waits at an Objective marker when he rises. He comes only for whoever carries them: his Whisper, through Defense, is +1 Enchantment; at 3 the Child is Lured and walks to him, and is Taken. A teammate beside the Child calms them (a free 4+: −1). A blow through his toughness loosens his hold (−1, once a round). His Daughters stand on the road home: carrying the Child through one enchants them; anyone else disperses it. Each Child taken: +1 toughness and another Child; the third ends the night.',
+    note: 'The Child waits at an Objective marker when he rises. He comes only for whoever carries them: each Whisper at them is +1 Enchantment (blocked or not: only the Child hears him); at 3 the Child is Lured and runs to him (3 spaces), and beside him is Taken. A teammate beside the Child calms them (a free 4+: −1). A blow through his toughness loosens his hold (−1, once a round). His Daughters stand on the road home: carrying the Child through one enchants them; anyone else disperses it. Each Child taken: +1 toughness and another Child; the third ends the night.',
     objective: 'Bring the Child Home: carry the Child to the Start space, and be there with them from 3 rounds after he rises. He can\'t be worn down by damage.',
     weakness: ['silver', 'crystal'], immune: [],
     weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: 'Disable His Daughters permanently' }],

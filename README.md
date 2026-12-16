@@ -229,6 +229,15 @@ stars fade out on the way down.
   beside them; the victim can try on their own turn too), or they drown. Holding someone it rolls no dice. The
   one **bridle** (Outdoor Store; it sinks if its carrier drowns) slipped on with a free 6 from beside it wins the night (not while you're stuck to it, and
   from 3 rounds after it rises). Drawn in code; new Observation: Hoofprints at the Water's Edge.
+- **The Erlking** (2026-12-16; ★★, Mental, no health, toughness 4, weak to silver and Magic; `src/game/erlking.js`):
+  the elf-king of the ballads, an **escort**. When he rises **the Child** waits at an Objective marker far from the
+  Start: carry them home to the Start and be there from 3 rounds after he rises. He comes only for the carrier: each
+  **Whisper** at them is +1 **Enchantment**, blocked or not (only the Child hears him). At 3 the Child is **Lured**,
+  runs 3 spaces to him at once and 3 more each of his turns; beside him they are **Taken** (+1 toughness, another Child
+  far off; the third Taken ends the night). **Calm**: anyone but the carrier, beside the Child, spends a free 4+ (−1).
+  A blow through his toughness loosens his hold (−1, once a round). **His Daughters** stand on the road home: carry the
+  Child through one and it's +1; anyone else walking into one disperses it. Drawn in code; new Observation: Small
+  Footprints Leading Away.
 - **The Ahool** (2026-12-16; ★★★★, Physical, a raider, 40 health, toughness 4, weak to fire and iron; `src/game/ahool.js`):
   a giant Javan bat that **circles, then dives**. Aloft nothing can reach it. Circling, it picks its **Quarry** (the
   investigator outdoors farthest from their nearest teammate) and cries "A-hool!" at anyone beside them; then it dives,

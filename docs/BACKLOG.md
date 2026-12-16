@@ -44,7 +44,11 @@ Silent, and the iron nail driven in, turning her into a still, pale woman), the 
 official's robes and a round hat with a button on top, arms held straight out, green-grey skin; Hop (both feet, arms
 out), Drain Qi, Stiff-Armed Lunge, and the yellow paper talisman slapped onto its forehead, freezing it mid-hop), the
 Ghūl (a hunched, hyena-thin desert ghoul with donkey's hooves, grey dust-caked hide, a long jaw, rags of a traveller's
-robe; Calling by Name, Rend, Among the Ruins, and staggering from the one blow). Add new monsters here as they come.
+robe; Calling by Name, Rend, Among the Ruins, and staggering from the one blow), the Erlking (tall and thin, a long
+mist-grey robe trailing over the ground behind him, a pale narrow face, a wispy beard, a tarnished crown of alder twigs;
+Soft Whispers (leaning down, one long hand beckoning), His Daughters (arms spread, mist rising round him), Come With Me
+(stepping out of the mist beside the Child), and fading into the mist when the Child is home). Add new monsters here as
+they come.
 
 ## Calling off the hunt (designer, 2026-12-05) — to build
 All living players back on the start space, objective not completed by that move → the host can quit the round

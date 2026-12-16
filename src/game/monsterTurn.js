@@ -55,7 +55,7 @@ import { isYaksha, groveOf, grow, root, inGrove, treesSpot, groveTurn } from './
 import { isAhool, ahoolIntents, ahoolDanger, ahoolTurn } from './ahool.js';
 const KELPIE_RUSH = (globalThis.process?.env?.KELPIE_RUSH ?? '1') !== '0';   // a trial switch: no drag on the turn it sticks
 import { isHag, hagPrey, inWard, warded, sleeperOf, landBeside, addWeight, smother, snuff, hagEndTurn } from './hag.js';
-import { isErlking, erlPrey, erlGoal, erlLanding, whispered, placeDaughters, childTurn } from './erlking.js';
+import { isErlking, whisperAlways, erlPrey, erlGoal, erlLanding, whispered, placeDaughters, childTurn } from './erlking.js';
 import { stuckTo, stickFast, kelpieIntent, kelpieDanger, kelpieTurn, syncKelpie } from './kelpie.js';
 import { isHost, hostOf, batters, batter, soulsOf, takeSoul, pullTarget, sweepTargets, sheltered, soulDice, soulDamage, sweepRow } from './sluagh.js';
 import { renders, renderOf, drain, feedOnTallow } from './pishtaco.js';
@@ -1839,7 +1839,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         let landed = null;
         struck(state, monster, intent.name, t, ctx, () => { landed = applyDamage(state, board, t, type, n, opts, events); });
         // The Night Hag's Weigh Down (hag.js): through Defense, +1 Weight.
-        if (o.whisper && !illusion && landed && landed !== 'blocked' && landed !== 'dead' && !t.dead) whispered(state, board, monster, t, ctx, events);   // the Erlking (erlking.js)
+        if (o.whisper && !illusion && landed && (landed !== 'blocked' || whisperAlways(monster)) && landed !== 'dead' && !t.dead) whispered(state, board, monster, t, ctx, events);   // the Erlking (erlking.js)
         if (o.weigh && !illusion && landed && landed !== 'blocked' && landed !== 'dead' && !t.dead) { const line = addWeight(state, monster, t); if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: `Weight ${t.weight}` }); } }
         if (isYaksha(monster) && !illusion && intent.name === 'Strangling Roots' && !t.dead && inGrove(state, t.pos)) ctx.log(state, root(state, t));   // (yaksha.js)
         if (isHost(monster) && !illusion) { const line = takeSoul(state, monster, t, wasDoor, landed, board); if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: 'Soul taken' }); } }
