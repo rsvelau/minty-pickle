@@ -20,6 +20,7 @@
 // mods last until the monster has acted at the end of the round.
 import { freeSoul } from './sluagh.js';
 import { groveBlow, groveDies } from './yaksha.js';
+import { ahoolReach, letGo, groundAhool } from './ahool.js';
 import { SHADE_DARK, shadeLight, shadeNote } from './shade.js';
 import { courtFlees } from './redMonarch.js';
 import { settleRescues, signal, signalBlocked, call, strapIn, inTow } from './rescue.js';
@@ -322,7 +323,8 @@ export function targetsFor(state, board, pl, ability) {
       const d = Math.max(cellRange(board.grid, pl.pos, m.pos), m.perched ? RANGE.close + 1 : 0);
       // Lesser Rakshasa: in its Fog, out of Mid and Long range; disguised, out of every attack's (rakshasa.js).
       // The Mare's rider can't harm it: "you can't wake yourself" (mare.js).
-      return MONSTER_BY_ID[m.kind] && d <= reach && d >= min && !trickBlocks(m, ability) && pl.ridden !== m.id;
+      // The Ahool (ahool.js): aloft, nothing reaches it; on a roof, Long range only.
+      return MONSTER_BY_ID[m.kind] && d <= reach && d >= min && !trickBlocks(m, ability) && pl.ridden !== m.id && ahoolReach(m, ability);
     })
       .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms, ...brambles, ...doorsHere,
       ...legsTargets(state, board, pl, ability, reach, min)];   // the Manananggal's legs: salt and fire build up (manananggal.js)
@@ -542,6 +544,8 @@ export function useEquipment(state, board, pl, action, ctx, events) {
           }
           // The Gremlin (gremlin.js): a blow through its toughness shakes loose what it snatched.
           if (lastHit?.through > 0 && monster.loot?.length) { const d = dropLoot(state, monster); if (d) parts.push(d.replace(/^the /, '')); }
+          // The Ahool (ahool.js): a blow through its toughness makes it let go of whoever it Clutched.
+          if (lastHit?.through > 0) { const off = letGo(state, monster); if (off) parts.push(off); }
         }
         if (fx.moveDown) { monster.mods.moveDown = (monster.mods.moveDown ?? 0) + fx.moveDown; parts.push(`movement −${fx.moveDown} this turn`); }
         if (fx.immobile) { monster.mods.immobile = true; parts.push('immobilized this turn'); }
@@ -1001,6 +1005,7 @@ function weaknessHit(state, board, monster, mcard, ctx, events, later = null, ki
   monster.weakHits = (monster.weakHits ?? 0) + 1;
   { const line = freeSoul(state, monster); if (line) ctx.log(state, line); }   // the Sluagh (sluagh.js)
   { const line = groveBlow(state, board, monster, kind); if (line) ctx.log(state, line); }   // the Corrupted Yaksha (yaksha.js)
+  { const line = groundAhool(state, monster, kind); if (line) ctx.log(state, `${line[0].toUpperCase()}${line.slice(1)}.`); }   // the Ahool (ahool.js)
   monster.silverRound = state.round;   // (the Prime Werewolf's Alpha’s Hide doesn't heal this round)
   // The Shambler: no track of counts but a path of different elements, its own per Shambler (shambler.js).
   if (mcard.actsBy === 'chase') return shamblerHit(state, board, monster, kind, ctx, events);
@@ -1281,6 +1286,7 @@ export function hurtMonster(state, board, monster, dice, kind, rollDie, ctx, eve
   if (monster.hp !== null) { noteDamage(state, monster, Math.min(through, monster.hp), kind); monster.hp = Math.max(0, monster.hp - through); }
   ctx.log(state, `The ${mcard.name} takes ${dmg}${tough && tough !== Infinity ? ` − toughness ${tough}` : ''}: ${through} gets through${monster.hp === null ? '' : ` (${monster.hp}/${monster.maxHp})`}.`);
   if (through > 0) throwOff(state, board, monster, ctx, events);   // the Mare (mare.js)
+  if (through > 0) { const off = letGo(state, monster); if (off) ctx.log(state, `${off[0].toUpperCase()}${off.slice(1)}.`); }   // the Ahool (ahool.js)
   if (through > 0 && monster.loot?.length) { const d = dropLoot(state, monster); if (d) ctx.log(state, `${d[0].toUpperCase()}${d.slice(1)}.`); }   // the Gremlin (gremlin.js)
   if (isWeakTo(state, monster, kind)) weaknessHit(state, board, monster, mcard, ctx, events, null, kind);
   checkDefeat(state, board, monster, mcard, ctx, events);

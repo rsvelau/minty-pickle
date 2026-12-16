@@ -52,6 +52,7 @@ import { sweepOf, sweep, cryOf, cryCount, cryTargets, recede } from './llorona.j
 import { sabotages, sabotageOf, tinkererPrey, jam, snatch } from './gremlin.js';
 import { hides, sickPrey, intoCrowd } from './aswang.js';
 import { isYaksha, groveOf, grow, root, inGrove, treesSpot, groveTurn } from './yaksha.js';
+import { isAhool, ahoolIntents, ahoolDanger, ahoolTurn } from './ahool.js';
 import { isHost, hostOf, batters, batter, soulsOf, takeSoul, pullTarget, sweepTargets, sheltered, soulDice, soulDamage, sweepRow } from './sluagh.js';
 import { renders, renderOf, drain, feedOnTallow } from './pishtaco.js';
 import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
@@ -857,6 +858,7 @@ function predictVictims(state, board, monster, intents) {
   const types = {};
   // The Mare, riding: only its rider is in danger (mare.js).
   if (riding(monster)) { monster.dangerTypes = { [monster.riding]: ['M'] }; return [monster.riding]; }
+  if (isAhool(monster)) return ahoolDanger(state, board, monster);   // the Ahool: its beats (ahool.js)
   let rode = false;
   let pos = monster.pos;
   const card = MONSTER_BY_ID[monster.kind];
@@ -1058,6 +1060,15 @@ export function declareIntent(state, board, monster, ctx, events) {
     monster.danger = predictVictims(state, board, monster, monster.intents);
     ctx.log(state, `The ${card.name} rides ${state.players[monster.riding].name}: ${monster.intents[0].text}.`);
     events.push({ type: 'monsterIntent', id: monster.id, rolls: [], danger: [...monster.danger] });
+    return;
+  }
+  // The Ahool: no dice but on a dive; its turn is the beat it's on (ahool.js).
+  if (isAhool(monster)) {
+    monster.intents = ahoolIntents(state, board, monster, () => rollDie(ctx));
+    monster.danger = predictVictims(state, board, monster, monster.intents);
+    const i0 = monster.intents[0];
+    ctx.log(state, `The ${card.name}${i0.roll ? ` rolls ${i0.roll}` : ''}: ${i0.name} (${i0.text}).` + (monster.danger.length ? ` In danger: ${monster.danger.map((s) => state.players[s].name).join(', ')}.` : ''));
+    events.push({ type: 'monsterIntent', id: monster.id, rolls: i0.roll ? [i0.roll] : [], danger: [...monster.danger] });
     return;
   }
   growHunger(state, monster, ctx);   // the Preta: one hungrier each round (preta.js)
@@ -1399,6 +1410,12 @@ export function executeIntent(state, board, monster, ctx, events) {
       field: mods.immobile ? () => ({ dist: [], path: (c) => [c] }) : riderField(board),
       salted,
     });
+    monster.intents = null; monster.danger = []; endMonsterTurn(monster);
+    return;
+  }
+  // The Ahool: circling, diving, carrying off (ahool.js).
+  if (isAhool(monster)) {
+    ahoolTurn(state, board, monster, ctx, events, { mods, rollDie: () => rollDie(ctx) });
     monster.intents = null; monster.danger = []; endMonsterTurn(monster);
     return;
   }

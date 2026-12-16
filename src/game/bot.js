@@ -29,6 +29,7 @@ import { strangers, suspects } from './aswang.js';
 import { burnNeedFor, lairOf } from './pishtaco.js';
 import { sluaghIn, sheltered, buildingOf } from './sluagh.js';
 import { yakshaIn, cutNeed, severs } from './yaksha.js';
+import { ahoolIn } from './ahool.js';
 import { doorsAround } from './doors.js';
 import { RECIPES, blocked as craftBlocked } from './obolcraft.js';
 import { choicesFor, doorOverride } from './eventPlay.js';
@@ -78,6 +79,9 @@ const BURN_W = +(globalThis.process?.env?.BOT_BURN_W ?? 100);
 // The Corrupted Yaksha (yaksha.js): cut the roots near it (BOT_CUT=0: never); the best cutter goes to it while it
 // stands in its grove.
 const YAKSHA_CUT = (globalThis.process?.env?.BOT_CUT ?? '1') !== '0';
+// The Ahool (ahool.js): while it's aloft and about to dive, the rest wait 2-3 spaces from its Quarry, outdoors, to
+// strike where it lands (BOT_AMBUSH=0: no ambush, they go about as usual).
+const AHOOL_AMBUSH = (globalThis.process?.env?.BOT_AMBUSH ?? '1') !== '0';
 const SLUAGH_SHELTER = (globalThis.process?.env?.BOT_SHELTER ?? '1') !== '0';
 const SLUAGH_SHUT = (globalThis.process?.env?.BOT_SHUT ?? '1') !== '0';
 const SLUAGH_DODGE = (globalThis.process?.env?.BOT_DODGE ?? '1') !== '0';
@@ -477,6 +481,16 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const shutIn = indoor.filter((c) => (state.shut ?? []).includes(buildingOf(board, c)));
         const goal = shutIn.length ? shutIn : indoor;
         if (goal.length) return goal;
+      }
+    }
+    // The Ahool (ahool.js): about to dive on its Quarry, the rest of us wait 2-3 spaces from them, outdoors.
+    const ah = ahoolIn(state);
+    if (AHOOL_AMBUSH && ah && ah.pos >= 0 && ah.aloft && ah.beat === 'dive') {
+      const q = state.players[ah.quarry];
+      if (q && q !== pl && !q.dead && !q.dying) {
+        const out = [];
+        for (let c = 0; c < g.cells.length; c++) { const d = cellRange(g, q.pos, c); if (d >= 2 && d <= 3 && g.cells[c].walkable !== false && g.cells[c].area !== 'indoor') out.push(c); }
+        if (out.length) return out;
       }
     }
     // The Pishtaco's tallow (pishtaco.js): once enough jars wait, the one of us best placed to burn them goes (the

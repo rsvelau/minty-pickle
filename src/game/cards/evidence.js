@@ -55,7 +55,8 @@ export const OBSERVATIONS = {
   IR: { label: 'Inverted Reflection', visual: 'reflection' },   // a mirror where a figure hangs upside down (the Aswang)
   RT: { label: 'Rendered Tallow', visual: 'tallow' },
   BW: { label: 'Birds at the West Window', visual: 'starlings' },
-  RF: { label: 'Roots Through the Floor', visual: 'roots' },   // roots splitting floorboards and pavement, a tree where none stood yesterday (the Corrupted Yaksha)   // dead starlings under a west window, wings smeared on the glass (the Sluagh)           // greasy jars of pale fat, the smell of melted lard (the Pishtaco)
+  RF: { label: 'Roots Through the Floor', visual: 'roots' },
+  FB: { label: 'Fish Bones on the Rooftops', visual: 'fishbones' },   // fish bones and scales scattered over the roofs, gutters torn   // roots splitting floorboards and pavement, a tree where none stood yesterday (the Corrupted Yaksha)   // dead starlings under a west window, wings smeared on the glass (the Sluagh)           // greasy jars of pale fat, the smell of melted lard (the Pishtaco)
 };
 
 export const LAIRS = {

@@ -45,7 +45,7 @@ function investigateNext(state, act, obol, board = null) {
 }
 
 test('every monster card has 1 attack, 3 observations and 1 lair, all named', () => {
-  assert.equal(MONSTER_CARDS.length, 42);   // + Corrupted Yaksha (2026-12-15)   // + Sluagh (2026-12-15)   // + Pishtaco (2026-12-15)   // + Aswang (2026-12-15)   // + Gremlin (2026-12-15)   // + La Llorona (2026-12-15)   // + Golem, Kuchisake-onna, Manananggal (2026-12-15)   // + Duppy (2026-12-15)   // + Kappa (2026-12-15)   // + Lantern Man (2026-12-15)   // + Ankou (2026-12-14)   // + Preta (2026-12-14)   // + Dullahan (2026-12-14)   // + Mare (2026-12-14)   // + Barghest Whelp (2026-12-10)   // + Shade (2026-12-09)   // + the Barghest packs (2026-12-06)   // + Red Monarch (2026-12-06)   // + Goblin (2026-12-06)   // + Prime Werewolf (2026-12-06)   // + Malformed Werewolf (2026-12-06)
+  assert.equal(MONSTER_CARDS.length, 43);   // + Ahool (2026-12-16)   // + Corrupted Yaksha (2026-12-15)   // + Sluagh (2026-12-15)   // + Pishtaco (2026-12-15)   // + Aswang (2026-12-15)   // + Gremlin (2026-12-15)   // + La Llorona (2026-12-15)   // + Golem, Kuchisake-onna, Manananggal (2026-12-15)   // + Duppy (2026-12-15)   // + Kappa (2026-12-15)   // + Lantern Man (2026-12-15)   // + Ankou (2026-12-14)   // + Preta (2026-12-14)   // + Dullahan (2026-12-14)   // + Mare (2026-12-14)   // + Barghest Whelp (2026-12-10)   // + Shade (2026-12-09)   // + the Barghest packs (2026-12-06)   // + Red Monarch (2026-12-06)   // + Goblin (2026-12-06)   // + Prime Werewolf (2026-12-06)   // + Malformed Werewolf (2026-12-06)
   for (const c of MONSTER_CARDS) {
     assert.ok(ATTACK_TYPES[c.evidence.attack], `${c.name} attack`);
     assert.equal(c.evidence.observations.length, 3, `${c.name} observations`);

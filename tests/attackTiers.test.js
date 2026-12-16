@@ -121,7 +121,7 @@ test('raider pools: ★1 for Savage (with a Mental one now), ★3-4 for Devastat
   const savage = raiderPool('savage').map((c) => c.id).sort();
   assert.deepEqual(savage, ['barghest-whelp', 'goblin', 'gremlin', 'kappa', 'lantern-man', 'malformed-werewolf', 'shade']);   // + the Lantern Man, the Kappa, the Gremlin (2026-12-15)
   assert.deepEqual(new Set(raiderPool('savage').map((c) => c.evidence.attack)), new Set(['P', 'M', 'S']));
-  assert.deepEqual(raiderPool('devastating').map((c) => c.id).sort(), ['redcap', 'skinwalker', 'ushi-oni', 'wendigo', 'werewolf']);
+  assert.deepEqual(raiderPool('devastating').map((c) => c.id).sort(), ['ahool', 'redcap', 'skinwalker', 'ushi-oni', 'wendigo', 'werewolf']);   // + the Ahool (2026-12-16)
   assert.deepEqual(raiderPool('normal'), []);
 });
 

@@ -384,6 +384,25 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  ahool: {
+    rules: [
+      'Beats: it circles, then dives, over and over. Aloft, nothing can reach it.',
+      'The Quarry: circling, it picks the investigator outdoors farthest from their nearest teammate. Indoors you are never the Quarry.',
+      'Down: after a dive it is on the ground beside the Quarry until its next turn. Strike now.',
+      'Clutched: a Talon Dive through Defense seizes the Quarry. At the start of its next turn it carries them up to 4 spaces and drops them where they are most alone: one injury, Defense no help. A blow through its toughness makes it let go.',
+      'Grounded: a fire hit while it is Down: it can\'t climb next turn, and thrashes instead.',
+      'Roof Slam: with no one outdoors it slams down on the middle of the roof of the building with the most inside: 🎲🎲 to each of them. On the roof only Long-range weapons reach it.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Choose who stands out in the open, and be ready when it lands.',
+    says: {
+      'A-hool!': 'It climbs (carrying anyone Clutched), picks its Quarry and cries: 🎲 Mental to everyone beside them.',
+      'Talon Dive': 'It dives on the Quarry and strikes for 🎲🎲, from above (the lowest Defense die doesn\'t count): through Defense, they are Clutched. Then it is Down.',
+      'Low Pass': 'It skims to the Quarry: 🎲 to everyone on or beside its line. Then it is Down.',
+      'Roof Slam': 'No one outdoors: it slams onto the roof with the most inside, 🎲🎲 to each of them.',
+      'Thrash': 'Grounded: it crawls 2 and strikes someone beside it for 🎲🎲.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   'corrupted-yaksha': {
     rules: [
       'The Grove: at midnight its Lair and the spaces around it. At the end of each of its turns the roots claim 2 more spaces, toward the nearest investigator, through walls and doors (up to 20). Each grove space costs 2 movement.',

@@ -846,6 +846,27 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'S', observations: ['WR', 'FW', 'RF'], lair: 'OR' },
   },
+  // The Ahool (designer, 2026-12-16): rules and the designer's answers in src/game/ahool.js.
+  {
+    id: 'ahool', name: 'Ahool', hp: 40, toughness: 4, badge: 1, stars: 4,
+    raider: true,     // an Incursion raider: open sky is on every map
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    flies: true, floats: true,
+    dive: { cry: 1, carry: 4, slam: 2, plunge: true, ground: 'fire' },   // ahool.js
+    traits: ['Corporeal', 'Beast'],
+    note: 'It circles, then dives. Aloft nothing can reach it. Circling, it picks its Quarry (the investigator outdoors farthest from their nearest teammate; indoors you never are) and cries "A-hool!": 🎲 Mental to everyone beside them. Then it dives on the Quarry, lands beside them and is Down until its next turn. Talon Dive (your lowest Defense die does not count against it): through Defense, the Quarry is Clutched, and at the start of its next turn carried up to 4 spaces and dropped where they are most alone (one injury, Defense no help), unless a blow gets through its toughness first. A fire hit while it is Down grounds it for a turn. No one outdoors: it slams down on the middle of a roof (🎲🎲 to everyone inside); up there only Long-range weapons reach it.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['fire', 'iron'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('mental', 'A-hool!', 'Circling', 'It climbs, picks its Quarry and cries (die) at everyone beside them'),
+      A('physical', 'Talon Dive', '1-4', 'It dives on the Quarry and strikes (2 dice, the lowest Defense die ignored); through Defense: Clutched'),
+      A('physical', 'Low Pass', '5-6', 'It skims to the Quarry: a die to everyone on or beside its line'),
+      A('physical', 'Roof Slam', 'Everyone indoors', 'It slams onto the roof with the most inside: 2 dice to each of them'),
+      A('physical', 'Thrash', 'Grounded', 'It crawls (2) and strikes someone beside it (2 dice)'),
+    ],
+    evidence: { attack: 'P', observations: ['IS', 'CM', 'FB'], lair: 'HC' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

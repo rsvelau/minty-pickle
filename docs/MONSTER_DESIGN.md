@@ -206,7 +206,7 @@ The three sibling ladders are one good way to build a family, not the only one.
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15) | 9 |
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15) | 10 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15) | 14 |
-   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15) | 4 |
+   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool (2026-12-16) | 5 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
 
@@ -358,6 +358,18 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   without end; once a night (then its 6 is a blow) kept the twist. Without it at all, B wins 95%.
 - *publicState strips only what it is told to.* The hidden Stranger's id lived in state.mystery and leaked until
   publicState deleted it: a secret needs a test that the players' view doesn't hold it.
+
+**Lessons from the Ahool (2026-12-16):**
+- *A monster that is only hittable half the time still dies fast if it attacks half as often.* As pitched (30
+  health, toughness 3) it died within 2-3 dives (B 80%): Down for a whole round, everyone reached it.
+- *A payoff tied to common gear is a leak.* Grounding on any weakness hit (fire or iron, in most kits) came 2-4
+  times a game, a free round Down each; fire only, about once a game, is worth 8-10 points to the team.
+- *A rescue the team makes anyway doesn't move wins.* A Clutch is let go before the carry 3 times in 5 (C) and 5 in 6
+  (B): striking it while it's Down is what everyone does. The drop still kills (14 deaths in 40 games at C), but
+  turning the Clutch off moves nothing (C 48% vs 45%).
+- *Where you stand while it's aloft matters by keeping you outdoors.* The ambush (waiting 2-3 spaces from the Quarry)
+  is worth 5 points at C and 10 at B, mostly by keeping the team out in the open: without it they duck indoors and
+  draw the Roof Slam (3.9 a game against 2.1).
 
 **Lessons from the Corrupted Yaksha (2026-12-15):**
 - *A home bonus only matters if the fight happens at home.* The Yaksha pursues the investigators out of its grove: at

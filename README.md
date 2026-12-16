@@ -214,6 +214,13 @@ stars fade out on the way down.
   taken there, Soul Pull (an injury on the most injured within 6, Defense no help) and the **Westward Sweep** (it
   strafes the whole row of the most injured: 2 dice to everyone in it) can't reach inside, and The Flock beats at the
   shutters until they give way (12 damage; shut them again). Drawn in code; new Observation: Birds at the West Window.
+- **The Ahool** (2026-12-16; ★★★★, Physical, a raider, 40 health, toughness 4, weak to fire and iron; `src/game/ahool.js`):
+  a giant Javan bat that **circles, then dives**. Aloft nothing can reach it. Circling, it picks its **Quarry** (the
+  investigator outdoors farthest from their nearest teammate) and cries "A-hool!" at anyone beside them; then it dives,
+  lands beside the Quarry and is **Down** until its next turn. A **Talon Dive** through Defense **Clutches** them:
+  carried up to 4 spaces and dropped where they are most alone, unless a blow gets through its toughness first. A fire
+  hit while it's Down **grounds** it for a turn. With everyone indoors it **slams onto a roof** (2 dice to everyone
+  inside; only Long-range weapons reach it up there). Drawn in code; new Observation: Fish Bones on the Rooftops.
 - **The Corrupted Yaksha** (2026-12-15; ★★★★, Spiritual, 34 health, toughness 5, weak to fire and salt): its **grove**
   starts at its Lair and spreads 2 spaces a turn toward the nearest investigator, through walls (up to 20); each grove
   space costs 2 movement. **Cut the roots** (a die of your Fighting need; not the shrine, its Lair); **severing**: grove

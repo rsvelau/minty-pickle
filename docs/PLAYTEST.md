@@ -2153,3 +2153,40 @@ Root Surge hits 0.5 (2.2 never cutting).
 
 Final card, full run: D 23%, C 53%, B 70%, A-SS 100% (★★★★). Starters 3/10; all-B random layouts 18/20.
 
+## The Ahool (2026-12-16)
+A giant Javan bat (★★★★, Physical, a raider; rules and the designer's answers in `src/game/ahool.js`). It circles
+(aloft, out of reach), picks its Quarry (the investigator outdoors farthest from their nearest teammate) and cries at
+anyone beside them; then it dives, lands beside the Quarry and is Down until its next turn. Talon Dive through Defense:
+Clutched, carried up to 4 spaces and dropped where they're most alone (one injury, Defense no help), unless a blow gets
+through its toughness first. A fire hit while it's Down grounds it (it thrashes next turn). Everyone indoors: the Roof
+Slam (2 dice to everyone in the building with the most inside; up there only Long range reaches it).
+
+Tuning (40 games a grade, 4 players):
+
+| Card | C | B | A |
+|---|---|---|---|
+| As pitched: 30 health, toughness 3, any weakness grounds, Slam 1 die | 68% | 83% | 98% |
+| + Slam 2 dice, the dive ignores the lowest Defense die | 65% | 78% | 98% |
+| + 45 health | 50% | 75% | 98% |
+| + 40 health, no grounding | 45% | 73% | 93% |
+| + 40 health, fire grounds only | 58% | 75% | 98% |
+| **Final: 40 health, toughness 4, fire grounds, Slam 2 dice, the dive plunges** | **45%** | **73%** | **98%** |
+
+Final card, full run: D 13%, C 45%, B 73%, A 98%, S 90%, SS 93% (★★★★). Starters 5/10; all-B random layouts 15/20.
+
+What each part is worth (win %, the part switched off; ±8 is noise):
+
+| Switched off | C | B |
+|---|---|---|
+| Nothing (as printed) | 45 | 73 |
+| The ambush (bots wait 2-3 spaces from the Quarry) | 40 | 63 |
+| Grounding | 35 | 65 |
+| The Clutch (and so the carry) | 48 | 75 |
+| The Roof Slam's damage | 45 | 73 |
+| The call | 45 | 68 |
+
+Per game at C: 7.6 dives, 2.0 Clutches (1.1 let go, 0.8 carried off), 2.2 groundings, 1.0 Roof Slams, its Quarry
+ducked indoors 1.0 times (it wheels onto someone else). At B: 5.8 dives, 1.4 Clutches (1.2 let go, 0.2 carried), 1.3
+groundings, 1.7 Roof Slams. Deaths at C by it (40 games): Talon Dive 18, Low Pass 17, the drop 14, Roof Slam 11,
+Thrash 5, the call 3.
+

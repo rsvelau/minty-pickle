@@ -1016,6 +1016,41 @@ export function createMonsterModels(terrainify) {
     return rig(body, (t) => { body.rotation.x = 0.04 * Math.sin(t * 1.3); });
   };
 
+  // The Ahool (2026-12-16): a giant bat of the Javan forest, a body like a crouching monkey's, grey-brown fur, a flat
+  // ape-like face with huge dark eyes, long hooked claws on its forearms, and leathery wings as wide as a car. It hangs
+  // in the air, wings beating slowly.
+  B.ahool = () => {
+    const p = parts();
+    const fur = '#5a4a3e', face = '#3a2e28', wing = '#2e2420', claw = '#e0d4bc';
+    p.ball(0.22, [0, 1.3, 0], fur, [1, 1.25, 0.85]);                             // the furred body
+    p.ball(0.15, [0, 1.62, 0.06], fur, [1.05, 0.95, 0.95]);                      // the head
+    p.ball(0.1, [0, 1.6, 0.16], face, [1.2, 0.9, 0.5]);                          // the flat ape face
+    for (const s0 of [-1, 1]) {
+      p.cone(0.05, 0.12, [s0 * 0.09, 1.76, 0.02], fur, [0, 0, s0 * -0.3], 5);    // ears
+      p.limb([s0 * 0.08, 1.05, 0], [s0 * 0.1, 0.82, 0.1], 0.05, 0.035, fur);      // legs, drawn up
+      for (let k = -1; k <= 1; k++) p.cone(0.012, 0.12, [s0 * 0.1 + k * 0.02, 0.76, 0.14], claw, [Math.PI / 2.4, 0, 0], 4);   // hooked claws
+    }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    const wings = [];
+    for (const s0 of [-1, 1]) {
+      const w = parts();
+      w.box(1.2, 0.03, 0.62, [s0 * 0.65, 0, -0.04], wing);                       // the membrane, car-wide
+      w.limb([0, 0, 0], [s0 * 1.25, 0.12, 0.08], 0.035, 0.015, '#1a1410');        // the forearm, the wing bone
+      for (let k = -1; k <= 1; k++) w.cone(0.014, 0.14, [s0 * 0.62, 0.05, 0.36 + k * 0.03], claw, [Math.PI / 2, 0, 0], 4);   // claws at the wrist
+      const g0 = new THREE.Group();
+      g0.add(w.mesh());
+      g0.position.set(m(s0 * 0.16), m(1.42), m(-0.04));
+      body.add(g0);
+      wings.push({ g: g0, s: s0 });
+    }
+    eyes(body, [0.05, 1.64, 0.18], '#1a0e08', 0.03, 0.1);                        // huge dark eyes
+    return rig(body, (t) => {
+      body.position.y = m(0.2 + 0.12 * Math.sin(t * 1.6));
+      for (const w of wings) w.g.rotation.z = w.s * (0.45 * Math.sin(t * 3.2));
+    });
+  };
+
   // The Corrupted Yaksha: a towering guardian of bark and root, a pot belly and crowned head of a temple yaksha,
   // its limbs gnarled into branches, moss and rot on its shoulders, a sickly green glow in its eyes.
   B['corrupted-yaksha'] = () => {

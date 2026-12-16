@@ -485,6 +485,25 @@ export const PAINT = {
     g.fillStyle = 'rgba(70,120,50,0.9)';                                                   // a sapling, overnight
     for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(132 + (r() - 0.5) * 40, 80 + (r() - 0.5) * 30, 12, 6, r() * 3, 0, 7); g.fill(); }
   },
+  // Fish Bones on the Rooftops (the Ahool): roof tiles strewn with fish skeletons and scales, a gutter torn away.
+  fishbones(g, r) {
+    g.fillStyle = 'rgba(120,60,45,0.95)';                                                  // the roof tiles
+    for (let row = 0; row < 7; row++) for (let k = 0; k < 6; k++) g.fillRect(14 + k * 40 + (row % 2) * 20, 16 + row * 32, 36, 28);
+    g.fillStyle = 'rgba(90,90,95,0.95)'; g.fillRect(10, 232, 236, 10);                    // the gutter, torn
+    g.save(); g.translate(180, 236); g.rotate(0.4); g.fillRect(0, -5, 70, 10); g.restore();
+    g.strokeStyle = 'rgba(235,230,215,0.95)'; g.lineCap = 'round';
+    for (let k = 0; k < 5; k++) {                                                          // fish skeletons
+      const x = 40 + r() * 170, y = 40 + r() * 160, a = r() * 6;
+      g.save(); g.translate(x, y); g.rotate(a); g.lineWidth = 3;
+      g.beginPath(); g.moveTo(-26, 0); g.lineTo(22, 0); g.stroke();                        // the spine
+      g.lineWidth = 2;
+      for (let j = -18; j <= 14; j += 6) { g.beginPath(); g.moveTo(j, -8); g.lineTo(j + 3, 0); g.lineTo(j, 8); g.stroke(); }
+      g.beginPath(); g.moveTo(22, 0); g.lineTo(30, -7); g.lineTo(30, 7); g.closePath(); g.stroke();   // the head
+      g.restore();
+    }
+    g.fillStyle = 'rgba(200,210,220,0.8)';                                                 // scales
+    for (let k = 0; k < 30; k++) { g.beginPath(); g.ellipse(r() * 256, r() * 256, 3, 2, r() * 3, 0, 7); g.fill(); }
+  },
   // Birds at the West Window (the Sluagh): a window pane smeared with wing marks, dead starlings on the sill below.
   starlings(g, r) {
     g.fillStyle = 'rgba(60,50,40,0.95)'; g.fillRect(48, 24, 160, 150);                    // the frame

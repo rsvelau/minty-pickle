@@ -2349,7 +2349,10 @@ export function createPlay({
       mv.fig.visible = true;
       mv.fig.position.copy(mv.at);
       // On a rooftop (Banshee's Perch): up on the roof.
-      if (s.monsters?.find((x) => view.monsters.get(x.id) === mv)?.perched && !running(mv)) mv.fig.position.y += 0.5;
+      { const mo = s.monsters?.find((x) => view.monsters.get(x.id) === mv);
+        if (mo?.perched && !running(mv)) mv.fig.position.y += 0.5;
+        if (mo?.aloft && !running(mv)) mv.fig.position.y += 1.4;      // the Ahool aloft (ahool.js)
+        if (mo?.roofed && !running(mv)) mv.fig.position.y += 0.8; }   // the Ahool on a roof
       mv.fig.rotation.y += (((mv.face - mv.fig.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6);
       const body = mv.fig.userData.body;
       const ch = mv.fig.userData.character;

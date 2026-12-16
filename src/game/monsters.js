@@ -28,6 +28,7 @@
 // board's movement rules, the nearest player, light levels.
 import { crowdOf, hide, hiddenTurn } from './aswang.js';
 import { plantGrove } from './yaksha.js';
+import { riseAhool } from './ahool.js';
 import { standLegs } from './manananggal.js';
 import { isIllusion, regenerate } from './rakshasa.js';
 import { cellLabel } from '../core/state.js';
@@ -156,6 +157,7 @@ export function spawnMonsters(state, board, events, random, log) {
   }
   state.monsters.unshift(monster);   // first: the hunted monster (minions risen before midnight come after it)
   plantGrove(state, board, monster);   // the Corrupted Yaksha: its grove at its Lair (yaksha.js)
+  riseAhool(monster);   // the Ahool: aloft, circling first (ahool.js)
   log(state, roof ? `Something rises onto the rooftop at ${label(board, monster.pos)}.` : `Something stirs at ${label(board, cell)}.`);
   events.push({ type: 'monsterSpawn', id: monster.id, kind: monster.kind, cell: monster.pos });
   // Card monsters declare their first action straight away.
