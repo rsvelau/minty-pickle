@@ -1,6 +1,6 @@
 # Monster Design Principles
 
-Draft 3 (2026-12-14, the win-condition mix 2026-12-15): the designer's answers are in (section 4); gameplay first, then the lore. This is the brief Claude designs new monsters and variants against.
+Draft 3 (2026-12-14, the win-condition mix 2026-12-15, the cost of a win 2026-12-16): the designer's answers are in (section 4); gameplay first, then the lore. This is the brief Claude designs new monsters and variants against.
 It collects what has been decided about monsters so far, from card comments, specs, playtests and the tracker, and puts it
 in priority order. The checklist for building a monster stays in `CLAUDE.md` ("Adding a monster"); this file is about
 what makes a monster good.
@@ -94,6 +94,9 @@ playtests **[L]**.
 35. **A secret needs a test** that `publicState` doesn't leak it.
 36. **Report fun honestly**: which choices people make each turn, and where the bots underplay a mechanic (luring,
     ambushes) that players will use.
+37. **Report what a win costs** [D 2026-12-16]: injuries go home (slow healing, back-to-back Operations), so a
+    bloody win is barely better than a loss. Give the clean-win rate and the deaths and tiers per win beside every
+    win table (§1.3a), and prefer threats the team can dodge, block or pay off over damage that always lands.
 
 ---
 
@@ -118,6 +121,26 @@ playtests **[L]**.
    **The target curve** [D 2026-12-14]: the grade just below the target loses most of its games (under 50%), the
    target grade wins 75%+, and grades two or more above the target win nearly always (90%+ as a working number). A ★★
    monster beats most D teams; S teams beat it almost every time. With 10 games a grade, read the shape, not one cell.
+3a. **What the hunt costs: injuries carried home count almost as much as the result.** [D 2026-12-16] Injuries outlast
+   the night. A low-grade squad can't heal them cheaply: only Resting characters heal at Home Base, at the Dormitory's
+   rate (1 tier every 2 games at its first level), or the team pays Obols at the Sanctuary. And **Operations** (coming:
+   several investigations back to back, the same team, no Home Base between them) carry every injury into the next
+   hunt. So **a win that leaves the team badly hurt is only slightly better than a loss.** Judge a monster by its win
+   rate *and* what its wins cost:
+   - **Measure it.** `tools/playtest.mjs` reports **clean wins** (a win with no one dead and at most `CLEAN_TIERS`
+     injury tiers carried home by the team, default 4: about one a head) and, on wins only, the deaths, the injury
+     tiers carried home and how many survivors end at Death's Door. A death is the worst cost: the investigator is gone.
+   - **The target** [P]: at its star grade, about half its wins or more are clean, and fewer than 0.3 deaths a win. Two
+     grades above, most wins are clean. Baseline 2026-12-16 (10 games a cell, clean-win share of all games): ★ D 48%,
+     C 62%, B 73%; ★★ D 12%, C 21%, B 48%; ★★★ D 19%, C 27%, B 42%. Most of the roster misses this today; the full
+     rebalance re-tunes for it.
+   - **Design for it.** Prefer threats the team can answer to avoid harm (move out of a row, block a line, spend a die,
+     cleanse) over harm that lands whatever they do. Unpreventable, Defense-free damage (an aura, a drain, a curse that
+     ticks every round) is the most expensive kind of rule now: each tick goes home with the team. A monster that is
+     won against by trading investigators (the Pack of Barghests: 2.6 dead a win at B) is failing, whatever its win
+     rate. When a rule exists to make a monster harder, say whether it does so by killing the team's chances or by
+     taxing their health, and prefer the first.
+   - **Report it** next to the win table for every new monster (clean wins per grade, deaths and tiers on a win).
 4. **Balanced at 4 players first.** [D, PLAYTEST.md] If it's too soft for a full table, give it a "With 4 investigators"
    rule (`fourPlayers`: more dice, health, swarm dice) rather than changing its printed numbers, so solo to 3 players
    still play as printed. *Plain health rarely helps: a team of four burns through it. More threat does.*
@@ -203,6 +226,9 @@ playtests **[L]**.
     - **Timing:** when the objective or way out opens.
     - **Summon caps** and which monster answers a summon (Prime: a Werewolf 53%, a Malformed Werewolf 78%).
     - Health matters least.
+    - **For the cost of a win** (§1.3a): unpreventable damage and Defense-free drains raise tiers carried home without
+      moving wins much; blows that Defense answers, and threats the team can step away from, keep the cost in line
+      with grade. Check clean wins as well as wins when you pull a lever.
 
     Test each lever with `CARD=` before you change the card.
 

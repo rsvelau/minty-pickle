@@ -185,6 +185,10 @@ function play(monster, players, seed) {
     skillDmg, skillUses,
     result: won || escaped ? 'win' : state.phase === 'over' ? 'loss' : 'undecided',
     rounds: state.round, dead: state.players.filter((p) => p.dead).length,
+    // The cost of the hunt (docs/MONSTER_DESIGN.md §1.4b, designer 2026-12-16): injury tiers the living carry home, and
+    // how many of them are at Death's Door on some track.
+    tiers: state.players.filter((p) => !p.dead).reduce((t, p) => t + Object.values(p.injuries ?? {}).reduce((a, v) => a + (v | 0), 0), 0),
+    doors: state.players.filter((p) => !p.dead && Object.values(p.injuries ?? {}).some((v) => v >= 3)).length,
     // HOME_BASE=1 (docs/HOME_BASE_SPEC.md §10.4, FIELD_GEAR_SPEC.md §2): the purse a win brings home before the stars'
     // bonus (the Obols still held) and the Equipment cards the team collected (the pile).
     carried: state.players.reduce((n, p) => n + (p.inventory?.obolcraft?.length ?? 0), 0),
@@ -216,6 +220,14 @@ for (const id of ids) {
       dead: (games.reduce((s, x) => s + x.dead, 0) / games.length).toFixed(1),
       objective: tally((x) => x.objective),
       night: tally((x) => x.lostInNight),
+      // Wins only: deaths, injury tiers carried home, investigators at Death's Door; a clean win: no one dead and at most
+      // CLEAN_TIERS (default 4: one a head) tiers carried home.
+      cost: (() => {
+        const w = games.filter((x) => x.result === 'win');
+        const avg = (f) => (w.length ? (w.reduce((t, x) => t + f(x), 0) / w.length).toFixed(1) : '-');
+        const clean = games.filter((x) => x.result === 'win' && !x.dead && x.tiers <= Number(process.env.CLEAN_TIERS ?? 4)).length;
+        return { dead: avg((x) => x.dead), tiers: avg((x) => x.tiers), doors: avg((x) => x.doors), clean };
+      })(),
       ...(process.env.HOME_BASE === '1' ? (() => {
         const w = games.filter((x) => x.result === 'win');
         const avg = (xs, f) => (xs.length ? (xs.reduce((s, x) => s + f(x), 0) / xs.length).toFixed(1) : '-');
@@ -231,9 +243,9 @@ for (const id of ids) {
     games.forEach((x, k) => x.anomalies.forEach((an) => problems.push({ monster: id, players: n, game: k, ...an })));
   }
 }
-console.log(`| Monster | Team | Win | Loss | Lost in the night | Undecided | Avg rounds | Avg dead | Objective done |`);
-console.log(`|---|---|---|---|---|---|---|---|---|`);
-for (const r of rows) console.log(`| ${r.monster} | ${r.players} | ${r.win} | ${r.loss} | ${r.night} | ${r.undecided} | ${r.rounds} | ${r.dead} | ${r.objective} |${r.home ? ` ${r.home}` : ''}`);
+console.log(`| Monster | Team | Win | Loss | Lost in the night | Undecided | Avg rounds | Avg dead | Objective done | Clean wins | On a win: dead / tiers home / at Death's Door |`);
+console.log(`|---|---|---|---|---|---|---|---|---|---|---|`);
+for (const r of rows) console.log(`| ${r.monster} | ${r.players} | ${r.win} | ${r.loss} | ${r.night} | ${r.undecided} | ${r.rounds} | ${r.dead} | ${r.objective} | ${r.cost.clean} | ${r.cost.dead} / ${r.cost.tiers} / ${r.cost.doors} |${r.home ? ` ${r.home}` : ''}`);
 const total = rows.reduce((a, r) => a + r.win, 0), all = rows.length * GAMES;
 console.log(`\nWins: ${total} of ${all} (${Math.round((100 * total) / Math.max(1, all))}%)`);
 console.log(`\nDamage through, by skill (top 12):`);

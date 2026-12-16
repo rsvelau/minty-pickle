@@ -2333,3 +2333,64 @@ toughness 5 it made her ★★★ (D 13%, C 38%, B 80%, A 98%), so toughness wen
 
 Starters 0/10; all-B random layouts 15/20 (replays verified). At B: the rule off (`hag.lit` 0) 55%; bots not running the
 Weighted to the light (`BOT_LIGHT=0`) 65%: the light pays through the blows, not through shedding Weight.
+
+## The cost of a win: baseline (2026-12-16)
+
+Designer, 2026-12-16: injuries go home, so a win that leaves the team badly hurt is only slightly better than a loss
+(`docs/MONSTER_DESIGN.md` §1.3a). Expert bots, 4 players, 10 games a cell, default layouts. A clean win: no one dead
+and at most 4 injury tiers carried home by the team.
+
+| ★ | Monster | D win/clean | C win/clean | B win/clean | B on a win: dead / tiers / at Door |
+|---|---|---|---|---|---|
+| 1 | Barghest | 10/2 | 10/0 | 10/2 | 0.8 / 3.8 / 0.0 |
+| 1 | Duppy | 8/6 | 8/6 | 10/10 | 0.0 / 2.4 / 0.1 |
+| 1 | Goblin | 10/6 | 10/8 | 10/9 | 0.0 / 2.6 / 0.0 |
+| 1 | Gremlin | 9/6 | 10/8 | 10/7 | 0.0 / 3.4 / 0.0 |
+| 1 | Kappa | 9/3 | 9/5 | 10/9 | 0.0 / 2.9 / 0.1 |
+| 1 | Kelpie | 10/4 | 10/8 | 10/7 | 0.0 / 4.0 / 0.2 |
+| 1 | Lantern Man | 6/4 | 10/6 | 10/9 | 0.0 / 2.5 / 0.2 |
+| 1 | Malformed Werewolf | 10/7 | 10/9 | 10/9 | 0.0 / 2.6 / 0.0 |
+| 1 | Pontianak | 9/4 | 9/4 | 9/3 | 0.8 / 2.2 / 0.1 |
+| 1 | Shade | 10/6 | 10/8 | 10/8 | 0.0 / 2.6 / 0.1 |
+| 2 | Ankou | 4/0 | 7/0 | 8/0 | 1.3 / 4.0 / 0.6 |
+| 2 | Dullahan | 4/2 | 8/3 | 10/7 | 0.2 / 3.1 / 0.1 |
+| 2 | Erlking | 5/1 | 9/3 | 9/4 | 0.8 / 2.2 / 0.1 |
+| 2 | Ghūl | 4/0 | 10/1 | 10/6 | 0.4 / 3.5 / 0.6 |
+| 2 | Golem | 4/1 | 8/1 | 10/2 | 0.3 / 4.4 / 0.3 |
+| 2 | Jiangshi | 7/1 | 7/2 | 8/3 | 0.5 / 5.0 / 0.4 |
+| 2 | Kuchisake-onna | 6/0 | 8/2 | 10/8 | 0.1 / 3.2 / 0.4 |
+| 2 | La Llorona | 5/1 | 9/3 | 10/6 | 0.0 / 3.7 / 0.1 |
+| 2 | Manananggal | 6/2 | 9/1 | 10/5 | 0.5 / 3.9 / 0.3 |
+| 2 | Mare | 4/3 | 9/4 | 10/6 | 0.1 / 3.1 / 0.0 |
+| 2 | Preta | 3/2 | 8/3 | 10/6 | 0.1 / 3.3 / 0.3 |
+| 3 | Aswang | 0/0 | 2/0 | 8/0 | 1.3 / 3.4 / 0.3 |
+| 3 | Banshee | 6/1 | 5/2 | 10/6 | 0.0 / 4.3 / 0.4 |
+| 3 | Hellhounds | 3/1 | 8/2 | 10/6 | 0.4 / 3.7 / 0.1 |
+| 3 | Pack of Barghests | 5/0 | 4/0 | 5/0 | 2.6 / 1.4 / 0.0 |
+| 3 | Pishtaco | 3/2 | 5/2 | 7/3 | 0.0 / 4.6 / 0.3 |
+| 3 | Poltergeist | 9/5 | 9/6 | 10/8 | 0.1 / 3.3 / 0.1 |
+| 3 | Redcap | 5/1 | 5/2 | 8/1 | 0.8 / 4.3 / 0.4 |
+| 3 | Shadow People | 8/5 | 9/6 | 10/8 | 0.1 / 2.9 / 0.0 |
+| 3 | Shambler | 8/5 | 10/6 | 10/7 | 0.0 / 4.1 / 0.2 |
+| 3 | Skinwalker | 7/3 | 10/3 | 10/5 | 0.1 / 4.2 / 0.2 |
+| 3 | Sluagh | 6/1 | 6/2 | 9/2 | 0.4 / 4.3 / 0.4 |
+| 3 | Strigoi | 5/1 | 5/3 | 10/6 | 0.0 / 4.3 / 0.2 |
+| 3 | Ushi-Oni | 7/0 | 8/2 | 10/4 | 0.0 / 4.8 / 0.1 |
+| 3 | White Lady | 9/1 | 10/2 | 10/3 | 0.3 / 5.1 / 0.4 |
+| 4 | Ahool | 2/1 | 4/1 | 6/2 | 0.0 / 4.8 / 0.3 |
+| 4 | Corrupted Yaksha | 3/2 | 7/1 | 8/2 | 0.4 / 4.6 / 0.3 |
+| 4 | Lesser Rakshasa | 4/2 | 9/4 | 8/6 | 0.0 / 3.3 / 0.3 |
+| 4 | Night Hag | 2/0 | 2/0 | 7/1 | 0.6 / 4.4 / 0.4 |
+| 4 | Wendigo | 4/3 | 6/2 | 9/7 | 0.1 / 3.7 / 0.2 |
+| 4 | Werewolf | 2/1 | 6/0 | 9/2 | 0.2 / 5.0 / 0.3 |
+| 5 | Adze | 0/0 | 1/0 | 4/2 | 0.5 / 4.0 / 0.3 |
+| 6 | Alpha Pack of Barghests | 2/0 | 1/0 | 4/0 | 3.0 / 1.3 / 0.0 |
+| 6 | Prime Werewolf | 0/0 | 0/0 | 0/0 | - / - / - |
+| 6 | Red Monarch | 0/0 | 0/0 | 0/0 | - / - / - |
+
+Tier totals (win% / clean%):
+1 D 91/48  C 96/62  B 99/73
+2 D 47/12  C 84/21  B 95/48
+3 D 58/19  C 69/27  B 91/42
+4 D 28/15  C 57/13  B 78/33
+5 D 0/0  C 10/0  B 40/20

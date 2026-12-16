@@ -26,6 +26,9 @@ this file is the working guide.
   **10 games per monster** at 4 players; designer, 2026-12-04: 10% of the old 100, still every grade D-S). Starter-only
   results are not useful for balance; report a table by grade. With 10 games a row moves about ±15 points by chance:
   read the totals per grade, not single monsters.
+- **The cost of a win counts** (designer, 2026-12-16; `docs/MONSTER_DESIGN.md` §1.3a): injuries go home (slow healing,
+  back-to-back Operations), so a bloody win is barely better than a loss. Report the playtest's clean wins and the
+  deaths / tiers / Death's Door per win beside every win table (`CLEAN_TIERS=n` sets the clean limit, default 4).
 - Balance protocol: `node tools/balance.mjs 4 [grades=D,C,B,A,S,SS] [monsters=all]` (4 games, 10% of the old 40). Only a full run
   (all monsters, D to SS) rewrites `docs/BALANCE.md`; a partial run just prints.
 - Long runs: use 4 parallel processes (4 cores), split by monster, run in the background. Give each background
