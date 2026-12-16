@@ -384,6 +384,21 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  'night-hag': {
+    rules: [
+      'The Weight: at the end of her turn she settles on an investigator standing on an unlit space (the most Weight first, then the nearest): +1 Weight, up to 3. Each Weight is −2 Movement and −1 Defense.',
+      'Smothered: at 3 Weight, a Spiritual die at the start of each of her turns that Defense doesn\'t stop.',
+      'Start your turn on a lit space: shake off 1 Weight.',
+      'The Hag Stone: there is one, at the Curio Shop {7}. Inside a building, spend any free die to hang it over the door: she can\'t enter, strike anyone inside, or settle her Weight on them. Each of her turns she ends beside the building she claws at it; after 3 it cracks.',
+    ],
+    goal: 'Kill her: wear her health down to 0. Choose who stands in the dark, and where you hold out.',
+    says: {
+      'Crooked Claws': '{move} 6 toward the nearest player, then attacks for 🎲 + 2.',
+      'Ride the Sleeper': 'She flies up to 8 to the most-Weighted investigator in the dark and attacks for 🎲🎲: through Defense, +1 Weight. No one in the dark in reach: she moves 6 toward the nearest instead.',
+      'Snuff the Lights': 'Every light within 3 of her goes out until the end of the next round; then {move} 4.',
+    },
+    track: ['−1 toughness', 'Snuff the Lights is disabled'],
+  },
   kelpie: {
     rules: [
       'Stuck Fast: a Gentle Nuzzle or Mist off the Water through Defense sticks the one hit to its hide. They can\'t move on their own, and it rolls no dice while it holds them: it drags them to the water.',

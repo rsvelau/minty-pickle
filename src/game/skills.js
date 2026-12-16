@@ -29,6 +29,7 @@ import { doorsAround } from './doors.js';
 import { cartBeside } from './ankou.js';
 import { sealTarget, sealOf, sealWhere } from './facing.js';
 import { pullable, kelpieHolding, lureOf } from './kelpie.js';
+import { wardError } from './hag.js';
 import { canRelightAtMemorial, memorialBeside, memorialsLive } from './objectives/verbs.js';
 import { kappaBeside, mirrorDice } from './kappa.js';
 import { golemBeside, eraseNeed, emetOf } from './golem.js';
@@ -190,6 +191,8 @@ export function skillStatus(state, board, pl) {
   { const cells = cuttable(state, board, pl); if (cells.length) out.push(cutSkill(state, pl, mine, free, cells[0])); }
   // The Sluagh: inside a building not yet shut, shut its west side (any free die).
   if (canShutHere(state, board, pl)) out.push(shutSkill(state, pl, mine, free));
+  // The Night Hag: carrying the Hag Stone, inside a building, hang it (any free die).
+  if (!wardError(state, board, pl)) out.push(wardSkill(state, pl, mine, free));
   // The Pishtaco: on or beside its Lair with tallow there, burn it (a die of your Alchemy need; any, with fire gear).
   if (canBurnHere(state, board, pl)) out.push(burnSkill(state, board, pl, mine, free));
   // The Aswang: a Stranger beside you: look them in the eye (a Sleuthing die), or take them along unchecked.
@@ -360,6 +363,25 @@ function shutSkill(state, pl, mine, free) {
   const die = [...free].sort((a, b) => a.v - b.v)[0];
   if (!die) return set('almost', 'Needs a free die');
   e.action = { type: 'shut', seat: state.cur, die: die.n };
+  return set('now');
+}
+
+// The Night Hag (hag.js): hang the Hag Stone over the door of the building you're in (item 'ward').
+export const WARD_CARD = {
+  name: 'The Hag Stone',
+  abilities: [{ range: 'close', kind: null, name: 'Hang the Hag Stone', dice: 1, req: null, limit: null,
+    text: 'Inside a building, spend any free die: the Night Hag can\'t enter it, strike anyone inside, or settle her Weight on them, until she claws the stone to pieces (3 of her turns beside the building).', fx: {} }],
+};
+function wardSkill(state, pl, mine, free) {
+  const e = { item: 'ward', ability: 0, a: WARD_CARD.abilities[0], name: 'Hang the Hag Stone', card: WARD_CARD, status: 'not', why: '', action: null, manual: false };
+  const set = (status, why = '') => { e.status = status; e.why = why; return e; };
+  if (pl.dead) return set('not', `${pl.name} is dead`);
+  if (!mine) return set('not', `On ${pl.name}’s turn`);
+  if (!USE_PHASES.includes(state.phase)) return set('not', state.phase === 'moving' ? 'Finish moving first' : 'Not right now');
+  if (state.phase === 'idle' && !(state.pool ?? []).length) return set('almost', 'Roll first: any die');
+  const die = [...free].sort((a, b) => a.v - b.v)[0];
+  if (!die) return set('almost', 'Needs a free die');
+  e.action = { type: 'ward', seat: state.cur, die: die.n };
   return set('now');
 }
 

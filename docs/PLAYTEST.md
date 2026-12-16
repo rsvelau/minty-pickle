@@ -2244,3 +2244,39 @@ bridle carrier, healing when it drowns someone, damage +1 (none moved D more tha
 
 Then (designer, 2026-12-16): **only one bridle**, and it sinks with a carrier who drowns. All-D 88% (was 90%), C to SS
 100%: still ★. The designer keeps the difficulty as it is for a ★.
+
+## The Night Hag (2026-12-16)
+
+★★★★ Spiritual, a Kill (`src/game/hag.js`). Designer's answers: every default of the pitch (Weight −2 Movement and
+−1 Defense each, Smothered at 3; one Hag Stone that cracks after 3 of her turns; Snuff the Lights as her 6; Spiritual,
+weak to iron and crystal).
+
+Expert bots, 4 players, 40 games a grade, 0 anomalies:
+
+| All D | All C | All B | All A | All S | All SS |
+|---|---|---|---|---|---|
+| 3% | 25% | 65% | 98% | 100% | 100% |
+
+Starters 0/10; all-B random layouts 17/20 (replays verified).
+
+What each part is worth (all-B, 40 games; ±8 is noise):
+
+| Switched off | Win | Deaths a game | Smothered dice (40 games) |
+|---|---|---|---|
+| Nothing (as built) | 65% | 1.8 | 36 |
+| Bots going to the light (`BOT_LIGHT=0`) | 73% | 1.8 | 55 |
+| The Hag Stone (`BOT_STONE=0`) | 70% | 1.7 | 31 |
+| Both | 73% | 1.7 | 55 |
+
+Per game at B: 5.9 Weight settled, 2.3 shed in the light, 0.9 Smothered dice; the stone hung in 39 games, clawed 13
+times in all, cracked 3 times; Snuff the Lights 1.4 times, Ride the Sleeper 2.9 times. Deaths in 40 B games: Ride the
+Sleeper 34, Crooked Claws 26, Smothered 11.
+
+Tuning: as pitched (32 health, toughness 4) all-B teams won 93% (★★★). Stronger Weight (−2 Defense each, Smothered 2
+dice) moved nothing; toughness 5 and 40 health made it ★★★★. Tried: her healing 3 with each Weight she settles (`hag.feed`,
+a trial lever, off): B 60%, light still worth nothing.
+
+The counters don't move the win rate (the lessons in docs/MONSTER_DESIGN.md): the Weight always finds someone in the
+dark, so going to the light shifts it onto someone else; the stone protects the Weighted, but she always has someone
+outside to hunt.
+

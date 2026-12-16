@@ -1051,6 +1051,26 @@ export function createMonsterModels(terrainify) {
     });
   };
 
+  // The Night Hag (2026-12-16): a crooked old woman in grey rags, hunched almost double, long knotted hair, bony
+  // fingers spread to press down, eyes a dull ember. She sways as if crouched on a sleeper's chest.
+  B['night-hag'] = () => {
+    const p = parts();
+    const rag = '#4a4640', skin = '#b8b0a0', hair = '#2a2622';
+    p.cone(0.3, 0.9, [0, 0.45, 0], rag, [0, 0, 0], 7);                             // the ragged skirts
+    p.ball(0.2, [0, 1.0, 0.06], rag, [1, 0.9, 1.1]);                              // the hunched back
+    p.ball(0.12, [0, 1.12, 0.26], skin, [0.9, 1.05, 0.95]);                       // the head, thrust forward and low
+    p.cone(0.03, 0.08, [0, 1.08, 0.38], skin, [Math.PI / 2, 0, 0], 4);            // the hooked nose
+    for (let k = 0; k < 5; k++) p.cone(0.04, 0.42, [(k - 2) * 0.05, 1.0, 0.2 - (k % 2) * 0.04], hair, [Math.PI * 0.95, 0, (k - 2) * 0.08], 4);   // long knotted hair
+    for (const s0 of [-1, 1]) {
+      p.limb([s0 * 0.16, 1.0, 0.12], [s0 * 0.2, 0.78, 0.42], 0.035, 0.025, skin);  // thin arms, reaching down
+      for (let k = -1; k <= 1; k++) p.limb([s0 * 0.2, 0.78, 0.42], [s0 * (0.2 + k * 0.04), 0.66, 0.5], 0.012, 0.006, skin);   // bony fingers, spread
+    }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.04, 1.15, 0.36], '#c06a30', 0.016, 0.1);
+    return rig(body, (t) => { body.rotation.x = 0.06 * Math.sin(t * 0.7); body.position.y = m(0.015 * Math.sin(t * 1.4)); });
+  };
+
   // The Kelpie (2026-12-16): a fine grey horse, dripping wet, its mane hung with river weed, standing quiet with its
   // head low, as if waiting to be petted. Its eyes are a drowned green.
   B.kelpie = () => {

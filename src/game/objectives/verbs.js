@@ -48,6 +48,7 @@ export const ITEMS = {
   beads: { label: 'Beads', icon: '📿' },
   nail: { label: 'Iron nail', icon: '📌' },
   bridle: { label: 'Bridle', icon: '🪢' },          // the Kelpie's (kelpie.js, facing.js)
+  hagstone: { label: 'Hag Stone', icon: '🪨' },     // the Night Hag's (hag.js)
   paper: { label: 'Yellow paper', icon: '📜' },      // the Jiangshi's: written at the Church, a talisman
   candy: { label: 'Bag of bekko-ame', icon: '🍬' }, // Kuchisake-onna's (kuchisake.js): amber hard candy; thrown, she stops to gather it
 };

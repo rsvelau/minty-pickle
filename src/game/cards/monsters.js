@@ -891,6 +891,25 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'S', observations: ['WT', 'FW', 'HW'], lair: 'HC' },
   },
+  // The Night Hag (designer, 2026-12-16): ★★★★, the Old Hag of British and Newfoundland folklore, a Spiritual Kill. She
+  // settles her Weight on whoever stands in the dark; light shakes it off; a Hag Stone over a door keeps her out until
+  // she claws it to pieces (rules, the lore and the designer's answers: game/hag.js).
+  {
+    id: 'night-hag', name: 'Night Hag', hp: 40, toughness: 5, badge: 2, stars: 4,
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    hag: { cap: 3, move: 2, def: 1, claws: 3, snuff: 3, smother: 1 },   // hag.js
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'The Weight: at the end of her turn she settles on an investigator on an unlit space (the most Weight first, then the nearest): +1 Weight, up to 3. Each is −2 Movement and −1 Defense; at 3 they are Smothered (a Spiritual die at the start of each of her turns, Defense no help). Start your turn on a lit space to shake 1 off. The Hag Stone (Curio Shop): hung inside a building with any free die, she can\'t enter it or touch anyone inside; she claws at it, and after 3 of her turns beside the building it cracks.',
+    objective: 'Kill: wear her health down to 0.',
+    weakness: ['iron', 'crystal'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: 'Disable Snuff the Lights' }],
+    abilities: [
+      A('spiritual', 'Crooked Claws', '1-3', 'Pursue (6) and Attack (die + 2)'),
+      A('spiritual', 'Ride the Sleeper', '4-5', 'Hag-Ride (8) and Weigh Down (2 dice)'),
+      A('spiritual', 'Snuff the Lights', '6', 'Snuff the Lights and Pursue (4)'),
+    ],
+    evidence: { attack: 'S', observations: ['SL', 'US', 'TB'], lair: 'UD' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

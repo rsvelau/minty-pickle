@@ -206,7 +206,7 @@ The three sibling ladders are one good way to build a family, not the only one.
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15), Kelpie (2026-12-16) | 10 |
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15) | 10 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15) | 14 |
-   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool (2026-12-16) | 5 |
+   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool, Night Hag (2026-12-16) | 6 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
 
@@ -358,6 +358,14 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   without end; once a night (then its 6 is a blow) kept the twist. Without it at all, B wins 95%.
 - *publicState strips only what it is told to.* The hidden Stranger's id lived in state.mystery and leaked until
   publicState deleted it: a secret needs a test that the players' view doesn't hold it.
+
+**Lessons from the Night Hag (2026-12-16):**
+- *A burden that always lands on someone moves who suffers, not whether you win.* The Weight settles on whoever is in
+  the dark, and with a fight on, someone always is: bots that run to the light cut Smothered turns by a third and
+  Smothered deaths from 14 to 11 in 40 B games, but the Weight settled as often (236 vs 225) and wins didn't move.
+- *A safe house no one needs is never besieged.* Hung in 39 of 40 games, the Hag Stone was clawed 13 times and cracked 3:
+  only the heavily Weighted went inside, and she had others to hunt. It saves the Weighted; it doesn't change the fight.
+- *What decides a ★★★★ Kill at B is its body.* 32 health and toughness 4: B 93%; toughness 5: 85%; 40 and 5: 65%.
 
 **Lessons from the Kelpie (2026-12-16):**
 - *A rescue clock counted in rounds is no clock with four rescuers.* "2 turns" counted as 2 rounds gave the team up

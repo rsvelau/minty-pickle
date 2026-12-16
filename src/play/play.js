@@ -1349,16 +1349,16 @@ export function createPlay({
         else x.arc(128 + Math.cos(a) * rad, 128 + Math.sin(a) * rad, 4, 0, Math.PI * 2);
         x.fill();
       }
-    } else if (kind === 'nail' || kind === 'paper' || kind === 'bridle') {
+    } else if (kind === 'nail' || kind === 'paper' || kind === 'bridle' || kind === 'hagstone') {
       // Where the Pontianak's nail goes in (behind her), the Jiangshi's talisman goes on (in front), the Kelpie's
       // bridle (beside it): facing.js.
-      x.strokeStyle = kind === 'nail' ? 'rgba(190,200,215,0.9)' : kind === 'bridle' ? 'rgba(170,120,70,0.9)' : 'rgba(240,200,60,0.9)';
+      x.strokeStyle = kind === 'nail' ? 'rgba(190,200,215,0.9)' : kind === 'bridle' ? 'rgba(170,120,70,0.9)' : kind === 'hagstone' ? 'rgba(200,170,230,0.9)' : 'rgba(240,200,60,0.9)';
       x.lineWidth = 10;
       x.setLineDash([22, 14]);
       x.beginPath(); x.arc(128, 128, 104, 0, Math.PI * 2); x.stroke();
       x.setLineDash([]);
       x.font = '110px serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText(kind === 'nail' ? '📌' : kind === 'bridle' ? '🪢' : '📜', 128, 136);
+      x.fillText(kind === 'nail' ? '📌' : kind === 'bridle' ? '🪢' : kind === 'hagstone' ? '🪨' : '📜', 128, 136);
     } else {
       // Sound rings round a little boombox.
       x.strokeStyle = 'rgba(255,214,120,0.8)';
@@ -1387,6 +1387,7 @@ export function createPlay({
       if (!seal || !s.players.some((p) => !p.dead && sealItem(p, mo))) continue;
       for (const at of objectiveCells(board, mo)) want.set(`${seal.item}:${at}`, { kind: seal.item, cell: at });
     }
+    if (s?.hagWard) want.set(`hagstone:${s.hagWard.b}`, { kind: 'hagstone', cell: s.hagWard.b });   // the Night Hag's warded building (hag.js)
     for (const [k, mesh] of wardTokens) if (!want.has(k)) { group.remove(mesh); wardTokens.delete(k); }
     for (const [k, w] of want) {
       if (wardTokens.has(k) || !inBoard(w.cell)) continue;

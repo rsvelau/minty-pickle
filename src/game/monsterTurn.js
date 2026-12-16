@@ -54,6 +54,7 @@ import { hides, sickPrey, intoCrowd } from './aswang.js';
 import { isYaksha, groveOf, grow, root, inGrove, treesSpot, groveTurn } from './yaksha.js';
 import { isAhool, ahoolIntents, ahoolDanger, ahoolTurn } from './ahool.js';
 const KELPIE_RUSH = (globalThis.process?.env?.KELPIE_RUSH ?? '1') !== '0';   // a trial switch: no drag on the turn it sticks
+import { isHag, hagPrey, inWard, warded, sleeperOf, landBeside, addWeight, smother, snuff, hagEndTurn } from './hag.js';
 import { stuckTo, stickFast, kelpieIntent, kelpieDanger, kelpieTurn, syncKelpie } from './kelpie.js';
 import { isHost, hostOf, batters, batter, soulsOf, takeSoul, pullTarget, sweepTargets, sheltered, soulDice, soulDamage, sweepRow } from './sluagh.js';
 import { renders, renderOf, drain, feedOnTallow } from './pishtaco.js';
@@ -146,6 +147,7 @@ function edgeBetween(grid, a, b) {
 // Can the monster really step from a to b (its neighbour)? Ghosts always can.
 function canWalk(board, monster, a, b, state = null) {
   if (state && saltedCells(state).includes(b)) return false;   // salt stops every body
+  if (state?.hagWard && isHag(monster) && inWard(state, board, b)) return false;   // the Hag Stone over the door (hag.js)
   if (MONSTER_BY_ID[monster.kind]?.outdoorsOnly && board.grid.cells[b]?.area === 'indoor') return false;
   if (bodyOf(monster.kind) === 'incorporeal' || flies(monster.kind)) return true;
   const p = board.grid.coords(a), q = board.grid.coords(b);
@@ -395,6 +397,11 @@ export function parseAbility(text) {
     [/Lure \(([^,)]*),\s*R(\d+)\)/, (m) => ({ op: 'lure', dmg: damageSpec(m[1]), radius: Number(m[2]) })],
     [/Consume \(([^)]*)\)/, (m) => ({ op: 'consume', dmg: damageSpec(m[1]) })],
     [/Seize player/, () => ({ op: 'seize', dmg: { dice: 2 } })],
+    // The Night Hag (hag.js): Hag-Ride (8) flies to the sleeper; Weigh Down (2 dice) strikes them (+1 Weight through
+    // Defense); Snuff the Lights puts out every light near her.
+    [/Hag-Ride \((\d+)\)/, (m) => ({ op: 'hagride', n: Number(m[1]) })],
+    [/Weigh Down \(([^)]*)\)/, (m) => ({ op: 'attack', dmg: damageSpec(m[1]), weigh: true })],
+    [/Snuff the Lights/, () => ({ op: 'snuff' })],
     // Stuck Fast (die + 1): the Kelpie (kelpie.js): an attack; through Defense, the one hit sticks to its hide.
     [/Stuck Fast \(([^)]*)\)/, (m) => ({ op: 'seize', dmg: damageSpec(m[1]), stick: true })],
     // Flush Out (…): the Alpha Pack's (barghestPack.js).
@@ -455,6 +462,7 @@ function prey(state, monster, board = null) {
   if (sabotages(monster)) return tinkererPrey(all);              // the Gremlin: the most working gear (gremlin.js)
   if (hides(monster)) return sickPrey(all);                       // the Aswang: the most injured (aswang.js)
   if (isHost(monster)) return sickPrey(board && hostOf(monster.kind).refuge === true ? all.filter((pl) => !sheltered(state, board, pl)) : all);   // the Sluagh: the dying (sluagh.js; refuge: not behind a shut west side)
+  if (isHag(monster)) return hagPrey(state, board, all);   // the Night Hag: not those behind the Hag Stone, while there's anyone else (hag.js)
   if (monster?.legs) return guardPrey(state, board, monster, all);   // the Manananggal: whoever stands by her legs (manananggal.js)
   if (monster?.kind !== 'strigoi') return all;
   const holder = all.find((pl) => (pl.carry ?? []).some((c) => c.item === 'cosor'));
@@ -587,6 +595,15 @@ function planMovement(state, board, monster, ops, ctx) {
         if (!best) break;
         steps.push(best.c);
         pos = best.c;
+      }
+    } else if (o.op === 'hagride') {
+      // Ride the Sleeper (hag.js): she flies to the sleeper in reach and lands beside them; no one: she pursues 6.
+      const s = sleeperOf(state, board, pos, o.n);
+      const land = s ? landBeside(state, board, s, pos) : -1;
+      if (land >= 0) { steps.push({ teleport: land }); pos = land; }
+      else {
+        const t = nearestTarget(state, board, pos, monster);
+        if (t) for (const cell of t.path.slice(1, 7)) { if (cell === t.pl.pos || !canWalk(board, monster, pos, cell, state)) break; steps.push(cell); pos = cell; }
       }
     } else if (o.op === 'teleport') {
       const target = o.to === 'trees' ? treesSpot(state, board, { ...monster, pos }, alive(state)) ?? -1
@@ -742,7 +759,7 @@ const swarmVictim = (state, path) => (path ? alive(state).find((pl) => pl.pos ==
 // The player a melee Attack goes for: in Close range, nearest first.
 function closeTarget(state, board, pos, monster = null) {
   const allowed = new Set(prey(state, monster, board));
-  let near = inClose(state, board, pos).filter((pl) => pl.hiddenRound !== state.round && allowed.has(pl));
+  let near = inClose(state, board, pos).filter((pl) => pl.hiddenRound !== state.round && allowed.has(pl) && !(isHag(monster) && warded(state, board, pl)));
   if (!near.length) return null;
   // Intelligent: not someone standing on a trap, if there's anyone else to hit.
   if (monster && isIntelligent(monster.kind)) {
@@ -822,6 +839,7 @@ export function previewRoute(state, board, monster) {
     let row = null;   // the Sluagh's Westward Sweep: the whole row it strafes (sluagh.js)
     for (const o of intent.ops) {
       if (o.op === 'target') aim = pickTarget(state, board, { ...monster, pos }, o.who);
+      else if (o.op === 'hagride') aim = sleeperOf(state, board, pos, 1);   // the Night Hag lands beside the sleeper (hag.js)
       else if (o.op === 'attack') {
         const t = aim ?? closeTarget(state, board, pos, monster);
         add(t, { melee: !!t && cellRange(board.grid, pos, t.pos) <= RANGE.close });
@@ -1376,6 +1394,8 @@ export function executeIntent(state, board, monster, ctx, events) {
     if (!b.n) delete monster.bleed;
     if (!state.monsters.includes(monster) || !monster.intents) { delete monster.bleed; return; }
   }
+  // The Night Hag (hag.js): the Smothered can't breathe, at the start of her turn.
+  if (isHag(monster) && !illusion) { smother(state, board, monster, ctx, events, () => rollDie(ctx)); if (!alive(state).length) { monster.intents = null; endMonsterTurn(monster); return; } }
   // The Adze's first turn after it rises: its swarms gather; none set off yet.
   if (card.actsBy === 'swarm' && monster.gathering) {
     delete monster.gathering;
@@ -1572,6 +1592,13 @@ export function executeIntent(state, board, monster, ctx, events) {
         hit = targets;
         continue;
       }
+      if (o.op === 'hagride') {
+        // Ride the Sleeper (hag.js): she has landed beside the sleeper; the blow falls on them.
+        aim = illusion ? null : sleeperOf(state, board, monster.pos, 1);
+        if (aim) ctx.log(state, `${source}: she drops out of the dark onto ${aim.name}.`);
+        continue;
+      }
+      if (o.op === 'snuff') { if (!illusion) snuff(state, board, monster, ctx); continue; }   // Snuff the Lights (hag.js)
       if (o.op === 'target') {
         // Target: who the rest of the action is aimed at, wherever they are.
         aim = pickTarget(state, board, monster, o.who);
@@ -1791,6 +1818,8 @@ export function executeIntent(state, board, monster, ctx, events) {
         const beside = o.lash ? lashed(board, monster, t, targetable(state)) : [];
         let landed = null;
         struck(state, monster, intent.name, t, ctx, () => { landed = applyDamage(state, board, t, type, n, opts, events); });
+        // The Night Hag's Weigh Down (hag.js): through Defense, +1 Weight.
+        if (o.weigh && !illusion && landed && landed !== 'blocked' && landed !== 'dead' && !t.dead) { const line = addWeight(state, monster, t); if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: `Weight ${t.weight}` }); } }
         if (isYaksha(monster) && !illusion && intent.name === 'Strangling Roots' && !t.dead && inGrove(state, t.pos)) ctx.log(state, root(state, t));   // (yaksha.js)
         if (isHost(monster) && !illusion) { const line = takeSoul(state, monster, t, wasDoor, landed, board); if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: 'Soul taken' }); } }
         // La Llorona's Into the River (llorona.js): a blow that gets through sweeps them downstream, and floods behind.
@@ -1919,6 +1948,7 @@ export function executeIntent(state, board, monster, ctx, events) {
     hitGroup = null;
   }
   if (state.monsters.includes(monster)) endOfTurn(state, board, monster, card, ctx, events, roll);
+  if (isHag(monster) && !illusion && state.monsters.includes(monster) && alive(state).length) hagEndTurn(state, board, monster, ctx, events);   // the Weight, the Hag Stone (hag.js)
   shadeLight(state, board, monster);   // the Shade: the light where it ends up
   // Lesser Rakshasa: its Fog and disguise last until it has acted.
   monster.fog = false;

@@ -57,7 +57,8 @@ export const OBSERVATIONS = {
   BW: { label: 'Birds at the West Window', visual: 'starlings' },
   RF: { label: 'Roots Through the Floor', visual: 'roots' },
   FB: { label: 'Fish Bones on the Rooftops', visual: 'fishbones' },
-  HW: { label: "Hoofprints at the Water's Edge", visual: 'hoofprints' },   // hoofprints that lead into the water and never come out (the Kelpie)   // fish bones and scales scattered over the roofs, gutters torn   // roots splitting floorboards and pavement, a tree where none stood yesterday (the Corrupted Yaksha)   // dead starlings under a west window, wings smeared on the glass (the Sluagh)           // greasy jars of pale fat, the smell of melted lard (the Pishtaco)
+  HW: { label: "Hoofprints at the Water's Edge", visual: 'hoofprints' },
+  TB: { label: 'Tangled Bedsheets', visual: 'bedsheets' },   // a bed stripped and knotted, two hollows pressed deep into the mattress (the Night Hag)   // hoofprints that lead into the water and never come out (the Kelpie)   // fish bones and scales scattered over the roofs, gutters torn   // roots splitting floorboards and pavement, a tree where none stood yesterday (the Corrupted Yaksha)   // dead starlings under a west window, wings smeared on the glass (the Sluagh)           // greasy jars of pale fat, the smell of melted lard (the Pishtaco)
 };
 
 export const LAIRS = {

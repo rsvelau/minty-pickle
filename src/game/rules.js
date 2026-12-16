@@ -45,6 +45,7 @@ import { kappaBeside, mirrors, bow } from './kappa.js';
 import { scatterError, scatter } from './duppy.js';
 import { setupToc, offerCount, dealQualities } from './toc.js';
 import { setupTocSkills, ping, sanctify, pillar, takeSanctified, arcaneStart, crateSpots, arcaneSpec } from './tocSkills.js';
+import { shedWeight, wardError, hangStone } from './hag.js';
 import { syncKelpie, pullable, kelpieHolding, release, lureOf, drowning, breathOut } from './kelpie.js';
 import { useEquipment, banishMonster, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective, finishOpen, FINISH_AFTER } from './equipmentPlay.js';
 import { cartBeside, pullPin, ankouOf } from './ankou.js';
@@ -464,7 +465,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'bow', 'erase', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'ward', 'bow', 'erase', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -537,6 +538,8 @@ function applyActionNow(state, board, action) {
       // Enveloped (the Shambler): trapped inside it, Encumbered (one die); a third element splits it open.
       // Ridden (the Mare): Encumbered, one die, no moving on their own; a teammate has to throw it off (mare.js).
       if (pl.ridden !== undefined && pl.ridden !== null) { state.noMove = true; log(state, `${who(state)} is ridden by the Mare: Encumbered, one die, no moving, and no harming it. A teammate beside them has to throw it off (a blow through its toughness, or Iron or Magic).`); }
+      // The Night Hag (hag.js): starting the turn on a lit space shakes off 1 Weight.
+      { const line = shedWeight(state, board, pl); if (line) log(state, line); }
       // Stuck Fast (the Kelpie): stuck to its hide, or held under the water; any free 4+ pulls them loose (kelpie.js).
       if (pl.stuck !== undefined && pl.stuck !== null) { state.noMove = true; log(state, drowning(pl) ? `${who(state)} is held under the water by the Kelpie: no moving. Any free die of 4+ pulls them loose, theirs or a teammate's from beside them.` : `${who(state)} is Stuck Fast to the Kelpie: no moving on their own. Any free die of 4+ pulls them loose, theirs or a teammate's from beside them.`); }
       if (pl.enveloped) { state.noMove = true; log(state, `${who(state)} is Enveloped inside the Shambler: Encumbered, one die, no moving. Three different elements will split it open.`); }
@@ -1020,6 +1023,24 @@ function applyActionNow(state, board, action) {
       if (s.banish) { state.kelpieBridled = (state.kelpieBridled ?? 0) + 1; banishMonster(state, { log, state, randInt }, events); syncKelpie(state, board); }
       else if (!state.objectiveDone) achieveObjective(state, { log, state, randInt }, events);
       if (state.phase === 'over') break;
+      restop(state, board, events);
+      break;
+    }
+    case 'ward': {
+      // The Night Hag (hag.js): inside a building, the Hag Stone's carrier spends any free die to hang it over the door.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      const err = wardError(state, board, pl);
+      if (err) return fail(err);
+      if (!state.pool.length) return fail('roll first: hanging the stone takes a die');
+      const n = action.die | 0;
+      const die = state.pool[n];
+      if (!die || die.spent || state.slots.includes(n) || state.defSlots.includes(n)) return fail('use a rolled die that is not slotted or spent');
+      die.spent = true;
+      die.usedFor = 'Hag Stone';
+      log(state, hangStone(state, board, pl));
+      events.push({ type: 'objStep', seat: pl.seat, cell: pl.pos, text: 'Hag Stone hung' });
+      refreshThreat(state, board);
       restop(state, board, events);
       break;
     }
@@ -1537,6 +1558,8 @@ export function movePreview(state, board = null) {
   // Sprained (Physical tier 1; Numb: nothing; Drink, Toss: held off): 2 less, the turn's first commit.
   const sprained = first && activeInjuries(pl).P >= 1 && !playerHas(pl, 'numb');
   if (sprained) c.add('Sprained', -2);
+  // The Night Hag's Weight (hag.js): −2 Movement each, the turn's first commit.
+  if (first && pl.weight) c.add(`Weight ${pl.weight} (the Night Hag)`, -(MONSTER_BY_ID['night-hag']?.hag?.move ?? 2) * pl.weight);
   c.floor('one step per Movement die', fresh.length);
   const done = c.done();
   const parts = done.terms.slice(1).map(termText);

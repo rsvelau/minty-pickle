@@ -127,6 +127,15 @@ OBJECTIVES.duppy = {
 
 // The Pontianak and the Jiangshi (facing.js): the item fetched (and written) at the sites, then the seal done from
 // beside the monster (the 'seal' action), not at a site; the script tells the Casebook and marks it as played.
+// The Night Hag (hag.js): a Kill. The one Hag Stone at the Curio Shop, hung inside a building, keeps her out of it.
+OBJECTIVES['night-hag'] = {
+  needs: ['curio'],
+  steps: [
+    { do: 'collect', at: 'curio', item: 'hagstone', unique: true, text: 'Take the Hag Stone at the Curio Shop {7} (there is only one)' },
+    { do: 'kill', at: 'lair', text: 'Inside a building, spend any free die to hang the stone over the door: she can\'t come in or touch anyone inside, until she claws it to pieces (3 of her turns beside the building). Shake off her Weight in the light. Kill her: wear her health down to 0' },
+  ],
+};
+
 // The Kelpie (kelpie.js): a Kill, or Bridle it. The bridle from the Outdoor Store, slipped on from beside it with a 6.
 OBJECTIVES.kelpie = {
   needs: ['outdoor'],

@@ -51,6 +51,7 @@ import { sluaghStatus } from '../game/sluagh.js';
 import { yakshaStatus } from '../game/yaksha.js';
 import { ahoolStatus } from '../game/ahool.js';
 import { kelpieStatus } from '../game/kelpie.js';
+import { hagStatus } from '../game/hag.js';
 import { legsStatus } from '../game/manananggal.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
@@ -222,6 +223,7 @@ export function renderPlay() {
       `${ghulStatus(s, mo) ? `<span style="color:#c8a0e8" title="Strike it only once: each round only the first blow that gets through wounds it.">${ghulStatus(s, mo)}</span>` : ''}` +
       `${golemStatus(s, mo) ? `<span style="color:#d0c0a0" title="Beside it, spend a free die of your Arcane need to rub out a letter on its brow: −2 toughness. The third drops it on you. It hunts whoever last struck at it.">${golemStatus(s, mo)}</span>` : ''}` +
       `${lloronaStatus(s, mo) ? `<span style="color:#a8d8f0" title="The Cry: at the end of her turn, whoever is farthest from her. Into the River: swept away, the ground behind Flooded Out.">${lloronaStatus(s, mo)}</span>` : ''}` +
+      `${hagStatus(s) ? `<span style="color:#d8b8e8" title="The Weight: at the end of her turn she settles on someone on an unlit space (the most Weight first): −2 Movement and −1 Defense each, up to 3; at 3, Smothered (a Spiritual die each of her turns, Defense no help). Start a turn in the light to shake 1 off. The Hag Stone (Curio Shop), hung inside a building, keeps her out until she claws it to pieces (3 of her turns beside it).">${hagStatus(s)}</span>` : ''}` +
       `${kelpieStatus(s, mo) ? `<span style="color:#9fe8d0" title="Stuck Fast to its hide: it drags them up to 5 spaces a turn for the water, and under. Once under, the teammates have 2 turns between them to pull them free, then they drown. Any free die of 4+ pulls them loose: theirs, or a teammate's from beside them.">${kelpieStatus(s, mo)}</span>` : ''}` +
       `${ahoolStatus(s) ? `<span style="color:#e0b070" title="The Ahool circles, then dives. Aloft nothing reaches it. Its Quarry is whoever outdoors is farthest from a teammate; it cries at anyone beside them. After a dive it is Down beside the Quarry until its next turn: strike then. A teammate beside the Clutched investigator frees them with a blow through its toughness (or a fire or iron hit); not from range. Fire while it is Down grounds it. With everyone indoors it slams onto a roof: Long range only.">${ahoolStatus(s)}</span>` : ''}` +
       `${yakshaStatus(s) ? `<span style="color:#9aff6a" title="The grove (🌿): 2 movement a space; it spreads 2 a turn toward the nearest investigator (up to 20). Cut the roots (Skills: a die of your Fighting need; not the shrine, its Lair): grove cut off from the shrine withers, 1 damage to it a space, and never regrows. Fire blows at it burn the grove around it, salt withers it for good.">${yakshaStatus(s)}</span>` : ''}` +

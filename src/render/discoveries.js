@@ -485,6 +485,18 @@ export const PAINT = {
     g.fillStyle = 'rgba(70,120,50,0.9)';                                                   // a sapling, overnight
     for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(132 + (r() - 0.5) * 40, 80 + (r() - 0.5) * 30, 12, 6, r() * 3, 0, 7); g.fill(); }
   },
+  // Tangled Bedsheets (the Night Hag): a bed stripped and knotted, two hollows pressed deep into the mattress.
+  bedsheets(g, r) {
+    g.fillStyle = 'rgba(70,50,35,0.95)'; g.fillRect(30, 30, 196, 200);                    // the bed frame
+    g.fillStyle = 'rgba(200,195,185,0.95)'; g.fillRect(42, 42, 172, 176);                 // the mattress
+    g.fillStyle = 'rgba(150,145,135,0.9)';                                                 // two hollows, pressed deep
+    g.beginPath(); g.ellipse(100, 120, 26, 18, 0, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(156, 120, 26, 18, 0, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(235,232,225,0.95)'; g.lineWidth = 12; g.lineCap = 'round';       // the sheet, knotted and twisted
+    g.beginPath(); g.moveTo(50, 190); g.bezierCurveTo(90, 150, 120, 220, 160, 175); g.bezierCurveTo(190, 145, 205, 200, 215, 60); g.stroke();
+    g.fillStyle = 'rgba(235,232,225,0.95)'; g.beginPath(); g.arc(160, 175, 13, 0, 7); g.fill();   // a knot
+    g.fillStyle = 'rgba(220,215,205,0.95)'; g.fillRect(70, 52, 116, 30);                  // the pillow, flung askew
+  },
   // Hoofprints at the Water's Edge (the Kelpie): wet hoofprints across the mud, leading into the water, none back.
   hoofprints(g, r) {
     g.fillStyle = 'rgba(70,60,45,0.95)'; g.fillRect(0, 0, 256, 256);                      // the mud bank

@@ -166,6 +166,8 @@ export function defenseCalc(pl, type = null, ctx = {}) {
   // 5. the TOC's Fighting.
   if (toc) c.add(`TOC Fighting ${tocGrade(state, 'fighting')}`, toc);
   for (const p of pl.defensePenalty ?? []) c.add(p.why, -p.v);
+  // The Night Hag's Weight (hag.js): −1 Defense each.
+  if (pl.weight) c.add(`Weight ${pl.weight} (the Night Hag)`, -(MONSTER_BY_ID['night-hag']?.hag?.def ?? 1) * pl.weight);
   // 6. the lowest die, as counted.
   if (ignoreLowest && counted.length) c.add(ignoreLowest === true ? 'lowest die ignored' : ignoreLowest, -Math.min(...counted));
   c.floor('never below 0', 0);

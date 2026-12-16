@@ -7,6 +7,8 @@ import { pillarLights } from './tocSkills.js';
 
 export function litAt(state, board, cell) {
   if (cell === undefined || cell === null || cell < 0) return false;
+  // Snuff the Lights (the Night Hag, hag.js): dark by her hand until the end of the next round.
+  if (state?.snuff && state.round <= state.snuff.until && state.snuff.cells.includes(cell)) return false;
   if (pillarLights(state, cell)) return true;
   if (!board?.light) return false;
   return (board.light[cell] ?? 0) >= (state?.config?.litThreshold ?? 0.5);

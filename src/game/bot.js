@@ -44,6 +44,7 @@ import { markerKnown, sightOn } from './sight.js';
 import { pingSpec, pingWait, faithLeft, sanctifyTargets, pillarTargets, pillarAt, crateSpots } from './tocSkills.js';
 import { defenseLeft, defenseValue, activeInjuries } from './combat.js';
 import { litAt } from './light.js';
+import { hagIn, weightOf, inWard } from './hag.js';
 import { playerHas } from './cards/quirks.js';
 import { wouldHit, inTrap, previewRoute, lineOfSight, parseAbility } from './monsterTurn.js';
 import { buildingShell } from './barghestPack.js';
@@ -83,6 +84,10 @@ const YAKSHA_CUT = (globalThis.process?.env?.BOT_CUT ?? '1') !== '0';
 // strike where it lands (BOT_AMBUSH=0: no ambush, they go about as usual).
 const AHOOL_AMBUSH = (globalThis.process?.env?.BOT_AMBUSH ?? '1') !== '0';
 // The Kelpie (kelpie.js): pull the stuck loose (BOT_PULL=0: never), fetch and slip on the bridle (BOT_BRIDLE=0: never).
+// The Night Hag (hag.js): the Weighted go to the light (BOT_LIGHT=0: they don't), and the Hag Stone is fetched and
+// hung (BOT_STONE=0: never).
+const HAG_LIGHT = (globalThis.process?.env?.BOT_LIGHT ?? '1') !== '0';
+const HAG_STONE = (globalThis.process?.env?.BOT_STONE ?? '1') !== '0';
 const KELPIE_PULL = (globalThis.process?.env?.BOT_PULL ?? '1') !== '0';
 const KELPIE_BRIDLE = (globalThis.process?.env?.BOT_BRIDLE ?? '1') !== '0';
 // ... and with someone Clutched, the rest get beside them to strike it free (BOT_FREE=0: they fight as usual).
@@ -441,6 +446,17 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     // The Mare (2026-12-14): a teammate being ridden comes first; only a blow from beside them throws it off.
     const ridden = state.players.find((p) => p !== pl && !p.dead && p.ridden && state.monsters.some((m) => m.id === p.ridden));
     if (ridden && !pl.ridden) { fighting = true; return [ridden.pos]; }
+    // The Night Hag (hag.js): Weighted, shake it off in the light (stand there: a turn begun lit sheds 1); heavily
+    // Weighted, behind the Hag Stone if it's hung.
+    if (HAG_LIGHT && weightOf(pl) && hagIn(state)) {
+      if (state.hagWard && weightOf(pl) >= 2) {
+        const inside = g.cells.map((c, i) => (c.walkable && inWard(state, board, i) && (i === pl.pos || (distTo(i)[pl.pos] ?? -1) >= 0) ? i : -1)).filter((i) => i >= 0);
+        if (inside.length) return inside;
+      }
+      if (litAt(state, board, pl.pos)) return [pl.pos];
+      const lit = g.cells.map((c, i) => (c.walkable && litAt(state, board, i) && cellRange(g, i, pl.pos) <= 10 && !state.players.some((p) => p !== pl && !p.dead && p.pos === i) ? i : -1)).filter((i) => i >= 0);
+      if (lit.length) return lit;
+    }
     // The Kelpie (kelpie.js): someone Stuck Fast, or under the water: the nearest two of us go beside them to pull
     // them loose (any free 4+). Under the water, everyone who can get there.
     const stuck = KELPIE_PULL && state.players.find((p) => p !== pl && !p.dead && p.stuck !== undefined && p.stuck !== null);
@@ -548,6 +564,24 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           if (!KUCHISAKE_ANSWER || ob.taken?.candy || !at.length) continue;
           const lying = dropped.filter((d) => d.item === 'candy').map((d) => d.cell);
           const goal = lying.length ? lying : at;
+          const d = distTo(goal[0]);
+          const mine = d[pl.pos] ?? Infinity;
+          const others = state.players.filter((p) => p !== pl && !p.dead && !p.dying && !p.escaped);
+          if (others.every((p) => (d[p.pos] ?? Infinity) >= mine) && mine < Infinity) return goal;
+          continue;
+        }
+        if (st.do === 'collect' && st.item === 'hagstone') {
+          // The Night Hag's one Hag Stone (hag.js): the nearest of us fetches it; then hangs it in the nearest building.
+          if (!HAG_STONE || state.hagWard) continue;
+          if (carrying(pl, 'hagstone')) {
+            const indoor = g.cells.map((c, i) => (c.walkable && buildingOf(board, i) >= 0 && cellRange(g, i, pl.pos) <= 12 ? i : -1)).filter((i) => i >= 0 && (i === pl.pos || (distTo(i)[pl.pos] ?? -1) >= 0));
+            if (indoor.length) return indoor;
+            continue;
+          }
+          if (teamHas('hagstone') || ob.taken?.hagstone && !dropped.some((d) => d.item === 'hagstone')) continue;
+          const lying = dropped.filter((d) => d.item === 'hagstone').map((d) => d.cell);
+          const goal = lying.length ? lying : at;
+          if (!goal.length) continue;
           const d = distTo(goal[0]);
           const mine = d[pl.pos] ?? Infinity;
           const others = state.players.filter((p) => p !== pl && !p.dead && !p.dying && !p.escaped);
@@ -1109,6 +1143,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Beside a memorial with the candle out: relight it for an Obol.
         const relight = ready.find((e) => e.item === 'relight');
         if (relight) return relight.action;
+        // Inside a building with the Hag Stone: hang it (hag.js).
+        const ward = HAG_STONE && ready.find((e) => e.item === 'ward');
+        if (ward) return ward.action;
         // Someone stuck fast to the Kelpie, myself or beside me, and a free 4+: pull them loose (kelpie.js).
         const unstick = KELPIE_PULL && ready.find((e) => e.item === 'unstick');
         if (unstick) return unstick.action;
