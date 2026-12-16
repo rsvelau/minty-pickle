@@ -1223,6 +1223,7 @@ export function createPlay({
     grove: '🌿',   // the Corrupted Yaksha's living grove (yaksha.js): 2 movement; it is at home there
     deadGrove: '🪵',   // its grove, dead (rough ground, 2 movement)
     salted: '🧂',   // salted ground: the grove can't grow there
+    daughter: '🌫',   // one of the Erlking's daughters on the road home (erlking.js): carrying the Child through her enchants them
   };
   const hazardTokens = new Map(); // cell:id -> mesh
   const hazardTex = {};
@@ -1245,6 +1246,7 @@ export function createPlay({
   function syncHazards() {
     const want = new Map([...(g()?.hazards ?? []).filter((h) => !h.used), ...(g()?.gear ?? []).map((gr) => ({ id: 'gear', cell: gr.cell, by: 'player' })),
       ...((g()?.tallow ?? []).length && g()?.mystery?.spawnCell >= 0 ? [{ id: 'tallow', cell: g().mystery.spawnCell, by: 'found' }] : []),
+      ...(g()?.erlDaughters ?? []).map((cell) => ({ id: 'daughter', cell, by: 'found' })),
       ...(g()?.grove ?? []).map((cell) => ({ id: 'grove', cell, by: 'found' })), ...(g()?.deadGrove ?? []).map((cell) => ({ id: 'deadGrove', cell, by: 'found' })),
       ...(g()?.monsters?.some((m) => m.kind === 'corrupted-yaksha') ? (g()?.salted ?? []) : []).map((cell) => ({ id: 'salted', cell, by: 'found' }))]
       .map((h) => [`${h.cell}:${h.id}`, h]));
@@ -1266,7 +1268,7 @@ export function createPlay({
   // there in a soft gold glow until someone picks it up.
   const droppedTokens = new Map(); // item:cell -> group
   function syncDropped() {
-    const want = new Map((g()?.objective?.dropped ?? []).map((d) => [`${d.item}:${d.cell}`, d]));
+    const want = new Map((g()?.objective?.dropped ?? []).map((d) => [`${d.item}:${d.cell}${d.lured ? ':lured' : ''}`, d]));
     for (const [k, obj] of droppedTokens) if (!want.has(k)) { group.remove(obj); droppedTokens.delete(k); }
     for (const [k, d] of want) {
       if (droppedTokens.has(k) || !inBoard(d.cell)) continue;
@@ -1291,6 +1293,10 @@ export function createPlay({
         item.add(lay(new THREE.BoxGeometry(0.15, 0.025, 0.11), 0xd8d2c4, 0, 0.0125));
       } else if (d.item === 'finger-bone') {
         item.add(lay(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 6).rotateZ(Math.PI / 2), 0xe0d8c0, 0, 0.01), lay(new THREE.SphereGeometry(0.013, 6, 5), 0xe0d8c0, 0.037, 0.012), lay(new THREE.SphereGeometry(0.013, 6, 5), 0xe0d8c0, -0.037, 0.012));
+      } else if (d.item === 'child') {
+        // The Erlking's Child (erlking.js): a small figure in a nightshirt; Lured, a cold blue glow.
+        item.add(lay(new THREE.CylinderGeometry(0.022, 0.04, 0.11, 10), 0xe8e4dc, 0, 0.055), lay(new THREE.SphereGeometry(0.03, 10, 8), 0xe0b898, 0, 0.14));
+        if (d.lured) glowMat.color.set(0x7fb8ff);
       } else if (d.item === 'cosor') {
         item.add(lay(new THREE.BoxGeometry(0.14, 0.008, 0.03), 0xc8ccd0, 0.05, 0.012), lay(new THREE.BoxGeometry(0.07, 0.016, 0.026), 0x5a3a24, -0.055, 0.014));
       } else {

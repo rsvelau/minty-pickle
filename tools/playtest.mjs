@@ -193,6 +193,8 @@ function play(monster, players, seed) {
     objective: !!state.objectiveDone,
     lostInNight: !!state.lostInNight,
     monsterHp: state.monsters[0] ? `${state.monsters[0].hp ?? '∞'}/${state.monsters[0].maxHp ?? '∞'}` : 'gone',
+    // STATE_STATS=<prefix>: the game's own counters whose names start with it (e.g. erl: the Erlking's erlTaken...).
+    counters: process.env.STATE_STATS ? Object.fromEntries(Object.entries(state).filter(([k, v]) => k.startsWith(process.env.STATE_STATS) && typeof v === 'number')) : {},
     anomalies,
   };
 }
@@ -222,6 +224,10 @@ for (const id of ids) {
     });
     for (const x of games) for (const [k, v] of Object.entries(x.skillDmg)) skillTotals[k] = (skillTotals[k] ?? 0) + v;
     for (const x of games) for (const [k, v] of Object.entries(x.skillUses)) useTotals[k] = (useTotals[k] ?? 0) + v;
+    if (process.env.STATE_STATS) {
+      const keys = [...new Set(games.flatMap((x) => Object.keys(x.counters)))].sort();
+      console.log(`${id} ×${n} counters (avg a game): ${keys.map((k) => `${k} ${(games.reduce((t, x) => t + (x.counters[k] ?? 0), 0) / games.length).toFixed(2)}`).join(', ')}`);
+    }
     games.forEach((x, k) => x.anomalies.forEach((an) => problems.push({ monster: id, players: n, game: k, ...an })));
   }
 }

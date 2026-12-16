@@ -55,6 +55,7 @@ import { isYaksha, groveOf, grow, root, inGrove, treesSpot, groveTurn } from './
 import { isAhool, ahoolIntents, ahoolDanger, ahoolTurn } from './ahool.js';
 const KELPIE_RUSH = (globalThis.process?.env?.KELPIE_RUSH ?? '1') !== '0';   // a trial switch: no drag on the turn it sticks
 import { isHag, hagPrey, inWard, warded, sleeperOf, landBeside, addWeight, smother, snuff, hagEndTurn } from './hag.js';
+import { isErlking, erlPrey, erlGoal, erlLanding, whispered, placeDaughters, childTurn } from './erlking.js';
 import { stuckTo, stickFast, kelpieIntent, kelpieDanger, kelpieTurn, syncKelpie } from './kelpie.js';
 import { isHost, hostOf, batters, batter, soulsOf, takeSoul, pullTarget, sweepTargets, sheltered, soulDice, soulDamage, sweepRow } from './sluagh.js';
 import { renders, renderOf, drain, feedOnTallow } from './pishtaco.js';
@@ -402,6 +403,10 @@ export function parseAbility(text) {
     [/Hag-Ride \((\d+)\)/, (m) => ({ op: 'hagride', n: Number(m[1]) })],
     [/Weigh Down \(([^)]*)\)/, (m) => ({ op: 'attack', dmg: damageSpec(m[1]), weigh: true })],
     [/Snuff the Lights/, () => ({ op: 'snuff' })],
+    // The Erlking (erlking.js): Whisper (die + 1), an Attack; through Defense, +1 Enchantment on the Child the one hit
+    // holds. Daughters (2): his daughters rise on the road home.
+    [/Whisper \(([^)]*)\)/, (m) => ({ op: 'attack', dmg: damageSpec(m[1]), whisper: true })],
+    [/Daughters \((\d+)\)/, (m) => ({ op: 'daughters', n: Number(m[1]) })],
     // Stuck Fast (die + 1): the Kelpie (kelpie.js): an attack; through Defense, the one hit sticks to its hide.
     [/Stuck Fast \(([^)]*)\)/, (m) => ({ op: 'seize', dmg: damageSpec(m[1]), stick: true })],
     // Flush Out (…): the Alpha Pack's (barghestPack.js).
@@ -464,6 +469,7 @@ function prey(state, monster, board = null) {
   if (isHost(monster)) return sickPrey(board && hostOf(monster.kind).refuge === true ? all.filter((pl) => !sheltered(state, board, pl)) : all);   // the Sluagh: the dying (sluagh.js; refuge: not behind a shut west side)
   if (isHag(monster)) return hagPrey(state, board, all);   // the Night Hag: not those behind the Hag Stone, while there's anyone else (hag.js)
   if (monster?.legs) return guardPrey(state, board, monster, all);   // the Manananggal: whoever stands by her legs (manananggal.js)
+  if (isErlking(monster)) return erlPrey(state, all);   // the Erlking: whoever carries the Child (erlking.js)
   if (monster?.kind !== 'strigoi') return all;
   const holder = all.find((pl) => (pl.carry ?? []).some((c) => c.item === 'cosor'));
   return holder ? [holder] : all;
@@ -526,6 +532,16 @@ function planMovement(state, board, monster, ops, ctx) {
       const path = cartPath(state, board, monster, pos, monsterField(state, board, monster, pos), o.n, saltedCells(state)) ?? [];
       for (const cell of path.slice(1, 1 + o.n)) {
         if (!canWalk(board, monster, pos, cell, state)) break;
+        steps.push(cell); pos = cell;
+      }
+      continue;
+    }
+    if (o.op === 'pursue' && erlGoal(state, monster) >= 0) {
+      // The Erlking (erlking.js): with the Child on the ground, he walks to the Child (stopping beside them).
+      const goal = erlGoal(state, monster);
+      const path = monsterField(state, board, monster, pos).path(goal) ?? [];
+      for (const cell of path.slice(1, 1 + o.n)) {
+        if (cellRange(board.grid, pos, goal) <= RANGE.close || cell === goal || !canWalk(board, monster, pos, cell, state)) break;
         steps.push(cell); pos = cell;
       }
       continue;
@@ -650,6 +666,7 @@ function bolt(state, board, monster, n, ctx, events) {
 }
 function besideNearest(state, board, from, monster = null) {
   const g = board.grid;
+  { const c = erlLanding(state, board, from, monster); if (c !== null) return c; }   // the Erlking's Come With Me: beside the Child (erlking.js)
   const pool = asks(monster) ? questionPrey(state, monster, chaseable(state)) : sabotages(monster) ? tinkererPrey(chaseable(state)) : chaseable(state);
   const pl = [...pool].sort((a, b) => gridDist(board, from, a.pos) - gridDist(board, from, b.pos))[0];
   if (!pl) return -1;
@@ -1396,6 +1413,8 @@ export function executeIntent(state, board, monster, ctx, events) {
   }
   // The Night Hag (hag.js): the Smothered can't breathe, at the start of her turn.
   if (isHag(monster) && !illusion) { smother(state, board, monster, ctx, events, () => rollDie(ctx)); if (!alive(state).length) { monster.intents = null; endMonsterTurn(monster); return; } }
+  // The Erlking (erlking.js): a Lured Child walks to him (and may be Taken); a Child alone beside him hears him.
+  if (isErlking(monster) && !illusion) { childTurn(state, board, monster, ctx, events); if (state.phase === 'over') { monster.intents = null; endMonsterTurn(monster); return; } }
   // The Adze's first turn after it rises: its swarms gather; none set off yet.
   if (card.actsBy === 'swarm' && monster.gathering) {
     delete monster.gathering;
@@ -1599,6 +1618,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         continue;
       }
       if (o.op === 'snuff') { if (!illusion) snuff(state, board, monster, ctx); continue; }   // Snuff the Lights (hag.js)
+      if (o.op === 'daughters') { if (!illusion) placeDaughters(state, board, monster, o.n, ctx, events); continue; }   // His Daughters (erlking.js)
       if (o.op === 'target') {
         // Target: who the rest of the action is aimed at, wherever they are.
         aim = pickTarget(state, board, monster, o.who);
@@ -1819,6 +1839,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         let landed = null;
         struck(state, monster, intent.name, t, ctx, () => { landed = applyDamage(state, board, t, type, n, opts, events); });
         // The Night Hag's Weigh Down (hag.js): through Defense, +1 Weight.
+        if (o.whisper && !illusion && landed && landed !== 'blocked' && landed !== 'dead' && !t.dead) whispered(state, board, monster, t, ctx, events);   // the Erlking (erlking.js)
         if (o.weigh && !illusion && landed && landed !== 'blocked' && landed !== 'dead' && !t.dead) { const line = addWeight(state, monster, t); if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: `Weight ${t.weight}` }); } }
         if (isYaksha(monster) && !illusion && intent.name === 'Strangling Roots' && !t.dead && inGrove(state, t.pos)) ctx.log(state, root(state, t));   // (yaksha.js)
         if (isHost(monster) && !illusion) { const line = takeSoul(state, monster, t, wasDoor, landed, board); if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: 'Soul taken' }); } }

@@ -45,6 +45,7 @@ import { pingSpec, pingWait, faithLeft, sanctifyTargets, pillarTargets, pillarAt
 import { defenseLeft, defenseValue, activeInjuries } from './combat.js';
 import { litAt } from './light.js';
 import { hagIn, weightOf, inWard } from './hag.js';
+import { erlkingIn, childOf, isErlking } from './erlking.js';
 import { playerHas } from './cards/quirks.js';
 import { wouldHit, inTrap, previewRoute, lineOfSight, parseAbility } from './monsterTurn.js';
 import { buildingShell } from './barghestPack.js';
@@ -88,6 +89,11 @@ const AHOOL_AMBUSH = (globalThis.process?.env?.BOT_AMBUSH ?? '1') !== '0';
 // hung (BOT_STONE=0: never).
 const HAG_LIGHT = (globalThis.process?.env?.BOT_LIGHT ?? '1') !== '0';
 const HAG_STONE = (globalThis.process?.env?.BOT_STONE ?? '1') !== '0';
+// The Erlking (erlking.js): the carrier takes the Child home round his daughters, the nearest teammate walks beside them
+// and calms the Child, the next clears the daughters on the road (BOT_ESCORT=0: no escort or clearing, the rest fight;
+// BOT_CALM=0: never calm).
+const ERL_ESCORT = (globalThis.process?.env?.BOT_ESCORT ?? '1') !== '0';
+const ERL_CALM = (globalThis.process?.env?.BOT_CALM ?? '1') !== '0';
 const KELPIE_PULL = (globalThis.process?.env?.BOT_PULL ?? '1') !== '0';
 const KELPIE_BRIDLE = (globalThis.process?.env?.BOT_BRIDLE ?? '1') !== '0';
 // ... and with someone Clutched, the rest get beside them to strike it free (BOT_FREE=0: they fight as usual).
@@ -132,7 +138,10 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const lit = avoidLit();
     const ov = doorOverride(state);
     const avoid = shamblerCells();
-    const k = `${goal}:${state.keys ?? 0}:${lit}:${state.followStreets ? 'r' : ''}:${ov ? JSON.stringify([state.doors, state.lockdown, state.allDoorsOpen, state.doorPass]) : ''}:${[...avoid].join(',')}`;
+    // The Erlking's daughters (erlking.js): the one carrying the Child walks round them.
+    const me = state.players[state.cur];
+    const dau = new Set(me && (me.carry ?? []).some((c) => c.item === 'child') ? state.erlDaughters ?? [] : []);
+    const k = `${goal}:${[...dau].join('.')}:${state.keys ?? 0}:${lit}:${state.followStreets ? 'r' : ''}:${ov ? JSON.stringify([state.doors, state.lockdown, state.allDoorsOpen, state.doorPass]) : ''}:${[...avoid].join(',')}`;
     if (!fields.has(k)) {
       const open = unlockedFn(state, board);
       const n = g.cells.length;
@@ -158,7 +167,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
             }
             const j = g.index(x + dx, y + dy);
             if (avoid.has(i) && i !== goal) continue;   // not through a Shambler
-            const cost = c + 1 + (lit && (board.light[i] ?? 0) >= state.config.litThreshold ? 3 : 0);
+            const cost = c + 1 + (lit && (board.light[i] ?? 0) >= state.config.litThreshold ? 3 : 0) + (dau.has(i) && i !== goal ? 5 : 0);
             if (cost < best[j]) { best[j] = cost; (buckets[cost] ??= []).push(j); }
           }
         }
@@ -559,6 +568,12 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     if (id && sc) {
       for (const st of sc.steps) {
         const at = siteCells(st.at);
+        if (st.do === 'find' && st.item === 'child') {
+          // The Erlking (erlking.js): carry the Child home; escort and clear the road (erlGoals).
+          const eg = erlGoals(pl);
+          if (eg) return eg;
+          continue;
+        }
         if (st.do === 'collect' && st.item === 'candy') {
           // The one bag of bekko-ame (kuchisake.js): the nearest of us fetches it, while it lies at the Market.
           if (!KUCHISAKE_ANSWER || ob.taken?.candy || !at.length) continue;
@@ -784,7 +799,42 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     }
     // A monster to fight.
     if (monster && monster.hp !== null) { fighting = true; return [monster.pos]; }
+    // The Erlking (erlking.js): no health, but a blow through his toughness loosens his hold on the Child.
+    if (monster && isErlking(monster) && monster.pos >= 0) { fighting = true; return [monster.pos]; }
     return [board.startCell()];
+  }
+  // The Erlking (erlking.js): where `pl` goes for the Child, or null (fight him).
+  function erlGoals(pl) {
+    const m = erlkingIn(state);
+    const c = childOf(state);
+    if (!m || !c || m.pos < 0) return null;
+    const start = board.startCell();
+    if (c.holder === pl) return [start];   // the carrier: home (round the daughters: distTo)
+    const team = state.players.filter((p) => !p.dead && !p.dying && !p.escaped && p.pos >= 0 && p !== c.holder);
+    if (!c.holder) {
+      // On the ground: the nearest two go to the Child (to take them by the hand; Lured, to calm them from beside).
+      const d = distTo(c.cell);
+      const rank = team.filter((p) => p.pos === c.cell || (d[p.pos] ?? -1) >= 0).sort((a, b) => (d[a.pos] ?? 0) - (d[b.pos] ?? 0) || a.seat - b.seat);
+      const k = rank.indexOf(pl);
+      if (k < 0 || k >= (c.thing.lured ? 3 : 2)) return null;
+      if (!c.thing.lured) return [c.cell];
+      const by = besideFree(pl, c.cell);
+      return [...by, c.cell];
+    }
+    if (!ERL_ESCORT) return null;
+    // Carried: the nearest teammate walks beside the carrier (to calm the Child); the next clears the daughters on the
+    // road home.
+    const h = c.holder;
+    const d = distTo(h.pos);
+    const rank = team.filter((p) => p.pos === h.pos || (d[p.pos] ?? -1) >= 0).sort((a, b) => (d[a.pos] ?? 0) - (d[b.pos] ?? 0) || a.seat - b.seat);
+    if (rank[0] === pl) return [...besideFree(pl, h.pos), h.pos];
+    if (rank[1] === pl && state.erlDaughters?.length) {
+      const { x, y } = g.coords(h.pos);
+      const road = new Set(g.moveField(x, y, { keys: false }).path(start) ?? []);
+      const ahead = state.erlDaughters.filter((c2) => road.has(c2));
+      if (ahead.length) return ahead;
+    }
+    return null;
   }
   // Free spaces beside `cell` (diagonals too) that `pl` can walk to, or stands on.
   function besideFree(pl, cell) {
@@ -1146,6 +1196,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Inside a building with the Hag Stone: hang it (hag.js).
         const ward = HAG_STONE && ready.find((e) => e.item === 'ward');
         if (ward) return ward.action;
+        // The Erlking's Child beside me, enchanted, and a free 4+: calm them (erlking.js).
+        const calming = ERL_CALM && ready.find((e) => e.item === 'calm');
+        if (calming) return calming.action;
         // Someone stuck fast to the Kelpie, myself or beside me, and a free 4+: pull them loose (kelpie.js).
         const unstick = KELPIE_PULL && ready.find((e) => e.item === 'unstick');
         if (unstick) return unstick.action;

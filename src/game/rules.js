@@ -46,6 +46,7 @@ import { scatterError, scatter } from './duppy.js';
 import { setupToc, offerCount, dealQualities } from './toc.js';
 import { setupTocSkills, ping, sanctify, pillar, takeSanctified, arcaneStart, crateSpots, arcaneSpec } from './tocSkills.js';
 import { shedWeight, wardError, hangStone } from './hag.js';
+import { calmable, calmNeed, calm, daughterStep, homeCheck } from './erlking.js';
 import { syncKelpie, pullable, kelpieHolding, release, lureOf, drowning, breathOut } from './kelpie.js';
 import { useEquipment, banishMonster, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective, finishOpen, FINISH_AFTER } from './equipmentPlay.js';
 import { cartBeside, pullPin, ankouOf } from './ankou.js';
@@ -465,7 +466,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'ward', 'bow', 'erase', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'ward', 'bow', 'erase', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -1065,6 +1066,25 @@ function applyActionNow(state, board, action) {
       release(state, board, m, { log }, events, v === pl
         ? `${pl.name} tears free of the ${MONSTER_BY_ID[m.kind].name}${wet ? ' and struggles up out of the water' : ''}.`
         : `${pl.name} hauls ${v.name} loose from the ${MONSTER_BY_ID[m.kind].name}${wet ? ', up out of the water' : ''}.`);
+      restop(state, board, events);
+      break;
+    }
+    case 'calm': {
+      // The Erlking (erlking.js): beside the Child (not carrying them), spend a free rolled die of 4+: −1 Enchantment.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      if (!calmable(state, board, pl)) return fail('no enchanted Child beside you to calm');
+      const need = calmNeed(state);
+      if (!state.pool.length) return fail(`roll first: it takes a ${need}+`);
+      const n = action.die | 0;
+      const die = state.pool[n];
+      if (!die || die.spent || state.slots.includes(n) || state.defSlots.includes(n)) return fail('use a rolled die that is not slotted or spent');
+      if (die.v < need) return fail(`it takes a ${need} or more`);
+      die.spent = true;
+      die.usedFor = 'Calm the Child';
+      calm(state, board, pl, { log }, events);
+      erlHome(state, board, events);
+      if (state.phase === 'over') break;
       restop(state, board, events);
       break;
     }
@@ -1856,6 +1876,12 @@ function advance(state, board, events) {
   }
 }
 
+// The Erlking (erlking.js): the Child at the Start, carried, once the objective can take hold: the night is won.
+function erlHome(state, board, events) {
+  if (state.phase === 'over' || !state.monsters.length) return;
+  homeCheck(state, board, { log, state, randInt }, events, { open: finishOpen, achieve: achieveObjective });
+}
+
 // One step (no follow-on decisions).
 function takeStep(state, board, o, events) {
   state.options = [];
@@ -1877,6 +1903,8 @@ function takeStep(state, board, o, events) {
   playerEnters(state, pl, o.i, eventCtx(state));
   enter(state, board, o.i, events);
   onSiteEnter(state, board, pl, o.i, { state, log, randInt }, events);
+  daughterStep(state, board, pl, o.i, { log }, events);   // the Erlking's daughters (erlking.js)
+  erlHome(state, board, events);                          // ... and the Child brought home
   // Gear the Gremlin dropped (gremlin.js): stepping there picks it up.
   for (const line of pickUpGear(state, pl, o.i)) { log(state, line); events.push({ type: 'objStep', seat: pl.seat, cell: o.i, text: 'Picked up' }); }
   // Holding the nail or the talisman (facing.js), the run stops on the space it's done from, as on a marker.
@@ -2012,7 +2040,8 @@ function endTurn(state, board, events) {
   if (state.rescues?.length && !pl.dead) endTurnRescues(state, board, pl, { log, randInt }, events);   // the Escaped Inmate, in the dark
   relightHere(state, board, pl, { state, log, randInt }, events); // Shadow People: ending the turn on the stand
   suffocate(state, board, pl, { state, log, randInt }, events);   // Shadow People: a lit candle in the dark
-  breathOut(state, board, pl, { log }, events);                    // the Kelpie: a teammate's turn gone by, the one under a breath nearer drowning
+  breathOut(state, board, pl, { log }, events);
+  erlHome(state, board, events);   // the Erlking: the carrier waiting at the Start (erlking.js)                    // the Kelpie: a teammate's turn gone by, the one under a breath nearer drowning
   const left = unusedDice(state);
   pl.lastMove = state.pool.filter((d) => d.spent).map((d) => ({ ...d })); // for Exhaust (Movement die)
   const back = state.pool.filter((d) => d.resonant).length;
@@ -2045,6 +2074,7 @@ function endRound(state, board, events) {
   summon(state, eventCtx(state), events);
   if (isMidnight(state) && !state.midnightDone) strikeMidnight(state, board, events);
   settlePendingObjective(state, { state, log, randInt }, events);   // an objective done early takes hold now
+  erlHome(state, board, events);   // the Erlking: the Child at the Start once the objective can take hold (erlking.js)
   nightTurn(state, board, { state, log, randInt }, events);   // Care Packages, and the night's end
 }
 // The clocktower strikes twelve: the monster rises (by the clock, or skipped to).

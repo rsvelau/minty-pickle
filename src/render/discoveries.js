@@ -497,6 +497,24 @@ export const PAINT = {
     g.fillStyle = 'rgba(235,232,225,0.95)'; g.beginPath(); g.arc(160, 175, 13, 0, 7); g.fill();   // a knot
     g.fillStyle = 'rgba(220,215,205,0.95)'; g.fillRect(70, 52, 116, 30);                  // the pillow, flung askew
   },
+  // Small Footprints Leading Away (the Erlking): a child's bare footprints in the frost, walking off toward the trees,
+  // none coming back; alder leaves blown along beside them.
+  smallprints(g, r) {
+    g.fillStyle = 'rgba(70,82,92,0.95)'; g.fillRect(0, 0, 256, 256);                       // night ground
+    g.fillStyle = 'rgba(200,215,230,0.35)';                                                 // frost
+    for (let k = 0; k < 90; k++) { g.beginPath(); g.arc(r() * 256, r() * 256, 1 + r() * 3, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(20,35,25,0.95)';                                                    // the treeline, far off
+    for (let k = 0; k < 7; k++) { const x = k * 40 + r() * 10; g.beginPath(); g.moveTo(x - 22, 40); g.lineTo(x, 0); g.lineTo(x + 22, 40); g.fill(); }
+    g.fillRect(0, 34, 256, 10);
+    for (let k = 0; k < 8; k++) {                                                           // the footprints, toward the trees
+      const x = 128 + (k % 2 ? 12 : -12) + Math.sin(k * 0.7) * 10, y = 236 - k * 24;
+      g.fillStyle = 'rgba(40,48,56,0.95)';
+      g.beginPath(); g.ellipse(x, y, 6, 10, 0, 0, 7); g.fill();                             // the sole
+      for (let t = 0; t < 5; t++) { g.beginPath(); g.arc(x - 5 + t * 2.5, y - 12 - (t === 0 ? 1 : 0), 1.6, 0, 7); g.fill(); }   // toes
+    }
+    g.fillStyle = 'rgba(150,120,50,0.9)';                                                   // alder leaves
+    for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(60 + r() * 140, 80 + r() * 160, 7, 4, r() * 3, 0, 7); g.fill(); }
+  },
   // Hoofprints at the Water's Edge (the Kelpie): wet hoofprints across the mud, leading into the water, none back.
   hoofprints(g, r) {
     g.fillStyle = 'rgba(70,60,45,0.95)'; g.fillRect(0, 0, 256, 256);                      // the mud bank

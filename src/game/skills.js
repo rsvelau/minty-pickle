@@ -29,6 +29,7 @@ import { doorsAround } from './doors.js';
 import { cartBeside } from './ankou.js';
 import { sealTarget, sealOf, sealWhere } from './facing.js';
 import { pullable, kelpieHolding, lureOf } from './kelpie.js';
+import { calmable, calmNeed } from './erlking.js';
 import { wardError } from './hag.js';
 import { canRelightAtMemorial, memorialBeside, memorialsLive } from './objectives/verbs.js';
 import { kappaBeside, mirrorDice } from './kappa.js';
@@ -179,6 +180,8 @@ export function skillStatus(state, board, pl) {
   if (cartBeside(state, board, pl)) out.push(unpinSkill(state, board, pl, mine, free));
   // The Kelpie (kelpie.js): pull someone Stuck Fast loose (yourself, or a teammate beside you) with a 4+.
   if (pullable(state, board, pl)) out.push(unstickSkill(state, board, pl, mine, free));
+  // The Erlking (erlking.js): calm the Child beside you (not in your arms) with a 4+.
+  if (calmable(state, board, pl)) out.push(calmSkill(state, board, pl, mine, free));
   // The Pontianak's nail, the Jiangshi's talisman (facing.js): from behind her / in front of it, with a 4+.
   if (sealTarget(state, pl)) out.push(sealSkill(state, board, pl, mine, free));
   // The Duppy: a handful of beans or beads to scatter on your space.
@@ -534,6 +537,26 @@ function unstickSkill(state, board, pl, mine, free) {
   const die = [...free].filter((d) => d.v >= need).sort((a, b) => a.v - b.v)[0];
   if (!die) return set('almost', `Needs a free ${need}+`);
   const action = { type: 'unstick', seat: state.cur, die: die.n };
+  const r = tryOnCopy(state, board, action);
+  if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
+  e.action = action;
+  return set('now');
+}
+
+// The Erlking (erlking.js): calm the enchanted Child beside you with any free 4+ (item 'calm').
+function calmSkill(state, board, pl, mine, free) {
+  const need = calmNeed(state);
+  const label = 'Calm the Child';
+  const card = { name: 'The Child', abilities: [{ range: 'close', kind: null, name: label, dice: 1, req: `${need}+`, limit: null, text: `Spend a free ${need}+: the Child's Enchantment −1. A Lured Child calmed takes your hand.`, fx: {} }] };
+  const e = { item: 'calm', ability: 0, name: label, card, status: 'not', why: '', action: null, manual: false };
+  const set = (status, why = '') => { e.status = status; e.why = why; return e; };
+  if (pl.dead) return set('not', `${pl.name} is dead`);
+  if (!mine) return set('not', `On ${pl.name}’s turn`);
+  if (!USE_PHASES.includes(state.phase)) return set('not', state.phase === 'moving' ? 'Finish moving first' : 'Not right now');
+  if (state.phase === 'idle' && !(state.pool ?? []).length) return set('almost', `Roll first: needs a ${need}+`);
+  const die = [...free].filter((d) => d.v >= need).sort((a, b) => a.v - b.v)[0];
+  if (!die) return set('almost', `Needs a free ${need}+`);
+  const action = { type: 'calm', seat: state.cur, die: die.n };
   const r = tryOnCopy(state, board, action);
   if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
   e.action = action;

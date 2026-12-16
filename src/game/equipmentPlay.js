@@ -37,6 +37,7 @@ import { throwOff, wakes } from './mare.js';
 import { feed } from './preta.js';
 import { spilled } from './kappa.js';
 import { shyHorses, loosenPin, cartBroken } from './ankou.js';
+import { loosen } from './erlking.js';
 import { woundedThisRound, noteWound } from './ghul.js';
 import { noteGrudge } from './golem.js';
 import { sabotages, dropLoot, gremlinDies } from './gremlin.js';
@@ -913,7 +914,7 @@ function damageMonster(state, monster, mcard, fx, a, values, pl) {
   // Seized (Ushi-Oni): any damage through its defense frees the one it holds.
   const freed = through > 0 && monster.carrying === pl.seat ? release(state, monster) : null;
   const tail = freed ? `; ${pl.name} breaks free` : '';
-  const shy = monster.hp === null ? shyHorses(monster, through, a.kind) : '';   // the Ankou (ankou.js)
+  const shy = monster.hp === null ? shyHorses(monster, through, a.kind) + loosen(state, monster, through) : '';   // the Ankou (ankou.js), the Erlking (erlking.js)
   if (monster.hp === null) { lastHit = { dmg, blocked: dmg, through: 0, pierce, immune: true }; return `${working ? `${working}, then ${dmg}` : dmg} damage, but the ${mcard.name} cannot be worn down by damage${tail}${shy}`; }
   // The damage as logged, with the stat's working when a stat moved it.
   const shown = working ? (dmg === base ? working : `${working}, then ${dmg}`) : `${dmg}`;

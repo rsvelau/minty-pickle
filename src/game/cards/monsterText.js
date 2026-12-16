@@ -384,6 +384,24 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  erlking: {
+    rules: [
+      'The Child: when he rises, a child waits at an Objective marker far from the Start. Step onto them to take them by the hand.',
+      'He comes only for whoever carries the Child. His Whisper, through their Defense: the Child\'s Enchantment +1. A Child alone beside him at the start of his turn: +1.',
+      'Lured: at 3 Enchantment the Child lets go and, at the start of each of his turns, walks up to 3 spaces toward him. Beside him, they are Taken.',
+      'Calm: anyone but the carrier, beside the Child, spends a free 4+: −1 Enchantment. A Lured Child calmed takes the calmer\'s hand.',
+      'A blow through his toughness loosens his hold: −1 Enchantment, once a round.',
+      'His Daughters stand on the road home: carry the Child through one and it enchants them (+1); anyone else who walks into one disperses it.',
+      'Taken: +1 toughness, and another Child appears far from the team. The third Child taken ends the night.',
+    ],
+    goal: 'Bring the Child home to the Start, and be there from 3 rounds after he rises. Choose who carries, who walks beside them, and who clears the road.',
+    says: {
+      'Soft Whispers': '{move} 6 toward the Child, then whispers to whoever holds them for 🎲 + 1: through Defense, +1 Enchantment.',
+      'His Daughters': '{move} 4 toward the Child; two of his daughters rise on the road home, 2 and 4 steps ahead of the Child.',
+      'Come With Me': 'He appears beside the Child and whispers to whoever holds them for 🎲🎲: through Defense, +1 Enchantment.',
+    },
+    track: ['−1 toughness', 'His Daughters is disabled'],
+  },
   'night-hag': {
     rules: [
       'The Weight: at the end of her turn she settles on an investigator standing on an unlit space (the most Weight first, then the nearest): +1 Weight, up to 3. Each Weight is −2 Movement and −1 Defense.',

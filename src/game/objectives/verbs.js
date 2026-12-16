@@ -49,6 +49,7 @@ export const ITEMS = {
   nail: { label: 'Iron nail', icon: '📌' },
   bridle: { label: 'Bridle', icon: '🪢' },          // the Kelpie's (kelpie.js, facing.js)
   hagstone: { label: 'Hag Stone', icon: '🪨' },     // the Night Hag's (hag.js)
+  child: { label: 'The Child', icon: '🧒' },        // the Erlking's (erlking.js): carried home; Enchantment on it
   paper: { label: 'Yellow paper', icon: '📜' },      // the Jiangshi's: written at the Church, a talisman
   candy: { label: 'Bag of bekko-ame', icon: '🍬' }, // Kuchisake-onna's (kuchisake.js): amber hard candy; thrown, she stops to gather it
 };
@@ -83,7 +84,7 @@ function siteCells(state, board, at) {
 // start of a turn spent standing on it), not what someone set down.
 export function pickUpHere(state, pl, cell, say, { burntOnly = false } = {}) {
   const ob = state.objective;
-  const mayTake = (d) => d.cell === cell && !(d.banned === pl.seat && state.round <= d.until) && (!burntOnly || d.banned !== undefined);
+  const mayTake = (d) => d.cell === cell && !d.lured && !(d.banned === pl.seat && state.round <= d.until) && (!burntOnly || d.banned !== undefined);
   const here = (ob?.dropped ?? []).filter(mayTake);
   if (!here.length) return;
   ob.dropped = ob.dropped.filter((d) => !mayTake(d));
@@ -91,6 +92,7 @@ export function pickUpHere(state, pl, cell, say, { burntOnly = false } = {}) {
     const { cell: _c, banned: _b, until: _u, ...thing } = d;
     // One candle each: a second one stays on the ground.
     if (thing.item === 'candle' && (pl.carry ?? []).some((c) => c.item === 'candle')) { ob.dropped.push(d); continue; }
+    // One Child, one carrier (the Erlking: erlking.js); a Lured Child can't be picked up (mayTake).
     (pl.carry ??= []).push(thing);
     say(`${pl.name} picks up the ${itemLabel(thing.item)}.`);
   }

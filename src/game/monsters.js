@@ -35,6 +35,7 @@ import { cellLabel } from '../core/state.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { declareIntent, executeIntent, setupVictims, fourPlayers, riseOnRoof } from './monsterTurn.js';
 import { marks, cartRises } from './ankou.js';
+import { isErlking, placeChild } from './erlking.js';
 import { alive } from './combat.js';
 import { armMonster } from './equipmentPlay.js';
 
@@ -160,6 +161,7 @@ export function spawnMonsters(state, board, events, random, log) {
   riseAhool(monster);   // the Ahool: aloft, circling first (ahool.js)
   log(state, roof ? `Something rises onto the rooftop at ${label(board, monster.pos)}.` : `Something stirs at ${label(board, cell)}.`);
   events.push({ type: 'monsterSpawn', id: monster.id, kind: monster.kind, cell: monster.pos });
+  if (isErlking(monster)) placeChild(state, board, monster, context(state, board, random, log), events);   // the Erlking: the Child appears (erlking.js)
   // Card monsters declare their first action straight away.
   if (MONSTER_BY_ID[kind]?.actsBy === 'swarm') {
     setupVictims(state, board, monster, context(state, board, random, log), events);

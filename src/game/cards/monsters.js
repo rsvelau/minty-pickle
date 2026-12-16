@@ -910,6 +910,25 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'S', observations: ['SL', 'US', 'TB'], lair: 'UD' },
   },
+  // The Erlking (designer, 2026-12-16): ★★, the elf-king of the Danish and German ballads, a Mental Fae and an escort
+  // objective. The Child waits somewhere in the town when he rises; carry them home to the Start while he whispers
+  // to them (rules, the lore and the designer's answers: game/erlking.js).
+  {
+    id: 'erlking', name: 'Erlking', hp: null, toughness: 4, badge: 2, stars: 2,
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    erl: { cap: 3, calm: 4, walk: 3, daughters: 4, lost: 3 },   // erlking.js
+    traits: ['Semi-Corporeal', 'Fae'],
+    note: 'The Child waits at an Objective marker when he rises. He comes only for whoever carries them: his Whisper, through Defense, is +1 Enchantment; at 3 the Child is Lured and walks to him, and is Taken. A teammate beside the Child calms them (a free 4+: −1). A blow through his toughness loosens his hold (−1, once a round). His Daughters stand on the road home: carrying the Child through one enchants them; anyone else disperses it. Each Child taken: +1 toughness and another Child; the third ends the night.',
+    objective: 'Bring the Child Home: carry the Child to the Start space, and be there with them from 3 rounds after he rises. He can\'t be worn down by damage.',
+    weakness: ['silver', 'crystal'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: 'Disable His Daughters permanently' }],
+    abilities: [
+      A('mental', 'Soft Whispers', '1-3', 'Pursue (6) and Whisper (die + 1)'),
+      A('mental', 'His Daughters', '4-5', 'Pursue (4) and Daughters (2)'),
+      A('mental', 'Come With Me', '6', 'Land adjacent to the nearest player and Whisper (2 dice)'),
+    ],
+    evidence: { attack: 'M', observations: ['EV', 'SA', 'SF'], lair: 'IL' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

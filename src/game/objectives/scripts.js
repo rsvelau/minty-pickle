@@ -136,6 +136,17 @@ OBJECTIVES['night-hag'] = {
   ],
 };
 
+// The Erlking (erlking.js): the Child appears at a random Objective marker when he rises; carry them home to the
+// Start. The steps are played by erlking.js (placeChild, homeCheck), not the shared verbs.
+OBJECTIVES.erlking = {
+  anyCount: 2,
+  played: true,
+  steps: [
+    { do: 'find', at: 'child', item: 'child', text: 'Find the Child: when he rises, they wait at an Objective marker far from the Start. Step onto them to take them by the hand' },
+    { do: 'escort', at: 'start', item: 'child', text: 'Carry the Child to the Start space and be there with them from 3 rounds after he rises: they are home, and the night is won. Beside the Child, a teammate can calm them (a free 4+: −1 Enchantment); at 3 they are Lured to him' },
+  ],
+};
+
 // The Kelpie (kelpie.js): a Kill, or Bridle it. The bridle from the Outdoor Store, slipped on from beside it with a 6.
 OBJECTIVES.kelpie = {
   needs: ['outdoor'],

@@ -1071,6 +1071,31 @@ export function createMonsterModels(terrainify) {
     return rig(body, (t) => { body.rotation.x = 0.06 * Math.sin(t * 0.7); body.position.y = m(0.015 * Math.sin(t * 1.4)); });
   };
 
+  // The Erlking (2026-12-16): the elf-king "with crown and train", tall and thin in a long mist-grey robe that trails
+  // behind him over the ground, a pale narrow face and a wispy beard, a tarnished gold crown of alder twigs, one long
+  // hand held out, beckoning. Eyes a cold, kind blue.
+  B.erlking = () => {
+    const p = parts();
+    const robe = '#8a96a0', train = '#6e7a84', skin = '#d8dcd0', crown = '#b89a40', beard = '#c8ccc4', twig = '#5a4a30';
+    p.cone(0.36, 1.6, [0, 0.8, 0], robe, [0, 0, 0], 10);                              // the robe, from the shoulders down
+    p.cyl(0.02, 0.34, 0.06, [0, 0.03, -0.35], train, [Math.PI * 0.47, 0, 0], 10);     // the train, along the ground behind
+    p.cone(0.3, 0.9, [0, 0.12, -0.55], train, [-Math.PI / 2, 0, 0], 10);
+    p.ball(0.12, [0, 1.72, 0.02], skin, [0.8, 1.15, 0.9]);                            // the long pale face
+    p.cone(0.07, 0.3, [0, 1.52, 0.1], beard, [Math.PI, 0, 0], 6);                     // the wispy beard
+    p.cyl(0.11, 0.12, 0.06, [0, 1.86, 0.02], crown, [0, 0, 0], 10);                    // the crown's band
+    for (let k = 0; k < 7; k++) {                                                      // its points, alder twigs
+      const a = (k / 7) * Math.PI * 2;
+      p.cone(0.018, 0.12, [Math.sin(a) * 0.11, 1.94, 0.02 + Math.cos(a) * 0.11], k % 2 ? crown : twig, [0, 0, 0], 4);
+    }
+    p.limb([0.16, 1.45, 0.02], [0.3, 1.25, 0.32], 0.045, 0.035, robe);                // the beckoning arm, held out
+    p.limb([0.3, 1.25, 0.32], [0.33, 1.3, 0.55], 0.035, 0.02, skin);                  // the long hand
+    p.limb([-0.16, 1.45, 0.02], [-0.22, 0.95, 0.08], 0.045, 0.035, robe);             // the other, at his side
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.04, 1.75, 0.11], '#9fd0ff', 0.016, 0.14);
+    return rig(body, (t) => { body.rotation.y = 0.06 * Math.sin(t * 0.5); body.position.y = m(0.02 * Math.sin(t * 1.1)); });
+  };
+
   // The Kelpie (2026-12-16): a fine grey horse, dripping wet, its mane hung with river weed, standing quiet with its
   // head low, as if waiting to be petted. Its eyes are a drowned green.
   B.kelpie = () => {
