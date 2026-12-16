@@ -62,7 +62,8 @@ merges straight into `main` (no pull requests unless asked): `git fetch origin m
 - Online play is on the back burner.
 
 ## Adding a monster (the designer sends specs)
-Design against `docs/MONSTER_DESIGN.md` (the monster design principles, in priority order) before building.
+Design against `docs/MONSTER_DESIGN.md` (the monster design principles, in priority order) before building; read its
+§0 "Lessons in brief" before pitching.
 1. If the spec is ambiguous, ask numbered questions before building; record the answers in code comments.
 2. Card in `src/game/cards/monsters.js` (+ `monsterText.js`), new evidence in `cards/evidence.js` (+ paint in
    `src/render/discoveries.js`), objective script in `objectives/scripts.js`, new sites in `core/sites.js` /

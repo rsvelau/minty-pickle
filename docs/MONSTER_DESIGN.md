@@ -15,6 +15,88 @@ Priority: **P1** must hold, or the monster doesn't ship. **P2** should hold; bre
 
 ---
 
+## 0. Lessons in brief (read before pitching)
+
+Distilled 2026-12-16 from building about twenty monsters (the Mare through the Night Hag). Each per-monster entry under
+§4 "Lessons from…" holds the numbers behind these. **[D]** marks the designer's feedback; the rest was learned from
+playtests **[L]**.
+
+**What the designer looks for in a pitch**
+1. **Start from the legend** [D]: list what the folklore says, then turn each item into a rule. A story fitted to a
+   roster gap shows.
+2. **Every ability must play differently** [D, said more than once]: two "Pursue and Attack" rows with different
+   numbers are one ability. Give at least one row a disruptive, flavourful effect: move a victim, take gear, change
+   the board, force a choice. Not just more damage.
+3. **Disruption over damage** [D]: "it just does damage" is a weak pitch. Ask what the attack *does* to the team: drags
+   someone into water, carries them off, floods the street, jams a weapon.
+4. **Choices should leave a lasting mark** [D]: every answer to a monster's question, "No" included, should change
+   something for the rest of the night (a Wrath, a grudge, an Interest), not only that one blow.
+5. **Weakness hits build up, not discard** [D]: a weakness blow advances a track (three ruin the legs) rather than
+   ending the monster on the first salt.
+6. **Unique items stay unique** [D]: a fetched counter (the bridle, the bekko-ame, the Hag Stone) is one copy for the
+   whole game. Decide what happens if its carrier dies.
+7. **No griefing**: no rule one player can trigger to undo the team's work (the Ghūl's healing was cut).
+8. **Rescues must not feed the roster** [D]: people saved from a monster are Lives, not recruits.
+9. **Close the loopholes in the pitch** [D]: ask yourself "why wouldn't the players just...?" (check every Stranger at
+   leisure, slot a 9+ every turn, camp in the safe house) and answer it before the designer does.
+10. **Ask numbered questions with a default for each**, and refine the pitch until the designer approves, before
+    building. Record the answers in code comments.
+
+**What makes a mechanic matter at the table**
+11. **A counter must be cheap to reach or pay more than it undoes.** A trip across the map costs about what the counter
+    saves (the Pishtaco's burn was worth 0 until each burnt jar also scalded it).
+12. **Tie a counter to the body, not to who suffers.** A burden that always lands on *someone* only moves who suffers
+    (the Night Hag's Weight). Toughness or health changes win games (toughness −2 in the light was worth 10-15 points).
+13. **Undo speed decides grabs.** If any ranged hit breaks a grab, it never lands. Require a teammate *beside* the
+    victim (the Mare, the Ahool's Clutch); that is the positioning decision.
+14. **A rescue the team makes anyway, or one that only saves lives, doesn't move wins**, above all at ★, where a team
+    that loses one investigator still wins. Count deaths as well as wins, and say which one a rule moves.
+15. **Clocks: count in teammates' turns, not rounds.** "2 rounds" gives four rescuers 8 turns. A stick or grab that waits
+    a turn is shaken off before it matters: act at once.
+16. **Refuges need a clock.** A shelter the monster can never reach stalls the fight; one that never matters is never
+    besieged. Shutters that give way (the Sluagh) made sheltering a repeated decision.
+17. **A counter must not strip everything.** If the counter removes all toughness, health stops mattering. Leave work
+    to do after it lands (the Golem keeps 4 toughness).
+18. **Locks and stalls:** a one-round effect is a timing play, an endless one is a lock (the Kappa's dish). Give a
+    counter that freezes a monster a cooldown (the Ankou's horses).
+19. **Area and position rules:** an area tied to the monster's own row or space usually hits no one (the first
+    Westward Sweep); aim it at a target's row. A rule that always finds someone (the farthest, the nearest) is a
+    who-takes-it choice, not a positioning puzzle. Two opposite position punishers cancel out: one per monster.
+20. **Home bonuses only matter where the fight happens.** A monster that chases the team out of its territory never
+    uses its home bonus. Make the territory pay through what grows on it.
+21. **Resets on a 2-dice monster fire a third of its turns:** limit them (once a night).
+22. **Alternate wins need a wait:** an objective that is only fetch-and-roll ends the night early. Keep the standing rule
+    that an objective holds from 3 rounds after the monster rises.
+23. **Payoffs tied to common gear leak:** check weaknesses and triggers against the starter kits (holy and iron are
+    everywhere; fire is rarer).
+24. **Displacement the bots just walk back from moves little in tests,** but it's still tempo and drama for people.
+    Report it honestly.
+
+**Balance levers (what actually moves win rates)**
+25. **Toughness is the steepest lever**, then health and how often blows get through. +N damage means little when
+    any blow that gets through is one injury.
+26. **At ★, a body that dies in about six rounds never lets a mechanic build** (the Kuchisake-onna's Interest peaked at
+    +3). If a mechanic needs time, the monster needs a ★★ body.
+27. **Speeding up a monster that walks into its counter makes it easier** (the Golem).
+28. **A pass/fail gate on a single die roll flattens the grade curve** (a 6 at any grade).
+29. **A blow-triggered rule needs blows that get through** (the Gremlin's first build jammed once a game).
+30. **Monsters only hittable half the time still die fast** if they attack half as often (the Ahool's first build).
+
+**How to measure**
+31. **Switch every mechanic off and compare** on the same grades (40 games; differences under about 8 points are
+    noise). Report a table: as built, then each part off. A rule that moves nothing is one players learn for
+    nothing: say so and offer a lever.
+32. **Count what happens in traced games** (`TRACE=1`): how often each rule fires, who dies to what. A clean win rate
+    can hide a rule that never fires.
+33. **Check the tool when numbers repeat** (three monsters at exactly 73% was a miscount), and run the bots' habit on and
+    off before trusting either number (the Dullahan's Trample bug).
+34. **Test positional rules on the real map**, not just the test grid (walls stalemated the Pontianak).
+35. **A secret needs a test** that `publicState` doesn't leak it.
+36. **Report fun honestly**: which choices people make each turn, and where the bots underplay a mechanic (luring,
+    ambushes) that players will use.
+
+---
+
 ## 1. Individual monsters
 
 ### P1: must hold
