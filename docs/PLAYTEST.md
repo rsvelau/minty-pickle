@@ -2280,3 +2280,15 @@ The counters don't move the win rate (the lessons in docs/MONSTER_DESIGN.md): th
 dark, so going to the light shifts it onto someone else; the stone protects the Weighted, but she always has someone
 outside to hunt.
 
+### Only an Old Woman in the Light (designer, 2026-12-16)
+
+While she stands on a lit space her toughness is 2 lower (`hag.lit`; Snuff the Lights darkens her own space too). With
+toughness 5 it made her ★★★ (D 13%, C 38%, B 80%, A 98%), so toughness went to 6 (6 in the dark, 4 in the light;
+48 health at toughness 5 was tried too: B 68%, C 33%).
+
+| All D | All C | All B | All A | All S | All SS |
+|---|---|---|---|---|---|
+| 5% | 23% | 65% | 95% | 100% | 100% |
+
+Starters 0/10; all-B random layouts 15/20 (replays verified). At B: the rule off (`hag.lit` 0) 55%; bots not running the
+Weighted to the light (`BOT_LIGHT=0`) 65%: the light pays through the blows, not through shedding Weight.

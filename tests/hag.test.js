@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
-import { armMonster } from '../src/game/equipmentPlay.js';
+import { armMonster, toughnessOf } from '../src/game/equipmentPlay.js';
+import { shadeLight } from '../src/game/shade.js';
 import { executeIntent, parseAbility } from '../src/game/monsterTurn.js';
 import { defenseCalc } from '../src/game/combat.js';
 import { MONSTER_BY_ID, MONSTER_CARDS } from '../src/game/cards/monsters.js';
@@ -16,7 +17,7 @@ import { OBSERVATIONS } from '../src/game/cards/evidence.js';
 import { skillStatus } from '../src/game/skills.js';
 import { scriptOf } from '../src/game/objectives/scripts.js';
 import { litAt } from '../src/game/light.js';
-import { sleeperOf, shedWeight, hagEndTurn, inWard } from '../src/game/hag.js';
+import { sleeperOf, shedWeight, hagEndTurn, inWard, snuff } from '../src/game/hag.js';
 
 const NH = MONSTER_BY_ID['night-hag'];
 
@@ -46,8 +47,8 @@ function setup({ at = [5, 5], ps = [[8, 5], [1, 5]], die = 4 } = {}) {
   return { g, board, state, monster, ctx, turn, pool, P: state.players };
 }
 
-test('the card: 40 health, toughness 5, 2 dice, ★★★★; Spiritual, weak to iron and crystal; a Kill', () => {
-  assert.deepEqual([NH.hp, NH.toughness, NH.badge, NH.stars], [40, 5, 2, 4]);
+test('the card: 40 health, toughness 6, 2 dice, ★★★★; Spiritual, weak to iron and crystal; a Kill', () => {
+  assert.deepEqual([NH.hp, NH.toughness, NH.badge, NH.stars], [40, 6, 2, 4]);
   assert.deepEqual(NH.weakness, ['iron', 'crystal']);
   assert.match(NH.objective, /^Kill/);
   assert.deepEqual(scriptOf('night-hag').needs, ['curio']);
@@ -128,4 +129,15 @@ test('the Hag Stone: hung inside a building, she can\'t settle the Weight on the
   const ev = s.turn('Crooked Claws');
   assert.ok(!ev.some((e) => e.type === 'damage' && e.seat === 0), 'no blow through the ward');
   assert.equal(s.state.hagWard, null, 'the third: cracked');
+});
+
+test('only an old woman in the light: on a lit space her toughness is 2 lower; snuffed, it is back', () => {
+  const { g, board, state, monster, ctx } = setup({ at: [2, 5] });
+  shadeLight(state, board, monster);
+  assert.equal(toughnessOf(monster), NH.toughness - 2);
+  monster.pos = g.index(6, 5); shadeLight(state, board, monster);
+  assert.equal(toughnessOf(monster), NH.toughness);
+  monster.pos = g.index(2, 5);
+  snuff(state, board, monster, ctx); shadeLight(state, board, monster);
+  assert.equal(toughnessOf(monster), NH.toughness);
 });

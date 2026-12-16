@@ -214,12 +214,12 @@ stars fade out on the way down.
   taken there, Soul Pull (an injury on the most injured within 6, Defense no help) and the **Westward Sweep** (it
   strafes the whole row of the most injured: 2 dice to everyone in it) can't reach inside, and The Flock beats at the
   shutters until they give way (12 damage; shut them again). Drawn in code; new Observation: Birds at the West Window.
-- **The Night Hag** (2026-12-16; ★★★★, Spiritual, 40 health, toughness 5, weak to iron and crystal; `src/game/hag.js`):
+- **The Night Hag** (2026-12-16; ★★★★, Spiritual, 40 health, toughness 6, weak to iron and crystal; `src/game/hag.js`):
   the Old Hag who crouches on a sleeper's chest. **The Weight**: at the end of her turn she settles on someone on an
   unlit space (the most Weight first): −2 Movement and −1 Defense each, up to 3; at 3 they're **Smothered** (a Spiritual
   die each of her turns, Defense no help). A turn begun in the light sheds 1. **Ride the Sleeper** flies her 8 to the
   most-Weighted in the dark (2 dice, +1 Weight through Defense); **Snuff the Lights** darkens everything within 3 of her
-  for a round. **The Hag Stone** (one, Curio Shop), hung inside a building with any free die, keeps her out of it and off
+  for a round. **Only an Old Woman in the Light**: on a lit space her toughness is 2 lower. **The Hag Stone** (one, Curio Shop), hung inside a building with any free die, keeps her out of it and off
   everyone inside, until she claws it to pieces (3 of her turns beside it). Drawn in code; new Observation: Tangled
   Bedsheets.
 - **The Kelpie** (2026-12-16; ★, Spiritual, 14 health, toughness 5, weak to iron and salt; `src/game/kelpie.js`): a

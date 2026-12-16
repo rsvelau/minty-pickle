@@ -21,6 +21,10 @@ export const shadowBound = (monster) => !!MONSTER_BY_ID[monster?.kind]?.shadowBo
 
 // Note the light the monster stands in (no-op for any other monster). Returns 'lit' | 'dark' | null.
 export function shadeLight(state, board, monster) {
+  // The Night Hag ("only an old woman in the light", designer 2026-12-16): her
+  // toughness drops by hag.lit while she stands on a lit space (hag.js).
+  const lit = MONSTER_BY_ID[monster?.kind]?.hag?.lit;
+  if (lit && board) monster.hagLit = litAt(state, board, monster.pos) ? lit : 0;
   if (!shadowBound(monster) || !board) return null;
   monster.shadow = litAt(state, board, monster.pos) ? 'lit' : 'dark';
   return monster.shadow;
@@ -38,4 +42,5 @@ export function shadeToughness(monster, base) {
 
 // A line for the log when a blow lands on it.
 export const shadeNote = (monster) =>
+  monster?.hagLit ? `she stands in the light, only an old woman: toughness −${monster.hagLit}` :
   monster?.shadow === 'lit' ? 'it stands in the light: no toughness' : monster?.shadow === 'dark' ? `it is shrouded in darkness: toughness +${SHADE_DARK}` : null;

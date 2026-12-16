@@ -389,6 +389,7 @@ export const MONSTER_TEXT = {
       'The Weight: at the end of her turn she settles on an investigator standing on an unlit space (the most Weight first, then the nearest): +1 Weight, up to 3. Each Weight is −2 Movement and −1 Defense.',
       'Smothered: at 3 Weight, a Spiritual die at the start of each of her turns that Defense doesn\'t stop.',
       'Start your turn on a lit space: shake off 1 Weight.',
+      'Only an Old Woman in the Light: while she stands on a lit space, her toughness is 2 lower.',
       'The Hag Stone: there is one, at the Curio Shop {7}. Inside a building, spend any free die to hang it over the door: she can\'t enter, strike anyone inside, or settle her Weight on them. Each of her turns she ends beside the building she claws at it; after 3 it cracks.',
     ],
     goal: 'Kill her: wear her health down to 0. Choose who stands in the dark, and where you hold out.',

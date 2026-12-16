@@ -39,7 +39,7 @@ import { applyDamage } from './combat.js';
 import { litAt } from './light.js';
 import { buildingOf } from './sluagh.js';
 
-export const HAG_DEFAULTS = { cap: 3, move: 2, def: 1, claws: 3, snuff: 3, smother: 1, feed: 0 };
+export const HAG_DEFAULTS = { cap: 3, move: 2, def: 1, claws: 3, snuff: 3, smother: 1, feed: 0, lit: 2 };   // lit: toughness lost on a lit space (shade.js)
 export const hagOf = (kind) => (MONSTER_BY_ID[kind]?.hag ? { ...HAG_DEFAULTS, ...MONSTER_BY_ID[kind].hag } : null);
 export const isHag = (monster) => !!hagOf(monster?.kind);
 export const hagIn = (state) => (state.monsters ?? []).find(isHag) ?? null;

@@ -366,6 +366,9 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
 - *A safe house no one needs is never besieged.* Hung in 39 of 40 games, the Hag Stone was clawed 13 times and cracked 3:
   only the heavily Weighted went inside, and she had others to hunt. It saves the Weighted; it doesn't change the fight.
 - *What decides a ★★★★ Kill at B is its body.* 32 health and toughness 4: B 93%; toughness 5: 85%; 40 and 5: 65%.
+- *To make a counter decide fights, tie it to the body.* "Only an old woman in the light" (toughness −2 on a lit space)
+  made the light worth 15 points at B (80% vs 65%) where steering the Weight was worth none; toughness 6 then put her
+  back at ★★★★, with light still worth 10 (65% vs 55%). Bots don't lure her: she follows them into the light herself.
 
 **Lessons from the Kelpie (2026-12-16):**
 - *A rescue clock counted in rounds is no clock with four rescuers.* "2 turns" counted as 2 rounds gave the team up
