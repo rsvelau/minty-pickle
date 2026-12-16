@@ -2283,6 +2283,9 @@ him"): D 70%. And at the cap the Child runs 3 spaces to him at once (`run`), so 
 with both, D 58%, C 80%, a Child taken about once a D night. Losses: the whole team dead about half the time (he whispers
 only to the carrier, and each new carrier takes the blows), three Children taken the rest.
 
+The designer (2026-12-16) keeps all three: the third Child taken ends the night, the Whisper reaching the Child
+blocked or not, and the Lured Child running to him at once.
+
 ## The Night Hag (2026-12-16)
 
 ★★★★ Spiritual, a Kill (`src/game/hag.js`). Designer's answers: every default of the pitch (Weight −2 Movement and

@@ -20,12 +20,14 @@
 // The designer's answers (2026-12-16: "use your defaults"):
 //   1. Escort only: no Kill. He has no health; the Child brought home is the only win.
 //   2. A Child lost doesn't end the night: it goes on harder. He grows stronger (+1 toughness) and another Child appears,
-//      at the Objective marker farthest from the team. (Claude's addition, flagged to the designer: the third Child taken
-//      ends the night, so the team can't lose Children forever while the dawn clock runs.)
+//      at the Objective marker farthest from the team. (Claude's addition, kept by the designer, 2026-12-16: the third
+//      Child taken ends the night, so the team can't lose Children forever while the dawn clock runs.)
 //   3. Weak to silver and Magic (the legend's fairy weakness is iron, on 14 monsters already: a named departure).
 //   4. The loophole "why not carry the Child home at once?": the Child only appears when he rises, at a random Objective
 //      marker in the far half of the map from the Start, and the Child is home only from 3 rounds after he rises
 //      (FINISH_AFTER), so the carrier waits at the Start under his whispers.
+//   5. (2026-12-16, after the first playtests) kept: each Whisper at the carrier reaches the Child, blocked or not
+//      (`reach` 'any'), and at the cap the Lured Child runs to him at once (`run`).
 //
 // The rules:
 //   The Child      when he rises, the Child (item 'child', one of them) waits at a random Objective marker in the far
