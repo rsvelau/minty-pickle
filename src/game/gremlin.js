@@ -9,7 +9,9 @@
 //                                                                        working Equipment.
 //   3. They make off with parts: the tools go missing, the spanner    -> Spare Parts: it snatches an item and bolts;
 //      turns up where no one left it.                                     a blow through its toughness makes it drop it.
-//   4. It vanishes into the engine and pops out somewhere else.       -> Into the Works: it lands beside its prey.
+//   4. It vanishes into the engine and pops out somewhere else.       -> Out of Your Kit: it lands beside its prey (it
+//                                                                        was in their gear all along). Named Into the
+//                                                                        Works until 2026-12-16 (designer: no machines).
 //   5. Only a good mechanic keeps them at bay.                        -> Fix: a free die of your Engineering need.
 //   6. Cut wires, bolts in a neat row, the feeling of being watched.  -> Sabotaged Machinery (new), Feeling of Being
 //                                                                        Watched, Signs of Distress.
@@ -41,8 +43,9 @@
 //   Spare Parts     after its Pursue, it snatches `take` (2) items from the investigator it reached (jammed ones first)
 //                   and bolts up to `bolt` (8) spaces away from everyone, carrying them. A blow that gets through its toughness makes
 //                   it drop everything it carries on its space; anyone stepping there picks it up.
-//   Into the Works  it lands beside its prey and attacks.
-//   Killed          every jammed item comes unjammed, and it drops what it carries.
+//   Out of Your Kit it lands beside its prey (anywhere on the board, no walking) and attacks.
+//   Killed          it drops what it carries; once no saboteur is left (the Gremlin Swarm: the last of three), every
+//                   jammed item comes unjammed.
 //   Homecoming      what it jammed comes home Broken; on a win it leaves `spoils` (3) Broken cards a rarity up.
 //
 // The numbers sit on the card (`sabotage`), so CARD='{"gremlin":{"sabotage":{"bolt":4}}}' tries others.
@@ -154,10 +157,13 @@ export function dropLoot(state, monster, why = 'drops') {
   return `the ${MONSTER_BY_ID[monster.kind].name} ${why} ${loot.map((it) => `the ${it.label ?? EQUIPMENT_BY_ID[it.id]?.name}`).join(', ')}`;
 }
 // Killed: everything comes unjammed (designer's spec), and it drops what it took.
+// The Gremlin Swarm (2026-12-16): one swarm, so the jams hold until the last saboteur on the board is gone (it has
+// already left state.monsters when this runs).
 export function gremlinDies(state, monster) {
   const lines = [];
   const d = dropLoot(state, monster, 'falls, and drops');
   if (d) lines.push(`${d[0].toUpperCase()}${d.slice(1)}.`);
+  if ((state.monsters ?? []).some((m) => m !== monster && sabotages(m))) return lines;
   let n = 0;
   for (const pl of state.players) for (const it of pl.inventory?.equipment ?? []) if (it.jammed) { delete it.jammed; n++; }
   if (n) lines.push(`With the ${MONSTER_BY_ID[monster.kind].name} gone, ${n === 1 ? 'the jammed item works' : `all ${n} jammed items work`} again.`);
@@ -197,7 +203,7 @@ export function gremlinStatus(state) {
   const m = gremlinIn(state);
   if (!m) return null;
   const jammed = state.players.flatMap((pl) => (pl.inventory?.equipment ?? []).filter((it) => it.jammed).map((it) => `${pl.name}'s ${it.label ?? EQUIPMENT_BY_ID[it.id]?.name}`));
-  const loot = (m.loot ?? []).map((it) => it.label ?? EQUIPMENT_BY_ID[it.id]?.name);
+  const loot = (state.monsters ?? []).filter(sabotages).flatMap((g) => g.loot ?? []).map((it) => it.label ?? EQUIPMENT_BY_ID[it.id]?.name);   // (a Swarm: all of theirs)
   const parts = [];
   if (jammed.length) parts.push(`Jammed: ${jammed.join(', ')}`);
   if (loot.length) parts.push(`It carries: ${loot.join(', ')}`);

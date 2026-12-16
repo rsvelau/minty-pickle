@@ -310,8 +310,9 @@ export function parseAbility(text) {
   const unknown = [];
   // Curseblood Ritual: "+1 ritual. At 3 ritual: Global Attack (10)": the
   // count goes up each time; at the mark the Global Attack, and it starts over.
-  // Swoop: "Immediately land adjacent to the nearest player": a teleport.
-  if (/land adjacent to the nearest player/i.test(text)) ops.push({ op: 'teleport', to: 'player' });
+  // Swoop: "Immediately land adjacent to the nearest player": a teleport. The Gremlin's Out of Your Kit says "the player
+  // carrying the most working Equipment": the same teleport, as besideNearest lands beside the Tinkerer's prey.
+  if (/land adjacent to the (nearest player|player carrying the most working Equipment)/i.test(text)) ops.push({ op: 'teleport', to: 'player' });
   // "Slip into the crowd": the Aswang's Back into the Crowd (aswang.js).
   if (/slip into the crowd/i.test(text)) ops.push({ op: 'crowd' });
   // The Sluagh (sluagh.js): "Soul Pull (6)", "Westward Sweep (die)".

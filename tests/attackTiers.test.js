@@ -279,7 +279,7 @@ test('all the evidence names the monster only when one suspect is left; naming s
 test('every member of a family has the same evidence; no card outside a family shares it', () => {
   const families = {};
   for (const c of MONSTER_CARDS) if (c.family) (families[c.family] ??= []).push(c);
-  assert.deepEqual(Object.keys(families).sort(), ['barghest', 'redcap', 'werewolf']);
+  assert.deepEqual(Object.keys(families).sort(), ['barghest', 'gremlin', 'redcap', 'werewolf']);   // + the gremlin family (2026-12-16)
   const key = (c) => JSON.stringify([c.evidence.attack, [...c.evidence.observations].sort(), c.evidence.lair]);
   for (const [fam, cards] of Object.entries(families)) {
     for (const c of cards) assert.equal(key(c), key(cards[0]), `${fam}: ${c.name}`);

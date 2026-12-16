@@ -757,7 +757,7 @@ export const MONSTER_CARDS = [
   // carries the most working gear; Spare Parts: it snatches an item and bolts with it (rules, the lore and the
   // designer's answers: game/gremlin.js). What it broke comes home Broken; it leaves Broken spoils a rarity up.
   {
-    id: 'gremlin', name: 'Gremlin', hp: 14, toughness: 3, badge: 2, stars: 1,   // tuned 2026-12-15: die + 1 / die blows won 100% at D; with the harsher Sabotage (two items, a 6 through a block, an 8-space bolt) toughness 4 fell to 55%
+    id: 'gremlin', name: 'Gremlin', hp: 14, toughness: 3, badge: 2, stars: 1, family: 'gremlin',   // tuned 2026-12-15: die + 1 / die blows won 100% at D; with the harsher Sabotage (two items, a 6 through a block, an 8-space bolt) toughness 4 fell to 55%
     raider: true,     // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     sabotage: { snatch: 'Spare Parts', take: 2, bolt: 8, blockedJam: 6, spoils: 3 },   // gremlin.js: jams, the tinkerer prey, Spare Parts, the spoils
@@ -769,7 +769,38 @@ export const MONSTER_CARDS = [
     abilities: [
       A('physical', 'Gnaw', '1-3', 'Pursue (6) and Attack (die + 2)'),
       A('physical', 'Spare Parts', '4-5', 'Pursue (6) and Snatch (8)'),
-      A('physical', 'Into the Works', '6', 'Immediately land adjacent to the nearest player and Attack (2 dice)'),   // the tinkerer it hunts
+      A('physical', 'Out of Your Kit', '6', 'Immediately land adjacent to the player carrying the most working Equipment and Attack (2 dice)'),   // the Tinkerer's prey (monsterTurn.js besideNearest); renamed from Into the Works (designer, 2026-12-16: there are no machines to vanish into)
+    ],
+    evidence: { attack: 'P', observations: ['FW', 'SD', 'SM'], lair: 'UR' },
+  },
+  // The Gremlin Swarm (designer, 2026-12-16: "build the swarm idea"): ★★★, the gremlin family's second rung, a heap of
+  // gremlins that moves like one animal, all elbows and stolen spanners. The Gremlin's rules unchanged (game/gremlin.js),
+  // with one added: three bodies (monsters.js spawnPack, as the Pack of Barghests), each with the card's numbers and
+  // its own turn. They all hunt the Tinkerer's prey, so the best-equipped investigator gets mobbed unless the team
+  // spreads its kit out. Claude's defaults (the designer gave none):
+  //   1. One swarm: a jammed item stays jammed until the last of them falls (Fix still works); each one drops its own
+  //      loot when it falls.
+  //   2. Not a raider: a pack can't rise as one summoned minion.
+  //   3. Evidence: the Gremlin's exactly (the gremlin family); alone on the ★3 Normal row, the Attack tiers tell it
+  //      from the ★1 Gremlin.
+  //   4. The spoils come from its stars: 3 Broken Rare cards (gremlin.js spoilsFor).
+  {
+    // Tuned 2026-12-16 (expert bots, 4 players, 20 games a cell): three full Gremlins (14 health, Gnaw die + 2) played as
+    // ★★★★ (B 50%, A 95%). Health and toughness alone hardly moved it (12 health, toughness 2: B 70%, C 35%); the
+    // three bites did: Gnaw at a die and 10 health each, B 80%, C 45%.
+    id: 'gremlin-swarm', name: 'Gremlin Swarm', hp: 10, toughness: 3, badge: 2, stars: 3, family: 'gremlin',
+    pack: { kind: 'gremlin-swarm', count: 2 },   // the card's own and two more: three Gremlins, each with the card's numbers
+    figure: 'code',   // drawn in render/monsterModels.js (the Gremlin's figure)
+    sabotage: { snatch: 'Spare Parts', take: 2, bolt: 8, blockedJam: 6, spoils: 3 },   // gremlin.js, as the Gremlin's
+    traits: ['Corporeal', 'Fae'],
+    note: 'Three Gremlins, each its own turn and health; all three hunt whoever carries the most working Equipment. Sabotage: a blow that gets through Defense jams one of your items (your best weapon first; a blocked blow still does on a 🎲 6). On your turn, spend a free die of your Engineering need (B 4+) to fix your own jammed item or a teammate’s beside you. Spare Parts: one snatches two items and bolts 8 spaces; a blow through its toughness makes it drop what it carries. The last one killed: everything comes unjammed. Every one must die.',
+    objective: 'Kill: wear the health of all three down to 0.',
+    weakness: ['crystal', 'salt'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('physical', 'Gnaw', '1-3', 'Pursue (6) and Attack (die)'),   // the Gremlin's die + 2: three bites at once (tuned 2026-12-16)
+      A('physical', 'Spare Parts', '4-5', 'Pursue (6) and Snatch (8)'),
+      A('physical', 'Out of Your Kit', '6', 'Immediately land adjacent to the player carrying the most working Equipment and Attack (2 dice)'),
     ],
     evidence: { attack: 'P', observations: ['FW', 'SD', 'SM'], lair: 'UR' },
   },

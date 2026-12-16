@@ -550,7 +550,24 @@ export const MONSTER_TEXT = {
     says: {
       'Gnaw': '{move} 6 toward whoever carries the most working gear, then attacks for 🎲 + 2: through, and an item jams.',
       'Spare Parts': '{move} 6 toward whoever carries the most working gear, snatches two items and bolts 8 spaces away with them.',
-      'Into the Works': 'Vanishes into the nearest machine and lands beside whoever carries the most working gear, then attacks for 🎲🎲: through, and an item jams.',
+      'Out of Your Kit': 'Was in your gear all along: it wriggles out beside whoever carries the most working gear, wherever they are, then attacks for 🎲🎲: through, and an item jams.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
+  'gremlin-swarm': {
+    rules: [
+      'Three Gremlins: one at its lair, two on the streets beside it, each with its own turn and health. All three hunt whoever carries the most working Equipment. Every one must die.',
+      'Sabotage: a blow that gets through Defense jams one of your items, your best weapon first. Blocked, it still does on a 🎲 6. A jammed item can’t be used.',
+      'Fix it: on your turn, spend a free die of your Engineering need (B 4+, one less a grade above, one more below) on your own jammed item or a teammate’s beside you. Killing the last of them unjams everything.',
+      'Tinkerer: it hunts whoever carries the most working Equipment.',
+      'Spare Parts: it snatches two items (jammed ones first) and bolts 8 spaces away with them. A blow that gets through its toughness makes it drop what it carries, and anyone can pick it up there.',
+      'At home: what they jammed comes back Broken, and they leave 3 Broken pieces a rarity above the usual.',
+    ],
+    goal: 'Kill all three: wear each one’s health down to 0. Keep your gear working, and get back what it took.',
+    says: {
+      'Gnaw': '{move} 6 toward whoever carries the most working gear, then attacks for 🎲: through, and an item jams.',
+      'Spare Parts': '{move} 6 toward whoever carries the most working gear, snatches two items and bolts 8 spaces away with them.',
+      'Out of Your Kit': 'Was in your gear all along: it wriggles out beside whoever carries the most working gear, wherever they are, then attacks for 🎲🎲: through, and an item jams.',
     },
     track: ['−1 toughness', '−3 health'],
   },

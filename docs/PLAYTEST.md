@@ -1878,7 +1878,7 @@ Sabotaged Machinery, Unsettling Room).
 - **Spare Parts** (`Pursue (6) and Snatch (6)`): it takes one item from the one it reached (a jammed one first) and
   bolts up to 6 spaces away from everyone. A blow through its toughness (or its death) drops what it carries on its
   space (🔧); stepping there, or starting a turn there, picks it up.
-- **Into the Works:** it lands beside its prey and attacks.
+- **Into the Works** (renamed Out of Your Kit, 2026-12-16): it lands beside its prey and attacks.
 - **Homecoming** (designer; Claude's defaults taken): whatever it jammed or took comes home Broken (a found card's
   record is marked; a loadout piece counts as not held); on a win, 3 distinct Broken cards a rarity above the hunt's
   usual (★-★★ Uncommon, ★★★-★★★★ Rare, ★★★★★+ Legendary) join the pile you pick from.
@@ -2430,3 +2430,32 @@ standard table: D 6+, C 5+, B 4+, A 3+, S 2+) instead of a flat 5+. Protocol (20
 C 30%, B 75%. Starters 5/20; all-B random layouts 19/20, REPLAY=1, 0 anomalies.
 C is unchanged by construction (Faith C needs a 5, the old number); B gains a little (a 4 now does) and D loses a
 little (it needs a 6), within noise at 20 games. The curve did not steepen at C: C still wins 65%.
+
+## The Gremlin Swarm (2026-12-16)
+
+★★★, Physical, a plain Kill, the gremlin family's second rung (the designer: "build the swarm idea"): three Gremlins,
+each with the card's numbers and its own turn, all with the Gremlin's rules (`src/game/gremlin.js`, spawned as the
+Pack of Barghests: `monsters.js spawnPack`). Jams hold until the last of them falls. Expert bots, 4 players, 40 games
+a cell, default layouts.
+
+| Grade | Win | Clean wins | On a win: dead / tiers home / at Death's Door |
+|---|---|---|---|
+| D | 3% | 0 | 0.0 / 9.0 / 1.0 |
+| C | 43% | 1 | 0.3 / 6.3 / 0.4 |
+| B | 78% | 6 | 0.4 / 4.7 / 0.3 |
+| A | 98% | 22 | 0.2 / 3.9 / 0.1 |
+| S | 100% | 31 | 0.1 / 3.0 / 0.1 |
+| SS | 100% | 30 | 0.1 / 3.1 / 0.1 |
+
+Protocol (`balance.mjs 10 D,C,B,A,S,SS gremlin-swarm`): 10 / 50 / 90 / 100 / 100 / 100: ★★★.
+
+Switched off (C / B win, 40 games): as built 43 / 78; jams cleared on each death (not only the last) 45 / 78: the
+rule moves nothing for the bots, who fix jams as they come. Starters 1/40. All-B random layouts 18/20, REPLAY=1,
+0 anomalies.
+
+Tuning on the way (C / B, 20 games): three full Gremlins (14 health, toughness 3, Gnaw die + 2) 15 / 50 (★★★★);
+12 health 25 / 60; 10 health 30 / 60; toughness 2 35 / 65; 12 health and toughness 2 35 / 70; Spare Parts taking one
+item and no jam through a block 30 / 70; 8 health and toughness 2 70 / 75 (★★ at C); Gnaw at a die 30 / 75; **Gnaw at a
+die and 10 health (card) 45 / 80**.
+
+The cost of a win misses §1.3a, like most Kills: at B 6 of 31 wins are clean (target: half), 0.4 deaths a win.

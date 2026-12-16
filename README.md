@@ -196,7 +196,13 @@ stars fade out on the way down.
   their Engineering need (yours, or a teammate's beside you); it hunts whoever carries the most **working** gear;
   **Spare Parts** snatches two items and bolts 8 spaces (a blow through its toughness drops it, 🔧 on the board).
   What it jammed or took comes home **Broken**, and a win leaves 3 Broken cards a rarity up (Uncommon at ★) in the
-  pile. Drawn in code; new Observation: Sabotaged Machinery.
+  pile. Drawn in code; new Observation: Sabotaged Machinery. Its 6, **Out of Your Kit** (named Into the Works until
+  2026-12-16), lands it beside whoever carries the most working gear, wherever they are: it was in their kit all along.
+- **The Gremlin Swarm** (2026-12-16; ★★★, Physical, the gremlin family's second rung; `family: 'gremlin'`): **three
+  Gremlins**, each with its own turn and 10 health (toughness 3), all with the Gremlin's rules (Sabotage, Tinkerer,
+  Spare Parts, Out of Your Kit; Gnaw at a die instead of die + 2). All three hunt the best-equipped investigator.
+  Jammed items stay jammed until the **last** of them falls; each drops its own loot. Every one must die. Not a
+  raider. The Gremlin's evidence exactly (the Attack tiers tell them apart); spoils 3 Broken Rare cards.
 - **The Aswang** (2026-12-15; ★★★, Physical, 22 health, toughness 4, weak to salt and holy): at midnight it is one
   of **3 Strangers** waiting in different buildings. **Look them in the eye** (a die of your Sleuthing need): a real
   one follows you (a Live at the van, never a recruit); the Aswang strikes. Hidden, it **eats** the Stranger nearest

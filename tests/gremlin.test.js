@@ -58,7 +58,8 @@ test('its evidence is its own: Physical, Feeling of Being Watched, Signs of Dist
   assert.deepEqual(GR.evidence, { attack: 'P', observations: ['FW', 'SD', 'SM'], lair: 'UR' });
   assert.ok(OBSERVATIONS.SM);
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
-  for (const c of MONSTER_CARDS) if (c !== GR) assert.notEqual(key(c.evidence), key(GR.evidence), c.name);
+  // Within its family (the Gremlin Swarm, 2026-12-16) the evidence is shared exactly.
+  for (const c of MONSTER_CARDS) if (c !== GR && c.family !== 'gremlin') assert.notEqual(key(c.evidence), key(GR.evidence), c.name);
 });
 
 test('Sabotage: a blow that gets through jams the best weapon; a blocked one jams nothing', () => {
@@ -148,10 +149,10 @@ test('Killed: every jammed item comes unjammed, and it drops what it carries', (
   assert.deepEqual(s.state.gear.map((gr) => gr.item.id), ['medical-kit']);
 });
 
-test('Into the Works: it lands beside its prey and attacks', () => {
+test('Out of Your Kit: it lands beside its prey (the most working gear, not the nearest) and attacks', () => {
   const s = setup({ ps: [[6, 4], [15, 4], [2, 1]] });
   s.P[1].inventory.equipment = [item('medical-kit')];
-  s.turn('Into the Works');
+  s.turn('Out of Your Kit');
   const { x, y } = s.g.coords(s.monster.pos);
   assert.equal(Math.abs(x - 15) + Math.abs(y - 4), 1);
 });
