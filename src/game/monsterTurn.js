@@ -31,7 +31,7 @@ import { declareTricks, dropDisguise, summonIllusions, isIllusion, isWeakTo } fr
 import { edgeKey } from '../core/state.js';
 import { watch, offer, offerGroup, reactionFor } from './reactions.js';
 import { mapSites } from './objectives/scripts.js';
-import { summonWolf, packBonus, hideHeal } from './primeWerewolf.js';
+import { summonWolf, packBonus, hideHeal, cantSummon } from './primeWerewolf.js';
 import { crownMark, crownTurnEnd, fleeTurn } from './redMonarch.js';
 import { flushOut, flushVictims, flushApproach } from './barghestPack.js';
 import { siteByNumber } from '../core/sites.js';
@@ -513,8 +513,11 @@ function planMovement(state, board, monster, ops, ctx) {
     if (end !== null) pos = end;
     open = null;
   };
+  // A summon that answers: what it does when it can't (the Mother of Mares' Brood walks) stays put (2026-12-17).
+  const summonsNow = ops[0]?.op === 'summon' && !cantSummon(state, board, monster, ops[0]);
   for (const o of ops) {
     settle();
+    if (o.orElse && summonsNow) continue;
     if (/^(pursue|retreat|flush|thatch)$/.test(o.op)) open = { from: steps.length, n: o.n ?? 0, start: pos };
     if (o.op === 'flush') {
       // The Alpha closes in on the building it values most first (barghestPack.js).

@@ -33,7 +33,7 @@ import { isKeepsake } from './quirkRules.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { cutsBrambles, bramblesAt, hurtBrambles, BRAMBLE_HP } from './eventPlay.js';
 import { shamblerHit } from './shambler.js';
-import { throwOff, wakes } from './mare.js';
+import { throwOff, wakes, wakingBlow } from './mare.js';
 import { isCoach, isDriver, theCoach } from './deathCoach.js';
 import { feed } from './preta.js';
 import { spilled } from './kappa.js';
@@ -543,7 +543,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
           parts.push(damageMonster(state, monster, mcard, fx, a, values, pl));
           // The Mare: a blow from beside the rider that gets through its toughness, or any Iron or Magic blow from
           // there, throws it off (mare.js). From farther off it only hurts it.
-          if ((lastHit?.through > 0 || isWeakTo(state, monster, a.kind)) && state.monsters.includes(monster) && wakes(board, pl, monster)) {
+          if (wakingBlow(monster.kind, lastHit?.through > 0, isWeakTo(state, monster, a.kind)) && state.monsters.includes(monster) && wakes(board, pl, monster)) {   // Deep Sleep: weakness only
             const off = throwOff(state, board, monster, null, events); if (off) parts.push(off);
           }
           // The Gremlin (gremlin.js): a blow through its toughness shakes loose what it snatched.
@@ -1039,7 +1039,7 @@ export function applyTrackEffect(monster, mcard, text, state) {
   if (d) monster.diceLost += (d[1] === '−' ? 1 : -1) * Number(d[2]);
   const hp = /−(\d+) HP/.exec(text);
   if (hp && monster.hp !== null) { monster.maxHp = Math.max(0, monster.maxHp - Number(hp[1])); monster.hp = Math.min(monster.hp, monster.maxHp); }
-  if (/only howls/.test(text)) monster.callSilenced = true;   // Prime Werewolf: no more summons
+  if (/only howls|No more foals/.test(text)) monster.callSilenced = true;   // Prime Werewolf, Mother of Mares: no more summons
   const dis = /Disable ([A-Z][\w ’']+?)(?: for ⌛| until| permanently|$|,)/.exec(text);
   if (dis) {
     const name = dis[1].trim();
@@ -1313,7 +1313,7 @@ export function hurtMonster(state, board, monster, dice, kind, rollDie, ctx, eve
   const through = tough === Infinity ? 0 : Math.max(0, dmg - tough);
   if (monster.hp !== null) { noteDamage(state, monster, Math.min(through, monster.hp), kind); monster.hp = Math.max(0, monster.hp - through); }
   ctx.log(state, `The ${mcard.name} takes ${dmg}${tough && tough !== Infinity ? ` − toughness ${tough}` : ''}: ${through} gets through${monster.hp === null ? '' : ` (${monster.hp}/${monster.maxHp})`}.`);
-  if (through > 0) throwOff(state, board, monster, ctx, events);   // the Mare (mare.js)
+  if (through > 0 && wakingBlow(monster.kind, true, isWeakTo(state, monster, kind))) throwOff(state, board, monster, ctx, events);   // the Mare (mare.js; Deep Sleep: weakness only)
   if (through > 0) { const off = letGo(state, monster); if (off) ctx.log(state, `${off[0].toUpperCase()}${off.slice(1)}.`); }   // the Ahool (ahool.js)
   if (through > 0 && monster.loot?.length) { const d = dropLoot(state, monster); if (d) ctx.log(state, `${d[0].toUpperCase()}${d.slice(1)}.`); }   // the Gremlin (gremlin.js)
   if (isWeakTo(state, monster, kind)) weaknessHit(state, board, monster, mcard, ctx, events, null, kind);

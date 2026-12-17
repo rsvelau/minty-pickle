@@ -59,6 +59,7 @@ grade either side by chance.
 | Gremlin (2026-12-15, its own run, current rules, 40 games a cell) | ★ | 78% | 100% | 100% | 100% | 100% | 100% | ★ |
 | Clockwork Golem (2026-12-17, its own run, the Golem's numbers with badge 3 and Sabotage, 10 games a cell; playtest at 40: 0 / 13 / 45 / 93 / 98 / 100) | ★★★★ | 0% | 10% | 60% | 100% | 90% | 100% | ★★★★ |
 | Weeping Kappa (2026-12-17, its own run, 20 health, toughness 6, badge 3, Overflowing, 10 games a cell; playtest at 40: 20 / 45 / 90 / 100 / 100 / 100) | ★★★ | 40% | 50% | 100% | 100% | 100% | 100% | ★★★ |
+| Mother of Mares (2026-12-17, its own run, 48 health, toughness 7, badge 4, Brood, Deep Sleep, 10 games a cell; playtest at 40: 0 / 0 / 5 / 43 / 65 / 88; S over 50: 68%) | ☠ | 0% | 0% | 10% | 50% | 80% | 90% | ☠ (over 50) |
 | Death Coach (2026-12-17, its own run, as built: Coach 30/5, Driver 10/4, 10 games a cell; playtest at 40: 3 / 3 / 25 / 83 / 93 / 100) | ★★★★ | 10% | 10% | 30% | 90% | 90% | 100% | ★★★★ |
 | Hungry Host (2026-12-17, its own run, 12 health each, one shared Hunger, 10 games a cell; playtest at 40: 0 / 0 / 15 / 83 / 95 / 95) | ★★★★ | 0% | 0% | 20% | 90% | 100% | 90% | ★★★★ |
 | Gremlin Swarm (2026-12-16, its own run, 10 health and Gnaw at a die each, 10 games a cell; playtest at 40: 3 / 43 / 78 / 98 / 100 / 100) | ★★★ | 10% | 50% | 90% | 100% | 100% | 100% | ★★★ |

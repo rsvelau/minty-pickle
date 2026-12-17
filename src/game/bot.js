@@ -50,7 +50,7 @@ import { nachIn, nachOf, chewCheck, gazeCells, kinOf } from './nachzehrer.js';
 import { playerHas } from './cards/quirks.js';
 import { wouldHit, inTrap, previewRoute, lineOfSight, parseAbility } from './monsterTurn.js';
 import { buildingShell } from './barghestPack.js';
-import { wakes } from './mare.js';
+import { wakes, wakingBlow } from './mare.js';
 import { LASH_SPLASH } from './dullahan.js';
 import { HANDFULS, counts } from './duppy.js';
 import { questionLive, answerOf, hasCandy, faithNeed, asks, interestOf } from './kuchisake.js';
@@ -1625,7 +1625,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         ? (through >= m.hp ? 6 + MONSTER_BY_ID[m.kind].badge : 3 * Math.min(1, through / m.hp)) : 0;
       const hide = weak && m.silverRound !== state.round && mc.abilities.some((x) => x.name === 'Alpha’s Hide' && !m.disabled?.[x.name]) ? 3 : 0;
       // The Mare (2026-12-14): a blow from beside its rider that gets through (or Iron or Magic) throws it off.
-      const wake = (through > 0 || weak) && wakes(board, pl, m) ? 8 : 0;
+      const wake = wakingBlow(m.kind, through > 0, weak) && wakes(board, pl, m) ? 8 : 0;   // Deep Sleep: weakness only
       // The Ankou (ankou.js): nothing wears him down, but a blow through (or Magic) makes the horses shy for a turn.
       // Only worth it to hold the cart where the team can reach it (a teammate within ANKOU_CLOSE_IN of it): shied from
       // afar, it never comes, and the linchpins are never pulled (2026-12-14: 0 wins of 30, the cart frozen far off).

@@ -2571,3 +2571,37 @@ Tuning on the way (C / B, 20 games): the starting numbers (20 health, toughness 
 **3 action dice 50 / 95**.
 
 The cost of a win misses §1.3a: at B 8 of 36 wins are clean, 0.3 deaths a win.
+
+## The Mother of Mares (2026-12-17)
+
+☠, Mental, the mare family's apex (`family: 'mare'`; the Mare now carries it too). The Mare pushed to extremes: Ride
+(reach 12), Ridden Hard (steer 6), Nightmare (4, +1 a turn), Keyholes; **Brood** (her 5: `Summon (Night Foal, 2)`, else
+Creep); **Deep Sleep** (`ride.deep`, mare.js `wakingBlow`: only an Iron or Magic blow from beside her rider throws her
+off). As the Mare, while she rides she rolls no dice. 48 health, toughness 7, 4 action dice; the 6th weakness hit: No
+more foals. The Mare's evidence exactly; a Devastating Attack tells her from the Mare. The **Night Foal** (new): the
+family's summon-only ★1 raider (8 health, toughness 2, 1 die, a plain Kill), her Brood and a Savage Attack's summon in a
+mare hunt. The designer took the defaults (2026-12-17). Expert bots, 4 players, 40 games a cell, default layouts.
+
+| Grade | Win | Clean wins | On a win: dead / tiers home / at Death's Door |
+|---|---|---|---|
+| D | 0% | 0 | - |
+| C | 0% | 0 | - |
+| B | 5% | 0 | 1.5 / 4.0 / 0.5 |
+| A | 43% | 2 | 0.7 / 3.8 / 0.3 |
+| S | 65% | 13 | 0.4 / 2.8 / 0.2 |
+| SS | 88% | 17 | 0.2 / 3.6 / 0.2 |
+
+Protocol (`balance.mjs 10 D,C,B,A,S,SS mother-of-mares`): 0 / 0 / 10 / 50 / 80 / 90 (★★★★★ by those 10). Over all 50
+games S wins 34 (68%) and SS 44 (88%): ☠, the bigger run deciding as for the Prime Werewolf. All-SS random layouts 19/20,
+REPLAY=1, 0 anomalies. The Mare after the family change: all-B 19/20.
+
+**The ride hardly happens.** In 10 traced S games she climbed on 4 times and was thrown off once; she foaled 14 times.
+Expert bots keep together, so no one is alone. Deep Sleep off: S 68% (vs 65%), SS 88% (vs 88%). "Alone" widened to 3 or
+4 spaces: still 3 rides in 10 games, S 75-80%. Her ☠ comes from her body, her 4 dice and the foals.
+
+Tuning on the way (S / SS, 20 games): 32 health, toughness 6 95 / 95 (★★★★★); 44 health 90 / 95; toughness 7 90 / 90;
+5 dice 100 / 90; 40 health and toughness 7 80 / 90; 3 foals 95 / 95; Nightmare 6 95 / 95; **48 health and toughness 7
+65 / 90**.
+
+A fix on the way: a summon's fallback walk (Brood's Creep) no longer moves her on a turn the summon answers
+(monsterTurn.js planMovement).

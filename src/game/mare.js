@@ -38,6 +38,10 @@ import { litAt } from './light.js';
 
 export const RIDE_DEFAULTS = { reach: 8, lone: 2, steer: 4, nightmare: 3, dark: 2 };
 export const rideOf = (kind) => ({ ...RIDE_DEFAULTS, ...(MONSTER_BY_ID[kind]?.ride ?? {}) });
+// Deep Sleep (the Mother of Mares, 2026-12-17): only a blow of her weakness (Iron or Magic) from beside her rider throws
+// her off; one that only gets through her toughness doesn't. `through`: it got through; `weak`: a weakness blow.
+export const deepSleep = (kind) => !!MONSTER_BY_ID[kind]?.ride?.deep;
+export const wakingBlow = (kind, through, weak) => (deepSleep(kind) ? !!weak : !!(through || weak));
 
 const alive = (state) => state.players.filter((pl) => !pl.dead && !pl.dying && !pl.escaped);
 const label = (board, i) => { const { x, y } = board.grid.coords(i); return cellLabel(x, y); };

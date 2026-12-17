@@ -299,7 +299,8 @@ The second is the Weeping Kappa (2026-12-17): the Kappa with La Llorona's Distan
    - **Apex (☠):** "the original pushed to extremes". The same core, bigger numbers, **one new layer** (summoning, a
      court, Flush Out), and a passive that can be answered (Alpha's Hide: silver stops it; the Crown: starve it).
 6. **The apex summons the family's entry rung.** [D 2026-12-06] The Prime summons Malformed Werewolves (at most 3) and
-   the Red Monarch summons Goblins (at most 2). Summons are capped, and the night is won only when every monster is
+   the Red Monarch summons Goblins (at most 2), the Mother of Mares Night Foals (at most 2; 2026-12-17, a summon-only
+   ★1 made for her, as the family had no ★1). Summons are capped, and the night is won only when every monster is
    dead. Pick which monster answers by testing.
 7. **Each family has a raider at ★1, and ideally one at ★3-4.** [D 2026-12-10] Savage and Devastating Attacks summon
    the hunt's own family variant first. The Barghest Whelp was added for that. A summon-only minion (`summonOnly`) is
@@ -340,7 +341,7 @@ The second is the Weeping Kappa (2026-12-17): the Kappa with La Llorona's Distan
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15), Nachzehrer (2026-12-16), Gremlin Swarm (2026-12-16), Weeping Kappa (2026-12-17) | 17 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool, Night Hag (2026-12-16), Hungry Host, Death Coach, Clockwork Golem (2026-12-17) | 9 |
    | ★★★★★ | Adze | 1 |
-   | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
+   | ☠ | Prime Werewolf, Red Monarch, Alpha Pack, Mother of Mares (2026-12-17) | 4 |
 
    ★★ was the biggest gap: the Mare, the Dullahan and the Preta are the first (M, P and S); the Ankou (S, an
    objective, borderline ★★★) makes four, the tracker's minimum. ★ then had only one standalone base monster (the
@@ -612,6 +613,14 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
 - *A borrowed mechanic the bots undo shrinks.* Sabotage jammed 58 items in 10 traced B games, but the bots fixed 22 and
   struck with the rest: switched off, B 53% (vs 45%), A 95% (vs 93%). For people, who weigh a jammed weapon, it may
   count for more.
+
+**Lessons from the Mother of Mares (2026-12-17):**
+- *A rule that needs the team to slip up is rare against expert bots.* Ride takes someone alone; the bots keep
+  together, so she rode 4 times in 10 S games, and Deep Sleep (her passive) measured as nothing (off: S 68 vs 65).
+  Widening "alone" to 4 spaces didn't raise the rides. Her ☠ came from 48 health and toughness 7. People, who split up
+  to search, will meet the ride far more often.
+- *A summon's fallback should be a fallback.* Brood's "If it can’t: Pursue" walked her even when a foal answered; fixed
+  in planMovement.
 
 **Lessons from the Weeping Kappa (2026-12-17):**
 - *A fusion's new rule should feed on the borrowed one.* Overflowing (a 3-die Dish in floodwater) only fires where Into

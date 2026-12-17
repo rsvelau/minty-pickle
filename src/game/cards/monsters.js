@@ -456,7 +456,7 @@ export const MONSTER_CARDS = [
     // Tuned 2026-12-14 (expert bots, 4 players, 20 games a cell): as pitched (14 health, toughness 3, Attacks 3 and 4,
     // Nightmare 2) every grade won 100%: Mental hits of 2-4 were blocked, and it died in a few turns. Toughness was
     // the lever (6: D 55%; 7: 50%; 6 with 20 health: D 45%, C and B 90-95%), with die attacks and Nightmare 3.
-    id: 'mare', name: 'Mare', hp: 20, toughness: 6, badge: 2, stars: 2,
+    id: 'mare', name: 'Mare', hp: 20, toughness: 6, badge: 2, stars: 2, family: 'mare',   // the mare family (2026-12-17)
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     keyholes: true,   // through any door, locked, chained or nailed (monsterTurn.js canWalk)
@@ -470,6 +470,47 @@ export const MONSTER_CARDS = [
       A('mental', 'Creep', '1-3', 'Pursue (8) and Attack (die)'),
       A('mental', 'Ride', '4-5', 'Ride (8) onto a lone investigator. None alone in reach: Attack (die)'),
       A('none', 'Slip Away', '6', 'Retreat (6)'),
+    ],
+    evidence: { attack: 'M', observations: ['WN', 'FW', 'KH'], lair: 'UR' },
+  },
+  {
+    // The Mother of Mares (designer, 2026-12-17: "go with the defaults"): the mare family's apex, ☠. The Mare pushed to
+    // extremes (§2.5): Ride, Ridden Hard, Nightmare and Keyholes on bigger numbers, one new layer (Brood: she summons
+    // Night Foals, at most 2) and an answerable passive (Deep Sleep: only an Iron or Magic blow from beside her rider
+    // throws her off; mare.js `deep`). As the Mare, while she rides she rolls no dice: the ride is her turn. The Mare's
+    // evidence exactly; a Devastating Attack tells her from the Mare.
+    id: 'mother-of-mares', name: 'Mother of Mares', hp: 48, toughness: 7, badge: 4, stars: 6, family: 'mare',   // 6: ☠ (1 Skull)
+    figure: 'code',   // drawn in render/monsterModels.js (the Mare's figure, scaled up)
+    keyholes: true,   // through any door, locked, chained or nailed (monsterTurn.js canWalk)
+    ride: { reach: 12, lone: 2, steer: 6, nightmare: 4, dark: 2, deep: true },   // mare.js; deep: Deep Sleep
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'Rides a lone investigator: Encumbered, steered away from the team, and the Nightmare grows each turn. Deep Sleep: only an Iron or Magic blow from beside her rider throws her off. Brood: she foals Night Foals (at most 2); every one must die too. Slips through keyholes.',
+    objective: 'Kill: wear her health down to 0, and every foal with her.',
+    weakness: ['iron', 'crystal'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }, { hits: 6, text: 'No more foals' }],
+    abilities: [
+      A('mental', 'Creep', '1-2', 'Pursue (10) and Attack (2 dice)'),
+      A('mental', 'Ride', '3-4', 'Ride (12) onto a lone investigator. None alone in reach: Attack (2 dice)'),
+      A('mental', 'Brood', '5', 'Summon (Night Foal, 2). If it can’t: Pursue (10) and Attack (2 dice)'),
+      A('none', 'Slip Away', '6', 'Retreat (6)'),
+    ],
+    evidence: { attack: 'M', observations: ['WN', 'FW', 'KH'], lair: 'UR' },
+  },
+  {
+    // The Night Foal (2026-12-17): the mare family's ★1, summon-only (§2.7, §2.8): the Mother's Brood, and what a Savage
+    // Attack raises in a mare hunt. A plain Kill, no Ride: a speed bump. Never hunted (summonOnly).
+    id: 'night-foal', name: 'Night Foal', hp: 8, toughness: 2, badge: 1, stars: 1, family: 'mare',
+    raider: true, summonOnly: true,
+    figure: 'code',   // drawn in render/monsterModels.js (the Mare's figure, small)
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'A spindly foal of the night-mare, all legs and tangled mane. It kicks at your dreams.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['iron', 'crystal'], immune: [],
+    weaknessTrack: [{ hits: 1, text: '−2 HP' }],
+    abilities: [
+      A('mental', 'Nip', '1-3', 'Pursue (6) and Attack (die)'),
+      A('mental', 'Kick', '4-5', 'Pursue (4) and Attack (die + 1)'),
+      A('none', 'Shy Away', '6', 'Retreat (5)'),
     ],
     evidence: { attack: 'M', observations: ['WN', 'FW', 'KH'], lair: 'UR' },
   },

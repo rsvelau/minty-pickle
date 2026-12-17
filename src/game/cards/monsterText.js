@@ -203,6 +203,33 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health', 'Ride is disabled for good'],
   },
+  'mother-of-mares': {
+    rules: [
+      'Ride: she climbs onto an investigator with no teammate within 2 spaces, from up to 12 away. The rider is Encumbered (one die a turn), can’t move on their own, and can’t harm her.',
+      'While she rides she rolls no dice. Each turn she steers her rider up to 6 spaces away from the team, into the dark if she can, then the Nightmare strikes them: 4 Mental damage, 1 more each turn.',
+      'Deep Sleep: only an Iron or Magic blow from beside her rider throws her off. Other blows hurt her but don’t wake them.',
+      'Brood: she foals Night Foals at the Investigation marker nearest her, at most 2 at a time. Every one must die too.',
+      'Keyholes: she slips through any door, locked, chained or nailed. Walls, salt and Wooden Boards still stop her.',
+    ],
+    goal: 'Kill her and every foal. Don’t get caught alone, and keep iron and crystal for the rescue.',
+    says: {
+      Creep: '{move} 10 toward the nearest player, then attacks for 🎲🎲.',
+      Ride: '{move} up to 12 to a player with no teammate within 2 spaces, and climbs on. No one alone in reach: {move} toward the nearest player and attacks for 🎲🎲.',
+      Brood: 'A Night Foal is born at the Investigation marker nearest her (at most 2). If she can’t: {move} 10 toward the nearest player and attacks for 🎲🎲.',
+      'Slip Away': '{move} 6 away from everyone.',
+    },
+    track: ['−1 toughness', '−3 health', 'No more foals'],
+  },
+  'night-foal': {
+    rules: ['A plain Kill: no Ride, no tricks. Summoned by the Mother of Mares, or by a Savage Attack in a mare hunt.'],
+    goal: 'Kill it: wear its health down to 0.',
+    says: {
+      Nip: '{move} 6 toward the nearest player, then attacks for 🎲.',
+      Kick: '{move} 4 toward the nearest player, then attacks for 🎲 + 1.',
+      'Shy Away': '{move} 5 away from everyone.',
+    },
+    track: ['−2 health'],
+  },
   'death-coach': {
     rules: [
       'Two bodies: the Coach (its main health) and its Driver, each with its own turn.',

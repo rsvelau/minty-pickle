@@ -119,7 +119,7 @@ test('an old save (no tiers): its Attack Obols strike as Normal', () => {
 
 test('raider pools: ★1 for Savage (with a Mental one now), ★3-4 for Devastating', () => {
   const savage = raiderPool('savage').map((c) => c.id).sort();
-  assert.deepEqual(savage, ['barghest-whelp', 'goblin', 'gremlin', 'kappa', 'lantern-man', 'malformed-werewolf', 'shade']);   // + the Lantern Man, the Kappa, the Gremlin (2026-12-15)
+  assert.deepEqual(savage, ['barghest-whelp', 'goblin', 'gremlin', 'kappa', 'lantern-man', 'malformed-werewolf', 'night-foal', 'shade']);   // + the Night Foal (2026-12-17)   // + the Lantern Man, the Kappa, the Gremlin (2026-12-15)
   assert.deepEqual(new Set(raiderPool('savage').map((c) => c.evidence.attack)), new Set(['P', 'M', 'S']));
   assert.deepEqual(raiderPool('devastating').map((c) => c.id).sort(), ['ahool', 'nachzehrer', 'redcap', 'skinwalker', 'ushi-oni', 'weeping-kappa', 'wendigo', 'werewolf']);   // + the Ahool, the Nachzehrer (2026-12-16)
   assert.deepEqual(raiderPool('normal'), []);
@@ -279,7 +279,7 @@ test('all the evidence names the monster only when one suspect is left; naming s
 test('every member of a family has the same evidence; no card outside a family shares it', () => {
   const families = {};
   for (const c of MONSTER_CARDS) if (c.family) (families[c.family] ??= []).push(c);
-  assert.deepEqual(Object.keys(families).sort(), ['barghest', 'dullahan', 'gremlin', 'preta', 'redcap', 'werewolf']);   // + the dullahan family (2026-12-17)   // + the preta family (2026-12-17)   // + the gremlin family (2026-12-16)
+  assert.deepEqual(Object.keys(families).sort(), ['barghest', 'dullahan', 'gremlin', 'mare', 'preta', 'redcap', 'werewolf']);   // + the mare family (2026-12-17)   // + the dullahan family (2026-12-17)   // + the preta family (2026-12-17)   // + the gremlin family (2026-12-16)
   const key = (c) => JSON.stringify([c.evidence.attack, [...c.evidence.observations].sort(), c.evidence.lair]);
   for (const [fam, cards] of Object.entries(families)) {
     for (const c of cards) assert.equal(key(c), key(cards[0]), `${fam}: ${c.name}`);
