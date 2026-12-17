@@ -23,6 +23,7 @@ import { ATTACK_TYPES, evidenceLabel } from './cards/evidence.js';
 import { applyDamage } from './combat.js';
 import { evidenceSkill } from './stats.js';
 import { tiersFit, buildAttackBag, nextTier, tierDamage, TIER_INFO } from './attackTiers.js';
+import { cardFits, shownCell } from './cluePlaces.js';
 
 // What the team has found, as matchesEvidence reads it (works on the secret mystery and on publicState's copy).
 export const foundOf = (m) => ({
@@ -55,12 +56,21 @@ function openSpots(state, board) {
   });
   return out;
 }
-// Keep `current` if it's still an open spot, else draw one at random.
-function lairSpot(state, board, randInt, current) {
+// Where the Lair would rise if nobody finds it first. Its card is dealt to an open spot that fits the Lair's place
+// (cluePlaces.js; designer, 2026-12-17), keeping `current` while it still does; if no open spot fits, to the space
+// that fits nearest a random open spot (where its picture would be). Without a Lair card (old saves), any open spot.
+function lairSpot(state, board, randInt, current, lair) {
   const spots = openSpots(state, board);
   if (!spots.length) return null;
-  return spots.includes(current) ? current : spots[randInt(state, spots.length)];
+  if (!lair) return spots.includes(current) ? current : spots[randInt(state, spots.length)];
+  const grid = board.grid;
+  const fit = spots.filter((i) => cardFits(grid, lair, i));
+  if (fit.length) return fit.includes(current) ? current : fit[randInt(state, fit.length)];
+  if (current >= 0 && cardFits(grid, lair, current) && !state.used?.includes(current)) return current;
+  return shownCell(grid, lair, spots[randInt(state, spots.length)]);
 }
+// The spaces clues already show on (the picture of a new one avoids sharing one when it can).
+const shownCells = (m) => (m.found ?? []).map((f) => f.shown ?? f.cell);
 
 export function setupMystery(state, board, { random, randInt, farthestCell }) {
   // The pool, minus monsters taken out in Settings → Cards in the game (if any are left).
@@ -81,18 +91,18 @@ export function setupMystery(state, board, { random, randInt, farthestCell }) {
   const id = pick ?? from[randInt(state, from.length)];
   if (pick && !pool.includes(pick)) pool.push(pick);
   const card = MONSTER_BY_ID[id];
-  const deck = [...card.evidence.observations.map((code) => ({ kind: 'observation', code })), { kind: 'lair', code: card.evidence.lair }];
+  const lair = { kind: 'lair', code: card.evidence.lair };
+  const deck = [...card.evidence.observations.map((code) => ({ kind: 'observation', code })), lair];
   for (let i = deck.length - 1; i > 0; i--) { const j = randInt(state, i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
   state.mystery = {
     monster: id,          // secret until midnight
     pool,                 // the monsters it could be (the Field Guide's list)
     deck,                 // face-down evidence, in a fixed (shuffled) order
     flipped: [],          // indices of deck cards turned over
-    found: [],            // [{ kind, code, cell, seat, time }] in order found
+    found: [],            // [{ kind, code, cell, shown, seat, time }] in order found (shown: where its picture is)
     attack: null,         // { code, cell, seat, time } once the Attack card shows
-    // Where it will rise: the Lair once found; until then, the undiscovered
-    // investigation spot that would become the Lair at midnight.
-    spawnCell: lairSpot(state, board, randInt, -1) ?? farthestCell(),
+    // Where it will rise: the Lair's picture once found; until then, where the Lair would be at midnight.
+    spawnCell: lairSpot(state, board, randInt, -1, lair) ?? farthestCell(),
     guess: null,          // { id, seat, correct }
     initiative: false,
     revealed: false,      // midnight has come: the monster is known
@@ -161,20 +171,32 @@ export function evidenceObol(state, board, cell, ctx) {
 }
 
 // Turn over face-down card `index` for the current player.
+// Fit first (cluePlaces.js): if card `index` doesn't belong at the spot but another face-down card does, they
+// change places first (the face-down order is secret, so nobody can tell). If none fits, the picture appears at the
+// nearest space that does (`shown`), and the Lair rises there.
 export function revealEvidence(state, board, index, ctx, events) {
   const m = state.mystery;
   const cell = m.pendingReveal.cell;
+  const grid = board.grid;
+  if (grid && !cardFits(grid, m.deck[index], cell)) {
+    const fit = m.deck.map((_, n) => n).filter((n) => n !== index && !m.flipped.includes(n) && cardFits(grid, m.deck[n], cell));
+    if (fit.length) {
+      const j = fit[fit.length > 1 ? ctx.randInt(state, fit.length) : 0];
+      [m.deck[index], m.deck[j]] = [m.deck[j], m.deck[index]];
+    }
+  }
   const card = m.deck[index];
+  const shown = grid ? shownCell(grid, card, cell, shownCells(m)) : cell;
   m.flipped.push(index);
   const more = m.pendingReveal.more ?? 0;
   m.pendingReveal = more > 0 && m.flipped.length < m.deck.length ? { ...m.pendingReveal, more: more - 1 } : null;
   const pl = state.players[state.cur];
-  const entry = { kind: card.kind, code: card.code, cell, seat: pl.seat, time: ctx.time() };
+  const entry = { kind: card.kind, code: card.code, cell, shown, seat: pl.seat, time: ctx.time() };
   m.found.push(entry);
-  if (card.kind === 'lair') m.spawnCell = cell; // it will rise here
+  if (card.kind === 'lair') m.spawnCell = shown; // it will rise here
   ctx.log(state, `${pl.name} found evidence at ${label(board, cell, ctx.cellLabel)}: ${evidenceLabel(card.kind, card.code)}` +
-    `${card.kind === 'lair' ? ' (the Lair)' : ''}.`);
-  events.push({ type: 'evidence', seat: pl.seat, cell, kind: card.kind, code: card.code, index });
+    `${card.kind === 'lair' ? ' (the Lair)' : ''}${shown !== cell ? `; the trail leads to ${label(board, shown, ctx.cellLabel)}` : ''}.`);
+  events.push({ type: 'evidence', seat: pl.seat, cell, shown, kind: card.kind, code: card.code, index });
   ruleOut(state, pl, ctx, events);
   identify(state, ctx, events);
 }
@@ -300,16 +322,16 @@ export function revealMonster(state, board, ctx, events) {
   // The Lair: where it was found; if still hidden, an undiscovered
   // investigation spot becomes the Lair (its card turns over there).
   const lair = m.found.find((f) => f.kind === 'lair');
-  if (lair) m.spawnCell = lair.cell;
+  if (lair) m.spawnCell = lair.shown ?? lair.cell;
   else {
-    const spot = lairSpot(state, board, ctx.randInt, m.spawnCell);
-    const index = m.deck.findIndex((c) => c.kind === 'lair');
+    const index = m.deck.findIndex((c) => c?.kind === 'lair');
+    const spot = lairSpot(state, board, ctx.randInt, m.spawnCell, index >= 0 ? m.deck[index] : null);
     if (spot !== null && index >= 0) {
       m.spawnCell = spot;
       m.flipped.push(index);
-      state.used.push(spot);
+      if (board.grid.cells[spot]?.marker === 'investigation') state.used.push(spot);
       const code = m.deck[index].code;
-      m.found.push({ kind: 'lair', code, cell: spot, seat: null, time: ctx.time() });
+      m.found.push({ kind: 'lair', code, cell: spot, shown: spot, seat: null, time: ctx.time() });
       ctx.log(state, `The Lair reveals itself at ${label(board, spot, ctx.cellLabel)}: ${evidenceLabel('lair', code)}.`);
       events.push({ type: 'evidence', seat: null, cell: spot, kind: 'lair', code, index, midnight: true });
     }

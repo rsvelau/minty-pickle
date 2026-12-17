@@ -193,7 +193,7 @@ test('all five pieces of evidence identify the monster before midnight: its obje
   const { state } = newGame(board, { seed: 3, config: { players: 1, monsterPick: 'hellhounds' } });
   const m = state.mystery;
   assert.equal(knownMonster(state), null);
-  const ctx = { log: () => {}, cellLabel: () => '', time: () => '' };
+  const ctx = { log: () => {}, cellLabel: () => '', time: () => '', randInt: () => 0 };
   m.attack = { code: 'P' };
   for (let i = 0; i < m.deck.length; i++) {
     assert.equal(knownMonster(state), null, 'not until the last card');

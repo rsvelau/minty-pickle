@@ -71,7 +71,9 @@ import {
 // 5: Events in play (choices, hazards, doors, the clock moving, survivors).
 // 6: Character stats (players carry a character; config.stats).
 // 7: The game carries its players' characters (state.characters), so it loads after one leaves the roster.
-export const RULES_VERSION = 7;
+// 8: Clue places (cluePlaces.js): a fitting card is dealt first, and a found card's picture may show elsewhere
+//    (mystery.found[].shown). Saves from before load as they were (no `shown`: the picture is where it was found).
+export const RULES_VERSION = 8;
 
 // Bring a saved state from an older version up to date (saveFormat.readSave
 // calls this). One step per version.
@@ -117,6 +119,7 @@ export function migrateState(state) {
     for (const p of state.players) if (p.character && CHARACTER_BY_ID[p.character]) state.characters[p.character] ??= JSON.parse(JSON.stringify(CHARACTER_BY_ID[p.character]));
     v = 7;
   }
+  if (v < 8) v = 8;   // nothing to change: a find without `shown` shows where it was found
   // Saved before the traps left the Event deck (2026-12-03): they join the Equipment deck instead.
   if (state.decks) {
     const traps = ['coil-of-razor-wire', 'rusty-bear-trap', 'deadfall-trap', 'bonfire', 'summoning-circle'];
