@@ -266,7 +266,9 @@ and that have **similar looks or mechanics** [D 2026-12-14]. How close the relat
   designer's example: a lightning-infused werewolf with the Werewolf's evidence, except Static Shocks in place of
   Strange Howl, designed like a werewolf with a lightning mechanic added.
 
-The three sibling ladders are one good way to build a family, not the only one.
+The three sibling ladders are one good way to build a family, not the only one. The first cousin is the Clockwork
+Golem (2026-12-17): the Golem's evidence with Odd Tracks swapped for the Gremlin's Sabotaged Machinery, the designer's
+"fusion" idea (a donor monster's signature clue marks the borrowed mechanic). In code: `cousinOf: 'golem'`, no `family`.
 
 ### P1: must hold
 
@@ -335,7 +337,7 @@ The three sibling ladders are one good way to build a family, not the only one.
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15), Kelpie (2026-12-16) | 10 |
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15), Erlking (2026-12-16) | 11 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15), Nachzehrer (2026-12-16), Gremlin Swarm (2026-12-16) | 16 |
-   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool, Night Hag (2026-12-16), Hungry Host, Death Coach (2026-12-17) | 8 |
+   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool, Night Hag (2026-12-16), Hungry Host, Death Coach, Clockwork Golem (2026-12-17) | 9 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
 
@@ -602,6 +604,13 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   toughness 2 each still left B at 70%. Gnaw at a die instead of die + 2 brought it to ★★★ (B 78%, C 43% over 40).
 - *A rule the bots undo anyway measures as nothing.* Jams held until the last one falls (vs. unjammed on each death)
   moved nothing at C or B (43 / 78 on, 45 / 78 off): the bots fix jams as they come. Kept for the fiction (one swarm).
+
+**Lessons from the Clockwork Golem (2026-12-17):**
+- *Health is no lever on a monster whose counter strips its toughness.* 18 to 32 health moved B from 70% to 50% at
+  most, and A not at all; a third action die (badge 3) made it ★★★★ (B 45%, A 93% over 40).
+- *A borrowed mechanic the bots undo shrinks.* Sabotage jammed 58 items in 10 traced B games, but the bots fixed 22 and
+  struck with the rest: switched off, B 53% (vs 45%), A 95% (vs 93%). For people, who weigh a jammed weapon, it may
+  count for more.
 
 **Lessons from the Death Coach (2026-12-17):**
 - *Two different bodies beat three of the same.* A Coach (main health, Trample) and a Driver (Lash) landed on ★★★★ as

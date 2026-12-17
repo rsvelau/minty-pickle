@@ -384,6 +384,22 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  'clockwork-golem': {
+    rules: [
+      'Emet: on your turn, beside it, spend a free die of your Arcane need (B 4+; one less a grade above, one more a grade below, never above 6) to rub out a letter on its brow. Each letter: −2 toughness for the night. One letter a turn each.',
+      'Topple: the third letter makes emet met. The clay falls on everyone beside it (🎲🎲 {P} each), it lies still through its next turn, and it keeps only 4 toughness.',
+      'Literal: it hunts whoever last struck at it or touched its brow, wherever they are.',
+      'Sabotage: a blow that gets through Defense jams one of your items, your best weapon first. Blocked, it still does on a 🎲 6. Fix it: on your turn, a free die of your Engineering need (B 4+), your own item or a teammate’s beside you. Killing it unjams everything.',
+      'At home: what it jammed comes back Broken, and it leaves 3 Broken pieces a rarity above the usual.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Rub out the letters, choose who it hates, and keep your gear working.',
+    says: {
+      'Clay Fists': '{move} 4 toward the one it hunts, then attacks for 🎲 + 2: through, and an item jams.',
+      'Crushing Grip': '{move} 3 toward the one it hunts, then attacks for 🎲🎲: through, and an item jams.',
+      Unbidden: '{move} 6 toward the one it hunts, then attacks for 🎲🎲: through, and an item jams.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   'kuchisake-onna': {
     rules: [
       'Her Interest: with no one, she hunts the nearest; the first she asks becomes her Interest. She hunts only them, wherever they are, and each blow at them is +1 harder than the last (+0, +1, +2… up to +10), blocked or not.',

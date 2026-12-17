@@ -226,7 +226,8 @@ export function createMonsterModels(terrainify) {
     eyes(body, [0.1, 1.75, 0.5], '#7aff60', 0.04, 0.5);                  // the coffin-lamp
     return rig(body, (t) => { body.position.y = m(0.02 * Math.abs(Math.sin(t * 2.4))); });
   };
-  B['death-coach-driver'] = () => B.dullahan();   // (drawn as the Dullahan's rider for now; defined below)   // the Hungry Host: three Pretas (defined below; called at draw time)   // the Gremlin Swarm: three Gremlins (defined below; called at draw time)   // (the pack's first; the other two are plain Barghests)
+  B['death-coach-driver'] = () => B.dullahan();
+  B['clockwork-golem'] = () => B.golem();   // (the Golem's figure for now; defined below)   // (drawn as the Dullahan's rider for now; defined below)   // the Hungry Host: three Pretas (defined below; called at draw time)   // the Gremlin Swarm: three Gremlins (defined below; called at draw time)   // (the pack's first; the other two are plain Barghests)
   // The Alpha: a Barghest a third bigger, with an ash-pale mane and a longer chain.
   B['alpha-pack'] = () => {
     const fig = B.barghest();

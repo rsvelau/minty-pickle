@@ -2514,3 +2514,30 @@ In 10 traced B games: 75 tramples, 30 of them Driven; 48 Back to the Box; 26 Rei
 
 The cost of a win misses §1.3a at B (no clean win of 10, 1.2 deaths a win) and nearly meets it at A (16 clean of 33,
 0.2 deaths a win).
+
+## The Clockwork Golem (2026-12-17)
+
+★★★★, Physical, the first cousin (`cousinOf: 'golem'`): the Golem's rules (`src/game/golem.js`) with the Gremlin's
+Sabotage (`src/game/gremlin.js`, jams only: no Spare Parts). Evidence: P, Crumbled Clay, Esoteric Symbols, Sabotaged
+Machinery (the Gremlin's, the designer: "you can use the same clue"), Occult Ritual. Expert bots, 4 players, 40 games a
+cell, default layouts.
+
+| Grade | Win | Clean wins | On a win: dead / tiers home / at Death's Door |
+|---|---|---|---|
+| D | 0% | 0 | - |
+| C | 13% | 1 | 0.2 / 6.6 / 0.8 |
+| B | 45% | 1 | 0.4 / 6.0 / 0.6 |
+| A | 93% | 11 | 0.4 / 5.1 / 0.6 |
+| S | 98% | 24 | 0.1 / 3.8 / 0.3 |
+| SS | 100% | 21 | 0.1 / 4.0 / 0.2 |
+
+Protocol (`balance.mjs 10 D,C,B,A,S,SS clockwork-golem`): 0 / 10 / 60 / 100 / 90 / 100: ★★★★.
+
+Switched off (B / A win, 40 games): as built 45 / 93; no Sabotage 53 / 95. In 10 traced B games: 58 items jammed, 22
+fixed, 24 letters rubbed out, 6 Topples. Starters 0/20. All-A random layouts 19/20, REPLAY=1, 0 anomalies.
+
+Tuning on the way (B / A, 20 games): the Golem's numbers 70 / 95 (★★★); 26 health 60 / 95; 32 health 50 / 95; 4 letters
+70 / 95; 24 health and 4 letters 70 / 95; fallen toughness 6 70 / 95; **badge 3 (card) 40 / 85**; badge 3 and 24 health
+30 / 85.
+
+The cost of a win misses §1.3a: at A 11 of 37 wins are clean, 0.4 deaths a win.

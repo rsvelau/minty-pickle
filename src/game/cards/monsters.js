@@ -754,6 +754,34 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'P', observations: ['CC', 'ES', 'OT'], lair: 'OR' },
   },
+  // The Clockwork Golem (designer, 2026-12-16 pitch; 2026-12-17: "you can use the same clue"): ★★★★, the first cousin
+  // (docs/MONSTER_DESIGN.md §2: one Observation swapped). Clay over brass gears, the word on its brow stamped on a
+  // turning dial. The Golem's rules (Emet, Literal, Topple: golem.js) with the Gremlin's Sabotage (gremlin.js): a blow
+  // that gets through jams the victim's best item, and since it hunts whoever last struck at it, every blow struck
+  // puts the striker's gear at risk. Evidence: the Golem's with Odd Tracks swapped for the Gremlin's Sabotaged Machinery.
+  // Claude's defaults: not a raider (kept out of the Devastating pool for now); the Gremlin's homecoming (what it
+  // jammed comes home Broken, 3 Broken spoils a rarity up, Rare at ★4) comes with Sabotage.
+  {
+    // Tuned 2026-12-17 (expert bots, 4 players, 20 games a cell): the Golem's numbers with Sabotage played ★★★ (B 70%,
+    // A 95%). Health hardly mattered (32: B 50%, A 95%; Emet strips the toughness whatever its health), nor 4 letters
+    // or a fallen toughness of 6; a third action die did: B 40%, A 85%.
+    id: 'clockwork-golem', name: 'Clockwork Golem', hp: 18, toughness: 8, badge: 3, stars: 4, cousinOf: 'golem',
+    figure: 'code',   // drawn in render/monsterModels.js (the Golem's figure, brassed)
+    emet: { letters: 3, step: 2, crush: { dice: 2 }, fallen: 4 },   // golem.js, as the Golem's
+    literal: true,    // golem.js: it hunts whoever last struck at it
+    sabotage: { snatch: null, take: 0, bolt: 0, blockedJam: 6, spoils: 3 },   // gremlin.js: jams only (no Spare Parts)
+    traits: ['Corporeal', 'Construct'],
+    note: 'Emet: beside it, spend a free die of your Arcane need (B 4+) to rub out a letter on its brow: −2 toughness. The third letter drops it on everyone beside it: it lies still a turn and keeps 4 toughness. Literal: it hunts whoever last struck at it or touched its brow. Sabotage: a blow that gets through Defense jams one of your items (your best weapon first; a blocked blow still does on a 🎲 6); fix it with a free die of your Engineering need (B 4+).',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['crystal'], immune: ['fire'],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('physical', 'Clay Fists', '1-3', 'Pursue (4) and Attack (die + 2)'),
+      A('physical', 'Crushing Grip', '4-5', 'Pursue (3) and Attack (2 dice)'),
+      A('physical', 'Unbidden', '6', 'Pursue (6) and Attack (2 dice)'),
+    ],
+    evidence: { attack: 'P', observations: ['CC', 'ES', 'SM'], lair: 'OR' },
+  },
   // Kuchisake-onna (designer, 2026-12-15): ★★, the Slit-Mouthed Woman of Japanese folklore, a Mental ★★ Kill. Her
   // Interest: once she asks you she sticks to you, each blow harder than the last; No buys you out with Wrath; the one
   // bag of bekko-ame at the Market frees you (rules, the lore and the designer's answers: game/kuchisake.js). Not a
