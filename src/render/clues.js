@@ -36,6 +36,7 @@ const DOOR_U = 1.2;
 const KNOB = { u: 1.06, v: 0.95, z: 0.19 };
 const WALL_FACE = 0.18;
 const CASING_FACE = 0.3;
+const GLASS_FACE = 0.07;   // just off the faces of a window's glass (render/board.js: WALL_T * 0.35 thick)
 const NIGHT_LIFT = 0.3;
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const wave = (t, period, from, to) => clamp01(((t % period) - from) / (to - from));   // 0→1 over [from, to] of each period
@@ -74,7 +75,7 @@ function hoof(g, x, y, s, a) {
 
 // --- the kit: materials, shapes and textures, all in metres ----------------------------------------------------
 export function createClueKit(terrainify = () => {}) {
-  const cache = new Map();
+  const cache = new Map(), unliftedCache = new Map();
   // Night readability: every lit piece carries a little of its own colour as glow, so a clue still reads on a dark
   // street (the board's night is much darker than a daylit model).
   const tf = (mat) => {
@@ -94,6 +95,19 @@ export function createClueKit(terrainify = () => {}) {
       return tf(new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
     },
     flat(c, o = {}) { return tf(new THREE.MeshBasicMaterial({ color: c, ...o })); },
+    // A glowing picture seen from its front only (+z): from behind, nothing.
+    // The same material, not lifted by the terrain shader: for the pieces on a door or wall, which the board places
+    // at their final height on the CPU (render/board.js), so every piece of one wall stands on one floor.
+    unlifted(mat) {
+      if (!unliftedCache.has(mat)) {
+        const twin = mat.clone();
+        twin.userData = {};
+        terrainify(twin, { none: true });
+        unliftedCache.set(mat, twin);
+      }
+      return unliftedCache.get(mat);
+    },
+    glowCard(tex) { return tf(new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); },
     texMat(tex, o = {}) {
       return tf(new THREE.MeshLambertMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, alphaTest: 0.05, ...o }));
     },
@@ -206,7 +220,9 @@ export const CLUES = {
       const rim = [[-0.9, 1.0], [-0.6, 1.25], [-0.75, 1.6], [-0.4, 1.75], [-0.55, 2.2], [-0.1, 2.05], [0.15, 2.35], [0.35, 1.95],
         [0.8, 2.1], [0.6, 1.65], [0.95, 1.4], [0.5, 1.2], [0.6, 0.95], [0.1, 1.1], [-0.3, 0.9]];
       rim.forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
-      k.add(c.wall, new THREE.ShapeGeometry(shape), k.flat('#04060a', { side: THREE.DoubleSide }));   // the hole, in the glass
+      // The hole, on both faces of the board's glass (a slab 0.12 m thick: anything inside it is hidden).
+      const hole = new THREE.ShapeGeometry(shape), dark = k.flat('#04060a', { side: THREE.DoubleSide });
+      for (const z of [-GLASS_FACE, GLASS_FACE]) k.add(c.wall, hole, dark, 0, 0, z);
       const shards = [];
       const glass = (par, mat, pts) => {
         const geo = new THREE.BufferGeometry();
@@ -214,8 +230,9 @@ export const CLUES = {
         return k.add(par, geo, mat);
       };
       const pane = k.own('#a8d0ea', { opacity: 0.6, side: THREE.DoubleSide });
-      glass(c.wall, pane, [[-0.9, 1.0, 0], [-0.75, 1.6, 0], [-1.05, 1.3, 0]]);   // teeth left in the frame
-      glass(c.wall, pane, [[0.95, 1.4, 0], [0.8, 2.1, 0], [1.1, 1.8, 0]]);
+      const f = out * GLASS_FACE;   // teeth left in the frame
+      glass(c.wall, pane, [[-0.9, 1.0, f], [-0.75, 1.6, f], [-1.05, 1.3, f]]);
+      glass(c.wall, pane, [[0.95, 1.4, f], [0.8, 2.1, f], [1.1, 1.8, f]]);
       for (let i = 0; i < 16; i++) {
         const mat = k.own('#bfe0f5', { opacity: 0.85, side: THREE.DoubleSide, emissive: '#000000' });
         const x = -1.6 + ((i * 0.83) % 3.2), z = out * (0.35 + (i * 0.37) % 2.2), s = 0.12 + (i % 4) * 0.05;
@@ -239,18 +256,23 @@ export const CLUES = {
     },
     prop(k, P, c) {
       // In the dark beyond the doorway: a pair far too high, seen past the leaf on its latch side, and a pair far too
-      // low, in the crack under the door (there even when the door is shut). They blink one pair at a time.
+      // low, in the crack under the door (there even when the door is shut). They blink one pair at a time. Each
+      // pair is a card that faces this space only: from beyond the door, nothing is looking.
+      const tex = k.tex('eyes', 64, 24, (g) => {
+        for (const x of [16, 48]) {
+          const gr = g.createRadialGradient(x, 12, 0, x, 12, 12);
+          gr.addColorStop(0, 'rgba(240,255,190,1)'); gr.addColorStop(0.3, 'rgba(216,255,112,0.9)'); gr.addColorStop(1, 'rgba(216,255,112,0)');
+          g.fillStyle = gr; g.fillRect(x - 12, 0, 24, 24);
+        }
+      });
       const at = c.latchX - Math.sign(c.latchX) * 0.22;
-      const high = k.group(c.wall, at, 2.0, -0.35), low = k.group(c.wall, 0.1, 0.05, 0.02);
-      const pair = (g, r, gap) => [k.orb(g, '#d8ff70', r, -gap, 0, 0), k.orb(g, '#d8ff70', r, gap, 0, 0)];
-      const eyes = [pair(high, 0.06, 0.11), pair(low, 0.04, 0.09)];
+      const high = k.plane(c.wall, k.glowCard(tex), 0.36, 0.135, at, 1.85, -0.2), low = k.plane(c.wall, k.glowCard(tex), 0.27, 0.1, 0.1, 0.06, 0.03);
       return (t) => {
         high.position.x = at + Math.sin(t * 0.35) * 0.06;
         low.position.x = 0.1 + Math.sin(t * 0.27 + 2) * 0.25;
-        eyes.forEach((e, i) => {
+        [high, low].forEach((e, i) => {
           const w = wave(t, 5, i * 2.4 + 1.6, i * 2.4 + 1.8), blink = w > 0 && w < 1 ? 0.05 : 1;
-          const catchLight = 0.65 + 0.35 * Math.max(0, Math.sin(t * 1.3 + i)) ** 6;
-          e.forEach((o) => o.set(catchLight * blink));
+          e.material.opacity = (0.7 + 0.3 * Math.max(0, Math.sin(t * 1.3 + i)) ** 6) * blink;
         });
       };
     },
@@ -511,13 +533,13 @@ export const CLUES = {
         g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 1;
         for (let n = 0; n < 60; n++) { const x = (n * 37) % 128, y = (n * 53) % 128; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 8, y + 5); g.lineTo(x + 3, y + 12); g.stroke(); }
       });
-      k.plane(W, k.texMat(frost), 2.6, 1.8, 0, 1.55, 0);   // in the glass: it shows from both sides
+      k.plane(W, k.texMat(frost), 2.6, 1.8, 0, 1.55, -out * GLASS_FACE);   // on the inside face of the glass
       const handTex = k.tex('handprint', 64, 64, (g) => {
         g.fillStyle = 'rgba(40,60,80,1)';
         g.beginPath(); g.ellipse(32, 40, 13, 15, 0, 0, TAU); g.fill();
         for (const [x, a] of [[18, -0.5], [25, -0.15], [33, 0], [41, 0.15], [47, 0.9]]) { g.save(); g.translate(x, 28); g.rotate(a); g.fillRect(-3, -20, 6, 20); g.restore(); }
       });
-      const hands = [[-0.5, 1.9], [0.2, 1.5], [-0.15, 1.3]].map(([x, y]) => k.plane(W, k.texMat(handTex, { opacity: 0, color: '#ffffff' }), 0.24, 0.24, x, y, out * 0.07));
+      const hands = [[-0.5, 1.9], [0.2, 1.5], [-0.15, 1.3]].map(([x, y]) => k.plane(W, k.texMat(handTex, { opacity: 0, color: '#ffffff' }), 0.24, 0.24, x, y, out * GLASS_FACE));
       const stove = k.group(P, 1.9, 0, 0.9);
       k.box(stove, k.lit('#1a1a1c'), 0.7, 0.8, 0.6); k.cyl(stove, k.lit('#1a1a1c'), 0.08, 0.08, 1.6, 0.15, 0.8, -0.1);
       const fire = k.orb(stove, '#ff7a20', 0.09, 0, 0.35, 0.31);
@@ -993,6 +1015,9 @@ export function buildClue(kit, visual, ctx = {}) {
   c.leaf = kit.group(P, c.hingeX, 0, 0, c.hingeX < 0 ? 0 : Math.PI);
   if (!c.edge) c.wall.visible = c.leaf.visible = false;   // nothing to hang on: only what stands on the ground shows
   const tick = clue.prop(kit, P, c) ?? null;
+  // What hangs on the edge stands on the edge's floor (render/discoveries.js sets its height), not on the ground of
+  // whichever space each piece's centre happens to be over.
+  if (c.edge) for (const part of [c.wall, c.leaf]) part.traverse((o) => { if (o.isMesh) o.material = kit.unlifted(o.material); });
   group.traverse((o) => { if (o.isMesh) o.raycast = () => {}; });
   return { group, tick, ctx: c };
 }

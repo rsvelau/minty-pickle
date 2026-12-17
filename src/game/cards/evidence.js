@@ -80,7 +80,7 @@ export const OBSERVATIONS = {
     text: 'A roof or upper window forced from outside and above; black feathers and a leathery scrap on a nail.' },
   BN: { label: 'Bones Picked Clean', visual: 'pickedBones', place: 'any',
     text: 'Bones picked clean and stacked by size; the tooth marks are too fine and too many.' },
-  BU: { label: 'A Burn That Didn\'t Spread', visual: 'coldBurn', place: 'any',
+  BU: { label: 'A Burn That Didn\'t Spread', visual: 'coldBurn', place: 'notStreet',
     text: 'A scorch in the floorboards, or the dry grass, that nothing around it caught from. It smells like a struck match.' },
   SM: { label: 'Machinery Gone Wrong', visual: 'machinery', place: 'machine',
     text: 'An engine taken apart bolt by bolt and laid out in a row, still ticking over, slick with something that isn\'t oil.' },

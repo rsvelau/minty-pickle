@@ -297,6 +297,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       if (edge) {
         clue.group.position.z = -0.5;   // on the edge itself
         anim.edgeKey = edgeKey(edge.o, edge.x, edge.y);
+        anim.edgeFloor = wallShown.floor ? wallShown.floor(edge.o, edge.x, edge.y) : null;
         anim.swingSign = edge.side === 'n' || edge.side === 'w' ? 1 : -1;   // a positive swing opens into the east/south space
       }
       anim.anchored = !!edge;
@@ -316,6 +317,9 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       g.add(halo);
       anim.halo = halo;
     }
+    // The shader stands every piece on its space's ground level, which the CPU's bounds don't know: on a lowered or
+    // raised space a tall piece would be culled while in plain view. A few found clues cost nothing to draw anyway.
+    g.traverse((o) => { o.frustumCulled = false; });
     return { group: g, anim };
   }
 
@@ -346,6 +350,11 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       it.anim.decal.position.x = off[0]; it.anim.decal.position.z = off[1];
       // A clue sharing its cell stands smaller, so the pieces don't run into each other; one on a door, a wall or a
       // window is at true size, to fit them.
+      // What hangs on a door or wall stands on that edge's floor, at its final height (render/board.js).
+      if (it.anim.edgeFloor != null) {
+        const y = (it.anim.edgeFloor - it.group.position.y) * METERS_PER_CELL;
+        it.anim.ctx.wall.position.y = y; it.anim.ctx.leaf.position.y = y;
+      }
       if (it.anim.prop && !it.anim.anchored) {
         it.anim.prop.position.set(off[0], 0, off[1]);
         it.anim.prop.scale.setScalar(perCellCount.get(it.cell) > 1 ? 0.55 : 0.8);
@@ -371,6 +380,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       mesh.setMatrixAt(k, m4);
     }
     mesh.count = 0;
+    mesh.frustumCulled = false;   // its bounds would be taken while it shows no marks yet
     mesh.renderOrder = 2;
     mesh.raycast = () => {};
     anim.trail = { mesh, n, born: null };

@@ -76,10 +76,11 @@ export let clocktowers;
 export let landmarks;
 export let tiles, pools, glowAttr, slab, ground, decks, deckGlow, rails;
 export let walls, doorLeaves, frames, glassDark, glassLit, foundations;
-// Each door's leaf as drawn (edge key → { swing, leafH }, null where no leaf hangs: boarded, breached), and the
-// wall height: what a clue dressing a real door or wall follows (render/discoveries.js).
+// Each door's leaf as drawn (edge key → { swing, leafH }, null where no leaf hangs: boarded, breached), the wall
+// height, and the floor an edge's pieces stand on (cells, final: walls are placed on the CPU, not by the terrain
+// shader): what a clue dressing a real door or wall follows (render/discoveries.js).
 export const doorShown = new Map();
-export const wallShown = { h: 0 };
+export const wallShown = { h: 0, floor: (o, x, y) => FLOOR_H + edgeBase(o, x, y).base };
 
 // Where an edge piece stands. On the edge of an indoor floor it stands on
 // that (level) floor; elsewhere on the average ground of the two cells.
