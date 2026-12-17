@@ -35,8 +35,10 @@
 // No DOM, no three.js.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { RANGE, cellRange } from './cards/injuries.js';
+import { inFlood } from './eventPlay.js';
 
-export const KAPPA_DEFAULTS = { dish: 2 };
+// `flooded`: the Weeping Kappa's Overflowing, a bigger Dish while it stands in floodwater (2026-12-17; needs `board`).
+export const KAPPA_DEFAULTS = { dish: 2, flooded: 0 };
 export const kappaOf = (kind) => ({ ...KAPPA_DEFAULTS, ...(MONSTER_BY_ID[kind]?.kappa ?? {}) });
 export const hasDish = (monster) => !!MONSTER_BY_ID[monster?.kind]?.dish;
 export const spilled = (monster) => hasDish(monster) && !!monster.spilled;
@@ -45,12 +47,18 @@ const FACES = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 export const dishText = (dish) => (dish ?? []).map((v) => FACES[v] ?? v).join('');
 
 // A new round: refill the dish if it spilled, and roll the Dish. `roll` gives one die (1-6).
-export function rollDish(state, monster, roll, ctx = null) {
+export function rollDish(state, monster, roll, ctx = null, board = null) {
   if (!hasDish(monster)) return;
   if (monster.spilled) { const line = refill(state, monster); if (line) ctx?.log?.(state, line); }
-  monster.dish = Array.from({ length: kappaOf(monster.kind).dish }, roll).sort((a, b) => a - b);
+  const k = kappaOf(monster.kind);
+  const over = overflowing(state, board, monster);
+  monster.dish = Array.from({ length: over ? k.flooded : k.dish }, roll).sort((a, b) => a - b);
+  if (over) ctx?.log?.(state, `The ${MONSTER_BY_ID[monster.kind].name} stands in floodwater: its dish overflows (${k.flooded} dice).`);
   ctx?.log?.(state, `The ${MONSTER_BY_ID[monster.kind].name}'s dish brims with water: bow to it with ${monster.dish.join(' and ')} to spill it.`);
 }
+
+// Overflowing: a Dish of `flooded` dice while it stands in floodwater (eventPlay.js inFlood).
+export const overflowing = (state, board, monster) => !!(board && kappaOf(monster.kind).flooded && monster.pos >= 0 && inFlood(state, board, monster.pos));
 
 // A Kappa beside `pl` with a full dish, or null.
 export function kappaBeside(state, board, pl) {

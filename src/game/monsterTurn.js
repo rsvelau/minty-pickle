@@ -1174,7 +1174,7 @@ export function declareIntent(state, board, monster, ctx, events) {
     return;
   }
   growHunger(state, monster, ctx);   // the Preta: one hungrier each round (preta.js)
-  rollDish(state, monster, () => rollDie(ctx), ctx);   // the Kappa: its Dish, to be mirrored (kappa.js)
+  rollDish(state, monster, () => rollDie(ctx), ctx, board);   // the Kappa: its Dish, to be mirrored (kappa.js)
   if (marks(monster.kind)) ensureMark(state, board, monster, ctx, events);   // the Ankou: who he has come for (ankou.js)
   if (faces(monster)) { const t = nearestTarget(state, board, monster.pos, monster); if (t) faceToward(board, monster, t.pl.pos); }   // facing.js
   const n = Math.max(0, (card.badge | 0) + fourPlayers(state, card).dice - (monster.diceLost ?? 0) + soulDice(monster));   // soulDice: the Sluagh, souls as dice (sluagh.js; a trial option)

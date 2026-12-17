@@ -203,6 +203,11 @@ stars fade out on the way down.
   3 action dice, with the Gremlin's **Sabotage**: a blow that gets through jams your best item (Engineering fixes it;
   what it jammed comes home Broken, 3 Broken Rare spoils on a win). It hunts whoever last struck at it, so every blow
   risks the striker's gear. Evidence: the Golem's with the Gremlin's Sabotaged Machinery in place of Odd Tracks.
+- **The Weeping Kappa** (2026-12-17; ★★★, Physical, a **cousin** of the Kappa fused with La Llorona; `cousinOf:
+  'kappa'`): a kappa whose dish never stops overflowing. The Kappa's Dish and Bow (mirror its Dish to spill it) on 3
+  action dice, with La Llorona's **Into the River** (a blow that gets through sweeps its victim 4 spaces; the ground
+  behind floods for 2 rounds) and **Overflowing**: in floodwater its Dish rolls 3 dice. A raider. Evidence: the Kappa's
+  with La Llorona's Distant Weeping in place of Signs of Distress.
 - **The Death Coach** (2026-12-17; ★★★★, Physical, the dullahan family's second rung; `src/game/deathCoach.js`): two
   bodies, the **Coach** (30 health, toughness 5: Ride Down, a Trample of a die and 8 spaces; Rein In, it rolls to its
   Driver; it flings the gates) and its **Driver** (10 health, toughness 4: the Dullahan's Bloody Lash; Back to the Box,

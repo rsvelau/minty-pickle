@@ -782,6 +782,30 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'P', observations: ['CC', 'ES', 'SM'], lair: 'OR' },
   },
+  {
+    // The Weeping Kappa (designer, 2026-12-17): a ★★★ cousin of the Kappa, fused with La Llorona. The Kappa whole (the
+    // Dish, the Bow, the spill, Wet Trail, weak to iron), with her Into the River in place of Pull Under, and one new
+    // rule that ties them: Overflowing, its Dish rolls 3 dice while it stands in floodwater (kappa.js). A cousin: the
+    // Kappa's evidence with Signs of Distress swapped for La Llorona's Distant Weeping. The designer's defaults
+    // (2026-12-17): Overflowing at 3 dice; Into the River on 4-5; a raider; no Cry.
+    id: 'weeping-kappa', name: 'Weeping Kappa', hp: 20, toughness: 6, badge: 3, stars: 3, cousinOf: 'kappa',
+    raider: true,   // an Incursion raider: nothing it does needs a site
+    figure: 'code',   // drawn in render/monsterModels.js (the Kappa's figure for now)
+    dish: true,       // kappa.js: the Dish, the Bow, the spill
+    kappa: { dish: 2, flooded: 3 },   // kappa.js: Overflowing, a 3-die Dish while it stands in floodwater
+    sweep: { ability: 'Into the River', n: 4, rounds: 2 },   // llorona.js: swept downstream, Flooded Out behind
+    traits: ['Corporeal', 'Fae'],
+    note: 'The Dish: each round it rolls 2 dice for the water in its dish; from beside it, spend free dice that mirror them exactly to bow, and it spills (no toughness, blows halved, through its next turn). Into the River: a blow that gets through sweeps its victim 4 spaces away, and the ground they were swept over is Flooded Out (2 movement a space) for 2 rounds. Overflowing: while it stands in floodwater its Dish rolls 3 dice.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['iron'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('physical', 'Wrestle', '1-3', 'Pursue (6) and Attack (die + 2)'),
+      A('physical', 'Into the River', '4-5', 'Pursue (4) and Attack (2 dice)'),
+      A('none', 'Back to the River', '6', 'Retreat (6)'),
+    ],
+    evidence: { attack: 'P', observations: ['WT', 'CM', 'DW'], lair: 'HC' },
+  },
   // Kuchisake-onna (designer, 2026-12-15): ★★, the Slit-Mouthed Woman of Japanese folklore, a Mental ★★ Kill. Her
   // Interest: once she asks you she sticks to you, each blow harder than the last; No buys you out with Wrath; the one
   // bag of bekko-ame at the Market frees you (rules, the lore and the designer's answers: game/kuchisake.js). Not a

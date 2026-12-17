@@ -400,6 +400,21 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  'weeping-kappa': {
+    rules: [
+      'The Dish: each round, as it rolls its action dice, it rolls 2 more for the water in the dish on its head. Everyone sees them.',
+      'Bow: on your turn, beside it, spend free rolled dice (not slotted) that mirror its Dish exactly. It bows back, and the water spills: no toughness and half damage, through its next turn.',
+      'Into the River: a blow that gets through sweeps its victim up to 4 spaces away, and the ground they were swept over is Flooded Out (2 movement a space) for 2 rounds. Through floodwater it surges a space further.',
+      'Overflowing: while it stands in floodwater, its Dish rolls 3 dice, not 2. Bow early, or drag the fight onto dry ground.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Bow before the street floods.',
+    says: {
+      Wrestle: '{move} 6 toward the nearest player, then attacks for 🎲 + 2.',
+      'Into the River': '{move} 4 toward the nearest player, then attacks for 🎲🎲; a blow that gets through sweeps them downstream.',
+      'Back to the River': '{move} 6 away from everyone.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   'kuchisake-onna': {
     rules: [
       'Her Interest: with no one, she hunts the nearest; the first she asks becomes her Interest. She hunts only them, wherever they are, and each blow at them is +1 harder than the last (+0, +1, +2… up to +10), blocked or not.',

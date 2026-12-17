@@ -2541,3 +2541,33 @@ Tuning on the way (B / A, 20 games): the Golem's numbers 70 / 95 (★★★); 26
 30 / 85.
 
 The cost of a win misses §1.3a: at A 11 of 37 wins are clean, 0.4 deaths a win.
+
+## The Weeping Kappa (2026-12-17)
+
+★★★, Physical, a cousin of the Kappa (`cousinOf: 'kappa'`) fused with La Llorona: the Kappa's Dish, Bow and spill
+(`src/game/kappa.js`), Wet Trail, weak to iron; La Llorona's Into the River on 4-5 in place of Pull Under
+(`src/game/llorona.js` sweep: a blow that gets through sweeps its victim 4 spaces, Flooded Out behind for 2 rounds); and
+**Overflowing**, new: while it stands in floodwater its Dish rolls 3 dice, not 2. No Cry. A raider (★3: the Devastating
+pool). 20 health, toughness 6, **3 action dice**. Evidence: P, Wet Trail, Claw Marks, Distant Weeping (La Llorona's, in
+place of Signs of Distress), Hidden Cavern. The designer took the defaults (2026-12-17). Expert bots, 4 players, 40 games
+a cell, default layouts.
+
+| Grade | Win | Clean wins | On a win: dead / tiers home / at Death's Door |
+|---|---|---|---|
+| D | 20% | 0 | 0.9 / 4.6 / 0.0 |
+| C | 45% | 3 | 0.7 / 5.6 / 0.6 |
+| B | 90% | 8 | 0.3 / 5.0 / 0.2 |
+| A | 100% | 23 | 0.2 / 3.9 / 0.1 |
+| S | 100% | 31 | 0.1 / 3.1 / 0.1 |
+| SS | 100% | 29 | 0.0 / 3.8 / 0.1 |
+
+Protocol (`balance.mjs 10 D,C,B,A,S,SS weeping-kappa`): 40 / 50 / 100 / 100 / 100 / 100: ★★★.
+
+Overflowing off (C / B win, 40 games): as built 45 / 90; off 50 / 100. In 10 traced B games: 47 Dishes rolled, 13 of
+them overflowing (28%), 11 bows, 18 sweeps. All-B random layouts 18/20, REPLAY=1, 0 anomalies.
+
+Tuning on the way (C / B, 20 games): the starting numbers (20 health, toughness 6, 2 dice) 80 / 100 (★★); 28 health
+65 / 100; toughness 7 and 24 health 70 / 100; harder blows (Wrestle 2 dice, Into the River 2 dice + 1) 75 / 100;
+**3 action dice 50 / 95**.
+
+The cost of a win misses §1.3a: at B 8 of 36 wins are clean, 0.3 deaths a win.

@@ -269,6 +269,7 @@ and that have **similar looks or mechanics** [D 2026-12-14]. How close the relat
 The three sibling ladders are one good way to build a family, not the only one. The first cousin is the Clockwork
 Golem (2026-12-17): the Golem's evidence with Odd Tracks swapped for the Gremlin's Sabotaged Machinery, the designer's
 "fusion" idea (a donor monster's signature clue marks the borrowed mechanic). In code: `cousinOf: 'golem'`, no `family`.
+The second is the Weeping Kappa (2026-12-17): the Kappa with La Llorona's Distant Weeping and her Into the River.
 
 ### P1: must hold
 
@@ -336,7 +337,7 @@ Golem (2026-12-17): the Golem's evidence with Odd Tracks swapped for the Gremlin
    |---|---|---|
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15), Kelpie (2026-12-16) | 10 |
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15), Erlking (2026-12-16) | 11 |
-   | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15), Nachzehrer (2026-12-16), Gremlin Swarm (2026-12-16) | 16 |
+   | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15), Nachzehrer (2026-12-16), Gremlin Swarm (2026-12-16), Weeping Kappa (2026-12-17) | 17 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool, Night Hag (2026-12-16), Hungry Host, Death Coach, Clockwork Golem (2026-12-17) | 9 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
@@ -611,6 +612,12 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
 - *A borrowed mechanic the bots undo shrinks.* Sabotage jammed 58 items in 10 traced B games, but the bots fixed 22 and
   struck with the rest: switched off, B 53% (vs 45%), A 95% (vs 93%). For people, who weigh a jammed weapon, it may
   count for more.
+
+**Lessons from the Weeping Kappa (2026-12-17):**
+- *A fusion's new rule should feed on the borrowed one.* Overflowing (a 3-die Dish in floodwater) only fires where Into
+  the River has flooded the ground: 28% of Dishes in traced B games. It is worth 5-10 points (off: C 50 / B 100 vs 45 /
+  90), more than the Swarm's or the Host's rules, because the bots can't undo floodwater.
+- *Action dice again, not body.* 28 health or toughness 7 left C at 65-70%; a third action die made it ★★★ (C 45%).
 
 **Lessons from the Death Coach (2026-12-17):**
 - *Two different bodies beat three of the same.* A Coach (main health, Trample) and a Driver (Lash) landed on ★★★★ as
