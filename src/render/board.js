@@ -713,21 +713,34 @@ export function refreshPropsAndWalls() {
       mark(cx + (vertical ? 0 : along), FLOOR_H, cz + (vertical ? along : 0), post, top, WALL_T * 1.5, edgeRot, DOOR_CASING);
     }
     if (H > DOOR_H) mark(cx, FLOOR_H + DOOR_H, cz, DOOR_W + 2 * post, post, WALL_T * 1.5, edgeRot, DOOR_CASING);
+    // The floor on each side of the doorway (0: the west/north cell, 1: the east/south one), relative to EY: the
+    // floor inside, or the ground outside where that stands higher (a front door's pavement, a street).
+    const sideFloor = grid.edgeCells(o, x, y).map((c) => {
+      if (!grid.inBounds(c.x, c.y)) return FLOOR_H;
+      const i = grid.index(c.x, c.y);
+      const cell = grid.cells[i];
+      if (cell.area === 'indoor') return FLOOR_H;
+      return Math.max(FLOOR_H, cellLevel(c.x, c.y) - EY + targetHeights[i] + (onStreet(cell, i) ? STREET_LIFT : 0));
+    });
     if (oneWay) {
-      // Green arrow on the floor through the doorway, pointing the way you can go.
+      // Green arrow on the floor through the doorway, pointing the way you can go: each half on its own side's floor.
       const nx = vertical ? sign : 0, nz = vertical ? 0 : sign;
       const phi = Math.atan2(-nz, nx);
       const len = 0.26;
-      mark(cx, FLOOR_H, cz, len, 0.007, 0.036, phi, DOOR_OPEN_MARK);
+      for (const s of [-1, 1]) mark(cx + nx * s * len / 4, sideFloor[(s * sign) > 0 ? 1 : 0], cz + nz * s * len / 4, len / 2, 0.007, 0.036, phi, DOOR_OPEN_MARK);
       const tipX = cx + nx * len / 2, tipZ = cz + nz * len / 2;
       for (const off of [0.75 * Math.PI, -0.75 * Math.PI]) {
         const a2 = phi + off;
         const arm = 0.1;
-        mark(tipX + Math.cos(a2) * arm / 2, FLOOR_H, tipZ - Math.sin(a2) * arm / 2, arm, 0.007, 0.036, a2, DOOR_OPEN_MARK);
+        mark(tipX + Math.cos(a2) * arm / 2, sideFloor[sign > 0 ? 1 : 0], tipZ - Math.sin(a2) * arm / 2, arm, 0.007, 0.036, a2, DOOR_OPEN_MARK);
       }
     } else {
-      // The mark under the door: a short bar across the doorway, under the leaf.
-      mark(cx, FLOOR_H, cz, DOOR_W * 0.8, 0.007, 0.13, edgeRot, type === 'lockedDoor' ? DOOR_LOCKED_MARK : DOOR_OPEN_MARK);
+      // The mark under the door: a short bar across the doorway, under the leaf, one half on each side's floor.
+      const colour = type === 'lockedDoor' ? DOOR_LOCKED_MARK : DOOR_OPEN_MARK;
+      for (const s of [0, 1]) {
+        const off = (s ? 1 : -1) * 0.0325;
+        mark(cx + (vertical ? off : 0), sideFloor[s], cz + (vertical ? 0 : off), DOOR_W * 0.8, 0.004, 0.065, edgeRot, colour);
+      }
     }
     // Only a shut door shows it (an open or ajar one is never bashed).
     if (underAttack) damage(k, cx, cz, vertical, DOOR_W, 0, Math.min(DOOR_H, H), bashed.get(k));
