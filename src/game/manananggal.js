@@ -40,6 +40,9 @@
 // The numbers sit on the card (`legs`), so CARD='{"manananggal":{"legs":{"build":4}}}' tries others in a playtest.
 //
 // No DOM, no three.js.
+//
+// Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
+//   Physical; A Hollow Shape, Torn Open From the Sky Side, Blood Without a Wound; Hidden Cavern.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 

@@ -1,0 +1,61 @@
+// The evidence realignment (designer, 2026-12-17; cards/evidence.js, docs/EVIDENCE_ART.md): the rules the set keeps.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MONSTER_CARDS, MONSTER_BY_ID } from '../src/game/cards/monsters.js';
+import { OBSERVATIONS, LAIRS, RETIRED_OBSERVATIONS } from '../src/game/cards/evidence.js';
+import { realignEvidence } from '../src/game/rules.js';
+
+// One evidence set per family (siblings share theirs); a cousin is a set of its own.
+const SETS = Object.values(Object.fromEntries(MONSTER_CARDS.map((c) => [c.family ?? c.id, c])));
+const key = (c) => [c.evidence.attack, [...c.evidence.observations].sort().join(), c.evidence.lair].join('|');
+
+test('every Observation is a card with a name, its one wrong detail and a board asset', () => {
+  assert.equal(Object.keys(OBSERVATIONS).length, 29);
+  for (const [code, o] of Object.entries(OBSERVATIONS)) {
+    assert.ok(o.label && o.text && o.visual, code);
+    assert.ok(!RETIRED_OBSERVATIONS.includes(code), code);
+  }
+  assert.equal(new Set(Object.values(OBSERVATIONS).map((o) => o.visual)).size, 29, 'one asset each');
+  for (const c of MONSTER_CARDS) {
+    for (const o of c.evidence.observations) assert.ok(OBSERVATIONS[o], `${c.name}: ${o}`);
+    assert.ok(LAIRS[c.evidence.lair], c.name);
+    assert.equal(new Set(c.evidence.observations).size, 3, c.name);
+  }
+});
+
+test('every Observation and Lair is used by at least 3 evidence sets, and none by more than 7', () => {
+  const uses = {};
+  for (const c of SETS) for (const o of [...c.evidence.observations, `lair:${c.evidence.lair}`]) uses[o] = (uses[o] ?? 0) + 1;
+  for (const code of Object.keys(OBSERVATIONS)) assert.ok(uses[code] >= 3 && uses[code] <= 7, `${OBSERVATIONS[code].label}: ${uses[code]}`);
+  for (const code of Object.keys(LAIRS)) assert.ok(uses[`lair:${code}`] >= 3, `${LAIRS[code].label}: ${uses[`lair:${code}`]}`);
+});
+
+test('no two evidence sets match; outside a cousin pair none share 4 of their 5 pieces', () => {
+  assert.equal(new Set(SETS.map(key)).size, SETS.length);
+  const cousins = (a, b) => a.cousinOf === b.id || b.cousinOf === a.id;
+  for (let i = 0; i < SETS.length; i++) {
+    for (let j = i + 1; j < SETS.length; j++) {
+      const a = SETS[i].evidence, b = SETS[j].evidence;
+      const same = (a.attack === b.attack) + (a.lair === b.lair) + a.observations.filter((o) => b.observations.includes(o)).length;
+      if (cousins(SETS[i], SETS[j])) assert.equal(same, 4, `${SETS[i].name} / ${SETS[j].name}`);
+      else assert.ok(same <= 3, `${SETS[i].name} / ${SETS[j].name}: ${same} of 5`);
+    }
+  }
+});
+
+test('a hunt saved under the old evidence takes the new cards in the same places, found ones included', () => {
+  const state = { mystery: {
+    monster: 'wendigo',
+    deck: [{ kind: 'observation', code: 'IS' }, { kind: 'lair', code: 'HC' }, { kind: 'observation', code: 'CM' }, { kind: 'observation', code: 'SD' }],
+    found: [{ kind: 'observation', code: 'CM', cell: 4 }, { kind: 'lair', code: 'HC', cell: 9 }],
+  } };
+  realignEvidence(state);
+  const ev = MONSTER_BY_ID.wendigo.evidence;
+  assert.deepEqual(state.mystery.deck.map((c) => c.code), [ev.observations[0], ev.lair, ev.observations[1], ev.observations[2]]);
+  assert.deepEqual(state.mystery.found.map((f) => f.code), [ev.observations[1], ev.lair]);
+  assert.equal(state.mystery.found[0].cell, 4);
+  // A hunt already on the new cards is left alone.
+  const before = JSON.stringify(state);
+  realignEvidence(state);
+  assert.equal(JSON.stringify(state), before);
+});

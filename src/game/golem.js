@@ -32,6 +32,10 @@
 // The numbers sit on the card (`emet`), so CARD='{"golem":{"emet":{"step":3}}}' tries others in a playtest.
 //
 // No DOM, no three.js.
+//
+// Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
+//   Physical; Wards Torn Down, Glass Broken Outward, Pavement Cracked Underfoot; Occult Ritual; the Clockwork Golem:
+//   Physical; Wards Torn Down, Pavement Cracked Underfoot, Machinery Gone Wrong; Occult Ritual.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { gradeIn } from './stats.js';

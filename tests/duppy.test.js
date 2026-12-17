@@ -54,8 +54,8 @@ test('the card: 12 health, toughness 4, 2 dice, ★; a Semi-Corporeal Spirit wea
   for (const a of DU.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.text);
 });
 
-test('its evidence is its own: Spiritual, Echoing Voices, Feeling of Being Watched, Withered Remains, the Ossuary', () => {
-  assert.deepEqual(DU.evidence, { attack: 'S', observations: ['EV', 'FW', 'WR'], lair: 'OS' });
+test('its evidence is its own (2026-12-17): Spiritual, Roots Overnight, Offerings Licked Clean, Wards Torn Down, Ossuary', () => {
+  assert.deepEqual(DU.evidence, { attack: 'S', observations: ['RF', 'OF', 'WD'], lair: 'OS' });
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== DU) assert.notEqual(key(c.evidence), key(DU.evidence), c.name);
 });

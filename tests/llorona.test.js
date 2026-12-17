@@ -50,9 +50,9 @@ test('the card: 20 health, toughness 3, 2 dice, ★★; Spiritual, weak to holy 
   for (const a of LL.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.text);
 });
 
-test('her evidence is her own: Spiritual, Wet Trail, Cold Spot, Distant Weeping, Hidden Cavern', () => {
-  assert.deepEqual(LL.evidence, { attack: 'S', observations: ['WT', 'CS', 'DW'], lair: 'HC' });
-  assert.ok(OBSERVATIONS.DW);
+test('her evidence is her own (2026-12-17): Spiritual, Drag Marks to the Water, A Child\'s Shoe, Long Wet Hair, Hidden Cavern', () => {
+  assert.deepEqual(LL.evidence, { attack: 'S', observations: ['WT', 'CH', 'HR'], lair: 'HC' });
+  assert.ok(LL.evidence.observations.every((o) => OBSERVATIONS[o]?.text));
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== LL) assert.notEqual(key(c.evidence), key(LL.evidence), c.name);
 });

@@ -28,7 +28,7 @@ function setup() {
   return { g, board, state, monster };
 }
 
-test('weeping kappa: a ★★★ cousin of the Kappa, one Observation swapped for Distant Weeping, a unique set', () => {
+test('weeping kappa: a ★★★ cousin of the Kappa, one Observation swapped for La Llorona\'s Long Wet Hair (2026-12-17), a unique set', () => {
   assert.equal(WK.stars, 3);
   assert.equal(WK.cousinOf, 'kappa');
   assert.equal(WK.family, undefined);
@@ -37,12 +37,13 @@ test('weeping kappa: a ★★★ cousin of the Kappa, one Observation swapped fo
   assert.equal(WK.evidence.lair, KA.evidence.lair);
   const kept = WK.evidence.observations.filter((o) => KA.evidence.observations.includes(o));
   assert.equal(kept.length, 2);
-  assert.ok(WK.evidence.observations.includes('DW'));
+  assert.ok(WK.evidence.observations.includes('HR'));
+  assert.ok(MONSTER_BY_ID['la-llorona'].evidence.observations.includes('HR'));   // the fusion: her clue marks the borrowed rule
   const key = (c) => [c.evidence.attack, [...c.evidence.observations].sort().join(), c.evidence.lair].join('|');
   assert.equal(MONSTER_CARDS.filter((c) => key(c) === key(WK)).length, 1);
 });
 
-test('weeping kappa: the Kappa whole (Dish, Wet Trail), with Into the River sweeping on 4-5; every ability parses', () => {
+test('weeping kappa: the Kappa whole (Dish, a water dweller), with Into the River sweeping on 4-5; every ability parses', () => {
   assert.ok(hasDish({ kind: 'weeping-kappa' }));
   assert.ok(wetTrail('weeping-kappa'));
   assert.equal(sweepOf('weeping-kappa').ability, 'Into the River');

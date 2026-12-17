@@ -613,7 +613,7 @@ function planMovement(state, board, monster, ops, ctx) {
         }
         continue;
       }
-      // Flooded Out: a Wet Trail monster moving in or into the floodwater goes 1 space further (designer, 2026-12-04).
+      // Flooded Out: a water dweller (Drag Marks to the Water) moving in or into the floodwater goes 1 space further (designer, 2026-12-04).
       const wet = wetTrail(monster.kind) && [pos, ...t.path.slice(1, 1 + o.n)].some((c) => inFlood(state, board, c));
       if (wet) ctx?.log?.(state, `The ${MONSTER_BY_ID[monster.kind].name} surges through the floodwater.`);
       for (const cell of t.path.slice(1, 1 + o.n + (wet ? 1 : 0))) {

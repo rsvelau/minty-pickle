@@ -49,9 +49,9 @@ test('the card: 40 health, toughness 4, ★★★★; Physical, weak to fire and
   for (const a of AH.abilities) { assert.deepEqual(parseAbility(a.text).unknown, [], a.text); assert.ok(MONSTER_TEXT.ahool.says[a.name], a.name); }
 });
 
-test('its evidence is its own: Physical, Inhuman Shriek, Claw Marks, Fish Bones on the Rooftops, Hidden Cavern', () => {
-  assert.deepEqual(AH.evidence, { attack: 'P', observations: ['IS', 'CM', 'FB'], lair: 'HC' });
-  assert.ok(OBSERVATIONS.FB);
+test('its evidence is its own (2026-12-17): Physical, Torn Open From the Sky Side, Claw Marks in a Locked Room, Glass Broken Outward, Hidden Cavern', () => {
+  assert.deepEqual(AH.evidence, { attack: 'P', observations: ['SY', 'CM', 'GL'], lair: 'HC' });
+  assert.ok(AH.evidence.observations.every((o) => OBSERVATIONS[o]?.text));
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== AH) assert.notEqual(key(c.evidence), key(AH.evidence), c.name);
 });

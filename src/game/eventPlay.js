@@ -663,7 +663,7 @@ export function monsterEnters(state, board, monster, i, ctx, events, hurt, { rea
   const corporeal = traits.includes('Corporeal');
   let stop = false, cut = 0;
   // Flooded Out (designer, 2026-12-04): every space within 1 costs a monster double, as it does a player (one step
-  // lost per flooded space entered), unless it floats; a Wet Trail monster is at home there (monsterTurn.js
+  // lost per flooded space entered), unless it floats; a water dweller (Drag Marks to the Water) is at home there (monsterTurn.js
   // planMovement: 1 space further).
   if (!reach && inFlood(state, board, i) && !floats(monster.kind) && !wetTrail(monster.kind)) {
     cut += 1;
@@ -751,7 +751,8 @@ export function summon(state, ctx, events) {
 // --- Flooded Out and Overgrown Brambles (designer, 2026-12-04) --------------------------------------------------
 // Monsters that float or fly over the water: the Incorporeal, and those marked `floats` on their card (the Banshee).
 export const floats = (kind) => !!MONSTER_BY_ID[kind]?.floats || !!MONSTER_BY_ID[kind]?.traits?.includes('Incorporeal');
-// Water dwellers: the monsters whose evidence is a Wet Trail. They move 1 space further through a flood.
+// Water dwellers: the monsters whose evidence is Drag Marks to the Water (code WT, the old Wet Trail's; 2026-12-17).
+// They move 1 space further through a flood.
 export const wetTrail = (kind) => !!MONSTER_BY_ID[kind]?.evidence?.observations?.includes('WT');
 export function inFlood(state, board, i) {
   return (state.hazards ?? []).some((h) => h.id === 'flooded-out' && h.by === 'found' && !h.used && !(h.until !== undefined && state.round >= h.until) && cellRange(board.grid, h.cell, i) <= (h.r ?? 1));

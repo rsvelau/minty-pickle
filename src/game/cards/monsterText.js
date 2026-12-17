@@ -477,7 +477,7 @@ export const MONSTER_TEXT = {
     rules: [
       'The Cry: at the end of her turn she wails, and it finds whoever is farthest from her, anywhere: 🎲 {S}. If it sounds far away, she is right beside you. On her 6, the two farthest.',
       'Into the River: a blow that gets through sweeps them up to 4 spaces downstream, away from her. The ground they were swept over is Flooded Out for 2 rounds: 2 movement a space.',
-      'Wet Trail: she surges a space further through floodwater.',
+      'A water dweller (Drag Marks to the Water): she surges a space further through floodwater.',
     ],
     goal: 'Kill her: wear her health down to 0. Stay close: the Cry finds whoever falls behind.',
     says: {

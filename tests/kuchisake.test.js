@@ -56,8 +56,8 @@ test('the card: 24 health, toughness 4, 2 dice, ★★, very fast; Mental, weak 
   for (const a of KO.abilities.slice(0, 2)) assert.match(a.text, /Pursue \(8\)/);
 });
 
-test('her evidence is her own: Mental, Lingering Terror, Echoing Voices, Discarded Mask, Bloodstained Room', () => {
-  assert.deepEqual(KO.evidence, { attack: 'M', observations: ['LT', 'EV', 'DM'], lair: 'BR' });
+test('her evidence is her own (2026-12-17): Mental, A Child\'s Shoe, Blood Without a Wound, Long Wet Hair, Bloodstained Room', () => {
+  assert.deepEqual(KO.evidence, { attack: 'M', observations: ['CH', 'PB', 'HR'], lair: 'BR' });
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== KO) assert.notEqual(key(c.evidence), key(KO.evidence), c.name);
 });

@@ -50,9 +50,9 @@ test('the card: 20 health, toughness 5, 2 dice, ★★; a Corporeal Fae weak to 
   for (const a of DU.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.text);
 });
 
-test('its evidence is its own: Physical, Odd Tracks, Pooling Blood, Gates Flung Open (new), Bloodstained Room', () => {
-  assert.deepEqual(DU.evidence, { attack: 'P', observations: ['OT', 'PB', 'GF'], lair: 'BR' });
-  assert.equal(OBSERVATIONS.GF.label, 'Gates Flung Open');
+test('its evidence is its own (2026-12-17): Physical, Every Clock Stopped, Hoofprints From Nowhere, Blood Without a Wound, Bloodstained Room', () => {
+  assert.deepEqual(DU.evidence, { attack: 'P', observations: ['CK', 'HF', 'PB'], lair: 'BR' });
+  assert.ok(DU.evidence.observations.every((o) => OBSERVATIONS[o]?.text));
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== DU && c.family !== 'dullahan') assert.notEqual(key(c.evidence), key(DU.evidence), c.name);
 });

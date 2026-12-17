@@ -61,7 +61,7 @@ export const EVENT_CARDS = [
   // Page 2
   E('haunted-portrait', 'Haunted Portrait', 'cursedObject', 'Can reset all of your injury tiers to 0. If you do, it is shuffled back into the Event deck; whoever draws it again dies instantly.'),
   E('nailed-shut', 'Nailed Shut', 'event', 'All doors in the building are now blocked.', { lasting: true }),
-  E('flooded-out', 'Flooded Out', 'hazard', 'Movement cost doubled within R[1], for monsters too. Monsters that float are unaffected; a monster that leaves a Wet Trail moves 1 space further.', { lasting: true }),
+  E('flooded-out', 'Flooded Out', 'hazard', 'Movement cost doubled within R[1], for monsters too. Monsters that float are unaffected; a monster that leaves Drag Marks to the Water moves 1 space further.', { lasting: true }),
   E('flickering-lights', 'Flickering Lights', 'hazard', '💥 [P] ignores lowest defense 🎲 within R[4].', { lasting: true }),
   E('message-cypher', 'Message Cypher', 'opportunity', 'Can advance ⏳⏳ to reveal one evidence card.', { afterMidnight: 'Can spend two of your rolled 🎲 to trigger one of the monster’s weakness effects.' }),
   E('wooden-boards', 'Wooden Boards', 'opportunity', 'Can spend ⏳ to investigate this space again and every other space in this building this turn, ignoring Attacks (their Obols are still collected).', { afterMidnight: 'Can end your turn now to board up the doors: the monster can’t use any door within 3 spaces of here this round, and survivors inside the building are safe.' }),

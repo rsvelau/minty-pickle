@@ -51,8 +51,8 @@ test('the card: 34 health, toughness 5, 2 dice, ★★★★; Spiritual, weak to
   assert.deepEqual(parseAbility('Through the Trees and Attack (2 dice)').ops.map((o) => o.op), ['teleport', 'attack']);
 });
 
-test('its evidence is its own: Spiritual, Withered Remains, Feeling of Being Watched, Roots Through the Floor, Occult Ritual', () => {
-  assert.deepEqual(YK.evidence, { attack: 'S', observations: ['WR', 'FW', 'RF'], lair: 'OR' });
+test('its evidence is its own (2026-12-17): Spiritual, Roots Overnight, Offerings Licked Clean, Eyeshine That Isn\'t Animal, Occult Ritual', () => {
+  assert.deepEqual(YK.evidence, { attack: 'S', observations: ['RF', 'OF', 'EY'], lair: 'OR' });
   assert.ok(OBSERVATIONS.RF);
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== YK) assert.notEqual(key(c.evidence), key(YK.evidence), c.name);

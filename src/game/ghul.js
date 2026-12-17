@@ -21,6 +21,9 @@
 //              wound). The rounds are the board's (state.round): the team's turns and then the monster's.
 //
 // No DOM, no three.js.
+//
+// Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
+//   Mental; Bones Picked Clean, Grave Soil Indoors, A Burn That Didn't Spread; Unnaturally Dark Room.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 
 export const oneBlow = (monster) => !!MONSTER_BY_ID[monster?.kind]?.oneBlow;

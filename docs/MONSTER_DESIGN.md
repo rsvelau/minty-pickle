@@ -42,6 +42,10 @@ playtests **[L]**.
 10. **Ask numbered questions with a default for each**, and refine the pitch until the designer approves, before
     building. Record the answers in code comments.
 
+**Evidence** [D 2026-12-17]: pitch the evidence from the 29 Observations on the cards: each must fit the monster's own
+lore through its one wrong detail, and the set must share at most 3 of its 5 pieces with any other monster's (§1 rule 7,
+§3 rule 7, `docs/EVIDENCE_ART.md`). Every clue is a thing on the board, never a sound, a smell or a feeling.
+
 **What makes a mechanic matter at the table**
 11. **A counter must be cheap to reach or pay more than it undoes.** A trip across the map costs about what the counter
     saves (the Pishtaco's burn was worth 0 until each burnt jar also scalded it).
@@ -168,7 +172,12 @@ playtests **[L]**.
    (escape, ritual, delivery) has to respect this.
 7. **It fits the mystery.** [D] Evidence is 3 Observations, a Lair and an Attack type. Outside a family, its set must
    differ from every other monster's. Sharing two Observations is fine if the Attack type and Lair still tell it apart
-   (the Shade and the Shadow People, 2026-12-09). New evidence needs paint in `render/discoveries.js`.
+   (the Shade and the Shadow People, 2026-12-09). [D 2026-12-17, the evidence realignment] Pick the Observations from
+   the 29 on the cards (`cards/evidence.js`, `docs/EVIDENCE_ART.md`) whose wrong detail truly fits the monster's lore;
+   outside a cousin pair, share at most 3 of the 5 pieces with any other set (`tests/evidence.test.js`). A new clue
+   is a last resort: it must be a thing on the board (not a sound, smell or feeling), an ordinary object with one
+   wrong detail, true for every monster that holds it, and used by 3 sets or more; it needs a board asset in
+   `render/clues.js` and its paint notes in `docs/EVIDENCE_ART.md`.
 8. **It works on every map and on random layouts.** [D] The player edition always uses random marker layouts. An
    objective needs sites the maps can host (`core/sites.js`); a plain Kill works anywhere.
 9. **The expert bots can play its intended counterplay before it's rated.** [L: Shade, Pack of Barghests, Red Monarch]
@@ -267,7 +276,8 @@ and that have **similar looks or mechanics** [D 2026-12-14]. How close the relat
   Strange Howl, designed like a werewolf with a lightning mechanic added.
 
 The three sibling ladders are one good way to build a family, not the only one. The first cousin is the Clockwork
-Golem (2026-12-17): the Golem's evidence with Odd Tracks swapped for the Gremlin's Sabotaged Machinery, the designer's
+Golem (2026-12-17): the Golem's evidence with Odd Tracks swapped for the Gremlin's Sabotaged Machinery (since the
+realignment: Glass Broken Outward for the Gremlin's Machinery Gone Wrong), the designer's
 "fusion" idea (a donor monster's signature clue marks the borrowed mechanic). In code: `cousinOf: 'golem'`, no `family`.
 The second is the Weeping Kappa (2026-12-17): the Kappa with La Llorona's Distant Weeping and her Into the River.
 
@@ -377,12 +387,14 @@ The second is the Weeping Kappa (2026-12-17): the Kappa with La Llorona's Distan
 6. **Elements share the work.** [L] Of the 23 cards, holy is a weakness of 14, salt of 8, fire and iron of 6 each,
    silver of 5, and Magic of 4. The play deck leans toward the monster's weakness, so a lopsided spread makes some cards dead weight.
    [P] Steer new monsters toward silver, Magic and fire, and keep holy only where the folklore demands it.
-7. **Evidence stays a puzzle.** [L] Each new family uses one evidence set; each standalone monster needs a unique one.
-   Reuse common Observations (Cold Spot, Strange Howl, Feeling of Being Watched) so no single card gives a monster away,
-   and keep a few rare ones as strong clues. Lairs set where the monster rises: spread them. Counting only standalone monsters and one per family, Uncovered
-   Grave already has four (Banshee, White Lady, Strigoi, Shade) and Transformation Site three (werewolves, Skinwalker,
-   Adze); the other six lairs have one or two each. The Ossuary (2026-12-14, the Ankou's) is a new Lair for any
-   death-bound monster: some Uncovered Grave monsters may move there (designer, to review later).
+7. **Evidence stays a puzzle.** [D 2026-12-17, the evidence realignment] Each family uses one evidence set; each
+   standalone monster and each cousin needs a unique one. The rules the 29 Observations keep: every one is a thing
+   on the board, one picture for all its holders (a per-monster variant would name the monster); an ordinary thing
+   with one wrong detail (the animation beat); true to each holder's own lore, and true to the night (the team
+   searches in the evening before midnight, so a clue is what earlier nights left, or what is happening now). Every
+   Observation and Lair is used by 3 to 7 sets (siblings count once, a cousin on its own), so most cards narrow the
+   suspects to a handful without naming one: the common ones are the red herrings, the few at 3 the strong clues.
+   Lairs set where the monster rises: spread them (each is used 3 to 7 times). `tests/evidence.test.js` checks it.
 8. **Pools stay meaningful.** [L] Game settings has pools: flesh and blood (Corporeal), spirits and shadows (the rest),
    old-world folklore. A balanced roster gives each pool monsters at every tier.
 

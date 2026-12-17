@@ -46,7 +46,7 @@ test('the card: no dice, no health or toughness, weak to every element', () => {
   assert.equal(c.hp, null);
   assert.equal(c.toughness, null);
   assert.deepEqual(c.weakness.sort(), ['crystal', 'fire', 'holy', 'iron', 'salt', 'silver']);
-  assert.deepEqual(c.evidence, { attack: 'M', observations: ['VN', 'SA', 'US'], lair: 'IL' });
+  assert.deepEqual(c.evidence, { attack: 'M', observations: ['LH', 'BA', 'VN'], lair: 'IL' });
 });
 
 test('it chases the nearest investigator by walking distance: 4 spaces, then 1 more every other turn', () => {

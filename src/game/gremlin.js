@@ -49,6 +49,9 @@
 //   Homecoming      what it jammed comes home Broken; on a win it leaves `spoils` (3) Broken cards a rarity up.
 //
 // The numbers sit on the card (`sabotage`), so CARD='{"gremlin":{"sabotage":{"bolt":4}}}' tries others.
+//
+// Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
+//   Physical; Machinery Gone Wrong, A Burn That Didn't Spread, Eyeshine That Isn't Animal; Unsettling Room.
 import { MONSTER_BY_ID, MONSTER_CARDS } from './cards/monsters.js';
 import { EQUIPMENT_BY_ID, EQUIPMENT_CARDS } from './cards/equipment.js';
 import { RANGE, cellRange } from './cards/injuries.js';

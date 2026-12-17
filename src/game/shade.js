@@ -12,6 +12,9 @@
 // No DOM, no three.js. The light it stands in is kept on the monster (monster.shadow: 'lit' | 'dark') so that
 // toughnessOf (equipmentPlay.js), which has no board to hand, can read it; refreshShades keeps it current after
 // every action, after the monster moves, and just before a blow lands.
+//
+// Evidence, realigned 2026-12-17 (cards/evidence.js; the notes above keep the clues as first designed):
+//   Spiritual; A Shadow With No Owner, Frost That Won't Melt, Grave Soil Indoors; Uncovered Grave.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { litAt } from './light.js';
 

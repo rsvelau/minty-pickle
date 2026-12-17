@@ -285,9 +285,9 @@ test('every member of a family has the same evidence; no card outside a family s
     for (const c of cards) assert.equal(key(c), key(cards[0]), `${fam}: ${c.name}`);
     for (const c of MONSTER_CARDS) if (c.family !== fam) assert.notEqual(key(c), key(cards[0]), `${c.name} outside ${fam}`);
   }
-  assert.deepEqual(MONSTER_BY_ID.werewolf.evidence, { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'TS' });
-  assert.deepEqual(MONSTER_BY_ID.barghest.evidence, { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UD' });
-  assert.deepEqual(MONSTER_BY_ID.redcap.evidence, { attack: 'P', observations: ['FW', 'PB', 'MW'], lair: 'BR' });
+  assert.deepEqual(MONSTER_BY_ID.werewolf.evidence, { attack: 'P', observations: ['PA', 'CM', 'GL'], lair: 'TS' });
+  assert.deepEqual(MONSTER_BY_ID.barghest.evidence, { attack: 'M', observations: ['PA', 'EY', 'CK'], lair: 'UD' });
+  assert.deepEqual(MONSTER_BY_ID.redcap.evidence, { attack: 'P', observations: ['PB', 'CM', 'BN'], lair: 'BR' });
   // The three family monsters that moved lairs still rise and the map still hosts them.
   for (const id of ['prime-werewolf', 'barghest-pack', 'alpha-pack', 'red-monarch', 'goblin', 'malformed-werewolf']) {
     const { state } = hunt(id);

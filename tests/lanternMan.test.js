@@ -52,9 +52,9 @@ test('the card: 14 health, toughness 4, 2 dice, ★; a Semi-Corporeal Spirit wea
   for (const a of LM.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.text);
 });
 
-test('its evidence is its own: Mental, Wet Trail, Feeling of Being Watched, Phantom Lights (new), Unsettling Room', () => {
-  assert.deepEqual(LM.evidence, { attack: 'M', observations: ['WT', 'FW', 'PL'], lair: 'UR' });
-  assert.equal(OBSERVATIONS.PL.label, 'Phantom Lights');
+test('its evidence is its own (2026-12-17): Mental, Lights Where No One Walks, A Doorway That Repeats, Drag Marks to the Water, Unsettling Room', () => {
+  assert.deepEqual(LM.evidence, { attack: 'M', observations: ['PL', 'LH', 'WT'], lair: 'UR' });
+  assert.equal(OBSERVATIONS.PL.label, 'Lights Where No One Walks');   // the heir of Phantom Lights (2026-12-17)
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== LM) assert.notEqual(key(c.evidence), key(LM.evidence), c.name);
 });

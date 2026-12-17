@@ -57,8 +57,8 @@ test('the card: 20 health, toughness 6, 2 dice, ★★; a Semi-Corporeal Spirit 
   for (const a of MA.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.text);
 });
 
-test('its evidence is its own: Mental, Waking Nightmare, Feeling of Being Watched, Knotted Hair, Unsettling Room', () => {
-  assert.deepEqual(MA.evidence, { attack: 'M', observations: ['WN', 'FW', 'KH'], lair: 'UR' });
+test('its evidence is its own (2026-12-17): Mental, Sheets Knotted in Sleep, A Doorway That Repeats, Barricade, Empty Room, Unsettling Room', () => {
+  assert.deepEqual(MA.evidence, { attack: 'M', observations: ['TB', 'LH', 'BA'], lair: 'UR' });
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== MA && c.family !== 'mare') assert.notEqual(key(c.evidence), key(MA.evidence), c.name);
 });

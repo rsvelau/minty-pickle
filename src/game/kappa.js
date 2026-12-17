@@ -33,6 +33,10 @@
 // The numbers sit on the card (`kappa`), so CARD='{"kappa":{"kappa":{"dish":1}}}' tries others in a playtest.
 //
 // No DOM, no three.js.
+//
+// Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
+//   Physical; Drag Marks to the Water, Offerings Licked Clean, A Child's Shoe; Hidden Cavern; the Weeping Kappa:
+//   Physical; Drag Marks to the Water, Offerings Licked Clean, Long Wet Hair; Hidden Cavern.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { inFlood } from './eventPlay.js';

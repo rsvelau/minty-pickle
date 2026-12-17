@@ -37,7 +37,7 @@ test('the card: 12 health, 1 toughness, 2 dice, a Corporeal Demon; no printed we
   assert.deepEqual([c.hp, c.toughness, c.badge, c.regenUnweak], [12, 1, 2, 4]);
   assert.ok(c.traits.includes('Corporeal') && c.traits.includes('Demon'));
   assert.deepEqual(c.weakness, []);
-  assert.deepEqual(c.evidence, { attack: 'M', observations: ['LH', 'WN', 'PB'], lair: 'OR' });
+  assert.deepEqual(c.evidence, { attack: 'M', observations: ['IR', 'LH', 'WD'], lair: 'OR' });
 });
 
 test('two secret weaknesses: unused and unseen until the Library; a ritual adds a different one, known at once', () => {

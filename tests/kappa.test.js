@@ -51,8 +51,8 @@ test('the card: 14 health, toughness 5, 2 dice, ★; a Corporeal Fae weak to iro
   for (const a of KP.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.text);
 });
 
-test('its evidence is its own: Physical, Wet Trail, Signs of Distress, Claw Marks, Hidden Cavern', () => {
-  assert.deepEqual(KP.evidence, { attack: 'P', observations: ['WT', 'SD', 'CM'], lair: 'HC' });
+test('its evidence is its own (2026-12-17): Physical, Drag Marks to the Water, Offerings Licked Clean, A Child\'s Shoe, Hidden Cavern', () => {
+  assert.deepEqual(KP.evidence, { attack: 'P', observations: ['WT', 'OF', 'CH'], lair: 'HC' });
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== KP) assert.notEqual(key(c.evidence), key(KP.evidence), c.name);
 });

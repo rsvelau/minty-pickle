@@ -29,6 +29,9 @@
 //              card, in turns: 1 for now.)
 //
 // No DOM, no three.js.
+//
+// Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
+//   Spiritual; Roots Overnight, Offerings Licked Clean, Wards Torn Down; Ossuary.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { cellLabel } from '../core/state.js';

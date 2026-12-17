@@ -131,8 +131,27 @@ export function migrateState(state) {
   if (state.seenMarkers === undefined && state.markerSight === undefined) state.markerSight = false;
   // Faith (2026-12-03): a character saved before it existed is D in it.
   for (const c of Object.values(state.characters ?? {})) if (c?.stats && !c.stats.faith) c.stats.faith = FAITH_DEFAULT;
+  realignEvidence(state);
   state.version = v;
   return state;
+}
+
+// The evidence realignment (2026-12-17, cards/evidence.js): a hunt saved under the old evidence takes its monster's
+// current cards in the same places, so what was found stays found, under its new name.
+export function realignEvidence(state) {
+  const m = state.mystery;
+  const ev = MONSTER_BY_ID[m?.monster]?.evidence;
+  if (!ev || !Array.isArray(m.deck)) return;
+  const fits = m.deck.every((c) => (c.kind === 'lair' ? c.code === ev.lair : ev.observations.includes(c.code)));
+  if (fits) return;
+  const rename = { observation: {}, lair: {} };
+  let k = 0;
+  m.deck = m.deck.map((c) => {
+    const code = c.kind === 'lair' ? ev.lair : ev.observations[k++];
+    rename[c.kind][c.code] = code;
+    return { ...c, code };
+  });
+  for (const f of m.found ?? []) if (rename[f.kind]?.[f.code]) f.code = rename[f.kind][f.code];
 }
 
 // Seats: name and colour (also used by the 3D figures).

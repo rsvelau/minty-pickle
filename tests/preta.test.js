@@ -52,9 +52,9 @@ test('the card: 16 health, toughness 4, 2 dice, ★★; an Incorporeal Spirit we
   for (const a of PR.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.text);
 });
 
-test('its evidence is its own: Spiritual, Unexplained Illness, Withered Remains, Spoiled Offerings (new), Occult Ritual', () => {
-  assert.deepEqual(PR.evidence, { attack: 'S', observations: ['UI', 'WR', 'SO'], lair: 'OR' });
-  assert.equal(OBSERVATIONS.SO.label, 'Spoiled Offerings');
+test('its evidence is its own (2026-12-17): Spiritual, Offerings Licked Clean, Flies at a Sealed Door, A Shadow With No Owner, Occult Ritual', () => {
+  assert.deepEqual(PR.evidence, { attack: 'S', observations: ['OF', 'FL', 'US'], lair: 'OR' });
+  assert.ok(PR.evidence.observations.every((o) => OBSERVATIONS[o]?.text));
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== PR && c.family !== 'preta') assert.notEqual(key(c.evidence), key(PR.evidence), c.name);
 });

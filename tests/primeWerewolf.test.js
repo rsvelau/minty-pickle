@@ -30,7 +30,7 @@ function setup(markers = [[5, 1], [10, 1], [20, 1], [25, 1]]) {
 test('the card: 32 health, toughness 5, 4 dice, ☠; the Werewolf\'s evidence exactly (the werewolf family)', () => {
   assert.deepEqual([PW.hp, PW.toughness, PW.badge, PW.stars], [32, 5, 4, 6]);
   assert.equal(starsText(PW.stars), '☠');
-  assert.deepEqual(PW.evidence, { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'TS' });
+  assert.deepEqual(PW.evidence, { attack: 'P', observations: ['PA', 'CM', 'GL'], lair: 'TS' });
   assert.deepEqual(PW.evidence, MONSTER_BY_ID.werewolf.evidence);
   assert.equal(PW.family, 'werewolf');
   for (const a of PW.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.name);

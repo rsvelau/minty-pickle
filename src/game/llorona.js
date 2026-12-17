@@ -30,6 +30,9 @@
 // The numbers sit on the card (`cry`, `sweep`), so CARD='{"la-llorona":{"sweep":{"n":3,"rounds":1}}}' tries others.
 //
 // No DOM, no three.js.
+//
+// Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
+//   Spiritual; Drag Marks to the Water, A Child's Shoe, Long Wet Hair; Hidden Cavern.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 
 export const SWEEP_DEFAULTS = { ability: 'Into the River', n: 4, rounds: 2 };

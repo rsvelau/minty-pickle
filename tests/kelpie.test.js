@@ -56,9 +56,9 @@ test('the card: 14 health, toughness 5, 2 dice, ★; Spiritual, weak to iron and
   for (const a of KE.abilities) { assert.deepEqual(parseAbility(a.text).unknown, [], a.text); assert.ok(MONSTER_TEXT.kelpie.says[a.name], a.name); }
 });
 
-test('its evidence is its own: Spiritual, Wet Trail, Feeling of Being Watched, Hoofprints at the Water\'s Edge, Hidden Cavern', () => {
-  assert.deepEqual(KE.evidence, { attack: 'S', observations: ['WT', 'FW', 'HW'], lair: 'HC' });
-  assert.ok(OBSERVATIONS.HW);
+test('its evidence is its own (2026-12-17): Spiritual, Drag Marks to the Water, Hoofprints From Nowhere, A Wall of Missing Posters, Hidden Cavern', () => {
+  assert.deepEqual(KE.evidence, { attack: 'S', observations: ['WT', 'HF', 'VN'], lair: 'HC' });
+  assert.ok(KE.evidence.observations.every((o) => OBSERVATIONS[o]?.text));
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== KE) assert.notEqual(key(c.evidence), key(KE.evidence), c.name);
 });

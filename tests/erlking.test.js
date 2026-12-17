@@ -65,9 +65,9 @@ test('the card: no health, toughness 4, ★★; Mental Fae, weak to silver and M
   assert.deepEqual(parseAbility('Pursue (4) and Daughters (2)').ops.map((o) => [o.op, o.n]), [['pursue', 4], ['daughters', 2]]);
 });
 
-test('his evidence is his own: Mental, Echoing Voices, Shimmering Air, Small Footprints Leading Away, Impossible Labyrinth', () => {
-  assert.deepEqual(EK.evidence, { attack: 'M', observations: ['EV', 'SA', 'SF'], lair: 'IL' });
-  assert.ok(OBSERVATIONS.SF);
+test('his evidence is his own (2026-12-17): Mental, A Child\'s Shoe, Roots Overnight, Lights Where No One Walks, Impossible Labyrinth', () => {
+  assert.deepEqual(EK.evidence, { attack: 'M', observations: ['CH', 'RF', 'PL'], lair: 'IL' });
+  assert.ok(EK.evidence.observations.every((o) => OBSERVATIONS[o]?.text));
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== EK) assert.notEqual(key(c.evidence), key(EK.evidence), c.name);
 });

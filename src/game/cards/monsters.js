@@ -61,7 +61,7 @@ export const MONSTER_CARDS = [
       A('mental', 'Terrifying Howl', '4-5', 'Area Attack (4, Rad 3)'),
       A('none', 'Lick Wounds', '6', 'Retreat (5) and Heal (6)'),
     ],
-    evidence: { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'TS' },
+    evidence: { attack: 'P', observations: ['PA', 'CM', 'GL'], lair: 'TS' },
   },
   // Malformed Werewolf (designer, 2026-12-06): a straight downgrade of the Werewolf, meant for ★, tuned so the
   // starters win about 75% (Option A: 1 die, health 12, toughness 2, every number down). With one die, "−1 die"
@@ -82,7 +82,7 @@ export const MONSTER_CARDS = [
       A('mental', 'Terrifying Howl', '4-5', 'Area Attack (3, Rad 3)'),
       A('none', 'Lick Wounds', '6', 'Retreat (5) and Heal (3)'),
     ],
-    evidence: { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'TS' },
+    evidence: { attack: 'P', observations: ['PA', 'CM', 'GL'], lair: 'TS' },
   },
   // Prime Werewolf (designer, 2026-12-06): ☠ (1 Skull: 75% wins only for an all-SS team), the Werewolf pushed to
   // extremes. Answers: Rallying Call's wolf was an experiment: a Malformed Werewolf (all-SS teams 78%; a full Werewolf: 53%); at most 3
@@ -105,7 +105,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Blood Feast', '6', 'Pursue (6), Consume (4) and Heal (4)'),
       A('none', 'Alpha’s Hide', 'Persistent', 'At end of turn Heal (3), unless silver hit it this round'),
     ],
-    evidence: { attack: 'P', observations: ['CM', 'MW', 'SH'], lair: 'TS' },
+    evidence: { attack: 'P', observations: ['PA', 'CM', 'GL'], lair: 'TS' },
   },
   {
     id: 'barghest', name: 'Barghest', hp: null, toughness: null, badge: 2, stars: 1, family: 'barghest',
@@ -120,7 +120,7 @@ export const MONSTER_CARDS = [
       A('none', 'Stalk', '1-4', 'Pursue (5)'),
       A('spiritual', 'Shadow Trap', '5-6', 'Teleport (nearest light source) and Trap (2 dice)'),
     ],
-    evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UD' },
+    evidence: { attack: 'M', observations: ['PA', 'EY', 'CK'], lair: 'UD' },
   },
   // Pack of Barghests (designer, 2026-12-06): ★★★. Three Barghests: the card's at its lair, two more on the nearest road
   // spaces (monsters.js spawnPack). The Barghest's objective (one cleansed escape wins) and abilities, each its own.
@@ -139,7 +139,7 @@ export const MONSTER_CARDS = [
       A('none', 'Stalk', '1-4', 'Pursue (5)'),
       A('spiritual', 'Shadow Trap', '5-6', 'Teleport (nearest light source) and Trap (2 dice)'),
     ],
-    evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UD' },
+    evidence: { attack: 'M', observations: ['PA', 'EY', 'CK'], lair: 'UD' },
   },
   // Alpha Pack of Barghests (designer, 2026-12-06): ☠. The Alpha and two Barghests. Flush Out (redMonarch.js-style
   // own file: barghestPack.js): the Alpha weighs every building with a wall within Mid range of it and someone inside,
@@ -161,7 +161,7 @@ export const MONSTER_CARDS = [
       A('none', 'Flush Out', '3-5', 'Flush Out (a building with a wall within Mid range; it closes in 8 first)'),
       A('spiritual', 'Shadow Trap', '6', 'Teleport (nearest light source) and Trap (2 dice)'),
     ],
-    evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UD' },
+    evidence: { attack: 'M', observations: ['PA', 'EY', 'CK'], lair: 'UD' },
   },
   {
     id: 'hellhounds', name: 'Hellhounds', hp: 3, toughness: 2, badge: 4, stars: 3,
@@ -178,7 +178,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Harrow', '1-4', 'Pursue (5) and Attack (3)'),
       A('physical', 'Pin', '5-6', 'Pursue (5) and Pin (5)'),
     ],
-    evidence: { attack: 'P', observations: ['CM', 'SS', 'SH'], lair: 'OR' },
+    evidence: { attack: 'P', observations: ['PA', 'BU', 'WD'], lair: 'OR' },
   },
   {
     id: 'skinwalker', name: 'Skinwalker', hp: 20, toughness: 4, badge: 2, stars: 3,
@@ -194,7 +194,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Bear Maul', '4-5', 'Pursue (5) and Drag (die, 5M into nearest building)'),
       A('spiritual', 'Curseblood Ritual', '6', 'Teleport to Lair, +1 ritual. At 3 ritual: Global Attack (10)'),
     ],
-    evidence: { attack: 'S', observations: ['SD', 'SH', 'ES'], lair: 'TS' },
+    evidence: { attack: 'S', observations: ['PA', 'HL', 'EY'], lair: 'TS' },
   },
   {
     id: 'wendigo', name: 'Wendigo', hp: 20, toughness: 1, badge: 2, stars: 4,
@@ -209,7 +209,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Inhuman Speed', '1-3', 'Outflank (20) Attack (die)'),
       A('physical', 'Feed', '4-6', 'Lure (die, R4), Consume (die)'),
     ],
-    evidence: { attack: 'M', observations: ['CM', 'IS', 'SD'], lair: 'HC' }, // card prints HS; the ref sheet says Inhuman Shriek
+    evidence: { attack: 'M', observations: ['CS', 'BN', 'EY'], lair: 'TS' },
   },
   {
     id: 'banshee', name: 'Banshee', hp: 15, toughness: 2, badge: 1, stars: 3,
@@ -225,7 +225,7 @@ export const MONSTER_CARDS = [
       A('mental', 'Keen', '1-4', 'Area Attack (2 dice, R5). Only affects outdoor spaces'),
       A('physical', 'Swoop', '5-6', 'Immediately land adjacent to the nearest player and Attack (5)'),
     ],
-    evidence: { attack: 'M', observations: ['CS', 'LT', 'IS'], lair: 'UG' },
+    evidence: { attack: 'M', observations: ['CK', 'HR', 'GL'], lair: 'UG' },
   },
   {
     id: 'ushi-oni', name: 'Ushi-Oni', hp: 30, toughness: 5, badge: 1, stars: 3,
@@ -240,7 +240,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Run Down', '4-5', 'Trample (die, 5)'),
       A('spiritual', 'Miasma', '6', 'Area Attack (4, Rad 3)'),
     ],
-    evidence: { attack: 'P', observations: ['OT', 'LT', 'WT'], lair: 'HC' },
+    evidence: { attack: 'P', observations: ['WT', 'HF', 'CP'], lair: 'HC' },
   },
   {
     id: 'redcap', name: 'Redcap', hp: 9, toughness: 10, badge: 1, stars: 3, family: 'redcap',
@@ -255,7 +255,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Chase', '1-3', 'Pursue (6) Attack (10)'),
       A('physical', 'Route', '4-6', 'Outflank (10) Attack (6)'),
     ],
-    evidence: { attack: 'P', observations: ['FW', 'PB', 'MW'], lair: 'BR' },
+    evidence: { attack: 'P', observations: ['PB', 'CM', 'BN'], lair: 'BR' },
   },
   // Goblin (designer, 2026-12-06): the Redcap for beginners, target ★ (75% for an all-D team). Normal weapons bite a
   // little (toughness 3), iron and holy hits take health without making it angrier, and it Skulks away ("it knows
@@ -277,7 +277,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Route', '4-5', 'Outflank (8) Attack (3)'),
       A('none', 'Skulk', '6', 'Retreat (6)'),
     ],
-    evidence: { attack: 'P', observations: ['FW', 'PB', 'MW'], lair: 'BR' },
+    evidence: { attack: 'P', observations: ['PB', 'CM', 'BN'], lair: 'BR' },
   },
   // Red Monarch (designer, 2026-12-06): the king of the redcaps, the Redcap's expert level. ☠ if all-SS teams win
   // about 75%. Answers: Muster the Court summons Goblins (most 2); once the Monarch falls the win is secured, and its
@@ -300,7 +300,7 @@ export const MONSTER_CARDS = [
       A('mental', 'Muster the Court', '5-6', 'Summon (Goblin, 2). If it can’t: Area Attack (6, Rad 3)'),
       A('none', 'Blood-Soaked Crown', 'Persistent', 'End of turn: drew blood, it heals 2; drew none, it loses 3'),
     ],
-    evidence: { attack: 'P', observations: ['FW', 'PB', 'MW'], lair: 'BR' },
+    evidence: { attack: 'P', observations: ['PB', 'CM', 'BN'], lair: 'BR' },
   },
   {
     id: 'poltergeist', name: 'Poltergeist', hp: null, toughness: null, badge: 1, stars: 3,
@@ -314,7 +314,7 @@ export const MONSTER_CARDS = [
       A('mental', 'Torment', '1-3', 'Area Attack (die, nearest occupied building to Lair)'),
       A('physical', 'Heave', '4-6', 'Target (nearest player to Lair) and Pin (5)'),
     ],
-    evidence: { attack: 'M', observations: ['CS', 'FW', 'LT'], lair: 'UR' },
+    evidence: { attack: 'M', observations: ['GL', 'CS', 'BA'], lair: 'UR' },
   },
   {
     id: 'white-lady', name: 'White Lady', hp: null, toughness: null, badge: 1, stars: 3,
@@ -328,7 +328,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Wrath', '4-5', 'Target (least injured player inside), Attack (3 dice)'),
       A('mental', 'Regret', '6', 'Unblock (all doors), Area Attack (die, all players inside)'),
     ],
-    evidence: { attack: 'M', observations: ['CS', 'WT', 'EV'], lair: 'UG' },
+    evidence: { attack: 'M', observations: ['HR', 'CS', 'CK'], lair: 'UR' },
   },
   {
     id: 'strigoi', name: 'Strigoi', hp: 10, toughness: null, badge: 1, stars: 3,
@@ -343,7 +343,7 @@ export const MONSTER_CARDS = [
       A('spiritual', 'Charm', '4-5', 'Area Attack (4, Rad 8); everyone it hurts: Pull (4) toward it and Exhaust (all defensive dice)'),
       A('physical', 'Unholy Burn', '6', 'Target (Cosor holder) and Attack (4), then Drop (Cosor): it lies there, and they can’t move or pick it up on their next turn'),
     ],
-    evidence: { attack: 'S', observations: ['WR', 'IS', 'PB'], lair: 'UG' },
+    evidence: { attack: 'S', observations: ['TB', 'IR', 'GS'], lair: 'UG' },
   },
   {
     id: 'adze', name: 'Adze', hp: 30, toughness: 2, badge: 3, stars: 5,
@@ -361,7 +361,7 @@ export const MONSTER_CARDS = [
       A('spiritual', 'Bar Victim', '3-4', 'Attack ({5}, die) and Exhaust (defensive die)'),
       A('spiritual', 'Infirmary Victim', '5-6', 'Attack ({13}, die) and Exhaust (defensive die)'),
     ],
-    evidence: { attack: 'S', observations: ['UI', 'FW', 'SL'], lair: 'TS' },
+    evidence: { attack: 'S', observations: ['PL', 'CH', 'FL'], lair: 'TS' },
   },
   {
     id: 'shadow-people', name: 'Shadow People', hp: null, toughness: null, badge: 0, stars: 3,
@@ -377,7 +377,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Umbral Stab', 'Persistent', 'Attack (die) any player the first time they enter a lit space on each move', { darkness: true }),
       A('none', 'Suffocating Darkness', 'Persistent', 'A player with a lit candle who ends their turn in the dark flips a coin. Tails: extinguish'),
     ],
-    evidence: { attack: 'M', observations: ['CS', 'FW', 'US'], lair: 'UD' },
+    evidence: { attack: 'M', observations: ['US', 'EY', 'BA'], lair: 'UD' },
   },
   {
     // Designer, 2026-12-02. No dice (badge 0): it takes no actions, it chases (monsterTurn.js shamblerTurn).
@@ -391,7 +391,7 @@ export const MONSTER_CARDS = [
     weakness: ['silver', 'salt', 'holy', 'crystal', 'iron', 'fire'], immune: [],
     weaknessTrack: [{ hits: null, text: 'Hit by 3 different elements: it releases everyone it has Enveloped, then splits in two. Both are stunned for a turn, then move again from 4.' }],
     abilities: [],
-    evidence: { attack: 'M', observations: ['VN', 'SA', 'US'], lair: 'IL' },
+    evidence: { attack: 'M', observations: ['LH', 'BA', 'VN'], lair: 'IL' },
   },
   {
     // Designer, 2026-12-03. Its weaknesses are secret (game/rakshasa.js): two random, found at the Library; a ritual
@@ -409,7 +409,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Deceptive Strike', '4-5', 'Pursue (6) and Attack (die)', { disguise: true }),
       A('none', 'Illusory Allies', '6', 'Two illusory clones at random places; it swaps places with one', { illusions: true }),
     ],
-    evidence: { attack: 'M', observations: ['LH', 'WN', 'PB'], lair: 'OR' },
+    evidence: { attack: 'M', observations: ['IR', 'LH', 'WD'], lair: 'OR' },
   },
   // Shade (designer, 2026-12-09): ★ fodder for low-level teams, in hunts and Incursions, and a future roaming spawn.
   // A plain Kill; two mechanics, both about light (rules: game/shade.js, with the designer's answers).
@@ -428,7 +428,7 @@ export const MONSTER_CARDS = [
       A('spiritual', 'Slip Through Shadows', '4-5', 'Teleport (dark space nearest the nearest player) and Attack (3)'),
       A('none', 'Fade', '6', 'Retreat (6) into the dark'),
     ],
-    evidence: { attack: 'S', observations: ['CS', 'US', 'EV'], lair: 'UG' },
+    evidence: { attack: 'S', observations: ['US', 'CS', 'GS'], lair: 'UG' },
   },
   // Barghest Whelp (docs/ATTACK_TIERS_SPEC.md §5; 2026-12-10): the ★ Mental raider the Savage Attack's pool lacked,
   // and the barghest family's minion. Summoned only (an Attack's minion, an Incursion raider), never hunted: it would
@@ -447,7 +447,7 @@ export const MONSTER_CARDS = [
       A('mental', 'Mournful Bay', '4-5', 'Area Attack (3, Rad 2)'),
       A('none', 'Slink', '6', 'Retreat (5)'),
     ],
-    evidence: { attack: 'M', observations: ['CS', 'DT', 'SH'], lair: 'UD' },
+    evidence: { attack: 'M', observations: ['PA', 'EY', 'CK'], lair: 'UD' },
   },
   // The Mare (designer, 2026-12-14): ★★ (a placeholder on the current rules until the full rebalance), the first ★★
   // monster and the night-rider that gave the nightmare its name. A standalone monster, a plain Kill. One signature
@@ -471,7 +471,7 @@ export const MONSTER_CARDS = [
       A('mental', 'Ride', '4-5', 'Ride (8) onto a lone investigator. None alone in reach: Attack (die)'),
       A('none', 'Slip Away', '6', 'Retreat (6)'),
     ],
-    evidence: { attack: 'M', observations: ['WN', 'FW', 'KH'], lair: 'UR' },
+    evidence: { attack: 'M', observations: ['TB', 'LH', 'BA'], lair: 'UR' },
   },
   {
     // The Mother of Mares (designer, 2026-12-17: "go with the defaults"): the mare family's apex, ☠. The Mare pushed to
@@ -494,7 +494,7 @@ export const MONSTER_CARDS = [
       A('mental', 'Brood', '5', 'Summon (Night Foal, 2). If it can’t: Pursue (10) and Attack (2 dice)'),
       A('none', 'Slip Away', '6', 'Retreat (6)'),
     ],
-    evidence: { attack: 'M', observations: ['WN', 'FW', 'KH'], lair: 'UR' },
+    evidence: { attack: 'M', observations: ['TB', 'LH', 'BA'], lair: 'UR' },
   },
   {
     // The Night Foal (2026-12-17): the mare family's ★1, summon-only (§2.7, §2.8): the Mother's Brood, and what a Savage
@@ -512,7 +512,7 @@ export const MONSTER_CARDS = [
       A('mental', 'Kick', '4-5', 'Pursue (4) and Attack (die + 1)'),
       A('none', 'Shy Away', '6', 'Retreat (5)'),
     ],
-    evidence: { attack: 'M', observations: ['WN', 'FW', 'KH'], lair: 'UR' },
+    evidence: { attack: 'M', observations: ['TB', 'LH', 'BA'], lair: 'UR' },
   },
   // The Dullahan (designer, 2026-12-14): ★★, the Irish headless rider, the Mare's opposite (it punishes a team that
   // bunches up). A standalone monster, a plain Kill. One signature mechanic, Bloody Lash, and one small rule, Gates
@@ -534,7 +534,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Ride Down', '4-5', 'Trample (die, 6)'),
       A('none', 'Wheel Away', '6', 'Retreat (6)'),
     ],
-    evidence: { attack: 'P', observations: ['OT', 'PB', 'GF'], lair: 'BR' },
+    evidence: { attack: 'P', observations: ['CK', 'HF', 'PB'], lair: 'BR' },
   },
   // The Death Coach (designer, 2026-12-16 pitch; answers 2026-12-17): ★★★★, the dullahan family's second rung. The
   // Dullahan's horse grew a carriage out of its own ribs, and something drives it. Two bodies: the Coach (this card,
@@ -557,7 +557,7 @@ export const MONSTER_CARDS = [
       A('none', 'Rein In', '5', 'Rein In (8)'),
       A('none', 'Wheel Away', '6', 'Retreat (6)'),
     ],
-    evidence: { attack: 'P', observations: ['OT', 'PB', 'GF'], lair: 'BR' },
+    evidence: { attack: 'P', observations: ['CK', 'HF', 'PB'], lair: 'BR' },
   },
   // The Death Coach's Driver (deathCoach.js): a headless coachman with a whip of spine, the Dullahan on foot. Comes only
   // with its Coach (summonOnly): killed, its health goes into the Coach, and it climbs down again.
@@ -576,7 +576,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Spine Whip', '5', 'Pursue (6) and Lash (2 dice)'),
       A('physical', 'Back to the Box', '6', 'Immediately land adjacent to its Coach and Lash (2 dice)'),
     ],
-    evidence: { attack: 'P', observations: ['OT', 'PB', 'GF'], lair: 'BR' },
+    evidence: { attack: 'P', observations: ['CK', 'HF', 'PB'], lair: 'BR' },
   },
   // The Preta (designer, 2026-12-14): ★★, the hungry ghost (Sanskrit preta), the first Spiritual ★★. A standalone
   // monster, a plain Kill. One signature mechanic, Hunger, and the offering that answers it (rules and the
@@ -599,7 +599,7 @@ export const MONSTER_CARDS = [
       A('spiritual', 'Devour', '4-5', 'Pursue (6) and Consume (die)'),
       A('none', 'Drift', '6', 'Retreat (6)'),
     ],
-    evidence: { attack: 'S', observations: ['UI', 'WR', 'SO'], lair: 'OR' },
+    evidence: { attack: 'S', observations: ['OF', 'FL', 'US'], lair: 'OR' },
   },
   // The Hungry Host (designer, 2026-12-16; answers 2026-12-17): ★★★★, the preta family's second rung, three bloated
   // ghosts joined by one throat. The Preta's rules, three bodies (spawnPack, as the Gremlin Swarm) and one shared
@@ -623,7 +623,7 @@ export const MONSTER_CARDS = [
       A('spiritual', 'Devour', '4-5', 'Pursue (6) and Consume (die)'),
       A('none', 'Drift', '6', 'Retreat (6)'),
     ],
-    evidence: { attack: 'S', observations: ['UI', 'WR', 'SO'], lair: 'OR' },
+    evidence: { attack: 'S', observations: ['OF', 'FL', 'US'], lair: 'OR' },
   },
   // The Ankou (designer, 2026-12-14): ★★, Death's servant of Breton folklore, the first objective monster at ★★. Built
   // from the legend: his creaking cart keeps to the streets and comes for one investigator; break it by pulling its
@@ -644,7 +644,7 @@ export const MONSTER_CARDS = [
       A('spiritual', 'The Head Turns', '4-5', 'Pursue (4) and LoS Attack (die)'),
       A('spiritual', 'The Scythe', '6', 'Area Attack (die, 1)'),
     ],
-    evidence: { attack: 'S', observations: ['OT', 'GF', 'CW'], lair: 'OS' },
+    evidence: { attack: 'S', observations: ['CK', 'HF', 'GS'], lair: 'OS' },
   },
   // The Lantern Man (designer, 2026-12-15): ★, the marsh light of the fens, the first standalone Mental ★ and a ★
   // Mental raider. A plain Kill; one mechanic, Drawn to the Light (the Shade's opposite) (rules,
@@ -666,7 +666,7 @@ export const MONSTER_CARDS = [
       A('mental', 'Lead Astray', '4-5', 'Pursue (4), Lure (die, R4) and Attack (die + 2)'),
       A('none', 'Gutter Out', '6', 'Retreat (6) into the dark'),
     ],
-    evidence: { attack: 'M', observations: ['WT', 'FW', 'PL'], lair: 'UR' },
+    evidence: { attack: 'M', observations: ['PL', 'LH', 'WT'], lair: 'UR' },
   },
   // The Kappa (designer, 2026-12-15): ★, the river imp of Japanese folklore, a Physical ★ raider. A plain Kill; one
   // mechanic, the Dish and the bow that mirrors it (rules, the lore and the designer's answers: game/kappa.js).
@@ -686,7 +686,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Pull Under', '4-5', 'Pursue (4) and Attack (2 dice)'),
       A('none', 'Back to the River', '6', 'Retreat (6)'),
     ],
-    evidence: { attack: 'P', observations: ['WT', 'SD', 'CM'], lair: 'HC' },
+    evidence: { attack: 'P', observations: ['WT', 'OF', 'CH'], lair: 'HC' },
   },
   // The Duppy (designer, 2026-12-15): ★, the restless dead of Caribbean folklore, a Spiritual ★ raider. A plain Kill
   // whose counterplay is fetched from the sites: dry beans at the Market, beads at the Boutique, scattered for it to
@@ -709,7 +709,7 @@ export const MONSTER_CARDS = [
       A('spiritual', 'Duppy Breath', '4-5', 'Pursue (4) and Area Attack (die, 1)'),
       A('none', 'Fade Among the Graves', '6', 'Retreat (6) into the dark'),
     ],
-    evidence: { attack: 'S', observations: ['EV', 'FW', 'WR'], lair: 'OS' },
+    evidence: { attack: 'S', observations: ['RF', 'OF', 'WD'], lair: 'OS' },
   },
   // The Pontianak (designer, 2026-12-15): ★, the woman's ghost of Malay folklore, a Mental ★ pure objective. Facing:
   // she faces the one she hunts and strikes only what is in front of her; drive an iron nail into her nape from directly
@@ -730,7 +730,7 @@ export const MONSTER_CARDS = [
       A('mental', 'Long Nails', '4-5', 'Pursue (4) and Attack (2 dice)'),
       A('mental', 'The Cry Falls Silent', '6', 'Pursue (8) and Attack (die)'),
     ],
-    evidence: { attack: 'M', observations: ['EV', 'FW', 'SW'], lair: 'UD' },
+    evidence: { attack: 'M', observations: ['RF', 'HR', 'PB'], lair: 'UD' },
   },
   // The Jiangshi (designer, 2026-12-15): ★★, the hopping corpse of Chinese folklore, a Physical ★★ pure objective.
   // Breath: it hunts only those who moved this round; stick a written talisman on it from directly in front (rules, the
@@ -752,7 +752,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Drain Qi', '4-5', 'Pursue (4) and Area Attack (2 dice, 2)'),
       A('physical', 'Stiff-Armed Lunge', '6', 'Pursue (8) and Attack (2 dice)'),
     ],
-    evidence: { attack: 'P', observations: ['OT', 'SD', 'TT'], lair: 'IL' },
+    evidence: { attack: 'P', observations: ['WD', 'IR', 'GS'], lair: 'IL' },
   },
   // The Ghūl (designer, 2026-12-15): ★★, the desert shapeshifter of Arabian folklore, a Mental ★★ raider. A plain Kill;
   // one mechanic, One Blow: only the first blow that wounds it each round counts (rules, the lore and the designer's
@@ -772,7 +772,7 @@ export const MONSTER_CARDS = [
       A('mental', 'Rend', '4-5', 'Pursue (6) and Attack (2 dice)'),
       A('none', 'Among the Ruins', '6', 'Retreat (6) into the dark'),
     ],
-    evidence: { attack: 'M', observations: ['OT', 'LT', 'WR'], lair: 'UD' },
+    evidence: { attack: 'M', observations: ['BN', 'GS', 'BU'], lair: 'UD' },
   },
   // The Golem (designer, 2026-12-15): ★★, the clay giant of Jewish folklore, a Physical ★★ raider. A plain Kill; Emet
   // (rub out the letters on its brow, an Arcane test), Literal (it hunts whoever last struck at it) and Topple (rules,
@@ -793,13 +793,14 @@ export const MONSTER_CARDS = [
       A('physical', 'Crushing Grip', '4-5', 'Pursue (3) and Attack (2 dice)'),
       A('physical', 'Unbidden', '6', 'Pursue (6) and Attack (2 dice)'),
     ],
-    evidence: { attack: 'P', observations: ['CC', 'ES', 'OT'], lair: 'OR' },
+    evidence: { attack: 'P', observations: ['WD', 'GL', 'CP'], lair: 'OR' },
   },
   // The Clockwork Golem (designer, 2026-12-16 pitch; 2026-12-17: "you can use the same clue"): ★★★★, the first cousin
   // (docs/MONSTER_DESIGN.md §2: one Observation swapped). Clay over brass gears, the word on its brow stamped on a
   // turning dial. The Golem's rules (Emet, Literal, Topple: golem.js) with the Gremlin's Sabotage (gremlin.js): a blow
   // that gets through jams the victim's best item, and since it hunts whoever last struck at it, every blow struck
-  // puts the striker's gear at risk. Evidence: the Golem's with Odd Tracks swapped for the Gremlin's Sabotaged Machinery.
+  // puts the striker's gear at risk. Evidence: the Golem's with Odd Tracks swapped for the Gremlin's Sabotaged Machinery
+  // (since the realignment, 2026-12-17: Glass Broken Outward swapped for the Gremlin's Machinery Gone Wrong).
   // Claude's defaults: not a raider (kept out of the Devastating pool for now); the Gremlin's homecoming (what it
   // jammed comes home Broken, 3 Broken spoils a rarity up, Rare at ★4) comes with Sabotage.
   {
@@ -821,13 +822,14 @@ export const MONSTER_CARDS = [
       A('physical', 'Crushing Grip', '4-5', 'Pursue (3) and Attack (2 dice)'),
       A('physical', 'Unbidden', '6', 'Pursue (6) and Attack (2 dice)'),
     ],
-    evidence: { attack: 'P', observations: ['CC', 'ES', 'SM'], lair: 'OR' },
+    evidence: { attack: 'P', observations: ['WD', 'CP', 'SM'], lair: 'OR' },
   },
   {
     // The Weeping Kappa (designer, 2026-12-17): a ★★★ cousin of the Kappa, fused with La Llorona. The Kappa whole (the
-    // Dish, the Bow, the spill, Wet Trail, weak to iron), with her Into the River in place of Pull Under, and one new
+    // Dish, the Bow, the spill, the water dweller's step through floods, weak to iron), with her Into the River in place of Pull Under, and one new
     // rule that ties them: Overflowing, its Dish rolls 3 dice while it stands in floodwater (kappa.js). A cousin: the
-    // Kappa's evidence with Signs of Distress swapped for La Llorona's Distant Weeping. The designer's defaults
+    // Kappa's evidence with Signs of Distress swapped for La Llorona's Distant Weeping (since the realignment,
+    // 2026-12-17: A Child's Shoe swapped for La Llorona's Long Wet Hair). The designer's defaults
     // (2026-12-17): Overflowing at 3 dice; Into the River on 4-5; a raider; no Cry.
     id: 'weeping-kappa', name: 'Weeping Kappa', hp: 20, toughness: 6, badge: 3, stars: 3, cousinOf: 'kappa',
     raider: true,   // an Incursion raider: nothing it does needs a site
@@ -845,7 +847,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Into the River', '4-5', 'Pursue (4) and Attack (2 dice)'),
       A('none', 'Back to the River', '6', 'Retreat (6)'),
     ],
-    evidence: { attack: 'P', observations: ['WT', 'CM', 'DW'], lair: 'HC' },
+    evidence: { attack: 'P', observations: ['WT', 'OF', 'HR'], lair: 'HC' },
   },
   // Kuchisake-onna (designer, 2026-12-15): ★★, the Slit-Mouthed Woman of Japanese folklore, a Mental ★★ Kill. Her
   // Interest: once she asks you she sticks to you, each blow harder than the last; No buys you out with Wrath; the one
@@ -867,7 +869,7 @@ export const MONSTER_CARDS = [
       A('mental', 'Scissors', '4-5', 'Pursue (8) and Attack (2 dice)'),
       A('mental', 'Right Behind You', '6', 'Immediately land adjacent to the nearest player and Attack (2 dice)'),   // her Interest, if she has one
     ],
-    evidence: { attack: 'M', observations: ['LT', 'EV', 'DM'], lair: 'BR' },
+    evidence: { attack: 'M', observations: ['CH', 'PB', 'HR'], lair: 'BR' },
   },
   // The Manananggal (designer, 2026-12-15): ★★, the self-segmenting aswang of Philippine folklore, a Physical ★★ Kill.
   // Her legs stand at her Lair: salt or fire blows struck at them build up and ruin them, so she can't rejoin (heal);
@@ -888,7 +890,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Through the Thatch', '4-5', 'Through the Thatch (8) and Attack (2 dice)'),
       A('none', 'Rejoin', '6', 'Teleport to Lair and Heal (6)'),
     ],
-    evidence: { attack: 'P', observations: ['PB', 'SD', 'LW'], lair: 'HC' },
+    evidence: { attack: 'P', observations: ['HL', 'SY', 'PB'], lair: 'HC' },
   },
   // La Llorona (designer, 2026-12-15): ★★, the Weeping Woman of Mexican and Latin American folklore, a Spiritual ★★
   // Kill and a raider. The Cry finds whoever is farthest from her; Into the River sweeps its victim downstream and
@@ -909,7 +911,7 @@ export const MONSTER_CARDS = [
       A('spiritual', 'Into the River', '4-5', 'Pursue (4) and Attack (2 dice)'),
       A('spiritual', '¡Ay, mis hijos!', '6', 'Pursue (6) and Attack (die + 1)'),
     ],
-    evidence: { attack: 'S', observations: ['WT', 'CS', 'DW'], lair: 'HC' },
+    evidence: { attack: 'S', observations: ['WT', 'CH', 'HR'], lair: 'HC' },
   },
   // The Gremlin (designer, 2026-12-15): ★, the airfield sprite of RAF folklore (the Second World War), a Physical ★ Kill
   // and a raider. Sabotage: a blow that gets through jams one of your items (Engineering fixes it); it hunts whoever
@@ -930,7 +932,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Spare Parts', '4-5', 'Pursue (6) and Snatch (8)'),
       A('physical', 'Out of Your Kit', '6', 'Immediately land adjacent to the player carrying the most working Equipment and Attack (2 dice)'),   // the Tinkerer's prey (monsterTurn.js besideNearest); renamed from Into the Works (designer, 2026-12-16: there are no machines to vanish into)
     ],
-    evidence: { attack: 'P', observations: ['FW', 'SD', 'SM'], lair: 'UR' },
+    evidence: { attack: 'P', observations: ['SM', 'BU', 'EY'], lair: 'UR' },
   },
   // The Gremlin Swarm (designer, 2026-12-16: "build the swarm idea"): ★★★, the gremlin family's second rung, a heap of
   // gremlins that moves like one animal, all elbows and stolen spanners. The Gremlin's rules unchanged (game/gremlin.js),
@@ -961,7 +963,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Spare Parts', '4-5', 'Pursue (6) and Snatch (8)'),
       A('physical', 'Out of Your Kit', '6', 'Immediately land adjacent to the player carrying the most working Equipment and Attack (2 dice)'),
     ],
-    evidence: { attack: 'P', observations: ['FW', 'SD', 'SM'], lair: 'UR' },
+    evidence: { attack: 'P', observations: ['SM', 'BU', 'EY'], lair: 'UR' },
   },
   // The Aswang (designer, 2026-12-15): ★★★, the shapeshifter of Philippine folklore, a Physical ★★★ Kill. At midnight
   // it is one of three Strangers begging for help; look them in the eye (Sleuthing) to find it; hidden, it eats the
@@ -981,7 +983,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Long Tongue', '4-5', 'Pursue (4) and Attack (2 dice)'),
       A('physical', 'Back into the Crowd', '6', 'Slip into the crowd (once a night); after that, Pursue (6) and Attack (die + 2)'),
     ],
-    evidence: { attack: 'P', observations: ['WR', 'SD', 'IR'], lair: 'BR' },
+    evidence: { attack: 'P', observations: ['HL', 'IR', 'SY'], lair: 'BR' },
   },
   // The Pishtaco (designer, 2026-12-15): rules and the designer's answers in src/game/pishtaco.js.
   {
@@ -998,7 +1000,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Render', '4-5', 'Pursue (4) and Attack (2 dice)'),
       A('physical', 'Sleeping Powder', '6', 'Pursue (6) and Attack (die + 1)'),
     ],
-    evidence: { attack: 'P', observations: ['OT', 'SL', 'RT'], lair: 'UR' },
+    evidence: { attack: 'P', observations: ['HL', 'SM', 'VN'], lair: 'UR' },
   },
   // The Sluagh (designer, 2026-12-15): rules and the designer's answers in src/game/sluagh.js.
   {
@@ -1017,7 +1019,7 @@ export const MONSTER_CARDS = [
       A('spiritual', 'Soul Pull', '4-5', 'Soul Pull (6)'),
       A('spiritual', 'Westward Sweep', '6', 'Westward Sweep (2 dice)'),
     ],
-    evidence: { attack: 'S', observations: ['CS', 'LT', 'BW'], lair: 'UG' },
+    evidence: { attack: 'S', observations: ['SY', 'CK', 'US'], lair: 'UG' },
   },
   // The Corrupted Yaksha (designer, 2026-12-15): rules and the designer's answers in src/game/yaksha.js.
   {
@@ -1034,7 +1036,7 @@ export const MONSTER_CARDS = [
       A('spiritual', 'Root Surge', '4-5', 'Root Surge (3)'),
       A('spiritual', 'Through the Trees', '6', 'Through the Trees and Attack (2 dice)'),
     ],
-    evidence: { attack: 'S', observations: ['WR', 'FW', 'RF'], lair: 'OR' },
+    evidence: { attack: 'S', observations: ['RF', 'OF', 'EY'], lair: 'OR' },
   },
   // The Ahool (designer, 2026-12-16): rules and the designer's answers in src/game/ahool.js.
   {
@@ -1055,7 +1057,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Roof Slam', 'Everyone indoors', 'It slams onto the roof with the most inside: 2 dice to each of them'),
       A('physical', 'Thrash', 'Grounded', 'It crawls (2) and strikes someone beside it (2 dice)'),
     ],
-    evidence: { attack: 'P', observations: ['IS', 'CM', 'FB'], lair: 'HC' },
+    evidence: { attack: 'P', observations: ['SY', 'CM', 'GL'], lair: 'HC' },
   },
   // The Kelpie (designer, 2026-12-16): ★, the water horse of Scottish folklore, a Spiritual Kill, or Bridle it. Whoever
   // it strikes through Defense sticks fast to its hide; it drags them to the water and holds them under (rules, the
@@ -1079,7 +1081,7 @@ export const MONSTER_CARDS = [
       A('spiritual', 'To the Water', 'Someone stuck', 'It gallops up to 5 spaces for the shore with them, and into the shallows'),
       A('spiritual', 'Held Under', 'Someone under', 'It holds them under: 2 turns to pull them free, then they drown'),
     ],
-    evidence: { attack: 'S', observations: ['WT', 'FW', 'HW'], lair: 'HC' },
+    evidence: { attack: 'S', observations: ['WT', 'HF', 'VN'], lair: 'HC' },
   },
   // The Night Hag (designer, 2026-12-16): ★★★★, the Old Hag of British and Newfoundland folklore, a Spiritual Kill. She
   // settles her Weight on whoever stands in the dark; light shakes it off; a Hag Stone over a door keeps her out until
@@ -1098,7 +1100,7 @@ export const MONSTER_CARDS = [
       A('spiritual', 'Ride the Sleeper', '4-5', 'Hag-Ride (8) and Weigh Down (2 dice)'),
       A('spiritual', 'Snuff the Lights', '6', 'Snuff the Lights and Pursue (4)'),
     ],
-    evidence: { attack: 'S', observations: ['SL', 'US', 'TB'], lair: 'UD' },
+    evidence: { attack: 'S', observations: ['TB', 'WD', 'US'], lair: 'UD' },
   },
   // The Erlking (designer, 2026-12-16): ★★, the elf-king of the Danish and German ballads, a Mental Fae and an escort
   // objective. The Child waits somewhere in the town when he rises; carry them home to the Start while he whispers
@@ -1117,7 +1119,7 @@ export const MONSTER_CARDS = [
       A('mental', 'His Daughters', '4-5', 'Pursue (4) and Daughters (2)'),
       A('mental', 'Come With Me', '6', 'Land adjacent to the nearest player and Whisper (2 dice)'),
     ],
-    evidence: { attack: 'M', observations: ['EV', 'SA', 'SF'], lair: 'IL' },
+    evidence: { attack: 'M', observations: ['CH', 'RF', 'PL'], lair: 'IL' },
   },
   // The Nachzehrer (designer, 2026-12-16): a corpse that chews its shroud while its Kin wastes away; guard the line,
   // dodge the bell, put a coin in its mouth (rules, the lore and the designer's answers: game/nachzehrer.js).
@@ -1136,7 +1138,7 @@ export const MONSTER_CARDS = [
       A('spiritual', 'Chewing the Shroud', '3-5', 'Chew the Shroud (6), or Pursue (6) the Kin and Attack (2 dice)'),
       A('spiritual', 'The Bell', '6', 'The Bell (die)'),
     ],
-    evidence: { attack: 'S', observations: ['UI', 'SL', 'BT'], lair: 'OS' },
+    evidence: { attack: 'S', observations: ['TB', 'FL', 'GS'], lair: 'OS' },
   },
 ];
 

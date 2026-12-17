@@ -48,8 +48,8 @@ test('the card: 30 health, toughness 5, ★★★; Corporeal Revenant, weak to s
   assert.deepEqual([NZ.hp, NZ.toughness, NZ.badge, NZ.stars, NZ.raider], [30, 5, 2, 3, true]);
   assert.deepEqual(NZ.weakness, ['silver', 'fire']);
   assert.match(NZ.objective, /^Kill/);
-  assert.deepEqual(NZ.evidence, { attack: 'S', observations: ['UI', 'SL', 'BT'], lair: 'OS' });
-  assert.ok(OBSERVATIONS.BT && MONSTER_TEXT.nachzehrer.says['Chewing the Shroud']);
+  assert.deepEqual(NZ.evidence, { attack: 'S', observations: ['TB', 'FL', 'GS'], lair: 'OS' });
+  assert.ok(NZ.evidence.observations.every((o) => OBSERVATIONS[o]?.text));
   assert.deepEqual(parseAbility(NZ.abilities[1].text).ops.map((o) => o.op), ['chew', 'pursue', 'attack']);
   assert.equal(parseAbility(NZ.abilities[1].text).ops[1].kin, true);
   assert.deepEqual(parseAbility(NZ.abilities[2].text).ops.map((o) => o.op), ['bell']);

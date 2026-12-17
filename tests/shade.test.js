@@ -50,8 +50,8 @@ test('the card: 8 health, 2 toughness, 1 die, ★; a Semi-Corporeal Spirit weak 
   for (const a of SH.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.text);
 });
 
-test('its evidence is its own (two observations shared with the Shadow People: the attack and lair tell them apart)', () => {
-  assert.deepEqual(SH.evidence, { attack: 'S', observations: ['CS', 'US', 'EV'], lair: 'UG' });
+test('its evidence is its own (2026-12-17): Spiritual, A Shadow With No Owner, Frost That Won\'t Melt, Grave Soil Indoors, Uncovered Grave', () => {
+  assert.deepEqual(SH.evidence, { attack: 'S', observations: ['US', 'CS', 'GS'], lair: 'UG' });
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== SH) assert.notEqual(key(c.evidence), key(SH.evidence), c.name);
 });

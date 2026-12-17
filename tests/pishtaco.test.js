@@ -52,9 +52,9 @@ test('the card: 22 health, toughness 4, 2 dice, ★★★; Physical, weak to fir
   for (const a of PI.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.text);
 });
 
-test('its evidence is its own: Physical, Odd Tracks, Severe Lethargy, Rendered Tallow, Unsettling Room', () => {
-  assert.deepEqual(PI.evidence, { attack: 'P', observations: ['OT', 'SL', 'RT'], lair: 'UR' });
-  assert.ok(OBSERVATIONS.RT);
+test('its evidence is its own (2026-12-17): Physical, A Hollow Shape, Machinery Gone Wrong, A Wall of Missing Posters, Unsettling Room', () => {
+  assert.deepEqual(PI.evidence, { attack: 'P', observations: ['HL', 'SM', 'VN'], lair: 'UR' });
+  assert.ok(PI.evidence.observations.every((o) => OBSERVATIONS[o]?.text));
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== PI) assert.notEqual(key(c.evidence), key(PI.evidence), c.name);
 });

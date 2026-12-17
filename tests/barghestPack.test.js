@@ -42,7 +42,7 @@ test('the cards: three Barghests (★★★); the Alpha and two (☠); every abi
   assert.deepEqual([PACK.stars, PACK.pack, PACK.evidence.lair, PACK.family], [3, { kind: 'barghest', count: 2 }, 'UD', 'barghest']);
   assert.deepEqual([ALPHA.stars, ALPHA.pack, ALPHA.evidence.lair, ALPHA.family], [6, { kind: 'barghest', count: 2 }, 'UD', 'barghest']);
   for (const c of [PACK, ALPHA]) {
-    assert.deepEqual(c.evidence.observations, ['CS', 'DT', 'SH']);
+    assert.deepEqual(c.evidence.observations, ['PA', 'EY', 'CK']);
     assert.equal(c.evidence.attack, 'M');
     for (const a of c.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.name);
     assert.equal(OBJECTIVES[c.id], OBJECTIVES.barghest);

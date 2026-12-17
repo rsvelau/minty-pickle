@@ -19,4 +19,7 @@
 //   3. Driving the nail takes a free die of 4 or more.
 //
 // The rules live in facing.js (Facing, the seal) and on the card (`facing: 'behind'`, `seal`). Weak to iron only.
+//
+// Evidence, realigned 2026-12-17 (cards/evidence.js; the notes above keep the clues as first designed):
+//   Mental; Roots Overnight, Long Wet Hair, Blood Without a Wound; Unnaturally Dark Room.
 export const PONTIANAK = 'pontianak';

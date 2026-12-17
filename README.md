@@ -620,7 +620,7 @@ Opportunities and Cursed Objects), the turn pauses until **the drawing character
 - **Hazards** appear on the space where they were found (a token on the board) and affect players and monsters,
   but not the player who found them until they move off: **Sinkhole** (entering costs 5 moves), **Flooded Out**
   (moves cost double within 1; a monster loses a step per flooded space, unless it floats (Incorporeal, the
-  Banshee); a Wet Trail monster (Ushi-Oni, White Lady) moves 1 space further through it), **Overgrown Brambles**
+  Banshee); a water dweller, whose evidence is Drag Marks to the Water (the Kappas, the Ushi-Oni, the Lantern Man, La Llorona, the Kelpie), moves 1 space further through it), **Overgrown Brambles**
   (entering ends your movement; a monster is held up once and tears them apart; Incorporeal drift through; health
   6, cut down with Fire or a bladed skill: Chop, Slash, Rip, Snip), **Flickering Lights**
   (Physical damage within 4 ignores your lowest defense die), **Consecrated Ash** (eases a player's Spiritual
@@ -1794,10 +1794,18 @@ pools: all, flesh and blood, spirits and shadows, old-world folklore). Its 13 ca
   **Breach** (Crowbar, Fireman's Axe, Dragon's Breath Shotgun, Splitting Maul, Sledgehammer, Thermite Charge).
   Expert bots carrying one go for a cache they've seen. Elderwood Manor's two hotel rooms (E7, F7) always hold one.
 - **Evidence Obol:** the investigator chooses one of the remaining face-down Evidence cards (3 Observations +
-  1 Lair). It flips for everyone, and the cell they're standing on changes to show it (frost, claw marks,
-  blood, howl rings...). A **Lair** transforms its cell for good: an opened grave, a cave mouth, a scorched
-  transformation site, a ritual circle, a ruin, a wrecked room, a pit of darkness, each with its own glow
-  (`src/render/discoveries.js`).
+  1 Lair). It flips for everyone, and the cell they're standing on changes to show it: a ground stain and a small
+  placeholder prop with its one wrong detail moving (`src/render/clues.js`, until the Blender models come). A
+  **Lair** transforms its cell for good: an opened grave, a cave mouth, a scorched transformation site, a ritual
+  circle, a ruin, a wrecked room, a pit of darkness, each with its own glow (`src/render/discoveries.js`).
+- **The 29 Observations** (the evidence realignment, designer, 2026-12-17; `cards/evidence.js`, paint notes in
+  `docs/EVIDENCE_ART.md`): every clue is a thing on the board, an ordinary object with one wrong detail (Glass
+  Broken Outward, Blood Without a Wound, Every Clock Stopped, A Child's Shoe, Mirrors Turned to the Wall...), true
+  to the lore of every monster that holds it, and used by 3 to 7 evidence sets, so a card narrows the suspects to a
+  handful without naming one. Outside a family or a cousin pair, no two monsters share 4 of their 5 pieces
+  (`tests/evidence.test.js`). The per-monster notes above give each one's evidence as first built; the cards hold
+  the current sets. A hunt saved before the change takes the new cards in the same places (`rules.js
+  realignEvidence`).
 - **Attack Obol:** the monster strikes for one die of damage of its type; the first time, its **Attack card**
   (Physical / Mental / Spiritual) is revealed. Damage is tallied per type until injuries arrive.
 - **Casebook** (book button on the play bar, or `C`): the five evidence slots, who found each and where (tap

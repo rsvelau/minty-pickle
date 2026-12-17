@@ -31,6 +31,9 @@
 //   Facing     it faces the one it hunts (facing.js); the talisman goes on from the space directly in front of it.
 //
 // No DOM, no three.js.
+//
+// Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
+//   Physical; Wards Torn Down, Mirrors Turned to the Wall, Grave Soil Indoors; Impossible Labyrinth.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 
 export const breathes = (monster) => !!MONSTER_BY_ID[monster?.kind]?.breath;

@@ -68,8 +68,8 @@ merges straight into `main` (no pull requests unless asked): `git fetch origin m
 Design against `docs/MONSTER_DESIGN.md` (the monster design principles, in priority order) before building; read its
 §0 "Lessons in brief" before pitching.
 1. If the spec is ambiguous, ask numbered questions before building; record the answers in code comments.
-2. Card in `src/game/cards/monsters.js` (+ `monsterText.js`), new evidence in `cards/evidence.js` (+ paint in
-   `src/render/discoveries.js`), objective script in `objectives/scripts.js`, new sites in `core/sites.js` /
+2. Card in `src/game/cards/monsters.js` (+ `monsterText.js`), evidence from the 29 Observations in `cards/evidence.js`
+   (a new clue only as a last resort: its board asset in `src/render/clues.js`, its paint notes in `docs/EVIDENCE_ART.md`), objective script in `objectives/scripts.js`, new sites in `core/sites.js` /
    `core/buildings.js`, rules in its own `src/game/<monster>.js`, bot goals in `bot.js`, figure in
    `render/monsterModels.js`, tests in `tests/<monster>.test.js`.
 3. Run the balance protocol D-SS for it (its stars: the lowest grade winning 75%), playtest the starters at 4 players, record results in
