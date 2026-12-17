@@ -29,10 +29,15 @@ function runGrade(grade) {
       // "| Werewolf | 4 | 31 | 9 | 2 | 0 | ..." (Win | Loss | Lost in the night | Undecided) -> name → wins. "Lost in the
       // night" counts games already among the others: not more games (2026-12-14: from 2026-12-10, when that column
       // came in, it was added to the count, so every rate with a game lost in the night came out low).
+      // The cost of a win (designer, 2026-12-16: a bloody win is barely better than a loss) from the same row's last
+      // columns: "| Clean wins | dead / tiers home / at Death's Door |" (averages over its wins).
       const rows = {};
       for (const line of out.split('\n')) {
         const m = /^\| ([^|]+) \| 4 \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|/.exec(line);
-        if (m) rows[m[1].trim()] = { win: +m[2], games: +m[2] + +m[3] + +m[5] };
+        if (!m) continue;
+        const c = line.split('|').map((x) => x.trim());
+        const [dead, tiers, doors] = (c[11] ?? '').split('/').map((x) => Number.parseFloat(x));
+        rows[m[1].trim()] = { win: +m[2], games: +m[2] + +m[3] + +m[5], clean: Number.parseInt(c[10], 10) || 0, dead, tiers, doors };
       }
       const anomalies = /(\d+) anomalies/.exec(out)?.[1] ?? '?';
       resolve({ grade, rows, anomalies });
@@ -60,6 +65,16 @@ const head = `| Monster | Card | ${GRADES.map((g) => `All ${g}`).join(' | ')} | 
 const body = monsters.map((c) => `| ${c.name} | ${starLabel(c.stars)} | ${GRADES.map((g) => { const v = pct(results[g]?.rows[c.name]); return v === null ? '–' : `${v}%`; }).join(' | ')} | ${rated(c)} |`).join('\n');
 const table = `${head}\n${body}`;
 console.log(table);
+// The cost of the wins, by grade (CLAUDE.md: report clean wins and the deaths / tiers / Death's Door per win beside
+// every win table). Clean: no one dead and at most CLEAN_TIERS injury tiers carried home (default 4).
+const costRow = (g) => {
+  const rs = monsters.map((c) => results[g]?.rows[c.name]).filter(Boolean);
+  const games = rs.reduce((a, r) => a + r.games, 0), wins = rs.reduce((a, r) => a + r.win, 0), clean = rs.reduce((a, r) => a + r.clean, 0);
+  const per = (k) => (wins ? (rs.reduce((a, r) => a + (Number.isFinite(r[k]) ? r[k] * r.win : 0), 0) / wins).toFixed(2) : '–');
+  return `| All ${g} | ${games ? Math.round((100 * wins) / games) : 0}% | ${games ? Math.round((100 * clean) / games) : 0}% | ${per('dead')} | ${per('tiers')} | ${per('doors')} |`;
+};
+const cost = `| Team | Wins | Clean wins | Dead per win | Injury tiers home per win | At Death's Door per win |\n|---|---|---|---|---|---|\n${GRADES.map(costRow).join('\n')}`;
+console.log(`\n${cost}`);
 
 const date = new Date().toISOString().slice(0, 10);
 // Only a full run (every monster, D to SS) replaces docs/BALANCE.md; a narrower one just prints.
@@ -81,6 +96,10 @@ grade either side by chance.
 ${date} · ${GAMES} games per cell (${GAMES * monsters.length * GRADES.length} games) · expert bots · 4 investigators
 
 ${table}
+
+The cost of the wins, every monster together (clean: no one dead and at most ${process.env.CLEAN_TIERS ?? 4} injury tiers carried home):
+
+${cost}
 
 Anomalies (stuck or broken games): ${GRADES.map((g) => `${g} ${results[g]?.anomalies ?? '?'}`).join(', ')}.
 `);
