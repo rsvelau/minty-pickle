@@ -279,11 +279,12 @@ export function init() {
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vWallCol * wallTint(vWallP, vWallTex);');
   };
   wallMat.customProgramCacheKey = () => 'walls-textured';
-  // Door leaves, thresholds and frames (and the lock plates and floor arrows drawn with them) sit on or in
+  // Door leaves and casings (and the marks and floor arrows drawn under them) sit on or in
   // walls and floors, sometimes only a few centimetres off: drawn pulled a hair toward the camera, so they
   // always win against the surface behind them instead of flickering (as the landmarks' decals do).
   const AHEAD = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
-  doorMat = new THREE.MeshLambertMaterial({ color: '#d08a40', emissive: '#5a3414', ...AHEAD });
+  // Door leaves: stained wood, like the doors the clues hang on (src/render/clues.js), lifted a little to read at night.
+  doorMat = new THREE.MeshLambertMaterial({ color: '#8a5a34', emissive: '#2e1a0c', ...AHEAD });
   // Storefront windows: painted frames (instance colour), and glass that is
   // dark, or glows warm when light reaches either side.
   frameMat = new THREE.MeshLambertMaterial({ color: '#ffffff', ...AHEAD });

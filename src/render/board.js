@@ -16,6 +16,7 @@ import { createClutterSigns } from './clutterSigns.js';
 import { BUILDING_TYPES, buildingTypes, frontDoor, roomIds, roomTypes, typeAt } from '../core/buildings.js';
 import { anyDoor } from '../game/doors.js';
 import { flickerize } from './dread.js';
+import { DOOR_AJAR, doorInward, doorLeafPose } from './doorPose.js';
 import { colLabel, parseEdgeKey, isLandmark, FOLLOW_GROUND } from '../core/state.js';
 import { m } from '../core/scale.js';
 import { BASE, BED_H, DECK_T, DECK_TOP, DOOR_H, DOOR_W, FLOOR_H, PALETTE, RAIL_H, SUB_LOOK, TILE, WALL_FULL, HOME_WALL, WALL_LOW, WALL_T, WATER_Y, grid, hoverIndex, rand32, ui } from '../app/config.js';
@@ -486,6 +487,8 @@ export function refreshPropsAndWalls() {
     frames.setColorAt(nf++, tmpColor.set(colour));
   };
   const PLY = '#a08660', PLANK = '#6e5638';
+  // Doors: casing and rails in dark wood like the clue doors; the mark under the door, green open, red locked.
+  const DOOR_CASING = '#4a3020', DOOR_RAIL = '#2e2118', DOOR_OPEN_MARK = '#4fc46a', DOOR_LOCKED_MARK = '#d0382c';
   // Elemental doors (a door blocked with Iron or Silver Equipment...): its planks in the element's colour, with a
   // band across, so the team can tell which doors bite back at a monster weak to them.
   const ELEMENT_TINT = { silver: '#dfe6ef', iron: '#7b8692', fire: '#e2622a', salt: '#f1ece0', holy: '#f3d36b', crystal: '#9b5cff' }   // Magic: violet;
@@ -662,78 +665,64 @@ export function refreshPropsAndWalls() {
       frames.setColorAt(nf++, tmpColor.set('#5a4030'));
       continue;
     }
-    // Leaf hinged on one jamb. Unlocked doors stand open (~70 degrees);
-    // locked doors are shut; one-way doors stand ajar toward the side they
-    // open to. Positive swing opens into the east/south cell.
+    // The door, like the doors the clues hang on (src/render/clues.js): a dark wooden casing around the opening, a
+    // panelled leaf hinged on the west/north jamb, two rails across it and a brass knob (designer, 2026-12-17).
+    // Open doors stand ajar, into the building (src/render/doorPose.js); locked doors are shut; one-way doors stand
+    // ajar toward the side they open to. Which it is reads from a small mark on the ground under the door: green
+    // open, red locked (no longer the whole leaf coloured), and the one-way door's green arrow.
     const oneWay = type.startsWith('oneWayDoor');
     const sign = type.endsWith('-') ? -1 : 1;
-    // An unlocked door is thrown wide open (further than a plain door).
     // A one-way door a monster is bashing (from its closed side) is drawn shut.
     const underAttack = bashed.has(k) && (type === 'lockedDoor' || oneWay);
-    const swing = unlockedDoor ? 1.45 : type === 'door' ? 1.2 : oneWay && !underAttack ? 0.5 * sign : 0;
+    const swing = type === 'door' ? DOOR_AJAR * doorInward(grid, o, x, y) : oneWay && !underAttack ? DOOR_AJAR * sign : 0;
     const leafH = Math.min(DOOR_H, H) * 0.98;
-    const hingeAlong = -DOOR_W / 2;
-    const hx = vertical ? cx : cx + hingeAlong;
-    const hz = vertical ? cz + hingeAlong : cz;
-    const angle = vertical ? -Math.PI / 2 + swing : -swing;
-    const dir = new THREE.Vector3(Math.cos(angle), 0, -Math.sin(angle));
-    tmpMatrix.compose(
-      tmpPos.set(hx + dir.x * DOOR_W / 2, FLOOR_H + EY, hz + dir.z * DOOR_W / 2),
-      tmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, angle),
-      tmpScale.set(DOOR_W, leafH, WALL_T * 0.7),   // thinner than the wall: a shut leaf never shares its faces
-    );
-    if (unlockedDoor) {
-      // Unlocked: the leaf is drawn in pale green (frames mesh takes a colour).
-      frames.setMatrixAt(nf, tmpMatrix);
-      frames.setColorAt(nf++, tmpColor.set('#7fcf8f'));
-    } else {
-      doorLeaves.setMatrixAt(nd++, tmpMatrix);
-    }
-    // Rotated marker box into the frames mesh (instance colour).
+    const pose = doorLeafPose(o, x, y, grid.cols, grid.rows, swing);
+    // Rotated box into the frames mesh (instance colour); x along `rot`'s axis.
     const mark = (px, py, pz, sx, sy, sz, rot, colour) => {
+      if (nf >= frames.instanceMatrix.count) return;
       tmpMatrix.compose(tmpPos.set(px, py + EY, pz), tmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, rot), tmpScale.set(sx, sy, sz));
       frames.setMatrixAt(nf, tmpMatrix);
       frames.setColorAt(nf++, tmpColor.set(colour));
     };
     const edgeRot = vertical ? Math.PI / 2 : 0; // a box's x axis along the edge
-    if (unlockedDoor) {
-      // Bright green threshold and an open padlock hanging on the jamb.
-      mark(cx, FLOOR_H, cz, DOOR_W, 0.018, 0.32, edgeRot, '#3fd06a');
-      const jx = vertical ? cx : cx + DOOR_W / 2, jz = vertical ? cz + DOOR_W / 2 : cz;
-      mark(jx, FLOOR_H + leafH * 0.45, jz, m(0.16), m(0.14), m(0.07), edgeRot, '#c9a23a');
-      mark(jx, FLOOR_H + leafH * 0.45 + m(0.14), jz + (vertical ? 0 : 0), m(0.04), m(0.12), m(0.04), edgeRot, '#c9a23a');
-    } else if (type === 'lockedDoor') {
-      // Red lock plate through the leaf (shows on both faces), a brass lock,
-      // and a red threshold.
-      mark(cx, FLOOR_H + leafH * 0.4, cz, DOOR_W * 0.55, Math.max(leafH * 0.18, 0.01), 0.054, edgeRot, '#b8322a');
-      mark(cx + (vertical ? 0 : DOOR_W * 0.32), FLOOR_H + leafH * 0.48, cz + (vertical ? DOOR_W * 0.32 : 0),
-        m(0.18), Math.max(leafH * 0.12, 0.008), 0.054, edgeRot, '#c9a23a');
-      mark(cx, FLOOR_H, cz, DOOR_W, 0.016, 0.3, edgeRot, '#9a2a22');
-    } else if (oneWay) {
-      // Green arrow on the floor through the doorway, pointing the way you
-      // can go.
+    // A part of the leaf, `u` along it from the hinge, standing from `v0`.
+    const onLeaf = (u, v0, w, h, depth, colour) => mark(pose.hx + pose.dx * u, FLOOR_H + v0, pose.hz + pose.dz * u, w, h, depth, pose.angle, colour);
+    tmpMatrix.compose(
+      tmpPos.set(pose.hx + pose.dx * DOOR_W / 2, FLOOR_H + EY, pose.hz + pose.dz * DOOR_W / 2),
+      tmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, pose.angle),
+      tmpScale.set(DOOR_W * 0.98, leafH, WALL_T * 0.6),   // thinner than the wall: a shut leaf never shares its faces
+    );
+    doorLeaves.setMatrixAt(nd++, tmpMatrix);
+    const rail = Math.min(m(0.07), leafH * 0.08);
+    onLeaf(DOOR_W / 2, leafH * 0.3, DOOR_W * 0.72, rail, WALL_T * 0.72, DOOR_RAIL);
+    onLeaf(DOOR_W / 2, leafH * 0.7, DOOR_W * 0.72, rail, WALL_T * 0.72, DOOR_RAIL);
+    if (leafH > m(1.1)) onLeaf(DOOR_W - m(0.14), m(0.95), m(0.09), m(0.09), WALL_T * 1.1, '#c9a23a');   // the knob, on both faces
+    // The casing: two jambs and a head, standing a little proud of the wall on both faces.
+    const top = Math.min(DOOR_H, H);
+    const post = m(0.12);
+    for (const s of [-1, 1]) {
+      const along = s * (DOOR_W / 2 + post / 2);
+      mark(cx + (vertical ? 0 : along), FLOOR_H, cz + (vertical ? along : 0), post, top, WALL_T * 1.5, edgeRot, DOOR_CASING);
+    }
+    if (H > DOOR_H) mark(cx, FLOOR_H + DOOR_H, cz, DOOR_W + 2 * post, post, WALL_T * 1.5, edgeRot, DOOR_CASING);
+    if (oneWay) {
+      // Green arrow on the floor through the doorway, pointing the way you can go.
       const nx = vertical ? sign : 0, nz = vertical ? 0 : sign;
       const phi = Math.atan2(-nz, nx);
-      const len = 0.38;
-      mark(cx, FLOOR_H, cz, len, 0.014, 0.05, phi, '#5fcf6a');
+      const len = 0.26;
+      mark(cx, FLOOR_H, cz, len, 0.007, 0.036, phi, DOOR_OPEN_MARK);
       const tipX = cx + nx * len / 2, tipZ = cz + nz * len / 2;
       for (const off of [0.75 * Math.PI, -0.75 * Math.PI]) {
         const a2 = phi + off;
-        const arm = 0.14;
-        mark(tipX + Math.cos(a2) * arm / 2, FLOOR_H, tipZ - Math.sin(a2) * arm / 2, arm, 0.014, 0.05, a2, '#5fcf6a');
+        const arm = 0.1;
+        mark(tipX + Math.cos(a2) * arm / 2, FLOOR_H, tipZ - Math.sin(a2) * arm / 2, arm, 0.007, 0.036, a2, DOOR_OPEN_MARK);
       }
+    } else {
+      // The mark under the door: a short bar across the doorway, under the leaf.
+      mark(cx, FLOOR_H, cz, DOOR_W * 0.8, 0.007, 0.13, edgeRot, type === 'lockedDoor' ? DOOR_LOCKED_MARK : DOOR_OPEN_MARK);
     }
     // Only a shut door shows it (an open or ajar one is never bashed).
     if (underAttack) damage(k, cx, cz, vertical, DOOR_W, 0, Math.min(DOOR_H, H), bashed.get(k));
-    if (!unlockedDoor && type !== 'lockedDoor' && !oneWay) {
-      // Threshold plate across the opening so doors read from any angle.
-      tmpMatrix.compose(
-        tmpPos.set(cx, FLOOR_H + EY, cz),
-        tmpQuat.identity(),
-        vertical ? tmpScale.set(0.3, 0.015, DOOR_W) : tmpScale.set(DOOR_W, 0.015, 0.3),
-      );
-      doorLeaves.setMatrixAt(nd++, tmpMatrix);
-    }
   }
   // Levelled buildings on slopes: stone foundation where the ground outside
   // is lower, retaining wall where it is higher (the building is dug in).

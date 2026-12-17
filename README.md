@@ -1310,8 +1310,8 @@ markers** in View hides them. Marker art lives in `src/render/markers.js`; the l
   bursts and fading happen when a runner actually reaches the marker. Holding the board fast-forwards
   everyone who is still running.
 - **Unlocked doors look unlocked.** When a runner reaches a Key, every locked and one-way door in its
-  building changes to an unlocked door: thrown wide open in pale green, with a bright green threshold and
-  an open padlock on the jamb (and from then on they pass both ways). This only shows while playing;
+  building changes to an unlocked door: ajar like any open door, with the green mark under it (and from then
+  on they pass both ways). This only shows while playing;
   Restart locks them again.
 - **Kit:** every figure carries a dim incandescent flashlight (a warm lens and a faint beam, swinging with
   the arm; it's for looks and doesn't change the lighting rules) and a backpack: P1 a navy 90s school pack,
@@ -1415,15 +1415,17 @@ on the **edges between cells**, not in cells:
 - **Click an edge** to place a single piece; clicking the same piece again removes it.
 - **Rectangle** (or Shift-drag) outlines a room. With **Erase**, it clears every wall and door inside the
   rectangle.
-- **Doors are centred on their edge, between the two cells.** Each is drawn as a 1.2 m opening with an
-  open door leaf, with wall on either side.
+- **Doors are centred on their edge, between the two cells.** Each is a 1.2 m opening in a dark wooden casing,
+  with wall on either side and a panelled leaf (two rails, a brass knob) hinged on the west/north jamb: the same
+  door the clues hang on (designer, 2026-12-17). Open doors stand ajar, about 23 degrees, into the building.
+  Whether a door is open or locked reads from a small mark on the ground under it: green open, red locked.
 - **Three kinds of door**, all centred on their edge:
 
   | Door | Key | Looks | Movement | Light |
   |------|-----|-------|----------|-------|
-  | Unlocked | `D` | Standing open | Both ways | Passes |
-  | Locked | `K` | Shut, red lock plate and brass lock on both faces, red threshold | Blocked | Blocked |
-  | One-way | `O` | Ajar toward the side it opens to, green arrow on the floor | Only the arrow's way | Blocked |
+  | Unlocked | `D` | Ajar, green mark under it | Both ways | Passes |
+  | Locked | `K` | Shut, red mark under it | Blocked | Blocked |
+  | One-way | `O` | Ajar toward the side it opens to, small green arrow on the floor | Only the arrow's way | Blocked |
 
   For a one-way door, **click on the side people come from**; the arrow points through to the other cell.
   Clicking it again from the other side flips it; clicking from the same side removes it. Hover shows
