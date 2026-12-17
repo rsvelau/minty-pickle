@@ -134,3 +134,14 @@ test('trials (off on the cards): ride a straggler, and the foal drags its victim
     assert.equal(foal.pos, path[1], 'the foal follows');
   } finally { delete FO.drag; }
 });
+
+test('Stampede: a charge through the nearest player and straight on; everyone in its line takes 2 dice', () => {
+  const s = setup({ at: [3, 4], p1: [6, 4], p2: [8, 4] });
+  const a = MO.abilities.find((x) => x.name === 'Stampede');
+  assert.equal(a.roll, '1-2');
+  const hp0 = [s.pl, s.mate].map((p) => Object.values(p.injuries ?? {}).reduce((t, v) => t + v, 0));
+  s.turn('Stampede');
+  const hp1 = [s.pl, s.mate].map((p) => Object.values(p.injuries ?? {}).reduce((t, v) => t + v, 0));
+  assert.ok(hp1[0] > hp0[0] && hp1[1] > hp0[1], 'both in the line are run over');
+  assert.ok(s.g.coords(s.monster.pos).x > 8, 'on through them');
+});

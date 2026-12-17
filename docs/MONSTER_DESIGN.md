@@ -622,6 +622,9 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
 - *A ride that replaces the turn is a gift at high grades.* Making her ride more (a straggler, 2026-12-17 trial) made
   her easier: four dice traded for one Nightmare, and S teams carry iron to throw her off. An apex's signature should
   add to her turn, not stand in for it.
+- *Pair a rule that punishes splitting with one that punishes bunching.* Stampede (a Trample of 2 dice, 10 spaces, on
+  her 1-2) ran over two or three at once in 11 of 26 charges and made wins bloodier (S 3.7 tiers a win vs 2.8). The
+  bots don't spread out against it, so the dilemma is for people.
 - *A summon's fallback should be a fallback.* Brood's "If it can’t: Pursue" walked her even when a foal answered; fixed
   in planMovement.
 

@@ -2627,3 +2627,25 @@ Neither made the ride matter. The straggler rides happen, but riding costs her a
 and S teams carry iron and crystal (Railroad Hammer, Cut Spikes, the Athame, Quartz Shards): thrown off 13 times of 15,
 so she gets easier. The drags happen but leave the victim too close for a ride. No body was retuned: the cards stay as
 built, pending other ideas.
+
+### Stampede (2026-12-17, the designer's ask; on the card)
+
+Her 1-2 is now **Stampede**, `Trample (2 dice, 10)` (the Death Coach's and Ushi-Oni's charge), in place of Creep: a
+charge at the nearest player, through them and straight on; everyone it runs over takes 2 dice (Mental). Ride punishes
+splitting up; Stampede punishes bunching up. Same body (48 health, toughness 7, 4 dice). Expert bots, 4 players, 40
+games a cell:
+
+| Grade | Win | Clean wins | On a win: dead / tiers home / at Death's Door | (with Creep) |
+|---|---|---|---|---|
+| D | 0% | 0 | - | 0% |
+| C | 0% | 0 | - | 0% |
+| B | 5% | 0 | 1.5 / 4.0 / 1.0 | 5% |
+| A | 33% | 1 | 0.6 / 4.8 / 0.6 | 43% |
+| S | 70% | 16 | 0.5 / 3.7 / 0.4 | 65% |
+| SS | 85% | 14 | 0.2 / 4.1 / 0.4 | 88% |
+
+Protocol: 0 / 0 / 10 / 40 / 80 / 90; over 50 games S 72%, SS 86%: ☠. All-SS random layouts 18/20, REPLAY=1, 0
+anomalies. In 10 traced S games: 31 Stampedes, 26 ran someone over, 11 of them two or three at once; 6 rides.
+
+It lands, and wins cost more (tiers home a win: A 4.8 vs 3.8, S 3.7 vs 2.8), but the dilemma is for people: the bots
+don't spread out against it, so the rides stay rare (6 in 10 games, vs 4).

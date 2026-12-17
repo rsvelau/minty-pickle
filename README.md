@@ -204,7 +204,8 @@ stars fade out on the way down.
   what it jammed comes home Broken, 3 Broken Rare spoils on a win). It hunts whoever last struck at it, so every blow
   risks the striker's gear. Evidence: the Golem's with the Gremlin's Sabotaged Machinery in place of Odd Tracks.
 - **The Mother of Mares** (2026-12-17; ☠, Mental, the mare family's apex): a mare the size of a house. The Mare's Ride
-  on bigger numbers (48 health, toughness 7, 4 dice), **Brood** (she foals Night Foals, at most 2; every one must die)
+  on bigger numbers (48 health, toughness 7, 4 dice), **Stampede** (a charge that runs over everyone in its line),
+  **Brood** (she foals Night Foals, at most 2; every one must die)
   and **Deep Sleep** (only an Iron or Magic blow from beside her rider throws her off). The **Night Foal**, new, is the
   family's summon-only ★1 raider. Evidence: the Mare's exactly.
 - **The Weeping Kappa** (2026-12-17; ★★★, Physical, a **cousin** of the Kappa fused with La Llorona; `cousinOf:

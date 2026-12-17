@@ -484,12 +484,12 @@ export const MONSTER_CARDS = [
     keyholes: true,   // through any door, locked, chained or nailed (monsterTurn.js canWalk)
     ride: { reach: 12, lone: 2, steer: 6, nightmare: 4, dark: 2, deep: true },   // mare.js; deep: Deep Sleep
     traits: ['Semi-Corporeal', 'Spirit'],
-    note: 'Rides a lone investigator: Encumbered, steered away from the team, and the Nightmare grows each turn. Deep Sleep: only an Iron or Magic blow from beside her rider throws her off. Brood: she foals Night Foals (at most 2); every one must die too. Slips through keyholes.',
+    note: 'Rides a lone investigator: Encumbered, steered away from the team, and the Nightmare grows each turn. Stampede: a charge that runs over everyone in its line. Deep Sleep: only an Iron or Magic blow from beside her rider throws her off. Brood: she foals Night Foals (at most 2); every one must die too. Slips through keyholes.',
     objective: 'Kill: wear her health down to 0, and every foal with her.',
     weakness: ['iron', 'crystal'], immune: [],
     weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }, { hits: 6, text: 'No more foals' }],
     abilities: [
-      A('mental', 'Creep', '1-2', 'Pursue (10) and Attack (2 dice)'),
+      A('mental', 'Stampede', '1-2', 'Trample (2 dice, 10)'),   // 2026-12-17: punishes the team that keeps together
       A('mental', 'Ride', '3-4', 'Ride (12) onto a lone investigator. None alone in reach: Attack (2 dice)'),
       A('mental', 'Brood', '5', 'Summon (Night Foal, 2). If it can’t: Pursue (10) and Attack (2 dice)'),
       A('none', 'Slip Away', '6', 'Retreat (6)'),
