@@ -619,6 +619,9 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   together, so she rode 4 times in 10 S games, and Deep Sleep (her passive) measured as nothing (off: S 68 vs 65).
   Widening "alone" to 4 spaces didn't raise the rides. Her ☠ came from 48 health and toughness 7. People, who split up
   to search, will meet the ride far more often.
+- *A ride that replaces the turn is a gift at high grades.* Making her ride more (a straggler, 2026-12-17 trial) made
+  her easier: four dice traded for one Nightmare, and S teams carry iron to throw her off. An apex's signature should
+  add to her turn, not stand in for it.
 - *A summon's fallback should be a fallback.* Brood's "If it can’t: Pursue" walked her even when a foal answered; fixed
   in planMovement.
 

@@ -37,7 +37,7 @@ import { flushOut, flushVictims, flushApproach } from './barghestPack.js';
 import { siteByNumber } from '../core/sites.js';
 import { litAt } from './light.js';
 import { shadeLight, refreshShades } from './shade.js';
-import { riding, rideTarget, mount, rideIntent, rideTurn, ridHard, syncRides, rideOf } from './mare.js';
+import { riding, rideTarget, mount, rideIntent, rideTurn, ridHard, syncRides, rideOf, rideable, dragOf, dragOff } from './mare.js';
 import { lashed, flingGate } from './dullahan.js';
 import { coachOf, isCoach, theCoach, theDriver, freeBeside } from './deathCoach.js';
 import { hungerOf, growHunger } from './preta.js';
@@ -932,8 +932,7 @@ export function previewRoute(state, board, monster) {
 // The Mare's rider's walking field (as a player walks), for Ridden Hard (mare.js).
 const riderField = (board) => (from) => { const { x, y } = board.grid.coords(from); return board.grid.moveField(x, y, { keys: false }); };
 // Would Ride climb onto `pl` (beside it and alone)? (mare.js)
-const isLoneFor = (state, board, monster, pl) => !(pl.ridden !== undefined && pl.ridden !== null)
-  && !state.players.some((o) => o !== pl && !o.dead && !o.dying && !o.escaped && cellRange(board.grid, o.pos, pl.pos) <= rideOf(monster.kind).lone);
+const isLoneFor = (state, board, monster, pl) => !(pl.ridden !== undefined && pl.ridden !== null) && rideable(state, board, monster.kind, pl);
 // Through the Thatch (the Manananggal): the investigator alone indoors beside `pos` she flew to, or null.
 function thatchNear(state, board, monster, pos) {
   const near = { dist: board.grid.cells.map((_, i) => (cellRange(board.grid, pos, i) <= RANGE.close ? 0 : -1)), path: (c) => [c] };
@@ -1735,7 +1734,8 @@ export function executeIntent(state, board, monster, ctx, events) {
       }
       if (o.op === 'ride') {
         // Ride (the Mare): onto a lone investigator beside it; else the Attack that follows (mare.js).
-        const t = aim ?? closeTarget(state, board, monster.pos, monster);
+        // (Beside it, whoever it can ride first: the straggler it came for, 2026-12-17.)
+        const t = aim ?? inClose(state, board, monster.pos).find((pl) => isLoneFor(state, board, monster, pl)) ?? closeTarget(state, board, monster.pos, monster);
         if (t && mount(state, board, monster, t, ctx, events)) {
           hit = [t]; attacked = true; rodeNow = true;
           // ... and rides them hard at once, away from the team.
@@ -1922,6 +1922,8 @@ export function executeIntent(state, board, monster, ctx, events) {
         if (isHost(monster) && !illusion) { const line = takeSoul(state, monster, t, wasDoor, landed, board); if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: 'Soul taken' }); } }
         // La Llorona's Into the River (llorona.js): a blow that gets through sweeps them downstream, and floods behind.
         if (landed && landed !== 'blocked' && landed !== 'dead' && sweepOf(monster.kind)?.ability === intent.name) sweep(state, board, monster, t, ctx, events);
+        // The Night Foal's Dragged Off (mare.js): a blow that gets through drags them away from the team.
+        if (landed && landed !== 'blocked' && landed !== 'dead' && !illusion && dragOf(monster.kind)) dragOff(state, board, monster, t, ctx, events);
         // The Pishtaco (pishtaco.js): a blow that gets through renders them (a black die, a jar of tallow at its Lair);
         // Sleeping Powder: no Defense on their next turn, landed or not.
         if (renders(monster) && !illusion) {

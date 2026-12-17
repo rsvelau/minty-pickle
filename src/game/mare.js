@@ -53,13 +53,23 @@ export function isLone(state, board, pl, lone = RIDE_DEFAULTS.lone) {
   return !alive(state).some((o) => o !== pl && cellRange(board.grid, o.pos, pl.pos) <= lone);
 }
 
+// Ride a straggler (the Mother of Mares, 2026-12-17 trial: `ride.straggler`): alone, or the one standing farthest from
+// their nearest teammate (as the crow flies; ties all count). The expert bots keep together, so "alone" rarely happens.
+const gap = (state, board, pl) => Math.min(Infinity, ...alive(state).filter((o) => o !== pl).map((o) => cellRange(board.grid, o.pos, pl.pos)));
+export function rideable(state, board, kind, pl) {
+  const r = rideOf(kind);
+  if (isLone(state, board, pl, r.lone)) return true;
+  if (!r.straggler) return false;
+  const g = gap(state, board, pl);
+  return alive(state).every((o) => o === pl || gap(state, board, o) <= g);
+}
+
 // Who Ride goes for from `from`: the nearest lone investigator among `prey` whose space it can reach within n steps
 // (beside them), by `field` (the monster's walking field). { pl, d, path } or null.
 export function rideTarget(state, board, kind, prey, field, n) {
-  const { lone } = rideOf(kind);
   let best = null;
   for (const pl of prey) {
-    if (!isLone(state, board, pl, lone)) continue;
+    if (!rideable(state, board, kind, pl)) continue;
     const d = field.dist[pl.pos];
     if (d < 0 || d > n + 1) continue;
     if (!best || d < best.d) best = { pl, d, path: field.path(pl.pos) };
@@ -71,7 +81,7 @@ export function rideTarget(state, board, kind, prey, field, n) {
 export function mount(state, board, monster, pl, ctx, events) {
   if (!pl || riding(monster) || pl.ridden !== undefined && pl.ridden !== null) return null;
   if (cellRange(board.grid, monster.pos, pl.pos) > RANGE.close) return null;
-  if (!isLone(state, board, pl, rideOf(monster.kind).lone)) return null;
+  if (!rideable(state, board, monster.kind, pl)) return null;
   const card = MONSTER_BY_ID[monster.kind];
   if (monster.pos !== pl.pos) {
     events.push({ type: 'monsterStep', id: monster.id, from: monster.pos, to: pl.pos });
@@ -197,4 +207,40 @@ export function ridHard(state, board, monster, pl, ctx, events, { field, salted 
       ctx.log(state, `The ${card.name} rides ${pl.name} hard through the night, away from the others: ${label(board, pl.pos)}.`);
     }
   }
+}
+
+// Dragged Off (the Night Foal, 2026-12-17 trial: `drag`): a blow that gets through drags its victim up to `n` spaces
+// away from their nearest teammate (each step farther, by ways they could walk; never onto a monster), and the foal
+// follows into the space they left. So a straggler is made for its mother. Returns the cells they moved through.
+export const dragOf = (kind) => MONSTER_BY_ID[kind]?.drag ?? null;
+export function dragOff(state, board, monster, pl, ctx, events) {
+  const d = dragOf(monster.kind);
+  if (!d || pl.dead || pl.dying || pl.pos < 0 || (pl.ridden !== undefined && pl.ridden !== null)) return [];
+  const g = board.grid;
+  const mates = alive(state).filter((o) => o !== pl);
+  if (!mates.length) return [];
+  const e2 = (a, b) => { const p = g.coords(a), q = g.coords(b); return (p.x - q.x) ** 2 + (p.y - q.y) ** 2; };
+  const far = (i) => Math.min(...mates.map((o) => e2(o.pos, i)));   // straight-line (squared): a sideways step counts
+  const blocked = (i) => state.monsters.some((m) => m.pos === i) || mates.some((o) => o.pos === i);
+  const path = [pl.pos];
+  for (let k = 0; k < (d.n ?? 2); k++) {
+    const cur = path[path.length - 1];
+    const { x, y } = g.coords(cur);
+    let best = -1, bd = far(cur);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!g.canStep(x, y, dx, dy)) continue;
+      const j = g.index(x + dx, y + dy);
+      if (blocked(j) || path.includes(j)) continue;
+      if (far(j) > bd) { bd = far(j); best = j; }
+    }
+    if (best < 0) break;
+    path.push(best);
+  }
+  if (path.length < 2) return [];
+  for (const to of path.slice(1)) { events.push({ type: 'step', seat: pl.seat, from: pl.pos, to, pulled: true }); pl.pos = to; }
+  pl.prev = -1;
+  const follow = path[path.length - 2];
+  if (follow !== monster.pos) { events.push({ type: 'monsterStep', id: monster.id, from: monster.pos, to: follow }); monster.prev = monster.pos; monster.pos = follow; }
+  ctx.log(state, `The ${MONSTER_BY_ID[monster.kind].name} drags ${pl.name} ${path.length - 1} space${path.length === 2 ? '' : 's'} away from the others.`);
+  return path;
 }

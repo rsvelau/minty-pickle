@@ -115,3 +115,22 @@ test('no card outside the mare family shares its evidence', () => {
   const key = (c) => JSON.stringify([c.evidence.attack, [...c.evidence.observations].sort(), c.evidence.lair]);
   for (const c of MONSTER_CARDS) if (c.family !== 'mare') assert.notEqual(key(c), key(MA), c.name);
 });
+
+test('trials (off on the cards): ride a straggler, and the foal drags its victim away from the team', async () => {
+  const { rideable, dragOff } = await import('../src/game/mare.js');
+  const s = setup({ p1: [10, 4], p2: [12, 4] });   // 2 apart: neither alone
+  assert.equal(rideable(s.state, s.board, 'mother-of-mares', s.pl), false);
+  MO.ride.straggler = true;
+  try { assert.equal(rideable(s.state, s.board, 'mother-of-mares', s.pl), true, 'a tie: both are the straggler'); }
+  finally { delete MO.ride.straggler; }
+  const foal = { id: 'm2', kind: 'night-foal', pos: s.g.index(9, 4), prev: -1, revealed: true };
+  armMonster(foal);
+  s.state.monsters.push(foal);
+  FO.drag = { n: 2 };
+  try {
+    const path = dragOff(s.state, s.board, foal, s.pl, s.ctx, []);
+    assert.equal(path.length, 3);
+    assert.ok(Math.abs(s.g.coords(s.pl.pos).x - 12) + Math.abs(s.g.coords(s.pl.pos).y - 4) > 2, 'farther from P2');
+    assert.equal(foal.pos, path[1], 'the foal follows');
+  } finally { delete FO.drag; }
+});

@@ -2605,3 +2605,25 @@ Tuning on the way (S / SS, 20 games): 32 health, toughness 6 95 / 95 (★★★�
 
 A fix on the way: a summon's fallback walk (Brood's Creep) no longer moves her on a turn the summon answers
 (monsterTurn.js planMovement).
+
+### Trials: ride a straggler, the foals drag (2026-12-17, the designer's ask; both off on the cards)
+
+Two switches in `src/game/mare.js`: `ride.straggler` (she may ride whoever stands farthest from their nearest teammate,
+alone or not) and the Night Foal's `drag: { n }` (a blow that gets through drags its victim `n` spaces from the team,
+and the foal follows). On the ☠ body (48 health, toughness 7). Expert bots, 4 players, 20 games (S / SS), traces 10
+games at S:
+
+| Trial | S | SS | Rides | Thrown off | Drags | Foals |
+|---|---|---|---|---|---|---|
+| as built | 65% (of 40) | 88% (of 40) | 4 | 1 | - | 14 |
+| straggler | 100% | 90% | 15 | 13 | - | 8 |
+| drag 2 | 65% | 85% | 3 | 0 | 12 | 14 |
+| both | 100% | 90% | 14 | 12 | 1 | 8 |
+
+(The first drag trial measured "farther" in rings, so a sideways step never counted: 1 drag in 10 games. Measured as
+the crow flies: 12.)
+
+Neither made the ride matter. The straggler rides happen, but riding costs her all 4 dice for one rider's Nightmare,
+and S teams carry iron and crystal (Railroad Hammer, Cut Spikes, the Athame, Quartz Shards): thrown off 13 times of 15,
+so she gets easier. The drags happen but leave the victim too close for a ride. No body was retuned: the cards stay as
+built, pending other ideas.
