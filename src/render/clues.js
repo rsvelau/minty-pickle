@@ -255,9 +255,10 @@ export const CLUES = {
       g.fillStyle = gr; g.beginPath(); g.moveTo(100, 0); g.lineTo(156, 0); g.lineTo(196, 120); g.lineTo(60, 120); g.fill();
     },
     prop(k, P, c) {
-      // In the dark beyond the doorway: a pair far too high, seen past the leaf on its latch side, and a pair far too
-      // low, in the crack under the door (there even when the door is shut). They blink one pair at a time. Each
-      // pair is a card that faces this space only: from beyond the door, nothing is looking.
+      // A pair far too high and a pair far too low, blinking one pair at a time. Each pair is a card that faces this
+      // space only: from beyond the door, nothing is looking. Where they are follows the board's leaf: opened toward
+      // this space, they peer round its edge; opened away, the high pair is in the dark of the doorway, past the
+      // leaf; shut, the low pair looks out of the crack under it.
       const tex = k.tex('eyes', 64, 24, (g) => {
         for (const x of [16, 48]) {
           const gr = g.createRadialGradient(x, 12, 0, x, 12, 12);
@@ -265,11 +266,19 @@ export const CLUES = {
           g.fillStyle = gr; g.fillRect(x - 12, 0, 24, 24);
         }
       });
-      const at = c.latchX - Math.sign(c.latchX) * 0.22;
-      const high = k.plane(c.wall, k.glowCard(tex), 0.36, 0.135, at, 1.85, -0.2), low = k.plane(c.wall, k.glowCard(tex), 0.27, 0.1, 0.1, 0.06, 0.03);
+      const high = k.plane(c.wall, k.glowCard(tex), 0.36, 0.135), low = k.plane(c.wall, k.glowCard(tex), 0.27, 0.1);
+      const inGap = c.latchX - Math.sign(c.latchX) * 0.22;
       return (t) => {
-        high.position.x = at + Math.sin(t * 0.35) * 0.06;
-        low.position.x = 0.1 + Math.sin(t * 0.27 + 2) * 0.25;
+        const r = c.leaf.rotation.y, ax = Math.cos(r), az = -Math.sin(r);   // the leaf, from its hinge (render/discoveries.js)
+        const ex = c.hingeX + ax * DOOR_U, ez = az * DOOR_U;                 // its latch edge
+        const sway = Math.sin(t * 0.35) * 0.04;
+        if (az > 0.05) {
+          high.position.set(ex + ax * 0.1 + sway, 1.85, ez - 0.1);
+          low.position.set(ex + ax * 0.08, 0.22, ez - 0.1);
+        } else {
+          high.position.set(inGap + sway, 1.85, -0.2);
+          low.position.set(0.1 + Math.sin(t * 0.27 + 2) * 0.25, 0.06, 0.03);
+        }
         [high, low].forEach((e, i) => {
           const w = wave(t, 5, i * 2.4 + 1.6, i * 2.4 + 1.8), blink = w > 0 && w < 1 ? 0.05 : 1;
           e.material.opacity = (0.7 + 0.3 * Math.max(0, Math.sin(t * 1.3 + i)) ** 6) * blink;

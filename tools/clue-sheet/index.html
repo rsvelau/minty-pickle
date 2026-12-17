@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>Midnight Shift: the 29 clue placeholders</title>
+<title>Midnight Shift: the 29 clue placeholders, as they stand on the board</title>
 <style>
   html, body { margin: 0; background: #0b0d10; color: #d8d2c4; font: 13px/1.3 Georgia, serif; }
   #sheet { position: relative; }
@@ -12,7 +12,8 @@
 </style>
 </head>
 <body>
-<!-- Every clue's placeholder (src/render/clues.js) on a patch of ground, its wrong detail moving.
+<!-- Every clue's placeholder (src/render/clues.js), its wrong detail moving: on a stand-in for the board's door, wall
+     or window where it dresses one, else on a patch of floor or ground; a clue with two stagings shows both.
      Dev server: npx vite --port 5179, then /tools/clue-sheet/ (?t=<seconds> freezes the clock, ?only=<visual> shows one). -->
 <div id="sheet"></div>
 <script type="module" src="./sheet.js"></script>

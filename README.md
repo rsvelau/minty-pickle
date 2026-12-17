@@ -1809,6 +1809,24 @@ pools: all, flesh and blood, spirits and shadows, old-world folklore). Its 13 ca
   the current sets. A hunt saved before the change takes the new cards in the same places (`rules.js
   realignEvidence`). The Casebook and the card viewer show each clue's wrong detail as the card reads it. All 29
   placeholders, moving, are at `/tools/clue-sheet/` on the dev server (a still: `docs/evidence-art/clue-sheet.png`).
+- **Clue places** (designer, 2026-12-17: clues appear only where they make sense; `game/cluePlaces.js`): every
+  Observation and Lair names a place (`place` on its card: a room, a door, a plain wall, a window, within 3
+  spaces of water, within 2 of a front door, a street, open ground...).
+  - **Fit first:** when a card is turned at a spot, the rules deal a face-down card that fits the spot if one is
+    left (the face-down order is secret, so nobody can tell).
+  - **The trail:** if none fits, the card still turns, but its picture shows on the nearest space that fits; a
+    line of pale marks runs there from where it was found, the camera follows it, and the Casebook says "found
+    at X, the trail leads to Y". It tells the team that none of the cards left fits the spot, a small clue the
+    designer accepted.
+  - **Lairs:** the Lair rises where its picture is (the spawn point moves with it), and a Lair still hidden at
+    midnight is dealt to an open spot that fits it.
+  - **On the board:** a clue on a door, a wall or a window dresses the board's own: the gouges and the wet hair
+    ride on the real leaf as it swings, the charms hang on its casing, the mirrors on the wall, the hole is in the
+    window's glass, and all of it squashes with the walls in the cutaway view. Drag marks run toward the water;
+    a child's shoe points away from the nearest front door. Roots, a burn and the torn roof have two stagings
+    (in a room, out of doors). `node tools/cluePlaces.mjs` measures, on all three maps, how often a card shows
+    where it was found and how long the trails run. Saves from before (`RULES_VERSION` 8) can't have their
+    replays checked against the new deal.
 - **Attack Obol:** the monster strikes for one die of damage of its type; the first time, its **Attack card**
   (Physical / Mental / Spiritual) is revealed. Damage is tallied per type until injuries arrive.
 - **Casebook** (book button on the play bar, or `C`): the five evidence slots, who found each and where (tap
