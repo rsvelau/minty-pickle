@@ -1805,7 +1805,8 @@ pools: all, flesh and blood, spirits and shadows, old-world folklore). Its 13 ca
   handful without naming one. Outside a family or a cousin pair, no two monsters share 4 of their 5 pieces
   (`tests/evidence.test.js`). The per-monster notes above give each one's evidence as first built; the cards hold
   the current sets. A hunt saved before the change takes the new cards in the same places (`rules.js
-  realignEvidence`).
+  realignEvidence`). The Casebook and the card viewer show each clue's wrong detail as the card reads it. All 29
+  placeholders, moving, are at `/tools/clue-sheet/` on the dev server (a still: `docs/evidence-art/clue-sheet.png`).
 - **Attack Obol:** the monster strikes for one die of damage of its type; the first time, its **Attack card**
   (Physical / Mental / Spiritual) is revealed. Damage is tallied per type until injuries arrive.
 - **Casebook** (book button on the play bar, or `C`): the five evidence slots, who found each and where (tap

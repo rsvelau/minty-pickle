@@ -20,7 +20,7 @@ const NONE = { cards: [], attack: null };   // (no evidence found: the Field Gui
 
 const EVIDENCE = [
   ...Object.entries(ATTACK_TYPES).map(([code, t]) => ({ id: `attack-${code}`, kind: 'attack', code, name: `${t.label} attack`, colour: t.colour })),
-  ...Object.entries(OBSERVATIONS).map(([code, o]) => ({ id: `obs-${code}`, kind: 'observation', code, name: o.label })),
+  ...Object.entries(OBSERVATIONS).map(([code, o]) => ({ id: `obs-${code}`, kind: 'observation', code, name: o.label, text: o.text })),
   ...Object.entries(LAIRS).map(([code, l]) => ({ id: `lair-${code}`, kind: 'lair', code, name: l.label })),
 ];
 const OBOL_LABEL = { attack: 'Attack', event: 'Event', equipment: 'Equipment', evidence: 'Evidence', any: 'Any' };
@@ -60,6 +60,7 @@ const DECKS = {
     full: (c) => {
       const fits = MONSTER_CARDS.filter((m) => (c.kind === 'attack' ? m.evidence.attack === c.code : c.kind === 'lair' ? m.evidence.lair === c.code : m.evidence.observations.includes(c.code)));
       return `<b class="cd-name"${c.colour ? ` style="color:${c.colour}"` : ''}>${esc(c.name)}</b><p class="cv-meta">Evidence · ${c.kind === 'attack' ? 'the Attack card' : c.kind === 'lair' ? 'the Lair' : 'an Observation'}</p>` +
+        (c.text ? `<p class="cv-text"><i>${esc(c.text)}</i></p>` : '') +
         `<p class="cv-text">${fits.length ? `Points to: ${fits.map((m) => esc(m.name)).join(', ')}.` : 'No monster in the game leaves this yet.'}</p>`;
     },
   },

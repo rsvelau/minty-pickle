@@ -59,3 +59,13 @@ test('a hunt saved under the old evidence takes the new cards in the same places
   realignEvidence(state);
   assert.equal(JSON.stringify(state), before);
 });
+
+test('every Observation has its board placeholder: a ground stain and a prop (render/clues.js, 2026-12-17)', async () => {
+  const { CLUES } = await import('../src/render/clues.js');
+  const visuals = Object.values(OBSERVATIONS).map((o) => o.visual).sort();
+  assert.deepEqual(Object.keys(CLUES).sort(), visuals);
+  for (const v of visuals) {
+    assert.equal(typeof CLUES[v].paint, 'function', `${v} paints its stain`);
+    assert.equal(typeof CLUES[v].prop, 'function', `${v} builds its prop`);
+  }
+});

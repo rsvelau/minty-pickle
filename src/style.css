@@ -818,6 +818,7 @@ body.playing .fps { bottom: calc(var(--dock-h) + 8px); }
 .case-slot .cs-kind { font: 11px var(--type); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
 .case-slot .cs-name { font: 700 24px/1.05 var(--hand); }
 .case-slot .cs-where { font: 11px var(--type); color: var(--ink-soft); }
+.case-slot .cs-text { font: italic 11px/1.35 var(--type); color: var(--ink-soft); margin: 2px 0; }
 .case-slot.empty .cs-name { color: rgba(42, 33, 24, 0.35); }
 .case-note { font: 13px var(--type); color: var(--ink-soft); margin: 10px 2px 0; }
 .case-note b { color: var(--ink); }
