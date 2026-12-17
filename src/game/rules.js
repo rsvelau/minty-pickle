@@ -49,7 +49,8 @@ import { shedWeight, wardError, hangStone } from './hag.js';
 import { calmable, calmNeed, calm, daughterStep, homeCheck } from './erlking.js';
 import { coinError, coinNeed, feedCoin } from './nachzehrer.js';
 import { syncKelpie, pullable, kelpieHolding, release, lureOf, drowning, breathOut } from './kelpie.js';
-import { useEquipment, banishMonster, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective, finishOpen, FINISH_AFTER } from './equipmentPlay.js';
+import { useEquipment, banishMonster, armMonster, achieveObjective, discardForWeakness, strikeMonster, settlePendingObjective, finishOpen, FINISH_AFTER, winNight } from './equipmentPlay.js';
+import { pinError, theCoach, theDriver } from './deathCoach.js';
 import { cartBeside, pullPin, ankouOf } from './ankou.js';
 import { golemBeside, eraseError, erase, emetOf, underClay } from './golem.js';
 import { pickUpGear, fixError, fix } from './gremlin.js';
@@ -467,7 +468,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'bow', 'erase', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -1151,6 +1152,31 @@ function applyActionNow(state, board, action) {
         }
         if (state.phase === 'over') break;
       }
+      refreshThreat(state, board);
+      restop(state, board, events);
+      break;
+    }
+    case 'linchpin': {
+      // The Death Coach (deathCoach.js): beside it, Broken Down, spend a free rolled die of your Fighting need: the
+      // linchpin is out; the Coach and its Driver are destroyed.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      if (!state.pool.length) return fail('roll first: pulling the linchpin takes a die');
+      const n = action.die | 0;
+      const die = state.pool[n];
+      if (!die || die.spent || state.slots.includes(n) || state.defSlots.includes(n)) return fail('use a rolled die that is not slotted or spent');
+      const err = pinError(state, board, pl, die.v);
+      if (err) return fail(err);
+      const coach = theCoach(state);
+      const driver = theDriver(state);
+      die.spent = true;
+      die.usedFor = 'Linchpin';
+      const name = MONSTER_BY_ID[coach.kind].name;
+      log(state, `${pl.name} wrenches the linchpin out: the wheel rolls free and the ${name} collapses into splinters and bone${driver ? ', its Driver with it' : ''}.`);
+      events.push({ type: 'objStep', seat: pl.seat, cell: coach.pos, text: 'The linchpin is out' });
+      state.monsters = state.monsters.filter((m) => m !== coach && m !== driver);
+      for (const m of [coach, driver]) if (m) events.push({ type: 'monsterDefeated', id: m.id, kind: m.kind });
+      if (!state.monsters.some((m) => !m.minion && MONSTER_BY_ID[m.kind])) winNight(state, { state, log, randInt }, events);
       refreshThreat(state, board);
       restop(state, board, events);
       break;

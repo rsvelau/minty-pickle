@@ -58,6 +58,7 @@ import { legsStanding, legsOf } from './manananggal.js';
 import { faces, faceToward, inFront, objectiveCell, objectiveCells, sealItem, sealTarget, sealOf } from './facing.js';
 import { woundedThisRound } from './ghul.js';
 import { breathes } from './jiangshi.js';
+import { theCoach } from './deathCoach.js';
 import { hasEmet, emetOf, underClay } from './golem.js';
 // Whether the bots bow to the Kappa when they can (kappa.js): BOT_BOW=0 turns it off, to measure the bow.
 const KAPPA_BOW = (globalThis.process?.env?.BOT_BOW ?? '1') !== '0';
@@ -474,6 +475,15 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       if (litAt(state, board, pl.pos)) return [pl.pos];
       const lit = g.cells.map((c, i) => (c.walkable && litAt(state, board, i) && cellRange(g, i, pl.pos) <= 10 && !state.players.some((p) => p !== pl && !p.dead && p.pos === i) ? i : -1)).filter((i) => i >= 0);
       if (lit.length) return lit;
+    }
+    // The Death Coach, Broken Down (deathCoach.js): the nearest two of us go beside it to pull the linchpin.
+    const bc = theCoach(state);
+    if (bc?.brokenDown && bc.pos >= 0) {
+      const by = besideFree(pl, bc.pos);
+      const d = distTo(by.length ? by : [bc.pos]);
+      const mine = d[pl.pos] ?? -1;
+      const closer = state.players.filter((p) => p !== pl && !p.dead && !p.dying && (d[p.pos] ?? -1) >= 0 && (mine < 0 || d[p.pos] < mine)).length;
+      if (mine >= 0 && closer < 2) { fighting = true; return by.length ? by : [bc.pos]; }
     }
     // The Kelpie (kelpie.js): someone Stuck Fast, or under the water: the nearest two of us go beside them to pull
     // them loose (any free 4+). Under the water, everyone who can get there.
@@ -1218,6 +1228,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const fx = GREMLIN_FIX && ready.filter((e) => e.item === 'fix')
           .find((e) => isWeapon(EQUIPMENT_BY_ID[state.players[e.action.owner]?.inventory.equipment[e.action.item]?.id] ?? { abilities: [] }));
         if (fx) return fx.action;
+        // The Death Coach, Broken Down (deathCoach.js): pull its linchpin at once.
+        const lp = ready.find((e) => e.item === 'linchpin');
+        if (lp) return lp.action;
         const er = GOLEM_ERASE && ready.find((e) => e.item === 'erase');
         if (er) {
           const gm = state.monsters.find((m) => hasEmet(m) && (m.letters ?? 0) === emetOf(m.kind).letters - 1

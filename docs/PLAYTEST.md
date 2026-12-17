@@ -2487,3 +2487,30 @@ Tuning on the way (B / A, 20 games): three full Pretas (16 health, toughness 4) 
 **12 health 20 / 80 (card)**; 10 health 25 / 90; 12 health and toughness 3 35 / 90.
 
 The cost of a win misses §1.3a: at A 11 of 33 wins are clean, 0.4 deaths a win.
+
+## The Death Coach (2026-12-17)
+
+★★★★, Physical, the dullahan family's second rung (`src/game/deathCoach.js`): the Coach (30 health, toughness 5;
+Ride Down, Rein In, Wheel Away; Gates Flung Open) and its Driver (10 health, toughness 4; Gallop and Spine Whip with
+Bloody Lash, Back to the Box). Driven (the Driver beside it as it acts): Trample 2 dice, +2 spaces, the Driver carried
+along. The Driver killed: its health into the Coach, it climbs down again after the Coach's turn. At 0 the Coach is
+Broken Down; the linchpin (a die of your Fighting need) wins. Bots: the nearest two go beside a Broken Down Coach and
+pull the pin. Expert bots, 4 players, 40 games a cell, default layouts; as built, no tuning.
+
+| Grade | Win | Clean wins | On a win: dead / tiers home / at Death's Door |
+|---|---|---|---|
+| D | 3% | 0 | 1.0 / 8.0 / 1.0 |
+| C | 3% | 0 | 1.0 / 7.0 / 1.0 |
+| B | 25% | 0 | 1.2 / 4.6 / 0.4 |
+| A | 83% | 16 | 0.2 / 4.6 / 0.3 |
+| S | 93% | 27 | 0.1 / 3.0 / 0.1 |
+| SS | 100% | 30 | 0.0 / 3.5 / 0.1 |
+
+Protocol (`balance.mjs 10 D,C,B,A,S,SS death-coach`): 10 / 10 / 30 / 90 / 90 / 100: ★★★★.
+
+Switched off (B / A win, 40 games): as built 25 / 83; Driven off (`coach: { drivenExtra: 0, drivenDmg: die }`) 38 / 88.
+In 10 traced B games: 75 tramples, 30 of them Driven; 48 Back to the Box; 26 Rein In; 5 Drivers killed into the Coach;
+3 linchpins pulled (the 3 wins). Starters 0/20. All-A random layouts 18/20, REPLAY=1, 0 anomalies.
+
+The cost of a win misses §1.3a at B (no clean win of 10, 1.2 deaths a win) and nearly meets it at A (16 clean of 33,
+0.2 deaths a win).

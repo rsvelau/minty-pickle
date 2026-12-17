@@ -206,7 +206,27 @@ export function createMonsterModels(terrainify) {
 
   B['barghest-pack'] = B.barghest;
   B['gremlin-swarm'] = () => B.gremlin();
-  B['hungry-host'] = () => B.preta();   // the Hungry Host: three Pretas (defined below; called at draw time)   // the Gremlin Swarm: three Gremlins (defined below; called at draw time)   // (the pack's first; the other two are plain Barghests)
+  B['hungry-host'] = () => B.preta();
+  // The Death Coach (2026-12-17): a black hearse-coach on spoked wheels, its sides ribbed like a carcass, a coffin-lamp
+  // burning green on the box, and a headless black horse in the shafts. Its Driver: the Dullahan's rider, on foot.
+  B['death-coach'] = () => {
+    const p = parts();
+    const wood = '#141016', rib = '#d8cfb8', horse = '#141214';
+    p.box(1.1, 0.9, 1.6, [0, 1.05, -0.35], wood);                       // the body
+    p.box(1.2, 0.08, 1.7, [0, 1.54, -0.35], '#0a080c');                  // the roof
+    for (let k = 0; k < 5; k++) for (const s0 of [-1, 1]) p.box(0.04, 0.8, 0.06, [s0 * 0.57, 1.05, -1.05 + k * 0.35], rib);   // ribs
+    for (const [x, z] of [[-0.6, 0.25], [0.6, 0.25], [-0.6, -0.95], [0.6, -0.95]]) p.cyl(0.32, 0.32, 0.06, [x, 0.34, z], '#2a2228', [0, 0, Math.PI / 2], 12);   // wheels
+    p.box(0.6, 0.12, 0.3, [0, 1.25, 0.55], wood);                        // the box seat
+    p.ball(0.42, [0, 1.1, 1.35], horse, [0.7, 0.7, 1.45]);               // the horse's barrel
+    for (const [x, z] of [[-0.16, 1.75], [0.16, 1.75], [-0.16, 0.95], [0.16, 0.95]]) p.limb([x, 0.95, z], [x, 0.04, z], 0.07, 0.045, horse);
+    p.limb([0, 1.25, 1.8], [0, 1.6, 2.0], 0.14, 0.1, horse);             // the neck, ending in nothing
+    p.cyl(0.1, 0.11, 0.06, [0, 1.62, 2.02], '#5a1010');
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.1, 1.75, 0.5], '#7aff60', 0.04, 0.5);                  // the coffin-lamp
+    return rig(body, (t) => { body.position.y = m(0.02 * Math.abs(Math.sin(t * 2.4))); });
+  };
+  B['death-coach-driver'] = () => B.dullahan();   // (drawn as the Dullahan's rider for now; defined below)   // the Hungry Host: three Pretas (defined below; called at draw time)   // the Gremlin Swarm: three Gremlins (defined below; called at draw time)   // (the pack's first; the other two are plain Barghests)
   // The Alpha: a Barghest a third bigger, with an ash-pale mane and a longer chain.
   B['alpha-pack'] = () => {
     const fig = B.barghest();

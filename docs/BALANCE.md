@@ -57,6 +57,7 @@ grade either side by chance.
 | Manananggal (2026-12-15, its own run, current rules, 40 games a cell) | ★★ | 43% | 78% | 95% | 100% | 100% | 100% | ★★ |
 | La Llorona (2026-12-15, its own run, current rules, 40 games a cell) | ★★ | 48% | 93% | 98% | 100% | 100% | 100% | ★★ |
 | Gremlin (2026-12-15, its own run, current rules, 40 games a cell) | ★ | 78% | 100% | 100% | 100% | 100% | 100% | ★ |
+| Death Coach (2026-12-17, its own run, as built: Coach 30/5, Driver 10/4, 10 games a cell; playtest at 40: 3 / 3 / 25 / 83 / 93 / 100) | ★★★★ | 10% | 10% | 30% | 90% | 90% | 100% | ★★★★ |
 | Hungry Host (2026-12-17, its own run, 12 health each, one shared Hunger, 10 games a cell; playtest at 40: 0 / 0 / 15 / 83 / 95 / 95) | ★★★★ | 0% | 0% | 20% | 90% | 100% | 90% | ★★★★ |
 | Gremlin Swarm (2026-12-16, its own run, 10 health and Gnaw at a die each, 10 games a cell; playtest at 40: 3 / 43 / 78 / 98 / 100 / 100) | ★★★ | 10% | 50% | 90% | 100% | 100% | 100% | ★★★ |
 | Aswang (2026-12-15, its own run, current rules, 40 games a cell) | ★★★ | 5% | 33% | 88% | 100% | 100% | 100% | ★★★ |

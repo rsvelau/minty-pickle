@@ -54,7 +54,7 @@ test('its evidence is its own: Physical, Odd Tracks, Pooling Blood, Gates Flung 
   assert.deepEqual(DU.evidence, { attack: 'P', observations: ['OT', 'PB', 'GF'], lair: 'BR' });
   assert.equal(OBSERVATIONS.GF.label, 'Gates Flung Open');
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
-  for (const c of MONSTER_CARDS) if (c !== DU) assert.notEqual(key(c.evidence), key(DU.evidence), c.name);
+  for (const c of MONSTER_CARDS) if (c !== DU && c.family !== 'dullahan') assert.notEqual(key(c.evidence), key(DU.evidence), c.name);
 });
 
 test('Lash parses as an Attack that splashes', () => {

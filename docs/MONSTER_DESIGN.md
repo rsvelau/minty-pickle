@@ -258,7 +258,8 @@ and that have **similar looks or mechanics** [D 2026-12-14]. How close the relat
 - **Siblings** share the family's evidence exactly; only the Attack tiers tell them apart. The werewolf, barghest and
   redcap families are all siblings (2026-12-06, 2026-12-10, `ATTACK_TIERS_SPEC.md` §4), built as difficulty ladders.
   The gremlin family (the Gremlin ★, the Gremlin Swarm ★★★; 2026-12-16) is the fourth, the preta family (the Preta ★★,
-  the Hungry Host ★★★★; 2026-12-17) the fifth; and the first grown from a
+  the Hungry Host ★★★★; 2026-12-17) the fifth, the dullahan family (the Dullahan ★★, the Death Coach ★★★★;
+  2026-12-17) the sixth; and the first grown from a
   base monster under the designer's new direction: family members that reuse the original's rules with one or two
   added mechanics for higher stars, dreamlike variations rather than folklore.
 - **Cousins** share all the evidence but one Observation, swapped for a new one that hints at the cousin's twist. The
@@ -334,7 +335,7 @@ The three sibling ladders are one good way to build a family, not the only one.
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15), Kelpie (2026-12-16) | 10 |
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15), Erlking (2026-12-16) | 11 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15), Nachzehrer (2026-12-16), Gremlin Swarm (2026-12-16) | 16 |
-   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool, Night Hag (2026-12-16), Hungry Host (2026-12-17) | 7 |
+   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool, Night Hag (2026-12-16), Hungry Host, Death Coach (2026-12-17) | 8 |
    | ★★★★★ | Adze | 1 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack | 3 |
 
@@ -601,6 +602,12 @@ barghest or redcap (between a ★1 and a ☠ sibling) is named after 4 Normals. 
   toughness 2 each still left B at 70%. Gnaw at a die instead of die + 2 brought it to ★★★ (B 78%, C 43% over 40).
 - *A rule the bots undo anyway measures as nothing.* Jams held until the last one falls (vs. unjammed on each death)
   moved nothing at C or B (43 / 78 on, 45 / 78 off): the bots fix jams as they come. Kept for the fiction (one swarm).
+
+**Lessons from the Death Coach (2026-12-17):**
+- *Two different bodies beat three of the same.* A Coach (main health, Trample) and a Driver (Lash) landed on ★★★★ as
+  built (B 25%, A 83% over 40), with no tuning. The rule that ties them together pays: Driven off, B 38%, A 88%.
+- *A body whose death feeds the other is a target the team chooses.* Killing the 10-health Driver lands 10 on the
+  30-health Coach through its toughness; the Driver comes back, so it's a repeated choice, not a one-off.
 
 **Lessons from the Hungry Host (2026-12-17):**
 - *A pack again multiplied the blows:* three full Pretas played ★★★★★ (A 65%); toughness 3 moved nothing, 12 health

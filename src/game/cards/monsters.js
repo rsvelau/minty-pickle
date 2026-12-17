@@ -479,7 +479,7 @@ export const MONSTER_CARDS = [
   {
     // Tuned 2026-12-14 (expert bots, 4 players, 40 games a cell): as pitched (16 health, toughness 4) D won 85%.
     // Toughness 5 and 20 health: D 40%, C 88% (toughness 6: D 25-33%, C 78-83%).
-    id: 'dullahan', name: 'Dullahan', hp: 20, toughness: 5, badge: 2, stars: 2,
+    id: 'dullahan', name: 'Dullahan', hp: 20, toughness: 5, badge: 2, stars: 2, family: 'dullahan',
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     flingsGates: true,   // through any door, and every locked, blocked or one-way door it crosses is breached (dullahan.js)
@@ -492,6 +492,48 @@ export const MONSTER_CARDS = [
       A('physical', 'Gallop', '1-3', 'Pursue (8) and Lash (die)'),
       A('physical', 'Ride Down', '4-5', 'Trample (die, 6)'),
       A('none', 'Wheel Away', '6', 'Retreat (6)'),
+    ],
+    evidence: { attack: 'P', observations: ['OT', 'PB', 'GF'], lair: 'BR' },
+  },
+  // The Death Coach (designer, 2026-12-16 pitch; answers 2026-12-17): ★★★★, the dullahan family's second rung. The
+  // Dullahan's horse grew a carriage out of its own ribs, and something drives it. Two bodies: the Coach (this card,
+  // the main health) and its Driver (death-coach-driver). Back to the Box, Rein In and Driven draw them together;
+  // killing the Driver sends its health into the Coach; at 0 the Coach is Broken Down, and its linchpin finishes it
+  // (rules and the answers: game/deathCoach.js). Not a raider. Evidence: the Dullahan's exactly (the ★4 row).
+  {
+    id: 'death-coach', name: 'Death Coach', hp: 30, toughness: 5, badge: 2, stars: 4, family: 'dullahan',
+    pack: { kind: 'death-coach-driver', count: 1 },   // its Driver, on the nearest street space
+    coach: { drivenExtra: 2, drivenDmg: { dice: 2 } },   // deathCoach.js
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    flingsGates: true,   // the Dullahan's Gates Flung Open (dullahan.js)
+    traits: ['Corporeal', 'Fae'],
+    note: 'Two bodies: the Coach and its Driver. Driven: with its Driver beside it as it acts, its Ride Down tramples for 🎲🎲 and 2 spaces further, and carries the Driver along. Kill the Driver: its whole health goes into the Coach, and it climbs down again after the Coach’s next turn. At 0 health the Coach is Broken Down: beside it, pull its linchpin with a die of your Fighting need (B 4+) to destroy it and its Driver. Gates fly open before it.',
+    objective: 'Kill: wear the Coach’s health down to 0, then pull its linchpin.',
+    weakness: ['silver'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }, { hits: 6, text: 'Trample stops at the first it hits' }],
+    abilities: [
+      A('physical', 'Ride Down', '1-4', 'Trample (die, 8)'),
+      A('none', 'Rein In', '5', 'Rein In (8)'),
+      A('none', 'Wheel Away', '6', 'Retreat (6)'),
+    ],
+    evidence: { attack: 'P', observations: ['OT', 'PB', 'GF'], lair: 'BR' },
+  },
+  // The Death Coach's Driver (deathCoach.js): a headless coachman with a whip of spine, the Dullahan on foot. Comes only
+  // with its Coach (summonOnly): killed, its health goes into the Coach, and it climbs down again.
+  {
+    id: 'death-coach-driver', name: 'Coach Driver', hp: 10, toughness: 4, badge: 2, stars: 4, family: 'dullahan', summonOnly: true,
+    driverOf: 'death-coach',
+    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
+    flingsGates: true,
+    traits: ['Corporeal', 'Fae'],
+    note: 'Bloody Lash: its Lash hits everyone beside its target too. Back to the Box: on a 6 it vanishes to its Coach’s side and lashes there. Killed: its whole health goes into the Coach, and it climbs down again.',
+    objective: 'Kill it to wound the Coach: it comes back while the Coach stands.',
+    weakness: ['silver'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }, { hits: 6, text: 'Lash hits only its target' }],
+    abilities: [
+      A('physical', 'Gallop', '1-4', 'Pursue (6) and Lash (die)'),
+      A('physical', 'Spine Whip', '5', 'Pursue (6) and Lash (2 dice)'),
+      A('physical', 'Back to the Box', '6', 'Immediately land adjacent to its Coach and Lash (2 dice)'),
     ],
     evidence: { attack: 'P', observations: ['OT', 'PB', 'GF'], lair: 'BR' },
   },

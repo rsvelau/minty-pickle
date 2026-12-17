@@ -34,6 +34,7 @@ import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { cutsBrambles, bramblesAt, hurtBrambles, BRAMBLE_HP } from './eventPlay.js';
 import { shamblerHit } from './shambler.js';
 import { throwOff, wakes } from './mare.js';
+import { isCoach, isDriver, theCoach } from './deathCoach.js';
 import { feed } from './preta.js';
 import { spilled } from './kappa.js';
 import { shyHorses, loosenPin, cartBroken } from './ankou.js';
@@ -326,7 +327,8 @@ export function targetsFor(state, board, pl, ability) {
       // Lesser Rakshasa: in its Fog, out of Mid and Long range; disguised, out of every attack's (rakshasa.js).
       // The Mare's rider can't harm it: "you can't wake yourself" (mare.js).
       // The Ahool (ahool.js): aloft, nothing reaches it; on a roof, Long range only.
-      return MONSTER_BY_ID[m.kind] && d <= reach && d >= min && !trickBlocks(m, ability) && pl.ridden !== m.id && ahoolReach(m, ability);
+      // The Death Coach, Broken Down (deathCoach.js): no more harm to do it; its linchpin finishes it.
+      return MONSTER_BY_ID[m.kind] && d <= reach && d >= min && !trickBlocks(m, ability) && pl.ridden !== m.id && ahoolReach(m, ability) && !m.brokenDown;
     })
       .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms, ...brambles, ...doorsHere,
       ...legsTargets(state, board, pl, ability, reach, min)];   // the Manananggal's legs: salt and fire build up (manananggal.js)
@@ -1049,6 +1051,7 @@ export function applyTrackEffect(monster, mcard, text, state) {
   if (/Interrupt this turn/.test(text)) monster.mods.interrupted = true;
   if (/Lash hits only its target/.test(text)) monster.lashBroken = true;   // the Dullahan (dullahan.js)
   if (/Hunger stops growing/.test(text)) monster.hungerStopped = true;   // the Preta (preta.js)
+  if (/Trample stops at the first/.test(text)) monster.trampleShort = true;   // the Death Coach (deathCoach.js)
   if (/A linchpin works loose/.test(text)) loosenPin(monster);          // the Ankou (ankou.js)
   if (/Grounded/.test(text)) monster.perched = false;                   // Banshee: down off the roof until her next Perch
   if (/Reset Curseblood Ritual/.test(text)) monster.rituals = 0;      // the count starts over
@@ -1093,8 +1096,30 @@ function checkDefeat(state, board, monster, mcard, ctx, events) {
     events.push({ type: 'monsterTeleport', id: monster.id, to: monster.pos });
     return;
   }
+  // The Death Coach (deathCoach.js): at 0 the Coach is Broken Down, not destroyed (its linchpin finishes it).
+  if (isCoach(monster) && !monster.minion) {
+    if (!monster.brokenDown) {
+      monster.brokenDown = true;
+      monster.intents = [{ roll: 0, ability: -1, name: 'Broken Down', text: 'Its wheel hangs loose: it can’t move', ops: [], unknown: [] }];
+      monster.danger = [];
+      ctx.log(state, `The ${mcard.name} lurches to a halt, its wheel hanging loose: Broken Down. Pull its linchpin (beside it, a die of your Fighting need) to finish it.`);
+      events.push({ type: 'objStep', cell: monster.pos, text: 'Broken Down' });
+    }
+    return;
+  }
   state.monsters = state.monsters.filter((m) => m !== monster);
   ctx.log(state, `The ${mcard.name} is destroyed!`);
+  // The Death Coach's Driver (deathCoach.js): Back to the Carriage, its whole health into the Coach; it re-forms.
+  if (isDriver(monster) && !monster.minion) {
+    events.push({ type: 'monsterDefeated', id: monster.id, kind: monster.kind });
+    const coach = theCoach(state);
+    if (coach) {
+      coach.driverAway = true;
+      ctx.log(state, `It goes back to the carriage: the ${MONSTER_BY_ID[coach.kind].name} takes its ${monster.maxHp} health.`);
+      if (!coach.brokenDown) strikeMonster(state, board, coach, monster.maxHp ?? 0, null, ctx, events);
+    }
+    return;
+  }
   if (sabotages(monster)) for (const line of gremlinDies(state, monster)) ctx.log(state, line);   // the Gremlin (gremlin.js)
   for (const line of groveDies(state, monster)) ctx.log(state, line);   // the Corrupted Yaksha (yaksha.js)
   events.push({ type: 'monsterDefeated', id: monster.id, kind: monster.kind, ...(isMinion(monster) ? { minion: true } : {}) });

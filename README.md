@@ -198,6 +198,13 @@ stars fade out on the way down.
   What it jammed or took comes home **Broken**, and a win leaves 3 Broken cards a rarity up (Uncommon at ★) in the
   pile. Drawn in code; new Observation: Sabotaged Machinery. Its 6, **Out of Your Kit** (named Into the Works until
   2026-12-16), lands it beside whoever carries the most working gear, wherever they are: it was in their kit all along.
+- **The Death Coach** (2026-12-17; ★★★★, Physical, the dullahan family's second rung; `src/game/deathCoach.js`): two
+  bodies, the **Coach** (30 health, toughness 5: Ride Down, a Trample of a die and 8 spaces; Rein In, it rolls to its
+  Driver; it flings the gates) and its **Driver** (10 health, toughness 4: the Dullahan's Bloody Lash; Back to the Box,
+  it lands beside the Coach and lashes there). **Driven**: with the Driver beside it as it acts, the Coach tramples for
+  2 dice, 2 spaces further, and carries the Driver along. Kill the Driver and its health goes into the Coach (it climbs
+  down again after the Coach's next turn). At 0 the Coach is **Broken Down**: beside it, pull its **linchpin** with a die
+  of your Fighting need (B 4+) to destroy both. The Dullahan's evidence exactly. Drawn in code.
 - **The Hungry Host** (2026-12-17; ★★★★, Spiritual, the preta family's second rung; `family: 'preta'`): **three
   Pretas** (12 health, toughness 4 each, each its own turn) with **one Hunger**: it grows 1 a round (once, for all
   three), every body's attacks deal it more, and one offering (any Equipment card, from beside any of them) resets it

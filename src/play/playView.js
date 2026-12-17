@@ -45,6 +45,7 @@ import { golemStatus } from '../game/golem.js';
 import { kuchisakeStatus } from '../game/kuchisake.js';
 import { lloronaStatus } from '../game/llorona.js';
 import { gremlinStatus } from '../game/gremlin.js';
+import { coachStatus } from '../game/deathCoach.js';
 import { aswangStatus } from '../game/aswang.js';
 import { pishtacoStatus } from '../game/pishtaco.js';
 import { sluaghStatus } from '../game/sluagh.js';
@@ -233,6 +234,7 @@ export function renderPlay() {
       `${yakshaStatus(s) ? `<span style="color:#9aff6a" title="The grove (🌿): 2 movement a space; it spreads 2 a turn toward the nearest investigator (up to 20). Cut the roots (Skills: a die of your Fighting need; not the shrine, its Lair): grove cut off from the shrine withers, 1 damage to it a space, and never regrows. Fire blows at it burn the grove around it, salt withers it for good.">${yakshaStatus(s)}</span>` : ''}` +
       `${sluaghStatus(s) ? `<span style="color:#9fd8ff" title="The host: each blow that drops someone to Death's Door takes a soul (one more die a turn, up to 3); a holy or iron weakness hit frees one. Shut the west side of a building (Skills, any die): no soul can be taken there, Soul Pull and the Westward Sweep can't reach inside, and The Flock beats at the shutters until they give way (12).">${sluaghStatus(s)}</span>` : ''}` +
       `${pishtacoStatus(s) ? `<span style="color:#e8c890" title="Render: a blow through your Defense takes a black die and leaves a jar of tallow at its Lair. Each jar heals it until empty (then the die is gone). Burn them at its Lair (Skills): everyone gets their dice back.">${pishtacoStatus(s)}</span>` : ''}` +
+      `${coachStatus(s) ? `<span style="color:#b8e0a0" title="The Death Coach: wear it to 0 (killing its Driver sends the Driver's health into it), then pull its linchpin from beside it (Skills, a die of your Fighting need).">${coachStatus(s)}</span>` : ''}` +
       `${gremlinStatus(s) ? `<span style="color:#c8d890" title="Sabotage: a jammed item can’t be used until fixed (a die of your Engineering need, Skills). A blow through its toughness makes it drop what it snatched.">${gremlinStatus(s)}</span>` : ''}` +
       `${kuchisakeStatus(s, mo) ? `<span style="color:#e8a0b0" title="Her Interest: she hunts them, each blow +1 harder than the last. Wrath: +1 on every blow. Choose your answer on your turn (Skills).">${kuchisakeStatus(s, mo)}</span>` : ''}` +
       `${legsStatus(mo) ? `<span style="color:#e8c080" title="Her legs stand at her Lair: strike them with salt or fire, 3 blows, and she can never rejoin them.">${legsStatus(mo)}</span>` : ''}` +

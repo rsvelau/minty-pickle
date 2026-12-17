@@ -39,6 +39,7 @@ import { isErlking, placeChild } from './erlking.js';
 import { isNach, markKin } from './nachzehrer.js';
 import { alive } from './combat.js';
 import { armMonster } from './equipmentPlay.js';
+import { isCoach, driven, theDriver, freeBeside } from './deathCoach.js';
 
 // --- AI helpers ---------------------------------------------------------------
 
@@ -200,6 +201,31 @@ function spawnPack(state, board, first, events, random, log) {
   }
 }
 
+// The Death Coach after its turn (deathCoach.js): a Driven Coach carries its Driver along; a Driver killed re-forms.
+function coachAfter(state, board, coach, ctx, events) {
+  const was = coach.drivenNow;
+  coach.drivenNow = false;
+  if (!state.monsters.includes(coach)) return;
+  const d = theDriver(state);
+  if (was && d && d.pos >= 0) {
+    const cell = freeBeside(state, board, coach.pos, d.pos);
+    if (cell >= 0 && cell !== d.pos) { d.pos = cell; events.push({ type: 'monsterTeleport', id: d.id, to: cell }); }
+  }
+  if (coach.driverAway && !d && alive(state).length) {
+    const cell = freeBeside(state, board, coach.pos);
+    if (cell < 0) return;
+    coach.driverAway = false;
+    const kind = MONSTER_BY_ID[coach.kind].pack?.kind;
+    if (!kind) return;
+    const m = { id: `m${1 + Math.max(0, ...state.monsters.map((x) => Number(String(x.id).replace(/\D/g, '')) || 0))}`, kind, pos: cell, prev: -1, revealed: true, packOf: coach.id };
+    armMonster(m);
+    state.monsters.push(m);
+    ctx.log(state, `Out of the carriage's dark a new ${MONSTER_BY_ID[kind].name} climbs down at ${label(board, cell)}.`);
+    events.push({ type: 'monsterSpawn', id: m.id, kind, cell });
+    declareIntent(state, board, m, ctx, events);
+  }
+}
+
 // A summoned minion's turn (minions.js): its action and its next roll, told in one line.
 function minionTurn(state, board, monster, ctx, events) {
   const said = [];
@@ -224,7 +250,10 @@ export function monstersAct(state, board, events, random, log) {
     if (monster.minion && MONSTER_BY_ID[monster.kind]) { minionTurn(state, board, monster, ctx, events); continue; }
     // Card monsters: carry out the declared action, then declare the next.
     if (MONSTER_BY_ID[monster.kind]) {
+      const coach = isCoach(monster) && !monster.minion;
+      if (coach) monster.drivenNow = driven(state, board, monster);   // Driven (deathCoach.js): the Driver beside it as it acts
       executeIntent(state, board, monster, ctx, events);
+      if (coach) coachAfter(state, board, monster, ctx, events);
       // Lesser Rakshasa: what it took from anything it isn't weak to, it regenerates (up to 8).
       if (!isIllusion(state, monster) && state.monsters.includes(monster)) regenerate(state, monster, ctx, events);
       if (alive(state).length && state.monsters.includes(monster)) declareIntent(state, board, monster, ctx, events);

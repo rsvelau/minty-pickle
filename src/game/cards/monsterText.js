@@ -203,6 +203,35 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health', 'Ride is disabled for good'],
   },
+  'death-coach': {
+    rules: [
+      'Two bodies: the Coach (its main health) and its Driver, each with its own turn.',
+      'Driven: if its Driver stands beside it as it acts, its Ride Down tramples for 🎲🎲, charges 2 spaces further, and carries the Driver along. Split them up.',
+      'Back to the Carriage: kill the Driver and its whole health goes into the Coach, toughness no help. It climbs down again after the Coach’s next turn.',
+      'Broken Down: at 0 health the Coach stops dead and takes no more harm. Beside it, spend a free die of your Fighting need (B 4+) to pull its linchpin: the Coach and its Driver are destroyed.',
+      'Gates fly open before it: every locked, nailed, chained, boarded or one-way door it passes is smashed wide open for good.',
+    ],
+    goal: 'Wear the Coach down to 0 (killing its Driver helps), then pull its linchpin. Don’t stand in its line.',
+    says: {
+      'Ride Down': 'Charges {move} 8 at the nearest player, straight through them and on. Everyone in its path takes 🎲 (Driven: 🎲🎲, 2 further).',
+      'Rein In': 'Rolls {move} 8 toward its Driver.',
+      'Wheel Away': '{move} 6 away from everyone.',
+    },
+    track: ['−1 toughness', '−3 health', 'Its Trample stops at the first it hits'],
+  },
+  'death-coach-driver': {
+    rules: [
+      'Bloody Lash: when its Lash strikes, everyone within 1 space of the target takes the same damage.',
+      'Killed: its whole health goes into its Coach, and it climbs down again after the Coach’s next turn.',
+    ],
+    goal: 'Kill it to wound the Coach.',
+    says: {
+      Gallop: '{move} 6 toward the nearest player, then lashes them for 🎲, and everyone beside them for the same.',
+      'Spine Whip': '{move} 6 toward the nearest player, then lashes them for 🎲🎲, and everyone beside them for the same.',
+      'Back to the Box': 'Vanishes and lands beside its Coach, then lashes whoever is beside it there for 🎲🎲.',
+    },
+    track: ['−1 toughness', '−3 health', 'The Lash hits only its target'],
+  },
   dullahan: {
     rules: [
       'Bloody Lash: when its Lash strikes, everyone within 1 space of the target (as the crow flies) takes the same damage. Stand apart.',

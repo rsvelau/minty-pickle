@@ -39,6 +39,7 @@ import { litAt } from './light.js';
 import { shadeLight, refreshShades } from './shade.js';
 import { riding, rideTarget, mount, rideIntent, rideTurn, ridHard, syncRides, rideOf } from './mare.js';
 import { lashed, flingGate } from './dullahan.js';
+import { coachOf, isCoach, theCoach, theDriver, freeBeside } from './deathCoach.js';
 import { hungerOf, growHunger } from './preta.js';
 import { drawnToLight, lightPrey } from './lanternMan.js';
 import { rollDish, spilled } from './kappa.js';
@@ -313,6 +314,10 @@ export function parseAbility(text) {
   // Swoop: "Immediately land adjacent to the nearest player": a teleport. The Gremlin's Out of Your Kit says "the player
   // carrying the most working Equipment": the same teleport, as besideNearest lands beside the Tinkerer's prey.
   if (/land adjacent to the (nearest player|player carrying the most working Equipment)/i.test(text)) ops.push({ op: 'teleport', to: 'player' });
+  // The Death Coach's Driver (deathCoach.js): Back to the Box, "land adjacent to its Coach"; the Coach's Rein In (n).
+  if (/land adjacent to its Coach/i.test(text)) ops.push({ op: 'teleport', to: 'coach' });
+  const rein = /Rein In \((\d+)\)/.exec(text);
+  if (rein) { ops.push({ op: 'reinIn', n: Number(rein[1]) }); text = text.replace(rein[0], ''); }
   // "Slip into the crowd": the Aswang's Back into the Crowd (aswang.js).
   if (/slip into the crowd/i.test(text)) ops.push({ op: 'crowd' });
   // The Sluagh (sluagh.js): "Soul Pull (6)", "Westward Sweep (die)".
@@ -586,7 +591,7 @@ function planMovement(state, board, monster, ops, ctx) {
       if (o.word === 'Trample') {
         // A charge: through the player it charges at and on, straight ahead,
         // for all n spaces (or until something stops it).
-        let left = o.n;
+        let left = o.n + (monster.drivenNow ? coachOf(monster.kind).drivenExtra : 0);   // Driven (deathCoach.js)
         for (const cell of t.path.slice(1)) {
           if (!left || !canWalk(board, monster, pos, cell, state)) { left = left ? -1 : 0; break; }
           steps.push(cell); pos = cell; left--;
@@ -641,6 +646,21 @@ function planMovement(state, board, monster, ops, ctx) {
         const t = nearestTarget(state, board, pos, monster);
         if (t) for (const cell of t.path.slice(1, 7)) { if (cell === t.pl.pos || !canWalk(board, monster, pos, cell, state)) break; steps.push(cell); pos = cell; }
       }
+    } else if (o.op === 'reinIn') {
+      // Rein In (deathCoach.js): the Coach rolls toward its Driver, stopping beside it.
+      const d = theDriver(state);
+      if (d && d.pos >= 0) {
+        const path = monsterField(state, board, monster, pos).path(d.pos) ?? [];
+        for (const cell of path.slice(1, 1 + o.n)) {
+          if (cell === d.pos || !canWalk(board, monster, pos, cell, state)) break;
+          steps.push(cell); pos = cell;
+        }
+      }
+    } else if (o.op === 'teleport' && o.to === 'coach') {
+      // Back to the Box (deathCoach.js): the Driver lands beside its Coach.
+      const c = theCoach(state);
+      const target = c && c.pos >= 0 ? freeBeside(state, board, c.pos, pos) : -1;
+      if (target >= 0) { steps.push({ teleport: target }); pos = target; }
     } else if (o.op === 'teleport') {
       const target = o.to === 'trees' ? treesSpot(state, board, { ...monster, pos }, alive(state)) ?? -1
         : o.to === 'lair' ? lairCell(state) : o.to === 'player' ? besideNearest(state, board, pos, monster)
@@ -1119,6 +1139,13 @@ export function declareIntent(state, board, monster, ctx, events) {
     monster.fog = !!real?.fog;
     monster.disguise = real?.disguise ?? null;
     monster.danger = predictVictims(state, board, monster, monster.intents);
+    return;
+  }
+  // The Death Coach, Broken Down (deathCoach.js): its wheel hangs loose; it does nothing until its linchpin is pulled.
+  if (isCoach(monster) && monster.brokenDown) {
+    monster.intents = [{ roll: 0, ability: -1, name: 'Broken Down', text: 'Its wheel hangs loose: it can’t move', ops: [], unknown: [] }];
+    monster.danger = [];
+    events.push({ type: 'monsterIntent', id: monster.id, rolls: [], danger: [] });
     return;
   }
   // The Mare, riding: no dice; its turn is the ride (mare.js).
@@ -1778,15 +1805,18 @@ export function executeIntent(state, board, monster, ctx, events) {
       }
       if (o.op === 'trample') {
         // Run Down: everyone it charged through, and the one it charged at.
-        const victims = trampled(state, board, monster, startPos, move.steps);
+        let victims = trampled(state, board, monster, startPos, move.steps);
         if (!victims.length) continue;        // no one: stuck at a door, it bashes (below)
+        // The Death Coach (deathCoach.js): its 6th silver hit stops the charge at the first it runs down.
+        if (monster.trampleShort) { const order = [startPos, ...move.steps.filter((c) => typeof c !== 'object')]; victims = [...victims].sort((a, b) => order.indexOf(a.pos) - order.indexOf(b.pos)).slice(0, 1); }
+        const tdmg = monster.drivenNow ? coachOf(monster.kind).drivenDmg : o.dmg;   // Driven: 2 dice
         attacked = true;
         hit = victims;
         for (const pl of victims) {
           events.push({ type: 'monsterAttack', id: monster.id, seat: pl.seat, cell: pl.pos, attack: type });
-          struck(state, monster, intent.name, pl, ctx, () => applyDamage(state, board, pl, type, roll(o.dmg), opts, events));
+          struck(state, monster, intent.name, pl, ctx, () => applyDamage(state, board, pl, type, roll(tdmg), opts, events));
         }
-        ctx.log(state, `${source} tramples ${victims.map((p) => p.name).join(', ')}.`);
+        ctx.log(state, `${source}${monster.drivenNow ? ', Driven,' : ''} tramples ${victims.map((p) => p.name).join(', ')}.`);
         continue;
       }
       if (o.op === 'flush') {
