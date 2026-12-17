@@ -27,7 +27,7 @@ import { initBotWatch, watchUpdate, watchReset } from './botWatch.js';
 import { describeItem, itemIcon } from '../game/objectives/verbs.js';
 import { sightOn, hidesUntilSeen } from '../game/sight.js';
 import { RANGE, cellRange } from '../game/cards/injuries.js';
-import { __set_markerHidden, __set_markerExtras, __set_markerUsed, markers, refreshMarkers, refreshPropsAndWalls, visibleTop } from '../render/board.js';
+import { __set_markerHidden, __set_markerExtras, __set_markerUsed, doorShown, markers, refreshMarkers, refreshPropsAndWalls, visibleTop, wallShown } from '../render/board.js';
 import { camera, cellToWorld, controls, scene, wake, buildingSeeds, buildingStyle } from '../render/scene.js';
 import { BUILDING_TYPES, typeAt } from '../core/buildings.js';
 import { crateAt, turnsLeftInNight } from '../game/carePackage.js';
@@ -126,7 +126,7 @@ export function init() {
       void el.offsetWidth; // restart the fade
       el.classList.add('on');
     },
-    grid, scene, camera, controls, cellToWorld, terrainify, cellLabel,
+    grid, scene, camera, controls, cellToWorld, terrainify, cellLabel, doorShown, wallShown,
     cellTop: (i) => Math.max(visibleTop(i), WATER_Y) + 0.01,
     onChange: () => { wake(); renderPlay(); onGameUpdate(); syncPowerOut(); botUpdate(); watchUpdate(play.session?.state); },
     onUsed: () => { refreshMarkers(); refreshPropsAndWalls(); },

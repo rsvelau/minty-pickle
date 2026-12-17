@@ -2,10 +2,27 @@
 // models come. docs/EVIDENCE_ART.md holds the paint notes each one follows.
 //
 // Each clue is an ordinary thing with one wrong detail, and the wrong detail is what moves:
-//   paint(g, r)  the ground stain, drawn once into a 256 px canvas (centre = cell centre; about 40 px a metre)
-//   glow         the stain glows (additive) rather than darkens the ground
-//   prop(k, P)   builds the 3D piece into P, a group in metres with its origin on the ground at the cell's
-//                centre (k: the kit below); returns tick(t), the wrong beat, called every frame with seconds
+//   paint(g, r)      the ground stain, drawn once into a 256 px canvas (about 40 px a metre). Its centre is the
+//                    space's centre; for a clue on a door, wall or window the top of the canvas faces that edge, and
+//                    for one that points somewhere (to water, to a front door) the right of the canvas points there.
+//   glow             the stain glows (additive) rather than darkens the ground
+//   on               'door' | 'wall' | 'window': it dresses the board's own door, wall or window (game/cluePlaces.js
+//                    says which side of the space; render/discoveries.js puts it there, at true size)
+//   lean             'wall': it stands against a wall of the room if there is one, else in the middle
+//   prop(k, P, c)    builds the 3D piece into P, a group in metres (k: the kit below); returns tick(t), the wrong
+//                    beat, called every frame with seconds. c, where it stands:
+//                      c.indoor              in a room (two stagings choose by it)
+//                      c.edge                the edge it stands against ('door', 'wall', 'window'...) or null; then
+//                                            P's origin is on the ground at the middle of that edge, +z into the
+//                                            space, x along the edge (else the middle of the space)
+//                      c.wall                a group in P for what hangs on the wall or the doorframe: it comes down
+//                                            with the walls in the cut-away view
+//                      c.leaf, c.face        a door's leaf as the board hangs it (origin at the hinge, x along the
+//                                            leaf to the latch, KNOB below); c.face (±1) is the z of the face that
+//                                            looks into the space. It follows the leaf (ajar, shut) and hides when
+//                                            there is none (boarded, broken in)
+//                      c.hingeX, c.latchX    the hinge and latch jambs, along the edge
+//                      c.beyondIndoor        the space past the edge is a room
 // One picture for every holder: nothing here may differ by monster (the picture would name it).
 import * as THREE from 'three';
 import { METERS_PER_CELL } from '../core/scale.js';
@@ -13,6 +30,12 @@ import { METERS_PER_CELL } from '../core/scale.js';
 const S = 256;
 const TAU = Math.PI * 2;
 const GROUND = 0.1;                                 // flat props sit just above the ground stain
+// The board's doors and walls (render/board.js), in metres: the leaf (1.2 m wide, its handle), how far the wall's
+// face and the door's casing stand out from the middle of the edge.
+const DOOR_U = 1.2;
+const KNOB = { u: 1.06, v: 0.95, z: 0.19 };
+const WALL_FACE = 0.18;
+const CASING_FACE = 0.3;
 const NIGHT_LIFT = 0.3;
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const wave = (t, period, from, to) => clamp01(((t % period) - from) / (to - from));   // 0→1 over [from, to] of each period
@@ -111,24 +134,6 @@ export function createClueKit(terrainify = () => {}) {
       const halo = k.ball(core, k.glow(colour, 0.28), r * 2.6, 0, 0, 0, 1);
       return { core, halo, set(a) { core.material.opacity = a; halo.material.opacity = 0.28 * a; } };
     },
-    // A doorway: two posts and a lintel; the opening is w × h, facing +z. Returns the group.
-    frame(par, x = 0, z = 0, ry = 0, w = 1.1, h = 2.2, wood = '#4a3020') {
-      const g = k.group(par, x, 0, z, ry), m = k.lit(wood);
-      k.box(g, m, 0.14, h + 0.14, 0.18, -w / 2 - 0.07, 0, 0);
-      k.box(g, m, 0.14, h + 0.14, 0.18, w / 2 + 0.07, 0, 0);
-      k.box(g, m, w + 0.28, 0.14, 0.18, 0, h, 0);
-      return g;
-    },
-    // A door hung in a frame, swinging on its left edge: returns the door's pivot group.
-    door(par, w = 1.1, h = 2.2, colour = '#5a3a24') {
-      const pivot = k.group(par, -w / 2, 0, 0);
-      k.box(pivot, k.lit(colour), w - 0.02, h - 0.02, 0.07, w / 2, 0.01, 0);
-      k.box(pivot, k.lit('#2e2118'), w - 0.3, 0.06, 0.08, w / 2, h * 0.3, 0);   // panel rails
-      k.box(pivot, k.lit('#2e2118'), w - 0.3, 0.06, 0.08, w / 2, h * 0.7, 0);
-      return pivot;
-    },
-    // A plain wall piece standing on the ground, facing +z.
-    wall(par, w, h, x = 0, z = 0, ry = 0, colour = '#8d8577') { return k.box(par, k.lit(colour), w, h, 0.18, x, 0, z, 0, ry); },
   };
   return k;
 }
@@ -161,56 +166,60 @@ export const CLUES = {
     },
   },
 
-  // CM Claw Marks in a Locked Room: gouges on the inside of a door, the bolt still shot. Beat: the locked door
-  // shudders in its frame, struck from the side the bolt is on.
+  // CM Claw Marks in a Locked Room: gouges on the inside of a door, the bolt still shot. On the board's own door,
+  // on the face toward the room. Beat: a fresh gouge drags itself down the wood, with nothing there to make it.
   lockedClaws: {
+    on: 'door',
     paint(g, r) {
-      g.fillStyle = 'rgba(200,170,120,0.7)';
-      for (let k = 0; k < 26; k++) { g.save(); g.translate(100 + r() * 60, 120 + r() * 50); g.rotate(r() * 6.3); g.fillRect(-6, -1, 12, 2); g.restore(); }
-      soft(g, 128, 128, 90, 'rgba(20,14,10,A)', 0.4);
+      g.fillStyle = 'rgba(200,170,120,0.7)';   // splinters at the foot of the door (the top of the stain)
+      for (let k = 0; k < 22; k++) { g.save(); g.translate(98 + r() * 60, 6 + r() * 34); g.rotate(r() * 6.3); g.fillRect(-6, -1, 12, 2); g.restore(); }
+      soft(g, 128, 10, 80, 'rgba(20,14,10,A)', 0.35);
     },
-    prop(k, P) {
-      k.frame(P, 0, 0, 0);
-      const door = k.door(P);
-      const gouge = k.lit('#1a0f08');
-      for (const [ox, oy] of [[0.2, 1.1], [0.55, 1.45]]) {
-        for (let c = 0; c < 4; c++) k.box(door, gouge, 0.035, 0.75, 0.02, ox + c * 0.075, oy - 0.35, 0.045, 0, 0, -0.35);
-      }
-      k.box(door, k.lit('#9c7a34'), 0.32, 0.07, 0.06, 0.95, 1.05, 0.06);   // the bolt, shot home
-      k.box(P, k.lit('#9c7a34'), 0.1, 0.12, 0.08, 0.6, 1.02, 0.07);           // its keeper on the frame
+    prop(k, P, c) {
+      const leaf = c.leaf, f = c.face, gouge = k.lit('#1a0f08');
+      const set = (u0, v0, grow) => Array.from({ length: 4 }, (_, i) => {
+        const o = k.box(leaf, grow ? k.own('#1a0f08') : gouge, 0.03, 0.7, 0.025, u0 + i * 0.07, v0, f * 0.11, 0, 0, -0.3);
+        o.geometry.translate(0, -0.7, 0);   // hangs from its top: it is clawed downward
+        return o;
+      });
+      set(0.22, 1.85, false); set(0.62, 1.55, false);
+      const fresh = set(0.38, 1.25, true);
+      k.box(leaf, k.lit('#9c7a34'), 0.3, 0.07, 0.05, DOOR_U - 0.2, 1.05, f * 0.12);              // the bolt, shot home
+      k.box(c.wall, k.lit('#9c7a34'), 0.08, 0.12, 0.06, c.latchX + Math.sign(c.latchX) * 0.06, 1.02, 0.28);   // its keeper
+      const chip = k.lit('#c9a476');
+      for (let i = 0; i < 7; i++) k.box(P, chip, 0.12, 0.02, 0.04, -0.4 + i * 0.13, GROUND, 0.35 + (i % 3) * 0.15, 0, i * 0.9);
       return (t) => {
-        const s = t % 4.2;
-        door.rotation.y = s > 3.6 ? Math.sin(s * 60) * 0.025 * (4.2 - s) / 0.6 : 0;
+        const s = t % 6;
+        fresh.forEach((o, i) => { o.scale.y = 0.02 + smooth(clamp01((s - 1 - i * 0.12) / 0.45)); });
       };
     },
   },
 
-  // GL Glass Broken Outward: a window smashed, every shard lying outside. Beat: one shard after another catches
-  // the light, all of them on the outer side.
+  // GL Glass Broken Outward: a window smashed, every shard lying outside. In the board's own window: a hole in the
+  // glass, and the shards on the outdoor side of it. Beat: one shard after another catches the light.
   glassOut: {
-    paint(g, r) {
-      soft(g, 128, 175, 85, 'rgba(160,200,230,A)', 0.25);
-      g.fillStyle = 'rgba(210,235,255,0.65)';
-      for (let k = 0; k < 40; k++) { const x = 60 + r() * 136, y = 140 + r() * 90; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6 * r(), y + 4); g.lineTo(x - 3, y + 6 * r()); g.fill(); }
-    },
-    prop(k, P) {
-      const wall = k.lit('#8d8577');
-      k.box(P, wall, 0.75, 2.4, 0.2, -0.95, 0, 0); k.box(P, wall, 0.75, 2.4, 0.2, 0.95, 0, 0);
-      k.box(P, wall, 1.15, 0.9, 0.2, 0, 0, 0); k.box(P, wall, 1.15, 0.5, 0.2, 0, 1.9, 0);
-      k.frame(P, 0, 0.02, 0, 1.0, 1.0, '#3a2a1a').position.y = 0.9;
-      const glass = (mat, pts) => {
+    on: 'window',
+    paint(g) { soft(g, 128, 0, 110, 'rgba(150,185,220,A)', 0.22); },   // cold light through the hole
+    prop(k, P, c) {
+      const out = c.indoor ? -1 : 1;   // the shards lie outdoors: beyond the glass, seen from a room
+      const shape = new THREE.Shape();
+      const rim = [[-0.9, 1.0], [-0.6, 1.25], [-0.75, 1.6], [-0.4, 1.75], [-0.55, 2.2], [-0.1, 2.05], [0.15, 2.35], [0.35, 1.95],
+        [0.8, 2.1], [0.6, 1.65], [0.95, 1.4], [0.5, 1.2], [0.6, 0.95], [0.1, 1.1], [-0.3, 0.9]];
+      rim.forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
+      k.add(c.wall, new THREE.ShapeGeometry(shape), k.flat('#04060a', { side: THREE.DoubleSide }));   // the hole, in the glass
+      const shards = [];
+      const glass = (par, mat, pts) => {
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); geo.computeVertexNormals();
-        return k.add(P, geo, mat);
+        return k.add(par, geo, mat);
       };
-      const pane = k.own('#a8d0ea', { opacity: 0.55, side: THREE.DoubleSide });
-      glass(pane, [[-0.5, 0.9, 0], [-0.5, 1.6, 0], [-0.2, 1.15, 0]]);   // jagged teeth left in the frame
-      glass(pane, [[0.5, 1.9, 0], [0.5, 1.2, 0], [0.15, 1.75, 0]]);
-      const shards = [];
-      for (let i = 0; i < 14; i++) {
-        const mat = k.own('#bfe0f5', { opacity: 0.8, side: THREE.DoubleSide, emissive: '#000000' });
-        const x = -1.2 + Math.sin(i * 7.3) * 1.2 + i * 0.08, z = 0.5 + (i * 0.37) % 1.9, s = 0.12 + (i % 4) * 0.05;
-        shards.push(glass(mat, [[x, GROUND, z], [x + s, GROUND + 0.01, z + s * 0.4], [x + s * 0.3, GROUND, z + s]]));
+      const pane = k.own('#a8d0ea', { opacity: 0.6, side: THREE.DoubleSide });
+      glass(c.wall, pane, [[-0.9, 1.0, 0], [-0.75, 1.6, 0], [-1.05, 1.3, 0]]);   // teeth left in the frame
+      glass(c.wall, pane, [[0.95, 1.4, 0], [0.8, 2.1, 0], [1.1, 1.8, 0]]);
+      for (let i = 0; i < 16; i++) {
+        const mat = k.own('#bfe0f5', { opacity: 0.85, side: THREE.DoubleSide, emissive: '#000000' });
+        const x = -1.6 + ((i * 0.83) % 3.2), z = out * (0.35 + (i * 0.37) % 2.2), s = 0.12 + (i % 4) * 0.05;
+        shards.push(glass(P, mat, [[x, GROUND, z], [x + s, GROUND + 0.01, z + s * 0.4 * out], [x + s * 0.3, GROUND, z + s * out]]));
       }
       return (t) => shards.forEach((sh, i) => {
         const a = Math.max(0, 1 - Math.abs(((t * 0.9 + i * 0.53) % 4) - 0.3) * 3);
@@ -219,46 +228,54 @@ export const CLUES = {
     },
   },
 
-  // EY Eyeshine That Isn't Animal: eyes in a dark doorway, too high, that never blink. Beat: they hold the
-  // flashlight's glint and drift, slowly, to keep you in view.
+  // EY Eyeshine That Isn't Animal: eyes in a dark doorway, too high, that never blink. At the board's own door, on
+  // this side of it. Beat: they hold the flashlight's glint and drift, slowly, to keep you in view.
   eyeshine: {
+    on: 'door',
     paint(g) {
-      const gr = g.createLinearGradient(128, 128, 128, 250);
-      gr.addColorStop(0, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = gr; g.beginPath(); g.moveTo(96, 128); g.lineTo(160, 128); g.lineTo(200, 250); g.lineTo(56, 250); g.fill();
+      const gr = g.createLinearGradient(128, 0, 128, 120);   // the dark spilling from the doorway
+      gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(100, 0); g.lineTo(156, 0); g.lineTo(196, 120); g.lineTo(60, 120); g.fill();
     },
-    prop(k, P) {
-      const wall = k.lit('#7d766a');
-      k.box(P, wall, 1.0, 2.6, 0.2, -1.05, 0, 0); k.box(P, wall, 1.0, 2.6, 0.2, 1.05, 0, 0); k.box(P, wall, 1.1, 0.4, 0.2, 0, 2.2, 0);
-      k.frame(P, 0, 0.02);
-      k.plane(P, k.flat('#020202'), 1.1, 2.2, 0, 1.1, 0.01);
-      const eyes = k.group(P, 0, 2.0, 0.05);
-      const pair = [k.orb(eyes, '#d8ff70', 0.045, -0.09, 0, 0), k.orb(eyes, '#d8ff70', 0.045, 0.09, 0, 0)];
+    prop(k, P, c) {
+      // In the dark beyond the doorway: a pair far too high, seen past the leaf on its latch side, and a pair far too
+      // low, in the crack under the door (there even when the door is shut). They blink one pair at a time.
+      const at = c.latchX - Math.sign(c.latchX) * 0.22;
+      const high = k.group(c.wall, at, 2.0, -0.35), low = k.group(c.wall, 0.1, 0.05, 0.02);
+      const pair = (g, r, gap) => [k.orb(g, '#d8ff70', r, -gap, 0, 0), k.orb(g, '#d8ff70', r, gap, 0, 0)];
+      const eyes = [pair(high, 0.06, 0.11), pair(low, 0.04, 0.09)];
       return (t) => {
-        eyes.position.x = Math.sin(t * 0.35) * 0.22;
-        const catchLight = 0.55 + 0.45 * Math.max(0, Math.sin(t * 1.3)) ** 6;
-        pair.forEach((o) => o.set(catchLight));
+        high.position.x = at + Math.sin(t * 0.35) * 0.06;
+        low.position.x = 0.1 + Math.sin(t * 0.27 + 2) * 0.25;
+        eyes.forEach((e, i) => {
+          const w = wave(t, 5, i * 2.4 + 1.6, i * 2.4 + 1.8), blink = w > 0 && w < 1 ? 0.05 : 1;
+          const catchLight = 0.65 + 0.35 * Math.max(0, Math.sin(t * 1.3 + i)) ** 6;
+          e.forEach((o) => o.set(catchLight * blink));
+        });
       };
     },
   },
 
-  // CK Every Clock Stopped: a tall clock stopped, the mirror beside it draped in black, as for a death. Beat: the
-  // second hand tries to move on, and falls back to the same minute.
+  // CK Every Clock Stopped: a tall clock stopped, the mirror beside it draped in black, as for a death. It stands
+  // against a wall of the room if it has one. Beat: the second hand tries to move on, and falls back to the same
+  // minute.
   stoppedClocks: {
+    lean: 'wall',
     paint(g, r) {
-      g.fillStyle = 'rgba(50,20,18,0.5)'; g.fillRect(70, 96, 116, 70);
-      specks(g, r, 30, 'rgba(180,170,150,0.25)', 60, 70, 136, 116, 1.5);
+      g.fillStyle = 'rgba(50,20,18,0.5)'; g.fillRect(70, 40, 116, 70);   // the rug before it
+      specks(g, r, 30, 'rgba(180,170,150,0.25)', 60, 20, 136, 116, 1.5);
     },
-    prop(k, P) {
-      const wood = k.lit('#3b2416'), clock = k.group(P, -0.55, 0, 0);
+    prop(k, P, c) {
+      const back = c.edge ? 0.4 : 0;   // its back to the wall
+      const wood = k.lit('#3b2416'), clock = k.group(P, -0.55, 0, back);
       k.box(clock, wood, 0.55, 1.5, 0.38); k.box(clock, wood, 0.65, 0.55, 0.42, 0, 1.5); k.box(clock, wood, 0.7, 0.1, 0.45, 0, 2.05);
       k.cyl(clock, k.lit('#e6dcc0'), 0.2, 0.2, 0.02, 0, 1.78, 0.21, Math.PI / 2, 0, 0, 20);
-      const hand = (len, w, a, c = '#111') => { const h = k.box(clock, k.lit(c), w, len, 0.01, 0, 0, 0.235); h.position.y = 1.78; h.rotation.z = a; return h; };
+      const hand = (len, w, a, col = '#111') => { const h = k.box(clock, k.lit(col), w, len, 0.01, 0, 0, 0.235); h.position.y = 1.78; h.rotation.z = a; return h; };
       hand(0.11, 0.025, -2.2); hand(0.17, 0.018, -1.05);
       const second = hand(0.18, 0.008, 0.5, '#8a1010');
       k.box(clock, k.own('#9fc0d0', { opacity: 0.25 }), 0.3, 0.9, 0.02, 0, 0.35, 0.2);
       k.cyl(clock, k.lit('#b08a3a'), 0.007, 0.007, 0.6, 0, 0.55, 0.15); k.cyl(clock, k.lit('#b08a3a'), 0.09, 0.09, 0.015, 0, 0.5, 0.15, Math.PI / 2, 0, 0, 14);
-      const mirror = k.group(P, 0.75, 0, 0.05);
+      const mirror = k.group(P, 0.75, 0, back + 0.05);
       k.box(mirror, k.lit('#6d5a2a'), 0.08, 1.1, 0.08, -0.35); k.box(mirror, k.lit('#6d5a2a'), 0.08, 1.1, 0.08, 0.35);
       k.box(mirror, k.lit('#6d5a2a'), 0.8, 1.0, 0.06, 0, 1.0);
       k.box(mirror, k.lit('#0c0c10'), 0.95, 0.95, 0.04, 0, 1.05, 0.06);   // the black crape over it
@@ -267,25 +284,29 @@ export const CLUES = {
     },
   },
 
-  // WT Drag Marks to the Water: two heel furrows down to the water's edge, none coming back. Beat: rings spread on
-  // the water where the marks end, as if something just went under.
+  // WT Drag Marks to the Water: two heel furrows toward the water's edge, none coming back. The space turns so the
+  // furrows run toward the nearest water (its local +x). Beat: the wet in the furrows runs on, toward the water, as
+  // if the dragging had only just passed.
   dragMarks: {
     paint(g, r) {
-      g.fillStyle = 'rgba(20,40,52,0.85)'; blob(g, 200, 128, 58, r, 18);
       g.strokeStyle = 'rgba(30,20,12,0.85)'; g.lineCap = 'round';
       for (const dy of [-9, 9]) {
-        g.lineWidth = 7; g.beginPath(); g.moveTo(30, 118 + dy); g.bezierCurveTo(80, 110 + dy, 120, 140 + dy, 160, 126 + dy); g.stroke();
+        g.lineWidth = 7; g.beginPath(); g.moveTo(10, 120 + dy); g.bezierCurveTo(80, 110 + dy, 160, 140 + dy, 250, 126 + dy); g.stroke();
       }
-      specks(g, r, 30, 'rgba(40,28,16,0.55)', 30, 95, 130, 60, 2);
+      specks(g, r, 30, 'rgba(40,28,16,0.55)', 20, 95, 220, 60, 2);
     },
     prop(k, P) {
-      k.add(P, new THREE.CircleGeometry(1.35, 20), k.own('#173040', { opacity: 0.85, side: THREE.DoubleSide }), 2.0, GROUND + 0.01, 0, -Math.PI / 2);
-      const mud = k.lit('#2e2014');
-      for (const dz of [-0.24, 0.24]) for (let i = 0; i < 6; i++) k.box(P, mud, 0.38, 0.05, 0.07, -2.4 + i * 0.55, GROUND, dz + Math.sin(i) * 0.05, 0, Math.sin(i) * 0.1);
-      const rings = [0, 1, 2].map(() => k.add(P, new THREE.RingGeometry(0.9, 1, 28), k.glow('#9cc8dc', 0), 1.35, GROUND + 0.03, 0, -Math.PI / 2));
-      return (t) => rings.forEach((rg, i) => {
-        const a = ((t * 0.45 + i / 3) % 1);
-        rg.scale.setScalar(0.1 + a * 0.9); rg.material.opacity = 0.7 * (1 - a);
+      const mud = k.lit('#2e2014'), sheen = [];
+      for (const dz of [-0.24, 0.24]) {
+        for (let i = 0; i < 12; i++) {
+          const x = -3.1 + i * 0.55, z = dz + Math.sin(i * 0.9) * 0.08;
+          k.box(P, mud, 0.38, 0.05, 0.07, x, GROUND, z, 0, Math.sin(i) * 0.1);
+          if (dz > 0) sheen.push(k.add(P, new THREE.PlaneGeometry(0.5, 0.5), k.glow('#6a8a9a', 0), x, GROUND + 0.06, 0, -Math.PI / 2));
+        }
+      }
+      return (t) => sheen.forEach((p, i) => {
+        const u = ((t * 0.5) % 2.4) * 5 - i;   // a pulse running along +x
+        p.material.opacity = 0.35 * Math.max(0, 1 - Math.abs(u));
       });
     },
   },
@@ -312,14 +333,16 @@ export const CLUES = {
     },
   },
 
-  // HL A Hollow Shape: a human form under a sheet that weighs almost nothing. Beat: the sheet sinks flat, empty,
-  // and slowly fills out again.
+  // HL A Hollow Shape: a human form under a sheet that weighs almost nothing; the bed's head against a wall, if the
+  // room has one. Beat: the sheet sinks flat, empty, and slowly fills out again.
   hollowShape: {
+    lean: 'wall',
     paint(g) { soft(g, 128, 128, 105, 'rgba(10,10,14,A)', 0.5); },
-    prop(k, P) {
+    prop(k, P, c) {
+      const B = c.edge ? k.group(P, 0, 0, 1.4, -Math.PI / 2) : P;   // head to the wall
       const wood = k.lit('#4a3322');
-      k.box(P, wood, 2.3, 0.3, 1.0, 0, 0, 0); k.box(P, k.lit('#cfc6b0'), 2.2, 0.12, 0.92, 0, 0.3, 0);
-      const form = k.group(P, 0, 0.42, 0), cloth = k.lit('#ece8de');
+      k.box(B, wood, 2.3, 0.3, 1.0, 0, 0, 0); k.box(B, k.lit('#cfc6b0'), 2.2, 0.12, 0.92, 0, 0.3, 0);
+      const form = k.group(B, 0, 0.42, 0), cloth = k.lit('#ece8de');
       const body = k.add(form, new THREE.CapsuleGeometry(0.26, 1.2, 4, 10), cloth, 0.1, 0.05, 0, 0, 0, Math.PI / 2);
       body.scale.set(1, 1, 0.55);
       k.ball(form, cloth, 0.2, -0.9, 0.08, 0);
@@ -331,34 +354,36 @@ export const CLUES = {
     },
   },
 
-  // IR Mirrors Turned to the Wall: every mirror turned round, its hook scratched. Beat: one swings on its nail, as
-  // if just turned.
+  // IR Mirrors Turned to the Wall: every mirror turned round, its hook scratched. Hung on the board's own wall.
+  // Beat: one swings on its nail, as if just turned.
   turnedMirrors: {
+    on: 'wall',
     paint(g, r) {
-      g.strokeStyle = 'rgba(210,200,180,0.5)'; g.lineWidth = 1.2;
-      for (let k = 0; k < 14; k++) { const x = 70 + r() * 116, y = 110 + r() * 40; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 10 * r(), y + 8); g.stroke(); }
+      g.fillStyle = 'rgba(220,210,190,0.55)';   // plaster flakes under the hooks
+      for (let k = 0; k < 18; k++) { g.beginPath(); g.arc(60 + r() * 136, 4 + r() * 30, 0.8 + r() * 1.6, 0, TAU); g.fill(); }
     },
-    prop(k, P) {
-      k.wall(P, 2.8, 2.4, 0, -0.1);
+    prop(k, P, c) {
+      const W = c.wall, z0 = WALL_FACE;
       const back = k.lit('#6a4c30'), gilt = k.lit('#a88a3c'), scratch = k.lit('#d8cbb0');
       const hang = (x, y, w, h) => {
-        const g = k.group(P, x, y, 0.02);
-        k.box(g, gilt, w + 0.1, h + 0.1, 0.05, 0, -h - 0.05, 0);
-        k.box(g, back, w, h, 0.03, 0, -h, 0.04);                                       // the backing board
-        k.box(g, k.lit('#d8ccb0'), w * 0.4, h * 0.18, 0.01, w * 0.15, -h * 0.55, 0.075);   // a framer's label
-        k.tube(g, k.lit('#8a8a8a'), [[-w * 0.4, -h * 0.2, 0.07], [0, -0.02, 0.07], [w * 0.4, -h * 0.2, 0.07]], 0.008, 8);   // the wire
-        k.cyl(P, k.lit('#555'), 0.012, 0.012, 0.08, x, y + 0.02, 0.02, Math.PI / 2);
-        for (let i = 0; i < 4; i++) k.box(P, scratch, 0.012, 0.18, 0.005, x - 0.08 + i * 0.05, y - 0.05, 0.005, 0, 0, 0.4 - i * 0.25);
+        const g = k.group(W, x, y, z0);
+        k.box(g, gilt, w + 0.1, h + 0.1, 0.05, 0, -h - 0.05, 0.03);
+        k.box(g, back, w, h, 0.03, 0, -h, 0.07);                                           // the backing board
+        k.box(g, k.lit('#d8ccb0'), w * 0.4, h * 0.18, 0.01, w * 0.15, -h * 0.55, 0.09);      // a framer's label
+        k.tube(g, k.lit('#8a8a8a'), [[-w * 0.4, -h * 0.2, 0.09], [0, -0.02, 0.09], [w * 0.4, -h * 0.2, 0.09]], 0.008, 8);   // the wire
+        k.cyl(W, k.lit('#555'), 0.012, 0.012, 0.08, x, y + 0.02, z0, Math.PI / 2);
+        for (let i = 0; i < 4; i++) k.box(W, scratch, 0.012, 0.18, 0.005, x - 0.08 + i * 0.05, y - 0.05, z0 + 0.002, 0, 0, 0.4 - i * 0.25);
         return g;
       };
-      hang(-0.7, 2.0, 0.6, 0.85);
-      const swinging = hang(0.65, 2.1, 0.5, 0.7);
+      hang(-0.8, 2.0, 0.6, 0.85);
+      hang(1.5, 1.85, 0.4, 0.5);
+      const swinging = hang(0.55, 2.1, 0.5, 0.7);
       return (t) => { const s = t % 6; swinging.rotation.z = Math.sin(s * 4) * 0.2 * Math.exp(-s * 0.9); };
     },
   },
 
-  // GS Grave Soil Indoors: churchyard earth trailed across the floor and up the stairs, a coffin splinter in it.
-  // Beat: a clod tumbles down a step, dropped from above by nothing.
+  // GS Grave Soil Indoors: churchyard earth trailed across the floor, a coffin splinter and a funeral lily in it.
+  // Beat: the last clod rolls on a little way by itself, and stops.
   graveSoil: {
     paint(g, r) {
       g.fillStyle = 'rgba(32,22,14,0.7)';
@@ -366,75 +391,82 @@ export const CLUES = {
       specks(g, r, 60, 'rgba(25,18,10,0.6)', 30, 120, 170, 110, 2.5);
     },
     prop(k, P) {
-      const step = k.lit('#5a4030');
-      for (let i = 0; i < 4; i++) k.box(P, step, 1.4, 0.22 * (i + 1), 0.4, 1.4, 0, -0.6 - i * 0.4 + 0.8);
       const soil = k.lit('#2a1d12');
-      const clods = [[-1.8, 1.6], [-1.3, 1.2], [-0.9, 1.0], [-0.4, 0.7], [0.1, 0.5], [0.6, 0.3]];
+      const clods = [[-2.2, 1.8], [-1.8, 1.6], [-1.3, 1.2], [-0.9, 1.0], [-0.4, 0.7], [0.1, 0.5], [0.6, 0.3], [1.0, 0.1]];
       clods.forEach(([x, z], i) => k.add(P, new THREE.DodecahedronGeometry(0.1 + (i % 3) * 0.04, 0), soil, x, GROUND + 0.04, z));
-      k.add(P, new THREE.DodecahedronGeometry(0.08, 0), soil, 1.3, 0.48, 0.0);
       k.box(P, k.lit('#cdb48a'), 0.06, 0.03, 0.6, -0.6, GROUND, 1.3, 0, 0.6);                 // a splinter of coffin wood
       const lily = k.group(P, -1.0, GROUND, 0.4, 0.8);
       k.tube(lily, k.lit('#4a6a2a'), [[0, 0, 0], [0.15, 0.04, 0], [0.35, 0.03, 0.05]], 0.012, 8);
       k.add(lily, new THREE.ConeGeometry(0.08, 0.22, 6, 1, true), k.lit('#d9d2b8', { side: THREE.DoubleSide }), 0.45, 0.05, 0.05, 0, 0, Math.PI / 2 + 0.3);
-      const falling = k.add(P, new THREE.DodecahedronGeometry(0.09, 0), soil);
-      const path = [[1.4, 0.95, -0.4], [1.4, 0.72, 0.1], [1.4, 0.5, 0.5], [1.4, 0.27, 0.9], [1.3, GROUND + 0.05, 1.3]];
+      const rolling = k.add(P, new THREE.DodecahedronGeometry(0.11, 0), soil);
       return (t) => {
-        const s = (t % 5) / 1.6;
-        if (s > 1) { falling.position.set(...path[4]); return; }
-        const f = s * (path.length - 1), i = Math.min(path.length - 2, Math.floor(f)), u = f - i, A = path[i], B = path[i + 1];
-        falling.position.set(A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u + Math.sin(u * Math.PI) * 0.08, A[2] + (B[2] - A[2]) * u);
-        falling.rotation.x = t * 4;
+        const s = t % 6, u = smooth(clamp01((s - 2) / 1.4));
+        rolling.position.set(1.0 + u * 0.9, GROUND + 0.05, 0.1 - u * 0.35);
+        rolling.rotation.z = -u * 6;
       };
     },
   },
 
-  // FL Flies at a Sealed Door: a swarm at a door no one has opened. Beat: the flies, never still.
+  // FL Flies at a Sealed Door: a swarm at a door no one has opened, tape across it. At the board's own door. Beat:
+  // the flies, never still, and a few crawling in under the door.
   sealedFlies: {
+    on: 'door',
     paint(g, r) {
-      soft(g, 128, 120, 60, 'rgba(50,60,20,A)', 0.55);
-      specks(g, r, 40, 'rgba(10,10,6,0.6)', 70, 90, 116, 70, 1.2);
+      soft(g, 128, 10, 60, 'rgba(50,60,20,A)', 0.55);
+      specks(g, r, 40, 'rgba(10,10,6,0.6)', 70, 0, 116, 60, 1.2);
     },
-    prop(k, P) {
-      k.wall(P, 0.9, 2.5, -1.0); k.wall(P, 0.9, 2.5, 1.0); k.wall(P, 1.1, 0.3, 0, 0).position.y = 2.2;
-      k.frame(P, 0, 0.02); k.door(P);
+    prop(k, P, c) {
       const tape = k.lit('#c8b070');
-      k.box(P, tape, 1.5, 0.08, 0.01, 0, 0.7, 0.1, 0, 0, 0.75); k.box(P, tape, 1.5, 0.08, 0.01, 0, 0.7, 0.11, 0, 0, -0.75);
+      k.box(c.leaf, tape, 1.5, 0.08, 0.01, DOOR_U / 2, 0.55, c.face * 0.115, 0, 0, 0.9);   // the tape across it
+      k.box(c.leaf, tape, 1.5, 0.08, 0.01, DOOR_U / 2, 0.55, c.face * 0.12, 0, 0, -0.9);
       const fly = new THREE.BoxGeometry(0.035, 0.02, 0.035), black = k.lit('#050505');
-      const flies = Array.from({ length: 46 }, (_, i) => ({ m: k.add(P, fly, black), a: i * 2.39, r: 0.15 + (i % 7) * 0.08, h: 0.2 + (i % 11) * 0.13, sp: 2 + (i % 5) * 0.7 }));
-      return (t) => flies.forEach((f) => {
-        const a = f.a + t * f.sp;
-        f.m.position.set(Math.cos(a) * f.r * 1.6, f.h + Math.sin(a * 1.7) * 0.08, 0.25 + Math.sin(a) * f.r * 0.6);
-      });
+      const swarm = Array.from({ length: 40 }, (_, i) => ({ m: k.add(P, fly, black), a: i * 2.39, r: 0.15 + (i % 7) * 0.08, h: 0.2 + (i % 11) * 0.13, sp: 2 + (i % 5) * 0.7 }));
+      const crawl = Array.from({ length: 6 }, (_, i) => ({ m: k.add(P, fly, black), x: -0.4 + i * 0.16, o: i * 0.37 }));
+      const cx = c.latchX * 0.3;
+      return (t) => {
+        swarm.forEach((f) => {
+          const a = f.a + t * f.sp;
+          f.m.position.set(cx + Math.cos(a) * f.r * 1.6, f.h + Math.sin(a * 1.7) * 0.08, 0.45 + Math.sin(a) * f.r * 0.6);
+        });
+        crawl.forEach((f) => {
+          const u = (t * 0.25 + f.o) % 1;   // from the swarm to the crack under the door, and gone
+          f.m.position.set(cx + f.x, GROUND + 0.01, 0.7 * (1 - u));
+          f.m.visible = u < 0.95;
+        });
+      };
     },
   },
 
-  // TB Sheets Knotted in Sleep: sheets braided into knots around a hollow pressed deep at the chest. Beat: the
-  // knot draws itself tighter.
+  // TB Sheets Knotted in Sleep: sheets braided into knots around a hollow pressed deep at the chest; the bed's head
+  // against a wall, if the room has one. Beat: the knot draws itself tighter.
   knottedSheets: {
+    lean: 'wall',
     paint(g) { soft(g, 128, 128, 110, 'rgba(8,8,12,A)', 0.45); },
-    prop(k, P) {
+    prop(k, P, c) {
+      const B = c.edge ? k.group(P, 0, 0, 1.4, -Math.PI / 2) : P;   // head to the wall
       const wood = k.lit('#4a3322');
-      for (const [x, z] of [[-1.05, -0.5], [1.05, -0.5], [-1.05, 0.5], [1.05, 0.5]]) k.box(P, wood, 0.08, 0.5, 0.08, x, 0, z);
-      k.box(P, wood, 0.1, 1.0, 1.1, -1.15, 0, 0);
-      k.box(P, k.lit('#cfc6b0'), 2.2, 0.2, 1.0, 0, 0.3, 0);
-      k.add(P, new THREE.CircleGeometry(0.3, 16), k.flat('#1a1612'), -0.2, 0.505, 0, -Math.PI / 2).scale.set(1, 0.7, 1);
+      for (const [x, z] of [[-1.05, -0.5], [1.05, -0.5], [-1.05, 0.5], [1.05, 0.5]]) k.box(B, wood, 0.08, 0.5, 0.08, x, 0, z);
+      k.box(B, wood, 0.1, 1.0, 1.1, -1.15, 0, 0);
+      k.box(B, k.lit('#cfc6b0'), 2.2, 0.2, 1.0, 0, 0.3, 0);
+      k.add(B, new THREE.CircleGeometry(0.3, 16), k.flat('#1a1612'), -0.2, 0.505, 0, -Math.PI / 2).scale.set(1, 0.7, 1);
       const cloth = k.lit('#ebe6da');
-      const knot = k.add(P, new THREE.TorusKnotGeometry(0.22, 0.06, 64, 8, 2, 3), cloth, 0.5, 0.68, 0.1, Math.PI / 2);
-      k.tube(P, cloth, [[-0.9, 0.52, 0.45], [-0.3, 0.58, 0.3], [0.3, 0.55, 0.38], [0.5, 0.62, 0.15]], 0.05, 20);
-      k.tube(P, cloth, [[0.6, 0.6, -0.1], [0.9, 0.55, -0.35], [1.2, 0.3, -0.5], [1.3, GROUND, -0.6]], 0.05, 16);
+      const knot = k.add(B, new THREE.TorusKnotGeometry(0.22, 0.06, 64, 8, 2, 3), cloth, 0.5, 0.68, 0.1, Math.PI / 2);
+      k.tube(B, cloth, [[-0.9, 0.52, 0.45], [-0.3, 0.58, 0.3], [0.3, 0.55, 0.38], [0.5, 0.62, 0.15]], 0.05, 20);
+      k.tube(B, cloth, [[0.6, 0.6, -0.1], [0.9, 0.55, -0.35], [1.2, 0.3, -0.5], [1.3, GROUND, -0.6]], 0.05, 16);
       return (t) => { knot.rotation.z = t * 0.25; knot.scale.setScalar(1 - 0.06 * (0.5 + 0.5 * Math.sin(t * 0.8))); };
     },
   },
 
-  // US A Shadow With No Owner: a shadow on a wall that doesn't move when the lamp does. Beat: the lamp swings, the
-  // shadow stays; now and then it is suddenly facing the other way.
+  // US A Shadow With No Owner: a shadow on the board's own wall that doesn't move when the lamp does. Beat: the
+  // lantern on its bracket swings, the shadow stays; now and then it is suddenly facing the other way.
   ownerlessShadow: {
+    on: 'wall',
     paint(g) {
-      g.fillStyle = 'rgba(0,0,0,0.55)';
-      g.beginPath(); g.ellipse(120, 140, 26, 70, 0.1, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.5)';
+      g.beginPath(); g.ellipse(120, 18, 30, 16, 0, 0, TAU); g.fill();   // its feet, at the wall
     },
-    prop(k, P) {
-      k.wall(P, 2.8, 2.6, 0, -0.2);
+    prop(k, P, c) {
+      const W = c.wall;
       const sil = k.tex('silhouette', 128, 256, (g) => {
         g.fillStyle = 'rgba(0,0,0,0.85)';
         g.beginPath(); g.arc(70, 40, 20, 0, TAU); g.fill();                        // head, turned: the nose on the right
@@ -442,12 +474,12 @@ export const CLUES = {
         g.beginPath(); g.moveTo(44, 70); g.quadraticCurveTo(70, 56, 96, 70); g.lineTo(100, 150); g.lineTo(92, 250); g.lineTo(76, 250);
         g.lineTo(70, 165); g.lineTo(62, 250); g.lineTo(46, 250); g.lineTo(40, 150); g.closePath(); g.fill();
       });
-      const shadow = k.plane(P, k.texMat(sil, { color: '#ffffff' }), 0.9, 1.8, -0.3, 1.05, -0.1);
-      const post = k.group(P, 1.0, 0, 0.6);
-      k.cyl(post, k.lit('#222'), 0.04, 0.05, 2.4); k.box(post, k.lit('#222'), 0.5, 0.04, 0.04, -0.2, 2.35);
-      const lamp = k.group(post, -0.4, 2.35, 0);
-      k.cyl(lamp, k.lit('#333'), 0.005, 0.005, 0.2, 0, -0.2); k.box(lamp, k.lit('#2a2a2a'), 0.16, 0.2, 0.16, 0, -0.38);
-      k.orb(lamp, '#ffcf80', 0.05, 0, -0.28, 0);
+      const shadow = k.plane(W, k.texMat(sil, { color: '#ffffff' }), 0.9, 1.8, -0.3, 0.95, WALL_FACE + 0.01);
+      const iron = k.lit('#222');
+      k.box(W, iron, 0.04, 0.04, 0.35, 0.9, 1.9, WALL_FACE + 0.17);                     // a bracket on the wall
+      const lamp = k.group(W, 0.9, 1.9, WALL_FACE + 0.32);
+      k.cyl(lamp, k.lit('#333'), 0.005, 0.005, 0.18, 0, -0.18); k.box(lamp, k.lit('#2a2a2a'), 0.16, 0.22, 0.16, 0, -0.42);
+      k.orb(lamp, '#ffcf80', 0.05, 0, -0.31, 0);
       return (t) => {
         lamp.rotation.x = Math.sin(t * 1.4) * 0.35;
         shadow.scale.x = (t % 7) < 5.5 ? 1 : -1;
@@ -455,38 +487,38 @@ export const CLUES = {
     },
   },
 
-  // CS Frost That Won't Melt: frost on a window beside a lit stove, handprints in it from outside. Beat: another
-  // handprint presses into the frost; the stove burns on, and changes nothing.
+  // CS Frost That Won't Melt: frost on the board's own window, beside a lit stove, handprints in it from outside.
+  // Beat: another handprint presses into the frost; the stove burns on, and changes nothing.
   frostHands: {
+    on: 'window',
     glow: true,
     paint(g, r) {
-      soft(g, 100, 128, 70, 'rgba(170,210,255,A)', 0.3);
+      soft(g, 128, 10, 80, 'rgba(170,210,255,A)', 0.3);
       g.strokeStyle = 'rgba(230,245,255,0.4)'; g.lineWidth = 1.1;
       for (let n = 0; n < 9; n++) {
-        let x = 100 + (r() - 0.5) * 90, y = 130 + (r() - 0.5) * 60, a = r() * 6.3;
+        let x = 128 + (r() - 0.5) * 120, y = 14 + r() * 40, a = r() * 6.3;
         g.beginPath(); g.moveTo(x, y);
         for (let s = 0; s < 6; s++) { a += r() - 0.5; x += Math.cos(a) * 7; y += Math.sin(a) * 7; g.lineTo(x, y); }
         g.stroke();
       }
     },
-    prop(k, P) {
-      const wall = k.lit('#8d8577');
-      k.box(P, wall, 0.7, 2.4, 0.2, -1.55, 0, 0); k.box(P, wall, 0.5, 2.4, 0.2, 0.25, 0, 0);
-      k.box(P, wall, 1.1, 0.9, 0.2, -0.65, 0, 0); k.box(P, wall, 1.1, 0.5, 0.2, -0.65, 1.9, 0);
-      k.box(P, wall, 1.2, 2.4, 0.2, 1.1, 0, 0);
+    prop(k, P, c) {
+      const W = c.wall, out = c.indoor ? -1 : 1;   // the handprints are on the outside of the glass
       const frost = k.tex('frostPane', 128, 128, (g) => {
-        g.fillStyle = 'rgba(225,240,255,0.92)'; g.fillRect(0, 0, 128, 128);
+        const gr = g.createRadialGradient(64, 64, 10, 64, 64, 64);
+        gr.addColorStop(0, 'rgba(225,240,255,0.92)'); gr.addColorStop(1, 'rgba(225,240,255,0)');
+        g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
         g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 1;
         for (let n = 0; n < 60; n++) { const x = (n * 37) % 128, y = (n * 53) % 128; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 8, y + 5); g.lineTo(x + 3, y + 12); g.stroke(); }
       });
-      k.plane(P, k.texMat(frost), 1.0, 1.0, -0.65, 1.4, 0.02);
+      k.plane(W, k.texMat(frost), 2.6, 1.8, 0, 1.55, 0);   // in the glass: it shows from both sides
       const handTex = k.tex('handprint', 64, 64, (g) => {
         g.fillStyle = 'rgba(40,60,80,1)';
         g.beginPath(); g.ellipse(32, 40, 13, 15, 0, 0, TAU); g.fill();
         for (const [x, a] of [[18, -0.5], [25, -0.15], [33, 0], [41, 0.15], [47, 0.9]]) { g.save(); g.translate(x, 28); g.rotate(a); g.fillRect(-3, -20, 6, 20); g.restore(); }
       });
-      const hands = [[-0.9, 1.6], [-0.45, 1.25], [-0.7, 1.15]].map(([x, y]) => k.plane(P, k.texMat(handTex, { opacity: 0, color: '#ffffff' }), 0.24, 0.24, x, y, 0.035));
-      const stove = k.group(P, 0.9, 0, 0.6);
+      const hands = [[-0.5, 1.9], [0.2, 1.5], [-0.15, 1.3]].map(([x, y]) => k.plane(W, k.texMat(handTex, { opacity: 0, color: '#ffffff' }), 0.24, 0.24, x, y, out * 0.07));
+      const stove = k.group(P, 1.9, 0, 0.9);
       k.box(stove, k.lit('#1a1a1c'), 0.7, 0.8, 0.6); k.cyl(stove, k.lit('#1a1a1c'), 0.08, 0.08, 1.6, 0.15, 0.8, -0.1);
       const fire = k.orb(stove, '#ff7a20', 0.09, 0, 0.35, 0.31);
       return (t) => {
@@ -496,51 +528,48 @@ export const CLUES = {
     },
   },
 
-  // BA Barricade, Empty Room: furniture stacked against the door from the inside, the room empty. Beat: the top
-  // of the pile shifts and settles, though there's no one here to touch it.
+  // BA Barricade, Empty Room: furniture stacked against the board's own door from the inside, the room empty (it
+  // stands just clear of the leaf's swing). Beat: the top of the pile shifts and settles, with no one here to touch
+  // it.
   emptyBarricade: {
+    on: 'door',
     paint(g, r) {
-      g.strokeStyle = 'rgba(200,180,150,0.45)'; g.lineWidth = 2;
-      for (let k = 0; k < 6; k++) { const y = 150 + k * 9; g.beginPath(); g.moveTo(40 + r() * 20, y); g.lineTo(160 + r() * 20, y - 30); g.stroke(); }
+      g.strokeStyle = 'rgba(200,180,150,0.45)'; g.lineWidth = 2;   // scrapes, where it was dragged to the door
+      for (let k = 0; k < 6; k++) { const x = 90 + k * 14 + r() * 6; g.beginPath(); g.moveTo(x, 40); g.lineTo(x - 20 + r() * 40, 170); g.stroke(); }
     },
     prop(k, P) {
-      k.wall(P, 0.9, 2.5, -1.0, -0.4); k.wall(P, 0.9, 2.5, 1.0, -0.4); k.wall(P, 1.1, 0.3, 0, -0.4).position.y = 2.2;
-      k.frame(P, 0, -0.38); k.door(P).position.z = -0.38;
       const wood = k.lit('#5a3c26'), dark = k.lit('#3a2618');
-      k.box(P, wood, 1.3, 1.0, 0.5, 0, 0, 0);                                          // a dresser hard against it
-      k.box(P, dark, 1.2, 0.05, 0.02, 0, 0.35, 0.26); k.box(P, dark, 1.2, 0.05, 0.02, 0, 0.7, 0.26);
-      const table = k.group(P, 0.2, 1.0, 0.0, 0.2);
+      k.box(P, wood, 1.3, 1.0, 0.5, 0, 0, 0.85);                                          // a dresser hard against it
+      k.box(P, dark, 1.2, 0.05, 0.02, 0, 0.35, 1.11); k.box(P, dark, 1.2, 0.05, 0.02, 0, 0.7, 1.11);
+      const table = k.group(P, 0.2, 1.0, 0.85, 0.2);
       k.box(table, wood, 0.9, 0.06, 0.6); for (const [x, z] of [[-0.4, -0.25], [0.4, -0.25], [-0.4, 0.25], [0.4, 0.25]]) k.box(table, dark, 0.05, 0.5, 0.05, x, 0.06, z);
-      const chair = k.group(P, -0.3, 1.0, 0.25, -0.5);
+      const chair = k.group(P, -0.3, 1.0, 1.1, -0.5);
       k.box(chair, wood, 0.45, 0.05, 0.45, 0, 0.45); k.box(chair, wood, 0.45, 0.5, 0.05, 0, 0.5, -0.2);
       for (const [x, z] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) k.box(chair, dark, 0.04, 0.45, 0.04, x, 0, z);
+      k.box(P, wood, 0.5, 0.7, 0.5, 1.05, 0, 0.75, 0, 0.3);                              // a chest jammed in beside
       return (t) => { const s = t % 5.5; chair.rotation.z = s < 0.5 ? Math.sin(s * 40) * 0.05 * (1 - s * 2) : 0; };
     },
   },
 
-  // LH A Doorway That Repeats: through it, the same room again, and your own back. Beat: the frames inside slide
-  // endlessly inward.
+  // LH A Doorway That Repeats: the board's own doorway, and the same doorway again, and again, stepping out of it
+  // into the room, each fainter (the picture: through it, the same room again, and your own back). Beat: the
+  // doorways keep coming.
   repeatingDoor: {
+    on: 'door',
     glow: true,
-    paint(g) { soft(g, 128, 140, 90, 'rgba(140,90,255,A)', 0.35); },
-    prop(k, P) {
-      k.frame(P, 0, 0, 0, 1.2, 2.3);
-      const inner = [];
-      for (let i = 0; i < 7; i++) {
-        const g = k.group(P, 0, 0, 0);
-        const m = k.glow('#a070ff', 0.8);
-        k.box(g, m, 0.05, 2.3, 0.02, -0.6, 0, 0); k.box(g, m, 0.05, 2.3, 0.02, 0.6, 0, 0); k.box(g, m, 1.25, 0.05, 0.02, 0, 2.28, 0);
-        inner.push(g);
+    paint(g) { soft(g, 128, 6, 90, 'rgba(140,90,255,A)', 0.35); },
+    prop(k, P, c) {
+      const echoes = [];
+      for (let i = 0; i < 4; i++) {
+        const g = k.group(c.wall, 0, 0, 0), mat = k.glow('#a070ff', 0);
+        k.plane(g, mat, 0.12, 2.2, -0.66, 1.1, 0); k.plane(g, mat, 0.12, 2.2, 0.66, 1.1, 0); k.plane(g, mat, 1.44, 0.12, 0, 2.16, 0);
+        k.plane(g, k.glow('#2a1050', 0), 1.2, 2.1, 0, 1.05, -0.01);   // a darker room seen through each
+        echoes.push(g);
       }
-      // No wall around it: a doorway standing on its own, and through it the same doorway again, and again. At the
-      // end of it, small, someone with their back turned (you).
-      k.plane(P, k.flat('#07040c'), 1.2, 2.3, 0, 1.15, -0.32);
-      const you = k.group(P, 0, 0.55, -0.3);
-      k.add(you, new THREE.CapsuleGeometry(0.045, 0.14, 2, 6), k.flat('#1c1030'), 0, 0.12, 0); k.ball(you, k.flat('#1c1030'), 0.035, 0, 0.27, 0);
-      return (t) => inner.forEach((g, i) => {
-        const u = ((i + t * 0.35) % 7) / 7, s = 1 - u * 0.82;
-        g.scale.set(s, s, 1); g.position.set(0, u * 0.55, -u * 0.3);
-        g.children.forEach((c) => { c.material.opacity = 0.85 * (1 - u) * Math.min(1, u * 6); });
+      return (t) => echoes.forEach((g, i) => {
+        const u = ((t * 0.18 + i / 4) % 1);
+        g.position.z = 0.3 + u * 1.9;
+        g.children.forEach((o, n) => { o.material.opacity = (n < 3 ? 0.7 : 0.25) * Math.sin(Math.PI * u); });
       });
     },
   },
@@ -570,17 +599,24 @@ export const CLUES = {
     },
   },
 
-  // RF Roots Overnight: roots through the floorboards that weren't there yesterday, with blossoms that smell sweet
-  // and rotten. Beat: the blossoms open and close, slowly, as if breathing.
+  // RF Roots Overnight: roots up through the floorboards, or the pavement, that weren't there yesterday, with
+  // blossoms that smell sweet and rotten. Two stagings: boards prised up indoors, slabs heaved up outdoors. Beat:
+  // the blossoms open and close, slowly, as if breathing.
   overnightRoots: {
     paint(g, r) {
       g.strokeStyle = 'rgba(20,12,6,0.7)'; g.lineWidth = 2;
       for (let k = 0; k < 9; k++) { const x = 40 + r() * 170, y = 40 + r() * 170; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 50, y + (r() - 0.5) * 50); g.stroke(); }
       soft(g, 128, 128, 90, 'rgba(30,20,10,A)', 0.4);
     },
-    prop(k, P) {
-      const plank = k.lit('#6a4a30');
-      for (let i = 0; i < 6; i++) k.box(P, plank, 0.38, 0.06, 2.8, -1.1 + i * 0.42, 0.02, 0, i === 2 ? 0.25 : 0, 0, i === 3 ? -0.3 : 0);
+    prop(k, P, c) {
+      if (c.indoor) {
+        const plank = k.lit('#6a4a30');
+        for (let i = 0; i < 6; i++) k.box(P, plank, 0.38, 0.06, 2.8, -1.1 + i * 0.42, 0.02, 0, i === 2 ? 0.25 : 0, 0, i === 3 ? -0.3 : 0);
+      } else {
+        const slab = k.lit('#4a4a48');
+        for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.3; k.box(P, slab, 0.9, 0.12, 0.7, Math.cos(a) * 0.75, 0, Math.sin(a) * 0.75, Math.sin(a) * 0.35, a, -Math.cos(a) * 0.35); }
+        for (let i = 0; i < 8; i++) k.add(P, new THREE.DodecahedronGeometry(0.08, 0), k.lit('#2a1d12'), Math.cos(i) * 1.3, GROUND, Math.sin(i * 1.7) * 1.2);
+      }
       const bark = k.lit('#3a2a1c'), roots = k.group(P);
       const tips = [];
       for (let i = 0; i < 5; i++) {
@@ -602,17 +638,17 @@ export const CLUES = {
     },
   },
 
-  // CH A Child's Shoe: one small shoe, laces still tied, pointing away from home. Beat: the laces stir with no wind.
+  // CH A Child's Shoe: one small shoe, laces still tied, pointing away from home. The space turns toward the
+  // nearest front door (its local +x); the toe points the other way. Beat: the laces stir with no wind.
   childShoe: {
     paint(g, r) {
-      g.fillStyle = 'rgba(120,90,60,0.35)'; g.fillRect(40, 60, 70, 46);           // the doormat it walked away from
-      specks(g, r, 20, 'rgba(30,24,16,0.4)', 120, 120, 100, 100, 1.5);
+      g.fillStyle = 'rgba(40,30,20,0.35)';   // small scuffs leading away from the door
+      for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(170 - k * 26, 128 + (k % 2 ? 8 : -8), 6, 3.5, 0, 0, TAU); g.fill(); }
+      specks(g, r, 20, 'rgba(30,24,16,0.4)', 60, 90, 140, 80, 1.5);
     },
     prop(k, P) {
-      k.box(P, k.lit('#6e6a62'), 1.6, 0.2, 0.9, -1.4, 0, -1.2);                       // a doorstep
-      k.box(P, k.lit('#7a5a3a'), 0.9, 0.02, 0.55, -1.4, 0.2, -0.95);
-      const shoe = k.group(P, 0.6, GROUND, 0.6, -0.75);                               // toe pointing away
-      shoe.scale.setScalar(2.2);                                                       // twice life size, to read
+      const shoe = k.group(P, -0.4, GROUND, 0.1, Math.PI + 0.25);   // toe pointing away from the door
+      shoe.scale.setScalar(2.2);                                     // twice life size, to read
       k.box(shoe, k.lit('#e8e4dc'), 0.42, 0.05, 0.18, 0, 0, 0);
       k.add(shoe, new THREE.CapsuleGeometry(0.075, 0.24, 3, 8), k.lit('#b02028'), 0.02, 0.1, 0, 0, 0, Math.PI / 2);
       k.box(shoe, k.lit('#8a1820'), 0.14, 0.12, 0.16, -0.12, 0.05, 0);
@@ -623,29 +659,28 @@ export const CLUES = {
     },
   },
 
-  // HR Long Wet Hair: a strand wound round a door handle, wet, longer than anyone in town wears it. Beat: it drips,
-  // steadily, onto a dry step.
+  // HR Long Wet Hair: a strand wound round the handle of the board's own door, wet, longer than anyone in town
+  // wears it; it follows the leaf. Beat: it drips, steadily, onto a dry floor.
   wetHair: {
+    on: 'door',
     paint(g, r) {
-      g.fillStyle = 'rgba(15,25,30,0.5)'; blob(g, 140, 140, 22, r, 12);           // the wet on the step
-      specks(g, r, 12, 'rgba(15,25,30,0.4)', 120, 150, 50, 60, 2);                 // drips leading off
+      g.fillStyle = 'rgba(15,25,30,0.5)'; blob(g, 128, 18, 22, r, 12);   // the wet at the door
+      specks(g, r, 12, 'rgba(15,25,30,0.4)', 100, 30, 56, 60, 2);       // drips leading off
     },
-    prop(k, P) {
-      k.wall(P, 0.9, 2.5, -1.0); k.wall(P, 0.9, 2.5, 1.0); k.wall(P, 1.1, 0.3, 0).position.y = 2.2;
-      k.frame(P, 0, 0.02); k.door(P);
-      k.ball(P, k.lit('#b09040'), 0.05, 0.42, 1.0, 0.1);
-      const hair = k.lit('#0b0908');
-      k.add(P, new THREE.CircleGeometry(0.35, 14), k.own('#0e1a20', { opacity: 0.8 }), 0.45, GROUND + 0.005, 0.5, -Math.PI / 2);
+    prop(k, P, c) {
+      const L = c.leaf, f = c.face, hair = k.lit('#1c1816', { emissive: '#101820' });
+      const kx = KNOB.u, ky = KNOB.v, kz = f * KNOB.z;
+      k.add(L, new THREE.CircleGeometry(0.32, 14), k.own('#0e1a20', { opacity: 0.8 }), kx, GROUND + 0.005, f * 0.4, -Math.PI / 2);
       const ends = [];
       for (let i = 0; i < 9; i++) {
         const pts = [];
-        for (let s = 0; s < 8; s++) { const a = s * 1.3 + i * 0.4; pts.push([0.42 + Math.cos(a) * 0.06, 1.0 + Math.sin(a) * 0.06, 0.1 + s * 0.006]); }
-        const a = i * 0.7, end = [0.45 + Math.cos(a) * 0.18, GROUND + 0.01, 0.5 + Math.sin(a) * 0.12];
-        pts.push([0.43 + (i - 4) * 0.008, 0.6, 0.13], [0.44 + (i - 4) * 0.015, 0.2, 0.22], [0.45 + (i - 4) * 0.03, GROUND + 0.02, 0.38], end);
-        k.tube(P, hair, pts, 0.01, 40);
-        if (i % 3 === 0) ends.push([0.43 + (i - 4) * 0.01, 0.5, 0.15]);
+        for (let s = 0; s < 8; s++) { const a = s * 1.3 + i * 0.4; pts.push([kx + Math.cos(a) * 0.06, ky + Math.sin(a) * 0.06, kz + f * s * 0.006]); }
+        const a = i * 0.7, end = [kx + Math.cos(a) * 0.18, GROUND + 0.01, f * (0.42 + Math.sin(a) * 0.12)];
+        pts.push([kx + (i - 4) * 0.008, ky - 0.4, kz + f * 0.03], [kx + (i - 4) * 0.015, 0.2, kz + f * 0.1], [kx + (i - 4) * 0.03, GROUND + 0.02, f * 0.34], end);
+        k.tube(L, hair, pts, 0.016, 40);
+        if (i % 3 === 0) ends.push([kx + (i - 4) * 0.01, ky - 0.45, kz + f * 0.04]);
       }
-      const drops = ends.map(() => k.add(P, new THREE.SphereGeometry(0.025, 6, 4), k.own('#9cc4d8', { opacity: 0.85 })));
+      const drops = ends.map(() => k.add(L, new THREE.SphereGeometry(0.025, 6, 4), k.own('#9cc4d8', { opacity: 0.85 })));
       return (t) => drops.forEach((d, i) => {
         const u = ((t * 0.8 + i * 0.37) % 1), e = ends[i];
         d.position.set(e[0], e[1] - (e[1] - GROUND) * u * u, e[2]); d.scale.y = 1 + u;
@@ -653,8 +688,9 @@ export const CLUES = {
     },
   },
 
-  // PB Blood Without a Wound: a pool with no trail and no victim; a drop falls from a dry ceiling. Beat: the drop,
-  // and the ring it makes.
+  // PB Blood Without a Wound: a pool with no trail and no victim; a fresh drop falls into it from above, from
+  // nothing (one staging for a room or out of doors: the board draws no ceilings, so it falls out of the air).
+  // Beat: the drop gathers in the empty air, falls, and rings the pool.
   woundlessBlood: {
     paint(g, r) {
       g.fillStyle = 'rgba(48,2,4,0.95)'; blob(g, 128, 132, 36, r, 20);
@@ -662,49 +698,57 @@ export const CLUES = {
       g.fillStyle = 'rgba(255,200,200,0.14)'; g.beginPath(); g.ellipse(114, 120, 10, 4, -0.4, 0, TAU); g.fill();
     },
     prop(k, P) {
-      const wood = k.lit('#5a4632');
-      k.box(P, wood, 0.12, 2.6, 0.12, -1.3, 0, -0.9); k.box(P, wood, 0.12, 2.6, 0.12, 1.3, 0, -0.9);
-      k.box(P, wood, 2.9, 0.14, 1.6, 0, 2.6, -0.2);                                    // the dry ceiling
       const drop = k.add(P, new THREE.SphereGeometry(0.04, 8, 6), k.lit('#6a0008'));
       const ring = k.add(P, new THREE.RingGeometry(0.85, 1, 24), k.own('#7a0a10', { opacity: 0, side: THREE.DoubleSide }), 0, GROUND + 0.02, 0.1, -Math.PI / 2);
       return (t) => {
         const u = (t % 1.8) / 1.8;
         const fall = clamp01((u - 0.25) / 0.35);
         drop.visible = u > 0.05 && fall < 1;
-        drop.position.set(0, 2.58 - (2.58 - GROUND) * fall * fall, 0.1);
-        drop.scale.set(1, 1 + fall * 1.5 + (u < 0.25 ? u * 2 : 0), 1);
+        drop.position.set(0, 2.5 - (2.5 - GROUND) * fall * fall, 0.1);
+        drop.scale.setScalar(u < 0.25 ? 0.3 + u * 2.8 : 1);
+        drop.scale.y *= 1 + fall * 1.5;
         const sp = clamp01((u - 0.6) / 0.4);
         ring.scale.setScalar(0.05 + sp * 0.25); ring.material.opacity = sp > 0 ? 0.9 * (1 - sp) : 0;
       };
     },
   },
 
-  // SY Torn Open From the Sky Side: a roof forced from outside and above. Beat: black feathers drift down through
-  // the hole; a leathery scrap on a nail lifts and falls.
+  // SY Torn Open From the Sky Side: a roof or upper window forced from outside and above. Two stagings: in a room,
+  // the roof come down onto the floor (a split rafter, shingles, laths); outdoors, against the board's own wall,
+  // what fell from its top (a gutter torn down, shingles at its foot). Beat: black feathers drift down from above;
+  // a leathery scrap on a nail lifts and falls.
   skyTorn: {
+    on: 'wall',
     paint(g, r) {
       g.fillStyle = 'rgba(40,36,34,0.7)';
-      for (let k = 0; k < 18; k++) { g.save(); g.translate(60 + r() * 140, 60 + r() * 140); g.rotate(r() * 6.3); g.fillRect(-8, -4, 16, 8); g.restore(); }
+      for (let k = 0; k < 18; k++) { g.save(); g.translate(60 + r() * 140, 30 + r() * 140); g.rotate(r() * 6.3); g.fillRect(-8, -4, 16, 8); g.restore(); }
     },
-    prop(k, P) {
-      const wall = k.lit('#6d6458');
-      k.box(P, wall, 2.2, 1.5, 0.15, 0, 0, -0.9); k.box(P, wall, 2.2, 1.5, 0.15, 0, 0, 0.9);
-      k.box(P, wall, 0.15, 1.5, 1.8, -1.05, 0, 0); k.box(P, wall, 0.15, 1.5, 1.8, 1.05, 0, 0);
-      const roof = k.lit('#3a3532');
-      for (const s of [-1, 1]) k.box(P, roof, 2.4, 0.08, 1.15, 0, 1.75, s * 0.48, s * 0.45, 0, 0);
-      const shingle = k.lit('#4a423c');
-      for (let i = 0; i < 6; i++) k.box(P, shingle, 0.3, 0.04, 0.25, -0.3 + (i % 3) * 0.28, 2.05, 0.3 + Math.floor(i / 3) * 0.2, -0.9 - (i % 2) * 0.4, (i - 3) * 0.3, 0);
-      k.plane(P, k.flat('#050505'), 0.9, 0.6, -0.05, 2.0, 0.45, -Math.PI / 2 + 0.45);  // the hole
-      const rafter = k.lit('#8a6a44');                                                   // its splinters bent up, outward
-      for (let i = 0; i < 4; i++) k.box(P, rafter, 0.06, 0.55, 0.06, -0.4 + i * 0.25, 1.95, 0.25 + (i % 2) * 0.35, -0.5 - (i % 2) * 0.4, 0, (i - 1.5) * 0.35);
-      const scrap = k.group(P, 0.5, 2.1, 0.75);
+    prop(k, P, c) {
+      const shingle = k.lit('#4a423c'), rafter = k.lit('#8a6a44');
+      const outside = !!c.edge;   // against a wall, out of doors
+      const z0 = outside ? 0.9 : 0, top = outside ? 2.6 : 3.4;
+      for (let i = 0; i < 9; i++) k.box(P, shingle, 0.32, 0.04, 0.25, -1.2 + (i % 5) * 0.55 + Math.sin(i) * 0.2, GROUND, z0 + (Math.floor(i / 5) - 0.5) * 0.7 + Math.cos(i * 2) * 0.2, 0, i * 0.8, 0.15);
+      let scrap;
+      if (outside) {
+        const W = c.wall, tin = k.lit('#6a6e70');
+        k.box(W, tin, 1.6, 0.12, 0.16, -0.6, 2.45, WALL_FACE + 0.08);                       // the gutter still up
+        const torn = k.group(W, 0.2, 2.5, WALL_FACE + 0.1);
+        k.box(torn, tin, 1.5, 0.12, 0.16, 0.75, -0.06, 0); torn.rotation.z = -1.1;          // and the length torn down
+        scrap = k.group(W, -1.2, 2.2, WALL_FACE + 0.02);
+      } else {
+        const beam = k.group(P, 0.2, GROUND, 0.3, 0.5);
+        k.box(beam, rafter, 2.6, 0.14, 0.14, 0, 0, 0, 0, 0, 0.12);                          // a rafter come down
+        for (let i = 0; i < 3; i++) k.box(beam, rafter, 0.06, 0.5, 0.06, 1.25, 0.1, -0.06 + i * 0.06, 0, 0, -0.9 + i * 0.3);   // split end
+        for (let i = 0; i < 5; i++) k.box(P, k.lit('#a08a6a'), 1.1, 0.02, 0.05, -1.0 + i * 0.2, GROUND, -0.8 + i * 0.12, 0, 0.4 + i * 0.3);   // laths
+        scrap = k.group(beam, -0.9, 0.2, 0.08);
+      }
       k.plane(scrap, k.lit('#2a1c14', { side: THREE.DoubleSide }), 0.22, 0.3, 0, -0.15, 0);
       const feathers = Array.from({ length: 6 }, (_, i) => ({ m: k.plane(P, k.lit('#0c0c0e', { side: THREE.DoubleSide }), 0.06, 0.22), a: i * 1.7 }));
       return (t) => {
         scrap.rotation.x = 0.4 + Math.sin(t * 2.1) * 0.35;
         feathers.forEach((f, i) => {
           const u = ((t * 0.16 + i / 6) % 1);
-          f.m.position.set(-0.05 + Math.sin(t * 0.9 + f.a) * 0.6, 3.6 - u * 3.4, 0.45 + Math.cos(t * 0.7 + f.a) * 0.5);
+          f.m.position.set(Math.sin(t * 0.9 + f.a) * 0.8, top + 0.8 - u * (top + 0.7), z0 + 0.3 + Math.cos(t * 0.7 + f.a) * 0.5);
           f.m.rotation.set(t * 1.5 + f.a, t + f.a, Math.sin(t * 2 + f.a));
         });
       };
@@ -740,13 +784,21 @@ export const CLUES = {
     },
   },
 
-  // BU A Burn That Didn't Spread: a scorch in the boards that nothing around it caught from. Beat: thin smoke,
-  // and embers that breathe.
+  // BU A Burn That Didn't Spread: a scorch in the floorboards, or the dry grass, that nothing around it caught from.
+  // Two stagings: boards indoors, a ring of dry grass outdoors. Beat: thin smoke, and embers that breathe.
   coldBurn: {
     paint(g, r) { specks(g, r, 30, 'rgba(15,10,8,0.35)', 60, 60, 136, 136, 3); },
-    prop(k, P) {
-      const plank = k.lit('#7a5a3a');
-      for (let i = 0; i < 6; i++) k.box(P, plank, 0.4, 0.06, 2.6, -1.05 + i * 0.42, 0.02, 0);
+    prop(k, P, c) {
+      if (c.indoor) {
+        const plank = k.lit('#7a5a3a');
+        for (let i = 0; i < 6; i++) k.box(P, plank, 0.4, 0.06, 2.6, -1.05 + i * 0.42, 0.02, 0);
+      } else {
+        const straw = k.lit('#9a8a52');   // dry grass, all round it and untouched
+        for (let i = 0; i < 26; i++) {
+          const a = i * 2.4, r = 0.95 + (i % 5) * 0.12;
+          k.add(P, new THREE.ConeGeometry(0.06, 0.3 + (i % 3) * 0.08, 4), straw, Math.cos(a) * r, 0.15, Math.sin(a) * r, Math.sin(i) * 0.3, 0, Math.cos(i) * 0.3);
+        }
+      }
       const scorch = k.tex('scorch', 128, 128, (g) => {
         const gr = g.createRadialGradient(64, 70, 4, 64, 70, 46);
         gr.addColorStop(0, 'rgba(5,3,2,1)'); gr.addColorStop(0.7, 'rgba(25,12,6,0.95)'); gr.addColorStop(1, 'rgba(60,30,10,0)');
@@ -864,54 +916,52 @@ export const CLUES = {
     },
   },
 
-  // HF Hoofprints From Nowhere: hoofprints that begin in the middle of the road and end at a front door. Beat:
-  // they press in again from where they begin, one after another, up to the step.
+  // HF Hoofprints From Nowhere: hoofprints that begin in the middle of the road and lead to a front door. The space
+  // turns toward the nearest front door (its local +x); the prints begin from nothing and run that way. Beat: they
+  // press in again from where they begin, one after another, toward the door.
   hoofprints: {
     paint(g) {
-      g.fillStyle = 'rgba(110,100,90,0.35)'; g.fillRect(150, 40, 80, 50);           // the stoop
       g.strokeStyle = 'rgba(20,14,10,0.45)';
-      for (let k = 0; k < 5; k++) hoof(g, 60 + k * 24, 220 - k * 30, 1.6, 0.6);
+      for (let k = 0; k < 6; k++) hoof(g, 40 + k * 36, 128 + (k % 2 ? 12 : -12), 1.6, Math.PI / 2);
     },
     prop(k, P) {
-      k.box(P, k.lit('#6e6a62'), 1.6, 0.3, 0.8, 1.4, 0, -1.65);
-      k.wall(P, 0.9, 2.5, 0.4, -2.15); k.wall(P, 0.9, 2.5, 2.4, -2.15); k.wall(P, 1.1, 0.3, 1.4, -2.15).position.y = 2.2;
-      k.door(k.frame(P, 1.4, -2.08));
       const prints = [];
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 8; i++) {
         const mat = k.own('#160f0a', { opacity: 0 });
-        const m = k.add(P, new THREE.TorusGeometry(0.13, 0.04, 4, 12, Math.PI * 1.4), mat, -1.6 + i * 0.55 + (i % 2) * 0.2, GROUND, 1.9 - i * 0.62, -Math.PI / 2, 0, 0.8);
-        prints.push(m);
+        prints.push(k.add(P, new THREE.TorusGeometry(0.13, 0.04, 4, 12, Math.PI * 1.4), mat, -2.6 + i * 0.75, GROUND, (i % 2 ? 0.3 : -0.3), -Math.PI / 2, 0, -Math.PI / 2 + 0.35));
       }
       return (t) => prints.forEach((m, i) => {
-        const a = wave(t, 7.5, i * 0.8, i * 0.8 + 0.2), out = wave(t, 7.5, 6.6, 7.3);
+        const a = wave(t, 8, i * 0.7, i * 0.7 + 0.2), out = wave(t, 8, 7.1, 7.8);
         m.material.opacity = 0.95 * smooth(a) * (1 - out);
       });
     },
   },
 
-  // WD Wards Torn Down: charms torn from a doorframe, a salt line scattered, fresh letters chalked beside them in a
-  // script no one here reads. Beat: a torn charm flutters; the chalk glows, faintly, and fades.
+  // WD Wards Torn Down: charms torn from the board's own doorframe, a salt line scattered across the threshold, fresh
+  // letters chalked on the wall beside it in a script no one here reads. Beat: a torn charm flutters; the chalk
+  // glows, faintly, and fades.
   tornWards: {
+    on: 'door',
     paint(g, r) {
-      g.fillStyle = 'rgba(240,240,235,0.75)';
+      g.fillStyle = 'rgba(240,240,235,0.75)';   // the salt line, just inside the door: broken in the middle
       for (let k = 0; k < 120; k++) {
         const x = 40 + k * 1.5 + (r() - 0.5) * 4, gap = x > 110 && x < 150;
-        if (!gap || r() < 0.15) { g.beginPath(); g.arc(x, 150 + (r() - 0.5) * (gap ? 30 : 5), 1.4, 0, TAU); g.fill(); }
+        if (!gap || r() < 0.15) { g.beginPath(); g.arc(x, 16 + (r() - 0.5) * (gap ? 30 : 5), 1.4, 0, TAU); g.fill(); }
       }
     },
-    prop(k, P) {
-      k.wall(P, 0.9, 2.5, -1.0, -0.2); k.wall(P, 0.9, 2.5, 1.0, -0.2); k.wall(P, 1.1, 0.3, 0, -0.2).position.y = 2.2;
-      k.frame(P, 0, -0.18); k.door(P).position.z = -0.18;
+    prop(k, P, c) {
+      const W = c.wall;
       const charm = k.tex('charm', 32, 96, (g) => {
         g.fillStyle = '#d8b84a'; g.fillRect(0, 0, 32, 96);
         g.strokeStyle = '#a01818'; g.lineWidth = 2;
         for (let l = 0; l < 6; l++) { g.beginPath(); g.moveTo(8, 10 + l * 14); g.lineTo(24, 14 + l * 14); g.lineTo(10, 20 + l * 14); g.stroke(); }
       });
-      const charmMat = k.texMat(charm);
-      k.plane(P, charmMat, 0.14, 0.42, -0.62, 1.7, -0.06, 0, 0, 0.1);
-      const torn = k.group(P, 0.62, 1.95, -0.06);
-      k.plane(torn, charmMat, 0.14, 0.3, 0, -0.15, 0);
-      k.plane(P, charmMat, 0.14, 0.42, 0.4, GROUND, 0.6, -Math.PI / 2, 0, 0.7);
+      const charmMat = k.texMat(charm, { emissive: '#4a3c12' });   // paper catches what light there is
+      const post = DOOR_U / 2 + 0.06;
+      k.plane(W, charmMat, 0.1, 0.36, c.hingeX + Math.sign(c.hingeX) * 0.06, 1.6, CASING_FACE, 0, 0, 0.1);   // the one left
+      const torn = k.group(W, c.latchX + Math.sign(c.latchX) * 0.06, 1.9, CASING_FACE);
+      k.plane(torn, charmMat, 0.1, 0.24, 0, -0.12, 0);
+      k.plane(P, charmMat, 0.14, 0.42, 0.3, GROUND, 0.9, -Math.PI / 2, 0, 0.7);                               // and one on the floor
       const chalk = k.tex('chalk', 64, 128, (g) => {
         g.strokeStyle = 'rgba(240,240,255,0.95)'; g.lineWidth = 2.2; g.lineCap = 'round';
         for (let l = 0; l < 5; l++) {
@@ -919,8 +969,8 @@ export const CLUES = {
           g.beginPath(); g.moveTo(14, y); g.lineTo(26, y + 10); g.lineTo(38, y); g.moveTo(44, y + 2); g.arc(48, y + 8, 6, 3.5, 1.5); g.stroke();
         }
       });
-      const glyphs = [-1.0, 1.0].map((x) => k.plane(P, k.texMat(chalk, { emissive: '#000000', color: '#ffffff' }), 0.45, 0.9, x, 1.2, -0.1));
-      k.box(P, k.lit('#7a7a74'), 0.12, 0.05, 0.12, -0.3, GROUND, 0.35); k.box(P, k.lit('#7a7a74'), 0.1, 0.05, 0.09, -0.15, GROUND, 0.45, 0, 0.7);   // a hagstone in pieces
+      const glyphs = [-1, 1].map((s) => k.plane(W, k.texMat(chalk, { emissive: '#000000', color: '#ffffff' }), 0.45, 0.9, s * (post + 0.55), 1.2, WALL_FACE + 0.01));
+      k.box(P, k.lit('#7a7a74'), 0.12, 0.05, 0.12, -0.3, GROUND, 0.55); k.box(P, k.lit('#7a7a74'), 0.1, 0.05, 0.09, -0.15, GROUND, 0.65, 0, 0.7);   // a hagstone in pieces
       return (t) => {
         torn.rotation.x = 0.3 * Math.sin(t * 3.1) * Math.sin(t * 0.7);
         const g = 0.25 * (0.5 + 0.5 * Math.sin(t * 0.8)); glyphs.forEach((p) => p.material.emissive.setRGB(g * 0.8, g * 0.8, g));
@@ -929,15 +979,20 @@ export const CLUES = {
   },
 };
 
-// Build a clue's prop at cell scale: returns { group, tick }.
-export function buildClue(kit, visual) {
+// Build a clue's prop at cell scale: returns { group, tick, ctx }. ctx: where it stands (see the top of this file);
+// c.wall and c.leaf are made here, for render/discoveries.js to keep up with the board.
+export function buildClue(kit, visual, ctx = {}) {
   const clue = CLUES[visual];
   if (!clue?.prop) return null;
   const group = new THREE.Group();
   const P = new THREE.Group();
   P.scale.setScalar(1 / METERS_PER_CELL);
   group.add(P);
-  const tick = clue.prop(kit, P) ?? null;
+  const c = { indoor: false, edge: null, door: false, hingeX: -DOOR_U / 2, latchX: DOOR_U / 2, face: 1, beyondIndoor: false, ...ctx };
+  c.wall = kit.group(P);
+  c.leaf = kit.group(P, c.hingeX, 0, 0, c.hingeX < 0 ? 0 : Math.PI);
+  if (!c.edge) c.wall.visible = c.leaf.visible = false;   // nothing to hang on: only what stands on the ground shows
+  const tick = clue.prop(kit, P, c) ?? null;
   group.traverse((o) => { if (o.isMesh) o.raycast = () => {}; });
-  return { group, tick };
+  return { group, tick, ctx: c };
 }

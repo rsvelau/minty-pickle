@@ -76,6 +76,10 @@ export let clocktowers;
 export let landmarks;
 export let tiles, pools, glowAttr, slab, ground, decks, deckGlow, rails;
 export let walls, doorLeaves, frames, glassDark, glassLit, foundations;
+// Each door's leaf as drawn (edge key → { swing, leafH }, null where no leaf hangs: boarded, breached), and the
+// wall height: what a clue dressing a real door or wall follows (render/discoveries.js).
+export const doorShown = new Map();
+export const wallShown = { h: 0 };
 
 // Where an edge piece stands. On the edge of an indoor floor it stands on
 // that (level) floor; elsewhere on the average ground of the two cells.
@@ -524,6 +528,8 @@ export function refreshPropsAndWalls() {
   // ...and doors the game nailed, chained or breached (src/game/doors.js).
   const doorLooks = ui.tool === 'play' && typeof play !== 'undefined' ? play.doorLooks() : new Map();
   const doorElements = ui.tool === 'play' && typeof play !== 'undefined' && play.doorElements ? play.doorElements() : new Map();
+  doorShown.clear();
+  wallShown.h = H0;
   for (const [k, type1] of grid.allEdges()) {
     const look = anyDoor(type1) ? doorLooks.get(k) : null;
     // Blocked: boarded over with planks, like a condemned door.
@@ -677,6 +683,7 @@ export function refreshPropsAndWalls() {
     const swing = type === 'door' ? DOOR_AJAR * doorInward(grid, o, x, y) : oneWay && !underAttack ? DOOR_AJAR * sign : 0;
     const leafH = Math.min(DOOR_H, H) * 0.98;
     const pose = doorLeafPose(o, x, y, grid.cols, grid.rows, swing);
+    doorShown.set(k, { swing, leafH });
     // Rotated box into the frames mesh (instance colour); x along `rot`'s axis.
     const mark = (px, py, pz, sx, sy, sz, rot, colour) => {
       if (nf >= frames.instanceMatrix.count) return;

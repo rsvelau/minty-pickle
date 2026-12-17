@@ -6,10 +6,19 @@
 // circle, a ruin, a wrecked room, a pit of darkness, each with a coloured glow. The Initiative spawn marker lives
 // here too.
 //
-// update(list): list = [{ cell, visual, lair }] (the evidence found so far).
+// update(list): list = [{ cell, visual, lair, kind, code, from }] (the evidence found so far; cell: where its picture
+// is, from: where it was found, if that's elsewhere: a trail of marks leads from there, game/cluePlaces.js).
 // Each visual is drawn once into a canvas texture and shared.
+//
+// Where a clue stands (designer, 2026-12-17: clues only where they make sense): one that belongs on a door, a wall
+// or a window dresses the board's own (game/cluePlaces.js anchorOf picks which side of the cell), at true size, and
+// follows the door's leaf as the board draws it (render/board.js doorShown). One that points somewhere (to the
+// water, to a front door) turns to face it. The rest stand in the middle of the space, as before.
 import * as THREE from 'three';
-import { m } from '../core/scale.js';
+import { m, METERS_PER_CELL } from '../core/scale.js';
+import { edgeKey, isDoor } from '../core/state.js';
+import { DOOR_H, DOOR_W, WALL_FULL } from '../app/config.js';
+import { anchorOf, sidesOf } from '../game/cluePlaces.js';
 import { CLUES, createClueKit, buildClue } from './clues.js';
 
 const S = 256; // decal texture size
@@ -155,7 +164,7 @@ const glows = (visual) => GLOWS.has(visual) || !!CLUES[visual]?.glow;
 // Lair glow colours.
 const LAIR_GLOW = { scorched: '#ff6a20', grave: '#7aff9a', cave: '#4ab0ff', ritual: '#ff2a1a', ruin: '#c01020', room: '#b080ff', pit: '#6a20c0', labyrinth: '#8a40ff', ossuary: '#e8dcb0' };
 
-export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify }) {
+export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, doorShown = new Map(), wallShown = { h: 0 } }) {
   const root = new THREE.Group();
   root.name = 'discoveries';
   parent.add(root);
@@ -235,6 +244,16 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify }) 
     pit: () => {},
   };
 
+  // What the clue on space d.cell leans on: a side of the space ({ side, o, x, y, type, dx, dy }: the edge, and the
+  // step out through it), or the way it points ({ toward: { dx, dy } }), or nothing.
+  function anchorFor(d) {
+    const def = CLUES[d.visual];
+    if (!grid || d.lair || !def) return null;
+    let a = d.code ? anchorOf(grid, { kind: d.kind ?? 'observation', code: d.code }, d.cell) : null;
+    if (!a && def.lean) a = sidesOf(grid, d.cell).find((s) => s.type === def.lean) ?? null;   // a clock stands against a wall if it can
+    return a;
+  }
+
   function build(d) {
     const g = new THREE.Group();
     const lair = d.lair;
@@ -254,8 +273,34 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify }) 
     decal.raycast = () => {};
     g.add(decal);
     const anim = { decal, visual: d.visual, phase: (d.cell * 1.37) % 6.28 };
-    const clue = !lair && buildClue(clueKit, d.visual);
-    if (clue) { g.add(clue.group); anim.prop = clue.group; anim.clueTick = clue.tick; }
+    // The space is turned so the clue faces what it leans on: the edge it stands against is at its local -z (the
+    // top of its ground stain), or the way it points is its local +x.
+    const anchor = anchorFor(d);
+    const edge = anchor?.side ? anchor : null;
+    if (edge) g.rotation.y = Math.atan2(-edge.dx, -edge.dy);
+    else if (anchor?.toward) g.rotation.y = Math.atan2(-anchor.toward.dy, anchor.toward.dx);
+    const cellOf = (i) => (grid && i >= 0 && i < grid.cells.length ? grid.cells[i] : null);
+    const ctx = { indoor: cellOf(d.cell)?.area === 'indoor', edge: edge?.type ?? null, door: !!edge && isDoor(edge.type), toward: !!anchor?.toward };
+    if (edge) {
+      const [a, b] = grid.edgeCells(edge.o, edge.x, edge.y);
+      const other = edge.side === 'n' || edge.side === 'w' ? a : b;   // the space beyond the edge
+      ctx.beyondIndoor = grid.inBounds(other.x, other.y) && grid.cells[grid.index(other.x, other.y)].area === 'indoor';
+      // The door's hinge jamb, along the edge (the board hangs every leaf on its west or north jamb), in metres.
+      ctx.hingeX = (edge.side === 'n' || edge.side === 'e' ? -1 : 1) * (DOOR_W / 2) * METERS_PER_CELL;
+      ctx.latchX = -ctx.hingeX;
+      ctx.face = ctx.hingeX < 0 ? 1 : -1;   // which face of the leaf (its local z) looks into this space
+    }
+    const clue = !lair && buildClue(clueKit, d.visual, ctx);
+    if (clue) {
+      g.add(clue.group);
+      anim.prop = clue.group; anim.clueTick = clue.tick; anim.ctx = clue.ctx;
+      if (edge) {
+        clue.group.position.z = -0.5;   // on the edge itself
+        anim.edgeKey = edgeKey(edge.o, edge.x, edge.y);
+        anim.swingSign = edge.side === 'n' || edge.side === 'w' ? 1 : -1;   // a positive swing opens into the east/south space
+      }
+      anim.anchored = !!edge;
+    }
     if (lair) {
       LAIR_PROPS[d.visual]?.(g);
       // A lasting glow over the lair, in its colour.
@@ -279,13 +324,14 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify }) 
     items = items.filter((it) => {
       if (want.has(it.key)) return true;
       root.remove(it.group);
+      if (it.trail) root.remove(it.trail);
       return false;
     });
     const have = new Set(items.map((it) => it.key));
     for (const [key, d] of want) {
       if (have.has(key)) continue;
       const { group, anim } = build(d);
-      items.push({ key, group, anim, cell: d.cell });
+      items.push({ key, group, anim, cell: d.cell, trail: d.from >= 0 && d.from !== d.cell ? buildTrail(d.from, d.cell, anim) : null });
     }
     // Several finds on one cell sit side by side, slightly apart.
     const perCell = new Map();
@@ -296,23 +342,75 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify }) 
       perCell.set(it.cell, n + 1);
       const p = cellToWorld(...cellXY(it.cell));
       const off = n ? [[0.18, 0.18], [-0.18, 0.18], [0.18, -0.18]][(n - 1) % 3] : [0, 0];
-      it.group.position.set(p.x + off[0], cellTop(it.cell), p.z + off[1]);
-      // A clue sharing its cell stands smaller, so the pieces don't run into each other.
-      if (it.anim.prop) it.anim.prop.scale.setScalar(perCellCount.get(it.cell) > 1 ? 0.55 : 0.8);
+      it.group.position.set(p.x, cellTop(it.cell), p.z);
+      it.anim.decal.position.x = off[0]; it.anim.decal.position.z = off[1];
+      // A clue sharing its cell stands smaller, so the pieces don't run into each other; one on a door, a wall or a
+      // window is at true size, to fit them.
+      if (it.anim.prop && !it.anim.anchored) {
+        it.anim.prop.position.set(off[0], 0, off[1]);
+        it.anim.prop.scale.setScalar(perCellCount.get(it.cell) > 1 ? 0.55 : 0.8);
+      }
       if (!it.group.parent) root.add(it.group);
+      if (it.trail && !it.trail.parent) root.add(it.trail);
     }
   }
+  // The trail (game/cluePlaces.js): where a card turned up somewhere its clue doesn't belong, a line of pale marks
+  // runs from there to where its picture is. It draws itself out once, then stays, faint.
+  const trailGeo = new THREE.CircleGeometry(0.045, 8).rotateX(-Math.PI / 2);
+  const trailMat = new THREE.MeshBasicMaterial({ color: '#e8dcc0', transparent: true, opacity: 0.4, depthWrite: false });
+  function buildTrail(from, to, anim) {
+    const a = cellToWorld(...cellXY(from)), b = cellToWorld(...cellXY(to));
+    const n = Math.max(2, Math.round(a.distanceTo(b) / 0.2));
+    const mesh = new THREE.InstancedMesh(trailGeo, trailMat, n);
+    const m4 = new THREE.Matrix4();
+    for (let k = 0; k < n; k++) {
+      const u = (k + 0.5) / n, x = a.x + (b.x - a.x) * u, z = a.z + (b.z - a.z) * u;
+      const side = (k % 2 ? 1 : -1) * 0.05;   // a little left, a little right, like steps
+      const px = x + side * (b.z - a.z) / Math.max(1e-6, a.distanceTo(b)), pz = z - side * (b.x - a.x) / Math.max(1e-6, a.distanceTo(b));
+      m4.makeTranslation(px, cellTop(cellAt(px, pz)) + 0.006, pz);
+      mesh.setMatrixAt(k, m4);
+    }
+    mesh.count = 0;
+    mesh.renderOrder = 2;
+    mesh.raycast = () => {};
+    anim.trail = { mesh, n, born: null };
+    return mesh;
+  }
+  let grid = null;
   let cellXY = () => [0, 0];
-  function setGrid(grid) { cellXY = (i) => { const c = grid.coords(i); return [c.x, c.y]; }; }
+  let cellAt = () => 0;
+  function setGrid(g) {
+    grid = g;
+    cellXY = (i) => { const c = g.coords(i); return [c.x, c.y]; };
+    cellAt = (x, z) => g.index(Math.max(0, Math.min(g.cols - 1, Math.floor(x + g.cols / 2))), Math.max(0, Math.min(g.rows - 1, Math.floor(z + g.rows / 2))));
+  }
 
   function tick(t) {
     for (const { anim } of items) {
       const a = anim.phase + t;
+      if (anim.trail) { anim.trail.born ??= t; anim.trail.mesh.count = Math.min(anim.trail.n, Math.ceil(anim.trail.n * (t - anim.trail.born) / 1.6)); }
+      if (anim.edgeKey) follow(anim);
       if (anim.visual === 'psychic') anim.decal.scale.setScalar(0.9 * (0.85 + 0.15 * Math.sin(a * 1.5)));
       else if (anim.visual === 'spawn') { anim.decal.material.opacity = 0.6 + 0.4 * Math.sin(a * 3); anim.decal.rotation.y = t * 0.4; }
       if (anim.halo) anim.halo.material.opacity = 0.42 + 0.15 * Math.sin(a * 1.2);
       anim.clueTick?.(a);
     }
+  }
+  // A clue on a door or a wall keeps up with the board: the leaf as it hangs now (ajar, shut, gone), and the wall's
+  // height (the cut-away view lowers the walls; what hangs on them comes down with them).
+  function follow(anim) {
+    const c = anim.ctx;
+    if (!c) return;
+    const ds = doorShown.get(anim.edgeKey);
+    if (c.leaf) {
+      c.leaf.visible = !!ds;
+      if (ds) {
+        const s = ds.swing * anim.swingSign, along = c.hingeX < 0 ? 1 : -1;
+        c.leaf.rotation.y = Math.atan2(-Math.sin(s), along * Math.cos(s));
+        c.leaf.scale.y = ds.leafH / (DOOR_H * 0.98);
+      }
+    }
+    if (c.wall && wallShown.h > 0) c.wall.scale.y = c.door ? Math.min(DOOR_H, wallShown.h) / DOOR_H : wallShown.h / WALL_FULL;
   }
   return { update, tick, setGrid, setVisible: (v) => { root.visible = v; } };
 }

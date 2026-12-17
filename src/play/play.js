@@ -78,7 +78,7 @@ const ROLL_TIME = 0.7;    // die tumble before it lands
 const LUNGE_TIME = 0.7;   // a monster's attack lunge
 
 export function createPlay({
-  grid, scene, camera, controls, cellToWorld, cellTop, terrainify, cellLabel, onChange,
+  grid, scene, camera, controls, cellToWorld, cellTop, terrainify, cellLabel, onChange, doorShown, wallShown,
   onUsed = () => {}, onSighted = () => {}, onReset = () => {}, onCollect = () => {}, onObol = () => {}, onAttack = () => {}, onMonster = () => {},
   onEvidence = () => {}, onAttacked = () => {}, onNamed = () => {}, onMonsterRevealed = () => {},
   onDamage = () => {}, onLight = () => {}, onIntent = () => {}, onGameOver = () => {}, onNpc = () => {}, onExhaust = () => {}, onCraft = () => {}, onCard = () => {}, onEquip = () => {}, onSacrifice = () => {}, onEscaped = () => {},
@@ -1211,7 +1211,7 @@ export function createPlay({
   }
 
   // --- evidence on the board ----------------------------------------------------------
-  const discoveries = createDiscoveries(group, { cellToWorld, cellTop, terrainify });
+  const discoveries = createDiscoveries(group, { cellToWorld, cellTop, terrainify, doorShown, wallShown });
   discoveries.setGrid(grid);
   // Hazards and traps from Event cards: a token on the cell.
   const HAZARD_ICONS = {
@@ -1617,8 +1617,9 @@ export function createPlay({
     if (!drops.length) syncCrates();
     syncWards();
     const my = g()?.mystery;
+    // Each clue's picture is where it belongs (game/cluePlaces.js: `shown`), with a trail from where it was found.
     const list = (my?.found ?? []).slice(0, view.shownFinds).map((f) => ({
-      cell: f.cell, visual: evidenceVisual(f.kind, f.code), lair: f.kind === 'lair',
+      cell: f.shown ?? f.cell, from: f.cell, kind: f.kind, code: f.code, visual: evidenceVisual(f.kind, f.code), lair: f.kind === 'lair',
     }));
     if (my && my.spawnCell >= 0 && !my.revealed) list.push({ cell: my.spawnCell, visual: 'spawn', lair: false });
     discoveries.update(list);
@@ -1779,6 +1780,8 @@ export function createPlay({
           sfx('evidence');
           view.shownFinds = Math.max(view.shownFinds, (g()?.mystery?.found.findIndex((f) => f.cell === e.cell && f.code === e.code) ?? -1) + 1);
           refreshDiscoveries();
+          // Its picture is somewhere else (game/cluePlaces.js): the camera follows the trail there, then comes back.
+          if (e.shown >= 0 && e.shown !== e.cell) view.clueTrail = { from: e.cell, to: e.shown, start: performance.now() };
           onEvidence({ ...e, player: g()?.players[e.seat] });
           break;
         case 'attacked':
@@ -2217,7 +2220,7 @@ export function createPlay({
   }
   function holdCamera(on) { view.hold = !!on; if (!on) view.pan = view.shoulder; }
   function busy() {
-    return !!shot.cur || !!shot.out || rolling() || !!view.watch || !!view.dropReturn || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
+    return !!shot.cur || !!shot.out || rolling() || !!view.watch || !!view.clueTrail || !!view.dropReturn || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
       || (view.pan && !view.hold && group.visible)
       || fallen.length > 0 || [...view.rescues.values()].some((n) => n.moving || n.ch?.busy()) || figures.some((f) => f.fig.userData.character?.busy()) || [...view.monsters.values()].some((mv) => mv.fig.userData.character?.busy());
   }
@@ -2497,6 +2500,22 @@ export function createPlay({
       camera.position.add(tmp);
       view.pan = true;
       return;
+    }
+    // A clue's trail (game/cluePlaces.js): along it from where the card turned up to where its picture is, a moment
+    // there, then back to whoever's up.
+    if (view.clueTrail) {
+      const tr = view.clueTrail, age = (performance.now() - tr.start) / 1000;
+      if (age > 3.4 || view.shoulder) { view.clueTrail = null; view.pan = true; }
+      else {
+        const a = centreOf(tr.from), b = centreOf(tr.to), u = Math.min(1, Math.max(0, (age - 0.4) / 1.6));
+        const k = u * u * (3 - 2 * u);
+        tmp.set(a.x + (b.x - a.x) * k, 0, a.z + (b.z - a.z) * k).sub(controls.target);
+        tmp.y = 0;
+        tmp.multiplyScalar(Math.min(1, dt * 5));
+        controls.target.add(tmp);
+        camera.position.add(tmp);
+        return;
+      }
     }
     // After a Care Package: back to whoever's turn it is (whether or not the camera follows them).
     if (view.dropReturn && focal?.at) {
