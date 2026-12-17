@@ -230,6 +230,21 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health', 'Its Hunger stops growing', 'Discard any Equipment from beside it: Hunger to 0'],
   },
+  'hungry-host': {
+    rules: [
+      'Three bodies: one at its lair, two on the streets beside it, each with its own turn and health, and one Hunger between them. Every one must die.',
+      'Hunger: it starts at 0. Each round its Hunger grows by 1 (once, for all three), and every attack any of them makes deals its Hunger more damage.',
+      'An offering: on your turn, standing beside it, discard any Equipment card. The Hunger drops to 0 for all three. They still attack.',
+      'Incorporeal: it drifts through walls and doors. Salt still stops it.',
+    ],
+    goal: 'Kill all three: wear each one’s health down to 0. Keep it fed, but not with what you need.',
+    says: {
+      Grasp: '{move} 6 toward the nearest player, then attacks for 🎲 + its Hunger.',
+      Devour: '{move} 6 toward the nearest player, then everyone beside it takes 🎲 + its Hunger, and it heals what gets through.',
+      Drift: '{move} 6 away from everyone.',
+    },
+    track: ['−1 toughness', '−3 health', 'The Hunger stops growing (for all three)', 'Discard any Equipment from beside it: Hunger to 0'],
+  },
   ankou: {
     rules: [
       'He can’t be killed. At midnight he comes for the most hurt investigator; if they die or escape, the next most hurt.',

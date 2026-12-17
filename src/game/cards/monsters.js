@@ -501,13 +501,37 @@ export const MONSTER_CARDS = [
   {
     // Tuned 2026-12-14 (expert bots, 4 players, 40 games a cell): as pitched (18 health) D 18%, C 78%; 16 health: D 25%,
     // C 83% (toughness 3: D 43%, C 90%). Feeding is the counterplay: with the bots never feeding it, C won 40%.
-    id: 'preta', name: 'Preta', hp: 16, toughness: 4, badge: 2, stars: 2,
+    id: 'preta', name: 'Preta', hp: 16, toughness: 4, badge: 2, stars: 2, family: 'preta',
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
     figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     hungers: true,   // Hunger: +1 a round, added to every attack; an offering resets it (preta.js)
     traits: ['Incorporeal', 'Spirit'],
     note: 'Hunger: it grows 1 hungrier each round, and every attack deals its Hunger more. From beside it, discard any Equipment card as an offering: its Hunger drops to 0.',
     objective: 'Kill: wear its health down to 0.',
+    weakness: ['fire'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }, { hits: 6, text: 'Hunger stops growing' },
+      { hits: null, text: 'Discard any Equipment from beside it: its Hunger drops to 0', feed: true }],
+    abilities: [
+      A('spiritual', 'Grasp', '1-3', 'Pursue (6) and Attack (die)'),
+      A('spiritual', 'Devour', '4-5', 'Pursue (6) and Consume (die)'),
+      A('none', 'Drift', '6', 'Retreat (6)'),
+    ],
+    evidence: { attack: 'S', observations: ['UI', 'WR', 'SO'], lair: 'OR' },
+  },
+  // The Hungry Host (designer, 2026-12-16; answers 2026-12-17): ★★★★, the preta family's second rung, three bloated
+  // ghosts joined by one throat. The Preta's rules, three bodies (spawnPack, as the Gremlin Swarm) and one shared
+  // Hunger: one offering resets it for all, and all three attack at it (rules and the answers: game/preta.js). Not a
+  // raider (a pack can't rise as one minion). Evidence: the Preta's exactly (the preta family; the ★4 row).
+  {
+    // Tuned 2026-12-17 (expert bots, 4 players, 20 games a cell): three full Pretas (16 health) played as ★★★★★ (A 65%,
+    // S 75%); toughness 3 moved nothing (A 65%); 12 health each: A 80%, B 20%.
+    id: 'hungry-host', name: 'Hungry Host', hp: 12, toughness: 4, badge: 2, stars: 4, family: 'preta',
+    pack: { kind: 'hungry-host', count: 2 },   // the card's own and two more: three bodies, each with the card's numbers
+    figure: 'code',   // drawn in render/monsterModels.js (the Preta's figure)
+    hungers: true, sharedHunger: true,   // preta.js: one Hunger for the three
+    traits: ['Incorporeal', 'Spirit'],
+    note: 'Three bodies, each its own turn and health, and one Hunger: it grows 1 a round, and every attack of every body deals its Hunger more. From beside any of them, discard any Equipment card as an offering: the Hunger drops to 0 for all three. Every one must die.',
+    objective: 'Kill: wear the health of all three down to 0.',
     weakness: ['fire'], immune: [],
     weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }, { hits: 6, text: 'Hunger stops growing' },
       { hits: null, text: 'Discard any Equipment from beside it: its Hunger drops to 0', feed: true }],

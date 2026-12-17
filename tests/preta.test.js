@@ -56,7 +56,7 @@ test('its evidence is its own: Spiritual, Unexplained Illness, Withered Remains,
   assert.deepEqual(PR.evidence, { attack: 'S', observations: ['UI', 'WR', 'SO'], lair: 'OR' });
   assert.equal(OBSERVATIONS.SO.label, 'Spoiled Offerings');
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
-  for (const c of MONSTER_CARDS) if (c !== PR) assert.notEqual(key(c.evidence), key(PR.evidence), c.name);
+  for (const c of MONSTER_CARDS) if (c !== PR && c.family !== 'preta') assert.notEqual(key(c.evidence), key(PR.evidence), c.name);
 });
 
 test('Hunger: 1 more each round it rolls, and every attack deals that much more', () => {

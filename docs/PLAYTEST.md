@@ -2459,3 +2459,31 @@ item and no jam through a block 30 / 70; 8 health and toughness 2 70 / 75 (★�
 die and 10 health (card) 45 / 80**.
 
 The cost of a win misses §1.3a, like most Kills: at B 6 of 31 wins are clean (target: half), 0.4 deaths a win.
+
+## The Hungry Host (2026-12-17)
+
+★★★★, Spiritual, a plain Kill, the preta family's second rung: three Pretas (`spawnPack`) with one shared Hunger
+(`src/game/preta.js`): it grows once a round, on the first living body's roll; every body attacks at it; one offering
+to any body resets it for all; Fire's 6th hit on any body stops it. The designer's answers (2026-12-17): Gorging
+waits; Devour heals only the body that devours; a death takes nothing off the Hunger. Expert bots, 4 players, 40
+games a cell, default layouts.
+
+| Grade | Win | Clean wins | On a win: dead / tiers home / at Death's Door |
+|---|---|---|---|
+| D | 0% | 0 | - |
+| C | 0% | 0 | - |
+| B | 15% | 0 | 1.3 / 4.7 / 0.7 |
+| A | 83% | 11 | 0.4 / 4.1 / 0.2 |
+| S | 95% | 23 | 0.3 / 3.3 / 0.2 |
+| SS | 95% | 27 | 0.2 / 3.1 / 0.2 |
+
+Protocol (`balance.mjs 10 D,C,B,A,S,SS hungry-host`): 0 / 0 / 20 / 90 / 100 / 90: ★★★★.
+
+Switched off (B / A win, 40 games): as built 15 / 83; three separate Hungers (`sharedHunger: false`) 18 / 78, noise:
+the shared rule moves nothing for the bots; the bots never feeding (PRETA_FEED 99) 5 / 73. Starters 0/20. All-A random
+layouts 13/20 (65%, below the default layouts' 83%; 20 games, ±15), REPLAY=1, 0 anomalies.
+
+Tuning on the way (B / A, 20 games): three full Pretas (16 health, toughness 4) 10 / 65 (★★★★★); toughness 3 15 / 65;
+**12 health 20 / 80 (card)**; 10 health 25 / 90; 12 health and toughness 3 35 / 90.
+
+The cost of a win misses §1.3a: at A 11 of 33 wins are clean, 0.4 deaths a win.

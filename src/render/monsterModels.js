@@ -205,7 +205,8 @@ export function createMonsterModels(terrainify) {
   };
 
   B['barghest-pack'] = B.barghest;
-  B['gremlin-swarm'] = () => B.gremlin();   // the Gremlin Swarm: three Gremlins (defined below; called at draw time)   // (the pack's first; the other two are plain Barghests)
+  B['gremlin-swarm'] = () => B.gremlin();
+  B['hungry-host'] = () => B.preta();   // the Hungry Host: three Pretas (defined below; called at draw time)   // the Gremlin Swarm: three Gremlins (defined below; called at draw time)   // (the pack's first; the other two are plain Barghests)
   // The Alpha: a Barghest a third bigger, with an ash-pale mane and a longer chain.
   B['alpha-pack'] = () => {
     const fig = B.barghest();

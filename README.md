@@ -198,6 +198,10 @@ stars fade out on the way down.
   What it jammed or took comes home **Broken**, and a win leaves 3 Broken cards a rarity up (Uncommon at ★) in the
   pile. Drawn in code; new Observation: Sabotaged Machinery. Its 6, **Out of Your Kit** (named Into the Works until
   2026-12-16), lands it beside whoever carries the most working gear, wherever they are: it was in their kit all along.
+- **The Hungry Host** (2026-12-17; ★★★★, Spiritual, the preta family's second rung; `family: 'preta'`): **three
+  Pretas** (12 health, toughness 4 each, each its own turn) with **one Hunger**: it grows 1 a round (once, for all
+  three), every body's attacks deal it more, and one offering (any Equipment card, from beside any of them) resets it
+  for all three. A body's death takes nothing off it; every one must die. Not a raider. The Preta's evidence exactly.
 - **The Gremlin Swarm** (2026-12-16; ★★★, Physical, the gremlin family's second rung; `family: 'gremlin'`): **three
   Gremlins**, each with its own turn and 10 health (toughness 3), all with the Gremlin's rules (Sabotage, Tinkerer,
   Spare Parts, Out of Your Kit; Gnaw at a die instead of die + 2). All three hunt the best-equipped investigator.
