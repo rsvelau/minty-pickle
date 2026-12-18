@@ -508,6 +508,7 @@ function createFurniture(group) {
     if (mesh && mesh.instanceMatrix.count >= needed) return mesh;
     if (mesh) { group.remove(mesh); mesh.dispose(); }
     mesh = new THREE.InstancedMesh(kinds[kind], mats[kind], Math.max(16, Math.ceil(needed * 1.5)));
+    mesh.name = kind;   // (found by name: a cutscene swaps the near ones for detailed copies)
     mesh.castShadow = kind !== 'globeOn' && kind !== 'lampHalo';
     mesh.receiveShadow = true;
     mesh.raycast = () => {};

@@ -1756,6 +1756,7 @@ body.deaths-door::after {
 }
 @keyframes dd-pulse { 50% { box-shadow: inset 0 0 120px 26px rgba(200, 20, 20, 0.6); } }
 @media (prefers-reduced-motion: reduce) { body.deaths-door::after { animation: none; } }
+body.cutscene-on.deaths-door::after { display: none; }
 
 /* Launching a skill: the button presses in, flashes gold and throws off a ring (panels.js launch). */
 .use-go, .eq-use { position: relative; transition: transform 0.08s ease-out, filter 0.08s; }

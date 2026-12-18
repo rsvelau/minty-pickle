@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { sceneProblems, stepKind, readingTime, ease, polyline, orbit } from '../src/app/cutsceneSteps.js';
-import { CUTSCENES } from '../src/play/cutscenes.js';
+import { CUTSCENES, RESCUE, rescueVars } from '../src/play/cutscenes.js';
 import { LINES } from '../src/play/cutsceneText.js';
 import { gridFromMap } from '../src/core/mapFormat.js';
 import { cellAt } from '../src/game/tutorialNight.js';
@@ -14,18 +14,35 @@ test('every cutscene checks out (on the tutorial map, for the rescue)', () => {
   for (const [id, scene] of Object.entries(CUTSCENES)) {
     assert.deepEqual(sceneProblems(scene, { cellOk: (l) => cellAt(grid, l) >= 0 }), [], id);
   }
+  for (const fall of ['D14', 'G14', 'I14']) {
+    assert.deepEqual(sceneProblems(RESCUE, { cellOk: (l) => cellAt(grid, l) >= 0, vars: { fall } }), [], fall);
+  }
+  assert.ok(sceneProblems(RESCUE, { vars: {} }).some((p) => /no \$fall given/.test(p)));
 });
 
-test('the rescue: Mikey down at the fight spot, the three come in, the wolf runs', () => {
-  const r = CUTSCENES.rescue;
+test('the rescue: Mikey down where he fell, the van comes, the three get out, the wolf runs', () => {
+  const r = RESCUE;
   assert.equal(r.cast.mikey.down, true);
-  assert.equal(r.cast.mikey.at, 'D14');
-  for (const k of ['dylan', 'monica', 'susan']) assert.equal(r.cast[k].hidden, true);
+  assert.equal(r.cast.mikey.at, '$fall');
+  assert.equal(r.cast.van.prop, 'van');
+  for (const k of ['dylan', 'monica', 'susan', 'van']) assert.equal(r.cast[k].hidden, true);
   const flat = (steps) => steps.flatMap((s) => (s.together ? flat(s.together) : [s]));
   const all = flat(r.steps);
+  assert.ok(all.some((s) => s.move === 'van') && all.some((s) => s.act === 'van' && s.do === 'door'), 'the van drives up and opens');
+  assert.ok(all.some((s) => s.knock), 'it clips the road closure');
   assert.ok(all.some((s) => s.move === 'wolf') && all.some((s) => s.hide === 'wolf'), 'the wolf runs off');
   assert.ok(!all.some((s) => s.die === 'wolf'), 'and does not die');
+  assert.ok(all.some((s) => s.move === 'mikey'), 'Susan drags him to the van');
   assert.equal(all.at(-1).fade, 'out');
+});
+
+test('where the rescue is staged: where Mikey fell on the street, else the fight spot', () => {
+  const grid = tutorialGrid();
+  const at = (label) => ({ players: [{ pos: cellAt(grid, label) }] });
+  assert.deepEqual(rescueVars(at('G14'), grid), { fall: 'G14' });
+  assert.deepEqual(rescueVars(at('D10'), grid), { fall: 'D14' });
+  assert.deepEqual(rescueVars(at('K14'), grid), { fall: 'D14' });   // (the van stops there)
+  assert.deepEqual(rescueVars(null, grid), { fall: 'D14' });
 });
 
 test('no lines are drafted: the designer writes them', () => {
@@ -45,7 +62,8 @@ test('the format catches mistakes', () => {
     ],
   };
   const p = sceneProblems(scene, { cellOk: (l) => l !== 'ZZ99' });
-  assert.ok(p.some((s) => /cast b: needs an investigator or a monster/.test(s)));
+  assert.ok(p.some((s) => /cast b: needs an investigator, a monster or a prop/.test(s)));
+  assert.equal(stepKind({ place: 'a', at: 'D14', face: 'E14' }), 'place');
   assert.ok(p.some((s) => /step 1: nobody called c/.test(s)));
   assert.ok(p.some((s) => /step 2.*isn't a cell label/.test(s)));
   assert.ok(p.some((s) => /step 2: a camera needs/.test(s)));

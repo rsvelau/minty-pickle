@@ -9,9 +9,9 @@
 // own board is set aside first and put back when you return to the editor;
 // a game never overwrites it.
 import { showTitleView, leaveTitleView, playIntro } from './intro.js';
-import { playCutscene, cutsceneNow, cutsceneRunning } from './cutscene.js';
-import { CUTSCENES } from '../play/cutscenes.js';
-import { setCamera } from '../render/scene.js';
+import { playCutscene, cutsceneNow, cutsceneRunning, liftCutsceneBlack } from './cutscene.js';
+import { CUTSCENES, RESCUE, rescueVars } from '../play/cutscenes.js';
+import { setCamera, scene as worldScene } from '../render/scene.js';
 import { monsterAvailability, objectiveProblems } from '../game/objectives/scripts.js';
 import { MONSTER_CARDS, MONSTER_POOLS, SKULL, starLabel } from '../game/cards/monsters.js';
 import { RULES_VERSION, SEATS, clockMinutes, formatClock, migrateState } from '../game/rules.js';
@@ -81,8 +81,9 @@ if (DEV && typeof window !== 'undefined') {
   window.__gameState = () => play?.session?.state ?? null;
   window.__play = () => play;
   // (The tutorial: the coach's next step, to fast-forward a test walk.)
-  window.__cutscene = (id, opts) => playCutscene(CUTSCENES[id], opts);   // a cutscene on the board as it stands
+  window.__cutscene = (id, opts) => playCutscene(CUTSCENES[id], { vars: id === 'rescue' ? rescueVars(play.session.state, grid) : {}, ...opts });   // a cutscene on the board as it stands
   window.__cutsceneNow = cutsceneNow;
+  window.__world = () => worldScene;   // (the three.js scene, for probing what is drawn where)
   window.__tutorialStep = () => { const a = tutorialNext(play.session.state, play.board); return a ? play.session.dispatch(a) : null; };
 }
 // The profile on this device (the last one played) and its roster: loaded and registered at once, so seats can be
@@ -416,6 +417,16 @@ function leaveTutorial({ finished = false } = {}) {
   showTitle();
 }
 // The night went black (state.tutorial.end): the rescue and Home Base will play here (§5-6).
+// The night has gone black (game/tutorialNight.js tutorialEnd): the board has shown Mikey fall; the rescue plays
+// (play/cutscenes.js RESCUE), ending on black, and the next screen comes up behind the black.
+async function playRescue() {
+  if (!game?.tutorial) return;
+  const how = await playCutscene(RESCUE, { holdBlack: true, vars: rescueVars(play.session.state, grid) });
+  if (!game?.tutorial) { liftCutsceneBlack(0); return; }
+  if (how === 'error') console.warn('The rescue could not play: straight to the end card.');
+  showTutorialEnd();
+  liftCutsceneBlack(0.9);
+}
 function showTutorialEnd() {
   const st = play.session.state;
   openScreen(`
@@ -423,7 +434,7 @@ function showTutorialEnd() {
       <div class="end-kind">To be continued</div>
       <div class="end-glyph">☾</div>
       <h2 class="screen-title">The night goes black</h2>
-      <p class="screen-note">${st?.tutorial?.end?.reason === 'ambush' ? 'A second wolf. Mikey never saw it coming.' : 'Mikey is down.'} The rescue comes next (still being built).</p>
+      <p class="screen-note">${st?.tutorial?.end?.reason === 'ambush' ? 'A second wolf. Mikey never saw it coming.' : 'Mikey went down.'} The others got him out. Home Base comes next (still being built).</p>
     </div>
     <div class="screen-menu end-menu"><button class="primary" data-act="done" data-focus>Back to the title</button></div>`, (el) => {
     el.querySelector('[data-act="done"]').addEventListener('click', () => leaveTutorial({ finished: true }));
@@ -1276,7 +1287,7 @@ export function init() {
   $('#gameMenuBtn').addEventListener('click', showPauseMenu);
   initOnline({ openScreen, closeScreen, showTitle, play, enterOnlineGame });
   // The play view says when a game ends (playView.js onGameOver): a moment to see the board, then the window.
-  window.addEventListener('game-end', () => { if (game?.tutorial) { setTimeout(showTutorialEnd, 2200); return; } settleEnded(); setTimeout(showGameEnd, 1400); });
+  window.addEventListener('game-end', () => { if (game?.tutorial) { setTimeout(playRescue, 2200); return; } settleEnded(); setTimeout(showGameEnd, 1400); });
   document.body.classList.add(`edition-${PLAYER ? 'player' : 'dev'}`);
   // The dock's More sheet: settings, and (in a game) save, load, restart, quit.
   $('#moreMenu').innerHTML = `<span class="vm-label">Game</span><div class="more-grid">

@@ -20,6 +20,9 @@ import { cellAt } from '../game/tutorialNight.js';
 import { m } from '../core/scale.js';
 import { LINES } from '../play/cutsceneText.js';
 import { sceneProblems, stepKind, readingTime, ease, polyline, orbit } from './cutsceneSteps.js';
+import { dressSet } from './cutsceneSet.js';
+import { makeHero, initHeroes, disposeHero } from '../render/heroProps.js';
+import { METERS_PER_CELL } from '../core/scale.js';
 
 const CHEST = m(1.3);        // '@name' looks at their chest
 const WALK = 1.4, RUN = 4.5; // m/s
@@ -63,10 +66,10 @@ function buildOverlay() {
   };
 }
 
-export async function playCutscene(def, { holdBlack = false } = {}) {
+export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
   if (running) { const old = running; old.skip(); await old.ended; }
   const grid = play.stage.grid;
-  const problems = sceneProblems(def, { cellOk: (l) => cellAt(grid, l) >= 0 });
+  const problems = sceneProblems(def, { cellOk: (l) => cellAt(grid, l) >= 0, vars });
   if (problems.length) { console.warn(`Cutscene ${def?.id ?? '?'} can't play:\n  ${problems.join('\n  ')}`); return 'error'; }
 
   // --- taking over the screen ----------------------------------------------------------------------
@@ -108,28 +111,57 @@ export async function playCutscene(def, { holdBlack = false } = {}) {
   ov.skip.addEventListener('click', skip);
   window.addEventListener('keydown', onKey, true);   // (the game's own Esc, the pause menu, stands aside: gameShell.js)
   running = { skip, cast, lights, ended: new Promise((r) => { ended_ = r; }) };
-  const ground = (spot) => {
+  // `at(name)`: where a cast member stands (now, or in the dry run that finds the cameras: below).
+  const standing = (name) => cast[name].root.position.clone();
+  const ground = (spot, at = standing) => {
     if (spot && typeof spot === 'object' && !Array.isArray(spot)) {
-      return ground(spot.at).add(new THREE.Vector3(spot.dx ?? 0, spot.dy ?? 0, spot.dz ?? 0));
+      return ground(spot.at, at).add(new THREE.Vector3(spot.dx ?? 0, spot.dy ?? 0, spot.dz ?? 0));
     }
     if (Array.isArray(spot)) return new THREE.Vector3(...spot);
-    if (spot.startsWith('@')) return cast[spot.slice(1)].root.position.clone();
+    if (spot.startsWith('$')) return ground(vars[spot.slice(1)], at);   // given by whoever plays it (vars)
+    if (spot.startsWith('@')) return at(spot.slice(1));
     return play.stage.point(cellAt(grid, spot));
   };
   // Where the eye sees it: lifted by the terrain (the figures are, in the shader), a figure at its chest.
-  const view = (spot) => {
-    const p = ground(spot);
-    const base = typeof spot === 'string' ? spot : spot?.at;
-    if (typeof base === 'string' && base.startsWith('@')) p.y += CHEST;
+  const baseOf = (spot) => (typeof spot === 'string' ? (spot.startsWith('$') ? baseOf(vars[spot.slice(1)]) : spot) : spot && !Array.isArray(spot) ? baseOf(spot.at) : null);
+  const view = (spot, at = standing) => {
+    const p = ground(spot, at);
+    const base = baseOf(spot);
+    if (typeof base === 'string' && base.startsWith('@')) p.y += cast[base.slice(1)]?.prop ? m(1.2) : CHEST;
     p.y += terrainHeight(p.x, p.z, { bridge: true });
     return p;
   };
   const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
   const turnBy = (a, b) => ((((b - a) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
 
+  let set = null;
+  // The cameras, found by playing the steps through without time: where each looks from and at.
+  function dryRun() {
+    const pos = Object.fromEntries(Object.entries(cast).map(([n, a]) => [n, a.root.position.clone()]));
+    const at = (n) => pos[n].clone();
+    const shots = [];
+    const walk = (steps) => steps.forEach((st) => {
+      const kind = stepKind(st);
+      if (kind === 'together') walk(st.together);
+      else if (kind === 'move') pos[st.move] = ground(st.path[st.path.length - 1], at);
+      else if (kind === 'place') pos[st.place] = ground(st.at, at);
+      else if (kind === 'cam') {
+        const c = st.cam;
+        const look = view(c.look, at);
+        const eye = c.from !== undefined ? view(c.from, at) : (({ x, y, z }) => new THREE.Vector3(x, y, z))(orbit(look, c.yaw, c.pitch, c.dist));
+        shots.push({ eye, look });
+        // (A camera on someone who moves sees along their way too: their stops count as looked at.)
+      }
+    });
+    walk(def.steps);
+    return shots;
+  }
   try {
     const entries = Object.entries(def.cast ?? {});
-    const built = await Promise.all(entries.map(([, c], k) => play.stage.actor({ ...c, colour: k })));
+    initHeroes(renderer);
+    // A prop (the van) is a detailed set piece (render/heroProps.js), turned to face +z like the figures.
+    const prop = (kind) => { const hero = makeHero(kind); const root = new THREE.Group(); hero.rotation.y = -Math.PI / 2; root.add(hero); return { root, ch: null, prop: hero }; };
+    const built = await Promise.all(entries.map(([, c], k) => (c.prop ? prop(c.prop) : play.stage.actor({ ...c, colour: k }))));
     entries.forEach(([name, c], k) => {
       const a = { ...built[k], moving: false, speed: 0, phase: 0, run: 0, fallen: 0 };
       group.add(a.root);
@@ -152,7 +184,9 @@ export async function playCutscene(def, { holdBlack = false } = {}) {
       lights[st.light] = l;
       group.add(l);
     });
-    if (Object.keys(lights).length) { renderer.compile(world, camera); }
+    // Dress the set: the board's pieces near every camera the scene will use swapped for detailed copies.
+    set = dressSet(world, group, dryRun(), { hideStartVan: Object.values(def.cast ?? {}).some((c) => c.prop === 'van') });
+    renderer.compile(world, camera);
   } catch (e) {
     console.error(e);
     finish('error');
@@ -190,6 +224,11 @@ export async function playCutscene(def, { holdBlack = false } = {}) {
     placeCamera();
   });
   function animate(a, dt) {
+    if (a.prop) {
+      a.prop.position.y = terrainHeight(a.root.position.x, a.root.position.z);
+      if (!a.moving) a.prop.userData.hero?.settle?.(dt);
+      return;
+    }
     if (a.ch) { a.ch.update(dt, { moving: a.moving, speed: a.speed }); return; }
     const u = a.root.userData;
     if (!u?.limbs) return;                       // a code-built monster glides
@@ -230,7 +269,7 @@ export async function playCutscene(def, { holdBlack = false } = {}) {
     },
     async move(st) {
       const a = cast[st.move];
-      const pts = [a.root.position.clone(), ...st.path.map(ground)];
+      const pts = [a.root.position.clone(), ...st.path.map((sp) => ground(sp))];
       const line = polyline(pts);
       a.speed = st.speed ?? (st.run ? RUN : WALK);
       const perSec = m(a.speed);
@@ -238,6 +277,7 @@ export async function playCutscene(def, { holdBlack = false } = {}) {
       a.moving = true;
       await job((dt) => {
         d += perSec * dt;
+        a.prop?.userData.hero?.drive?.(perSec * dt * METERS_PER_CELL, a.speed, dt);
         const p = line.at(d);
         a.root.position.set(p.x, p.y, p.z);
         if (p.dx || p.dz) a.root.rotation.y += turnBy(a.root.rotation.y, Math.atan2(p.dx, p.dz)) * Math.min(1, dt * 10);
@@ -314,13 +354,40 @@ export async function playCutscene(def, { holdBlack = false } = {}) {
       const from = l.intensity, to = st.power ?? 3;
       await tween(st.over ?? 0.5, (k) => { l.intensity = from + (to - from) * k; });
     },
+    async act(st) {
+      const fn = cast[st.act].prop?.userData.hero?.[st.do];
+      if (!fn) return;
+      const from = st.from ?? 0, to = st.to ?? 1;
+      await tween(st.over ?? 0.8, (k) => fn(from + (to - from) * ease('inOut', k)));
+    },
+    // The set pieces round a spot tumble away from `from` (a van clipping a cone).
+    async knock(st) {
+      const c = ground(st.knock), from = ground(st.from ?? st.knock);
+      const hit = (set?.pieces ?? []).filter((p) => Math.hypot(p.at.x - c.x, p.at.z - c.z) < (st.radius ?? 0.3));
+      await Promise.all(hit.map((p, k) => {
+        const away = new THREE.Vector3(p.at.x - from.x, 0, p.at.z - from.z);
+        if (away.lengthSq() < 1e-6) away.set(1, 0, 0);
+        away.normalize();
+        const axis = new THREE.Vector3(away.z, 0, -away.x);
+        const p0 = p.holder.position.clone(), q0 = p.holder.quaternion.clone(), far = (st.distance ?? 0.35) * (0.8 + 0.4 * ((k * 0.37) % 1));
+        const spin = new THREE.Quaternion();
+        return tween(st.over ?? 0.7, (t) => {
+          const e = ease('out', t);
+          p.holder.position.copy(p0).addScaledVector(away, far * e);
+          p.holder.position.y = p0.y + Math.sin(Math.min(1, t * 1.4) * Math.PI) * m(0.5);
+          spin.setFromAxisAngle(axis, Math.PI / 2 * Math.min(1, t * 1.3));
+          p.holder.quaternion.copy(q0).premultiply(spin);
+        });
+      }));
+    },
     async sfx(st) { sfx(st.sfx, st.at ? { at: view(st.at) } : {}); },
     async wait(st) { await timer(st.wait); },
     async together(st) { await Promise.all(st.together.map(run)); },
   };
   function run(st) {
     if (skipped) return Promise.resolve();
-    const p = steps[stepKind(st)](st).catch((e) => console.error(e));
+    const go = () => (skipped ? Promise.resolve() : steps[stepKind(st)](st));
+    const p = (st.delay > 0 ? timer(st.delay).then(go) : go()).catch((e) => console.error(e));
     return st.wait === false ? Promise.resolve() : p;
   }
 
@@ -349,7 +416,8 @@ export async function playCutscene(def, { holdBlack = false } = {}) {
     window.removeEventListener('keydown', onKey, true);
     driveCamera(null);
     tasks.clear();
-    for (const a of Object.values(cast)) a.ch?.dispose?.();
+    for (const a of Object.values(cast)) { a.ch?.dispose?.(); if (a.prop) disposeHero(a.prop); }
+    set?.undo();
     world.remove(group);
     play.stage.hideBoard(false);
     if (def.end !== 'stay' || how !== 'done') {

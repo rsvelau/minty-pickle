@@ -1,11 +1,11 @@
 // The cutscene format: what a scene may say, checked before it plays (pure: no DOM, no three.js).
 //
 // A scene (play/cutscenes.js) is
-//   { id, cast: { name: { investigator | monster, at, face, hidden, down } }, steps: [ step... ], end: 'restore' | 'stay' }
+//   { id, cast: { name: { investigator | monster | prop, at, face, hidden, down } }, steps: [ step... ], end: 'restore' | 'stay' }
 // and plays its steps in order, each one finished before the next starts (unless it says `wait: false`).
 //
-// Where things are (a "spot"): a cell label ('D14'), '@name' (a cast member, at chest height), or [x, y, z]
-// in world units. A spot may carry an offset: { at: 'D14', dx, dy, dz } (in cells).
+// Where things are (a "spot"): a cell label ('D14'), '@name' (a cast member, at chest height), '$name' (a spot the
+// caller gives when it plays the scene: playCutscene(scene, { vars })), or [x, y, z] in world units. A spot may carry an offset: { at: 'D14', dx, dy, dz } (in cells).
 //
 // The steps:
 //   { cam: { look, yaw, pitch, dist } , over }  the camera circles `look`: yaw in degrees (0 = from the south,
@@ -26,43 +26,57 @@
 //   { light: name, at: spot, colour, power, over }  a point light, faded up (power 0 fades it away)
 //   { sfx: name }                               a sound from app/sound.js
 //   { wait: seconds }
+//   { act: name, do, from, to, over }           a prop's own motion, from 0 to 1 (the van: 'door')
+//   { knock: spot, from: spot, radius }         set pieces round the spot tumble away from `from`
 //   { together: [step...] }                     these at once, finished when the last one is
-// Any step may say `wait: false`: the next starts at once and this one plays on beside it.
+// A cast member is an investigator (their model), a monster (as the board draws it) or a prop: a detailed set
+// piece (render/heroProps.js; the van), which drives (its wheels turn) where a figure would walk.
+// The board's own vehicles and street pieces near the scene's cameras are swapped for detailed copies while it
+// plays (app/cutsceneSet.js).
+// Any step may say `wait: false`: the next starts at once and this one plays on beside it; and `delay: seconds`:
+// it starts that long after its turn comes (inside a `together`, a step timed against the others).
 
-export const STEP_KINDS = ['cam', 'move', 'face', 'place', 'show', 'hide', 'anim', 'die', 'say', 'fade', 'flash', 'light', 'sfx', 'wait', 'together'];
-const NAMED = new Set(['move', 'face', 'place', 'show', 'hide', 'anim', 'die']);
+export const STEP_KINDS = ['cam', 'move', 'place', 'face', 'show', 'hide', 'anim', 'die', 'act', 'say', 'fade', 'flash', 'light', 'sfx', 'wait', 'knock', 'together'];
+const NAMED = new Set(['move', 'face', 'place', 'show', 'hide', 'anim', 'die', 'act']);
+export const PROPS = ['van'];
 const EASES = new Set(['inOut', 'in', 'out', 'linear']);
 const LABEL = /^[A-Z]+\d+$/;
 
+// (In this order: a place step may also say where to face.)
 export function stepKind(step) {
   return STEP_KINDS.find((k) => step && Object.hasOwn(step, k)) ?? null;
 }
 
 // A spot's problem, or null.
-function spotProblem(spot, cast) {
-  if (spot && typeof spot === 'object' && !Array.isArray(spot)) return spotProblem(spot.at, cast);
+function spotProblem(spot, cast, vars) {
+  if (spot && typeof spot === 'object' && !Array.isArray(spot)) return spotProblem(spot.at, cast, vars);
   if (Array.isArray(spot)) return spot.length === 3 && spot.every(Number.isFinite) ? null : 'a point needs [x, y, z]';
   if (typeof spot !== 'string') return 'no spot given';
   if (spot.startsWith('@')) return cast[spot.slice(1)] ? null : `nobody called ${spot.slice(1)} in the cast`;
+  if (spot.startsWith('$')) return !vars || vars[spot.slice(1)] !== undefined ? null : `no ${spot} given`;
   return LABEL.test(spot) ? null : `"${spot}" isn't a cell label`;
 }
 
 // Everything wrong with a scene, as readable lines ([] when it can play). `cellOk(label)` (optional) says
 // whether a cell label is on the map.
-export function sceneProblems(scene, { cellOk = null } = {}) {
+// `vars` (optional): the '$name' spots it will be given.
+export function sceneProblems(scene, { cellOk = null, vars = null } = {}) {
   const out = [];
   if (!scene || typeof scene !== 'object') return ['no scene'];
   const cast = scene.cast ?? {};
   const spot = (where, s) => {
-    const p = spotProblem(s, cast);
+    const p = spotProblem(s, cast, vars);
     if (p) out.push(`${where}: ${p}`);
     else if (cellOk) {
-      const label = typeof s === 'string' ? s : typeof s?.at === 'string' ? s.at : null;
+      let label = typeof s === 'string' ? s : typeof s?.at === 'string' ? s.at : null;
+      if (label?.startsWith('$')) label = vars ? (typeof vars[label.slice(1)] === 'string' ? vars[label.slice(1)] : vars[label.slice(1)]?.at ?? null) : null;
+      if (typeof label !== 'string') label = null;
       if (label && !label.startsWith('@') && !cellOk(label)) out.push(`${where}: ${label} isn't on this map`);
     }
   };
   for (const [name, c] of Object.entries(cast)) {
-    if (!c?.investigator && !c?.monster) out.push(`cast ${name}: needs an investigator or a monster`);
+    if (!c?.investigator && !c?.monster && !c?.prop) out.push(`cast ${name}: needs an investigator, a monster or a prop`);
+    if (c?.prop && !PROPS.includes(c.prop)) out.push(`cast ${name}: no prop called ${c.prop}`);
     spot(`cast ${name}`, c?.at);
     if (c?.face) spot(`cast ${name} (face)`, c.face);
   }
@@ -88,6 +102,8 @@ export function sceneProblems(scene, { cellOk = null } = {}) {
       if (kind === 'place') { spot(`${where}`, st.at); if (st.face) spot(`${where} (face)`, st.face); }
       if (kind === 'light') { if (typeof st.light !== 'string') out.push(`${where}: a light needs a name`); if (st.at !== undefined) spot(where, st.at); }
       if (kind === 'anim' && typeof st.clip !== 'string') out.push(`${where}: anim needs a clip`);
+      if (kind === 'act' && typeof st.do !== 'string') out.push(`${where}: act needs what to do`);
+      if (kind === 'knock') { spot(where, st.knock); if (st.from !== undefined) spot(`${where} (from)`, st.from); }
       if (kind === 'say' && typeof st.say !== 'string') out.push(`${where}: say needs a line key`);
       if (kind === 'fade' && !['in', 'out'].includes(st.fade)) out.push(`${where}: fade is 'in' or 'out'`);
       if (kind === 'wait' && !(st.wait >= 0)) out.push(`${where}: wait needs seconds`);

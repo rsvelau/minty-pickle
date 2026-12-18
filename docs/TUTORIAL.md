@@ -146,7 +146,7 @@ length about 15 minutes.
 
 ## 5. The rescue (cutscene)
 
-On the board, no player input: headlights, and the van comes round the barricade. Dylan, Monica and Susan jump out.
+On the board, no player input: headlights, and the van smashes through the barricade at M14. Dylan, Monica and Susan jump out.
 Dylan (Marksmanship C) fires, Monica (Arcane C) lights the street, Susan (Faith C) drags Mikey to the van; the wolf
 **runs** (designer, 2026-12-18). Dialogue cards over it (the designer writes the lines), then fade to black.
 
@@ -167,10 +167,22 @@ It is not a game state: the tutorial game ends before it starts.
 - Letterbox bars; the menus and the coach fade away; **Skip** (or Esc) ends it at once, even while it loads. After
   it the camera, figures and menus come back. A scene that ends on black can hand the black over to the next screen
   (`holdBlack`: Home Base loads behind it).
-- `RESCUE` is a first blocking of §5 (the van's lights, Dylan's shot, the wolf running north up D, Monica and
-  Susan reaching Mikey) for the designer to look over. It isn't wired to the tutorial's end yet: in the dev edition,
-  `__cutscene('rescue')` in the console plays it during a game on the tutorial map. There's no van model yet: the
-  van is only its headlights.
+- `RESCUE` (wired, 2026-12-18) plays when the tutorial night ends, by the second wolf or by an earlier Death's Door
+  (2.2 s after the board shows the fall). It is staged where Mikey fell if that's on Row 14 between D and I
+  (`$fall`, `rescueVars`), else at the fight spot D14. The van comes from the east and smashes through the road
+  closure at M14 (barricades and cones tumble: the `knock` step), stops at K14 and slides its door open; Dylan
+  fires, the wolf runs north up D, Monica and Susan reach Mikey under Monica's light, and Susan starts dragging him
+  to the van as the screen goes black. The black is held into the end card ("To be continued"), which stands in for
+  Home Base until §6 is built. Camera angles run along the street so they stay out of the buildings; the designer
+  sets the final shots. The four lines are still empty keys (`rescue.1`-`rescue.4`).
+- **Hero set pieces** (`src/render/heroProps.js`): models and canvas textures far over the board's budget, made only
+  for cutscenes. The van (about 51k triangles against the board's 444: two-tone paint, chrome, glass and seats,
+  plates, roof rack, ladder, spare, spinning wheels, a sliding door, real headlight beams), the wrecked car (22k),
+  the barricade (4.8k, ROAD CLOSED plate, blinking lamp), the cone (1k), the lamp post (9.5k) and the stop sign
+  (1.6k). `src/app/cutsceneSet.js` swaps them in automatically: any barricade, cone, lamp post, stop sign or the
+  wrecked car within about 3.4 cells in front of one of the scene's cameras (or right by what it looks at) is hidden
+  on the board and replaced by its detailed copy for the scene, then put back. Compare a piece with the board's
+  own at `/tools/hero-sheet/?kind=van` on the dev server (`&open=1` opens the van's door).
 
 ## 6. Home Base and the time skip
 

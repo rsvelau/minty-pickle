@@ -962,6 +962,8 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     const v = new THREE.Vector3();
     for (let i = doorStart; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(door); pos.setXYZ(i, v.x, v.y, v.z); }
     mesh.geometry.rotateY(-A).translate(m(CX), 0, m(CZ));
+    mesh.name = 'wreckedCarBody';                  // (a cutscene puts its detailed car here: render/heroProps.js)
+    mesh.userData.carFrame = { yaw: -A, x: m(CX), z: m(CZ) };
     g.add(mesh);
 
     // The ground: tyre marks on the road where it skidded, the curb it jumped, the verge it ploughed up.
