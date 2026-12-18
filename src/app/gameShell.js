@@ -59,6 +59,8 @@ import { characterViewerHTML, wireCharacterViewer } from '../play/characterViewe
 import { hideSheet, hideSheets } from '../play/sheets.js';
 import { reviveTerms, huntSynergies } from '../game/home/synergies.js';
 import { TUTORIAL_READY, offersTutorial, setTutorial } from '../game/tutorial.js';
+import { resetTutorialCoach } from '../play/tutorial.js';
+import { tutorialNext } from '../game/tutorialCoach.js';
 
 export const BUILTIN_MAPS = [builtinHawthorn, builtinElderwood, builtinCapeLament];
 // The editor also opens the tutorial's map (docs/TUTORIAL.md §2; tools/tutorialMap.mjs): never offered in New game.
@@ -76,6 +78,8 @@ if (DEV && typeof window !== 'undefined') {
   // (For checking the board from a test page: the live game's state.)
   window.__gameState = () => play?.session?.state ?? null;
   window.__play = () => play;
+  // (The tutorial: the coach's next step, to fast-forward a test walk.)
+  window.__tutorialStep = () => { const a = tutorialNext(play.session.state, play.board); return a ? play.session.dispatch(a) : null; };
 }
 // The profile on this device (the last one played) and its roster: loaded and registered at once, so seats can be
 // dressed as anyone on it.
@@ -338,7 +342,7 @@ function showExtras() {
     <div class="screen-menu">
       <button class="primary" data-act="characters" data-focus>Characters<small>Every investigator to collect</small></button>
       <button data-act="cards">Card viewer<small>Every card in the game</small></button>
-      ${TUTORIAL_READY ? '<button data-act="tutorial">Tutorial<small>A first night, step by step</small></button>' : ''}
+      ${TUTORIAL_READY || !PLAYER ? `<button data-act="tutorial">Tutorial<small>A first night, step by step${TUTORIAL_READY ? '' : ' (in progress)'}</small></button>` : ''}
       ${PLAYER ? '' : '<button data-act="editor">Map editor<small>Build and edit maps</small></button>'}
     </div>`, (el) => {
     el.querySelector('[data-back]').addEventListener('click', showTitle);
@@ -384,11 +388,42 @@ function showTutorialOffer() {
     });
   });
 }
-// The tutorial night itself comes with docs/TUTORIAL.md §7 steps 2-5 (TUTORIAL_READY stays off until then).
-// practice: a replay from Extras (ends at the rescue; the campaign is never touched).
+// The tutorial night (docs/TUTORIAL.md): the Closed Roads map, Mikey alone, the coach on screen (play/tutorial.js).
+// practice: a replay from Extras (the profile's flag is left as it is). Never autosaved, never a campaign game: the
+// game under way (if any) keeps its autosave. The rescue cutscene and Home Base (§5-6) are still to come: for now the
+// night ends on a short card.
 function startTutorial({ practice }) {
-  void practice;
-  toast('The tutorial night is still being built.');
+  loadGameBoard(builtinTutorial);
+  game = { map: readMapFile(builtinTutorial), name: 'Tutorial', tutorial: { practice: !!practice } };
+  closeScreen();
+  setMode('game');
+  resetTutorialCoach({ onExit: () => leaveTutorial() });
+  play.startTutorial();
+  setTool('play');
+  renderPlay();
+  playIntro();
+}
+// Leave the tutorial (the coach's Leave, or after its end): a first-run profile counts it as skipped, unless it was
+// finished; then the title.
+function leaveTutorial({ finished = false } = {}) {
+  const prof = currentProfile();
+  if (!game?.tutorial?.practice && prof.tutorial === 'pending') { setTutorial(prof, finished ? 'done' : 'skipped'); saveProfile(); }
+  game = null;
+  showTitle();
+}
+// The night went black (state.tutorial.end): the rescue and Home Base will play here (§5-6).
+function showTutorialEnd() {
+  const st = play.session.state;
+  openScreen(`
+    <div class="end-block lost">
+      <div class="end-kind">To be continued</div>
+      <div class="end-glyph">☾</div>
+      <h2 class="screen-title">The night goes black</h2>
+      <p class="screen-note">${st?.tutorial?.end?.reason === 'ambush' ? 'A second wolf. Mikey never saw it coming.' : 'Mikey is down.'} The rescue comes next (still being built).</p>
+    </div>
+    <div class="screen-menu end-menu"><button class="primary" data-act="done" data-focus>Back to the title</button></div>`, (el) => {
+    el.querySelector('[data-act="done"]').addEventListener('click', () => leaveTutorial({ finished: true }));
+  });
 }
 
 // --- New game ---------------------------------------------------------------------------
@@ -800,7 +835,7 @@ export function onGameUpdate() {
   autosaveTimer = setTimeout(() => { if (play.state.phase === 'idle') autosaveNow(); }, 600);
 }
 function autosaveNow() {
-  if (ui.mode !== 'game' || !game || game.online || play.session.state?.phase === 'over') return;
+  if (ui.mode !== 'game' || !game || game.online || game.tutorial || play.session.state?.phase === 'over') return;
   const save = currentSave();
   if (save) storage.saves.put(save, autoId());
 }
@@ -1237,7 +1272,7 @@ export function init() {
   $('#gameMenuBtn').addEventListener('click', showPauseMenu);
   initOnline({ openScreen, closeScreen, showTitle, play, enterOnlineGame });
   // The play view says when a game ends (playView.js onGameOver): a moment to see the board, then the window.
-  window.addEventListener('game-end', () => { settleEnded(); setTimeout(showGameEnd, 1400); });
+  window.addEventListener('game-end', () => { if (game?.tutorial) { setTimeout(showTutorialEnd, 2200); return; } settleEnded(); setTimeout(showGameEnd, 1400); });
   document.body.classList.add(`edition-${PLAYER ? 'player' : 'dev'}`);
   // The dock's More sheet: settings, and (in a game) save, load, restart, quit.
   $('#moreMenu').innerHTML = `<span class="vm-label">Game</span><div class="more-grid">

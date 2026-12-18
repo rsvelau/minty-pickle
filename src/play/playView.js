@@ -41,6 +41,7 @@ import { initMap, syncMap } from './minimap.js';
 import { kappaStatus } from '../game/kappa.js';
 import { faces, facingSide, facingName } from '../game/facing.js';
 import { breathes } from '../game/jiangshi.js';
+import { renderTutorialCoach } from './tutorial.js';
 import { ghulStatus } from '../game/ghul.js';
 import { golemStatus } from '../game/golem.js';
 import { kuchisakeStatus } from '../game/kuchisake.js';
@@ -160,6 +161,7 @@ export function init() {
 export function renderPlay() {
   if (ui.tool !== 'play') return;
   const s = play.state;
+  renderTutorialCoach();   // the tutorial's coach (tutorial.js): hidden in any other game
   // (A new game, a restart or a load: the end screen's "back to results" pill goes.)
   if (s.phase !== 'over') document.getElementById('endReturn')?.remove();
   // One-die face for the legacy die widgets: only while rolling, or for a

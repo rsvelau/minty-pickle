@@ -2508,3 +2508,70 @@ body.shoulder-cam .play-tray .tray-actions .tray-hint { font-size: 10.5px; }
 body.shoulder-cam .play-tray button { font-size: 12px; }
 body.shoulder-cam .play-tray .tray-actions .hud-roll { min-width: 90px; }
 body.shoulder-cam .place-title { font-size: 28px; }
+
+/* The tutorial's coach (src/play/tutorial.js; designer, 2026-12-18: compact, collapsible, not jarring). A small card
+   in the top-left corner; folded, a pill with the next step. The thing to press gets a slow, soft glow. */
+.tut-coach {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px) + var(--mtrack-h, 0px));
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  z-index: 23;   /* over the Scouting screen (22), under cards and dialogs */
+  width: min(272px, calc(100vw - 120px));
+  padding: 9px 11px 8px;
+  border-radius: 12px;
+  background: rgba(12, 14, 19, 0.78);
+  border: 1px solid rgba(240, 192, 96, 0.22);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+  color: #e8e2cd;
+  font-size: 12.5px;
+  line-height: 1.4;
+  backdrop-filter: blur(4px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.tut-coach[hidden] { display: none; }
+.tut-coach.tut-in { opacity: 0; transform: translateY(-6px); transition: none; }
+.tut-coach.folded { width: auto; max-width: min(272px, calc(100vw - 120px)); padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+.tut-head { display: flex; align-items: center; gap: 7px; }
+.tut-head b { flex: 1; font-size: 13px; color: #f3e6c2; letter-spacing: 0.01em; }
+.tut-mark {
+  flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+  background: rgba(240, 192, 96, 0.16); color: #f0c060; font-size: 11px; font-weight: 700;
+}
+.tut-fold {
+  flex: none; width: 24px; height: 22px; margin: -2px -4px 0 0; border: 0; border-radius: 6px;
+  background: transparent; color: rgba(232, 226, 205, 0.7); font-size: 16px; line-height: 1; cursor: pointer;
+}
+.tut-fold:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.tut-text { margin: 6px 0 0; color: rgba(232, 226, 205, 0.82); }
+.tut-now { margin: 7px 0 0; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.07); color: #fff; font-weight: 600; }
+.tut-now span {
+  display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 4px; background: rgba(240, 192, 96, 0.18);
+  color: #f0c060; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: 1px;
+}
+.tut-act {
+  display: block; width: 100%; margin-top: 8px; padding: 7px 10px; border: 1px solid rgba(240, 192, 96, 0.55);
+  border-radius: 8px; background: rgba(240, 192, 96, 0.14); color: #f6d58a; font-weight: 700; cursor: pointer;
+}
+.tut-act:hover { background: rgba(240, 192, 96, 0.24); }
+.tut-exit {
+  display: block; margin: 7px 0 0 auto; padding: 0; border: 0; background: none; color: rgba(232, 226, 205, 0.45);
+  font-size: 11px; cursor: pointer;
+}
+.tut-exit:hover { color: rgba(232, 226, 205, 0.8); text-decoration: underline; }
+.tut-pill {
+  display: flex; align-items: center; gap: 7px; max-width: 100%; padding: 5px 11px 5px 6px; border-radius: 999px;
+  border: 1px solid rgba(240, 192, 96, 0.28); background: rgba(12, 14, 19, 0.72); color: #f3e6c2;
+  font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+@keyframes tut-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(240, 192, 96, 0); }
+  50% { box-shadow: 0 0 0 3px rgba(240, 192, 96, 0.55), 0 0 14px 2px rgba(240, 192, 96, 0.35); }
+}
+.tut-point { animation: tut-glow 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .tut-point { animation: none; box-shadow: 0 0 0 2px rgba(240, 192, 96, 0.6); } }
+@media (max-width: 520px) {
+  .tut-coach { top: calc(56px + env(safe-area-inset-top, 0px) + var(--mtrack-h, 0px)); left: 8px; width: min(240px, calc(100vw - 96px)); font-size: 12px; }
+}
+#tutCoach { transition: opacity 0.45s ease, transform 0.45s ease; }
+body.intro #tutCoach, body.combat-cam #tutCoach { opacity: 0 !important; pointer-events: none !important; }
+body:not(.playing) #tutCoach { display: none; }

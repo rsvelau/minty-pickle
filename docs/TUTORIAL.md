@@ -185,7 +185,23 @@ state: the tutorial game ends before it starts.
    - Death's Door any earlier, or a blow that would kill, ends the night (`tutorialEnd { reason: 'early' }`).
    - One rules change for every map: Follow streets now lets a street turn onto a cemetery path (as onto a path):
      before, the cemetery path at B11 could only be reached with Follow streets off.
-4. The coach (`play/tutorial.js`).
+4. The coach (`play/tutorial.js`, words in `play/tutorialText.js`). **First version 2026-12-18** (designer: "fairly
+   compact, collapsible, and not jarring"):
+   - A small card in the top-left corner: the beat's lesson (a title and a sentence or two) and a **Now** line, the
+     next step on the planned route (`game/tutorialCoach.js tutorialNext`, read from the public state).
+   - The control that does it gets a slow, soft gold glow (none with reduced motion: a steady ring). The glow follows
+     into open sheets: Case → Field Guide → the name; Skills → the right Use; the tray's Slot to Defense, the 🍀, the
+     End turn confirmation. It never acts for the player, except the Substation's breaker: **⚡ Throw the breaker**
+     is a button on the card (the Objective marker has no other button for it).
+   - The – folds it to a pill showing the Now line alone; tapping the pill opens it. A new lesson opens it once.
+     On a phone, while the dice tray is up, it shows as the pill (the card would cover the tray) until tapped.
+   - It fades in, and hides with the rest of the interface during the intro and the combat close-ups.
+   - **Leave the tutorial** (tap twice): a first-run profile counts it as skipped; then the title.
+   - Started from Extras → Tutorial: the dev edition shows the entry now (marked in progress); the player edition
+     waits for `TUTORIAL_READY`. A tutorial is never autosaved and is not a campaign game.
+   - The end, until the rescue (§5) is built: a short "The night goes black … to be continued" card, then the title
+     (a first-run profile's tutorial counts as done).
+   - Lesson words are first drafts for the designer to rewrite.
 5. The cutscene player and the rescue; the Home Base exposition and time skip.
 6. Playtest by hand (phone and desktop), then publish both editions.
 

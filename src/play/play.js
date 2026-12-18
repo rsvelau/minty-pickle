@@ -31,6 +31,7 @@ import { createDiscoveries, PAINT } from '../render/discoveries.js';
 import { createMonsterModels } from '../render/monsterModels.js';
 import { createCharacters, SOCKET_SCALE } from '../render/characters.js';
 import { CHARACTER_BY_ID } from '../game/cards/characters.js';
+import { tutorialSetup } from '../game/tutorialNight.js';
 import { skillClip, abilityClip } from './skillAnims.js';
 import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
@@ -1956,6 +1957,10 @@ export function createPlay({
           sfx(e.won ? 'win' : 'lose');
           onGameOver(e);
           break;
+        case 'tutorialEnd':   // the tutorial's night goes black (game/tutorialNight.js): the shell takes it from here
+          sfx('lose');
+          onGameOver(e);
+          break;
         case 'carePackage':
           sfx('crate-drop');
           startDrop(e.cell);
@@ -2116,6 +2121,15 @@ export function createPlay({
     if (!remote) return;
     handleEvents(state, events);
     if (events.some((e) => e.type === 'start' || e.type === 'loaded')) figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
+  }
+  // The tutorial (docs/TUTORIAL.md): Mikey alone, the scripted night (game/tutorialNight.js), on the board loaded now
+  // (the Closed Roads map).
+  function startTutorial() {
+    view.startMode = 'standard';
+    view.followStreets = true;
+    const setup = tutorialSetup(board.grid);
+    session.start({ ...setup, config: { ...cfg, ...setup.config } });   // (the script's dice don't hang on the seed)
+    dressSeat(0, setup.characters[0]);
   }
   function setStartMode(mode, campaign) {
     view.startMode = mode === 'midnight' ? 'midnight' : 'standard';
@@ -2733,7 +2747,7 @@ export function createPlay({
     invalidate: () => { stale = true; },
     fx: cfx,   // combat effects (combatFx.js), for checking them
     closeUp,   // the combat close-up, for checking it
-    state, session, board, roll, reset, setStartMode, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
+    state, session, board, roll, reset, setStartMode, startTutorial, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
     boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),

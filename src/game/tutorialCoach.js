@@ -91,18 +91,20 @@ export function tutorialNext(state, board) {
   if (!midnight && nextStop(state, board)?.obol === 'attack' && !state.defSlots.length && free.length && stopped) {
     return { type: 'slot', seat, die: high().n, to: 'defense' };
   }
+  // Ending the turn with a die left over: put it into Defense first (unused dice are lost).
+  const endTurn = () => (!midnight && free.length && state.defSlots.length < state.maxDefense ? { type: 'slot', seat, die: high().n, to: 'defense' } : { type: 'end', seat });
   if (state.phase === 'choosing') {
-    if (goal < 0 || near || (!midnight && pl.pos === goal)) return { type: 'end', seat };
+    if (goal < 0 || near || (!midnight && pl.pos === goal)) return endTurn();
     const dist = field(state, board, goal);
     const opts = state.options.filter((o) => dist[o.i] >= 0).sort((a, b) => dist[a.i] - dist[b.i]);
     return opts.length ? { type: 'choose', seat, cell: opts[0].i } : { type: 'end', seat };
   }
   if (state.phase === 'slotting') {
-    if (near || goal < 0 || (!midnight && pl.pos === goal)) return { type: 'end', seat };
+    if (near || goal < 0 || (!midnight && pl.pos === goal)) return endTurn();
     // Move with what's free (in the fight, the wolf comes to him: a short step, a die kept for the silver).
     const keep = midnight ? 2 : 0;
     if (free.length > keep && state.slots.length < state.maxSlots) return { type: 'slot', seat, die: high().n, to: 'move' };
-    return state.slots.some((n) => !state.pool[n].spent) ? { type: 'move', seat } : { type: 'end', seat };
+    return state.slots.some((n) => !state.pool[n].spent) ? { type: 'move', seat } : endTurn();
   }
   return { type: 'end', seat };
 }
