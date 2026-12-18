@@ -141,6 +141,23 @@ leg shot stopped the monster 43 times (V1) and 40 (V2). Still no measurable chan
 turn or held, so Overwatch moves a shot rather than adding one, and the shooter is C (the revolver does 7, half on a
 leg shot). No anomalies. Card default for now: V1.
 
+**Retest with random guns and V4** (2026-12-18). The Overwatch hunter starts with a random reloading projectile weapon
+(playtest `GEAR=0:ranged`: the ten that Overwatch can fire, picked by seed and monster), the baseline the same gun.
+**V4, the pinning shot** (the designer): A half damage and −3 steps, S full damage and −5, SS full damage and it stops.
+All-C team, 10 games a monster:
+
+| Run | Wins | Clean wins | Held / fired / slowed or stopped |
+|---|---|---|---|
+| Baseline (random gun) | 64.0% | 35% | |
+| V1 A / SS | 65.0% / 64.2% | 35% / 35% | 289 / 166 / 117 slowed · 463 / 248 / 189 stopped |
+| V2 A / SS | 65.8% / 65.5% | 36% / 36% | 282 / 161 / 140 slowed · 452 / 239 / 207 stopped |
+| V3 A / SS | 65.4% / 64.9% | 36% / 36% | 282 / 161 · 440 / 231 |
+| V4 A / SS | 65.2% / 65.5% | 35% / 36% | 289 / 166 / 154 slowed · 452 / 239 / 207 stopped |
+
+Every variant is within +0.2 to +1.8 points of the baseline (chance is ±4); V4 SS plays exactly as V2 SS (full damage
+and a stop). A shot fires 0.3 (A) to 0.45 (SS) times a game, and even ~200 stops in 530 games don't move the result.
+No anomalies.
+
 ## Guard rails (no synergy breaks the game or answers a monster alone)
 - **Uses are counted.** Anything that touches a weakness, a stun or a monster's movement is a few times a night at
   most, so a weakness track still needs the team's own hits (Monster Design lesson 5), and a stop is a timing play,
