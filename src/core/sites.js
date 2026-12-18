@@ -32,6 +32,9 @@ export const SITES = {
   market: { label: 'Market', fixtures: ['ritual'] },
   // In the cemetery: an Objective marker on a cemetery space is this site.
   grave: { label: 'Unmarked Grave', fixtures: ['unmarked-grave'], floors: ['cemetery', 'forestCemetery'] },
+  // The tutorial's one objective (docs/TUTORIAL.md §4 beat 6; designer, 2026-12-18): throw the breaker and the power
+  // comes back on. Only the tutorial map has one; no monster's script asks for it.
+  substation: { label: 'Substation', fixtures: ['breaker-box'] },
 };
 
 // Fixtures: the things at a site the objectives use.
@@ -46,6 +49,7 @@ export const FIXTURES = {
   'finger-bone': { label: 'Desiccated Finger Bone', note: 'For the White Lady’s wedding ritual' },
   whetstone: { label: 'Whetstone', note: 'Sharpens the Cosor (Strigoi)' },
   heirloom: { label: 'Heirloom', note: 'A signed ring: the Banshee perches nearest whoever is closest to it' },
+  'breaker-box': { label: 'Breaker box', note: 'Throw the breaker and the power comes back on (the tutorial)' },
   'unmarked-grave': { label: 'Unmarked Grave', note: 'Bring the Banshee’s heirloom here and she is laid to rest at once' },
 };
 

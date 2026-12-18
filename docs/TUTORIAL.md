@@ -22,19 +22,41 @@ come to his rescue, and the story continues at Home Base, where a time skip heal
 
 ## 2. The map: Hawthorn Bend (Closed Roads)
 
-- `src/maps/hawthorn-bend-tutorial.json`, a copy of Hawthorn Bend edited in the map editor; listed nowhere else.
-- One quadrant is playable. Every street out of it is blocked with existing props: sawhorse barricades (the
-  blocked street variant), the overturned school bus, the wrecked car in a ditch, condemned buildings. Inside, the
-  streets make one loop with short side pockets; no dead ends the player can't walk back out of.
-- Markers are hand-placed (story layout `default`) and each Investigation marker fits the clue it will turn
-  (`game/cluePlaces.js`), so no trails appear:
-  Pawprints Too Large (outdoor), Claw Marks in a Locked Room (a room door, behind the Key), Glass Broken Outward
-  (a window), Transformation Site (the Lair; not a street).
+`src/maps/hawthorn-bend-tutorial.json` (id `builtin-hawthorn-bend-tutorial`). First draft 2026-12-18, built by
+`node tools/tutorialMap.mjs` from Hawthorn Bend; the designer adjusts it in the editor (My maps → Built-in maps →
+Hawthorn Bend (Closed Roads), dev edition; never offered in New game). Once edited, the JSON is the source; `ROUTE` in
+the tool says which marker is which beat, and `tests/tutorial.test.js` checks the committed file against it.
+
+- **The playable corner:** the south-west loop: Main Street (column D) from the bridge to row 8, row 10 from D to L,
+  column L from 10 to 14, row 14 from D to L; with the Market (F8-J9), the Boutique (G12-H13), the Bar (K15-M16), the
+  Hotel (A14-C16) and the cemetery path (B9-B13). 62 spaces reachable from the van.
+- **What closes it:** an overturned school bus across Main Street (C7-E7, the road under D7); sawhorse barricades on
+  L9, M10 and M14; a wrought-iron gate on the cemetery path (B8); the Market's one-way back door (I8-I7) walled up. A
+  wrecked car in the ditch at J14 is dressing (walkable). The rest of town stays as scenery beyond them.
 - **The dark:** the whole tutorial map starts dark, using the existing Power Outage switch (`board.setPowerOut`,
-  `render/tileLook.js`); the breaker turns it off (designer, 2026-12-18: no per-area lighting).
-- A new site, **Substation** (`core/sites.js`): a fenced transformer yard with a breaker box, holding the
-  tutorial's Objective marker.
-- **Hidden markers on** (designer): the van's sightline shows the first two markers; the rest are found by walking.
+  `render/tileLook.js`); the breaker turns it off (designer, 2026-12-18: no per-area lighting). Lamps on the loop:
+  D10, D14, H14, L10, L14.
+- **Hidden markers on** (designer): from the van, Main Street's line of sight shows the White Dice (D16) and the Black
+  Dice (D12); the rest are found by walking.
+- **A new site, Substation** (`core/sites.js`, fixture: breaker box) on D8, the dead end by the bus. Its board art
+  (a fenced transformer yard) is still to come: for now it is a street space with the red flag.
+
+| Beat | Space | Marker | Scripted to give |
+|---|---|---|---|
+| 3 | D16 | White Dice | |
+| 4 | D12 | Black Dice | |
+| 5 | B11 | Investigation | Evidence Obol: Pawprints Too Large (outdoor) |
+| 6 | D8 | Objective (Substation) | Throw the Breaker: the power comes back |
+| 8 | E10 | Investigation | Attack Obol (in the D10 lamp's light) |
+| 9 | I10 | Key | opens the Market's front door (G9-G10, now locked) |
+| 10 | G9 | Research | Claw Marks in a Locked Room (room door) |
+| 11 | J8 | Equipment | the Silver Letter Opener |
+| 12 | K10 | Investigation | Event Obol |
+| 12 | K15 | Investigation | Evidence Obol: Glass Broken Outward (the Bar's window; the second wolf hides here) |
+| 14 | G13 | Investigation | Evidence Obol: the Transformation Site (the Lair, in the Boutique) |
+
+The fight is meant for row 14 (lamps at D14, H14 and L14): the first wolf rises in the Boutique (and must leave it at
+half speed, or through its window onto G14), and the second leaps out of the Bar's window (K15 to K14).
 
 ## 3. Determinism (the scripted night)
 
@@ -138,7 +160,8 @@ state: the tutorial game ends before it starts.
 
 1. Profile flag, the New game prompt, Extras → Tutorial, Exit tutorial. **Built 2026-12-18** (game/tutorial.js, behind
    `TUTORIAL_READY`, off until the night is playable; Exit tutorial comes with the night).
-2. The map: barricades, loop route, Substation site, markers.
+2. The map: barricades, loop route, Substation site, markers. **First draft 2026-12-18** (tools/tutorialMap.mjs);
+   the designer adjusts it in the editor.
 3. Rules: the role-based script, the tutorial setup (forced monster, stacked decks), Throw the Breaker objective
    and the dark map (Power Outage switch), the second wolf, `tutorialEnd`. `tests/tutorial.test.js`: the scripted path ends in
    `ambush`; a player who ignores the coach ends in `early`, never in a death; the replay check.

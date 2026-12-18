@@ -20,6 +20,7 @@ import { makeSave, readSave } from '../core/saveFormat.js';
 import { checkMap } from '../core/mapCheck.js';
 import builtinHawthorn from '../maps/hawthorn-bend.json';
 import hawthornLayouts from '../maps/hawthorn-bend.layouts.json';
+import builtinTutorial from '../maps/hawthorn-bend-tutorial.json';
 import builtinElderwood from '../maps/elderwood-manor.json';
 import elderwoodLayouts from '../maps/elderwood-manor.layouts.json';
 import builtinCapeLament from '../maps/cape-lament.json';
@@ -60,6 +61,8 @@ import { reviveTerms, huntSynergies } from '../game/home/synergies.js';
 import { TUTORIAL_READY, offersTutorial, setTutorial } from '../game/tutorial.js';
 
 export const BUILTIN_MAPS = [builtinHawthorn, builtinElderwood, builtinCapeLament];
+// The editor also opens the tutorial's map (docs/TUTORIAL.md §2; tools/tutorialMap.mjs): never offered in New game.
+const EDITOR_MAPS = [...BUILTIN_MAPS, builtinTutorial];
 // Dev edition: window.__replayCheck() replays the game on the board from its record (game/replay.js) on a fresh copy
 // of its map, and says whether it comes out the same.
 if (DEV && typeof window !== 'undefined') {
@@ -1182,7 +1185,7 @@ export function showMyMaps() {
       </div>`).join('')}</div>` : '<p class="screen-note">No saved maps yet. Saved maps appear in New game.</p>'}
     <h3 class="screen-sub">Built-in maps</h3>
     <p class="screen-note">Opens a copy on the board: the built-in map itself never changes. Save it here under a new name, or Export JSON to send it in.</p>
-    <div class="slot-list">${BUILTIN_MAPS.map((m) => `
+    <div class="slot-list">${EDITOR_MAPS.map((m) => `
       <div class="slot">
         <div class="slot-info"><b>${esc(m.meta.name)}</b><small>${m.cols}×${m.rows} · Built-in</small></div>
         <button data-builtin="${esc(m.meta.id)}">Open a copy</button>
@@ -1190,7 +1193,7 @@ export function showMyMaps() {
     el.querySelector('[data-back]').addEventListener('click', closeScreen);
     el.querySelectorAll('[data-builtin]').forEach((b) => b.addEventListener('click', () => {
       if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.textContent = 'Replace board?'; return; }
-      const m = BUILTIN_MAPS.find((x) => x.meta.id === b.dataset.builtin);
+      const m = EDITOR_MAPS.find((x) => x.meta.id === b.dataset.builtin);
       try {
         openOnBoard(m);
         boardName = copyName(m.meta.name, maps);

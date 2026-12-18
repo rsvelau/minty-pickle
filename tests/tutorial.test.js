@@ -34,3 +34,21 @@ test('skipping or finishing stops the offer, and it is kept', () => {
 test('nothing is offered until the tutorial night is ready', () => {
   assert.equal(offersTutorial(newProfile('P')), TUTORIAL_READY);
 });
+
+// The tutorial's map (docs/TUTORIAL.md §2): the committed file, as the designer leaves it after the editor. If a marker
+// moves, ROUTE in tools/tutorialMap.mjs moves with it (the script reads which marker is which beat from there).
+import { readFileSync } from 'fs';
+import { gridFromMap } from '../src/core/mapFormat.js';
+import { checkTutorialMap, ROUTE } from '../tools/tutorialMap.mjs';
+import { siteOf } from '../src/core/sites.js';
+
+test('the tutorial map: playable, closed, every marker reachable, each scripted card fits its spot', () => {
+  const map = JSON.parse(readFileSync(new URL('../src/maps/hawthorn-bend-tutorial.json', import.meta.url), 'utf8'));
+  const { grid } = gridFromMap(map);
+  const chk = checkTutorialMap(grid);
+  assert.ok(chk.ok, chk.lines.join('\n'));
+  const markers = grid.cells.filter((c) => c.marker).length;
+  assert.equal(markers, ROUTE.length, 'only the route\'s markers');
+  const sub = grid.cells.findIndex((c) => c.marker === 'objective');
+  assert.equal(siteOf(grid.cells[sub], grid, sub), 'substation');
+});
