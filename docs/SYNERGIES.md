@@ -59,7 +59,31 @@ The game's rules differ from what some of the pitch assumed. Each of these was r
 | **Exorcist SS** | Cures already run side by side (no limit to lift). | SS: cures take 2 games less. |
 | **Altar Keeper S, and its post** | Picking a quirk needs a screen the revival doesn't have; the Altar has no staff. | S: the revived come back no worse than tier 1. It works for anyone at Home Base (not on a run), with no new post. |
 | **Blessed Salt S** | Circles don't "stop" a monster in a way the rules mark. | A monster that ends its turn beside a hunter's circle takes a Holy hit (once a night). |
+| **Handloader, Silver Caster** (Home Base) | "1 hunter starts with...": nobody holds a gun at the start (weapons come at Scouting and later). | A team store anyone's shots draw on: 1 / 2 / 6 Reloads made, 2 / 3 / 6 silver rounds. |
 | **Sentry Gun, Wayside Shrine** | No "attack on a space": monsters attack people. | Smashed when the monster steps onto its space or attacks a hunter on it. |
+
+### Measured (2026-12-18; expert bots, 4 players, all-C team, no TOC)
+A forced synergy (`SYNERGY=`) is given to **every** hunter, so a field one counts four times over; a real team has a few,
+spread out. Read these as upper bounds.
+| Run | Wins |
+|---|---|
+| No synergies (3 games a monster) | 95 / 156 (61%) |
+| All 56 at A | 136 / 156 (87%) |
+| Only the 19 field ones at A | 120 / 156 (77%) |
+| Only the 18 TOC ones at A | 120 / 156 (77%) |
+
+One at a time, at SS, 2 games a monster (no synergies: 64 / 105, 22 clean wins). About ±10 games is chance.
+- **Biggest:** Ley Surveyor +14 games, Profiler +9, Courier of Secrets +9, Last Stand +8, Field Tonic +7 (and clean wins
+  22 → 51: four hunters with three heals each), Blood Sample +7, Guardian Angel +5.
+- **Small (+1 to +4):** Scout Ahead, Litany, Ward Caster, Called Shot, Handloader, Combat Analyst, Wayside Shrine,
+  Supply Runner, Pilgrimage, Grenadier, Benediction.
+- **No change: the bots don't use them or the run can't show them:** Overwatch, Spotter, Blink, Transmuter, Field
+  Fortifier (bots don't use them); Radio Relay, Discernment (they need the TOC's Ping and Sanctify: no TOC in these
+  runs); Luminol, Express Delivery, Supply Drop, Sentry Gun, Runed Blade, Run and Gun, Spell Gunner, Barricader,
+  Adrenal Brew, Silver Caster (they fire rarely or don't change a bot's game). Home Base's base-side ones need a
+  campaign, not a hunt.
+- **Below the line (likely chance, worth a second look):** Second Sight −11, Spirit Box −6, Scramble Drill −5.
+- No anomalies (stuck or blocked games) in any run.
 
 ## Guard rails (no synergy breaks the game or answers a monster alone)
 - **Uses are counted.** Anything that touches a weakness, a stun or a monster's movement is a few times a night at

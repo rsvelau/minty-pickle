@@ -13,8 +13,8 @@
 //
 //   state.syn = { uses: {}, attacks: n (monster attacks on hunters), sentries: [{ cell, until, seat }],
 //                 shrines: [{ cell, radius }], cams: [cells], scramble: round, lairSeen: bool }
-//   pl.overwatch = { round, fired? } · pl.guarding = { seat, round } · pl.blessUntil = round · pl.silverRounds = n
-//   pl.freeReloads = n · pl.synHits = n (Blood Sample) · pl.spotted = turn · pl.synMove = steps for the next commit
+//   pl.overwatch = { round, fired? } · pl.guarding = { seat, round } · pl.blessUntil = round · state.syn.silverRounds / freeReloads = n (team stores)
+//   pl.synHits = n (Blood Sample) · pl.spotted = turn · pl.synMove = steps for the next commit
 import { SYNERGY_BY_ID, synergiesOf, POTENCIES } from './cards/synergies.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
@@ -392,13 +392,12 @@ export function setupSynergies(state, board, ctx, events) {
   if (state.mystery && prof) ruleOutSuspects(state, prof, ctx, events, 'The TOC\'s Profiler');
   if (state.mystery && dossier) ruleOutSuspects(state, dossier, ctx, events, 'The Dispatch runner\'s Dossier');
   const hunters = state.players.filter((p) => !p.dead);
-  const shooters = [...hunters.filter((p) => shotOf(p)), ...hunters.filter((p) => !shotOf(p))];
-  // Handloader: 1 / 2 hunters (projectile weapons first), every hunter at SS with two.
+  // Handloader and Silver Caster: a team's store, for whoever shoots (no one holds a gun yet at the start: the
+  // weapons come at Scouting and later). Handloader: 1 / 2 / 6 Reloads made; Silver Caster: 2 / 3 / 6 silver rounds.
   const hl = homeSyn(state, 'handloader');
-  if (hl) for (const p of shooters.slice(0, hl === 'SS' ? 4 : hl === 'S' ? 2 : 1)) p.freeReloads = hl === 'SS' ? 2 : 1;
-  // Silver Caster: silver rounds.
+  if (hl) syn(state).freeReloads = at(hl, [1, 2, 6]);
   const sc = homeSyn(state, 'silver-caster');
-  if (sc) for (const p of shooters.slice(0, sc === 'SS' ? 2 : 1)) p.silverRounds = sc === 'A' ? 2 : 3;
+  if (sc) syn(state).silverRounds = at(sc, [2, 3, 6]);
   // Supply Runner: an Obol from the bag for 1 / 2 / every hunter.
   const sr = homeSyn(state, 'supply-runner');
   if (sr) for (const p of hunters.slice(0, sr === 'SS' ? 4 : sr === 'S' ? 2 : 1)) {
@@ -496,7 +495,8 @@ export function hitMods(state, pl, monster, a, card) {
     if (bn === 'SS') out.bonus += 1;
   }
   // Silver Caster (Home Base): a silver round, spent on a monster weak to Silver.
-  if (shot && (pl.silverRounds ?? 0) > 0 && weak('silver')) { pl.silverRounds--; out.kinds.push('silver'); out.notes.push(`a silver round (${pl.silverRounds} left)`); }
+  const sr = state.syn?.silverRounds ?? 0;
+  if (shot && sr > 0 && weak('silver')) { state.syn.silverRounds = sr - 1; out.kinds.push('silver'); out.notes.push(`a silver round (${sr - 1} left)`); }
   // Grenadier (S): thrown +1.
   const gr = isThrown(a, card) ? fieldSyn(state, pl, 'grenadier') : null;
   if (gr && gr !== 'A') { out.bonus += 1; out.notes.push('Grenadier +1'); }
@@ -536,9 +536,9 @@ export function reloadMods(state, pl) {
   return { ease: rg !== 'A' && (state.synSteps ?? 0) >= 3 ? 2 : 1, quick: rg === 'SS' ? 5 : 6 };
 }
 // Handloader (Home Base): a shot that empties the weapon is reloaded for them (ready on their next turn). True: done.
-export function freeReload(pl) {
-  if (!(pl.freeReloads > 0)) return false;
-  pl.freeReloads--;
+export function freeReload(state) {
+  if (!(state.syn?.freeReloads > 0)) return false;
+  state.syn.freeReloads--;
   return true;
 }
 // Adrenal Brew: a heal crafted on yourself gives your move steps (obolcraft.js craft).

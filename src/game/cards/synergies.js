@@ -80,7 +80,7 @@ export const SYNERGIES = [
   S('grenadier', 'Grenadier', ['marksmanship', 'alchemy'], 'field',
     'Your thrown skills reach +1.', '+1, and their damage +1.', 'And once a night a thrown item isn\'t spent.'),
   S('handloader', 'Handloader', ['marksmanship', 'alchemy'], 'home',
-    '1 hunter starts the next hunt with their first Reload made for them.', '2 hunters.', 'Every hunter, the first two Reloads.', { post: 'apothecary' }),
+    'The next hunt\'s team starts with 1 Reload made for it: the first shot that empties a weapon is reloaded for its holder\'s next turn.', '2 Reloads.', '6 Reloads.', { post: 'apothecary' }),
   // 10. Marksmanship + Engineering: the gunsmith
   S('sentry-gun', 'Sentry Gun', ['marksmanship', 'engineering'], 'toc',
     'Once a night after midnight, a hunter sets a sentry on their space: at the end of each round it shoots the monster in sight within Mid, 2d6 (toughness applies), for 3 rounds; a monster attack on its space smashes it.', '4 rounds.', 'Twice a night.'),
@@ -100,7 +100,7 @@ export const SYNERGIES = [
   S('benediction', 'Benediction of Arms', ['marksmanship', 'faith'], 'toc',
     'Once a night, bless a hunter\'s shots for their next 2 turns: they count as Holy.', 'Twice a night.', 'Three times, and blessed shots +1 damage.'),
   S('silver-caster', 'Silver Caster', ['marksmanship', 'faith'], 'home',
-    '1 hunter starts the next hunt with 2 silver rounds (those shots count as silver).', '3 rounds.', '2 hunters, 3 rounds each.', { post: 'shop' }),
+    'The next hunt\'s team starts with 2 silver rounds: a shot at a monster weak to Silver counts as Silver.', '3 rounds.', '6 rounds.', { post: 'shop' }),
   // 14. Arcane + Alchemy: the transmuter
   S('transmuter', 'Transmuter', ['arcane', 'alchemy'], 'field',
     'Twice a night, change one of your Obols to another colour.', '4 times.', 'Once every round.'),
@@ -188,8 +188,9 @@ export const synergyPower = (c) => synergiesOf(c).reduce((n, x) => n + (SYNERGY_
 export const synergyText = (x) => {
   const s = SYNERGY_BY_ID[x?.id];
   if (!s) return '';
-  const upto = POTENCIES.slice(0, POTENCIES.indexOf(x.grade) + 1).map((g) => s.text[g]);
-  return upto.join(' ');
+  // Each step of the ladder builds on the one before ("Twice a night."): labelled, so it reads as a ladder.
+  const upto = POTENCIES.slice(0, POTENCIES.indexOf(x.grade) + 1);
+  return upto.length === 1 ? s.text.A : upto.map((g) => `${g}: ${s.text[g]}`).join(' ');
 };
 
 // The pairs this character qualifies for (both stats A or better) and hasn't rolled yet.

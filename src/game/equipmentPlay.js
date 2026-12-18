@@ -866,7 +866,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (a.limit === 'once') item.spent = [...new Set([...(item.spent ?? []), k])];
   if (a.limit === 'reload') {
     // Handloader (Home Base: synergies.js): reloaded for them, ready on their next turn.
-    if (freeReload(pl)) { item.reloadedTurn = { ...(item.reloadedTurn ?? {}), [k]: state.turn }; parts.push(`Handloader: reloaded for ${who}'s next turn (${pl.freeReloads} left)`); }
+    if (freeReload(state)) { item.reloadedTurn = { ...(item.reloadedTurn ?? {}), [k]: state.turn }; parts.push(`Handloader: reloaded for ${who}'s next turn (${state.syn.freeReloads} left)`); }
     else item.empty = [...new Set([...(item.empty ?? []), k])];
   }
   if (fx.reload) {
