@@ -153,3 +153,30 @@ test('Watch Commander: the raiders lose their first round at the gates', () => {
   assert.ok(held.lines.some((l) => /hesitate/.test(l)));
   assert.ok(held.units.filter((u) => u.side === 'raid').every((u) => !u.inside && !u.carrying));
 });
+
+// --- the retune (2026-12-18) ---------------------------------------------------------------------------------------
+test('Courier of Secrets: the Dossier\'s safe houses start sanctified and known', () => {
+  const { state, g } = setup({ home: { synergies: { 'courier-of-secrets': 'S' } } });
+  assert.equal(state.sanctified.length, 2);
+  for (const i of state.sanctified) assert.equal(g.cells[i].marker, 'investigation');
+});
+
+test('Transmuter: crafting, coloured slots take any colour (A: 1, SS: all)', async () => {
+  const { recipeFor, RECIPE_BY_ID } = await import('../src/game/obolcraft.js');
+  const a = setup({}, { synergyForce: { transmuter: 'A' } });
+  const pl = a.state.players[0];
+  assert.deepEqual(recipeFor(pl, RECIPE_BY_ID['heal-P'], a.state).cost, ['any', 'attack', 'attack', 'any']);
+  const ss = setup({}, { synergyForce: { transmuter: 'SS' } });
+  assert.ok(recipeFor(ss.state.players[0], RECIPE_BY_ID['heal-P'], ss.state).cost.every((c) => c === 'any'));
+});
+
+test('Last Stand: two Black dice at Death\'s Door (A), all of them (SS); one hunter only with synergySeat', async () => {
+  const { turnLimits } = await import('../src/game/combat.js');
+  for (const [g, want] of [['A', 2], ['SS', 3]]) {
+    const { state, board } = setup({}, { synergyForce: { 'last-stand': g }, synergySeat: 0 });
+    state.blackCount = 3;
+    for (const p of state.players) p.injuries = { P: 3, M: 0, S: 0 };
+    assert.equal(turnLimits(state, board, state.players[0]).dice, want, g);
+    assert.equal(turnLimits(state, board, state.players[1]).dice, 1, 'the other hunter has none');
+  }
+});

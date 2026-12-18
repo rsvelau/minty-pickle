@@ -70,9 +70,9 @@ unique upgrades for skills with no stat badge (drafted in docs/EQUIPMENT_QUALITY
 The rules: a character dealt with two stats both at A or better gets a 20% chance of a synergy for that pair, rolled
 once per pair; one effect each, at a potency (A, S, SS) no higher than the pair's lower stat; at most 3. All 56 are built
 (`docs/SYNERGIES.md`: the list, what changed in the build and why, and the measured effect). Still open:
-- **The designer's answers** to the pitch's questions (built on their defaults) and to the flags in `docs/SYNERGIES.md`
-  (Courier of Secrets overlaps Profiler; several reworked to fit the rules).
-- **Bots** don't use Overwatch, Spotter, Blink, Transmuter or Field Fortifier.
+- **The designer's answers** to the pitch's questions (built on their defaults) and to the flags and the retune in
+  `docs/SYNERGIES.md`.
+- **Home Base's base-side synergies** (healing, costs, raids) are untested in play: they need a campaign harness.
 
 ## The survivor roster (designer, 2026-12-01) — done
 All five phases are in (docs/CAMPAIGN.md): survivor templates and the generator (★ D+, ★★ C+, ★★★ B+, ★★★★ A+ with

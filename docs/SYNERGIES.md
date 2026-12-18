@@ -30,9 +30,7 @@ All 56 are in the game, on the defaults of the questions at the end (except ques
   `src/game/home/synergies.js`. Power Level counts them (field +2/+3/+4, TOC and Home Base +1/+2/+3).
 - **Play:** the ✦ Synergies button lists every synergy in the hunt and offers the active ones (free actions on your
   own turn). The character mat, the team panel and an SS survivor read show them; a station shows the ones at work there.
-- **Bots** use Spirit Box, Ley Surveyor, Surveillance Cams, Scramble Drill, Field Tonic, Guardian Angel, Ward Caster,
-  Benediction, Sentry Gun, Wayside Shrine and Tripwire. They don't use Overwatch, Spotter, Blink, Transmuter or Field
-  Fortifier (each needs a plan for the turn the bots don't make). Passive ones work for bots as for anyone.
+- **Bots** use every active synergy, with simple rules of thumb (`bot.js synergyPlay`). Passive ones work for bots as for anyone.
 - **Balance runs:** `TEAM_GRADE` teams have no synergies, so the stars stand. `SYNERGY=<id>:<grade>,...` gives a hunt
   synergies (every hunter, the TOC and Home Base); `SYNERGIES=0` turns them off.
 - **Tests:** `tests/synergies.test.js`.
@@ -48,10 +46,10 @@ The game's rules differ from what some of the pitch assumed. Each of these was r
 | **Called Shot** (field) | "Once identified" is always true by the time you can shoot it. | The condition is dropped; the rest as pitched. |
 | **Tripwire** (field) | "The team learns where it is": always known. | Only the lost steps (and the SS stop). |
 | **Transmuter, Supply Drop, Supply Runner** | There is no black Obol: "black" is a recipe slot (any colour). | Transmuter changes an Obol's colour; the others give Obols drawn from the bag. |
-| **Overwatch** (field) | No reaction shots exist, and the "stay" action is hiding. | Set before you move (your movement ends); the first time the monster steps into sight (A: within Mid) a free 2d6 shot of your weapon's element, toughness applies. |
-| **Guardian Angel** (field) | No reactions on others' turns. | On your own turn: go to an injured teammate within 3 / 4 / 5 steps; their next hit before your next turn lands on your Defense (as Protective). |
+| **Overwatch** (field) | No reaction shots exist, and the "stay" action is hiding. | Set on your turn after midnight (1 / 2 / 3 a night); the first time the monster steps into sight (A: within Mid) a free 2d6 shot of your weapon's element, toughness applies. |
+| **Guardian Angel** (field) | No reactions on others' turns. | On your own turn: go to an injured teammate within 3 / 4 / 5 spaces; their next hit before your next turn lands on your Defense (as Protective). |
 | **Surveillance Cams** (TOC) | Cameras "at the start" have no place to stand before the night. | A placed reveal (like a Ping, radius 3), 1 / 2 / 3 a night. |
-| **Courier of Secrets** (Home Base) | The Dossier (an Evidence hint) doesn't exist; its S ("Obols as usual") adds nothing. | The Casebook starts with 1 / 2 / 3 suspects ruled out. **It now overlaps Profiler** (the same effect from Home Base); worth a new idea. |
+| **Courier of Secrets** (Home Base) | The Dossier (an Evidence hint) doesn't exist. First built as suspects ruled out, which duplicated Profiler. | Safe houses: 1 / 2 / 3 Investigation spaces start known and Sanctified. |
 | **Drill Sergeant S** | The Watch already starts a raid armed. | S: every defender starts armed. |
 | **Watch Commander S** | Defenders start at their posts; moving them to lit squares fights the raid's layout. | S: the defenders fight as if lit for the first two rounds. |
 | **Omen Reader S** | The raiders are already shown before a raid. | S: the raiding party is one raider smaller. |
