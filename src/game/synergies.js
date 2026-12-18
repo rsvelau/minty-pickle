@@ -78,6 +78,7 @@ const ACTIVE = {
   overwatch: {
     place: 'field', max: () => Infinity,
     targets: (state, board, pl) => {
+      if (overwatchVariant(state) === 'V0') return [];   // (a control for playtests: the hunter keeps a gun, never fires)
       if (!state.midnightDone || !hasOverwatchGun(pl)) return pl.overwatch ? [{ off: true, name: 'Overwatch off' }] : [];
       const v1 = overwatchVariant(state) === 'V1';
       const on = pl.overwatch;

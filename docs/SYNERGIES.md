@@ -154,9 +154,32 @@ All-C team, 10 games a monster:
 | V3 A / SS | 65.4% / 64.9% | 36% / 36% | 282 / 161 · 440 / 231 |
 | V4 A / SS | 65.2% / 65.5% | 35% / 36% | 289 / 166 / 154 slowed · 452 / 239 / 207 stopped |
 
-Every variant is within +0.2 to +1.8 points of the baseline (chance is ±4); V4 SS plays exactly as V2 SS (full damage
+(**Caveat, found later:** the bots handed the given gun to teammates, so in most of these games the Overwatch hunter
+had no gun after midnight; these two retests understate Overwatch.) Every variant is within +0.2 to +1.8 points of the baseline (chance is ±4); V4 SS plays exactly as V2 SS (full damage
 and a stop). A shot fires 0.3 (A) to 0.45 (SS) times a game, and even ~200 stops in 530 games don't move the result.
 No anomalies.
+
+**Overwatch as a toggle** (the designer's rule, 2026-12-18; now built). No dice and no nightly limit: after midnight
+switch it on or off on your turn (free; it stays on). While on, once a round, the first time the monster is in sight
+where a loaded projectile weapon that reloads reaches (A: no farther than Mid), it fires the strongest such shot: its
+own damage (the stat applies) and element, synergy bonuses, toughness; it always hits. The only cost: the gun is empty
+after. The leg shot by variant as before (V1-V4). Bots switch it on once they can, and a hunter with Overwatch keeps
+the last gun it can fire (bot.js handOver). Playtest control `OVERWATCH=V0`: the synergy and the kept gun, never fired.
+
+All-C team, 10 games a monster, a random reloading gun for the Overwatch hunter (and for the baseline's):
+
+| Run | Wins | vs baseline | Clean wins | Switched on / fired / slowed or stopped |
+|---|---|---|---|---|
+| Baseline (gun, no synergy) | 64.0% | | 35% | |
+| Control V0 (gun kept, never fires) | 64.5% | +0.5 | 35% | |
+| V1 aim to kill or the legs, A / SS | 66.9% / 68.7% | +2.9 / +4.7 | 35% / 36% | 1092 / 560 / 368 slowed · 1070 / 642 / 409 stopped |
+| V2 every shot slows, A / SS | 67.9% / **70.7%** | +3.9 / **+6.7** | 37% / 37% | 502 / 542 / 469 slowed · 502 / 605 / 516 stopped |
+| V3 no leg shot, A / SS | 68.6% / 69.5% | +4.6 / +5.5 | 36% / 37% | 502 / 530 · 502 / 606 |
+| V4 pinning shot, A / SS | 64.5% / **70.7%** | +0.5 / **+6.7** | 35% / 37% | 502 / 595 / 564 slowed · 502 / 605 / 516 stopped |
+
+Overwatch now counts: about 1.1 shots a game, +3 to +7 points from one hunter (the control shows keeping the gun alone
+is worth nothing). V4 at A is the exception: halving every shot costs more than the 3 steps gain. V2 SS and V4 SS are the
+same rule (full damage and a stop). Between V1-V3 the gaps are inside chance (±4). No anomalies.
 
 ## Guard rails (no synergy breaks the game or answers a monster alone)
 - **Uses are counted.** Anything that touches a weakness, a stun or a monster's movement is a few times a night at
