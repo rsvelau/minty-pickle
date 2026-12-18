@@ -82,9 +82,9 @@ export function reviveTerms(profile, cost) {
   if (!g) return { cost, maxTier: null };
   return { cost: g === 'SS' ? Math.floor(cost / 2) : Math.ceil(cost * 3 / 4), maxTier: g === 'A' ? null : 1 };
 }
-// Omen Reader (−2 / −4 / −6 %) and Drill Sergeant SS (−2 %): the Incursion chance.
+// Omen Reader (−3 / −5 / −8 %; 2026-12-18: was −2 / −4 / −6) and Drill Sergeant SS (−2 %): the Incursion chance.
 export function incursionCut(profile) {
-  return (potency(homeGrade(profile, 'omen-reader'), [0.02, 0.04, 0.06]) ?? 0) + (homeGrade(profile, 'drill-sergeant') === 'SS' ? 0.02 : 0);
+  return (potency(homeGrade(profile, 'omen-reader'), [0.03, 0.05, 0.08]) ?? 0) + (homeGrade(profile, 'drill-sergeant') === 'SS' ? 0.02 : 0);
 }
 // Omen Reader S and up: the raiding party is one raider smaller (never none).
 export const omenSmaller = (profile) => ['S', 'SS'].includes(homeGrade(profile, 'omen-reader'));

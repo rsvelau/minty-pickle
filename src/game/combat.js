@@ -28,7 +28,7 @@ import { closeCallReady, closeCallStart, closeCallOffer } from './closeCall.js';
 import { isWeakTo } from './rakshasa.js';
 import { wasting } from './nachzehrer.js';
 
-import { keepsDice, defenseTerms, monsterAttacks, guardianFor, guardUsed, lastStand } from './synergies.js';
+import { keepsDice, defenseTerms, monsterAttacks, guardianFor, guardUsed } from './synergies.js';
 export const injuries = (pl) => (pl.injuries ??= { P: 0, M: 0, S: 0 });
 // Seized by the Ushi-Oni: at Death's Door while it holds them.
 export const atDeathsDoor = (pl) => !!pl.seized || Object.values(injuries(pl)).some((t) => t >= DEATHS_DOOR);
@@ -83,10 +83,11 @@ export function turnLimits(state, board, pl) {
   // Encumbered (Enveloped by a Shambler, and the like): one die a turn too, though not injured.
   // Ridden by the Mare (mare.js): Encumbered as well.
   const encumbered = !!pl.encumbered || (pl.enveloped !== undefined && pl.enveloped !== null) || (pl.ridden !== undefined && pl.ridden !== null);
-  // Last Stand (synergy): at Death's Door they keep all their dice (not when Encumbered).
-  if (encumbered || (deathsDoor && !keepsDice(state, pl))) {
-    dice = deathsDoor && !encumbered && playerHas(pl, 'death-wish') ? 2 : 1;   // one die per turn (Death Wish: two)
-    diceC.set(encumbered ? 'Encumbered' : dice === 2 ? "Death's Door (Death Wish)" : "Death's Door", dice);
+  // Last Stand (synergy, retuned 2026-12-18): at Death's Door two dice (A, S) or all of them (SS); not when Encumbered.
+  const keep = deathsDoor && !encumbered ? keepsDice(state, pl) : 0;
+  if (encumbered || (deathsDoor && keep !== Infinity)) {
+    dice = Math.max(deathsDoor && !encumbered && playerHas(pl, 'death-wish') ? 2 : 1, Math.min(keep, dice));   // one die per turn (Death Wish, Last Stand: two)
+    diceC.set(encumbered ? 'Encumbered' : keep >= 2 ? "Death's Door (Last Stand)" : dice === 2 ? "Death's Door (Death Wish)" : "Death's Door", dice);
   }
   diceC.floor('at least one', 1);
   const move = Math.max(0, moveC.value), defense = Math.max(0, defC.value);
@@ -291,11 +292,6 @@ function takeDamage(state, board, pl, type, amount, { log, source = 'An attack',
     return 'blocked';
   }
   delete pl.tossed;                                         // Toss lasts until the next injury
-  if (atDeathsDoor(pl) && lastStand(state, pl)) {   // Last Stand (SS): once a night a killing hit leaves them at Death's Door
-    log(state, `${source} hits ${pl.name} for ${amount} ${track.label} (defense ${block}): it should have killed them, but ${pl.name} makes a Last Stand and stays on their feet at Death's Door.`);
-    events.push({ ...base, outcome: 'injured', laststand: true });
-    return 'injured';
-  }
   if (atDeathsDoor(pl)) {
     const out = killPlayer(state, pl, { log, text: `${source} hits ${pl.name} for ${amount} ${track.label} (defense ${block}). ${pl.name} was at Death's Door, at ${where(board, pl.pos)}` });
     events.push({ ...base, outcome: out });

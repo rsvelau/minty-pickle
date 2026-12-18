@@ -61,7 +61,7 @@ import { cuttable, cutError, cut, severWound, yakshaIn } from './yaksha.js';
 import { answerError, setAnswer } from './kuchisake.js';
 import { sealTarget, sealOf, sealWhere, sealIt, objectiveCells, facingSide } from './facing.js';
 import { EVENT_CATEGORIES } from './cards/events.js';
-import { useSynergy, setupSynergies, turnStart, moveTerms, roundEnd, afterMonsters } from './synergies.js';
+import { useSynergy, setupSynergies, turnStart, moveTerms, roundEnd, afterMonsters, ambushAtLair, crateAtMidnight } from './synergies.js';
 import { hurtMonster, holyHit } from './equipmentPlay.js';
 import {
   resolveEvent, answerEvent, runQueue, doorOverride, startOfTurn, keyTouched, playerStepCost, playerEnters, summon,
@@ -2176,8 +2176,9 @@ function strikeMidnight(state, board, events, skipped = false) {
   events.push({ type: 'midnight', skipped });
   revealMonster(state, board, mysteryCtx(state), events);
   spawnMonsters(state, board, events, random, log);
-  // Skipped to: the round doesn't end, so the TOC's midnight Care Package (Arcane SS) comes now.
-  if (skipped && arcaneSpec(state).midnight) crateDue(state, board, { state, log, randInt }, events);
+  ambushAtLair(state, { log });   // Luminol (synergies.js)
+  // Skipped to: the round doesn't end, so the TOC's midnight Care Package (Arcane SS, Express Delivery SS) comes now.
+  if (skipped && (arcaneSpec(state).midnight || crateAtMidnight(state))) crateDue(state, board, { state, log, randInt }, events);
 }
 // Skip to midnight: once all the evidence is in, at the start of a turn (before rolling).
 export function canSkipToMidnight(state) {

@@ -25,7 +25,6 @@ import { isWeakTo, weaknessesOf } from './rakshasa.js';
 import { canSee, hidesUntilSeen, sightOn } from './sight.js';
 import { doorsAround } from './doors.js';
 import { ruleOutSuspects, ruleOutLeft } from './mystery.js';
-import { walkDistance } from './combat.js';
 
 const RANK = { A: 0, S: 1, SS: 2 };
 export const synergiesOn = (state) => statsOn(state) && state?.config?.synergies !== false;
@@ -36,8 +35,8 @@ const lower = (g) => (g === 'SS' ? 'S' : g === 'S' ? 'A' : null);
 export function fieldSyn(state, pl, id) {
   if (!synergiesOn(state) || !pl || pl.dead || !pl.character || SYNERGY_BY_ID[id]?.place !== 'field') return null;
   // Playtests (tools/playtest.mjs SYNERGY=<id>:<grade>): every hunter has it.
-  const forced = state.config?.synergyForce?.[id];
-  if (forced) return forced;
+  const forced = state.config?.synergyForce?.[id];   // (synergySeat: only that hunter has it: SYNERGY_SEAT)
+  if (forced && (state.config.synergySeat === undefined || state.config.synergySeat === pl.seat)) return forced;
   return synergiesOf(characterData(state, pl.character)).find((x) => x.id === id)?.grade ?? null;
 }
 export function tocSyn(state, id) {
@@ -69,48 +68,34 @@ const ACTIVE = {
   // 1. Overwatch: stay put this turn (no move made, none after); until your next turn, the first time the monster
   // steps into your sight within Mid (S: Long, any distance in sight), a free shot at it (monsterStep).
   overwatch: {
-    place: 'field', max: () => Infinity,
-    targets: (state, board, pl) => (state.speedDone || (state.steps ?? 0) > 0 || pl.overwatch || !shotOf(pl) ? [] : [{ self: true, name: 'set Overwatch' }]),
+    // Retuned 2026-12-18: set any time on your turn, movement kept, 1 / 2 / 3 a night (was: before moving, and it
+    // ended your movement; no use measured).
+    place: 'field', max: once([1, 2, 3]),
+    targets: (state, board, pl) => (pl.overwatch || !shotOf(pl) || !state.midnightDone ? [] : [{ self: true, name: 'set Overwatch' }]),
     run(state, board, pl, g, t, ctx) {
-      if (state.speedDone || (state.steps ?? 0) > 0) return 'Overwatch: only before you move this turn';
+      if (!state.midnightDone) return 'Overwatch: after midnight';
       if (!shotOf(pl)) return 'Overwatch needs a projectile weapon';
       pl.overwatch = { round: state.round };
-      state.noMove = true; state.steps = 0;
       ctx.log(state, `${pl.name} sets Overwatch: the first time the monster moves into sight${g === 'A' ? ' within Mid range' : ''} before their next turn, they fire.`);
       return null;
     },
   },
   // 3. Field Tonic: pay any 1 Obol (the colour you have most of), heal a Physical tier (SS: or Mental) on yourself or a
   // teammate on your space.
+  // Retuned 2026-12-18: 2 Obols (was 1), 1 / 1 / 2 a night (was 1 / 2 / 3): it doubled clean wins.
   'field-tonic': {
-    place: 'field', max: once([1, 2, 3]),
-    targets: (state, board, pl, g) => (pl.inventory.obolcraft.length ? state.players.filter((p) => !p.dead && !p.dying && p.pos === pl.pos && tonicTrack(p, g))
+    place: 'field', max: once([1, 1, 2]),
+    targets: (state, board, pl, g) => (pl.inventory.obolcraft.length >= tonicCost(g) ? state.players.filter((p) => !p.dead && !p.dying && p.pos === pl.pos && tonicTrack(p, g))
       .map((p) => ({ seat: p.seat, name: p === pl ? 'yourself' : p.name })) : []),
     run(state, board, pl, g, t, ctx) {
       const p = state.players[t?.seat ?? pl.seat];
       if (!p || p.dead || p.pos !== pl.pos) return 'Field Tonic: you or a teammate on your space';
       const track = tonicTrack(p, g, t?.track);
       if (!track) return `${p.name} has no injury it can treat`;
-      if (!pl.inventory.obolcraft.length) return 'Field Tonic costs an Obol';
-      payMost(pl);
+      if (pl.inventory.obolcraft.length < tonicCost(g)) return `Field Tonic costs ${tonicCost(g)} Obols`;
+      for (let k = 0; k < tonicCost(g); k++) payMost(pl);
       p.injuries[track]--;
-      ctx.log(state, `${pl.name}'s Field Tonic: ${p.name}'s ${INJURY_TRACKS[track].label} injury eases (an Obol spent).`);
-      return null;
-    },
-  },
-  // 14. Transmuter: change one of your Obols to another colour (the pitch's "black" is a recipe slot, not an Obol).
-  transmuter: {
-    place: 'field', max: (g) => (g === 'SS' ? Infinity : at(g, [2, 4, 4])),
-    targets: (state, board, pl, g) => (g === 'SS' && pl.transmuted === state.round ? [] : pl.inventory.obolcraft.flatMap((o, i) => OBOL_COLOURS.filter((c) => c !== o.type)
-      .map((c) => ({ obol: i, type: c, name: `${o.type} → ${c}` })))),
-    run(state, board, pl, g, t, ctx) {
-      if (g === 'SS' && pl.transmuted === state.round) return 'Transmuter: once a round';
-      const o = pl.inventory.obolcraft[t?.obol | 0];
-      if (!o || !OBOL_COLOURS.includes(t?.type) || o.type === t.type) return 'choose an Obol and a new colour';
-      const was = o.type;
-      o.type = t.type;
-      pl.transmuted = state.round;
-      ctx.log(state, `${pl.name} transmutes an Obol: ${was} → ${t.type}.`);
+      ctx.log(state, `${pl.name}'s Field Tonic: ${p.name}'s ${INJURY_TRACKS[track].label} injury eases (${tonicCost(g)} Obol${tonicCost(g) === 1 ? '' : 's'} spent).`);
       return null;
     },
   },
@@ -156,12 +141,12 @@ const ACTIVE = {
   // them before your next turn takes your Defense pool instead (as Protective). Ends your movement.
   'guardian-angel': {
     place: 'field', max: once([1, 2, 3]),
-    targets: (state, board, pl, g) => state.players.filter((p) => p !== pl && !p.dead && !p.dying && hurt(p) && reachable(board, pl.pos, p.pos, at(g, [3, 4, 5])))
+    targets: (state, board, pl, g) => (held(state, pl) ? [] : state.players).filter((p) => p !== pl && !p.dead && !p.dying && hurt(p) && reachable(board, pl.pos, p.pos, at(g, [3, 4, 5])))
       .map((p) => ({ seat: p.seat, name: p.name })),
     run(state, board, pl, g, t, ctx, events) {
       const p = state.players[t?.seat];
       const n = at(g, [3, 4, 5]);
-      if (!p || p === pl || p.dead || !hurt(p) || !reachable(board, pl.pos, p.pos, n)) return `Guardian Angel: an injured teammate within ${n} steps`;
+      if (!p || p === pl || p.dead || !hurt(p) || !reachable(board, pl.pos, p.pos, n)) return `Guardian Angel: an injured teammate within ${n} spaces`;
       if (held(state, pl)) return 'Guardian Angel: not while held';
       events.push({ type: 'blink', seat: pl.seat, from: pl.pos, to: p.pos });
       pl.prev = pl.pos; pl.pos = p.pos;
@@ -215,10 +200,10 @@ const ACTIVE = {
   },
   // 8. Ley Surveyor (S, SS): attune a known Black Dice marker from 1 space away (SS: Mid, 2).
   'ley-surveyor': {
-    place: 'toc', max: (g) => (g === 'A' ? 0 : Infinity),
+    place: 'toc', max: once([0, 1, 2]),   // (retuned 2026-12-18: was without limit, from Mid at SS: +14 games)
     targets: (state, board, pl, g) => leyMarkers(state, board, pl, g).map((cell) => ({ cell, name: `Black Dice marker ${cell}` })),
     run(state, board, pl, g, t, ctx, events) {
-      if (!leyMarkers(state, board, pl, g).includes(t?.cell)) return `Ley Surveyor: a known Black Dice marker within ${g === 'SS' ? 2 : 1}`;
+      if (!leyMarkers(state, board, pl, g).includes(t?.cell)) return 'Ley Surveyor: a known Black Dice marker beside you';
       state.used.push(t.cell);
       state.blackCount++;
       events.push({ type: 'collect', seat: pl.seat, cell: t.cell, marker: 'blackDice', text: 'Black Dice', keyGroup: -1 });
@@ -233,7 +218,7 @@ const ACTIVE = {
     targets: (state, board, pl) => (state.midnightDone && !(state.syn?.sentries ?? []).some((s) => s.cell === pl.pos) ? [{ cell: pl.pos, name: 'your space' }] : []),
     run(state, board, pl, g, t, ctx, events) {
       if (!state.midnightDone) return 'the Sentry Gun comes after midnight';
-      (syn(state).sentries ??= []).push({ cell: pl.pos, until: state.round + (g === 'A' ? 3 : 4) - 1, seat: pl.seat });
+      (syn(state).sentries ??= []).push({ cell: pl.pos, until: state.round + (g === 'A' ? 3 : 5) - 1, seat: pl.seat });
       events.push({ type: 'sentry', cell: pl.pos });
       ctx.log(state, `${pl.name} sets up the TOC's sentry gun at ${ctx.label(board, pl.pos)}.`);
       return null;
@@ -246,7 +231,7 @@ const ACTIVE = {
     run(state, board, pl, g, t, ctx) {
       if (pl.spotted === state.turn) return 'already spotted this turn';
       pl.spotted = state.turn;
-      ctx.log(state, `The TOC spots for ${pl.name}: their shots reach 2 farther this turn.`);
+      ctx.log(state, `The TOC spots for ${pl.name}: their shots reach 2 farther and hit 1 harder this turn.`);
       return null;
     },
   },
@@ -298,6 +283,7 @@ const tonicTrack = (p, g, want = null) => {
   if (want && ok.includes(want)) return (p.injuries?.[want] ?? 0) > 0 ? want : null;
   return ok.find((t) => (p.injuries?.[t] ?? 0) > 0) ?? null;
 };
+const tonicCost = (g) => (g === 'A' ? 2 : 1);
 function payMost(pl) {
   const bag = pl.inventory.obolcraft;
   const counts = {};
@@ -313,8 +299,9 @@ function openCells(state, board, from, r) {
   g.cells.forEach((c, i) => { if (c.walkable && cellRange(g, from, i) <= r && !state.monsters.some((m) => m.pos === i)) out.push(i); });
   return out;
 }
-// A walk of at most n steps (doors and walls count: combat.js walkDistance).
-const reachable = (board, a, b, n) => walkDistance(board, a, b, n) <= n;
+// Within n spaces.
+// (Spaces, not a walked path: the board's move field depends on whose view it is: a bot's planning could disagree.)
+const reachable = (board, a, b, n) => cellRange(board.grid, a, b) <= n;
 // The best grade a TOC member has in a stat (raw: below B too).
 function vanBest(state, stat) {
   const order = ['E', 'D', 'C', 'B', 'A', 'S', 'SS'];
@@ -327,7 +314,7 @@ function vanBest(state, stat) {
   return best;
 }
 function leyMarkers(state, board, pl, g) {
-  const r = g === 'SS' ? RANGE.mid : RANGE.close;
+  const r = RANGE.close;
   const known = new Set(state.seenMarkers ?? []);
   return board.grid.cells.map((c, i) => (c.marker === 'blackDice' && !state.used.includes(i) && (!sightOn(state) || known.has(i)) && cellRange(board.grid, pl.pos, i) <= r && i !== pl.pos ? i : -1)).filter((i) => i >= 0);
 }
@@ -387,10 +374,23 @@ export function useSynergy(state, board, pl, action, ctx, events) {
 export function setupSynergies(state, board, ctx, events) {
   if (!synergiesOn(state)) return;
   syn(state);
-  const prof = at(tocSyn(state, 'profiler'), [1, 2, 3]) ?? 0;
-  const dossier = at(homeSyn(state, 'courier-of-secrets'), [1, 2, 3]) ?? 0;
+  const prof = at(tocSyn(state, 'profiler'), [1, 1, 2]) ?? 0;   // (retuned 2026-12-18: was 1 / 2 / 3)
   if (state.mystery && prof) ruleOutSuspects(state, prof, ctx, events, 'The TOC\'s Profiler');
-  if (state.mystery && dossier) ruleOutSuspects(state, dossier, ctx, events, 'The Dispatch runner\'s Dossier');
+  // Courier of Secrets (reworked 2026-12-18: it duplicated Profiler): the runner's Dossier marks safe houses: 1 / 2 / 3
+  // Investigation spaces start known and Sanctified (an Attack Obol drawn there won't strike; tocSkills.js).
+  const dossier = at(homeSyn(state, 'courier-of-secrets'), [1, 2, 3]) ?? 0;
+  if (dossier) {
+    const g = board.grid;
+    const open = g.cells.map((c, i) => (c.marker === 'investigation' && c.walkable && !state.sanctified?.includes(i) ? i : -1)).filter((i) => i >= 0);
+    const safe = [];
+    while (safe.length < dossier && open.length) safe.push(open.splice(ctx.randInt(state, open.length), 1)[0]);
+    if (safe.length) {
+      (state.sanctified ??= []).push(...safe);
+      if (sightOn(state)) state.seenMarkers = [...new Set([...(state.seenMarkers ?? []), ...safe])];
+      ctx.log(state, `The Dispatch runner's Dossier marks ${safe.length} safe house${safe.length === 1 ? '' : 's'}: ${safe.map((i) => ctx.label(board, i)).join(', ')} (sanctified).`);
+      events.push({ type: 'sighted', seat: null, cells: safe });
+    }
+  }
   const hunters = state.players.filter((p) => !p.dead);
   // Handloader and Silver Caster: a team's store, for whoever shoots (no one holds a gun yet at the start: the
   // weapons come at Scouting and later). Handloader: 1 / 2 / 6 Reloads made; Silver Caster: 2 / 3 / 6 silver rounds.
@@ -407,7 +407,8 @@ export function setupSynergies(state, board, ctx, events) {
   }
   // Pilgrimage: +1 Luck for 1 / 2 / every hunter (stats.js luckPerGame).
   const pg = homeSyn(state, 'pilgrimage');
-  if (pg) for (const p of hunters.slice(0, pg === 'SS' ? 4 : pg === 'S' ? 2 : 1)) p.luckBonus = 1;
+  // (2026-12-18: was 1 / 2 / every hunter +1): 2 hunters / every hunter / every hunter, and the first +2.
+  if (pg) hunters.slice(0, pg === 'A' ? 2 : 4).forEach((p, k) => { p.luckBonus = pg === 'SS' && k === 0 ? 2 : 1; });
   const gifts = [hl && 'Handloader', sc && 'Silver Caster', sr && 'Supply Runner', pg && 'Pilgrimage'].filter(Boolean);
   if (gifts.length) ctx.log(state, `From Home Base: ${gifts.join(', ')}.`);
 }
@@ -459,7 +460,7 @@ const identified = (state) => !!(state.mystery?.revealed || state.mystery?.ident
 export function reachBonus(state, pl, a, card, tocRange) {
   if (!synergiesOn(state)) return 0;
   let n = 0;
-  const sg = a.spell ? fieldSyn(state, pl, 'spell-gunner') : null;
+  const sg = a.spell ? fieldSyn(state, pl, 'spell-gunner') : null;   // (and S, SS: +1 damage: hitMods)
   if (sg) n += tocRange + (a.range === 'close' ? 1 : 0) + (a.range === 'mid' && sg !== 'A' ? 1 : 0) + (sg === 'SS' ? 1 : 0);
   const gr = isThrown(a, card) ? fieldSyn(state, pl, 'grenadier') : null;
   if (gr) n += 1;
@@ -475,10 +476,15 @@ export function hitMods(state, pl, monster, a, card) {
   const melee = isMelee(a), shot = isShot(a);
   // Runed Blade: a melee hit counts as Magic too (spent only when the monster is weak to Magic).
   const rb = melee ? fieldSyn(state, pl, 'runed-blade') : null;
+  if (rb) { out.bonus += 1; out.notes.push('Runed Blade +1'); }   // (2026-12-18: every melee hit; the Magic rarely mattered)
   if (rb && weak('crystal') && usesOf(state, pl.seat, 'runed-blade') < at(rb, [1, 2, 3])) {
     out.kinds.push('crystal'); out.spend.push('runed-blade'); out.notes.push('Runed Blade: Magic too');
     if (rb === 'SS') { const m = modIn(state, pl, 'arcane'); if (m) { out.bonus += m; out.notes.push(`Arcane ${m > 0 ? '+' : ''}${m}`); } }
   }
+  // Spell Gunner (S, SS): spells +1 damage (2026-12-18).
+  if (a.spell && ['S', 'SS'].includes(fieldSyn(state, pl, 'spell-gunner'))) { out.bonus += 1; out.notes.push('Spell Gunner +1'); }
+  // Spotter (TOC, 2026-12-18): spotted shots +1 damage as well as the reach.
+  if (shot && pl.spotted === state.turn) { out.bonus += 1; out.notes.push('spotted +1'); }
   // Last Stand (S): melee +2 at Death's Door.
   const ls = melee ? fieldSyn(state, pl, 'last-stand') : null;
   if (ls && ls !== 'A' && Object.values(pl.injuries ?? {}).some((t) => t >= DEATHS_DOOR)) { out.bonus += 2; out.notes.push('Last Stand +2'); }
@@ -592,13 +598,9 @@ export function guardianFor(state, pl) {
 }
 export function guardUsed(guard) { delete guard.guarding; }
 // Last Stand: at Death's Door this hunter keeps all their Defense dice (combat.js turnLimits).
-export const keepsDice = (state, pl) => !!fieldSyn(state, pl, 'last-stand');
-// Last Stand (SS): once a night a hit that would kill leaves them at Death's Door. True: saved.
-export function lastStand(state, pl) {
-  if (fieldSyn(state, pl, 'last-stand') !== 'SS' || usesOf(state, pl.seat, 'last-stand-save') >= 1) return false;
-  spend(state, pl.seat, 'last-stand-save');
-  return true;
-}
+// Last Stand: dice kept at Death's Door (0: the usual one; A, S: 2; SS: all). Retuned 2026-12-18: the SS death-save is
+// gone (+8 games in the one-at-a-time run).
+export const keepsDice = (state, pl) => at(fieldSyn(state, pl, 'last-stand'), [2, 2, Infinity]) ?? 0;
 
 // --- the monster's moves (eventPlay.js monsterEnters) -----------------------------------------------------------------
 // { stop, cut }: tripwires, a sentry or shrine underfoot smashed, Overwatch shots.
@@ -655,13 +657,15 @@ export function roundEnd(state, board, ctx, events, hurtFn) {
   // Sentry guns fire.
   s.sentries = (s.sentries ?? []).filter((x) => x.until >= state.round);
   for (const x of [...s.sentries]) {
-    const m = state.monsters.find((mm) => cellRange(board.grid, x.cell, mm.pos) <= RANGE.mid && canSee(board.grid, x.cell, mm.pos));
+    const m = state.monsters.find((mm) => cellRange(board.grid, x.cell, mm.pos) <= SENTRY_REACH && canSee(board.grid, x.cell, mm.pos));
     if (!m) continue;
     ctx.log(state, `The sentry gun at ${ctx.label(board, x.cell)} opens fire on the ${MONSTER_BY_ID[m.kind]?.name ?? 'monster'}.`);
     events.push({ type: 'sentryFire', cell: x.cell, monster: m.id });
-    hurtFn(m, 2, null);
+    hurtFn(m, SENTRY_DICE, null);
   }
 }
+// Sentry Gun (retuned 2026-12-18: was 2d6 within Mid, for 3 / 4 rounds; no change measured): 3d6 within 3.
+const SENTRY_REACH = 3, SENTRY_DICE = 3;
 // After the monsters act: Blessed Salt (S): a monster beside an active Salt Circle takes a Holy hit, once a night.
 export function afterMonsters(state, board, ctx, events, holy) {
   const bs = tocSyn(state, 'blessed-salt');
@@ -680,13 +684,16 @@ export const saltBonus = (state) => at(tocSyn(state, 'blessed-salt'), [1, 1, 2])
 
 // --- Care Packages (carePackage.js) ------------------------------------------------------------------------------------
 // Express Delivery: rounds earlier. The turns after midnight a crate falls on (6, 12, 18 less that).
-export const crateEarly = (state) => at(tocSyn(state, 'express-delivery'), [1, 2, 2]) ?? 0;
-export const crateExtraCard = (state) => (tocSyn(state, 'express-delivery') === 'SS' ? 1 : 0);
+// Express Delivery (retuned 2026-12-18: was 1 / 2 / 2 turns, a card at SS): 2 / 3 / 3 turns sooner, a card more from
+// S, and at SS a crate at midnight too.
+export const crateEarly = (state) => at(tocSyn(state, 'express-delivery'), [2, 3, 3]) ?? 0;
+export const crateExtraCard = (state) => (['S', 'SS'].includes(tocSyn(state, 'express-delivery')) ? 1 : 0);
+export const crateAtMidnight = (state) => tocSyn(state, 'express-delivery') === 'SS';
 // Supply Drop: Obols in the crate (from the bag), for whoever opens it first.
 export function crateObols(state, nth) {
   const g = tocSyn(state, 'supply-drop');
   if (!g) return 0;
-  return g === 'A' ? (nth === 0 ? 2 : 0) : g === 'S' ? 1 : 2;
+  return g === 'A' ? (nth === 0 ? 3 : 0) : g === 'S' ? 2 : 3;   // (2026-12-18: was 2 first / 1 / 2)
 }
 
 // --- the TOC's own skills (tocSkills.js) -----------------------------------------------------------------------------
@@ -715,12 +722,41 @@ export function secondSight(state, board) {
 // Luminol (reworked: the monster is always in plain sight): once enough evidence is turned (A 3, S 2, SS 1 cards),
 // the Lair's space is known before midnight (publicState shows the spawn point).
 export function evidenceTurned(state, ctx, board) {
+  // Profiler (S, SS; 2026-12-18): one more suspect out once the first Evidence card is turned.
+  const pf = tocSyn(state, 'profiler');
+  if (pf && pf !== 'A' && state.mystery?.found?.length >= 1 && !syn(state).profiled) {
+    syn(state).profiled = true;
+    ruleOutSuspects(state, 1, { log: ctx.log, randInt: ctx.randInt }, [], 'The TOC\'s Profiler');
+  }
   const g = tocSyn(state, 'luminol');
   const m = state.mystery;
   if (!g || !m || m.lairSeen || m.revealed) return;
   if ((m.found?.length ?? 0) < at(g, [3, 2, 1]) || !(m.spawnCell >= 0)) return;
   m.lairSeen = true;
   ctx.log(state, `Luminol: the trail glows all the way to the Lair, at ${ctx.label ? ctx.label(board, m.spawnCell) : `space ${m.spawnCell}`}. It will rise there.`);
+}
+
+// Luminol's ambush (2026-12-18: knowing the Lair changed nothing measurable): a monster rising where the team saw the
+// trail end is caught: it loses its first turn (immobile and interrupted). rules.js strikeMidnight.
+export function ambushAtLair(state, ctx) {
+  const m = state.mystery;
+  if (!tocSyn(state, 'luminol') || !m?.lairSeen) return;
+  for (const mon of state.monsters) {
+    if (mon.pos !== m.spawnCell) continue;
+    mon.immobileRounds = Math.max(mon.immobileRounds ?? 0, 1);
+    mon.mods = { ...(mon.mods ?? {}), interrupted: true };
+    ctx.log(state, `Luminol: the team was waiting at the Lair. The ${MONSTER_BY_ID[mon.kind]?.name ?? 'monster'} rises into an ambush and loses its first turn.`);
+  }
+}
+
+// Transmuter (reworked 2026-12-18 into a passive: an Obol's colour change was never worth a bot's action): when you
+// craft, 1 / 2 / every coloured slot of the recipe takes an Obol of any colour (obolcraft.js recipeFor).
+export function transmuted(state, pl, r) {
+  const k = state && pl ? at(fieldSyn(state, pl, 'transmuter'), [1, 2, Infinity]) : undefined;
+  if (!k || !r?.cost) return r;
+  let left = k;
+  const cost = r.cost.map((c) => (c !== 'any' && left-- > 0 ? 'any' : c));
+  return { ...r, cost };
 }
 
 // --- Luck (stats.js luckPerGame) ----------------------------------------------------------------------------------------

@@ -13,7 +13,7 @@ import { drawEquipment, renoteFound } from './decks.js';
 import { gainQuirk, playerHas } from './cards/quirks.js';
 import { hoarderAllows } from './quirkRules.js';
 import { tocGrade } from './toc.js';
-import { brewed } from './synergies.js';
+import { brewed, transmuted } from './synergies.js';
 
 export const ANY = 'any';
 // Costs (designer, 2026-12-05): high baselines, which the TOC's Alchemy grade discounts (docs/TOC.md; `tocCost`).
@@ -85,8 +85,9 @@ export function recipeFor(pl, recipe, state = null) {
   if (!recipe) return recipe;
   const g = state ? tocGrade(state, 'alchemy') : null;
   const r = g ? { ...recipe, ...tocCost(recipe, g) } : recipe;
-  if (r.heal && playerHas(pl, 'numb')) return { ...r, cost: [...r.cost, ANY] };
-  return r;
+  const t = transmuted(state, pl, r);   // Transmuter (synergies.js): coloured slots paid with any colour
+  if (t.heal && playerHas(pl, 'numb')) return { ...t, cost: [...t.cost, ANY] };
+  return t;
 }
 // A payment this player may make (autoPay, then, for a Hoarder, one that keeps a coin of every colour they hold),
 // or null.
@@ -135,11 +136,11 @@ export function craft(state, pl, action, ctx, events) {
   const spent = pay.map((i) => obols[i].type);
   pl.inventory.obolcraft = obols.filter((_, i) => !pay.includes(i));
   let msg = '';
+  brewed(state, pl, ctx);   // Adrenal Brew (synergies.js): any craft
   if (recipe.heal) {
     pl.injuries[recipe.heal]--;
     const now = pl.injuries[recipe.heal];
     msg = `${pl.name}'s ${INJURY_TRACKS[recipe.heal].label} injury eases to ${now ? INJURY_TRACKS[recipe.heal].tiers[now - 1].name : 'unhurt'}`;
-    brewed(state, pl, ctx);   // Adrenal Brew (synergies.js)
   } else if (recipe.draw) {
     const card = drawEquipment(state, pl, 'Alchemy');
     // The TOC's Alchemy at A and up: the card drawn is +1 or +2 (as Engineering's quality).

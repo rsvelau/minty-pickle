@@ -38,17 +38,17 @@ const S = (id, name, pair, place, a, s, ss, extra = {}) => ({ id, name, pair, pl
 export const SYNERGIES = [
   // 1. Fighting + Marksmanship: the gunfighter
   S('overwatch', 'Overwatch', ['fighting', 'marksmanship'], 'field',
-    'Before you move, set Overwatch (your turn\'s movement ends): before your next turn, the first time the monster steps into your sight within Mid, a free shot at it with your projectile weapon (2d6 of its element, toughness applies).', 'At any distance in sight.', 'And once a night that shot stops it where it stands.'),
+    'Once a night after midnight, set Overwatch on your turn: before your next turn, the first time the monster steps into your sight within Mid, a free shot at it with your projectile weapon (2d6 of its element, toughness applies).', 'Twice a night, at any distance in sight.', 'Three times, and once a night that shot stops it where it stands.'),
   S('drill-sergeant', 'Drill Sergeant', ['fighting', 'marksmanship'], 'home',
     'The Watch\'s and the Guard Post\'s hits on raiders +1.', 'And every defender starts a raid armed.', '+2, and the Incursion chance −2%.', { post: 'guard' }),
   // 2. Fighting + Arcane: the spellblade
   S('runed-blade', 'Runed Blade', ['fighting', 'arcane'], 'field',
-    'Once a night, a melee hit of yours also counts as Magic.', 'Twice a night.', 'Three times, and that hit adds your Arcane modifier as one more badge.'),
+    'Your melee hits +1; once a night one also counts as Magic.', 'Magic twice a night.', 'Three times, and that hit adds your Arcane modifier as one more badge.'),
   S('ward-caster', 'Ward Caster', ['fighting', 'arcane'], 'toc',
     'Once a night, ward a hunter: +2 Defense against the next hit before their next turn.', 'Twice a night.', 'Three times, +3.'),
   // 3. Fighting + Alchemy: the combat medic
   S('field-tonic', 'Field Tonic', ['fighting', 'alchemy'], 'field',
-    'Once a night, free: pay any 1 Obol to heal one Physical tier on yourself or a teammate on your space.', 'Twice a night.', 'Three times, Physical or Mental.'),
+    'Once a night, free: pay any 2 Obols to heal one Physical tier on yourself or a teammate on your space.', 'And it costs 1 Obol.', 'Twice a night, Physical or Mental.'),
   S('liniment', 'Liniment', ['fighting', 'alchemy'], 'home',
     '1 character in the Training Yard heals as if Resting.', '2 characters.', 'Every trainee and everyone on the Watch.', { post: 'apothecary' }),
   // 4. Fighting + Engineering: the barricader
@@ -68,14 +68,14 @@ export const SYNERGIES = [
     'The first round after midnight, every hunter moves +2 steps.', '+3.', '+4, and once a night the team may call one more scramble (+2 to every hunter that round).'),
   // 7. Fighting + Faith: the last stand
   S('last-stand', 'Last Stand', ['fighting', 'faith'], 'field',
-    'At Death\'s Door you keep all your Defense dice (not one).', 'And your melee hits +2 at Death\'s Door.', 'And once a night a hit that would kill you leaves you at Death\'s Door instead.'),
+    'At Death\'s Door you keep 2 Black dice (not one).', 'And your melee hits +2 at Death\'s Door.', 'And you keep all your dice there.'),
   S('chaplain', 'Chaplain', ['fighting', 'faith'], 'home',
     '1 Demoralized character a game counts down 1 more.', '2 characters.', 'Every Demoralized character.', { post: 'sanctuary' }),
   // 8. Marksmanship + Arcane: the hexslinger
   S('spell-gunner', 'Spell Gunner', ['marksmanship', 'arcane'], 'field',
-    'Your spells reach as projectiles do: the TOC\'s Marksmanship range applies to them, and Close spells reach 2.', 'And Mid spells reach 3.', '+1 more reach on each.'),
+    'Your spells reach as projectiles do: the TOC\'s Marksmanship range applies to them, and Close spells reach 2.', 'And your spells +1 damage.', '+1 more reach on each.'),
   S('ley-surveyor', 'Ley Surveyor', ['marksmanship', 'arcane'], 'toc',
-    '1 more Black Dice marker known at the start.', 'And hunters attune a known marker from 1 space away.', 'From Mid range, and 2 more known.'),
+    '1 more Black Dice marker known at the start.', 'And once a night a hunter attunes a known marker from the space beside it.', 'Twice a night, and 2 more known.'),
   // 9. Marksmanship + Alchemy: the grenadier
   S('grenadier', 'Grenadier', ['marksmanship', 'alchemy'], 'field',
     'Your thrown skills reach +1.', '+1, and their damage +1.', 'And once a night a thrown item isn\'t spent.'),
@@ -83,14 +83,14 @@ export const SYNERGIES = [
     'The next hunt\'s team starts with 1 Reload made for it: the first shot that empties a weapon is reloaded for its holder\'s next turn.', '2 Reloads.', '6 Reloads.', { post: 'apothecary' }),
   // 10. Marksmanship + Engineering: the gunsmith
   S('sentry-gun', 'Sentry Gun', ['marksmanship', 'engineering'], 'toc',
-    'Once a night after midnight, a hunter sets a sentry on their space: at the end of each round it shoots the monster in sight within Mid, 2d6 (toughness applies), for 3 rounds; a monster attack on its space smashes it.', '4 rounds.', 'Twice a night.'),
+    'Once a night after midnight, a hunter sets a sentry on their space: at the end of each round it shoots the monster in sight within 3, 3d6 (toughness applies), for 3 rounds; a monster stepping onto it or attacking there smashes it.', '5 rounds.', 'Twice a night.'),
   S('gunsmith', 'Gunsmith', ['marksmanship', 'engineering'], 'home',
     'One more repair a game.', 'Marksmanship weapons repair free.', 'And fusing them costs half the Scrap.', { post: 'shop' }),
   // 11. Marksmanship + Sleuthing: the sniper
   S('called-shot', 'Called Shot', ['marksmanship', 'sleuthing'], 'field',
     'Once a night, a projectile hit counts as one of the monster\'s weaknesses (one your hit didn\'t already have).', 'And that hit ignores 1 toughness.', 'Twice a night.'),
   S('spotter', 'Spotter', ['marksmanship', 'sleuthing'], 'toc',
-    'Twice a night, the TOC spots for a hunter: their projectile shots reach 2 farther that turn.', '4 times.', '6 times.'),
+    'Twice a night, the TOC spots for a hunter: their projectile shots reach 2 farther and hit +1 that turn.', '4 times.', '6 times.'),
   // 12. Marksmanship + Speed: the run-and-gunner
   S('run-and-gun', 'Run and Gun', ['marksmanship', 'speed'], 'field',
     'Your projectile Reloads are a pip easier on a turn you\'ve moved.', 'And after 3+ steps this turn, two pips.', 'And a quick reload on a 5 or 6.'),
@@ -103,7 +103,7 @@ export const SYNERGIES = [
     'The next hunt\'s team starts with 2 silver rounds: a shot at a monster weak to Silver counts as Silver.', '3 rounds.', '6 rounds.', { post: 'shop' }),
   // 14. Arcane + Alchemy: the transmuter
   S('transmuter', 'Transmuter', ['arcane', 'alchemy'], 'field',
-    'Twice a night, change one of your Obols to another colour.', '4 times.', 'Once every round.'),
+    'When you craft, 1 coloured Obol of the recipe may be any colour.', '2 of them.', 'All of them.'),
   S('curse-breaker', 'Curse-Breaker', ['arcane', 'alchemy'], 'home',
     'Curses lifted at half the cost.', 'Free.', 'Free, and the freed card rises one quality.', { post: 'library' }),
   // 15. Arcane + Engineering: the techno-occultist
@@ -115,12 +115,12 @@ export const SYNERGIES = [
   S('second-sight', 'Second Sight', ['arcane', 'sleuthing'], 'field',
     'Hidden markers within 2 of you are known, walls no bar.', 'Within 3.', 'Within 4.'),
   S('profiler', 'Profiler', ['arcane', 'sleuthing'], 'toc',
-    'The Casebook starts with 1 suspect ruled out.', '2.', '3.'),
+    'The Casebook starts with 1 suspect ruled out.', 'And 1 more once the first Evidence card is turned.', '2 at the start, and 1 more after the first card.'),
   // 17. Arcane + Speed: the blinker
   S('blink', 'Blink', ['arcane', 'speed'], 'field',
     'Once a night, appear on an open space within 2, walls no bar (not while held).', 'Twice a night.', 'Three times, within 3.'),
   S('courier-of-secrets', 'Courier of Secrets', ['arcane', 'speed'], 'home',
-    'A run\'s Dossier: the next hunt\'s Casebook starts with 1 suspect ruled out.', '2 suspects.', '3 suspects.', { post: 'dispatch' }),
+    'A run\'s Dossier marks a safe house: 1 Investigation space starts known and Sanctified (an Attack Obol drawn there won\'t strike).', '2 spaces.', '3 spaces.', { post: 'dispatch' }),
   // 18. Arcane + Faith: the exorcist
   S('litany', 'Litany', ['arcane', 'faith'], 'toc',
     'Hunters standing lit: +1 Defense against Mental and Spiritual hits.', '+1 lit or dark.', '+2 lit, +1 dark.'),
@@ -128,17 +128,17 @@ export const SYNERGIES = [
     'Quirk cures take 1 game less (at least 1).', 'And cost a third less.', 'And take 2 games less.', { post: 'sanctuary' }),
   // 19. Alchemy + Engineering: the industrial chemist
   S('supply-drop', 'Supply Drop', ['alchemy', 'engineering'], 'toc',
-    'The first Care Package holds 2 Obols from the bag, for the first to take from it.', 'Every package 1.', 'Every package 2.'),
+    'The first Care Package holds 3 Obols from the bag, for the first to take from it.', 'Every package 2.', 'Every package 3.'),
   S('distillery', 'Distillery', ['alchemy', 'engineering'], 'home',
     'Injury heals at the Apothecary cost 1 Obol less (at least 1).', '2 less.', 'And one heal a game is free.', { post: 'apothecary' }),
   // 20. Alchemy + Sleuthing: the forensic chemist
   S('blood-sample', 'Blood Sample', ['alchemy', 'sleuthing'], 'field',
     'After you\'ve hit the monster 2 times, your hits on it +1.', 'After 4, +2.', '+1 after 1 hit, +2 after 3.'),
   S('luminol', 'Luminol', ['alchemy', 'sleuthing'], 'toc',
-    'Once 3 Evidence cards are turned, the trail glows to the Lair: the team knows where the monster will rise.', 'After 2.', 'After 1.'),
+    'Once 3 Evidence cards are turned, the trail glows to the Lair: the team knows where it will rise, and it rises into an ambush (it loses its first turn).', 'After 2.', 'After 1.'),
   // 21. Alchemy + Speed: the runner's brew
   S('adrenal-brew', 'Adrenal Brew', ['alchemy', 'speed'], 'field',
-    'Once a night, crafting a heal for yourself gives your move +2 steps.', 'Twice a night.', 'Three times, +3 steps.'),
+    'Once a night, crafting anything gives your move +2 steps.', 'Twice a night.', 'Three times, +3 steps.'),
   S('supply-runner', 'Supply Runner', ['alchemy', 'speed'], 'home',
     'While out on a run: 1 hunter starts each hunt with an Obol from the bag.', '2 hunters.', 'Every hunter.', { post: 'dispatch' }),
   // 22. Alchemy + Faith: the chrismist
@@ -153,7 +153,7 @@ export const SYNERGIES = [
     'Once a night, the TOC patches into a camera on any space: hidden markers within 3 of it are known.', 'Twice a night.', 'Three times.'),
   // 24. Engineering + Speed: the wheelman
   S('express-delivery', 'Express Delivery', ['engineering', 'speed'], 'toc',
-    'Care Packages land 1 turn earlier.', '2 turns earlier.', '2 turns, and one more card in each.'),
+    'Care Packages land 2 turns earlier.', '3 turns earlier, and one more card in each.', 'And one more crate at midnight.'),
   S('pit-crew', 'Pit Crew', ['engineering', 'speed'], 'home',
     'Renovations work at once.', 'And station upgrades 10% cheaper.', '20% cheaper.', { post: 'shop' }),
   // 25. Engineering + Faith: the shrine-builder
@@ -170,12 +170,12 @@ export const SYNERGIES = [
   S('discernment', 'Discernment', ['sleuthing', 'faith'], 'toc',
     'Each Sanctify also reveals hidden markers within 2.', 'Within 3, and 1 more Sanctify a night.', '2 more Sanctify a night.'),
   S('omen-reader', 'Omen Reader', ['sleuthing', 'faith'], 'home',
-    'Incursion chance −2%.', '−4%, and the raiding party is one raider smaller.', '−6%.', { post: 'situation' }),
+    'Incursion chance −3%.', '−5%, and the raiding party is one raider smaller.', '−8%.', { post: 'situation' }),
   // 28. Speed + Faith: the guardian angel
   S('guardian-angel', 'Guardian Angel', ['speed', 'faith'], 'field',
-    'Once a night on your turn, go up to 3 steps to an injured teammate (your movement ends): their next hit before your next turn lands on your Defense instead.', 'Twice a night, 4 steps.', 'Three times, 5 steps.'),
+    'Once a night on your turn, go to an injured teammate within 3 spaces (your movement ends): their next hit before your next turn lands on your Defense instead.', 'Twice a night, within 4.', 'Three times, within 5.'),
   S('pilgrimage', 'Pilgrimage', ['speed', 'faith'], 'home',
-    'While out on a run: 1 hunter has +1 Luck each hunt.', '2 hunters.', 'Every hunter.', { post: 'dispatch' }),
+    'While out on a run: 2 hunters have +1 Luck each hunt.', 'Every hunter.', 'Every hunter, and one of them +2.', { post: 'dispatch' }),
 ];
 export const SYNERGY_BY_ID = Object.fromEntries(SYNERGIES.map((s) => [s.id, s]));
 export const pairKey = (a, b) => [a, b].sort((x, y) => SYNERGY_STATS.indexOf(x) - SYNERGY_STATS.indexOf(y)).join('+');

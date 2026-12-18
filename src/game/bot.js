@@ -1127,8 +1127,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const hurt = Object.values(pl.injuries ?? {}).some((v) => v > 0);
     return worth && (hurt || defenseLeft(pl, null, { state, board }) < 6 || near.some((m) => isWeakTo(state, m, 'holy'))) ? pl.pos : null;
   }
-  // Synergies (synergies.js): the active ones the bots know how to use (not Overwatch, Spotter, Blink, Transmuter
-  // or Field Fortifier: those need a plan for the turn the bots don't make).
+  // Synergies (synergies.js): the active ones, with simple rules of thumb (2026-12-18: every active one).
   function synergyPlay(pl, after) {
     if (!expert) return null;
     const list = synergyActions(state, board, pl);
@@ -1151,7 +1150,18 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           break;
         }
         case 'benediction': if (state.midnightDone && mon.some((m) => isWeakTo(state, m, 'holy'))) return use(s, s.targets.find((t) => t.seat === pl.seat) ?? t0); break;
-        case 'sentry-gun': if (near(pl.pos, 3)) return use(s, t0); break;
+        case 'sentry-gun': if (near(pl.pos, 4)) return use(s, t0); break;
+        // (2026-12-18) Overwatch at the end of a turn with the monster about; the TOC's Spotter for a shooter it's a
+        // little far for; a Blink away when badly hurt beside it; a door nailed with the monster close.
+        case 'overwatch': if (after && near(pl.pos, 6)) return use(s, t0); break;
+        case 'spotter': if (!after && near(pl.pos, 6) && !near(pl.pos, 2)) return use(s, t0); break;
+        case 'blink': {
+          if (!Object.values(pl.injuries ?? {}).some((v) => v >= 2) || !near(pl.pos, 1)) break;
+          const far = s.targets.map((t) => ({ t, d: Math.min(...mon.map((m) => cellRange(g, m.pos, t.cell))) })).sort((a, b) => b.d - a.d)[0];
+          if (far && far.d > 1) return use(s, far.t);
+          break;
+        }
+        case 'field-fortifier': if (state.midnightDone && near(pl.pos, 4)) return use(s, t0); break;
         case 'wayside-shrine': if (state.midnightDone && near(pl.pos, 5) && !litAt(state, board, pl.pos)) return use(s, t0); break;
         case 'tripwire': if (state.midnightDone && near(pl.pos, 6)) return use(s, t0); break;
         default:

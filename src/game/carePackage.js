@@ -20,7 +20,7 @@ import { drawCard, noteFound } from './decks.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { offerCount, dealQualities } from './toc.js';
 import { arcaneSpec, crateSpots } from './tocSkills.js';
-import { crateEarly, crateExtraCard, crateObols } from './synergies.js';
+import { crateEarly, crateExtraCard, crateObols, crateAtMidnight } from './synergies.js';
 
 export const NIGHT_TURNS = 24;
 export const NIGHT_WARNING = 19;
@@ -59,7 +59,7 @@ export function nightTurn(state, board, ctx, events) {
   // player whose turn it is: rules.js 'crateSpot').
   // Express Delivery (synergies.js): every crate comes 1 / 2 turns sooner.
   const early = Math.min(crateEarly(state), CRATE_EVERY - 1);
-  if ((n > 0 && (n + early) % CRATE_EVERY === 0) || (n === 0 && arcaneSpec(state).midnight)) crateDue(state, board, ctx, events);
+  if ((n > 0 && (n + early) % CRATE_EVERY === 0) || (n === 0 && (arcaneSpec(state).midnight || crateAtMidnight(state)))) crateDue(state, board, ctx, events);
 }
 // A Care Package is due: it falls (or, with the TOC's Arcane at A and up, waits for the team to choose where).
 export function crateDue(state, board, ctx, events) {
