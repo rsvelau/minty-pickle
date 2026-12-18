@@ -150,9 +150,27 @@ On the board, no player input: headlights, and the van comes round the barricade
 Dylan (Marksmanship C) fires, Monica (Arcane C) lights the street, Susan (Faith C) drags Mikey to the van; the wolf
 **runs** (designer, 2026-12-18). Dialogue cards over it (the designer writes the lines), then fade to black.
 
-New pieces: a small cutscene player (`src/play/cutscene.js`: camera moves, figure walks and animations, text
-cards, waits) reusing the board's figures, `focusOn`, the character rigs' clips, and the van. It is not a game
-state: the tutorial game ends before it starts.
+It is not a game state: the tutorial game ends before it starts.
+
+**The cutscene player (built, 2026-12-18).** `src/app/cutscene.js` plays a scene written as data
+(`src/play/cutscenes.js`; the format and its checks in `src/app/cutsceneSteps.js`) on the board as it stands:
+- The game's figures are hidden and the scene's cast is built fresh (`play.stage`): investigators as their Blender
+  models (Dylan, Monica and Susan are fetched first, behind a black screen), monsters as the board draws them.
+  A cast member can start `down` (Death played out: Mikey after the sucker punch).
+- Steps: camera moves (circle a spot by yaw, pitch and distance, or stand at one spot looking at another; a cut
+  or a glide; a camera on '@someone' follows them), walk and run along cells, turn, place, show and hide, a clip
+  (Attack, Hit, Shoot_Pistol... a code-built figure lunges or shudders), Death, captions, fades, a flash (a
+  gunshot), point lights faded up and down (the van's headlights, Monica's light), sounds, waits, and steps run
+  together.
+- Captions wait for a tap (or Space / Enter). Lines come from `src/play/cutsceneText.js`, which is empty: a line
+  not written yet shows its key, dimmed, so scenes can be blocked out first.
+- Letterbox bars; the menus and the coach fade away; **Skip** (or Esc) ends it at once, even while it loads. After
+  it the camera, figures and menus come back. A scene that ends on black can hand the black over to the next screen
+  (`holdBlack`: Home Base loads behind it).
+- `RESCUE` is a first blocking of §5 (the van's lights, Dylan's shot, the wolf running north up D, Monica and
+  Susan reaching Mikey) for the designer to look over. It isn't wired to the tutorial's end yet: in the dev edition,
+  `__cutscene('rescue')` in the console plays it during a game on the tutorial map. There's no van model yet: the
+  van is only its headlights.
 
 ## 6. Home Base and the time skip
 
@@ -202,7 +220,7 @@ state: the tutorial game ends before it starts.
    - The end, until the rescue (§5) is built: a short "The night goes black … to be continued" card, then the title
      (a first-run profile's tutorial counts as done).
    - Lesson words are first drafts for the designer to rewrite.
-5. The cutscene player and the rescue; the Home Base exposition and time skip.
+5. The cutscene player (built) and the rescue (blocked out, not wired in); the Home Base exposition and time skip.
 6. Playtest by hand (phone and desktop), then publish both editions.
 
 ## 8. What a new player needs to know (★ monsters)

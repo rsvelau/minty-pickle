@@ -1,0 +1,383 @@
+// The cutscene player: plays a scene (play/cutscenes.js, in the format app/cutsceneSteps.js describes) on the
+// board as it stands. The game's own figures are hidden and the scene's cast is built fresh (play.stage), the
+// camera is the scene's, the menus fade away behind letterbox bars, and captions sit at the bottom.
+//
+//   const how = await playCutscene(scene, { holdBlack })   // 'done', 'skipped' or 'error'
+//
+// Skip (the button, or Esc) ends it at once. Afterwards the camera goes back where it was (unless the scene
+// says end: 'stay') and the board's figures and menus come back. A scene that ends faded to black lifts the
+// black as the board comes back, unless `holdBlack`: then it stays until liftCutsceneBlack() (the next
+// screen loads behind it).
+import * as THREE from 'three';
+import { driveCamera } from './loop.js';
+import { ui } from './config.js';
+import { sfx } from './sound.js';
+import { markers, labelGroup, refreshMarkers } from '../render/board.js';
+import { __set_camTween, camera, controls, renderer, scene as world } from '../render/scene.js';
+import { terrainHeight } from '../render/terrain.js';
+import { play } from '../play/playView.js';
+import { cellAt } from '../game/tutorialNight.js';
+import { m } from '../core/scale.js';
+import { LINES } from '../play/cutsceneText.js';
+import { sceneProblems, stepKind, readingTime, ease, polyline, orbit } from './cutsceneSteps.js';
+
+const CHEST = m(1.3);        // '@name' looks at their chest
+const WALK = 1.4, RUN = 4.5; // m/s
+const MAX_DT = 0.1;          // s: the most one frame moves a scene on (a hitch pauses rather than jumps)
+
+let running = null;          // { skip, ended, cast, lights }
+let black = null;            // the black layer held over after a scene (holdBlack)
+export const cutsceneRunning = () => !!running;
+export const cutsceneNow = () => running;   // (checking a scene: its cast and lights)
+
+export function skipCutscene() { running?.skip(); }
+
+export function liftCutsceneBlack(over = 0.6) {
+  const el = black;
+  black = null;
+  if (!el) return;
+  el.style.transition = `opacity ${over}s ease`;
+  el.style.opacity = '0';
+  setTimeout(() => el.remove(), over * 1000 + 50);
+}
+
+// The overlay: letterbox bars, a caption, the Skip button, the black and flash layers.
+function buildOverlay() {
+  const root = document.createElement('div');
+  root.className = 'cutscene';
+  root.innerHTML = `
+    <div class="cs-bar cs-top"></div><div class="cs-bar cs-bottom"></div>
+    <div class="cs-flash"></div>
+    <div class="cs-caption" hidden><div class="cs-who"></div><div class="cs-line"></div><div class="cs-more" aria-hidden="true">▸</div></div>
+    <div class="cs-black"></div>
+    <button type="button" class="cs-skip">Skip <span aria-hidden="true">▸▸</span></button>`;
+  document.body.append(root);
+  return {
+    root,
+    black: root.querySelector('.cs-black'),
+    flash: root.querySelector('.cs-flash'),
+    caption: root.querySelector('.cs-caption'),
+    who: root.querySelector('.cs-who'),
+    line: root.querySelector('.cs-line'),
+    skip: root.querySelector('.cs-skip'),
+  };
+}
+
+export async function playCutscene(def, { holdBlack = false } = {}) {
+  if (running) { const old = running; old.skip(); await old.ended; }
+  const grid = play.stage.grid;
+  const problems = sceneProblems(def, { cellOk: (l) => cellAt(grid, l) >= 0 });
+  if (problems.length) { console.warn(`Cutscene ${def?.id ?? '?'} can't play:\n  ${problems.join('\n  ')}`); return 'error'; }
+
+  // --- taking over the screen ----------------------------------------------------------------------
+  liftCutsceneBlack(0);
+  const ov = buildOverlay();
+  ov.black.style.opacity = '1';                 // black while the cast loads
+  document.body.classList.add('cutscene-on');
+  __set_camTween(null);
+  play.holdCamera(true);
+  controls.enabled = false;
+  const saved = { pos: camera.position.clone(), target: controls.target.clone(), free: ui.freeCamera };
+  ui.freeCamera = true;
+  ui.hideMarkers = true;
+  markers.setVisible(false);
+  labelGroup.visible = false;
+  play.stage.hideBoard(true);
+  const group = new THREE.Group();
+  world.add(group);
+
+  // --- the clock: everything timed runs off the frames ---------------------------------------------
+  let skipped = false, ended = false, ended_ = null;
+  let abort;
+  const aborted = new Promise((r) => { abort = r; });
+  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); skip(); } };
+  function skip() { if (!skipped && !ended) { skipped = true; abort(); } }
+  const tasks = new Set();                      // per-frame jobs: fn(dt) -> true when done
+  const job = (fn) => new Promise((resolve) => {
+    if (skipped) { resolve(); return; }
+    const t = (dt) => { if (fn(dt)) { tasks.delete(t); resolve(); } };
+    tasks.add(t);
+  });
+  const timer = (s) => { let left = s; return job((dt) => (left -= dt) <= 0); };
+  const tween = (s, fn) => { let t = 0; if (!(s > 0)) { fn(1); return Promise.resolve(); } return job((dt) => { t += dt; fn(Math.min(1, t / s)); return t >= s; }); };
+
+  // --- the cast --------------------------------------------------------------------------------------
+  const cast = {};
+  const lights = {};
+  // Skip works from here on, while the cast loads too.
+  ov.skip.addEventListener('click', skip);
+  window.addEventListener('keydown', onKey, true);   // (the game's own Esc, the pause menu, stands aside: gameShell.js)
+  running = { skip, cast, lights, ended: new Promise((r) => { ended_ = r; }) };
+  const ground = (spot) => {
+    if (spot && typeof spot === 'object' && !Array.isArray(spot)) {
+      return ground(spot.at).add(new THREE.Vector3(spot.dx ?? 0, spot.dy ?? 0, spot.dz ?? 0));
+    }
+    if (Array.isArray(spot)) return new THREE.Vector3(...spot);
+    if (spot.startsWith('@')) return cast[spot.slice(1)].root.position.clone();
+    return play.stage.point(cellAt(grid, spot));
+  };
+  // Where the eye sees it: lifted by the terrain (the figures are, in the shader), a figure at its chest.
+  const view = (spot) => {
+    const p = ground(spot);
+    const base = typeof spot === 'string' ? spot : spot?.at;
+    if (typeof base === 'string' && base.startsWith('@')) p.y += CHEST;
+    p.y += terrainHeight(p.x, p.z, { bridge: true });
+    return p;
+  };
+  const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
+  const turnBy = (a, b) => ((((b - a) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+
+  try {
+    const entries = Object.entries(def.cast ?? {});
+    const built = await Promise.all(entries.map(([, c], k) => play.stage.actor({ ...c, colour: k })));
+    entries.forEach(([name, c], k) => {
+      const a = { ...built[k], moving: false, speed: 0, phase: 0, run: 0, fallen: 0 };
+      group.add(a.root);
+      a.root.position.copy(ground(c.at));
+      cast[name] = a;
+    });
+    for (const [name, c] of entries) {
+      const a = cast[name];
+      if (c.face) a.root.rotation.y = yawTo(a.root.position, ground(c.face));
+      a.root.visible = !c.hidden;
+      // Already down (the scene opens after the fall): Death played to its end, or the figure tipped over.
+      if (c.down) { if (a.ch?.die()) a.ch.update(30); else a.root.rotation.x = -Math.PI / 2; }
+    }
+    // The scene's lights, made now (dark) while the screen is black: a new light makes every material
+    // rebuild its shader, a hitch better taken here than mid-scene.
+    const each = (steps, fn) => steps.forEach((st) => { fn(st); if (st.together) each(st.together, fn); });
+    each(def.steps, (st) => {
+      if (stepKind(st) !== 'light' || lights[st.light]) return;
+      const l = new THREE.PointLight(st.colour ?? '#ffd9a0', 0, st.reach ?? 4, 1);
+      lights[st.light] = l;
+      group.add(l);
+    });
+    if (Object.keys(lights).length) { renderer.compile(world, camera); }
+  } catch (e) {
+    console.error(e);
+    finish('error');
+    return 'error';
+  }
+
+  // --- the camera --------------------------------------------------------------------------------------
+  // Its pose is a function (so it follows someone who moves): eye() and look() each frame.
+  let shot = { eye: () => saved.pos.clone(), look: () => saved.target.clone() };
+  let blend = null;                              // { from: {eye, look}, k, e }
+  const poseOf = (c) => {
+    if (c.from !== undefined) return { eye: () => view(c.from), look: () => view(c.look) };
+    return { eye: () => { const l = view(c.look); const o = orbit(l, c.yaw, c.pitch, c.dist); return new THREE.Vector3(o.x, o.y, o.z); }, look: () => view(c.look) };
+  };
+  const placeCamera = () => {
+    let eye = shot.eye(), look = shot.look();
+    if (blend) {
+      const k = ease(blend.ease, blend.k);
+      eye = blend.eye.clone().lerp(eye, k);
+      look = blend.look.clone().lerp(look, k);
+    }
+    camera.position.copy(eye);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(look);
+    controls.target.copy(look);
+  };
+
+  // --- each frame ----------------------------------------------------------------------------------
+  let last = null;
+  driveCamera((now) => {
+    const dt = last === null ? 0 : Math.min(MAX_DT, (now - last) / 1000);
+    last = now;
+    for (const t of [...tasks]) t(dt);
+    for (const a of Object.values(cast)) animate(a, dt);
+    placeCamera();
+  });
+  function animate(a, dt) {
+    if (a.ch) { a.ch.update(dt, { moving: a.moving, speed: a.speed }); return; }
+    const u = a.root.userData;
+    if (!u?.limbs) return;                       // a code-built monster glides
+    u.run += ((a.moving ? 1 : 0) - u.run) * Math.min(1, dt * 8);
+    a.phase += dt * (a.speed || WALK) * 1.6 * Math.PI;
+    const sw = Math.sin(a.phase) * u.run;
+    u.limbs.legL.rotation.x = sw * 0.75;
+    u.limbs.legR.rotation.x = -sw * 0.75;
+    u.limbs.armL.rotation.x = -sw * 0.7;
+    u.limbs.armR.rotation.x = -0.34 + 0.03 * sw;
+    u.torso.position.y = Math.abs(Math.cos(a.phase)) * m(0.06) * u.run;
+    u.torso.rotation.x = 0.12 * u.run;
+  }
+
+  // --- the steps -----------------------------------------------------------------------------------
+  const captionWait = (st, text) => {
+    if (Number.isFinite(st.for)) return timer(st.for);
+    if (def.autoplay) return timer(readingTime(text));
+    return new Promise((resolve) => {
+      ov.caption.classList.add('waiting');
+      const done = () => { ov.root.removeEventListener('click', onClick); window.removeEventListener('keydown', onKey); ov.caption.classList.remove('waiting'); resolve(); };
+      const onClick = (e) => { if (!e.target.closest('.cs-skip')) done(); };
+      const onKey = (e) => { if ([' ', 'Enter'].includes(e.key)) { e.preventDefault(); done(); } };
+      setTimeout(() => { ov.root.addEventListener('click', onClick); window.addEventListener('keydown', onKey); }, 250);   // (not the tap that started it)
+      aborted.then(done);
+    });
+  };
+  const steps = {
+    async cam(st) {
+      const next = poseOf(st.cam);
+      placeCamera();                             // (from where the last shot has it, even a cut this same frame)
+      blend = st.over > 0 ? { eye: camera.position.clone(), look: controls.target.clone(), k: 0, ease: st.ease ?? 'inOut' } : null;
+      shot = next;
+      if (!blend) return;
+      const b = blend;
+      await tween(st.over, (k) => { b.k = k; });
+      if (blend === b) blend = null;
+    },
+    async move(st) {
+      const a = cast[st.move];
+      const pts = [a.root.position.clone(), ...st.path.map(ground)];
+      const line = polyline(pts);
+      a.speed = st.speed ?? (st.run ? RUN : WALK);
+      const perSec = m(a.speed);
+      let d = 0;
+      a.moving = true;
+      await job((dt) => {
+        d += perSec * dt;
+        const p = line.at(d);
+        a.root.position.set(p.x, p.y, p.z);
+        if (p.dx || p.dz) a.root.rotation.y += turnBy(a.root.rotation.y, Math.atan2(p.dx, p.dz)) * Math.min(1, dt * 10);
+        return d >= line.total;
+      });
+      a.moving = false;
+      a.speed = 0;
+    },
+    async face(st) {
+      const a = cast[st.face];
+      const from = a.root.rotation.y, by = turnBy(from, yawTo(a.root.position, ground(st.to)));
+      await tween(st.over ?? 0.35, (k) => { a.root.rotation.y = from + by * ease('inOut', k); });
+    },
+    async place(st) {
+      const a = cast[st.place];
+      a.root.position.copy(ground(st.at));
+      if (st.face) a.root.rotation.y = yawTo(a.root.position, ground(st.face));
+    },
+    async show(st) { cast[st.show].root.visible = true; },
+    async hide(st) { cast[st.hide].root.visible = false; },
+    async anim(st) {
+      const a = cast[st.anim];
+      const dur = a.ch?.play(st.clip) ?? 0;
+      if (dur) { await timer(dur); return; }
+      // A code-built figure: a lunge for an attack, a shudder for a hit.
+      const body = a.root.userData.body ?? a.root.children[0] ?? a.root;
+      const z0 = body.position.z;
+      if (/hit/i.test(st.clip)) await tween(0.4, (k) => { body.position.x = Math.sin(k * Math.PI * 6) * m(0.08) * (1 - k); });
+      else await tween(0.5, (k) => { body.position.z = z0 + Math.sin(k * Math.PI) * m(0.8); });
+      body.position.x = 0;
+      body.position.z = z0;
+    },
+    async die(st) {
+      const a = cast[st.die];
+      const dur = a.ch?.die() ?? 0;
+      if (dur) { await timer(dur); return; }
+      await tween(0.8, (k) => { a.root.rotation.x = -ease('in', k) * Math.PI / 2; });
+    },
+    async say(st) {
+      const text = LINES[st.say];
+      ov.who.textContent = st.who ?? '';
+      ov.who.hidden = !st.who;
+      ov.line.textContent = text ?? `[${st.say}]`;   // (a line not written yet shows its key)
+      ov.line.classList.toggle('cs-placeholder', !text);
+      ov.caption.hidden = false;
+      ov.caption.classList.remove('cs-in');
+      void ov.caption.offsetWidth;
+      ov.caption.classList.add('cs-in');
+      await captionWait(st, text ?? st.say);
+      ov.caption.hidden = true;
+    },
+    async fade(st) {
+      const over = st.over ?? 0.8;
+      ov.black.style.background = st.colour ?? '#000';
+      ov.black.style.transition = `opacity ${over}s ease`;
+      ov.black.style.opacity = st.fade === 'out' ? '1' : '0';
+      await timer(over);
+    },
+    async flash(st) {
+      const over = st.over ?? 0.25;
+      ov.flash.style.background = typeof st.flash === 'string' ? st.flash : '#fff6dc';
+      ov.flash.style.transition = 'none';
+      ov.flash.style.opacity = '0.85';
+      void ov.flash.offsetWidth;
+      ov.flash.style.transition = `opacity ${over}s ease-out`;
+      ov.flash.style.opacity = '0';
+      await timer(over);
+    },
+    async light(st) {
+      const l = lights[st.light];
+      if (st.colour) l.color.set(st.colour);
+      if (st.reach) l.distance = st.reach;
+      if (st.at !== undefined) { l.position.copy(view(st.at)); l.position.y += st.lift ?? 0.3; }
+      const from = l.intensity, to = st.power ?? 3;
+      await tween(st.over ?? 0.5, (k) => { l.intensity = from + (to - from) * k; });
+    },
+    async sfx(st) { sfx(st.sfx, st.at ? { at: view(st.at) } : {}); },
+    async wait(st) { await timer(st.wait); },
+    async together(st) { await Promise.all(st.together.map(run)); },
+  };
+  function run(st) {
+    if (skipped) return Promise.resolve();
+    const p = steps[stepKind(st)](st).catch((e) => console.error(e));
+    return st.wait === false ? Promise.resolve() : p;
+  }
+
+  // --- playing it --------------------------------------------------------------------------------------
+
+  if (skipped) { finish('skipped'); return 'skipped'; }   // (during the loading)
+  placeCamera();
+  requestAnimationFrame(() => ov.root.classList.add('cs-on'));   // the bars slide in
+  // The scene starts black when its first fade is a fade in (camera cuts may come before it); otherwise the
+  // black lifts now.
+  const firstFade = def.steps.find((st) => stepKind(st) === 'fade');
+  if (firstFade?.fade !== 'in') {
+    ov.black.style.transition = 'opacity 0.5s ease';
+    ov.black.style.opacity = '0';
+  }
+  await Promise.race([
+    (async () => { for (const st of def.steps) { if (skipped) break; await run(st); } })(),
+    aborted,
+  ]);
+  const how = skipped ? 'skipped' : 'done';
+  finish(how);
+  return how;
+
+  function finish(how) {
+    ended = true;
+    window.removeEventListener('keydown', onKey, true);
+    driveCamera(null);
+    tasks.clear();
+    for (const a of Object.values(cast)) a.ch?.dispose?.();
+    world.remove(group);
+    play.stage.hideBoard(false);
+    if (def.end !== 'stay' || how !== 'done') {
+      camera.position.copy(saved.pos);
+      controls.target.copy(saved.target);
+    }
+    camera.up.set(0, 1, 0);
+    ui.freeCamera = saved.free;
+    controls.enabled = true;
+    controls.update();
+    play.holdCamera(false);
+    ui.hideMarkers = false;
+    refreshMarkers();
+    markers.setVisible(ui.showMarkers);
+    labelGroup.visible = ui.labels;
+    document.body.classList.remove('cutscene-on');
+    running = null;
+    ended_?.();
+    // The black: kept for the next screen, lifted with the board behind it, or (not black) just gone.
+    const isBlack = Number(ov.black.style.opacity) > 0.5 || skipped;
+    if (isBlack) {
+      black = ov.black;
+      black.style.transition = 'none';
+      black.style.opacity = '1';
+      black.classList.add('cs-held');
+      document.body.append(black);
+      if (!holdBlack) requestAnimationFrame(() => liftCutsceneBlack(0.6));
+    }
+    ov.root.remove();
+  }
+}

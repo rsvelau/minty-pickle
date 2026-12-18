@@ -2575,3 +2575,56 @@ body.shoulder-cam .place-title { font-size: 28px; }
 #tutCoach { transition: opacity 0.45s ease, transform 0.45s ease; }
 body.intro #tutCoach, body.combat-cam #tutCoach { opacity: 0 !important; pointer-events: none !important; }
 body:not(.playing) #tutCoach { display: none; }
+
+/* Cutscenes (app/cutscene.js): letterbox bars, a caption, Skip; the game's menus fade away beneath. */
+body.cutscene-on #playHud, body.cutscene-on #gameClock, body.cutscene-on #monsterTrack, body.cutscene-on #moveModeBtn,
+body.cutscene-on #feed, body.cutscene-on #playTray, body.cutscene-on #trayPill, body.cutscene-on #intentBanner,
+body.cutscene-on #scoutScreen, body.cutscene-on #askCard, body.cutscene-on #cardPop, body.cutscene-on .choice-btn,
+body.cutscene-on #gameMenuBtn, body.cutscene-on #tutCoach, body.cutscene-on .team-strip, body.cutscene-on .bot-receipts,
+body.cutscene-on .bot-banner, body.cutscene-on #mapBtn, body.cutscene-on #mapPanel {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+body.cutscene-on #app canvas { pointer-events: none; }
+.cutscene { position: fixed; inset: 0; z-index: 60; pointer-events: auto; cursor: default; }
+.cs-bar {
+  position: absolute; left: 0; right: 0; height: 11vh; background: #000;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.cs-top { top: 0; transform: translateY(-100%); }
+.cs-bottom { bottom: 0; transform: translateY(100%); }
+.cutscene.cs-on .cs-bar { transform: none; }
+.cs-flash, .cs-black { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.cs-black { background: #000; }
+.cs-black.cs-held { position: fixed; z-index: 60; }
+.cs-caption {
+  position: absolute; left: 50%; bottom: calc(11vh + 14px); transform: translateX(-50%);
+  width: min(640px, calc(100vw - 32px)); padding: 10px 16px 12px;
+  color: #f2ead8; text-align: center; text-shadow: 0 1px 3px #000, 0 0 12px #000;
+  font: 500 17px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.cs-caption.cs-in { animation: cs-in 0.35s ease both; }
+@keyframes cs-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.cs-who { font: 800 12px/1 system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #e8c574; margin-bottom: 6px; }
+.cs-who[hidden] { display: none; }
+.cs-line.cs-placeholder { color: #9a9488; font-style: italic; font-family: ui-monospace, monospace; font-size: 14px; }
+.cs-more { position: absolute; right: 6px; bottom: 6px; font-size: 12px; color: #e8c574; opacity: 0; }
+.cs-caption.waiting .cs-more { animation: cs-more 1.4s ease-in-out infinite; }
+@keyframes cs-more { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
+.cs-skip {
+  position: absolute; top: calc(11vh + 10px); right: 14px; z-index: 2;
+  padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(232, 197, 116, 0.35);
+  background: rgba(10, 10, 14, 0.55); color: #d9cfb8; font: 600 13px/1 system-ui, sans-serif; cursor: pointer;
+  opacity: 0.7; transition: opacity 0.2s;
+}
+.cs-skip:hover, .cs-skip:focus-visible { opacity: 1; }
+@media (max-width: 520px) {
+  .cs-bar { height: 8vh; }
+  .cs-caption { bottom: calc(8vh + 10px); font-size: 15px; }
+  .cs-skip { top: calc(8vh + 8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-bar { transition: none; }
+  .cs-caption.cs-in, .cs-caption.waiting .cs-more { animation: none; }
+  .cs-caption.waiting .cs-more { opacity: 0.6; }
+}

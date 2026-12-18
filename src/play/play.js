@@ -2665,7 +2665,33 @@ export function createPlay({
 
   let active = false;
   let stale = false; // settings changed since this game started: start afresh next time
-  function applyVisibility() { group.visible = active && inBoard(g()?.players[g().cur]?.pos ?? -1); }
+  function applyVisibility() { group.visible = active && !view.staged && inBoard(g()?.players[g().cur]?.pos ?? -1); }
+
+  // The cutscene stage (app/cutscene.js): the game's figures, built fresh for a scene, and the board's own
+  // figures hidden while it plays. Investigators are their Blender model (fetched first) or the code-built
+  // figure; monsters as the board draws them (an animated model, else the procedural figure).
+  const stage = {
+    grid,
+    async actor({ investigator, monster, colour = 0 }) {
+      if (investigator) {
+        const card = characterCard(investigator);
+        const key = card?.model ? `inv:${card.model}` : null;
+        if (key && (characters.has(key) || await characters.want(key).catch(() => false))) {
+          const ch = characters.make(key);
+          if (ch) return { root: ch.root, ch };
+        }
+        const p = PLAYERS[colour % PLAYERS.length];
+        return { root: makeFigure(p), ch: null };
+      }
+      const card = MONSTER_BY_ID[monster];
+      if (card?.body !== 'none' && characters.templateOf(monster) === undefined) await characters.want(monster).catch(() => false);
+      const root = monsterFigure(monster);
+      return { root, ch: root.userData.character ?? null };
+    },
+    // Cell i's centre, on its floor.
+    point(i) { const { x, y } = grid.coords(i); const p = cellToWorld(x, y); return new THREE.Vector3(p.x, cellTop(i), p.z); },
+    hideBoard(on) { view.staged = !!on; applyVisibility(); },
+  };
   function setActive(on) {
     active = on;
     const s = g();
@@ -2747,6 +2773,7 @@ export function createPlay({
     invalidate: () => { stale = true; },
     fx: cfx,   // combat effects (combatFx.js), for checking them
     closeUp,   // the combat close-up, for checking it
+    stage,
     state, session, board, roll, reset, setStartMode, startTutorial, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
     boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),

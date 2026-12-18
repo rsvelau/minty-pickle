@@ -9,6 +9,8 @@
 // own board is set aside first and put back when you return to the editor;
 // a game never overwrites it.
 import { showTitleView, leaveTitleView, playIntro } from './intro.js';
+import { playCutscene, cutsceneNow, cutsceneRunning } from './cutscene.js';
+import { CUTSCENES } from '../play/cutscenes.js';
 import { setCamera } from '../render/scene.js';
 import { monsterAvailability, objectiveProblems } from '../game/objectives/scripts.js';
 import { MONSTER_CARDS, MONSTER_POOLS, SKULL, starLabel } from '../game/cards/monsters.js';
@@ -79,6 +81,8 @@ if (DEV && typeof window !== 'undefined') {
   window.__gameState = () => play?.session?.state ?? null;
   window.__play = () => play;
   // (The tutorial: the coach's next step, to fast-forward a test walk.)
+  window.__cutscene = (id, opts) => playCutscene(CUTSCENES[id], opts);   // a cutscene on the board as it stands
+  window.__cutsceneNow = cutsceneNow;
   window.__tutorialStep = () => { const a = tutorialNext(play.session.state, play.board); return a ? play.session.dispatch(a) : null; };
 }
 // The profile on this device (the last one played) and its roster: loaded and registered at once, so seats can be
@@ -1303,6 +1307,7 @@ export function init() {
   $('#toTitle').addEventListener('click', showTitle);
   $('#myMaps').addEventListener('click', showMyMaps);
   window.addEventListener('keydown', (e) => {
+    if (cutsceneRunning()) return;   // a cutscene takes its own keys (Esc skips it)
     if (!$('#deckScreen').hidden) { if (e.key === 'Escape') { e.stopImmediatePropagation(); $('#deckScreen').hidden = true; } return; }
     if ($('#screen').hidden) {
       // Escape in a game opens the menu (unless something else wants it).

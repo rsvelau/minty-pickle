@@ -28,6 +28,9 @@ stars fade out on the way down.
   the town dark until he throws the Substation's breaker, every die scripted by role (`src/game/script.js`,
   `src/game/tutorialNight.js`), a Malformed Werewolf to identify and kill, then a second one that puts him at Death's
   Door and ends the night (`tutorialEnd`). `src/game/tutorialCoach.js` gives the next step on the planned route.
+- **Cutscenes** (`src/app/cutscene.js`, scenes as data in `src/play/cutscenes.js`, lines in
+  `src/play/cutsceneText.js`): camera moves, figures walking and playing clips, captions, fades, flashes and lights on
+  the board, letterboxed, with Skip. Dev console: `__cutscene('rescue')`.
 - **Bots** (`src/game/bot.js`, driven by `src/play/bots.js`): play a team of up to 4 with you playing 1 to 3
   of them; the last seats are played by the expert bot (the same one the playtests use, marked 🤖). It plays
   everything a player does (scouting, investigating, naming the monster from the evidence, the objective's
