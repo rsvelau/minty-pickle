@@ -15,6 +15,7 @@ import { m, METERS_PER_CELL } from '../core/scale.js';
 import { LANDMARK_SUBS, AREAS, FOLLOW_GROUND, wreckedCarFace } from '../core/state.js';
 import { factoryBuilders } from './factoryProps.js';
 import { terrainHeight, cellLevel, terrainId } from './terrain.js';
+import { powerOut as powerIsOut } from './tileLook.js';   // a live binding: the Power Outage switch
 
 const CELL = METERS_PER_CELL;
 const FACES = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // N E S W
@@ -259,6 +260,115 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     g.add(sign);
     // A tired fluorescent tube: steady, with a brief stutter every few seconds (not a constant strobe).
     ticks.push((t) => { slot.rotation.z = t * 4; front.material.opacity = Math.sin(t * 0.9) > 0.96 && Math.sin(t * 37) > 0.2 ? 0.25 : 0.45; });
+    return { g, ticks };
+  };
+
+  // The Substation (the tutorial, docs/TUTORIAL.md §2): a gravel yard behind chain-link and barbed wire, two pad
+  // transformers with cooling fins, a steel gantry of insulators and lines, warning signs, and the breaker box on the
+  // fence by the gate, facing the road (the Objective marker's space). Power out: its fault lamp blinks red and the
+  // insulators spit sparks now and then; power on: a steady green lamp and a faint hum on the bushings.
+  B.substation = (w, d) => {
+    const p = parts(), g = new THREE.Group(), ticks = [];
+    lot(p, w, d, '#57554e');                                                     // gravel
+    const fw = w * 0.9, fd = d * 0.84, fz = -d * 0.02, fh = 2.4;                 // the fence
+    const front = fz + fd / 2, back = fz - fd / 2, gateW = 3.2;
+    const post = (x, z) => { p.cyl(0.05, 0.05, fh + 0.35, [x, 0, z], '#8a8c8e', undefined, 6); p.beam([x, fh, z], [x, fh + 0.35, z - 0.25], 0.03, '#8a8c8e'); };
+    const run = (x0, z0, x1, z1, n) => { for (let k = 0; k <= n; k++) post(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n); };
+    run(-fw / 2, back, fw / 2, back, 6);
+    run(-fw / 2, back, -fw / 2, front, 3);
+    run(fw / 2, back, fw / 2, front, 3);
+    run(-fw / 2, front, -gateW / 2, front, 2);
+    run(gateW / 2, front, fw / 2, front, 2);
+    for (const [a, b] of [[[-fw / 2, back], [fw / 2, back]], [[-fw / 2, back], [-fw / 2, front]], [[fw / 2, back], [fw / 2, front]],
+      [[-fw / 2, front], [-gateW / 2, front]], [[gateW / 2, front], [fw / 2, front]]]) {
+      p.beam([a[0], fh, a[1]], [b[0], fh, b[1]], 0.03, '#8a8c8e');                // top rail
+      for (const k of [1, 2]) p.beam([a[0], fh + 0.12 * k, a[1] - 0.1 * k], [b[0], fh + 0.12 * k, b[1] - 0.1 * k], 0.012, '#6a6c6e');   // barbed wire
+    }
+    // The gate: two leaves, chained shut.
+    p.box(gateW / 2 - 0.1, fh - 0.2, 0.06, [-gateW / 4, 0.1, front], '#7a7c7e');
+    p.box(gateW / 2 - 0.1, fh - 0.2, 0.06, [gateW / 4, 0.1, front], '#7a7c7e');
+    p.beam([-0.15, 1.1, front + 0.06], [0.15, 1.0, front + 0.06], 0.04, '#b0b2b4');
+    p.box(0.14, 0.18, 0.08, [0.05, 0.85, front + 0.1], '#c8a030');               // padlock
+    // Two pad transformers with cooling fins.
+    for (const x of [-w * 0.2, w * 0.17]) {
+      const z = fz - fd * 0.12;
+      p.box(2.4, 0.25, 2.0, [x, 0, z], '#7a786e');                               // concrete pad
+      p.box(1.9, 2.0, 1.5, [x, 0.25, z], '#5d6a5a');
+      for (let k = 0; k < 6; k++) p.box(0.06, 1.5, 0.35, [x - 0.8 + k * 0.32, 0.4, z + 0.92], '#55604f');
+      p.box(2.0, 0.12, 1.6, [x, 2.25, z], '#4e5a4b');
+      for (const dx of [-0.55, 0, 0.55]) {                                       // bushings
+        p.cyl(0.09, 0.12, 0.8, [x + dx, 2.37, z], '#a86a3a', undefined, 8);
+        for (let k = 0; k < 3; k++) p.cyl(0.17, 0.17, 0.05, [x + dx, 2.47 + k * 0.22, z], '#8a5530', undefined, 8);
+      }
+    }
+    // The gantry: two lattice towers and a cross beam, lines down to the transformers and away over the back fence.
+    const gz = back + 1.0, gx = fw / 2 - 0.9, gh = 6.2;
+    for (const x of [-gx, gx]) {
+      for (const [dx, dz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) p.beam([x + dx, 0, gz + dz], [x + dx * 0.5, gh, gz + dz * 0.5], 0.05, '#9a9c9e');
+      for (let k = 1; k < 6; k++) { const y = k * gh / 6, s = 0.3 - 0.15 * k / 6; p.beam([x - s, y, gz - s], [x + s, y + gh / 6, gz + s], 0.025, '#8a8c8e'); }
+    }
+    p.box(gx * 2 + 0.6, 0.3, 0.3, [0, gh, gz], '#9a9c9e');
+    const ins = [-gx * 0.55, 0, gx * 0.55];
+    for (const x of ins) {
+      for (let k = 0; k < 4; k++) p.cyl(0.16, 0.16, 0.06, [x, gh - 0.35 - k * 0.14, gz], '#d8d4c8', undefined, 8);
+      p.beam([x, gh - 0.9, gz], [x * 0.6 - w * 0.02, 3.2, fz - fd * 0.12], 0.018, '#202020');
+      p.beam([x, gh - 0.4, gz], [x, gh - 0.2, gz - d * 0.6], 0.018, '#202020');
+    }
+    // A low control cabinet and a cable trench lid.
+    p.box(1.4, 1.6, 0.8, [fw / 2 - 1.3, 0, fz + fd * 0.22], '#8a8a80');
+    p.box(fw * 0.6, 0.06, 0.5, [-fw * 0.05, 0, fz + fd * 0.3], '#6e6c64');
+    // The breaker box, on its own post at the fence by the gate, facing the road.
+    const bx = -gateW / 2 - 1.2, bz = front + 0.35;
+    p.box(0.12, 1.2, 0.12, [bx, 0, bz - 0.12], '#7a7c7e');
+    p.box(0.8, 1.0, 0.35, [bx, 1.0, bz], '#6f7a70');
+    p.box(0.84, 0.08, 0.42, [bx, 2.0, bz], '#5c665d');                          // rain hood
+    p.box(0.08, 0.38, 0.08, [bx + 0.18, 1.35, bz + 0.22], '#202020');           // the handle
+    p.box(0.18, 0.08, 0.1, [bx + 0.18, 1.7, bz + 0.22], '#c03028');             // its red grip
+    g.add(p.mesh());
+    // The fence's chain-link mesh: see-through sheets.
+    const mesh = parts();
+    for (const [x, z, len, rot] of [[0, back, fw, 0], [-fw / 2, fz, fd, Math.PI / 2], [fw / 2, fz, fd, Math.PI / 2],
+      [-(fw / 2 + gateW / 2) / 2, front, fw / 2 - gateW / 2, 0], [(fw / 2 + gateW / 2) / 2, front, fw / 2 - gateW / 2, 0]]) {
+      mesh.box(len, fh - 0.1, 0.01, [x, 0.05, z], '#4c5358', [0, rot, 0]);
+    }
+    g.add(mesh.mesh(sheet));
+    // Signs: on the gate and by the breaker box.
+    const danger = plane(signTex('DANGER · HIGH VOLTAGE', { fg: '#ffffff', bg: '#b81e1e', font: '900 52px system-ui', w: 512, h: 128 }), 1.5, 0.38, { lit: false });
+    danger.position.set(m(-gateW / 4), m(1.55), m(front + 0.1));
+    const name = plane(signTex('HAWTHORN P.U.D. · SUBSTATION 7', { fg: '#101010', bg: '#e8e4d0', font: '800 40px system-ui', w: 768, h: 128 }), 2.2, 0.36, { lit: false });
+    name.position.set(m(gateW / 4 + 0.2), m(1.55), m(front + 0.1));
+    const label = plane(signTex('MAIN BREAKER', { fg: '#ffe040', bg: '#202020', font: '800 56px system-ui', w: 384, h: 96 }), 0.7, 0.18, { lit: false });
+    label.position.set(m(bx), m(2.2), m(bz + 0.2));
+    g.add(danger, name, label);
+    // The fault lamp on the box, and sparks at the bushings.
+    const lampMat = new THREE.MeshBasicMaterial({ color: '#ff2a1a', fog: false, ...DECAL });
+    terrainify(lampMat, { instance: true });
+    const lamp = new THREE.Mesh(new THREE.CircleGeometry(m(0.07), 10), lampMat);
+    lamp.position.set(m(bx - 0.2), m(1.75), m(bz + 0.18));
+    const lampGlow = halo('#ff3020', 0.9, 0.7);
+    lampGlow.position.copy(lamp.position);
+    const spark = halo('#bfe0ff', 1.6, 0.9);
+    spark.position.set(m(ins[0]), m(gh - 0.6), m(gz));
+    const hum = ins.map((x) => { const h = halo('#7fb8ff', 0.7, 0.25); h.position.set(m(x), m(gh - 0.5), m(gz)); return h; });
+    g.add(lamp, lampGlow, spark, ...hum);
+    ticks.push((t) => {
+      if (powerIsOut) {
+        const on = Math.sin(t * 5) > 0;
+        lampMat.color.set(on ? '#ff2a1a' : '#3a0a08');
+        lampGlow.visible = on;
+        const crack = Math.sin(t * 0.7) > 0.9 && Math.sin(t * 53) > 0.3;
+        spark.visible = crack;
+        if (crack) spark.position.x = m(ins[Math.floor(t * 3) % 3]);
+        for (const h of hum) h.visible = false;
+      } else {
+        lampMat.color.set('#30ff60');
+        lampGlow.visible = true;
+        lampGlow.material.color.set('#30ff60');
+        spark.visible = false;
+        for (const [k, h] of hum.entries()) { h.visible = true; h.material.opacity = 0.18 + 0.07 * Math.sin(t * 6 + k); }
+      }
+      if (powerIsOut) lampGlow.material.color.set('#ff3020');
+    });
     return { g, ticks };
   };
 

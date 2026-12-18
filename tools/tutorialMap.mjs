@@ -23,7 +23,7 @@ export const ROUTE = [
   { at: 'D16', marker: 'whiteDice', beat: 3, note: 'first roll from the van' },
   { at: 'D12', marker: 'blackDice', beat: 4 },
   { at: 'B11', marker: 'investigation', beat: 5, card: 'PA', note: 'cemetery path: Pawprints Too Large' },
-  { at: 'D8', marker: 'objective', site: 'substation', beat: 6, note: 'the Substation by the overturned bus: Throw the Breaker' },
+  { at: 'D8', marker: 'objective', site: 'substation', beat: 6, note: 'before the Substation\'s breaker box, by the overturned bus: Throw the Breaker' },
   { at: 'E10', marker: 'investigation', beat: 8, note: 'in the D10 lamp\'s light once the power is on: an Attack Obol' },
   { at: 'I10', marker: 'key', beat: 9, note: 'outside the Market: opens its front door' },
   { at: 'G9', marker: 'research', beat: 10, card: 'CM', note: 'inside the Market\'s locked front door: Claw Marks in a Locked Room' },
@@ -38,6 +38,8 @@ const BUS = ['C7', 'D7', 'E7'];
 const BARRICADES = ['L9', 'M10', 'M14'];   // blocked street: two sawhorses across the lanes, cones on the curbs
 const GATES = ['B8'];                       // blocked cemetery path: a wrought-iron gate
 const WRECKS = [{ at: 'J14', face: 2 }];     // a wrecked car in the ditch (walkable: dressing, not a block)
+// The Laundromat (E8-E9, facing Main Street) becomes the Substation, the same size (designer, 2026-12-18).
+const SWAPS = [{ from: 'laundromat', to: 'substation' }];
 // Edges: [orientation, x, y, type]; 'h' x,y lies between (x, y-1) and (x, y), 'v' between (x-1, y) and (x, y).
 const EDGES = [
   ['h', 6, 9, 'lockedDoor', 'the Market\'s front door (G9-G10): locked, its Key at I10'],
@@ -59,6 +61,7 @@ export function buildTutorialMap() {
   for (const label of BARRICADES) grid.apply(at(grid, label), { walkable: false, lamp: false }, { silent: true });
   for (const label of GATES) grid.apply(at(grid, label), { walkable: false }, { silent: true });
   for (const w of WRECKS) grid.apply(at(grid, w.at), { area: 'outdoor', sub: 'wreckedCar', walkable: true, lamp: false, facing: w.face, faces: FACES[w.face], flip: false }, { silent: true });
+  for (const { from, to } of SWAPS) grid.cells.forEach((c, i) => { if (c.sub === from) grid.apply(i, { sub: to }, { silent: true }); });
   for (const [o, x, y, type] of EDGES) grid.setEdge(o, x, y, type, { silent: true });
   for (const r of ROUTE) grid.apply(at(grid, r.at), { marker: r.marker, ...(r.site ? { site: r.site } : {}) }, { silent: true });
   grid.forgetDerived();

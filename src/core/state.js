@@ -27,6 +27,9 @@ export const LANDMARK_SUBS = {
   diner: L('Shuttered diner', 'town', [2, 3], '#2c2f33'),
   gasStation: L('Gas station', 'town', [2, 3], '#2a2c2f'),
   laundromat: L('Laundromat', 'town', [1, 2], '#2c2f33'),
+  // The tutorial's Substation (designer, 2026-12-18: the Laundromat's size, in its place on the tutorial map): a fenced
+  // yard of transformers; its breaker box faces the road, where the Objective marker stands (docs/TUTORIAL.md §2).
+  substation: L('Electrical substation', 'town', [1, 2], '#4a4944'),
   arcade: L('Arcade', 'town', [2, 2], '#2c2f33'),
   motel: L('Motel strip', 'town', 'fill', '#2e3134'),
   payphone: L('Payphone & news boxes', 'town', [1, 1], '#3a3d40'),
