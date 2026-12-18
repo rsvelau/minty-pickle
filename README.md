@@ -32,7 +32,8 @@ stars fade out on the way down.
   `src/play/cutsceneText.js`): camera moves, figures walking and playing clips, captions, fades, flashes and lights on
   the board, letterboxed, with Skip. The tutorial's rescue plays when its night ends. Set pieces near a cutscene
   camera swap to detailed copies (`src/render/heroProps.js`, `src/app/cutsceneSet.js`; preview: `/tools/hero-sheet/`).
-  Dev console: `__cutscene('rescue')`.
+  Dev edition: Extras → Cutscenes plays any of them (or all) on its own board, set up as in the game (the rescue: the
+  tutorial night played through to its end). Dev console: `__cutscene('rescue')`.
 - **Bots** (`src/game/bot.js`, driven by `src/play/bots.js`): play a team of up to 4 with you playing 1 to 3
   of them; the last seats are played by the expert bot (the same one the playtests use, marked 🤖). It plays
   everything a player does (scouting, investigating, naming the monster from the evidence, the objective's

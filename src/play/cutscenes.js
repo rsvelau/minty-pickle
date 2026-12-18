@@ -97,3 +97,10 @@ export function rescueVars(state, grid) {
 }
 
 export const CUTSCENES = { rescue: RESCUE };
+
+// Every cutscene in the game, in story order, for Extras → Cutscenes (dev edition): its title, where it happens, and
+// the board it plays on (`stage`: how the shell sets that board up for a review; 'tutorial-end' is the tutorial map
+// with the night played through by the coach to its end).
+export const CUTSCENE_LIST = [
+  { id: 'rescue', title: 'The rescue', where: 'Tutorial · the night ends', stage: 'tutorial-end' },
+];

@@ -175,6 +175,9 @@ It is not a game state: the tutorial game ends before it starts.
   to the van as the screen goes black. The black is held into the end card ("To be continued"), which stands in for
   Home Base until §6 is built. Camera angles run along the street so they stay out of the buildings; the designer
   sets the final shots. The four lines are still empty keys (`rescue.1`-`rescue.4`).
+- **Extras → Cutscenes** (dev edition): every scene in `CUTSCENE_LIST` (`src/play/cutscenes.js`), one at a time or
+  all in story order, each on its own board as the game would have it (for the rescue, the tutorial map with the
+  night played through by the coach to its end, after midnight's lighting), then back to the list. Never saved.
 - **Hero set pieces** (`src/render/heroProps.js`): models and canvas textures far over the board's budget, made only
   for cutscenes. The van (about 51k triangles against the board's 444: two-tone paint, chrome, glass and seats,
   plates, roof rack, ladder, spare, spinning wheels, a sliding door, real headlight beams), the wrecked car (22k),

@@ -236,6 +236,8 @@ export let dreadT = 0;
 // The stress test can force midnight on (1) or off (0); null = follow the game.
 export let dreadOverride = null;
 export function setDreadOverride(v) { dreadOverride = v; }
+// Jump straight to the dread the game wants (no easing): a cutscene review that loads a night past midnight.
+export function snapDread() { dread = towerOut = dreadOverride ?? (ui.tool === 'play' && play.midnight() ? 1 : 0); }
 export function updateDread(dt) {
   const want = dreadOverride ?? (ui.tool === 'play' && play.midnight() ? 1 : 0);
   dread += Math.sign(want - dread) * Math.min(Math.abs(want - dread), dt / 4);

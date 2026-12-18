@@ -10,7 +10,9 @@
 // a game never overwrites it.
 import { showTitleView, leaveTitleView, playIntro } from './intro.js';
 import { playCutscene, cutsceneNow, cutsceneRunning, liftCutsceneBlack } from './cutscene.js';
-import { CUTSCENES, RESCUE, rescueVars } from '../play/cutscenes.js';
+import { CUTSCENES, CUTSCENE_LIST, RESCUE, rescueVars } from '../play/cutscenes.js';
+import { snapDread } from './loop.js';
+import { applyAction } from '../game/rules.js';
 import { setCamera, scene as worldScene } from '../render/scene.js';
 import { monsterAvailability, objectiveProblems } from '../game/objectives/scripts.js';
 import { MONSTER_CARDS, MONSTER_POOLS, SKULL, starLabel } from '../game/cards/monsters.js';
@@ -348,12 +350,14 @@ function showExtras() {
       <button class="primary" data-act="characters" data-focus>Characters<small>Every investigator to collect</small></button>
       <button data-act="cards">Card viewer<small>Every card in the game</small></button>
       ${TUTORIAL_READY || !PLAYER ? `<button data-act="tutorial">Tutorial<small>A first night, step by step${TUTORIAL_READY ? '' : ' (in progress)'}</small></button>` : ''}
+      ${PLAYER ? '' : '<button data-act="cutscenes">Cutscenes<small>Watch every cutscene in the game</small></button>'}
       ${PLAYER ? '' : '<button data-act="editor">Map editor<small>Build and edit maps</small></button>'}
     </div>`, (el) => {
     el.querySelector('[data-back]').addEventListener('click', showTitle);
     el.querySelector('[data-act="characters"]').addEventListener('click', showCharacterViewer);
     el.querySelector('[data-act="cards"]').addEventListener('click', showCardViewer);
     el.querySelector('[data-act="editor"]')?.addEventListener('click', enterEditor);
+    el.querySelector('[data-act="cutscenes"]')?.addEventListener('click', showCutsceneList);
     el.querySelector('[data-act="tutorial"]')?.addEventListener('click', () => startTutorial({ practice: true }));
   });
 }
@@ -370,6 +374,56 @@ function showCardViewer() {
     el.querySelector('[data-back]').addEventListener('click', showExtras);
     wireCardViewer(el);
   });
+}
+
+// --- Extras → Cutscenes (dev edition): every scene, on the board it plays on, to review in the game -------------
+function showCutsceneList() {
+  openScreen(`
+    ${back()}
+    <h2 class="screen-title">Cutscenes</h2>
+    <p class="screen-note">Each plays on its own board, set up as it would be in the game. Skip (or Esc) ends one.</p>
+    <div class="screen-menu">
+      ${CUTSCENE_LIST.length > 1 ? '<button class="primary" data-all data-focus>Play all<small>In story order</small></button>' : ''}
+      ${CUTSCENE_LIST.map((c, k) => `<button ${k === 0 && CUTSCENE_LIST.length === 1 ? 'class="primary" data-focus' : ''} data-scene="${c.id}">${c.title}<small>${c.where}</small></button>`).join('')}
+    </div>`, (el) => {
+    el.querySelector('[data-back]').addEventListener('click', showExtras);
+    el.querySelector('[data-all]')?.addEventListener('click', () => reviewCutscenes(CUTSCENE_LIST.map((c) => c.id)));
+    el.querySelectorAll('[data-scene]').forEach((b) => b.addEventListener('click', () => reviewCutscenes([b.dataset.scene])));
+  });
+}
+// Set up the board a scene plays on (CUTSCENE_LIST's `stage`) as a game that is only looked at: never saved, no
+// coach, no game-end screens. Returns the scene's vars.
+function stageForReview(entry) {
+  if (entry.stage === 'tutorial-end') {
+    loadGameBoard(builtinTutorial);
+    game = { map: readMapFile(builtinTutorial), name: 'Cutscene review', review: true };
+    play.startTutorial();
+    // The night, played through by the coach to its end (the rules alone: nothing drawn on the way).
+    const st = play.session.snapshot();
+    for (let n = 0; n < 1000 && !st.tutorial?.end; n++) {
+      const a = tutorialNext(st, play.board);
+      if (!a || !applyAction(st, play.board, a).ok) break;
+    }
+    play.loadState(st);
+    return rescueVars(play.session.state, grid);
+  }
+  return {};
+}
+async function reviewCutscenes(ids) {
+  closeScreen();
+  setMode('game');
+  setTool('play');
+  for (const id of ids) {
+    const entry = CUTSCENE_LIST.find((c) => c.id === id);
+    const vars = stageForReview(entry);
+    renderPlay();
+    snapDread();
+    await playCutscene(CUTSCENES[id], { holdBlack: true, vars });   // (Skip ends this one; the next one plays)
+  }
+  game = null;
+  showTitle();
+  showCutsceneList();
+  liftCutsceneBlack(0.6);
 }
 
 // --- The tutorial (docs/TUTORIAL.md; game/tutorial.js) ---------------------------------------------
@@ -850,7 +904,7 @@ export function onGameUpdate() {
   autosaveTimer = setTimeout(() => { if (play.state.phase === 'idle') autosaveNow(); }, 600);
 }
 function autosaveNow() {
-  if (ui.mode !== 'game' || !game || game.online || game.tutorial || play.session.state?.phase === 'over') return;
+  if (ui.mode !== 'game' || !game || game.online || game.tutorial || game.review || play.session.state?.phase === 'over') return;
   const save = currentSave();
   if (save) storage.saves.put(save, autoId());
 }
@@ -1287,7 +1341,7 @@ export function init() {
   $('#gameMenuBtn').addEventListener('click', showPauseMenu);
   initOnline({ openScreen, closeScreen, showTitle, play, enterOnlineGame });
   // The play view says when a game ends (playView.js onGameOver): a moment to see the board, then the window.
-  window.addEventListener('game-end', () => { if (game?.tutorial) { setTimeout(playRescue, 2200); return; } settleEnded(); setTimeout(showGameEnd, 1400); });
+  window.addEventListener('game-end', () => { if (game?.review) return; if (game?.tutorial) { setTimeout(playRescue, 2200); return; } settleEnded(); setTimeout(showGameEnd, 1400); });
   document.body.classList.add(`edition-${PLAYER ? 'player' : 'dev'}`);
   // The dock's More sheet: settings, and (in a game) save, load, restart, quit.
   $('#moreMenu').innerHTML = `<span class="vm-label">Game</span><div class="more-grid">

@@ -87,3 +87,9 @@ test('the helpers: reading pace, eases, walking a path, the orbit camera', () =>
   const e = orbit({ x: 0, y: 0, z: 0 }, 90, 0, 2);  // yaw 90: from the east (+x)
   assert.ok(Math.abs(e.x - 2) < 1e-9);
 });
+
+test('Extras → Cutscenes lists every scene once, each with a title and a known stage', async () => {
+  const { CUTSCENES, CUTSCENE_LIST } = await import('../src/play/cutscenes.js');
+  assert.deepEqual(CUTSCENE_LIST.map((c) => c.id).sort(), Object.keys(CUTSCENES).sort());
+  for (const c of CUTSCENE_LIST) { assert.ok(c.title && c.where); assert.ok(['tutorial-end'].includes(c.stage), c.id); }
+});
