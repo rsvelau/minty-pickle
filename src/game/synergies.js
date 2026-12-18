@@ -463,7 +463,10 @@ export function shotOf(pl) {
   return null;
 }
 // Overwatch's variant (the 2026-12-18 test): V1 aim to kill or for the legs; V2 a leg shot on every hit; V3 no leg shot.
-export const OVERWATCH_VARIANTS = ['V1', 'V2', 'V3'];
+// V4 (the designer, 2026-12-18): a pinning shot: SS full damage and the monster stops; lower, less of both (A half
+// damage and −3 steps, S full damage and −5 steps).
+export const OVERWATCH_VARIANTS = ['V1', 'V2', 'V3', 'V4'];
+const OW_PIN = { A: { half: true, lose: 3 }, S: { half: false, lose: 5 }, SS: { half: false, lose: Infinity } };
 export const overwatchVariant = (state) => state?.config?.overwatch ?? 'V1';
 const OW_LEGS = { A: 2, S: 3, SS: Infinity };   // steps lost to a leg shot (SS: it stops where it stands)
 // Where a held shot can fire: { min, max } spaces (A: no farther than Mid).
@@ -688,11 +691,11 @@ function overwatchFire(state, board, p, monster, cell, ctx, events) {
   const name = MONSTER_BY_ID[monster.kind]?.name ?? 'monster';
   ow.fired = true;
   const variant = overwatchVariant(state);
-  const legs = variant === 'V2' || (variant === 'V1' && ow.legs);
+  const legs = variant === 'V2' || variant === 'V4' || (variant === 'V1' && ow.legs);
   const sm = hitMods(state, p, monster, a, EQUIPMENT_BY_ID[item.id]);
   for (const id of sm.spend) spend(state, p.seat, id);
   let dmg = ow.dmg + sm.bonus;
-  if (variant === 'V1' && ow.legs) dmg = Math.floor(dmg / 2);
+  if ((variant === 'V1' && ow.legs) || (variant === 'V4' && OW_PIN[g].half)) dmg = Math.floor(dmg / 2);
   const kind = (a.kind && isWeakTo(state, monster, a.kind)) ? a.kind : sm.kinds.find((k) => isWeakTo(state, monster, k)) ?? a.kind ?? null;
   ctx.log(state, `Overwatch: ${p.name} fires the ${EQUIPMENT_BY_ID[item.id].name}'s ${a.name} at the ${name}${legs ? ', at its legs' : ''}${sm.notes.length ? ` (${sm.notes.join(', ')})` : ''}.`);
   events.push({ type: 'overwatch', seat: p.seat, monster: monster.id });
@@ -703,7 +706,7 @@ function overwatchFire(state, board, p, monster, cell, ctx, events) {
   if (!state.monsters.includes(monster)) return { gone: true, lose: 0 };
   // A leg shot slows it even when toughness stops the damage (the dice set aside were the hit); not if it's immune.
   if (!legs || (kind && MONSTER_BY_ID[monster.kind]?.immune?.includes(kind))) return { gone: false, lose: 0 };
-  const lose = OW_LEGS[g];
+  const lose = variant === 'V4' ? OW_PIN[g].lose : OW_LEGS[g];
   ctx.log(state, lose === Infinity ? `The leg shot stops the ${name} where it stands.` : `The leg shot slows the ${name} (−${lose} movement).`);
   return { gone: false, lose };
 }

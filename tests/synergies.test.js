@@ -212,3 +212,25 @@ test('Overwatch (reworked): hold a loaded shot with dice that meet it; it fires 
     assert.ok((pl.inventory.equipment[0].empty ?? []).includes(t.ability), 'empty after');
   }
 });
+
+test('Overwatch V4, the pinning shot: SS full damage and it stops; A half damage and −3 steps', async () => {
+  const { armMonster } = await import('../src/game/equipmentPlay.js');
+  for (const [grade, half, cut, stop] of [['SS', false, 0, true], ['S', false, 5, false], ['A', true, 3, false]]) {
+    const { state, board, g, act } = setup({}, { synergyForce: { overwatch: grade }, overwatch: 'V4' });
+    const pl = state.players[state.cur];
+    state.midnightDone = true;
+    pl.pos = g.index(10, 5);
+    pl.inventory.equipment = [{ id: 'compact-revolver', label: 'Compact Revolver' }];
+    state.pool = [1, 1, 2, 6, 6, 6].map((v) => ({ kind: 'black', v }));
+    const t = synergyActions(state, board, pl).find((x) => x.id === 'overwatch').targets[0];
+    assert.ok(act({ type: 'synergy', id: 'overwatch', target: { item: t.item, ability: t.ability } }).ok);
+    const monster = { id: 1, kind: 'ushi-oni', pos: g.index(20, 5) };
+    armMonster(monster);
+    state.monsters = [monster];
+    const r = monsterEnters(state, board, monster, g.index(12, 5), { log: () => {}, label: () => '' }, [], () => {});
+    const dmg = half ? Math.floor(t.dmg / 2) : t.dmg;
+    assert.equal(monster.hp, 30 - Math.max(0, dmg - 5), grade);
+    assert.equal(r.stop, stop, grade);
+    assert.equal(r.cut, cut, grade);
+  }
+});
