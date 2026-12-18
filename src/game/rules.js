@@ -16,7 +16,7 @@
 // The board is read through a small adapter (see board.js) over GridState,
 // which is plain data too, so a server can rebuild it from the saved board.
 import { CHARACTERS, CHARACTER_BY_ID, FAITH_DEFAULT } from './cards/characters.js';
-import { MARKERS, streetMask, edgeKey, cellLabel } from '../core/state.js';
+import { MARKERS, streetMask, edgeKey, cellLabel, PATHS } from '../core/state.js';
 import { gameDoorOverride, doorsAround } from './doors.js';
 import { MONSTERS, spawnMonsters, monstersAct, farthestFromPlayers } from './monsters.js';
 import { turnLimits, activeInjuries, applyDamage, sacrificeCarrier, killPlayer, dropCarried } from './combat.js';
@@ -35,6 +35,8 @@ import { setupQuirks, endTurnQuirks, roundEndQuirks, markKeepsake, isKeepsake } 
 import { nightTurn, crateAt, takeFromCrate, dropCrate, crateDue } from './carePackage.js';
 import { travelOptions, afterTravel, isTravelEnd, hide, comeOut, board_ as boardTruck, leftTruck, truckDue, driveOptions, driveStep, wreckTruck, TRUCK_DRIVE } from './travel.js';
 import { refreshThreat, onPlayerEnters, setupVictims, boltNow } from './monsterTurn.js';
+import { scriptedDie } from './script.js';
+import { setupTutorialNight, throwBreaker, breakerLive, tutorialAfter } from './tutorialNight.js';
 import { setupMystery, evidenceObol, revealEvidence, attackObol, nameMonster, revealMonster } from './mystery.js';
 import { summonMinion } from './minions.js';
 import { syncRescues, passSurvivor, stashSurvivor, towSlow, cantInvestigate, startTurnRescues, endTurnRescues } from './rescue.js';
@@ -387,6 +389,7 @@ export function newGame(board, setup = {}) {
     }
     dealPlayDeck(state, randInt);   // the monster is chosen: deal the play deck (decks.js)
     dealEventDeck(state, randInt);  // and the Event play deck: 10% Globals, 10% Mindsets, 80% the rest
+    setupTutorialNight(state, setup, { log });   // the tutorial (tutorialNight.js): the dark, the stacked decks
     setupSynergies(state, board, { state, log, label, randInt }, events);   // Profiler, the Dossier, Home Base's gifts
     if (state.toc) {
       const gives = Object.entries(state.toc.grades).filter(([, g]) => g).map(([st, g]) => `${st[0].toUpperCase()}${st.slice(1)} ${g}`);
@@ -444,7 +447,7 @@ function nightStars(state) {
 function startScouting(state, events) {
   const offer = [];
   // The players' number, plus the TOC's Speed bonus (toc.js; designer, 2026-12-05: no TOC, players + 0).
-  for (let k = 0; k < offerCount(state); k++) {
+  for (let k = 0, n = state.tutorial ? 2 : offerCount(state); k < n; k++) {   // (the tutorial: its two cards)
     const id = drawCard(state, 'equipment');
     if (id) offer.push(id);
   }
@@ -478,7 +481,8 @@ function scout(state, action, events) {
   sc.at++;
   if (sc.at < sc.order.length && sc.offer.length) { state.cur = sc.order[sc.at]; return null; }
   // Everyone has chosen: the rest are shuffled back into the deck; the first turn begins.
-  for (const left of sc.offer) state.decks.equipment.splice(randInt(state, state.decks.equipment.length + 1), 0, left);
+  // (The tutorial's go to the bottom: the Silver Letter Opener stays next.)
+  for (const left of sc.offer) state.decks.equipment.splice(state.tutorial ? 0 : randInt(state, state.decks.equipment.length + 1), 0, left);
   state.scouting = null;
   state.phase = 'idle';
   state.cur = 0;
@@ -506,6 +510,8 @@ export function applyAction(state, board, action) {
     // The replay log: every action of a known type, with whether it was taken (a refused one is logged too, so a
     // replay applies exactly what the game did).
     if (state.replay && ACTIONS.includes(action?.type)) state.replay.actions.push({ a: JSON.parse(JSON.stringify(action)), ok: !!r.ok });
+    // The tutorial (tutorialNight.js): the second wolf once the first is down, or the end at Death's Door.
+    if (r.ok && state.tutorial) tutorialAfter(state, board, r.events, { log, armMonster });
     // A win is final (the heirloom delivered mid-move used to let the move put play back on).
     if (state.ended) state.phase = 'over';
     // Markers in sight (sight.js): whoever ended up where (moved by a monster, a passage, the truck...).
@@ -583,7 +589,8 @@ function applyActionNow(state, board, action) {
       pickUpHere(state, pl, pl.pos, (text) => { log(state, text); events.push({ type: 'objStep', seat: pl.seat, cell: pl.pos, text }); }, { burntOnly: true });
       relightHere(state, board, pl, { state, log, randInt }, events);   // Shadow People: starting on the candle stand
       for (const line of pickUpGear(state, pl, pl.pos)) log(state, line);   // starting on gear the Gremlin dropped
-      state.pool = Array.from({ length: lim.dice }, () => ({ kind: 'black', v: d6(state) }));
+      const blackRole = isMidnight(state) ? 'blackFight' : 'black';   // the tutorial's dice (script.js)
+      state.pool = Array.from({ length: lim.dice }, () => ({ kind: 'black', v: scriptedDie(state, blackRole, () => d6(state)) }));
       // Gambler (quirk): the highest black die is rolled again, and stays as it falls.
       if (playerHas(pl, 'gambler') && state.pool.length) {
         const k = state.pool.reduce((a, d, j) => (d.v > state.pool[a].v ? j : a), 0);
@@ -653,7 +660,7 @@ function applyActionNow(state, board, action) {
       // Impatient (quirk): every white die in the reserve comes out at once.
       for (let n = playerHas(pl, 'impatient') ? pl.white : 1; n > 0; n--) {
         pl.white--;
-        const v = d6(state);
+        const v = scriptedDie(state, 'white', () => d6(state));
         // Resonance (Alchemy): this die returns to the reserve after the turn.
         const resonant = (pl.resonance ?? 0) > 0;
         if (resonant) pl.resonance--;
@@ -1434,6 +1441,8 @@ function applyActionNow(state, board, action) {
       break;
     }
     case 'objective': {
+      // The tutorial's Substation (tutorialNight.js): throw the breaker, the power comes back.
+      if (breakerLive(state, board.grid, curPlayer(state).pos)) { const e = throwBreaker(state, board, curPlayer(state), { log }, events); if (e) return fail(e); break; }
       const err = achieveObjective(state, { log }, events);
       if (err) return fail(err);
       break;
@@ -1597,7 +1606,7 @@ export function roadSides(state, board, x, y) {
     const k = dx ? edgeKey('v', dx > 0 ? x + 1 : x, y) : edgeKey('h', x, dy > 0 ? y + 1 : y);
     const t = grid.edges.get(k);
     if (t === 'door' || t === 'lockedDoor' || t?.startsWith('oneWayDoor')) mask |= bit;
-    if (grid.inBounds(x + dx, y + dy) && grid.cells[grid.index(x + dx, y + dy)].sub === 'path') mask |= bit;
+    if (grid.inBounds(x + dx, y + dy) && PATHS.has(grid.cells[grid.index(x + dx, y + dy)].sub)) mask |= bit;   // a path or a cemetery path turns off the street
   }
   return mask || null;
 }
@@ -1815,7 +1824,10 @@ function investigate(state, board, i, events, { again = false } = {}) {
       events.push({ type: 'obolPick', seat: state.cur, cell: i, drawn, keep: state.obolPick.keep });
       return;
     }
-    type = state.bag.splice(randInt(state, state.bag.length), 1)[0];
+    // The tutorial's Obols (script.js): each space's own, while the bag holds one.
+    const want = state.script?.obols?.[i];
+    const at = want ? state.bag.indexOf(want) : -1;
+    type = state.bag.splice(at >= 0 ? at : randInt(state, state.bag.length), 1)[0];
     pl.inventory.obolcraft.push({ type, at: label(board, i), time: formatClock(clockMinutes(state)), turn: state.round });
     log(state, `${who(state)} investigated ${label(board, i)} and drew an ${OBOLS[type].label} Obol (${state.bag.length} left in the bag).`);
   } else {

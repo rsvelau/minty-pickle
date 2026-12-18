@@ -25,7 +25,7 @@ come to his rescue, and the story continues at Home Base, where a time skip heal
 `src/maps/hawthorn-bend-tutorial.json` (id `builtin-hawthorn-bend-tutorial`). First draft 2026-12-18, built by
 `node tools/tutorialMap.mjs` from Hawthorn Bend; the designer adjusts it in the editor (My maps → Built-in maps →
 Hawthorn Bend (Closed Roads), dev edition; never offered in New game). Once edited, the JSON is the source; `ROUTE` in
-the tool says which marker is which beat, and `tests/tutorial.test.js` checks the committed file against it.
+`src/game/tutorialNight.js` says which marker is which beat (and what each gives), and `tests/tutorial.test.js` checks the committed file against it.
 
 - **The playable corner:** the south-west loop: Main Street (column D) from the bridge to row 8, row 10 from D to L,
   column L from 10 to 14, row 14 from D to L; with the Market (F8-J9), the Boutique (G12-H13), the Bar (K15-M16), the
@@ -35,11 +35,15 @@ the tool says which marker is which beat, and `tests/tutorial.test.js` checks th
   wrecked car in the ditch at J14 is dressing (walkable). The rest of town stays as scenery beyond them.
 - **The dark:** the whole tutorial map starts dark, using the existing Power Outage switch (`board.setPowerOut`,
   `render/tileLook.js`); the breaker turns it off (designer, 2026-12-18: no per-area lighting). Lamps on the loop:
-  D10, D14, H14, L10, L14.
+  D10, D14, L10, L14 (and L7, beyond the barricade).
 - **Hidden markers on** (designer): from the van, Main Street's line of sight shows the White Dice (D16) and the Black
   Dice (D12); the rest are found by walking.
-- **A new site, Substation** (`core/sites.js`, fixture: breaker box) on D8, the dead end by the bus. Its board art
-  (a fenced transformer yard) is still to come: for now it is a street space with the red flag.
+- **A new site, Substation** (`core/sites.js`, fixture: breaker box): a new landmark (`substation` in `core/state.js`,
+  the model in `render/landmarks.js`) in the Laundromat's place and size (E8-E9, facing the street; designer,
+  2026-12-18). A fenced transformer yard: gravel, chain-link and barbed wire, two pad transformers, a lattice gantry,
+  a control cabinet, and the breaker box on a post by the gate. With the power out a red fault lamp blinks and sparks
+  spit; with it on, a steady green lamp and a faint hum. The Objective marker is on D8, in front of its gate.
+  (`/tools/landmark-sheet/?sub=substation` renders it, power on and off.)
 
 | Beat | Space | Marker | Scripted to give |
 |---|---|---|---|
@@ -55,8 +59,8 @@ the tool says which marker is which beat, and `tests/tutorial.test.js` checks th
 | 12 | K15 | Investigation | Evidence Obol: Glass Broken Outward (the Bar's window; the second wolf hides here) |
 | 14 | G13 | Investigation | Evidence Obol: the Transformation Site (the Lair, in the Boutique) |
 
-The fight is meant for row 14 (lamps at D14, H14 and L14): the first wolf rises in the Boutique (and must leave it at
-half speed, or through its window onto G14), and the second leaps out of the Bar's window (K15 to K14).
+The fight: Mikey waits for midnight under the D14 lamp (`FIGHT_SPOT`: a fork, so Quick movement stops there); the
+first wolf rises in the Boutique (G13), and the second leaps out of the Bar's window (K15 to K14) and runs to him.
 
 ## 3. Determinism (the scripted night)
 
@@ -67,12 +71,18 @@ back to the seeded generator:
 | Draw | Fixed by |
 |---|---|
 | Monster | forced: `malformed-werewolf`; the Field Guide pool is the ★ monsters, so the evidence leaves one |
-| Scouting offer | fixed two cards (a plain melee weapon and one utility card) |
-| Equipment deck, Event deck | stacked in a fixed order |
-| Obol bag | drawn in a fixed order (Evidence, Attack, Event, Evidence, Evidence...) |
-| Face-down Evidence | fixed order: each marker turns its planned card |
-| Mikey's black and white dice | `setup.script.playerDice`: one entry per roll |
-| Monster action dice, damage dice | `setup.script.monsterDice` / `monsterDamage`: one per round |
+| Scouting offer | two cards: the Baseball Bat and the Medical Kit (the one left goes to the bottom of the deck) |
+| Equipment deck, Event deck | stacked: then the Silver Letter Opener (beat 11); Distant Gunshots (beat 12) |
+| Obol bag | by space: each Investigation marker draws its own Obol (`ROUTE[].obol`) |
+| Face-down Evidence | by space: each marker turns its own card (`ROUTE[].card`), whichever card is chosen |
+| Attack tier | the one Attack Obol is Sluggish |
+| Mikey's black and white dice | roles `black` (before midnight), `blackFight`, `white` |
+| Monster action dice, damage dice | roles `monsterAction`, `monsterDie`; an Attack Obol's damage: `attackObol` |
+
+**Built 2026-12-18** (`src/game/script.js`, `src/game/tutorialNight.js`): `state.script` holds a queue per role; once a
+queue runs dry its `loop` repeats (kind dice for a player who wanders), and with neither the generator rolls. The
+values are in `DICE` and tuned by playing the night with the coach (`src/game/tutorialCoach.js`, below). The Field
+Guide's pool is the ★ monsters. Care Packages are off in the tutorial.
 
 The script lives in the setup, so the replay record still plays back exactly (`REPLAY=1`, tests). Rolls are
 written so the planned route works, and so a player who wanders still gets usable dice (markers stop the pawn
@@ -120,7 +130,8 @@ length about 15 minutes.
     (An optional Alchemy beat before it: the Obols in hand pay for a recipe, or the tab is just shown.)
 15. **Midnight: the fight**, in the lit street. Scripted rounds:
     - Round 1, **Terrifying Howl**: read the action banner and the danger ring, slot Defense, block it.
-    - Round 2, **Vicious Pursuit**: a claw gets through for one tier (Sprained). Injuries explained.
+    - Round 2, **Vicious Pursuit**: blocked. (Injuries are explained here, on the danger ring; the coached path
+      takes no injury before the ambush. A player who skips Defense takes them for real.)
     - Mikey's silver hits work down the weakness track (toughness drops at 2 and 4 hits).
     - One roll a pip short: **Luck** nudges it.
     - **Lick Wounds**: it retreats and heals; werewolves move at half speed indoors and leap through windows.
@@ -164,7 +175,16 @@ state: the tutorial game ends before it starts.
    the designer adjusts it in the editor.
 3. Rules: the role-based script, the tutorial setup (forced monster, stacked decks), Throw the Breaker objective
    and the dark map (Power Outage switch), the second wolf, `tutorialEnd`. `tests/tutorial.test.js`: the scripted path ends in
-   `ambush`; a player who ignores the coach ends in `early`, never in a death; the replay check.
+   `ambush`; a player who ignores the coach ends in `early`, never in a death; the replay check. **Built 2026-12-18.**
+   - The coached night (`tutorialCoach.js tutorialNext`, the action the coach would point at): 16 turns (9 to the
+     Lair, one to the lamp, 6 of fight), the white die, one Luck nudge and one Lick Wounds included.
+   - Throw the Breaker is the Objective action on the Substation's marker while the town is dark (live from the
+     start in the tutorial only); it turns the Power Outage off and emits `powerOn`.
+   - The first wolf's death doesn't win: the second wolf spawns in the Bar (`monsterSpawn { ambush }`), steps out
+     the window and along the street (`monsterStep`), and hits (`monsterAttack { ambush }`, Physical to tier 3).
+   - Death's Door any earlier, or a blow that would kill, ends the night (`tutorialEnd { reason: 'early' }`).
+   - One rules change for every map: Follow streets now lets a street turn onto a cemetery path (as onto a path):
+     before, the cemetery path at B11 could only be reached with Follow streets off.
 4. The coach (`play/tutorial.js`).
 5. The cutscene player and the rescue; the Home Base exposition and time skip.
 6. Playtest by hand (phone and desktop), then publish both editions.

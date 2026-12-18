@@ -1175,6 +1175,8 @@ export function hurtDoor(state, k, dmg, events) {
   return `${dmg} to the blocked door: it gives way, an open doorway now`;
 }
 function win(state, ctx, events) {
+  // The tutorial (tutorialNight.js): no win; the second wolf is due (rules.js applyAction runs it).
+  if (state.tutorial) { if (!state.tutorial.end) state.tutorial.ambushDue = true; return; }
   // Summoned minions still about (minions.js): the hunted monster is beaten, but the night isn't won till they die.
   if (minionsLeft(state).length) {
     if (!state.bossDown) {

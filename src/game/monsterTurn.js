@@ -14,6 +14,7 @@
 // Attack (dmg, Rad n / Rn), Global Attack (n), Heal (n). Anything else on the
 // card (Seize, Lure, Pin, Drag, Trap, Exhaust, Block doors...) is shown and
 // logged but not played yet; those come with each monster's own rules.
+import { scriptedDie } from './script.js';
 import { playerHas } from './cards/quirks.js';
 import { jumpAway } from './quirkRules.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
@@ -460,7 +461,7 @@ export function parseAbility(text) {
   return { ops, unknown };
 }
 
-const rollDie = (ctx) => 1 + ctx.randInt(ctx.state, 6);
+const rollDie = (ctx) => scriptedDie(ctx.state, 'monsterDie', () => 1 + ctx.randInt(ctx.state, 6));   // (the tutorial's: script.js)
 const rollDamage = (ctx, dmg) => (dmg?.fixed ?? 0) + Array.from({ length: dmg?.dice ?? 0 }, () => rollDie(ctx)).reduce((a, b) => a + b, 0);
 const describeDamage = (dmg) => (!dmg ? '?' : dmg.fixed !== undefined && dmg.dice ? `${dmg.dice === 1 ? '1 die' : `${dmg.dice} dice`} + ${dmg.fixed}` : dmg.fixed !== undefined ? `${dmg.fixed}` : dmg.dice === 1 ? '1 die' : `${dmg.dice} dice`);
 const label = (board, i) => { const { x, y } = board.grid.coords(i); return cellLabel(x, y); };
@@ -1181,7 +1182,7 @@ export function declareIntent(state, board, monster, ctx, events) {
   if (marks(monster.kind)) ensureMark(state, board, monster, ctx, events);   // the Ankou: who he has come for (ankou.js)
   if (faces(monster)) { const t = nearestTarget(state, board, monster.pos, monster); if (t) faceToward(board, monster, t.pl.pos); }   // facing.js
   const n = Math.max(0, (card.badge | 0) + fourPlayers(state, card).dice - (monster.diceLost ?? 0) + soulDice(monster));   // soulDice: the Sluagh, souls as dice (sluagh.js; a trial option)
-  monster.intents = Array.from({ length: n }, () => actionFor(card, rollDie(ctx), monster));
+  monster.intents = Array.from({ length: n }, () => actionFor(card, scriptedDie(state, 'monsterAction', () => rollDie(ctx)), monster));
   // Enigmatic Hourglass (after midnight): the next declared action is cancelled.
   if (monster.cancelNext && monster.intents.length) { monster.cancelNext = false; const gone = monster.intents.shift(); ctx.log(state, `The Enigmatic Hourglass cancels the ${card.name}'s ${gone.name}.`); }
   // The Sluagh's Westward Sweep (sluagh.js): the row it stands in as it rolls.

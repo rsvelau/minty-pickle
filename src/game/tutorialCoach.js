@@ -1,0 +1,108 @@
+// The tutorial's coach (docs/TUTORIAL.md §4): the next thing to do on the planned route, as an action, and the beat
+// it belongs to. The view (src/play/tutorial.js, to come) shows it as a hint and highlights it; the tests play the
+// whole night with it (tests/tutorial.test.js), which is how the script's dice (tutorialNight.js DICE) are tuned.
+import { ROUTE, FIGHT_SPOT, cellAt, breakerLive, isTutorial } from './tutorialNight.js';
+import { luckLeft } from './stats.js';
+import { isMidnight, unlockedFn, canSkipToMidnight } from './rules.js';
+import { skillStatus } from './skills.js';
+import { cellRange, RANGE } from './cards/injuries.js';
+
+// The next route space still to do (a ROUTE entry with its cell), or null once all are done.
+export function nextStop(state, board) {
+  const grid = board.grid;
+  for (const r of ROUTE) {
+    const i = cellAt(grid, r.at);
+    if (r.marker === 'objective') { if (!state.tutorial?.power) return { ...r, i }; continue; }
+    if (r.marker === 'key') { const g = board.keyGroups().cellGroup.get(i); if (g !== undefined && !(state.keys & (1 << g))) return { ...r, i }; continue; }
+    if (!(state.used ?? []).includes(i)) return { ...r, i };
+  }
+  return null;
+}
+
+// Walking distance to `goal` from every cell (doors as the team has them unlocked).
+function field(state, board, goal) {
+  const g = board.grid, open = unlockedFn(state, board);
+  const dist = new Int32Array(g.cells.length).fill(-1);
+  dist[goal] = 0;
+  const q = [goal];
+  for (let k = 0; k < q.length; k++) {
+    const i = q[k], { x, y } = g.coords(i);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!g.inBounds(x + dx, y + dy) || !g.canStep(x + dx, y + dy, -dx, -dy, open)) continue;
+      const j = g.index(x + dx, y + dy);
+      if (dist[j] >= 0) continue;
+      dist[j] = dist[i] + 1;
+      q.push(j);
+    }
+  }
+  return dist;
+}
+
+// Where to head: the next route space; with every one done, the lit street where the fight will be (beat 14); after
+// midnight, the wolf.
+function goalCell(state, board) {
+  if (isMidnight(state)) {
+    const wolf = state.monsters.find((m) => m.pos >= 0 && m.hp > 0);
+    return wolf ? wolf.pos : -1;
+  }
+  return nextStop(state, board)?.i ?? cellAt(board.grid, FIGHT_SPOT);
+}
+const sliverFirst = (e) => (e.card.id === 'silver-letter-opener' ? 0 : 1);
+
+// The suggested action now, or null (the night is over).
+export function tutorialNext(state, board) {
+  if (!isTutorial(state) || state.phase === 'over' || state.tutorial.end) return null;
+  const pl = state.players[state.cur];
+  const seat = state.cur;
+  const m = state.mystery;
+  const grid = board.grid;
+  switch (state.phase) {
+    case 'scouting': return { type: 'scout', seat, card: 0 };
+    case 'revealing': return { type: 'reveal', seat, card: m.deck.findIndex((_, n) => !m.flipped.includes(n)) };
+    case 'asking': return { type: 'investigate', seat, yes: true };
+    default: break;
+  }
+  if (state.pendingEvent) return { type: 'event', seat, choice: 0 };
+  // Name it as soon as the evidence leaves one suspect (Initiative); then, from the lit street, skip to midnight.
+  if (m && !m.guess && !m.revealed && m.identified) return { type: 'name', seat, monster: m.monster };
+  if (state.phase === 'idle' && !canSkipToMidnight(state) && pl.pos === cellAt(grid, FIGHT_SPOT)) return { type: 'midnight', seat };
+  if (breakerLive(state, grid, pl.pos) && ['slotting', 'choosing', 'idle'].includes(state.phase)) return { type: 'objective', seat };
+  if (state.phase === 'idle') return { type: 'roll', seat };
+  const midnight = isMidnight(state);
+  const free = state.pool.map((d, n) => ({ ...d, n })).filter((d) => !d.spent && !state.slots.includes(d.n) && !state.defSlots.includes(d.n));
+  const high = () => free.reduce((a, d) => (d.v > a.v ? d : a));
+  const goal = goalCell(state, board);
+  const near = midnight && goal >= 0 && cellRange(grid, pl.pos, goal) <= RANGE.close;
+  const stopped = ['slotting', 'choosing'].includes(state.phase);
+  if (midnight && stopped) {
+    // The fight (beat 15): the white die first, then Defense if the wolf's action threatens him, then the silver.
+    if (pl.white > 0 && !state.deathsDoor) return { type: 'rollWhite', seat };
+    const danger = state.monsters.some((mo) => (mo.danger ?? []).includes(seat));
+    if (danger && !state.defSlots.length && free.length) return { type: 'slot', seat, die: high().n, to: 'defense' };
+    const skills = skillStatus(state, board, pl).filter((e) => e.a.fx?.target === 'monster');
+    const ready = skills.filter((e) => e.status === 'now' && e.action).sort((a, b) => sliverFirst(a) - sliverFirst(b));
+    if (ready.length) return ready[0].action;
+    // A pip short for the silver (Pierce on 2-3): Luck nudges a 4 down (or a 1 up).
+    const pierce = skills.find((e) => e.card.id === 'silver-letter-opener' && e.status === 'almost' && /don’t make/.test(e.why));
+    const nudge = pierce && free.find((d) => d.v === 4 || d.v === 1);
+    if (nudge && luckLeft(state, pl) > 0) return { type: 'luck', seat, die: nudge.n, dir: nudge.v === 4 ? -1 : 1 };
+  }
+  // Defense before the Attack Obol (beat 7): the highest free die.
+  if (!midnight && nextStop(state, board)?.obol === 'attack' && !state.defSlots.length && free.length && stopped) {
+    return { type: 'slot', seat, die: high().n, to: 'defense' };
+  }
+  if (state.phase === 'choosing') {
+    if (goal < 0 || near || (!midnight && pl.pos === goal)) return { type: 'end', seat };
+    const dist = field(state, board, goal);
+    const opts = state.options.filter((o) => dist[o.i] >= 0).sort((a, b) => dist[a.i] - dist[b.i]);
+    return opts.length ? { type: 'choose', seat, cell: opts[0].i } : { type: 'end', seat };
+  }
+  if (state.phase === 'slotting') {
+    if (near || goal < 0 || (!midnight && pl.pos === goal)) return { type: 'end', seat };
+    // Move with what's free (in the fight, the wolf comes to him: a short step, a die kept for the silver).
+    const keep = midnight ? 2 : 0;
+    if (free.length > keep && state.slots.length < state.maxSlots) return { type: 'slot', seat, die: high().n, to: 'move' };
+    return state.slots.some((n) => !state.pool[n].spent) ? { type: 'move', seat } : { type: 'end', seat };
+  }
+  return { type: 'end', seat };
+}

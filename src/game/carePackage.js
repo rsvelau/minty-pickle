@@ -63,6 +63,7 @@ export function nightTurn(state, board, ctx, events) {
 }
 // A Care Package is due: it falls (or, with the TOC's Arcane at A and up, waits for the team to choose where).
 export function crateDue(state, board, ctx, events) {
+  if (state.tutorial) return;   // the tutorial has none (docs/TUTORIAL.md §8: later systems)
   if (arcaneSpec(state).pick && crateSpots(state, board).length > 1) {
     state.cratePick = { round: state.round };
     ctx.log(state, 'A purple portal is opening: the TOC can steer it. Choose the Investigation marker the Care Package lands on.');

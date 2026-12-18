@@ -13,6 +13,7 @@
 //   Death's Door: one die per turn, and unblocked damage kills.
 import { INJURY_TRACKS, DEATHS_DOOR, RANGE, cellRange } from './cards/injuries.js';
 import { cellLabel } from '../core/state.js';
+import { tutorialDowned } from './tutorialNight.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { flickeringNear } from './eventPlay.js';
 import { hurtMonster, holyHit } from './equipmentPlay.js';
@@ -335,6 +336,7 @@ export function shakeLoose(state, pl, log) {
 // to decide (the 'sacrifice' action); until then the player is down ('dying':
 // nothing more can hurt them). Otherwise they die. Returns 'dying' or 'killed'.
 export function killPlayer(state, pl, { log, text }) {
+  if (state.tutorial) return tutorialDowned(state, pl, { log, text });   // never dies in the tutorial (tutorialNight.js)
   if (sacrificeCarrier(state, pl)) {
     pl.dying = true;
     (state.sacrifice ??= []).push({ seat: pl.seat });

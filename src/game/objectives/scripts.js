@@ -15,6 +15,7 @@
 // Monsters whose objective is plain Kill have no script.
 import { MONSTER_BY_ID } from '../cards/monsters.js';
 import { SITES, siteOf, siteLabel } from '../../core/sites.js';
+import { breakerLive } from '../tutorialNight.js';
 
 export const OBJECTIVES = {
   barghest: {
@@ -250,6 +251,7 @@ export function knownMonster(state) {
 // Is the Objective marker in `cell` in play? Once the monster is known: only
 // its own sites. Without a mystery (no monster, or one placed by hand): all.
 export function objectiveLive(state, grid, cell) {
+  if (breakerLive(state, grid, cell)) return true;   // the tutorial's Substation, while the town is dark
   if (!state.mystery) return true;
   const id = knownMonster(state);
   return !!id && objectiveCells(grid, id).includes(cell);

@@ -16,6 +16,7 @@
 //
 // Everything secret lives in state.mystery; publicState() strips it, so a
 // multiplayer host can send each phone only what the players know.
+import { scriptedDie } from './script.js';
 import { setupSecretWeak } from './rakshasa.js';
 import { monsterAvailability } from './objectives/scripts.js';
 import { MONSTER_BY_ID, MONSTER_POOLS, SKULL } from './cards/monsters.js';
@@ -125,6 +126,7 @@ export function publicState(state) {
   const { replay: _replay, ...rest } = state;
   const s = structuredClone(rest);
   s.rng = 0; // the dice generator would let a phone predict draws
+  delete s.script;   // the tutorial's dice (script.js): what's coming
   const m = s.mystery;
   if (m) {
     if (!m.revealed && !m.identified) m.monster = null;
@@ -179,6 +181,10 @@ export function revealEvidence(state, board, index, ctx, events) {
   const m = state.mystery;
   const cell = m.pendingReveal.cell;
   const grid = board.grid;
+  // The tutorial's evidence (script.js): the card scripted for this space, whichever was chosen.
+  const want = state.script?.evidence?.[cell];
+  const j0 = want ? m.deck.findIndex((c, n) => c.code === want && !m.flipped.includes(n)) : -1;
+  if (j0 >= 0 && j0 !== index) [m.deck[index], m.deck[j0]] = [m.deck[j0], m.deck[index]];
   if (grid && !cardFits(grid, m.deck[index], cell)) {
     const fit = m.deck.map((_, n) => n).filter((n) => n !== index && !m.flipped.includes(n) && cardFits(grid, m.deck[n], cell));
     if (fit.length) {
@@ -279,7 +285,7 @@ export function attackObol(state, board, cell, ctx, events, { tier: fixed = null
   const name = TIER_INFO[tier].label;
   // Town in Panic (Global): while more survivors have Died than Lived, Attack Obols hit 1 harder (every tier).
   const panic = state.global?.id === 'town-in-panic' && (state.survivors?.die ?? 0) > (state.survivors?.live ?? 0) ? 1 : 0;
-  const amount = tierDamage(tier, 1 + ctx.randInt(state, 6)) + panic;
+  const amount = tierDamage(tier, scriptedDie(state, 'attackObol', () => 1 + ctx.randInt(state, 6))) + panic;
   const first = !m.attack;
   if (first) {
     m.attack = { code: type, cell, seat: pl.seat, time: ctx.time() };

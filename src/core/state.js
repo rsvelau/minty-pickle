@@ -424,7 +424,7 @@ export function streetLampCells(grid) {
 // Path lanterns: one at every path junction (a path or cemetery path cell
 // joined to three or four others), never within one cell of another (a wide
 // patch of path gets every other one).
-const PATHS = new Set(['path', 'cemeteryPath']);
+export const PATHS = new Set(['path', 'cemeteryPath']);
 export function isPathJunction(grid, x, y) {
   if (!grid.inBounds(x, y) || !PATHS.has(grid.cells[grid.index(x, y)].sub)) return false;
   return pathMask(grid, x, y) !== null && openSides(pathMask(grid, x, y)) >= 3;

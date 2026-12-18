@@ -18,20 +18,9 @@ const EVIDENCE = { ...OBSERVATIONS, ...LAIRS };
 const SRC = new URL('../src/maps/hawthorn-bend.json', import.meta.url);
 const OUT = new URL('../src/maps/hawthorn-bend-tutorial.json', import.meta.url);
 
-// The route, beat by beat (docs/TUTORIAL.md §4). `card`: the evidence the spot is scripted to turn (its place must fit).
-export const ROUTE = [
-  { at: 'D16', marker: 'whiteDice', beat: 3, note: 'first roll from the van' },
-  { at: 'D12', marker: 'blackDice', beat: 4 },
-  { at: 'B11', marker: 'investigation', beat: 5, card: 'PA', note: 'cemetery path: Pawprints Too Large' },
-  { at: 'D8', marker: 'objective', site: 'substation', beat: 6, note: 'before the Substation\'s breaker box, by the overturned bus: Throw the Breaker' },
-  { at: 'E10', marker: 'investigation', beat: 8, note: 'in the D10 lamp\'s light once the power is on: an Attack Obol' },
-  { at: 'I10', marker: 'key', beat: 9, note: 'outside the Market: opens its front door' },
-  { at: 'G9', marker: 'research', beat: 10, card: 'CM', note: 'inside the Market\'s locked front door: Claw Marks in a Locked Room' },
-  { at: 'J8', marker: 'equipment', beat: 11, note: 'the Silver Letter Opener' },
-  { at: 'K10', marker: 'investigation', beat: 12, note: 'an Event Obol' },
-  { at: 'K15', marker: 'investigation', beat: 12, card: 'GL', note: 'the Bar, by its window: Glass Broken Outward (the second wolf hides here)' },
-  { at: 'G13', marker: 'investigation', beat: 14, card: 'TS', note: 'the Boutique: the Transformation Site (the Lair)' },
-];
+// The route, beat by beat (docs/TUTORIAL.md §4): the game's own list (src/game/tutorialNight.js).
+import { ROUTE } from '../src/game/tutorialNight.js';
+export { ROUTE };
 
 // What closes the loop. Cells by label; the bus is three cells across Main Street (its road under the middle one).
 const BUS = ['C7', 'D7', 'E7'];

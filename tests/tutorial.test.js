@@ -36,7 +36,7 @@ test('nothing is offered until the tutorial night is ready', () => {
 });
 
 // The tutorial's map (docs/TUTORIAL.md §2): the committed file, as the designer leaves it after the editor. If a marker
-// moves, ROUTE in tools/tutorialMap.mjs moves with it (the script reads which marker is which beat from there).
+// moves, ROUTE in src/game/tutorialNight.js moves with it (the script reads which marker is which beat from there).
 import { readFileSync } from 'fs';
 import { gridFromMap } from '../src/core/mapFormat.js';
 import { checkTutorialMap, ROUTE } from '../tools/tutorialMap.mjs';
@@ -51,4 +51,85 @@ test('the tutorial map: playable, closed, every marker reachable, each scripted 
   assert.equal(markers, ROUTE.length, 'only the route\'s markers');
   const sub = grid.cells.findIndex((c) => c.marker === 'objective');
   assert.equal(siteOf(grid.cells[sub], grid, sub), 'substation');
+});
+
+// The scripted night (docs/TUTORIAL.md §3-4; game/tutorialNight.js, played by game/tutorialCoach.js).
+import { createBoard } from '../src/game/board.js';
+import { newGame, applyAction } from '../src/game/rules.js';
+import { publicState } from '../src/game/mystery.js';
+import { verifyReplay } from '../src/game/replay.js';
+import { tutorialSetup, cellAt, AMBUSH } from '../src/game/tutorialNight.js';
+import { tutorialNext } from '../src/game/tutorialCoach.js';
+
+const tutorialBoard = () => {
+  const map = JSON.parse(readFileSync(new URL('../src/maps/hawthorn-bend-tutorial.json', import.meta.url), 'utf8'));
+  return createBoard(gridFromMap(map).grid);
+};
+// Play the night with the coach; `mess(action)` may change or drop (null) what the coach suggests.
+function playNight(mess = (a) => a) {
+  const board = tutorialBoard();
+  const { state } = newGame(board, tutorialSetup(board.grid));
+  const events = [];
+  for (let n = 0; n < 800; n++) {
+    const a = tutorialNext(state, board);
+    if (!a) break;
+    const b = mess(a, state) ?? { type: 'end', seat: 0 };
+    const r = applyAction(state, board, b);
+    if (!r.ok && b !== a) { const r2 = applyAction(state, board, a); assert.ok(r2.ok, `${a.type}: ${r2.error}`); events.push(...r2.events); continue; }
+    assert.ok(r.ok, `${b.type}: ${r.error} (${state.phase})`);
+    events.push(...r.events);
+  }
+  return { board, state, events };
+}
+
+test('the tutorial night starts dark, alone, against the Malformed Werewolf, with its two Scouting cards', () => {
+  const board = tutorialBoard();
+  const { state } = newGame(board, tutorialSetup(board.grid));
+  assert.equal(state.players.length, 1);
+  assert.equal(state.players[0].character, 'mikey');
+  assert.equal(state.players[0].name, 'Mikey');
+  assert.equal(state.mystery.monster, 'malformed-werewolf');
+  assert.equal(state.global?.id, 'power-outage');
+  assert.deepEqual(state.scouting.offer, ['baseball-bat', 'medical-kit']);
+  assert.ok(state.mystery.pool.length > 1, 'the Field Guide has suspects to narrow');
+  assert.equal(publicState(state).script, undefined, 'the dice to come are never shown');
+});
+
+test('the coached night: every marker, the breaker, the name, midnight, the kill, then the second wolf', () => {
+  const { state, events } = playNight();
+  const kinds = new Set(events.map((e) => e.type));
+  for (const k of ['powerOn', 'evidence', 'identified', 'monsterDefeated', 'monsterSpawn', 'tutorialEnd']) assert.ok(kinds.has(k), `no ${k}`);
+  assert.ok(!kinds.has('won'), 'the night is never won');
+  assert.deepEqual(state.tutorial.end.reason, 'ambush');
+  const pl = state.players[0];
+  assert.equal(pl.dead, false);
+  assert.equal(pl.injuries.P, 3, "Death's Door");
+  assert.equal(state.phase, 'over');
+  assert.ok(state.mystery.guess?.correct, 'named it: Initiative');
+  // Every route marker was used, and the evidence came where it was planned.
+  const found = Object.fromEntries(state.mystery.found.filter((f) => f.kind !== 'attack').map((f) => [f.cell, f.code]));
+  const { board } = playNight();
+  for (const [at, code] of [['B11', 'PA'], ['G9', 'CM'], ['K15', 'GL'], ['G13', 'TS']]) assert.equal(found[cellAt(board.grid, at)], code, at);
+  // Only scripted Obols came out: one Attack (Sluggish), one Event.
+  assert.equal(state.mystery.tiersSeen.join(), 'sluggish');
+  // The ambusher came out of the Bar's window.
+  const spawn = events.find((e) => e.type === 'monsterSpawn' && e.ambush);
+  assert.equal(spawn.cell, cellAt(board.grid, AMBUSH.from));
+  // About 15 minutes: the whole night in under 20 turns.
+  assert.ok(state.turn <= 20, `${state.turn} turns`);
+});
+
+test('the scripted night replays exactly', () => {
+  const { board, state } = playNight();
+  const v = verifyReplay(board, state);
+  assert.ok(v.ok, v.error);
+});
+
+test("a careless Mikey (no Defense in the fight) reaches Death's Door early: the night ends, he never dies", () => {
+  const { state, events } = playNight((a, s) => (a.type === 'slot' && a.to === 'defense' && s.round > 8 ? null : a));
+  assert.equal(state.tutorial.end.reason, 'early');
+  assert.equal(state.players[0].dead, false);
+  assert.ok(Object.values(state.players[0].injuries).some((v) => v >= 3));
+  assert.ok(events.some((e) => e.type === 'tutorialEnd' && e.reason === 'early'));
+  assert.ok(!events.some((e) => e.type === 'won'));
 });
