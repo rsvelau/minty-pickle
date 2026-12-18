@@ -71,7 +71,8 @@ The rules so far: a character dealt with two stats both at A or better gets a 20
 rolled for every such pair. One effect per synergy, at three potencies set by the lower of the two stats (A, S, SS),
 and an S or SS pair can still roll a lower potency. They should be rare, and several at full potency should be very
 unlikely. They'll be designed for one of the field, the TOC or Home Base rather than all changing the night itself.
-The first list of ideas (two per stat pair) is set aside to be rerolled. `powerLevel()` already has a `synergies`
+The first list of ideas (two per stat pair) is set aside to be rerolled. **New pitch (2026-12-18): `docs/SYNERGIES.md`**
+(56 synergies, 28 pairs, field / TOC / Home Base, with questions for the designer). `powerLevel()` already has a `synergies`
 slot (0 for now).
 
 ## The survivor roster (designer, 2026-12-01) — done

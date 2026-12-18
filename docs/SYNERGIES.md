@@ -1,0 +1,253 @@
+# Synergies: the pitch (2026-12-18)
+
+A pitch for the designer, not built. It follows the parked rules in `docs/BACKLOG.md` ("Parked: synergies", 2026-12-04):
+a character dealt two stats both at A or better rolls a 20% chance of a synergy for that pair; one effect per synergy;
+potency A / S / SS set by the lower of the two stats (an S or SS pair can still roll a lower potency); rare; each one
+built for **the field, the TOC or Home Base**.
+
+## How the list is shaped
+- **8 stats, 28 pairs, 2 synergies a pair: 56.** The old note's "21 effects" was 7 stats; Faith makes it 28.
+- **The two synergies of a pair always live in different places**, so the same pair can make a hunter, a van member
+  or a base specialist. Split: **19 field, 18 TOC, 19 Home Base** (10 pairs field + Home Base, 9 field + TOC, 9 TOC +
+  Home Base).
+- **A rolled pair gets one of its two**, at random (question 2).
+- **Potency:** A is a taste (usually once a night), S makes it a role, SS makes it the character's signature (more uses,
+  a wider reach, or one extra twist). A ladder never adds a new kind of power at A that only SS can stop.
+- **Where each one works:**
+  - **Field** synergies work only while the character is out hunting.
+  - **TOC** synergies work only while they sit in the van. They follow the TOC's rule: the same synergy on two members
+    doesn't stack; the higher potency counts. Uses are shared by the team, like Ping's.
+  - **Home Base** synergies work only while the character holds the named post. A post that is a station needs that
+    station working. The rest is base support that reaches the hunt only through its setup, as the Home Base spec asks.
+- **"A night"** is one game. **"Not what its own rules hide"** means Fog, an incorporeal monster's hiding and a
+  disguise stay as they are (Ping's rule, `docs/TOC.md`).
+
+## Guard rails (no synergy breaks the game or answers a monster alone)
+- **Uses are counted.** Anything that touches a weakness, a stun or a monster's movement is a few times a night at
+  most, so a weakness track still needs the team's own hits (Monster Design lesson 5), and a stop is a timing play,
+  never a lock (lesson 18).
+- **Hidden things stay hidden.** No synergy undoes what a monster's own rules hide (Fog, incorporeal, disguise).
+  Seeing it is still Ping's job, and the Ping's own rules don't change.
+- **Nothing ignores toughness wholesale.** At most −1, on one hit (Called Shot S).
+- **Safe places keep their clocks.** Barricades, Salt Circles and the shrine all still give way (lesson 16).
+- **Loopholes closed in the text:** no Blink out of a grab; any monster attack on its space puts out a shrine or
+  smashes a sentry; every deduction help rules out only suspects the evidence still fits, never the real monster.
+- **Stars don't move.** Balance runs (`TEAM_GRADE=A` and up) deal no synergies unless a switch turns them on
+  (question 7). A stars rating stays a rating of the base game.
+
+---
+
+## The 56
+
+### 1. Fighting + Marksmanship: the gunfighter
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Overwatch** | Field | End your turn without moving: until your next turn, the first time the monster moves into your sight within Mid range, take one free projectile shot at it (its Reload as normal) | The trigger reaches Long range | And once a night the hit ends the monster's movement where it stands |
+| **Drill Sergeant** | Home Base: Guard Post | Watch members' hits on raiders +1 | +1, and every Watch member starts a raid already armed (no walk to the Armory) | +2, and the Incursion chance −2% |
+
+### 2. Fighting + Arcane: the spellblade
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Runed Blade** | Field | Once a night, a melee hit of yours also counts as Magic (a Magic weakness hit where it has one) | Twice a night | Three times; that hit adds your Arcane modifier as one more badge |
+| **Ward Caster** | TOC | Once a night, on a hunter's turn, ward them: +2 Defense against the next hit before their next turn, any damage type | Twice a night | Three times, +3 |
+
+### 3. Fighting + Alchemy: the combat medic
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Field Tonic** | Field | Once a night, a free action: pay any 1 Obol to heal one Physical tier on yourself or a teammate on your space | Twice a night | Three times, Physical or Mental |
+| **Liniment** | Home Base: Apothecary | 1 character in the Training Yard heals as if Resting | 2 characters | Every trainee and everyone on the Watch |
+
+### 4. Fighting + Engineering: the barricader
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Barricader** | Field | Doors you Nail Shut or Lock get +4 health | +8 | +8, and once a night the monster that breaks one of your doors loses its next action |
+| **Field Fortifier** | TOC | Once a night, a hunter may Nail Shut a door they're beside with no card, at the TOC member's Engineering grade | Twice a night | Three times, the door +4 health |
+
+### 5. Fighting + Sleuthing: the tactician
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Combat Analyst** | TOC | Once the monster has made 3 attacks on hunters this night, every hunter gets +1 Defense against its Close Physical attacks | After 2 attacks | After 2, +2 |
+| **Watch Commander** | Home Base: Situation Room | In a raid, the defenders take round 1 before the raiders move | And the defenders start on lit squares of the player's choice | And raiders' toughness −1 in the raid |
+
+### 6. Fighting + Speed: the skirmisher
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Hit and Run** | Field | After a melee hit, move 1 step for free | 2 steps | 3 steps, after a hit or a miss |
+| **Scramble Drill** | TOC | The first round after midnight, every hunter moves +2 steps | +3 | +4, and once a night the team may call one more scramble (+2 to every hunter that round) |
+
+### 7. Fighting + Faith: the last stand
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Last Stand** | Field | At Death's Door you keep all your Defense slots (not one die) | And your melee hits +2 while at Death's Door | And once a night a hit that would kill you leaves you at Death's Door instead (after Close Call) |
+| **Chaplain** | Home Base: Sanctuary | 1 Demoralized character a game counts down 1 more | 2 characters | Every Demoralized character |
+
+### 8. Marksmanship + Arcane: the hexslinger
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Spell Gunner** | Field | Your spells reach as projectiles do: the TOC's Marksmanship range bonus applies to them, and Close spells reach 2 | And Mid spells reach 3 | +1 more reach on each, and your spells' Reloads are a pip easier |
+| **Ley Surveyor** | TOC | 1 more Black Dice marker known at the start (on top of the TOC's Arcane, up to all) | And hunters may attune a known marker from 1 space away | From Mid range, and 2 more known |
+
+### 9. Marksmanship + Alchemy: the grenadier
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Grenadier** | Field | Your thrown Alchemy (Molotov, Splash, Hurl...) reaches +1 | +1, and its damage +1 | And once a night a thrown item isn't spent |
+| **Handloader** | Home Base: Apothecary | 1 hunter's projectile weapon starts the next hunt loaded: its first Reload succeeds by itself | 2 hunters | Every hunter, the first two Reloads |
+
+### 10. Marksmanship + Engineering: the gunsmith
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Sentry Gun** | TOC | Once a night after midnight, a hunter sets a sentry on their space: each round it shoots the monster if it's in sight within Mid, 2d6 (a projectile; toughness applies), for 3 monster turns; any monster attack on its space smashes it | 4 monster turns | Twice a night |
+| **Gunsmith** | Home Base: Mechanic Shop | One more repair a game | Marksmanship weapons repair free | And fusing them costs half the Scrap |
+
+### 11. Marksmanship + Sleuthing: the sniper
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Called Shot** | Field | Once the monster is identified, once a night a projectile hit counts as one of its weaknesses (your pick) | And that hit ignores 1 toughness | Twice a night |
+| **Spotter** | TOC | Twice a night, a hunter may shoot at a monster a teammate sees though they can't (range still counts) | 4 times | 6 times |
+
+### 12. Marksmanship + Speed: the run-and-gunner
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Run and Gun** | Field | Once a turn, shoot in the middle of your move and finish the move after | And after 3+ steps this turn, your Reload is a pip easier | And a quick reload on a 5 or 6 |
+| **Poacher** | Home Base: Dispatch | A run that brings home a card brings a Marksmanship weapon, +1 | Runs always bring a card | The card is +2 |
+
+### 13. Marksmanship + Faith: the witch hunter
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Benediction of Arms** | TOC | Once a night, bless a hunter's projectile weapon for their next 2 turns: its shots count as Holy | Twice a night | Three times, and blessed shots +1 damage |
+| **Silver Caster** | Home Base: Mechanic Shop | 1 hunter starts the next hunt with 2 silver rounds (those shots count as silver) | 3 rounds | 2 hunters, 3 rounds each |
+
+### 14. Arcane + Alchemy: the transmuter
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Transmuter** | Field | Twice a night, one Obol you spend counts as any colour | 4 times | Once every round |
+| **Curse-Breaker** | Home Base: Library | Curses lifted at half the cost | Free | Free, and the freed card rises one quality (+2 at most) |
+
+### 15. Arcane + Engineering: the techno-occultist
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Spirit Box** | TOC | Once a night, after the first Evidence card is turned, the team rules out 1 suspect the evidence still fits (never the real one) | Twice a night | Three times |
+| **Enchanter's Bench** | Home Base: Mechanic Shop | One more identification a game | Two more, and clearance one grade lower | Identification free, and they can identify Cursed cards (the curse shows before anyone carries it) |
+
+### 16. Arcane + Sleuthing: the occult detective
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Second Sight** | Field | You know where the monster is through walls within 2 spaces (not what its own rules hide) | Within 3 | Within 4, and points of interest too |
+| **Profiler** | TOC | The Casebook starts with 1 suspect ruled out | 2 | 3 |
+
+### 17. Arcane + Speed: the blinker
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Blink** | Field | Once a night, instead of moving, appear on any open space within 2, walls no bar; not while grabbed, carried or held | Twice a night | Three times, within 3 |
+| **Courier of Secrets** | Home Base: Dispatch | A run comes home with a Dossier: a free starting Evidence hint for the next hunt | And its Obols as usual | Two hints |
+
+### 18. Arcane + Faith: the exorcist
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Litany** | TOC | Hunters standing lit: +1 Defense against Mental and Spiritual hits | +1 lit or dark | +2 lit, +1 dark |
+| **Exorcist** | Home Base: Sanctuary | Quirk cures take 1 game less (at least 1) | And cost a third less | And two cures at once |
+
+### 19. Alchemy + Engineering: the industrial chemist
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Supply Drop** | TOC | The first Care Package holds 2 more black Obols | Every package 1 more | Every package 2 more |
+| **Distillery** | Home Base: Apothecary | Injury heals at the Apothecary cost 1 Obol less (at least 1) | 2 less | And one heal a game is free |
+
+### 20. Alchemy + Sleuthing: the forensic chemist
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Blood Sample** | Field | After you've hit the monster 2 times, the team learns one of its weaknesses, identified or not | And after 4 hits, a second | After 1 hit, then 3 |
+| **Luminol** | TOC | Once a night, the team learns the monster's space and the spaces it crossed last round (not what its own rules hide) | Twice a night | Three times |
+
+### 21. Alchemy + Speed: the runner's brew
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Adrenal Brew** | Field | Once a night, craft a heal recipe in the middle of your move without stopping, and your next commit gets +2 steps | Twice a night | Three times, +3 steps |
+| **Supply Runner** | Home Base: Dispatch | Each game they're out on a run, 1 hunter starts the next hunt with a black Obol | 2 hunters | Every hunter |
+
+### 22. Alchemy + Faith: the chrismist
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Blessed Salt** | TOC | Salt Circles hunters lay last 1 monster turn longer | And once a night a monster stopped by one takes a Holy weakness hit (where it has one) | +2 monster turns |
+| **Hospice** | Home Base: Sanctuary | Resting characters heal 1 more Spiritual or Mental tier every 2 games | Every game | And one Resting character a game heals fully |
+
+### 23. Engineering + Sleuthing: the trapper
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Tripwire** | Field | Once a night, set a tripwire on your space or one beside it: when the monster enters it, everyone learns where it is and it loses 2 steps | Twice a night | Three times, and once a night it stops there |
+| **Surveillance Cams** | TOC | Before round 1, set 1 camera on any space: points of interest within 3 are known, and the monster is seen there in line of sight | 2 cameras | 3 cameras |
+
+### 24. Engineering + Speed: the wheelman
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Express Delivery** | TOC | Care Packages land 1 turn earlier | 2 turns earlier | And the crate may open on any space within 3 of its marker |
+| **Pit Crew** | Home Base: Mechanic Shop | Renovations work at once (not after the next game) | And station upgrades 10% cheaper | 20% cheaper |
+
+### 25. Engineering + Faith: the shrine-builder
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Wayside Shrine** | Field | Once a night, build a shrine on your space: it stays lit for the rest of the night; any monster attack on its space puts it out | It lights the spaces round it too | Two shrines |
+| **Altar Keeper** | Home Base: the altar (a new one-seat post) | Revivals cost a quarter less | And the revived choose their new quirk from 2 | Half the cost |
+
+### 26. Sleuthing + Speed: the scout
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Scout Ahead** | Field | Before round 1, move up to 4 steps for free | 6 steps | 8 steps |
+| **Radio Relay** | TOC | Ping recharges 1 round faster (every 2 at the fastest) | And the hunter nearest its centre gets +2 steps that turn | 2 rounds faster (every 2 at the fastest) |
+
+### 27. Sleuthing + Faith: the discerner
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Discernment** | TOC | Each Sanctify also reveals points of interest within 2 | Within 3, and 1 more Sanctify a night | 2 more Sanctify a night |
+| **Omen Reader** | Home Base: Situation Room | Incursion chance −2% | −4%, and the party (which raiders, how many) is known before the raid, so the loadout can change | −6% (the 4% floor stands) |
+
+### 28. Speed + Faith: the guardian angel
+| Synergy | Where | A | S | SS |
+|---|---|---|---|---|
+| **Guardian Angel** | Field | Once a night, when a teammate within 3 is about to be hit, move up to 3 steps first; if you end beside them, you may Protect (take the hit with your own pool) | Twice a night, 4 steps | Three times, 5 steps |
+| **Pilgrimage** | Home Base: Dispatch | A run to a shrine: no Obols, but 1 hunter has +1 Luck next hunt | 2 hunters | Every hunter |
+
+---
+
+## Identities and strategies they open
+Some characters the rolls could make (each needs two rolled pairs):
+- **The Sentry** (Fighting, Marksmanship, Sleuthing at A+): Overwatch + Called Shot. Holds a crossroads and punishes the
+  monster's approach.
+- **The Paladin** (Fighting, Speed, Faith): Last Stand + Guardian Angel. Runs to whoever is in trouble and won't die
+  doing it.
+- **The Quartermaster** (Engineering with Marksmanship and Speed): Gunsmith + Pit Crew. Never hunts; the base runs on them.
+- **The Oracle in the van** (Arcane, Sleuthing, Engineering): Profiler + Spirit Box. The team walks out with the
+  Casebook half done.
+
+What they ask of the team or the organization:
+- **Field, TOC or Home Base?** A character with one field and one TOC synergy has two jobs, and you choose each night.
+  This is the TOC's trade-off ("your strongest character either hunts or helps from the van") made personal.
+- **Staffing beyond the station's stat.** A Fighting + Alchemy medic belongs at the Apothecary even though Fighting
+  does nothing there. Home Base synergies make the roster's second stats matter.
+- **Team builds:** a **fortress** team (Barricader, Field Fortifier, Blessed Salt, Wayside Shrine) holds ground and
+  makes the monster come to it; a **hunter-killer** team (Called Shot, Blood Sample, Runed Blade) fights the monster's
+  weaknesses early; a **ghost** team (Scout Ahead, Second Sight, Surveillance Cams, Luminol) wins on information and
+  tempo.
+
+## Watch out for
+- **Deduction can stack:** Profiler, Spirit Box and Sleuthing's own rule-outs on one team could empty the Casebook
+  early. Each is capped, but a TOC of three deducers is the case to playtest first.
+- **Healing can stack at home:** Liniment, Distillery and Hospice all cut injury time. A base with all three makes
+  back-to-back Operations cheaper. That's the reward, but measure it against the cost-of-a-win rule.
+- **Many "once / twice / three times a night" ladders.** They are easy to read and to balance. If you'd rather each
+  ladder grows in a different way, I can rework the duller ones.
+
+## Questions (each with a default)
+1. **28 pairs, not 21?** Default: 28 (Faith included).
+2. **Which of a pair's two:** Default: rolled at random (rare and surprising). Or the player picks when it's dealt.
+3. **Training a stat to A:** does a newly qualifying pair roll? Default: yes, one roll per pair the first time it
+   qualifies, never again (no farming).
+4. **How many at most:** a character with 5 stats at A+ has 10 pairs and rolls about 2 synergies on average. Default:
+   at most 3, like quirks.
+5. **Power Level:** Default: field synergies +2 / +3 / +4 (A / S / SS), TOC and Home Base +1 / +2 / +3 (they don't
+   change the hunter's own night). Calibrate from play, as the quirks were.
+6. **Home Base posts:** Default: a Home Base synergy works only on its named post. The altar gets a new one-seat
+   keeper post for Altar Keeper.
+7. **Balance runs:** Default: synergies off in `TEAM_GRADE` runs (stars unchanged), with a `SYNERGIES=on` switch and
+   a `SYNERGY=<id>:<grade>` override to playtest one at a time.
+8. **Survivors:** do rescued survivors joining after a win roll synergies? Default: yes, as anyone dealt stats.
