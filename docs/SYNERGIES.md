@@ -83,6 +83,36 @@ One at a time, at SS, 2 games a monster (no synergies: 64 / 105, 22 clean wins).
 - **Below the line (likely chance, worth a second look):** Second Sight −11, Spirit Box −6, Scramble Drill −5.
 - No anomalies (stuck or blocked games) in any run.
 
+### Retuned and measured again (2026-12-18, round 2)
+**Changes.** Too strong: Field Tonic (2 Obols at A, 1 from S; 1 / 1 / 2 a night), Ley Surveyor (remote attune 1 / 2 a
+night from the next space, was unlimited and from Mid), Profiler (1 at the start; S +1 after the first Evidence card;
+SS 2 + 1), Last Stand (2 dice at Death's Door, SS all; the death-save is gone). Replaced: Courier of Secrets (safe
+houses). Stronger: Overwatch (set any time after midnight, movement kept), Spotter (+1 damage too), Transmuter (now
+passive: recipe colours), Runed Blade (+1 on every melee hit), Spell Gunner (S +1 damage), Adrenal Brew (any craft),
+Sentry Gun (3d6 within 3, 3 / 5 rounds), Express Delivery (2 / 3 turns sooner, a card from S, a midnight crate at
+SS), Supply Drop (3 / 2 / 3), Luminol (the monster rises into an ambush and loses its first turn), Omen Reader
+(−3 / −5 / −8 %), Pilgrimage (2 hunters / all / all and one +2). Bots now use every active synergy. A bug fixed: Spotter
+never applied (it keyed on the turn counter, which ticks over at the roll).
+
+**Runs.** All-C team, 4 players, expert bots, **10 games a monster** (about 535 games a run). Field synergies on **one
+hunter only** (`SYNERGY_SEAT=0`); TOC and Home Base ones for the team. Chance is about ±4 points (two standard errors).
+No synergies: **64.0%** (38% of wins clean). With an all-A TOC (for Ping and Sanctify): **87.5%** (69% clean).
+
+| Synergy | A | SS | Clean wins (SS) | Read |
+|---|---|---|---|---|
+| Ley Surveyor (TOC) | +5.4 | +7.7 | 38% | **Still the strongest.** Even A (one more Black Dice marker known) gives +5: more dice for everyone. Next lever: no extra marker at A. |
+| Sentry Gun (TOC) | +1.9 | +5.7 | 44% | Strong at SS (two guns). Fine for a TOC signature; watch it. |
+| Courier of Secrets (Home) | −4.7 | +4.1 | 43% | Chance both ways; the safe houses help clean wins. |
+| Field Tonic (field) | +1.3 | +2.1 | **51%** | Wins are fine now, but clean wins jump 38% → 51% on one hunter. Next lever: 2 Obols at every grade. |
+| Blood Sample, Runed Blade | +1 to +2 | +1.5 to +2 | 37% | Small and steady: good. |
+| Discernment (TOC) | 0 | +1.7 | 74% | Small. |
+| Guardian Angel, Overwatch, Second Sight, Transmuter, Radio Relay, Spotter | about 0 | about 0 | 34-43% | **Still no measurable effect.** They fire (Overwatch rarely gets its shot; Radio Relay, Spotter and Luminol fire often) but don't move a bot's game; the all-A TOC runs are near their ceiling too. |
+| Luminol (TOC) | −1.8 | −1.8 | 39% | Ambushes happen; no gain measured. |
+| Last Stand (field) | −1.5 | −1.8 | 38% | Now about neutral (was +8 for four hunters with the death-save). |
+| Profiler (TOC) | −3.0 | **−6.8** | 40% | **Ruling suspects out early hurts the bots**: they name the monster and skip to midnight sooner, less ready. A bot issue more than a card issue; with players it should help. |
+
+No anomalies in any run.
+
 ## Guard rails (no synergy breaks the game or answers a monster alone)
 - **Uses are counted.** Anything that touches a weakness, a stun or a monster's movement is a few times a night at
   most, so a weakness track still needs the team's own hits (Monster Design lesson 5), and a stop is a timing play,

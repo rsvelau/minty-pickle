@@ -14,7 +14,7 @@
 //   state.syn = { uses: {}, attacks: n (monster attacks on hunters), sentries: [{ cell, until, seat }],
 //                 shrines: [{ cell, radius }], cams: [cells], scramble: round, lairSeen: bool }
 //   pl.overwatch = { round, fired? } · pl.guarding = { seat, round } · pl.blessUntil = round · state.syn.silverRounds / freeReloads = n (team stores)
-//   pl.synHits = n (Blood Sample) · pl.spotted = turn · pl.synMove = steps for the next commit
+//   pl.synHits = n (Blood Sample) · pl.spotted = round · pl.synMove = steps for the next commit
 import { SYNERGY_BY_ID, synergiesOf, POTENCIES } from './cards/synergies.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
@@ -227,10 +227,10 @@ const ACTIVE = {
   // 11. Spotter (reworked: attacks need no line of sight here): your projectile shots this turn reach 2 farther.
   spotter: {
     place: 'toc', max: once([2, 4, 6]),
-    targets: (state, board, pl) => (pl.spotted === state.turn ? [] : [{ self: true, name: 'spot for this turn' }]),
+    targets: (state, board, pl) => (pl.spotted === state.round ? [] : [{ self: true, name: 'spot for this turn' }]),
     run(state, board, pl, g, t, ctx) {
-      if (pl.spotted === state.turn) return 'already spotted this turn';
-      pl.spotted = state.turn;
+      if (pl.spotted === state.round) return 'already spotted this turn';
+      pl.spotted = state.round;   // (the round, not state.turn: that ticks over at the roll, after an idle-phase spot)
       ctx.log(state, `The TOC spots for ${pl.name}: their shots reach 2 farther and hit 1 harder this turn.`);
       return null;
     },
@@ -464,7 +464,7 @@ export function reachBonus(state, pl, a, card, tocRange) {
   if (sg) n += tocRange + (a.range === 'close' ? 1 : 0) + (a.range === 'mid' && sg !== 'A' ? 1 : 0) + (sg === 'SS' ? 1 : 0);
   const gr = isThrown(a, card) ? fieldSyn(state, pl, 'grenadier') : null;
   if (gr) n += 1;
-  if (isShot(a) && pl.spotted === state.turn) n += 2;
+  if (isShot(a) && pl.spotted === state.round) n += 2;
   return n;
 }
 // Before the damage: { bonus, toughLess, kinds: [extra weakness elements], notes: [text] }.
@@ -484,7 +484,7 @@ export function hitMods(state, pl, monster, a, card) {
   // Spell Gunner (S, SS): spells +1 damage (2026-12-18).
   if (a.spell && ['S', 'SS'].includes(fieldSyn(state, pl, 'spell-gunner'))) { out.bonus += 1; out.notes.push('Spell Gunner +1'); }
   // Spotter (TOC, 2026-12-18): spotted shots +1 damage as well as the reach.
-  if (shot && pl.spotted === state.turn) { out.bonus += 1; out.notes.push('spotted +1'); }
+  if (shot && pl.spotted === state.round) { out.bonus += 1; out.notes.push('spotted +1'); }
   // Last Stand (S): melee +2 at Death's Door.
   const ls = melee ? fieldSyn(state, pl, 'last-stand') : null;
   if (ls && ls !== 'A' && Object.values(pl.injuries ?? {}).some((t) => t >= DEATHS_DOOR)) { out.bonus += 2; out.notes.push('Last Stand +2'); }
