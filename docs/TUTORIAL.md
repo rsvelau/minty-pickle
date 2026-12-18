@@ -1,0 +1,193 @@
+# The tutorial: "Closed Roads" (design plan)
+
+Status: plan, not built. Designer's answers 2026-12-18 are folded in (see "Decisions" at the end).
+
+A one-investigator night for a new profile: Mikey alone in a barricaded corner of Hawthorn Bend, every roll
+scripted, learning each marker type, restoring the quadrant's power, identifying and killing a Malformed Werewolf.
+The kill is not the end: a second Malformed Werewolf sucker-punches Mikey into Death's Door, Dylan, Monica and Susan
+come to his rescue, and the story continues at Home Base, where a time skip heals him and normal play begins.
+
+## 1. Entry
+
+- **Profile flag** (`game/profile.js`): `tutorial: 'pending' | 'done' | 'skipped'`. `newProfile` sets `pending`;
+  `readProfile` reads a profile without the field as `done` (existing profiles are never prompted).
+- **New game** (`app/gameShell.js`): with `pending`, a modal first: *First night on the job?* **Play tutorial** /
+  **Skip**. Skip sets `skipped` and opens the normal New game screen.
+- **Extras → Tutorial**: replay any time (existing profiles included). A replay outside the first run is a
+  practice night: it ends at the cutscene and does not replay the Home Base story or touch the campaign.
+- **Exit tutorial** in More at any time; on the first run, exiting counts as Skip.
+- The tutorial game is never settled as a hunt (no survivor joins, no Obols, no Demoralized, no Home Base day of
+  its own). Its only campaign effect is the story ending in §6.
+
+## 2. The map: Hawthorn Bend (Closed Roads)
+
+- `src/maps/hawthorn-bend-tutorial.json`, a copy of Hawthorn Bend edited in the map editor; listed nowhere else.
+- One quadrant is playable. Every street out of it is blocked with existing props: sawhorse barricades (the
+  blocked street variant), the overturned school bus, the wrecked car in a ditch, condemned buildings. Inside, the
+  streets make one loop with short side pockets; no dead ends the player can't walk back out of.
+- Markers are hand-placed (story layout `default`) and each Investigation marker fits the clue it will turn
+  (`game/cluePlaces.js`), so no trails appear:
+  Pawprints Too Large (outdoor), Claw Marks in a Locked Room (a room door, behind the Key), Glass Broken Outward
+  (a window), Transformation Site (the Lair; not a street).
+- A new site, **Substation** (`core/sites.js`): a fenced transformer yard with a breaker box, holding the
+  tutorial's Objective marker.
+- **Hidden markers on** (designer): the van's sightline shows the first two markers; the rest are found by walking.
+
+## 3. Determinism (the scripted night)
+
+All randomness goes through `random(state)` (rules.js). A raw queue on it would break whenever the call order
+changes, so the tutorial scripts each draw **by role**, at named sites in the rules, and anything unscripted falls
+back to the seeded generator:
+
+| Draw | Fixed by |
+|---|---|
+| Monster | forced: `malformed-werewolf`; the Field Guide pool is the ★ monsters, so the evidence leaves one |
+| Scouting offer | fixed two cards (a plain melee weapon and one utility card) |
+| Equipment deck, Event deck | stacked in a fixed order |
+| Obol bag | drawn in a fixed order (Evidence, Attack, Event, Evidence, Evidence...) |
+| Face-down Evidence | fixed order: each marker turns its planned card |
+| Mikey's black and white dice | `setup.script.playerDice`: one entry per roll |
+| Monster action dice, damage dice | `setup.script.monsterDice` / `monsterDamage`: one per round |
+
+The script lives in the setup, so the replay record still plays back exactly (`REPLAY=1`, tests). Rolls are
+written so the planned route works, and so a player who wanders still gets usable dice (markers stop the pawn
+anyway, so exact counts matter little).
+
+**Ending rules** (`setup.tutorial`):
+- Mikey reaching **Death's Door at any time** ends the night at once: the game emits `tutorialEnd { reason }` and
+  the view plays the rescue cutscene (§5). He never dies (designer, answer 3).
+- The first wolf reaching 0 health does not win the night: it triggers the second wolf (§4, beat 16).
+
+## 4. The night, beat by beat
+
+The coach (`src/play/tutorial.js`, view only) shows a short card per step, highlights what to press (a dock
+button, a marker, an arrow, a dice slot) and moves on when the session emits the matching event (`collect`,
+`obol`, `rolled`, `midnight`, `monsterAttack`, plus UI events such as "Casebook opened"). Solo settings: one
+investigator (Mikey), the clock moves after every turn, Quick movement, no bots, no TOC, no field gear. Target
+length about 15 minutes.
+
+1. **The van.** The goal (find evidence before midnight, name the monster, then defeat it) and the clock (11 PM,
+   5 minutes a turn). The quadrant is dark: **the power is out** (lamps dead, windows black).
+2. **Scouting.** Two cards; take one. Shows the Skills sheet.
+3. **Roll and move.** Roll 2 black dice, slot to Move, reach a **White Dice** marker. White dice wait in reserve,
+   rolled when you choose, gone at the end of that turn.
+4. **Black Dice marker.** Attune: 3 dice every turn from now on.
+5. **Investigation #1.** An Evidence Obol: *Pawprints Too Large*. Casebook and Field Guide; the suspects narrow.
+   Hidden markers: walking reveals what you can see.
+6. **Restore the power: Objective marker + the light lesson** (designer, answer 4). The red flag at the
+   Substation is the night's one unique objective, shown from the start (tutorial only; a normal night's
+   objectives appear at midnight, and the coach says so). Reach it and **Throw the Breaker** (verb `perform`,
+   scripted to succeed). The quadrant's streetlamps and windows flicker back on, block by block. Then the light
+   lesson in a lamp's pool: ☀ LIT gives a second Defense slot and +2 movement; the chip shows LIT or DARK.
+   This also lights the street where the fight will be.
+7. **Defense before investigating.** Slot a die to Defense standing in light.
+8. **Investigation #2.** An Attack Obol: a Sluggish Physical strike, blocked by the slotted Defense; the Attack
+   card turns over.
+9. **Key marker.** Unlocks the building's doors.
+10. **Research marker** inside: *Claw Marks in a Locked Room*.
+11. **Equipment marker** in the same building: the **Silver Letter Opener**. The coach points at the silver
+    weakness in the Field Guide.
+12. **Investigation #3.** An Event Obol (a simple Event card), then *Glass Broken Outward* at a window.
+    Foreshadowing: the Casebook notes **two sets of pawprints** by the window.
+13. **Name the monster.** Only the werewolf family is left; the Sluggish Attack singles out the Malformed
+    Werewolf. Naming it earns Initiative: the spawn point is marked ☠.
+14. **Investigation #4.** The **Transformation Site** (the Lair). All the evidence is in: **Skip to midnight**.
+    (An optional Alchemy beat before it: the Obols in hand pay for a recipe, or the tab is just shown.)
+15. **Midnight: the fight**, in the lit street. Scripted rounds:
+    - Round 1, **Terrifying Howl**: read the action banner and the danger ring, slot Defense, block it.
+    - Round 2, **Vicious Pursuit**: a claw gets through for one tier (Sprained). Injuries explained.
+    - Mikey's silver hits work down the weakness track (toughness drops at 2 and 4 hits).
+    - One roll a pip short: **Luck** nudges it.
+    - **Lick Wounds**: it retreats and heals; werewolves move at half speed indoors and leap through windows.
+    - The kill: about 4 hits (12 health, toughness 2, Pierce 5 on 2-3).
+16. **The sucker punch** (designer: a second wolf comes out when the first dies). As the first wolf falls, the
+    camera swings: a second Malformed Werewolf **leaps out through a window behind Mikey** (the werewolves'
+    `leapsWindows`, the window from beat 12) and strikes before he can turn. An unblockable scripted blow puts his
+    Physical track straight to tier 3; he plays the **Death** animation and goes down, the red Death's Door
+    halo under him. `tutorialEnd { reason: 'ambush' }`.
+    - If Mikey reaches Death's Door earlier (any time in the night), the same ending plays with
+      `reason: 'early'`; the cutscene handles whichever wolf (or wolves) are up.
+
+## 5. The rescue (cutscene)
+
+On the board, no player input: headlights, and the van comes round the barricade. Dylan, Monica and Susan jump out.
+Dylan (Marksmanship C) fires, Monica (Arcane C) lights the street, Susan (Faith C) drags Mikey to the van; the wolf
+flees (or dies, see Questions). Short lines of dialogue over it, then fade to black.
+
+New pieces: a small cutscene player (`src/play/cutscene.js`: camera moves, figure walks and animations, text
+cards, waits) reusing the board's figures, `focusOn`, the character rigs' clips, and the van. It is not a game
+state: the tutorial game ends before it starts.
+
+## 6. Home Base and the time skip
+
+- After the fade: the Home Base board (`play/homeBoard.js`) with Mikey in the Dormitory, injured (Physical tier 3,
+  the injury the profile now carries).
+- **Exposition** in dialogue cards on the Home Base board: who the four are, the factory, why the town needs them,
+  the hint that two wolves at once is not normal (a hook for later). Touches the Dormitory and a station or two
+  only by name; no station lessons.
+- **Time skip** (designer, answer 2: nothing else happens but Mikey healing): a card ("Three weeks later..."),
+  then Mikey's injuries are cleared by a dedicated `tutorialRecovery(profile)`: no `advanceDay`, so no Incursions,
+  no gear days, no rests or treatments elsewhere, no day count change.
+- Then normal play: the flag goes to `done` and the title screen's New game is open as usual.
+
+## 7. Build order
+
+1. Profile flag, the New game prompt, Extras → Tutorial, Exit tutorial.
+2. The map: barricades, loop route, Substation site, markers.
+3. Rules: the role-based script, the tutorial setup (forced monster, stacked decks), Throw the Breaker objective
+   and the dark quadrant, the second wolf, `tutorialEnd`. `tests/tutorial.test.js`: the scripted path ends in
+   `ambush`; a player who ignores the coach ends in `early`, never in a death; the replay check.
+4. The coach (`play/tutorial.js`).
+5. The cutscene player and the rescue; the Home Base exposition and time skip.
+6. Playtest by hand (phone and desktop), then publish both editions.
+
+## 8. What a new player needs to know (★ monsters)
+
+**Taught hands-on in the tutorial:**
+1. The goal and the clock: 11 PM, 5 minutes a turn, what midnight changes, winning by the monster's objective.
+2. The turn: roll black dice, slot to Move or Defense, Quick movement and the arrows, End turn; every stop is a
+   chance to act.
+3. Markers: Investigation (an Obol), Research (Evidence without an Obol), White Dice (reserve, rolled when you
+   choose, gone at the end of the turn), Black Dice (one more die every turn), Key (a building's locked doors),
+   Equipment (a card), Objective (the night's goals; normally at midnight).
+4. Hidden markers: you only know what someone has seen.
+5. Obols: the four colours and what each does when drawn; you keep them.
+6. Evidence: Casebook, Field Guide narrowing, the Attack card's type, the Lair, naming for Initiative, Skip to
+   midnight.
+7. Light: a second Defense slot and +2 movement in a lit space.
+8. Defense: slot before investigating and before the round ends; damage against your total; blocked or one tier.
+9. Injuries: three tracks; tier 3 is Death's Door (and, at home, injuries take time to heal).
+10. The monster's turn: action dice shown at the start of the round, the banner and danger rings, it acts at the
+    round's end.
+11. Ranges: Close, Mid, Long.
+12. Fighting back: Equipment skills and their die faces, toughness, weaknesses and the weakness track, reading the
+    monster card.
+13. Luck: nudge a die by 1.
+14. Scouting: pick a starting card.
+
+**Mentioned in one line:** Alchemy recipes (heal injuries, draw Equipment), Hand over (with a team), Event cards
+and choices, Close Call, Exhaust, corporeal monsters bashing doors, the Formula view, bots filling empty seats.
+
+**Left out:** the TOC, Synergies, Quirks, Home Base stations and field gear, Incursions, survivors and the roster,
+Care Packages, sealed rooms and Breach, Overwatch, objective items, multi-monster and complex monster rules.
+
+## Decisions (designer, 2026-12-18)
+
+1. Existing profiles: no prompt; Extras → Tutorial only.
+2. Finishing starts the story: Mikey knocked into Death's Door (Death animation), the other three rescue him, back
+   to Home Base, exposition, a time skip in which only Mikey heals, then normal play.
+3. Death's Door at any point ends the tutorial early and goes to the rescue cutscene.
+4. One unique objective: turn the power back on in the quadrant, part of the light lesson.
+5. Hidden markers on.
+6. About 15 minutes.
+7. The fight ends with a second Malformed Werewolf sucker-punching Mikey into Death's Door when the first dies.
+
+## Questions still open
+
+1. A new profile that **skips**: should it still get the Home Base exposition (Mikey unhurt, no rescue), or go
+   straight to normal play?
+2. **Power out:** the simplest build darkens the whole tutorial map (the existing Power Outage switch); darkening
+   only the quadrant, with the rest of town lit beyond the barricades, needs per-area lighting (new work). Which?
+3. In the rescue, does the second wolf **flee** (a story hook) or **die**?
+4. Dialogue: should Claude draft placeholder lines for the cutscene and the Home Base exposition, for you to
+   rewrite?
