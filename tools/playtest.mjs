@@ -177,7 +177,7 @@ function play(monster, players, seed) {
   }
   // Overwatch use (synergies.js): shots held, fired, leg shots.
   for (const l of state.fullLog ?? []) {
-    if (l.includes(' sets Overwatch')) owCount.set('held', (owCount.get('held') ?? 0) + 1);
+    if (l.includes(' is on Overwatch')) owCount.set('switched on', (owCount.get('switched on') ?? 0) + 1);
     if (l.startsWith('Overwatch: ')) owCount.set('fired', (owCount.get('fired') ?? 0) + 1);
     if (l.startsWith('The leg shot slows')) owCount.set('slowed', (owCount.get('slowed') ?? 0) + 1);
     if (l.startsWith('The leg shot stops')) owCount.set('stopped', (owCount.get('stopped') ?? 0) + 1);

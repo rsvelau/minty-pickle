@@ -38,7 +38,7 @@ const S = (id, name, pair, place, a, s, ss, extra = {}) => ({ id, name, pair, pl
 export const SYNERGIES = [
   // 1. Fighting + Marksmanship: the gunfighter
   S('overwatch', 'Overwatch', ['fighting', 'marksmanship'], 'field',
-    'Twice a night after midnight, hold a shot on your turn: a loaded projectile skill and dice from your pool that meet its requirement. Before your next turn, the first time the monster comes into sight within Mid where it reaches, it fires: its own damage and element. Aim to kill, or for the legs (half damage, the monster loses 2 steps). The weapon is empty after.', 'Three times a night, at any distance it reaches; a leg shot −3 steps.', 'Four times a night; a leg shot stops it where it stands.'),
+    'After midnight, switch Overwatch on or off on your turn (free; it stays on). While on, the first time each round the monster comes into your sight within Mid where a loaded projectile weapon reaches, it fires: the weapon\'s own damage and element, no dice. Aim to kill, or for the legs (half damage, the monster loses 2 steps). The weapon is empty after.', 'At any distance the weapon reaches; a leg shot −3 steps.', 'A leg shot stops it where it stands.'),
   S('drill-sergeant', 'Drill Sergeant', ['fighting', 'marksmanship'], 'home',
     'The Watch\'s and the Guard Post\'s hits on raiders +1.', 'And every defender starts a raid armed.', '+2, and the Incursion chance −2%.', { post: 'guard' }),
   // 2. Fighting + Arcane: the spellblade

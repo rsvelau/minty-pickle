@@ -124,7 +124,7 @@ const PRETA_FEED = 2;
 // The Ankou (ankou.js): within this many steps of the cart a bot closes in on it (with a 6, 6 more).
 const ANKOU_CLOSE_IN = 3;   // (and, to make the horses shy, a teammate this close to hold it for)   // (2026-12-14, 40 games a cell: at 1 about the same, at 3 worse; never: C 40%, D 5%)
 import { checkRequirement, riteOf } from './cards/requirements.js';
-import { synergyActions } from './synergies.js';
+import { synergyActions, fieldSyn, hasOverwatchGun } from './synergies.js';
 
 // --- the bot ------------------------------------------------------------------------
 // Event cards that cost the expert bots most when drawn (2026-12-03: 3,000 games, starters and all-C, all monsters;
@@ -249,6 +249,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     let best = null;
     pl.inventory.equipment.forEach((it, i) => {
       if (it.keepsake && pl.quirks?.includes('sentimental')) return;   // (Sentimental: not that one)
+      // Overwatch (synergies.js): keep the last gun it can fire.
+      if (fieldSyn(state, pl, 'overwatch') && hasOverwatchGun({ inventory: { equipment: [it] } }) && pl.inventory.equipment.filter((x) => hasOverwatchGun({ inventory: { equipment: [x] } })).length <= 1) return;
       const myV = weaponValue(it.id, pl);
       if (myV <= 0) return;
       for (const m of mates) {
@@ -1153,12 +1155,13 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         case 'sentry-gun': if (near(pl.pos, 4)) return use(s, t0); break;
         // (2026-12-18) Overwatch at the end of a turn with the monster about; the TOC's Spotter for a shooter it's a
         // little far for; a Blink away when badly hurt beside it; a door nailed with the monster close.
-        // Overwatch (reworked 2026-12-18): hold the strongest shot; for the legs (V1) when a hurt teammate is near it.
+        // Overwatch (a toggle, 2026-12-18): on once there's a gun to fire; V1 aims for the legs while a hurt teammate
+        // is near the monster, else to kill.
         case 'overwatch': {
-          if (!after || !near(pl.pos, 6)) break;
-          const hurtNear = state.players.some((p) => p !== pl && !p.dead && Object.values(p.injuries ?? {}).some((v) => v > 0) && near(p.pos, 5));
-          const pick = s.targets.find((t) => !!t.legs === hurtNear) ?? t0;
-          return use(s, { item: pick.item, ability: pick.ability, legs: pick.legs });
+          const hurtNear = state.players.some((p) => p !== pl && !p.dead && Object.values(p.injuries ?? {}).some((v) => v > 0) && mon.some((m) => cellRange(g, m.pos, p.pos) <= 5));
+          const want = s.targets.find((t) => !t.off && !!t.legs === hurtNear) ?? (pl.overwatch ? null : s.targets.find((t) => !t.off));
+          if (want) return use(s, { legs: !!want.legs });
+          break;
         }
         case 'spotter': if (!after && near(pl.pos, 6) && !near(pl.pos, 2)) return use(s, t0); break;
         case 'blink': {
