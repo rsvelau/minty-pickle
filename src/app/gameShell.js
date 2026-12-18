@@ -57,6 +57,7 @@ import { cardViewerHTML, wireCardViewer } from '../play/cardViewer.js';
 import { characterViewerHTML, wireCharacterViewer } from '../play/characterViewer.js';
 import { hideSheet, hideSheets } from '../play/sheets.js';
 import { reviveTerms, huntSynergies } from '../game/home/synergies.js';
+import { TUTORIAL_READY, offersTutorial, setTutorial } from '../game/tutorial.js';
 
 export const BUILTIN_MAPS = [builtinHawthorn, builtinElderwood, builtinCapeLament];
 // Dev edition: window.__replayCheck() replays the game on the board from its record (game/replay.js) on a fresh copy
@@ -216,7 +217,7 @@ export function showTitle() {
     </div>`, (el) => {
     el.querySelector('[data-act="profile"]').addEventListener('click', showProfiles);
     el.querySelector('[data-act="continue"]')?.addEventListener('click', () => loadSlot(autoId()));
-    el.querySelector('[data-act="new"]').addEventListener('click', showNewGame);
+    el.querySelector('[data-act="new"]').addEventListener('click', () => (offersTutorial(currentProfile()) ? showTutorialOffer() : showNewGame()));
     el.querySelector('[data-act="home"]').addEventListener('click', () => showHomeBase());
     el.querySelector('[data-act="online"]')?.addEventListener('click', () => showOnline());
     el.querySelector('[data-act="load"]')?.addEventListener('click', () => showLoad(showTitle));
@@ -334,12 +335,14 @@ function showExtras() {
     <div class="screen-menu">
       <button class="primary" data-act="characters" data-focus>Characters<small>Every investigator to collect</small></button>
       <button data-act="cards">Card viewer<small>Every card in the game</small></button>
+      ${TUTORIAL_READY ? '<button data-act="tutorial">Tutorial<small>A first night, step by step</small></button>' : ''}
       ${PLAYER ? '' : '<button data-act="editor">Map editor<small>Build and edit maps</small></button>'}
     </div>`, (el) => {
     el.querySelector('[data-back]').addEventListener('click', showTitle);
     el.querySelector('[data-act="characters"]').addEventListener('click', showCharacterViewer);
     el.querySelector('[data-act="cards"]').addEventListener('click', showCardViewer);
     el.querySelector('[data-act="editor"]')?.addEventListener('click', enterEditor);
+    el.querySelector('[data-act="tutorial"]')?.addEventListener('click', () => startTutorial({ practice: true }));
   });
 }
 function showCharacterViewer() {
@@ -355,6 +358,34 @@ function showCardViewer() {
     el.querySelector('[data-back]').addEventListener('click', showExtras);
     wireCardViewer(el);
   });
+}
+
+// --- The tutorial (docs/TUTORIAL.md; game/tutorial.js) ---------------------------------------------
+// A new profile's first New game asks first (existing profiles find it in Extras). Skip: straight to normal play.
+function showTutorialOffer() {
+  openScreen(`
+    ${back()}
+    <h2 class="screen-title">First night on the job?</h2>
+    <p class="screen-note">Mikey walks a closed-off corner of Hawthorn Bend alone, one step at a time: the markers, the
+    evidence, the light, and a fight. About 15 minutes. You can play it later from Extras.</p>
+    <div class="screen-menu">
+      <button class="primary" data-act="play" data-focus>Play the tutorial</button>
+      <button data-act="skip">Skip<small>Straight to a normal night</small></button>
+    </div>`, (el) => {
+    el.querySelector('[data-back]').addEventListener('click', showTitle);
+    el.querySelector('[data-act="play"]').addEventListener('click', () => startTutorial({ practice: false }));
+    el.querySelector('[data-act="skip"]').addEventListener('click', () => {
+      setTutorial(currentProfile(), 'skipped');
+      saveProfile();
+      showNewGame();
+    });
+  });
+}
+// The tutorial night itself comes with docs/TUTORIAL.md §7 steps 2-5 (TUTORIAL_READY stays off until then).
+// practice: a replay from Extras (ends at the rescue; the campaign is never touched).
+function startTutorial({ practice }) {
+  void practice;
+  toast('The tutorial night is still being built.');
 }
 
 // --- New game ---------------------------------------------------------------------------

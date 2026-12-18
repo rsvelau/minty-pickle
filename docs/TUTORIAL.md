@@ -12,7 +12,8 @@ come to his rescue, and the story continues at Home Base, where a time skip heal
 - **Profile flag** (`game/profile.js`): `tutorial: 'pending' | 'done' | 'skipped'`. `newProfile` sets `pending`;
   `readProfile` reads a profile without the field as `done` (existing profiles are never prompted).
 - **New game** (`app/gameShell.js`): with `pending`, a modal first: *First night on the job?* **Play tutorial** /
-  **Skip**. Skip sets `skipped` and opens the normal New game screen.
+  **Skip**. Skip sets `skipped` and opens the normal New game screen: straight to normal play, no exposition, Mikey
+  unhurt (designer, 2026-12-18).
 - **Extras → Tutorial**: replay any time (existing profiles included). A replay outside the first run is a
   practice night: it ends at the cutscene and does not replay the Home Base story or touch the campaign.
 - **Exit tutorial** in More at any time; on the first run, exiting counts as Skip.
@@ -29,6 +30,8 @@ come to his rescue, and the story continues at Home Base, where a time skip heal
   (`game/cluePlaces.js`), so no trails appear:
   Pawprints Too Large (outdoor), Claw Marks in a Locked Room (a room door, behind the Key), Glass Broken Outward
   (a window), Transformation Site (the Lair; not a street).
+- **The dark:** the whole tutorial map starts dark, using the existing Power Outage switch (`board.setPowerOut`,
+  `render/tileLook.js`); the breaker turns it off (designer, 2026-12-18: no per-area lighting).
 - A new site, **Substation** (`core/sites.js`): a fenced transformer yard with a breaker box, holding the
   tutorial's Objective marker.
 - **Hidden markers on** (designer): the van's sightline shows the first two markers; the rest are found by walking.
@@ -67,7 +70,7 @@ investigator (Mikey), the clock moves after every turn, Quick movement, no bots,
 length about 15 minutes.
 
 1. **The van.** The goal (find evidence before midnight, name the monster, then defeat it) and the clock (11 PM,
-   5 minutes a turn). The quadrant is dark: **the power is out** (lamps dead, windows black).
+   5 minutes a turn). The town is dark: **the power is out** (lamps dead, windows black).
 2. **Scouting.** Two cards; take one. Shows the Skills sheet.
 3. **Roll and move.** Roll 2 black dice, slot to Move, reach a **White Dice** marker. White dice wait in reserve,
    rolled when you choose, gone at the end of that turn.
@@ -77,7 +80,7 @@ length about 15 minutes.
 6. **Restore the power: Objective marker + the light lesson** (designer, answer 4). The red flag at the
    Substation is the night's one unique objective, shown from the start (tutorial only; a normal night's
    objectives appear at midnight, and the coach says so). Reach it and **Throw the Breaker** (verb `perform`,
-   scripted to succeed). The quadrant's streetlamps and windows flicker back on, block by block. Then the light
+   scripted to succeed). The streetlamps and windows flicker back on, block by block (the Power Outage switch goes off). Then the light
    lesson in a lamp's pool: ☀ LIT gives a second Defense slot and +2 movement; the chip shows LIT or DARK.
    This also lights the street where the fight will be.
 7. **Defense before investigating.** Slot a die to Defense standing in light.
@@ -112,7 +115,7 @@ length about 15 minutes.
 
 On the board, no player input: headlights, and the van comes round the barricade. Dylan, Monica and Susan jump out.
 Dylan (Marksmanship C) fires, Monica (Arcane C) lights the street, Susan (Faith C) drags Mikey to the van; the wolf
-flees (or dies, see Questions). Short lines of dialogue over it, then fade to black.
+**runs** (designer, 2026-12-18). Dialogue cards over it (the designer writes the lines), then fade to black.
 
 New pieces: a small cutscene player (`src/play/cutscene.js`: camera moves, figure walks and animations, text
 cards, waits) reusing the board's figures, `focusOn`, the character rigs' clips, and the van. It is not a game
@@ -122,9 +125,10 @@ state: the tutorial game ends before it starts.
 
 - After the fade: the Home Base board (`play/homeBoard.js`) with Mikey in the Dormitory, injured (Physical tier 3,
   the injury the profile now carries).
-- **Exposition** in dialogue cards on the Home Base board: who the four are, the factory, why the town needs them,
-  the hint that two wolves at once is not normal (a hook for later). Touches the Dormitory and a station or two
-  only by name; no station lessons.
+- **Exposition** in dialogue cards on the Home Base board: who the four are, the factory, why the town needs them.
+  Touches the Dormitory and a station or two only by name; no station lessons. The story hook (the second wolf
+  that ran) is left out until the designer refines the message; the dialogue cards take their text from one
+  file (`src/play/tutorialText.js`), left as marked placeholders for the designer.
 - **Time skip** (designer, answer 2: nothing else happens but Mikey healing): a card ("Three weeks later..."),
   then Mikey's injuries are cleared by a dedicated `tutorialRecovery(profile)`: no `advanceDay`, so no Incursions,
   no gear days, no rests or treatments elsewhere, no day count change.
@@ -132,10 +136,11 @@ state: the tutorial game ends before it starts.
 
 ## 7. Build order
 
-1. Profile flag, the New game prompt, Extras → Tutorial, Exit tutorial.
+1. Profile flag, the New game prompt, Extras → Tutorial, Exit tutorial. **Built 2026-12-18** (game/tutorial.js, behind
+   `TUTORIAL_READY`, off until the night is playable; Exit tutorial comes with the night).
 2. The map: barricades, loop route, Substation site, markers.
 3. Rules: the role-based script, the tutorial setup (forced monster, stacked decks), Throw the Breaker objective
-   and the dark quadrant, the second wolf, `tutorialEnd`. `tests/tutorial.test.js`: the scripted path ends in
+   and the dark map (Power Outage switch), the second wolf, `tutorialEnd`. `tests/tutorial.test.js`: the scripted path ends in
    `ambush`; a player who ignores the coach ends in `early`, never in a death; the replay check.
 4. The coach (`play/tutorial.js`).
 5. The cutscene player and the rescue; the Home Base exposition and time skip.
@@ -181,13 +186,7 @@ Care Packages, sealed rooms and Breach, Overwatch, objective items, multi-monste
 5. Hidden markers on.
 6. About 15 minutes.
 7. The fight ends with a second Malformed Werewolf sucker-punching Mikey into Death's Door when the first dies.
-
-## Questions still open
-
-1. A new profile that **skips**: should it still get the Home Base exposition (Mikey unhurt, no rescue), or go
-   straight to normal play?
-2. **Power out:** the simplest build darkens the whole tutorial map (the existing Power Outage switch); darkening
-   only the quadrant, with the rest of town lit beyond the barricades, needs per-area lighting (new work). Which?
-3. In the rescue, does the second wolf **flee** (a story hook) or **die**?
-4. Dialogue: should Claude draft placeholder lines for the cutscene and the Home Base exposition, for you to
-   rewrite?
+8. A new profile that skips goes straight to normal play.
+9. Power out: the whole tutorial map, with the existing Power Outage switch.
+10. In the rescue the second wolf runs.
+11. The story hook and the dialogue wait for the designer's wording; no lines are drafted.
