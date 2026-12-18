@@ -313,6 +313,7 @@
     <div id="playHud" class="play-hud dock" hidden>
       <div class="dock-status"><div class="die die-sm" id="hudDie" aria-label="Black die"></div><p class="hud-status" id="hudStatus"></p>
         <button id="stayBtn" class="crate-btn" type="button" hidden title="Stay hidden: your turn passes">🫥 Stay hidden</button>
+        <button id="synBtn" class="crate-btn" type="button" hidden title="Synergies: the team's pair skills (cards/synergies.js)">✦ Synergies</button>
         <button id="tocBtn" class="crate-btn" type="button" hidden title="The TOC in the van: Ping, Sanctify, Pillar of Light">🛰 TOC</button>
         <button id="crateBtn" class="crate-btn" type="button" hidden title="A Care Package is here: take what you need">📦 Care Package</button>
         <button id="feedToggle" class="feed-toggle" type="button" aria-label="Messages on or off" aria-pressed="true">
@@ -357,6 +358,13 @@
     <!-- Team: everyone's place, dice, injuries and Obols; one player's injuries in full; the log. -->
     <!-- A Care Package: the Equipment in the crate under the current player. -->
     <!-- The TOC (game/toc.js): who is in the van, what it gives, and its active skills. -->
+    <!-- Synergies (game/synergies.js): what the hunters, the TOC and Home Base bring, and the ones to use. -->
+    <div id="synSheet" class="dialog sheet" hidden role="dialog" aria-labelledby="synTitle">
+      <div class="dialog-card sheet-card">
+        <div class="inv-head sheet-head"><h3 id="synTitle">Synergies</h3><button type="button" class="inv-close" data-close aria-label="Close">✕</button></div>
+        <div class="sheet-body" id="synBody"></div>
+      </div>
+    </div>
     <div id="tocSheet" class="dialog sheet" hidden role="dialog" aria-labelledby="tocTitle">
       <div class="dialog-card sheet-card">
         <div class="inv-head sheet-head"><h3 id="tocTitle">Tactical Operations Center</h3><button type="button" class="inv-close" data-close aria-label="Close">✕</button></div>

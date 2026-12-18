@@ -48,17 +48,19 @@ export const movesOf = (c) => Math.max(2, Math.min(5, 3 + Math.ceil((GRADE_MOD[c
 // --- setting up -----------------------------------------------------------------------------------------
 // A new raid. defenders: [{ c, where, ready }] (incursion.js defendersOf + the assignment), party: monster ids,
 // fort: { perimeter, door }, home: profile.home (read only: the Armory and the equipped pieces).
-export function newRaid({ defenders, party, fort, home, seed = 1, stars = 1 }) {
+// syn (home/synergies.js raidSynergies): { watchHit, allArmed, firstRound, litFirst, toughLess } (Drill Sergeant,
+// Watch Commander).
+export function newRaid({ defenders, party, fort, home, seed = 1, stars = 1, syn = null }) {
   const raid = { v: 1, seed: seed >>> 0, rs: seed >>> 0, round: 1, phase: 'defend', stars, party: [...party], units: [],
     gates: Object.fromEntries(GATES.map((g) => [g.id, fort.perimeter])), gateMax: fort.perimeter, door: fort.door, doorMax: fort.door,
     reserved: {}, stolen: [], lines: [], over: null,
-    lit: home ? factoryLight(home).litKeys() : null };   // the lit squares (the stations' lamps, the ceiling lights)
+    lit: home ? factoryLight(home).litKeys() : null, ...(syn && Object.keys(syn).length ? { syn } : {}) };   // the lit squares (the stations' lamps, the ceiling lights)
   const spots = posts(defenders.map(({ c, where }) => ({ id: c.id, where })));
   defenders.forEach(({ c, ready }, k) => {
     const [x, y] = spots.get(c.id) ?? [7, 16];
     const u = { k: raid.units.length, side: 'def', id: c.id, name: c.short ?? c.name, x, y, moves: movesOf(c), atk: attackGrade(c),
-      armed: false, weapon: null, grabbed: false, hurt: 0, start: c.injuries?.P ?? 0, out: false, steps: 0, acted: false };
-    if (ready) arm(raid, u, home, false);
+      armed: false, weapon: null, grabbed: false, hurt: 0, start: c.injuries?.P ?? 0, out: false, steps: 0, acted: false, ...(ready ? { watch: true } : {}) };
+    if (ready || raid.syn?.allArmed) arm(raid, u, home, !ready);   // (Drill Sergeant S: every defender starts armed)
     raid.units.push(u);
     void k;
   });
@@ -229,7 +231,9 @@ export function command(raid, cmd, home) {
 function strike(raid, u, t) {
   const roll = d6(raid) + d6(raid);
   const dark = litAt(raid, t.x, t.y) === false ? RAID_LIGHT.darkCover : 0;
-  const dmg = Math.max(0, roll + u.atk + weaponBonus(u.weapon) - raiderToughness(raid, t) - dark);
+  const drill = u.watch ? raid.syn?.watchHit ?? 0 : 0;   // Drill Sergeant: the Watch's hits
+  const tough = Math.max(0, raiderToughness(raid, t) - (raid.syn?.toughLess ?? 0));   // Watch Commander SS
+  const dmg = Math.max(0, roll + u.atk + weaponBonus(u.weapon) + drill - tough - dark);
   if (dmg <= 0) return { type: 'miss', k: u.k, target: t.k };
   t.hp -= dmg;
   const ev = { type: 'hit', k: u.k, target: t.k, dmg, killed: false };
@@ -318,8 +322,11 @@ export function endTurn(raid, home) {
   if (raid.phase !== 'defend' || raid.over) return [];
   raid.phase = 'raid';
   const events = [];
+  // Watch Commander: the raiders lose their first round at the gates.
+  const held = raid.round === 1 && raid.syn?.firstRound;
+  if (held) raid.lines.push('Watch Commander: the raiders hesitate at the gates for a round.');
   for (const r of raid.units) {
-    if (raid.over) break;
+    if (raid.over || held) break;
     if (r.side === 'raid' && active(r)) events.push(...raiderTurn(raid, r, home));
     checkOver(raid);
   }
@@ -402,7 +409,8 @@ const dist = (n, [x, y]) => Math.abs(n.x - x) + Math.abs(n.y - y);
 const roll = (raid, n) => Array.from({ length: n }, () => d6(raid)).reduce((a, b) => a + b, 0);
 function maul(raid, r, d) {
   const blow = roll(raid, r.dice);
-  if (blow < 4 + r.dice + (litAt(raid, d.x, d.y) ? RAID_LIGHT.defense : 0)) return { type: 'miss', k: r.k, target: d.k };
+  const lit = litAt(raid, d.x, d.y) || (raid.round <= 2 && raid.syn?.litFirst);   // (Watch Commander S: as if lit, rounds 1-2)
+  if (blow < 4 + r.dice + (lit ? RAID_LIGHT.defense : 0)) return { type: 'miss', k: r.k, target: d.k };
   d.hurt++;
   const ev = { type: 'hit', k: r.k, target: d.k, dmg: 1, killed: false };
   if (d.start + d.hurt >= DEATHS_DOOR) { d.out = true; ev.killed = true; raid.lines.push(`${d.name} is knocked unconscious by the ${r.name}.`); }

@@ -62,6 +62,7 @@ import { stuckTo, stickFast, kelpieIntent, kelpieDanger, kelpieTurn, syncKelpie 
 import { isHost, hostOf, batters, batter, soulsOf, takeSoul, pullTarget, sweepTargets, sheltered, soulDice, soulDamage, sweepRow } from './sluagh.js';
 import { renders, renderOf, drain, feedOnTallow } from './pishtaco.js';
 import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
+import { doorBroken } from './synergies.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
 // Corporeal: stopped by locked, nailed, chained, boarded and one-way doors, but
@@ -2425,5 +2426,6 @@ function bash(state, board, monster, card, later, roll, ctx, events) {
   (state.doors ??= {})[k] = 'breached';
   ctx.log(state, `The ${card.name} bashes the door in (${dmg}): an open doorway now.`);
   events.push({ type: 'doors', edge: k, change: 'breach' });
+  doorBroken(state, monster, k, ctx);   // Barricader SS (synergies.js)
   return true;
 }

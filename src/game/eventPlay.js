@@ -36,6 +36,7 @@ import { rescue, abandon, meetSurvivor, shelter, makeSafeHouse, parkCruiser, air
 import { gradeIn } from './stats.js';
 import { gradeValue } from './cards/characters.js';
 import { ruleOutSuspects } from './mystery.js';
+import { monsterStep } from './synergies.js';
 
 export const PORTRAIT_CURSE = 'portrait-curse'; // shuffled in by Haunted Portrait
 
@@ -89,7 +90,7 @@ const FOUND_HAZARDS = new Set(['flooded-out', 'flickering-lights', 'sinkhole', '
 // Traps laid by the player (only affect monsters): Equipment cards since 2026-12-03 (equipmentPlay.js fx.trap).
 export const PLAYER_TRAPS = new Set(['coil-of-razor-wire', 'rusty-bear-trap', 'deadfall-trap', 'bonfire', 'summoning-circle']);
 // A hazard's name and element: a trap Equipment card's (its Set skill's kind), or an Event card's.
-const AREA_HAZARDS = { flood: 'Floodwater', 'live-wire': 'Live Wire' };   // (the Spring Snare's name comes from its card)
+const AREA_HAZARDS = { flood: 'Floodwater', 'live-wire': 'Live Wire', 'syn-tripwire': 'Tripwire' };   // (the Spring Snare's name comes from its card)
 export function trapInfo(id) {
   if (AREA_HAZARDS[id]) return { name: AREA_HAZARDS[id], element: null };
   const eq = EQUIPMENT_BY_ID[id];
@@ -728,6 +729,11 @@ export function monsterEnters(state, board, monster, i, ctx, events, hurt, { rea
         say(`the ${card.name} is held up in the brambles and tears them apart.`); break;
       default:
     }
+  }
+  // Synergies (synergies.js): a Tripwire, Overwatch, a sentry gun or shrine in its path.
+  if (!reach) {
+    const s = monsterStep(state, board, monster, i, hurt, ctx, events);
+    stop ||= s.stop; cut += s.cut;
   }
   return { stop, cut };
 }

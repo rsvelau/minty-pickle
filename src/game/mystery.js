@@ -24,6 +24,7 @@ import { applyDamage } from './combat.js';
 import { evidenceSkill } from './stats.js';
 import { tiersFit, buildAttackBag, nextTier, tierDamage, TIER_INFO } from './attackTiers.js';
 import { cardFits, shownCell } from './cluePlaces.js';
+import { evidenceTurned } from './synergies.js';
 
 // What the team has found, as matchesEvidence reads it (works on the secret mystery and on publicState's copy).
 export const foundOf = (m) => ({
@@ -128,7 +129,7 @@ export function publicState(state) {
   if (m) {
     if (!m.revealed && !m.identified) m.monster = null;
     m.deck = m.deck.map((c, i) => (m.flipped.includes(i) ? c : null));
-    if (!m.initiative && !m.revealed && !m.identified) m.spawnCell = -1;
+    if (!m.initiative && !m.revealed && !m.identified && !m.lairSeen) m.spawnCell = -1;   // (Luminol: synergies.js)
     delete m.attackBag;   // the tiers still in the bag would give the difficulty away
     delete m.aswang;      // which Stranger is the Aswang (aswang.js): the whole puzzle
   }
@@ -199,10 +200,18 @@ export function revealEvidence(state, board, index, ctx, events) {
   events.push({ type: 'evidence', seat: pl.seat, cell, shown, kind: card.kind, code: card.code, index });
   ruleOut(state, pl, ctx, events);
   identify(state, ctx, events);
+  evidenceTurned(state, ctx, board);   // Luminol (synergies.js)
 }
 
 // Strike `n` suspects off the Casebook for the whole team (the Ranting Prophet's visions): monsters the evidence so
 // far still fits, never the real one. Returns the ids.
+// Suspects that could still be ruled out (not the real one): the Spirit Box's and the like's.
+export const ruleOutLeft = (state) => {
+  const m = state.mystery;
+  if (!m || m.revealed || m.identified) return 0;
+  const n = fitting(m).filter((id) => id !== m.monster).length;
+  return m.monster ? n : Math.max(0, n - 1);   // (publicState hides the real one: a bot's view counts it among them)
+};
 export function ruleOutSuspects(state, n, ctx, events, who = 'Someone') {
   const m = state.mystery;
   if (!m || m.revealed || m.identified) return [];

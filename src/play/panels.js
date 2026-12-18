@@ -37,6 +37,8 @@ import { renderMonsterTracker } from './monsterTracker.js';
 import { showSheet, hideSheet, sheetOpen, dragToClose } from './sheets.js';
 import { initFeed } from './feed.js';
 import { initToc } from './tocPanel.js';
+import { initSynergies } from './synergyPanel.js';
+import { SYNERGY_BY_ID, synergyText } from '../game/cards/synergies.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 export let OBOL_GLYPHS, DMG_SVG, ATTACK_GLYPH, cardQueue, caseUI, craftUI;
@@ -52,6 +54,7 @@ export function init() {
     evidence: '<path d="M3 12c4-6.5 14-6.5 18 0-4 6.5-14 6.5-18 0z"/><circle cx="12" cy="12" r="2.6"/>',
   };
   initToc();   // the TOC's button, sheet and Sanctify (tocPanel.js)
+  initSynergies();   // the ✦ Synergies button and sheet (synergyPanel.js)
   $('#askYes').addEventListener('click', () => play.answerInvestigate(true));
   $('#askNo').addEventListener('click', () => play.answerInvestigate(false));
   $('#obolReveal').addEventListener('click', () => { $('#obolReveal').hidden = true; });
@@ -1199,7 +1202,7 @@ export function teamFoldHTML(st, card = null) {
       `${power ? ` <small class="tf-power" style="--g:${GRADE_COLOURS[power.rating]}" title="Power ${power.rating}">${power.rating}</small>` : ''}</span>${grades}</div>` +
       `<div class="tf-notes">${raw && raw.name !== pl.name ? `<span>${esc(raw.name)}</span>` : ''}` +
       `<span><b>Quirks</b> ${quirks.length ? quirks.map((q) => `<span class="tf-quirk" title="${esc(q.text ?? '')}">${esc(q.name)}</span>`).join(', ') : 'none'}</span>` +
-      `<span><b>Synergies</b> ${syn.length ? syn.map((x) => esc(x.name ?? x)).join(', ') : 'none'}</span>` +
+      `<span><b>Synergies</b> ${syn.length ? syn.map((x) => `<span class="tf-quirk" title="${esc(synergyText(x))}">${esc(SYNERGY_BY_ID[x.id]?.name ?? x.id)} ${x.grade}</span>`).join(', ') : 'none'}</span>` +
       `<span><b>Carrying</b> ${gear.length ? esc(gear.join(', ')) : 'nothing yet'}</span></div></div>`;
   }).join('');
   return `<details class="team-fold"${teamFold.open ? ' open' : ''}><summary>👥 Team stats, quirks &amp; synergies</summary>` +

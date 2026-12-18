@@ -124,6 +124,7 @@ const PRETA_FEED = 2;
 // The Ankou (ankou.js): within this many steps of the cart a bot closes in on it (with a 6, 6 more).
 const ANKOU_CLOSE_IN = 3;   // (and, to make the horses shy, a teammate this close to hold it for)   // (2026-12-14, 40 games a cell: at 1 about the same, at 3 worse; never: C 40%, D 5%)
 import { checkRequirement, riteOf } from './cards/requirements.js';
+import { synergyActions } from './synergies.js';
 
 // --- the bot ------------------------------------------------------------------------
 // Event cards that cost the expert bots most when drawn (2026-12-03: 3,000 games, starters and all-C, all monsters;
@@ -1091,7 +1092,12 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         .sort((a, b) => b.n - a.n)[0];
       if (best?.n) return best.i;
     }
+    return unexplored(p.radius);
+  }
+  // The space whose surroundings (within r) hold the most ground no one has explored (a Ping, a camera).
+  function unexplored(radius) {
     if (!sightOn(state)) return null;
+    const p = { radius };
     // Explored: within 5 spaces of anyone now or anywhere a bot has stood (memo.visited).
     const seen = new Uint8Array(g.cells.length);
     for (const e of [...state.players.filter((q) => !q.dead && q.pos >= 0).map((q) => q.pos), ...memo.visited]) {
@@ -1121,7 +1127,41 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const hurt = Object.values(pl.injuries ?? {}).some((v) => v > 0);
     return worth && (hurt || defenseLeft(pl, null, { state, board }) < 6 || near.some((m) => isWeakTo(state, m, 'holy'))) ? pl.pos : null;
   }
+  // Synergies (synergies.js): the active ones the bots know how to use (not Overwatch, Spotter, Blink, Transmuter
+  // or Field Fortifier: those need a plan for the turn the bots don't make).
+  function synergyPlay(pl, after) {
+    if (!expert) return null;
+    const list = synergyActions(state, board, pl);
+    if (!list.length) return null;
+    const mon = state.monsters.filter((m) => MONSTER_BY_ID[m.kind]);
+    const near = (cell, r) => mon.some((m) => cellRange(g, m.pos, cell) <= r);
+    const use = (s, target) => ({ type: 'synergy', id: s.id, target, seat: state.cur });
+    for (const s of list) {
+      const t0 = s.targets[0];
+      switch (s.id) {
+        case 'spirit-box': case 'ley-surveyor': return use(s, t0);
+        case 'surveillance-cams': { const c = unexplored(3); if (c !== null) return use(s, { cell: c }); break; }
+        case 'scramble-drill': if (state.midnightDone && !after && mon.some((m) => state.players.some((p) => !p.dead && cellRange(g, m.pos, p.pos) <= 4))) return use(s, t0); break;
+        case 'field-tonic': return use(s, s.targets.find((t) => t.seat === pl.seat) ?? t0);
+        case 'guardian-angel': if (!Object.values(pl.injuries ?? {}).some((v) => v >= 2)) return use(s, t0); break;
+        case 'ward-caster': {
+          if (!state.midnightDone) break;
+          const w = s.targets.map((t) => state.players[t.seat]).filter((p) => near(p.pos, 3)).sort((a, b) => defenseLeft(a, null, { state, board }) - defenseLeft(b, null, { state, board }))[0];
+          if (w) return use(s, { seat: w.seat });
+          break;
+        }
+        case 'benediction': if (state.midnightDone && mon.some((m) => isWeakTo(state, m, 'holy'))) return use(s, s.targets.find((t) => t.seat === pl.seat) ?? t0); break;
+        case 'sentry-gun': if (near(pl.pos, 3)) return use(s, t0); break;
+        case 'wayside-shrine': if (state.midnightDone && near(pl.pos, 5) && !litAt(state, board, pl.pos)) return use(s, t0); break;
+        case 'tripwire': if (state.midnightDone && near(pl.pos, 6)) return use(s, t0); break;
+        default:
+      }
+    }
+    return null;
+  }
   function tocPlay(pl, after) {
+    const sy = synergyPlay(pl, after);
+    if (sy) return sy;
     if (!expert || !state.toc) return null;
     const c = pingChoice(pl);
     if (c !== null) return { type: 'ping', cell: c, seat: state.cur };

@@ -53,6 +53,7 @@ import { doorsAround, anyDoor } from './doors.js';
 import { edgeKey } from '../core/state.js';
 import { shroudTough } from './nachzehrer.js';
 import { strikeNow, SWARM_HP, DOOR_HP, pullBlocked, pullMonster, cancelIntent } from './monsterTurn.js';
+import { hitMods, afterHit, reachBonus, reloadMods, keepThrown, freeReload, doorBonus, noteDoorBy, saltBonus } from './synergies.js';
 
 const REACH = { close: RANGE.close, mid: RANGE.mid, long: Infinity, self: 0, all: Infinity, any: Infinity };
 // Long only reaches 3 spaces or more (not Close or Mid).
@@ -218,7 +219,7 @@ export function abilityAt(item, k, who = null) {
   // A Blueprint not yet built: its skill is "Build …", one die into an empty slot (`who`: { state, pl }, for Range).
   if (a.blueprint && !item.built?.[k]) return buildView(item, k, a, who ? engRange(who.state, who.pl, a) : 0);
   if (!isEmpty(item, k)) return a;
-  const { req, quick } = reloadFor(who?.state, card, a);
+  const { req, quick } = reloadFor(who?.state, card, a, who?.pl ?? null);
   return {
     range: 'self', kind: null, name: a.reloadName ?? `Reload ${a.name}`, dice: 1, req, quick, obols: 0, limit: 'empty', of: a,
     text: `Ready again on your next turn. With a ${quick === 6 ? '6' : `${quick} or 6`}: quick reload, fire again now.`,
@@ -227,11 +228,12 @@ export function abilityAt(item, k, who = null) {
 }
 // A Reload's requirement and its quick-reload face: printed ([4+], a 6), eased by the TOC's Marksmanship on a
 // projectile weapon (B: one pip; S: quick on a 5 or 6).
-export function reloadFor(state, card, a) {
+export function reloadFor(state, card, a, pl = null) {
   const base = a.reloadReq ?? RELOAD_REQ;
   if (!state || !projectileWeapon(card)) return { req: base, quick: QUICK_RELOAD };
   const m = marksmanship(state);
-  return { req: easier(base, m.ease), quick: Math.min(QUICK_RELOAD, m.quick) };
+  const r = pl ? reloadMods(state, pl) : { ease: 0, quick: QUICK_RELOAD };   // Run and Gun (synergies.js)
+  return { req: easier(base, m.ease + r.ease), quick: Math.min(QUICK_RELOAD, m.quick, r.quick) };
 }
 // --- Engineering (designer, 2026-12-03) --------------------------------------------------------------------------
 // Counterweight: two dice adding up to 7 ('counterweight'; cards/requirements.js). Blueprint: a row of slots
@@ -304,7 +306,9 @@ export const lunges = (pl, ability) => ability.range === 'close' && ability.fx?.
 export function targetsFor(state, board, pl, ability) {
   const fx = ability.fx ?? {};
   // (A projectile's reach: the TOC's Marksmanship, reachOf.)
-  const { reach: far, min } = reachOf(state, ability);
+  const { reach: far0, min } = reachOf(state, ability);
+  // Synergies (synergies.js): Spell Gunner, Grenadier, the TOC's Spotter.
+  const far = far0 + reachBonus(state, pl, ability, ability.card ?? null, marksmanship(state).range);
   const reach = lunges(pl, ability) ? Math.max(RANGE.mid, far) : far;
   if (fx.target === 'monster') {
     // Adze: a Fire attack can be turned on a swarm in the air (5 Fire in all sets it alight).
@@ -540,7 +544,12 @@ export function useEquipment(state, board, pl, action, ctx, events) {
         if (fx.dmg !== undefined) {
           const shade = shadeLight(state, board, monster) && shadeNote(monster);   // the Shade: light or dark, where it stands now
           if (shade) parts.push(shade);
-          parts.push(damageMonster(state, monster, mcard, fx, a, values, pl));
+          // Synergies (synergies.js): bonuses before the damage, extra weakness elements, Hit and Run after.
+          const sm = hitMods(state, pl, monster, a, card);
+          parts.push(damageMonster(state, monster, mcard, fx, a, values, pl, sm));
+          if (sm.notes.length) parts.push(sm.notes.join(', '));
+          for (const k of sm.kinds) if (state.monsters.includes(monster) && isWeakTo(state, monster, k)) parts.push(...weaknessHit(state, board, monster, mcard, ctx, events, later, k));
+          parts.push(...afterHit(state, pl, monster, a, sm, lastHit, ctx));
           // The Mare: a blow from beside the rider that gets through its toughness, or any Iron or Magic blow from
           // there, throws it off (mare.js). From farther off it only hurts it.
           if (wakingBlow(monster.kind, lastHit?.through > 0, isWeakTo(state, monster, a.kind)) && state.monsters.includes(monster) && wakes(board, pl, monster)) {   // Deep Sleep: weakness only
@@ -716,7 +725,10 @@ export function useEquipment(state, board, pl, action, ctx, events) {
       state.doors[door.edge] = 'blocked';
       // Its health (Engineering: a door you nail or chain shut holds better, or worse, than printed).
       // (Nailed at grade B: a plain door's 10, so it keeps whatever it had, as it always did.)
-      if (fx.hp && (fx.hp !== DOOR_HP || fx.working)) { (state.doorHp ??= {})[door.edge] = fx.hp; (state.doorMax ??= {})[door.edge] = fx.hp; }
+      // Barricader (synergies.js): more health on a door they shut.
+      const extra = doorBonus(state, pl);
+      if (extra) { const hp = (fx.hp ?? DOOR_HP) + extra; (state.doorHp ??= {})[door.edge] = hp; (state.doorMax ??= {})[door.edge] = hp; parts.push(`Barricader: +${extra} health`); noteDoorBy(state, door.edge, pl); }
+      else if (fx.hp && (fx.hp !== DOOR_HP || fx.working)) { (state.doorHp ??= {})[door.edge] = fx.hp; (state.doorMax ??= {})[door.edge] = fx.hp; }
       const hpNote = fx.working?.on === 'hp' ? ` (${workingText(fx.working, fx.working.printed, fx.hp)} health)` : fx.hp ? ` (${fx.hp} health)` : '';
       // The door takes the card's element (designer, 2026-12-02): a monster weak to it that attacks the door takes
       // a weakness hit (doorElementHit).
@@ -731,7 +743,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   // (it acts at the end of this round: `round` marks it).
   if (fx.salt) {
     // It lasts the monster's next `saltTurns` turns (Alchemy: 1 at B): through the end of round + turns − 1.
-    const turns = fx.saltTurns ?? 1;
+    const turns = (fx.saltTurns ?? 1) + saltBonus(state);   // Blessed Salt (the TOC: synergies.js)
     state.saltCircles = [...(state.saltCircles ?? []).filter((c) => (c.until ?? c.round) >= state.round), { cell: pl.pos, round: state.round, until: state.round + turns - 1 }];
     parts.push(`a ring of salt: no monster can enter or cross this space through its next ${turns === 1 ? 'turn' : `${turns} turns`}${fx.working ? ` (${fx.working.label} ${fx.working.grade})` : ''}`);
   }
@@ -852,7 +864,11 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (!fx.build) item.usedTurn = { ...(item.usedTurn ?? {}), [k]: state.turn };
   // Limits: 1️⃣ until refreshed; 🔗 the card breaks; a gun or crossbow is empty until reloaded.
   if (a.limit === 'once') item.spent = [...new Set([...(item.spent ?? []), k])];
-  if (a.limit === 'reload') item.empty = [...new Set([...(item.empty ?? []), k])];
+  if (a.limit === 'reload') {
+    // Handloader (Home Base: synergies.js): reloaded for them, ready on their next turn.
+    if (freeReload(pl)) { item.reloadedTurn = { ...(item.reloadedTurn ?? {}), [k]: state.turn }; parts.push(`Handloader: reloaded for ${who}'s next turn (${pl.freeReloads} left)`); }
+    else item.empty = [...new Set([...(item.empty ?? []), k])];
+  }
   if (fx.reload) {
     item.empty = (item.empty ?? []).filter((x) => x !== k);
     item.spent = (item.spent ?? []).filter((x) => x !== k);
@@ -881,7 +897,10 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     fumbled = r === 1 && !isKeepsake(pl, item);
     parts.push(`Clumsy: a ${r}${fumbled ? `, and the ${card.name} slips away` : ', it holds'}`);
   }
-  if (a.limit === 'breaks' || snapped || fumbled || (pl.mindset === 'mighty' && fx.dmg !== undefined)) { pl.inventory.equipment.splice(action.item | 0, 1); broke = true; }
+  // Grenadier (SS, synergies.js): once a night a thrown item isn't spent.
+  const kept = (a.limit === 'breaks' || a.limit === 'once') && !snapped && !fumbled && keepThrown(state, pl, a, card);
+  if (kept) { if (a.limit === 'once') item.spent = (item.spent ?? []).filter((x) => x !== k); parts.push(`Grenadier: the ${card.name} is recovered`); }
+  else if (a.limit === 'breaks' || snapped || fumbled || (pl.mindset === 'mighty' && fx.dmg !== undefined)) { pl.inventory.equipment.splice(action.item | 0, 1); broke = true; }
 
   const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : bramble ? ' on the brambles' : blockedDoor ? ' on the blocked door' : legsOf ? ` on the ${MONSTER_BY_ID[legsOf.kind].name}'s legs` : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;
   ctx.log(state, text);
@@ -895,7 +914,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
 
 // The numbers of the last hit damageMonster dealt (for the board's damage blob).
 let lastHit = null;
-function damageMonster(state, monster, mcard, fx, a, values, pl) {
+function damageMonster(state, monster, mcard, fx, a, values, pl, syn = null) {
   noteGrudge(monster, pl);   // the Golem: it hunts whoever last struck at it (golem.js)
   // Order: the stat first, then Stock Strike's bonus, then doubling (Bless, Mindsets), then toughness.
   let { dmg, working } = baseDamage(fx, values);
@@ -906,13 +925,14 @@ function damageMonster(state, monster, mcard, fx, a, values, pl) {
   if (tiers) { dmg += fx.perInjury * tiers; working = `${working ?? baseDamage(fx, values).dmg} + ${fx.perInjury * tiers} (${tiers} ${team ? 'team ' : ''}injury tier${tiers === 1 ? '' : 's'})`; }
   const quirked = quirkDamage(pl, a, dmg);
   if (quirked !== dmg) { working = `${working ?? dmg} ${quirked > dmg ? '+' : '−'} ${Math.abs(quirked - dmg)} (quirk) = ${quirked}`; dmg = quirked; }
+  if (syn?.bonus) { dmg += syn.bonus; working = `${working ?? dmg - syn.bonus} + ${syn.bonus} (synergy) = ${dmg}`; }
   const base = dmg;
   if (monster.mods.bonusNext) { dmg += monster.mods.bonusNext; monster.mods.bonusNext = 0; }
   if (pl.mods?.doubleAttack) dmg *= 2;                                  // Bless
   if (monster.serpent === state.round) dmg = MONSTER_BY_ID[monster.kind]?.traits?.includes('Demon') ? dmg * 2 : dmg + 2;   // Smite the Serpent
   if (pl.mindset === 'reckless' || pl.mindset === 'mighty') dmg *= 2;    // Mindsets: double attacking damage
   const pierce = fx.ignoreToughness || !!pl.mods?.blessPierce || (fx.deathsDoorPierce && atDeathsDoor(pl));          // Bless: the doubled blow ignores toughness too
-  const tough = pierce ? 0 : Math.max(0, toughnessOf(monster) - (fx.toughLess ?? 0));   // Clang: ignores 1
+  const tough = pierce ? 0 : Math.max(0, toughnessOf(monster) - (fx.toughLess ?? 0) - (syn?.toughLess ?? 0));   // Clang: ignores 1 (Called Shot: 1)
   const through = tough === Infinity ? 0 : Math.max(0, dmg - tough);
   // Seized (Ushi-Oni): any damage through its defense frees the one it holds.
   const freed = through > 0 && monster.carrying === pl.seat ? release(state, monster) : null;

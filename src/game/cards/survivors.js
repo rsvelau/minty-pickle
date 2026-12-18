@@ -11,6 +11,7 @@
 // civilian's leaning is random). The same seed always deals the same survivor.
 import { STATS, GRADES, powerLevel } from './characters.js';
 import { dealSurvivorQuirks, quirkPower, RESCUED_QUIRK_ODDS } from './quirks.js';
+import { rollSynergies, SURVIVOR_SYNERGY_SALT } from './synergies.js';
 
 // A small seeded generator (mulberry32).
 function rng(seed) {
@@ -130,7 +131,7 @@ export function dealGrades(score, lean, r, { cap = GRADES.length - 1, pts = null
 // 2026-12-05): more quirks (RESCUED_QUIRK_ODDS) and RESCUED_POWER_LOSS (1 or 2) fewer Power points, drawn from a
 // third generator on the seed so the rest of the survivor is dealt as before.
 export const RESCUED_POWER_LOSS = [1, 2];
-export function generateSurvivor(seed, stars, { template = null, quirkPool, rescued = false } = {}) {
+export function generateSurvivor(seed, stars, { template = null, quirkPool, rescued = false, synergies = true } = {}) {
   const r = rng(seed);
   const t = (template && TEMPLATE_BY_ID[template]) || pick(r, TEMPLATES);
   const peak = peakGrade(stars, r);
@@ -167,6 +168,9 @@ export function generateSurvivor(seed, stars, { template = null, quirkPool, resc
   const short = name.replace(/^(Dr\.|Detective|Officer|Sergeant Major|Special Agent|Corporal|Deputy|SWAT Operator|Lieutenant|State Trooper|Military Police Specialist) /, '');
   const c = { id: `sv-${(seed >>> 0).toString(36)}`, name, short, model: t.model, template: t.id, stats, survivor: { seed: seed >>> 0, stars: stars | 0, lean, ...(rescued ? { rescuedLoss: loss } : {}) } };
   if (quirky.quirks.length) c.quirks = quirky.quirks;
+  // Synergies (cards/synergies.js): every pair of stats at A or better rolls once, from a fourth generator on the
+  // seed (the rest of the survivor is dealt as before). They add to the Power, so a synergy lifts the rating.
+  if (synergies) rollSynergies(c, rng((seed ^ SURVIVOR_SYNERGY_SALT) >>> 0));
   c.rating = powerLevel(c).rating;
   return c;
 }

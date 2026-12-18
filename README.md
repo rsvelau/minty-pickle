@@ -52,8 +52,13 @@ stars fade out on the way down.
   won't have it); games saved before it show every marker. `tools/playtest.mjs` with `SIGHT=0` plays with it off.
   On Hawthorn Bend the team knows ~2% of the 53 hideable markers at the start, a third by round 4, ~85% by
   round 8; expert bots' 4-player win rates moved by 3 points or less.
+- **Synergies** (docs/SYNERGIES.md, 2026-12-18): a character with two stats both at A or better has a 20% chance of a
+  synergy for that pair (once per pair, at most 3), at potency A / S / SS (no higher than the pair's lower stat). 56 of
+  them, two per pair: 19 work in the field, 18 from the TOC, 19 at a Home Base post (some reach the hunt: Handloader,
+  Silver Caster, Supply Runner, Pilgrimage, Courier of Secrets). The ✦ Synergies button lists them and offers the
+  active ones. Power Level counts them. `tools/playtest.mjs`: `SYNERGY=<id>:<grade>,...`, `SYNERGIES=0`.
 - **Luck**: a few times a game each investigator may nudge a rolled die up or down by 1 (the dice tray's Luck row),
-  for any skill, spells included. How many: the character's Power Level rating (stat points, later synergies and
+  for any skill, spells included. How many: the character's Power Level rating (stat points, synergies and
   quirks; E 0 … SS 6 Luck); the current four are D, 1 each. Game settings → Luck (`config.luck`).
 - **Movement and Defense** (docs/MOVEMENT_DEFENSE_SPEC.md, 2026-12-08): light is read where you stand when a rule
   uses it (☀ LIT / ☾ DARK on your chip, a ring under your pawn). Move = dice × doublers, + Speed (E −2 … SS +3, never
@@ -588,7 +593,7 @@ Opportunities and Cursed Objects), the turn pauses until **the drawing character
   survivor to the van when it's within 20 spaces, and don't search on the way. A survivor is dealt in full when met
   (stars rolled then, 1★ 50% / 2★ 35% / 3★ 15%, not the hunt's: those would hint at the hidden monster), and **the
   finder's Sleuthing reads them** for the whole team, fixed at that first meeting: **B** their overall rank, **A** +
-  their two best stats, **S** + every stat, **SS** + quirks and synergies (none exist yet); below B, only their name.
+  their two best stats, **S** + every stat, **SS** + quirks and synergies; below B, only their name.
   Shown on the choice card, in the log and on the Skills sheet; the rest stays hidden (publicState).
 - **Survivors, round two** (designer, 2026-12-04; docs/SURVIVOR_CARDS.md): 13 more Survivor cards, each with a
   twist while in tow (`rescue.js SURVIVOR_SPEC`): the **Lost Child** (no investigating), **Wounded Deputy** (a hit

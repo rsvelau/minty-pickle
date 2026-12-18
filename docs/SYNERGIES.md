@@ -1,6 +1,6 @@
-# Synergies: the pitch (2026-12-18)
+# Synergies (pitched and built 2026-12-18)
 
-A pitch for the designer, not built. It follows the parked rules in `docs/BACKLOG.md` ("Parked: synergies", 2026-12-04):
+Pitched for the designer, then built on the pitch's defaults (the section below says what changed in the build). It follows the parked rules in `docs/BACKLOG.md` ("Parked: synergies", 2026-12-04):
 a character dealt two stats both at A or better rolls a 20% chance of a synergy for that pair; one effect per synergy;
 potency A / S / SS set by the lower of the two stats (an S or SS pair can still roll a lower potency); rare; each one
 built for **the field, the TOC or Home Base**.
@@ -21,6 +21,45 @@ built for **the field, the TOC or Home Base**.
     station working. The rest is base support that reaches the hunt only through its setup, as the Home Base spec asks.
 - **"A night"** is one game. **"Not what its own rules hide"** means Fog, an incorporeal monster's hiding and a
   disguise stay as they are (Ping's rule, `docs/TOC.md`).
+
+## Built (2026-12-18)
+All 56 are in the game, on the defaults of the questions at the end (except question 6: see the Altar below).
+- **Code:** the cards and dealing in `src/game/cards/synergies.js` (20% a pair, at most 3, rolled once per pair:
+  new survivors, old roster characters on load, and a pair that first reaches A in the Training Yard); the hunt's
+  rules in `src/game/synergies.js` (field and TOC, and the Home Base effects a hunt carries); the base's in
+  `src/game/home/synergies.js`. Power Level counts them (field +2/+3/+4, TOC and Home Base +1/+2/+3).
+- **Play:** the ✦ Synergies button lists every synergy in the hunt and offers the active ones (free actions on your
+  own turn). The character mat, the team panel and an SS survivor read show them; a station shows the ones at work there.
+- **Bots** use Spirit Box, Ley Surveyor, Surveillance Cams, Scramble Drill, Field Tonic, Guardian Angel, Ward Caster,
+  Benediction, Sentry Gun, Wayside Shrine and Tripwire. They don't use Overwatch, Spotter, Blink, Transmuter or Field
+  Fortifier (each needs a plan for the turn the bots don't make). Passive ones work for bots as for anyone.
+- **Balance runs:** `TEAM_GRADE` teams have no synergies, so the stars stand. `SYNERGY=<id>:<grade>,...` gives a hunt
+  synergies (every hunter, the TOC and Home Base); `SYNERGIES=0` turns them off.
+- **Tests:** `tests/synergies.test.js`.
+
+### Flags: what didn't fit the game as it is, and what I did
+The game's rules differ from what some of the pitch assumed. Each of these was reworked; the card text says what is built.
+| Synergy | The problem | Built instead |
+|---|---|---|
+| **Spotter** (TOC) | Attacks need no line of sight here, so "shoot what a teammate sees" does nothing. | The TOC spots for a hunter: shots reach 2 farther that turn (2 / 4 / 6 a night). |
+| **Second Sight** (field) | The monster is never hidden on the board (only markers are). | Hidden markers within 2 / 3 / 4 are known, walls no bar. |
+| **Luminol** (TOC) | Same: "learn the monster's space" is always known. | Once 3 / 2 / 1 Evidence cards are turned, the Lair is shown: where it will rise. |
+| **Blood Sample** (field) | The monster is identified when it rises, weaknesses and all, so "learn a weakness" gives nothing. | After 2 hits your hits on it +1; S after 4 +2; SS +1 after 1, +2 after 3. |
+| **Called Shot** (field) | "Once identified" is always true by the time you can shoot it. | The condition is dropped; the rest as pitched. |
+| **Tripwire** (field) | "The team learns where it is": always known. | Only the lost steps (and the SS stop). |
+| **Transmuter, Supply Drop, Supply Runner** | There is no black Obol: "black" is a recipe slot (any colour). | Transmuter changes an Obol's colour; the others give Obols drawn from the bag. |
+| **Overwatch** (field) | No reaction shots exist, and the "stay" action is hiding. | Set before you move (your movement ends); the first time the monster steps into sight (A: within Mid) a free 2d6 shot of your weapon's element, toughness applies. |
+| **Guardian Angel** (field) | No reactions on others' turns. | On your own turn: go to an injured teammate within 3 / 4 / 5 steps; their next hit before your next turn lands on your Defense (as Protective). |
+| **Surveillance Cams** (TOC) | Cameras "at the start" have no place to stand before the night. | A placed reveal (like a Ping, radius 3), 1 / 2 / 3 a night. |
+| **Courier of Secrets** (Home Base) | The Dossier (an Evidence hint) doesn't exist; its S ("Obols as usual") adds nothing. | The Casebook starts with 1 / 2 / 3 suspects ruled out. **It now overlaps Profiler** (the same effect from Home Base); worth a new idea. |
+| **Drill Sergeant S** | The Watch already starts a raid armed. | S: every defender starts armed. |
+| **Watch Commander S** | Defenders start at their posts; moving them to lit squares fights the raid's layout. | S: the defenders fight as if lit for the first two rounds. |
+| **Omen Reader S** | The raiders are already shown before a raid. | S: the raiding party is one raider smaller. |
+| **Enchanter's Bench SS** | Cursed cards are already identified as Cursed by the Library. | SS: three more identifications, clearance two grades lower. |
+| **Exorcist SS** | Cures already run side by side (no limit to lift). | SS: cures take 2 games less. |
+| **Altar Keeper S, and its post** | Picking a quirk needs a screen the revival doesn't have; the Altar has no staff. | S: the revived come back no worse than tier 1. It works for anyone at Home Base (not on a run), with no new post. |
+| **Blessed Salt S** | Circles don't "stop" a monster in a way the rules mark. | A monster that ends its turn beside a hunter's circle takes a Holy hit (once a night). |
+| **Sentry Gun, Wayside Shrine** | No "attack on a space": monsters attack people. | Smashed when the monster steps onto its space or attacks a hunter on it. |
 
 ## Guard rails (no synergy breaks the game or answers a monster alone)
 - **Uses are counted.** Anything that touches a weakness, a stun or a monster's movement is a few times a night at

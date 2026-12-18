@@ -44,6 +44,7 @@ import { buildingCells, buildingDoors, nearestIndoor } from './eventPlay.js';
 import { hidingSpotAt } from './travel.js';
 import { survivorRun } from './toc.js';
 import { isLurker, reveal } from './aswang.js';
+import { synergiesOf, SYNERGY_BY_ID } from './cards/synergies.js';
 
 export const SAFE_RUN = 3;        // walking spaces from the van's front within which a survivor breaks away and runs
                                   // (with no TOC: the TOC's Speed lengthens it, toc.js; 5 before 2026-12-06)
@@ -96,7 +97,7 @@ export const SURVIVOR_STARS = [[1, 50], [2, 35], [3, 15]];
 //   B   their overall rating (no details)
 //   A   + their two best stats, with grades
 //   S   + every stat's grade
-//   SS  + their quirks and synergies (synergies not designed into the game yet: shown as none)
+//   SS  + their quirks and synergies (cards/synergies.js: by name and potency)
 // Below B: nothing but their name.
 export const SURVIVOR_READ = { B: 1, A: 2, S: 3, SS: 4 };
 const STAT_IDS = STATS.map((st) => st.id);
@@ -112,7 +113,7 @@ export function readSurvivor(c, depth) {
   if (depth >= 2) out.best = [...STATS].sort((a, b) => gradeValue(c.stats[b.id]) - gradeValue(c.stats[a.id])).slice(0, 2).map((st) => ({ id: st.id, grade: c.stats[st.id] }));
   if (depth >= 3) out.stats = Object.fromEntries(STAT_IDS.map((id) => [id, c.stats[id]]));
   // Quirks by name (a character's quirks are { id, from } entries: cards/quirks.js).
-  if (depth >= 4) { out.quirks = (c.quirks ?? []).map((q) => QUIRK_BY_ID[q.id ?? q]?.name ?? q.id ?? q); out.synergies = c.synergies ?? []; }
+  if (depth >= 4) { out.quirks = (c.quirks ?? []).map((q) => QUIRK_BY_ID[q.id ?? q]?.name ?? q.id ?? q); out.synergies = synergiesOf(c).map((x) => `${SYNERGY_BY_ID[x.id].name} ${x.grade}`); }
   return out;
 }
 // The reading in words (the log, the choice card, the Skills sheet).

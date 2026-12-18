@@ -23,8 +23,10 @@
 // setup.toc): without a home every rule is as before, so playtests, balance runs and stars are unchanged.
 import { GRADES, STATS } from '../cards/characters.js';
 import { quirksOf } from '../cards/quirks.js';
+import { rollSynergies, synergyRng, hashText, SYNERGY_BY_ID } from '../cards/synergies.js';
 import { STATIONS, STATION_IDS, RENOVATE_COST, UPGRADE_COST, UPGRADE_GRADE, GRADE_NUM, DORM_ROSTER, DORM_HEAL, SEATS_FOR_AVERAGE,
   SEAT_COST, TREAT_COST, TREAT_INSTANT_LEVEL, RECIPE_UNLOCK, BASIC_RECIPES, CURE_DAYS, cureCost, DISPATCH, TRAIN, TRAIN_MAX } from './costs.js';
+import { homeGrade, upgradeCut, treatCost, usedFreeHeal, cureTerms, poacherQuality, poacherAlways, linimentTrainees, linimentWatch, hospiceEvery, hospiceFull, chaplainCount } from './synergies.js';
 
 export const HOME_VERSION = 1;
 const TRACKS = ['P', 'M', 'S'];
@@ -99,7 +101,8 @@ export function upgradeCheck(profile, sid) {
   if (st.level >= card.max) return { ok: false, error: 'at its best' };
   if (st.level === 0) return RENOVATE_COST > profile.obols ? { ok: false, cost: RENOVATE_COST, error: `renovating takes ${RENOVATE_COST} Obols` } : { ok: true, cost: RENOVATE_COST, renovate: true };
   const to = st.level + 1;
-  const cost = UPGRADE_COST[sid]?.[to] ?? 0;
+  const base = UPGRADE_COST[sid]?.[to] ?? 0;
+  const cost = base - upgradeCut(profile, base);   // Pit Crew (home/synergies.js)
   const need = card.stat ? UPGRADE_GRADE[to] : null;
   if (need && !atLeast(staffedBest(home, profile.roster, sid), need)) return { ok: false, cost, need, error: `needs someone staffed with ${need} or better` };
   if (cost > profile.obols) return { ok: false, cost, need, error: `takes ${cost} Obols (${profile.obols} in the purse)` };
@@ -111,7 +114,8 @@ export function upgradeStation(profile, sid) {
   if (!chk.ok) return chk;
   profile.obols -= chk.cost;
   const st = profile.home.stations[sid];
-  if (chk.renovate) { st.renovating = true; note(profile.home, `The ${STATIONS[sid].name} is being renovated: ready after the next hunt.`); }
+  if (chk.renovate && homeGrade(profile, 'pit-crew')) { st.level = Math.max(1, st.level); note(profile.home, `Pit Crew: the ${STATIONS[sid].name} is renovated at once and working.`); }
+  else if (chk.renovate) { st.renovating = true; note(profile.home, `The ${STATIONS[sid].name} is being renovated: ready after the next hunt.`); }
   else { st.level++; note(profile.home, `The ${STATIONS[sid].name} is upgraded to level ${st.level}.`); }
   return { ok: true };
 }
@@ -221,9 +225,10 @@ export function treat(profile, id, track) {
   if (!working(home, sid) || !st.staff.length) return { ok: false, error: `the ${STATIONS[sid].name} needs to be working and staffed` };
   const queued = home.treatments.filter((t) => t.id === id && t.track === track).length;
   if ((c.injuries?.[track] ?? 0) - queued <= 0) return { ok: false, error: 'nothing to heal there' };
-  const cost = TREAT_COST[st.level];
+  const cost = treatCost(profile, track, TREAT_COST[st.level]);   // Distillery (home/synergies.js)
   if (cost > profile.obols) return { ok: false, error: `takes ${cost} Obols` };
   profile.obols -= cost;
+  usedFreeHeal(profile, cost);
   if (st.level >= TREAT_INSTANT_LEVEL) healTier(c, track, 1);
   else home.treatments.push({ id, track });
   return { ok: true, instant: st.level >= TREAT_INSTANT_LEVEL, cost };
@@ -243,10 +248,10 @@ export function startCure(profile, id, quirk) {
   if (home.cures.some((x) => x.id === id && x.quirk === quirk)) return { ok: false, error: 'already being cured' };
   const st = home.stations.sanctuary;
   if (!working(home, 'sanctuary') || !st.staff.length) return { ok: false, error: 'the Sanctuary needs to be working and staffed' };
-  const cost = cureCost(quirksEver(c));
+  const { cost, days } = cureTerms(profile, CURE_DAYS[st.level], cureCost(quirksEver(c)));   // Exorcist (home/synergies.js)
   if (cost > profile.obols) return { ok: false, error: `takes ${cost} Obols` };
   profile.obols -= cost;
-  home.cures.push({ id, quirk, daysLeft: CURE_DAYS[st.level] });
+  home.cures.push({ id, quirk, daysLeft: days });
   return { ok: true, cost };
 }
 
@@ -305,6 +310,8 @@ export function advanceDay(profile, { played = new Set(), r = Math.random, gear 
     home.training = home.training.filter((x) => x !== t);
     delete home.assign[t.id];
     say(`${c.name} finishes training: ${STATS.find((s) => s.id === t.stat)?.label} ${t.to}.`);
+    // A pair newly at A or better rolls its synergy chance (once ever; cards/synergies.js).
+    for (const g of rollSynergies(c, synergyRng(hashText(`${c.id}:${home.day}`)))) say(`${c.name} finds a synergy in training: ${SYNERGY_BY_ID[g.id].name} (${g.grade}).`);
   }
   // Dispatch runs.
   if (working(home, 'dispatch')) {
@@ -318,7 +325,8 @@ export function advanceDay(profile, { played = new Set(), r = Math.random, gear 
       const o = lv.obols + Math.max(0, gradeNum(c.stats?.speed) - 1);
       obols += o; scrap += lv.scrap;
       let what = `${o} Obols and ${lv.scrap} Scrap`;
-      if (r() < lv.item) { found.push({ from: 'dispatch', by: id }); what += ' and a field card'; }
+      // Poacher (the runner's own synergy: home/synergies.js): the card at +1 / +2; from S, a run always brings one.
+      if (poacherAlways(c) || r() < lv.item) { found.push({ from: 'dispatch', by: id, quality: poacherQuality(c) }); what += ' and a field card'; }
       if (r() < lv.injury) { c.injuries = { P: 0, M: 0, S: 0, ...(c.injuries ?? {}) }; c.injuries.P = Math.min(2, c.injuries.P + 1); what += ', hurt on the way (1 Physical tier)'; }
       say(`${c.name} is back from a Dispatch run: ${what}.`);
     }
@@ -342,13 +350,36 @@ export function advanceDay(profile, { played = new Set(), r = Math.random, gear 
   }
   // Natural healing: only the Resting (decided 2026-12-09), at the Dormitory's rate.
   const heal = DORM_HEAL[home.stations.dorm.level] ?? DORM_HEAL[1];
+  // Liniment (home/synergies.js): some trainees (SS: and the Watch) heal as the Resting do. Hospice: the Resting heal
+  // one tier more every 2 games / every game; SS: the most hurt Resting character heals fully.
+  let trainees = linimentTrainees(profile);
+  const watchHeals = linimentWatch(profile), hEvery = hospiceEvery(profile);
+  const resting = [];
   for (const c of roster.characters) {
-    if (played.has(c.id) || c.down || assignmentOf(profile, c.id) !== 'rest') { delete home.rest[c.id]; continue; }
+    const a = assignmentOf(profile, c.id);
+    const rests = a === 'rest' || (a === 'training' && trainees > 0 && c.injuries) || (a === 'watch' && watchHeals);
+    if (played.has(c.id) || c.down || !rests) { delete home.rest[c.id]; continue; }
     if (!c.injuries) { delete home.rest[c.id]; continue; }
+    if (a === 'training') { trainees--; say(`Liniment: ${c.name} heals while training.`); }
+    if (a === 'rest') resting.push(c);
     home.rest[c.id] = (home.rest[c.id] ?? 0) + 1;
+    if (hEvery && a === 'rest' && (home.day % hEvery === 0)) for (const t of TRACKS) healTier(c, t, 1);
     if (home.rest[c.id] < heal.every) continue;
     home.rest[c.id] = 0;
     for (const t of TRACKS) healTier(c, t, heal.tiers);
+  }
+  if (hospiceFull(profile)) {
+    const worst = resting.filter((c) => c.injuries).sort((a, b) => TRACKS.reduce((s, t) => s + (b.injuries[t] ?? 0), 0) - TRACKS.reduce((s, t) => s + (a.injuries[t] ?? 0), 0))[0];
+    if (worst) { delete worst.injuries; say(`Hospice: ${worst.name} is fully healed.`); }
+  }
+  // Chaplain: some Demoralized characters count down one game more (1 / 2 / all).
+  let lift = chaplainCount(profile);
+  for (const c of roster.characters) {
+    if (lift <= 0) break;
+    if (!(c.demoralized > 0)) continue;
+    lift--;
+    if (!--c.demoralized) delete c.demoralized;
+    say(`Chaplain: ${c.name} ${c.demoralized ? 'takes heart' : 'is ready to hunt again'}.`);
   }
   // Field gear: the Library identifies, the shop repairs (gear.js).
   if (gear) lines.push(...gear(profile, r).map((t) => note(home, t)));

@@ -12,6 +12,7 @@
 // More → Hidden markers, a switch for testing that the finished game won't have).
 import { edgeKey } from '../core/state.js';
 import { sightRange } from './stats.js';
+import { secondSight } from './synergies.js';
 
 export const sightOn = (state) => state?.markerSight !== false;
 // The markers that hide until seen (Objective markers never do).
@@ -86,7 +87,9 @@ export function lookAround(state, board, fromCells, unlocked) {
 // Everyone on the board looks around (the start, a load, after anyone is moved by the monster...).
 export function teamLooks(state, board, unlocked) {
   const eyes = state.players.filter((p) => !p.dead && !p.escaped && p.pos >= 0).map((p) => ({ cell: p.pos, range: sightRange(state, p) }));
-  return lookAround(state, board, eyes, unlocked);
+  const seen = lookAround(state, board, eyes, unlocked);
+  for (const i of secondSight(state, board)) if (!seen.includes(i)) seen.push(i);   // (Second Sight: synergies.js)
+  return seen;
 }
 // Is this marker shown to the players? (Objective markers: always, by this rule.)
 export const markerKnown = (state, cell, marker) => !sightOn(state) || !hidesUntilSeen(marker) || (state.seenMarkers ?? []).includes(cell);

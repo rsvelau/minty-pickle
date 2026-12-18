@@ -14,6 +14,9 @@ import { liveQuirks, quirkCandidates } from '../cards/quirks.js';
 import { working, staffedAverage, atLeast, loadoutQualities, slotsOf } from './base.js';
 import { ARMORY_CAPACITY, CLEARANCE, SALVAGE, FUSE_SCRAP, FUSE_GRADE, TRADE_UP, RARITY_LADDER, CURSE_ODDS, SCRAP_TO_OBOL,
   SELL_PRICE, PICKS, AVG_STEPS, DISPATCH_PICKS, BOOK_EVERY, BOOK_LEGENDARY, BOOK_TIER, LIFT_CURSE_COST } from './costs.js';
+import { benchMore, benchClearance, gunsmithRepairs, gunsmithFree, gunsmithFuse, curseTerms } from './synergies.js';
+// A Marksmanship weapon (the Gunsmith's work): a card with a Marksmanship skill.
+const isGun = (cardId) => (EQUIPMENT_BY_ID[cardId]?.abilities ?? []).some((a) => a.stat?.id === 'marksmanship');
 
 const rarity = (cardId) => EQUIPMENT_BY_ID[cardId]?.rarity ?? 'common';
 export const cardName = (c) => `${EQUIPMENT_BY_ID[c.cardId]?.name ?? c.cardId}${c.quality ? ` +${c.quality}` : ''}`;
@@ -45,7 +48,12 @@ export function clearance(cardId, quality = 0) {
   return k < 0 ? null : GRADES[Math.min(GRADES.length - 1, k)];
 }
 export const libraryGrade = (home, roster) => staffedAverage(home, roster, 'library');
-const clears = (home, roster, card) => clearance(card.cardId, card.quality) === null || atLeast(libraryGrade(home, roster), clearance(card.cardId, card.quality));
+const clears = (home, roster, card, ease = 0) => {
+  const need = clearance(card.cardId, card.quality);
+  if (need === null) return true;
+  const k = GRADES.indexOf(need) - ease;   // (Enchanter's Bench: a grade or two lower)
+  return k < 0 || atLeast(libraryGrade(home, roster), GRADES[k]);
+};
 // At once, when it arrives (a Cursed card never is: it always comes Unidentified).
 export const canIdentify = (home, roster, card) => !card.cursed && clears(home, roster, card);
 // A card arrives (picked, traded up, brought by a Dispatch runner): known at once if the Library clears it, else
@@ -117,9 +125,10 @@ export function gearDay(profile, r) {
   const home = profile.home, lines = [];
   // The Library: one card per staffed slot, the ones its staffed Arcane average clears.
   if (working(home, 'library') && home.stations.library.staff.length) {
-    let n = slotsOf(home, 'library');
+    let n = slotsOf(home, 'library') + benchMore(profile);   // Enchanter's Bench (home/synergies.js)
+    const ease = benchClearance(profile);
     for (const s of [...home.armory]) {
-      while (n > 0 && s.state === 'unidentified' && s.count > 0 && clears(home, profile.roster, s)) {
+      while (n > 0 && s.state === 'unidentified' && s.count > 0 && clears(home, profile.roster, s, ease)) {
         n--;
         const c = takeCard(home, stackKey(s));
         if (c.cursed) {
@@ -137,7 +146,7 @@ export function gearDay(profile, r) {
   }
   // The Mechanic Shop: repairs, one per level.
   if (working(home, 'shop')) {
-    let n = home.stations.shop.level;
+    let n = home.stations.shop.level + gunsmithRepairs(profile);   // Gunsmith (home/synergies.js)
     for (const s of [...home.armory]) {
       while (n > 0 && s.state === 'repairing' && s.count > 0) {
         n--;
@@ -165,7 +174,8 @@ export function fuseCheck(profile, cardId, q) {
   const home = profile.home;
   if (q >= 2) return { ok: false, error: '+2 is the cap' };
   const have = fodder(home, cardId, q).reduce((n, s) => n + s.count, 0);
-  const cost = FUSE_SCRAP[q] * (SALVAGE[rarity(cardId)] ?? 1);
+  const full = FUSE_SCRAP[q] * (SALVAGE[rarity(cardId)] ?? 1);
+  const cost = gunsmithFuse(profile) && isGun(cardId) ? Math.ceil(full / 2) : full;   // Gunsmith SS
   if (have < 2) return { ok: false, cost, error: 'needs two identified copies at this quality' };
   if (!working(home, 'shop')) return { ok: false, cost, error: 'the Mechanic Shop isn\'t working' };
   if (!atLeast(staffedAverage(home, profile.roster, 'shop'), FUSE_GRADE[q])) return { ok: false, cost, error: `needs the shop's staffed Engineering average at ${FUSE_GRADE[q]}` };
@@ -209,12 +219,12 @@ export function tradeUp(profile, keys, r) {
   const lines = receive(profile, got);
   return { ok: true, card: got, lines };
 }
-export const repairCost = (card) => Math.ceil(salvageValue(card) / 2);
+export const repairCost = (card, profile = null) => (profile && gunsmithFree(profile) && isGun(card.cardId) ? 0 : Math.ceil(salvageValue(card) / 2));   // (Gunsmith S: guns free)
 export function repair(profile, key) {
   const s = findStack(profile.home, key);
   if (!s || s.state !== 'broken') return { ok: false, error: 'not Broken' };
   if (!working(profile.home, 'shop')) return { ok: false, error: 'the Mechanic Shop isn\'t working' };
-  const cost = repairCost(s);
+  const cost = repairCost(s, profile);   // (Gunsmith S)
   if (cost > (profile.scrap ?? 0)) return { ok: false, error: `takes ${cost} Scrap` };
   profile.scrap -= cost;
   const c = takeCard(profile.home, key);
@@ -243,13 +253,14 @@ export function scrapToObols(profile, n) {
 export function liftCurse(profile, key) {
   const home = profile.home;
   if (!working(home, 'sanctuary') || !home.stations.sanctuary.staff.length) return { ok: false, error: 'the Sanctuary needs to be working and staffed' };
-  if (LIFT_CURSE_COST > profile.obols) return { ok: false, error: `takes ${LIFT_CURSE_COST} Obols` };
+  const { cost, rise } = curseTerms(profile, LIFT_CURSE_COST);   // Curse-Breaker (home/synergies.js)
+  if (cost > profile.obols) return { ok: false, error: `takes ${cost} Obols` };
   const s = findStack(home, key);
   if (!s || s.state !== 'cursed') return { ok: false, error: 'not Cursed' };
-  profile.obols -= LIFT_CURSE_COST;
+  profile.obols -= cost;
   const c = takeCard(home, key);
-  addCard(home, { cardId: c.cardId, quality: c.quality, state: 'known' });
-  return { ok: true };
+  addCard(home, { cardId: c.cardId, quality: Math.min(2, (c.quality | 0) + rise), state: 'known' });
+  return { ok: true, cost };
 }
 
 // --- the Collection book (field gear §4) --------------------------------------------------------------------------------------

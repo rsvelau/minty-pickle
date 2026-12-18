@@ -28,6 +28,7 @@ import { closeCallReady, closeCallStart, closeCallOffer } from './closeCall.js';
 import { isWeakTo } from './rakshasa.js';
 import { wasting } from './nachzehrer.js';
 
+import { keepsDice, defenseTerms, monsterAttacks, guardianFor, guardUsed, lastStand } from './synergies.js';
 export const injuries = (pl) => (pl.injuries ??= { P: 0, M: 0, S: 0 });
 // Seized by the Ushi-Oni: at Death's Door while it holds them.
 export const atDeathsDoor = (pl) => !!pl.seized || Object.values(injuries(pl)).some((t) => t >= DEATHS_DOOR);
@@ -82,7 +83,8 @@ export function turnLimits(state, board, pl) {
   // Encumbered (Enveloped by a Shambler, and the like): one die a turn too, though not injured.
   // Ridden by the Mare (mare.js): Encumbered as well.
   const encumbered = !!pl.encumbered || (pl.enveloped !== undefined && pl.enveloped !== null) || (pl.ridden !== undefined && pl.ridden !== null);
-  if (deathsDoor || encumbered) {
+  // Last Stand (synergy): at Death's Door they keep all their dice (not when Encumbered).
+  if (encumbered || (deathsDoor && !keepsDice(state, pl))) {
     dice = deathsDoor && !encumbered && playerHas(pl, 'death-wish') ? 2 : 1;   // one die per turn (Death Wish: two)
     diceC.set(encumbered ? 'Encumbered' : dice === 2 ? "Death's Door (Death Wish)" : "Death's Door", dice);
   }
@@ -121,7 +123,7 @@ const STAT_LABEL = { fighting: 'Fighting', faith: 'Faith', arcane: 'Arcane' };
 //   7. never below 0. (defenseLeftCalc takes off what attacks wore off it.)
 // ctx: { state, board, ignoreLowest }. Without a state (old callers): dice, bonuses and the candle only.
 export function defenseCalc(pl, type = null, ctx = {}) {
-  const { state = null, board = null, ignoreLowest = false } = ctx;
+  const { state = null, board = null, ignoreLowest = false, close = false } = ctx;
   const c = calc(`Defense${type ? ` (${TYPE_LABEL[type]})` : ''}`);
   if (type && pl.mods?.noDefense === type) return c.base('Ominous Illumination: no Spiritual defense', 0).done();
   const cfg = state?.config ?? {};
@@ -167,6 +169,8 @@ export function defenseCalc(pl, type = null, ctx = {}) {
   }
   // 5. the TOC's Fighting.
   if (toc) c.add(`TOC Fighting ${tocGrade(state, 'fighting')}`, toc);
+  // Synergies (synergies.js): Combat Analyst, Litany.
+  if (state && type) for (const t of defenseTerms(state, pl, type, { close, lit })) c.add(t.label, t.v);
   for (const p of pl.defensePenalty ?? []) c.add(p.why, -p.v);
   // The Night Hag's Weight (hag.js): −1 Defense each.
   if (pl.weight) c.add(`Weight ${pl.weight} (the Night Hag)`, -(MONSTER_BY_ID['night-hag']?.hag?.def ?? 1) * pl.weight);
@@ -195,6 +199,7 @@ const where = (board, i) => { const { x, y } = board.grid.coords(i); return cell
 export function applyDamage(state, board, pl, type, amount, opts, events) {
   // The TOC's Pillar of Light (tocSkills.js): a monster's Close Physical attack on someone standing in it fails; the
   // monster is stunned and, if weak to Holy, takes a weakness hit.
+  if (!pl.dead && opts?.attacker) monsterAttacks(state, pl, opts, { log: opts.log });   // synergies: Combat Analyst's count; a sentry or shrine there smashed
   if (!pl.dead && pillarStops(state, board, opts?.attacker, pl, type, opts)) {
     const m = opts.attacker;
     const name = MONSTER_BY_ID[m.kind]?.name ?? 'monster';
@@ -221,7 +226,7 @@ export function applyDamage(state, board, pl, type, amount, opts, events) {
   return out;
 }
 // `area`: an Area or Global attack (Thin-Skinned).
-function takeDamage(state, board, pl, type, amount, { log, source = 'An attack', ignoreLowest = false, area = false, pierce = false }, events, hold = null) {
+function takeDamage(state, board, pl, type, amount, { log, source = 'An attack', ignoreLowest = false, area = false, pierce = false, attacker = null }, events, hold = null) {
   if (pl.dead || pl.dying) return 'dead';
   // Quirks: Thin-Skinned takes 1 more from Area and Global attacks; Grave Chill 1 less Spiritual.
   if (area && playerHas(pl, 'thin-skinned')) amount += 1;
@@ -256,17 +261,21 @@ function takeDamage(state, board, pl, type, amount, { log, source = 'An attack',
   // their attacks ignore it too. (Flat bonuses are never ignored.)
   const lowest = type === 'P' && board && flickeringNear(state, board, pl) ? 'Flickering Lights: lowest die ignored'
     : ignoreLowest ? 'lowest die ignored' : false;
-  const ownC = defenseLeftCalc(pl, type, { state, board, ignoreLowest: lowest });
+  const close = !!attacker && !area && !!board?.grid && cellRange(board.grid, attacker.pos, pl.pos) <= RANGE.close;   // (Combat Analyst)
+  const ownC = defenseLeftCalc(pl, type, { state, board, ignoreLowest: lowest, close });
   const own = ownC.value;
   // Protective: a teammate in Close range can lend their defense (their own pool, light and grades).
   let guardC = null;
-  const guard = board && state.players.find((o) => {
+  // Guardian Angel (synergies.js): the guard's pool takes this hit, whatever it holds.
+  const angel = guardianFor(state, pl);
+  if (angel) { guardC = defenseLeftCalc(angel, type, { state, board, close }); guardUsed(angel); }
+  const guard = angel ?? (board && state.players.find((o) => {
     if (o === pl || o.dead || o.mindset !== 'protective' || cellRange(board.grid, o.pos, pl.pos) > RANGE.close) return false;
     const gc = defenseLeftCalc(o, type, { state, board });
     if (gc.value <= own) return false;
     guardC = gc;
     return true;
-  });
+  }));
   const poolC = guard ? guardC : ownC;
   const block = pierce ? 0 : poolC.value;   // pierce: Defense no help (the Sluagh's Soul Pull)
   const user = guard ?? pl;
@@ -277,11 +286,16 @@ function takeDamage(state, board, pl, type, amount, { log, source = 'An attack',
   }
   user.defenseUsed = (user.defenseUsed ?? 0) + Math.min(block, amount); // attacks wear the defense down
   if (block >= amount) {
-    log(state, `${source} hits ${pl.name} for ${amount} ${track.label}: blocked by ${guard ? `${guard.name}'s defense (Protective)` : 'defense'} ${block} (${block - amount} left). [${poolC.text}]`);
+    log(state, `${source} hits ${pl.name} for ${amount} ${track.label}: blocked by ${guard ? `${guard.name}'s defense (${angel ? 'Guardian Angel' : 'Protective'})` : 'defense'} ${block} (${block - amount} left). [${poolC.text}]`);
     events.push({ ...base, outcome: 'blocked' });
     return 'blocked';
   }
   delete pl.tossed;                                         // Toss lasts until the next injury
+  if (atDeathsDoor(pl) && lastStand(state, pl)) {   // Last Stand (SS): once a night a killing hit leaves them at Death's Door
+    log(state, `${source} hits ${pl.name} for ${amount} ${track.label} (defense ${block}): it should have killed them, but ${pl.name} makes a Last Stand and stays on their feet at Death's Door.`);
+    events.push({ ...base, outcome: 'injured', laststand: true });
+    return 'injured';
+  }
   if (atDeathsDoor(pl)) {
     const out = killPlayer(state, pl, { log, text: `${source} hits ${pl.name} for ${amount} ${track.label} (defense ${block}). ${pl.name} was at Death's Door, at ${where(board, pl.pos)}` });
     events.push({ ...base, outcome: out });

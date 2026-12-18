@@ -15,6 +15,7 @@ import { MONSTER_CARDS } from '../cards/monsters.js';
 import { INCURSION, FORT, STATION_IDS } from './costs.js';
 import { staffedAverage, assignmentOf } from './base.js';
 import { newRaid, autoRaid, settleRaid, attackGrade, weaponBonus } from './raid.js';
+import { incursionCut, omenSmaller, raidSynergies } from './synergies.js';
 
 export const RAIDERS = MONSTER_CARDS.filter((c) => c.raider);
 
@@ -24,7 +25,8 @@ export function incursionChance(profile, stars = profile.home.lastStars ?? 1) {
   if (home.day < I.grace) return 0;
   if (home.sinceIncursion >= I.pity) return 1;
   const p = I.base + I.perStar * Math.max(1, stars | 0) + I.perMission * home.sinceIncursion
-    - (I.guardCut[staffedAverage(home, profile.roster, 'guard')] ?? 0) - (I.situationCut[staffedAverage(home, profile.roster, 'situation')] ?? 0);
+    - (I.guardCut[staffedAverage(home, profile.roster, 'guard')] ?? 0) - (I.situationCut[staffedAverage(home, profile.roster, 'situation')] ?? 0)
+    - incursionCut(profile);   // Omen Reader, Drill Sergeant SS (home/synergies.js)
   return Math.max(I.min, Math.min(I.max, p));
 }
 
@@ -59,6 +61,7 @@ export function raidingParty(profile, stars, r) {
     budget -= weight(m);
   }
   if (!party.length) party.push(list.slice().sort((a, b) => weight(a) - weight(b))[0].id);
+  if (party.length > 1 && omenSmaller(profile)) party.pop();   // Omen Reader S, SS: one raider fewer
   return party;
 }
 
@@ -72,7 +75,7 @@ export function fortifications(home) {
 // profile: the defenders where their assignments put them, the party, the fortifications. `seed` makes it repeat.
 export function startIncursion(profile, { stars = 1, seed = 1, raiders }) {
   const defenders = defendersOf(profile).map(({ c, ready }) => ({ c, ready, where: assignmentOf(profile, c.id) }));
-  return newRaid({ defenders, party: raiders, fort: fortifications(profile.home), home: profile.home, seed, stars });
+  return newRaid({ defenders, party: raiders, fort: fortifications(profile.home), home: profile.home, seed, stars, syn: raidSynergies(profile) });
 }
 // Settle a raid fought on the board (by the player, or the bots) into the profile. Returns the report.
 export const finishIncursion = (profile, raid) => settleRaid(profile, raid, profile.roster.characters);

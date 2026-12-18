@@ -20,6 +20,7 @@ import { drawCard, noteFound } from './decks.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { offerCount, dealQualities } from './toc.js';
 import { arcaneSpec, crateSpots } from './tocSkills.js';
+import { crateEarly, crateExtraCard, crateObols } from './synergies.js';
 
 export const NIGHT_TURNS = 24;
 export const NIGHT_WARNING = 19;
@@ -56,7 +57,9 @@ export function nightTurn(state, board, ctx, events) {
   }
   // The TOC's Arcane (tocSkills.js): at SS one more at midnight (turn 0); from A the team picks where it lands (the
   // player whose turn it is: rules.js 'crateSpot').
-  if ((n > 0 && n % CRATE_EVERY === 0) || (n === 0 && arcaneSpec(state).midnight)) crateDue(state, board, ctx, events);
+  // Express Delivery (synergies.js): every crate comes 1 / 2 turns sooner.
+  const early = Math.min(crateEarly(state), CRATE_EVERY - 1);
+  if ((n > 0 && (n + early) % CRATE_EVERY === 0) || (n === 0 && arcaneSpec(state).midnight)) crateDue(state, board, ctx, events);
 }
 // A Care Package is due: it falls (or, with the TOC's Arcane at A and up, waits for the team to choose where).
 export function crateDue(state, board, ctx, events) {
@@ -97,11 +100,17 @@ export function dropCrate(state, board, ctx, events) {
   if (!spots.length) return null;
   const cell = spots.includes(ctx.spot) ? ctx.spot : spots[ctx.randInt(state, spots.length)];   // (ctx.spot: the team's pick)
   const items = [];
-  for (let k = 0; k < offerCount(state); k++) { const id = drawCard(state, 'equipment'); if (id) items.push(id); }
+  for (let k = 0; k < offerCount(state) + crateExtraCard(state); k++) { const id = drawCard(state, 'equipment'); if (id) items.push(id); }
   guaranteeWeakness(state, items, ctx);
   if (!items.length) { ctx.log(state, 'A purple portal opens in the sky, but the Care Package it drops is empty: the Equipment deck has run out.'); return null; }
   const quality = dealQualities(state, items.length);
-  (state.crates ??= []).push({ cell, items, ...(quality.some(Boolean) ? { quality } : {}) });
+  // Supply Drop (synergies.js): Obols from the bag ride along, for the first to take from the crate.
+  const nth = state.cratesDropped ?? 0;
+  state.cratesDropped = nth + 1;
+  const obols = [];
+  for (let k = crateObols(state, nth); k > 0 && state.bag?.length; k--) obols.push(state.bag.splice(ctx.randInt(state, state.bag.length), 1)[0]);
+  (state.crates ??= []).push({ cell, items, ...(quality.some(Boolean) ? { quality } : {}), ...(obols.length ? { obols } : {}) });
+  if (obols.length) ctx.log(state, `Supply Drop: ${obols.length} Obol${obols.length === 1 ? '' : 's'} packed in with it.`);
   const { x, y } = g.coords(cell);
   ctx.log(state, `A Care Package falls from a purple portal at ${String.fromCharCode(65 + x)}${y + 1}: ${items.length} pieces of Equipment inside. Stand on it to take what you need.`);
   events.push({ type: 'carePackage', cell, items: items.length });
@@ -119,6 +128,11 @@ export function takeFromCrate(state, pl, k, ctx, events) {
   const card = EQUIPMENT_BY_ID[id];
   const name = `${card?.name ?? id}${q ? ` +${q}` : ''}`;
   pl.inventory.equipment.push(noteFound(state, { id, label: name, from: 'Care Package', ...(q ? { quality: q } : {}) }));
+  if (crate.obols?.length) {
+    for (const type of crate.obols) pl.inventory.obolcraft.push({ type, at: 'Care Package', turn: state.round });
+    ctx.log(state, `${pl.name} also takes the Supply Drop's ${crate.obols.length} Obol${crate.obols.length === 1 ? '' : 's'}.`);
+    delete crate.obols;
+  }
   ctx.log(state, `${pl.name} takes the ${name} from the Care Package${crate.items.length ? ` (${crate.items.length} left)` : ': it is empty'}.`);
   events.push({ type: 'crateTake', seat: pl.seat, cell: crate.cell, item: id, left: crate.items.length });
   if (!crate.items.length) state.crates = state.crates.filter((c) => c !== crate);

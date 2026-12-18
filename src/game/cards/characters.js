@@ -10,6 +10,7 @@
 // occult side), Susan C (the healer and the steadiest of them).
 
 import { quirkPower } from './quirks.js';
+import { synergyPower } from './synergies.js';
 
 export const GRADES = ['E', 'D', 'C', 'B', 'A', 'S', 'SS'];   // worst to best
 export const GRADE_COLOURS = {
@@ -63,14 +64,14 @@ export const statMod = (character, statId) => (character ? GRADE_MOD[character.s
 export const badged = (printed, mod, badges = 1) => Math.max(1, printed + mod * badges);
 
 // Power Level: a character's score from their stats (each grade worth its points, E 0 … SS 6), their
-// synergies (to come: 0 for now) and their quirks (cards/quirks.js: each takes its power off, 3 for a pure
+// synergies (cards/synergies.js SYNERGY_POWER: a field one 2 / 3 / 4 by potency, a TOC or Home Base one 1 / 2 / 3) and their quirks (cards/quirks.js: each takes its power off, 3 for a pure
 // drawback, 2 for one with an upside). The score sets their overall rating, E to SS: the
 // score ÷ 7 (one stat's worth), rounded; 7 points is D (Mikey, Dylan, Monica and Susan). The rating sets their
 // Luck: how many times a game they may nudge a die by 1 (stats.js).
 export const LUCK_BY_RATING = { E: 0, D: 1, C: 2, B: 3, A: 4, S: 5, SS: 6 };
 export function powerLevel(c) {
   const stats = STATS.reduce((s, st) => s + Math.max(0, GRADES.indexOf(c?.stats?.[st.id] ?? 'E')), 0);
-  const synergies = 0;   // not designed into the game yet
+  const synergies = synergyPower(c);
   const quirks = 0 - quirkPower(c) || 0;
   const score = Math.max(0, stats + synergies + quirks);
   const rating = GRADES[Math.max(0, Math.min(GRADES.length - 1, Math.round(score / STATS.length)))];

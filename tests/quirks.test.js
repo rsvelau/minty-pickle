@@ -91,7 +91,7 @@ test('survivors: same seed, same quirks; a quirky one is dealt more grades so th
     const p = powerLevel(c);
     if (p.rating === 'C') cRated++;   // (a ★★ survivor is about C: the Power varies, 2026-12-07)
     assert.ok(quirksOf(c).every((q) => QUIRK_BY_ID[q.id].origin !== 'death'));
-    if (quirksOf(c).length) assert.equal(p.parts.stats + p.parts.quirks, p.score);
+    if (quirksOf(c).length) assert.equal(p.parts.stats + p.parts.quirks + p.parts.synergies, p.score);
   }
   assert.ok(cRated > 270, `C-rated ${cRated} of 300`);
   const counts = [0, 0, 0, 0];

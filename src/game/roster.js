@@ -19,6 +19,7 @@ import { CHARACTERS, CHARACTER_BY_ID, powerLevel, FAITH_DEFAULT } from './cards/
 import { DEATHS_DOOR } from './cards/injuries.js';
 import { generateSurvivor, TEMPLATES } from './cards/survivors.js';
 import { gainQuirk } from './cards/quirks.js';
+import { openPairs, rollSynergies, synergyRng, hashText, SURVIVOR_SYNERGY_SALT } from './cards/synergies.js';
 
 export const ROSTER_MAX = 40;   // the most any roster holds (the top Dormitory: docs/HOME_BASE_SPEC.md §4)
 export const rosterCap = (roster) => Math.min(ROSTER_MAX, roster?.cap ?? ROSTER_MAX);
@@ -44,10 +45,18 @@ export function readRoster(stored) {
     if (card ? c.stats.faith === card : c.stats.faith) return c;
     return { ...c, stats: { ...c.stats, faith: card || FAITH_DEFAULT } };
   };
+  // Synergies (2026-12-18): a character from before them rolls their open pairs once, from their survivor seed (the
+  // same rolls a new survivor of that seed gets), else from their id.
+  const syn = (c) => {
+    if (c.synergyRolls || !openPairs(c).length) return c;
+    const x = { ...c };
+    if (rollSynergies(x, synergyRng(c.survivor?.seed != null ? (c.survivor.seed ^ SURVIVOR_SYNERGY_SALT) >>> 0 : hashText(c.id))).length) x.rating = powerLevel(x).rating;
+    return x;
+  };
   return {
     version: ROSTER_VERSION,
     ...(stored.cap ? { cap: Math.max(1, Math.min(ROSTER_MAX, stored.cap | 0)) } : {}),
-    characters: stored.characters.filter(ok).filter(uniq).slice(0, ROSTER_MAX).map(faith),
+    characters: stored.characters.filter(ok).filter(uniq).slice(0, ROSTER_MAX).map(faith).map(syn),
     graveyard: (Array.isArray(stored.graveyard) ? stored.graveyard : []).filter(ok).filter(uniq).map(faith),
   };
 }

@@ -61,6 +61,8 @@ import { cuttable, cutError, cut, severWound, yakshaIn } from './yaksha.js';
 import { answerError, setAnswer } from './kuchisake.js';
 import { sealTarget, sealOf, sealWhere, sealIt, objectiveCells, facingSide } from './facing.js';
 import { EVENT_CATEGORIES } from './cards/events.js';
+import { useSynergy, setupSynergies, turnStart, moveTerms, roundEnd, afterMonsters } from './synergies.js';
+import { hurtMonster, holyHit } from './equipmentPlay.js';
 import {
   resolveEvent, answerEvent, runQueue, doorOverride, startOfTurn, keyTouched, playerStepCost, playerEnters, summon,
 } from './eventPlay.js';
@@ -286,6 +288,8 @@ export const DIRS = [[0, -1, 'north', 1], [1, 0, 'east', 2], [0, 1, 'south', 4],
 function setupHome(state, home) {
   if (!home || typeof home !== 'object') return;
   state.home = { found: [], loadout: [] };
+  // Home Base synergies sent with the hunt (home/base.js huntSynergies; synergies.js homeSyn).
+  if (home.synergies && typeof home.synergies === 'object') state.home.synergies = { ...home.synergies };
   for (const g of loadoutOf(state, home)) {
     const ch = state.characters[g.character];
     if (g.curse && ch && !(ch.quirks ?? []).some((q) => q.id === g.curse)) ch.quirks = [...(ch.quirks ?? []), { id: g.curse, from: 'curse' }];
@@ -383,6 +387,7 @@ export function newGame(board, setup = {}) {
     }
     dealPlayDeck(state, randInt);   // the monster is chosen: deal the play deck (decks.js)
     dealEventDeck(state, randInt);  // and the Event play deck: 10% Globals, 10% Mindsets, 80% the rest
+    setupSynergies(state, board, { state, log, label, randInt }, events);   // Profiler, the Dossier, Home Base's gifts
     if (state.toc) {
       const gives = Object.entries(state.toc.grades).filter(([, g]) => g).map(([st, g]) => `${st[0].toUpperCase()}${st.slice(1)} ${g}`);
       const names = state.toc.members.map((id) => state.characters[id]?.name ?? id);
@@ -490,7 +495,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot', 'synergy'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -556,6 +561,8 @@ function applyActionNow(state, board, action) {
       pl.turnsTaken = (pl.turnsTaken ?? 0) + 1;      // their own turns this game (Old Wound, quirk)
       state.windDouble = false;
       state.noMove = false;                          // Camouflage: can't move the rest of that turn
+      state.synSteps = 0;                            // steps walked this turn (synergies.js: Run and Gun)
+      turnStart(state, pl);                          // synergies: Overwatch and a guard end; saved steps join
       // Pinned (Hellhounds' and the Poltergeist's Pin): no moving this turn.
       if (pl.pinned) { delete pl.pinned; state.noMove = true; log(state, `${who(state)} is pinned: no moving this turn.`); }
       // Seized (Ushi-Oni): held fast; damage through its defense frees them.
@@ -850,6 +857,14 @@ function applyActionNow(state, board, action) {
       const fn = { ping, sanctify, pillar }[action.type];
       const err = fn(state, board, action.cell | 0, ctx, events);
       if (err) return fail(err);
+      break;
+    }
+    // Synergies (synergies.js): the active ones, free actions on your own turn like Equipment.
+    case 'synergy': {
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const err = useSynergy(state, board, curPlayer(state), action, { log, label, randInt }, events);
+      if (err) return fail(err);
+      restop(state, board, events);
       break;
     }
     case 'crateSpot': {
@@ -1641,6 +1656,7 @@ export function movePreview(state, board = null) {
     c.floor('one step per Movement die', fresh.length);
   }
   if (state.moveBonus) c.add('Close Gap', state.moveBonus);
+  for (const t of moveTerms(state, pl, first)) c.add(t.label, t.v);   // synergies: Scout Ahead, Scramble Drill
   const lit = !state.litMoveDone && playerLit(state, board, pl);
   if (lit) c.add('standing in light (once a turn)', state.config.litMoveBonus ?? 2);
   // Sprained (Physical tier 1; Numb: nothing; Drink, Toss: held off): 2 less, the turn's first commit.
@@ -1658,6 +1674,7 @@ function commitFresh(state, board = null) {
   const p = movePreview(state, board);
   if (!p) return null;
   for (const n of state.slots) if (state.pool[n]) state.pool[n].spent = true;
+  if (moveTerms(state, curPlayer(state), !state.speedDone).some((t) => t.mark)) curPlayer(state).scouted = true;   // Scout Ahead: once
   state.moveBonus = 0;
   state.speedDone = true;
   if (p.lit) state.litMoveDone = true;
@@ -1960,6 +1977,7 @@ function takeStep(state, board, o, events) {
   pl.movedRound = state.round;   // the Jiangshi finds whoever moved (jiangshi.js)
   const cost = o.travel ? o.cost : playerStepCost(state, board, o.i, state.cur);
   state.steps = cost === Infinity ? 0 : state.steps - cost;
+  state.synSteps = (state.synSteps ?? 0) + 1;
   if (cost === Infinity) log(state, `${who(state)} is caught in the brambles: that's all the movement for this turn.`);
   events.push({ type: 'step', seat: state.cur, from, to: o.i, ...(o.travel ? { teleport: true } : {}) });
   const wasLit = !!pl.lit;
@@ -2131,7 +2149,11 @@ function endRound(state, board, events) {
   const was = isMidnight(state);
   // Monsters already out carry out the action they declared, and declare the next.
   // Before midnight only summoned minions can be out (minions.js): they hunt from the moment they rise.
+  // Synergies (synergies.js): the sentry guns fire before the monsters act; Blessed Salt burns after.
+  const synCtx = { state, log, label, randInt };
+  roundEnd(state, board, synCtx, events, (m, dice, kind) => hurtMonster(state, board, m, dice, kind, () => 1 + randInt(state, 6), synCtx, events));
   if ((was || state.monsters.some((m) => m.minion)) && (state.monsters.length || lurking(state))) monstersAct(state, board, events, random, log);
+  afterMonsters(state, board, synCtx, events, (m) => holyHit(state, board, m, synCtx, events));
   roundEndQuirks(state, board, { log, midnight: was }, events);   // Sleepwalker, Bleeder
   holdRound(state, board, { state, log, randInt }, events);   // White Lady: the ceremony counts a round
   state.round++;

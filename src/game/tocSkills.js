@@ -22,6 +22,7 @@ import { tocLadder, TOC_PING, TOC_FAITH_USES, TOC_ARCANE } from './toc.js';
 import { cellRange } from './cards/injuries.js';
 import { hidesUntilSeen, sightOn } from './sight.js';
 import { isIllusion, dispelIllusion, dropDisguise } from './rakshasa.js';
+import { pingFaster, pingSteps, sanctifyMore, discern, leyExtra, addSteps } from './synergies.js';
 
 export const PILLAR_TURNS = 3;
 
@@ -36,7 +37,8 @@ export const pingSpec = (state) => tocLadder(state, 'sleuthing', TOC_PING);
 export function pingWait(state) {
   const p = pingSpec(state);
   if (!p) return null;
-  return Math.max(0, (state.tocUses?.pingAt ?? state.round) + p.every - state.round);
+  const every = Math.max(1, p.every - pingFaster(state));   // Radio Relay (synergies.js): recharges sooner
+  return Math.max(0, (state.tocUses?.pingAt ?? state.round) + every - state.round);
 }
 export function ping(state, board, cell, ctx, events) {
   const p = pingSpec(state);
@@ -58,6 +60,8 @@ export function ping(state, board, cell, ctx, events) {
   ctx.log(state, `${pl.name} Pings the TOC around ${ctx.label(board, cell)}: ${found.length ? `${found.length} marker${found.length === 1 ? '' : 's'} found` : 'no hidden markers there'}.`);
   if (found.length) events.push({ type: 'sighted', seat: pl.seat, cells: found });
   events.push({ type: 'ping', seat: pl.seat, cell, radius: p.radius });
+  const relay = pingSteps(state);   // Radio Relay S, SS: the one who pinged moves 2 further
+  if (relay) { const when = addSteps(state, relay); ctx.log(state, `Radio Relay: ${pl.name} moves +${relay}${when === 'now' ? ' now' : ' on their next move'}.`); }
   // The Lesser Rakshasa: a disguise breaks (until an action puts it back); clones vanish.
   for (const m of [...state.monsters]) {
     if (!inside(m.pos)) continue;
@@ -69,7 +73,7 @@ export function ping(state, board, cell, ctx, events) {
 
 // --- Faith: Sanctify and the Pillar of Light -------------------------------------------------------------------------
 export const faithUses = (state) => tocLadder(state, 'faith', TOC_FAITH_USES);
-export const faithLeft = (state, what) => Math.max(0, faithUses(state) - (state.tocUses?.[what] ?? 0));
+export const faithLeft = (state, what) => Math.max(0, faithUses(state) + (what === 'sanctify' && faithUses(state) ? sanctifyMore(state) : 0) - (state.tocUses?.[what] ?? 0));   // (Discernment: more Sanctify)
 
 // Investigation spaces Sanctify can go on: known to the team, not investigated, not already sanctified.
 export function sanctifyTargets(state, board) {
@@ -91,6 +95,8 @@ export function sanctify(state, board, cell, ctx, events) {
   const pl = state.players[state.cur];
   ctx.log(state, `${pl.name} has the TOC Sanctify ${ctx.label(board, cell)}: an Attack Obol drawn there won't strike (${faithLeft(state, 'sanctify')} left).`);
   events.push({ type: 'sanctify', seat: pl.seat, cell });
+  const seen = discern(state, board, cell);   // Discernment (synergies.js): hidden markers around it come to light
+  if (seen.length) { ctx.log(state, `Discernment: ${seen.length} hidden marker${seen.length === 1 ? '' : 's'} found around it.`); events.push({ type: 'sighted', seat: pl.seat, cells: seen }); }
   return null;
 }
 // Investigating here: is it sanctified? (Used up by the investigation.)
@@ -136,7 +142,7 @@ export const pillarLights = (state, cell) => pillarAt(state, cell);
 export const arcaneSpec = (state) => tocLadder(state, 'arcane', TOC_ARCANE);
 // At the start: the Black Dice markers the TOC knows (the nearest to the van first). Returns the cells.
 export function arcaneStart(state, board, start) {
-  const n = arcaneSpec(state).known;
+  const n = (arcaneSpec(state).known ?? 0) + leyExtra(state);   // Ley Surveyor (synergies.js): more of them
   if (!n || !sightOn(state) || start < 0) return [];
   const g = board.grid;
   const seen = new Set(state.seenMarkers ?? []);

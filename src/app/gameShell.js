@@ -56,6 +56,7 @@ import { openSettings } from '../play/gameSettings.js';
 import { cardViewerHTML, wireCardViewer } from '../play/cardViewer.js';
 import { characterViewerHTML, wireCharacterViewer } from '../play/characterViewer.js';
 import { hideSheet, hideSheets } from '../play/sheets.js';
+import { reviveTerms, huntSynergies } from '../game/home/synergies.js';
 
 export const BUILTIN_MAPS = [builtinHawthorn, builtinElderwood, builtinCapeLament];
 // Dev edition: window.__replayCheck() replays the game on the board from its record (game/replay.js) on a fresh copy
@@ -670,7 +671,7 @@ function beginCampaignGame() {
   // Home Base (docs/HOME_BASE_SPEC.md): the hunters' loadout, and the recipes the Apothecary has unlocked.
   return { gameId, injuries: ids.map((id) => findInRoster(prof.roster, id)?.injuries ?? null),
     toc: toc.map((id) => ({ character: id, injuries: findInRoster(prof.roster, id)?.injuries ?? null })),
-    home: { gear: loadoutFor(prof, ids.filter((id) => findInRoster(prof.roster, id))) }, recipes: unlockedRecipes(prof.home, prof.roster) };
+    home: { gear: loadoutFor(prof, ids.filter((id) => findInRoster(prof.roster, id))), synergies: huntSynergies(prof) }, recipes: unlockedRecipes(prof.home, prof.roster) };
 }
 // The same game again from the start (dev edition's Restart): the same game id, the injuries they came in with.
 function restartCampaignGame() {
@@ -938,7 +939,7 @@ function aftermathHTML() {
     <p class="screen-note">Revive them now from the purse, or they go to the Graveyard for good.</p>
     <div class="slot-list">${p.fallen.map((id) => {
       const c = findInRoster(roster, id);
-      const cost = revivalCost(c);
+      const cost = reviveTerms(prof, revivalCost(c)).cost;   // (Altar Keeper)
       return `<div class="slot"><div class="slot-info"><b>${esc(c?.name ?? id)}</b><small>Power ${powerLevel(c).rating}</small><small>Revive: ${cost ? `${cost} Obols` : 'free'}</small></div>
         <button class="primary" data-revive="${id}" ${cost > prof.obols ? 'disabled title="Not enough Obols"' : ''}>Revive</button>
         <button class="ghost" data-rest="${id}">Lay to rest</button></div>`;

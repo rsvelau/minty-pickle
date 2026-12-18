@@ -2,6 +2,8 @@
 // (staffing, upgrades, what it does), the roster's assignments, the Armory's field gear (docs/FIELD_GEAR_SPEC.md), and
 // the after-action pick of a won hunt's pile. Everything here calls the pure rules in game/home/*.js; the caller
 // saves the profile after each change (`after`).
+import { treatCost, cureTerms, curseTerms, homeGrade } from '../game/home/synergies.js';
+import { SYNERGIES } from '../game/cards/synergies.js';
 import { STATIONS, STATION_IDS, UPGRADE_GRADE, TRAIN, DORM_ROSTER, DORM_HEAL, SEAT_COST, TREAT_COST, CURE_DAYS, INCURSION, DISPATCH,
   RECIPE_UNLOCK, cureCost } from '../game/home/costs.js';
 import { upgradeCheck, upgradeStation, repairStation, assign, assignmentOf, staffedAverage, staffedBest, slotsOf, working, seatCap, buySeat,
@@ -124,6 +126,10 @@ function stationHTML(prof, sid) {
   const up = st.level >= card.max ? '' : st.renovating ? '<p class="screen-note">Being renovated: ready after the next hunt.</p>'
     : `<button class="${chk.ok ? 'primary' : ''}" data-up="${sid}" ${chk.ok ? '' : 'disabled'}>${st.level === 0 ? `Renovate · ${chk.cost} Obols` : `Upgrade to ${st.level + 1} · ${chk.cost} Obols${UPGRADE_GRADE[st.level + 1] && card.stat ? ` · needs ${UPGRADE_GRADE[st.level + 1]}` : ''}`}</button>
        ${chk.ok ? '' : `<small class="hb-why">${esc(chk.error ?? '')}</small>`}`;
+  // Home Base synergies (home/synergies.js) working at this post now.
+  const synHere = SYNERGIES.filter((x) => x.place === 'home' && (x.post === sid || (sid === 'guard' && x.post === 'guard')) && homeGrade(prof, x.id))
+    .map((x) => `${x.name} ${homeGrade(prof, x.id)}`);
+  const synNote = synHere.length ? `<p class="screen-note">✦ Synergies at work here: ${esc(synHere.join(', '))}</p>` : '';
   const staffing = card.staffed && working(h, sid) ? `<h3 class="screen-sub">Staff ${st.staff.length}/${slotsOf(h, sid)} · ${statLabel(card.stat)} average ${grade(staffedAverage(h, r, sid))} · best ${grade(staffedBest(h, r, sid))}</h3>
     <div class="slot-list">${st.staff.map((id) => { const c = r.characters.find((x) => x.id === id); return `<div class="slot"><div class="slot-info"><b>${esc(c?.name)}</b><small>${statLabel(card.stat)} ${esc(card.stat === 'guard' ? `${c?.stats.fighting}/${c?.stats.marksmanship}` : c?.stats[card.stat])}${sid === 'dispatch' ? ` · back in ${h.runs[id] ?? '?'} game(s)` : ''}</small></div><button class="ghost" data-unstaff="${id}">Leave</button></div>`; }).join('')}</div>
     ${st.staff.length < slotsOf(h, sid) ? `<select class="screen-select" data-staff="${sid}"><option value="">Staff someone…</option>${r.characters.filter((c) => !c.down && !['mission', 'toc', 'training'].includes(assignmentOf(prof, c.id)) && !st.staff.includes(c.id))
@@ -131,7 +137,7 @@ function stationHTML(prof, sid) {
   return `<section class="hb-station"><h3 class="screen-sub">${esc(card.name)} · ${levelText(st)}</h3>
     <p class="screen-note">${esc(doesText(prof, sid))}</p>
     ${st.damaged ? `<button class="primary" data-fix="${sid}">Repair · ${INCURSION.repair} Obols</button>` : ''}
-    ${up}${staffing}${actionsHTML(prof, sid)}</section>`;
+    ${up}${synNote}${staffing}${actionsHTML(prof, sid)}</section>`;
 }
 
 const assignLabel = (prof, id) => {
@@ -154,10 +160,10 @@ function actionsHTML(prof, sid) {
     const ok = working(h, sid) && h.stations[sid].staff.length;
     const cures = sid === 'sanctuary' ? r.characters.filter((c) => (c.quirks ?? []).some((q) => q.from !== 'curse')) : [];
     return `${ok ? '' : '<p class="screen-note">Working and staffed, it treats injuries for Obols.</p>'}
-      ${ok && hurt.length ? `<h3 class="screen-sub">Treat · ${TREAT_COST[h.stations[sid].level]} Obols a tier${h.stations[sid].level >= 3 ? ', at once' : ', after the next hunt'}</h3><div class="slot-list">${hurt.map((c) => `<div class="slot"><div class="slot-info"><b>${esc(c.name)}</b></div>${tracks.filter((t) => c.injuries?.[t] > 0).map((t) => `<button class="ghost" data-treat="${c.id}:${t}">${TRACK[t]} ${c.injuries[t]}</button>`).join('')}</div>`).join('')}</div>` : ''}
+      ${ok && hurt.length ? `<h3 class="screen-sub">Treat · ${treatCost(prof, sid === 'sanctuary' ? 'S' : 'P', TREAT_COST[h.stations[sid].level])} Obols a tier${h.stations[sid].level >= 3 ? ', at once' : ', after the next hunt'}</h3><div class="slot-list">${hurt.map((c) => `<div class="slot"><div class="slot-info"><b>${esc(c.name)}</b></div>${tracks.filter((t) => c.injuries?.[t] > 0).map((t) => `<button class="ghost" data-treat="${c.id}:${t}">${TRACK[t]} ${c.injuries[t]}</button>`).join('')}</div>`).join('')}</div>` : ''}
       ${sid === 'apothecary' ? `<p class="screen-note">Recipes it unlocks for the hunts: the Equipment card (level ${RECIPE_UNLOCK.equipment.level}), Resurrect (level ${RECIPE_UNLOCK.resurrect.level}, Alchemy ${RECIPE_UNLOCK.resurrect.grade} average).</p>` : ''}
-      ${ok && cures.length ? `<h3 class="screen-sub">Cure a quirk · ${CURE_DAYS[h.stations[sid].level]} games</h3><div class="slot-list">${cures.map((c) => `<div class="slot"><div class="slot-info"><b>${esc(c.name)}</b><small>${cureCost(quirksEver(c))} Obols (more for each quirk they have had)</small></div>${(c.quirks ?? []).filter((q) => q.from !== 'curse').map((q) => `<button class="ghost" data-cure="${c.id}:${q.id}" ${h.cures.some((x) => x.id === c.id && x.quirk === q.id) ? 'disabled' : ''}>${esc(QUIRK_BY_ID[q.id]?.name ?? q.id)}</button>`).join('')}</div>`).join('')}</div>` : ''}
-      ${sid === 'sanctuary' && ok ? h.armory.filter((s) => s.state === 'cursed').map((s) => `<button data-lift="${esc(stackKey(s))}">Lift the curse on the ${esc(cardName(s))} · 8 Obols</button>`).join('') : ''}`;
+      ${ok && cures.length ? `<h3 class="screen-sub">Cure a quirk · ${cureTerms(prof, CURE_DAYS[h.stations[sid].level], 0).days} games</h3><div class="slot-list">${cures.map((c) => `<div class="slot"><div class="slot-info"><b>${esc(c.name)}</b><small>${cureTerms(prof, 1, cureCost(quirksEver(c))).cost} Obols (more for each quirk they have had)</small></div>${(c.quirks ?? []).filter((q) => q.from !== 'curse').map((q) => `<button class="ghost" data-cure="${c.id}:${q.id}" ${h.cures.some((x) => x.id === c.id && x.quirk === q.id) ? 'disabled' : ''}>${esc(QUIRK_BY_ID[q.id]?.name ?? q.id)}</button>`).join('')}</div>`).join('')}</div>` : ''}
+      ${sid === 'sanctuary' && ok ? h.armory.filter((s) => s.state === 'cursed').map((s) => `<button data-lift="${esc(stackKey(s))}">Lift the curse on the ${esc(cardName(s))} · ${curseTerms(prof, 8).cost} Obols</button>`).join('') : ''}`;
   }
   if (sid === 'library') {
     const waiting = h.armory.filter((s) => s.state === 'unidentified');
@@ -267,7 +273,7 @@ function armoryHTML(prof) {
         <small>${esc(ra.label)}${stateText[s.state] ? ` · ${stateText[s.state]}` : ''}${s.state === 'cursed' && s.curse ? ` (${esc(QUIRK_BY_ID[s.curse]?.name ?? s.curse)})` : ''}${unid ? ` · the Library needs ${clearance(s.cardId, s.quality) ?? 'none'}` : ''}</small></div>
         <div class="hb-acts">
           ${equippable(s) ? `<select class="screen-select" data-equip="${key}"><option value="">Equip…</option>${who(card)}</select>` : ''}
-          ${s.state === 'broken' ? `<button class="ghost" data-repair="${key}" title="${repairCost(s)} Scrap">Repair ${repairCost(s)}</button>` : ''}
+          ${s.state === 'broken' ? `<button class="ghost" data-repair="${key}" title="${repairCost(s, prof)} Scrap">Repair ${repairCost(s, prof)}</button>` : ''}
           ${f.ok ? `<button class="ghost" data-fuse="${key}">Fuse ${f.cost}</button>` : ''}
           ${!unid && s.state !== 'repairing' ? `<button class="ghost" data-sell="${key}">Sell ${sellPrice(s)}</button>` : ''}
           <button class="ghost" data-salvage="${key}">Scrap ${salvageValue(s)}</button>

@@ -66,14 +66,13 @@ with calling off the hunt: joining then (van only). docs/CAMPAIGN.md.
 From the TOC's Engineering. Rules: docs/TOC.md. Built: every grade rule on a +1/+2 card moves. Still to build: the
 unique upgrades for skills with no stat badge (drafted in docs/EQUIPMENT_QUALITY.md, waiting on the designer).
 
-## Parked: synergies (designer, 2026-12-04)
-The rules so far: a character dealt with two stats both at A or better gets a 20% chance of a synergy for that pair,
-rolled for every such pair. One effect per synergy, at three potencies set by the lower of the two stats (A, S, SS),
-and an S or SS pair can still roll a lower potency. They should be rare, and several at full potency should be very
-unlikely. They'll be designed for one of the field, the TOC or Home Base rather than all changing the night itself.
-The first list of ideas (two per stat pair) is set aside to be rerolled. **New pitch (2026-12-18): `docs/SYNERGIES.md`**
-(56 synergies, 28 pairs, field / TOC / Home Base, with questions for the designer). `powerLevel()` already has a `synergies`
-slot (0 for now).
+## Synergies (designer, 2026-12-04; pitched and built 2026-12-18) — built
+The rules: a character dealt with two stats both at A or better gets a 20% chance of a synergy for that pair, rolled
+once per pair; one effect each, at a potency (A, S, SS) no higher than the pair's lower stat; at most 3. All 56 are built
+(`docs/SYNERGIES.md`: the list, what changed in the build and why, and the measured effect). Still open:
+- **The designer's answers** to the pitch's questions (built on their defaults) and to the flags in `docs/SYNERGIES.md`
+  (Courier of Secrets overlaps Profiler; several reworked to fit the rules).
+- **Bots** don't use Overwatch, Spotter, Blink, Transmuter or Field Fortifier.
 
 ## The survivor roster (designer, 2026-12-01) — done
 All five phases are in (docs/CAMPAIGN.md): survivor templates and the generator (★ D+, ★★ C+, ★★★ B+, ★★★★ A+ with
@@ -83,14 +82,12 @@ dev / player editions. Still open:
 - ~~Campaign Obol purse~~ done (2026-12-02): wins bring home held Obols plus a stars bonus; revivals spend it.
 - **Online rules** (designed in docs/CAMPAIGN.md): events decided by their player only, vote to skip after a minute,
   a survivor copy for everyone, dropped players Demoralized but never killed.
-- **Synergies and quirks** feed the Power Level (and so the revival cost) once they exist.
+- ~~Synergies and quirks feed the Power Level (and so the revival cost)~~ done (quirks 2026-12; synergies 2026-12-18).
 
 ## Character stats and the card rewrite (docs/STATS_AND_CARDS_SPEC.md) — done (2026-12-01)
 All five phases are in, with the designer's changes: Engineering as door health, Sleuthing S / SS rule suspects out
 (no private peek), Hand over, and Luck in place of the bend. Still to come (designed, not built):
-- **Synergies and quirks**: they add to a character's Power Level (`powerLevel` in cards/characters.js counts them
-  as 0 for now) and so to their rating and Luck.
-- **Pair bonuses** (two stats at A / S / SS unlock one of 21 effects): the designer has them; not built until asked.
+- ~~Synergies and quirks in the Power Level~~ done; ~~pair bonuses~~ built as synergies (2026-12-18, docs/SYNERGIES.md).
 - **Defense** now has stats (2026-12-08: Physical ← Fighting, Spiritual ← Faith, Mental ← Arcane; MOVEMENT_DEFENSE_SPEC.md).
 - **Alpha Pack redesign** (follow-up to MOVEMENT_DEFENSE_SPEC.md): its pack rules lean on the old slot counts.
 - **Rebalance after the Movement and Defense rework**: the designer asked to wait; docs/BALANCE.md is stale until then.

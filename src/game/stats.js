@@ -16,6 +16,7 @@
 import { CHARACTER_BY_ID, GRADES, GRADE_MOD, SPEED_MOD, DEFENSE_MOD, DEFENSE_STAT, ENG_RANGE, ENG_POTENCY, powerLevel } from './cards/characters.js';
 export { SPEED_MOD, DEFENSE_MOD, DEFENSE_STAT };
 import { playerHas } from './cards/quirks.js';
+import { luckBonus } from './synergies.js';
 
 export const statsOn = (state) => state?.config?.stats !== false;
 // A player's character: the game's own copy (state.characters: a save carries its players' characters), else
@@ -47,7 +48,7 @@ export const modIn = (state, pl, stat) => GRADE_MOD[gradeIn(state, pl, stat)] ??
 // off, or Luck switched off (config.luck false): none.
 export const luckPerGame = (state, pl) => {
   const ch = rawCharacterOf(state, pl);   // (the printed grades: a quirk's grade in play doesn't move Luck)
-  return ch && state?.config?.luck !== false ? powerLevel(ch).luck : 0;
+  return ch && state?.config?.luck !== false ? powerLevel(ch).luck + luckBonus(state, pl) : 0;   // (Pilgrimage: synergies.js)
 };
 export const luckLeft = (state, pl) => Math.max(0, luckPerGame(state, pl) - (pl?.luckUsed ?? 0));
 

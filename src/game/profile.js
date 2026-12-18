@@ -27,6 +27,7 @@ import { spoilsFor } from './gremlin.js';
 import { gearDay, newPick, settleLoadout, receive, cardName } from './home/gear.js';
 import { maybeIncursion, startIncursion, finishIncursion, resolveWaitingRaid } from './home/incursion.js';
 import { EQUIPMENT_CARDS } from './cards/equipment.js';
+import { reviveTerms } from './home/synergies.js';
 
 // Version 2 (designer, 2026-12-08): Home Base. Older profiles are deleted, not migrated (docs/HOME_BASE_SPEC.md §1):
 // readProfile refuses them, and the app clears them (play/profileStore.js).
@@ -192,7 +193,7 @@ function homeDay(profile, { played = [], stars = 1, r = null, seed = 1, fight = 
   // A Dispatch runner's field card: a Common or Uncommon, through identification.
   for (let n = day.found.length; n > 0; n--) {
     const pool = EQUIPMENT_CARDS.filter((c) => ['common', 'uncommon'].includes(c.rarity ?? 'common'));
-    const card = { cardId: pool[Math.floor(r() * pool.length)].id, quality: 0 };
+    const card = { cardId: pool[Math.floor(r() * pool.length)].id, quality: day.found[n - 1]?.quality ?? 0 };   // (Poacher)
     day.lines.push(`Dispatch brought home a ${cardName(card)}.`, ...receive(profile, card));
   }
   const incursion = maybeIncursion(profile, { stars, r, fight });
@@ -285,10 +286,11 @@ export function decideFallen(profile, id, reviveThem, r = Math.random) {
   if (!p?.fallen.includes(id)) return { ok: false, error: 'not waiting on a revival' };
   const c = findInRoster(profile.roster, id);
   if (reviveThem) {
-    const cost = revivalCost(c);
+    const { cost, maxTier } = reviveTerms(profile, revivalCost(c));   // Altar Keeper (home/synergies.js)
     if (cost > profile.obols) return { ok: false, error: `reviving ${c.name} takes ${cost} Obols (${profile.obols} in the purse)` };
     profile.obols -= cost;
     const { quirk } = reviveWithQuirk(profile.roster, id, r);
+    if (maxTier !== null && c.injuries) { for (const t of ['P', 'M', 'S']) c.injuries[t] = Math.min(maxTier, c.injuries[t] ?? 0); if (!Object.values(c.injuries).some(Boolean)) delete c.injuries; }
     p.fallen = p.fallen.filter((x) => x !== id);
     tidyPending(profile);
     return { ok: true, quirk };
