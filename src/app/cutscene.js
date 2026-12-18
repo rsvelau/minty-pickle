@@ -223,7 +223,25 @@ export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
     for (const a of Object.values(cast)) animate(a, dt);
     placeCamera();
   });
+  // The street as drawn under a figure: a square's top (stage.point) can sit a hand above the road surface the board
+  // draws, which a body lying on it shows (designer, 2026-12-18). Found by a ray down through the board (not the cast,
+  // not what's hidden), near the square's top only (a car roof or an awning is not the ground); cached on a fine grid.
+  const surfaces = new Map(), ray = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0);
+  const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  function surfaceAt(x, z, top) {
+    const key = `${Math.round(x * 40)},${Math.round(z * 40)}`;
+    if (!surfaces.has(key)) {
+      ray.set(new THREE.Vector3(x, top + 0.5, z), DOWN);
+      ray.far = 1;
+      const hit = ray.intersectObjects(world.children.filter((o) => o !== group), true)
+        .find((h) => h.object.isMesh && !h.object.isSkinnedMesh && h.face && h.face.normal.y > 0.5 && shown(h.object)
+          && h.point.y <= top + 0.01 && h.point.y >= top - m(1) && h.object.material?.blending !== THREE.AdditiveBlending);
+      surfaces.set(key, hit ? hit.point.y : top);
+    }
+    return surfaces.get(key);
+  }
   function animate(a, dt) {
+    if (!a.prop) a.root.position.y = surfaceAt(a.root.position.x, a.root.position.z, a.root.position.y);   // (a step sets the square's top; this lowers it)
     if (a.prop) {
       a.prop.position.y = terrainHeight(a.root.position.x, a.root.position.z);
       if (!a.moving) a.prop.userData.hero?.settle?.(dt);

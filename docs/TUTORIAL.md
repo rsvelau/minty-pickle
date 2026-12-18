@@ -171,10 +171,10 @@ It is not a game state: the tutorial game ends before it starts.
   (2.2 s after the board shows the fall). It is staged where Mikey fell if that's on Row 14 between D and I
   (`$fall`, `rescueVars`), else at the fight spot D14. The van comes from the east and smashes through the road
   closure at M14 (barricades and cones tumble: the `knock` step), stops at K14 and slides its door open; Dylan
-  fires, the wolf runs north up D, Monica and Susan reach Mikey under Monica's light, and Susan starts dragging him
+  fires, the wolf flinches in a close shot and bolts past the camera, out of frame (it keeps running north up D, unseen; designer, 2026-12-18: a quick exit, not a chase across town), Monica and Susan reach Mikey under Monica's light, and Susan starts dragging him
   to the van as the screen goes black. The black is held into the end card ("To be continued"), which stands in for
   Home Base until §6 is built. Camera angles run along the street so they stay out of the buildings; the designer
-  sets the final shots. The four lines are still empty keys (`rescue.1`-`rescue.4`).
+  sets the final shots. The four lines are still empty keys (`rescue.1`-`rescue.4`); each has its own shot (Mikey and the wolf; Dylan; Susan and Monica across Mikey). Cast figures stand and lie on the street as drawn, not on the square's top (a hand higher: Mikey's body floated).
 - **Extras → Cutscenes** (dev edition): every scene in `CUTSCENE_LIST` (`src/play/cutscenes.js`), one at a time or
   all in story order, each on its own board as the game would have it (for the rescue, the tutorial map with the
   night played through by the coach to its end, after midnight's lighting), then back to the list. Never saved.
