@@ -25,6 +25,8 @@ import { isWeakTo, weaknessesOf } from './rakshasa.js';
 import { canSee, hidesUntilSeen, sightOn } from './sight.js';
 import { doorsAround } from './doors.js';
 import { ruleOutSuspects, ruleOutLeft } from './mystery.js';
+import { checkRequirement } from './cards/requirements.js';
+import { abilityAt, abilityReady, gradeBlocks, reloadedThisTurn, usedThisTurn, reqFor, reachOf, shotDamage, hurtMonster, isEmpty as isEmptyAt } from './equipmentPlay.js';
 
 const RANK = { A: 0, S: 1, SS: 2 };
 export const synergiesOn = (state) => statsOn(state) && state?.config?.synergies !== false;
@@ -65,18 +67,27 @@ const spend = (state, who, id) => { const s = syn(state); s.uses[usesKey(who, id
 //         run(state, board, pl, g, target, ctx, events): an error or null }
 const once = (n) => (g) => at(g, n);
 const ACTIVE = {
-  // 1. Overwatch: stay put this turn (no move made, none after); until your next turn, the first time the monster
-  // steps into your sight within Mid (S: Long, any distance in sight), a free shot at it (monsterStep).
+  // 1. Overwatch (reworked 2026-12-18, the designer: a leg shot, the weapon's own damage, a reload after). On your turn
+  // after midnight, hold a shot: choose a loaded projectile skill and set aside dice from your pool that meet its
+  // requirement (the roll to hit, as for any shot). Until your next turn, the first time the monster steps into your
+  // sight where that skill reaches (A: no farther than Mid), the shot fires: its own damage and element, synergy
+  // bonuses, toughness as usual; then the weapon is empty (Reload as usual; Handloader applies). The leg shot by
+  // variant (config.overwatch, OVERWATCH_VARIANTS): V1 choose when set, aim to kill (full damage) or for the legs (half,
+  // and the monster loses 2 / 3 steps, SS stops); V2 every hit is a leg shot too, at full damage; V3 no leg shot.
+  // 2 / 3 / 4 a night.
   overwatch: {
-    // Retuned 2026-12-18: set any time on your turn, movement kept, 1 / 2 / 3 a night (was: before moving, and it
-    // ended your movement; no use measured).
-    place: 'field', max: once([1, 2, 3]),
-    targets: (state, board, pl) => (pl.overwatch || !shotOf(pl) || !state.midnightDone ? [] : [{ self: true, name: 'set Overwatch' }]),
+    place: 'field', max: once([2, 3, 4]),
+    targets: (state, board, pl, g) => (pl.overwatch || !state.midnightDone ? [] : overwatchOptions(state, pl, g)),
     run(state, board, pl, g, t, ctx) {
       if (!state.midnightDone) return 'Overwatch: after midnight';
-      if (!shotOf(pl)) return 'Overwatch needs a projectile weapon';
-      pl.overwatch = { round: state.round };
-      ctx.log(state, `${pl.name} sets Overwatch: the first time the monster moves into sight${g === 'A' ? ' within Mid range' : ''} before their next turn, they fire.`);
+      if (pl.overwatch) return 'Overwatch is already set';
+      const opt = overwatchOptions(state, pl, g).find((o) => o.item === t?.item && o.ability === t?.ability && !!o.legs === !!t?.legs);
+      if (!opt) return 'Overwatch needs a loaded projectile weapon and dice from your pool that meet its requirement';
+      const item = pl.inventory.equipment[opt.item];
+      for (const n of opt.dice) state.pool[n].spent = true;
+      item.usedTurn = { ...(item.usedTurn ?? {}), [opt.ability]: state.turn };   // (its once a turn)
+      pl.overwatch = { round: state.round, item: opt.item, id: item.id, ability: opt.ability, dmg: opt.dmg, legs: opt.legs };
+      ctx.log(state, `${pl.name} sets Overwatch with the ${EQUIPMENT_BY_ID[item.id].name}'s ${opt.skill} (${opt.dmg} damage${opt.legs ? ', aiming for the legs' : ''}; dice ${opt.dice.map((n) => state.pool[n].v).join(', ')}): the first time the monster comes into sight in range before their next turn, they fire.`);
       return null;
     },
   },
@@ -451,6 +462,41 @@ export function shotOf(pl) {
   }
   return null;
 }
+// Overwatch's variant (the 2026-12-18 test): V1 aim to kill or for the legs; V2 a leg shot on every hit; V3 no leg shot.
+export const OVERWATCH_VARIANTS = ['V1', 'V2', 'V3'];
+export const overwatchVariant = (state) => state?.config?.overwatch ?? 'V1';
+const OW_LEGS = { A: 2, S: 3, SS: Infinity };   // steps lost to a leg shot (SS: it stops where it stands)
+// Where a held shot can fire: { min, max } spaces (A: no farther than Mid).
+function owWindow(state, a, g) {
+  const r = reachOf(state, a);
+  return { min: r.min, max: g === 'A' ? Math.min(r.reach, RANGE.mid) : r.reach };
+}
+// The shots this hunter can hold now: [{ item, ability, skill, dice, dmg, legs, name }], the strongest first.
+export function overwatchOptions(state, pl, g) {
+  const out = [];
+  const free = (state.pool ?? []).map((d, i) => ({ v: d.v, i })).filter((d) => !state.pool[d.i].spent && !(state.slots ?? []).includes(d.i) && !(state.defSlots ?? []).includes(d.i));
+  (pl.inventory?.equipment ?? []).forEach((item, k0) => {
+    const card = EQUIPMENT_BY_ID[item.id];
+    (card?.abilities ?? []).forEach((_, k) => {
+      const a = abilityAt(item, k, { state, pl });
+      if (!a || a.fx?.reload || !isShot(a) || a.limit !== 'reload' || !abilityReady(item, k) || gradeBlocks(state, pl, a)) return;
+      if (reloadedThisTurn(state, item, k) || usedThisTurn(state, item, k)) return;
+      const w = owWindow(state, a, g);
+      if (w.min > w.max) return;
+      const req = reqFor(state, pl, a);
+      const combos = (n, from = 0) => (n === 0 ? [[]] : free.slice(from).flatMap((d, j) => combos(n - 1, from + j + 1).map((c) => [d, ...c])));
+      const fits = combos(a.dice).filter((c) => checkRequirement(req, c.map((d) => d.v), {}))
+        .map((c) => ({ c, dmg: shotDamage(state, pl, a, c.map((d) => d.v)) }))
+        .sort((x, y) => y.dmg - x.dmg || x.c.reduce((t, d) => t + d.v, 0) - y.c.reduce((t, d) => t + d.v, 0));
+      if (!fits.length) return;
+      const base = { item: k0, ability: k, skill: a.name, dice: fits[0].c.map((d) => d.i), dmg: fits[0].dmg };
+      const label = `Overwatch: ${card.name}, ${a.name} (${fits[0].dmg})`;
+      out.push({ ...base, legs: false, name: overwatchVariant(state) === 'V1' ? `${label}, aim to kill` : label });
+      if (overwatchVariant(state) === 'V1') out.push({ ...base, legs: true, name: `${label}, aim for the legs (half damage, slows it)` });
+    });
+  });
+  return out.sort((x, y) => y.dmg - x.dmg);
+}
 const isShot = (a) => !!a && a.stat?.id === 'marksmanship' && a.fx?.dmg !== undefined && (a.range !== 'close' || a.limit === 'reload');
 export const isThrown = (a) => (isShot(a) && a.limit !== 'reload') || (a?.name === 'Immolate' && a.fx?.dmg !== undefined);   // (Immolate: the Molotov)
 const isMelee = (a) => a?.fx?.dmg !== undefined && !isShot(a) && (a.range === 'close' || a.range === 'self' || !a.range) && !a.spell;
@@ -618,22 +664,48 @@ export function monsterStep(state, board, monster, cell, hurtFn, ctx, events) {
     events.push({ type: 'trap', id: 'syn-tripwire', cell, monster: monster.id });
   }
   smashAt(state, cell, ctx);
-  // Overwatch: each hunter on watch who sees it come (within Mid; S, SS: any distance in sight) fires once.
+  // Overwatch: each hunter holding a shot fires once, the first time it steps into sight where the shot reaches.
   for (const p of state.players) {
-    if (!p.overwatch || p.overwatch.fired || p.dead || p.dying) continue;
-    const g = fieldSyn(state, p, 'overwatch');
-    const shot = shotOf(p);
-    if (!g || !shot) continue;
-    const d = cellRange(board.grid, p.pos, cell);
-    if ((g === 'A' && d > RANGE.mid) || !canSee(board.grid, p.pos, cell)) continue;
-    p.overwatch.fired = true;
-    ctx.log(state, `Overwatch: ${p.name} fires the ${shot.card.name} as the ${name} comes into sight.`);
-    events.push({ type: 'overwatch', seat: p.seat, monster: monster.id });
-    hurtFn(2, shot.a.kind ?? null);
-    if (!state.monsters.includes(monster)) return { stop: true, cut };
-    if (g === 'SS' && usesOf(state, p.seat, 'overwatch-stop') < 1) { spend(state, p.seat, 'overwatch-stop'); stop = true; ctx.log(state, `The shot stops the ${name} where it stands.`); }
+    const r = overwatchFire(state, board, p, monster, cell, ctx, events);
+    if (!r) continue;
+    if (r.gone) return { stop: true, cut };
+    if (r.lose === Infinity) stop = true; else cut += r.lose;
   }
   return { stop, cut };
+}
+// Overwatch fires (monsterStep: as it steps to `cell`; roundEnd: where it stands as its turn begins). Null if this
+// hunter holds no shot it can fire at it there; else { gone (the monster is no more), lose (steps; Infinity: stop) }.
+function overwatchFire(state, board, p, monster, cell, ctx, events) {
+  const ow = p.overwatch;
+  if (!ow || ow.fired || p.dead || p.dying) return null;
+  const g = fieldSyn(state, p, 'overwatch');
+  const item = p.inventory?.equipment?.[ow.item];
+  if (!g || !item || item.id !== ow.id || isEmptyAt(item, ow.ability)) { delete p.overwatch; return null; }
+  const a = abilityAt(item, ow.ability, { state, pl: p });
+  const w = owWindow(state, a, g);
+  const d = cellRange(board.grid, p.pos, cell);
+  if (d < w.min || d > w.max || !canSee(board.grid, p.pos, cell)) return null;
+  const name = MONSTER_BY_ID[monster.kind]?.name ?? 'monster';
+  ow.fired = true;
+  const variant = overwatchVariant(state);
+  const legs = variant === 'V2' || (variant === 'V1' && ow.legs);
+  const sm = hitMods(state, p, monster, a, EQUIPMENT_BY_ID[item.id]);
+  for (const id of sm.spend) spend(state, p.seat, id);
+  let dmg = ow.dmg + sm.bonus;
+  if (variant === 'V1' && ow.legs) dmg = Math.floor(dmg / 2);
+  const kind = (a.kind && isWeakTo(state, monster, a.kind)) ? a.kind : sm.kinds.find((k) => isWeakTo(state, monster, k)) ?? a.kind ?? null;
+  ctx.log(state, `Overwatch: ${p.name} fires the ${EQUIPMENT_BY_ID[item.id].name}'s ${a.name} at the ${name}${legs ? ', at its legs' : ''}${sm.notes.length ? ` (${sm.notes.join(', ')})` : ''}.`);
+  events.push({ type: 'overwatch', seat: p.seat, monster: monster.id });
+  // The weapon is empty after (Handloader: reloaded for its next turn).
+  if (freeReload(state)) item.reloadedTurn = { ...(item.reloadedTurn ?? {}), [ow.ability]: state.turn };
+  else item.empty = [...new Set([...(item.empty ?? []), ow.ability])];
+  hurtMonster(state, board, monster, 1, kind, () => dmg, ctx, events, { pierce: !!a.fx?.ignoreToughness, toughLess: sm.toughLess });
+  if (!state.monsters.includes(monster)) return { gone: true, lose: 0 };
+  // A leg shot slows it even when toughness stops the damage (the dice set aside were the hit); not if it's immune.
+  if (!legs || (kind && MONSTER_BY_ID[monster.kind]?.immune?.includes(kind))) return { gone: false, lose: 0 };
+  const lose = OW_LEGS[g];
+  ctx.log(state, lose === Infinity ? `The leg shot stops the ${name} where it stands.` : `The leg shot slows the ${name} (−${lose} movement).`);
+  return { gone: false, lose };
 }
 function smashAt(state, cell, ctx) {
   const s = state.syn;
@@ -654,6 +726,18 @@ export function shrineLit(state, board, cell) {
 export function roundEnd(state, board, ctx, events, hurtFn) {
   const s = state.syn;
   if (!s || !synergiesOn(state)) return;
+  // Overwatch: a held shot fires at a monster already in sight and reach as its turn begins; a leg shot cuts the
+  // steps of its coming move (monsterTurn.js: monster.owCut) or holds it there this turn.
+  for (const p of state.players) {
+    for (const m of [...state.monsters]) {
+      if (!state.monsters.includes(m) || !MONSTER_BY_ID[m.kind] || m.pos === null || m.pos === undefined) continue;
+      const r = overwatchFire(state, board, p, m, m.pos, ctx, events);
+      if (!r) continue;
+      if (!r.gone && r.lose === Infinity) m.immobileRounds = Math.max(m.immobileRounds ?? 0, 1);
+      else if (!r.gone && r.lose) m.owCut = (m.owCut ?? 0) + r.lose;
+      break;
+    }
+  }
   // Sentry guns fire.
   s.sentries = (s.sentries ?? []).filter((x) => x.until >= state.round);
   for (const x of [...s.sentries]) {

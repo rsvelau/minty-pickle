@@ -1153,7 +1153,13 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         case 'sentry-gun': if (near(pl.pos, 4)) return use(s, t0); break;
         // (2026-12-18) Overwatch at the end of a turn with the monster about; the TOC's Spotter for a shooter it's a
         // little far for; a Blink away when badly hurt beside it; a door nailed with the monster close.
-        case 'overwatch': if (after && near(pl.pos, 6)) return use(s, t0); break;
+        // Overwatch (reworked 2026-12-18): hold the strongest shot; for the legs (V1) when a hurt teammate is near it.
+        case 'overwatch': {
+          if (!after || !near(pl.pos, 6)) break;
+          const hurtNear = state.players.some((p) => p !== pl && !p.dead && Object.values(p.injuries ?? {}).some((v) => v > 0) && near(p.pos, 5));
+          const pick = s.targets.find((t) => !!t.legs === hurtNear) ?? t0;
+          return use(s, { item: pick.item, ability: pick.ability, legs: pick.legs });
+        }
         case 'spotter': if (!after && near(pl.pos, 6) && !near(pl.pos, 2)) return use(s, t0); break;
         case 'blink': {
           if (!Object.values(pl.injuries ?? {}).some((v) => v >= 2) || !near(pl.pos, 1)) break;

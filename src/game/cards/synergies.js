@@ -38,7 +38,7 @@ const S = (id, name, pair, place, a, s, ss, extra = {}) => ({ id, name, pair, pl
 export const SYNERGIES = [
   // 1. Fighting + Marksmanship: the gunfighter
   S('overwatch', 'Overwatch', ['fighting', 'marksmanship'], 'field',
-    'Once a night after midnight, set Overwatch on your turn: before your next turn, the first time the monster steps into your sight within Mid, a free shot at it with your projectile weapon (2d6 of its element, toughness applies).', 'Twice a night, at any distance in sight.', 'Three times, and once a night that shot stops it where it stands.'),
+    'Twice a night after midnight, hold a shot on your turn: a loaded projectile skill and dice from your pool that meet its requirement. Before your next turn, the first time the monster comes into sight within Mid where it reaches, it fires: its own damage and element. Aim to kill, or for the legs (half damage, the monster loses 2 steps). The weapon is empty after.', 'Three times a night, at any distance it reaches; a leg shot −3 steps.', 'Four times a night; a leg shot stops it where it stands.'),
   S('drill-sergeant', 'Drill Sergeant', ['fighting', 'marksmanship'], 'home',
     'The Watch\'s and the Guard Post\'s hits on raiders +1.', 'And every defender starts a raid armed.', '+2, and the Incursion chance −2%.', { post: 'guard' }),
   // 2. Fighting + Arcane: the spellblade

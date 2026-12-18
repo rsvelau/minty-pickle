@@ -97,7 +97,7 @@ const easier = (req, n) => {
   return m ? `${Math.max(2, Number(m[1]) - n)}+` : req;
 };
 // A projectile's reach moved by the TOC (A, S +1; SS +2): Close shots and Mid reach further, Long fires from closer.
-const reachOf = (state, a) => {
+export const reachOf = (state, a) => {
   const plus = isProjectile(a) ? marksmanship(state).range : 0;
   const reach = REACH[a.range] ?? RANGE.close;
   return { reach: reach + plus, min: Math.max(0, (MIN_REACH[a.range] ?? 0) - plus) };
@@ -148,6 +148,8 @@ export function workingText(w, printed, final) {
 }
 // A damage skill's damage before anything else touches it: the dice or the number, then the stat.
 // Quirks on a skill's damage, after the stat: Hot-Headed +1 on Fighting skills, Non-Confrontational −2 (at least 1).
+// An Overwatch shot's damage, fixed when it is set (synergies.js): the badged number (or the dice's), then quirks.
+export const shotDamage = (state, pl, a, values) => quirkDamage(pl, a, baseDamage(scaledFx(a.fx, a, pl, state), values).dmg);
 function quirkDamage(pl, a, dmg) {
   if (!pl?.quirks?.length) return dmg;
   if (playerHas(pl, 'hot-headed') && a?.stat?.id === 'fighting') dmg += 1;
@@ -1310,6 +1312,7 @@ export function discardForWeakness(state, pl, action, ctx, events, board = null)
 // After the monster acts: this turn's effects end; timed disables count down.
 export function endMonsterTurn(monster) {
   monster.mods = {};
+  delete monster.owCut;      // an Overwatch leg shot's lost steps: this turn only (synergies.js)
   delete monster.counting;   // the Duppy has done counting (duppy.js)
   if (monster.pyre > 0) monster.pyre--;
   for (const [name, v] of Object.entries(monster.disabled ?? {})) {
@@ -1321,7 +1324,7 @@ export function endMonsterTurn(monster) {
 // Damage to a monster from something other than equipment (traps, the
 // Bonfire, the Decrepit Truck): `dice` dice of an element (or none), through
 // toughness, counting a weakness hit. Returns the health lost.
-export function hurtMonster(state, board, monster, dice, kind, rollDie, ctx, events) {
+export function hurtMonster(state, board, monster, dice, kind, rollDie, ctx, events, { pierce = false, toughLess = 0 } = {}) {
   if (isIllusion(state, monster)) { dispelIllusion(state, monster, ctx, events); return 0; }
   const mcard = MONSTER_BY_ID[monster.kind];
   if (!mcard || monster.hp === undefined) return 0;
@@ -1329,7 +1332,7 @@ export function hurtMonster(state, board, monster, dice, kind, rollDie, ctx, eve
   let dmg = 0;
   for (let k = 0; k < dice; k++) dmg += rollDie();
   shadeLight(state, board, monster);   // the Shade: light or dark, where it stands now
-  const tough = toughnessOf(monster);
+  const tough = pierce ? 0 : Math.max(0, toughnessOf(monster) - toughLess);   // (pierce, toughLess: an Overwatch shot, synergies.js)
   const through = tough === Infinity ? 0 : Math.max(0, dmg - tough);
   if (monster.hp !== null) { noteDamage(state, monster, Math.min(through, monster.hp), kind); monster.hp = Math.max(0, monster.hp - through); }
   ctx.log(state, `The ${mcard.name} takes ${dmg}${tough && tough !== Infinity ? ` − toughness ${tough}` : ''}: ${through} gets through${monster.hp === null ? '' : ` (${monster.hp}/${monster.maxHp})`}.`);

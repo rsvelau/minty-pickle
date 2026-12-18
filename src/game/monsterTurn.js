@@ -1613,7 +1613,8 @@ export function executeIntent(state, board, monster, ctx, events) {
     // Steps lost to traps and hazards (Razor Wire, Sinkhole, Flooded Out) come off the end of the walk: the
     // monster stops short. (Until 2026-12-04 the lost steps were skipped mid-path, so it hopped over spaces and
     // still arrived where it was going.)
-    let cut = 0;
+    let cut = monster.owCut ?? 0;   // (an Overwatch leg shot as its turn began: synergies.js)
+    monster.owCut = 0;
     let walkLeft = move.steps.filter((st) => typeof st !== 'object').length;
     for (const st of move.steps) {
       monster.perched = false;               // any move brings her down off the roof

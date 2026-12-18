@@ -180,3 +180,35 @@ test('Last Stand: two Black dice at Death\'s Door (A), all of them (SS); one hun
     assert.equal(turnLimits(state, board, state.players[1]).dice, 1, 'the other hunter has none');
   }
 });
+
+test('Overwatch (reworked): hold a loaded shot with dice that meet it; it fires at the gun\'s own damage, empties it, and a leg shot slows', async () => {
+  const { armMonster } = await import('../src/game/equipmentPlay.js');
+  for (const [variant, legs, cut] of [['V1', true, 2], ['V2', false, 2], ['V3', false, 0]]) {
+    const { state, board, g, act } = setup({}, { synergyForce: { overwatch: 'A' }, overwatch: variant });
+    const pl = state.players[state.cur];
+    state.midnightDone = true;
+    pl.pos = g.index(10, 5);
+    pl.inventory.equipment = [{ id: 'compact-revolver', label: 'Compact Revolver' }];
+    state.pool = [1, 1, 2, 6, 6, 6].map((v) => ({ kind: 'black', v }));
+    const ow = synergyActions(state, board, pl).find((x) => x.id === 'overwatch');
+    assert.ok(ow, variant);
+    assert.equal(ow.targets.length, variant === 'V1' ? 4 : 2, 'each shot; V1 also each for the legs');
+    const t = ow.targets.find((x) => !!x.legs === legs);
+    assert.ok(act({ type: 'synergy', id: 'overwatch', target: { item: t.item, ability: t.ability, legs: t.legs } }).ok);
+    assert.ok(pl.overwatch);
+    assert.equal(state.pool.filter((d) => d.spent).length, 3, 'its dice set aside');
+    const monster = { id: 1, kind: 'ushi-oni', pos: g.index(20, 5) };
+    armMonster(monster);
+    state.monsters = [monster];
+    const ctx = { log: () => {}, label: () => '', randInt: () => 0 };
+    // Out of reach (A: Mid at most): nothing.
+    monsterEnters(state, board, monster, g.index(14, 5), ctx, [], () => {});
+    assert.ok(!pl.overwatch.fired);
+    const r = monsterEnters(state, board, monster, g.index(12, 5), ctx, [], () => {});
+    assert.ok(pl.overwatch.fired);
+    const hit = t.dmg - (variant === 'V1' && legs ? Math.ceil(t.dmg / 2) : 0);
+    assert.equal(monster.hp, 30 - Math.max(0, hit - 5), `${variant}: the shot's own damage through toughness`);
+    assert.equal(r.cut, cut, `${variant}: leg shot`);
+    assert.ok((pl.inventory.equipment[0].empty ?? []).includes(t.ability), 'empty after');
+  }
+});

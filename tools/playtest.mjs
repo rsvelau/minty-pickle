@@ -14,6 +14,8 @@
 //   top of TOC_GRADE, or alone). The TOC's members aren't seated: only their grades count.
 //   SURVIVORS=1 seats four survivors dealt for a 1★ fight (2…5 for more stars).
 //   SYNERGY=tripwire:SS,profiler:A gives the hunt those synergies (every hunter, the TOC, Home Base: game/synergies.js);
+//   GEAR=0:compact-revolver gives seat 0 that Equipment at the start (on top of its own).
+//   OVERWATCH=V1|V2|V3 picks Overwatch's leg-shot variant (synergies.js OVERWATCH_VARIANTS).
 //   SYNERGY_SEAT=0 gives a forced field synergy to that hunter only; SYNERGIES=0 turns synergies off (survivor teams roll their own).
 //   QUIRKS=jumpy,numb gives the seated investigators those quirks (cards/quirks.js); QUIRK_SEATS=1 only the first
 //   n seats (default all four). QUIRK_FREE=1: quirks cost no Power (so no Luck), to measure the rule alone.
@@ -124,7 +126,9 @@ function play(monster, players, seed) {
   const { grid } = gridFromMap(seeds ? mapWithLayout(MAP, seeds[seed % seeds.length]) : MAP);
   const board = createBoard(grid);
   // Follow streets off: the bot's walking distances don't know the road's lanes.
-  const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster, ...(process.env.PACK ? { pack: Number(process.env.PACK) } : {}), ...(process.env.PACK_OFF ? { packDisabled: process.env.PACK_OFF.split(',') } : {}), stats: process.env.STATS !== '0', ...(process.env.SYNERGIES === '0' ? { synergies: false } : {}), ...(process.env.SYNERGY_SEAT !== undefined ? { synergySeat: Number(process.env.SYNERGY_SEAT) } : {}), ...(process.env.SYNERGY ? { synergyForce: Object.fromEntries(process.env.SYNERGY.split(',').map((kv) => kv.split(':')).map(([k, g]) => [k, g || 'A'])) } : {}), luck: process.env.LUCK !== '0', ...(process.env.PLAY_DECK !== undefined ? { playDeck: Number(process.env.PLAY_DECK) } : {}), ...(process.env.EVENT_DECK !== undefined ? { eventDeck: Number(process.env.EVENT_DECK) } : {}) }, characters: process.env.SURVIVORS ? survivorTeam(seed) : SEATED, tocGrades: TOC_GRADES, ...(process.env.HOME_BASE === '1' ? { home: {} } : {}) });
+  const { state } = newGame(board, { seed, scout: true, followStreets: process.env.STREETS !== "0", config: { players, monsterPick: monster, ...(process.env.PACK ? { pack: Number(process.env.PACK) } : {}), ...(process.env.PACK_OFF ? { packDisabled: process.env.PACK_OFF.split(',') } : {}), stats: process.env.STATS !== '0', ...(process.env.SYNERGIES === '0' ? { synergies: false } : {}), ...(process.env.SYNERGY_SEAT !== undefined ? { synergySeat: Number(process.env.SYNERGY_SEAT) } : {}), ...(process.env.OVERWATCH ? { overwatch: process.env.OVERWATCH } : {}), ...(process.env.SYNERGY ? { synergyForce: Object.fromEntries(process.env.SYNERGY.split(',').map((kv) => kv.split(':')).map(([k, g]) => [k, g || 'A'])) } : {}), luck: process.env.LUCK !== '0', ...(process.env.PLAY_DECK !== undefined ? { playDeck: Number(process.env.PLAY_DECK) } : {}), ...(process.env.EVENT_DECK !== undefined ? { eventDeck: Number(process.env.EVENT_DECK) } : {}) }, characters: process.env.SURVIVORS ? survivorTeam(seed) : SEATED, tocGrades: TOC_GRADES, ...(process.env.HOME_BASE === '1' ? { home: {} } : {}) });
+  // GEAR=0:compact-revolver,1:hunting-bow gives those seats that Equipment at the start (on top of their own).
+  for (const kv of (process.env.GEAR ?? '').split(',').filter(Boolean)) { const [seat, id] = kv.split(':'); state.players[Number(seat)]?.inventory.equipment.push({ id, label: id }); }
   if (process.env.SIGHT === '0') state.markerSight = false;   // every marker known (as before hidden markers)
   const bot = makeBot(board, { expert: EXPERT, trace: TRACE });
   state.fullLog = [];
