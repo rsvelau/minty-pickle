@@ -214,3 +214,17 @@ test('Overwatch, a toggle: no dice; it fires a loaded gun at its own damage once
     assert.ok(pl.overwatch, `${tag}: it stays on`);
   }
 });
+
+test('Overwatch: V2 is the rule; dice damage is a random roll that meets the requirement, not the most it could do', async () => {
+  const { owDamage, overwatchVariant } = await import('../src/game/synergies.js');
+  const { state } = setup({}, { synergyForce: { overwatch: 'A' } });
+  assert.equal(overwatchVariant(state), 'V2');
+  const pl = state.players[0];
+  const a = { name: 'Test Blast', dice: 2, req: '8+', fx: { target: 'monster', dmg: 'sum' } };
+  let seed = 1;
+  const roll = () => { seed = (seed * 16807) % 2147483647; return 1 + (seed % 6); };
+  const seen = new Set();
+  for (let k = 0; k < 200; k++) { const d = owDamage(state, pl, a, roll); assert.ok(d >= 8 && d <= 12, String(d)); seen.add(d); }
+  assert.ok(seen.size >= 4, 'it varies');
+  assert.equal(owDamage(state, pl, { ...a, fx: { target: 'monster', dmg: 7 } }, roll), 7, 'a printed number as printed');
+});

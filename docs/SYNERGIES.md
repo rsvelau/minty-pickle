@@ -181,6 +181,10 @@ Overwatch now counts: about 1.1 shots a game, +3 to +7 points from one hunter (t
 is worth nothing). V4 at A is the exception: halving every shot costs more than the 3 steps gain. V2 SS and V4 SS are the
 same rule (full damage and a stop). Between V1-V3 the gaps are inside chance (±4). No anomalies.
 
+**Decided (the designer, 2026-12-18): V2 is the rule** (every shot also slows: −2 / −3 steps, SS stops it; full damage).
+A weapon whose damage comes from its dice fires a random result of them (rolled until they meet its requirement), not
+the most it could do. (Every reloading projectile weapon today prints a number, so this only matters for new cards.)
+
 ## Guard rails (no synergy breaks the game or answers a monster alone)
 - **Uses are counted.** Anything that touches a weakness, a stun or a monster's movement is a few times a night at
   most, so a weakness track still needs the team's own hits (Monster Design lesson 5), and a stop is a timing play,

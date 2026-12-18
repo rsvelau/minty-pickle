@@ -25,7 +25,8 @@ import { isWeakTo, weaknessesOf } from './rakshasa.js';
 import { canSee, hidesUntilSeen, sightOn } from './sight.js';
 import { doorsAround } from './doors.js';
 import { ruleOutSuspects, ruleOutLeft } from './mystery.js';
-import { abilityAt, gradeBlocks, reloadedThisTurn, reachOf, shotDamage, hurtMonster } from './equipmentPlay.js';
+import { abilityAt, gradeBlocks, reloadedThisTurn, reachOf, shotDamage, hurtMonster, reqFor } from './equipmentPlay.js';
+import { checkRequirement } from './cards/requirements.js';
 
 const RANK = { A: 0, S: 1, SS: 2 };
 export const synergiesOn = (state) => statsOn(state) && state?.config?.synergies !== false;
@@ -473,7 +474,7 @@ export function shotOf(pl) {
 // damage and −3 steps, S full damage and −5 steps).
 export const OVERWATCH_VARIANTS = ['V1', 'V2', 'V3', 'V4'];
 const OW_PIN = { A: { half: true, lose: 3 }, S: { half: false, lose: 5 }, SS: { half: false, lose: Infinity } };
-export const overwatchVariant = (state) => state?.config?.overwatch ?? 'V1';
+export const overwatchVariant = (state) => state?.config?.overwatch ?? 'V2';   // V2: the designer's pick (2026-12-18)
 const OW_LEGS = { A: 2, S: 3, SS: Infinity };   // steps lost to a leg shot (SS: it stops where it stands)
 // Where a held shot can fire: { min, max } spaces (A: no farther than Mid).
 function owWindow(state, a, g) {
@@ -482,17 +483,29 @@ function owWindow(state, a, g) {
 }
 // Overwatch needs a projectile weapon that reloads.
 export const hasOverwatchGun = (pl) => (pl?.inventory?.equipment ?? []).some((item) => (EQUIPMENT_BY_ID[item.id]?.abilities ?? []).some((a) => isShot(a) && a.limit === 'reload'));
+// Overwatch's damage for a skill (the designer, 2026-12-18): a printed number as printed (the stat applies); damage from
+// the dice ('die', 'sum', 'high', 'face') a random result of them: its dice rolled until they meet its requirement
+// (a hit), at most 20 tries, else the lowest it could do. `roll` gives a die (1-6).
+export function owDamage(state, pl, a, roll) {
+  if (typeof a.fx?.dmg === 'number') return shotDamage(state, pl, a, []);
+  const req = reqFor(state, pl, a);
+  for (let t = 0; t < 20; t++) {
+    const v = Array.from({ length: a.dice ?? 1 }, roll);
+    if (checkRequirement(req, v, {})) return shotDamage(state, pl, a, v);
+  }
+  return shotDamage(state, pl, a, Array(a.dice ?? 1).fill(1));
+}
 // The shot Overwatch fires at distance d: the loaded projectile skill (reloads) with the most damage that reaches it.
 function owShot(state, pl, g, d) {
   let best = null;
   (pl.inventory?.equipment ?? []).forEach((item, k0) => {
     (EQUIPMENT_BY_ID[item.id]?.abilities ?? []).forEach((_, k) => {
       const a = abilityAt(item, k, { state, pl });
-      if (!a || a.fx?.reload || !isShot(a) || a.limit !== 'reload' || gradeBlocks(state, pl, a) || typeof a.fx.dmg !== 'number') return;
+      if (!a || a.fx?.reload || !isShot(a) || a.limit !== 'reload' || gradeBlocks(state, pl, a)) return;
       if (reloadedThisTurn(state, item, k)) return;   // (reloaded this turn: ready on their next)
       const w = owWindow(state, a, g);
       if (d < w.min || d > w.max) return;
-      const dmg = shotDamage(state, pl, a, []);
+      const dmg = typeof a.fx.dmg === 'number' ? shotDamage(state, pl, a, []) : shotDamage(state, pl, a, Array(a.dice ?? 1).fill(3.5));   // (dice damage: ranked by its average)
       if (!best || dmg > best.dmg) best = { item, k, a, dmg };
     });
   });
@@ -692,7 +705,7 @@ function overwatchFire(state, board, p, monster, cell, ctx, events, key = state.
   const legs = variant === 'V2' || variant === 'V4' || (variant === 'V1' && ow.legs);
   const sm = hitMods(state, p, monster, a, EQUIPMENT_BY_ID[item.id]);
   for (const id of sm.spend) spend(state, p.seat, id);
-  let dmg = shot.dmg + sm.bonus;
+  let dmg = owDamage(state, p, a, () => 1 + (ctx.randInt ? ctx.randInt(state, 6) : 3)) + sm.bonus;
   if ((variant === 'V1' && ow.legs) || (variant === 'V4' && OW_PIN[g].half)) dmg = Math.floor(dmg / 2);
   const kind = (a.kind && isWeakTo(state, monster, a.kind)) ? a.kind : sm.kinds.find((x) => isWeakTo(state, monster, x)) ?? a.kind ?? null;
   ctx.log(state, `Overwatch: ${p.name} fires the ${EQUIPMENT_BY_ID[item.id].name}'s ${a.name} at the ${name}${legs ? ', at its legs' : ''}${sm.notes.length ? ` (${sm.notes.join(', ')})` : ''}.`);
