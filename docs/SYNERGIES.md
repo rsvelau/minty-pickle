@@ -113,6 +113,34 @@ No synergies: **64.0%** (38% of wins clean). With an all-A TOC (for Ping and San
 
 No anomalies in any run.
 
+### Overwatch reworked (2026-12-18, the designer: a leg shot, the gun's own damage, a reload after)
+**Built** (synergies.js `overwatch`, `overwatchFire`): on your turn after midnight, hold a shot: a loaded projectile skill
+and dice from your pool that meet its requirement (the roll to hit; the rules pick the dice: the most damage, the lowest
+dice). Before your next turn it fires the first time the monster is in sight and reach (as it steps, or where it stands
+as its turn begins; A: no farther than Mid): the skill's own damage (the stat applies) and element, synergy bonuses,
+toughness. The gun is then empty (Handloader applies). 2 / 3 / 4 a night. Leg shot by `config.overwatch` (playtest
+`OVERWATCH=`): **V1** aim to kill, or for the legs (half damage, −2 / −3 steps, SS stops it); **V2** every hit is a leg
+shot too, at full damage; **V3** no leg shot. A leg shot slows it even when toughness stops the damage.
+
+**Doesn't fit as built:** none of the four starters carries a projectile weapon, and the bots pick up few (4 in 10
+games): Overwatch mostly had nothing to fire (much of its old "no effect"). For these runs its hunter starts with a
+Compact Revolver (playtest `GEAR=0:compact-revolver`), and the baseline has the same revolver.
+
+**Runs** (all-C team, 4 players, 10 games a monster, Overwatch on one hunter; ±4 points is chance):
+
+| Run | Wins | Clean wins (of wins) |
+|---|---|---|
+| Baseline (revolver, no synergy) | 65.0% | 35% |
+| V1 A / SS | 65.6% / 65.1% | 36% / 37% |
+| V2 A / SS | 66.9% / 66.4% | 38% / 39% |
+| V3 A / SS | 66.9% / 66.7% | 38% / 39% |
+| V1 SS without the revolver | 63.9% | 37% |
+
+How often (a traced 2-games-a-monster sample at SS, 104 games): about 0.9 shots held and 0.5 fired a game; at SS the
+leg shot stopped the monster 43 times (V1) and 40 (V2). Still no measurable change: one gun is either fired on your
+turn or held, so Overwatch moves a shot rather than adding one, and the shooter is C (the revolver does 7, half on a
+leg shot). No anomalies. Card default for now: V1.
+
 ## Guard rails (no synergy breaks the game or answers a monster alone)
 - **Uses are counted.** Anything that touches a weakness, a stun or a monster's movement is a few times a night at
   most, so a weakness track still needs the team's own hits (Monster Design lesson 5), and a stop is a timing play,
