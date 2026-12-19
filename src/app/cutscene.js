@@ -22,6 +22,8 @@ import { LINES } from '../play/cutsceneText.js';
 import { sceneProblems, stepKind, stepOn, readingTime, ease, polyline, orbit } from './cutsceneSteps.js';
 import { dressSet } from './cutsceneSet.js';
 import { makeHero, initHeroes, disposeHero } from '../render/heroProps.js';
+import { giveHandProps } from '../render/handProps.js';
+import { burstMotion } from '../render/glassBurst.js';
 import { METERS_PER_CELL } from '../core/scale.js';
 
 const CHEST = m(1.3);        // '@name' looks at their chest
@@ -165,7 +167,24 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
     initHeroes(renderer);
     // A prop (the van) is a detailed set piece (render/heroProps.js), turned to face +z like the figures.
     const prop = (kind) => { const hero = makeHero(kind); const root = new THREE.Group(); hero.rotation.y = -Math.PI / 2; root.add(hero); return { root, ch: null, prop: hero }; };
-    const built = await Promise.all(entries.map(([, c], k) => (c.prop ? prop(c.prop) : stage.actor({ ...c, colour: k }))));
+    // A model (a Blender prop: the glass burst) the same way, `lift` metres up; its motions as a hero's (act).
+    const model = async (c) => {
+      const root = new THREE.Group(), obj = stage.prop ? await stage.prop(c.model).catch(() => null) : null;
+      if (obj) {
+        obj.rotation.y = -Math.PI / 2;
+        obj.position.y = m(c.lift ?? 0) * S;
+        obj.scale.multiplyScalar(S);
+        // `size`: [width, height] in metres, for a pane (the glass burst's is 1.2 x 1.5 m, across its z and y).
+        const sy = c.size ? c.size[1] / 1.5 : 1;
+        if (c.size) obj.scale.multiply(new THREE.Vector3(1, sy, c.size[0] / 1.2));
+        if (c.model === 'glass-burst') obj.userData.hero = { burst: burstMotion(obj, { floor: -(c.lift ?? 0) / sy }) };
+        root.add(obj);
+      }
+      return { root, ch: null, model: obj ?? new THREE.Group() };
+    };
+    const built = await Promise.all(entries.map(([, c], k) => (c.prop ? prop(c.prop) : c.model ? model(c) : stage.actor({ ...c, colour: k }))));
+    // What they carry (render/handProps.js): the flashlight in the left hand, the revolver in the right.
+    await Promise.all(entries.map(([, c], k) => (c.carry?.length && built[k].ch && stage.prop ? giveHandProps((id) => stage.prop(id), built[k].ch, c.carry) : null)));
     entries.forEach(([name, c], k) => {
       const a = { ...built[k], moving: false, speed: 0, phase: 0, run: 0, fallen: 0 };
       group.add(a.root);
@@ -189,7 +208,11 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       group.add(l);
     });
     // Dress the set: the board's pieces near every camera the scene will use swapped for detailed copies.
-    set = dressSet(world, group, dryRun(), { hideStartVan: Object.values(def.cast ?? {}).some((c) => c.prop === 'van') });
+    // (The ??? room's altar has a Blender close-up, props/altar-hero.glb: fetched when the board has the altar.)
+    const models = {};
+    const altarStone = world.getObjectByName('hbAltarStone');
+    if (altarStone && stage.prop) models['altar-hero'] = await stage.prop('altar-hero').catch(() => null);
+    set = dressSet(world, group, dryRun(), { hideStartVan: Object.values(def.cast ?? {}).some((c) => c.prop === 'van'), models });
     renderer.compile(world, camera);
   } catch (e) {
     console.error(e);
@@ -225,6 +248,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
     last = now;
     for (const t of [...tasks]) t(dt);
     for (const a of Object.values(cast)) animate(a, dt);
+    set?.tick(dt);
     placeCamera();
   });
   // The street as drawn under a figure: a square's top (stage.point) can sit a hand above the road surface the board
@@ -245,6 +269,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
     return surfaces.get(key);
   }
   function animate(a, dt) {
+    if (a.model) return;                         // (a Blender prop stands where it's put)
     if (!a.prop) a.root.position.y = surfaceAt(a.root.position.x, a.root.position.z, a.root.position.y) + (a.air ?? 0);   // (a move sets the path height each frame; `air`: a leap)
     if (a.prop) {
       a.prop.position.y = terrainHeight(a.root.position.x, a.root.position.z);
@@ -296,21 +321,24 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       a.speed = st.speed ?? (st.run ? RUN : WALK);
       const perSec = m(a.speed) * S;
       let d = 0, t = 0;
+      const looped = !!st.clip && !!a.ch?.loop(st.clip);   // (its own lurch: the game's stagger stands aside)
+      const stagger = st.stagger && !looped;
       a.moving = true;
       await job((dt) => {
         t += dt;
-        d += perSec * dt * (st.stagger ? 0.55 + 0.45 * Math.abs(Math.sin(t * 2.1)) : 1);   // (a stagger lurches: fast, slow)
+        d += perSec * dt * (stagger ? 0.55 + 0.45 * Math.abs(Math.sin(t * 2.1)) : 1);   // (a stagger lurches: fast, slow)
         a.prop?.userData.hero?.drive?.(perSec * dt * METERS_PER_CELL, a.speed, dt);
         const p = line.at(d);
         a.root.position.set(p.x, p.y, p.z);
         if (st.leap || st.lift) { const k = Math.min(1, d / line.total); a.air = m(st.leap ?? 0) * Math.sin(k * Math.PI) + m(st.lift ?? 0) * (1 - k); }
-        if (st.stagger) { const sway = Math.sin(t * 2.1) * m(0.25) * S; a.root.position.x += p.dz * sway; a.root.position.z -= p.dx * sway; }
+        if (stagger) { const sway = Math.sin(t * 2.1) * m(0.25) * S; a.root.position.x += p.dz * sway; a.root.position.z -= p.dx * sway; }
         if (p.dx || p.dz) a.root.rotation.y += turnBy(a.root.rotation.y, Math.atan2(p.dx, p.dz) + (st.backward ? Math.PI : 0)) * Math.min(1, dt * 10);
         return d >= line.total;
       });
       a.moving = false;
       a.speed = 0;
       a.air = 0;
+      if (looped) a.ch.loop(null);
     },
     async face(st) {
       const a = cast[st.face];
@@ -322,14 +350,17 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       surfaces.clear();                          // (what's under them may be a prop just shown: a cot)
       a.root.position.copy(ground(st.at));
       if (st.face) a.root.rotation.y = yawTo(a.root.position, ground(st.face));
+      a.air = m(st.lift ?? 0) * S;               // (up in a window, until they move)
     },
     async show(st) { cast[st.show].root.visible = true; surfaces.clear(); },
     async hide(st) { cast[st.hide].root.visible = false; surfaces.clear(); },
     async anim(st) {
       const a = cast[st.anim];
-      const dur = a.ch?.play(st.clip) ?? 0;
+      const dur = a.ch?.play(st.clip, { hold: !!st.hold }) ?? 0;
       if (dur) { await timer(dur); return; }
-      // A code-built figure: a lunge for an attack, a shudder for a hit.
+      // A code-built figure (or a model without an attack or a hit): a lunge for an attack, a shudder for a hit.
+      // Anything else a model doesn't have (a kneel) is left out.
+      if (a.ch && !/attack|hit/i.test(st.clip)) return;
       const body = a.root.userData.body ?? a.root.children[0] ?? a.root;
       const z0 = body.position.z;
       if (/hit/i.test(st.clip)) await tween(0.4, (k) => { body.position.x = Math.sin(k * Math.PI * 6) * m(0.08) * (1 - k); });
@@ -344,19 +375,27 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       if (dur) { await timer(dur); return; }
       await tween(0.8, (k) => { a.root.rotation.x = -ease('in', k) * Math.PI / 2; });
     },
+    // A looping clip held in place of Idle (Aim_Pistol; Lie_Rest from Death's last frame), or let go (clip null).
+    async pose(st) { cast[st.pose].ch?.loop(st.clip ?? null, { speed: st.speed ?? 1 }); },
     async rise(st) {                              // up again after Death (or a tip-over)
       const a = cast[st.rise];
       if (a.ch) a.ch.revive(); else a.root.rotation.x = 0;
     },
     // Two (or one) drag a third along the path by the shoulders: they walk backward, the one dragged slides head
     // first on his back (lying as Death left him: his head behind where he faces), all three turning together.
+    // With the clips (docs/BLENDER_ASSETS.md P1-B): the rescuers bent over in Drag_Pull, timed to the ground by
+    // `stride_drag`, standing 1.21 m behind his origin and 0.35 m to either side, their hands at his armpits; him
+    // in Dragged, shoulders up, heels bumping. Without: Walk backward, and he slides as Death left him.
     async drag(st) {
       const a = cast[st.drag], by = (st.by ?? []).map((n) => cast[n]);
       const pts = [a.root.position.clone(), ...st.path.map((sp) => ground(sp))];
       const line = polyline(pts);
       const speed = st.speed ?? 1.1, perSec = m(speed) * S;
-      const reach = m(st.reach ?? 1.95) * S;       // from his feet (where he stands) to just past his head
-      const side = m(0.42) * S;
+      const pulls = by.length > 0 && by.every((h) => h.ch?.has('Drag_Pull'));
+      const reach = m(st.reach ?? (pulls ? 1.21 : 1.95)) * S;   // from his feet (where he stands) to just past his head
+      const side = m(pulls ? 0.35 : 0.42) * S;
+      if (pulls) for (const h of by) h.ch.loop('Drag_Pull');
+      a.ch?.loop('Dragged');
       let d = 0, yaw = null;
       for (const h of by) { h.moving = true; h.speed = speed; }
       await job((dt) => {
@@ -378,7 +417,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
         }
         return d >= line.total;
       });
-      for (const h of by) { h.moving = false; h.speed = 0; }
+      for (const h of by) { h.moving = false; h.speed = 0; if (pulls) h.ch.loop(null); }
     },
     // The people at home go about their day round the scene (the stage's own figures; a time lapse: `speed`).
     async live(st) { stage.live?.(!!st.live, { speed: st.speed ?? 1, without: st.without ?? [] }); },
@@ -433,10 +472,11 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       await tween(st.over ?? 0.5, (k) => { l.intensity = from + (to - from) * k; });
     },
     async act(st) {
-      const fn = cast[st.act].prop?.userData.hero?.[st.do];
+      const a = cast[st.act];
+      const fn = (a.prop ?? a.model)?.userData.hero?.[st.do];
       if (!fn) return;
       const from = st.from ?? 0, to = st.to ?? 1;
-      await tween(st.over ?? 0.8, (k) => fn(from + (to - from) * ease('inOut', k)));
+      await tween(st.over ?? 0.8, (k) => fn(from + (to - from) * ease(st.ease ?? 'inOut', k)));
     },
     // The set pieces round a spot tumble away from `from` (a van clipping a cone).
     async knock(st) {

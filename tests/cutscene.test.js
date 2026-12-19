@@ -33,7 +33,7 @@ test('the rescue: Mikey down where he fell, the van comes, the three get out, th
   assert.ok(all.some((s) => s.knock), 'it clips the road closure');
   assert.ok(all.some((s) => s.move === 'wolf') && all.some((s) => s.hide === 'wolf'), 'the wolf runs off');
   assert.ok(!all.some((s) => s.die === 'wolf'), 'and does not die');
-  assert.ok(all.some((s) => s.move === 'mikey'), 'Susan drags him to the van');
+  assert.ok(all.some((s) => s.drag === 'mikey' && s.by?.includes('susan')), 'Susan drags him to the van');
   assert.equal(all.at(-1).fade, 'out');
   // Two ways in: after the ambush (the second wolf leaps out of the window and fells him), or already down.
   assert.ok(all.some((s) => s.if === '!ambush' && s.die === 'mikey' && s.instant), 'an early fall opens on him down');
@@ -77,7 +77,7 @@ test('the format catches mistakes', () => {
     ],
   };
   const p = sceneProblems(scene, { cellOk: (l) => l !== 'ZZ99' });
-  assert.ok(p.some((s) => /cast b: needs an investigator, a monster or a prop/.test(s)));
+  assert.ok(p.some((s) => /cast b: needs an investigator, a monster, a prop or a model/.test(s)));
   assert.equal(stepKind({ place: 'a', at: 'D14', face: 'E14' }), 'place');
   assert.ok(p.some((s) => /step 1: nobody called c/.test(s)));
   assert.ok(p.some((s) => /step 2.*isn't a cell label/.test(s)));
@@ -124,4 +124,33 @@ test('the homecoming: on the factory board; the gate, the drag to the Dormitory,
   assert.ok(out.stagger, 'he stumbles out');
   assert.notEqual(all.at(-1).fade, 'out', 'and the players have him (no fade to black)');
   assert.ok(all.some((s) => s.move === 'mikey' && s.path.some((p) => p.at === '#altar')), 'and he walks up to the ??? room\'s altar');
+});
+
+test('the Blender assets are hooked in (docs/BLENDER_ASSETS.md P1): clips by name, hand props, the glass', () => {
+  const flat = (steps) => steps.flatMap((s) => (s.together ? flat(s.together) : [s]));
+  const r = flat(RESCUE.steps), h = flat(HOMECOMING.steps);
+  const clip = (all, who, name) => all.some((s) => (s.anim === who || s.pose === who || s.move === who) && s.clip === name);
+  // A: the wolf's own clips, by name (no code-built lunge).
+  for (const c of ['Leap', 'Attack_Close', 'Hit']) assert.ok(clip(r, 'wolf', c), `wolf ${c}`);
+  assert.ok(!r.some((s) => s.anim === 'wolf' && s.clip === 'Attack'), 'no clip called Attack');
+  // B: the investigators' cutscene clips.
+  assert.ok(clip(r, 'mikey', 'Startle_Turn'));
+  assert.ok(clip(r, 'dylan', 'Aim_Pistol') && r.some((s) => s.pose === 'dylan' && s.clip === null), 'Dylan aims, then lowers it');
+  assert.ok(clip(r, 'monica', 'Flashlight_Raise'));
+  assert.ok(clip(r, 'susan', 'Kneel_Check') && clip(r, 'susan', 'Kneel_Rise'));
+  assert.ok(clip(h, 'monica', 'Press_Button'));
+  assert.ok(clip(h, 'mikey', 'Lie_Rest') && clip(h, 'mikey', 'Stumble_Walk'));
+  assert.ok(h.some((s) => s.drag === 'mikey' && s.by.length === 2), 'Drag_Pull and Dragged come with the drag step');
+  // D: the hand props; E: the glass, out of the window as the wolf leaps.
+  assert.deepEqual(RESCUE.cast.dylan.carry, ['revolver']);
+  assert.deepEqual(RESCUE.cast.monica.carry, ['flashlight']);
+  assert.equal(RESCUE.cast.glass.model, 'glass-burst');
+  const leap = RESCUE.steps.find((s) => s.together?.some((t) => t.anim === 'wolf' && t.clip === 'Leap'));
+  assert.ok(leap.together.some((t) => t.act === 'glass' && t.do === 'burst') && leap.together.some((t) => t.show === 'glass'));
+  // The format knows the new parts.
+  const bad = sceneProblems({ cast: { a: { investigator: 'mikey', at: 'D14', carry: ['sword'] }, g: { model: 'no good', at: 'D14' } }, steps: [{ pose: 'a', clip: 3 }, { pose: 'zed', clip: null }] });
+  assert.ok(bad.some((p) => /can't carry sword/.test(p)));
+  assert.ok(bad.some((p) => /a model is a manifest prop id/.test(p)));
+  assert.ok(bad.some((p) => /pose needs a clip/.test(p)));
+  assert.ok(bad.some((p) => /nobody called zed/.test(p)));
 });

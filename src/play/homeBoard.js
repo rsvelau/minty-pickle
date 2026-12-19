@@ -706,6 +706,8 @@ export const stage = {
     return { root: ch.root, ch };
   },
   point(i) { const { x, y } = grid.coords(i); const p = cellToWorld(x, y); return new THREE.Vector3(p.x, cellHeight(x, y), p.z); },
+  // A static Blender prop from the manifest (the altar's close-up, the hand props), or null.
+  async prop(id) { ensure(); return (await characters.want(`prop:${id}`).catch(() => false)) ? characters.prop(id) : null; },
   // While a scene plays the home's tags are off; its people come back (and at their own speed) when it ends.
   hideBoard(on) {
     if (!root) return;

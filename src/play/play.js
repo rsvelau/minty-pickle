@@ -30,6 +30,7 @@ import { createLocalSession } from '../game/session.js';
 import { createDiscoveries, PAINT } from '../render/discoveries.js';
 import { createMonsterModels } from '../render/monsterModels.js';
 import { createCharacters, SOCKET_SCALE } from '../render/characters.js';
+import { giveHandProps, reachAlong } from '../render/handProps.js';
 import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { tutorialSetup } from '../game/tutorialNight.js';
 import { skillClip, abilityClip } from './skillAnims.js';
@@ -376,6 +377,11 @@ export function createPlay({
         hand.add(holder);
         ch.root.userData.torch = holder;
       }
+      // The Blender flashlight in that hand and the revolver in the other (render/handProps.js): the beam moves out to
+      // the lens once the flashlight is in.
+      giveHandProps((id) => characters.want(`prop:${id}`).then((ok) => (ok ? characters.prop(id) : null)), ch).then((got) => {
+        if (got.flashlight && ch.root.userData.torch) ch.root.userData.torch.position.set(0, reachAlong(got.flashlight), 0);
+      }).catch((err) => console.error(err));
       Object.assign(ch.root.userData, { lensMat, beamMat, phase: 0, run: 0 });
       target = ch.root;
     }
@@ -2691,6 +2697,8 @@ export function createPlay({
     // Cell i's centre, on its floor.
     point(i) { const { x, y } = grid.coords(i); const p = cellToWorld(x, y); return new THREE.Vector3(p.x, cellTop(i), p.z); },
     hideBoard(on) { view.staged = !!on; applyVisibility(); },
+    // A static Blender prop from the manifest (the glass burst, the hand props), or null.
+    async prop(id) { return (await characters.want(`prop:${id}`).catch(() => false)) ? characters.prop(id) : null; },
   };
   function setActive(on) {
     active = on;

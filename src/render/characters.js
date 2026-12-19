@@ -34,7 +34,10 @@ const INVESTIGATOR_CLIPS = {
   Melee_Swing: 'Attack_Close', Melee_Stab: 'Attack_Close', Throw: 'Attack_Ranged',
   Shoot_Pistol: 'Attack_Ranged', Shoot_Long: 'Attack_Ranged', Reload: 'Attack_Ranged',
   Cast: 'Attack_Ranged', Use: 'Attack_Close',
+  Press_Button: 'Use',   // (the cutscene clips: docs/BLENDER_ASSETS.md P1-B; the rest fall back to nothing)
 };
+// Looping cutscene clips that walk: their rig extra (metres per cycle), so the feet don't slide.
+const CLIP_STRIDES = { Drag_Pull: 'stride_drag', Stumble_Walk: 'stride_stumble' };
 
 // The clip to play for `name`, given the clips a model has: the docs' fallbacks, in order.
 // null means "none": the caller keeps its code-built motion (the lunge, the flinch).
@@ -68,13 +71,15 @@ export function strideTimeScale(speed, stride, duration) {
   return (speed / stride) * duration;
 }
 
-// The rig's extras: { stride, strideRun, events: { clip: { hit } } }, with safe defaults.
+// The rig's extras: { stride, strideRun, events: { clip: { hit } }, clipStrides: { clip: metres } }, with safe defaults.
 export function readExtras(extras = {}) {
   let events = {};
   try { events = typeof extras.events === 'string' ? JSON.parse(extras.events) : (extras.events ?? {}); } catch { events = {}; }
   const stride = Number(extras.stride) > 0 ? Number(extras.stride) : 1.4;
   const strideRun = Number(extras.stride_run) > 0 ? Number(extras.stride_run) : stride * 1.8;
-  return { stride, strideRun, events: events && typeof events === 'object' ? events : {} };
+  const clipStrides = {};
+  for (const [clip, key] of Object.entries(CLIP_STRIDES)) if (Number(extras[key]) > 0) clipStrides[clip] = Number(extras[key]);
+  return { stride, strideRun, events: events && typeof events === 'object' ? events : {}, clipStrides };
 }
 
 // Read the manifest's investigators and seats into { bySeat, names, files } (files: only the
@@ -342,6 +347,9 @@ export class Character {
     this.baseName = null;
     this.oneShot = null;                    // { name, action, hit, fired, onHit, hold }
     this.dead = false;
+    this.loopName = null;                   // a looping clip held in place of Idle / Walk (a cutscene's Drag_Pull)
+    this.loopSpeed = 1;
+    this.held = [];                         // things in the hands: { obj, when } (render/handProps.js)
     this.usable = this.has('Idle') || this.has('Walk');
     // Layered on top of the clips (the game's own motion): the flashlight arm's aim and the head.
     this.aimBones = { arm: this.model.getObjectByName('upperarm_L'), head: this.model.getObjectByName('head') };
@@ -359,7 +367,8 @@ export class Character {
   has(name) { return !!this.actions[name]; }
   socket(name) { return this.sockets[name] ?? null; }
 
-  #toBase(name, force = false) {
+  // `from`: a one-shot just let go of (held at its last frame), blended out of too.
+  #toBase(name, force = false, from = null) {
     const clip = resolveClip(name, (n) => this.has(n)) ?? resolveClip('Idle', (n) => this.has(n));
     if (!clip) return;
     if (clip === this.baseName && !force) return;
@@ -369,16 +378,25 @@ export class Character {
     const next = this.actions[clip];
     next.enabled = true;
     next.reset().play();
-    if (prev && prev !== next) next.crossFadeFrom(prev, FADE, false);
-    else if (force) {
-      for (const a of Object.values(this.actions)) if (a !== next && a.isRunning()) next.crossFadeFrom(a, FADE, false);
-    }
+    const olds = new Set([prev, from]);
+    if (force) for (const a of Object.values(this.actions)) if (a.isRunning()) olds.add(a);
+    olds.delete(next);
+    olds.delete(null);
+    for (const a of olds) next.crossFadeFrom(a, FADE, false);
+  }
+  // Let go of a one-shot held at its end (Death, a kneel), blending back to the base clip.
+  #release() {
+    const from = this.oneShot?.action ?? null;
+    this.oneShot = null;
+    this.dead = false;
+    this.#toBase(this.loopName ?? this.baseName ?? 'Idle', true, from);
   }
 
   // Play a one-shot (an attack, a skill, Hit, Death). Returns the clip's length in seconds, or 0 when the
   // model has nothing for it (the caller keeps its code-built motion). onHit fires at the clip's `hit` time
-  // (from the rig's events; 40% in when not given).
-  play(name, { onHit = null } = {}) {
+  // (from the rig's events; 40% in when not given). `hold`: stay on its last frame (a kneel) until the next clip,
+  // loop(), or moving off.
+  play(name, { onHit = null, hold = false } = {}) {
     if (this.dead) return 0;
     const clip = resolveClip(name, (n) => this.has(n));
     if (!clip) return 0;
@@ -389,15 +407,39 @@ export class Character {
     if (from && from !== action) action.crossFadeFrom(from, FADE, false);
     const dur = action.getClip().duration;
     const hit = Number(this.events[clip]?.hit ?? this.events[name]?.hit);
-    this.oneShot = { name: clip, action, hit: hit >= 0 ? hit : dur * 0.4, fired: !onHit, onHit, hold: clip === 'Death' };
-    if (clip === 'Death') this.dead = true;
+    this.oneShot = { name: clip, action, hit: hit >= 0 ? hit : dur * 0.4, fired: !onHit, onHit, hold: hold || clip === 'Death' };
+    if (clip === 'Death') { this.dead = true; this.loopName = null; }
     return dur;
+  }
+  // Hold a looping clip in place of Idle / Walk / Run (a cutscene's Drag_Pull, Dragged, Aim_Pistol, Lie_Rest): it
+  // blends in from whatever plays, Death's last frame included (up off the ground, as the clip has it). A clip with
+  // a stride (Drag_Pull, Stumble_Walk) is timed to the ground speed while moving; else played at `speed`. null lets
+  // go. Returns whether the model has the clip (when not, nothing changes: the caller's fallback stands).
+  loop(name, { speed = 1 } = {}) {
+    if (name && !this.has(name)) return false;
+    this.loopName = name || null;
+    this.loopSpeed = speed;
+    if (this.oneShot?.hold) this.#release();
+    else this.#toBase(this.loopName ?? 'Idle', true);
+    return !!name;
+  }
+  // What it plays now (a one-shot, else the base clip).
+  clipNow() { return this.oneShot?.name ?? this.baseName; }
+  // Hang `obj` (in metres) at a socket bone; `when` (a RegExp of clip names): shown only while one of them plays.
+  attach(socket, obj, { when = null } = {}) {
+    const bone = this.socket(socket);
+    if (!bone) return false;
+    bone.add(obj);
+    obj.visible = !when || when.test(this.clipNow() ?? '');
+    this.held.push({ obj, when });
+    return true;
   }
   hit() { return this.play('Hit'); }
   die() { return this.play('Death'); }
   // Back on their feet (a Sacrifice, a discard that undid the blow, a new game).
   revive() {
-    if (!this.dead) return;
+    if (!this.dead && !this.loopName) return;
+    this.loopName = null;
     for (const [bone, q] of this.aimSaved) bone.quaternion.copy(q);
     this.aimSaved.clear();
     this.dead = false;
@@ -432,10 +474,14 @@ export class Character {
   // Each frame: moving (bool) and speed (m/s on the ground).
   update(dt, { moving = false, speed = 0 } = {}) {
     if (!this.dead) {
-      const want = moving ? (speed > RUN_FROM && this.has('Run') ? 'Run' : 'Walk') : 'Idle';
+      if (moving && this.oneShot?.hold) this.#release();   // (up off one knee to walk away)
+      const want = this.loopName ?? (moving ? (speed > RUN_FROM && this.has('Run') ? 'Run' : 'Walk') : 'Idle');
       this.#toBase(want);
       const base = this.baseName && this.actions[this.baseName];
-      if (base) {
+      if (base && this.baseName === this.loopName) {
+        const stride = this.clipStrides?.[this.loopName];
+        base.timeScale = moving && stride ? strideTimeScale(speed, stride, base.getClip().duration) : this.loopSpeed;
+      } else if (base) {
         const stride = this.baseName === 'Run' ? this.strideRun : this.stride;
         base.timeScale = this.baseName === 'Idle' ? 1 : strideTimeScale(speed, stride, base.getClip().duration);
       }
@@ -448,6 +494,7 @@ export class Character {
     this.#layerAim();
     const os = this.oneShot;
     if (os && !os.fired && os.action.time >= os.hit) { os.fired = true; try { os.onHit?.(); } catch (e) { console.error(e); } }
+    if (this.held.length) { const now = this.clipNow() ?? ''; for (const h of this.held) if (h.when) h.obj.visible = h.when.test(now); }
   }
 
   dispose() { this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); }

@@ -28,8 +28,9 @@ short. **P3** the rest of the roster (no date).
 A and B matter most: they're on screen in almost every shot. C is the scene's closing image. D and E are small.
 
 **All five done 2026-12-19** (built with Blender 5.3's `bpy` module on Linux, scripts in `tools/blender/`, each
-in the manifest and checked; notes under each item). What's left is the hooks (each item's **Hook:** / "When it's
-in" line): the cutscenes and the board don't use them yet.
+in the manifest and checked; notes under each item). **Hooked in 2026-12-19** too: the cutscenes (and, for the hand
+props, the board) use every one of them; each item's "Hooked" note says how. Each still falls back as listed when
+its model or clip is missing.
 
 ---
 
@@ -83,6 +84,10 @@ stop), and `Leap` gets hooked to the window jump. Budget: monster, ≤ 6,000 tri
 > right leg plantigrade, its IK targets moved to match), the weights follow. `Death` rolls onto its right side.
 > `check_model.py`: 70 pass, 0 warn, 0 fail. In the manifest, so the board and cutscenes now load it in place of
 > the code-built figure. Renders: `tools/blender/renders/malformed-werewolf/`.
+>
+> **Hooked.** The rescue asks for `Attack_Close` by name (it asked for `Attack`, which fell back to the code-built
+> lunge), `Hit` and `Run` (by speed) as before, and `Leap` plays as the wolf comes out of the Bar's window, the arc
+> starting 0.2 s in (after the crouch); the scene can now `place` a figure up in the window (`lift`).
 
 ## P1-B. Cutscene clips (the shared investigator set)
 
@@ -120,6 +125,16 @@ should sit at his armpits. The cutscene places them that way (at the home's 1.7x
 > Also: the hold clips now keep each socket exactly where it's aimed (the wrist bends round the grip), which is
 > what puts the revolver's barrel and the flashlight's beam where the clip points them; `Idle`'s low-ready
 > flashlight changed slightly with it.
+>
+> **Hooked.** `Character.loop(clip)` holds a looping clip in place of Idle / Walk (blending in from Death's last frame
+> too, timed by `stride_drag` / `stride_stumble` while moving), and `play(clip, { hold })` keeps a one-shot on its
+> last frame until the next clip or a move. In the scenes (`app/cutsceneSteps.js`: the `pose` step, `anim ... hold`,
+> `move ... clip`): the drag step puts the rescuers in `Drag_Pull` and the dragged in `Dragged` and uses the line-up
+> above (1.21 m, 0.35 m to a side), and the rescue's end is now a drag by Susan; Mikey's `Startle_Turn` into the
+> blow; Dylan's `Aim_Pistol` through his line and the shot; Monica's `Flashlight_Raise` as her light comes up; Susan's
+> `Kneel_Check` for "He's still alive" and `Kneel_Rise` before the drag; Monica's `Press_Button` at the gate (falls
+> back to `Use`); `Lie_Rest` on the cot (3x for the time lapse); `Stumble_Walk` out of the Dormitory and to the altar
+> (the game's own sway steps aside when it plays).
 
 ## P1-C. The ??? room's altar, close-up (`props/altar-hero.glb`)
 
@@ -147,6 +162,10 @@ camera, as it does the van (`heroProps.js` / `cutsceneSet.js`).
 > by a jagged crack, the +Y piece sunk 2 cm. **The standing stones** stand just outside the slab's corners (5.4 m
 > apart along, 3.4 m across): "3 m along, 2 m across" would put them inside the 4.6 x 2.6 m slab.
 > `check_model.py` flags the triangles per space and the 1024 px texture, both allowed for this cutscene-only prop.
+>
+> **Hooked.** The board's altar stones and glyph panel are their own group, `hbAltarStone` (`factoryProps.js`), so the
+> cutscene set (`cutsceneSet.js`) hides them and stands the close-up in their place when a camera is near; its
+> `glyph_glow` gets its own material there and breathes, with a faint flicker. The board keeps its cheap version.
 
 ## P1-D. Hand props: revolver and flashlight
 
@@ -169,6 +188,11 @@ Worth it beyond the tutorial: every hunt's flashlight and revolver use them.
 > The revolver's top (sights, hammer) faces the back of the right hand, Blender (-0.707, -0.707, 0) in the
 > model: in the socket's frame the back of the hand is (-0.707, 0, 0.707). `check_model.py` flags "origin at the
 > base" (they're held at the grip, as asked).
+>
+> **Hooked** (`render/handProps.js`). On the board every animated investigator holds the flashlight in
+> `socket_hand_L` (the code-built beam now starts at its lens) and the revolver in `socket_hand_R`, shown only while
+> `Aim_Pistol` or `Shoot_Pistol` plays. In the rescue Dylan carries the revolver and Monica the flashlight (the
+> scene's `carry`).
 
 ## P1-E. Window glass burst (`props/glass-burst.glb`)
 
@@ -185,6 +209,11 @@ the shards outward along the wolf's leap and leaves the remnant in the frame.
 > centre), so the game can spin it in place as it throws it. Glass is a dark solid colour with pale blue-green cut
 > edges (no transparency, ASSET_BUDGET.md rule 3). `check_model.py` flags the separate objects and their
 > unapplied positions: both deliberate.
+>
+> **Hooked** (`render/glassBurst.js`). The rescue's cast has it (`model: 'glass-burst'`) a hand outside the Bar's
+> window, stretched to 2.4 x 2.2 m (the board's storefront glass is far bigger than 1.2 x 1.5 m); as the wolf leaps the
+> shards fly out along the leap, spread from the impact, tumble and land flat in the street over 1.4 s, and the
+> remnant stays in the frame.
 
 ---
 

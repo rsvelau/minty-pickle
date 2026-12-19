@@ -14,8 +14,12 @@ export const RESCUE = {
     wolf: { monster: 'malformed-werewolf', at: { at: '$fall', dx: 0.42, dz: 0.08 }, face: '@mikey' },
     corpse: { monster: 'malformed-werewolf', at: { at: '$fall', dx: -0.55, dz: -0.05 }, face: { at: '$fall', dx: -1 }, down: true, hidden: true },
     van: { prop: 'van', at: { at: 'P14', dx: 0.4, dz: 0.12 }, face: 'O14', hidden: true },
-    dylan: { investigator: 'dylan', at: 'K14', hidden: true },
-    monica: { investigator: 'monica', at: 'K14', hidden: true },
+    dylan: { investigator: 'dylan', at: 'K14', hidden: true, carry: ['revolver'] },
+    monica: { investigator: 'monica', at: 'K14', hidden: true, carry: ['flashlight'] },
+    // The Bar's window (the Glass Broken Outward one), a hand outside the board's glass: the shards fly out along the
+    // wolf's leap (docs/BLENDER_ASSETS.md P1-E), the jagged remnant stays in the frame. The model's 1.2 x 1.5 m pane
+    // stretched to the part of the storefront the wolf comes through (render/board.js: glass 0.6-2.8 m up).
+    glass: { model: 'glass-burst', at: { at: AMBUSH.from, dz: -0.515 }, face: AMBUSH.leap, lift: 1.7, size: [2.4, 2.2], hidden: true },
     susan: { investigator: 'susan', at: 'K14', hidden: true },
   },
   steps: [
@@ -25,7 +29,7 @@ export const RESCUE = {
     // he turns. He falls (Death). An earlier fall (vars.ambush false) opens on him already down.
     { if: '!ambush', die: 'mikey', instant: true },
     { if: 'ambush', place: 'mikey', at: '$fall', face: { at: '$fall', dx: -1 } },
-    { if: 'ambush', place: 'wolf', at: { at: AMBUSH.from, dz: -0.42 }, face: { at: AMBUSH.leap, dz: 0.3 } },
+    { if: 'ambush', place: 'wolf', at: { at: AMBUSH.from, dz: -0.42 }, face: { at: AMBUSH.leap, dz: 0.3 }, lift: 1.0 },
     { if: 'ambush', hide: 'wolf' },
     { if: 'ambush', show: 'corpse' },
     { if: 'ambush', cam: { look: '@mikey', yaw: 100, pitch: 16, dist: 1.1 } },
@@ -39,7 +43,11 @@ export const RESCUE = {
       { sfx: 'blocked', delay: 0.05 },
       { sfx: 'monster-roar', delay: 0.2 },
       { show: 'wolf' },
-      { move: 'wolf', path: [{ at: AMBUSH.leap, dz: 0.05 }], lift: 1.0, leap: 0.8, speed: 6 },
+      { show: 'glass' },
+      { act: 'glass', do: 'burst', over: 1.4, ease: 'linear', wait: false },
+      // Leap (1.0 s, in place): the crouch, then the arc while it's in the air, then the landing crouch.
+      { anim: 'wolf', clip: 'Leap', wait: false },
+      { move: 'wolf', path: [{ at: AMBUSH.leap, dz: 0.05 }], lift: 1.0, leap: 0.8, speed: 6, delay: 0.2 },
       { cam: { from: { at: AMBUSH.leap, dx: -0.4, dz: 0.25, dy: 0.06 }, look: '@wolf' }, over: 0.5 },
     ] },
     // It runs him down from behind, in one held shot from high up the street behind it (designer, 2026-12-19: both in
@@ -48,7 +56,8 @@ export const RESCUE = {
     { if: 'ambush', move: 'wolf', path: [{ at: AMBUSH.leap, dx: -0.4, dz: -0.25 }, { at: 'J14', dz: -0.3 }, { at: '$fall', dx: 0.42, dz: 0.08 }], run: true, speed: 10 },
     { if: 'ambush', together: [
       { face: 'mikey', to: '@wolf', over: 0.35 },
-      { anim: 'wolf', clip: 'Attack', delay: 0.1 },
+      { anim: 'mikey', clip: 'Startle_Turn' },
+      { anim: 'wolf', clip: 'Attack_Close', delay: 0.1 },
       { sfx: 'monster-attack', delay: 0.12 },
       { flash: '#a01010', over: 0.25, delay: 0.3 },
       { sfx: 'hurt', delay: 0.3 },
@@ -87,6 +96,7 @@ export const RESCUE = {
     // frame (into the hedges south of the road, or down D from the fight spot), and keeps going, unseen.
     { together: [
       { face: 'dylan', to: '@wolf', over: 0.2 },
+      { pose: 'dylan', clip: 'Aim_Pistol' },
       { cam: { from: { at: '$fall', dx: 1.95, dz: -0.3, dy: 0.2 }, look: { at: '$fall', dx: 0.5, dz: 0.12, dy: 0.1 } }, over: 0.8 },
     ] },
     { say: 'rescue.2', who: 'Dylan' },
@@ -98,6 +108,7 @@ export const RESCUE = {
     { move: 'wolf', path: [{ at: '@wolf', dx: -0.15, dz: 0.45 }, { at: '@wolf', dx: -0.35, dz: 1.2 }], run: true, speed: 9, wait: false },
     { wait: 1.0 },
     { hide: 'wolf' },
+    { pose: 'dylan', clip: null },
     // Monica and Susan out of the van and to Mikey, Monica's light on him.
     { place: 'monica', at: { at: '@van', dz: -0.2 } },
     { place: 'susan', at: { at: '@van', dx: 0.1, dz: -0.25 } },
@@ -106,21 +117,27 @@ export const RESCUE = {
       { show: 'susan' },
       { move: 'monica', path: [{ at: '@van', dx: -0.55, dz: -0.24 }, { at: '@mikey', dx: 0.05, dz: -0.2 }], run: true },
       { move: 'susan', path: [{ at: '@van', dx: -0.55, dz: -0.3 }, { at: '@mikey', dx: -0.1, dz: 0.17 }], run: true, delay: 0.3 },
-      { light: 'torch', at: { at: '@mikey', dx: 0.5 }, colour: '#ffe7b0', power: 4, reach: 3, over: 2.5, delay: 1.5 },
       { cam: { look: '@mikey', yaw: 265, pitch: 26, dist: 1.4 }, over: 2.5 },
     ] },
     { together: [{ face: 'susan', to: '@mikey' }, { face: 'monica', to: '@mikey' }] },
+    // Monica raises the flashlight over him and the light comes up; Susan drops to a knee to check him.
+    { together: [
+      { anim: 'monica', clip: 'Flashlight_Raise', hold: true },
+      { light: 'torch', at: { at: '@mikey', dx: 0.5 }, colour: '#ffe7b0', power: 4, reach: 3, over: 1.2, delay: 0.3 },
+      { anim: 'susan', clip: 'Kneel_Check', hold: true, delay: 0.4 },
+    ] },
     // Each line on its speaker: from the street's other side, high enough to keep Mikey in the frame.
     { cam: { from: { at: '@mikey', dx: -0.3, dz: -0.42, dy: 0.34 }, look: { at: '@mikey', dx: -0.08, dz: 0.1 } }, over: 1 },
     { say: 'rescue.3', who: 'Susan' },
     { cam: { from: { at: '@mikey', dx: -0.3, dz: 0.42, dy: 0.34 }, look: { at: '@mikey', dx: -0.02, dz: -0.1 } }, over: 1 },
     { say: 'rescue.4', who: 'Monica' },
-    // Susan starts dragging him toward the van; the night goes black on the way.
+    // Susan gets up and starts dragging him toward the van by the shoulders; the night goes black on the way.
+    { anim: 'susan', clip: 'Kneel_Rise' },
+    { cam: { look: '@mikey', yaw: 95, pitch: 30, dist: 1.6 } },
     { together: [
-      { move: 'susan', path: [{ at: '@mikey', dx: 0.75, dz: 0.12 }], speed: 1.1, wait: false },
-      { move: 'mikey', path: [{ at: '@mikey', dx: 0.5 }], speed: 1.1, wait: false },
+      { drag: 'mikey', by: ['susan'], path: [{ at: '@mikey', dx: 0.5 }], speed: 1.1, wait: false },
       { move: 'monica', path: [{ at: '@mikey', dx: 0.9, dz: -0.15 }], speed: 1.1, delay: 0.6, wait: false },
-      { cam: { look: '@mikey', yaw: 95, pitch: 30, dist: 1.6 }, over: 3, wait: false },
+      { cam: { look: '@mikey', yaw: 95, pitch: 30, dist: 1.9 }, over: 3, wait: false },
       { fade: 'out', over: 1.6, delay: 1.4 },
     ] },
   ],
@@ -170,7 +187,7 @@ export const HOMECOMING = {
     { move: 'monica', path: [{ at: 'H19', dx: 0.42, dz: 0.28 }], speed: 2.2 },
     { face: 'monica', to: { at: 'H19', dx: 0.6, dz: -0.2 } },
     { together: [
-      { anim: 'monica', clip: 'Use' },
+      { anim: 'monica', clip: 'Press_Button' },
       { sfx: 'use', delay: 0.3 },
       { act: 'shutter', do: 'door', from: 0, to: 1, over: 3.2, delay: 0.5 },
       { sfx: 'reload', delay: 0.6 },
@@ -194,6 +211,7 @@ export const HOMECOMING = {
     { rise: 'mikey' },
     { place: 'mikey', at: { at: '#cot', dx: 0.19, dy: 0.15 }, face: { at: '#cot', dx: 1 } },
     { die: 'mikey', instant: true },
+    { pose: 'mikey', clip: 'Lie_Rest', speed: 3 },   // (the time lapse plays it sped up; without it, Death's last frame)
     { live: true, speed: 14, without: ['mikey'] },
     { cam: { from: { at: '#cot', dx: 3.4, dz: 2.7, dy: 1.2 }, look: { at: '#cot', dx: 0.6, dz: 0.3 } } },
     { fade: 'in', over: 1.0 },
@@ -208,7 +226,7 @@ export const HOMECOMING = {
     { light: 'lamp', power: 3, over: 0 },
     { cam: { from: { at: 'G18', dx: 0.45, dz: 0.4, dy: 0.4 }, look: { at: 'F17', dz: 0.55, dy: 0.1 } } },
     { fade: 'in', over: 0.8 },
-    { move: 'mikey', path: [{ at: 'F18', dz: -0.1 }, { at: 'F18', dx: 0.1, dz: 0.3 }], speed: 1.0, stagger: true },
+    { move: 'mikey', path: [{ at: 'F18', dz: -0.1 }, { at: 'F18', dx: 0.1, dz: 0.3 }], speed: 1.0, stagger: true, clip: 'Stumble_Walk' },
     { face: 'mikey', to: 'J18', over: 0.6 },
     { wait: 0.5 },
     // --- Drawn to the ??? room (designer, 2026-12-19): in at its east door (I14/J14), up to the altar; he stops. ------
@@ -221,7 +239,7 @@ export const HOMECOMING = {
     { show: 'mikey' },
     { fade: 'in', over: 0.6 },
     { together: [
-      { move: 'mikey', path: [{ at: 'I14' }, { at: 'H14', dx: 0.1, dz: -0.1 }, { at: '#altar', dz: 0.42 }], speed: 1.4, stagger: true },
+      { move: 'mikey', path: [{ at: 'I14' }, { at: 'H14', dx: 0.1, dz: -0.1 }, { at: '#altar', dz: 0.42 }], speed: 1.4, stagger: true, clip: 'Stumble_Walk' },
       { cam: { from: { at: 'G13', dx: 0.1, dz: 0.3, dy: 0.42 }, look: { at: 'H14', dy: 0.12 } }, over: 5 },
       { cam: { from: { at: '#altar', dx: 0.35, dz: 0.95, dy: 0.42 }, look: { at: '#altar', dy: 0.12 } }, over: 0, delay: 8.5 },
     ] },

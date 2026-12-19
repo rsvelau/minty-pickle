@@ -1,7 +1,7 @@
 // The cutscene format: what a scene may say, checked before it plays (pure: no DOM, no three.js).
 //
 // A scene (play/cutscenes.js) is
-//   { id, cast: { name: { investigator | monster | prop, at, face, hidden, down } }, steps: [ step... ], end: 'restore' | 'stay' }
+//   { id, cast: { name: { investigator | monster | prop | model, at, face, hidden, down, carry, lift } }, steps: [ step... ], end: 'restore' | 'stay' }
 // and plays its steps in order, each one finished before the next starts (unless it says `wait: false`).
 //
 // Where things are (a "spot"): a cell label ('D14'), '@name' (a cast member, at chest height), '$name' (a spot the
@@ -15,11 +15,16 @@
 //   { cam: { from, look }, over }               or stands at a spot, looking at another
 //       (both: `over` seconds, 0 = a cut; `ease`: 'inOut' (default), 'in', 'out', 'linear')
 //   { move: name, path: [spot...], speed, run } walk (or run) along the spots; speed in m/s; `backward`, `stagger`; `leap: metres`: an arc
-//                                               that high, `lift: metres`: starting that far up (out of a window)
+//                                               that high, `lift: metres`: starting that far up (out of a window);
+//                                               `clip`: a looping clip to walk with (Stumble_Walk; else Walk / Run,
+//                                               and a stagger sways them)
 //   { face: name, to: spot, over }              turn to look at a spot
-//   { place: name, at: spot, face: spot }       put them there at once
+//   { place: name, at: spot, face: spot, lift }  put them there at once (`lift`: metres up, until their next move)
 //   { show: name } / { hide: name }
-//   { anim: name, clip }                        a one-shot clip: Attack, Hit, Death, Cast... (waits for it)
+//   { anim: name, clip, hold }                  a one-shot clip: Attack_Close, Hit, Cast... (waits for it); `hold`: stays
+//                                               on its last frame (Kneel_Check) until the next clip, a pose or a move
+//   { pose: name, clip, speed }                 a looping clip held in place of Idle (Aim_Pistol, Lie_Rest; from Death's
+//                                               last frame too); clip null lets go. A model without it is left as it is
 //   { die: name, instant }                      Death (a code-built figure tips over); instant: already down
 //   { rise: name }                              up again after Death
 //   { drag: name, by: [name, name], path, speed }  they drag him by the shoulders along the path, walking backward
@@ -33,20 +38,24 @@
 //   { light: name, at: spot, colour, power, over }  a point light, faded up (power 0 fades it away)
 //   { sfx: name }                               a sound from app/sound.js
 //   { wait: seconds }
-//   { act: name, do, from, to, over }           a prop's own motion, from 0 to 1 (the van: 'door')
+//   { act: name, do, from, to, over, ease }     a prop's own motion, from 0 to 1 (the van: 'door'; the glass: 'burst')
 //   { knock: spot, from: spot, radius }         set pieces round the spot tumble away from `from`
 //   { together: [step...] }                     these at once, finished when the last one is
-// A cast member is an investigator (their model), a monster (as the board draws it) or a prop: a detailed set
-// piece (render/heroProps.js; the van), which drives (its wheels turn) where a figure would walk.
+// A cast member is an investigator (their model), a monster (as the board draws it), a prop: a detailed set
+// piece (render/heroProps.js; the van), which drives (its wheels turn) where a figure would walk, or a model: a static
+// Blender prop from the manifest's props ('glass-burst'; turned so its +X front faces `face`, `lift` metres up,
+// `size`: [width, height] metres for the glass burst's pane;
+// nothing when it isn't there). An investigator may `carry` hand props (render/handProps.js: 'flashlight', 'revolver').
 // The board's own vehicles and street pieces near the scene's cameras are swapped for detailed copies while it
 // plays (app/cutsceneSet.js).
 // Any step may say `wait: false`: the next starts at once and this one plays on beside it; and `delay: seconds`:
 // it starts that long after its turn comes (inside a `together`, a step timed against the others); and
 // `if: 'name'` (or '!name'): it plays only when the caller's vars.name is true (false): one scene, two ways in.
 
-export const STEP_KINDS = ['cam', 'move', 'place', 'face', 'show', 'hide', 'anim', 'die', 'rise', 'drag', 'live', 'days', 'act', 'say', 'fade', 'flash', 'light', 'sfx', 'wait', 'knock', 'together'];
-const NAMED = new Set(['move', 'face', 'place', 'show', 'hide', 'anim', 'die', 'rise', 'drag', 'act']);
+export const STEP_KINDS = ['cam', 'move', 'place', 'face', 'show', 'hide', 'anim', 'pose', 'die', 'rise', 'drag', 'live', 'days', 'act', 'say', 'fade', 'flash', 'light', 'sfx', 'wait', 'knock', 'together'];
+const NAMED = new Set(['move', 'face', 'place', 'show', 'hide', 'anim', 'pose', 'die', 'rise', 'drag', 'act']);
 export const PROPS = ['van', 'shutter', 'cot'];
+export const CARRY = ['flashlight', 'revolver'];
 const EASES = new Set(['inOut', 'in', 'out', 'linear']);
 const LABEL = /^[A-Z]+\d+$/;
 
@@ -91,8 +100,10 @@ export function sceneProblems(scene, { cellOk = null, vars = null } = {}) {
     }
   };
   for (const [name, c] of Object.entries(cast)) {
-    if (!c?.investigator && !c?.monster && !c?.prop) out.push(`cast ${name}: needs an investigator, a monster or a prop`);
+    if (!c?.investigator && !c?.monster && !c?.prop && !c?.model) out.push(`cast ${name}: needs an investigator, a monster, a prop or a model`);
     if (c?.prop && !PROPS.includes(c.prop)) out.push(`cast ${name}: no prop called ${c.prop}`);
+    if (c?.model !== undefined && !/^[\w-]+$/.test(c.model)) out.push(`cast ${name}: a model is a manifest prop id`);
+    for (const id of c?.carry ?? []) if (!CARRY.includes(id)) out.push(`cast ${name}: can't carry ${id}`);
     spot(`cast ${name}`, c?.at);
     if (c?.face) spot(`cast ${name} (face)`, c.face);
   }
@@ -119,6 +130,7 @@ export function sceneProblems(scene, { cellOk = null, vars = null } = {}) {
       if (kind === 'place') { spot(`${where}`, st.at); if (st.face) spot(`${where} (face)`, st.face); }
       if (kind === 'light') { if (typeof st.light !== 'string') out.push(`${where}: a light needs a name`); if (st.at !== undefined) spot(where, st.at); }
       if (kind === 'anim' && typeof st.clip !== 'string') out.push(`${where}: anim needs a clip`);
+      if (kind === 'pose' && st.clip !== null && typeof st.clip !== 'string') out.push(`${where}: pose needs a clip (or null)`);
       if (kind === 'act' && typeof st.do !== 'string') out.push(`${where}: act needs what to do`);
       if (kind === 'knock') { spot(where, st.knock); if (st.from !== undefined) spot(`${where} (from)`, st.from); }
       if (kind === 'say' && typeof st.say !== 'string') out.push(`${where}: say needs a line key`);

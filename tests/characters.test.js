@@ -40,7 +40,8 @@ test('walk speed keeps the feet planted', () => {
 
 test('rig extras are read safely', () => {
   assert.deepEqual(readExtras({ stride: 1.2, stride_run: 2, events: '{"Swoop":{"hit":0.6}}' }),
-    { stride: 1.2, strideRun: 2, events: { Swoop: { hit: 0.6 } } });
+    { stride: 1.2, strideRun: 2, events: { Swoop: { hit: 0.6 } }, clipStrides: {} });
+  assert.deepEqual(readExtras({ stride_drag: 0.8, stride_stumble: '0.99' }).clipStrides, { Drag_Pull: 0.8, Stumble_Walk: 0.99 });
   const d = readExtras({ events: 'not json' });
   assert.equal(d.stride, 1.4);
   assert.deepEqual(d.events, {});
@@ -335,4 +336,98 @@ test('investigators: the seated ones load up front, the rest only when wanted', 
   assert.ok(!asked.some((u) => u.includes('investigators/b')), 'not the others');
   assert.equal(await chars.want('inv:b'), true);
   assert.ok(asked.some((u) => u.includes('investigators/b')));
+});
+
+// The cutscene clips (docs/BLENDER_ASSETS.md P1-B), on Mikey as he ships.
+// (Its texture taken out: Node has no images to decode it into.)
+function untextured(glb) {
+  const len = glb.readUInt32LE(12), j = JSON.parse(glb.subarray(20, 20 + len).toString());
+  delete j.textures; delete j.images; delete j.samplers;
+  for (const mat of j.materials ?? []) { if (mat.pbrMetallicRoughness) delete mat.pbrMetallicRoughness.baseColorTexture; delete mat.emissiveTexture; delete mat.normalTexture; }
+  for (const k of ['extensionsUsed', 'extensionsRequired']) if (j[k]) j[k] = j[k].filter((e) => !/texture/i.test(e));
+  let text = Buffer.from(JSON.stringify(j));
+  text = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 0x20)]);
+  const rest = glb.subarray(20 + len), head = Buffer.alloc(20);
+  head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(20 + text.length + rest.length, 8);
+  head.writeUInt32LE(text.length, 12); head.writeUInt32LE(0x4e4f534a, 16);
+  const out = Buffer.concat([head, text, rest]);
+  return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+}
+async function mikey() {
+  const chars = createCharacters();
+  await chars.fromBuffer('inv:mikey', untextured(await readFile(new URL('../public/models/investigators/grunge.glb', import.meta.url))));
+  return chars.make('inv:mikey');
+}
+const weight = (ch, name) => ch.actions[name].getEffectiveWeight();
+
+test('a held loop: in place of Idle and Walk, up from Death, timed by its stride; null lets go', async () => {
+  const ch = await mikey();
+  assert.ok(ch.clipStrides.Drag_Pull > 0 && ch.clipStrides.Stumble_Walk > 0, 'the rig carries stride_drag and stride_stumble');
+  assert.equal(ch.loop('No_Such_Clip'), false, 'a clip it lacks changes nothing');
+  assert.equal(ch.loopName, null);
+  ch.die();
+  for (let t = 0; t < 2; t += 0.05) ch.update(0.05);
+  assert.equal(ch.dead, true);
+  assert.equal(ch.loop('Dragged'), true);
+  assert.equal(ch.dead, false, 'out of Death into Dragged');
+  for (let t = 0; t < 0.5; t += 0.05) ch.update(0.05);
+  assert.equal(ch.baseName, 'Dragged');
+  assert.ok(weight(ch, 'Dragged') > 0.99 && weight(ch, 'Death') < 0.01, 'blended over from Death');
+  ch.revive();
+  assert.equal(ch.loopName, null, 'rise lets go of it');
+  ch.update(0.05);
+  assert.equal(ch.baseName, 'Idle');
+  // Drag_Pull walks: played to the ground speed by its own stride.
+  ch.loop('Drag_Pull');
+  ch.update(0.05, { moving: true, speed: 1.1 });
+  const a = ch.actions.Drag_Pull;
+  assert.ok(Math.abs(a.timeScale - strideTimeScale(1.1, ch.clipStrides.Drag_Pull, a.getClip().duration)) < 1e-9);
+  ch.loop('Lie_Rest', { speed: 3 });
+  ch.update(0.05);
+  assert.equal(ch.actions.Lie_Rest.timeScale, 3, 'standing still: at the asked speed');
+  ch.loop(null);
+  ch.update(0.05, { moving: true, speed: 1.2 });
+  assert.equal(ch.baseName, 'Walk');
+});
+
+test('a held one-shot stays on its last frame until the next clip, or moving off', async () => {
+  const ch = await mikey();
+  const dur = ch.play('Kneel_Check', { hold: true });
+  assert.ok(dur > 1);
+  for (let t = 0; t < dur + 1; t += 0.05) ch.update(0.05);
+  assert.equal(ch.clipNow(), 'Kneel_Check', 'still kneeling');
+  assert.equal(ch.dead, false);
+  assert.ok(ch.play('Kneel_Rise') > 0);
+  for (let t = 0; t < 1.5; t += 0.05) ch.update(0.05);
+  assert.equal(ch.clipNow(), 'Idle', 'up again');
+  ch.play('Flashlight_Raise', { hold: true });
+  for (let t = 0; t < 2; t += 0.05) ch.update(0.05);
+  assert.equal(ch.clipNow(), 'Flashlight_Raise');
+  ch.update(0.05, { moving: true, speed: 1.4 });
+  assert.equal(ch.clipNow(), 'Walk', 'walking off lets go');
+  // Press_Button falls back to Use on a model without it.
+  assert.equal(resolveClip('Press_Button', (n) => n === 'Use'), 'Use');
+});
+
+test('hand props: the revolver shows only while a pistol clip plays; the flashlight always', async () => {
+  const { giveHandProps } = await import('../src/render/handProps.js');
+  const ch = await mikey();
+  const props = { revolver: new THREE.Group(), flashlight: new THREE.Group() };
+  const got = await giveHandProps((id) => props[id], ch);
+  assert.deepEqual(Object.keys(got).sort(), ['flashlight', 'revolver']);
+  assert.equal(props.revolver.parent, ch.socket('socket_hand_R'));
+  assert.equal(props.flashlight.parent, ch.socket('socket_hand_L'));
+  ch.update(0.05);
+  assert.equal(props.revolver.visible, false);
+  assert.equal(props.flashlight.visible, true);
+  ch.loop('Aim_Pistol');
+  ch.update(0.05);
+  assert.equal(props.revolver.visible, true, 'aiming');
+  ch.play('Shoot_Pistol');
+  ch.update(0.05);
+  assert.equal(props.revolver.visible, true, 'firing');
+  ch.loop(null);
+  for (let t = 0; t < 2; t += 0.05) ch.update(0.05);
+  assert.equal(props.revolver.visible, false, 'put away');
+  assert.deepEqual(await giveHandProps(() => null, ch, ['revolver']), {}, 'a prop that is not there: empty hand');
 });
