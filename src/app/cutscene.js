@@ -19,7 +19,7 @@ import { play } from '../play/playView.js';
 import { cellAt } from '../game/tutorialNight.js';
 import { m } from '../core/scale.js';
 import { LINES } from '../play/cutsceneText.js';
-import { sceneProblems, stepKind, readingTime, ease, polyline, orbit } from './cutsceneSteps.js';
+import { sceneProblems, stepKind, stepOn, readingTime, ease, polyline, orbit } from './cutsceneSteps.js';
 import { dressSet } from './cutsceneSet.js';
 import { makeHero, initHeroes, disposeHero } from '../render/heroProps.js';
 import { METERS_PER_CELL } from '../core/scale.js';
@@ -141,6 +141,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
     const at = (n) => pos[n].clone();
     const shots = [];
     const walk = (steps) => steps.forEach((st) => {
+      if (!stepOn(st, vars)) return;
       const kind = stepKind(st);
       if (kind === 'together') walk(st.together);
       else if (kind === 'move') pos[st.move] = ground(st.path[st.path.length - 1], at);
@@ -241,7 +242,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
     return surfaces.get(key);
   }
   function animate(a, dt) {
-    if (!a.prop) a.root.position.y = surfaceAt(a.root.position.x, a.root.position.z, a.root.position.y);   // (a step sets the square's top; this lowers it)
+    if (!a.prop) a.root.position.y = surfaceAt(a.root.position.x, a.root.position.z, a.root.position.y) + (a.air ?? 0);   // (a move sets the path height each frame; `air`: a leap)
     if (a.prop) {
       a.prop.position.y = terrainHeight(a.root.position.x, a.root.position.z);
       if (!a.moving) a.prop.userData.hero?.settle?.(dt);
@@ -298,11 +299,13 @@ export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
         a.prop?.userData.hero?.drive?.(perSec * dt * METERS_PER_CELL, a.speed, dt);
         const p = line.at(d);
         a.root.position.set(p.x, p.y, p.z);
+        if (st.leap || st.lift) { const k = Math.min(1, d / line.total); a.air = m(st.leap ?? 0) * Math.sin(k * Math.PI) + m(st.lift ?? 0) * (1 - k); }
         if (p.dx || p.dz) a.root.rotation.y += turnBy(a.root.rotation.y, Math.atan2(p.dx, p.dz)) * Math.min(1, dt * 10);
         return d >= line.total;
       });
       a.moving = false;
       a.speed = 0;
+      a.air = 0;
     },
     async face(st) {
       const a = cast[st.face];
@@ -330,6 +333,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
     },
     async die(st) {
       const a = cast[st.die];
+      if (st.instant) { if (a.ch?.die()) a.ch.update(30); else a.root.rotation.x = -Math.PI / 2; return; }
       const dur = a.ch?.die() ?? 0;
       if (dur) { await timer(dur); return; }
       await tween(0.8, (k) => { a.root.rotation.x = -ease('in', k) * Math.PI / 2; });
@@ -403,7 +407,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
     async together(st) { await Promise.all(st.together.map(run)); },
   };
   function run(st) {
-    if (skipped) return Promise.resolve();
+    if (skipped || !stepOn(st, vars)) return Promise.resolve();
     const go = () => (skipped ? Promise.resolve() : steps[stepKind(st)](st));
     const p = (st.delay > 0 ? timer(st.delay).then(go) : go()).catch((e) => console.error(e));
     return st.wait === false ? Promise.resolve() : p;

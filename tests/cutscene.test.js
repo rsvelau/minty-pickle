@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { sceneProblems, stepKind, readingTime, ease, polyline, orbit } from '../src/app/cutsceneSteps.js';
+import { sceneProblems, stepKind, stepOn, readingTime, ease, polyline, orbit } from '../src/app/cutsceneSteps.js';
 import { CUTSCENES, RESCUE, rescueVars } from '../src/play/cutscenes.js';
 import { LINES } from '../src/play/cutsceneText.js';
 import { gridFromMap } from '../src/core/mapFormat.js';
@@ -22,7 +22,6 @@ test('every cutscene checks out (on the tutorial map, for the rescue)', () => {
 
 test('the rescue: Mikey down where he fell, the van comes, the three get out, the wolf runs', () => {
   const r = RESCUE;
-  assert.equal(r.cast.mikey.down, true);
   assert.equal(r.cast.mikey.at, '$fall');
   assert.equal(r.cast.van.prop, 'van');
   for (const k of ['dylan', 'monica', 'susan', 'van']) assert.equal(r.cast[k].hidden, true);
@@ -34,19 +33,33 @@ test('the rescue: Mikey down where he fell, the van comes, the three get out, th
   assert.ok(!all.some((s) => s.die === 'wolf'), 'and does not die');
   assert.ok(all.some((s) => s.move === 'mikey'), 'Susan drags him to the van');
   assert.equal(all.at(-1).fade, 'out');
+  // Two ways in: after the ambush (the second wolf leaps out of the window and fells him), or already down.
+  assert.ok(all.some((s) => s.if === '!ambush' && s.die === 'mikey' && s.instant), 'an early fall opens on him down');
+  assert.ok(r.steps.some((s) => s.if === 'ambush' && flat([s]).some((t) => t.die === 'mikey' && !t.instant)), 'the ambush plays his Death');
+  assert.ok(r.steps.some((s) => s.if === 'ambush' && s.together?.some((t) => t.move === 'wolf' && t.lift && t.leap)), 'out of the window');
+});
+
+test('a step can play one way in only (if)', () => {
+  assert.equal(stepOn({ if: 'ambush', wait: 1 }, { ambush: true }), true);
+  assert.equal(stepOn({ if: 'ambush', wait: 1 }, {}), false);
+  assert.equal(stepOn({ if: '!ambush', wait: 1 }, {}), true);
+  assert.equal(stepOn({ wait: 1 }, {}), true);
+  assert.ok(sceneProblems({ cast: {}, steps: [{ if: 'a b', wait: 1 }] }).some((p) => /if must name a var/.test(p)));
 });
 
 test('where the rescue is staged: where Mikey fell on the street, else the fight spot', () => {
   const grid = tutorialGrid();
   const at = (label) => ({ players: [{ pos: cellAt(grid, label) }] });
-  assert.deepEqual(rescueVars(at('G14'), grid), { fall: 'G14' });
-  assert.deepEqual(rescueVars(at('D10'), grid), { fall: 'D14' });
-  assert.deepEqual(rescueVars(at('K14'), grid), { fall: 'D14' });   // (the van stops there)
-  assert.deepEqual(rescueVars(null, grid), { fall: 'D14' });
+  assert.deepEqual(rescueVars(at('G14'), grid), { fall: 'G14', ambush: false });
+  assert.deepEqual(rescueVars(at('D10'), grid), { fall: 'D14', ambush: false });
+  assert.deepEqual(rescueVars(at('K14'), grid), { fall: 'D14', ambush: false });   // (the van stops there)
+  assert.deepEqual(rescueVars(null, grid), { fall: 'D14', ambush: false });
+  assert.deepEqual(rescueVars({ ...at('G14'), tutorial: { end: { reason: 'ambush' } } }, grid), { fall: 'G14', ambush: true });
 });
 
-test('no lines are drafted: the designer writes them', () => {
-  assert.deepEqual(Object.keys(LINES), []);
+test("the rescue's lines are the designer's: every say has one", () => {
+  const flat = (steps) => steps.flatMap((s) => (s.together ? flat(s.together) : [s]));
+  for (const st of flat(RESCUE.steps).filter((s) => s.say)) assert.ok(LINES[st.say], st.say);
 });
 
 test('the format catches mistakes', () => {
@@ -90,6 +103,6 @@ test('the helpers: reading pace, eases, walking a path, the orbit camera', () =>
 
 test('Extras → Cutscenes lists every scene once, each with a title and a known stage', async () => {
   const { CUTSCENES, CUTSCENE_LIST } = await import('../src/play/cutscenes.js');
-  assert.deepEqual(CUTSCENE_LIST.map((c) => c.id).sort(), Object.keys(CUTSCENES).sort());
+  assert.deepEqual([...new Set(CUTSCENE_LIST.map((c) => c.id))].sort(), Object.keys(CUTSCENES).sort());
   for (const c of CUTSCENE_LIST) { assert.ok(c.title && c.where); assert.ok(['tutorial-end'].includes(c.stage), c.id); }
 });

@@ -1,7 +1,7 @@
 // The cutscenes, as data (the format: app/cutsceneSteps.js; the player: app/cutscene.js).
 // Lines are keys into play/cutsceneText.js.
 import { cellLabel } from '../core/state.js';
-import { FIGHT_SPOT } from '../game/tutorialNight.js';
+import { FIGHT_SPOT, AMBUSH } from '../game/tutorialNight.js';
 
 // The tutorial's rescue (docs/TUTORIAL.md §5), on the tutorial map, as the night ends: Mikey is down ($fall) with a
 // wolf over him. The van comes up Row 14 from the east, straight through the road closure at M14 (barricades and
@@ -10,19 +10,58 @@ import { FIGHT_SPOT } from '../game/tutorialNight.js';
 export const RESCUE = {
   id: 'rescue',
   cast: {
-    mikey: { investigator: 'mikey', at: '$fall', face: { at: '$fall', dx: 1 }, down: true },
+    mikey: { investigator: 'mikey', at: '$fall', face: { at: '$fall', dx: 1 } },
     wolf: { monster: 'malformed-werewolf', at: { at: '$fall', dx: 0.42, dz: 0.08 }, face: '@mikey' },
+    corpse: { monster: 'malformed-werewolf', at: { at: '$fall', dx: -0.55, dz: -0.05 }, face: { at: '$fall', dx: -1 }, down: true, hidden: true },
     van: { prop: 'van', at: { at: 'P14', dx: 0.4, dz: 0.12 }, face: 'O14', hidden: true },
     dylan: { investigator: 'dylan', at: 'K14', hidden: true },
     monica: { investigator: 'monica', at: 'K14', hidden: true },
     susan: { investigator: 'susan', at: 'K14', hidden: true },
   },
   steps: [
-    // Mikey on the road, the wolf standing over him.
-    { cam: { look: '@mikey', yaw: 75, pitch: 24, dist: 1.0 } },
-    { fade: 'in', over: 1.2 },
+    // --- The ambush (the night ended on the second wolf: vars.ambush; designer, 2026-12-19) ------------------------
+    // Mikey stands over the first wolf's body. Glass bursts out of the Bar's window behind him (AMBUSH.from, the
+    // Glass Broken Outward window); the second wolf lands in the street, runs him down from behind and hits him as
+    // he turns. He falls (Death). An earlier fall (vars.ambush false) opens on him already down.
+    { if: '!ambush', die: 'mikey', instant: true },
+    { if: 'ambush', place: 'mikey', at: '$fall', face: { at: '$fall', dx: -1 } },
+    { if: 'ambush', place: 'wolf', at: { at: AMBUSH.from, dz: -0.42 }, face: { at: AMBUSH.leap, dz: 0.3 } },
+    { if: 'ambush', hide: 'wolf' },
+    { if: 'ambush', show: 'corpse' },
+    { if: 'ambush', cam: { look: '@mikey', yaw: 100, pitch: 16, dist: 1.1 } },
+    { if: 'ambush', fade: 'in', over: 1.0 },
+    { if: 'ambush', wait: 0.9 },
+    { if: 'ambush', cam: { from: { at: AMBUSH.leap, dx: -0.4, dz: 0.25, dy: 0.06 }, look: { at: AMBUSH.from, dz: -0.5, dy: 0.15 } } },
+    { if: 'ambush', wait: 0.6 },
+    { if: 'ambush', together: [
+      { flash: '#dfe8ff', over: 0.15 },
+      { sfx: 'door-bash' },
+      { sfx: 'blocked', delay: 0.05 },
+      { sfx: 'monster-roar', delay: 0.2 },
+      { show: 'wolf' },
+      { move: 'wolf', path: [{ at: AMBUSH.leap, dz: 0.05 }], lift: 1.0, leap: 0.8, speed: 6 },
+      { cam: { from: { at: AMBUSH.leap, dx: -0.4, dz: 0.25, dy: 0.06 }, look: '@wolf' }, over: 0.5 },
+    ] },
+    // It runs him down from behind: the camera past Mikey's shoulder, the wolf coming at us.
+    { if: 'ambush', cam: { from: { at: '$fall', dx: -0.4, dz: -0.36, dy: 0.2 }, look: { at: '@mikey', dx: 0.3 } } },
+    { if: 'ambush', move: 'wolf', path: [{ at: AMBUSH.leap, dx: -0.4, dz: -0.25 }, { at: 'J14', dz: -0.3 }, { at: '$fall', dx: 0.42, dz: 0.08 }], run: true, speed: 10 },
+    { if: 'ambush', together: [
+      { face: 'mikey', to: '@wolf', over: 0.35 },
+      { anim: 'wolf', clip: 'Attack', delay: 0.1 },
+      { sfx: 'monster-attack', delay: 0.12 },
+      { flash: '#a01010', over: 0.25, delay: 0.3 },
+      { sfx: 'hurt', delay: 0.3 },
+    ] },
+    { if: 'ambush', together: [
+      { die: 'mikey' },
+      { cam: { look: '@mikey', yaw: 70, pitch: 22, dist: 1.3 }, over: 2.2 },
+    ] },
+    { if: 'ambush', wait: 0.6 },
+    // --- Mikey on the road, the wolf standing over him ---------------------------------------------------------------
+    { cam: { look: '@mikey', yaw: 75, pitch: 24, dist: 1.0 }, over: 0.6 },
+    { if: '!ambush', fade: 'in', over: 1.2 },
     { cam: { look: '@mikey', yaw: 105, pitch: 34, dist: 1.4 }, over: 3, wait: false },
-    { say: 'rescue.1' },
+    { say: 'rescue.1', who: 'Narrator' },
     // The van: low by the road closure, it smashes straight through the barricades at us.
     { show: 'van' },
     { cam: { from: { at: 'L14', dz: -0.4, dy: 0.1 }, look: 'N14' } },
@@ -95,13 +134,14 @@ export const RESCUE = {
 // (D14 to I14), else the fight spot. (Earlier falls, elsewhere, are staged at the fight spot: the scene opens on a
 // fade, after the board has shown where he fell.)
 export function rescueVars(state, grid) {
+  const ambush = state?.tutorial?.end?.reason === 'ambush';
   const pos = state?.players?.[0]?.pos ?? -1;
   if (pos >= 0 && grid) {
     const { x, y } = grid.coords(pos);
     const c = grid.cells[pos];
-    if (y === 13 && x >= 3 && x <= 8 && c?.area === 'outdoor' && c?.walkable) return { fall: cellLabel(x, y) };
+    if (y === 13 && x >= 3 && x <= 8 && c?.area === 'outdoor' && c?.walkable) return { fall: cellLabel(x, y), ambush };
   }
-  return { fall: FIGHT_SPOT };
+  return { fall: FIGHT_SPOT, ambush };
 }
 
 export const CUTSCENES = { rescue: RESCUE };
@@ -110,5 +150,6 @@ export const CUTSCENES = { rescue: RESCUE };
 // the board it plays on (`stage`: how the shell sets that board up for a review; 'tutorial-end' is the tutorial map
 // with the night played through by the coach to its end).
 export const CUTSCENE_LIST = [
-  { id: 'rescue', title: 'The rescue', where: 'Tutorial · the night ends', stage: 'tutorial-end' },
+  { id: 'rescue', title: 'The ambush and the rescue', where: 'Tutorial · the night ends on the second wolf', stage: 'tutorial-end' },
+  { id: 'rescue', title: 'The rescue, after an early fall', where: 'Tutorial · Mikey reaches Death\'s Door first', stage: 'tutorial-end', vars: { ambush: false } },
 ];

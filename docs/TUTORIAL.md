@@ -169,12 +169,12 @@ It is not a game state: the tutorial game ends before it starts.
   (`holdBlack`: Home Base loads behind it).
 - `RESCUE` (wired, 2026-12-18) plays when the tutorial night ends, by the second wolf or by an earlier Death's Door
   (2.2 s after the board shows the fall). It is staged where Mikey fell if that's on Row 14 between D and I
-  (`$fall`, `rescueVars`), else at the fight spot D14. The van comes from the east and smashes through the road
+  (`$fall`, `rescueVars`), else at the fight spot D14. After the ambush it opens on the ambush itself (designer, 2026-12-19): Mikey over the first wolf's body, glass bursting out of the Bar's window behind him (K15), the second wolf leaping into the street, running him down from behind and hitting him as he turns, his Death; the rescue starts 0.3 s after the board's last move (an early fall: 2.2 s, and the scene opens on him already down: steps can say `if: 'ambush'`). The van comes from the east and smashes through the road
   closure at M14 (barricades and cones tumble: the `knock` step), stops at K14 and slides its door open; Dylan
   fires, the wolf flinches in a close shot and bolts past the camera, out of frame (it keeps running north up D, unseen; designer, 2026-12-18: a quick exit, not a chase across town), Monica and Susan reach Mikey under Monica's light, and Susan starts dragging him
   to the van as the screen goes black. The black is held into the end card ("To be continued"), which stands in for
   Home Base until §6 is built. Camera angles run along the street so they stay out of the buildings; the designer
-  sets the final shots. The four lines are still empty keys (`rescue.1`-`rescue.4`); each has its own shot (Mikey and the wolf; Dylan; Susan and Monica across Mikey). Cast figures stand and lie on the street as drawn, not on the square's top (a hand higher: Mikey's body floated).
+  sets the final shots. The four lines are the designer's (2026-12-19; `src/play/cutsceneText.js`: rescue.4 holds a ??? for a name to come); each has its own shot (Mikey and the wolf; Dylan; Susan and Monica across Mikey). Cast figures stand and lie on the street as drawn, not on the square's top (a hand higher: Mikey's body floated).
 - **Extras → Cutscenes** (dev edition): every scene in `CUTSCENE_LIST` (`src/play/cutscenes.js`), one at a time or
   all in story order, each on its own board as the game would have it (for the rescue, the tutorial map with the
   night played through by the coach to its end, after midnight's lighting), then back to the list. Never saved.

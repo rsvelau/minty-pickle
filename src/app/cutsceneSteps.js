@@ -13,12 +13,13 @@
 //                                               above the horizon, dist in cells
 //   { cam: { from, look }, over }               or stands at a spot, looking at another
 //       (both: `over` seconds, 0 = a cut; `ease`: 'inOut' (default), 'in', 'out', 'linear')
-//   { move: name, path: [spot...], speed, run } walk (or run) along the spots; speed in m/s
+//   { move: name, path: [spot...], speed, run } walk (or run) along the spots; speed in m/s; `leap: metres`: an arc
+//                                               that high, `lift: metres`: starting that far up (out of a window)
 //   { face: name, to: spot, over }              turn to look at a spot
 //   { place: name, at: spot, face: spot }       put them there at once
 //   { show: name } / { hide: name }
 //   { anim: name, clip }                        a one-shot clip: Attack, Hit, Death, Cast... (waits for it)
-//   { die: name }                               Death (a code-built figure tips over)
+//   { die: name, instant }                      Death (a code-built figure tips over); instant: already down
 //   { say: key, who }                           a caption: the line `key` from play/cutsceneText.js, said by
 //                                               `who` (a display name); waits for a tap, or `for` seconds
 //   { fade: 'out' | 'in', over, colour }        to and from black (or `colour`)
@@ -34,7 +35,8 @@
 // The board's own vehicles and street pieces near the scene's cameras are swapped for detailed copies while it
 // plays (app/cutsceneSet.js).
 // Any step may say `wait: false`: the next starts at once and this one plays on beside it; and `delay: seconds`:
-// it starts that long after its turn comes (inside a `together`, a step timed against the others).
+// it starts that long after its turn comes (inside a `together`, a step timed against the others); and
+// `if: 'name'` (or '!name'): it plays only when the caller's vars.name is true (false): one scene, two ways in.
 
 export const STEP_KINDS = ['cam', 'move', 'place', 'face', 'show', 'hide', 'anim', 'die', 'act', 'say', 'fade', 'flash', 'light', 'sfx', 'wait', 'knock', 'together'];
 const NAMED = new Set(['move', 'face', 'place', 'show', 'hide', 'anim', 'die', 'act']);
@@ -43,6 +45,13 @@ const EASES = new Set(['inOut', 'in', 'out', 'linear']);
 const LABEL = /^[A-Z]+\d+$/;
 
 // (In this order: a place step may also say where to face.)
+// Whether a step plays, given the caller's vars (its `if`).
+export function stepOn(step, vars = {}) {
+  if (typeof step?.if !== 'string') return true;
+  const not = step.if.startsWith('!');
+  return !!vars?.[not ? step.if.slice(1) : step.if] !== not;
+}
+
 export function stepKind(step) {
   return STEP_KINDS.find((k) => step && Object.hasOwn(step, k)) ?? null;
 }
@@ -87,6 +96,7 @@ export function sceneProblems(scene, { cellOk = null, vars = null } = {}) {
       const kind = stepKind(st);
       if (!kind) { out.push(`${where}: unknown step ${JSON.stringify(st)}`); return; }
       if (NAMED.has(kind) && !cast[st[kind]]) out.push(`${where}: nobody called ${st[kind]} in the cast`);
+      if (st.if !== undefined && !/^!?\w+$/.test(st.if)) out.push(`${where}: if must name a var ('ambush' or '!ambush')`);
       if (st.ease && !EASES.has(st.ease)) out.push(`${where}: ease must be ${[...EASES].join(', ')}`);
       if (kind === 'cam') {
         const c = st.cam ?? {};

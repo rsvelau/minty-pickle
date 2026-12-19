@@ -384,11 +384,11 @@ function showCutsceneList() {
     <p class="screen-note">Each plays on its own board, set up as it would be in the game. Skip (or Esc) ends one.</p>
     <div class="screen-menu">
       ${CUTSCENE_LIST.length > 1 ? '<button class="primary" data-all data-focus>Play all<small>In story order</small></button>' : ''}
-      ${CUTSCENE_LIST.map((c, k) => `<button ${k === 0 && CUTSCENE_LIST.length === 1 ? 'class="primary" data-focus' : ''} data-scene="${c.id}">${c.title}<small>${c.where}</small></button>`).join('')}
+      ${CUTSCENE_LIST.map((c, k) => `<button ${k === 0 && CUTSCENE_LIST.length === 1 ? 'class="primary" data-focus' : ''} data-scene="${k}">${c.title}<small>${c.where}</small></button>`).join('')}
     </div>`, (el) => {
     el.querySelector('[data-back]').addEventListener('click', showExtras);
-    el.querySelector('[data-all]')?.addEventListener('click', () => reviewCutscenes(CUTSCENE_LIST.map((c) => c.id)));
-    el.querySelectorAll('[data-scene]').forEach((b) => b.addEventListener('click', () => reviewCutscenes([b.dataset.scene])));
+    el.querySelector('[data-all]')?.addEventListener('click', () => reviewCutscenes(CUTSCENE_LIST.map((c, k) => k)));
+    el.querySelectorAll('[data-scene]').forEach((b) => b.addEventListener('click', () => reviewCutscenes([+b.dataset.scene])));
   });
 }
 // Set up the board a scene plays on (CUTSCENE_LIST's `stage`) as a game that is only looked at: never saved, no
@@ -413,12 +413,12 @@ async function reviewCutscenes(ids) {
   closeScreen();
   setMode('game');
   setTool('play');
-  for (const id of ids) {
-    const entry = CUTSCENE_LIST.find((c) => c.id === id);
-    const vars = stageForReview(entry);
+  for (const k of ids) {
+    const entry = CUTSCENE_LIST[k];
+    const vars = { ...stageForReview(entry), ...entry.vars };
     renderPlay();
     snapDread();
-    await playCutscene(CUTSCENES[id], { holdBlack: true, vars });   // (Skip ends this one; the next one plays)
+    await playCutscene(CUTSCENES[entry.id], { holdBlack: true, vars });   // (Skip ends this one; the next one plays)
   }
   game = null;
   showTitle();
@@ -1341,7 +1341,8 @@ export function init() {
   $('#gameMenuBtn').addEventListener('click', showPauseMenu);
   initOnline({ openScreen, closeScreen, showTitle, play, enterOnlineGame });
   // The play view says when a game ends (playView.js onGameOver): a moment to see the board, then the window.
-  window.addEventListener('game-end', () => { if (game?.review) return; if (game?.tutorial) { setTimeout(playRescue, 2200); return; } settleEnded(); setTimeout(showGameEnd, 1400); });
+  // (After the tutorial's ambush the rescue starts at once: the ambush plays in the cutscene itself.)
+  window.addEventListener('game-end', () => { if (game?.review) return; if (game?.tutorial) { setTimeout(playRescue, play.session.state?.tutorial?.end?.reason === 'ambush' ? 300 : 2200); return; } settleEnded(); setTimeout(showGameEnd, 1400); });
   document.body.classList.add(`edition-${PLAYER ? 'player' : 'dev'}`);
   // The dock's More sheet: settings, and (in a game) save, load, restart, quit.
   $('#moreMenu').innerHTML = `<span class="vm-label">Game</span><div class="more-grid">
