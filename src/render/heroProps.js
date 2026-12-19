@@ -9,6 +9,9 @@
 //   cone         the traffic cone (props.js `cone`), reflective bands
 //   lampPost     the cast-iron street lamp (street.js `lampPost`), fluted, its acorn globe lit or dark
 //   stopSign     the stop sign (street.js `stopSign`), lettered, weathered, bolted to a punched-steel post
+//   cot          an iron-framed cot with a mattress, pillow and an army blanket (Home Base's Dormitory, for the injured:
+//                drawn for Home Base's 1.7x people)
+//   shutter      Home Base's front gate closed: a roll-up steel shutter (board.js draws the gates rolled up); it rolls up
 //
 // Each is built in metres in the board piece's own frame (base at y = 0; the van and the wreck along +x, nose at
 // +x; the rest as their board copies face), then scaled to cells. Painted with canvas textures (seams, rust,
@@ -21,7 +24,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { m } from '../core/scale.js';
 import { terrainify } from './terrain.js';
 
-export const HERO_KINDS = ['van', 'wreckedCar', 'barricade', 'cone', 'lampPost', 'stopSign'];
+export const HERO_KINDS = ['van', 'wreckedCar', 'barricade', 'cone', 'lampPost', 'stopSign', 'shutter', 'cot'];
+export const COT_TOP = 0.95;   // metres: the cot's mattress top (where someone lies on it)
 
 // --- shared bits ------------------------------------------------------------------------------------------------
 let env = null;   // the night environment map (made once, with the renderer)
@@ -666,7 +670,84 @@ function buildStopSign() {
   return root;
 }
 
-const BUILD = { van: buildVan, wreckedCar: buildWreck, barricade: buildBarricade, cone: buildCone, lampPost: buildLampPost, stopSign: buildStopSign };
+// The Home Base front gate's roll-up shutter, down (designer, 2026-12-19: "Monica opens the front door"): galvanised
+// slats in the 5 m x 4.2 m opening (homeBoard.js homeDoor), a yellow bottom rail with a handle, the roll's drum
+// housing and side guides, a push-button box on the right guide. Built across local z (the opening), facing +x;
+// door(k) rolls it up (0 down, 1 rolled away into the drum).
+function slatTexture() {
+  return canvas(256, 1024, (g, W, H) => {
+    const rnd = rng(17);
+    for (let y = 0; y < H; y += 16) {
+      const l = 118 + Math.floor(rnd() * 14);
+      const grd = g.createLinearGradient(0, y, 0, y + 16);
+      grd.addColorStop(0, `rgb(${l + 30},${l + 32},${l + 34})`); grd.addColorStop(0.5, `rgb(${l},${l + 2},${l + 4})`); grd.addColorStop(1, `rgb(${l - 40},${l - 38},${l - 36})`);
+      g.fillStyle = grd; g.fillRect(0, y, W, 16);
+    }
+    blotches(g, rnd, 40, [0, H * 0.55, W, H], 'rgba(120,70,30,A)', 6, 28, 0.35);   // rust low down
+    blotches(g, rnd, 30, [0, 0, W, H], 'rgba(40,40,40,A)', 4, 18, 0.25);
+    grain(g, W, H, rnd, 6000, 0.07);
+  });
+}
+function buildShutter() {
+  const root = new THREE.Group();
+  const W = 5.0, H = 4.2;
+  const curtain = new THREE.Group();   // origin at the top: it shrinks upward
+  const slats = new THREE.BoxGeometry(0.06, H, W, 1, 64, 1).translate(0, -H / 2, 0);
+  // Ribbed: each slat's face bulges a little.
+  const pos = slats.attributes.position;
+  for (let i = 0; i < pos.count; i++) if (pos.getX(i) > 0) pos.setX(i, pos.getX(i) + Math.abs(Math.sin((pos.getY(i) / 0.105) * Math.PI)) * 0.025);
+  slats.computeVertexNormals();
+  curtain.add(meshOf(slats, std('shutterSlats', { map: slatTexture(), roughness: 0.55, metalness: 0.65 })));
+  const rail = std('shutterRail', { color: '#c8a020', roughness: 0.5, metalness: 0.3 });
+  curtain.add(meshOf(rbox(0.12, 0.14, W - 0.04, 0.02, [0, -H + 0.07, 0]), rail));
+  curtain.add(meshOf(cyl(0.02, 0.02, 0.4, 10).rotateX(Math.PI / 2).translate(0.1, -H + 0.35, 0), std('shutterHandle', { color: '#2a2a2a', roughness: 0.4, metalness: 0.8 })));
+  curtain.position.y = H;
+  root.add(curtain);
+  const steel = std('shutterSteel', { color: '#4a4e52', roughness: 0.6, metalness: 0.7 });
+  root.add(meshOf(rbox(0.6, 0.6, W + 0.5, 0.06, [-0.15, H + 0.3, 0]), steel));            // the drum housing
+  for (const s of [-1, 1]) root.add(meshOf(rbox(0.14, H, 0.12, 0.02, [0, H / 2, s * (W / 2 + 0.06)]), steel));   // guides
+  root.add(meshOf(rbox(0.12, 0.3, 0.2, 0.02, [0.12, 1.5, W / 2 + 0.25]), std('shutterBox', { color: '#d8b020', roughness: 0.5 })));
+  root.add(meshOf(new THREE.SphereGeometry(0.035, 12, 8).translate(0.19, 1.56, W / 2 + 0.25), glow('shutterBtn', '#40ff60'), { cast: false }));
+  root.scale.setScalar(m(1));
+  root.userData.hero = { kind: 'shutter', door(k) { curtain.scale.y = Math.max(0.015, 1 - k); curtain.visible = k < 0.995; } };
+  return root;
+}
+// The Dormitory's cot (designer, 2026-12-19: Mikey laid up in bed through the time lapse). Home Base draws people
+// 1.7x life size (homeBoard.js FIGURE_SCALE), so the cot is too: 1.6 m x 3.6 m, its mattress top at COT_TOP. Along +x
+// (the pillow at -x: whoever lies on it faces +x, their head falling back to the pillow).
+function blanketTexture() {
+  return canvas(512, 512, (g, W, H) => {
+    g.fillStyle = '#56603e'; g.fillRect(0, 0, W, H);
+    const rnd = rng(23);
+    g.fillStyle = 'rgba(30,34,20,0.55)'; for (const y of [0.12, 0.16, 0.84, 0.88]) g.fillRect(0, y * H, W, H * 0.018);
+    blotches(g, rnd, 30, [0, 0, W, H], 'rgba(30,30,20,A)', 8, 40, 0.25);
+    blotches(g, rnd, 6, [W * 0.2, H * 0.3, W * 0.7, H * 0.7], 'rgba(110,30,20,A)', 6, 18, 0.35);   // he bled on it
+    grain(g, W, H, rnd, 9000, 0.09);
+  });
+}
+function buildCot() {
+  const root = new THREE.Group();
+  const L = 3.6, W = 1.6, T = COT_TOP;
+  const iron = std('cotIron', { color: '#3e4240', roughness: 0.55, metalness: 0.7 });
+  // Frame: two rails, the legs, a head and a foot rail.
+  for (const s of [-1, 1]) root.add(meshOf(cyl(0.05, 0.05, L, 12).rotateZ(Math.PI / 2).translate(0, T - 0.28, s * W / 2), iron));
+  for (const x of [-L / 2, L / 2]) for (const s of [-1, 1]) root.add(meshOf(cyl(0.05, 0.05, T - 0.2, 10, [x, (T - 0.2) / 2, s * W / 2]), iron));
+  root.add(meshOf(cyl(0.05, 0.05, 1.1, 10, [-L / 2, T + 0.25, -W / 2]), iron), meshOf(cyl(0.05, 0.05, 1.1, 10, [-L / 2, T + 0.25, W / 2]), iron));
+  for (const y of [T + 0.25, T + 0.75]) root.add(meshOf(cyl(0.04, 0.04, W, 10).rotateX(Math.PI / 2).translate(-L / 2, y, 0), iron));
+  root.add(meshOf(cyl(0.04, 0.04, W, 10).rotateX(Math.PI / 2).translate(L / 2, T - 0.05, 0), iron));
+  // Mattress (ticking), pillow, the blanket thrown over the lower half.
+  root.add(meshOf(rbox(L - 0.1, 0.22, W - 0.1, 0.08, [0, T - 0.11, 0], 4), std('cotMattress', { color: '#c8c2ae', roughness: 0.95 })));
+  root.add(meshOf(new THREE.SphereGeometry(0.5, 20, 12).scale(0.7, 0.28, 1.25).translate(-L / 2 + 0.45, T + 0.08, 0), std('cotPillow', { color: '#e4dfd0', roughness: 1 })));
+  const blanket = new THREE.BoxGeometry(L * 0.55, 0.05, W + 0.2, 24, 1, 12).translate(L * 0.2, T + 0.03, 0);
+  const pos = blanket.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const z = pos.getZ(i); if (Math.abs(z) > W / 2 - 0.05) pos.setY(i, pos.getY(i) - (Math.abs(z) - (W / 2 - 0.05)) * 2.6); pos.setY(i, pos.getY(i) + Math.sin(pos.getX(i) * 5) * 0.02); }
+  blanket.computeVertexNormals();
+  root.add(meshOf(blanket, std('cotBlanket', { map: blanketTexture(), roughness: 1, side: THREE.DoubleSide })));
+  root.scale.setScalar(m(1));
+  root.userData.hero = { kind: 'cot' };
+  return root;
+}
+const BUILD = { cot: buildCot, shutter: buildShutter, van: buildVan, wreckedCar: buildWreck, barricade: buildBarricade, cone: buildCone, lampPost: buildLampPost, stopSign: buildStopSign };
 // A detailed `kind` (HERO_KINDS), in cells, base at y = 0. opts: lampPost { lit }.
 export function makeHero(kind, opts = {}) {
   const build = BUILD[kind];

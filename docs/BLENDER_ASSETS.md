@@ -71,9 +71,9 @@ is re-exported with them (`tools/blender/` builds the set for all of them).
 Line the two up: when the rescuer stands 0.6 m behind the dragged one's head, facing the same way, her hands
 should sit at his armpits. The cutscene will place them that way.
 
-## P2. Rescue extras (investigator clips)
+## P2. Rescue and homecoming extras (investigator clips)
 
-Small one-shots that make the rescue read better. Each falls back to `Idle` until it exists.
+Small one-shots and loops that make the rescue and the homecoming read better. Each falls back to `Idle` until it exists.
 
 | Clip | Who uses it now | Notes |
 |---|---|---|
@@ -82,6 +82,9 @@ Small one-shots that make the rescue read better. Each falls back to `Idle` unti
 | `Flashlight_Raise` | Monica, as her light comes on | Raises the flashlight hand (`socket_hand_L`) to shoulder height and sweeps it once. ~1 s, holds. The light and beam stay code-built and follow the socket. |
 | `Aim_Pistol` | Dylan, "I have a clear shot!" | Two-handed pistol aim, held: the start of `Shoot_Pistol` frozen at full extension. Loops (a little breathing). `Shoot_Pistol` follows it. |
 | `Startle_Turn` | Mikey, as the wolf reaches him | A sharp half-turn over the right shoulder, arms coming up. 0.4 s. Plays into `Death`. |
+| `Press_Button` | Monica, at Home Base's gate | Reaches out at chest height and presses a wall button with the right hand, a small push, back. 0.8 s. (Uses `Use` until then.) |
+| `Lie_Rest` | Mikey, laid up on the cot (the homecoming) | Lying on the back, head on a pillow, one arm across the chest: slow breathing, a shift or two. Loops ~6 s. Starts from the end of `Death`'s pose so it can blend in. (Holds the last frame of `Death` until then.) |
+| `Stumble_Walk` | Mikey, out of the Dormitory | A weak, unsteady walk: a hand pressed to the ribs, short uneven steps, a lurch every second step, the head down. Loops, in place; add `stride_stumble` to `rig`. (The cutscene sways the plain `Walk` until then.) |
 
 ## P2. Set pieces (props, optional)
 

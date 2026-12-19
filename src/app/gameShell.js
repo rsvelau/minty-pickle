@@ -10,7 +10,7 @@
 // a game never overwrites it.
 import { showTitleView, leaveTitleView, playIntro } from './intro.js';
 import { playCutscene, cutsceneNow, cutsceneRunning, liftCutsceneBlack } from './cutscene.js';
-import { CUTSCENES, CUTSCENE_LIST, RESCUE, rescueVars } from '../play/cutscenes.js';
+import { CUTSCENES, CUTSCENE_LIST, RESCUE, HOMECOMING, rescueVars } from '../play/cutscenes.js';
 import { snapDread } from './loop.js';
 import { applyAction } from '../game/rules.js';
 import { setCamera, scene as worldScene } from '../render/scene.js';
@@ -407,6 +407,7 @@ function stageForReview(entry) {
     play.loadState(st);
     return rescueVars(play.session.state, grid);
   }
+  if (entry.stage === 'home') { game = null; showHomeBase(); $('#homeHud')?.remove(); return {}; }
   return {};
 }
 async function reviewCutscenes(ids) {
@@ -418,7 +419,8 @@ async function reviewCutscenes(ids) {
     const vars = { ...stageForReview(entry), ...entry.vars };
     renderPlay();
     snapDread();
-    await playCutscene(CUTSCENES[entry.id], { holdBlack: true, vars });   // (Skip ends this one; the next one plays)
+    await playCutscene(CUTSCENES[entry.id], { holdBlack: true, vars, stage: entry.stage === 'home' ? homeBoard.stage : play.stage });   // (Skip ends this one; the next one plays)
+    if (entry.stage === 'home') { leaveHome(); setMode('game'); setTool('play'); }
   }
   game = null;
   showTitle();
@@ -449,8 +451,7 @@ function showTutorialOffer() {
 }
 // The tutorial night (docs/TUTORIAL.md): the Closed Roads map, Mikey alone, the coach on screen (play/tutorial.js).
 // practice: a replay from Extras (the profile's flag is left as it is). Never autosaved, never a campaign game: the
-// game under way (if any) keeps its autosave. The rescue cutscene and Home Base (§5-6) are still to come: for now the
-// night ends on a short card.
+// game under way (if any) keeps its autosave. The night ends on the rescue and the homecoming (§5-6).
 function startTutorial({ practice }) {
   loadGameBoard(builtinTutorial);
   game = { map: readMapFile(builtinTutorial), name: 'Tutorial', tutorial: { practice: !!practice } };
@@ -470,17 +471,29 @@ function leaveTutorial({ finished = false } = {}) {
   game = null;
   showTitle();
 }
-// The night went black (state.tutorial.end): the rescue and Home Base will play here (§5-6).
 // The night has gone black (game/tutorialNight.js tutorialEnd): the board has shown Mikey fall; the rescue plays
 // (play/cutscenes.js RESCUE), ending on black, and the next screen comes up behind the black.
 async function playRescue() {
   if (!game?.tutorial) return;
   const how = await playCutscene(RESCUE, { holdBlack: true, vars: rescueVars(play.session.state, grid) });
   if (!game?.tutorial) { liftCutsceneBlack(0); return; }
-  if (how === 'error') console.warn('The rescue could not play: straight to the end card.');
-  showTutorialEnd();
-  liftCutsceneBlack(0.9);
+  if (how === 'error') console.warn('The rescue could not play: straight to Home Base.');
+  playHomecoming();
 }
+// Home again (docs/TUTORIAL.md §6; play/cutscenes.js HOMECOMING): behind the rescue's black, Home Base comes up and the
+// homecoming plays on it: the gate, the Dormitory, the time lapse, Mikey on his feet. A first run finishes the
+// tutorial there (designer, 2026-12-19: the players have him back: Home Base as normal). A practice run (Extras) only
+// watches it, and goes back to the title.
+async function playHomecoming() {
+  const practice = !!game?.tutorial?.practice;
+  const prof = currentProfile();
+  if (!practice && prof.tutorial === 'pending') { setTutorial(prof, 'done'); saveProfile(); }
+  game = null;
+  showHomeBase();
+  await playCutscene(HOMECOMING, { holdBlack: practice, stage: homeBoard.stage });
+  if (practice) { leaveHome(); showTitle(); liftCutsceneBlack(0.6); }
+}
+// (The end card the night closed on before Home Base was built; kept for a scene that can't play.)
 function showTutorialEnd() {
   const st = play.session.state;
   openScreen(`

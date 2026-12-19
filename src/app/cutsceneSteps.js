@@ -5,7 +5,8 @@
 // and plays its steps in order, each one finished before the next starts (unless it says `wait: false`).
 //
 // Where things are (a "spot"): a cell label ('D14'), '@name' (a cast member, at chest height), '$name' (a spot the
-// caller gives when it plays the scene: playCutscene(scene, { vars })), or [x, y, z] in world units. A spot may carry an offset: { at: 'D14', dx, dy, dz } (in cells).
+// caller gives when it plays the scene: playCutscene(scene, { vars })), '#name' (a place the stage knows: Home Base's
+// '#bed'), or [x, y, z] in world units. A spot may carry an offset: { at: 'D14', dx, dy, dz } (in cells).
 //
 // The steps:
 //   { cam: { look, yaw, pitch, dist } , over }  the camera circles `look`: yaw in degrees (0 = from the south,
@@ -13,13 +14,18 @@
 //                                               above the horizon, dist in cells
 //   { cam: { from, look }, over }               or stands at a spot, looking at another
 //       (both: `over` seconds, 0 = a cut; `ease`: 'inOut' (default), 'in', 'out', 'linear')
-//   { move: name, path: [spot...], speed, run } walk (or run) along the spots; speed in m/s; `leap: metres`: an arc
+//   { move: name, path: [spot...], speed, run } walk (or run) along the spots; speed in m/s; `backward`, `stagger`; `leap: metres`: an arc
 //                                               that high, `lift: metres`: starting that far up (out of a window)
 //   { face: name, to: spot, over }              turn to look at a spot
 //   { place: name, at: spot, face: spot }       put them there at once
 //   { show: name } / { hide: name }
 //   { anim: name, clip }                        a one-shot clip: Attack, Hit, Death, Cast... (waits for it)
 //   { die: name, instant }                      Death (a code-built figure tips over); instant: already down
+//   { rise: name }                              up again after Death
+//   { drag: name, by: [name, name], path, speed }  they drag him by the shoulders along the path, walking backward
+//   { live: true | false, speed, without: [id] }  the stage's own people go about their day (Home Base: a time
+//                                               lapse at `speed`; `without`: character ids left out)
+//   { days: n, over }                           the light grows to day and falls back to night n times
 //   { say: key, who }                           a caption: the line `key` from play/cutsceneText.js, said by
 //                                               `who` (a display name); waits for a tap, or `for` seconds
 //   { fade: 'out' | 'in', over, colour }        to and from black (or `colour`)
@@ -38,9 +44,9 @@
 // it starts that long after its turn comes (inside a `together`, a step timed against the others); and
 // `if: 'name'` (or '!name'): it plays only when the caller's vars.name is true (false): one scene, two ways in.
 
-export const STEP_KINDS = ['cam', 'move', 'place', 'face', 'show', 'hide', 'anim', 'die', 'act', 'say', 'fade', 'flash', 'light', 'sfx', 'wait', 'knock', 'together'];
-const NAMED = new Set(['move', 'face', 'place', 'show', 'hide', 'anim', 'die', 'act']);
-export const PROPS = ['van'];
+export const STEP_KINDS = ['cam', 'move', 'place', 'face', 'show', 'hide', 'anim', 'die', 'rise', 'drag', 'live', 'days', 'act', 'say', 'fade', 'flash', 'light', 'sfx', 'wait', 'knock', 'together'];
+const NAMED = new Set(['move', 'face', 'place', 'show', 'hide', 'anim', 'die', 'rise', 'drag', 'act']);
+export const PROPS = ['van', 'shutter', 'cot'];
 const EASES = new Set(['inOut', 'in', 'out', 'linear']);
 const LABEL = /^[A-Z]+\d+$/;
 
@@ -63,6 +69,7 @@ function spotProblem(spot, cast, vars) {
   if (typeof spot !== 'string') return 'no spot given';
   if (spot.startsWith('@')) return cast[spot.slice(1)] ? null : `nobody called ${spot.slice(1)} in the cast`;
   if (spot.startsWith('$')) return !vars || vars[spot.slice(1)] !== undefined ? null : `no ${spot} given`;
+  if (spot.startsWith('#')) return /^#\w+$/.test(spot) ? null : `"${spot}" isn't a place name`;
   return LABEL.test(spot) ? null : `"${spot}" isn't a cell label`;
 }
 
@@ -80,7 +87,7 @@ export function sceneProblems(scene, { cellOk = null, vars = null } = {}) {
       let label = typeof s === 'string' ? s : typeof s?.at === 'string' ? s.at : null;
       if (label?.startsWith('$')) label = vars ? (typeof vars[label.slice(1)] === 'string' ? vars[label.slice(1)] : vars[label.slice(1)]?.at ?? null) : null;
       if (typeof label !== 'string') label = null;
-      if (label && !label.startsWith('@') && !cellOk(label)) out.push(`${where}: ${label} isn't on this map`);
+      if (label && !label.startsWith('@') && !label.startsWith('#') && !cellOk(label)) out.push(`${where}: ${label} isn't on this map`);
     }
   };
   for (const [name, c] of Object.entries(cast)) {
@@ -117,6 +124,13 @@ export function sceneProblems(scene, { cellOk = null, vars = null } = {}) {
       if (kind === 'say' && typeof st.say !== 'string') out.push(`${where}: say needs a line key`);
       if (kind === 'fade' && !['in', 'out'].includes(st.fade)) out.push(`${where}: fade is 'in' or 'out'`);
       if (kind === 'wait' && !(st.wait >= 0)) out.push(`${where}: wait needs seconds`);
+      if (kind === 'drag') {
+        if (!Array.isArray(st.path) || !st.path.length) out.push(`${where}: a drag needs a path`);
+        else st.path.forEach((s, j) => spot(`${where} (path ${j + 1})`, s));
+        for (const n of st.by ?? []) if (!cast[n]) out.push(`${where}: nobody called ${n} in the cast`);
+      }
+      if (kind === 'days' && !(st.days > 0)) out.push(`${where}: days needs how many`);
+      if (kind === 'live' && typeof st.live !== 'boolean') out.push(`${where}: live is true or false`);
       if (kind === 'together') walk(st.together, `${where}.`);
     });
   };

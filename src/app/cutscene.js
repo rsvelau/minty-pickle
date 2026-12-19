@@ -9,11 +9,11 @@
 // black as the board comes back, unless `holdBlack`: then it stays until liftCutsceneBlack() (the next
 // screen loads behind it).
 import * as THREE from 'three';
-import { driveCamera } from './loop.js';
+import { driveCamera, setDaylight, setSunPhase } from './loop.js';
 import { ui } from './config.js';
 import { sfx } from './sound.js';
 import { markers, labelGroup, refreshMarkers } from '../render/board.js';
-import { __set_camTween, camera, controls, renderer, scene as world } from '../render/scene.js';
+import { __set_camTween, camera, controls, renderer, scene as world, markShadows } from '../render/scene.js';
 import { terrainHeight } from '../render/terrain.js';
 import { play } from '../play/playView.js';
 import { cellAt } from '../game/tutorialNight.js';
@@ -66,9 +66,11 @@ function buildOverlay() {
   };
 }
 
-export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
+// `stage`: the board it plays on (play.stage, the hunt's board, by default; play/homeBoard.js stage at Home Base).
+export async function playCutscene(def, { holdBlack = false, vars = {}, stage = play.stage } = {}) {
   if (running) { const old = running; old.skip(); await old.ended; }
-  const grid = play.stage.grid;
+  const grid = stage.grid;
+  const S = stage.scale ?? 1;   // the stage's figure scale (Home Base draws people 1.7x)
   const problems = sceneProblems(def, { cellOk: (l) => cellAt(grid, l) >= 0, vars });
   if (problems.length) { console.warn(`Cutscene ${def?.id ?? '?'} can't play:\n  ${problems.join('\n  ')}`); return 'error'; }
 
@@ -85,7 +87,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
   ui.hideMarkers = true;
   markers.setVisible(false);
   labelGroup.visible = false;
-  play.stage.hideBoard(true);
+  stage.hideBoard(true);
   const group = new THREE.Group();
   world.add(group);
 
@@ -120,14 +122,15 @@ export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
     if (Array.isArray(spot)) return new THREE.Vector3(...spot);
     if (spot.startsWith('$')) return ground(vars[spot.slice(1)], at);   // given by whoever plays it (vars)
     if (spot.startsWith('@')) return at(spot.slice(1));
-    return play.stage.point(cellAt(grid, spot));
+    if (spot.startsWith('#')) return stage.spot?.(spot.slice(1))?.clone() ?? new THREE.Vector3();   // a place the stage knows by name
+    return stage.point(cellAt(grid, spot));
   };
   // Where the eye sees it: lifted by the terrain (the figures are, in the shader), a figure at its chest.
   const baseOf = (spot) => (typeof spot === 'string' ? (spot.startsWith('$') ? baseOf(vars[spot.slice(1)]) : spot) : spot && !Array.isArray(spot) ? baseOf(spot.at) : null);
   const view = (spot, at = standing) => {
     const p = ground(spot, at);
     const base = baseOf(spot);
-    if (typeof base === 'string' && base.startsWith('@')) p.y += cast[base.slice(1)]?.prop ? m(1.2) : CHEST;
+    if (typeof base === 'string' && base.startsWith('@')) p.y += cast[base.slice(1)]?.prop ? m(1.2) : CHEST * S;
     p.y += terrainHeight(p.x, p.z, { bridge: true });
     return p;
   };
@@ -162,7 +165,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
     initHeroes(renderer);
     // A prop (the van) is a detailed set piece (render/heroProps.js), turned to face +z like the figures.
     const prop = (kind) => { const hero = makeHero(kind); const root = new THREE.Group(); hero.rotation.y = -Math.PI / 2; root.add(hero); return { root, ch: null, prop: hero }; };
-    const built = await Promise.all(entries.map(([, c], k) => (c.prop ? prop(c.prop) : play.stage.actor({ ...c, colour: k }))));
+    const built = await Promise.all(entries.map(([, c], k) => (c.prop ? prop(c.prop) : stage.actor({ ...c, colour: k }))));
     entries.forEach(([name, c], k) => {
       const a = { ...built[k], moving: false, speed: 0, phase: 0, run: 0, fallen: 0 };
       group.add(a.root);
@@ -234,7 +237,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
     if (!surfaces.has(key)) {
       ray.set(new THREE.Vector3(x, top + 0.5, z), DOWN);
       ray.far = 1;
-      const hit = ray.intersectObjects(world.children.filter((o) => o !== group), true)
+      const hit = ray.intersectObjects([...world.children.filter((o) => o !== group), ...Object.values(cast).filter((c) => c.prop && c.root.visible).map((c) => c.root)], true)
         .find((h) => h.object.isMesh && !h.object.isSkinnedMesh && h.face && h.face.normal.y > 0.5 && shown(h.object)
           && h.point.y <= top + 0.01 && h.point.y >= top - m(1) && h.object.material?.blending !== THREE.AdditiveBlending);
       surfaces.set(key, hit ? hit.point.y : top);
@@ -291,16 +294,18 @@ export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
       const pts = [a.root.position.clone(), ...st.path.map((sp) => ground(sp))];
       const line = polyline(pts);
       a.speed = st.speed ?? (st.run ? RUN : WALK);
-      const perSec = m(a.speed);
-      let d = 0;
+      const perSec = m(a.speed) * S;
+      let d = 0, t = 0;
       a.moving = true;
       await job((dt) => {
-        d += perSec * dt;
+        t += dt;
+        d += perSec * dt * (st.stagger ? 0.55 + 0.45 * Math.abs(Math.sin(t * 2.1)) : 1);   // (a stagger lurches: fast, slow)
         a.prop?.userData.hero?.drive?.(perSec * dt * METERS_PER_CELL, a.speed, dt);
         const p = line.at(d);
         a.root.position.set(p.x, p.y, p.z);
         if (st.leap || st.lift) { const k = Math.min(1, d / line.total); a.air = m(st.leap ?? 0) * Math.sin(k * Math.PI) + m(st.lift ?? 0) * (1 - k); }
-        if (p.dx || p.dz) a.root.rotation.y += turnBy(a.root.rotation.y, Math.atan2(p.dx, p.dz)) * Math.min(1, dt * 10);
+        if (st.stagger) { const sway = Math.sin(t * 2.1) * m(0.25) * S; a.root.position.x += p.dz * sway; a.root.position.z -= p.dx * sway; }
+        if (p.dx || p.dz) a.root.rotation.y += turnBy(a.root.rotation.y, Math.atan2(p.dx, p.dz) + (st.backward ? Math.PI : 0)) * Math.min(1, dt * 10);
         return d >= line.total;
       });
       a.moving = false;
@@ -314,11 +319,12 @@ export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
     },
     async place(st) {
       const a = cast[st.place];
+      surfaces.clear();                          // (what's under them may be a prop just shown: a cot)
       a.root.position.copy(ground(st.at));
       if (st.face) a.root.rotation.y = yawTo(a.root.position, ground(st.face));
     },
-    async show(st) { cast[st.show].root.visible = true; },
-    async hide(st) { cast[st.hide].root.visible = false; },
+    async show(st) { cast[st.show].root.visible = true; surfaces.clear(); },
+    async hide(st) { cast[st.hide].root.visible = false; surfaces.clear(); },
     async anim(st) {
       const a = cast[st.anim];
       const dur = a.ch?.play(st.clip) ?? 0;
@@ -337,6 +343,56 @@ export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
       const dur = a.ch?.die() ?? 0;
       if (dur) { await timer(dur); return; }
       await tween(0.8, (k) => { a.root.rotation.x = -ease('in', k) * Math.PI / 2; });
+    },
+    async rise(st) {                              // up again after Death (or a tip-over)
+      const a = cast[st.rise];
+      if (a.ch) a.ch.revive(); else a.root.rotation.x = 0;
+    },
+    // Two (or one) drag a third along the path by the shoulders: they walk backward, the one dragged slides head
+    // first on his back (lying as Death left him: his head behind where he faces), all three turning together.
+    async drag(st) {
+      const a = cast[st.drag], by = (st.by ?? []).map((n) => cast[n]);
+      const pts = [a.root.position.clone(), ...st.path.map((sp) => ground(sp))];
+      const line = polyline(pts);
+      const speed = st.speed ?? 1.1, perSec = m(speed) * S;
+      const reach = m(st.reach ?? 1.95) * S;       // from his feet (where he stands) to just past his head
+      const side = m(0.42) * S;
+      let d = 0, yaw = null;
+      for (const h of by) { h.moving = true; h.speed = speed; }
+      await job((dt) => {
+        d += perSec * dt;
+        const p = line.at(d);
+        if (p.dx || p.dz) {
+          const want = Math.atan2(p.dx, p.dz);
+          yaw = yaw === null ? want : yaw + turnBy(yaw, want) * Math.min(1, dt * 3);
+        }
+        if (yaw !== null) {
+          a.root.position.set(p.x, p.y, p.z);
+          a.root.rotation.y = yaw + Math.PI;        // he faces back the way they came: his head leads
+          const fx = Math.sin(yaw), fz = Math.cos(yaw);
+          by.forEach((h, k) => {
+            const s = by.length === 1 ? 0 : k === 0 ? -1 : 1;
+            h.root.position.set(p.x + fx * reach + fz * side * s, p.y, p.z + fz * reach - fx * side * s);
+            h.root.rotation.y = yaw + Math.PI;      // facing him, walking backward
+          });
+        }
+        return d >= line.total;
+      });
+      for (const h of by) { h.moving = false; h.speed = 0; }
+    },
+    // The people at home go about their day round the scene (the stage's own figures; a time lapse: `speed`).
+    async live(st) { stage.live?.(!!st.live, { speed: st.speed ?? 1, without: st.without ?? [] }); },
+    // Days going by: the light grows to broad day and falls back to night `days` times over `over` seconds, the sun
+    // swinging across the sky each day.
+    async days(st) {
+      const n = st.days;
+      await tween(st.over ?? n * 6, (k) => {
+        const u = k * n, day = u - Math.floor(u);
+        setDaylight(k >= 1 ? 0 : Math.max(0, Math.sin(day * Math.PI)) ** 0.8);
+        setSunPhase(day);
+        markShadows();
+      });
+      setDaylight(null);
     },
     async say(st) {
       const text = LINES[st.say];
@@ -441,7 +497,9 @@ export async function playCutscene(def, { holdBlack = false, vars = {} } = {}) {
     for (const a of Object.values(cast)) { a.ch?.dispose?.(); if (a.prop) disposeHero(a.prop); }
     set?.undo();
     world.remove(group);
-    play.stage.hideBoard(false);
+    stage.hideBoard(false);
+    stage.live?.(false);
+    setDaylight(null);
     if (def.end !== 'stay' || how !== 'done') {
       camera.position.copy(saved.pos);
       controls.target.copy(saved.target);

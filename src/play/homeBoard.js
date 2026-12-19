@@ -633,6 +633,7 @@ function startEvent1(ev) {
 
 export function tick(dt) {
   if (!cur || !root?.visible) return;
+  dt *= timeScale;
   if (busy_ > 0) busy_ -= dt;
   while (busy_ <= 0 && queue.length) busy_ = startEvent(queue.shift());
   if (busy_ <= 0 && !queue.length && cur.next) { busy_ = 0; cur.next = false; carryOn(); }
@@ -676,6 +677,60 @@ export function tick(dt) {
     return true;
   });
 }
+
+// --- the cutscene stage (app/cutscene.js; play/cutscenes.js HOMECOMING) ---------------------------------------
+// The same as the game board's (play.js stage): a scene's cast built fresh, at the home's figure scale, the home's own
+// people hidden while it plays. And two of the home's own: `live` lets the people at home go about their day round the
+// scene's cast (a time lapse: their clock sped up; some of them left out, names off), and `spot('bed')` is where a
+// bunk's lower mattress is, `spot('cot')` a clear spot on the Dormitory's pad for a cot (render/factoryProps.js
+// B.hbDorm, userData.beds and .cot).
+let timeScale = 1;
+export const stage = {
+  get grid() { return grid; },
+  scale: FIGURE_SCALE,
+  async actor({ investigator, monster, colour = 0 }) {
+    ensure();
+    let ch = null;
+    if (investigator) {
+      const card = CHARACTER_BY_ID[investigator];
+      const key = card?.model ? `inv:${card.model}` : null;
+      if (key && (characters.has(key) || await characters.want(key).catch(() => false))) ch = characters.make(key);
+      if (!ch) { const p = pawn(card?.colour ?? ['#4f8fd0', '#d0a04f', '#7fd04f', '#d04f8f'][colour % 4]); p.scale.setScalar(FIGURE_SCALE); return { root: p, ch: null }; }
+    } else if (monster) {
+      ch = characters.make(monster);
+      if (!ch) { const b = models.buildMonster(monster, { count: 1 }) ?? pawn('#8a2020'); b.scale.setScalar(FIGURE_SCALE); return { root: b, ch: null }; }
+    }
+    ch.root.scale.setScalar(FIGURE_SCALE);
+    return { root: ch.root, ch };
+  },
+  point(i) { const { x, y } = grid.coords(i); const p = cellToWorld(x, y); return new THREE.Vector3(p.x, cellHeight(x, y), p.z); },
+  // While a scene plays the home's tags are off; its people come back (and at their own speed) when it ends.
+  hideBoard(on) {
+    if (!root) return;
+    root.visible = !on;
+    if (!on) { timeScale = 1; for (const [, f] of figures) f.obj.visible = true; }
+    for (const [, f] of figures) if (f.nameTag) f.nameTag.visible = !on;
+    for (const t of [...tags, ...gateSprites]) t.visible = !on;
+  },
+  // The time lapse: the home's people shown round the scene, their clock at `speed` (`without`: left out, as the
+  // scene has its own of them). Off: back to their own speed, still there for the scene's last shots.
+  live(on, { speed = 1, without = [] } = {}) {
+    if (!root) return;
+    timeScale = on ? speed : 1;
+    if (!on) return;
+    root.visible = true;
+    for (const [, f] of figures) f.obj.visible = !without.includes(f.id);
+  },
+  spot(name) {
+    if (name !== 'bed' && name !== 'cot') return null;
+    let dorm = null;
+    scene.traverse((o) => { if (!dorm && o.userData?.beds && o.visible !== false) dorm = o; });
+    const b = name === 'cot' ? dorm?.userData.cot : dorm?.userData.beds?.[0];
+    if (!b) return null;
+    dorm.updateMatrixWorld(true);
+    return new THREE.Vector3(m(b[0]), m(b[1]), m(b[2])).applyMatrix4(dorm.matrixWorld);
+  },
+};
 
 // (For checking the board from a test page: where cell (x, y) is on screen, and the raid under way.)
 if (typeof window !== 'undefined') {

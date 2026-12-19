@@ -2582,7 +2582,7 @@ body.cutscene-on #playHud, body.cutscene-on #gameClock, body.cutscene-on #monste
 body.cutscene-on #feed, body.cutscene-on #playTray, body.cutscene-on #trayPill, body.cutscene-on #intentBanner,
 body.cutscene-on #scoutScreen, body.cutscene-on #askCard, body.cutscene-on #cardPop, body.cutscene-on .choice-btn,
 body.cutscene-on #gameMenuBtn, body.cutscene-on #tutCoach, body.cutscene-on .team-strip, body.cutscene-on .bot-receipts,
-body.cutscene-on .bot-banner, body.cutscene-on #mapBtn, body.cutscene-on #mapPanel {
+body.cutscene-on .bot-banner, body.cutscene-on #mapBtn, body.cutscene-on #mapPanel, body.cutscene-on #homeHud, body.cutscene-on #homeSheet {
   opacity: 0 !important;
   pointer-events: none !important;
 }

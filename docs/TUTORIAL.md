@@ -190,16 +190,24 @@ It is not a game state: the tutorial game ends before it starts.
 
 ## 6. Home Base and the time skip
 
-- After the fade: the Home Base board (`play/homeBoard.js`) with Mikey in the Dormitory, injured (Physical tier 3,
-  the injury the profile now carries).
-- **Exposition** in dialogue cards on the Home Base board: who the four are, the factory, why the town needs them.
-  Touches the Dormitory and a station or two only by name; no station lessons. The story hook (the second wolf
-  that ran) is left out until the designer refines the message; the dialogue cards take their text from one
-  file (`src/play/tutorialText.js`), left as marked placeholders for the designer.
-- **Time skip** (designer, answer 2: nothing else happens but Mikey healing): a card ("Three weeks later..."),
-  then Mikey's injuries are cleared by a dedicated `tutorialRecovery(profile)`: no `advanceDay`, so no Incursions,
-  no gear days, no rests or treatments elsewhere, no day count change.
-- Then normal play: the flag goes to `done` and the title screen's New game is open as usual.
+Built (designer, 2026-12-19) as a second cutscene, the homecoming (`play/cutscenes.js HOMECOMING`), played on the
+Home Base board (`play/homeBoard.js stage`: people at the home's 1.7x scale) straight after the rescue's fade:
+- **The gate:** the van pulls up at H21 as after every hunt; Monica hits the button box by the south gate and the
+  roller shutter (a cutscene set piece, `heroProps.js shutter`) goes up.
+- **The drag:** Dylan and Susan drag Mikey in, along the corridor and in at the Dormitory's south door (F17/F18),
+  Monica leading.
+- **The time lapse:** cut to Mikey laid up on a cot in the Dormitory (`heroProps.js cot`, on a clear spot of the
+  bunk pad: `'#cot'`). The home's own people go about their days round him (their idle life at 14x; Mikey's own
+  home figure left out), and the light rises to day and falls back to night three times (`days` step:
+  `loop.js setDaylight / setSunPhase`). Nothing else happens (answer 2): no `advanceDay`, no raids, no gear days.
+- **Up again:** Mikey stumbles out of the Dormitory's door under its lamp, the camera hands back to the Home Base
+  view, and the home is the players' as normal (it has no direct control of a character: "regain control" is
+  Home Base play resuming).
+- A first run marks the tutorial `done` as the homecoming starts. A practice run (Extras) watches it and goes back
+  to the title.
+- The tutorial's injuries are never written to the profile, so the healing is told, not applied.
+- **Still open:** the exposition. No lines are drafted (the designer writes them); a `say` step anywhere in the scene
+  takes one. The story hook (the wolf that ran) waits for the designer's message.
 
 ## 7. Build order
 

@@ -334,6 +334,8 @@ export function factoryBuilders({ parts, lightPanel, plane, signTex, halo, rng }
     const b = bay('hbDorm', w, d, look), { p, g, L, ticks } = b;
     // Bunks along the back (more with each level: the roster grows), footlockers, a barrel fire.
     const bunks = L >= 1 ? 2 + 2 * L : 1;
+    g.userData.beds = spread(bunks, w * 0.9).map((x) => [x, 1.25, -d / 2 + 2.6]);   // each lower mattress's top
+    g.userData.cot = [-w * 0.3, 0.2, 0];   // a clear spot on the pad for the injured's cot (the homecoming cutscene)
     spread(bunks, w * 0.9).forEach((x, k) => {
       for (const y of [0.2, 1.7]) {
         p.box(1.8, 0.35, 4.2, [x, y + 0.5, -d / 2 + 2.6], '#4a4a3e');

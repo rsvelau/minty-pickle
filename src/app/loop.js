@@ -236,6 +236,22 @@ export let dreadT = 0;
 // The stress test can force midnight on (1) or off (0); null = follow the game.
 export let dreadOverride = null;
 export function setDreadOverride(v) { dreadOverride = v; }
+// Daylight (a cutscene's time lapse at Home Base, designer 2026-12-19: "the light grows and reduces to mimic three day
+// night cycles"): 0 the night as the game has it, 1 broad day; null leaves the night alone. The sun is the moon's light,
+// warmed and brightened, swinging across the sky through the day.
+export let daylight = null;
+const DAY = { sky: new THREE.Color('#bcd4f0'), ground: new THREE.Color('#6e6450'), sun: new THREE.Color('#fff0d8'), bg: new THREE.Color('#8fb3dc') };
+let moonHome = null;
+export function setDaylight(k) {
+  if (k == null) { daylight = null; if (moonHome) { moon.position.copy(moonHome); moonHome = null; } return; }
+  daylight = Math.max(0, Math.min(1, k));
+}
+// Where the sun is through a day: `phase` 0 sunrise (east) .. 1 sunset (west).
+export function setSunPhase(phase) {
+  if (!moonHome) moonHome = moon.position.clone();
+  const r = moonHome.length(), a = Math.PI * Math.max(0.05, Math.min(0.95, phase));
+  moon.position.set(Math.cos(a) * r * 0.8, Math.sin(a) * r, moonHome.z * 0.3 + r * 0.25);
+}
 // Jump straight to the dread the game wants (no easing): a cutscene review that loads a night past midnight.
 export function snapDread() { dread = towerOut = dreadOverride ?? (ui.tool === 'play' && play.midnight() ? 1 : 0); }
 export function updateDread(dt) {
@@ -260,6 +276,17 @@ export function updateDread(dt) {
   FOG.color.copy(SKY);
   FOG.near = 38 - 10 * dread;
   FOG.far = 95 - 18 * dread;
+  if (daylight != null) {
+    const k = daylight;
+    hemi.intensity += (3.4 - hemi.intensity) * k;
+    hemi.color.lerp(DAY.sky, k);
+    hemi.groundColor.lerp(DAY.ground, k);
+    moon.color.lerp(DAY.sun, k);
+    moon.intensity = 1.8 + 2.2 * k;
+    SKY.lerp(DAY.bg, k);
+    FOG.color.copy(SKY);
+    FOG.near += 40 * k; FOG.far += 80 * k;
+  } else moon.intensity = 1.8;
   if (porchLight) porchLight.intensity = porchLight.userData.baseIntensity * flickerAt(0.71, dreadT, dread);
   if (houseWindow) houseWindow.material.color.set('#e9a85c').multiplyScalar(flickerAt(0.71, dreadT, dread));
 }

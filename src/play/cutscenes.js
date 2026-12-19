@@ -140,7 +140,79 @@ export function rescueVars(state, grid) {
   return { fall: FIGHT_SPOT, ambush };
 }
 
-export const CUTSCENES = { rescue: RESCUE };
+// Home again (designer, 2026-12-19), on Home Base's factory board (play/homeBoard.js stage: people 1.7x), straight
+// after the rescue's fade to black. The van pulls up at the south gate (H21) as it does after every hunt; Monica hits
+// the gate's button and the roller shutter goes up; Dylan and Susan drag Mikey in through the yard and the
+// Dormitory's south door (between F17 and F18). Cut: Mikey laid up on a cot in the Dormitory, the time lapse: the
+// others go about their days round him (the home's own life, sped up), the light rising to day and falling to night
+// three times. Cut: Mikey stumbles out of the Dormitory's door, and Home Base is his again.
+// The gate (factory.js): the south wall between H18 (in) and H19 (out). The cot: a clear spot on the Dormitory's pad
+// ('#cot', render/factoryProps.js B.hbDorm). No lines yet (the designer writes them).
+export const HOMECOMING = {
+  id: 'homecoming',
+  cast: {
+    van: { prop: 'van', at: 'H21', face: 'H19' },
+    shutter: { prop: 'shutter', at: { at: 'H18', dz: 0.5 }, face: 'H19' },
+    cot: { prop: 'cot', at: '#cot', face: { at: '#cot', dx: 1 }, hidden: true },
+    mikey: { investigator: 'mikey', at: { at: 'H20', dx: 0.05, dz: 0.12 }, face: 'H19' },
+    dylan: { investigator: 'dylan', at: { at: 'H20', dx: -0.3 } },
+    susan: { investigator: 'susan', at: { at: 'H20', dx: 0.3 } },
+    monica: { investigator: 'monica', at: { at: 'H20', dx: 0.35, dz: -0.3 } },
+  },
+  steps: [
+    // --- The gate -----------------------------------------------------------------------------------------------------
+    { die: 'mikey', instant: true },
+    { place: 'dylan', at: { at: 'H19', dx: -0.18, dz: 0.55 }, face: '@mikey' },
+    { place: 'susan', at: { at: 'H19', dx: 0.18, dz: 0.55 }, face: '@mikey' },
+    { cam: { from: { at: 'J21', dz: 0.3, dy: 0.6 }, look: { at: 'H19', dz: 0.45, dy: 0.12 } } },
+    { fade: 'in', over: 1.2 },
+    { move: 'monica', path: [{ at: 'H19', dx: 0.42, dz: 0.28 }], speed: 2.2 },
+    { face: 'monica', to: { at: 'H19', dx: 0.6, dz: -0.2 } },
+    { together: [
+      { anim: 'monica', clip: 'Use' },
+      { sfx: 'use', delay: 0.3 },
+      { act: 'shutter', do: 'door', from: 0, to: 1, over: 3.2, delay: 0.5 },
+      { sfx: 'reload', delay: 0.6 },
+      { cam: { from: { at: 'H21', dx: 0.7, dz: -0.05, dy: 0.35 }, look: { at: 'H18', dy: 0.3 } }, over: 3.6, ease: 'inOut' },
+    ] },
+    // --- In through the yard to the Dormitory (Monica leads; Dylan and Susan drag him) ---------------------------------
+    // Monica leads; they drag him in through the gate, along the corridor and in at the Dormitory's door.
+    { cam: { from: { at: 'D18', dz: 0.15, dy: 0.32 }, look: { at: 'H18', dz: 0.2, dy: 0.12 } } },
+    { together: [
+      { move: 'monica', path: [{ at: 'H18', dx: 0.2 }, { at: 'G18', dz: -0.2 }, { at: 'E18', dx: 0.35, dz: -0.2 }], speed: 2.0 },
+      { drag: 'mikey', by: ['dylan', 'susan'], path: [{ at: 'H19', dz: 0.1 }, { at: 'H18', dz: 0.1 }, { at: 'G18', dz: 0.05 }, { at: 'F18', dz: 0.1 }, { at: 'F17', dz: 0.2 }], speed: 2.0, delay: 0.4 },
+      { cam: { from: { at: 'D18', dz: 0.15, dy: 0.32 }, look: { at: 'G18', dz: 0.1, dy: 0.1 } }, over: 5.5, delay: 1.5 },
+      { cam: { from: { at: 'G18', dx: 0.35, dz: 0.35, dy: 0.3 }, look: { at: 'F17', dz: 0.3, dy: 0.1 } }, over: 0, delay: 7.5 },
+    ] },
+    { fade: 'out', over: 1.0 },
+    // --- Laid up: the time lapse ---------------------------------------------------------------------------------------
+    { hide: 'dylan' },
+    { hide: 'susan' },
+    { hide: 'monica' },
+    { show: 'cot' },
+    { rise: 'mikey' },
+    { place: 'mikey', at: { at: '#cot', dx: 0.19, dy: 0.15 }, face: { at: '#cot', dx: 1 } },
+    { die: 'mikey', instant: true },
+    { live: true, speed: 14, without: ['mikey'] },
+    { cam: { from: { at: '#cot', dx: 3.4, dz: 2.7, dy: 1.2 }, look: { at: '#cot', dx: 0.6, dz: 0.3 } } },
+    { fade: 'in', over: 1.0 },
+    { days: 3, over: 18 },
+    { live: false },
+    { fade: 'out', over: 0.8 },
+    // --- On his feet: out of the Dormitory's door ----------------------------------------------------------------------
+    { hide: 'cot' },
+    { rise: 'mikey' },
+    { place: 'mikey', at: { at: 'F17', dz: -0.05 }, face: 'F18' },
+    { light: 'lamp', at: { at: 'F18', dz: -0.3 }, colour: '#ffdcae', power: 0, reach: 3 },
+    { light: 'lamp', power: 3, over: 0 },
+    { cam: { from: { at: 'G18', dx: 0.45, dz: 0.4, dy: 0.4 }, look: { at: 'F17', dz: 0.55, dy: 0.1 } } },
+    { fade: 'in', over: 0.8 },
+    { move: 'mikey', path: [{ at: 'F18', dz: -0.1 }, { at: 'F18', dx: 0.1, dz: 0.3 }], speed: 1.0, stagger: true },
+    { wait: 0.8 },
+  ],
+};
+
+export const CUTSCENES = { rescue: RESCUE, homecoming: HOMECOMING };
 
 // Every cutscene in the game, in story order, for Extras → Cutscenes (dev edition): its title, where it happens, and
 // the board it plays on (`stage`: how the shell sets that board up for a review; 'tutorial-end' is the tutorial map
@@ -148,4 +220,5 @@ export const CUTSCENES = { rescue: RESCUE };
 export const CUTSCENE_LIST = [
   { id: 'rescue', title: 'The ambush and the rescue', where: 'Tutorial · the night ends on the second wolf', stage: 'tutorial-end' },
   { id: 'rescue', title: 'The rescue, after an early fall', where: 'Tutorial · Mikey reaches Death\'s Door first', stage: 'tutorial-end', vars: { ambush: false } },
+  { id: 'homecoming', title: 'Home again', where: 'Tutorial · after the rescue, at Home Base', stage: 'home' },
 ];

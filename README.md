@@ -30,7 +30,8 @@ stars fade out on the way down.
   Door and ends the night (`tutorialEnd`). `src/game/tutorialCoach.js` gives the next step on the planned route.
 - **Cutscenes** (`src/app/cutscene.js`, scenes as data in `src/play/cutscenes.js`, lines in
   `src/play/cutsceneText.js`): camera moves, figures walking and playing clips, captions, fades, flashes and lights on
-  the board, letterboxed, with Skip. The tutorial's rescue plays when its night ends. Set pieces near a cutscene
+  the board, letterboxed, with Skip. The tutorial's rescue plays when its night ends, then the homecoming at Home
+  Base (the gate, the drag to the Dormitory, a three-day time lapse, Mikey on his feet). Set pieces near a cutscene
   camera swap to detailed copies (`src/render/heroProps.js`, `src/app/cutsceneSet.js`; preview: `/tools/hero-sheet/`).
   Dev edition: Extras → Cutscenes plays any of them (or all) on its own board, set up as in the game (the rescue: the
   tutorial night played through to its end). Dev console: `__cutscene('rescue')`.

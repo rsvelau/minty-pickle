@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { sceneProblems, stepKind, stepOn, readingTime, ease, polyline, orbit } from '../src/app/cutsceneSteps.js';
-import { CUTSCENES, RESCUE, rescueVars } from '../src/play/cutscenes.js';
+import { CUTSCENES, RESCUE, HOMECOMING, rescueVars } from '../src/play/cutscenes.js';
+import { factoryMap } from '../src/game/home/factory.js';
 import { LINES } from '../src/play/cutsceneText.js';
 import { gridFromMap } from '../src/core/mapFormat.js';
 import { cellAt } from '../src/game/tutorialNight.js';
@@ -12,6 +13,7 @@ const tutorialGrid = () => gridFromMap(JSON.parse(fs.readFileSync(new URL('../sr
 test('every cutscene checks out (on the tutorial map, for the rescue)', () => {
   const grid = tutorialGrid();
   for (const [id, scene] of Object.entries(CUTSCENES)) {
+    if (scene === HOMECOMING) continue;
     assert.deepEqual(sceneProblems(scene, { cellOk: (l) => cellAt(grid, l) >= 0 }), [], id);
   }
   for (const fall of ['D14', 'G14', 'I14']) {
@@ -104,5 +106,21 @@ test('the helpers: reading pace, eases, walking a path, the orbit camera', () =>
 test('Extras → Cutscenes lists every scene once, each with a title and a known stage', async () => {
   const { CUTSCENES, CUTSCENE_LIST } = await import('../src/play/cutscenes.js');
   assert.deepEqual([...new Set(CUTSCENE_LIST.map((c) => c.id))].sort(), Object.keys(CUTSCENES).sort());
-  for (const c of CUTSCENE_LIST) { assert.ok(c.title && c.where); assert.ok(['tutorial-end'].includes(c.stage), c.id); }
+  for (const c of CUTSCENE_LIST) { assert.ok(c.title && c.where); assert.ok(['tutorial-end', 'home'].includes(c.stage), c.id); }
+});
+
+test('the homecoming: on the factory board; the gate, the drag to the Dormitory, three days, Mikey up and out', () => {
+  const { grid } = gridFromMap(factoryMap());
+  assert.deepEqual(sceneProblems(HOMECOMING, { cellOk: (l) => cellAt(grid, l) >= 0 }), []);
+  const flat = (steps) => steps.flatMap((s) => (s.together ? flat(s.together) : [s]));
+  const all = flat(HOMECOMING.steps);
+  assert.ok(all.some((s) => s.act === 'shutter' && s.do === 'door' && s.to === 1), 'Monica raises the gate');
+  const drag = all.find((s) => s.drag === 'mikey');
+  assert.deepEqual(drag.by, ['dylan', 'susan']);
+  assert.equal(drag.path.at(-1).at, 'F17', 'in through the Dormitory\'s door');
+  assert.ok(all.some((s) => s.days === 3), 'three days and nights');
+  assert.ok(all.some((s) => s.live === true && s.without.includes('mikey')) && all.some((s) => s.live === false), 'the home goes about its days');
+  const out = all.findLast((s) => s.move === 'mikey');
+  assert.ok(out.stagger, 'he stumbles out');
+  assert.notEqual(all.at(-1).fade, 'out', 'and the players have him (no fade to black)');
 });
