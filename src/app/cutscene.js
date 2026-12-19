@@ -23,10 +23,13 @@ import { sceneProblems, stepKind, stepOn, readingTime, ease, polyline, orbit } f
 import { dressSet } from './cutsceneSet.js';
 import { makeHero, initHeroes, disposeHero } from '../render/heroProps.js';
 import { METERS_PER_CELL } from '../core/scale.js';
+import { SOCKET_SCALE } from '../render/characters.js';
 
 const CHEST = m(1.3);        // '@name' looks at their chest
 const WALK = 1.4, RUN = 4.5; // m/s
 const MAX_DT = 0.1;          // s: the most one frame moves a scene on (a hitch pauses rather than jumps)
+const DRAG_REACH = 1.21;     // m: a rescuer's origin from the dragged one's, hands at his armpits (Drag_Pull + Dragged)
+const LENS = 0.13;           // m: the flashlight's lens, up its axis from the grip (props/flashlight.glb)
 
 let running = null;          // { skip, ended, cast, lights }
 let black = null;            // the black layer held over after a scene (holdBlack)
@@ -109,6 +112,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
   // --- the cast --------------------------------------------------------------------------------------
   const cast = {};
   const lights = {};
+  const unhide = [];                             // the stage's own pieces a model stands in for (shown again at the end)
   // Skip works from here on, while the cast loads too.
   ov.skip.addEventListener('click', skip);
   window.addEventListener('keydown', onKey, true);   // (the game's own Esc, the pause menu, stands aside: gameShell.js)
@@ -165,9 +169,20 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
     initHeroes(renderer);
     // A prop (the van) is a detailed set piece (render/heroProps.js), turned to face +z like the figures.
     const prop = (kind) => { const hero = makeHero(kind); const root = new THREE.Group(); hero.rotation.y = -Math.PI / 2; root.add(hero); return { root, ch: null, prop: hero }; };
-    const built = await Promise.all(entries.map(([, c], k) => (c.prop ? prop(c.prop) : stage.actor({ ...c, colour: k }))));
+    // A model (a Blender prop: the glass burst, the altar) faces +x in its file: turned to face +z like the figures.
+    const model = async (c) => {
+      const mdl = await stage.prop?.(c.model).catch?.(() => null) ?? null;
+      const root = new THREE.Group(), turn = new THREE.Group();
+      turn.rotation.y = -Math.PI / 2;
+      if (mdl) turn.add(mdl);
+      root.add(turn);
+      root.scale.setScalar(c.scale ?? 1);
+      if (c.replaces) { stage.hidePiece?.(c.replaces, true); unhide.push(c.replaces); }
+      return { root, ch: null, model: mdl ?? turn };
+    };
+    const built = await Promise.all(entries.map(([, c], k) => (c.prop ? prop(c.prop) : c.model ? model(c) : stage.actor({ ...c, colour: k }))));
     entries.forEach(([name, c], k) => {
-      const a = { ...built[k], moving: false, speed: 0, phase: 0, run: 0, fallen: 0 };
+      const a = { ...built[k], moving: false, speed: 0, phase: 0, run: 0, fallen: 0, held: {}, gait: null };
       group.add(a.root);
       a.root.position.copy(ground(c.at));
       cast[name] = a;
@@ -179,9 +194,38 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       // Already down (the scene opens after the fall): Death played to its end, or the figure tipped over.
       if (c.down) { if (a.ch?.die()) a.ch.update(30); else a.root.rotation.x = -Math.PI / 2; }
     }
-    // The scene's lights, made now (dark) while the screen is black: a new light makes every material
-    // rebuild its shader, a hitch better taken here than mid-scene.
+    // Hand props (the revolver, the flashlight) on the sockets, each hidden until it's held (`holds`, grip steps).
     const each = (steps, fn) => steps.forEach((st) => { fn(st); if (st.together) each(st.together, fn); });
+    const wanted = entries.map(([name, c]) => [name, Object.entries(c.holds ?? {})]);
+    each(def.steps, (st) => { if (stepKind(st) === 'grip') for (const h of ['R', 'L']) if (st[h]) wanted.push([st.grip, [[h, st[h]]]]); });
+    await Promise.all(wanted.flatMap(([name, list]) => list.map(async ([hand, id]) => {
+      const a = cast[name], sock = a?.ch?.socket?.(`socket_hand_${hand}`);
+      if (!sock || a.held[`${hand}:${id}`]) return;
+      a.held[`${hand}:${id}`] = null;
+      const mdl = await stage.prop?.(id).catch?.(() => null);
+      if (!mdl) return;
+      const holder = new THREE.Group();
+      holder.scale.setScalar(SOCKET_SCALE);      // the socket is in metres, the model in cells
+      holder.add(mdl);
+      holder.visible = false;
+      sock.add(holder);
+      a.held[`${hand}:${id}`] = holder;
+    })));
+    for (const [name, c] of entries) for (const [hand, id] of Object.entries(c.holds ?? {})) if (cast[name].held[`${hand}:${id}`]) cast[name].held[`${hand}:${id}`].visible = true;
+    // The scene's lights, made now (dark) while the screen is black: a new light makes every material
+    // rebuild its shader, a hitch better taken here than mid-scene. A `beam`: a spotlight out of the flashlight's
+    // lens (or the left hand's socket), along it.
+    for (const [name, c] of entries) {
+      if (!c.beam) continue;
+      const a = cast[name], at = a.held['L:flashlight'] ?? a.ch?.socket?.('socket_hand_L');
+      if (!at) continue;
+      const l = new THREE.SpotLight('#fff1d0', 0, m(16), 0.32, 0.55, 1);
+      const k = at === a.held['L:flashlight'] ? 1 : SOCKET_SCALE;   // (a holder counts in cells, a socket in metres)
+      l.position.set(0, m(LENS) * k, 0);
+      l.target.position.set(0, m(4) * k, 0);
+      at.add(l, l.target);
+      lights[`beam:${name}`] = l;
+    }
     each(def.steps, (st) => {
       if (stepKind(st) !== 'light' || lights[st.light]) return;
       const l = new THREE.PointLight(st.colour ?? '#ffd9a0', 0, st.reach ?? 4, 1);
@@ -221,7 +265,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
   // --- each frame ----------------------------------------------------------------------------------
   let last = null;
   driveCamera((now) => {
-    const dt = last === null ? 0 : Math.min(MAX_DT, (now - last) / 1000);
+    const dt = last === null ? 0 : Math.min(MAX_DT, (now - last) / 1000) / ((typeof window !== 'undefined' && window.__cutsceneSlow) || 1);   // (__cutsceneSlow: checking a moment frame by frame)
     last = now;
     for (const t of [...tasks]) t(dt);
     for (const a of Object.values(cast)) animate(a, dt);
@@ -245,13 +289,14 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
     return surfaces.get(key);
   }
   function animate(a, dt) {
+    if (a.model) return;                         // a still model (set where the scene puts it)
     if (!a.prop) a.root.position.y = surfaceAt(a.root.position.x, a.root.position.z, a.root.position.y) + (a.air ?? 0);   // (a move sets the path height each frame; `air`: a leap)
     if (a.prop) {
       a.prop.position.y = terrainHeight(a.root.position.x, a.root.position.z);
       if (!a.moving) a.prop.userData.hero?.settle?.(dt);
       return;
     }
-    if (a.ch) { a.ch.update(dt, { moving: a.moving, speed: a.speed }); return; }
+    if (a.ch) { a.ch.update(dt, { moving: a.moving, speed: a.speed, gait: a.gait }); return; }
     const u = a.root.userData;
     if (!u?.limbs) return;                       // a code-built monster glides
     u.run += ((a.moving ? 1 : 0) - u.run) * Math.min(1, dt * 8);
@@ -294,6 +339,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       const pts = [a.root.position.clone(), ...st.path.map((sp) => ground(sp))];
       const line = polyline(pts);
       a.speed = st.speed ?? (st.run ? RUN : WALK);
+      a.gait = st.gait ?? null;                  // (a clip to move with: Stumble_Walk)
       const perSec = m(a.speed) * S;
       let d = 0, t = 0;
       a.moving = true;
@@ -311,6 +357,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       a.moving = false;
       a.speed = 0;
       a.air = 0;
+      a.gait = null;
     },
     async face(st) {
       const a = cast[st.face];
@@ -327,7 +374,12 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
     async hide(st) { cast[st.hide].root.visible = false; surfaces.clear(); },
     async anim(st) {
       const a = cast[st.anim];
+      const loops = a.ch?.loops?.(st.clip);
       const dur = a.ch?.play(st.clip) ?? 0;
+      if (dur && loops) {                        // a held loop (an aim, lying in bed): on until the next clip
+        if (st.speed > 0 && a.ch.oneShot) a.ch.oneShot.action.timeScale = st.speed;   // (a time lapse)
+        return;
+      }
       if (dur) { await timer(dur); return; }
       // A code-built figure: a lunge for an attack, a shudder for a hit.
       const body = a.root.userData.body ?? a.root.children[0] ?? a.root;
@@ -348,17 +400,19 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       const a = cast[st.rise];
       if (a.ch) a.ch.revive(); else a.root.rotation.x = 0;
     },
-    // Two (or one) drag a third along the path by the shoulders: they walk backward, the one dragged slides head
-    // first on his back (lying as Death left him: his head behind where he faces), all three turning together.
+    // Two (or one) drag a third along the path by the shoulders: they walk backward (Drag_Pull), the one dragged
+    // slides head first on his back (Dragged: shoulders up in their hands, heels on the ground; or as Death left
+    // him), all three turning together. One rescuer takes him under both arms; two take a shoulder each.
     async drag(st) {
       const a = cast[st.drag], by = (st.by ?? []).map((n) => cast[n]);
       const pts = [a.root.position.clone(), ...st.path.map((sp) => ground(sp))];
       const line = polyline(pts);
       const speed = st.speed ?? 1.1, perSec = m(speed) * S;
-      const reach = m(st.reach ?? 1.95) * S;       // from his feet (where he stands) to just past his head
-      const side = m(0.42) * S;
+      const reach = m(st.reach ?? DRAG_REACH) * S;   // from his origin (his hips) to theirs, their hands at his armpits
+      const side = m(by.length > 1 ? 0.26 : 0) * S;
       let d = 0, yaw = null;
-      for (const h of by) { h.moving = true; h.speed = speed; }
+      a.ch?.play('Dragged');
+      for (const h of by) { h.moving = true; h.speed = speed; h.gait = 'Drag_Pull'; }
       await job((dt) => {
         d += perSec * dt;
         const p = line.at(d);
@@ -378,7 +432,50 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
         }
         return d >= line.total;
       });
-      for (const h of by) { h.moving = false; h.speed = 0; }
+      for (const h of by) { h.moving = false; h.speed = 0; h.gait = null; }
+    },
+    // A hand prop into a hand (or put away: null).
+    async grip(st) {
+      const a = cast[st.grip];
+      for (const hand of ['R', 'L']) {
+        if (!Object.hasOwn(st, hand)) continue;
+        for (const [key, holder] of Object.entries(a.held)) if (holder && key.startsWith(`${hand}:`)) holder.visible = false;
+        if (st[hand] && a.held[`${hand}:${st[hand]}`]) a.held[`${hand}:${st[hand]}`].visible = true;
+      }
+    },
+    // A model's pieces burst out along its front (+x in the file: the shards of the glass burst), tumble and fall to
+    // the ground `drop` metres below its origin; what isn't a shard (the remnant) stays.
+    async shatter(st) {
+      const a = cast[st.shatter];
+      const shards = [];
+      a.model.traverse((o) => { if (/^shard_/.test(o.name) && !shards.some((s) => s.o === o.parent)) shards.push({ o }); });
+      const speed = st.speed ?? 5, floor = -(st.drop ?? 1.3);
+      let seed = 7;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (const s of shards) {
+        const p = s.o.position;
+        s.v = new THREE.Vector3(speed * (0.6 + 0.6 * rnd()), 0.6 + 2.2 * rnd() + p.y * 1.5, p.z * 1.8 + (rnd() - 0.5) * 1.2);
+        s.axis = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize();
+        s.spin = 6 + 14 * rnd();
+        s.down = false;
+      }
+      const q = new THREE.Quaternion(), flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
+      let t = 0;
+      await job((dt) => {
+        t += dt;
+        for (const s of shards) {
+          if (s.down) continue;
+          s.v.y -= 9.8 * dt;
+          s.o.position.addScaledVector(s.v, dt);
+          s.o.quaternion.premultiply(q.setFromAxisAngle(s.axis, s.spin * dt));
+          if (s.o.position.y <= floor + 0.004 && s.v.y < 0) {   // down: lying flat on the ground, turned any way
+            s.o.position.y = floor + 0.004;
+            s.o.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.spin).multiply(flat);
+            s.down = true;
+          }
+        }
+        return shards.every((s) => s.down) || t > 4;
+      });
     },
     // The people at home go about their day round the scene (the stage's own figures; a time lapse: `speed`).
     async live(st) { stage.live?.(!!st.live, { speed: st.speed ?? 1, without: st.without ?? [] }); },
@@ -495,6 +592,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
     driveCamera(null);
     tasks.clear();
     for (const a of Object.values(cast)) { a.ch?.dispose?.(); if (a.prop) disposeHero(a.prop); }
+    for (const name of unhide) stage.hidePiece?.(name, false);
     set?.undo();
     world.remove(group);
     stage.hideBoard(false);

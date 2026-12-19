@@ -28,8 +28,13 @@ short. **P3** the rest of the roster (no date).
 A and B matter most: they're on screen in almost every shot. C is the scene's closing image. D and E are small.
 
 **All five done 2026-12-19** (built with Blender 5.3's `bpy` module on Linux, scripts in `tools/blender/`, each
-in the manifest and checked; notes under each item). What's left is the hooks (each item's **Hook:** / "When it's
-in" line): the cutscenes and the board don't use them yet.
+in the manifest and checked; notes under each item). **Cutscene hooks done the same day** (`src/play/cutscenes.js`,
+steps in `src/app/cutsceneSteps.js`): the rescue plays Startle_Turn, the wolf's Leap through the shattering Bar window
+(`shatter`), Dylan's revolver (`grip`) with Aim_Pistol before and after Shoot_Pistol, Monica's flashlight with its beam
+and Flashlight_Raise, Susan's Kneel_Check / Kneel_Rise, and the drag with Drag_Pull / Dragged (rescuers 1.21 m back);
+the homecoming plays Press_Button, the two-rescuer drag, Lie_Rest on the cot, Stumble_Walk, and swaps the board's
+altar for the close-up one (`replaces`). Still open: the board's own use of the props (the revolver during a pistol
+skill in play, the flashlight in the hand during a turn).
 
 ---
 

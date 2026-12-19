@@ -2688,6 +2688,11 @@ export function createPlay({
       const root = monsterFigure(monster);
       return { root, ch: root.userData.character ?? null };
     },
+    // A static model from the manifest's props (a hand prop, the glass burst), in cells; null if there's none.
+    async prop(id) {
+      if (!characters.has(`prop:${id}`)) await characters.want(`prop:${id}`).catch(() => false);
+      return characters.prop(id);
+    },
     // Cell i's centre, on its floor.
     point(i) { const { x, y } = grid.coords(i); const p = cellToWorld(x, y); return new THREE.Vector3(p.x, cellTop(i), p.z); },
     hideBoard(on) { view.staged = !!on; applyVisibility(); },

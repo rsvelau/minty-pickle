@@ -706,6 +706,17 @@ export const stage = {
     return { root: ch.root, ch };
   },
   point(i) { const { x, y } = grid.coords(i); const p = cellToWorld(x, y); return new THREE.Vector3(p.x, cellHeight(x, y), p.z); },
+  async prop(id) {
+    ensure();
+    if (!characters.has(`prop:${id}`)) await characters.want(`prop:${id}`).catch(() => false);
+    return characters.prop(id);
+  },
+  // The home's own piece a scene's model stands in for while it plays: 'altar' (the ??? room's altar stone, its
+  // standing posts and glyph panel: render/factoryProps.js B.hbAltar userData.altarPieces).
+  hidePiece(name, on) {
+    if (name !== 'altar' || !root) return;
+    scene.traverse((o) => { for (const p of o.userData?.altarPieces ?? []) p.visible = !on; });
+  },
   // While a scene plays the home's tags are off; its people come back (and at their own speed) when it ends.
   hideBoard(on) {
     if (!root) return;
@@ -725,7 +736,7 @@ export const stage = {
   },
   spot(name) {
     const key = name === 'bed' ? 'beds' : name;
-    if (!['beds', 'cot', 'altar'].includes(key)) return null;
+    if (!['beds', 'cot', 'altar', 'altarFront'].includes(key)) return null;
     let bay = null;
     scene.traverse((o) => { if (!bay && o.userData?.[key] && o.visible !== false) bay = o; });
     const b = key === 'beds' ? bay?.userData.beds?.[0] : bay?.userData[key];

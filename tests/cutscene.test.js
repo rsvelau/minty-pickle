@@ -33,7 +33,19 @@ test('the rescue: Mikey down where he fell, the van comes, the three get out, th
   assert.ok(all.some((s) => s.knock), 'it clips the road closure');
   assert.ok(all.some((s) => s.move === 'wolf') && all.some((s) => s.hide === 'wolf'), 'the wolf runs off');
   assert.ok(!all.some((s) => s.die === 'wolf'), 'and does not die');
-  assert.ok(all.some((s) => s.move === 'mikey'), 'Susan drags him to the van');
+  assert.ok(all.some((s) => s.drag === 'mikey' && s.by.includes('susan')), 'Susan drags him to the van');
+  // The Blender clips and props (docs/BLENDER_ASSETS.md P1): the window bursts, Dylan aims the revolver and fires,
+  // Monica's light comes up, Susan kneels to check him and rises.
+  assert.ok(all.some((s) => s.shatter === 'glass') && r.cast.glass.model === 'glass-burst', 'the window bursts');
+  assert.ok(all.some((s) => s.anim === 'wolf' && s.clip === 'Leap'), 'the wolf leaps out');
+  assert.ok(all.some((s) => s.anim === 'mikey' && s.clip === 'Startle_Turn'), 'Mikey turns into the blow');
+  assert.ok(all.some((s) => s.grip === 'dylan' && s.R === 'revolver'), 'Dylan draws the revolver');
+  const aim = all.findIndex((s) => s.anim === 'dylan' && s.clip === 'Aim_Pistol');
+  const shot = all.findIndex((s) => s.anim === 'dylan' && s.clip === 'Shoot_Pistol');
+  assert.ok(aim >= 0 && aim < shot, 'he aims, then fires');
+  assert.equal(r.cast.monica.holds.L, 'flashlight');
+  assert.ok(all.some((s) => s.anim === 'monica' && s.clip === 'Flashlight_Raise') && all.some((s) => s.light === 'beam:monica'), 'her light comes up');
+  assert.ok(all.some((s) => s.clip === 'Kneel_Check') && all.some((s) => s.clip === 'Kneel_Rise'), 'Susan checks on him');
   assert.equal(all.at(-1).fade, 'out');
   // Two ways in: after the ambush (the second wolf leaps out of the window and fells him), or already down.
   assert.ok(all.some((s) => s.if === '!ambush' && s.die === 'mikey' && s.instant), 'an early fall opens on him down');
@@ -77,7 +89,7 @@ test('the format catches mistakes', () => {
     ],
   };
   const p = sceneProblems(scene, { cellOk: (l) => l !== 'ZZ99' });
-  assert.ok(p.some((s) => /cast b: needs an investigator, a monster or a prop/.test(s)));
+  assert.ok(p.some((s) => /cast b: needs an investigator, a monster, a prop or a model/.test(s)));
   assert.equal(stepKind({ place: 'a', at: 'D14', face: 'E14' }), 'place');
   assert.ok(p.some((s) => /step 1: nobody called c/.test(s)));
   assert.ok(p.some((s) => /step 2.*isn't a cell label/.test(s)));
@@ -124,4 +136,10 @@ test('the homecoming: on the factory board; the gate, the drag to the Dormitory,
   assert.ok(out.stagger, 'he stumbles out');
   assert.notEqual(all.at(-1).fade, 'out', 'and the players have him (no fade to black)');
   assert.ok(all.some((s) => s.move === 'mikey' && s.path.some((p) => p.at === '#altar')), 'and he walks up to the ??? room\'s altar');
+  // The Blender clips and the close-up altar (docs/BLENDER_ASSETS.md P1).
+  assert.ok(all.some((s) => s.anim === 'monica' && s.clip === 'Press_Button'), 'Monica presses the gate button');
+  assert.ok(all.some((s) => s.anim === 'mikey' && s.clip === 'Lie_Rest'), 'he lies on the cot');
+  assert.ok(out.gait === 'Stumble_Walk', 'stumbling');
+  assert.equal(HOMECOMING.cast.altar.model, 'altar-hero');
+  assert.equal(HOMECOMING.cast.altar.replaces, 'altar');
 });

@@ -316,17 +316,22 @@ export function factoryBuilders({ parts, lightPanel, plane, signTex, halo, rng }
   };
 
   B.hbAltar = (w, d, look) => {
-    const b = bay('hbAltar', w, d, look), { p, g, ticks } = b;
-    // Whatever it is, it was here before the factory.
-    p.box(4.2, 1.3, 2.2, [0, 0.2, -d * 0.1], '#2a2630');
-    p.box(4.6, 0.25, 2.6, [0, 1.5, -d * 0.1], '#3a3440');
-    for (const [x, z] of [[-3, -2], [3, -2], [-3, 2], [3, 2]]) p.cyl(0.35, 0.5, 2.6 + Math.abs(x + z) * 0.2, [x, 0.2, -d * 0.1 + z], '#3a3a40', undefined, 6);
+    const b = bay('hbAltar', w, d, look), { g, ticks } = b;
+    // Whatever it is, it was here before the factory. (Its own mesh: the homecoming's close-up altar,
+    // props/altar-hero.glb, stands in for it and the glyph panel while the scene plays: userData.altarPieces.)
+    const q = parts();
+    q.box(4.2, 1.3, 2.2, [0, 0.2, -d * 0.1], '#2a2630');
+    q.box(4.6, 0.25, 2.6, [0, 1.5, -d * 0.1], '#3a3440');
+    for (const [x, z] of [[-3, -2], [3, -2], [-3, 2], [3, 2]]) q.cyl(0.35, 0.5, 2.6 + Math.abs(x + z) * 0.2, [x, 0.2, -d * 0.1 + z], '#3a3a40', undefined, 6);
+    const stone = q.mesh();
     const glyph = lightPanel(2.6, 1.6, [0, 1.77, -d * 0.1], '#a060ff', { flick: true });
     glyph.rotation.x = -Math.PI / 2;
     const h = halo('#8040ff', 10, 0.3);
     h.position.set(0, m(2.2), m(-d * 0.1));
-    g.add(glyph, h);
+    g.add(stone, glyph, h);
     g.userData.altar = [0, 0.2, -d * 0.1];   // the altar stone's foot (the homecoming cutscene's '#altar')
+    g.userData.altarFront = [0, 0.2, -d * 0.1 + 3];   // in front of it (its long side faces +z)
+    g.userData.altarPieces = [stone, glyph];
     ticks.push((t) => { h.material.opacity = 0.2 + 0.15 * Math.sin(t * 0.9); });
     return done(b);
   };

@@ -40,7 +40,11 @@ test('walk speed keeps the feet planted', () => {
 
 test('rig extras are read safely', () => {
   assert.deepEqual(readExtras({ stride: 1.2, stride_run: 2, events: '{"Swoop":{"hit":0.6}}' }),
-    { stride: 1.2, strideRun: 2, events: { Swoop: { hit: 0.6 } } });
+    { stride: 1.2, strideRun: 2, strideDrag: 0.6, strideStumble: 0.72, events: { Swoop: { hit: 0.6 } } });
+  // The cutscene gaits' own strides, when the rig has them.
+  const c = readExtras({ stride: 1.6, stride_drag: 0.8, stride_stumble: 1.0 });
+  assert.equal(c.strideDrag, 0.8);
+  assert.equal(c.strideStumble, 1.0);
   const d = readExtras({ events: 'not json' });
   assert.equal(d.stride, 1.4);
   assert.deepEqual(d.events, {});

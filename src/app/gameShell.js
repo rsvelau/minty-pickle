@@ -85,6 +85,7 @@ if (DEV && typeof window !== 'undefined') {
   // (The tutorial: the coach's next step, to fast-forward a test walk.)
   window.__cutscene = (id, opts) => playCutscene(CUTSCENES[id], { vars: id === 'rescue' ? rescueVars(play.session.state, grid) : {}, ...opts });   // a cutscene on the board as it stands
   window.__cutsceneNow = cutsceneNow;
+  window.__reviewCutscenes = (ids) => reviewCutscenes(ids);   // Extras → Cutscenes, by CUTSCENE_LIST index
   window.__world = () => worldScene;   // (the three.js scene, for probing what is drawn where)
   window.__tutorialStep = () => { const a = tutorialNext(play.session.state, play.board); return a ? play.session.dispatch(a) : null; };
 }

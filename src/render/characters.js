@@ -29,7 +29,15 @@ import { m, METERS_PER_CELL } from '../core/scale.js';
 
 export const FADE = 0.15;                 // seconds of cross-fade between clips
 export const RUN_FROM = 2.5;              // m/s: faster than this uses Run (when there is one)
-const LOOPS = new Set(['Idle', 'Walk', 'Run']);
+// Clips that loop. The cutscene clips (docs/BLENDER_ASSETS.md P1-B) that loop are held poses or gaits: played, they
+// run until something else is played (or, for a gait, while the figure moves: update's `gait`).
+export const LOOPS = new Set(['Idle', 'Walk', 'Run', 'Aim_Pistol', 'Drag_Pull', 'Dragged', 'Lie_Rest', 'Stumble_Walk']);
+// One-shots that hold their last frame rather than going back to Idle (until the figure moves or plays another).
+const HOLDS = new Set(['Death', 'Kneel_Check', 'Flashlight_Raise', 'Startle_Turn']);
+// Clips a figure that is down (after Death) can still play: being dragged, lying in a bed.
+const WHILE_DOWN = new Set(['Dragged', 'Lie_Rest', 'Death']);
+// The rig's stride for each gait (metres a cycle covers; `stride_*` on the rig).
+const STRIDE_OF = { Walk: 'stride', Run: 'strideRun', Drag_Pull: 'strideDrag', Stumble_Walk: 'strideStumble' };
 const INVESTIGATOR_CLIPS = {
   Melee_Swing: 'Attack_Close', Melee_Stab: 'Attack_Close', Throw: 'Attack_Ranged',
   Shoot_Pistol: 'Attack_Ranged', Shoot_Long: 'Attack_Ranged', Reload: 'Attack_Ranged',
@@ -74,7 +82,9 @@ export function readExtras(extras = {}) {
   try { events = typeof extras.events === 'string' ? JSON.parse(extras.events) : (extras.events ?? {}); } catch { events = {}; }
   const stride = Number(extras.stride) > 0 ? Number(extras.stride) : 1.4;
   const strideRun = Number(extras.stride_run) > 0 ? Number(extras.stride_run) : stride * 1.8;
-  return { stride, strideRun, events: events && typeof events === 'object' ? events : {} };
+  const strideDrag = Number(extras.stride_drag) > 0 ? Number(extras.stride_drag) : stride * 0.5;
+  const strideStumble = Number(extras.stride_stumble) > 0 ? Number(extras.stride_stumble) : stride * 0.6;
+  return { stride, strideRun, strideDrag, strideStumble, events: events && typeof events === 'object' ? events : {} };
 }
 
 // Read the manifest's investigators and seats into { bySeat, names, files } (files: only the
@@ -357,6 +367,7 @@ export class Character {
   }
 
   has(name) { return !!this.actions[name]; }
+  loops(name) { return LOOPS.has(resolveClip(name, (n) => this.has(n)) ?? ''); }
   socket(name) { return this.sockets[name] ?? null; }
 
   #toBase(name, force = false) {
@@ -377,11 +388,13 @@ export class Character {
 
   // Play a one-shot (an attack, a skill, Hit, Death). Returns the clip's length in seconds, or 0 when the
   // model has nothing for it (the caller keeps its code-built motion). onHit fires at the clip's `hit` time
-  // (from the rig's events; 40% in when not given).
+  // (from the rig's events; 40% in when not given). A looping clip (LOOPS: a held aim, being dragged) plays on
+  // until another is played; a figure that is down can play only WHILE_DOWN clips (and stays down).
   play(name, { onHit = null } = {}) {
-    if (this.dead) return 0;
     const clip = resolveClip(name, (n) => this.has(n));
     if (!clip) return 0;
+    if (this.dead && !WHILE_DOWN.has(clip)) return 0;
+    if (this.dead && clip === 'Death') return 0;
     const action = this.actions[clip];
     const from = this.oneShot?.action ?? (this.baseName ? this.actions[this.baseName] : null);
     action.enabled = true;
@@ -389,7 +402,7 @@ export class Character {
     if (from && from !== action) action.crossFadeFrom(from, FADE, false);
     const dur = action.getClip().duration;
     const hit = Number(this.events[clip]?.hit ?? this.events[name]?.hit);
-    this.oneShot = { name: clip, action, hit: hit >= 0 ? hit : dur * 0.4, fired: !onHit, onHit, hold: clip === 'Death' };
+    this.oneShot = { name: clip, action, hit: hit >= 0 ? hit : dur * 0.4, fired: !onHit, onHit, hold: HOLDS.has(clip) || LOOPS.has(clip) };
     if (clip === 'Death') this.dead = true;
     return dur;
   }
@@ -429,14 +442,17 @@ export class Character {
     if (head && keyed.has(head.name)) this.#turn(head, UP, this.aimAt.yaw * 0.6);
   }
 
-  // Each frame: moving (bool) and speed (m/s on the ground).
-  update(dt, { moving = false, speed = 0 } = {}) {
+  // Each frame: moving (bool) and speed (m/s on the ground). `gait`: the clip to move with in place of Walk / Run
+  // (a cutscene's Drag_Pull, Stumble_Walk), timed by its own stride.
+  update(dt, { moving = false, speed = 0, gait = null } = {}) {
     if (!this.dead) {
-      const want = moving ? (speed > RUN_FROM && this.has('Run') ? 'Run' : 'Walk') : 'Idle';
-      this.#toBase(want);
+      // A held pose (a kneel, an aim) lets go when the figure sets off.
+      if (moving && this.oneShot?.hold) { this.oneShot = null; this.baseName = null; }
+      const want = moving ? (gait && this.has(gait) ? gait : speed > RUN_FROM && this.has('Run') ? 'Run' : 'Walk') : 'Idle';
+      this.#toBase(want, !this.baseName);
       const base = this.baseName && this.actions[this.baseName];
       if (base) {
-        const stride = this.baseName === 'Run' ? this.strideRun : this.stride;
+        const stride = this[STRIDE_OF[this.baseName] ?? 'stride'] ?? this.stride;
         base.timeScale = this.baseName === 'Idle' ? 1 : strideTimeScale(speed, stride, base.getClip().duration);
       }
     }
