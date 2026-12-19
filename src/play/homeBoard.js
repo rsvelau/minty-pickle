@@ -218,9 +218,11 @@ export const busy = () => !!cur && (busy_ > 0 || queue.length > 0 || floaters.le
 // The stations' looks on the board (render/landmarks.js reads ui.homeLevels).
 function levels(prof) {
   heights = new Map();
-  // The factory's walls drawn tall (render/board.js): 6 m round the outside, 3.5 m between the stations.
+  // The factory's walls drawn tall (render/board.js): 6 m round the outside, 4.6 m between the stations.
   const outerEdge = (o, x, y) => (o === 'h' && (y === INSIDE.y0 || y === INSIDE.y1 + 1)) || (o === 'v' && (x === INSIDE.x0 || x === INSIDE.x1 + 1));
-  ui.homeDoor = (o, x, y) => (outerEdge(o, x, y) ? { w: m(5), h: m(4.2) } : { w: m(4.2), h: m(3) });   // roll-up factory doors
+  // Roll-up factory doors, tall enough for the home's 1.7x people (about 3.1 m) to walk under the rolled shutter (it
+  // hangs 0.7 m below the opening's top; designer, 2026-12-19: heads were clipping the inner doors' 3 m).
+  ui.homeDoor = (o, x, y) => (outerEdge(o, x, y) ? { w: m(5), h: m(4.8) } : { w: m(4.2), h: m(4.2) });
   // The light: the stations' lamps and the ceiling lamps still working (game/home/factory.js lightSources).
   const src = lightSources(prof.home);
   for (let y = INSIDE.y0; y <= INSIDE.y1; y++) for (let x = INSIDE.x0; x <= INSIDE.x1; x++) {
@@ -231,7 +233,7 @@ function levels(prof) {
     c.radius = r ?? 0;
   }
   refreshAll();
-  ui.homeWalls = (o, x, y, outer) => ((o === 'h' && (y === INSIDE.y0 || y === INSIDE.y1 + 1)) || (o === 'v' && (x === INSIDE.x0 || x === INSIDE.x1 + 1)) ? outer : m(3.5));
+  ui.homeWalls = (o, x, y, outer) => ((o === 'h' && (y === INSIDE.y0 || y === INSIDE.y1 + 1)) || (o === 'v' && (x === INSIDE.x0 || x === INSIDE.x1 + 1)) ? outer : m(4.6));
   ui.homeLevels = Object.fromEntries(STATION_IDS.map((id) => {
     const st = prof.home.stations[id];
     return [STATION_SUB[id], { level: st.renovating && st.level === 0 ? 0 : st.level, damaged: !!st.damaged }];

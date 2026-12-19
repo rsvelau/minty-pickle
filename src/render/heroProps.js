@@ -671,7 +671,7 @@ function buildStopSign() {
 }
 
 // The Home Base front gate's roll-up shutter, down (designer, 2026-12-19: "Monica opens the front door"): galvanised
-// slats in the 5 m x 4.2 m opening (homeBoard.js homeDoor), a yellow bottom rail with a handle, the roll's drum
+// slats in the 5 m x 4.8 m opening (homeBoard.js homeDoor), a yellow bottom rail with a handle, the roll's drum
 // housing and side guides, a push-button box on the right guide. Built across local z (the opening), facing +x;
 // door(k) rolls it up (0 down, 1 rolled away into the drum).
 function slatTexture() {
@@ -690,7 +690,7 @@ function slatTexture() {
 }
 function buildShutter() {
   const root = new THREE.Group();
-  const W = 5.0, H = 4.2;
+  const W = 5.0, H = 4.8;
   const curtain = new THREE.Group();   // origin at the top: it shrinks upward
   const slats = new THREE.BoxGeometry(0.06, H, W, 1, 64, 1).translate(0, -H / 2, 0);
   // Ribbed: each slat's face bulges a little.
