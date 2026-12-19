@@ -49,6 +49,10 @@ CLIP_RULES = {
 }
 INVESTIGATOR_CLIPS = {"Melee_Swing", "Melee_Stab", "Shoot_Pistol", "Shoot_Long", "Reload", "Throw",
                       "Cast", "Use"}
+# The cutscenes' clips (docs/BLENDER_ASSETS.md P1-B); optional, no length rules. Loops close.
+CUTSCENE_CLIPS = {"Drag_Pull", "Dragged", "Startle_Turn", "Aim_Pistol", "Flashlight_Raise", "Kneel_Check",
+                  "Kneel_Rise", "Press_Button", "Lie_Rest", "Stumble_Walk"}
+CUTSCENE_LOOPS = {"Drag_Pull", "Dragged", "Aim_Pistol", "Lie_Rest", "Stumble_Walk"}
 # Raised 2026-11-30 after the phone stress test (docs/ASSET_BUDGET.md): investigators 2,500 -> 5,000
 # triangles; files allow for a colour texture.
 LIMITS = {
@@ -328,7 +332,7 @@ def _check_figure(r, coll, kind, do_export):
     unsaved = [a.name for a in bpy.data.actions if not a.use_fake_user]
     if unsaved:
         r.add("WARN", "Actions without Fake User (lost on save if unassigned)", ", ".join(unsaved))
-    known = set(CLIP_RULES) | (INVESTIGATOR_CLIPS if kind == "investigator" else set())
+    known = set(CLIP_RULES) | (INVESTIGATOR_CLIPS | CUTSCENE_CLIPS if kind == "investigator" else set())
     if kind == "investigator":
         missing_opt = sorted(INVESTIGATOR_CLIPS - set(clips))
         if missing_opt:
@@ -357,7 +361,7 @@ def _check_figure(r, coll, kind, do_export):
             f0 = f1 = 0
         secs = (f1 - f0) / FPS
         lengths[name] = secs
-        lo_s, hi_s, loops = CLIP_RULES.get(name, (None, None, False))
+        lo_s, hi_s, loops = CLIP_RULES.get(name, (None, None, name in CUTSCENE_LOOPS))
         if lo_s is not None:
             r.ok(lo_s - 0.05 <= secs <= hi_s + 0.05, f"clip `{name}`: {lo_s}–{hi_s} s", f"{secs:.2f} s",
                  fail="WARN")
@@ -388,6 +392,10 @@ def _check_figure(r, coll, kind, do_export):
     if "Run" in clips:
         sr = rig.get("stride_run")
         r.ok(isinstance(sr, (int, float)) and sr > 0, "`stride_run` on rig", f"{sr}", fail="WARN")
+    for clip, prop in (("Drag_Pull", "stride_drag"), ("Stumble_Walk", "stride_stumble")):
+        if clip in clips:
+            v = rig.get(prop)
+            r.ok(isinstance(v, (int, float)) and v > 0, f"`{prop}` on rig ({clip})", f"{v}", fail="WARN")
     ev_raw = rig.get("events")
     try:
         ev = json.loads(ev_raw) if isinstance(ev_raw, str) else None

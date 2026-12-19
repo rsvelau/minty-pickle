@@ -392,6 +392,9 @@ stars fade out on the way down.
   thirteen monsters are animated models; each card ability plays its own clip. A monster's model is fetched
   only when it appears. The Hellhounds are one model copied into a pack; the Shadow People rise round a player
   only to strike; the Strigoi climbs out of a coffin at its Lair; the Adze's model is the cocoon.
+  2026-12-19 (docs/BLENDER_ASSETS.md P1): the Malformed Werewolf has its model (10 clips, Leap for the ambush), the
+  starters ten cutscene clips (drag, dragged, aim, flashlight, kneel, lie, stumble...), and the props for the
+  tutorial's scenes are in (close-up altar, revolver, flashlight, glass burst); their cutscene hooks are still to do.
 - **Marker layouts** (`src/core/markerLayout.js`): New game → **Markers: Default / Random** (shown for maps with a
   seed list). Default is the map's own placement; Random deals every marker somewhere new from one of the map's
   layout seeds (`src/maps/hawthorn-bend.layouts.json`, 1000 seeds made by `node tools/markerSeeds.mjs`).

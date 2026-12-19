@@ -60,6 +60,12 @@ def _n(v):
     return Vector(v).normalized()
 
 
+def _perp(a, b):
+    """a made perpendicular to b (b unit)."""
+    a = Vector(a)
+    return (a - a.dot(b) * b).normalized()
+
+
 def _frame(a, b):
     """Orthonormal basis with x along a and y along b (made perpendicular)."""
     x = _n(a)
@@ -106,7 +112,10 @@ class Rig:
                     w = cur.rotation_difference(frame @ _n(spec[1])) @ wp
                 else:   # "f": hand along dir, socket along socket_dir
                     rest = _frame(self.dir[n], self.socket_dir.get(n, Vector((0, -1, 0))))
-                    tgt = _frame(frame @ _n(spec[1]), frame @ _n(spec[2]))
+                    # The socket (the barrel, the beam) is kept exact; the hand bends to stay at right
+                    # angles to it, as a wrist does round a grip.
+                    sk = frame @ _n(spec[2])
+                    tgt = _frame(_perp(frame @ _n(spec[1]), sk), sk)
                     w = (tgt @ rest.transposed()).to_quaternion()
                 d = wp.inverted() @ w
             world[n] = wp @ d
@@ -415,12 +424,16 @@ STAB = (0.583, [
     (0.583, None),
 ])
 
+# The right hand is aimed with its socket (what it holds) down the barrel: the socket sits at right angles to the
+# hand bone, so the hand points down-forward round the grip and the revolver (props/revolver.glb) aims ahead.
+_GRIP = {"hand_R": ("f", (0, -0.5, -0.87), (0, -1, 0.04))}
+_KICK = {"hand_R": ("f", (0, -0.2, -1), (0, -0.88, 0.48))}
 PISTOL = (0.583, [
     (0.0, None),
-    (0.2, _p(_arms((-0.12, -1, 0.06), (0, -1, 0.05)), chest=(0, 0, 10), head=(4, 0, -8))),
-    ("H", _p(_arms((-0.12, -0.95, 0.3), (0, -0.8, 0.6)), chest=(-5, 0, 10), spine=(-3, 0, 0),
+    (0.2, _p(_arms((-0.12, -1, 0.06), (0, -1, 0.05)), _GRIP, chest=(0, 0, 10), head=(4, 0, -8))),
+    ("H", _p(_arms((-0.12, -0.95, 0.3), (0, -0.8, 0.6)), _KICK, chest=(-5, 0, 10), spine=(-3, 0, 0),
              head=(-4, 0, -8))),
-    (0.33, _p(_arms((-0.12, -1, 0.08), (0, -1, 0.08)), chest=(0, 0, 10), head=(4, 0, -8))),
+    (0.33, _p(_arms((-0.12, -1, 0.08), (0, -1, 0.08)), _GRIP, chest=(0, 0, 10), head=(4, 0, -8))),
     (0.583, None),
 ])
 
@@ -518,11 +531,189 @@ DEATH = (1.25, [
               hips_loc=(0, 0.3, -0.76))),
 ])
 
-LOOPS = {"Idle": idle, "Walk": walk, "Run": run}
+# ---- cutscene clips (docs/BLENDER_ASSETS.md P1-B: the rescue and the homecoming) ---------------------
+#
+# The same for every style: the cutscenes stage them. All in place; loops close. Death's end pose (lying on
+# the back: hips -90° on X, 0.3 m back, 0.76 m down) is where Dragged and Lie_Rest start, so they blend in.
+
+_DEATH_HIPS = (-90, 0, 0)
+_DEATH_LOC = (0, 0.3, -0.76)
+
+
+def _drag_arms(pull):
+    """Both hands low in front, close to the midline (~0.4 m apart), as if holding someone under the arms;
+    `pull` (0..1) draws them in towards the body. (The chest is pitched ~50° forward: these directions are
+    in its frame, so "straight down" is about (0, -0.77, -0.64).)"""
+    return {"upperarm_R": ("a", (-0.04, -0.95 + 0.1 * pull, -0.3)), "forearm_R": ("a", (0.02, -0.95, -0.25)),
+            "upperarm_L": ("a", (0.04, -0.95 + 0.1 * pull, -0.3)), "forearm_L": ("a", (-0.02, -0.95, -0.25)),
+            "hand_R": ("r", (-20, 0, 0)), "hand_L": ("r", (-20, 0, 0))}
+
+
+def drag_pull(t, T, plan, style="male"):
+    """Walking backward, bent at the waist, hauling: two short, effortful steps a cycle."""
+    ph = TAU * t / T
+    c = math.cos(ph)
+    heave = max(0.0, math.cos(2 * ph))          # a heave on each step
+    p = _drag_arms(heave)
+    p["hips_loc"] = (0, 0.03 * heave, -0.19 - 0.02 * heave)
+    p["hips"] = ("r", (14, 0, 4 * c))
+    p["spine"] = ("r", (22 - 4 * heave, 0, -3 * c))
+    p["chest"] = ("r", (14 - 3 * heave, 0, -4 * c))
+    p["neck"] = ("r", (-22, 0, 0))
+    p["head"] = ("r", (-12 + 4 * heave, 0, 0))
+    for side, off in (("L", 0.0), ("R", math.pi)):
+        q = ph + off
+        th = 14 * math.cos(q)                   # backward: the reverse of the walk (+X: the leg behind)
+        swing = max(0.0, math.sin(q))           # lifting while it reaches back
+        sh = 30 + 26 * swing ** 1.5             # knees stay bent under the load
+        p[f"thigh_{side}"] = ("r", (-28 + th - 8 * swing, 0, 0))
+        p[f"shin_{side}"] = ("r", (sh, 0, 0))
+        p[f"foot_{side}"] = ("r", (-(-28 + th - 8 * swing + sh) * 0.9 + 6 * swing, 0, 0))
+        p[f"toe_{side}"] = ("r", (8 * swing, 0, 0))
+    return p
+
+
+def dragged(t, T, plan, style="male"):
+    """On the back, the shoulders lifted (held under the arms, ~0.5 m behind the head), arms limp and raised,
+    heels on the ground, the head lolling."""
+    ph = TAU * t / T
+    s, s2 = math.sin(ph), math.sin(2 * ph)
+    p = {"hips": ("r", (-60 + 1.5 * s2, 2 * s, 0)), "hips_loc": (0, 0.3, -0.67 + 0.01 * s2),
+         "spine": ("r", (8, 0, 2 * s)), "chest": ("r", (14 + 1.5 * s2, 0, 0)),
+         "neck": ("r", (-28 + 6 * math.sin(ph + 1), 0, 10 * s)), "head": ("r", (-20 + 8 * math.sin(ph + 1.4), 6 * s, 18 * s)),
+         # The arms up and back over the rescuers' arms, hanging from the armpits.
+         "upperarm_R": ("a", (-0.55, 0.15, 0.82)), "forearm_R": ("a", (-0.35, -0.55, 0.75)),
+         "upperarm_L": ("a", (0.55, 0.15, 0.82)), "forearm_L": ("a", (0.35, -0.55, 0.75)),
+         "hand_R": ("r", (30, 0, 0)), "hand_L": ("r", (30, 0, 0))}
+    for side, off in (("L", 0.0), ("R", 1.9)):
+        b = max(0.0, math.sin(2 * ph + off)) ** 3          # the heels bump over the road
+        p[f"thigh_{side}"] = ("r", (-17 - 4 * b, 4 if side == "L" else -4, 0))
+        p[f"shin_{side}"] = ("r", (4 + 6 * b, 0, 0))
+        p[f"foot_{side}"] = ("r", (-8, 0, 0))
+    return p
+
+
+def aim_pistol(t, T, plan, style="male"):
+    """Two-handed pistol aim, held: Shoot_Pistol's aim at full extension, breathing."""
+    b = math.sin(TAU * 2 * t / T)
+    sw = math.sin(TAU * t / T)
+    p = base_pose(plan, style)
+    # Isosceles: both arms converge on the centreline, the hands together ~0.55 m out at shoulder height.
+    p.update(_arms((0.25, -0.95, 0.05 + 0.01 * b), (0.15, -1, 0.05 + 0.01 * b),
+                   (-0.25, -0.95, 0.0 + 0.01 * b), (-0.35, -0.95, 0.05 + 0.01 * b)))
+    p["hand_R"] = ("f", (0.1, -0.5, -0.86), (0.05, -1, 0.06 + 0.01 * b))   # the socket down the barrel
+    p["hand_L"] = ("f", (-0.35, -0.45, -0.82), (0, -1, 0.06))             # cupping the right
+    p["chest"] = ("r", (1.5 * b, 0, sw))
+    p["spine"] = ("r", (2, 0, 4))
+    p["neck"] = ("r", (2, 0, -6))
+    p["head"] = ("r", (4, 0, -8))
+    p["thigh_L"] = ("r", (-8, 0, 0))
+    p["shin_L"] = ("r", (6, 0, 0))
+    p["thigh_R"] = ("r", (6, 0, 0))
+    p["hips_loc"] = (0, 0, -0.015 - 0.004 * b)
+    return p
+
+
+def lie_rest(t, T, plan, style="male"):
+    """Laid up on the cot: on the back, head on a pillow, one arm across the chest. Slow breaths, a shift
+    of the hips or two, a turn of the head (the time lapse plays it sped up)."""
+    ph = TAU * t / T
+    b = math.sin(4 * ph)                        # four slow breaths
+    shift = math.sin(ph) * 0.5 + math.sin(2 * ph + 0.7) * 0.5
+    turn = math.sin(ph + 0.4)
+    return {"hips": ("r", (_DEATH_HIPS[0], 4 * shift, 0)), "hips_loc": _DEATH_LOC,
+            "spine": ("r", (1.5 * b, -2 * shift, 0)), "chest": ("r", (2.5 * b, 0, 0)),
+            "neck": ("r", (14, 0, 0)), "head": ("r", (6, 0, 28 * turn)),
+            "upperarm_R": ("a", (-0.28, -0.32, -0.9)), "forearm_R": ("a", (1, -0.35, 0.25 + 0.03 * b)),
+            "hand_R": ("r", (0, 0, 10)),
+            "upperarm_L": ("a", (0.3, 0.05, -1)), "forearm_L": ("a", (0.2, -0.25, -1)), "hand_L": ("r", (-10, 0, 0)),
+            "thigh_L": ("r", (-3, 0, 2 + 2 * shift)), "shin_L": ("r", (6, 0, 0)), "foot_L": ("r", (32, 0, 0)),
+            "thigh_R": ("r", (-2, 0, -3)), "shin_R": ("r", (4 + 10 * max(0.0, shift), 0, 0)),
+            "foot_R": ("r", (30, 0, 0))}
+
+
+def stumble_walk(t, T, plan, style="male"):
+    """Weak and unsteady: a hand pressed to the ribs, short uneven steps, a lurch every second step (as the
+    weight lands on the right foot), the head down."""
+    g = dict(GAITS[("male", "Walk")], thigh=15, knee=34, stance=10, bob=0.012, lean=10, arm=6, bend=20,
+             heel=4, chest=2, spine=1, hips=4)
+    p = _gait(t, T, plan, "male", g)
+    ph = TAU * t / T
+    lurch = max(0.0, -math.cos(ph)) ** 2        # the right foot's stance
+    p["hips_loc"] = (-0.035 * lurch + 0.012 * math.cos(ph), 0, p["hips_loc"][2] - 0.035 * lurch)
+    _add(p, "hips", (0, -6 * lurch, 0))
+    _add(p, "spine", (8 + 4 * lurch, 5 * lurch, 0))
+    _add(p, "chest", (4, 3 * lurch, 0))
+    _add(p, "neck", (14 + 6 * lurch, 0, 0))
+    _add(p, "head", (12 + 6 * lurch, -4 * lurch, 0))
+    # The right hand pressed to the ribs, the elbow out; the left arm hanging loose (no light now).
+    p["upperarm_R"] = ("a", (-0.5, 0.15, -0.85))
+    p["forearm_R"] = ("a", (0.75, -0.55, 0.25))
+    p["hand_R"] = ("r", (0, 0, 25))
+    c = math.cos(ph)
+    p["upperarm_L"] = ("a", (0.22, 0.04 + 0.12 * c, -1))
+    p["forearm_L"] = ("a", (0.12, -0.25 + 0.12 * c, -1))
+    p["hand_L"] = ("r", (-6, 0, 0))
+    return p
+
+
+_GUARD = _p(_arms((-0.45, -0.55, -0.35), (0.35, -0.45, 0.85), (0.45, -0.55, -0.35), (-0.35, -0.45, 0.85)),
+            hips=(0, 0, -28), spine=(-4, 0, -24), chest=(-6, 0, -30), neck=(0, 0, -20), head=(-6, 0, -24),
+            thigh_L=(-14, 0, 0), shin_L=(14, 0, 0), thigh_R=(8, 0, 0), hips_loc=(0.02, 0.04, -0.03))
+STARTLE = (0.417, [
+    (0.0, None),
+    (0.1, _p(_arms((-0.3, -0.2, -0.9), (0.1, -0.6, -0.6)), hips=(0, 0, -6), spine=(-6, 0, -6),
+             chest=(-8, 0, -10), head=(-8, 0, -22), hips_loc=(0, 0.02, 0.0))),
+    (0.28, _GUARD),
+    (0.417, _GUARD),
+])
+
+# The light raised to shoulder height, swept once across the ground ahead (left to right), held.
+_LIGHT_UP = {"upperarm_L": ("a", (0.32, -0.88, -0.12)), "forearm_L": ("a", (0.0, -1, 0.02))}
+FLASHLIGHT = (1.0, [
+    (0.0, None),
+    (0.3, _p(_LIGHT_UP, {"hand_L": ("f", (0.0, -1, 0.0), (0.45, -1, -0.45))}, chest=(0, 0, 10), head=(4, 0, 12))),
+    (0.62, _p(_LIGHT_UP, {"hand_L": ("f", (-0.1, -1, 0.0), (-0.45, -1, -0.45))}, chest=(0, 0, -14),
+              head=(6, 0, -18))),
+    (0.85, _p(_LIGHT_UP, {"hand_L": ("f", (0.0, -1, 0.0), (0.0, -1, -0.42))}, chest=(0, 0, 0), head=(6, 0, 0))),
+    (1.0, _p(_LIGHT_UP, {"hand_L": ("f", (0.0, -1, 0.0), (0.0, -1, -0.42))}, chest=(0, 0, 0), head=(6, 0, 0))),
+])
+
+# Down on the right knee beside someone lying in front, two fingers of the right hand to the neck.
+_KNEEL = _p(_arms((-0.12, -0.72, -0.68), (0.05, -0.55, -0.83)), {"hand_R": ("r", (-25, 0, 0))},
+            hips=(-6, 0, 0), spine=(24, 0, 0), chest=(16, 0, 0), neck=(6, 0, 0), head=(22, 0, 0),
+            thigh_L=(-82, 0, 0), shin_L=(84, 0, 0), foot_L=(-2, 0, 0),
+            thigh_R=(4, 0, 0), shin_R=(92, 0, 0), foot_R=(26, 0, 0), toe_R=(-40, 0, 0),
+            hips_loc=(0, 0.06, -0.46))
+_HALF_KNEEL = _p(_arms((-0.2, -0.45, -0.88), (0.0, -0.5, -0.86)),
+                 hips=(-4, 0, 0), spine=(14, 0, 0), chest=(8, 0, 0), head=(14, 0, 0),
+                 thigh_L=(-55, 0, 0), shin_L=(70, 0, 0), foot_L=(-15, 0, 0),
+                 thigh_R=(-20, 0, 0), shin_R=(70, 0, 0), foot_R=(-10, 0, 0), hips_loc=(0, 0.04, -0.24))
+KNEEL_CHECK = (1.25, [(0.0, None), (0.45, _HALF_KNEEL), (0.85, _KNEEL), (1.0, _KNEEL),
+                      (1.25, {**_KNEEL, "hand_R": ("r", (-30, 0, 4))})])
+KNEEL_RISE = (0.833, [(0.0, {**_KNEEL, "hand_R": ("r", (-30, 0, 4))}), (0.4, _HALF_KNEEL), (0.833, None)])
+
+PRESS = (0.833, [
+    (0.0, None),
+    (0.3, _p(_arms((-0.12, -0.85, -0.3), (0.05, -1, 0.12)), {"hand_R": ("r", (-15, 0, 0))}, chest=(2, 0, 6),
+             head=(4, 0, 4))),
+    (0.42, _p(_arms((-0.1, -0.92, -0.25), (0.04, -1, 0.08)), {"hand_R": ("r", (-25, 0, 0))}, chest=(4, 0, 8),
+              head=(4, 0, 4), hips_loc=(0, -0.02, 0))),
+    (0.55, _p(_arms((-0.12, -0.85, -0.3), (0.05, -1, 0.12)), {"hand_R": ("r", (-15, 0, 0))}, chest=(2, 0, 6),
+              head=(4, 0, 4))),
+    (0.833, None),
+])
+
+CUTSCENE_LOOPS = {"Drag_Pull": drag_pull, "Dragged": dragged, "Aim_Pistol": aim_pistol, "Lie_Rest": lie_rest,
+                  "Stumble_Walk": stumble_walk}
+CUTSCENE_ONE_SHOTS = {"Startle_Turn": STARTLE, "Flashlight_Raise": FLASHLIGHT, "Kneel_Check": KNEEL_CHECK,
+                      "Kneel_Rise": KNEEL_RISE, "Press_Button": PRESS}
+
+LOOPS = {"Idle": idle, "Walk": walk, "Run": run, **CUTSCENE_LOOPS}
 ONE_SHOTS = {
     "Attack_Close": SWING, "Melee_Swing": SWING, "Melee_Stab": STAB, "Shoot_Pistol": PISTOL,
     "Shoot_Long": LONG, "Attack_Ranged": LONG, "Reload": RELOAD, "Throw": THROW, "Cast": CAST,
-    "Use": USE, "Hit": HIT, "Death": DEATH,
+    "Use": USE, "Hit": HIT, "Death": DEATH, **CUTSCENE_ONE_SHOTS,
 }
 ABILITY = CAST          # a monster's card ability with no motion of its own: a lunge forward
 
@@ -643,6 +834,9 @@ def animate(rig, verbose=True, style=None):
         rig["stride"] = _stride(rig, bpy.data.actions["Walk"])
         if "Run" in bpy.data.actions:
             rig["stride_run"] = _stride(rig, bpy.data.actions["Run"])
+        for clip, prop in (("Drag_Pull", "stride_drag"), ("Stumble_Walk", "stride_stumble")):
+            if clip in bpy.data.actions:
+                rig[prop] = _stride(rig, bpy.data.actions[clip])
     rig.animation_data.action = bpy.data.actions.get("Idle")
     bpy.context.scene.frame_set(1)
     if verbose:

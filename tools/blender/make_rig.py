@@ -55,6 +55,13 @@ INVESTIGATOR_CLIPS = {
     "Shoot_Long": (0.75, False), "Reload": (1.25, False), "Throw": (0.75, False),
     "Cast": (0.9, False), "Use": (1.0, False),
 }
+# The cutscenes' clips (docs/BLENDER_ASSETS.md P1-B): the rescue and the homecoming. Not attacks: no `hit`.
+CUTSCENE_CLIPS = {
+    "Drag_Pull": (1.167, True), "Dragged": (2.0, True), "Startle_Turn": (0.417, False),
+    "Aim_Pistol": (2.0, True), "Flashlight_Raise": (1.0, False), "Kneel_Check": (1.25, False),
+    "Kneel_Rise": (0.833, False), "Press_Button": (0.833, False), "Lie_Rest": (6.0, True),
+    "Stumble_Walk": (1.333, True),
+}
 ABILITY_CLIP = (0.9, False)
 ATTACK_CLIPS = {"Attack_Close", "Attack_Ranged", "Melee_Swing", "Melee_Stab", "Shoot_Pistol",
                 "Shoot_Long", "Throw", "Cast"}
@@ -395,7 +402,8 @@ def _make_clips(rig, clips, stride):
         act.use_frame_range = True
         act.frame_start, act.frame_end = 1, end
         act.use_cyclic = loops
-        if name in ATTACK_CLIPS or name not in CORE_CLIPS and name not in INVESTIGATOR_CLIPS:
+        if name in ATTACK_CLIPS or name not in CORE_CLIPS and name not in INVESTIGATOR_CLIPS \
+                and name not in CUTSCENE_CLIPS:
             events[name] = {"hit": round(secs * 0.4, 3)}   # the game's own default: 40% in
     rig.animation_data.action = bpy.data.actions["Idle"]
     rig["stride"] = round(stride, 3)
@@ -494,6 +502,7 @@ def build(plan="investigator", name=None, height=None, clips=(), tail=True, plac
     all_clips = dict(CORE_CLIPS)
     if plan == "investigator":
         all_clips.update(INVESTIGATOR_CLIPS)
+        all_clips.update(CUTSCENE_CLIPS)
     for c in clips:
         all_clips[c.strip().replace(" ", "_")] = ABILITY_CLIP
     # Two steps of a 1.75 m person cover about 1.4 m; scale with size. Adjust once Walk is animated.

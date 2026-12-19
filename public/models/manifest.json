@@ -38,6 +38,7 @@
   "seats": ["mikey", "dylan", "monica", "susan"],
   "monsters": {
     "werewolf": "monsters/werewolf.glb",
+    "malformed-werewolf": "monsters/malformed-werewolf.glb",
     "barghest": "monsters/barghest.glb",
     "barghest-pack": "monsters/barghest.glb",
     "hellhounds": "monsters/hellhounds.glb",
@@ -53,6 +54,10 @@
     "shadow-people": "monsters/shadow-people.glb"
   },
   "props": {
-    "coffin": "props/coffin.glb"
+    "coffin": "props/coffin.glb",
+    "altar-hero": "props/altar-hero.glb",
+    "revolver": "props/revolver.glb",
+    "flashlight": "props/flashlight.glb",
+    "glass-burst": "props/glass-burst.glb"
   }
 }

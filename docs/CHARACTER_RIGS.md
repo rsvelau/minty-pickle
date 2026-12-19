@@ -102,6 +102,11 @@ every frame, so a Cycles F-curve modifier is fine too.
 
 Missing ones fall back to `Attack_Close` / `Attack_Ranged`.
 
+**Cutscene clips** (investigators, 2026-12-19; docs/BLENDER_ASSETS.md P1-B; built for every figure by
+`make_rig.py` `CUTSCENE_CLIPS` and `make_test_anims.py`): `Drag_Pull` (loops; `stride_drag`), `Dragged` (loops),
+`Startle_Turn`, `Aim_Pistol` (loops; holds the revolver), `Flashlight_Raise`, `Kneel_Check`, `Kneel_Rise`,
+`Press_Button`, `Lie_Rest` (loops), `Stumble_Walk` (loops; `stride_stumble`). One-shots hold their last frame.
+
 **Monsters**: one clip per card ability that does something visible, named exactly as on the card
 (`Swoop`, `Perch`, `Torment`, `Seize`, `Death_Gaze`; spaces become `_`). Missing ones fall back to
 `Attack_Close` (attacks) or `Idle` (everything else). Area attacks should read at a distance: big, slow,
@@ -124,13 +129,19 @@ Extra bones in the `SOCKETS` collection that the game hangs things on: **Deform 
 
 | Bone | What hangs there |
 |---|---|
-| `socket_hand_R` | the weapon in use (small separate models, later) |
-| `socket_hand_L` | the flashlight (its lens and beam stay code-built, as now) |
+| `socket_hand_R` | the weapon in use: `props/revolver.glb` (2026-12-19) |
+| `socket_hand_L` | the flashlight: `props/flashlight.glb` (its beam stays code-built) |
 | `socket_head` | where the name tag and the carried-item badge sit (top of the head) |
 | `socket_chest` (monsters) | where the health ring centres, and where hits land (blobs, tracers) |
 
 Point each socket's Y axis (the bone's head-to-tail direction) out along what it holds: down the barrel,
 out of the flashlight.
+
+A hand prop is modelled with what it points along Blender **+Z** (glTF +Y) and its origin at the grip, and is
+parented to the socket with no extra rotation. The back of the hand lies along (-0.707, 0, 0.707) in
+`socket_hand_R`'s frame and (0.707, 0, 0.707) in `socket_hand_L`'s, i.e. Blender (-0.707, -0.707, 0) /
+(0.707, -0.707, 0) in the prop: a gun's top goes there (`tools/blender/make_hand_props.py`). The hold clips aim the
+socket itself ("f" poses in `make_test_anims.py` keep the socket exact and bend the wrist round it).
 
 ### What the game will do with the bones
 The game layers a little on top of the clips, after the mixer runs each frame:
@@ -405,11 +416,17 @@ and the military move in the `tactical` style; everyone else in `male` or `femal
 `investigators` (none is given a seat, so the game doesn't load them yet), but none is in
 `src/game/cards/characters.js` (they need stats). Line-ups: `tools/blender/renders/roster/investigators_*.png`.
 
+2026-12-19: the four starters re-exported with the ten cutscene clips (above; 25 clips): Mikey 391 KB, Dylan
+371 KB, Monica 385 KB, Susan 384 KB, `check_model.py` 110 pass, 0 warn, 0 fail each. Built on Linux with the `bpy`
+module and compressed by `tools/blender/meshopt_glb.mjs`, which also drops animation channels that never leave the
+rest pose (tools/blender/README.md). The roster follows on its next rebuild.
+
 ## Monsters
 
 | Date | Monster | File | Triangles | Shadow | .glb | Notes |
 |---|---|---|---|---|---|---|
 | 2026-11-30 | Werewolf | `monsters/werewolf.glb` | 5,876 | 276 | 546 KB | `make_rig.py` `digitigrade` plan (30 bones, 4 sockets); ~2.1 m hunched (a head over the investigators), 2.3 m upright. Textured (512 px): painted fur, darker muzzle, blood caked on the jaws and hands, shredded sleeves, frayed denim cut-offs. Shaggy silhouette: hackles, a double ruff, cheek, elbow, forearm and calf tufts; glowing red eyes (second material `eyes_glow`, emissive), blood on the jaws and hands, torn denim cut-offs, belt, shirt shreds. Clips from `make_beast_anims.py`: Idle, Walk, Run, Hit, Death, Attack_Close, Vicious_Pursuit, Terrifying_Howl, Lick_Wounds (no Attack_Ranged: falls back to Attack_Close). `stride` 1.37 m, `stride_run` 2.0 m, measured from the gait. Built by `tools/blender/make_werewolf.py`; source `tools/blender/models/werewolf.blend`; renders in `tools/blender/renders/werewolf/`. `check_model.py`: 69 pass, 0 warn, 0 fail. |
+| 2026-12-19 | Malformed Werewolf | `monsters/malformed-werewolf.glb` | 4,487 | 276 | 353 KB | `make_rig.py` `digitigrade` plan at 2.13 m (30 bones, 4 sockets), the rig reshaped for the asymmetry: a long swollen left arm, a short withered right one, the right leg shorter and plantigrade (its IK moved to match). ~1.9 m hunched. Textured (512 px): mangy fur in ragged patches over sore pale skin, a torn ear, torn jeans on the right leg, a shirt strip on the withered arm; amber glowing eyes (`eyes_glow`); a canted head, short crooked muzzle, uneven teeth. Clips from `make_malformed_anims.py`: Idle, Walk (a limp), Run (a three-beat lope, the big arm planting), Hit, Death (rolls onto its right side), Attack_Close (a backhand), Leap (in place, for the window jump), Vicious_Pursuit, Terrifying_Howl, Lick_Wounds. `stride` 1.22 m, `stride_run` 2.67 m. Built by `tools/blender/make_malformed_werewolf.py`; source `tools/blender/models/malformed-werewolf.blend`; renders in `tools/blender/renders/malformed-werewolf/`. `check_model.py`: 70 pass, 0 warn, 0 fail. |
 | 2026-11-30 | Barghest | `monsters/barghest.glb` | 5,976 | 252 | 467 KB | `make_rig.py` `quadruped` plan at 1.25 (~1 m at the shoulder) plus three `wisp_*` bones (27 bones, 2 sockets): the swirls of darkness are six smoky textured ribbons (two per bone), spun round him in every clip. Textured (512 px): painted fur. Shaggy silhouette: spine, belly and flank tufts, a double mane, feathered legs, shaggy cheeks, glowing red eyes (`eyes_glow`), panting open mouth with tongue and fangs. Clips from `make_hound_anims.py`: Idle (panting), Walk and Run (two strides each, so the swirls close their loops), Hit, Attack_Close (bite), Death_Gaze, Stalk, Shadow_Trap. No Death (it has no health; the game's fallback would fade it) and no Attack_Ranged. Built by `tools/blender/make_barghest.py`; source `tools/blender/models/barghest.blend`; renders in `tools/blender/renders/barghest/`. `check_model.py`: 66 pass, 0 warn, 0 fail. |
 | 2026-12-01 | Hellhounds | `monsters/hellhounds.glb` | 3,112 | 216 | 333 KB | `make_rig.py` quadruped 1.05 (24 bones). One hound for the pack (the game copies, scales and tints it: vertex colours multiply the texture, so a tint is a material colour). Charred volcanic rock with glowing ember cracks over the ribs, spine and jaws, basalt plates, obsidian claws, molten eyes (glow). Clips: Idle, Walk, Run (hound family), Hit, Death (rolls onto its side), Attack_Close, Harrow (bite), Pin (pounce), Demonic_Fire (rears and snarls). Kept lean: four on the board at once. Built by `tools/blender/make_monsters.py` (`--who hellhounds`); source `tools/blender/models/hellhounds.blend`; renders in `tools/blender/renders/hellhounds/`. `check_model.py`: 69 pass, 0 warn, 0 fail. |
 | 2026-12-01 | Skinwalker | `monsters/skinwalker.glb` | 2,994 | 264 | 359 KB | `make_rig.py` biped 2.3, no tail (27). Gaunt, too-tall frame under patched coyote and deer pelts, a coyote skull hood with emerald eyes (glow), bone-and-skull straps, scars and green runes (glowing on the forearms and staff), a gnarled staff in the right hand. Clips: humanoid family; Wolf_Prowl, Bear_Maul, Curseblood_Ritual. Built by `tools/blender/make_monsters.py` (`--who skinwalker`); source `tools/blender/models/skinwalker.blend`; renders in `tools/blender/renders/skinwalker/`. `check_model.py`: 69 pass, 0 warn, 0 fail. |

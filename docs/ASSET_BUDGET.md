@@ -217,6 +217,11 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-12-01 | Adze (`monsters/adze.glb`), textured | 1,954 (budget 6,000) + shadow 132 | not measured yet | not measured yet | 200 KB (budget 600) |
 | 2026-12-01 | Shadow People (`monsters/shadow-people.glb`), textured | 1,970 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 270 KB (budget 600) |
 | 2026-12-01 | Coffin (`props/coffin.glb`), textured prop | 149 + shadow 12 | not measured yet | not measured yet | 23 KB (budget ~150); the Strigoi's lair |
+| 2026-12-19 | Malformed Werewolf (`monsters/malformed-werewolf.glb`), textured | 4,487 (budget 6,000) + shadow 276 | not measured yet | not measured yet | 353 KB (budget 600) |
+| 2026-12-19 | Altar, close-up (`props/altar-hero.glb`), cutscene-only | 3,386 (allowed ~20k) + shadow 60 | not measured yet | not measured yet | 280 KB (cutscene-only, 1024 px texture allowed) |
+| 2026-12-19 | Revolver (`props/revolver.glb`), hand prop | 254 (budget 800), no shadow | not measured yet | not measured yet | 11 KB |
+| 2026-12-19 | Flashlight (`props/flashlight.glb`), hand prop | 586 (budget 600), no shadow | not measured yet | not measured yet | 24 KB |
+| 2026-12-19 | Window glass burst (`props/glass-burst.glb`), 31 pieces | 588 (budget 1,500), no shadow | not measured yet | not measured yet | 63 KB |
 | 2026-12-01 | Detective Marcus Vance (`investigators/vance.glb`), textured | 4,258 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 419 KB (budget 450) |
 | 2026-12-01 | Officer Elena Rostova (`investigators/rostova.glb`), textured | 4,232 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 414 KB (budget 450) |
 | 2026-12-01 | Sergeant Major Arthur Miller (`investigators/miller.glb`), textured | 4,046 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 427 KB (budget 450) |

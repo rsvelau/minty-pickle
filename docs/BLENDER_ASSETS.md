@@ -27,6 +27,10 @@ short. **P3** the rest of the roster (no date).
 
 A and B matter most: they're on screen in almost every shot. C is the scene's closing image. D and E are small.
 
+**All five done 2026-12-19** (built with Blender 5.3's `bpy` module on Linux, scripts in `tools/blender/`, each
+in the manifest and checked; notes under each item). What's left is the hooks (each item's **Hook:** / "When it's
+in" line): the cutscenes and the board don't use them yet.
+
 ---
 
 ## P1-A. Malformed Werewolf (`monsters/malformed-werewolf.glb`)
@@ -72,6 +76,14 @@ roughly level with the investigators' heads).
 When it's in, the cutscene's `Attack_Close`, `Hit` and `Run` pick it up by name (the code-built lunge and flinch
 stop), and `Leap` gets hooked to the window jump. Budget: monster, ≤ 6,000 triangles, `shadow` ≤ 500, ≤ 600 KB.
 
+> **Done 2026-12-19.** `tools/blender/make_malformed_werewolf.py` (mesh, texture, rig) and
+> `make_malformed_anims.py` (the 10 clips). 2.13 m rig, 4,487 triangles + shadow 276, 353 KB; `stride` 1.22 m
+> (the limp), `stride_run` 2.67 m (the lope); `hit` events in Attack_Close (0.35 s), Vicious_Pursuit, Terrifying_Howl,
+> Lick_Wounds. The rig itself is reshaped for the asymmetry (longer, heavier left arm; short withered right arm; the
+> right leg plantigrade, its IK targets moved to match), the weights follow. `Death` rolls onto its right side.
+> `check_model.py`: 70 pass, 0 warn, 0 fail. In the manifest, so the board and cutscenes now load it in place of
+> the code-built figure. Renders: `tools/blender/renders/malformed-werewolf/`.
+
 ## P1-B. Cutscene clips (the shared investigator set)
 
 Every investigator shares one skeleton and one set of clips (CHARACTER_RIGS.md §1), so these join the shared set.
@@ -97,6 +109,18 @@ back as noted, so they can arrive one at a time.
 Line up the drag: when a rescuer stands 0.6 m behind the dragged one's head, facing the same way, their hands
 should sit at his armpits. The cutscene places them that way (at the home's 1.7x scale it scales the gap too).
 
+> **Done 2026-12-19.** The ten clips are in the shared set (`make_rig.py` `CUTSCENE_CLIPS`, poses in
+> `make_test_anims.py`); Mikey, Dylan, Monica and Susan re-exported with them (25 clips, 371-391 KB each, under
+> 450; `check_model.py` 110 pass, 0 warn, 0 fail each). `stride_drag` (~0.81 m for Mikey) and `stride_stumble`
+> (~0.99 m) are on each `rig`. The rest of the roster picks them up on its next rebuild.
+> **The drag line-up differs from the plan:** with the rescuer bent over and the hands low (0.6 m off the ground)
+> at the armpits, the rescuer's origin stands **1.21 m behind the dragged figure's origin** (about 0.25 m past the
+> top of his head), facing the same way, not 0.6 m. The two rescuers' hands are 0.34 m apart, so one at each
+> shoulder sit ~0.35 m to either side. Scale both by the figure's size at the homecoming (1.7x).
+> Also: the hold clips now keep each socket exactly where it's aimed (the wrist bends round the grip), which is
+> what puts the revolver's barrel and the flashlight's beam where the clip points them; `Idle`'s low-ready
+> flashlight changed slightly with it.
+
 ## P1-C. The ??? room's altar, close-up (`props/altar-hero.glb`)
 
 The homecoming now ends on Mikey standing before the altar in the ??? room (factory plot `hbAltar`, its sign reads
@@ -118,6 +142,12 @@ ASSET_BUDGET.md rule 7), metres. Cutscene-only (the board keeps its cheap versio
 ~20k triangles, one 1024 px texture plus the emissive glyph map. **Hook:** the cutscene set swaps it in near the
 camera, as it does the van (`heroProps.js` / `cutsceneSet.js`).
 
+> **Done 2026-12-19.** `tools/blender/make_altar_hero.py`: 3,386 triangles (217 glyph quads on `glyph_glow`),
+> one tileable 1024 px stone texture under vertex tints, a box `shadow`; 280 KB. The capstone is two pieces split
+> by a jagged crack, the +Y piece sunk 2 cm. **The standing stones** stand just outside the slab's corners (5.4 m
+> apart along, 3.4 m across): "3 m along, 2 m across" would put them inside the 4.6 x 2.6 m slab.
+> `check_model.py` flags the triangles per space and the 1024 px texture, both allowed for this cutscene-only prop.
+
 ## P1-D. Hand props: revolver and flashlight
 
 The sockets are in every investigator rig already (`socket_hand_R` for the weapon in use, `socket_hand_L` for the
@@ -132,6 +162,14 @@ comes out of her fist. Two small models, parented to the socket by the game:
 **Hook:** the game parents them at the sockets (the revolver only while a pistol skill or the rescue's aim plays).
 Worth it beyond the tutorial: every hunt's flashlight and revolver use them.
 
+> **Done 2026-12-19.** `tools/blender/make_hand_props.py`: revolver 254 triangles, 11 KB; flashlight 586
+> triangles (the lens on `lens_glow`), 24 KB. One mesh each, colours in `Col`, no `shadow` (too small to cast).
+> **Axes, checked in three.js against Mikey's Aim_Pistol and Flashlight_Raise:** parent the model straight to the
+> socket bone, no extra rotation: its +Z (glTF +Y) runs along the socket's Y, down the barrel and out of the lens.
+> The revolver's top (sights, hammer) faces the back of the right hand, Blender (-0.707, -0.707, 0) in the
+> model: in the socket's frame the back of the hand is (-0.707, 0, 0.707). `check_model.py` flags "origin at the
+> base" (they're held at the grip, as asked).
+
 ## P1-E. Window glass burst (`props/glass-burst.glb`)
 
 The ambush: the second wolf bursts out through the Bar's window (the Glass Broken Outward clue). Today there's a
@@ -140,6 +178,13 @@ flat irregular triangles and slivers 5-30 cm across, clear glass with a faint bl
 plane of a 1.2 m x 1.5 m window pane (origin at the pane's centre, the pane facing +X). Plus a frame-sized **jagged
 remnant** (glass teeth left in the frame) as one more object. ≤ 1,500 triangles total. **Hook:** the game throws
 the shards outward along the wolf's leap and leaves the remnant in the frame.
+
+> **Done 2026-12-19.** `tools/blender/make_glass_burst.py`: 30 shards (`shard_01`..`shard_30`, 9-31 cm: radial
+> cracks and three rings round an impact point a little off centre) and `remnant`, 588 triangles, 63 KB. Each
+> shard is a 6 mm plate whose **origin is its own centre** (its object position is the offset from the pane's
+> centre), so the game can spin it in place as it throws it. Glass is a dark solid colour with pale blue-green cut
+> edges (no transparency, ASSET_BUDGET.md rule 3). `check_model.py` flags the separate objects and their
+> unapplied positions: both deliberate.
 
 ---
 

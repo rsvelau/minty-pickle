@@ -24,6 +24,12 @@ Scripts that keep models inside the rules in `../../docs/`. Blender is at
 | `wardrobe.py` | done | An investigator from a short description: build, face, hair, hat, glasses, garments and patterns, sleeves, legs, skirts, shoes, accessories, on the shared rig and atlas. |
 | `make_roster.py` | done | Thirty more investigators described for `wardrobe.py` (`--who vance,...`); `tactical` movement for law enforcement and the military. |
 | `make_coffin.py` | done | The Strigoi's coffin, a textured static prop: `public/models/props/coffin.glb`. |
+| `make_malformed_werewolf.py` | done | The Malformed Werewolf (the tutorial's monster) on a reshaped `digitigrade` rig: lopsided, mangy, a swollen left arm, a withered right one, a human right leg. Saves `models/malformed-werewolf.blend`, exports `public/models/monsters/malformed-werewolf.glb`. |
+| `make_malformed_anims.py` | done | Its ten clips: a limping Walk, a three-beat lope, a backhand Attack_Close, Leap (the window jump, in place), Death on its side, and its card abilities. |
+| `make_altar_hero.py` | done | The ??? room's altar, close-up (cutscene-only): rough stone block, cracked capstone, glowing glyphs (`glyph_glow`), standing stones, candles. `public/models/props/altar-hero.glb`. |
+| `make_hand_props.py` | done | The revolver and the flashlight that hang on the hand sockets (`--only revolver|flashlight`): `public/models/props/<name>.glb`. Barrel / beam along +Z, origin at the grip. |
+| `make_glass_burst.py` | done | A window pane broken outward: 30 shard objects (each with its origin at its centre) and the frame's remnant. `public/models/props/glass-burst.glb`. |
+| `meshopt_glb.mjs` | done | Meshopt-compresses exported .glb files in place, as Blender's own exporter does when its MeshOptimizer library is there (the Linux `bpy` wheel lacks it), and drops animation channels that never leave the rest pose (`--keep-static` keeps them). |
 | `render_figure.py` | done | Review PNGs of a figure: front, side, three-quarter, the board camera's 45° view, and clip poses (`Walk:passing`, `Melee_Swing:hit`, `Death:last`). Cycles, mid-grey, three suns, flat colours. |
 
 ## Check a model
@@ -249,3 +255,36 @@ Renders: `renders/<monster>/`, the line-up as the game draws them in `renders/ro
 Without `--who` it builds all thirty (a few seconds each). Tested 2026-12-01 on Blender 5.3.0 (`bpy` module): all
 pass `check_model.py` with no FAIL (three WARN for height with a tall hat), 3,838–4,500 triangles, 402–443 KB.
 Review sheets: `renders/<id>/sheet.png`; line-ups: `renders/roster/investigators_*.png`.
+
+## The tutorial's assets, built on Linux (2026-12-19)
+
+docs/BLENDER_ASSETS.md P1: the Malformed Werewolf, the ten cutscene clips for the investigators (Mikey, Dylan,
+Monica and Susan re-exported), the close-up altar, the revolver and flashlight, the glass burst. Built with the
+`bpy` module from PyPI (`pip install bpy==5.3.1`, Python 3.13), which runs these scripts as they are:
+
+```bash
+python make_malformed_werewolf.py
+```
+
+```bash
+python make_investigators.py -- --who mikey,dylan,monica,susan
+```
+
+```bash
+python make_altar_hero.py && python make_hand_props.py && python make_glass_burst.py
+```
+
+That wheel ships without Blender's MeshOptimizer library, so its exports come out uncompressed (about twice the
+size). Compress them afterwards, from the repository root:
+
+```bash
+node tools/blender/meshopt_glb.mjs public/models/monsters/malformed-werewolf.glb
+```
+
+It uses the same filters and bit depths as Blender's exporter (a Werewolf rebuilt this way came within 0.1% of the
+shipped file) and leaves out channels that sit at rest in every clip (on an investigator with 25 clips, 1,375 of
+them: 587 KB down to 391 KB). Played back in three.js against the raw export, every bone of every clip lands
+within 10 mm (the 8-bit rotations, as in Blender's own). A file Blender on Windows already compressed is left
+alone. Results: the Malformed Werewolf 4,487 triangles, 353 KB, 70 pass; each starter 110 pass, 371-391 KB; the
+props as their scripts print (check_model.py flags only what their spec allows: the altar's size, the hand props'
+grip origin, the glass's separate shards).
