@@ -6,7 +6,7 @@ import { FIGHT_SPOT, AMBUSH } from '../game/tutorialNight.js';
 // The tutorial's rescue (docs/TUTORIAL.md §5), on the tutorial map, as the night ends: Mikey is down ($fall) with a
 // wolf over him. The van comes up Row 14 from the east, straight through the road closure at M14 (barricades and
 // cones fly), and stops at K14 short of the wrecked car. Dylan jumps out and fires; the wolf runs (designer, 2026-12-18: it runs, a hook
-// for later): out of frame in a moment, north up D. Monica lights the street, Susan drags Mikey to the van. Fade to black.
+// for later): out of the light and out of frame in a moment. Monica lights the street, Susan drags Mikey to the van. Fade to black.
 export const RESCUE = {
   id: 'rescue',
   cast: {
@@ -42,8 +42,9 @@ export const RESCUE = {
       { move: 'wolf', path: [{ at: AMBUSH.leap, dz: 0.05 }], lift: 1.0, leap: 0.8, speed: 6 },
       { cam: { from: { at: AMBUSH.leap, dx: -0.4, dz: 0.25, dy: 0.06 }, look: '@wolf' }, over: 0.5 },
     ] },
-    // It runs him down from behind: the camera past Mikey's shoulder, the wolf coming at us.
-    { if: 'ambush', cam: { from: { at: '$fall', dx: -0.4, dz: -0.36, dy: 0.2 }, look: { at: '@mikey', dx: 0.3 } } },
+    // It runs him down from behind, in one held shot from high up the street behind it (designer, 2026-12-19: both in
+    // frame when it hits): the wolf runs in under the camera, Mikey turns toward us into the blow and falls away.
+    { if: 'ambush', cam: { from: { at: '$fall', dx: 0.95, dz: -0.4, dy: 0.3 }, look: { at: '$fall', dx: 0.12, dz: 0.03, dy: 0.08 } } },
     { if: 'ambush', move: 'wolf', path: [{ at: AMBUSH.leap, dx: -0.4, dz: -0.25 }, { at: 'J14', dz: -0.3 }, { at: '$fall', dx: 0.42, dz: 0.08 }], run: true, speed: 10 },
     { if: 'ambush', together: [
       { face: 'mikey', to: '@wolf', over: 0.35 },
@@ -52,10 +53,7 @@ export const RESCUE = {
       { flash: '#a01010', over: 0.25, delay: 0.3 },
       { sfx: 'hurt', delay: 0.3 },
     ] },
-    { if: 'ambush', together: [
-      { die: 'mikey' },
-      { cam: { look: '@mikey', yaw: 70, pitch: 22, dist: 1.3 }, over: 2.2 },
-    ] },
+    { if: 'ambush', die: 'mikey' },
     { if: 'ambush', wait: 0.6 },
     // --- Mikey on the road, the wolf standing over him ---------------------------------------------------------------
     { cam: { look: '@mikey', yaw: 75, pitch: 24, dist: 1.0 }, over: 0.6 },
@@ -84,23 +82,21 @@ export const RESCUE = {
       { move: 'dylan', path: [{ at: '@van', dx: -0.55, dz: -0.24 }, { at: '$fall', dx: 1.5, dz: -0.05 }], run: true },
       { cam: { look: '@dylan', yaw: 80, pitch: 18, dist: 1.4 }, over: 1.2 },
     ] },
-    // His line: a low shot from the wolf's side of him, the van's lights behind him.
+    // His line, the shot and the wolf's escape in one held shot over Dylan's shoulder, the wolf in the van's lights
+    // (designer, 2026-12-19: no cut). It flinches and scurries off the street sideways, out of the light and out of
+    // frame (into the hedges south of the road, or down D from the fight spot), and keeps going, unseen.
     { together: [
       { face: 'dylan', to: '@wolf', over: 0.2 },
-      { cam: { look: '@dylan', yaw: 280, pitch: 10, dist: 0.75 }, over: 0.8 },
+      { cam: { from: { at: '$fall', dx: 1.95, dz: -0.3, dy: 0.2 }, look: { at: '$fall', dx: 0.5, dz: 0.12, dy: 0.1 } }, over: 0.8 },
     ] },
     { say: 'rescue.2', who: 'Dylan' },
     { anim: 'dylan', clip: 'Shoot_Pistol', wait: false },
     { wait: 0.3 },
     { flash: '#fff6dc', over: 0.2 },
     { sfx: 'shot' },
-    // Hit: a cut in close on the wolf, from the street's north edge just west of it. It flinches and bolts west, past
-    // the camera and out of frame, and the scene moves on (designer, 2026-12-18: a quick exit, not a chase across
-    // town). It keeps running, unseen, north up D.
-    { cam: { from: { at: '@wolf', dx: -0.15, dz: -0.42, dy: 0.12 }, look: '@wolf' } },
     { anim: 'wolf', clip: 'Hit' },
-    { move: 'wolf', path: [{ at: '@wolf', dx: -0.5 }, FIGHT_SPOT, 'D13', 'D11', 'D8'], run: true, speed: 9, wait: false },
-    { wait: 0.9 },
+    { move: 'wolf', path: [{ at: '@wolf', dx: -0.15, dz: 0.45 }, { at: '@wolf', dx: -0.35, dz: 1.2 }], run: true, speed: 9, wait: false },
+    { wait: 1.0 },
     { hide: 'wolf' },
     // Monica and Susan out of the van and to Mikey, Monica's light on him.
     { place: 'monica', at: { at: '@van', dz: -0.2 } },
