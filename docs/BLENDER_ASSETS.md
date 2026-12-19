@@ -204,6 +204,10 @@ cot). These are only worth doing in Blender if the code versions fall short once
 | Rescue van | `props/van-hero.glb` | The crew's van: a 1970s-80s boxy passenger van, two-tone cream and brown with an orange stripe, rust and dirt, roof rack with a tarp and a ladder, spare tyre on the back, plate "HWB 427", a sliding door on the passenger side (+Z when facing +X) as its own object so it can open. Faces +X (props rule: ASSET_BUDGET.md rule 7). Cutscene-only, so over the board's budget: up to ~50k triangles, a 1024 px texture. |
 | Cot | `props/cot-hero.glb` | The Dormitory's iron-framed cot with a mattress, pillow and an army blanket, at the home's 1.7x scale (3.6 m x 1.6 m, mattress top 0.95 m). Only if the code one looks off once `Lie_Rest` is in. |
 
+## Skill animations
+
+The clips and hand props for every player skill have their own plan: **docs/SKILL_ANIMATIONS.md**.
+
 ## P3. The rest of the roster
 
 41 of the 55 monster cards are still drawn in code. None block the tutorial. In star order, the 1-star ones first

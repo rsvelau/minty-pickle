@@ -396,6 +396,8 @@ stars fade out on the way down.
   starters ten cutscene clips (drag, dragged, aim, flashlight, kneel, lie, stumble...), and the props for the
   tutorial's scenes are in (close-up altar, revolver, flashlight, glass burst); all of them now play in the rescue and homecoming cutscenes (new steps `grip`, `shatter`, a move's `gait`,
   cast `model` / `holds` / `beam` / `replaces`).
+  Next: **docs/SKILL_ANIMATIONS.md**, the plan for a clip (and a prop in hand) for every Equipment skill, board
+  action and active synergy: 42 skill clips and 12 action clips in a shared library, a hand-prop kit, in 6 phases.
 - **Marker layouts** (`src/core/markerLayout.js`): New game → **Markers: Default / Random** (shown for maps with a
   seed list). Default is the map's own placement; Random deals every marker somewhere new from one of the map's
   layout seeds (`src/maps/hawthorn-bend.layouts.json`, 1000 seeds made by `node tools/markerSeeds.mjs`).
