@@ -200,8 +200,9 @@ Home Base board (`play/homeBoard.js stage`: people at the home's 1.7x scale) str
   bunk pad: `'#cot'`). The home's own people go about their days round him (their idle life at 14x; Mikey's own
   home figure left out), and the light rises to day and falls back to night three times (`days` step:
   `loop.js setDaylight / setSunPhase`). Nothing else happens (answer 2): no `advanceDay`, no raids, no gear days.
-- **Up again:** Mikey stumbles out of the Dormitory's door under its lamp, the camera hands back to the Home Base
-  view, and the home is the players' as normal (it has no direct control of a character: "regain control" is
+- **Up again:** Mikey stumbles out of the Dormitory's door under its lamp. Cut: he limps in at the ??? room's east
+  door (the Altar, I14/J14) and stops in front of the altar in its purple glow (designer, 2026-12-19). The camera
+  hands back to the Home Base view, and the home is the players' as normal (it has no direct control of a character: "regain control" is
   Home Base play resuming).
 - A first run marks the tutorial `done` as the homecoming starts. A practice run (Extras) watches it and goes back
   to the title.

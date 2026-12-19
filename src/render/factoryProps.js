@@ -326,6 +326,7 @@ export function factoryBuilders({ parts, lightPanel, plane, signTex, halo, rng }
     const h = halo('#8040ff', 10, 0.3);
     h.position.set(0, m(2.2), m(-d * 0.1));
     g.add(glyph, h);
+    g.userData.altar = [0, 0.2, -d * 0.1];   // the altar stone's foot (the homecoming cutscene's '#altar')
     ticks.push((t) => { h.material.opacity = 0.2 + 0.15 * Math.sin(t * 0.9); });
     return done(b);
   };

@@ -684,8 +684,8 @@ export function tick(dt) {
 // The same as the game board's (play.js stage): a scene's cast built fresh, at the home's figure scale, the home's own
 // people hidden while it plays. And two of the home's own: `live` lets the people at home go about their day round the
 // scene's cast (a time lapse: their clock sped up; some of them left out, names off), and `spot('bed')` is where a
-// bunk's lower mattress is, `spot('cot')` a clear spot on the Dormitory's pad for a cot (render/factoryProps.js
-// B.hbDorm, userData.beds and .cot).
+// bunk's lower mattress is, `spot('cot')` a clear spot on the Dormitory's pad for a cot, `spot('altar')` the foot of
+// the ??? room's altar (render/factoryProps.js B.hbDorm userData.beds and .cot, B.hbAltar userData.altar).
 let timeScale = 1;
 export const stage = {
   get grid() { return grid; },
@@ -724,13 +724,14 @@ export const stage = {
     for (const [, f] of figures) f.obj.visible = !without.includes(f.id);
   },
   spot(name) {
-    if (name !== 'bed' && name !== 'cot') return null;
-    let dorm = null;
-    scene.traverse((o) => { if (!dorm && o.userData?.beds && o.visible !== false) dorm = o; });
-    const b = name === 'cot' ? dorm?.userData.cot : dorm?.userData.beds?.[0];
+    const key = name === 'bed' ? 'beds' : name;
+    if (!['beds', 'cot', 'altar'].includes(key)) return null;
+    let bay = null;
+    scene.traverse((o) => { if (!bay && o.userData?.[key] && o.visible !== false) bay = o; });
+    const b = key === 'beds' ? bay?.userData.beds?.[0] : bay?.userData[key];
     if (!b) return null;
-    dorm.updateMatrixWorld(true);
-    return new THREE.Vector3(m(b[0]), m(b[1]), m(b[2])).applyMatrix4(dorm.matrixWorld);
+    bay.updateMatrixWorld(true);
+    return new THREE.Vector3(m(b[0]), m(b[1]), m(b[2])).applyMatrix4(bay.matrixWorld);
   },
 };
 

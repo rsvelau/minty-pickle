@@ -123,4 +123,5 @@ test('the homecoming: on the factory board; the gate, the drag to the Dormitory,
   const out = all.findLast((s) => s.move === 'mikey');
   assert.ok(out.stagger, 'he stumbles out');
   assert.notEqual(all.at(-1).fade, 'out', 'and the players have him (no fade to black)');
+  assert.ok(all.some((s) => s.move === 'mikey' && s.path.some((p) => p.at === '#altar')), 'and he walks up to the ??? room\'s altar');
 });

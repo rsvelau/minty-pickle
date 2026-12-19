@@ -145,7 +145,8 @@ export function rescueVars(state, grid) {
 // the gate's button and the roller shutter goes up; Dylan and Susan drag Mikey in through the yard and the
 // Dormitory's south door (between F17 and F18). Cut: Mikey laid up on a cot in the Dormitory, the time lapse: the
 // others go about their days round him (the home's own life, sped up), the light rising to day and falling to night
-// three times. Cut: Mikey stumbles out of the Dormitory's door, and Home Base is his again.
+// three times. Cut: Mikey stumbles out of the Dormitory's door, and on to the ??? room (the Altar), where he stops in
+// front of the altar; then Home Base is the players' again.
 // The gate (factory.js): the south wall between H18 (in) and H19 (out). The cot: a clear spot on the Dormitory's pad
 // ('#cot', render/factoryProps.js B.hbDorm). No lines yet (the designer writes them).
 export const HOMECOMING = {
@@ -208,7 +209,24 @@ export const HOMECOMING = {
     { cam: { from: { at: 'G18', dx: 0.45, dz: 0.4, dy: 0.4 }, look: { at: 'F17', dz: 0.55, dy: 0.1 } } },
     { fade: 'in', over: 0.8 },
     { move: 'mikey', path: [{ at: 'F18', dz: -0.1 }, { at: 'F18', dx: 0.1, dz: 0.3 }], speed: 1.0, stagger: true },
-    { wait: 0.8 },
+    { face: 'mikey', to: 'J18', over: 0.6 },
+    { wait: 0.5 },
+    // --- Drawn to the ??? room (designer, 2026-12-19): in at its east door (I14/J14), up to the altar; he stops. ------
+    { fade: 'out', over: 0.6 },
+    { hide: 'mikey' },
+    { place: 'mikey', at: { at: 'J14', dx: 0.25 }, face: 'I14' },
+    { light: 'altar', at: { at: '#altar', dz: 0.15 }, colour: '#9a60ff', power: 0, reach: 3 },
+    { light: 'altar', power: 2.5, over: 0 },
+    { cam: { from: { at: 'G13', dx: 0.1, dz: 0.3, dy: 0.42 }, look: { at: 'I14', dy: 0.12 } } },
+    { show: 'mikey' },
+    { fade: 'in', over: 0.6 },
+    { together: [
+      { move: 'mikey', path: [{ at: 'I14' }, { at: 'H14', dx: 0.1, dz: -0.1 }, { at: '#altar', dz: 0.42 }], speed: 1.4, stagger: true },
+      { cam: { from: { at: 'G13', dx: 0.1, dz: 0.3, dy: 0.42 }, look: { at: 'H14', dy: 0.12 } }, over: 5 },
+      { cam: { from: { at: '#altar', dx: 0.35, dz: 0.95, dy: 0.42 }, look: { at: '#altar', dy: 0.12 } }, over: 0, delay: 8.5 },
+    ] },
+    { face: 'mikey', to: '#altar', over: 0.8 },
+    { wait: 2.5 },
   ],
 };
 

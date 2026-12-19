@@ -493,20 +493,6 @@ async function playHomecoming() {
   await playCutscene(HOMECOMING, { holdBlack: practice, stage: homeBoard.stage });
   if (practice) { leaveHome(); showTitle(); liftCutsceneBlack(0.6); }
 }
-// (The end card the night closed on before Home Base was built; kept for a scene that can't play.)
-function showTutorialEnd() {
-  const st = play.session.state;
-  openScreen(`
-    <div class="end-block lost">
-      <div class="end-kind">To be continued</div>
-      <div class="end-glyph">☾</div>
-      <h2 class="screen-title">The night goes black</h2>
-      <p class="screen-note">${st?.tutorial?.end?.reason === 'ambush' ? 'A second wolf. Mikey never saw it coming.' : 'Mikey went down.'} The others got him out. Home Base comes next (still being built).</p>
-    </div>
-    <div class="screen-menu end-menu"><button class="primary" data-act="done" data-focus>Back to the title</button></div>`, (el) => {
-    el.querySelector('[data-act="done"]').addEventListener('click', () => leaveTutorial({ finished: true }));
-  });
-}
 
 // --- New game ---------------------------------------------------------------------------
 // Maps to choose from: built-in, your maps, and the editor's current board.
