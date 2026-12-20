@@ -106,7 +106,12 @@ Missing ones fall back to `Attack_Close` / `Attack_Ranged`.
 `make_rig.py` `CUTSCENE_CLIPS` and `make_test_anims.py`): `Drag_Pull` (loops; `stride_drag`), `Dragged` (loops),
 `Startle_Turn`, `Aim_Pistol` (loops; holds the revolver), `Flashlight_Raise`, `Kneel_Check`, `Kneel_Rise`,
 `Press_Button`, `Lie_Rest` (loops), `Stumble_Walk` (loops; `stride_stumble`). One-shots hold their last frame.
-`Drag_Pull` and `Stumble_Walk` are foot-planted (`make_test_anims.py` `PLANTED`, 2026-12-20): each frame the hips are
+**Ground contact** (2026-12-20; `make_test_anims.py` `ground`, run on every clip of every figure and of the skill-clip
+library): each frame the ankle tips the ball of the foot up to the ground, the toes bend up off it (only up: the kneel
+had them curled under), and whatever is still below (a heel; on a figure with its mesh, the head, hair or hat of one
+lying down) lifts the body. Before it, 49 of Mikey's 78 clips went 1 cm or more into the road (a kneel's toes 18 cm,
+Death 14 cm, lunges 4-7 cm, the tactical walk 2 cm). `node tools/sink_check.mjs all` checks every clip on every
+figure: what remains is the kneeling toes' mesh pressed 1.5-2.4 cm as it bends. `Drag_Pull` and `Stumble_Walk` are foot-planted (`make_test_anims.py` `PLANTED`, 2026-12-20): each frame the hips are
 raised so the lower foot stands on the ground (the drag's crouch had sunk the feet 19 cm into the road). All 34
 investigators have them: the 30 of `make_roster.py` were rebuilt on 2026-12-20 (15 clips to 25; same meshes and
 textures, 354-394 KB).

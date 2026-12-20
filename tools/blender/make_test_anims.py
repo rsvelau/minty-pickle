@@ -683,7 +683,7 @@ FLASHLIGHT = (1.0, [
 _KNEEL = _p(_arms((-0.12, -0.72, -0.68), (0.05, -0.55, -0.83)), {"hand_R": ("r", (-25, 0, 0))},
             hips=(-6, 0, 0), spine=(24, 0, 0), chest=(16, 0, 0), neck=(6, 0, 0), head=(22, 0, 0),
             thigh_L=(-82, 0, 0), shin_L=(84, 0, 0), foot_L=(-2, 0, 0),
-            thigh_R=(4, 0, 0), shin_R=(92, 0, 0), foot_R=(26, 0, 0), toe_R=(-40, 0, 0),
+            thigh_R=(4, 0, 0), shin_R=(92, 0, 0), foot_R=(26, 0, 0), toe_R=(40, 0, 0),
             hips_loc=(0, 0.06, -0.46))
 _HALF_KNEEL = _p(_arms((-0.2, -0.45, -0.88), (0.0, -0.5, -0.86)),
                  hips=(-4, 0, 0), spine=(14, 0, 0), chest=(8, 0, 0), head=(14, 0, 0),
@@ -827,6 +827,8 @@ def animate(rig, verbose=True, style=None):
                         qb = -qb
                     pose[n] = (qa.slerp(qb, u), la.lerp(lb, u) if la is not None else None)
                 _key(rig, pose, f, prev)
+        if plan == "investigator":
+            ground(rig, f0, f1)
         for fc in _fcurves(act, rig):
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
@@ -869,6 +871,134 @@ def _plant(rig, f0, f1):
             continue
         hips.location = hips.location + rest_q.inverted() @ Vector((0, 0, -below))
         hips.keyframe_insert("location", frame=f, group="hips")
+
+
+# Ground contact for every clip (designer, 2026-12-20: "did you find any other animations that make the model sink?"):
+# posed as written, a lunge or a kneel drove the toes 4-18 cm into the road, a fall the feet 14 cm. `ground` runs over
+# each keyed frame: the ankle tips the ball of the foot up to the ground, the toes bend up off it (as toes do when you
+# kneel), and whatever is still under (a heel, a fall) lifts the whole body by that much.
+FOOT_BACK = 0.08     # the heel behind the ankle (m, on the 1.75 m rig; scaled with the hips): the soles as modelled
+FOOT_HALF = 0.055    # half the sole's width at the ball (the heel and toes a little narrower)
+
+
+def _contacts(rig):
+    """Rest points of each sole on the ground (z 0), each carried by a bone: the heel and the ball (middle and both
+    edges) by the foot, the toe tip (middle and edges) by the toe."""
+    bones = rig.data.bones
+    k = bones["hips"].head_local.z / 0.95
+    out = {}
+    for s in "LR":
+        foot, toe = bones[f"foot_{s}"], bones[f"toe_{s}"]
+        fx, fy, tx, ty = foot.head_local.x, foot.head_local.y, toe.head_local.x, toe.head_local.y
+        tip = toe.tail_local
+        out[s] = {
+            "heel": [(f"foot_{s}", Vector((fx + dx * k, fy + FOOT_BACK * k, 0))) for dx in (-0.035, 0, 0.035)],
+            "ball": [(f"foot_{s}", Vector((tx + dx * k, ty, 0))) for dx in (-FOOT_HALF, 0, FOOT_HALF)],
+            "tip": [(f"toe_{s}", Vector((tip.x + dx * k, tip.y, 0))) for dx in (-0.04, 0, 0.04)],
+        }
+    return out
+
+
+def _at(rig, bone, p):
+    """Where a rest point carried by `bone` is now (armature space)."""
+    return rig.pose.bones[bone].matrix @ rig.data.bones[bone].matrix_local.inverted() @ p
+
+
+def _turn_up(rig, bone, points, limit=70.0, sign=None):
+    """Turn `bone` about its own X axis, the way that raises the lowest of `points` (or `sign`: +1 for +X), until it
+    is on the ground (or `limit` degrees). Returns True if it turned."""
+    pb = rig.pose.bones[bone]
+    q0 = pb.rotation_quaternion.copy()
+    low = lambda: min(_at(rig, bone, p).z for p in points)   # noqa: E731
+    z0 = low()
+    if z0 >= -1e-4:
+        return False
+    if sign is None:
+        _set_turn(rig, pb, q0, 5.0)
+        sign = 1.0 if low() > z0 else -1.0
+    z = lambda deg: _set_turn(rig, pb, q0, sign * deg) or low()   # noqa: E731
+    lo, hi = 0.0, limit
+    if z(hi) < 0:
+        lo = hi
+    else:
+        for _ in range(16):
+            mid = (lo + hi) / 2
+            if z(mid) < 0:
+                lo = mid
+            else:
+                hi = mid
+        lo = hi
+    _set_turn(rig, pb, q0, sign * lo)
+    return True
+
+
+def _set_turn(rig, pb, q0, deg):
+    pb.rotation_quaternion = q0 @ Quaternion(Vector((1, 0, 0)), math.radians(deg))
+    bpy.context.view_layer.update()
+
+
+def _body_meshes(rig):
+    """The figure's skinned meshes (none on the bare skill-clip rig), each with the vertices that aren't the feet's:
+    a figure lying down rests on its head, hair or hat, which no bone point knows the size of."""
+    out = []
+    for o in rig.children:
+        if o.type != "MESH" or "shadow" in o.name.lower() or not any(m.type == "ARMATURE" for m in o.modifiers):
+            continue
+        names = {g.index: g.name for g in o.vertex_groups}
+        keep = []
+        for v in o.data.vertices:
+            if not v.groups:
+                continue
+            g = max(v.groups, key=lambda e: e.weight)
+            if not names.get(g.group, "").startswith(("foot_", "toe_")):
+                keep.append(v.index)
+        out.append((o, keep))
+    return out
+
+
+def _body_low(meshes):
+    """The lowest point of the body (not the feet) as posed now, in world z."""
+    low = float("inf")
+    deps = bpy.context.evaluated_depsgraph_get()
+    for o, keep in meshes:
+        ev = o.evaluated_get(deps)
+        me = ev.to_mesh()
+        mw = ev.matrix_world
+        for i in keep:
+            z = (mw @ me.vertices[i].co).z
+            if z < low:
+                low = z
+        ev.to_mesh_clear()
+    return low
+
+
+def ground(rig, f0, f1):
+    """Every frame of the action on `rig`: nothing of the feet below the ground (see above), nor of the body where the
+    rig carries its mesh. Keys what it changes."""
+    if not all(f"{b}_{s}" in rig.pose.bones for b in ("foot", "toe") for s in "LR"):
+        return 0
+    pts = _contacts(rig)
+    meshes = _body_meshes(rig)
+    hips = rig.pose.bones["hips"]
+    rest_q = rig.data.bones["hips"].matrix_local.to_quaternion()
+    worst = 0.0
+    for f in range(f0, f1 + 1):
+        bpy.context.scene.frame_set(f)
+        for s in "LR":
+            if _turn_up(rig, f"foot_{s}", [p for _, p in pts[s]["ball"]], limit=35.0):
+                rig.pose.bones[f"foot_{s}"].keyframe_insert("rotation_quaternion", frame=f, group=f"foot_{s}")
+            # (toes only bend up, +X, as at a walk's toe-off: curled under, as the kneel had them, they dug in)
+            if _turn_up(rig, f"toe_{s}", [p for _, p in pts[s]["tip"]], limit=80.0, sign=1.0):
+                rig.pose.bones[f"toe_{s}"].keyframe_insert("rotation_quaternion", frame=f, group=f"toe_{s}")
+        below = min(_at(rig, b, p).z for s in "LR" for group in pts[s].values() for b, p in group)
+        if meshes:
+            below = min(below, (_body_low(meshes) - rig.matrix_world.translation.z) / max(1e-6, rig.matrix_world.to_scale().z))
+        if below < -1e-4:
+            worst = max(worst, -below)
+            hips.location = hips.location + rest_q.inverted() @ Vector((0, 0, -below))
+            hips.keyframe_insert("location", frame=f, group="hips")
+            bpy.context.view_layer.update()
+    return worst
 
 
 def _stride(rig, act, bone="toe_L"):

@@ -99,7 +99,7 @@ def P(*parts, **bones):
 
 # Legs, reused.
 KNEEL_LEGS = T._p(**dict(thigh_L=(-82, 0, 0), shin_L=(84, 0, 0), foot_L=(-2, 0, 0), thigh_R=(4, 0, 0), shin_R=(92, 0, 0),
-                  foot_R=(26, 0, 0), toe_R=(-40, 0, 0), hips=(-6, 0, 0), hips_loc=(0, 0.06, -0.46)))
+                  foot_R=(26, 0, 0), toe_R=(40, 0, 0), hips=(-6, 0, 0), hips_loc=(0, 0.06, -0.46)))
 HALF_KNEEL_LEGS = T._p(**dict(thigh_L=(-55, 0, 0), shin_L=(70, 0, 0), foot_L=(-15, 0, 0), thigh_R=(-20, 0, 0),
                        shin_R=(70, 0, 0), foot_R=(-10, 0, 0), hips=(-4, 0, 0), hips_loc=(0, 0.04, -0.24)))
 SQUAT_LEGS = T._p(**dict(thigh_L=(-50, 0, 0), shin_L=(100, 0, 0), foot_L=(-50, 0, 0), thigh_R=(-50, 0, 0), shin_R=(100, 0, 0),
@@ -1088,6 +1088,7 @@ def key_clip(rig, R, act, keys, base):
                 qb = -qb
             pose[n] = (qa.slerp(qb, u), la.lerp(lb, u) if la is not None else None)
         T._key(rig, pose, f, prev)
+    T.ground(rig, f0, f1)                    # (nothing of the feet below the ground: make_test_anims.ground)
     for fc in T._fcurves(act, rig):
         for kp in fc.keyframe_points:
             kp.interpolation = "LINEAR"

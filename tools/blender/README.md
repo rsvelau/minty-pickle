@@ -34,6 +34,7 @@ Scripts that keep models inside the rules in `../../docs/`. Blender is at
 | `make_glass_burst.py` | done | A window pane broken outward: 30 shard objects (each with its origin at its centre) and the frame's remnant. `public/models/props/glass-burst.glb`. |
 | `meshopt_glb.mjs` | done | Meshopt-compresses exported .glb files in place, as Blender's own exporter does when its MeshOptimizer library is there (the Linux `bpy` wheel lacks it), and drops animation channels that never leave the rest pose (`--keep-static` keeps them). |
 | `../prop_clip_check.mjs` | done | Clipping check, no browser: poses every (skill clip, hand prop) pair the cards use on one investigator (`node tools/prop_clip_check.mjs <who> [min cm] [filter]`) and lists where the prop goes into the body: depth, moment, body bone, where along the prop, and a per-moment profile. The holding hand and the grip itself are left out. Run it after changing a clip or a prop. |
+| `../sink_check.mjs` | done | Figures through the ground: every clip an investigator plays (its own and the library's), at 30 moments, against where its soles rest (`node tools/sink_check.mjs <who|all> [min cm]`): how deep, when, which bone. |
 | `render_figure.py` | done | Review PNGs of a figure: front, side, three-quarter, the board camera's 45° view, and clip poses (`Walk:passing`, `Melee_Swing:hit`, `Death:last`). Cycles, mid-grey, three suns, flat colours. |
 
 ## Check a model

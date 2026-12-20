@@ -44,7 +44,8 @@ The work is done when all of these hold:
     tracks by node name, so a clip made on one rig plays on any clone with the same bone names.
   - The figure files keep their 25 clips. When both have a clip, the library's wins.
   - Estimate: about 54 clips at about 6 KB each after compression (Mikey's 25 clips came to about 150 KB), so the
-    file comes to roughly 300–350 KB. It gets its own budget line: **≤ 400 KB**.
+    file comes to roughly 300–350 KB. It gets its own budget line: **≤ 400 KB**, raised to **≤ 450 KB** on 2026-12-20 when ground contact keyed the
+    feet and toes in every clip (409 KB).
   - Investigators move in three styles (male, female, tactical). Skill clips are style-neutral at first; a per-style
     library is a later option, not a need.
 - **D2. Clips by motion, not by card.**

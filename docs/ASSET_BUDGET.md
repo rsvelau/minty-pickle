@@ -198,10 +198,10 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-11-30 | **Figures** (the untextured ~2,000-triangle versions): 12 animated (Mikey, Dylan, Monica, Susan, Werewolf, Barghest, twice each) walking on Hawthorn Bend, Medium, midnight, Android phone | ~2,000 each | ≥ 2.0× (60 fps, slowest 10% 59) | ≥ 1.9× (60 fps, slowest 10% 57) | **Pass.** Against no figures: close-up frame cost 17.1 → 30.4 ms (slowest 10% 20.8 → 33.9), draw calls 208 → 444. Most of that is the shadow map redrawn every frame while figures move (a plain shadow-redraw frame was already 26.2 ms), so the figures themselves add ~4 ms. The 6-figure run wasn't measured (12 passes). |
 | 2026-11-24 | Forest (blocked), code-built | 872 per space | ≥ 1.9× (35 × 35) | 1.4× (35 × 35) | board 1.22M, over the 1.1M map budget when it fills a whole map |
 | 2026-11-24 | Hawthorn Bend (map) | 0.24M on the board | ≥ 1.9× | ≥ 1.9× | reference map |
-| 2026-11-30 | Mikey (`investigators/grunge.glb`), textured | 4,550 (budget 5,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 391 KB (budget 450), male clip set; 512 px colour texture; replaced the 2026-11-29 untextured 2,096 |
-| 2026-11-30 | Dylan (`investigators/dylan.glb`), textured | 4,382 (budget 5,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 371 KB (budget 450), male clip set; 512 px colour texture |
-| 2026-11-30 | Monica (`investigators/monica.glb`), textured | 4,704 (budget 5,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 385 KB (budget 450), female clip set; 512 px colour texture |
-| 2026-11-30 | Susan (`investigators/susan.glb`), textured | 4,517 (budget 5,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 384 KB (budget 450), female clip set; 512 px colour texture |
+| 2026-11-30 | Mikey (`investigators/grunge.glb`), textured | 4,550 (budget 5,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 395 KB (budget 450), male clip set; 512 px colour texture; replaced the 2026-11-29 untextured 2,096 |
+| 2026-11-30 | Dylan (`investigators/dylan.glb`), textured | 4,382 (budget 5,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 376 KB (budget 450), male clip set; 512 px colour texture |
+| 2026-11-30 | Monica (`investigators/monica.glb`), textured | 4,704 (budget 5,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 389 KB (budget 450), female clip set; 512 px colour texture |
+| 2026-11-30 | Susan (`investigators/susan.glb`), textured | 4,517 (budget 5,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 388 KB (budget 450), female clip set; 512 px colour texture |
 | 2026-11-30 | Werewolf (`monsters/werewolf.glb`), textured | 5,876 (budget 6,000) + shadow 276 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 546 KB with 9 clips, 30 bones (budget 600); 512 px colour texture + glowing eyes |
 | 2026-11-30 | Barghest (`monsters/barghest.glb`), textured | 5,976 (budget 6,000) + shadow 252 | ≥ 1.9× as part of the 6 (row below) | ≥ 1.9× | 467 KB with 8 clips, 27 bones (budget 600); 512 px colour texture + glowing eyes; the darkness doesn't cast |
 | 2026-11-30 | **Figures, textured at the new limits**: the 6 (Mikey, Dylan, Monica, Susan, Werewolf, Barghest) and 24 (four of each) walking on Hawthorn Bend, Medium, midnight, Android phone | 4,382–5,976 each (~33k for the 6) | 6: ≥ 2.0× (60 fps, slowest 10% 59); 24: ≥ 1.9× (60, 58) | 6: ≥ 1.9× (60, 58); 24: ≥ 1.9× (60, 57) | **Pass.** Close-up against no figures: frame cost 17.0 → 30.8 ms with 6 (slowest 10% 20.9 → 35.6) → 35.2 ms with 24 (41.9); draw calls 198 → 432 → 492. A plain shadow-redraw frame was 23.6 ms, so the 6 add ~7 ms, each further figure ~0.25 ms. Low quality not measured (no shadows there, so cheaper). |
@@ -222,39 +222,39 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-12-19 | Revolver (`props/revolver.glb`), hand prop | 254 (budget 800), no shadow | not measured yet | not measured yet | 11 KB |
 | 2026-12-19 | Flashlight (`props/flashlight.glb`), hand prop | 586 (budget 600), no shadow | not measured yet | not measured yet | 24 KB |
 | 2026-12-19 | Window glass burst (`props/glass-burst.glb`), 31 pieces | 588 (budget 1,500), no shadow | not measured yet | not measured yet | 63 KB |
-| 2026-12-20 | Skill-clip library (`investigators/skill-clips.glb`), 57 clips (Phases 1-5, polish), no mesh | 0 | n/a | n/a | 386 KB (budget 400 KB: docs/SKILL_ANIMATIONS.md D1); loaded once, shared by every investigator |
+| 2026-12-20 | Skill-clip library (`investigators/skill-clips.glb`), 57 clips (Phases 1-5, polish, ground contact), no mesh | 0 | n/a | n/a | 409 KB (budget 450 KB: docs/SKILL_ANIMATIONS.md D1); loaded once, shared by every investigator |
 | 2026-12-20 | Hand kit (`props/hand-kit.glb`): 46 families (Phases 1-3, 5) | 4,280 in all (12-586 a family: the flashlight 586, the revolver 254, the rest under 200), no shadow | not measured yet | not measured yet | 209 KB (budget 250 KB); one part in a hand at a time |
 | 2026-12-20 | Signature props (`props/signature-props.glb`): 15 parts, the legendaries and one-offs (Phase 5) | 2,032 in all (60-196 a part; budget 900 a part), no shadow | not measured yet | not measured yet | 102 KB; one part in a hand at a time |
-| 2026-12-01 | Detective Marcus Vance (`investigators/vance.glb`), textured | 4,258 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 364 KB (budget 450) |
-| 2026-12-01 | Officer Elena Rostova (`investigators/rostova.glb`), textured | 4,232 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 363 KB (budget 450) |
-| 2026-12-01 | Sergeant Major Arthur Miller (`investigators/miller.glb`), textured | 4,046 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 375 KB (budget 450) |
-| 2026-12-01 | Special Agent David Chen (`investigators/chen.glb`), textured | 4,064 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 358 KB (budget 450) |
-| 2026-12-01 | Corporal Tanya Jenkins (`investigators/tjenkins.glb`), textured | 4,366 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 390 KB (budget 450) |
-| 2026-12-01 | Deputy Carl Hawkins (`investigators/hawkins.glb`), textured | 4,324 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 372 KB (budget 450) |
-| 2026-12-01 | SWAT Operator Liam O'Connor (`investigators/oconnor.glb`), textured | 4,046 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 361 KB (budget 450) |
-| 2026-12-01 | Lieutenant Sarah Jenkins-Park (`investigators/jpark.glb`), textured | 4,408 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 367 KB (budget 450) |
-| 2026-12-01 | State Trooper Ray Castellano (`investigators/castellano.glb`), textured | 4,346 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 365 KB (budget 450) |
-| 2026-12-01 | Military Police Specialist Andre Washington (`investigators/washington.glb`), textured | 3,838 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 362 KB (budget 450) |
-| 2026-12-01 | Linda Henderson (`investigators/linda.glb`), textured | 3,960 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 368 KB (budget 450) |
-| 2026-12-01 | Bob Kowalski (`investigators/kowalski.glb`), textured | 3,996 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 368 KB (budget 450) |
-| 2026-12-01 | Dr. Aris Thorne (`investigators/thorne.glb`), textured | 4,276 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 378 KB (budget 450) |
-| 2026-12-01 | Brenda Morales (`investigators/bmorales.glb`), textured | 4,084 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 364 KB (budget 450) |
-| 2026-12-01 | Ken Takahashi (`investigators/takahashi.glb`), textured | 4,200 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 360 KB (budget 450) |
-| 2026-12-01 | Diane Sterling (`investigators/sterling.glb`), textured | 3,912 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 356 KB (budget 450) |
-| 2026-12-01 | Darnell Brooks (`investigators/brooks.glb`), textured | 4,082 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 363 KB (budget 450) |
-| 2026-12-01 | Patricia O'Malley (`investigators/omalley.glb`), textured | 4,068 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 373 KB (budget 450) |
-| 2026-12-01 | George Pappas (`investigators/pappas.glb`), textured | 4,120 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 387 KB (budget 450) |
-| 2026-12-01 | Cynthia Wright (`investigators/wright.glb`), textured | 4,144 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 362 KB (budget 450) |
-| 2026-12-01 | Tyler Zimmerman (`investigators/zimmerman.glb`), textured | 4,130 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 370 KB (budget 450) |
-| 2026-12-01 | Maya Lin (`investigators/maya.glb`), textured | 4,342 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 369 KB (budget 450) |
-| 2026-12-01 | DeShawn Carter (`investigators/carter.glb`), textured | 4,096 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 365 KB (budget 450) |
-| 2026-12-01 | Chloe Beaumont (`investigators/beaumont.glb`), textured | 4,290 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 392 KB (budget 450) |
-| 2026-12-01 | Javier Morales (`investigators/jmorales.glb`), textured | 4,052 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 354 KB (budget 450) |
-| 2026-12-01 | Natasha Ivanova (`investigators/ivanova.glb`), textured | 4,264 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 374 KB (budget 450) |
-| 2026-12-01 | Brandon Miller (`investigators/bmiller.glb`), textured | 4,092 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 380 KB (budget 450) |
-| 2026-12-01 | Aaliyah Jenkins-Ross (`investigators/jross.glb`), textured | 4,500 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 374 KB (budget 450) |
-| 2026-12-01 | Samira Patel (`investigators/patel.glb`), textured | 4,394 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 394 KB (budget 450) |
-| 2026-12-01 | Trevor Novak (`investigators/novak.glb`), textured | 3,938 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 367 KB (budget 450) |
+| 2026-12-01 | Detective Marcus Vance (`investigators/vance.glb`), textured | 4,258 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 370 KB (budget 450) |
+| 2026-12-01 | Officer Elena Rostova (`investigators/rostova.glb`), textured | 4,232 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 367 KB (budget 450) |
+| 2026-12-01 | Sergeant Major Arthur Miller (`investigators/miller.glb`), textured | 4,046 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 380 KB (budget 450) |
+| 2026-12-01 | Special Agent David Chen (`investigators/chen.glb`), textured | 4,064 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 363 KB (budget 450) |
+| 2026-12-01 | Corporal Tanya Jenkins (`investigators/tjenkins.glb`), textured | 4,366 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 394 KB (budget 450) |
+| 2026-12-01 | Deputy Carl Hawkins (`investigators/hawkins.glb`), textured | 4,324 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 378 KB (budget 450) |
+| 2026-12-01 | SWAT Operator Liam O'Connor (`investigators/oconnor.glb`), textured | 4,046 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 366 KB (budget 450) |
+| 2026-12-01 | Lieutenant Sarah Jenkins-Park (`investigators/jpark.glb`), textured | 4,408 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 372 KB (budget 450) |
+| 2026-12-01 | State Trooper Ray Castellano (`investigators/castellano.glb`), textured | 4,346 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 370 KB (budget 450) |
+| 2026-12-01 | Military Police Specialist Andre Washington (`investigators/washington.glb`), textured | 3,838 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 368 KB (budget 450) |
+| 2026-12-01 | Linda Henderson (`investigators/linda.glb`), textured | 3,960 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 373 KB (budget 450) |
+| 2026-12-01 | Bob Kowalski (`investigators/kowalski.glb`), textured | 3,996 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 372 KB (budget 450) |
+| 2026-12-01 | Dr. Aris Thorne (`investigators/thorne.glb`), textured | 4,276 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 382 KB (budget 450) |
+| 2026-12-01 | Brenda Morales (`investigators/bmorales.glb`), textured | 4,084 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 368 KB (budget 450) |
+| 2026-12-01 | Ken Takahashi (`investigators/takahashi.glb`), textured | 4,200 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 364 KB (budget 450) |
+| 2026-12-01 | Diane Sterling (`investigators/sterling.glb`), textured | 3,912 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 360 KB (budget 450) |
+| 2026-12-01 | Darnell Brooks (`investigators/brooks.glb`), textured | 4,082 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 367 KB (budget 450) |
+| 2026-12-01 | Patricia O'Malley (`investigators/omalley.glb`), textured | 4,068 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 377 KB (budget 450) |
+| 2026-12-01 | George Pappas (`investigators/pappas.glb`), textured | 4,120 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 392 KB (budget 450) |
+| 2026-12-01 | Cynthia Wright (`investigators/wright.glb`), textured | 4,144 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 366 KB (budget 450) |
+| 2026-12-01 | Tyler Zimmerman (`investigators/zimmerman.glb`), textured | 4,130 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 374 KB (budget 450) |
+| 2026-12-01 | Maya Lin (`investigators/maya.glb`), textured | 4,342 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 373 KB (budget 450) |
+| 2026-12-01 | DeShawn Carter (`investigators/carter.glb`), textured | 4,096 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 370 KB (budget 450) |
+| 2026-12-01 | Chloe Beaumont (`investigators/beaumont.glb`), textured | 4,290 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 396 KB (budget 450) |
+| 2026-12-01 | Javier Morales (`investigators/jmorales.glb`), textured | 4,052 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 358 KB (budget 450) |
+| 2026-12-01 | Natasha Ivanova (`investigators/ivanova.glb`), textured | 4,264 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 378 KB (budget 450) |
+| 2026-12-01 | Brandon Miller (`investigators/bmiller.glb`), textured | 4,092 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 383 KB (budget 450) |
+| 2026-12-01 | Aaliyah Jenkins-Ross (`investigators/jross.glb`), textured | 4,500 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 379 KB (budget 450) |
+| 2026-12-01 | Samira Patel (`investigators/patel.glb`), textured | 4,394 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 398 KB (budget 450) |
+| 2026-12-01 | Trevor Novak (`investigators/novak.glb`), textured | 3,938 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 371 KB (budget 450) |
 
 ## Later, if needed
 
