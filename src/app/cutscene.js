@@ -276,15 +276,24 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
   // not what's hidden), near the square's top only (a car roof or an awning is not the ground); cached on a fine grid.
   const surfaces = new Map(), ray = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0);
   const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  // The board's tiles stand apart by a hairline (render/scene.js INSET): a ray down that gap finds the ground under
+  // the tiles, and a figure crossing it dropped into it for a step (designer, 2026-12-20). So the highest of five
+  // rays, the point and four around it, `GAP` apart: wider than half the gap, narrower than a step.
+  const GAP = 0.06;
   function surfaceAt(x, z, top) {
     const key = `${Math.round(x * 40)},${Math.round(z * 40)}`;
     if (!surfaces.has(key)) {
-      ray.set(new THREE.Vector3(x, top + 0.5, z), DOWN);
-      ray.far = 1;
-      const hit = ray.intersectObjects([...world.children.filter((o) => o !== group), ...Object.values(cast).filter((c) => c.prop && c.root.visible).map((c) => c.root)], true)
-        .find((h) => h.object.isMesh && !h.object.isSkinnedMesh && h.face && h.face.normal.y > 0.5 && shown(h.object)
-          && h.point.y <= top + 0.01 && h.point.y >= top - m(1) && h.object.material?.blending !== THREE.AdditiveBlending);
-      surfaces.set(key, hit ? hit.point.y : top);
+      const objs = [...world.children.filter((o) => o !== group), ...Object.values(cast).filter((c) => c.prop && c.root.visible).map((c) => c.root)];
+      let best = null;
+      for (const [dx, dz] of [[0, 0], [GAP, 0], [-GAP, 0], [0, GAP], [0, -GAP]]) {
+        ray.set(new THREE.Vector3(x + dx, top + 0.5, z + dz), DOWN);
+        ray.far = 1;
+        const hit = ray.intersectObjects(objs, true)
+          .find((h) => h.object.isMesh && !h.object.isSkinnedMesh && h.face && h.face.normal.y > 0.5 && shown(h.object)
+            && h.point.y <= top + 0.01 && h.point.y >= top - m(1) && h.object.material?.blending !== THREE.AdditiveBlending);
+        if (hit && (best === null || hit.point.y > best)) best = hit.point.y;
+      }
+      surfaces.set(key, best ?? top);
     }
     return surfaces.get(key);
   }

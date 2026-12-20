@@ -806,6 +806,8 @@ def animate(rig, verbose=True, style=None):
                 _key(rig, R.solve(fn((f - f0) / FPS, length, plan, style)), f, prev)
             # Close the loop exactly: the last frame is the first pose.
             _key(rig, first, f1, prev)
+            if act.name in PLANTED:
+                _plant(rig, f0, f1)
         else:
             nominal, keys = ONE_SHOTS.get(act.name, ABILITY)
             hit = events.get(act.name, {}).get("hit")
@@ -844,6 +846,29 @@ def animate(rig, verbose=True, style=None):
             print(f"ANIMATED {name} {length:.3f} s")
         print(f"STYLE {style} stride {rig.get('stride')} stride_run {rig.get('stride_run')}")
     return done
+
+
+# Gaits whose hips drop further than their bent knees take up (the drag's crouch, the stumble's lurch): keyed as
+# posed, the feet went below the ground (designer, 2026-12-20: "the road surface swallows their feet"; Drag_Pull's
+# by 19 cm). `_plant` lifts the hips each frame so the lower foot stands exactly on the ground.
+PLANTED = {"Drag_Pull", "Stumble_Walk"}
+
+
+def _plant(rig, f0, f1):
+    """Each frame: how far the lower foot is below where it stands at rest (the ankle and the toe tip, whichever is
+    lower), and the hips raised (or lowered) by that, so that foot is on the ground."""
+    bones = rig.data.bones
+    hips = rig.pose.bones["hips"]
+    rest_q = bones["hips"].matrix_local.to_quaternion()
+    marks = [(bones[f"foot_{s}"].head_local.z, f"foot_{s}", "head") for s in "LR"]
+    marks += [(bones[f"toe_{s}"].tail_local.z, f"toe_{s}", "tail") for s in "LR"]
+    for f in range(f0, f1 + 1):
+        bpy.context.scene.frame_set(f)
+        below = min(getattr(rig.pose.bones[n], end).z - z0 for z0, n, end in marks)
+        if abs(below) < 1e-4:
+            continue
+        hips.location = hips.location + rest_q.inverted() @ Vector((0, 0, -below))
+        hips.keyframe_insert("location", frame=f, group="hips")
 
 
 def _stride(rig, act, bone="toe_L"):
