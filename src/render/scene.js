@@ -493,11 +493,21 @@ function setShadowRect(r) {
   moon.shadow.camera.updateProjectionMatrix();
   markShadows();
 }
+// A cutscene's camera stands a few metres up and looks along the street: the top of its view never meets the ground,
+// so those rays ran out to 40 cells and the window took in most of the board (48-74 cells a side in the rescue), every
+// building and tree drawn into the shadow map for a few streets in view (designer, 2026-12-20). setShadowReach(n)
+// stops the view at n cells from the camera while a cutscene plays (null: back to the board's rule). Shadows past it
+// are not drawn: at night, past the lamps, nobody sees them. Every future cutscene gets this from app/cutscene.js.
+let shadowReach = null;
+export function setShadowReach(cells) {
+  shadowReach = cells ?? null;
+  shadowWin.win = null;   // (refit on the next frame)
+}
 // The ground in view, as a rectangle in moonlight space, clipped to the
 // whole shadow area (null: nothing of the board in view).
 export function viewShadowRect() {
   const cam = camera.position;
-  const reach = Math.max(40, cam.distanceTo(controls.target) * 1.5); // rays that miss the ground stop here
+  const reach = shadowReach ?? Math.max(40, cam.distanceTo(controls.target) * 1.5); // rays that miss the ground stop here
   const pts = [controls.target.clone().setY(0)];
   for (const [nx, ny] of NDC_CORNERS) {
     tmpRay.set(nx, ny, 0.5).unproject(camera).sub(cam).normalize();

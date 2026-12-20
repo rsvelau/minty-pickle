@@ -13,7 +13,7 @@ import { driveCamera, setDaylight, setSunPhase } from './loop.js';
 import { ui } from './config.js';
 import { sfx } from './sound.js';
 import { markers, labelGroup, refreshMarkers } from '../render/board.js';
-import { __set_camTween, camera, controls, renderer, scene as world, markShadows } from '../render/scene.js';
+import { __set_camTween, camera, controls, renderer, scene as world, markShadows, setShadowReach } from '../render/scene.js';
 import { terrainHeight } from '../render/terrain.js';
 import { play } from '../play/playView.js';
 import { cellAt } from '../game/tutorialNight.js';
@@ -263,13 +263,21 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
   };
 
   // --- each frame ----------------------------------------------------------------------------------
-  let last = null;
+  // Shadows (designer, 2026-12-20; render/scene.js setShadowReach): the moon's shadow map takes in only the ground
+  // within SHADOW_REACH cells of the camera, not most of the board, and is redrawn every frame only while someone in
+  // the cast moves or acts; otherwise SHADOW_IDLE_MS apart (breathing, falling glass). Before, it was redrawn whenever
+  // a swing anywhere in its 50-70 cell window moved, and a walker's shadow kept up only by that chance.
+  const SHADOW_REACH = 12, SHADOW_IDLE_MS = 100;
+  setShadowReach(SHADOW_REACH);
+  let last = null, lastShadow = 0;
   driveCamera((now) => {
     const dt = last === null ? 0 : Math.min(MAX_DT, (now - last) / 1000) / ((typeof window !== 'undefined' && window.__cutsceneSlow) || 1);   // (__cutsceneSlow: checking a moment frame by frame)
     last = now;
     for (const t of [...tasks]) t(dt);
     for (const a of Object.values(cast)) animate(a, dt);
     placeCamera();
+    const acting = Object.values(cast).some((a) => a.root.visible && (a.moving || a.air || a.ch?.busy?.()));
+    if (acting || now - lastShadow > SHADOW_IDLE_MS) { markShadows(); lastShadow = now; }
   });
   // The street as drawn under a figure: a square's top (stage.point) can sit a hand above the road surface the board
   // draws, which a body lying on it shows (designer, 2026-12-18). Found by a ray down through the board (not the cast,
@@ -650,6 +658,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
     ended = true;
     window.removeEventListener('keydown', onKey, true);
     driveCamera(null);
+    setShadowReach(null);
     tasks.clear();
     for (const a of Object.values(cast)) { a.ch?.dispose?.(); if (a.prop) disposeHero(a.prop); }
     for (const name of unhide) stage.hidePiece?.(name, false);

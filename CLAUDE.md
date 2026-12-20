@@ -13,6 +13,8 @@ this file is the working guide.
   `src/play/` the in-game interface; `src/editor/` the map editor; `src/app/` shell; `src/net/` + `server/` online
   play (on the back burner).
 - `tools/` playtest and balance harnesses; `tests/` node:test; `docs/` design notes and results.
+- Cutscenes (`src/app/cutscene.js`, scenes in `src/play/cutscenes.js`): read `docs/CUTSCENES.md` before adding or
+  changing one (the ground probe, the shadow reach and redraws, `userData.ground` on walkable surfaces, grounded clips).
 
 ## Commands
 - Tests: `npm test` (node --test). Keep them all passing.
