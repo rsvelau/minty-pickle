@@ -2649,3 +2649,8 @@ anomalies. In 10 traced S games: 31 Stampedes, 26 ran someone over, 11 of them t
 
 It lands, and wins cost more (tiers home a win: A 4.8 vs 3.8, S 3.7 vs 2.8), but the dilemma is for people: the bots
 don't spread out against it, so the rides stay rare (6 in 10 games, vs 4).
+
+## Cleanups from midnight (Operations, 2026-12-20)
+`START=midnight BOT=expert TEAM_GRADE=<g> node tools/playtest.mjs 10 <ids> 4`: all-D vs the 1★ monsters 48% (89% from
+11 PM); all-C vs the 2★ 9% (82%). Mostly wipes. Details and levers: docs/OPERATIONS.md.
+

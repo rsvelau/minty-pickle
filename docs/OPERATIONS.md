@@ -50,6 +50,20 @@ screens), `rules.js` `setup.carry` (what the hunters hold, in their hands again)
   with **one** Incursion roll at the end (the base fights it when the squad is back).
 - The tally counts every night as a game.
 
+## Cleanups measured (2026-12-20)
+Expert bots, 4 players, 10 games a monster, `START=midnight` (Scouting still happens; no gear carried in):
+
+| Team vs | From 11 PM | Cleanup (from midnight) |
+|---|---|---|
+| all-D vs the ten 1★ | 89% | **48%** (Lantern Man, Kappa, Gremlin 0/10) |
+| all-C vs the eleven 2★ | 82% | **9%** (7 of 11 at 0/10) |
+
+Nearly every loss is a wipe: without the hour of markers before midnight the team meets the monster with only its
+Scouting cards. In an Operation the squad brings what it found on earlier nights, which softens this, but a Cleanup at
+the Operation's stars is far harder than the stars say. Levers to test (not built): a Cleanup draws a monster one star
+lower; each hunter draws 1-2 Equipment cards at a Cleanup's start; Cleanups only from the monsters that hold up from
+midnight; a Cleanup-specific star rating.
+
 ## Open (for the designer)
 1. Lengths 2-4 and the completion bonus (half the nights' bonus) are first guesses.
 2. Should a lost Investigation end the Operation, or only a wipe? (Now: any lost night fails it.)
