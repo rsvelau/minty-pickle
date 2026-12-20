@@ -107,8 +107,9 @@ Missing ones fall back to `Attack_Close` / `Attack_Ranged`.
 `Startle_Turn`, `Aim_Pistol` (loops; holds the revolver), `Flashlight_Raise`, `Kneel_Check`, `Kneel_Rise`,
 `Press_Button`, `Lie_Rest` (loops), `Stumble_Walk` (loops; `stride_stumble`). One-shots hold their last frame.
 `Drag_Pull` and `Stumble_Walk` are foot-planted (`make_test_anims.py` `PLANTED`, 2026-12-20): each frame the hips are
-raised so the lower foot stands on the ground (the drag's crouch had sunk the feet 19 cm into the road). The 30 other
-investigators keep the older clips until they are rebuilt (`make_investigators.py -- --who <ids>`).
+raised so the lower foot stands on the ground (the drag's crouch had sunk the feet 19 cm into the road). All 34
+investigators have them: the 30 of `make_roster.py` were rebuilt on 2026-12-20 (15 clips to 25; same meshes and
+textures, 354-394 KB).
 
 **The shared skill-clip library** (2026-12-20; docs/SKILL_ANIMATIONS.md): the newer skill clips live in one file,
 `public/models/investigators/skill-clips.glb` (manifest `"skillClips"`): a bare investigator rig (no mesh) built by
