@@ -173,10 +173,17 @@ export function rescueVars(state, grid) {
 // front of the altar; then Home Base is the players' again.
 // The gate (factory.js): the south wall between H18 (in) and H19 (out). The cot: a clear spot on the Dormitory's pad
 // ('#cot', render/factoryProps.js B.hbDorm). No lines yet (the designer writes them).
+// Indoors (designer, 2026-12-20): under the factory's high roof (a set piece: render/heroProps.js factoryShell), the
+// sky's light turned down and the home's own lamps off. At the gate only the van's headlights (in through the open
+// shutter) and Monica's flashlight light the way; in the Dormitory, a single lantern by the cot. The time lapse is
+// twice as fast as it was (9 s for three days), Mikey's Lie_Rest played once through it (36 s at 4x: three rests).
 export const HOMECOMING = {
   id: 'homecoming',
+  indoor: 0.3,
   cast: {
-    van: { prop: 'van', at: 'H21', face: 'H19' },
+    roof: { prop: 'factoryShell', at: 'H10', level: 0 },
+    lantern: { prop: 'lantern', at: { at: '#cot', dx: 0.05, dz: 0.24 }, hidden: true },
+    van: { prop: 'van', at: 'H21', face: 'H19', shadows: true },
     shutter: { prop: 'shutter', at: { at: 'H18', dz: 0.5 }, face: 'H19' },
     cot: { prop: 'cot', at: '#cot', face: { at: '#cot', dx: 1 }, hidden: true },
     // (Facing south: lying down, his head is to the north, toward the gate he's dragged in at.)
@@ -185,7 +192,7 @@ export const HOMECOMING = {
     altar: { model: 'altar-hero', at: '#altar', face: '#altarFront', replaces: 'altar' },
     dylan: { investigator: 'dylan', at: { at: 'H20', dx: -0.3 } },
     susan: { investigator: 'susan', at: { at: 'H20', dx: 0.3 } },
-    monica: { investigator: 'monica', at: { at: 'H20', dx: 0.35, dz: -0.3 } },
+    monica: { investigator: 'monica', at: { at: 'H20', dx: 0.35, dz: -0.3 }, holds: { L: 'flashlight' }, beam: 'ahead' },
   },
   steps: [
     // --- The gate -----------------------------------------------------------------------------------------------------
@@ -194,6 +201,7 @@ export const HOMECOMING = {
     { place: 'dylan', at: { at: 'H20', dx: -0.013, dz: -0.174 }, face: '@mikey' },
     { place: 'susan', at: { at: 'H20', dx: 0.113, dz: -0.174 }, face: '@mikey' },
     { cam: { from: { at: 'J21', dz: 0.3, dy: 0.6 }, look: { at: 'H19', dz: 0.45, dy: 0.12 } } },
+    { light: 'beam:monica', power: 9, over: 0 },
     { fade: 'in', over: 1.2 },
     { move: 'monica', path: [{ at: 'H19', dx: 0.42, dz: 0.28 }], speed: 2.2 },
     { face: 'monica', to: { at: 'H19', dx: 0.6, dz: -0.2 } },
@@ -219,22 +227,21 @@ export const HOMECOMING = {
     { hide: 'susan' },
     { hide: 'monica' },
     { show: 'cot' },
+    { show: 'lantern' },
     { rise: 'mikey' },
     { place: 'mikey', at: { at: '#cot', dx: 0.19, dy: 0.15 }, face: { at: '#cot', dx: 1 } },
     { die: 'mikey', instant: true },
     { anim: 'mikey', clip: 'Lie_Rest', speed: 4 },
-    { live: true, speed: 14, without: ['mikey'] },
+    { live: true, speed: 28, without: ['mikey'] },
     { cam: { from: { at: '#cot', dx: 3.4, dz: 2.7, dy: 1.2 }, look: { at: '#cot', dx: 0.6, dz: 0.3 } } },
     { fade: 'in', over: 1.0 },
-    { days: 3, over: 18 },
+    { days: 3, over: 9 },
     { live: false },
     { fade: 'out', over: 0.8 },
     // --- On his feet: out of the Dormitory's door ----------------------------------------------------------------------
     { hide: 'cot' },
     { rise: 'mikey' },
     { place: 'mikey', at: { at: 'F17', dz: -0.05 }, face: 'F18' },
-    { light: 'lamp', at: { at: 'F18', dz: -0.3 }, colour: '#ffdcae', power: 0, reach: 3 },
-    { light: 'lamp', power: 3, over: 0 },
     { cam: { from: { at: 'G18', dx: 0.45, dz: 0.4, dy: 0.4 }, look: { at: 'F17', dz: 0.55, dy: 0.1 } } },
     { fade: 'in', over: 0.8 },
     { move: 'mikey', path: [{ at: 'F18', dz: -0.1 }, { at: 'F18', dx: 0.1, dz: 0.3 }], speed: 1.0, stagger: true, gait: 'Stumble_Walk' },

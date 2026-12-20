@@ -150,9 +150,12 @@ export function init() {
     // the shadow window moved (at most every MOVER_SHADOW_MS), or, as a
     // safety net for anything that didn't ask, every SAFETY_SHADOW_MS.
     // Orbiting the camera alone never redraws it, nor does a still board.
-    const mover = (landmarks?.movedCasters() ?? []).some((p) => inShadowWindow(p.x, p.z));
-    if (renderer.shadowMap.enabled && (shadowsDirty || heightsEasing || play.busy()
-      || (mover && now - lastShadow > MOVER_SHADOW_MS) || now - lastShadow > SAFETY_SHADOW_MS)) {
+    // While the game-start flight runs (shadowsFrozen: app/intro.js), only a change to the board redraws them: the
+    // window is then the whole board, and a swing's quarter-second redraws were a million-triangle frame each, a
+    // steady stutter through the flight (designer, 2026-12-20).
+    const mover = !shadowsFrozen && (landmarks?.movedCasters() ?? []).some((p) => inShadowWindow(p.x, p.z));
+    if (renderer.shadowMap.enabled && (shadowsDirty || heightsEasing || (!shadowsFrozen && play.busy())
+      || (mover && now - lastShadow > MOVER_SHADOW_MS) || (!shadowsFrozen && now - lastShadow > SAFETY_SHADOW_MS))) {
       renderer.shadowMap.needsUpdate = true;
       lastShadow = now;
       __clearShadowsDirty();
@@ -247,6 +250,10 @@ export function setDaylight(k) {
   daylight = Math.max(0, Math.min(1, k));
 }
 // Where the sun is through a day: `phase` 0 sunrise (east) .. 1 sunset (west).
+// Indoors (a cutscene under a roof, designer 2026-12-20): the sky's ambient light at `k` of itself (more by day,
+// through the windows), the moon too where it casts no shadow (no roof to stop it). null: outdoors again.
+let indoor = null;
+export function setIndoor(k) { indoor = k ?? null; }
 export function setSunPhase(phase) {
   if (!moonHome) moonHome = moon.position.clone();
   const r = moonHome.length(), a = Math.PI * Math.max(0.05, Math.min(0.95, phase));
@@ -287,6 +294,10 @@ export function updateDread(dt) {
     FOG.color.copy(SKY);
     FOG.near += 40 * k; FOG.far += 80 * k;
   } else moon.intensity = 1.8;
+  if (indoor != null) {
+    hemi.intensity *= indoor + (daylight ?? 0) * 0.3;
+    if (!moon.castShadow) moon.intensity *= indoor;
+  }
   if (porchLight) porchLight.intensity = porchLight.userData.baseIntensity * flickerAt(0.71, dreadT, dread);
   if (houseWindow) houseWindow.material.color.set('#e9a85c').multiplyScalar(flickerAt(0.71, dreadT, dread));
 }
@@ -373,5 +384,7 @@ export let heightsEasing = false;
 const MOVER_SHADOW_MS = 250;
 const SAFETY_SHADOW_MS = 2000;
 let lastShadow = 0;
+let shadowsFrozen = false;
+export function freezeShadows(on) { shadowsFrozen = !!on; }
 let shadowFrame = false; // did this frame redraw the shadow map? (frame log)
 export let lastFrame = 0;

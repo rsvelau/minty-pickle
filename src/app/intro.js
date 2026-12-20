@@ -12,10 +12,11 @@
 // soon as it has left the view.
 import { ui } from './config.js';
 import { aheadPose } from './pointer.js';
-import { skyMoon, driveCamera, autoRes } from './loop.js';
+import { skyMoon, driveCamera, autoRes, freezeShadows } from './loop.js';
 import { markers, labelGroup, refreshMarkers } from '../render/board.js';
 import { __set_camTween, camera, controls, fitPreset, wake, renderer, scene, holdShadowsWhole } from '../render/scene.js';
 import { play } from '../play/playView.js';
+import { uncullForest } from '../render/surroundings.js';
 import * as THREE from 'three';
 
 // (window.__introSlow stretches it, for checking the stages one by one.)
@@ -116,6 +117,7 @@ export function playIntro() {
   autoRes.paused = true;
   holdShadowsWhole(true);
   warmUp([[over.pos, over.target], [pose.pos, pose.target]]);
+  freezeShadows(true);   // (drawn once in the warm-up, over the whole board: still enough from up there)
   // The flight's own clock. It doesn't start until the frames have settled
   // (just after a game loads, the first few frames are slow while the browser
   // finishes its one-off work: garbage from reading the save, shaders linked
@@ -172,6 +174,14 @@ function warmUp(views) {
   const probe = camera.clone();
   const rt = new THREE.WebGLRenderTarget(64, 64);
   const before = renderer.getRenderTarget();
+  // The markers and the axis labels too, hidden until the flight lands: shown for this, or their models and
+  // textures went up all at once as they faded in (a hitch on landing). And the first view redraws the shadow
+  // map (the whole board), building the shadow shaders now.
+  const shownMarkers = ui.showMarkers, labels = labelGroup.visible;
+  if (shownMarkers) markers.setVisible(true);
+  labelGroup.visible = true;
+  if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
+  uncullForest();
   try {
     for (const [pos, target] of views) {
       probe.position.copy(pos);
@@ -184,11 +194,14 @@ function warmUp(views) {
   } catch (e) { console.error(e); }
   renderer.setRenderTarget(before);
   rt.dispose();
+  if (shownMarkers) markers.setVisible(false);
+  labelGroup.visible = labels;
 }
 // 3. The menus and the markers fade in; the camera is the player's again.
 function finish() {
   running = null;
   autoRes.paused = false;
+  freezeShadows(false);
   holdShadowsWhole(false);
   skyMoon.hide();
   controls.enabled = true;
@@ -215,6 +228,7 @@ export function stopIntro() {
   running = null;
   driveCamera(null);
   autoRes.paused = false;
+  freezeShadows(false);
   holdShadowsWhole(false);
   __set_camTween(null);
   ui.freeCamera = false;

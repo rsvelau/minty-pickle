@@ -108,7 +108,7 @@ back as noted, so they can arrive one at a time.
 | `Kneel_Check` | Susan, "He's still alive" | Drops to one knee beside someone lying down, two fingers to the neck. ~1.2 s in, holds the last frame. | `Idle` |
 | `Kneel_Rise` | Susan, before the drag | Back up from `Kneel_Check` to standing. 0.8 s. | (a cut) |
 | `Press_Button` | Monica, at Home Base's gate | Reaches out at chest height and presses a wall button with the right hand, a small push, back. 0.8 s. | `Use` |
-| `Lie_Rest` | Mikey, laid up on the cot through the three-day time lapse | Lying on the back, head on a pillow, one arm across the chest: slow breathing, a shift or two, a turn of the head. Loops ~6 s. Starts from `Death`'s end pose so it can blend in. The time lapse plays it sped up, so small, slow moves read best. | `Death`'s last frame |
+| `Lie_Rest` | Mikey, laid up on the cot through the three-day time lapse | 36 s, played at 4x through the 9 s time lapse (designer, 2026-12-20: less repetitive in fast forward): three long, still rests with a slow turn between each (on the back, an arm across the chest; turned to the right, a knee drawn up; on the back, a forearm over the eyes), barely any breathing. Keyed every 6th frame (`make_test_anims.py KEY_STEP`). Loops. |
 | `Stumble_Walk` | Mikey, out of the Dormitory and into the ??? room | A weak, unsteady walk: a hand pressed to the ribs, short uneven steps, a lurch every second step, the head down. Loops; add `stride_stumble` to `rig`. | `Walk`, swayed by the game |
 
 Line up the drag: when a rescuer stands 0.6 m behind the dragged one's head, facing the same way, their hands

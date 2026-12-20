@@ -1,7 +1,7 @@
 // The cutscene format: what a scene may say, checked before it plays (pure: no DOM, no three.js).
 //
 // A scene (play/cutscenes.js) is
-//   { id, cast: { name: { investigator | monster | prop | model, at, face, hidden, down, holds, beam, replaces } },
+//   { id, indoor, cast: { name: { investigator | monster | prop | model, at, face, hidden, down, holds, beam, replaces, level, shadows } },
 //     steps: [ step... ], end: 'restore' | 'stay' }
 // and plays its steps in order, each one finished before the next starts (unless it says `wait: false`).
 //
@@ -45,12 +45,18 @@
 //   { act: name, do, from, to, over }           a prop's own motion, from 0 to 1 (the van: 'door')
 //   { knock: spot, from: spot, radius }         set pieces round the spot tumble away from `from`
 //   { together: [step...] }                     these at once, finished when the last one is
+// A scene indoors (designer, 2026-12-20) says `indoor: k`: the sky's ambient light is turned down to k of itself while
+// it plays (the moon is kept out by the roof, a set piece: Home Base's 'factoryShell'), and the stage's own lamps and
+// glows go dark (stage.powerDown), so only the scene's lights (headlights, flashlight beams, a lantern) light it.
+// A cast member may say `level: y` (world units): stood at that height, not on what's under its spot (the roof).
 // A cast member is an investigator (their model), a monster (as the board draws it) or a prop: a detailed set
 // piece (render/heroProps.js; the van), which drives (its wheels turn) where a figure would walk; or a model: a
 // static prop from Blender (models/manifest.json props: 'glass-burst', 'altar-hero'), facing where it faces (`scale`: drawn that much bigger), its
 // `replaces`: the stage's own piece hidden while the scene plays (Home Base: 'altar'). An investigator may carry
 // `holds: { R, L }` (hand props from the start) and `beam: true` (a flashlight's light from the left hand, dark until
-// a light step turns up 'beam:<name>').
+// a light step turns up 'beam:<name>'; `beam: 'ahead'`: from the hand but aimed along the way they face, a little
+// down, so it lights the way as they walk rather than swinging with the arm). A prop may say `shadows: true`: its
+// lights cast shadows (indoors, the van's headlights stop at the walls and come in only through the open door).
 // The board's own vehicles and street pieces near the scene's cameras are swapped for detailed copies while it
 // plays (app/cutsceneSet.js).
 // Any step may say `wait: false`: the next starts at once and this one plays on beside it; and `delay: seconds`:
@@ -63,7 +69,7 @@ export const MODELS = ['glass-burst', 'altar-hero'];
 export const HAND_PROPS = ['revolver', 'flashlight'];
 // A hand prop: one of those, a shape from the hand-prop kit ('kit:bat') or a signature prop ('sig:sword'): render/handProps.js.
 const handProp = (id) => HAND_PROPS.includes(id) || /^(kit|sig):\w+$/.test(id);
-export const PROPS = ['van', 'shutter', 'cot'];
+export const PROPS = ['van', 'shutter', 'cot', 'lantern', 'factoryShell'];
 const EASES = new Set(['inOut', 'in', 'out', 'linear']);
 const LABEL = /^[A-Z]+\d+$/;
 

@@ -9,7 +9,7 @@
 // black as the board comes back, unless `holdBlack`: then it stays until liftCutsceneBlack() (the next
 // screen loads behind it).
 import * as THREE from 'three';
-import { driveCamera, setDaylight, setSunPhase } from './loop.js';
+import { driveCamera, setDaylight, setSunPhase, setIndoor } from './loop.js';
 import { ui } from './config.js';
 import { sfx } from './sound.js';
 import { markers, labelGroup, refreshMarkers } from '../render/board.js';
@@ -91,6 +91,8 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
   markers.setVisible(false);
   labelGroup.visible = false;
   stage.hideBoard(true);
+  // Indoors: the sky's light turned down and the stage's own lamps dark (cutsceneSteps.js `indoor`).
+  if (def.indoor != null) { setIndoor(def.indoor); stage.powerDown?.(true); }
   const group = new THREE.Group();
   world.add(group);
 
@@ -142,7 +144,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
   const turnBy = (a, b) => ((((b - a) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
 
   let set = null;
-  const riders = [];
+  const riders = [], aims = [];
   const shownNow = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
   function rideLights() {
     for (const { l, anchor } of riders) {
@@ -150,6 +152,12 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       l.position.setFromMatrixPosition(anchor.matrixWorld);
       group.worldToLocal(l.position);
       l.intensity = shownNow(anchor) ? l.userData.power : 0;
+    }
+    for (const { l, a } of aims) {
+      const r = a.root, f = new THREE.Vector3(Math.sin(r.rotation.y), 0, Math.cos(r.rotation.y));
+      l.target.position.copy(r.position).addScaledVector(f, m(3.5) * S);
+      l.target.position.y = r.position.y;
+      l.target.updateMatrixWorld();
     }
   }
   // The warm-up (designer, 2026-12-20; docs/CUTSCENES.md): what a scene shows for the first time costs a hitch, its
@@ -243,6 +251,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       const a = { ...built[k], moving: false, speed: 0, phase: 0, run: 0, fallen: 0, held: {}, gait: null };
       group.add(a.root);
       a.root.position.copy(ground(c.at));
+      if (c.level != null) a.root.position.y = c.level;   // (a set piece at its own height: the factory's roof)
       cast[name] = a;
     });
     for (const [name, c] of entries) {
@@ -283,6 +292,9 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       l.target.position.set(0, m(4) * k, 0);
       at.add(l, l.target);
       lights[`beam:${name}`] = l;
+      // `beam: 'ahead'`: aimed along the way they face, a little down (walking, the hand swings; a light carried to
+      // see the way by doesn't), not along the lens.
+      if (c.beam === 'ahead') { at.remove(l.target); group.add(l.target); aims.push({ l, a }); }
     }
     each(def.steps, (st) => {
       if (stepKind(st) !== 'light' || lights[st.light]) return;
@@ -295,7 +307,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
     // van they weren't counted, so the van appearing changed how many lights the scene has, and every material
     // and shadow shader on screen was rebuilt in that frame (the rescue's worst hitch, after the warm-up too:
     // the warm-up's shaders, built with the van shown, were thrown away as soon as it was hidden again).
-    for (const a of Object.values(cast)) {
+    for (const [name, a] of Object.entries(cast)) {
       const found = [];
       a.root.traverse((o) => { if (o.isLight) found.push(o); });
       for (const l of found) {
@@ -305,6 +317,12 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
         l.parent.remove(l);
         group.add(l);
         l.userData.power = l.intensity;
+        if (def.cast[name]?.shadows && l.isSpotLight) {   // (indoors: the van's headlights stop at the walls)
+          l.castShadow = true;
+          l.shadow.mapSize.set(512, 512);
+          l.shadow.bias = -0.0006;
+          l.shadow.camera.near = 0.05;
+        }
         riders.push({ l, anchor });
       }
     }
@@ -632,7 +650,9 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       const n = st.days;
       await tween(st.over ?? n * 6, (k) => {
         const u = k * n, day = u - Math.floor(u);
-        setDaylight(k >= 1 ? 0 : Math.max(0, Math.sin(day * Math.PI)) ** 0.8);
+        const sun = k >= 1 ? 0 : Math.max(0, Math.sin(day * Math.PI)) ** 0.8;
+        setDaylight(sun);
+        for (const a of Object.values(cast)) a.prop?.userData.daylight?.(sun);   // (the roof's windows)
         setSunPhase(day);
         markShadows();
       });
@@ -747,6 +767,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
     stage.hideBoard(false);
     stage.live?.(false);
     setDaylight(null);
+    if (def.indoor != null) { setIndoor(null); stage.powerDown?.(false); }
     if (def.end !== 'stay' || how !== 'done') {
       camera.position.copy(saved.pos);
       controls.target.copy(saved.target);

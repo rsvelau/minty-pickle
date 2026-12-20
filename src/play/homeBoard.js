@@ -717,6 +717,16 @@ export const stage = {
     if (name !== 'altar' || !root) return;
     scene.traverse((o) => { for (const p of o.userData?.altarPieces ?? []) p.visible = !on; });
   },
+  // Indoors after dark (a cutscene's `indoor`, designer 2026-12-20): the home's lamps, glows and lit signs off (shrunk
+  // away, so the stations' own blinking ticks can't bring them back), but the ??? room's altar, which glows of itself.
+  powerDown(on) {
+    scene.traverse((o) => {
+      if (!o.userData?.glow) return;
+      for (let x = o.parent; x; x = x.parent) if (x.userData?.altar) return;
+      if (on) { o.userData.glowScale ??= o.scale.clone(); o.scale.setScalar(1e-4); }
+      else if (o.userData.glowScale) { o.scale.copy(o.userData.glowScale); delete o.userData.glowScale; }
+    });
+  },
   // While a scene plays the home's tags are off; its people come back (and at their own speed) when it ends.
   hideBoard(on) {
     if (!root) return;

@@ -614,22 +614,54 @@ def aim_pistol(t, T, plan, style="male"):
     return p
 
 
+# Lie_Rest (designer, 2026-12-20: "less repetitive and weird in fast forward"): the homecoming plays it four times
+# over (36 s in 9 s) through three days of time lapse, so it is no longer a quick loop of breaths and head turns but
+# three long, still rests with a slow turn between each: on the back, an arm across the chest; turned onto the right
+# shoulder, a knee drawn up; on the back again, an arm over the eyes; then back to the start. Barely any breathing
+# (sped up, breaths read as panting).
+_LIE_BASE = {"hips_loc": _DEATH_LOC, "neck": ("r", (14, 0, 0)), "foot_L": ("r", (32, 0, 0)), "foot_R": ("r", (30, 0, 0))}
+_LIE_POSES = [
+    # On the back, the right arm across the chest, head straight.
+    {"hips": ("r", (_DEATH_HIPS[0], 0, 0)), "spine": ("r", (0, 0, 0)), "chest": ("r", (0, 0, 0)), "head": ("r", (6, 0, 4)),
+     "upperarm_R": ("a", (-0.28, -0.32, -0.9)), "forearm_R": ("a", (1, -0.35, 0.25)), "hand_R": ("r", (0, 0, 10)),
+     "upperarm_L": ("a", (0.3, 0.05, -1)), "forearm_L": ("a", (0.2, -0.25, -1)), "hand_L": ("r", (-10, 0, 0)),
+     "thigh_L": ("r", (-3, 0, 2)), "shin_L": ("r", (6, 0, 0)), "thigh_R": ("r", (-2, 0, -3)), "shin_R": ("r", (4, 0, 0))},
+    # Half turned toward his right side, the head on that cheek, the left knee drawn up, the left arm over his ribs.
+    {"hips": ("r", (_DEATH_HIPS[0], 18, 0)), "spine": ("r", (0, 8, 0)), "chest": ("r", (0, 8, 0)), "head": ("r", (8, 0, -34)),
+     "upperarm_R": ("a", (-0.15, -0.2, -1)), "forearm_R": ("a", (0.3, -0.3, -0.9)), "hand_R": ("r", (0, 0, 0)),
+     "upperarm_L": ("a", (0.28, -0.32, -0.9)), "forearm_L": ("a", (-1, -0.35, 0.25)), "hand_L": ("r", (0, 0, -10)),
+     "thigh_L": ("r", (-38, 0, -6)), "shin_L": ("r", (62, 0, 0)), "thigh_R": ("r", (-6, 0, -2)), "shin_R": ("r", (10, 0, 0))},
+    # On the back again, the left forearm across the eyes, the right hand at his side, legs crossed at the ankle.
+    {"hips": ("r", (_DEATH_HIPS[0], -4, 0)), "spine": ("r", (0, -2, 0)), "chest": ("r", (0, -2, 0)), "head": ("r", (2, 0, 16)),
+     "upperarm_R": ("a", (0.25, 0.05, -1)), "forearm_R": ("a", (0.15, -0.2, -1)), "hand_R": ("r", (-10, 0, 0)),
+     "upperarm_L": ("a", (0.6, -0.35, 0.7)), "forearm_L": ("a", (-0.95, -0.3, -0.05)), "hand_L": ("r", (0, 0, -20)),
+     "thigh_L": ("r", (-2, 0, -4)), "shin_L": ("r", (3, 0, 0)), "thigh_R": ("r", (-4, 0, 6)), "shin_R": ("r", (5, 0, 0))},
+]
+
+
+def _lerp_pose(a, b, u):
+    out = {}
+    for k in a:
+        (ka, va), (kb, vb) = a[k], b[k]
+        out[k] = (ka, tuple(x + (y - x) * u for x, y in zip(va, vb)))
+    return out
+
+
 def lie_rest(t, T, plan, style="male"):
-    """Laid up on the cot: on the back, head on a pillow, one arm across the chest. Slow breaths, a shift
-    of the hips or two, a turn of the head (the time lapse plays it sped up)."""
-    ph = TAU * t / T
-    b = math.sin(4 * ph)                        # four slow breaths
-    shift = math.sin(ph) * 0.5 + math.sin(2 * ph + 0.7) * 0.5
-    turn = math.sin(ph + 0.4)
-    return {"hips": ("r", (_DEATH_HIPS[0], 4 * shift, 0)), "hips_loc": _DEATH_LOC,
-            "spine": ("r", (1.5 * b, -2 * shift, 0)), "chest": ("r", (2.5 * b, 0, 0)),
-            "neck": ("r", (14, 0, 0)), "head": ("r", (6, 0, 28 * turn)),
-            "upperarm_R": ("a", (-0.28, -0.32, -0.9)), "forearm_R": ("a", (1, -0.35, 0.25 + 0.03 * b)),
-            "hand_R": ("r", (0, 0, 10)),
-            "upperarm_L": ("a", (0.3, 0.05, -1)), "forearm_L": ("a", (0.2, -0.25, -1)), "hand_L": ("r", (-10, 0, 0)),
-            "thigh_L": ("r", (-3, 0, 2 + 2 * shift)), "shin_L": ("r", (6, 0, 0)), "foot_L": ("r", (32, 0, 0)),
-            "thigh_R": ("r", (-2, 0, -3)), "shin_R": ("r", (4 + 10 * max(0.0, shift), 0, 0)),
-            "foot_R": ("r", (30, 0, 0))}
+    """Laid up on the cot through the time lapse: three long rests and a slow turn between each (see above)."""
+    n = len(_LIE_POSES)
+    u = (t / T) * n                              # which rest, and how far through it
+    k = int(u) % n
+    f = u - int(u)
+    turn = 0.78                                  # each rest holds still for 78% of its share, then turns
+    w = 0.0 if f < turn else (f - turn) / (1 - turn)
+    w = w * w * (3 - 2 * w)
+    p = _lerp_pose(_LIE_POSES[k], _LIE_POSES[(k + 1) % n], w)
+    b = math.sin(TAU * 9 * t / T)                # nine slow breaths, faint
+    _add(p, "chest", (0.6 * b, 0, 0))
+    _add(p, "spine", (0.3 * b, 0, 0))
+    p.update(_LIE_BASE)
+    return p
 
 
 def stumble_walk(t, T, plan, style="male"):
@@ -709,6 +741,8 @@ CUTSCENE_LOOPS = {"Drag_Pull": drag_pull, "Dragged": dragged, "Aim_Pistol": aim_
 CUTSCENE_ONE_SHOTS = {"Startle_Turn": STARTLE, "Flashlight_Raise": FLASHLIGHT, "Kneel_Check": KNEEL_CHECK,
                       "Kneel_Rise": KNEEL_RISE, "Press_Button": PRESS}
 
+# Clips keyed every `step` frames, not every frame (linear between): Lie_Rest is 36 s of mostly still poses.
+KEY_STEP = {"Lie_Rest": 6}
 LOOPS = {"Idle": idle, "Walk": walk, "Run": run, **CUTSCENE_LOOPS}
 ONE_SHOTS = {
     "Attack_Close": SWING, "Melee_Swing": SWING, "Melee_Stab": STAB, "Shoot_Pistol": PISTOL,
@@ -802,7 +836,8 @@ def animate(rig, verbose=True, style=None):
         if act.name in LOOPS:
             fn = LOOPS[act.name]
             first = R.solve(fn(0.0, length, plan, style))
-            for f in range(f0, f1):
+            step = KEY_STEP.get(act.name, 1)
+            for f in range(f0, f1, step):
                 _key(rig, R.solve(fn((f - f0) / FPS, length, plan, style)), f, prev)
             # Close the loop exactly: the last frame is the first pose.
             _key(rig, first, f1, prev)
@@ -828,7 +863,7 @@ def animate(rig, verbose=True, style=None):
                     pose[n] = (qa.slerp(qb, u), la.lerp(lb, u) if la is not None else None)
                 _key(rig, pose, f, prev)
         if plan == "investigator":
-            ground(rig, f0, f1)
+            ground(rig, f0, f1, KEY_STEP.get(act.name, 1))
         for fc in _fcurves(act, rig):
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
@@ -972,7 +1007,7 @@ def _body_low(meshes):
     return low
 
 
-def ground(rig, f0, f1):
+def ground(rig, f0, f1, step=1):
     """Every frame of the action on `rig`: nothing of the feet below the ground (see above), nor of the body where the
     rig carries its mesh. Keys what it changes."""
     if not all(f"{b}_{s}" in rig.pose.bones for b in ("foot", "toe") for s in "LR"):
@@ -982,7 +1017,7 @@ def ground(rig, f0, f1):
     hips = rig.pose.bones["hips"]
     rest_q = rig.data.bones["hips"].matrix_local.to_quaternion()
     worst = 0.0
-    for f in range(f0, f1 + 1):
+    for f in list(range(f0, f1 + 1, step)) + ([f1] if (f1 - f0) % step else []):
         bpy.context.scene.frame_set(f)
         for s in "LR":
             if _turn_up(rig, f"foot_{s}", [p for _, p in pts[s]["ball"]], limit=35.0):

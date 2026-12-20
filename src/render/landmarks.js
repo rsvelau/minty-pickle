@@ -1598,7 +1598,15 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
   // --- placing them -----------------------------------------------------------------------
   let items = new Map(); // key -> { group, ticks }
   // The Home Base's stations (render/factoryProps.js), drawn by their level (ctx.levels: sub -> { level, damaged }).
-  Object.assign(B, factoryBuilders({ parts, lightPanel, plane, signTex, halo, rng }));
+  // (Every lamp, glow and lit sign of the Home Base marked `glow`: a cutscene indoors turns them off, play/homeBoard.js
+  // stage.powerDown.)
+  const glowing = (o) => { o.userData.glow = true; return o; };
+  Object.assign(B, factoryBuilders({
+    parts, signTex, rng,
+    lightPanel: (...a) => glowing(lightPanel(...a)),
+    halo: (...a) => glowing(halo(...a)),
+    plane: (tex, w, h, o = {}) => (o.lit === false ? plane(tex, w, h, o) : glowing(plane(tex, w, h, o))),
+  }));
 
   const footprints = Object.entries({ ...LANDMARK_SUBS }).filter(([, d]) => Array.isArray(d.footprint));
   const fills = [...Object.entries(LANDMARK_SUBS).filter(([, d]) => d.footprint === 'fill').map(([s]) => s), 'dock', 'seaStack'];

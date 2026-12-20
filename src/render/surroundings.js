@@ -268,6 +268,9 @@ export function setForestDensity(fraction) {
 // Called every frame.
 const tmpFwd = new THREE.Vector3();
 const tmpTo = new THREE.Vector3();
+// Every chunk shown (the next cullForest hides the far ones again): a warm-up draws them all once, so none is sent
+// to the graphics card for the first time mid-flight (app/intro.js).
+export function uncullForest() { for (const c of forestChunks) c.mesh.visible = true; }
 export function cullForest() {
   const far = scene.fog ? scene.fog.far : Infinity;
   camera.getWorldDirection(tmpFwd);

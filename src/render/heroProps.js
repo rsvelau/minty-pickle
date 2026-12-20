@@ -24,7 +24,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { m } from '../core/scale.js';
 import { terrainify } from './terrain.js';
 
-export const HERO_KINDS = ['van', 'wreckedCar', 'barricade', 'cone', 'lampPost', 'stopSign', 'shutter', 'cot'];
+export const HERO_KINDS = ['van', 'wreckedCar', 'barricade', 'cone', 'lampPost', 'stopSign', 'shutter', 'cot', 'lantern', 'factoryShell'];
 export const COT_TOP = 0.95;   // metres: the cot's mattress top (where someone lies on it)
 
 // --- shared bits ------------------------------------------------------------------------------------------------
@@ -207,6 +207,7 @@ function plateTexture(text) {
   });
 }
 
+const ARCH_R = 0.47;     // the van's wheel arches (the wheels: radius ~0.36 at y 0.36)
 function buildVan() {
   const root = new THREE.Group();
   const body = new THREE.Group();     // pitches when it brakes
@@ -218,7 +219,10 @@ function buildVan() {
   const paintWall = phys('vanWall', { vertexColors: true, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.5 });
   // The body's side profile (x along, y up), extruded across. Short hood, raked windscreen, square back.
   const P = new THREE.Shape();
+  // (The wheel arches cut out of the bottom, so the wheels sit in open wells: before, the panel ran across them and
+  // its pale bottom edge showed over the black tyres.)
   P.moveTo(-2.36, 0.32);
+  for (const x of [-1.6, 1.55]) { P.lineTo(x - ARCH_R, 0.32); P.absarc(x, 0.36, ARCH_R, Math.PI, 0, true); P.lineTo(x + ARCH_R, 0.32); }
   P.lineTo(2.3, 0.32); P.quadraticCurveTo(2.44, 0.32, 2.44, 0.46);
   P.lineTo(2.44, 1.04); P.quadraticCurveTo(2.44, 1.18, 2.28, 1.2);
   P.lineTo(1.9, 1.23);
@@ -236,6 +240,9 @@ function buildVan() {
     for (let i = 0; i < pos.count; i += 3) {
       const y = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3;
       c.set(y > 2.0 ? '#e4d3a2' : y > 1.2 ? '#7e4c2a' : y > 1.04 ? '#cf7a2e' : '#e4d3a2');
+      // The arches' tunnels (the wheel wells): dark.
+      const x = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3;
+      if (y < 0.36 + ARCH_R + 0.06 && [-1.6, 1.55].some((ax) => Math.hypot(x - ax, y - 0.36) < ARCH_R + 0.06)) c.set('#141414');
       for (let k = 0; k < 3; k++) col.set([c.r, c.g, c.b], (i + k) * 3);
     }
     shell.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -264,7 +271,8 @@ function buildVan() {
     const tg = new THREE.ShapeGeometry(t).translate(0, 0, zs);
     body.add(meshOf(tg, glass, { cast: false }));
   }
-  for (const z of [-0.45, 0.45]) body.add(meshOf(rbox(0.01, 0.42, 0.78, 0.05, [-2.465, 1.62, z]), glass, { cast: false }));
+  // (Rear windows and tail lights stand 2-3 cm proud of the back: closer, they flickered against it.)
+  for (const z of [-0.45, 0.45]) body.add(meshOf(rbox(0.01, 0.42, 0.78, 0.05, [-2.485, 1.62, z]), glass, { cast: false }));
   // Inside, seen through the glass: the seats, the dash and the wheel.
   const vinyl = std('vinyl', { color: '#3a2a20', roughness: 0.7 });
   for (const z of [-0.45, 0.45]) {
@@ -288,7 +296,7 @@ function buildVan() {
     const lens = meshOf(cyl(0.1, 0.1, 0.02, 32).rotateZ(Math.PI / 2).translate(2.49, 0.78, z), lampOn, { cast: false });
     body.add(lens); heads.push(lens);
     body.add(meshOf(rbox(0.03, 0.08, 0.22, 0.02, [2.48, 0.56, z]), amber, { cast: false }));
-    body.add(meshOf(rbox(0.04, 0.42, 0.16, 0.03, [-2.45, 0.86, z * 1.24]), tail, { cast: false }));
+    body.add(meshOf(rbox(0.04, 0.42, 0.16, 0.03, [-2.49, 0.86, z * 1.24]), tail, { cast: false }));
   }
   // Plates.
   for (const [x, yaw] of [[2.59, Math.PI / 2], [-2.57, -Math.PI / 2]]) {
@@ -747,7 +755,170 @@ function buildCot() {
   root.userData.hero = { kind: 'cot' };
   return root;
 }
-const BUILD = { cot: buildCot, shutter: buildShutter, van: buildVan, wreckedCar: buildWreck, barricade: buildBarricade, cone: buildCone, lampPost: buildLampPost, stopSign: buildStopSign };
+// --- the factory's roof (Home Base, a cutscene's interior) -----------------------------------------------------
+// Designer, 2026-12-20: indoor scenes get a roof and their own light; Home Base looks like the inside of a dingy
+// factory. Over the board's outer walls (6 m, render/board.js ui.homeWalls): a band of corrugated sheet up to a high
+// flat roof (11.5 m), a row of grimy steel-sashed windows round it (they brighten by day: userData.daylight(k)),
+// steel trusses every 7 m across the short span with purlins over them, columns down the long walls, and dead
+// pendant lamps hanging from the trusses. Built in metres, centred, the long side along x (`d` by `w`); the roof and
+// the band cast the moon's shadow, so inside only the scene's own lights show.
+const SHELL_WALL = 5.9, SHELL_H = 11.5;
+function corrugated(seed, base, rust) {
+  return canvas(256, 256, (g, w, h) => {
+    const rnd = rng(seed);
+    for (let x = 0; x < w; x += 16) {
+      const gr = g.createLinearGradient(x, 0, x + 16, 0);
+      gr.addColorStop(0, base[0]); gr.addColorStop(0.5, base[1]); gr.addColorStop(1, base[0]);
+      g.fillStyle = gr; g.fillRect(x, 0, 16, h);
+    }
+    blotches(g, rnd, 26, [0, 0, w, h], rust, 6, 30, 0.55);
+    for (let k = 0; k < 40; k++) {   // run-down streaks
+      const x = rnd() * w, y = rnd() * h * 0.6;
+      g.fillStyle = `rgba(40,24,14,${0.15 + rnd() * 0.25})`; g.fillRect(x, y, 2 + rnd() * 3, 30 + rnd() * 120);
+    }
+    grain(g, w, h, rnd, 3000, 0.08);
+  });
+}
+function sashTexture() {
+  return canvas(256, 192, (g, w, h) => {
+    const rnd = rng(77);
+    g.fillStyle = '#1a1c1a'; g.fillRect(0, 0, w, h);
+    const cols = 6, rows = 4, cw = w / cols, rh = h / rows;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const broken = rnd() < 0.08, dark = rnd() < 0.12;
+      const v = broken ? 8 : dark ? 60 : 120 + rnd() * 50;
+      g.fillStyle = `rgb(${v * 0.82},${v * 0.92},${v * 0.8})`;
+      g.fillRect(c * cw + 4, r * rh + 4, cw - 8, rh - 8);
+    }
+    blotches(g, rnd, 30, [0, 0, w, h], 'rgba(48,40,26,A)', 6, 26, 0.6);   // grime
+    grain(g, w, h, rnd, 2500, 0.1);
+  });
+}
+// A box (metres) whose UVs run in metres over its faces (`per` metres a texture repeat).
+function planarBox(w, h, d, [x, y, z], per = 4) {
+  const gg = new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
+  const pos = gg.attributes.position, nor = gg.attributes.normal, uv = gg.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    const ax = Math.abs(nor.getX(i)), ay = Math.abs(nor.getY(i));
+    const [u, v] = ax > 0.5 ? [pos.getZ(i), pos.getY(i)] : ay > 0.5 ? [pos.getX(i), pos.getZ(i)] : [pos.getX(i), pos.getY(i)];
+    uv.setXY(i, u / per, v / per);
+  }
+  return gg;
+}
+function buildFactoryShell({ d = 119, w = 91 } = {}) {
+  const root = new THREE.Group();
+  const sheetTex = corrugated(31, ['#4a3a30', '#6a5446'], 'rgba(120,60,26,A)');
+  sheetTex.wrapS = sheetTex.wrapT = THREE.RepeatWrapping;
+  const sheet = new THREE.MeshLambertMaterial({ map: sheetTex });
+  terrainify(sheet, { none: true });
+  const roofTex = corrugated(53, ['#2c2a28', '#3e3a36'], 'rgba(90,50,24,A)');
+  roofTex.wrapS = roofTex.wrapT = THREE.RepeatWrapping;
+  const roofMat = new THREE.MeshLambertMaterial({ map: roofTex });
+  terrainify(roofMat, { none: true });
+  const steel = new THREE.MeshLambertMaterial({ color: '#3a3c3e' });
+  terrainify(steel, { none: true });
+  const H = SHELL_H, T = 0.35, top = 10.2, low = 7.2, win = 4.6, bay = 7;
+  // The band round the top of the walls, with a window in every 7 m bay.
+  const band = [];
+  const panes = [];
+  for (const [len, at, along] of [[d, w / 2, 'x'], [d, -w / 2, 'x'], [w, d / 2, 'z'], [w, -d / 2, 'z']]) {
+    const box = (a, b, y0, y1) => {   // from a to b along the side, y0..y1 up
+      const c = (a + b) / 2, l = b - a;
+      band.push(along === 'x' ? planarBox(l, y1 - y0, T, [c, y0, at]) : planarBox(T, y1 - y0, l, [at, y0, c]));
+    };
+    box(-len / 2 - T, len / 2 + T, SHELL_WALL, low);
+    box(-len / 2 - T, len / 2 + T, top, H + 0.2);
+    const n = Math.round(len / bay), step = len / n;
+    for (let k = 0; k <= n; k++) {
+      const c = -len / 2 + k * step, half = k === 0 || k === n ? (step - win) / 2 : (step - win) / 2;
+      box(c - half, c + half, low, top);
+      if (k < n) {
+        const pc = c + step / 2;
+        const pg = new THREE.PlaneGeometry(win, top - low).translate(0, (low + top) / 2, 0);
+        if (along === 'z') pg.rotateY(Math.PI / 2);
+        panes.push(along === 'x' ? pg.translate(pc, 0, at) : pg.translate(at, 0, pc));
+      }
+    }
+  }
+  root.add(merged(band, sheet, { cast: true, receive: false }));
+  const sash = sashTexture();
+  const glassMat = new THREE.MeshLambertMaterial({ map: sash, emissive: '#ffffff', emissiveMap: sash, emissiveIntensity: 0.012, side: THREE.DoubleSide });
+  terrainify(glassMat, { none: true });
+  root.add(merged(panes, glassMat, { cast: true, receive: false }));
+  // The roof: one slab, a lip past the walls.
+  root.add(meshOf(planarBox(d + 1.2, 0.4, w + 1.2, [0, H, 0], 6), roofMat, { cast: true, receive: false }));
+  // Steel: trusses across the short span every bay, purlins along, columns down the long walls (one batch).
+  const parts = [];   // [size x, size y, size z, x, y, z, tilt about x]
+  const chordLo = H - 2.6, chordHi = H - 0.25, panel = 3.5;
+  const nt = Math.round(d / bay);
+  for (let k = 0; k <= nt; k++) {
+    const x = -d / 2 + k * (d / nt);
+    parts.push([0.3, 0.35, w, x, chordHi, 0, 0], [0.3, 0.3, w, x, chordLo, 0, 0]);
+    const np = Math.round(w / panel), ps = w / np;
+    for (let j = 0; j <= np; j++) {
+      const z = -w / 2 + j * ps;
+      parts.push([0.16, chordHi - chordLo, 0.16, x, (chordHi + chordLo) / 2, z, 0]);
+      if (j < np) {
+        const len = Math.hypot(ps, chordHi - chordLo), ang = Math.atan2(chordHi - chordLo, ps) * (j % 2 ? 1 : -1);
+        parts.push([0.12, 0.12, len, x, (chordHi + chordLo) / 2, z + ps / 2, ang]);
+      }
+    }
+    for (const s of [-1, 1]) parts.push([0.5, H, 0.35, x, H / 2, s * (w / 2 - 0.4), 0]);
+  }
+  for (let z = -w / 2 + panel / 2; z < w / 2; z += panel) parts.push([d, 0.2, 0.14, 0, H - 0.1, z, 0]);
+  const unit = new THREE.BoxGeometry(1, 1, 1);
+  const inst = new THREE.InstancedMesh(unit, steel, parts.length);
+  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  parts.forEach(([a, b, c, x, y, z, rx], i) => {
+    // ([x, y, z] sizes: a chord or a brace runs along z, a post up y, a purlin along x; a brace tilted about x)
+    q.setFromEuler(e.set(rx, 0, 0));
+    M.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(a, b, c));
+    inst.setMatrixAt(i, M);
+  });
+  inst.castShadow = false; inst.receiveShadow = false; inst.raycast = () => {};
+  root.add(inst);
+  // Dead pendant lamps on chains from the bottom chords: every other truss, three across.
+  const shades = [], chains = [];
+  for (let k = 1; k < nt; k += 2) for (const zf of [-0.3, 0, 0.3]) {
+    const x = -d / 2 + k * (d / nt), z = zf * w;
+    chains.push(cyl(0.03, 0.03, 1.6, 6, [x, chordLo - 0.8, z]));
+    shades.push(new THREE.ConeGeometry(0.75, 0.55, 14, 1, true).translate(x, chordLo - 1.85, z));
+  }
+  root.add(merged(chains, steel, { cast: false, receive: false }));
+  const shadeMat = new THREE.MeshLambertMaterial({ color: '#2e3a30', side: THREE.DoubleSide });
+  terrainify(shadeMat, { none: true });
+  root.add(merged(shades, shadeMat, { cast: false, receive: false }));
+  root.scale.setScalar(m(1));
+  // Day through the windows (0 night .. 1 noon): the panes glow with the sky.
+  root.userData.daylight = (k) => { glassMat.emissiveIntensity = 0.012 + 0.9 * k; };
+  root.userData.hero = { kind: 'factoryShell' };
+  return root;
+}
+
+// A storm lantern (designer, 2026-12-20: "a single lit lantern inside the dorm where Mikey rests"), at the home's
+// figure scale (1.7x, as the cot): a tin base and cap, a wire guard round a lit glass globe, a bail handle. Its
+// light (a point light) is the lantern's own; a cutscene keeps it with the scene's lights.
+function buildLantern() {
+  const root = new THREE.Group();
+  const tin = std('lanternTin', { color: '#6a5a3a', roughness: 0.6, metalness: 0.6 });
+  root.add(meshOf(cyl(0.2, 0.22, 0.12, 20, [0, 0.06, 0]), tin));
+  root.add(meshOf(cyl(0.12, 0.2, 0.12, 20, [0, 0.62, 0]), tin));
+  root.add(meshOf(cyl(0.05, 0.05, 0.06, 10, [0, 0.71, 0]), tin));
+  root.add(meshOf(lathe([[0.001, 0.12], [0.11, 0.14], [0.16, 0.26], [0.17, 0.36], [0.15, 0.48], [0.1, 0.56], [0.001, 0.57]], 24), glow('lanternGlass', '#ffcf7a'), { cast: false }));
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2;
+    root.add(meshOf(cyl(0.012, 0.012, 0.46, 6, [Math.cos(a) * 0.19, 0.35, Math.sin(a) * 0.19]), tin, { cast: false }));
+  }
+  root.add(meshOf(new THREE.TorusGeometry(0.17, 0.012, 6, 24, Math.PI).translate(0, 0.72, 0), tin, { cast: false }));
+  const light = new THREE.PointLight('#ffc070', 3.2, 3.4, 1.2);   // (distance in board cells: not scaled with the lantern)
+  light.position.set(0, 0.35, 0);
+  root.add(light);
+  root.scale.setScalar(m(1));
+  root.userData.hero = { kind: 'lantern', light };
+  return root;
+}
+
+const BUILD = { factoryShell: buildFactoryShell, lantern: buildLantern, cot: buildCot, shutter: buildShutter, van: buildVan, wreckedCar: buildWreck, barricade: buildBarricade, cone: buildCone, lampPost: buildLampPost, stopSign: buildStopSign };
 // A detailed `kind` (HERO_KINDS), in cells, base at y = 0. opts: lampPost { lit }.
 export function makeHero(kind, opts = {}) {
   const build = BUILD[kind];

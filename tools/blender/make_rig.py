@@ -59,7 +59,7 @@ INVESTIGATOR_CLIPS = {
 CUTSCENE_CLIPS = {
     "Drag_Pull": (1.167, True), "Dragged": (2.0, True), "Startle_Turn": (0.417, False),
     "Aim_Pistol": (2.0, True), "Flashlight_Raise": (1.0, False), "Kneel_Check": (1.25, False),
-    "Kneel_Rise": (0.833, False), "Press_Button": (0.833, False), "Lie_Rest": (6.0, True),
+    "Kneel_Rise": (0.833, False), "Press_Button": (0.833, False), "Lie_Rest": (36.0, True),
     "Stumble_Walk": (1.333, True),
 }
 ABILITY_CLIP = (0.9, False)

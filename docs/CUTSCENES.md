@@ -54,7 +54,30 @@ measure it (below) before and after.
   Werewolf by `make_beast_anims.py ground_body`. A monster joining a cutscene needs the same (`key_clips(...,
   ground=True)`); check with `node tools/sink_check.mjs monster:<id>`.
 
-## 3. Checking a scene
+## 3. Indoor scenes
+
+Every indoor scene has a roof and its own light (designer, 2026-12-20). The scene says `indoor: k`
+(`cutsceneSteps.js`): while it plays the sky's ambient light is turned down to k of itself (`loop.js setIndoor`; by
+day it rises with the light through the windows), and the stage's own lamps, glows and lit signs go dark
+(`stage.powerDown`: Home Base hides everything its stations mark `glow`, except the ??? room's altar). The roof is a
+set piece in the cast: Home Base's `factoryShell` (`render/heroProps.js`): a band of corrugated sheet from the
+outer walls (6 m) up to a flat roof at 11.5 m, grimy steel-sashed windows all round (their glass brightens with the
+`days` light: `userData.daylight`), trusses, purlins, columns and dead pendant lamps. It is placed with `level: 0`
+(not on whatever is under its centre). The roof and the band cast the moon's shadow, so the moon stays outside.
+Cameras must stay under the roof (below 11.5 m, so `dy` under about 1.6 cells) and inside the walls.
+
+The light inside is the scene's own:
+- A prop's lights cast shadows when its cast entry says `shadows: true` (the van's headlights: they come in through
+  the open shutter and stop at the walls). Spot lights without shadows shine through walls.
+- A flashlight beam with `beam: 'ahead'` is aimed along the carrier's facing (3.5 m ahead at the figure scale),
+  not along the lens, so walking doesn't swing it about.
+- A lantern (`prop: 'lantern'`) carries its own point light; shown and hidden with it.
+- Lights are made at the start (rule above); a point light has no shadows, so keep its reach inside its room.
+
+The homecoming at Home Base is the first: the gate lit by the van's headlights, the aisle by them and Monica's
+flashlight, the Dormitory by one lantern by the cot, the ??? room by the altar's glow.
+
+## 4. Checking a scene
 
 - Script time: wrap `surfaceAt` and the `driveCamera` callback in `performance.now()` timers (a scratch change; the
   totals per frame show what moving figures cost).
