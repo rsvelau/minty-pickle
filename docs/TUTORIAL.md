@@ -213,7 +213,8 @@ Home Base board (`play/homeBoard.js stage`: people at the home's 1.7x scale) str
 ## 7. Build order
 
 1. Profile flag, the New game prompt, Extras → Tutorial, Exit tutorial. **Built 2026-12-18** (game/tutorial.js, behind
-   `TUTORIAL_READY`, off until the night is playable; Exit tutorial comes with the night).
+   `TUTORIAL_READY`; Exit tutorial comes with the night). **Switched on 2026-12-20** (designer: a new profile's first New
+   game offers it).
 2. The map: barricades, loop route, Substation site, markers. **First draft 2026-12-18** (tools/tutorialMap.mjs);
    the designer adjusts it in the editor.
 3. Rules: the role-based script, the tutorial setup (forced monster, stacked decks), Throw the Breaker objective

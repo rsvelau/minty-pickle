@@ -6,8 +6,8 @@
 //                      'skipped'  the player skipped it (straight to normal play: designer, 2026-12-18)
 // Existing profiles are never prompted (designer, 2026-12-18): they find it in Extras → Tutorial.
 
-// Off until the tutorial night is playable (docs/TUTORIAL.md §7): no prompt, no Extras entry.
-export const TUTORIAL_READY = false;
+// On (designer, 2026-12-20): a new profile's first New game offers it; Extras → Tutorial in both editions.
+export const TUTORIAL_READY = true;
 export const TUTORIAL_STATES = ['pending', 'done', 'skipped'];
 
 // A stored flag, checked: anything else (profiles from before the tutorial) reads as done.
