@@ -319,9 +319,11 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
         l.userData.power = l.intensity;
         if (def.cast[name]?.shadows && l.isSpotLight) {   // (indoors: the van's headlights stop at the walls)
           l.castShadow = true;
-          l.shadow.mapSize.set(512, 512);
-          l.shadow.bias = -0.0006;
-          l.shadow.camera.near = 0.05;
+          // (2048 over the beam's own reach: at 512 the figures' shadows on the wall were soft blurs)
+          l.shadow.mapSize.set(2048, 2048);
+          l.shadow.bias = -0.0004;
+          l.shadow.camera.near = 0.1;
+          l.shadow.camera.far = l.distance || 10;
         }
         riders.push({ l, anchor });
       }
