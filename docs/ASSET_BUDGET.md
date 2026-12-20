@@ -222,7 +222,7 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-12-19 | Revolver (`props/revolver.glb`), hand prop | 254 (budget 800), no shadow | not measured yet | not measured yet | 11 KB |
 | 2026-12-19 | Flashlight (`props/flashlight.glb`), hand prop | 586 (budget 600), no shadow | not measured yet | not measured yet | 24 KB |
 | 2026-12-19 | Window glass burst (`props/glass-burst.glb`), 31 pieces | 588 (budget 1,500), no shadow | not measured yet | not measured yet | 63 KB |
-| 2026-12-20 | Skill-clip library (`investigators/skill-clips.glb`), 37 clips (Phases 1-3), no mesh | 0 | n/a | n/a | 258 KB (budget 400 KB: docs/SKILL_ANIMATIONS.md D1); loaded once, shared by every investigator |
+| 2026-12-20 | Skill-clip library (`investigators/skill-clips.glb`), 48 clips (Phases 1-4), no mesh | 0 | n/a | n/a | 319 KB (budget 400 KB: docs/SKILL_ANIMATIONS.md D1); loaded once, shared by every investigator |
 | 2026-12-20 | Hand kit (`props/hand-kit.glb`): 44 families (Phases 1-3) | 4,128 in all (12-586 a family: the flashlight 586, the revolver 254, the rest under 200), no shadow | not measured yet | not measured yet | 205 KB (budget 250 KB); one part in a hand at a time |
 | 2026-12-01 | Detective Marcus Vance (`investigators/vance.glb`), textured | 4,258 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 419 KB (budget 450) |
 | 2026-12-01 | Officer Elena Rostova (`investigators/rostova.glb`), textured | 4,232 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 414 KB (budget 450) |

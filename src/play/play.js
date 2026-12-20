@@ -32,7 +32,7 @@ import { createMonsterModels } from '../render/monsterModels.js';
 import { createCharacters, SOCKET_SCALE, CLIP_FALLBACK } from '../render/characters.js';
 import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { tutorialSetup } from '../game/tutorialNight.js';
-import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED } from './skillAnims.js';
+import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED, moveClips, SYNERGY_CLIP } from './skillAnims.js';
 import { heldPropOf, KIT } from '../render/handProps.js';
 import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
@@ -116,7 +116,11 @@ export function createPlay({
   let remote = null;
   const session = {
     get state() { return remote ? remote.state : local.state; },
-    dispatch: (action) => (remote ? remote.dispatch(action) : local.dispatch(action)),
+    dispatch: (action) => {
+      const r = remote ? remote.dispatch(action) : local.dispatch(action);
+      if (r?.ok && !r.pending) for (const m of moveClips(action)) moveClip(m.seat, m.clip);   // the board action's clip
+      return r;
+    },
     start: (setup) => local.start(setup),
     snapshot: () => (remote ? null : local.snapshot()),   // an online game is saved by its server, not here
     load: (saved) => local.load(saved),
@@ -430,13 +434,17 @@ export function createPlay({
       if (e.t > 0.2 && !e.ch.busy()) { letGo(e); held.splice(k, 1); }
     }
   }
-  // A board action's clip on the one who did it (ACTION_CLIP), once their pawn is there.
+  // A board action's clip on the one who did it (ACTION_CLIP, by event), once their pawn is there.
   function actionClip(e) {
-    const clip = ACTION_CLIP[e.type];
-    const ch = clip && figures[e.seat]?.fig.userData.character;
+    const clip = e.type === 'synergy' ? SYNERGY_CLIP[e.id] : ACTION_CLIP[e.type];
+    if (clip) moveClip(e.seat, clip, e.cell);
+  }
+  // `clip` on seat's figure (no prop), once their pawn reaches `cell` (default: their space now).
+  function moveClip(seat, clip, cell = g()?.players?.[seat]?.pos) {
+    const ch = figures[seat]?.fig.userData.character;
     if (!ch || ch.busy()) return;
-    const go = () => { holdFor(ch, null, clip); ch.play(clip); };
-    if (e.cell !== undefined && view.actors[e.seat]) alsoOnArrival(view.actors[e.seat], e.cell, go); else go();
+    const go = () => { if (ch.busy()) return; holdFor(ch, null, clip); ch.play(clip); };
+    if (cell !== undefined && view.actors[seat]) alsoOnArrival(view.actors[seat], cell, go); else go();
   }
 
   // The sound of each kind of skill (src/app/sound.js), by the clip it plays (src/play/skillAnims.js).
@@ -2028,6 +2036,9 @@ export function createPlay({
           break;
         case 'crateHere':
           attachToArrival(view.actors[e.seat], e.cell, () => onCrateHere(e));
+          break;
+        case 'synergy':
+          actionClip(e);
           break;
         case 'crateTake':
           actionClip(e);

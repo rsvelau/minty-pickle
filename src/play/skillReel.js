@@ -1,12 +1,13 @@
 // The dev edition's skill-clip review (docs/SKILL_ANIMATIONS.md §6, Phase 0): a cutscene, made on the spot, in which
 // one investigator plays each clip in turn with the prop of a card that uses it, named in a caption, under a close
 // camera. It plays on the tutorial's last board (Extras → Cutscenes → Skill clips), at the spot `$fall`.
-import { SKILL_CLIPS, ACTION_CLIP, exampleCard } from './skillAnims.js';
+import { SKILL_CLIPS, ACTION_CLIP, MOVE_CLIP, SYNERGY_CLIP, exampleCard } from './skillAnims.js';
 import { handPropOf, heldPropOf, KIT_FAMILIES } from '../render/handProps.js';
 import { EQUIPMENT_BY_ID } from '../game/cards/equipment.js';
 
 // Every clip to review: the skills' and the board actions'.
-export const REVIEW_CLIPS = [...new Set([...SKILL_CLIPS, ...Object.values(ACTION_CLIP)])];
+export const REVIEW_CLIPS = [...new Set([...SKILL_CLIPS, ...Object.values(ACTION_CLIP), ...Object.values(MOVE_CLIP),
+  ...Object.values(SYNERGY_CLIP)])];
 
 // The scene: `who` (a character id) plays `clips` ('Clip' or 'Clip@card-id'), seen from `yaw` (degrees; 240: three-quarters from the front).
 export function skillReel(who = 'mikey', clips = REVIEW_CLIPS, { yaw = 240 } = {}) {

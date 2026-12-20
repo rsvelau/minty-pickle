@@ -81,6 +81,33 @@ const CLIP_OF = new Map(Object.entries(CLIP_LISTS).flatMap(([clip, keys]) => key
 
 // The clip a board action plays on whoever does it (§5), by the rules' event type.
 export const ACTION_CLIP = { obol: 'Search_Low', collect: 'Pick_Up', crateTake: 'Pick_Up' };
+// Board actions (docs/SKILL_ANIMATIONS.md §5), by the dispatched action's type: the clip the actor plays once their
+// pawn is on its space. (Investigating and taking from a crate play by their events above; Equipment by skillClip.)
+export const MOVE_CLIP = {
+  give: 'Hand_Over', passSurvivor: 'Hand_Over', stashSurvivor: 'Hand_Over', hide: 'Duck', force: 'Shoulder_Barge',
+  strike: 'Stab_1H', relight: 'Set_Low', seal: 'Stab_1H', ward: 'Reach_Up', unstick: 'Tug', unpin: 'Tug',
+  linchpin: 'Tug', calm: 'Kneel_Check', coin: 'Press_Button', bow: 'Bow', erase: 'Reach_Up', fix: 'Tinker',
+  craft: 'Tinker', look: 'Stare', cut: 'Chop_Overhead', shut: 'Push', burn: 'Hold_Up', lead: 'Beckon',
+  answer: 'Beckon', scatter: 'Sprinkle', sacrifice: 'Sacrifice', drop: 'Set_Low', ping: 'Radio',
+};
+// Active synergies, by id (the 'synergy' event): field ones on the one who used it, the TOC's on the hunter it helps
+// (the current player). Overwatch, Blink and the Spirit Box play nothing (a toggle, an effect, a card).
+export const SYNERGY_CLIP = {
+  'field-tonic': 'Drink', tripwire: 'Set_Low', 'wayside-shrine': 'Set_Low', 'guardian-angel': 'Brace',
+  'ward-caster': 'Radio', 'field-fortifier': 'Radio', 'scramble-drill': 'Radio', 'ley-surveyor': 'Radio',
+  'sentry-gun': 'Radio', spotter: 'Radio', benediction: 'Radio', 'surveillance-cams': 'Radio',
+};
+// The clips a dispatched action plays, [{ seat, clip }]: the actor's, and the teammate's for a hand-over.
+export function moveClips(action) {
+  const clip = MOVE_CLIP[action?.type];
+  if (!clip || action.seat === undefined) return [];
+  if (action.type === 'sacrifice' && !action.yes) return [];
+  const out = [{ seat: action.seat, clip }];
+  if ((action.type === 'give' || action.type === 'passSurvivor') && action.to !== undefined && (action.to | 0) !== action.seat) {
+    out.push({ seat: action.to | 0, clip: 'Hand_Over' });
+  }
+  return out;
+}
 
 const LONG_GUNS = new Set(['harpoon-gun', 'rock-salt-shotgun', 'dragons-breath-shotgun', 'hunting-rifle', 'eccentric-crossbow']);
 const PISTOLS = new Set(['compact-revolver', 'flare-gun', 'nail-gun', 'rebar-spear-gun']);
@@ -95,7 +122,8 @@ export const SKILL_CLIPS = [...new Set([...Object.keys(CLIP_LISTS), 'Melee_Swing
 export const TWO_HANDED = new Set(['Swing_2H', 'Chop_Overhead', 'Butt_Strike', 'Thrust_2H', 'Choke', 'Clamp', 'Spray',
   'Saw_Rip', 'Shoot_Long', 'Harpoon_Reel', 'Draw_Bow', 'Sling', 'Poppet_Pin', 'Read_Aloud', 'Pray', 'Bandage',
   'Brace', 'Veil_Up', 'Set_Low', 'Hammer_Nail', 'Wrap_Lock', 'Pry', 'Crank', 'Tug', 'Sacrifice', 'Reload',
-  'Shoot_Pistol', 'Search_Low', 'Pick_Up', 'Present', 'Hold_Up']);
+  'Shoot_Pistol', 'Search_Low', 'Pick_Up', 'Present', 'Hold_Up', 'Duck', 'Shoulder_Barge', 'Reach_Up', 'Bow',
+  'Tinker', 'Push']);
 
 // The clip for skill `a` of Equipment `card` (or null: nothing to play, as for an always-on skill).
 export function skillClip(card, a) {

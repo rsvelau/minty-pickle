@@ -718,6 +718,120 @@ def tug():
                      hips_loc=(0, 0.1, -0.06))), (0.7, None)]
 
 
+# ---- Phase 4: board actions, the TOC ---------------------------------------------------------------------------
+
+RIGHT_DOWN = {"upperarm_R": ("a", (-0.3, 0.05, -1)), "forearm_R": ("a", (-0.14, -0.28, -1)), "hand_R": ("r", (0, 0, 0))}
+
+
+def hand_over():
+    """The right arm out at chest height, the hand open to the teammate; a little lean, back."""
+    out = reach("R", (-0.08, -0.5, 0.08), (0, -1, 0.1), (0, -0.3, -1), elbow=(-1, 0.2, -1))
+    return [(0.0, None), (0.3, P(out, spine=(6, 0, 0), thigh_R=(-12, 0, 0), shin_R=(8, 0, 0))),
+            (0.45, P(out, spine=(8, 0, 0), thigh_R=(-12, 0, 0), shin_R=(8, 0, 0))),
+            (0.65, P(out, spine=(6, 0, 0), thigh_R=(-12, 0, 0), shin_R=(8, 0, 0))), (0.9, None)]
+
+
+def duck():
+    """Drop low, a look round both ways, tuck in."""
+    tuck = _pair((-0.08, -0.22, 0.0), (0.08, -0.22, 0.0), (0, -0.2, 1), (0, -0.2, 1), elbow_r=(-1, 0, -1),
+                 elbow_l=(1, 0, -1))
+    return [(0.0, None), (0.3, P(SQUAT_LEGS, tuck, spine=(26, 0, 0), chest=(10, 0, 0), head=(-10, 0, 24))),
+            (0.5, P(SQUAT_LEGS, tuck, spine=(26, 0, 0), chest=(10, 0, 0), head=(-10, 0, -24))),
+            (0.7, P(SQUAT_LEGS, tuck, spine=(26, 0, 0), chest=(10, 0, 0), neck=(10, 0, 0), head=(6, 0, 0))), (0.9, None)]
+
+
+def shoulder_barge():
+    """Two short steps, the right shoulder turned in, driven into the door."""
+    arm = reach("R", (-0.06, -0.16, 0.0), (0.3, -0.4, 0.86), (0.4, 0.2, -1), elbow=(-0.4, -1, -0.3))
+    return [
+        (0.0, None),
+        (0.2, P(arm, _lean(_tw(24), spine=(8, 0, 0)), thigh_L=(-24, 0, 0), shin_L=(18, 0, 0), hips_loc=(0, -0.04, -0.02))),
+        (0.4, P(arm, _lean(_tw(32), spine=(12, 0, 0)), thigh_R=(-26, 0, 0), shin_R=(20, 0, 0), thigh_L=(8, 0, 0),
+                hips_loc=(0, -0.12, -0.03))),
+        (0.6, P(arm, _lean(_tw(40), spine=(16, 0, 0), chest=(0, 8, 0)), thigh_L=(-30, 0, 0), shin_L=(22, 0, 0),
+                thigh_R=(16, 0, 0), hips_loc=(0, -0.24, -0.05))),
+        (0.72, P(arm, _lean(_tw(30), chest=(-6, 0, 0)), thigh_L=(-22, 0, 0), shin_L=(18, 0, 0), thigh_R=(12, 0, 0),
+                 hips_loc=(0, -0.18, -0.04))),
+        (1.0, None),
+    ]
+
+
+def reach_up():
+    """Both arms up in front and high: hang it (rub it off), up on the toes; a step back."""
+    up = _pair((-0.1, -0.36, 0.46), (0.1, -0.36, 0.46), (0, -0.6, 0.8), (0, -0.6, 0.8), elbow_r=(-0.4, -0.2, -1),
+               elbow_l=(0.4, -0.2, -1))
+    work = _pair((-0.05, -0.38, 0.48), (0.13, -0.34, 0.44), (0, -0.6, 0.8), (0, -0.6, 0.8), elbow_r=(-0.4, -0.2, -1),
+                 elbow_l=(0.4, -0.2, -1))
+    toes = dict(foot_L=(18, 0, 0), foot_R=(18, 0, 0), head=(-18, 0, 0), chest=(-4, 0, 0), hips_loc=(0, 0, 0.03))
+    return [(0.0, None), (0.35, P(up, **toes)), (0.55, P(work, **toes)), (0.7, P(up, **toes)),
+            (0.85, P(head=(-6, 0, 0), thigh_R=(14, 0, 0), hips_loc=(0, 0.06, 0))), (1.0, None)]
+
+
+def bow():
+    """A deep, formal bow, the arms at the sides, held a beat."""
+    deep = P(LEFT_DOWN, RIGHT_DOWN, spine=(30, 0, 0), chest=(16, 0, 0), neck=(10, 0, 0), head=(6, 0, 0),
+             hips_loc=(0, 0.04, 0))
+    return [(0.0, None), (0.25, P(LEFT_DOWN, RIGHT_DOWN)), (0.6, deep), (0.9, deep), (1.2, None)]
+
+
+def tinker():
+    """Hands busy at the chest (fixing it, mixing it), a check, a nod."""
+    def busy(k):
+        d = 0.03 if k else -0.03
+        return _pair((-0.07 + d, -0.3, -0.02), (0.07 + d, -0.3, 0.0 - d), (0.6, -0.6, 0.5), (-0.6, -0.6, 0.5),
+                     elbow_r=(-1, 0, -1), elbow_l=(1, 0, -1))
+    look = dict(neck=(10, 0, 0), head=(20, 0, 0), spine=(6, 0, 0))
+    return [(0.0, None), (0.25, P(busy(0), **look)), (0.4, P(busy(1), **look)), (0.55, P(busy(0), **look)),
+            (0.7, P(busy(1), **look)), (0.82, P(busy(0), spine=(6, 0, 0), neck=(4, 0, 0), head=(2, 0, 0))),
+            (0.92, P(busy(0), spine=(6, 0, 0), neck=(8, 0, 0), head=(22, 0, 0))), (1.1, None)]
+
+
+def stare():
+    """Lean in close and hold still, eye to eye."""
+    lean = dict(spine=(10, 0, 0), chest=(6, 0, 0), neck=(4, 0, 0), head=(-14, 0, 0), hips_loc=(0, -0.04, -0.01),
+                thigh_L=(-10, 0, 0), shin_L=(6, 0, 0))
+    return [(0.0, None), (0.35, P(**lean)), (0.6, P(**lean)), (0.95, P(**lean)), (1.2, None)]
+
+
+def push():
+    """Both palms drive the door shut: the hands come up at the chest, then shove forward with a step."""
+    ready = _pair((-0.12, -0.2, 0.1), (0.12, -0.2, 0.1), (0, -0.3, 1), (0, -0.3, 1), hand_r=(0, 0.6, -0.8),
+                  hand_l=(0, 0.6, -0.8), elbow_r=(-0.6, 0.4, -1), elbow_l=(0.6, 0.4, -1))
+    shove = _pair((-0.12, -0.54, 0.1), (0.12, -0.54, 0.1), (0, -0.2, 1), (0, -0.2, 1), hand_r=(0, 0.8, -0.6),
+                  hand_l=(0, 0.8, -0.6))
+    step = dict(spine=(12, 0, 0), thigh_L=(-26, 0, 0), shin_L=(18, 0, 0), thigh_R=(14, 0, 0), hips_loc=(0, -0.1, -0.03))
+    return [(0.0, None), (0.3, P(ready, chest=(-4, 0, 0))), (0.5, P(shove, **step)), (0.66, P(shove, **step)),
+            (0.9, None)]
+
+
+def beckon():
+    """The right hand out, a wave toward oneself, twice (come on; or an open-handed answer)."""
+    out = reach("R", (-0.1, -0.46, 0.14), (0, -1, 0.2), (0, -0.2, -1))
+    back = reach("R", (-0.1, -0.32, 0.24), (0, -0.2, 1), (0, 0.6, -0.8))
+    return [(0.0, None), (0.25, P(out, head=(0, 0, -6))), (0.38, P(back, head=(0, 0, -6))), (0.5, P(out)),
+            (0.63, P(back)), (0.78, P(out)), (1.0, None)]
+
+
+def radio():
+    """A hand to the ear (the TOC on the radio), listening, a nod."""
+    ear = reach("R", (-0.13, -0.06, 0.42), (0, 0.2, 1), (0.3, 0.6, -0.8), elbow=(-1, -0.3, -0.2))
+    return [(0.0, None), (0.3, P(ear, head=(4, -10, 0))), (0.5, P(ear, head=(4, -10, 0))),
+            (0.62, P(ear, neck=(6, 0, 0), head=(18, -10, 0))), (0.74, P(ear, head=(2, -10, 0))), (1.0, None)]
+
+
+def sacrifice():
+    """The fetish raised high in both hands; it crumbles, and the figure sags."""
+    high = _pair((-0.06, -0.34, 0.46), (0.06, -0.34, 0.46), (0, -0.4, 0.9), (0, -0.4, 0.9), elbow_r=(-0.4, -0.2, -1),
+                 elbow_l=(0.4, -0.2, -1))
+    sag = _pair((-0.16, -0.26, -0.24), (0.16, -0.26, -0.24), (0, -0.4, -0.9), (0, -0.4, -0.9))
+    return [(0.0, None), (0.45, P(high, head=(-20, 0, 0), chest=(-6, 0, 0))), (0.6, P(high, head=(-24, 0, 0))),
+            (0.9, P(sag, spine=(18, 0, 0), chest=(8, 0, 0), neck=(10, 0, 0), head=(20, 0, 0), thigh_L=(-14, 0, 0),
+                    shin_L=(24, 0, 0), thigh_R=(-14, 0, 0), shin_R=(24, 0, 0), hips_loc=(0, 0, -0.08))),
+            (1.05, P(sag, spine=(18, 0, 0), chest=(8, 0, 0), neck=(10, 0, 0), head=(20, 0, 0), thigh_L=(-14, 0, 0),
+                     shin_L=(24, 0, 0), thigh_R=(-14, 0, 0), shin_R=(24, 0, 0), hips_loc=(0, 0, -0.08))),
+            (1.3, None)]
+
+
 # name: (length, events, poses): events as fractions are not used: seconds.
 CLIPS = {
     "Swing_2H": (0.9, {"hit": 0.45}, swing_2h),
@@ -759,6 +873,18 @@ CLIPS = {
     "Pry": (1.0, {"hit": 0.7}, pry),
     "Crank": (1.1, {"hit": 0.8}, crank),
     "Tug": (0.7, {"hit": 0.55}, tug),
+    # Phase 4
+    "Hand_Over": (0.9, {"hit": 0.45}, hand_over),
+    "Duck": (0.9, {"hit": 0.5}, duck),
+    "Shoulder_Barge": (1.0, {"hit": 0.6}, shoulder_barge),
+    "Reach_Up": (1.0, {"hit": 0.55}, reach_up),
+    "Bow": (1.2, {"hit": 0.6}, bow),
+    "Tinker": (1.1, {"hit": 0.75}, tinker),
+    "Stare": (1.2, {"hit": 0.6}, stare),
+    "Push": (0.9, {"hit": 0.5}, push),
+    "Beckon": (1.0, {"hit": 0.5}, beckon),
+    "Radio": (1.0, {"hit": 0.5}, radio),
+    "Sacrifice": (1.3, {"hit": 0.6}, sacrifice),
 }
 
 

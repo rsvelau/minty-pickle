@@ -321,7 +321,7 @@ Ordered by how often each thing is seen: the tutorial first, then the common car
 | 1. Tutorial and starters | **done** 2026-12-20: 8 clips, 5 kit families (notes below) |
 | 2. Common attacks | **done** 2026-12-20: 12 clips, 18 kit families (notes below) |
 | 3. Support and self | **done** 2026-12-20: 17 clips, 21 kit families (notes below) |
-| 4. Board actions, synergies, TOC | not started |
+| 4. Board actions, synergies, TOC | **done** 2026-12-20: 10 clips + `Sacrifice`, the play hooks (notes below) |
 | 5. Signatures and legendaries | not started |
 
 ### Phase 0 and 1 notes (2026-12-20)
@@ -388,3 +388,22 @@ Ordered by how often each thing is seen: the tutorial first, then the common car
 - **To look at again:** the boombox raised for `Shout` covers the face (held on the shoulder would read better);
   `Pry` levers the bar nearly upright; the sheet can't tell the hands apart from the front (`Hammer_Nail` reads best
   from the side).
+
+### Phase 4 notes (2026-12-20)
+
+- **Clips** (11): `Hand_Over`, `Duck`, `Shoulder_Barge`, `Reach_Up`, `Bow`, `Tinker`, `Stare` (a held lean of 1.2 s,
+  not a loop: a loop would keep the game drawing at full rate), `Push`, `Beckon`, `Radio`, and `Sacrifice` (from §4.1,
+  built here). The library is now 48 clips, 319 KB of 400.
+- **The play hooks** (`src/play/play.js`): `session.dispatch` is wrapped: when an action succeeds, `moveClips(action)`
+  (skillAnims.js `MOVE_CLIP`, by action type) plays its clip on the actor once their pawn reaches their space, and
+  on the teammate too for `give` / `passSurvivor`. Synergies play by their `synergy` event (`SYNERGY_CLIP`): field
+  ones on the user, the TOC's (`Radio`) on the current hunter. Investigating and taking from a crate still play by
+  their events (`ACTION_CLIP`). Board actions hold no prop. Online games (where the server applies actions) don't
+  play them yet.
+- **Choices against §5:** `seal` plays `Stab_1H` for both the nail and the talisman, and `burn` plays `Hold_Up` (a
+  torch) whatever the Equipment; `drop` plays `Set_Low`. **Overwatch plays nothing**: its held aim would loop, and a
+  looping clip keeps the frame loop at full rate until the figure moves. Blink and the Spirit Box play nothing (§5).
+- **Tests:** every action type in `MOVE_CLIP` is a `case` in rules.js, every synergy in `SYNERGY_CLIP` exists, and a
+  hand-over animates both seats.
+- **To look at again:** `Shoulder_Barge` reads as a turn more than a charge from the front; `Stare` is subtle by
+  design.

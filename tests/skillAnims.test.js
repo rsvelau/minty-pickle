@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createCharacters, resolveClip, fitClips, LIBRARY } from '../src/render/characters.js';
-import { skillClip, listedSkill, SKILL_CLIPS, ACTION_CLIP, TWO_HANDED, exampleCard } from '../src/play/skillAnims.js';
+import { skillClip, listedSkill, SKILL_CLIPS, ACTION_CLIP, TWO_HANDED, exampleCard, MOVE_CLIP, SYNERGY_CLIP, moveClips } from '../src/play/skillAnims.js';
 import { HAND_PROP_OF, handPropOf, heldPropOf, KIT_FAMILIES } from '../src/render/handProps.js';
 import { skillReel, REVIEW_CLIPS } from '../src/play/skillReel.js';
 import { sceneProblems } from '../src/app/cutsceneSteps.js';
@@ -26,7 +26,9 @@ test('every skill on every card is in the table (or plays nothing: always-on)', 
 
 test('every new clip falls back to one every figure already has', () => {
   const has = (n) => BASIC.includes(n);
-  for (const clip of [...SKILL_CLIPS, ...Object.values(ACTION_CLIP)]) assert.ok(BASIC.includes(resolveClip(clip, has)), clip);
+  for (const clip of [...SKILL_CLIPS, ...Object.values(ACTION_CLIP), ...Object.values(MOVE_CLIP), ...Object.values(SYNERGY_CLIP)]) {
+    assert.ok(BASIC.includes(resolveClip(clip, has)), clip);
+  }
   for (const clip of TWO_HANDED) assert.ok(REVIEW_CLIPS.includes(clip), `${clip} is a clip`);
 });
 
@@ -113,4 +115,19 @@ test('the review reel takes a named card: Clip@card', () => {
   const scene = skillReel('mikey', ['Present@saints-relic']);
   assert.ok(scene.steps.some((s) => s.grip && s.R === 'kit:relic'));
   assert.ok(scene.steps.some((s) => s.together?.some((t) => t.anim && t.clip === 'Present')));
+});
+
+test('board actions play their clip on the actor, and a hand-over on the teammate too', () => {
+  assert.deepEqual(moveClips({ type: 'bow', seat: 2 }), [{ seat: 2, clip: 'Bow' }]);
+  assert.deepEqual(moveClips({ type: 'give', seat: 0, to: 3, item: 1 }), [{ seat: 0, clip: 'Hand_Over' }, { seat: 3, clip: 'Hand_Over' }]);
+  assert.deepEqual(moveClips({ type: 'sacrifice', seat: 1, yes: false }), []);
+  assert.deepEqual(moveClips({ type: 'move', seat: 1 }), []);
+  assert.deepEqual(moveClips({ type: 'force' }), []);              // no seat: nobody to animate
+});
+
+test('every action type with a clip is one the rules know, every synergy with a clip exists', async () => {
+  const rules = await readFile(new URL('../src/game/rules.js', import.meta.url), 'utf8');
+  for (const t of Object.keys(MOVE_CLIP)) assert.match(rules, new RegExp(`case '${t}'`), t);
+  const { ACTIVE_SYNERGIES } = await import('../src/game/synergies.js');
+  for (const id of Object.keys(SYNERGY_CLIP)) assert.ok(ACTIVE_SYNERGIES.includes(id), id);
 });

@@ -117,7 +117,8 @@ the library. So far: `Swing_2H`, `Stab_1H`, `Shoot_Pistol` (rebuilt), `Present`,
 actions `Search_Low`, `Pick_Up` (Phase 1); `Swing_1H`, `Chop_Overhead`, `Shoot_Long`, `Throw` and `Reload` (rebuilt),
 `Spray`, `Butt_Strike`, `Thrust_2H`, `Choke`, `Clamp`, `Sling`, `Shoot_Sky` (Phase 2); `Pray`, `Cast_Bolt`,
 `Read_Aloud`, `Sprinkle`, `Ring_Bell`, `Shout`, `Drink`, `Brace`, `Veil_Up`, `Fidget`, `Pour_Circle`, `Set_Low`,
-`Hammer_Nail`, `Wrap_Lock`, `Pry`, `Crank`, `Tug` (Phase 3). Props for them come from `public/models/props/hand-kit.glb` (one node per family,
+`Hammer_Nail`, `Wrap_Lock`, `Pry`, `Crank`, `Tug` (Phase 3); `Hand_Over`, `Duck`, `Shoulder_Barge`, `Reach_Up`, `Bow`,
+`Tinker`, `Stare`, `Push`, `Beckon`, `Radio`, `Sacrifice` (Phase 4: board actions, synergies, the TOC). Props for them come from `public/models/props/hand-kit.glb` (one node per family,
 origin at the grip, in the socket's axes), attached at `socket_hand_R` / `_L` while the clip plays.
 
 **Monsters**: one clip per card ability that does something visible, named exactly as on the card
