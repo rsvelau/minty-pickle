@@ -23,7 +23,7 @@ stars fade out on the way down.
   investigators, you play 1 and bots the other 3), the monster
   (random from a pool, or a specific one) and an 11 PM or Midnight start. The map is checked as you pick it, the same check as **Ready to play?**: a map with
   errors can't be started, and the list says what to fix.
-- **The tutorial** (in progress, `docs/TUTORIAL.md`; off until it is playable, `TUTORIAL_READY`): a new profile's
+- **The tutorial** (`docs/TUTORIAL.md`; on since 2026-12-20, `TUTORIAL_READY`): a new profile's
   first New game offers it. Mikey alone on **Hawthorn Bend (Closed Roads)** (`src/maps/hawthorn-bend-tutorial.json`),
   the town dark until he throws the Substation's breaker, every die scripted by role (`src/game/script.js`,
   `src/game/tutorialNight.js`), a Malformed Werewolf to identify and kill, then a second one that puts him at Death's
