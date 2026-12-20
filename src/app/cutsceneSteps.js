@@ -61,8 +61,8 @@ export const STEP_KINDS = ['cam', 'move', 'place', 'face', 'show', 'hide', 'anim
 const NAMED = new Set(['move', 'face', 'place', 'show', 'hide', 'anim', 'die', 'rise', 'drag', 'grip', 'shatter', 'act']);
 export const MODELS = ['glass-burst', 'altar-hero'];
 export const HAND_PROPS = ['revolver', 'flashlight'];
-// A hand prop: one of those, or a shape from the hand-prop kit ('kit:bat': render/handProps.js).
-const handProp = (id) => HAND_PROPS.includes(id) || /^kit:\w+$/.test(id);
+// A hand prop: one of those, a shape from the hand-prop kit ('kit:bat') or a signature prop ('sig:sword'): render/handProps.js.
+const handProp = (id) => HAND_PROPS.includes(id) || /^(kit|sig):\w+$/.test(id);
 export const PROPS = ['van', 'shutter', 'cot'];
 const EASES = new Set(['inOut', 'in', 'out', 'linear']);
 const LABEL = /^[A-Z]+\d+$/;

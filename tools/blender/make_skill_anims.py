@@ -832,6 +832,134 @@ def sacrifice():
             (1.3, None)]
 
 
+# ---- Phase 5: signatures --------------------------------------------------------------------------------------
+
+def _saw(at=(-0.1, -0.3, -0.12), shake=(0.0, 0.0, 0.0), tilt=0.05):
+    """The chainsaw at the hip, bar forward: the right hand on the rear handle, the left on the bar over the top.
+    (`tilt` lifts the bar: the chest frame leans forward with the spine.)"""
+    a = Vector(at) + Vector(shake)
+    p = reach("R", tuple(a), (0.02, -1, tilt), (0.2, 0.3, -1), elbow=(-1, 0.4, -0.5))
+    p.update(reach("L", tuple(a + Vector((0.11, -0.12, 0.1))), (-1, 0, 0), (0, -0.3, -1), elbow=(1, 0.2, -0.6)))
+    return p
+
+
+def saw_rip():
+    """Braced, the saw pushed in at the hip; it bucks and judders as it bites; pulled back out."""
+    brace = dict(thigh_L=(-20, 0, 0), shin_L=(18, 0, 0), thigh_R=(10, 0, 0), spine=(10, 0, 0), hips_loc=(0, -0.06, -0.05))
+    keys = [(0.0, None), (0.35, P(_saw((-0.1, -0.22, -0.1)), _lean(_tw(-10), chest=(-4, 0, 0)), thigh_L=(-10, 0, 0),
+                                 shin_L=(10, 0, 0)))]
+    for k, t in enumerate((0.55, 0.65, 0.72, 0.8, 0.88, 0.96, 1.04)):
+        d = 0.018 if k % 2 else -0.018
+        keys.append((t, P(_saw((-0.1, -0.38, -0.1), (0.0, d * 0.5, d), tilt=0.4), _lean(_tw(4), chest=(d * 60, 0, 0)), **brace)))
+    keys += [(1.2, P(_saw((-0.1, -0.26, -0.12)), spine=(4, 0, 0))), (1.4, None)]
+    return keys
+
+
+def _harpoon(back=0.0, up=0.0):
+    return _shoulder(back=back, up=up, tilt=0.02 + up * 3)
+
+
+def harpoon_reel():
+    """Shouldered, the harpoon fired (it kicks); then the gun lowered to the hip and the line reeled in, hand over
+    hand on the crank."""
+    aim = _lean(_tw(-30), neck=(0, 0, 10), head=(8, 0, 16))
+    legs = dict(thigh_L=(-14, 0, 0), shin_L=(12, 0, 0), thigh_R=(8, 0, 0))
+    hip = (-0.12, -0.28, -0.08)
+
+    def crank(a):
+        p = reach("R", hip, (0.04, -1, 0.15), (0.2, 0.3, -1), elbow=(-1, 0.3, -0.4), twist=-20)
+        c = Vector(hip) + Vector((0.08, -0.12, 0.0)) + Vector((0.0, 0.05 * math.cos(a), 0.05 * math.sin(a)))
+        p.update(reach("L", tuple(c), (-1, 0, 0), (0, -0.3, -1), elbow=(1, 0.2, -0.6), twist=-20))
+        return p
+    lean = dict(spine=(6, 0, 0), chest=(-4, 0, 0), **legs)
+    return [
+        (0.0, None),
+        (0.28, P(_harpoon(), aim, **legs)),
+        (0.35, P(_harpoon(back=0.06, up=0.04), _lean(aim, chest=(-8, 0, 0)), hips_loc=(0, 0.03, 0), **legs)),
+        (0.5, P(_harpoon(), aim, **legs)),
+        (0.66, P(crank(0.0), _tw(-20), **lean)),
+        (0.76, P(crank(math.pi / 2), _tw(-20), **lean)),
+        (0.86, P(crank(math.pi), _tw(-20), **lean)),
+        (0.96, P(crank(3 * math.pi / 2), _tw(-20), **lean)),
+        (1.06, P(crank(0.0), _tw(-20), **lean)),
+        (1.3, None),
+    ]
+
+
+def _bow(pull, tw=-50):
+    """The bow arm straight out in front at shoulder height (left), the right hand drawing the string to `pull`."""
+    p = reach("L", (0.02, -0.56, 0.24), (0, 0.0, 1), (0, -1, -0.1), elbow=(1, 0, -0.4), twist=tw)
+    p.update(reach("R", pull, (0, 0.2, 1), (0, -1, 0), elbow=(-1, 0.6, 0.1), twist=tw))
+    return p
+
+
+def draw_bow():
+    """Side-on, the bow raised and the string drawn to the cheek, held, loosed: the right hand flies back."""
+    aim = _lean(_tw(-50), neck=(0, 0, 18), head=(0, 0, 26))
+    legs = dict(thigh_L=(-6, 0, 10), thigh_R=(4, 0, -6))
+    return [
+        (0.0, None),
+        (0.25, P(_bow((0.0, -0.46, 0.22)), aim, **legs)),
+        (0.55, P(_bow((-0.04, -0.08, 0.32)), aim, **legs)),
+        (0.68, P(_bow((-0.04, -0.06, 0.32)), aim, **legs)),
+        (0.74, P(_bow((-0.1, 0.06, 0.34)), aim, **legs)),
+        (0.84, P(_bow((-0.12, 0.08, 0.3)), aim, **legs)),
+        (1.1, None),
+    ]
+
+
+def poppet_pin():
+    """The poppet held up in the left hand before the face; a pin raised in the right and driven into it; a twist."""
+    doll = reach("L", (0.04, -0.3, 0.12), (0, -0.1, 1), (0.2, -0.3, -1), elbow=(1, 0, -1))
+    look = dict(neck=(12, 0, 0), head=(14, 0, 8), spine=(4, 0, 0))
+    up = reach("R", (-0.08, -0.26, 0.32), (0.4, -0.3, -0.85), (0, -0.5, -0.8), elbow=(-1, 0.2, -0.3))
+    stab = reach("R", (0.0, -0.3, 0.2), (0.5, -0.1, -0.85), (0, -0.5, -0.8), elbow=(-1, 0.2, -0.3))
+    twist = reach("R", (0.01, -0.31, 0.19), (0.5, 0.15, -0.85), (0.3, -0.5, -0.8), elbow=(-1, 0.2, -0.3))
+    return [(0.0, None), (0.3, P(doll, up, **look)), (0.5, P(doll, up, **look)), (0.6, P(doll, stab, **look)),
+            (0.74, P(doll, twist, **look)), (1.0, None)]
+
+
+def parry():
+    """En garde; the blade swept across to turn the blow aside; the riposte: a lunge and a straight thrust."""
+    guard = reach("R", (-0.14, -0.36, 0.12), (0.25, -0.6, 0.75), (0, -0.3, -1), twist=-20)
+    beat = reach("R", (0.06, -0.38, 0.16), (0.7, -0.4, 0.6), (0, -0.3, -1), twist=-6)
+    thrust = reach("R", (-0.08, -0.62, 0.12), (0.05, -1, 0.05), (0, -0.3, -1), twist=-30)
+    back = {"upperarm_L": ("a", (0.7, 0.5, -0.5)), "forearm_L": ("a", (0.3, 0.2, 0.9)), "hand_L": ("r", (0, 0, 0))}
+    lunge = dict(thigh_R=(-46, 0, 0), shin_R=(40, 0, 0), foot_R=(6, 0, 0), thigh_L=(22, 0, 0), shin_L=(10, 0, 0),
+                 hips_loc=(0, -0.18, -0.1))
+    stand = dict(thigh_R=(-14, 0, 0), shin_R=(14, 0, 0), thigh_L=(6, 0, 0))
+    return [(0.0, None), (0.2, P(guard, back, _tw(-20), **stand)), (0.34, P(beat, back, _tw(-6), **stand)),
+            (0.55, P(thrust, back, _lean(_tw(-30), spine=(8, 0, 0)), **lunge)),
+            (0.68, P(thrust, back, _lean(_tw(-30), spine=(8, 0, 0)), **lunge)), (0.9, None)]
+
+
+def shoot_hip():
+    """Fired from the hip: the gun low and quick, the left hand fanning across the hammer, twice."""
+    at = (-0.12, -0.3, -0.08)
+    gun = reach("R", at, (0.05, -1, 0.08), (0.1, -0.4, -0.9), elbow=(-1, 0.4, -0.4))
+    kick = reach("R", (at[0], at[1] + 0.03, at[2] + 0.03), (0.05, -1, 0.3), (0.1, -0.4, -0.9), elbow=(-1, 0.4, -0.4))
+
+    def fan(k):
+        return reach("L", (at[0] + (0.02 if k else 0.12), at[1] + 0.04, at[2] + 0.07), (-1, 0, 0), (0, -0.3, -1),
+                     elbow=(1, 0.2, -0.6))
+    crouch = dict(thigh_L=(-16, 0, 0), shin_L=(22, 0, 0), thigh_R=(-6, 0, 0), shin_R=(18, 0, 0), hips_loc=(0, 0, -0.05),
+                  spine=(8, 0, 0))
+    return [(0.0, None), (0.16, P(gun, fan(0), **crouch)), (0.22, P(kick, fan(1), **crouch)),
+            (0.3, P(gun, fan(0), **crouch)), (0.36, P(kick, fan(1), **crouch)), (0.44, P(gun, fan(0), **crouch)),
+            (0.6, None)]
+
+
+def lunge_step():
+    """A fencer's advance-lunge: the front foot reaches out, the back leg drives straight, the arms balance."""
+    arm = reach("R", (-0.1, -0.5, 0.12), (0, -1, 0.1), (0, -0.3, -1), twist=-30)
+    back = {"upperarm_L": ("a", (0.7, 0.5, -0.5)), "forearm_L": ("a", (0.3, 0.2, 0.9)), "hand_L": ("r", (0, 0, 0))}
+    lunge = dict(thigh_R=(-54, 0, 0), shin_R=(46, 0, 0), foot_R=(8, 0, 0), thigh_L=(26, 0, 0), shin_L=(6, 0, 0),
+                 hips_loc=(0, -0.26, -0.13))
+    return [(0.0, None), (0.25, P(arm, back, _tw(-30), thigh_R=(-24, 0, 0), shin_R=(30, 0, 0), foot_R=(14, 0, 0))),
+            (0.45, P(arm, back, _lean(_tw(-30), spine=(6, 0, 0)), **lunge)),
+            (0.58, P(arm, back, _lean(_tw(-30), spine=(6, 0, 0)), **lunge)), (0.8, None)]
+
+
 # name: (length, events, poses): events as fractions are not used: seconds.
 CLIPS = {
     "Swing_2H": (0.9, {"hit": 0.45}, swing_2h),
@@ -885,6 +1013,14 @@ CLIPS = {
     "Beckon": (1.0, {"hit": 0.5}, beckon),
     "Radio": (1.0, {"hit": 0.5}, radio),
     "Sacrifice": (1.3, {"hit": 0.6}, sacrifice),
+    # Phase 5
+    "Saw_Rip": (1.4, {"hit": 0.65}, saw_rip),
+    "Harpoon_Reel": (1.3, {"hit": 0.35}, harpoon_reel),
+    "Draw_Bow": (1.1, {"hit": 0.74}, draw_bow),
+    "Poppet_Pin": (1.0, {"hit": 0.6}, poppet_pin),
+    "Parry": (0.9, {"hit": 0.55}, parry),
+    "Shoot_Hip": (0.6, {"hit": 0.22}, shoot_hip),
+    "Lunge_Step": (0.8, {"hit": 0.45}, lunge_step),
 }
 
 

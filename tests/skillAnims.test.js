@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createCharacters, resolveClip, fitClips, LIBRARY } from '../src/render/characters.js';
 import { skillClip, listedSkill, SKILL_CLIPS, ACTION_CLIP, TWO_HANDED, exampleCard, MOVE_CLIP, SYNERGY_CLIP, moveClips } from '../src/play/skillAnims.js';
-import { HAND_PROP_OF, handPropOf, heldPropOf, KIT_FAMILIES } from '../src/render/handProps.js';
+import { HAND_PROP_OF, handPropOf, heldPropOf, KIT_FAMILIES, SIGNATURE_PARTS, SIGNATURE, propBuilt } from '../src/render/handProps.js';
 import { skillReel, REVIEW_CLIPS } from '../src/play/skillReel.js';
 import { sceneProblems } from '../src/app/cutsceneSteps.js';
 import { EQUIPMENT_CARDS } from '../src/game/cards/equipment.js';
@@ -34,7 +34,7 @@ test('every new clip falls back to one every figure already has', () => {
 
 test('every card says what is in the hand (or that nothing is)', () => {
   for (const card of EQUIPMENT_CARDS) assert.ok(Object.hasOwn(HAND_PROP_OF, card.id), card.id);
-  assert.deepEqual(handPropOf('medical-kit'), { family: 'medkit', hand: 'L', tint: null });
+  assert.deepEqual(handPropOf('medical-kit'), { family: 'medkit', hand: 'L', tint: null, model: 'hand-kit' });
   assert.equal(handPropOf('baseball-bat').family, 'bat');
   assert.equal(handPropOf('bonfire'), null);
   assert.equal(exampleCard('Swing_2H'), 'baseball-bat');
@@ -87,16 +87,36 @@ test("the library's hip moves are fitted to each figure's height", async () => {
   }
 });
 
-test('the hand kit holds exactly the families listed as built', async () => {
-  const buf = await readFile(new URL('../public/models/props/hand-kit.glb', import.meta.url));
+async function rootNames(file) {
+  const buf = await readFile(new URL(`../public/models/props/${file}`, import.meta.url));
   const len = buf.readUInt32LE(12);
   const gltf = JSON.parse(buf.subarray(20, 20 + len).toString('utf8'));
-  const roots = gltf.scenes[gltf.scene ?? 0].nodes.map((i) => gltf.nodes[i].name);
-  assert.deepEqual([...roots].sort(), [...KIT_FAMILIES].sort());
+  return gltf.scenes[gltf.scene ?? 0].nodes.map((i) => gltf.nodes[i].name);
+}
+
+test('the hand kit holds exactly the families listed as built', async () => {
+  assert.deepEqual((await rootNames('hand-kit.glb')).sort(), [...KIT_FAMILIES].sort());
+});
+
+test('the signature props hold exactly the parts listed, and every legendary has one', async () => {
+  assert.deepEqual((await rootNames('signature-props.glb')).sort(), [...SIGNATURE_PARTS].sort());
+  for (const c of EQUIPMENT_CARDS.filter((c) => c.rarity === 'legendary')) {
+    const p = handPropOf(c.id);
+    assert.equal(p?.model, SIGNATURE, c.id);
+    assert.ok(propBuilt(p), c.id);
+  }
+  assert.deepEqual(handPropOf('hunting-bow'), { family: 'bow', hand: 'L', tint: null, model: SIGNATURE });
+});
+
+test('every card that names a prop names a built one', () => {
+  for (const id of Object.keys(HAND_PROP_OF)) {
+    const p = handPropOf(id);
+    if (p) assert.ok(propBuilt(p), `${id}: ${p.model}/${p.family}`);
+  }
 });
 
 test('the review reel shows a modelled prop where a card for the clip has one', () => {
-  const built = (id) => KIT_FAMILIES.has(handPropOf(id)?.family);
+  const built = (id) => propBuilt(handPropOf(id));
   for (const clip of SKILL_CLIPS) {        // wherever some card for the clip has a built prop, the reel shows one
     const ids = [...new Set(EQUIPMENT_CARDS.filter((c) => c.abilities.some((a) => skillClip(c, a) === clip)).map((c) => c.id))];
     if (ids.some(built)) assert.ok(built(exampleCard(clip, built)), clip);

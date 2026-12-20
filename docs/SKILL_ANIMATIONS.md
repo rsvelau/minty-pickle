@@ -322,7 +322,7 @@ Ordered by how often each thing is seen: the tutorial first, then the common car
 | 2. Common attacks | **done** 2026-12-20: 12 clips, 18 kit families (notes below) |
 | 3. Support and self | **done** 2026-12-20: 17 clips, 21 kit families (notes below) |
 | 4. Board actions, synergies, TOC | **done** 2026-12-20: 10 clips + `Sacrifice`, the play hooks (notes below) |
-| 5. Signatures and legendaries | not started |
+| 5. Signatures and legendaries | **done** 2026-12-20: 7 clips, 15 signature props, 2 kit families (notes below) |
 
 ### Phase 0 and 1 notes (2026-12-20)
 
@@ -407,3 +407,28 @@ Ordered by how often each thing is seen: the tutorial first, then the common car
   hand-over animates both seats.
 - **To look at again:** `Shoulder_Barge` reads as a turn more than a charge from the front; `Stare` is subtle by
   design.
+
+### Phase 5 notes (2026-12-20)
+
+- **Clips** (7; `Sacrifice` came in Phase 4): `Saw_Rip` (braced at the hip, the saw judders as it bites), `Harpoon_Reel`
+  (shouldered, fired, then reeled in on the crank), `Draw_Bow` (side-on, drawn to the cheek, loosed), `Poppet_Pin`
+  (the doll held up, a pin driven in and twisted), `Parry` (en garde, a beat across, a lunging riposte), `Shoot_Hip`
+  (fanned from the hip, twice), `Lunge_Step` (a fencer's lunge; no prop). The library is now 55 clips, 371 KB of 400.
+  `Parry`, `Shoot_Hip` and `Lunge_Step` put the flashlight away.
+- **Signature props** (`tools/blender/make_signature_props.py` -> `public/models/props/signature-props.glb`, 15 parts,
+  2,032 triangles, 101 KB): its own file, not more kit families (the kit is near its budget, and these are seen less
+  often). `HAND_PROP_OF` names them `'sig:<part>'`; `handPropOf` returns the part's `model`. The 7 legendaries:
+  `sword` (a long holy blade, the rune in its fuller glowing), `cursebreaker` (a wavy silver dagger, a blue rune),
+  `knocker` (a skull door-knocker on a haft), `ninth_nail` (a forged spike, its point glowing), `lance` (a gilt
+  winged head, a pennant), `necro_grimoire` (bone-cornered, the pages glowing green), `pyre_torch` (an iron brazier
+  torch). And: `spear_gun`, `censer` (built flung out along its chain, as in its swing), `sabre` (curved, a basket
+  guard), `flamethrower` (a tank under the wand, a pilot flame), `chainsaw`, `harpoon_gun`, `bow` (left hand),
+  `poppet` (left hand; the Sacrificial Fetish uses it tinted).
+- **Choices against the plan:** the Aspergillum and the Hand of Glory keep their kit families (each already has its
+  own shape there, used only by that card). Two kit families that cards named but nothing built are in too: `shovel`
+  and `skillet` (the kit: 46 families, 212 KB of 250). Every card that names a prop now has one (a test checks).
+- **Checked** in the review reel on Mikey: the 7 clips and every signature prop on a clip of its card. Fixed on the
+  way: the chainsaw pointed down while braced (the chest leans with the spine; the bar is lifted to make up for it);
+  the censer's rigid chain stood up from the hand mid-swing (now built flung out).
+- **To look at again:** the Ninth Nail is small at the board's scale; `Shoot_Hip` is quick and low, best seen from
+  the side.

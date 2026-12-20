@@ -414,6 +414,8 @@ stars fade out on the way down.
   Phase 4: board actions, synergies and the TOC animate too (hand over, duck into hiding, shoulder-barge a door,
   reach up, bow, tinker, stare, push, beckon, the TOC's radio, the Fetish's sacrifice, plus reused clips for the
   monster verbs): a successful action plays its clip on the actor (and the teammate, for a hand-over).
+  Phase 5: the signature clips (chainsaw rip, harpoon reel, bow draw, poppet pin, sabre parry, hip fire, fencing
+  lunge) and models of their own for the 7 legendaries and the one-off cards (`props/signature-props.glb`).
 - **Marker layouts** (`src/core/markerLayout.js`): New game → **Markers: Default / Random** (shown for maps with a
   seed list). Default is the map's own placement; Random deals every marker somewhere new from one of the map's
   layout seeds (`src/maps/hawthorn-bend.layouts.json`, 1000 seeds made by `node tools/markerSeeds.mjs`).

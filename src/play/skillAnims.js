@@ -123,7 +123,7 @@ export const TWO_HANDED = new Set(['Swing_2H', 'Chop_Overhead', 'Butt_Strike', '
   'Saw_Rip', 'Shoot_Long', 'Harpoon_Reel', 'Draw_Bow', 'Sling', 'Poppet_Pin', 'Read_Aloud', 'Pray', 'Bandage',
   'Brace', 'Veil_Up', 'Set_Low', 'Hammer_Nail', 'Wrap_Lock', 'Pry', 'Crank', 'Tug', 'Sacrifice', 'Reload',
   'Shoot_Pistol', 'Search_Low', 'Pick_Up', 'Present', 'Hold_Up', 'Duck', 'Shoulder_Barge', 'Reach_Up', 'Bow',
-  'Tinker', 'Push']);
+  'Tinker', 'Push', 'Parry', 'Shoot_Hip', 'Lunge_Step']);
 
 // The clip for skill `a` of Equipment `card` (or null: nothing to play, as for an always-on skill).
 export function skillClip(card, a) {

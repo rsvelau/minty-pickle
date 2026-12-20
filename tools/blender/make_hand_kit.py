@@ -11,7 +11,7 @@ club (a crowbar), blade (a machete), axe, sledge, long_gun, crossbow, spear, pis
 jar, chain, can (a spray can), extinguisher, sprayer (a nozzle wand), cutters (bolt cutters), slingshot, torch; Phase 3
 crucifix, book (open), beads, bell, bowl (a singing bowl), lantern (hangs below the hand), candle, bag (a pouch, hangs),
 shaker, relic, cards, charm, mirror, watch, wand, staff (a cane), aspergillum, megaphone, boombox, shield (left hand),
-hand_of_glory. Glowing parts (the torch's flame, lantern, candle, the Hand of Glory's wicks) use the lens material.
+hand_of_glory; Phase 5 shovel, skillet. Glowing parts (the torch's flame, lantern, candle, the Hand of Glory's wicks) use the lens material.
 
   blender --background --factory-startup --python make_hand_kit.py -- [--glb out.glb]
 """
@@ -534,6 +534,28 @@ def hand_of_glory():
     return M, None
 
 
+def shovel():
+    """A spade (the gravedigger's shovel, the salt-crusted one: tinted): a long haft, a D-grip at the end, the blade
+    at +z, its face towards -x (the scoop side)."""
+    M = H.PropMesh()
+    _haft(M, -0.35, 0.78, 0.015, C["haft"])
+    M.box((-0.012, -0.05, -0.4), (0.012, 0.05, -0.37), C["iron_dk"])                     # the D-grip's bar
+    M.box((-0.012, -0.05, -0.37), (0.012, -0.04, -0.33), C["iron_dk"])
+    M.box((-0.012, 0.04, -0.37), (0.012, 0.05, -0.33), C["iron_dk"])
+    M.tube([(0.74, 0.0), (0.74, 0.02), (0.82, 0.02), (0.82, 0.0)], 6, lambda k: C["iron"])
+    M.hexa([(-0.006, -0.11, 0.8), (0.006, -0.11, 0.8), (0.006, 0.11, 0.8), (-0.006, 0.11, 0.8),
+            (-0.01, -0.09, 1.08), (0.002, -0.09, 1.08), (0.002, 0.09, 1.08), (-0.01, 0.09, 1.08)], C["steel_dk"])
+    return M, TURN
+
+
+def skillet():
+    """A cast-iron skillet, gripped by its handle: the pan at +z, its open side towards +x."""
+    M = H.PropMesh()
+    M.box((-0.012, -0.014, -0.08), (0.012, 0.014, 0.1), C["iron_dk"])
+    _disc(M, (0.0, 0.0, 0.22), "x", 0.12, 0.03, C["iron_dk"], sides=12, face=C["iron"])
+    return M, TURN
+
+
 BUILD = {
     "revolver": (lambda: H.revolver(), None),
     "flashlight": (lambda: H.flashlight(), H.LENS),
@@ -579,6 +601,8 @@ BUILD = {
     "boombox": (boombox, None),
     "shield": (shield, None),
     "hand_of_glory": (hand_of_glory, (0.6, 1.0, 0.6)),
+    "shovel": (shovel, None),
+    "skillet": (skillet, None),
 }
 
 

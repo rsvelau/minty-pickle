@@ -33,7 +33,7 @@ import { createCharacters, SOCKET_SCALE, CLIP_FALLBACK } from '../render/charact
 import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { tutorialSetup } from '../game/tutorialNight.js';
 import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED, moveClips, SYNERGY_CLIP } from './skillAnims.js';
-import { heldPropOf, KIT } from '../render/handProps.js';
+import { heldPropOf, KIT, SIGNATURE } from '../render/handProps.js';
 import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 import { TIER_INFO } from '../game/attackTiers.js';
@@ -395,6 +395,7 @@ export function createPlay({
   characters.load().then(() => {
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
     characters.want(`prop:${KIT}`).catch(() => {});   // the hand props (docs/SKILL_ANIMATIONS.md D4)
+    characters.want(`prop:${SIGNATURE}`).catch(() => {});   // the legendaries' and one-offs' own (Phase 5)
   }).catch((err) => console.error(err));
 
   // A skill's prop in the hand while its clip plays (docs/SKILL_ANIMATIONS.md D5): attached at the socket as the
@@ -408,7 +409,7 @@ export function createPlay({
     if (stow) torch.visible = false;
     let holder = null;
     const sock = p && ch.socket(`socket_hand_${p.hand}`);
-    const mdl = sock && characters.propPart(KIT, p.family, { tint: p.tint });
+    const mdl = sock && characters.propPart(p.model, p.family, { tint: p.tint });
     if (mdl) {
       holder = new THREE.Group();
       holder.scale.setScalar(SOCKET_SCALE);          // the socket is in metres, the kit in cells
@@ -2762,9 +2763,10 @@ export function createPlay({
     },
     // A static model from the manifest's props (a hand prop, the glass burst), in cells; null if there's none.
     async prop(id) {
-      if (id.startsWith('kit:')) {                    // a hand-prop kit shape (render/handProps.js)
-        if (!characters.has(`prop:${KIT}`)) await characters.want(`prop:${KIT}`).catch(() => false);
-        return characters.propPart(KIT, id.slice(4));
+      if (id.startsWith('kit:') || id.startsWith('sig:')) {   // a hand prop's part (render/handProps.js)
+        const model = id.startsWith('sig:') ? SIGNATURE : KIT;
+        if (!characters.has(`prop:${model}`)) await characters.want(`prop:${model}`).catch(() => false);
+        return characters.propPart(model, id.slice(4));
       }
       if (!characters.has(`prop:${id}`)) await characters.want(`prop:${id}`).catch(() => false);
       return characters.prop(id);

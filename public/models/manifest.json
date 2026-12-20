@@ -59,7 +59,8 @@
     "revolver": "props/revolver.glb",
     "flashlight": "props/flashlight.glb",
     "glass-burst": "props/glass-burst.glb",
-    "hand-kit": "props/hand-kit.glb"
+    "hand-kit": "props/hand-kit.glb",
+    "signature-props": "props/signature-props.glb"
   },
   "skillClips": "investigators/skill-clips.glb"
 }
