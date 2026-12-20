@@ -28,6 +28,8 @@ Scripts that keep models inside the rules in `../../docs/`. Blender is at
 | `make_malformed_anims.py` | done | Its ten clips: a limping Walk, a three-beat lope, a backhand Attack_Close, Leap (the window jump, in place), Death on its side, and its card abilities. |
 | `make_altar_hero.py` | done | The ??? room's altar, close-up (cutscene-only): rough stone block, cracked capstone, glowing glyphs (`glyph_glow`), standing stones, candles. `public/models/props/altar-hero.glb`. |
 | `make_hand_props.py` | done | The revolver and the flashlight that hang on the hand sockets (`--only revolver|flashlight`): `public/models/props/<name>.glb`. Barrel / beam along +Z, origin at the grip. |
+| `make_skill_anims.py` | Phases 0-1 done | The shared skill-clip library (docs/SKILL_ANIMATIONS.md): a bare investigator rig with `Swing_2H`, `Stab_1H`, `Shoot_Pistol`, `Present`, `Hold_Up`, `Bandage`, `Search_Low`, `Pick_Up` (`--only` a comma list), each a list of (seconds, pose) keys eased in between; `reach()` solves an arm to put the hand socket at a point. Writes `events`, `plan`, `library` on `rig`: `public/models/investigators/skill-clips.glb`. Compress with `meshopt_glb.mjs`. |
+| `make_hand_kit.py` | Phases 0-1 done | The hand-prop kit: one node per family (`revolver`, `flashlight`, `bat`, `knife`, `medkit`), origin at the grip, in the socket's axes, untextured vertex colours that the game tints per card: `public/models/props/hand-kit.glb`. Keep `KIT_FAMILIES` in src/render/handProps.js in step (a test checks). |
 | `make_glass_burst.py` | done | A window pane broken outward: 30 shard objects (each with its origin at its centre) and the frame's remnant. `public/models/props/glass-burst.glb`. |
 | `meshopt_glb.mjs` | done | Meshopt-compresses exported .glb files in place, as Blender's own exporter does when its MeshOptimizer library is there (the Linux `bpy` wheel lacks it), and drops animation channels that never leave the rest pose (`--keep-static` keeps them). |
 | `render_figure.py` | done | Review PNGs of a figure: front, side, three-quarter, the board camera's 45° view, and clip poses (`Walk:passing`, `Melee_Swing:hit`, `Death:last`). Cycles, mid-grey, three suns, flat colours. |
@@ -272,6 +274,7 @@ python make_investigators.py -- --who mikey,dylan,monica,susan
 
 ```bash
 python make_altar_hero.py && python make_hand_props.py && python make_glass_burst.py
+python make_skill_anims.py && python make_hand_kit.py
 ```
 
 That wheel ships without Blender's MeshOptimizer library, so its exports come out uncompressed (about twice the

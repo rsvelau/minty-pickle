@@ -107,6 +107,16 @@ Missing ones fall back to `Attack_Close` / `Attack_Ranged`.
 `Startle_Turn`, `Aim_Pistol` (loops; holds the revolver), `Flashlight_Raise`, `Kneel_Check`, `Kneel_Rise`,
 `Press_Button`, `Lie_Rest` (loops), `Stumble_Walk` (loops; `stride_stumble`). One-shots hold their last frame.
 
+**The shared skill-clip library** (2026-12-20; docs/SKILL_ANIMATIONS.md): the newer skill clips live in one file,
+`public/models/investigators/skill-clips.glb` (manifest `"skillClips"`): a bare investigator rig (no mesh) built by
+`tools/blender/make_skill_anims.py`, with `plan: "investigator"` and `library: "skill-clips"` on `rig`. Every
+investigator figure loads it and binds its clips by bone name; a library clip replaces the figure's own of the same
+name, and its `events` win. So a new skill clip is made once, not 36 times, and adds nothing to a figure's file. Each
+new clip names a fallback among the clips above (`CLIP_FALLBACK` in src/render/characters.js) for a figure without
+the library. So far: `Swing_2H`, `Stab_1H`, `Shoot_Pistol` (rebuilt), `Present`, `Hold_Up`, `Bandage`, and the board
+actions `Search_Low`, `Pick_Up`. Props for them come from `public/models/props/hand-kit.glb` (one node per family,
+origin at the grip, in the socket's axes), attached at `socket_hand_R` / `_L` while the clip plays.
+
 **Monsters**: one clip per card ability that does something visible, named exactly as on the card
 (`Swoop`, `Perch`, `Torment`, `Seize`, `Death_Gaze`; spaces become `_`). Missing ones fall back to
 `Attack_Close` (attacks) or `Idle` (everything else). Area attacks should read at a distance: big, slow,
@@ -123,6 +133,8 @@ Put these on the **armature object** `rig` (Object Properties → Custom Propert
   blob, the tracer and the target's flinch wait for `hit`. With no `hit`, the game uses 40% of the clip.
   Tip: put a timeline marker named `hit` while animating (markers can live in the Action: Action Editor →
   Marker → Show Pose Markers), read its frame, divide by 24.
+  Two more events for skill clips: `release` (seconds: the hand lets go of its prop, which the game removes, as for
+  a throw) and `light` (the light comes on, e.g. `Hold_Up`'s flashlight).
 
 ### Attachment points (sockets)
 Extra bones in the `SOCKETS` collection that the game hangs things on: **Deform on, no vertex group**.

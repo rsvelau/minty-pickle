@@ -1,0 +1,98 @@
+// The skill clips (docs/SKILL_ANIMATIONS.md): every skill and action has one, with a fallback to the clips every
+// figure has; every card's prop is decided; the shared clip library binds to an investigator; the review reel plays.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createCharacters, resolveClip, fitClips, LIBRARY } from '../src/render/characters.js';
+import { skillClip, listedSkill, SKILL_CLIPS, ACTION_CLIP, TWO_HANDED, exampleCard } from '../src/play/skillAnims.js';
+import { HAND_PROP_OF, handPropOf, KIT_FAMILIES } from '../src/render/handProps.js';
+import { skillReel, REVIEW_CLIPS } from '../src/play/skillReel.js';
+import { sceneProblems } from '../src/app/cutsceneSteps.js';
+import { EQUIPMENT_CARDS } from '../src/game/cards/equipment.js';
+
+const BASIC = ['Idle', 'Walk', 'Run', 'Attack_Close', 'Attack_Ranged', 'Melee_Swing', 'Melee_Stab', 'Shoot_Pistol',
+  'Shoot_Long', 'Reload', 'Throw', 'Cast', 'Use', 'Kneel_Check', 'Press_Button'];
+
+test('every skill on every card is in the table (or plays nothing: always-on)', () => {
+  for (const card of EQUIPMENT_CARDS) {
+    for (const a of card.abilities) {
+      const clip = skillClip(card, a);
+      if (a.fx?.passive || a.fx?.sacrifice) { assert.equal(clip, null, `${card.id}:${a.name}`); continue; }
+      assert.ok(listedSkill(`${card.id}:${a.name}`), `${card.id}:${a.name} is in CLIP_OF`);
+      assert.ok(SKILL_CLIPS.includes(clip), `${card.id}:${a.name}: ${clip}`);
+    }
+  }
+});
+
+test('every new clip falls back to one every figure already has', () => {
+  const has = (n) => BASIC.includes(n);
+  for (const clip of [...SKILL_CLIPS, ...Object.values(ACTION_CLIP)]) assert.ok(BASIC.includes(resolveClip(clip, has)), clip);
+  for (const clip of TWO_HANDED) assert.ok(REVIEW_CLIPS.includes(clip), `${clip} is a clip`);
+});
+
+test('every card says what is in the hand (or that nothing is)', () => {
+  for (const card of EQUIPMENT_CARDS) assert.ok(Object.hasOwn(HAND_PROP_OF, card.id), card.id);
+  assert.deepEqual(handPropOf('medical-kit'), { family: 'medkit', hand: 'L', tint: null });
+  assert.equal(handPropOf('baseball-bat').family, 'bat');
+  assert.equal(handPropOf('bonfire'), null);
+  assert.equal(exampleCard('Swing_2H'), 'baseball-bat');
+});
+
+test('the review reel is a scene that can play', () => {
+  assert.deepEqual(sceneProblems(skillReel('mikey'), { vars: { fall: [0, 0, 0] } }), []);
+});
+
+const FIXTURE = new URL('./fixtures/placeholder-investigator.glb', import.meta.url);
+async function withLibrary() {
+  const chars = createCharacters();
+  const buf = await readFile(FIXTURE);
+  const ab = () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  await chars.fromBuffer('inv:a', ab());
+  await chars.fromBuffer(LIBRARY, ab());
+  const lib = chars.templateOf(LIBRARY);
+  // The library: a new clip (Swing_2H, a copy of Melee_Swing) and its own Use.
+  const swing = lib.animations.find((c) => c.name === 'Melee_Swing').clone();
+  swing.name = 'Swing_2H';
+  const use = lib.animations.find((c) => c.name === 'Use').clone();
+  lib.animations = [swing, use];
+  lib.scene.getObjectByName('rig').userData.events = JSON.stringify({ Swing_2H: { hit: 0.33, release: 0.2 } });
+  return chars;
+}
+
+test('the shared clip library plays on an investigator, in place of its own clip of the same name', async () => {
+  const chars = await withLibrary();
+  const ch = chars.make('inv:a', { keepStatic: true });
+  assert.ok(ch.has('Swing_2H'), 'a library clip');
+  assert.equal(ch.events.Swing_2H.hit, 0.33, 'with its events');
+  assert.equal(ch.events.Swing_2H.release, 0.2);
+  const lib = chars.templateOf(LIBRARY);
+  assert.equal(ch.actions.Use.getClip().tracks.length, lib.animations[1].tracks.length, "the library's Use");
+  assert.ok(ch.play('Swing_2H') > 0);
+});
+
+test("the library's hip moves are fitted to each figure's height", async () => {
+  const chars = await withLibrary();
+  const lib = chars.templateOf(LIBRARY);
+  const scene = chars.templateOf('inv:a').scene.clone();
+  const hips = scene.getObjectByName('hips');
+  const from = lib.scene.getObjectByName('hips').position.clone();
+  hips.position.multiplyScalar(0.9);           // a figure 10% shorter
+  const tr = (clips) => clips.find((c) => c.name === 'Swing_2H').tracks.find((t) => t.name === 'hips.position');
+  const before = tr(lib.animations), after = tr(fitClips(lib, scene));
+  if (!before) return;                         // (a library whose hips never move: nothing to fit)
+  for (let i = 0; i < before.values.length; i += 3) {
+    assert.ok(Math.abs(after.values[i + 1] - (hips.position.y + (before.values[i + 1] - from.y) * 0.9)) < 1e-6);
+  }
+});
+
+test('the hand kit holds exactly the families listed as built', async () => {
+  const buf = await readFile(new URL('../public/models/props/hand-kit.glb', import.meta.url));
+  const len = buf.readUInt32LE(12);
+  const gltf = JSON.parse(buf.subarray(20, 20 + len).toString('utf8'));
+  const roots = gltf.scenes[gltf.scene ?? 0].nodes.map((i) => gltf.nodes[i].name);
+  assert.deepEqual([...roots].sort(), [...KIT_FAMILIES].sort());
+});
+
+test('the review reel shows a modelled prop where a card for the clip has one', () => {
+  assert.equal(exampleCard('Hold_Up', (id) => KIT_FAMILIES.has(handPropOf(id)?.family)), 'powerful-flashlight');
+});

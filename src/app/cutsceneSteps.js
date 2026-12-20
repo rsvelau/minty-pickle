@@ -27,14 +27,16 @@
 //   { rise: name }                              up again after Death
 //   { drag: name, by: [name, name], path, speed }  they drag him by the shoulders along the path, walking backward
 //                                               (Drag_Pull; he plays Dragged); `reach`: metres from his origin to theirs
-//   { grip: name, R: model | null, L: model | null }  a hand prop (models/manifest.json props) in their hand, or put away
+//   { grip: name, R: model | null, L: model | null }  a hand prop (models/manifest.json props, or 'kit:<family>' from
+//                                               the hand-prop kit) in their hand, or put away
 //   { shatter: name, over, speed }              a model's pieces (the glass burst's shards) fly out along its front and
 //                                               fall; the `remnant` stays
 //   { live: true | false, speed, without: [id] }  the stage's own people go about their day (Home Base: a time
 //                                               lapse at `speed`; `without`: character ids left out)
 //   { days: n, over }                           the light grows to day and falls back to night n times
 //   { say: key, who }                           a caption: the line `key` from play/cutsceneText.js, said by
-//                                               `who` (a display name); waits for a tap, or `for` seconds
+//                                               `who` (a display name); waits for a tap, or `for` seconds;
+//                                               `text`: the words themselves (a dev review's labels)
 //   { fade: 'out' | 'in', over, colour }        to and from black (or `colour`)
 //   { flash: colour, over }                     a quick flash (a gunshot)
 //   { light: name, at: spot, colour, power, over }  a point light, faded up (power 0 fades it away)
@@ -59,6 +61,8 @@ export const STEP_KINDS = ['cam', 'move', 'place', 'face', 'show', 'hide', 'anim
 const NAMED = new Set(['move', 'face', 'place', 'show', 'hide', 'anim', 'die', 'rise', 'drag', 'grip', 'shatter', 'act']);
 export const MODELS = ['glass-burst', 'altar-hero'];
 export const HAND_PROPS = ['revolver', 'flashlight'];
+// A hand prop: one of those, or a shape from the hand-prop kit ('kit:bat': render/handProps.js).
+const handProp = (id) => HAND_PROPS.includes(id) || /^kit:\w+$/.test(id);
 export const PROPS = ['van', 'shutter', 'cot'];
 const EASES = new Set(['inOut', 'in', 'out', 'linear']);
 const LABEL = /^[A-Z]+\d+$/;
@@ -107,7 +111,7 @@ export function sceneProblems(scene, { cellOk = null, vars = null } = {}) {
     if (!c?.investigator && !c?.monster && !c?.prop && !c?.model) out.push(`cast ${name}: needs an investigator, a monster, a prop or a model`);
     if (c?.prop && !PROPS.includes(c.prop)) out.push(`cast ${name}: no prop called ${c.prop}`);
     if (c?.model && !MODELS.includes(c.model)) out.push(`cast ${name}: no model called ${c.model}`);
-    for (const id of Object.values(c?.holds ?? {})) if (!HAND_PROPS.includes(id)) out.push(`cast ${name}: no hand prop called ${id}`);
+    for (const id of Object.values(c?.holds ?? {})) if (!handProp(id)) out.push(`cast ${name}: no hand prop called ${id}`);
     spot(`cast ${name}`, c?.at);
     if (c?.face) spot(`cast ${name} (face)`, c.face);
   }
@@ -146,7 +150,7 @@ export function sceneProblems(scene, { cellOk = null, vars = null } = {}) {
       }
       if (kind === 'grip') {
         if (!['R', 'L'].some((h) => Object.hasOwn(st, h))) out.push(`${where}: grip needs R or L`);
-        for (const h of ['R', 'L']) if (st[h] && !HAND_PROPS.includes(st[h])) out.push(`${where}: no hand prop called ${st[h]}`);
+        for (const h of ['R', 'L']) if (st[h] && !handProp(st[h])) out.push(`${where}: no hand prop called ${st[h]}`);
       }
       if (kind === 'shatter' && cast[st.shatter] && !cast[st.shatter].model) out.push(`${where}: only a model shatters`);
       if (kind === 'days' && !(st.days > 0)) out.push(`${where}: days needs how many`);

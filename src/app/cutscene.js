@@ -492,7 +492,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       setDaylight(null);
     },
     async say(st) {
-      const text = LINES[st.say];
+      const text = st.text ?? LINES[st.say];
       ov.who.textContent = st.who ?? '';
       ov.who.hidden = !st.who;
       ov.line.textContent = text ?? `[${st.say}]`;   // (a line not written yet shows its key)

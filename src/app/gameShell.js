@@ -11,6 +11,7 @@
 import { showTitleView, leaveTitleView, playIntro } from './intro.js';
 import { playCutscene, cutsceneNow, cutsceneRunning, liftCutsceneBlack } from './cutscene.js';
 import { CUTSCENES, CUTSCENE_LIST, RESCUE, HOMECOMING, rescueVars } from '../play/cutscenes.js';
+import { skillReel } from '../play/skillReel.js';
 import { snapDread } from './loop.js';
 import { applyAction } from '../game/rules.js';
 import { setCamera, scene as worldScene } from '../render/scene.js';
@@ -86,6 +87,7 @@ if (DEV && typeof window !== 'undefined') {
   window.__cutscene = (id, opts) => playCutscene(CUTSCENES[id], { vars: id === 'rescue' ? rescueVars(play.session.state, grid) : {}, ...opts });   // a cutscene on the board as it stands
   window.__cutsceneNow = cutsceneNow;
   window.__reviewCutscenes = (ids) => reviewCutscenes(ids);   // Extras → Cutscenes, by CUTSCENE_LIST index
+  window.__reviewSkills = (who, clips, opts) => reviewSkills(who, clips, opts);   // Extras → Cutscenes → Skill clips
   window.__world = () => worldScene;   // (the three.js scene, for probing what is drawn where)
   window.__tutorialStep = () => { const a = tutorialNext(play.session.state, play.board); return a ? play.session.dispatch(a) : null; };
 }
@@ -386,7 +388,10 @@ function showCutsceneList() {
     <div class="screen-menu">
       ${CUTSCENE_LIST.length > 1 ? '<button class="primary" data-all data-focus>Play all<small>In story order</small></button>' : ''}
       ${CUTSCENE_LIST.map((c, k) => `<button ${k === 0 && CUTSCENE_LIST.length === 1 ? 'class="primary" data-focus' : ''} data-scene="${k}">${c.title}<small>${c.where}</small></button>`).join('')}
+      <button data-skills="mikey">Skill clips · Mikey<small>Every skill and action clip, with its prop (docs/SKILL_ANIMATIONS.md)</small></button>
+      <button data-skills="monica">Skill clips · Monica<small>The same on a shorter figure</small></button>
     </div>`, (el) => {
+    el.querySelectorAll('[data-skills]').forEach((b) => b.addEventListener('click', () => reviewSkills(b.dataset.skills)));
     el.querySelector('[data-back]').addEventListener('click', showExtras);
     el.querySelector('[data-all]')?.addEventListener('click', () => reviewCutscenes(CUTSCENE_LIST.map((c, k) => k)));
     el.querySelectorAll('[data-scene]').forEach((b) => b.addEventListener('click', () => reviewCutscenes([+b.dataset.scene])));
@@ -411,6 +416,21 @@ function stageForReview(entry) {
   if (entry.stage === 'home') { game = null; showHomeBase(); $('#homeHud')?.remove(); return {}; }
   return {};
 }
+// Every skill clip on one investigator (play/skillReel.js), on the tutorial's last board.
+async function reviewSkills(who = 'mikey', clips, opts) {
+  closeScreen();
+  setMode('game');
+  setTool('play');
+  const vars = stageForReview(CUTSCENE_LIST[0]);
+  renderPlay();
+  snapDread();
+  await playCutscene(skillReel(who, clips, opts), { holdBlack: true, vars, stage: play.stage });
+  game = null;
+  showTitle();
+  showCutsceneList();
+  liftCutsceneBlack(0.6);
+}
+
 async function reviewCutscenes(ids) {
   closeScreen();
   setMode('game');

@@ -43,6 +43,25 @@ const INVESTIGATOR_CLIPS = {
   Shoot_Pistol: 'Attack_Ranged', Shoot_Long: 'Attack_Ranged', Reload: 'Attack_Ranged',
   Cast: 'Attack_Ranged', Use: 'Attack_Close',
 };
+// The skill and action clips of docs/SKILL_ANIMATIONS.md (§4.1, §5): each falls back to one of the eight
+// above (or a cutscene clip), so a figure without it still moves as before. They come from the shared clip
+// library (investigators/skill-clips.glb), bound to every investigator.
+export const CLIP_FALLBACK = {
+  Swing_1H: 'Melee_Swing', Swing_2H: 'Melee_Swing', Chop_Overhead: 'Melee_Swing', Butt_Strike: 'Melee_Swing',
+  Choke: 'Melee_Swing', Clamp: 'Melee_Swing', Saw_Rip: 'Melee_Swing', Parry: 'Melee_Swing',
+  Stab_1H: 'Melee_Stab', Thrust_2H: 'Melee_Stab',
+  Shoot_Hip: 'Shoot_Pistol', Shoot_Sky: 'Shoot_Pistol', Harpoon_Reel: 'Shoot_Long', Draw_Bow: 'Shoot_Long',
+  Sling: 'Throw',
+  Spray: 'Cast', Cast_Bolt: 'Cast', Poppet_Pin: 'Cast', Present: 'Cast', Read_Aloud: 'Cast', Sprinkle: 'Cast',
+  Ring_Bell: 'Cast', Shout: 'Cast', Sacrifice: 'Cast',
+  Pray: 'Use', Hold_Up: 'Use', Drink: 'Use', Bandage: 'Use', Brace: 'Use', Veil_Up: 'Use', Fidget: 'Use',
+  Pour_Circle: 'Use', Set_Low: 'Use', Hammer_Nail: 'Use', Wrap_Lock: 'Use', Pry: 'Use', Crank: 'Use', Tug: 'Use',
+  Lunge_Step: 'Run',
+  // Board actions (§5).
+  Search_Low: 'Kneel_Check', Pick_Up: 'Use', Hand_Over: 'Use', Duck: 'Use', Shoulder_Barge: 'Melee_Swing',
+  Reach_Up: 'Press_Button', Bow: 'Use', Tinker: 'Use', Stare: 'Use', Push: 'Press_Button', Beckon: 'Cast',
+  Radio: 'Use',
+};
 
 // The clip to play for `name`, given the clips a model has: the docs' fallbacks, in order.
 // null means "none": the caller keeps its code-built motion (the lunge, the flinch).
@@ -54,6 +73,7 @@ export function resolveClip(name, has) {
     seen.add(n);
     if (n === 'Run') n = 'Walk';
     else if (n === 'Attack_Ranged') n = 'Attack_Close';
+    else if (CLIP_FALLBACK[n]) n = CLIP_FALLBACK[n];
     else if (INVESTIGATOR_CLIPS[n]) n = INVESTIGATOR_CLIPS[n];
     else n = null;   // Walk, Idle, Hit, Death, Attack_Close, a card ability: nothing further
   }
@@ -187,6 +207,8 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
         if (file) { if (lazyMonsters) listed.set(id, file); else wanted.push([id, file]); }
       }
       for (const [id, file] of Object.entries(manifest.props ?? {})) if (file) listed.set(`prop:${id}`, file);
+      // The shared skill clips (docs/SKILL_ANIMATIONS.md D1): every investigator plays them.
+      if (manifest.skillClips) wanted.push([LIBRARY, manifest.skillClips]);
       await Promise.all(wanted.map(([key, file]) => fetchModel(key, file)));
       return templates;
     })();
@@ -217,11 +239,31 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   function make(key, { keepStatic = false, tint = null } = {}) {
     const t = templates.get(key);
     if (!t) return null;
-    const ch = new Character(t, mats, { keepStatic, tint: tint ? new THREE.Color(tint) : null });
+    const ch = new Character(t, mats, { keepStatic, tint: tint ? new THREE.Color(tint) : null, library: libraryFor(t) });
     if (!ch.usable) { ch.dispose(); return null; }
     return ch;
   }
-  const mats = { bodyMat, depthMat, hiddenMat, glowMat, texMat };
+  // Vertex colours times a tint (a hand prop's colour: the kit's shapes shared by several cards).
+  const tintMats = new Map();
+  const tintMat = (c) => {
+    const key = c.getHexString();
+    if (!tintMats.has(key)) { const t = new THREE.MeshLambertMaterial({ vertexColors: true, color: c }); terrainify(t, { bridge: true }); tintMats.set(key, t); }
+    return tintMats.get(key);
+  };
+  const mats = { bodyMat, depthMat, hiddenMat, glowMat, texMat, tintMat };
+
+  // The skill clips fitted to one investigator's skeleton (cached per model): an investigator is any model
+  // whose rig says plan "investigator". Rotations carry over as they are; the hips' moves are scaled by
+  // the two rigs' hip heights (the rigs are built at each figure's height, 1.65-1.83 m).
+  const fitted = new WeakMap();
+  function libraryFor(t) {
+    const lib = templates.get(LIBRARY);
+    if (!lib || t === lib) return null;
+    const rig = t.scene.getObjectByName('rig');
+    if (rig?.userData?.plan !== 'investigator') return null;
+    if (!fitted.has(t)) fitted.set(t, { animations: fitClips(lib, t.scene), events: readExtras(lib.scene.getObjectByName('rig')?.userData).events });
+    return fitted.get(t);
+  }
 
   // A pack of `count` copies of one model (the Hellhounds), each its own size and shade, spread round
   // the cell (radius in metres). Behaves as one Character: the game moves the pack, they all act.
@@ -251,12 +293,49 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
     return model;
   }
 
+  // One named part of a prop model (want(`prop:${id}`) first): a hand-kit family. Scaled to cells like a prop,
+  // tinted when asked. null when the prop or the part isn't there.
+  function propPart(id, name, { tint = null } = {}) {
+    const node = templates.get(`prop:${id}`)?.scene.getObjectByName(name);
+    if (!node) return null;
+    const model = new THREE.Group();
+    model.add(node.clone(true));
+    model.children[0].position.set(0, 0, 0);
+    model.scale.setScalar(m(1));
+    dress(model, mats, tint ? new THREE.Color(tint) : null);
+    return model;
+  }
+
   // The character playing seat k (a Character), or null: that player keeps the code-built figure.
   function forSeat(k) {
     const id = seats.bySeat[k];
     return id ? make(`inv:${id}`) : null;
   }
-  return { load, want, fromBuffer, make, makePack, prop, forSeat, templateOf: (key) => templates.get(key), seatName: (k) => seats.names[seats.bySeat[k]] ?? null, seatId: (k) => seats.bySeat[k] ?? null, has: (key) => templates.has(key) };
+  return { load, want, fromBuffer, make, makePack, prop, propPart, forSeat, templateOf: (key) => templates.get(key), seatName: (k) => seats.names[seats.bySeat[k]] ?? null, seatId: (k) => seats.bySeat[k] ?? null, has: (key) => templates.has(key) };
+}
+
+// The key the skill-clip library is kept under.
+export const LIBRARY = 'lib:skill-clips';
+
+// The library's clips with every hips position track moved onto `scene`'s hips: rest + (value - libRest) * k,
+// k the ratio of the hips' rest heights.
+export function fitClips(lib, scene) {
+  const from = lib.scene.getObjectByName('hips')?.position, to = scene.getObjectByName('hips')?.position;
+  if (!from || !to) return lib.animations;
+  const k = from.length() > 1e-6 ? to.length() / from.length() : 1;
+  return lib.animations.map((clip) => {
+    const c = clip.clone();
+    for (const tr of c.tracks) {
+      if (tr.name !== 'hips.position') continue;
+      const v = tr.values = tr.values.slice();
+      for (let i = 0; i < v.length; i += 3) {
+        v[i] = to.x + (v[i] - from.x) * k;
+        v[i + 1] = to.y + (v[i + 1] - from.y) * k;
+        v[i + 2] = to.z + (v[i + 2] - from.z) * k;
+      }
+    }
+    return c;
+  });
 }
 
 // The game's materials on a loaded model: glow for emissive parts, the texture (times the vertex colours, and
@@ -275,7 +354,7 @@ function dress(model, mats, tint = null) {
     const map = o.material?.map ?? null;   // a small colour texture (docs/CHARACTER_RIGS.md), if the model has one
     o.material = e && (e.r + e.g + e.b) > 0 ? mats.glowMat(e)
       : map ? mats.texMat(map, !!o.geometry.attributes.color, tint)
-        : mats.bodyMat;
+        : tint && mats.tintMat ? mats.tintMat(tint) : mats.bodyMat;
     o.castShadow = !shadow;
     o.customDepthMaterial = mats.depthMat;
   }
@@ -322,7 +401,9 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _axis = new THR
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class Character {
-  constructor({ scene, animations }, mats, { keepStatic = false, tint = null } = {}) {
+  // `library`: { animations, events } shared by every investigator (the skill clips), its clips used in place
+  // of the model's own of the same name.
+  constructor({ scene, animations }, mats, { keepStatic = false, tint = null, library = null } = {}) {
     this.root = new THREE.Group();          // the game places and turns this
     this.body = new THREE.Group();          // the game may nudge this (a lunge)
     this.model = cloneSkinned(scene);
@@ -334,6 +415,7 @@ export class Character {
 
     const rig = this.model.getObjectByName('rig');
     Object.assign(this, readExtras(rig?.userData));
+    if (library) this.events = { ...this.events, ...library.events };
     this.sockets = {};
     this.model.traverse((o) => { if (o.isBone && o.name.startsWith('socket_')) this.sockets[o.name] = o; });
     dress(this.model, mats, tint);
@@ -342,7 +424,8 @@ export class Character {
     this.actions = {};
     this.still = new Set();                 // clips that move nothing (treated as missing)
     this.keyed = {};                        // clip -> the bone names it keys
-    for (const clip of animations) {
+    const libNames = new Set((library?.animations ?? []).map((c) => c.name));
+    for (const clip of [...animations.filter((c) => !libNames.has(c.name)), ...(library?.animations ?? [])]) {
       if (!keepStatic && !clipMoves(clip)) { this.still.add(clip.name); continue; }
       this.keyed[clip.name] = new Set(clip.tracks.map((t) => t.name.split('.')[0]));
       const a = this.mixer.clipAction(clip);
@@ -382,7 +465,8 @@ export class Character {
     next.reset().play();
     if (prev && prev !== next) next.crossFadeFrom(prev, FADE, false);
     else if (force) {
-      for (const a of Object.values(this.actions)) if (a !== next && a.isRunning()) next.crossFadeFrom(a, FADE, false);
+      // isScheduled, not isRunning: a finished one-shot is clamped on its last frame and still blends in
+      for (const a of Object.values(this.actions)) if (a !== next && a.isScheduled()) next.crossFadeFrom(a, FADE, false);
     }
   }
 
@@ -400,6 +484,9 @@ export class Character {
     action.enabled = true;
     action.reset().play();
     if (from && from !== action) action.crossFadeFrom(from, FADE, false);
+    for (const a of Object.values(this.actions)) {   // a clip left clamped at its end would blend into this one
+      if (a !== action && a !== from && a.isScheduled() && !a.isRunning()) a.fadeOut(FADE);
+    }
     const dur = action.getClip().duration;
     const hit = Number(this.events[clip]?.hit ?? this.events[name]?.hit);
     this.oneShot = { name: clip, action, hit: hit >= 0 ? hit : dur * 0.4, fired: !onHit, onHit, hold: HOLDS.has(clip) || LOOPS.has(clip) };

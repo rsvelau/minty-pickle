@@ -317,9 +317,37 @@ Ordered by how often each thing is seen: the tutorial first, then the common car
 
 | Phase | State |
 |---|---|
-| 0. Plumbing | not started |
-| 1. Tutorial and starters | not started |
+| 0. Plumbing | **done** 2026-12-20 (notes below) |
+| 1. Tutorial and starters | **done** 2026-12-20: 8 clips, 5 kit families (notes below) |
 | 2. Common attacks | not started |
 | 3. Support and self | not started |
 | 4. Board actions, synergies, TOC | not started |
 | 5. Signatures and legendaries | not started |
+
+### Phase 0 and 1 notes (2026-12-20)
+
+- **The library** (`public/models/investigators/skill-clips.glb`, 69 KB) holds `Swing_2H`, `Stab_1H`,
+  `Shoot_Pistol`, `Present`, `Hold_Up`, `Bandage`, `Search_Low` and `Pick_Up`. A library clip **replaces** a
+  figure's own clip of the same name (the rebuilt `Shoot_Pistol` wins over the old one); a figure's own events merge
+  under the library's. Only investigators take it (`rig.userData.plan === 'investigator'`). The hips' position
+  tracks are rescaled to each figure's hip height (`fitClips`), so Monica and Mikey both plant their feet.
+- **Keys are in seconds**, not marked `H`: each clip is a list of (seconds, pose) with the `hit` event at the key
+  that lands. `reach(side, at, holds, hand, elbow, twist)` solves the arm to put the socket at a point in the chest's
+  frame; `twist` undoes a turned torso so a thrust still goes forward.
+- **The free arm:** one-handed clips keep the base pose's left arm (the flashlight held low). `Present` and `Hold_Up`
+  hang the left arm at the side, and the flashlight is put away for them, as for the two-handed clips
+  (`TWO_HANDED` in skillAnims.js: the set of clips that pose the left hand).
+- **The hand kit** (`public/models/props/hand-kit.glb`, 48 KB): `revolver`, `flashlight`, `bat`, `knife`, `medkit`
+  (`KIT_FAMILIES` in handProps.js; a test keeps it equal to the file's nodes). Cards whose family isn't built yet
+  hold nothing (and play their clip all the same).
+- **A blending bug fixed** (`Character.play` / `#toBase`): a finished one-shot stays clamped on its last frame, and
+  going back to `Idle` faded out only the running clips, so the next skill played at half weight mixed with the end
+  of the last one. Now every scheduled clip fades.
+- **Sounds** follow the fallback chain (`Swing_2H` sounds like `Melee_Swing`).
+- **Review**: Extras → Cutscenes → "Skill clips · Mikey" / "· Monica" (the reel, `src/play/skillReel.js`: each clip
+  with a card that uses it whose prop is built, captioned); `window.__reviewSkills(who, clips, {yaw})` and
+  `window.__cutsceneSlow` in the console. `node tools/skill_sheet.mjs [who] [out] [clips] [yaw]` writes the contact
+  sheet (frames + index.html) against a running dev server. No slow-motion button yet: the console's
+  `__cutsceneSlow` does it.
+- **Still to look at, later phases:** `Hold_Up` points the lens up rather than out; `Stab_1H` is an underhand thrust
+  from the hip (reads as a stab, could be crisper).

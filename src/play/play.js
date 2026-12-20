@@ -29,10 +29,11 @@ import { clutterPath, clutterSpot } from '../core/clutter.js';
 import { createLocalSession } from '../game/session.js';
 import { createDiscoveries, PAINT } from '../render/discoveries.js';
 import { createMonsterModels } from '../render/monsterModels.js';
-import { createCharacters, SOCKET_SCALE } from '../render/characters.js';
+import { createCharacters, SOCKET_SCALE, CLIP_FALLBACK } from '../render/characters.js';
 import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { tutorialSetup } from '../game/tutorialNight.js';
-import { skillClip, abilityClip } from './skillAnims.js';
+import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED } from './skillAnims.js';
+import { handPropOf, KIT } from '../render/handProps.js';
 import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 import { TIER_INFO } from '../game/attackTiers.js';
@@ -389,10 +390,62 @@ export function createPlay({
   }
   characters.load().then(() => {
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
+    characters.want(`prop:${KIT}`).catch(() => {});   // the hand props (docs/SKILL_ANIMATIONS.md D4)
   }).catch((err) => console.error(err));
+
+  // A skill's prop in the hand while its clip plays (docs/SKILL_ANIMATIONS.md D5): attached at the socket as the
+  // clip starts, gone when it ends (or at its `release`, for a thrown thing). The flashlight in the left hand is
+  // put away for a two-handed clip, a left-hand prop, or the flashlight's own skills. Returns the entry.
+  const held = [];
+  function holdFor(ch, cardId, clip) {
+    const p = handPropOf(cardId);
+    const torch = ch.root.userData.torch;
+    const stow = !!torch && (TWO_HANDED.has(clip) || p?.hand === 'L' || p?.family === 'flashlight');
+    if (stow) torch.visible = false;
+    let holder = null;
+    const sock = p && ch.socket(`socket_hand_${p.hand}`);
+    const mdl = sock && characters.propPart(KIT, p.family, { tint: p.tint });
+    if (mdl) {
+      holder = new THREE.Group();
+      holder.scale.setScalar(SOCKET_SCALE);          // the socket is in metres, the kit in cells
+      holder.add(mdl);
+      sock.add(holder);
+    }
+    const release = Number(ch.events?.[clip]?.release);
+    const entry = { ch, holder, torch: stow ? torch : null, t: 0, release: release > 0 ? release : null, done: false };
+    held.push(entry);
+    return entry;
+  }
+  function letGo(e) {
+    if (e.done) return;
+    e.done = true;
+    e.holder?.removeFromParent();
+    if (e.torch) e.torch.visible = true;
+  }
+  function tickHeld(dt) {
+    for (let k = held.length - 1; k >= 0; k--) {
+      const e = held[k];
+      e.t += dt;
+      if (e.release !== null && e.t >= e.release) e.holder?.removeFromParent();
+      if (e.t > 0.2 && !e.ch.busy()) { letGo(e); held.splice(k, 1); }
+    }
+  }
+  // A board action's clip on the one who did it (ACTION_CLIP), once their pawn is there.
+  function actionClip(e) {
+    const clip = ACTION_CLIP[e.type];
+    const ch = clip && figures[e.seat]?.fig.userData.character;
+    if (!ch || ch.busy()) return;
+    const go = () => { holdFor(ch, null, clip); ch.play(clip); };
+    if (e.cell !== undefined && view.actors[e.seat]) alsoOnArrival(view.actors[e.seat], e.cell, go); else go();
+  }
 
   // The sound of each kind of skill (src/app/sound.js), by the clip it plays (src/play/skillAnims.js).
   const SKILL_SOUND = { Melee_Swing: 'swing', Melee_Stab: 'stab', Shoot_Pistol: 'shot', Shoot_Long: 'shot', Throw: 'throw', Cast: 'cast', Use: 'use', Reload: 'reload' };
+  // A newer clip sounds like the basic clip it falls back to (Swing_2H: a swing).
+  const soundOf = (clip) => {
+    for (let c = clip, k = 0; c && k < 5; c = CLIP_FALLBACK[c], k++) if (SKILL_SOUND[c]) return SKILL_SOUND[c];
+    return 'use';
+  };
 
   // An animated figure's torch: it rides in the hand, but points where the figure looks (its facing plus the
   // wandering aim), TORCH_DOWN below level, so the beam lands on the ground a few metres ahead and its far
@@ -1700,6 +1753,7 @@ export function createPlay({
           else { syncTravel(); if (e.from !== undefined && truckView.obj) truckView.moves.push({ from: e.from, to: e.cell, heading: e.heading }); }
           break;
         case 'collect':
+          actionClip(e);
           attachToArrival(view.actors[e.seat], e.cell, () => {
             view.shownUsed.add(e.cell);
             if (e.keyGroup >= 0) view.shownKeys |= 1 << e.keyGroup;
@@ -1708,6 +1762,7 @@ export function createPlay({
           });
           break;
         case 'obol': {
+          actionClip(e);
           sfx('coin');
           // A coin's worth of words over the pawn: what kind of Obol (the bag count is in the feed).
           const ob = OBOLS[e.obol];
@@ -1733,13 +1788,17 @@ export function createPlay({
           let played = false;
           const land = () => {
             cfx.skillUsed(e, { pawn: actor?.at ?? centreOf(state.players[e.seat].pos), target, targetAnchor: anchor, noLunge: played });
-            sfx(SKILL_SOUND[clip ?? skillClip(card, card?.abilities.find((x) => x.name === e.ability))] ?? 'use', { at: actor?.at });
+            sfx(soundOf(clip ?? skillClip(card, card?.abilities.find((x) => x.name === e.ability))), { at: actor?.at });
             if (e.hit) sfx(e.hit.immune ? 'blocked' : e.hit.through > 0 ? (e.weak ? 'hit-weak' : 'hit') : 'blocked', { at: target ?? actor?.at });
             else if (/heal|dress|sip|rub|prayer/i.test(e.ability)) sfx('heal');
             if (mv && e.hit?.through > 0) mv.fig.userData.character?.hit();   // an animated monster flinches
           };
           const blow = () => {
-            if (clip) played = ch.play(clip, { onHit: land }) > 0;
+            if (clip) {
+              const h = holdFor(ch, e.item, clip);
+              played = ch.play(clip, { onHit: land }) > 0;
+              if (!played) letGo(h);
+            }
             if (!played) land();
           };
           // An attack (on a monster, a swarm, a blocked door): the close-up on the attacker first.
@@ -1971,6 +2030,7 @@ export function createPlay({
           attachToArrival(view.actors[e.seat], e.cell, () => onCrateHere(e));
           break;
         case 'crateTake':
+          actionClip(e);
           sfx('found');
           syncCrates();
           onUsed();
@@ -2503,6 +2563,7 @@ export function createPlay({
     let focal = view.focus ? view.actors[view.focus.seat] : cur;
 
     if (view.hold) return;   // the game-start camera move has the camera
+    tickHeld(dt);
     if (tickShot(dt)) return;   // a combat close-up has it
     // A Care Package falling: every camera goes to look (as for a monster), then back.
     if (drops.length) {
@@ -2690,6 +2751,10 @@ export function createPlay({
     },
     // A static model from the manifest's props (a hand prop, the glass burst), in cells; null if there's none.
     async prop(id) {
+      if (id.startsWith('kit:')) {                    // a hand-prop kit shape (render/handProps.js)
+        if (!characters.has(`prop:${KIT}`)) await characters.want(`prop:${KIT}`).catch(() => false);
+        return characters.propPart(KIT, id.slice(4));
+      }
       if (!characters.has(`prop:${id}`)) await characters.want(`prop:${id}`).catch(() => false);
       return characters.prop(id);
     },

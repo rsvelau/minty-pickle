@@ -139,12 +139,14 @@ test('every Equipment skill has an animation (or none for always-on ones)', () =
   }
   const by = (id, name) => { const c = EQUIPMENT_CARDS.find((x) => x.id === id); return skillClip(c, c.abilities.find((a) => a.name === name)); };
   assert.equal(by('hunting-rifle', 'Sniper Shots'), 'Shoot_Long');
-  assert.equal(by('compact-revolver', 'Hip Fire'), 'Shoot_Pistol');
-  assert.equal(by('kitchen-knife', 'Pierce'), 'Melee_Stab');
-  assert.equal(by('baseball-bat', 'Bludgeon'), 'Melee_Swing');
+  assert.equal(by('compact-revolver', 'Hip Fire'), 'Shoot_Hip');
+  assert.equal(by('kitchen-knife', 'Pierce'), 'Stab_1H');
+  assert.equal(by('baseball-bat', 'Bludgeon'), 'Swing_2H');
   assert.equal(by('molotov-cocktail', 'Immolate'), 'Throw');
-  assert.equal(by('medical-kit', 'Dress Wound'), 'Use');
-  assert.equal(by('compact-boombox', 'Rally'), 'Cast');
+  assert.equal(by('medical-kit', 'Dress Wound'), 'Bandage');
+  assert.equal(by('compact-boombox', 'Rally'), 'Shout');
+  // A card the table doesn't know is read off the card, as before.
+  assert.equal(skillClip({ id: 'new-knife' }, { name: 'Pierce', range: 'close', fx: { dmg: 1 } }), 'Melee_Stab');
   assert.equal(skillClip({ id: 'x' }, { name: 'Reload Sniper Shots', fx: { reload: true } }), 'Reload');
   assert.equal(abilityClip('Death Gaze'), 'Death_Gaze');
 });

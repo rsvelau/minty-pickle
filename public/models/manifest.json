@@ -58,6 +58,8 @@
     "altar-hero": "props/altar-hero.glb",
     "revolver": "props/revolver.glb",
     "flashlight": "props/flashlight.glb",
-    "glass-burst": "props/glass-burst.glb"
-  }
+    "glass-burst": "props/glass-burst.glb",
+    "hand-kit": "props/hand-kit.glb"
+  },
+  "skillClips": "investigators/skill-clips.glb"
 }
