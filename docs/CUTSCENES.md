@@ -25,6 +25,21 @@ against about 760 and 1.6 M on the tutorial board. What made it stutter (2026-12
   otherwise every 100 ms (breathing, falling glass). Before, a walker's shadow kept up only when a swing somewhere in
   the huge window happened to ask for a redraw.
 
+- **The warm-up (no first-time hitches).** The first frame that shows something builds its shaders and sends its
+  models and textures to the graphics card, a stall of its own. So, while the screen is still black, `warmUp` draws
+  the scene once from every camera the scene will use (found by `dryRun`), from two points between each pair of them,
+  and from the board's own camera the scene ends on, with everything hidden in the scene made visible for the moment
+  (the cast still to come, held props, the glass) and frustum culling off on them. It draws to the page's canvas
+  under the black (a render target builds different shaders: other tone mapping and colour space) and starts with
+  one shadow pass over the whole board, for every caster's shadow shader.
+- **Never change how many lights the scene has.** The light count is part of every shader (shadow shaders too): one
+  more light rebuilds every material on screen in that frame, and the shaders built for the old count are thrown
+  away. Lights under the cast (the van's headlights, a flashlight beam) are moved at the start onto the scene's own
+  group, always counted, and follow their spot each frame (`rideLights`), dark while it is hidden; a `light` step
+  on one sets its power. The scene's other lights are made at the start, dark. A new light in a scene: make it at
+  the start (dark), never mid-scene. Before this the van's arrival rebuilt 35 shaders and then 7 shadow shaders
+  (a stall many times the usual frame), even after the warm-up.
+
 A scene that needs shadows from further away (a long shot down a lit street) can raise the reach for that scene;
 measure it (below) before and after.
 
@@ -48,5 +63,9 @@ measure it (below) before and after.
   and compare `renderer.info.render`.
 - Sinking: compare each figure's lowest skinned vertex with the highest drawn surface under it, testing instances one
   by one (three's own raycast skips meshes kept out of picking).
+- First-time work: watch `renderer.info.programs.length` and `info.memory` each frame (a scratch hook exposing the
+  renderer); a frame where they grow mid-scene is a hitch. Each new program can be traced to its mesh through
+  `renderer.properties.get(material).currentProgram`. After the warm-up, the rescue and the homecoming build no
+  shaders mid-scene except one small landmark one.
 - The headless browser renders on the CPU at about 3 frames a second whatever the scene: it measures work, not frame
   rate.

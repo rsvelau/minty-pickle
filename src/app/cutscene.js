@@ -13,7 +13,7 @@ import { driveCamera, setDaylight, setSunPhase } from './loop.js';
 import { ui } from './config.js';
 import { sfx } from './sound.js';
 import { markers, labelGroup, refreshMarkers } from '../render/board.js';
-import { __set_camTween, camera, controls, renderer, scene as world, markShadows, setShadowReach } from '../render/scene.js';
+import { __set_camTween, camera, controls, renderer, scene as world, markShadows, setShadowReach, holdShadowsWhole } from '../render/scene.js';
 import { terrainHeight } from '../render/terrain.js';
 import { play } from '../play/playView.js';
 import { cellAt } from '../game/tutorialNight.js';
@@ -142,6 +142,64 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
   const turnBy = (a, b) => ((((b - a) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
 
   let set = null;
+  const riders = [];
+  const shownNow = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
+  function rideLights() {
+    for (const { l, anchor } of riders) {
+      anchor.updateWorldMatrix(true, false);
+      l.position.setFromMatrixPosition(anchor.matrixWorld);
+      group.worldToLocal(l.position);
+      l.intensity = shownNow(anchor) ? l.userData.power : 0;
+    }
+  }
+  // The warm-up (designer, 2026-12-20; docs/CUTSCENES.md): what a scene shows for the first time costs a hitch, its
+  // shaders built and its models and textures sent to the graphics card in that frame (35 shaders and 123 models at
+  // the rescue's first far cut, then the shadow shaders for the newly shadowed buildings). So, while the screen is
+  // still black, the scene is drawn once, under the black, from every camera it will use (and from between
+  // each two, for the camera's travels), with everything it will show made visible for the moment: the hidden cast,
+  // the props held later, the glass. One shadow pass over the whole board builds every caster's shadow shader.
+  async function warmUp(shots) {
+    const shown = [], culled = [];
+    group.traverse((o) => {
+      if (!o.visible) { o.visible = true; shown.push(o); }
+      if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); }   // (the cast, wherever it starts)
+    });
+    // (Drawn to the page's own canvas, under the black: a render target builds other shaders, without the tone
+    // mapping and colour space the screen's use, and the scene built them all again.)
+    const eye = camera.clone(), was = renderer.getRenderTarget();
+    const views = [];
+    shots.forEach((s, k) => {
+      if (k > 0) for (const u of [1 / 3, 2 / 3]) views.push({ eye: shots[k - 1].eye.clone().lerp(s.eye, u), look: shots[k - 1].look.clone().lerp(s.look, u) });
+      views.push(s);
+    });
+    views.push({ eye: saved.pos, look: saved.target });   // (and the board's own camera, which the scene ends on)
+    const draw = (v) => {
+      eye.position.copy(v.eye);
+      eye.up.set(0, 1, 0);
+      eye.lookAt(v.look);
+      eye.updateMatrixWorld();
+      renderer.setRenderTarget(null);
+      renderer.render(world, eye);
+    };
+    try {
+      if (renderer.shadowMap.enabled) {
+        holdShadowsWhole(true);
+        renderer.shadowMap.needsUpdate = true;
+        draw(views[0] ?? { eye: camera.position, look: controls.target });
+      }
+      for (const v of views) {
+        if (skipped) break;
+        draw(v);
+        renderer.setRenderTarget(was);
+        await new Promise((r) => requestAnimationFrame(r));   // (a frame between: the page stays alive)
+      }
+    } catch (e) { console.error(e); }
+    renderer.setRenderTarget(was);
+    holdShadowsWhole(false);
+    markShadows();
+    for (const o of shown) o.visible = false;
+    for (const o of culled) o.frustumCulled = true;
+  }
   // The cameras, found by playing the steps through without time: where each looks from and at.
   function dryRun() {
     const pos = Object.fromEntries(Object.entries(cast).map(([n, a]) => [n, a.root.position.clone()]));
@@ -232,9 +290,29 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       lights[st.light] = l;
       group.add(l);
     });
+    // Lights riding on the cast (the van's headlights, a flashlight's beam) move to the scene's own group, where
+    // they're always counted, and follow their spot each frame (rideLights), dark while it's hidden. Under a hidden
+    // van they weren't counted, so the van appearing changed how many lights the scene has, and every material
+    // and shadow shader on screen was rebuilt in that frame (the rescue's worst hitch, after the warm-up too:
+    // the warm-up's shaders, built with the van shown, were thrown away as soon as it was hidden again).
+    for (const a of Object.values(cast)) {
+      const found = [];
+      a.root.traverse((o) => { if (o.isLight) found.push(o); });
+      for (const l of found) {
+        const anchor = new THREE.Object3D();
+        anchor.position.copy(l.position);
+        l.parent.add(anchor);
+        l.parent.remove(l);
+        group.add(l);
+        l.userData.power = l.intensity;
+        riders.push({ l, anchor });
+      }
+    }
+    rideLights();
     // Dress the set: the board's pieces near every camera the scene will use swapped for detailed copies.
-    set = dressSet(world, group, dryRun(), { hideStartVan: Object.values(def.cast ?? {}).some((c) => c.prop === 'van') });
-    renderer.compile(world, camera);
+    const shots = dryRun();
+    set = dressSet(world, group, shots, { hideStartVan: Object.values(def.cast ?? {}).some((c) => c.prop === 'van') });
+    await warmUp(shots);
   } catch (e) {
     console.error(e);
     finish('error');
@@ -275,6 +353,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
     last = now;
     for (const t of [...tasks]) t(dt);
     for (const a of Object.values(cast)) animate(a, dt);
+    rideLights();
     placeCamera();
     const acting = Object.values(cast).some((a) => a.root.visible && (a.moving || a.air || a.ch?.busy?.()));
     if (acting || now - lastShadow > SHADOW_IDLE_MS) { markShadows(); lastShadow = now; }
@@ -594,8 +673,9 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
       if (st.colour) l.color.set(st.colour);
       if (st.reach) l.distance = st.reach;
       if (st.at !== undefined) { l.position.copy(view(st.at)); l.position.y += st.lift ?? 0.3; }
-      const from = l.intensity, to = st.power ?? 3;
-      await tween(st.over ?? 0.5, (k) => { l.intensity = from + (to - from) * k; });
+      const rider = 'power' in l.userData;        // (a light on the cast: rideLights sets it, dark while it's hidden)
+      const from = rider ? l.userData.power : l.intensity, to = st.power ?? 3;
+      await tween(st.over ?? 0.5, (k) => { const v = from + (to - from) * k; if (rider) l.userData.power = v; else l.intensity = v; });
     },
     async act(st) {
       const fn = cast[st.act].prop?.userData.hero?.[st.do];
