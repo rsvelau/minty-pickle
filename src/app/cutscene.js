@@ -273,25 +273,76 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
   });
   // The street as drawn under a figure: a square's top (stage.point) can sit a hand above the road surface the board
   // draws, which a body lying on it shows (designer, 2026-12-18). Found by a ray down through the board (not the cast,
-  // not what's hidden), near the square's top only (a car roof or an awning is not the ground); cached on a fine grid.
+  // not what's hidden), near the square's top only (up a curb, not onto a car roof or an awning); cached on a fine grid.
+  // (The asphalt and sidewalks are slabs a hand above the tiles, kept out of picking (render/street.js): a ray never
+  // found them, so the figures stood on the tiles, a hand into the road (designer, 2026-12-20). They are marked
+  // `userData.ground`, and tested below.)
   const surfaces = new Map(), ray = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0);
   const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   // The board's tiles stand apart by a hairline (render/scene.js INSET): a ray down that gap finds the ground under
   // the tiles, and a figure crossing it dropped into it for a step (designer, 2026-12-20). So the highest of five
   // rays, the point and four around it, `GAP` apart: wider than half the gap, narrower than a step.
   const GAP = 0.06;
+  // What a ray may stop on, listed once (and again whenever something is shown or hidden): the board's shown meshes
+  // and the shown props, never a skinned figure, nor a glow; each instance of an instanced mesh on its own, and all of
+  // it filed by board cell, so a ray tests only what stands in its own cell. Raycasting the whole scene instead tested
+  // every figure on the board (posed on the CPU vertex by vertex) and thousands of board pieces, five rays a frame for
+  // each walker: the cutscene fell to a few frames a second (designer, 2026-12-20).
+  let pieces = null;
+  const cells = new Map(), probe = new THREE.Mesh(), mat = new THREE.Matrix4();
+  function groundPieces() {
+    if (!pieces) {
+      pieces = [];
+      const add = (o) => {
+        if (!o.isMesh || o.isSkinnedMesh || o.material?.blending === THREE.AdditiveBlending || !shown(o)) return;
+        // (a mesh the board keeps out of picking is scenery, a fern or a lamp, unless it says it is ground: the street)
+        const own = o.isInstancedMesh ? THREE.InstancedMesh.prototype.raycast : THREE.Mesh.prototype.raycast;
+        if (o.raycast !== own && !o.userData.ground) return;
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        if (o.isInstancedMesh) {
+          for (let i = 0; i < o.count; i++) {
+            o.getMatrixAt(i, mat);
+            const world = mat.clone().premultiply(o.matrixWorld);
+            pieces.push({ o, world, box: o.geometry.boundingBox.clone().applyMatrix4(world) });
+          }
+        } else pieces.push({ o, world: null, box: o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld) });
+      };
+      world.updateMatrixWorld();
+      for (const o of world.children) if (o !== group) o.traverse(add);
+      for (const c of Object.values(cast)) if (c.prop && c.root.visible) c.root.traverse(add);
+    }
+    return pieces;
+  }
+  function piecesIn(cx, cz) {
+    const key = `${cx},${cz}`;
+    if (!cells.has(key)) {
+      cells.set(key, groundPieces().filter(({ box }) => box.max.x >= cx && box.min.x <= cx + 1 && box.max.z >= cz && box.min.z <= cz + 1)
+        .sort((a, b) => b.box.max.y - a.box.max.y));   // (highest first: a ray stops looking below what it found)
+    }
+    return cells.get(key);
+  }
+  function clearGround() { surfaces.clear(); cells.clear(); pieces = null; }
+  const from = new THREE.Vector3(), hits = [];
   function surfaceAt(x, z, top) {
     const key = `${Math.round(x * 40)},${Math.round(z * 40)}`;
     if (!surfaces.has(key)) {
-      const objs = [...world.children.filter((o) => o !== group), ...Object.values(cast).filter((c) => c.prop && c.root.visible).map((c) => c.root)];
       let best = null;
       for (const [dx, dz] of [[0, 0], [GAP, 0], [-GAP, 0], [0, GAP], [0, -GAP]]) {
-        ray.set(new THREE.Vector3(x + dx, top + 0.5, z + dz), DOWN);
+        const px = x + dx, pz = z + dz, lo = top - m(1), hi = top + m(0.3);   // (up a curb or a dais step, not onto a bench)
+        ray.set(from.set(px, top + 0.5, pz), DOWN);
         ray.far = 1;
-        const hit = ray.intersectObjects(objs, true)
-          .find((h) => h.object.isMesh && !h.object.isSkinnedMesh && h.face && h.face.normal.y > 0.5 && shown(h.object)
-            && h.point.y <= top + 0.01 && h.point.y >= top - m(1) && h.object.material?.blending !== THREE.AdditiveBlending);
-        if (hit && (best === null || hit.point.y > best)) best = hit.point.y;
+        for (const { o, world: w, box } of piecesIn(Math.floor(px), Math.floor(pz))) {
+          if (box.max.y < lo || (best !== null && box.max.y <= best)) break;
+          if (box.min.y > top + 0.5 || px < box.min.x || px > box.max.x || pz < box.min.z || pz > box.max.z) continue;
+          // (a flat sheet, the ground under the tiles, is its height: tens of thousands of triangles, tested one by one)
+          if (!w && box.max.y - box.min.y < 1e-6) { if (box.max.y <= hi) best = box.max.y; continue; }
+          hits.length = 0;
+          if (w) { probe.geometry = o.geometry; probe.material = o.material; probe.matrixWorld.copy(w); probe.raycast(ray, hits); }
+          else THREE.Mesh.prototype.raycast.call(o, ray, hits);
+          for (const h of hits) {
+            if (h.face && h.face.normal.y > 0.5 && h.point.y <= hi && h.point.y >= lo && (best === null || h.point.y > best)) best = h.point.y;
+          }
+        }
       }
       surfaces.set(key, best ?? top);
     }
@@ -375,12 +426,12 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
     },
     async place(st) {
       const a = cast[st.place];
-      surfaces.clear();                          // (what's under them may be a prop just shown: a cot)
+      clearGround();                             // (what's under them may be a prop just shown: a cot)
       a.root.position.copy(ground(st.at));
       if (st.face) a.root.rotation.y = yawTo(a.root.position, ground(st.face));
     },
-    async show(st) { cast[st.show].root.visible = true; surfaces.clear(); },
-    async hide(st) { cast[st.hide].root.visible = false; surfaces.clear(); },
+    async show(st) { cast[st.show].root.visible = true; clearGround(); },
+    async hide(st) { cast[st.hide].root.visible = false; clearGround(); },
     async anim(st) {
       const a = cast[st.anim];
       const loops = a.ch?.loops?.(st.clip);

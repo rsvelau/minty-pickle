@@ -79,6 +79,7 @@ export function createStreets(group) {
     mesh.receiveShadow = true;
     mesh.castShadow = true;
     mesh.raycast = () => {};
+    mesh.userData.ground = true;   // (not for picking, but a cutscene's figures stand on it: app/cutscene.js)
     meshes.set(key, mesh);
     group.add(mesh);
     return mesh;

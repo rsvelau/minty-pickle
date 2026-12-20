@@ -2,7 +2,7 @@
 // pose it at 30 moments and find how far the lowest point of the body goes below where it stands at rest (the soles
 // in the rest pose). The ground is the rest pose's lowest point: a clip that goes deeper than that sinks into the road.
 //
-//   node tools/sink_check.mjs [who=mikey|all] [min cm=1]
+//   node tools/sink_check.mjs [who=mikey|all|monsters|monster:<id>] [min cm=1]
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
 import { createCharacters, LIBRARY } from '../src/render/characters.js';
@@ -28,8 +28,10 @@ async function buf(p) {   // (textures out: node has no image decoder)
   const out = Buffer.concat([head, text, rest]);
   return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
 }
-const fileOf = (w) => manifest.investigators[w]?.file ?? manifest.investigators[w];
-const whos = whoArg === 'all' ? Object.keys(manifest.investigators) : whoArg.split(',');
+// `monster:<id>` checks a monster figure (its own clips only).
+const fileOf = (w) => (w.startsWith('monster:') ? manifest.monsters[w.slice(8)] : manifest.investigators[w]?.file ?? manifest.investigators[w]);
+const keyOf = (w) => (w.startsWith('monster:') ? w.slice(8) : `inv:${w}`);
+const whos = whoArg === 'all' ? Object.keys(manifest.investigators) : whoArg === 'monsters' ? Object.keys(manifest.monsters).map((k) => `monster:${k}`) : whoArg.split(',');
 const warn = console.warn; console.warn = () => {}; const err = console.error; console.error = () => {};
 const chars = createCharacters({ base: '/' });
 await chars.fromBuffer(LIBRARY, await buf(manifest.skillClips));
@@ -38,9 +40,9 @@ console.warn = warn; console.error = err;
 const v = new THREE.Vector3();
 for (const who of whos) {
   console.warn = () => {}; console.error = () => {};
-  await chars.fromBuffer(`inv:${who}`, await buf(fileOf(who)));
+  await chars.fromBuffer(keyOf(who), await buf(fileOf(who)));
   console.warn = warn; console.error = err;
-  const ch = chars.make(`inv:${who}`, { keepStatic: true });
+  const ch = chars.make(keyOf(who), { keepStatic: true });
   const scene = new THREE.Scene(); scene.add(ch.root);
   const M = 1 / ch.model.scale.x;   // cells -> metres
   const meshes = [];

@@ -24,6 +24,7 @@ import json
 import math
 
 import bpy
+from mathutils import Vector
 
 import make_test_anims as T
 
@@ -219,11 +220,43 @@ def _stride(rig, act, R, bone="toe_L"):
     return round(2 * (max(ys) - min(ys)), 3)
 
 
-def key_clips(rig, lengths, loops, one_shots, hits, base_fn, drop=(), post=None, verbose=True):
+def ground_body(rig, f0, f1):
+    """Every frame of the action on `rig`: nothing of the skinned body below the ground (world z 0 at the rig's
+    origin). Where a frame goes under, the hips are raised by that much (the figure then rests on its lowest
+    point: paws, knees, or its side when lying dead) and keyed. Returns the deepest it went, in metres. A body
+    with no mesh yet (the bare rig) is left alone."""
+    meshes = [(o, None) for o in rig.children if o.type == "MESH" and "shadow" not in o.name.lower()
+              and any(m.type == "ARMATURE" for m in o.modifiers)]
+    if not meshes:
+        return 0.0
+    hips = rig.pose.bones["hips"]
+    rest_q = rig.data.bones["hips"].matrix_local.to_quaternion()
+    deps = bpy.context.evaluated_depsgraph_get()
+    worst = 0.0
+    for f in range(f0, f1 + 1):
+        bpy.context.scene.frame_set(f)
+        low = float("inf")
+        for o, _ in meshes:
+            ev = o.evaluated_get(deps)
+            me = ev.to_mesh()
+            mw = ev.matrix_world
+            low = min(low, min((mw @ v.co).z for v in me.vertices))
+            ev.to_mesh_clear()
+        below = (low - rig.matrix_world.translation.z) / max(1e-6, rig.matrix_world.to_scale().z)
+        if below < -1e-4:
+            worst = max(worst, -below)
+            hips.location = hips.location + rest_q.inverted() @ Vector((0, 0, -below))
+            hips.keyframe_insert("location", frame=f, group="hips")
+            bpy.context.view_layer.update()
+    return worst
+
+
+def key_clips(rig, lengths, loops, one_shots, hits, base_fn, drop=(), post=None, verbose=True, ground=False):
     """Key every clip: loops(t, length) -> pose, sampled every frame and closed; one-shots
     (nominal length, [(time | "H", pose | None)]) eased between keys, with "H" on the clip's hit time and
     None meaning base_fn(). post(name, t, length, solved) may adjust the solved pose (extra bones).
-    Removes the Actions named in `drop`. Mutes the leg IK (the clips are FK)."""
+    Removes the Actions named in `drop`. Mutes the leg IK (the clips are FK). `ground`: then ground_body()
+    on every clip (needs the skinned mesh on the rig)."""
     R = T.Rig(rig)
     for pb in rig.pose.bones:
         for con in pb.constraints:
@@ -282,6 +315,10 @@ def key_clips(rig, lengths, loops, one_shots, hits, base_fn, drop=(), post=None,
         for fc in T._fcurves(act, rig):
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
+        if ground:
+            deep = ground_body(rig, f0, f1)
+            if verbose and deep > 0.001:
+                print(f"GROUNDED {name}: raised up to {deep * 100:.1f} cm")
         done.append((name, length))
     rig["events"] = json.dumps({n: {"hit": h} for n, h in hits.items()})
     if verbose:

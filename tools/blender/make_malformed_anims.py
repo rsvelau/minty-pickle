@@ -321,7 +321,8 @@ def _stride(rig, act, stance_share, bone="toe_L"):
 
 
 def animate(rig, verbose=True):
-    R, done = BA.key_clips(rig, LENGTHS, LOOPS, ONE_SHOTS, HITS, base, drop=("Attack_Ranged",), verbose=verbose)
+    R, done = BA.key_clips(rig, LENGTHS, LOOPS, ONE_SHOTS, HITS, base, drop=("Attack_Ranged",), verbose=verbose,
+                           ground=True)   # (feet, knees and its side kept on the road: designer, 2026-12-20)
     rig["stride"] = _stride(rig, bpy.data.actions["Walk"], WALK_STANCE_L)
     rig["stride_run"] = _stride(rig, bpy.data.actions["Run"], RUN_STANCE)
     rig.animation_data.action = bpy.data.actions["Idle"]

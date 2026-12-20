@@ -146,6 +146,7 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
         const o = new THREE.Mesh(mergeGeometries(list), mat);
         o.castShadow = o.receiveShadow = mat === solid || mat === solidDraped;
         o.raycast = () => {};
+        o.userData.ground = true;   // (not for picking, but a cutscene's figures step up onto a dais: app/cutscene.js)
         return o;
       },
     };
