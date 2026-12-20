@@ -66,6 +66,8 @@ import { reviveTerms, huntSynergies } from '../game/home/synergies.js';
 import { TUTORIAL_READY, offersTutorial, setTutorial } from '../game/tutorial.js';
 import { resetTutorialCoach } from '../play/tutorial.js';
 import { tutorialNext } from '../game/tutorialCoach.js';
+import { OPERATION_LENGTHS, OPERATION_DEFAULT_LENGTH, MAX_HUNTERS, COMPLETION_SHARE, planOperation, startOperation, beginNight, finishNight,
+  callOffOperation, abandonOperation, defaultLineup, lineupProblem, standing, missionName, isOperationGame } from '../game/operation.js';
 
 export const BUILTIN_MAPS = [builtinHawthorn, builtinElderwood, builtinCapeLament];
 // The editor also opens the tutorial's map (docs/TUTORIAL.md §2; tools/tutorialMap.mjs): never offered in New game.
@@ -218,15 +220,22 @@ export function showTitle() {
   if (prof.pending) { showAftermath(); return; }
   const mine = storage.saves.list().filter((s) => s.id.startsWith(`${prof.id}.`));
   const auto = mine.find((s) => s.id === autoId());
+  // Missions leave from the van at Home Base (designer, 2026-12-20): only a new profile, offered the tutorial, starts
+  // a night from here. An Operation between nights picks up at its briefing.
+  const fresh = offersTutorial(prof);
+  const op = prof.operation && !prof.operation.night ? prof.operation : null;
+  const first = auto ? 'continue' : op ? 'operation' : fresh ? 'new' : 'home';
+  const pri = (k) => (k === first ? 'class="primary" data-focus' : '');
   openScreen(`
     <div class="title-block">
       <h1 class="title-name">Midnight Shift</h1>
       <button class="title-profile" data-act="profile" title="Profiles">${esc(prof.name)} · ${prof.roster.characters.length} investigator${prof.roster.characters.length === 1 ? '' : 's'} · ${prof.obols} Obol${prof.obols === 1 ? '' : 's'}${DEV ? ' · dev' : ''} <span>Change ›</span></button>
     </div>
     <div class="screen-menu">
-      ${auto ? `<button class="primary" data-act="continue" data-focus>Continue<small>${esc(auto.name)}</small></button>` : ''}
-      <button ${auto ? '' : 'class="primary" data-focus'} data-act="new">New game</button>
-      <button data-act="home">Home Base<small>Day ${prof.home.day} · ${prof.scrap ?? 0} Scrap · stations, training, field gear</small></button>
+      ${auto ? `<button ${pri('continue')} data-act="continue">Continue<small>${esc(auto.name)}</small></button>` : ''}
+      ${op ? `<button ${pri('operation')} data-act="operation">Continue the Operation<small>Night ${op.at + 1} of ${op.missions.length}: ${esc(missionName(op.missions[op.at]))}</small></button>` : ''}
+      ${fresh ? `<button ${pri('new')} data-act="new">New game</button>` : ''}
+      <button ${pri('home')} data-act="home">Home Base<small>Day ${prof.home.day} · ${prof.scrap ?? 0} Scrap · missions leave from the van</small></button>
       ${onlineOffered() ? '<button data-act="online">Play online<small>With friends, by game code</small></button>' : ''}
       ${PLAYER ? '' : `<button data-act="load" ${mine.length ? '' : 'disabled'}>Load game</button>`}
       <button data-act="settings">Game settings</button>
@@ -234,7 +243,8 @@ export function showTitle() {
     </div>`, (el) => {
     el.querySelector('[data-act="profile"]').addEventListener('click', showProfiles);
     el.querySelector('[data-act="continue"]')?.addEventListener('click', () => loadSlot(autoId()));
-    el.querySelector('[data-act="new"]').addEventListener('click', () => (offersTutorial(currentProfile()) ? showTutorialOffer() : showNewGame()));
+    el.querySelector('[data-act="new"]')?.addEventListener('click', () => (offersTutorial(currentProfile()) ? showTutorialOffer() : showHomeBase()));
+    el.querySelector('[data-act="operation"]')?.addEventListener('click', showBriefing);
     el.querySelector('[data-act="home"]').addEventListener('click', () => showHomeBase());
     el.querySelector('[data-act="online"]')?.addEventListener('click', () => showOnline());
     el.querySelector('[data-act="load"]')?.addEventListener('click', () => showLoad(showTitle));
@@ -284,7 +294,7 @@ function drawHomeHud() {
       if (!b) return;
       const what = b.dataset.home;
       if (what === 'title') showTitle();
-      else if (what === 'hunt') { if (currentProfile().home.raid) { toast('Raiders are at the gates: defend the base first.'); return; } showNewGame(); }
+      else if (what === 'hunt') showMissions();
       else if (what === 'defend') showHomeBase({ fight: true });
       else if (what === 'resume') loadSlot(autoId());
       else openSheet({ tab: what });
@@ -297,20 +307,21 @@ function drawHomeHud() {
     ${h.raid ? '<button class="hh-raid" data-home="defend">⚠ Raiders at the gates! Defend the base ›</button>' : ''}
     ${prof.active && storage.saves.list().some((x) => x.id === autoId()) ? '<button class="hh-raid hh-resume" data-home="resume">Carry on the hunt under way ›</button>' : ''}
     <div class="hh-btns"><button data-home="roster">Roster</button><button data-home="armory">Armory</button><button data-home="log">Log</button>
-      <button class="primary" data-home="hunt">Next hunt ›</button><button class="ghost" data-home="title">Title</button></div>
+      <button class="primary" data-home="hunt">${prof.operation ? 'The Operation ›' : 'Missions ›'}</button><button class="ghost" data-home="title">Title</button></div>
     <p class="hh-hint">${away(prof)}Tap a station to use it.</p>`;
 }
 // Who's not at the base: the team of a hunt still under way (saved), and the badly hurt. (They aren't drawn on the
 // board; without this the factory just looks empty.)
 function away(prof) {
   const name = (id) => esc(prof.roster.characters.find((c) => c.id === id)?.name ?? id);
-  const out = [...(prof.active?.characters ?? []), ...(prof.active?.toc ?? [])];
+  const op = prof.operation;
+  const out = op ? op.squad.filter((id) => prof.roster.characters.some((c) => c.id === id)) : [...(prof.active?.characters ?? []), ...(prof.active?.toc ?? [])];
   const home = prof.roster.characters.length - out.length;
   if (!out.length) return '';
-  return `<b>Out on a hunt:</b> ${out.map(name).join(', ')} (back when it's finished). ${home ? '' : 'The factory is empty. '}`;
+  return `<b>${op ? `Out on an Operation (night ${op.at + 1} of ${op.missions.length})` : 'Out on a hunt'}:</b> ${out.map(name).join(', ')} (back when it's finished). ${home ? '' : 'The factory is empty. '}`;
 }
 function openStation(sid) {
-  if (sid === 'van') { if (currentProfile().home.raid) { toast('Raiders are at the gates: defend the base first.'); return; } showNewGame(); return; }
+  if (sid === 'van') { showMissions(); return; }
   openSheet({ station: sid });
 }
 function openSheet(what) {
@@ -466,7 +477,8 @@ function showTutorialOffer() {
     el.querySelector('[data-act="skip"]').addEventListener('click', () => {
       setTutorial(currentProfile(), 'skipped');
       saveProfile();
-      showNewGame();
+      showHomeBase();
+      toast('Home Base. Missions leave from the van.');
     });
   });
 }
@@ -554,7 +566,8 @@ function showNewGame() {
   const current = picked ? `pick:${gameConfig.monsterPick}` : `pool:${MONSTER_POOLS[gameConfig.monsterPool] ? gameConfig.monsterPool : 'all'}`;
   openScreen(`
     ${back()}
-    <h2 class="screen-title">New game</h2>
+    <h2 class="screen-title">Investigation</h2>
+    <p class="screen-note">One night: find out what the monster is, then survive it or put it down. Home again in the morning.</p>
     <h3 class="screen-sub">Map</h3>
     <div class="map-list">${maps.map((m) => `
       <label class="map-pick"><input type="radio" name="map" value="${esc(m.key)}" ${m.key === newGameChoice ? 'checked' : ''} />
@@ -600,7 +613,7 @@ function showNewGame() {
     </div>`}
     ${prof.active ? `<p class="screen-note warn ng-abandon">A game is under way. Starting a new one abandons it: ${esc(nameList(prof.active.characters))} ${prof.active.characters.length === 1 ? 'is' : 'are'} Demoralized for ${DEMORALIZED_GAMES} games.</p>` : ''}
     <button class="primary screen-go" id="ngGo">${prof.active ? 'Abandon it and start the night' : 'Start the night'}</button>`, (el) => {
-    el.querySelector('[data-back]').addEventListener('click', showTitle);
+    el.querySelector('[data-back]').addEventListener('click', showMissions);
     if (!PLAYER) el.querySelector('#ngMonster').value = current;
     let stars = gameConfig.monsterStars | 0;
     const drawStars = () => {
@@ -813,6 +826,246 @@ function startGame({ map, name, layouts = null, markerLayout = null, players, bo
   autosaveNow();
   // No pop-up: the board, the clock and the play bar say a game has begun.
 }
+// --- the van: missions leave from Home Base (designer, 2026-12-20) ------------------------------------------------
+// An Investigation (one night: the New game screen) or an Operation (game/operation.js; docs/OPERATIONS.md). While an
+// Operation is under way the van is out with its squad: the van opens its briefing.
+function showMissions() {
+  const prof = currentProfile();
+  if (prof.home.raid) { toast('Raiders are at the gates: defend the base first.'); return; }
+  if (prof.operation) { showBriefing(); return; }
+  openScreen(`
+    ${back()}
+    <h2 class="screen-title">The van</h2>
+    <p class="screen-note">Where to tonight?</p>
+    ${prof.active ? `<p class="screen-note warn">A hunt is under way (${esc(nameList(prof.active.characters))}). Starting another abandons it.</p>` : ''}
+    <div class="screen-menu">
+      ${prof.active && storage.saves.list().some((x) => x.id === autoId()) ? '<button class="primary" data-act="resume" data-focus>Carry on the hunt under way</button>' : ''}
+      <button ${prof.active ? '' : 'class="primary" data-focus'} data-act="single">Investigation<small>One night: find out what the monster is, then survive it or put it down. Home in the morning.</small></button>
+      <button data-act="operation">Operation<small>${OPERATION_LENGTHS[0]} to ${OPERATION_LENGTHS[OPERATION_LENGTHS.length - 1]} nights back to back: Investigations, and Cleanups against a monster already known, from midnight. No Home Base in between: items and injuries carry on.</small></button>
+    </div>`, (el) => {
+    el.querySelector('[data-back]').addEventListener('click', () => (ui.mode === 'home' ? closeScreen() : showHomeBase()));
+    el.querySelector('[data-act="resume"]')?.addEventListener('click', () => loadSlot(autoId()));
+    el.querySelector('[data-act="single"]').addEventListener('click', showNewGame);
+    el.querySelector('[data-act="operation"]').addEventListener('click', showOperationSetup);
+  });
+}
+
+// The built-in maps an Operation's nights are dealt on, with the monsters each can host (objectives/scripts.js).
+const availableCache = new Map();
+function operationMaps() {
+  return BUILTIN_MAPS.filter(builtinPlayable).map((m) => {
+    if (!availableCache.has(m)) availableCache.set(m, monsterAvailability(gridFromMap(m).grid).available);
+    return { key: m.meta.id, name: m.meta.name, available: availableCache.get(m) };
+  });
+}
+const monsterName = (id) => MONSTER_CARDS.find((c) => c.id === id)?.name ?? id;
+const nightTitle = (m) => `${missionName(m)}${m.monster ? `: the ${monsterName(m.monster)}` : ''}`;
+const mapName = (key) => BUILTIN_MAPS.find((m) => m.meta.id === key)?.meta.name ?? key;
+function nightsHTML(missions, at = -1) {
+  return `<ol class="op-nights">${missions.map((m, k) => {
+    const mark = m.outcome === 'won' ? '✓' : m.outcome === 'lost' ? '✕' : k === at ? '▸' : '';
+    return `<li class="${m.outcome ?? ''}${k === at ? ' now' : ''}"><b>${mark}</b> ${esc(nightTitle(m))}<small>${m.kind === 'cleanup' ? 'From midnight, the monster known' : 'Find it out first'}${m.map ? ` · ${esc(mapName(m.map))}` : ''}${m.fought && m.kind !== 'cleanup' ? ` · it was the ${esc(m.fought)}` : ''}</small></li>`;
+  }).join('')}</ol>`;
+}
+
+let opPlanSeed = 0;
+function showOperationSetup() {
+  const prof = currentProfile();
+  const ROSTER = getRoster().characters;
+  const why = (c) => unavailableWhy(c) ?? homeBusyWhy(prof, c.id) ?? (prof.active?.characters?.includes(c.id) ? 'in the game under way' : null);
+  const seats = refreshSeats(prof);
+  const cap = MAX_HUNTERS + seats;
+  const maps = operationMaps();
+  let length = OPERATION_LENGTHS.includes(gameConfig.opLength) ? gameConfig.opLength : OPERATION_DEFAULT_LENGTH;
+  let stars = gameConfig.monsterStars | 0;
+  let humans = Math.max(1, (gameConfig.players ?? 1) - (gameConfig.bots ?? 0));
+  const picked = new Set([...(gameConfig.seatCharacters ?? []).slice(0, gameConfig.players ?? 4), ...(gameConfig.tocCharacters ?? [])]
+    .filter((id) => { const c = ROSTER.find((x) => x.id === id); return c && !why(c); }).slice(0, cap));
+  if (!picked.size) for (const c of ROSTER) if (!why(c) && picked.size < Math.min(4, cap)) picked.add(c.id);
+  opPlanSeed ||= (Math.random() * 2 ** 32) >>> 0;
+  let plan = [];
+  const gear = (id) => { const g = prof.home.equipped?.[id]; return g ? cardName(g) : null; };
+  openScreen(`
+    ${back()}
+    <h2 class="screen-title">Operation</h2>
+    <p class="screen-note">Several nights back to back with one squad. They keep what they hold from night to night, and
+    their wounds: no one heals until they're home. Lose a night and the Operation fails (what they hold is lost; the nights
+    won keep their Obols and survivors). Between nights you can call it off and bring everyone home.</p>
+    <h3 class="screen-sub">Nights</h3>
+    <div class="seg" id="opLen">${OPERATION_LENGTHS.map((n) => `<button data-len="${n}">${n}</button>`).join('')}</div>
+    <h3 class="screen-sub">Difficulty</h3>
+    <div class="seg" id="opStars">${STAR_CHOICES.map(([n, label]) => `<button data-stars="${n}">${label}</button>`).join('')}</div>
+    <div id="opPlan"></div>
+    <button class="ghost" id="opReplan">Another plan</button>
+    <h3 class="screen-sub">The squad <small id="opCount"></small></h3>
+    <p class="screen-note">${seats ? `Up to ${MAX_HUNTERS} go out each night and ${seats} sit in the van's TOC: you pick who does which before every night.` : `Up to ${MAX_HUNTERS}, every night. (Fit TOC seats at the Mechanic Shop and you can bring more, and pick who goes out each night.)`}
+      Each takes their Armory piece for the whole Operation.</p>
+    <div class="op-squad" id="opSquad"></div>
+    <h3 class="screen-sub">You play</h3>
+    <div class="seg" id="opHumans">${[1, 2, 3, 4].map((n) => `<button data-h="${n}">${n === 4 ? 'All' : n}</button>`).join('')}</div>
+    <p class="screen-note" id="opHumansNote"></p>
+    ${prof.active ? `<p class="screen-note warn">A hunt is under way. Rolling out abandons it: ${esc(nameList(prof.active.characters))} ${prof.active.characters.length === 1 ? 'is' : 'are'} Demoralized for ${DEMORALIZED_GAMES} games.</p>` : ''}
+    <button class="primary screen-go" id="opGo">Roll out</button>`, (el) => {
+    el.querySelector('[data-back]').addEventListener('click', showMissions);
+    const draw = () => {
+      el.querySelectorAll('#opLen button').forEach((b) => b.classList.toggle('on', Number(b.dataset.len) === length));
+      el.querySelectorAll('#opStars button').forEach((b) => b.classList.toggle('on', Number(b.dataset.stars) === stars));
+      el.querySelectorAll('#opHumans button').forEach((b) => b.classList.toggle('on', Number(b.dataset.h) === humans));
+      el.querySelector('#opHumansNote').textContent = humans >= 4 ? 'You play every investigator who goes out.' : `You play the first ${humans === 1 ? 'seat' : `${humans} seats`} each night; expert bots play the rest.`;
+      plan = planOperation({ length, stars, seed: opPlanSeed, maps });
+      el.querySelector('#opPlan').innerHTML = nightsHTML(plan);
+      el.querySelector('#opSquad').innerHTML = ROSTER.map((c) => {
+        const w = why(c), on = picked.has(c.id);
+        return `<label class="op-pick${w ? ' off' : ''}"><input type="checkbox" data-pick="${c.id}" ${on ? 'checked' : ''} ${w || (!on && picked.size >= cap) ? 'disabled' : ''} />
+          <span><b>${esc(c.name)}</b> · ${powerLevel(c).rating}<small>${w ? esc(w) : `${esc(bestStats(c).map((st) => st.label).join(' & '))}${gear(c.id) ? ` · ${esc(gear(c.id))}` : ''}${injured(c) ? ` · <b class="ng-hurt">Hurt: ${esc(injuryText(c))}</b>` : ''}`}</small></span></label>`;
+      }).join('');
+      el.querySelector('#opCount').textContent = `${picked.size} of ${cap}`;
+      el.querySelector('#opGo').disabled = !picked.size || overCapacity(prof.home) > 0;
+      el.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('change', () => { if (b.checked) picked.add(b.dataset.pick); else picked.delete(b.dataset.pick); draw(); }));
+    };
+    el.querySelectorAll('#opLen button').forEach((b) => b.addEventListener('click', () => { length = Number(b.dataset.len); draw(); }));
+    el.querySelectorAll('#opStars button').forEach((b) => b.addEventListener('click', () => { stars = Number(b.dataset.stars); draw(); }));
+    el.querySelectorAll('#opHumans button').forEach((b) => b.addEventListener('click', () => { humans = Number(b.dataset.h); draw(); }));
+    el.querySelector('#opReplan').addEventListener('click', () => { opPlanSeed = (Math.random() * 2 ** 32) >>> 0; draw(); });
+    el.querySelector('#opGo').addEventListener('click', () => {
+      if (!picked.size) return;
+      if (currentProfile().active) abandonActive();
+      const squad = ROSTER.filter((c) => picked.has(c.id)).map((c) => c.id);
+      const op = startOperation(currentProfile(), { squad, missions: plan, stars });
+      if (op.error) { toast(op.error); return; }
+      op.humans = humans;
+      gameConfig.opLength = length; gameConfig.monsterStars = stars;
+      saveConfig(); saveProfile();
+      opPlanSeed = 0;
+      showBriefing();
+    });
+    draw();
+  });
+}
+
+// Before every night of an Operation: the nights so far, the squad as it stands (wounds, what they hold), and, with
+// TOC seats, who goes out and who sits in the van tonight (designer, 2026-12-20).
+let briefing = null;   // { op, at, jobs: { id: 'hunt' | 'toc' | 'bench' } }: tonight's split while it's being picked
+function showBriefing() {
+  const prof = currentProfile();
+  const op = prof.operation;
+  if (!op) { showHomeBase(); return; }
+  if (op.night) {   // a night under way: carry on with it
+    if (storage.saves.list().some((x) => x.id === autoId())) { loadSlot(autoId()); return; }
+  }
+  const m = op.missions[op.at];
+  if (briefing?.op !== op.id || briefing.at !== op.at) {
+    const d = defaultLineup(op);
+    briefing = { op: op.id, at: op.at, jobs: Object.fromEntries(standing(op).map((id) => [id, d.hunters.includes(id) ? 'hunt' : d.toc.includes(id) ? 'toc' : 'bench'])) };
+  }
+  const jobs = briefing.jobs;
+  const lineup = () => ({ hunters: op.squad.filter((id) => jobs[id] === 'hunt'), toc: op.squad.filter((id) => jobs[id] === 'toc') });
+  const choose = op.seats > 0;
+  const who = (id) => findInRoster(prof.roster, id);
+  const held = (id) => {
+    const c = op.carry[id] ?? {};
+    const items = (c.equipment ?? []).map((it) => esc(it.label ?? cardName({ cardId: it.id, quality: it.quality })));
+    const ob = c.obolcraft?.length ?? 0;
+    return [...items, ...(ob ? [`${ob} Obol${ob === 1 ? '' : 's'}`] : [])].join(', ') || 'empty-handed';
+  };
+  const hurt = (id) => { const t = injuryText({ injuries: op.carry[id]?.injuries }); return t ? ` · <b class="ng-hurt">Hurt: ${esc(t)}</b>` : ''; };
+  openScreen(`
+    ${back()}
+    <h2 class="screen-title">Operation · Night ${op.at + 1} of ${op.missions.length}</h2>
+    <p class="screen-note">Tonight: <b>${esc(nightTitle(m))}</b>${m.kind === 'cleanup' ? '. It\'s already midnight when they arrive, and the monster is out.' : '. Gather the evidence, then face it.'} ${esc(mapName(m.map))}.</p>
+    ${nightsHTML(op.missions, op.at)}
+    <h3 class="screen-sub">The squad</h3>
+    ${choose ? `<p class="screen-note">Who goes out tonight (1 to ${MAX_HUNTERS}), who sits in the TOC (${op.seats} seat${op.seats === 1 ? '' : 's'}), and who stays in the back of the van.</p>` : ''}
+    <div class="slot-list op-brief">${op.squad.map((id) => {
+      const c = who(id);
+      const dead = op.dead.includes(id);
+      return `<div class="slot${dead ? ' op-dead' : ''}"><div class="slot-info"><b>${esc(c?.name ?? id)}</b>
+        <small>${dead ? 'Fallen: they come home at the end of the Operation' : `${c ? powerLevel(c).rating : ''}${hurt(id)}`}</small>
+        ${dead ? '' : `<small>Holding: ${held(id)}</small>`}</div>
+        ${dead ? '' : choose ? `<div class="seg op-job">${[['hunt', 'Out'], ['toc', 'TOC'], ['bench', 'Van']].map(([k, l]) => `<button data-job="${k}" data-id="${id}" class="${jobs[id] === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : '<span class="op-out">Out tonight</span>'}</div>`;
+    }).join('')}</div>
+    <p class="screen-note warn" id="opProblem"></p>
+    <div class="screen-menu end-menu">
+      <button class="primary" id="opNight" data-focus>Roll out ›</button>
+      <button data-act="calloff">Call it off<small>Everyone home to the base, with what they hold${op.at ? ' and what the nights won' : ''}</small></button>
+    </div>`, (el) => {
+    el.querySelector('[data-back]').addEventListener('click', () => (ui.mode === 'home' ? closeScreen() : showTitle()));
+    const check = () => {
+      const why = lineupProblem(op, lineup());
+      el.querySelector('#opProblem').textContent = why ? `${why[0].toUpperCase()}${why.slice(1)}.` : '';
+      el.querySelector('#opNight').disabled = !!why;
+    };
+    el.querySelectorAll('[data-job]').forEach((b) => b.addEventListener('click', () => { jobs[b.dataset.id] = b.dataset.job; showBriefing(); }));
+    el.querySelector('#opNight').addEventListener('click', () => startNight(lineup()));
+    el.querySelector('[data-act="calloff"]').addEventListener('click', (ev) => {
+      const b = ev.currentTarget;
+      if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.innerHTML = 'Call it off? Tap again'; b.classList.add('danger'); return; }
+      const rec = callOffOperation(currentProfile());
+      saveProfile();
+      briefing = null;
+      if (!rec) return;
+      if (currentProfile().pending) showAftermath();
+      else showHomeBase({ report: { lines: rec.home?.lines ?? [] } });
+    });
+    check();
+  });
+}
+
+// Tonight's game (game/operation.js beginNight): the night's map with a random marker layout, the squad's hunters in
+// the seats, the TOC, what they carry, and a Cleanup's monster at midnight.
+function startNight(lineup) {
+  const prof = currentProfile();
+  const op = prof.operation;
+  if (!op) return;
+  const m = op.missions[op.at];
+  const base = BUILTIN_MAPS.find((x) => x.meta.id === m.map && builtinPlayable(x)) ?? BUILTIN_MAPS.find(builtinPlayable);
+  const gameId = newGameId();
+  const n = beginNight(prof, lineup, { gameId });
+  if (n.error) { toast(n.error); return; }
+  saveProfile();
+  briefing = null;
+  const players = n.characters.length;
+  const humans = Math.max(1, Math.min(players, op.humans ?? 4));
+  gameConfig.players = players;
+  gameConfig.bots = players - humans;
+  gameConfig.seatCharacters = [...n.characters];
+  gameConfig.tocCharacters = n.toc.map((t) => t.character);
+  saveConfig();
+  // A random marker layout; a Cleanup's has to have its monster's sites (a layout moves them: about a third of Hawthorn
+  // Bend's lack the Jiangshi's), else the map's own layout.
+  let map = base;
+  const seeds = [...(LAYOUTS[base.meta.id] ?? [])];
+  for (let k = 0; k < 40 && seeds.length; k++) {
+    const dealt = mapWithLayout(readMapFile(base), seeds.splice(Math.floor(Math.random() * seeds.length), 1)[0]);
+    if (dealt && (!m.monster || monsterAvailability(gridFromMap(dealt).grid).available.includes(m.monster))) { map = dealt; break; }
+  }
+  loadGameBoard(map);
+  game = { map: readMapFile(map), name: `Operation · Night ${op.at + 1} of ${op.missions.length} · ${nightTitle(m)}` };
+  closeScreen();
+  setMode('game');
+  play.setStartMode(n.startMode, { gameId, injuries: n.injuries, toc: n.toc, carry: n.carry, config: n.config,
+    home: { gear: [], synergies: huntSynergies(prof) }, recipes: unlockedRecipes(prof.home, prof.roster) });
+  setTool('play');
+  renderPlay();
+  playIntro();
+  autosaveNow();
+}
+
+// The Operation's end, at the top of its after-action.
+const OP_OUTCOME = {
+  complete: ['Operation complete', 'Every night won. The squad comes home with all they hold, and a bonus for seeing it through.'],
+  'called-off': ['Operation called off', 'The squad comes home early, with what they hold and what the nights won.'],
+  failed: ['Operation failed', 'A night was lost. What they held is lost; the nights won keep their Obols and survivors.'],
+  abandoned: ['Operation abandoned', 'Given up in the middle of a night: those out are Demoralized, and what they held is lost.'],
+};
+function operationEndHTML(rec) {
+  const o = rec?.operation;
+  if (!o) return '';
+  const [title, sub] = OP_OUTCOME[o.outcome] ?? OP_OUTCOME.failed;
+  return `<section class="rw-block op-end"><h3 class="screen-sub">${esc(title)}</h3><p class="screen-note">${esc(sub)} ${o.won} of ${o.nights.length} night${o.nights.length === 1 ? '' : 's'} won.</p>
+    ${nightsHTML(o.nights)}</section>`;
+}
+
 // --- the campaign (game/profile.js) -------------------------------------------------------------
 // A new game for the profile: the game under way (if any) is abandoned first; the seats' injuries come with them.
 // Returns the setup for play.reset: { gameId, injuries }.
@@ -837,7 +1090,9 @@ function restartCampaignGame() {
   const ids = st?.players.map((p) => p.character) ?? [];
   return { gameId: st?.gameId ?? null, injuries: ids.map((id) => findInRoster(getRoster(), id)?.injuries ?? null),
     toc: (st?.toc?.members ?? []).map((id) => ({ character: id, injuries: st.toc.injuries?.[id] ?? null })),
-    ...(st?.replay?.setup?.home ? { home: st.replay.setup.home } : {}), ...(st?.config?.recipes ? { recipes: st.config.recipes } : {}) };
+    ...(st?.replay?.setup?.home ? { home: st.replay.setup.home } : {}),
+    ...(st?.replay?.setup?.carry ? { carry: st.replay.setup.carry } : {}),   // an Operation's night: what they came in holding
+    ...(isOperationGame(currentProfile(), st?.gameId) ? { config: { monsterPick: st.config.monsterPick, monsterPool: st.config.monsterPool, monsterStars: st.config.monsterStars } } : {}), ...(st?.config?.recipes ? { recipes: st.config.recipes } : {}) };
 }
 // Give up the game under way: everyone in it Demoralized (with the injuries they have in it now, where its
 // autosave or the board says), its autosave gone. Returns the names, for a toast.
@@ -847,11 +1102,21 @@ function abandonActive() {
   let state = play.session.state?.gameId === prof.active.id ? play.saveState() : null;
   if (!state) { try { const raw = storage.saves.get(autoId()); state = raw ? readSave(raw, { rulesVersion: RULES_VERSION, migrate: migrateState }).state : null; } catch { state = null; } }
   const players = state?.gameId === prof.active.id ? state.players.map((p) => ({ character: p.character, injuries: p.injuries, dead: !!p.dead })) : null;
+  if (prof.operation?.night === prof.active.id) {
+    // A night of an Operation: the whole Operation is given up (game/operation.js abandonOperation).
+    const hunters = [...(prof.operation.lineup?.hunters ?? [])];
+    abandonOperation(prof, players);
+    storage.saves.remove(autoId());
+    saveProfile();
+    return hunters;
+  }
   const out = abandonGame(prof, players);
   storage.saves.remove(autoId());
   saveProfile();
   return out?.characters ?? [];
 }
+// The last Operation night settled (finishNight's result), for the end screen.
+let lastNight = null;
 // The game just ended (won or lost): settle it on the profile (game/profile.js finishGame), at once, so closing
 // the app now changes nothing. The rewards and the fallen are then shown (showAftermath).
 function settleEnded() {
@@ -859,22 +1124,19 @@ function settleEnded() {
   const st = play.saveState();
   if (!st?.gameId) return;
   const card = MONSTER_CARDS.find((c) => c.id === st.mystery?.monster);
-  if (finishGame(currentProfile(), st, { stars: card?.stars ?? 1, monster: card?.name ?? null, fight: true })) {
+  const prof = currentProfile();
+  if (prof.operation?.night === st.gameId) {
+    // A night of an Operation (game/operation.js): carried on to the next night, or the Operation's end.
+    lastNight = finishNight(prof, st, { stars: card?.stars ?? 1, monster: card?.name ?? null });
+    if (lastNight) { storage.saves.remove(autoId()); saveProfile(); }
+    return;
+  }
+  lastNight = null;
+  if (finishGame(prof, st, { stars: card?.stars ?? 1, monster: card?.name ?? null, fight: true })) {
     storage.saves.remove(autoId());
     saveProfile();
   }
 }
-// Another night with the same team, if they can all still play (else the New game screen).
-function playAgain() {
-  const ids = (gameConfig.seatCharacters ?? []).slice(0, gameConfig.players);
-  const roster = getRoster();
-  const ok = ids.every((id) => { const c = findInRoster(roster, id); return c ? available(c) : DEV_LOOKS.some((x) => x.id === id); });
-  if (!ok) { showNewGame(); return; }
-  endReturn(false); closeScreen();
-  play.reset(beginCampaignGame());
-  renderPlay(); playIntro(); autosaveNow();
-}
-
 // --- online games (app/online.js) -----------------------------------------------------------------
 // The server started the game: its map (the built-in, with the marker layout the room dealt) on the board, and the
 // play view drawing the server's game.
@@ -1030,6 +1292,10 @@ export function showGameEnd() {
       : { kind: 'The night wins', glyph: '☠', title: 'Everyone is dead', sub: 'No one made it to morning.' };
   const dead = st.players.filter((p) => p.dead).length;
   const pending = currentProfile().pending;
+  // A night of an Operation that goes on: on to the next night's briefing (no Home Base in between).
+  const mine = !game?.online && lastNight?.night?.gameId === st.gameId;
+  const opOn = !pending && mine && !lastNight.over ? currentProfile().operation : null;
+  const opDone = mine && lastNight.over ? lastNight.record : null;   // the Operation ended with this night
   openScreen(`
     <div class="end-block ${st.won ? 'won' : 'lost'}">
       <div class="end-kind">${esc(outcome.kind)}</div>
@@ -1038,18 +1304,23 @@ export function showGameEnd() {
       <p class="screen-note">${esc(outcome.sub)} ${st.round} rounds · ${dead ? `${dead} of ${st.players.length} fell` : 'everyone lived'}.</p>
       ${carriedNote(st)}
     </div>
-    ${pending ? aftermathHTML() : `<p class="end-ask">${game?.online ? 'Another night online?' : 'Play another round?'}</p>
+    ${opDone ? operationEndHTML(opDone) : ''}
+    ${pending ? aftermathHTML() : opOn ? `<p class="end-ask">Night ${opOn.at} of ${opOn.missions.length} done. Next: ${esc(nightTitle(opOn.missions[opOn.at]))}.</p>
+    <p class="screen-note">No Home Base in between: they keep what they hold, and their wounds.</p>
+    <div class="screen-menu end-menu">
+      <button class="primary" data-act="next" data-focus>On to the next night ›</button>
+      <button data-act="look">Look at the board</button>
+      <button data-act="quit">Quit to title<small>The Operation waits</small></button>
+    </div>` : `<p class="end-ask">${game?.online ? 'Another night online?' : 'Home in the morning.'}</p>
     <div class="screen-menu end-menu">
       ${game?.online ? '' : '<button class="primary" data-act="base" data-focus>Back to the base ›</button>'}
-      <button ${game?.online ? 'class="primary" data-focus' : ''} data-act="again">${game?.online ? 'Play online again' : 'Play another round'}</button>
+      ${game?.online ? '<button class="primary" data-focus data-act="again">Play online again</button>' : ''}
       <button data-act="look">Look at the board</button>
       <button data-act="quit">Quit to title</button>
     </div>`}`, (el) => {
     if (pending) { wireAftermath(el, showGameEnd); return; }
-    el.querySelector('[data-act="again"]').addEventListener('click', () => {
-      if (!game?.online) { playAgain(); return; }
-      endReturn(false); leaveOnlineGame(); showOnline();
-    });
+    el.querySelector('[data-act="next"]')?.addEventListener('click', () => { endReturn(false); showBriefing(); });
+    el.querySelector('[data-act="again"]')?.addEventListener('click', () => { endReturn(false); leaveOnlineGame(); showOnline(); });
     el.querySelector('[data-act="base"]')?.addEventListener('click', () => showHomeBase({ fight: !!currentProfile().home?.raid }));
     el.querySelector('[data-act="look"]').addEventListener('click', () => { closeScreen(); endReturn(true); });
     el.querySelector('[data-act="quit"]').addEventListener('click', () => { endReturn(false); showTitle(); });
@@ -1068,7 +1339,9 @@ const gradeTag = (g) => `<span class="chv-grade big" style="--g:${GRADE_COLOURS[
 function purseHTML(prof) {
   const e = prof.pending?.earned;
   const got = e ? e.carried + e.bonus : 0;
-  const how = !e ? '' : prof.pending.outcome !== 'won' ? 'A lost night: no Obols come home.'
+  const op = prof.pending?.operation;
+  const how = !e ? '' : op ? (got ? `${got} Obol${got === 1 ? '' : 's'} come home: ${e.carried} carried${e.bonus ? `, ${e.bonus} for the nights won${op.extra ? ` (${op.extra} of it for seeing the Operation through)` : ''}` : ''}.` : 'No Obols came home from the Operation.')
+    : prof.pending.outcome !== 'won' ? 'A lost night: no Obols come home.'
     : got ? `${got} Obol${got === 1 ? '' : 's'} come home: ${e.carried} carried${e.bonus ? `, ${e.bonus} for a ${starLabel(prof.pending.stars)} hunt` : ''}.` : 'No Obols came home this time.';
   const stole = e?.stolen ? ` The Red Monarch's Goblins got away with ${e.stolen} Obols of the bonus.` : '';
   return `<p class="screen-note rw-purse">${esc(how + stole)} Purse: <b>${prof.obols}</b>.</p>`;
@@ -1154,7 +1427,8 @@ function wireAftermath(el, redraw) {
 // The rewards and the fallen outside a game (the app closed before they were decided): before anything else.
 function showAftermath() {
   if (!currentProfile().pending) { showTitle(); return; }
-  openScreen(`<h2 class="screen-title">Before the next night</h2>${aftermathHTML()}`, (el) => wireAftermath(el, showAftermath));
+  const p = currentProfile().pending;
+  openScreen(`<h2 class="screen-title">Before the next night</h2>${p.operation ? operationEndHTML(p) : ''}${aftermathHTML()}`, (el) => wireAftermath(el, showAftermath));
 }
 // Looking over the board after the game: a pill at the top brings the end
 // screen back (Play another round, Quit).
@@ -1182,7 +1456,7 @@ export function showPauseMenu() {
       ${PLAYER ? '' : `<button data-act="save">Save game</button>
       <button data-act="load">Load game</button>
       <button data-act="restart">Restart this map</button>`}
-      ${currentProfile().active ? `<button data-act="abandon">Abandon game<small>Everyone in it Demoralized for ${DEMORALIZED_GAMES} games</small></button>` : ''}
+      ${currentProfile().active ? `<button data-act="abandon">${currentProfile().operation?.night ? 'Abandon the Operation' : 'Abandon game'}<small>Everyone out tonight Demoralized for ${DEMORALIZED_GAMES} games${currentProfile().operation?.night ? '; what they hold is lost' : ''}</small></button>` : ''}
       <button data-act="quit">Quit to title<small>The game waits: Continue</small></button>
     </div>`, (el) => {
     el.querySelector('[data-act="resume"]').addEventListener('click', closeScreen);
@@ -1222,10 +1496,12 @@ function showOnlinePause() {
 
 // Abandon the game on the board, and back to the title.
 function abandonFromGame() {
+  const wasOp = !!currentProfile().operation?.night;
   const names = nameList(abandonActive());
   game = null;   // nothing to autosave
   showTitle();
-  if (names) toast(`Game abandoned. ${names}: Demoralized for ${DEMORALIZED_GAMES} games.`);
+  if (currentProfile().pending) showAftermath();   // an abandoned Operation: its after-action (survivors saved, the fallen)
+  if (names) toast(`${wasOp ? 'Operation' : 'Game'} abandoned. ${names}: Demoralized for ${DEMORALIZED_GAMES} games.`);
 }
 
 // --- Profiles: one campaign each, on this device ------------------------------------------------------------

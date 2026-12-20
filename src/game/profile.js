@@ -14,7 +14,8 @@
 //     home,                         Home Base (home/base.js; docs/HOME_BASE_SPEC.md): stations, assignments, the
 //                                   Armory's field gear (home/gear.js); the roster's cap and the TOC's seats come from it
 //     scrap,                        Scrap, the field gear currency (docs/FIELD_GEAR_SPEC.md §4)
-//     tutorial }                    'pending' | 'done' | 'skipped' (game/tutorial.js; docs/TUTORIAL.md)
+//     tutorial,                     'pending' | 'done' | 'skipped' (game/tutorial.js; docs/TUTORIAL.md)
+//     operation }                   the Operation under way (game/operation.js; docs/OPERATIONS.md) | null
 // A settled game is a Home Base day (home/base.js advanceDay); a won hunt's pile waits in pending.pile (home/gear.js), and
 // an Incursion's report in pending.incursion (home/incursion.js).
 //
@@ -56,6 +57,7 @@ export function newProfile(name = 'Player 1', { id, roster } = {}) {
     tocSeats: 0,
     home: newHome(),
     active: null, pending: null, settled: [],
+    operation: null,       // an Operation under way (game/operation.js)
     tutorial: 'pending',   // a new profile is offered the tutorial (game/tutorial.js)
   };
   syncHome(p);
@@ -88,6 +90,7 @@ export function readProfile(stored) {
   p.scrap = Math.max(0, Number(stored.scrap) | 0);
   p.home = readHome(stored.home);
   p.tutorial = readTutorial(stored.tutorial);   // profiles from before the tutorial: done (never prompted)
+  p.operation = stored.operation && typeof stored.operation.id === 'string' && Array.isArray(stored.operation.missions) ? stored.operation : null;
   syncHome(p);
   return p;
 }
@@ -129,7 +132,7 @@ export function abandonGame(profile, players = null, { fight = false } = {}) {
   } else if (home && profile.home) profile.home.lastReport = home;
   return { ...out, characters: a.characters, home };
 }
-const markSettled = (profile, id) => { profile.settled = [...profile.settled.filter((x) => x !== id), id].slice(-SETTLED_KEEP); };
+export const markSettled = (profile, id) => { profile.settled = [...profile.settled.filter((x) => x !== id), id].slice(-SETTLED_KEEP); };
 
 // A finished game (state: the rules state at the end). Settles the roster, fills the purse, deals the survivor of a win, and
 // leaves the choices (pending) for the player. Returns the game's record (survivor, fallen, what the purse gained; it is
@@ -185,15 +188,20 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
 // The loadout keys still in someone's hands at the end of a game (rules.js giveLoadout: key = the owner's id).
 // A piece the Gremlin jammed (gremlin.js: sabotaged) counts as not held: it comes home Broken.
 const heldLoadout = (state) => state.players.flatMap((pl) => (pl.inventory?.equipment ?? []).filter((it) => !it.sabotaged).map((it) => it.loadout).filter(Boolean));
-const hashId = (id) => [...String(id)].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 7);
+export const hashId = (id) => [...String(id)].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 7);
 
 // A Home Base day after a settled game: the day tick (base.js advanceDay, with the Library and the shop: gear.js
 // gearDay), Dispatch's finds into the Armory, and the Incursion roll. Returns { lines, obols, scrap, incursion? }.
-function homeDay(profile, { played = [], stars = 1, r = null, seed = 1, fight = false }) {
+// `days`: an Operation's nights (game/operation.js) are a day each at the base, with one Incursion roll at the end.
+export function homeDay(profile, { played = [], stars = 1, r = null, seed = 1, fight = false, days = 1 }) {
   r ??= seeded(seed);
   resolveWaitingRaid(profile);   // (one left unfought from before: the bots have played it)
   countQuirks(profile.roster);
   const day = advanceDay(profile, { played: new Set(played), r, gear: gearDay });
+  for (let k = 1; k < days; k++) {
+    const more = advanceDay(profile, { played: new Set(played), r, gear: gearDay });
+    day.lines.push(...more.lines); day.found.push(...more.found); day.obols += more.obols; day.scrap += more.scrap;
+  }
   // A Dispatch runner's field card: a Common or Uncommon, through identification.
   for (let n = day.found.length; n > 0; n--) {
     const pool = EQUIPMENT_CARDS.filter((c) => ['common', 'uncommon'].includes(c.rarity ?? 'common'));
@@ -306,7 +314,7 @@ export function decideFallen(profile, id, reviveThem, r = Math.random) {
   return { ok: true };
 }
 // Survivor joined and the fallen settled: all done. (The survivor comes first, then the fallen.)
-function tidyPending(profile) {
+export function tidyPending(profile) {
   const p = profile.pending;
   if (p && !p.survivor && p.rescued?.length) p.survivor = p.rescued.shift();
   if (p && !p.survivor && !p.fallen.length && (!p.pile || p.pile.done) && !p.home?.unread) {

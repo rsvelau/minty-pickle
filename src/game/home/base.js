@@ -138,6 +138,7 @@ export function assignmentOf(profile, id) {
   if (c.down) return 'down';
   if (profile.active?.characters?.includes(id)) return 'mission';
   if (profile.active?.toc?.includes(id)) return 'toc';
+  if (profile.operation?.squad?.includes(id)) return 'mission';   // away on an Operation (game/operation.js), between nights too
   return profile.home?.assign?.[id] ?? 'rest';
 }
 const unstaff = (home, id) => { for (const sid of STATION_IDS) home.stations[sid].staff = home.stations[sid].staff.filter((x) => x !== id); delete home.runs[id]; };
@@ -178,7 +179,8 @@ export function forget(home, id) {
   home.cures = home.cures.filter((t) => t.id !== id);
 }
 // Busy at home in a way that keeps them off a hunt (training).
-export const homeBusyWhy = (profile, id) => (profile.home?.assign?.[id] === 'training' ? 'in the Training Yard' : null);
+export const homeBusyWhy = (profile, id) => (profile.operation?.squad?.includes(id) ? 'away on an Operation'
+  : profile.home?.assign?.[id] === 'training' ? 'in the Training Yard' : null);
 
 // --- Dormitory (spec §4) -------------------------------------------------------------------------------------------
 export const rosterMax = (home) => DORM_ROSTER[Math.max(1, home?.stations?.dorm?.level ?? 1)] ?? DORM_ROSTER[1];

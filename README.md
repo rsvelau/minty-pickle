@@ -18,7 +18,13 @@ the menus and the map markers fade in. The moon and clouds are switched off once
 stars fade out on the way down.
 
 - **Continue**: the most recent game, from its autosave.
-- **New game**: pick a map (the built-in **Hawthorn Bend**, any of **My maps**, or whatever is in the map
+- **Missions leave from the van at Home Base** (designer, 2026-12-20; docs/OPERATIONS.md): the title has no New game
+  except for a new profile still offered the tutorial. Home Base → the van (or **Missions ›**): an **Investigation**
+  (one night: the screen below) or an **Operation** (2-4 nights back to back, Investigations and **Cleanups**: the
+  monster named from the start and out at midnight; items, Obols and injuries carry from night to night, no Home Base
+  in between; with TOC seats, a briefing before every night picks who goes out, who sits in the TOC and who waits in
+  the van; game/operation.js). `START=midnight` in tools/playtest.mjs plays Cleanups.
+- **New game** (now **Investigation**, from the van): pick a map (the built-in **Hawthorn Bend**, any of **My maps**, or whatever is in the map
   editor now), 1 to 4 investigators and **how many of them you play** (the rest are bots; by default 4
   investigators, you play 1 and bots the other 3), the monster
   (random from a pool, or a specific one) and an 11 PM or Midnight start. The map is checked as you pick it, the same check as **Ready to play?**: a map with

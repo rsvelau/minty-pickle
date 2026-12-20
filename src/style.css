@@ -1654,6 +1654,26 @@ body.intro .bot-banner { opacity: 0; }
 .end-block .screen-title { margin: 0 0 6px; }
 .end-ask { text-align: center; margin: 14px 0 8px; font-weight: 600; color: #e9e2d2; }
 
+/* Operations (gameShell.js showOperationSetup, showBriefing; game/operation.js). */
+.op-nights { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.op-nights li { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); color: var(--text); }
+.op-nights li b { display: inline-block; width: 1.2em; color: var(--accent); }
+.op-nights li small { display: block; color: var(--muted); font-size: 12px; margin-left: 1.2em; }
+.op-nights li.now { border-color: var(--accent); background: rgba(217, 164, 106, 0.1); }
+.op-nights li.won b { color: #8fd18f; }
+.op-nights li.lost b { color: #d0453d; }
+.op-squad { display: grid; gap: 6px; }
+.op-pick { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); cursor: pointer; }
+.op-pick:has(input:checked) { border-color: var(--accent); background: rgba(217, 164, 106, 0.1); }
+.op-pick.off { opacity: 0.55; cursor: default; }
+.op-pick input { width: 18px; height: 18px; accent-color: var(--accent); }
+.op-pick small { display: block; color: var(--muted); font-size: 12px; }
+.op-brief .slot-info small { white-space: normal; }
+.op-brief .op-dead { opacity: 0.55; }
+.screen-card .op-job { display: flex; gap: 4px; margin: 0; flex: 0 0 auto; }
+.screen-card .op-job button { min-width: 48px; padding: 6px 8px; }
+.op-out { color: var(--accent); font-size: 13px; white-space: nowrap; }
+
 /* --- Following the bots (src/play/botWatch.js) ------------------------------------ */
 /* The team strip: everyone at a glance, top left. */
 .team-strip {

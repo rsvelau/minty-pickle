@@ -297,6 +297,31 @@ function setupHome(state, home) {
     if (g.curse && ch && !(ch.quirks ?? []).some((q) => q.id === g.curse)) ch.quirks = [...(ch.quirks ?? []), { id: g.curse, from: 'curse' }];
   }
 }
+// An Operation's next night (game/operation.js; docs/OPERATIONS.md): setup.carry = { [character id]: { equipment,
+// obolcraft } }, what each hunter still held when the last night ended, in their hands again from the start. An Armory
+// piece among them keeps its loadout key (it comes home at the Operation's end) and its curse (the quirk, as setupHome).
+function carryCurses(state, carry) {
+  if (!carry || typeof carry !== 'object') return;
+  for (const pl of state.players) {
+    const ch = pl.character && state.characters[pl.character];
+    for (const it of (pl.character && carry[pl.character]?.equipment) || []) {
+      if (it?.curse && ch && !(ch.quirks ?? []).some((q) => q.id === it.curse)) ch.quirks = [...(ch.quirks ?? []), { id: it.curse, from: 'curse' }];
+    }
+  }
+}
+function carryInventory(state, carry) {
+  if (!carry || typeof carry !== 'object') return;
+  for (const pl of state.players) {
+    const c = pl.character && carry[pl.character];
+    if (!c) continue;
+    for (const it of Array.isArray(c.equipment) ? c.equipment : []) {
+      if (!it || !EQUIPMENT_BY_ID[it.id]) continue;
+      pl.inventory.equipment.push(JSON.parse(JSON.stringify(it)));
+      if (it.loadout && state.home) state.home.loadout.push(String(it.loadout));
+    }
+    for (const o of Array.isArray(c.obolcraft) ? c.obolcraft : []) if (o && typeof o.type === 'string') pl.inventory.obolcraft.push({ ...o });
+  }
+}
 const loadoutOf = (state, home) => (Array.isArray(home?.gear) ? home.gear : [])
   .filter((g) => g && EQUIPMENT_BY_ID[g.id] && state.players.some((p) => p.character && p.character === g.character))
   .filter((g, k, all) => all.findIndex((x) => x.character === g.character) === k);   // one piece each
@@ -374,11 +399,13 @@ export function newGame(board, setup = {}) {
   // applyAction, every action asked for. Never sent to players (publicState): the seed would give the game away.
   state.replay = { rulesVersion: RULES_VERSION, setup: { ...JSON.parse(JSON.stringify(setup)), seed, characterData: JSON.parse(JSON.stringify(state.characters)) }, actions: [] };
   setupHome(state, setup.home);   // Home Base (docs/HOME_BASE_SPEC.md): the found-card record, curses carried
+  carryCurses(state, setup.carry);   // an Operation's night: the curses of the pieces carried in
   setupQuirks(state, log);   // quirks (quirkRules.js): who has which, and the injuries some start with
   if (state.startMode === 'midnight') { state.round = config.turnsToMidnight + 1; state.midnightDone = true; state.midnightRound = state.round; }
   setupTocSkills(state);   // the TOC's Ping (recharging from the start), Sanctify and Pillar uses
   setupDecks(state, randInt);
   giveLoadout(state, setup.home);   // the Armory's gear, in the hunters' hands from the start
+  carryInventory(state, setup.carry);   // an Operation's night: what they held at the end of the last one
   const events = [{ type: 'start' }];
   if (start >= 0) {
     if (config.monster === 'mystery') {
