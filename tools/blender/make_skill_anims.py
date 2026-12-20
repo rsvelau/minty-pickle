@@ -254,6 +254,261 @@ def pick_up():
     ]
 
 
+# ---- Phase 2: the common attacks ----------------------------------------------------------------------------
+
+def _tw(deg, hips=0.25, spine=0.3):
+    """Turn the torso `deg` to the figure's left (+) or right (-), shared between the hips, spine and chest (the
+    angle `reach(..., twist=deg)` expects)."""
+    h, sp = deg * hips, deg * spine
+    return {"hips": ("r", (0, 0, h)), "spine": ("r", (0, 0, sp)), "chest": ("r", (0, 0, deg - h - sp))}
+
+
+def _lean(pose, **extra):
+    """Merge bone rotations into a pose's own (adding to a turn already there)."""
+    out = dict(pose)
+    for k, v in extra.items():
+        if k in out and out[k][0] == "r":
+            a = out[k][1]
+            out[k] = ("r", (a[0] + v[0], a[1] + v[1], a[2] + v[2]))
+        else:
+            out[k] = ("r", v)
+    return out
+
+
+def swing_1h():
+    """One hand: wound up behind the right shoulder, a flat swing across the body, the follow-through."""
+    return [
+        (0.0, None),
+        (0.24, P(_lean(_tw(-28), chest=(-4, 0, 0)), reach("R", (-0.32, 0.12, 0.26), (-0.2, 0.45, 0.87), (0, 0.6, -0.8),
+                                                       twist=-28), thigh_L=(-14, 0, 0), shin_L=(12, 0, 0))),
+        (0.34, P(_lean(_tw(14), spine=(8, 0, 0)), reach("R", (-0.02, -0.5, 0.06), (0.75, -0.65, 0.0), (0, -0.3, -1),
+                                                      twist=14), thigh_L=(-26, 0, 0), shin_L=(16, 0, 0), thigh_R=(10, 0, 0),
+                 hips_loc=(0, -0.06, -0.02))),
+        (0.48, P(_lean(_tw(32), spine=(8, 0, 0)), reach("R", (0.24, -0.28, -0.06), (0.8, 0.35, -0.3), (0, -0.3, -1),
+                                                      twist=32), thigh_L=(-24, 0, 0), shin_L=(14, 0, 0), thigh_R=(10, 0, 0),
+                 hips_loc=(0, -0.06, -0.02))),
+        (0.75, None),
+    ]
+
+
+def chop_overhead():
+    """Both hands lift it over the head, up on the toes, chop down, the knees bend."""
+    up = both((-0.03, 0.04, 0.5), (0, 0.45, 0.9), gap=0.12, hand_r=(0, 0.9, -0.4), hand_l=(0, 0.9, -0.4),
+              elbow_r=(-1, 0.3, 0), elbow_l=(1, 0.3, 0))
+    down = both((0.0, -0.46, -0.34), (0, -0.55, -0.83), gap=0.12, hand_r=(0, 0.8, -0.6), hand_l=(0, 0.8, -0.6))
+    legs = dict(thigh_L=(-26, 0, 0), shin_L=(44, 0, 0), foot_L=(-16, 0, 0), thigh_R=(-14, 0, 0), shin_R=(40, 0, 0),
+                foot_R=(-24, 0, 0))
+    return [
+        (0.0, None),
+        (0.42, P(up, chest=(-10, 0, 0), spine=(-4, 0, 0), head=(-6, 0, 0), foot_L=(18, 0, 0), foot_R=(18, 0, 0),
+                 hips_loc=(0, 0.02, 0.025))),
+        (0.55, P(down, spine=(24, 0, 0), chest=(12, 0, 0), head=(8, 0, 0), hips_loc=(0, -0.04, -0.12), **legs)),
+        (0.75, P(down, spine=(22, 0, 0), chest=(10, 0, 0), head=(6, 0, 0), hips_loc=(0, -0.04, -0.12), **legs)),
+        (1.0, None),
+    ]
+
+
+def _shoulder(back=0.0, up=0.0, tilt=0.0, tw=-30):
+    """A long gun shouldered: the right hand on the wrist of the stock, the left under the fore-end, the barrel level
+    forward at the cheek; the torso bladed `tw` to the right."""
+    grip = Vector((-0.1, -0.24 + back, 0.2 + up))
+    sd = _n((0.04, -1, tilt))
+    p = reach("R", tuple(grip), tuple(sd), (0.15, 0.25, -1), elbow=(-1, 0.3, -0.4), twist=tw)
+    p.update(reach("L", tuple(grip + sd * 0.27 + Vector((0, 0, -0.03))), tuple(sd), (0.6, 0, -1), elbow=(0.3, 0, -1),
+                   twist=tw))
+    return p
+
+
+def shoot_long():
+    """Shoulder the gun, cheek to the stock, the shot, the shoulder rocks back, back on aim."""
+    aim = _lean(_tw(-30), neck=(0, 0, 10), head=(8, 0, 16))
+    legs = dict(thigh_L=(-12, 0, 0), shin_L=(10, 0, 0), thigh_R=(6, 0, 0))
+    return [
+        (0.0, None),
+        (0.22, P(_shoulder(), aim, **legs)),
+        (0.3, P(_shoulder(back=0.05, up=0.03, tilt=0.18), _lean(aim, chest=(-6, 0, 0)), hips_loc=(0, 0.02, 0), **legs)),
+        (0.48, P(_shoulder(), aim, **legs)),
+        (0.75, None),
+    ]
+
+
+def throw():
+    """Overhand: the arm back over the shoulder, a step, the throw (`release`), the follow-through."""
+    return [
+        (0.0, None),
+        (0.22, P(_lean(_tw(-30), chest=(-8, 0, 0)), reach("R", (-0.26, 0.24, 0.3), (-0.1, 0.4, 0.9), (0, 0.6, -0.8),
+                                                       elbow=(-1, 0.3, -0.2), twist=-30), thigh_L=(-18, 0, 0),
+                 shin_L=(14, 0, 0))),
+        (0.3, P(_lean(_tw(10), spine=(6, 0, 0)), reach("R", (-0.12, -0.42, 0.32), (0, -1, 0.35), (0, -0.3, -1), twist=10),
+                thigh_L=(-30, 0, 0), shin_L=(18, 0, 0), thigh_R=(10, 0, 0), hips_loc=(0, -0.08, -0.03))),
+        (0.46, P(_lean(_tw(30), spine=(16, 0, 0), chest=(6, 0, 0)), reach("R", (0.12, -0.36, -0.22), (0.3, -0.6, -0.7),
+                                                                      (0, -0.3, -1), twist=30),
+                 thigh_L=(-30, 0, 0), shin_L=(18, 0, 0), thigh_R=(12, 0, 0), hips_loc=(0, -0.08, -0.04))),
+        (0.75, None),
+    ]
+
+
+def _low_gun(tilt=-0.5, at=(-0.12, -0.28, -0.16)):
+    sd = _n((0.25, -1, tilt))
+    p = reach("R", at, tuple(sd), (0.2, 0.3, -1))
+    return p, sd
+
+
+def reload():
+    """The gun down across the body, the left hand to the pocket, loads at the breech twice, snaps it shut."""
+    g, sd = _low_gun()
+    breech = tuple(Vector((-0.12, -0.28, -0.16)) + sd * 0.12 + Vector((0.02, 0, 0.03)))
+    pocket = reach("L", (0.2, -0.02, -0.32), (0, -0.4, -1), (0, -0.2, -1))
+    load = reach("L", breech, (0, -0.3, -1), (-0.3, -0.3, -1))
+    g2, _ = _low_gun(tilt=0.0, at=(-0.1, -0.32, -0.08))
+    look = dict(neck=(8, 0, 0), head=(16, 0, 6))
+    return [
+        (0.0, None),
+        (0.25, P(g, load, **look)),
+        (0.45, P(g, pocket, **look)),
+        (0.65, P(g, load, **look)),
+        (0.8, P(g, pocket, **look)),
+        (0.95, P(g, load, **look)),
+        (1.08, P(g2, reach("L", (-0.04, -0.5, -0.08), (0, -1, 0), (0.5, -0.2, -1)), head=(4, 0, 0))),
+        (1.25, None),
+    ]
+
+
+def _nozzle(drop=0.0):
+    at = Vector((-0.08, -0.34, -0.06 - drop))
+    sd = _n((0.05, -1, -0.1))
+    p = reach("R", tuple(at), tuple(sd), (0.15, 0.2, -1))
+    p.update(reach("L", tuple(at + Vector((0.1, -0.06, -0.08))), tuple(sd), (0.4, -0.2, -1)))
+    return p
+
+
+def spray():
+    """Braced, the nozzle at chest height, a sweep from the right to the left (the game draws the spray)."""
+    legs = dict(thigh_L=(-18, 0, 0), shin_L=(16, 0, 0), thigh_R=(10, 0, 0), shin_R=(10, 0, 0), hips_loc=(0, -0.03, -0.03))
+    return [
+        (0.0, None),
+        (0.24, P(_nozzle(), _lean(_tw(-22), spine=(6, 0, 0)), **legs)),
+        (0.62, P(_nozzle(0.02), _lean(_tw(4), spine=(6, 0, 0)), **legs)),
+        (0.84, P(_nozzle(), _lean(_tw(22), spine=(6, 0, 0)), **legs)),
+        (1.0, None),
+    ]
+
+
+def _reversed_gun(fwd=0.0):
+    """The long gun turned round: the barrel up past the right shoulder, the stock forward and low; the right hand on
+    the wrist, the left up the barrel."""
+    grip = Vector((-0.1, -0.14 - fwd, 0.06))
+    sd = _n((-0.04, 0.85, 0.52))
+    p = reach("R", tuple(grip), tuple(sd), (0.3, -0.6, -0.5))
+    p.update(reach("L", tuple(grip + sd * 0.26), tuple(sd), (0.5, -0.6, -0.3)))
+    return p
+
+
+def butt_strike():
+    """The gun turned round, the stock driven forward in a short jab, back."""
+    return [
+        (0.0, None),
+        (0.16, P(_reversed_gun(-0.04), _tw(-12), chest=(-4, 0, -12))),
+        (0.27, P(_reversed_gun(0.24), _lean(_tw(12), spine=(12, 0, 0)), thigh_R=(-26, 0, 0), shin_R=(14, 0, 0),
+                 thigh_L=(10, 0, 0), hips_loc=(0, -0.1, -0.03))),
+        (0.38, P(_reversed_gun(0.2), _lean(_tw(10), spine=(10, 0, 0)), thigh_R=(-24, 0, 0), shin_R=(14, 0, 0),
+                 thigh_L=(10, 0, 0), hips_loc=(0, -0.09, -0.03))),
+        (0.6, None),
+    ]
+
+
+def _spear(at, tw=0.0, tilt=0.04):
+    sd = _n((0.12, -1, tilt))
+    p = reach("R", at, tuple(sd), (0.3, 0.3, -1), twist=tw)
+    p.update(reach("L", tuple(Vector(at) + sd * 0.38), tuple(sd), (0.6, 0, -1), twist=tw))
+    return p
+
+
+def thrust_2h():
+    """Spear grip, the rear hand at the hip; a lunge on the front foot, both arms drive it forward."""
+    lunge = dict(thigh_L=(-42, 0, 0), shin_L=(38, 0, 0), foot_L=(4, 0, 0), thigh_R=(22, 0, 0), shin_R=(8, 0, 0),
+                 hips_loc=(0, -0.16, -0.09))
+    return [
+        (0.0, None),
+        (0.26, P(_spear((-0.17, 0.06, -0.2), tw=-18), _tw(-18), thigh_L=(-10, 0, 0), shin_L=(10, 0, 0))),
+        (0.4, P(_spear((-0.08, -0.32, -0.06), tw=8), _lean(_tw(8), spine=(12, 0, 0)), **lunge)),
+        (0.56, P(_spear((-0.08, -0.3, -0.07), tw=8), _lean(_tw(8), spine=(12, 0, 0)), **lunge)),
+        (0.8, None),
+    ]
+
+
+def _chain(near=0.0):
+    y = -0.46 + near
+    p = reach("R", (-0.15, y, 0.1), (1, 0, 0), (0, -0.2, -1), elbow=(-1, 0.5 * near / 0.3, -0.5))
+    p.update(reach("L", (0.15, y, 0.1), (-1, 0, 0), (0, -0.2, -1), elbow=(1, 0.5 * near / 0.3, -0.5)))
+    return p
+
+
+def choke():
+    """A step in, the chain looped taut between the hands, both arms pull back hard."""
+    step = dict(thigh_L=(-22, 0, 0), shin_L=(14, 0, 0), thigh_R=(8, 0, 0), hips_loc=(0, -0.1, -0.03))
+    return [
+        (0.0, None),
+        (0.32, P(_chain(), spine=(6, 0, 0), **step)),
+        (0.6, P(_chain(0.32), chest=(-10, 0, 0), spine=(-4, 0, 0), head=(-6, 0, 0), thigh_L=(-16, 0, 0),
+                shin_L=(14, 0, 0), thigh_R=(14, 0, 0), shin_R=(10, 0, 0), hips_loc=(0, -0.02, -0.04))),
+        (0.78, P(_chain(0.3), chest=(-8, 0, 0), spine=(-4, 0, 0), head=(-4, 0, 0), thigh_L=(-16, 0, 0),
+                 shin_L=(14, 0, 0), thigh_R=(14, 0, 0), shin_R=(10, 0, 0), hips_loc=(0, -0.02, -0.04))),
+        (1.0, None),
+    ]
+
+
+def _cutters(gap):
+    sd = _n((0.0, -1, 0.05))
+    p = reach("R", (-gap, -0.36, -0.06), tuple(sd), (0.2, 0.2, -1), elbow=(-1, 0.3, -0.6))
+    p.update(reach("L", (gap, -0.36, -0.06), tuple(sd), (-0.2, 0.2, -1), elbow=(1, 0.3, -0.6)))
+    return p
+
+
+def clamp():
+    """Both arms forward on the handles, wide, then squeezed together (the jaws close)."""
+    return [
+        (0.0, None),
+        (0.24, P(_cutters(0.13), spine=(6, 0, 0))),
+        (0.4, P(_cutters(0.035), spine=(10, 0, 0), chest=(4, 0, 0), thigh_L=(-14, 0, 0), shin_L=(10, 0, 0))),
+        (0.52, P(_cutters(0.04), spine=(10, 0, 0), chest=(4, 0, 0), thigh_L=(-14, 0, 0), shin_L=(10, 0, 0))),
+        (0.7, None),
+    ]
+
+
+def _sling(pull, tw=-24):
+    p = reach("L", (0.03, -0.52, 0.3), (0, 0.15, 1), (0, -0.5, -0.4), elbow=(1, 0, -0.3), twist=tw)
+    p.update(reach("R", pull, (0, -1, 0.1), (0, -0.3, -1), elbow=(-1, 0.3, 0), twist=tw))
+    return p
+
+
+def sling():
+    """The slingshot out at arm's length in the left hand, the band drawn back to the cheek, let go."""
+    aim = _lean(_tw(-24), neck=(0, 0, 10), head=(0, 0, 14))
+    return [
+        (0.0, None),
+        (0.22, P(_sling((-0.04, -0.4, 0.3)), aim)),
+        (0.46, P(_sling((-0.06, -0.08, 0.36)), aim)),
+        (0.5, P(_sling((-0.14, 0.06, 0.34)), aim)),
+        (0.62, P(_sling((-0.15, 0.04, 0.3)), aim)),
+        (0.8, None),
+    ]
+
+
+def shoot_sky():
+    """The arm straight up, the flare fired into the sky, the head follows it up."""
+    up = reach("R", (-0.16, -0.06, 0.6), (0.02, -0.15, 1), (0.1, 0.9, 0.3), elbow=(-1, 0, 0))
+    kick = reach("R", (-0.17, -0.02, 0.62), (0.02, 0.1, 1), (0.1, 0.9, 0.2), elbow=(-1, 0, 0))
+    look = dict(neck=(-10, 0, 0), head=(-28, 0, 0), chest=(-4, 0, 0))
+    return [
+        (0.0, None),
+        (0.34, P(up, **look)),
+        (0.4, P(kick, **look)),
+        (0.6, P(up, **look)),
+        (0.8, None),
+    ]
+
+
 # name: (length, events, poses): events as fractions are not used: seconds.
 CLIPS = {
     "Swing_2H": (0.9, {"hit": 0.45}, swing_2h),
@@ -264,6 +519,19 @@ CLIPS = {
     "Bandage": (1.4, {"hit": 0.95}, bandage),
     "Search_Low": (1.4, {"hit": 0.9}, search_low),
     "Pick_Up": (0.9, {"hit": 0.45}, pick_up),
+    # Phase 2
+    "Swing_1H": (0.75, {"hit": 0.34}, swing_1h),
+    "Chop_Overhead": (1.0, {"hit": 0.55}, chop_overhead),
+    "Shoot_Long": (0.75, {"hit": 0.3}, shoot_long),
+    "Throw": (0.75, {"hit": 0.4, "release": 0.3}, throw),
+    "Reload": (1.25, {"hit": 1.08}, reload),
+    "Spray": (1.0, {"hit": 0.3}, spray),
+    "Butt_Strike": (0.6, {"hit": 0.27}, butt_strike),
+    "Thrust_2H": (0.8, {"hit": 0.4}, thrust_2h),
+    "Choke": (1.0, {"hit": 0.6}, choke),
+    "Clamp": (0.7, {"hit": 0.4}, clamp),
+    "Sling": (0.8, {"hit": 0.48}, sling),
+    "Shoot_Sky": (0.8, {"hit": 0.4}, shoot_sky),
 }
 
 

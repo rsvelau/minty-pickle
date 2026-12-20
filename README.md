@@ -403,6 +403,10 @@ stars fade out on the way down.
   flashlight, bat, knife, medkit); a skill now plays its clip with the card's prop in hand (the flashlight put away
   for two-handed clips), investigating plays Search_Low and picking things up Pick_Up. Review: Extras → Cutscenes →
   Skill clips, or `node tools/skill_sheet.mjs`.
+  Phase 2 is in too: 12 attack clips (one-hand swing, overhead chop, shouldered long gun, overhand throw, reload,
+  spray, stock jab, spear lunge, chain choke, bolt-cutter squeeze, slingshot, flare into the sky) and 18 more prop
+  shapes (crowbar, machete, axe, sledge, long gun, crossbow, spear, flare gun, bottle, brick, jar, chain, spray can,
+  extinguisher, nozzle wand, bolt cutters, slingshot, torch).
 - **Marker layouts** (`src/core/markerLayout.js`): New game → **Markers: Default / Random** (shown for maps with a
   seed list). Default is the map's own placement; Random deals every marker somewhere new from one of the map's
   layout seeds (`src/maps/hawthorn-bend.layouts.json`, 1000 seeds made by `node tools/markerSeeds.mjs`).

@@ -319,7 +319,7 @@ Ordered by how often each thing is seen: the tutorial first, then the common car
 |---|---|
 | 0. Plumbing | **done** 2026-12-20 (notes below) |
 | 1. Tutorial and starters | **done** 2026-12-20: 8 clips, 5 kit families (notes below) |
-| 2. Common attacks | not started |
+| 2. Common attacks | **done** 2026-12-20: 12 clips, 18 kit families (notes below) |
 | 3. Support and self | not started |
 | 4. Board actions, synergies, TOC | not started |
 | 5. Signatures and legendaries | not started |
@@ -351,3 +351,21 @@ Ordered by how often each thing is seen: the tutorial first, then the common car
   `__cutsceneSlow` does it.
 - **Still to look at, later phases:** `Hold_Up` points the lens up rather than out; `Stab_1H` is an underhand thrust
   from the hip (reads as a stab, could be crisper).
+
+### Phase 2 notes (2026-12-20)
+
+- **Clips** (12, in the library): `Swing_1H`, `Chop_Overhead`, `Shoot_Long` (rebuilt), `Throw` (rebuilt, `release`
+  0.3 s: the thrown thing leaves the hand), `Reload` (rebuilt: the gun low across the body, two loads at the breech,
+  snapped shut), `Spray`, `Butt_Strike`, `Thrust_2H`, `Choke`, `Clamp`, `Sling`, `Shoot_Sky`. The library is now 20
+  clips, 153 KB.
+- **Kit families** (18 new, 23 in all, 116 KB): club (a crowbar), blade (a machete), axe, sledge, long_gun, crossbow,
+  spear, pistol (a flare gun), bottle, brick, jar, chain, can (a spray can), extinguisher, sprayer (a nozzle wand),
+  cutters, slingshot, torch (its flame glows). Cards share a family and are told apart by tint.
+- **The slingshot is held in the left hand** now (the right draws the band): `salt-slingshot` → `['slingshot', 'L']`.
+- **Turned torsos:** `_tw(deg)` shares a turn between the hips, spine and chest, and `reach(..., twist=deg)` keeps the
+  hands' targets where they are while the shoulders turn (the long gun's bladed stance, the throw's wind-up, the
+  sweeping spray).
+- **Review:** the reel shows `Reload` with the Rock Salt Shotgun (any firearm's reload plays it; it isn't a listed
+  skill). A test checks that the reel picks a card with a built prop wherever one exists.
+- **To look at again:** `Butt_Strike` reads best from the side; `Clamp`'s jaws don't move (one rigid prop in the
+  right hand); the thrown spear points up on the wind-up (a javelin would be carried level).

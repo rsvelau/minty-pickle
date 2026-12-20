@@ -113,8 +113,9 @@ Missing ones fall back to `Attack_Close` / `Attack_Ranged`.
 investigator figure loads it and binds its clips by bone name; a library clip replaces the figure's own of the same
 name, and its `events` win. So a new skill clip is made once, not 36 times, and adds nothing to a figure's file. Each
 new clip names a fallback among the clips above (`CLIP_FALLBACK` in src/render/characters.js) for a figure without
-the library. So far: `Swing_2H`, `Stab_1H`, `Shoot_Pistol` (rebuilt), `Present`, `Hold_Up`, `Bandage`, and the board
-actions `Search_Low`, `Pick_Up`. Props for them come from `public/models/props/hand-kit.glb` (one node per family,
+the library. So far: `Swing_2H`, `Stab_1H`, `Shoot_Pistol` (rebuilt), `Present`, `Hold_Up`, `Bandage`, the board
+actions `Search_Low`, `Pick_Up` (Phase 1); `Swing_1H`, `Chop_Overhead`, `Shoot_Long`, `Throw` and `Reload` (rebuilt),
+`Spray`, `Butt_Strike`, `Thrust_2H`, `Choke`, `Clamp`, `Sling`, `Shoot_Sky` (Phase 2). Props for them come from `public/models/props/hand-kit.glb` (one node per family,
 origin at the grip, in the socket's axes), attached at `socket_hand_R` / `_L` while the clip plays.
 
 **Monsters**: one clip per card ability that does something visible, named exactly as on the card

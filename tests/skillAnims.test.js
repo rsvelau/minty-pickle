@@ -94,5 +94,10 @@ test('the hand kit holds exactly the families listed as built', async () => {
 });
 
 test('the review reel shows a modelled prop where a card for the clip has one', () => {
-  assert.equal(exampleCard('Hold_Up', (id) => KIT_FAMILIES.has(handPropOf(id)?.family)), 'powerful-flashlight');
+  const built = (id) => KIT_FAMILIES.has(handPropOf(id)?.family);
+  for (const clip of SKILL_CLIPS) {        // wherever some card for the clip has a built prop, the reel shows one
+    const ids = [...new Set(EQUIPMENT_CARDS.filter((c) => c.abilities.some((a) => skillClip(c, a) === clip)).map((c) => c.id))];
+    if (ids.some(built)) assert.ok(built(exampleCard(clip, built)), clip);
+  }
+  assert.ok(built(exampleCard('Reload', built)), 'Reload');
 });

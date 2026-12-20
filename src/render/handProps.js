@@ -10,14 +10,16 @@
 
 export const KIT = 'hand-kit';
 // The families built so far into public/models/props/hand-kit.glb (tools/blender/make_hand_kit.py).
-export const KIT_FAMILIES = new Set(['revolver', 'flashlight', 'bat', 'knife', 'medkit']);
+export const KIT_FAMILIES = new Set(['revolver', 'flashlight', 'bat', 'knife', 'medkit',
+  'club', 'blade', 'axe', 'sledge', 'long_gun', 'crossbow', 'spear', 'pistol', 'bottle', 'brick', 'jar', 'chain', 'can',
+  'extinguisher', 'sprayer', 'cutters', 'slingshot', 'torch']);
 
 export const HAND_PROP_OF = {
   // Firearms
   'compact-revolver': 'revolver', 'flare-gun': 'pistol', 'nail-gun': 'pistol', 'rebar-spear-gun': 'pistol',
   'rock-salt-shotgun': 'long_gun', 'dragons-breath-shotgun': ['long_gun', 'R', '#d89a7a'], 'hunting-rifle': 'long_gun',
   'silver-bullets': 'long_gun', 'brine-soaker': ['sprayer', 'R', '#7aa8e0'], 'harpoon-gun': 'harpoon',
-  'eccentric-crossbow': 'crossbow', 'hunting-bow': ['bow', 'L'], 'salt-slingshot': 'slingshot',
+  'eccentric-crossbow': 'crossbow', 'hunting-bow': ['bow', 'L'], 'salt-slingshot': ['slingshot', 'L'],
   // Blades and points
   'cursebreaker-dagger': 'knife', 'cut-spike': ['knife', 'R', '#8a8a8a'], 'kitchen-knife': 'knife',
   'marlin-spike': ['knife', 'R', '#9a9a9a'], 'ninth-nail': ['knife', 'R', '#b0a090'],

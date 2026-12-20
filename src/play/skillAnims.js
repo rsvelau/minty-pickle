@@ -122,6 +122,7 @@ export const abilityClip = (name) => String(name ?? '').trim().replace(/\s+/g, '
 // A card that plays `clip`: the first listed whose prop passes `ok` (the review reel: one already modelled), else the
 // first listed.
 export function exampleCard(clip, ok = () => true) {
-  const ids = (CLIP_LISTS[clip] ?? []).map((k) => k.split(':')[0]);
+  const ids = clip === 'Reload' ? ['rock-salt-shotgun', 'compact-revolver']   // any firearm's reload (not a listed skill)
+    : (CLIP_LISTS[clip] ?? []).map((k) => k.split(':')[0]);
   return ids.find(ok) ?? ids[0] ?? null;
 }
