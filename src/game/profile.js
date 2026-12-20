@@ -15,7 +15,9 @@
 //                                   Armory's field gear (home/gear.js); the roster's cap and the TOC's seats come from it
 //     scrap,                        Scrap, the field gear currency (docs/FIELD_GEAR_SPEC.md §4)
 //     tutorial,                     'pending' | 'done' | 'skipped' (game/tutorial.js; docs/TUTORIAL.md)
-//     operation }                   the Operation under way (game/operation.js; docs/OPERATIONS.md) | null
+//     operation,                    the Operation under way (game/operation.js; docs/OPERATIONS.md) | null
+//     ops: { done: { [id]: n } },   the Operations ladder (cards/operations.js): unlocks Operations and solo stars
+//     seen }                        the cards met so far (game/collection.js): the Card viewer shows only those
 // A settled game is a Home Base day (home/base.js advanceDay); a won hunt's pile waits in pending.pile (home/gear.js), and
 // an Incursion's report in pending.incursion (home/incursion.js).
 //
@@ -31,6 +33,7 @@ import { maybeIncursion, startIncursion, finishIncursion, resolveWaitingRaid } f
 import { EQUIPMENT_CARDS } from './cards/equipment.js';
 import { reviveTerms } from './home/synergies.js';
 import { readTutorial } from './tutorial.js';
+import { readSeen } from './collection.js';
 
 // Version 2 (designer, 2026-12-08): Home Base. Older profiles are deleted, not migrated (docs/HOME_BASE_SPEC.md §1):
 // readProfile refuses them, and the app clears them (play/profileStore.js).
@@ -58,6 +61,8 @@ export function newProfile(name = 'Player 1', { id, roster } = {}) {
     home: newHome(),
     active: null, pending: null, settled: [],
     operation: null,       // an Operation under way (game/operation.js)
+    ops: { done: {} },     // the Operations ladder's progress (cards/operations.js)
+    seen: readSeen(null),  // the cards met so far: the collection (game/collection.js)
     tutorial: 'pending',   // a new profile is offered the tutorial (game/tutorial.js)
   };
   syncHome(p);
@@ -91,6 +96,8 @@ export function readProfile(stored) {
   p.home = readHome(stored.home);
   p.tutorial = readTutorial(stored.tutorial);   // profiles from before the tutorial: done (never prompted)
   p.operation = stored.operation && typeof stored.operation.id === 'string' && Array.isArray(stored.operation.missions) ? stored.operation : null;
+  p.ops = stored.ops && typeof stored.ops === 'object' ? { ...stored.ops, done: { ...(stored.ops.done ?? {}) } } : { done: {} };
+  p.seen = readSeen(stored.seen);
   syncHome(p);
   return p;
 }

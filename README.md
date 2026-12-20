@@ -20,10 +20,17 @@ stars fade out on the way down.
 - **Continue**: the most recent game, from its autosave.
 - **Missions leave from the van at Home Base** (designer, 2026-12-20; docs/OPERATIONS.md): the title has no New game
   except for a new profile still offered the tutorial. Home Base → the van (or **Missions ›**): an **Investigation**
-  (one night: the screen below) or an **Operation** (2-4 nights back to back, Investigations and **Cleanups**: the
+  (one night: the screen below) or an **Operation** (2-5 nights back to back, Investigations and **Cleanups**: the
   monster named from the start and out at midnight; items, Obols and injuries carry from night to night, no Home Base
   in between; with TOC seats, a briefing before every night picks who goes out, who sits in the TOC and who waits in
   the van; game/operation.js). `START=midnight` in tools/playtest.mjs plays Cleanups.
+- **The Operations ladder** (designer, 2026-12-20; game/cards/operations.js): every Operation is designed and shows its
+  nights before it's picked. Only **First Shift** (for the starters) is open at first; then a series of 4 Operations
+  (2-5 nights, harder each) per grade, D to S, each opening the next. The first completion of each gives a survivor a
+  little above the grade it's tuned for; a series' last gives one a grade up. Solo Investigations open star by star
+  as series are finished (none before First Shift). `node tools/operation.mjs` plays whole Operations.
+- **The collection** (game/collection.js): the Card viewer shows a card face down until the team has met it (a
+  monster once identified or met, Equipment once drawn or held, Events, evidence, recipes).
 - **New game** (now **Investigation**, from the van): pick a map (the built-in **Hawthorn Bend**, any of **My maps**, or whatever is in the map
   editor now), 1 to 4 investigators and **how many of them you play** (the rest are bots; by default 4
   investigators, you play 1 and bots the other 3), the monster

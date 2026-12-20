@@ -7,7 +7,8 @@ this file is the working guide.
 ## Layout
 - `src/game/` the rules, pure and deterministic (no DOM, no three.js): `rules.js` (applyAction), `monsterTurn.js`,
   `equipmentPlay.js`, `mystery.js` (setup, publicState), `bot.js` (expert bots), `stats.js` (character grades),
-  `profile.js` + `operation.js` (the campaign between nights; Operations: docs/OPERATIONS.md),
+  `profile.js` + `operation.js` (the campaign between nights; Operations: docs/OPERATIONS.md; the ladder in
+  `cards/operations.js`, tested with `tools/operation.mjs`), `collection.js` (cards met, the Card viewer),
   `cards/` (monsters, equipment, events, characters, evidence), `objectives/` (scripts + verbs). One file per
   complex monster: `shambler.js`, `rakshasa.js`, `primeWerewolf.js` (also the summoning), `redMonarch.js`.
 - `src/render/` three.js drawing (`monsterModels.js`: procedural figures for monsters with no Blender model);
@@ -68,6 +69,9 @@ merges straight into `main` (no pull requests unless asked): `git fetch origin m
 - Online play is on the back burner.
 - Missions leave from the van at Home Base (2026-12-20): the title offers no New game except to a new profile with the
   tutorial still offered. Investigations (one night) and Operations (several nights, items and injuries carried).
+- **The Operations ladder** (2026-12-20): First Shift for the starters, then 4 Operations a series, D to S, harder each.
+  First completion: a survivor a little above the grade; a series' last: a grade up. Solo stars open by series.
+  Cards are hidden in the Card viewer until met.
 
 ## Adding a monster (the designer sends specs)
 Design against `docs/MONSTER_DESIGN.md` (the monster design principles, in priority order) before building; read its

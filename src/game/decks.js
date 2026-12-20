@@ -162,6 +162,10 @@ export function drawCard(state, deck) {
   const id = state.decks?.[deck]?.pop();
   if (!id) return null;
   if (deck === 'events') state.decks.eventDiscard.push(id);
+  else if (deck === 'equipment') {   // seen by the team (the collection: game/collection.js)
+    state.seenCards ??= { equipment: [] };
+    if (!state.seenCards.equipment.includes(id)) state.seenCards.equipment.push(id);
+  }
   return id;
 }
 

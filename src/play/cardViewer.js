@@ -1,5 +1,9 @@
 // Extras → Card viewer: every card in the game, to browse.
 //
+// The collection (designer, 2026-12-20; game/collection.js): a card shows only once the team has met it (a monster
+// once identified); the rest are face-down tiles, counted on each tab. Mindsets are in the Events' record. The dev
+// edition can show them all.
+//
 // Tabs by deck (Equipment, Monsters, Events, Mindsets, Alchemy, Evidence).
 // Each deck is a grid of collapsed tiles; tap one and it shows in full in the
 // panel above (the same pattern as Scouting and Care Packages). Equipment
@@ -14,6 +18,9 @@ import { copiesOf, DECKS as GAME_DECKS } from '../game/decks.js';
 import { setCount } from './deckBuilder.js';
 import { gameConfig } from './playView.js';
 import { DEV } from '../app/edition.js';
+import { currentProfile } from './profileStore.js';
+import { isSeen } from '../game/collection.js';
+import { unlockedRecipes } from '../game/home/base.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const NONE = { cards: [], attack: null };   // (no evidence found: the Field Guide's view of a monster)
@@ -66,7 +73,19 @@ const DECKS = {
   },
 };
 
-const ui = { deck: 'equipment', pick: null };
+const ui = { deck: 'equipment', pick: null, all: false };
+// Which record a deck's cards are in (profile.seen), and the cards the profile has met now. The Armory's and the
+// hunters' pieces, and the recipes the Apothecary has, count as met.
+const SEEN_OF = { equipment: 'equipment', monsters: 'monsters', events: 'events', mindsets: 'events', obolcraft: 'recipes', evidence: 'evidence' };
+function metNow(deck, c) {
+  if (ui.all) return true;
+  const prof = currentProfile();
+  if (isSeen(prof, SEEN_OF[deck], c.id)) return true;
+  if (deck === 'equipment') return (prof.home?.armory ?? []).some((a) => a.cardId === c.id) || Object.values(prof.home?.equipped ?? {}).some((a) => a?.cardId === c.id);
+  if (deck === 'obolcraft') { try { return (unlockedRecipes(prof.home, prof.roster) ?? []).includes(c.id); } catch { return false; } }
+  return false;
+}
+const unknownTile = '<b class="ct-name">?</b><span class="cv-kind">Not met yet</span>';
 
 // On/off (developer edition): the decks new games deal from (the same setting as Settings → Cards in the game,
 // config.deckCounts). Off = 0 copies; on = 1 copy (or the copies Settings gave it). Alchemy and Evidence aren't decks.
@@ -77,7 +96,8 @@ function setOn(deck, id, on) { if (on !== isOn(deck, id)) setCount(deck, id, on 
 // The page (inside the title screen's openScreen), and its wiring.
 export function cardViewerHTML() {
   return `<button class="screen-back" data-back>‹ Back</button><h2 class="screen-title">Card viewer</h2>` +
-    `<div class="seg cv-tabs" id="cvTabs">${Object.entries(DECKS).map(([id, d]) => `<button data-deck="${id}"><span>${esc(d.label)}</span><small>${d.cards.length}</small></button>`).join('')}</div>` +
+    `<div class="seg cv-tabs" id="cvTabs">${Object.entries(DECKS).map(([id, d]) => `<button data-deck="${id}"><span>${esc(d.label)}</span><small>${d.cards.filter((c) => metNow(id, c)).length}/${d.cards.length}</small></button>`).join('')}</div>` +
+    (DEV ? '<label class="cv-all"><input type="checkbox" id="cvAll"> Dev: show cards not met yet</label>' : '') +
     `<div class="card-detail cv-detail" id="cvDetail"></div>` +
     `<div class="cv-bulk" id="cvBulk"></div>` +
     `<div class="cv-grid" id="cvGrid"></div>` +
@@ -87,9 +107,11 @@ export function wireCardViewer(el) {
   const render = () => {
     const d = DECKS[ui.deck];
     el.querySelectorAll('#cvTabs [data-deck]').forEach((b) => b.classList.toggle('on', b.dataset.deck === ui.deck));
-    const sel = d.cards.find((c) => c.id === ui.pick) ?? null;
+    const sel = d.cards.find((c) => c.id === ui.pick && metNow(ui.deck, c)) ?? null;
     const det = el.querySelector('#cvDetail');
-    det.innerHTML = sel ? d.full(sel) : '<p class="cd-empty">Tap a card below to see it here.</p>';
+    const met = d.cards.filter((c) => metNow(ui.deck, c)).length;
+    det.innerHTML = sel ? d.full(sel) : `<p class="cd-empty">${met ? 'Tap a card below to see it here.' : 'None met yet.'} ${met < d.cards.length ? `${d.cards.length - met} still face down: they turn up as the team meets them${ui.deck === 'monsters' ? ' (a monster once it is identified)' : ''}.` : ''}</p>`;
+    el.querySelectorAll('#cvTabs [data-deck] small').forEach((x) => { const id = x.parentElement.dataset.deck; x.textContent = `${DECKS[id].cards.filter((c) => metNow(id, c)).length}/${DECKS[id].cards.length}`; });
     det.classList.toggle('empty', !sel);
     det.classList.toggle('rar', !!sel && ui.deck === 'equipment');
     det.style.setProperty('--rarity', sel && ui.deck === 'equipment' ? rarityOf(sel).colour : '');
@@ -102,6 +124,7 @@ export function wireCardViewer(el) {
     bulk.querySelectorAll('[data-all]').forEach((b) => { b.onclick = () => { for (const c of d.cards) setOn(ui.deck, c.id, b.dataset.all === '1'); render(); }; });
     grid.innerHTML = d.cards.map((c) => {
       const off = tog && !isOn(ui.deck, c.id);
+      if (!metNow(ui.deck, c)) return `<button type="button" class="card-tile cv-tile cv-unknown" disabled>${unknownTile}</button>`;
       const tile = `<button type="button" class="card-tile cv-tile${d.frame ? ' rar' : ''}${c.id === ui.pick ? ' picked' : ''}${off ? ' off' : ''}" data-id="${esc(c.id)}"${d.frame ? d.frame(c) : ''}>${d.tile(c)}</button>`;
       return tog ? `<div class="cv-cell">${tile}<label class="cv-on" title="In new games"><input type="checkbox" data-on="${esc(c.id)}"${off ? '' : ' checked'}>${off ? 'Off' : 'On'}</label></div>` : tile;
     }).join('');
@@ -113,5 +136,7 @@ export function wireCardViewer(el) {
     }; });
   };
   el.querySelectorAll('#cvTabs [data-deck]').forEach((b) => { b.onclick = () => { ui.deck = b.dataset.deck; ui.pick = null; render(); }; });
+  const all = el.querySelector('#cvAll');
+  if (all) { all.checked = ui.all; all.onchange = () => { ui.all = all.checked; render(); }; }
   render();
 }

@@ -2654,3 +2654,18 @@ don't spread out against it, so the rides stay rare (6 in 10 games, vs 4).
 `START=midnight BOT=expert TEAM_GRADE=<g> node tools/playtest.mjs 10 <ids> 4`: all-D vs the 1★ monsters 48% (89% from
 11 PM); all-C vs the 2★ 9% (82%). Mostly wipes. Details and levers: docs/OPERATIONS.md.
 
+
+## The Operations ladder (2026-12-20)
+`node tools/operation.mjs 20 <ids>`, expert bots, 4 players, every stat at the series' grade (the starters for First
+Shift), no TOC. Complete % (dead / injury tiers home on completed runs):
+
+| Series | Op 1 | Op 2 | Op 3 | Op 4 |
+|---|---|---|---|---|
+| Starter | 100% (0.6 / 6.3) | | | |
+| D | 85% (0.4 / 7.3) | 70% (0.6 / 8.8) | 55% (1.1 / 10.3) | 40% (0.4 / 10.3) |
+| C | 80% (1.0 / 8.6) | 80% (1.1 / 9.1) | 50% (1.1 / 9.1) | 35% (1.3 / 12.1) |
+| B | 90% (0.3 / 5.9) | 70% (1.3 / 10.1) | 50% (1.3 / 12.6) | 30% (1.0 / 11.8) |
+| A | 90% (0.3 / 6.1) | 80% (1.1 / 10.0) | 65% (0.9 / 10.8) | 45% (0.0 / 8.7) |
+| S | 85% (0.0 / 2.5) | 60% (0.0 / 2.8) | 65% (0.2 / 4.8) | 65% (0.7 / 8.0) |
+
+Three drafts; the walls found are in docs/OPERATIONS.md ("The ladder measured").

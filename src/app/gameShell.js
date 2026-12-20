@@ -66,7 +66,9 @@ import { reviveTerms, huntSynergies } from '../game/home/synergies.js';
 import { TUTORIAL_READY, offersTutorial, setTutorial } from '../game/tutorial.js';
 import { resetTutorialCoach } from '../play/tutorial.js';
 import { tutorialNext } from '../game/tutorialCoach.js';
-import { OPERATION_LENGTHS, OPERATION_DEFAULT_LENGTH, MAX_HUNTERS, COMPLETION_SHARE, planOperation, startOperation, beginNight, finishNight,
+import { SERIES, OPERATION_BY_ID, seriesOps, nightStars, rewardFor, completions, unlockedOps, soloStarsUnlocked } from '../game/cards/operations.js';
+import { observeGame, markSeen } from '../game/collection.js';
+import { MAX_HUNTERS, startOperation, beginNight, finishNight,
   callOffOperation, abandonOperation, defaultLineup, lineupProblem, standing, missionName, isOperationGame } from '../game/operation.js';
 
 export const BUILTIN_MAPS = [builtinHawthorn, builtinElderwood, builtinCapeLament];
@@ -349,6 +351,7 @@ function openHomeReport(rep) {
 // The raid fought: settle it, then the fallen (if any) and the base's report.
 function raidOver(raid) {
   const prof = currentProfile();
+  markSeen(prof, 'monsters', (raid?.units ?? []).filter((u) => u.side === 'raid').map((u) => u.id));   // raiders met (game/collection.js)
   const rep = endRaid(prof, raid);
   saveProfile();
   if (prof.pending) { showAftermath(); return; }
@@ -555,6 +558,10 @@ const injuryText = (c) => Object.entries(c?.injuries ?? {}).filter(([, v]) => v 
 let newGameChoice = null;
 function showNewGame() {
   const prof = currentProfile();
+  // Solo Investigations only of the stars the Operations ladder has opened (cards/operations.js soloStarsUnlocked).
+  const solo = soloStarsUnlocked(prof);
+  if (!solo) { toast('Finish First Shift, the first Operation, to open Investigations.'); showMissions(); return; }
+  const starChoices = STAR_CHOICES.filter(([n]) => n <= solo);
   const maps = mapChoices();
   if (!maps.some((m) => m.key === newGameChoice)) newGameChoice = maps[0].key;
   const monsterOptions = [
@@ -596,7 +603,7 @@ function showNewGame() {
     <div class="ng-chars" id="ngToc"></div>
     <p class="screen-note" id="ngTocNote"></p>
     <h3 class="screen-sub">Difficulty</h3>
-    <div class="seg" id="ngStars">${STAR_CHOICES.map(([n, label]) => `<button data-stars="${n}" class="${(gameConfig.monsterStars | 0) === n ? 'on' : ''}">${label}</button>`).join('')}</div>
+    <div class="seg" id="ngStars">${starChoices.map(([n, label]) => `<button data-stars="${n}">${label}</button>`).join('')}</div>
     <p class="screen-note" id="ngStarsNote"></p>
     ${PLAYER ? '' : `<h3 class="screen-sub">Monster</h3>
     <select id="ngMonster" class="screen-select">${monsterOptions}</select>`}
@@ -615,12 +622,12 @@ function showNewGame() {
     <button class="primary screen-go" id="ngGo">${prof.active ? 'Abandon it and start the night' : 'Start the night'}</button>`, (el) => {
     el.querySelector('[data-back]').addEventListener('click', showMissions);
     if (!PLAYER) el.querySelector('#ngMonster').value = current;
-    let stars = gameConfig.monsterStars | 0;
+    let stars = Math.min(gameConfig.monsterStars | 0, solo);
     const drawStars = () => {
       el.querySelectorAll('#ngStars button').forEach((b) => b.classList.toggle('on', Number(b.dataset.stars) === stars));
       el.querySelector('#ngStarsNote').textContent = stars
         ? `A ${starLabel(stars)} monster. Win, and you save a survivor about ${starRating(stars)} rank${stars >= 6 ? ', with an SS in something' : ', now and then with a stat above it'}.`
-        : 'Any monster. Win, and the survivor you save matches its stars.';
+        : `Any monster you've opened (up to ${starLabel(solo)}). Win, and the survivor you save matches its stars.`;
     };
     el.querySelectorAll('#ngStars button').forEach((b) => b.addEventListener('click', () => { stars = Number(b.dataset.stars); drawStars(); }));
     drawStars();
@@ -790,7 +797,10 @@ function showNewGame() {
       gameConfig.seatCharacters = seatIds.slice(0, 4);
       gameConfig.tocCharacters = tocIds.filter((id) => id && !seatIds.slice(0, players).includes(id));
       gameConfig.monsterStars = stars;
+      // "Any": one of the opened stars (a ☠ only when chosen, as before).
+      if (!stars) gameConfig.monsterStars = 1 + Math.floor(Math.random() * Math.min(solo, 5));
       startGame({ map: chosen.file, name: chosen.name, layouts, markerLayout: layouts ? layout : null, players, bots: players - humans, startMode, movement, monster: { kind, id } });
+      if (!stars) { gameConfig.monsterStars = 0; saveConfig(); }   // (the game has its stars; "Any" stays the choice)
     });
     drawHumans();
     drawChars();
@@ -833,6 +843,7 @@ function showMissions() {
   const prof = currentProfile();
   if (prof.home.raid) { toast('Raiders are at the gates: defend the base first.'); return; }
   if (prof.operation) { showBriefing(); return; }
+  const solo = soloStarsUnlocked(prof);
   openScreen(`
     ${back()}
     <h2 class="screen-title">The van</h2>
@@ -840,26 +851,18 @@ function showMissions() {
     ${prof.active ? `<p class="screen-note warn">A hunt is under way (${esc(nameList(prof.active.characters))}). Starting another abandons it.</p>` : ''}
     <div class="screen-menu">
       ${prof.active && storage.saves.list().some((x) => x.id === autoId()) ? '<button class="primary" data-act="resume" data-focus>Carry on the hunt under way</button>' : ''}
-      <button ${prof.active ? '' : 'class="primary" data-focus'} data-act="single">Investigation<small>One night: find out what the monster is, then survive it or put it down. Home in the morning.</small></button>
-      <button data-act="operation">Operation<small>${OPERATION_LENGTHS[0]} to ${OPERATION_LENGTHS[OPERATION_LENGTHS.length - 1]} nights back to back: Investigations, and Cleanups against a monster already known, from midnight. No Home Base in between: items and injuries carry on.</small></button>
+      <button ${prof.active || !solo ? '' : 'class="primary" data-focus'} data-act="single" ${solo ? '' : 'disabled'}>Investigation<small>${solo ? `One night: find out what the monster is, then survive it or put it down. Open so far: up to ${esc(starLabel(solo))}.` : 'Opens when First Shift, the first Operation, is done.'}</small></button>
+      <button ${prof.active || solo ? '' : 'class="primary" data-focus'} data-act="operation">Operations<small>Designed runs of nights back to back: Investigations, and Cleanups against a monster already known, from midnight. No Home Base in between: items and injuries carry on. Each one done opens the next.</small></button>
     </div>`, (el) => {
     el.querySelector('[data-back]').addEventListener('click', () => (ui.mode === 'home' ? closeScreen() : showHomeBase()));
     el.querySelector('[data-act="resume"]')?.addEventListener('click', () => loadSlot(autoId()));
     el.querySelector('[data-act="single"]').addEventListener('click', showNewGame);
-    el.querySelector('[data-act="operation"]').addEventListener('click', showOperationSetup);
+    el.querySelector('[data-act="operation"]').addEventListener('click', showOperations);
   });
 }
 
-// The built-in maps an Operation's nights are dealt on, with the monsters each can host (objectives/scripts.js).
-const availableCache = new Map();
-function operationMaps() {
-  return BUILTIN_MAPS.filter(builtinPlayable).map((m) => {
-    if (!availableCache.has(m)) availableCache.set(m, monsterAvailability(gridFromMap(m).grid).available);
-    return { key: m.meta.id, name: m.meta.name, available: availableCache.get(m) };
-  });
-}
 const monsterName = (id) => MONSTER_CARDS.find((c) => c.id === id)?.name ?? id;
-const nightTitle = (m) => `${missionName(m)}${m.monster ? `: the ${monsterName(m.monster)}` : ''}`;
+const nightTitle = (m) => `${missionName(m)}${m.monster ? `: the ${monsterName(m.monster)}` : m.stars ? ` ${starLabel(m.stars)}` : ''}`;
 const mapName = (key) => BUILTIN_MAPS.find((m) => m.meta.id === key)?.meta.name ?? key;
 function nightsHTML(missions, at = -1) {
   return `<ol class="op-nights">${missions.map((m, k) => {
@@ -868,35 +871,63 @@ function nightsHTML(missions, at = -1) {
   }).join('')}</ol>`;
 }
 
-let opPlanSeed = 0;
-function showOperationSetup() {
+// The Operations ladder (cards/operations.js; designer, 2026-12-20): every Operation of every series, its nights shown
+// in full, what its first completion saves, and what is still locked.
+const nightLine = (n) => `${n.kind === 'cleanup' ? `Cleanup: the ${esc(monsterName(n.monster))}` : 'Investigation'} <span class="op-stars">${esc(starLabel(nightStars(n)))}</span><small>${n.kind === 'cleanup' ? 'From midnight, the monster known' : 'Find it out first'} · ${esc(mapName(n.map))}</small>`;
+function rewardLine(def) {
+  const w = rewardFor(def);
+  return w.higher ? `First completion: a survivor a grade up, <b>${w.rating}</b> (Power ${w.power[0]}-${w.power[1]})`
+    : `First completion: a <b>${w.rating}</b> survivor a little above the mark (Power ${w.power[0]}-${w.power[1]})`;
+}
+function showOperations() {
   const prof = currentProfile();
+  const open = new Set(unlockedOps(prof));
+  const solo = soloStarsUnlocked(prof);
+  openScreen(`
+    ${back()}
+    <h2 class="screen-title">Operations</h2>
+    <p class="screen-note">Several nights back to back with one squad. They keep what they hold from night to night, and their
+    wounds: no one heals until they're home. Lose a night and the Operation fails. Finishing an Operation opens the next;
+    finishing a series opens the next series and harder Investigations.</p>
+    <p class="screen-note">Investigations open so far: ${solo ? esc(Array.from({ length: Math.min(solo, 6) }, (_, k) => starLabel(k + 1)).join(' · ')) : '<b>none yet</b> (finish First Shift)'}.</p>
+    ${DEV && !prof.ops?.all ? '<button class="ghost" id="opAll">Dev: unlock every Operation and star</button>' : ''}
+    ${SERIES.map((se) => {
+      const ops = seriesOps(se.id);
+      const any = ops.some((o) => open.has(o.id));
+      return `<section class="op-series${any ? '' : ' locked'}"><h3 class="screen-sub">${esc(se.name)} <small>tuned for ${se.id === 'starter' ? 'the four starters' : `${se.rank} teams`} · finishing it opens ${esc(starLabel(se.unlocksStars))} Investigations</small></h3>
+        ${any ? ops.map((o) => {
+          const n = completions(prof, o.id), ok = open.has(o.id);
+          return `<button class="op-card${ok ? '' : ' locked'}${n ? ' done' : ''}" data-op="${o.id}" ${ok ? '' : 'disabled'}>
+            <span class="op-head"><b>${esc(o.name)}</b><span>${o.nights.length} nights${n ? ` · ✓ done${n > 1 ? ` ×${n}` : ''}` : ok ? '' : ' · 🔒 finish the one before'}</span></span>
+            ${ok ? `${o.blurb ? `<small class="op-blurb">${esc(o.blurb)}</small>` : ''}<ol class="op-nights">${o.nights.map((x) => `<li>${nightLine(x)}</li>`).join('')}</ol>
+            <small class="op-reward">${n ? 'Its survivor has been saved.' : rewardLine(o)}</small>` : ''}</button>`;
+        }).join('') : '<p class="screen-note">🔒 Finish the series before to open it.</p>'}</section>`;
+    }).join('')}`, (el) => {
+    el.querySelector('[data-back]').addEventListener('click', showMissions);
+    el.querySelector('#opAll')?.addEventListener('click', () => { const p = currentProfile(); p.ops = { ...(p.ops ?? {}), all: true }; saveProfile(); showOperations(); });
+    el.querySelectorAll('[data-op]').forEach((b) => b.addEventListener('click', () => showOperationSetup(b.dataset.op)));
+  });
+}
+
+// An Operation picked: who goes (up to 4 + the TOC's seats), and how many seats you play.
+function showOperationSetup(opId) {
+  const prof = currentProfile();
+  const def = OPERATION_BY_ID[opId];
   const ROSTER = getRoster().characters;
   const why = (c) => unavailableWhy(c) ?? homeBusyWhy(prof, c.id) ?? (prof.active?.characters?.includes(c.id) ? 'in the game under way' : null);
   const seats = refreshSeats(prof);
   const cap = MAX_HUNTERS + seats;
-  const maps = operationMaps();
-  let length = OPERATION_LENGTHS.includes(gameConfig.opLength) ? gameConfig.opLength : OPERATION_DEFAULT_LENGTH;
-  let stars = gameConfig.monsterStars | 0;
   let humans = Math.max(1, (gameConfig.players ?? 1) - (gameConfig.bots ?? 0));
   const picked = new Set([...(gameConfig.seatCharacters ?? []).slice(0, gameConfig.players ?? 4), ...(gameConfig.tocCharacters ?? [])]
     .filter((id) => { const c = ROSTER.find((x) => x.id === id); return c && !why(c); }).slice(0, cap));
   if (!picked.size) for (const c of ROSTER) if (!why(c) && picked.size < Math.min(4, cap)) picked.add(c.id);
-  opPlanSeed ||= (Math.random() * 2 ** 32) >>> 0;
-  let plan = [];
   const gear = (id) => { const g = prof.home.equipped?.[id]; return g ? cardName(g) : null; };
   openScreen(`
     ${back()}
-    <h2 class="screen-title">Operation</h2>
-    <p class="screen-note">Several nights back to back with one squad. They keep what they hold from night to night, and
-    their wounds: no one heals until they're home. Lose a night and the Operation fails (what they hold is lost; the nights
-    won keep their Obols and survivors). Between nights you can call it off and bring everyone home.</p>
-    <h3 class="screen-sub">Nights</h3>
-    <div class="seg" id="opLen">${OPERATION_LENGTHS.map((n) => `<button data-len="${n}">${n}</button>`).join('')}</div>
-    <h3 class="screen-sub">Difficulty</h3>
-    <div class="seg" id="opStars">${STAR_CHOICES.map(([n, label]) => `<button data-stars="${n}">${label}</button>`).join('')}</div>
-    <div id="opPlan"></div>
-    <button class="ghost" id="opReplan">Another plan</button>
+    <h2 class="screen-title">${esc(def.name)}</h2>
+    ${def.blurb ? `<p class="screen-note">${esc(def.blurb)}</p>` : ''}
+    <ol class="op-nights">${def.nights.map((x) => `<li>${nightLine(x)}</li>`).join('')}</ol>
+    <p class="screen-note op-reward">${completions(prof, def.id) ? 'Done before: no survivor this time, the Obols and the pile as ever.' : rewardLine(def)}.</p>
     <h3 class="screen-sub">The squad <small id="opCount"></small></h3>
     <p class="screen-note">${seats ? `Up to ${MAX_HUNTERS} go out each night and ${seats} sit in the van's TOC: you pick who does which before every night.` : `Up to ${MAX_HUNTERS}, every night. (Fit TOC seats at the Mechanic Shop and you can bring more, and pick who goes out each night.)`}
       Each takes their Armory piece for the whole Operation.</p>
@@ -906,14 +937,10 @@ function showOperationSetup() {
     <p class="screen-note" id="opHumansNote"></p>
     ${prof.active ? `<p class="screen-note warn">A hunt is under way. Rolling out abandons it: ${esc(nameList(prof.active.characters))} ${prof.active.characters.length === 1 ? 'is' : 'are'} Demoralized for ${DEMORALIZED_GAMES} games.</p>` : ''}
     <button class="primary screen-go" id="opGo">Roll out</button>`, (el) => {
-    el.querySelector('[data-back]').addEventListener('click', showMissions);
+    el.querySelector('[data-back]').addEventListener('click', showOperations);
     const draw = () => {
-      el.querySelectorAll('#opLen button').forEach((b) => b.classList.toggle('on', Number(b.dataset.len) === length));
-      el.querySelectorAll('#opStars button').forEach((b) => b.classList.toggle('on', Number(b.dataset.stars) === stars));
       el.querySelectorAll('#opHumans button').forEach((b) => b.classList.toggle('on', Number(b.dataset.h) === humans));
       el.querySelector('#opHumansNote').textContent = humans >= 4 ? 'You play every investigator who goes out.' : `You play the first ${humans === 1 ? 'seat' : `${humans} seats`} each night; expert bots play the rest.`;
-      plan = planOperation({ length, stars, seed: opPlanSeed, maps });
-      el.querySelector('#opPlan').innerHTML = nightsHTML(plan);
       el.querySelector('#opSquad').innerHTML = ROSTER.map((c) => {
         const w = why(c), on = picked.has(c.id);
         return `<label class="op-pick${w ? ' off' : ''}"><input type="checkbox" data-pick="${c.id}" ${on ? 'checked' : ''} ${w || (!on && picked.size >= cap) ? 'disabled' : ''} />
@@ -923,20 +950,15 @@ function showOperationSetup() {
       el.querySelector('#opGo').disabled = !picked.size || overCapacity(prof.home) > 0;
       el.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('change', () => { if (b.checked) picked.add(b.dataset.pick); else picked.delete(b.dataset.pick); draw(); }));
     };
-    el.querySelectorAll('#opLen button').forEach((b) => b.addEventListener('click', () => { length = Number(b.dataset.len); draw(); }));
-    el.querySelectorAll('#opStars button').forEach((b) => b.addEventListener('click', () => { stars = Number(b.dataset.stars); draw(); }));
     el.querySelectorAll('#opHumans button').forEach((b) => b.addEventListener('click', () => { humans = Number(b.dataset.h); draw(); }));
-    el.querySelector('#opReplan').addEventListener('click', () => { opPlanSeed = (Math.random() * 2 ** 32) >>> 0; draw(); });
     el.querySelector('#opGo').addEventListener('click', () => {
       if (!picked.size) return;
       if (currentProfile().active) abandonActive();
       const squad = ROSTER.filter((c) => picked.has(c.id)).map((c) => c.id);
-      const op = startOperation(currentProfile(), { squad, missions: plan, stars });
+      const op = startOperation(currentProfile(), { opId, squad });
       if (op.error) { toast(op.error); return; }
       op.humans = humans;
-      gameConfig.opLength = length; gameConfig.monsterStars = stars;
-      saveConfig(); saveProfile();
-      opPlanSeed = 0;
+      saveProfile();
       showBriefing();
     });
     draw();
@@ -971,7 +993,7 @@ function showBriefing() {
   const hurt = (id) => { const t = injuryText({ injuries: op.carry[id]?.injuries }); return t ? ` · <b class="ng-hurt">Hurt: ${esc(t)}</b>` : ''; };
   openScreen(`
     ${back()}
-    <h2 class="screen-title">Operation · Night ${op.at + 1} of ${op.missions.length}</h2>
+    <h2 class="screen-title">${esc(OPERATION_BY_ID[op.opId]?.name ?? 'Operation')} · Night ${op.at + 1} of ${op.missions.length}</h2>
     <p class="screen-note">Tonight: <b>${esc(nightTitle(m))}</b>${m.kind === 'cleanup' ? '. It\'s already midnight when they arrive, and the monster is out.' : '. Gather the evidence, then face it.'} ${esc(mapName(m.map))}.</p>
     ${nightsHTML(op.missions, op.at)}
     <h3 class="screen-sub">The squad</h3>
@@ -1040,7 +1062,7 @@ function startNight(lineup) {
     if (dealt && (!m.monster || monsterAvailability(gridFromMap(dealt).grid).available.includes(m.monster))) { map = dealt; break; }
   }
   loadGameBoard(map);
-  game = { map: readMapFile(map), name: `Operation · Night ${op.at + 1} of ${op.missions.length} · ${nightTitle(m)}` };
+  game = { map: readMapFile(map), name: `${OPERATION_BY_ID[op.opId]?.name ?? 'Operation'} · Night ${op.at + 1} of ${op.missions.length} · ${nightTitle(m)}` };
   closeScreen();
   setMode('game');
   play.setStartMode(n.startMode, { gameId, injuries: n.injuries, toc: n.toc, carry: n.carry, config: n.config,
@@ -1119,7 +1141,15 @@ function abandonActive() {
 let lastNight = null;
 // The game just ended (won or lost): settle it on the profile (game/profile.js finishGame), at once, so closing
 // the app now changes nothing. The rewards and the fallen are then shown (showAftermath).
+// The collection (game/collection.js): what this game has shown the team, into the profile's. Online and the tutorial
+// count too (the tutorial's Malformed Werewolf is met there).
+function observe() {
+  if (!game || game.review) return;
+  const st = play.saveState();
+  if (st && observeGame(currentProfile(), st)) saveProfile();
+}
 function settleEnded() {
+  observe();
   if (game?.online) return;   // an online game is settled from the server's results (app/online.js)
   const st = play.saveState();
   if (!st?.gameId) return;
@@ -1187,6 +1217,7 @@ export function onGameUpdate() {
 }
 function autosaveNow() {
   if (ui.mode !== 'game' || !game || game.online || game.tutorial || game.review || play.session.state?.phase === 'over') return;
+  observe();
   const save = currentSave();
   if (save) storage.saves.put(save, autoId());
 }
@@ -1354,10 +1385,10 @@ function aftermathHTML() {
     const c = p.survivor;
     const full = rosterFull(roster);
     return `${purseHTML(prof)}<section class="rw-block"><h3 class="screen-sub">A survivor joins</h3>
-      <p class="screen-note">You saved ${esc(c.name)} from the ${esc(p.monster ?? 'monster')}. They want to fight back.</p>
+      <p class="screen-note">${c.survivor?.operation ? `For finishing ${esc(OPERATION_BY_ID[c.survivor.operation]?.name ?? 'the Operation')} for the first time: ${esc(c.name)} has heard what you do, and wants in.` : `You saved ${esc(c.name)} from the ${esc(p.monster ?? 'monster')}. They want to fight back.`}</p>
       <div class="rw-surv"><div class="chv-stage rw-stage" id="rwStage"><span class="chv-stage-note" id="rwNote"></span></div>
         <div class="chv-info"><div class="chv-head"><b class="chv-name">${esc(c.name)}</b>${gradeTag(powerLevel(c).rating)}</div>
-        <p class="chv-sub">${c.survivor?.rescued ? 'Brought to the van' : 'Saved'} from a ${'★'.repeat(c.survivor?.stars || 1)} hunt · Best at ${bestStats(c).map((x) => esc(x.label)).join(' & ')}</p>${matHTML(c)}</div></div>
+        <p class="chv-sub">${c.survivor?.operation ? `An Operation's reward · Power ${powerLevel(c).score}` : `${c.survivor?.rescued ? 'Brought to the van' : 'Saved'} from a ${'★'.repeat(c.survivor?.stars || 1)} hunt`} · Best at ${bestStats(c).map((x) => esc(x.label)).join(' & ')}</p>${matHTML(c)}</div></div>
       ${full ? `<p class="screen-note warn">The roster is full (${rosterCap(roster)}: upgrade the Dormitory for more). Retire someone to make room, or let ${esc(c.short ?? c.name)} go.</p>
         <select id="rwRetire" class="screen-select"><option value="">Retire…</option>${roster.characters.filter((x) => !x.down).map((x) => `<option value="${x.id}">${esc(x.name)} · ${powerLevel(x).rating}</option>`).join('')}</select>` : ''}
       <div class="screen-menu end-menu"><button class="primary" data-rw="take" data-focus ${full ? 'disabled' : ''}>${full ? 'Retire them and welcome' : 'Welcome to the team'}</button>
@@ -1638,7 +1669,7 @@ export function init() {
   initOnline({ openScreen, closeScreen, showTitle, play, enterOnlineGame });
   // The play view says when a game ends (playView.js onGameOver): a moment to see the board, then the window.
   // (After the tutorial's ambush the rescue starts at once: the ambush plays in the cutscene itself.)
-  window.addEventListener('game-end', () => { if (game?.review) return; if (game?.tutorial) { setTimeout(playRescue, play.session.state?.tutorial?.end?.reason === 'ambush' ? 300 : 2200); return; } settleEnded(); setTimeout(showGameEnd, 1400); });
+  window.addEventListener('game-end', () => { if (game?.review) return; if (game?.tutorial) { observe(); setTimeout(playRescue, play.session.state?.tutorial?.end?.reason === 'ambush' ? 300 : 2200); return; } settleEnded(); setTimeout(showGameEnd, 1400); });
   document.body.classList.add(`edition-${PLAYER ? 'player' : 'dev'}`);
   // The dock's More sheet: settings, and (in a game) save, load, restart, quit.
   $('#moreMenu').innerHTML = `<span class="vm-label">Game</span><div class="more-grid">

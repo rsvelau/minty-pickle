@@ -15,40 +15,126 @@ import { assignmentOf } from '../src/game/home/base.js';
 import { addCard, equip, stackKey } from '../src/game/home/gear.js';
 import { monsterAvailability } from '../src/game/objectives/scripts.js';
 import { MONSTER_BY_ID } from '../src/game/cards/monsters.js';
-import { planOperation, startOperation, beginNight, finishNight, callOffOperation, abandonOperation, defaultLineup,
-  lineupProblem, cleanupMonsters, carriedItem, standing, COMPLETION_SHARE } from '../src/game/operation.js';
+import { startOperation, beginNight, finishNight, callOffOperation, abandonOperation, defaultLineup,
+  lineupProblem, cleanupMonsters, carriedItem, standing, rewardSurvivorFor, COMPLETION_SHARE } from '../src/game/operation.js';
+import { OPERATIONS, OPERATION_BY_ID, SERIES, seriesOps, isSeriesFinal, rewardFor, unlockedOps, soloStarsUnlocked, nightStars } from '../src/game/cards/operations.js';
+import { powerLevel, GRADES } from '../src/game/cards/characters.js';
+import { seenInGame, observeGame, isSeen, readSeen } from '../src/game/collection.js';
 
 const MAP = JSON.parse(readFileSync(new URL('../src/maps/hawthorn-bend.json', import.meta.url)));
 const freshBoard = () => createBoard(gridFromMap(MAP).grid);
 const AVAILABLE = monsterAvailability(gridFromMap(MAP).grid).available;
-const MAPS = [{ key: 'hawthorn-bend', available: AVAILABLE }];
+const MAP_FILES = Object.fromEntries(['hawthorn-bend', 'elderwood-manor', 'cape-lament'].map((f) => { const m = JSON.parse(readFileSync(new URL(`../src/maps/${f}.json`, import.meta.url))); return [m.meta.id, m]; }));
 const STARTERS = ['mikey', 'dylan', 'monica', 'susan'];
 const known = (cardId, quality = 0) => ({ cardId, quality, state: 'known' });
 // A night's end, enough for finishNight.
 const endState = (id, won, players, extra = {}) => ({ gameId: id, won, home: { found: [], loadout: [] },
   players: players.map((p) => ({ inventory: { equipment: p.equipment ?? [], obolcraft: Array(p.obols ?? 0).fill({ type: 'attack' }) }, injuries: { P: 0, M: 0, S: 0 }, ...p })), ...extra });
-const opProfile = (missions = [{ kind: 'investigation', map: 'hawthorn-bend' }, { kind: 'cleanup', map: 'hawthorn-bend', monster: 'goblin' }]) => {
+const opProfile = (missions = [{ kind: 'investigation', stars: 1, map: 'hawthorn-bend' }, { kind: 'cleanup', map: 'hawthorn-bend', monster: 'goblin' }]) => {
   const p = newProfile('Op');
-  startOperation(p, { squad: STARTERS, missions, stars: 1, id: 'op-1' });
+  startOperation(p, { squad: STARTERS, missions, id: 'op-1' });
   return p;
 };
 
-test('planning: the first night investigates, a later one is a Cleanup with its monster named on this map', () => {
-  for (let seed = 1; seed < 40; seed++) {
-    for (const length of [2, 3, 4]) {
-      const ms = planOperation({ length, stars: 1, seed, maps: MAPS });
-      assert.equal(ms.length, length);
-      assert.equal(ms[0].kind, 'investigation');
-      const cleanups = ms.filter((m) => m.kind === 'cleanup');
-      assert.ok(cleanups.length >= 1);
-      for (const m of cleanups) {
-        assert.ok(AVAILABLE.includes(m.monster), m.monster);
-        assert.equal(MONSTER_BY_ID[m.monster].stars, 1);
-        assert.ok(!MONSTER_BY_ID[m.monster].summonOnly);
-      }
+test('the ladder: every night is on a real map, every Cleanup\'s monster is hosted there, length and stars rise', () => {
+  assert.equal(OPERATIONS[0].id, 'first-shift');
+  for (const o of OPERATIONS) {
+    assert.ok(o.nights.length >= 2);
+    assert.equal(o.nights[0].kind, 'investigation', `${o.id} starts with an Investigation`);
+    for (const n of o.nights) {
+      assert.ok(MAP_FILES[n.map], `${o.id}: map ${n.map}`);
+      if (n.kind === 'cleanup') {
+        assert.ok(MONSTER_BY_ID[n.monster] && !MONSTER_BY_ID[n.monster].summonOnly, n.monster);
+        assert.ok(monsterAvailability(gridFromMap(MAP_FILES[n.map]).grid).available.includes(n.monster), `${o.id}: ${n.monster} on ${n.map}`);
+      } else assert.ok(n.stars >= 1 && n.stars <= 6);
     }
   }
-  assert.ok(cleanupMonsters(0).every((id) => (MONSTER_BY_ID[id].stars ?? 1) < 6));
+  for (const se of SERIES.filter((x) => x.id !== 'starter')) {
+    const ops = seriesOps(se.id);
+    assert.equal(ops.length, 4, se.id);
+    for (let k = 1; k < 4; k++) assert.ok(ops[k].nights.length > ops[k - 1].nights.length, `${se.id}: longer`);
+    assert.ok(isSeriesFinal(ops[3]) && !isSeriesFinal(ops[2]));
+    const top = (o) => Math.max(...o.nights.map(nightStars));
+    assert.ok(top(ops[3]) >= top(ops[0]));
+  }
+});
+
+test('unlocks: First Shift alone at first; each Operation opens the next; a series\' end opens more stars', () => {
+  const p = newProfile('L');
+  assert.deepEqual(unlockedOps(p), ['first-shift']);
+  assert.equal(soloStarsUnlocked(p), 0);
+  assert.equal(startOperation(p, { opId: 'd1', squad: STARTERS }).error, 'not unlocked yet');
+  p.ops.done['first-shift'] = 1;
+  assert.deepEqual(unlockedOps(p), ['first-shift', 'd1']);
+  assert.equal(soloStarsUnlocked(p), 1);
+  for (const id of ['d1', 'd2', 'd3']) p.ops.done[id] = 1;
+  assert.equal(soloStarsUnlocked(p), 1);
+  p.ops.done.d4 = 1;
+  assert.ok(unlockedOps(p).includes('c1') && !unlockedOps(p).includes('c2'));
+  assert.equal(soloStarsUnlocked(p), 2);
+  for (const o of OPERATIONS) p.ops.done[o.id] = 1;
+  assert.equal(soloStarsUnlocked(p), 6);
+  assert.equal(readProfile(JSON.parse(JSON.stringify(p))).ops.done.s4, 1, 'kept when stored');
+});
+
+test('rewards: a little above the series\' mark, and a grade up from a series\' last Operation', () => {
+  const p = newProfile('R');
+  for (const o of OPERATIONS) {
+    const want = rewardFor(o);
+    const rank = SERIES.find((x) => x.id === o.series).rank;
+    assert.equal(want.rating, isSeriesFinal(o) ? GRADES[GRADES.indexOf(rank) + 1] : rank, o.id);
+    for (const seed of [1, 77, 4242]) {
+      const c = rewardSurvivorFor(p, o, seed);
+      const pw = powerLevel(c);
+      assert.ok(pw.score >= want.power[0] && pw.score <= want.power[1], `${o.id} seed ${seed}: Power ${pw.score}, wanted ${want.power}`);
+      assert.equal(pw.rating, want.rating, `${o.id}: rating`);
+      assert.equal(c.survivor.operation, o.id);
+    }
+  }
+  assert.ok(rewardFor(OPERATION_BY_ID['first-shift']).power[0] > 8, 'above the starters');
+});
+
+test('completing an Operation of the ladder: counted, the next opens, the survivor only the first time', () => {
+  const p = newProfile('C');
+  const win = (n) => endState(n, true, STARTERS.map((character) => ({ character })));
+  for (let round = 0; round < 2; round++) {
+    startOperation(p, { opId: 'first-shift', squad: STARTERS });
+    beginNight(p, { hunters: STARTERS }, { gameId: `a${round}` });
+    assert.equal(p.operation.missions[0].stars, 1);
+    finishNight(p, win(`a${round}`), { stars: 1, seed: 1 });
+    beginNight(p, { hunters: STARTERS }, { gameId: `b${round}` });
+    const n2 = p.operation.missions[1];
+    assert.equal(n2.monster, 'shade');
+    const r = finishNight(p, win(`b${round}`), { stars: 1, seed: 2 });
+    assert.equal(r.over, 'complete');
+    assert.equal(p.ops.done['first-shift'], round + 1);
+    if (round === 0) {
+      assert.equal(r.record.survivor.survivor.operation, 'first-shift');
+      assert.equal(powerLevel(r.record.survivor).rating, 'D');
+    } else assert.equal(r.record.survivor, null, 'no survivor the second time');
+    p.pending = null;
+  }
+  assert.ok(unlockedOps(p).includes('d1'));
+});
+
+test('the collection: a monster once identified or out at midnight, cards drawn or held, evidence found, events drawn', () => {
+  const p = newProfile('S');
+  assert.deepEqual(p.seen, readSeen(null));
+  const hidden = { mystery: { monster: 'goblin', revealed: false, found: [{ kind: 'observation', code: 'O1' }] }, players: [{ inventory: { equipment: [{ id: 'pipe-wrench' }] } }], decks: { eventDiscard: ['blackout'] }, seenCards: { equipment: ['crowbar'] } };
+  const s = seenInGame(hidden);
+  assert.deepEqual(s.monsters, [], 'not identified: still hidden');
+  assert.deepEqual(s.equipment.sort(), ['crowbar', 'pipe-wrench']);
+  assert.deepEqual(s.evidence, ['obs-O1']);
+  assert.deepEqual(s.events, ['blackout']);
+  hidden.mystery.identified = true;
+  assert.ok(observeGame(p, hidden) > 0);
+  assert.ok(isSeen(p, 'monsters', 'goblin') && isSeen(p, 'equipment', 'crowbar'));
+  assert.equal(observeGame(p, hidden), 0, 'nothing new the second time');
+  assert.deepEqual(seenInGame({ startMode: 'midnight', mystery: { monster: 'shade' } }).monsters, ['shade'], 'a Cleanup\'s monster is known');
+  // A real game: the deck's draws are recorded.
+  const { state } = newGame(freshBoard(), { seed: 2, scout: true, config: { players: 2, monsterPick: 'goblin' }, characters: ['mikey', 'dylan'] });
+  assert.ok(seenInGame(state).equipment.length >= 1, 'Scouting\'s cards');
+  assert.equal(readProfile(JSON.parse(JSON.stringify(p))).seen.monsters[0], 'goblin');
 });
 
 test('the squad is away for the whole Operation, between nights too', () => {
@@ -98,7 +184,7 @@ test('items, Obols and injuries carry from night to night; a Cleanup starts at m
   assert.equal(op.carry.mikey.obolcraft.length, 2);
   assert.deepEqual(op.dead, ['monica']);
   assert.deepEqual(standing(op), ['mikey', 'dylan', 'susan']);
-  assert.equal(op.survivors.length, 1);
+  assert.equal(op.survivors.length, 0, 'survivors come from rescues and the reward only');
   assert.equal(op.at, 1);
   assert.match(lineupProblem(op, { hunters: ['monica'] }), /living/);
   // Night 2: a Cleanup. On the real board: midnight, the Goblin out, Mikey hurt and holding his wrench and Obols.
@@ -119,7 +205,7 @@ test('items, Obols and injuries carry from night to night; a Cleanup starts at m
 });
 
 test('a complete Operation: one settlement, the survivors, the stars\' Obols and half again, a day per night', () => {
-  const p = opProfile([{ kind: 'investigation' }, { kind: 'investigation' }]);
+  const p = opProfile([{ kind: 'investigation', stars: 3 }, { kind: 'investigation', stars: 2 }]);
   p.home.tocSeats = 0;
   const day = p.home.day;
   beginNight(p, { hunters: STARTERS }, { gameId: 'n1' });
@@ -133,8 +219,7 @@ test('a complete Operation: one settlement, the survivors, the stars\' Obols and
   const bonus = 10 + 5;
   assert.deepEqual(r.record.earned, { carried: 3, bonus: bonus + Math.ceil(bonus * COMPLETION_SHARE) });
   assert.equal(p.obols, 3 + bonus + Math.ceil(bonus * COMPLETION_SHARE));
-  assert.equal(r.record.survivor && r.record.rescued.length, 1, 'a survivor a night won');
-  assert.notEqual(r.record.survivor.template, r.record.rescued[0].template);
+  assert.equal(r.record.survivor, null, 'no ladder Operation: no reward survivor (and none rescued here)');
   assert.equal(p.home.day, day + 2);
   assert.deepEqual(findInRoster(p.roster, 'mikey').injuries, { P: 1, M: 0, S: 0 });
   assert.deepEqual(p.tally, { games: 2, wins: 2, losses: 0, abandoned: 0 });
@@ -155,7 +240,7 @@ test('a lost night fails the Operation: nights won keep their bonus and survivor
   assert.equal(r.over, 'failed');
   assert.deepEqual(r.record.earned, { carried: 0, bonus: 5 });
   assert.equal(r.record.operation.won, 1);
-  assert.ok(r.record.survivor);
+  assert.equal(p.ops.done['op-3'], undefined, 'a failure doesn\'t count');
   assert.deepEqual(r.record.fallen, ['susan']);
   assert.equal(r.record.pile, undefined);
   assert.equal(p.home.equipped.dylan?.cardId, 'baseball-bat', 'held to the end: home as it left');

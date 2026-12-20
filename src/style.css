@@ -1654,6 +1654,23 @@ body.intro .bot-banner { opacity: 0; }
 .end-block .screen-title { margin: 0 0 6px; }
 .end-ask { text-align: center; margin: 14px 0 8px; font-weight: 600; color: #e9e2d2; }
 
+/* The collection: cards not met yet (play/cardViewer.js). */
+.cv-tile.cv-unknown { opacity: 0.45; border-style: dashed; cursor: default; }
+.cv-tile.cv-unknown .ct-name { font-size: 22px; color: var(--muted); }
+.cv-all { display: block; margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
+/* The Operations ladder (gameShell.js showOperations). */
+.op-series { margin: 10px 0 14px; }
+.op-series.locked { opacity: 0.6; }
+.op-card { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 10px; border-radius: 10px; }
+.op-card.locked { opacity: 0.55; }
+.op-card.done { border-color: #6fae6f; }
+.op-head { display: flex; justify-content: space-between; gap: 8px; }
+.op-head span { color: var(--muted); font-size: 13px; }
+.op-blurb, .op-reward { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.op-reward b { color: var(--accent); }
+.op-card .op-nights li { padding: 4px 8px; }
+.op-stars { color: var(--accent); font-size: 12px; margin-left: 4px; }
+
 /* Operations (gameShell.js showOperationSetup, showBriefing; game/operation.js). */
 .op-nights { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
 .op-nights li { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); color: var(--text); }

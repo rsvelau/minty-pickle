@@ -4,8 +4,10 @@
 // picked). The squad keeps what it holds from night to night (Equipment and Obols in hand) and its injuries too: there
 // is no healing on an Operation. With TOC seats, the player picks every night who hunts and who sits in the van.
 //
+// Operations are designed, not dealt (cards/operations.js: the ladder, its unlocks and rewards; designer, 2026-12-20).
+//
 // profile.operation (game/profile.js; null when none is under way):
-//   { id, stars, started: <home day>, squad: [ids], seats,
+//   { id, opId (cards/operations.js), started: <home day>, squad: [ids], seats,
 //     missions: [{ kind: 'investigation' | 'cleanup', map, monster?, gameId?, outcome?: 'won' | 'lost', fought?, stars? }],
 //     at,                                 the night now (or next): an index into missions
 //     night: <gameId> | null,             the night being played (profile.active is its game)
@@ -13,8 +15,11 @@
 //     carry: { [id]: { injuries, equipment: [items], obolcraft: [obols] } },   what each squad member has now
 //     dead: [ids], quirks: { [id]: [quirks] },
 //     found: [{ id, quality }],           Equipment found on the nights won (the pile at the end, as one hunt's)
-//     survivors: [characters],            saved on the nights won (they join at the end)
+//     survivors: [characters],            brought to the van on the nights won (rescue.js; they join at the end)
 //     bonus, stolen }                     the stars' Obols earned on the nights won
+//
+// profile.ops = { done: { [operation id]: completions } }: the ladder's progress. The first completion of an Operation
+// saves a survivor (cards/operations.js rewardFor).
 //
 // The end (settleOperation): 'complete' (every night won), 'called-off' (the player brings the squad home between
 // nights), 'failed' (a night lost) or 'abandoned' (given up in the middle of a night). It settles on the roster as one
@@ -22,17 +27,18 @@
 //
 // Pure data, as profile.js.
 import { MONSTER_CARDS, MONSTER_BY_ID, SKULL } from './cards/monsters.js';
+import { OPERATION_BY_ID, rewardFor, opUnlocked } from './cards/operations.js';
+import { generateSurvivor, TEMPLATES } from './cards/survivors.js';
+import { powerLevel } from './cards/characters.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { rescuedCharacters } from './rescue.js';
 import { stolenObols } from './redMonarch.js';
-import { settleGame, rewardSurvivor, findInRoster, DEMORALIZED_GAMES, REVIVED_MAX_TIER } from './roster.js';
+import { settleGame, findInRoster, DEMORALIZED_GAMES, REVIVED_MAX_TIER } from './roster.js';
 import { seeded } from './home/base.js';
 import { loadoutFor, settleLoadout, newPick } from './home/gear.js';
 import { spoilsFor } from './gremlin.js';
 import { starBonus, markSettled, hashId, homeDay, tidyPending, beginGame, refreshSeats } from './profile.js';
 
-export const OPERATION_LENGTHS = [2, 3, 4];   // nights (Proposed)
-export const OPERATION_DEFAULT_LENGTH = 3;
 // Every night won: half the stars' Obols again, rounded up (Proposed: the reward for not going home in between).
 export const COMPLETION_SHARE = 0.5;
 export const MAX_HUNTERS = 4;
@@ -46,30 +52,6 @@ export const missionName = (m) => (m.kind === 'cleanup' ? 'Cleanup' : 'Investiga
 export function cleanupMonsters(stars, available = null) {
   return MONSTER_CARDS.filter((c) => !c.summonOnly && (stars ? c.stars === stars : (c.stars ?? 1) < SKULL)
     && (!available || available.includes(c.id))).map((c) => c.id);
-}
-
-// The nights of a new Operation. `maps`: [{ key, available: [monster ids it can host] }] (the shell checks each map's
-// sites: objectives/scripts.js monsterAvailability). The first night is always an Investigation, and at least one
-// later night a Cleanup (with its monster named from the start); the rest are a coin flip. Returns the missions.
-export function planOperation({ length = OPERATION_DEFAULT_LENGTH, stars = 0, seed = 1, maps }) {
-  const r = seeded(seed);
-  const n = Math.max(2, Math.min(4, length | 0));
-  const pickMap = () => maps[Math.floor(r() * maps.length)];
-  const kinds = ['investigation', ...Array.from({ length: n - 1 }, () => (r() < 0.5 ? 'cleanup' : 'investigation'))];
-  if (!kinds.includes('cleanup')) kinds[1 + Math.floor(r() * (n - 1))] = 'cleanup';
-  let last = null;
-  return kinds.map((kind) => {
-    const map = pickMap();
-    if (kind === 'investigation') return { kind, map: map.key };
-    // A Cleanup: a monster of the Operation's stars this map can host (not the same as the night before, if it can).
-    let pool = cleanupMonsters(stars, map.available);
-    if (!pool.length) pool = cleanupMonsters(0, map.available);
-    if (!pool.length) return { kind: 'investigation', map: map.key };
-    const fresh = pool.filter((id) => id !== last);
-    const monster = (fresh.length ? fresh : pool)[Math.floor(r() * (fresh.length ? fresh : pool).length)];
-    last = monster;
-    return { kind, map: map.key, monster };
-  });
 }
 
 // An Armory piece as it goes into a hunter's hands (rules.js giveLoadout), with its curse kept on it for the nights.
@@ -91,11 +73,15 @@ export function carriedItem(it) {
 }
 const injuriesOf = (inj) => Object.fromEntries(TRACKS.map((t) => [t, Math.max(0, Math.min(3, inj?.[t] | 0))]));
 
-// Start an Operation: the squad (hunters and TOC together: everyone going in the van) and its nights. Each squad
-// member's Armory piece goes with them for the whole Operation. Returns the operation (also profile.operation), or
-// { error }.
-export function startOperation(profile, { squad, missions, stars = 0, id = newOperationId() }) {
+// Start an Operation of the ladder (`opId`: cards/operations.js) with its squad (hunters and TOC together: everyone
+// going in the van). Each squad member's Armory piece goes with them for the whole Operation. Returns the operation
+// (also profile.operation), or { error }. (`missions`: the nights, for tests; default the Operation's own.)
+export function startOperation(profile, { opId, squad, missions = null, id = newOperationId() }) {
   if (profile.operation) return { error: 'an Operation is already under way' };
+  const def = OPERATION_BY_ID[opId];
+  if (!def && !missions) return { error: 'no such Operation' };
+  if (def && !opUnlocked(profile, opId)) return { error: 'not unlocked yet' };
+  missions ??= def.nights;
   if (profile.active) return { error: 'a hunt is under way' };
   const ids = [...new Set(squad)].filter((x) => findInRoster(profile.roster, x));
   if (!ids.length) return { error: 'no one to send' };
@@ -110,7 +96,7 @@ export function startOperation(profile, { squad, missions, stars = 0, id = newOp
     carry[x] = { injuries: injuriesOf(c.injuries), equipment: g ? [armoryItem(g)] : [], obolcraft: [] };
   }
   profile.operation = {
-    id, stars: stars | 0, started: profile.home?.day ?? 0, squad: ids, seats,
+    id, opId: def?.id ?? null, started: profile.home?.day ?? 0, squad: ids, seats,
     missions: clone(missions), at: 0, night: null, lineup: null,
     carry, dead: [], quirks: {}, found: [], survivors: [], bonus: 0, stolen: 0,
   };
@@ -164,7 +150,7 @@ export function beginNight(profile, lineup, { gameId }) {
     gameId, mission: m,
     startMode: m.kind === 'cleanup' ? 'midnight' : 'standard',
     // An Investigation's monster is a secret of the Operation's stars; a Cleanup's is the one named from the start.
-    config: m.kind === 'cleanup' ? { monster: 'mystery', monsterPick: m.monster } : { monster: 'mystery', monsterPick: 'random', monsterPool: 'all', monsterStars: op.stars },
+    config: m.kind === 'cleanup' ? { monster: 'mystery', monsterPick: m.monster } : { monster: 'mystery', monsterPick: 'random', monsterPool: 'all', monsterStars: m.stars | 0 },
     characters: hunters,
     injuries: hunters.map((x) => clone(op.carry[x].injuries)),
     toc: toc.map((x) => ({ character: x, injuries: clone(op.carry[x].injuries) })),
@@ -209,9 +195,7 @@ export function finishNight(profile, state, { stars = 1, monster = null, seed = 
     op.bonus += starBonus(stars) - stolen;
     op.stolen += stolen;
     if (state.home) op.found.push(...clone(state.home.found), ...spoilsFor(monster, seeded(seed ^ 0x2545f491)));
-    // The night's survivor (on a look neither the roster nor the Operation's saved have), then those brought to the van.
-    const roster = { characters: [...profile.roster.characters, ...op.survivors], graveyard: profile.roster.graveyard };
-    op.survivors.push(rewardSurvivor(roster, stars, seed));
+    // Those brought to the van (rescue.js). (An Operation's own survivor is its reward: rewardSurvivorFor.)
     op.survivors.push(...rescuedCharacters(state, stars).filter((c) => !findInRoster(profile.roster, c.id) && !op.survivors.some((s) => s.id === c.id)));
     op.at++;
   }
@@ -265,11 +249,20 @@ export function settleOperation(profile, outcome, { seed = (Math.random() * 2 **
   const played = op.missions.filter((m) => m.outcome || m.gameId).length;
   const won = op.missions.filter((m) => m.outcome === 'won').length;
   const maxStars = Math.max(1, ...op.missions.map((m) => m.stars ?? 0));
+  // The ladder (cards/operations.js): a completion counts; the first saves the Operation's survivor, first in line.
+  const def = OPERATION_BY_ID[op.opId];
+  let reward = null;
+  if (outcome === 'complete' && def) {
+    profile.ops = { ...(profile.ops ?? {}), done: { ...(profile.ops?.done ?? {}) } };
+    const first = !profile.ops.done[def.id];
+    profile.ops.done[def.id] = (profile.ops.done[def.id] ?? 0) + 1;
+    if (first) { reward = rewardSurvivorFor(profile, def, seed); op.survivors.unshift(reward); }
+  }
   const record = {
     game: op.id, outcome: kept ? 'won' : outcome === 'abandoned' ? 'abandoned' : 'lost', monster: lastFought, stars: maxStars,
     survivor: op.survivors[0] ?? null, rescued: op.survivors.slice(1), fallen,
     earned: { carried, bonus: op.bonus + extra, ...(op.stolen ? { stolen: op.stolen } : {}) },
-    operation: { outcome, nights: op.missions.map((m) => ({ kind: m.kind, outcome: m.outcome ?? null, fought: m.fought ?? null, ...(m.monster ? { monster: m.monster } : {}) })), won, played: Math.max(1, played), extra },
+    operation: { opId: op.opId, firstReward: !!reward, outcome, nights: op.missions.map((m) => ({ kind: m.kind, outcome: m.outcome ?? null, fought: m.fought ?? null, ...(m.monster ? { monster: m.monster } : {}) })), won, played: Math.max(1, played), extra },
   };
   if (profile.home) {
     const held = standing(op).flatMap((x) => op.carry[x]?.equipment ?? []).concat(op.dead.flatMap((x) => op.carry[x]?.equipment ?? []))
@@ -288,6 +281,28 @@ export function settleOperation(profile, outcome, { seed = (Math.random() * 2 **
   profile.pending = record;
   tidyPending(profile);
   return record;
+}
+
+// An Operation's first-completion survivor (cards/operations.js rewardFor): their Power in the reward's window, on a
+// look the roster doesn't have where it can. The same seed gives the same survivor.
+export function rewardSurvivorFor(profile, def, seed = 1) {
+  const want = rewardFor(def);
+  const have = new Set([...profile.roster.characters, ...profile.roster.graveyard].map((c) => c.template ?? c.model));
+  const looks = TEMPLATES.filter((t) => !have.has(t.id));
+  const pool = looks.length ? looks : TEMPLATES;
+  let best = null;
+  for (let k = 0; k < 200; k++) {
+    const sd = (seed + k * 7919) >>> 0;
+    const c = generateSurvivor(sd, want.stars, { template: pool[sd % pool.length].id, power: want.power[0] + (k % (want.power[1] - want.power[0] + 1)) });
+    const p = powerLevel(c);
+    if (profile.roster.characters.some((x) => x.id === c.id)) continue;
+    const off = p.score < want.power[0] ? want.power[0] - p.score : p.score > want.power[1] ? p.score - want.power[1] : 0;
+    if (!best || off < best.off) best = { c, off };
+    if (!off && p.rating === want.rating) { best = { c, off }; break; }
+  }
+  const c = best.c;
+  c.survivor = { ...c.survivor, operation: def.id };
+  return c;
 }
 
 // For the briefing: the nights as text.

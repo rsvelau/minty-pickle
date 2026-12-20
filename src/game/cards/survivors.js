@@ -131,7 +131,8 @@ export function dealGrades(score, lean, r, { cap = GRADES.length - 1, pts = null
 // 2026-12-05): more quirks (RESCUED_QUIRK_ODDS) and RESCUED_POWER_LOSS (1 or 2) fewer Power points, drawn from a
 // third generator on the seed so the rest of the survivor is dealt as before.
 export const RESCUED_POWER_LOSS = [1, 2];
-export function generateSurvivor(seed, stars, { template = null, quirkPool, rescued = false, synergies = true } = {}) {
+// `power`: deal exactly this many Power points (an Operation's reward: game/operation.js), not a roll for the stars.
+export function generateSurvivor(seed, stars, { template = null, quirkPool, rescued = false, synergies = true, power = null } = {}) {
   const r = rng(seed);
   const t = (template && TEMPLATE_BY_ID[template]) || pick(r, TEMPLATES);
   const peak = peakGrade(stars, r);
@@ -143,7 +144,8 @@ export function generateSurvivor(seed, stars, { template = null, quirkPool, resc
   const loss = rescued ? l0 + Math.floor(rng((seed ^ 0x2c1b3c6d) >>> 0)() * (l1 - l0 + 1)) : 0;
   // The best stat first (a leaning one likelier), at its peak; then the rest of the Power, none above the peak (all
   // at the peak is as far as it goes). ☠ never deals all SS: its Power tops out under it.
-  const score = Math.min(STATS.length * peak, Math.max(peak, powerRoll(stars, r) - loss));
+  const rolled = powerRoll(stars, r);   // (rolled either way: the rest of the survivor is dealt as without `power`)
+  const score = Math.min(STATS.length * peak, Math.max(peak, (power ?? rolled) - loss));
   const pts = Object.fromEntries(STATS.map((s) => [s.id, 0]));
   const weights = STATS.map((s) => (lean.includes(s.id) ? 2 : 1));
   let x = r() * weights.reduce((a, b) => a + b, 0), i = 0;
