@@ -12,7 +12,12 @@ export const KIT = 'hand-kit';
 // The families built so far into public/models/props/hand-kit.glb (tools/blender/make_hand_kit.py).
 export const KIT_FAMILIES = new Set(['revolver', 'flashlight', 'bat', 'knife', 'medkit',
   'club', 'blade', 'axe', 'sledge', 'long_gun', 'crossbow', 'spear', 'pistol', 'bottle', 'brick', 'jar', 'chain', 'can',
-  'extinguisher', 'sprayer', 'cutters', 'slingshot', 'torch']);
+  'extinguisher', 'sprayer', 'cutters', 'slingshot', 'torch',
+  'crucifix', 'book', 'beads', 'bell', 'bowl', 'lantern', 'candle', 'bag', 'shaker', 'relic', 'cards', 'charm', 'mirror',
+  'watch', 'wand', 'staff', 'aspergillum', 'megaphone', 'boombox', 'shield', 'hand_of_glory']);
+// Clips that hold the item in a set hand whatever the card says: the book open in the left hand while the right is
+// raised (Read_Aloud); the spike held to the door in the left while the right hammers (Hammer_Nail).
+export const CLIP_HAND = { Read_Aloud: 'L', Hammer_Nail: 'L' };
 
 export const HAND_PROP_OF = {
   // Firearms
@@ -65,4 +70,9 @@ export function handPropOf(cardId) {
   if (!e) return null;
   const [family, hand = 'R', tint = null] = Array.isArray(e) ? e : [e];
   return { family, hand, tint };
+}
+// The prop for `cardId` while `clip` plays: handPropOf, in CLIP_HAND's hand where the clip sets one.
+export function heldPropOf(cardId, clip) {
+  const p = handPropOf(cardId);
+  return p && CLIP_HAND[clip] ? { ...p, hand: CLIP_HAND[clip] } : p;
 }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createCharacters, resolveClip, fitClips, LIBRARY } from '../src/render/characters.js';
 import { skillClip, listedSkill, SKILL_CLIPS, ACTION_CLIP, TWO_HANDED, exampleCard } from '../src/play/skillAnims.js';
-import { HAND_PROP_OF, handPropOf, KIT_FAMILIES } from '../src/render/handProps.js';
+import { HAND_PROP_OF, handPropOf, heldPropOf, KIT_FAMILIES } from '../src/render/handProps.js';
 import { skillReel, REVIEW_CLIPS } from '../src/play/skillReel.js';
 import { sceneProblems } from '../src/app/cutsceneSteps.js';
 import { EQUIPMENT_CARDS } from '../src/game/cards/equipment.js';
@@ -100,4 +100,17 @@ test('the review reel shows a modelled prop where a card for the clip has one', 
     if (ids.some(built)) assert.ok(built(exampleCard(clip, built)), clip);
   }
   assert.ok(built(exampleCard('Reload', built)), 'Reload');
+});
+
+test('a clip can set the hand: the grimoire open in the left hand to read aloud, in the right to cast', () => {
+  assert.equal(heldPropOf('grimoire', 'Read_Aloud').hand, 'L');
+  assert.equal(heldPropOf('grimoire', 'Cast_Bolt').hand, 'R');
+  assert.equal(heldPropOf('cut-spike', 'Hammer_Nail').hand, 'L');
+  assert.equal(heldPropOf('nothing-such', 'Read_Aloud'), null);
+});
+
+test('the review reel takes a named card: Clip@card', () => {
+  const scene = skillReel('mikey', ['Present@saints-relic']);
+  assert.ok(scene.steps.some((s) => s.grip && s.R === 'kit:relic'));
+  assert.ok(scene.steps.some((s) => s.together?.some((t) => t.anim && t.clip === 'Present')));
 });

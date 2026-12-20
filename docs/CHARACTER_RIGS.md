@@ -115,7 +115,9 @@ name, and its `events` win. So a new skill clip is made once, not 36 times, and 
 new clip names a fallback among the clips above (`CLIP_FALLBACK` in src/render/characters.js) for a figure without
 the library. So far: `Swing_2H`, `Stab_1H`, `Shoot_Pistol` (rebuilt), `Present`, `Hold_Up`, `Bandage`, the board
 actions `Search_Low`, `Pick_Up` (Phase 1); `Swing_1H`, `Chop_Overhead`, `Shoot_Long`, `Throw` and `Reload` (rebuilt),
-`Spray`, `Butt_Strike`, `Thrust_2H`, `Choke`, `Clamp`, `Sling`, `Shoot_Sky` (Phase 2). Props for them come from `public/models/props/hand-kit.glb` (one node per family,
+`Spray`, `Butt_Strike`, `Thrust_2H`, `Choke`, `Clamp`, `Sling`, `Shoot_Sky` (Phase 2); `Pray`, `Cast_Bolt`,
+`Read_Aloud`, `Sprinkle`, `Ring_Bell`, `Shout`, `Drink`, `Brace`, `Veil_Up`, `Fidget`, `Pour_Circle`, `Set_Low`,
+`Hammer_Nail`, `Wrap_Lock`, `Pry`, `Crank`, `Tug` (Phase 3). Props for them come from `public/models/props/hand-kit.glb` (one node per family,
 origin at the grip, in the socket's axes), attached at `socket_hand_R` / `_L` while the clip plays.
 
 **Monsters**: one clip per card ability that does something visible, named exactly as on the card

@@ -509,6 +509,215 @@ def shoot_sky():
     ]
 
 
+# ---- Phase 3: support and self --------------------------------------------------------------------------------
+
+def _pair(r_at, l_at, holds_r, holds_l=None, hand_r=(0, -0.3, -1), hand_l=(0, -0.3, -1), elbow_r=None, elbow_l=None,
+          twist=0.0):
+    p = reach("R", r_at, holds_r, hand_r, elbow_r, twist)
+    p.update(reach("L", l_at, holds_l or holds_r, hand_l, elbow_l, twist))
+    return p
+
+
+def pray():
+    """Head bowed, the hands together at the chest (beads in them), a small bow."""
+    hands = _pair((-0.025, -0.24, 0.02), (0.025, -0.24, 0.02), (0, -0.2, 1), (0, -0.2, 1), hand_r=(1, -0.3, 0.2),
+                  hand_l=(-1, -0.3, 0.2), elbow_r=(-1, 0.2, -1), elbow_l=(1, 0.2, -1))
+    return [
+        (0.0, None),
+        (0.35, P(hands, neck=(12, 0, 0), head=(16, 0, 0))),
+        (0.7, P(hands, spine=(10, 0, 0), chest=(6, 0, 0), neck=(16, 0, 0), head=(22, 0, 0))),
+        (0.95, P(hands, spine=(8, 0, 0), chest=(4, 0, 0), neck=(14, 0, 0), head=(20, 0, 0))),
+        (1.2, None),
+    ]
+
+
+def cast_bolt():
+    """The item drawn back by the shoulder, thrust out at arm's length; a jolt through the body as the spell leaves."""
+    out = reach("R", (-0.08, -0.56, 0.12), (0, -1, 0.35), (0, -0.4, -1))
+    return [
+        (0.0, None),
+        (0.3, P(reach("R", (-0.22, -0.08, 0.12), (0, -0.6, 0.8), (0, -0.4, -1), elbow=(-1, 0.6, -0.4)),
+                _tw(-16), thigh_L=(-10, 0, 0), shin_L=(8, 0, 0))),
+        (0.45, P(out, _lean(_tw(10), spine=(8, 0, 0)), thigh_L=(-24, 0, 0), shin_L=(14, 0, 0), thigh_R=(8, 0, 0),
+                 hips_loc=(0, -0.07, -0.03))),
+        (0.52, P(out, _lean(_tw(8), chest=(-6, 0, 0)), head=(-6, 0, 0), thigh_L=(-24, 0, 0), shin_L=(14, 0, 0),
+                 thigh_R=(8, 0, 0), hips_loc=(0, -0.05, -0.03))),
+        (0.62, P(out, _lean(_tw(8), spine=(6, 0, 0)), thigh_L=(-24, 0, 0), shin_L=(14, 0, 0), thigh_R=(8, 0, 0),
+                 hips_loc=(0, -0.06, -0.03))),
+        (0.8, None),
+    ]
+
+
+def read_aloud():
+    """The book open in the left hand, the right hand raised, the head bent to read; a push of the right hand."""
+    bk = reach("L", (0.05, -0.32, -0.04), (0, -0.55, 0.83), (-0.4, -0.2, -1), elbow=(1, 0.3, -1))
+    raised = reach("R", (-0.26, -0.18, 0.34), (0, -0.2, 1), (0, 0.4, -1), elbow=(-1, 0.3, -0.5))
+    push = reach("R", (-0.18, -0.48, 0.28), (0, -0.4, 1), (0, 0.6, -0.8))
+    read = dict(neck=(12, 0, 0), head=(20, 0, 0))
+    return [
+        (0.0, None),
+        (0.35, P(bk, raised, **read)),
+        (0.7, P(bk, push, spine=(8, 0, 0), neck=(6, 0, 0), head=(8, 0, 0), thigh_L=(-14, 0, 0), shin_L=(10, 0, 0))),
+        (0.95, P(bk, push, spine=(6, 0, 0), neck=(8, 0, 0), head=(12, 0, 0), thigh_L=(-14, 0, 0), shin_L=(10, 0, 0))),
+        (1.2, None),
+    ]
+
+
+def sprinkle():
+    """Three flicks of the wrist forward (holy water, a pinch of salt or dust)."""
+    up = reach("R", (-0.12, -0.38, 0.08), (0, -0.4, 0.92), (0, -0.4, -1))
+    flick = reach("R", (-0.1, -0.46, 0.04), (0, -1, -0.25), (0, -0.2, -1))
+    return [(0.0, None), (0.25, P(up, spine=(4, 0, 0))), (0.33, P(flick, spine=(6, 0, 0))), (0.42, P(up, spine=(4, 0, 0))),
+            (0.5, P(flick, spine=(6, 0, 0))), (0.59, P(up, spine=(4, 0, 0))), (0.67, P(flick, spine=(6, 0, 0))),
+            (0.9, None)]
+
+
+def ring_bell():
+    """The bell raised by the face and shaken (or the bowl struck and circled)."""
+    def at(dx):
+        return reach("R", (-0.1 + dx, -0.3, 0.26), (0, -0.25, 0.97), (0, 0.3, -1), elbow=(-1, 0.2, -0.6))
+    look = dict(head=(4, 0, -8))
+    return [(0.0, None), (0.28, P(at(0.0), **look)), (0.36, P(at(-0.04), **look)), (0.44, P(at(0.03), **look)),
+            (0.52, P(at(-0.04), **look)), (0.6, P(at(0.03), **look)), (0.72, P(at(0.0), **look)), (1.0, None)]
+
+
+def shout():
+    """The megaphone (or the boombox) raised to the mouth, a lean in, the shout."""
+    up = reach("R", (-0.05, -0.2, 0.38), (0.04, -1, 0.04), (0.1, 0.3, -1), elbow=(-1, -0.2, -0.4))
+    return [
+        (0.0, None),
+        (0.3, P(up, chest=(-2, 0, 0))),
+        (0.4, P(up, spine=(10, 0, 0), chest=(6, 0, 0), head=(-6, 0, 0), thigh_L=(-14, 0, 0), shin_L=(10, 0, 0),
+                hips_loc=(0, -0.04, -0.01))),
+        (0.7, P(up, spine=(10, 0, 0), chest=(6, 0, 0), head=(-6, 0, 0), thigh_L=(-14, 0, 0), shin_L=(10, 0, 0),
+                hips_loc=(0, -0.04, -0.01))),
+        (0.9, None),
+    ]
+
+
+def drink():
+    """The bottle up to the mouth, the head back, lowered; a wipe of the mouth with the back of the hand."""
+    lift = reach("R", (-0.06, -0.26, 0.28), (0, -0.2, 1), (0, 0.3, -1), elbow=(-1, -0.2, -0.6))
+    sip = reach("R", (-0.03, -0.2, 0.42), (0, 0.55, 0.83), (0, 0.8, -0.3), elbow=(-1, -0.4, -0.3))
+    low = reach("R", (-0.16, -0.26, -0.04), (0, -0.2, 1), (0, 0.2, -1))
+    back = dict(neck=(-10, 0, 0), head=(-26, 0, 0), chest=(-4, 0, 0))
+    return [(0.0, None), (0.3, P(lift)), (0.6, P(sip, **back)), (0.75, P(sip, **back)), (0.9, P(low)), (1.0, None)]
+
+
+def brace():
+    """Feet planted wide, a crouch behind the shield (the axe, the cane) held upright in front."""
+    hold = _pair((-0.05, -0.36, -0.06), (0.05, -0.38, 0.06), (0, -0.1, 1), (0, -0.1, 1), hand_r=(1, 0, -0.3),
+                 hand_l=(-1, 0, -0.3))
+    legs = dict(thigh_L=(-34, 0, 0), shin_L=(48, 0, 0), foot_L=(-14, 0, 0), thigh_R=(-6, 0, 0), shin_R=(44, 0, 0),
+                foot_R=(-30, 0, 0), hips_loc=(0, -0.02, -0.16))
+    return [(0.0, None), (0.3, P(hold, spine=(12, 0, 0), chest=(6, 0, 0), head=(-8, 0, 0), **legs)),
+            (0.5, P(hold, spine=(16, 0, 0), chest=(8, 0, 0), head=(-12, 0, 0), **legs)),
+            (0.58, P(hold, spine=(16, 0, 0), chest=(8, 0, 0), head=(-12, 0, 0), **legs)), (0.7, None)]
+
+
+def veil_up():
+    """Both hands pull the veil (the hood) up over the head and down by the face; the figure shrinks a little."""
+    over = _pair((-0.1, 0.0, 0.5), (0.1, 0.0, 0.5), (0, 0.3, 1), (0, 0.3, 1), hand_r=(0.3, 0.5, -0.8),
+                 hand_l=(-0.3, 0.5, -0.8), elbow_r=(-1, 0, 0.2), elbow_l=(1, 0, 0.2))
+    down = _pair((-0.12, -0.12, 0.36), (0.12, -0.12, 0.36), (0, 0, 1), (0, 0, 1), hand_r=(0.5, 0.2, -1),
+                 hand_l=(-0.5, 0.2, -1), elbow_r=(-0.6, 0, -1), elbow_l=(0.6, 0, -1))
+    shrink = dict(spine=(10, 0, 0), chest=(8, 0, 0), neck=(10, 0, 0), head=(12, 0, 0), hips_loc=(0, 0, -0.03))
+    return [(0.0, None), (0.35, P(over, head=(-4, 0, 0))), (0.6, P(down, **shrink)), (0.68, P(down, **shrink)),
+            (0.8, None)]
+
+
+def fidget():
+    """A small gesture: the charm brought up and looked at, then to the lips (a kiss, a rub, a flip)."""
+    look = reach("R", (-0.07, -0.3, 0.06), (0, -0.4, 0.92), (0, 0.2, -1), elbow=(-1, 0, -1))
+    lips = reach("R", (-0.03, -0.17, 0.38), (0, 0.1, 1), (0, 0.6, -0.8), elbow=(-1, -0.2, -0.6))
+    return [(0.0, None), (0.3, P(look, neck=(10, 0, 0), head=(18, 0, 0))), (0.5, P(lips, head=(4, 0, 0))),
+            (0.62, P(lips, head=(4, 0, 0))), (0.8, None)]
+
+
+def pour_circle():
+    """Bent over, the right hand low out to the side, pouring a line round the feet as the body turns on the spot."""
+    def at(turn):
+        return P(reach("R", (-0.3, -0.24, -0.3), (0, 0.2, -1), (0, -0.4, -1), elbow=(-1, 0.3, -0.2)),
+                 {"hips": ("r", (0, 0, turn))}, spine=(20, 0, 0), chest=(8, 0, 0), neck=(8, 0, 0), head=(16, 0, -12),
+                 thigh_L=(-10, 0, 0), shin_L=(14, 0, 0), thigh_R=(-6, 0, 0), shin_R=(12, 0, 0), hips_loc=(0, 0, -0.04))
+    return [(0.0, None), (0.25, at(60)), (0.55, at(0)), (0.85, at(-70)), (1.1, at(-130)), (1.4, None)]
+
+
+def set_low():
+    """Down on a knee, the thing set on the ground in front, both hands working at it, back up."""
+    low = P(KNEEL_LEGS, spine=(26, 0, 0), chest=(16, 0, 0), neck=(6, 0, 0), head=(22, 0, 0))
+    place = T._arms((-0.06, -0.62, -0.78), (0.05, -0.62, -0.78), (0.06, -0.62, -0.78), (-0.05, -0.62, -0.78))
+    return [
+        (0.0, None),
+        (0.4, P(HALF_KNEEL_LEGS, place, spine=(14, 0, 0), chest=(8, 0, 0), head=(14, 0, 0))),
+        (0.6, P(low, place)),
+        (0.75, P(low, _rummage(0))),
+        (0.9, P(low, _rummage(1))),
+        (1.05, P(low, place, {"head": ("r", (16, 0, 0))})),
+        (1.2, P(HALF_KNEEL_LEGS, spine=(8, 0, 0), head=(4, 0, 0))),
+        (1.3, None),
+    ]
+
+
+def hammer_nail():
+    """The left hand holds the spike to the door, the right fist hammers it home twice."""
+    spike = reach("L", (0.04, -0.5, 0.1), (0, -1, 0.05), (-0.3, -0.2, -1), elbow=(1, 0.3, -0.6))
+    up = reach("R", (-0.1, -0.3, 0.32), (0, -0.2, 1), (0, 0.4, -1), elbow=(-1, 0.4, -0.2))
+    hit = reach("R", (0.0, -0.4, 0.14), (0, -0.8, 0.6), (0, -0.2, -1))
+    lean = dict(spine=(8, 0, 0), head=(6, 0, 0), thigh_L=(-14, 0, 0), shin_L=(10, 0, 0))
+    return [(0.0, None), (0.25, P(spike, up, **lean)), (0.42, P(spike, hit, **lean)), (0.55, P(spike, up, **lean)),
+            (0.7, P(spike, hit, **lean)), (0.82, P(spike, hit, **lean)), (1.0, None)]
+
+
+def wrap_lock():
+    """The chain looped twice round the handles in front, then pulled tight."""
+    def loop(k):
+        a = 2 * math.pi * k
+        dx, dz = 0.06 * math.cos(a), 0.06 * math.sin(a)
+        return _pair((-0.08 + dx, -0.46, 0.04 + dz), (0.08 - dx, -0.46, 0.04 - dz), (1, -0.2, 0), (-1, -0.2, 0))
+    tight = _pair((-0.22, -0.32, 0.04), (0.22, -0.32, 0.04), (1, 0, 0), (-1, 0, 0), elbow_r=(-1, 0.4, -0.5),
+                  elbow_l=(1, 0.4, -0.5))
+    return [(0.0, None), (0.25, P(loop(0.0), spine=(6, 0, 0))), (0.38, P(loop(0.33), spine=(6, 0, 0))),
+            (0.5, P(loop(0.66), spine=(6, 0, 0))), (0.62, P(loop(1.0), spine=(6, 0, 0))),
+            (0.8, P(tight, chest=(-6, 0, 0), hips_loc=(0, 0.02, 0))), (0.92, P(tight, chest=(-6, 0, 0))), (1.1, None)]
+
+
+def pry():
+    """The bar into the gap at chest height, then the body weight thrown back on it."""
+    push = _pair((-0.06, -0.46, 0.08), (0.04, -0.4, 0.02), (0.1, -1, 0.15), (0.1, -1, 0.15))
+    lever = _pair((-0.08, -0.3, 0.04), (0.04, -0.22, -0.02), (0.1, -0.75, 0.65), (0.1, -0.75, 0.65),
+                  elbow_r=(-1, 0.4, -0.4), elbow_l=(1, 0.4, -0.4))
+    back = dict(spine=(-8, 0, 0), chest=(-8, 0, 0), thigh_L=(-26, 0, 0), shin_L=(20, 0, 0), thigh_R=(14, 0, 0),
+                hips_loc=(0, 0.08, -0.05))
+    return [(0.0, None), (0.35, P(push, spine=(8, 0, 0), thigh_L=(-18, 0, 0), shin_L=(12, 0, 0))),
+            (0.7, P(lever, **back)), (0.82, P(lever, **back)), (1.0, None)]
+
+
+def crank():
+    """The wrench on a valve, two hard turns of the whole body."""
+    def grip(drop):
+        return _pair((-0.05, -0.42, -0.06 - drop), (0.05, -0.42, -0.02 - drop), (1, -0.3, 0), (1, -0.3, 0))
+    legs = dict(thigh_L=(-16, 0, 0), shin_L=(16, 0, 0), thigh_R=(6, 0, 0), shin_R=(10, 0, 0), hips_loc=(0, -0.02, -0.04))
+    return [(0.0, None), (0.25, P(grip(0.0), _lean(_tw(-18), spine=(10, 0, 0)), **legs)),
+            (0.5, P(grip(0.1), _lean(_tw(18), spine=(14, 0, 0)), **legs)),
+            (0.62, P(grip(0.0), _lean(_tw(-18), spine=(10, 0, 0)), **legs)),
+            (0.8, P(grip(0.1), _lean(_tw(18), spine=(14, 0, 0)), **legs)),
+            (0.9, P(grip(0.08), _lean(_tw(14), spine=(12, 0, 0)), **legs)), (1.1, None)]
+
+
+def tug():
+    """Grab low in front, then a hard pull back with both arms (a cord, a pin, a teammate)."""
+    grab = _pair((-0.06, -0.5, -0.36), (0.06, -0.5, -0.36), (0, -0.4, -1), (0, -0.4, -1))
+    pull = _pair((-0.1, -0.16, -0.18), (0.1, -0.16, -0.18), (0, -0.6, -0.8), (0, -0.6, -0.8), elbow_r=(-1, 0.8, -0.4),
+                 elbow_l=(1, 0.8, -0.4))
+    return [(0.0, None), (0.25, P(grab, spine=(24, 0, 0), chest=(8, 0, 0), thigh_L=(-20, 0, 0), shin_L=(26, 0, 0),
+                                  thigh_R=(-6, 0, 0), shin_R=(20, 0, 0), hips_loc=(0, -0.02, -0.08))),
+            (0.55, P(pull, spine=(-6, 0, 0), chest=(-8, 0, 0), thigh_L=(-26, 0, 0), shin_L=(18, 0, 0), thigh_R=(16, 0, 0),
+                     hips_loc=(0, 0.1, -0.06))),
+            (0.62, P(pull, spine=(-6, 0, 0), chest=(-8, 0, 0), thigh_L=(-26, 0, 0), shin_L=(18, 0, 0), thigh_R=(16, 0, 0),
+                     hips_loc=(0, 0.1, -0.06))), (0.7, None)]
+
+
 # name: (length, events, poses): events as fractions are not used: seconds.
 CLIPS = {
     "Swing_2H": (0.9, {"hit": 0.45}, swing_2h),
@@ -532,6 +741,24 @@ CLIPS = {
     "Clamp": (0.7, {"hit": 0.4}, clamp),
     "Sling": (0.8, {"hit": 0.48}, sling),
     "Shoot_Sky": (0.8, {"hit": 0.4}, shoot_sky),
+    # Phase 3
+    "Pray": (1.2, {"hit": 0.7}, pray),
+    "Cast_Bolt": (0.8, {"hit": 0.45}, cast_bolt),
+    "Read_Aloud": (1.2, {"hit": 0.7}, read_aloud),
+    "Sprinkle": (0.9, {"hit": 0.5}, sprinkle),
+    "Ring_Bell": (1.0, {"hit": 0.4}, ring_bell),
+    "Shout": (0.9, {"hit": 0.4}, shout),
+    "Drink": (1.0, {"hit": 0.6}, drink),
+    "Brace": (0.7, {"hit": 0.5}, brace),
+    "Veil_Up": (0.8, {"hit": 0.6}, veil_up),
+    "Fidget": (0.8, {"hit": 0.5}, fidget),
+    "Pour_Circle": (1.4, {"hit": 0.8}, pour_circle),
+    "Set_Low": (1.3, {"hit": 0.7}, set_low),
+    "Hammer_Nail": (1.0, {"hit": 0.7}, hammer_nail),
+    "Wrap_Lock": (1.1, {"hit": 0.8}, wrap_lock),
+    "Pry": (1.0, {"hit": 0.7}, pry),
+    "Crank": (1.1, {"hit": 0.8}, crank),
+    "Tug": (0.7, {"hit": 0.55}, tug),
 }
 
 

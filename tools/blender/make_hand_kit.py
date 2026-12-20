@@ -8,7 +8,10 @@ back (a gun's top, a blade's spine) towards the back of the right hand, Blender 
 
 Families: Phase 1 revolver, flashlight (from make_hand_props.py), bat, knife, medkit (a bandage roll); Phase 2
 club (a crowbar), blade (a machete), axe, sledge, long_gun, crossbow, spear, pistol (a flare gun), bottle, brick,
-jar, chain, can (a spray can), extinguisher, sprayer (a nozzle wand), cutters (bolt cutters), slingshot, torch.
+jar, chain, can (a spray can), extinguisher, sprayer (a nozzle wand), cutters (bolt cutters), slingshot, torch; Phase 3
+crucifix, book (open), beads, bell, bowl (a singing bowl), lantern (hangs below the hand), candle, bag (a pouch, hangs),
+shaker, relic, cards, charm, mirror, watch, wand, staff (a cane), aspergillum, megaphone, boombox, shield (left hand),
+hand_of_glory. Glowing parts (the torch's flame, lantern, candle, the Hand of Glory's wicks) use the lens material.
 
   blender --background --factory-startup --python make_hand_kit.py -- [--glb out.glb]
 """
@@ -19,7 +22,7 @@ import os
 import sys
 
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -32,9 +35,13 @@ C = K.palette(wood="#c99a62", wood_dk="#9a7040", tape="#26262a", knob="#7a5530",
               edge="#e8ecf0", handle="#3a2418", rivet="#b0a080", white="#ece8de", white_dk="#c8c2b4", red="#b02a2a",
               iron="#4a4d52", iron_dk="#2e3034", gun="#26282c", stock="#6a4426", glass="#5f8f5a", glass_dk="#3f6a3c",
               cork="#a07a50", brick="#9a4a32", brick_dk="#7a3624", jar="#b8cdd0", lid="#b0a070", orange="#e0661c",
-              orange_dk="#a8460e", rubber="#1c1c1e", cloth="#6a5a40", flame="#ffb040", haft="#b08850")
+              orange_dk="#a8460e", rubber="#1c1c1e", cloth="#6a5a40", flame="#ffb040", haft="#b08850",
+              silver="#d8dce2", silver_dk="#9aa0a8", brass="#c8a048", brass_dk="#8a6a28", page="#ece2c8",
+              leather="#5a2e1c", bead="#3a2a22", wax="#efe6cc", skin="#b89a78", plastic="#2a2c30", glass_lt="#b8c8d0",
+              cloth_dk="#4a3c2a", gold="#d8b040")
 LIMIT = 600            # triangles per family
 TURN = Matrix.Rotation(math.radians(-135), 4, "Z")   # top/spine (+X) to the back of the right hand
+TURN_L = Matrix.Rotation(math.radians(135), 4, "Z")  # the same for the left hand (its mirror image)
 
 
 def bat():
@@ -293,6 +300,240 @@ def torch():
     return M, None
 
 
+def _glow_last(M, n):
+    M.glow.extend(range(len(M.faces) - n, len(M.faces)))
+
+
+def crucifix():
+    """A crucifix (the heavy silver one, the ornamental one: tinted): the upright along +z, the arms across y."""
+    M = H.PropMesh()
+    M.box((-0.008, -0.008, -0.05), (0.008, 0.008, 0.2), C["silver"])
+    M.box((-0.008, -0.06, 0.11), (0.008, 0.06, 0.13), C["silver"])
+    M.box((-0.01, -0.012, 0.115), (0.01, 0.012, 0.135), C["silver_dk"])
+    return M, None
+
+
+def book():
+    """An open book (the grimoires: tinted), held under its spine: the two halves in a shallow V along +y/-y, the
+    pages towards +x (the reader), the top edge at +z."""
+    M = H.PropMesh()
+    for s_ in (-1, 1):
+        M.hexa([(-0.006, 0.0, -0.02), (-0.006, 0.0, 0.2), (0.0, 0.0, 0.2), (0.0, 0.0, -0.02),
+                (0.014, s_ * 0.15, -0.02), (0.014, s_ * 0.15, 0.2), (0.02, s_ * 0.15, 0.2), (0.02, s_ * 0.15, -0.02)],
+               C["leather"])
+        M.hexa([(0.0, s_ * 0.008, -0.012), (0.0, s_ * 0.008, 0.192), (0.012, s_ * 0.008, 0.192), (0.012, s_ * 0.008, -0.012),
+                (0.022, s_ * 0.142, -0.012), (0.022, s_ * 0.142, 0.192), (0.034, s_ * 0.142, 0.192),
+                (0.034, s_ * 0.142, -0.012)], C["page"])
+    return M, TURN
+
+
+def beads():
+    """Prayer beads (the mala, the rosary, the scapular: tinted): a loop of beads hanging below the hand, a cross."""
+    M = H.PropMesh()
+    n = 14
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        x, z = 0.045 * math.sin(a), -0.05 + 0.05 * math.cos(a)
+        M.box((x - 0.007, -0.007, z - 0.007), (x + 0.007, 0.007, z + 0.007), C["bead"])
+    M.box((-0.003, -0.003, -0.14), (0.003, 0.003, -0.1), C["silver"])
+    M.box((-0.015, -0.003, -0.12), (0.015, 0.003, -0.114), C["silver"])
+    return M, None
+
+
+def bell():
+    """A hand bell (the sleigh bell: tinted): a short handle, the bell flaring to its mouth at +z."""
+    M = H.PropMesh()
+    _haft(M, -0.06, 0.03, 0.011, C["wood_dk"])
+    M.tube([(0.03, 0.0), (0.03, 0.012), (0.06, 0.028), (0.11, 0.036), (0.12, 0.045), (0.12, 0.0)], 10,
+           lambda k: C["brass"] if k < 4 else C["brass_dk"])
+    return M, None
+
+
+def bowl():
+    """A singing bowl, on the flat of the hand: brass, the opening along +z."""
+    M = H.PropMesh()
+    M.tube([(0.0, 0.0), (0.0, 0.04), (0.03, 0.065), (0.06, 0.072), (0.058, 0.064), (0.03, 0.056), (0.008, 0.03),
+            (0.008, 0.0)], 12, lambda k: C["brass"] if k < 3 else C["brass_dk"])
+    return M, None
+
+
+def lantern():
+    """A lantern (kerosene, skull, salt lamp: tinted), hanging from its bail below the hand (-z): the glass glows."""
+    M = H.PropMesh()
+    M.box((-0.004, -0.04, -0.005), (0.004, 0.04, 0.005), C["iron"])           # the bail where the hand closes
+    for y in (-0.04, 0.04):
+        M.box((-0.003, y - 0.003, -0.09), (0.003, y + 0.003, 0.0), C["iron"])
+    M.tube([(-0.09, 0.0), (-0.09, 0.03), (-0.1, 0.04), (-0.1, 0.0)], 8, lambda k: C["iron_dk"])   # the top cap
+    M.tube([(-0.2, 0.034), (-0.1, 0.034)], 8, lambda k: C["flame"])
+    _glow_last(M, 8)
+    M.tube([(-0.26, 0.0), (-0.26, 0.05), (-0.2, 0.05), (-0.2, 0.0)], 8, lambda k: C["brass_dk"])  # the fount
+    return M, None
+
+
+def candle():
+    """A candle in a little dish (the blessed candle): the flame glows."""
+    M = H.PropMesh()
+    M.tube([(-0.01, 0.0), (-0.01, 0.045), (0.0, 0.045), (0.0, 0.0)], 10, lambda k: C["brass"])
+    M.tube([(0.0, 0.016), (0.13, 0.016), (0.13, 0.0)], 8, lambda k: C["wax"])
+    M.tube([(0.135, 0.0), (0.145, 0.008), (0.17, 0.0)], 6, lambda k: C["flame"])
+    _glow_last(M, 12)
+    return M, None
+
+
+def bag():
+    """A pouch (the hex bag, silver dust, the salt sack: tinted), held by its tied neck, the body hanging below."""
+    M = H.PropMesh()
+    M.tube([(0.02, 0.0), (0.02, 0.01), (-0.01, 0.012), (-0.03, 0.04), (-0.1, 0.05), (-0.14, 0.035), (-0.15, 0.0)], 8,
+           lambda k: C["cloth"] if k != 1 else C["cloth_dk"])
+    return M, None
+
+
+def shaker():
+    """A salt shaker: glass, a domed steel cap at +z."""
+    M = H.PropMesh()
+    M.tube([(-0.05, 0.0), (-0.05, 0.022), (0.04, 0.022), (0.04, 0.0)], 8, lambda k: C["glass_lt"])
+    M.tube([(0.04, 0.0), (0.04, 0.024), (0.06, 0.02), (0.07, 0.0)], 8, lambda k: C["steel"])
+    return M, None
+
+
+def relic():
+    """A reliquary (the saint's relic, the pillar of salt: tinted): a little gold case, a window, a cross on top."""
+    M = H.PropMesh()
+    M.box((-0.03, -0.03, -0.02), (0.03, 0.03, 0.08), C["gold"])
+    M.box((0.031, -0.018, 0.0), (0.033, 0.018, 0.06), C["glass_lt"])
+    M.box((-0.005, -0.005, 0.08), (0.005, 0.005, 0.13), C["gold"])
+    M.box((-0.005, -0.02, 0.1), (0.005, 0.02, 0.11), C["gold"])
+    return M, TURN
+
+
+def cards():
+    """A fanned hand of cards (the tarot deck)."""
+    M = H.PropMesh()
+    for k, a in enumerate((-25, 0, 25)):
+        r = Matrix.Rotation(math.radians(a), 3, "X")
+        q = [r @ Vector(p) for p in ((0.002 * k, -0.03, -0.01), (0.002 * k, 0.03, -0.01), (0.002 * k, 0.03, 0.1),
+                                     (0.002 * k, -0.03, 0.1))]
+        M.face([tuple(v) for v in q], C["white"] if k != 1 else C["red"])
+        M.face([tuple(v + Vector((-0.001, 0, 0))) for v in q[::-1]], C["leather"])
+    return M, TURN
+
+
+def charm():
+    """A charm (the good-luck charm, the worry stone, the talisman, the purity seal: tinted): a little disc on a cord."""
+    M = H.PropMesh()
+    M.box((-0.002, -0.002, 0.0), (0.002, 0.002, 0.04), C["cloth_dk"])
+    M.tube([(0.04, 0.0), (0.04, 0.026), (0.052, 0.026), (0.052, 0.0)], 10, lambda k: C["silver"], phase=0.0)
+    return M, TURN
+
+
+def mirror():
+    """A silver hand mirror: the handle, an oval frame and the glass facing +x."""
+    M = H.PropMesh()
+    _haft(M, -0.07, 0.04, 0.01, C["silver_dk"])
+    ring = [(0.0, 0.045 * math.cos(2 * math.pi * i / 12), 0.11 + 0.065 * math.sin(2 * math.pi * i / 12)) for i in range(12)]
+    M.face([(0.004, y, z) for _, y, z in ring], C["glass_lt"])
+    M.face([(-0.004, y, z) for _, y, z in ring[::-1]], C["silver"])
+    for i in range(12):
+        (_, y0, z0), (_, y1, z1) = ring[i], ring[(i + 1) % 12]
+        M.face([(-0.004, y0, z0), (-0.004, y1, z1), (0.004, y1, z1), (0.004, y0, z0)], C["silver_dk"])
+    return M, TURN
+
+
+def _disc(M, centre, axis, r, depth, col, sides=12, face=None):
+    """A short round prism (a speaker, a watch case) centred at `centre`, its faces across `axis` ("x", "y", "z")."""
+    cx, cy, cz = centre
+    ring = []
+    for i in range(sides):
+        a, b_ = r * math.cos(2 * math.pi * i / sides), r * math.sin(2 * math.pi * i / sides)
+        ring.append({"x": (0, a, b_), "y": (a, 0, b_), "z": (a, b_, 0)}[axis])
+    off = {"x": (depth / 2, 0, 0), "y": (0, depth / 2, 0), "z": (0, 0, depth / 2)}[axis]
+    top = [(cx + u + off[0], cy + v + off[1], cz + w + off[2]) for u, v, w in ring]
+    bot = [(cx + u - off[0], cy + v - off[1], cz + w - off[2]) for u, v, w in ring]
+    M.face(top, face or col)
+    M.face(bot[::-1], col)
+    for i in range(sides):
+        j = (i + 1) % sides
+        M.face([bot[i], bot[j], top[j], top[i]], col)
+
+
+def watch():
+    """A pocket watch held out on its chain: the case at +z, its face towards +x."""
+    M = H.PropMesh()
+    M.box((-0.002, -0.002, 0.0), (0.002, 0.002, 0.05), C["silver_dk"])
+    _disc(M, (0.0, 0.0, 0.078), "x", 0.027, 0.012, C["silver"], face=C["white"])
+    return M, TURN
+
+
+def wand():
+    """A wand of rowan: a tapering stick, a knob at the grip."""
+    M = H.PropMesh()
+    M.tube([(-0.06, 0.0), (-0.06, 0.012), (-0.04, 0.012), (-0.035, 0.008), (0.3, 0.004), (0.3, 0.0)], 6,
+           lambda k: C["wood_dk"] if k < 2 else C["haft"])
+    return M, None
+
+
+def staff():
+    """A walking cane (the silver-tipped cane): the hand on the top, the shaft along +z to a silver tip at 0.86 m."""
+    M = H.PropMesh()
+    M.tube([(-0.04, 0.0), (-0.04, 0.02), (0.02, 0.016), (0.03, 0.011), (0.82, 0.011), (0.82, 0.0)], 8,
+           lambda k: C["silver"] if k < 2 else C["wood_dk"])
+    M.tube([(0.82, 0.012), (0.86, 0.008), (0.86, 0.0)], 8, lambda k: C["silver"])
+    return M, None
+
+
+def aspergillum():
+    """An aspergillum: a short handle and a pierced silver ball at +z."""
+    M = H.PropMesh()
+    _haft(M, -0.07, 0.12, 0.01, C["silver_dk"])
+    M.tube([(0.12, 0.0), (0.125, 0.02), (0.15, 0.028), (0.175, 0.02), (0.18, 0.0)], 8, lambda k: C["silver"])
+    return M, None
+
+
+def megaphone():
+    """A megaphone: the pistol grip at the origin, the cone along +z from the mouthpiece to the bell."""
+    M = H.PropMesh()
+    M.tube([(0.0, 0.0), (0.0, 0.025), (0.06, 0.03), (0.3, 0.11), (0.3, 0.0)], 10,
+           lambda k: C["white"] if k != 2 else C["red"], axis_xy=(0.06, 0))
+    M.box((-0.05, -0.014, 0.06), (0.04, 0.014, 0.1), C["plastic"])
+    return M, TURN
+
+
+def boombox():
+    """A boombox carried by its handle: the body below the hand (-x), two speakers facing +y."""
+    M = H.PropMesh()
+    M.box((-0.006, -0.008, -0.12), (0.006, 0.008, 0.12), C["steel_dk"])       # the handle
+    M.box((-0.2, -0.05, -0.17), (-0.02, 0.05, 0.17), C["plastic"])
+    for z in (-0.09, 0.09):
+        _disc(M, (-0.11, -0.052, z), "y", 0.05, 0.004, C["steel_dk"])
+    return M, TURN
+
+
+def shield():
+    """A riot shield in the left hand: the handle at the origin, the clear panel 0.5 x 0.9 m in front of the knuckles."""
+    M = H.PropMesh()
+    M.box((-0.012, -0.012, -0.06), (0.012, 0.012, 0.06), C["plastic"])
+    M.box((0.06, -0.26, -0.46), (0.075, 0.26, 0.46), C["glass_lt"])
+    M.box((0.076, -0.2, 0.2), (0.078, 0.2, 0.28), C["white"])                 # the POLICE band
+    M.box((0.012, -0.01, -0.04), (0.06, 0.01, 0.04), C["plastic"])
+    return M, TURN_L
+
+
+def hand_of_glory():
+    """The Hand of Glory: a withered hand on a short stand, a candle wick burning at each fingertip."""
+    M = H.PropMesh()
+    _haft(M, -0.06, 0.03, 0.012, C["iron_dk"])
+    M.box((-0.012, -0.035, 0.03), (0.012, 0.035, 0.1), C["skin"])
+    tips = []
+    for k, y in enumerate((-0.03, -0.015, 0.0, 0.015, 0.03)):
+        h = 0.16 + (0.01 if k in (1, 2, 3) else -0.01)
+        M.box((-0.005, y - 0.005, 0.1), (0.005, y + 0.005, h), C["skin"])
+        tips.append(h)
+    for y, h in zip((-0.03, -0.015, 0.0, 0.015, 0.03), tips):
+        M.box((-0.004, y - 0.004, h), (0.004, y + 0.004, h + 0.02), C["flame"])
+    _glow_last(M, 30)
+    return M, None
+
+
 BUILD = {
     "revolver": (lambda: H.revolver(), None),
     "flashlight": (lambda: H.flashlight(), H.LENS),
@@ -317,6 +558,27 @@ BUILD = {
     "cutters": (cutters, None),
     "slingshot": (slingshot, None),
     "torch": (torch, (1.0, 0.65, 0.25)),
+    "crucifix": (crucifix, None),
+    "book": (book, None),
+    "beads": (beads, None),
+    "bell": (bell, None),
+    "bowl": (bowl, None),
+    "lantern": (lantern, (1.0, 0.7, 0.35)),
+    "candle": (candle, (1.0, 0.7, 0.35)),
+    "bag": (bag, None),
+    "shaker": (shaker, None),
+    "relic": (relic, None),
+    "cards": (cards, None),
+    "charm": (charm, None),
+    "mirror": (mirror, None),
+    "watch": (watch, None),
+    "wand": (wand, None),
+    "staff": (staff, None),
+    "aspergillum": (aspergillum, None),
+    "megaphone": (megaphone, None),
+    "boombox": (boombox, None),
+    "shield": (shield, None),
+    "hand_of_glory": (hand_of_glory, (0.6, 1.0, 0.6)),
 }
 
 

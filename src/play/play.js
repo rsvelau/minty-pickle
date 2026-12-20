@@ -33,7 +33,7 @@ import { createCharacters, SOCKET_SCALE, CLIP_FALLBACK } from '../render/charact
 import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { tutorialSetup } from '../game/tutorialNight.js';
 import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED } from './skillAnims.js';
-import { handPropOf, KIT } from '../render/handProps.js';
+import { heldPropOf, KIT } from '../render/handProps.js';
 import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 import { TIER_INFO } from '../game/attackTiers.js';
@@ -398,7 +398,7 @@ export function createPlay({
   // put away for a two-handed clip, a left-hand prop, or the flashlight's own skills. Returns the entry.
   const held = [];
   function holdFor(ch, cardId, clip) {
-    const p = handPropOf(cardId);
+    const p = heldPropOf(cardId, clip);
     const torch = ch.root.userData.torch;
     const stow = !!torch && (TWO_HANDED.has(clip) || p?.hand === 'L' || p?.family === 'flashlight');
     if (stow) torch.visible = false;

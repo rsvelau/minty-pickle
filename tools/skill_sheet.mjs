@@ -4,7 +4,7 @@
 //
 //   npx vite --port 5179 &                      (a dev server)
 //   node tools/skill_sheet.mjs [who=mikey] [out=skill-sheet] [clips=all] [yaw=300]
-//   e.g. node tools/skill_sheet.mjs monica /tmp/sheet Swing_2H,Bandage 240
+//   e.g. node tools/skill_sheet.mjs monica /tmp/sheet Swing_2H,Bandage,Present@saints-relic 240
 //
 // URL: SHEET_URL (default http://localhost:5179/). Clips play slowed (SHEET_SLOW, default 4) so no moment is missed.
 import { createRequire } from 'node:module';
@@ -44,6 +44,7 @@ while (Date.now() - t0 < LIMIT_MS) {
   });
   if (!s) { if (seen) break; await page.waitForTimeout(100); continue; }
   seen = true;
+  if (!s.name) last = null;                     // between clips (the same clip may come twice, with two cards)
   if (s.name && s.name !== last) { last = s.name; done = 0; rows.push([s.name, []]); }
   if (s.name) {
     const hit = Number.isFinite(s.hit) ? s.hit : s.dur * 0.4;

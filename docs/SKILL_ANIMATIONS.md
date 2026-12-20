@@ -320,7 +320,7 @@ Ordered by how often each thing is seen: the tutorial first, then the common car
 | 0. Plumbing | **done** 2026-12-20 (notes below) |
 | 1. Tutorial and starters | **done** 2026-12-20: 8 clips, 5 kit families (notes below) |
 | 2. Common attacks | **done** 2026-12-20: 12 clips, 18 kit families (notes below) |
-| 3. Support and self | not started |
+| 3. Support and self | **done** 2026-12-20: 17 clips, 21 kit families (notes below) |
 | 4. Board actions, synergies, TOC | not started |
 | 5. Signatures and legendaries | not started |
 
@@ -369,3 +369,22 @@ Ordered by how often each thing is seen: the tutorial first, then the common car
   skill). A test checks that the reel picks a card with a built prop wherever one exists.
 - **To look at again:** `Butt_Strike` reads best from the side; `Clamp`'s jaws don't move (one rigid prop in the
   right hand); the thrown spear points up on the wind-up (a javelin would be carried level).
+
+### Phase 3 notes (2026-12-20)
+
+- **Clips** (17): `Pray`, `Cast_Bolt`, `Read_Aloud`, `Sprinkle`, `Ring_Bell`, `Shout`, `Drink`, `Brace`, `Veil_Up`,
+  `Fidget`, `Pour_Circle` (a turn of about 190°, keyed in steps under 180° so the hips don't flip), `Set_Low`,
+  `Hammer_Nail`, `Wrap_Lock`, `Pry`, `Crank`, `Tug`. The library is now 37 clips, 258 KB.
+- **Kit families** (21 new, 44 in all, 205 KB of 250): crucifix, book (open), beads, bell, bowl, lantern (hangs below
+  the hand), candle, bag (hangs), shaker, relic, cards, charm, mirror, watch, wand, staff (a cane), aspergillum,
+  megaphone, boombox, shield (left hand), hand_of_glory. The lantern, candle and Hand of Glory glow like the torch.
+  **The kit is near its budget:** Phase 5's legendaries should be their own small files, not more kit families.
+- **A clip can set the hand** (`CLIP_HAND` / `heldPropOf` in handProps.js): `Read_Aloud` holds the book in the left
+  hand (the right is raised), `Hammer_Nail` the spike in the left (the right hammers). The flashlight is put away
+  when the prop goes in the left hand, as before.
+- **Present re-checked** with the crucifix, the saint's relic, the hand mirror and the pocket watch; `Hold_Up` with
+  the kerosene lantern, the Hand of Glory and the candle: all read.
+- **Review:** the reel and `tools/skill_sheet.mjs` take `Clip@card-id` to show a clip with a named card's prop.
+- **To look at again:** the boombox raised for `Shout` covers the face (held on the shoulder would read better);
+  `Pry` levers the bar nearly upright; the sheet can't tell the hands apart from the front (`Hammer_Nail` reads best
+  from the side).
