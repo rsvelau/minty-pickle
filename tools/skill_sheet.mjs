@@ -7,6 +7,8 @@
 //   e.g. node tools/skill_sheet.mjs monica /tmp/sheet Swing_2H,Bandage,Present@saints-relic 240
 //
 // URL: SHEET_URL (default http://localhost:5179/). Clips play slowed (SHEET_SLOW, default 4) so no moment is missed.
+// SHEET_PITCH, SHEET_DIST: the camera's (degrees, cells; default 8, 0.42). SHEET_AT=0.2,0.5: freeze every clip at these times (seconds) in place of the three moments (a frame
+// tools/prop_clip_check.mjs names).
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -17,6 +19,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const [who = 'mikey', out = 'skill-sheet', clipArg = 'all', yawArg = '300'] = process.argv.slice(2);
 const URL = process.env.SHEET_URL ?? 'http://localhost:5179/';
 const SLOW = Number(process.env.SHEET_SLOW ?? 4);
+const CAM = { pitch: Number(process.env.SHEET_PITCH ?? 8), dist: Number(process.env.SHEET_DIST ?? 0.42) };
+const AT = process.env.SHEET_AT ? process.env.SHEET_AT.split(',').map(Number) : null;
 const LIMIT_MS = 30 * 60 * 1000;
 
 await mkdir(out, { recursive: true });
@@ -29,7 +33,7 @@ await page.waitForFunction(() => window.__reviewSkills, null, { timeout: 90000 }
 await page.waitForTimeout(1500);
 const clips = clipArg === 'all' ? null : clipArg.split(',');
 await page.evaluate((s) => { window.__cutsceneSlow = s; }, SLOW);
-page.evaluate(([w, c, y]) => window.__reviewSkills(w, c ?? undefined, { yaw: y }), [who, clips, Number(yawArg)]).catch(() => {});
+page.evaluate(([w, c, y, cam]) => window.__reviewSkills(w, c ?? undefined, { yaw: y, ...cam }), [who, clips, Number(yawArg), CAM]).catch(() => {});
 await page.waitForFunction(() => window.__cutsceneNow()?.cast?.who, null, { timeout: 120000 });
 
 const rows = [];                 // [clip, [file, file, file]]
@@ -48,8 +52,8 @@ while (Date.now() - t0 < LIMIT_MS) {
   if (s.name && s.name !== last) { last = s.name; done = 0; rows.push([s.name, []]); }
   if (s.name) {
     const hit = Number.isFinite(s.hit) ? s.hit : s.dur * 0.4;
-    const marks = [hit * 0.5, hit, hit + (s.dur - hit) * 0.4];
-    if (done < 3 && s.t >= marks[done] - 0.01) {
+    const marks = AT ?? [hit * 0.5, hit, hit + (s.dur - hit) * 0.4];
+    if (done < marks.length && s.t >= marks[done] - 0.01) {
       await page.evaluate(() => { window.__cutsceneSlow = 1e9; });       // freeze
       await page.waitForTimeout(400);
       const file = `${String(rows.length - 1).padStart(2, '0')}_${s.name}_${done}.png`;

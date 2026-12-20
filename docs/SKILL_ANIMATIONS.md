@@ -432,3 +432,29 @@ Ordered by how often each thing is seen: the tutorial first, then the common car
   the censer's rigid chain stood up from the hand mid-swing (now built flung out).
 - **To look at again:** the Ninth Nail is small at the board's scale; `Shoot_Hip` is quick and low, best seen from
   the side.
+
+### Polish notes (2026-12-20)
+
+- **Reworked clips:** `Shoulder_Barge` (a crouched charge, the right shoulder leading, the hips dropped; no longer
+  reads as a turn), `Stare` (a hand shading the eyes, a lean, a look left and right), `Stab_1H` (a straight thrust at
+  chest height from a draw-back at the ribs), `Hold_Up` (the lens points forward, not at the sky), `Pry` (the bar at a
+  lever's angle, not upright), `Shoot_Hip` (0.8 s, a bigger kick and crouch).
+- **New clips** (library 57, 386 KB of 400): `Lob` (the kerosene lantern's Smash Lantern: swung back low, thrown
+  underhand; fallback `Throw`) and `Raise_Lantern` (the lanterns' light skills: held high, hanging plumb; fallback
+  `Hold_Up`). The boombox's Rally is now `Hold_Up` (on Shout it covered the face); `Shout` is the megaphone's alone.
+- **Props:** the Ninth Nail is 0.43 m with a glowing ember tip. Several props' tails were shortened where they ran
+  into the body (extinguisher tank moved in front of the hand, spear, axe, sledge, shovel, bat, torch, lance,
+  harpoon, pyre torch); the chain is 5 links.
+- **Grow-in:** a prop grows into the hand over the first 0.04-0.16 s of its clip and shrinks away over the last
+  (`propGrow` in `src/render/handProps.js`), so it never pops in through the body during the blend.
+- **The clipping check** (`node tools/prop_clip_check.mjs <who> [min cm] [filter]`): poses every clip/prop pair the
+  cards use (24 moments each) and measures how deep the prop goes into the skinned body. Mikey: 58 pairs at 1.5 cm or
+  deeper at the start, 3 at 3 cm or deeper now. All 34 investigators at 3 cm or deeper: 346 (from 411 after the first
+  round of fixes; Susan 2, Mikey 3, Dylan 9, Monica 9, Novak 21). Fixed on the way: the extinguisher in the chest, the
+  spear butt in the hip, the boombox in the face, the bat and shovel butts in the chest and hips in `Swing_2H`, the
+  lantern in the thigh in `Lob`, the boombox in the hips in `Set_Low`, and the arms in `Brace`, `Pour_Circle`,
+  `Cast_Bolt`, `Butt_Strike`, the long-gun clips, `Chop_Overhead`, `Wrap_Lock`, `Pray` and `Poppet_Pin`.
+- **Left as they are:** most of what remains is a handle's tail lying 3-6 cm into the forearm of a bulky figure
+  (the clips are solved on Mikey's 1.78 m rig and shared; a thick forearm swallows the last few cm of a flashlight,
+  sack or haft), a long gun's stock pressed into a broad shoulder, and single-moment grazes mid-swing. Fixing those
+  would mean per-figure arm offsets.

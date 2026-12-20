@@ -47,7 +47,7 @@ TURN_L = Matrix.Rotation(math.radians(135), 4, "Z")  # the same for the left han
 def bat():
     """A wooden baseball bat, 0.84 m: knob, taped handle, the barrel swelling to 66 mm."""
     M = H.PropMesh()
-    rings = [(-0.12, 0.0), (-0.12, 0.024), (-0.105, 0.024), (-0.1, 0.014), (0.12, 0.015), (0.3, 0.022),
+    rings = [(-0.105, 0.0), (-0.105, 0.024), (-0.092, 0.024), (-0.088, 0.014), (0.12, 0.015),   # (the knob just past the lower hand) (0.3, 0.022),
              (0.48, 0.031), (0.66, 0.033), (0.71, 0.03), (0.72, 0.0)]
 
     def col(k):
@@ -130,7 +130,7 @@ def blade():
 def axe():
     """A fireman's axe (and the ice axe): a wooden haft 0.75 m, the head at the far end, the edge at -x."""
     M = H.PropMesh()
-    _haft(M, -0.18, 0.6, 0.016, C["haft"])
+    _haft(M, -0.125, 0.6, 0.016, C["haft"])          # (just past the lower hand: a longer butt hits the forearm)
     M.box((-0.02, -0.018, 0.5), (0.03, 0.018, 0.6), C["red"])               # the eye
     M.hexa([(-0.02, -0.012, 0.5), (-0.02, 0.012, 0.5), (-0.02, 0.012, 0.6), (-0.02, -0.012, 0.6),
             (-0.13, -0.002, 0.46), (-0.13, 0.002, 0.46), (-0.13, 0.002, 0.64), (-0.13, -0.002, 0.64)], C["steel"])
@@ -142,7 +142,7 @@ def axe():
 def sledge():
     """A sledgehammer (the maul, the railroad hammer): a long haft, a heavy block head across it."""
     M = H.PropMesh()
-    _haft(M, -0.2, 0.62, 0.017, C["haft"])
+    _haft(M, -0.125, 0.62, 0.017, C["haft"])
     M.box((-0.09, -0.04, 0.56), (0.09, 0.04, 0.65), C["iron"])
     M.box((-0.1, -0.045, 0.555), (-0.088, 0.045, 0.655), C["iron_dk"])
     M.box((0.088, -0.045, 0.555), (0.1, 0.045, 0.655), C["iron_dk"])
@@ -180,9 +180,10 @@ def crossbow():
 
 
 def spear():
-    """A spear (the improvised spear, St Michael's lance: tinted): the rear hand at the origin, the shaft to 1.3 m."""
+    """A spear (the improvised spear): the rear hand at the origin, the shaft to 1.3 m; only a hand's width behind
+    it (a longer butt runs into the hip at the lunge)."""
     M = H.PropMesh()
-    _haft(M, -0.3, 1.3, 0.014, C["haft"])
+    _haft(M, -0.1, 1.3, 0.014, C["haft"])
     M.box((-0.016, -0.016, 1.18), (0.016, 0.016, 1.3), C["cloth"])                        # the lashing
     _blade(M, 1.28, 1.48, 0.04, t=0.003, spine_x=0.02, tip=0.1)
     return M, TURN
@@ -226,10 +227,10 @@ def jar():
 
 
 def chain():
-    """A chain (the iron chain, the silver chain, the garrotte wire: tinted): links along +z, 0.45 m, toward the other
+    """A chain (the iron chain, the silver chain, the garrotte wire: tinted): links along +z, 0.28 m, toward the other
     hand."""
     M = H.PropMesh()
-    for i in range(9):
+    for i in range(5):                          # 0.28 m: the hands' span when pulled taut (longer runs into the arm)
         z = -0.02 + i * 0.052
         if i % 2:
             M.box((-0.004, -0.014, z), (0.004, 0.014, z + 0.06), C["iron"])
@@ -248,11 +249,12 @@ def can():
 
 
 def extinguisher():
-    """A fire extinguisher, held out by the handle and the hose: the red body along -z, the black horn at +z."""
+    """A fire extinguisher, gripped at its neck and aimed like a gun: the red body out ahead of the hand (+z, so it
+    never runs back into the arm and chest), the valve at the hand, the black horn at the far end."""
     M = H.PropMesh()
-    M.tube([(-0.36, 0.0), (-0.36, 0.06), (-0.04, 0.06), (0.0, 0.03), (0.0, 0.0)], 10, lambda k: C["red"])
-    M.box((-0.012, -0.03, -0.01), (0.012, 0.03, 0.05), C["rubber"])                       # the valve and lever
-    M.tube([(0.05, 0.012), (0.12, 0.012), (0.2, 0.03), (0.2, 0.0)], 8, lambda k: C["rubber"])  # the horn
+    M.box((-0.012, -0.03, -0.04), (0.012, 0.03, 0.03), C["rubber"])                       # the valve and lever
+    M.tube([(0.02, 0.0), (0.02, 0.03), (0.06, 0.06), (0.36, 0.06), (0.36, 0.0)], 10, lambda k: C["red"])
+    M.tube([(0.36, 0.012), (0.42, 0.012), (0.48, 0.03), (0.48, 0.0)], 8, lambda k: C["rubber"])  # the horn
     return M, None
 
 
@@ -293,7 +295,7 @@ def slingshot():
 def torch():
     """A makeshift torch (the pyre-keeper's torch): a stick, a rag head wrapped round its top, the flame glowing."""
     M = H.PropMesh()
-    _haft(M, -0.15, 0.36, 0.014, C["haft"])
+    _haft(M, -0.08, 0.36, 0.014, C["haft"])           # (only a hand's width below the fist: it clears the forearm)
     M.tube([(0.3, 0.0), (0.3, 0.03), (0.42, 0.032), (0.42, 0.0)], 8, lambda k: C["cloth"])
     M.tube([(0.42, 0.028), (0.48, 0.03), (0.56, 0.0)], 6, lambda k: C["flame"])
     M.glow.extend(range(len(M.faces) - 12, len(M.faces)))
@@ -538,10 +540,10 @@ def shovel():
     """A spade (the gravedigger's shovel, the salt-crusted one: tinted): a long haft, a D-grip at the end, the blade
     at +z, its face towards -x (the scoop side)."""
     M = H.PropMesh()
-    _haft(M, -0.35, 0.78, 0.015, C["haft"])
-    M.box((-0.012, -0.05, -0.4), (0.012, 0.05, -0.37), C["iron_dk"])                     # the D-grip's bar
-    M.box((-0.012, -0.05, -0.37), (0.012, -0.04, -0.33), C["iron_dk"])
-    M.box((-0.012, 0.04, -0.37), (0.012, 0.05, -0.33), C["iron_dk"])
+    _haft(M, -0.1, 0.78, 0.015, C["haft"])            # (the D-grip just past the lower hand: it clears the arm in the wind-up)
+    M.box((-0.012, -0.05, -0.15), (0.012, 0.05, -0.125), C["iron_dk"])                    # the D-grip's bar
+    M.box((-0.012, -0.05, -0.125), (0.012, -0.04, -0.09), C["iron_dk"])
+    M.box((-0.012, 0.04, -0.125), (0.012, 0.05, -0.09), C["iron_dk"])
     M.tube([(0.74, 0.0), (0.74, 0.02), (0.82, 0.02), (0.82, 0.0)], 6, lambda k: C["iron"])
     M.hexa([(-0.006, -0.11, 0.8), (0.006, -0.11, 0.8), (0.006, 0.11, 0.8), (-0.006, 0.11, 0.8),
             (-0.01, -0.09, 1.08), (0.002, -0.09, 1.08), (0.002, 0.09, 1.08), (-0.01, 0.09, 1.08)], C["steel_dk"])

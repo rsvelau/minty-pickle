@@ -144,7 +144,8 @@ test('every Equipment skill has an animation (or none for always-on ones)', () =
   assert.equal(by('baseball-bat', 'Bludgeon'), 'Swing_2H');
   assert.equal(by('molotov-cocktail', 'Immolate'), 'Throw');
   assert.equal(by('medical-kit', 'Dress Wound'), 'Bandage');
-  assert.equal(by('compact-boombox', 'Rally'), 'Shout');
+  assert.equal(by('compact-boombox', 'Rally'), 'Hold_Up');   // (held up overhead: raised to the mouth it went into the face)
+  assert.equal(by('megaphone', 'Call'), 'Shout');
   // A card the table doesn't know is read off the card, as before.
   assert.equal(skillClip({ id: 'new-knife' }, { name: 'Pierce', range: 'close', fx: { dmg: 1 } }), 'Melee_Stab');
   assert.equal(skillClip({ id: 'x' }, { name: 'Reload Sniper Shots', fx: { reload: true } }), 'Reload');

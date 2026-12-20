@@ -151,3 +151,21 @@ test('every action type with a clip is one the rules know, every synergy with a 
   const { ACTIVE_SYNERGIES } = await import('../src/game/synergies.js');
   for (const id of Object.keys(SYNERGY_CLIP)) assert.ok(ACTIVE_SYNERGIES.includes(id), id);
 });
+
+test('a hand prop grows into the hand and shrinks away at the ends of its clip', async () => {
+  const { propGrow } = await import('../src/render/handProps.js');
+  assert.equal(propGrow(0, 1), 0);
+  assert.equal(propGrow(1, 1), 0);
+  assert.equal(propGrow(0.5, 1), 1);
+  assert.ok(propGrow(0.1, 1) > 0 && propGrow(0.1, 1) < 1);
+  assert.ok(propGrow(0.2, 1) === 1 && propGrow(0.8, 1) === 1);
+});
+
+test('lanterns hang from the hand: raised plumb and lobbed underhand, never swung overhand', () => {
+  for (const id of ['kerosene-lantern', 'bronze-skull-lantern', 'glowing-salt-lamp']) {
+    const card = EQUIPMENT_CARDS.find((c) => c.id === id);
+    for (const a of card.abilities) assert.ok(!['Throw', 'Hold_Up'].includes(skillClip(card, a)), `${id}: ${a.name}`);
+  }
+  const lamp = EQUIPMENT_CARDS.find((c) => c.id === 'kerosene-lantern');
+  assert.equal(skillClip(lamp, lamp.abilities.find((a) => a.name === 'Smash Lantern')), 'Lob');
+});

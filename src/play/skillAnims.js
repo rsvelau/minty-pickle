@@ -39,10 +39,13 @@ const CLIP_LISTS = {
   Thrust_2H: ['improvised-spear:Pierce', 'saint-michaels-lance:Thrust', 'saint-michaels-lance:Cast Down',
     'saint-michaels-lance:Smite the Serpent'],
   Throw: ['improvised-spear:Javelin', 'molotov-cocktail:Immolate', 'brick:Hurl', 'mason-jar-salt:Hurl',
-    'holy-water-flask:Splash', 'kerosene-lantern:Smash Lantern'],
-  Hold_Up: ['makeshift-torch:Torchlight', 'powerful-flashlight:Illuminate',
-    'bronze-skull-lantern:Ominous Illumination', 'glowing-salt-lamp:Illuminate', 'blessed-candle:Torchlight',
-    'kerosene-lantern:Torchlight', 'hand-of-glory:Light the Fingers'],
+    'holy-water-flask:Splash'],
+  // A lantern hangs from its bail: swung underhand (Lob) and raised straight up (Raise_Lantern), so it never swings
+  // into the arm (tools/prop_clip_check.mjs).
+  Lob: ['kerosene-lantern:Smash Lantern'],
+  Raise_Lantern: ['bronze-skull-lantern:Ominous Illumination', 'glowing-salt-lamp:Illuminate', 'kerosene-lantern:Torchlight'],
+  Hold_Up: ['compact-boombox:Rally', 'makeshift-torch:Torchlight', 'powerful-flashlight:Illuminate',
+    'blessed-candle:Torchlight', 'hand-of-glory:Light the Fingers'],
   Choke: ['iron-chain:Choke', 'heavy-silver-chain:Choke', 'silver-wire-garrotte:Strangle'],
   Wrap_Lock: ['iron-chain:Lock', 'heavy-silver-chain:Lock'],
   Swing_2H: ['baseball-bat:Bludgeon', 'baseball-bat:Shatter', 'log-peavey:Gaffe', 'salt-crusted-shovel:Bludgeon',
@@ -56,7 +59,7 @@ const CLIP_LISTS = {
   Set_Low: ['compact-boombox:Distract', 'tripwire-alarm:Rig the Tripwire', 'spring-snare:Rig the Snare',
     'thermite-charge:Burn Through', 'thermite-charge:Breach', 'coil-of-razor-wire:String Wire',
     'rusty-bear-trap:Set Trap', 'deadfall-trap:Rig Deadfall', 'bonfire:Light Bonfire'],
-  Shout: ['compact-boombox:Rally', 'megaphone:Call'],
+  Shout: ['megaphone:Call'],
   Veil_Up: ['mourning-veil:Weeping Barrier', 'viper-hood:Camouflage'],
   Drink: ['calming-tonic:Sip', 'calming-tonic:Overdose', 'questionable-stimulant:Drink'],
   Brace: ['ice-axe:Brace', 'silver-tipped-cane:Brace', 'riot-shield:Cover', 'riot-shield:Hunker Down'],
@@ -123,7 +126,7 @@ export const TWO_HANDED = new Set(['Swing_2H', 'Chop_Overhead', 'Butt_Strike', '
   'Saw_Rip', 'Shoot_Long', 'Harpoon_Reel', 'Draw_Bow', 'Sling', 'Poppet_Pin', 'Read_Aloud', 'Pray', 'Bandage',
   'Brace', 'Veil_Up', 'Set_Low', 'Hammer_Nail', 'Wrap_Lock', 'Pry', 'Crank', 'Tug', 'Sacrifice', 'Reload',
   'Shoot_Pistol', 'Search_Low', 'Pick_Up', 'Present', 'Hold_Up', 'Duck', 'Shoulder_Barge', 'Reach_Up', 'Bow',
-  'Tinker', 'Push', 'Parry', 'Shoot_Hip', 'Lunge_Step']);
+  'Tinker', 'Push', 'Parry', 'Shoot_Hip', 'Lunge_Step', 'Raise_Lantern']);
 
 // The clip for skill `a` of Equipment `card` (or null: nothing to play, as for an always-on skill).
 export function skillClip(card, a) {

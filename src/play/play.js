@@ -33,7 +33,7 @@ import { createCharacters, SOCKET_SCALE, CLIP_FALLBACK } from '../render/charact
 import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { tutorialSetup } from '../game/tutorialNight.js';
 import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED, moveClips, SYNERGY_CLIP } from './skillAnims.js';
-import { heldPropOf, KIT, SIGNATURE } from '../render/handProps.js';
+import { heldPropOf, propGrow, KIT, SIGNATURE } from '../render/handProps.js';
 import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 import { TIER_INFO } from '../game/attackTiers.js';
@@ -417,7 +417,9 @@ export function createPlay({
       sock.add(holder);
     }
     const release = Number(ch.events?.[clip]?.release);
-    const entry = { ch, holder, torch: stow ? torch : null, t: 0, release: release > 0 ? release : null, done: false };
+    const dur = ch.actions[clip]?.getClip().duration ?? 0;
+    if (holder && dur) holder.scale.setScalar(0);   // grown in by tickHeld (propGrow)
+    const entry = { ch, holder, clip, dur, torch: stow ? torch : null, t: 0, release: release > 0 ? release : null, done: false };
     held.push(entry);
     return entry;
   }
@@ -432,6 +434,11 @@ export function createPlay({
       const e = held[k];
       e.t += dt;
       if (e.release !== null && e.t >= e.release) e.holder?.removeFromParent();
+      if (e.holder && e.dur) {
+        const os = e.ch.oneShot;
+        const t = os?.name === e.clip ? os.action.time : e.t;
+        e.holder.scale.setScalar(SOCKET_SCALE * propGrow(t, e.dur));
+      }
       if (e.t > 0.2 && !e.ch.busy()) { letGo(e); held.splice(k, 1); }
     }
   }

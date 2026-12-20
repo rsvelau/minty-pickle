@@ -416,6 +416,8 @@ stars fade out on the way down.
   monster verbs): a successful action plays its clip on the actor (and the teammate, for a hand-over).
   Phase 5: the signature clips (chainsaw rip, harpoon reel, bow draw, poppet pin, sabre parry, hip fire, fencing
   lunge) and models of their own for the 7 legendaries and the one-off cards (`props/signature-props.glb`).
+  Polish: reworked barge, stare, stab, hold-up, pry and hip fire; new lantern clips (`Lob`, `Raise_Lantern`); props
+  grow into the hand and shrink away at a clip's ends; `tools/prop_clip_check.mjs` finds props going into the body.
 - **Marker layouts** (`src/core/markerLayout.js`): New game → **Markers: Default / Random** (shown for maps with a
   seed list). Default is the map's own placement; Random deals every marker somewhere new from one of the map's
   layout seeds (`src/maps/hawthorn-bend.layouts.json`, 1000 seeds made by `node tools/markerSeeds.mjs`).

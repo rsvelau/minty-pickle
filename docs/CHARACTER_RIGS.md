@@ -119,7 +119,7 @@ actions `Search_Low`, `Pick_Up` (Phase 1); `Swing_1H`, `Chop_Overhead`, `Shoot_L
 `Read_Aloud`, `Sprinkle`, `Ring_Bell`, `Shout`, `Drink`, `Brace`, `Veil_Up`, `Fidget`, `Pour_Circle`, `Set_Low`,
 `Hammer_Nail`, `Wrap_Lock`, `Pry`, `Crank`, `Tug` (Phase 3); `Hand_Over`, `Duck`, `Shoulder_Barge`, `Reach_Up`, `Bow`,
 `Tinker`, `Stare`, `Push`, `Beckon`, `Radio`, `Sacrifice` (Phase 4: board actions, synergies, the TOC); `Saw_Rip`,
-`Harpoon_Reel`, `Draw_Bow`, `Poppet_Pin`, `Parry`, `Shoot_Hip`, `Lunge_Step` (Phase 5: signatures). Props for them come from `public/models/props/hand-kit.glb` (one node per family,
+`Harpoon_Reel`, `Draw_Bow`, `Poppet_Pin`, `Parry`, `Shoot_Hip`, `Lunge_Step` (Phase 5: signatures); `Lob`, `Raise_Lantern` (the polish pass: the lantern thrown underhand, held up hanging plumb). Props for them come from `public/models/props/hand-kit.glb` (one node per family,
 origin at the grip, in the socket's axes) and, for the legendaries and one-offs, `public/models/props/signature-props.glb`, attached at `socket_hand_R` / `_L` while the clip plays.
 
 **Monsters**: one clip per card ability that does something visible, named exactly as on the card

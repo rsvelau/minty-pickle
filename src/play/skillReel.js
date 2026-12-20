@@ -9,10 +9,11 @@ import { EQUIPMENT_BY_ID } from '../game/cards/equipment.js';
 export const REVIEW_CLIPS = [...new Set([...SKILL_CLIPS, ...Object.values(ACTION_CLIP), ...Object.values(MOVE_CLIP),
   ...Object.values(SYNERGY_CLIP)])];
 
-// The scene: `who` (a character id) plays `clips` ('Clip' or 'Clip@card-id'), seen from `yaw` (degrees; 240: three-quarters from the front).
-export function skillReel(who = 'mikey', clips = REVIEW_CLIPS, { yaw = 240 } = {}) {
+// The scene: `who` (a character id) plays `clips` ('Clip' or 'Clip@card-id'), seen from `yaw` (degrees; 240: three-quarters from the front),
+// `pitch` (degrees) and `dist` (cells).
+export function skillReel(who = 'mikey', clips = REVIEW_CLIPS, { yaw = 240, pitch = 8, dist = 0.42 } = {}) {
   const steps = [
-    { cam: { look: '@who', yaw, pitch: 8, dist: 0.42 }, over: 0 },
+    { cam: { look: '@who', yaw, pitch, dist }, over: 0 },
     { light: 'key', at: { at: '@who', dx: -0.25, dy: 0.25, dz: 0.2 }, colour: '#fff4e0', power: 3, reach: 2.5, over: 0 },
     { fade: 'in', over: 0.4 },
   ];

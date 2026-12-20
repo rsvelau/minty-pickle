@@ -51,10 +51,10 @@ export const CLIP_FALLBACK = {
   Choke: 'Melee_Swing', Clamp: 'Melee_Swing', Saw_Rip: 'Melee_Swing', Parry: 'Melee_Swing',
   Stab_1H: 'Melee_Stab', Thrust_2H: 'Melee_Stab',
   Shoot_Hip: 'Shoot_Pistol', Shoot_Sky: 'Shoot_Pistol', Harpoon_Reel: 'Shoot_Long', Draw_Bow: 'Shoot_Long',
-  Sling: 'Throw',
+  Sling: 'Throw', Lob: 'Throw',
   Spray: 'Cast', Cast_Bolt: 'Cast', Poppet_Pin: 'Cast', Present: 'Cast', Read_Aloud: 'Cast', Sprinkle: 'Cast',
   Ring_Bell: 'Cast', Shout: 'Cast', Sacrifice: 'Cast',
-  Pray: 'Use', Hold_Up: 'Use', Drink: 'Use', Bandage: 'Use', Brace: 'Use', Veil_Up: 'Use', Fidget: 'Use',
+  Pray: 'Use', Hold_Up: 'Use', Raise_Lantern: 'Hold_Up', Drink: 'Use', Bandage: 'Use', Brace: 'Use', Veil_Up: 'Use', Fidget: 'Use',
   Pour_Circle: 'Use', Set_Low: 'Use', Hammer_Nail: 'Use', Wrap_Lock: 'Use', Pry: 'Use', Crank: 'Use', Tug: 'Use',
   Lunge_Step: 'Run',
   // Board actions (§5).

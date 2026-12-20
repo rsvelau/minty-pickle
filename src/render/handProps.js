@@ -93,3 +93,14 @@ export function heldPropOf(cardId, clip) {
   const p = handPropOf(cardId);
   return p && CLIP_HAND[clip] ? { ...p, hand: CLIP_HAND[clip] } : p;
 }
+
+// How big a hand prop is drawn `t` seconds into a clip `dur` long (0 to 1): it grows into the hand as the arm leaves
+// its rest pose and shrinks away as it comes back, so it never pokes through the body on the way (in the rest pose a
+// shield sits inside the chest, a long haft runs into the leg: tools/prop_clip_check.mjs).
+export const GROW = [0.04, 0.16];
+export function propGrow(t, dur) {
+  const [a, b] = GROW;
+  const ramp = (x) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+  const k = Math.min(ramp(t), ramp(dur - t));
+  return k * k * (3 - 2 * k);
+}

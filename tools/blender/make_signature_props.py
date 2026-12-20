@@ -109,21 +109,25 @@ def knocker():
 
 
 def ninth_nail():
-    """The Ninth Nail: a long hand-forged iron spike, a square shank, a broad flat head, faintly glowing at the tip."""
+    """The Ninth Nail: a big hand-forged iron spike (made larger than life so it reads at the board's scale), a
+    square shank, a broad flat head, glowing from the tip."""
     M = H.PropMesh()
-    M.tube([(-0.07, 0.0), (-0.07, 0.03), (-0.055, 0.03), (-0.05, 0.0)], 8, lambda k: C["iron"])
-    M.hexa([(-0.01, -0.01, -0.05), (0.01, -0.01, -0.05), (0.01, 0.01, -0.05), (-0.01, 0.01, -0.05),
-            (-0.004, -0.004, 0.2), (0.004, -0.004, 0.2), (0.004, 0.004, 0.2), (-0.004, 0.004, 0.2)], C["iron_dk"])
-    M.tube([(0.2, 0.0055), (0.25, 0.0)], 4, lambda k: C["ember"], phase=math.pi / 4)
-    HK._glow_last(M, 4)
-    M.box((-0.013, -0.013, -0.04), (0.013, 0.013, 0.04), C["cloth"])             # rag wound round the grip
+    M.tube([(-0.08, 0.0), (-0.08, 0.04), (-0.06, 0.04), (-0.055, 0.0)], 8, lambda k: C["iron"])
+    M.hexa([(-0.016, -0.016, -0.055), (0.016, -0.016, -0.055), (0.016, 0.016, -0.055), (-0.016, 0.016, -0.055),
+            (-0.006, -0.006, 0.28), (0.006, -0.006, 0.28), (0.006, 0.006, 0.28), (-0.006, 0.006, 0.28)], C["iron_dk"])
+    M.hexa([(-0.0085, -0.0085, 0.16), (0.0085, -0.0085, 0.16), (0.0085, 0.0085, 0.16), (-0.0085, 0.0085, 0.16),
+            (-0.0065, -0.0065, 0.28), (0.0065, -0.0065, 0.28), (0.0065, 0.0065, 0.28), (-0.0065, 0.0065, 0.28)],
+           C["ember"])
+    M.tube([(0.28, 0.0085), (0.35, 0.0)], 4, lambda k: C["ember"], phase=math.pi / 4)
+    HK._glow_last(M, 10)
+    M.box((-0.02, -0.02, -0.045), (0.02, 0.02, 0.05), C["cloth"])                # rag wound round the grip
     return M, None
 
 
 def lance():
     """Saint Michael's Lance: a long ash shaft, a gilt leaf-shaped head over a winged collar, a pennant."""
     M = H.PropMesh()
-    HK._haft(M, -0.3, 1.3, 0.015, C["haft"], sides=8)
+    HK._haft(M, -0.1, 1.3, 0.015, C["haft"], sides=8)                                # (a short butt: see the kit's spear)
     M.tube([(1.24, 0.0), (1.24, 0.022), (1.3, 0.022), (1.3, 0.0)], 8, lambda k: C["gold"])
     _plate(M, [(-0.09, 1.25), (-0.02, 1.3), (0.02, 1.3), (0.09, 1.25), (0.02, 1.27), (-0.02, 1.27)], 0.004,
            C["gold"], rim=C["holy_dk"])                                              # the wings
@@ -161,7 +165,7 @@ def necro_grimoire():
 def pyre_torch():
     """The Pyre-Keeper's Torch: a black iron torch, a twisted shaft, a caged brazier holding a tall flame."""
     M = H.PropMesh()
-    M.tube([(-0.16, 0.0), (-0.16, 0.018), (-0.14, 0.014), (0.3, 0.016), (0.33, 0.026), (0.33, 0.0)], 8,
+    M.tube([(-0.09, 0.0), (-0.09, 0.018), (-0.075, 0.014), (0.3, 0.016), (0.33, 0.026), (0.33, 0.0)], 8,   # (short below the fist)
            lambda k: C["iron_dk"] if k != 3 else C["iron"])
     for i in range(4):                                                            # the cage bars
         a = math.pi / 4 + i * math.pi / 2
@@ -258,7 +262,7 @@ def harpoon_gun():
     muzzle."""
     M = H.PropMesh()
     M.box((-0.08, -0.016, -0.09), (-0.03, 0.016, 0.02), C["stock"])                 # the grip
-    M.box((-0.04, -0.022, -0.2), (0.03, 0.022, 0.04), C["stock"])                  # the stock behind
+    M.box((-0.04, -0.022, -0.13), (0.03, 0.022, 0.04), C["stock"])                 # the stock behind (short: clears the chest)
     M.tube([(0.0, 0.0), (0.0, 0.02), (0.5, 0.018), (0.5, 0.0)], 8, lambda k: C["gun"], axis_xy=(0.0, 0))
     HK._disc(M, (0.0, 0.05, 0.12), "y", 0.04, 0.03, C["steel_dk"], face=C["cloth"])   # the line reel
     M.tube([(0.5, 0.006), (0.66, 0.006)], 6, lambda k: C["steel"])
