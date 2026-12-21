@@ -116,13 +116,12 @@ test('the rescued join the roster after a win only, as they were met', () => {
   assert.equal(c.name, r.name);
   assert.deepEqual(c.stats, r.character.stats, 'as they were dealt when met');
   assert.equal(c.survivor.rescued, 'insane-survivor');
-  // Through the profile: the hunt's survivor first, then the rescued one.
+  // Through the profile: the rescued one (a won hunt deals no survivor of its own any more, 2026-12-20).
   const prof = newProfile('t');
   s.state.won = true; s.state.gameId = 'g1';
   const rec = finishGame(prof, s.state, { stars: 2, seed: 7 });
-  assert.equal(rec.rescued.length, 1);
-  assert.ok(takeSurvivor(prof).ok);
-  assert.equal(prof.pending?.survivor?.name, r.name);
+  assert.equal(rec.survivor?.name, r.name);                       // the rescued one, first in line
+  assert.equal(rec.rescued.length, 0);
   assert.ok(takeSurvivor(prof).ok);
   assert.ok(prof.roster.characters.some((x) => x.name === r.name));
 });

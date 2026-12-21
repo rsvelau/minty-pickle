@@ -80,7 +80,7 @@ test('a won hunt saves a survivor on a look the roster lacks', () => {
 // A finished game's state, enough for finishGame.
 const endState = (id, won, players) => ({ gameId: id, won, players: players.map((p) => ({ inventory: { obolcraft: Array(p.obols ?? 0).fill({ type: 'attack' }) }, injuries: { P: 0, M: 0, S: 0 }, ...p })) });
 
-test('profiles: a win deals the survivor, the fallen wait on Obols, nothing settles twice', () => {
+test('profiles: a win deals no survivor (2026-12-20), the fallen wait on Obols, nothing settles twice', () => {
   const p = newProfile('Ada');
   assert.equal(p.roster.characters.length, 4);
   beginGame(p, { id: 'g1', characters: ['mikey', 'dylan', 'monica', 'susan'] });
@@ -89,19 +89,19 @@ test('profiles: a win deals the survivor, the fallen wait on Obols, nothing sett
   const pend = finishGame(p, st, { stars: 1, monster: 'Barghest', seed: 42 });
   assert.deepEqual(pend.earned, { carried: 4, bonus: 0 });   // a 1★ fight: no bonus
   assert.equal(p.obols, 4);
-  assert.equal(powerLevel(pend.survivor).rating, 'D');
+  assert.equal(pend.survivor, null);                                      // no survivor for a won hunt
   assert.deepEqual(pend.fallen, ['dylan']);
   assert.equal(p.active, null);
   assert.deepEqual(p.tally, { games: 1, wins: 1, losses: 0, abandoned: 0 });
   assert.equal(finishGame(p, st, { stars: 1 }), null);                    // a save of it loaded again: already settled
-  assert.equal(takeSurvivor(p).ok, true);
-  assert.equal(p.roster.characters.length, 5);
+  assert.equal(takeSurvivor(p).ok, false);
+  assert.equal(p.roster.characters.length, 4);
   assert.equal(decideFallen(p, 'dylan', true).ok, true);                  // a starter: free
   assert.equal(p.obols, 4);
   assert.equal(p.pending, null);
   // Round-trips through storage.
   const back = readProfile(JSON.parse(JSON.stringify(p)));
-  assert.equal(back.roster.characters.length, 5);
+  assert.equal(back.roster.characters.length, 4);
   assert.deepEqual(back.settled, ['g1']);
   assert.equal(back.obols, 4);
 });
@@ -113,10 +113,9 @@ test('the purse: a win brings home the Obols held plus the stars\' bonus; a loss
   addToRoster(p.roster, b);
   beginGame(p, { id: 'g1', characters: ['mikey', b.id] });
   // A teammate from someone else's campaign (online) holds Obols too: not this profile's.
-  finishGame(p, endState('g1', true, [{ character: 'mikey', obols: 2 }, { character: b.id, obols: 1 }, { character: 'not-mine', obols: 9 }]), { stars: 3 });
-  assert.deepEqual(p.pending.earned, { carried: 3, bonus: 10 });
+  const won = finishGame(p, endState('g1', true, [{ character: 'mikey', obols: 2 }, { character: b.id, obols: 1 }, { character: 'not-mine', obols: 9 }]), { stars: 3 });
+  assert.deepEqual(won.earned, { carried: 3, bonus: 10 });
   assert.equal(p.obols, 13);
-  takeSurvivor(p, { decline: true });
   beginGame(p, { id: 'g2', characters: [b.id] });
   finishGame(p, endState('g2', false, [{ character: b.id, dead: true, obols: 5 }]), { stars: 4 });
   assert.deepEqual(p.pending.earned, { carried: 0, bonus: 0 });            // lost: nothing comes home
@@ -152,6 +151,8 @@ test('profiles: starting another game abandons the one under way; a full roster 
   while (p.roster.characters.length < rosterCap(p.roster)) addToRoster(p.roster, generateSurvivor(p.roster.characters.length * 31, 1));
   beginGame(p, { id: 'g3', characters: ['monica'] });
   finishGame(p, endState('g3', true, [{ character: 'monica' }]), { stars: 1, seed: 9 });
+  // A survivor waiting (a rescue or an Operation's reward; a won hunt deals none any more).
+  p.pending = { game: 'g3', outcome: 'won', survivor: generateSurvivor(99, 1), rescued: [], fallen: [], earned: { carried: 0, bonus: 0 } };
   assert.equal(takeSurvivor(p).ok, false);                                // full
   assert.equal(takeSurvivor(p, { retireId: 'susan' }).ok, true);
   assert.equal(p.roster.characters.length, rosterCap(p.roster));

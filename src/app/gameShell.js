@@ -32,7 +32,7 @@ import builtinCapeLament from '../maps/cape-lament.json';
 import capeLamentLayouts from '../maps/cape-lament.layouts.json';
 import { mapWithLayout } from '../core/markerLayout.js';
 import { CHARACTER_BY_ID, GRADE_COLOURS, STATS, powerLevel, bestStats } from '../game/cards/characters.js';
-import { TEMPLATES, generateSurvivor, starRating } from '../game/cards/survivors.js';
+import { TEMPLATES, generateSurvivor } from '../game/cards/survivors.js';
 import { getRoster } from '../play/rosterStore.js';
 import { currentProfile, saveProfile, listProfiles, switchProfile, createProfile, renameProfile, deleteProfile, saveId } from '../play/profileStore.js';
 import { newGameId, beginGame, abandonGame, finishGame, takeSurvivor, decideFallen, refreshSeats, closePile, closeReport } from '../game/profile.js';
@@ -626,8 +626,8 @@ function showNewGame() {
     const drawStars = () => {
       el.querySelectorAll('#ngStars button').forEach((b) => b.classList.toggle('on', Number(b.dataset.stars) === stars));
       el.querySelector('#ngStarsNote').textContent = stars
-        ? `A ${starLabel(stars)} monster. Win, and you save a survivor about ${starRating(stars)} rank${stars >= 6 ? ', with an SS in something' : ', now and then with a stat above it'}.`
-        : `Any monster you've opened (up to ${starLabel(solo)}). Win, and the survivor you save matches its stars.`;
+        ? `A ${starLabel(stars)} monster. A win brings home Obols; new investigators come from the survivors you get to the van, and from Operations.`
+        : `Any monster you've opened (up to ${starLabel(solo)}). A win brings home Obols; new investigators come from the survivors you get to the van, and from Operations.`;
     };
     el.querySelectorAll('#ngStars button').forEach((b) => b.addEventListener('click', () => { stars = Number(b.dataset.stars); drawStars(); }));
     drawStars();

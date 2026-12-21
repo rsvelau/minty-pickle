@@ -29,7 +29,6 @@ import { publicState } from '../src/game/mystery.js';
 import { makeBot } from '../src/game/bot.js';
 import { replay } from '../src/game/replay.js';
 import { MONSTER_CARDS } from '../src/game/cards/monsters.js';
-import { generateSurvivor } from '../src/game/cards/survivors.js';
 
 export const IDLE_MS = 60_000;        // a player idle this long can be voted past
 export const DROP_GRACE_MS = 15_000;  // a dropped player's seat waits this long before a bot steps in
@@ -273,8 +272,8 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     const stars = card?.stars ?? 1;
     results = {
       gameId: st.gameId, won: !!st.won, stars, monster: card?.name ?? null,
-      // One survivor, the same for everyone who wins: each takes a copy onto their own roster.
-      survivor: st.won ? generateSurvivor(Math.floor(random() * 2 ** 32) >>> 0, stars) : null,
+      // No survivor for a won hunt (designer, 2026-12-20: only in-game rescues and the Operations ladder add to a roster).
+      survivor: null,
       players: seats.slice(0, settings.players).map((s, k) => {
         const pl = st.players[k];
         return {

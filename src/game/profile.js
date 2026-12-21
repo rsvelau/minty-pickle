@@ -141,7 +141,7 @@ export function abandonGame(profile, players = null, { fight = false } = {}) {
 }
 export const markSettled = (profile, id) => { profile.settled = [...profile.settled.filter((x) => x !== id), id].slice(-SETTLED_KEEP); };
 
-// A finished game (state: the rules state at the end). Settles the roster, fills the purse, deals the survivor of a win, and
+// A finished game (state: the rules state at the end). Settles the roster, fills the purse, lines up the rescued (a win), and
 // leaves the choices (pending) for the player. Returns the game's record (survivor, fallen, what the purse gained; it is
 // also profile.pending while there is something to decide), or null (not this profile's game, or already settled).
 // `stars`: the monster's stars; `seed`: for the survivor (default: random).
@@ -169,8 +169,9 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
   profile.obols += carried + bonus;
   const record = {
     game: id, outcome, monster, stars,
-    survivor: state.won ? rewardSurvivor(profile.roster, stars, seed) : null,
-    // The survivors the team brought to the van (rescue.js), a win only: they come after the hunt's survivor.
+    // No survivor for a won hunt any more (designer, 2026-12-20): new investigators come only from the survivors
+    // brought to the van in the game (rescue.js, a win only) and from the Operations ladder (cards/operations.js).
+    survivor: null,
     rescued: rescuedCharacters(state, stars).filter((c) => !findInRoster(profile.roster, c.id)),
     fallen, earned: { carried, bonus, ...(stolen ? { stolen } : {}) },
   };
@@ -265,7 +266,7 @@ export function finishOnlineGame(profile, results, you) {
   const carried = results.won ? mine.reduce((n, p) => n + (p.obols | 0), 0) : 0;
   const bonus = results.won ? starBonus(results.stars) : 0;
   profile.obols += carried + bonus;
-  const survivor = results.won && results.survivor ? JSON.parse(JSON.stringify(results.survivor)) : null;
+  const survivor = null;   // no survivor for a won hunt (2026-12-20; finishGame)
   const record = { game: id, outcome, monster: results.monster, stars: results.stars, survivor, fallen, earned: { carried, bonus }, online: true };
   if (profile.home) { record.home = homeDay(profile, { played: mine.map((p) => p.character), stars: results.stars, seed: hashId(id), fight: true }); record.fallen.push(...(record.home.incursion?.died ?? [])); if (record.home.incursion) record.incursion = record.home.incursion; }
   profile.pending = record;

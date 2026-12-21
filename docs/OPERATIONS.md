@@ -114,7 +114,7 @@ midnight; a Cleanup-specific star rating.
 1. Solo stars are opened for the whole profile, not per character (the brief said "a character"): per character
    would lock new survivors out of the stars their grade suits. Say if it should be per character.
 2. Inside a series the Operations open one after another; the series' last opens the next series.
-3. No survivor for each night won any more (only the ladder's reward and those rescued to the van). Bring it back?
+3. Settled (designer, 2026-12-21): no survivor for a won night or hunt, in or out of an Operation; only in-game rescues and the ladder.
 4. The last Operation of a series gives only the grade-higher survivor, not both.
 5. Existing profiles start at First Shift too: solo Investigations are shut until it is done.
 6. ★★★★★ Investigations are always the Adze (the only 5★ monster), so the S series' cases are all the Adze.

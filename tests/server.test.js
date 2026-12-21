@@ -174,7 +174,7 @@ test('clients on other rules are turned away; unknown codes too', () => {
   assert.match(lost.errors.at(-1), /no game with that code/);
 });
 
-test('each player settles their own: a survivor copy for everyone, dropped means Demoralized not dead, Obols by owner', () => {
+test('each player settles their own: no survivor for a win, dropped means Demoralized not dead, Obols by owner', () => {
   const a = newProfile('Ada'), b = newProfile('Bo');
   const results = {
     gameId: 'online-ABCDE-x', won: true, stars: 2, monster: 'Werewolf',
@@ -189,7 +189,7 @@ test('each player settles their own: a survivor copy for everyone, dropped means
   const rb = finishOnlineGame(b, results, 'p2');
   assert.deepEqual(ra.earned, { carried: 3, bonus: 5 });
   assert.deepEqual(rb.earned, { carried: 2, bonus: 5 });
-  assert.equal(a.pending.survivor.name, b.pending.survivor.name);   // the same survivor, a copy each
+  assert.equal(ra.survivor, null);                                    // no survivor for a won hunt (2026-12-20)
   assert.deepEqual(findInRoster(a.roster, 'mikey').injuries, { P: 1, M: 0, S: 0 });
   const bm = findInRoster(b.roster, 'mikey');
   assert.equal(bm.down, undefined, 'dropped: the bot\'s death does not count');

@@ -102,7 +102,8 @@ stars fade out on the way down.
   game carries its players' characters (`state.characters`, save format 7), so it loads after one has left.
 - **The campaign** (docs/CAMPAIGN.md; `src/game/profile.js`, `src/play/profileStore.js`): **profiles**, each its own
   campaign from the first four (create, rename, switch and delete from the title screen's profile button; the last
-  one played loads by itself). Win a hunt and a survivor of its stars joins (a full roster retires someone or lets
+  one played loads by itself). New investigators come only from survivors brought to the van in a game and from the
+  Operations ladder (designer, 2026-12-20; a won hunt no longer deals one; a full roster retires someone or lets
   them go); the fallen are revived from the profile's Obol purse (D free, C 2, B 4, A 8, S 16, SS 32) or go to the
   Graveyard. A win brings home the Obols your investigators hold plus a bonus by stars (★★ 5 … ★★★★★ 20). Injuries stay after a game; every game sat out heals a tier in each track. Abandoning a game (or
   starting another while one is under way) leaves everyone in it **Demoralized** for 3 games. New game →

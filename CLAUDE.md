@@ -71,7 +71,8 @@ merges straight into `main` (no pull requests unless asked): `git fetch origin m
   tutorial still offered. Investigations (one night) and Operations (several nights, items and injuries carried).
 - **The Operations ladder** (2026-12-20): First Shift for the starters, then 4 Operations a series, D to S, harder each.
   First completion: a survivor a little above the grade; a series' last: a grade up. Solo stars open by series.
-  Cards are hidden in the Card viewer until met.
+  Cards are hidden in the Card viewer until met. No survivor for a won hunt: new investigators come only from in-game
+  survivor events (rescue.js) and Operation rewards.
 
 ## Adding a monster (the designer sends specs)
 Design against `docs/MONSTER_DESIGN.md` (the monster design principles, in priority order) before building; read its

@@ -1,5 +1,6 @@
 // The roster: the investigators you have (designer, 2026-12-01). It starts with the four starters (Mikey, Dylan,
-// Monica and Susan: cards/characters.js CHARACTERS); every won hunt adds a survivor (cards/survivors.js). At most
+// Monica and Susan: cards/characters.js CHARACTERS); new ones come from survivors brought to the van in a game (rescue.js) and from
+// the Operations ladder's rewards (cards/operations.js; no survivor for a won hunt since 2026-12-20). At most
 // its cap (roster.cap: the Home Base Dormitory's, 10 to 40, set by game/profile.js; ROSTER_MAX without one): past
 // that, someone has to be retired to make room (the starters too). An investigator who dies on
 // a mission and isn't revived right after it goes to the Graveyard, for good.
