@@ -1785,14 +1785,15 @@ body.bot-turn #playTray, body.bot-turn #trayPill { display: none !important; }
 .case-skip { margin: 10px 0; padding: 10px 12px; border-radius: 10px; border: 1px dashed rgba(122, 26, 16, 0.45); background: rgba(122, 26, 16, 0.06); display: grid; gap: 6px; justify-items: start; }
 .case-skip .case-note { margin: 0; }
 
-/* Death's Door on the player whose turn it is: a red edge on the screen (combatFx.js). */
-body.deaths-door::after {
+/* Death's Door on the player whose turn it is: a red edge on the screen (combatFx.js). In a game only: the class can
+   outlive the game (the tutorial ends with Mikey at Death's Door, then Home Base), so the edge never shows elsewhere. */
+body.mode-game.deaths-door::after {
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 5;
   box-shadow: inset 0 0 90px 18px rgba(200, 20, 20, 0.45);
   animation: dd-pulse 2.4s ease-in-out infinite;
 }
 @keyframes dd-pulse { 50% { box-shadow: inset 0 0 120px 26px rgba(200, 20, 20, 0.6); } }
-@media (prefers-reduced-motion: reduce) { body.deaths-door::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { body.mode-game.deaths-door::after { animation: none; } }
 body.cutscene-on.deaths-door::after { display: none; }
 
 /* Launching a skill: the button presses in, flashes gold and throws off a ring (panels.js launch). */

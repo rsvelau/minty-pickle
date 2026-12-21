@@ -135,8 +135,8 @@ function setMode(mode) {
   const orbits = (x) => x === 'game' || x === 'home';   // one finger moves the camera on the board (nothing to paint there)
   if (orbits(mode) && !orbits(ui.mode)) { editorOrbit = ui.orbitMode; setOrbitMode(true); }
   if (mode === 'editor' && ui.mode !== 'editor') setOrbitMode(editorOrbit);
+  if (mode !== 'home' && ui.mode === 'home') leaveHome();   // (before ui.mode changes: it checks the old mode)
   ui.mode = mode;
-  if (mode !== 'home' && ui.mode === 'home') leaveHome();
   for (const m of ['title', 'editor', 'game', 'home']) document.body.classList.toggle(`mode-${m}`, mode === m);
   $('#gameMenuBtn').hidden = mode !== 'game';
   $('#panelTitle').textContent = mode === 'game' ? (game?.name ?? 'Midnight Shift') : 'Grid Planner';
