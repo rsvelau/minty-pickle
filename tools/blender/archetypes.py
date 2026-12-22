@@ -1,4 +1,4 @@
-"""Midnight Shift: the archetypes: forty-five more investigators (make_roster.py builds them like the rest).
+"""Midnight Shift: the archetypes: fifty more investigators (make_roster.py builds them like the rest).
 
 Five looks for each specialism (a found survivor whose best stat is that one has a chance of wearing one of them:
 src/game/cards/survivors.js ARCHETYPES) and ten more ordinary people of the 1990s. Their faces are in
@@ -641,11 +641,84 @@ def add(enrol):
                    dict(kind="cord", path=[(0, 1.42), (30, 1.455), (70, 1.476), (180, 1.482), (-70, 1.476), (-30, 1.455), (0, 1.42)], r=.0045, colour="#f0ead8", n=4)])
 
 
+    # ============================================================================================
+    # Marksmanship: people who shoot for sport, for meat or for a living (the police and the army have their own looks)
+    # ============================================================================================
+    BUFFALO = ("plaid", "#8e2420", [(0, 12, "#17131a", .80)], 24)
+    BLAZE = ("nylon", "#f2621a")
+    person("hutchins", "Earl Hutchins", 1.77, "male",
+           sex="m", build="stocky", skin="#e0a88c",
+           face=dict(iris="#6a7a5a", brow="#8a8078", beard="#a8a096"),
+           hair=dict(style="short", colour="#8a8078", lift=.010, side=.008, back=.008, front=.006, cut_above=1.735, count=600),
+           hat=dict(kind="trucker", colour="#f2621a", mesh="#d8541a", logo="#3a4a2a", bill="#3a4a2a"),
+           torso=dict(pattern=BLAZE, open=True, tucked=False, ease=.030, edge="#a83e10", edge_deg=30, inner_deg=22, under=BUFFALO,
+                      decals=[("pockets", .93, 26, .12, 52), ("band", .775, .80, "#a83e10"), ("box", 180, 1.30, 62, .10, "#f4f0e4", 1, "#1c1a18"), ("text", 180, 1.30, "417", 3, "#1c1a18"), ("box", 44, 1.32, 22, .06, "#c84c12", 1, "#a83e10")]),
+           sleeves=dict(pattern=BUFFALO, fit=.026, cuff="#5a1814", cuff_band="#5a1814"), hands=dict(glove="#5a4632", fingerless=True),
+           legs=dict(pattern=("woodland", ["#5a5a3a", "#3a4428", "#4a3a28", "#1e1e18"]), fit="loose", decals=[("bunch",), ("stain", .25, .40, 9, 7, "#3a2c1c")]),
+           shoes=dict(kind="boot", colour="#4a3a26", detail="laces scuff", sole="#1e1a16", lace="#c8a860"),
+           extras=[dict(kind="binoculars", z=1.19), dict(kind="belt", colour="#3a2a1c", z=.965, under=True, buckle="#a8a49a")])
+
+    SHIRT = ("solid", "#d8c49a", .04)
+    person("calloway", "Wade Calloway", 1.85, "male",
+           sex="m", build="lean", skin="#d89a78",
+           face=dict(iris="#5a8aa8", brow="#6a4a30", beard="#7a5636"),
+           hair=dict(style="short", colour="#6a4a30", lift=.010, side=.007, back=.009, front=.006, cut_above=1.735, count=700),
+           hat=dict(kind="cowboy", colour="#c8b08a", band="#3a2416", brim=.088, curl=.044, snap=.022),
+           torso=dict(pattern=SHIRT, tucked=True, lower=DENIM, waist=.985, ease=.014,
+                      panels=[("#7a2a22", 1.36, 1.5)], decals=[("line", -180, 1.36, 180, 1.36, 1.6, "#f0e6cc"), ("buttons", 0, 1.02, 1.42, 7, "#f4eede", 1.5), ("line", 0, 1.0, 0, 1.46, 1.0, "#a8946a"), ("pockets", 1.27, 17, .075, 40),
+                                                                ("star", 34, 1.42, 5, "#e8c868"), ("star", -34, 1.42, 5, "#e8c868")]),
+           sleeves=dict(pattern=SHIRT, fit=.016, cuff="#7a2a22", cuff_band="#7a2a22"), legs=dict(pattern=DENIM, fit="straight", decals=[("seam", 1.2, "#c89a48"), ("fade", "#9ab4d4"), ("bunch",)]),
+           shoes=dict(kind="boot", colour="#6a3a20", detail="shine", sole="#2a1a12"),
+           extras=[dict(kind="gunbelt", colour="#5a3018"),
+                   dict(kind="cord", path=[(-3, 1.24), (-2, 1.34), (0, 1.44)], r=.003, colour="#1c1614"), dict(kind="cord", path=[(4, 1.25), (3, 1.34), (0, 1.44)], r=.003, colour="#1c1614"),
+                   dict(kind="item", theta=0, z=1.405, size=(.026, .008, .032), colour="#c8ccd0", face="#2a8a8a", face_z=0, out=.008)])
+
+    VEST = ("solid", "#24365a", .05)
+    person("marsh", "Peggy Marsh", 1.68, "female",
+           sex="f", build="average", skin="#e8b89a",
+           face=dict(iris="#5a6a48", brow="#8a5a34", lip="#b8584e"),
+           hair=dict(style="long", open="face", colour="#a8683a", light="#d89a60", lift=.012, side=.010, back=.014, front=.010, bottom=1.60, cut_above=1.735, ponytail=dict(tie="#24365a", low=True)),
+           hat=dict(kind="trucker", colour="#f0ece2", mesh="#24365a", logo="#c02a2a", bill="#24365a"),
+           glasses=dict(kind="aviator", colour="#3a3c40", lens="#e8a828"),
+           torso=dict(pattern=VEST, open=True, tucked=False, ease=.022, edge="#c02a2a", edge_deg=28, inner_deg=20, under=("solid", "#f0ece2", .03),
+                      decals=[("box", -46, 1.36, 24, .13, "#7a4a2a", 1, "#5a341c"), ("oval", 44, 1.36, 13, .045, "#e8c040", "#c02a2a"), ("oval", 58, 1.30, 11, .038, "#f0ece2", "#2a6a3a"), ("star", 40, 1.29, 5, "#e8c040"),
+                              ("pockets", .92, 26, .11, 52), ("box", 180, 1.34, 78, .055, "#c02a2a"), ("text", 180, 1.34, "SKEET", 2, "#f4f0e6"), ("star", 180, 1.22, 15, "#e8c040"), ("text", 180, 1.10, "CHAMP", 2, "#f4f0e6")]),
+           sleeves=dict(pattern=("solid", "#f0ece2", .03), length="short", fit=.016, hem="#24365a"), hands=dict(glove="#7a4a2a", fingerless=True),
+           legs=dict(pattern=KHAKI, fit="straight", decals=[("crease",), ("bunch",)]), shoes=dict(kind="sneaker", colour="#6a4a32", detail="laces panel", accent="#4a3220", sole="#e0d8c4", lace="#e8e0cc"),
+           extras=[dict(kind="earmuffs", colour="#c02a2a"), 
+                   dict(kind="item", theta=98, z=.93, size=(.095, .060, .100), colour="#5a3a22"), dict(kind="item", theta=98, z=.985, size=(.075, .040, .020), colour="#c02a2a", out=.012)])
+
+    RACE = ("nylon", "#e8ecf2")
+    person("solberg", "Ingrid Solberg", 1.75, "female",
+           sex="f", build="athletic", skin="#f0c4ac",
+           face=dict(iris="#5a90b8", brow="#b89a68", lip="#c87a70"),
+           hair=dict(style="sleek", open="sleek", colour="#d8bc7c", light="#f4e2ac", lift=.012, side=.009, back=.011, bottom=1.6, angle=80, shine=True, braids=dict(n=2, length=.20, lo=150, hi=210)),
+           torso=dict(pattern=RACE, tucked=False, ease=.010, decals=[("band", 1.36, 1.5, "#1a3a7a"), ("band", 1.335, 1.36, "#c8202c"), ("vstripe", 66, 88, .775, 1.36, "#1a3a7a"), ("vstripe", -88, -66, .775, 1.36, "#1a3a7a"),
+                                                                     ("box", 0, 1.22, 58, .15, "#f0c820", 1, "#1a1c20"), ("text", 0, 1.21, "7", 5, "#1a1c20"), ("box", 180, 1.22, 58, .15, "#f0c820", 1, "#1a1c20"), ("text", 180, 1.21, "7", 5, "#1a1c20"), ("zip", 0, 1.32, 1.49, "#c8ccd4")],
+                      collar=dict(colour="#1a3a7a", rows=[(1.455, .118, .094), (1.52, .092, .080)], lo=20, hi=340, step=20)),
+           sleeves=dict(pattern=RACE, fit=.006, cuff="#1a3a7a", decals=[("band", 0, .30, "#1a3a7a"), ("band", .30, .35, "#c8202c")]), hands=dict(glove="#1a1c22"),
+           legs=dict(pattern=("nylon", "#1a3a7a"), fit="tight", decals=[("stripe", "#e8ecf2", 4)]), shoes=dict(kind="hightop", colour="#e8ecf0", detail="laces panel", accent="#c8202c", accent2="#1a3a7a", sole="#1a1c20"),
+           extras=[dict(kind="headband", colour="#c8202c", stripe="#f4f4f4", z=1.735, h=.044, out=.015), dict(kind="rifle", wood="#c89a5a", strap="#1a1c22"), dict(kind="armband", colour="#1a1c22", at=.24, len=.08)])
+
+    person("reyes", "Dominic Reyes", 1.83, "male",
+           sex="m", build="broad", skin="#b87c56",
+           face=dict(iris="#4a3420", brow="#1c1412", beard="#1e1614"),
+           hair=dict(style="long", open="face", colour="#1c1614", light="#44362e", lift=.012, side=.010, back=.014, front=.012, bottom=1.60, shine=True, ponytail=dict(tie="#5a3a22", low=True)),
+           glasses=dict(kind="aviator", colour="#c8a850", lens="#2a2018"),
+           torso=dict(pattern=("solid", "#4e3524", .10), open=True, tucked=False, ease=.030, edge="#2a1a10", edge_deg=30, inner_deg=22, under=("solid", "#23262a", .05),
+                      collar=dict(colour="#3a261a", rows=[(1.45, .130, .100), (1.52, .112, .092)], lo=44, hi=316, step=30),
+                      decals=[("pockets", .95, 22, .10, 54), ("band", .775, .81, ("rib", "#2a1a10")), ("line", 60, 1.40, 100, 1.40, 1.2, "#2a1a10"), ("line", -60, 1.40, -100, 1.40, 1.2, "#2a1a10"), ("stain", 180, 1.2, 30, .12, "#6a4a34", .3)]),
+           sleeves=dict(pattern=("solid", "#4e3524", .10), fit=.022, cuff="#2a1a10", cuff_band="#2a1a10"), hands=dict(glove="#1c1816", fingerless=True),
+           legs=dict(pattern=DARK_DENIM, fit="straight", decals=[("seam",), ("fade", "#5a7298"), ("bunch",)]), shoes=dict(kind="boot", colour="#241c18", detail="laces scuff", sole="#121010"),
+           extras=[dict(kind="bandolier", colour="#2e1e14", shell="#c03020", n=6), dict(kind="belt", colour="#1c1612", z=.955, width=.045, buckle="#b8bcc0", under=True, gear=[(20, "badge", "#d8b040")])])
+
+
 ARCANE = ["vesper", "crowe", "aldana", "graves", "sable"]
 ENGINEERING = ["kruger", "delacroix", "odell", "santos", "nguyen"]
 SPEED = ["rourke", "okoro", "pell", "vukic", "tran"]
 ALCHEMY = ["whitlock", "banerjee", "adeyemi", "lund", "koenig"]
 SLEUTHING = ["malone", "hart", "fitch", "baptiste", "yoon"]
 FAITH = ["doyle", "agnes", "rosen", "rahman", "tenzin"]
+MARKSMANSHIP = ["hutchins", "calloway", "marsh", "solberg", "reyes"]
 FIGHTING = ["brannigan", "hollander", "voss", "tate", "kahale"]
 TOWN = ["keller", "whitmore", "ruiz", "bishop", "larson", "foster", "yamada", "shapiro", "dupree", "mckay"]

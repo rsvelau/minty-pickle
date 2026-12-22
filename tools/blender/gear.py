@@ -8,6 +8,7 @@ Paths and places on the torso are (theta, z): theta in degrees, 0 front, + the f
   ribbon   a flat strap along a path (braces, lanyard, stole, harness, sash): path, w, colour, out
   item     a box on the torso (badge, pocket pens, press card, cross): theta, z, size, colour, out; lift; tag
   cross    a pendant cross (or `ankh`): theta, z, h, colour
+  rifle, binoculars, gunbelt, bandolier (a marksman's)
   camera, sledge, wrench, rope, satchel, respirator, facemask, earmuffs, goggles, headband, weldmask, spikes, visor
 """
 import math
@@ -133,6 +134,50 @@ class Gear:
             K.tube(self.f, [(m + d * .145 - u * .030, .012, .012), (m + d * .150 + u * .03, .012, .014), (m + d * .09 + u * .046, .011, .010)], "pack", lambda i, j: iron, n=4,
                    ref=(0, 1, 0), cap0=iron, cap1=iron)
         self._strapped(x, parts)
+
+    def x_rifle(self, x):                                       # slung, muzzle up; `scope`, `mags` (a biathlete's)
+        wood, iron = self._col(x.get("wood", "#6a4226")), self._col(x.get("iron", "#26282c"))
+
+        def parts(a, b, d):
+            u = d.cross(Vector((0, 1, 0))).normalized()
+            u = u if u.z < 0 else -u                            # the underside of the gun
+            L = (b - a).length
+            at = lambda t, o=0.0: a + d * L * t + u * o          # noqa: E731
+            K.tube(self.f, [(at(0, .030), .012, .040), (at(.16, .022), .013, .034), (at(.27, .012), .012, .017), (at(.36, .004), .014, .024), (at(.62, .004), .012, .018), (at(.72, 0), .009, .012)],
+                   "pack", lambda i, j: wood, n=6, ref=(0, 1, 0), cap0=iron, cap1=wood)
+            K.tube(self.f, [(at(.34, -.014), .009, .009), (at(.52, -.014), .009, .009), (at(1.08, -.012), .0065, .0065)], "pack", lambda i, j: iron, n=5, ref=(0, 1, 0), cap0=iron, cap1=iron)
+            K.tube(self.f, [(at(.30, .026), .004, .004), (at(.35, .040), .004, .004), (at(.40, .026), .004, .004)], "pack", lambda i, j: iron, n=3, ref=(0, 1, 0))
+            if x.get("scope"):
+                K.tube(self.f, [(at(.30, -.038), .013, .013), (at(.35, -.038), .009, .009), (at(.46, -.038), .009, .009), (at(.52, -.038), .015, .015)], "pack", lambda i, j: iron, n=6,
+                       ref=(0, 1, 0), cap0=self._col("#38465e"), cap1=self._col("#38465e"))
+        self._strapped(x, parts)
+
+    def x_binoculars(self, x):
+        z, col = x.get("z", 1.20), self._col(x.get("colour", "#1d1f1e"))
+        self.x_ribbon(dict(path=[(8, z + .03), (24, 1.36), (70, 1.468), (180, 1.472), (-70, 1.468), (-24, 1.36), (-8, z + .03)], w=.014, colour=x.get("strap", "#2a2320"), out=.008, per=2))
+        self.x_item(dict(theta=0, z=z + .012, size=(.030, .022, .040), colour=x.get("colour", "#1d1f1e"), out=.014))
+        for sx in (1, -1):
+            p, _n = self.sp(sx * 9, z, .032)
+            K.tube(self.f, [(p + Vector((0, 0, .050)), .015, .015), (p + Vector((0, 0, .020)), .017, .017), (p + Vector((0, 0, -.005)), .024, .024), (p + Vector((0, 0, -.045)), .026, .026)],
+                   "torso", lambda i, j: FK.light(col, .10) if i == 1 else col, n=8, ref=(0, 1, 0), cap0=self._col("#30343a"), cap1=self._col("#4a5a78"))
+
+    def x_gunbelt(self, x):                                     # slung low, cartridges in loops, a revolver each side asked for
+        col, z = self._col(x["colour"]), x.get("z", .955)
+        self.x_ribbon(dict(path=[(t, z - .020 * math.cos(math.radians(2 * t - 180)) * .6) for t in range(-180, 181, 30)], w=.046, colour=x["colour"], out=x.get("out", .010), per=1))
+        self.x_ribbon(dict(path=[(t, z + .012) for t in (110, 145, 180, 215, 250)], w=.020, colour="#c89a48", stripe=x["colour"], out=x.get("out", .010) + .005, per=4))
+        self.x_item(dict(theta=0, z=z + .012, size=(.062, .008, .046), colour=x.get("buckle", "#d8b860"), out=x.get("out", .010), face="#8a6a30", face_z=0))
+        for sx in x.get("sides", (-1,)):
+            p, n = self.sp(sx * 92, z - .010, x.get("out", .010) + .020)
+            K.tube(self.f, [(p + Vector((0, -.004, .012)), .017, .036), (p + Vector((0, 0, -.040)), .017, .032), (p + Vector((0, .006, -.135)), .011, .017)], "torso",
+                   lambda i, j: FK.dark(col, .12), n=6, ref=(1, 0, 0), cap0=FK.dark(col, .4), cap1=FK.dark(col, .3))
+            g, i_ = self._col(x.get("grip", "#e8dcc4")), self._col("#8a8f96")
+            K.tube(self.f, [(p + Vector((0, -.004, .012)), .011, .020), (p + Vector((0, 0, .032)), .011, .018)], "torso", lambda i, j: i_, n=5, ref=(1, 0, 0), cap1=i_)
+            K.tube(self.f, [(p + Vector((0, .010, .028)), .010, .012), (p + Vector((0, .034, .046)), .010, .013), (p + Vector((0, .052, .034)), .011, .015)], "torso", lambda i, j: g, n=5, ref=(1, 0, 0), cap1=g)
+
+    def x_bandolier(self, x):                                   # over one shoulder, a row of shells
+        path = [(180, 1.22), (-140, 1.38), (-95, 1.462), (-45, 1.41), (0, 1.24), (50, 1.08), (115, 1.03), (180, 1.22)]
+        self.x_ribbon(dict(path=path, w=.050, colour=x["colour"], out=.007, per=2))
+        self.x_ribbon(dict(path=[(-58, 1.436), (-45, 1.41), (0, 1.24), (50, 1.08)], w=.030, colour=x.get("shell", "#b8261c"), stripe=x["colour"], out=.014, per=x.get("n", 7)))
 
     def x_rope(self, x):                                        # coils over one shoulder and across the body
         for k in range(x.get("turns", 3)):

@@ -83,13 +83,13 @@ test('dealt grades add up to the score; names fit the template', () => {
   }
 });
 
-test('archetypes: five looks a stat (not Marksmanship), three women and two men among the goths, all in the manifest', () => {
-  assert.equal(ARCHETYPES.length, 35);
-  assert.equal(new Set(LOOKS.map((t) => t.id)).size, 75);
+test('archetypes: five looks a stat, three women and two men among the goths, all in the manifest', () => {
+  assert.equal(ARCHETYPES.length, 40);
+  assert.equal(new Set(LOOKS.map((t) => t.id)).size, 80);
   for (const s of STATS) {
     const l = ARCHETYPES.filter((a) => a.suits === s.id);
-    assert.equal(l.length, s.id === 'marksmanship' ? 0 : 5, s.id);
-    if (l.length) assert.ok(l.some((a) => a.sex === 'm') && l.some((a) => a.sex === 'f'), `${s.id}: a look for anyone`);
+    assert.equal(l.length, 5, s.id);
+    assert.ok(l.some((a) => a.sex === 'm') && l.some((a) => a.sex === 'f'), `${s.id}: a look for anyone`);
   }
   assert.equal(ARCHETYPES.filter((a) => a.suits === 'arcane' && a.sex === 'f').length, 3);
   for (const a of ARCHETYPES) assert.ok(manifest.investigators[a.model], a.id);
@@ -104,7 +104,7 @@ test('an archetype is only worn by a survivor best at its stat, about as often a
     const t = byId[c.template];
     const top = Math.max(...STATS.map((s) => GRADES.indexOf(c.stats[s.id])));
     const best = STATS.filter((s) => GRADES.indexOf(c.stats[s.id]) === top).map((s) => s.id);
-    if (t.style !== 'law' && best.some((s) => s !== 'marksmanship')) could++;
+    if (t.style !== 'law') could++;
     if (t.suits) {
       did++; seen.add(t.id);
       assert.ok(best.includes(t.suits), `${c.name} (${t.id}) is best at ${best}`);
@@ -113,7 +113,7 @@ test('an archetype is only worn by a survivor best at its stat, about as often a
     }
   }
   assert.ok(Math.abs(did / could - ARCHETYPE_ODDS) < 0.04, `${did} of ${could}`);
-  assert.equal(seen.size, 35, 'every look turns up');
+  assert.equal(seen.size, 40, 'every look turns up');
   // Forced: a specialist, best at their own stat.
   for (const a of ARCHETYPES) {
     const c = generateSurvivor(11, 3, { template: a.id });
