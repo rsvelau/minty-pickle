@@ -327,6 +327,9 @@ def posed_frame(rig, pose, bone):
     where it must sit at rest, so it lands in the hand once the pose plays."""
     import make_test_anims as T
     R = T.Rig(rig)
+    rig.data.pose_position = "POSE"      # (tags it: a rig just built ignores its first pose otherwise)
+    rig.update_tag(refresh={"OBJECT", "DATA"})
+    bpy.context.view_layer.update()
     for pb in rig.pose.bones:
         for con in pb.constraints:
             con.mute = True

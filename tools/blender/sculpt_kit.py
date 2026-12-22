@@ -972,6 +972,11 @@ class Figure:
                 if d < 0.0008:
                     break
                 q = q - u * d * 0.8
+                if (q[0] - v3(p)) @ u < -2 * reach:   # it missed the part: take the nearest point instead
+                    q = v3(p)[None]
+                    for _ in range(5):
+                        q = q - sc.grad(q) * sc.d(q)[:, None]
+                    break
         else:
             for _ in range(5):
                 q = q - sc.grad(q) * sc.d(q)[:, None]
