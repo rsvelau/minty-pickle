@@ -460,7 +460,7 @@ class Set:
 
     def bottle(self, at, h=.26, col="green2", r=None, rot=None, n=6, label=None):
         r = r or h * .16
-        self.lathe(at, [(r, 0), (r, h * .56, label or col), (r * .95, h * .6), (r * .36, h * .78), (r * .36, h)], col, n, rot)
+        self.lathe(at, [(r, 0, label or col), (r, h * .58), (r * .36, h * .8), (r * .34, h)] if n > 5 else [(r, 0, label or col), (r, h * .56), (r * .3, h)], col, n, rot)
 
     def books(self, x0, x1, y, z, hi=.26, d=.18, gaps=.12, cols=None, fall=True):
         """A shelf of books, spines to the front at z, between x0 and x1."""
@@ -470,7 +470,7 @@ class Set:
             if R.random() < gaps:
                 x += R.uniform(.03, .14)
                 continue
-            w, h = R.uniform(.028, .062), hi * R.uniform(.68, 1)
+            w, h = R.uniform(.036, .078), hi * R.uniform(.68, 1)
             if x + w > x1:
                 break
             c, dz = jit(C(R.choice(cols)), .16), R.uniform(0, .03)
@@ -498,7 +498,7 @@ class Set:
             if can:
                 r = min(w, .11) / 2
                 hh = hi * R.uniform(.45, .62)
-                self.lathe((x + r, y, z - r), [(r, 0), (r, hh * .15, c), (r, hh * .85, P["steel2"]), (r, hh)], P["steel2"], 6)
+                self.lathe((x + r, y, z - r), [(r, 0, c), (r, hh)], P["steel2"], 6)
                 x += r * 2 + .01
                 continue
             self.box(w - .012, h, d, (x + w / 2, y, z - d / 2 - R.uniform(0, .03)), c, skip="bk")
@@ -1051,7 +1051,7 @@ def _rot(rx, ry, rz):
 
 
 # ---- light and dirt ------------------------------------------------------------------------------------------------------
-def bake(M, lamps, mud=.5, mudto=1.3, floor=True, rays=28, ao=1.0, reach=2.2, grime=.16):
+def bake(M, lamps, mud=.5, mudto=1.3, floor=True, rays=28, ao=1.0, reach=2.2, grime=.16, gain=1.0):
     """As building_kit.bake, for anything: the board it stands on shades it too, and indoors nothing's muddy."""
     tris, V = [], [tuple(v) for v in M.v]
     for ids, _, kind in M.f:
@@ -1106,7 +1106,7 @@ def bake(M, lamps, mud=.5, mudto=1.3, floor=True, rays=28, ao=1.0, reach=2.2, gr
                 f = max(0.0, 1 - d.length / far) ** 1.5 * max(0.0, .25 + .75 * d.normalized().dot(n)) * k if d.length > 1e-6 else 0
                 if f:
                     c = tuple(min(1.0, x * (1 + f * 1.4 * h) + f * .10 * h) for x, h in zip(c, hue))
-            cs.append(c)
+            cs.append(c if gain == 1 else tuple(min(1.0, x * gain) for x in c))
         out.append(cs)
     return out
 
@@ -1192,6 +1192,10 @@ def _building(file, fn, cells, shadow, out):
     return glb
 
 
+# Furniture stands in lit rooms, by the shelf and the row: its own shade is kept light, or its colours go.
+INDOORS = {"home", "halls", "shops", "litter"}
+
+
 def _pack(pack, out):
     t0, obs, n = time.time(), [], 0
     coll = _scene(pack)
@@ -1203,7 +1207,7 @@ def _pack(pack, out):
         s = Set()
         fn(s, name)
         M = s.M
-        ob = kit.to_object(M, name, coll, bake(M, s.lamps, mud=o["mud"], mudto=.7, ao=o["ao"], reach=1.6), mats)
+        ob = kit.to_object(M, name, coll, bake(M, s.lamps, mud=o["mud"], mudto=.7, ao=o["ao"] * (.5 if pack in INDOORS else 1), reach=1.6, gain=1.25 if pack in INDOORS else 1), mats)
         for k, v in dict(cast=int(o["cast"]), crease=o["crease"], text_boxes=json.dumps(M.text) if M.text else None).items():
             if v is not None:
                 ob[k] = v
