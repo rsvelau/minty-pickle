@@ -1022,27 +1022,29 @@ STR_LENGTHS = dict(LENGTHS_BIPED, Walk=1.25, Run=0.75, Attack_Close=0.6, Drain=1
                    Coffin_Rise=1.5)
 
 
-def strigoi():
-    def anim(rig):
-        import make_beast_anims as MB_
-        lengths = dict(STR_LENGTHS, Coffin_Rest=3.0)
-        # Coffin_Rest: lying in the coffin, arms folded, the chest barely rising (a loop, so it isn't still).
-        orig = MB_.key_clips
+def strigoi_anims(rig):
+    import make_beast_anims as MB_
+    lengths = dict(STR_LENGTHS, Coffin_Rest=3.0)
+    # Coffin_Rest: lying in the coffin, arms folded, the chest barely rising (a loop, so it isn't still).
+    orig = MB_.key_clips
 
-        def key_clips(rig_, lengths_, loops, one_shots, hits, base_fn, drop=(), post=None, verbose=True):
-            loops = dict(loops)
-            loops["Coffin_Rest"] = lambda t, L: MA.merge(
-                MA.merge(T.base_pose("biped"), _p(_LIE_ARMS, **_LIE)),
-                {"chest": ("r", (1.2 * math.sin(TAU * t / L), 0, 0)), "head": ("r", (0, 0, 0.8 * math.sin(TAU * t / L)))})
-            return orig(rig_, lengths_, loops, one_shots, hits, base_fn, drop, post, verbose)
-        MB_.key_clips = key_clips
-        try:
-            MA.humanoid(rig, STR_BASE, STR_SHOTS, STR_HITS, lengths, walk=dict(thigh=24, lean=3, arm=6),
-                        run=dict(thigh=36, lean=10, arm=10), drop=("Attack_Ranged",))
-        finally:
-            MB_.key_clips = orig
+    def key_clips(rig_, lengths_, loops, one_shots, hits, base_fn, drop=(), post=None, verbose=True):
+        loops = dict(loops)
+        loops["Coffin_Rest"] = lambda t, L: MA.merge(
+            MA.merge(T.base_pose("biped"), _p(_LIE_ARMS, **_LIE)),
+            {"chest": ("r", (1.2 * math.sin(TAU * t / L), 0, 0)), "head": ("r", (0, 0, 0.8 * math.sin(TAU * t / L)))})
+        return orig(rig_, lengths_, loops, one_shots, hits, base_fn, drop, post, verbose)
+    MB_.key_clips = key_clips
+    try:
+        MA.humanoid(rig, STR_BASE, STR_SHOTS, STR_HITS, lengths, walk=dict(thigh=24, lean=3, arm=6),
+                    run=dict(thigh=36, lean=10, arm=10), drop=("Attack_Ranged",))
+    finally:
+        MB_.key_clips = orig
+
+
+def strigoi():
     return MK.build("strigoi", "biped", 1.9, ["Drain", "Charm", "Unholy Burn"], HUMAN_LAYOUT, strigoi_body,
-                    dict(HUMAN_SKIN), anim, tail=False, glow=(1.0, 0.1, 0.08))
+                    dict(HUMAN_SKIN), strigoi_anims, tail=False, glow=(1.0, 0.1, 0.08))
 
 
 # ============================================================================================
