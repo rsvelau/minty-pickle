@@ -61,7 +61,7 @@ def _finish(rig, R, walk_bone=None, stride=None, cycles=1):
 
 # ---- humanoid ----------------------------------------------------------------------------------
 
-def humanoid(rig, base, one_shots, hits, lengths, walk=None, run=None, hold=None, drop=(), idle_amp=1.0):
+def humanoid(rig, base, one_shots, hits, lengths, walk=None, run=None, hold=None, drop=(), idle_amp=1.0, post=None):
     """base: a pose layered on everything (hunch, stance). hold: arm specs kept as they are while walking
     (a weapon or staff in that hand). walk/run: make_test_anims gait numbers (GAITS-style dicts)."""
     g_walk = dict(T.GAITS[("male", "Walk")], **(walk or {}))
@@ -91,7 +91,7 @@ def humanoid(rig, base, one_shots, hits, lengths, walk=None, run=None, hold=None
         return p
 
     loops = {"Idle": idle, "Walk": gait(g_walk), "Run": gait(g_run)}
-    R, _ = MB.key_clips(rig, lengths, loops, one_shots, hits, base_fn, drop=drop)
+    R, _ = MB.key_clips(rig, lengths, loops, one_shots, hits, base_fn, drop=drop, post=post)
     _finish(rig, R, walk_bone="toe_L")
 
 

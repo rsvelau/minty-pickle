@@ -595,7 +595,7 @@ class Geo:
         for k, p in enumerate(pts):
             self.V.append(v3(p))
             w = weights[k] if isinstance(weights, list) else weights
-            self.W.append({w: 1.0} if isinstance(w, str) else dict(w))
+            self.W.append({w: 1.0} if isinstance(w, str) else dict(w(v3(p))) if callable(w) else dict(w))
             a = axis[k] if isinstance(axis, list) else axis
             self.X.append(unit(a))
             self.C.append(_col((colour[k] if isinstance(colour, list) else colour) if colour is not None
@@ -1110,6 +1110,8 @@ def bake(fig, V, T, owner, mats, axis, uv, textured):
         I = np.concatenate(I)
         # a ragged edge between materials: the two nearest shapes compete under noise
         Wj = np.concatenate(W_)
+        if Wj.shape[1] == 1:                # a part of one shape
+            I, Wj = np.repeat(I, 2, 1), np.concatenate([Wj, np.zeros_like(Wj)], 1)
         jit = (noise(Q, 45, 71) - 0.5) * 0.55
         dom = np.where((Wj[:, 1] + jit > Wj[:, 0]) & (Wj[:, 1] > 0.12), I[:, 1], I[:, 0])
         ax = np.stack([p.axis for p in sc.prims])

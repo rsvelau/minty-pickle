@@ -210,7 +210,8 @@ The clips and hand props for every player skill have their own plan: **docs/SKIL
 
 ## P3. The rest of the roster
 
-41 of the 55 monster cards are still drawn in code. None block the tutorial. In star order, the 1-star ones first
-(they're the base the designer is building out): Goblin, Shade, Barghest Whelp, Night Foal, Lantern Man, Kappa,
-Duppy, Pontianak, Gremlin, Kelpie. Then the rest (`node -e` over `src/game/cards/monsters.js` against the
-manifest lists them). Each gets its own section here, with its card's look, when it's next.
+**Under way (2026-12-22).** Every card still drawn in code is getting its own sculpt, texture and clips (one per ability,
+plus `Idle`, `Walk`, `Run`, `Hit`, `Death`, `Attack_Close`), at the full budget. A card with a model has no
+`figure: 'code'` in `src/game/cards/monsters.js`; its entry is in the manifest and its row in docs/ASSET_BUDGET.md. The
+scripts are `tools/blender/sculpt_*.py` (see `tools/blender/README.md`). Two cards borrow another's model: the Gremlin
+Swarm (the Gremlin) and the Hungry Host (the Preta).

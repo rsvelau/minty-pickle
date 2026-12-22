@@ -265,7 +265,6 @@ export const MONSTER_CARDS = [
   {
     id: 'goblin', name: 'Goblin', hp: 7, toughness: 3, badge: 1, stars: 1, family: 'redcap',   // all-D teams: 76% over 70 games (8 health: 71%; toughness 4: 53%, 2: 98%)
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     pierceSpares: true,
     traits: ['Corporeal', 'Fae'],
     note: 'Piercing attacks can damage it, but can’t land the killing blow.',
@@ -416,7 +415,6 @@ export const MONSTER_CARDS = [
   {
     id: 'shade', name: 'Shade', hp: 8, toughness: 2, badge: 1, stars: 1,
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     shadowBound: true,   // +2 toughness in a dark space, none in a lit one (shade.js)
     traits: ['Semi-Corporeal', 'Spirit'],
     note: 'Shadow-bound: in the dark its toughness is 2 higher; in the light it has none.',
@@ -458,7 +456,6 @@ export const MONSTER_CARDS = [
     // the lever (6: D 55%; 7: 50%; 6 with 20 health: D 45%, C and B 90-95%), with die attacks and Nightmare 3.
     id: 'mare', name: 'Mare', hp: 20, toughness: 6, badge: 2, stars: 2, family: 'mare',   // the mare family (2026-12-17)
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     keyholes: true,   // through any door, locked, chained or nailed (monsterTurn.js canWalk)
     ride: { reach: 8, lone: 2, steer: 4, nightmare: 3, dark: 2 },   // mare.js
     traits: ['Semi-Corporeal', 'Spirit'],
@@ -480,7 +477,6 @@ export const MONSTER_CARDS = [
     // throws her off; mare.js `deep`). As the Mare, while she rides she rolls no dice: the ride is her turn. The Mare's
     // evidence exactly; a Devastating Attack tells her from the Mare.
     id: 'mother-of-mares', name: 'Mother of Mares', hp: 48, toughness: 7, badge: 4, stars: 6, family: 'mare',   // 6: ☠ (1 Skull)
-    figure: 'code',   // drawn in render/monsterModels.js (the Mare's figure, scaled up)
     keyholes: true,   // through any door, locked, chained or nailed (monsterTurn.js canWalk)
     ride: { reach: 12, lone: 2, steer: 6, nightmare: 4, dark: 2, deep: true },   // mare.js; deep: Deep Sleep
     traits: ['Semi-Corporeal', 'Spirit'],
@@ -501,7 +497,6 @@ export const MONSTER_CARDS = [
     // Attack raises in a mare hunt. A plain Kill, no Ride: a speed bump. Never hunted (summonOnly).
     id: 'night-foal', name: 'Night Foal', hp: 8, toughness: 2, badge: 1, stars: 1, family: 'mare',
     raider: true, summonOnly: true,
-    figure: 'code',   // drawn in render/monsterModels.js (the Mare's figure, small)
     traits: ['Semi-Corporeal', 'Spirit'],
     note: 'A spindly foal of the night-mare, all legs and tangled mane. It kicks at your dreams.',
     objective: 'Kill: wear its health down to 0.',
@@ -522,7 +517,6 @@ export const MONSTER_CARDS = [
     // Toughness 5 and 20 health: D 40%, C 88% (toughness 6: D 25-33%, C 78-83%).
     id: 'dullahan', name: 'Dullahan', hp: 20, toughness: 5, badge: 2, stars: 2, family: 'dullahan',
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     flingsGates: true,   // through any door, and every locked, blocked or one-way door it crosses is breached (dullahan.js)
     traits: ['Corporeal', 'Fae'],
     note: 'Bloody Lash: its Lash hits everyone beside its target too. Gates fly open before it: every locked, blocked or one-way door it passes is smashed wide open for good.',
@@ -545,7 +539,6 @@ export const MONSTER_CARDS = [
     id: 'death-coach', name: 'Death Coach', hp: 30, toughness: 5, badge: 2, stars: 4, family: 'dullahan',
     pack: { kind: 'death-coach-driver', count: 1 },   // its Driver, on the nearest street space
     coach: { drivenExtra: 2, drivenDmg: { dice: 2 } },   // deathCoach.js
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     flingsGates: true,   // the Dullahan's Gates Flung Open (dullahan.js)
     traits: ['Corporeal', 'Fae'],
     note: 'Two bodies: the Coach and its Driver. Driven: with its Driver beside it as it acts, its Ride Down tramples for 🎲🎲 and 2 spaces further, and carries the Driver along. Kill the Driver: its whole health goes into the Coach, and it climbs down again after the Coach’s next turn. At 0 health the Coach is Broken Down: beside it, pull its linchpin with a die of your Fighting need (B 4+) to destroy it and its Driver. Gates fly open before it.',
@@ -564,7 +557,6 @@ export const MONSTER_CARDS = [
   {
     id: 'death-coach-driver', name: 'Coach Driver', hp: 10, toughness: 4, badge: 2, stars: 4, family: 'dullahan', summonOnly: true,
     driverOf: 'death-coach',
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     flingsGates: true,
     traits: ['Corporeal', 'Fae'],
     note: 'Bloody Lash: its Lash hits everyone beside its target too. Back to the Box: on a 6 it vanishes to its Coach’s side and lashes there. Killed: its whole health goes into the Coach, and it climbs down again.',
@@ -586,7 +578,6 @@ export const MONSTER_CARDS = [
     // C 83% (toughness 3: D 43%, C 90%). Feeding is the counterplay: with the bots never feeding it, C won 40%.
     id: 'preta', name: 'Preta', hp: 16, toughness: 4, badge: 2, stars: 2, family: 'preta',
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     hungers: true,   // Hunger: +1 a round, added to every attack; an offering resets it (preta.js)
     traits: ['Incorporeal', 'Spirit'],
     note: 'Hunger: it grows 1 hungrier each round, and every attack deals its Hunger more. From beside it, discard any Equipment card as an offering: its Hunger drops to 0.',
@@ -610,7 +601,6 @@ export const MONSTER_CARDS = [
     // S 75%); toughness 3 moved nothing (A 65%); 12 health each: A 80%, B 20%.
     id: 'hungry-host', name: 'Hungry Host', hp: 12, toughness: 4, badge: 2, stars: 4, family: 'preta',
     pack: { kind: 'hungry-host', count: 2 },   // the card's own and two more: three bodies, each with the card's numbers
-    figure: 'code',   // drawn in render/monsterModels.js (the Preta's figure)
     hungers: true, sharedHunger: true,   // preta.js: one Hunger for the three
     traits: ['Incorporeal', 'Spirit'],
     note: 'Three bodies, each its own turn and health, and one Hunger: it grows 1 a round, and every attack of every body deals its Hunger more. From beside any of them, discard any Equipment card as an offering: the Hunger drops to 0 for all three. Every one must die.',
@@ -631,7 +621,6 @@ export const MONSTER_CARDS = [
   {
     // Tuned 2026-12-14 (ankou.js has the steps): D 48%, C 80%, B 83% at 40 games a grade.
     id: 'ankou', name: 'Ankou', hp: null, toughness: 4, badge: 2, stars: 2,
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     outdoorsOnly: true,   // the cart keeps to the streets; a companion walks in (ankou.js Fetch)
     marks: true,          // the Mark, the linchpins, shying horses (ankou.js)
     traits: ['Semi-Corporeal', 'Spirit'],
@@ -654,7 +643,6 @@ export const MONSTER_CARDS = [
     // 100%: it died in 2 rounds. 14 health, toughness 4, 2 dice, attacks die + 2: all-D 86% over 160 games, all-C 99%.
     id: 'lantern-man', name: 'Lantern Man', hp: 14, toughness: 4, badge: 2, stars: 1,
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     drawnToLight: true,   // it comes for those standing in light first (lanternMan.js)
     traits: ['Semi-Corporeal', 'Spirit'],
     note: 'Drawn to the Light: it comes for the investigators standing in light first, the nearest of them.',
@@ -674,7 +662,6 @@ export const MONSTER_CARDS = [
     // Tuned 2026-12-15 (expert bots, 4 players, 40 games): all-D 88% bowing, 60% when the bots never bow (BOT_BOW=0).
     id: 'kappa', name: 'Kappa', hp: 14, toughness: 5, badge: 2, stars: 1,
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     dish: true,       // the Dish: rolled each round; mirror it from beside it to bow, and it spills (kappa.js)
     traits: ['Corporeal', 'Fae'],
     note: 'The Dish: each round it rolls 2 dice for the water in its dish. From beside it, spend free dice that mirror them exactly to bow: it bows back and spills it. Spilled, it has no toughness and its blows are halved through its next turn; then it refills the dish.',
@@ -697,7 +684,6 @@ export const MONSTER_CARDS = [
     id: 'duppy', name: 'Duppy', hp: 12, toughness: 4, badge: 2, stars: 1,
     // Not a raider (docs/MONSTER_DESIGN.md §1.19): its counterplay needs the Market and the Boutique, which neither a
     // raid on Home Base nor another monster's hunt hands out.
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     counts: true,     // it stops to count scattered handfuls (duppy.js)
     traits: ['Semi-Corporeal', 'Spirit'],
     note: 'It must count: fetch dry beans from the Market or beads from the Boutique and scatter a handful on your space. If it starts an action on or beside a scattered space, or steps onto or beside one, it stops to count it, and the rest of its turn is lost.',
@@ -716,7 +702,6 @@ export const MONSTER_CARDS = [
   // behind her (rules, the lore and the designer's answers: game/pontianak.js, game/facing.js).
   {
     id: 'pontianak', name: 'Pontianak', hp: null, toughness: null, badge: 2, stars: 1,
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     facing: 'behind', // facing.js: her weak spot is behind her
     seal: { item: 'nail', label: 'Drive the nail', verb: 'drives the iron nail into the nape of the Pontianak’s neck: she is a harmless woman again.',
       text: 'From behind her (any of the three spaces at her back), spend a free die of 4 or more: the nail goes in, and she is beaten.' },
@@ -737,7 +722,6 @@ export const MONSTER_CARDS = [
   // lore and the designer's answers: game/jiangshi.js, game/facing.js).
   {
     id: 'jiangshi', name: 'Jiangshi', hp: null, toughness: null, badge: 2, stars: 2,
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     facing: 'front',  // facing.js: the talisman goes on its forehead
     breath: true,     // jiangshi.js: it finds only those who moved
     seal: { item: 'paper', mark: 'written', min: 5, label: 'Stick the talisman', verb: 'slaps the written talisman onto the Jiangshi’s forehead: it stops dead.',
@@ -760,7 +744,6 @@ export const MONSTER_CARDS = [
   {
     id: 'ghul', name: 'Ghūl', hp: 16, toughness: 3, badge: 2, stars: 2,
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     oneBlow: true,    // ghul.js: one wound a round
     traits: ['Corporeal', 'Demon'],
     note: 'Strike it only once: each round, only the first blow that deals it damage wounds it. Every blow after that, until the next round, does nothing.',
@@ -780,7 +763,6 @@ export const MONSTER_CARDS = [
   {
     id: 'golem', name: 'Golem', hp: 18, toughness: 8, badge: 2, stars: 2,
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     emet: { letters: 3, step: 2, crush: { dice: 2 }, fallen: 4 },   // golem.js; fallen: the clay keeps half its toughness (2026-12-15: at 0 the fall decided every fight, D won 100%)
     literal: true,    // golem.js: it hunts whoever last struck at it
     traits: ['Corporeal', 'Construct'],
@@ -808,7 +790,6 @@ export const MONSTER_CARDS = [
     // A 95%). Health hardly mattered (32: B 50%, A 95%; Emet strips the toughness whatever its health), nor 4 letters
     // or a fallen toughness of 6; a third action die did: B 40%, A 85%.
     id: 'clockwork-golem', name: 'Clockwork Golem', hp: 18, toughness: 8, badge: 3, stars: 4, cousinOf: 'golem',
-    figure: 'code',   // drawn in render/monsterModels.js (the Golem's figure, brassed)
     emet: { letters: 3, step: 2, crush: { dice: 2 }, fallen: 4 },   // golem.js, as the Golem's
     literal: true,    // golem.js: it hunts whoever last struck at it
     sabotage: { snatch: null, take: 0, bolt: 0, blockedJam: 6, spoils: 3 },   // gremlin.js: jams only (no Spare Parts)
@@ -833,7 +814,6 @@ export const MONSTER_CARDS = [
     // (2026-12-17): Overflowing at 3 dice; Into the River on 4-5; a raider; no Cry.
     id: 'weeping-kappa', name: 'Weeping Kappa', hp: 20, toughness: 6, badge: 3, stars: 3, cousinOf: 'kappa',
     raider: true,   // an Incursion raider: nothing it does needs a site
-    figure: 'code',   // drawn in render/monsterModels.js (the Kappa's figure for now)
     dish: true,       // kappa.js: the Dish, the Bow, the spill
     kappa: { dish: 2, flooded: 3 },   // kappa.js: Overflowing, a 3-die Dish while it stands in floodwater
     sweep: { ability: 'Into the River', n: 4, rounds: 2 },   // llorona.js: swept downstream, Flooded Out behind
@@ -857,7 +837,6 @@ export const MONSTER_CARDS = [
     // "Pretty aggressive for her star level" (designer): 2 dice, blows of die + 2 and 2 dice, very fast (Pursue 8), a
     // face-6 that lands beside her Interest.
     id: 'kuchisake-onna', name: 'Kuchisake-onna', hp: 24, toughness: 4, badge: 2, stars: 2,   // ★★ (designer, 2026-12-15: option 2, so her answers matter; at 16/3 they moved nothing)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     question: { cap: 10, wrathCap: 3 },   // kuchisake.js: her Interest bonus climbs to cap; Wrath to wrathCap
     traits: ['Corporeal', 'Cursed'],
     note: 'Her Interest: the first she asks, she hunts everywhere, each blow +1 harder than the last (to +10). Yes: she stays on you. No: she lets you go, +1 Wrath on every blow for the night (to +3). "You’re average…": a Faith test; if it holds, no blow and her turn ends. The one bag of bekko-ame (the Market): no blow, and she lets you go.',
@@ -898,7 +877,6 @@ export const MONSTER_CARDS = [
   {
     id: 'la-llorona', name: 'La Llorona', hp: 20, toughness: 3, badge: 2, stars: 2,   // tuned 2026-12-15: toughness 4 put C on the line (70-80%)
     raider: true,     // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     cry: { dice: 1, twice: '¡Ay, mis hijos!' },                 // llorona.js: the end-of-turn Cry
     sweep: { ability: 'Into the River', n: 4, rounds: 2 },      // llorona.js: swept downstream, Flooded Out behind
     traits: ['Semi-Corporeal', 'Spirit'],
@@ -920,7 +898,6 @@ export const MONSTER_CARDS = [
   {
     id: 'gremlin', name: 'Gremlin', hp: 14, toughness: 3, badge: 2, stars: 1, family: 'gremlin',   // tuned 2026-12-15: die + 1 / die blows won 100% at D; with the harsher Sabotage (two items, a 6 through a block, an 8-space bolt) toughness 4 fell to 55%
     raider: true,     // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     sabotage: { snatch: 'Spare Parts', take: 2, bolt: 8, blockedJam: 6, spoils: 3 },   // gremlin.js: jams, the tinkerer prey, Spare Parts, the spoils
     traits: ['Corporeal', 'Fae'],
     note: 'Sabotage: a blow that gets through Defense jams one of your items (your best weapon first; a blocked blow still does on a 🎲 6): it can’t be used until fixed. On your turn, spend a free die of your Engineering need (B 4+) to fix your own jammed item or a teammate’s beside you. It hunts whoever carries the most working Equipment. Spare Parts: it snatches two items and bolts 8 spaces; a blow through its toughness makes it drop what it carries. Killed: everything comes unjammed, and it drops what it took.',
@@ -951,7 +928,6 @@ export const MONSTER_CARDS = [
     // three bites did: Gnaw at a die and 10 health each, B 80%, C 45%.
     id: 'gremlin-swarm', name: 'Gremlin Swarm', hp: 10, toughness: 3, badge: 2, stars: 3, family: 'gremlin',
     pack: { kind: 'gremlin-swarm', count: 2 },   // the card's own and two more: three Gremlins, each with the card's numbers
-    figure: 'code',   // drawn in render/monsterModels.js (the Gremlin's figure)
     sabotage: { snatch: 'Spare Parts', take: 2, bolt: 8, blockedJam: 6, spoils: 3 },   // gremlin.js, as the Gremlin's
     traits: ['Corporeal', 'Fae'],
     note: 'Three Gremlins, each its own turn and health; all three hunt whoever carries the most working Equipment. Sabotage: a blow that gets through Defense jams one of your items (your best weapon first; a blocked blow still does on a 🎲 6). On your turn, spend a free die of your Engineering need (B 4+) to fix your own jammed item or a teammate’s beside you. Spare Parts: one snatches two items and bolts 8 spaces; a blow through its toughness makes it drop what it carries. The last one killed: everything comes unjammed. Every one must die.',
@@ -971,7 +947,6 @@ export const MONSTER_CARDS = [
   // (rules, the lore and the designer's answers: game/aswang.js). Not a raider: the Strangers need the town.
   {
     id: 'aswang', name: 'Aswang', hp: 22, toughness: 4, badge: 2, stars: 3,
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     crowd: { strangers: 3, fresh: 2, feed: { hp: 4, tough: 1 } },   // aswang.js
     traits: ['Corporeal', 'Cursed'],
     note: 'The Strangers: at midnight it is one of 3 Strangers waiting in different buildings. Beside one, spend a free die of your Sleuthing need (B 4+) to look them in the eye: a real one follows you (a Live at the van; never a recruit); the Aswang strikes (🎲🎲). Each round it stays hidden it eats the Stranger nearest itself: +4 health, +1 toughness. Led along unchecked, it turns on you (🎲🎲 + 2). Revealed, it hunts the most injured; on a 6, once a night, it slips back into the crowd among 2 new Strangers.',
@@ -988,7 +963,6 @@ export const MONSTER_CARDS = [
   // The Pishtaco (designer, 2026-12-15): rules and the designer's answers in src/game/pishtaco.js.
   {
     id: 'pishtaco', name: 'Pishtaco', hp: 22, toughness: 4, badge: 2, stars: 3,
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     render: { cap: 2, jar: 6, heal: 2, scald: 2 },   // pishtaco.js
     traits: ['Corporeal', 'Cursed'],
     note: 'Render: a blow that gets through your Defense takes a black die for the night (at most 2; never below 1) and leaves a jar of tallow at its Lair. At the end of its turns each jar heals it (up to 2), holding 6; an emptied jar is gone, and the die with it. On or beside its Lair, spend a free die of your Alchemy need (B 4+; any die with fire Equipment): every jar burns, scalding it for 2 each (toughness no help), and the dice come back. Sleeping Powder: no Defense dice on your next turn.',
@@ -1064,7 +1038,6 @@ export const MONSTER_CARDS = [
   // lore and the designer's answers: game/kelpie.js).
   {
     id: 'kelpie', name: 'Kelpie', hp: 14, toughness: 5, badge: 2, stars: 1,
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     lure: { drag: 5, drown: 2, free: 4 },   // kelpie.js
     seal: { item: 'bridle', min: 6, from: 'beside', banish: true, label: 'Slip the bridle on',
       verb: 'slips the bridle over the Kelpie’s head: the water horse bows its neck and must obey.',
@@ -1088,7 +1061,6 @@ export const MONSTER_CARDS = [
   // she claws it to pieces (rules, the lore and the designer's answers: game/hag.js).
   {
     id: 'night-hag', name: 'Night Hag', hp: 40, toughness: 6, badge: 2, stars: 4,
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     hag: { cap: 3, move: 2, def: 1, claws: 3, snuff: 3, smother: 1, lit: 2 },   // hag.js
     traits: ['Semi-Corporeal', 'Spirit'],
     note: 'The Weight: at the end of her turn she settles on an investigator on an unlit space (the most Weight first, then the nearest): +1 Weight, up to 3. Each is −2 Movement and −1 Defense; at 3 they are Smothered (a Spiritual die at the start of each of her turns, Defense no help). Start your turn on a lit space to shake 1 off. The Hag Stone (Curio Shop): hung inside a building with any free die, she can\'t enter it or touch anyone inside; she claws at it, and after 3 of her turns beside the building it cracks.',
@@ -1107,7 +1079,6 @@ export const MONSTER_CARDS = [
   // to them (rules, the lore and the designer's answers: game/erlking.js).
   {
     id: 'erlking', name: 'Erlking', hp: null, toughness: 4, badge: 2, stars: 2,
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     erl: { cap: 3, calm: 4, walk: 3, daughters: 4, lost: 3, reach: 'any', run: true },   // erlking.js (tuning there)
     traits: ['Semi-Corporeal', 'Fae'],
     note: 'The Child waits at an Objective marker when he rises. He comes only for whoever carries them: each Whisper at them is +1 Enchantment (blocked or not: only the Child hears him); at 3 the Child is Lured and runs to him (3 spaces), and beside him is Taken. A teammate beside the Child calms them (a free 4+: −1). A blow through his toughness loosens his hold (−1, once a round). His Daughters stand on the road home: carrying the Child through one enchants them; anyone else disperses it. Each Child taken: +1 toughness and another Child; the third ends the night.',
@@ -1126,7 +1097,6 @@ export const MONSTER_CARDS = [
   {
     id: 'nachzehrer', name: 'Nachzehrer', hp: 30, toughness: 5, badge: 2, stars: 3,
     raider: true,     // an Incursion raider: as a raider it has no Kin and no Shroud (nachzehrer.js)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     nach: { cap: 4, per: 1, waste: 2, sight: 6, need: 'faith', start: 0 },   // nachzehrer.js (tuning there)
     traits: ['Corporeal', 'Revenant'],
     note: 'When it rises one investigator is drawn by lot: its Kin. Chewing the Shroud: if it can see the Kin within 6 spaces it stays and chews: Shroud +1 (up to 4), each point +1 toughness; from Shroud 2 the Kin has −1 die until dawn. Walls, doors and investigators in the line block its view: stand in the way to guard the Kin. When it can\'t chew it comes for the Kin instead. The Bell: it swings over the Kin\'s row when rolled, and tolls on its turn: everyone still in that row takes the die. The coin: beside it, spend an Obol and a free die of your Faith need (B 4+): the Shroud to 0, and it chews no more tonight. If the Kin dies, a new Kin is drawn.',

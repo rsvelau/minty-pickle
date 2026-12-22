@@ -636,6 +636,9 @@ export function createPlay({
     pool.renderOrder = 3;
     pool.raycast = () => {};
     ch.root.add(pool);
+    // the Shambler swells as the night goes on (mo.grown, below)
+    const size = ch.root.scale.x;
+    ch.root.userData.setGrown = (n) => ch.root.scale.setScalar(size * (1 + 0.12 * Math.max(0, n)));
     return ch.root;
   }
   function monsterFigure(kind) {
