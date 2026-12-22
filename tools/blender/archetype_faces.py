@@ -153,4 +153,21 @@ def add(F):
         # 20s: spaced-out surfer: long chin, sleepy grin, sunburnt nose
         "mckay": F(width=.965, jaw=-.5, cheek=1.2, hollow=.6, chin=1.15, chin_w=.9, chin_z=3.5, brow=.95, ex=31.6, ew=14, eu=3.7, el=3.6, tilt=-1.4, hood=.85, bz=18.5, bt=3.6, arch=2.4, btilt=-1.0, nw=1.02, nlen=.8, tip=21, bridge=10, bulb=.3, mw=27.5, ul=3.6, ll=6.2,
                    smile=1.8, nl=.25, blush=.4, beard="goatee", marks=[("sunburn", .5)]),
+
+        # ---- marksmanship ----
+        # 60s: a woodsman: weathered, one eye half shut from years of sighting, full grey beard
+        "hutchins": F(width=1.03, jaw=2, fat=.55, cheek=1.0, hollow=.05, chin=.95, chin_w=1.15, brow=1.5, ex=30.6, ew=13.2, eu=3.4, el=3.5, tilt=-1.2, hood=.95, bz=15.5, bt=6.0, arch=1.6, btilt=-.6, nw=1.3, nlen=1.6, tip=23, bridge=10.5, bulb=1.1, mw=25, ul=2.8,
+                      ll=5.4, smile=.5, nl=.85, bags=.9, lines=.85, crows=1.0, jowl=.3, beard="full", beard_grey=.7, marks=[("ruddy", .45), ("sunspots",)]),
+        # 40s: long, sun-creased and lantern-jawed, a horseman's squint, thick moustache
+        "calloway": F(width=.965, jaw=3, cheek=1.6, hollow=.85, chin=1.35, chin_w=1.05, chin_z=4, brow=1.45, ex=30.6, ew=14, eu=3.3, el=3.2, tilt=-.2, hood=.7, bz=15, bt=4.4, arch=.8, btilt=0, nw=.98, nlen=2.2, tip=23.5, bridge=13, hump=1.2, mw=25.5, ul=3.4,
+                      ll=5.8, smile=.3, nl=.75, bags=.5, lines=.7, crows=1.0, frown=.3, beard="thick", marks=[("sunburn", .35)]),
+        # 40s: brisk and freckled, snub nose, a competitor's level mouth
+        "marsh": F(width=1.0, jaw=1.2, fat=.3, cheek_w=1.5, cheek=1.35, hollow=.1, chin=1.0, chin_w=1.0, chin_z=-.5, ex=32, ew=14.4, eu=4.4, el=3.8, tilt=.2, hood=.5, lash=.5, bz=18, bt=3.4, arch=2.2, btilt=.2, brow=.5, nw=1.02, nlen=-.4, tip=18.5, bridge=9, upturn=1.4,
+                   mw=25.5, ul=3.8, ll=6.2, smile=.7, nl=.5, crows=.55, lines=.3, blush=.45, lip_a=.8, marks=[("freckles", 60)]),
+        # 20s: long and clean-boned, wide pale eyes, wind-burnt cheeks
+        "solberg": F(width=.97, jaw=1.8, cheek_w=2, cheek=1.7, hollow=.5, chin=1.1, chin_w=.92, chin_z=1.5, ex=33, ew=15, eu=4.8, el=3.9, tilt=1.0, hood=.3, lash=.35, bz=18.5, bt=3.2, arch=1.6, btilt=.8, brow=.55, nw=.88, nlen=1.0, tip=21, bridge=11.5, mw=24.5, ul=4.4,
+                     ll=6.6, smile=.2, nl=.1, blush=.9, frown=.15),
+        # 30s: broad and hard, straight heavy brows, trimmed beard, a nick through the lip
+        "reyes": F(width=1.02, jaw=4, cheek=1.45, hollow=.45, chin=1.2, chin_w=1.25, brow=1.5, ex=31.6, ew=14, eu=4.0, el=3.6, tilt=.4, hood=.6, bz=14.5, bt=5.4, arch=.6, btilt=.4, nw=1.2, nlen=1.4, tip=22.5, bridge=11.5, crook=1.2, mw=26, ul=4.6, ll=7.2,
+                   smile=-.3, nl=.45, bags=.4, frown=.4, beard="beard", marks=[("scar", (.014, 1.590), (.018, 1.606))]),
     }

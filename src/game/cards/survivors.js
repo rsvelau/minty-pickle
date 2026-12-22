@@ -10,9 +10,10 @@
 // point at a time to random stats (E 0 … SS 6), twice as likely to land on the template's leaning stats (a
 // civilian's leaning is random). The same seed always deals the same survivor.
 //
-// ARCHETYPES (designer, 2026-12-22) are thirty-five more looks, five for each stat but Marksmanship: goths for Arcane,
+// ARCHETYPES (designer, 2026-12-22) are forty more looks, five for each stat: goths for Arcane,
 // a site crew for Engineering, runners for Speed, doctors for Alchemy, reporters for Sleuthing, the devout for Faith,
-// brawlers for Fighting. Once a civilian's stats are dealt, one whose best stat has an archetype wears one of its looks
+// brawlers for Fighting, hunters and sport shooters for Marksmanship (the police and the military lean to it too, in
+// their own looks). Once a civilian's stats are dealt, one whose best stat has an archetype wears one of its looks
 // ARCHETYPE_ODDS of the time. It's only the look (and a title: Dr., Father...): the stats are dealt as they always were.
 import { STATS, GRADES, powerLevel } from './characters.js';
 import { dealSurvivorQuirks, quirkPower, RESCUED_QUIRK_ODDS } from './quirks.js';
@@ -73,6 +74,7 @@ export const ARCHETYPES = [
   A('faith', 'rosen', 'm', 'Rabbi', [['Eli', 'Samuel', 'Aaron', 'Isaac', 'Jacob', 'Mordechai'], ['Rosen', 'Abrams', 'Feldman', 'Levin', 'Katz', 'Mandel']]),
   A('faith', 'rahman', 'm', 'Imam', [['Yusuf', 'Ibrahim', 'Omar', 'Khalid', 'Hassan', 'Idris'], ['Rahman', 'Siddiqui', 'Yilmaz', 'Farouk', 'Aziz', 'Karim']]),
   A('faith', 'tenzin', 'f', 'Venerable', [['Tenzin', 'Pema', 'Dechen', 'Sonam', 'Yangchen', 'Lhamo'], ['Dolma', 'Choden', 'Wangmo', 'Tsering', 'Norbu', 'Lhundup']]),
+  A('marksmanship', 'hutchins', 'm'), A('marksmanship', 'calloway', 'm'), A('marksmanship', 'marsh', 'f'), A('marksmanship', 'solberg', 'f'), A('marksmanship', 'reyes', 'm'),
   A('fighting', 'brannigan', 'm'), A('fighting', 'hollander', 'm'), A('fighting', 'voss', 'm'), A('fighting', 'tate', 'f'), A('fighting', 'kahale', 'm'),
 ];
 // The chance that a civilian whose best stat has an archetype wears one of its looks.

@@ -37,6 +37,8 @@ CROWNS = {
                                     (.40, 1.823, 1.812), (.08, 1.816, 1.808)]),
     "blackhat": dict(fit=.010, rings=[(1.0, 1.739, 1.722), (1.0, 1.757, 1.740), (.99, 1.795, 1.782), (.96, 1.830, 1.819), (.84, 1.840, 1.830),
                                       (.45, 1.830, 1.822), (.08, 1.826, 1.820)]),
+    "cowboy": dict(fit=.010, rings=[(1.0, 1.739, 1.724), (.995, 1.758, 1.743), (.97, 1.792, 1.777), (.90, 1.825, 1.813), (.74, 1.840, 1.830),
+                                    (.38, 1.824, 1.816), (.08, 1.816, 1.810)]),
     "tophat": dict(fit=.010, rings=[(1.0, 1.739, 1.724), (.99, 1.762, 1.748), (.965, 1.808, 1.798), (.985, 1.862, 1.856), (1.03, 1.905, 1.901),
                                     (1.0, 1.911, 1.908), (.10, 1.911, 1.910)]),
     "flatcap": dict(fit=.010, rings=[(.97, 1.732, 1.700), (1.02, 1.727, 1.695), (1.10, 1.742, 1.727), (1.08, 1.760, 1.762), (.92, 1.776, 1.791),
@@ -48,7 +50,7 @@ CROWNS = {
     "bandana": dict(fit=.007, rings=[(.96, 1.728, 1.680), (1.0, 1.724, 1.676), (1.01, 1.745, 1.706), (1.0, 1.770, 1.744), (.89, 1.795, 1.780),
                                      (.62, 1.810, 1.804), (.30, 1.816, 1.815), (.06, 1.816, 1.816)]),
 }
-BILLED = ("patrol", "trucker", "cap_back", "campaign", "hardhat", "fedora", "blackhat", "tophat", "flatcap")
+BILLED = ("patrol", "trucker", "cap_back", "campaign", "hardhat", "fedora", "blackhat", "tophat", "cowboy", "flatcap")
 _RIM = (np.array([0, 34, 58, 76, 104, 180.0]), np.array([1.720, 1.716, 1.694, 1.664, 1.656, 1.650]))      # a helmet's edge
 
 # letters as strokes on a 1 x 1.4 grid
@@ -106,6 +108,10 @@ class Crown:
             d = math.exp(-(((a - 42) / 20) ** 2))
             k *= 1 - (0, 0, .03, .10, .16, .10, 0)[i] * d
             z += .006 * (i in (3, 4)) * math.exp(-(a / 26) ** 2)
+        if self.kind == "cowboy" and i >= 2:                                        # the cattleman's crease: a dent each side
+            d = math.exp(-(((a - 38) / 20) ** 2))
+            k *= 1 - (0, 0, .05, .17, .27, .16, 0)[i] * d
+            z += .010 * (i in (3, 4)) * math.exp(-((min(a, 180 - a) - 78) / 34) ** 2)                 # and a ridge over each
         if self.kind in ("bandana", "scrubcap") and i > 1:                          # soft cloth, gathered to the back
             k *= 1 + .010 * math.sin(math.radians(t * 5)) * max(0, -c)
         return Vector((W * k * s, self.hs.yc - (F if c > 0 else B) * k * c, z + self.dz))
@@ -364,7 +370,7 @@ def wear(who, h, fill, colour_of):
         fill(cv, c.bill_rect, pat, 63)
         c.bill(.040, FK.dark(col, .4), slope=.14, curve=.010)
         c.paint_bill(col, rows=1, L=.040)
-    elif kind in ("fedora", "blackhat", "tophat"):
+    elif kind in ("fedora", "blackhat", "tophat", "cowboy"):
         band = (S > arc[0] + .001) & (S < arc[1] + (.004 if kind != "tophat" else .010))
         rib = colour_of(h.get("band", "#141214"))
         c.lay(np.clip(fine, 0, 1), FK.light(col, .35), .14)
@@ -380,7 +386,7 @@ def wear(who, h, fill, colour_of):
         g = np.linspace(0, 1, y1 - y0)[:, None, None]
         px = cv.px[y0:y1, x0:x1]
         px[:] = px * (1 - .5 * np.clip(1 - g / .3, 0, 1)) * (1 - .25 * (g > .90))
-        c.brim(h.get("brim", .058), col, FK.dark(col, .35), snap=h.get("snap", .016 if kind == "fedora" else .002), curl=.012 if kind == "tophat" else .007)
+        c.brim(h.get("brim", .058), col, FK.dark(col, .35), snap=h.get("snap", .016 if kind == "fedora" else .002), curl=h.get("curl", .012 if kind == "tophat" else .007))
     elif kind == "flatcap":
         for t in (0, 90):
             c.stitch((np.where(A > 90, 180 - A, A) - t * (A <= 90)) * .0017, col, .35)
