@@ -73,47 +73,78 @@ const rod = (a, b, r, hex, seg = 5) => {
 const seeded = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 function natureKinds() {
-  const rnd = seeded(4242);
-  const LEAF = ['#1d3822', '#24432a', '#1a321f'], CANE = '#5c2a36', DEAD = '#8a7c66';
-  const berries = (x, y, z, n, out) => {
-    for (let k = 0; k < n; k++) {
-      const red = rnd() < 0.3;
-      out.push(part(new THREE.IcosahedronGeometry(m(0.07), 0).translate(m(x + (rnd() - 0.5) * 0.25), m(y + (rnd() - 0.5) * 0.15), m(z + (rnd() - 0.5) * 0.25)), red ? '#8e1c26' : '#1a0c1a'));
-    }
+  let rnd = seeded(4242);
+  // Himalayan blackberry in late autumn (designer, 2026-12-22: "more dead, like blackberries in late autumn"): bare
+  // purple-brown canes arching up out of a crown and down to root at their tips, grey ones long dead and some snapped
+  // off, a few curled leaves still hanging on in rust, bronze and wine, shrivelled berries, all over a bed of
+  // rotting leaves. (Its own random numbers, so the plants after it keep their shapes.)
+  const thorn = seeded(1031), pick = (list) => list[Math.floor(thorn() * list.length)];
+  const CANE = ['#6a3a36', '#5c3030', '#74483a', '#4e302a'], DEAD = ['#7f705d', '#695c4c'], LITTER = '#3a2d20';
+  const LEAF = ['#6e4028', '#5a3626', '#7a5a38', '#4e2a28', '#5e4a32', '#8a4a26', '#44402a'];
+  const tri = (list, hex) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(list.flat().map(m)), 3));
+    g.computeVertexNormals();
+    return part(g, hex);
   };
-  // Himalayan blackberry: a mound of dark leaves, thick purple-red canes arching up out of it and down to root
-  // at their tips, a few dead pale canes from last year, clusters of black (and some red) berries.
-  const thicket = (R, H, canes) => {
+  const along = (A, B, C, t) => [0, 1, 2].map((i) => (1 - t) ** 2 * A[i] + 2 * (1 - t) * t * B[i] + t * t * C[i]);
+  // A cane: three-sided, tapering from r0 to r1 along the curve A -> C (control B), up to `end` of it (snapped there).
+  const cane = (A, B, C, r0, r1, hex, seg = 4, end = 1) => {
+    const rings = [];
+    const flat = Math.hypot(C[0] - A[0], C[2] - A[2]) || 1, sx = -(C[2] - A[2]) / flat, sz = (C[0] - A[0]) / flat;   // across it
+    for (let k = 0; k <= seg; k++) {
+      const p = along(A, B, C, (end * k) / seg), r = r0 + ((r1 - r0) * k) / seg;
+      const q = along(A, B, C, Math.min(1, (end * k) / seg + 0.02)), o = along(A, B, C, Math.max(0, (end * k) / seg - 0.02));
+      const dh = Math.hypot(q[0] - o[0], q[2] - o[2]), dy = q[1] - o[1], l = Math.hypot(dh, dy) || 1;
+      const up = [(-dy / l) * sz, dh / l, (dy / l) * sx];   // square to the cane, on its upper side
+      rings.push([0, 1, 2].map((j) => { const a = (j * Math.PI * 2) / 3 + Math.PI / 2, c = Math.cos(a) * r, u = Math.sin(a) * r; return [p[0] + sx * c + up[0] * u, p[1] + up[1] * u, p[2] + sz * c + up[2] * u]; }));
+    }
     const out = [];
-    out.push(lump(R * 0.75, H / (R * 0.75) * 0.62, LEAF[0], rnd, [0, H * 0.3, 0]));
-    for (let k = 0; k < 5; k++) {
-      const a = k * 1.26 + rnd() * 0.4, d = R * (0.45 + rnd() * 0.25);
-      out.push(lump(R * (0.38 + rnd() * 0.14), 0.7, LEAF[k % 3], rnd, [Math.cos(a) * d, H * 0.18, Math.sin(a) * d]));
+    for (let k = 0; k < seg; k++) for (let j = 0; j < 3; j++) {
+      const n = (j + 1) % 3, [a, b, c, d] = [rings[k][j], rings[k][n], rings[k + 1][n], rings[k + 1][j]];
+      out.push(a, b, c, a, c, d);
     }
+    return tri(out, hex);
+  };
+  // A dead leaf: folded along its rib, its sides curled down, hanging from `at` towards bearing a.
+  const leaf = ([x, y, z], a, len, hex) => {
+    const c = Math.cos(a), s = Math.sin(a), w = len * 0.42, drop = len * (0.15 + thorn() * 0.7);
+    const T = (l, side, h) => [x + c * l - s * side, y + h, z + s * l + c * side];
+    const base = T(0, 0, 0), tip = T(len, 0, -drop), L = T(len * 0.45, w, -drop * 0.4 - w * 0.5), R = T(len * 0.45, -w, -drop * 0.4 - w * 0.5);
+    return tri([base, L, tip, base, tip, R], hex);
+  };
+  const shrivelled = ([x, y, z]) => part(new THREE.TetrahedronGeometry(m(0.09)).translate(m(x), m(y), m(z)), thorn() < 0.3 ? '#5a1a20' : '#1c1218');
+  const thicket = (R, H, canes) => {
+    const out = [lump(R, 0.09, LITTER, thorn, [0, 0.02, 0], 0)];   // a low bed of rotting leaves
+    const at = (a, d, y) => [Math.cos(a) * d, y, Math.sin(a) * d];
+    // The tangle: canes from one side of it to the other, low and high, every which way.
     for (let k = 0; k < canes; k++) {
-      const a = (k / canes) * Math.PI * 2 + rnd() * 0.5, d0 = R * 0.2, d1 = R * (1.15 + rnd() * 0.35), top = H * (1.05 + rnd() * 0.35);
-      const dead = k % 4 === 3;
-      const A = [Math.cos(a) * d0, H * 0.55, Math.sin(a) * d0], Bc = [Math.cos(a) * d1 * 0.55, top, Math.sin(a) * d1 * 0.55], C = [Math.cos(a) * d1, 0.05, Math.sin(a) * d1];
-      out.push(arc(A, Bc, C, dead ? 0.035 : 0.05, dead ? DEAD : CANE));
-      if (!dead) {
-        // leaf clumps along it, the tip rooting in a tuft, berries hanging under the arch
-        for (const t of [0.4, 0.62]) {   // leaves lie along the arch (flat sprays, not balls on sticks)
-          const u = 1 - t, P = [0, 1, 2].map((i) => u * u * A[i] + 2 * u * t * Bc[i] + t * t * C[i]);
-          out.push(lump(0.42 + rnd() * 0.12, 0.3, LEAF[(k + 1) % 3], rnd, [P[0], P[1] - 0.05, P[2]], 0));
-        }
-        out.push(lump(0.3, 0.5, LEAF[2], rnd, [C[0], 0.12, C[2]], 0));
-        const t = 0.55, u = 1 - t, P = [0, 1, 2].map((i) => u * u * A[i] + 2 * u * t * Bc[i] + t * t * C[i]);
-        berries(P[0], P[1] - 0.2, P[2], 3, out);
-      }
+      const a = (k / canes) * Math.PI * 2 + thorn() * 0.7, b = a + Math.PI + (thorn() - 0.5) * 2.2;
+      const d0 = R * (0.45 + thorn() * 0.45), d1 = R * (0.7 + thorn() * 0.6), h = H * (0.5 + (k % 3) * 0.32 + thorn() * 0.25), dead = k % 2;
+      const A = at(a, d0, 0), Bc = at(a + 1.2, R * 0.3 * thorn(), h * 1.75), C = at(b, d1, 0.05);
+      out.push(cane(A, Bc, C, dead ? 0.045 : 0.055, 0.022, pick(dead ? DEAD : CANE), 4));
+      if (k % 2 === 0) out.push(leaf(along(A, Bc, C, 0.25 + thorn() * 0.6), thorn() * 6.28, 0.2 + thorn() * 0.14, pick(LEAF)));
     }
-    for (let k = 0; k < 4; k++) { const a = rnd() * 6.28, d = R * (0.5 + rnd() * 0.4); berries(Math.cos(a) * d, H * (0.5 + rnd() * 0.4), Math.sin(a) * d, 3, out); }
+    // This year's canes, arching up out of it and over to root outside; some snapped off, bare and grey.
+    for (let k = 0; k < Math.ceil(canes * 0.6); k++) {
+      const a = k * 2.4 + thorn() * 0.5, swing = a + (thorn() - 0.5) * 1.1, snapped = k % 4 === 3;
+      const d1 = R * (1.25 + thorn() * 0.4), A = at(a + 2.5, R * 0.25, 0.1), Bc = at(a, d1 * 0.55, H * (1.75 + thorn() * 0.45)), C = at(swing, d1, 0.04);
+      out.push(cane(A, Bc, C, snapped ? 0.045 : 0.06, snapped ? 0.03 : 0.02, pick(snapped ? DEAD : CANE), snapped ? 3 : 4, snapped ? 0.5 : 1));
+      if (snapped) continue;
+      for (let j = 0; j < 3; j++) out.push(leaf(along(A, Bc, C, 0.35 + j * 0.2 + thorn() * 0.1), thorn() * 6.28, 0.2 + thorn() * 0.16, pick(LEAF)));
+      if (k % 2 === 0) { const P = along(A, Bc, C, 0.62); out.push(shrivelled([P[0], P[1] - 0.1, P[2]]), shrivelled([P[0] + 0.08, P[1] - 0.17, P[2] + 0.05])); }
+    }
+    // Leaves fallen round it.
+    for (let k = 0; k < canes; k++) out.push(leaf(at(thorn() * 6.28, R * (0.5 + thorn() * 0.7), 0.2), thorn() * 6.28, 0.24, pick(LEAF)));
     return mergeGeometries(out);
   };
   // One long cane creeping in along the ground (walkable cells at a thicket's edge), +x.
   const creeper = () => {
-    const out = [arc([0, 0.05, 0], [1.2, 1.3, 0.2], [2.6, 0.05, 0.4], 0.04, CANE), arc([0.2, 0.05, 0.1], [1.0, 0.9, -0.5], [2.0, 0.05, -0.9], 0.035, CANE)];
-    for (const [x, y, z] of [[1.1, 0.95, 0.15], [1.9, 0.6, 0.3], [1.0, 0.6, -0.45], [2.6, 0.12, 0.4], [2.0, 0.12, -0.9]]) out.push(lump(0.26, 0.55, LEAF[1], rnd, [x, y, z], 0));
-    berries(1.4, 0.8, 0.2, 4, out);
+    const A = [0, 0.03, 0], Bc = [1.2, 1.5, 0.2], C = [2.6, 0.04, 0.4], A2 = [0.2, 0.03, 0.1], B2 = [1.0, 1.0, -0.5], C2 = [2.0, 0.04, -0.9];
+    const out = [cane(A, Bc, C, 0.05, 0.02, CANE[0], 5), cane(A2, B2, C2, 0.045, 0.02, DEAD[0], 4)];
+    for (const t of [0.3, 0.5, 0.65, 0.85]) out.push(leaf(along(A, Bc, C, t), thorn() * 6.28, 0.26, pick(LEAF)));
+    for (const [x, z] of [[0.6, 0.5], [1.7, -0.3], [2.3, 0.1]]) out.push(leaf([x, 0.14, z], thorn() * 6.28, 0.26, pick(LEAF)));
+    out.push(shrivelled([1.4, 0.62, 0.2]), shrivelled([1.5, 0.55, 0.28]));
     return mergeGeometries(out);
   };
   // Western red cedar (~15 m): a buttressed, fluted red-brown trunk and drooping, layered sprays.
@@ -434,8 +465,8 @@ function natureKinds() {
     shorePine: shorePine(), driftLog: driftLog(0), driftLog2: driftLog(1), driftLog3: driftLog(2), driftLog4: driftLog(3),
     driftJam: driftJam(), driftJam2: driftJam(), kelp: kelp().scale(1.4, 1.4, 1.4),
     beachGrass: beachGrass().scale(1.5, 1.4, 1.5), dune: dune(), basaltCols: basaltCols(), tidePool: tidePool(),
-    blackberry: thicket(1.7, 1.8, 9), blackberryLow: thicket(1.2, 1.0, 6), blackberryCane: creeper(),
-    cedar: cedar(), maple: maple(), alder: alder(), snag: snag(), oldFir: oldFir(),
+    blackberry: thicket(1.7, 1.7, 9), blackberryLow: thicket(1.2, 0.9, 6), blackberryCane: creeper(),
+    cedar: cedar(), maple: (rnd = seeded(31635857), maple()) /* reseeded: these keep the shapes they've always had */, alder: alder(), snag: snag(), oldFir: oldFir(),
     // (Ground plants drawn a little larger than life, so they read from the camera at board scale.)
     swordFern: fern().scale(1.7, 1.5, 1.7), salal: salal().scale(1.5, 1.4, 1.5), stump: stump().scale(1.15, 1.15, 1.15),
     mushrooms: mushrooms().scale(2.2, 2.2, 2.2), skunkCabbage: skunkCabbage().scale(1.7, 1.7, 1.7),
@@ -1228,8 +1259,8 @@ const VARIANTS = {
       return [['cedar', -0.24, -0.2, rnd() * 6, 0.7], ['cedar', 0.26, 0.22, rnd() * 6, 0.6], ['alder', 0.3, -0.3, rnd() * 6, 0.9], ['salal', -0.3, 0.3, rnd() * 6, 1.1], ['swordFern', 0, 0.02, rnd() * 6, 1.1]];
     },
   },
-  // Himalayan blackberry (designer, 2026-12-10: the invasive PNW brambles): mounds of dark leaves under arching
-  // purple-red canes, black and red berries; it swallows fences and fallen logs.
+  // Himalayan blackberry (designer, 2026-12-10: the invasive PNW brambles; 2026-12-22: died back, late autumn): a
+  // tangle of bare arching canes with a few rust-brown leaves left; it swallows fences and fallen logs.
   brambles: {
     // A low mound in a corner, its canes creeping out along one or both edges (the middle stays clear).
     walkable: ({ rnd }) => {

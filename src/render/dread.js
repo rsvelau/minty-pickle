@@ -99,11 +99,13 @@ export function flickerize(material, { part = 'all', perInstance = true } = {}) 
   material.userData.flickerized = true;
   const original = material.onBeforeCompile;
   const originalKey = material.customProgramCacheKey.call(material);
+  // One seed for the whole object: `flat`, or rounding between pixels speckles the glow.
+  const seed = `${perInstance ? 'flat ' : ''}varying vec3 vDreadWP;`;
   material.onBeforeCompile = function dreadOBC(shader, renderer) {
     original.call(this, shader, renderer);
     Object.assign(shader.uniforms, dreadUniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vDreadWP;')
+      .replace('#include <common>', `#include <common>\n${seed}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 dwp = vec4(${perInstance ? 'vec3(0.0)' : 'transformed'}, 1.0);
         #ifdef USE_INSTANCING
@@ -111,7 +113,7 @@ export function flickerize(material, { part = 'all', perInstance = true } = {}) 
         #endif
         vDreadWP = (modelMatrix * dwp).xyz;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vDreadWP;\n${FLICKER_GLSL}`);
+      .replace('#include <common>', `#include <common>\n${seed}\n${FLICKER_GLSL}`);
     if (part === 'emissive') {
       shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>',
         'totalEmissiveRadiance *= dreadFlicker(vDreadWP);\n#include <lights_fragment_begin>');

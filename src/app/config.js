@@ -42,7 +42,7 @@ export function init() {
     cemeteryPath: { unlit: '#5a564c', lit: '#b3ab92', area: '#a39a80' },
     forestCemetery: { unlit: '#24312a', lit: '#6f8f74', area: '#3f5a44' },
     forest: { unlit: '#1e2c24', lit: '#5f8566', area: '#24503a' },
-    brambles: { unlit: '#262c22', lit: '#6a7458', area: '#6b4a5e' },   // trampled leaves and dirt under blackberry
+    brambles: { unlit: '#2e271e', lit: '#75654a', area: '#6b4a5e' },   // rotting leaves and mud under dead blackberry
     ferns: { unlit: '#243326', lit: '#6a8a64', area: '#3e7a48' },
     mossyClearing: { unlit: '#2e3d2a', lit: '#7f9a6a', area: '#5a8a3e' },
     stumps: { unlit: '#33362a', lit: '#8a8a6a', area: '#7a6a3e' },

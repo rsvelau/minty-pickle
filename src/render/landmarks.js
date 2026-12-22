@@ -229,6 +229,7 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
   // its light is strongest: the roof letters, the lit booth, the cup's fin, the sign on the corner.
   const HALOS = {
     diner: [['#40d8ff', 8, 0.3, [-4.3, 5.8, 1.9]], ['#ffb050', 4.5, 0.3, [-4.0, 2.6, 2.7]], ['#ff5070', 5, 0.22, [0.6, 5.6, 3.9]], ['#ffc070', 6, 0.26, [8.05, 5.9, 5.6]]],
+    gasStation: [['#5dffa0', 8, 0.2, [1.5, 6.5, 3.6]], ['#dff0ff', 7, 0.2, [1.4, 4.4, 1.0]], ['#ffc860', 5, 0.24, [3.2, 2.2, -1.2]], ['#ff9040', 3.6, 0.3, [-6.9, 1.2, -1.6]], ['#70ffa8', 7, 0.24, [8.35, 6.4, 5.8]]],
   };
   function fromModel(sub, flip) {
     const g = new THREE.Group(), model = buildingModel(sub, flip);

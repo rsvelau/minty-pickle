@@ -58,8 +58,10 @@ repository's map at Medium, without the figures (~33k triangles more). The close
 sum is ~3% lower, reason not found.
 
 **Hawthorn Bend has doubled since November**: 418k → 868k triangles in view and 642 → 977 draw calls before the
-Blender diner, which adds 15k triangles and saves 4 draw calls. Blackberry is the largest item: at least 176k of the
-board's 686k.
+Blender diner, which adds 15k triangles and saves 4 draw calls. Blackberry was the largest item: at least 176k of the
+board's 686k. **Later that day** it was remade (1,938 → 456 triangles a bush) and the gas station redesigned (14,865):
+the view is now 759k triangles and 977 draw calls whole, the shadow redraw 658k and 378 (counted in the browser, not
+yet timed on the phone).
 
 **The 35 × 35 forest whole board** averages 54–55 fps but its slowest 10% is 42–43 fps (1.4×). It isn't the
 shadows: cutting the shadow redraws from 4 to 0.5 a second changed nothing. The board costs ~18 ms a frame,
@@ -73,7 +75,7 @@ What follows from it:
 - **Keep a frame under ~16 ms**: past it, a 60 Hz screen shows some frames at 30 fps, which is what the
   slowest 10% measures. That's **~1.2M triangles in view**.
 - **Draw calls are cheap on this phone**: 642 held 60 fps, and on 2026-12-22 so did ~973 in view (1,363 with the
-  shadow redraw). The ~650 limit below hasn't been raised yet; Hawthorn Bend is over it, seen whole.
+  shadow redraw). The limit below was raised from 650 to 1,000 on that result (designer, 2026-12-22).
 - **Frame rate stops at 60** (the screen), so at 60 fps the stress test reports headroom as "at least".
   Its synced "frame cost" (waiting for the GPU each frame) errs high on this phone: it said 36 ms for a board
   running at 58 fps. Use it only as a worst case.
@@ -87,7 +89,7 @@ What follows from it:
 |---|---|
 | Triangles in view | ≤ 1.2M |
 | Triangles in a shadow redraw | ≤ 1.1M |
-| Draw calls | ≤ 650 |
+| Draw calls | ≤ 1,000 |
 
 ### Per map: what the board draws, seen whole
 
@@ -97,7 +99,7 @@ forest ring (seen whole, the fog hides most of it: ~60k more). A 1.22M board mea
 
 | Map | Board triangles |
 |---|---|
-| Hawthorn Bend (26 × 20) | 0.69M (2026-12-22, Medium; 0.24M in November) |
+| Hawthorn Bend (26 × 20) | 0.56M (2026-12-22, Medium, with the new blackberry; 0.69M before it, 0.24M in November) |
 | Blocked forest, all 35 × 35 | 1.22M (over: up to ~90% of a full-size map) |
 | Hospital ward bays, all 35 × 35 | 1.84M (over: fine in a building, not a whole map) |
 
@@ -271,6 +273,8 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-12-01 | Samira Patel (`investigators/patel.glb`), textured | 4,394 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 398 KB (budget 450) |
 | 2026-12-01 | Trevor Novak (`investigators/novak.glb`), textured | 3,938 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 371 KB (budget 450) |
 | 2026-12-22 | **Shuttered diner** (`props/diner.glb`), the first premade building from Blender | 14,989 (budget 15,000 over 2 × 3 spaces: 2,498 a space) + shadow 584 | not measured (out of view in the map's close-up) | ≥ 1.9× as part of Hawthorn Bend (60 fps, slowest 10% 57) | 149 KB (budget ~150), packed by `meshopt_glb.mjs --building`; 1 material + 1 glow, no texture; replaced the ~160-triangle code-built one, which stays as the fallback while it loads |
+| 2026-12-22 | **EVERGREEN gas station** (`props/gas-station.glb`), a premade building from Blender | 14,865 (budget 15,000 over 2 × 3 spaces: 2,478 a space) + shadow 491 | not measured yet | not measured yet | 143 KB (budget ~150), packed; 1 material + 1 glow, no texture; the code-built one stays as the fallback while it loads |
+| 2026-12-22 | **Blackberry, remade** (late autumn: `thicket` in `src/render/props.js`) | bush 456 (was 1,938), low bush 306, about 1,940 a blocked space (budget 2,000) | not measured yet | not measured yet | Hawthorn Bend's brambles went from ~182k to ~43k triangles |
 
 ## Later, if needed
 

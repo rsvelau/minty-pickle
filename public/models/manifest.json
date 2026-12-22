@@ -63,7 +63,8 @@
     "signature-props": "props/signature-props.glb"
   },
   "buildings": {
-    "diner": "props/diner.glb"
+    "diner": "props/diner.glb",
+    "gasStation": "props/gas-station.glb"
   },
   "skillClips": "investigators/skill-clips.glb"
 }
