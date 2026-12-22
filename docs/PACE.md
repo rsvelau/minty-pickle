@@ -69,7 +69,7 @@ come before midnight, the rest in the fight (below).
 | Deaths a night | 0.88 | 0.89 |
 | Deaths in a won night | 0.25 | 0.20 |
 | Deaths before midnight | 26 | 22 |
-| Nights with an idle bot | 29 | 32 (some now shelter from a storm at Death's Door) |
+| Nights with an idle bot | 29 | 32 (29 with the storm shelter off: the extra are bots at Death's Door staying indoors) |
 
 So the foolish acts are gone and the balance is unchanged, but **the total has not fallen**. Three quarters of the deaths come
 in lost nights, where the whole team goes down, and half the victims lose two or more tiers in a single round. That is
