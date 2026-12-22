@@ -60,6 +60,7 @@ export function init() {
         float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
         if (fade > noise * 0.999) discard;`);
   };
+  firMat.userData.bend = firMat.onBeforeCompile;   // (for the board's own firs, made in Blender: render/props.js)
 
   // Small-home reference: a ~9 x 8 m house (about 1.3 x 1.1 cells), ~3 m walls,
   // hipped roof to ~6.5 m. Built centred on the origin.

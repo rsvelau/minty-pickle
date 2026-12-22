@@ -16,6 +16,7 @@ import { LANDMARK_SUBS, AREAS, FOLLOW_GROUND, wreckedCarFace } from '../core/sta
 import { factoryBuilders } from './factoryProps.js';
 import { terrainHeight, cellLevel, terrainId } from './terrain.js';
 import { buildingModel, wantBuilding } from './buildingModels.js';
+import { pieceMaterial, pieceModel, piecesFor, piecesHere } from './pieceModels.js';
 import { powerOut as powerIsOut } from './tileLook.js';   // a live binding: the Power Outage switch
 
 const CELL = METERS_PER_CELL;
@@ -62,6 +63,9 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
   const modelGlow = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
   terrainify(modelGlow, { instance: true });
   flickerize(modelGlow);
+  const pieceMat = pieceMaterial(), pieceDraped = pieceMaterial();   // (draped: fitted to the ground on the CPU)
+  flickerize(pieceMat, { part: 'emissive' }); flickerize(pieceDraped, { part: 'emissive' });
+  terrainify(pieceMat, { instance: true }); terrainify(pieceDraped, { none: true });
   const casterMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   terrainify(casterMat, { instance: true });
   const casterDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
@@ -244,13 +248,133 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
       s.castShadow = true;
       s.customDepthMaterial = casterDepth;
     } else body.castShadow = true;
-    for (const [hex, size, opacity, [x, y, z]] of HALOS[sub] ?? []) {
-      const h = halo(hex, size, opacity);
+    const ticks = [];
+    for (const [hex, size, opacity, [x, y, z], flame] of HALOS[sub] ?? model.halos) {
+      const h = halo(hex, size, opacity), seed = x + z;
+      if (flame) ticks.push((t) => h.scale.setScalar(m(size * (0.85 + 0.15 * Math.sin(t * 7.3 + seed) * Math.sin(t * 3.1 + seed * 2)))));
       h.position.set(m(x), m(y), m(z));
       g.add(h);
     }
-    return { g, ticks: [] };
+    LIVE[sub]?.(g, ticks);
+    return { g, ticks };
   }
+
+  // A piece from Blender (render/pieceModels.js) as one mesh of its own; `geo` to change its corners first.
+  const piece = (kind, mat = pieceMat) => {
+    const { geo, cast } = pieceModel(kind), o = new THREE.Mesh(mat === pieceMat ? geo : geo.clone(), mat);
+    o.castShadow = cast; o.receiveShadow = true;
+    o.raycast = () => {};
+    o.userData.ground = true;
+    return o;
+  };
+  // A premade part that is fitted to the ground where it stands (`drape`): the piece if it's loaded, else as built in code.
+  const partOr = (kind, build, [x, y, z] = [0, 0, 0]) => {
+    if (!piecesHere([kind])) return build();
+    const o = piece(kind, pieceDraped);
+    o.geometry.translate(m(x), m(y), m(z));
+    return o;
+  };
+  // The pieces a landmark needs before its Blender look can stand.
+  const ONLY_PIECES = new Set(['schoolBus', 'wreckedCar', 'hermitCabin']);   // no .glb of their own: fitted to the ground
+  const NEEDS = {
+    schoolBus: ['busWreck', 'busGround'], wreckedCar: ['carWreck', 'carGround'],
+    hermitCabin: ['hcCabin', 'hcWoodpile', 'hcBarrel', 'hcOuthouse', 'hcBlock', 'hcPost', 'hcWash'],
+    rectory: ['bellRope'], cannery: ['canneryPier'], burnedHouse: ['swingSeat'], playground: ['swingSeat', 'merryGoRound'],
+  };
+  const ready = (sub) => (NEEDS[sub] ? piecesHere(NEEDS[sub]) : true) && (ONLY_PIECES.has(sub) || !!buildingModel(sub));
+
+  // What still moves, blinks or runs on a building from Blender (tools/blender/make_set_*.py say where), drawn over it.
+  const put = (g, o, x, y, z) => { o.position.set(m(x), m(y), m(z)); g.add(o); return o; };
+  const LIVE = {
+    videoStore: (g, ticks) => {   // static on the set in the window
+      const stat = lightPanel(0.76, 0.56, [1.35, 1.77, 2.13], '#c8c8d0');
+      g.add(stat);
+      ticks.push((t) => { stat.visible = Math.sin(t * 9) > -0.3; stat.material.color.setScalar(0.35 + 0.5 * Math.random()); });
+    },
+    laundromat: (g, ticks) => {   // one machine still turning
+      const drum = put(g, new THREE.Group(), 0.06, 1.2, 0.93);
+      const blade = new THREE.Mesh(new THREE.CircleGeometry(m(0.27), 10), glow('#5d7482', false));
+      drum.add(blade);
+      for (const [a, c] of [[0, '#c8c4b8'], [2.1, '#7a2c30'], [4.2, '#33485c']]) {
+        const rag = new THREE.Mesh(new THREE.CircleGeometry(m(0.1), 5), glow(c, false));
+        rag.position.set(m(Math.cos(a) * 0.13), m(Math.sin(a) * 0.13), m(0.012));
+        drum.add(rag);
+      }
+      ticks.push((t) => { drum.rotation.z = t * 4; });
+    },
+    lumberMill: (g, ticks) => {   // steam from the stack, though nobody has lit the boiler since the spring
+      const steam = [0, 1, 2].map(() => { const h = halo('#9a9aa0', 5, 0.35); h.material.blending = THREE.NormalBlending; g.add(h); return h; });
+      ticks.push((t) => steam.forEach((h, k) => { const ph = (t * 0.25 + k / 3) % 1; h.position.set(m(9.4 + ph * 3), m(14.2 + ph * 8), m(-7.2)); h.scale.setScalar(m(3 + ph * 6)); h.material.opacity = 0.35 * (1 - ph); }));
+    },
+    radioTower: (g, ticks) => {
+      const light = put(g, new THREE.Mesh(new THREE.SphereGeometry(m(0.3), 8, 6), glow('#ff2020', false)), 0, 40.5, 0);
+      const h = put(g, halo('#ff2020', 6, 0.8), 0, 40.5, 0);
+      ticks.push((t) => { const skip = (Math.floor(t / 1.5) * 7) % 11 === 0; light.visible = h.visible = !skip && (t % 1.5) < 0.5; });
+    },
+    lighthouse: (g, ticks) => {   // the lantern and its two beams
+      const lh = put(g, halo('#ffe0a0', 16, 0.55), -1.8, 18.0, -1.5);
+      const spin = put(g, new THREE.Group(), -1.8, 18.0, -1.5);
+      const b1 = beam(42, 4.5), b2 = beam(42, 4.5);
+      b2.rotation.y = Math.PI;
+      b1.rotation.z = b2.rotation.z = -0.06;   // tipped a little down, to sweep the ground
+      spin.add(b1, b2);
+      ticks.push((t) => { spin.rotation.y = t * 0.5; lh.material.opacity = 0.4 + 0.25 * Math.abs(Math.sin(t * 0.5)); });
+    },
+    cannery: (g) => { put(g, piece('canneryPier'), 0, 0, -6.6); },   // out over the bay behind it, off its own spaces
+    tsunamiSiren: (g, ticks) => {
+      const beacon = put(g, new THREE.Mesh(new THREE.SphereGeometry(m(0.2), 8, 6), glow('#ff2a1a')), 0, 12.45, -0.6);
+      const h = put(g, halo('#ff3020', 4, 0.6), 0, 12.45, -0.6);
+      ticks.push((t) => { beacon.visible = h.visible = (t % 2.2) < 0.25; });
+    },
+    rectory: (g, ticks) => {
+      const rope = put(g, piece('bellRope'), 2.95, 7.3, -0.75);
+      ticks.push((t) => { rope.rotation.z = 0.09 * Math.sin(t * 0.9); });
+    },
+    burnedHouse: (g, ticks) => {
+      const swing = put(g, piece('swingSeat'), 3.3, 2.7, 1.0);
+      ticks.push((t) => { swing.rotation.x = 0.25 * Math.sin(t * 1.4); });
+    },
+    playground: (g, ticks) => {
+      const mg = put(g, piece('merryGoRound'), -2.9, 0.3, -2.4);
+      const swing = put(g, piece('swingSeat'), 4.5, 2.76, -2.7);
+      ticks.push((t) => { mg.rotation.y = t * 0.35; swing.rotation.x = 0.3 * Math.sin(t * 1.25); });
+    },
+    memorial: (g, ticks) => {
+      const flames = [0, 1, 2, 3, 4, 5].map((k) => put(g, halo('#ffb040', 0.6, 0.8), -1.05 + 0.42 * k, 0.42, 0.78 + 0.16 * (k % 2)));
+      ticks.push((t) => flames.forEach((f, k) => f.scale.setScalar(m(0.45 + 0.15 * Math.sin(t * 9 + k * 2)))));
+    },
+    headlessAngel: (g, ticks) => {
+      const flame = put(g, halo('#ffb040', 0.55, 0.85), -0.5, 0.56, 1.05);
+      ticks.push((t) => { const f = Math.sin(t * 7) * Math.sin(t * 2.3 + 1); flame.scale.setScalar(m(f < -0.85 ? 0.12 : 0.4 + 0.12 * Math.sin(t * 11))); });
+    },
+    arcade: (g, ticks) => {
+      const door = lightPanel(1.7, 2.5, [3.375, 1.42, 0.83], '#ff40ff');
+      door.material = door.material.clone();
+      const over = plane(signTex('GAME OVER', { fg: '#ff3030', glowCol: '#ff3030', font: '800 64px monospace' }), 3, 0.6);
+      put(g, over, -2.7, 2.6, 2.86);
+      g.add(door);
+      ticks.push((t) => { door.material.color.setHSL((t * 0.15) % 1, 0.9, 0.4); over.visible = Math.sin(t * 3) > 0; });
+    },
+    substation: (g, ticks) => {
+      const lampMat = new THREE.MeshBasicMaterial({ color: '#ff2a1a', fog: false, ...DECAL });
+      terrainify(lampMat, { instance: true });
+      const lamp = put(g, new THREE.Mesh(new THREE.CircleGeometry(m(0.06), 10), lampMat), -2.98, 1.8, 3.03);
+      const lampGlow = put(g, halo('#ff3020', 0.9, 0.7), -2.98, 1.8, 3.03);
+      const at = [-2.6, 0, 2.6];
+      const spark = put(g, halo('#bfe0ff', 1.6, 0.9), -2.6, 5.35, -1.9);
+      const hum = at.map((x) => put(g, halo('#7fb8ff', 0.7, 0.25), x, 5.4, -1.9));
+      void lamp;
+      ticks.push((t) => {
+        const on = !powerIsOut || Math.sin(t * 5) > 0;
+        lampMat.color.set(!powerIsOut ? '#30ff60' : on ? '#ff2a1a' : '#3a0a08');
+        lampGlow.visible = on;
+        lampGlow.material.color.set(powerIsOut ? '#ff3020' : '#30ff60');
+        spark.visible = powerIsOut && Math.sin(t * 0.7) > 0.9 && Math.sin(t * 53) > 0.3;
+        if (spark.visible) spark.position.x = m(at[Math.floor(t * 3) % 3]);
+        for (const [k, h] of hum.entries()) { h.visible = !powerIsOut; h.material.opacity = 0.18 + 0.07 * Math.sin(t * 6 + k); }
+      });
+    },
+  };
 
   B.gasStation = (w, d) => {
     const p = parts(), g = new THREE.Group(), ticks = [];
@@ -718,38 +842,38 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
     p.box(0.08, 0.1, 0.7, [0.75, 0.3, fz + 0.9], '#5a4632', [0.3, 0, 0]);
     p.box(0.08, 0.1, 0.7, [1.25, 0.3, fz + 0.9], '#5a4632', [0.3, 0, 0]);
     for (const sx of [-1, 1]) { p.beam([-0.9, 2.45, fz + 0.06], [-0.9 + sx * 0.6, 2.95, fz + 0.1], 0.04, '#d8ccb0'); p.beam([-0.9 + sx * 0.35, 2.66, fz + 0.08], [-0.9 + sx * 0.5, 3.0, fz + 0.1], 0.03, '#d8ccb0'); }   // antlers
-    cab.add(p.mesh(solidDraped));
-    cab.add(lightPanel(0.9, 0.8, [1.9, 1.6, fz + 0.06], '#ffb060', { draped: true }));   // the one lit window
+    cab.add(partOr('hcCabin', () => p.mesh(solidDraped)));
+    if (!piecesHere(['hcCabin'])) cab.add(lightPanel(0.9, 0.8, [1.9, 1.6, fz + 0.06], '#ffb060', { draped: true }));   // the one lit window
     ember(cab, ticks, [1.9, 1.6, fz + 0.3], '#ffb060', 2.2, 0.01, 4, true);
 
     // The yard: each piece its own rigid mesh, stood on the ground at its feet (the lowest of `pts`).
     const yard = [];
     const ring = (x, z, r) => [[x, z], [x - r, z - r], [x + r, z - r], [x - r, z + r], [x + r, z + r]];
-    const item = (pts, build) => { const q = parts(); build(q); const o = q.mesh(solidDraped); g.add(o); yard.push([o, pts]); };
+    const item = (pts, build, kind, at) => { const o = partOr(kind, () => { const q = parts(); build(q); return q.mesh(solidDraped); }, at); g.add(o); yard.push([o, pts]); };
     for (let j = 0; j < 5; j++) {                                                        // woodpile, a stack at a time
       const z = cz - 1.4 + j * 0.62;
       item(ring(-CW / 2 - 0.86, z + 0.37, 0.4), (q) => {
         for (let r = 0, rows = 3 + (j % 2) - (j === 4 ? 2 : 0); r < rows; r++) for (let c = 0; c < 2; c++) {
           q.cyl(0.15, 0.15, 0.75, [-CW / 2 - 0.55 - c * 0.31 - (r % 2) * 0.05, 0.15 + r * 0.28, z], (r + c + j) % 3 ? '#6a5038' : '#7a5e42', [Math.PI / 2, 0, 0], 6);
         }
-      });
+      }, 'hcWoodpile', [-CW / 2 - 0.9, 0, z]);
     }
-    item(ring(CW / 2 + 0.4, fz - 0.4, 0.4), (q) => q.cyl(0.4, 0.4, 0.9, [CW / 2 + 0.4, 0, fz - 0.4], '#3a3a36', [0, 0, 0], 10));   // rain barrel
+    item(ring(CW / 2 + 0.4, fz - 0.4, 0.4), (q) => q.cyl(0.4, 0.4, 0.9, [CW / 2 + 0.4, 0, fz - 0.4], '#3a3a36', [0, 0, 0], 10), 'hcBarrel', [CW / 2 + 0.45, 0, fz - 0.4]);   // rain barrel
     const ox = w / 2 - 1.6, oz = -d / 2 + 1.6;                                        // outhouse
     item(ring(ox, oz, 0.65), (q) => {
       q.box(1.4, 0.2, 1.4, [ox, -0.1, oz], '#4a4036');
       q.box(1.3, 2.2, 1.3, [ox, 0, oz], '#5a4632');
       q.box(1.5, 0.1, 1.6, [ox, 2.25, oz], '#34402c', [-0.15, 0, 0]);
       q.ball(0.1, [ox, 1.75, oz + 0.66], '#0a0a0a', [1, 1, 0.3]);                     // its crescent moon
-    });
+    }, 'hcOuthouse', [ox, 0, oz]);
     const bx = -2.8, bz = d / 2 - 1.6;                                                // chopping block and axe
     item(ring(bx, bz, 0.4), (q) => {
       q.cyl(0.4, 0.45, 0.6, [bx, 0, bz], '#4a3628', [0, 0, 0], 8);
       q.beam([bx, 0.62, bz], [bx + 0.4, 1.3, bz - 0.2], 0.03, '#6a4a2a');
       q.box(0.3, 0.18, 0.05, [bx + 0.4, 1.2, bz - 0.2], '#7a7e80', [0, 0, 0.6]);
-    });
+    }, 'hcBlock', [bx, 0, bz]);
     const LZ = d / 2 - 1.2, posts = [1.4, 4.4];                                        // clothesline posts
-    for (const x of posts) item([[x, LZ]], (q) => q.box(0.1, 2.0, 0.1, [x, -0.15, LZ], '#4a3626'));
+    for (const x of posts) item([[x, LZ]], (q) => q.box(0.1, 2.0, 0.1, [x, -0.15, LZ], '#4a3626'), 'hcPost', [x, 0, LZ]);
 
     const drape = (grp) => {
       grp.updateMatrix();
@@ -802,8 +926,11 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
       const [h1, h2] = posts.map((x) => toM(at(x, LZ)) - 0.18), line = parts();
       const yAt = (x) => h1 + 1.95 + (h2 - h1 - 0.05) * (x - posts[0]) / (posts[1] - posts[0]);
       line.beam([posts[0], yAt(posts[0]), LZ], [posts[1], yAt(posts[1]), LZ], 0.01, '#c8c0a8');
-      line.box(0.6, 0.8, 0.02, [2.3, yAt(2.3) - 0.82, LZ], '#8a8a80', [0, 0, 0.05]);
-      line.box(0.5, 0.95, 0.02, [3.4, yAt(3.4) - 0.97, LZ], '#6a3a3a', [0, 0, -0.08]);
+      if (piecesHere(['hcWash'])) g.add(partOr('hcWash', null, [2.3, yAt(2.6), LZ]));
+      else {
+        line.box(0.6, 0.8, 0.02, [2.3, yAt(2.3) - 0.82, LZ], '#8a8a80', [0, 0, 0.05]);
+        line.box(0.5, 0.95, 0.02, [3.4, yAt(3.4) - 0.97, LZ], '#6a3a3a', [0, 0, -0.08]);
+      }
       g.add(line.mesh(solidDraped));
       // Stepping stones from the foot of the steps, lying on the slope.
       const flat = parts();
@@ -896,7 +1023,7 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
       bus.cyl(0.26, 0.26, 0.05, [x, Y - 0.04, WZ], '#8a8a84', [0, 0, 0], 10);    // the upper wheel's hub
     }
     bus.box(L - 3, 0.4, 0.2, [-0.6, 1.0, -H / 2 - 0.1], '#262626');                 // the frame rail
-    g.add(bus.mesh(solidDraped));
+    g.add(partOr('busWreck', () => bus.mesh(solidDraped)));
 
     // The ground: churned dirt and flattened scrub under the nose and tail (the verge cells), gouges where it
     // slid, scrub still standing round the edges, glass across the road.
@@ -929,7 +1056,7 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
       flat(wd * 2.2, len * 0.9, [x + 0.02, -(1.45 + len / 2 - 0.25)], '#232527', 0.04, -0.05);   // the dark rut round it
     }
     for (let k = 0; k < 26; k++) ground.box(0.12, 0.02, 0.09, [-3 + rnd() * 6, 0.02, -2.6 + rnd() * 5.6], rnd() < 0.5 ? '#9ab0b8' : '#c8d4d8', [0, rnd() * 6, 0]);
-    g.add(ground.mesh(solidDraped));
+    g.add(partOr('busGround', () => ground.mesh(solidDraped)));
 
     // Its hazard light, still blinking, at the top front corner.
     const hz = new THREE.Mesh(new THREE.SphereGeometry(m(0.18), 8, 6), glowDraped);
@@ -993,7 +1120,7 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
     car.box(1.1, 0.9, 0.06, [0, 0, 0], red);                                   // placeholder for the door (moved below)
     const A = 0.62, CX = 0.1, CZ = half - 0.6;    // its heading (toward the front) and where its middle lies
     const dir = [Math.cos(A), Math.sin(A)];
-    const mesh = car.mesh(solidDraped);
+    const mesh = partOr('carWreck', () => car.mesh(solidDraped)), premade = piecesHere(['carWreck']);
     // The door hangs open on the road side: rebuild that last box as a door swung out.
     const pos = mesh.geometry.attributes.position;
     const doorStart = pos.count - 24;              // a BoxGeometry has 24 vertices
@@ -1001,7 +1128,7 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
       .premultiply(new THREE.Matrix4().makeRotationY(-1.0))                   // swung out and back
       .premultiply(new THREE.Matrix4().makeTranslation(m(0.75), m(0.3), m(-0.93)));
     const v = new THREE.Vector3();
-    for (let i = doorStart; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(door); pos.setXYZ(i, v.x, v.y, v.z); }
+    if (!premade) for (let i = doorStart; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(door); pos.setXYZ(i, v.x, v.y, v.z); }
     mesh.geometry.rotateY(-A).translate(m(CX), 0, m(CZ));
     mesh.name = 'wreckedCarBody';                  // (a cutscene puts its detailed car here: render/heroProps.js)
     mesh.userData.carFrame = { yaw: -A, x: m(CX), z: m(CZ) };
@@ -1039,7 +1166,7 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
     ground.box(0.12, 0.12, 1.2, [nose[0] - 1.6, 0.06, half - 0.2], '#d8d4c8', [0, 0.5, 0]);
     ground.box(0.13, 0.05, 0.16, [nose[0] - 1.6 + 0.35, 0.13, half - 0.55], '#ff6a3a', [0, 0.5, 0]);
     for (let k = 0; k < 18; k++) ground.box(0.1, 0.02, 0.08, [CX - 1 + rnd() * 3.4, 0.02, CZ - 1.6 + rnd() * 3.4], rnd() < 0.5 ? '#9ab0b8' : '#c8d4d8', [0, rnd() * 6, 0]);
-    g.add(ground.mesh(solidDraped));
+    g.add(partOr('carGround', () => ground.mesh(solidDraped)));
 
     // Headlights still on: a faint cone from each lamp, into the scrub.
     const beamMat = new THREE.MeshBasicMaterial({ color: '#ffe0a0', transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
@@ -1673,7 +1800,7 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
   // One premade building on its w x h block (NW cell x, y), front to `face`.
   function placeFixed(sub, x, y, w, h, face, flip, baseY, ctx) {
     const front = face % 2 ? h : w, depth = face % 2 ? w : h;
-    const built = buildingModel(sub, flip) ? fromModel(sub, flip) : B[sub](front * CELL * 0.92, depth * CELL * 0.92, ctx.levels?.[sub]);
+    const built = !ONLY_PIECES.has(sub) && ready(sub) ? fromModel(sub, flip) : B[sub](front * CELL * 0.92, depth * CELL * 0.92, ctx.levels?.[sub]);
     const c = ctx.cellToWorld(x, y);
     built.g.position.set(c.x + (w - 1) / 2, baseY, c.z + (h - 1) / 2);
     built.g.rotation.y = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][face];
@@ -1714,7 +1841,7 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
   function showPreview() {
     if (previewItem) { root.remove(previewItem.group); previewItem = null; }
     if (!preview || !lastCtx) return;
-    if (!buildingModel(preview.sub)) askFor(preview.sub);
+    if (!ready(preview.sub)) askFor(preview.sub);
     const group = new THREE.Group();
     let ticks = [];
     if (B[preview.sub]) {
@@ -1742,7 +1869,9 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
   function askFor(sub) {
     if (asked.has(sub)) return;
     asked.add(sub);
-    wantBuilding(sub)?.then((ok) => {
+    const model = ONLY_PIECES.has(sub) ? Promise.resolve(true) : wantBuilding(sub);
+    if (!model || typeof document === 'undefined') return;
+    Promise.all([model, piecesFor(NEEDS[sub] ?? [])]).then(([ok]) => {
       if (!ok || gone || !lastGrid) return;
       update(lastGrid, lastCtx);
       showPreview();
@@ -1761,7 +1890,7 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
           if (preview?.hide === blk.anchor && preview.sub === sub) continue; // picked up: shown as the preview
           const face = sub === 'wreckedCar' ? wreckedCarFace(grid, blk.x, blk.y, blk.face) : blk.face ?? autoFace(grid, blk.x, blk.y, blk.w, blk.h);
           const look = ctx.levels?.[sub];
-          const modelled = !!buildingModel(sub);
+          const modelled = ready(sub);
           if (!modelled) askFor(sub);
           // A landmark fitted to the ground is rebuilt when the ground under it (or round it) changes.
           const ground = FOLLOW_GROUND.has(sub) ? `:${terrainId()}:${groundSig(grid, blk)}` : '';

@@ -247,7 +247,7 @@ export async function packBuilding(path, { crease = 33 } = {}) {
     });
     node.translation = lo;
     node.scale = [size / MAX, size / MAX, size / MAX];
-    node.extras = { ...(json.meshes[node.mesh].extras ?? {}), ...(node.extras ?? {}), colours: 'sqrt', crease };
+    node.extras = { crease, ...(json.meshes[node.mesh].extras ?? {}), ...(node.extras ?? {}), colours: 'sqrt' };
   }
   Object.assign(json, { accessors, bufferViews: views, buffers: [{ byteLength: len }, { byteLength: fallback, extensions: { EXT_meshopt_compression: { fallback: true } } }] });
   json.extensionsUsed = [...new Set([...(json.extensionsUsed || []), 'EXT_meshopt_compression', 'KHR_mesh_quantization'])];

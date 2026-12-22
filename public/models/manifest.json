@@ -109,7 +109,38 @@
   },
   "buildings": {
     "diner": "props/diner.glb",
-    "gasStation": "props/gas-station.glb"
+    "gasStation": "props/gas-station.glb",
+    "arcade": "props/arcade.glb",
+    "baitShop": "props/bait-shop.glb",
+    "burnedHouse": "props/burned-house.glb",
+    "cairn": "props/cairn.glb",
+    "campsite": "props/campsite.glb",
+    "cannery": "props/cannery.glb",
+    "cedarGrove": "props/cedar-grove.glb",
+    "farm": "props/farm.glb",
+    "grange": "props/grange.glb",
+    "headlessAngel": "props/headless-angel.glb",
+    "laundromat": "props/laundromat.glb",
+    "lighthouse": "props/lighthouse.glb",
+    "lookout": "props/lookout.glb",
+    "lumberMill": "props/lumber-mill.glb",
+    "memorial": "props/memorial.glb",
+    "mineAdit": "props/mine-adit.glb",
+    "payphone": "props/payphone.glb",
+    "playground": "props/playground.glb",
+    "radioTower": "props/radio-tower.glb",
+    "rectory": "props/rectory.glb",
+    "substation": "props/substation.glb",
+    "trailShelter": "props/trail-shelter.glb",
+    "trailhead": "props/trailhead.glb",
+    "trawler": "props/trawler.glb",
+    "tsunamiSiren": "props/tsunami-siren.glb",
+    "videoStore": "props/video-store.glb",
+    "waterTower": "props/water-tower.glb"
+  },
+  "pieces": {
+    "moving": { "file": "props/pack-moving.glb", "kinds": ["bellRope","busGround","busWreck","canneryPier","carGround","carWreck","hcBarrel","hcBlock","hcCabin","hcOuthouse","hcPost","hcWash","hcWoodpile","merryGoRound","swingSeat"] },
+    "nature": { "file": "props/pack-nature.glb", "kinds": ["alder","basaltCols","beachGrass","boulder","branches","cedar","deadfall","driftJam","driftJam2","driftLog","driftLog2","driftLog3","driftLog4","dune","fir","grassTufts","hedge","kelp","log","maple","mossRock","mudPatch","mushrooms","oldFir","rootWad","salal","shorePine","shrub","skunkCabbage","snag","steppingStone","stump","swordFern","talus","tidePool","weeds","wireFence"] }
   },
   "skillClips": "investigators/skill-clips.glb"
 }

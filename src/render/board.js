@@ -190,7 +190,7 @@ export function buildBoard() {
 
   // Cell props: each surface's walkable / blocked look.
   props?.clear();
-  props = createProps(boardGroup, { firGeo, firMat });
+  props = createProps(boardGroup, { firGeo, firMat, onModel: () => { markShadows(); wake(); } });
   bridges?.clear();
   bridges = createBridges(boardGroup);
   streets?.clear();
