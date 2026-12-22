@@ -70,7 +70,6 @@ export const MONSTER_CARDS = [
   {
     id: 'malformed-werewolf', name: 'Malformed Werewolf', hp: 12, toughness: 2, badge: 1, stars: 1, family: 'werewolf',
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     traits: ['Corporeal', 'Beast'],
     note: 'Half speed indoors. Leaps through windows.',
     halfIndoors: true, leapsWindows: true,   // (designer, 2026-12-06: all three werewolves; monsterTurn.js)
@@ -91,7 +90,6 @@ export const MONSTER_CARDS = [
   // werewolf family, 2026-12-10: its lair was a Hidden Cavern): Savage and Devastating Attacks tell it apart. Rules: primeWerewolf.js.
   {
     id: 'prime-werewolf', name: 'Prime Werewolf', hp: 32, toughness: 5, badge: 4, stars: 6, family: 'werewolf',   // 6: ☠ (1 Skull)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     traits: ['Corporeal', 'Beast'],
     note: 'Summons up to 3 wolves. Every monster on the map must die. Each other wolf within 3 adds +1 to its damage. Half speed indoors. Leaps through windows.',
     halfIndoors: true, leapsWindows: true,
@@ -147,7 +145,6 @@ export const MONSTER_CARDS = [
   // breaks them). Evidence: the Barghest's exactly (the barghest family, 2026-12-10: its lair was an Uncovered Grave).
   {
     id: 'alpha-pack', name: 'Alpha Pack of Barghests', hp: null, toughness: null, badge: 2, stars: 6, family: 'barghest',   // 6: ☠ (1 Skull)
-    figure: 'code',   // the Alpha: drawn in render/monsterModels.js (no Blender model yet)
     pack: { kind: 'barghest', count: 2 },
     outdoorsOnly: true,
     traits: ['Semi-Corporeal', 'Dissipating'],
@@ -285,7 +282,6 @@ export const MONSTER_CARDS = [
   // its lair was an Unsettling Room); Goblins keep their Skulk. Rules: redMonarch.js.
   {
     id: 'red-monarch', name: 'Red Monarch', hp: 22, toughness: 8, badge: 2, stars: 6, family: 'redcap',   // 6: ☠ (1 Skull). Tuned 2026-12-06: all-SS 78% (toughness 10, 18 health: 60%)
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     pierceSpares: true,
     bloodCrown: true,
     traits: ['Corporeal', 'Fae'],
@@ -382,7 +378,6 @@ export const MONSTER_CARDS = [
     // Designer, 2026-12-02. No dice (badge 0): it takes no actions, it chases (monsterTurn.js shamblerTurn).
     id: 'shambler', name: 'Shambler', hp: null, toughness: null, badge: 0, stars: 3,   // expert bots win 45% at 4 players (2026-12-02): docs/PLAYTEST.md
     actsBy: 'chase',
-    figure: 'code',   // no Blender model yet: render/monsterModels.js draws it
     chase: { start: 4, grow: 0.5, splitAt: 3, cap: 8, burstAfter: 12, growEvery: 5 },   // designer, 2026-12-02: 4, +1 every other turn, bursts at 12
     traits: ['Anomaly'],
     note: 'Rises at the Lair at midnight. Takes no actions: each turn it chases the nearest investigator, 4 spaces at midnight and 1 more every other turn. Reaching an investigator Envelops them: no damage, but they are trapped inside it (Encumbered: one die a turn) until freed.',
@@ -397,7 +392,6 @@ export const MONSTER_CARDS = [
     // disrupted (Pharmacy, Market) adds another.
     id: 'lesser-rakshasa', name: 'Lesser Rakshasa', hp: 12, toughness: 1, badge: 2, stars: 4,   // starters 34% at 4 players: docs/PLAYTEST.md
     hiddenWeakness: 2, regenUnweak: 4,   // designer, 2026-12-03: was hp 15, toughness 3, 3 dice, regen 8
-    figure: 'code',   // no Blender model yet: render/monsterModels.js draws it
     traits: ['Corporeal', 'Demon'],
     note: 'Two weaknesses, random each game and hidden until someone reaches the Library. Regenerates up to 4 a turn of the damage it takes from anything it isn’t weak to.',
     objective: 'Kill: wear its health down to 0.',
@@ -434,7 +428,6 @@ export const MONSTER_CARDS = [
   {
     id: 'barghest-whelp', name: 'Barghest Whelp', hp: 8, toughness: 2, badge: 1, stars: 1, family: 'barghest',
     raider: true, summonOnly: true,
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     traits: ['Semi-Corporeal', 'Beast'],
     note: 'A young black hound with ember eyes. Its stare chills the mind.',
     objective: 'Kill: wear its health down to 0.',
@@ -856,7 +849,6 @@ export const MONSTER_CARDS = [
   // Not a raider: the legs need her Lair.
   {
     id: 'manananggal', name: 'Manananggal', hp: 22, toughness: 4, badge: 2, stars: 2,
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     legs: { build: 3, ruinedTough: 2, lone: 2 },   // manananggal.js
     flies: true,      // over walls, doors and buildings (monsterTurn.js walkField); salt still stops her
     traits: ['Corporeal', 'Cursed'],
@@ -979,7 +971,6 @@ export const MONSTER_CARDS = [
   // The Sluagh (designer, 2026-12-15): rules and the designer's answers in src/game/sluagh.js.
   {
     id: 'sluagh', name: 'Sluagh', hp: 30, toughness: 5, badge: 2, stars: 3,
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     host: { cap: 3, pull: 6, soulDice: true, shelterSouls: true, refuge: 'batter', latch: 12, sweepAt: 'injured' },   // sluagh.js (designer, 2026-12-15)
     flies: true,      // the flock: over walls, doors and buildings (monsterTurn.js walkField)
     floats: true,     // (floodwater doesn't slow it)
@@ -998,7 +989,6 @@ export const MONSTER_CARDS = [
   // The Corrupted Yaksha (designer, 2026-12-15): rules and the designer's answers in src/game/yaksha.js.
   {
     id: 'corrupted-yaksha', name: 'Corrupted Yaksha', hp: 34, toughness: 5, badge: 2, stars: 4,
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     grove: { start: 3, spread: 2, cap: 20, stumps: true, wound: 1 },   // yaksha.js
     traits: ['Corporeal', 'Fae'],
     note: 'The Grove: at midnight its Lair and the spaces around it; at the end of each of its turns 2 more spaces, toward the nearest investigator, through walls (up to 20). Each grove space costs 2 movement. Cut the roots: on or beside a grove space (not its Lair, the shrine), a die of your Fighting need (B 4+) clears it. Severing: grove no longer joined to the shrine withers at once, and each space severed deals it 1 damage (toughness no help). Cut and severed ground never regrows. A fire blow at it burns the grove around it; a salt blow withers it there for good. Rooted: your movement costs double on your next turn. When it dies the grove stays, dead rough ground.',
@@ -1016,7 +1006,6 @@ export const MONSTER_CARDS = [
   {
     id: 'ahool', name: 'Ahool', hp: 40, toughness: 4, badge: 1, stars: 4,
     raider: true,     // an Incursion raider: open sky is on every map
-    figure: 'code',   // drawn in render/monsterModels.js (no Blender model yet)
     flies: true, floats: true,
     dive: { cry: 1, carry: 4, slam: 2, plunge: true, ground: 'fire', free: 'beside' },   // ahool.js
     traits: ['Corporeal', 'Beast'],

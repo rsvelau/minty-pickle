@@ -131,7 +131,17 @@
     "night-hag": "monsters/night-hag.glb",
     "erlking": "monsters/erlking.glb",
     "golem": "monsters/golem.glb",
-    "clockwork-golem": "monsters/clockwork-golem.glb"
+    "clockwork-golem": "monsters/clockwork-golem.glb",
+    "prime-werewolf": "monsters/prime-werewolf.glb",
+    "alpha-pack": "monsters/alpha-pack.glb",
+    "barghest-whelp": "monsters/barghest-whelp.glb",
+    "lesser-rakshasa": "monsters/lesser-rakshasa.glb",
+    "corrupted-yaksha": "monsters/corrupted-yaksha.glb",
+    "shambler": "monsters/shambler.glb",
+    "red-monarch": "monsters/red-monarch.glb",
+    "manananggal": "monsters/manananggal.glb",
+    "ahool": "monsters/ahool.glb",
+    "sluagh": "monsters/sluagh.glb"
   },
   "props": {
     "coffin": "props/coffin.glb",

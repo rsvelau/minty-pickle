@@ -29,6 +29,23 @@ _a = X._arms
 # The Mare: a crouching hag behind a floor-length curtain of matted hair; her Mother, and her Foals
 # ============================================================================================
 
+def ghost_faces(rgb, P, k, m, spots, hair="#33424f", face_="#e9f1f6", dark_="#18222e", amt=0.88):
+    """Pale faces painted on hanging cloth, where m: spots of (angle from the front, height / k, size, tilt)."""
+    Q = P / k
+    th, rr = np.arctan2(Q[:, 0], -Q[:, 1]), np.hypot(Q[:, 0], Q[:, 1])
+    for t, z0, sc, tl in spots:
+        u_, v_ = ((th - t + math.pi) % TAU - math.pi) * rr / sc / 0.075, (Q[:, 2] - z0) / sc / 0.1
+        u, v = u_ * math.cos(tl) - v_ * math.sin(tl), v_ * math.cos(tl) + u_ * math.sin(tl)
+        wide = 1 - 0.28 * np.clip(-v, 0, 1)
+        face = sstep(1.0, 0.62, np.hypot(u / wide, v)) * m
+        hr = sstep(1.75, 1.0, np.hypot(u / 1.05, (v + 0.35) / 1.25)) * m * (1 - face)
+        rgb = blend(rgb, hexc(hair), hr * (0.35 + 0.4 * noise(P * np.array([1, 1, 0.12], F), 90, 7)))
+        rgb = blend(rgb, hexc(face_), face * amt)
+        dark = np.maximum.reduce([sstep(0.24, 0.1, np.hypot((u - x * 0.36) / 1.15, v - 0.12)) for x in (1, -1)] + [sstep(0.2, 0.08, np.hypot(u / 1.1, (v + 0.52) / 1.5)), 0.4 * sstep(0.1, 0.03, np.abs(u - 0.07)) * sstep(0.32, 0.1, np.abs(v + 0.1))])
+        rgb = blend(rgb, hexc(dark_), face * dark * 0.92)
+    return rgb
+
+
 def _h(L=(0.1, -0.1, -1), R=(-0.1, -0.1, -1), B=(0, 0.12, -1)):
     """Where the hair hangs or flies (left, right, back), in the world."""
     return {"hair_L": ("w", L), "hair_R": ("w", R), "hair_back": ("w", B)}
@@ -407,18 +424,8 @@ def erlking(w):
     def paint(c, part, mat, rgb, h):
         rgb = hollow_eyes(rgb, c.P, (part == "head") * (mat == "skin"), fr, "#3a4660", r=0.03, amt=0.75)
         # his daughters: pale faces that come and go in the folds
-        Q = c.P / k
-        th, rr, cl = np.arctan2(Q[:, 0], -Q[:, 1]), np.hypot(Q[:, 0], Q[:, 1]), np.isin(mat.astype(str), ("mist", "robe"))
-        for t, z0, sc, tl in ((0.42, 0.66, 1.0, 0.2), (-0.5, 0.45, 1.1, -0.25), (0.75, 0.3, 1.15, -0.15), (-1.35, 0.68, 1.0, 0.2), (1.75, 0.55, 1.1, 0.25), (2.7, 0.62, 1.1, -0.2), (-2.6, 0.36, 1.2, 0.2)):
-            u_, v_ = ((th - t + math.pi) % TAU - math.pi) * rr / sc / 0.075, (Q[:, 2] - z0) / sc / 0.1
-            u, v = u_ * math.cos(tl) - v_ * math.sin(tl), v_ * math.cos(tl) + u_ * math.sin(tl)
-            wide = 1 - 0.28 * np.clip(-v, 0, 1)
-            face = sstep(1.0, 0.62, np.hypot(u / wide, v)) * cl
-            hair = sstep(1.75, 1.0, np.hypot(u / 1.05, (v + 0.35) / 1.25)) * cl * (1 - face)
-            rgb = blend(rgb, hexc("#33424f"), hair * (0.35 + 0.4 * noise(c.P * np.array([1, 1, 0.12], F), 90, 7)))
-            rgb = blend(rgb, hexc("#e9f1f6"), face * 0.88)
-            dark = np.maximum.reduce([sstep(0.24, 0.1, np.hypot((u - x * 0.36) / 1.15, v - 0.12)) for x in (1, -1)] + [sstep(0.2, 0.08, np.hypot(u / 1.1, (v + 0.52) / 1.5)), 0.4 * sstep(0.1, 0.03, np.abs(u - 0.07)) * sstep(0.32, 0.1, np.abs(v + 0.1))])
-            rgb = blend(rgb, hexc("#18222e"), face * dark * 0.92)
+        cl = np.isin(mat.astype(str), ("mist", "robe"))
+        rgb = ghost_faces(rgb, c.P, k, cl, ((0.42, 0.66, 1.0, 0.2), (-0.5, 0.45, 1.1, -0.25), (0.75, 0.3, 1.15, -0.15), (-1.35, 0.68, 1.0, 0.2), (1.75, 0.55, 1.1, 0.25), (2.7, 0.62, 1.1, -0.2), (-2.6, 0.36, 1.2, 0.2)))
         return rgb, h
     w.paint = paint
     w.dens = [(fr(0.02, 0, 0.0), 0.18, 1.9)]

@@ -61,7 +61,8 @@ for (const who of whos) {
     return [lo * M * 100, bone];
   };
   ch.mixer.stopAllAction(); ch.mixer.update(0);
-  const [ground] = lowest();
+  const [soles] = lowest();
+  const ground = soles > 5 ? 0 : soles;   // one that hovers at rest is measured from the road itself
   const found = [];
   for (const [name, action] of Object.entries(ch.actions)) {
     ch.mixer.stopAllAction();
@@ -76,6 +77,6 @@ for (const who of whos) {
     if (deep >= MIN) found.push(`  ${deep.toFixed(1).padStart(5)} cm  ${name.padEnd(16)} at ${at.toFixed(2)}/${dur.toFixed(2)} s  (${bone})`);
   }
   found.sort((a, b) => parseFloat(b) - parseFloat(a));
-  console.log(`${who}: rest soles at ${ground.toFixed(1)} cm, ${Object.keys(ch.actions).length} clips, ${found.length} below by ${MIN} cm or more`);
+  console.log(`${who}: rest soles at ${soles.toFixed(1)} cm, ${Object.keys(ch.actions).length} clips, ${found.length} below by ${MIN} cm or more`);
   if (found.length) console.log(found.join('\n'));
 }

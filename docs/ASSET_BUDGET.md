@@ -334,6 +334,16 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-12-22 | **Erlking**, new (`monsters/erlking.glb`) | 5,969 (budget 6,000) + shadow 312 | not measured yet | not measured yet | 545 KB (budget 600), 29 bones; its own clips, one per ability; a baked 512 px texture |
 | 2026-12-22 | **Golem**, new (`monsters/golem.glb`) | 5,969 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 488 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
 | 2026-12-22 | **Clockwork Golem**, new (`monsters/clockwork-golem.glb`) | 5,968 (budget 6,000) + shadow 288 | not measured yet | not measured yet | 469 KB (budget 600), 29 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Prime Werewolf**, new (`monsters/prime-werewolf.glb`) | 5,970 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 555 KB (budget 600), 30 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Alpha Pack of Barghests**, new (`monsters/alpha-pack.glb`) | 5,970 (budget 6,000) + shadow 252 | not measured yet | not measured yet | 525 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Barghest Whelp**, new (`monsters/barghest-whelp.glb`) | 5,969 (budget 6,000) + shadow 228 | not measured yet | not measured yet | 470 KB (budget 600), 25 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Lesser Rakshasa**, new (`monsters/lesser-rakshasa.glb`) | 5,962 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 461 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Corrupted Yaksha**, new (`monsters/corrupted-yaksha.glb`) | 5,967 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 495 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Shambler**, new (`monsters/shambler.glb`) | 5,966 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 488 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Red Monarch**, new (`monsters/red-monarch.glb`) | 5,965 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 469 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Manananggal**, new (`monsters/manananggal.glb`) | 5,966 (budget 6,000) + shadow 324 | not measured yet | not measured yet | 508 KB (budget 600), 30 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Ahool**, new (`monsters/ahool.glb`) | 5,968 (budget 6,000) + shadow 240 | not measured yet | not measured yet | 488 KB (budget 600), 23 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Sluagh**, new (`monsters/sluagh.glb`) | 5,967 (budget 6,000) + shadow 288 | not measured yet | not measured yet | 582 KB (budget 600), 30 bones; its own clips, one per ability; a baked 512 px texture |
 
 ## Later, if needed
 
