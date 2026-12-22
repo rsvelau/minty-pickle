@@ -39,6 +39,8 @@ Ready to play? flags them. Capping the size is what lets the whole board be in v
 |---|---|---|---|---|---|---|
 | Hawthorn Bend 26 × 20 | whole board | 60 (58) | 418k | 642 | +347k | ≥ 1.9× |
 | Hawthorn Bend 26 × 20 | close-up | 60 (58) | 234k | 162 | +372k | ≥ 1.9× |
+| Hawthorn Bend 26 × 20, 2026-12-22, 6 figures walking | whole board | 60 (57) | ~883k† | ~973† | +~797k† (every frame) | ≥ 1.9× |
+| Hawthorn Bend 26 × 20, 2026-12-22, 6 figures walking | close-up | 60 (59) | ~400k† | ~251† | +~599k† (every frame) | ≥ 2.0× |
 | Forest (blocked) 60 × 60 | whole board | 24 (19) | 3,379k | 450 | +3,181k | 0.6× |
 | Forest (blocked) 60 × 60 | close-up | 60 (58) | 853k | 41 | +3,438k* | ≥ 1.9× |
 | Forest (blocked) 35 × 35 | whole board | 55 (43) | 1,281k | 233 | +1,180k | 1.4× |
@@ -49,6 +51,15 @@ Ready to play? flags them. Capping the size is what lets the whole board be in v
 \* Before the shadow window: the same view's shadow redraw is now about 1.0M triangles (counted in the
 browser; the 35 × 35 close-up's +904k on the phone confirms it). The 60 × 60 rows predate the size cap;
 they're kept because they found the ceiling.
+
+† With figures walking, every frame redraws the shadows, so the phone reports the view and the shadow redraw as one
+sum: 1,663k triangles and 1,363 draw calls whole, 1,032k and 585 close up. The split was counted in the browser on the
+repository's map at Medium, without the figures (~33k triangles more). The close-up sums agree; the phone's whole-board
+sum is ~3% lower, reason not found.
+
+**Hawthorn Bend has doubled since November**: 418k → 868k triangles in view and 642 → 977 draw calls before the
+Blender diner, which adds 15k triangles and saves 4 draw calls. Blackberry is the largest item: at least 176k of the
+board's 686k.
 
 **The 35 × 35 forest whole board** averages 54–55 fps but its slowest 10% is 42–43 fps (1.4×). It isn't the
 shadows: cutting the shadow redraws from 4 to 0.5 a second changed nothing. The board costs ~18 ms a frame,
@@ -61,7 +72,8 @@ What follows from it:
 - **About 12–14 ns per triangle** (3.4M triangles at ~42 ms; 1.28M at ~18 ms): 70–80M triangles a second.
 - **Keep a frame under ~16 ms**: past it, a 60 Hz screen shows some frames at 30 fps, which is what the
   slowest 10% measures. That's **~1.2M triangles in view**.
-- **Draw calls are cheap on this phone**: 642 held 60 fps. Keep under ~650 until a test shows more is fine.
+- **Draw calls are cheap on this phone**: 642 held 60 fps, and on 2026-12-22 so did ~973 in view (1,363 with the
+  shadow redraw). The ~650 limit below hasn't been raised yet; Hawthorn Bend is over it, seen whole.
 - **Frame rate stops at 60** (the screen), so at 60 fps the stress test reports headroom as "at least".
   Its synced "frame cost" (waiting for the GPU each frame) errs high on this phone: it said 36 ms for a board
   running at 58 fps. Use it only as a worst case.
@@ -85,7 +97,7 @@ forest ring (seen whole, the fog hides most of it: ~60k more). A 1.22M board mea
 
 | Map | Board triangles |
 |---|---|
-| Hawthorn Bend (26 × 20) | 0.24M |
+| Hawthorn Bend (26 × 20) | 0.69M (2026-12-22, Medium; 0.24M in November) |
 | Blocked forest, all 35 × 35 | 1.22M (over: up to ~90% of a full-size map) |
 | Hospital ward bays, all 35 × 35 | 1.84M (over: fine in a building, not a whole map) |
 
@@ -258,7 +270,7 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-12-01 | Aaliyah Jenkins-Ross (`investigators/jross.glb`), textured | 4,500 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 379 KB (budget 450) |
 | 2026-12-01 | Samira Patel (`investigators/patel.glb`), textured | 4,394 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 398 KB (budget 450) |
 | 2026-12-01 | Trevor Novak (`investigators/novak.glb`), textured | 3,938 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 371 KB (budget 450) |
-| 2026-12-22 | **Shuttered diner** (`props/diner.glb`), the first premade building from Blender | 14,989 (budget 15,000 over 2 × 3 spaces: 2,498 a space) + shadow 584 | not measured yet | not measured yet | 149 KB (budget ~150), packed by `meshopt_glb.mjs --building`; 1 material + 1 glow, no texture; replaced the ~160-triangle code-built one, which stays as the fallback while it loads |
+| 2026-12-22 | **Shuttered diner** (`props/diner.glb`), the first premade building from Blender | 14,989 (budget 15,000 over 2 × 3 spaces: 2,498 a space) + shadow 584 | not measured (out of view in the map's close-up) | ≥ 1.9× as part of Hawthorn Bend (60 fps, slowest 10% 57) | 149 KB (budget ~150), packed by `meshopt_glb.mjs --building`; 1 material + 1 glow, no texture; replaced the ~160-triangle code-built one, which stays as the fallback while it loads |
 
 ## Later, if needed
 
