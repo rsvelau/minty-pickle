@@ -34,6 +34,16 @@ Scripts that keep models inside the rules in `../../docs/`. Blender is at
 | `make_coffin.py` | done | The Strigoi's coffin, a textured static prop: `public/models/props/coffin.glb`. |
 | `make_diner.py` | done | The Shuttered diner, a premade building (2 × 3 spaces, 15,000 triangles): plain meshes from Python, no textures; ambient occlusion, false steel reflections, rust and lamplight baked into `Col`. Prints its triangles part by part. Then pack it: `node meshopt_glb.mjs --building ../../public/models/props/diner.glb`. |
 | `make_gas_station.py` | done | The EVERGREEN gas station, a premade building (2 × 3 spaces, 15,000 triangles), made and packed like the diner (`props/gas-station.glb`). |
+| `set_kit.py`, `set_furniture.py` | done | What the sets below are built with: boxes, lathes, tubes, siding, windows, doors, cars, plants, lettering; furniture; baked shade, grime and lamplight; `@building` (a file of its own) and `@piece` (one of a pack). `run()` builds, packs with `meshopt_glb.mjs` and writes `public/models/manifest.json`. |
+| `make_set_town.py`, `make_set_country.py`, `make_set_coast.py` | done | The other premade buildings and landmarks. |
+| `make_set_nature.py`, `make_set_street.py`, `make_set_litter.py`, `make_set_moving.py` | done | Outdoor spaces, walkable and blocked; street furniture; rubbish and wreckage; what swings or turns on a landmark. |
+| `make_set_home.py`, `make_set_halls.py`, `make_set_shops.py` | done | The furniture of every building's rooms. |
+| `make_set_fills.py` | done | The landmarks painted space by space (motel, trailers, junkyard, clear-cut, log deck, quarantine, sea stacks, dock), and the Old Clocktower. |
+| `make_set_base.py` | done | The Home Base's bays: a shell, a ruin, and a piece for each level of each station. |
+
+To change a piece: edit it, run `python make_set_<x>.py <pack>`, and look at it at `/tools/piece-sheet/?pack=<pack>` (dev
+server), or a whole landmark at `/tools/landmark-sheet/?sub=<sub>&view=20,35,40` (`&level=3` for a Home Base bay). A
+piece named after a code-built prop (`src/render/props.js`) takes its place, so it keeps its footprint.
 | `building_kit.py` | shared | What the premade buildings are made with: the mesh builder, palette, lettering and neon, crows, bin bags, crates and tyres, the baked light and dirt, and the export. A new building is its own parts, a `shadow_mesh`, a list of lamps and a `kit.cli` call. |
 | `make_malformed_werewolf.py` | done | The Malformed Werewolf (the tutorial's monster) on a reshaped `digitigrade` rig: lopsided, mangy, a swollen left arm, a withered right one, a human right leg. Saves `models/malformed-werewolf.blend`, exports `public/models/monsters/malformed-werewolf.glb`. |
 | `make_malformed_anims.py` | done | Its ten clips: a limping Walk, a three-beat lope, a backhand Attack_Close, Leap (the window jump, in place), Death on its side, and its card abilities. Every frame grounded (`make_beast_anims.ground_body`: the hips raised wherever the body went under; it had gone 2-6 cm into the road, 21 cm lying dead). |

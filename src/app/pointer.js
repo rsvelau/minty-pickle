@@ -18,6 +18,7 @@ import { refreshKeyHighlight, refreshMarkers, refreshPropsAndWalls } from '../re
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
 import { hoverBox } from '../render/tileLook.js';
 import { syncPowerOut } from '../play/playView.js';
+import { tapMode, tapGo } from '../play/tapMove.js';
 import * as homeBoard from '../play/homeBoard.js';
 
 // Run once at startup (called from src/main.js, in order).
@@ -172,7 +173,7 @@ export function setTool(tool, start) {
   if (tool !== 'play') $('#gameClock').hidden = true;
   if (tool !== 'play') {
     $('#endConfirm').hidden = true;
-    $('#playTray').hidden = true; $('#trayPill').hidden = true; $('#moveModeBtn').hidden = true; $('#askCard').hidden = true; $('#obolReveal').hidden = true; $('#inventory').hidden = true;
+    $('#playTray').hidden = true; $('#goBar').hidden = true; play.showReach(null); $('#trayPill').hidden = true; $('#moveModeBtn').hidden = true; $('#askCard').hidden = true; $('#obolReveal').hidden = true; $('#inventory').hidden = true;
     $('#revealSheet').hidden = true; $('#cardPop').hidden = true; $('#casebook').hidden = true; $('#intentBanner').hidden = true;
   }
   document.body.classList.toggle('playing', tool === 'play');
@@ -245,6 +246,8 @@ function playTap(ev) {
     if (cellPick.cells.has(i)) cellPick.onPick(i);
     return;
   }
+  if (cell && tapMode() && tapGo(grid.index(cell.x, cell.y))) return;
+  if (tapMode() && play.state.phase !== 'driving' && !ui.shoulderCam) return;   // (a tap out of reach does nothing)
   if (cell && play.choose(grid.index(cell.x, cell.y))) return;
   const pt = gridPoint(ev);
   if (pt && play.state.phase === 'choosing') {

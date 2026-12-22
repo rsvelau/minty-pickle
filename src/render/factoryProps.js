@@ -4,6 +4,10 @@
 //
 // factoryBuilders(kit) returns { [sub]: (w, d, look) => { g, ticks } }; render/landmarks.js adds them to its
 // fixed-footprint builders, and gives each the look { level, damaged } from ctx.levels.
+//
+// The bays are pieces from Blender (tools/blender/make_set_base.py, BASE_PIECES) once those have loaded: a shell, and
+// one piece for what each level brings; station() below puts them together and adds what's live. The ones built here in
+// code stand there meanwhile.
 import * as THREE from 'three';
 import { m } from '../core/scale.js';
 
@@ -21,7 +25,15 @@ const SIGN = {
   hbAltar: '???', hbDorm: 'DORMITORY',
 };
 
-export function factoryBuilders({ parts, lightPanel, plane, signTex, halo, rng }) {
+// How many levels' pieces each station has (bsShop1 ... bsShop4).
+const STEPS = { Shop: 4, Sanctuary: 4, Apothecary: 4, Library: 4, Armory: 4, Pawn: 1, Guard: 4, Situation: 4, Dispatch: 4, Yard: 4, Dorm: 4 };
+export const BASE_PIECES = [
+  'bsBay', 'bsBayWide', 'bsRuinA', 'bsRuinB', 'bsRuinWide', 'bsLamp', 'bsScorch', 'bsBag', 'bsAltar', 'bsAltarRing', 'bsBunkA', 'bsBunkB', 'bsBunkC', 'bsTrunk',
+  ...Object.entries(STEPS).flatMap(([s, n]) => Array.from({ length: n }, (_, k) => `bs${s}${k + 1}`)),
+];
+
+// kit: landmarks.js's helpers; assembled(list) makes one mesh of pieces, ready() says whether BASE_PIECES are here.
+export function factoryBuilders({ parts, lightPanel, plane, signTex, halo, rng, assembled, ready = () => false }) {
   const B = {};
 
   // The bay every station stands in: a concrete pad, a corrugated back wall and side partitions, a gantry beam, a
@@ -83,13 +95,16 @@ export function factoryBuilders({ parts, lightPanel, plane, signTex, halo, rng }
     // Damaged: a scorched floor and smoke.
     if (damaged) {
       p.box(w * 0.6, 0.05, d * 0.5, [0, 0.21, 0], '#141210');
-      const puffs = [0, 1, 2].map((k) => { const s = halo('#3a3634', 6, 0.5); s.position.set(m((k - 1) * 3), m(3 + k * 2), m(-1)); g.add(s); return s; });
-      ticks.push((t) => puffs.forEach((s, k) => { const u = (t * 0.25 + k / 3) % 1; s.position.y = m(2 + u * 9); s.material.opacity = 0.55 * (1 - u); s.scale.setScalar(m(4 + u * 7)); }));
-      const ember = lightPanel(1.2, 0.4, [0, 0.3, 0.5], '#ff5020');
-      ember.rotation.x = -Math.PI / 2;
-      g.add(ember);
+      smoke(g, ticks);
     }
     return { p, g, ticks, L: ruin ? 0 : level, acc, rnd };
+  }
+  function smoke(g, ticks) {
+    const puffs = [0, 1, 2].map((k) => { const s = halo('#3a3634', 6, 0.5); s.position.set(m((k - 1) * 3), m(3 + k * 2), m(-1)); g.add(s); return s; });
+    ticks.push((t) => puffs.forEach((s, k) => { const u = (t * 0.25 + k / 3) % 1; s.position.y = m(2 + u * 9); s.material.opacity = 0.55 * (1 - u); s.scale.setScalar(m(4 + u * 7)); }));
+    const ember = lightPanel(1.2, 0.4, [0, 0.3, 0.5], '#ff5020');
+    ember.rotation.x = -Math.PI / 2;
+    g.add(ember);
   }
   const done = ({ p, g, ticks }) => { g.add(p.mesh()); return { g, ticks }; };
   // n things spread across the bay's width (x positions), centred.
@@ -363,6 +378,116 @@ export function factoryBuilders({ parts, lightPanel, plane, signTex, halo, rng }
 
   // A spare plot: a collapsed bay nobody has cleared.
   B.hbRubble = (w, d) => done(bay('hbRubble', w, d, { level: 0 }));
+
+  // --- the same, from the pieces ----------------------------------------------------------------------------------
+  const flat = (o) => { o.rotation.x = -Math.PI / 2; return o; };
+  // What's live at each station: (g, ticks, L (its level), w, d).
+  const LIVE = {
+    hbShop(g, ticks, L) {
+      if (L < 3) return;
+      const spark = lightPanel(0.5, 0.5, [-5.4, 1.65, -4.5], '#9ad0ff');
+      g.add(spark);
+      ticks.push((t) => { spark.visible = Math.sin(t * 23) > 0.2 && Math.sin(t * 1.3) > -0.4; });
+    },
+    hbSanctuary(g, ticks, L) {   // the altar's candles
+      const flames = [-1.9, 1.9].slice(0, L ? 2 : 0).map((x) => { const h = halo('#ffc060', 2.2, 0.5); h.position.set(m(x), m(1.0), m(-3.4)); g.add(h); return h; });
+      ticks.push((t) => flames.forEach((f, k) => { f.material.opacity = 0.4 + 0.12 * Math.sin(t * 9 + k * 1.7); }));
+    },
+    hbApothecary(g, ticks, L) {
+      const brew = flat(lightPanel(1.3, 1.3, [3.86, 1.42, 1.93], '#60e080'));
+      g.add(brew);
+      ticks.push((t) => { brew.material.color.setHSL(0.36 + 0.04 * Math.sin(t * 1.3), 0.7, 0.45 + 0.1 * Math.sin(t * 3)); });
+      if (L >= 2) { const steam = halo('#80ffa0', 5, 0.3); steam.position.set(m(3.86), m(2.4), m(1.93)); g.add(steam); }
+    },
+    hbLibrary(g, ticks, L) {
+      if (L < 4) return;
+      const tome = flat(lightPanel(0.7, 0.5, [-0.7, 1.26, 3.6], '#c080ff')), h = halo('#c080ff', 4, 0.4);
+      h.position.set(m(-0.7), m(1.6), m(3.6));
+      g.add(tome, h);
+    },
+    hbArmory(g, ticks, L) {
+      if (L < 4) return;
+      const red = lightPanel(0.5, 0.4, [0, 4.5, 6.2], '#ff3020');
+      g.add(red);
+      ticks.push((t) => { red.visible = Math.sin(t * 4) > 0; });
+    },
+    hbPawn(g) {
+      const neon = plane(signTex('PAWN · BUY · SELL', { fg: '#40e0ff', glowCol: '#40e0ff', font: '800 60px system-ui', w: 512, h: 96 }), 7, 1.3, { flick: true });
+      neon.position.set(0, m(3.0), m(-5.7));
+      g.add(neon);
+    },
+    hbGuard(g, ticks, L) {
+      if (L < 2) return;
+      const beam = new THREE.Group(), cone = halo('#ffffe0', 12, 0.25);
+      cone.position.set(0, 0, m(5));
+      beam.add(lightPanel(0.7, 0.7, [0, 0, 0.5], '#ffffff', { flick: false }), cone);
+      beam.position.set(m(4.83), m(6.2), m(-1.29));
+      g.add(beam);
+      ticks.push((t) => { beam.rotation.y = Math.sin(t * 0.5) * 1.1; });
+    },
+    hbSituation(g, ticks, L) {
+      const screens = [0, -2, 2, -4, 4].slice(0, 1 + L).map((x) => { const s = lightPanel(0.86, 0.64, [x, 1.68, 0.83], '#40ff80', { flick: false }); g.add(s); return s; });
+      ticks.push((t) => screens.forEach((s, k) => { s.material.color.setHSL(0.33 - (Math.sin(t * 0.7 + k) > 0.8 ? 0.33 : 0), 0.8, 0.4 + 0.1 * Math.sin(t * 6 + k)); }));
+      if (L >= 3) { const tip = lightPanel(0.4, 0.4, [7.73, 9.3, -3.2], '#ff2020'); g.add(tip); ticks.push((t) => { tip.visible = Math.sin(t * 3) > 0.3; }); }
+    },
+    hbYard(g, ticks, L) {
+      const bags = Array.from({ length: Math.min(3, L) }, (_, k) => { const o = assembled([['bsBag']]); o.position.set(m(-6.76 + k * 2.4), m(4.75), m(-3.86)); g.add(o); return o; });
+      ticks.push((t) => bags.forEach((o, k) => { o.rotation.z = 0.08 * Math.sin(t * 1.6 + k * 2); }));
+    },
+    hbDorm(g, ticks) {
+      const fire = halo('#ff8020', 4, 0.8), coals = flat(lightPanel(0.8, 0.8, [4.5, 1.42, 3.86], '#ff6010'));
+      fire.position.set(m(4.5), m(1.8), m(3.86));
+      g.add(fire, coals);
+      ticks.push((t) => { fire.material.opacity = 0.6 + 0.25 * Math.sin(t * 11) * Math.sin(t * 3.7); });
+    },
+  };
+  let ruins = 0;   // (no two ruins in a row alike)
+  function station(sub, w, d, { level = 0, damaged = false } = { level: 2 }) {
+    const g = new THREE.Group(), ticks = [], name = sub.slice(2), acc = ACCENT[sub];
+    const wide = w > 30, L = Math.max(0, level), altar = sub === 'hbAltar';
+    if (sub === 'hbRubble') level = 0;
+    const lamps = damaged || level <= 0 ? 0 : Math.min(4, L), zl = -d / 2 + 0.9;
+    const at = Array.from({ length: lamps }, (_, k) => -w / 2 + (k + 0.5) * w / lamps);
+    const list = [[level > 0 ? (wide ? 'bsBayWide' : 'bsBay') : wide ? 'bsRuinWide' : ruins++ % 2 ? 'bsRuinA' : 'bsRuinB']];
+    for (const x of at) list.push(['bsLamp', x, 4.58, zl]);
+    if (level > 0) for (let k = 1; k <= Math.min(L, STEPS[name] ?? 0); k++) list.push([`bs${name}${k}`]);
+    if (altar) list.push(['bsAltarRing']);
+    if (sub === 'hbDorm') {
+      const beds = spread(L >= 1 ? 2 + 2 * L : 1, w * 0.9);
+      beds.forEach((x, k) => {
+        list.push([`bsBunk${'ABC'[k % 3]}`, x, 0.2, -d / 2 + 2.6]);
+        if (L >= 2) list.push(['bsTrunk', x, 0.2, -d / 2 + 5.0]);
+      });
+      g.userData.beds = beds.map((x) => [x, 1.25, -d / 2 + 2.6]);   // each lower mattress's top
+      g.userData.cot = [-w * 0.3, 0.2, 0];   // a clear spot on the pad for the injured's cot (the homecoming cutscene)
+    }
+    if (damaged) list.push(['bsScorch']);
+    g.add(assembled(list));
+    if (SIGN[sub]) {
+      const lit = level >= 2 && !damaged;
+      const sign = plane(signTex(SIGN[sub], { fg: lit ? acc : '#8a8070', bg: '#1a1816', glowCol: lit ? acc : null, font: '800 56px system-ui', w: 512, h: 96 }), 10, 1.5, { lit, flick: lit });
+      sign.position.set(0, m(level > 0 ? 4.6 : 3.2), m(-d / 2 + 0.52));
+      if (level <= 0) sign.rotation.z = 0.12;
+      g.add(sign);
+    }
+    at.forEach((x, k) => {
+      const bulb = lightPanel(0.5, 0.5, [x, 4.58, zl], '#fff2c8', { flick: k === 0 }), pool = halo('#ffe0a0', 9, 0.18);
+      bulb.rotation.x = Math.PI / 2;
+      pool.position.set(m(x), m(1.5), m(-d / 2 + 2.5));
+      g.add(bulb, pool);
+    });
+    if (level >= 4 && !damaged) { const h = halo(acc, 18, 0.22); h.position.set(0, m(3), 0); g.add(h); }
+    if (damaged) smoke(g, ticks);
+    if (altar) {   // (the homecoming's close-up altar stands in for the stone and its glyph: userData.altarPieces)
+      const stone = assembled([['bsAltar', 0, 0.2, -d * 0.1]]), glyph = flat(lightPanel(2.6, 1.6, [0, 1.79, -d * 0.1], '#a060ff', { flick: true })), h = halo('#8040ff', 10, 0.3);
+      h.position.set(0, m(2.2), m(-d * 0.1));
+      g.add(stone, glyph, h);
+      Object.assign(g.userData, { altar: [0, 0.2, -d * 0.1], altarFront: [0, 0.2, -d * 0.1 + 3], altarPieces: [stone, glyph] });
+      ticks.push((t) => { h.material.opacity = 0.2 + 0.15 * Math.sin(t * 0.9); });
+    } else if (level > 0) LIVE[sub]?.(g, ticks, L);
+    return { g, ticks };
+  }
+  for (const [sub, code] of Object.entries(B)) B[sub] = (w, d, look) => (ready() ? station(sub, w, d, look) : code(w, d, look));
 
   return B;
 }

@@ -523,10 +523,14 @@ In a game the editor's tools are hidden and everything you press is in the **doc
   doors (locked: amber; blocked by the game: red), every marker the team has seen (hollow once used), Hazards and
   traps, townsfolk, the investigators (arrows), the monsters and the camera's view. The Global event in play shows
   by name (tap for its card). Tap an investigator or a monster to send the camera there.
-- **More** (Esc opens the full game menu): Quick / Tactical movement, Follow camera, Follow streets, the view
+- **More** (Esc opens the full game menu): Tap to go / Quick / Tactical movement, Follow camera, Follow streets, the view
   controls (layer, camera, labels, quality), **Game settings, Save game** (3 slots), **Load game, Restart this
   map, Quit to title**.
 - **The action button** does what comes next: **Roll**, then **Move** (the dice slotted), then **End turn**.
+- **Tap to go** (designer, 2026-12-22; the default movement; docs/PACE.md, `src/play/tapMove.js`): the dice roll by
+  themselves, every space in reach is lit, and a tap walks there. A slim bar over the dock shows the dice, the **stance**
+  (Run, Balanced, Guarded: which dice move and which guard) and Defense; the action button is **End turn** (dice in hand
+  then guard). Tap the dice in the bar for the full tray, to slot by hand. The tutorial still uses Quick movement.
 
 **Monster tracker** (`src/play/monsterTracker.js`): from midnight, a compact strip at the very top shows the hunted
 monster's health (a bar and the number), its toughness right now (the printed value struck through beside it when
@@ -1180,6 +1184,11 @@ with fences running round the outside and signs on the first cell.
 | Unsettling | Abandoned rectory 2×2 (boarded windows, crooked steeple, swaying bell rope), Burned house 2×2 (swing still moving), Overturned school bus 1×3 (lies across a road: the middle cell is road under the bus, joined to the streets on both sides but still blocked; its ends crush scrub and dirt on the verges, and the rigid bus tilts to the ground with no levelling; blinking hazard light), Wrecked car in a ditch 1×1 (works like the bus: its cell is walkable road under the car, running across its facing, joined to the streets; pawns stand behind the car and walk round it; the car skidded across it and over the curb, nose down in ploughed scrub on the next cell, door open, headlights on), Empty playground 2×2 (merry-go-round turning on its own), Radio tower 1×1 (red light that skips a beat), Quarantine fence *area*, Missing-person memorial 1×1 (candles, photo, ribbon, teddy bear), Headless angel statue 1×1 (a robed angel on a cracked plinth, head snapped off and lying mossed over in the grass, one wing broken, moss and ivy over everything, rot streaking the stone, one guttering candle) |
 | Rural | Farmhouse & barn 3×3 (rusted tractor, porch light), Trailer park *area* (dog chain, no dog), Water tower 2×2 (HAWTHORN BEND, and something red near the top), Junkyard *area* (stacked cars, crane) |
 | Oregon coast | Lighthouse 2×2 (white tower on a basalt point, gallery and lantern room, two beams sweeping slowly round and fading into the rain, stuttering at midnight; the keeper's cottage dark, a picket fence), Fish cannery 2×3 (corrugated sheds on a pier over the water behind, retort tanks, conveyor, smokestack, stacked fish totes, a forklift, PACIFIC PRIDE PACKING CO. peeling off the front, one light on in the office), Beached trawler 1×2 (the *Marianne*, listing on the sand, trawl gantry and nets, rust running down her side, her wheelhouse light on), Tsunami siren 1×1 (horn cluster on a pole, a red beacon blinking, the blue TSUNAMI HAZARD ZONE sign), Bait & tackle shack 1×1 (LIVE BAIT buzzing in the window, the ICE chest, crab pots, a bare bulb), Sea stack *on the ocean, one a space* (a basalt pillar in the surf, the gulls' white on its ledges, a dead spruce on top) |
+
+**Set pieces from Blender** (2026-12-22): every building, prop, piece of furniture and Home Base bay is a model made by
+script (`tools/blender/make_set_*.py`, the diner's and the gas station's way), loaded from `public/models/props/` when a
+board needs it; the code-built ones stay as what's shown until then. Still drawn in code: walls, doors and windows, the
+blackberry, and the trees outside the map.
 
 To add one: an entry in `LANDMARK_SUBS` (`src/core/state.js`) with its section, footprint and ground colour, and a
 builder of the same name in `B` (fixed) or `F` (area) in `src/render/landmarks.js`.

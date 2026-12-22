@@ -101,7 +101,9 @@ forest ring (seen whole, the fog hides most of it: ~60k more). A 1.22M board mea
 
 | Map | Board triangles |
 |---|---|
-| Hawthorn Bend (26 × 20) | 0.56M (2026-12-22, Medium, with the new blackberry; 0.69M before it, 0.24M in November) |
+| Hawthorn Bend (26 × 20) | 1.04M (2026-12-22, Medium, every set piece from Blender; 0.56M the day before, 0.24M in November) |
+| Cape Lament | 1.00M (2026-12-22, the same) |
+| Elderwood Manor | 0.82M (2026-12-22, the same) |
 | Blocked forest, all 35 × 35 | 1.22M (over: up to ~90% of a full-size map) |
 | Hospital ward bays, all 35 × 35 | 1.84M (over: fine in a building, not a whole map) |
 
@@ -277,6 +279,7 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-12-01 | Trevor Novak (`investigators/novak.glb`), textured | 3,938 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 371 KB (budget 450) |
 | 2026-12-22 | **Shuttered diner** (`props/diner.glb`), the first premade building from Blender | 14,989 (budget 15,000 over 2 × 3 spaces: 2,498 a space) + shadow 584 | not measured (out of view in the map's close-up) | ≥ 1.9× as part of Hawthorn Bend (60 fps, slowest 10% 57) | 149 KB (budget ~150), packed by `meshopt_glb.mjs --building`; 1 material + 1 glow, no texture; replaced the ~160-triangle code-built one, which stays as the fallback while it loads |
 | 2026-12-22 | **EVERGREEN gas station** (`props/gas-station.glb`), a premade building from Blender | 14,865 (budget 15,000 over 2 × 3 spaces: 2,478 a space) + shadow 491 | not measured yet | not measured yet | 143 KB (budget ~150), packed; 1 material + 1 glow, no texture; the code-built one stays as the fallback while it loads |
+| 2026-12-22 | **Every other set piece** (`tools/blender/make_set_*.py`): 27 premade buildings with a file each, and 380 pieces in ten packs (`props/pack-*.glb`: nature, street, moving, home, halls, shops, litter, fills, tower, base) | buildings within 2,500 a space, shadow at most half; pieces 50–3,300, a Home Base shell or station level up to 10,000 | **not measured on a phone** | **not measured on a phone.** Counted in software, the whole board in view: Hawthorn Bend 1.35M triangles, 607 draw calls, +1.21M for a shadow redraw; Cape Lament 1.27M, 481, +1.14M; Elderwood Manor 1.13M, 477, +1.03M (about 0.38M of each is the forest ring) | buildings 11–151 KB; packs 78 KB–1.0 MB, each fetched only when a board uses it. The boards are inside the 1.1M a map, but Hawthorn Bend and Cape Lament are **over the frame limits seen whole** (1.2M in view, 1.1M a shadow redraw): run the phone test before adding more to them |
 | 2026-12-22 | **Blackberry, remade** (late autumn: `thicket` in `src/render/props.js`) | bush 456 (was 1,938), low bush 306, about 1,940 a blocked space (budget 2,000) | not measured yet | not measured yet | Hawthorn Bend's brambles went from ~182k to ~43k triangles |
 | 2026-12-22 | **Fifty investigators** (eight archetypes and ten townspeople; docs/CHARACTER_RIGS.md), textured | 4,482–4,998 (budget 5,000) + shadow 252 | not measured yet | not measured yet | under 330 KB each (budget 450), fetched only when one appears; investigators' faces are now drawn on both sides |
 | 2026-12-22 | **Werewolf, resculpted** (`monsters/werewolf.glb`) | 5,968 (was 5,876; budget 6,000) + shadow 264 | not measured yet | not measured yet | 515 KB (budget 600), 30 bones; same rig and clips, a baked 512 px texture |

@@ -14,7 +14,7 @@ this file is the working guide.
 - `src/render/` three.js drawing (`monsterModels.js`: procedural figures for monsters with no Blender model);
   `src/play/` the in-game interface; `src/editor/` the map editor; `src/app/` shell; `src/net/` + `server/` online
   play (on the back burner).
-- `tools/` playtest and balance harnesses; `tests/` node:test; `docs/` design notes and results.
+- `tools/` playtest and balance harnesses; `tests/` node:test (`replayMonsters1-4` share the slow every-monster replay); `docs/` design notes and results.
 - Cutscenes (`src/app/cutscene.js`, scenes in `src/play/cutscenes.js`): read `docs/CUTSCENES.md` before adding or
   changing one (the ground probe, the shadow reach and redraws, `userData.ground` on walkable surfaces, grounded clips).
 
@@ -67,6 +67,10 @@ merges straight into `main` (no pull requests unless asked): `git fetch origin m
   high-rank monsters and a second mode (fight a pre-identified monster from midnight) come later.
 - The player edition always uses random marker layouts; the default layouts are kept for a future story mode.
 - Online play is on the back burner.
+- **Pace** (2026-12-22; `docs/PACE.md`: the plan, step by step, with the numbers): a night lasts 15 to 30 minutes, most at
+  the lower end. The player plays **one investigator in detail** and gives orders to the other three. Never at the cost of
+  real choices or the horror. A bot must not die foolishly or loop. After each step, take pictures and look for old
+  interface pieces that no longer fit.
 - Missions leave from the van at Home Base (2026-12-20): the title offers no New game except to a new profile with the
   tutorial still offered. Investigations (one night) and Operations (several nights, items and injuries carried).
 - **The Operations ladder** (2026-12-20): First Shift for the starters, then 4 Operations a series, D to S, harder each.

@@ -1,6 +1,7 @@
 // The app shell: panel minimise, tap-off-to-close, keyboard shortcuts,
 // undo buttons, the cell info box, board counts and autosave.
 
+import { tapMode } from '../play/tapMove.js';
 import { cellLabel, AREAS, areaLabel, FACING_NAMES, hasFixedFootprint, blocksLight, MARKERS, lightKind, LAMP_KINDS } from '../core/state.js';
 import { BRUSH_KEYS, grid, hoverIndex, storage, ui } from './config.js';
 import { applyControlBindings } from './controls.js';
@@ -32,13 +33,14 @@ export function init() {
   // minimise it. A press on the board that only closes a window is swallowed,
   // so it never paints a tile, places a wall or moves the camera.
   window.addEventListener('pointerdown', (ev) => {
-    const panelOpen = !$('#panel').hidden;
+    // (In the game the side panel is hidden by CSS: it must not swallow the night's first tap.)
+    const panelOpen = !$('#panel').hidden && $('#panel').getClientRects().length > 0;
     const viewOpen = !$('#viewList').hidden && $('#viewList').parentElement === $('#viewMenu');
     if (!panelOpen && !viewOpen) return;
     const t = ev.target;
     const inside = (sel) => t instanceof Element && !!t.closest(sel);
     if (ui.mode === 'title' || ui.mode === 'home' || inside('#screen') || inside('#gameMenuBtn')) return; // the game shell's screens
-    if (inside('#dialog') || inside('#settings') || inside('#inventory') || inside('#playHud') || inside('#playChoices') || inside('#playTray')
+    if (inside('#dialog') || inside('#settings') || inside('#inventory') || inside('#playHud') || inside('#playChoices') || inside('#playTray') || inside('#goBar')
       || inside('#teamSheet') || inside('#moreSheet') || inside('#askCard') || inside('#obolReveal') || inside('#revealSheet') || inside('#cardPop') || inside('#casebook') || inside('#intentBanner') || inside('#endConfirm')) return;
     let closed = false;
     if (panelOpen && !inside('#panel') && !inside('#expand')) { minimizePanel(); closed = true; }
@@ -85,6 +87,7 @@ export function init() {
     if (ui.tool === 'play' && e.key === 'Enter') {
       e.preventDefault();
       if (!$('#endConfirm').hidden) { $('#endConfirm').hidden = true; play.endTurn(); return; }
+      if (['slotting', 'choosing'].includes(play.state.phase) && tapMode()) { requestEndTurn(); return; }
       if (play.state.phase === 'slotting') { if (play.slotTotal()) play.confirmMove(); else requestEndTurn(); } else play.roll();
       return;
     }

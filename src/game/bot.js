@@ -19,7 +19,7 @@
 import { canStash, safeGoals } from './rescue.js';
 import { isWeakTo, realMonsters } from './rakshasa.js';
 import { parseEdgeKey } from '../core/state.js';
-import { unlockedFn, roadSides, DIRS } from './rules.js';
+import { unlockedFn, roadSides, DIRS, isMidnight, clockTurn } from './rules.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { skillStatus } from './skills.js';
 import { marks, markedOf } from './ankou.js';
@@ -1060,8 +1060,33 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     return [...free].filter((d) => d.v >= sealOf(m).min).sort((a, b) => a.v - b.v)[0]?.n ?? -1;
   };
   // Goals it can't reach yet (behind a locked door): fetch a key first.
+  // Errands (designer, 2026-12-22: bots must not stand about). The monster is named, midnight hasn't struck, and there is
+  // nothing to do yet where they are to wait for it: search on nearby meanwhile, as long as there's time to be back.
+  // Badly hurt, only what can't strike back (no Investigation).
+  const ERRAND_STEPS = 5;   // steps a turn it counts on for the way there and back
+  function errand(pl, gl) {
+    if (!expert || env.BOT_ERRANDS === '0' || state.monsters.length || !knownMonster(state) || isMidnight(state) || escorting(pl)) return null;
+    memo.errands ??= new Map();
+    const spot = `${state.gameId ?? ''}:${[...gl].sort((a, b) => a - b).join(',')}`;
+    if (gl.includes(pl.pos)) memo.errands.set(pl.seat, spot);              // there, and waiting
+    else if (memo.errands.get(pl.seat) !== spot) return null;              // on the way to something new: that first
+    const time = ERRAND_STEPS * (state.config.turnsToMidnight - clockTurn(state));
+    const hurt = Object.values(pl.injuries ?? {}).some((v) => v >= 2);
+    const used = new Set(state.used ?? []);
+    const marks = g.cells.map((c, i) => i).filter((i) => {
+      const k = g.cells[i].marker;
+      if (!['investigation', 'research', 'whiteDice', 'blackDice', 'key', 'equipment'].includes(k) || (hurt && k === 'investigation')) return false;
+      if (used.has(i) || i === pl.pos || !markerKnown(state, i, k)) return false;
+      const there = distTo(i)[pl.pos], back = nearest(i, gl)?.d ?? -1;
+      return there > 0 && back >= 0 && there + back <= time;
+    });
+    const to = marks.length ? claimMarker(pl, marks) : null;
+    return to === null ? null : [to];
+  }
   const reachable = (pl) => {
     const gl = goals(pl);
+    const meanwhile = errand(pl, gl);
+    if (meanwhile) return meanwhile;
     if (nearest(pl.pos, gl)) return gl;
     const used = new Set(state.used ?? []);
     const keys = g.cells.map((c, i) => (c.marker === 'key' && !used.has(i) && markerKnown(state, i, c.marker) ? i : -1)).filter((i) => i >= 0);

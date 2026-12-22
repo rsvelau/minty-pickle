@@ -20,7 +20,7 @@ import { dreadUniforms, flickerAt } from '../render/dread.js';
 import { terrainHeight } from '../render/terrain.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
-  DIRS, startMinutes as rulesStartMinutes, clockMinutes as rulesClockMinutes, isMidnight, defaultConfig, sacrificeSeat, OBOLS, movePreview,
+  DIRS, startMinutes as rulesStartMinutes, clockMinutes as rulesClockMinutes, isMidnight, defaultConfig, sacrificeSeat, OBOLS, movePreview, MOVEMENTS,
 } from '../game/rules.js';
 import { createBoard } from '../game/board.js';
 import { edgeKey, wreckedCarFace, FACINGS } from '../core/state.js';
@@ -1498,6 +1498,38 @@ export function createPlay({
     group.add(pickMesh);
   }
 
+  // Tap to go (play/tapMove.js): every space in reach, a cold pool of light, dimmer the farther it is.
+  // (A soft fill and a clear edge: a plain wash is lost on lamp-lit road.)
+  const reachTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d');
+    x.fillStyle = 'rgba(255, 255, 255, 0.34)'; x.beginPath(); x.roundRect(3, 3, 58, 58, 9); x.fill();
+    x.strokeStyle = '#fff'; x.lineWidth = 4; x.stroke();
+    return new THREE.CanvasTexture(c);
+  })();
+  const reachMat = new THREE.MeshBasicMaterial({ map: reachTex, transparent: true, opacity: 0.75, depthWrite: false });
+  terrainify(reachMat, { bridge: true });
+  const reachGeo = new THREE.PlaneGeometry(0.88, 0.88).rotateX(-Math.PI / 2);
+  let reachMesh = null, reachSig = '';
+  function showReach(cells) {   // [[cell, cost]...] or null
+    const sig = cells?.length ? cells.map(([i, c]) => `${i}:${c}`).join(',') : '';
+    if (sig === reachSig) return;
+    reachSig = sig;
+    if (reachMesh) { group.remove(reachMesh); reachMesh.dispose(); reachMesh = null; }
+    if (!sig) return;
+    reachMesh = new THREE.InstancedMesh(reachGeo, reachMat, cells.length);
+    const m4 = new THREE.Matrix4(), near = new THREE.Color('#c8ecff'), far = new THREE.Color('#5fa4d8'), c = new THREE.Color();
+    const max = Math.max(...cells.map(([, cost]) => cost));
+    cells.forEach(([cell, cost], n) => {
+      const at = centreOf(cell);
+      reachMesh.setMatrixAt(n, m4.makeTranslation(at.x, at.y + 0.028, at.z));
+      reachMesh.setColorAt(n, c.copy(near).lerp(far, max > 1 ? (cost - 1) / (max - 1) : 0));
+    });
+    reachMesh.renderOrder = 4;
+    reachMesh.raycast = () => {};
+    group.add(reachMesh);
+  }
+
   // A bot's destination (play/bots.js): the space it's walking to, outlined in
   // its colour and gently pulsing, until its pawn gets there.
   const botTarget = { obj: null, cell: -1, seat: -1 };
@@ -2159,7 +2191,8 @@ export function createPlay({
     optionMeshes.forEach((mo, n) => {
       const o = opts[n];
       // (Not in the Shoulder view, designer 2026-12-13: there the turn pad above the dock is the way to choose.)
-      mo.g.visible = !!o && group.visible && !view.shoulder;
+      // (Nor with Tap to go: the lit spaces are the way to choose; a way through keeps its arrow.)
+      mo.g.visible = !!o && group.visible && !view.shoulder && (!!o.travel || state.movement !== 'tap' || !!g()?.tutorial);
       if (!o) return;
       const { x, y } = grid.coords(o.i);
       const p = cellToWorld(x, y);
@@ -2192,6 +2225,8 @@ export function createPlay({
   // Saved games: the full rules state out, and back in.
   function saveState() { return session.snapshot(); }
   function loadState(saved) {
+    // Saved before Tap to go: Quick was only the default then.
+    if (saved.config && saved.config.stance === undefined && saved.config.movement === 'quick' && !saved.tutorial) saved = { ...saved, config: { ...saved.config, movement: 'tap' } };
     view.startMode = saved.startMode === 'midnight' ? 'midnight' : 'standard';
     view.followStreets = saved.followStreets ?? true;
     stale = false;
@@ -2847,9 +2882,9 @@ export function createPlay({
     set followStreets(v) { view.followStreets = !!v; if (g()) act({ type: 'setting', key: 'followStreets', value: !!v }); },
     // Quick or Tactical movement: switchable mid-game (the rules read it at
     // every step), and kept as the default for new games.
-    get movement() { return (g()?.config ?? cfg).movement === 'tactical' ? 'tactical' : 'quick'; },
+    get movement() { const m = (g()?.config ?? cfg).movement; return MOVEMENTS.includes(m) ? m : 'quick'; },
     set movement(v) {
-      const m = v === 'tactical' ? 'tactical' : 'quick';
+      const m = MOVEMENTS.includes(v) ? v : 'quick';
       cfg.movement = m;
       if (g()) act({ type: 'setting', key: 'movement', value: m });
     },
@@ -2882,7 +2917,7 @@ export function createPlay({
       board.keyGroups().groups.forEach((kg, gi) => { if (view.shownKeys & (1 << gi)) for (const k of kg.doors) out.add(k); });
       return out;
     },
-    showPick,
+    showPick, showReach,
     // Doors the game changed: edge key -> 'blocked' | 'breached' | 'open'.
     // Doors the game changed (nailed, breached), and during a Lockdown every
     // other door drawn locked (then, after a Key breaks it, every door open).
