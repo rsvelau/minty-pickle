@@ -34,6 +34,7 @@ from mathutils import Vector
 
 import face_kit as FK
 import faces
+import gear
 import hats
 import investigator_kit as K
 import texture_kit as TK
@@ -233,6 +234,11 @@ FONT = {
     "Y": ["101", "101", "010", "010", "010"], "H": ["101", "101", "111", "101", "101"],
     "G": ["011", "100", "101", "101", "011"], "K": ["101", "110", "100", "110", "101"],
     " ": ["000"] * 5,
+    "0": ["111", "101", "101", "101", "111"], "1": ["010", "110", "010", "010", "111"], "2": ["111", "001", "111", "100", "111"],
+    "3": ["111", "001", "011", "001", "111"], "4": ["101", "101", "111", "001", "001"], "5": ["111", "100", "111", "001", "111"],
+    "6": ["111", "100", "111", "101", "111"], "7": ["111", "001", "010", "010", "010"], "8": ["111", "101", "111", "101", "111"],
+    "9": ["111", "101", "111", "001", "111"], "V": ["101", "101", "101", "101", "010"], "J": ["001", "001", "001", "101", "010"],
+    "Z": ["111", "001", "010", "100", "111"],
 }
 
 
@@ -321,7 +327,7 @@ def leg_bare(d, z):
 # The figure
 # ================================================================================================
 
-class Dressed:
+class Dressed(gear.Gear):
     """Builds description d onto Fig f."""
 
     def __init__(self, f, d):
@@ -385,7 +391,8 @@ class Dressed:
             yb = s.px(0, s.v_of_z(z0))[1]
             if a0 <= -180 and a1 >= 180:
                 return (s.rect[0], ya, s.rect[2], yb)
-            xa, xb = s.at(a0, z0)[0], s.at(a1, z0)[0]
+            xa = s.rect[0] if a0 <= -180 else s.at(a0, z0)[0]
+            xb = s.rect[2] if a1 >= 180 else s.at(a1, z0)[0]
             return (min(xa, xb), ya, max(xa, xb), yb)
         self.zr = zr
         if tucked:
@@ -410,7 +417,10 @@ class Dressed:
                     for j in (2, 21):
                         cv.rect(s.cell(i, j), _c(edge), 0.85)
         for dc in t.get("decals", []):
-            getattr(self, "d_" + dc[0])(s, *dc[1:])
+            if dc[0] in ("box", "oval", "text", "star", "print", "shield") and abs(dc[1]) > 172:
+                self.on_back(s, dc)
+            else:
+                getattr(self, "d_" + dc[0])(s, *dc[1:])
         # soft shading: under the arms, under the chest, at the hem
         for a in (90, 270):
             x, y = s.at(a, 1.25)
@@ -426,6 +436,21 @@ class Dressed:
                      top=_c(c["top"]) if c.get("top") else None)
         K.neck(f, neck_col, r=t.get("neck_r", 0.052 if d["sex"] == "m" else 0.049))
 
+    def on_back(self, s, dc):
+        """A decal across the seam at the back: the texture is turned half way round, painted, and turned back."""
+        x0, y0, x1, y1 = (int(v) for v in s.rect)
+        px, half = self.cv.px, (x1 - x0) // 2
+        ppd = abs(s.at(-165, 1.2)[0] - s.at(-179.9, 1.2)[0]) / 14.9
+
+        class Back:
+            rect, w, h = s.rect, s.w, s.h
+            at = staticmethod(lambda t, z: (x0 + half + ((t % 360) - 180) * ppd, s.at(0, z)[1]))
+            px_per_deg = staticmethod(lambda: ppd)
+            px_per_m = staticmethod(s.px_per_m)
+        px[y0:y1, x0:x1] = np.roll(px[y0:y1, x0:x1].copy(), half, 1)
+        getattr(self, "d_" + dc[0])(Back, *dc[1:])
+        px[y0:y1, x0:x1] = np.roll(px[y0:y1, x0:x1].copy(), -half, 1)
+
     # decals on the torso (painted). Angles: 0 front, + the figure's left, 180 back.
     def d_buttons(self, s, theta, z0, z1, n, col, r=1.5):
         for k in range(n):
@@ -434,8 +459,8 @@ class Dressed:
             self.cv.ellipse(x, y, r, r, _c(col), 0.95, within=s.rect)
 
     def d_line(self, s, a0, z0, a1, z1, w, col, alpha=0.9):
-        xa, ya = s.at(a0, z0)
-        xb, yb = s.at(a1, z1)
+        xa, ya = s.at(max(-179.9, min(179.9, a0)), z0)
+        xb, yb = s.at(max(-179.9, min(179.9, a1)), z1)
         self.cv.line(xa, ya, xb, yb, w, _c(col), alpha, within=s.rect)
 
     def d_box(self, s, theta, z, w_deg, h_m, col, alpha=1.0, border=None):
@@ -550,6 +575,57 @@ class Dressed:
         x, y = s.at(theta, z)
         self.cv.ellipse(x, y, rx_deg * s.px_per_deg(), ry_m * s.px_per_m(), _c(col), alpha, soft=1.0, within=s.rect)
 
+    def d_vstripe(self, s, a0, a1, z0, z1, col):
+        """A stripe up and down, from angle a0 to a1."""
+        r = self.zr(z0, z1, a0, a1)
+        fill(self.cv, r, col, 12) if isinstance(col, tuple) else self.cv.rect(r, _c(col))
+
+    def d_pockets(self, s, z, w_deg, h_m, spread=32):
+        """A pair of patch pockets, their edges darker than the cloth."""
+        for a in (spread, -spread):
+            x, y = s.at(a, z)
+            w, h = w_deg * s.px_per_deg() / 2, h_m * s.px_per_m() / 2
+            for r in ((x - w, y - h, x + w, y - h + 1.6), (x - w, y + h - 1, x + w, y + h), (x - w, y - h, x - w + 1, y + h), (x + w - 1, y - h, x + w, y + h)):
+                self.cv.rect(r, (0, 0, 0), .38)
+
+    def d_ink(self, s, theta, z, w_deg, h_m, seed, n=2):
+        """A tattoo on bare chest or back."""
+        x, y = s.at(theta, z)
+        w, h = w_deg * s.px_per_deg() / 2, h_m * s.px_per_m() / 2
+        self.ink((x - w, y - h, x + w, y + h), seed, n=n)
+
+    def d_tiedye(self, s, cols, seed=5):
+        """A spiral of colours from the middle of the chest."""
+        x0, y0, x1, y1 = (int(v) for v in s.rect)
+        cx, cy = s.at(8, 1.22)
+        yy, xx = np.mgrid[y0:y1, x0:x1].astype(float)
+        side = abs(s.at(90, 1.2)[0] - s.at(0, 1.2)[0])           # the back mirrors the front, so the spiral meets itself
+        d_ = xx - s.at(0, 1.2)[0]
+        xx = s.at(0, 1.2)[0] + np.sign(d_) * np.where(np.abs(d_) < side, np.abs(d_), side - (np.abs(d_) - side) * side / max(1, (x1 - x0) / 2 - side))
+        a, r = np.arctan2(yy - cy, xx - cx), np.hypot(yy - cy, xx - cx)
+        n = FK._noise(xx.shape, (6, 6), seed)
+        q = ((a / (2 * math.pi) * len(cols) + r / 26 + n * .35) % len(cols))
+        c = np.array([_c(k) for k in cols])
+        i = q.astype(int) % len(cols)
+        t = np.clip((q % 1 - .6) / .4, 0, 1)[..., None]
+        self.cv.px[y0:y1, x0:x1] = (c[i] * (1 - t) + c[(i + 1) % len(cols)] * t) * (1 + .10 * n[..., None])
+
+    def d_robe(self, s, pat, mid=1.27, swing=.20, seed=6):
+        """A robe over the figure's left shoulder and under the right arm: cloth below a slanting edge, folds along it."""
+        x0, y0, x1, y1 = (int(v) for v in s.rect)
+        keep = self.cv.px[y0:y1, x0:x1].copy()
+        fill(self.cv, s.rect, pat, seed)
+        ts = np.linspace(-179.9, 179.9, 181)
+        th = np.interp(np.arange(x0, x1) + .5, [s.at(t, 1.2)[0] for t in ts], ts)
+        zz = np.linspace(.775, 1.5, 60)
+        z = np.interp(np.arange(y0, y1) + .5, [s.at(0, q)[1] for q in zz[::-1]], zz[::-1])
+        d = (mid + swing * np.sin(np.radians(th)))[None] - z[:, None]
+        n = np.sin(d * 150 + 2.0 * np.sin(np.radians(th) * 2)[None]) * .16 + np.sin(d * 67) * .10
+        cloth = self.cv.px[y0:y1, x0:x1] * (1 + n[..., None] * np.clip(d / .03, 0, 1)[..., None])
+        m = np.clip(d / .003 + .5, 0, 1)[..., None]
+        sh = 1 - .35 * np.exp(-np.clip(-d, 0, 1) / .010)[..., None]
+        self.cv.px[y0:y1, x0:x1] = np.clip(cloth * m + keep * sh * (1 - m), 0, 1)
+
     def d_zip(self, s, theta, z0, z1, col):
         self.d_line(s, theta, z0, theta, z1, 1.6, col, 0.95)
 
@@ -563,7 +639,11 @@ class Dressed:
         flare = sk.get("flare", 0.12)
         n = sk.get("n", 16)
         open_deg = sk.get("open", 0)                  # a coat open at the front: no columns there
-        if open_deg:
+        span = sk.get("span")                         # an apron, a shirt tied round the waist: only from a to b
+        if span:
+            angles = [span[0] + (span[1] - span[0]) * j / (n - 1) for j in range(n)]
+            open_deg = 1
+        elif open_deg:
             angles = [open_deg + (360 - 2 * open_deg) * j / (n - 1) for j in range(n)]
         else:
             angles = [360 * j / n for j in range(n)]
@@ -589,7 +669,7 @@ class Dressed:
                     p.z += rng.uniform(-sk["rag"], 0)
             rings.append(pts)
             zs.append(z)
-        rect = self.take_extra(sk.get("px", 110))
+        rect = self.take_extra(sk.get("px", 80 if d.get("hat") else 110))
         us = [((a + 180.0) % 360.0) / 360.0 for a in angles]
         if open_deg:
             us = [j / (n - 1) for j in range(n)]
@@ -598,7 +678,7 @@ class Dressed:
         fill(cv, rect, sk["pattern"], seed=21)
         if sk.get("hem_col"):
             x0, y0, x1, y1 = rect
-            cv.rect((x0, y1 - 4, x1, y1), _c(sk["hem_col"]))
+            cv.rect((x0, y1 - sk.get("hem_px", 4), x1, y1), _c(sk["hem_col"]))
         if sk.get("pleats"):
             x0, y0, x1, y1 = rect
             for j in range(n):
@@ -610,6 +690,18 @@ class Dressed:
             if dc[0] == "belt":
                 x0, y0, x1, y1 = rect
                 cv.rect((x0, y0, x1, y0 + 5), _c(dc[1]))
+            elif dc[0] == "folds":                       # long cloth hanging: soft vertical folds
+                x0, y0, x1, y1 = rect
+                g = FK._noise((int(y1 - y0), int(x1 - x0)), (90, 5), 23)[..., None] * np.linspace(.3, 1, int(y1 - y0))[:, None, None]
+                px = cv.px[int(y0):int(y1), int(x0):int(x1)]
+                px[:] = np.clip(px * (1 + (dc[1] if len(dc) > 1 else .3) * g), 0, 1)
+            elif dc[0] == "stripe":                      # up and down at u (0..1), w px wide
+                x = surf.px(dc[1], 0)[0]
+                cv.rect((x - dc[2], rect[1], x + dc[2], rect[3]), _c(dc[3]))
+            elif dc[0] == "buttons":
+                x = surf.px(dc[1], 0)[0]
+                for k in range(dc[2]):
+                    cv.ellipse(x, rect[1] + 5 + (rect[3] - rect[1] - 10) * k / max(1, dc[2] - 1), 1.3, 1.3, _c(dc[3]), .95, within=rect)
         self.skirt_surf = surf
 
     # ------------------------------------------------------------------------------ head and face
@@ -697,7 +789,14 @@ class Dressed:
 
     def hair(self):
         h = self.d.get("hair")
-        if not h or h.get("style") == "bald":
+        if h and h.get("style") == "shaved":           # a shaved scalp: its shadow painted on the skin
+            T, Z, _X = self.hs.grid
+            line = np.interp(np.abs(T), *zip(*FK.HAIRLINES["short"]))
+            m = (FK._smooth(Z - line, -.004, .012) * h.get("shade", .30) * (1 + .15 * FK._noise(T.shape, (1.4, 1.4), 9)))[..., None]
+            x0, y0, x1, y1 = (int(v) for v in self.hs.surface.rect)
+            px = self.cv.px[y0:y1, x0:x1]
+            px[:] = np.clip(px * (1 - m) + np.asarray(_c(h["colour"])) * m, 0, 1)
+        if not h or h.get("style") in ("bald", "shaved"):
             return
         f, cv = self.f, self.cv
         col = _c(h["colour"])
@@ -725,6 +824,12 @@ class Dressed:
         self.hair_surf = K.cap_hair(f, self.hs, col, dk, lt, **{k: v for k, v in cap.items() if v is not None})
         hr = K.LAYOUT["hair2"]
         TK.hair_strands(cv, hr, col, dk, lt, seed=55, curl=curl, length=h.get("length2", 14))
+        if h.get("cloth"):                            # a veil or headscarf, cut like long hair but painted as cloth
+            for k, r in enumerate((K.LAYOUT["hair"], hr)):
+                fill(cv, r, h["cloth"], 57 + k)
+                g = FK._noise((int(r[3] - r[1]), int(r[2] - r[0])), (70, 9), 24 + k)[..., None]
+                px = cv.px[int(r[1]):int(r[3]), int(r[0]):int(r[2])]
+                px[:] = np.clip(px * (1 + .28 * g), 0, 1)
         # pieces
         if h.get("back_curtain"):                     # long hair down the back (below the shell)
             bc = h["back_curtain"]
@@ -827,7 +932,7 @@ class Dressed:
         g = self.d.get("glasses")
         if not g:
             return
-        f = self.f
+        f, d = self.f, self.d
         kind = g["kind"]
         col = _c(g["colour"])
         ez = 1.672 + (g.get("perch_dz", 0.078) if g.get("perch") else 0.0)
@@ -841,7 +946,8 @@ class Dressed:
                 c = self.head_pt(side * 21, ez, out=0.012)
             else:                                       # on the bridge of the nose, clear of the brows and lashes
                 x_ = self.hs.ex
-                brow = min(self.hs.point(side * a, z).y for a in (16, 24, 32) for z in (self.hs.bz - 0.003, self.hs.ez, 1.650))
+                brow = min(self.hs.point(side * a, z).y for a in (16, 24, 32) for z in ((self.hs.bz - 0.003, self.hs.ez, 1.650)
+                                                                                             + ((self.hs.ez - .010, self.hs.ez - ry - .003) if d.get("roomy") else ())))
                 c = Vector((0, brow - 0.0035, self.hs.ez - 0.003))
                 _ = x_
             c.x = side * max(self.hs.ex + 0.001, rx + 0.0085)
@@ -951,6 +1057,9 @@ class Dressed:
                 cv.ellipse(xm, y0 + (y1 - y0) * dc[1], dc[2], dc[2] * 1.2, _c(dc[3]), 1.0, within=s.rect)
                 if len(dc) > 4:
                     cv.ellipse(xm, y0 + (y1 - y0) * dc[1], dc[2] * 0.6, dc[2] * 0.7, _c(dc[4]), 1.0, within=s.rect)
+            elif dc[0] == "ink":                       # tattoos, from the sleeve's hem down (or v0..v1)
+                a_, b_ = (dc[2], dc[3]) if len(dc) > 3 else (max(v_end, .04), .93)
+                self.ink((x0, y0 + (y1 - y0) * a_ + 2, x1, y0 + (y1 - y0) * b_), dc[1], accent=dc[4] if len(dc) > 4 else None)
         # light on top, shadow underneath
         w = x1 - x0
         for k in range(int(w)):
@@ -1007,6 +1116,9 @@ class Dressed:
                     k = max(0.0, min(1.0, (z - shoe_top) / 0.06))
                     rx = sh + (rx - sh + 0.008) * k + 0.006 * (1 - k)
                     ry = sh + (ry - sh + 0.008) * k + 0.006 * (1 - k)
+                if d.get("roomy") and not tucked and shoe_top > .15 and z < shoe_top + .10:      # over the tops of the boots
+                    k = min(1.0, (shoe_top + .10 - z) / .07)
+                    rx, ry = max(rx, rx + (self.shoe_r + .017 - rx) * k), max(ry, ry + (self.shoe_r + .028 - ry) * k)
                 if hem and abs(z - hem) < 1e-6:
                     rx += 0.006
                     ry += 0.006
@@ -1262,6 +1374,8 @@ class Dressed:
         out = x.get("out", 0.005)
         under = x.get("under", False)
         rings = [self.ring_at(z + wdt / 2, out, under=under), self.ring_at(z - wdt / 2, out, under=under)]
+        if x.get("snug"):                              # on the torso's own outline
+            rings = [[self.surface_pt(18 * k, zz, out, under)[0] for k in range(20)] for zz in (z + wdt / 2, z - wdt / 2)]
         f.B.loft(rings, "torso", lambda i, j: col)
         if x.get("buckle"):
             p, n = self.surface_pt(0, z, out + 0.004, under=under)
@@ -1271,9 +1385,20 @@ class Dressed:
             p, n = self.surface_pt(theta, z, out + 0.01, under=under)
             size = {"radio": (0.03, 0.02, 0.07), "pouch": (0.025, 0.018, 0.03), "holster": (0.03, 0.025, 0.08),
                     "pager": (0.022, 0.01, 0.03), "cuffs": (0.025, 0.014, 0.025), "light": (0.012, 0.012, 0.12),
+                    "tools": (0.085, 0.045, 0.11), "hammer": (0.02, 0.02, 0.17), "tape": (0.045, 0.03, 0.045), "drill": (0.05, 0.05, 0.09),
+                    "badge": (0.03, 0.006, 0.038), "recorder": (0.034, 0.016, 0.062),
                     "mag": (0.03, 0.014, 0.04), "baton": (0.01, 0.01, 0.16), "keys": (0.012, 0.008, 0.03)}[kind]
-            drop = {"radio": -0.03, "holster": -0.045, "light": -0.06, "baton": -0.07}.get(kind, -0.01)
+            drop = {"radio": -0.03, "holster": -0.045, "light": -0.06, "tools": -0.055, "hammer": -0.075, "drill": -0.05, "baton": -0.07}.get(kind, -0.01)
             self.x_box(dict(at=p + Vector((0, 0, drop)), normal=n, size=size, colour=gc))
+            if kind == "tools":                         # a leather pouch with handles standing out of it
+                t_ = Vector((-n.y, n.x, 0))
+                for q, (dx, hh, cc) in enumerate(((-.024, .055, "#c83020"), (0.0, .07, "#d8a020"), (.024, .045, "#2a50a0"))):
+                    b_ = p + t_ * dx + Vector((0, 0, drop + .045))
+                    K.tube(f, [(b_, .008, .008), (b_ + Vector((0, 0, hh)), .009, .009)], "torso", lambda i, j, c=_c(cc): c, n=4, ref=(1, 0, 0), cap1=_c(cc))
+            if kind == "hammer":                        # its head, above the belt
+                self.x_box(dict(at=p + Vector((0, 0, .022)), normal=n, size=(.085, .024, .024), colour="#8a8f94"))
+            if kind == "drill":
+                self.x_box(dict(at=p + Vector((0, 0, .012)) + n * .012, normal=n, size=(.035, .12, .04), colour=light(gc, .1)))
             if kind == "radio":                         # the antenna
                 K.tube(f, [(p + Vector((0, 0, drop + size[2] * 0.9)), 0.004, 0.004),
                            (p + Vector((0, 0, drop + size[2] * 0.9 + 0.07)), 0.003, 0.003)], "torso", lambda i, j, c=_c(gc): c, n=4,

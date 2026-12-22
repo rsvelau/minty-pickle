@@ -476,6 +476,31 @@ backwards cap, beanie, campaign hat, helmet) and paints it at 4x. Long curls are
 sway, depth, coil, tendrils): crests and furrows that swing and bulge together, painted to match. Eleven rebuilt (Linda,
 Brenda, Susan, Tanya, Arthur, Liam, Ray, Andre, Darnell, Trevor, Maya): 4,362–4,990 triangles, up to 331 KB.
 
+2026-12-22: **forty-five more investigators**: five looks for each stat but Marksmanship (the archetypes) and ten more
+townspeople. Described in `tools/blender/archetypes.py`, faces in `archetype_faces.py`, built by `make_roster.py --who <id>`
+on the same rig; new pieces in `gear.py` (straps and cords that follow the torso, cameras, headbands, goggles, ear defenders,
+welding mask, respirator, spikes, tattoos) and `hats.py` (hard hat, fedora, top hat, flat cap, kufi, scrub cap, bandana).
+4,482–4,998 triangles, shadow 252, under 330 KB. `check_model.py`: nothing fails but the size, measured before
+`meshopt_glb.mjs`; five warn that they stand over 1.9 m. Held props cut in at 5 (Kim Nguyen) to 16 (coats and robes: Malone,
+Agnes) of 106 pairs. The game rule (who gets one) is in `src/game/cards/survivors.js`: ARCHETYPES, ARCHETYPE_ODDS.
+Line-ups: `tools/blender/renders/roster/archetypes_*.png`.
+
+| Best stat | Looks |
+| --- | --- |
+| Arcane | Lilith Vesper (`vesper`), Morgana Crowe (`crowe`), Nyx Aldana (`aldana`), Damien Graves (`graves`), Tobias Sable (`sable`) |
+| Engineering | Walt Kruger (`kruger`), Josie Delacroix (`delacroix`), Reggie Odell (`odell`), Manny Santos (`santos`), Kim Nguyen (`nguyen`) |
+| Speed | Shane Rourke (`rourke`), Ada Okoro (`okoro`), Barb Pell (`pell`), Luka Vukic (`vukic`), Mia Tran (`tran`) |
+| Alchemy | Dr. Eleanor Whitlock (`whitlock`), Dr. Anil Banerjee (`banerjee`), Dr. Joseph Adeyemi (`adeyemi`), Dr. Freya Lund (`lund`), Dr. Otto Koenig (`koenig`) |
+| Sleuthing | Jack Malone (`malone`), Vivian Hart (`hart`), Gus Fitch (`fitch`), Simone Baptiste (`baptiste`), Danny Yoon (`yoon`) |
+| Faith | Father Michael Doyle (`doyle`), Sister Agnes Keane (`agnes`), Rabbi Eli Rosen (`rosen`), Imam Yusuf Rahman (`rahman`), Venerable Tenzin Dolma (`tenzin`) |
+| Fighting | Mick Brannigan (`brannigan`), Dutch Hollander (`hollander`), Ricky Voss (`voss`), Roxy Tate (`tate`), Big Sam Kahale (`kahale`) |
+| (none: generic) | Jodie Keller (`keller`), Chad Whitmore (`whitmore`), Gabby Ruiz (`ruiz`), Terrell Bishop (`bishop`), Dale Larson (`larson`), Nancy Foster (`foster`), Rei Yamada (`yamada`), Howie Shapiro (`shapiro`), Lorna Dupree (`dupree`), Skeeter McKay (`mckay`) |
+
+**Both sides of a face are drawn, for investigators only** (`texMat` in `src/render/characters.js`). A shell left open where
+it's covered (a shoe's upper has no underside, hair under a hat no top) comes out of Blender's normal recalculation
+inside out, and a coat's tails have no lining: drawn one-sided, every shoe showed its inside. Blender's own preview draws
+both sides and hides this: judge a model in the game's renderer.
+
 ## Monsters
 
 | Date | Monster | File | Triangles | Shadow | .glb | Notes |

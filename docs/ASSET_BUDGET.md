@@ -278,6 +278,7 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-12-22 | **Shuttered diner** (`props/diner.glb`), the first premade building from Blender | 14,989 (budget 15,000 over 2 × 3 spaces: 2,498 a space) + shadow 584 | not measured (out of view in the map's close-up) | ≥ 1.9× as part of Hawthorn Bend (60 fps, slowest 10% 57) | 149 KB (budget ~150), packed by `meshopt_glb.mjs --building`; 1 material + 1 glow, no texture; replaced the ~160-triangle code-built one, which stays as the fallback while it loads |
 | 2026-12-22 | **EVERGREEN gas station** (`props/gas-station.glb`), a premade building from Blender | 14,865 (budget 15,000 over 2 × 3 spaces: 2,478 a space) + shadow 491 | not measured yet | not measured yet | 143 KB (budget ~150), packed; 1 material + 1 glow, no texture; the code-built one stays as the fallback while it loads |
 | 2026-12-22 | **Blackberry, remade** (late autumn: `thicket` in `src/render/props.js`) | bush 456 (was 1,938), low bush 306, about 1,940 a blocked space (budget 2,000) | not measured yet | not measured yet | Hawthorn Bend's brambles went from ~182k to ~43k triangles |
+| 2026-12-22 | **Forty-five investigators** (seven archetypes and ten townspeople; docs/CHARACTER_RIGS.md), textured | 4,482–4,998 (budget 5,000) + shadow 252 | not measured yet | not measured yet | under 330 KB each (budget 450), fetched only when one appears; investigators' faces are now drawn on both sides |
 
 ## Later, if needed
 
