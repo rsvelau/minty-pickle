@@ -162,7 +162,8 @@ test('rescued survivors: more quirks and 1-2 fewer Power points than the hunt su
   const N = 2000;
   for (let s = 1; s <= N; s++) {
     const w = generateSurvivor(s * 7919, 2), r = generateSurvivor(s * 7919, 2, { rescued: true });
-    assert.equal(w.name, r.name);                                   // the same person, dealt the same way
+    if (w.template === r.template) assert.equal(w.name, r.name);    // the same person, dealt the same way (a point
+    // fewer can change what they're best at, and so which archetype's look and title suits them)
     assert.ok([1, 2].includes(r.survivor.rescuedLoss));
     qWin += (w.quirks ?? []).length; qRes += (r.quirks ?? []).length;
     pWin += powerLevel(w).score; pRes += powerLevel(r).score;

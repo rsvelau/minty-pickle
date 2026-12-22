@@ -293,7 +293,7 @@ export function rewardSurvivorFor(profile, def, seed = 1) {
   let best = null;
   for (let k = 0; k < 200; k++) {
     const sd = (seed + k * 7919) >>> 0;
-    const c = generateSurvivor(sd, want.stars, { template: pool[sd % pool.length].id, power: want.power[0] + (k % (want.power[1] - want.power[0] + 1)) });
+    const c = generateSurvivor(sd, want.stars, { template: pool[sd % pool.length].id, taken: have, power: want.power[0] + (k % (want.power[1] - want.power[0] + 1)) });
     const p = powerLevel(c);
     if (profile.roster.characters.some((x) => x.id === c.id)) continue;
     const off = p.score < want.power[0] ? want.power[0] - p.score : p.score > want.power[1] ? p.score - want.power[1] : 0;

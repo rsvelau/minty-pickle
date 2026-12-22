@@ -32,7 +32,7 @@ import builtinCapeLament from '../maps/cape-lament.json';
 import capeLamentLayouts from '../maps/cape-lament.layouts.json';
 import { mapWithLayout } from '../core/markerLayout.js';
 import { CHARACTER_BY_ID, GRADE_COLOURS, STATS, powerLevel, bestStats } from '../game/cards/characters.js';
-import { TEMPLATES, generateSurvivor } from '../game/cards/survivors.js';
+import { LOOKS, generateSurvivor } from '../game/cards/survivors.js';
 import { getRoster } from '../play/rosterStore.js';
 import { currentProfile, saveProfile, listProfiles, switchProfile, createProfile, renameProfile, deleteProfile, saveId } from '../play/profileStore.js';
 import { newGameId, beginGame, abandonGame, finishGame, takeSurvivor, decideFallen, refreshSeats, closePile, closeReport } from '../game/profile.js';
@@ -99,7 +99,7 @@ if (DEV && typeof window !== 'undefined') {
 // dressed as anyone on it.
 currentProfile();
 // Dev edition: every look as a character too (New game → Characters), outside the campaign (never settled).
-const DEV_LOOKS = DEV ? TEMPLATES.map((t, k) => {
+const DEV_LOOKS = DEV ? LOOKS.map((t, k) => {
   const c = generateSurvivor(1000 + k, 3, { template: t.id });
   return { ...c, id: `dev-${t.id}`, dev: true };
 }) : [];

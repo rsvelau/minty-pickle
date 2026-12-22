@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { newRoster, settleGame, revive, layToRest, revivalCost, available, unavailableWhy, rewardSurvivor, findInRoster,
   REVIVE_COST, DEMORALIZED_GAMES, rosterCap, addToRoster } from '../src/game/roster.js';
 import { newProfile, readProfile, beginGame, abandonGame, finishGame, takeSurvivor, decideFallen, STAR_BONUS } from '../src/game/profile.js';
-import { generateSurvivor, TEMPLATES } from '../src/game/cards/survivors.js';
+import { generateSurvivor, LOOKS } from '../src/game/cards/survivors.js';
 import { powerLevel } from '../src/game/cards/characters.js';
 import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
@@ -72,7 +72,7 @@ test('a won hunt saves a survivor on a look the roster lacks', () => {
   const r = newRoster();
   const c = rewardSurvivor(r, 2, 12345);
   assert.equal(powerLevel(c).rating, 'C');
-  assert.ok(TEMPLATES.some((t) => t.id === c.template));
+  assert.ok(LOOKS.some((t) => t.id === c.template));
   addToRoster(r, c);
   for (let s = 0; s < 20; s++) assert.notEqual(rewardSurvivor(r, 1, 777 + s).template, c.template);
 });

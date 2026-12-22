@@ -194,8 +194,8 @@ export function rewardSurvivor(roster, stars, seed) {
   const fresh = TEMPLATES.filter((t) => !have.has(t.id));
   const pool = fresh.length ? fresh : TEMPLATES;
   const template = pool[(seed >>> 0) % pool.length].id;
-  let c = generateSurvivor(seed, stars, { template });
-  for (let k = 1; [...roster.characters, ...roster.graveyard].some((x) => x.id === c.id); k++) c = generateSurvivor((seed + k) >>> 0, stars, { template });
+  let c = generateSurvivor(seed, stars, { template, taken: have });
+  for (let k = 1; [...roster.characters, ...roster.graveyard].some((x) => x.id === c.id); k++) c = generateSurvivor((seed + k) >>> 0, stars, { template, taken: have });
   return c;
 }
 

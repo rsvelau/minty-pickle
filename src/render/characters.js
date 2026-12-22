@@ -150,11 +150,12 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   // texture can be tinted per figure). One material per texture, shared by every copy.
   const texMats = new Map();
   // `tint` (a THREE.Color, or null) multiplies it again: one pack member a shade darker or redder.
-  const texMat = (map, vertexColors, tint = null) => {
-    const key = `${map.uuid}|${vertexColors}|${tint ? tint.getHexString() : ''}`;
+  // `both`: draw the back of a face too (investigators: the lining of a coat, a shoe or hair shell left open where it's covered).
+  const texMat = (map, vertexColors, tint = null, both = false) => {
+    const key = `${map.uuid}|${vertexColors}|${tint ? tint.getHexString() : ''}|${both}`;
     if (!texMats.has(key)) {
       map.colorSpace = THREE.SRGBColorSpace;
-      const mat = new THREE.MeshLambertMaterial({ map, vertexColors });
+      const mat = new THREE.MeshLambertMaterial({ map, vertexColors, side: both ? THREE.DoubleSide : THREE.FrontSide });
       if (tint) mat.color.copy(tint);
       terrainify(mat, { bridge: true });
       texMats.set(key, mat);
@@ -239,7 +240,7 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   function make(key, { keepStatic = false, tint = null } = {}) {
     const t = templates.get(key);
     if (!t) return null;
-    const ch = new Character(t, mats, { keepStatic, tint: tint ? new THREE.Color(tint) : null, library: libraryFor(t) });
+    const ch = new Character(t, mats, { keepStatic, tint: tint ? new THREE.Color(tint) : null, library: libraryFor(t), both: key.startsWith('inv:') });
     if (!ch.usable) { ch.dispose(); return null; }
     return ch;
   }
@@ -340,7 +341,7 @@ export function fitClips(lib, scene) {
 
 // The game's materials on a loaded model: glow for emissive parts, the texture (times the vertex colours, and
 // `tint`) for textured ones, vertex colours otherwise; a `shadow` stand-in casts unseen in their place.
-function dress(model, mats, tint = null) {
+function dress(model, mats, tint = null, both = false) {
   let shadow = null;
   const meshes = [];
   model.traverse((o) => {
@@ -353,7 +354,7 @@ function dress(model, mats, tint = null) {
     const e = o.material?.emissive;
     const map = o.material?.map ?? null;   // a small colour texture (docs/CHARACTER_RIGS.md), if the model has one
     o.material = e && (e.r + e.g + e.b) > 0 ? mats.glowMat(e)
-      : map ? mats.texMat(map, !!o.geometry.attributes.color, tint)
+      : map ? mats.texMat(map, !!o.geometry.attributes.color, tint, both)
         : tint && mats.tintMat ? mats.tintMat(tint) : mats.bodyMat;
     o.castShadow = !shadow;
     o.customDepthMaterial = mats.depthMat;
@@ -403,7 +404,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 export class Character {
   // `library`: { animations, events } shared by every investigator (the skill clips), its clips used in place
   // of the model's own of the same name.
-  constructor({ scene, animations }, mats, { keepStatic = false, tint = null, library = null } = {}) {
+  constructor({ scene, animations }, mats, { keepStatic = false, tint = null, library = null, both = false } = {}) {
     this.root = new THREE.Group();          // the game places and turns this
     this.body = new THREE.Group();          // the game may nudge this (a lunge)
     this.model = cloneSkinned(scene);
@@ -418,7 +419,7 @@ export class Character {
     if (library) this.events = { ...this.events, ...library.events };
     this.sockets = {};
     this.model.traverse((o) => { if (o.isBone && o.name.startsWith('socket_')) this.sockets[o.name] = o; });
-    dress(this.model, mats, tint);
+    dress(this.model, mats, tint, both);
 
     this.mixer = new THREE.AnimationMixer(this.model);
     this.actions = {};

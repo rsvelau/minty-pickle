@@ -367,13 +367,16 @@ stars fade out on the way down.
   screen and `window.__addSurvivor(stars)`); `npm run build:player` (into `dist-player/`) is the **player**
   edition: the default rules for everyone (only the display settings), the built-in map, Difficulty instead of a
   monster pick, Continue instead of save slots, and the rewards earned in play.
-- **Survivors** (roster plan phases 1–2, `src/game/cards/survivors.js`): the thirty roster models from Blender are
+- **Survivors** (roster plan phases 1–2, `src/game/cards/survivors.js`): forty roster models from Blender are
   **templates**, looks with a sex, a name style (law and military carry their rank: "Detective …", "SWAT Operator
   …"; civilians are plain, now and then "Dr.") and, for law and military, the stats their role leans to.
   `generateSurvivor(seed, stars)` deals a new person on one: a random name in that style and random grades whose
-  Power Level is about the fight's rank: ★ about D, ★★ C, ★★★ B, ★★★★ A, ★★★★★ S, ☠ S with an SS (designer, 2026-12-07: slow progression; the best stat above the hunt's rank only now and then: cards/survivors.js PEAK_ODDS). A ★
+  Power Level is about the fight's rank: ★ about D, ★★ C, ★★★ B, ★★★★ A, ★★★★★ S, ☠ S with an SS (designer, 2026-12-07: slow progression; the best stat above the hunt's rank only now and then: cards/survivors.js PEAK_ODDS).
+  A civilian whose best stat has an **archetype** (five looks each: goths for Arcane, a site crew for Engineering,
+  runners for Speed, doctors for Alchemy, reporters and detectives for Sleuthing, clergy for Faith, brawlers for
+  Fighting) wears one of its looks half the time (`ARCHETYPE_ODDS`); it changes no stats. A ★
   survivor is 8–12 points against the starters' 6–8. `node tools/survivors.mjs [n] [stars]` prints samples. Investigator models other than the
-  seated four now load only when wanted (a seat, the Characters screen): 34 would be ~14 MB at start.
+  seated four now load only when wanted (a seat, the Characters screen): 79 would be ~24 MB at start.
   On the board a survivor met in the night is drawn as the model they were dealt (fetched when they appear), idling,
   walking or running after their escort at an investigator's pace, and playing Death when they die; the code-built
   civilian stands in until it loads.

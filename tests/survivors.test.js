@@ -3,14 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TEMPLATES, HUNT_RANK, POWER_RANGE, dealGrades, generateSurvivor, survivorName } from '../src/game/cards/survivors.js';
+import { TEMPLATES, ARCHETYPES, ARCHETYPE_ODDS, LOOKS, HUNT_RANK, POWER_RANGE, dealGrades, generateSurvivor, survivorName } from '../src/game/cards/survivors.js';
 import { STATS, GRADES, powerLevel } from '../src/game/cards/characters.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../public/models/manifest.json', import.meta.url), 'utf8'));
 
-test('thirty templates, each a roster model in the manifest; ranks and leanings for law and military', () => {
-  assert.equal(TEMPLATES.length, 30);
-  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 30);
+test('forty templates, each a roster model in the manifest; ranks and leanings for law and military', () => {
+  assert.equal(TEMPLATES.length, 40);
+  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 40);
   for (const t of TEMPLATES) {
     assert.ok(manifest.investigators[t.model], `${t.id} model`);
     assert.ok(['m', 'f'].includes(t.sex));
@@ -81,4 +81,46 @@ test('dealt grades add up to the score; names fit the template', () => {
     assert.match(survivorName(law, r), /^SWAT Operator /);
     assert.doesNotMatch(survivorName(civ, r), /Operator|Officer|Detective/);
   }
+});
+
+test('archetypes: five looks a stat (not Marksmanship), three women and two men among the goths, all in the manifest', () => {
+  assert.equal(ARCHETYPES.length, 35);
+  assert.equal(new Set(LOOKS.map((t) => t.id)).size, 75);
+  for (const s of STATS) {
+    const l = ARCHETYPES.filter((a) => a.suits === s.id);
+    assert.equal(l.length, s.id === 'marksmanship' ? 0 : 5, s.id);
+    if (l.length) assert.ok(l.some((a) => a.sex === 'm') && l.some((a) => a.sex === 'f'), `${s.id}: a look for anyone`);
+  }
+  assert.equal(ARCHETYPES.filter((a) => a.suits === 'arcane' && a.sex === 'f').length, 3);
+  for (const a of ARCHETYPES) assert.ok(manifest.investigators[a.model], a.id);
+});
+
+test('an archetype is only worn by a survivor best at its stat, about as often as the odds say, and changes no stats', () => {
+  const byId = Object.fromEntries(LOOKS.map((t) => [t.id, t]));
+  let could = 0, did = 0;
+  const seen = new Set();
+  for (let seed = 1; seed <= 4000; seed++) {
+    const c = generateSurvivor(seed * 7919, 1 + (seed % 5));
+    const t = byId[c.template];
+    const top = Math.max(...STATS.map((s) => GRADES.indexOf(c.stats[s.id])));
+    const best = STATS.filter((s) => GRADES.indexOf(c.stats[s.id]) === top).map((s) => s.id);
+    if (t.style !== 'law' && best.some((s) => s !== 'marksmanship')) could++;
+    if (t.suits) {
+      did++; seen.add(t.id);
+      assert.ok(best.includes(t.suits), `${c.name} (${t.id}) is best at ${best}`);
+      if (t.title) assert.ok(c.name.startsWith(`${t.title} `), c.name);
+      assert.ok(!/^(Dr\.|Father|Sister|Rabbi|Imam|Venerable) /.test(c.short), c.short);
+    }
+  }
+  assert.ok(Math.abs(did / could - ARCHETYPE_ODDS) < 0.04, `${did} of ${could}`);
+  assert.equal(seen.size, 35, 'every look turns up');
+  // Forced: a specialist, best at their own stat.
+  for (const a of ARCHETYPES) {
+    const c = generateSurvivor(11, 3, { template: a.id });
+    assert.equal(c.model, a.id);
+    assert.equal(GRADES.indexOf(c.stats[a.suits]), Math.max(...STATS.map((s) => GRADES.indexOf(c.stats[s.id]))), a.id);
+  }
+  // With `taken`, never one of those looks.
+  const taken = new Set(ARCHETYPES.filter((a) => a.id !== 'vesper').map((a) => a.id));
+  for (let seed = 1; seed <= 400; seed++) assert.ok(!taken.has(generateSurvivor(seed, 2, { template: 'linda', taken }).template));
 });
