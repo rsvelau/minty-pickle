@@ -130,7 +130,7 @@ SKIRTS = [f"skirt_{i}_{j}" for i in (1, 2, 3, 4) for j in (1, 2, 3)]
 _SKIRT_FRONT = {1: True, 2: True, 3: False, 4: False}
 
 
-def floater(rig, base, one_shots, hits, lengths, hover=0.12, drop=("Attack_Ranged",), stride=(1.6, 2.8), hold=None):
+def floater(rig, base, one_shots, hits, lengths, hover=0.12, drop=("Attack_Ranged",), stride=(1.6, 2.8), hold=None, post=None):
     """base: arms and head pose. hold: arm specs kept while gliding (a lantern, a cane). The figure hovers `hover` m above its rest height and bobs."""
     def skirt(p, t, L, trail=0.0, amp=6.0, speed=1):
         for i in (1, 2, 3, 4):
@@ -172,7 +172,44 @@ def floater(rig, base, one_shots, hits, lengths, hover=0.12, drop=("Attack_Range
         p["hips_loc"] = (0, 0, hover)
         return p
 
-    R, _ = MB.key_clips(rig, lengths, loops, one_shots, hits, base_fn, drop=drop)
+    R, _ = MB.key_clips(rig, lengths, loops, one_shots, hits, base_fn, drop=drop, post=post)
+    _finish(rig, R, stride=stride)
+
+
+# ---- flyer (the Manananggal, the Ahool) -------------------------------------------------------
+
+def wings(names, up, mid=0.0, out=0.0, back=0.0, sweep=0.0):
+    """Both wings' bones (root, middle, tip): degrees raised at each joint, swept back at the root and beyond it."""
+    p = {}
+    for s, x in (("L", 1), ("R", -1)):
+        for n, u, b in zip(names, (up, mid, out), (back, sweep, sweep)):
+            p[f"{n}_{s}"] = ("r", (0, -x * u, x * b))
+    return p
+
+
+def flyer(rig, base, one_shots, hits, lengths, names, amp=(26, 16, 20), rest=(8, 0, 0), hover=0.2, bob=0.07, lean=(26, 46), beats=(2, 2, 2), drop=("Attack_Ranged",), stride=(1.8, 3.2), post=None):
+    """On the wing: `beats` strokes a clip (Idle, Walk, Run), the tips lagging behind the roots and folding on the way
+    up, the body rising on each downstroke."""
+    def beat(ph, a, back=0.0):
+        up = math.sin(ph)
+        rise = max(0.0, math.cos(ph))                       # the upstroke: the hand folds back
+        return wings(names, rest[0] + a * amp[0] * up, rest[1] + a * amp[1] * math.sin(ph - 0.7) - 8 * rise * a, rest[2] + a * amp[2] * math.sin(ph - 1.4) - 14 * rise * a, back + 6 * rise * a, 8 * rise * a)
+
+    def loop(n, a, tilt, back, sway):
+        def fn(t, L):
+            ph = TAU * n * t / L
+            p = merge(dict(base), beat(ph, a, back))
+            p["hips_loc"] = (0, 0, hover - bob * a * math.sin(ph - 0.5))
+            q = math.sin(TAU * t / L)
+            return merge(p, {"hips": ("r", (tilt, sway * q, 0)), "spine": ("r", (tilt * 0.15 + 2 * math.sin(ph), 0, 2 * q)), "chest": ("r", (2 * math.sin(ph - 0.5), 0, 0)),
+                             "neck": ("r", (-tilt * 0.45, 0, 0)), "head": ("r", (-tilt * 0.5 + 2 * q, 0, 7 * math.sin(TAU * t / L + 1) * (tilt < 10)))})
+        return fn
+
+    def base_fn():
+        return dict(merge(dict(base), wings(names, *rest)), hips_loc=(0, 0, hover))
+
+    loops = {"Idle": loop(beats[0], 0.8, 0.0, 0.0, 2.0), "Walk": loop(beats[1], 1.0, lean[0], 6.0, 3.0), "Run": loop(beats[2], 1.25, lean[1], 14.0, 4.0)}
+    R, _ = MB.key_clips(rig, lengths, loops, one_shots, hits, base_fn, drop=drop, post=post)
     _finish(rig, R, stride=stride)
 
 

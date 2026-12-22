@@ -10,6 +10,8 @@ figure's origin; nothing of it may go below):
   3. whatever is still under lifts the hips by that much. A figure with no hips (the Poltergeist's cloud, the Adze's
      cocoon) lifts each loose piece on its own.
 
+  4. fast limbs that dip between two good frames lift the hips on both.
+
 The turns are smoothed over a few frames before step 3 (a limb pointing straight down has no steady way to fold), so
 nothing pops, and loops stay closed. sculpt_kit.build runs it on
 every new figure. For figures already built:
@@ -194,8 +196,6 @@ def ground_action(rig, body, act):
                         d = -d if d.w < 0 else d
                         turn[n][k] = np.array(d.to_exponential_map())
         core_loc.append(pbs[hips].location.copy() if hips else None)
-    if not touched and worst < 1e-4:
-        return worst, lifted
     kern = np.exp(-0.5 * (np.arange(-4, 5) / 1.6) ** 2)
     kern /= kern.sum()
     n_f = len(frames)
@@ -230,6 +230,21 @@ def ground_action(rig, body, act):
                 prev = q
                 pbs[n].rotation_quaternion = q
                 pbs[n].keyframe_insert("rotation_quaternion", frame=f, group=n)
+    if hips:                                                             # fast limbs can dip between two good frames: lift both
+        need = np.zeros(n_f)
+        for k in range(n_f - 1):
+            bpy.context.scene.frame_set(frames[k], subframe=0.5)
+            z = -float(body.pose(mine)[:, 2].min())
+            if z > 0.01:
+                need[k], need[k + 1] = max(need[k], z), max(need[k + 1], z)
+        if act.use_cyclic:
+            need[0] = need[-1] = max(need[0], need[-1])
+        if need.any():
+            touched.setdefault(hips, set()).add("location")
+            up = rig.data.bones[hips].matrix_local.to_quaternion().inverted()
+            for k, f in enumerate(frames):
+                pbs[hips].location = out[f][hips][0] + up @ Vector((0, 0, need[k]))
+                pbs[hips].keyframe_insert("location", frame=f, group=hips)
     if touched:
         import make_test_anims as T
         for fc in T._fcurves(act, rig):

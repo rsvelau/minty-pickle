@@ -210,8 +210,8 @@ The clips and hand props for every player skill have their own plan: **docs/SKIL
 
 ## P3. The rest of the roster
 
-**Under way (2026-12-22).** Every card still drawn in code is getting its own sculpt, texture and clips (one per ability,
-plus `Idle`, `Walk`, `Run`, `Hit`, `Death`, `Attack_Close`), at the full budget. A card with a model has no
-`figure: 'code'` in `src/game/cards/monsters.js`; its entry is in the manifest and its row in docs/ASSET_BUDGET.md. The
+**Done (2026-12-22).** Every card that was drawn in code has its own sculpt, texture and clips (one per ability,
+plus `Idle`, `Walk`, `Run`, `Hit`, `Death`, `Attack_Close`), at the full budget. No card has
+`figure: 'code'` in `src/game/cards/monsters.js` now; each entry is in the manifest and its row in docs/ASSET_BUDGET.md. The
 scripts are `tools/blender/sculpt_*.py` (see `tools/blender/README.md`). Two cards borrow another's model: the Gremlin
-Swarm (the Gremlin) and the Hungry Host (the Preta).
+Swarm (the Gremlin) and the Hungry Host (the Preta). A new monster still starts as a code figure until its model is made.

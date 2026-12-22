@@ -179,9 +179,11 @@ def _registry():
     import sculpt_horses as HO
     import sculpt_small as SM
     import sculpt_spirits as SP
+    import sculpt_giants as GI
     import sculpt_night as NI
     import sculpt_things as TH
     import sculpt_walkers as WA
+    import sculpt_wings as WI
     out = {"werewolf": build_werewolf}
     out.update(B.MONSTERS)
     out.update(FO.MONSTERS)
@@ -192,6 +194,8 @@ def _registry():
     out.update(HO.MONSTERS)
     out.update(WA.MONSTERS)
     out.update(NI.MONSTERS)
+    out.update(GI.MONSTERS)
+    out.update(WI.MONSTERS)
     return out
 
 
