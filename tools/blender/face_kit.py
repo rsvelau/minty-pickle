@@ -670,13 +670,15 @@ def hairline(name, bottom):
 
 
 def hair_cap(f, head, line, colour, lift=.014, side=.010, back=None, front=None, bottom=1.60, top_cut=None, flat=None, curls=0.0,
-             fade=None, part=None, clump=.0022, flare=0.0, rag=0.0, rect=None, seed=1, sweep=0.0, wave=0.0, volume=1.0, fringe=None):
+             fade=None, part=None, clump=.0022, flare=0.0, rag=0.0, rect=None, seed=1, sweep=0.0, wave=0.0, volume=1.0, fringe=None, locks=None):
     """Hair grown from the hairline up over the crown. Returns (its Surface, covered(t, z)).
 
     lift, side, back, front: how far it stands off the skull. fade: below this height it's clipped to the skin.
     part: degrees of a parting. flat: a flat top. top_cut: stop there (a hat covers the rest). sweep: pushed up and
     over at the front (m). curls / wave: lumps, and waves down long hair (m).
-    fringe: the height a fringe hangs to over the forehead."""
+    fringe: the height a fringe hangs to over the forehead.
+    locks: long hair in curls: dict(wave = the length of one curl (m), sway = how far a lock swings (degrees), depth = the
+    furrows between locks (m), coil = how far each curl bulges (m), tendrils = loose curls each side of the face)."""
     back = side if back is None else back
     front = side if front is None else front
     ze0 = hairline(line, bottom)
@@ -687,7 +689,10 @@ def hair_cap(f, head, line, colour, lift=.014, side=.010, back=None, front=None,
         return z if fz is None or a > 52 else min(z, fz + max(0.0, a - 40) / 12 * (ze0(52) - fz) + .004 * math.sin(t * .9))
     long_ = line in ("face", "bob")
     rng = np.random.default_rng(seed)
-    ts = CAP_TS + [180] + [-t for t in CAP_TS[:0:-1]]
+    side_ts = CAP_TS
+    if locks:                                                   # from the face back: a crest, a furrow, a crest...
+        side_ts = [0, 12, 24, 36, 46] + [57 + 10.25 * k for k in range(12)]
+    ts = side_ts + [180] + [-t for t in side_ts[:0:-1]]
     zc = 1.786 + lift
     zcut = top_cut or 9
     low = min(ze(t) for t in ts)
@@ -697,7 +702,7 @@ def hair_cap(f, head, line, colour, lift=.014, side=.010, back=None, front=None,
     lowest = [1.704 if not fz or fz > 1.704 else fz, 1.688, 1.670, 1.650, 1.628, 1.602] if not long_ else [1.70, 1.678, 1.65, 1.62]
     z = lowest[-1]
     if long_:
-        n = max(1, round((z - low) / .036))
+        n = max(1, round((z - low) / (.036 if not locks else locks["wave"] / 3.3)))
         lowest += [z + (low - z) * k / n for k in range(1, n + 1)]
     rows = [z for z in rows + lowest if z <= zcut + 1e-6 and z >= low - .012]
     if top_cut:
@@ -705,6 +710,19 @@ def hair_cap(f, head, line, colour, lift=.014, side=.010, back=None, front=None,
     n = len(ts)
     swirl = rng.uniform(-1, 1, (len(rows), n))
     lump = np.array([((-1) ** j) * .6 + rng.uniform(-.6, .6) for j in range(n)])
+
+    if locks:
+        crest = [round((abs(t) - 57) / 10.25) % 2 == 0 if abs(t) >= 57 else abs(t) in (12, 36) for t in ts]
+        ph = [0.0] * n
+        for j in range(n):
+            ph[j] = 1.1 * math.sin(j * 1.9 + seed) + 1.6 * math.sin(j * .43 + seed)
+        for j in range(n):
+            if not crest[j]:
+                ph[j] = (ph[j - 1] + ph[(j + 1) % n]) / 2
+        drop_ = [rng.uniform(.45, 1.0) for _ in range(n)]
+
+        def turn(j, z):
+            return 2 * math.pi * (1.70 - z) / locks["wave"] + ph[j]
 
     def full(t, z):
         s, c = math.sin(math.radians(t)), math.cos(math.radians(t))
@@ -738,8 +756,18 @@ def hair_cap(f, head, line, colour, lift=.014, side=.010, back=None, front=None,
             return idv[key]
         h = z - e
         ramp = min(1.0, .06 + h / .016) if h < .016 else 1.0
-        p = full(t, z)
         a = abs(t)
+        p = full(t, z)
+        if locks and a >= 57:                                   # the lock swings, and its curls bulge
+            q = float(_smooth(z, 1.735, 1.66))
+            sg = -1 if t < 0 or t == -180 else 1
+            p = full(t + locks["sway"] * q * math.sin(turn(j, z)) * (sg if a < 180 else 0), z)
+            rad = Vector((p.x, p.y - head.yc, 0)).normalized()
+            p += rad * ((locks["depth"] if crest[j] else -locks["depth"]) * (.25 + .75 * q)
+                        + locks["coil"] * q * math.cos(turn(j, z)) * (1 if crest[j] else .3))
+        elif locks and rows[i] >= e:                            # the front lifts and rolls away from the face
+            q = float(_smooth(h, 0, .02)) * (1 - float(_smooth(z, zc - .012, zc)))
+            p += Vector((p.x, p.y - head.yc, 0)).normalized() * q * (.0035 if crest[j] else -.0045)
         if long_:
             ramp = max(ramp if a < 57 else 0, float(_smooth(a, 50, 70)) * .92 + .08, float(_smooth(z, 1.685, 1.72)) if a >= 52 else 0)
         else:
@@ -765,7 +793,12 @@ def hair_cap(f, head, line, colour, lift=.014, side=.010, back=None, front=None,
             p += rad * am
             if curls:
                 p.z += swirl[min(i, len(rows) - 1), (j * 7 + 3) % n] * curls * .5
-        if rag and rows[i] == rows[-1] and long_:
+        if locks and i >= len(rows) - 2 and a >= 57:            # each lock ends in a point of its own
+            e_ = i - len(rows) + 2
+            p.z -= rag * (drop_[j] if crest[j] else -.45) * (.35 + .65 * e_)
+            if crest[j] and e_:
+                p -= rad * .012
+        elif rag and rows[i] == rows[-1] and long_:
             p.z -= rag * (.5 + .5 * lump[j]) * (1 if a > 57 else 0)
         tag = "hair" if z < 1.6 else "head"
         idv[key] = f.B.ring([p], tag)[0]
@@ -808,12 +841,28 @@ def hair_cap(f, head, line, colour, lift=.014, side=.010, back=None, front=None,
                 q = [vert(strip[m], j), vert(strip[m + 1], j), deep[m + 1], deep[m]]
                 f.B.face(q if q[0] != q[1] else q[1:], dk)
 
+    for k in range(locks.get("tendrils", 0) if locks else 0):    # loose curls beside the face
+        for sg in (1, -1):
+            t0, z0, L = (53 + 9 * k) * sg, 1.716 - .01 * k, .160 - .035 * k + .012 * sg
+            rings = []
+            for i in range(9):
+                q = i / 8
+                w = turn(0, 0) + sg * .6 + k * 1.7 + q * L / locks["wave"] * 2 * math.pi
+                c = head.point(t0 + 5 * q * sg, z0 - L * q, out=.002, relief=False).lerp(full(t0 + 5 * q * sg, z0 - L * q), .45)
+                out = Vector((c.x, c.y - head.yc, 0)).normalized()
+                r = .0085 * math.sin(math.pi * min(1, .22 + q * .78)) ** .6 + .0012
+                c += out * (-.006 + .010 * min(1, q * 5) + .006 * math.cos(w) * min(1, q * 4)) + Vector((-out.y, out.x, 0)) * .007 * math.sin(w) * min(1, q * 4)
+                rings.append([c + out * (r * math.cos(b)) + Vector((-out.y, out.x, 0)) * (r * math.sin(b)) for b in (0, 1.5708, 3.1416, 4.7124)])
+            s2 = TK.Surface(rect, [.62, .66, .70, .66], [.30 + .60 * i / 8 for i in range(9)])
+            f.B.loft_tex(rings, "head", s2, cap1=dark(colour, .5))
+
     def covered(t, z):
         a = abs(t)
         if long_ and a > 62:
             return z > 1.60
         return z > ze0(t) + (.012 if a < 60 else .016) and not (fade and z < fade + .004)
     surf.at = full
+    surf.locks = locks and dict(locks, ts=[t for t in ts], ph=ph)
     surf.ze, surf.scalp_ze, surf.rows, surf.long_ = ze, ze0, rows, long_
     return surf, covered
 
@@ -830,7 +879,12 @@ def paint_hair(cv, head, s, col, dk, lt, seed=51, curl=0.0, shine=False, grey=0.
     T = U * 360 - 180
     P = np.empty((h, w, 3))
     P[:] = col
-    if curl:
+    if s.locks:                                                  # strands that swing across each lock as it curls
+        sw = np.sin(2 * math.pi * (1.70 - Z) / s.locks["wave"]) * 3.0 * _smooth(Z, 1.74, 1.68)
+        wide = np.concatenate([_noise((h, w), (40, 1.6), seed) + .7 * _noise((h, w), (50, 4.0), seed + 1)] * 3, 1)
+        cx = (np.arange(w)[None] + sw + w).round().astype(int)
+        n1 = np.take_along_axis(wide, cx, 1)
+    elif curl:
         n1 = .75 * (_noise((h, w), (2.6, 2.4), seed) + .8 * _noise((h, w), (1.5, 1.4), seed + 1)) + .35 * _noise((h, w), (12, 9), seed + 2)
     elif swept:                                                  # combed back: strands run round the head
         n1 = _noise((h, w), (1.5, 26), seed) + .8 * _noise((h, w), (3.6, 40), seed + 1)
@@ -842,6 +896,19 @@ def paint_hair(cv, head, s, col, dk, lt, seed=51, curl=0.0, shine=False, grey=0.
     ze = np.interp(np.abs(T), np.arange(0, 181, 3), [s.ze(t) for t in range(0, 181, 3)])
     root = np.clip(1 - (Z - ze) / .012, 0, 1) if not s.long_ else np.clip(1 - (Z - ze) / .03, 0, 1) * .7
     P *= (1 - .35 * root)[..., None]
+    if s.locks:                                                  # curls: dark between the locks, light on each bulge
+        L = s.locks
+        order = np.argsort(L["ts"])
+        tj = np.array(L["ts"])[order]
+        pj = np.interp(T, tj, np.array(L["ph"])[order])
+        at = (np.abs(T) - 57) / 20.5
+        x = 2 * (at - np.round(at))                              # -1..1 across a lock
+        q = .30 * _smooth(Z, 1.782, 1.755) + .70 * _smooth(Z, 1.750, 1.68)
+        turn = 2 * math.pi * (1.70 - Z) / L["wave"] + pj + 1.5 * x + .5 * n1
+        lit = np.clip(np.cos(turn), 0, 1) ** 1.5 * (1 - x ** 2) * q
+        shade = np.clip(np.clip(-np.cos(turn), 0, 1) * .55 * q + np.abs(x) ** 3 * (.12 + .73 * q), 0, 1)
+        P[:] = P * (1 - .62 * shade[..., None]) + np.asarray(dk) * .30 * shade[..., None]
+        P[:] = P * (1 - .55 * lit[..., None]) + np.asarray(light(lt, .22)) * .55 * lit[..., None]
     if shine or not curl:
         g = np.exp(-((Z - 1.765 - .004 * n1) / .009) ** 2) * (.42 if shine else .16)
         P[:] = P * (1 - g[..., None]) + np.asarray(light(lt, .35)) * g[..., None]

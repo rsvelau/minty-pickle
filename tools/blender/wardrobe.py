@@ -34,6 +34,7 @@ from mathutils import Vector
 
 import face_kit as FK
 import faces
+import hats
 import investigator_kit as K
 import texture_kit as TK
 from make_grunge import tube_ring, vring
@@ -233,28 +234,6 @@ FONT = {
     "G": ["011", "100", "101", "101", "011"], "K": ["101", "110", "100", "110", "101"],
     " ": ["000"] * 5,
 }
-
-
-def soft_noise(cv, r, amount, seed, cell=(9, 3)):
-    """Worn, uneven cloth on a hat's strip: smooth noise in cells that come out about square on the head."""
-    x0, y0, x1, y1 = (int(v) for v in r)
-    n = FK._noise((y1 - y0, x1 - x0), cell, seed)
-    cv.px[y0:y1, x0:x1] *= (1 + amount * n)[..., None]
-
-
-def soft_pattern(cv, r, pat):
-    """A hat's cloth. Its strip squeezes the way round about 3 to 1, so patterns are painted wide and averaged in."""
-    x0, y0, x1, y1 = (int(v) for v in r)
-    if not isinstance(pat, tuple) or pat[0] not in ("woodland", "chocchip"):
-        plain = not isinstance(pat, tuple) or isinstance(pat[0], float)
-        cv.rect(r, _c(pat) if plain else _c(pat[1] if isinstance(pat[1], str) else pat[1][0]))
-        soft_noise(cv, r, 0.05, 63, (5, 2))
-        return
-    k = 4
-    big = TK.Canvas(max(256, (x1 - x0) * k))
-    fill(big, (0, 0, (x1 - x0) * k, y1 - y0), pat, seed=61)
-    src = big.px[:y1 - y0, :(x1 - x0) * k]
-    cv.px[y0:y1, x0:x1] = src.reshape(y1 - y0, x1 - x0, k, 3).mean(2)
 
 
 def letters(cv, x, y, text, px, col, within=None, alpha=1.0, sx=1.0):
@@ -722,6 +701,7 @@ class Dressed:
             return
         f, cv = self.f, self.cv
         col = _c(h["colour"])
+        self.hair_colour = col
         dk = _c(h.get("dark") or dark(col, 0.45))
         lt = _c(h.get("light") or light(col, 0.22))
         yc = self.hs.yc
@@ -733,6 +713,7 @@ class Dressed:
                    flat=h.get("flat"), curls=h.get("curls", 0.0) * 0.8, flare=h.get("flare", 0.0) * 2, seed=h.get("seed", 51),
                    curl=curl, shine=h.get("shine", False), grey=h.get("grey", 0.0), fade=h.get("fade"), part=h.get("part"),
                    back_=o == "sleek" and not curl, thin=h.get("thin", 0.0), lines=h.get("lines", False),
+                   locks=h.get("curl_locks"),
                    sweep=0.014 if o == "short" and not h.get("flat") and not h.get("cut_above") else 0.0)
         if h.get("fringe"):
             cap["fringe"] = h["fringe"]["bottom"] - 0.022
@@ -812,135 +793,31 @@ class Dressed:
                         _c(pt["tie"]), "ponytail", segs=10, sides=4)
         if h.get("braids"):                           # micro-braids from the shell's edge to the shoulders
             br = h["braids"]
-            n = br.get("n", 10)
-            last = rows[-1]
+            n, hs = br.get("n", 10), self.hair_surf
             for k in range(n):
-                a = math.radians(br.get("lo", 62) + (br.get("hi", 298) - br.get("lo", 62)) * k / (n - 1))
-                x, y = math.sin(a) * (last[1] - 0.004), yc - math.cos(a) * (last[3] if math.cos(a) < 0 else last[2])
+                deg = br.get("lo", 62) + (br.get("hi", 298) - br.get("lo", 62)) * k / (n - 1)
+                z0 = hs.ze(deg) + 0.012
+                p0 = hs.at(deg, z0)
+                out = Vector((p0.x, p0.y - yc, 0)).normalized()
+                L = br.get("length", 0.14) * (1 + 0.10 * math.sin(k * 2.4)) + z0 - 1.614
                 path = []
-                L = br.get("length", 0.14) * (1 + 0.10 * math.sin(k * 2.4))
-                for m, (t, rr) in enumerate(((-0.22, 0.006), (0.12, 0.0125), (0.6, 0.0115), (1.0, 0.004))):
-                    tuck = 0.90 if m == 0 else 1 + 0.10 * t
-                    path.append((Vector((x * tuck, yc + (y - yc) * tuck, last[0] + 0.02 - L * t)), rr, rr))
+                for m, (t, rr) in enumerate(((0, 0.0045), (0.12, 0.0085), (0.4, 0.0078), (0.7, 0.0084), (0.93, 0.0072), (1.0, 0.003))):
+                    p = p0 + out * (-0.005 + 0.012 * min(1, t * 6) + 0.004 * t) + Vector((0.004 * math.sin(k * 3 + t * 5), 0, -L * t))
+                    path.append((p, rr, rr))
                 K.tube(f, path, "hair_braid", None, n=4, ref=(0, 0, 1), cap1=dk, rect="hair2")
         for clip in h.get("clips", []):               # butterfly clips, barrettes, a claw clip: on the hair, facing out
             (cx, cy, cz), hs = clip["at"], self.hair_surf
             a = math.degrees(math.atan2(cx, -cy))
             q = hs.at(a, cz)
             nrm = Vector((q.x, q.y - yc, 0)).normalized()
-            q = q + nrm * clip["size"][1] * 0.25
+            q = q - nrm * (0.002 if h.get("curl_locks") else -clip["size"][1] * 0.25)
             self.x_box(dict(at=(q.x, q.y - yc, cz), normal=tuple(nrm), size=clip["size"], colour=clip["colour"], tag="hat", head=True))
 
     # ------------------------------------------------------------------------------ hats
     def hat(self):
         h = self.d.get("hat")
-        if not h:
-            return
-        f, cv = self.f, self.cv
-        yc = self.hs.yc
-        kind = h["kind"]
-        col = _c(h["colour"])
-        n = 16
-        if kind in ("patrol", "trucker", "cap_back", "beanie", "helmet", "campaign", "boonie"):
-            prof = {  # (z, half-width, front, back) of the crown
-                "patrol": [(1.715, 0.102, 0.11, 0.114), (1.76, 0.099, 0.107, 0.108), (1.805, 0.094, 0.104, 0.098),
-                           (1.815, 0.092, 0.102, 0.094)],
-                "trucker": [(1.715, 0.1, 0.11, 0.114), (1.76, 0.098, 0.108, 0.11), (1.8, 0.088, 0.096, 0.098),
-                            (1.83, 0.066, 0.07, 0.072), (1.845, 0.03, 0.03, 0.03)],
-                "cap_back": [(1.715, 0.1, 0.11, 0.114), (1.76, 0.098, 0.108, 0.11), (1.8, 0.088, 0.096, 0.098),
-                             (1.828, 0.064, 0.068, 0.07), (1.842, 0.028, 0.028, 0.028)],
-                "beanie": [(1.73, 0.1, 0.108, 0.112), (1.76, 0.104, 0.112, 0.116), (1.79, 0.096, 0.104, 0.106),
-                           (1.83, 0.078, 0.082, 0.086), (1.855, 0.045, 0.046, 0.048), (1.862, 0.01, 0.01, 0.01)],
-                "helmet": [(1.68, 0.118, 0.13, 0.134), (1.7, 0.114, 0.126, 0.13), (1.76, 0.112, 0.124, 0.128),
-                           (1.81, 0.1, 0.11, 0.114), (1.85, 0.074, 0.08, 0.084), (1.872, 0.036, 0.038, 0.04),
-                           (1.878, 0.006, 0.006, 0.006)],
-                "campaign": [(1.725, 0.1, 0.108, 0.112), (1.79, 0.096, 0.104, 0.108), (1.85, 0.088, 0.094, 0.098),
-                             (1.885, 0.074, 0.08, 0.082)],
-                "boonie": [(1.715, 0.104, 0.112, 0.118), (1.79, 0.098, 0.104, 0.11), (1.83, 0.088, 0.094, 0.098)],
-            }[kind]
-            push = None
-            rings = []
-            for i, (z, a, fr, bk) in enumerate(prof):
-                r = vring(z + h.get("dz", 0), a * h.get("scale", 1), fr * h.get("scale", 1), bk * h.get("scale", 1), n,
-                          yc=yc + h.get("dy", 0.0))
-                if kind == "campaign" and i == len(prof) - 1:       # the Montana pinch: four dents
-                    for j in (2, 6, 10, 14):
-                        r[j] = r[j].lerp(Vector((0, yc, r[j].z)), 0.22)
-                        r[j].z -= 0.012
-                rings.append(r)
-            rect = self.take_extra(h.get("px", 128 if h.get("text") and kind == "helmet" else 64))
-            surf = K._surface(f, rect, rings, top_first=False)
-            ids = f.B.loft_tex(rings, "hat", surf, cap1=dark(col, 0.08) if kind != "campaign" else dark(col, 0.12))
-            _ = ids
-            x0, y0, x1, y1 = rect
-            soft_pattern(cv, rect, h.get("pattern", col))
-            if kind == "beanie":                       # the rolled band
-                cv.rect((x0, y1 - (y1 - y0) * 0.35, x1, y1), dark(col, 0.1))
-                for k in range(int(x0), int(x1), 3):
-                    cv.rect((k, y1 - (y1 - y0) * 0.35, k + 1, y1), dark(col, 0.3))
-            if kind == "trucker":                      # foam front panel with a patch, mesh back
-                cv.rect(rect, _c(h.get("mesh", "#202020")))
-                for k in range(int(x0), int(x1), 2):
-                    cv.rect((k, y0, k + 1, y1), dark(h.get("mesh", "#202020"), 0.4))
-                xa = x0 + (x1 - x0) * 0.32
-                xb = x0 + (x1 - x0) * 0.68
-                cv.rect((xa, y0, xb, y1), col)
-                xm = (x0 + x1) / 2
-                ym = y0 + (y1 - y0) * 0.5
-                cv.ellipse(xm, ym, (xb - xa) * 0.27, (y1 - y0) * 0.18, _c(h.get("logo", "#c02020")), 1.0, soft=0.3)
-                letters(cv, xm, ym, h.get("text", "AUTO"), 1.6, (1, 1, 1), sx=0.55)
-            if kind == "helmet" and h.get("text"):
-                xm = (x0 + x1) / 2
-                letters(cv, xm, y0 + (y1 - y0) * 0.5, h["text"], 4, _c(h.get("text_col", "#f0f0f0")), sx=0.25 * round((x1 - x0) / 64))
-                cv.rect((x0, y0, x1, y1), (1, 1, 1), 0.0)
-            if kind == "helmet":                       # a soft sheen round the crown, a scuffed rim
-                hh = np.arange(int(y0), int(y1))
-                g = np.exp(-(((hh - y0) / (y1 - y0) - 0.34) / 0.10) ** 2)[:, None, None] * 0.16
-                px = cv.px[int(y0):int(y1), int(x0):int(x1)]
-                px[:] = px * (1 - g) + g
-                cv.rect((x0, y1 - 3, x1, y1), light(col, 0.12))
-            if kind in ("patrol", "boonie") and h.get("worn"):
-                soft_noise(cv, rect, 0.10, 62)
-            if kind == "campaign":                     # hat band
-                cv.rect((x0, y1 - 6, x1, y1), dark(col, 0.45))
-            # brims
-            if kind in ("patrol", "trucker", "cap_back"):
-                back = kind == "cap_back"
-                z = prof[0][0] + h.get("dz", 0) + 0.004
-                a0, fr0 = prof[0][1], prof[0][2]
-                L = {"patrol": 0.055, "trucker": 0.075, "cap_back": 0.07}[kind]
-                self._bill(yc + h.get("dy", 0.0), z, a0, fr0, L, dark(col, 0.05) if kind != "trucker" else _c(h.get("bill", col)),
-                           back=back, down=0.016 if kind != "patrol" else 0.006)
-            if kind in ("campaign", "boonie"):
-                z = prof[0][0] + h.get("dz", 0) + 0.003
-                self._brim(yc, z, prof[0][1], prof[0][2], prof[0][3], h.get("brim", 0.1 if kind == "campaign" else 0.05),
-                           dark(col, 0.06), droop=0.0 if kind == "campaign" else 0.02)
-
-    def _bill(self, yc, z, a, fr, L, col, back=False, down=0.012):
-        f = self.f
-        rings = []
-        for k in range(9):
-            t = math.radians(-55 + 110 * k / 8)
-            s, c = math.sin(t), math.cos(t)
-            sgn = -1 if back else 1
-            inner = Vector((a * s, yc - sgn * fr * c, z))
-            reach = L * c ** 1.5                        # a peak: forward, not round the sides
-            outer = Vector((a * s * 1.02, yc - sgn * (fr * c + reach), z - down))
-            th = 0.006
-            rings.append([inner, outer, outer - Vector((0, 0, th)), inner - Vector((0, 0, th))])
-        f.B.loft(rings, "hat", lambda i, j: col if j != 2 else dark(col, 0.25), cap0=col, cap1=col)
-
-    def _brim(self, yc, z, a, fr, bk, L, col, droop=0.0):
-        f = self.f
-        n = 16
-        inner, outer = vring(z, a, fr, bk, n, yc=yc), vring(z - droop, a + L, fr + L, bk + L, n, yc=yc)
-        th = 0.007
-        rings = []
-        for j in range(n):
-            i_, o_ = inner[j], outer[j]
-            rings.append([i_, o_, o_ - Vector((0, 0, th)), i_ - Vector((0, 0, th))])
-        rings.append(rings[0])
-        f.B.loft(rings, "hat", lambda i, j: col if j != 2 else dark(col, 0.2))
+        if h:
+            hats.wear(self, h, fill, _c)
 
     # ------------------------------------------------------------------------------ glasses
     def head_pt(self, theta, z, out=0.0):

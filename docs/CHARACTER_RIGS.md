@@ -468,8 +468,13 @@ rest pose (tools/blender/README.md). The roster follows on its next rebuild.
 triangle counts and sizes: 4,210–5,000 triangles, shadow 252, 290–324 KB; same rig, clips, heights and clothes. `check_model.py`:
 everything passes on all 34 but the size, which it measures before `meshopt_glb.mjs` (three warn that they stand over
 1.9 m, in their hats). `sink_check.mjs` as before; `prop_clip_check.mjs` 9 of 106 pairs for Mikey and Monica (it now
-confirms each hit against the nearest triangle). Not yet run on the phone. Line-ups, under the Characters screen's
+confirms each hit against the nearest triangle). 60 fps on the phone (docs/ASSET_BUDGET.md). Line-ups, under the Characters screen's
 lights: `tools/blender/renders/roster/investigators_faces.png`, `investigators_bodies.png`.
+
+2026-12-22, later: **hats and curly hair redone.** `hats.py` fits every hat to the wearer's skull (patrol cap, trucker cap,
+backwards cap, beanie, campaign hat, helmet) and paints it at 4x. Long curls are `locks` in `face_kit.hair_cap` (wave,
+sway, depth, coil, tendrils): crests and furrows that swing and bulge together, painted to match. Eleven rebuilt (Linda,
+Brenda, Susan, Tanya, Arthur, Liam, Ray, Andre, Darnell, Trevor, Maya): 4,362–4,990 triangles, up to 331 KB.
 
 ## Monsters
 

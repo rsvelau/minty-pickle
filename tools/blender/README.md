@@ -24,6 +24,7 @@ Scripts that keep models inside the rules in `../../docs/`. Blender is at
 | `make_monster_anims.py` | done | Clip families: humanoid, beast, hound, floater, crab, vortex, pod; each monster supplies its poses and ability clips as data. |
 | `make_monsters.py` | done | The rest of the roster: Hellhounds, Skinwalker, Wendigo, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Adze, Shadow People (`--who ...`). |
 | `wardrobe.py` | done | An investigator from a short description: build, face, hair, hat, glasses, garments and patterns, sleeves, legs, skirts, shoes, accessories, on the shared rig and atlas. |
+| `hats.py` | done | Investigators' hats, fitted to the skull: patrol, trucker, backwards cap, beanie, campaign hat, helmet (used by `wardrobe.py`). |
 | `make_roster.py` | done | Thirty more investigators described for `wardrobe.py` (`--who vance,...`); `tactical` movement for law enforcement and the military. |
 | `make_coffin.py` | done | The Strigoi's coffin, a textured static prop: `public/models/props/coffin.glb`. |
 | `make_diner.py` | done | The Shuttered diner, a premade building (2 × 3 spaces, 15,000 triangles): plain meshes from Python, no textures; ambient occlusion, false steel reflections, rust and lamplight baked into `Col`. Prints its triangles part by part. Then pack it: `node meshopt_glb.mjs --building ../../public/models/props/diner.glb`. |

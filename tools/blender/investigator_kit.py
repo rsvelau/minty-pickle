@@ -189,7 +189,7 @@ def person_head(f, who, colours, fwd=-0.004, ears=True, ear_size=1.0):
 def cap_hair(f, hd, colour, dk, lt, line="short", **h):
     """Hair on `hd` from its hairline (face_kit.hair_cap), painted; the scalp under it dropped."""
     shape = {k: h.pop(k) for k in ("lift", "side", "back", "front", "bottom", "top_cut", "flat", "curls", "clump", "flare", "rag",
-                                   "sweep", "wave", "volume", "fringe") if k in h}
+                                   "sweep", "wave", "volume", "fringe", "locks") if k in h}
     seed = h.pop("seed", 7)
     rect = h.pop("rect", LAYOUT["hair"])
     s, covered = FK.hair_cap(f, hd, line, colour, rect=rect, seed=seed, fade=h.get("fade"), part=h.get("part"), **shape)

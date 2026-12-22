@@ -496,28 +496,17 @@ def susan(f):
     hd = K.person_head(f, "susan", dict(skin=C["skin"], shade=C["shade"], sclera=C["sclera"], iris=C["iris"], lash=C["lash"], brow=C["brow"],
                                          lip=C["lip"], blush=C["blush"], freckles=C["freckle"]), ears=False)
     # Big shoulder-length curls with a velvet headband; a few loose ringlets round the face.
-    K.cap_hair(f, hd, C["hair"], C["hair_dark"], C["hair_light"], line="face", lift=0.026, side=0.032, back=0.038, front=0.011, part=22,
-               bottom=1.5, curls=0.009, curl=1.8, flare=0.12, rag=0.03, seed=42)
+    K.cap_hair(f, hd, C["hair"], C["hair_dark"], C["hair_light"], line="face", lift=0.024, side=0.026, back=0.030, front=0.011, part=22,
+               bottom=1.475, curl=1.0, flare=0.12, rag=0.035, seed=42, locks=dict(wave=0.072, sway=4.0, depth=0.008, coil=0.007, tendrils=1))
     # the velvet headband, over the crown from ear to ear
     band = []
-    for k in range(13):
-        a = math.radians(-78 + 13 * k)
-        r = Vector((math.sin(a) * 0.1165, hd.yc - 0.012 - 0.012 * math.cos(a), 1.7 + math.cos(a) * 0.1155))
+    for k in range(15):
+        a = math.radians(-98 + 14 * k)
         n = Vector((math.sin(a), 0, math.cos(a)))
-        band.append([r + Vector((0, -0.013, 0)) - n * 0.012, r + Vector((0, -0.011, 0)) + n * 0.005, r + Vector((0, 0.011, 0)) + n * 0.007,
-                     r + Vector((0, 0.013, 0)) - n * 0.012])
+        r = Vector((n.x * 0.1050, hd.yc - 0.012 - 0.012 * n.z, 1.7 + n.z * 0.1090))
+        band.append([r + Vector((0, -0.012, 0)) - n * 0.010, r + Vector((0, -0.009, 0)) + n * 0.003, r + Vector((0, 0.009, 0)) + n * 0.005,
+                     r + Vector((0, 0.012, 0)) - n * 0.010])
     f.B.loft(band, "head", lambda i, j: C["headband"], closed=False)
-    for k in range(7):                                                       # ringlets round the ends
-        a = math.radians(120 + k * 20)
-        x0_, y0_ = math.sin(a) * 0.15, hd.yc - math.cos(a) * 0.15
-        path = []
-        for m in range(5):
-            t = m / 4
-            path.append((Vector((x0_ * (1 + 0.05 * t) + 0.01 * math.sin(t * 8), y0_ * (1 + 0.05 * t),
-                                 1.52 - 0.07 * t - 0.01 * (k % 3))), 0.016 * (1 - 0.5 * t), 0.014 * (1 - 0.5 * t)))
-        K.tube(f, path, "hair_lock", None, n=5, ref=(0, 0, 1), cap1=C["hair_dark"], rect="hair2")
-    TK.hair_strands(cv, K.LAYOUT["hair2"], C["hair"], C["hair_dark"], C["hair_light"], seed=44, curl=1.8,
-                    length=6, width=1.6)
 
     stops = [("u", -0.15, 0.058, 0.044), ("u", 0.06, 0.061, 0.056), ("u", 0.32, 0.058, 0.054),
              ("u", 0.62, 0.055, 0.051), ("u", 0.88, 0.052, 0.048), ("f", 0.1, 0.05, 0.047),
