@@ -141,3 +141,6 @@ FACES = {
                nw=1.0, nlen=1, tip=21, bridge=11, hump=.8, mw=25.5, ul=3.4, ll=5.8, smile=.7, crows=.35, nl=.25, beard="beard",
                marks=[("sunburn", .4)]),
 }
+
+import archetype_faces  # noqa: E402
+FACES.update(archetype_faces.add(F))

@@ -15,7 +15,9 @@ Scripts that keep models inside the rules in `../../docs/`. Blender is at
 | `make_investigators.py` | done | Mikey (1.78 m), Dylan (1.83 m), Monica (1.65 m), Susan (1.67 m), textured: `--who mikey,dylan,monica,susan`. Saves `models/investigator_<file>.blend`, exports `public/models/investigators/<file>.glb` (Mikey's file is `grunge`). Each figure has a movement style (Mikey, Dylan: male; Monica, Susan: female); `--style tactical --out <folder>` tries another without touching the shipped files. |
 | `texture_kit.py` | done | Colour textures painted in code (numpy only): UV-unwraps lofted parts into a 512 px atlas, and paints faces, plaid, denim, knit, quilting, hair and fur; packs the image so it exports as WebP. |
 | `face_kit.py` | done | Investigators' heads, hair and hands: a head sculpted and painted from about forty "genes", hair grown from a hairline, fingered hands, cloth folds (docs/CHARACTER_RIGS.md §4, "Faces"). |
-| `faces.py` | done | The 34 faces: each person's genes, marks (freckles, scars, make-up) and hairline. |
+| `faces.py` | done | The first 34 faces: each person's genes, marks (freckles, scars, make-up) and hairline. |
+| `archetypes.py`, `archetype_faces.py` | done | The 45 later investigators (goths, site crew, runners, doctors, sleuths, the devout, brawlers, townspeople): their dress and faces. Built by `make_roster.py`. |
+| `gear.py` | done | What they wear and carry: straps, cords, pendants, cameras, tools, goggles, headbands, masks, spikes, tattoos. |
 | `make_werewolf.py` | done | The Werewolf on the `digitigrade` plan: hunched, bulky, dog-legged; glowing eyes (second material), blood, torn clothes; shadow stand-in; part-by-part cleaned weights; clips from `make_beast_anims.py`. Saves `models/werewolf.blend`, exports `public/models/monsters/werewolf.glb`. |
 | `make_beast_anims.py` | done | Clips for a hunched beast on dog legs: Idle (panting), Walk (prowl), Run (lope), Hit, Death (falls on its face), Attack_Close (claw swipe), and the Werewolf's Vicious_Pursuit, Terrifying_Howl, Lick_Wounds; measures `stride` from the gait. |
 | `make_barghest.py` | done | The Barghest on the `quadruped` plan plus three `wisp_*` bones: a big shaggy black hound, glowing eyes, panting with the tongue out, ribbons of darkness spinning round it; shadow stand-in. Saves `models/barghest.blend`, exports `public/models/monsters/barghest.glb`. |
@@ -23,6 +25,8 @@ Scripts that keep models inside the rules in `../../docs/`. Blender is at
 | `monster_kit.py` | done | The monster pipeline (rig + extra bones, textured body, glow material, table-driven skinning, shadow stand-in, clips, export, budget check) and reusable parts (lofted torsos, limb tubes, heads with jaws, glowing eyes, skirts, cloth strips, held objects placed in the hand's posed frame). |
 | `make_monster_anims.py` | done | Clip families: humanoid, beast, hound, floater, crab, vortex, pod; each monster supplies its poses and ability clips as data. |
 | `make_monsters.py` | done | The rest of the roster: Hellhounds, Skinwalker, Wendigo, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Adze, Shadow People (`--who ...`). |
+| `sculpt_monsters.py` | done | **The monsters' bodies as the game ships them** (2026-12-22), all fourteen: `-- --who werewolf,wendigo`; `--export-only` writes the .glb again from the saved .blend. The bodies are in this file (the Werewolf), `sculpt_beasts.py`, `sculpt_folk.py`, `sculpt_ghosts.py` and `sculpt_things.py`. See "Resculpting the monsters". |
+| `sculpt_kit.py`, `sculpt_parts.py`, `sculpt_fast.py` | shared | What they are made with: blended shapes to a mesh, the cut to the budget, the materials (fur, skin, bone, cloth, leather, metal, wood) and the texture bake; anatomy (trunk, arms, hands, feet, human and canine heads, skirts, tufts, hair); an optional speed-up. |
 | `wardrobe.py` | done | An investigator from a short description: build, face, hair, hat, glasses, garments and patterns, sleeves, legs, skirts, shoes, accessories, on the shared rig and atlas. |
 | `hats.py` | done | Investigators' hats, fitted to the skull: patrol, trucker, backwards cap, beanie, campaign hat, helmet (used by `wardrobe.py`). |
 | `make_roster.py` | done | Thirty more investigators described for `wardrobe.py` (`--who vance,...`); `tactical` movement for law enforcement and the military. |
@@ -256,6 +260,24 @@ facing can't be checked without legs), 1,084–4,032 triangles, 200–424 KB; th
 triangles, 23 KB). All load through `src/render/characters.js` in Chromium (texture on the lit material, glow
 on the glow material, no clip treated as still). `make_rig.py` gained a `pod` plan (root and sockets only).
 Renders: `renders/<monster>/`, the line-up as the game draws them in `renders/roster/`.
+
+## Resculpting the monsters (2026-12-22)
+
+```
+python sculpt_monsters.py -- --who redcap                      (the bpy module; or blender --background --python ...)
+node tools/blender/meshopt_glb.mjs public/models/monsters/redcap.glb
+```
+
+- One body is a function `redcap(w)`: `w.part(...)` holds blended shapes (`ell`, `cap`, `chain`; `op="sub"` carves), each
+  tied to its bones; `w.g` takes plain geometry (claws, teeth, cloth, props); `w.mats` names the materials; `w.paint` adds
+  marks in 3D (blood, scars, runes). A material or `paint` that returns a third value glows: that much is left unshaded.
+- `share` splits the triangles between the parts, `focus` keeps them for faces and hands, and `w.dens` gives a spot more texture.
+- Rigs and clips are still `make_monsters.py`, `make_werewolf.py`, `make_barghest.py` and `make_malformed_werewolf.py`'s.
+  **Running those rebuilds the old bodies over the new files**: use `sculpt_monsters.py`.
+- `SCULPT_DRAFT=1` bakes roughly (quick looks); `SCULPT_OUT=<folder>` leaves the shipped files alone. A figure takes about a
+  minute on one core. `pip install numba` is optional and makes it several times faster; without it plain numpy is used.
+- `meshopt_glb.mjs` now packs vertex colours too (losslessly): about 135 KB less a monster, spent on the texture (WebP
+  quality 93, was 75). `check_model.py` weighs an unpacked export where Blender lacks its compressor: weigh the packed file.
 
 ## The investigator roster (2026-12-01)
 

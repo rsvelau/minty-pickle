@@ -15,6 +15,7 @@ import sys
 import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import archetypes  # noqa: E402
 import investigator_kit as K  # noqa: E402
 import wardrobe as WD  # noqa: E402
 
@@ -590,6 +591,8 @@ person("novak", "Trevor Novak", 1.80, "male",
        legs=dict(pattern=("nylon", "#1e2a4a"), fit="loose", decals=[("snaps", "#f0f0f0"), ("stripe", "#f0f0f0", 1.0)]),
        shoes=dict(kind="chunky", colour="#f4f4f2", sole="#ecebe6", detail="laces panel", accent="#1a3a8a", accent2="#c02030"))
 
+
+archetypes.add(person)                    # forty-five more: a look for each specialism, and more of the town
 
 ORDER = list(ROSTER)
 

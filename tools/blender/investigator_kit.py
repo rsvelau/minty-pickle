@@ -453,6 +453,9 @@ def skirt_weights(p):
         w[f"thigh_{side}"] = th * (0.5 + 0.5 * lat)
         if lat < 1.0:
             w[f"thigh_{other}"] = th * 0.5 * (1 - lat)
+    if p.z < 0.48:                                  # a robe to the ankles: the shins push it too
+        q = 0.45 * min(1.0, (0.48 - p.z) / 0.3)
+        w = {**{k: v * (1 - q) for k, v in w.items()}, f"shin_{side}": q}
     return w
 
 
