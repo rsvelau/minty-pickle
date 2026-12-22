@@ -32,6 +32,9 @@ import math
 import numpy as np
 from mathutils import Vector
 
+import face_kit as FK
+import faces
+import hats
 import investigator_kit as K
 import texture_kit as TK
 from make_grunge import tube_ring, vring
@@ -611,251 +614,15 @@ class Dressed:
 
     # ------------------------------------------------------------------------------ head and face
     def head(self):
-        f, d, cv = self.f, self.d, self.cv
-        fc = d.get("face", {})
+        """The face is faces.py's (bones, age, marks); the description gives the colours."""
+        d, fc, hair = self.d, self.d.get("face", {}), self.d.get("hair", {})
         fem = d["sex"] == "f"
-        shape = fc.get("shape", {})
-        width = fc.get("width", 0.97 if fem else 1.0)
-        hair = d.get("hair", {})
-        crown = _c(hair.get("colour", "#222222")) if hair.get("style") not in (None, "horseshoe", "bald") else self.skin
-        hs = K.head(f, K.face_shape(**shape), width=width, depth=fc.get("depth", 1.0), cap=crown)
-        self.hs, self.hwidth, self.hshape, self.hdepth = hs, width, K.face_shape(**shape), fc.get("depth", 1.0)
-        cv.rect(hs.rect, self.skin)
-        cv.noise(hs.rect, 0.025, cell=3, seed=5)
-        spec = dict(skin=self.skin, shade=self.shade, sclera=_c(fc.get("sclera", "#f1ece4")),
-                    iris=_c(fc.get("iris", "#4a3020")), lash=_c(fc.get("lash", "#1e1410")),
-                    brow=_c(fc.get("brow", hair.get("colour", "#2a1e16"))), lip=_c(fc.get("lip", mix(self.skin, (0.55, 0.2, 0.2), 0.35))),
-                    eye_deg=22, eye_z=1.672, brow_z=fc.get("brow_z", 1.692 if fem else 1.69), nose_z=1.628,
-                    mouth_z=1.597, mouth_deg=fc.get("mouth_deg", 15 if fem else 16))
-        if fem:
-            spec.update(eye_w=10, eye_h=0.0064, lashes=True, brow_w=(2.6, 2.4, 2.0, 1.3))
-        if fc.get("brow_w"):
-            spec["brow_w"] = fc["brow_w"]
-        for k in ("blush", "freckles", "stubble"):
-            if fc.get(k):
-                spec[k] = _c(fc[k])
-        if fc.get("eye_h"):
-            spec["eye_h"] = fc["eye_h"]
-        self.face_spec = spec
-        self.paint_under_face(hs, fc)
-        TK.paint_face(cv, hs, spec)
-        self.paint_over_face(hs, fc)
-        covers = hair.get("covers_ears", hair.get("open") in ("face", "bob") or hair.get("style") in ("long", "bob"))
-        if not covers:
-            K.ears(f, hs.yc, mix(self.skin, self.shade, 0.3), width=width, size=0.92 if fem else 1.0)
-
-    def paint_under_face(self, hs, fc):
-        cv = self.cv
-        ppd, ppm = hs.px_per_deg(), hs.px_per_m()
-        R = hs.rect
-        for m in fc.get("marks", []):
-            k = m[0]
-            if k == "circles":                     # dark circles under the eyes
-                for side in (1, -1):
-                    x, y = hs.at(side * 22, 1.662)
-                    cv.ellipse(x, y, 10 * ppd, 0.006 * ppm, mix(self.shade, (0.25, 0.1, 0.2), 0.35), m[1], soft=1.0, within=R)
-            elif k == "lines":                     # laugh lines / smile lines
-                for side in (1, -1):
-                    xa, ya = hs.at(side * 11, 1.622)
-                    xb, yb = hs.at(side * 19, 1.59)
-                    cv.line(xa, ya, xb, yb, 1.4, self.shade, m[1], within=R)
-            elif k == "crows":                     # crow's feet
-                for side in (1, -1):
-                    x, y = hs.at(side * 36, 1.672)
-                    for dz in (-0.004, 0.0, 0.004):
-                        cv.line(x, y, x + side * 4, y + dz * ppm * 1.2, 0.9, self.shade, m[1], within=R)
-            elif k == "sunspots":
-                rng = np.random.default_rng(13)
-                for _ in range(30):
-                    side = rng.choice((-1, 1))
-                    x, y = hs.at(side * rng.uniform(15, 70), rng.uniform(1.6, 1.74))
-                    cv.ellipse(x, y, 1.2, 1.0, mix(self.skin, (0.45, 0.25, 0.1), 0.35), 0.6, within=R)
-            elif k == "acne":                      # faint pitting on the cheeks
-                rng = np.random.default_rng(14)
-                for _ in range(40):
-                    side = rng.choice((-1, 1))
-                    x, y = hs.at(side * rng.uniform(30, 60), rng.uniform(1.61, 1.65))
-                    cv.ellipse(x, y, 0.9, 0.9, self.shade, 0.45, within=R)
-            elif k == "ruddy":                     # a red flush over the cheeks and nose
-                for side in (1, -1):
-                    x, y = hs.at(side * 34, 1.632)
-                    cv.ellipse(x, y, 14 * ppd, 0.018 * ppm, (0.8, 0.35, 0.3), m[1], soft=1.0, within=R)
-                x, y = hs.at(0, 1.635)
-                cv.ellipse(x, y, 6 * ppd, 0.014 * ppm, (0.8, 0.3, 0.28), m[1] * 1.2, soft=1.0, within=R)
-            elif k == "sunburn":
-                x, y = hs.at(0, 1.64)
-                cv.ellipse(x, y, 9 * ppd, 0.02 * ppm, (0.85, 0.35, 0.28), m[1], soft=1.0, within=R)
-                for side in (1, -1):
-                    x, y = hs.at(side * 30, 1.64)
-                    cv.ellipse(x, y, 10 * ppd, 0.012 * ppm, (0.85, 0.4, 0.3), m[1] * 0.6, soft=1.0, within=R)
-            elif k == "eyeshadow":
-                for side in (1, -1):
-                    x, y = hs.at(side * 23, 1.679)
-                    cv.ellipse(x, y, 11 * ppd, 0.0065 * ppm, _c(m[1]), m[2] if len(m) > 2 else 0.6, soft=0.8, within=R)
-            elif k == "contour":                   # cheekbone highlight
-                for side in (1, -1):
-                    x, y = hs.at(side * 42, 1.648)
-                    cv.ellipse(x, y, 10 * ppd, 0.008 * ppm, mix(self.skin, (1, 1, 1), 0.3), m[1], soft=1.0, within=R)
-            elif k == "jowls":
-                for side in (1, -1):
-                    x, y = hs.at(side * 45, 1.575)
-                    cv.ellipse(x, y, 16 * ppd, 0.02 * ppm, self.shade, m[1], soft=1.0, within=R)
-
-    def paint_over_face(self, hs, fc):
-        cv = self.cv
-        ppd, ppm = hs.px_per_deg(), hs.px_per_m()
-        R = hs.rect
-        mz, nz = 1.597, 1.628
-        hc = _c(fc.get("beard", self.d.get("hair", {}).get("colour", "#2a1e16")))
-        for m in fc.get("marks", []):
-            k = m[0]
-            if k == "mustache":                    # trim, walrus, pencil
-                kind = m[1]
-                col = _c(m[2]) if len(m) > 2 else hc
-                if kind == "pencil":
-                    for side in (1, -1):
-                        xa, ya = hs.at(side * 2, mz + 0.0075)
-                        xb, yb = hs.at(side * 15, mz + 0.004)
-                        cv.line(xa, ya, xb, yb, 1.3, col, 0.95, within=R)
-                    continue
-                half = {"trim": 15, "walrus": 24, "thick": 18}[kind]
-                hgt = {"trim": 0.0042, "walrus": 0.008, "thick": 0.0055}[kind]
-                zc_ = mz + {"trim": 0.0105, "walrus": 0.009, "thick": 0.01}[kind]
-                x, y = hs.at(0, zc_)
-                for side in (1, -1):                   # two halves, a little apart under the nose
-                    cv.ellipse(x + side * half * 0.5 * ppd, y + (0.0015 * ppm if kind != "walrus" else 0), half * 0.52 * ppd,
-                               hgt * ppm, col, 0.95, soft=0.3, within=R)
-                strokes_r = (x - half * ppd, y - hgt * ppm, x + half * ppd, y + hgt * ppm)
-                cv.strokes(strokes_r, int(half * 3), hgt * ppm * 1.1, 0.9, [dark(col, 0.3), light(col, 0.2)], angle=95,
-                           jitter=20, alpha=0.5, seed=31)
-                if kind == "walrus":               # drooping over the lip at the corners
-                    for side in (1, -1):
-                        xa, ya = hs.at(side * 16, mz + 0.006)
-                        xb, yb = hs.at(side * 24, mz - 0.012)
-                        cv.line(xa, ya, xb, yb, 5, col, 0.95, within=R)
-            elif k == "goatee":
-                col = _c(m[1]) if len(m) > 1 else hc
-                al = m[2] if len(m) > 2 else 0.9
-                x, y = hs.at(0, mz - 0.03)
-                cv.ellipse(x, y, 12 * ppd, 0.019 * ppm, col, al, soft=0.5, within=R)
-                for side in (1, -1):
-                    xa, ya = hs.at(side * 16, mz + 0.006)
-                    xb, yb = hs.at(side * 13, mz - 0.025)
-                    cv.line(xa, ya, xb, yb, 3, col, al, within=R)
-                x, y = hs.at(0, mz + 0.009)
-                cv.ellipse(x, y, 16 * ppd, 0.006 * ppm, col, al, soft=0.4, within=R)
-                x, y = hs.at(0, mz - 0.004)
-                cv.ellipse(x, y, 13 * ppd, 0.004 * ppm, self.face_spec["lip"], 1.0, within=R)
-                cv.ellipse(x, y - 0.002 * ppm, 12 * ppd, 0.0025 * ppm, mix(self.face_spec["lip"], (0, 0, 0), 0.2), 1.0,
-                           within=R)
-            elif k == "wispy":                     # a sparse, wispy goatee
-                col = _c(m[1]) if len(m) > 1 else hc
-                rng = np.random.default_rng(41)
-                for _ in range(60):
-                    a = rng.uniform(-12, 12)
-                    z = rng.uniform(mz - 0.045, mz - 0.012)
-                    x, y = hs.at(a, z)
-                    cv.line(x, y, x + rng.uniform(-1, 1), y + 2.5, 0.8, col, 0.8, within=R)
-                for _ in range(25):
-                    a = rng.uniform(-15, 15)
-                    x, y = hs.at(a, mz + 0.009)
-                    cv.line(x, y, x + rng.uniform(-1, 1), y + 1.5, 0.8, col, 0.6, within=R)
-            elif k == "soul_patch":
-                col = _c(m[1]) if len(m) > 1 else hc
-                x, y = hs.at(0, mz - 0.016)
-                cv.ellipse(x, y, 3.5 * ppd, 0.007 * ppm, col, 0.95, within=R)
-            elif k == "chinstrap":
-                col = _c(m[1]) if len(m) > 1 else hc
-                for side in (1, -1):
-                    pts = [hs.at(side * a, z) for a, z in ((86, 1.65), (80, 1.6), (64, 1.575), (40, 1.558),
-                                                            (16, 1.55), (0, 1.548))]
-                    cv.polyline(pts, 2.2, col, 0.95, within=R)
-            elif k == "beard":                     # a short full beard
-                col = _c(m[1]) if len(m) > 1 else hc
-                grey = _c(m[2]) if len(m) > 2 else light(col, 0.4)
-                rng = np.random.default_rng(42)
-                for side in (1, -1):
-                    pts = [hs.at(side * a, z) for a, z in ((88, 1.66), (80, 1.6), (60, 1.57), (35, 1.552), (0, 1.546))]
-                    cv.polyline(pts, 6, col, 0.7, within=R)
-                x, y = hs.at(0, mz - 0.028)
-                cv.ellipse(x, y, 26 * ppd, 0.026 * ppm, col, 0.75, soft=0.8, within=R)
-                for side in (1, -1):
-                    x, y = hs.at(side * 55, 1.595)
-                    cv.ellipse(x, y, 18 * ppd, 0.026 * ppm, col, 0.45, soft=1.0, within=R)
-                x, y = hs.at(0, mz + 0.009)
-                cv.ellipse(x, y, 18 * ppd, 0.007 * ppm, col, 0.95, soft=0.4, within=R)
-                r = (hs.at(-80, 1.65)[0], hs.at(0, 1.62)[1], hs.at(80, 1.65)[0], hs.at(0, 1.54)[1])
-                cv.strokes(r, 500, 3, 0.9, [dark(col, 0.3), grey, grey], angle=90, jitter=30, alpha=0.55, seed=43)
-                x, y = hs.at(0, mz - 0.002)                      # the lips through it
-                cv.ellipse(x, y, 13 * ppd, 0.0045 * ppm, self.face_spec["lip"], 1.0, within=R)
-            elif k == "scar_brow":                 # a nick through one eyebrow (side +1: the figure's left)
-                side = m[1]
-                xa, ya = hs.at(side * 24, 1.702)
-                xb, yb = hs.at(side * 21, 1.684)
-                cv.line(xa, ya, xb, yb, 1.6, mix(self.skin, (1, 1, 1), 0.2), 1.0, within=R)
-            elif k == "liner":                     # heavy eyeliner
-                col = _c(m[1])
-                for side in (1, -1):
-                    x, y = hs.at(side * 22, 1.672)
-                    ew, eh = 10 * ppd, 0.0064 * ppm
-                    cv.line(x - ew * 1.1, y - eh * 0.9, x + ew * 1.1, y - eh * 0.9, 2.2, col, 0.95, within=R)
-                    cv.line(x - ew * 0.9, y + eh * 0.9, x + ew * 0.9, y + eh * 0.9, 1.4, col, 0.85, within=R)
-                    xo = x + side * ew * 1.1
-                    cv.line(xo, y - eh * 0.8, xo + side * ew * 0.45, y - eh * 1.6, 1.6, col, 0.95, within=R)
-            elif k == "lipliner":
-                col = _c(m[1])
-                x, y = hs.at(0, mz)
-                mw = self.face_spec["mouth_deg"]
-                cv.ellipse(x, y - 0.0035 * ppm, mw * ppd, 0.0038 * ppm, col, 0.5, within=R)
-                cv.line(x - mw * ppd, y - 0.001 * ppm, x, y - 0.007 * ppm, 1.0, col, 0.9, within=R)
-                cv.line(x + mw * ppd, y - 0.001 * ppm, x, y - 0.007 * ppm, 1.0, col, 0.9, within=R)
-                cv.ellipse(x, y + 0.0045 * ppm, mw * 0.9 * ppd, 0.0052 * ppm, col, 0.45, within=R)
-            elif k == "gloss":
-                x, y = hs.at(0, mz + 0.004)
-                cv.ellipse(x, y, 5 * ppd, 0.0018 * ppm, (1, 1, 1), 0.55, within=R)
-            elif k == "capillaries":               # a bulbous nose with broken veins
-                rng = np.random.default_rng(44)
-                for _ in range(10):
-                    x, y = hs.at(rng.uniform(-8, 8), rng.uniform(1.63, 1.65))
-                    cv.line(x, y, x + rng.uniform(-2, 2), y + rng.uniform(-2, 2), 0.7, (0.65, 0.2, 0.2), 0.7, within=R)
-            elif k == "crooked":                   # an old break: the bridge kinked
-                xa, ya = hs.at(1, 1.668)
-                xb, yb = hs.at(-4, 1.648)
-                cv.line(xa, ya, xb, yb, 1.4, self.shade, 0.6, within=R)
-                xa, ya = hs.at(4, 1.66)
-                cv.ellipse(xa, ya, 1.2, 2.0, mix(self.skin, (1, 1, 1), 0.3), 0.5, within=R)
-            elif k == "baby_hairs":                # swooped edges along the hairline
-                col = hc
-                for side in (1, -1):
-                    for a0 in (40, 55):
-                        pts = [hs.at(side * (a0 + 10 * math.sin(t * 3.0)), 1.742 - 0.012 * t) for t in np.linspace(0, 1, 6)]
-                        cv.polyline(pts, 1.0, col, 0.85, within=R)
-            elif k == "smile":                     # a broad smile: the corners up, a line of teeth
-                x, y = hs.at(0, mz + 0.001)
-                mw = self.face_spec["mouth_deg"]
-                cv.ellipse(x, y, mw * 0.8 * ppd, 0.0028 * ppm, (0.95, 0.93, 0.88), 0.95, within=R)
-                for side in (1, -1):
-                    xa, ya = hs.at(side * mw * 0.9, mz + 0.001)
-                    xb, yb = hs.at(side * mw * 1.15, mz + 0.006)
-                    cv.line(xa, ya, xb, yb, 1.4, mix(self.face_spec["lip"], (0, 0, 0), 0.4), 0.85, within=R)
-            elif k == "frown":                     # a tense half-frown: the corners down, a crease between the brows
-                for side in (1, -1):
-                    xa, ya = hs.at(side * 14, mz)
-                    xb, yb = hs.at(side * 17, mz - 0.004)
-                    cv.line(xa, ya, xb, yb, 1.2, mix(self.face_spec["lip"], (0, 0, 0), 0.4), 0.8, within=R)
-                    xa, ya = hs.at(side * 4, 1.69)
-                    xb, yb = hs.at(side * 3, 1.678)
-                    cv.line(xa, ya, xb, yb, 1.0, self.shade, 0.7, within=R)
-            elif k == "unibrow":                   # the brows nearly meeting
-                col = _c(self.face_spec["brow"])
-                xa, ya = hs.at(-9, 1.691)
-                xb, yb = hs.at(9, 1.691)
-                cv.line(xa, ya, xb, yb, 1.8, col, 0.6, within=R)
-            elif k == "chapped":
-                x, y = hs.at(0, mz)
-                for dx in (-6, -2, 3, 7):
-                    xx, yy = hs.at(dx, mz + 0.002)
-                    cv.line(xx, yy - 2, xx, yy + 2, 0.7, mix(self.face_spec["lip"], (1, 1, 1), 0.3), 0.6, within=R)
+        covers = hair.get("open") in ("face", "bob") or hair.get("style") in ("long", "bob")
+        self.hs = K.person_head(self.f, d["id"], dict(
+            skin=self.skin, shade=self.shade, iris=fc.get("iris", "#4a3020"), lash=fc.get("lash", "#1e1410"),
+            brow=fc.get("brow", hair.get("colour", "#2a1e16")), lip=_c(fc.get("lip", mix(self.skin, (0.55, 0.2, 0.2), 0.35))),
+            sclera=fc.get("sclera"), blush=fc.get("blush"), freckles=fc.get("freckles"),
+            beard_col=fc.get("beard", fc.get("stubble"))), ears=not covers, ear_size=0.92 if fem else 1.0)
 
     # ------------------------------------------------------------------------------ hair
     OPEN = {
@@ -885,7 +652,7 @@ class Dressed:
         opening = self.OPEN[h.get("open", "short")]
         flat = h.get("flat")
         flare = h.get("flare", 0.0)
-        W = self.hwidth
+        W = self.hs.g["width"]
         zc = 1.786 + lift
         top = h.get("top", 1.79)                       # where the dome starts closing (cut off by a hat)
         # the dome spaced by angle (round on top), then evenly down to the bottom
@@ -928,93 +695,37 @@ class Dressed:
             rows = [r for r in rows if r[0] <= h["cut_above"]]
         return rows
 
-    def scalp(self, h, rows, col, dk):
-        """Hair colour on the head's own texture wherever the hair covers it, so nothing pale shows through
-        where the hair shell sits close to the head."""
-        cv, hs = self.cv, self.hs
-        R = hs.rect
-        zs = [r[0] for r in rows]
-        top = hs.at(0, 1.79)[1]                       # the crown's row in the head texture
-        for theta in range(0, 179, 6):
-            # the lowest row this angle is still covered by (opening below theta)
-            covered = [r[0] for r in rows if r[4] < theta - 3]
-            if not covered:
-                continue
-            zlow = max(min(covered) + 0.006, 1.545)
-            for sgn in (1, -1):
-                x, y = hs.at(sgn * theta, zlow)
-                x2, _ = hs.at(sgn * min(theta + 6, 179.9), zlow)
-                xa, xb = min(x, x2) - 1, max(x, x2) + 1
-                cv.rect((xa, min(top, y), xb, max(top, y)), mix(col, dk, 0.3))
-        _ = zs
-        cv.noise(R, 0.0, cell=2)
-
     def hair(self):
         h = self.d.get("hair")
         if not h or h.get("style") == "bald":
             return
         f, cv = self.f, self.cv
         col = _c(h["colour"])
-        dk = _c(h.get("dark") or dark(col, 0.4))
+        self.hair_colour = col
+        dk = _c(h.get("dark") or dark(col, 0.45))
         lt = _c(h.get("light") or light(col, 0.22))
         yc = self.hs.yc
-        style = h["style"]
         rows = self.hair_rows(h)
-        bumps = (lambda i: h["curls"] if i >= 2 else h["curls"] * 0.5) if h.get("curls") else None
-        self.scalp(h, rows, col, dk)
-        sh = K.hair_shell(f, rows, yc, M=h.get("M", 11), bumps=bumps, rag=h.get("rag"), colour=col,
-                          cap1=_c(h.get("fade_col")) if h.get("fade_col") else None)
-        self.hair_surf = sh
-        x0, y0, x1, y1 = sh.rect
         curl = h.get("curl", 0.0)
-        TK.hair_strands(cv, sh.rect, col, dk, lt, seed=h.get("seed", 51), count=h.get("count"),
-                        length=h.get("length"), curl=curl, angle=h.get("angle", 90), width=h.get("width", 1.4))
-        if h.get("grey"):                             # salt and pepper
-            cv.strokes(sh.rect, int((x1 - x0) * (y1 - y0) / 30 * h["grey"]), 9, 1.1, [_c(h.get("grey_col", "#c8c4bc"))],
-                       angle=h.get("angle", 90), jitter=10, alpha=0.7, seed=52)
-        if h.get("temples"):                          # grey at the temples only
-            cv.strokes((x0, y0 + (y1 - y0) * 0.45, x1, y1), int((x1 - x0) * (y1 - y0) / 60), 7, 1.1,
-                       [_c(h["temples"])], angle=90, jitter=8, alpha=0.75, seed=53)
-        if h.get("fade"):                             # short at the sides and back, into skin
-            fz = h["fade"]
-            fc = _c(h.get("fade_col") or mix(col, self.skin, 0.55))
-            v0 = sh.v_of_z(fz)
-            ya = y0 + (y1 - y0) * v0
-            for k in range(int(y1 - ya)):
-                t = k / max(1, (y1 - ya))
-                cv.rect((x0, ya + k, x1, ya + k + 1), mix(col, fc, min(1.0, t * 1.2)))
-            cv.noise((x0, ya, x1, y1), 0.15, cell=2, seed=12)
-            if h.get("lines"):                        # shaved lines in the side
-                for side in (0.3, 0.7):
-                    xx = x0 + (x1 - x0) * side
-                    cv.line(xx - 10, ya + 6, xx + 10, ya + 3, 1.2, fc, 0.9)
-        if h.get("part") is not None:                 # a parting: degrees from the front (+: the figure's left)
-            u = (h["part"] % 360) / 360 * 0.5
-            x, _ = sh.px(u, 0)
-            cv.line(x, y0, x, y0 + (y1 - y0) * 0.35, 1.8, dk, 0.9, within=sh.rect)
-        if h.get("thin"):                             # thinning on top: the scalp shows through
-            cv.strokes((x0, y0, x1, y0 + (y1 - y0) * 0.35), int((x1 - x0) * 8 * h["thin"]), 6, 1.6, [self.skin],
-                       angle=90, jitter=10, alpha=0.8, seed=54)
-        if h.get("shine"):
-            for k in range(5):
-                cv.line(x0 + (x1 - x0) * (0.12 + k * 0.06), y0 + 4, x0 + (x1 - x0) * (0.1 + k * 0.06), y1 - 6, 1.4, lt,
-                        0.5, within=sh.rect)
+        o = h.get("open", "short")
+        cap = dict(line={"receding": "receding", "horseshoe": "short"}.get(o, o), lift=h.get("lift", 0.012), side=h.get("side", 0.012),
+                   back=h.get("back"), front=h.get("front"), bottom=h.get("bottom", 1.6), top_cut=h.get("cut_above"),
+                   flat=h.get("flat"), curls=h.get("curls", 0.0) * 0.8, flare=h.get("flare", 0.0) * 2, seed=h.get("seed", 51),
+                   curl=curl, shine=h.get("shine", False), grey=h.get("grey", 0.0), fade=h.get("fade"), part=h.get("part"),
+                   back_=o == "sleek" and not curl, thin=h.get("thin", 0.0), lines=h.get("lines", False),
+                   locks=h.get("curl_locks"),
+                   sweep=0.014 if o == "short" and not h.get("flat") and not h.get("cut_above") else 0.0)
+        if h.get("fringe"):
+            cap["fringe"] = h["fringe"]["bottom"] - 0.022
+        for k in ("grey_col", "temples", "fade_col"):
+            if h.get(k):
+                cap[k] = _c(h[k])
+        cap.update(faces.FACES[self.d["id"]]["hair"])
+        cap["swept"] = cap.pop("back_")
+        self.hair_surf = K.cap_hair(f, self.hs, col, dk, lt, **{k: v for k, v in cap.items() if v is not None})
         hr = K.LAYOUT["hair2"]
         TK.hair_strands(cv, hr, col, dk, lt, seed=55, curl=curl, length=h.get("length2", 14))
         # pieces
-        if h.get("fringe"):
-            fr = h["fringe"]
-            rows2 = []
-            for z, a, frn, bk, o, th in rows:
-                if fr["top"] >= z >= fr["bottom"]:
-                    rows2.append((z, a + fr.get("out", 0.006), frn + fr.get("out", 0.006), bk, 0, th))
-            if len(rows2) >= 2:
-                last = list(rows2[-1])
-                last[0] = fr["bottom"] - fr.get("drop", 0.02)
-                last[2] += fr.get("lift", 0.0)
-                rows2.append(tuple(last))
-                K.hair_shell(f, rows2, yc, M=7, lo=-fr.get("deg", 60), hi=fr.get("deg", 60), colour=col, rect="hair2",
-                             rag=fr.get("rag"))
         if h.get("back_curtain"):                     # long hair down the back (below the shell)
             bc = h["back_curtain"]
             brings = []
@@ -1023,6 +734,8 @@ class Dressed:
                 w, df, db = torso_dims(self.d, max(z, 1.3))
                 a = max(rows[-1][1] * 0.95, w * 0.62 if z < 1.48 else rows[-1][1]) + bc.get("vol", 0.0)
                 dd = max(rows[-1][3], db + 0.02 if z < 1.47 else rows[-1][3]) + bc.get("vol", 0.0)
+                if i == 0:                            # its top tucked up under the rest
+                    a, dd = a * 0.86, dd * 0.86
                 r = K.hair_arc(z, a, dd, dd, 0, 0.022, f.slouch(z) + 0.005, M=9, lo=bc.get("lo", 112),
                                hi=bc.get("hi", 248))
                 if i == len(zs) - 1:
@@ -1041,7 +754,8 @@ class Dressed:
                         t = k / 4
                         p = Vector((side * (x0_ + dx * t + h.get("lock_wave", 0.0) * math.sin(t * 8)),
                                     yc + y0_ - 0.03 * t * ln, z0 - ln * t))
-                        path.append((p, wd * (1 - 0.45 * t), wd * 0.7 * (1 - 0.4 * t)))
+                        thin = 0.35 if k == 0 else 1.0          # grown out of the rest, not stuck on
+                        path.append((p, thin * wd * (1 - 0.45 * t), thin * wd * 0.7 * (1 - 0.4 * t)))
                     K.tube(f, path, "hair_lock", None, n=5, ref=(0, -1, 0), cap1=dk, rect="hair2")
         if h.get("bun"):                              # a bun: (x, y from the head centre, z, radius)
             for (bx, by, bz, br) in h["bun"]:
@@ -1064,7 +778,7 @@ class Dressed:
                 path = [((0, yc + 0.095, 1.63), 0.014, 0.014), ((0, yc + 0.115, 1.61), 0.016, 0.015),
                         ((0, yc + 0.122, 1.58), 0.014, 0.013), ((0, yc + 0.125, 1.55), 0.008, 0.008)]
             else:
-                path = [((0, yc + 0.07, 1.79), 0.03, 0.03), ((0, yc + 0.095, 1.805), 0.037, 0.037),
+                path = [((0, yc + 0.05, 1.768), 0.03, 0.03), ((0, yc + 0.088, 1.799), 0.037, 0.037),
                         ((0, yc + 0.12, 1.806), 0.04, 0.036), ((0, yc + 0.148, 1.785), 0.042, 0.037),
                         ((0, yc + 0.166, 1.745), 0.043, 0.037), ((0, yc + 0.175, 1.695), 0.041, 0.035),
                         ((0, yc + 0.172, 1.645), 0.038, 0.032), ((0, yc + 0.164, 1.595), 0.033, 0.029),
@@ -1079,140 +793,35 @@ class Dressed:
                         _c(pt["tie"]), "ponytail", segs=10, sides=4)
         if h.get("braids"):                           # micro-braids from the shell's edge to the shoulders
             br = h["braids"]
-            n = br.get("n", 10)
-            last = rows[-1]
+            n, hs = br.get("n", 10), self.hair_surf
             for k in range(n):
-                a = math.radians(br.get("lo", 62) + (br.get("hi", 298) - br.get("lo", 62)) * k / (n - 1))
-                x, y = math.sin(a) * (last[1] - 0.004), yc - math.cos(a) * (last[3] if math.cos(a) < 0 else last[2])
+                deg = br.get("lo", 62) + (br.get("hi", 298) - br.get("lo", 62)) * k / (n - 1)
+                z0 = hs.ze(deg) + 0.012
+                p0 = hs.at(deg, z0)
+                out = Vector((p0.x, p0.y - yc, 0)).normalized()
+                L = br.get("length", 0.14) * (1 + 0.10 * math.sin(k * 2.4)) + z0 - 1.614
                 path = []
-                for m in range(4):
-                    t = m / 3
-                    out = 1 + 0.25 * t
-                    path.append((Vector((x * out, y + (y - yc) * 0.25 * t, last[0] + 0.01 - br.get("length", 0.14) * t)),
-                                 0.009, 0.009))
+                for m, (t, rr) in enumerate(((0, 0.0045), (0.12, 0.0085), (0.4, 0.0078), (0.7, 0.0084), (0.93, 0.0072), (1.0, 0.003))):
+                    p = p0 + out * (-0.005 + 0.012 * min(1, t * 6) + 0.004 * t) + Vector((0.004 * math.sin(k * 3 + t * 5), 0, -L * t))
+                    path.append((p, rr, rr))
                 K.tube(f, path, "hair_braid", None, n=4, ref=(0, 0, 1), cap1=dk, rect="hair2")
-        for clip in h.get("clips", []):               # butterfly clips, barrettes, a claw clip
-            self.x_box(dict(at=clip["at"], size=clip["size"], colour=clip["colour"], tag="hat", head=True))
+        for clip in h.get("clips", []):               # butterfly clips, barrettes, a claw clip: on the hair, facing out
+            (cx, cy, cz), hs = clip["at"], self.hair_surf
+            a = math.degrees(math.atan2(cx, -cy))
+            q = hs.at(a, cz)
+            nrm = Vector((q.x, q.y - yc, 0)).normalized()
+            q = q - nrm * (0.002 if h.get("curl_locks") else -clip["size"][1] * 0.25)
+            self.x_box(dict(at=(q.x, q.y - yc, cz), normal=tuple(nrm), size=clip["size"], colour=clip["colour"], tag="hat", head=True))
 
     # ------------------------------------------------------------------------------ hats
     def hat(self):
         h = self.d.get("hat")
-        if not h:
-            return
-        f, cv = self.f, self.cv
-        yc = self.hs.yc
-        kind = h["kind"]
-        col = _c(h["colour"])
-        n = 16
-        if kind in ("patrol", "trucker", "cap_back", "beanie", "helmet", "campaign", "boonie"):
-            prof = {  # (z, half-width, front, back) of the crown
-                "patrol": [(1.715, 0.102, 0.11, 0.114), (1.76, 0.099, 0.107, 0.108), (1.805, 0.094, 0.104, 0.098),
-                           (1.815, 0.092, 0.102, 0.094)],
-                "trucker": [(1.715, 0.1, 0.11, 0.114), (1.76, 0.098, 0.108, 0.11), (1.8, 0.088, 0.096, 0.098),
-                            (1.83, 0.066, 0.07, 0.072), (1.845, 0.03, 0.03, 0.03)],
-                "cap_back": [(1.715, 0.1, 0.11, 0.114), (1.76, 0.098, 0.108, 0.11), (1.8, 0.088, 0.096, 0.098),
-                             (1.828, 0.064, 0.068, 0.07), (1.842, 0.028, 0.028, 0.028)],
-                "beanie": [(1.73, 0.1, 0.108, 0.112), (1.76, 0.104, 0.112, 0.116), (1.79, 0.096, 0.104, 0.106),
-                           (1.83, 0.078, 0.082, 0.086), (1.855, 0.045, 0.046, 0.048), (1.862, 0.01, 0.01, 0.01)],
-                "helmet": [(1.68, 0.118, 0.13, 0.134), (1.7, 0.114, 0.126, 0.13), (1.76, 0.112, 0.124, 0.128),
-                           (1.81, 0.1, 0.11, 0.114), (1.85, 0.074, 0.08, 0.084), (1.872, 0.036, 0.038, 0.04),
-                           (1.878, 0.006, 0.006, 0.006)],
-                "campaign": [(1.725, 0.1, 0.108, 0.112), (1.79, 0.096, 0.104, 0.108), (1.85, 0.088, 0.094, 0.098),
-                             (1.885, 0.074, 0.08, 0.082)],
-                "boonie": [(1.715, 0.104, 0.112, 0.118), (1.79, 0.098, 0.104, 0.11), (1.83, 0.088, 0.094, 0.098)],
-            }[kind]
-            push = None
-            rings = []
-            for i, (z, a, fr, bk) in enumerate(prof):
-                r = vring(z + h.get("dz", 0), a * h.get("scale", 1), fr * h.get("scale", 1), bk * h.get("scale", 1), n,
-                          yc=yc + h.get("dy", 0.0))
-                if kind == "campaign" and i == len(prof) - 1:       # the Montana pinch: four dents
-                    for j in (2, 6, 10, 14):
-                        r[j] = r[j].lerp(Vector((0, yc, r[j].z)), 0.22)
-                        r[j].z -= 0.012
-                rings.append(r)
-            rect = self.take_extra(h.get("px", 64))
-            surf = K._surface(f, rect, rings, top_first=False)
-            ids = f.B.loft_tex(rings, "hat", surf, cap1=dark(col, 0.08) if kind != "campaign" else dark(col, 0.12))
-            _ = ids
-            fill(cv, rect, h.get("pattern", col), seed=61)
-            x0, y0, x1, y1 = rect
-            if kind == "beanie":                       # the rolled band
-                cv.rect((x0, y1 - (y1 - y0) * 0.35, x1, y1), dark(col, 0.1))
-                for k in range(int(x0), int(x1), 3):
-                    cv.rect((k, y1 - (y1 - y0) * 0.35, k + 1, y1), dark(col, 0.3))
-            if kind == "trucker":                      # foam front panel with a patch, mesh back
-                cv.rect(rect, _c(h.get("mesh", "#202020")))
-                for k in range(int(x0), int(x1), 2):
-                    cv.rect((k, y0, k + 1, y1), dark(h.get("mesh", "#202020"), 0.4))
-                xa = x0 + (x1 - x0) * 0.32
-                xb = x0 + (x1 - x0) * 0.68
-                cv.rect((xa, y0, xb, y1), col)
-                xm = (x0 + x1) / 2
-                ym = y0 + (y1 - y0) * 0.5
-                cv.ellipse(xm, ym, (xb - xa) * 0.4, (y1 - y0) * 0.16, _c(h.get("logo", "#c02020")), 1.0)
-                letters(cv, xm, ym, h.get("text", "AUTO"), 1.6, (1, 1, 1), sx=0.55)
-            if kind == "helmet" and h.get("text"):
-                xm = (x0 + x1) / 2
-                letters(cv, xm, y0 + (y1 - y0) * 0.5, h["text"], 2.6, _c(h.get("text_col", "#f0f0f0")), sx=0.45)
-                cv.rect((x0, y0, x1, y1), (1, 1, 1), 0.0)
-            if kind == "helmet":                       # gloss
-                for k in range(3):
-                    cv.ellipse(x0 + (x1 - x0) * (0.4 + k * 0.1), y0 + (y1 - y0) * 0.35, 3, 9, (1, 1, 1), 0.25, soft=1.0,
-                               within=rect)
-            if kind in ("patrol", "boonie") and h.get("worn"):
-                cv.noise(rect, 0.12, cell=4, seed=62)
-            if kind == "campaign":                     # hat band
-                cv.rect((x0, y1 - 6, x1, y1), dark(col, 0.45))
-            # brims
-            if kind in ("patrol", "trucker", "cap_back"):
-                back = kind == "cap_back"
-                z = prof[0][0] + h.get("dz", 0) + 0.004
-                a0, fr0 = prof[0][1], prof[0][2]
-                L = {"patrol": 0.055, "trucker": 0.075, "cap_back": 0.07}[kind]
-                self._bill(yc + h.get("dy", 0.0), z, a0, fr0, L, dark(col, 0.05) if kind != "trucker" else _c(h.get("bill", col)),
-                           back=back, down=0.016 if kind != "patrol" else 0.006)
-            if kind in ("campaign", "boonie"):
-                z = prof[0][0] + h.get("dz", 0) + 0.003
-                self._brim(yc, z, prof[0][1], prof[0][2], prof[0][3], h.get("brim", 0.1 if kind == "campaign" else 0.05),
-                           dark(col, 0.06), droop=0.0 if kind == "campaign" else 0.02)
-
-    def _bill(self, yc, z, a, fr, L, col, back=False, down=0.012):
-        f = self.f
-        rings = []
-        for k in range(9):
-            t = math.radians(-55 + 110 * k / 8)
-            s, c = math.sin(t), math.cos(t)
-            sgn = -1 if back else 1
-            inner = Vector((a * s, yc - sgn * fr * c, z))
-            reach = L * c ** 1.5                        # a peak: forward, not round the sides
-            outer = Vector((a * s * 1.02, yc - sgn * (fr * c + reach), z - down))
-            th = 0.006
-            rings.append([inner, outer, outer - Vector((0, 0, th)), inner - Vector((0, 0, th))])
-        f.B.loft(rings, "hat", lambda i, j: col if j != 2 else dark(col, 0.25), cap0=col, cap1=col)
-
-    def _brim(self, yc, z, a, fr, bk, L, col, droop=0.0):
-        f = self.f
-        n = 16
-        inner, outer = vring(z, a, fr, bk, n, yc=yc), vring(z - droop, a + L, fr + L, bk + L, n, yc=yc)
-        th = 0.007
-        rings = []
-        for j in range(n):
-            i_, o_ = inner[j], outer[j]
-            rings.append([i_, o_, o_ - Vector((0, 0, th)), i_ - Vector((0, 0, th))])
-        rings.append(rings[0])
-        f.B.loft(rings, "hat", lambda i, j: col if j != 2 else dark(col, 0.2))
+        if h:
+            hats.wear(self, h, fill, _c)
 
     # ------------------------------------------------------------------------------ glasses
     def head_pt(self, theta, z, out=0.0):
-        rx, fr, bk = K.head_profile(z)
-        t = math.radians(theta)
-        s, c = math.sin(t), math.cos(t)
-        ry = (fr if c > 0 else bk) * self.hdepth
-        dr = self.hshape(theta, z)
-        p = Vector(((rx * self.hwidth + dr * abs(s)) * s, self.hs.yc - (ry + dr * max(c, 0)) * c, z))
-        n = Vector((p.x, p.y - self.hs.yc, 0)).normalized()
-        return p + n * out
+        return self.hs.point(theta, z, out=out)
 
     def glasses(self):
         g = self.d.get("glasses")
@@ -1228,8 +837,14 @@ class Dressed:
         segs = 10
         inner_pts = {}
         for side in (1, -1):
-            c = self.head_pt(side * 21, ez, out=0.017 if not g.get("perch") else 0.012)
-            c.x = side * (0.034 + rx * 0.98)
+            if g.get("perch"):
+                c = self.head_pt(side * 21, ez, out=0.012)
+            else:                                       # on the bridge of the nose, clear of the brows and lashes
+                x_ = self.hs.ex
+                brow = min(self.hs.point(side * a, z).y for a in (16, 24, 32) for z in (self.hs.bz - 0.003, self.hs.ez, 1.650))
+                c = Vector((0, brow - 0.0035, self.hs.ez - 0.003))
+                _ = x_
+            c.x = side * max(self.hs.ex + 0.001, rx + 0.0085)
             ax = Vector((math.sin(math.radians(side * 8)), -math.cos(math.radians(side * 8)), 0.0))
             if g.get("perch"):
                 ax = (ax + Vector((0, 0, 0.6))).normalized()
@@ -1255,7 +870,7 @@ class Dressed:
                 f.B.face(ids if side > 0 else ids[::-1], _c(g["lens"]))
             # temple arm from the outer edge to the ear
             outer = max(pts, key=lambda p: side * p.x)
-            ear = self.head_pt(side * 84, ez - 0.012, out=0.004)
+            ear = Vector((side * (float(self.hs.W(1.672)) + 0.004), self.hs.yc + 0.006, (1.676 if not g.get('perch') else ez - 0.012)))
             K.tube(f, [(outer, 0.0022, 0.0022), (outer.lerp(ear, 0.5) + Vector((side * 0.004, 0, 0.002)), 0.002, 0.002),
                        (ear, 0.0018, 0.0018)], "glasses", lambda i, j: col, n=3, ref=(0, 0, 1))
             inner_pts[side] = min(pts, key=lambda p: side * p.x)
@@ -1286,6 +901,10 @@ class Dressed:
         for p in stops:
             ry, rp = arm_bare(d, p)
             is_cloth = p <= end + 1e-6
+            if not is_cloth and p > 1.35:                 # a bare forearm narrows to the hand's wrist (0.031 x 0.022)
+                q, k = min(1.0, (p - 1.35) / 0.6), 0.92 if d["sex"] == "f" else 1.0
+                q = q * q * (3 - 2 * q)
+                ry, rp = ry + (0.032 * k - ry) * q, rp + (0.0245 * k - rp) * q
             e = fit if is_cloth else 0.0
             if is_cloth and end < 1.96 and abs(p - end) < 1e-6:
                 e += roll + 0.004
@@ -1295,14 +914,14 @@ class Dressed:
             cloth.append(is_cloth)
         pat = sl.get("pattern", d["torso"]["pattern"])
         for side in ("L", "R"):
-            s = K.sleeve(f, side, rings_spec, n=12, cuff_colour=_c(sl.get("cuff", dark(base_colour(pat), 0.3))) if end >= 1.96 else None)
+            s = K.sleeve(f, side, rings_spec, n=12, cloth=cloth, cuff_colour=_c(sl.get("cuff", dark(base_colour(pat), 0.3))) if end >= 1.96 else None)
             hands = d.get("hands", {})
             glove = hands.get("glove")
             self.mitten(side, _c(glove) if glove else self.skin, size=0.92 if d["sex"] == "f" else 1.0,
                         tips=self.skin if hands.get("fingerless") else None)
         x0, y0, x1, y1 = s.rect
         if any(cloth):
-            idx = max(i for i, c in enumerate(cloth) if c)
+            idx = 1 + max(i for i, c in enumerate(cloth) if c)    # (the sleeve opens with a ring closing the shoulder)
             v_end = s.vs[idx] if end < 1.96 else 1.0
         else:
             v_end = 0.0
@@ -1315,6 +934,8 @@ class Dressed:
                 if roll or sl.get("hem"):
                     cv.rect((x0, ye - (y1 - y0) * 0.05, x1, ye), _c(sl.get("hem", dark(base_colour(pat), 0.15))))
                 cv.rect((x0, ye - 1.2, x1, ye), dark(base_colour(pat), 0.4), 0.6)
+                y2 = y0 + (y1 - y0) * s.vs[idx + 1]          # the sleeve's open end round the arm: its dark inside
+                cv.rect((x0, ye, x1, y2 - 1), dark(base_colour(pat), 0.55))
             else:
                 cuff = sl.get("cuff_band")
                 if cuff:
@@ -1340,28 +961,8 @@ class Dressed:
             cv.strokes((x0, ye + 2, x1, y1 - 4), 80, 3, 0.8, [dark(self.skin, 0.35)], angle=100, jitter=15, alpha=0.4, seed=73)
 
     def mitten(self, s, colour, size=1.0, tips=None):
-        f = self.f
-        W, Tp = f.head_of(f"hand_{s}"), f.tail_of(f"hand_{s}")
-        dh = (Tp - W).normalized()
-        rows = [(-0.02, 0.029, 0.021), (0.012, 0.038, 0.024), (0.045, 0.045, 0.024), (0.075, 0.046, 0.022),
-                (0.1, 0.043, 0.02), (0.118, 0.036, 0.016), (0.13, 0.022, 0.011)]
-        rings = [tube_ring(W + dh * dd * size, dh, Vector((0, 0, 1)), t * size, w * size, 8) for dd, w, t in rows]
-        knuck = mix(colour, (0, 0, 0), 0.12)
-        tip = tips or colour
-
-        def col(i, j):
-            if i >= 4 and tips:
-                return tip
-            return knuck if i == 3 and j in (0, 1, 7) else colour
-        f.B.loft(rings, f"hand_{s}", col, cap1=tip)
-        base = W + dh * 0.03 * size + Vector((0, -0.033 * size, 0))
-        mid = base + (dh * 0.022 + Vector((0, -0.022, 0))) * size
-        tp = mid + (dh * 0.022 + Vector((0, -0.01, 0))) * size
-        ax = (tp - base).normalized()
-        f.B.loft([tube_ring(base, ax, dh, 0.014 * size, 0.016 * size, 6),
-                  tube_ring(mid, ax, dh, 0.012 * size, 0.013 * size, 6),
-                  tube_ring(tp, ax, dh, 0.009 * size, 0.01 * size, 6)], f"hand_{s}",
-                 lambda i, j: tip if (tips and i >= 1) else colour, cap1=tip)
+        nails = self.d.get("hands", {}).get("nails")
+        FK.hand(self.f, s, colour, size, tips, _c(nails) if nails else None)
 
     # ------------------------------------------------------------------------------ legs
     LEG_ZS = [0.97, 0.9, 0.82, 0.74, 0.66, 0.58, 0.53, 0.49, 0.44, 0.36, 0.27, 0.2, 0.165, 0.135, 0.11]

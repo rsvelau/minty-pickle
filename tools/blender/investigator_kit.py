@@ -29,6 +29,8 @@ import gltf_settings  # noqa: E402
 import make_rig  # noqa: E402
 import make_test_anims  # noqa: E402
 import texture_kit as TK  # noqa: E402
+import face_kit as FK  # noqa: E402
+import faces  # noqa: E402
 from make_grunge import Builder, _hex, _se, tube_ring, vring  # noqa: E402,F401
 
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -65,8 +67,8 @@ class Fig:
 
 # The atlas for an investigator (px, x0 y0 x1 y1). Left and right limbs share their rectangle.
 LAYOUT = {
-    "head": (0, 0, 320, 176), "hair": (320, 0, 512, 176),
-    "torso": (0, 176, 256, 432), "sleeve": (256, 176, 384, 432), "leg": (384, 176, 512, 432),
+    "head": (0, 0, 320, 208), "hair": (320, 0, 512, 208),
+    "torso": (0, 208, 256, 432), "sleeve": (256, 208, 384, 432), "leg": (384, 208, 512, 432),
     "shoe": (0, 432, 128, 512), "hair2": (128, 432, 256, 512), "neck": (256, 432, 320, 480),
     "extra": (320, 432, 504, 512),
 }
@@ -115,6 +117,7 @@ def torso(f, rows, colour=None, angles=CLOSED_ANGLES, inset=0.016, tag="torso", 
     """rows: (z, half-width, front depth, back depth). Returns the Surface (paint it afterwards)."""
     chest = chest or (lambda z: 0.0)
     rings = [torso_ring(z, w, df, db, f.slouch(z), angles, inset, chest=chest(z)) for z, w, df, db in rows]
+    FK.crumple(rings, [0.0035 * _g(z, 1.05, 0.12) + 0.0012 if z < 1.42 else 0 for z, *_ in rows], 31)
     s = _surface(f, rect, rings, angles=[a for a, _ in angles], top_first=False, zs=[r[0] for r in rows])
     f.B.loft_tex(rings, tag, s, colour, cap0=cap0, cap1=cap1)
     f.surfaces["torso"] = s
@@ -138,34 +141,15 @@ def neck(f, colour, r=0.052, zs=(1.43, 1.49, 1.55, 1.6)):
     rings = [vring(z, r, r + 0.003, r - 0.002, 12, yc=f.slouch(z) + 0.008) for z in zs]
     s = _surface(f, "neck", rings, angles=[j * 30 for j in range(12)], top_first=False, zs=list(zs))
     f.B.loft_tex(rings, "neck", s)
-    f.cv.rect(s.rect, colour)
-    x, y = s.px(0.5, 0.9)
-    f.cv.ellipse(x, y, s.w * 0.3, s.h * 0.25, TK.mix(colour, (0, 0, 0), 0.25), 0.4, soft=1.0, within=s.rect)
+    FK.neck_tone(f.cv, s, colour, TK.mix(colour, (0.35, 0.12, 0.06), 0.3))
     return s
 
 
 # ---- head -----------------------------------------------------------------------------------
 
-HEAD_ANGLES = [0, 7, 14, 22, 31, 41, 53, 67, 84, 104, 128, 154, 180, 206, 232, 256, 276, 293, 307, 319,
-               329, 338, 346, 353]
-HEAD_ZS = [1.538, 1.552, 1.567, 1.583, 1.6, 1.616, 1.632, 1.648, 1.665, 1.683, 1.703, 1.725, 1.748, 1.77,
-           1.786]
-
-
 def head_profile(z):
-    """(half-width, front, back) of a plain head at height z (reference frame)."""
-    table = [  # z, rx, front, back
-        (1.538, 0.04, 0.05, 0.03), (1.552, 0.058, 0.074, 0.046), (1.567, 0.067, 0.088, 0.058),
-        (1.583, 0.072, 0.094, 0.07), (1.6, 0.076, 0.097, 0.082), (1.616, 0.078, 0.099, 0.089),
-        (1.632, 0.079, 0.1, 0.094), (1.648, 0.08, 0.1, 0.097), (1.665, 0.081, 0.099, 0.099),
-        (1.683, 0.082, 0.098, 0.1), (1.703, 0.081, 0.095, 0.1), (1.725, 0.078, 0.089, 0.097),
-        (1.748, 0.071, 0.079, 0.089), (1.77, 0.056, 0.062, 0.073), (1.786, 0.03, 0.034, 0.042),
-    ]
-    zs = [t[0] for t in table]
-    out = []
-    for k in (1, 2, 3):
-        out.append(float(_interp(z, zs, [t[k] for t in table])))
-    return out
+    """(half-width, front, back) of a plain head at height z (reference frame): hats and hair pieces fit it."""
+    return tuple(float(FK.np.interp(z, FK._Z, a)) for a in (FK._W, FK._F, FK._B))
 
 
 def _interp(x, xs, ys):
@@ -181,62 +165,37 @@ def _g(x, mu, s):
     return math.exp(-((x - mu) / s) ** 2)
 
 
-def face_shape(nose=1.0, brow=1.0, cheek=1.0, chin=1.0, jaw=1.0, lips=1.0):
-    """A shaping function (theta degrees, z) -> extra radius (m): the features that make a face read in
-    profile and three-quarter view."""
-    def fn(theta, z):
-        t = ((theta + 180) % 360) - 180
-        r = 0.0
-        r += nose * 0.026 * _g(t, 0, 7) * _g(z, 1.636, 0.018)          # nose tip
-        r += nose * 0.012 * _g(t, 0, 6) * _g(z, 1.66, 0.016)           # bridge
-        r += brow * 0.007 * _g(abs(t), 20, 14) * _g(z, 1.69, 0.008)    # brow ridge
-        r -= 0.006 * _g(abs(t), 22, 9) * _g(z, 1.672, 0.008)           # eye sockets
-        r += cheek * 0.006 * _g(abs(t), 45, 16) * _g(z, 1.645, 0.016)  # cheekbones
-        r += lips * 0.005 * _g(t, 0, 12) * _g(z, 1.598, 0.008)         # lips
-        r += chin * 0.009 * _g(t, 0, 16) * _g(z, 1.567, 0.012)         # chin
-        r += jaw * 0.004 * _g(abs(t), 70, 20) * _g(z, 1.575, 0.02)     # jaw corner
-        return r
-    return fn
+def _col(c):
+    return _hex(c) if isinstance(c, str) else tuple(c)
 
 
-def head(f, shape=None, width=1.0, depth=1.0, fwd=-0.004, cap=(0.85, 0.65, 0.55), zs=HEAD_ZS):
-    """A sculpted head (22 columns, dense at the front). Returns the Surface (face_u: the front half takes
-    two thirds of the width, for the face)."""
-    shape = shape or face_shape()
-    yc = f.slouch(1.7) + fwd
-    rings = []
-    for z in zs:
-        rx, fr, bk = head_profile(z)
-        pts = []
-        for a in HEAD_ANGLES:
-            t = math.radians(a)
-            s, c = math.sin(t), math.cos(t)
-            ry = (fr if c > 0 else bk) * depth
-            dr = shape(a, z)
-            pts.append(Vector(((rx * width + dr * abs(s)) * s, yc - (ry + dr * max(c, 0)) * c, z)))
-        rings.append(pts)
-    s = _surface(f, "head", rings, angles=HEAD_ANGLES, umap=TK.face_u, top_first=False, zs=list(zs))
-    f.B.loft_tex(rings, "head", s, cap0=None)
-    # close the bottom (under the chin) and the crown with flat skin
-    f.B.face(list(reversed(range(len(f.B.verts) - len(rings) * len(HEAD_ANGLES),
-                                 len(f.B.verts) - (len(rings) - 1) * len(HEAD_ANGLES)))), cap)
-    f.B.face(list(range(len(f.B.verts) - len(HEAD_ANGLES), len(f.B.verts))), cap)
-    f.surfaces["head"] = s
-    s.yc = yc
+def person_head(f, who, colours, fwd=-0.004, ears=True, ear_size=1.0):
+    """The head of `who` (faces.py), sculpted and painted. colours: skin, shade, iris, lash, brow, lip, and optional
+    sclera, freckles, blush, beard_col. Returns the face_kit.Head."""
+    entry = faces.FACES[who]
+    hd = FK.Head(entry["genes"], f.slouch(1.7) + fwd)
+    f.surfaces["head"] = hd.build(f.B, LAYOUT["head"])
+    c = {k: _col(v) for k, v in colours.items() if v is not None}
+    c.setdefault("sclera", _hex("#ece6dc"))
+    c["seed"] = 1 + sum(ord(ch) * (i + 3) for i, ch in enumerate(who)) % 997
+    c["marks"] = [(m[0], *[_hex(a) if isinstance(a, str) else a for a in m[1:]]) for m in entry["marks"]]
+    FK.paint(f.cv, hd, c)
+    if ears:
+        hd.ears(f.B, TK.mix(c["skin"], c["shade"], 0.22), ear_size)
+    hd.colours = c
+    return hd
+
+
+def cap_hair(f, hd, colour, dk, lt, line="short", **h):
+    """Hair on `hd` from its hairline (face_kit.hair_cap), painted; the scalp under it dropped."""
+    shape = {k: h.pop(k) for k in ("lift", "side", "back", "front", "bottom", "top_cut", "flat", "curls", "clump", "flare", "rag",
+                                   "sweep", "wave", "volume", "fringe", "locks") if k in h}
+    seed = h.pop("seed", 7)
+    rect = h.pop("rect", LAYOUT["hair"])
+    s, covered = FK.hair_cap(f, hd, line, colour, rect=rect, seed=seed, fade=h.get("fade"), part=h.get("part"), **shape)
+    FK.paint_hair(f.cv, hd, s, colour, dk, lt, seed=seed, skin=hd.colours["skin"], **h)
+    hd.hide(f.B, covered)
     return s
-
-
-def ears(f, yc, colour, z=1.645, size=1.0, width=1.0):
-    """Small ears on the sides of the head (flat colour)."""
-    for sx in (1, -1):
-        rx, _, _ = head_profile(z)
-        base = Vector((sx * (rx * width - 0.006), yc + 0.006, z))
-        rings = []
-        for k, (out, h, d) in enumerate(((0.0, 0.026, 0.016), (0.012, 0.03, 0.018), (0.018, 0.022, 0.013))):
-            c = base + Vector((sx * out * size, 0.004 * k, 0))
-            rings.append([c + Vector((0, d * size * math.cos(a), h * size * math.sin(a)))
-                          for a in (math.radians(x) for x in (90, 150, 210, 270, 330, 30))])
-        f.B.loft(rings, "head", lambda i, j: colour, cap1=TK.mix(colour, (0, 0, 0), 0.15))
 
 
 # ---- hair -----------------------------------------------------------------------------------
@@ -315,7 +274,11 @@ def palette_cells(f, s, colour):
 
 # ---- arms -----------------------------------------------------------------------------------
 
-def sleeve(f, s, stops, n=12, cuff_colour=None, lining=0.62, rect="sleeve"):
+def _px_uv(p):
+    return (p[0] / TK.SIZE, 1 - p[1] / TK.SIZE)
+
+
+def sleeve(f, s, stops, n=12, cuff_colour=None, lining=0.62, rect="sleeve", cloth=None):
     """stops: (segment 'u'/'f', fraction, radius front-back, radius in the arm's plane). Textured
     (both sleeves share the rectangle). Returns the Surface."""
     J, E, W = f.head_of(f"upperarm_{s}"), f.head_of(f"forearm_{s}"), f.head_of(f"hand_{s}")
@@ -323,10 +286,17 @@ def sleeve(f, s, stops, n=12, cuff_colour=None, lining=0.62, rect="sleeve"):
     for seg, t, ry, rp in stops:
         a, b = (J, E) if seg == "u" else (E, W)
         p = a + (b - a) * t
+        if not rings:                                   # closed over the shoulder, rounded
+            d0 = (b - a).normalized()
+            rings.append(tube_ring(p - d0 * 0.022, d0, Vector((0, 0, 1)), rp * 0.55, ry * 0.55, n))
         rings.append(tube_ring(p, (b - a).normalized(), Vector((0, 0, 1)), rp, ry, n))
         last = (p, (b - a).normalized())
+    fold = [0.0] + [(0.0012 + 0.0032 * _g(t + (seg == "f"), 1.0, 0.22)) * (cloth[i] if cloth else 1)
+                    for i, (seg, t, *_) in enumerate(stops)]
+    FK.crumple(rings, fold, 32)
     surf = _surface(f, rect, rings)
     ids = f.B.loft_tex(rings, f"sleeve_{s}", surf)
+    f.B.face(list(reversed(ids[0])), (1.0, 1.0, 1.0), uv=[_px_uv(surf.px(0.22, 0.02))] * n)
     if cuff_colour:
         p, d = last
         cin = [p + d * 0.005 + (q - p) * lining for q in rings[-1]]
@@ -337,38 +307,21 @@ def sleeve(f, s, stops, n=12, cuff_colour=None, lining=0.62, rect="sleeve"):
     return surf
 
 
-def mitten(f, s, colour, size=1.0):
-    """A mitten hand: palm and fingers in one, a thumb, knuckles a shade darker (flat colours)."""
-    W, Tp = f.head_of(f"hand_{s}"), f.tail_of(f"hand_{s}")
-    dh = (Tp - W).normalized()
-    rows = [(-0.02, 0.029, 0.021), (0.012, 0.038, 0.024), (0.045, 0.045, 0.024), (0.075, 0.046, 0.022),
-            (0.1, 0.043, 0.02), (0.118, 0.036, 0.016), (0.13, 0.022, 0.011)]
-    rings = [tube_ring(W + dh * d * size, dh, Vector((0, 0, 1)), t * size, w * size, 8) for d, w, t in rows]
-    knuck = TK.mix(colour, (0, 0, 0), 0.12)
-    f.B.loft(rings, f"hand_{s}", lambda i, j: knuck if i == 3 and j in (0, 1, 7) else colour, cap1=colour)
-    base = W + dh * 0.03 * size + Vector((0, -0.033 * size, 0))
-    mid = base + (dh * 0.022 + Vector((0, -0.022, 0))) * size
-    tip = mid + (dh * 0.022 + Vector((0, -0.01, 0))) * size
-    ax = (tip - base).normalized()
-    f.B.loft([tube_ring(base, ax, dh, 0.014 * size, 0.016 * size, 6),
-              tube_ring(mid, ax, dh, 0.012 * size, 0.013 * size, 6),
-              tube_ring(tip, ax, dh, 0.009 * size, 0.01 * size, 6)], f"hand_{s}", lambda i, j: colour,
-             cap1=colour)
-
-
 # ---- legs and feet --------------------------------------------------------------------------
 
 def knee_fwd(z):
     return -0.02 * max(0.0, 1 - abs(z - 0.51) / 0.4)
 
 
-def leg(f, s, rows, hem_inner=None, hem_colour=None, inward=0.012, n=12, rect="leg"):
+def leg(f, s, rows, hem_inner=None, hem_colour=None, inward=0.012, n=12, rect="leg", folds=False):
     """rows: (z, rx, ry) from the top (inside the torso) down. Textured (both legs share the rectangle),
     the seam on the inside of the leg. Returns the Surface."""
     sx = 1 if s == "L" else -1
     x0 = f.head_of(f"thigh_{s}").x
     rings = [vring(z, rx, ry, ry, n, xc=x0 - sx * inward * max(0.0, min(1.0, (z - 0.76) / 0.21)),
                    yc=knee_fwd(z)) for z, rx, ry in rows]
+    if hem_inner or folds:
+        FK.crumple(rings, [0.0012 + 0.0030 * _g(z, 0.5, 0.09) + 0.0030 * _g(z, 0.17, 0.06) if z < 0.9 else 0 for z, *_ in rows], 33)
     # The seam on the inside of each leg, and the right leg mirrored, so the front is u = 0.25 and the
     # outside u = 0.5 on both (they share the rectangle).
     angles = [j * 360 / n for j in range(n)]
@@ -622,7 +575,8 @@ def build(name, height, body_fn, blend, glb, image_name=None, style="male"):
     coll = rig.users_collection[0]
     f = Fig(rig, height)
     body_fn(f)
-    body = TK.make_textured_mesh(f.B, coll, f.k, image_name or f"{name}_colour", f.cv)
+    FK.finish_cloth(f.cv, LAYOUT)
+    body = TK.make_textured_mesh(f.B, coll, f.k, image_name or f"{name}_colour", f.cv, smooth=True)
     tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
     shadow = WW.make_shadow(rig, coll, {k: v * f.k for k, v in SHADOW_W.items()})
     st = sum(len(p.vertices) - 2 for p in shadow.data.polygons)

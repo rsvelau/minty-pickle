@@ -60,8 +60,10 @@ sum is ~3% lower, reason not found.
 **Hawthorn Bend has doubled since November**: 418k → 868k triangles in view and 642 → 977 draw calls before the
 Blender diner, which adds 15k triangles and saves 4 draw calls. Blackberry was the largest item: at least 176k of the
 board's 686k. **Later that day** it was remade (1,938 → 456 triangles a bush) and the gas station redesigned (14,865):
-the view is now 759k triangles and 977 draw calls whole, the shadow redraw 658k and 378 (counted in the browser, not
-yet timed on the phone).
+the view is now 759k triangles and 977 draw calls whole, the shadow redraw 658k and 378 (counted in the browser).
+**Timed on the phone** (2026-12-22, the designer; six figures walking, the redesigned investigators): 60 fps in both views,
+slowest 10% 57 whole and 59 close up; view and shadows together 1,401k triangles and 1,366 draw calls whole (1,663k before),
+907k and 588 close up; frame cost 46.0 and 36.3 ms (which errs high, as above).
 
 **The 35 × 35 forest whole board** averages 54–55 fps but its slowest 10% is 42–43 fps (1.4×). It isn't the
 shadows: cutting the shadow redraws from 4 to 0.5 a second changed nothing. The board costs ~18 ms a frame,
@@ -130,7 +132,8 @@ triangles of figures), both held 60 fps (slowest 10%: 58–59) on the reference 
 the 30 fps budget. The six figures cost ~7 ms of frame time over a plain shadow-redraw frame; each further
 figure ~0.25 ms. **The limits stand.** What binds first now is file size (~80 bytes per flat-shaded triangle:
 the investigators sit at 413–434 KB of 450), not the phone. Low quality wasn't measured: it turns shadows off,
-the largest part of the figures' cost, so it can only be cheaper. (The frame-cost column, which waits for the
+the largest part of the figures' cost, so it can only be cheaper. (2026-12-22: the investigators are smooth shaded now
+and sit at 290–330 KB, 4,200–5,000 triangles; 60 fps in the Hawthorn Bend test of that day, above.) (The frame-cost column, which waits for the
 GPU every frame and errs high, put 24 figures' slowest 10% at 42 ms; the frame rate never dropped below 57.)
 
 Why these numbers: 2,000 a space is what one tile filling a close-up can cost (a close-up takes in a few

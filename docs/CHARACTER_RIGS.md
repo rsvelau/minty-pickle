@@ -256,8 +256,9 @@ The numbers in ASSET_BUDGET.md, with what animation adds:
 | Monster | ≤ 6,000 | ≤ 30, sockets included | `shadow` mesh ≤ 500 (required over 2,500 triangles) | ≤ 600 KB |
 
 Spend extra triangles on the **silhouette** (hair, coats and hoods, claws, manes, the hunch), which reads from
-the board camera, and on the joints, so they bend cleanly; leave faces and hands simple and paint them in the
-texture.
+the board camera, and on the joints, so they bend cleanly. Monsters: leave faces and hands simple and paint them in
+the texture. Investigators (since 2026-12-22): the face is modelled as well as painted, one of its own per person
+("Faces" in §4), about 1,400 triangles of the 5,000 for the head and hair.
 
 - **Clip size is predictable**: the export samples every bone every frame, whatever you keyed, so a clip
   costs about **13 KB per second at 25 bones** (measured, Blender 5.3; more bones, proportionally more).
@@ -405,9 +406,21 @@ limbs share a rectangle), and the texture is painted in code with numpy (faces w
 shading; plaid, denim, knit, quilting, hair strands, fur), so a rebuild paints the same texture and needs no
 add-ons. Untextured bits (caps, claws, accessories) keep flat colours in the vertex colours, which multiply
 the texture as the game does. **What binds is the file, not the triangles:** a flat-shaded triangle with UVs
-costs ~80 bytes in the .glb, so an investigator reaches 450 KB at ~4,600 triangles (the 5,000 allows a bit of
-slack) and the monsters reach 6,000 triangles at 470–550 KB. Smooth shading would roughly halve the mesh's
-share, if the flat look is ever relaxed.
+costs ~80 bytes in the .glb, so the monsters reach 6,000 triangles at 470–550 KB. Investigators are smooth
+shaded since 2026-12-22 (below), which shares vertices: 4,200–5,000 triangles in 290–330 KB.
+
+**Faces (2026-12-22; `tools/blender/face_kit.py`, `faces.py`).** The designer asked for believable faces, distinct from
+each other. Until then all 34 shared one flat-faceted head and differed only in paint. Now:
+- **`face_kit.py`** sculpts a head from about forty "genes" (skull width, jaw, chin, brow, eye size, set and tilt, nose
+  length, width, bridge and tip, lips, cheeks, age, expression): the mesh follows the features, the mouth, lids and
+  jawline are in the shape, and the paint (skin, lids, irises, brows, lips, stubble or beard, age lines, freckles,
+  scars, make-up) is placed in metres from the same numbers, so paint and shape always agree. Nearly half the atlas
+  goes to the head, most of that to the eyes and front.
+- **`faces.py`** gives each person their genes, marks and hairline. Change a face there and rebuild that person.
+- Hair grows from a hairline (short, widow's peak, receding, sleek, pixie, bob ...) and covers the scalp, whose hidden
+  faces are dropped. Hands have a palm, four fingers and a thumb. Clothes have soft folds, modelled and painted.
+- **Smooth shading, investigators only**: edges sharper than 62° stay hard (`make_textured_mesh(smooth=True)`).
+  Monsters and props keep the flat look.
 | 2026-12-01 | Detective Marcus Vance | `investigators/vance.glb` | 4,258 | 252 | 419 KB | 1.81 m, `tactical` movement. Built by `tools/blender/make_roster.py --who vance` (wardrobe.py); source `tools/blender/models/investigator_vance.blend`; review sheet `tools/blender/renders/vance/sheet.png`. `check_model.py`: 84 pass, 0 warn, 0 fail. |
 | 2026-12-01 | Officer Elena Rostova | `investigators/rostova.glb` | 4,232 | 252 | 414 KB | 1.70 m, `tactical` movement. Built by `tools/blender/make_roster.py --who rostova` (wardrobe.py); source `tools/blender/models/investigator_rostova.blend`; review sheet `tools/blender/renders/rostova/sheet.png`. `check_model.py`: 84 pass, 0 warn, 0 fail. |
 | 2026-12-01 | Sergeant Major Arthur Miller | `investigators/miller.glb` | 4,046 | 252 | 427 KB | 1.80 m, `tactical` movement. Built by `tools/blender/make_roster.py --who miller` (wardrobe.py); source `tools/blender/models/investigator_miller.blend`; review sheet `tools/blender/renders/miller/sheet.png`. `check_model.py`: 84 pass, 0 warn, 0 fail. |
@@ -450,6 +463,18 @@ and the military move in the `tactical` style; everyone else in `male` or `femal
 371 KB, Monica 385 KB, Susan 384 KB, `check_model.py` 110 pass, 0 warn, 0 fail each. Built on Linux with the `bpy`
 module and compressed by `tools/blender/meshopt_glb.mjs`, which also drops animation channels that never leave the
 rest pose (tools/blender/README.md). The roster follows on its next rebuild.
+
+2026-12-22: **all 34 investigators rebuilt with new heads, hair, hands and cloth** (above). They replace the rows'
+triangle counts and sizes: 4,210–5,000 triangles, shadow 252, 290–324 KB; same rig, clips, heights and clothes. `check_model.py`:
+everything passes on all 34 but the size, which it measures before `meshopt_glb.mjs` (three warn that they stand over
+1.9 m, in their hats). `sink_check.mjs` as before; `prop_clip_check.mjs` 9 of 106 pairs for Mikey and Monica (it now
+confirms each hit against the nearest triangle). 60 fps on the phone (docs/ASSET_BUDGET.md). Line-ups, under the Characters screen's
+lights: `tools/blender/renders/roster/investigators_faces.png`, `investigators_bodies.png`.
+
+2026-12-22, later: **hats and curly hair redone.** `hats.py` fits every hat to the wearer's skull (patrol cap, trucker cap,
+backwards cap, beanie, campaign hat, helmet) and paints it at 4x. Long curls are `locks` in `face_kit.hair_cap` (wave,
+sway, depth, coil, tendrils): crests and furrows that swing and bulge together, painted to match. Eleven rebuilt (Linda,
+Brenda, Susan, Tanya, Arthur, Liam, Ray, Andre, Darnell, Trevor, Maya): 4,362–4,990 triangles, up to 331 KB.
 
 ## Monsters
 
