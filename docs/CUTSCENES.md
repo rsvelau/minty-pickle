@@ -50,9 +50,8 @@ measure it (below) before and after.
   `userData.ground = true` and the probe tests them anyway. Any new walkable surface that turns picking off must set
   it too, or figures sink into it (they stood 7 cm into the road before).
 - A figure steps up to 30 cm (a curb, a dais), never onto a bench or a car (`hi` in `surfaceAt`).
-- Every clip a cast figure plays is grounded in Blender: investigators by `make_test_anims.py ground`, the Malformed
-  Werewolf by `make_beast_anims.py ground_body`. A monster joining a cutscene needs the same (`key_clips(...,
-  ground=True)`); check with `node tools/sink_check.mjs monster:<id>`.
+- Every clip a cast figure plays is grounded in Blender: investigators by `make_test_anims.py ground`, monsters by
+  `ground_clips.py` (the Malformed Werewolf by `make_beast_anims.py ground_body`), so any of them can be cast; check with `node tools/sink_check.mjs monster:<id>`.
 
 ## 3. Indoor scenes
 

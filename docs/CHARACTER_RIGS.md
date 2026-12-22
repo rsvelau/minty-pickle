@@ -113,6 +113,9 @@ lying down) lifts the body. Before it, 49 of Mikey's 78 clips went 1 cm or more 
 Death 14 cm, lunges 4-7 cm, the tactical walk 2 cm). `node tools/sink_check.mjs all` checks every clip on every
 figure: what remains is the kneeling toes' mesh pressed 1.5-2.4 cm as it bends. The Malformed Werewolf's clips are
 grounded the same way, by its whole mesh (`make_beast_anims.py` `ground_body`; `sink_check.mjs monster:malformed-werewolf`).
+**Every other monster** (2026-12-22; `tools/blender/ground_clips.py`, run by `sculpt_kit.build` on each clip): hems, hair,
+tails and chains that would go under bend up; then the body is lifted by what's left. The one exception is the
+Barghest's `Shadow_Trap`, which sinks on purpose. `node tools/sink_check.mjs monsters` checks them all.
 In cutscenes a figure stands on the surface drawn under it (`app/cutscene.js` `surfaceAt`): the asphalt and sidewalk
 slabs (`render/street.js`) and landmark floors (`render/landmarks.js`) are kept out of picking, so they carry
 `userData.ground`; before that the figures stood on the tiles a hand below the asphalt (7 cm into the road). `Drag_Pull` and `Stumble_Walk` are foot-planted (`make_test_anims.py` `PLANTED`, 2026-12-20): each frame the hips are

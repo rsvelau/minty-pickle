@@ -595,7 +595,7 @@ class Geo:
         for k, p in enumerate(pts):
             self.V.append(v3(p))
             w = weights[k] if isinstance(weights, list) else weights
-            self.W.append({w: 1.0} if isinstance(w, str) else dict(w))
+            self.W.append({w: 1.0} if isinstance(w, str) else dict(w(v3(p))) if callable(w) else dict(w))
             a = axis[k] if isinstance(axis, list) else axis
             self.X.append(unit(a))
             self.C.append(_col((colour[k] if isinstance(colour, list) else colour) if colour is not None
@@ -972,6 +972,11 @@ class Figure:
                 if d < 0.0008:
                     break
                 q = q - u * d * 0.8
+                if (q[0] - v3(p)) @ u < -2 * reach:   # it missed the part: take the nearest point instead
+                    q = v3(p)[None]
+                    for _ in range(5):
+                        q = q - sc.grad(q) * sc.d(q)[:, None]
+                    break
         else:
             for _ in range(5):
                 q = q - sc.grad(q) * sc.d(q)[:, None]
@@ -1105,6 +1110,8 @@ def bake(fig, V, T, owner, mats, axis, uv, textured):
         I = np.concatenate(I)
         # a ragged edge between materials: the two nearest shapes compete under noise
         Wj = np.concatenate(W_)
+        if Wj.shape[1] == 1:                # a part of one shape
+            I, Wj = np.repeat(I, 2, 1), np.concatenate([Wj, np.zeros_like(Wj)], 1)
         jit = (noise(Q, 45, 71) - 0.5) * 0.55
         dom = np.where((Wj[:, 1] + jit > Wj[:, 0]) & (Wj[:, 1] > 0.12), I[:, 1], I[:, 0])
         ax = np.stack([p.axis for p in sc.prims])
@@ -1390,6 +1397,8 @@ def build(name, plan, height, clips, sculpt_fn, anim_fn, *, tail=True, extra_bon
     if tris > TRI_LIMIT or st > SHADOW_LIMIT or nb > BONE_LIMIT:
         raise SystemExit(f"{name}: over budget")
     anim_fn(rig)
+    import ground_clips
+    ground_clips.ground(rig)
     rel = os.path.relpath(os.path.join(REPO, "public", "models", "monsters", f"{name}.glb"),
                           os.path.join(HERE, "models")).replace("\\", "/")
     gltf_settings.add_collection_exporter(coll, "//" + rel, kind="figure")

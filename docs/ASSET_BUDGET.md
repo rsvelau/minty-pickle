@@ -41,6 +41,8 @@ Ready to play? flags them. Capping the size is what lets the whole board be in v
 | Hawthorn Bend 26 × 20 | close-up | 60 (58) | 234k | 162 | +372k | ≥ 1.9× |
 | Hawthorn Bend 26 × 20, 2026-12-22, 6 figures walking | whole board | 60 (57) | ~883k† | ~973† | +~797k† (every frame) | ≥ 1.9× |
 | Hawthorn Bend 26 × 20, 2026-12-22, 6 figures walking | close-up | 60 (59) | ~400k† | ~251† | +~599k† (every frame) | ≥ 2.0× |
+| Hawthorn Bend 26 × 20, every set piece from Blender, 6 figures walking (2026-12-22) | whole board | 57 (55) | 2,305k with shadows‡ | 1,304 with shadows‡ | every frame | 1.8× |
+| Hawthorn Bend 26 × 20, every set piece from Blender, 6 figures walking (2026-12-22) | close-up | 60 (59) | 1,490k with shadows‡ | 493 with shadows‡ | every frame | ≥ 2.0× |
 | Forest (blocked) 60 × 60 | whole board | 24 (19) | 3,379k | 450 | +3,181k | 0.6× |
 | Forest (blocked) 60 × 60 | close-up | 60 (58) | 853k | 41 | +3,438k* | ≥ 1.9× |
 | Forest (blocked) 35 × 35 | whole board | 55 (43) | 1,281k | 233 | +1,180k | 1.4× |
@@ -56,6 +58,14 @@ they're kept because they found the ceiling.
 sum: 1,663k triangles and 1,363 draw calls whole, 1,032k and 585 close up. The split was counted in the browser on the
 repository's map at Medium, without the figures (~33k triangles more). The close-up sums agree; the phone's whole-board
 sum is ~3% lower, reason not found.
+
+‡ View and shadow redraw as one sum, as the phone reports it with figures walking.
+
+**Every set piece from Blender, timed on the phone** (2026-12-22, the designer; Hawthorn Bend taken from the size, the run
+says "this map"). Whole board against the run before it that day: 1,401k → 2,305k triangles, 1,366 → 1,304 draw calls, 60 → 57 fps
+(slowest 10% 57 → 55), frame cost 46.0 → 49.4 ms. Close up: 907k → 1,490k, 588 → 493, still 60 fps (59), 36.3 → 38.3 ms.
+Two thirds more triangles cost 3 fps zoomed out and none close up. It passes (1.8× against 1.5×), but the whole board
+no longer holds 60: the spare room there is mostly spent.
 
 **Hawthorn Bend has doubled since November**: 418k → 868k triangles in view and 642 → 977 draw calls before the
 Blender diner, which adds 15k triangles and saves 4 draw calls. Blackberry was the largest item: at least 176k of the
@@ -279,7 +289,7 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-12-01 | Trevor Novak (`investigators/novak.glb`), textured | 3,938 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 371 KB (budget 450) |
 | 2026-12-22 | **Shuttered diner** (`props/diner.glb`), the first premade building from Blender | 14,989 (budget 15,000 over 2 × 3 spaces: 2,498 a space) + shadow 584 | not measured (out of view in the map's close-up) | ≥ 1.9× as part of Hawthorn Bend (60 fps, slowest 10% 57) | 149 KB (budget ~150), packed by `meshopt_glb.mjs --building`; 1 material + 1 glow, no texture; replaced the ~160-triangle code-built one, which stays as the fallback while it loads |
 | 2026-12-22 | **EVERGREEN gas station** (`props/gas-station.glb`), a premade building from Blender | 14,865 (budget 15,000 over 2 × 3 spaces: 2,478 a space) + shadow 491 | not measured yet | not measured yet | 143 KB (budget ~150), packed; 1 material + 1 glow, no texture; the code-built one stays as the fallback while it loads |
-| 2026-12-22 | **Every other set piece** (`tools/blender/make_set_*.py`): 27 premade buildings with a file each, and 380 pieces in ten packs (`props/pack-*.glb`: nature, street, moving, home, halls, shops, litter, fills, tower, base) | buildings within 2,500 a space, shadow at most half; pieces 50–3,300, a Home Base shell or station level up to 10,000 | **not measured on a phone** | **not measured on a phone.** Counted in software, the whole board in view: Hawthorn Bend 1.35M triangles, 607 draw calls, +1.21M for a shadow redraw; Cape Lament 1.27M, 481, +1.14M; Elderwood Manor 1.13M, 477, +1.03M (about 0.38M of each is the forest ring) | buildings 11–151 KB; packs 78 KB–1.0 MB, each fetched only when a board uses it. The boards are inside the 1.1M a map, but Hawthorn Bend and Cape Lament are **over the frame limits seen whole** (1.2M in view, 1.1M a shadow redraw): run the phone test before adding more to them |
+| 2026-12-22 | **Every other set piece** (`tools/blender/make_set_*.py`): 27 premade buildings with a file each, and 380 pieces in ten packs (`props/pack-*.glb`: nature, street, moving, home, halls, shops, litter, fills, tower, base) | buildings within 2,500 a space, shadow at most half; pieces 50–3,300, a Home Base shell or station level up to 10,000 | ≥ 2.0× as part of Hawthorn Bend (60 fps, slowest 10% 59) | 1.8× as part of Hawthorn Bend (57 fps, slowest 10% 55): **pass**. Cape Lament and Elderwood Manor not measured. Counted in software, the whole board in view: Hawthorn Bend 1.35M triangles, 607 draw calls, +1.21M for a shadow redraw; Cape Lament 1.27M, 481, +1.14M; Elderwood Manor 1.13M, 477, +1.03M (about 0.38M of each is the forest ring) | buildings 11–151 KB; packs 78 KB–1.0 MB, each fetched only when a board uses it. The boards are inside the 1.1M a map, but Hawthorn Bend and Cape Lament are **over the frame limits seen whole** (1.2M in view, 1.1M a shadow redraw). Hawthorn Bend passes on the phone all the same; test again before adding more to either |
 | 2026-12-22 | **Blackberry, remade** (late autumn: `thicket` in `src/render/props.js`) | bush 456 (was 1,938), low bush 306, about 1,940 a blocked space (budget 2,000) | not measured yet | not measured yet | Hawthorn Bend's brambles went from ~182k to ~43k triangles |
 | 2026-12-22 | **Fifty investigators** (eight archetypes and ten townspeople; docs/CHARACTER_RIGS.md), textured | 4,482–4,998 (budget 5,000) + shadow 252 | not measured yet | not measured yet | under 330 KB each (budget 450), fetched only when one appears; investigators' faces are now drawn on both sides |
 | 2026-12-22 | **Werewolf, resculpted** (`monsters/werewolf.glb`) | 5,968 (was 5,876; budget 6,000) + shadow 264 | not measured yet | not measured yet | 515 KB (budget 600), 30 bones; same rig and clips, a baked 512 px texture |
@@ -296,6 +306,34 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-12-22 | **Strigoi, resculpted** (`monsters/strigoi.glb`) | 5,967 (was 2,763; budget 6,000) + shadow 264 | not measured yet | not measured yet | 476 KB (budget 600), 27 bones; same rig and clips, a baked 512 px texture |
 | 2026-12-22 | **Adze, resculpted** (`monsters/adze.glb`) | 5,969 (was 1,954; budget 6,000) + shadow 132 | not measured yet | not measured yet | 442 KB (budget 600), 14 bones; same rig and clips, a baked 512 px texture |
 | 2026-12-22 | **Shadow People, resculpted** (`monsters/shadow-people.glb`) | 5,969 (was 1,970; budget 6,000) + shadow 264 | not measured yet | not measured yet | 350 KB (budget 600), 27 bones; same rig and clips, a baked 512 px texture |
+| 2026-12-22 | **Goblin**, new (`monsters/goblin.glb`) | 5,966 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 491 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Gremlin**, new (`monsters/gremlin.glb`) | 5,966 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 496 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Kappa**, new (`monsters/kappa.glb`) | 5,969 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 498 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Weeping Kappa**, new (`monsters/weeping-kappa.glb`) | 5,968 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 504 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Shade**, new (`monsters/shade.glb`) | 5,969 (budget 6,000) + shadow 312 | not measured yet | not measured yet | 469 KB (budget 600), 29 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Lantern Man**, new (`monsters/lantern-man.glb`) | 5,966 (budget 6,000) + shadow 312 | not measured yet | not measured yet | 517 KB (budget 600), 29 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Duppy**, new (`monsters/duppy.glb`) | 5,970 (budget 6,000) + shadow 312 | not measured yet | not measured yet | 536 KB (budget 600), 29 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Pontianak**, new (`monsters/pontianak.glb`) | 5,966 (budget 6,000) + shadow 312 | not measured yet | not measured yet | 525 KB (budget 600), 29 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **La Llorona**, new (`monsters/la-llorona.glb`) | 5,966 (budget 6,000) + shadow 312 | not measured yet | not measured yet | 525 KB (budget 600), 29 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Preta**, new (`monsters/preta.glb`) | 5,967 (budget 6,000) + shadow 312 | not measured yet | not measured yet | 532 KB (budget 600), 29 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Kelpie**, new (`monsters/kelpie.glb`) | 5,968 (budget 6,000) + shadow 240 | not measured yet | not measured yet | 522 KB (budget 600), 24 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Dullahan**, new (`monsters/dullahan.glb`) | 5,965 (budget 6,000) + shadow 300 | not measured yet | not measured yet | 506 KB (budget 600), 30 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Death Coach**, new (`monsters/death-coach.glb`) | 5,969 (budget 6,000) + shadow 252 | not measured yet | not measured yet | 482 KB (budget 600), 29 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Ankou**, new (`monsters/ankou.glb`) | 5,966 (budget 6,000) + shadow 300 | not measured yet | not measured yet | 491 KB (budget 600), 30 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Coach Driver**, new (`monsters/death-coach-driver.glb`) | 5,970 (budget 6,000) + shadow 300 | not measured yet | not measured yet | 477 KB (budget 600), 30 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Jiangshi**, new (`monsters/jiangshi.glb`) | 5,968 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 453 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Kuchisake-onna**, new (`monsters/kuchisake-onna.glb`) | 5,966 (budget 6,000) + shadow 288 | not measured yet | not measured yet | 485 KB (budget 600), 29 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Pishtaco**, new (`monsters/pishtaco.glb`) | 5,966 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 461 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Nachzehrer**, new (`monsters/nachzehrer.glb`) | 5,968 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 484 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Aswang**, new (`monsters/aswang.glb`) | 5,967 (budget 6,000) + shadow 300 | not measured yet | not measured yet | 484 KB (budget 600), 30 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Ghūl**, new (`monsters/ghul.glb`) | 5,969 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 528 KB (budget 600), 30 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Mare**, new (`monsters/mare.glb`) | 5,967 (budget 6,000) + shadow 300 | not measured yet | not measured yet | 475 KB (budget 600), 30 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Mother of Mares**, new (`monsters/mother-of-mares.glb`) | 5,967 (budget 6,000) + shadow 300 | not measured yet | not measured yet | 507 KB (budget 600), 30 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Night Foal**, new (`monsters/night-foal.glb`) | 5,967 (budget 6,000) + shadow 300 | not measured yet | not measured yet | 487 KB (budget 600), 30 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Night Hag**, new (`monsters/night-hag.glb`) | 5,967 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 496 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Erlking**, new (`monsters/erlking.glb`) | 5,969 (budget 6,000) + shadow 312 | not measured yet | not measured yet | 545 KB (budget 600), 29 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Golem**, new (`monsters/golem.glb`) | 5,969 (budget 6,000) + shadow 264 | not measured yet | not measured yet | 488 KB (budget 600), 27 bones; its own clips, one per ability; a baked 512 px texture |
+| 2026-12-22 | **Clockwork Golem**, new (`monsters/clockwork-golem.glb`) | 5,968 (budget 6,000) + shadow 288 | not measured yet | not measured yet | 469 KB (budget 600), 29 bones; its own clips, one per ability; a baked 512 px texture |
 
 ## Later, if needed
 
