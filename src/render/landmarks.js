@@ -274,6 +274,14 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
     o.geometry.translate(m(x), m(y), m(z));
     return o;
   };
+  // Several pieces as one mesh (one draw call): [kind, x, y, z (metres), turn about y] each.
+  const assembled = (list) => {
+    const geo = mergeGeometries(list.map(([kind, x = 0, y = 0, z = 0, ry = 0]) => pieceModel(kind).geo.clone().rotateY(ry).translate(m(x), m(y), m(z))));
+    const o = new THREE.Mesh(geo, pieceMat);
+    o.castShadow = o.receiveShadow = true;
+    o.raycast = () => {};
+    return o;
+  };
   // The pieces a landmark needs before its Blender look can stand.
   const ONLY_PIECES = new Set(['schoolBus', 'wreckedCar', 'hermitCabin']);   // no .glb of their own: fitted to the ground
   const NEEDS = {
@@ -1762,6 +1770,81 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
     return { g, ticks: [] };
   };
 
+  // The same, put together from the pieces of tools/blender/make_set_fills.py (FP: sub -> as F), once those are here.
+  const FILL_PIECES = {
+    motel: ['flMotelA', 'flMotelB', 'flMotelC', 'flMotelSign'], trailerPark: ['flTrailerA', 'flTrailerB', 'flTrailerC'],
+    junkyard: ['flHulksA', 'flHulksB', 'flHulksC', 'flJunkFence', 'flCrane'], clearCut: ['flCutA', 'flCutB', 'flCutC'],
+    logDeck: ['flLogsA', 'flLogsB'], quarantine: ['flTentA', 'flTentB', 'flQFence', 'flQSign'],
+    seaStack: ['flStackA', 'flStackB'], dock: ['flDock', 'flPots', 'flBoathouse'],
+  };
+  const fillReady = (sub) => !!FILL_PIECES[sub] && piecesHere(FILL_PIECES[sub]);
+  const quarter = (ctx) => Math.floor(ctx.rnd() * 4) * Math.PI / 2;
+  // One run of fence along each side with no neighbour, facing out.
+  const fenced = (ctx, kind, at = CELL / 2 - 0.2) => [[ctx.s, 0, at, 0], [ctx.n, 0, -at, Math.PI], [ctx.e, at, 0, Math.PI / 2], [ctx.w, -at, 0, -Math.PI / 2]]
+    .filter(([joined]) => !joined).map(([, x, z, ry]) => [kind, x, 0, z, ry]);
+  const FP = {
+    motel(ctx) {
+      const g = new THREE.Group();
+      const list = [[`flMotel${'ABACA'[(ctx.at.x + 2 * ctx.at.y) % 5]}`]];   // (never two alike side by side but the A's)
+      if (ctx.first) list.push(['flMotelSign', 2.6, 0, 3.0]);
+      g.add(assembled(list));
+      const num = plane(signTex(String(100 + ctx.k + 1), { fg: '#e8d8a0', font: '700 90px system-ui', w: 256, h: 128 }), 0.5, 0.25, { lit: false });
+      num.position.set(m(-1.6), m(2.48), m(1.17));
+      g.add(num);
+      if (ctx.first) {
+        const sign = plane(signTex('MOTEL', { fg: '#ff5040', glowCol: '#ff5040', font: '900 90px Georgia, serif' }), 3.2, 1, { flick: true });
+        sign.position.set(m(2.6), m(6.92), m(3.15));
+        const vac = plane(signTex('VAC NCY', { fg: '#60ff80', glowCol: '#60ff80', font: '800 70px system-ui' }), 2.4, 0.6, { flick: true });
+        vac.position.set(m(2.6), m(5.78), m(3.13));
+        g.add(sign, vac);
+      }
+      return { g, ticks: [] };
+    },
+    trailerPark(ctx) {
+      const g = new THREE.Group();
+      g.add(assembled([[`flTrailer${'ABC'[(ctx.at.x + ctx.at.y) % 3]}`]]));
+      return { g, ticks: [] };
+    },
+    junkyard(ctx) {
+      const g = new THREE.Group();
+      // (the first has the crane: only the low heap leaves it room)
+      const list = [ctx.first ? ['flHulksC', 0, 0, 0, Math.PI / 2] : [`flHulks${'ABC'[Math.floor(ctx.rnd() * 3)]}`, 0, 0, 0, quarter(ctx)], ...fenced(ctx, 'flJunkFence')];
+      if (ctx.first) list.push(['flCrane']);
+      g.add(assembled(list));
+      return { g, ticks: [] };
+    },
+    clearCut(ctx) {
+      const g = new THREE.Group(), look = ctx.rnd();
+      g.add(assembled([[look < 0.15 ? 'flCutB' : look < 0.6 ? 'flCutA' : 'flCutC', 0, 0, 0, quarter(ctx)]]));
+      return { g, ticks: [] };
+    },
+    logDeck(ctx) {
+      const g = new THREE.Group();
+      g.add(assembled([[ctx.rnd() < 0.35 ? 'flLogsB' : 'flLogsA', 0, 0, 0, ctx.e || ctx.w ? 0 : Math.PI / 2]]));
+      return { g, ticks: [] };
+    },
+    quarantine(ctx) {
+      const g = new THREE.Group();
+      const list = [[ctx.rnd() < 0.5 ? 'flTentB' : 'flTentA', 0, 0, 0, ctx.s ? quarter(ctx) : 0], ...fenced(ctx, 'flQFence')];
+      if (ctx.first) list.push(ctx.s ? ['flQSign', 0, 0, -(CELL / 2 - 0.2), Math.PI] : ['flQSign', 0, 0, CELL / 2 - 0.2]);
+      g.add(assembled(list));
+      return { g, ticks: [] };
+    },
+    seaStack(ctx) {
+      const g = new THREE.Group();
+      g.add(assembled([[ctx.rnd() < 0.5 ? 'flStackB' : 'flStackA', 0, 0, 0, quarter(ctx)]]));
+      return { g, ticks: [] };
+    },
+    dock(ctx) {
+      const g = new THREE.Group(), along = ctx.e || ctx.w ? 0 : Math.PI / 2;
+      const list = [['flDock', 0, 0, 0, along]];
+      if (ctx.first) list.push(['flBoathouse', 0, 1.15, 0]);
+      else if (ctx.rnd() < 0.7) list.push(['flPots', 0, 1.15, 0, along]);
+      g.add(assembled(list));
+      return { g, ticks: [] };
+    },
+  };
+
   // --- placing them -----------------------------------------------------------------------
   let items = new Map(); // key -> { group, ticks }
   // The Home Base's stations (render/factoryProps.js), drawn by their level (ctx.levels: sub -> { level, damaged }).
@@ -1869,9 +1952,9 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
   function askFor(sub) {
     if (asked.has(sub)) return;
     asked.add(sub);
-    const model = ONLY_PIECES.has(sub) ? Promise.resolve(true) : wantBuilding(sub);
+    const model = ONLY_PIECES.has(sub) || FILL_PIECES[sub] ? Promise.resolve(true) : wantBuilding(sub);
     if (!model || typeof document === 'undefined') return;
-    Promise.all([model, piecesFor(NEEDS[sub] ?? [])]).then(([ok]) => {
+    Promise.all([model, piecesFor(FILL_PIECES[sub] ?? NEEDS[sub] ?? [])]).then(([ok]) => {
       if (!ok || gone || !lastGrid) return;
       update(lastGrid, lastCtx);
       showPreview();
@@ -1923,9 +2006,11 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
         let face = 2;
         for (const f of [2, 0, 1, 3]) { const [dx, dy] = FACES[f]; if (grid.inBounds(x + dx, y + dy) && ROAD(grid.cells[grid.index(x + dx, y + dy)])) { face = f; break; } }
         if (face === 2 && nb.s && c.sub === 'motel') face = !nb.n ? 0 : 2;
-        const key = `${c.sub}:${i}:${face}:${+nb.n}${+nb.e}${+nb.s}${+nb.w}:${regionFirst.get(i) === i ? 1 : 0}`;
+        const made = fillReady(c.sub);
+        if (!made && FILL_PIECES[c.sub]) askFor(c.sub);
+        const key = `${c.sub}:${i}:${face}:${+nb.n}${+nb.e}${+nb.s}${+nb.w}:${regionFirst.get(i) === i ? 1 : 0}${made ? ':M' : ''}`;
         want.set(key, () => {
-          const built = F[c.sub]({ ...nb, first: regionFirst.get(i) === i, face, k: i, rnd: rng(i + 17) });
+          const built = (made ? FP : F)[c.sub]({ ...nb, first: regionFirst.get(i) === i, face, k: i, at: grid.coords(i), rnd: rng(i + 17) });
           const p = ctx.cellToWorld(x, y);
           built.g.position.set(p.x, c.sub === 'dock' || c.sub === 'seaStack' ? ctx.deckY : ctx.baseY(i), p.z);
           // Fences and stacks use the grid's sides; buildings turn to their face.

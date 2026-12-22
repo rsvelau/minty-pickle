@@ -271,7 +271,7 @@ def bookshelf_fallen(s, _):
     """Pushed over on what it held."""
     for k in range(20):
         a, q = R.uniform(0, TAU), R.uniform(.1, .62)
-        s.box(R.uniform(.16, .22), R.uniform(.03, .06), R.uniform(.22, .3), (math.cos(a) * q * .95, R.uniform(0, .16) * (1 - q), .28 + math.sin(a) * q * .75), jit(C(R.choice(("navy", "wine", "green2", "brown", "mustard", "purple", "leather"))), .14), rot=(R.uniform(-22, 22), R.uniform(0, 180), R.uniform(-22, 22)), skip="")
+        s.box(R.uniform(.16, .22), R.uniform(.03, .06), R.uniform(.22, .3), (math.cos(a) * q * .95, R.uniform(0, .12) * (1 - q), .5 + math.sin(a) * q * .5), jit(C(R.choice(("navy", "wine", "green2", "brown", "mustard", "purple", "leather"))), .14), rot=(R.uniform(-22, 22), R.uniform(0, 180), R.uniform(-22, 22)), skip="")
     with s.at(0, .2, -1.1, rx=74):
         s.box(1.1, 1.9, .03, (0, 0, -.16), "walnut", skip="")
         for q in (-1, 1):

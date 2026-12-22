@@ -218,7 +218,7 @@ def cloth(s, w, d, at, col, drop=.18, n=4, rot=0):
 
 def folded(s, x, y, z, cols, w=.34, d=.27, h=.045, ry=0):
     for k, c in enumerate(cols):
-        s.soft(w * R.uniform(.92, 1.03), h, d * R.uniform(.94, 1.03), (x + R.uniform(-.01, .01), y + k * h * .96, z), jit(C(c), .08), .02, rot=(0, ry + R.uniform(-5, 5), 0))
+        s.box(w * R.uniform(.92, 1.03), h, d * R.uniform(.94, 1.03), (x + R.uniform(-.01, .01), y + k * h * .97, z), jit(C(c), .08), rot=(0, ry + R.uniform(-5, 5), 0), taper=.94)
 
 
 def garment(s, x, y, z, col, w=.4, h=.75, d=.07, ry=0, long_=False):
@@ -232,13 +232,17 @@ def garment(s, x, y, z, col, w=.4, h=.75, d=.07, ry=0, long_=False):
         s.face(K[::-1], mul(c, .85))
         for i, j in ((1, 2), (2, 3), (4, 5), (5, 0)):
             s.face([F[i], K[i], K[j], F[j]], mul(c, .92))
-        s.tube([(0, -.02, 0), (0, .035, 0), (.02, .05, 0)], .005, "steel", 3)
+        s.line((0, -.02, 0), (.01, .05, 0), .01, "steel")
 
 
 def flower(s, at, tip, col, r=.045, stem="fern"):
     s.line(at, tip, .01, stem)
     c = jit(C(col), .16)
-    s.lathe((tip[0], tip[1] - .01, tip[2]), [(.005, 0), (r, r * .55), (r * .45, r * .35, mul(c, .6))], c, 6)
+    x, y, z = tip                                                       # a cup of five petals, seen from above
+    ring = [(x + math.sin(TAU * k / 5) * r, y + r * .5, z + math.cos(TAU * k / 5) * r) for k in range(5)]
+    for k in range(5):
+        s.face([(x, y - .01, z), ring[(k + 1) % 5], ring[k]], mul(c, .8))
+        s.face([(x, y + r * .15, z), ring[k], ring[(k + 1) % 5]], c)
 
 
 def tag(s, at, w=.12, h=.08, rot=(0, 0, 0), col="paper"):

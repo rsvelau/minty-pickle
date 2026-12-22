@@ -964,7 +964,7 @@ BLOOM = ("#a84a5c", "#c2a53e", "#cfc6d2", "#b05a32", "#7a4a96", "#d2919c")
 
 def bucket(s, x, y, z, r=.13, h=.28, col="#6b7a7c", bloom="#a84a5c", n=8, hi=.34, wilt=.12):
     """A galvanised bucket of one flower."""
-    s.lathe((x, y, z), [(r * .78, 0), (r, h * .94), (r * 1.06, h * .94), (r * 1.06, h), (r * .92, h), (r * .86, h * .82, C("#1c2420"))], col, 9)
+    s.lathe((x, y, z), [(r * .78, 0), (r, h * .94), (r * 1.06, h * .94), (r * 1.06, h), (r * .92, h), (r * .86, h * .82, C("#1c2420"))], col, 7)
     for k in range(n):
         a = TAU * k / n + R.uniform(-.2, .2)
         q = r * (R.uniform(.9, 1.35) if k % 3 else .3)
@@ -988,7 +988,7 @@ def flower_stand(s, _):
         s.box(1.4, .04, .28, (0, y, z), "pine2", skip="", j=.05)
         s.box(1.4, .14, .02, (0, y - .12, z + .13), "pine", skip="", j=.05)
         for i, x in enumerate((-.47, 0, .47)):
-            bucket(s, x, y + .04, z, .105, .2, bloom=BLOOM[(k * 3 + i) % 6], n=5, hi=.26, wilt=.2)
+            bucket(s, x, y + .04, z, .105, .2, bloom=BLOOM[(k * 3 + i) % 6], n=4, hi=.26, wilt=.2)
     for q in (-1, 1):
         s.box(.04, .28, .5, (q * .66, 0, -.05), "pine2", skip="b")
         s.box(.04, .34, .3, (q * .66, .28, -.2), "pine2", skip="b")
