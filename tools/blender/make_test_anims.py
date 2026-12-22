@@ -106,8 +106,8 @@ class Rig:
             elif spec[0] == "r":
                 d = Euler([math.radians(a) for a in spec[1]], "XYZ").to_quaternion()
             else:
-                frame = world.get(ARM_FRAME, wp)
-                if spec[0] == "a":
+                frame = Quaternion() if spec[0] == "w" else world.get(ARM_FRAME, wp)   # "w": an aim in the world (hair hangs)
+                if spec[0] in ("a", "w"):
                     cur = wp @ self.dir[n]
                     w = cur.rotation_difference(frame @ _n(spec[1])) @ wp
                 else:   # "f": hand along dir, socket along socket_dir

@@ -61,7 +61,7 @@ def _finish(rig, R, walk_bone=None, stride=None, cycles=1):
 
 # ---- humanoid ----------------------------------------------------------------------------------
 
-def humanoid(rig, base, one_shots, hits, lengths, walk=None, run=None, hold=None, drop=(), idle_amp=1.0):
+def humanoid(rig, base, one_shots, hits, lengths, walk=None, run=None, hold=None, drop=(), idle_amp=1.0, post=None):
     """base: a pose layered on everything (hunch, stance). hold: arm specs kept as they are while walking
     (a weapon or staff in that hand). walk/run: make_test_anims gait numbers (GAITS-style dicts)."""
     g_walk = dict(T.GAITS[("male", "Walk")], **(walk or {}))
@@ -91,7 +91,7 @@ def humanoid(rig, base, one_shots, hits, lengths, walk=None, run=None, hold=None
         return p
 
     loops = {"Idle": idle, "Walk": gait(g_walk), "Run": gait(g_run)}
-    R, _ = MB.key_clips(rig, lengths, loops, one_shots, hits, base_fn, drop=drop)
+    R, _ = MB.key_clips(rig, lengths, loops, one_shots, hits, base_fn, drop=drop, post=post)
     _finish(rig, R, walk_bone="toe_L")
 
 
@@ -111,15 +111,16 @@ def beast(rig, one_shots, hits, lengths, base_extra=None, drop=("Attack_Ranged",
 
 # ---- hound (quadruped: the Hellhounds) --------------------------------------------------------
 
-def hound(rig, one_shots, hits, lengths, drop=("Attack_Ranged",), base_extra=None):
+def hound(rig, one_shots, hits, lengths, drop=("Attack_Ranged",), base_extra=None, post=None, stride=None):
+    """post(name, t, length, pose, R): moves bones of its own (wheels, a lantern) in every clip."""
     def wrap(fn):
         return lambda t, L: merge(fn(t, L), base_extra or {})
 
     loops = {"Idle": wrap(MH.idle), "Walk": wrap(MH.walk), "Run": wrap(MH.run)}
     shots = dict(one_shots)
     R, _ = MB.key_clips(rig, lengths, loops, shots, hits, lambda: merge(MH.base(), base_extra or {}), drop=drop,
-                        post=MH._wisps)
-    _finish(rig, R, walk_bone="hand_L", cycles=MH.CYCLES["Walk"])
+                        post=post or MH._wisps)
+    _finish(rig, R, walk_bone="hand_L", cycles=MH.CYCLES["Walk"], stride=stride)
 
 
 # ---- floater (Banshee, White Lady) ------------------------------------------------------------
@@ -129,8 +130,8 @@ SKIRTS = [f"skirt_{i}_{j}" for i in (1, 2, 3, 4) for j in (1, 2, 3)]
 _SKIRT_FRONT = {1: True, 2: True, 3: False, 4: False}
 
 
-def floater(rig, base, one_shots, hits, lengths, hover=0.12, drop=("Attack_Ranged",), stride=(1.6, 2.8)):
-    """base: arms and head pose. The figure hovers `hover` m above its rest height and bobs."""
+def floater(rig, base, one_shots, hits, lengths, hover=0.12, drop=("Attack_Ranged",), stride=(1.6, 2.8), hold=None):
+    """base: arms and head pose. hold: arm specs kept while gliding (a lantern, a cane). The figure hovers `hover` m above its rest height and bobs."""
     def skirt(p, t, L, trail=0.0, amp=6.0, speed=1):
         for i in (1, 2, 3, 4):
             for j in (1, 2, 3):
@@ -158,6 +159,8 @@ def floater(rig, base, one_shots, hits, lengths, hover=0.12, drop=("Attack_Range
             for s, sx in (("L", 1), ("R", -1)):
                 p[f"upperarm_{s}"] = ("a", (sx * 0.7, 0.45 + 0.1 * c, -0.55))
                 p[f"forearm_{s}"] = ("a", (sx * 0.6, 0.6, -0.5))
+            if hold:
+                p.update(hold)
             skirt(p, t, L, trail=trail, amp=7, speed=speed * 2)
             return p
         return fn
