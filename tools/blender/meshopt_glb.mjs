@@ -4,8 +4,8 @@
 //   POSITION, NORMAL, TANGENT, animation times, translations and scales: EXPONENTIAL filter, 12 bits, shared
 //     per vector (the data stays float32);
 //   animation rotations: QUATERNION filter, 8 bits, stored as normalized int16 (stride 8);
-//   other attributes (UVs, joints, weights): no filter, lossless;
-//   triangle indices: TRIANGLES mode; colours, inverse bind matrices and images: left as they are.
+//   other attributes (UVs, joints, weights, and colours, which Blender itself leaves unpacked): no filter, lossless;
+//   triangle indices: TRIANGLES mode; inverse bind matrices and images: left as they are.
 // Every buffer view gets its compressed copy in buffer 0; buffer 1 is the uncompressed fallback, declared but
 // not stored ({fallback: true}), so loaders without the extension fail loudly.
 //
@@ -150,7 +150,7 @@ export async function compress(path, { keepStatic = false } = {}) {
     const kind = acc ? use.get(accs[0]) : null;
     const plain = () => { views.push({ buffer: 0, byteOffset: put(src), byteLength: bv.byteLength, ...(bv.byteStride ? { byteStride: bv.byteStride } : {}), ...(bv.target ? { target: bv.target } : {}) }); };
     // Only single-accessor, tightly packed views: what Blender writes. Anything else stays as it is.
-    if (!acc || bv.byteStride || (acc.byteOffset || 0) !== 0 || !kind || kind === 'COLOR_0' || kind.startsWith('COLOR')) return plain();
+    if (!acc || bv.byteStride || (acc.byteOffset || 0) !== 0 || !kind) return plain();
     const comps = COMPS[acc.type], size = SIZE[acc.componentType] * comps;
     const count = acc.count;
     if (kind === 'TRIANGLES' || kind === 'INDICES') {
