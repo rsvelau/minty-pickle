@@ -476,7 +476,7 @@ backwards cap, beanie, campaign hat, helmet) and paints it at 4x. Long curls are
 sway, depth, coil, tendrils): crests and furrows that swing and bulge together, painted to match. Eleven rebuilt (Linda,
 Brenda, Susan, Tanya, Arthur, Liam, Ray, Andre, Darnell, Trevor, Maya): 4,362–4,990 triangles, up to 331 KB.
 
-2026-12-22: **forty-five more investigators**: five looks for each stat but Marksmanship (the archetypes) and ten more
+2026-12-22: **forty-five more investigators**: five looks for each stat (the archetypes; Marksmanship's five came last, fifty in all) and ten more
 townspeople. Described in `tools/blender/archetypes.py`, faces in `archetype_faces.py`, built by `make_roster.py --who <id>`
 on the same rig; new pieces in `gear.py` (straps and cords that follow the torso, cameras, headbands, goggles, ear defenders,
 welding mask, respirator, spikes, tattoos) and `hats.py` (hard hat, fedora, top hat, flat cap, kufi, scrub cap, bandana).
@@ -494,6 +494,7 @@ Line-ups: `tools/blender/renders/roster/archetypes_*.png`.
 | Sleuthing | Jack Malone (`malone`), Vivian Hart (`hart`), Gus Fitch (`fitch`), Simone Baptiste (`baptiste`), Danny Yoon (`yoon`) |
 | Faith | Father Michael Doyle (`doyle`), Sister Agnes Keane (`agnes`), Rabbi Eli Rosen (`rosen`), Imam Yusuf Rahman (`rahman`), Venerable Tenzin Dolma (`tenzin`) |
 | Fighting | Mick Brannigan (`brannigan`), Dutch Hollander (`hollander`), Ricky Voss (`voss`), Roxy Tate (`tate`), Big Sam Kahale (`kahale`) |
+| Marksmanship | Earl Hutchins (`hutchins`), Wade Calloway (`calloway`), Peggy Marsh (`marsh`), Ingrid Solberg (`solberg`), Dominic Reyes (`reyes`): added later the same day, with a cowboy hat (`hats.py`) and a slung rifle, binoculars, gun belt and bandolier (`gear.py`). The police and the military lean to this stat too, in their own looks |
 | (none: generic) | Jodie Keller (`keller`), Chad Whitmore (`whitmore`), Gabby Ruiz (`ruiz`), Terrell Bishop (`bishop`), Dale Larson (`larson`), Nancy Foster (`foster`), Rei Yamada (`yamada`), Howie Shapiro (`shapiro`), Lorna Dupree (`dupree`), Skeeter McKay (`mckay`) |
 
 **Both sides of a face are drawn, for investigators only** (`texMat` in `src/render/characters.js`). A shell left open where

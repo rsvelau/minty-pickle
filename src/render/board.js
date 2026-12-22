@@ -196,7 +196,7 @@ export function buildBoard() {
   streets?.clear();
   streets = createStreets(boardGroup);
   clocktowers?.clear();
-  clocktowers = createClocktowers(boardGroup);
+  clocktowers = createClocktowers(boardGroup, () => { markShadows(); wake(); });
   landmarks?.clear();
   landmarks = createLandmarks(boardGroup, { terrainify, flickerize, onModel: () => { markShadows(); wake(); } });
   dress?.clear();

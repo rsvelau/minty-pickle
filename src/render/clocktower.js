@@ -4,8 +4,12 @@
 //
 // Towers sit on the north-west cell of each 2x2 block of clocktower cells
 // (grid.clocktowers()). Geometry is built in metres and converted with m().
+//
+// The tower itself is a piece from Blender (tools/blender/make_set_fills.py) once that has loaded; the one built here
+// stands there meanwhile. The dials, their rings and hands are always these.
 import * as THREE from 'three';
 import { m } from '../core/scale.js';
+import { pieceMaterial, pieceModel, piecesFor, piecesHere } from './pieceModels.js';
 
 const STONE = '#77726a';
 const STONE_DARK = '#5c5750';
@@ -73,7 +77,7 @@ function dialTexture() {
   return tex;
 }
 
-export function createClocktowers(parent) {
+export function createClocktowers(parent, onModel = () => {}) {
   const root = new THREE.Group();
   root.name = 'clocktowers';
   parent.add(root);
@@ -87,6 +91,7 @@ export function createClocktowers(parent) {
     dial: new THREE.MeshBasicMaterial({ map: dialTexture(), color: '#f2e2a8' }),
     vane: mat('#3b3a36', { metalness: 0.6, roughness: 0.5 }),
   };
+  const pieceMat = mats.piece = pieceMaterial();
   const roofGeo = new THREE.ConeGeometry(1, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0);
   const dialGeo = new THREE.CircleGeometry(1, 48);
   const ringGeo = new THREE.TorusGeometry(1, 0.06, 6, 48);
@@ -106,9 +111,8 @@ export function createClocktowers(parent) {
     return mesh;
   };
 
-  function build() {
-    const g = new THREE.Group();
-    const s = (v) => m(v);
+  // The tower built in code: all but its dials.
+  function stone(g, s) {
     // Stepped stone plinth (reaches below the plaza to hide any gaps).
     part(g, box, mats.stoneDark, 0, s(-1), 0, s(12.6), s(PLINTH_H + 1), s(12.6));
     part(g, box, mats.stone, 0, s(-1), 0, s(11), s(PLINTH_H + 1.6), s(11));
@@ -147,6 +151,38 @@ export function createClocktowers(parent) {
       part(g, box, mats.trim, cx * s(STAGE_W / 2), s(SHAFT_TOP), cz * s(STAGE_W / 2), s(0.45), s(STAGE_TOP - SHAFT_TOP), s(0.45));
     }
     part(g, box, mats.trim, 0, s(STAGE_TOP), 0, s(STAGE_W + 0.9), s(0.6), s(STAGE_W + 0.9));
+    // Open belfry: corner posts, a dark interior with a bell, louvred rails.
+    const BW = 7.2;
+    part(g, box, mats.void, 0, s(STAGE_TOP + 0.6), 0, s(BW - 1.2), s(BELFRY_TOP - STAGE_TOP - 0.6), s(BW - 1.2));
+    for (const [cx, cz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      part(g, box, mats.clap, cx * s(BW / 2 - 0.4), s(STAGE_TOP + 0.6), cz * s(BW / 2 - 0.4), s(0.8), s(BELFRY_TOP - STAGE_TOP - 0.6), s(0.8));
+    }
+    for (let k = 0; k < 4; k++) {
+      const y = STAGE_TOP + 1 + k * 0.7;
+      part(g, box, mats.trim, 0, s(y), 0, s(BW - 0.4), s(0.12), s(BW - 0.4)).material = mats.trim;
+    }
+    const bell = new THREE.Mesh(new THREE.CylinderGeometry(s(0.6), s(1.1), s(1.6), 16), mats.vane);
+    bell.position.y = s(BELFRY_TOP - 1.6);
+    g.add(bell);
+    part(g, box, mats.trim, 0, s(BELFRY_TOP), 0, s(BW + 0.6), s(0.5), s(BW + 0.6));
+    // Steep shingled spire, finial and weather vane.
+    part(g, roofGeo, mats.roof, 0, s(BELFRY_TOP + 0.5), 0, s(BW * 0.78), s(ROOF_H), s(BW * 0.78));
+    const top = BELFRY_TOP + 0.5 + ROOF_H;
+    part(g, box, mats.vane, 0, s(top - 0.3), 0, s(0.12), s(2.4), s(0.12));
+    part(g, box, mats.vane, 0, s(top + 1.4), 0, s(1.8), s(0.08), s(0.08));
+    const arrow = part(g, roofGeo, mats.vane, s(0.9), s(top + 1.44), 0, s(0.25), s(0.6), s(0.08));
+    arrow.rotation.z = -Math.PI / 2;
+  }
+
+  function build() {
+    const g = new THREE.Group();
+    const s = (v) => m(v);
+    if (piecesHere(['clocktower'])) {
+      const tower = new THREE.Mesh(pieceModel('clocktower').geo, pieceMat);
+      tower.castShadow = tower.receiveShadow = true;
+      tower.raycast = () => {};
+      g.add(tower);
+    } else stone(g, s);
     // Four dials with hands.
     const hands = [];
     for (let side = 0; side < 4; side++) {
@@ -176,33 +212,25 @@ export function createClocktowers(parent) {
       g.add(face);
       hands.push({ hour, minute });
     }
-    // Open belfry: corner posts, a dark interior with a bell, louvred rails.
-    const BW = 7.2;
-    part(g, box, mats.void, 0, s(STAGE_TOP + 0.6), 0, s(BW - 1.2), s(BELFRY_TOP - STAGE_TOP - 0.6), s(BW - 1.2));
-    for (const [cx, cz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-      part(g, box, mats.clap, cx * s(BW / 2 - 0.4), s(STAGE_TOP + 0.6), cz * s(BW / 2 - 0.4), s(0.8), s(BELFRY_TOP - STAGE_TOP - 0.6), s(0.8));
-    }
-    for (let k = 0; k < 4; k++) {
-      const y = STAGE_TOP + 1 + k * 0.7;
-      part(g, box, mats.trim, 0, s(y), 0, s(BW - 0.4), s(0.12), s(BW - 0.4)).material = mats.trim;
-    }
-    const bell = new THREE.Mesh(new THREE.CylinderGeometry(s(0.6), s(1.1), s(1.6), 16), mats.vane);
-    bell.position.y = s(BELFRY_TOP - 1.6);
-    g.add(bell);
-    part(g, box, mats.trim, 0, s(BELFRY_TOP), 0, s(BW + 0.6), s(0.5), s(BW + 0.6));
-    // Steep shingled spire, finial and weather vane.
-    part(g, roofGeo, mats.roof, 0, s(BELFRY_TOP + 0.5), 0, s(BW * 0.78), s(ROOF_H), s(BW * 0.78));
-    const top = BELFRY_TOP + 0.5 + ROOF_H;
-    part(g, box, mats.vane, 0, s(top - 0.3), 0, s(0.12), s(2.4), s(0.12));
-    part(g, box, mats.vane, 0, s(top + 1.4), 0, s(1.8), s(0.08), s(0.08));
-    const arrow = part(g, roofGeo, mats.vane, s(0.9), s(top + 1.44), 0, s(0.25), s(0.6), s(0.08));
-    arrow.rotation.z = -Math.PI / 2;
     return { group: g, hands };
   }
 
   // ctx: { visible, anchors: [{ x, z, y }] } world positions of each tower's
   // centre (the shared corner of its 2x2 cells) and plaza height.
+  let lastCtx = null, asked = false, gone = false;
   function update(ctx) {
+    lastCtx = ctx;
+    if (ctx.anchors.length && !asked) {
+      asked = true;
+      if (typeof document !== 'undefined' && !piecesHere(['clocktower'])) {
+        piecesFor(['clocktower']).then(() => {
+          if (gone) return;
+          while (towers.length) root.remove(towers.pop().group);
+          update(lastCtx);
+          onModel();
+        });
+      }
+    }
     while (towers.length > ctx.anchors.length) root.remove(towers.pop().group);
     while (towers.length < ctx.anchors.length) {
       const t = build();
@@ -246,7 +274,7 @@ export function createClocktowers(parent) {
     pose();
   }
 
-  function clear() { parent.remove(root); }
+  function clear() { gone = true; parent.remove(root); }
 
   return { update, setTime, setGlow, tick, clear, busy: () => shown !== target && towers.length > 0, materials: Object.values(mats) };
 }
