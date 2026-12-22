@@ -1557,7 +1557,7 @@ export function renderSacrifice() {
     $('#sacKind').textContent = 'Close Call · Luck';
     $('#sacTitle').textContent = `Short by 1: spend a Luck pip to block it? (${luckLeft(st, pl)} left)`;
     $('#sacText').innerHTML = `<b style="color:${pl.colour}">${esc(pl.name)}</b>: ${esc(r.source)} hit for <b>${r.amount}</b> ${track}; ` +
-      `the Defense held <b>${r.block}</b>. ${r.fell ? 'It would kill you.' : 'It would injure you.'}<br>` +
+      `the Defense held <b>${r.block}</b>. ${r.fell ? `It would kill ${pl.bot ? esc(pl.name) : 'you'}.` : `It would injure ${pl.bot ? esc(pl.name) : 'you'}.`}<br>` +
       `<small>Defense: ${holdNum('closecall', r.block, r.pool ?? `${r.block}`)} · with Luck: ${r.block} + 1 = ${r.block + 1}</small>`;
     $('#sacNo').textContent = 'Take the hit';
     $('#sacYes').textContent = 'Spend Luck';

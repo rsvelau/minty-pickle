@@ -32,6 +32,7 @@ import { onSiteEnter, crossingBlocked, suffocate, relightHere, memorialPass, rel
 import { siteOf, siteLabel } from '../core/sites.js';
 import { craft } from './obolcraft.js';
 import { playerHas } from './cards/quirks.js';
+import { giveOrder, setControl, endOrder } from './orders.js';
 import { setupQuirks, endTurnQuirks, roundEndQuirks, markKeepsake, isKeepsake } from './quirkRules.js';
 import { nightTurn, crateAt, takeFromCrate, dropCrate, crateDue } from './carePackage.js';
 import { travelOptions, afterTravel, isTravelEnd, hide, comeOut, board_ as boardTruck, leftTruck, truckDue, driveOptions, driveStep, wreckTruck, TRUCK_DRIVE } from './travel.js';
@@ -218,6 +219,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   scouting: true,        // a Scouting phase before the first turn (newGame with setup.scout)
   bots: 3,               // how many of the seats bots play (the last ones: play/bots.js, game/bot.js)
   // Following the bots (play/botWatch.js; the screen only, never the rules):
+  botAsks: true,         // companions ask you before the big moments (play/bots.js: asksYou)
   botReceipts: false,     // a card per bot turn: dice, route, what it gained (until the next round)
   botFly: false,          // gains fly from the pawn to its investigator's chip
   teamStrip: false,       // everyone's Obols, cards and injuries always on screen
@@ -529,7 +531,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'walk', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot', 'synergy'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'walk', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot', 'synergy', 'order', 'control'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -556,6 +558,12 @@ function applyActionNow(state, board, action) {
   const events = [];
   const fail = (error) => ({ ok: false, error, events: [] });
   if (!action || !ACTIONS.includes(action.type)) return fail('unknown action');
+  // Orders for the companions, and who plays whom (orders.js): at any moment, and the game goes on as it was.
+  if (action.type === 'order' || action.type === 'control') {
+    if (state.phase === 'over') return fail('the night is over');
+    const err = action.type === 'order' ? giveOrder(state, board, action, { log }) : setControl(state, action, { log });
+    return err ? fail(err) : { ok: true, events };
+  }
   // A weakness discard to answer (reactions.js), first: the game waits for
   // the player who was hit (whoever's turn it is).
   const react = state.reactions?.[0];
@@ -859,6 +867,7 @@ function applyActionNow(state, board, action) {
         what = `an ${OBOLS[o.type]?.label ?? o.type} Obol`;
       } else return fail('choose something to hand over');
       state.handedOver = turnKey;
+      if (pl.order?.kind === 'bring' && pl.order.seat === to.seat && (action.item !== undefined) === (pl.order.item !== undefined)) endOrder(pl, `brought ${what}`);
       log(state, `${who(state)} hands ${what} to ${to.name}.`);
       events.push({ type: 'handOver', seat: pl.seat, to: to.seat, item: action.item ?? null, obol: action.obol ?? null });
       restop(state, board, events);

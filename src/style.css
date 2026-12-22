@@ -1626,6 +1626,7 @@ body.bot-turn #revealSheet, body.bot-turn #crateBtn, body.bot-turn #stayBtn, bod
   pointer-events: none !important;
 }
 body.bot-turn #hudRoll, body.bot-turn .choice-btn, body.bot-turn #playTray { opacity: 0.5; }
+body.bot-turn.pick-always #pickBar { pointer-events: auto !important; }   /* picking a space for an order (orders.js) */
 
 /* A bot's turn: the dice it rolled and what it did, top centre under the clock. */
 .bot-banner {
@@ -1715,6 +1716,46 @@ body.intro .bot-banner { opacity: 0; }
 .bw-inj { display: inline-block; min-width: 14px; padding: 0 3px; border-radius: 4px; font-size: 10px; font-weight: 700; text-align: center; color: #fff; }
 .bw-P { background: #a8282c; } .bw-M { background: #2a5ab0; } .bw-S { background: #2a8a44; }
 .bw-heal { color: #ff8aa0; }
+
+/* Orders for the companions (src/play/orders.js): the strip's names and its 📣 open a small sheet under it. */
+.team-strip.orders .ts-row[data-seat], .ts-orders { pointer-events: auto; cursor: pointer; }
+.ts-orders, .order-sheet button {
+  border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(12, 14, 20, 0.85); color: #e9e2d2; cursor: pointer; font: 600 13px system-ui, sans-serif;
+}
+.team-strip.orders .ts-row { align-self: flex-start; min-height: 28px; }
+.ts-danger { color: #ff6a50; }
+.ts-orders { align-self: flex-start; min-height: 32px; padding: 4px 12px; border-radius: 999px; }
+.ts-order { padding: 1px 7px; border-radius: 999px; background: rgba(243, 210, 122, 0.18); color: #f3d27a; font-size: 11px; white-space: nowrap; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.order-sheet {
+  position: fixed; left: 10px; z-index: 31; width: min(340px, calc(100vw - 20px)); padding: 10px; border-radius: 14px;
+  display: flex; flex-direction: column; gap: 8px; background: rgba(12, 14, 20, 0.96); border: 1px solid rgba(255, 255, 255, 0.14); color: #e9e2d2; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+.order-sheet[hidden] { display: none; }
+.or-head { display: flex; align-items: flex-start; gap: 6px; }
+.or-tabs { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; }
+.order-sheet button { min-height: 40px; padding: 6px 11px; border-radius: 10px; text-align: left; }
+.order-sheet .or-tabs button { min-height: 34px; border-radius: 999px; border-color: var(--c, rgba(255, 255, 255, 0.16)); }
+.order-sheet .or-tabs button.on { background: var(--c, #e9e2d2); color: #0c0c0c; }
+.order-sheet .or-close { min-width: 36px; min-height: 34px; text-align: center; }
+.order-sheet button:disabled { opacity: 0.4; cursor: default; }
+.or-now { margin: 0; font-size: 13px; color: #b9b2a2; }
+.or-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.or-grid button b { display: block; }
+.or-grid button small { display: block; font-weight: 400; color: #a39c8d; font-size: 11px; }
+.or-list { display: flex; flex-direction: column; gap: 5px; max-height: 38vh; overflow-y: auto; }
+.or-list button { display: flex; align-items: center; gap: 6px; }
+.or-list .obol { width: 16px; height: 16px; }
+.or-foot { display: flex; flex-wrap: wrap; gap: 6px; }
+.or-foot button { flex: 1 1 auto; font-weight: 500; background: transparent; }
+.team-strip { transition: opacity 0.25s; }
+body.combat-cam .team-strip, body:has(#cardPop:not([hidden])) .team-strip, body:has(#revealSheet:not([hidden])) .team-strip { opacity: 0; pointer-events: none; }
+body:has(#cardPop:not([hidden])) .team-strip * { pointer-events: none; }
+body.pick-always .team-strip { display: none; }   /* the question sits there while a space is picked */
+@media (max-width: 700px) {   /* clear of the clock, the bot's banner and the monster tracker */
+  .team-strip.orders { top: calc(env(safe-area-inset-top, 0px) + 70px + var(--mtrack-h, 0px)); }
+}
+body.intro .order-sheet, body.cutscene-on .order-sheet, body.combat-cam .order-sheet { opacity: 0; pointer-events: none; }
+body.cutscene-on .team-strip *, body.combat-cam .team-strip * , body.intro .team-strip * { pointer-events: none; }
 
 /* Turn receipts: one per bot turn this round, down the right side; tap to look. */
 .bot-receipts {
@@ -2690,4 +2731,8 @@ body.cutscene-on #app canvas { pointer-events: none; }
 .go-def { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .go-def .def-typed { display: none; }
 .go-def i { font-style: normal; color: #6aa8ff; margin-left: 3px; }
+@media (max-width: 520px) {   /* a phone: with a reserve die to roll there is too much for one row */
+  .go-bar { flex-wrap: wrap; justify-content: center; row-gap: 4px; width: max-content; min-width: min(330px, calc(100% - 24px)); }
+  .go-dice .tdie { width: 28px; height: 28px; }
+}
 .go-say { font-size: 13px; color: var(--muted); }

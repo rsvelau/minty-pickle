@@ -16,7 +16,8 @@
 //   const action = bot.act(state);   // the next action for whoever must act (or null: end the turn)
 // It only reads the state it's given (the players' view is enough: it never
 // needs the hidden monster).
-import { canStash, safeGoals } from './rescue.js';
+import { canStash, safeGoals, cantInvestigate } from './rescue.js';
+import { inSearch, broughtThing, BRING_ROUNDS } from './orders.js';
 import { isWeakTo, realMonsters } from './rakshasa.js';
 import { parseEdgeKey } from '../core/state.js';
 import { unlockedFn, roadSides, DIRS, isMidnight, clockTurn } from './rules.js';
@@ -241,7 +242,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   // Hand over (expert): a weapon to a teammate on my space who does clearly more with it (2+ damage), or
   // who has none while I have spares. Never my only weapon. Once a turn.
   function handOver(pl) {
-    if (!expert || state.handedOver === `${state.round}:${state.cur}`) return null;
+    if (!expert || pl.order?.kind === 'bring' || state.handedOver === `${state.round}:${state.cur}`) return null;
     const mates = state.players.filter((p) => p !== pl && !p.dead && !p.escaped && p.pos === pl.pos);
     if (!mates.length) return null;
     const weapons = (p) => p.inventory.equipment.filter((it) => weaponValue(it.id, p) > 0).length;
@@ -407,7 +408,10 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   // goal cells, or null.
   function escorting(pl) {
     if (!(state.rescues ?? []).some((r) => r.status === 'following' && r.seat === pl.seat)) return null;
-    const near = safeGoals(state, board).map((c) => ({ c, d: distTo(c)[pl.pos] })).filter((x) => x.d >= 0 && x.d <= ESCORT_MAX);
+    // (The Lost Child lets nobody investigate: until the monster is out there's nothing better to do than see them home,
+    // however far. Before 2026-12-22 the bot circled an Investigation it could never open.)
+    const max = cantInvestigate(state, pl) && !state.monsters.length ? Infinity : ESCORT_MAX;
+    const near = safeGoals(state, board).map((c) => ({ c, d: distTo(c)[pl.pos] })).filter((x) => x.d >= 0 && x.d <= max);
     if (!near.length) return null;
     const best = Math.min(...near.map((x) => x.d));
     return near.filter((x) => x.d === best).map((x) => x.c);
@@ -468,18 +472,71 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     if (hidden.includes(pl.pos) && (!ok.length || risk(ok[0]) >= risk(pl.pos))) return [pl.pos];
     return ok.length ? ok.slice(0, 2) : null;   // no cover close by: the long walk is worse than the old way (head for the way out)
   }
+  // --- Orders (orders.js; designer, 2026-12-22): what the player asked of this companion ---------------------------------
+  // After saving their own life, before everything they would think of themselves.
+  const WITH_R = 2, WITH_SEARCH = 4, GUARD_R = 10;
+  const FINDS = ['investigation', 'research', 'whiteDice', 'blackDice', 'key', 'equipment'];
+  // The markers still to search that `ok(cell)` allows and they can walk to (badly hurt: no Investigations).
+  function finds(pl, ok) {
+    const used = new Set(state.used ?? []), hurt = tooHurtToSearch(pl) || cantInvestigate(state, pl);
+    return g.cells.map((c, i) => i).filter((i) => {
+      const k = g.cells[i].marker;
+      return FINDS.includes(k) && !(hurt && k === 'investigation') && !used.has(i) && i !== pl.pos && ok(i) && markerKnown(state, i, k) && distTo(i)[pl.pos] > 0;
+    });
+  }
+  // Where to go for a search order: a marker there, else a corner of it nobody has looked into; [] when it's all done.
+  function searchLeft(pl, o) {
+    const marks = finds(pl, (i) => inSearch(g, o, i));
+    if (marks.length) { const c = claimMarker(pl, marks); return c === null ? marks : [c]; }
+    if (cellRange(g, pl.pos, o.cell) > 3 && !memo.reached?.has(`${pl.seat}:${o.cell}:${o.round}`)) return distTo(o.cell)[pl.pos] > 0 ? [o.cell] : [];
+    (memo.reached ??= new Set()).add(`${pl.seat}:${o.cell}:${o.round}`);
+    return explore(pl).filter((i) => inSearch(g, o, i) && distTo(i)[pl.pos] > 0);
+  }
+  // Why the order is over, or '' while it stands (the bot then ends it: act).
+  function orderOver(pl) {
+    const o = pl.order, to = state.players[o.seat];
+    if (o.kind === 'search') return searchLeft(pl, o).length ? '' : 'nothing left to search there';
+    if (!to || to.dead || to.escaped) return 'on their own again';
+    if (o.kind === 'bring' && !broughtThing(pl, o)) return 'hasn’t got it any more';
+    if (o.kind === 'bring' && state.round - o.round >= BRING_ROUNDS) return 'couldn’t get it to you';
+    return '';
+  }
+  function orderGoals(pl) {
+    const o = pl.order, to = o && state.players[o.seat];
+    if (!o || !expert || state.cur !== pl.seat) return null;
+    if (o.kind === 'search') { const l = searchLeft(pl, o); return l.length ? l : null; }
+    if (!to || to.dead || to.escaped || to.pos < 0) return null;
+    if (o.kind === 'bring') return [to.pos];
+    const from = distTo(to.pos), taken = new Set(state.monsters.map((m) => m.pos));
+    const by = g.cells.map((c, i) => i).filter((i) => g.cells[i].walkable && !taken.has(i) && from[i] > 0 && from[i] <= WITH_R && (i === pl.pos || distTo(i)[pl.pos] > 0));
+    if (o.kind === 'guard') {
+      const m = state.monsters.filter((x) => x.pos >= 0 && cellRange(g, x.pos, to.pos) <= GUARD_R).sort((a, b) => cellRange(g, a.pos, to.pos) - cellRange(g, b.pos, to.pos))[0];
+      if (m && m.hp !== null && armed(pl)) { fighting = true; return [m.pos]; }
+      if (m && by.length) { const d = Math.min(...by.map((i) => cellRange(g, i, m.pos))); return by.filter((i) => cellRange(g, i, m.pos) === d); }
+    }
+    // Beside them already: look into what is right there, or wait.
+    if (pl.pos === to.pos || by.includes(pl.pos)) {
+      const near = o.kind === 'with' && !state.monsters.length ? finds(pl, (i) => from[i] >= 0 && from[i] <= WITH_SEARCH) : [];
+      const c = near.length ? claimMarker(pl, near) : null;
+      return c === null ? [pl.pos] : [c];
+    }
+    return by.length ? by : [to.pos];
+  }
   function goals(pl) {
     fighting = false;
     luring = false;
     spacing = false;
+    // (An order stands while no Shambler is close: orders.js.)
     const sg = shamblerGoals(pl);
-    if (sg) return sg;
+    if (sg && !(pl.order && !pl.enveloped && [...shamblerCells()].every((c) => cellRange(g, c, pl.pos) > 6))) return sg;
     // At Death's Door with the monster's blow coming: get out of its way first.
     const safe = safeSpots(pl);
     if (safe.length) return safe;
     // A survivor in tow (rescue.js): take them to the van, if it isn't too far.
     const esc = escorting(pl);
     if (esc) return esc;
+    const told = orderGoals(pl);
+    if (told) return told;
     const call = houseCall(pl);
     if (call) return call;
     // A trap of the team's on the monster's way (expert): stand where it will spring.
@@ -838,7 +895,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         && (c.marker !== 'equipment' || distTo(i)[pl.pos] >= 0) ? i : -1)).filter((i) => i >= 0);
       // Expert, carrying Bolt Cutters or a Breach item: the doorstep of a sealed room with an Equipment marker in it.
       if (expert && opensLocks(pl)) marks.push(...sealedDoorsteps(pl).map((s) => s.step));
-      if (tooHurtToSearch(pl)) for (let n = marks.length - 1; n >= 0; n--) if (g.cells[marks[n]].marker === 'investigation') marks.splice(n, 1);
+      if (tooHurtToSearch(pl) || (expert && cantInvestigate(state, pl))) for (let n = marks.length - 1; n >= 0; n--) if (g.cells[marks[n]].marker === 'investigation') marks.splice(n, 1);
       if (marks.length) {
         if (!expert) return marks;
         const t = claimMarker(pl, marks);
@@ -1106,7 +1163,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   // Badly hurt, only what can't strike back (no Investigation).
   const ERRAND_STEPS = 5;   // steps a turn it counts on for the way there and back
   function errand(pl, gl) {
-    if (!expert || env.BOT_ERRANDS === '0' || state.monsters.length || !knownMonster(state) || isMidnight(state) || escorting(pl)) return null;
+    if (!expert || env.BOT_ERRANDS === '0' || state.monsters.length || !knownMonster(state) || isMidnight(state) || escorting(pl) || pl.order) return null;
     memo.errands ??= new Map();
     const spot = `${state.gameId ?? ''}:${[...gl].sort((a, b) => a - b).join(',')}`;
     if (gl.includes(pl.pos)) memo.errands.set(pl.seat, spot);              // there, and waiting
@@ -1262,6 +1319,13 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     if (state.sacrifice?.length) return { type: 'sacrifice', yes: true };
     if (state.cratePick) { const c = crateChoice(); if (c !== undefined) return { type: 'crateSpot', cell: c, seat: state.cur }; }
     if (pl?.pos >= 0) memo.visited.add(pl.pos);
+    // An order (orders.js): done, or no longer possible, say so; the thing to bring, once beside them.
+    if (expert && pl?.order && ['idle', 'slotting', 'choosing'].includes(state.phase)) {
+      const note = orderOver(pl);
+      if (note) return { type: 'order', to: pl.seat, order: null, note, seat: state.cur };
+      const o = pl.order;
+      if (o.kind === 'bring' && state.players[o.seat].pos === pl.pos && state.handedOver !== `${state.round}:${state.cur}`) return { type: 'give', ...broughtThing(pl, o), to: o.seat, seat: state.cur };
+    }
     switch (state.phase) {
       case 'scouting': return { type: 'scout', card: 0, seat: state.cur };
       case 'idle': {

@@ -1,7 +1,7 @@
 // Game settings (players, monster, Obols...) and the play controls'
 // buttons and keys.
 
-import { tapMode, tapEndTurn, setOff } from './tapMove.js';
+import { tapMode, tapUpdate, tapEndTurn, setOff } from './tapMove.js';
 import { MOVEMENTS } from '../game/rules.js';
 import { PLAYER } from '../app/edition.js';
 import { refreshMarkers } from '../render/board.js';
@@ -50,6 +50,7 @@ export function init() {
     { section: 'Following the bots' },
     { key: 'botSpeed', live: true, label: 'Bot speed', note: 'Watch: each bot waits for the board to finish moving',
       choice: [['fast', 'Fast'], ['normal', 'Normal'], ['watch', 'Watch']] },
+    { key: 'botAsks', live: true, label: 'Companions ask you', note: 'Before they give up a card to a weakness, spend the Sacrificial Fetish, or need Luck to live', bool: true },
     { key: 'botReceipts', live: true, label: 'Turn receipts', note: 'A card for each bot turn (dice, route, what it gained); tap one to look', bool: true },
     { key: 'botFly', live: true, label: 'Gains fly to the team', note: 'Obols, cards and evidence fly from the pawn to its chip', bool: true },
     { key: 'teamStrip', live: true, label: 'Team strip', note: 'Everyone’s Obols, cards and injuries always on screen', bool: true },
@@ -280,4 +281,5 @@ export function setShoulderCam(on, quiet = false) {
   $$('[data-shoulder]').forEach((b) => b.classList.toggle('on', (b.dataset.shoulder === '1') === ui.shoulderCam));
   if (!quiet && !ui.shoulderCam && ui.tool === 'play') frameAhead();
   renderChoices();   // the turn pad (Shoulder) or the arrows over the cells (Board)
+  if (!quiet && ui.mode === 'game') { renderPlay(); if (tapMode()) tapUpdate(); }   // the hint, the big button and the lit spaces differ too
 }

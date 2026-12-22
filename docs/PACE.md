@@ -9,8 +9,8 @@ Built a step at a time, each step measured before the next.
 | 1 | Tap to go: tap a lit space and walk there | built 2026-12-22 |
 | 2 | Automatic dice with a stance: Run, Balanced, Guarded | built 2026-12-22 |
 | 3 | Bots that never waste turns (before anyone is asked to trust them) | 2026-12-22: errands, no foolish deaths; fight deaths open |
-| 4 | Orders for the companions: search here, stay with me, guard, bring that; they ask only about big moments; take over anyone | next |
-| 5 | A shorter evening: 8 or 9 rounds to midnight, richer investigations | needs the full D-SS balance run |
+| 4 | Orders for the companions: search here, stay with me, guard, bring that; they ask only about big moments; take over anyone | built 2026-12-22 |
+| 5 | A shorter evening: 8 or 9 rounds to midnight, richer investigations | next; needs the full D-SS balance run |
 | 6 | Cinematics: full the first time or when the stakes are high, about 2 seconds after that | later |
 
 ## Steps 1 and 2: Tap to go
@@ -79,3 +79,37 @@ the monsters' strength more than the bots' judgement.
 79%, deaths 0.90 to 0.92; the teammates were left to fight alone); the same but standing firm when Defense should hold, and
 keeping out of every blow's reach at the Door (104 nights each, no better). Levers: `BOT_DEF_SUM=0`, `BOT_DOOR_SEARCH=1`,
 `BOT_STORM=0`, `BOT_MEDIC=0`. Tests: `tests/botDanger.test.js`.
+
+## Step 4: orders for the companions (2026-12-22)
+
+The player gives a companion an order at any moment, on anyone's turn, for free (📣 Orders, or tap a companion's chip):
+
+- **Search here**: the markers within 4 spaces of a chosen space, until there are none left.
+- **Stay with me**: within 2 spaces, looking into what is right there.
+- **Guard me**: the same, and fights (or stands in the way of) what comes within 10.
+- **Bring me...**: a card or an Obol of theirs, handed over; given up after 8 rounds.
+- **Your own call** takes it back. **Play X myself** takes them over, and they can be handed back.
+
+The designer's rule: **the danger stays as it was** (no cap on injuries, no rule softened). Staying alive comes before an
+order: out of a blow's way at Death's Door, shelter, a survivor in tow. The companions ask the player only for a rare
+card, a sacrifice, or Luck that would save a life: 3 questions in 55 nights (setting: Companions ask you).
+Code: `src/game/orders.js`, `bot.js` (orderGoals), `src/play/orders.js`, `src/play/bots.js` (asksYou). Tests:
+`tests/orders.test.js`. Not offered online.
+
+Checked with every monster, four investigators, all three companions under orders all night long (a harsher use than any
+player's): no bot errors, no unfinished nights. 55 nights each:
+
+| Orders | Grade | Wins | Deaths |
+|---|---|---|---|
+| None | B | 49 | 37 |
+| A random one every few rounds | B | 40 | 63 |
+| Always searching | B | 37 | 75 |
+| Always with me (before the last two bot fixes) | B | 36 | 79 |
+| Always guarding (before the last two bot fixes) | B | 34 | 84 |
+| A random one every few rounds | D | 19 | 147 |
+
+So orders are for a purpose: held all night they cost wins, because the bots' own plan for a monster beats a standing order.
+Nights without orders come out as before.
+
+**A loop found on the way:** the Lost Child lets nobody investigate, and more than 20 steps from the van a bot leading the
+child circled an Investigation it could never open, with or without orders. It now sees the child to safety first.

@@ -187,6 +187,7 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     const a = msg.action;
     if (!a || !ACTIONS.includes(a.type)) return error(clientId, 'unknown action');
     if (a.type === 'setting') return error(clientId, 'settings are fixed in an online game');
+    if (a.type === 'order' || a.type === 'control') return error(clientId, 'no orders in an online game yet');
     const seat = actorSeat(game.state);
     const s = seats.at(seat);
     if (!s || s.owner !== clientId || s.bot) return error(clientId, s?.owner === clientId ? 'a bot is playing that seat' : `it's ${game.state.players[seat].name}'s decision`);

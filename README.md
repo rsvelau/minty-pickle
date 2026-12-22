@@ -531,6 +531,9 @@ In a game the editor's tools are hidden and everything you press is in the **doc
   themselves, every space in reach is lit, and a tap walks there. A slim bar over the dock shows the dice, the **stance**
   (Run, Balanced, Guarded: which dice move and which guard) and Defense; the action button is **End turn** (dice in hand
   then guard). Tap the dice in the bar for the full tray, to slot by hand. The tutorial still uses Quick movement.
+- **Orders** (designer, 2026-12-22; docs/PACE.md, `src/game/orders.js`, `src/play/orders.js`): you play one investigator and
+  tell the companions what to do (📣 Orders): search here, stay with me, guard me, bring me a card or an Obol. Free, at any
+  moment. They save their own lives first, ask you only at big moments, and any of them can be taken over and handed back.
 
 **Monster tracker** (`src/play/monsterTracker.js`): from midnight, a compact strip at the very top shows the hunted
 monster's health (a bar and the number), its toughness right now (the printed value struck through beside it when

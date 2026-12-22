@@ -24,6 +24,7 @@ import { feedUpdate, feedReset } from './feed.js';
 import { renderMonsterTracker } from './monsterTracker.js';
 import { luckLeft } from '../game/stats.js';
 import { initBots, botUpdate, botsReset, botActing, othersActing } from './bots.js';
+import { initOrders } from './orders.js';
 import { initBotWatch, watchUpdate, watchReset } from './botWatch.js';
 import { describeItem, itemIcon } from '../game/objectives/verbs.js';
 import { sightOn, hidesUntilSeen } from '../game/sight.js';
@@ -144,6 +145,7 @@ export function init() {
   });
   initBots(play);
   initBotWatch(play);
+  initOrders();
   initMap(play);
   initFormulaView(() => renderPlay());   // hold a number to see its formula (formula.js)
   __set_markerUsed((i) => ui.tool === 'play' && play.state.shownUsed.has(i));
@@ -380,7 +382,7 @@ function positionPad() {
   padFwd.normalize();
   // One row just over the dock, or over the tray / a pinned round summary when they're up.
   let top = window.innerHeight;
-  for (const id of ['playHud', 'playTray', 'roundSummary']) {
+  for (const id of ['playHud', 'playTray', 'goBar', 'roundSummary']) {
     const el = document.getElementById(id);
     const r = el && !el.hidden && el.getBoundingClientRect(); if (r && r.height > 0) top = Math.min(top, r.top);   // (fixed: no offsetParent)
   }
@@ -442,7 +444,7 @@ export const CONFIG_KEY = 'minty-pickle.gameConfig';
 // The player edition (app/edition.js) plays the default rules: only these choices are kept (the New game screen's
 // and the display switches); everything else is the default, whatever was saved.
 export const PLAYER_KEYS = new Set(['stance', 'players', 'bots', 'movement', 'monsterStars', 'opLength', 'seatCharacters', 'tocCharacters',
-  'botSpeed', 'botReceipts', 'botFly', 'teamStrip', 'roundSummary', 'botTrails', 'monsterRoute']);
+  'botSpeed', 'botAsks', 'botReceipts', 'botFly', 'teamStrip', 'roundSummary', 'botTrails', 'monsterRoute']);
 export function loadConfig() {
   const cfg = defaultConfig();
   try {
@@ -684,9 +686,11 @@ export function syncPowerOut() {
 // --- Picking a space on the board (Distract) ------------------------------------------
 // The board lights the spaces that can be chosen; a tap on one calls onPick.
 export let cellPick = null; // { cells: Set, onPick(cell) }
-export function startCellPick({ cells, label, onPick, onCancel = null }) {
-  cellPick = { cells: new Set(cells), onPick };
-  play.showPick(cells);
+// (quiet: don't light them, the whole town may do; always: while a bot plays too, for an order.)
+export function startCellPick({ cells, label, onPick, onCancel = null, quiet = false, always = false }) {
+  cellPick = { cells: new Set(cells), onPick, always };
+  document.body.classList.toggle('pick-always', always);
+  if (!quiet) play.showPick(cells);
   $('#pickText').textContent = label;
   $('#pickBar').hidden = false;
   $('#pickCancel').onclick = () => { endCellPick(); onCancel?.(); };
@@ -695,6 +699,7 @@ export function startCellPick({ cells, label, onPick, onCancel = null }) {
 export const cellPicking = () => !!cellPick;
 export function endCellPick() {
   cellPick = null;
+  document.body.classList.remove('pick-always');
   play.showPick(null);
   $('#pickBar').hidden = true;
   renderTray();

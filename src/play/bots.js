@@ -36,14 +36,25 @@ function actingSeat(s) {
   if (!s || s.phase === 'over' || s.phase === 'nostart') return -1;
   return sacrificeSeat(s);   // a discard's player, a Fetish's carrier, or whoever's turn it is
 }
+// The big moments a companion leaves to you (designer, 2026-12-22): giving up a card to the monster's weakness, the
+// Sacrificial Fetish, and Luck when the hit would kill. (Settings → Following the bots; nobody left to ask: they decide.)
+export function asksYou(s) {
+  if (gameConfig?.botAsks === false || localSeats || !s?.players.some((p) => !p.bot && !p.dead)) return false;
+  const r = s.reactions?.[0];
+  if (r) return !!s.players[r.seat]?.bot && (!r.luck || !!r.fell);
+  const seat = actingSeat(s);
+  return (s.sacrifice?.length ?? 0) > 0 && !!s.players[s.sacrifice[0].seat]?.dying && !!s.players[seat]?.bot;
+}
 export const botActing = () => {
   const s = play?.session?.state;
   const seat = actingSeat(s);
+  if (asksYou(s)) return false;
   return seat >= 0 && !!s.players[seat]?.bot;
 };
 
 // Online (app/online.js): which seats this device plays (fn(seat) → true); null: every seat (a local game).
 let localSeats = null;
+export const onlineGame = () => !!localSeats;
 export function setLocalSeats(fn) { localSeats = fn; botUpdate(); }
 // Someone else must act (online: another player's seat, or the server's bot): the controls wait, as for a bot.
 export const othersActing = () => {

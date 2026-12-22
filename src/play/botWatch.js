@@ -28,6 +28,7 @@ import { obolHTML } from './panels.js';
 import { gameConfig, screenOf } from './playView.js';
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
 import { grid } from '../app/config.js';
+import { ordersOn, orderChip, renderOrders } from './orders.js';
 
 let play = null;
 let last = null;            // the last snapshot: { seats: [...], found, keys, round }
@@ -63,6 +64,7 @@ function snapshot(s) {
   return {
     round: s.round, keys: s.keys ?? 0, found: (s.mystery?.found ?? []).length,
     seats: s.players.map((p) => ({
+      order: p.order ? JSON.stringify(p.order) : '', note: p.orderNote ?? '',
       obols: Object.fromEntries(Object.keys(OBOLS).map((t) => [t, p.inventory.obolcraft.filter((o) => o.type === t).length])),
       eq: p.inventory.equipment.map((e) => e.id),
       carry: (p.carry ?? []).map((c) => c.item),
@@ -93,6 +95,7 @@ function diff(a, b, s) {
       if (d > 0) out.push({ seat, gain: false, html: `<span class="bw-inj bw-${k}">✚</span>`, text: `${INJURY_TRACKS[k]?.label ?? k} injury` });
       if (d < 0) out.push({ seat, gain: true, html: `<span class="bw-heal">♥</span>`, text: `${INJURY_TRACKS[k]?.label ?? k} healed` });
     }
+    if (o.order && !n.order && n.note) out.push({ seat, gain: true, html: '📣', text: n.note });   // an order done, or given up
     if (n.white > o.white) out.push({ seat, gain: true, html: '🎲', text: `+${n.white - o.white} white die` });
     if (n.dead && !o.dead) out.push({ seat, gain: false, html: '☠', text: 'fell' });
   });
@@ -172,9 +175,17 @@ function render(s) {
   // The team strip.
   const strip = $('#teamStrip');
   if (strip) {
-    strip.hidden = !playing || !on('teamStrip');
+    const orders = ordersOn(s);
+    strip.hidden = !playing || (!on('teamStrip') && !orders);
+    strip.classList.toggle('orders', orders);
     if (!strip.hidden) {
-      strip.innerHTML = s.players.map((p, k) => {
+      // (The strip switched off: just the companions, small: who, how badly hurt, in danger, and what they were told.)
+      const yours = s.players.filter((p) => !p.bot).length;   // (someone taken over keeps their chip, to be handed back)
+      const small = () => s.players.map((p, k) => (!p.bot && yours < 2 ? '' : `<div class="ts-row${k === s.cur ? ' cur' : ''}${p.dead ? ' dead' : ''}" data-seat="${k}">` +
+        `<span class="ts-chip" style="background:${p.colour}">${esc(p.name)}${p.bot ? '' : ' 🎮'}</span>` +
+        `${s.monsters.some((m) => m.danger?.includes(k)) && !p.dead ? '<b class="ts-danger" title="In danger">⚠</b>' : ''}` +
+        `${['P', 'M', 'S'].map((t) => (p.injuries?.[t] ? `<span class="bw-inj bw-${t}">${p.injuries[t]}</span>` : '')).join('')}${orderChip(s, p)}</div>`)).join('');
+      strip.innerHTML = (!on('teamStrip') ? small() : s.players.map((p, k) => {
         const counts = Object.keys(OBOLS).map((t) => [t, p.inventory.obolcraft.filter((o) => o.type === t).length]).filter(([, n]) => n);
         const inj = ['P', 'M', 'S'].map((t) => (p.injuries?.[t] ? `<span class="bw-inj bw-${t}">${p.injuries[t]}</span>` : '')).join('');
         return `<div class="ts-row${k === s.cur ? ' cur' : ''}${p.dead ? ' dead' : ''}" data-seat="${k}">` +
@@ -182,11 +193,12 @@ function render(s) {
           // Light or dark where they stand (light.js; the rules keep p.lit up to date after every action).
           (p.dead ? '' : `<span class="light-dot" title="${p.lit ? 'In light' : 'In the dark'}">${p.lit ? '☀' : '☾'}</span>`) +
           `<span class="ts-obols">${counts.map(([t, n]) => `${obolHTML(t)}<b>${n}</b>`).join('') || '<i>no Obols</i>'}</span>` +
-          `<span class="ts-eq" title="Equipment">🎒${p.inventory.equipment.length}</span>${(p.carry ?? []).map((c) => `<span class="ts-carry${c.lit === false ? ' out' : ''}" title="Carrying: ${esc(describeItem(c))}">${itemIcon(c.item)}</span>`).join('')}${inj}` +
+          `<span class="ts-eq" title="Equipment">🎒${p.inventory.equipment.length}</span>${(p.carry ?? []).map((c) => `<span class="ts-carry${c.lit === false ? ' out' : ''}" title="Carrying: ${esc(describeItem(c))}">${itemIcon(c.item)}</span>`).join('')}${inj}${orderChip(s, p)}` +
           '</div>';
-      }).join('') + tocRow(s);
+      }).join('') + tocRow(s)) + (orders ? '<button type="button" class="ts-orders" data-orders>📣 Orders</button>' : '');
     }
   }
+  renderOrders();
   // The receipts.
   const box = $('#botReceipts');
   if (box) {
