@@ -22,17 +22,18 @@ for (const sub of Object.keys(manifest.buildings)) {
   test(`${sub}: inside the budget, on its footprint`, async () => {
     const [w, d] = [...LANDMARK_SUBS[sub].footprint].sort((a, b) => b - a);
     const { plain } = await open(sub);
-    const drawn = tris(plain.body) + tris(plain.glow);
+    const drawn = tris(plain.body) + (plain.glow ? tris(plain.glow) : 0);
     assert.ok(drawn <= 2500 * w * d, `${drawn} triangles`);
     assert.ok(tris(plain.shadow) <= drawn / 2, `shadow ${tris(plain.shadow)}`);
     assert.ok(statSync(new URL(manifest.buildings[sub], models)).size <= 151 * 1024);
     for (const g of [plain.body, plain.glow, plain.shadow]) {
+      if (!g) continue;   // (nothing lit on it)
       g.computeBoundingBox();
       const { min, max } = g.boundingBox;
       assert.ok(min.x >= -w / 2 && max.x <= w / 2 && min.z >= -d / 2 && max.z <= d / 2, `${JSON.stringify(g.boundingBox)} on ${w} x ${d}`);
       assert.ok(min.y >= -0.01);
     }
-    assert.ok(plain.body.attributes.normal && plain.body.attributes.color && plain.glow.attributes.color);
+    assert.ok(plain.body.attributes.normal && plain.body.attributes.color && (!plain.glow || plain.glow.attributes.color));
   });
 }
 

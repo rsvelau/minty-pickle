@@ -79,7 +79,18 @@ export function readBuilding(gltf) {
     geo.scale(m(1), m(1), m(1));
     return [part, geo];
   }));
-  return { make, plain: make(false), flipped: null };
+  let halos = [];   // the soft glows round it: [colour, metres across, strength, [x, y, z] metres]
+  try { halos = JSON.parse(extras.halos ?? '[]'); } catch { /* none */ }
+  return { make, plain: Object.assign(make(false), { halos }), flipped: null, extras };
+}
+
+// The list of models (once), and one model's bytes.
+export const modelManifest = (fetchFn = globalThis.fetch) => (manifest ??= fetchFn(`${base()}manifest.json`).then((r) => (r.ok ? r.json() : {})));
+export async function fetchModel(file, fetchFn = globalThis.fetch) {
+  const res = await fetchFn(base() + file);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  // (A .json file is a model wrapped as { "glb": base64 }, for hosts that won't serve .glb: as in characters.js.)
+  return file.endsWith('.json') ? base64Buffer((await res.json()).glb) : res.arrayBuffer();
 }
 
 // Fetch a building's model (once): a promise of true when buildingModel(sub) has it, false when there's none. null
@@ -89,16 +100,11 @@ export function wantBuilding(sub, { fetchFn = globalThis.fetch } = {}) {
   if (pending.has(sub)) return pending.get(sub);
   const job = (async () => {
     try {
-      manifest ??= fetchFn(`${base()}manifest.json`).then((r) => (r.ok ? r.json() : {}));
-      const file = (await manifest).buildings?.[sub];
+      const file = (await modelManifest(fetchFn)).buildings?.[sub];
       if (!file) return false;
       const loader = new GLTFLoader();
       loader.setMeshoptDecoder(MeshoptDecoder);
-      const res = await fetchFn(base() + file);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      // (A .json file is a model wrapped as { "glb": base64 }, for hosts that won't serve .glb: as in characters.js.)
-      const bytes = file.endsWith('.json') ? base64Buffer((await res.json()).glb) : await res.arrayBuffer();
-      loaded.set(sub, readBuilding(await loader.parseAsync(bytes, '')));
+      loaded.set(sub, readBuilding(await loader.parseAsync(await fetchModel(file, fetchFn), '')));
       return true;
     } catch (err) { console.warn(`Building ${sub} didn't load; keeping the built-in one.`, err); return false; }
   })();
@@ -111,5 +117,5 @@ export function buildingModel(sub, flip = false) {
   const b = loaded.get(sub);
   if (!b) return null;
   if (!flip) return b.plain;
-  return (b.flipped ??= b.make(true));
+  return (b.flipped ??= Object.assign(b.make(true), { halos: b.plain.halos }));
 }

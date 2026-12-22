@@ -15,6 +15,7 @@ import { BUILDING_TYPES, buildingIds, roomIds, typeAt, unitRooms } from '../core
 import { clutterOf } from '../core/clutter.js';
 import { interiorKinds } from './interiorProps.js';
 import { marketKinds } from './marketProps.js';
+import { pieceMaterial, pieceModel, wantPieces } from './pieceModels.js';
 
 
 // --- geometry helpers --------------------------------------------------------
@@ -1741,8 +1742,17 @@ function ford({ along, rnd }) {
 
 // --- renderer ------------------------------------------------------------------
 
-export function createProps(group, { firGeo, firMat }) {
+// `onModel`: called when a pack of Blender-made pieces has arrived and replaced the code-built ones (redraw the board).
+export function createProps(group, { firGeo, firMat, onModel = () => {} }) {
   const kinds = buildKinds();
+  // The pieces made in Blender (render/pieceModels.js), once their pack has loaded; firs bend in the wind.
+  const pieceMat = pieceMaterial(), firPieceMat = pieceMaterial();
+  const plainPiece = firPieceMat.onBeforeCompile, bend = firMat.userData.bend;
+  firPieceMat.onBeforeCompile = (shader) => { plainPiece(shader); bend?.(shader); };
+  firPieceMat.customProgramCacheKey = () => 'pieces-fir';
+  for (const mat of [pieceMat, firPieceMat]) { flickerize(mat, { part: 'emissive' }); terrainify(mat, { instance: true }); }
+  const geoOf = (kind) => pieceModel(kind)?.geo ?? (kind === 'fir' ? firGeo : kinds[kind]);
+  let last = null, gone = false;
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   // Unlit, glowing materials for the start space.
   const glow = {
@@ -1784,11 +1794,12 @@ export function createProps(group, { firGeo, firMat }) {
   // How far each prop reaches from its centre (cells, at scale 1), for
   // keeping it clear of neighbouring walls. Firs are scaled specially.
   const reach = {};
-  for (const [kind, geo] of Object.entries(kinds)) {
+  const measure = (kind, geo) => {
     geo.computeBoundingBox();
     const b = geo.boundingBox;
     reach[kind] = Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z));
-  }
+  };
+  for (const [kind, geo] of Object.entries(kinds)) measure(kind, geo);
   reach.fir = m(7) * 0.3;
   // The ground's water and its bank are placed as one: the same reach, so keepInside moves and shrinks them together.
   for (const [w, b] of [['puddleWater', 'puddleBank'], ['puddlesWater', 'puddlesBank'], ['rutsWater', 'rutsMud']]) reach[w] = reach[b] = Math.max(reach[w], reach[b]);
@@ -1812,7 +1823,7 @@ export function createProps(group, { firGeo, firMat }) {
   // batches that are off screen. Light kinds stay one batch (fewer draw calls).
   const CHUNK = 6;
   const CHUNK_MIN_TRIS = 20000;
-  const trisPer = (kind) => { const g = kind === 'fir' ? firGeo : kinds[kind]; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const trisPer = (kind) => { const g = geoOf(kind); return (g.index ? g.index.count : g.attributes.position.count) / 3; };
 
   // `key` is the kind, or kind@chunk for a chunked kind.
   function meshFor(key, kind, needed) {
@@ -1820,11 +1831,10 @@ export function createProps(group, { firGeo, firMat }) {
     if (mesh && mesh.instanceMatrix.count >= needed) return mesh;
     if (mesh) { group.remove(mesh); mesh.dispose(); }
     const cap = Math.max(64, Math.ceil(needed * 1.5));
-    mesh = kind === 'fir'
-      ? new THREE.InstancedMesh(firGeo, firMat, cap)
-      : new THREE.InstancedMesh(kinds[kind], glow[kind] ?? material, cap);
-    mesh.castShadow = !glow[kind];
-    if (glow[kind]) mesh.renderOrder = 3;
+    const model = pieceModel(kind);
+    mesh = new THREE.InstancedMesh(geoOf(kind), model ? (kind === 'fir' ? firPieceMat : pieceMat) : kind === 'fir' ? firMat : glow[kind] ?? material, cap);
+    mesh.castShadow = model ? model.cast : !glow[kind];
+    if (glow[kind] && !model) mesh.renderOrder = 3;
     mesh.receiveShadow = true;
     mesh.raycast = () => {};
     mesh.count = 0;
@@ -1836,6 +1846,7 @@ export function createProps(group, { firGeo, firMat }) {
 
   // ctx: { visible, cellToWorld(x,y), baseY(i) }
   function update(grid, ctx) {
+    last = [grid, ctx];
     const placements = {}; // kind -> array of [x, y, z, rot, scale]
     if (ctx.visible) {
       const ids = buildingIds(grid);
@@ -1912,6 +1923,7 @@ export function createProps(group, { firGeo, firMat }) {
         }
       });
     }
+    askFor(Object.keys(placements));
     const batches = {}; // key -> placements
     for (const [kind, list] of Object.entries(placements)) {
       const chunked = list.length * trisPer(kind) >= CHUNK_MIN_TRIS;
@@ -1929,8 +1941,8 @@ export function createProps(group, { firGeo, firMat }) {
       const kind = key.split('@')[0];
       const mesh = meshFor(key, kind, list.length);
       list.forEach(([x, y, z, rot, scale, i], n) => {
-        // Firs are unit-height geometry: scale to young trees ~5-8 m.
-        const s = kind === 'fir'
+        // Code-built firs are unit-height geometry: scale to young trees ~5-8 m.
+        const s = kind === 'fir' && !pieceModel(kind)
           ? tmpS.set(m(7) * 0.3 * scale, m(7) * scale, m(7) * 0.3 * scale)
           : tmpS.setScalar(scale);
         tmpM.compose(tmpP.set(x, y, z), tmpQ.setFromAxisAngle(UP, rot), s);
@@ -1947,7 +1959,26 @@ export function createProps(group, { firGeo, firMat }) {
   }
 
   function clear() {
+    gone = true;
+    drop();
+  }
+  function drop() {
     for (const k in meshes) { group.remove(meshes[k]); meshes[k].dispose(); delete meshes[k]; }
+  }
+
+  // The Blender pieces for what's on the board: drawn afresh as each pack arrives.
+  const asked = new Set();
+  function askFor(list) {
+    const news = new Set(list.filter((k) => !asked.has(k) && !pieceModel(k)));
+    if (!news.size) return;
+    for (const k of news) asked.add(k);
+    wantPieces(news, () => {
+      if (gone || !last) return;
+      for (const kind of Object.keys(kinds)) if (pieceModel(kind) && kind !== 'fir') measure(kind, pieceModel(kind).geo);
+      drop();
+      update(...last);
+      onModel();
+    });
   }
 
   // Hazards blink; the painted start box pulses.
