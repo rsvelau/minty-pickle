@@ -8,7 +8,7 @@ Built a step at a time, each step measured before the next.
 |---|---|---|
 | 1 | Tap to go: tap a lit space and walk there | built 2026-12-22 |
 | 2 | Automatic dice with a stance: Run, Balanced, Guarded | built 2026-12-22 |
-| 3 | Bots that never waste turns (before anyone is asked to trust them) | started 2026-12-22: errands |
+| 3 | Bots that never waste turns (before anyone is asked to trust them) | 2026-12-22: errands, no foolish deaths; fight deaths open |
 | 4 | Orders for the companions: search here, stay with me, guard, bring that; they ask only about big moments; take over anyone | next |
 | 5 | A shorter evening: 8 or 9 rounds to midnight, richer investigations | needs the full D-SS balance run |
 | 6 | Cinematics: full the first time or when the stakes are high, about 2 seconds after that | later |
@@ -48,4 +48,34 @@ Errands, the same 260 nights before and after (52 monsters, one seed each, 4 pla
 
 Idle: three turns running within 2 spaces before midnight, no monster out, and the team gaining nothing. All-D teams name
 the monster too late to have any waiting turns, so nothing changes for them. **Deaths have not moved**: 11 in 260 nights
-come before midnight, the rest in the fight. That is the next thing to work on, with the 17 nights left.
+come before midnight, the rest in the fight (below).
+
+## Fight deaths (2026-12-22)
+**What the bots got wrong**, from 92 deaths in 98 nights, each traced to the victim's last turn:
+- Two attacks declared on one investigator were counted as one hit (`monsterTurn.js predictVictims`), and Defense was sized
+  for the worst blow alone, though it wears down blow by blow. Both now count every blow.
+- At Death's Door any damage kills, but they still answered Investigate?, calmed the Insane Survivor (an attack), and ended
+  turns outdoors in a Lightning Storm. Now they leave Investigations to teammates who aren't at the Door, refuse, and go in.
+- Running at Death's Door, they stopped at the nearest safe space, and a teammate's move then made them the target. They
+  now prefer a space out of reach whatever the others do.
+- They never treated each other. A Medical Kit now goes to a teammate with a tier 2 injury: within 8
+  steps in the fight, within 30 before the monster is out.
+
+**What it did** (260 fresh nights, 52 monsters, D to S, 4 players, the same nights before and after):
+
+| | Before | After |
+|---|---|---|
+| Wins | 82% | 81% (5 nights lost, 3 gained: chance) |
+| Deaths a night | 0.88 | 0.89 |
+| Deaths in a won night | 0.25 | 0.20 |
+| Deaths before midnight | 26 | 22 |
+| Nights with an idle bot | 29 | 32 (some now shelter from a storm at Death's Door) |
+
+So the foolish acts are gone and the balance is unchanged, but **the total has not fallen**. Three quarters of the deaths come
+in lost nights, where the whole team goes down, and half the victims lose two or more tiers in a single round. That is
+the monsters' strength more than the bots' judgement.
+
+**Tried and dropped:** running as soon as two blows could kill, instead of only at Death's Door (260 other nights: wins 81% to
+79%, deaths 0.90 to 0.92; the teammates were left to fight alone); the same but standing firm when Defense should hold, and
+keeping out of every blow's reach at the Door (104 nights each, no better). Levers: `BOT_DEF_SUM=0`, `BOT_DOOR_SEARCH=1`,
+`BOT_STORM=0`, `BOT_MEDIC=0`. Tests: `tests/botDanger.test.js`.
