@@ -130,7 +130,8 @@ triangles of figures), both held 60 fps (slowest 10%: 58–59) on the reference 
 the 30 fps budget. The six figures cost ~7 ms of frame time over a plain shadow-redraw frame; each further
 figure ~0.25 ms. **The limits stand.** What binds first now is file size (~80 bytes per flat-shaded triangle:
 the investigators sit at 413–434 KB of 450), not the phone. Low quality wasn't measured: it turns shadows off,
-the largest part of the figures' cost, so it can only be cheaper. (The frame-cost column, which waits for the
+the largest part of the figures' cost, so it can only be cheaper. (2026-12-22: the investigators are smooth shaded now
+and sit at 290–330 KB, 4,200–5,000 triangles; not yet re-measured on the phone.) (The frame-cost column, which waits for the
 GPU every frame and errs high, put 24 figures' slowest 10% at 42 ms; the frame rate never dropped below 57.)
 
 Why these numbers: 2,000 a space is what one tile filling a close-up can cost (a close-up takes in a few

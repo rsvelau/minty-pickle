@@ -29,6 +29,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import face_kit as FK  # noqa: E402
 import investigator_kit as K  # noqa: E402
 import texture_kit as TK  # noqa: E402
 
@@ -127,28 +128,14 @@ def mikey(f):
     K.collar(f, [(1.465, 0.115, 0.09), (1.54, 0.076, 0.068)], C["red_dark"], lo=50, hi=310, step=26)
     K.neck(f, C["skin"])
 
-    hs = K.head(f, K.face_shape(nose=1.05, chin=1.1, jaw=1.1), cap=C["stubble"])
-    TK.paint_face(cv, _face_base(cv, hs, C), dict(
-        skin=C["skin"], shade=C["shade"], sclera=C["sclera"], iris=C["iris"], lash=C["lash"],
-        brow=C["brow"], lip=C["lip"], stubble=C["stubble"], eye_deg=22, eye_z=1.672, brow_z=1.69,
-        nose_z=1.628, mouth_z=1.596))
-
-    # Long hair: a shell parted in the middle falling round the face, a curtain down the back,
-    # two locks over the shoulders and a few strays.
-    yc = hs.yc
-    shell = [(1.822, 0.004, 0.004, 0.005, 3, 0.002), (1.81, 0.06, 0.056, 0.072, 3, 0.02),
-             (1.797, 0.08, 0.078, 0.094, 4, 0.024), (1.776, 0.094, 0.096, 0.106, 6, 0.026),
-             (1.75, 0.1, 0.104, 0.112, 15, 0.026), (1.72, 0.103, 0.108, 0.115, 30, 0.026),
-             (1.69, 0.106, 0.11, 0.117, 40, 0.026), (1.655, 0.108, 0.109, 0.119, 47, 0.026),
-             (1.62, 0.11, 0.106, 0.12, 52, 0.026), (1.585, 0.112, 0.102, 0.121, 56, 0.026),
-             (1.55, 0.114, 0.096, 0.122, 59, 0.026), (1.52, 0.116, 0.09, 0.123, 61, 0.025),
-             (1.495, 0.118, 0.086, 0.124, 63, 0.022)]
-    sh = K.hair_shell(f, shell, yc, M=11, rag=[0, -0.012, 0, -0.018, -0.004, -0.01, 0, -0.016, -0.006, -0.012, 0],
-                      colour=C["hair"])
-    TK.hair_strands(cv, sh.rect, C["hair"], C["hair_dark"], C["hair_light"], seed=1)
-    x, _ = sh.px(0.25, 0)                              # the middle parting, darker, at the crown
-    cv.line(x, sh.rect[1], x, sh.rect[1] + sh.h * 0.2, 2.5, C["hair_dark"], 0.8, within=sh.rect)
-    back = [(1.58, 0.105, 0.124, 0.024), (1.53, 0.11, 0.125, 0.026), (1.48, 0.118, 0.128, 0.026),
+    hd = K.person_head(f, "mikey", dict(skin=C["skin"], shade=C["shade"], sclera=C["sclera"], iris=C["iris"], lash=C["lash"], brow=C["brow"],
+                                         lip=C["lip"], beard_col=C["stubble"]), ears=False)
+    # Long hair, parted in the middle: a cap from the hairline falling round the face, a curtain down the back,
+    # two locks over the shoulders.
+    yc = hd.yc
+    K.cap_hair(f, hd, C["hair"], C["hair_dark"], C["hair_light"], line="face", lift=0.02, side=0.017, back=0.02, front=0.014,
+               bottom=1.5, part=0, clump=0.004, flare=0.12, rag=0.018, wave=0.0025, seed=1)
+    back = [(1.545, 0.1, 0.112, 0.024), (1.515, 0.112, 0.128, 0.026), (1.48, 0.118, 0.128, 0.026),
             (1.43, 0.126, 0.134, 0.026), (1.38, 0.132, 0.142, 0.024), (1.33, 0.135, 0.147, 0.022),
             (1.28, 0.137, 0.15, 0.02)]
     brings = []
@@ -164,23 +151,16 @@ def mikey(f):
     f.B.loft_tex(brings, "hair_back", sb, cap1=C["hair_dark"])
     TK.hair_strands(cv, sb.rect, C["hair"], C["hair_dark"], C["hair_light"], seed=2, length=sb.h * 0.5)
     for side in (1, -1):
-        for (x0, y0, z0), wd, ln in (((0.086, -0.058, 1.64), 0.02, 1.0), ((0.104, -0.02, 1.6), 0.016, 0.85)):
+        for (x0, y0, z0), wd, ln in (((0.082, -0.046, 1.6), 0.019, 0.9), ((0.1, -0.016, 1.58), 0.016, 0.8)):
             path = []
             for k in range(6):
                 t = k / 5
                 p = Vector((side * (x0 + 0.03 * t), y0 - 0.075 * t * ln + f.slouch(1.5), z0 - 0.27 * t * ln))
-                path.append((p, wd * (1 - 0.5 * t), 0.012 * (1 - 0.4 * t)))
+                path.append((p, wd * (1 - 0.5 * t) * (0.4 if k == 0 else 1), 0.012 * (1 - 0.4 * t) * (0.4 if k == 0 else 1)))
             K.tube(f, path, "hair_lock", None, n=6, ref=(0, -1, 0), cap1=C["hair_dark"], rect="hair2")
 
     _arms_and_hands(f, C, plaid=True)
     _legs_jeans_boots(f, C)
-
-
-def _face_base(cv, hs, C):
-    """Skin over the whole head rectangle (hair covers the rest) with a little grain; returns hs."""
-    cv.rect(hs.rect, C["skin"])
-    cv.noise(hs.rect, 0.025, cell=3, seed=5)
-    return hs
 
 
 def _arms_and_hands(f, C, plaid=False):
@@ -192,7 +172,7 @@ def _arms_and_hands(f, C, plaid=False):
     s = None
     for side in ("L", "R"):
         s = K.sleeve(f, side, stops, n=12, cuff_colour=C["red_dark"])
-        K.mitten(f, side, C["skin"])
+        FK.hand(f, side, C["skin"])
     TK.plaid(cv, s.rect, C["red"], [(0, 9, C["black"], 0.75), (13, 3, C["red_dark"], 0.6),
                                     (22, 2, C["stripe_lt"], 0.5)], period=30, offset=(7, 0))
     x0, y0, x1, y1 = s.rect
@@ -293,31 +273,11 @@ def dylan(f):
              lo=46, hi=314, step=22, th=0.022, top=C["lining"])
     K.neck(f, C["skin"], r=0.054)
 
-    hs = K.head(f, K.face_shape(nose=1.15, lips=1.5, chin=1.0, jaw=1.2), width=1.02, cap=C["skin"])
-    TK.paint_face(cv, _face_base(cv, hs, C), dict(
-        skin=C["skin"], shade=C["shade"], sclera=C["sclera"], iris=C["iris"], lash=C["lash"], brow=C["brow"],
-        lip=C["lip"], eye_deg=22, eye_z=1.672, brow_z=1.69, nose_z=1.626, mouth_z=1.596, mouth_deg=17,
-        brow_w=(3.6, 3.2, 2.6, 1.8)))
-    K.ears(f, hs.yc, mix(C["skin"], C["shade"], 0.3), width=1.02)
-    # Curly taper: tight curls on top (bumpy), faded short at the temples, behind the ears and the nape.
-    # (Closed all round on top, t0 = 0: curls have no parting.)
-    taper = [(1.826, 0.004, 0.004, 0.005, 0, 0.002), (1.82, 0.048, 0.046, 0.054, 0, 0.022),
-             (1.81, 0.076, 0.074, 0.084, 0, 0.028), (1.796, 0.094, 0.093, 0.104, 0, 0.032),
-             (1.777, 0.101, 0.101, 0.111, 0, 0.033), (1.756, 0.1, 0.102, 0.113, 18, 0.03),
-             (1.735, 0.092, 0.098, 0.11, 40, 0.016), (1.71, 0.088, 0.093, 0.107, 62, 0.008),
-             (1.685, 0.087, 0.09, 0.106, 80, 0.006), (1.655, 0.086, 0.086, 0.103, 98, 0.005),
-             (1.625, 0.084, 0.081, 0.096, 114, 0.005), (1.6, 0.08, 0.078, 0.088, 124, 0.004)]
-    sh = K.hair_shell(f, taper, hs.yc, M=15, bumps=lambda i: 0.009 if 1 <= i <= 5 else 0.0, cap1=C["fade"],
-                      colour=C["hair"])
-    x0, y0, x1, y1 = sh.rect
-    cv.rect(sh.rect, C["hair"])
-    TK.hair_strands(cv, (x0, y0, x1, y0 + (y1 - y0) * 0.45), C["hair"], C["hair_dark"], C["hair_light"], seed=6,
-                    count=900, length=6, curl=1.6, width=1.6)
-    for k in range(int((y1 - y0) * 0.55)):             # the fade: darker hair into skin tone
-        t = k / ((y1 - y0) * 0.55)
-        y = y0 + (y1 - y0) * 0.45 + k
-        cv.rect((x0, y, x1, y + 1), mix(C["hair"], C["fade"], t * 0.9))
-    cv.noise((x0, y0 + (y1 - y0) * 0.45, x1, y1), 0.15, cell=2, seed=12)
+    hd = K.person_head(f, "dylan", dict(skin=C["skin"], shade=C["shade"], sclera=C["sclera"], iris=C["iris"], lash=C["lash"], brow=C["brow"],
+                                         lip=C["lip"]))
+    # Curly taper: tight curls on top, faded short at the temples, behind the ears and the nape.
+    K.cap_hair(f, hd, C["hair"], C["hair_dark"], C["hair_light"], line="sharp", lift=0.03, side=0.012, back=0.013, front=0.009,
+               flat=0.9, curls=0.007, curl=1.6, fade=1.735, fade_col=C["fade"], seed=6)
 
     stops = [("u", -0.15, 0.08, 0.064), ("u", 0.06, 0.087, 0.081), ("u", 0.3, 0.084, 0.079),
              ("u", 0.58, 0.08, 0.076), ("u", 0.86, 0.078, 0.074), ("f", 0.1, 0.076, 0.072),
@@ -325,7 +285,7 @@ def dylan(f):
              ("f", 0.9, 0.048, 0.046), ("f", 1.0, 0.044, 0.042)]
     for side in ("L", "R"):
         ss = K.sleeve(f, side, stops, n=12, cuff_colour=C["puffer_dark"], lining=0.7)
-        K.mitten(f, side, C["skin"], size=1.04)
+        FK.hand(f, side, C["skin"], size=1.04)
     TK.quilted(cv, ss.rect, C["puffer"], C["seam"], every=22)
     x0, y0, x1, y1 = ss.rect
     cv.rect((x0, y1 - (y1 - y0) * 0.14, x1, y1), C["puffer_dark"])          # knit cuffs
@@ -413,57 +373,37 @@ def monica(f):
     x, y = s.at(0, 1.2)
     cv.ellipse(x, y, 18, 6, C["top_dark"], 0.35, soft=1.0, within=s.rect)      # under the bust
     K.neck(f, C["skin"], r=0.05)
-    K.torus(f, (0, 0.008, 1.53), (0, 0, 1), (0, -1, 0), 0.057, 0.0065, C["gold"], "necklace", segs=16, sides=4)
+    K.torus(f, (0, 0.008, 1.53), (0, 0, 1), (0, -1, 0), 0.057, 0.0065, C["gold"], "necklace", segs=12, sides=3)
 
-    hs = K.head(f, K.face_shape(nose=0.85, lips=1.6, cheek=1.3, chin=0.9, jaw=0.8), width=0.97, cap=C["skin"])
-    TK.paint_face(cv, _face_base(cv, hs, C), dict(
-        skin=C["skin"], shade=C["shade"], sclera=C["sclera"], iris=C["iris"], lash=C["lash"], brow=C["brow"],
-        lip=C["lip"], blush=C["blush"], eye_deg=22, eye_z=1.673, brow_z=1.692, nose_z=1.628, mouth_z=1.597,
-        mouth_deg=15, eye_w=10, eye_h=0.0064, lashes=True, brow_w=(2.6, 2.4, 2.0, 1.2)))
-    x, y = hs.at(0, 1.597)                                                   # brown lip liner
-    ppd, ppm = hs.px_per_deg(), hs.px_per_m()
-    cv.ellipse(x, y, 15.5 * ppd, 0.0095 * ppm, C["liner"], 0.6, within=hs.rect)
-    cv.ellipse(x, y - 0.0035 * ppm, 14.5 * ppd, 0.0034 * ppm, mix(C["lip"], C["shade"], 0.2), 1.0, within=hs.rect)
-    cv.ellipse(x, y + 0.0045 * ppm, 13 * ppd, 0.0046 * ppm, C["lip"], 1.0, within=hs.rect)
-    cv.line(x - 15 * ppd, y, x + 15 * ppd, y, 1.2, C["liner"], 0.9, within=hs.rect)
-    K.ears(f, hs.yc, mix(C["skin"], C["shade"], 0.25), width=0.97, size=0.9)
+    hd = K.person_head(f, "monica", dict(skin=C["skin"], shade=C["shade"], sclera=C["sclera"], iris=C["iris"], lash=C["lash"], brow=C["brow"],
+                                         lip=C["lip"], blush=C["blush"]), ear_size=0.9)
     # Slicked back into a high ponytail; hoops; the scrunchie.
-    sleek = [(1.812, 0.004, 0.004, 0.005, 0, 0.002), (1.803, 0.05, 0.046, 0.06, 0, 0.012),
-             (1.792, 0.072, 0.07, 0.085, 0, 0.013), (1.776, 0.084, 0.082, 0.098, 0, 0.014),
-             (1.757, 0.087, 0.086, 0.104, 12, 0.014), (1.735, 0.085, 0.09, 0.106, 32, 0.012),
-             (1.712, 0.085, 0.091, 0.106, 52, 0.011), (1.69, 0.085, 0.09, 0.106, 76, 0.01),
-             (1.665, 0.084, 0.088, 0.104, 104, 0.01), (1.635, 0.082, 0.085, 0.099, 122, 0.01),
-             (1.6, 0.074, 0.08, 0.092, 136, 0.01)]
-    sh = K.hair_shell(f, sleek, hs.yc, M=11, colour=C["hair"])
-    TK.hair_strands(cv, sh.rect, C["hair"], C["hair_dark"], C["hair_light"], seed=31, angle=80)
-    x0, y0, x1, y1 = sh.rect
-    for k in range(5):                                                       # combed-back shine
-        cv.line(x0 + (x1 - x0) * (0.12 + k * 0.06), y0 + 4, x0 + (x1 - x0) * (0.1 + k * 0.06), y1 - 6, 1.4,
-                C["hair_light"], 0.5)
-    yc = hs.yc
-    path = [((0, yc + 0.07, 1.79), 0.03, 0.03), ((0, yc + 0.095, 1.805), 0.037, 0.037),
+    K.cap_hair(f, hd, C["hair"], C["hair_dark"], C["hair_light"], line="sleek", lift=0.012, side=0.007, back=0.009, front=0.007,
+               clump=0.001, shine=True, swept=True, seed=31)
+    yc = hd.yc
+    path = [((0, yc + 0.05, 1.768), 0.03, 0.03), ((0, yc + 0.088, 1.799), 0.037, 0.037),
             ((0, yc + 0.12, 1.806), 0.04, 0.036), ((0, yc + 0.148, 1.785), 0.042, 0.037),
             ((0, yc + 0.166, 1.745), 0.043, 0.037), ((0, yc + 0.175, 1.695), 0.041, 0.035),
             ((0, yc + 0.172, 1.645), 0.038, 0.032), ((0, yc + 0.164, 1.595), 0.033, 0.029),
             ((0, yc + 0.152, 1.545), 0.027, 0.024), ((0, yc + 0.14, 1.5), 0.018, 0.017),
             ((0, yc + 0.13, 1.46), 0.006, 0.006)]
-    sp = K.tube(f, path, "ponytail", None, n=8, cap0=C["hair"], cap1=C["hair_dark"], rect=K.LAYOUT["hair2"])
+    sp = K.tube(f, path, "ponytail", None, n=7, cap0=C["hair"], cap1=C["hair_dark"], rect=K.LAYOUT["hair2"])
     TK.hair_strands(cv, sp.rect, C["hair"], C["hair_dark"], C["hair_light"], seed=32, length=sp.h * 0.4)
     x0, y0, x1, y1 = sp.rect
     cv.rect((x0, y0, x1, y0 + (y1 - y0) * 0.1), C["top"])                     # scrunchie
     cv.noise((x0, y0, x1, y0 + (y1 - y0) * 0.1), 0.2, cell=2, seed=33)
-    K.torus(f, (0, yc + 0.09, 1.802), (0, 0.6, 0.35), (0, 0, 1), 0.04, 0.014, C["top"], "ponytail", segs=10,
+    K.torus(f, (0, yc + 0.083, 1.796), (0, 0.6, 0.35), (0, 0, 1), 0.04, 0.014, C["top"], "ponytail", segs=10,
             sides=4)
     for sx in (1, -1):
         K.torus(f, (sx * 0.089, yc + 0.012, 1.585), (1, 0, 0), (0, 0, 1), 0.031, 0.0045, C["gold"], "earring",
-                segs=16, sides=4)
+                segs=12, sides=3)
 
     stops = [("u", -0.15, 0.052, 0.04), ("u", 0.06, 0.054, 0.05), ("u", 0.32, 0.05, 0.047),
              ("u", 0.62, 0.047, 0.045), ("u", 0.88, 0.044, 0.042), ("f", 0.1, 0.042, 0.04),
              ("f", 0.4, 0.04, 0.038), ("f", 0.7, 0.038, 0.036), ("f", 0.9, 0.036, 0.035), ("f", 1.0, 0.035, 0.034)]
     for side in ("L", "R"):
         ss = K.sleeve(f, side, stops, n=12, cuff_colour=C["top_black"], lining=0.75)
-        K.mitten(f, side, C["skin"], size=0.92)
+        FK.hand(f, side, C["skin"], size=0.92)
     cv.rect(ss.rect, C["top"])
     x0, y0, x1, y1 = ss.rect
     xm = (x0 + x1) / 2
@@ -553,44 +493,23 @@ def susan(f):
     cv.ellipse(x, y, 20, 7, (0, 0, 0), 0.18, soft=1.0, within=s.rect)
     K.neck(f, C["skin"], r=0.049)
 
-    def freckles_on(i, j):
-        return None
-
-    hs = K.head(f, K.face_shape(nose=0.8, lips=1.2, cheek=1.2, chin=0.85, jaw=0.7), width=0.97, cap=C["skin"])
-    TK.paint_face(cv, _face_base(cv, hs, C), dict(
-        skin=C["skin"], shade=C["shade"], sclera=C["sclera"], iris=C["iris"], lash=C["lash"], brow=C["brow"],
-        lip=C["lip"], blush=C["blush"], freckles=C["freckle"], eye_deg=22, eye_z=1.673, brow_z=1.693,
-        nose_z=1.628, mouth_z=1.598, mouth_deg=14, eye_w=10, eye_h=0.0064, lashes=True,
-        brow_w=(2.6, 2.4, 2.0, 1.3)))
+    hd = K.person_head(f, "susan", dict(skin=C["skin"], shade=C["shade"], sclera=C["sclera"], iris=C["iris"], lash=C["lash"], brow=C["brow"],
+                                         lip=C["lip"], blush=C["blush"], freckles=C["freckle"]), ears=False)
     # Big shoulder-length curls with a velvet headband; a few loose ringlets round the face.
-    curls = [(1.835, 0.004, 0.004, 0.005, 3, 0.002), (1.826, 0.056, 0.052, 0.064, 3, 0.026),
-             (1.812, 0.084, 0.082, 0.094, 4, 0.032), (1.792, 0.104, 0.102, 0.114, 6, 0.036),
-             (1.768, 0.117, 0.114, 0.126, 13, 0.038), (1.74, 0.124, 0.12, 0.132, 26, 0.04),
-             (1.71, 0.128, 0.122, 0.136, 36, 0.041), (1.675, 0.132, 0.122, 0.14, 45, 0.042),
-             (1.64, 0.136, 0.119, 0.143, 51, 0.042), (1.6, 0.14, 0.114, 0.146, 55, 0.04),
-             (1.56, 0.143, 0.108, 0.148, 57, 0.038), (1.52, 0.145, 0.103, 0.149, 59, 0.034),
-             (1.488, 0.146, 0.1, 0.148, 60, 0.03)]
-    sh = K.hair_shell(f, curls, hs.yc, M=13, bumps=lambda i: 0.014 if i >= 3 else 0.007,
-                      rag=[0, -0.03, -0.01, -0.035, 0, -0.025, -0.01, -0.03, 0, -0.02, -0.012, -0.028, 0],
-                      colour=C["hair"])
-    TK.hair_strands(cv, sh.rect, C["hair"], C["hair_dark"], C["hair_light"], seed=42, count=1400, length=7,
-                    curl=1.8, width=1.7)
-    x0, y0, x1, y1 = sh.rect
-    vb0, vb1 = sh.vs[2], sh.vs[3]                                            # the headband (outer half)
-    cv.rect((x0, y0 + vb0 * (y1 - y0), x0 + (x1 - x0) * 0.5, y0 + vb1 * (y1 - y0)), C["headband"])
-    cv.noise((x0, y0 + vb0 * (y1 - y0), x0 + (x1 - x0) * 0.5, y0 + vb1 * (y1 - y0)), 0.08, cell=2, seed=43)
-    for side in (1, -1):                                                     # ringlets framing the face
-        for x0_, z0, ln in ((0.075, 1.7, 0.09), (0.095, 1.66, 0.1)):
-            path = []
-            for k in range(6):
-                t = k / 5
-                p = Vector((side * (x0_ + 0.012 * math.sin(t * 9)), hs.yc - 0.085 + 0.01 * t,
-                            z0 - ln * t))
-                path.append((p, 0.012 * (1 - 0.4 * t), 0.01))
-            K.tube(f, path, "hair_lock", None, n=4, ref=(0, -1, 0), cap1=C["hair_dark"], rect="hair2")
+    K.cap_hair(f, hd, C["hair"], C["hair_dark"], C["hair_light"], line="face", lift=0.026, side=0.032, back=0.038, front=0.011, part=22,
+               bottom=1.5, curls=0.009, curl=1.8, flare=0.12, rag=0.03, seed=42)
+    # the velvet headband, over the crown from ear to ear
+    band = []
+    for k in range(13):
+        a = math.radians(-78 + 13 * k)
+        r = Vector((math.sin(a) * 0.1165, hd.yc - 0.012 - 0.012 * math.cos(a), 1.7 + math.cos(a) * 0.1155))
+        n = Vector((math.sin(a), 0, math.cos(a)))
+        band.append([r + Vector((0, -0.013, 0)) - n * 0.012, r + Vector((0, -0.011, 0)) + n * 0.005, r + Vector((0, 0.011, 0)) + n * 0.007,
+                     r + Vector((0, 0.013, 0)) - n * 0.012])
+    f.B.loft(band, "head", lambda i, j: C["headband"], closed=False)
     for k in range(7):                                                       # ringlets round the ends
         a = math.radians(120 + k * 20)
-        x0_, y0_ = math.sin(a) * 0.15, hs.yc - math.cos(a) * 0.15
+        x0_, y0_ = math.sin(a) * 0.15, hd.yc - math.cos(a) * 0.15
         path = []
         for m in range(5):
             t = m / 4
@@ -606,7 +525,7 @@ def susan(f):
              ("f", 0.93, 0.043, 0.041), ("f", 1.02, 0.04, 0.038)]
     for side in ("L", "R"):
         ss = K.sleeve(f, side, stops, n=12, cuff_colour=C["rib"], lining=0.75)
-        K.mitten(f, side, C["skin"], size=0.92)
+        FK.hand(f, side, C["skin"], size=0.92)
     TK.knit(cv, ss.rect, C["sweater"], C["cable"], cable_every=32, seed=45)
     x0, y0, x1, y1 = ss.rect
     rr = (x0, y1 - (y1 - y0) * 0.15, x1, y1)

@@ -4,7 +4,7 @@
 //   node tools/prop_clip_check.mjs [who=mikey] [min depth cm=1.5] [filter: clip or card id substring]
 //
 // The body is the figure's own skinned mesh, posed at each sample: a prop vertex counts as inside when it lies
-// behind the nearest body vertex's surface (against its normal), within 8 cm of it. The holding hand (and both
+// behind the nearest body vertex's surface (against its normal), within 8 cm of it, and behind the nearest triangle. The holding hand (and both
 // hands on a two-handed clip) don't count, nor the prop's handle inside the fist (within 6 cm of the grip) or against
 // its own wrist (12 cm). The prop is scaled as the game draws it (propGrow: it grows in and out of the hand).
 import { readFile } from 'node:fs/promises';
@@ -68,7 +68,7 @@ const HAND = (s) => new RegExp(`^(hand|finger|thumb|socket_hand|index|middle|rin
 
 // The skinned body at the current pose, in metres: positions, normals, a hash grid, the bone per vertex.
 function posedBody(skip) {
-  const pts = [], nrm = [], keep = [], bone = [];
+  const pts = [], nrm = [], keep = [], bone = [], tris = [];
   const v = new THREE.Vector3();
   for (const b of bodies) {
     const n = b.mesh.geometry.attributes.position.count;
@@ -83,6 +83,11 @@ function posedBody(skip) {
     if (b.index) g.setIndex(b.index);
     g.computeVertexNormals();
     const nn = g.attributes.normal.array;
+    const at = keep.length, ix = b.index;
+    for (let i = 0; i < (ix ? ix.count : n); i += 3) {
+      const t = [0, 1, 2].map((k) => (ix ? ix.getX(i + k) : i + k));
+      if (t.some((k) => !skip(b.main[k]))) tris.push(at + t[0], at + t[1], at + t[2]);
+    }
     for (let i = 0; i < n; i++) {
       pts.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
       nrm.push(nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]);
@@ -99,7 +104,7 @@ function posedBody(skip) {
     if (!grid.has(k)) grid.set(k, []);
     grid.get(k).push(i);
   }
-  return { pts, nrm, grid, C, bone };
+  return { pts, nrm, grid, C, bone, tris };
 }
 // How far p (metres) is inside the body (0 when outside), and the bone there (B.hit).
 function depthInside(B, p) {
@@ -115,7 +120,26 @@ function depthInside(B, p) {
   if (best < 0 || bd > 0.08 ** 2) return 0;
   const along = (p.x - pts[best * 3]) * nrm[best * 3] + (p.y - pts[best * 3 + 1]) * nrm[best * 3 + 1] + (p.z - pts[best * 3 + 2]) * nrm[best * 3 + 2];
   B.hit = B.bone[best];
-  return along < 0 ? -along : 0;
+  return along < -MIN ? surfaceDepth(B, p, B.hit) : 0;
+}
+// The same against the nearest triangle, for the points the quick test flags: beside an open edge (a cuff, a hem)
+// the nearest vertex's averaged normal can point away from a prop that's out in the open.
+const tri = new THREE.Triangle(), near = new THREE.Vector3(), tn = new THREE.Vector3();
+function surfaceDepth({ pts, tris }, p, bone) {
+  let bd = Infinity, side = 0;
+  for (let i = 0; i < tris.length; i += 3) {
+    const a = tris[i] * 3;
+    if (Math.abs(pts[a] - p.x) > 0.25 || Math.abs(pts[a + 1] - p.y) > 0.25 || Math.abs(pts[a + 2] - p.z) > 0.25) continue;
+    tri.a.fromArray(pts, a); tri.b.fromArray(pts, tris[i + 1] * 3); tri.c.fromArray(pts, tris[i + 2] * 3);
+    tri.closestPointToPoint(p, near);
+    const d = near.distanceTo(p);
+    if (d > bd + 1e-6) continue;
+    const s = tri.getNormal(tn).dot(near.sub(p).negate());
+    if (d < bd - 1e-6 || Math.abs(s) > Math.abs(side)) side = s;      // on a shared edge: the face seen most squarely
+    bd = Math.min(bd, d);
+  }
+  // (a forearm is under 6 cm from its skin to its middle: "deeper" is beyond an open cuff, not inside)
+  return side < 0 && !(bd > 0.06 && /arm/.test(bone)) ? bd : 0;
 }
 
 // The pairs to check: each (clip, prop part) once, with the cards that bring it.

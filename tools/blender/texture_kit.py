@@ -285,13 +285,14 @@ class TexBuilder(Builder):
         return ids
 
 
-def make_textured_mesh(B, coll, k, image_name, canvas, name="body"):
+def make_textured_mesh(B, coll, k, image_name, canvas, name="body", smooth=False, crease=62):
     """The mesh `body` from a TexBuilder: one material, image texture × vertex colours (as the game
-    draws it), one UV map, the `Col` attribute (white on textured faces)."""
+    draws it), one UV map, the `Col` attribute (white on textured faces). smooth: soft shading, with edges
+    sharper than `crease` degrees kept hard (investigators); otherwise flat (monsters)."""
     import bmesh
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(v * k) for v in B.verts], [], B.faces)
-    me.validate()
+    me.validate(verbose=len(me.polygons) != len(B.faces))
     assert len(me.polygons) == len(B.faces), "a face was dropped as degenerate"
     bm = bmesh.new()
     bm.from_mesh(me)
@@ -299,7 +300,9 @@ def make_textured_mesh(B, coll, k, image_name, canvas, name="body"):
     bm.to_mesh(me)
     bm.free()
     for p in me.polygons:
-        p.use_smooth = False
+        p.use_smooth = smooth
+    if smooth:
+        me.set_sharp_from_angle(angle=math.radians(crease))
     col = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
     uvl = me.uv_layers.new(name="UVMap")
     for poly, c, face, uv in zip(me.polygons, B.cols, B.faces, B.uvs):
