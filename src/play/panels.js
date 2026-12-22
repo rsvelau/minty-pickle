@@ -1,6 +1,7 @@
 // The play demo's panels: evidence and cards, Casebook and Field Guide,
 // injuries and the monster's intent, Alchemy and the inventory.
 
+import { tapMode } from './tapMove.js';
 import { readText, runRange, specOf, canStash } from '../game/rescue.js';
 import { cellLabel } from '../core/state.js';
 import { OBOLS, monsterDef, obolCounts, OBOL_TYPES, INVENTORY_TABS } from './play.js';
@@ -114,10 +115,13 @@ export function init() {
   };
   new ResizeObserver(measure).observe($('#playHud'));
   // The message feed sits above the dice tray when it's up.
-  new ResizeObserver(() => {
+  const lift = new ResizeObserver(() => {
     const t = $('#playTray');
-    document.documentElement.style.setProperty('--tray-h', t.hidden || !t.offsetHeight ? '0px' : `${t.offsetHeight + 8}px`);
-  }).observe($('#playTray'));
+    const up = [t, $('#goBar')].find((el) => el && !el.hidden && el.offsetHeight);   // (or Tap to go's bar in its place)
+    document.documentElement.style.setProperty('--tray-h', up ? `${up.offsetHeight + 8}px` : '0px');
+  });
+  lift.observe($('#playTray'));
+  lift.observe($('#goBar'));
   initFeed();
   rail.addEventListener('change', measure);
   // Team: tap someone to see their injuries in full (and their skills).
@@ -215,7 +219,7 @@ export function renderAsk() {
   [...$('#askDef').querySelectorAll('.in-def')].forEach((b, k) => { b.onclick = () => play.toggleSlot(s.defSlots[k], 'defense'); });
   defenseTotal($('#askDefTotal'), cur);
   $('#askDefHint').textContent = s.defSlots.length >= s.maxDefense ? 'Defense slots full' :
-    'Last chance: brace before you investigate (tap a die to slot it into Defense)';
+    tapMode() ? 'An attack would land at once: tap a die to guard with it' : 'Last chance: brace before you investigate (tap a die to slot it into Defense)';
 }
 // The Obol just drawn, shown for a moment (tap to dismiss).
 export let obolTimer = 0;

@@ -27,6 +27,7 @@ import { playerLit } from './light.js';
 import { calc, termText } from './calc.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { objectiveLive, knownMonster } from './objectives/scripts.js';
+import { routeTo } from './route.js';
 import { onSiteEnter, crossingBlocked, suffocate, relightHere, memorialPass, relightForObol, canRelightAtMemorial, destroyAnchor, holdRound, pickUpHere, itemLabel } from './objectives/verbs.js';
 import { siteOf, siteLabel } from '../core/sites.js';
 import { craft } from './obolcraft.js';
@@ -188,6 +189,7 @@ export const SEATS = [
 // - monster: 'mystery' (a secret monster from `monsterPool`, found out through
 //   evidence; see mystery.js), 'stalker' (the test monster) or 'none'.
 // - monsterPool: which premade set the mystery monster is drawn from.
+export const MOVEMENTS = ['tap', 'quick', 'tactical'];
 export const DEFAULT_CONFIG = Object.freeze({
   players: 4,
   startBlack: 2,
@@ -199,7 +201,8 @@ export const DEFAULT_CONFIG = Object.freeze({
   turnsToMidnight: 12,
   stopAtMarkers: true,
   askInvestigate: true,
-  movement: 'quick',
+  movement: 'tap',       // 'tap' (pick a space, walk there; the dice slot themselves), 'quick' or 'tactical' (rules: MOVEMENTS)
+  stance: 'balanced',    // Tap to go: how the dice slot themselves (game/autoDice.js); the screen only, never the rules
   markerLayout: 'default', // New game → Markers: 'default' (the map's own) or 'random' (a layout seed; core/markerLayout.js)
   obols: Object.freeze({ attack: 7, event: 7, equipment: 7, evidence: 7 }),
   monster: 'mystery',
@@ -526,7 +529,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot', 'synergy'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'walk', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot', 'synergy'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -705,15 +708,7 @@ function applyActionNow(state, board, action) {
       if (state.noMove && state.slots.some((n) => !state.pool[n].spent)) return fail('you can’t move this turn (camouflaged or pinned)');
       const fresh = commitFresh(state, board);
       if (!fresh) { if (!restless(state, board, events)) endTurn(state, board, events); break; }
-      state.roll = fresh.total;
-      state.steps = state.roll;
-      if (state.lonerStep) { state.steps += state.lonerStep; state.roll += state.lonerStep; log(state, `Loner: ${who(state)} moves 1 further, alone.`); state.lonerStep = 0; }
-      // Survivors in tow who slow you (the Drunk Groundskeeper, a stretcher): the turn's first move is shorter.
-      const slow = state.slowedTurn === state.turn ? 0 : towSlow(state, curPlayer(state));
-      if (slow) { state.slowedTurn = state.turn; state.steps = Math.max(0, state.steps - slow); log(state, `${who(state)}'s survivors slow them down: ${slow} less.`); }
-      curPlayer(state).prev = -1;
-      state.moveN = (state.moveN ?? 0) + 1;   // each move counts on its own (Umbral Stab: once a move)
-      log(state, `${who(state)} moves ${state.roll} (${fresh.dice}).`);
+      startMove(state, fresh);
       state.phase = 'moving';
       advance(state, board, events);
       break;
@@ -739,6 +734,7 @@ function applyActionNow(state, board, action) {
       if (state.phase !== 'choosing') return fail('not choosing');
       const o = state.options.find((p) => p.i === action.cell);
       if (!o) return fail('not an option');
+      delete state.walk;
       // Movement dice slotted while stopped join the move now.
       const fresh = commitFresh(state, board);
       if (fresh) {
@@ -747,6 +743,29 @@ function applyActionNow(state, board, action) {
         log(state, `${who(state)} adds ${fresh.total} to the move (${fresh.dice}): ${state.steps} left.`);
       }
       step(state, board, o, events);
+      break;
+    }
+    case 'walk': {
+      // Tap to go (designer, 2026-12-22): walk the best way to `cell`, with the dice slotted into Movement joining in.
+      // It stops there with any steps left over, or sooner where something needs a decision (walkOn).
+      if (!['slotting', 'choosing'].includes(state.phase)) return fail('not now');
+      const to = action.cell;
+      const pl = curPlayer(state);
+      if (state.noMove) return fail('you can’t move this turn (camouflaged or pinned)');
+      if (!Number.isInteger(to) || to === pl.pos) return fail('not somewhere else');
+      const budget = (state.phase === 'choosing' ? state.steps : 0) + (movePreview(state, board)?.total ?? 0) + (state.phase === 'slotting' ? firstMoveExtra(state) : 0);
+      if (!routeTo(state, board, to, budget)) return fail('too far this turn');
+      const joining = state.phase === 'choosing';
+      const fresh = commitFresh(state, board);
+      if (!joining) startMove(state, fresh);
+      else if (fresh) {
+        state.steps += fresh.total;
+        state.roll += fresh.total;
+        log(state, `${who(state)} adds ${fresh.total} to the move (${fresh.dice}): ${state.steps} left.`);
+      }
+      state.walk = { to, at: pl.pos };
+      state.phase = 'moving';
+      advance(state, board, events);
       break;
     }
     case 'investigate': {
@@ -778,6 +797,7 @@ function applyActionNow(state, board, action) {
       } else if (action.yes || playerHas(curPlayer(state), 'compulsive')) {
         if (!action.yes) log(state, `Compulsive: ${who(state)} can't pass it by.`);
         lockDefense(state);
+        delete state.walk;   // (what turns up may change where they want to go)
         investigate(state, board, i, events);
       } else {
         log(state, `${who(state)} passes the investigation spot at ${label(board, i)}.`);
@@ -1478,8 +1498,8 @@ function applyActionNow(state, board, action) {
       // Switched mid-game: Quick or Tactical movement, Follow streets. The
       // rules read both at every step, so the change applies from the next one.
       if (action.key === 'movement') {
-        state.config.movement = action.value === 'tactical' ? 'tactical' : 'quick';
-        log(state, state.config.movement === 'tactical' ? 'Tactical movement: a direction at every step.' : 'Quick movement: running on to the next fork or marker.');
+        state.config.movement = MOVEMENTS.includes(action.value) ? action.value : 'quick';
+        log(state, state.config.movement === 'tap' ? 'Tap to go: pick a space and walk there.' : state.config.movement === 'tactical' ? 'Tactical movement: a direction at every step.' : 'Quick movement: running on to the next fork or marker.');
         // Stopped at a single way on that Quick would have run through: keep the stop (a direction is still needed).
       } else if (action.key === 'followStreets') {
         state.followStreets = !!action.value;
@@ -1638,26 +1658,33 @@ export function roadSides(state, board, x, y) {
   return mask || null;
 }
 
-// Cells the pawn can step to next. Running on, not back where it came from
-// (unless that's the only way); stopped (`back`), every reachable side,
-// doubling back included.
-export function nextOptions(state, board, { back = false } = {}) {
+// Every step the current player could take from cell `from`, with what entering each one costs (walls, doors, roads
+// and crossings as they stand). nextOptions asks from where they are, the route finder (route.js) from anywhere.
+export function waysFrom(state, board, from) {
   const grid = board.grid;
-  const pl = curPlayer(state);
-  const { x, y } = grid.coords(pl.pos);
+  const { x, y } = grid.coords(from);
   const sides = roadSides(state, board, x, y);
   const unlocked = unlockedFn(state, board);
   const override = doorOverride(state);
-  const all = [];
+  const out = [];
   for (const [dx, dy, name, bit] of DIRS) {
     if (sides !== null && !(sides & bit)) continue;
     if (!grid.canStep(x, y, dx, dy, unlocked, override)) continue;
     const i = grid.index(x + dx, y + dy);
-    if (crossingBlocked(state, board, pl, i)) continue;   // Barghest: not across the river uncleansed
-    const cost = playerStepCost(state, board, i, state.cur);
-    if (cost !== Infinity && cost > state.steps) continue; // a Sinkhole needs 5 moves left
-    all.push({ i, dx, dy, name });
+    if (crossingBlocked(state, board, curPlayer(state), i)) continue;   // Barghest: not across the river uncleansed
+    out.push({ i, dx, dy, name, cost: playerStepCost(state, board, i, state.cur) });
   }
+  return out;
+}
+
+// Cells the pawn can step to next. Running on, not back where it came from
+// (unless that's the only way); stopped (`back`), every reachable side,
+// doubling back included.
+export function nextOptions(state, board, { back = false } = {}) {
+  const pl = curPlayer(state);
+  const all = waysFrom(state, board, pl.pos)
+    .filter((o) => o.cost === Infinity || o.cost <= state.steps)   // a Sinkhole needs 5 moves left
+    .map(({ i, dx, dy, name }) => ({ i, dx, dy, name }));
   // Hidden Passages and Peculiar Mirrors: the way through to the other end (travel.js).
   const through = travelOptions(state, pl);
   if (back) return [...all, ...through];
@@ -1704,6 +1731,20 @@ export function movePreview(state, board = null) {
   const done = c.done();
   const parts = done.terms.slice(1).map(termText);
   return { total: done.value, dice: fresh.map((d) => `${d.kind} ${d.v}`).join(' + '), parts, calc: done, lit };
+}
+// What the turn's first move gains or loses besides its dice (Loner; survivors in tow), as startMove applies it.
+export const firstMoveExtra = (state) => (state.lonerStep ?? 0) - (state.slowedTurn === state.turn ? 0 : towSlow(state, curPlayer(state)));
+// A move begins with the dice just committed (Move, and Tap to go).
+function startMove(state, fresh) {
+  state.roll = fresh.total;
+  state.steps = state.roll;
+  if (state.lonerStep) { state.steps += state.lonerStep; state.roll += state.lonerStep; log(state, `Loner: ${who(state)} moves 1 further, alone.`); state.lonerStep = 0; }
+  // Survivors in tow who slow you (the Drunk Groundskeeper, a stretcher): the turn's first move is shorter.
+  const slow = state.slowedTurn === state.turn ? 0 : towSlow(state, curPlayer(state));
+  if (slow) { state.slowedTurn = state.turn; state.steps = Math.max(0, state.steps - slow); log(state, `${who(state)}'s survivors slow them down: ${slow} less.`); }
+  curPlayer(state).prev = -1;
+  state.moveN = (state.moveN ?? 0) + 1;   // each move counts on its own (Umbral Stab: once a move)
+  log(state, `${who(state)} moves ${state.roll} (${fresh.dice}).`);
 }
 // Movement dice slotted but not yet moved: spend them and say what they add (movePreview).
 function commitFresh(state, board = null) {
@@ -1925,6 +1966,28 @@ function drawEventCard(state, board, pl, i, events) {
   }
 }
 
+// Tap to go: one more step along the way to state.walk.to (true), or stop here (false; the walk is over). It stops
+// where it was going, at a Care Package, on the space an objective is done from, when it has been moved or its way is
+// shut, and at a fork reached with something new in sight since it set off. Questions (Investigate?, an Event, a
+// discard) are asked before this, by advance(): after a No it walks on; investigating ends the walk.
+function walkOn(state, board, events) {
+  const w = state.walk, pos = curPlayer(state).pos;
+  const done = (why = '') => { delete state.walk; state.stopAt = -1; if (why !== null) state.stopReason = why; return false; };
+  if (pos === w.to) return done(state.stopAt === pos ? null : '');
+  if (pos !== w.at) return done();                                        // thrown, swept or carried off it
+  if (state.stopAt === pos && (crateAt(state, pos) || /^right /.test(state.stopReason))) return done(null);
+  if (w.saw && nextOptions(state, board).length > 1) return done('Something new in sight');
+  const route = routeTo(state, board, w.to, state.steps);
+  if (!route) return done('The way is shut');
+  state.stopAt = -1;
+  state.stopReason = '';
+  const known = state.seenMarkers?.length ?? 0;
+  w.at = route[0].i;
+  takeStep(state, board, route[0], events);
+  if ((state.seenMarkers?.length ?? 0) > known) w.saw = true;
+  return true;
+}
+
 // Decide the next step: move on, ask, or finish.
 function advance(state, board, events) {
   // Survivors in tow keep up with their escort, and run for the van once it's near (rescue.js).
@@ -1941,12 +2004,13 @@ function advance(state, board, events) {
     // A discard to decide (reactions.js): stop here; any moves left wait at a stop.
     if (state.reactions?.length) {
       state.ask = null;
+      delete state.walk;
       state.options = state.steps > 0 ? nextOptions(state, board, { back: true }) : [];
       state.phase = state.options.length ? 'choosing' : 'slotting';
       return;
     }
     // Fallen mid-turn, waiting on a Sacrifice: everything stops here.
-    if (curPlayer(state).dying) { state.ask = null; state.steps = 0; state.phase = 'slotting'; state.options = []; return; }
+    if (curPlayer(state).dying) { delete state.walk; state.ask = null; state.steps = 0; state.phase = 'slotting'; state.options = []; return; }
     if (state.ask) { state.phase = 'asking'; state.options = []; return; }
     if (state.pendingEvent) { state.phase = 'eventing'; state.options = []; return; }
     if (state.obolPick) { state.phase = 'obolPicking'; state.options = []; return; }
@@ -1968,12 +2032,20 @@ function advance(state, board, events) {
       if (pl.mindset === 'curious' && !pl.dying && state.defSlots.length && state.bag.length) { state.ask = { i, curious: true }; continue; }
     }
     if (state.steps <= 0) {
+      delete state.walk;
       state.stopAt = -1;
       state.stopReason = '';
       log(state, `${who(state)} stops on ${label(board, curPlayer(state).pos)}.`);
       // Dice, equipment or Obols left to use? The turn waits for End turn.
       if (canStillAct(state)) { state.phase = 'slotting'; state.options = []; return; }
       endTurn(state, board, events);
+      return;
+    }
+    if (state.walk) {
+      if (walkOn(state, board, events)) continue;
+      state.options = nextOptions(state, board, { back: true });
+      if (!state.options.length) { state.steps = 0; continue; }
+      state.phase = 'choosing';
       return;
     }
     const opts = nextOptions(state, board);
@@ -2056,6 +2128,7 @@ function step(state, board, o, events) {
 // on a turn; at midnight the objectives appear and the monster (if any)
 // arrives; from then on monsters act at the end of every turn.
 function nextPlayer(state, board, events) {
+  delete state.walk;
   delete curPlayer(state).drinking;              // Drink and Lucky last this turn only
   state.lucky = false;
   delete state.luckyMax; delete state.luckySet;
@@ -2153,6 +2226,7 @@ function restless(state, board, events) {
 }
 // End the current player's turn (their defense stays up until their next one).
 function endTurn(state, board, events) {
+  delete state.walk;
   const pl = curPlayer(state);
   syncDefense(state);
   // Lightning Storm (Global): ending the turn outside, flip a coin; tails, 💥 [P].

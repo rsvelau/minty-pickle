@@ -57,7 +57,8 @@ import { applyTerrain } from './panelControls.js';
 import { setTool } from './pointer.js';
 import { setOrbitMode } from '../editor/toolbar.js';
 import { updateUndoButtons } from './shell.js';
-import { gameConfig, play, renderPlay, saveConfig } from '../play/playView.js';
+import { gameConfig, play, renderPlay, saveConfig, screenOf, MOVE_LABELS } from '../play/playView.js';
+import { reachNow } from '../play/tapMove.js';
 import { openSettings } from '../play/gameSettings.js';
 import { cardViewerHTML, wireCardViewer } from '../play/cardViewer.js';
 import { characterViewerHTML, wireCharacterViewer } from '../play/characterViewer.js';
@@ -87,6 +88,7 @@ if (DEV && typeof window !== 'undefined') {
   // (For checking the board from a test page: the live game's state.)
   window.__gameState = () => play?.session?.state ?? null;
   window.__play = () => play;
+  window.__tap = { reachNow, screenOf };   // Tap to go: what is in reach, and where a space is on screen
   // (The tutorial: the coach's next step, to fast-forward a test walk.)
   window.__cutscene = (id, opts) => playCutscene(CUTSCENES[id], { vars: id === 'rescue' ? rescueVars(play.session.state, grid) : {}, ...opts });   // a cutscene on the board as it stands
   window.__cutsceneNow = cutsceneNow;
@@ -609,8 +611,7 @@ function showNewGame() {
     <select id="ngMonster" class="screen-select">${monsterOptions}</select>`}
     <h3 class="screen-sub">Movement</h3>
     <div class="seg" id="ngMove">
-      <button data-move="quick" class="${gameConfig.movement === 'tactical' ? '' : 'on'}">Quick</button>
-      <button data-move="tactical" class="${gameConfig.movement === 'tactical' ? 'on' : ''}">Tactical</button>
+      ${Object.entries(MOVE_LABELS).map(([id, label]) => `<button data-move="${id}" class="${gameConfig.movement === id ? 'on' : ''}">${label}</button>`).join('')}
     </div>
     <p class="screen-note" id="ngMoveNote"></p>
     ${PLAYER ? '' : `<h3 class="screen-sub">Start</h3>
@@ -727,8 +728,8 @@ function showNewGame() {
       el.querySelector('#ngBotNote').textContent = bots ? `🤖 ${bots === 1 ? 'A bot plays' : `Bots play`} the last ${bots === 1 ? 'seat' : `${bots} seats`} (P${humans + 1}${bots > 1 ? `–P${players}` : ''}), as a team that knows the rules inside out.` : players === 1 ? 'Just you.' : 'You play every investigator (pass the device round).';
     };
     let startMode = 'standard';
-    let movement = gameConfig.movement === 'tactical' ? 'tactical' : 'quick';
-    const moveNote = () => { el.querySelector('#ngMoveNote').textContent = movement === 'tactical' ? 'Choose a direction at every step.' : 'Run on by yourself to the next fork or marker.'; };
+    let movement = gameConfig.movement in MOVE_LABELS ? gameConfig.movement : 'tap';
+    const moveNote = () => { el.querySelector('#ngMoveNote').textContent = movement === 'tap' ? 'The dice roll and slot themselves. Tap any lit space to walk there.' : movement === 'tactical' ? 'Choose a direction at every step.' : 'Run on by yourself to the next fork or marker.'; };
     moveNote();
     el.querySelectorAll('#ngMove button').forEach((b) => b.addEventListener('click', () => {
       movement = b.dataset.move;
@@ -808,7 +809,7 @@ function showNewGame() {
   });
 }
 
-function startGame({ map, name, layouts = null, markerLayout = null, players, bots = 0, startMode, movement = 'quick', monster }) {
+function startGame({ map, name, layouts = null, markerLayout = null, players, bots = 0, startMode, movement = 'tap', monster }) {
   // The choices also become the defaults for the play demo and next time.
   gameConfig.players = players;
   gameConfig.bots = Math.max(0, Math.min(players - 1, bots));

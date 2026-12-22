@@ -1,6 +1,8 @@
 // Game settings (players, monster, Obols...) and the play controls'
 // buttons and keys.
 
+import { tapMode, tapEndTurn, setOff } from './tapMove.js';
+import { MOVEMENTS } from '../game/rules.js';
 import { PLAYER } from '../app/edition.js';
 import { refreshMarkers } from '../render/board.js';
 import { MONSTERS, OBOL_TYPES, OBOLS, formatClock, defaultConfig } from './play.js';
@@ -30,8 +32,8 @@ export function init() {
     { section: 'Dice & movement' },
     { key: 'startBlack', label: 'Starting black dice', note: 'Everyone; renew each turn', min: 1, max: 6 },
     { key: 'moveSlots', label: 'Movement slots', min: 1, max: 4 },
-    { key: 'movement', label: 'Movement', note: 'Quick: run on to the next fork or marker. Tactical: choose every step',
-      choice: [['quick', 'Quick'], ['tactical', 'Tactical']] },
+    { key: 'movement', label: 'Movement', note: 'Tap to go: tap a lit space and walk there. Quick: run on to the next fork or marker. Tactical: choose every step',
+      choice: [['tap', 'Tap to go'], ['quick', 'Quick'], ['tactical', 'Tactical']] },
     { key: 'litThreshold', label: 'Light that counts as lit', min: 0.1, max: 1, step: 0.1, fmt: (v) => `${Math.round(v * 100)}%` },
     { key: 'litMoveBonus', label: 'Light: extra steps', note: 'Once a turn, committing Movement dice on a lit space', min: 0, max: 4 },
     { key: 'litDefenseBonus', label: 'Light: extra Defense', note: 'A hit landing on a lit space, with a Defense die slotted', min: 0, max: 4 },
@@ -95,7 +97,7 @@ export function init() {
   $('#trayEnd').addEventListener('click', requestEndTurn);
   $('#trayDice').addEventListener('click', toggleTrayOpen);
   $('#moveModeBtn').addEventListener('click', () => {
-    play.state.movement = play.state.movement === 'tactical' ? 'quick' : 'tactical';
+    play.state.movement = MOVEMENTS[(MOVEMENTS.indexOf(play.state.movement) + 1) % MOVEMENTS.length];
     saveConfig(); // the default for the next game too
     renderPlay(); // the button itself shows the mode: no pop-up
   });
@@ -115,7 +117,8 @@ export function init() {
   $('#stayBtn').addEventListener('click', () => play.session.dispatch({ type: 'stay', seat: play.session.state.cur }));
   $('#hudRoll').addEventListener('click', (e) => {
     const act = e.currentTarget.dataset.act;
-    if (act === 'move') play.confirmMove(); else if (act === 'end') requestEndTurn();
+    if (act === 'setoff') setOff(); else if (act === 'tapend') tapEndTurn();
+    else if (act === 'move') play.confirmMove(); else if (act === 'end') requestEndTurn();
     else if (act === 'park') play.session.dispatch({ type: 'park', seat: play.session.state.cur });
     else play.roll();
   });
@@ -251,6 +254,7 @@ export function closeSettings() {
 }
 // Ending the turn with rolled dice unused asks first.
 export function requestEndTurn() {
+  if (tapMode()) { tapEndTurn(); return; }   // (dice in hand guard them; the steps left show on the board)
   const n = play.unusedCount();
   const left = play.state.phase === 'choosing' ? play.state.steps : 0;
   if (!n && !left) { play.endTurn(); return; }

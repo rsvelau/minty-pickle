@@ -523,10 +523,14 @@ In a game the editor's tools are hidden and everything you press is in the **doc
   doors (locked: amber; blocked by the game: red), every marker the team has seen (hollow once used), Hazards and
   traps, townsfolk, the investigators (arrows), the monsters and the camera's view. The Global event in play shows
   by name (tap for its card). Tap an investigator or a monster to send the camera there.
-- **More** (Esc opens the full game menu): Quick / Tactical movement, Follow camera, Follow streets, the view
+- **More** (Esc opens the full game menu): Tap to go / Quick / Tactical movement, Follow camera, Follow streets, the view
   controls (layer, camera, labels, quality), **Game settings, Save game** (3 slots), **Load game, Restart this
   map, Quit to title**.
 - **The action button** does what comes next: **Roll**, then **Move** (the dice slotted), then **End turn**.
+- **Tap to go** (designer, 2026-12-22; the default movement; docs/PACE.md, `src/play/tapMove.js`): the dice roll by
+  themselves, every space in reach is lit, and a tap walks there. A slim bar over the dock shows the dice, the **stance**
+  (Run, Balanced, Guarded: which dice move and which guard) and Defense; the action button is **End turn** (dice in hand
+  then guard). Tap the dice in the bar for the full tray, to slot by hand. The tutorial still uses Quick movement.
 
 **Monster tracker** (`src/play/monsterTracker.js`): from midnight, a compact strip at the very top shows the hunted
 monster's health (a bar and the number), its toughness right now (the printed value struck through beside it when
