@@ -15,6 +15,7 @@ import { m, METERS_PER_CELL } from '../core/scale.js';
 import { LANDMARK_SUBS, AREAS, FOLLOW_GROUND, wreckedCarFace } from '../core/state.js';
 import { factoryBuilders } from './factoryProps.js';
 import { terrainHeight, cellLevel, terrainId } from './terrain.js';
+import { buildingModel, wantBuilding } from './buildingModels.js';
 import { powerOut as powerIsOut } from './tileLook.js';   // a live binding: the Power Outage switch
 
 const CELL = METERS_PER_CELL;
@@ -27,7 +28,8 @@ const ROAD = (c) => c && (c.sub === 'street' || c.sub === 'path' || c.sub === 's
 // strictly larger than what it wraps: no two surfaces share a plane.
 const DECAL = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
 
-export function createLandmarks(parent, { terrainify, flickerize }) {
+// `onModel`: called when a building's Blender model has arrived and replaced its code-built one (redraw the board).
+export function createLandmarks(parent, { terrainify, flickerize, onModel = () => {} }) {
   const root = new THREE.Group();
   root.name = 'landmarks';
   parent.add(root);
@@ -53,6 +55,17 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     }
     return glowMats[k];
   };
+  // The buildings made in Blender (render/buildingModels.js): curves shaded smooth (their normals say which), one lit
+  // material, one glowing, and an unseen stand-in that casts the shadow.
+  const modelMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  terrainify(modelMat, { instance: true });
+  const modelGlow = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+  terrainify(modelGlow, { instance: true });
+  flickerize(modelGlow);
+  const casterMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  terrainify(casterMat, { instance: true });
+  const casterDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  terrainify(casterDepth, { instance: true });
   const spriteTex = (() => {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
@@ -211,6 +224,32 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     ticks.push((t) => { sign.material.opacity = Math.sin(t * 2.3) > 0.97 ? 0.15 : 1; });
     return { g, ticks };
   };
+
+  // The diner from Blender (tools/blender/make_diner.py), once it has loaded; B.diner stands in until then. Halos where
+  // its light is strongest: the roof letters, the lit booth, the cup's fin, the sign on the corner.
+  const HALOS = {
+    diner: [['#40d8ff', 8, 0.3, [-4.3, 5.8, 1.9]], ['#ffb050', 4.5, 0.3, [-4.0, 2.6, 2.7]], ['#ff5070', 5, 0.22, [0.6, 5.6, 3.9]], ['#ffc070', 6, 0.26, [8.05, 5.9, 5.6]]],
+  };
+  function fromModel(sub, flip) {
+    const g = new THREE.Group(), model = buildingModel(sub, flip);
+    const add = (geo, mat) => { const o = new THREE.Mesh(geo, mat); o.raycast = () => {}; g.add(o); return o; };
+    const body = add(model.body, modelMat);
+    body.receiveShadow = true;
+    body.userData.ground = true;
+    if (model.glow) add(model.glow, modelGlow);
+    if (model.shadow) {
+      const s = add(model.shadow, casterMat);
+      s.name = 'shadow';
+      s.castShadow = true;
+      s.customDepthMaterial = casterDepth;
+    } else body.castShadow = true;
+    for (const [hex, size, opacity, [x, y, z]] of HALOS[sub] ?? []) {
+      const h = halo(hex, size, opacity);
+      h.position.set(m(x), m(y), m(z));
+      g.add(h);
+    }
+    return { g, ticks: [] };
+  }
 
   B.gasStation = (w, d) => {
     const p = parts(), g = new THREE.Group(), ticks = [];
@@ -1633,7 +1672,7 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
   // One premade building on its w x h block (NW cell x, y), front to `face`.
   function placeFixed(sub, x, y, w, h, face, flip, baseY, ctx) {
     const front = face % 2 ? h : w, depth = face % 2 ? w : h;
-    const built = B[sub](front * CELL * 0.92, depth * CELL * 0.92, ctx.levels?.[sub]);
+    const built = buildingModel(sub, flip) ? fromModel(sub, flip) : B[sub](front * CELL * 0.92, depth * CELL * 0.92, ctx.levels?.[sub]);
     const c = ctx.cellToWorld(x, y);
     built.g.position.set(c.x + (w - 1) / 2, baseY, c.z + (h - 1) / 2);
     built.g.rotation.y = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][face];
@@ -1674,6 +1713,7 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
   function showPreview() {
     if (previewItem) { root.remove(previewItem.group); previewItem = null; }
     if (!preview || !lastCtx) return;
+    if (!buildingModel(preview.sub)) askFor(preview.sub);
     const group = new THREE.Group();
     let ticks = [];
     if (B[preview.sub]) {
@@ -1695,6 +1735,20 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
     showPreview();
   }
 
+  // A building's Blender model, fetched the first time a board has one; the code-built one stands there meanwhile.
+  let gone = false;
+  const asked = new Set();
+  function askFor(sub) {
+    if (asked.has(sub)) return;
+    asked.add(sub);
+    wantBuilding(sub)?.then((ok) => {
+      if (!ok || gone || !lastGrid) return;
+      update(lastGrid, lastCtx);
+      showPreview();
+      onModel();
+    });
+  }
+
   // ctx: { visible, cellToWorld, baseY(i), deckY }
   function update(grid, ctx) {
     lastGrid = grid; lastCtx = ctx;
@@ -1706,9 +1760,11 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
           if (preview?.hide === blk.anchor && preview.sub === sub) continue; // picked up: shown as the preview
           const face = sub === 'wreckedCar' ? wreckedCarFace(grid, blk.x, blk.y, blk.face) : blk.face ?? autoFace(grid, blk.x, blk.y, blk.w, blk.h);
           const look = ctx.levels?.[sub];
+          const modelled = !!buildingModel(sub);
+          if (!modelled) askFor(sub);
           // A landmark fitted to the ground is rebuilt when the ground under it (or round it) changes.
           const ground = FOLLOW_GROUND.has(sub) ? `:${terrainId()}:${groundSig(grid, blk)}` : '';
-          want.set(`${sub}:${blk.anchor}${ground}:${blk.w}x${blk.h}:${face}:${+blk.flip}${look ? `:L${look.level}${look.damaged ? 'd' : ''}` : ''}`, () => placeFixed(sub, blk.x, blk.y, blk.w, blk.h, face, blk.flip, ctx.baseY(blk.anchor), ctx));
+          want.set(`${sub}:${blk.anchor}${ground}:${blk.w}x${blk.h}:${face}:${+blk.flip}${modelled ? ':M' : ''}${look ? `:L${look.level}${look.damaged ? 'd' : ''}` : ''}`, () => placeFixed(sub, blk.x, blk.y, blk.w, blk.h, face, blk.flip, ctx.baseY(blk.anchor), ctx));
         }
       }
       // Fill landmarks, cell by cell.
@@ -1795,7 +1851,7 @@ export function createLandmarks(parent, { terrainify, flickerize }) {
       outlineMats.ok.opacity = outlineMats.bad.opacity = k;
     }
   }
-  function clear() { parent.remove(root); }
+  function clear() { gone = true; parent.remove(root); }
   return { update, tick, clear, setPreview, movedCasters, setVisible: (v) => { root.visible = v; } };
 }
 

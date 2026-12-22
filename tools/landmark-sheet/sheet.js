@@ -15,7 +15,7 @@ const grid = new GridState(w + 2, h + 2);
 grid.cells.forEach((c, i) => {
   const { x, y } = grid.coords(i);
   Object.assign(c, { area: 'outdoor', sub: y === h + 1 ? 'street' : 'ground', walkable: true });
-  if (x >= 1 && x <= w && y >= 1 && y <= h) Object.assign(c, { sub, walkable: false, facing: 2, faces: 'south', flip: false });
+  if (x >= 1 && x <= w && y >= 1 && y <= h) Object.assign(c, { sub, walkable: false, facing: 2, faces: 'south', flip: q.has('flip') });
 });
 document.getElementById('label').textContent = `${LANDMARK_SUBS[sub]?.label ?? sub} (${w}×${h}); top: power on, bottom: power out`;
 
@@ -53,6 +53,29 @@ const cam = (dx, dz) => {
   return c;
 };
 const views = [cam(-0.45, 1), cam(0.55, -0.9)];
+// &view=<bearing°>,<height°>,<distance m>[,<x>,<y>,<z> m looked at]: one picture instead, with shadows (bearing 0: from
+// the front, 90: from its right). &flip=1 lays it flipped.
+if (q.has('view')) {
+  const [az, el, dist, tx = 0, ty = 2.5, tz = 0] = q.get('view').split(',').map(Number);
+  const at = new THREE.Vector3(w / 2 + 1 + tx / 7, ty / 7, h / 2 + 1 + tz / 7);
+  const c = new THREE.PerspectiveCamera(32, W / H, 0.05, 100);
+  const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(el);
+  c.position.set(at.x + Math.sin(a) * Math.cos(e) * dist / 7, at.y + Math.sin(e) * dist / 7, at.z + Math.cos(a) * Math.cos(e) * dist / 7);
+  c.lookAt(at);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  sun.position.set(centre.x + 4, 6, centre.z + 5);
+  sun.target.position.copy(centre);
+  scene.add(sun.target);
+  sun.castShadow = ground.receiveShadow = road.receiveShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
+  sun.shadow.normalBias = 0.01;
+  renderer.setScissorTest(false);
+  document.getElementById('label').textContent = '';
+  const one = (now) => { lm.tick(frozen ?? now / 1000); renderer.render(scene, c); window.tris = renderer.info.render.triangles; requestAnimationFrame(one); };
+  requestAnimationFrame(one);
+} else requestAnimationFrame(frame);
 function frame(now) {
   const t = frozen ?? now / 1000;
   for (const [row, out] of [[0, false], [1, true]]) {
@@ -67,4 +90,3 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);

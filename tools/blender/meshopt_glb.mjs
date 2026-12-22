@@ -12,6 +12,12 @@
 // Why: the Linux `bpy` wheel (pip install bpy) ships without that bridge library, so its exports come out
 // uncompressed (twice the size). Run this on them:   node tools/blender/meshopt_glb.mjs <file.glb> [...]
 // A file that already uses EXT_meshopt_compression is left alone. --keep-static keeps every animation channel.
+//
+// --building: a premade building (one big static mesh in vertex colours; docs/ASSET_BUDGET.md's 150 KB). Packed much
+// tighter, for the game's own loader (src/render/buildingModels.js): positions as 14-bit integers (KHR_mesh_quantization,
+// about 1 mm over a 2 x 3 building; the node scales them back), colours as 8-bit square roots of the linear value
+// (`colours: "sqrt"` on the node: 8 linear bits would band in the dark; another viewer shows them washed out), no
+// normals (the game makes them, smooth below `crease` degrees), and vertices that are then the same welded.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { MeshoptEncoder } from 'meshoptimizer';
 
@@ -186,13 +192,77 @@ export async function compress(path, { keepStatic = false } = {}) {
   return { path, before, after: body.length, dropped, total: readFileSync(path).length };
 }
 
+// --building (above): every mesh of the file, written afresh.
+export async function packBuilding(path, { crease = 33 } = {}) {
+  await MeshoptEncoder.ready;
+  const { json, bin } = readGlb(readFileSync(path));
+  if ((json.extensionsUsed || []).includes('EXT_meshopt_compression')) return { path, skipped: true };
+  const TYPES = { [FLOAT]: Float32Array, [USHORT]: Uint16Array, [UINT]: Uint32Array, 5121: Uint8Array };
+  const read = (ai) => {
+    const a = json.accessors[ai], bv = json.bufferViews[a.bufferView], T = TYPES[a.componentType];
+    if (bv.byteStride) throw new Error('interleaved buffers: not what Blender writes');
+    const off = bin.byteOffset + (bv.byteOffset || 0) + (a.byteOffset || 0);
+    return new T(bin.buffer.slice(off, off + a.count * COMPS[a.type] * T.BYTES_PER_ELEMENT));
+  };
+  const out = [], views = [], accessors = [];
+  let len = 0, fallback = 0;
+  const add = (data, count, stride, mode, target, acc) => {
+    const enc = Buffer.from(MeshoptEncoder.encodeGltfBuffer(new Uint8Array(data.buffer), count, stride, mode, 0));
+    views.push({ buffer: 1, byteOffset: fallback, byteLength: count * stride, ...(mode === 'ATTRIBUTES' ? { byteStride: stride } : {}), target,
+      extensions: { EXT_meshopt_compression: { buffer: 0, byteOffset: len, byteLength: enc.length, byteStride: stride, count, mode } } });
+    fallback += align4(count * stride);
+    out.push(enc, Buffer.alloc(align4(enc.length) - enc.length));
+    len += align4(enc.length);
+    accessors.push({ bufferView: views.length - 1, count, ...acc });
+    return accessors.length - 1;
+  };
+  const MAX = 16383;
+  for (const node of json.nodes) {
+    if (node.mesh === undefined) continue;
+    if (node.translation || node.rotation || node.scale || node.matrix) throw new Error(`${node.name}: apply its transforms first`);
+    const prims = json.meshes[node.mesh].primitives;
+    const all = prims.map((p) => read(p.attributes.POSITION));
+    const lo = [0, 1, 2].map((c) => all.reduce((m, v) => { for (let i = c; i < v.length; i += 3) m = Math.min(m, v[i]); return m; }, Infinity));
+    const size = [0, 1, 2].reduce((m, c) => all.reduce((n, v) => { for (let i = c; i < v.length; i += 3) n = Math.max(n, v[i] - lo[c]); return n; }, m), 1e-6);
+    prims.forEach((p, k) => {
+      const pos = all[k], col = p.attributes.COLOR_0 === undefined ? null : read(p.attributes.COLOR_0);
+      const full = col instanceof Float32Array ? 1 : col instanceof Uint8Array ? 255 : 65535, per = col ? col.length / (pos.length / 3) : 0;
+      const seen = new Map(), P = [], C = [];
+      const map = Array.from({ length: pos.length / 3 }, (_, i) => {
+        const q = [0, 1, 2].map((c) => Math.round(((pos[i * 3 + c] - lo[c]) / size) * MAX));
+        const l = col ? [0, 1, 2].map((c) => Math.round(Math.sqrt(Math.min(1, col[i * per + c] / full)) * 255)) : [];
+        const key = `${q}|${l}`;
+        if (!seen.has(key)) { seen.set(key, seen.size); P.push(...q, 0); if (col) C.push(...l, 255); }
+        return seen.get(key);
+      });
+      const idx = Uint32Array.from(read(p.indices), (i) => map[i]);
+      const [remap, count] = MeshoptEncoder.reorderMesh(idx, true, true);
+      const sorted = (src, T) => { const o = new T(count * 4); for (let i = 0; i < seen.size; i++) for (let c = 0; c < 4; c++) o[remap[i] * 4 + c] = src[i * 4 + c]; return o; };
+      const PP = sorted(P, Uint16Array);
+      const ends = (f) => [0, 1, 2].map((c) => { let m = PP[c]; for (let i = c; i < PP.length; i += 4) m = f(m, PP[i]); return m; });
+      const attributes = { POSITION: add(PP, count, 8, 'ATTRIBUTES', 34962, { componentType: USHORT, type: 'VEC3', min: ends(Math.min), max: ends(Math.max) }) };
+      if (col) attributes.COLOR_0 = add(sorted(C, Uint8Array), count, 4, 'ATTRIBUTES', 34962, { componentType: 5121, normalized: true, type: 'VEC4' });
+      p.attributes = attributes;
+      p.indices = add(idx, idx.length, 4, 'TRIANGLES', 34963, { componentType: UINT, type: 'SCALAR' });
+    });
+    node.translation = lo;
+    node.scale = [size / MAX, size / MAX, size / MAX];
+    node.extras = { ...(json.meshes[node.mesh].extras ?? {}), ...(node.extras ?? {}), colours: 'sqrt', crease };
+  }
+  Object.assign(json, { accessors, bufferViews: views, buffers: [{ byteLength: len }, { byteLength: fallback, extensions: { EXT_meshopt_compression: { fallback: true } } }] });
+  json.extensionsUsed = [...new Set([...(json.extensionsUsed || []), 'EXT_meshopt_compression', 'KHR_mesh_quantization'])];
+  json.extensionsRequired = [...new Set([...(json.extensionsRequired || []), 'EXT_meshopt_compression', 'KHR_mesh_quantization'])];
+  writeFileSync(path, writeGlb(json, Buffer.concat(out)));
+  return { path, before: bin.length, after: len, dropped: 0, total: readFileSync(path).length };
+}
+
 function align4(n) { return (n + 3) & ~3; }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const keepStatic = args.includes('--keep-static');
   for (const f of args.filter((a) => !a.startsWith('--'))) {
-    const r = await compress(f, { keepStatic });
+    const r = args.includes('--building') ? await packBuilding(f) : await compress(f, { keepStatic });
     console.log(r.skipped ? `${f}: already compressed`
       : `${f}: ${(r.before / 1024).toFixed(0)} KB of data -> ${(r.after / 1024).toFixed(0)} KB; ${r.dropped} static channels dropped; file ${(r.total / 1024).toFixed(0)} KB`);
   }

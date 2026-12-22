@@ -62,5 +62,8 @@
     "hand-kit": "props/hand-kit.glb",
     "signature-props": "props/signature-props.glb"
   },
+  "buildings": {
+    "diner": "props/diner.glb"
+  },
   "skillClips": "investigators/skill-clips.glb"
 }

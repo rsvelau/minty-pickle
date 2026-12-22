@@ -21,7 +21,7 @@ import { colLabel, parseEdgeKey, isLandmark, FOLLOW_GROUND } from '../core/state
 import { m } from '../core/scale.js';
 import { BASE, BED_H, DECK_T, DECK_TOP, DOOR_H, DOOR_W, FLOOR_H, PALETTE, RAIL_H, SUB_LOOK, TILE, WALL_FULL, HOME_WALL, WALL_LOW, WALL_T, WATER_Y, grid, hoverIndex, rand32, ui } from '../app/config.js';
 import { play } from '../play/playView.js';
-import { BUILDING_STYLES, INTERIOR_STYLES, TYPE_EXTERIORS, TYPE_INTERIORS, board, bridgeDepthMat, buildingSeeds, buildingStyle, cellToWorld, deckMat, doorMat, frameMat, glassDarkMat, glassLitMat, groundHole, innerGroundMat, interiorStyle, outerGroundMat, outerHole, poolGeo, poolMat, railMat, scene, slabMat, tileGeoBase, tileMat, unitBoxGeo, wallMat, resetShadowWindow } from './scene.js';
+import { BUILDING_STYLES, INTERIOR_STYLES, TYPE_EXTERIORS, TYPE_INTERIORS, board, bridgeDepthMat, buildingSeeds, buildingStyle, cellToWorld, deckMat, doorMat, frameMat, glassDarkMat, glassLitMat, groundHole, innerGroundMat, interiorStyle, outerGroundMat, outerHole, poolGeo, poolMat, railMat, scene, slabMat, tileGeoBase, tileMat, unitBoxGeo, wallMat, resetShadowWindow, markShadows, wake } from './scene.js';
 import { buildRain, buildSurroundings, firGeo, firMat, refreshCoast } from './surroundings.js';
 import { lampsOn, lightLevels, makeLabel, mixHex, refreshAll, tmpColor, tmpMatrix, tmpPos, tmpQuat, tmpScale } from './tileLook.js';
 
@@ -198,7 +198,7 @@ export function buildBoard() {
   clocktowers?.clear();
   clocktowers = createClocktowers(boardGroup);
   landmarks?.clear();
-  landmarks = createLandmarks(boardGroup, { terrainify, flickerize });
+  landmarks = createLandmarks(boardGroup, { terrainify, flickerize, onModel: () => { markShadows(); wake(); } });
   dress?.clear();
   dress = createBuildingDress(boardGroup);
   clutterSigns?.clear();

@@ -157,6 +157,9 @@ space 872 (nine firs at 88 plus a shrub); a blocked cemetery 452; a cluttered li
 8. **Compressed .glb, ≤ ~150 KB** for props and buildings (figures: the table above), so the page stays quick
    to load. Blender 5.3 compresses meshes itself (**Meshopt**, `EXT_meshopt_compression`); the game's loader
    must register three.js's `MeshoptDecoder` to read them. Don't use Draco.
+   A premade building near its triangle limit exports at ~1 MB: pack it with `node tools/blender/meshopt_glb.mjs
+   --building <file>` (no normals, small integers), and list it under `buildings` in `public/models/manifest.json`, by
+   its tile's name. `src/render/buildingModels.js` reads it. (`check_model.py` measures the export before packing.)
 9. **Flat, low-poly look**: no subdivision; bevels only where they show.
 10. **Geometry Nodes are fine for authoring** (scattering firs, repeating railings) as long as the tree ends
     in **Realize Instances**: the export applies modifiers, and unrealised instances aren't one mesh.
@@ -255,6 +258,7 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-12-01 | Aaliyah Jenkins-Ross (`investigators/jross.glb`), textured | 4,500 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 379 KB (budget 450) |
 | 2026-12-01 | Samira Patel (`investigators/patel.glb`), textured | 4,394 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 398 KB (budget 450) |
 | 2026-12-01 | Trevor Novak (`investigators/novak.glb`), textured | 3,938 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 371 KB (budget 450) |
+| 2026-12-22 | **Shuttered diner** (`props/diner.glb`), the first premade building from Blender | 14,989 (budget 15,000 over 2 × 3 spaces: 2,498 a space) + shadow 584 | not measured yet | not measured yet | 149 KB (budget ~150), packed by `meshopt_glb.mjs --building`; 1 material + 1 glow, no texture; replaced the ~160-triangle code-built one, which stays as the fallback while it loads |
 
 ## Later, if needed
 
