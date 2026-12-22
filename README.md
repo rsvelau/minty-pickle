@@ -1185,6 +1185,11 @@ with fences running round the outside and signs on the first cell.
 | Rural | Farmhouse & barn 3×3 (rusted tractor, porch light), Trailer park *area* (dog chain, no dog), Water tower 2×2 (HAWTHORN BEND, and something red near the top), Junkyard *area* (stacked cars, crane) |
 | Oregon coast | Lighthouse 2×2 (white tower on a basalt point, gallery and lantern room, two beams sweeping slowly round and fading into the rain, stuttering at midnight; the keeper's cottage dark, a picket fence), Fish cannery 2×3 (corrugated sheds on a pier over the water behind, retort tanks, conveyor, smokestack, stacked fish totes, a forklift, PACIFIC PRIDE PACKING CO. peeling off the front, one light on in the office), Beached trawler 1×2 (the *Marianne*, listing on the sand, trawl gantry and nets, rust running down her side, her wheelhouse light on), Tsunami siren 1×1 (horn cluster on a pole, a red beacon blinking, the blue TSUNAMI HAZARD ZONE sign), Bait & tackle shack 1×1 (LIVE BAIT buzzing in the window, the ICE chest, crab pots, a bare bulb), Sea stack *on the ocean, one a space* (a basalt pillar in the surf, the gulls' white on its ledges, a dead spruce on top) |
 
+**Set pieces from Blender** (2026-12-22): every building, prop, piece of furniture and Home Base bay is a model made by
+script (`tools/blender/make_set_*.py`, the diner's and the gas station's way), loaded from `public/models/props/` when a
+board needs it; the code-built ones stay as what's shown until then. Still drawn in code: walls, doors and windows, the
+blackberry, and the trees outside the map.
+
 To add one: an entry in `LANDMARK_SUBS` (`src/core/state.js`) with its section, footprint and ground colour, and a
 builder of the same name in `B` (fixed) or `F` (area) in `src/render/landmarks.js`.
 

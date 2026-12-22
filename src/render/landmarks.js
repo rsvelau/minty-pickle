@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { m, METERS_PER_CELL } from '../core/scale.js';
 import { LANDMARK_SUBS, AREAS, FOLLOW_GROUND, wreckedCarFace } from '../core/state.js';
-import { factoryBuilders } from './factoryProps.js';
+import { BASE_PIECES, factoryBuilders } from './factoryProps.js';
 import { terrainHeight, cellLevel, terrainId } from './terrain.js';
 import { buildingModel, wantBuilding } from './buildingModels.js';
 import { pieceMaterial, pieceModel, piecesFor, piecesHere } from './pieceModels.js';
@@ -289,6 +289,7 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
     hermitCabin: ['hcCabin', 'hcWoodpile', 'hcBarrel', 'hcOuthouse', 'hcBlock', 'hcPost', 'hcWash'],
     rectory: ['bellRope'], cannery: ['canneryPier'], burnedHouse: ['swingSeat'], playground: ['swingSeat', 'merryGoRound'],
   };
+  for (const [sub, def] of Object.entries(LANDMARK_SUBS)) if (sub.startsWith('hb') && def.footprint) { ONLY_PIECES.add(sub); NEEDS[sub] = BASE_PIECES; }   // the Home Base's bays
   const ready = (sub) => (NEEDS[sub] ? piecesHere(NEEDS[sub]) : true) && (ONLY_PIECES.has(sub) || !!buildingModel(sub));
 
   // What still moves, blinks or runs on a building from Blender (tools/blender/make_set_*.py say where), drawn over it.
@@ -1852,7 +1853,7 @@ export function createLandmarks(parent, { terrainify, flickerize, onModel = () =
   // stage.powerDown.)
   const glowing = (o) => { o.userData.glow = true; return o; };
   Object.assign(B, factoryBuilders({
-    parts, signTex, rng,
+    parts, signTex, rng, assembled, ready: () => piecesHere(BASE_PIECES),
     lightPanel: (...a) => glowing(lightPanel(...a)),
     halo: (...a) => glowing(halo(...a)),
     plane: (tex, w, h, o = {}) => (o.lit === false ? plane(tex, w, h, o) : glowing(plane(tex, w, h, o))),
