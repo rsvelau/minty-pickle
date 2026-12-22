@@ -42,7 +42,8 @@ road.position.set(w / 2 + 0.5, 0, h + 1.5);
 scene.add(road);
 
 const lm = createLandmarks(scene, { terrainify: () => {}, flickerize: () => {} });
-lm.update(grid, { visible: true, cellToWorld: (x, y) => ({ x: x + 0.5, z: y + 0.5 }), baseY: () => 0, deckY: 0 });
+lm.update(grid, { visible: true, cellToWorld: (x, y) => ({ x: x + 0.5, z: y + 0.5 }), baseY: () => 0, deckY: 0,
+  levels: q.has('level') ? { [sub]: { level: Number(q.get('level')), damaged: q.has('damaged') } } : null });   // &level=3[&damaged]: a Home Base bay
 
 const centre = new THREE.Vector3(w / 2 + 0.5, 0.25, h / 2 + 0.5);
 const cam = (dx, dz) => {

@@ -1193,7 +1193,7 @@ def _building(file, fn, cells, shadow, out):
 
 
 # Furniture stands in lit rooms, by the shelf and the row: its own shade is kept light, or its colours go.
-INDOORS = {"home", "halls", "shops", "litter"}
+INDOORS = {"home", "halls", "shops", "litter", "base"}
 
 
 def _pack(pack, out):

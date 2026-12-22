@@ -1,6 +1,6 @@
 // The outside of typed buildings (src/core/buildings.js): a sign board over
-// the front door (lit ones glow and flicker at midnight) and, for shops, a
-// striped awning above it. Drawn on the outside face of the door's wall,
+// the front door (lit ones glow and flicker at midnight; painted ones have lamps
+// over them) and, for shops, a striped awning above it. Drawn on the outside face of the door's wall,
 // between the door's top (2.1 m) and the wall's (2.6 m); hidden with low walls.
 import * as THREE from 'three';
 import { m } from '../core/scale.js';
@@ -53,23 +53,61 @@ export function createBuildingDress(group) {
     mats.set(type, mat);
     return mat;
   };
-  const awningMats = new Map();
-  const awningMat = (hex) => {
-    if (awningMats.has(hex)) return awningMats.get(hex);
-    // Stripes: the awning colour and cream, painted across.
-    const c = document.createElement('canvas');
-    c.width = 64; c.height = 8;
-    const x = c.getContext('2d');
-    for (let k = 0; k < 8; k++) { x.fillStyle = k % 2 ? '#e8dcc0' : hex; x.fillRect(k * 8, 0, 8, 8); }
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.MeshLambertMaterial({ map: t });
-    terrainify(mat, { none: true });
-    awningMats.set(hex, mat);
-    return mat;
-  };
-  const awningGeo = new THREE.BoxGeometry(m(2.0), m(0.06), m(1.0));
-  const valanceGeo = new THREE.BoxGeometry(m(2.0), m(0.25), m(0.02));
+  // The rest is one mesh a door, in vertex colours: the sign's board, frame and lamps, and the awning.
+  const woodMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
+  terrainify(woodMat, { none: true });
+  const geoCache = new Map();
+  function dressGeo(type) {
+    if (geoCache.has(type)) return geoCache.get(type);
+    const def = BUILDING_TYPES[type], pos = [], col = [], c = new THREE.Color();
+    const quad = (hex, a, b, d, e) => {
+      c.set(hex);
+      for (const p of [a, b, d, a, d, e]) { pos.push(m(p[0]), m(p[1]), m(p[2])); col.push(c.r, c.g, c.b); }
+    };
+    // A box from (x0, y0, z0) to (x1, y1, z1): all but its back.
+    const box = (hex, x0, x1, y0, y1, z0, z1) => {
+      quad(hex, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
+      quad(hex, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]);
+      quad(hex, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]);
+      quad(hex, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]);
+      quad(hex, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]);
+    };
+    const w = signWidth(type), x = w / 2, y0 = 2.15, y1 = 2.57, f = 0.05, frame = def.sign.glow ? '#2c2f33' : '#4a3020';
+    box(frame, -x - f, x + f, y1, y1 + f, 0, 0.11);
+    box(frame, -x - f, x + f, y0 - f, y0, 0, 0.11);
+    for (const q of [-1, 1]) box(frame, q > 0 ? x : -x - f, q > 0 ? x + f : -x, y0, y1, 0, 0.11);
+    if (!def.sign.glow && w > 0.8) {   // painted boards have a gooseneck lamp or two over them
+      for (const q of w > 1.5 ? [-0.3, 0.3] : [0]) {
+        const lx = q * w;
+        box('#1e2022', lx - 0.015, lx + 0.015, y1 + f, y1 + 0.2, 0.02, 0.05);
+        box('#1e2022', lx - 0.015, lx + 0.015, y1 + 0.17, y1 + 0.2, 0.05, 0.32);
+        quad('#2f4a3c', [lx - 0.03, y1 + 0.2, 0.29], [lx + 0.03, y1 + 0.2, 0.29], [lx + 0.1, y1 + 0.1, 0.42], [lx - 0.1, y1 + 0.1, 0.42]);
+        quad('#ffdf9a', [lx - 0.09, y1 + 0.1, 0.24], [lx + 0.09, y1 + 0.1, 0.24], [lx + 0.09, y1 + 0.1, 0.4], [lx - 0.09, y1 + 0.1, 0.4]);
+      }
+    }
+    if (def.awning) {   // striped canvas sagging a little between its ribs, scalloped along the front, on two stays
+      const n = 9, W = 2.1, top = 2.08, low = 1.78, out = 1.0, cream = '#e8dcc0';
+      const at = (k) => -W / 2 + (W * k) / n;
+      for (let k = 0; k < n; k++) {
+        const hex = k % 2 ? cream : def.awning, a = at(k), b = at(k + 1), mid = (a + b) / 2, sag = 0.03;
+        quad(hex, [a, top, 0.02], [b, top, 0.02], [b, (top + low) / 2 - sag, out / 2], [a, (top + low) / 2 - sag, out / 2]);
+        quad(hex, [a, (top + low) / 2 - sag, out / 2], [b, (top + low) / 2 - sag, out / 2], [b, low, out], [a, low, out]);
+        quad(hex, [a, low, out], [b, low, out], [b, low - 0.12, out + 0.01], [a, low - 0.12, out + 0.01]);
+        quad(hex, [a, low - 0.12, out + 0.01], [b, low - 0.12, out + 0.01], [mid + 0.05, low - 0.2, out + 0.01], [mid - 0.05, low - 0.2, out + 0.01]);
+      }
+      for (const q of [-W / 2, W / 2]) {
+        quad(def.awning, [q, top, 0.02], [q, low - 0.1, 0.02], [q, low - 0.1, out], [q, low, out]);
+        quad('#1e2022', [q, 1.5, 0.01], [q, 1.53, 0.01], [q, low, out - 0.02], [q, low - 0.03, out - 0.02]);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    g.userData.shared = true;
+    geoCache.set(type, g);
+    return g;
+  }
 
   // list: [{ type, cx, cz, y (wall base level, cell units), out: [dx, dy], off (wall face) }]
   function update(list, { visible }) {
@@ -77,27 +115,20 @@ export function createBuildingDress(group) {
     root.visible = visible;
     if (!visible) return;
     for (const d of list) {
-      const def = BUILDING_TYPES[d.type];
       const rot = Math.atan2(d.out[0], d.out[1]);   // +z of the sign faces out of the building
       const g = new THREE.Group();
       g.position.set(d.cx + d.out[0] * d.off, d.y, d.cz + d.out[1] * d.off);   // just outside the wall's face
       g.rotation.y = rot;
       const w = signWidth(d.type);
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(m(w), m(0.42)), signMat(d.type));
-      sign.position.set(0, m(2.36), 0);
+      sign.position.set(0, m(2.36), m(0.04));
       sign.raycast = () => {};
       g.add(sign);
-      if (def.awning) {
-        // A sloped awning over the door, below the sign, with a striped valance.
-        const a = new THREE.Mesh(awningGeo, awningMat(def.awning));
-        a.position.set(0, m(2.12), m(0.48));
-        a.rotation.x = 0.38;
-        const v = new THREE.Mesh(valanceGeo, awningMat(def.awning));
-        v.position.set(0, m(1.88), m(0.95));
-        a.castShadow = v.castShadow = true;
-        a.raycast = v.raycast = () => {};
-        g.add(a, v);
-      }
+      const dress = new THREE.Mesh(dressGeo(d.type), woodMat);
+      dress.castShadow = !!BUILDING_TYPES[d.type].awning;
+      dress.receiveShadow = true;
+      dress.raycast = () => {};
+      g.add(dress);
       root.add(g);
     }
   }
