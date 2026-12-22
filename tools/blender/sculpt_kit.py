@@ -1390,6 +1390,8 @@ def build(name, plan, height, clips, sculpt_fn, anim_fn, *, tail=True, extra_bon
     if tris > TRI_LIMIT or st > SHADOW_LIMIT or nb > BONE_LIMIT:
         raise SystemExit(f"{name}: over budget")
     anim_fn(rig)
+    import ground_clips
+    ground_clips.ground(rig)
     rel = os.path.relpath(os.path.join(REPO, "public", "models", "monsters", f"{name}.glb"),
                           os.path.join(HERE, "models")).replace("\\", "/")
     gltf_settings.add_collection_exporter(coll, "//" + rel, kind="figure")
