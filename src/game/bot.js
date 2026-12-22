@@ -48,7 +48,7 @@ import { hagIn, weightOf, inWard } from './hag.js';
 import { erlkingIn, childOf, isErlking } from './erlking.js';
 import { nachIn, nachOf, chewCheck, gazeCells, kinOf } from './nachzehrer.js';
 import { playerHas } from './cards/quirks.js';
-import { wouldHit, inTrap, previewRoute, lineOfSight, parseAbility } from './monsterTurn.js';
+import { hitsAt, inTrap, previewRoute, lineOfSight, parseAbility } from './monsterTurn.js';
 import { buildingShell } from './barghestPack.js';
 import { wakes, wakingBlow } from './mare.js';
 import { LASH_SPLASH } from './dullahan.js';
@@ -283,28 +283,50 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const immune = MONSTER_BY_ID[m?.kind]?.immune ?? [];
     return pl.inventory.equipment.some((it) => (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).some((a) => a.fx?.dmg !== undefined && !immune.includes(a.kind)));
   };
-  // Survival (expert): when the monster's declared hits could kill me (each hit
-  // is one injury tier of its type; one past Death's Door is death), the spaces
-  // within reach (this turn's dice) where they wouldn't land. Empty when there's
-  // nowhere safe, or no need.
+  // Survival (expert): at Death's Door any hit kills. With one coming, the spaces within reach (this turn's dice) where none
+  // lands. Empty when there's nowhere safe, or no need. (Running sooner, whenever two blows could kill, was tried on
+  // 2026-12-22 and saved nobody: the others were left to fight alone. docs/PACE.md.)
   const safeMemo = new Map();
-  const lethal = (pl, m) => {
-    const hits = {};
-    for (const t of m.dangerTypes?.[pl.seat] ?? []) hits[t] = (hits[t] ?? 0) + 1;
-    return Object.entries(hits).some(([t, n]) => (pl.injuries?.[t] ?? 0) + n > DEATHS_DOOR) || (state.deathsDoor && Object.keys(hits).length > 0);
-  };
+  const hurtMost = (pl) => Object.values(pl.injuries ?? {}).some((v) => v >= DEATHS_DOOR);   // at Death's Door: any hit kills
+  // The healing card in hand that can treat a teammate, and the worst hurt of those it would help (two tiers or more).
+  const treats = (e) => { const fx = (e.a ?? e.card.abilities[e.ability]).fx ?? {}; return fx.target === 'ally' && fx.heal ? fx.heal : null; };
+  const badly = (p, heal) => (!p.dead && !p.escaped ? Math.max(0, ...Object.keys(heal).map((t) => p.injuries?.[t] ?? 0)) : 0);
+  function patient(pl, ready) {
+    for (const e of ready) {
+      const heal = treats(e);
+      if (!heal) continue;
+      const p = targetsFor(state, board, pl, e.a ?? e.card.abilities[e.ability]).filter((t) => t.seat !== pl.seat).map((t) => state.players[t.seat])
+        .sort((a, b) => badly(b, heal) - badly(a, heal))[0];
+      if (p && badly(p, heal) >= 2) return { ...e.action, target: { seat: p.seat } };
+    }
+    return null;
+  }
+  // Carrying a Medical Kit, a teammate badly hurt a few steps off and no blow coming at me: go to them. With no monster out
+  // there's time to cross the town for it (one left at Death's Door can do little but shelter till midnight).
+  const MEDIC_REACH = 8, MEDIC_REACH_EARLY = 30;
+  function houseCall(pl) {
+    if (!expert || env.BOT_MEDIC === '0' || state.cur !== pl.seat || (state.monsters ?? []).some((m) => (m.danger ?? []).includes(pl.seat))) return null;
+    const kit = pl.inventory.equipment.some((it) => !it.spent && (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).some((a) => a.fx?.target === 'ally' && a.fx.heal?.P));
+    if (!kit) return null;
+    const to = state.players.filter((p) => p !== pl && p.pos >= 0 && badly(p, { P: 1 }) >= 2).map((p) => ({ c: p.pos, d: distTo(p.pos)[pl.pos] }))
+      .filter((x) => x.d > 0 && x.d <= (state.monsters.length ? MEDIC_REACH : MEDIC_REACH_EARLY)).sort((a, b) => a.d - b.d)[0];
+    return to ? [to.c] : null;
+  }
   function safeSpots(pl) {
     if (!expert || state.cur !== pl.seat) return [];
-    const m = state.monsters.find((x) => (x.danger ?? []).includes(pl.seat));
-    if (!m || !lethal(pl, m)) return [];
+    if (!hurtMost(pl) && !state.deathsDoor) return [];
+    if (!state.monsters.some((x) => (x.danger ?? []).includes(pl.seat))) return [];
+    const hit = (i, o) => state.monsters.some((m) => m.pos >= 0 && hitsAt(state, board, m, pl.seat, i, o).length > 0);
     const reach = state.pool.filter((d, n) => !d.spent && !state.defSlots.includes(n)).reduce((t, d) => t + d.v, 0)
       + state.slots.filter((n) => !state.pool[n].spent).reduce((t, n) => t + state.pool[n].v, 0) + (state.steps ?? 0);
     if (!reach) return [];
     const k = `${state.turn}:${pl.seat}:${pl.pos}:${reach}`;
     if (safeMemo.has(k)) return safeMemo.get(k);
     const from = distTo(pl.pos);
-    const out = [];
-    g.cells.forEach((c, i) => { if (c.walkable && from[i] > 0 && from[i] <= reach && !wouldHit(state, board, m, pl.seat, i)) out.push(i); });
+    const clear = g.cells.map((c, i) => (c.walkable && from[i] > 0 && from[i] <= reach && !hit(i) ? i : -1)).filter((i) => i >= 0);
+    // Best: out of its reach whatever the others do. (Many who ran and died had been safe until a teammate moved.)
+    const sure = clear.filter((i) => !hit(i, { alone: true }));
+    const out = sure.length ? sure : clear;
     safeMemo.set(k, out);
     return out;
   }
@@ -458,6 +480,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     // A survivor in tow (rescue.js): take them to the van, if it isn't too far.
     const esc = escorting(pl);
     if (esc) return esc;
+    const call = houseCall(pl);
+    if (call) return call;
     // A trap of the team's on the monster's way (expert): stand where it will spring.
     const tp = trapGround(pl);
     if (tp) return tp;
@@ -814,6 +838,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         && (c.marker !== 'equipment' || distTo(i)[pl.pos] >= 0) ? i : -1)).filter((i) => i >= 0);
       // Expert, carrying Bolt Cutters or a Breach item: the doorstep of a sealed room with an Equipment marker in it.
       if (expert && opensLocks(pl)) marks.push(...sealedDoorsteps(pl).map((s) => s.step));
+      if (tooHurtToSearch(pl)) for (let n = marks.length - 1; n >= 0; n--) if (g.cells[marks[n]].marker === 'investigation') marks.splice(n, 1);
       if (marks.length) {
         if (!expert) return marks;
         const t = claimMarker(pl, marks);
@@ -1060,6 +1085,22 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     return [...free].filter((d) => d.v >= sealOf(m).min).sort((a, b) => a.v - b.v)[0]?.n ?? -1;
   };
   // Goals it can't reach yet (behind a locked door): fetch a key first.
+  // At Death's Door an Attack Obol kills, unless Defense holds (a hit is a die, up to 6): leave Investigations to the others
+  // while there are others.
+  const tooHurtToSearch = (pl) => expert && env.BOT_DOOR_SEARCH !== '1' && hurtMost(pl) && defenseLeft(pl, null, { state, board }) < 6
+    && state.players.some((p) => p !== pl && !p.dead && !p.escaped && !p.dying && !hurtMost(p));
+  // A Lightning Storm at Death's Door: a turn ended outside is a coin flip for their life. Indoors by the end of this turn
+  // if they can be, and stay in, unless the goal itself is indoors and in reach.
+  function shelter(pl, gl) {
+    if (!expert || env.BOT_STORM === '0' || state.global?.id !== 'lightning-storm' || !hurtMost(pl) || state.cur !== pl.seat) return null;
+    const indoor = (i) => g.cells[i].area === 'indoor';
+    const n = nearest(pl.pos, gl);
+    if (n && indoor(n.c) && n.d <= 6) return null;
+    if (indoor(pl.pos)) return [pl.pos];
+    const from = distTo(pl.pos);
+    const ins = g.cells.map((c, i) => (c.walkable && indoor(i) && from[i] > 0 ? i : -1)).filter((i) => i >= 0);
+    return ins.length ? ins : null;
+  }
   // Errands (designer, 2026-12-22: bots must not stand about). The monster is named, midnight hasn't struck, and there is
   // nothing to do yet where they are to wait for it: search on nearby meanwhile, as long as there's time to be back.
   // Badly hurt, only what can't strike back (no Investigation).
@@ -1085,6 +1126,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   }
   const reachable = (pl) => {
     const gl = goals(pl);
+    const dry = shelter(pl, gl);
+    if (dry) return dry;
     const meanwhile = errand(pl, gl);
     if (meanwhile) return meanwhile;
     if (nearest(pl.pos, gl)) return gl;
@@ -1245,7 +1288,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (expert && faithLeft(state, 'sanctify') > 0 && !state.ask?.relight && !state.ask?.ritual && !state.ask?.anchor && !state.ask?.curious
           && sanctifyTargets(state, board).includes(state.ask?.i) && !(expert && escorting(pl))
           && (defenseLeft(pl, null, { state, board }) < 4 || Object.values(pl.injuries ?? {}).some((v) => v > 0))) return { type: 'sanctify', cell: state.ask.i, seat: state.cur };
-        return { type: 'investigate', yes: state.ask?.anchor ? !!sixToSpend(state, state.ask.ritual ? RITUAL_MIN : 6) : !(expert && escorting(pl)), seat: state.cur };
+        return { type: 'investigate', yes: state.ask?.anchor ? !!sixToSpend(state, state.ask.ritual ? RITUAL_MIN : 6) : !(expert && (escorting(pl) || tooHurtToSearch(pl))), seat: state.cur };
       case 'revealing': {
         const m = state.mystery;
         // (Face-down cards are blank in the players' view: any one not turned over yet.)
@@ -1453,6 +1496,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           if (lucky) return lucky;
           const heal = injured && ready.find((e) => { const fx = (e.a ?? e.card.abilities[e.ability]).fx ?? {}; return (fx.heal && Object.keys(fx.heal).some((k) => (pl.injuries?.[k] ?? 0) > 0)) || fx.healAround; });
           if (heal) return heal.action;
+          // A teammate in reach, worse off than whoever could wait: treat them (Dress Wound).
+          const mend = env.BOT_MEDIC !== '0' && patient(pl, ready);
+          if (mend) return mend;
           // Support skills (designer, 2026-12-04): guard against the blow coming, slow or blunt the monster.
           const sup = supportPlay(pl, ready);
           if (sup) return sup;
@@ -1565,7 +1611,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const late = state.round + (state.clockShift ?? 0) > state.config.turnsToMidnight;
     const left = state.config.turnsToMidnight - (state.round + (state.clockShift ?? 0));   // rounds before midnight
     const inj = pl.injuries ?? {};
-    const safe = (t) => (inj[t] ?? 0) < DEATHS_DOOR - 1;                       // one more hit won't put me at Death's Door
+    const safe = (t) => !hurtMost(pl) && (inj[t] ?? 0) < DEATHS_DOOR - 1;      // one more hit won't put me at Death's Door (or kill me, there already)
     const near = (r) => state.monsters.some((mo) => cellRange(g, pl.pos, mo.pos) <= r);
     const use = (yes) => (yes ? 'use' : 'skip');
     // Faith B+ makes the Priest and the Possessed Neighbour free (eventPlay.js blessed); else the hit must be safe to take.
@@ -1810,16 +1856,21 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   }
   // How much damage the monster's declared actions could throw at this player.
   function threatOn(pl) {
-    let worst = 0;
+    let sum = 0;
     for (const m of state.monsters) {
+      const blows = [];
       if (!(m.danger ?? []).includes(pl.seat)) continue;
       for (const it of m.intents ?? []) for (const o of it.ops ?? []) {
         if (!o.dmg) continue;
         const d = (o.dmg.fixed ?? 0) + (o.dmg.dice ?? 0) * 4;
-        worst = Math.max(worst, d);
+        blows.push(d);
       }
+      // Defense wears down blow by blow, so it has to hold for every one coming at me (the worst of them, if not all are).
+      const n = env.BOT_DEF_SUM === '0' ? 1 : Math.max(1, m.dangerTypes?.[pl.seat]?.length ?? 1);
+      const mine = blows.sort((a, b) => b - a).slice(0, n).reduce((t, d) => t + d, 0);
+      sum = env.BOT_DEF_SUM === '0' ? Math.max(sum, mine) : sum + mine;
     }
-    return worst;
+    return sum;
   }
   // Defense sized to the threat (white dice from reserve if short); keep a die
   // to attack with when beside the monster.

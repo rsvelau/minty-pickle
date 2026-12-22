@@ -874,6 +874,15 @@ export function wouldHit(state, board, monster, seat, pos) {
   return predictVictims(view, board, { ...monster }, monster.intents).includes(seat);
 }
 
+// The same, as the hits themselves: their damage types (P/M/S), one for each action that would land.
+// `alone`: as if no teammate were about, so what lands there whatever the others do after.
+export function hitsAt(state, board, monster, seat, pos, { alone = false } = {}) {
+  if (!monster?.intents?.length) return [];
+  const view = { ...state, players: state.players.map((p) => (p.seat === seat ? { ...p, pos, ...(pos !== p.pos ? { movedRound: state.round } : {}) } : alone ? { ...p, dead: true } : p)) };
+  const m = { ...monster };
+  return predictVictims(view, board, m, monster.intents).includes(seat) ? m.dangerTypes?.[seat] ?? ['P'] : [];
+}
+
 // The declared actions as a route, for the board's preview (play/monsterRoute.js): for each action in order, where
 // it starts, the spaces it walks (or a teleport), where it ends, and where it strikes: { cell, seat, melee, area }.
 // Nothing is changed. (The Adze's swarms and the Shambler's chase have their own guides.)
@@ -952,7 +961,8 @@ function predictVictims(state, board, monster, intents) {
   const card = MONSTER_BY_ID[monster.kind];
   for (const intent of intents) {
     const type = KIND_TO_TYPE[intent.kind] ?? card?.evidence.attack;
-    const before = new Set(seats);
+    const before = [...seats];
+    seats.clear();   // (whoever this action hits; the rest are put back below)
     const from = pos;
     const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, interest: monster.interest, legs: monster.legs }, intent.ops, null);
     pos = plan.pos;
@@ -1004,7 +1014,10 @@ function predictVictims(state, board, monster, intents) {
         for (const pl of alive(state)) seats.add(pl.seat);
       }
     }
-    for (const seat of seats) if (!before.has(seat)) (types[seat] ??= []).push(type);
+    // One entry per action that would hit them: two attacks on one investigator are two hits (2026-12-22: only the first
+    // was counted, so the bots stood still for a second blow that killed them).
+    for (const seat of seats) (types[seat] ??= []).push(type);
+    for (const seat of before) seats.add(seat);
   }
   monster.dangerTypes = types; // seat -> damage types threatening them (P/M/S)
   return [...seats];
