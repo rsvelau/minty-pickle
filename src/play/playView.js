@@ -58,6 +58,7 @@ import { erlkingStatus } from '../game/erlking.js';
 import { nachStatus, isNach } from '../game/nachzehrer.js';
 import { hagStatus } from '../game/hag.js';
 import { legsStatus } from '../game/manananggal.js';
+import { tapMode, tapUpdate, tapStatus } from './tapMove.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 export let PIPS, choiceButtons, projTmp, gameConfig, play;
@@ -130,7 +131,7 @@ export function init() {
     },
     grid, scene, camera, controls, cellToWorld, terrainify, cellLabel, doorShown, wallShown,
     cellTop: (i) => Math.max(visibleTop(i), WATER_Y) + 0.01,
-    onChange: () => { wake(); renderPlay(); onGameUpdate(); syncPowerOut(); botUpdate(); watchUpdate(play.session?.state); },
+    onChange: () => { wake(); renderPlay(); onGameUpdate(); syncPowerOut(); botUpdate(); tapUpdate(); watchUpdate(play.session?.state); },
     onUsed: () => { refreshMarkers(); refreshPropsAndWalls(); },
     // Markers just come into sight (src/game/sight.js): each hops (render/markers.js).
     onSighted: (cells) => { for (const c of cells) markers.hop(c); },
@@ -278,17 +279,21 @@ export function renderPlay() {
       : ['slotting', 'choosing'].includes(s.phase) && !te.hidden && !te.disabled ? ['end', 'End turn'] : ['roll', 'Roll'];
   hud.dataset.act = next[0];
   hud.textContent = next[1];
-  hud.disabled = next[0] === 'roll' && roll.disabled;
+  const tap = tapStatus();   // Tap to go: End turn, not Move (tapMove.js)
+  if (tap) [hud.dataset.act, hud.textContent] = tap.act;
+  hud.disabled = hud.dataset.act === 'roll' && roll.disabled;
   // A bot is playing (play/bots.js): say who, and the controls wait (body.bot-turn).
   if (botActing() || othersActing()) {
     const who = ss?.players?.[ss.reactions?.[0]?.seat ?? ss.cur];
     $('#hudStatus').innerHTML = botActing() ? `${chip}🤖 <b>${who?.name ?? 'A bot'}</b> is playing…` : `${chip}⏳ <b>${who?.name ?? 'Someone'}</b> is deciding…`;
+    hud.textContent = 'Waiting…';   // (not the last player's Move or End turn)
+    hud.disabled = true;
     renderChoices();
     renderCrateBtn();
     $('#stayBtn').hidden = true;
     return;
   }
-  $('#hudStatus').innerHTML = chip + ({
+  $('#hudStatus').innerHTML = chip + (tap ? tap.text : {
     nostart: 'Paint a Start space first.',
     driving: `🛻 Driving the truck · <b>${ss?.drive?.steps ?? 0}</b> spaces of road left · tap an arrow, or Park`,
     idle: hidingNow ? `Hiding at <b>${here}</b>: out of reach. Roll to come out, or 🫥 Stay hidden.` : `On <b>${here}</b>${s.pos >= 0 ? ` · light ${Math.round(lightLevels[s.pos] * 100)}%` : ''}. Roll.` +
@@ -315,8 +320,10 @@ const padMode = () => !!ui.shoulderCam && ui.mode === 'game';
 export function renderChoices() {
   const host = $('#playChoices');
   const s = play.state;
-  const opts = ui.tool === 'play' && ['choosing', 'driving'].includes(s.phase) ? s.options : [];
   const pad = padMode();
+  // (Tap to go: the lit spaces are the choice; only a way through, a Hidden Passage or a Mirror, keeps its arrow.)
+  const lit = !pad && s.phase === 'choosing' && tapMode();
+  const opts = ui.tool === 'play' && ['choosing', 'driving'].includes(s.phase) ? (lit ? s.options.filter((o) => o.travel) : s.options) : [];
   const key = opts.map((o) => o.i).join(',') + (pad ? '|pad' : '');
   if (host.dataset.key === key) return;
   host.dataset.key = key;
@@ -434,7 +441,7 @@ export function positionChoices() {
 export const CONFIG_KEY = 'minty-pickle.gameConfig';
 // The player edition (app/edition.js) plays the default rules: only these choices are kept (the New game screen's
 // and the display switches); everything else is the default, whatever was saved.
-export const PLAYER_KEYS = new Set(['players', 'bots', 'movement', 'monsterStars', 'opLength', 'seatCharacters', 'tocCharacters',
+export const PLAYER_KEYS = new Set(['stance', 'players', 'bots', 'movement', 'monsterStars', 'opLength', 'seatCharacters', 'tocCharacters',
   'botSpeed', 'botReceipts', 'botFly', 'teamStrip', 'roundSummary', 'botTrails', 'monsterRoute']);
 export function loadConfig() {
   const cfg = defaultConfig();
@@ -447,6 +454,8 @@ export function loadConfig() {
           for (const t of OBOL_TYPES) if (Number.isFinite(saved.obols?.[t])) cfg.obols[t] = saved.obols[t];
         } else if (k === 'monster' && (saved.configVersion ?? 1) < 3) {
           // Saved before the monster setting mattered: use today's default.
+        } else if (k === 'movement' && saved[k] === 'quick' && (saved.configVersion ?? 1) < 4) {
+          // Quick was only the default then: Tap to go is now (2026-12-22).
         } else if (typeof saved[k] === typeof cfg[k]) cfg[k] = saved[k];
       }
     }
@@ -454,19 +463,20 @@ export function loadConfig() {
   return cfg;
 }
 export function saveConfig() {
-  try { localStorage.setItem(CONFIG_KEY, JSON.stringify({ ...gameConfig, configVersion: 3 })); } catch { /* ignore */ }
+  try { localStorage.setItem(CONFIG_KEY, JSON.stringify({ ...gameConfig, configVersion: 4 })); } catch { /* ignore */ }
 }
 
 // Game clock: "11:05 PM · Turn 2/12"; from midnight on, just the time.
+export const MOVE_LABELS = { tap: 'Tap to go', quick: 'Quick', tactical: 'Tactical' };
 export function renderMoveMode() {
   const b = $('#moveModeBtn');
   b.hidden = ui.tool !== 'play' || play.state.phase === 'nostart';
   if (b.hidden) return;
-  const tactical = play.state.movement === 'tactical';
-  b.classList.toggle('tactical', tactical);
-  b.textContent = tactical ? 'Tactical ⇄' : 'Quick ⇄';
-  b.setAttribute('aria-label', `Movement: ${tactical ? 'Tactical' : 'Quick'}. Tap to switch to ${tactical ? 'Quick' : 'Tactical'}.`);
-  document.querySelectorAll('[data-movemode]').forEach((m) => m.classList.toggle('on', m.dataset.movemode === play.state.movement || (m.dataset.movemode === 'quick' && !tactical)));
+  const mode = play.state.movement;
+  b.classList.toggle('tactical', mode === 'tactical');
+  b.textContent = `${MOVE_LABELS[mode]} ⇄`;
+  b.setAttribute('aria-label', `Movement: ${MOVE_LABELS[mode]}. Tap to switch.`);
+  document.querySelectorAll('[data-movemode]').forEach((m) => m.classList.toggle('on', m.dataset.movemode === mode));
 }
 export function renderClock() {
   renderMoveMode();
@@ -520,9 +530,10 @@ export function renderTray() {
   $('#trayDice').textContent = trayOpen ? 'Dice ▾' : 'Dice ▴';
   $('#trayDice').setAttribute('aria-expanded', String(trayOpen));
   // Minimized (the – button): only a small Dice pill; a new roll opens it again.
-  if (s.phase === 'rolling') trayMin = false;
+  // (Tap to go: the dice slot themselves, so the tray stays away behind the bar's dice.)
+  if (s.phase === 'rolling') trayMin = tapMode();
   // Picking a space on the board: out of the way (the spaces are round the player).
-  $('#trayPill').hidden = !show || !trayMin || !!cellPick;
+  $('#trayPill').hidden = !show || !trayMin || !!cellPick || tapMode();
   $('#playTray').hidden = !show || trayMin || !!cellPick;
   if (!['slotting', 'choosing'].includes(s.phase)) $('#endConfirm').hidden = true;
   if (!show) return;
@@ -642,7 +653,7 @@ export function lightInfo(state, pl) {
   let text;
   if (lit) {
     const mv = state.cur === pl.seat && state.litMoveDone ? 'Move bonus used this turn' : `+${cfg.litMoveBonus ?? 2} Move (once a turn)`;
-    text = `Lit: +${cfg.litDefenseBonus ?? 2} Defense (with a die slotted) · ${mv}`;
+    text = `Lit: +${cfg.litDefenseBonus ?? 2} Defense${tapMode() ? '' : ' (with a die slotted)'} · ${tapMode() && state.litMoveDone && state.cur === pl.seat ? '+2 Move used' : mv}`;
   } else {
     const fear = fearOf(state, play.board, pl, false);
     const bits = [];
@@ -655,7 +666,8 @@ export function lightInfo(state, pl) {
 }
 // Minimized to the Dice pill (for a clear view of the board).
 let trayMin = false;
-export function setTrayMin(on) { trayMin = !!on; renderTray(); }
+export function setTrayMin(on) { trayMin = !!on; renderTray(); if (tapMode()) tapUpdate(); }
+export const trayMinimized = () => trayMin;
 // The tray opened at a stop (and where): it folds again once the pawn moves.
 let trayOpen = false, trayOpenAt = -1;
 export function toggleTrayOpen() {

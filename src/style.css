@@ -1379,7 +1379,7 @@ body.mode-game #camMode { display: none; }
   .dock .hud-roll { grid-column: 1 / 3; min-height: 52px; }
   .dialog.sheet { inset: 0 var(--dock-w) 0 auto; padding: 8px 0; place-items: center end; }
   .dialog.sheet > .dialog-card { width: min(440px, calc(100vw - var(--dock-w) - 16px)); max-height: calc(100vh - 16px); border-radius: 14px 0 0 14px; border-bottom: 1px solid var(--line); border-right: 0; }
-  .play-tray, .ask-card { margin-left: calc(var(--dock-w) / -2); }
+  .play-tray, .go-bar, .ask-card { margin-left: calc(var(--dock-w) / -2); }
   .game-clock, .intent-banner, .monster-track { margin-left: calc(var(--dock-w) / -2); }
 }
 
@@ -1578,10 +1578,10 @@ details.mc-solo[open] summary { margin-bottom: 4px; }
 
 /* The game-start camera move (src/app/intro.js): the play display is hidden
    and locked while the camera comes down from the moon, then fades in. */
-#playHud, #gameClock, #monsterTrack, #moveModeBtn, #feed, #playTray, #trayPill, #intentBanner, #scoutScreen, #askCard, #cardPop, .choice-btn {
+#playHud, #gameClock, #monsterTrack, #moveModeBtn, #feed, #playTray, #goBar, #trayPill, #intentBanner, #scoutScreen, #askCard, #cardPop, .choice-btn {
   transition: opacity 0.7s ease;
 }
-body.intro #playHud, body.intro #gameClock, body.intro #monsterTrack, body.intro #moveModeBtn, body.intro #feed, body.intro #playTray,
+body.intro #playHud, body.intro #gameClock, body.intro #monsterTrack, body.intro #moveModeBtn, body.intro #feed, body.intro #playTray, body.intro #goBar,
 body.intro #trayPill, body.intro #intentBanner, body.intro #scoutScreen, body.intro #askCard, body.intro #cardPop,
 body.intro .choice-btn, body.intro #gameMenuBtn {
   opacity: 0 !important;
@@ -1738,7 +1738,7 @@ body.intro .bot-banner { opacity: 0; }
 
 /* The round summary: when your turn comes, just above the dock. */
 .round-summary {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--dock-h, 120px) + 14px); z-index: 26;
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--dock-h, 120px) + var(--tray-h, 0px) + 14px); z-index: 26;
   width: min(520px, calc(100vw - 24px)); padding: 9px 12px; border-radius: 12px; cursor: pointer;
   background: rgba(12, 14, 20, 0.92); border: 1px solid rgba(255, 255, 255, 0.14); color: #e9e2d2; font-size: 12.5px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55); animation: rs-in 0.35s ease-out;
@@ -2161,10 +2161,10 @@ body.online-game .offline-only { display: none !important; }
 
 /* Combat close-up (src/play/play.js closeUp; designer, 2026-12-07): every menu fades out quickly while the camera
    dives in on a blow, and comes back after. */
-#playHud, #gameClock, #monsterTrack, #moveModeBtn, #feed, #playTray, #trayPill, #intentBanner, #askCard, #cardPop, .choice-btn,
+#playHud, #gameClock, #monsterTrack, #moveModeBtn, #feed, #playTray, #goBar, #trayPill, #intentBanner, #askCard, #cardPop, .choice-btn,
 #gameMenuBtn, .dialog.sheet, #playChoices { transition: opacity 0.18s ease; }
 body.combat-cam #playHud, body.combat-cam #gameClock, body.combat-cam #monsterTrack, body.combat-cam #moveModeBtn, body.combat-cam #feed,
-body.combat-cam #playTray, body.combat-cam #trayPill, body.combat-cam #intentBanner, body.combat-cam #askCard,
+body.combat-cam #playTray, body.combat-cam #goBar, body.combat-cam #trayPill, body.combat-cam #intentBanner, body.combat-cam #askCard,
 body.combat-cam #cardPop, body.combat-cam .choice-btn, body.combat-cam #gameMenuBtn, body.combat-cam .dialog.sheet,
 body.combat-cam #playChoices {
   opacity: 0 !important;
@@ -2617,7 +2617,7 @@ body:not(.playing) #tutCoach { display: none; }
 
 /* Cutscenes (app/cutscene.js): letterbox bars, a caption, Skip; the game's menus fade away beneath. */
 body.cutscene-on #playHud, body.cutscene-on #gameClock, body.cutscene-on #monsterTrack, body.cutscene-on #moveModeBtn,
-body.cutscene-on #feed, body.cutscene-on #playTray, body.cutscene-on #trayPill, body.cutscene-on #intentBanner,
+body.cutscene-on #feed, body.cutscene-on #playTray, body.cutscene-on #goBar, body.cutscene-on #trayPill, body.cutscene-on #intentBanner,
 body.cutscene-on #scoutScreen, body.cutscene-on #askCard, body.cutscene-on #cardPop, body.cutscene-on .choice-btn,
 body.cutscene-on #gameMenuBtn, body.cutscene-on #tutCoach, body.cutscene-on .team-strip, body.cutscene-on .bot-receipts,
 body.cutscene-on .bot-banner, body.cutscene-on #mapBtn, body.cutscene-on #mapPanel, body.cutscene-on #homeHud, body.cutscene-on #homeSheet {
@@ -2667,3 +2667,27 @@ body.cutscene-on #app canvas { pointer-events: none; }
   .cs-caption.cs-in, .cs-caption.waiting .cs-more { animation: none; }
   .cs-caption.waiting .cs-more { opacity: 0.6; }
 }
+
+/* Tap to go (src/play/tapMove.js): one slim bar over the dock in place of the dice tray. */
+.go-bar {
+  position: fixed; left: 50%; bottom: calc(var(--dock-h) + 8px); transform: translateX(-50%); z-index: 8;
+  max-width: calc(100% - 24px); padding: 6px 8px; display: flex; box-sizing: border-box; align-items: center; justify-content: center; gap: 8px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.go-bar[hidden] { display: none; }
+.go-bar button { min-height: 40px; touch-action: manipulation; }
+.go-dice { display: flex; align-items: center; gap: 4px; padding: 2px 4px; background: none; border: 0; }
+.go-dice .tdie { width: 32px; height: 32px; padding: 3px; pointer-events: none; }
+.go-dice .tdie i { width: 5px; height: 5px; }
+.go-dice .tdie.go { border-color: #8fd0ff; }
+.go-dice .tdie.guard { border-color: #6aa8ff; border-style: dashed; }
+.go-white { padding: 0 8px; background: #f4f2ec; color: #1b1b1d; border: 2px solid #c9c4b4; border-radius: 8px; font-weight: 700; white-space: nowrap; }
+.go-stance { display: flex; }
+.go-stance button { padding: 0 9px; font-size: 12.5px; border-radius: 0; }
+.go-stance button:first-child { border-radius: 8px 0 0 8px; }
+.go-stance button:last-child { border-radius: 0 8px 8px 0; }
+.go-stance button.on { border-color: #8fd0ff; background: #16293a; color: #d8efff; }
+.go-def { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.go-def .def-typed { display: none; }
+.go-def i { font-style: normal; color: #6aa8ff; margin-left: 3px; }
+.go-say { font-size: 13px; color: var(--muted); }

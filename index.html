@@ -308,7 +308,7 @@
     <div id="botReceipts" class="bot-receipts" hidden></div>
     <div id="roundSummary" class="round-summary" hidden role="status"></div>
     <!-- Play: switch between Quick and Tactical movement mid-game. -->
-    <button id="moveModeBtn" class="move-mode" type="button" hidden title="Quick: run on to the next fork or marker. Tactical: choose every step"></button>
+    <button id="moveModeBtn" class="move-mode" type="button" hidden title="Tap to go: tap a lit space. Quick: run on to the next fork or marker. Tactical: choose every step"></button>
     <!-- Play: the dock along the bottom. A status line, then four menus and the
          big action button (src/play/dock.js). Each menu opens as a sheet over
          the board, just above the dock; one at a time. -->
@@ -398,6 +398,7 @@
         <div class="sheet-body more-body">
           <span class="vm-label">Movement</span>
           <div class="vm-grid" id="moreMove">
+            <button type="button" data-movemode="tap">Tap to go</button>
             <button type="button" data-movemode="quick">Quick</button>
             <button type="button" data-movemode="tactical">Tactical</button>
           </div>
@@ -435,6 +436,8 @@
       </div>
     </div>
     <!-- Dice tray: rolled dice and movement slots (shown after a roll). -->
+    <!-- Tap to go (src/play/tapMove.js): the dice as rolled, the stance, Defense. -->
+    <div id="goBar" class="go-bar" hidden></div>
     <button id="trayPill" class="tray-pill" type="button" hidden aria-label="Show the dice tray">🎲 Dice</button>
     <div id="playTray" class="play-tray" hidden>
       <button id="trayMin" class="tray-min" type="button" aria-label="Minimize the dice tray" title="Minimize">–</button>
