@@ -44,3 +44,16 @@ test('the Home Base has every piece its bays are made of', () => {
   for (const k of BASE_PIECES) assert.ok(pieces.base.kinds.includes(k), k);
   for (const k of pieces.base.kinds) assert.ok(BASE_PIECES.includes(k), `${k} is used`);
 });
+
+test('a .glb the host lacks is fetched as its wrapped .glb.json twin; a missing one still fails', async () => {
+  const { fetchModel } = await import('../src/render/buildingModels.js');
+  const asked = [];
+  const host = (has) => async (u) => {
+    asked.push(u.split('/').pop());
+    return has.some((h) => u.endsWith(h)) ? { ok: true, json: async () => ({ glb: btoa('glTF') }) } : { ok: false, status: 404 };
+  };
+  const got = await fetchModel('props/x.glb', host(['x.glb.json']));
+  assert.equal(new TextDecoder().decode(got), 'glTF');
+  assert.deepEqual(asked, ['x.glb', 'x.glb.json']);
+  await assert.rejects(fetchModel('props/y.glb', host([])));
+});

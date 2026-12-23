@@ -180,9 +180,10 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   async function fetchModel(key, file) {
     try {
       // A .json file is a model wrapped as { "glb": base64 } (hosts that won't serve .glb).
-      const gltf = file.endsWith('.json')
-        ? await loader.parseAsync(base64Buffer((await (await fetchFn(url(file))).json()).glb), '')
-        : await loader.loadAsync(url(file));
+      // If the manifest names a .glb such a host doesn't have, its wrapped twin is tried before giving up.
+      const wrapped = async (f) => loader.parseAsync(base64Buffer((await (await fetchFn(url(f))).json()).glb), '');
+      const gltf = file.endsWith('.json') ? await wrapped(file)
+        : await loader.loadAsync(url(file)).catch((err) => wrapped(`${file}.json`).catch(() => { throw err; }));
       templates.set(key, { scene: gltf.scene, animations: gltf.animations });
     } catch (err) { console.warn(`Model ${file} didn't load; keeping the built-in figure.`, err); }
   }
