@@ -35,6 +35,8 @@ import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { tutorialSetup } from '../game/tutorialNight.js';
 import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED, moveClips, SYNERGY_CLIP } from './skillAnims.js';
 import { heldPropOf, propGrow, KIT, SIGNATURE } from '../render/handProps.js';
+import { EVENT_PROPS, MINDSET_CLIPS, mindsetIdle, sightFor, sightById, firstTime } from './eventSights.js';
+import { createEventStage } from './eventStage.js';
 import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 import { TIER_INFO } from '../game/attackTiers.js';
@@ -398,6 +400,7 @@ export function createPlay({
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
     characters.want(`prop:${KIT}`).catch(() => {});   // the hand props (docs/SKILL_ANIMATIONS.md D4)
     characters.want(`prop:${SIGNATURE}`).catch(() => {});   // the legendaries' and one-offs' own (Phase 5)
+    characters.want(`prop:${EVENT_PROPS}`).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
   }).catch((err) => console.error(err));
 
   // A skill's prop in the hand while its clip plays (docs/SKILL_ANIMATIONS.md D5): attached at the socket as the
@@ -1197,7 +1200,7 @@ export function createPlay({
   const holdShot = (go, cut = go) => { const now = performance.now(); show.go = now + go; show.cut = now + Math.max(go, cut); };
   // Is there still something to see before the next bot acts? (A companion setting off, in the plan, holds nothing up.)
   const showing = () => performance.now() < show.go || view.actors.some((a, k) => running(a) && !(a.trip === 'out' && botSeat(k)))
-    || !!shot.cur || !!shot.out || !!view.clueTrail || !!view.watch || (!!view.film && blowBusy())
+    || acting() || !!shot.cur || !!shot.out || !!view.clueTrail || !!view.watch || (!!view.film && blowBusy())
     || drops.length > 0 || grabs.length > 0 || truckView.moves.length > 0;
   const mayCut = () => performance.now() >= show.cut;
   function dip() {
@@ -1400,19 +1403,122 @@ export function createPlay({
   }
   function tickFilm() {
     const f = view.film, now = performance.now();
-    if (now >= f.start + 25000) { endFilm(); return; }   // (never stuck in a shot)
+    if (now >= f.start + 25000 && !scenes.cur) { endFilm(); return; }   // (never stuck in a shot)
     const k = Math.min(1, (now - f.start) / 4500) * f.push;   // a slow push in
     controls.target.copy(f.target);
     camera.position.copy(f.pos).lerp(f.target, k);
   }
   // Something else has the camera: a blow, a monster on the move, a Care Package, a clue's trail (once the find is read).
-  const filmOver = () => !!shot.cur || !!shot.out || (performance.now() >= show.go && (!!view.watch || drops.length > 0 || !!view.clueTrail));
+  const filmOver = () => !scenes.cur && (!!shot.cur || !!shot.out || (performance.now() >= show.go && (!!view.watch || drops.length > 0 || !!view.clueTrail)));
   // A tap while a companion plays: on to the next shot. False when there was nothing to skip.
   function skipShow() {
+    if (skipScene()) { show.go = show.cut = 0; return true; }
     const did = settle((a) => a.trip !== 'out') || performance.now() < show.cut;
     show.go = show.cut = 0;
     if (did) onChange();
     return did;
+  }
+
+  // --- an event, acted out (docs/EVENT_SCENES.md) -------------------------------------------
+  // A Mindset card: what its investigator sees, and what it does to them. It waits for the pawn to be there and for
+  // whatever clip is playing, then has the camera to itself; a tap ends it. One at a time.
+  const eventStage = createEventStage({ group, characters, terrainify, sound: (name) => sfx(name) });
+  const scenes = { wait: null, cur: null };
+  const ACT_WAIT = 4;          // seconds: never waits longer than this for its moment
+  function mindsetScene(e, opts = {}) {
+    const clips = MINDSET_CLIPS[e.id], cell = e.cell ?? g()?.players?.[e.seat]?.pos;
+    if (!clips || cell === undefined || view.cutting || !group.visible) return false;
+    const sight = opts.sight ? sightById(e.id, opts.sight) : sightFor(e.id, grid, cell, (g()?.turn ?? 0) * 31 + cell);
+    if (!sight) return false;
+    scenes.wait = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, patience: opts.patience, since: performance.now() };
+    return true;
+  }
+  const acting = () => !!scenes.wait || !!scenes.cur;
+  function startScene(w) {
+    scenes.wait = null;
+    const a = view.actors[w.seat], f = figures[w.seat], ch = f?.fig.userData.character;
+    if (!a?.at || !ch || ch.dead || a.vis !== w.cell) { w.onEnd?.(); return; }
+    const short = w.short ?? !firstTime(`${w.id}:${w.sight.id}`);
+    // Turned to the open side nearest the way they already face: room for the stand, and for the camera.
+    const open = filmSides(grid, w.cell, a.face ?? 0, unlockedFn(g(), board)).map(([dx, dy]) => Math.atan2(dx, dy));
+    const off = (y) => Math.abs(((y - (a.face ?? 0) + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+    if (open.length) a.face = open.sort((p, q) => off(p) - off(q))[0];
+    const clip = MINDSET_CLIPS[w.id][short ? 'short' : 'full'];
+    const scene = eventStage.start({ ch, at: a.at, yaw: a.face, sight: w.sight, clip });
+    if (!scene) { w.onEnd?.(); return; }
+    f.fig.rotation.y = a.face;
+    const torch = f.fig.userData.torch;
+    if (torch) torch.visible = false;
+    const back = view.film?.kind === 'search' && botSeat(w.seat);     // (a companion's turn: its own next shot takes over)
+    scenes.cur = { ...w, scene, ch, torch, filmed: filmScene(w.seat, a.face), back };
+    document.body.classList.add('combat-cam');   // (the menus stand aside, as for a blow)
+  }
+  function tickScene(dt) {
+    const w = scenes.wait, c = scenes.cur;
+    if (w && !c) {
+      const a = view.actors[w.seat], late = performance.now() - w.since > (w.patience ?? ACT_WAIT) * 1000;
+      const ch = figures[w.seat]?.fig.userData.character;
+      const free = !running(a) && ch && figures[w.seat].dressed === seatChoice(w.seat) && !ch.busy() && !view.hold && !shot.cur && !shot.out && !view.watch && !drops.length;
+      if (free) startScene(w); else if (late) { scenes.wait = null; w.onEnd?.(); }
+    }
+    if (!c) return;
+    c.scene.tick(dt);
+    if (c.scene.over || running(view.actors[c.seat]) || c.ch.dead || figures[c.seat]?.fig.userData.character !== c.ch) endScene();
+  }
+  function endScene() {
+    const c = scenes.cur;
+    if (!c) return;
+    scenes.cur = null;
+    document.body.classList.remove('combat-cam');
+    c.scene.stop();
+    if (c.torch) c.torch.visible = true;
+    const ch = figures[c.seat]?.fig.userData.character;
+    if (ch?.oneShot && /^React_/.test(ch.oneShot.name)) ch.stopShot();
+    if (c.filmed && view.film?.kind === 'search') { if (c.back) dip(); else endFilm(); }
+    c.onEnd?.();
+    onChange();
+  }
+  // A tap: the scene is over. False when there was none.
+  function skipScene() {
+    if (!acting()) return false;
+    const w = scenes.wait;
+    scenes.wait = null;
+    w?.onEnd?.();
+    endScene();
+    return true;
+  }
+  // The scene's shot: near, a little to one side of their face, them and the thing in front of them.
+  function filmScene(seat, face) {
+    const a = view.actors[seat];
+    if (!view.follow || view.hold || !a?.at || g()?.tutorial) return false;
+    const y = a.at.y + terrainHeight(a.at.x, a.at.z, { bridge: true });
+    const fx = Math.sin(face), fz = Math.cos(face), ahead = m(0.5), side = m(0.16);   // (a little to their left, where the box comes down)
+    const mid = new THREE.Vector3(a.at.x + fx * ahead + fz * side, y + m(0.92), a.at.z + fz * ahead - fx * side);
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const full = m(Math.max(1.3 / tanV, 1.2 / (tanV * camera.aspect)));
+    // The camera stays on their side of the walls (glass hides nothing, so seeing them isn't enough).
+    const c = centreOf(a.vis), { x: cx, y: cy } = grid.coords(a.vis), ids = buildingIds(grid);
+    const ours = (p) => {
+      const X = cx + Math.round(p.x - c.x), Y = cy + Math.round(p.z - c.z);
+      return grid.inBounds(X, Y) ? ids[grid.index(X, Y)] === ids[a.vis] : ids[a.vis] < 0;
+    };
+    const pieces = piecesNear(a.at, full + 0.3), foot = new THREE.Vector3(a.at.x, a.at.y, a.at.z), from = new THREE.Vector3(), pos = new THREE.Vector3();
+    let best = -1;
+    look: for (const [pitch, near] of [[0.16, 1], [0.4, 1], [0.16, 0.78], [0.75, 1], [0.5, 0.78], [1.1, 1], [1.3, 1]]) {
+      const dist = full * near;
+      for (const turn of [0.85, -0.85, 1.2, -1.2, 0.5, -0.5, 1.7, -1.7]) {
+        const h = Math.cos(pitch) * dist;
+        from.set(mid.x + Math.sin(face + turn) * h, mid.y - (y - a.at.y) + Math.sin(pitch) * dist, mid.z + Math.cos(face + turn) * h);
+        if (!ours(from)) continue;
+        const seen = seenFrom(from, foot, pieces);
+        if (seen > best) { best = seen; pos.copy(from); pos.y += y - a.at.y; }
+        if (seen === 5) break look;
+      }
+    }
+    if (best < 0) pos.copy(mid).add(tmp.set(-fx * 0.02, full, -fz * 0.02));   // (boxed in: from above)
+    startFilm('search', seat, pos, mid, litAt(g(), board, a.vis) ? 1.6 : 5, 0.1);   // (faces and words have to read)
+    show.kind = 'search';
+    return true;
   }
 
   // --- your turn from straight above (designer, 2026-12-23) -------------------------------
@@ -1426,7 +1532,7 @@ export function createPlay({
   function overheadAll(on) { topWhole = !!on; }   // (the whole board, to pick a space for an order)
   const topOn = () => !!view.top && !view.top.leaving;
   const topWanted = () => !!topCells && group.visible && view.follow && !view.hold && !view.film && !view.focus && !view.visit && !view.watch && !view.clueTrail
-    && !shot.cur && !shot.out && !drops.length && !rolling() && !botSeat(g().cur) && !running(view.actors[g().cur]);
+    && !acting() && !shot.cur && !shot.out && !drops.length && !rolling() && !botSeat(g().cur) && !running(view.actors[g().cur]);
   function topPose(at, back) {
     const h = Math.hypot(back.x, back.z) || 1, down = [back.x / h, back.z / h], right = [down[1], -down[0]];   // (the way up stays the way up)
     let w = 3, d = 3;
@@ -2216,6 +2322,7 @@ export function createPlay({
         case 'card':
           sfx('card');
           onCard({ ...e, player: state.players[e.seat] });
+          if (e.deck === 'events' && MINDSET_CLIPS[e.id]) mindsetScene(e);
           break;
         case 'turn':
           settle();
@@ -2696,14 +2803,15 @@ export function createPlay({
   }
   function holdCamera(on) { view.hold = !!on; if (!on) view.pan = view.shoulder; }
   function busy() {
-    return !!shot.cur || !!shot.out || rolling() || !!view.watch || !!view.clueTrail || !!view.dropReturn || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
+    return acting() || !!shot.cur || !!shot.out || rolling() || !!view.watch || !!view.clueTrail || !!view.dropReturn || drops.length > 0 || truckView.moves.length > 0 || !!botTarget.obj || trails.length > 0 || grabs.length > 0 || pops.length > 0 || swarmClouds.size > 0 || swarmGuide.busy() || cfx.busy() || view.actors.some(running) || [...view.monsters.values()].some((mv) => running(mv) || mv.lunge > 0)
       || (view.pan && !view.hold && group.visible)
       || fallen.length > 0 || [...view.rescues.values()].some((n) => n.moving || n.ch?.busy()) || figures.some((f) => f.fig.userData.character?.busy()) || [...view.monsters.values()].some((mv) => mv.fig.userData.character?.busy());
   }
   function tick(_dt, t) {
     // Wall-clock timing so rolls and hops take the same time on slow machines.
     const now = performance.now();
-    const dt = Math.min(0.5, (now - last) / 1000);
+    let dt = Math.min(0.5, (now - last) / 1000);
+    if (scenes.cur && window.__sceneStep !== undefined) { dt = window.__sceneStep; window.__sceneStep = 0; }   // (a scene photographed step by step)
     last = now;
     if (!group.visible) return;
     const s = g();
@@ -2900,7 +3008,7 @@ export function createPlay({
       const on = !!a && !!a.at && (!pl?.dead || !!ch?.dead);
       // Enveloped (the Shambler): inside it, out of sight; their name tag rides along with it.
       fig.visible = on && !pl?.enveloped;
-      tag.visible = on && !pl?.dead;
+      tag.visible = on && !pl?.dead && !scenes.cur;
       if (!on || pl?.dead) {
         cfx.halo(k, null, false); if (f.badge) f.badge.visible = false;
         if (on && ch) { fig.position.copy(a.at); ch.update(dt); fig.userData.beamMat.opacity = 0; fig.userData.lensMat.color.setScalar(0.08); }   // (the Death clip plays out; the torch is out)
@@ -2933,6 +3041,7 @@ export function createPlay({
       if (u.character) {
         // An animated model: Walk / Run at the jog's real speed (its stride keeps the feet planted),
         // with the same wandering aim layered on its flashlight arm and head.
+        u.character.stand(mindsetIdle(pl?.mindset));   // (how their Mindset stands)
         u.character.aim(aim.yaw, aim.pitch);
         u.character.update(dt, { moving: !!a.anim && !a.anim.jump, speed: METERS_PER_CELL / stepTime });
         aimTorch(fig, aim);
@@ -2965,12 +3074,13 @@ export function createPlay({
     const cur = view.actors[s.cur];
     if (cur?.at) halo.position.copy(cur.at);
     halo.scale.setScalar(view.shoulder ? CLOSE_RING : 1);
-    halo.visible = !!cur?.at;
+    halo.visible = !!cur?.at && !scenes.cur;
     // Picked on the Team sheet (focusOn): the camera follows them instead,
     // until the turn moves on (or they leave the board).
     if (view.focus && (view.focus.cur !== s.cur || view.focus.turn !== g()?.turn || !view.actors[view.focus.seat]?.at || !inBoard(s.players[view.focus.seat]?.pos ?? -1))) view.focus = null;
     let focal = view.focus ? view.actors[view.focus.seat] : cur;
 
+    tickScene(dt);
     if (view.hold) return;   // the game-start camera move has the camera
     tickHeld(dt);
     if (view.film && filmOver()) endFilm();
@@ -3271,7 +3381,7 @@ export function createPlay({
     closeUp,   // the combat close-up, for checking it
     stage,
     state, session, board, roll, reset, setStartMode, startTutorial, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
-    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
+    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, mindsetScene, skipScene, sceneNow: () => (scenes.cur ? { t: scenes.cur.scene.t, sight: scenes.cur.sight.id, short: scenes.cur.short } : null), filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
     midnight: () => (g() ? isMidnight(g()) : false),

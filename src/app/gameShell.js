@@ -8,6 +8,8 @@
 // A game's map is loaded into the same board the editor uses, so the editor's
 // own board is set aside first and put back when you return to the editor;
 // a game never overwrites it.
+import { SIGHTS, MINDSET_CLIPS, placesOf, sightFor } from '../play/eventSights.js';
+import { MINDSET_BY_ID } from '../game/cards/events.js';
 import { showTitleView, leaveTitleView, playIntro } from './intro.js';
 import { playCutscene, cutsceneNow, cutsceneRunning, liftCutsceneBlack } from './cutscene.js';
 import { CUTSCENES, CUTSCENE_LIST, RESCUE, HOMECOMING, rescueVars } from '../play/cutscenes.js';
@@ -94,6 +96,7 @@ if (DEV && typeof window !== 'undefined') {
   window.__cutsceneNow = cutsceneNow;
   window.__reviewCutscenes = (ids) => reviewCutscenes(ids);   // Extras → Cutscenes, by CUTSCENE_LIST index
   window.__reviewSkills = (who, clips, opts) => reviewSkills(who, clips, opts);   // Extras → Cutscenes → Skill clips
+  window.__reviewMindset = (id, only) => reviewMindset(id, only);
   window.__world = () => worldScene;   // (the three.js scene, for probing what is drawn where)
   window.__tutorialStep = () => { const a = tutorialNext(play.session.state, play.board); return a ? play.session.dispatch(a) : null; };
 }
@@ -404,9 +407,11 @@ function showCutsceneList() {
     <div class="screen-menu">
       ${CUTSCENE_LIST.length > 1 ? '<button class="primary" data-all data-focus>Play all<small>In story order</small></button>' : ''}
       ${CUTSCENE_LIST.map((c, k) => `<button ${k === 0 && CUTSCENE_LIST.length === 1 ? 'class="primary" data-focus' : ''} data-scene="${k}">${c.title}<small>${c.where}</small></button>`).join('')}
+      ${Object.keys(MINDSET_CLIPS).map((id) => `<button data-mindset="${id}">Mindset · ${MINDSET_BY_ID[id].name}<small>Every sight that causes it, in full, then the short version (docs/EVENT_SCENES.md)</small></button>`).join('')}
       <button data-skills="mikey">Skill clips · Mikey<small>Every skill and action clip, with its prop (docs/SKILL_ANIMATIONS.md)</small></button>
       <button data-skills="monica">Skill clips · Monica<small>The same on a shorter figure</small></button>
     </div>`, (el) => {
+    el.querySelectorAll('[data-mindset]').forEach((b) => b.addEventListener('click', () => reviewMindset(b.dataset.mindset)));
     el.querySelectorAll('[data-skills]').forEach((b) => b.addEventListener('click', () => reviewSkills(b.dataset.skills)));
     el.querySelector('[data-back]').addEventListener('click', showExtras);
     el.querySelector('[data-all]')?.addEventListener('click', () => reviewCutscenes(CUTSCENE_LIST.map((c, k) => k)));
@@ -446,6 +451,40 @@ async function reviewSkills(who = 'mikey', clips, opts) {
   showCutsceneList();
   liftCutsceneBlack(0.6);
 }
+
+// Every sight of a Mindset, one after another, each where it can turn up on Hawthorn Bend (a tap goes on to the next), by
+// a man, a woman and a police officer in turn, then the short version. A game that is only looked at, as stageForReview's.
+async function reviewMindset(id, only = null) {
+  closeScreen();
+  loadGameBoard(builtinHawthorn);
+  game = { map: readMapFile(builtinHawthorn), name: 'Event review', review: true };
+  setMode('game');
+  play.setStartMode('standard');
+  setTool('play');
+  leaveTitleView();
+  const night = play.session.snapshot();
+  const one = async (sight, short, seat) => {
+    const cell = grid.cells.findIndex((c, i) => c.walkable && c.sub !== 'start' && sightFor(id, grid, i) === sight && placesOf(grid, i).includes(sight.at[0]));
+    const st = structuredClone(night);
+    st.players.forEach((p, k) => { p.bot = null; if (REVIEW_CAST[k]) p.character = REVIEW_CAST[k]; p.mindset = k === seat ? id : null; if (k === seat) p.pos = cell; });
+    st.characters['review-officer'] = { ...Object.values(st.characters)[0], id: 'review-officer', name: 'Rostova', short: 'Rostova', model: 'rostova' };
+    Object.assign(st, { cur: seat, phase: 'idle', scouting: null });
+    play.loadState(st);
+    renderPlay();
+    snapDread();
+    await new Promise((done) => setTimeout(done, 900));
+    await new Promise((done) => { if (!play.mindsetScene({ id, seat, cell }, { sight: sight.id, short, onEnd: done, patience: 20 })) done(); });
+    await new Promise((done) => setTimeout(done, 1500));     // (how they stand after it)
+  };
+  const list = SIGHTS[id].filter((s) => !only || s.id === only);
+  for (const s of list) if (game?.review) await one(s, false, SIGHTS[id].indexOf(s) % 3);
+  if (game?.review) await one(list[0], true, 0);
+  if (!game?.review) return;                                 // (left for the title meanwhile)
+  game = null;
+  showTitle();
+  showCutsceneList();
+}
+const REVIEW_CAST = ['mikey', 'monica', 'review-officer'];
 
 async function reviewCutscenes(ids) {
   closeScreen();

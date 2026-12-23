@@ -150,7 +150,8 @@
     "flashlight": "props/flashlight.glb",
     "glass-burst": "props/glass-burst.glb",
     "hand-kit": "props/hand-kit.glb",
-    "signature-props": "props/signature-props.glb"
+    "signature-props": "props/signature-props.glb",
+    "event-props": "props/event-props.glb"
   },
   "buildings": {
     "diner": "props/diner.glb",
@@ -195,5 +196,6 @@
     "street": { "file": "props/pack-street.glb", "kinds": ["angel","angelBroken","barricade","bouquet","carHulk","cone","cross","dumpster","gasSconce","gasStandard","gate","graveLantern","headstone","lanternHook","lanternPost","lanternStone","lanternTwin","monument","obelisk","puddleBank","puddlesBank","roundstone","rutsMud","shovel","stoneTipped","urn","urnTipped","van"] },
     "tower": { "file": "props/pack-tower.glb", "kinds": ["clocktower"] }
   },
-  "skillClips": "investigators/skill-clips.glb"
+  "skillClips": "investigators/skill-clips.glb",
+  "eventClips": "investigators/event-clips.glb"
 }

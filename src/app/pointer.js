@@ -240,6 +240,7 @@ let tapStart = null;
 // A tap on the board in play: a space being picked (Distract), or a direction
 // choice (on or near its cell).
 function playTap(ev) {
+  if (play.skipScene()) return;   // an event being acted out: a tap ends it (docs/EVENT_SCENES.md)
   if (document.body.classList.contains('bot-turn') && !cellPick?.always) { play.skipShow(); return; }   // a bot is playing (play/bots.js)
   const cell = pickCell(ev);
   if (cellPick) {

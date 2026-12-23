@@ -87,7 +87,7 @@ export function init() {
       setShoulderLens(close || (!kind && shoulder));
       ui.hideMarkers = close;
       markers.setVisible(ui.showMarkers && !close);
-      renderer.toneMappingExposure = !kind ? 1 : !close ? 1.3 : lit ? 1.15 : 2;
+      renderer.toneMappingExposure = !kind ? 1 : !close ? 1.3 : typeof lit === 'number' ? lit : lit ? 1.15 : 2;
     },
     // Obols, Exhaust, crafting, victims: words and numbers on the board (combatFx.js), toasts for the rest.
     onObol: () => {},

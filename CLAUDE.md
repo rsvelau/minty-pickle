@@ -15,6 +15,8 @@ this file is the working guide.
   `src/play/` the in-game interface; `src/editor/` the map editor; `src/app/` shell; `src/net/` + `server/` online
   play (on the back burner).
 - `tools/` playtest and balance harnesses; `tests/` node:test (`replayMonsters1-4` share the slow every-monster replay); `docs/` design notes and results.
+- Event scenes (`src/play/eventSights.js`, `eventStage.js`): what an Event card shows and how its investigator reacts; read
+  `docs/EVENT_SCENES.md` first (a sight must never look like evidence).
 - Cutscenes (`src/app/cutscene.js`, scenes in `src/play/cutscenes.js`): read `docs/CUTSCENES.md` before adding or
   changing one (the ground probe, the shadow reach and redraws, `userData.ground` on walkable surfaces, grounded clips).
 

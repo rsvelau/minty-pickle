@@ -31,7 +31,8 @@ export const FADE = 0.15;                 // seconds of cross-fade between clips
 export const RUN_FROM = 2.5;              // m/s: faster than this uses Run (when there is one)
 // Clips that loop. The cutscene clips (docs/BLENDER_ASSETS.md P1-B) that loop are held poses or gaits: played, they
 // run until something else is played (or, for a gait, while the figure moves: update's `gait`).
-export const LOOPS = new Set(['Idle', 'Walk', 'Run', 'Aim_Pistol', 'Drag_Pull', 'Dragged', 'Lie_Rest', 'Stumble_Walk']);
+export const LOOPS = new Set(['Idle', 'Walk', 'Run', 'Aim_Pistol', 'Drag_Pull', 'Dragged', 'Lie_Rest', 'Stumble_Walk',
+  'Idle_Reckless']);
 // One-shots that hold their last frame rather than going back to Idle (until the figure moves or plays another).
 const HOLDS = new Set(['Death', 'Kneel_Check', 'Flashlight_Raise', 'Startle_Turn']);
 // Clips a figure that is down (after Death) can still play: being dragged, lying in a bed.
@@ -211,6 +212,8 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
       for (const [id, file] of Object.entries(manifest.props ?? {})) if (file) listed.set(`prop:${id}`, file);
       // The shared skill clips (docs/SKILL_ANIMATIONS.md D1): every investigator plays them.
       if (manifest.skillClips) wanted.push([LIBRARY, manifest.skillClips]);
+      // And the event clips (docs/EVENT_SCENES.md): reactions to what turns up, and how each Mindset stands.
+      if (manifest.eventClips) wanted.push([EVENT_LIBRARY, manifest.eventClips]);
       await Promise.all(wanted.map(([key, file]) => fetchModel(key, file)));
       return templates;
     })();
@@ -259,11 +262,16 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   // the two rigs' hip heights (the rigs are built at each figure's height, 1.65-1.83 m).
   const fitted = new WeakMap();
   function libraryFor(t) {
-    const lib = templates.get(LIBRARY);
-    if (!lib || t === lib) return null;
+    const libs = [LIBRARY, EVENT_LIBRARY].map((k) => templates.get(k)).filter(Boolean);
+    if (!libs.length || libs.includes(t)) return null;
     const rig = t.scene.getObjectByName('rig');
     if (rig?.userData?.plan !== 'investigator') return null;
-    if (!fitted.has(t)) fitted.set(t, { animations: fitClips(lib, t.scene), events: readExtras(lib.scene.getObjectByName('rig')?.userData).events });
+    if (!fitted.has(t)) {
+      fitted.set(t, {
+        animations: libs.flatMap((lib) => fitClips(lib, t.scene)),
+        events: Object.assign({}, ...libs.map((lib) => readExtras(lib.scene.getObjectByName('rig')?.userData).events)),
+      });
+    }
     return fitted.get(t);
   }
 
@@ -318,6 +326,7 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
 
 // The key the skill-clip library is kept under.
 export const LIBRARY = 'lib:skill-clips';
+export const EVENT_LIBRARY = 'lib:event-clips';
 
 // The library's clips with every hips position track moved onto `scene`'s hips: rest + (value - libRest) * k,
 // k the ratio of the hips' rest heights.
@@ -435,6 +444,7 @@ export class Character {
       this.actions[clip.name] = a;
     }
     this.baseName = null;
+    this.idle = 'Idle';                     // how they stand: a Mindset's own idle while they have it (stand())
     this.oneShot = null;                    // { name, action, hit, fired, onHit, hold }
     this.dead = false;
     this.usable = this.has('Idle') || this.has('Walk');
@@ -446,12 +456,14 @@ export class Character {
       if (!this.oneShot || ev.action !== this.oneShot.action) return;
       if (this.oneShot.hold) return;        // Death: stay down
       this.oneShot = null;
-      this.#toBase(this.baseName ?? 'Idle', true);
+      this.#toBase(this.baseName ?? this.idle, true);
     });
     this.#toBase('Idle');
   }
 
   has(name) { return !!this.actions[name]; }
+  // Stand like this from now on (a Mindset's Idle_*); null or a clip it hasn't got: the plain Idle.
+  stand(name) { this.idle = name && this.has(name) ? name : 'Idle'; }
   loops(name) { return LOOPS.has(resolveClip(name, (n) => this.has(n)) ?? ''); }
   socket(name) { return this.sockets[name] ?? null; }
 
@@ -495,6 +507,12 @@ export class Character {
     if (clip === 'Death') this.dead = true;
     return dur;
   }
+  // Cut a one-shot short: back to standing.
+  stopShot() {
+    if (!this.oneShot || this.dead) return;
+    this.oneShot = null;
+    this.#toBase(this.idle, true);
+  }
   hit() { return this.play('Hit'); }
   die() { return this.play('Death'); }
   // Back on their feet (a Sacrifice, a discard that undid the blow, a new game).
@@ -537,12 +555,12 @@ export class Character {
     if (!this.dead) {
       // A held pose (a kneel, an aim) lets go when the figure sets off.
       if (moving && this.oneShot?.hold) { this.oneShot = null; this.baseName = null; }
-      const want = moving ? (gait && this.has(gait) ? gait : speed > RUN_FROM && this.has('Run') ? 'Run' : 'Walk') : 'Idle';
+      const want = moving ? (gait && this.has(gait) ? gait : speed > RUN_FROM && this.has('Run') ? 'Run' : 'Walk') : this.idle;
       this.#toBase(want, !this.baseName);
       const base = this.baseName && this.actions[this.baseName];
       if (base) {
         const stride = this[STRIDE_OF[this.baseName] ?? 'stride'] ?? this.stride;
-        base.timeScale = this.baseName === 'Idle' ? 1 : strideTimeScale(speed, stride, base.getClip().duration);
+        base.timeScale = !moving ? 1 : strideTimeScale(speed, stride, base.getClip().duration);
       }
     }
     // Undo last frame's aim first: the mixer only rewrites a bone when its value changes, so on a
