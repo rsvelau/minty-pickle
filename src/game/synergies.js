@@ -22,7 +22,7 @@ import { GRADE_MOD } from './cards/characters.js';
 import { RANGE, cellRange, INJURY_TRACKS, DEATHS_DOOR } from './cards/injuries.js';
 import { statsOn, characterData, modIn } from './stats.js';
 import { isWeakTo, weaknessesOf } from './rakshasa.js';
-import { canSee, hidesUntilSeen, sightOn } from './sight.js';
+import { canSee, hidesUntilSeen, rememberCells, sightOn } from './sight.js';
 import { doorsAround } from './doors.js';
 import { ruleOutSuspects, ruleOutLeft } from './mystery.js';
 import { abilityAt, gradeBlocks, reloadedThisTurn, reachOf, shotDamage, hurtMonster, reqFor } from './equipmentPlay.js';
@@ -344,6 +344,7 @@ function revealAround(state, board, cell, r) {
   const found = [];
   g.cells.forEach((c, i) => { if (hidesUntilSeen(c.marker) && !seen.has(i) && cellRange(g, cell, i) <= r) { seen.add(i); found.push(i); } });
   state.seenMarkers = [...seen];
+  rememberCells(state, g, (i) => cellRange(g, cell, i) <= r);
   return found;
 }
 

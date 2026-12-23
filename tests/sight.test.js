@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction, migrateState } from '../src/game/rules.js';
-import { canSee, lookAround, markerKnown, sightOn } from '../src/game/sight.js';
+import { canSee, lookAround, lookAtCells, markerKnown, sightOn } from '../src/game/sight.js';
 
 // An open 12 x 8 lot of street; a wall line, a door and a window down x = 6; a blocked building at (3, 1).
 function lot() {
@@ -68,4 +68,21 @@ test('a shut door blocks the view: locked (until a key opens it), nailed shut; a
   g.edgeOverride = (k, t) => (k === 'v6,3' ? 'wall' : t);   // nailed shut by an event (rules set this while they run)
   assert.ok(!canSee(g, a, b), 'nailed shut');
   g.edgeOverride = null;
+});
+
+test('the team remembers the spaces it has seen (the map darkens the rest)', () => {
+  const g = lot();
+  const board = createBoard(g);
+  const state = { players: [], seenCells: [] };
+  const first = lookAtCells(state, board, [g.index(2, 1)]);
+  assert.ok(first.includes(g.index(0, 7)) && !first.includes(g.index(9, 1)), 'this side of the wall only');
+  assert.ok(!first.includes(g.index(3, 1)), 'blocked spaces are not kept: the map does not draw them');
+  lookAtCells(state, board, [{ cell: g.index(5, 3), range: 3 }]);
+  assert.ok(state.seenCells.includes(g.index(8, 3)) && !state.seenCells.includes(g.index(9, 3)), 'through the door, as far as they can see');
+  assert.equal(new Set(state.seenCells).size, state.seenCells.length, 'each kept once');
+  const old = { players: [] };
+  assert.deepEqual(lookAtCells(old, board, [0]), []);
+  assert.equal(old.seenCells, undefined, 'a game saved before is not tracked');
+  const { state: game } = newGame(board, { seed: 2, config: { players: 1 } });
+  assert.ok(game.seenCells.includes(game.players[0].pos), 'a new game knows what is in sight of the start');
 });

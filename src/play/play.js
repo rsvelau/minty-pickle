@@ -105,6 +105,7 @@ export function createPlay({
     rollFace: 1,
     shownUsed: new Set(),    // marker cells a runner has visibly reached
     shownSeen: new Set(),    // hidden markers the team has visibly come in sight of (src/game/sight.js)
+    unseenYet: new Set(),    // spaces the rules count as seen, whose runner isn't visibly there yet (the map)
     shownKeys: 0,            // key groups whose doors visibly unlocked
     actors: [],              // per seat: { at, face, vis, queue, anim }
     monsters: new Map(),     // id -> { fig, at, face, vis, queue, anim, lunge }
@@ -2084,6 +2085,7 @@ export function createPlay({
           // doors unlocked, evidence found, monsters where they stood.
           view.shownUsed = new Set(e.type === 'loaded' ? state.used ?? [] : []);
           view.shownSeen = new Set(e.type === 'loaded' ? state.seenMarkers ?? [] : []);
+          view.unseenYet = new Set();
           view.shownKeys = e.type === 'loaded' ? state.keys ?? 0 : 0;
           view.rollT = ROLL_TIME;
           view.pan = true;
@@ -2106,6 +2108,13 @@ export function createPlay({
           // Markers come into sight (sight.js): shown once the one who saw them is visibly there.
           const show = () => { for (const c of e.cells) view.shownSeen.add(c); onUsed(); onSighted(e.cells); };
           if (e.seat === null || e.seat === undefined) show(); else alsoOnArrival(view.actors[e.seat], e.at, show);
+          break;
+        }
+        case 'looked': {
+          // Spaces come into sight: the map lightens them once the one who saw them is visibly there.
+          const waiting = view.unseenYet;
+          for (const c of e.cells) waiting.add(c);
+          alsoOnArrival(view.actors[e.seat], e.at, () => { for (const c of e.cells) waiting.delete(c); });
           break;
         }
         case 'rolled':
@@ -3252,6 +3261,7 @@ export function createPlay({
     get rollFace() { return view.rollFace; },
     get shownUsed() { return view.shownUsed; },
     get shownSeen() { return view.shownSeen; },
+    get unseenYet() { return view.unseenYet; },
   };
 
   return {

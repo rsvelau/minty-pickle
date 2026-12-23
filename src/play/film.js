@@ -37,7 +37,7 @@ export function needsCut(kind, { walked, shot, scenes, haul }) {
 }
 
 // Events that belong to the walk itself: play.js already times these to the space they happen on.
-export const ON_THE_WAY = new Set(['step', 'quirkMove', 'sighted', 'light', 'collect', 'objStep', 'escaped', 'crateHere', 'rolled', 'turn',
+export const ON_THE_WAY = new Set(['step', 'quirkMove', 'sighted', 'looked', 'light', 'collect', 'objStep', 'escaped', 'crateHere', 'rolled', 'turn',
   'truck', 'truckBoard', 'travel', 'hide', 'loaded', 'start']);
 // A walk stops for these where they happen, however far there is still to go.
 export const BIG = new Set(['damage', 'attacked', 'monsterAttack', 'monsterSpawn', 'monsterStep', 'hazard', 'trap']);

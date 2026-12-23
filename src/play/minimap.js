@@ -5,6 +5,7 @@
 //   - the ground the investigators can walk on (streets, paths and floors lighter, water blue), walls, windows and
 //     doors (a gap; still locked: amber; blocked or nailed by the game: red). Walkable cells no way leads to
 //     (stranded: walled in, cut off by water) are left dark, like everything that can't be walked;
+//   - the spaces no one has seen yet, darker (game/sight.js seenCells: the same sight that finds the markers);
 //   - every marker the team has seen, as a dot in its marker colour (hollow once collected or used);
 //   - Hazards (red diamonds) and traps (amber diamonds), and the townsfolk (small pale dots);
 //   - the investigators as arrows in their colour (the one who is up outlined), the monsters as red dots, and the
@@ -19,6 +20,7 @@ import { MARKER_STYLE } from '../render/markers.js';
 import { EVENT_BY_ID } from '../game/cards/events.js';
 import { doorOverride } from '../game/eventPlay.js';
 import { unlockedFn } from '../game/rules.js';
+import { sightOn } from '../game/sight.js';
 import { parseEdgeKey } from '../core/state.js';
 import { $ } from '../app/dom.js';
 
@@ -160,6 +162,7 @@ function groundOf(c) {
   if (c.area === 'indoor') return 'rgba(206,176,128,0.6)';
   return GROUND[c.sub] ?? 'rgba(128,148,134,0.5)';
 }
+const UNSEEN = 'rgba(5,7,14,0.62)';   // laid over a space no one has seen
 const toMap = (wx, wz) => [(wx + grid.cols / 2) * cs, (wz + grid.rows / 2) * cs];
 const cellXY = (i, ox = 0, oy = 0) => { const { x, y } = grid.coords(i); return [(x + 0.5 + ox) * cs, (y + 0.5 + oy) * cs]; };
 
@@ -171,6 +174,9 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
   const ok = reachable(st);
+  // (Hidden markers switched off, or a game saved before spaces were remembered: nothing is darkened.)
+  const seen = sightOn(st) && st.seenCells ? new Set(st.seenCells) : null;
+  const waiting = play.state.unseenYet;
   // Ground.
   grid.cells.forEach((c, i) => {
     const { x, y } = grid.coords(i);
@@ -181,7 +187,9 @@ function draw() {
     if (!fill) return;
     ctx.fillStyle = fill;
     const x0 = Math.round(x * cs), y0 = Math.round(y * cs);   // (whole pixels: no seams between cells)
-    ctx.fillRect(x0, y0, Math.round((x + 1) * cs) - x0, Math.round((y + 1) * cs) - y0);
+    const cw = Math.round((x + 1) * cs) - x0, ch = Math.round((y + 1) * cs) - y0;
+    ctx.fillRect(x0, y0, cw, ch);
+    if (seen && (!seen.has(i) || waiting.has(i))) { ctx.fillStyle = UNSEEN; ctx.fillRect(x0, y0, cw, ch); }
   });
   // The van.
   grid.cells.forEach((c, i) => {

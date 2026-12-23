@@ -8,6 +8,10 @@
 // locked down by an event; a boarded-up door), an open one doesn't (a plain door, a one-way door standing
 // ajar, a breached doorway). Windows and water don't stop it; boarded-up windows do.
 //
+// The spaces themselves are remembered the same way (state.seenCells; designer, 2026-12-23), for the map to draw what
+// no one has seen yet darker (play/minimap.js): a dark space may still hold a marker the team doesn't know of. A game
+// saved before this has no seenCells, and is not tracked.
+//
 // On by default; state.markerSight === false turns it off (the 'setting' action, key 'markerSight':
 // More → Hidden markers, a switch for testing that the finished game won't have).
 import { edgeKey } from '../core/state.js';
@@ -62,6 +66,29 @@ export function canSee(grid, from, to, unlocked) {
   return true;
 }
 
+// How far an eye sees: a cell (no limit), or { cell, range } (lookAround).
+const eyesOf = (grid, fromCells) => fromCells.map((e) => (typeof e === 'number' ? { cell: e, range: Infinity } : e)).filter((e) => e.cell >= 0 && e.cell < grid.cells.length);
+function near(grid, e, i) {
+  if (e.range === Infinity) return true;
+  const a = grid.coords(e.cell), b = grid.coords(i);
+  return Math.hypot(a.x - b.x, a.y - b.y) <= e.range + 1e-9;
+}
+// Remember every space `test(i)` accepts (only those the map draws: ground, water and the van). Returns the new ones.
+export function rememberCells(state, grid, test) {
+  if (!state.seenCells) return [];
+  const seen = new Set(state.seenCells);
+  const found = [];
+  grid.cells.forEach((c, i) => { if (!seen.has(i) && (c.walkable || c.area === 'water' || c.sub === 'start') && test(i)) found.push(i); });
+  if (found.length) state.seenCells = [...state.seenCells, ...found];
+  return found;
+}
+// From these cells (eyes, as lookAround), remember every space in sight. Returns the new ones.
+export function lookAtCells(state, board, fromCells, unlocked) {
+  const grid = board.grid;
+  const eyes = eyesOf(grid, fromCells);
+  return rememberCells(state, grid, (i) => eyes.some((e) => near(grid, e, i) && canSee(grid, e.cell, i, unlocked)));
+}
+
 // From these cells, add every hidden marker now in sight to state.seenMarkers. Returns the new ones.
 // Each eye is a cell, or { cell, range }: how many spaces away that investigator reveals markers
 // (Sleuthing below B: stats.js sightRange; measured centre to centre along the line).
@@ -70,16 +97,11 @@ export function lookAround(state, board, fromCells, unlocked) {
   const grid = board.grid;
   const seen = new Set(state.seenMarkers ?? []);
   const found = [];
-  const eyes = fromCells.map((e) => (typeof e === 'number' ? { cell: e, range: Infinity } : e)).filter((e) => e.cell >= 0 && e.cell < grid.cells.length);
+  const eyes = eyesOf(grid, fromCells);
   if (!eyes.length) return [];
-  const near = (e, i) => {
-    if (e.range === Infinity) return true;
-    const a = grid.coords(e.cell), b = grid.coords(i);
-    return Math.hypot(a.x - b.x, a.y - b.y) <= e.range + 1e-9;
-  };
   grid.cells.forEach((c, i) => {
     if (!hidesUntilSeen(c.marker) || seen.has(i)) return;
-    if (eyes.some((e) => near(e, i) && canSee(grid, e.cell, i, unlocked))) { seen.add(i); found.push(i); }
+    if (eyes.some((e) => near(grid, e, i) && canSee(grid, e.cell, i, unlocked))) { seen.add(i); found.push(i); }
   });
   if (found.length) state.seenMarkers = [...seen];
   return found;
@@ -88,6 +110,7 @@ export function lookAround(state, board, fromCells, unlocked) {
 export function teamLooks(state, board, unlocked) {
   const eyes = state.players.filter((p) => !p.dead && !p.escaped && p.pos >= 0).map((p) => ({ cell: p.pos, range: sightRange(state, p) }));
   const seen = lookAround(state, board, eyes, unlocked);
+  lookAtCells(state, board, eyes, unlocked);
   for (const i of secondSight(state, board)) if (!seen.includes(i)) seen.push(i);   // (Second Sight: synergies.js)
   return seen;
 }
