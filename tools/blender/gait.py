@@ -1,4 +1,5 @@
-"""Midnight Shift: the investigators' Walk and Run (Blender 5.3), used by make_test_anims.py.
+"""Midnight Shift: the investigators' Walk and Run (Blender 5.3), used by make_test_anims.py. The monsters' are
+monster_gait.py's, on the same foot paths.
 
 The gait starts from the feet, as a person's does. Each foot follows a path: it lands (on the heel, at a walk), rolls
 flat, rides the ground back at exactly the speed the figure moves, peels off the ball with the toes left bent on the
@@ -150,7 +151,7 @@ class Gait:
         p.z += g["lift"] * self.k * bump
         # The foot comes up to level by the middle of the swing, toes up for the landing by its end; the toes uncurl.
         da0 = (a0 - self._stance(s, 1 - e)[1]) / (e * d)
-        mid, level = 0.6, -4.0
+        mid, level = 0.6, g.get("level", -4.0)
         if w < mid:
             pitch = _hermite(a0, da0 * 0.5, level, (a1 - level) * 1.2, (1 - d) * mid, w / mid)
         else:

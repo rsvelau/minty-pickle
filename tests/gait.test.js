@@ -52,3 +52,51 @@ test('every investigator walks and runs on planted feet, turning the right way, 
     }
   }
 });
+
+// The monsters' (tools/blender/monster_gait.py). Floaters, the crab, the hopping Jiangshi and the limping Malformed
+// Werewolf go their own ways.
+const OWN_WAY = new Set(['jiangshi', 'malformed-werewolf', 'ahool']);
+test('every monster on two or four legs walks and runs on planted feet', async () => {
+  const chars = createCharacters({ base: '/' });
+  let seen = 0;
+  for (const [id, entry] of Object.entries(manifest.monsters)) {
+    if (OWN_WAY.has(id)) continue;
+    const key = `monster:${id}`;
+    await chars.fromBuffer(key, await noTextures(new URL(entry.file ?? entry, root)));
+    const ch = chars.make(key, { keepStatic: true }), get = (n) => ch.model.getObjectByName(n);
+    if (!get('foot_L') || !get('thigh_L')) continue;
+    seen++;
+    const M = ch.model.scale.x, four = !get('toe_L'), cycles = four ? 2 : 1;
+    // [bone, when it lands in Walk, in Run]
+    const feet = four ? [['foot_L', 0, 0], ['foot_R', 0.5, 0.92], ['hand_L', 0.75, 0.5], ['hand_R', 0.25, 0.42]] : [['toe_L', 0, 0], ['toe_R', 0.5, 0.5]];
+    for (const [k, clip, stride, stance] of [[0, 'Walk', ch.stride, four ? 0.46 : 0.48], [1, 'Run', ch.strideRun, four ? 0.2 : 0.34]]) {
+      const a = ch.actions[clip], T = a.getClip().duration, N = 48;
+      ch.mixer.stopAllAction(); a.reset().play();
+      const names = [...feet.map((f) => f[0]), 'thigh_L', 'thigh_R', 'head'];
+      const pose = Array.from({ length: N }, (_, i) => {
+        a.time = (T * i) / N / cycles; ch.mixer.update(0); ch.root.updateMatrixWorld(true);
+        return Object.fromEntries(names.map((n) => [n, { p: get(n).getWorldPosition(new THREE.Vector3()).divideScalar(M), q: get(n).getWorldQuaternion(new THREE.Quaternion()) }]));
+      });
+      const size = pose[0].head.p.y;
+      for (const [bone, ...lands] of feet) {
+        const run = [];
+        for (let u = four ? 0.04 : 0.08; u <= stance; u += 1 / N) run.push([u, pose[Math.round((lands[k] + u) * N) % N][bone]]);
+        // What it turns on: the spot of the sole (or hoof) that keeps its place best.
+        const mid = run[run.length >> 1][1];
+        let slip = Infinity;
+        for (let d = four ? -0.1 : 0; d <= (four ? 0.3 : 0); d += 0.02) {
+          const at = new THREE.Vector3(0, four ? -mid.p.y : 0, d).applyQuaternion(mid.q.clone().invert());
+          const z = run.map(([u, b]) => at.clone().applyQuaternion(b.q).add(b.p).z + (u * stride) / cycles);
+          slip = Math.min(slip, Math.max(...z) - Math.min(...z));
+        }
+        assert.ok(slip < 0.03 * Math.max(1, size), `${id} ${clip}: ${bone} slides ${(slip * 100).toFixed(1)} cm`);
+      }
+      if (!four) {
+        assert.ok(pose[0].thigh_L.p.z > pose[0].thigh_R.p.z, `${id} ${clip}: the hip goes with the leading leg`);
+        const xs = pose.map((q) => q.head.p.x), sway = Math.max(...xs) - Math.min(...xs);
+        assert.ok(sway < 0.05 * Math.max(1, size), `${id} ${clip}: the head sways ${(sway * 100).toFixed(1)} cm`);
+      }
+    }
+  }
+  assert.ok(seen > 30, `${seen} seen`);
+});

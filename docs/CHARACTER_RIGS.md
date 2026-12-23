@@ -408,6 +408,14 @@ were fitted so the knee follows a normal walk's or jog's curve. Every number is 
 run `tools/blender/regait.py` and `meshopt_glb.mjs`. `tests/gait.test.js` checks the planted feet, the turn of hips and
 shoulders and the head's sway on every investigator. Still 25 bones, the same meshes and clip names.
 
+**The monsters' Walk and Run (2026-12-23; `tools/blender/monster_gait.py`).** The same treatment for the 35 monsters that
+walk on two legs or four. Each keeps its family's hunch, arms, jaw, tail and robes; the feet now land, ride the road at
+the figure's speed and push off, the contact read from the skin of the foot itself; hips and shoulders turn the right
+way; hooves and paws tip over through each step. `STYLE` holds what sets one apart (heavy golems, stiff dead things, the
+Red Monarch's pike held clear of the road). Strides changed a little to what the legs reach; coaches keep theirs, cut
+to their wheels. Left alone: floaters, flyers, the Ushi-Oni, the hopping Jiangshi, the limping Malformed Werewolf.
+Rebuilding a monster applies it; `tests/gait.test.js` checks it.
+
 The flashlight stays in the left hand in every style (it pumps a little in male and female runs, the hand
 keeping the light ahead). `stride` and `stride_run` are what the planted feet are
 carried by (scaled with the figure's height), so feet don't slide at any cadence. Comparison strips:

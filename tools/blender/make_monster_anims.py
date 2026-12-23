@@ -16,6 +16,9 @@ its card-ability clips as data, and the family supplies the loops:
             tumbling; abilities widen, speed up or fling the cloud.
   pod       the Adze's cocoon: pod bones pulse (scale keys), the flies jitter and buzz.
 
+Humanoids, beasts and hounds then go through monster_gait.py: their Walk and Run keep the family's character, on feet
+that land, stay planted and push off (2026-12-23).
+
 Shared: lengths and hit times per clip, `stride` / `stride_run` (measured from a foot, or given), `events`.
 """
 
@@ -27,6 +30,7 @@ from mathutils import Euler, Quaternion, Vector
 import make_beast_anims as MB
 import make_hound_anims as MH
 import make_test_anims as T
+import monster_gait
 
 TAU = 2 * math.pi
 FPS = 24
@@ -93,6 +97,7 @@ def humanoid(rig, base, one_shots, hits, lengths, walk=None, run=None, hold=None
     loops = {"Idle": idle, "Walk": gait(g_walk), "Run": gait(g_run)}
     R, _ = MB.key_clips(rig, lengths, loops, one_shots, hits, base_fn, drop=drop, post=post)
     _finish(rig, R, walk_bone="toe_L")
+    monster_gait.replant(rig, force=True)
 
 
 # ---- beast (hunched biped: the Wendigo) -------------------------------------------------------
@@ -107,6 +112,7 @@ def beast(rig, one_shots, hits, lengths, base_extra=None, drop=("Attack_Ranged",
     loops = {"Idle": wrap(MB.idle), "Walk": wrap(MB.walk), "Run": wrap(MB.run)}
     R, _ = MB.key_clips(rig, lengths, loops, one_shots, hits, base_fn, drop=drop)
     _finish(rig, R, walk_bone="toe_L")
+    monster_gait.replant(rig, force=True)
 
 
 # ---- hound (quadruped: the Hellhounds) --------------------------------------------------------
@@ -121,6 +127,7 @@ def hound(rig, one_shots, hits, lengths, drop=("Attack_Ranged",), base_extra=Non
     R, _ = MB.key_clips(rig, lengths, loops, shots, hits, lambda: merge(MH.base(), base_extra or {}), drop=drop,
                         post=post or MH._wisps)
     _finish(rig, R, walk_bone="hand_L", cycles=MH.CYCLES["Walk"], stride=stride)
+    monster_gait.replant(rig, force=True)
 
 
 # ---- floater (Banshee, White Lady) ------------------------------------------------------------
