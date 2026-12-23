@@ -49,6 +49,9 @@ this file is the working guide.
   `{"assets/<new js>": "<out>/assets/<new js>", "assets/<old js>": null}`. The JS name changes every build; find
   the old one with Artifact `action: "list", scope: "files"` on that URL. The CSS rarely changes (add it the same
   way when it does).
+- Models: when `public/models/` changed, also send the changed `<out>/models/**/<name>.glb.json` and always
+  `<out>/models/manifest.json`, both written by `mksite.py`. **Never publish `public/models/manifest.json` itself**: it
+  names `.glb` files, which artifacts don't hold, so every model fails to load and the old code-drawn ones show instead.
 
 ## Git
 `main` is the central branch (designer, 2026-12-09) and GitHub's default. Each session works on its own branch (the one
