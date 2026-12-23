@@ -4,7 +4,7 @@
 // Whoever must act right now (a weakness discard's player, a Sacrificial
 // Fetish's carrier, or whoever's turn it is) is checked after every update; if
 // that seat is a bot's (players[seat].bot, set when the game was made: New
-// game → "You play"), the bot picks its next action and plays it after a short
+// game → "Who goes?": all but the first), the bot picks its next action and plays it after a short
 // pause. It doesn't wait for the board to finish animating: the rules move on
 // at once, and the pawn is still walking to its destination (highlighted in its
 // colour) when the next turn starts. A banner at the top shows the bot's turn:

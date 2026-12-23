@@ -1690,6 +1690,11 @@ body.intro .bot-banner { opacity: 0; }
 .op-brief .op-dead { opacity: 0.55; }
 .screen-card .op-job { display: flex; gap: 4px; margin: 0; flex: 0 0 auto; }
 .screen-card .op-job button { min-width: 48px; padding: 6px 8px; }
+/* Who you play: the first of those who go (gameShell.js leadTag). */
+.op-pick > span:not(.op-lead) { flex: 1; min-width: 0; }
+.op-lead { flex: 0 0 auto; padding: 4px 10px; border-radius: 999px; background: var(--accent); color: #14100b; font: 700 12px system-ui, sans-serif; }
+.screen-card .op-lead-btn { flex: 0 0 auto; min-height: 0; padding: 6px 10px; font-size: 13px; }
+@media (max-width: 520px) { .op-brief .slot:has(.op-job) { flex-wrap: wrap; } .op-brief .slot:has(.op-job) .slot-info { flex: 1 1 60%; } }
 .op-out { color: var(--accent); font-size: 13px; white-space: nowrap; }
 
 /* --- Following the bots (src/play/botWatch.js) ------------------------------------ */

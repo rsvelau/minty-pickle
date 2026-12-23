@@ -32,10 +32,11 @@ stars fade out on the way down.
 - **The collection** (game/collection.js): the Card viewer shows a card face down until the team has met it (a
   monster once identified or met, Equipment once drawn or held, Events, evidence, recipes).
 - **New game** (now **Investigation**, from the van): pick a map (the built-in **Hawthorn Bend**, any of **My maps**, or whatever is in the map
-  editor now), 1 to 4 investigators and **how many of them you play** (the rest are bots; by default 4
-  investigators, you play 1 and bots the other 3), the monster
+  editor now), how many investigators go (1 to 4) and who they are, the monster
   (random from a pool, or a specific one) and an 11 PM or Midnight start. The map is checked as you pick it, the same check as **Ready to play?**: a map with
-  errors can't be started, and the list says what to fix.
+  errors can't be started, and the list says what to fix. **You play the first investigator and direct the others**
+  (designer, 2026-12-23): they're bots under your orders, and any of them can be taken over during the night. The same in
+  an Operation, where **Play as** picks who's yours, at the start and before each night.
 - **The tutorial** (`docs/TUTORIAL.md`; on since 2026-12-20, `TUTORIAL_READY`): a new profile's
   first New game offers it. Mikey alone on **Hawthorn Bend (Closed Roads)** (`src/maps/hawthorn-bend-tutorial.json`),
   the town dark until he throws the Substation's breaker, every die scripted by role (`src/game/script.js`,
@@ -50,8 +51,8 @@ stars fade out on the way down.
   Dev edition: Extras → Cutscenes plays any of them (or all) on its own board, set up as in the game (the rescue: the
   tutorial night played through to its end). Dev console: `__cutscene('rescue')`. Rules every scene keeps (frame rate, shadows,
   standing on the drawn street, indoor scenes): `docs/CUTSCENES.md`.
-- **Bots** (`src/game/bot.js`, driven by `src/play/bots.js`): play a team of up to 4 with you playing 1 to 3
-  of them; the last seats are played by the expert bot (the same one the playtests use, marked 🤖). It plays
+- **Bots** (`src/game/bot.js`, driven by `src/play/bots.js`): play a team of up to 4 with you playing the
+  first investigator; the other seats are played by the expert bot (the same one the playtests use, marked 🤖). It plays
   everything a player does (scouting, investigating, naming the monster from the evidence, the objective's
   steps, skills and Alchemy, defense, discards and the Fetish when they're its to decide, the truck)
   quickly, a turn in about 4 to 6 seconds: it doesn't wait for the board to finish moving, so its pawn is

@@ -96,6 +96,9 @@ card, a sacrifice, or Luck that would save a life: 3 questions in 55 nights (set
 Code: `src/game/orders.js`, `bot.js` (orderGoals), `src/play/orders.js`, `src/play/bots.js` (asksYou). Tests:
 `tests/orders.test.js`. Not offered online.
 
+**The start menus** (2026-12-23): they ask how many go and who, never how many you play. The first one is yours and the rest are
+your companions; an Operation has Play as, at the start and at each night's briefing.
+
 Checked with every monster, four investigators, all three companions under orders all night long (a harsher use than any
 player's): no bot errors, no unfinished nights. 55 nights each:
 

@@ -591,13 +591,11 @@ function showNewGame() {
       </div>
       <p class="screen-note" id="ngMarkersNote"></p>
     </div>
-    <h3 class="screen-sub">Investigators</h3>
+    <h3 class="screen-sub">How many investigators?</h3>
     <div class="seg" id="ngPlayers">${[1, 2, 3, 4].map((n) => `<button data-n="${n}" class="${gameConfig.players === n ? 'on' : ''}">${n}</button>`).join('')}</div>
-    <h3 class="screen-sub">You play</h3>
-    <div class="seg" id="ngHumans"></div>
-    <p class="screen-note" id="ngBotNote"></p>
-    <h3 class="screen-sub">Characters</h3>
+    <h3 class="screen-sub">Who goes?</h3>
     <div class="ng-chars" id="ngChars"></div>
+    <p class="screen-note" id="ngLead"></p>
     <p class="screen-note" id="ngCharsNote"></p>
     <h3 class="screen-sub">Loadout <small>from the Armory</small></h3>
     <div id="ngLoadout"></div>
@@ -633,8 +631,6 @@ function showNewGame() {
     el.querySelectorAll('#ngStars button').forEach((b) => b.addEventListener('click', () => { stars = Number(b.dataset.stars); drawStars(); }));
     drawStars();
     let players = gameConfig.players ?? 1;
-    // How many of the investigators you play; expert bots play the rest (the last seats).
-    let humans = Math.max(1, players - (gameConfig.bots ?? 0));
     // Who sits where (cards/characters.js): picking someone already seated swaps the two.
     // (From the roster: anyone retired or fallen since last time gives up their seat.)
     // Only those who can play: not Demoralized, not fallen, not in the game under way (it's abandoned on Start).
@@ -655,7 +651,7 @@ function showNewGame() {
       host.innerHTML = Array.from({ length: players }, (_, k) => {
         const c = CHARACTER_BY_ID[seatIds[k]];
         const p = c ? powerLevel(c) : null;
-        return `<label class="ng-char"><span class="ng-seat" style="background:${SEATS[k].colour}">P${k + 1}</span>` +
+        return `<label class="ng-char"><span class="ng-seat" style="background:${SEATS[k].colour}">${k ? `P${k + 1}` : 'You'}</span>` +
           `<select data-seat="${k}" class="screen-select">${seatIds[k] ? '' : '<option value="" selected disabled>No one left to play</option>'}${ROSTER.map((x) => optionFor(x, k)).join('')}` +
           `${DEV_LOOKS.length ? `<optgroup label="Dev: every look (outside the campaign)">${DEV_LOOKS.map((x) => optionFor(x, k)).join('')}</optgroup>` : ''}</select>` +
           `${p ? `<small>Luck ${p.luck} · ${esc(bestStats(c).map((s) => s.label).join(' & '))}${injured(c) ? ` · <b class="ng-hurt">Hurt: ${esc(injuryText(c))}</b>` : ''}</small>` : ''}</label>`;
@@ -664,6 +660,7 @@ function showNewGame() {
       el.querySelector('#ngCharsNote').textContent = short ? `Not enough investigators can play (${free.length}): Demoralized ones are back after ${DEMORALIZED_GAMES} games, and resting heals.` : '';
       const go = el.querySelector('#ngGo');
       if (go) go.disabled = !chosen || short;
+      el.querySelector('#ngLead').textContent = leadNote(seatIds.slice(0, players).filter(Boolean));
       drawLoadout();
       host.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => {
         const k = Number(sel.dataset.seat), other = seatIds.indexOf(sel.value);
@@ -719,14 +716,6 @@ function showNewGame() {
       }));
     };
     let chosen = null;
-    const drawHumans = () => {
-      humans = Math.min(Math.max(1, humans), players);
-      el.querySelector('#ngHumans').innerHTML = Array.from({ length: players }, (_, k) => k + 1)
-        .map((n) => `<button data-h="${n}" class="${n === humans ? 'on' : ''}">${n === players && players > 1 ? `All ${n}` : n}</button>`).join('');
-      el.querySelectorAll('#ngHumans button').forEach((b) => b.addEventListener('click', () => { humans = Number(b.dataset.h); drawHumans(); }));
-      const bots = players - humans;
-      el.querySelector('#ngBotNote').textContent = bots ? `🤖 ${bots === 1 ? 'A bot plays' : `Bots play`} the last ${bots === 1 ? 'seat' : `${bots} seats`} (P${humans + 1}${bots > 1 ? `–P${players}` : ''}), as a team that knows the rules inside out.` : players === 1 ? 'Just you.' : 'You play every investigator (pass the device round).';
-    };
     let startMode = 'standard';
     let movement = gameConfig.movement in MOVE_LABELS ? gameConfig.movement : 'tap';
     const moveNote = () => { el.querySelector('#ngMoveNote').textContent = movement === 'tap' ? 'The dice roll and slot themselves. Tap any lit space to walk there.' : movement === 'tactical' ? 'Choose a direction at every step.' : 'Run on by yourself to the next fork or marker.'; };
@@ -784,7 +773,6 @@ function showNewGame() {
     el.querySelectorAll('#ngPlayers button').forEach((b) => b.addEventListener('click', () => {
       players = Number(b.dataset.n);
       el.querySelectorAll('#ngPlayers button').forEach((x) => x.classList.toggle('on', x === b));
-      drawHumans();
       drawChars();
     }));
     el.querySelectorAll('#ngStart button').forEach((b) => b.addEventListener('click', () => {
@@ -800,10 +788,9 @@ function showNewGame() {
       gameConfig.monsterStars = stars;
       // "Any": one of the opened stars (a ☠ only when chosen, as before).
       if (!stars) gameConfig.monsterStars = 1 + Math.floor(Math.random() * Math.min(solo, 5));
-      startGame({ map: chosen.file, name: chosen.name, layouts, markerLayout: layouts ? layout : null, players, bots: players - humans, startMode, movement, monster: { kind, id } });
+      startGame({ map: chosen.file, name: chosen.name, layouts, markerLayout: layouts ? layout : null, players, bots: players - 1, startMode, movement, monster: { kind, id } });
       if (!stars) { gameConfig.monsterStars = 0; saveConfig(); }   // (the game has its stars; "Any" stays the choice)
     });
-    drawHumans();
     drawChars();
     recheck();
   });
@@ -910,7 +897,16 @@ function showOperations() {
   });
 }
 
-// An Operation picked: who goes (up to 4 + the TOC's seats), and how many seats you play.
+// You play one investigator and direct the others (designer, 2026-12-23): always the first of those who go. The rest are
+// bots under your orders (play/orders.js), and any of them can be taken over during the night.
+const leadNote = (ids) => {
+  const n = ids.map((id) => CHARACTER_BY_ID[id]?.short ?? CHARACTER_BY_ID[id]?.name ?? id);
+  if (!n.length) return '';
+  return n.length === 1 ? `You play ${n[0]}, alone.` : `You play ${n[0]} and direct ${n.slice(1).join(', ').replace(/, ([^,]*)$/, ' and $1')}. Give them orders, or play one of them yourself, with 📣 Orders during the night.`;
+};
+const leadTag = (mine, id) => (mine ? '<span class="op-lead">You</span>' : `<button type="button" class="op-lead-btn" data-lead="${id}">Play as</button>`);
+
+// An Operation picked: who goes (up to 4 + the TOC's seats), the first of them yours.
 function showOperationSetup(opId) {
   const prof = currentProfile();
   const def = OPERATION_BY_ID[opId];
@@ -918,7 +914,6 @@ function showOperationSetup(opId) {
   const why = (c) => unavailableWhy(c) ?? homeBusyWhy(prof, c.id) ?? (prof.active?.characters?.includes(c.id) ? 'in the game under way' : null);
   const seats = refreshSeats(prof);
   const cap = MAX_HUNTERS + seats;
-  let humans = Math.max(1, (gameConfig.players ?? 1) - (gameConfig.bots ?? 0));
   const picked = new Set([...(gameConfig.seatCharacters ?? []).slice(0, gameConfig.players ?? 4), ...(gameConfig.tocCharacters ?? [])]
     .filter((id) => { const c = ROSTER.find((x) => x.id === id); return c && !why(c); }).slice(0, cap));
   if (!picked.size) for (const c of ROSTER) if (!why(c) && picked.size < Math.min(4, cap)) picked.add(c.id);
@@ -933,32 +928,29 @@ function showOperationSetup(opId) {
     <p class="screen-note">${seats ? `Up to ${MAX_HUNTERS} go out each night and ${seats} sit in the van's TOC: you pick who does which before every night.` : `Up to ${MAX_HUNTERS}, every night. (Fit TOC seats at the Mechanic Shop and you can bring more, and pick who goes out each night.)`}
       Each takes their Armory piece for the whole Operation.</p>
     <div class="op-squad" id="opSquad"></div>
-    <h3 class="screen-sub">You play</h3>
-    <div class="seg" id="opHumans">${[1, 2, 3, 4].map((n) => `<button data-h="${n}">${n === 4 ? 'All' : n}</button>`).join('')}</div>
-    <p class="screen-note" id="opHumansNote"></p>
+    <p class="screen-note" id="opLead"></p>
     ${prof.active ? `<p class="screen-note warn">A hunt is under way. Rolling out abandons it: ${esc(nameList(prof.active.characters))} ${prof.active.characters.length === 1 ? 'is' : 'are'} Demoralized for ${DEMORALIZED_GAMES} games.</p>` : ''}
     <button class="primary screen-go" id="opGo">Roll out</button>`, (el) => {
     el.querySelector('[data-back]').addEventListener('click', showOperations);
     const draw = () => {
-      el.querySelectorAll('#opHumans button').forEach((b) => b.classList.toggle('on', Number(b.dataset.h) === humans));
-      el.querySelector('#opHumansNote').textContent = humans >= 4 ? 'You play every investigator who goes out.' : `You play the first ${humans === 1 ? 'seat' : `${humans} seats`} each night; expert bots play the rest.`;
+      const lead = [...picked][0];   // (in the order picked: the first is yours)
+      el.querySelector('#opLead').textContent = leadNote([...picked].slice(0, MAX_HUNTERS));
       el.querySelector('#opSquad').innerHTML = ROSTER.map((c) => {
         const w = why(c), on = picked.has(c.id);
         return `<label class="op-pick${w ? ' off' : ''}"><input type="checkbox" data-pick="${c.id}" ${on ? 'checked' : ''} ${w || (!on && picked.size >= cap) ? 'disabled' : ''} />
-          <span><b>${esc(c.name)}</b> · ${powerLevel(c).rating}<small>${w ? esc(w) : `${esc(bestStats(c).map((st) => st.label).join(' & '))}${gear(c.id) ? ` · ${esc(gear(c.id))}` : ''}${injured(c) ? ` · <b class="ng-hurt">Hurt: ${esc(injuryText(c))}</b>` : ''}`}</small></span></label>`;
+          <span><b>${esc(c.name)}</b> · ${powerLevel(c).rating}<small>${w ? esc(w) : `${esc(bestStats(c).map((st) => st.label).join(' & '))}${gear(c.id) ? ` · ${esc(gear(c.id))}` : ''}${injured(c) ? ` · <b class="ng-hurt">Hurt: ${esc(injuryText(c))}</b>` : ''}`}</small></span>${on ? leadTag(c.id === lead, c.id) : ''}</label>`;
       }).join('');
       el.querySelector('#opCount').textContent = `${picked.size} of ${cap}`;
       el.querySelector('#opGo').disabled = !picked.size || overCapacity(prof.home) > 0;
       el.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('change', () => { if (b.checked) picked.add(b.dataset.pick); else picked.delete(b.dataset.pick); draw(); }));
+      el.querySelectorAll('[data-lead]').forEach((b) => b.addEventListener('click', () => { const rest = [...picked].filter((id) => id !== b.dataset.lead); picked.clear(); for (const id of [b.dataset.lead, ...rest]) picked.add(id); draw(); }));
     };
-    el.querySelectorAll('#opHumans button').forEach((b) => b.addEventListener('click', () => { humans = Number(b.dataset.h); draw(); }));
     el.querySelector('#opGo').addEventListener('click', () => {
       if (!picked.size) return;
       if (currentProfile().active) abandonActive();
-      const squad = ROSTER.filter((c) => picked.has(c.id)).map((c) => c.id);
+      const squad = [...picked];
       const op = startOperation(currentProfile(), { opId, squad });
       if (op.error) { toast(op.error); return; }
-      op.humans = humans;
       saveProfile();
       showBriefing();
     });
@@ -998,6 +990,7 @@ function showBriefing() {
     <p class="screen-note">Tonight: <b>${esc(nightTitle(m))}</b>${m.kind === 'cleanup' ? '. It\'s already midnight when they arrive, and the monster is out.' : '. Gather the evidence, then face it.'} ${esc(mapName(m.map))}.</p>
     ${nightsHTML(op.missions, op.at)}
     <h3 class="screen-sub">The squad</h3>
+    <p class="screen-note">${leadNote(lineup().hunters)}</p>
     ${choose ? `<p class="screen-note">Who goes out tonight (1 to ${MAX_HUNTERS}), who sits in the TOC (${op.seats} seat${op.seats === 1 ? '' : 's'}), and who stays in the back of the van.</p>` : ''}
     <div class="slot-list op-brief">${op.squad.map((id) => {
       const c = who(id);
@@ -1005,6 +998,7 @@ function showBriefing() {
       return `<div class="slot${dead ? ' op-dead' : ''}"><div class="slot-info"><b>${esc(c?.name ?? id)}</b>
         <small>${dead ? 'Fallen: they come home at the end of the Operation' : `${c ? powerLevel(c).rating : ''}${hurt(id)}`}</small>
         ${dead ? '' : `<small>Holding: ${held(id)}</small>`}</div>
+        ${!dead && jobs[id] === 'hunt' ? leadTag(id === lineup().hunters[0], id) : ''}
         ${dead ? '' : choose ? `<div class="seg op-job">${[['hunt', 'Out'], ['toc', 'TOC'], ['bench', 'Van']].map(([k, l]) => `<button data-job="${k}" data-id="${id}" class="${jobs[id] === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : '<span class="op-out">Out tonight</span>'}</div>`;
     }).join('')}</div>
     <p class="screen-note warn" id="opProblem"></p>
@@ -1019,6 +1013,7 @@ function showBriefing() {
       el.querySelector('#opNight').disabled = !!why;
     };
     el.querySelectorAll('[data-job]').forEach((b) => b.addEventListener('click', () => { jobs[b.dataset.id] = b.dataset.job; showBriefing(); }));
+    el.querySelectorAll('[data-lead]').forEach((b) => b.addEventListener('click', () => { op.squad = [b.dataset.lead, ...op.squad.filter((id) => id !== b.dataset.lead)]; saveProfile(); showBriefing(); }));
     el.querySelector('#opNight').addEventListener('click', () => startNight(lineup()));
     el.querySelector('[data-act="calloff"]').addEventListener('click', (ev) => {
       const b = ev.currentTarget;
@@ -1048,9 +1043,8 @@ function startNight(lineup) {
   saveProfile();
   briefing = null;
   const players = n.characters.length;
-  const humans = Math.max(1, Math.min(players, op.humans ?? 4));
   gameConfig.players = players;
-  gameConfig.bots = players - humans;
+  gameConfig.bots = players - 1;
   gameConfig.seatCharacters = [...n.characters];
   gameConfig.tocCharacters = n.toc.map((t) => t.character);
   saveConfig();
