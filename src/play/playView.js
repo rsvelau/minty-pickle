@@ -331,7 +331,7 @@ export function renderPlay() {
 // The Shoulder camera's turn pad (designer, 2026-12-13): from low behind the investigator the arrows over the cells
 // sit too close together to tap, so every way they can go is a big button on a cross above the dock instead:
 // Ahead, Left, Right, Back, as seen from the camera (re-sorted as the camera turns).
-const padMode = () => !!ui.shoulderCam && ui.mode === 'game' && !play?.topOn?.();
+const padMode = () => !!ui.shoulderCam && ui.mode === 'game' && !play?.topOn?.() && !play?.topWanted?.();   // (from above, taps on the board: tapMove.js)
 export function renderChoices() {
   const host = $('#playChoices');
   const s = play.state;

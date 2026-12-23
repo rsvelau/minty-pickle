@@ -98,9 +98,10 @@ export function tapUpdate() {
     if (bracedAt !== key) { bracedAt = key; setTimeout(() => { if (st()?.phase === 'asking') for (const x of braceActions(st())) send(x); }, 0); }
   }
   const r = reachNow();
-  // Straight after the roll, before the first step: the camera rises to look down on all of it (play.js: overhead).
-  const above = r && s.phase === 'slotting' && r.budget > 0 && !s.pool.some((d) => d.spent && !d.usedFor);
-  play.overhead(above ? [...r.field.keys()] : null);
+  // Straight after the roll, and again wherever they stop with steps left (designer, 2026-12-23): the camera rises to
+  // look down on all of it (play.js: overhead).
+  const above = r && r.budget > 0 && [...r.field.values()].some((v) => v.cost > 0);
+  play.overhead(above ? [...r.field.keys()] : null, { moved: s.phase === 'choosing' || s.pool.some((d) => d.spent && !d.usedFor), ready: () => !popup() });
   const shoulder = lowCam();
   play.showReach(r && !shoulder ? [...r.field].filter(([, v]) => v.cost > 0).map(([i, v]) => [i, v.cost]) : null);
   drawBar(s, r);

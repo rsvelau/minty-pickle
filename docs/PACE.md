@@ -142,5 +142,6 @@ percentile 11), 14 seconds at 2.2 s a space, while its actions took 4 to 6 secon
 ## Your turn from above
 Designer, 2026-12-23. Once the dice are down and before the first step, the camera rises over your investigator, looks straight
 down and takes in every space in reach (`play.js` `overhead`, `tickTop`; the cells from `tapMove.js`), in what the dock and the
-clock leave free. It comes back to your own angle as you set off. Tap a space to go, a companion to give orders (with Walk to
+clock leave free. It comes back to your own angle as you set off, and rises
+again (after 0.8 s, and never over an open card) wherever you stop with steps left. Tap a space to go, a companion to give orders (with Walk to
 them, when they're in reach); Search here shows the whole board. With the Shoulder camera too. Not with Camera follow off.

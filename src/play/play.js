@@ -1415,11 +1415,13 @@ export function createPlay({
   }
 
   // --- your turn from straight above (designer, 2026-12-23) -------------------------------
-  // The dice are down and you haven't moved: the camera rises over you and looks straight down on every space you can
+  // The dice are down and you have steps to take (before the first, and again wherever you stop on the way): the camera rises over you and looks straight down on every space you can
   // reach (play/tapMove.js says which: `cells`). It comes back down as you set off. You may move it meanwhile.
   const TOP_IN = 0.9, TOP_OUT = 0.7;   // seconds
-  let topCells = null, topWhole = false;
-  function overhead(cells) { topCells = cells?.length ? cells : null; }
+  const TOP_PAUSE = 800;   // ms where you stopped on the way, to see what stopped you, before it rises again
+  let topCells = null, topWhole = false, topMoved = false, topReady = () => true, topSince = 0;
+  // `moved`: they're part way; `ready()`: false holds the rise back (a card is up).
+  function overhead(cells, { moved = false, ready = () => true } = {}) { topCells = cells?.length ? cells : null; topMoved = moved; topReady = ready; }
   function overheadAll(on) { topWhole = !!on; }   // (the whole board, to pick a space for an order)
   const topOn = () => !!view.top && !view.top.leaving;
   const topWanted = () => !!topCells && group.visible && view.follow && !view.hold && !view.film && !view.focus && !view.visit && !view.watch && !view.clueTrail
@@ -1446,7 +1448,13 @@ export function createPlay({
   }
   const topKey = () => (topWhole ? 'all' : `${g().turn}:${topCells.length}:${topCells.at(-1)}`);
   function tickTop() {
-    const now = performance.now(), wanted = topWanted();
+    const now = performance.now();
+    let wanted = topWanted();
+    if (!wanted) topSince = 0;
+    else if (!topOn()) {   // (up there already, it stays)
+      if (!topReady()) topSince = 0; else topSince ||= now;
+      wanted = topSince > 0 && (!topMoved || now - topSince >= TOP_PAUSE);
+    }
     if (!wanted && !view.top) return false;
     const at = view.actors[g().cur]?.at;
     if (!at) { leaveTop(false); return false; }
