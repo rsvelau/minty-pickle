@@ -48,7 +48,7 @@ export function init() {
     { key: 'stopAtMarkers', label: 'Stop on every marker', note: 'Choose a way on at each marker', bool: true },
     { key: 'askInvestigate', label: 'Ask before investigating', note: '"Investigate?" on Investigation spaces', bool: true },
     { section: 'Following the bots' },
-    { key: 'botSpeed', live: true, label: 'Bot speed', note: 'Watch: each bot waits for the board to finish moving',
+    { key: 'botSpeed', live: true, label: 'Bot speed', note: 'Fast and Normal cut long walks short, like a film; Watch walks every step. Tap the board to skip a shot',
       choice: [['fast', 'Fast'], ['normal', 'Normal'], ['watch', 'Watch']] },
     { key: 'botAsks', live: true, label: 'Companions ask you', note: 'Before they give up a card to a weakness, spend the Sacrificial Fetish, or need Luck to live', bool: true },
     { key: 'botReceipts', live: true, label: 'Turn receipts', note: 'A card for each bot turn (dice, route, what it gained); tap one to look', bool: true },

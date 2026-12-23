@@ -514,8 +514,6 @@ export function renderCasebook() {
     const { x, y } = grid.coords(i);
     const p = cellToWorld(x, y);
     const offset = camera.position.clone().sub(controls.target);
-    play.state.follow = false;
-    $('#playFollow').checked = false;
     __set_camTween({ t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos: p.clone().add(offset), toTarget: p });
   }));
   body.querySelector('#openGuide')?.addEventListener('click', () => { caseUI.tab = 'guide'; renderCasebook(); });

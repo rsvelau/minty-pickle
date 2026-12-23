@@ -1760,7 +1760,7 @@ body.intro .bot-banner { opacity: 0; }
 .or-foot { display: flex; flex-wrap: wrap; gap: 6px; }
 .or-foot button { flex: 1 1 auto; font-weight: 500; background: transparent; }
 .team-strip { transition: opacity 0.25s; }
-body.combat-cam .team-strip, body:has(#cardPop:not([hidden])) .team-strip, body:has(#revealSheet:not([hidden])) .team-strip { opacity: 0; pointer-events: none; }
+body.combat-cam .team-strip, body:has(#cardPop:not([hidden])) .team-strip, body:not(.bot-turn):has(#revealSheet:not([hidden])) .team-strip { opacity: 0; pointer-events: none; }
 body:has(#cardPop:not([hidden])) .team-strip * { pointer-events: none; }
 body.pick-always .team-strip { display: none; }   /* the question sits there while a space is picked */
 @media (max-width: 700px) {   /* clear of the clock, the bot's banner and the monster tracker */
@@ -2750,3 +2750,14 @@ body.cutscene-on #app canvas { pointer-events: none; }
   .go-dice .tdie { width: 32px; height: 32px; }
 }
 .go-say { font-size: 13px; color: var(--muted); }
+
+/* A companion's turn, filmed (src/play/film.js): a dip to black at each cut; the edges close in on a search. */
+#filmDip { position: fixed; inset: 0; z-index: 4; pointer-events: none; background: #000; opacity: 0; }
+#filmDip.on { animation: film-dip 0.28s ease-out; }
+@keyframes film-dip { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }
+body::before { content: ''; position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  background: radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.7) 100%); }
+body.film-cam::before { opacity: 1; }
+body.film-cam #feed, body.film-cam .bot-receipts, body.film-cam .round-summary { opacity: 0; }
+/* A companion answers its own questions: no Investigate?, no cards to choose, no old summary over its turn. */
+body.bot-turn #askCard, body.bot-turn #revealSheet, body.bot-turn #eventChoice, body.bot-turn #sacrificeAsk, body.bot-turn .round-summary:not(.pinned) { display: none; }

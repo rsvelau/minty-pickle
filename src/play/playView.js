@@ -30,7 +30,7 @@ import { describeItem, itemIcon } from '../game/objectives/verbs.js';
 import { sightOn, hidesUntilSeen } from '../game/sight.js';
 import { RANGE, cellRange } from '../game/cards/injuries.js';
 import { __set_markerHidden, __set_markerExtras, __set_markerUsed, doorShown, markers, refreshMarkers, refreshPropsAndWalls, visibleTop, wallShown } from '../render/board.js';
-import { camera, cellToWorld, controls, scene, wake, buildingSeeds, buildingStyle } from '../render/scene.js';
+import { camera, cellToWorld, controls, scene, wake, buildingSeeds, buildingStyle, setShoulderLens, renderer } from '../render/scene.js';
 import { BUILDING_TYPES, typeAt } from '../core/buildings.js';
 import { crateAt, turnsLeftInNight } from '../game/carePackage.js';
 import { sheetOpen } from './sheets.js';
@@ -79,7 +79,14 @@ export function init() {
   // (For checking the board's notices from a test page: window.__ui.)
   if (typeof window !== 'undefined') window.__ui = { eventShown, evidenceFound, equipmentFound, crafted, openCrate };
   play = createPlay({
-    config: gameConfig,
+    config: gameConfig, 
+    // A companion's search filmed close (film.js): the close lens, no markers in the shot, the dark a little less black.
+    onFilm: (on, shoulder, lit) => {
+      setShoulderLens(on || shoulder);
+      ui.hideMarkers = on;
+      markers.setVisible(ui.showMarkers && !on);
+      renderer.toneMappingExposure = !on ? 1 : lit ? 1.15 : 2;
+    },
     // Obols, Exhaust, crafting, victims: words and numbers on the board (combatFx.js), toasts for the rest.
     onObol: () => {},
     // A monster appears: say so (the camera goes to look at it).
@@ -266,7 +273,7 @@ export function renderPlay() {
   if (!$('#teamSheet').hidden) renderTeam();
   renderSkillBadge();
   renderScouting();
-  feedUpdate(play.session.state);
+  if (!play.traveling()) feedUpdate(play.session.state);   // (a companion still on their way: told when they get there)
   // Floating bar.
   [...$('#hudDie').children].forEach((el, n) => el.classList.toggle('on', !!face && PIPS[face].includes(n)));
   // The dock's big button does what comes next: Roll, then Move (the dice

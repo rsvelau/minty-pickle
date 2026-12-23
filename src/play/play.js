@@ -12,6 +12,7 @@
 //   stalk and lunge.
 // - Players are small stylised 90s figures (to scale) that each stand in
 //   their own quarter of a cell, with a name tag (it fades when zoomed in).
+import { SET_OFF, ARRIVE, SEARCH_BEAT, SEARCH_HOLD, ON_THE_WAY, BIG, stepsToCut, filmSides } from './film.js';
 import { itemIcon } from '../game/objectives/verbs.js';
 import { sealOf, sealItem, objectiveCells } from '../game/facing.js';
 import * as THREE from 'three';
@@ -19,7 +20,7 @@ import { m, METERS_PER_CELL } from '../core/scale.js';
 import { dreadUniforms, flickerAt } from '../render/dread.js';
 import { terrainHeight } from '../render/terrain.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import {
+import { unlockedFn,
   DIRS, startMinutes as rulesStartMinutes, clockMinutes as rulesClockMinutes, isMidnight, defaultConfig, sacrificeSeat, OBOLS, movePreview, MOVEMENTS,
 } from '../game/rules.js';
 import { createBoard } from '../game/board.js';
@@ -84,7 +85,7 @@ export function createPlay({
   onUsed = () => {}, onSighted = () => {}, onReset = () => {}, onCollect = () => {}, onObol = () => {}, onAttack = () => {}, onMonster = () => {},
   onEvidence = () => {}, onAttacked = () => {}, onNamed = () => {}, onMonsterRevealed = () => {},
   onDamage = () => {}, onLight = () => {}, onIntent = () => {}, onGameOver = () => {}, onNpc = () => {}, onExhaust = () => {}, onCraft = () => {}, onCard = () => {}, onEquip = () => {}, onSacrifice = () => {}, onEscaped = () => {},
-  onCarePackage = () => {}, onCrateHere = () => {}, onNightWarning = () => {}, onEnterBuilding = () => {},
+  onCarePackage = () => {}, onCrateHere = () => {}, onNightWarning = () => {}, onEnterBuilding = () => {}, onFilm = () => {},
   config = defaultConfig(),
 }) {
   const cfg = config; // live: Game settings edits this object; used at the next new game
@@ -1130,6 +1131,7 @@ export function createPlay({
   const SHOT_ZOOM = 0.45;     // the camera's distance at the close-up, of what it was
   const shot = { cur: null, queue: [], dist0: 0, out: null };
   function closeUp(at, then) {
+    if (view.film) { then(); return; }   // a companion's search is already filmed close
     const req = { at, then, start: 0, fired: 0 };
     if (view.hold || !group.visible || !at()) { then(); return; }   // the game-start move, or nothing to look at
     if (shot.cur) { shot.queue.push(req); return; }
@@ -1180,6 +1182,134 @@ export function createPlay({
       return true;
     }
     return false;
+  }
+  // --- a companion's turn, filmed (film.js) ---------------------------------------------
+  // Long walks are cut and a search has its own shot, unless Bot speed is Watch (every step walked), in the tutorial
+  // and online. The camera only goes along when it follows the players.
+  const cuts = () => cfg.botSpeed !== 'watch' && !remote && !g()?.tutorial;
+  const botSeat = (k) => !!g()?.players?.[k]?.bot;
+  // A companion is still on their way: what they did there isn't shown yet (playView feed, botWatch, bots' banner).
+  const traveling = () => cuts() && view.actors.some((a, k) => botSeat(k) && running(a));
+  // Is there still something to see before the next bot acts?
+  const showing = () => view.actors.some((a) => running(a)) || !!view.film || !!shot.cur || !!shot.out || !!view.clueTrail || !!view.watch
+    || drops.length > 0 || grabs.length > 0 || truckView.moves.length > 0;
+  function dip() {
+    let el = document.getElementById('filmDip');
+    if (!el) { el = document.createElement('div'); el.id = 'filmDip'; el.setAttribute('aria-hidden', 'true'); document.body.append(el); }
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  }
+  // The cut: everything passed on the way happens now, and they're a few strides from where they stop.
+  function cutWalk(a, k) {
+    const skip = stepsToCut(a.queue);
+    view.cutting = true;
+    for (const st of [a.anim, ...a.queue.splice(0, skip)]) { a.vis = st.to; try { st.fx?.(); } catch (e) { console.error(e); } }
+    view.cutting = false;
+    a.anim = a.queue.length ? { ...a.queue.shift(), t: 0.45 } : null;
+    if (a.anim) a.at = standAt(k, a.anim.from);
+    a.trip = 'in';
+    if (k === g()?.cur && view.follow) { view.snap = true; dip(); }
+  }
+  // What's drawn near `at` (walls, furniture, trees; not the figures), to see past: [mesh, instance matrix or null].
+  function piecesNear(at, reach) {
+    const out = [], ball = new THREE.Sphere(), one = new THREE.Matrix4();
+    const solid = (o) => { const mt = Array.isArray(o.material) ? o.material[0] : o.material; return mt && !(mt.transparent && mt.opacity < 0.9) && mt.depthWrite !== false; };
+    const walk = (o) => {
+      if (o === group || !o.visible) return;
+      if (o.isMesh && o.geometry?.attributes?.position && solid(o)) {
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+        const near = (mx) => { ball.copy(o.geometry.boundingSphere).applyMatrix4(mx); return ball.center.distanceTo(at) < ball.radius + reach; };
+        if (o.isInstancedMesh) for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, one); one.premultiply(o.matrixWorld); if (near(one)) out.push([o, one.clone()]); }
+        else if (near(o.matrixWorld)) out.push([o, o.matrixWorld]);
+      }
+      for (const c of o.children) walk(c);
+    };
+    walk(scene);
+    return out;
+  }
+  const filmRay = new THREE.Raycaster(), filmProbe = new THREE.Mesh(), filmHits = [];
+  // How many of their knees, chest and head the camera at `pos` can see (0-3; the head and chest count double).
+  function seenFrom(pos, foot, pieces) {
+    let n = 0;
+    for (const [up, worth] of [[0.5, 1], [1.15, 2], [1.6, 2]]) {
+      const to = tmp.set(foot.x, foot.y + m(up), foot.z).sub(pos), len = to.length();
+      filmRay.set(pos, to.normalize()); filmRay.near = 0; filmRay.far = len - 0.04;
+      filmHits.length = 0;
+      for (const [o, mx] of pieces) {
+        filmProbe.geometry = o.geometry; filmProbe.material = o.material; filmProbe.matrixWorld.copy(mx);
+        filmProbe.raycast(filmRay, filmHits);
+        if (filmHits.length) break;
+      }
+      if (!filmHits.length) n += worth;
+    }
+    return n;
+  }
+  // The search shot. Returns the beat (ms) before the bot should look, 0 when it isn't filmed.
+  function filmSearch(seat) {
+    const a = view.actors[seat];
+    if (!cuts() || !view.follow || view.hold || view.film || !a?.at || !group.visible) return 0;
+    const cell = a.vis, at = a.at, c = centreOf(cell);
+    const y = at.y + terrainHeight(at.x, at.z, { bridge: true });
+    const target = new THREE.Vector3(at.x, y + m(1), at.z), pos = new THREE.Vector3();
+    // (Low if they can be seen from there; higher over the furniture; from above when they're boxed in. The board is
+    // lifted by its terrain in the shader, so the looking is done without it.)
+    const sides = filmSides(grid, cell, a.face ?? 0, unlockedFn(g(), board));
+    const pieces = piecesNear(at, 1.4), from = new THREE.Vector3();
+    let best = 2;
+    look: for (const up of [1.7, 3, 4.5]) {
+      for (const side of sides) {
+        const n = Math.hypot(...side), d = n > 1 ? 1.25 : 1.05;
+        from.set(c.x + (side[0] / n) * d, at.y + m(up), c.z + (side[1] / n) * d);
+        const seen = seenFrom(from, at, pieces);
+        if (seen > best) { best = seen; pos.copy(from); pos.y += y - at.y; }
+        if (seen === 5) break look;
+      }
+    }
+    if (best === 2) pos.set(at.x - Math.sin(a.face ?? 0) * 0.5, y + 1.5, at.z - Math.cos(a.face ?? 0) * 0.5);
+    view.film = { seat, start: performance.now(), until: performance.now() + SEARCH_BEAT + 6000, pos, target,
+      back: camera.position.clone().sub(controls.target) };
+    onFilm(true, view.shoulder, litAt(g(), board, cell));
+    document.body.classList.add('film-cam');
+    dip();
+    return SEARCH_BEAT;
+  }
+  // They've looked: hold on what turned up.
+  function filmFound() { if (view.film) view.film.until = performance.now() + SEARCH_HOLD; }
+  function endFilm() {
+    const f = view.film;
+    if (!f) return;
+    view.film = null;
+    onFilm(false, view.shoulder);
+    document.body.classList.remove('film-cam');
+    const at = view.actors[f.seat]?.at ?? f.target;
+    controls.target.set(at.x, 0, at.z);
+    camera.position.copy(controls.target).add(f.back);
+    if (view.clueTrail) view.clueTrail.start = performance.now();   // (its trail waited for the shot)
+    view.snap = true;
+    dip();
+  }
+  function tickFilm() {
+    const f = view.film, now = performance.now();
+    if (now >= f.until && !blowBusy() || now >= f.until + 5000) { endFilm(); return; }
+    const k = Math.min(1, (now - f.start) / 4000) * 0.22;   // a slow push in
+    controls.target.copy(f.target);
+    camera.position.copy(f.pos).lerp(f.target, k);
+  }
+  // A tap while a companion plays: on to the end of this shot. False when there was nothing to skip.
+  function skipShow() {
+    let did = false;
+    view.actors.forEach((a, k) => {
+      if (!botSeat(k) || !running(a)) return;
+      did = true;
+      while (a.anim || a.queue.length) {
+        const st = a.anim ?? a.queue.shift();
+        a.anim = null; a.vis = st.to;
+        try { st.fx?.(); } catch (e) { console.error(e); }
+      }
+      a.at = standAt(k, a.vis); a.trip = null; view.snap = true;
+    });
+    if (view.film && performance.now() - view.film.start > 250) { did = true; view.film.until = Math.min(view.film.until, performance.now()); }
+    if (did) onChange();
+    return did;
   }
   function runStrike(strike) {
     if (strike.done) return;
@@ -1731,6 +1861,21 @@ export function createPlay({
   }
 
   // --- events from the rules → animation -------------------------------------------
+  // A companion's action that walked and then did something: the something waits until they get there.
+  function handleEvents(state, events) {
+    let last = null;
+    const now = [], later = new Map();
+    for (const e of events) {
+      if ((e.type === 'step' || e.type === 'quirkMove') && botSeat(e.seat) && cuts()) last = e;
+      if (last && !ON_THE_WAY.has(e.type)) (later.get(last) ?? later.set(last, []).get(last)).push(e);
+      else now.push(e);
+    }
+    showEvents(state, now);
+    for (const [st, list] of later) {
+      const a = view.actors[st.seat];
+      alsoOnArrival(a, st.to, () => showEvents(g(), list), list.some((e) => BIG.has(e.type)));
+    }
+  }
   function attachToArrival(a, cell, fx) {
     // Play `fx` when the runner reaches `cell` (or now, if already there).
     const q = a && [...a.queue].reverse().find((e) => e.to === cell && !e.fx);
@@ -1739,14 +1884,15 @@ export function createPlay({
     else fx();
   }
   // Like attachToArrival, but adding to whatever already waits for that arrival.
-  function alsoOnArrival(a, cell, fx) {
+  function alsoOnArrival(a, cell, fx, big = false) {
     const q = a && [...a.queue].reverse().find((e) => e.to === cell);
     const step = q ?? (a?.anim && a.anim.to === cell ? a.anim : null);
     if (!step) { fx(); return; }
+    if (big) step.big = true;   // (a cut walk stops here: film.js)
     const before = step.fx;
     step.fx = () => { before?.(); fx(); };
   }
-  function handleEvents(state, events) {
+  function showEvents(state, events) {
     for (const e of events) {
       switch (e.type) {
         case 'loaded':
@@ -1791,7 +1937,7 @@ export function createPlay({
         }
         // Into or out of the light (rules.js takeStep): a sound (and the onLight hook) as the pawn gets there.
         case 'light':
-          alsoOnArrival(view.actors[e.seat], e.cell, () => { sfx(e.lit ? 'heal' : 'footstep'); onLight({ ...e, player: state.players[e.seat] }); });
+          alsoOnArrival(view.actors[e.seat], e.cell, () => { if (!view.cutting) sfx(e.lit ? 'heal' : 'footstep'); onLight({ ...e, player: state.players[e.seat] }); });
           break;
         case 'travel':
         case 'hide':
@@ -1808,7 +1954,7 @@ export function createPlay({
           attachToArrival(view.actors[e.seat], e.cell, () => {
             view.shownUsed.add(e.cell);
             if (e.keyGroup >= 0) view.shownKeys |= 1 << e.keyGroup;
-            onCollect(e.cell, e.marker, e.text);
+            if (!view.film) onCollect(e.cell, e.marker, e.text);   // (not a badge in the middle of the shot)
             onUsed();
           });
           break;
@@ -1882,6 +2028,7 @@ export function createPlay({
           break;
         case 'turn':
           view.pan = true;
+          if (cuts() && state.players.some((p) => p.bot)) view.snap = true;   // straight to whoever is up
           break;
         case 'midnight':
           sfx('midnight-bell');
@@ -2376,10 +2523,16 @@ export function createPlay({
     // Every player runs their own queued path (several can run at once).
     const stepTime = view.fast ? FAST_STEP : STEP_TIME(METERS_PER_CELL);
     view.actors.forEach((a, k) => {
-      if (!a.anim && a.queue.length) a.anim = { ...a.queue.shift(), t: 0 };
+      // (Yours too once you've ended your turn: the others don't wait for the whole walk.)
+      const filmed = cuts() && (botSeat(k) || (k !== s.cur && botSeat(s.cur)));
+      if (filmed && a.anim) a.trip ??= 'out';
+      if (filmed && !a.anim && shot.cur) return;   // (what happened on this space is still playing)
+      if (!a.anim && a.queue.length) { a.anim = { ...a.queue.shift(), t: 0 }; a.trip = filmed ? 'out' : null; }
+      if (filmed && a.trip === 'out' && a.anim && !a.anim.jump && !a.anim.big && a.queue.length && a.anim.t * stepTime >= SET_OFF) cutWalk(a, k);
       const an = a.anim;
       if (!an) return;
-      an.t = an.jump ? 1 : Math.min(1, an.t + dt / stepTime);   // through a passage or mirror: there at once
+      const pace = !filmed ? 1 : a.trip === 'in' ? 0.55 * stepTime / ARRIVE : a.queue.length ? 1 : 1.4;
+      an.t = an.jump ? 1 : Math.min(1, an.t + (dt * Math.max(1, pace)) / stepTime);   // through a passage or mirror: there at once
       // Steady jog, no stop between cells. Each investigator stands off the cell's centre, so a straight line
       // between their spots would cut through the wall beside a door: through a doorway the path curves
       // through the door's middle instead (doorwayOf).
@@ -2623,6 +2776,7 @@ export function createPlay({
 
     if (view.hold) return;   // the game-start camera move has the camera
     tickHeld(dt);
+    if (view.film) { tickFilm(); return; }   // a companion's search
     if (tickShot(dt)) return;   // a combat close-up has it
     // A Care Package falling: every camera goes to look (as for a monster), then back.
     if (drops.length) {
@@ -2724,7 +2878,7 @@ export function createPlay({
       view.shoulderYaw ??= face;
       // (Overhead, the view keeps the heading it came in with: it doesn't spin at every turn in a hallway.)
       if (!indoor) {
-        const turnK = Math.min(1, dt * (running(focal) ? 3 : 4));
+        const turnK = view.snap ? 1 : Math.min(1, dt * (running(focal) ? 3 : 4));
         view.shoulderYaw += (((face - view.shoulderYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * turnK;
       }
       if (running(focal) || view.pan) {
@@ -2744,7 +2898,8 @@ export function createPlay({
           shoulderBase.set(c.x + fx * along, focal.at.y, c.z + fz * along);
           shoulderPose(shoulderBase, view.shoulderYaw, shoulderT, shoulderP);
         }
-        const k = Math.min(1, dt * 3.5);
+        const k = view.snap ? 1 : Math.min(1, dt * 3.5);
+        if (view.snap) { if (camera.position.distanceTo(shoulderP) > 4) dip(); view.snap = false; }
         controls.target.lerp(shoulderT, k);
         camera.position.lerp(shoulderP, k);
         if (!running(focal) && camera.position.distanceTo(shoulderP) < 0.01 && controls.target.distanceTo(shoulderT) < 0.02
@@ -2766,6 +2921,17 @@ export function createPlay({
       }
       return;
     }
+    // A cut (film.js) rather than a glide across town; whoever is still running is seen in first.
+    if (view.snap && cur?.at) {
+      const runner = view.actors.find((a, k) => k !== s.cur && a?.at && running(a));
+      const at = runner?.at ?? cur.at;
+      tmp.set(at.x, 0, at.z).sub(controls.target);
+      tmp.y = 0;
+      if (runner) tmp.multiplyScalar(Math.min(1, dt * 3));
+      else { view.snap = false; if (tmp.length() > 3 && view.follow) dip(); else tmp.set(0, 0, 0); }
+      if (view.follow) { controls.target.add(tmp); camera.position.add(tmp); }
+      if (runner) return;
+    }
     // Camera follows the current player gently (keeps the same viewing
     // angle): while they run, and to pan over when the turn changes.
     if (view.follow && (running(cur) || view.pan) && cur?.at) {
@@ -2773,7 +2939,7 @@ export function createPlay({
       // a decision (a fork, a marker, the end of the move): the rules have
       // already taken them there.
       const dest = running(cur) && inBoard(s.players[s.cur]?.pos ?? -1) ? centreOf(s.players[s.cur].pos) : cur.at;
-      const lead = running(cur) ? 0.65 : 0;
+      const lead = running(cur) && !(cuts() && botSeat(s.cur)) ? 0.65 : 0;
       tmp.set(cur.at.x + (dest.x - cur.at.x) * lead, 0, cur.at.z + (dest.z - cur.at.z) * lead).sub(controls.target);
       tmp.y = 0;
       if (!running(cur) && tmp.length() < 0.05) view.pan = false;
@@ -2905,7 +3071,7 @@ export function createPlay({
     closeUp,   // the combat close-up, for checking it
     stage,
     state, session, board, roll, reset, setStartMode, startTutorial, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
-    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
+    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, filming: () => !!view.film, filmSearch, filmFound, skipShow, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
     midnight: () => (g() ? isMidnight(g()) : false),

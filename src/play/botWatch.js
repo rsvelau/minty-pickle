@@ -108,7 +108,7 @@ function diff(a, b, s) {
 
 // After every update of the game.
 export function watchUpdate(s) {
-  if (!s?.players?.length || s.phase === 'nostart') return;
+  if (!s?.players?.length || s.phase === 'nostart' || play?.traveling?.()) return;   // (nothing before they get there: film.js)
   const now = snapshot(s);
   if (!last || last.seats.length !== now.seats.length) { last = now; lastCur = s.cur; render(s); return; }
   const changes = diff(last, now, s);
@@ -183,6 +183,7 @@ export function nameChip(s, p, k, tag = '', cls = 'ts-chip') {
     `${aimed ? '<span class="ts-aim">🎯</span>' : ''}</span>`;
 }
 function render(s) {
+  if (play?.traveling?.()) return;
   const playing = !!s?.players?.length && document.body.classList.contains('playing') && !document.body.classList.contains('intro');
   // The team strip.
   const strip = $('#teamStrip');

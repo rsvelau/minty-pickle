@@ -82,7 +82,7 @@ function autoRoll() {
   rollTimer = 0;
   const s = st();
   if (!s || !mine() || s.phase !== 'idle' || waitsForYou(s)) return;
-  if (popup() || document.body.classList.contains('intro') || document.body.classList.contains('cutscene-on')) { rollTimer = setTimeout(autoRoll, 300); return; }
+  if (popup() || play.filming() || document.body.classList.contains('intro') || document.body.classList.contains('cutscene-on')) { rollTimer = setTimeout(autoRoll, 300); return; }
   play.roll();
 }
 export function tapUpdate() {
