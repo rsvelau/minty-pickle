@@ -172,12 +172,13 @@ function tocRow(s) {
 }
 // A name with their state in it (designer, 2026-12-23): three tiny bars, Physical, Mental and Spiritual, filling a third
 // for each injury tier (full: Death's Door), and a target when the monster's declared action would reach them.
-function nameChip(s, p, k, tag = '') {
+// (Also the name in the dock, playView.js: `cls` its own look.)
+export function nameChip(s, p, k, tag = '', cls = 'ts-chip') {
   const inj = p.injuries ?? {}, types = [...new Set(s.monsters.flatMap((m) => m.dangerTypes?.[k] ?? []))];
   const aimed = !p.dead && s.monsters.some((m) => m.danger?.includes(k));
   const say = ['P', 'M', 'S'].filter((t) => inj[t]).map((t) => `${INJURY_TRACKS[t].label}: ${INJURY_TRACKS[t].tiers[inj[t] - 1].name}`);
   const title = `${p.name}: ${p.dead ? 'dead' : say.join(', ') || 'unhurt'}${aimed ? `. The monster is about to strike them${types.length ? ` (${types.map((t) => INJURY_TRACKS[t].label).join(', ')})` : ''}` : ''}`;
-  return `<span class="ts-chip${aimed ? ' aimed' : ''}" style="background:${p.colour}" title="${esc(title)}" aria-label="${esc(title)}">${esc(p.name)}${tag}` +
+  return `<span class="${cls}${aimed ? ' aimed' : ''}" style="background:${p.colour}" title="${esc(title)}" aria-label="${esc(title)}">${esc(p.name)}${tag}` +
     (p.dead ? ' ☠' : `<span class="ts-vit${['P', 'M', 'S'].some((t) => inj[t] >= DEATHS_DOOR) ? ' door' : ''}">${['P', 'M', 'S'].map((t) => `<i class="v-${t}" style="--n:${inj[t] ?? 0}"></i>`).join('')}</span>`) +
     `${aimed ? '<span class="ts-aim">🎯</span>' : ''}</span>`;
 }

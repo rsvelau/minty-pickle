@@ -134,7 +134,7 @@ export function tapStatus() {
   if (!r) return null;
   const moved = s.pool.some((d) => d.spent && !d.usedFor);
   const why = s.phase === 'choosing' && s.stopReason ? `<b>${s.stopReason}</b> · ` : '';
-  const say = s.noMove ? 'You can’t move this turn' : r.budget > 0 ? `${ui.shoulderCam ? (s.phase === 'choosing' ? 'Tap an arrow to step' : 'Set off, then steer with the arrows') : 'Tap a lit space to go'} · <b>${r.budget}</b> ${moved ? 'left' : 'steps'}`
+  const say = s.noMove ? 'You can’t move this turn' : r.budget > 0 ? `${ui.shoulderCam ? (s.phase === 'choosing' ? 'Tap an arrow to step' : 'Set off, then steer with the arrows') : 'Tap a lit space'} · <b>${r.budget}</b> ${moved ? 'left' : 'steps'}`
     : isMidnight(s) ? 'Use a skill, or end the turn' : 'Nothing left to walk · end the turn';
   const act = ui.shoulderCam && s.phase === 'slotting' && r.budget > 0 ? ['setoff', `Move ${r.budget}`] : ['tapend', moved || s.phase === 'choosing' ? 'End turn' : 'Stay put'];
   return { text: why + say, act };
