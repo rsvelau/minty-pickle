@@ -2731,8 +2731,8 @@ body.cutscene-on #app canvas { pointer-events: none; }
 }
 .go-bar[hidden] { display: none; }
 .go-bar button { min-height: 40px; touch-action: manipulation; }
-.go-dice { display: flex; align-items: center; gap: 4px; padding: 2px 4px; background: none; border: 0; }
-.go-dice .tdie { width: 32px; height: 32px; padding: 3px; pointer-events: none; }
+.go-dice { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; padding: 2px 4px; background: none; border: 0; }
+.go-dice .tdie { width: 34px; height: 34px; min-width: 0; min-height: 0; flex: none; padding: 3px; pointer-events: none; }   /* (square: not the 40px of the bar's buttons) */
 .go-dice .tdie i { width: 5px; height: 5px; }
 .go-dice .tdie.go { border-color: #8fd0ff; }
 .go-dice .tdie.guard { border-color: #6aa8ff; border-style: dashed; }
@@ -2747,6 +2747,6 @@ body.cutscene-on #app canvas { pointer-events: none; }
 .go-def i { font-style: normal; color: #6aa8ff; margin-left: 3px; }
 @media (max-width: 520px) {   /* a phone: with a reserve die to roll there is too much for one row */
   .go-bar { flex-wrap: wrap; justify-content: center; row-gap: 4px; width: max-content; min-width: min(330px, calc(100% - 24px)); }
-  .go-dice .tdie { width: 28px; height: 28px; }
+  .go-dice .tdie { width: 32px; height: 32px; }
 }
 .go-say { font-size: 13px; color: var(--muted); }
