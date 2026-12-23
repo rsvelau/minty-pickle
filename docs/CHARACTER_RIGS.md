@@ -394,14 +394,24 @@ stored on the rig as `anim_style`); the game plays them all the same way:
 
 | Style | Who | Run and Walk | Idle and the rest |
 |---|---|---|---|
-| `male` | Mikey, Dylan | Forward lean from the ankles, chest and shoulders as one block (little twist); elbows ~90°, a little flared, swinging straight forward and back, never across the chest; long strides on parallel tracks; a heel strike and a noticeable, plodding bounce. Run 0.708 s, Walk 1.083 s. | Square stance, chest up, slow breaths. |
-| `female` | Monica, Susan | Upright; shoulders counter-rotating against the hips; elbows tucked, forearms angled in, hands crossing towards the centreline; hips swaying side to side; knees tracking in, feet landing nearly on one line; shorter, quicker strides landing midfoot, little bounce. Run 0.583 s, Walk 0.958 s. | Weight onto one hip and back, shoulders answering. |
-| `tactical` | police or soldier characters, either sex (none yet) | The combat shuffle: hips lowered on soft knees, the head gliding level (no bob), chest square; no arm swing, elbows clamped, forearms up in front at low ready with the flashlight; short rapid steps under the body, flat-footed, rolling from the outer edge in, no heel strike. Run 0.5 s, Walk 0.917 s. | Crouched at low ready, scanning left and right; attacks start from the crouch. |
+| `male` | Mikey, Dylan and the other men | A small lean; weight shifting over the standing foot; the shoulders turning against the hips; arms swinging loose from the shoulder, a little away from the ribs. Walk 1.0 s, Run 0.625 s. | Square stance, chest up, slow breaths. |
+| `female` | Monica, Susan and the other women | The same walk, not a caricature: upright, a slightly shorter and quicker step, feet nearer one line, a little more drop and turn in the hips; the head and shoulders steady. Walk 0.917 s, Run 0.583 s. | Weight onto one hip and back, shoulders answering. |
+| `tactical` | police and soldiers, either sex | The combat walk: soft knees all the way through, the head level, the chest square, elbows clamped at low ready with the flashlight. Walk 0.917 s, Run 0.542 s. | Crouched at low ready, scanning left and right; attacks start from the crouch. |
+
+**Walk and Run from the feet up (2026-12-23; `tools/blender/gait.py`).** The designer found the men's walk robotic and
+the women's bobbing side to side. The skeleton wasn't the limit (it has every joint a walk needs); the clips were plain
+sines on the joints. The pelvis turned the wrong way for the leading leg, the women's sway peaked as the foot landed and
+threw the head 15 cm from side to side, the men's hips never shifted, and planted feet slid. Now each foot follows a
+path (heel, flat, ball, toes left bent behind, swing) that rides the ground at exactly the figure's speed, the pelvis
+moves over the feet, the legs are solved between them, and spine, collarbones, arms, hands and head answer. Timings
+were fitted so the knee follows a normal walk's or jog's curve. Every number is in `gait.py` `STYLES`; after a change
+run `tools/blender/regait.py` and `meshopt_glb.mjs`. `tests/gait.test.js` checks the planted feet, the turn of hips and
+shoulders and the head's sway on every investigator. Still 25 bones, the same meshes and clip names.
 
 The flashlight stays in the left hand in every style (it pumps a little in male and female runs, the hand
-keeping the light ahead). `stride` and `stride_run` are measured from each figure's own feet (men ~1.7 m a
-Walk cycle, women ~1.3 m), so feet don't slide at either cadence. Comparison strips:
-`tools/blender/renders/anim_styles/`.
+keeping the light ahead). `stride` and `stride_run` are what the planted feet are
+carried by (scaled with the figure's height), so feet don't slide at any cadence. Comparison strips:
+`tools/blender/renders/anim_styles/` (`gait_2026-12-23.png`: Walk and Run now; the rest show the first version).
 
 **How they're textured (2026-11-30).** `tools/blender/texture_kit.py`: every lofted part unwraps into its own
 rectangle of one 512 px atlas (rings down, columns across, the seam at the back or underneath; left and right

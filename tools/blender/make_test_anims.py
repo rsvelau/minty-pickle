@@ -40,6 +40,7 @@ import bpy
 from mathutils import Euler, Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gait  # noqa: E402
 import gltf_settings  # noqa: E402
 import make_rig  # noqa: E402
 
@@ -132,14 +133,11 @@ class Rig:
 # Investigators move in one of three styles (rig["anim_style"]); the clips keep their names and lengths
 # so the game plays any of them the same way:
 #
-#   male      heavy upper body, forward momentum, a stiff powerful stride: the torso leans from the
-#             ankles and moves as one block (little spine twist); elbows ~90°, a little flared, swinging
-#             straight forward and back like pendulums, never across the chest; legs on parallel
-#             tracks, long strides, a pronounced heel strike and a noticeable, plodding bounce.
-#   female    upright, hips mobile, a lighter and quicker cadence: shoulders counter-rotate visibly
-#             against the waist; elbows tucked, forearms angled in, hands crossing towards the
-#             centreline; the hips sway in a small figure-eight; knees track in, so the feet land
-#             nearly on one line; shorter, quicker strides, a midfoot landing, little vertical impact.
+#   male      a relaxed walk with some weight in it: the shoulders turning against the hips, arms loose and a
+#             little away from the ribs; idle square, chest up.
+#   female    the same walk, upright, slightly shorter and quicker, the feet nearer one line, a little more
+#             drop and turn in the hips; idle with the weight onto one hip and back.
+#             (Walk and Run of all three: gait.py.)
 #   tactical  police / soldier, either sex ("combat shuffle"): centre of gravity lowered on
 #             permanently soft knees; the head glides on a level plane (no bob); the chest square to
 #             the front; no arm swing: elbows clamped to the ribs, forearms up in front at low ready
@@ -149,11 +147,7 @@ class Rig:
 STYLES = ("male", "female", "tactical")
 # Clip lengths that differ by style (seconds; others as make_rig.py made them). A higher cadence is a
 # shorter cycle.
-STYLE_LENGTHS = {
-    "male": {"Walk": 1.083, "Run": 0.708},
-    "female": {"Walk": 0.958, "Run": 0.583},
-    "tactical": {"Walk": 0.917, "Run": 0.5},
-}
+STYLE_LENGTHS = {st: {c: gait.STYLES[(st, c)]["T"] for c in ("Walk", "Run")} for st in STYLES}
 # Tactical stance: knees bent, hips lowered, feet flat (added to whatever a pose does with the legs).
 CROUCH = {"thigh": -17.0, "shin": 32.0, "foot": -15.0, "hips_z": -0.065}
 
@@ -282,7 +276,7 @@ def idle(t, T, plan, style="male"):
     return p
 
 
-# Gait parameters per style and clip.
+# Gait parameters for the monsters on two legs and Stumble_Walk (investigators' Walk and Run: gait.py).
 #   thigh       swing either way (degrees)            knee, stance  knee bend swinging / on the ground
 #   bob         vertical bounce (m)                   lean          forward lean (degrees)
 #   arm, bend   arm swing and elbow bend (degrees)    out, cross    arm flare / forearm towards centre
@@ -298,18 +292,6 @@ GAITS = {
     ("male", "Run"): dict(thigh=41, knee=98, stance=24, bob=0.058, lean=12, arm=38, bend=88, out=0.4,
                           cross=0.0, larm=0.4, chest=2.5, spine=1.5, hips=5, sway=0.0, tilt=0, heel=18,
                           adduct=0, roll=0),
-    ("female", "Walk"): dict(thigh=22, knee=50, stance=8, bob=0.016, lean=1, arm=19, bend=32, out=0.12,
-                             cross=0.28, larm=0.4, chest=8, spine=5, hips=9, sway=0.026, tilt=5, heel=3,
-                             adduct=5, roll=0),
-    ("female", "Run"): dict(thigh=32, knee=92, stance=16, bob=0.028, lean=4, arm=30, bend=86, out=0.1,
-                            cross=0.34, larm=0.4, chest=10, spine=6, hips=10, sway=0.02, tilt=5, heel=-4,
-                            adduct=5, roll=0),
-    ("tactical", "Walk"): dict(thigh=14, knee=30, stance=4, bob=0.003, lean=6, arm=0, bend=0, out=0.0,
-                               cross=0.0, larm=0.0, chest=0, spine=0, hips=2, sway=0.0, tilt=0, heel=-2,
-                               adduct=0, roll=4),
-    ("tactical", "Run"): dict(thigh=18, knee=42, stance=6, bob=0.005, lean=10, arm=0, bend=0, out=0.0,
-                              cross=0.0, larm=0.0, chest=0, spine=0, hips=2, sway=0.0, tilt=0, heel=-3,
-                              adduct=0, roll=5),
 }
 
 
@@ -364,7 +346,7 @@ def walk(t, T, plan, style="male"):
     if plan != "investigator":
         return _gait(t, T, plan, "male", dict(GAITS[("male", "Walk")], thigh=25, knee=55, stance=12, bob=0.02,
                                                lean=3, arm=20, bend=15, heel=0, chest=6, spine=4, hips=7))
-    return _gait(t, T, plan, style, GAITS[(style, "Walk")])
+    raise ValueError("investigators' Walk comes from gait.py")
 
 
 def run(t, T, plan, style="male"):
@@ -372,7 +354,7 @@ def run(t, T, plan, style="male"):
         return _gait(t, T, plan, "male", dict(GAITS[("male", "Run")], thigh=40, knee=100, stance=25,
                                                bob=0.035, lean=10, arm=40, bend=70, heel=0, chest=6, spine=4,
                                                hips=7))
-    return _gait(t, T, plan, style, GAITS[(style, "Run")])
+    raise ValueError("investigators' Run comes from gait.py")
 
 
 # One-shots: key poses at seconds for the nominal length; "H" marks the one that lands on the
@@ -801,8 +783,8 @@ def _key(rig, solved, frame, prev):
             pb.keyframe_insert("location", frame=frame, group=name)
 
 
-def animate(rig, verbose=True, style=None):
-    """Key every clip. style (investigators): "male", "female" or "tactical"; default rig["anim_style"],
+def animate(rig, verbose=True, style=None, only=None):
+    """Key every clip (or just those named in `only`). style (investigators): "male", "female" or "tactical"; default rig["anim_style"],
     else "male". Stored on the rig as `anim_style`; Walk and Run take the style's length, and `stride` /
     `stride_run` are measured from the feet."""
     plan = rig.get("plan", "investigator")
@@ -825,7 +807,7 @@ def animate(rig, verbose=True, style=None):
     rig.animation_data_create()
     base = base_pose(plan, style)
     done = []
-    for act in [a for a in bpy.data.actions if a.use_fake_user]:
+    for act in [a for a in bpy.data.actions if a.use_fake_user and (not only or a.name in only)]:
         if plan == "investigator" and act.name in STYLE_LENGTHS[style]:
             act.frame_start, act.frame_end = 1, 1 + round(STYLE_LENGTHS[style][act.name] * FPS)
         f0, f1 = int(act.frame_start), int(act.frame_end)
@@ -833,7 +815,12 @@ def animate(rig, verbose=True, style=None):
         rig.animation_data.action = act
         _clear(act, rig)
         prev = {}
-        if act.name in LOOPS:
+        if plan == "investigator" and act.name in ("Walk", "Run"):
+            G = gait.Gait(R, style, act.name)
+            for f in range(f0, f1 + 1):
+                _key(rig, G.solve(((f - f0) / (f1 - f0)) % 1.0, base), f, prev)
+            rig["stride" if act.name == "Walk" else "stride_run"] = G.stride   # exact: planted feet ride it
+        elif act.name in LOOPS:
             fn = LOOPS[act.name]
             first = R.solve(fn(0.0, length, plan, style))
             step = KEY_STEP.get(act.name, 1)
@@ -869,12 +856,9 @@ def animate(rig, verbose=True, style=None):
                 kp.interpolation = "LINEAR"
         done.append((act.name, length))
     if plan == "investigator":
-        # How far one cycle carries the figure, from the feet, so they don't slide in the game.
-        rig["stride"] = _stride(rig, bpy.data.actions["Walk"])
-        if "Run" in bpy.data.actions:
-            rig["stride_run"] = _stride(rig, bpy.data.actions["Run"])
+        # How far one cycle carries the figure, from the feet, so they don't slide in the game (Walk, Run: gait.py).
         for clip, prop in (("Drag_Pull", "stride_drag"), ("Stumble_Walk", "stride_stumble")):
-            if clip in bpy.data.actions:
+            if clip in bpy.data.actions and (not only or clip in only):
                 rig[prop] = _stride(rig, bpy.data.actions[clip])
     rig.animation_data.action = bpy.data.actions.get("Idle")
     bpy.context.scene.frame_set(1)
@@ -1064,6 +1048,7 @@ def _cli():
     ap.add_argument("--placeholder", action="store_true", help="with --plan: add the blocky body")
     ap.add_argument("--blend", help="save the .blend here")
     ap.add_argument("--glb", help="export the figure here (gltf_settings.export_figure)")
+    ap.add_argument("--only", default="", help="re-key just these clips (a comma list), leaving the rest as they are")
     ap.add_argument("--style", choices=["male", "female", "tactical"],
                     help="investigators: the movement style (default: the rig's anim_style, else male)")
     a = ap.parse_args(argv)
@@ -1075,7 +1060,7 @@ def _cli():
         rig = bpy.data.objects.get("rig")
         if rig is None:
             raise SystemExit("No object named `rig` in this file")
-    animate(rig, style=a.style)
+    animate(rig, style=a.style, only=[c for c in a.only.split(",") if c])
     if a.blend:
         os.makedirs(os.path.dirname(os.path.abspath(a.blend)), exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.blend))
