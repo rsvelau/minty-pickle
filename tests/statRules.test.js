@@ -95,7 +95,7 @@ test('Sleuthing: Investigate at A draws 2 and keeps 1 (the other goes back); SS 
   assert.match(ss.act({ type: 'keepObols', keep: [0, 1] }).error, /keep 1/);
   const n = ss.state.obolPick.drawn.indexOf('equipment');
   assert.ok(ss.act({ type: 'keepObols', keep: [n] }).ok);
-  assert.equal(ss.state.players[0].inventory.equipment.at(-1).id, topEq, 'the card seen is the card drawn');
+  assert.equal(ss.state.players[0].inventory.equipment.at(-2).id, topEq, 'the card seen is the first drawn (an Equipment find brings two)');
   // Only the kinds drawn are shown; S sees nothing.
   const ss2 = game('all-SS');
   investigateNext(ss2.state, ss2.act, ['evidence', 'attack', 'attack', 'evidence']);

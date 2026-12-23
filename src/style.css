@@ -2778,3 +2778,10 @@ body.bot-turn #askCard, body.bot-turn #revealSheet, body.bot-turn #eventChoice, 
   .go-dice { min-width: 128px; }
 }
 body.pick-always .go-bar { display: none; }   /* (picking a space for an order: the board) */
+/* A question on the screen (Investigate?, an Event's choice) or the dice bar: a find's notice goes to the top, off their
+   buttons. On a phone the feed doesn't show through the question either. */
+body:not(.bot-turn):has(#eventChoice:not([hidden]), #askCard:not([hidden]), #goBar:not([hidden])) .found-toast { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 64px); }
+@media (max-width: 760px) {
+  body:not(.bot-turn):has(#eventChoice:not([hidden]), #askCard:not([hidden]), #goBar:not([hidden])) .found-toast { top: calc(env(safe-area-inset-top, 0px) + 212px); }
+  body:not(.bot-turn):has(#eventChoice:not([hidden]), #askCard:not([hidden])) .feed:not(.open) { opacity: 0; pointer-events: none; }
+}

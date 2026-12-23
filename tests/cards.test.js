@@ -105,7 +105,7 @@ test('monsters taken out of the game leave the random pool', async () => {
 test('the clock stops at midnight, and only one Global is in effect', async () => {
   const { clockMinutes, formatClock, defaultConfig } = await import('../src/game/rules.js');
   const state = { config: defaultConfig(), round: 1 };
-  assert.equal(formatClock(clockMinutes(state)), '11:00 PM');
+  assert.equal(formatClock(clockMinutes(state)), '11:15 PM');
   state.round = 13; assert.equal(formatClock(clockMinutes(state)), '12:00 AM');
   state.round = 20; assert.equal(formatClock(clockMinutes(state)), '12:00 AM');
 });

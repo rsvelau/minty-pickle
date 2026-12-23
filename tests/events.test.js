@@ -57,8 +57,8 @@ test('a Decision pauses for the drawing character; survivors are tallied; Police
   const before = formatClock(clockMinutes(s.state));
   s.draw('police-patrol');                      // a survivor has died: ⏳⏳
   s.finish();                                   // holding an Obol, the turn waits for End turn
-  assert.equal(before, '11:05 PM');
-  assert.equal(formatClock(clockMinutes(s.state)), '11:20 PM');
+  assert.equal(before, '11:20 PM');
+  assert.equal(formatClock(clockMinutes(s.state)), '11:35 PM');
 });
 
 test('a Live choice you can’t pay for is refused', () => {

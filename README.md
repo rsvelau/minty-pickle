@@ -1340,10 +1340,10 @@ markers** in View hides them. Marker art lives in `src/render/markers.js`; the l
 - **White dice are personal and kept in reserve, unrolled.** Each player keeps the White Dice they collect.
   During slotting, tap a die in the tray's **Reserve** row to roll it. A rolled white die can only be used
   that turn: it's discarded when you move (or stay put), whether you slotted it or not.
-- **Game clock.** The night starts at **11:00 PM**; each turn (every player moving once) is
-  **5 minutes**, so 12 turns run to **midnight**. A small counter at the top of the screen shows the time
-  and turn (`11:05 PM · Turn 2/12`). Constants: `GAME_START_MIN`, `TURN_MINUTES`, `TURNS_TO_MIDNIGHT` in
-  `src/play/play.js`.
+- **Game clock.** The night starts at **11:15 PM**; each turn (every player moving once) is
+  **5 minutes**, so 9 turns run to **midnight** (12 until 2026-12-23). Each Investigation also gives a White Die, and an Equipment Obol found there two cards. A small counter at the top of the screen shows the time
+  and turn (`11:20 PM · Turn 2/9`). Constants: `turnMinutes`, `turnsToMidnight`, `searchDie`, `equipmentFind` in
+  `src/game/rules.js` (Game settings changes them).
 - **Objectives are hidden until midnight:** in the play demo, Objective markers don't show and can't be
   touched until the clock strikes twelve (which ones appear will depend on the monster, coming later).
 - **Midnight turns menacing.** When the clock strikes twelve (play demo only), over a few seconds: every

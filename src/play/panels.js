@@ -429,8 +429,14 @@ export function equipmentFound(e) {
   window.dispatchEvent(new CustomEvent('ui-sfx', { detail: { name: 'found' } }));
   const card = EQUIPMENT_BY_ID[e.id];
   const pl = e.player;
-  flyTo(pl?.pos, 'hudInv', `<b>${esc(card?.name ?? '')}</b>`);
-  notice(`${chipOf(pl)} found <b>${esc(card?.name ?? '')}</b> <small>tap to look</small>`, () => openInventory(pl?.seat ?? play.state.cur, 'skills'));
+  // Two cards from one search: one line for both.
+  const now = performance.now(), l = equipmentFound.last;
+  const names = l && l.seat === pl?.seat && now - l.at < 900 ? [...l.names, card?.name ?? ''] : [card?.name ?? ''];
+  equipmentFound.last = { seat: pl?.seat, at: now, names };
+  const say = names.map((n) => `<b>${esc(n)}</b>`).join(' and ');
+  document.querySelectorAll('.found-fly.equip').forEach((el) => { if (names.length > 1) el.remove(); });
+  flyTo(pl?.pos, 'hudInv', names.map((n) => `<b>${esc(n)}</b>`).join('<br>'), 'equip');
+  notice(`${chipOf(pl)} found ${say} <small>tap to look</small>`, () => openInventory(pl?.seat ?? play.state.cur, 'skills'));
 }
 // Evidence found (or the Lair at midnight, or the Attack card): it flies into the Case button.
 export function evidenceFound(e) {
@@ -1493,7 +1499,7 @@ export function renderEventChoice() {
       const ev = 'event' in pk ? eventCard(pk.event) : null, eq = 'equipment' in pk ? EQUIPMENT_BY_ID[pk.equipment] : null;
       $('#evText').innerHTML = esc($('#evText').textContent) +
         ('event' in pk ? line('The Event would be', ev?.name ?? pk.event, ev && (play.midnight() && ev.afterMidnight ? `After midnight: ${ev.afterMidnight}` : ev.text)) : '') +
-        ('equipment' in pk ? line('The Equipment would be', eq?.name ?? pk.equipment, '') : '');
+        ('equipment' in pk ? line('The Equipment would be', eq?.name ?? pk.equipment, eq && st.config.equipmentFind > 1 ? 'and one more, unseen' : '') : '');
     }
     const host = $('#evActions');
     const btn = (n, mode) => `<button type="button" data-obol="${n}" data-mode="${mode}">${obolHTML(op.drawn[n])} ${mode === 'back' ? 'Put back' : putBack ? 'Keep only' : 'Keep'} ${esc(OBOLS[op.drawn[n]]?.label ?? op.drawn[n])}${peekName(op, n)}</button>`;

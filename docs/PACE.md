@@ -10,7 +10,7 @@ Built a step at a time, each step measured before the next.
 | 2 | Automatic dice with a stance: Run, Balanced, Guarded | built 2026-12-22 |
 | 3 | Bots that never waste turns (before anyone is asked to trust them) | 2026-12-22: errands, no foolish deaths; fight deaths open |
 | 4 | Orders for the companions: search here, stay with me, guard, bring that; they ask only about big moments; take over anyone | built 2026-12-22 |
-| 5 | A shorter evening: 8 or 9 rounds to midnight, richer investigations | next; needs the full D-SS balance run |
+| 5 | A shorter evening: 9 rounds to midnight, richer investigations | built 2026-12-23 |
 | 6 | Cinematics: companions' turns filmed (below); yours full the first time or when the stakes are high, about 2 seconds after that | companions built 2026-12-23; the rest later |
 
 ## Steps 1 and 2: Tap to go
@@ -116,6 +116,41 @@ Nights without orders come out as before.
 
 **A loop found on the way:** the Lost Child lets nobody investigate, and more than 20 steps from the van a bot leading the
 child circled an Investigation it could never open, with or without orders. It now sees the child to safety first.
+
+## Step 5: the shorter evening
+Designer, 2026-12-23: the characters run out of things to do by the 12th turn. Measured at 12 rounds (52 monsters, D, B and S teams):
+searches peak at 2.7 a round in round 5 and fall to 1.05 in round 10, 0.6 in 11, 0.4 in 12; the monster is named by round 9
+in 96% of the nights.
+- **9 rounds** (`turnsToMidnight`), from 11:15 PM. The last round still has 1.2 searches; named by then in 97%.
+- **Each search gives a white die** (`searchDie`), once a search however many Obols are kept.
+- **An Equipment Obol found by searching brings two cards** (`equipmentFind`); an Equipment marker still gives one.
+- Games already saved keep their old evening and finds; the tutorial keeps 12 rounds (its script was written for them).
+
+Wins, 52 monsters, 4 investigators, 3 games a cell (about 4 points of chance either way):
+
+| Evening | D | C | B |
+|---|---|---|---|
+| 12 rounds, as before | 45% | 58% | 85% |
+| 8 rounds, nothing else | 31% | 37% | 69% |
+| 8, two cards | 30% | 49% | 72% |
+| 8, two cards and a die | 31% | 49% | 80% |
+| 9 rounds, nothing else | 30% | 48% | 74% |
+| 9, a die | 35% | 53% | 74% |
+| 9, a die, and one in reserve at the start | 31% | 54% | 75% |
+| **9, two cards and a die** | 41% | 56% | 78% |
+
+The one chosen, 10 games a cell (520 a grade), against the old evening on the same code:
+
+| Team | Wins before | Wins now | Clean wins before | Clean wins now | Dead per win before / now |
+|---|---|---|---|---|---|
+| D | 48% | 39% | 18% | 13% | 0.54 / 0.56 |
+| C | 66% | 59% | 22% | 20% | 0.37 / 0.44 |
+| B | 85% | 83% | 38% | 44% | 0.29 / 0.30 |
+
+A, S and SS win 94, 98 and 99% now (`docs/BALANCE.md`). So **D and C teams have it 7 to 9 points harder**: they search least, so they
+lose most with the time. Operations (12 runs each) still complete about as often as in `docs/OPERATIONS.md`.
+Levers if that is too hard: a 10th round, or more per search. The cards' stars are unchanged.
+- **Old interface found on the way:** the feed showed through an Event's choice, and a find's notice lay over No / Yes and the dice bar.
 
 ## Step 6, first part: companions' turns, filmed
 Designer, 2026-12-23: the bots' rolls and decisions very fast, but what they do easy to follow; their walking lagged behind

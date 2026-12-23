@@ -75,6 +75,7 @@ export function tutorialSetup(grid, { seed = 20261218 } = {}) {
     characters: [TUTORIAL_CHARACTER],
     names: [CHARACTER_BY_ID[TUTORIAL_CHARACTER]?.name ?? 'Mikey'],
     config: {
+      turnsToMidnight: 12, searchDie: 0, equipmentFind: 1,   // (its script was written for these)
       players: 1, bots: 0, monster: 'mystery', monsterPick: TUTORIAL_MONSTER, monsterStars: 1,
       markerLayout: 'default', scouting: true, movement: 'quick', tocCharacters: [], seatCharacters: [TUTORIAL_CHARACTER],
     },

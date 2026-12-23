@@ -180,7 +180,7 @@ export const SEATS = [
 //   once a turn, committing Movement dice while lit; `litDefenseBonus` on the
 //   Defense pool of a hit that lands on a lit cell (a die slotted).
 // - Clock: each turn (every player moving once) is `turnMinutes`; midnight
-//   comes after `turnsToMidnight` turns (11 PM with the defaults). Objective
+//   comes after `turnsToMidnight` turns (11:15 PM with the defaults). Objective
 //   markers stay hidden until midnight.
 // - Markers: `stopAtMarkers` stops the runner on every marker to choose a
 //   way on; `askInvestigate` asks "Investigate?" on Investigation spaces.
@@ -199,7 +199,11 @@ export const DEFAULT_CONFIG = Object.freeze({
   litMoveBonus: 2,       // light: + steps once a turn (designer, 2026-12-08; docs/MOVEMENT_DEFENSE_SPEC.md §5)
   litDefenseBonus: 2,    // light: + Defense on a lit cell when the hit lands, with a die slotted (§6.2)
   turnMinutes: 5,
-  turnsToMidnight: 12,
+  // The evening: 9 rounds (designer, 2026-12-23; 12 before: by the end there was nothing left to do). Each search finds
+  // more, so a team still reaches midnight about as strong (docs/PACE.md step 5).
+  turnsToMidnight: 9,
+  searchDie: 1,          // white dice each Investigation gives, besides its Obol
+  equipmentFind: 2,      // Equipment cards an Equipment Obol found by investigating brings
   stopAtMarkers: true,
   askInvestigate: true,
   movement: 'tap',       // 'tap' (pick a space, walk there; the dice slot themselves), 'quick' or 'tactical' (rules: MOVEMENTS)
@@ -1874,6 +1878,12 @@ function investigate(state, board, i, events, { again = false } = {}) {
     if (pl.mindset === 'meticulous' && !(state.meticulous ??= []).includes(i)) state.meticulous.push(i);
     else state.used.push(i);
   }
+  // A white die for each search (the shorter evening, designer, 2026-12-23), however many Obols are kept.
+  const dice = state.config.searchDie | 0;
+  if (dice > 0) {
+    pl.white += dice;
+    log(state, `${who(state)} found ${dice === 1 ? 'a single-use White Die' : `${dice} single-use White Dice`} in the search (now has ${pl.white}).`);
+  }
   let type = null;
   const exposed = !again && state.exposed?.[i] !== undefined;
   if (exposed) {
@@ -1939,15 +1949,16 @@ function obolGained(state, board, i, type, events) {
     }
   }
   if (type === 'equipment') {
-    const card = drawEquipment(state, pl, 'Investigation');
-    log(state, card ? `${who(state)} found equipment: ${card.name}.` : 'The Equipment deck is empty.');
-    if (card) events.push({ type: 'card', deck: 'equipment', id: card.id, seat: state.cur, cell: i });
+    // (Two cards: the shorter evening, designer, 2026-12-23. A game saved before it, and the tutorial: one.)
+    const cards = Array.from({ length: Math.max(1, state.config.equipmentFind | 0) }, () => drawEquipment(state, pl, 'Investigation')).filter(Boolean);
+    log(state, cards.length ? `${who(state)} found equipment: ${cards.map((c) => c.name).join(' and ')}.` : 'The Equipment deck is empty.');
+    for (const card of cards) events.push({ type: 'card', deck: 'equipment', id: card.id, seat: state.cur, cell: i });
   }
   if (type === 'event') {
     drawEventCard(state, board, pl, i, events);
     if (pl.mindset === 'curious') state.curiousAt = i;   // offered once the event is resolved (advance)
   }
-  events.push({ type: 'collect', seat: state.cur, cell: i, marker: 'investigation', text: type ? `${OBOLS[type].label} Obol` : 'Investigation', keyGroup: -1 });
+  events.push({ type: 'collect', seat: state.cur, cell: i, marker: 'investigation', text: `${type ? `${OBOLS[type].label} Obol` : 'Investigation'}${state.config.searchDie ? ' · +1 White Die' : ''}`, keyGroup: -1 });
 }
 
 // Draw the top Event card and resolve it (Mindsets and Globals included).

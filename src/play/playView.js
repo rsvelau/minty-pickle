@@ -471,6 +471,8 @@ export function loadConfig() {
           // Saved before the monster setting mattered: use today's default.
         } else if (k === 'movement' && saved[k] === 'quick' && (saved.configVersion ?? 1) < 4) {
           // Quick was only the default then: Tap to go is now (2026-12-22).
+        } else if (k === 'turnsToMidnight' && saved[k] === 12 && (saved.configVersion ?? 1) < 5) {
+          // 12 was only the default then: 9 is now (2026-12-23).
         } else if (typeof saved[k] === typeof cfg[k]) cfg[k] = saved[k];
       }
     }
@@ -478,10 +480,10 @@ export function loadConfig() {
   return cfg;
 }
 export function saveConfig() {
-  try { localStorage.setItem(CONFIG_KEY, JSON.stringify({ ...gameConfig, configVersion: 4 })); } catch { /* ignore */ }
+  try { localStorage.setItem(CONFIG_KEY, JSON.stringify({ ...gameConfig, configVersion: 5 })); } catch { /* ignore */ }
 }
 
-// Game clock: "11:05 PM · Turn 2/12"; from midnight on, just the time.
+// Game clock: "11:20 PM · Turn 2/9"; from midnight on, just the time.
 export const MOVE_LABELS = { tap: 'Tap to go', quick: 'Quick', tactical: 'Tactical' };
 export function renderMoveMode() {
   const b = $('#moveModeBtn');
