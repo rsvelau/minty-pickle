@@ -18,7 +18,8 @@ import { refreshKeyHighlight, refreshMarkers, refreshPropsAndWalls } from '../re
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
 import { hoverBox } from '../render/tileLook.js';
 import { syncPowerOut } from '../play/playView.js';
-import { tapMode, tapGo } from '../play/tapMove.js';
+import { tapMode, tapGo, lowCam } from '../play/tapMove.js';
+import { tapCompanion } from '../play/orders.js';
 import * as homeBoard from '../play/homeBoard.js';
 
 // Run once at startup (called from src/main.js, in order).
@@ -246,8 +247,9 @@ function playTap(ev) {
     if (cellPick.cells.has(i)) cellPick.onPick(i);
     return;
   }
+  if (cell && tapMode() && tapCompanion(grid.index(cell.x, cell.y))) return;
   if (cell && tapMode() && tapGo(grid.index(cell.x, cell.y))) return;
-  if (tapMode() && play.state.phase !== 'driving' && !ui.shoulderCam) return;   // (a tap out of reach does nothing)
+  if (tapMode() && play.state.phase !== 'driving' && !lowCam()) return;   // (a tap out of reach does nothing)
   if (cell && play.choose(grid.index(cell.x, cell.y))) return;
   const pt = gridPoint(ev);
   if (pt && play.state.phase === 'choosing') {

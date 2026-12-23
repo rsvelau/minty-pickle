@@ -61,7 +61,7 @@ stars fade out on the way down.
   controls wait. It only sees what the players see (never the hidden monster). Saved games keep who's a bot.
 - **Following the bots** (Game settings → Following the bots, each on or off, live; `src/play/botWatch.js`;
   by default the round summary and trails are on, the receipts, flying gains and team strip off, speed Fast):
-  **Bot speed** (Fast and Normal cut long walks short, like a film, and give a search its own shot; Watch walks every step); **Turn receipts** (a card per bot turn
+  **Bot speed** (Fast and Normal film a turn in a few shots: the plan, then one cut to each search, skill or the walk's end; Watch walks every step); **Turn receipts** (a card per bot turn
   down the right side until the next round: its dice, where it went, what it gained or lost; tap one and the
   camera looks); **Gains fly to the team** (an Obol, card, key or evidence pops off the pawn and flies to its
   chip); **Team strip** (top left: everyone's Obols by colour, Equipment, carried items and injuries, the chip

@@ -80,12 +80,14 @@ export function init() {
   if (typeof window !== 'undefined') window.__ui = { eventShown, evidenceFound, equipmentFound, crafted, openCrate };
   play = createPlay({
     config: gameConfig, 
-    // A companion's search filmed close (film.js): the close lens, no markers in the shot, the dark a little less black.
-    onFilm: (on, shoulder, lit) => {
-      setShoulderLens(on || shoulder);
-      ui.hideMarkers = on;
-      markers.setVisible(ui.showMarkers && !on);
-      renderer.toneMappingExposure = !on ? 1 : lit ? 1.15 : 2;
+    // A companion's turn, filmed (film.js): 'plan', wide; 'search', the close lens, no markers in the shot, the dark a
+    // little less black; null: over.
+    onFilm: (kind, shoulder, lit) => {
+      const close = kind === 'search';
+      setShoulderLens(close || (!kind && shoulder));
+      ui.hideMarkers = close;
+      markers.setVisible(ui.showMarkers && !close);
+      renderer.toneMappingExposure = !kind ? 1 : !close ? 1.3 : lit ? 1.15 : 2;
     },
     // Obols, Exhaust, crafting, victims: words and numbers on the board (combatFx.js), toasts for the rest.
     onObol: () => {},
@@ -329,7 +331,7 @@ export function renderPlay() {
 // The Shoulder camera's turn pad (designer, 2026-12-13): from low behind the investigator the arrows over the cells
 // sit too close together to tap, so every way they can go is a big button on a cross above the dock instead:
 // Ahead, Left, Right, Back, as seen from the camera (re-sorted as the camera turns).
-const padMode = () => !!ui.shoulderCam && ui.mode === 'game';
+const padMode = () => !!ui.shoulderCam && ui.mode === 'game' && !play?.topOn?.();
 export function renderChoices() {
   const host = $('#playChoices');
   const s = play.state;
@@ -728,7 +730,7 @@ export function renderCrateBtn() {
 }
 
 // A building's name: its type (the Hotel), else the look of the building.
-function buildingName(cell) {
+export function buildingName(cell) {
   const t = BUILDING_TYPES[typeAt(grid, cell)];
   if (t) return t.label;
   try { return buildingStyle(buildingSeeds()[cell]).name; } catch { return 'Building'; }

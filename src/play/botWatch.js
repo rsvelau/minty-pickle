@@ -53,7 +53,7 @@ export function initBotWatch(p) {
   });
 }
 export function watchReset() {
-  last = null; receipts = []; summary = []; lastCur = -1;
+  last = null; unsaid = []; said = false; showHaul(-1, []); receipts = []; summary = []; lastCur = -1;
   const rs = $('#roundSummary');
   if (rs) { rs.hidden = true; rs.classList.remove('pinned'); }
   render(play?.session?.state);
@@ -115,6 +115,7 @@ export function watchUpdate(s) {
   // A new round: last round's receipts go.
   if (now.round !== last.round) receipts = receipts.filter((r) => r.round >= now.round);
   last = now;
+  if (said) said = false; else unsaid.push(...changes);   // (told already, as they arrived: takeHaul)
   for (const c of changes) {
     const pl = s.players[c.seat];
     const r = receipts.find((x) => x.seat === c.seat && x.open);
@@ -136,6 +137,34 @@ export function watchUpdate(s) {
   render(s);
 }
 
+// --- what a companion picked up on the way, in one go as the camera gets to them (film.js) ---
+let unsaid = [], said = false;
+// What `seat` gained (and any injury) since the last scene. Taken once.
+export function takeHaul(seat, s) {
+  const more = last && play?.traveling?.() ? diff(last, snapshot(s), s) : [];
+  if (more.length) said = true;   // (the board's own update comes when they arrive)
+  const list = [...unsaid, ...more].filter((c) => c.seat === seat && (c.gain || /injury$/.test(c.text)));
+  unsaid = [];
+  return list;
+}
+export function showHaul(seat, list, s = null) {
+  let el = $('#haul');
+  clearTimeout(showHaul.t);
+  if (!list.length) { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'haul'; el.setAttribute('aria-live', 'polite'); document.body.append(el); }
+  const by = new Map(), p = s.players[seat];
+  let white = 0;
+  for (const c of list) {
+    const d = /^\+(\d+) white die$/.exec(c.text);
+    if (d) { white += Number(d[1]); by.set('white', { ...c, text: `+${white} white ${white > 1 ? 'dice' : 'die'}`, n: 1 }); continue; }
+    (by.get(c.text) ?? by.set(c.text, { ...c, n: 0 }).get(c.text)).n++;
+  }
+  el.innerHTML = `<b><span class="ts-chip" style="background:${p.colour}">${esc(p.name)}</span> on the way</b>` +
+    [...by.values()].map((c, k) => `<span class="${c.gain ? 'g' : 'l'}" style="--k:${k}">${c.html} ${esc(c.text)}${c.n > 1 ? ` ×${c.n}` : ''}</span>`).join('');
+  el.hidden = false;
+  showHaul.t = setTimeout(() => { el.hidden = true; }, 3800);
+}
+
 // --- a bot's turn, from play/bots.js -----------------------------------------------------
 // Just before each action it takes: open its receipt (so what the action brings lands on it).
 export function botWillAct(seat, s) {
@@ -153,7 +182,7 @@ export function botAction(seat, action, s, events) {
   const steps = (events ?? []).filter((e) => e.type === 'step' && e.seat === seat);
   if (steps.length) {
     r.to = steps[steps.length - 1].to;
-    if (on('botTrails')) play.showTrail?.([steps[0].from, ...steps.map((e) => e.to)], pl.colour);
+    if (on('botTrails') && !play.filmed?.()) play.showTrail?.([steps[0].from, ...steps.map((e) => e.to)], pl.colour);
   }
   if (s.cur !== seat || s.phase === 'over') r.open = false;
   render(s);

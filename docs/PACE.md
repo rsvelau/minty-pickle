@@ -121,15 +121,26 @@ child circled an Investigation it could never open, with or without orders. It n
 Designer, 2026-12-23: the bots' rolls and decisions very fast, but what they do easy to follow; their walking lagged behind
 the notices. Measured on 4,111 bot turns (52 monsters, one night each): before midnight a turn walks 6.6 spaces on average (90th
 percentile 11), 14 seconds at 2.2 s a space, while its actions took 4 to 6 seconds; about 1 turn in 4 searches.
-- **Nothing is told before it's seen.** The bot waits for what it did to be shown before its next action (`bots.js`,
-  `play.showing`); the feed, the banner's line, the receipts and the names wait for its arrival (`play.traveling`).
-- **Walks are cut** (`film.js`, `cutWalk` in `play.js`): 0.7 s setting off, a dip to black, 0.9 s arriving, whatever the
-  distance. Forks with nothing to see are taken in the same shot. A walk stops where someone is hurt or attacked on the way.
-- **A search has its own shot:** low and close, a 1.1 s beat, then the find for 1.7 s. The camera picks a neighbouring space
-  with a clear view of them (rays past the furniture), higher if need be. No markers or feed in the shot.
+- **Nothing is told before it's seen.** The feed, the banner's line, the receipts and the names wait for its arrival.
+- **Few cuts, none short** (designer, 2026-12-23, after playing the first version: a cut a second, five a turn, was too many).
+  `sceneOf` and `needsCut` in `film.js`:
+  1. **The plan:** one wide shot of them, the way they mean to go and where to (`bot.js` `plan`, which changes nothing it
+     does: 55 nights played the same with and without), in words on the banner, as they set off.
+  2. **One cut** to what comes next that matters: a search, a skill, or where the walk ends. Everything picked up on the way is
+     listed there at once (`botWatch.js` `takeHaul`, `showHaul`).
+  3. Another cut only for another scene. After one, a walk with nothing in it just leaves the shot.
+  No shot is under 2.3 s. A quiet turn is two shots, about 5 to 7 s.
+- **A search has its own shot:** low and close, then the find for 1.7 s. The camera picks a neighbouring space with a clear view
+  of them (rays past the furniture), higher if need be. No markers or feed in the shot.
 - Attacks and the monster's moves keep their full length, and the next bot waits for them. A tap skips the shot.
 - Bot speed: Fast and Normal are filmed, Watch walks every step. The tutorial and online play are as they were.
 - **Old interface found on the way:** Investigate?, the Evidence cards and the Event choice popped up on companions' turns
   (now only on yours, or when they ask you), the round summary lay over them, and Show on the board in the Casebook switched
   the follow camera off for good.
-- Still to do from the same talk: a line saying why they go where they go, quiet turns played together, fewer duplicate notices.
+- Still to do from the same talk: quiet turns played together, fewer duplicate notices.
+
+## Your turn from above
+Designer, 2026-12-23. Once the dice are down and before the first step, the camera rises over your investigator, looks straight
+down and takes in every space in reach (`play.js` `overhead`, `tickTop`; the cells from `tapMove.js`), in what the dock and the
+clock leave free. It comes back to your own angle as you set off. Tap a space to go, a companion to give orders (with Walk to
+them, when they're in reach); Search here shows the whole board. With the Shoulder camera too. Not with Camera follow off.

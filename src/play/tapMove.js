@@ -14,6 +14,8 @@ import { reachable } from '../game/route.js';
 import { STANCES, planDice, walkBudget, diceFor, moveActions, braceActions } from '../game/autoDice.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 
+// Behind the shoulder, and not looking down from above: the arrows steer, not taps on the board.
+export const lowCam = () => !!ui.shoulderCam && !(play?.topWanted?.() || play?.topOn?.());
 const AUTO_ROLL = 450;   // ms into the turn before the dice go (time to see whose turn it is)
 const st = () => play?.session?.state ?? null;
 const send = (a) => play.session.dispatch({ ...a, seat: st().cur }).ok;
@@ -96,7 +98,10 @@ export function tapUpdate() {
     if (bracedAt !== key) { bracedAt = key; setTimeout(() => { if (st()?.phase === 'asking') for (const x of braceActions(st())) send(x); }, 0); }
   }
   const r = reachNow();
-  const shoulder = !!ui.shoulderCam;
+  // Straight after the roll, before the first step: the camera rises to look down on all of it (play.js: overhead).
+  const above = r && s.phase === 'slotting' && r.budget > 0 && !s.pool.some((d) => d.spent && !d.usedFor);
+  play.overhead(above ? [...r.field.keys()] : null);
+  const shoulder = lowCam();
   play.showReach(r && !shoulder ? [...r.field].filter(([, v]) => v.cost > 0).map(([i, v]) => [i, v.cost]) : null);
   drawBar(s, r);
 }
@@ -134,8 +139,8 @@ export function tapStatus() {
   if (!r) return null;
   const moved = s.pool.some((d) => d.spent && !d.usedFor);
   const why = s.phase === 'choosing' && s.stopReason ? `<b>${s.stopReason}</b> · ` : '';
-  const say = s.noMove ? 'You can’t move this turn' : r.budget > 0 ? `${ui.shoulderCam ? (s.phase === 'choosing' ? 'Tap an arrow to step' : 'Set off, then steer with the arrows') : 'Tap a lit space'} · <b>${r.budget}</b> ${moved ? 'left' : 'steps'}`
+  const say = s.noMove ? 'You can’t move this turn' : r.budget > 0 ? `${lowCam() ? (s.phase === 'choosing' ? 'Tap an arrow to step' : 'Set off, then steer with the arrows') : 'Tap a lit space'} · <b>${r.budget}</b> ${moved ? 'left' : 'steps'}`
     : isMidnight(s) ? 'Use a skill, or end the turn' : 'Nothing left to walk · end the turn';
-  const act = ui.shoulderCam && s.phase === 'slotting' && r.budget > 0 ? ['setoff', `Move ${r.budget}`] : ['tapend', moved || s.phase === 'choosing' ? 'End turn' : 'Stay put'];
+  const act = lowCam() && s.phase === 'slotting' && r.budget > 0 ? ['setoff', `Move ${r.budget}`] : ['tapend', moved || s.phase === 'choosing' ? 'End turn' : 'Stay put'];
   return { text: why + say, act };
 }

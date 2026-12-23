@@ -2758,6 +2758,23 @@ body.cutscene-on #app canvas { pointer-events: none; }
 body::before { content: ''; position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 0.3s;
   background: radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.7) 100%); }
 body.film-cam::before { opacity: 1; }
-body.film-cam #feed, body.film-cam .bot-receipts, body.film-cam .round-summary { opacity: 0; }
+body.film-cam #feed, body.film-cam .bot-receipts, body.film-cam .round-summary,
+body.film-plan #feed, body.film-plan .bot-receipts, body.film-plan .round-summary { opacity: 0; }
+/* What a companion picked up on the way, all at once, as the camera gets to them (botWatch.js showHaul) */
+#haul { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 6; pointer-events: none; display: flex; flex-wrap: wrap; gap: 5px 12px; justify-content: center; align-items: center; width: max-content; max-width: min(420px, 88vw); padding: 8px 14px; border-radius: 14px; background: rgba(16, 14, 20, 0.88); border: 1px solid rgba(255, 255, 255, 0.16); color: #efe8d8; font-size: 13px; }
+body:has(#haul:not([hidden])) #feed, body.from-above #feed { opacity: 0; pointer-events: none; }   /* (the 💬 button still has it all) */
+#haul[hidden], body.combat-cam #haul { display: none; }
+#haul b { flex-basis: 100%; text-align: center; font-weight: 500; font-size: 12px; color: #b9b1a0; }
+#haul > span { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; animation: haul-in 0.3s ease-out both; animation-delay: calc(0.35s + var(--k) * 0.18s); }
+#haul > .l { color: #ff9c8f; }
+@keyframes haul-in { from { opacity: 0; transform: translateY(6px); } }
+.order-sheet .or-walk, #orderSheet .or-walk { width: 100%; margin-bottom: 6px; }
 /* A companion answers its own questions: no Investigate?, no cards to choose, no old summary over its turn. */
 body.bot-turn #askCard, body.bot-turn #revealSheet, body.bot-turn #eventChoice, body.bot-turn #sacrificeAsk, body.bot-turn .round-summary:not(.pinned) { display: none; }
+
+/* A phone on its side: the dock keeps to its strip with the Shoulder camera too, and the dice stay in a row. */
+@media (orientation: landscape) and (max-height: 540px) {
+  body.shoulder-cam .play-hud.dock { width: var(--dock-w); }
+  .go-dice { min-width: 128px; }
+}
+body.pick-always .go-bar { display: none; }   /* (picking a space for an order: the board) */

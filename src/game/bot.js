@@ -1964,5 +1964,26 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     return null;
   }
   const named = new Set();
-  return { act: (s) => { state = s; return act(); } };
+  // Where whoever is up means to go, for the screen (play/film.js: the plan before their turn): { cell, path, order,
+  // monster }: the goal, the way there from where they stand (path[0]), or null when they can't get anywhere.
+  function plan() {
+    const pl = state.players[state.cur];
+    if (!pl || pl.dead || pl.pos < 0) return null;
+    const to = nearest(pl.pos, reachable(pl));
+    if (!to) return null;
+    const dist = distTo(to.c), path = [pl.pos], open = unlockedFn(state, board), ov = doorOverride(state);
+    while (path.at(-1) !== to.c && path.length < 60) {
+      const at = path.at(-1), { x, y } = g.coords(at);
+      let best = -1;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (!g.inBounds(x + dx, y + dy) || !g.canStep(x, y, dx, dy, open, ov)) continue;
+        const i = g.index(x + dx, y + dy);
+        if (dist[i] >= 0 && dist[i] < dist[at] && (best < 0 || dist[i] < dist[best])) best = i;
+      }
+      if (best < 0) break;
+      path.push(best);
+    }
+    return { cell: to.c, path, order: pl.order?.kind ?? null, monster: fighting ? state.monsters.find((m) => m.pos === to.c)?.kind ?? null : null };
+  }
+  return { act: (s) => { state = s; return act(); }, plan: (s) => { state = s; return plan(); } };
 }

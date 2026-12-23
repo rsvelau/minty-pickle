@@ -5,21 +5,23 @@
 // Fetish's carrier, or whoever's turn it is) is checked after every update; if
 // that seat is a bot's (players[seat].bot, set when the game was made: New
 // game → "Who goes?": all but the first), the bot picks its next action and plays it after a short
-// pause. Dice are slotted and forks taken at once; then it waits for what it did to be seen
-// (film.js: a long walk is cut short, a search has its own shot) before it does the next thing. A banner at the top shows the bot's turn:
+// pause. Filmed (film.js): the roll shows its plan; what follows is done at once, unseen, until something worth a look (a
+// search, a skill, the end of its walk), and then the camera cuts there. A banner at the top shows the bot's turn:
 // the dice it rolled and what it did (the game's own log lines for it). While
 // a bot plays, the play controls are locked (body.bot-turn) but the sheets
 // stay open for a look.
 import { makeBot } from '../game/bot.js';
 import { sacrificeSeat } from '../game/rules.js';
-import { botAction, botWillAct } from './botWatch.js';
-import { gameConfig } from './playView.js';
-import { walksOn } from './film.js';
+import { botAction, botWillAct, takeHaul, showHaul } from './botWatch.js';
+import { gameConfig, buildingName } from './playView.js';
+import { monsterDef } from './play.js';
+import { sceneOf, BIG, SEARCH_HOLD, SKILL_HOLD } from './film.js';
+import { grid } from '../app/config.js';
+import { AREAS } from '../core/state.js';
+import { siteNameAt } from '../core/sites.js';
+import { cellRange } from '../game/cards/injuries.js';
 // Bot speed (Game settings → Following the bots): pauses ×, and whether every step is walked (and waited for).
 const SPEED = { fast: { k: 1, wait: false }, normal: { k: 1.8, wait: false }, watch: { k: 2.2, wait: true } };
-// Filmed turns: ms after each kind of action (the rest: at once), then a breath once it has all been seen.
-const FILMED = { roll: 500, use: 450, craft: 450, reveal: 450, name: 500, event: 450 };
-const BREATH = 300;
 const LOOK = 800;         // ms on the Obol, before the card it brings
 const SHOW_MAX = 12000;   // ms: never wait longer than this for the board
 const speed = () => SPEED[gameConfig?.botSpeed] ?? SPEED.fast;
@@ -72,13 +74,14 @@ export const othersActing = () => {
 export function botUpdate() {
   document.body.classList.toggle('bot-turn', botActing() || othersActing());
   if (!botActing()) {
-    clearTimeout(timer); timer = 0;
+    clearTimeout(timer); timer = 0; step.pending = null;
+    if (play.traveling?.() && asksYou(play.session.state)) play.filmArrive(play.session.state.cur, 'skill');   // (a question for you: they get there first)
     if (banner && !banner.hideAt) { banner.hideAt = performance.now() + BANNER_LINGER; setTimeout(drawBanner, BANNER_LINGER + 50); }
     return;
   }
   if (timer) return;
   if (banner && !localSeats) drawBanner();   // (they've arrived: what they did there)
-  const wait = filmed() ? (FILMED[lastAction] ?? 0) * speed().k : (lastAction === 'roll' ? AFTER_ROLL : lastAction === 'move' || lastAction === 'choose' ? AFTER_MOVE : PAUSE) * speed().k;
+  const wait = filmed() ? 0 : (lastAction === 'roll' ? AFTER_ROLL : lastAction === 'move' || lastAction === 'choose' ? AFTER_MOVE : PAUSE) * speed().k;
   timer = setTimeout(step, wait);
 }
 
@@ -88,37 +91,23 @@ function step() {
   // Only the opening camera move holds it up (and, briefly, a card that just popped up).
   const cardUp = !document.getElementById('cardPop')?.hidden;
   if (document.body.classList.contains('intro') || (speed().wait && play.busy())) { timer = setTimeout(step, 250); return; }
-  if (filmed()) {
-    if (!step.looking && !step.onward && play.showing()) {
-      step.showSince ??= performance.now();
-      if (performance.now() - step.showSince < SHOW_MAX) { timer = setTimeout(step, 60); return; }
-      play.skipShow();   // (something never finished: on with the night)
-    }
-    if (step.showSince) { step.showSince = null; timer = setTimeout(step, BREATH * speed().k); return; }
-  }
   if (cardUp) {
     step.cardSince ??= performance.now();
     if (performance.now() - step.cardSince < CARD_WAIT) { timer = setTimeout(step, 120); return; }
   }
   step.cardSince = null;
+  if (filmed()) { filmStep(); return; }
   const s = play.session.state;
+  perform(s, actingSeat(s), think(s));
+  botUpdate();
+}
+function think(s) {
   if (play.board !== board) { board = play.board; bot = null; }
   bot ??= makeBot(board, { expert: true, controls: (seat) => !!play.session.state.players[seat]?.bot });
-  const seat = actingSeat(s);
-  let a = null;
-  try { a = bot.act(s); } catch (e) { console.error(e); }
-  if (!a) a = { type: 'end', seat: s.cur };
-  if (step.onward && !['move', 'choose'].includes(a.type)) { timer = setTimeout(step, 60); return; }   // (once they're there)
-  // A search: the shot first, a beat in the dark, then they look.
-  const search = filmed() && a.type === 'investigate' && a.yes;
-  const spot = `${s.turn}:${seat}:${s.players[seat].pos}`;
-  const found = step.looking && ['reveal', 'event'].includes(a.type);   // (what they turned up asks something: the same shot)
-  if (!search && !found && step.looking) { step.looking = false; play.filmFound(); }   // (new orders: something else after all)
-  if (search && step.spot !== spot) {
-    step.spot = spot;
-    const beat = play.filmSearch(seat);
-    if (beat) { step.looking = true; timer = setTimeout(step, beat); return; }
-  }
+  try { return bot.act(s) ?? { type: 'end', seat: s.cur }; } catch (e) { console.error(e); return { type: 'end', seat: s.cur }; }
+}
+// The bot's action, played. Returns the result (ok: false when nothing would go).
+function perform(s, seat, a) {
   const logN = s.logN ?? 0;
   botWillAct(seat, s);
   lastAction = a.type;   // (the dispatch itself sets the next pause: botUpdate)
@@ -129,19 +118,71 @@ function step() {
     if (++fails > 3) {
       r = play.session.dispatch({ type: 'end', seat: s.cur });
       if (!r.ok) r = play.session.dispatch({ type: 'roll', seat: s.cur });
-      if (!r.ok) { fails = 0; timer = setTimeout(step, 2500); return; }
+      if (!r.ok) { fails = 0; timer = setTimeout(step, 2500); return r; }
       fails = 0;
     }
   } else fails = 0;
-  if (search || found) {
-    step.looking = ['revealing', 'eventing'].includes(play.session.state.phase);
-    play.filmFound();
-    if (step.looking) { clearTimeout(timer); timer = setTimeout(step, LOOK * speed().k); }
-  }
   if (r.ok) { record(seat, a, logN); botAction(seat, a, play.session.state, r.events); }
-  // Only more walking: the next fork at once, in the same shot.
-  if (r.ok && filmed() && walksOn(a, play.session.state.phase, r.events)) { clearTimeout(timer); timer = 0; step.onward = true; step(); step.onward = false; return; }
+  return r;
+}
+// A filmed turn, one action at a time (film.js: sceneOf). What it means to do next is kept (step.pending) while the
+// camera gets there, unless something changes meanwhile (a new order).
+const soon = (ms = 60) => { clearTimeout(timer); timer = setTimeout(step, ms); };
+function filmStep() {
+  const s = play.session.state, seat = actingSeat(s), now = performance.now();
+  const key = `${s.gameId}:${s.turn}:${s.phase}:${s.logN}:${seat}`;
+  const stuck = step.since && now - step.since > SHOW_MAX;   // (something never finished: on with the night)
+  if (stuck) { play.skipShow(); step.since = 0; }
+  else if (play.showing()) { step.since ||= now; soon(); return; }
+  if (step.pending?.key !== key) step.pending = { key, a: think(s), there: false };
+  const { a, there } = step.pending, scene = sceneOf(a);
+  if (scene && !there && !play.mayCut()) { step.since ||= now; soon(); return; }   // (no shot is cut short)
+  step.since = 0;
+  if (!there && ['search', 'skill', 'end'].includes(scene)) {
+    step.pending.there = true;
+    const haul = takeHaul(seat, s);
+    if (play.filmArrive(seat, scene, haul.length)) showHaul(seat, haul, s);
+    drawBanner();
+    soon(0); return;
+  }
+  step.pending = null;
+  const r = perform(s, seat, a), after = play.session.state;
+  if (!r.ok) { if (!timer) soon(); return; }
+  if (scene === 'plan') {
+    let plan = null;
+    try { plan = bot.plan(after); } catch (e) { console.error(e); }
+    if (banner) banner.plan = planText(after, seat, plan);
+    showHaul(seat, []);
+    play.filmPlan(seat, plan);
+    drawBanner();
+  } else if (scene === 'search' || scene === 'found') {
+    play.filmHold((['revealing', 'eventing'].includes(after.phase) ? LOOK : SEARCH_HOLD) * speed().k);
+    takeHaul(seat, after); showHaul(seat, []);   // (the find has its own words)
+  } else if (scene === 'skill') play.filmHold(SKILL_HOLD * speed().k);
+  // Struck on the way: there, now.
+  else if (!scene && r.events?.some((e) => BIG.has(e.type))) { const haul = takeHaul(seat, after); if (play.filmArrive(seat, 'skill', 0)) showHaul(seat, haul, after); }
+  clearTimeout(timer); timer = 0;
   botUpdate();
+}
+// The plan in a few words, for the banner.
+export function planText(s, seat, plan) {
+  if (!plan) return 'stays where they are';
+  const me = s.players[seat], c = plan.cell, cell = grid.cells[c];
+  if (plan.monster) return `goes after the ${monsterDef(plan.monster)?.label ?? 'monster'}`;
+  if (c === me.pos) return 'stays here';
+  const mate = s.players.find((p) => p !== me && !p.dead && p.pos === c);
+  if (mate) return `goes to ${mate.name}`;
+  if (['with', 'guard'].includes(plan.order)) return `stays with ${s.players[me.order?.seat]?.name ?? 'you'}`;
+  const inside = cell?.area === 'indoor' ? buildingName(c) : null, fresh = !(s.used ?? []).includes(c);
+  const what = !fresh ? '' : { investigation: 'to search', research: 'to research', equipment: 'for equipment', key: 'for a key', whiteDice: 'for a die', blackDice: 'for a die' }[cell?.marker] ?? '';
+  if (inside) return `heads for the ${inside.replace(/^the /i, '')}${what ? `, ${what}` : ''}`;
+  if (what) return `goes ${what}`;
+  const near = s.monsters.filter((m) => m.pos >= 0).sort((a, b) => cellRange(grid, a.pos, me.pos) - cellRange(grid, b.pos, me.pos))[0];
+  const site = siteNameAt(cell, grid, c)?.replace(/ \(.*/, '').replace(/^the /i, '');
+  if (site) return `heads for the ${site}`;
+  if (near) return `${cellRange(grid, near.pos, c) < cellRange(grid, near.pos, me.pos) ? 'closes in on' : 'keeps clear of'} the ${monsterDef(near.kind)?.label ?? 'monster'}`;
+  const sub = AREAS[cell?.area]?.subs?.[cell?.sub]?.label;
+  return sub && cell.sub !== 'ground' ? `heads for the ${sub.toLowerCase()}` : 'moves on';
 }
 // Is a companion's turn filmed (film.js)? Not when every step is to be watched, in the tutorial, or online.
 const filmed = () => !speed().wait && !localSeats && !play.session.state?.tutorial;
@@ -164,7 +205,7 @@ function record(seat, a, logN) {
   // The turn has passed: the next action of this seat starts a new banner.
   if (actingSeat(s) !== seat) banner.closed = true;
   // Where it's headed: the space the rules have it on now (the pawn walks there).
-  if (['move', 'choose', 'drive', 'board'].includes(a.type)) play.showBotTarget?.(pl.pos, pl.colour, seat);
+  if (!filmed() && ['move', 'choose', 'drive', 'board'].includes(a.type)) play.showBotTarget?.(pl.pos, pl.colour, seat);
   drawBanner();
 }
 function drawBanner() {
@@ -178,8 +219,9 @@ function drawBanner() {
   // One small line: who, the dice, and the one thing that matters most from the
   // turn so far (a find, a pickup, an attack, a skill; else where it stopped).
   const name = pl?.name ?? '';
-  const key = play.traveling?.() ? '' : [...banner.lines].reverse().find((t) => IMPORTANT.test(t)) ?? banner.lines.at(-1) ?? '';
-  const said = key.replace(new RegExp(`^${name}('s)? `), '').replace(/\.$/, '');
+  const fresh = banner.lines.length > 0 && !play.traveling?.() && !play.planning?.();
+  const key = !fresh ? '' : [...banner.lines].reverse().find((t) => IMPORTANT.test(t)) ?? banner.lines.at(-1) ?? '';
+  const said = key.replace(new RegExp(`^${name}('s)? `), '').replace(/\.$/, '') || (banner.plan ?? '');
   el.innerHTML = `<span class="bb-chip" style="background:${pl?.colour ?? '#888'}">${esc(name)}</span>` +
     (banner.dice.length ? `<span class="bb-dice">${banner.dice.map((d) => `<b class="bb-die ${d.kind}" title="${d.kind} ${d.v}">${FACE[d.v] ?? d.v}</b>`).join('')}</span>` : '') +
     (said ? `<span class="bb-say">${esc(said)}</span>` : '');
@@ -204,7 +246,7 @@ export function botPause(type) {
 
 // A new or loaded game: forget the last one's bot.
 export function botsReset() {
-  clearTimeout(timer); timer = 0; step.showSince = null; step.looking = false; step.spot = ''; bot = null; fails = 0; lastAction = ''; banner = null;
+  clearTimeout(timer); timer = 0; step.since = 0; step.pending = null; bot = null; fails = 0; lastAction = ''; banner = null;
   drawBanner();
   play?.showBotTarget?.(null);
 }

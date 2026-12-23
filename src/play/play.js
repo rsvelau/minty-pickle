@@ -12,7 +12,7 @@
 //   stalk and lunge.
 // - Players are small stylised 90s figures (to scale) that each stand in
 //   their own quarter of a cell, with a name tag (it fades when zoomed in).
-import { SET_OFF, ARRIVE, SEARCH_BEAT, SEARCH_HOLD, ON_THE_WAY, BIG, stepsToCut, filmSides } from './film.js';
+import { SET_OFF, ARRIVE, PLAN_LOOK, MIN_SHOT, SEARCH_BEAT, WALK_OFF, HAUL_EACH, HAUL_MAX, ON_THE_WAY, BIG, stepsToCut, filmSides, needsCut } from './film.js';
 import { itemIcon } from '../game/objectives/verbs.js';
 import { sealOf, sealItem, objectiveCells } from '../game/facing.js';
 import * as THREE from 'three';
@@ -782,7 +782,7 @@ export function createPlay({
       mv.decoy.fig.position.copy(mv.fig.position);
       mv.decoy.fig.rotation.y = mv.fig.rotation.y;
       const d = camera.position.distanceTo(mv.fig.position);
-      const size = view.shoulder ? Math.max(0.035, d * 0.02) : Math.max(0.14, d * 0.035);
+      const size = view.shoulder && !view.top && view.film?.kind !== 'plan' ? Math.max(0.035, d * 0.02) : Math.max(0.14, d * 0.035);
       mv.decoy.tag.position.set(mv.fig.position.x, mv.fig.position.y + terrainHeight(mv.fig.position.x, mv.fig.position.z, { bridge: true }) + m(2.1), mv.fig.position.z);
       mv.decoy.tag.scale.set(size * 0.75 * (mv.decoy.tag.userData.aspect ?? 4 / 3), size * 0.75, 1);
     }
@@ -1131,7 +1131,9 @@ export function createPlay({
   const SHOT_ZOOM = 0.45;     // the camera's distance at the close-up, of what it was
   const shot = { cur: null, queue: [], dist0: 0, out: null };
   function closeUp(at, then) {
-    if (view.film) { then(); return; }   // a companion's search is already filmed close
+    if (view.film?.kind === 'search' && view.film.seat === g()?.cur) { then(); return; }   // (already filmed close)
+    if (view.film) endFilm();
+    leaveTop(true);
     const req = { at, then, start: 0, fired: 0 };
     if (view.hold || !group.visible || !at()) { then(); return; }   // the game-start move, or nothing to look at
     if (shot.cur) { shot.queue.push(req); return; }
@@ -1184,30 +1186,55 @@ export function createPlay({
     return false;
   }
   // --- a companion's turn, filmed (film.js) ---------------------------------------------
-  // Long walks are cut and a search has its own shot, unless Bot speed is Watch (every step walked), in the tutorial
-  // and online. The camera only goes along when it follows the players.
+  // Few shots: the plan, then one cut to each thing that matters. Not when Bot speed is Watch (every step walked), in
+  // the tutorial or online. The camera only goes along when it follows the players.
   const cuts = () => cfg.botSpeed !== 'watch' && !remote && !g()?.tutorial;
   const botSeat = (k) => !!g()?.players?.[k]?.bot;
   // A companion is still on their way: what they did there isn't shown yet (playView feed, botWatch, bots' banner).
   const traveling = () => cuts() && view.actors.some((a, k) => botSeat(k) && running(a));
-  // Is there still something to see before the next bot acts?
-  const showing = () => view.actors.some((a) => running(a)) || !!view.film || !!shot.cur || !!shot.out || !!view.clueTrail || !!view.watch
+  const show = { seat: -1, kind: null, turn: -1, scenes: 0, go: 0, cut: 0 };   // what's on screen; when they may act, and when it may cut
+  const holdShot = (go, cut = go) => { const now = performance.now(); show.go = now + go; show.cut = now + Math.max(go, cut); };
+  // Is there still something to see before the next bot acts? (A companion setting off, in the plan, holds nothing up.)
+  const showing = () => performance.now() < show.go || view.actors.some((a, k) => running(a) && !(a.trip === 'out' && botSeat(k)))
+    || !!shot.cur || !!shot.out || !!view.clueTrail || !!view.watch || (!!view.film && blowBusy())
     || drops.length > 0 || grabs.length > 0 || truckView.moves.length > 0;
+  const mayCut = () => performance.now() >= show.cut;
   function dip() {
     let el = document.getElementById('filmDip');
     if (!el) { el = document.createElement('div'); el.id = 'filmDip'; el.setAttribute('aria-hidden', 'true'); document.body.append(el); }
+    if (performance.now() - (dip.at ?? 0) < 350) return;   // (one cut, however many parts it has)
+    dip.at = performance.now();
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   }
   // The cut: everything passed on the way happens now, and they're a few strides from where they stop.
   function cutWalk(a, k) {
-    const skip = stepsToCut(a.queue);
+    const all = a.anim ? [a.anim, ...a.queue] : [...a.queue], big = all.findIndex((q) => q.big);
+    const skip = stepsToCut(all);
     view.cutting = true;
-    for (const st of [a.anim, ...a.queue.splice(0, skip)]) { a.vis = st.to; try { st.fx?.(); } catch (e) { console.error(e); } }
+    for (const st of all.splice(0, skip)) { a.vis = st.to; try { st.fx?.(); } catch (e) { console.error(e); } }
     view.cutting = false;
-    a.anim = a.queue.length ? { ...a.queue.shift(), t: 0.45 } : null;
-    if (a.anim) a.at = standAt(k, a.anim.from);
+    a.queue = all;
+    a.anim = all.length ? { ...all.shift(), t: 0.45 } : null;
+    if (a.anim) { a.at = standAt(k, a.anim.from); const p = grid.coords(a.anim.from), q = grid.coords(a.anim.to); a.face = Math.atan2(q.x - p.x, q.y - p.y); }
     a.trip = 'in';
-    if (k === g()?.cur && view.follow) { view.snap = true; dip(); }
+    return big >= 0;
+  }
+  // The rest of a companion's walk, out of sight.
+  function settle(only = null) {
+    let did = false;
+    view.actors.forEach((a, k) => {
+      if (!botSeat(k) || !running(a) || (only && !only(a))) return;
+      did = true;
+      view.cutting = true;
+      while (a.anim || a.queue.length) {
+        const st = a.anim ?? a.queue.shift();
+        a.anim = null; a.vis = st.to;
+        try { st.fx?.(); } catch (e) { console.error(e); }
+      }
+      view.cutting = false;
+      a.at = standAt(k, a.vis); a.trip = null;
+    });
+    return did;
   }
   // What's drawn near `at` (walls, furniture, trees; not the figures), to see past: [mesh, instance matrix or null].
   function piecesNear(at, reach) {
@@ -1243,11 +1270,91 @@ export function createPlay({
     }
     return n;
   }
-  // The search shot. Returns the beat (ms) before the bot should look, 0 when it isn't filmed.
-  function filmSearch(seat) {
-    const a = view.actors[seat];
-    if (!cuts() || !view.follow || view.hold || view.film || !a?.at || !group.visible) return 0;
-    const cell = a.vis, at = a.at, c = centreOf(cell);
+  const filmable = (a) => cuts() && view.follow && !view.hold && !!a?.at && group.visible;
+  const camBack = () => (view.film ?? view.top)?.back ?? camera.position.clone().sub(controls.target);   // how the player had the camera
+  // A shot of its own: `kind` 'plan' (wide, everything on the board shown) or 'search' (low and close).
+  function startFilm(kind, seat, pos, target, lit, push) {
+    const back = camBack();
+    leaveTop(false);
+    view.film = { kind, seat, start: performance.now(), pos, target, push, back };
+    onFilm(kind, view.shoulder, lit);
+    document.body.classList.toggle('film-cam', kind === 'search');
+    document.body.classList.toggle('film-plan', kind === 'plan');
+    dip();
+  }
+  // The part of the screen the clock, the monster's card and the dock leave free: its height, and its middle below the
+  // screen's (both as parts of half the screen's height).
+  function freeScreen() {
+    const H = window.innerHeight, box = (q) => document.querySelector(q)?.getBoundingClientRect();
+    const low = Math.min(H, ...['#goBar', '#playHud'].map(box).filter((b) => b?.height && b.top > H / 2).map((b) => b.top));
+    const top = Math.min(H * 0.3, Math.max(H * 0.09, ...['#botBanner', '#monsterTrack', '#pickBar'].map(box).filter((b) => b?.height && b.top < H / 3).map((b) => b.bottom)));
+    const W = window.innerWidth, dock = box('#playHud'), side = dock?.height > H / 2 && dock.left > W / 2 ? dock.left / W : 1;   // (on its side: the dock at the right)
+    return { free: Math.max(0.3, (low - top) / H), mid: (top + low) / H - 1, side };
+  }
+  // The plan: them, the way they mean to go and where to, as they set off.
+  function filmPlan(seat, plan) {
+    const a = view.actors[seat], colour = g()?.players[seat]?.colour;
+    settle();
+    Object.assign(show, { seat, turn: g()?.turn, scenes: 0, kind: null });
+    if (!filmable(a)) { holdShot(500); return; }
+    const path = (plan?.path ?? []).filter(inBoard);
+    const pts = [a.at.clone(), ...path.slice(1).map((c) => centreOf(c))];
+    const back = camBack(), yaw = Math.atan2(back.x, back.z), pitch = 0.95;
+    const right = [Math.cos(yaw), -Math.sin(yaw)], down = [Math.sin(yaw), Math.cos(yaw)];
+    const box = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const p of pts) {
+      const u = p.x * right[0] + p.z * right[1], v = p.x * down[0] + p.z * down[1];
+      box[0] = Math.min(box[0], u); box[1] = Math.max(box[1], u); box[2] = Math.min(box[2], v); box[3] = Math.max(box[3], v);
+    }
+    const u = (box[0] + box[1]) / 2, v = (box[2] + box[3]) / 2;
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), tanH = tanV * camera.aspect;
+    const { free, mid } = freeScreen();
+    const dist = THREE.MathUtils.clamp(Math.max(((box[1] - box[0]) / 2 + 2.1) / tanH, (((box[3] - box[2]) / 2) * Math.sin(pitch) + 1.6) * 1.15 / (tanV * free)), 6, 34);
+    const at = v - (mid * tanV * dist) / Math.sin(pitch);   // (its middle in the middle of the free part)
+    const target = new THREE.Vector3(u * right[0] + at * down[0], 0, u * right[1] + at * down[1]);
+    target.y = terrainHeight(target.x, target.z);
+    const pos = new THREE.Vector3(down[0] * Math.cos(pitch), Math.sin(pitch), down[1] * Math.cos(pitch)).multiplyScalar(dist).add(target);
+    startFilm('plan', seat, pos, target, true, 0.06);
+    show.kind = 'plan';
+    showTrail(path, colour, 5);
+    showBotTarget(path.length > 1 ? plan.cell : null, colour, seat);
+    holdShot(PLAN_LOOK, MIN_SHOT);
+  }
+  // The next scene of their turn ('search', 'skill', 'end'): they get there, in a new shot if it needs one, with `haul`
+  // things picked up on the way to be read. Returns true if it cut.
+  function filmArrive(seat, kind, haul = 0) {
+    const a = view.actors[seat], walked = running(a) || !!a?.walkedOff;
+    if (show.turn !== g()?.turn || show.seat !== seat) Object.assign(show, { seat, turn: g()?.turn, scenes: 0, kind: null });
+    if (a) a.walkedOff = false;
+    if (!needsCut(kind, { walked, shot: show.kind, scenes: show.scenes, haul })) {
+      if (kind !== 'end') show.scenes++;
+      return false;
+    }
+    if (running(a)) cutWalk(a, seat);
+    showBotTarget(null);
+    show.scenes++;
+    const read = Math.min(HAUL_MAX, haul * HAUL_EACH), in_ = running(a) ? ARRIVE * 1000 : 0;
+    if (!filmable(a)) { holdShot(in_ + read); return false; }
+    if (kind === 'search') { filmClose(seat); holdShot(in_ + SEARCH_BEAT + read, MIN_SHOT); } else {
+      homeShot(seat);
+      holdShot(kind === 'end' ? Math.max(MIN_SHOT, in_ + 900 + read) : in_ + 300 + read, MIN_SHOT);
+    }
+    return true;
+  }
+  // The player's own view of the board, over `seat`.
+  function homeShot(seat) {
+    const a = view.actors[seat], back = camBack(), cell = a.anim?.to ?? a.vis;
+    dropFilm();
+    const at = standAt(seat, cell);
+    controls.target.set(at.x, 0, at.z);
+    camera.position.copy(controls.target).add(back);
+    show.kind = 'view';
+    view.snap = view.shoulder; view.pan = view.shoulder;
+    dip();
+  }
+  // Low, beside where they'll stand.
+  function filmClose(seat) {
+    const a = view.actors[seat], cell = a.anim?.to ?? a.vis, at = standAt(seat, cell), c = centreOf(cell);
     const y = at.y + terrainHeight(at.x, at.z, { bridge: true });
     const target = new THREE.Vector3(at.x, y + m(1), at.z), pos = new THREE.Vector3();
     // (Low if they can be seen from there; higher over the furniture; from above when they're boxed in. The board is
@@ -1265,51 +1372,118 @@ export function createPlay({
       }
     }
     if (best === 2) pos.set(at.x - Math.sin(a.face ?? 0) * 0.5, y + 1.5, at.z - Math.cos(a.face ?? 0) * 0.5);
-    view.film = { seat, start: performance.now(), until: performance.now() + SEARCH_BEAT + 6000, pos, target,
-      back: camera.position.clone().sub(controls.target) };
-    onFilm(true, view.shoulder, litAt(g(), board, cell));
-    document.body.classList.add('film-cam');
-    dip();
-    return SEARCH_BEAT;
+    startFilm('search', seat, pos, target, litAt(g(), board, cell), 0.22);
+    show.kind = 'search';
   }
-  // They've looked: hold on what turned up.
-  function filmFound() { if (view.film) view.film.until = performance.now() + SEARCH_HOLD; }
-  function endFilm() {
+  // Something was found, or a skill used: hold on it (ms), then they may walk out of the shot before the next cut.
+  function filmHold(ms) { holdShot(ms, ms + WALK_OFF); }
+  function dropFilm() {
     const f = view.film;
-    if (!f) return;
+    if (!f) return null;
     view.film = null;
-    onFilm(false, view.shoulder);
-    document.body.classList.remove('film-cam');
-    const at = view.actors[f.seat]?.at ?? f.target;
+    onFilm(null, view.shoulder);
+    document.body.classList.remove('film-cam', 'film-plan');
+    return f;
+  }
+  // Back to the player's own view, over whoever is up.
+  function endFilm() {
+    const f = dropFilm();
+    if (!f) return;
+    const at = view.actors[g()?.cur]?.at ?? f.target;
     controls.target.set(at.x, 0, at.z);
     camera.position.copy(controls.target).add(f.back);
     if (view.clueTrail) view.clueTrail.start = performance.now();   // (its trail waited for the shot)
-    view.snap = true;
+    show.kind = 'view'; show.seat = g()?.cur ?? -1;
+    view.snap = view.shoulder; view.pan = view.shoulder;
     dip();
   }
   function tickFilm() {
     const f = view.film, now = performance.now();
-    if (now >= f.until && !blowBusy() || now >= f.until + 5000) { endFilm(); return; }
-    const k = Math.min(1, (now - f.start) / 4000) * 0.22;   // a slow push in
+    if (now >= f.start + 25000) { endFilm(); return; }   // (never stuck in a shot)
+    const k = Math.min(1, (now - f.start) / 4500) * f.push;   // a slow push in
     controls.target.copy(f.target);
     camera.position.copy(f.pos).lerp(f.target, k);
   }
-  // A tap while a companion plays: on to the end of this shot. False when there was nothing to skip.
+  // Something else has the camera: a blow, a monster on the move, a Care Package, a clue's trail (once the find is read).
+  const filmOver = () => !!shot.cur || !!shot.out || (performance.now() >= show.go && (!!view.watch || drops.length > 0 || !!view.clueTrail));
+  // A tap while a companion plays: on to the next shot. False when there was nothing to skip.
   function skipShow() {
-    let did = false;
-    view.actors.forEach((a, k) => {
-      if (!botSeat(k) || !running(a)) return;
-      did = true;
-      while (a.anim || a.queue.length) {
-        const st = a.anim ?? a.queue.shift();
-        a.anim = null; a.vis = st.to;
-        try { st.fx?.(); } catch (e) { console.error(e); }
-      }
-      a.at = standAt(k, a.vis); a.trip = null; view.snap = true;
-    });
-    if (view.film && performance.now() - view.film.start > 250) { did = true; view.film.until = Math.min(view.film.until, performance.now()); }
+    const did = settle((a) => a.trip !== 'out') || performance.now() < show.cut;
+    show.go = show.cut = 0;
     if (did) onChange();
     return did;
+  }
+
+  // --- your turn from straight above (designer, 2026-12-23) -------------------------------
+  // The dice are down and you haven't moved: the camera rises over you and looks straight down on every space you can
+  // reach (play/tapMove.js says which: `cells`). It comes back down as you set off. You may move it meanwhile.
+  const TOP_IN = 0.9, TOP_OUT = 0.7;   // seconds
+  let topCells = null, topWhole = false;
+  function overhead(cells) { topCells = cells?.length ? cells : null; }
+  function overheadAll(on) { topWhole = !!on; }   // (the whole board, to pick a space for an order)
+  const topOn = () => !!view.top && !view.top.leaving;
+  const topWanted = () => !!topCells && group.visible && view.follow && !view.hold && !view.film && !view.focus && !view.visit && !view.watch && !view.clueTrail
+    && !shot.cur && !shot.out && !drops.length && !rolling() && !botSeat(g().cur) && !running(view.actors[g().cur]);
+  function topPose(at, back) {
+    const h = Math.hypot(back.x, back.z) || 1, down = [back.x / h, back.z / h], right = [down[1], -down[0]];   // (the way up stays the way up)
+    let w = 3, d = 3;
+    const all = topWhole ? [0, grid.cols - 1, grid.cells.length - grid.cols, grid.cells.length - 1] : topCells;
+    const mid = topWhole ? { x: 0, z: 0 } : at;
+    for (const c of all) {
+      const p = centreOf(c), dx = p.x - mid.x, dz = p.z - mid.z;
+      w = Math.max(w, Math.abs(dx * right[0] + dz * right[1]) + 0.7);
+      d = Math.max(d, Math.abs(dx * down[0] + dz * down[1]) + 0.7);
+    }
+    // Centred in what the dock and the clock leave free.
+    const { free, mid: lower, side } = freeScreen();
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const dist = Math.max(w / (tanV * camera.aspect * side), d / (tanV * free));
+    const off = lower * tanV * dist;   // how far down the screen its middle is
+    const over = (1 - side) * tanV * camera.aspect * dist;   // (and how far left)
+    const target = new THREE.Vector3(mid.x - down[0] * off + right[0] * over, 0, mid.z - down[1] * off + right[1] * over);
+    controls.maxDistance = Math.max(controls.maxDistance, dist * 1.4);
+    return { target, pos: new THREE.Vector3(down[0] * dist * 0.001, dist, down[1] * dist * 0.001).add(target) };
+  }
+  const topKey = () => (topWhole ? 'all' : `${g().turn}:${topCells.length}:${topCells.at(-1)}`);
+  function tickTop() {
+    const now = performance.now(), wanted = topWanted();
+    if (!wanted && !view.top) return false;
+    const at = view.actors[g().cur]?.at;
+    if (!at) { leaveTop(false); return false; }
+    if (wanted && (!view.top || view.top.leaving || view.top.key !== topKey())) {
+      const back = camBack();
+      if (!view.top) { onFilm('top'); document.body.classList.add('from-above'); }
+      view.top = { back, key: topKey(), start: now, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), to: topPose(at, back) };
+    }
+    const tp = view.top;
+    reachMat.opacity = tp.leaving ? 0.75 : 1;   // (small from up here: bright)
+    if (!wanted && !tp.leaving) {
+      if (view.shoulder || botSeat(g().cur) || !view.follow) { leaveTop(!view.shoulder); return false; }
+      Object.assign(tp, { leaving: true, start: now, fromPos: camera.position.clone(), fromTarget: controls.target.clone() });
+    }
+    const len = tp.leaving ? TOP_OUT : TOP_IN, u = Math.min(1, (now - tp.start) / 1000 / len), k = u * u * (3 - 2 * u);
+    if (tp.leaving) {
+      tmp.set(at.x, 0, at.z);
+      controls.target.lerpVectors(tp.fromTarget, tmp, k);
+      camera.position.lerpVectors(tp.fromPos, tmp.add(tp.back), k);
+      if (u >= 1) leaveTop(false);
+    } else if (!tp.there) {
+      controls.target.lerpVectors(tp.fromTarget, tp.to.target, k);
+      camera.position.lerpVectors(tp.fromPos, tp.to.pos, k);
+      if (u >= 1) tp.there = true;   // (from here the player may move it)
+    }
+    return true;
+  }
+  // At once: something else needs the camera where the player had it.
+  function leaveTop(put) {
+    const tp = view.top;
+    if (!tp) return;
+    view.top = null;
+    onFilm(null, view.shoulder);
+    document.body.classList.remove('from-above');
+    if (view.shoulder) view.pan = true;
+    const at = view.actors[g()?.cur]?.at;
+    if (put && at) { controls.target.set(at.x, 0, at.z); camera.position.copy(controls.target).add(tp.back); }
   }
   function runStrike(strike) {
     if (strike.done) return;
@@ -1693,7 +1867,7 @@ export function createPlay({
     const mat = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.85, depthWrite: false });
     const obj = new THREE.InstancedMesh(trailGeo, mat, pts.length);
     const m4 = new THREE.Matrix4();
-    const k = view.shoulder ? CLOSE_PATH : 1;   // (thin dots up close)
+    const k = view.film ? 1.7 : view.shoulder ? CLOSE_PATH : 1;   // (thin dots up close, bold ones in a companion's plan)
     pts.forEach((p, n) => { m4.makeScale(k, 1, k).setPosition(p.x, p.y + 0.03, p.z); obj.setMatrixAt(n, m4); });
     obj.renderOrder = 5;
     obj.raycast = () => {};
@@ -1714,7 +1888,7 @@ export function createPlay({
     if (a && !running(a) && a.vis === botTarget.cell) { showBotTarget(null); return; }   // arrived
     const k = 0.5 + 0.5 * Math.sin(t * 6);
     o.children[0].material.opacity = 0.18 + 0.2 * k;
-    o.scale.setScalar((0.92 + 0.1 * k) * (view.shoulder ? CLOSE_PATH : 1));
+    o.scale.setScalar((0.92 + 0.1 * k) * (view.shoulder && !view.film ? CLOSE_PATH : 1));
   }
 
   // Care Packages: a military crate on each (state.crates), and the drop itself:
@@ -1954,7 +2128,7 @@ export function createPlay({
           attachToArrival(view.actors[e.seat], e.cell, () => {
             view.shownUsed.add(e.cell);
             if (e.keyGroup >= 0) view.shownKeys |= 1 << e.keyGroup;
-            if (!view.film) onCollect(e.cell, e.marker, e.text);   // (not a badge in the middle of the shot)
+            if (!view.film && !view.cutting) onCollect(e.cell, e.marker, e.text);   // (not a badge in the middle of the shot)
             onUsed();
           });
           break;
@@ -2027,8 +2201,13 @@ export function createPlay({
           onCard({ ...e, player: state.players[e.seat] });
           break;
         case 'turn':
+          settle();
+          show.go = 0;
+          // A companion's turn opens with their plan (filmPlan): the camera stays put until then. Yours: straight to you.
+          if (cuts() && view.follow && botSeat(state.cur)) break;
+          if (view.film) endFilm();
           view.pan = true;
-          if (cuts() && state.players.some((p) => p.bot)) view.snap = true;   // straight to whoever is up
+          if (cuts() && state.players.some((p) => p.bot)) view.snap = true;
           break;
         case 'midnight':
           sfx('midnight-bell');
@@ -2528,7 +2707,8 @@ export function createPlay({
       if (filmed && a.anim) a.trip ??= 'out';
       if (filmed && !a.anim && shot.cur) return;   // (what happened on this space is still playing)
       if (!a.anim && a.queue.length) { a.anim = { ...a.queue.shift(), t: 0 }; a.trip = filmed ? 'out' : null; }
-      if (filmed && a.trip === 'out' && a.anim && !a.anim.jump && !a.anim.big && a.queue.length && a.anim.t * stepTime >= SET_OFF) cutWalk(a, k);
+      // (Yours is cut short once your turn is over; a companion's when bots.js says what comes next: filmArrive.)
+      if (filmed && !botSeat(k) && a.trip === 'out' && a.anim && !a.anim.jump && !a.anim.big && a.queue.length && a.anim.t * stepTime >= SET_OFF) cutWalk(a, k);
       const an = a.anim;
       if (!an) return;
       const pace = !filmed ? 1 : a.trip === 'in' ? 0.55 * stepTime / ARRIVE : a.queue.length ? 1 : 1.4;
@@ -2560,7 +2740,7 @@ export function createPlay({
         a.vis = an.to;
         a.at = standAt(k, an.to);
         try { an.fx?.(); } catch (e) { console.error(e); } // marker burst when they actually get there
-        if (!running(a)) onChange(); // arrived: refresh the status
+        if (!running(a)) { if (filmed && botSeat(k) && a.trip === 'out') a.walkedOff = true; onChange(); } // arrived: refresh the status
       }
     });
     // Monsters: stalk cell to cell, then lunge.
@@ -2754,7 +2934,7 @@ export function createPlay({
       // Tag: stays a readable size on screen, and fades out when zoomed in
       // close (where the figures themselves are easy to see).
       const d = camera.position.distanceTo(a.at);
-      const size = view.shoulder ? Math.max(0.035, d * 0.02) : Math.max(0.14, d * 0.035);   // the Shoulder camera: small tags (designer, 2026-12-14)
+      const size = view.shoulder && !view.top && view.film?.kind !== 'plan' ? Math.max(0.035, d * 0.02) : Math.max(0.14, d * 0.035);   // the Shoulder camera: small tags (designer, 2026-12-14)
       // Players sharing a cell stack their tags so they don't cover each other.
       const sameCell = a.anim ? 0 : view.actors.filter((q, j) => j < k && q && !q.anim && q.vis === a.vis).length;
       const fade = THREE.MathUtils.smoothstep(d, 2.5, 7);
@@ -2762,7 +2942,7 @@ export function createPlay({
       tag.position.set(a.at.x, a.at.y + terrainHeight(a.at.x, a.at.z, { bridge: true }) + m(2.1) + sameCell * size * 0.8 * fade, a.at.z);
       tag.scale.set(size * 0.75 * (tag.userData.aspect ?? 4 / 3), size * 0.75, 1);
       const pulse = k === s.cur ? 0.15 * Math.sin(t * 4) : 0;
-      tag.material.opacity = view.shoulder && k === (view.focus?.seat ?? s.cur) ? 0 : Math.min(1, (view.shoulder ? 0 : 0.12) + 0.88 * fade + pulse);   // (not over the one the Shoulder camera looks past; none up close)
+      tag.material.opacity = view.shoulder && !view.top && k === (view.focus?.seat ?? s.cur) ? 0 : Math.min(1, (view.shoulder && !view.top ? 0 : 0.12) + 0.88 * fade + pulse);   // (not over the one the Shoulder camera looks past; none up close)
       placeBadge(f, s.players[k]?.carry ?? [], tag, size, t, k);
     });
     const cur = view.actors[s.cur];
@@ -2776,8 +2956,10 @@ export function createPlay({
 
     if (view.hold) return;   // the game-start camera move has the camera
     tickHeld(dt);
-    if (view.film) { tickFilm(); return; }   // a companion's search
+    if (view.film && filmOver()) endFilm();
+    if (view.film) { tickFilm(); return; }   // a companion's turn
     if (tickShot(dt)) return;   // a combat close-up has it
+    if (tickTop()) return;      // your turn, from above
     // A Care Package falling: every camera goes to look (as for a monster), then back.
     if (drops.length) {
       const at = centreOf(drops[0].cell);
@@ -3071,7 +3253,7 @@ export function createPlay({
     closeUp,   // the combat close-up, for checking it
     stage,
     state, session, board, roll, reset, setStartMode, startTutorial, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
-    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, filming: () => !!view.film, filmSearch, filmFound, skipShow, revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
+    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
     midnight: () => (g() ? isMidnight(g()) : false),

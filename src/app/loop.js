@@ -79,7 +79,7 @@ export function init() {
     // The title (and the start of the game's camera move) points the camera up
     // at the moon, which the orbit controls can't do: they keep their hands off.
     // The Shoulder camera (in a game only): its own lens, and it may look past the edge of the board.
-    const shoulder = ui.shoulderCam && (ui.mode === 'game' || ui.mode === 'editor') && ui.tool === 'play' && !ui.freeCamera;
+    const shoulder = ui.shoulderCam && (ui.mode === 'game' || ui.mode === 'editor') && ui.tool === 'play' && !ui.freeCamera && !play?.topOn?.();   // (not looking down from above: play.js overhead)
     if (shoulder !== shoulderLens) {
       shoulderLens = shoulder;
       setShoulderLens(shoulder);
@@ -89,7 +89,7 @@ export function init() {
     }
     if (!ui.freeCamera) {
       controls.update();
-      if (!shoulder) clampTarget();
+      if (!shoulder && !play?.topOn?.()) clampTarget();
     }
 
     // Ease tile heights toward their targets.
