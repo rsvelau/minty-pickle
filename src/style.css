@@ -1700,7 +1700,7 @@ body.intro .bot-banner { opacity: 0; }
 /* --- Following the bots (src/play/botWatch.js) ------------------------------------ */
 /* The team strip: everyone at a glance, top left. */
 .team-strip {
-  position: fixed; left: 10px; top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 24;
+  position: fixed; left: 10px; top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 8;   /* under every window */
   display: flex; flex-direction: column; gap: 4px; pointer-events: none; max-width: min(320px, 46vw);
 }
 .team-strip[hidden], .bot-receipts[hidden], .round-summary[hidden] { display: none; }
@@ -1714,6 +1714,13 @@ body.intro .bot-banner { opacity: 0; }
 .team-strip .ts-row.flash { animation: ts-flash 1.2s ease-out; }
 @keyframes ts-flash { 0% { box-shadow: 0 0 0 0 rgba(255, 230, 150, 0.9); background: rgba(80, 70, 30, 0.9); } 100% { box-shadow: 0 0 0 10px rgba(255, 230, 150, 0); } }
 .ts-chip { padding: 1px 7px; border-radius: 999px; color: #0c0c0c; font-weight: 700; font-size: 11px; white-space: nowrap; }
+.ts-chip.aimed { box-shadow: 0 0 0 2px #ff3b2a; }
+.ts-vit { display: inline-flex; gap: 2px; margin-left: 5px; padding: 2px 3px; border-radius: 4px; background: rgba(12, 14, 20, 0.88); vertical-align: -3px; }
+.ts-vit i { width: 4px; height: 11px; border-radius: 1px;   /* three thirds, filled from the bottom: --n of them */
+  background: linear-gradient(to top, var(--v) calc(var(--n) * 33.34%), rgba(255, 255, 255, 0.2) 0); -webkit-mask: repeating-linear-gradient(to top, #000 0 3px, transparent 3px 4px); mask: repeating-linear-gradient(to top, #000 0 3px, transparent 3px 4px); }
+.ts-vit .v-P { --v: #ff5148; } .ts-vit .v-M { --v: #5ba0ff; } .ts-vit .v-S { --v: #46d468; }
+.ts-vit.door { outline: 1px solid #fff; }
+.ts-aim { margin-left: 4px; font-size: 11px; }
 .ts-obols { display: inline-flex; align-items: center; gap: 2px; }
 .ts-obols .obol { width: 13px; height: 13px; }
 .ts-obols b { margin-right: 4px; font-size: 11px; }
@@ -1728,9 +1735,8 @@ body.intro .bot-banner { opacity: 0; }
   border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(12, 14, 20, 0.85); color: #e9e2d2; cursor: pointer; font: 600 13px system-ui, sans-serif;
 }
 .team-strip.orders .ts-row { align-self: flex-start; min-height: 28px; }
-.ts-danger { color: #ff6a50; }
 .ts-orders { align-self: flex-start; min-height: 32px; padding: 4px 12px; border-radius: 999px; }
-.ts-order { padding: 1px 7px; border-radius: 999px; background: rgba(243, 210, 122, 0.18); color: #f3d27a; font-size: 11px; white-space: nowrap; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.ts-order { padding: 1px 7px; border-radius: 999px; background: rgba(243, 210, 122, 0.18); color: #f3d27a; font-size: 11px; white-space: nowrap; min-width: 0; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
 .order-sheet {
   position: fixed; left: 10px; z-index: 31; width: min(340px, calc(100vw - 20px)); padding: 10px; border-radius: 14px;
   display: flex; flex-direction: column; gap: 8px; background: rgba(12, 14, 20, 0.96); border: 1px solid rgba(255, 255, 255, 0.14); color: #e9e2d2; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
@@ -1764,7 +1770,7 @@ body.cutscene-on .team-strip *, body.combat-cam .team-strip * , body.intro .team
 
 /* Turn receipts: one per bot turn this round, down the right side; tap to look. */
 .bot-receipts {
-  position: fixed; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 68px); z-index: 24;
+  position: fixed; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 68px); z-index: 8;
   display: flex; flex-direction: column; gap: 6px; width: min(230px, 42vw); max-height: 60vh; overflow-y: auto;
 }
 .bot-receipts .rc {
@@ -1883,13 +1889,15 @@ body.cutscene-on.deaths-door::after { display: none; }
 
 /* Events: a banner at the top that fades by itself; tap to read it all (panels.js eventShown). */
 .event-banner {
-  position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + var(--mtrack-h) + 44px); transform: translateX(-50%); z-index: 12;
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + var(--mtrack-h) + 44px); transform: translateX(-50%); z-index: 32;   /* over the names, the orders and the bot's banner */
   width: min(460px, calc(100vw - 32px)); display: grid; gap: 2px; text-align: left; cursor: pointer;
   padding: 8px 12px 7px; border-radius: 12px; border: 1px solid rgba(110, 160, 255, 0.45);
-  background: rgba(12, 16, 26, 0.93); color: #e2e6ee; font: 13px/1.35 system-ui, sans-serif;
+  background: rgb(12, 16, 26); color: #e2e6ee; font: 13px/1.35 system-ui, sans-serif;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 .event-banner[hidden] { display: none; }
+body:has(#cardPop:not([hidden])) .event-banner, body:has(.dialog:not([hidden])) .event-banner { z-index: 12; }   /* (but not over a card or a sheet being read) */
+body:has(.ask-card:not([hidden])) .order-sheet { z-index: 8; }   /* a question comes before the orders */
 .event-banner.show { animation: eb-in 0.3s ease-out; }
 .event-banner .eb-kind { display: flex; gap: 6px; align-items: center; color: #9fb4d8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
 .event-banner .eb-title { font: 700 15px system-ui, sans-serif; color: #fff; }

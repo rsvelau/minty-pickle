@@ -22,7 +22,7 @@ import { OBOLS } from './play.js';
 import { EQUIPMENT_BY_ID } from '../game/cards/equipment.js';
 import { evidenceLabel } from '../game/cards/evidence.js';
 import { itemLabel } from '../game/objectives/verbs.js';
-import { INJURY_TRACKS } from '../game/cards/injuries.js';
+import { INJURY_TRACKS, DEATHS_DOOR } from '../game/cards/injuries.js';
 import { STATS } from '../game/cards/characters.js';
 import { obolHTML } from './panels.js';
 import { gameConfig, screenOf } from './playView.js';
@@ -170,6 +170,17 @@ function tocRow(s) {
   return `<div class="ts-row ts-toc"><span class="ts-chip" title="Tactical Operations Center: in the van">TOC${names.length ? ` · ${esc(names.join(', '))}` : ''}</span>` +
     `<span class="ts-obols">${gives || '<i>nothing at B yet</i>'}</span></div>`;
 }
+// A name with their state in it (designer, 2026-12-23): three tiny bars, Physical, Mental and Spiritual, filling a third
+// for each injury tier (full: Death's Door), and a target when the monster's declared action would reach them.
+function nameChip(s, p, k, tag = '') {
+  const inj = p.injuries ?? {}, types = [...new Set(s.monsters.flatMap((m) => m.dangerTypes?.[k] ?? []))];
+  const aimed = !p.dead && s.monsters.some((m) => m.danger?.includes(k));
+  const say = ['P', 'M', 'S'].filter((t) => inj[t]).map((t) => `${INJURY_TRACKS[t].label}: ${INJURY_TRACKS[t].tiers[inj[t] - 1].name}`);
+  const title = `${p.name}: ${p.dead ? 'dead' : say.join(', ') || 'unhurt'}${aimed ? `. The monster is about to strike them${types.length ? ` (${types.map((t) => INJURY_TRACKS[t].label).join(', ')})` : ''}` : ''}`;
+  return `<span class="ts-chip${aimed ? ' aimed' : ''}" style="background:${p.colour}" title="${esc(title)}" aria-label="${esc(title)}">${esc(p.name)}${tag}` +
+    (p.dead ? ' ☠' : `<span class="ts-vit${['P', 'M', 'S'].some((t) => inj[t] >= DEATHS_DOOR) ? ' door' : ''}">${['P', 'M', 'S'].map((t) => `<i class="v-${t}" style="--n:${inj[t] ?? 0}"></i>`).join('')}</span>`) +
+    `${aimed ? '<span class="ts-aim">🎯</span>' : ''}</span>`;
+}
 function render(s) {
   const playing = !!s?.players?.length && document.body.classList.contains('playing') && !document.body.classList.contains('intro');
   // The team strip.
@@ -182,18 +193,15 @@ function render(s) {
       // (The strip switched off: just the companions, small: who, how badly hurt, in danger, and what they were told.)
       const yours = s.players.filter((p) => !p.bot).length;   // (someone taken over keeps their chip, to be handed back)
       const small = () => s.players.map((p, k) => (!p.bot && yours < 2 ? '' : `<div class="ts-row${k === s.cur ? ' cur' : ''}${p.dead ? ' dead' : ''}" data-seat="${k}">` +
-        `<span class="ts-chip" style="background:${p.colour}">${esc(p.name)}${p.bot ? '' : ' 🎮'}</span>` +
-        `${s.monsters.some((m) => m.danger?.includes(k)) && !p.dead ? '<b class="ts-danger" title="In danger">⚠</b>' : ''}` +
-        `${['P', 'M', 'S'].map((t) => (p.injuries?.[t] ? `<span class="bw-inj bw-${t}">${p.injuries[t]}</span>` : '')).join('')}${orderChip(s, p)}</div>`)).join('');
+        `${nameChip(s, p, k, p.bot ? '' : ' 🎮')}${orderChip(s, p)}</div>`)).join('');
       strip.innerHTML = (!on('teamStrip') ? small() : s.players.map((p, k) => {
         const counts = Object.keys(OBOLS).map((t) => [t, p.inventory.obolcraft.filter((o) => o.type === t).length]).filter(([, n]) => n);
-        const inj = ['P', 'M', 'S'].map((t) => (p.injuries?.[t] ? `<span class="bw-inj bw-${t}">${p.injuries[t]}</span>` : '')).join('');
         return `<div class="ts-row${k === s.cur ? ' cur' : ''}${p.dead ? ' dead' : ''}" data-seat="${k}">` +
-          `<span class="ts-chip" style="background:${p.colour}">${esc(p.name)}${p.bot ? ' 🤖' : ''}</span>` +
+          nameChip(s, p, k, p.bot ? ' 🤖' : '') +
           // Light or dark where they stand (light.js; the rules keep p.lit up to date after every action).
           (p.dead ? '' : `<span class="light-dot" title="${p.lit ? 'In light' : 'In the dark'}">${p.lit ? '☀' : '☾'}</span>`) +
           `<span class="ts-obols">${counts.map(([t, n]) => `${obolHTML(t)}<b>${n}</b>`).join('') || '<i>no Obols</i>'}</span>` +
-          `<span class="ts-eq" title="Equipment">🎒${p.inventory.equipment.length}</span>${(p.carry ?? []).map((c) => `<span class="ts-carry${c.lit === false ? ' out' : ''}" title="Carrying: ${esc(describeItem(c))}">${itemIcon(c.item)}</span>`).join('')}${inj}${orderChip(s, p)}` +
+          `<span class="ts-eq" title="Equipment">🎒${p.inventory.equipment.length}</span>${(p.carry ?? []).map((c) => `<span class="ts-carry${c.lit === false ? ' out' : ''}" title="Carrying: ${esc(describeItem(c))}">${itemIcon(c.item)}</span>`).join('')}${orderChip(s, p)}` +
           '</div>';
       }).join('') + tocRow(s)) + (orders ? '<button type="button" class="ts-orders" data-orders>📣 Orders</button>' : '');
     }
