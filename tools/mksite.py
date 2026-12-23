@@ -3,8 +3,11 @@
 #   npx vite build && python3 tools/mksite.py dev <out dir>              (the dev edition, from dist/)
 #   npm run -s build:player && python3 tools/mksite.py player <out dir>  (the player edition, from dist-player/)
 #
-# Writes <out dir>/index.html and <out dir>/assets/, and prints the asset names (the JS name changes every build).
-import re, os, shutil, sys
+# Writes <out dir>/index.html, <out dir>/assets/ and <out dir>/models/, and prints the asset names (the JS name changes
+# every build). Artifacts don't serve .glb files, so each model is wrapped as <name>.glb.json ({"glb": base64}) and
+# the manifest names those. Publish THIS manifest, never public/models/manifest.json: with that one every model
+# fails to load and the game quietly shows its old code-drawn figures and buildings (it happened, 2026-12-23).
+import base64, json, re, os, shutil, sys
 edition, out = sys.argv[1], sys.argv[2]
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 dist = os.path.join(root, 'dist-player' if edition == 'player' else 'dist')
@@ -17,3 +20,18 @@ head = re.sub(r'\s*<meta charset[^>]*>|\s*<meta name="viewport"[^>]*>', '', head
 if edition == 'player': head = head.replace('<title>Board Grid Planner', '<title>Midnight Shift')
 open(os.path.join(out, 'index.html'), 'w').write(head.strip() + '\n' + body.strip() + '\n')
 print(sorted(os.listdir(os.path.join(out, 'assets'))))
+
+models, outm = os.path.join(root, 'public', 'models'), os.path.join(out, 'models')
+if os.path.islink(outm): os.unlink(outm)
+shutil.rmtree(outm, ignore_errors=True)
+for d, _, files in os.walk(models):
+    for f in files:
+        if not f.endswith('.glb'): continue
+        to = os.path.join(outm, os.path.relpath(os.path.join(d, f), models) + '.json')
+        os.makedirs(os.path.dirname(to), exist_ok=True)
+        glb = base64.b64encode(open(os.path.join(d, f), 'rb').read()).decode()
+        open(to, 'w').write(json.dumps({'glb': glb}, separators=(',', ':')))
+manifest = re.sub(r'\.glb"', '.glb.json"', open(os.path.join(models, 'manifest.json')).read())
+missing = [f for f in re.findall(r'"([^"]+\.glb\.json)"', manifest) if not os.path.exists(os.path.join(outm, f))]
+if missing: sys.exit('In the manifest but not in public/models: ' + ', '.join(missing))
+open(os.path.join(outm, 'manifest.json'), 'w').write(manifest)

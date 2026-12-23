@@ -21,7 +21,7 @@ import { gameDoorOverride, doorsAround } from './doors.js';
 import { MONSTERS, spawnMonsters, monstersAct, farthestFromPlayers } from './monsters.js';
 import { turnLimits, activeInjuries, applyDamage, sacrificeCarrier, killPlayer, dropCarried } from './combat.js';
 import { answer as answerReaction } from './reactions.js';
-import { lookAround, teamLooks } from './sight.js';
+import { lookAround, lookAtCells, teamLooks } from './sight.js';
 import { speedMod, gradeIn, sightRange, obolDraw, evidenceSkill, luckLeft, luckPerGame } from './stats.js';
 import { playerLit } from './light.js';
 import { calc, termText } from './calc.js';
@@ -447,6 +447,7 @@ export function newGame(board, setup = {}) {
   }
   // Markers in sight (sight.js): the team starts knowing only what they can see from the start.
   state.seenMarkers = [];
+  state.seenCells = [];   // ...and the spaces they have seen (the map)
   // The TOC's Arcane (tocSkills.js): Black Dice markers known from the start.
   const known = arcaneStart(state, board, start);
   if (known.length) {
@@ -2113,7 +2114,10 @@ function takeStep(state, board, o, events) {
   events.push({ type: 'step', seat: state.cur, from, to: o.i, ...(o.travel ? { teleport: true } : {}) });
   const wasLit = !!pl.lit;
   // What they can see from here (sight.js), as they pass through: shown when they get there.
-  const seen = lookAround(state, board, [{ cell: o.i, range: sightRange(state, pl) }], unlockedFn(state, board));
+  const eyes = [{ cell: o.i, range: sightRange(state, pl) }];
+  const seen = lookAround(state, board, eyes, unlockedFn(state, board));
+  const looked = lookAtCells(state, board, eyes, unlockedFn(state, board));
+  if (looked.length) events.push({ type: 'looked', seat: state.cur, at: o.i, cells: looked });
   if (seen.length) events.push({ type: 'sighted', seat: state.cur, at: o.i, cells: seen });
   if (o.travel) afterTravel(state, board, pl, o, { log, randInt, state }, events);
   leftTruck(state, pl);   // walking off the truck's space: no longer aboard

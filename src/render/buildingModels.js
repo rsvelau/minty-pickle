@@ -88,6 +88,8 @@ export function readBuilding(gltf) {
 export const modelManifest = (fetchFn = globalThis.fetch) => (manifest ??= fetchFn(`${base()}manifest.json`).then((r) => (r.ok ? r.json() : {})));
 export async function fetchModel(file, fetchFn = globalThis.fetch) {
   const res = await fetchFn(base() + file);
+  // (The manifest names a .glb this host doesn't have: try its wrapped twin.)
+  if (!res.ok && file.endsWith('.glb')) return fetchModel(`${file}.json`, fetchFn);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   // (A .json file is a model wrapped as { "glb": base64 }, for hosts that won't serve .glb: as in characters.js.)
   return file.endsWith('.json') ? base64Buffer((await res.json()).glb) : res.arrayBuffer();

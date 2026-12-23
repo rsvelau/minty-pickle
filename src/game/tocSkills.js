@@ -20,7 +20,7 @@
 //   state.cratePick = { round } while the team chooses where a Care Package lands
 import { tocLadder, TOC_PING, TOC_FAITH_USES, TOC_ARCANE } from './toc.js';
 import { cellRange } from './cards/injuries.js';
-import { hidesUntilSeen, sightOn } from './sight.js';
+import { hidesUntilSeen, rememberCells, sightOn } from './sight.js';
 import { isIllusion, dispelIllusion, dropDisguise } from './rakshasa.js';
 import { pingFaster, pingSteps, sanctifyMore, discern, leyExtra, addSteps } from './synergies.js';
 
@@ -56,6 +56,7 @@ export function ping(state, board, cell, ctx, events) {
     const seen = new Set(state.seenMarkers ?? []);
     g.cells.forEach((c, i) => { if (hidesUntilSeen(c.marker) && !seen.has(i) && inside(i)) { seen.add(i); found.push(i); } });
     state.seenMarkers = [...seen];
+    rememberCells(state, g, inside);
   }
   ctx.log(state, `${pl.name} Pings the TOC around ${ctx.label(board, cell)}: ${found.length ? `${found.length} marker${found.length === 1 ? '' : 's'} found` : 'no hidden markers there'}.`);
   if (found.length) events.push({ type: 'sighted', seat: pl.seat, cells: found });

@@ -520,7 +520,7 @@ In a game the editor's tools are hidden and everything you press is in the **doc
   building's name fades in and out. Fork choices there are one compact row (Left / Ahead / Back / Right) above the
   dock; the dice tray folds to its pill and the round summary closes while it's up.
 - **Map** (the icon top right; stays open until tapped again, remembered; `src/play/minimap.js`): a see-through,
-  north-up map of the whole board across the top: walkable ground (stranded cells left dark), walls, windows,
+  north-up map of the whole board across the top: walkable ground (spaces no one has seen yet darker; stranded cells left dark), walls, windows,
   doors (locked: amber; blocked by the game: red), every marker the team has seen (hollow once used), Hazards and
   traps, townsfolk, the investigators (arrows), the monsters and the camera's view. The Global event in play shows
   by name (tap for its card). Tap an investigator or a monster to send the camera there.
