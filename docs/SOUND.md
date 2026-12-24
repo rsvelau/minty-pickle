@@ -54,7 +54,7 @@ a line in the manifest, one name at a time, with no code changes.
 | Silence | trim it: no lead-in (the sound must start on the frame it's played) | none at either end |
 | Variants | 2–4 for anything that repeats (footsteps, dice, hits) | one |
 
-Keep the total for all sounds under ~3 MB: they all load on the first tap.
+Keep the total for all sounds under 4 MB (3.5 MB now; `tests/sound.test.js`): they all load on the first tap.
 
 ## The names
 **Bus**: `ui` (the interface), `sfx` (the board: quieter the further from where the camera looks), `ambience`.
@@ -84,6 +84,7 @@ Keep the total for all sounds under ~3 MB: they all load on the first tap.
 | `monster-appears` | sfx | the monster rises |
 | `monster-defeated` | sfx | the monster is beaten |
 | `swarm` | sfx | an Adze swarm sets out |
+| `atk-…` (37) | sfx | the Attack Obols' scenes: listed in `docs/ATTACK_SCENES.md` |
 | `door-bash` | sfx | a door is bashed |
 | `trap` | sfx | a trap springs |
 | `crate-drop` | sfx | a Care Package falls |
@@ -96,6 +97,9 @@ Keep the total for all sounds under ~3 MB: they all load on the first tap.
 | `cricket` | ambience | each chirp of `amb-crickets`, while that has no recorded loop |
 | `amb-drone` | ambience | after midnight: the low dread (not on the title) |
 | `thunder` | ambience | far off, every 20–50 s after midnight |
+
+In an acted scene (`eventStage.js`): `kit.sound(name, { gain, rate, pan })` for a moment, `kit.sustain(name)` for one that lasts until its
+`.stop()`, or until the scene ends or is tapped away. `sfx()` returns the same `{ stop(seconds) }`.
 
 Adding a sound: give it a recipe in `tools/sounds/recipes.py` and a placeholder in `src/app/sound.js` (`def(name, bus, synth, { gain, cooldown })`) and
 play it with `sfx(name)` where it happens; `tests/sound.test.js` checks every name the code plays exists.

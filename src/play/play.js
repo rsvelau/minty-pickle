@@ -1526,7 +1526,7 @@ export function createPlay({
   // --- an event, acted out (docs/EVENT_SCENES.md) -------------------------------------------
   // A Mindset card: what its investigator sees, and what it does to them. It waits for the pawn to be there and for
   // whatever clip is playing, then has the camera to itself; a tap ends it. One at a time.
-  const eventStage = createEventStage({ group, characters, terrainify, sound: (name) => sfx(name) });
+  const eventStage = createEventStage({ group, characters, terrainify, sound: (name, opts) => sfx(name, opts) });
   const scenes = { wait: null, cur: null, more: [] };     // (`more`: the Tarot Cards bring several at once)
   // What the rules have done already and the scene hasn't come to yet: it shows at the clip's event of that name ('hurt' one
   // blow at a time), or when the scene ends. False when there's no such scene: show it now.
@@ -1594,9 +1594,16 @@ export function createPlay({
     if (far > 0.3) a.face = Math.atan2(dx, dz);
     if (c.filmed) c.filmed = filmScene(c.seat, a.face, { ...SHOTS['attack-rise'], ahead: Math.min(3.5, far / 2), size: SHOTS['attack-rise'].size * Math.max(1, far / 3.2), pair: [0, far] }, c.cell);
   }
+  // What it did to them, on top of the blow's own sound (attackActs.js): bone for a body; for a mind or a spirit, what it leaves.
+  function woundSound(e) {
+    const at = { at: view.actors[e.seat]?.at };
+    if (falls(e.outcome)) { sfx('death', at); return; }
+    if (e.outcome !== 'injured') return;
+    if (e.attack === 'P') { sfx('hurt', at); sfx('injury', at); } else sfx('atk-mark', at);
+  }
   // Extras → Cutscenes: one to look at, no rules behind it. `raider`: a monster already on the board that comes up in it.
   function reviewAttack(e, { raider = null, ...opts } = {}) {
-    if (!attackScene(e, (acted) => { if (acted !== true) return; const [line, good] = hurtLine(e, e.tierName, g()?.players[e.seat]?.name); onAttack({ attack: e.attack }); onSceneSays(attackLine(e.attackTier, line), good); sfx(good ? 'blocked' : 'hurt'); if (falls(e.outcome)) scenes.cur.falls = true; }, { patience: 20, ...opts })) return false;
+    if (!attackScene(e, (acted) => { if (acted !== true) return; const [line, good] = hurtLine(e, e.tierName, g()?.players[e.seat]?.name); onAttack({ attack: e.attack }); onSceneSays(attackLine(e.attackTier, line), good); woundSound(e); if (falls(e.outcome)) scenes.cur.falls = true; }, { patience: 20, ...opts })) return false;
     if (raider) risesIn({ ...raider, tier: e.attackTier }, () => sfx('monster-appears'));
     return true;
   }
@@ -3082,8 +3089,7 @@ export function createPlay({
               const [line, good] = hurtLine(e, tierName, player?.name);
               onAttack({ seat: e.seat, cell: e.cell, attack: e.attack });
               onSceneSays(attackLine(e.attackTier, line), good);
-              if (falls(e.outcome) || e.outcome === 'injured') sfx(falls(e.outcome) ? 'death' : 'hurt', { at: view.actors[e.seat]?.at });
-              if (e.outcome === 'injured') sfx('injury');
+              woundSound(e);
               onAttacked({ ...e, player });
             } else closeUp(() => view.actors[e.seat]?.at ?? null, () => {
               onAttack({ seat: e.seat, cell: e.cell, attack: e.attack });

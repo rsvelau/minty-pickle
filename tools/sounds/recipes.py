@@ -370,3 +370,176 @@ def _():                             # one cricket: pulses of a wing's scrape, s
     f = r(4150, 4900); m = Mix(.5); p = r(-.8, .8); n = int(rng_().integers(3, 6))
     for k in range(n): d = .021; t = T(d); m.put(np.sin(2 * np.pi * np.cumsum(f * (1 - .02 * t / d)) / SR) * np.sin(np.pi * t / d) ** .8 * (1 + .3 * np.sin(2 * np.pi * 260 * t)), k * .036, .6 + .4 * min(1, k / 2), p)
     return room(m.b, .5, .12, bright=8000)
+
+# --- the Attack Obols (docs/ATTACK_SCENES.md) --------------------------------------------------
+# Something unseen strikes: only what it does is heard, never what it is. So no throat, claw, wing or hoof, no glass, clock or
+# fly (those are evidence), and only breath from whoever is struck. Physical is things; Mental is inside the head, dry and in
+# stereo; Spiritual is air. The long ones (marked "until") are cut off by the scene when their moment ends (kit.sustain).
+def scrape(d, rate, modes, rumble=.5):
+    """Something heavy pushed over a floor: it sticks and slips, `rate` (hertz, an array) times a second."""
+    x = np.zeros(N(d)); t = 0.0; rate = rate * (1 + .35 * wander(d, 18))
+    while t < d - .004: i = min(N(t), len(x) - 1); x[i] += r(.4, 1); t += r(.7, 1.3) / max(25, rate[i])
+    y = fftconvolve(x, modal(.09, modes, .0008))[:len(x)]
+    return norm(y) + rumble * norm(lp(noise(d), 260) * (.5 + .5 * np.abs(wander(d, 30)))) + .25 * norm(bp(noise(d), 700, 3200) * np.abs(wander(d, 40)))
+OAK = [(148, .03, 1), (262, .022, .9), (415, .016, .7), (690, .01, .5), (1120, .007, .3)]
+TIN = [(210, .04, .7), (530, .05, .8), (940, .05, .7), (1630, .04, .5), (2710, .03, .35), (3900, .02, .2)]
+def breath_(d, f0=(900, 1500, 2700), way=1):   # a breath with no voice in it: way 1 out, -1 in
+    k = curve(d, (0, .85), (d * .4, 1.15), (d, .8)); x = sum(sweep(noise(d), f * k, 3) / (1 + .5 * i) for i, f in enumerate(f0)) + .25 * hp(noise(d), 3500)
+    return norm(x) * (curve(d, (0, 0), (d * .18, 1), (d * .5, .5), (d, 0)) if way > 0 else curve(d, (0, 0), (d * .7, 1), (d * .9, .6), (d, 0)))
+def drones(d, fs, top=1200): 
+    m = Mix(d)
+    for k, f in enumerate(fs): ph = 2 * np.pi * np.cumsum(np.broadcast_to(f, (N(d),)) * (1 + .003 * wander(d, 5))) / SR; m.put(lp(sum(np.sin(h * ph + r(0, 6)) / h ** 1.3 for h in range(1, 9)), top), 0, 1, (-1) ** k * min(.8, .25 * k))
+    return norm(m.b)
+def shaped(x, *pts): return x * curve(len(x) / SR, *pts)[:len(x), None]
+
+@sound('atk-tug', -25, 2, .06)
+def _():                             # a collar or a cuff taken hold of, and drawn tight
+    return body(Mix(.5).put(cloth(.12, .008, .03, 700, 4200), 0, .9).put(scrape(.26, curve(.26, (0, 60), (.26, 210)), [(1300, .004, 1), (2300, .003, .7)], .1) * curve(.26, (0, 0), (.2, 1), (.26, 0)), .07, .35).mono, t60=.2)
+@sound('atk-yank', -18, 2, .05)
+def _():                             # hauled off their feet: the cloth cracks, the air goes with them
+    m = Mix(.7).put(cloth(.09, .002, .018, 800, 7000), 0, 1.6).put(thump(88, .3, .05), 0, 1).put(whoosh(.42, curve(.42, (0, 320), (.12, 1300), (.42, 380)), .3, 1.4), 0, 1.1)
+    return body(m.put(cloth(.2, .02, .05), .08, .6).mono)
+@sound('atk-fling', -21, 2, .06)
+def _():
+    d = .42; x = whoosh(d, curve(d, (0, 260), (.2, 1150), (d, 420)), .55, 1.2); return Mix(.5).put(x).put(bp(noise(d), 500, 3000) * np.abs(np.sin(2 * np.pi * 15 * T(d))) ** 3 * curve(d, (0, 0), (.2, .7), (d, 0)), 0, .5).mono
+def fallen(m, hands=(.0, .035)):
+    m.put(sat(thump(70, .4, .07, 2), 1.6), .02, 1.4).put(lp(noise(.2), 520) * hit_env(.2, .002, .035), .02, 2)
+    for t in hands: m.put(lp(noise(.05), 2400) * hit_env(.05, .0006, .007), t, .8)
+    return m.put(cloth(.2, .01, .05), .03, .4)
+@sound('atk-land-floor', -18, 2, .06)
+def _():                             # someone, on boards: the hands, then the rest of them, and the floor answers
+    m = fallen(Mix(.9)); 
+    for t, g in ((.02, 1), (.11, .4)): m.put(wood(r(92, 118), .5, .09, .005), t, g * 1.3)
+    return body(m.put(grains(.25, 30, lambda: wood(r(300, 700), .08, .015), lambda t: np.exp(-t / .1)), .06, .25).mono, t60=.55, wet=.17)
+@sound('atk-land-ground', -18, 2, .06)
+def _(): return room(fallen(Mix(.9)).put(dirt(.45, 260, .13), .01, .75).mono, **STREET)
+@sound('atk-budge-wood', -23, 2)
+def _(): d = .2; return body(Mix(.35).put(scrape(d, curve(d, (0, 70), (d, 130)), OAK) * curve(d, (0, 0), (.02, 1), (.12, .7), (d, 0))).put(wood(140, .2, .04), .17, .6).mono, t60=.5, wet=.18)
+@sound('atk-budge-metal', -23, 2)
+def _(): d = .2; return body(Mix(.45).put(scrape(d, curve(d, (0, 90), (d, 170)), TIN, .3) * curve(d, (0, 0), (.02, 1), (.12, .7), (d, 0))).put(metal(410, .3, .05, 14, 6), .17, .35).mono, t60=.5, wet=.18)
+def run_up(modes, lo, hi, rum): d = .4; return scrape(d, curve(d, (0, lo), (d, hi)), modes, rum) * curve(d, (0, 0), (.06, .3), (.33, 1), (d, 0))
+@sound('atk-slide-wood', -19, 2)     # (the blow comes 0.34 s in: attackActs.js)
+def _(): return body(Mix(.45).put(run_up(OAK, 70, 260, .8)).mono, t60=.4, wet=.15)
+@sound('atk-slide-metal', -20, 2)
+def _(): return body(Mix(.45).put(run_up(TIN, 90, 330, .5)).put(grains(.34, 45, lambda: metal(r(500, 900), .1, .02, 8, 6), lambda t: t / .34), 0, .3).mono, t60=.4, wet=.15)
+@sound('atk-ram-wood', -16, 2, .05)
+def _():
+    m = Mix(1).put(thump(66, .4, .07, 2), 0, 1.4).put(lp(noise(.12), 800) * hit_env(.12, .001, .025), 0, 1.6).put(wood(r(110, 135), .5, .09, .003), 0, 1.6).put(cloth(.15, .005, .04), .01, .4)
+    return body(m.put(wood(r(170, 210), .3, .05, .002), .19, .7).put(thump(80, .2, .04), .19, .5).mono, t60=.5, wet=.16)      # (it rocks, and comes back down)
+@sound('atk-ram-metal', -16, 2, .05)
+def _():
+    m = Mix(1.2).put(thump(68, .4, .07, 2), 0, 1.3).put(lp(noise(.12), 900) * hit_env(.12, .001, .025), 0, 1.5).put(metal(r(230, 290), .8, .14, 26, 9, .0012), 0, .6).put(cloth(.15, .005, .04), .01, .4)
+    return body(m.put(metal(r(380, 460), .5, .07, 18, 7), .2, .3).put(grains(.4, 28, lambda: metal(r(700, 1500), .15, .03, 7, 5), lambda t: np.exp(-t / .14)), .05, .25).mono, t60=.5, wet=.16)
+@sound('atk-chair', -19, 2, .05)
+def _():                             # a wooden chair over on its back: the rail, the legs, still
+    m = Mix(.9)
+    for t, f, g in ((0, 235, 1), (.045, 330, .7), (.15, 270, .5), (.2, 390, .32), (.25, 350, .16)): m.put(wood(f * r(.95, 1.05), .3, .045, .0009), t, g * 1.3).put(thump(110, .15, .03), t, g * .6)
+    return body(m.mono, t60=.5, wet=.17)
+@sound('atk-bins', -18, 2, .05)
+def _():                             # dustbins: one into the other, and a lid going round and round on its rim
+    m = Mix(2).put(thump(75, .4, .07), 0, .8)
+    for t, f, g in ((0, 190, 1), (.06, 260, .8), (.17, 215, .55), (.3, 300, .3)): m.put(metal(f * r(.95, 1.05), 1, .16, 26, 11, .001), t, g * .7).put(lp(noise(.08), 1500) * hit_env(.08, .0006, .015), t, g * .8)
+    t, gap = .42, .15
+    while gap > .022: m.put(metal(r(610, 660), .3, .06, 12, 5, .0006), t, .1 + gap * 1.5); t += gap; gap *= .84
+    return room(m.mono, **STREET)
+def jerks(d): t = T(d); return .45 + .55 * np.clip(np.sin(2 * np.pi * 2.2 * t - 1.1), 0, 1) ** .7
+@sound('atk-drag-floor', -19, 1, .05)     # until 'free'
+def _():
+    d = 1.5; j = jerks(d); x = bp(noise(d), 260, 2600) * (.5 + .5 * np.abs(wander(d, 35))) * j * 1.4 + .4 * scrape(d, 60 + 70 * j, OAK, .4) * j; m = Mix(1.7).put(x)
+    for k in range(3): m.put(wood(r(100, 140), .3, .05, .003), .12 + .455 * k, .8).put(lp(noise(.05), 1800) * hit_env(.05, .001, .008), .25 + .455 * k, .9)      # (a heel; a hand after something to hold)
+    return body(m.mono, t60=.4, wet=.14)
+@sound('atk-drag-leaves', -19, 1, .05)     # until 'free'
+def _():
+    d = 1.5; j = jerks(d); e = lambda t: float(j[min(len(j) - 1, N(t))]); m = Mix(1.7).put(grains(d, 420, lambda: grit(1700, 8500), e), 0, .9).put(bp(noise(d), 900, 6500) * (.3 + .7 * np.abs(wander(d, 50))) * j, 0, .9)
+    return room(m.put(lp(noise(d), 380) * j, 0, 1.3).mono, **STREET)
+@sound('atk-leaves', -24, 2, .06)
+def _():                             # leaves going up all at once, and down again
+    d = 1.1; e = lambda t: float(np.interp(t, (0, .06, .3, 1.1), (0, 1, .45, 0))); return Mix(1.3).put(grains(d, 260, lambda: grit(2200, 9000), e)).put(whoosh(.5, curve(.5, (0, 500), (.1, 1500), (.5, 600)), .2, 1), 0, .5).mono
+@sound('atk-guard', -19, 2, .05)
+def _():                             # taken on the forearms; the boots give a little, and hold
+    m = Mix(.9).put(thump(105, .25, .045), 0, 1.1).put(lp(noise(.09), 1100) * hit_env(.09, .0008, .014), 0, 1.7).put(cloth(.14, .004, .03), 0, .7)
+    return body(m.put(bp(noise(.3), 500, 3400) * (.4 + .6 * np.abs(wander(.3, 60))) * curve(.3, (0, 0), (.04, 1), (.3, 0)), .07, .55).put(dirt(.25, 160, .1), .08, .3).mono, t60=.35)
+@sound('atk-gasp', -26, 2, .05)
+def _(): return Mix(.6).put(breath_(.42, way=-1)).mono
+
+@sound('atk-ear', -25, 3, .03)
+def _(): return Mix(.8).put(whisper(.6), 0, 1).put(breath_(.3), .5, .15).mono        # close to one ear; there is nothing in it to make out
+@sound('atk-inside', -19, 1, .02, True)     # until 'free'
+def _():                             # and then inside: more of them, and more, over a note that sours
+    d = 2.1; m = Mix(d + .2)
+    for k in range(9): m.put(whisper(r(.7, 1.2)), k * .13, .22 + .05 * k, r(-1, 1))
+    m.put(shaped(drones(d, (curve(d, (0, 185), (d, 178)), curve(d, (0, 185), (d, 197)), curve(d, (0, 554), (d, 523)))), (0, 0), (.1, .6), (1.2, 1), (d, 0)), 0, .55)
+    return m.put(sat(thump(62, .5, .1), 2), 0, .35).b
+@sound('atk-knuckles', -23, 2, .05)
+def _():                             # a hand closing that nobody told to: the joints, one after another
+    m = Mix(.6)
+    for k in range(5): m.put(wood(r(900, 1700), .05, .006, .0003), .05 + k * r(.05, .075), r(.5, 1)).put(wood(r(300, 420), .06, .01, .001), .05 + k * .062, .4)
+    return body(m.put(scrape(.45, curve(.45, (0, 45), (.45, 100)), [(700, .005, 1), (1250, .004, .6)], .05) * curve(.45, (0, 0), (.3, 1), (.45, 0)), 0, .25).mono, t60=.15, wet=.06)
+@sound('atk-clamp', -18, 1, .03, True)     # until 'free'
+def _():                             # over the mouth. The breath has nowhere to go; the arm shakes with trying
+    d = 1.8; m = Mix(2).put(lp(noise(.06), 2600) * hit_env(.06, .0005, .01), 0, 1.8).put(thump(125, .2, .035), 0, 1)
+    for k in range(4): m.put(lp(breath_(.34, (420, 760, 1500), (-1) ** k), 1200), .12 + k * .36, .8, r(-.2, .2))
+    m.put(scrape(d, curve(d, (0, 40), (.7, 75), (d, 50)), [(900, .004, 1), (1500, .003, .6)], .05) * curve(d, (0, 0), (.3, 1), (d, 0)), 0, .14)
+    return m.put(shaped(drones(d, (92.5, 98, 277)), (0, 0), (.2, .7), (1, 1), (d, 0)), 0, .33).b
+@sound('atk-sway', -23, 1, .02, True)
+def _():                             # the inner ear lets go: two notes that will not agree which way is up
+    d = 1.4; return Mix(d).put(shaped(drones(d, (curve(d, (0, 130), (.6, 146), (d, 117)), curve(d, (0, 131), (.6, 118), (d, 139))), 700), (0, 0), (.4, 1), (d, 0)), 0, 1).put(sat(thump(48, .3, .06, 1.6, .012), 2), .02, .5).put(sat(thump(56, .3, .05, 1.6, .012), 2), .17, .35).b
+@sound('atk-spin', -18, 1, .02, True)     # until 'free'
+def _():                             # falling, and never any nearer the ground; round and round the head
+    d = 2.1; t = T(d); L = np.zeros(N(d)); m = Mix(d + .1)
+    for k in range(7):               # (voices an octave apart, all sliding down; each fades in at the top and out at the bottom)
+        o = (k - t * .75) % 7; ph = 2 * np.pi * np.cumsum(41 * 2 ** o) / SR; L += np.sin(ph) * np.exp(-((o - 3) / 1.35) ** 2)
+    a = np.sin(2 * np.pi * 1.35 * t); e = curve(d, (0, 0), (.12, 1), (1.5, .8), (d, 0)); w = sweep(noise(d), 520 + 260 * a, 1.6)
+    m.b[:N(d)] += np.stack([(L * .5 + w * .8) * e * (1 - .65 * a), (L * .5 + w * .8) * e * (1 + .65 * a)], 1); return m.put(thump(52, .5, .12), 0, .8).b
+@sound('atk-press', -21, 1, .02, True)     # until 'free'
+def _():                             # held out: it leans on the door of the mind, in and in
+    d = 1.6; t = T(d); beat = .55 + .45 * np.sin(2 * np.pi * np.cumsum(curve(d, (0, 3), (d, 11))) / SR); return Mix(d).put(shaped(drones(d, (138.6, 146.8, 415.3)), (0, 0), (.1, .8), (1, 1), (d, 0)) * beat[:, None], 0, 1).put(lp(noise(d), 300) * beat * curve(d, (0, 0), (.1, 1), (d, 0)), 0, .7).b
+@sound('atk-release', -21, 1, .02, True)
+def _():                             # it lets go, all at once: a pop in the ears, a thin ringing, the night back again
+    d = 1.3; t = T(d); m = Mix(1.4).put(whoosh(.16, curve(.16, (0, 2600), (.16, 300)), .8, 1.2), 0, .8).put(thump(150, .2, .03, 2.4), .13, .45)
+    for f, p in ((2790, -.5), (2822, .5)): m.put(np.sin(2 * np.pi * f * t) * hit_env(d, .01, .3), .14, .07, p)
+    return room(m.b, .8, .15)
+@sound('atk-mumble', -24, 2, .03)
+def _():                             # a name, said badly, by something that has only heard it once
+    v = murmur(.62, 132, .19)[::-1]; return room(lp(np.concatenate([v, np.zeros(N(.1))]), 1500), .5, .3, bright=2000)
+
+@sound('atk-draught', -23, 1, .04, True)
+def _():                             # a cold breath of air behind them, where there's no window
+    d = 1.6; e = curve(d, (0, 0), (.8, 1), (d, 0)); m = Mix(1.7).put(sweep(noise(d), curve(d, (0, 380), (.8, 760), (d, 420)), 7) * e, 0, 1, -.35).put(sweep(noise(d), curve(d, (0, 570), (.9, 1180), (d, 610)), 12) * e, 0, .7, .4)
+    return room(m.put(lp(noise(d), 240) * e, 0, .8).b, 1.1, .3, bright=2500)
+@sound('atk-shiver', -26, 2, .05)
+def _(): d = .6; return Mix(.7).put(breath_(d) * (.35 + .65 * np.abs(np.sin(2 * np.pi * 5.5 * T(d))))).mono
+@sound('atk-through', -17, 1, .03, True)
+def _():                             # in at the back (the sound goes under), out at the chest 0.55 s on (and opens again)
+    d = 1.5; x = sweep(noise(d), curve(d, (0, 1600), (.12, 700), (.5, 330), (.6, 2600), (d, 600)), 1.3, 'lp') * curve(d, (0, .1), (.08, 1), (.45, .55), (.6, 1), (d, 0))
+    m = Mix(1.6).put(x, 0, 2.2).put(sat(thump(62, .5, .1, 2.2), 2), 0, .7); m.put(shaped(drones(1.0, (233, 247, 466), 2400), (0, 0), (.06, 1), (1.0, 0)), .52, .5); return room(m.put(breath_(.5), .55, .45).b, 1.3, .28)
+@sound('atk-lift', -18, 1, .02, True)     # until 'drop'
+def _():                             # up by the breastbone: the air climbs, and climbs, and has them
+    d = 2.0; up = curve(d, (0, 1), (1.1, 1.6), (d, 1.9)); e = curve(d, (0, 0), (.4, .8), (1.1, 1), (d, 0)); m = Mix(2.1).put(shaped(drones(d, (110 * up, 116.5 * up, 220 * up, 331 * up), 1800), (0, 0), (.4, .8), (1.1, 1), (d, 0)), 0, .5)
+    for p, q in ((-.6, 1), (.6, 1.5)): m.put(sweep(noise(d), 430 * q * up, 6) * e, 0, 1, p)
+    return m.put(sat(thump(60, .4, .09), 2), .38, .35).b
+@sound('atk-weigh', -17, 1, .02, True)     # until 'free'
+def _():                             # all of it, down on top of them
+    d = 2.0; e = curve(d, (0, 0), (.12, 1), (1.2, .75), (d, 0)); m = Mix(2.2).put(sat(thump(52, .8, .2, 2.6, .01), 3), 0, .7).put(bp(noise(d), 110, 520) * e, 0, 2)
+    m.put(shaped(drones(d, (curve(d, (0, 98), (.4, 66), (d, 60)), curve(d, (0, 104), (.4, 70), (d, 63)), curve(d, (0, 196), (.4, 139), (d, 131))), 1300), (0, 0), (.12, 1), (d, 0)), 0, .9)
+    return m.put(whoosh(.5, curve(.5, (0, 1500), (.16, 500), (.5, 160)), .2, 1), 0, .9).b
+@sound('atk-part', -20, 1, .03, True)
+def _():                             # it can't get in: it goes by on either side
+    d = 1.2; m = Mix(1.3)
+    for p, k in ((-.9, 1), (.9, 1.14)): m.put(whoosh(d, curve(d, (0, 300 * k), (.45, 1050 * k), (d, 260 * k)), .38, 2), .02 * k, 1.1, p)
+    return room(m.put(ring(660) * .3, 0, .35).put(thump(90, .3, .06), 0, .5).b, 1.2, .25)
+
+@sound('atk-boom', -16, 1, .04)
+def _(): return Mix(1).put(sat(thump(38, .9, .2, 2.6), 2.2), 0, 1.5).put(lp(noise(.5), 170) * hit_env(.5, .002, .09), 0, 2).mono     # under a Savage or a Devastating one
+@sound('atk-mark', -20, 1, .02, True)
+def _():                             # what it leaves behind in the mind or the spirit
+    d = 1.5; m = Mix(1.7)
+    for f, p in ((233, -.6), (247, .6), (698, .1)): m.put(lp(bowed(f, d), 1500) * curve(d, (0, 0), (.15, 1), (.6, .45), (d, 0)), 0, .17, p)
+    return room(m.put(thump(70, .5, .12), 0, .35).b, 1.5, .28)
+def heave(d, big):                   # the ground opens, over d seconds: earth and stones pushed up and rolling off
+    e = lambda t: float(np.interp(t, (0, .08, d * .6, d), (0, 1, .7, 0))); m = Mix(d + .5).put(bp(noise(d), 90, 420) * curve(d, (0, 0), (.08, 1), (d * .6, .8), (d, 0)), 0, 1.5 * big).put(grains(d, 150 * big, lambda: grit(600, 4200), e), 0, 1.8)
+    return m.put(grains(d, 16 * big, lambda: Mix(.16).put(wood(r(160, 420), .15, .014, .002)).put(lp(noise(.05), 1100) * hit_env(.05, .001, .008), 0, 1.4).mono, e), 0, 1.6).put(sat(thump(54, .6, .12), 3), 0, .6)
+@sound('atk-ground', -18, 1, .04)
+def _(): return room(heave(.95, 1).mono, .8, .16)
+@sound('atk-ground-big', -16, 1, .03)
+def _(): return room(heave(1.6, 1.5).put(sat(thump(46, .8, .18), 3), .35, .8).mono, 1.1, .2)

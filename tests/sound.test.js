@@ -58,3 +58,11 @@ test('the made sounds: every name has its files, no strays, and not too much to 
   assert.ok(total < 4e6, `${(total / 1e6).toFixed(1)} MB of sounds`);
   for (const f of await readdir('public/sounds/made')) assert.ok(listed.includes(`sounds/made/${f}`), `${f} is not in the manifest`);
 });
+
+test('the Attack Obols: every sound their scenes play exists, and none is made for nothing', async () => {
+  const src = await readFile('src/play/attackActs.js', 'utf8') + await readFile('src/play/play.js', 'utf8');
+  const used = new Set([...src.matchAll(/'(atk-[a-z-]+)'/g)].map((m) => m[1]));
+  for (const m of src.matchAll(/`(atk-[a-z]+)-\$\{made\}`/g)) for (const made of ['wood', 'metal']) used.add(`${m[1]}-${made}`);
+  const made = Object.keys(SOUNDS).filter((n) => n.startsWith('atk-'));
+  assert.deepEqual([...used].sort(), made.sort());
+});

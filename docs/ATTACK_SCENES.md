@@ -32,6 +32,26 @@ Never the same way twice running.
 - **Savage / Devastating:** harder and further (`FORCE`), then `Rise_Savage` / `Rise_Devastating`: they turn to where the raider comes up out of the ground.
   It isn't drawn until then. Beside a Devastating one they go over backwards.
 
+## What it sounds like
+Only what it does is heard, never what it is: no throat, claw, wing or hoof; no glass, clock or fly (evidence); the only breath is that of whoever is struck.
+Made by `tools/sounds/recipes.py` (all `atk-`); louder and deeper with the tier (`loud()` in `attackActs.js`), with `boom` under a Savage or Devastating one.
+
+| | Before | The blow | After |
+|---|---|---|---|
+| **Thrown** | `tug` (the collar) | `yank`, `chair` / `bins`, `fling` | `land-floor` / `land-ground`, `gasp` |
+| **Dragged** | `tug` | `yank`, `land-…`, `drag-floor` / `drag-leaves` until let go | `gasp` |
+| **Shoved** | `budge-wood` / `-metal`, `slide-…` | `ram-wood` / `ram-metal` | `land-…`, `gasp` |
+| **Whisper** | `ear` on one side, then the other | `inside` until let go | `release`, `gasp` |
+| **Puppet** | `knuckles` | `clamp` until let go | `release`, `gasp` |
+| **Vertigo** | `sway` | `spin` until let go, `land-…` | `release`, `gasp` |
+| **Through** | `draught`, `shiver` | `through` | `gasp`, `land-…` |
+| **Lifted** | `draught` | `lift`, cut dead when dropped; `leaves` | `gasp`, `land-…` |
+| **Weighed** | `draught` | `weigh` until let go; indoors the house creaks, outdoors `leaves` | `gasp` |
+| Held off | the same | `guard` (P), `press` then `release` (M), `part` (S) | |
+| Sluggish | `tug` / `ear` / `draught` | `tug` / `mumble` / `shiver` | |
+
+The wound (`woundSound` in `play.js`): Physical `hurt` and `injury`; Mental and Spiritual `mark`; `death` for any. What rises: `ground` / `ground-big` under `monster-appears`.
+
 ## How it works
 - Clips: `tools/blender/make_event_anims_8.py` → `event-clips-8.glb` (26, each with a `_Short`). Look at them on `/tools/clip-sheet/?clips=Omen_Thrown,Blow_Thrown` (dev server);
   `LIB=investigators/event-clips-8.glb node tools/sink_check.mjs all 4` measures what goes through the ground (long robes do, when they kneel).

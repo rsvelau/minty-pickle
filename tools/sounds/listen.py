@@ -8,6 +8,9 @@ own = {'ui-tap': .7, 'footstep': .55, 'monster-step': .7}
 GROUPS = [
  ('Monsters', 'monster-howl monster-roar monster-attack monster-step monster-appears monster-defeated swarm'),
  ('Blows and wounds', 'hit hit-weak blocked hurt injury death'),
+ ('Attack Obols: Physical', 'atk-tug atk-yank atk-fling atk-chair atk-bins atk-land-floor atk-land-ground atk-drag-floor atk-drag-leaves atk-budge-wood atk-slide-wood atk-ram-wood atk-budge-metal atk-slide-metal atk-ram-metal atk-guard atk-gasp'),
+ ('Attack Obols: Mental', 'atk-ear atk-inside atk-knuckles atk-clamp atk-sway atk-spin atk-press atk-release atk-mumble atk-mark'),
+ ('Attack Obols: Spiritual and the rest', 'atk-draught atk-shiver atk-through atk-lift atk-weigh atk-leaves atk-part atk-boom atk-ground atk-ground-big'),
  ('Weapons and skills', 'shot reload swing stab throw cast use'),
  ('Table and cards', 'dice-roll dice-slot card coin found evidence craft heal skill-launch ui-tap'),
  ('On foot', 'footstep splash rustle hide walkie spark'),

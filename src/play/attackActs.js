@@ -4,6 +4,8 @@
 //   Physical   things move: furniture, rugs, leaves, dust
 //   Mental     nothing moves but them: blue rings that close on whatever it has hold of
 //   Spiritual  a pale green breath of air: through them, under them, or down on top of them
+// The sounds are their own (`atk-`: tools/sounds/recipes.py), harder and deeper the harder the tier; the long ones stop with the
+// moment they belong to. What the wound itself sounds like is play.js's (woundSound).
 import * as THREE from 'three';
 import { fade, halo, poolOf, softBall } from './softLight.js';
 import { dust } from './townActs.js';
@@ -21,9 +23,16 @@ const BLUE = 0x2456ff, GREEN = 0x86d8a0;
 function base(kit) {
   const { out } = kit, name = () => kit.clip.replace(/_Short$/, ''), f = FORCE[out.tier] ?? 0.5;
   const through = lands(out.outcome) && out.tier !== 'sluggish';
-  let pool = null, up = 0, puff = null;
+  let pool = null, up = 0, puff = null, held = null;
+  const loud = (g = 1, more) => ({ gain: g * (0.75 + 0.45 * f), rate: 1.07 - 0.13 * f, ...more });
+  const say = (n, g, more) => kit.sound(n, loud(g, more));
   return {
-    f, through,
+    f, through, say,
+    // One long sound at a time, until quiet().
+    hold: (n, g) => { held?.stop(0.05); held = kit.sustain(n, loud(g)); },
+    quiet: (fade) => { held?.stop(fade); held = null; },
+    // (Not one who has died: that sound has its own fall.)
+    down: (g) => out.fell || say(out.inside ? 'atk-land-floor' : 'atk-land-ground', g),
     is: (p) => name().startsWith(p),
     // Moved over the ground only if they're going to get up again (else the Death clip has them).
     moved: through && !falls(out.outcome),
@@ -36,8 +45,9 @@ function base(kit) {
         pool = kit.glow(poolOf(r), TIER_INFO[out.tier].colour);
         pool.position.set(at.x, 0.02, at.z); kit.root.add(pool);
         puff = dust(kit, at.x, at.z, big ? 1.3 : 0.8, thin(out));
+        kit.sound(big ? 'atk-ground-big' : 'atk-ground');
       });
-      kit.once('land', () => kit.sound('throw'));
+      kit.once('land', () => this.down(0.8));
       if (!pool) return;
       up += dt;
       const k = Math.min(1, up / 0.3) * Math.max(0, 1 - (up - 0.9) / 1.4);
@@ -63,7 +73,8 @@ function physical(kit) {
   const puffs = [], thing = sight.thing === 'leaf' || (how === 'Shoved' && out.tier === 'sluggish') ? null : kit.part(sight.thing, sight.words.sign), half = SIDEWAYS[sight.thing] ?? 0;
   const leaves = sight.thing === 'leaf' ? litter(kit, 30, 0.55, 0.5 + far / 2, start / 2) : [];
   const puff = (x, z, w) => puffs.push(dust(kit, x, z, w, thin(out)));
-  let x = 0, z = 0, y = 0, tip = -1, rock = -1, px = 0;
+  const tin = ['newsbox', 'gurney', 'bins'].includes(sight.thing), made = tin ? 'metal' : 'wood';
+  let x = 0, z = 0, y = 0, tip = -1, rock = -1, px = 0, ran = false;
   if (thing && how === 'Shoved') { x = start; px = start + 0.5 + 1.2 * (out.room ?? 1) + half; if (sight.side) thing.rotation.y = Math.PI / 2; } else z = start;
   if (thing) {
     if (how === 'Thrown') thing.position.set(sight.thing === 'chair' ? 0.12 : 0, 0, start - (sight.thing === 'chair' ? 0.72 : 1.0));
@@ -74,25 +85,33 @@ function physical(kit) {
   const back = thing?.position.z ?? 0, home = px, touch = 0.24 + half;
   return (dt, t) => {
     b.rise(dt);
-    once('creak', () => { sound(how === 'Dragged' ? 'rustle' : inside ? 'door-creak' : 'footstep'); });
+    once('creak', () => { if (thing && how === 'Shoved') b.say(`atk-budge-${made}`); else b.say('atk-tug', b.is('Feeble') ? 1.3 : 1); });
     if (b.is('Omen') || b.is('Feeble')) {
       // A first small movement; and it's off.
       if (how === 'Shoved' && kit.ev.creak !== undefined && t >= kit.ev.creak) {
         const nudge = 0.12 * ease((t - kit.ev.creak) / 0.15);
         const end = kit.ev.hurt ?? kit.len(), run = ease((t - (end - 0.34)) / 0.34) ** 1.6;
+        if (thing && !ran && t >= end - 0.34) { ran = true; b.say(`atk-slide-${made}`); }
         const to = b.is('Feeble') ? home - 0.4 : start + (b.through ? touch : 0.42 + half);
         px = home - nudge - (home - nudge - to) * run;
       }
       if (how === 'Dragged' && leaves.length && kit.ev.creak !== undefined && t >= kit.ev.creak) { const o = leaves[Math.floor(t * 60) % leaves.length]; if (o.position.y < 0.02) o.rotation.y += dt * 12; }
     }
     once('hurt', () => {
-      sound(b.is('Ward') ? 'hit-weak' : 'hit');
+      if (b.is('Ward')) b.say('atk-guard');
+      else if (b.is('Feeble')) b.say('atk-tug', 1.2);
+      else b.say(how === 'Shoved' && thing ? `atk-ram-${made}` : 'atk-yank');
+      if (b.is('Ward') && thing && how === 'Shoved') b.say(`atk-ram-${made}`, 0.5);
+      if (b.is('Blow') && f > 0.5) b.say('atk-boom', 0.9);
       rock = 0;
       if (how === 'Thrown') tip = 0;
       if (b.is('Ward')) { puff(0, 0.1, 0.45); for (const o of leaves.slice(0, 12)) scatter(kit, o, V(o.position.x * 2.5, kit.rnd(0.4, 1.1), -0.8)); }
     });
-    once('land', () => { if (b.is('Rise')) return; sound('throw'); puff(x, z + 0.45, 0.35 + 0.4 * f); if (how === 'Thrown' || how === 'Dragged') for (const o of leaves.splice(0, 8)) scatter(kit, o, V(kit.rnd(-0.9, 0.9), kit.rnd(0.5, 1.2), kit.rnd(-0.4, 0.6))); });
-    once('drag', () => sound('rustle'));
+    once('land', () => { if (b.is('Rise')) return; b.down(); puff(x, z + 0.45, 0.35 + 0.4 * f); if (how === 'Thrown' || how === 'Dragged') for (const o of leaves.splice(0, 8)) scatter(kit, o, V(kit.rnd(-0.9, 0.9), kit.rnd(0.5, 1.2), kit.rnd(-0.4, 0.6))); });
+    once('fly', () => b.say('atk-fling'));
+    once('drag', () => { if (!out.fell) b.hold(inside ? 'atk-drag-floor' : 'atk-drag-leaves'); });
+    once('free', () => { b.quiet(0.12); });
+    once('up', () => { if (!out.fell) { sound('atk-gasp'); sound('rustle', { gain: 0.6 }); } });
     if (b.is('Blow') && b.moved) {
       if (how === 'Thrown') {
         // Back off their heels, then the whole way forward.
@@ -112,15 +131,14 @@ function physical(kit) {
     // The furniture.
     if (thing && how === 'Thrown' && tip >= 0) {
       tip = Math.min(1, tip + dt / 0.42);
-      if (sight.thing === 'chair') { thing.rotation.x = -1.5 * tip * tip; thing.position.z = back - 0.3 * tip; thing.position.y = 0.2 * tip * tip; if (tip >= 1 && rock >= 0) { rock = -1; sound('timber'); puff(0.12, back - 0.7, 0.4); } }
-      else { thing.position.z = back - 0.22 * ease(tip); thing.rotation.y = 0.16 * ease(tip) + 0.05 * Math.sin(tip * 20) * (1 - tip); if (rock >= 0) { rock = -1; sound('smash'); puff(0, back, 0.6); } }
+      if (sight.thing === 'chair') { thing.rotation.x = -1.5 * tip * tip; thing.position.z = back - 0.3 * tip; thing.position.y = 0.2 * tip * tip; if (tip >= 1 && rock >= 0) { rock = -1; b.say('atk-chair'); puff(0.12, back - 0.7, 0.4); } }
+      else { thing.position.z = back - 0.22 * ease(tip); thing.rotation.y = 0.16 * ease(tip) + 0.05 * Math.sin(tip * 20) * (1 - tip); if (rock >= 0) { rock = -1; b.say('atk-bins'); puff(0, back, 0.6); } }
     }
     if (thing && how === 'Dragged') { const u = b.is('Omen') ? 0 : clamp(b.moved ? (start - z) / Math.max(0.01, start) : rock >= 0 ? (rock += dt) / 0.3 : 0); thing.position.z = back - (b.moved ? 0.8 * (start - z) : 0.25 * ease(u)); thing.scale.z = 1 - 0.28 * ease(u); thing.scale.y = 1 + 3 * ease(u); }
     if (thing && how === 'Shoved') {
       if (b.is('Blow')) px = Math.min(px, Math.max(x + touch, 0.5 * start + touch));
       if (b.is('Ward') && rock >= 0) px = Math.min(home, px + dt * 0.5 * Math.exp(-rock * 5));
       if (rock >= 0) { rock += dt; thing.rotation.z = (sight.thing === 'shelves' ? 0.16 : 0.09) * Math.exp(-rock * 4) * Math.sin(rock * 13); thing.position.y = half * Math.abs(Math.sin(thing.rotation.z)); }
-      if (Math.abs(thing.position.x - px) > 0.02 && !thing.userData.heard) { thing.userData.heard = true; sound('timber'); }
       thing.position.x = px;
     }
     for (const p of puffs) p(dt);
@@ -142,14 +160,20 @@ function mental(kit) {
     clock += dt;
     kit.head(H); kit.where('R', R);
     const at = how === 'Puppet' && !b.is('Ward') && !b.is('Feeble') ? R : H, wide = flat ? 1.5 : 0.75;
-    once('creak', () => { sound(how === 'Whisper' ? 'voices' : 'heartbeat'); send(wide, flat ? 0.9 : 0.24, 0.8, 0.35, how === 'Whisper' ? 1 : 0); });
-    once('again', () => { sound('voices'); send(wide, 0.24, 0.6, 0.45, -1); });
-    once('hurt', () => { sound('cast'); grip = 1; next = 0; });
+    once('creak', () => { if (b.is('Feeble')) b.say('atk-ear', 0.8, { pan: 0.7 }); else if (how === 'Whisper') b.say('atk-ear', 1, { pan: 0.8 }); else b.say(how === 'Puppet' ? 'atk-knuckles' : 'atk-sway'); send(wide, flat ? 0.9 : 0.24, 0.8, 0.35, how === 'Whisper' ? 1 : 0); });
+    once('again', () => { b.say('atk-ear', 1.15, { pan: -0.8 }); send(wide, 0.24, 0.6, 0.45, -1); });
+    once('hurt', () => {
+      grip = 1; next = 0;
+      if (b.is('Feeble')) b.say('atk-mumble');
+      else b.hold(b.is('Ward') ? 'atk-press' : { Whisper: 'atk-inside', Puppet: 'atk-clamp', Vertigo: 'atk-spin' }[how]);
+      if (b.is('Blow') && f > 0.5) b.say('atk-boom', 0.7);
+    });
+    once('land', () => { if (!b.is('Rise')) b.down(0.6); });
     const holding = grip > 0 && !(kit.ev.free !== undefined && t >= kit.ev.free) && (b.is('Blow') || b.is('Ward') || b.is('Feeble'));
     // It closes, and closes again; harder the harder it is.
     if (holding && (next -= dt) <= 0) { next = 0.34 - 0.12 * f; send(flat ? 1.6 : 0.6 + 0.3 * f, flat ? 0.5 : b.is('Ward') ? 0.4 : 0.2, 0.42, 0.35 + 0.5 * f); }
-    once('free', () => { grip = 0; sound(b.is('Ward') ? 'blocked' : 'heartbeat'); send(flat ? 0.5 : 0.24, flat ? 2.2 : 1.3, 0.55, 0.7); });
-    if (out.fell) grip = 0;
+    once('free', () => { grip = 0; b.quiet(0.06); if (!out.fell && !b.is('Feeble')) { b.say('atk-release'); sound('atk-gasp'); } send(flat ? 0.5 : 0.24, flat ? 2.2 : 1.3, 0.55, 0.7); });
+    if (out.fell && grip) { grip = 0; b.quiet(0.5); }
     if (flat) { tilt = (holding ? 0.2 + 0.15 * f : 0.1) * Math.min(1, clock); }
     for (const r of rings) {
       if (r.u < 0) { r.o.visible = false; continue; }
@@ -178,11 +202,20 @@ function spiritual(kit) {
   return (dt, t) => {
     b.rise(dt);
     clock += dt;
-    once('creak', () => sound('gale'));
-    once('breath', () => { breathed = 0; });
-    once('hurt', () => { sound(b.is('Ward') ? 'cast' : 'gale'); since = 0; });
-    once('free', () => { gone = 0; if (b.is('Ward')) sound('blocked'); });
-    once('land', () => { if (b.is('Rise')) return; sound('throw'); puffs.push(dust(kit, 0, 0.2, 0.4 + 0.3 * f, thin(out))); });
+    once('creak', () => b.say('atk-draught'));
+    once('breath', () => { breathed = 0; sound('atk-shiver'); });
+    once('lift', () => { if (how === 'Lifted') b.hold('atk-lift'); });
+    once('hurt', () => {
+      since = 0;
+      if (b.is('Ward')) b.say('atk-part');
+      else if (b.is('Feeble')) sound('atk-shiver', { gain: 1.3 });
+      else if (how === 'Weighed') { b.hold('atk-weigh'); if (out.inside) sound('door-creak', { rate: 0.55, gain: 1.4 }); }
+      else if (how === 'Through') b.say('atk-through');
+      if (b.is('Blow') && f > 0.5) b.say('atk-boom', 0.8);
+    });
+    once('free', () => { gone = 0; b.quiet(how === 'Lifted' ? 0.05 : 0.35); if (!out.fell && b.is('Blow')) sound('atk-gasp'); });
+    once('land', () => { if (b.is('Rise')) return; b.down(how === 'Lifted' ? 1 : 0.7); puffs.push(dust(kit, 0, 0.2, 0.4 + 0.3 * f, thin(out))); });
+    if (out.fell && gone < 0) { gone = 0; b.quiet(0.5); }
     if (since >= 0) since += dt;
     if (gone >= 0) gone += dt;
     // Up off the ground, and let go.
@@ -222,8 +255,8 @@ function spiritual(kit) {
     // Leaves go up with them, and come down; or are pressed out from under them.
     if (leaves.length && how === 'Lifted') {
       if (y > 0.02 && !blown) leaves.forEach((o, k) => { o.position.y = 0.012 + y * (0.5 + 1.6 * ((k * 7) % 10) / 10); o.position.x = lie[k].x * Math.cos(clock * 0.9) - lie[k].z * Math.sin(clock * 0.9); o.position.z = lie[k].z * Math.cos(clock * 0.9) + lie[k].x * Math.sin(clock * 0.9); o.rotation.x += dt * (1 + k % 3); });
-      if (!blown && vy > 0) { blown = true; for (const o of leaves) scatter(kit, o, V(kit.rnd(-0.3, 0.3), 0, kit.rnd(-0.3, 0.3))); }
-    } else if (leaves.length && !blown && since > (how === 'Weighed' ? 0.22 : 0.05)) { blown = true; for (const o of leaves) scatter(kit, o, how === 'Weighed' ? V(o.position.x * 2.6, kit.rnd(0.15, 0.4), o.position.z * 2.6) : V(o.position.x, kit.rnd(0.3, 0.8), 2)); }
+      if (!blown && vy > 0) { blown = true; b.say('atk-leaves', 0.8); for (const o of leaves) scatter(kit, o, V(kit.rnd(-0.3, 0.3), 0, kit.rnd(-0.3, 0.3))); }
+    } else if (leaves.length && !blown && since > (how === 'Weighed' ? 0.22 : 0.05)) { blown = true; b.say('atk-leaves'); for (const o of leaves) scatter(kit, o, how === 'Weighed' ? V(o.position.x * 2.6, kit.rnd(0.15, 0.4), o.position.z * 2.6) : V(o.position.x, kit.rnd(0.3, 0.8), 2)); }
     for (const p of puffs) p(dt);
     if (!b.is('Rise')) kit.lit(GREEN, 0.22 * air * (since < 0 ? 0.4 : 1) * LIT);
   };

@@ -152,12 +152,39 @@ def('midnight-bell', 'sfx', (t, o) => {
 def('night-warning', 'sfx', (t, o) => { tone(t, o, { f: 147, type: 'sine', a: 0.4, hold: 0.5, d: 1.5, peak: 0.12 }); tone(t, o, { f: 156, type: 'sine', a: 0.4, hold: 0.5, d: 1.5, peak: 0.1 }); }, { cooldown: 3 });
 def('win', 'ui', (t, o) => { for (const [k, f] of [523, 659, 784, 1047].entries()) tone(t + k * 0.16, o, { f, type: 'triangle', d: 1.2, peak: 0.13 }); }, { cooldown: 3 });
 def('lose', 'ui', (t, o) => { for (const [k, f] of [392, 349, 311, 262].entries()) tone(t + k * 0.3, o, { f, type: 'sawtooth', d: 1.2, peak: 0.05 }); }, { cooldown: 3 });
+// The Attack Obols' scenes (src/play/attackActs.js): rough stand-ins, a kind for several.
+const ATK = {
+  cloth: (t, o) => hiss(t, o, { f: 2400, q: 1.2, a: 0.01, d: 0.14, peak: 0.25 }),
+  blow: (t, o) => { hiss(t, o, { type: 'lowpass', f: 700, q: 1, d: 0.13, peak: 0.6 }); tone(t, o, { f: 95, f2: 55, d: 0.16, peak: 0.45 }); },
+  clang: (t, o) => { for (const f of [410, 655, 1130]) tone(t, o, { f, type: 'square', d: 0.4, peak: 0.04 }); hiss(t, o, { type: 'lowpass', f: 900, d: 0.15, peak: 0.5 }); },
+  rub: (t, o) => hiss(t, o, { f: 260, f2: 520, q: 3, a: 0.1, hold: 0.1, d: 0.12, peak: 0.5 }),
+  drag: (t, o) => hiss(t, o, { f: 1300, q: 0.8, a: 0.08, hold: 0.8, d: 0.4, peak: 0.25 }),
+  air: (t, o) => hiss(t, o, { f: 500, f2: 1300, q: 1.6, a: 0.1, d: 0.2, peak: 0.3 }),
+  breath: (t, o) => hiss(t, o, { f: 1800, q: 2, a: 0.12, d: 0.3, peak: 0.18 }),
+  wind: (t, o) => hiss(t, o, { f: 380, f2: 800, q: 4, a: 0.4, hold: 0.4, d: 0.6, peak: 0.5 }),
+  hum: (t, o) => { for (const f of [185, 197]) tone(t, o, { f, a: 0.15, hold: 0.7, d: 0.6, peak: 0.12 }); },
+  low: (t, o) => { tone(t, o, { f: 48, f2: 34, a: 0.01, d: 1, peak: 0.6 }); hiss(t, o, { type: 'lowpass', f: 200, a: 0.02, d: 0.8, peak: 0.5 }); },
+};
+for (const [kind, names] of Object.entries({
+  cloth: 'atk-tug atk-leaves atk-knuckles',
+  blow: 'atk-yank atk-land-floor atk-land-ground atk-ram-wood atk-ram-metal atk-chair atk-guard',
+  air: 'atk-fling atk-release',
+  rub: 'atk-budge-wood atk-budge-metal atk-slide-wood atk-slide-metal',
+  clang: 'atk-bins',
+  drag: 'atk-drag-floor atk-drag-leaves',
+  breath: 'atk-gasp atk-ear atk-mumble atk-shiver',
+  hum: 'atk-inside atk-clamp atk-sway atk-spin atk-press atk-mark',
+  wind: 'atk-draught atk-through atk-lift atk-part',
+  low: 'atk-weigh atk-boom atk-ground atk-ground-big',
+})) for (const name of names.split(' ')) def(name, 'sfx', ATK[kind]);
+
 // The night, now and then (the ambience below plays them): a cricket's chirp, thunder far off.
 def('cricket', 'ambience', (t, o) => { const f = rnd(4200, 4800); for (let k = 0; k < 3; k++) tone(t + k * 0.06, o, { f, type: 'sine', a: 0.004, d: 0.035, peak: 0.014 }); });
 def('thunder', 'ambience', (t, o) => hiss(t, o, { type: 'lowpass', f: 180, f2: 60, q: 0.7, a: 0.6, hold: 0.4, d: 3.5, peak: 0.5 }), { cooldown: 5 });
 
 // --- playing ---------------------------------------------------------------------------------
-// opts: { at: {x, z} (world position: quieter when far from what the camera looks at), gain, rate }
+// opts: { at: {x, z} (world position: quieter when far from what the camera looks at), gain, rate, pan (-1 left to 1 right) }
+// Returns { stop(seconds) }, to fade it out before its end; nothing if it didn't play.
 export function sfx(name, opts = {}) {
   const s = S[name];
   if (!ctx || !s || soundSettings.muted || ctx.state !== 'running') return;
@@ -171,7 +198,9 @@ export function sfx(name, opts = {}) {
   }
   const out = ctx.createGain();
   out.gain.value = gain;
-  out.connect(buses[s.bus]);
+  if (opts.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = opts.pan; out.connect(p).connect(buses[s.bus]); } else out.connect(buses[s.bus]);
+  let src = null;
+  const playing = { stop(fade = 0.08) { const now = ctx.currentTime; out.gain.setTargetAtTime(0, now, fade / 3); src?.stop(now + fade * 2); } };
   const rec = recordings.get(name);
   // Only takes already loaded: a sound that waited for its file would come after its moment.
   const takes = rec?.files.filter((f) => ready.has(f)) ?? [];
@@ -180,15 +209,16 @@ export function sfx(name, opts = {}) {
     const file = fresh[Math.floor(Math.random() * fresh.length)];
     lastTake.set(name, file);
     out.gain.value = gain * rec.gain;
-    const src = ctx.createBufferSource();
+    src = ctx.createBufferSource();
     src.buffer = ready.get(file);
     src.playbackRate.value = (opts.rate ?? 1) * (rec.vary ? rnd(1 - rec.vary, 1 + rec.vary) : 1);
     src.connect(out); src.start();
     src.onended = () => out.disconnect();
-    return;
+    return playing;
   }
   s.synth(t, out, opts);
   setTimeout(() => out.disconnect(), 6000);
+  return playing;
 }
 // The camera's focus (src/app/loop.js), for distance.
 export function setListener(x, z) { listener = { x, z }; }
