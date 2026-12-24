@@ -196,6 +196,9 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
       place: (z, y, turn, seen = true, x = 0) => { ch.body.position.set(m(x), m(y), m(z)); ch.body.rotation.y = turn; ch.body.visible = seen; },
       // Turn something in the scene to their eyes (its front is +z).
       toEyes: (o) => { const h = ch.aimBones?.head; if (h) { h.getWorldPosition(eyes); eyes.y += m(0.08); o.lookAt(eyes); } },
+      // Where their head is; how long the clip on now is.
+      head: (out) => { const h = ch.aimBones?.head; return h ? kit.where(h, out) : out.set(0, 1.6, 0); },
+      len: () => ch.actions[clip].getClip().duration,
       name, likeness: () => likeness?.() ?? null,
       loose: () => part(sight.loose, sight.words.loose),
       rnd: (a, b) => { seed = (seed * 16807) % 2147483647; return a + ((seed % 10007) / 10007) * (b - a); },

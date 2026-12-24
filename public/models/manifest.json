@@ -206,5 +206,5 @@
     "tower": { "file": "props/pack-tower.glb", "kinds": ["clocktower"] }
   },
   "skillClips": "investigators/skill-clips.glb",
-  "eventClips": ["investigators/event-clips.glb", "investigators/event-clips-2.glb", "investigators/event-clips-3.glb", "investigators/event-clips-4.glb", "investigators/event-clips-5.glb", "investigators/event-clips-6.glb", "investigators/event-clips-7.glb"]
+  "eventClips": ["investigators/event-clips.glb", "investigators/event-clips-2.glb", "investigators/event-clips-3.glb", "investigators/event-clips-4.glb", "investigators/event-clips-5.glb", "investigators/event-clips-6.glb", "investigators/event-clips-7.glb", "investigators/event-clips-8.glb"]
 }

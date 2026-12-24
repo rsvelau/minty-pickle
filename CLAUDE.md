@@ -17,6 +17,7 @@ this file is the working guide.
 - `tools/` playtest and balance harnesses; `tests/` node:test (`replayMonsters1-4` share the slow every-monster replay); `docs/` design notes and results.
 - Event scenes (`src/play/eventSights.js`, `eventStage.js`): what an Event card shows and how its investigator reacts; read
   `docs/EVENT_SCENES.md` first (a sight must never look like evidence).
+- Attack Obol scenes (`src/play/attackSights.js`, `attackActs.js`): `docs/ATTACK_SCENES.md` (never show the attacker, never hint at the monster).
 - Cutscenes (`src/app/cutscene.js`, scenes in `src/play/cutscenes.js`): read `docs/CUTSCENES.md` before adding or
   changing one (the ground probe, the shadow reach and redraws, `userData.ground` on walkable surfaces, grounded clips).
 

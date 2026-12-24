@@ -18,6 +18,10 @@ import { PLACES } from '../play/placeSights.js';
 import { buildingDoors, nearestIndoor } from '../game/eventPlay.js';
 import { HAZARDS } from '../play/hazardSights.js';
 import { EVENT_BY_ID } from '../game/cards/events.js';
+import { ATTACK_SIGHTS } from '../play/attackSights.js';
+import { ATTACK_TYPES } from '../game/cards/evidence.js';
+import { INJURY_TRACKS } from '../game/cards/injuries.js';
+import { raiderPool } from '../game/minions.js';
 import { sightsOf, MINDSET_CLIPS, placesOf, sightFor } from '../play/eventSights.js';
 import { MINDSET_BY_ID } from '../game/cards/events.js';
 import { showTitleView, leaveTitleView, playIntro } from './intro.js';
@@ -106,6 +110,7 @@ if (DEV && typeof window !== 'undefined') {
   window.__cutsceneNow = cutsceneNow;
   window.__reviewCutscenes = (ids) => reviewCutscenes(ids);   // Extras → Cutscenes, by CUTSCENE_LIST index
   window.__reviewSkills = (who, clips, opts) => reviewSkills(who, clips, opts);   // Extras → Cutscenes → Skill clips
+  window.__reviewAttacks = (type, only) => reviewAttacks(type, only);   // `only`: [sight id, tier, outcome, seat, short]
   window.__reviewMindset = (id, only) => reviewMindset(id, only);
   window.__world = () => worldScene;   // (the three.js scene, for probing what is drawn where)
   window.__tutorialStep = () => { const a = tutorialNext(play.session.state, play.board); return a ? play.session.dispatch(a) : null; };
@@ -418,6 +423,7 @@ function showCutsceneList() {
       ...CUTSCENE_LIST.map((c, k) => `<button data-scene="${k}">${c.title}<small>${c.where}</small></button>`)], CUTSCENE_LIST.length],
     ['Mindsets', event(Object.keys(MINDSET_CLIPS), () => 'Every sight that causes it, in full, then the short version', (id) => MINDSET_BY_ID[id].name)],
     ['Cursed Objects', [...event(Object.keys(CURSED), found), ...event([CURSE.id], () => 'Whoever draws the Haunted Portrait a second time', () => 'The portrait’s curse')]],
+    ['Attack Obols', Object.entries(ATTACK_TYPES).map(([k, a]) => `<button data-attack="${k}">${a.label}<small>Every way it strikes, then held off, feeble, and what a Savage and a Devastating one raise</small></button>`)],
     ['Hazards', event(Object.keys(HAZARDS), () => 'Everywhere it can turn up, then the short version')],
     ['Opportunities', event(Object.keys(OPPORTUNITIES), found)],
     ['Events', event([...Object.keys(TOWN).filter((id) => !GLOBALS[id]), 'hidden-passage'].sort((a, b) => EVENT_BY_ID[a].name.localeCompare(EVENT_BY_ID[b].name)), () => 'Each place and each way it can go, then the short version')],
@@ -435,6 +441,7 @@ function showCutsceneList() {
     </div>`, (el) => {
     el.querySelectorAll('[data-group]').forEach((d) => d.addEventListener('toggle', () => openScenes[d.open ? 'add' : 'delete'](d.dataset.group)));
     el.querySelectorAll('[data-mindset]').forEach((b) => b.addEventListener('click', () => reviewMindset(b.dataset.mindset)));
+    el.querySelectorAll('[data-attack]').forEach((b) => b.addEventListener('click', () => reviewAttacks(b.dataset.attack)));
     el.querySelectorAll('[data-skills]').forEach((b) => b.addEventListener('click', () => reviewSkills(b.dataset.skills)));
     el.querySelector('[data-back]').addEventListener('click', showExtras);
     el.querySelector('[data-all]')?.addEventListener('click', () => reviewCutscenes(CUTSCENE_LIST.map((c, k) => k)));
@@ -516,6 +523,43 @@ async function reviewMindset(id, only = null) {
   if (game?.review && window.__reviewEnding === undefined) for (const [k, a] of (answers ?? []).entries()) if (k >= list.length && game?.review) await one(list[0], false, k % 3, a);
   if (game?.review && id === 'decrepit-truck') await reviewTruck(night);
   if (game?.review && cursed?.reviewLeave) await one(list[0], false, 0, cursed.reviewLeave);
+  if (!game?.review) return;                                 // (left for the title meanwhile)
+  game = null;
+  showTitle();
+  showCutsceneList();
+}
+// Every way an Attack Obol of this type strikes, each where it can happen on Hawthorn Bend; then the other ways it can go.
+async function reviewAttacks(type, only = null) {
+  closeScreen();
+  loadGameBoard(builtinHawthorn);
+  game = { map: readMapFile(builtinHawthorn), name: 'Attack review', review: true };
+  setMode('game');
+  play.setStartMode('standard');
+  setTool('play');
+  leaveTitleView();
+  const night = play.session.snapshot(), all = ATTACK_SIGHTS.filter((s) => s.type === type), wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const show = async (sight, tier, outcome, seat, short = false) => {
+    // (Its own building first, and where there's room round it.)
+    const fits = grid.cells.map((c, i) => (c.walkable && c.sub !== 'start' && placesOf(grid, i).includes(sight.at[0]) ? i : -1)).filter((i) => i >= 0), p = (i) => grid.coords(i);
+    const cell = fits.sort((a, b) => Math.hypot(p(a).x - grid.cols * 0.4, p(a).y - grid.rows * 0.6) - Math.hypot(p(b).x - grid.cols * 0.4, p(b).y - grid.rows * 0.6))[0];
+    if (cell === undefined) return;
+    const st = structuredClone(night);
+    st.players.forEach((q, k) => { q.bot = null; if (REVIEW_CAST[k]) q.character = REVIEW_CAST[k]; q.mindset = null; if (k === seat) q.pos = cell; });
+    st.characters['review-officer'] = { ...Object.values(st.characters)[0], id: 'review-officer', name: 'Rostova', short: 'Rostova', model: 'rostova' };
+    Object.assign(st, { cur: seat, phase: 'idle', scouting: null });
+    const pool = raiderPool(tier), kind = (pool.find((x) => x.evidence.attack === type) ?? pool[0])?.id;
+    if (kind) st.monsters = [{ id: 'review-raider', kind, pos: cell, hp: null, maxHp: 0, minion: true }];
+    play.loadState(st);
+    renderPlay();
+    snapDread();
+    const e = { seat, cell, attack: type, attackTier: tier, outcome, tierName: INJURY_TRACKS[type].tiers[0].name };
+    const done = new Promise((r) => { if (!play.reviewAttack(e, { sight: sight.id, short, onEnd: r, raider: kind ? { id: 'review-raider', cell } : null })) r(); });
+    await done;
+    await wait(1300);
+  };
+  if (only) await show(all.find((s) => s.id === only[0]), ...only.slice(1));
+  else for (const [k, s] of all.entries()) if (game?.review) await show(s, 'normal', 'injured', k % 3);
+  if (!only) for (const [k, how] of [['normal', 'blocked'], ['sluggish', 'none'], ['savage', 'injured'], ['devastating', 'injured'], ['normal', 'dying']].entries()) if (game?.review) await show(all[(k * 2) % all.length], ...how, k % 3);
   if (!game?.review) return;                                 // (left for the title meanwhile)
   game = null;
   showTitle();

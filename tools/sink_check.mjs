@@ -3,6 +3,7 @@
 // in the rest pose). The ground is the rest pose's lowest point: a clip that goes deeper than that sinks into the road.
 //
 //   node tools/sink_check.mjs [who=mikey|all|monsters|monster:<id>] [min cm=1]
+// LIB=investigators/event-clips-8.glb: only that library's clips, and how high off the ground each one gets too.
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
 import { createCharacters, LIBRARY } from '../src/render/characters.js';
@@ -34,7 +35,8 @@ const keyOf = (w) => (w.startsWith('monster:') ? w.slice(8) : `inv:${w}`);
 const whos = whoArg === 'all' ? Object.keys(manifest.investigators) : whoArg === 'monsters' ? Object.keys(manifest.monsters).map((k) => `monster:${k}`) : whoArg.split(',');
 const warn = console.warn; console.warn = () => {}; const err = console.error; console.error = () => {};
 const chars = createCharacters({ base: '/' });
-await chars.fromBuffer(LIBRARY, await buf(manifest.skillClips));
+await chars.fromBuffer(LIBRARY, await buf(process.env.LIB ?? manifest.skillClips));
+const only = process.env.LIB ? new Set(chars.templateOf(LIBRARY).animations.map((a) => a.name)) : null;
 console.warn = warn; console.error = err;
 
 const v = new THREE.Vector3();
@@ -65,15 +67,18 @@ for (const who of whos) {
   const ground = soles > 5 ? 0 : soles;   // one that hovers at rest is measured from the road itself
   const found = [];
   for (const [name, action] of Object.entries(ch.actions)) {
+    if (only && !only.has(name)) continue;
     ch.mixer.stopAllAction();
     action.reset(); action.setEffectiveWeight(1); action.play();
     const dur = action.getClip().duration;
-    let deep = 0, at = 0, bone = '';
+    let deep = 0, at = 0, bone = '', high = 0, when = 0;
     for (let k = 0; k <= 30; k++) {
       action.time = (dur * k) / 30; ch.mixer.update(0);
       const [y, b] = lowest();
       if (ground - y > deep) { deep = ground - y; at = action.time; bone = b; }
+      if (y - ground > high) { high = y - ground; when = action.time; }
     }
+    if (only && high >= MIN) found.push(`  ${high.toFixed(1).padStart(5)} cm  ${name.padEnd(16)} at ${when.toFixed(2)}/${dur.toFixed(2)} s  (off the ground)`);
     if (deep >= MIN) found.push(`  ${deep.toFixed(1).padStart(5)} cm  ${name.padEnd(16)} at ${at.toFixed(2)}/${dur.toFixed(2)} s  (${bone})`);
   }
   found.sort((a, b) => parseFloat(b) - parseFloat(a));

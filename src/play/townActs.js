@@ -12,10 +12,10 @@ function plumb(kit, o, turn = Math.PI) {
   return () => { kit.root.getWorldQuaternion(q); o.parent.getWorldQuaternion(p).invert(); o.quaternion.copy(p.multiply(q)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), turn)); };
 }
 // Dust where something came down: puffs that spread and go.
-function dust(kit, x, z, wide) {
+export function dust(kit, x, z, wide, thick = 1) {
   const puffs = Array.from({ length: 7 }, (_, k) => { const o = halo(kit.glow(softBall(0.3), 0x8a8478), 0.3); o.position.set(x, 0.05, z); kit.root.add(o); return { o, a: (k / 7) * Math.PI * 2, w: wide * (0.7 + 0.3 * ((k * 5) % 7) / 7) }; });
   let t = 0;
-  return (dt) => { t += dt; const k = 1 - Math.exp(-t * 5); for (const { o, a, w } of puffs) { o.position.set(x + Math.cos(a) * w * k, 0.08 + 0.14 * k, z + Math.sin(a) * w * k); o.scale.setScalar(0.5 + 0.9 * k); o.material.opacity = 0.15 * Math.max(0, 1 - t / 1.3); } };
+  return (dt) => { t += dt; const k = 1 - Math.exp(-t * 5); for (const { o, a, w } of puffs) { o.position.set(x + Math.cos(a) * w * k, 0.08 + 0.14 * k, z + Math.sin(a) * w * k); o.scale.setScalar(0.5 + 0.9 * k); o.material.opacity = 0.15 * thick * Math.max(0, 1 - t / 1.3); } };
 }
 
 // How bright light falling on somebody is, for the acts' 0 to 1.
