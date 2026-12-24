@@ -126,6 +126,7 @@ export function init() {
     // Equipment found flies into the Skills button; an Event is a banner (or, with a choice, just its choice card).
     onCard: (e) => (e.deck === 'events' ? eventShown(e) : equipmentFound(e)),
     onEquip: () => {},
+    onSceneSays: sceneSays,
     onSacrifice: (e) => showCard({ kind: 'sacrifice', e }),
     onEscaped: (e) => showCard({ kind: 'escaped', e }),
     onMonsterRevealed: (e) => showCard({ kind: 'monster', monster: e.monster, correct: e.correct }),
@@ -746,4 +747,22 @@ export function showPlaceTitle(text) {
   el.classList.remove('show');
   void el.offsetWidth;   // restart the fade
   el.classList.add('show');
+}
+
+// What came of using a Cursed Object: a line under its scene, for a few seconds.
+let saysTimer = 0;
+function sceneSays(text, good) {
+  let el = document.getElementById('sceneSays');
+  if (!el) {
+    el = Object.assign(document.createElement('div'), { id: 'sceneSays' });
+    el.setAttribute('role', 'status');
+    document.body.append(el);
+  }
+  el.textContent = text;
+  el.classList.toggle('good', good);
+  el.classList.remove('on');
+  void el.offsetWidth;   // restart the fade
+  el.classList.add('on');
+  clearTimeout(saysTimer);
+  saysTimer = setTimeout(() => el.classList.remove('on'), 3200);
 }

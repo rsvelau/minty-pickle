@@ -12,6 +12,14 @@ function card(g, x, y, w, h, turn, paper, draw) {
 const word = (g, t, x, y, size, c = '#2a2018') => { g.font = `900 ${size}px Impact, "Arial Narrow", sans-serif`; g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
 
 export const ART = {
+  // A price, marked down until nobody could refuse.
+  marked(g, w, h) {
+    g.fillStyle = '#ece6d2'; g.fillRect(0, 0, w, h);
+    const top = h * 0.24, big = Math.min(w * 0.6, h * 0.5);
+    for (const [t, x] of [['$90', 0.28], ['$40', 0.72]]) { word(g, t, w * x, top, Math.min(w * 0.19, h * 0.24), '#4a4438'); path(g, [[w * (x - 0.17), top + h * 0.07], [w * (x + 0.17), top - h * 0.07]], '#b82a20', 9); }
+    word(g, '$1', w * 0.5, h * 0.68, big, '#a81c1c');
+  },
+
   // Four people, their bus tickets and receipts, joined by string; one string left for the game.
   case(g, w, h) {
     g.fillStyle = '#a8804e'; g.fillRect(0, 0, w, h);

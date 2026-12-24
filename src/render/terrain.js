@@ -431,6 +431,7 @@ export function updateOverrides(grid) {
 export function terrainify(material, { bridge = false, none = false, centre = false, instance = false } = {}) {
   if (!material || material.userData.terrainified || material.isSpriteMaterial) return;
   material.userData.terrainified = true;
+  material.userData.terrainNone = none;   // (play.js piecesNear)
   if (material.isShaderMaterial) return; // handled by the shader itself
   const original = material.onBeforeCompile;
   const originalKey = material.customProgramCacheKey.call(material);

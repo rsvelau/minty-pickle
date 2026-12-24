@@ -8,7 +8,9 @@
 // A game's map is loaded into the same board the editor uses, so the editor's
 // own board is set aside first and put back when you return to the editor;
 // a game never overwrites it.
-import { SIGHTS, MINDSET_CLIPS, placesOf, sightFor } from '../play/eventSights.js';
+import { CURSED } from '../play/cursedSights.js';
+import { EVENT_BY_ID } from '../game/cards/events.js';
+import { sightsOf, MINDSET_CLIPS, placesOf, sightFor } from '../play/eventSights.js';
 import { MINDSET_BY_ID } from '../game/cards/events.js';
 import { showTitleView, leaveTitleView, playIntro } from './intro.js';
 import { playCutscene, cutsceneNow, cutsceneRunning, liftCutsceneBlack } from './cutscene.js';
@@ -408,6 +410,7 @@ function showCutsceneList() {
       ${CUTSCENE_LIST.length > 1 ? '<button class="primary" data-all data-focus>Play all<small>In story order</small></button>' : ''}
       ${CUTSCENE_LIST.map((c, k) => `<button ${k === 0 && CUTSCENE_LIST.length === 1 ? 'class="primary" data-focus' : ''} data-scene="${k}">${c.title}<small>${c.where}</small></button>`).join('')}
       ${Object.keys(MINDSET_CLIPS).map((id) => `<button data-mindset="${id}">Mindset · ${MINDSET_BY_ID[id].name}<small>Every sight that causes it, in full, then the short version (docs/EVENT_SCENES.md)</small></button>`).join('')}
+      ${Object.keys(CURSED).map((id) => `<button data-mindset="${id}">Cursed Object · ${EVENT_BY_ID[id].name}<small>Everywhere it can be found, each ending in turn, then the short version</small></button>`).join('')}
       <button data-skills="mikey">Skill clips · Mikey<small>Every skill and action clip, with its prop (docs/SKILL_ANIMATIONS.md)</small></button>
       <button data-skills="monica">Skill clips · Monica<small>The same on a shorter figure</small></button>
     </div>`, (el) => {
@@ -463,22 +466,26 @@ async function reviewMindset(id, only = null) {
   setTool('play');
   leaveTitleView();
   const night = play.session.snapshot();
-  const one = async (sight, short, seat) => {
+  const cursed = CURSED[id];
+  // A Cursed Object chooses for itself: each ending in turn, then left alone.
+  const answers = cursed && [{ choice: 'use', heads: true, moved: true }, { choice: 'use', heads: false, lost: 'event' }, { choice: 'skip' }, { choice: 'use', heads: false, lost: null }];
+  const one = async (sight, short, seat, auto) => {
     const cell = grid.cells.findIndex((c, i) => c.walkable && c.sub !== 'start' && sightFor(id, grid, i) === sight && placesOf(grid, i).includes(sight.at[0]));
     const st = structuredClone(night);
-    st.players.forEach((p, k) => { p.bot = null; if (REVIEW_CAST[k]) p.character = REVIEW_CAST[k]; p.mindset = k === seat ? id : null; if (k === seat) p.pos = cell; });
+    st.players.forEach((p, k) => { p.bot = null; if (REVIEW_CAST[k]) p.character = REVIEW_CAST[k]; p.mindset = k === seat && !cursed ? id : null; if (k === seat) p.pos = cell; });
     st.characters['review-officer'] = { ...Object.values(st.characters)[0], id: 'review-officer', name: 'Rostova', short: 'Rostova', model: 'rostova' };
     Object.assign(st, { cur: seat, phase: 'idle', scouting: null });
     play.loadState(st);
     renderPlay();
     snapDread();
     await new Promise((done) => setTimeout(done, 900));
-    await new Promise((done) => { if (!play.mindsetScene({ id, seat, cell }, { sight: sight.id, short, onEnd: done, patience: 20 })) done(); });
+    await new Promise((done) => { if (!play.eventScene({ id, seat, cell }, { sight: sight.id, short, onEnd: done, patience: 20, auto })) done(); });
     await new Promise((done) => setTimeout(done, 1500));     // (how they stand after it)
   };
-  const list = SIGHTS[id].filter((s) => !only || s.id === only);
-  for (const s of list) if (game?.review) await one(s, false, SIGHTS[id].indexOf(s) % 3);
-  if (game?.review) await one(list[0], true, 0);
+  const all = sightsOf(id), list = all.filter((s) => !only || s.id === only);
+  const nth = (s) => answers?.[(window.__reviewEnding ?? all.indexOf(s)) % answers.length];
+  for (const s of list) if (game?.review) await one(s, false, all.indexOf(s) % 3, nth(s));
+  if (game?.review) await one(list[0], true, 0, nth(list[0]));
   if (!game?.review) return;                                 // (left for the title meanwhile)
   game = null;
   showTitle();

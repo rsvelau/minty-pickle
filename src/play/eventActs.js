@@ -204,6 +204,96 @@ export const ACTS = {
     };
   },
 
+  // The hourglass (a Cursed Object: kit.stage is 'find', 'hold', 'heads', 'tails' or 'leave'). It stays between the hands,
+  // its ends in them; one hand alone holds it by its end. Used, it runs like any other, stops, and runs *up*.
+  hourglass(kit) {
+    const { sight, root, once, rnd, fling, where, sound, done } = kit, D = 0.14, Y = V(0, 1, 0), SAND = '#c07a1c';
+    kit.tail = 0;                                                  // (each part ends in its last pose)
+    const rest = V(-0.06, STAND_TOP + D, AHEAD - 0.16), R = V(), L = V(), at = V(), up = V(0, 1, 0), want = V();
+    if (sight.card) { const c = kit.part(sight.card, null, sight.art); c.position.set(0.26, STAND_TOP, AHEAD - 0.06); c.rotation.y = -0.3; c.scale.setScalar(1.3); root.add(c); }
+    const o = kit.part('hourglass');
+    o.position.copy(rest);
+    root.add(o);
+    // Glass and sand: the top bulb's sand is a cone standing in the neck, the bottom's a heap on its floor.
+    const bulb = (s) => [[0.113, 0.044], [0.095, 0.05], [0.06, 0.044], [0.03, 0.022], [0.006, 0.006]].map(([y, r]) => new THREE.Vector2(r, y * s));
+    for (const s of [1, -1]) o.add(kit.shape(new THREE.LatheGeometry(s > 0 ? bulb(1).reverse() : bulb(-1), 12), '#cfe4ea', { clear: 0.72 }));
+    const cone = new THREE.LatheGeometry([[0, 0.004], [0.019, 0.03], [0.04, 0.06], [0.044, 0.078], [0, 0.074]].map(([r, y]) => new THREE.Vector2(r, y)), 10);
+    const heap = new THREE.LatheGeometry([[0.043, 0], [0.047, 0.018], [0.04, 0.045], [0, 0.072]].map(([r, y]) => new THREE.Vector2(r, y)), 10);
+    const ends = [1, -1].map((s) => {
+      const g = new THREE.Group(), a = kit.shape(cone, SAND, { glow: 0.35 }), b = kit.shape(heap, SAND, { glow: 0.35 });
+      b.position.y = -0.113;                                       // (in a frame where this bulb is the bottom one)
+      const low = new THREE.Group(); low.add(b); if (s > 0) low.rotation.z = Math.PI;
+      if (s < 0) a.rotation.z = Math.PI;
+      g.add(a, low); o.add(g);
+      return { s, full: s < 0 ? 1 : 0, a, b };
+    });
+    const stream = kit.shape(new THREE.CylinderGeometry(0.0022, 0.0022, 1, 5), SAND, { glow: 0.5 }), bits = [];
+    o.add(stream);
+    const grit = new THREE.BoxGeometry(0.009, 0.009, 0.009);
+    for (let k = 0; k < 6; k++) { const g = kit.shape(grit, '#ffc050', { glow: 1 }); o.add(g); bits.push(g); }
+    let held = 0, flow = 0, clock = 0, coin = null, gone = 0, next = 0, inHand = false;
+    return (dt, t) => {
+      clock += dt;
+      const one = kit.stage === 'find' ? !done.both : (kit.stage === 'tails' || kit.stage === 'leave') && done.one;
+      once('take', () => { inHand = true; sound('use'); });
+      once('both', () => {});
+      once('one', () => {});
+      once('turn', () => sound('use'));
+      once('run', () => { flow = -0.55; });
+      once('back', () => { flow = 1.1; sound('heal'); });
+      once('drop', () => { flow = -9; sound('hit-weak'); });
+      once('coin', () => { if (kit.answer?.lost !== null) { coin = kit.part('obol'); root.add(coin); } });
+      once('down', () => { inHand = false; sound('dice-slot'); });
+      once('reveal', () => sound(kit.stage === 'heads' ? 'evidence' : 'trap'));
+      where('R', R); where('L', L);
+      if (inHand) {
+        // `up`: which way its first end points. The right hand has that end.
+        if (one) want.set(0, kit.stage === 'tails' ? -1 : 1, 0); else want.subVectors(R, L).normalize();
+        up.lerp(want, Math.min(1, dt * (one ? 9 : 26))).normalize();
+        at.copy(R).addScaledVector(up, -D);
+        held = Math.min(1, held + dt / 0.12);
+      } else { up.lerp(Y, Math.min(1, dt * 12)).normalize(); at.copy(rest); held = Math.max(0, held - dt / 0.15); }
+      o.position.lerpVectors(rest, at, inHand ? held : 0);
+      o.quaternion.setFromUnitVectors(Y, up);
+      // The sand. `flow`: how fast the top fills (below 0: it falls, as sand does).
+      const top = ends[up.y >= 0 ? 0 : 1], low = ends[up.y >= 0 ? 1 : 0];
+      const move = Math.max(-top.full, Math.min(low.full, flow * dt));
+      top.full += move; low.full -= move;
+      for (const e of ends) {
+        const isTop = e === top;
+        e.a.visible = isTop && e.full > 0.01; e.b.visible = !isTop && e.full > 0.01;
+        e.a.scale.setScalar(Math.max(0.01, Math.cbrt(e.full)));
+        e.b.scale.set(0.45 + 0.55 * Math.sqrt(e.full), Math.max(0.01, e.full), 0.45 + 0.55 * Math.sqrt(e.full));
+      }
+      const running = Math.abs(move) > 1e-6, dir = up.y >= 0 ? 1 : -1, floor = 0.113 - 0.072 * low.full;
+      stream.visible = running;
+      stream.scale.y = Math.max(0.001, floor); stream.position.y = -dir * floor / 2;
+      bits.forEach((b, k) => {
+        b.visible = running && flow > 0;
+        const u = (clock * 2.4 + k / bits.length) % 1;
+        b.position.set(0.004 * Math.sin(k * 7), -dir * floor * (1 - u), 0.004 * Math.cos(k * 5));
+      });
+      // Heads: it goes on up, out of the glass.
+      if (kit.stage === 'heads' && done.back && (next -= dt) <= 0) {
+        next = 0.035;
+        fling(kit.shape(grit, '#ffc050', { glow: 1 }), V(at.x + rnd(-0.05, 0.05), at.y + D + rnd(0, 0.03), at.z + rnd(-0.05, 0.05)), V(rnd(-0.22, 0.22), rnd(0.15, 0.4), rnd(-0.18, 0.18)), -9, V(rnd(-4, 4), rnd(-4, 4), 0), -0.03);
+      }
+      // Tails: the Obol in their other palm goes to sand, and runs through their fingers.
+      if (coin) {
+        coin.position.set(L.x, L.y + 0.035, L.z + 0.015);
+        if (done.reveal) {
+          gone = Math.min(1, gone + dt / 0.55);
+          coin.scale.set(1 - gone * 0.75, Math.max(0.05, 1 - gone), 1 - gone * 0.75);
+          coin.visible = gone < 1;
+          if (gone < 1 && (next -= dt) <= 0) {
+            next = 0.025;
+            fling(kit.shape(grit, SAND, { glow: 0.5 }), V(L.x + rnd(-0.03, 0.03), L.y - 0.02, L.z + rnd(-0.03, 0.03)), V(rnd(-0.08, 0.08), 0, rnd(-0.08, 0.08)), 0.005, V(0, rnd(-3, 3), 0), 0.5);
+          }
+        }
+      }
+    };
+  },
+
   // It leans on the post; `take` it, and it's theirs to the end.
   shepherd(kit) {
     const { root, once, sound } = kit, o = kit.loose();

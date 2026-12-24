@@ -1513,7 +1513,7 @@ export function renderEventChoice() {
   }
   const pe = st?.pendingEvent;
   // Wait for the drawn card to be read (its card pops up first).
-  const show = ui.tool === 'play' && play.state.phase === 'eventing' && !!pe && $('#cardPop').hidden && !cellPicking();
+  const show = ui.tool === 'play' && play.state.phase === 'eventing' && !!pe && $('#cardPop').hidden && !cellPicking() && !play.acting();
   $('#eventChoice').hidden = !show;
   if (!show) return;
   const card = eventCard(pe.id);

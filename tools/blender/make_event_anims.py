@@ -8,6 +8,8 @@ For each Mindset:
   React_<Name>        the whole reaction, about 5 s: notice, react, resolve (the first time a sight is seen)
   React_<Name>_Short  the same in about 2 s (after that)
   Idle_<Name>         how they stand while they have it (loops)
+For each Cursed Object: Find_<Name>, Hold_<Name> (loops while the player chooses), Use_<Name>_<Ending>, and one
+Leave_Object for them all; _Short after the first time.
 Events, in seconds (src/play/eventActs.js moves the props by them; what each means is written there, per Mindset).
 
   blender --background --factory-startup --python make_event_anims.py -- [--glb out.glb]
@@ -514,6 +516,123 @@ def idle_shepherd():
             (3.2, _lead(0, -20, -6)), (3.9, _lead(1, 20, 4)), (4.6, _lead(0, 18, 4)), (5.2, _lead(0.4, 0))]
 
 
+# ---- Cursed Objects: a find, a hold while the player chooses, then a use (one for each way it can end) or a leave --------
+# The hourglass is D from its middle to either end: the hands hold its ends, and eventActs.js puts it between them.
+
+D = 0.14
+GLASS_AT = (-0.06, 0.56, 0.74 + D)                 # where it stands
+
+
+def _glass(b, c, phi=0.0, left=True):
+    """The hourglass's middle at `c`, turned `phi` degrees about the line of sight (180: over): the right hand starts on
+    top and goes round by its own side, the left opposite."""
+    s, k = math.sin(math.radians(phi)), math.cos(math.radians(phi))
+    x, y, z = c
+    hold = (k, 0, s)
+    R = ((x - D * s, y, z + D * k), hold, (0.25, 1, -0.05), (-1, 0, -0.5))
+    L = ((x + D * s, y, z - D * k), hold, (-0.25, 1, -0.05), (1, 0, -0.5)) if left else None
+    return H(b, R=R, L=L)
+
+
+CH = (0, 0.4, 1.2)
+
+
+def _holding(b=0.0, look=0, tip=0.0):
+    return _glass(P(body(3 + b, 0, (17, look)), shoulder_L=(0, -2 * b, 0), shoulder_R=(0, 2 * b, 0)), (0, 0.4, 1.2 + 0.008 * b), tip)
+
+
+def find_hourglass():
+    take = P(H(P(body(15, 0, (16, -6), loc=(0, -0.03, -0.02)), legs("L", 14, 12)), R=((-0.06, 0.55, 0.74 + 2 * D), (1, 0, 0), (0.1, 1, -0.5), (-0.9, 0, -0.6))), LD)
+    light = lambda look, x: P(_glass(body(-2, 0, look), (x, 0.4, 1.47), 0, False), LD)
+    return [
+        (0.0, None),
+        (0.3, P(body(2, 0, (10, -6)), LD, RD)),
+        (0.65, take),
+        (1.05, light((-3, -5), -0.1)),
+        (1.4, light((-6, 6), -0.06)),
+        (1.95, _holding(0.4)),
+        (2.2, _holding(0.5)),
+    ]
+
+
+def find_hourglass_short():
+    f = {t: p for t, p in find_hourglass()}
+    return [(0.0, None), (0.35, f[0.65]), (0.95, _holding(0.4)), (1.1, _holding(0.5))]
+
+
+def hold_hourglass():
+    """Weighing it up: tips it one way and the other, a glance at the others."""
+    return [(0.0, _holding(0.5)), (0.8, _holding(1, 4, 14)), (1.5, _holding(0, 2, -10)), (2.1, _holding(0.6, 0)), (2.7, _holding(1, -30)), (3.3, _holding(0.2, -26)), (4.0, _holding(0.5))]
+
+
+def _over(t):
+    """Turned over, from `t`."""
+    return [(t, _holding(0.5)), (t + 0.2, _glass(body(3, 0, (16, 0)), CH, 50)), (t + 0.4, _glass(body(3, 0, (16, 0)), CH, 125)), (t + 0.6, _glass(body(4, 0, (18, 0)), CH, 180))]
+
+
+def _under(z, look, lean=3, y=0.4):
+    return _glass(body(lean, 0, look), (0, y, z), 180)
+
+
+def use_hourglass_heads():
+    """Watches it run; leans in when it stops; then up it goes, and their face with it."""
+    return [
+        (0.0, _holding(0.5)), *_over(0.25),
+        (1.4, _under(1.2, (19, 0), 5)),
+        (1.75, _under(1.24, (15, 3), 9, 0.36)),                                  # it can't be doing that
+        (2.2, _under(1.3, (6, 0), 0)),
+        (2.75, P(_under(1.42, (-6, 0), -4), shoulder_L=(0, -7, 0), shoulder_R=(0, 7, 0))),
+        (3.4, P(_under(1.44, (-20, 8), -7), shoulder_L=(0, -5, 0), shoulder_R=(0, 5, 0))),
+        (4.0, P(_under(1.43, (-24, -8), -7), shoulder_L=(0, -4, 0), shoulder_R=(0, 4, 0))),
+        (4.4, _under(1.42, (-20, 0), -6)),
+    ]
+
+
+def use_hourglass_heads_short():
+    f = {t: p for t, p in use_hourglass_heads()}
+    return [(0.0, _holding(0.5)), *_over(0.02), (1.0, f[1.75]), (1.4, f[2.75]), (1.85, f[3.4]), (2.2, f[4.4])]
+
+
+def _one(b, L, z=1.2):
+    """The hourglass on the right palm, turned over; the left hand free."""
+    x = -0.1
+    return P(H(b, R=((x, 0.38, z - D), (-1, 0, 0), (0.25, 1, -0.05), (-1, 0, -0.5)), L=L))
+
+
+POCKET = ((0.2, 0.06, 0.93), (0, 1, 0), (0, 0.2, -1), (0.8, -0.6, 0))
+PALM = lambda z=1.13, x=0.13: ((x, 0.36, z), (1, 0, 0), (-0.2, 1, 0.05), (1, 0, -0.6))
+
+
+def use_hourglass_tails():
+    """The same; but it stops, and falls all at once. Something in their pocket: an Obol, and it's going to sand."""
+    return [
+        (0.0, _holding(0.5)), *_over(0.25),
+        (1.4, _under(1.2, (19, 0), 5)),
+        (1.75, _under(1.24, (15, 3), 9, 0.36)),
+        (2.05, _under(1.25, (12, 0), 5)),
+        (2.25, P(_under(1.2, (18, 0), -4), shoulder_L=(0, -8, 0), shoulder_R=(0, 8, 0))),   # down it comes
+        (2.65, _one(body(5, 8, (18, 22)), POCKET)),
+        (3.05, _one(body(4, 4, (22, 12)), PALM())),
+        (3.5, _one(body(7, 5, (26, 14)), PALM(1.16))),
+        (3.95, _one(body(5, 5, (26, 14)), PALM(1.13))),
+        (4.4, P(_one(body(8, 4, (24, 10)), PALM(1.08)), shoulder_L=(0, 6, 0), shoulder_R=(0, -6, 0))),
+    ]
+
+
+def use_hourglass_tails_short():
+    f = {t: p for t, p in use_hourglass_tails()}
+    return [(0.0, _holding(0.5)), *_over(0.02), (0.9, f[2.25]), (1.2, f[2.65]), (1.5, f[3.05]), (1.9, f[3.95]), (2.2, f[4.4])]
+
+
+def leave_object():
+    """Back where it was; hands wiped; a step away, still watching it."""
+    down = P(H(P(body(15, 0, (16, -6), loc=(0, -0.03, -0.02)), legs("L", 14, 12)), R=((-0.06, 0.55, 0.74 + 2 * D), (1, 0, 0), (0.1, 1, -0.5), (-0.9, 0, -0.6))), LD)
+    away = lambda y: P(body(-3, 0, (12, -4), loc=(0, 0.06, -0.01)), legs("R", 12, 9))
+    wipe = lambda k: P(H(away(0), R=((-0.04, 0.3, 1.1 + k), (0.2, 0.3, 1), (0.6, 0.8, 0), (-1, 0, -0.7)), L=((0.05, 0.3, 1.1 - k), (-0.2, 0.3, 1), (-0.6, 0.8, 0), (1, 0, -0.7))))
+    return [(0.0, _holding(0.5)), (0.42, down), (0.55, down), (0.85, wipe(0.04)), (1.02, wipe(-0.04)), (1.18, wipe(0.04)),
+            (1.6, P(away(0), LD, RD))]
+
+
 def _level(fn):
     """The legs of the poses above are written as if the hips stood level: the lean taken back out of the thighs, so
     both feet stay flat on the ground. (Kneeling has it done already.)"""
@@ -554,6 +673,14 @@ CLIPS = {
     "React_Shepherd": (5.3, {"take": 1.05}, react_shepherd),
     "React_Shepherd_Short": (2.35, {"take": 0.42}, react_shepherd_short),
     "Idle_Shepherd": (5.2, {}, idle_shepherd),
+    "Find_Hourglass": (2.2, {"take": 0.66, "both": 1.5}, find_hourglass),
+    "Find_Hourglass_Short": (1.1, {"take": 0.36, "both": 0.5}, find_hourglass_short),
+    "Hold_Hourglass": (4.0, {}, hold_hourglass),
+    "Use_Hourglass_Heads": (4.4, {"turn": 0.25, "run": 0.85, "back": 1.55, "reveal": 2.35}, use_hourglass_heads),
+    "Use_Hourglass_Heads_Short": (2.2, {"turn": 0.02, "run": 0.55, "back": 0.8, "reveal": 1.2}, use_hourglass_heads_short),
+    "Use_Hourglass_Tails": (4.4, {"turn": 0.25, "run": 0.85, "back": 1.55, "drop": 2.1, "one": 2.3, "coin": 2.7, "reveal": 3.35}, use_hourglass_tails),
+    "Use_Hourglass_Tails_Short": (2.2, {"turn": 0.02, "run": 0.55, "back": 0.65, "drop": 0.82, "one": 0.92, "coin": 1.22, "reveal": 1.55}, use_hourglass_tails_short),
+    "Leave_Object": (1.6, {"one": 0.05, "down": 0.45}, leave_object),
 }
 CLIPS = {n: (secs, ev, fn if "Reckless" in n else _level(fn)) for n, (secs, ev, fn) in CLIPS.items()}
 

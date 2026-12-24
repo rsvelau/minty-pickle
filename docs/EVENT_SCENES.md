@@ -24,6 +24,23 @@ they stand that way (`Idle_<Name>`). First picks approved by the designer; sever
 | Mighty | a cat under a fallen bookcase | a cat under a newspaper box (street); a dog under a strength tester (ground) | | fails, heaves it up, stares at their hands |
 | Shepherd | a nursery's walking rope, three rucksacks left | a crossing guard's vest and STOP paddle (street) | a tour guide's flag, "24 out, 23 back" (ground, hotel, mansion, church) | takes it, holds it high, beckons |
 
+## The Cursed Objects
+**Ordinary until used** (designer, 2026-12-24): the object looks like nothing much, and the impossible happens only while
+someone is using it. Evidence is already wrong when it's found, so the two can't be mixed up. Nobody carries a sign of it
+afterwards (the stances belong to the Mindsets).
+
+A scene has parts, because the game stops for a choice: **find** (~2 s), **hold** (they weigh it up for as long as the player
+takes; a companion decides after a moment), then **use**, one clip for each way it can end, or **leave** (`Leave_Object`, one for
+them all). After the first time a part plays its short version. A line under the scene says what came of it.
+
+| Object | Find | Use | Built |
+|---|---|---|---|
+| Enigmatic Hourglass | lifts it to the light, tilts it | turns it over; the sand runs, stops, and runs *up*. Heads: on up out of the glass. Tails: it all drops, and an Obol in their palm goes to sand (none to lose: an empty palm) | trial |
+
+The card fixes the object, so the place it was left varies: a hall table; a yard sale, "FREE, PLEASE TAKE" (outdoors); a
+counter, marked down three times (curio shop, market, boutique); the donations (church, funeral parlor); lost property (hotel, bar).
+No clocks in the hourglass's props ("Every Clock Stopped" is evidence).
+
 ## How it works
 - `src/play/eventSights.js` (pure): each Mindset's sights: places (`at`), parts, words. `sightFor` takes a sight of the
   very building first, then a general one. `firstTime`: a sight plays in full once per device, then the ~2 s version.
@@ -32,17 +49,22 @@ they stand that way (`Idle_<Name>`). First picks approved by the designer; sever
   that meet the hands at the same points (`PARTS_OF` says which part plays which role).
 - `src/play/eventStage.js`: sets the props up and gives the acts their tools (hold, let go, fling, a cord). The words are
   drawn here, so one box serves many sights. Planes must not be frustum culled (the terrain lifts them in the shader).
-- `src/play/play.js` (`mindsetScene`): waits for the pawn to arrive and any clip to end, turns them to the nearest open
+- `src/play/cursedSights.js` (pure): the Cursed Objects' stands, clips, endings and result lines. The rules say what came of
+  it in an `eventAnswer` event (`src/game/eventPlay.js` `answerEvent`: choice, heads, lost, moved, late); `sceneAnswer` plays the
+  rest on the same scene. An act reads `kit.stage` ('find', 'hold', an ending, 'leave') and `kit.answer`.
+- `src/play/play.js` (`eventScene`): waits for the pawn to arrive and any clip to end, turns them to the nearest open
   side with the clearest floor (`clutter`), takes the camera (`filmScene`, `SHOTS`: it stays in their building, glass or not) and clears the menus. A tap ends it, and
   so does moving. The bots wait for it. It waits up to 4 s for the props to load.
 - `render/characters.js`: a second clip library (`manifest.eventClips`); `stand(clip)` sets the idle.
 - Models: `tools/blender/make_event_anims.py`, `make_event_props.py`, then `node tools/blender/meshopt_glb.mjs` on both.
 
 ## Budgets
-`event-clips.glb` 450 KB (268 with all seven), `event-props.glb` 150 KB (150: full; the next events' props
-need a file of their own), 460 triangles a part, no new bones. A stand is
+`event-clips.glb` 450 KB (344 with the Mindsets and the hourglass), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
+150 KB (31: the five stands, the hourglass, an Obol), 460 triangles a part, no new bones. A stand is
 0.74 m high and a box 0.38 x 0.30 x 0.24 m, so the acting fits every sight. Full version 6 s at most, short 2.5.
 
 ## Checking one
 Dev edition: Extras → Cutscenes → Mindset · <name> plays every sight (a man, a woman, an officer), then the short one. From a
-test page: `__reviewMindset('reckless', 'pool')`; `__sceneStep = 0.1` moves a scene on by that much (0: it holds still).
+test page: `__reviewMindset('reckless', 'pool')`; `__sceneStep = 0.1` moves a scene on by that much (0: it holds still). A Cursed Object's scenes take
+the endings in turn; `__reviewEnding = 0..3` picks one (heads, tails, leave, tails with no Obol). Check at a phone's shape too
+(390 x 844): the camera stands further back there, and walls get in the way.

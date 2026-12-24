@@ -206,7 +206,12 @@ export function answerEvent(state, board, action, ctx, events) {
   if (!pick.ok) return 'that option is not available';
   if (pick.pick && !pick.pick.includes(action.cell)) return 'choose one of the marked spaces';
   state.pendingEvent = null;
+  // What was chosen and what came of it, for the screen: the coin, the Obol lost, whether the clock moved.
+  const answer = { type: 'eventAnswer', id: pe.id, seat: pe.seat, cell: pe.cell, choice: action.choice, late: pastMidnight(state) };
+  const first = events.push(answer), shift = state.clockShift ?? 0;
   runEvent(state, board, pe.id, action.choice, pe.cell, ctx, events, action);
+  const coin = events.slice(first).find((e) => e.type === 'coin');
+  if (coin) Object.assign(answer, { heads: coin.heads, lost: coin.lost ?? null, moved: (state.clockShift ?? 0) !== shift });
   return null;
 }
 
@@ -259,7 +264,7 @@ function runEvent(state, board, id, choice, cell, ctx, events, action = {}) {
       events.push({ type: 'coin', heads });
       if (heads) { ctx.log(state, `${src}: heads.`); shiftClock(state, -1, ctx); } else {
         const bag = pl.inventory.obolcraft;
-        if (bag.length) { const [o] = bag.splice(ctx.randInt(state, bag.length), 1); ctx.log(state, `${src}: tails. ${pl.name} loses an ${o.type} Obol.`); } else ctx.log(state, `${src}: tails, but ${pl.name} has no Obols to lose.`);
+        if (bag.length) { const [o] = bag.splice(ctx.randInt(state, bag.length), 1); events.at(-1).lost = o.type; ctx.log(state, `${src}: tails. ${pl.name} loses an ${o.type} Obol.`); } else ctx.log(state, `${src}: tails, but ${pl.name} has no Obols to lose.`);
       }
       break;
     }
@@ -866,7 +871,7 @@ function afterMidnight(state, board, id, choice, cell, pl, ctx, events) {
         } else if (monster) { monster.cancelNext = true; ctx.log(state, "Heads: the monster's next action will be cancelled."); }
       } else {
         const bag = pl.inventory.obolcraft;
-        if (bag.length) { const [o] = bag.splice(ctx.randInt(state, bag.length), 1); ctx.log(state, `Tails: ${pl.name} loses an ${o.type} Obol.`); } else ctx.log(state, `Tails, but ${pl.name} has no Obols to lose.`);
+        if (bag.length) { const [o] = bag.splice(ctx.randInt(state, bag.length), 1); events.at(-1).lost = o.type; ctx.log(state, `Tails: ${pl.name} loses an ${o.type} Obol.`); } else ctx.log(state, `Tails, but ${pl.name} has no Obols to lose.`);
       }
       return true;
     }

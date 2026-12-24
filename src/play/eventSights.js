@@ -9,6 +9,7 @@
 // all of a Mindset's sights (`read`: Rushed reads a note where it would listen to a phone), so their props meet the hands
 // at the same points: which part plays which role is in PARTS_OF, how each moves in eventActs.js.
 import { typeAt } from '../core/buildings.js';
+import { CURSED_SIGHTS } from './cursedSights.js';
 
 export const EVENT_PROPS = 'event-props';
 export const EVENT_PARTS = new Set(['table', 'stall', 'plinth', 'box', 'shirts', 'crate', 'cashbox', 'sheet', 'slip', 'shirt', 'beer',
@@ -93,6 +94,9 @@ export const MINDSET_CLIPS = {
 export const clipFor = (id, sight, short) => { const c = MINDSET_CLIPS[id]; return ((sight?.read && c.read) || c)[short ? 'short' : 'full']; };
 export const mindsetIdle = (id) => MINDSET_CLIPS[id]?.idle ?? null;
 
+// Every sight of a card: a Mindset's, or where a Cursed Object can be found.
+export const sightsOf = (id) => SIGHTS[id] ?? CURSED_SIGHTS[id] ?? [];
+
 // The places of a space, most particular first.
 export function placesOf(grid, cell) {
   const c = grid.cells[cell];
@@ -102,14 +106,14 @@ export function placesOf(grid, cell) {
 }
 // The sight someone in `cell` gets for Mindset `id`, or null (none made yet). `seed`: which of several that fit.
 export function sightFor(id, grid, cell, seed = 0) {
-  const list = SIGHTS[id] ?? [];
+  const list = sightsOf(id);
   for (const place of placesOf(grid, cell)) {
     const fit = list.filter((s) => s.at.includes(place));
     if (fit.length) return fit[Math.abs(seed | 0) % fit.length];
   }
   return null;
 }
-export const sightById = (id, sight) => (SIGHTS[id] ?? []).find((s) => s.id === sight) ?? null;
+export const sightById = (id, sight) => sightsOf(id).find((s) => s.id === sight) ?? null;
 
 // The first time a sight is seen on this device it plays in full; after that, the short version.
 const SEEN_KEY = 'minty-pickle.sightsSeen';
@@ -135,4 +139,5 @@ export const SHOTS = {
   curious: { turns: FRONT, up: 1.02, size: 0.8 },
   mighty: { turns: [1.25, -1.25, 1.5, -1.5, 1, -1, 1.75, -1.75], up: 0.92, size: 1.08, ahead: 0.75 },
   shepherd: { turns: RIGHT, up: 1.22, size: 1.12 },
+  cursed: { turns: FRONT, up: 1.12, size: 0.84, ahead: 0.4 },
 };

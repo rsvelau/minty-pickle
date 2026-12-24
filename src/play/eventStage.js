@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { m } from '../core/scale.js';
 import { EVENT_PROPS, BOX, PARTS_OF } from './eventSights.js';
+import { CURSED, CURSED_PARTS, CURSED_PROPS } from './cursedSights.js';
 import { ACTS } from './eventActs.js';
 import { ART } from './eventArt.js';
 
@@ -35,6 +36,9 @@ const WORDS = {
   paddle: { size: [0.27, 0.12], at: both(0.0095, 0.3), ink: ['#ffffff', '#b82a20'] },
   tourpost: { size: [0.22, 0.3], at: both(0.0335, 0.97), ink: ['#1c2a4a', '#ece6d2'] },
   flag: { size: [0.32, 0.2], at: [[0.18, 0.47, -0.0055, 1], [0.18, 0.47, 0.0055, 0]], ink: ['#2a1c10', '#c8a030'] },
+  yardtable: { size: [0.54, 0.24], at: [[0, 0.59, -0.324, 1], [0, 0.59, 0.324, 0]], ink: ['#a81c1c', '#b08a5c'] },
+  donations: { size: [0.25, 0.09], at: [[-0.335, 0.86, -0.1225, 1], [-0.335, 0.86, 0.1225, 0]], ink: ['#3a2410', '#e6dfcc'] },
+  lostdesk: { size: [0.3, 0.13], at: [[-0.37, 0.825, -0.0725, 1], [-0.37, 0.825, 0.1925, 0]], ink: ['#2a2a4a', '#ece6d2'] },
   pegs: { size: [0.84, 0.13], at: both(0.0215, 1.215), ink: ['#5a2a1a', '#d8b878'] },
 };
 
@@ -71,13 +75,19 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     mats.set(key, mat);
     return mat;
   }
-  const plain = (col) => {
-    if (!mats.has(col)) { const mat = new THREE.MeshLambertMaterial({ color: col }); terrainify(mat, { bridge: true }); mats.set(col, mat); }
-    return mats.get(col);
+  const plain = (col, glow = 0, clear = 0) => {
+    const key = `${col}|${glow}|${clear}`;
+    if (!mats.has(key)) {
+      const mat = new THREE.MeshLambertMaterial({ color: col, emissive: glow ? col : 0, emissiveIntensity: glow, transparent: !!clear, opacity: 1 - clear, depthWrite: !clear });
+      terrainify(mat, { bridge: true });
+      mats.set(key, mat);
+    }
+    return mats.get(key);
   };
+  const propOf = (name) => characters.propPart(CURSED_PARTS.has(name) ? CURSED_PROPS : EVENT_PROPS, name);
   // A part of the props with its words (or a drawing) on it, in metres.
   function part(name, text, art = null) {
-    const inner = characters.propPart(EVENT_PROPS, name);
+    const inner = propOf(name);
     if (!inner) return null;
     const o = new THREE.Group(), kind = WORDS[name];
     inner.scale.setScalar(1);
@@ -98,24 +108,27 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
   }
 
   // Its clip and its props are here (they load with the board: a card can turn up before them).
-  const ready = ({ id, ch, sight, clip }) => ch.has(clip) && PARTS_OF[id].every((k) => !sight[k] || !!characters.propPart(EVENT_PROPS, sight[k]));
+  const ready = ({ id, ch, sight, clip }) => ch.has(clip) && (PARTS_OF[id] ?? ['stand', 'thing', 'card']).every((k) => !sight[k] || !!propOf(sight[k]));
 
   // Set the scene in front of someone at `at` facing `yaw`. `ch` plays `clip`. Returns the scene, or null.
-  function start({ id, ch, at, yaw, sight, clip }) {
+  // With a `hold` clip it doesn't end there: it is `held` on that until next() gives it the rest of the scene.
+  function start({ id, ch, at, yaw, sight, clip, hold = null }) {
     if (!ready({ id, ch, sight, clip })) return null;
     const root = new THREE.Group();
     root.position.copy(at); root.rotation.y = yaw; root.scale.setScalar(m(1));
-    const stand = part(sight.stand, sight.words.sign, sight.art);
+    const stand = part(sight.stand, sight.words.sign, WORDS[sight.stand] ? sight.art : null);
     stand.position.set(0, 0, AHEAD);
     root.add(stand);
     group.add(root);
 
-    const ev = ch.events[clip] ?? {}, sockets = { R: ch.socket('socket_hand_R'), L: ch.socket('socket_hand_L') };
+    const ev = { ...ch.events[clip] }, sockets = { R: ch.socket('socket_hand_R'), L: ch.socket('socket_hand_L') };
     const flying = [], held = [], done = {};
-    let t = 0, over = false, tail = 0, seed = 7;
+    let t = 0, over = false, tail = 0, seed = 7, waiting = false;
     // What the acts work with (metres, in the scene's frame: x to their left, y up, z ahead of them).
     const kit = {
-      sight, root, stand, ev, done, sound, part, tail: TAIL,
+      sight, root, stand, ev, done, sound, part, tail: TAIL, stage: hold ? 'find' : 'all', answer: null,
+      // A shape of the game's own (glass, sand), in a flat colour: `glow` 0-1, `clear`: how much shows through it.
+      shape: (geo, col, { glow = 0, clear = 0 } = {}) => { const o = new THREE.Mesh(geo, plain(col, glow, clear)); o.frustumCulled = false; o.raycast = () => {}; return o; },
       loose: () => part(sight.loose, sight.words.loose),
       rnd: (a, b) => { seed = (seed * 16807) % 2147483647; return a + ((seed % 10007) / 10007) * (b - a); },
       // Where a hand (or anything hung from the figure) is.
@@ -141,10 +154,11 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
         } };
       },
     };
-    const act = ACTS[id](kit);
+    const act = (ACTS[id] ?? ACTS[CURSED[id].name])(kit);
     function tick(dt) {
       if (over) return;
-      const os = ch.oneShot?.name === clip ? ch.oneShot : null;
+      if (waiting && ch.oneShot?.name !== hold) ch.play(hold);       // (something cut in: a flinch)
+      const os = !waiting && ch.oneShot?.name === clip ? ch.oneShot : null;
       t = os ? Math.max(t, os.action.time) : t + dt;
       root.updateMatrixWorld(true);
       ch.root.updateMatrixWorld(true);
@@ -161,7 +175,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
           f.o.rotation.set(f.flat ?? -Math.PI / 2, 0, f.o.rotation.y);       // flat on the ground, words up
         }
       }
-      if (t >= ch.actions[clip].getClip().duration - 0.02) { tail += dt; if (tail >= kit.tail) stop(); }
+      if (t >= ch.actions[clip].getClip().duration - 0.02) { tail += dt; if (waiting) return; if (hold) rest(); else if (tail >= kit.tail) stop(); }
     }
     function stop() {
       if (over) return;
@@ -169,9 +183,28 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
       for (const h of held) h.removeFromParent();
       root.removeFromParent();
     }
+    // On to the hold: whatever was still to happen in the clip has happened (a tap can bring it here early).
+    function rest() {
+      if (over || waiting || !hold) return;
+      t = ch.actions[clip].getClip().duration;
+      act(0.2, t);
+      waiting = true; kit.stage = 'hold';
+      ch.play(hold);
+    }
+    // The rest of the scene: `stage` names it, `answer` is what the rules said.
+    function next(stage, to, answer) {
+      if (over) return;
+      rest();
+      clip = to; hold = null; waiting = false; t = 0; tail = 0;
+      for (const k of Object.keys(done)) delete done[k];
+      for (const k of Object.keys(ev)) delete ev[k];
+      Object.assign(ev, ch.events[to]);
+      kit.stage = stage; kit.answer = answer;
+      ch.play(to);
+    }
     ch.play(clip);
     act(0, 0);
-    return { tick, stop, root, get over() { return over; }, get t() { return t; }, sight };
+    return { tick, stop, rest, next, did: (name) => !!done[name] || (ev[name] !== undefined && t >= ev[name]), get held() { return waiting; }, get stage() { return kit.stage; }, root, get over() { return over; }, get t() { return t; }, sight };
   }
   return { start, ready };
 }

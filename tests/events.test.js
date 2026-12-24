@@ -95,6 +95,32 @@ test('the clock moves back and forth before midnight, and not after', () => {
   assert.equal(formatClock(clockMinutes(s.state)), '12:00 AM');
 });
 
+test('a Cursed Object tells the screen what was chosen and what came of it', () => {
+  const seen = { heads: 0, tails: 0 };
+  for (let k = 0; k < 24; k++) {
+    const s = setup();
+    s.state.seed = 100 + k; if ('rng' in s.state) s.state.rng = 1000 + k * 7919;
+    s.state.clockShift = 3;
+    s.draw('enigmatic-hourglass', { obols: k % 2 ? ['event'] : [] });
+    const had = s.state.players[0].inventory.obolcraft.length, at = s.state.pendingEvent.cell;
+    const { events } = s.act({ type: 'event', choice: 'use' });
+    const a = events.find((e) => e.type === 'eventAnswer');
+    assert.deepEqual([a.id, a.seat, a.cell, a.choice, a.late], ['enigmatic-hourglass', 0, at, 'use', false]);
+    assert.equal(a.heads, events.find((e) => e.type === 'coin').heads);
+    assert.equal(a.moved, a.heads);
+    assert.equal(s.state.players[0].inventory.obolcraft.length, had - (a.lost ? 1 : 0));
+    assert.equal(!!a.lost, !a.heads && had > 0);
+    seen[a.heads ? 'heads' : 'tails'] += 1;
+  }
+  assert.ok(seen.heads && seen.tails, JSON.stringify(seen));
+  const s = setup();
+  s.draw('enigmatic-hourglass');
+  const { events } = s.act({ type: 'event', choice: 'skip' });
+  const a = events.find((e) => e.type === 'eventAnswer');
+  assert.equal(a.choice, 'skip');
+  assert.equal(a.heads, undefined);
+});
+
 test('Sinkhole and Flooded Out change what moving costs; Brambles end the move', () => {
   const s = setup();
   const at = s.g.index(10, 5);

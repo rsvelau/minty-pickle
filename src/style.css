@@ -2785,3 +2785,13 @@ body:not(.bot-turn):has(#eventChoice:not([hidden]), #askCard:not([hidden]), #goB
   body:not(.bot-turn):has(#eventChoice:not([hidden]), #askCard:not([hidden]), #goBar:not([hidden])) .found-toast { top: calc(env(safe-area-inset-top, 0px) + 212px); }
   body:not(.bot-turn):has(#eventChoice:not([hidden]), #askCard:not([hidden])) .feed:not(.open) { opacity: 0; pointer-events: none; }
 }
+
+/* What came of using a Cursed Object (playView.js sceneSays). */
+#sceneSays {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 60px); transform: translateX(-50%); z-index: 33;   /* clear of the buttons, which come back while it shows */
+  max-width: calc(100vw - 32px); width: max-content; padding: 9px 16px; border-radius: 12px; text-align: center;
+  background: rgba(12, 16, 26, 0.9); border: 1px solid rgba(224, 176, 112, 0.55); color: #f0cc98; font: 700 16px/1.35 system-ui, sans-serif;
+  opacity: 0; pointer-events: none; transition: opacity 0.35s;
+}
+#sceneSays.good { color: #b4f0d2; border-color: rgba(159, 224, 192, 0.55); }
+#sceneSays.on { opacity: 1; }

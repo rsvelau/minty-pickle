@@ -151,7 +151,8 @@
     "glass-burst": "props/glass-burst.glb",
     "hand-kit": "props/hand-kit.glb",
     "signature-props": "props/signature-props.glb",
-    "event-props": "props/event-props.glb"
+    "event-props": "props/event-props.glb",
+    "cursed-props": "props/cursed-props.glb"
   },
   "buildings": {
     "diner": "props/diner.glb",

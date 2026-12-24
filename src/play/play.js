@@ -35,6 +35,7 @@ import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { tutorialSetup } from '../game/tutorialNight.js';
 import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED, moveClips, SYNERGY_CLIP } from './skillAnims.js';
 import { heldPropOf, propGrow, KIT, SIGNATURE } from '../render/handProps.js';
+import { CURSED, CURSED_PROPS, cursedClip, cursedPart } from './cursedSights.js';
 import { EVENT_PROPS, MINDSET_CLIPS, SHOTS, mindsetIdle, clipFor, sightFor, sightById, firstTime } from './eventSights.js';
 import { createEventStage } from './eventStage.js';
 import { sfx } from '../app/sound.js';
@@ -87,7 +88,7 @@ export function createPlay({
   onUsed = () => {}, onSighted = () => {}, onReset = () => {}, onCollect = () => {}, onObol = () => {}, onAttack = () => {}, onMonster = () => {},
   onEvidence = () => {}, onAttacked = () => {}, onNamed = () => {}, onMonsterRevealed = () => {},
   onDamage = () => {}, onLight = () => {}, onIntent = () => {}, onGameOver = () => {}, onNpc = () => {}, onExhaust = () => {}, onCraft = () => {}, onCard = () => {}, onEquip = () => {}, onSacrifice = () => {}, onEscaped = () => {},
-  onCarePackage = () => {}, onCrateHere = () => {}, onNightWarning = () => {}, onEnterBuilding = () => {}, onFilm = () => {},
+  onCarePackage = () => {}, onCrateHere = () => {}, onNightWarning = () => {}, onEnterBuilding = () => {}, onFilm = () => {}, onSceneSays = () => {},
   config = defaultConfig(),
 }) {
   const cfg = config; // live: Game settings edits this object; used at the next new game
@@ -400,7 +401,7 @@ export function createPlay({
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
     characters.want(`prop:${KIT}`).catch(() => {});   // the hand props (docs/SKILL_ANIMATIONS.md D4)
     characters.want(`prop:${SIGNATURE}`).catch(() => {});   // the legendaries' and one-offs' own (Phase 5)
-    characters.want(`prop:${EVENT_PROPS}`).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
+    for (const p of [EVENT_PROPS, CURSED_PROPS]) characters.want(`prop:${p}`).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
   }).catch((err) => console.error(err));
 
   // A skill's prop in the hand while its clip plays (docs/SKILL_ANIMATIONS.md D5): attached at the socket as the
@@ -1199,7 +1200,9 @@ export function createPlay({
   const show = { seat: -1, kind: null, turn: -1, scenes: 0, go: 0, cut: 0 };   // what's on screen; when they may act, and when it may cut
   const holdShot = (go, cut = go) => { const now = performance.now(); show.go = now + go; show.cut = now + Math.max(go, cut); };
   // Is there still something to see before the next bot acts? (A companion setting off, in the plan, holds nothing up.)
-  const showing = () => performance.now() < show.go || view.actors.some((a, k) => running(a) && !(a.trip === 'out' && botSeat(k)))
+  // (A Cursed Object in someone's hands waits for the choice: a companion makes theirs after a moment.)
+  const showing = () => (scenes.cur?.scene.held ? (scenes.cur.heldAt ?? 0) < 0.6 : stillShowing());
+  const stillShowing = () => performance.now() < show.go || view.actors.some((a, k) => running(a) && !(a.trip === 'out' && botSeat(k)))
     || acting() || !!shot.cur || !!shot.out || !!view.clueTrail || !!view.watch || (!!view.film && blowBusy())
     || drops.length > 0 || grabs.length > 0 || truckView.moves.length > 0;
   const mayCut = () => performance.now() >= show.cut;
@@ -1241,7 +1244,16 @@ export function createPlay({
     return did;
   }
   // What's drawn near `at` (walls, furniture, trees; not the figures), to see past: [mesh, instance matrix or null].
+  // All as it is before the ground lifts it, as the pawns are: walls, doors and windows are built already lifted, so they
+  // come down again.
   function piecesNear(at, reach) {
+    const flat = (o, mx) => {
+      const mt = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (!mt.userData?.terrainNone) return mx;
+      const at0 = ball.center, down = mx.clone();
+      down.elements[13] -= terrainHeight(at0.x, at0.z, { bridge: true });
+      return down;
+    };
     const out = [], ball = new THREE.Sphere(), one = new THREE.Matrix4();
     const solid = (o) => { const mt = Array.isArray(o.material) ? o.material[0] : o.material; return mt && !(mt.transparent && mt.opacity < 0.9) && mt.depthWrite !== false; };
     const walk = (o) => {
@@ -1249,8 +1261,8 @@ export function createPlay({
       if (o.isMesh && o.geometry?.attributes?.position && solid(o)) {
         if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
         const near = (mx) => { ball.copy(o.geometry.boundingSphere).applyMatrix4(mx); return ball.center.distanceTo(at) < ball.radius + reach; };
-        if (o.isInstancedMesh) for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, one); one.premultiply(o.matrixWorld); if (near(one)) out.push([o, one.clone()]); }
-        else if (near(o.matrixWorld)) out.push([o, o.matrixWorld]);
+        if (o.isInstancedMesh) for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, one); one.premultiply(o.matrixWorld); if (near(one)) out.push([o, flat(o, one.clone())]); }
+        else if (near(o.matrixWorld)) out.push([o, flat(o, o.matrixWorld)]);
       }
       for (const c of o.children) walk(c);
     };
@@ -1442,15 +1454,34 @@ export function createPlay({
   const eventStage = createEventStage({ group, characters, terrainify, sound: (name) => sfx(name) });
   const scenes = { wait: null, cur: null };
   const ACT_WAIT = 4;          // seconds: never waits longer than this for its moment
-  function mindsetScene(e, opts = {}) {
-    const clips = MINDSET_CLIPS[e.id], cell = e.cell ?? g()?.players?.[e.seat]?.pos;
+  // A Cursed Object's scene comes in two: they find it, and hold it while the player chooses; sceneAnswer() has the rest.
+  // `opts.auto`: an answer it gives itself (a scene that is only looked at).
+  function eventScene(e, opts = {}) {
+    const clips = MINDSET_CLIPS[e.id] ?? CURSED[e.id], cell = e.cell ?? g()?.players?.[e.seat]?.pos;
     if (!clips || cell === undefined || view.cutting || !group.visible) return false;
     const sight = opts.sight ? sightById(e.id, opts.sight) : sightFor(e.id, grid, cell, (g()?.turn ?? 0) * 31 + cell);
     if (!sight) return false;
-    scenes.wait = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, patience: opts.patience, since: performance.now() };
+    scenes.wait = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, auto: opts.auto, patience: opts.patience, since: performance.now() };
     return true;
   }
-  const acting = () => !!scenes.wait || !!scenes.cur;
+  const acting = () => !!scenes.wait || (!!scenes.cur && !scenes.cur.scene.held);
+  const clipOf = (w, short) => (CURSED[w.id] ? cursedClip(w.id, 'find', short) : clipFor(w.id, w.sight, short));
+  // What came of it, under the scene: once.
+  function sceneSays(c) {
+    if (!c.says) return;
+    const [text, good] = c.says;
+    c.says = null;
+    onSceneSays(text, good);
+  }
+  function sceneAnswer(e) {
+    const c = scenes.cur, says = e.choice === 'skip' ? null : [CURSED[e.id].says(e), !!e.heads];
+    if (scenes.wait?.id === e.id) scenes.wait = null;
+    if (!c || c.id !== e.id || c.seat !== e.seat) { sceneSays({ seat: e.seat, says }); return; }
+    const part = cursedPart(e.id, e), short = part !== 'leave' && (c.shortAll ?? !firstTime(`${e.id}:${part}`));
+    c.says = says; c.answered = true; c.short = short;
+    c.scene.next(part, cursedClip(e.id, part, short), e);
+    document.body.classList.add('combat-cam');
+  }
   function startScene(w) {
     scenes.wait = null;
     const a = view.actors[w.seat], f = figures[w.seat], ch = f?.fig.userData.character;
@@ -1463,14 +1494,14 @@ export function createPlay({
       const pieces = piecesNear(a.at, m(1.3)), full = new Map(open.map((y) => [y, clutter(a.at, y, pieces)]));   // (not into a pew or a counter, if there's a way that isn't)
       a.face = open.sort((p, q) => full.get(p) - full.get(q) || off(p) - off(q))[0];
     }
-    const clip = clipFor(w.id, w.sight, short);
-    const scene = eventStage.start({ id: w.id, ch, at: a.at, yaw: a.face, sight: w.sight, clip });
+    const clip = clipOf(w, short);
+    const scene = eventStage.start({ id: w.id, ch, at: a.at, yaw: a.face, sight: w.sight, clip, hold: CURSED[w.id]?.clips.hold });
     if (!scene) { w.onEnd?.(); return; }
     f.fig.rotation.y = a.face;
     const torch = f.fig.userData.torch;
     if (torch) torch.visible = false;
     const back = view.film?.kind === 'search' && botSeat(w.seat);     // (a companion's turn: its own next shot takes over)
-    scenes.cur = { ...w, scene, ch, torch, filmed: filmScene(w.seat, a.face, SHOTS[w.id]), back };
+    scenes.cur = { ...w, shortAll: w.short, short, scene, ch, torch, filmed: filmScene(w.seat, a.face, SHOTS[w.id] ?? SHOTS.cursed), back };
     document.body.classList.add('combat-cam');   // (the menus stand aside, as for a blow)
   }
   function tickScene(dt) {
@@ -1479,11 +1510,18 @@ export function createPlay({
       const a = view.actors[w.seat], late = performance.now() - w.since > (w.patience ?? ACT_WAIT) * 1000;
       const ch = figures[w.seat]?.fig.userData.character;
       const free = !running(a) && ch && figures[w.seat].dressed === seatChoice(w.seat) && !ch.busy() && !view.hold && !shot.cur && !shot.out && !view.watch && !drops.length
-        && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipFor(w.id, w.sight, true) });
+        && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipOf(w, true) });
       if (free) startScene(w); else if (late) { scenes.wait = null; w.onEnd?.(); }
     }
     if (!c) return;
     c.scene.tick(dt);
+    if (c.scene.held) {
+      if (c.heldAt === undefined) { c.heldAt = 0; document.body.classList.remove('combat-cam'); onChange(); }     // (the choice comes up)
+      c.heldAt += dt;
+      if (c.auto) { if (c.heldAt > 1) sceneAnswer({ id: c.id, seat: c.seat, ...c.auto }); }
+      else if (g()?.pendingEvent?.id !== c.id) { endScene(); return; }                          // (nothing left to choose: another game, a step back)
+    }
+    if (c.answered && c.scene.did('reveal')) sceneSays(c);
     if (c.scene.over || running(view.actors[c.seat]) || c.ch.dead || figures[c.seat]?.fig.userData.character !== c.ch) endScene();
   }
   function endScene() {
@@ -1492,9 +1530,10 @@ export function createPlay({
     scenes.cur = null;
     document.body.classList.remove('combat-cam');
     c.scene.stop();
+    sceneSays(c);
     if (c.torch) c.torch.visible = true;
     const ch = figures[c.seat]?.fig.userData.character;
-    if (ch?.oneShot && /^React_/.test(ch.oneShot.name)) ch.stopShot();
+    if (ch?.oneShot && /^(React|Find|Hold|Use|Leave)_/.test(ch.oneShot.name)) ch.stopShot();
     if (c.filmed && view.film?.kind === 'search') { if (c.back) dip(); else endFilm(); }
     c.onEnd?.();
     onChange();
@@ -1505,7 +1544,7 @@ export function createPlay({
     const w = scenes.wait;
     scenes.wait = null;
     w?.onEnd?.();
-    endScene();
+    if (scenes.cur && scenes.cur.scene.stage === 'find') scenes.cur.scene.rest(); else endScene();   // (on to the choice)
     return true;
   }
   // The scene's shot: near, a little to one side of their face, them and the thing in front of them.
@@ -1529,10 +1568,14 @@ export function createPlay({
       const dist = full * near;
       for (const turn of turns) {
         const h = Math.cos(pitch) * dist;
-        from.set(mid.x + Math.sin(face + turn) * h, mid.y - (y - a.at.y) + Math.sin(pitch) * dist, mid.z + Math.cos(face + turn) * h);
+        from.set(mid.x + Math.sin(face + turn) * h, 0, mid.z + Math.cos(face + turn) * h);
+        // (What stands on the ground is checked where it is before the ground lifts it, so the camera is too: by the ground
+        // under it, not under them, or on a slope it looks over a wall that is in the way.)
+        const lift = terrainHeight(from.x, from.z, { bridge: true });
+        from.y = Math.max(mid.y + Math.sin(pitch) * dist - lift, a.at.y + m(0.4));
         if (!ours(from)) continue;
         const seen = seenFrom(from, foot, pieces) * 2 + seenFrom(from, thing, pieces, LOW);   // (them first, then what they see)
-        if (seen > best) { best = seen; pos.copy(from); pos.y += y - a.at.y; }
+        if (seen > best) { best = seen; pos.copy(from); pos.y += lift; }
         if (seen === 15) break look;
       }
     }
@@ -2343,7 +2386,11 @@ export function createPlay({
         case 'card':
           sfx('card');
           onCard({ ...e, player: state.players[e.seat] });
-          if (e.deck === 'events' && MINDSET_CLIPS[e.id]) mindsetScene(e);
+          if (e.deck === 'events' && (MINDSET_CLIPS[e.id] || CURSED[e.id])) eventScene(e);
+          break;
+        // An Event's choice is made: the rest of its scene (or just what came of it, if there's none).
+        case 'eventAnswer':
+          if (CURSED[e.id]) sceneAnswer(e);
           break;
         case 'turn':
           settle();
@@ -3402,7 +3449,7 @@ export function createPlay({
     closeUp,   // the combat close-up, for checking it
     stage,
     state, session, board, roll, reset, setStartMode, startTutorial, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
-    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, mindsetScene, skipScene, sceneNow: () => (scenes.cur ? { t: scenes.cur.scene.t, sight: scenes.cur.sight.id, short: scenes.cur.short } : null), filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
+    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, acting, eventScene, skipScene, sceneNow: () => (scenes.cur ? { stage: scenes.cur.scene.stage, t: scenes.cur.scene.t, sight: scenes.cur.sight.id, short: scenes.cur.short } : null), filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
     midnight: () => (g() ? isMidnight(g()) : false),

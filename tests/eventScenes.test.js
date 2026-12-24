@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { SIGHTS, MINDSET_CLIPS, EVENT_PARTS, PARTS_OF, SHOTS, clipFor, sightFor, sightById, placesOf, firstTime, mindsetIdle } from '../src/play/eventSights.js';
+import { CURSED, CURSED_PARTS, CURSED_SIGHTS, LEAVE, cursedClip, cursedPart } from '../src/play/cursedSights.js';
 import { MINDSET_BY_ID } from '../src/game/cards/events.js';
 import { BUILDING_TYPES } from '../src/core/buildings.js';
 import { ART } from '../src/play/eventArt.js';
@@ -101,4 +102,35 @@ test('the clips bind to an investigator, timed in order; the stance holds while 
     ch.update(0.1);
     assert.equal(ch.baseName, 'Idle');
   }
+});
+
+test('a Cursed Object can be found anywhere, its props are built and each ending has its clip and its words', async () => {
+  const buf = Buffer.from(await bytes('props/cursed-props.glb'));
+  const gltf = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'));
+  assert.deepEqual(gltf.scenes[gltf.scene ?? 0].nodes.map((i) => gltf.nodes[i].name).sort(), [...CURSED_PARTS].sort());
+  assert.ok(buf.length <= 150 * 1024);
+  const chars = createCharacters();
+  await chars.fromBuffer(EVENT_LIBRARY, await bytes('investigators/event-clips.glb'));
+  const lib = Buffer.from(await bytes('investigators/event-clips.glb'));
+  const clips = new Set(JSON.parse(lib.subarray(20, 20 + lib.readUInt32LE(12)).toString('utf8')).animations.map((a) => a.name));
+  for (const [id, c] of Object.entries(CURSED)) {
+    assert.ok(ACTS[id] ?? ACTS[c.name], id);
+    for (const s of CURSED_SIGHTS[id]) {
+      assert.ok(CURSED_PARTS.has(s.stand) && CURSED_PARTS.has(s.thing), `${id}/${s.id}`);
+      if (s.card) assert.ok(EVENT_PARTS.has(s.card) && ART[s.art], `${id}/${s.id}`);
+      assert.equal(sightById(id, s.id), s);
+    }
+    for (const use of [null, ...Object.keys(BUILDING_TYPES)]) assert.ok(sightFor(id, board({ area: 'indoor', sub: 'wood', use, walkable: true }), 0), `${id} in ${use}`);
+    for (const sub of ['street', 'grass']) assert.ok(sightFor(id, board({ area: 'outdoor', sub, walkable: true }), 0), `${id}: ${sub}`);
+    for (const part of ['find', 'leave', ...c.endings]) for (const short of [false, true]) assert.ok(clips.has(cursedClip(id, part, short)), `${id}: ${part}`);
+    assert.ok(clips.has(c.clips.hold) && clips.has(LEAVE.full));
+  }
+  const id = 'enigmatic-hourglass', says = CURSED[id].says;
+  assert.equal(cursedPart(id, { choice: 'skip' }), 'leave');
+  assert.equal(cursedPart(id, { choice: 'use', heads: true }), 'heads');
+  assert.equal(cursedPart(id, { choice: 'use', heads: false }), 'tails');
+  assert.match(says({ heads: true, moved: true }), /turns back/);
+  assert.match(says({ heads: true, late: true }), /cancelled/);
+  assert.match(says({ heads: false, lost: 'event' }), /an? Event Obol/);
+  assert.match(says({ heads: false, lost: null }), /no Obol/);
 });
