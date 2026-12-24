@@ -85,6 +85,9 @@ def('craft', 'ui', (t, o) => { tone(t, o, { f: 660, f2: 990, type: 'triangle', d
 def('heal', 'ui', (t, o) => { tone(t, o, { f: 523, type: 'sine', a: 0.05, d: 0.6, peak: 0.14 }); tone(t + 0.1, o, { f: 784, type: 'sine', a: 0.05, d: 0.7, peak: 0.1 }); });
 
 // Investigators
+def('splash', 'sfx', (t, o) => { hiss(t, o, { type: 'lowpass', f: 1400, f2: 350, q: 1, a: 0.02, d: 0.28, peak: 0.45 }); hiss(t + 0.06, o, { f: 2600, f2: 1200, q: 1.5, d: 0.3, peak: 0.15 }); }, { cooldown: 0.1 });
+def('spark', 'sfx', (t, o) => { for (const k of [0, 0.05, 0.13]) hiss(t + k, o, { f: 5200, q: 4, a: 0.002, d: 0.03, peak: 0.35 }); tone(t, o, { f: 120, type: 'sawtooth', d: 0.2, peak: 0.05 }); }, { cooldown: 0.1 });
+def('rustle', 'sfx', (t, o) => { for (const k of [0, 0.07, 0.16]) hiss(t + k, o, { f: rnd(2600, 4200), q: 1.5, a: 0.01, d: 0.07, peak: 0.28 }); }, { cooldown: 0.1 });
 def('footstep', 'sfx', (t, o) => { hiss(t, o, { type: 'lowpass', f: rnd(280, 420), q: 0.7, d: 0.07, peak: 0.45 }); hiss(t, o, { f: 2500, q: 2, d: 0.03, peak: 0.06 }); }, { gain: 0.55, cooldown: 0.08 });
 def('swing', 'sfx', (t, o) => hiss(t, o, { f: 400, f2: 1800, q: 2, a: 0.06, d: 0.12, peak: 0.4 }));
 def('stab', 'sfx', (t, o) => hiss(t, o, { f: 2500, f2: 900, q: 3, a: 0.02, d: 0.08, peak: 0.4 }));

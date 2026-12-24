@@ -121,11 +121,11 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
   // `name`: whose scene it is; likeness(): a canvas of their face; on(event): each of the clips' events as it comes.
   // A Hazard is what stays on the board: `far` metres ahead of them, and open(k) opens it (hazardProps.js).
   // With a `hold` clip it doesn't end there: it is `held` on that until next() gives it the rest of the scene.
-  function start({ id, ch, at, yaw, sight, clip, hold = null, name = '', likeness = null, on = () => {}, far = AHEAD, open = () => {}, eye = null }) {
+  function start({ id, ch, at, yaw, sight, clip, hold = null, name = '', likeness = null, on = () => {}, far = AHEAD, open = () => {}, level = () => 1, eye = null }) {
     if (!ready({ id, ch, sight, clip })) return null;
     const root = new THREE.Group();
     root.position.copy(at); root.rotation.y = yaw; root.scale.setScalar(m(1));
-    const stand = part(sight.stand, sight.words.sign, WORDS[sight.stand] ? sight.art : null);
+    const stand = !sight.stand ? new THREE.Group() : part(sight.stand, sight.words.sign, WORDS[sight.stand] ? sight.art : null);
     stand.position.set(0, 0, AHEAD);
     root.add(stand);
     group.add(root);
@@ -136,7 +136,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     let t = 0, over = false, tail = 0, seed = 7, waiting = false, queue = [];
     // What the acts work with (metres, in the scene's frame: x to their left, y up, z ahead of them).
     const kit = {
-      sight, root, stand, far, open, eye, ev, done, sound, part, tail: TAIL, stage: hold ? 'find' : 'all', answer: null, clip,
+      sight, root, stand, far, open, level, eye, ev, done, sound, part, tail: TAIL, stage: hold ? 'find' : 'all', answer: null, clip,
       // A shape of the game's own (glass, sand), in a flat colour: `glow` 0-1, `clear`: how much shows through it.
       shape: (geo, col, { glow = 0, clear = 0 } = {}) => { const o = new THREE.Mesh(geo, plain(col, glow, clear)); o.frustumCulled = false; o.raycast = () => {}; return o; },
       // A picture of the game's own, in metres, facing them: draw(g, w, h, ...args) paints it, again whenever it's called.

@@ -10,7 +10,7 @@ import { EVENT_CARDS, MINDSET_BY_ID } from '../src/game/cards/events.js';
 import { BUILDING_TYPES } from '../src/core/buildings.js';
 import { ART } from '../src/play/eventArt.js';
 import { ACTS } from '../src/play/eventActs.js';
-import { HAZARDS, HAZARD_PARTS, HAZARD_SIGHTS } from '../src/play/hazardSights.js';
+import { HAZARDS, HAZARD_PARTS, HAZARD_SIGHTS, flicker, hazardCells } from '../src/play/hazardSights.js';
 import { createCharacters, EVENT_LIBRARY, EVENT_LIBRARY_2, LOOPS } from '../src/render/characters.js';
 
 const MODELS = new URL('../public/models/', import.meta.url);
@@ -177,7 +177,8 @@ test('a Hazard can be found anywhere, its props are built, and it stays on the b
   for (const [id, h] of Object.entries(HAZARDS)) {
     assert.ok(ACTS[id] && SHOTS[id] && EVENT_CARDS.some((c) => c.id === id && c.category === 'hazard'), id);
     assert.ok(h.says.length < 40 && h.rule.length < 60 && h.reach > 0);
-    for (const s of HAZARD_SIGHTS[id]) assert.ok(HAZARD_PARTS.has(s.stand) && s.made, `${id}/${s.id}`);
+    if (h.enter) assert.ok(ch.has(h.enter) && ch.actions[h.enter].getClip().duration < 1, h.enter);
+    for (const s of HAZARD_SIGHTS[id]) assert.ok((!s.stand || HAZARD_PARTS.has(s.stand)) && s.made, `${id}/${s.id}`);
     for (const use of [null, ...Object.keys(BUILDING_TYPES)]) assert.ok(sightFor(id, board({ area: 'indoor', sub: 'wood', use, walkable: true }), 0), `${id} in ${use}`);
     for (const sub of ['street', 'ground', 'cemetery', 'path']) assert.ok(sightFor(id, board({ area: 'outdoor', sub, walkable: true }), 0), `${id}: ${sub}`);
     for (const [short, most] of [[false, 5], [true, 2.5]]) {
@@ -186,4 +187,14 @@ test('a Hazard can be found anywhere, its props are built, and it stays on the b
       assert.ok(ch.actions[n].getClip().duration <= most && ch.events[n].reveal, n);
     }
   }
+});
+
+test("a flood covers just the spaces it slows; a bad lamp is never steady, never out for good", () => {
+  const cheb = (a, b) => Math.max(Math.abs((a % 5) - (b % 5)), Math.abs(Math.floor(a / 5) - Math.floor(b / 5)));
+  const cells = (h) => hazardCells({ id: 'flooded-out', cell: 12, ...h }, 25, cheb, (i) => i !== 7);
+  assert.deepEqual(cells({}), [6, 8, 11, 12, 13, 16, 17, 18]);
+  assert.deepEqual(cells({ r: 0 }), [12]);                                // (La Llorona's)
+  assert.deepEqual(hazardCells({ id: 'sinkhole', cell: 3 }, 25, cheb, () => true), [3]);
+  const seen = Array.from({ length: 600 }, (_, k) => flicker(k / 10));
+  assert.ok(seen.every((v) => v >= 0 && v <= 1) && Math.max(...seen) === 1 && Math.min(...seen) < 0.2);
 });

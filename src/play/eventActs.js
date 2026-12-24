@@ -527,6 +527,74 @@ kit.lit('#3a7aff', seen > 0 ? 0.028 : 0.009 + 0.004 * Math.sin(clock * 23));
     };
   },
 
+  // Flooded Out: `rush`: it comes, from the split pipe or up the drain; `up`, `down`: a foot out of it, and in again.
+  'flooded-out'(kit) {
+    const { far, open, once, rnd, fling, sound } = kit, drop = new THREE.BoxGeometry(0.03, 0.03, 0.03);
+    let rush = null, gap = 0;
+    open(0.001);
+    const splash = (x, z, n, v = 1) => { for (let k = 0; k < n; k++) { const a = rnd(0, 6.28), s = rnd(0.3, 0.9) * v; fling(kit.shape(drop, k % 2 ? '#a8c4cc' : '#7f9ea8'), V(x, 0.08, z), V(Math.cos(a) * s, rnd(0.8, 2) * v, Math.sin(a) * s), 0.03, V(rnd(-6, 6), 0, rnd(-6, 6))); } };
+    return (dt, t) => {
+      once('rush', () => { rush = t; sound('splash'); splash(0, far, 14, 1.3); });
+      if (rush !== null) {
+        const u = Math.min(1, (t - rush) / 2.2);
+        open(Math.max(0.02, 1 - (1 - u) * (1 - u)));
+        gap -= dt;
+        if (gap < 0) { gap = 0.12; splash(rnd(-0.15, 0.15), far - rnd(0.1, 0.4), 2, 0.7); }
+      }
+      once('up', () => { sound('splash'); splash(0.12, 0.2, 7); }); once('down', () => splash(0.12, 0.2, 9));
+      once('up2', () => { sound('splash'); splash(-0.12, 0.2, 7); }); once('down2', () => splash(-0.12, 0.2, 9));
+    };
+  },
+
+  // Flickering Lights: `tap`: it brightens at a finger, `die`: it goes, `back`: and comes on again, as bad as before.
+  'flickering-lights'(kit) {
+    const { open, once, sound, lit, sight } = kit, col = { bulb: '#ffcf80', worklight: '#fff0c8', neon: '#ff5a48' }[sight.made];
+    let tap = -9, died = null, back = false, side = 0;
+    const buzz = (t) => (Math.floor(t * 13) * 7919 % 10 > 4 ? 0.9 : 0.2);
+    return (dt, t) => {
+      once('tap', () => { tap = t; sound('blocked'); }); once('tap2', () => { tap = t; sound('blocked'); });
+      once('die', () => { died = t; sound('spark'); });
+      once('back', () => { back = true; sound('spark'); });
+      const k = back ? buzz(t) : died !== null ? Math.max(0, t - died < 0.07 ? 1 : 0) : t - tap < 0.16 ? 0.05 : tap > 0 ? 1 : t < 0.3 ? 1 : buzz(t);
+      if (!side || t < 0.35) side = kit.eye ? Math.sign(kit.root.worldToLocal(kit.eye.position.clone()).x) || 1 : 1;     // (its face to the camera's side)
+      open(1, k, side);
+      lit(col, 0.007 * k);
+    };
+  },
+
+  // Overgrown Brambles: `snag`, `snag2`: a cane has hold of a sleeve; `tear`: they're loose of both.
+  'overgrown-brambles'(kit) {
+    const { far, open, once, rnd, fling, sound, line, where } = kit, held = {}, hand = V(0, 0, 0), leaf = new THREE.BoxGeometry(0.05, 0.004, 0.03);
+    open(1);
+    const from = { R: V(-0.42, 0.62, far - 0.45), L: V(0.4, 0.55, far - 0.45) };
+    const bits = (p, n, v) => { for (let k = 0; k < n; k++) fling(kit.shape(leaf, k % 2 ? '#7a5a30' : '#5a3c2c'), V(p.x, p.y, p.z), V(rnd(-0.8, 0.8) * v, rnd(0.2, 1.5) * v, rnd(-1, 0.2) * v), 0.01, V(rnd(-5, 5), rnd(-5, 5), 0), 0.5); };
+    const snag = (s) => { held[s] = line('#5a3a2c', 0.016, 0.05); sound('rustle'); where(s, hand); bits(hand, 4, 0.6); };
+    return () => {
+      once('snag', () => snag('R')); once('snag2', () => snag('L'));
+      once('tear', () => { sound('swing'); sound('rustle'); for (const s of Object.keys(held)) { where(s, hand); bits(hand, 9, 1); held[s].set(from[s], V(from[s].x, from[s].y - 0.2, from[s].z - 0.05)); delete held[s]; } });
+      // (To the forearm, a little above the hand.)
+      for (const s of Object.keys(held)) { where(s, hand); hand.y += 0.07; held[s].set(from[s], hand, 0.02); }
+    };
+  },
+
+  // Consecrated Ash: `scoop`: a handful, `run`: it runs out through their fingers.
+  'consecrated-ash'(kit) {
+    const { ev, open, once, rnd, fling, sound, hold, where } = kit, grain = new THREE.BoxGeometry(0.012, 0.012, 0.012), palm = V(0, 0, 0);
+    const pile = kit.shape(new THREE.SphereGeometry(0.05, 8, 5), '#d2cdc0');
+    let h = null, gap = 0;
+    open(1);
+    return (dt, t) => {
+      once('scoop', () => { h = hold(pile); pile.scale.set(1, 0.5, 1); pile.position.set(0, -0.02, 0.05); sound('footstep'); });
+      once('run', () => sound('heal'));
+      if (h && ev.run && t > ev.run) {
+        const left = 1 - (t - ev.run) / (ev.reveal - ev.run + 0.5);
+        pile.visible = left > 0.05; pile.scale.set(0.3 + 0.7 * Math.max(0, left), 0.5 * Math.max(0.05, left), 0.3 + 0.7 * Math.max(0, left));
+        gap -= dt;
+        while (left > 0 && gap < 0) { gap += 0.018; where('R', palm); fling(kit.shape(grain, gap > 0.009 ? '#d8d3c8' : '#bdb7a9'), V(palm.x + rnd(-0.03, 0.03), palm.y - 0.04, palm.z + 0.05 + rnd(-0.03, 0.03)), V(rnd(-0.06, 0.06), 0, rnd(-0.06, 0.06)), 0.015, V(3, 0, 3), 0.7); }
+      }
+    };
+  },
+
   // The blackboard: `write`: it goes on by itself, faster and faster; `reveal`: the last line; `drop`: so does the chalk.
   blackboard(kit) {
     const { stand, root, once, sound, fling } = kit, pic = kit.picture(1, 0.8, { px: 768 });

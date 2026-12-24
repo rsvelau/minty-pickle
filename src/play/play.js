@@ -37,7 +37,7 @@ import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED, moveClips, SYNERGY_CLI
 import { heldPropOf, propGrow, KIT, SIGNATURE } from '../render/handProps.js';
 import { CURSE, CURSED, CURSED_PROPS, cursedClip, cursedClips, cursedPart } from './cursedSights.js';
 import { EVENT_PROPS, MINDSET_CLIPS, SHOTS, mindsetIdle, clipFor, sightFor, sightById, firstTime } from './eventSights.js';
-import { HAZARDS, HAZARD_PROPS } from './hazardSights.js';
+import { HAZARDS, HAZARD_PROPS, hazardCells } from './hazardSights.js';
 import { createHazardProps } from './hazardProps.js';
 import { createEventStage } from './eventStage.js';
 import { sfx } from '../app/sound.js';
@@ -57,6 +57,9 @@ import { createCombatFx } from './combatFx.js';
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
 import { atDeathsDoor } from '../game/combat.js';
 import { litAt } from '../game/light.js';
+import { piecesLoaded } from '../render/pieceModels.js';
+import { cellRange } from '../game/cards/injuries.js';
+import { WALL_T } from '../app/config.js';
 import { makeHole, makeMirror, makeHideSpot, setHiding, makeTruck } from '../render/travelProps.js';
 export { MONSTERS, monsterDef };
 
@@ -1533,7 +1536,7 @@ export function createPlay({
     if (hz) a.face = Math.atan2(hz.at.x - a.at.x, hz.at.z - a.at.z);
     const clip = clipOf(w, short);
     const scene = eventStage.start({ id: w.id, ch, at: a.at, yaw: a.face, sight: w.sight, clip, hold: CURSED[w.id]?.clips.hold,
-      name: g()?.players[w.seat]?.name, likeness: () => likeness(a, ch), far: hz ? Math.hypot(hz.at.x - a.at.x, hz.at.z - a.at.z) / m(1) : undefined, open: hz?.open, eye: camera, on: (name) => scenes.cur && happened(scenes.cur, name) });
+      name: g()?.players[w.seat]?.name, likeness: () => likeness(a, ch), far: hz ? Math.hypot(hz.at.x - a.at.x, hz.at.z - a.at.z) / m(1) : undefined, open: hz?.open, level: hz?.level, eye: camera, on: (name) => scenes.cur && happened(scenes.cur, name) });
     if (!scene) { flushScene(w); w.onEnd?.(); return; }
     f.fig.rotation.y = a.face;
     const torch = f.fig.userData.torch;
@@ -1542,7 +1545,15 @@ export function createPlay({
     scenes.cur = { ...w, shortAll: w.short, short, scene, ch, torch, filmed: filmScene(w.seat, a.face, SHOTS[w.id] ?? SHOTS.cursed), back };
     document.body.classList.add('combat-cam');   // (the menus stand aside, as for a blow)
   }
+  const furnished = { n: 0, wait: 0 };
   function tickScene(dt) {
+    // (Furniture that has only now loaded may stand where a Hazard was put: they find their places again.)
+    if (piecesLoaded() !== furnished.n) { furnished.n = piecesLoaded(); furnished.wait = 0.5; }
+    else if (furnished.wait > 0 && !scenes.cur && (furnished.wait -= dt) <= 0 && hazardThings.size) {
+      for (const h of hazardThings.values()) { group.remove(h.root); h.drop(); }
+      hazardThings.clear();
+      syncHazards();
+    }
     // (A Hazard nobody has a scene with is simply there.)
     for (const [key, h] of hazardThings) if (![scenes.cur, scenes.wait, ...scenes.more].some((c) => c && `${c.cell}:${c.id}` === key)) { if (!h.shown && !h.hide) { h.shown = true; h.open(1); } } else if (h.shown || h.hide) { h.shown = h.hide = false; h.open(0); }
     if (!scenes.wait && !scenes.cur && scenes.more.length) { scenes.wait = scenes.more.shift(); scenes.wait.since = performance.now(); }
@@ -1551,7 +1562,7 @@ export function createPlay({
       const a = view.actors[w.seat], late = performance.now() - w.since > (w.patience ?? ACT_WAIT) * 1000;
       const ch = figures[w.seat]?.fig.userData.character;
       const free = !running(a) && ch && figures[w.seat].dressed === seatChoice(w.seat) && !ch.busy() && !view.hold && !shot.cur && !shot.out && !view.watch && !drops.length
-        && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipOf(w, true) });
+        && !(furnished.wait > 0) && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipOf(w, true) }) && (!HAZARDS[w.id] || hazardThings.has(`${w.cell}:${w.id}`));
       if (free) startScene(w); else if (late) { scenes.wait = null; flushScene(w); w.onEnd?.(); }
     }
     if (!c) return;
@@ -1887,39 +1898,86 @@ export function createPlay({
   // The Hazards with an object of their own (hazardProps.js), by the same keys: in the middle of the space, which the
   // investigators' own spots and ways across leave free, or where the furniture lets it be.
   const hazardProps = createHazardProps({ characters, terrainify }), hazardThings = new Map();
+  // The way to the nearest wall from someone's spot in a space: { nx, nz, on } (`on`: how far from the middle its face is).
+  function wallsBy(cell, feet) {
+    const { x, y } = grid.coords(cell), mid = centreOf(cell);
+    return [['h', x, y, 0, -1], ['h', x, y + 1, 0, 1], ['v', x, y, -1, 0], ['v', x + 1, y, 1, 0]]
+      .filter(([o, i, j]) => /^(wall|window|boardedWindow)$/.test(grid.edgeAt(edgeKey(o, i, j)) ?? ''))
+      .map(([,, , nx, nz]) => ({ nx, nz, near: (feet.x - mid.x) * nx + (feet.z - mid.z) * nz }))
+      .sort((p, q) => q.near - p.near);
+  }
+  // How many of the points round `at` (metres, scaled by `room`) have something standing on them.
+  const ROUND = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.75, 0.75], [-0.75, 0.75], [0.75, -0.75], [-0.75, -0.75]], DOWN = new THREE.Vector3(0, -1, 0);
+  function crowd(at, room, pieces) {
+    let n = 0;
+    for (const [x, z] of ROUND) {
+      filmRay.set(new THREE.Vector3(at.x + m(x * room), at.y + m(2.2), at.z + m(z * room)), DOWN);
+      filmRay.near = 0; filmRay.far = m(2.08);
+      filmHits.length = 0;
+      for (const [o, mx] of pieces) { filmProbe.geometry = o.geometry; filmProbe.material = o.material; filmProbe.matrixWorld.copy(mx); filmProbe.raycast(filmRay, filmHits); if (filmHits.length) { n++; break; } }
+    }
+    return n;
+  }
+  const wetCells = (h) => hazardCells(h, grid.cells.length, (a, b) => cellRange(grid, a, b), (i) => grid.cells[i].walkable);
   function placeHazard(k, h) {
-    const sight = sightFor(h.id, grid, h.cell);
+    const sight = sightFor(h.id, grid, h.cell), def = HAZARDS[h.id];
     if (!sight) return;
-    const feet = standAt(h.seat ?? 0, h.cell), mid = centreOf(h.cell);
-    mid.lerp(feet, Math.max(0, 1 - m(1.65) / Math.max(1e-6, mid.distanceTo(feet))));      // (near enough to give way under a foot)
-    const down = new THREE.Vector3(0, -1, 0), pieces = piecesNear(mid, 0.4);
-    let best = null;
-    for (const [dx, dz] of [[0, 0], [0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12], [0.16, 0.16], [-0.16, 0.16], [0.16, -0.16], [-0.16, -0.16]]) {
-      const at = new THREE.Vector3(mid.x + dx, mid.y, mid.z + dz);
-      if (at.distanceTo(feet) < m(1.55) || at.distanceTo(feet) > m(1.95)) continue;
-      let n = 0;
-      for (const [x, z] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8], [0.6, 0.6], [-0.6, 0.6], [0.6, -0.6], [-0.6, -0.6]]) {
-        filmRay.set(new THREE.Vector3(at.x + m(x), at.y + m(2.2), at.z + m(z)), down);
-        filmRay.near = 0; filmRay.far = m(2.08);
-        filmHits.length = 0;
-        for (const [o, mx] of pieces) { filmProbe.geometry = o.geometry; filmProbe.material = o.material; filmProbe.matrixWorld.copy(mx); filmProbe.raycast(filmRay, filmHits); if (filmHits.length) { n++; break; } }
+    scene.updateMatrixWorld();                              // (a board just loaded hasn't been drawn yet)
+    const feet = standAt(h.seat ?? 0, h.cell), mid = centreOf(h.cell), pieces = h.llorona ? [] : piecesNear(mid, 0.5);
+    const spots = [];                                                // [x, z, wall]: the first that's clear, else the clearest
+    if (sight.wall) for (const w of wallsBy(h.cell, feet)) {
+      const out = 0.5 - WALL_T / 2 - m(sight.wall), gap = Math.max(0, out - w.near), side = Math.sqrt(Math.max(m(0.5) ** 2, m(def.near) ** 2 - gap ** 2));
+      const D = (0.5 - WALL_T / 2 - w.near) / m(1), straight = D - def.near;             // metres: from them to it
+      // Brambles reach well into the room: straight ahead of them, the window as far behind as the wall is.
+      if (h.id === 'overgrown-brambles' && straight > sight.wall - 0.4) {
+        if (straight < 3) spots.push([feet.x + w.nx * m(def.near), feet.z + w.nz * m(def.near), { ...w, far: straight }]);
+        continue;
       }
-      if (!best || n < best.n) best = { at, n };
+      if (w.near <= 0) continue;
+      const along = w.nx ? feet.z - mid.z : feet.x - mid.x;
+      for (const s of [-1, 1, -1.25, -0.85, 1.25, 0.85, -1.5]) {
+        const l = along + s * (Math.sign(along) || 1) * side;
+        if (Math.abs(l) > 0.44) continue;                                    // (in this space)
+        spots.push([mid.x + w.nx * out + (w.nx ? 0 : l), mid.z + w.nz * out + (w.nz ? 0 : l), w]);
+      }
+    }
+    // Between the finder's feet and the middle of the space, or as near that way as the furniture lets it be.
+    const to = Math.atan2(mid.x - feet.x, mid.z - feet.z);
+    if (h.id !== 'overgrown-brambles' || !spots.length) for (const far of [def.near, def.near + 0.3]) for (const turn of [0, 0.35, -0.35, 0.7, -0.7]) spots.push([feet.x + Math.sin(to + turn) * m(far), feet.z + Math.cos(to + turn) * m(far), null]);
+    let best = null;
+    for (const [x, z, wall] of spots) {
+      const at = new THREE.Vector3(x, mid.y, z), n = crowd(at, wall && !wall.far ? Math.min(def.room, 0.6) : def.room, pieces) + (sight.wall && !wall ? 2 : 0);     // (out from the wall only if there it'd be in the way)
+      if (!best || n < best.n) best = { at, n, wall };
       if (!n) break;
     }
-    const at = best?.at ?? mid;
-    if (best?.n) at.lerp(feet, m(0.2) / at.distanceTo(feet));             // (smaller, so its edge stays as near)
-    const thing = hazardProps.make(h.id, sight.made, at, best?.n ? 0.8 : 1);
+    const { at, n, wall } = best, small = n && h.id === 'sinkhole';
+    if (small) at.lerp(feet, m(0.2) / at.distanceTo(feet));               // (smaller, so its edge stays as near)
+    const yaw = wall ? Math.atan2(wall.nx, wall.nz) : Math.atan2(at.x - feet.x, at.z - feet.z);
+    const cells = h.id === 'flooded-out' ? wetCells(h) : null;
+    const all = cells && new Set((g()?.hazards ?? []).filter((x) => x.id === h.id && !x.used).flatMap(wetCells));
+    const thing = hazardProps.make(h.id, sight.made, { at, yaw, size: small ? 0.8 : 1, wall: wall ? wall.far ?? sight.wall : undefined, bare: !!h.llorona,
+      cells: cells?.map(centreOf), wet: cells && ((x, z) => { const X = Math.floor(x + grid.cols / 2), Y = Math.floor(z + grid.rows / 2); return grid.inBounds(X, Y) && all.has(grid.index(X, Y)); }) });
     if (!thing) return;                                     // (its model isn't here yet: the disc till then)
-    thing.id = h.id; thing.cell = h.cell; thing.hide = !!h.unseen;
+    Object.assign(thing, { seat: h.seat, id: h.id, cell: h.cell, hide: !!h.unseen, cells, r: h.r });
     thing.open(0);
     group.add(thing.root);
     hazardThings.set(k, thing);
   }
-  // The Hazard under a tap (cell units on the ground), or null: { id, cell, at }.
+  // The Hazard at a point of the ground (cell units), or null: { id, cell, at, rule }: on it, else anywhere in its space (a flood: anywhere wet).
   function hazardAt(gx, gy) {
-    const x = gx - grid.cols / 2, z = gy - grid.rows / 2;
-    for (const h of hazardThings.values()) if (h.shown && Math.hypot(h.at.x - x, h.at.z - z) < m(HAZARDS[h.id].reach) * h.size) return { id: h.id, cell: h.cell, at: new THREE.Vector3(h.at.x, h.at.y + terrainHeight(h.at.x, h.at.z, { bridge: true }), h.at.z) };
+    const x = gx - grid.cols / 2, z = gy - grid.rows / 2, X = Math.floor(gx), Y = Math.floor(gy), cell = grid.inBounds(X, Y) ? grid.index(X, Y) : -1;
+    const all = [...hazardThings.values()].filter((h) => h.shown);
+    const h = all.find((t) => Math.hypot(t.at.x - x, t.at.z - z) < m(HAZARDS[t.id].reach) * t.size) ?? all.find((t) => t.cell === cell) ?? all.find((t) => t.cells?.includes(cell));
+    if (!h) return null;
+    const on = h.cells && cell !== h.cell ? centreOf(cell) : h.at;
+    return { id: h.id, cell: h.cell, rule: h.r === 0 ? 'Movement costs double here' : HAZARDS[h.id].rule, at: new THREE.Vector3(on.x, on.y + terrainHeight(on.x, on.z, { bridge: true }), on.z) };
+  }
+  // Walking into one that's there already (docs/EVENT_SCENES.md): the clip for it, or null. A flood once, not every space of it.
+  function hazardClip(from, to) {
+    for (const h of hazardThings.values()) {
+      const clip = h.shown && HAZARDS[h.id].enter;
+      if (clip && (h.cells ? h.cells.includes(to) && ![...hazardThings.values()].some((o) => o.cells?.includes(from)) : h.cell === to)) return clip;
+    }
     return null;
   }
   function syncHazards() {
@@ -1929,7 +1987,7 @@ export function createPlay({
       ...(g()?.grove ?? []).map((cell) => ({ id: 'grove', cell, by: 'found' })), ...(g()?.deadGrove ?? []).map((cell) => ({ id: 'deadGrove', cell, by: 'found' })),
       ...(g()?.monsters?.some((m) => m.kind === 'corrupted-yaksha') ? (g()?.salted ?? []) : []).map((cell) => ({ id: 'salted', cell, by: 'found' }))]
       .map((h) => [`${h.cell}:${h.id}`, h]));
-    for (const [k, h] of hazardThings) if (!want.has(k)) { group.remove(h.root); hazardThings.delete(k); }
+    for (const [k, h] of hazardThings) if (!want.has(k) || want.get(k).seat !== h.seat) { group.remove(h.root); h.drop(); hazardThings.delete(k); }
     for (const [k, h] of want) if (h.by === 'found' && HAZARDS[h.id] && !hazardThings.has(k) && inBoard(h.cell)) placeHazard(k, h);
     for (const [k, mesh] of hazardTokens) if (hazardThings.has(k) || !want.has(k)) { group.remove(mesh); hazardTokens.delete(k); }
     for (const [k, h] of want) {
@@ -2422,7 +2480,7 @@ export function createPlay({
           break;
         case 'step': {
           const a = view.actors[e.seat];
-          if (a) a.queue.push({ from: e.from, to: e.to, fx: null, jump: !!e.teleport });
+          if (a) a.queue.push({ from: e.from, to: e.to, fx: null, jump: !!e.teleport, trip: e.teleport || e.pulled ? null : hazardClip(e.from, e.to) });
           break;
         }
         // Into or out of the light (rules.js takeStep): a sound (and the onLight hook) as the pawn gets there.
@@ -3040,6 +3098,7 @@ export function createPlay({
       const filmed = cuts() && (botSeat(k) || (k !== s.cur && botSeat(s.cur)));
       if (filmed && a.anim) a.trip ??= 'out';
       if (filmed && !a.anim && shot.cur) return;   // (what happened on this space is still playing)
+      if (!a.anim && a.waits > performance.now() && !view.fast) return;           // (wading in, climbing out)
       if (!a.anim && a.queue.length) { a.anim = { ...a.queue.shift(), t: 0 }; a.trip = filmed ? 'out' : null; }
       // (Yours is cut short once your turn is over; a companion's when bots.js says what comes next: filmArrive.)
       if (filmed && !botSeat(k) && a.trip === 'out' && a.anim && !a.anim.jump && !a.anim.big && a.queue.length && a.anim.t * stepTime >= SET_OFF) cutWalk(a, k);
@@ -3073,6 +3132,12 @@ export function createPlay({
         a.anim = null;
         a.vis = an.to;
         a.at = standAt(k, an.to);
+        const ch = an.trip && figures[k].fig.userData.character;
+        if (ch && !ch.dead && ch.has(an.trip)) {
+          ch.play(an.trip);
+          a.waits = performance.now() + ch.actions[an.trip].getClip().duration * 1000;
+          sfx({ Enter_Flood: 'splash', Enter_Brambles: 'rustle' }[an.trip] ?? 'footstep', { at: a.at });
+        }
         try { an.fx?.(); } catch (e) { console.error(e); } // marker burst when they actually get there
         if (!running(a)) { if (filmed && botSeat(k) && a.trip === 'out') a.walkedOff = true; onChange(); } // arrived: refresh the status
       }
@@ -3082,6 +3147,7 @@ export function createPlay({
     tickGrabs(dt);
     tickDarkness(t, s);
     tickLightRings(t, s);
+    hazardProps.tick(dt, camera);
     tickNpcs(t, s);
     tickRescues(t, s, dt, stepTime);
     tickDrops(dt);

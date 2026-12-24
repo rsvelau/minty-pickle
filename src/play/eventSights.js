@@ -142,6 +142,10 @@ export const SHOTS = {
   mighty: { turns: [1.25, -1.25, 1.5, -1.5, 1, -1, 1.75, -1.75], up: 0.92, size: 1.08, ahead: 0.75 },
   shepherd: { turns: RIGHT, up: 1.22, size: 1.12 },
   sinkhole: { turns: [1.35, -1.35, 1.05, -1.05, 1.7, -1.7, 0.75, -0.75], up: 0.62, size: 1.45, ahead: 1.15, over: 0.42 },
+  'flooded-out': { turns: [1.2, -1.2, 0.9, -0.9, 1.5, -1.5, 0.6, -0.6], up: 0.75, size: 1.45, ahead: 0.75, over: 0.4 },
+  'flickering-lights': { turns: [1.2, -1.2, 0.95, -0.95, 1.45, -1.45, 0.7, -0.7], up: 1.1, size: 1.1, ahead: 0.35 },
+  'overgrown-brambles': { turns: [1.25, -1.25, 1.0, -1.0, 1.5, -1.5, 0.75, -0.75], up: 0.85, size: 1.3, ahead: 0.75, over: 0.3 },
+  'consecrated-ash': { turns: [0.95, -0.95, 1.2, -1.2, 0.7, -0.7, 1.45, -1.45], up: 0.66, size: 1.15, ahead: 0.55 },
   cursed: { turns: FRONT, up: 1.12, size: 0.84, ahead: 0.4 },
   // What stands by itself, or has a front, is seen past their shoulder: their face from the side, and what they see.
   'spirit-board': { turns: [1.25, -1.25, 0.95, -0.95, 1.6, -1.6], up: 0.8, size: 0.76, ahead: 0.35, over: 0.55 },

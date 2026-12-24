@@ -20,7 +20,7 @@ import { hoverBox } from '../render/tileLook.js';
 import { syncPowerOut } from '../play/playView.js';
 import { tapMode, tapGo, lowCam } from '../play/tapMove.js';
 import { tapCompanion } from '../play/orders.js';
-import { hazardLabel } from '../play/hazardLabel.js';
+import { hazardLabel, hideHazardLabel } from '../play/hazardLabel.js';
 import * as homeBoard from '../play/homeBoard.js';
 
 // Run once at startup (called from src/main.js, in order).
@@ -39,6 +39,7 @@ export function init() {
     }
     if (ui.tool === 'play') {
       tapStart = ev.button === 0 && activeTouches.size <= 1 ? { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: performance.now() } : null;
+      holdHazard(ev);
       if (play.anyRunning() || play.state.phase === 'rolling') {
         play.setFast(true);
         if (!ui.orbitMode) canvas.setPointerCapture?.(ev.pointerId);
@@ -71,6 +72,7 @@ export function init() {
     const cell = pickCell(ev, { clamp: !!painting });
     if (ui.tool === 'home') { setHover(cell); canvas.style.cursor = cell && homeBoard.tappable(cell) ? 'pointer' : 'grab'; return; }
     if (ui.tool === 'play') {
+      if (tapStart && Math.hypot(ev.clientX - tapStart.x, ev.clientY - tapStart.y) > 10) clearTimeout(holding);
       setHover(cell);
       canvas.style.cursor = cell && play.isOption(grid.index(cell.x, cell.y)) ? 'pointer' : 'crosshair';
       return;
@@ -103,6 +105,8 @@ export function init() {
   canvas.addEventListener('pointerup', (ev) => {
     const t = tapStart;
     tapStart = null;
+    clearTimeout(holding);
+    if (t?.said) return;                       // (it was held for a Hazard's label)
     if ((ui.tool !== 'play' && ui.tool !== 'home') || !t || t.id !== ev.pointerId) return;
     if (Math.hypot(ev.clientX - t.x, ev.clientY - t.y) > 10 || performance.now() - t.t > 600) return; // a drag or a hold
     if (ui.tool === 'home') { homeBoard.tap(pickCell(ev)); return; }
@@ -237,7 +241,20 @@ export function aheadPose(seat = null) {
   return { pos, target };
 }
 
-let tapStart = null;
+let tapStart = null, holding = 0;
+// A finger (or the button) held still on a Hazard says what it is (designer, 2026-12-24); a tap walks there.
+const HOLD = 380;   // ms
+const hazardUnder = (ev) => { const at = gridPoint(ev); return at && play.hazardAt(at.gx, at.gy); };
+function holdHazard(ev) {
+  clearTimeout(holding);
+  hideHazardLabel();
+  const t = tapStart, at = { clientX: ev.clientX, clientY: ev.clientY };
+  if (!t || cellPick || play.sceneNow()) return;
+  holding = setTimeout(() => {
+    const h = tapStart === t && activeTouches.size <= 1 && hazardUnder(at);
+    if (h) { t.said = true; hazardLabel(h); }
+  }, HOLD);
+}
 // A tap on the board in play: a space being picked (Distract), or a direction
 // choice (on or near its cell).
 function playTap(ev) {
@@ -249,12 +266,10 @@ function playTap(ev) {
     if (cellPick.cells.has(i)) cellPick.onPick(i);
     return;
   }
-  // A Hazard: the first tap says what it is; the next goes there, as any other space.
-  const spot = gridPoint(ev), hazard = spot && play.hazardAt(spot.gx, spot.gy);
-  if (hazard && hazardLabel(hazard)) return;
   if (cell && tapMode() && tapCompanion(grid.index(cell.x, cell.y))) return;
   if (cell && tapMode() && tapGo(grid.index(cell.x, cell.y))) return;
-  if (tapMode() && play.state.phase !== 'driving' && !lowCam()) return;   // (a tap out of reach does nothing)
+  const hazard = hazardUnder(ev);            // (out of reach: a tap will do for its label too)
+  if (tapMode() && play.state.phase !== 'driving' && !lowCam()) { if (hazard) hazardLabel(hazard); return; }   // (else a tap out of reach does nothing)
   if (cell && play.choose(grid.index(cell.x, cell.y))) return;
   const pt = gridPoint(ev);
   if (pt && play.state.phase === 'choosing') {
@@ -264,6 +279,7 @@ function playTap(ev) {
       const d = Math.hypot(pt.gx - (c.x + 0.5), pt.gy - (c.y + 0.5));
       if (d < bestD) { bestD = d; best = o; }
     }
-    if (best) play.choose(best.i);
+    if (best) { play.choose(best.i); return; }
   }
+  if (hazard) hazardLabel(hazard);
 }

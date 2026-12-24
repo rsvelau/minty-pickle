@@ -57,18 +57,29 @@ themselves, with a tag. The mirror always stands upright, facing them; the black
 ## The Hazards
 **Rule (designer, 2026-12-24): the town falling apart, never a creature's doing; each has a plain cause that can be seen.** No
 choice: they notice it, it happens to them, they get clear. The object then **stays on its space all night in place of the red
-disc**; a tap on it shows a small label (name and rule), a second tap goes there. Traps the players lay keep their discs.
+disc**. **Held** (0.38 s), it shows a small label (name and rule); a tap goes there, and shows the label too where there's no going. Traps the players lay keep their discs.
 
 | Hazard | Scene | On the board | Indoors / street / other ground |
 |---|---|---|---|
 | Sinkhole | The ground goes under one foot; arms windmilling, back off it, a look over the edge | A deep hole, its edge broken | Rotten floorboards, a plank tips in / tarmac, a traffic cone slides in / earth, the cone |
+| Flooded Out | Water over the shoes: a foot out of it, then the other, then wading, arms out | Rippling water over every space it slows (up to 9), and where it comes from | Burst pipe / blocked storm drain / hotel, hospital: a sink left running |
+| Flickering Lights | A look up, a finger to it, it goes dark: a flinch, an arm up | A lamp that never settles | Bare bulb / sunken work light / bar, café: neon sign |
+| Overgrown Brambles | One sleeve snags, then the other; they tear loose and look at their hands | A waist-high thicket, until torn through or cut down | In through a broken window / over a fence |
+| Consecrated Ash | Down on a knee, a handful runs through their fingers, head bowed | A pale ring, until a ghost uses it up | Spilled urn / cold bonfire "BLESSED BY FR. DOYLE" / church: Ash Wednesday bowl |
 
-Still to build: Flooded Out, Flickering Lights, Overgrown Brambles, Consecrated Ash, and a short reaction to entering one later.
-**Not like evidence:** one deep hole: no footprints, no cracks spreading from it, no soil heaped beside it.
+**Walking into one later** (`enter`: `Enter_Sinkhole`, `_Flood`, `_Brambles`, under a second): `play.js` puts it on the step
+(`hazardClip`) and the walk waits for it (`a.waits`); no camera. A flood once, not every space of it. The lamp and the ash don't slow
+anyone, so they have none.
+
+**Not like evidence:** one deep hole: no footprints, no cracks spreading from it, no soil heaped beside it. Water: no drag marks, no hair.
+Lamps: warm, fixed, wired. Brambles: dead and dry, no blossom, never up through a floor, the broken glass *inside*. Ash: loose and pale,
+nothing scorched, no candles or signs.
 
 - `src/play/hazardSights.js` (pure): sights, clips, the line, the label's rule. `src/play/hazardProps.js`: the objects that stay;
   `open(k)` shows them, which is the scene's to do. `play.js` `placeHazard` picks the spot: near enough to the finder's feet, clear of furniture
-  (else smaller), the same one after a reload. `src/play/hazardLabel.js`: the label.
+  (else the hole is smaller); a `wall` sight goes against one. Furniture that loads after it moves it (`furnished`). La Llorona's floods
+  are the water alone. `src/play/hazardLabel.js`: the label.
+- `src/render/flood.js`: the water is one sheet, its edge ragged, spreading from the source as `userData.spread` grows.
 - `src/render/pit.js`: the hole is one flat piece whose shader looks down into it: nothing is cut out of the floor. Its outline `edge()` is
   also in `make_hazard_props.py`, whose rims fit it: change both.
 
@@ -90,8 +101,8 @@ Still to build: Flooded Out, Flickering Lights, Overgrown Brambles, Consecrated 
 - Models: `tools/blender/make_event_anims.py`, `make_event_props.py`, then `node tools/blender/meshopt_glb.mjs` on both (`--thin=0.25` for the clips).
 
 ## Budgets
-`event-clips.glb` 450 KB (436 with the Mindsets and the Cursed Objects: nearly full, so from the Hazards on it's `event-clips-2.glb`, 450 KB (19), `make_event_anims_2.py`; packed with `--thin=0.25`), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
-150 KB (57), `hazard-props.glb` 150 KB (30), 460 triangles a part, no new bones. A stand is
+`event-clips.glb` 450 KB (436 with the Mindsets and the Cursed Objects: nearly full, so from the Hazards on it's `event-clips-2.glb`, 450 KB (94), `make_event_anims_2.py`; packed with `--thin=0.25`), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
+150 KB (57), `hazard-props.glb` 150 KB (105), 460 triangles a part, no new bones. A stand is
 0.74 m high and a box 0.38 x 0.30 x 0.24 m, so the acting fits every sight. Full version 6 s at most, short 2.5.
 
 ## Checking one

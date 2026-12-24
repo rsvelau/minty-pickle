@@ -14,6 +14,7 @@ const loaded = new Map();     // kind -> { geo, cast }
 const pending = new Map();    // pack -> Promise<bool>
 
 // The kind's model { geo (cells, front to +z; position, normal, color, aGlow), cast }, or null while there is none.
+export const piecesLoaded = () => loaded.size;
 export const pieceModel = (kind) => loaded.get(kind) ?? null;
 
 // A parsed pack -> Map kind -> { geo, cast }.

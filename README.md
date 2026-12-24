@@ -687,7 +687,7 @@ Opportunities and Cursed Objects), the turn pauses until **the drawing character
 - **The clock** moves forward or back (Police Patrol, Bumped Shelf's Hide, Enigmatic Hourglass, Message Cypher,
   Wooden Boards); never from midnight on. **Chalk-Scrawled Narrative** reveals all evidence and ends the turn on
   the last turn before midnight.
-- **Hazards** appear on the space where they were found (a token on the board) and affect players and monsters,
+- **Hazards** appear on the space where they were found (a real hole, water, lamp, thicket or ring of ash; hold a finger on it for its rule) and affect players and monsters,
   but not the player who found them until they move off: **Sinkhole** (entering costs 5 moves), **Flooded Out**
   (moves cost double within 1; a monster loses a step per flooded space, unless it floats (Incorporeal, the
   Banshee); a water dweller, whose evidence is Drag Marks to the Water (the Kappas, the Ushi-Oni, the Lantern Man, La Llorona, the Kelpie), moves 1 space further through it), **Overgrown Brambles**
