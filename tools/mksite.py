@@ -36,6 +36,17 @@ missing = [f for f in re.findall(r'"([^"]+\.glb\.json)"', manifest) if not os.pa
 if missing: sys.exit('In the manifest but not in public/models: ' + ', '.join(missing))
 open(os.path.join(outm, 'manifest.json'), 'w').write(manifest)
 
-# The sounds (docs/SOUND.md) go as they are: .mp3 files and their manifest.
-shutil.rmtree(os.path.join(out, 'sounds'), ignore_errors=True)
-shutil.copytree(os.path.join(root, 'public', 'sounds'), os.path.join(out, 'sounds'))
+# The sounds (docs/SOUND.md): every file in one, sounds/pack.json ({"sounds/made/shot-1.mp3": base64}), which the
+# manifest names, so a change to the sounds is always the same two files to publish.
+snd, outs = os.path.join(root, 'public', 'sounds'), os.path.join(out, 'sounds')
+shutil.rmtree(outs, ignore_errors=True)
+os.makedirs(outs)
+pack = {}
+for d, _, files in os.walk(snd):
+    for f in sorted(files):
+        if f == 'manifest.json': continue
+        p = os.path.join(d, f)
+        pack[os.path.relpath(p, os.path.dirname(snd))] = base64.b64encode(open(p, 'rb').read()).decode()
+open(os.path.join(outs, 'pack.json'), 'w').write(json.dumps(pack, separators=(',', ':')))
+m = json.load(open(os.path.join(snd, 'manifest.json')))
+open(os.path.join(outs, 'manifest.json'), 'w').write(json.dumps({'_pack': 'sounds/pack.json', **m}))

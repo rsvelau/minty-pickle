@@ -36,6 +36,7 @@ let noise = null;               // 2 s of white noise, shared
 const recordings = new Map();   // name -> { files, gain } from the manifest
 const decoded = new Map();      // file -> Promise of its AudioBuffer (null: it didn't load)
 const ready = new Map();        // file -> AudioBuffer, once it's here
+let pack = null;                // file -> base64: every sound in one file (the published editions: tools/mksite.py)
 const lastTake = new Map();     // name -> the file it played last
 const lastPlayed = new Map();   // name -> ctx time (cooldowns)
 let listener = { x: 0, z: 0 };  // what the camera looks at (sounds far from it are quieter)
@@ -189,8 +190,9 @@ export function setListener(x, z) { listener = { x, z }; }
 
 function bufferFor(file) {
   if (!decoded.has(file)) {
-    decoded.set(file, fetch(`${base().replace(/\/?$/, '/')}${file}`)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+    const bytes = pack?.[file] ? Promise.resolve(Uint8Array.from(atob(pack[file]), (c) => c.charCodeAt(0)).buffer)
+      : fetch(`${base().replace(/\/?$/, '/')}${file}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))));
+    decoded.set(file, bytes
       .then((b) => ctx.decodeAudioData(b))
       .then((buf) => { ready.set(file, buf); return buf; })
       .catch((e) => { console.warn(`Sound ${file} didn't load; using the placeholder.`, e); return null; }));
@@ -216,12 +218,14 @@ async function loadManifest() {
   try {
     const r = await fetch(`${base().replace(/\/?$/, '/')}sounds/manifest.json`);
     if (!r.ok) return;
-    for (const [k, v] of readSoundManifest(await r.json())) recordings.set(k, v);
+    const m = await r.json();
+    if (m._pack) pack = await fetch(`${base().replace(/\/?$/, '/')}${m._pack}`).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    for (const [k, v] of readSoundManifest(m)) recordings.set(k, v);
     ambience.useRecordings();
     // Fetch them all, a few at a time, the first take of every sound before the second of any.
     const files = [...recordings.values()].flatMap((v) => v.files.map((f, k) => [k, f])).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
     const next = async () => { while (files.length) await bufferFor(files.shift()); };
-    for (let k = 0; k < 6; k++) next();
+    for (let k = 0; k < 6; k++) next().then(() => { if (!files.length) pack = null; });   // (decoded: let the text go)
   } catch { /* no manifest: placeholders only */ }
 }
 

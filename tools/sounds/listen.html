@@ -25,9 +25,9 @@ const D=/*DATA*/[],K='midnight-shift-sounds',$=i=>document.getElementById(i);let
 const save=()=>{try{localStorage[K]=JSON.stringify(v)}catch{}const n=all.filter(x=>v[x[0]]?.s).length;$('count').textContent=n+' of '+all.length+' marked'},all=D.flatMap(g=>g[1]);
 $('m').innerHTML=D.map(([t,L])=>`<h2>${t}</h2>`+L.map(([n,f])=>`<div class="row" data-n="${n}"><span class="name">${n.replace(/-/g,' ')}</span><span class="takes">${f.map((x,k)=>`<button data-k="${k}" aria-label="Play ${n} take ${k+1}">${f.length>1?k+1:'Play'}</button>`).join('')}</span><span class="say">${['Keep','Redo','Drop'].map(s=>`<button data-s="${s}" aria-pressed="${v[n]?.s===s}">${s}</button>`).join('')}</span><input id="note-${n}" placeholder="What's wrong or right" aria-label="Note on ${n}"></div>`).join('')).join('');
 for(const [n] of all)$('note-'+n).value=v[n]?.t||'';save();
-let ctx,an,src,lit;const buf={};
+let ctx,an,src,lit;const buf={};let got;const pack=()=>got??=fetch('pack.json').then(r=>r.json()).catch(e=>{got=null;throw e});pack().catch(()=>{});
 const play=async(b,n,k)=>{const[,f,g]=all.find(x=>x[0]===n);if(!ctx){ctx=new(window.AudioContext||webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=2048;const c=ctx.createDynamicsCompressor();c.threshold.value=-10;c.ratio.value=6;c.connect(an).connect(ctx.destination);an.in=c;draw()}ctx.resume();
-try{buf[f[k]]??=await ctx.decodeAudioData(await(await fetch('s/'+f[k])).arrayBuffer())}catch{$('msg').textContent='That sound did not load. Try again.';return}
+try{if(!buf[f[k]]){const p=await pack();buf[f[k]]=await ctx.decodeAudioData(Uint8Array.from(atob(p[f[k]]),c=>c.charCodeAt(0)).buffer)}}catch{$('msg').textContent='That sound did not load. Try again.';return}
 try{src?.stop()}catch{}lit?.classList.remove('on');const s=src=ctx.createBufferSource(),a=ctx.createGain();a.gain.value=g*.8;s.buffer=buf[f[k]];s.connect(a).connect(an.in);s.start();lit=b;b.classList.add('on');s.onended=()=>{if(src===s)b.classList.remove('on')}};
 $('m').onclick=e=>{const b=e.target.closest('button'),n=b?.closest('.row').dataset.n;if(!b)return;if(b.dataset.k)return play(b,n,+b.dataset.k);const o=v[n]??={};o.s=o.s===b.dataset.s?'':b.dataset.s;for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x.dataset.s===o.s);save()};
 $('m').oninput=e=>{(v[e.target.id.slice(5)]??={}).t=e.target.value;save()};

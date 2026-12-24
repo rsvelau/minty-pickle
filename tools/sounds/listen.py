@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # The listening page (every sound and take, at the game's loudness, with a verdict to copy back):
 #   python3 tools/sounds/listen.py <out dir>     then publish <out dir>
-import json, os, re, shutil, sys
+import base64, json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); out = sys.argv[1]
 man = json.load(open(os.path.join(ROOT, 'public/sounds/manifest.json')))
 own = {'ui-tap': .7, 'footstep': .55, 'monster-step': .7}
@@ -18,8 +18,7 @@ seen = {n for _, g in GROUPS for n in g.split()}; rest = [n for n in man if n[0]
 if rest: GROUPS.append(('Others', ' '.join(rest)))
 os.makedirs(out, exist_ok=True); data = []
 for title, g in GROUPS: data.append([title, [[n, [os.path.basename(f) for f in man[n]['files']], round(man[n]['gain'] * own.get(n, 1), 3)] for n in g.split()]])
-shutil.rmtree(os.path.join(out, 's'), ignore_errors=True); os.makedirs(os.path.join(out, 's'))
-for _, L in data:
-    for n, _f, _g in L:
-        for f in man[n]['files']: shutil.copy(os.path.join(ROOT, 'public', f), os.path.join(out, 's'))
+pack = {os.path.basename(f): base64.b64encode(open(os.path.join(ROOT, 'public', f), 'rb').read()).decode()
+        for _, L in data for n, _f, _g in L for f in man[n]['files']}
+json.dump(pack, open(os.path.join(out, 'pack.json'), 'w'), separators=(',', ':'))
 open(os.path.join(out, 'index.html'), 'w').write(open(os.path.join(ROOT, 'tools/sounds/listen.html')).read().replace('/*DATA*/[]', json.dumps(data)))

@@ -14,6 +14,7 @@ a line in the manifest, one name at a time, with no code changes.
 - `tools/sounds/dsp.py`: the parts. Struck things (`wood`, `metal`, `bell`), throats (`throat`: a voice through moving
   formants, with growl and breath), shaped noise (`whoosh`, `cloth`, `grains`) and rooms (`room`: reverb and echoes).
 - The files are MP3: every browser decodes it, and claude.ai can review it for sharing.
+- `python3 tools/sounds/listen.py <out dir>` builds the listening page (every take, with verdicts to copy back).
 - Nobody can judge these from numbers: the designer listens. Weakest by nature: throats and voices (`scream`, `voices`,
   `monster-howl`); those gain most from recordings.
 
@@ -21,8 +22,8 @@ a line in the manifest, one name at a time, with no code changes.
 - `src/app/sound.js`: the names, the placeholders, playing (`sfx(name, { at, gain, rate })`), the
   ambience, the settings, the first-tap unlock.
 - `public/sounds/manifest.json`: the recordings, by name.
-- `public/sounds/`: the files. `tools/mksite.py` copies them into both editions: when they change, publish
-  `<out>/sounds/manifest.json` and the changed `<out>/sounds/made/*.mp3` too.
+- `public/sounds/`: the files. For the published editions `tools/mksite.py` packs them into one file:
+  when any changed, publish `<out>/sounds/manifest.json` and `<out>/sounds/pack.json` too.
 - The game moments that play each name: `src/play/play.js` (board events), `src/play/panels.js` (UI), and
   `src/app/loop.js` (the ambience, every frame).
 - More → **Sound**: sound on/off, volume, night ambience on/off (kept on the device).
