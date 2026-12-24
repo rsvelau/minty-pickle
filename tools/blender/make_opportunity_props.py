@@ -195,7 +195,9 @@ def sheets():
         h = lambda x: top(x, 0.34)
         M.face([(a, 0.34, h(a)), (b, 0.34, h(b)), (b, 0.33 if slot else 0.4, -0.02), (a, 0.33 if slot else 0.4, -0.02)][::-1], C["dark"] if slot else C["linen"])
         M.face([(a, -0.36, top(a, -0.36)), (b, -0.36, top(b, -0.36)), (b, -0.4, -0.02), (a, -0.4, -0.02)], C["linen_dk"])
-    M.face([(0, -0.38, 0.0), (1.1, -0.38, 0.0), (1.1, 0.33, 0.0), (0, 0.33, 0.0)][::-1], C["linen_dk"])
+    M.box((0.0, -0.4, -0.02), (1.1, 0.33, 0.0), C["linen_dk"])
+    for x0, x1 in ((0.0, 0.37), (0.73, 1.1)):               # (its front edge, seen from below when it's thrown back)
+        M.box((x0, 0.33, -0.02), (x1, 0.4, 0.05), C["linen_dk"])
     # A sleeve over the rim.
     M.hexa([(0.78, 0.39, -0.3), (0.9, 0.39, -0.3), (0.9, 0.42, -0.3), (0.78, 0.42, -0.3), (0.76, 0.36, 0.06), (0.92, 0.36, 0.06), (0.92, 0.42, 0.06), (0.76, 0.42, 0.06)], C["linen"])
     return M
