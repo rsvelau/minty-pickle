@@ -23,7 +23,8 @@
 //                   parks, and the truck is wrecked for good.
 //
 // On the state: travel = { passages: [{ a, b }], mirrors: [{ a, b }],
-// hiding: [{ cell, used }], truck: { cell, owner, aboard: [seat], heading } | null },
+// hiding: [{ cell, used }], truck: { cell, owner, aboard: [seat], heading } | null,
+// wreck: what's left of it { cell, heading, hit } },
 // a player's `hiding` { until } and the 'driving' phase's state.drive { steps }.
 import { cellRange } from './cards/injuries.js';
 import { strikeMonster } from './equipmentPlay.js';
@@ -185,15 +186,17 @@ export function driveStep(state, board, cell, ctx, events) {
   const from = tr.cell;
   tr.cell = cell;
   tr.heading = Math.atan2(o.dx, o.dy);
+  tr.rolled = true;
   state.drive.steps--;
   for (const s of tr.aboard) {
     const p = state.players[s];
-    if (p && !p.dead) { events.push({ type: 'step', seat: s, from: p.pos, to: cell }); p.pos = cell; }
+    if (p && !p.dead) { events.push({ type: 'step', seat: s, from: p.pos, to: cell, aboard: true }); p.pos = cell; }
   }
   events.push({ type: 'truck', cell, from, heading: tr.heading });
   // Into the monster: damage and a Stun, and that's the drive.
   const m = state.monsters.find((mm) => mm.pos === cell && MONSTER_BY_ID[mm.kind]);
   if (m) {
+    tr.hit = true;
     const dice = [0, 1, 2].map(() => 1 + ctx.randInt(state, 6));
     const dmg = dice.reduce((a, b) => a + b, 0);
     const name = MONSTER_BY_ID[m.kind].name;
@@ -213,6 +216,7 @@ export function wreckTruck(state, board, ctx, events) {
   const tr = state.travel?.truck;
   if (!tr) return;
   ctx.log(state, `The truck shudders to a stop at ${where(board, tr.cell)} and dies for good.`);
+  state.travel.wreck = { cell: tr.cell, heading: tr.rolled ? tr.heading : null, hit: !!tr.hit };   // (it stays where it died)
   state.travel.truck = null;
   state.drive = null;
   events.push({ type: 'truck', gone: true, cell: tr.cell });

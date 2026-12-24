@@ -9,6 +9,7 @@ import { EVENT_PROPS, BOX, PARTS_OF } from './eventSights.js';
 import { CURSE, CURSED_PARTS, CURSED_PROPS } from './cursedSights.js';
 import { OFFERS } from './offers.js';
 import { HAZARD_PARTS, HAZARD_PROPS } from './hazardSights.js';
+import { OPPORTUNITY_PARTS, OPPORTUNITY_PROPS } from './opportunitySights.js';
 import { ACTS } from './eventActs.js';
 import { ART } from './eventArt.js';
 
@@ -47,6 +48,11 @@ const WORDS = {
   portrait: { size: [0.18, 0.12], at: [[-0.3, 0.9, -0.052, 1]], ink: ['#a81c1c', '#ece6d2'] },
   blackboard: { size: [0.18, 0.12], at: [[-0.53, 1.66, -0.018, 1]], ink: ['#a81c1c', '#ece6d2'] },
   tallmirror: { size: [0.17, 0.12], at: [[-0.3, 0.3, -0.034, 1]], ink: ['#a81c1c', '#ece6d2'] },
+  hymnboard: { size: [0.5, 0.62], at: [[0, 1.32, 0.012, 1]] },
+  shutters: { size: [1.1, 0.17], at: [[0, 1.46, 0.128, 1]], ink: ['#a81c1c', '#d6d2c6'] },
+  windowkit: { size: [0.96, 0.23], at: [[0, 1.48, 0.133, 1]], ink: ['#2a1c10', '#d8a62c'] },
+  keyhook: { size: [0.5, 0.12], at: [[0, 1.5, 0.008, 1]], ink: ['#2a2a4a', '#d6d2c6'] },
+  salesign: { size: [0.8, 0.52], at: [[0, 1.155, -0.007, 1], [0, 1.155, 0.022, 0]], ink: ['#a81c1c', '#d6d2c6'] },
   pegs: { size: [0.84, 0.13], at: both(0.0215, 1.215), ink: ['#5a2a1a', '#d8b878'] },
 };
 
@@ -92,7 +98,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     }
     return mats.get(key);
   };
-  const propOf = (name) => characters.propPart(CURSED_PARTS.has(name) ? CURSED_PROPS : HAZARD_PARTS.has(name) ? HAZARD_PROPS : EVENT_PROPS, name);
+  const propOf = (name) => characters.propPart(CURSED_PARTS.has(name) ? CURSED_PROPS : HAZARD_PARTS.has(name) ? HAZARD_PROPS : OPPORTUNITY_PARTS.has(name) ? OPPORTUNITY_PROPS : EVENT_PROPS, name);
   // A part of the props with its words (or a drawing) on it, in metres.
   function part(name, text, art = null) {
     const inner = propOf(name);
@@ -121,9 +127,9 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
   // Set the scene in front of someone at `at` facing `yaw`. `ch` plays `clip`. Returns the scene, or null.
   // `name`: whose scene it is; likeness(): a canvas of their face; on(event): each of the clips' events as it comes.
   // A Hazard is what stays on the board: `far` metres ahead of them, and open(k) opens it (hazardProps.js).
-  // So does a Hiding Spot: `peep(t)` shows the eyes of whoever is in it. `then`: clips to follow `clip`.
+  // So does a Hiding Spot. `then`: clips to follow `clip`.
   // With a `hold` clip it doesn't end there: it is `held` on that until next() gives it the rest of the scene.
-  function start({ id, ch, at, yaw, sight, clip, hold = null, name = '', likeness = null, on = () => {}, far = AHEAD, open = () => {}, level = () => 1, peep = () => {}, then = [], eye = null }) {
+  function start({ id, ch, at, yaw, sight, clip, hold = null, name = '', likeness = null, on = () => {}, far = AHEAD, open = () => {}, level = () => 1, then = [], eye = null }) {
     if (!ready({ id, ch, sight, clip })) return null;
     const root = new THREE.Group();
     root.position.copy(at); root.rotation.y = yaw; root.scale.setScalar(m(1));
@@ -135,10 +141,11 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     const ev = { ...ch.events[clip] }, sockets = { R: ch.socket('socket_hand_R'), L: ch.socket('socket_hand_L') };
     const flying = [], held = [], done = {},
       told = new Set(), own = [], lamp = [];
+    const eyes = new THREE.Vector3();
     let t = 0, over = false, tail = 0, seed = 7, waiting = false, queue = [...then];
     // What the acts work with (metres, in the scene's frame: x to their left, y up, z ahead of them).
     const kit = {
-      sight, root, stand, far, open, level, peep, eye, ev, done, sound, part, tail: TAIL, stage: hold ? 'find' : 'all', answer: null, clip,
+      sight, root, stand, far, open, level, eye, ev, done, sound, part, tail: TAIL, stage: hold ? 'find' : 'all', answer: null, clip,
       // A shape of the game's own (glass, sand), in a flat colour: `glow` 0-1, `clear`: how much shows through it.
       shape: (geo, col, { glow = 0, clear = 0 } = {}) => { const o = new THREE.Mesh(geo, plain(col, glow, clear)); o.frustumCulled = false; o.raycast = () => {}; return o; },
       // A picture of the game's own, in metres, facing them: draw(g, w, h, ...args) paints it, again whenever it's called.
@@ -161,7 +168,9 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
         for (const l of lamp) { l.mt.emissive.set(col); l.mt.emissiveIntensity = k; }
       },
       // Move them bodily (metres ahead and up, radians round), or out of sight: put right when the scene ends.
-      place: (z, y, turn, seen = true) => { ch.body.position.set(0, m(y), m(z)); ch.body.rotation.y = turn; ch.body.visible = seen; },
+      place: (z, y, turn, seen = true, x = 0) => { ch.body.position.set(m(x), m(y), m(z)); ch.body.rotation.y = turn; ch.body.visible = seen; },
+      // Turn something in the scene to their eyes (its front is +z).
+      toEyes: (o) => { const h = ch.aimBones?.head; if (h) { h.getWorldPosition(eyes); eyes.y += m(0.08); o.lookAt(eyes); } },
       name, likeness: () => likeness?.() ?? null,
       loose: () => part(sight.loose, sight.words.loose),
       rnd: (a, b) => { seed = (seed * 16807) % 2147483647; return a + ((seed % 10007) / 10007) * (b - a); },
@@ -188,7 +197,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
         } };
       },
     };
-    const act = (ACTS[id] ?? ACTS[id === CURSE.id ? CURSE.act : OFFERS[id].name])(kit);
+    const act = (ACTS[sight.act] ?? ACTS[id] ?? ACTS[id === CURSE.id ? CURSE.act : OFFERS[id].name])(kit);
     function tick(dt) {
       if (over) return;
       if (waiting && ch.oneShot?.name !== hold) ch.play(hold);       // (something cut in: a flinch)
@@ -249,9 +258,11 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
       queue = [].concat(to);
       play(queue.shift());
     }
+    // Somewhere else, on a cut.
+    function move(to, face) { root.position.copy(to); root.rotation.y = face; }
     ch.play(clip);
     act(0, 0);
-    return { tick, stop, rest, next, did: (name) => !!done[name] || (ev[name] !== undefined && t >= ev[name]), get held() { return waiting; }, get stage() { return kit.stage; }, root, get over() { return over; }, get t() { return t; }, sight };
+    return { tick, stop, rest, next, move, did: (name) => !!done[name] || (ev[name] !== undefined && t >= ev[name]), get held() { return waiting; }, get stage() { return kit.stage; }, root, get over() { return over; }, get t() { return t; }, sight };
   }
   return { start, ready };
 }

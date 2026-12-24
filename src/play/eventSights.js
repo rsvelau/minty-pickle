@@ -28,6 +28,8 @@ export const PARTS_OF = {
   protective: ['stand', 'top'],               // low; `top` on it, leaves blown over it
   curious: ['stand', 'thing', 'card'],        // on the stand at `up` metres: pressed, it plays, opens or falls (`does`)
   mighty: ['stand', 'under'],                 // tipped over; `len` metres from its foot to the end they lift; who's `under` it
+  'message-cypher': ['stand', 'seat'],        // a page (`page`, eventArt.js) and what they sit on
+  'decrepit-truck': ['stand', 'loose'],
   shepherd: ['stand', 'loose'],               // a post, and what they take from it and hold up
 };
 // `words`: { box / loose / sign / card: on that part }, '\n' between lines.
@@ -149,6 +151,11 @@ export const SHOTS = {
   'consecrated-ash': { turns: [0.95, -0.95, 1.2, -1.2, 0.7, -0.7, 1.45, -1.45], up: 0.66, size: 1.15, ahead: 0.55 },
   // From behind them, to one side: what they climb into, and then the eyes looking out of it.
   'hiding-spot': { turns: [2.5, -2.5, 2.25, -2.25, 2.75, -2.75, 1.9, -1.9], up: 0.95, size: 1.2, ahead: 0.7 },
+  'message-cypher': { turns: [2.0, -2.0, 2.2, -2.2, 1.8, -1.8, 2.4, -2.4], up: 1.1, size: 0.96, ahead: 0.26, over: 0.58 },
+  'wooden-boards': { turns: [1.75, -1.75, 1.5, -1.5, 2, -2, 2.25, -2.25], up: 1.05, size: 0.98, ahead: 0.42, over: 0.3 },
+  'board-up': { turns: [1.6, -1.6, 1.85, -1.85, 2.1, -2.1, 1.3, -1.3], up: 1.05, size: 1.05, ahead: 0.25 },
+  'decrepit-truck': { turns: [1.6, -1.6, 1.85, -1.85, 1.35, -1.35, 2.1, -2.1], up: 1.15, size: 0.88, ahead: 0.35 },
+  'truck-board': { turns: [-2.25, -2, -2.5, -1.75, -2.8, 2.6, 2.3], up: 1.0, size: 1.5, ahead: 0.7 },
   cursed: { turns: FRONT, up: 1.12, size: 0.84, ahead: 0.4 },
   // What stands by itself, or has a front, is seen past their shoulder: their face from the side, and what they see.
   'spirit-board': { turns: [1.25, -1.25, 0.95, -0.95, 1.6, -1.6], up: 0.8, size: 0.76, ahead: 0.35, over: 0.55 },

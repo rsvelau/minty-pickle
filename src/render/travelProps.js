@@ -1,6 +1,6 @@
 // Board props for the travel Events (src/game/travel.js): the holes of a Hidden
-// Passage, a Peculiar Mirror's pair of mirrors, and the Decrepit Truck (Hiding
-// Spots: play/hideouts.js). Small, low-poly, and sized to one cell (1 unit across).
+// Passage, a Peculiar Mirror's pair of mirrors (Hiding
+// Spots: play/hideouts.js; the Decrepit Truck: play/truck.js). Small, low-poly, and sized to one cell (1 unit across).
 import * as THREE from 'three';
 
 const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
@@ -45,30 +45,5 @@ export function makeMirror() {
   light.position.set(0, 0.45, 0.25);
   g.add(light);
   g.userData.glass = glass;
-  return g;
-}
-
-// The Decrepit Truck: an old brown pickup, rusted and broken down (but not crumpled):
-// faded paint, rust patches, a cracked lamp, mismatched wheels. Faces +z.
-export function makeTruck() {
-  const g = new THREE.Group();
-  const paint = lambert(0x6a4a2e), rust = lambert(0x7a3e1c), dark = lambert(0x1c1a18), glassM = lambert(0x2b3640), chrome = lambert(0x8a8a84);
-  add(g, new THREE.BoxGeometry(0.46, 0.14, 0.86), paint, 0, 0.17, 0);                    // body
-  add(g, new THREE.BoxGeometry(0.44, 0.16, 0.3), paint, 0, 0.32, 0.06);                   // cab
-  add(g, new THREE.BoxGeometry(0.42, 0.11, 0.02), glassM, 0, 0.33, 0.215);                // windscreen
-  add(g, new THREE.BoxGeometry(0.47, 0.15, 0.2), paint, 0, 0.17, 0.36);                   // bonnet
-  add(g, new THREE.BoxGeometry(0.42, 0.06, 0.34), dark, 0, 0.25, -0.24);                  // empty bed
-  add(g, new THREE.BoxGeometry(0.47, 0.05, 0.04), chrome, 0, 0.13, 0.46);                 // bumper
-  // Rust patches.
-  for (const [x, y, z, w, h] of [[0.235, 0.17, -0.2, 0.004, 0.08], [-0.235, 0.2, 0.25, 0.004, 0.06], [0.1, 0.245, 0.4, 0.12, 0.004]]) {
-    add(g, new THREE.BoxGeometry(w || 0.12, h || 0.05, w ? 0.14 : 0.1), rust, x, y, z);
-  }
-  // Headlamps: one working (dim), one cracked and dark.
-  add(g, new THREE.CylinderGeometry(0.035, 0.035, 0.02, 10).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc9b46a }), 0.15, 0.19, 0.465);
-  add(g, new THREE.CylinderGeometry(0.035, 0.035, 0.02, 10).rotateX(Math.PI / 2), dark, -0.15, 0.19, 0.465);
-  // Wheels (one a mismatched spare).
-  for (const [x, z, spare] of [[0.22, 0.3, false], [-0.22, 0.3, false], [0.22, -0.28, true], [-0.22, -0.28, false]]) {
-    add(g, new THREE.CylinderGeometry(0.085, 0.085, 0.07, 12).rotateZ(Math.PI / 2), spare ? lambert(0x3a3632) : dark, x, 0.085, z);
-  }
   return g;
 }

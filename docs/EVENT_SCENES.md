@@ -88,9 +88,9 @@ nothing scorched, no candles or signs.
 The rule (designer, 2026-12-24): **an Opportunity is something a person left behind that helps**. Always ordinary, never supernatural; the mood
 is relief. Like a Cursed Object it stops for a choice (`src/play/offers.js` serves both); like a Hazard it stays on the board.
 
-**Hiding Spot** (the trial; the other three wait for the designer's word):
+**Hiding Spot** (the trial):
 
-| Where | What | The eyes |
+| Where | What | Left ajar at |
 |---|---|---|
 | Indoors | a wardrobe | a missing slat in its door |
 | Outdoors | crates under a tarp | a tear in the tarp |
@@ -100,9 +100,24 @@ is relief. Like a Cursed Object it stops for a choice (`src/play/offers.js` serv
 
 - Lifts the cover, looks in, looks behind them (`Find_Hide`, `_Low` from the ground); then in, round, and it's pulled shut (`Use_Hide`), or the cover goes
   back with a pat (`Leave_Hide`). The way in is moved by `eventActs.js` `hiding` (`sight.way`, `kit.place`): the clips stay on the spot.
-- On the board: `src/play/hideouts.js` (the objects, their hinges, the eyes), put within reach of the finder by `play.js` `placeHideout`. It stays till it's used up.
-- Someone in it (designer): out of sight but for two eyes at the gap, and their name above it. A survivor left in one has the eyes only.
+- On the board: `src/play/hideouts.js` (the objects, their hinges), put within reach of the finder by `play.js` `placeHideout`. It stays all night: used up and empty, it's left open (designer).
+- Someone in it (designer): out of sight, the cover left ajar on the dark, and their name above it. **No eyes at the gap**: tried, and too cartoonish. Imagination does it.
 - Hiding in one later: the short find and use, one after the other. Coming out: `Out_Hide`, under a second.
+
+**The other three** (2026-12-24):
+
+| | Find | Use | After midnight |
+|---|---|---|---|
+| Message Cypher | takes the page, holds it to the light | sits, strikes letters off with a pencil, rings one word (LOOK), looks up | a finger along the last line, then shouts it, waving the page |
+| Wooden Boards | weighs a plank, takes the hammer | prises off two nailed planks, feels about behind them | on a cut, at the building's nearest door: nails two planks, then back to it (`toDoor`) |
+| Decrepit Truck | keys off a hook, or off the sign | no choice: the camera cuts to the truck (`filmTruck`, the clip's `truck` event) | the same |
+
+- By place: a crossword / a note in a phone box / a library book / hymn numbers; shelves / a storm-shutter kit / a shop's window kit; a hook / a roadside sign.
+- The page (`eventArt.js` `cypher`) is drawn again as they work, and follows the hands (`kit.toEyes`). Plain letters and numbers, never symbols.
+- Boarded doors look boarded for the round (`barredDoors`, `doorLooks`). No door near enough: the scene ends there.
+- The truck on the board: `src/play/truck.js`. Getting in is a scene of its own (`BOARDING`): duck first, then in, or they go through the roof. The engine starts
+  with its turn, the board slides along under it, and `travel.wreck` keeps what's left where it died.
+- Part names are shared by every prop file (`eventStage.js` `propOf`): a new one must be new to all of them.
 - Never like evidence: no mirror on the wardrobe's door, no knotted sheets in it; nothing stacked against a door.
 
 ## How it works
@@ -123,8 +138,8 @@ is relief. Like a Cursed Object it stops for a choice (`src/play/offers.js` serv
 - Models: `tools/blender/make_event_anims.py`, `make_event_props.py`, then `node tools/blender/meshopt_glb.mjs` on both (`--thin=0.25` for the clips).
 
 ## Budgets
-`event-clips.glb` 450 KB (436 with the Mindsets and the Cursed Objects: nearly full, so from the Hazards on it's `event-clips-2.glb`, 450 KB (149), `make_event_anims_2.py`; packed with `--thin=0.25`), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
-150 KB (57), `hazard-props.glb` 150 KB (105), `opportunity-props.glb` 150 KB (48), 460 triangles a part, no new bones. A stand is
+`event-clips.glb` 450 KB (436 with the Mindsets and the Cursed Objects: nearly full, so from the Hazards on it's `event-clips-2.glb`, 450 KB (298), `make_event_anims_2.py`; packed with `--thin=0.25`), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
+150 KB (57), `hazard-props.glb` 150 KB (105), `opportunity-props.glb` 150 KB (95), `truck.glb` 100 KB (31), 460 triangles a part, no new bones. A stand is
 0.74 m high and a box 0.38 x 0.30 x 0.24 m, so the acting fits every sight. Full version 6 s at most, short 2.5.
 
 ## Checking one

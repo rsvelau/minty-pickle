@@ -117,6 +117,11 @@ def('door-bash', 'sfx', (t, o) => { hiss(t, o, { type: 'lowpass', f: 400, q: 1, 
 def('trap', 'sfx', (t, o) => { hiss(t, o, { f: 3500, q: 6, d: 0.04, peak: 0.6 }); for (const f of [600, 950]) tone(t, o, { f, type: 'square', d: 0.25, peak: 0.04 }); });
 def('crate-drop', 'sfx', (t, o) => { hiss(t, o, { f: 600, f2: 200, q: 1, a: 0.5, d: 0.3, peak: 0.25 }); hiss(t + 0.8, o, { type: 'lowpass', f: 300, q: 1, d: 0.3, peak: 0.8 }); tone(t + 0.8, o, { f: 70, f2: 45, d: 0.3, peak: 0.4 }); }, { cooldown: 1 });
 def('truck', 'sfx', (t, o) => { tone(t, o, { f: 55, type: 'sawtooth', a: 0.3, hold: 0.8, d: 0.6, peak: 0.08 }); hiss(t, o, { type: 'lowpass', f: 250, a: 0.3, hold: 0.8, d: 0.6, peak: 0.3 }); }, { cooldown: 1.5 });
+// An old engine that won't catch; nails; a dry hinge; a pencil.
+def('truck-cough', 'sfx', (t, o) => { for (let k = 0; k < 5; k++) { tone(t + k * 0.09, o, { f: 48 + (k % 2) * 9, type: 'sawtooth', a: 0.01, d: 0.08, peak: 0.09 }); hiss(t + k * 0.09, o, { type: 'lowpass', f: 420, d: 0.07, peak: 0.3 }); } });
+def('hammer', 'sfx', (t, o) => { hiss(t, o, { type: 'lowpass', f: 1400, q: 1, d: 0.07, peak: 0.6 }); tone(t, o, { f: 190, f2: 120, d: 0.09, peak: 0.35 }); tone(t, o, { f: 2100, type: 'triangle', d: 0.06, peak: 0.08 }); });
+def('door-creak', 'sfx', (t, o) => { tone(t, o, { f: 310, f2: 420, type: 'sawtooth', a: 0.05, hold: 0.06, d: 0.16, peak: 0.03 }); hiss(t, o, { f: 1300, f2: 1900, q: 7, a: 0.05, d: 0.25, peak: 0.16 }); });
+def('scribble', 'sfx', (t, o) => { for (let k = 0; k < 3; k++) hiss(t + k * 0.07, o, { f: 3400 + k * 300, q: 2, a: 0.01, d: 0.05, peak: 0.12 }); });
 def('midnight-bell', 'sfx', (t, o) => {
   // Three tolls of a big bell: inharmonic partials, long decay.
   for (let k = 0; k < 3; k++) for (const [r, p] of [[1, 0.2], [2.4, 0.09], [2.98, 0.07], [4.2, 0.04], [0.5, 0.12]]) {

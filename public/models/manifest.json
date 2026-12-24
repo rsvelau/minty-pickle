@@ -154,7 +154,8 @@
     "event-props": "props/event-props.glb",
     "cursed-props": "props/cursed-props.glb",
     "hazard-props": "props/hazard-props.glb",
-    "opportunity-props": "props/opportunity-props.glb"
+    "opportunity-props": "props/opportunity-props.glb",
+    "truck": "props/truck.glb"
   },
   "buildings": {
     "diner": "props/diner.glb",

@@ -125,6 +125,7 @@ test('Decrepit Truck: on the nearest road; get in within a space; its turn comes
   assert.ok(r.ok);
   assert.ok(m.hp < hp || m.hp === hp, 'damage through its toughness');
   assert.equal(travelOf(state).truck, null, 'wrecked');
+  assert.deepEqual({ ...travelOf(state).wreck, heading: 0 }, { cell: g.index(13, 2), heading: 0, hit: true }, 'the wreck stays on the board');
   assert.notEqual(state.phase, 'driving');
   assert.ok(r.events.some((e) => e.type === 'monsterStunned'));
 });

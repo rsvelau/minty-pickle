@@ -687,7 +687,8 @@ Opportunities and Cursed Objects), the turn pauses until **the drawing character
 - **The clock** moves forward or back (Police Patrol, Bumped Shelf's Hide, Enigmatic Hourglass, Message Cypher,
   Wooden Boards); never from midnight on. **Chalk-Scrawled Narrative** reveals all evidence and ends the turn on
   the last turn before midnight.
-- A **Hiding Spot** is a real object where it was found (a wardrobe, crates under a tarp, a confessional, a laundry cart, a cellar hatch); whoever hides in it shows only their eyes, their name above it.
+- A **Hiding Spot** is a real object where it was found (a wardrobe, crates under a tarp, a confessional, a laundry cart, a cellar hatch); whoever hides in it is out of sight, their name above it. It's left ajar, and once used up it stays there, open and empty.
+- The **Decrepit Truck** is a model of its own: they climb in at its door, the engine coughs twice and catches on one headlight, and its wreck stays where it died. Doors boarded up after midnight show their planks for that round.
 - **Hazards** appear on the space where they were found (a real hole, water, lamp, thicket or ring of ash; hold a finger on it for its rule) and affect players and monsters,
   but not the player who found them until they move off: **Sinkhole** (entering costs 5 moves), **Flooded Out**
   (moves cost double within 1; a monster loses a step per flooded space, unless it floats (Incorporeal, the

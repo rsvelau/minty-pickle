@@ -208,8 +208,140 @@ export const ACTS = {
   // The hourglass (a Cursed Object: kit.stage is 'find', 'hold', 'heads', 'tails' or 'leave'). It stays between the hands,
   // its ends in them; one hand alone holds it by its end. Used, it runs like any other, stops, and runs *up*.
   // The Hiding Spot, which is on the board (hideouts.js): its cover opens and shuts, and they go in (`sight.way`).
+  // The page goes where the hands go, its face to theirs; then letters come off it, and a word is left.
+  cypher(kit) {
+    const { sight, root, once, where, sound, done } = kit, [w, h] = sight.size, from = V(...sight.from), A = V(), B = V(), at = V();
+    kit.tail = 0.5;
+    const pic = kit.picture(w, h, { px: 288, glow: 0.1 }), page = new THREE.Group(), turn = new THREE.Quaternion(), seat = kit.part(sight.seat);
+    pic.o.rotation.y = 0;
+    const back = kit.shape(new THREE.BoxGeometry(w, h, sight.page === 'book' ? 0.02 : 0.0015), sight.page === 'book' ? '#6a2a2a' : '#d8d0ba');
+    back.position.z = sight.page === 'book' ? -0.011 : -0.0012;
+    page.add(pic.o, back);
+    page.position.copy(from);
+    page.rotation.set(sight.up ? 0 : -Math.PI / 2, sight.up ? Math.PI : 0, sight.up ? 0 : Math.PI, 'YXZ');
+    const rest = page.quaternion.clone();
+    root.add(page);
+    seat.position.set(0.42, 0, -0.42); seat.rotation.y = 0.4;
+    root.add(seat);
+    const drawn = V(0.42, 0, -0.42);
+    let struck = 0, ring = 0, mark = false, u = 0, fold = 0, pencil = null;
+    const draw = () => pic.draw(ART.cypher, sight.page, struck, ring, mark);
+    draw();
+    const strike = (n) => { struck = n; draw(); sound('scribble'); };
+    return (dt) => {
+      once('take', () => sound('card'));
+      once('sit', () => { drawn.set(0, 0, -0.42); sound('footstep'); });      // (drawn up behind them)
+      once('pencil', () => { const p = kit.part('pencil'); p.rotation.set(0.9, 0, -0.35); pencil = kit.hold(p); p.position.set(0, -0.03, 0.05); });
+      once('x1', () => strike(1)); once('x2', () => strike(2)); once('x3', () => strike(4));
+      once('line', () => { mark = true; draw(); sound('scribble'); });
+      once('ring', () => { ring = 0.01; sound('scribble'); });
+      once('wave', () => sound('use'));
+      once('fold', () => sound('card'));
+      once('put', () => sound('rustle'));
+      seat.position.lerp(drawn, Math.min(1, dt * 14));
+      if (ring > 0 && ring < 1) { ring = Math.min(1, ring + dt / 0.4); draw(); }
+      if (done.fold) fold = Math.min(1, fold + dt / 0.25);
+      page.scale.x = 1 - 0.5 * fold;
+      const taken = kit.stage !== 'find' || done.take, put = kit.stage === 'leave' && done.put;
+      u = Math.max(0, Math.min(1, u + ((taken && !put ? 1 : -1) * dt) / 0.22));
+      where('R', A); where('L', B);
+      // Between the hands; in the left one while the right has the pencil, or is at their mouth.
+      const one = kit.stage === 'use' ? 1 : kit.stage === 'late' ? (done.wave ? 1 : 0) : 0, both = Math.min(1, u * 1.4);
+      if (kit.stage === 'find' && u < 1) at.copy(A); else at.lerpVectors(A, B, 0.5);
+      if (one) { at.lerp(B, (kit.solo = Math.min(1, (kit.solo ?? 0) + dt / 0.2))); at.x -= w * 0.4 * kit.solo; }
+      page.position.copy(at).lerp(from, 1 - both);
+      page.position.y += h * (done.wave ? 0.45 : kit.stage === 'use' ? 0.1 : 0.32) * both;
+      kit.toEyes(page);
+      turn.copy(page.quaternion);
+      page.quaternion.copy(rest).slerp(turn, both);
+      if (pencil) pencil.visible = kit.stage === 'use';
+    };
+  },
+
+  // A plank off the bench, then the hammer; the nailed one prised off, and what's behind it. Or, on a door (`bar`), two put up.
+  boards(kit) {
+    const { root, stand, once, where, sound, fling, done } = kit, A = V(), B = V(), add = (x, y, z, turn = 0, wide = 1) => { const o = kit.part('board'); o.position.set(x, y, z); o.rotation.set(-Math.PI / 2 * (turn ? 0 : 1), 0, 0); o.scale.x = wide; root.add(o); return o; };
+    kit.tail = 0.5;
+    const pile = [add(0.02, 0.753, 0.62), add(-0.03, 0.753, 0.78), add(0.01, 0.778, 0.6)], nailed = [add(0, 1.02, 0.86, 1, 0.52), add(0, 1.15, 0.86, 1, 0.5)], top = pile[2], home = top.position.clone();
+    const hammer = kit.part('hammer');
+    nailed[1].rotation.z = 0.07;
+    hammer.position.set(-0.36, 0.76, 0.55); hammer.rotation.set(-Math.PI / 2, 0, Math.PI / 2 + 0.2, 'YXZ');
+    root.add(hammer);
+    let held = null, up = false, pry = 0, bar = null, back = 0;
+    const take = () => { if (held) return; sound('use'); hammer.rotation.set(0, 0, 0); held = kit.hold(hammer); };
+    const spark = () => sound('hammer');
+    return (dt, t) => {
+      once('lift', () => { up = true; sound('rustle'); });
+      once('down', () => { up = false; sound('hit'); });
+      once('take', take);
+      if (up) { where('R', A); where('L', B); top.position.lerpVectors(A, B, 0.5); top.position.z += 0.03; top.rotation.z = Math.atan2(B.y - A.y, B.x - A.x); }
+      else { top.position.lerp(home, Math.min(1, dt * 20)); top.rotation.z *= 0.8; }
+      if (kit.stage === 'use') {
+        once('creak', () => { pry = 0.1; sound('door-creak'); }); once('creak2', () => { pry = 0.16; sound('door-creak'); });
+        once('pop', () => { pry = 0; sound('door-bash'); nailed.forEach((o, k) => fling(o, o.position.clone(), V(-0.9 - k * 0.5, 1.4 + k * 0.5, -0.5 - k * 0.3), 0.02 + k * 0.026, V(3, 2 - k, 4))); });
+        once('reveal', () => sound('found'));
+        if (!done.pop) nailed.forEach((o, k) => { o.rotation.y += (pry * (k ? 0.5 : 1) - o.rotation.y) * Math.min(1, dt * 16); o.position.x = 0.3 * (1 - Math.cos(o.rotation.y)); o.position.z = 0.86 - 0.3 * Math.sin(o.rotation.y); });
+      }
+      if (kit.stage === 'leave') {
+        once('put', () => { if (!held) return; kit.let(held); held = null; hammer.position.set(-0.36, 0.76, 0.55); hammer.rotation.set(-Math.PI / 2, 0, Math.PI / 2 + 0.2, 'YXZ'); sound('hit'); });
+        once('pat', () => sound('footstep')); once('pat2', () => sound('footstep'));
+      }
+      if (kit.stage !== 'bar') return;
+      // At a door now: the bench stayed where it was.
+      if (!bar) {
+        take();
+        stand.visible = false;
+        for (const o of [...pile, ...nailed]) o.visible = false;
+        bar = [add(0, 1.36, 0.6, 1, 1.25), add(0.5, 0.62, 0.55, 1, 1.25)];
+        bar[0].rotation.z = 0.03; bar[1].rotation.set(-0.12, 0, Math.PI / 2 - 0.05);
+      }
+      for (const n of ['hit', 'hit2', 'hit3', 'hit4']) once(n, spark);
+      once('next', () => sound('rustle'));
+      if (done.next) { const o = bar[1], k = Math.min(1, dt * 14); o.position.lerp(V(0, 0.98, 0.6), k); o.rotation.z += (-0.05 - o.rotation.z) * k; o.rotation.x *= 1 - k; }
+      once('turn', () => sound('footstep'));
+      once('back', () => sound('door-bash'));
+      if (done.turn) { back = Math.min(1, back + dt / 0.45); const e = back * back * (3 - 2 * back); kit.place(0.3 * e, 0, -Math.PI * e); }
+    };
+  },
+
+  // The keys off their hook, or off the sign. (The camera goes to the truck: play.js.)
+  truck(kit) {
+    const { root, once, sound } = kit, keys = kit.loose();
+    kit.tail = 0;
+    keys.position.set(-0.08, 1.33, 0.665);
+    root.add(keys);
+    let held = null, swing = 0, t0 = 0;
+    return (dt) => {
+      t0 += dt;
+      once('take', () => { sound('coin'); held = kit.hold(keys); swing = 0.5; });
+      once('jingle', () => { sound('coin'); swing = 0.7; });
+      once('reveal', () => sound('coin'));
+      swing *= 1 - dt * 0.8;
+      // (hung from their fingers, straight down whatever the hand does)
+      if (held) { root.getWorldQuaternion(keys.quaternion); keys.quaternion.premultiply(held.getWorldQuaternion(new THREE.Quaternion()).invert()); keys.rotateZ(swing * Math.sin(t0 * 14)); }
+    };
+  },
+
+  // At the driver's door: `open(k)` is the truck's own.
+  boarding(kit) {
+    const { open, once, sound, place, ev, done } = kit, ease = (a, b, t) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+    kit.tail = 0;
+    const smear = kit.shape(new THREE.CircleGeometry(0.17, 14), '#5a6a70', { clear: 0.45 });
+    smear.rotation.y = Math.PI; smear.position.set(0.06, 1.36, 0.6); smear.scale.set(1.2, 0.85, 1); smear.visible = false;
+    kit.root.add(smear);
+    return (dt, t) => {
+      once('rub', () => sound('rustle')); once('rub2', () => { sound('rustle'); smear.visible = true; });
+      once('stick', () => sound('blocked'));
+      once('open', () => { smear.visible = false; sound('door-creak'); });
+      once('shut', () => sound('door-bash'));
+      const step = ease(ev.open - 0.05, ev.in - 0.05, t), into = ease(ev.duck, ev.up, t);
+      open(ease(ev.open, ev.in - 0.05, t) * (1 - ease(ev.up - 0.02, ev.shut + 0.05, t)));
+      place(-0.34 * step + 1.36 * into, 0.3 * ease(ev.duck - 0.05, ev.duck + 0.25, t), Math.PI / 2 * ease(ev.up - 0.3, ev.up, t), !(done.shut), -0.12 * step + 0.02 * into);
+    };
+  },
+
   hiding(kit) {
-    const { sight, far, open, peep, place, ev, once, sound } = kit;
+    const { sight, far, open, place, ev, once, sound } = kit;
     const ease = (a, b, t) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
     const high = (u) => { const w = sight.way; for (let k = 1; k < w.length; k++) if (u <= w[k][0]) { const [a, p] = w[k - 1], [b, q] = w[k]; return p + (q - p) * ease(a, b, u); } return w.at(-1)[1]; };
     kit.tail = 0;
@@ -222,9 +354,8 @@ export const ACTS = {
       if (/^Find/.test(kit.clip)) { open(ease(ev.lift, ev.open, t)); return; }
       if (/^Leave/.test(kit.clip)) { open(1 - ease(ev.drop, ev.shut, t)); return; }
       const u = Math.min(1, Math.max(0, (t - ev.in) / (ev.turn - ev.in)));
-      place((far + (sight.deep ?? 0)) * ease(0, 1, u), high(u), Math.PI * ease(ev.turn - 0.1, ev.pull, t), t < ev.shut);
+      place((far + (sight.deep ?? 0)) * ease(0, 1, u), high(u), Math.PI * ease(ev.turn - 0.1, ev.pull, t), t < ev.pull + (ev.shut - ev.pull) * (sight.gone ?? 1));
       open(1 - ease(ev.pull, ev.shut, t), t >= ev.shut);
-      peep(t >= ev.shut + 0.25 ? t - ev.shut - 0.25 : null);
     };
   },
   hourglass(kit) {

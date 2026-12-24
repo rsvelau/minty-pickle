@@ -4,6 +4,10 @@ A fourth file of event props (public/models/props/opportunity-props.glb, <= 150 
 make_event_props.py. The Hiding Spots stay on the board, each in two or three pieces: what somebody climbs into, and its
 cover, built round its own hinge (src/play/hideouts.js hangs it: change both). Fronts face +Y.
 
+Message Cypher: a seat of each kind (`stool`, `milkcrate`), `pencil`, the church's `hymnboard`. Wooden Boards: a bench with a
+panel behind it, a gap in the panel (`shelving`, `shutters`, `windowkit`), `plank`, `hammer`. Decrepit Truck: `keyhook`,
+`keys`, `salesign`; the truck itself is make_truck.py's.
+
   blender --background --factory-startup --python make_opportunity_props.py -- [--glb out.glb]
 """
 
@@ -23,7 +27,8 @@ import make_hand_props as H  # noqa: E402
 GLB = os.path.join(K.REPO, "public", "models", "props", "opportunity-props.glb")
 C = K.palette(oak="#6a4830", oak_lt="#7e5a3c", oak_dk="#4c3222", dark="#0b0a0c", inside="#1c1512", brass="#b0904a", coat="#44505e", coat2="#6a3a34", coat3="#5a5a48",
               crate="#80633f", crate_lt="#957650", crate_dk="#5e462c", tarp="#56626a", tarp_lt="#65727a", tarp_dk="#434d54", walnut="#4e3020", walnut_lt="#643f2a", walnut_dk="#38221a",
-              red="#7c2430", red_dk="#5e1a24", canvas="#a89c80", canvas_dk="#8a7f66", linen="#d6d2c6", linen_dk="#b4b0a4", steel="#80868a", rubber="#232426", plank="#735538", plank_lt="#86663f", iron="#3a3c40")
+              red="#7c2430", red_dk="#5e1a24", canvas="#a89c80", canvas_dk="#8a7f66", linen="#d6d2c6", linen_dk="#b4b0a4", steel="#80868a", rubber="#232426", plank="#735538", plank_lt="#86663f", iron="#3a3c40",
+              gold="#d8a62c")
 
 
 def _cloth(M, n, m, at, under, col, back):
@@ -56,7 +61,7 @@ def wardrobe():
 
 
 def _leaf(s):
-    """A louvred door from its hinge along `s`; the slat at eye height is gone (their eyes, hideouts.js)."""
+    """A louvred door from its hinge along `s`; one slat is gone."""
     M = H.PropMesh()
     X = lambda a, b: (min(s * a, s * b), max(s * a, s * b))
     bx = lambda a, b, y0, y1, z0, z1, col: M.box((X(a, b)[0], y0, z0), (X(a, b)[1], y1, z1), C[col])
@@ -94,34 +99,41 @@ def _crate(M, lo, hi):
 
 
 def den():
-    """Crates either side and behind, a tarp over the lot: room for one underneath."""
+    """Crates either side and a tarp strung over them on poles, high enough to stoop into: room for one."""
     M = H.PropMesh()
-    _crate(M, (-0.92, -0.5, 0.0), (-0.46, 0.4, 0.5))
-    _crate(M, (-0.9, -0.46, 0.5), (-0.47, 0.34, 0.96))
-    _crate(M, (0.46, -0.5, 0.0), (0.94, 0.38, 0.56))
-    _crate(M, (0.47, -0.46, 0.56), (0.88, 0.3, 0.94))
-    M.box((-0.46, -0.52, 0.0), (0.46, -0.44, 0.94), C["inside"])
-    # The tarp: ridge and sag, hanging down the sides.
-    xs = (-1.0, -0.94, -0.48, 0.0, 0.48, 0.93, 1.02)
-    ys = (-0.6, -0.5, 0.0, 0.44)
-    top = {-1.0: 0.42, -0.94: 1.0, -0.48: 1.03, 0.0: 0.99, 0.48: 1.02, 0.93: 0.98, 1.02: 0.5}
-    z = lambda x, y: (top[x] if y > -0.55 else min(top[x], 0.3)) + (0.03 * math.sin(7 * x + 5 * y) if y > -0.55 else 0)
+    _crate(M, (-1.06, -0.46, 0.0), (-0.62, 0.36, 0.52))
+    _crate(M, (-1.02, -0.42, 0.52), (-0.63, 0.32, 1.0))
+    _crate(M, (0.62, -0.46, 0.0), (1.08, 0.34, 0.58))
+    _crate(M, (0.63, -0.42, 0.58), (1.02, 0.28, 1.02))
+    for x in (-0.6, 0.6):
+        for y in (-0.44, 0.42):
+            M.box((x - 0.022, y - 0.022, 0.0), (x + 0.022, y + 0.022, 1.74), C["plank"])
+    # The tarp: down the back and the sides (its inside dark), over the top with a sag.
+    M.box((-0.6, -0.5, 0.03), (0.6, -0.46, 1.74), C["inside"])
+    for s in (-1, 1):
+        x = lambda a, b: (min(s * a, s * b), max(s * a, s * b))
+        (a, b) = x(0.585, 0.6)
+        M.box((a, -0.46, 0.04), (b, 0.4, 1.74), C["inside"])
+        (a, b) = x(0.6, 0.615)
+        M.box((a, -0.46, 1.0), (b, 0.41, 1.74), C["tarp" if s < 0 else "tarp_lt"])
+    xs = (-0.74, -0.64, -0.3, 0.0, 0.3, 0.64, 0.74)
+    ys = (-0.56, -0.48, 0.46, 0.54)
+    top = {-0.74: 1.56, -0.64: 1.78, -0.3: 1.755, 0.0: 1.745, 0.3: 1.755, 0.64: 1.78, 0.74: 1.53}
+    z = lambda x, y: top[x] - (0.12 if abs(y) > 0.5 else 0) + 0.012 * math.sin(7 * x + 5 * y)
     _cloth(M, 6, 3, lambda i, j: (xs[i], ys[j], z(xs[i], ys[j])), lambda i, j: (xs[i], ys[j], z(xs[i], ys[j]) - 0.014),
            lambda i, j: ("tarp", "tarp_lt", "tarp")[(i + j) % 3], lambda i, j: "tarp_dk")
-    for x, r in ((-0.7, 0.1), (0.62, 0.11)):                  # half bricks holding it down
-        M.box((x - r, 0.1, 1.0), (x + r, 0.24, 1.07), C["red"])
     return M
 
 
 def flap():
-    """The tarp's front, hanging from its top edge (the hinge): a tear in it at eye height."""
+    """The tarp's front, drawn from its pole on one side (x = 0): in folds, 1.2 across."""
     M = H.PropMesh()
-    xs = (-0.56, -0.3, -0.13, 0.13, 0.32, 0.56)
-    zs = (0.03, -0.2, -0.33, -0.7, -1.0)
-    y = lambda x, z: 0.02 + 0.03 * math.sin(9 * x) * min(1, -z * 1.6 + 0.1) - 0.05 * z
-    tear = lambda i, j: i == 2 and j == 1
-    _cloth(M, 5, 4, lambda i, j: (xs[i], y(xs[i], zs[j]), zs[j]), lambda i, j: (xs[i], y(xs[i], zs[j]) - 0.012, zs[j]),
-           lambda i, j: "dark" if tear(i, j) else "tarp_lt" if i % 2 else "tarp", lambda i, j: "dark" if tear(i, j) else "tarp_dk")
+    n = 10
+    xs = [1.2 * k / n for k in range(n + 1)]
+    zs = (0.05, 0.9, 1.68)
+    y = lambda i, j: (0.03 if i % 2 else -0.03) * (1.3, 1.0, 0.6)[j]
+    _cloth(M, n, 2, lambda i, j: (xs[i], y(i, j) + 0.006, zs[j]), lambda i, j: (xs[i], y(i, j) - 0.006, zs[j]),
+           lambda i, j: "tarp_lt" if i % 2 else "tarp", lambda i, j: "tarp_dk")
     return M
 
 
@@ -159,21 +171,21 @@ def curtain():
 
 
 def cart():
-    """A hotel's laundry cart: a canvas tub in a steel frame, on castors."""
+    """A hotel's laundry cart: a canvas tub in a steel frame, on castors: low enough to step into."""
     M = H.PropMesh()
     lo = [(-0.46, -0.3), (0.46, -0.3), (0.46, 0.3), (-0.46, 0.3)]
     hi = [(-0.55, -0.37), (0.55, -0.37), (0.55, 0.37), (-0.55, 0.37)]
     for i in range(4):
         a, b, c, d = lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i]
-        q = [(*a, 0.16), (*b, 0.16), (*c, 0.84), (*d, 0.84)]
+        q = [(*a, 0.16), (*b, 0.16), (*c, 0.62), (*d, 0.62)]
         M.face(q, C["canvas" if i % 2 else "canvas_dk"] if i != 2 else C["canvas"])
         M.face([(x * 0.97, y * 0.96, z) for x, y, z in q][::-1], C["inside"])
     M.face([(x, y, 0.16) for x, y in lo][::-1], C["canvas_dk"])
-    M.face([(x * 1.08, y * 1.08, 0.5) for x, y in lo], C["dark"])        # (dark, from half way down)
+    M.face([(x * 1.08, y * 1.08, 0.4) for x, y in lo], C["dark"])        # (dark, from half way down)
     for i in range(4):
         a, b = hi[i], hi[(i + 1) % 4]
-        E._bar(M, (*a, 0.85), (*b, 0.85), 0.018, C["steel"])
-        E._bar(M, (*lo[i], 0.12), (*a, 0.85), 0.014, C["steel"])
+        E._bar(M, (*a, 0.63), (*b, 0.63), 0.018, C["steel"])
+        E._bar(M, (*lo[i], 0.12), (*a, 0.63), 0.014, C["steel"])
         E._bar(M, (*lo[i], 0.13), (*lo[(i + 1) % 4], 0.13), 0.016, C["steel"])
         x, y = lo[i]
         M.box((x - 0.02, y - 0.045, 0.0), (x + 0.02, y + 0.045, 0.1), C["rubber"])
@@ -230,7 +242,172 @@ def lid():
     return M
 
 
-BUILD = {f.__name__: f for f in (wardrobe, leafl, leafr, den, flap, confessional, curtain, cart, sheets, hatch, lid)}
+def stool():
+    M = H.PropMesh()
+    M.box((-0.18, -0.16, 0.42), (0.18, 0.16, 0.455), C["oak_lt"])
+    for x in (-1, 1):
+        for y in (-1, 1):
+            E._bar(M, (x * 0.17, y * 0.15, 0.0), (x * 0.13, y * 0.11, 0.42), 0.018, C["oak"])
+        E._bar(M, (x * 0.15, -0.13, 0.18), (x * 0.15, 0.13, 0.18), 0.012, C["oak_dk"])
+    return M
+
+
+def milkcrate():
+    M = H.PropMesh()
+    M.box((-0.18, -0.16, 0.0), (0.18, 0.16, 0.45), C["dark"])
+    for z in (0.0, 0.14, 0.28, 0.41):
+        M.box((-0.19, -0.17, z), (0.19, 0.17, z + 0.045), C["red"])
+    for x in (-0.19, -0.02, 0.15):
+        M.box((x, -0.172, 0.0), (x + 0.04, 0.172, 0.45), C["red_dk"])
+    return M
+
+
+def pencil():
+    """Along +Z, its point at the origin."""
+    M = H.PropMesh()
+    M.tube([(0.0, 0.0008), (0.014, 0.0045)], 6, lambda k: C["linen"], cap0=C["dark"], cap1=C["linen"])
+    M.tube([(0.014, 0.0045), (0.15, 0.0045)], 6, lambda k: C["gold"], cap0=C["gold"], cap1=C["gold"])
+    M.tube([(0.15, 0.005), (0.165, 0.005)], 6, lambda k: C["red"], cap0=C["red"], cap1=C["red"])
+    return M
+
+
+def hymnboard():
+    """A church's hymn board on a stand: its numbers are drawn on it by the game."""
+    M = H.PropMesh()
+    M.box((-0.25, -0.16, 0.0), (0.25, 0.1, 0.05), C["walnut_dk"])
+    M.box((-0.03, -0.07, 0.05), (0.03, -0.01, 0.98), C["walnut"])
+    M.box((-0.3, -0.05, 0.95), (0.3, -0.015, 1.66), C["walnut_dk"])
+    for x in (-0.3, 0.26):
+        M.box((x, -0.055, 0.95), (x + 0.04, 0.01, 1.66), C["walnut_lt"])
+    for z in (0.95, 1.63):
+        M.box((-0.3, -0.055, z), (0.3, 0.012, z + 0.04), C["walnut_lt"])
+    M.hexa([(-0.3, -0.05, 1.67), (0.3, -0.05, 1.67), (0.3, 0.0, 1.67), (-0.3, 0.0, 1.67), (-0.03, -0.05, 1.8), (0.03, -0.05, 1.8), (0.03, 0.0, 1.8), (-0.03, 0.0, 1.8)], C["walnut"])
+    return M
+
+
+def _panel(M, col, lt, z1):
+    """The bench, and behind it a panel with a gap at x -0.2 to 0.2, 0.92 to 1.22 up: dark behind it."""
+    M.box((-0.66, -0.14, 0.7), (0.66, 0.17, 0.74), C["plank_lt"])
+    for x in (-0.52, 0.52):
+        for y, t in ((0.12, 0.17), (-0.1, -0.14)):
+            E._bar(M, (x, t, 0.0), (x, y, 0.7), 0.022, C["plank"])
+        M.box((x - 0.02, -0.13, 0.3), (x + 0.02, 0.14, 0.34), C["crate_dk"])
+    M.box((-0.21, -0.32, 0.9), (0.21, -0.18, 1.24), C["dark"], skip=())
+    M.box((-0.7, -0.18, 0.0), (-0.2, -0.155, z1), C[col])
+    M.box((0.2, -0.18, 0.0), (0.7, -0.155, z1), C[col])
+    M.box((-0.2, -0.18, 0.0), (0.2, -0.155, 0.92), C[lt])
+    M.box((-0.2, -0.18, 1.22), (0.2, -0.155, z1), C[lt])
+
+
+def _tin(M):
+    M.tube([(0.74, 0.05), (0.83, 0.05)], 8, lambda k: C["steel"], axis_xy=(0.5, 0.05), cap0=C["steel"], cap1=C["iron"])
+    for k in range(4):
+        E._bar(M, (0.48 + 0.014 * k, 0.05, 0.8), (0.47 + 0.02 * k, 0.04 + 0.01 * k, 0.87), 0.003, C["steel"])
+
+
+def shelving():
+    """Shelves nobody finished: two up, the rest still planks."""
+    M = H.PropMesh()
+    _panel(M, "oak", "oak_lt", 1.72)
+    for x in (-0.7, 0.66):
+        M.box((x, -0.16, 0.0), (x + 0.04, 0.0, 1.76), C["oak_dk"])
+    M.box((-0.66, -0.155, 1.4), (0.66, 0.0, 1.43), C["oak_lt"])
+    M.box((-0.66, -0.155, 1.7), (0.3, 0.0, 1.73), C["oak_lt"])
+    for x, w, h, col in ((-0.56, 0.05, 0.18, "red"), (-0.5, 0.04, 0.2, "coat"), (0.4, 0.1, 0.12, "canvas")):
+        M.box((x, -0.13, 1.43), (x + w, -0.02, 1.43 + h), C[col])
+    _tin(M)
+    return M
+
+
+def shutters():
+    """A storm-shutter kit propped up, its label across the top (the game's words)."""
+    M = H.PropMesh()
+    _panel(M, "tarp_dk", "tarp", 1.6)
+    for s in (-1, 1):
+        for k in range(5):
+            z = 0.2 + k * 0.26
+            M.box((min(s * 0.24, s * 0.66), -0.155, z), (max(s * 0.24, s * 0.66), -0.14, z + 0.18), C["tarp"])
+    M.box((-0.6, -0.165, 1.36), (0.6, -0.13, 1.56), C["linen"])
+    _tin(M)
+    return M
+
+
+def windowkit():
+    """A shop's window boarded from inside, half done, and its sign."""
+    M = H.PropMesh()
+    _panel(M, "crate", "crate_lt", 1.7)
+    for k in range(6):
+        M.box((-0.7, -0.156, 0.26 + k * 0.24), (-0.2, -0.15, 0.27 + k * 0.24), C["crate_dk"])
+        M.box((0.2, -0.156, 0.26 + k * 0.24), (0.7, -0.15, 0.27 + k * 0.24), C["crate_dk"])
+    M.box((-0.52, -0.165, 1.34), (0.52, -0.135, 1.62), C["gold"])
+    _tin(M)
+    return M
+
+
+def board():
+    """1.2 across, 0.15 high, its face to +Y, a nail near each end."""
+    M = H.PropMesh()
+    M.box((-0.6, -0.012, -0.075), (0.6, 0.012, 0.075), C["plank_lt"])
+    for z in (-0.03, 0.028):
+        M.box((-0.59, 0.0119, z), (0.59, 0.0128, z + 0.004), C["plank"])
+    for x in (-0.53, 0.53):
+        M.box((x - 0.008, 0.012, -0.008), (x + 0.008, 0.017, 0.008), C["steel"])
+    return M
+
+
+def hammer():
+    """Held at the origin, its head up +Z: the face to +Y, the claw to -Y."""
+    M = H.PropMesh()
+    M.box((-0.012, -0.016, -0.09), (0.012, 0.016, 0.2), C["oak_lt"])
+    M.box((-0.017, -0.025, 0.2), (0.017, 0.045, 0.235), C["iron"])
+    M.box((-0.021, 0.045, 0.196), (0.021, 0.075, 0.239), C["steel"])
+    for s in (-1, 1):
+        x = lambda a, b: (min(s * a, s * b), max(s * a, s * b))
+        (a, b) = x(0.004, 0.017)
+        M.hexa([(a, -0.105, 0.19), (b, -0.105, 0.19), (b, -0.025, 0.2), (a, -0.025, 0.2), (a, -0.105, 0.197), (b, -0.105, 0.197), (b, -0.025, 0.232), (a, -0.025, 0.232)], C["steel"])
+    return M
+
+
+def keyhook():
+    """A board of hooks on a post: one set of keys left (its label is the game's)."""
+    M = H.PropMesh()
+    M.box((-0.2, -0.16, 0.0), (0.2, 0.1, 0.04), C["oak_dk"])
+    M.box((-0.03, -0.07, 0.04), (0.03, -0.02, 1.0), C["oak"])
+    M.box((-0.32, -0.05, 1.0), (0.32, -0.015, 1.62), C["oak"])
+    for z in (1.0, 1.59):
+        M.box((-0.33, -0.055, z), (0.33, 0.0, z + 0.035), C["oak_dk"])
+    M.box((-0.26, -0.015, 1.43), (0.26, -0.01, 1.57), C["linen"])
+    for k in range(4):
+        x = -0.24 + 0.16 * k
+        E._bar(M, (x, -0.015, 1.32), (x, 0.04, 1.31), 0.005, C["brass"])
+    return M
+
+
+def keys():
+    """Hung from the origin: a ring, two keys, a tag."""
+    M = H.PropMesh()
+    M.tube([(-0.05, 0.02), (-0.046, 0.024), (-0.042, 0.02)], 8, lambda k: C["steel"], cap0=C["steel"], cap1=C["steel"])
+    E._bar(M, (0, 0, 0), (0, 0, -0.045), 0.003, C["steel"])
+    for x, col in ((-0.014, "brass"), (0.012, "steel")):
+        M.box((x - 0.011, -0.003, -0.085), (x + 0.011, 0.003, -0.05), C[col])
+        M.box((x - 0.004, -0.002, -0.13), (x + 0.004, 0.002, -0.085), C[col])
+    M.box((0.02, -0.003, -0.12), (0.055, 0.003, -0.05), C["red"])
+    return M
+
+
+def salesign():
+    """A board on two stakes at the roadside (its words are the game's)."""
+    M = H.PropMesh()
+    for x in (-0.3, 0.3):
+        M.box((x - 0.025, -0.06, 0.0), (x + 0.025, -0.02, 1.52), C["plank"])
+    M.box((-0.44, -0.02, 0.84), (0.44, 0.005, 1.46), C["linen"])
+    for z in (0.84, 1.44):
+        M.box((-0.45, -0.025, z), (0.45, 0.012, z + 0.025), C["plank_lt"])
+    return M
+
+
+BUILD = {f.__name__: f for f in (wardrobe, leafl, leafr, den, flap, confessional, curtain, cart, sheets, hatch, lid, stool, milkcrate, pencil, hymnboard,
+                                    shelving, shutters, windowkit, board, hammer, keyhook, keys, salesign)}
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

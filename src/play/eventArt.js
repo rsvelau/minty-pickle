@@ -11,7 +11,53 @@ function card(g, x, y, w, h, turn, paper, draw) {
 }
 const word = (g, t, x, y, size, c = '#2a2018') => { g.font = `900 ${size}px Impact, "Arial Narrow", sans-serif`; g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
 
+// A coded page (the Message Cypher): what it was, then the row of letters somebody hid the word in. `done`: how many of the
+// letters that don't belong are struck off; `ring`: the word, written out and ringed; `mark`: the last line, underlined.
+const ROW = 'LQOZOXVK', EXTRA = [1, 3, 5, 6];
+function cypherPage(g, w, h, head, done = 0, ring = 0, mark = false) {
+  g.fillStyle = '#eae2cc'; g.fillRect(0, 0, w, h);
+  head(g, w, h * 0.44);
+  const y = h * 0.57, at = (k) => w * (0.13 + (0.74 * k) / 7), size = w * 0.125;
+  for (let k = 0; k < 8; k++) word(g, ROW[k], at(k), y, size, '#22242c');
+  EXTRA.slice(0, done).forEach((k) => path(g, [[at(k) - size * 0.42, y + size * 0.45], [at(k) + size * 0.42, y - size * 0.45]], '#b02020', w * 0.018));
+  if (mark) path(g, [[w * 0.08, y + size * 0.8], [w * 0.92, y + size * 0.72]], '#b02020', w * 0.018);
+  if (!ring) return;
+  word(g, 'LOOK', w * 0.5, h * 0.82, w * 0.24, '#22242c');
+  g.strokeStyle = '#b02020'; g.lineWidth = w * 0.022; g.beginPath(); g.ellipse(w * 0.5, h * 0.82, w * 0.36, h * 0.12, -0.05, 0, Math.PI * 2 * ring); g.stroke();
+}
+const typed = (g, x, y, w, n, step, c = '#8a8478', t = 3) => { for (let k = 0; k < n; k++) path(g, [[x, y + k * step], [x + w * (0.7 + 0.3 * Math.abs(Math.sin(k * 2.3))), y + k * step]], c, t); };
+const HEADS = {
+  crossword(g, w, h) {
+    const n = 9, s = Math.min(w * 0.82 / n, h * 0.92 / 6), x0 = (w - n * s) / 2, y0 = h * 0.08;
+    for (let j = 0; j < 6; j++) for (let i = 0; i < n; i++) {
+      const dark = (i * 3 + j * 5) % 7 === 0;
+      g.fillStyle = dark ? '#22242c' : '#f6f0e0'; g.fillRect(x0 + i * s, y0 + j * s, s - 2, s - 2);
+      if (!dark && (i + j * 2) % 4 !== 1) word(g, 'TENRAISODLUCHMP'[(i * 7 + j * 4) % 15], x0 + (i + 0.5) * s, y0 + (j + 0.52) * s, s * 0.62, '#3a4a7a');
+      if ([[1, 2], [4, 1], [6, 4]].some(([a, b]) => a === i && b === j)) { g.strokeStyle = '#b02020'; g.lineWidth = 3; g.beginPath(); g.arc(x0 + (i + 0.5) * s, y0 + (j + 0.5) * s, s * 0.5, 0, 7); g.stroke(); }
+    }
+  },
+  note(g, w, h) {
+    g.fillStyle = 'rgba(210,200,150,.9)'; g.fillRect(w * 0.36, 0, w * 0.28, h * 0.1);
+    word(g, 'IF YOU FIND THIS', w * 0.5, h * 0.27, w * 0.1, '#1c2a4a');
+    ['XK 4 QJ', '7 VZ LM', 'QK 3 XJ'].forEach((l, k) => word(g, l, w * 0.5, h * (0.5 + k * 0.2), w * 0.095, '#4a5a8a'));
+  },
+  book(g, w, h) {
+    typed(g, w * 0.06, h * 0.14, w * 0.38, 7, h * 0.12); typed(g, w * 0.55, h * 0.14, w * 0.38, 7, h * 0.12);
+    path(g, [[w * 0.5, 0], [w * 0.5, h * 2.3]], '#b8ac90', 5);
+    for (const [x, y, l] of [[0.1, 0.29, 0.12], [0.28, 0.53, 0.1], [0.6, 0.41, 0.14], [0.74, 0.77, 0.12]]) path(g, [[w * x, h * y], [w * (x + l), h * y]], '#b02020', 5);
+  },
+  numbers(g, w, h) {
+    ['214  +7', '86  -3', '301  +9'].forEach((l, k) => word(g, l, w * 0.5, h * (0.24 + k * 0.28), w * 0.15, '#4a4438'));
+  },
+};
 export const ART = {
+  cypher: (g, w, h, kind, done, ring, mark) => cypherPage(g, w, h, HEADS[kind], done, ring, mark),
+  // The numbers up for a service, one of them past the end of any book.
+  hymns(g, w, h) {
+    g.fillStyle = '#241a14'; g.fillRect(0, 0, w, h);
+    word(g, 'HYMNS', w * 0.5, h * 0.11, h * 0.12, '#c8a850');
+    ['214', '86', '3014', '9'].forEach((n, k) => { const y = h * (0.3 + k * 0.19); g.fillStyle = '#e8e0c8'; g.fillRect(w * 0.22, y - h * 0.08, w * 0.56, h * 0.16); word(g, n, w * 0.5, y + 2, h * 0.15, k === 2 ? '#a81c1c' : '#22201c'); });
+  },
   // A price, marked down until nobody could refuse.
   marked(g, w, h) {
     g.fillStyle = '#ece6d2'; g.fillRect(0, 0, w, h);

@@ -404,22 +404,27 @@ function showCardViewer() {
 }
 
 // --- Extras → Cutscenes (dev edition): every scene, on the board it plays on, to review in the game -------------
+const openScenes = new Set();     // (the categories left open: the list comes back after each scene)
 function showCutsceneList() {
+  const event = (ids, note, name = (id) => EVENT_BY_ID[id].name) => ids.map((id) => `<button data-mindset="${id}">${name(id)}<small>${note(id)}</small></button>`);
+  const found = () => 'Everywhere it can be found, each ending in turn, then the short version';
+  const groups = [
+    ['Story cutscenes', [...(CUTSCENE_LIST.length > 1 ? ['<button class="primary" data-all>Play all<small>In story order</small></button>'] : []),
+      ...CUTSCENE_LIST.map((c, k) => `<button data-scene="${k}">${c.title}<small>${c.where}</small></button>`)], CUTSCENE_LIST.length],
+    ['Mindsets', event(Object.keys(MINDSET_CLIPS), () => 'Every sight that causes it, in full, then the short version', (id) => MINDSET_BY_ID[id].name)],
+    ['Cursed Objects', [...event(Object.keys(CURSED), found), ...event([CURSE.id], () => 'Whoever draws the Haunted Portrait a second time', () => 'The portrait’s curse')]],
+    ['Hazards', event(Object.keys(HAZARDS), () => 'Everywhere it can turn up, then the short version')],
+    ['Opportunities', event(Object.keys(OPPORTUNITIES), found)],
+    ['Skill clips', ['mikey', 'monica'].map((id, k) => `<button data-skills="${id}">${['Mikey', 'Monica'][k]}<small>${k ? 'The same on a shorter figure' : 'Every skill and action clip, with its prop'}</small></button>`)],
+  ];
   openScreen(`
     ${back()}
     <h2 class="screen-title">Cutscenes</h2>
     <p class="screen-note">Each plays on its own board, set up as it would be in the game. Skip (or Esc) ends one.</p>
-    <div class="screen-menu">
-      ${CUTSCENE_LIST.length > 1 ? '<button class="primary" data-all data-focus>Play all<small>In story order</small></button>' : ''}
-      ${CUTSCENE_LIST.map((c, k) => `<button ${k === 0 && CUTSCENE_LIST.length === 1 ? 'class="primary" data-focus' : ''} data-scene="${k}">${c.title}<small>${c.where}</small></button>`).join('')}
-      ${Object.keys(MINDSET_CLIPS).map((id) => `<button data-mindset="${id}">Mindset · ${MINDSET_BY_ID[id].name}<small>Every sight that causes it, in full, then the short version (docs/EVENT_SCENES.md)</small></button>`).join('')}
-      ${Object.keys(CURSED).map((id) => `<button data-mindset="${id}">Cursed Object · ${EVENT_BY_ID[id].name}<small>Everywhere it can be found, each ending in turn, then the short version</small></button>`).join('')}
-      <button data-mindset="${CURSE.id}">Cursed Object · The portrait’s curse<small>Whoever draws the Haunted Portrait a second time</small></button>
-      ${Object.keys(HAZARDS).map((id) => `<button data-mindset="${id}">Hazard · ${EVENT_BY_ID[id].name}<small>Everywhere it can turn up, then the short version</small></button>`).join('')}
-      ${Object.keys(OPPORTUNITIES).map((id) => `<button data-mindset="${id}">Opportunity · ${EVENT_BY_ID[id].name}<small>Everywhere it can be found, used or left, then the short version</small></button>`).join('')}
-      <button data-skills="mikey">Skill clips · Mikey<small>Every skill and action clip, with its prop (docs/SKILL_ANIMATIONS.md)</small></button>
-      <button data-skills="monica">Skill clips · Monica<small>The same on a shorter figure</small></button>
+    <div class="scene-groups">
+      ${groups.map(([name, list, n = list.length]) => `<details data-group="${name}" ${openScenes.has(name) ? 'open' : ''}><summary>${name}<small>${n}</small></summary><div class="screen-menu">${list.join('')}</div></details>`).join('')}
     </div>`, (el) => {
+    el.querySelectorAll('[data-group]').forEach((d) => d.addEventListener('toggle', () => openScenes[d.open ? 'add' : 'delete'](d.dataset.group)));
     el.querySelectorAll('[data-mindset]').forEach((b) => b.addEventListener('click', () => reviewMindset(b.dataset.mindset)));
     el.querySelectorAll('[data-skills]').forEach((b) => b.addEventListener('click', () => reviewSkills(b.dataset.skills)));
     el.querySelector('[data-back]').addEventListener('click', showExtras);
@@ -483,6 +488,8 @@ async function reviewMindset(id, only = null) {
     Object.assign(st, { cur: seat, phase: 'idle', scouting: null });
     if (HAZARDS[id]) st.hazards = [{ id, cell, by: 'found', seat, waitFor: seat, used: false, unseen: true }];
     if (id === 'hiding-spot') st.travel = { passages: [], mirrors: [], truck: null, hiding: [{ cell, used: false, seat }] };
+    if (id === 'wooden-boards' && auto?.late) st.doorBan = { cell, round: st.round };
+    if (id === 'decrepit-truck') st.travel = { passages: [], mirrors: [], hiding: [], truck: { cell: roadNear(cell), owner: seat, aboard: [], heading: 0 } };
     play.loadState(st);
     renderPlay();
     snapDread();
@@ -494,10 +501,32 @@ async function reviewMindset(id, only = null) {
   const nth = (s) => answers?.[(window.__reviewEnding ?? all.indexOf(s)) % answers.length];
   for (const s of list) if (game?.review) await one(s, false, all.indexOf(s) % 3, nth(s));
   if (game?.review) await one(list[0], true, 0, nth(list[0]));
+  if (game?.review && answers?.length > 1 && list.length < answers.length) await one(list[0], false, 1, answers[1]);
+  if (game?.review && id === 'decrepit-truck') await reviewTruck(night);
+  if (game?.review && cursed?.reviewLeave) await one(list[0], false, 0, cursed.reviewLeave);
   if (!game?.review) return;                                 // (left for the title meanwhile)
   game = null;
   showTitle();
   showCutsceneList();
+}
+const isRoad = (c) => c.walkable && c.sub === 'street';
+const roadNear = (cell) => { const p = grid.coords(cell); return grid.cells.map((c, i) => [isRoad(c) ? Math.hypot(grid.coords(i).x - p.x, grid.coords(i).y - p.y) : Infinity, i]).sort((a, b) => a[0] - b[0])[0][1]; };
+// Getting in, the engine, a drive down the road, and what's left of it.
+async function reviewTruck(night) {
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  // The longest straight stretch of road.
+  let road = [];
+  grid.cells.forEach((c, i) => { for (const [dx, dy] of [[1, 0], [0, 1]]) { const run = [], p = grid.coords(i); for (let k = 0; grid.inBounds(p.x + dx * k, p.y + dy * k) && isRoad(grid.cells[grid.index(p.x + dx * k, p.y + dy * k)]); k++) run.push(grid.index(p.x + dx * k, p.y + dy * k)); if (run.length > road.length) road = run; } });
+  const st = structuredClone(night), n = st.players.length;
+  st.players.forEach((p, k) => { p.bot = null; p.mindset = null; if (REVIEW_CAST[k] && k < 2) p.character = REVIEW_CAST[k]; });
+  Object.assign(st, { cur: n - 1, phase: 'idle', scouting: null, travel: { passages: [], mirrors: [], hiding: [], truck: { cell: road[1], owner: n - 1, aboard: [], heading: 0 } } });
+  st.players[n - 1].pos = road[1];
+  play.loadState(st); renderPlay(); snapDread();
+  await wait(1200);
+  if (!game?.review) return;
+  play.driveReview(n - 1, road.slice(2, 8));
+  while (game?.review && play.driveReview.busy) await wait(200);
+  await wait(2500);
 }
 const REVIEW_CAST = ['mikey', 'monica', 'review-officer'];
 

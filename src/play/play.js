@@ -24,7 +24,7 @@ import { unlockedFn,
   DIRS, startMinutes as rulesStartMinutes, clockMinutes as rulesClockMinutes, isMidnight, defaultConfig, sacrificeSeat, OBOLS, movePreview, MOVEMENTS,
 } from '../game/rules.js';
 import { createBoard } from '../game/board.js';
-import { edgeKey, wreckedCarFace, FACINGS } from '../core/state.js';
+import { edgeKey, parseEdgeKey, wreckedCarFace, FACINGS } from '../core/state.js';
 import { buildingIds } from '../core/buildings.js';
 import { clutterPath, clutterSpot } from '../core/clutter.js';
 import { createLocalSession } from '../game/session.js';
@@ -37,7 +37,9 @@ import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED, moveClips, SYNERGY_CLI
 import { heldPropOf, propGrow, KIT, SIGNATURE } from '../render/handProps.js';
 import { CURSE, CURSED_PROPS } from './cursedSights.js';
 import { OFFERS, offerClip, offerClips, offerPart } from './offers.js';
-import { OPPORTUNITY_PROPS } from './opportunitySights.js';
+import { BOARDING, OPPORTUNITY_PROPS } from './opportunitySights.js';
+import { createTruck, TRUCK_PROPS, TRUCK_SIDE, TRUCK_TOP } from './truck.js';
+import { monsterDoorBanned } from '../game/eventPlay.js';
 import { createHideouts } from './hideouts.js';
 import { EVENT_PROPS, MINDSET_CLIPS, SHOTS, mindsetIdle, clipFor, sightFor, sightById, firstTime } from './eventSights.js';
 import { HAZARDS, HAZARD_PROPS, hazardCells } from './hazardSights.js';
@@ -63,7 +65,7 @@ import { litAt } from '../game/light.js';
 import { piecesLoaded } from '../render/pieceModels.js';
 import { cellRange } from '../game/cards/injuries.js';
 import { WALL_T } from '../app/config.js';
-import { makeHole, makeMirror, makeTruck } from '../render/travelProps.js';
+import { makeHole, makeMirror } from '../render/travelProps.js';
 export { MONSTERS, monsterDef };
 
 // The four players' looks: jacket colour (also the name tag), hair, extras.
@@ -418,7 +420,7 @@ export function createPlay({
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
     characters.want(`prop:${KIT}`).catch(() => {});   // the hand props (docs/SKILL_ANIMATIONS.md D4)
     characters.want(`prop:${SIGNATURE}`).catch(() => {});   // the legendaries' and one-offs' own (Phase 5)
-    for (const p of [EVENT_PROPS, CURSED_PROPS, HAZARD_PROPS, OPPORTUNITY_PROPS]) characters.want(`prop:${p}`).then(() => { if (p === HAZARD_PROPS) syncHazards(); if (p === OPPORTUNITY_PROPS) syncHideouts(); }).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
+    for (const p of [EVENT_PROPS, CURSED_PROPS, HAZARD_PROPS, OPPORTUNITY_PROPS, TRUCK_PROPS]) characters.want(`prop:${p}`).then(() => { if (p === HAZARD_PROPS) syncHazards(); if (p === OPPORTUNITY_PROPS) syncHideouts(); if (p === TRUCK_PROPS) syncTravel(); }).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
   }).catch((err) => console.error(err));
 
   // A skill's prop in the hand while its clip plays (docs/SKILL_ANIMATIONS.md D5): attached at the socket as the
@@ -1482,6 +1484,7 @@ export function createPlay({
   function happened(c, name) {
     const kind = HAPPENS[name];
     if (name === 'reveal') sceneSays(c);
+    if (name === 'truck') filmTruck(c);
     if (name === 'see' && c.id === CURSE.id) onSceneSays(CURSE.says(g()?.players[c.seat]?.name), false);
     if (name === 'hurt' && c.id === CURSE.id && !c.later && c.auto) { c.falls = true; c.fell = 0; }     // (the review: no rules behind it)
     if (!kind || !c.later) return;
@@ -1497,14 +1500,14 @@ export function createPlay({
   function eventScene(e, opts = {}) {
     const clips = MINDSET_CLIPS[e.id] ?? OFFERS[e.id] ?? HAZARDS[e.id] ?? (e.id === CURSE.id && CURSE), cell = e.cell ?? g()?.players?.[e.seat]?.pos;
     if (!clips || cell === undefined || view.cutting || !group.visible) return false;
-    const sight = opts.sight ? sightById(e.id, opts.sight) : sightFor(e.id, grid, cell, (g()?.turn ?? 0) * 31 + cell);
+    const sight = opts.board ? BOARDING : opts.sight ? sightById(e.id, opts.sight) : sightFor(e.id, grid, cell, (g()?.turn ?? 0) * 31 + cell);
     if (!sight) return false;
-    const w = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, auto: opts.auto, hides: opts.hides, says: HAZARDS[e.id] ? [HAZARDS[e.id].says, false] : undefined, patience: opts.patience, since: performance.now() };
+    const w = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, auto: opts.auto, hides: opts.hides, board: opts.board, says: HAZARDS[e.id] ? [HAZARDS[e.id].says, false] : e.id === 'decrepit-truck' && !opts.board ? [OFFERS[e.id].says(), true] : undefined, patience: opts.patience, since: performance.now() };
     if (scenes.wait || scenes.cur?.answered) scenes.more.push(w); else scenes.wait = w;
     return true;
   }
   const acting = () => !!scenes.wait || scenes.more.length > 0 || (!!scenes.cur && !scenes.cur.scene.held);
-  const clipOf = (w, short) => (w.id === CURSE.id ? CURSE.clip : OFFERS[w.id] ? offerClip(w.id, 'find', short, w.sight) : clipFor(w.id, w.sight, short));
+  const clipOf = (w, short) => (w.board ? BOARDING.clips[short ? 'short' : 'full'] : w.id === CURSE.id ? CURSE.clip : OFFERS[w.id] ? offerClip(w.id, 'find', short, w.sight) : clipFor(w.id, w.sight, short));
   // What came of it, under the scene: once.
   function sceneSays(c) {
     if (!c.says) return;
@@ -1518,9 +1521,61 @@ export function createPlay({
     if (!c || c.id !== e.id || c.seat !== e.seat) { sceneSays({ seat: e.seat, says }); return; }
     const short = part !== 'leave' && (c.shortAll ?? !firstTime(`${e.id}:${part}`));
     c.says = says; c.answered = true; c.short = short;
-    if (!c.filmed) c.filmed = filmScene(c.seat, view.actors[c.seat].face, SHOTS[c.id] ?? SHOTS.cursed);     // (the camera had gone to the map: a space to pick)
-    c.scene.next(part, offerClips(e.id, e, short), e);
+    // Boarding up: at the nearest of the building's doors, on a cut. (None anywhere near: there's nothing more to see.)
+    if (part === 'bar' && !toDoor(c)) { endScene(); return; }
+    if (!c.filmed) c.filmed = filmScene(c.seat, view.actors[c.seat].face, SHOTS[part === 'bar' ? 'board-up' : c.id] ?? SHOTS.cursed);     // (the camera had gone to the map: a space to pick)
+    c.scene.next(part, offerClips(e.id, e, short, c.sight), e);
     document.body.classList.add('combat-cam');
+  }
+  // The doors Wooden Boards has shut to the monster this round: [edge key, the space either side].
+  function barredDoors() {
+    const s = g(), out = [];
+    if (!s?.doorBan || s.doorBan.round !== s.round) return out;
+    for (const [k, t] of grid.allEdges()) {
+      if (!/door/i.test(t) || t === 'boardedDoor') continue;
+      const { o, x, y } = parseEdgeKey(k), ax = o === 'v' ? x - 1 : x, ay = o === 'v' ? y : y - 1;
+      if (!grid.inBounds(ax, ay) || !grid.inBounds(x, y)) continue;
+      const a = grid.index(ax, ay), b = grid.index(x, y);
+      if (monsterDoorBanned(s, { grid }, a, b)) out.push([k, a, b]);
+    }
+    return out;
+  }
+  // Put them inside the nearest of those doors, facing it: true if there is one. (endScene puts them back.)
+  function toDoor(c) {
+    const a = view.actors[c.seat], ids = buildingIds(grid), here = centreOf(c.cell), pick = [];
+    for (const [k, i, j] of barredDoors()) for (const [inn, out] of [[i, j], [j, i]]) {
+      if (ids[inn] < 0 || (ids[c.cell] >= 0 && ids[inn] !== ids[c.cell]) || g().doors?.[k]) continue;
+      const p = centreOf(inn), q = centreOf(out);
+      pick.push({ k, p, q, d: p.distanceTo(here) + (ids[out] >= 0 ? 0.5 : 0) });
+    }
+    if (!pick.length) return false;
+    const { k, p, q } = pick.sort((x, y) => x.d - y.d)[0], n = new THREE.Vector3(p.x - q.x, 0, p.z - q.z).normalize();
+    c.home = { at: a.at.clone(), face: a.face, vis: a.vis };
+    a.at.set((p.x + q.x) / 2, p.y, (p.z + q.z) / 2).addScaledVector(n, WALL_T / 2 + m(0.68));
+    a.face = Math.atan2(-n.x, -n.z);
+    figures[c.seat].fig.position.copy(a.at); figures[c.seat].fig.rotation.y = a.face;
+    c.scene.move(a.at, a.face);
+    c.filmed = false;
+    view.barring = k;                // (this one shut, not boarded yet: doorLooks)
+    onUsed();
+    return true;
+  }
+  // The camera goes to the truck, from whichever side of it is clear.
+  function filmTruck(c, o = truckView.obj) {
+    if (!o || !view.follow || view.hold || !c.filmed) return;
+    const at = o.root.position, mid = new THREE.Vector3(at.x, at.y + terrainHeight(at.x, at.z, { bridge: true }) + m(0.9), at.z), foot = new THREE.Vector3(at.x, at.y, at.z), pos = new THREE.Vector3(), from = new THREE.Vector3(), pieces = piecesNear(at, m(9));
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), full = m(Math.max(2.2 / tanV, 3 / (tanV * camera.aspect)));
+    let best = -1;
+    for (const near of [1, 0.75]) for (const turn of [0.7, -0.7, 0.4, -0.4, 1.2, -1.2, 2.5, -2.5]) {
+      const dist = Math.min(full * near, m(14)), y = o.root.rotation.y + turn;
+      from.set(mid.x + Math.sin(y) * dist * 0.94, 0, mid.z + Math.cos(y) * dist * 0.94);
+      const lift = terrainHeight(from.x, from.z, { bridge: true });
+      from.y = Math.max(mid.y + dist * 0.3 - lift, at.y + m(0.8));
+      const seen = seenFrom(from, foot, pieces);
+      if (seen > best) { best = seen; pos.copy(from); pos.y += lift; }
+    }
+    startFilm('search', c.seat, pos, mid, 3, 0.12);
+    show.kind = 'search';
   }
   function startScene(w) {
     scenes.wait = null;
@@ -1537,17 +1592,23 @@ export function createPlay({
     // A Hazard is on the space already, unseen: they turn to where it will be, and the scene opens it.
     const hz = thingOf(w);
     if (hz) a.face = Math.atan2(hz.at.x - a.at.x, hz.at.z - a.at.z);
+    if (w.board && truckView.obj) {
+      const o = truckView.obj.root, y = o.rotation.y, sin = Math.sin(y), cos = Math.cos(y), px = m(TRUCK_SIDE.x), pz = m(TRUCK_SIDE.z);
+      a.at.set(o.position.x + cos * px + sin * pz, o.position.y, o.position.z - sin * px + cos * pz);
+      a.face = y - Math.PI / 2;
+      f.fig.position.copy(a.at);
+    }
     const clip = clipOf(w, short);
     // Hiding where someone else found it: they go in from where it opens (on the cut).
     if (w.hides) { a.at.copy(hz.feet); f.fig.position.copy(a.at); f.fig.rotation.y = a.face; }
-    const scene = eventStage.start({ id: w.id, ch, at: a.at, yaw: a.face, sight: w.sight, clip, hold: w.hides ? null : OFFERS[w.id]?.clips.hold, then: w.hides ? [offerClip(w.id, 'use', true)] : [],
-      name: g()?.players[w.seat]?.name, likeness: () => likeness(a, ch), far: hz ? Math.hypot(hz.at.x - a.at.x, hz.at.z - a.at.z) / m(1) : undefined, open: hz?.open, level: hz?.level, peep: hz?.peep, eye: camera, on: (name) => scenes.cur && happened(scenes.cur, name) });
+    const scene = eventStage.start({ id: w.id, ch, at: a.at, yaw: a.face, sight: w.sight, clip, hold: w.hides || w.board ? null : OFFERS[w.id]?.clips.hold, then: w.hides ? [offerClip(w.id, 'use', true)] : [],
+      name: g()?.players[w.seat]?.name, likeness: () => likeness(a, ch), far: hz ? Math.hypot(hz.at.x - a.at.x, hz.at.z - a.at.z) / m(1) : undefined, open: w.board ? truckView.obj?.open : hz?.open, level: hz?.level, eye: camera, on: (name) => scenes.cur && happened(scenes.cur, name) });
     if (!scene) { flushScene(w); w.onEnd?.(); return; }
     f.fig.rotation.y = a.face;
     const torch = f.fig.userData.torch;
     if (torch) torch.visible = false;
     const back = view.film?.kind === 'search' && botSeat(w.seat);     // (a companion's turn: its own next shot takes over)
-    scenes.cur = { ...w, shortAll: w.short, short, scene, ch, torch, filmed: filmScene(w.seat, a.face, SHOTS[w.id] ?? SHOTS.cursed), back };
+    scenes.cur = { ...w, shortAll: w.short, short, scene, ch, torch, filmed: filmScene(w.seat, a.face, SHOTS[w.sight.shot ?? w.id] ?? SHOTS.cursed), back };
     document.body.classList.add('combat-cam');   // (the menus stand aside, as for a blow)
   }
   const furnished = { n: 0, wait: 0 };
@@ -1570,7 +1631,7 @@ export function createPlay({
       const a = view.actors[w.seat], late = performance.now() - w.since > (w.patience ?? ACT_WAIT) * 1000;
       const ch = figures[w.seat]?.fig.userData.character;
       const free = !running(a) && ch && figures[w.seat].dressed === seatChoice(w.seat) && !ch.busy() && !view.hold && !shot.cur && !shot.out && !view.watch && !drops.length
-        && !(furnished.wait > 0) && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipOf(w, true) }) && (!(HAZARDS[w.id] || w.id === HIDING) || !!thingOf(w));
+        && !(furnished.wait > 0) && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipOf(w, true) }) && (!(HAZARDS[w.id] || w.id === HIDING) || !!thingOf(w)) && (!w.board || !!truckView.obj);
       if (free) startScene(w); else if (late) { scenes.wait = null; flushScene(w); w.onEnd?.(); }
     }
     if (!c) return;
@@ -1579,7 +1640,7 @@ export function createPlay({
     if (c.scene.held) {
       if (c.heldAt === undefined) { c.heldAt = 0; document.body.classList.remove('combat-cam'); onChange(); }     // (the choice comes up)
       c.heldAt += dt;
-      if (c.auto) { if (c.heldAt > 1) { if (c.auto.choice === 'hide') g().players[c.seat].hiding = { until: Infinity }; sceneAnswer({ id: c.id, seat: c.seat, ...c.auto }); } }
+      if (c.auto) { if (c.heldAt > 1) { if (c.auto.choice === 'hide') { g().players[c.seat].hiding = { until: Infinity }; g().travel.hiding[0].used = true; } sceneAnswer({ id: c.id, seat: c.seat, ...c.auto }); } }
       else if (g()?.pendingEvent?.id !== c.id) { endScene(); return; }                          // (nothing left to choose: another game, a step back)
     }
     if (c.fell !== undefined) c.fell += dt;
@@ -1594,9 +1655,11 @@ export function createPlay({
     if (c.id === 'peculiar-mirror') showLink(c.cell, true);
     sceneSays(c);
     if (c.torch) c.torch.visible = true;
-    if (inside(c.seat)) figures[c.seat].fig.visible = false;     // (gone from sight already: not back for a frame)
+    if (c.home) { Object.assign(view.actors[c.seat], c.home); view.barring = null; onUsed(); }     // (their door is boarded: back to where they were)
+    if (c.board) { truckView.obj?.open(0); const a = view.actors[c.seat]; if (a?.at && !running(a)) a.at = standAt(c.seat, a.vis); }
+    if (inside(c.seat) || aboard(c.seat)) figures[c.seat].fig.visible = false;     // (gone from sight already: not back for a frame)
     const ch = figures[c.seat]?.fig.userData.character;
-    if (ch?.oneShot && /^(React|Find|Hold|Use|Leave)_/.test(ch.oneShot.name)) ch.stopShot();
+    if (ch?.oneShot && /^(React|Find|Hold|Use|Leave|Bar|Board)_/.test(ch.oneShot.name)) ch.stopShot();
     if (c.filmed && view.film?.kind === 'search') { if (c.back) dip(); else endFilm(); }
     flushScene(c);
     c.onEnd?.();
@@ -1908,13 +1971,14 @@ export function createPlay({
   // investigators' own spots and ways across leave free, or where the furniture lets it be.
   const hazardProps = createHazardProps({ characters, terrainify }), hazardThings = new Map();
   // The Hiding Spots (hideouts.js), by space; and whoever is coming out of one: seat -> { t, thing }.
-  const HIDING = 'hiding-spot', hideoutProps = createHideouts({ characters, terrainify }), hideouts = new Map(), outs = new Map();
+  const HIDING = 'hiding-spot', hideoutProps = createHideouts({ characters }), hideouts = new Map(), outs = new Map();
   const thingOf = (w) => (w.id === HIDING ? hideouts.get(w.cell) : hazardThings.get(`${w.cell}:${w.id}`));
-  const hiderAt = (cell) => g()?.players.find((p) => p.hiding && p.pos === cell);
   // In there, and the cover shut: their scene has had them go in.
   const inside = (k) => !!g()?.players[k]?.hiding && hideouts.has(g().players[k].pos) && ![scenes.cur, scenes.wait, ...scenes.more].some((c) => c?.seat === k && c.id === HIDING);
+  // In the truck, its door shut.
+  const aboard = (k) => !!truckView.obj && !!g()?.travel?.truck?.aboard.includes(k) && ![scenes.cur, scenes.wait, ...scenes.more].some((c) => c?.seat === k && c.board);
   function syncHideouts() {
-    const want = new Map((g()?.travel?.hiding ?? []).filter((h) => inBoard(h.cell) && (!h.used || h.by || hiderAt(h.cell) || [...outs.values()].some((o) => o.thing.cell === h.cell))).map((h) => [h.cell, h]));
+    const want = new Map((g()?.travel?.hiding ?? []).filter((h) => inBoard(h.cell)).map((h) => [h.cell, h]));
     for (const [c, t] of hideouts) if (!want.has(c) || (want.get(c).seat ?? 0) !== t.seat) { group.remove(t.root); hideouts.delete(c); }
     for (const [c, h] of want) if (!hideouts.has(c)) placeHideout(c, h);
   }
@@ -1934,8 +1998,7 @@ export function createPlay({
     }
     const thing = hideoutProps.make(sight.made, best);
     if (!thing) return;                                     // (its models aren't here yet)
-    const swing = thing.open;
-    Object.assign(thing, { cell, seat, feet, open: (k, held = false) => swing(held ? Math.max(k, thing.crack) : k) });
+    Object.assign(thing, { cell, seat, feet });
     group.add(thing.root);
     hideouts.set(cell, thing);
   }
@@ -1954,18 +2017,16 @@ export function createPlay({
       const u = Math.min(1, Math.max(0, (o.t - o.ev.out) / (o.ev.stand - o.ev.out))), back = 1 - u * u * (3 - 2 * u), w = o.way;
       const k = Math.max(1, w.findIndex(([x]) => x >= back)), [x0, y0] = w[k - 1], [x1, y1] = w[k];
       o.ch.body.position.set(0, m(y0 + ((y1 - y0) * (back - x0)) / (x1 - x0)), -back * o.thing.at.distanceTo(o.thing.feet));
-      o.thing.open(Math.min(1, o.t / o.ev.open)); o.thing.peep(null);
+      o.thing.open(Math.min(1, o.t / o.ev.open));
       o.t += dt;
       if (o.t >= o.ev.stand || running(view.actors[seat]) || figures[seat]?.fig.userData.character !== o.ch || g()?.players[seat]?.pos !== o.thing.cell) { o.ch.body.position.set(0, 0, 0); outs.delete(seat); syncHideouts(); }
     }
     for (const h of hideouts.values()) {
-      if (scenes.cur?.id === HIDING && scenes.cur.cell === h.cell) { h.since = undefined; continue; }          // (the scene has it)
+      if (scenes.cur?.id === HIDING && scenes.cur.cell === h.cell) continue;          // (the scene has it)
       if ([...outs.values()].some((o) => o.thing === h)) continue;
-      const seat = g()?.players.findIndex((p) => p.hiding && p.pos === h.cell) ?? -1;
-      const on = seat >= 0 ? inside(seat) : !!g()?.travel?.hiding.some((x) => x.cell === h.cell && x.by);
-      h.open(0, on);
-      h.peep(on ? t - (h.since ??= t - 1) : null);
-      if (!on) h.since = undefined;
+      const spot = g()?.travel?.hiding.find((x) => x.cell === h.cell), seat = g()?.players.findIndex((p) => p.hiding && p.pos === h.cell) ?? -1;
+      const on = seat >= 0 ? inside(seat) : !!spot?.by;
+      h.open(spot?.used && !on && seat < 0 ? 1 : 0, on);     // (used up: left open, and empty)
     }
   }
   // The way to the nearest wall from someone's spot in a space: { nx, nz, on } (`on`: how far from the middle its face is).
@@ -2039,7 +2100,7 @@ export function createPlay({
     const all = [...hazardThings.values()].filter((h) => h.shown);
     const h = all.find((t) => Math.hypot(t.at.x - x, t.at.z - z) < m(HAZARDS[t.id].reach) * t.size) ?? all.find((t) => t.cell === cell) ?? all.find((t) => t.cells?.includes(cell));
     const den = [...hideouts.values()].find((t) => Math.hypot(t.at.x - x, t.at.z - z) < m(0.8));
-    if (den) return { id: HIDING, cell: den.cell, rule: OFFERS[HIDING].rule, at: new THREE.Vector3(den.at.x, den.at.y + m(den.top) + terrainHeight(den.at.x, den.at.z, { bridge: true }), den.at.z) };
+    if (den) return { id: HIDING, cell: den.cell, rule: g()?.travel?.hiding.find((x) => x.cell === den.cell)?.used && !g().players.some((p) => p.hiding && p.pos === den.cell) ? 'Used up' : OFFERS[HIDING].rule, at: new THREE.Vector3(den.at.x, den.at.y + m(den.top) + terrainHeight(den.at.x, den.at.z, { bridge: true }), den.at.z) };
     if (!h) return null;
     const on = h.cells && cell !== h.cell ? centreOf(cell) : h.at;
     return { id: h.id, cell: h.cell, rule: h.r === 0 ? 'Movement costs double here' : HAZARDS[h.id].rule, at: new THREE.Vector3(on.x, on.y + terrainHeight(on.x, on.z, { bridge: true }), on.z) };
@@ -2401,7 +2462,7 @@ export function createPlay({
   // The travel Events (game/travel.js) on the board: passage holes, mirrors,
   // hiding spots and the truck (which rolls from space to space as it's driven).
   const travelTokens = new Map();     // key -> group
-  const truckView = { obj: null, moves: [], t: 0 };
+  const trucks = createTruck({ characters, terrainify, sound: (n) => sfx(n) }), truckView = { obj: null, wreck: null, moves: [], t: 0 };
   function showLink(cell, on) { const o = travelTokens.get(`mirror:${cell}`); if (o) o.visible = on; }
   function syncTravel() {
     const t = g()?.travel;
@@ -2423,17 +2484,21 @@ export function createPlay({
         travelTokens.set(k, obj);
       }
     }
-    // The truck.
-    const tr = t?.truck;
-    if (!tr) { if (truckView.obj) { group.remove(truckView.obj); truckView.obj = null; truckView.moves = []; } return; }
-    if (!truckView.obj) {
-      truckView.obj = makeTruck();
-      truckView.obj.traverse((o) => { for (const mt of [].concat(o.material ?? [])) terrainify(mt, { bridge: true }); });
-      group.add(truckView.obj);
-      const at = centreOf(tr.cell);
-      truckView.obj.position.set(at.x, at.y, at.z);
-      truckView.obj.rotation.y = roadHeading(tr.cell);
+    // The truck; and what's left of it.
+    const tr = t?.truck, dead = t?.wreck, park = (cell, heading) => {
+      const o = trucks.make();
+      if (!o) return null;                                   // (its model isn't here yet)
+      o.root.position.copy(centreOf(cell)); o.root.rotation.y = heading;
+      group.add(o.root);
+      return o;
+    };
+    if (truckView.wreck && !dead) { group.remove(truckView.wreck.root); truckView.wreck = null; }
+    if (tr && !truckView.obj) { truckView.obj = park(tr.cell, tr.rolled ? tr.heading : roadHeading(tr.cell)); if (g().phase === 'driving') truckView.obj?.run(); }
+    if (!tr && truckView.obj && !truckView.moves.length) {
+      if (dead && !truckView.wreck) { truckView.wreck = truckView.obj; truckView.wreck.wreck(dead.hit); sfx('door-bash'); } else group.remove(truckView.obj.root);
+      truckView.obj = null;
     }
+    if (dead && !truckView.wreck && !truckView.obj) { truckView.wreck = park(dead.cell, dead.heading ?? roadHeading(dead.cell)); truckView.wreck?.wreck(dead.hit); }
   }
   // Which way a parked truck faces: along the road it's on.
   function roadHeading(i) {
@@ -2442,15 +2507,41 @@ export function createPlay({
     return road(0, 1) || road(0, -1) ? 0 : Math.PI / 2;
   }
   function tickTruck(dt) {
-    const mv = truckView.moves[0];
-    if (!mv || !truckView.obj) return;
+    truckView.obj?.tick(dt); truckView.wreck?.tick(dt);
+    const mv = truckView.moves[0], o = truckView.obj;
+    if (!o) { truckView.moves = []; return; }
+    if (!mv || o.starting) return;
     truckView.t = Math.min(1, truckView.t + dt / 0.28);
-    const a = centreOf(mv.from), b = centreOf(mv.to);
-    truckView.obj.position.lerpVectors(a, b, truckView.t);
-    truckView.obj.rotation.y = mv.heading;
-    if (truckView.t >= 1) { truckView.moves.shift(); truckView.t = 0; }
+    const a = centreOf(mv.from), b = centreOf(mv.to), was = tmp.copy(o.root.position).clone();
+    o.root.position.lerpVectors(a, b, truckView.t);
+    o.roll(was.distanceTo(o.root.position) / m(1));
+    // The board slides along under it (from above; a shot of its own stays where it is).
+    if (view.follow && !view.film && !view.top && !view.shoulder) { const go = o.root.position.clone().sub(was); go.y = 0; controls.target.add(go); camera.position.add(go); }
+    o.root.rotation.y += (((mv.heading - o.root.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 14);
+    // Whoever is in it goes with it.
+    const last = truckView.t >= 1;
+    for (const k of mv.seats) { const q = view.actors[k]; if (q?.at) { q.vis = last ? mv.to : q.vis; q.at = last && truckView.moves.length === 1 ? standAt(k, mv.to) : o.root.position.clone(); } }
+    if (last) { truckView.moves.shift(); truckView.t = 0; if (!truckView.moves.length && !g()?.travel?.truck) syncTravel(); }
   }
 
+  // Extras → Cutscenes: somebody gets in, drives through `cells`, and it dies. (No rules behind it.)
+  function driveReview(seat, cells) {
+    const tr = g().travel.truck, pl = g().players[seat];
+    driveReview.busy = true;
+    tr.aboard.push(seat);
+    const drive = () => {
+      if (!truckView.obj || g()?.travel?.truck !== tr) { driveReview.busy = false; return; }
+      filmTruck({ seat, filmed: true });
+      truckView.obj.start();
+      let from = tr.cell;
+      for (const to of cells) { const a = grid.coords(from), b = grid.coords(to); truckView.moves.push({ from, to, heading: Math.atan2(b.x - a.x, b.y - a.y), seats: [seat] }); from = to; }
+      Object.assign(g().travel, { wreck: { cell: from, heading: truckView.moves.at(-1).heading, hit: true }, truck: null });
+      pl.pos = from;
+      setTimeout(endFilm, 2300);
+      const over = setInterval(() => { if (g()?.travel?.wreck && !truckView.wreck) return; clearInterval(over); if (truckView.wreck) filmTruck({ seat, filmed: true }, truckView.wreck); driveReview.busy = false; }, 100);
+    };
+    if (!eventScene({ id: 'decrepit-truck', seat, cell: tr.cell }, { board: true, short: false, onEnd: () => setTimeout(drive, 400), patience: 20 })) drive();
+  }
   function refreshDiscoveries() {
     syncHazards();
     syncDropped();
@@ -2548,6 +2639,7 @@ export function createPlay({
           break;
         case 'step': {
           const a = view.actors[e.seat];
+          if (e.aboard && truckView.obj) break;               // (the truck takes them: tickTruck)
           if (a) a.queue.push({ from: e.from, to: e.to, fx: null, jump: !!e.teleport, trip: e.teleport || e.pulled ? null : hazardClip(e.from, e.to) });
           break;
         }
@@ -2565,12 +2657,12 @@ export function createPlay({
           syncTravel();
           break;
         case 'truckBoard':
-          sfx('truck');
           syncTravel();
+          if (!eventScene({ id: 'decrepit-truck', seat: e.seat, cell: state.players[e.seat].pos }, { board: true, short: !firstTime('decrepit-truck:boarding') })) sfx('door-bash');
           break;
         case 'truck':
           if (e.gone) syncTravel();
-          else { syncTravel(); if (e.from !== undefined && truckView.obj) truckView.moves.push({ from: e.from, to: e.cell, heading: e.heading }); }
+          else { syncTravel(); if (e.from !== undefined && truckView.obj) truckView.moves.push({ from: e.from, to: e.cell, heading: e.heading, seats: [...(state.travel?.truck?.aboard ?? state.players.filter((p) => p.pos === e.cell).map((p) => p.seat))] }); }
           break;
         case 'collect':
           actionClip(e);
@@ -2656,6 +2748,8 @@ export function createPlay({
           if (OFFERS[e.id]) sceneAnswer(e);
           break;
         case 'turn': {
+          if (e.truck) truckView.obj?.start();
+          if (view.barred) onUsed();            // (doors boarded up for the round that's over)
           settle();
           const begins = () => {
             show.go = 0;
@@ -3156,6 +3250,7 @@ export function createPlay({
     if (scenes.cur && window.__sceneStep !== undefined) { dt = window.__sceneStep; window.__sceneStep = 0; }   // (a scene photographed step by step)
     last = now;
     if (!group.visible) return;
+    if (reachMesh) reachMesh.visible = !scenes.cur;            // (it would lie over their shoes)
     const s = g();
     discoveries.tick(t);
     halo.material.opacity = 0.55 + 0.3 * Math.sin(t * 3);
@@ -3357,7 +3452,7 @@ export function createPlay({
       if (ch) { if (down && !ch.dead) ch.die(); else if (!down && ch.dead) ch.revive(); }
       const on = !!a && !!a.at && (!pl?.dead || !!ch?.dead || stays);
       // Enveloped (the Shambler): inside it, out of sight; their name tag rides along with it.
-      const hidden = inside(k);       // (in a Hiding Spot: only their eyes, and their name above it)
+      const riding = aboard(k), hidden = riding || inside(k);       // (in a Hiding Spot, or the truck: only their name, above it)
       fig.visible = on && !pl?.enveloped && !hidden;
       tag.visible = on && !pl?.dead && !scenes.cur;
       if (!on || pl?.dead) {
@@ -3421,8 +3516,8 @@ export function createPlay({
       const pulse = k === s.cur ? 0.15 * Math.sin(t * 4) : 0;
       tag.material.opacity = view.shoulder && !view.top && k === (view.focus?.seat ?? s.cur) ? 0 : Math.min(1, (view.shoulder && !view.top ? 0 : 0.12) + 0.88 * fade + pulse);   // (not over the one the Shoulder camera looks past; none up close)
       if (hidden) {
-        const h = hideouts.get(pl.pos);
-        tag.position.set(h.at.x, h.at.y + terrainHeight(h.at.x, h.at.z, { bridge: true }) + m(h.top) + size * 0.5, h.at.z);
+        const h = riding ? { at: truckView.obj.root.position, top: TRUCK_TOP } : hideouts.get(pl.pos);
+        tag.position.set(h.at.x, h.at.y + terrainHeight(h.at.x, h.at.z, { bridge: true }) + m(h.top) + size * (0.5 + (riding ? sameCell * 0.8 : 0)), h.at.z);
         tag.material.opacity = 1;
       }
       placeBadge(f, s.players[k]?.carry ?? [], tag, size, t, k);
@@ -3738,7 +3833,7 @@ export function createPlay({
     closeUp,   // the combat close-up, for checking it
     stage,
     state, session, board, roll, reset, setStartMode, startTutorial, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
-    hazardAt, boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, acting, eventScene, skipScene, sceneNow: () => (scenes.cur ? { stage: scenes.cur.scene.stage, t: scenes.cur.scene.t, sight: scenes.cur.sight.id, short: scenes.cur.short } : null), filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
+    hazardAt, boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, acting, eventScene, driveReview, skipScene, sceneNow: () => (scenes.cur ? { stage: scenes.cur.scene.stage, t: scenes.cur.scene.t, sight: scenes.cur.sight.id, short: scenes.cur.short } : null), filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
     midnight: () => (g() ? isMidnight(g()) : false),
@@ -3758,6 +3853,10 @@ export function createPlay({
       const s = g();
       const looks = new Map(Object.entries(s?.doors ?? {}));
       if (s?.lockdown || s?.allDoorsOpen) for (const [k, t] of grid.allEdges()) if (/door/i.test(t) && t !== 'boardedDoor' && !looks.has(k)) looks.set(k, s.lockdown ? 'locked' : 'open');
+      // Boarded up for this round (Wooden Boards); the one somebody is still nailing is only shut.
+      const barred = barredDoors();
+      for (const [k] of barred) if (!looks.has(k)) looks.set(k, k === view.barring ? 'locked' : 'blocked');
+      view.barred = barred.length > 0;
       return looks;
     },
     // Doors blocked with elemental Equipment: edge key -> [element kinds] (game/equipmentPlay.js doorElementHit).
