@@ -15,7 +15,7 @@ GROUPS = [
  ('Table and cards', 'dice-roll dice-slot card coin found evidence craft heal skill-launch ui-tap'),
  ('On foot', 'footstep splash rustle hide walkie spark'),
  ('Doors, traps, truck', 'door-bash blocked-door door-creak bolt hammer trap crate-drop truck truck-cough scribble'),
- ('The town at night', 'siren rotor alarm far-shot scream voices machine-voice heartbeat thunder cricket'),
+ ('The town at night', 'siren rotor alarm far-shot scream voices machine-voice heartbeat thunder'),
  ('Midnight and endings', 'midnight-bell night-warning win lose')]
 seen = {n for _, g in GROUPS for n in g.split()}; rest = [n for n in man if n[0] != '_' and n not in seen]
 if rest: GROUPS.append(('Others', ' '.join(rest)))

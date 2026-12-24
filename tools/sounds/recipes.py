@@ -365,11 +365,6 @@ def _():
     d = 5.5; m = Mix(6)
     for _i in range(9): m.put(lp(noise(1.8), r(90, 330)) * hit_env(1.8, r(.02, .3), r(.2, .6)), abs(r(-.4, 2.8)), r(.4, 1.2), r(-.7, .7))
     m.put(lp(noise(d), 75) * curve(d, (0, 0), (.7, 1), (2.2, .6), (d, 0)), 0, 2.2); return room(m.b, 3, .4, bright=900, dark=35)
-@sound('cricket', -31, 5, .04, True)
-def _():                             # one cricket: pulses of a wing's scrape, somewhere in the grass
-    f = r(4150, 4900); m = Mix(.5); p = r(-.8, .8); n = int(rng_().integers(3, 6))
-    for k in range(n): d = .021; t = T(d); m.put(np.sin(2 * np.pi * np.cumsum(f * (1 - .02 * t / d)) / SR) * np.sin(np.pi * t / d) ** .8 * (1 + .3 * np.sin(2 * np.pi * 260 * t)), k * .036, .6 + .4 * min(1, k / 2), p)
-    return room(m.b, .5, .12, bright=8000)
 
 # --- the Attack Obols (docs/ATTACK_SCENES.md) --------------------------------------------------
 # Something unseen strikes: only what it does is heard, never what it is. So no throat, claw, wing or hoof, no glass, clock or

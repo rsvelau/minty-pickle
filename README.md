@@ -449,7 +449,7 @@ stars fade out on the way down.
   (expert 4-player: 74% wins on the default layout, 79% on random ones, 312 games each).
 - **Sound** (More → Sound: on/off, volume, night ambience): every sound has a name and plays a code-made
   placeholder until a recording is listed for it in `public/sounds/manifest.json`; the night (wind, rain,
-  crickets, and after midnight a drone and far thunder) loops under the title and the game. Phones start it on the
+  and after midnight a drone and far thunder) loops under the title and the game. Phones start it on the
   first tap. All of it, with every name and the rules for the real files: `docs/SOUND.md`.
 - **The end of a game**: a window says how it went (**The investigators win**, **Everyone is dead**, or **Lost in
   the night**, with the rounds played and how many fell) and asks **Play another round?**: a fresh night on the

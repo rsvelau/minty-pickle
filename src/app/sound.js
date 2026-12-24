@@ -7,11 +7,11 @@
 // So a recording replaces a made sound by adding a file and changing its line in the manifest; no code changes.
 //
 // Ambience (the night): layers that loop for as long as the game or the title is up: wind gusting
-// through the trees (src/app/ambienceSynth.js), the crickets before midnight, a low drone and far
+// through the trees (src/app/ambienceSynth.js), a low drone and far
 // thunder after it. The title has only the wind. Rain has no placeholder: it plays once a recording is
 // listed (amb-rain). setAmbience({ on, dread }) moves
 // between them (dread: 0 before midnight, 1 after: src/app/loop.js). Each layer can also be a looping
-// recording (manifest names amb-wind, amb-rain, amb-crickets, amb-drone).
+// recording (manifest names amb-wind, amb-rain, amb-drone).
 //
 // Buses: ui (buttons, dice, cards), sfx (the board: steps, blows, monsters), ambience, all into master.
 // Settings (More → Sound): volume, sound on/off, night ambience on/off; kept in localStorage.
@@ -178,8 +178,7 @@ for (const [kind, names] of Object.entries({
   low: 'atk-weigh atk-boom atk-ground atk-ground-big',
 })) for (const name of names.split(' ')) def(name, 'sfx', ATK[kind]);
 
-// The night, now and then (the ambience below plays them): a cricket's chirp, thunder far off.
-def('cricket', 'ambience', (t, o) => { const f = rnd(4200, 4800); for (let k = 0; k < 3; k++) tone(t + k * 0.06, o, { f, type: 'sine', a: 0.004, d: 0.035, peak: 0.014 }); });
+// The night, now and then (the ambience below plays it): thunder far off.
 def('thunder', 'ambience', (t, o) => hiss(t, o, { type: 'lowpass', f: 180, f2: 60, q: 0.7, a: 0.6, hold: 0.4, d: 3.5, peak: 0.5 }), { cooldown: 5 });
 
 // --- playing ---------------------------------------------------------------------------------
@@ -298,12 +297,12 @@ if (typeof window !== 'undefined') {
 
 // --- ambience ----------------------------------------------------------------------------------
 // Layers, each a gain the controller moves: wind (always, stronger at midnight), rain (with the
-// downpour), crickets (before midnight), drone and far thunder (after). A layer named in the
+// downpour), drone and far thunder (after). A layer named in the
 // manifest (amb-wind...) loops its recording instead of the placeholder.
 const ambience = (() => {
   const layers = {};    // name -> { gain, nodes: [], recorded }
   let state = { on: false, dread: 0, title: false };
-  let thunderAt = 0, chirpAt = 0, gustAt = 0, timer = null;
+  let thunderAt = 0, gustAt = 0, timer = null;
   let wind = null;      // the live wind's nodes (placeholder): { body, whoosh, bodyGain, whooshGain, leavesGain }
   const level = (name) => {
     const { on, dread, title } = state;
@@ -314,7 +313,6 @@ const ambience = (() => {
     return {
       'amb-wind': 0.45 + 0.3 * dread,
       'amb-rain': 0.3 + 0.45 * dread,
-      'amb-crickets': 0.4 * (1 - dread),
       'amb-drone': 0.5 * dread,
     }[name] ?? 0;
   };
@@ -350,8 +348,7 @@ const ambience = (() => {
     wind = { body: body.flt, whoosh: whoosh.flt, bodyGain: body.g, whooshGain: whoosh.g, leavesGain: leaves.g };
     // Rain: no placeholder (silent until public/sounds/manifest.json lists an amb-rain recording).
     layer('amb-rain');
-    // Crickets: scheduled chirps (below). Drone: two low sines a few hertz apart, beating.
-    layer('amb-crickets');
+    // Drone: two low sines a few hertz apart, beating.
     const drone = layer('amb-drone');
     for (const f of [55, 58.3, 110.4]) {
       const o = ctx.createOscillator(), g = ctx.createGain();
@@ -397,11 +394,6 @@ const ambience = (() => {
       wind.whoosh.frequency.setTargetAtTime(600 + 500 * g, t, tau);
       wind.leavesGain.gain.setTargetAtTime(0.01 + 0.09 * g * g, t, tau * 0.8);
       gustAt = t + rnd(2.5, 7);
-    }
-    // Crickets (placeholder only): a few quick chirps every second or two.
-    if (!layers['amb-crickets'].recorded && level('amb-crickets') > 0.02 && t > chirpAt) {
-      sfx('cricket', { gain: (level('amb-crickets') / 0.4) * rnd(0.4, 1) });
-      chirpAt = t + rnd(0.6, 2.2);
     }
     // Far thunder after midnight, every 20-50 s.
     if (state.dread > 0.5 && t > thunderAt) {
