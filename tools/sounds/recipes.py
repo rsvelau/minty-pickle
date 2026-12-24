@@ -25,21 +25,27 @@ def _(): return Mix(.12).put(wood(r(1150, 1350), .1, .014, .0008)).put(bp(noise(
 def _():
     m = Mix(.6).put(whoosh(.32, curve(.32, (0, 500), (.2, 2600), (.32, 1500))), 0, 1.1)
     m.put(metal(1900, .5, .14, 10, 3), .13, .10); return body(m.put(thump(120, .2, .05), .13, .5).mono)
-def die(): f = r(2300, 3300); return modal(.05, [(f, .007, 1), (f * 1.47, .005, .8), (f * 2.2, .0035, .6), (f * 3.1, .002, .4), (r(700, 1000), .008, .5)], .0004)
+def die(hard=1.0):
+    """Plastic on wood: a click, not a note (designer, 2026-12-24: the first ones rang like a vibraphone). So noise, gone
+    in a couple of milliseconds, its colour different at every knock, and nothing that holds a pitch."""
+    f = r(2200, 4200); m = Mix(.04).put(bp(noise(.03), f * .6, min(f * 2.6, 15000), 1) * hit_env(.03, .0001, r(.0009, .0017)), 0, 1.5 * hard)
+    m.put(bp(noise(.03), 900, 2600, 1) * hit_env(.03, .0002, r(.0018, .003)), .0002, .9)                     # the body of the die
+    return m.put(bp(noise(.03), 5000, 14000, 1) * hit_env(.03, .0001, .0006), r(.0008, .0025), .7 * hard).mono  # its edge, a hair later
+def knock(): return bp(noise(.06), 160, 750, 1) * hit_env(.06, .0005, r(.004, .007))                           # the table under it: a dull tap
 def table(): return Mix(.16).put(wood(r(190, 250), .15, .03, .002), 0, 1).mono
-@sound('dice-roll', -22, 4, .05)
+@sound('dice-roll', -25, 4, .05)
 def _():
     m = Mix(1.15)
     for _i in range(3):             # three dice: thrown, bouncing closer together, then rattling to rest
         t, gap, g = _i * r(.01, .03), r(.13, .19), 1.0
         while gap > .018 and t < .95:
-            p = r(-.4, .4); m.put(die(), t, g * r(.6, 1), p).put(table(), t, g * r(.5, .9), p)
-            if rng_().random() < .35: m.put(die(), t + r(.01, .03), g * .4, -p)
+            p = r(-.4, .4); m.put(die(g ** .5), t, g * r(.6, 1), p).put(knock(), t, g * r(.45, .8), p)
+            if rng_().random() < .45: m.put(die(), t + r(.008, .03), g * .5, -p)   # (one die against another)
             t += gap * r(.8, 1.15); gap *= r(.68, .82); g *= r(.7, .84)
-    return body(m.mono, t60=.22)
+    return body(m.mono, t60=.12, wet=.05)
 def rng_(): return dsp.rng
-@sound('dice-slot', -24, 3)
-def _(): return body(Mix(.25).put(die(), 0, .8).put(wood(r(330, 380), .2, .035, .0015), .002, 1).put(thump(140, .12, .025), .002, .45).put(die(), .035, .22).mono, t60=.2)
+@sound('dice-slot', -28, 3)
+def _(): return body(Mix(.14).put(die(), 0, 1).put(knock(), .0005, .9).put(die(.6), r(.028, .04), .32).put(knock(), .034, .2).mono, t60=.1, wet=.04)   # set down: click, and its settling
 @sound('card', -27, 3)
 def _():
     d = .3; e = curve(d, (0, 0), (.05, .7), (.12, .25), (.17, 1), (.2, .3), (d, 0))
