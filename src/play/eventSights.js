@@ -6,15 +6,28 @@
 //
 // A Mindset has several sights, by place: `at` is 'indoor', 'outdoor', 'street', 'ground' (outdoors, off the street) or a
 // building type (core/buildings.js). A sight of the very building comes before the general ones. The acting is the same for
-// all of a Mindset's sights: a `stand`, a `box` on it, and a `loose` thing taken out of the box (parts of
-// props/event-props.glb), with the words on each.
+// all of a Mindset's sights (`read`: Rushed reads a note where it would listen to a phone), so their props meet the hands
+// at the same points: which part plays which role is in PARTS_OF, how each moves in eventActs.js.
 import { typeAt } from '../core/buildings.js';
 
 export const EVENT_PROPS = 'event-props';
-export const EVENT_PARTS = new Set(['table', 'stall', 'plinth', 'box', 'shirts', 'crate', 'cashbox', 'sheet', 'slip', 'shirt', 'beer']);
+export const EVENT_PARTS = new Set(['table', 'stall', 'plinth', 'box', 'shirts', 'crate', 'cashbox', 'sheet', 'slip', 'shirt', 'beer',
+  'phone', 'receiver', 'gurney', 'mic', 'supper', 'easel', 'mapboard', 'bookstand', 'pin', 'plaque', 'helmet', 'wall', 'chair', 'leaf',
+  'recorder', 'reel', 'tent', 'bench', 'case', 'caselid', 'key', 'newsbox', 'shelves', 'striker', 'cat', 'dog', 'crossing', 'paddle',
+  'tourpost', 'flag', 'pegs', 'rope']);
 export const STAND_TOP = 0.74, BOX = { w: 0.38, d: 0.3, h: 0.24 };   // metres (tools/blender/make_event_props.py)
 
-// `words`: { box: on its long sides, loose: on both faces, sign: over the stall or on the stone }, '\n' between lines.
+// Which of a sight's fields name parts of the props, for each Mindset. Everything has a `stand`, in front of them.
+export const PARTS_OF = {
+  reckless: ['stand', 'box', 'loose'],        // a box on the stand, and what comes out of it
+  rushed: ['stand', 'loose'],                 // the receiver on its cord (`hang`: where from, how long) or a note
+  meticulous: ['stand'],                      // an upright board (`art`: what's drawn on it) and a string with a pin
+  protective: ['stand', 'top'],               // low; `top` on it, leaves blown over it
+  curious: ['stand', 'thing', 'card'],        // on the stand at `up` metres: pressed, it plays, opens or falls (`does`)
+  mighty: ['stand', 'under'],                 // tipped over; `len` metres from its foot to the end they lift; who's `under` it
+  shepherd: ['stand', 'loose'],               // a post, and what they take from it and hold up
+};
+// `words`: { box / loose / sign / card: on that part }, '\n' between lines.
 export const SIGHTS = {
   reckless: [
     { id: 'reports', at: ['indoor'], what: 'Police reports, every one stamped "animal attack"',
@@ -30,12 +43,54 @@ export const SIGHTS = {
     { id: 'bills', at: ['funeral', 'church'], what: 'Final demands to the families of the dead',
       stand: 'table', box: 'box', loose: 'sheet', words: { box: 'UNPAID FUNERALS', loose: 'FINAL\nNOTICE\nPAY NOW' } },
   ],
+  rushed: [
+    { id: 'payphone', at: ['street', 'outdoor'], what: 'A payphone off the hook, still swinging',
+      stand: 'phone', loose: 'receiver', hang: { from: [-0.095, 1.4, 0.62], len: 0.42 }, words: { sign: 'PHONE' } },
+    { id: 'supper', at: ['indoor'], what: 'A family supper, and a note: home by midnight', read: true,
+      stand: 'supper', loose: 'sheet', words: { loose: 'HOME BY\nMIDNIGHT\n- DAD' } },
+    { id: 'radio', at: ['hospital', 'pharmacy', 'mansion'], what: "An ambulance's empty stretcher, its radio calling",
+      stand: 'gurney', loose: 'mic', hang: { from: [-0.17, 0.9, 0.62], len: 0.3 }, words: {} },
+  ],
+  meticulous: [
+    { id: 'case', at: ['indoor'], what: "Somebody's case board, one string pinned wrong", stand: 'easel', art: 'case', words: {} },
+    { id: 'map', at: ['ground', 'outdoor'], what: 'The town map, the walk marked to the wrong place', stand: 'mapboard', art: 'map', words: {} },
+    { id: 'ledger', at: ['hotel', 'library', 'curio', 'church'], what: 'A ledger with a page cut out', stand: 'bookstand', art: 'ledger', words: {} },
+  ],
+  protective: [
+    { id: 'helmet', at: ['ground', 'outdoor'], what: "A firefighter's helmet: he went back in", stand: 'plaque', top: 'helmet', words: { sign: 'HE WENT\nBACK IN' } },
+    { id: 'chalk', at: ['street', 'apartments'], what: "A child's chalk family, hand in hand", stand: 'wall', art: 'chalk', words: {} },
+    { id: 'coat', at: ['indoor'], what: 'A good coat, left for whoever is cold', stand: 'chair', words: { sign: "TAKE IT IF\nYOU'RE COLD" } },
+  ],
+  curious: [
+    { id: 'recorder', at: ['indoor'], what: "A tape recorder labelled DON'T", stand: 'table', up: 0.74, thing: 'recorder', does: 'play', card: 'tent', words: { card: "DON'T" } },
+    { id: 'briefcase', at: ['ground', 'street', 'outdoor'], what: 'A briefcase chained to a bench', stand: 'bench', up: 0.49, thing: 'case', does: 'open', words: {} },
+    { id: 'key', at: ['hotel', 'bar', 'curio', 'mansion'], what: 'A key, and a card: not this one', stand: 'table', up: 0.74, thing: 'key', does: 'fall', card: 'tent', words: { card: 'NOT\nTHIS ONE' } },
+  ],
+  mighty: [
+    { id: 'newsbox', at: ['street', 'outdoor'], what: 'A cat under a toppled newspaper box', stand: 'newsbox', len: 0.98, under: 'cat', words: { sign: 'DAILY NEWS' } },
+    { id: 'striker', at: ['ground'], what: "A dog under the fairground's strength tester", stand: 'striker', len: 1.24, under: 'dog', words: { sign: 'TEST YOUR\nSTRENGTH' } },
+    { id: 'shelves', at: ['indoor'], what: 'A cat under a fallen bookcase', stand: 'shelves', len: 1.2, under: 'cat', words: {} },
+  ],
+  shepherd: [
+    { id: 'crossing', at: ['street', 'outdoor'], what: "A crossing guard's vest and STOP paddle", stand: 'crossing', loose: 'paddle', words: { loose: 'STOP' } },
+    { id: 'tour', at: ['ground', 'hotel', 'mansion', 'church'], what: "A tour guide's flag, and the headcount", stand: 'tourpost', loose: 'flag', words: { sign: '24 OUT\n23 BACK', loose: 'FOLLOW ME' } },
+    { id: 'rope', at: ['indoor'], what: "A nursery's walking rope, three rucksacks left behind", stand: 'pegs', loose: 'rope', words: { sign: 'HOLD ON TO THE ROPE' } },
+  ],
 };
 
-// The clips a Mindset plays (tools/blender/make_event_anims.py), for those built so far.
+// The clips a Mindset plays (tools/blender/make_event_anims.py).
+const clipsOf = (n) => ({ full: `React_${n}`, short: `React_${n}_Short`, idle: `Idle_${n}` });
 export const MINDSET_CLIPS = {
-  reckless: { full: 'React_Reckless', short: 'React_Reckless_Short', idle: 'Idle_Reckless' },
+  reckless: clipsOf('Reckless'),
+  rushed: { ...clipsOf('Rushed'), read: { full: 'React_Rushed_Read', short: 'React_Rushed_Read_Short' } },
+  meticulous: clipsOf('Meticulous'),
+  protective: clipsOf('Protective'),
+  curious: clipsOf('Curious'),
+  mighty: clipsOf('Mighty'),
+  shepherd: clipsOf('Shepherd'),
 };
+// The clip for a sight: its own variant where the Mindset has one.
+export const clipFor = (id, sight, short) => { const c = MINDSET_CLIPS[id]; return ((sight?.read && c.read) || c)[short ? 'short' : 'full']; };
 export const mindsetIdle = (id) => MINDSET_CLIPS[id]?.idle ?? null;
 
 // The places of a space, most particular first.
@@ -67,3 +122,17 @@ export function firstTime(sight, store = globalThis.localStorage) {
   } catch { /* no storage: always the first time */ }
   return true;
 }
+
+// Where a scene is filmed from: turned this far round from what they face (radians; + to their left), the first that is
+// clear. An upright board is seen past their shoulder, a lift from the side, the rest from in front.
+const FRONT = [0.85, -0.85, 1.2, -1.2, 0.5, -0.5, 1.7, -1.7], RIGHT = FRONT.map((t) => -t);   // (RIGHT: the side of the hand that does it)
+// `up`: metres off the ground the middle of the picture is; `size`: how much it takes in (1: a person and a table); `ahead`: metres.
+export const SHOTS = {
+  reckless: { turns: FRONT, up: 0.92, size: 1 },
+  rushed: { turns: RIGHT, up: 1, size: 0.96 },
+  meticulous: { turns: [2.05, -2.05, 2.25, -2.25, 1.7, -1.7, 2.5, -2.5], up: 1.08, size: 0.9 },
+  protective: { turns: [-0.95, 0.95, -1.2, 1.2, -0.7, 0.7, -1.6, 1.6], up: 0.92, size: 0.94 },
+  curious: { turns: FRONT, up: 1.02, size: 0.8 },
+  mighty: { turns: [1.25, -1.25, 1.5, -1.5, 1, -1, 1.75, -1.75], up: 0.92, size: 1.08, ahead: 0.75 },
+  shepherd: { turns: RIGHT, up: 1.22, size: 1.12 },
+};

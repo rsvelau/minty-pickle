@@ -1,73 +1,94 @@
 // The props of an event scene, moved with the clip the investigator plays (docs/EVENT_SCENES.md). The words and the
 // choice of sight are in eventSights.js, the clips in tools/blender/make_event_anims.py, the camera in play.js.
 //
-// The clip's events time it: `take` the loose thing goes to the right hand, `toss` it's flung away, `grab` both hands
-// have the box, `hit` the box leaves them for the ground, where it spills.
+// This file has what every scene shares: the parts with their words, things flying and landing, the hands, cords. What
+// happens in each Mindset's scene is in eventActs.js.
 import * as THREE from 'three';
 import { m } from '../core/scale.js';
-import { EVENT_PROPS, STAND_TOP, BOX } from './eventSights.js';
+import { EVENT_PROPS, BOX, PARTS_OF } from './eventSights.js';
+import { ACTS } from './eventActs.js';
+import { ART } from './eventArt.js';
 
-const AHEAD = 0.72;            // metres from the investigator to the middle of the stand
-const LAND = [0.92, 0.3];     // where the box comes down (metres: to their left, ahead)
+export const AHEAD = 0.72;     // metres from the investigator to the middle of the stand
 const TAIL = 0.7;              // seconds on the last pose before the scene ends
 const G = 9.8;
-const FLAT = new Set(['sheet', 'slip', 'shirt']);
-// The words on each part: [width, height, centre y, distance from the middle to the face] in metres.
+// The words on each part, in metres: `size` [width, height] and `at`: where each copy is [x, y, z, turned round (1: to the
+// back, towards them), leaning]. In the part's own frame: -z is towards the investigator.
+const both = (z, y = 0) => [[0, y, -z, 1], [0, y, z, 0]];
+const BOXED = { size: [BOX.w * 0.86, BOX.h * 0.6], at: both(BOX.d / 2 + 0.002), ink: ['#2a1c10', '#d8c8a0'] };
+const BOARD = { size: [0.84, 0.64], at: [[0, 1.4, -0.1775, 1]] };
 const WORDS = {
-  box: [BOX.w * 0.86, BOX.h * 0.6, 0, BOX.d / 2 + 0.002],
-  sheet: [0.19, 0.26, 0.115, 0.003], slip: [0.11, 0.15, 0.055, 0.003], shirt: [0.24, 0.24, 0.2, 0.0075],
-  stall: [1.08, 0.4, 1.63, null], plinth: [0.6, 0.26, 0.52, null],
+  box: BOXED, shirts: BOXED, cashbox: BOXED,
+  sheet: { size: [0.19, 0.26], at: both(0.003, 0.115), ink: ['#a81c1c', '#e6dfcc'], typed: true },
+  slip: { size: [0.11, 0.15], at: both(0.003, 0.055), ink: ['#1c2a4a', '#e6dfcc'], typed: true },
+  shirt: { size: [0.24, 0.24], at: both(0.0075, 0.2), ink: ['#f0e8d8', '#20242a'] },
+  stall: { size: [1.08, 0.4], at: [[0, 1.63, 0.252, 1], [0, 1.63, 0.288, 0]], ink: ['#ffd860', '#2a2620'] },
+  plinth: { size: [0.6, 0.26], at: [[0, 0.52, -0.232, 1, 0.055], [0, 0.52, 0.232, 0, -0.055]], ink: ['#35352f', '#8f8f8a'] },
+  phone: { size: [0.36, 0.13], at: [[0, 1.65, -0.1515, 1], [0, 1.65, 0.1515, 0]], ink: ['#f4f0e0', '#2f5a8a'] },
+  easel: BOARD, mapboard: BOARD, bookstand: BOARD,
+  plaque: { size: [0.5, 0.29], at: [[0, 0.595, -0.1705, 1, 0.0855], [0, 0.48, 0.2025, 0]], ink: ['#3a2a10', '#b8923e'] },
+  wall: { size: [1.1, 0.68], at: [[0, 0.4, -0.172, 1], [0, 0.4, 0.102, 0]], clear: true },
+  chair: { size: [0.2, 0.15], at: [[0, 0.62, -0.197, 1, 0.03], [0, 0.7, -0.108, 0]], ink: ['#2a2a4a', '#ece6d2'] },
+  tent: { size: [0.22, 0.12], at: [[0, 0.07, -0.025, 1, 0.31], [0, 0.07, 0.025, 0, -0.31]], ink: ['#a81c1c', '#ece6d2'] },
+  newsbox: { size: [0.42, 0.13], at: [[0, 0.88, -0.422, 1], [0, 0.8, 0.002, 0]], ink: ['#fff4d8', '#b82a20'] },
+  striker: { size: [0.48, 0.24], at: [[0, 0.98, -0.218, 1], [0, 0.98, -0.097, 0]], ink: ['#b82a20', '#f0e0b0'] },
+  paddle: { size: [0.27, 0.12], at: both(0.0095, 0.3), ink: ['#ffffff', '#b82a20'] },
+  tourpost: { size: [0.22, 0.3], at: both(0.0335, 0.97), ink: ['#1c2a4a', '#ece6d2'] },
+  flag: { size: [0.32, 0.2], at: [[0.18, 0.47, -0.0055, 1], [0.18, 0.47, 0.0055, 0]], ink: ['#2a1c10', '#c8a030'] },
+  pegs: { size: [0.84, 0.13], at: both(0.0215, 1.215), ink: ['#5a2a1a', '#d8b878'] },
 };
-const INK = { stall: ['#ffd860', '#2a2620'], plinth: ['#35352f', '#8f8f8a'], box: ['#2a1c10', '#d8c8a0'], sheet: ['#a81c1c', '#e6dfcc'],
-  slip: ['#1c2a4a', '#e6dfcc'], shirt: ['#f0e8d8', '#20242a'] };
 
 // `terrainify`: the board's own (materials lifted with the ground). `group`: what the figures stand in.
 export function createEventStage({ group, characters, terrainify, sound = () => {} }) {
   const mats = new Map();
-  function wordsMat(text, kind) {
-    const key = `${kind}|${text}`;
+  function wordsMat(text, name, art) {
+    const kind = WORDS[name], key = `${name}|${art ?? text}`;
     if (mats.has(key)) return mats.get(key);
-    const [w, h] = WORDS[kind], [ink, paper] = INK[kind];
+    const [w, h] = kind.size, [ink, paper] = kind.ink ?? [];
     const c = document.createElement('canvas');
     c.width = 512; c.height = Math.round((512 * h) / w);
     const g = c.getContext('2d');
-    g.fillStyle = paper; g.fillRect(0, 0, c.width, c.height);
-    if (kind === 'sheet' || kind === 'slip') {      // typed lines under the stamp
-      g.fillStyle = '#a49c88';
-      for (let y = 40; y < c.height - 30; y += 34) g.fillRect(36, y, c.width * (0.55 + 0.3 * Math.abs(Math.sin(y))), 7);
+    if (art) ART[art](g, c.width, c.height);
+    else {
+      g.fillStyle = paper; g.fillRect(0, 0, c.width, c.height);
+      if (kind.typed) {      // typed lines under the stamp
+        g.fillStyle = '#a49c88';
+        for (let y = 40; y < c.height - 30; y += 34) g.fillRect(36, y, c.width * (0.55 + 0.3 * Math.abs(Math.sin(y))), 7);
+      }
+      const lines = text.split('\n'), room = c.height * 0.84;
+      let size = room / lines.length;
+      g.font = `900 ${size}px Impact, "Arial Narrow", sans-serif`;
+      const widest = Math.max(...lines.map((l) => g.measureText(l).width));
+      size *= Math.min(1, (c.width * 0.88) / widest);
+      g.font = `900 ${size}px Impact, "Arial Narrow", sans-serif`;
+      g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+      lines.forEach((l, k) => g.fillText(l, c.width / 2, c.height / 2 + (k - (lines.length - 1) / 2) * size));
     }
-    const lines = text.split('\n'), room = c.height * 0.84;
-    let size = room / lines.length;
-    g.font = `900 ${size}px Impact, "Arial Narrow", sans-serif`;
-    const widest = Math.max(...lines.map((l) => g.measureText(l).width));
-    size *= Math.min(1, (c.width * 0.88) / widest);
-    g.font = `900 ${size}px Impact, "Arial Narrow", sans-serif`;
-    g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
-    lines.forEach((l, k) => g.fillText(l, c.width / 2, c.height / 2 + (k - (lines.length - 1) / 2) * size));
     const map = new THREE.CanvasTexture(c);
     map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-    const mat = new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const mat = new THREE.MeshLambertMaterial({ map, transparent: !!kind.clear, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     terrainify(mat, { bridge: true });
     mats.set(key, mat);
     return mat;
   }
-  // A part of the props with its words on both faces, in metres.
-  function part(name, text) {
+  const plain = (col) => {
+    if (!mats.has(col)) { const mat = new THREE.MeshLambertMaterial({ color: col }); terrainify(mat, { bridge: true }); mats.set(col, mat); }
+    return mats.get(col);
+  };
+  // A part of the props with its words (or a drawing) on it, in metres.
+  function part(name, text, art = null) {
     const inner = characters.propPart(EVENT_PROPS, name);
     if (!inner) return null;
-    const o = new THREE.Group();
+    const o = new THREE.Group(), kind = WORDS[name];
     inner.scale.setScalar(1);
+    inner.traverse((n) => { n.frustumCulled = false; });
     o.add(inner);
-    const kind = WORDS[name] ? name : ['shirts', 'cashbox'].includes(name) ? 'box' : null;
-    if (text && kind) {
-      const [w, h, y, off] = WORDS[kind], geo = new THREE.PlaneGeometry(w, h);
-      // (z of each face: the stall's board and the stone aren't centred on their node)
-      const faces = kind === 'stall' ? [[0.252, -1], [0.288, 1]] : kind === 'plinth' ? [[-0.232, -1], [0.232, 1]] : [[-off, -1], [off, 1]];
-      for (const [z, way] of faces) {
-        const p = new THREE.Mesh(geo, wordsMat(text, kind));
-        p.position.set(0, y, z);
-        p.rotation.y = way < 0 ? Math.PI : 0;
-        if (kind === 'plinth') p.rotation.x = way < 0 ? 0.055 : -0.055;
+    if ((text || art) && kind) {
+      const geo = new THREE.PlaneGeometry(...kind.size);
+      for (const [x, y, z, back, lean = 0] of kind.at) {
+        const p = new THREE.Mesh(geo, wordsMat(text, name, art));
+        p.position.set(x, y, z);
+        p.rotation.set(lean, back ? Math.PI : 0, 0);
         p.raycast = () => {};
         p.frustumCulled = false;                                   // (the terrain lifts it in the shader: culled where it isn't)
         o.add(p);
@@ -76,90 +97,58 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     return o;
   }
 
+  // Its clip and its props are here (they load with the board: a card can turn up before them).
+  const ready = ({ id, ch, sight, clip }) => ch.has(clip) && PARTS_OF[id].every((k) => !sight[k] || !!characters.propPart(EVENT_PROPS, sight[k]));
+
   // Set the scene in front of someone at `at` facing `yaw`. `ch` plays `clip`. Returns the scene, or null.
-  function start({ ch, at, yaw, sight, clip }) {
-    const stand = part(sight.stand, sight.words.sign), box = part(sight.box, sight.words.box);
-    if (!stand || !box || !ch.has(clip)) { stand?.removeFromParent(); return null; }
+  function start({ id, ch, at, yaw, sight, clip }) {
+    if (!ready({ id, ch, sight, clip })) return null;
     const root = new THREE.Group();
     root.position.copy(at); root.rotation.y = yaw; root.scale.setScalar(m(1));
-    root.add(stand, box);
+    const stand = part(sight.stand, sight.words.sign, sight.art);
     stand.position.set(0, 0, AHEAD);
-    const rest = new THREE.Vector3(0, STAND_TOP + BOX.h / 2, AHEAD - 0.08);
-    box.position.copy(rest);
+    root.add(stand);
     group.add(root);
 
-    const ev = ch.events[clip] ?? {}, hand = ch.socket('socket_hand_R'), left = ch.socket('socket_hand_L');
-    const words = () => part(sight.loose, sight.words.loose);
-    const flying = [];           // { o, p, v, spin, floor, t }
-    let loose = null, done = {}, t = 0, over = false, grabbed = null, seed = 7;
-    const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + ((seed % 10007) / 10007) * (b - a); };
-    const inRoot = (bone, out) => { bone.getWorldPosition(out); return root.worldToLocal(out); };
-    const A = new THREE.Vector3(), B = new THREE.Vector3();
-    const once = (name, fn) => { if (!done[name] && ev[name] !== undefined && t >= ev[name]) { done[name] = true; fn(); } };
-    const fling = (o, p, v, floor, spin, slow = 1) => { root.add(o); o.position.copy(p); flying.push({ o, v, floor, spin, slow, down: false }); };
-
-    function spill(p) {
-      sound('door-bash');
-      const n = sight.loose === 'beer' ? 5 : sight.loose === 'shirt' ? 6 : 11;
-      for (let k = 0; k < n; k++) {
-        const o = words();
-        const a = rnd(0, Math.PI * 2), r = rnd(0.4, 1.5);
-        o.rotation.set(rnd(-2, 2), rnd(-3, 3), rnd(-2, 2));
-        fling(o, new THREE.Vector3(p.x, 0.2, p.z), new THREE.Vector3(Math.cos(a) * r, rnd(1.4, 2.8), Math.sin(a) * r),
-          sight.loose === 'beer' ? 0.032 : 0.006 + k * 0.0022, new THREE.Vector3(rnd(-6, 6), rnd(-4, 4), rnd(-6, 6)), FLAT.has(sight.loose) ? 0.45 : 1);
-      }
-    }
+    const ev = ch.events[clip] ?? {}, sockets = { R: ch.socket('socket_hand_R'), L: ch.socket('socket_hand_L') };
+    const flying = [], held = [], done = {};
+    let t = 0, over = false, tail = 0, seed = 7;
+    // What the acts work with (metres, in the scene's frame: x to their left, y up, z ahead of them).
+    const kit = {
+      sight, root, stand, ev, done, sound, part, tail: TAIL,
+      loose: () => part(sight.loose, sight.words.loose),
+      rnd: (a, b) => { seed = (seed * 16807) % 2147483647; return a + ((seed % 10007) / 10007) * (b - a); },
+      // Where a hand (or anything hung from the figure) is.
+      where: (o, out) => { (sockets[o] ?? o).getWorldPosition(out); return root.worldToLocal(out); },
+      once: (name, fn) => { if (!done[name] && ev[name] !== undefined && t >= ev[name]) { done[name] = true; fn(); } },
+      // Put something in a hand; let() takes it out again, back into the scene where it is.
+      hold: (o, side = 'R') => { const h = new THREE.Group(); h.add(o); sockets[side].add(h); held.push(h); o.position.set(0, 0, 0); return h; },
+      let: (h) => { const o = h.children[0], p = kit.where(h, new THREE.Vector3()); h.removeFromParent(); held.splice(held.indexOf(h), 1); root.add(o); o.position.copy(p); return o; },
+      fling: (o, p, v, floor, spin, slow = 1) => { root.add(o); o.position.copy(p); flying.push({ o, v, floor, spin, slow, down: false }); },
+      // A cord or a string between two points: line.set(a, b).
+      line: (col, thick, sag = 0) => {
+        const n = sag ? 5 : 1, geo = new THREE.BoxGeometry(thick, thick, 1), bits = [], A = new THREE.Vector3(), B = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), way = new THREE.Vector3(), look = new THREE.Vector3(0, 0, 1);
+        for (let k = 0; k < n; k++) { const b = new THREE.Mesh(geo, plain(col)); b.frustumCulled = false; b.raycast = () => {}; root.add(b); bits.push(b); }
+        return { set(a, b, slack = sag) {
+          const on = (u, out) => out.lerpVectors(a, b, u).addScaledVector(up, -slack * 4 * u * (1 - u));
+          bits.forEach((bit, k) => {
+            on(k / n, A); on((k + 1) / n, B);
+            bit.position.lerpVectors(A, B, 0.5);
+            way.subVectors(B, A);
+            bit.scale.z = Math.max(1e-4, way.length() * 1.04);
+            bit.quaternion.setFromUnitVectors(look, way.normalize());
+          });
+        } };
+      },
+    };
+    const act = ACTS[id](kit);
     function tick(dt) {
       if (over) return;
       const os = ch.oneShot?.name === clip ? ch.oneShot : null;
       t = os ? Math.max(t, os.action.time) : t + dt;
       root.updateMatrixWorld(true);
       ch.root.updateMatrixWorld(true);
-      once('take', () => {
-        sound('card');
-        loose = words();
-        const h = new THREE.Group();
-        h.add(loose);
-        if (FLAT.has(sight.loose)) loose.rotation.y = -Math.PI / 4;     // its face to theirs
-        hand.add(h);
-        loose.userData.holder = h;
-      });
-      once('toss', () => {
-        if (!loose) return;
-        sound('throw');
-        const h = loose.userData.holder;
-        inRoot(h, A);
-        h.removeFromParent();
-        loose.rotation.set(0.4, 0.3, 1);
-        fling(loose, A, new THREE.Vector3(-1.7, 1.0, 0.7), sight.loose === 'beer' ? 0.032 : 0.008, new THREE.Vector3(3, 5, 4), FLAT.has(sight.loose) ? 0.5 : 1);
-        loose = null;
-      });
-      once('grab', () => { grabbed = t; });
-      if (grabbed !== null && !done.hit) {
-        inRoot(hand, A); inRoot(left, B);
-        const mid = A.add(B).multiplyScalar(0.5), k = Math.min(1, (t - grabbed) / 0.14);
-        box.position.lerpVectors(rest, mid, k);
-        box.rotation.x = -k * Math.max(0, Math.min(0.7, (mid.y - 1.2) * 0.8));     // tips back over the head
-      }
-      once('hit', () => {
-        sound('swing');
-        const p = box.position, T = 0.26, floor = BOX.h / 2;       // (thrown, not dropped: there in a quarter of a second)
-        box.userData.v = new THREE.Vector3((LAND[0] - p.x) / T, (floor - p.y) / T + (G * T) / 2, (LAND[1] - p.z) / T);
-        box.userData.air = 0;
-      });
-      if (box.userData.v) {
-        const v = box.userData.v;
-        box.userData.air += dt;
-        v.y -= G * dt;
-        box.position.addScaledVector(v, dt);
-        box.rotation.x += dt * 5; box.rotation.z -= dt * 2;
-        if (box.position.y <= BOX.h / 2) {
-          box.userData.v = null;
-          box.position.y = BOX.d / 2;                              // on its side, open towards them
-          box.rotation.set(Math.PI / 2, 0, 0.5);
-          spill(box.position);
-        }
-      }
+      act(dt, t);
       for (const f of flying) {
         if (f.down) continue;
         f.v.y -= G * f.slow * dt;
@@ -169,21 +158,20 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
         if (f.o.position.y <= f.floor) {
           f.down = true;
           f.o.position.y = f.floor;
-          f.o.rotation.set(-Math.PI / 2, 0, f.o.rotation.y);       // flat on the ground, words up
+          f.o.rotation.set(f.flat ?? -Math.PI / 2, 0, f.o.rotation.y);       // flat on the ground, words up
         }
       }
-      if (t >= ch.actions[clip].getClip().duration - 0.02) tail += dt;
-      if (tail >= TAIL) stop();
+      if (t >= ch.actions[clip].getClip().duration - 0.02) { tail += dt; if (tail >= kit.tail) stop(); }
     }
-    let tail = 0;
     function stop() {
       if (over) return;
       over = true;
-      loose?.userData.holder.removeFromParent();
+      for (const h of held) h.removeFromParent();
       root.removeFromParent();
     }
     ch.play(clip);
+    act(0, 0);
     return { tick, stop, root, get over() { return over; }, get t() { return t; }, sight };
   }
-  return { start, part };
+  return { start, ready };
 }

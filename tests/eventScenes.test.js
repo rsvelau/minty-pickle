@@ -3,9 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
-import { SIGHTS, MINDSET_CLIPS, EVENT_PARTS, sightFor, sightById, placesOf, firstTime, mindsetIdle } from '../src/play/eventSights.js';
+import { SIGHTS, MINDSET_CLIPS, EVENT_PARTS, PARTS_OF, SHOTS, clipFor, sightFor, sightById, placesOf, firstTime, mindsetIdle } from '../src/play/eventSights.js';
 import { MINDSET_BY_ID } from '../src/game/cards/events.js';
 import { BUILDING_TYPES } from '../src/core/buildings.js';
+import { ART } from '../src/play/eventArt.js';
+import { ACTS } from '../src/play/eventActs.js';
 import { createCharacters, EVENT_LIBRARY } from '../src/render/characters.js';
 
 const MODELS = new URL('../public/models/', import.meta.url);
@@ -13,12 +15,16 @@ const bytes = async (file) => { const b = await readFile(new URL(file, MODELS));
 
 test('every sight names built props, words for them, and places that exist', () => {
   const places = new Set(['indoor', 'outdoor', 'street', 'ground', ...Object.keys(BUILDING_TYPES)]);
+  assert.deepEqual(Object.keys(SIGHTS).sort(), Object.keys(MINDSET_BY_ID).sort(), 'every Mindset has its sights');
   for (const [id, list] of Object.entries(SIGHTS)) {
     assert.ok(MINDSET_BY_ID[id], id);
-    assert.ok(MINDSET_CLIPS[id], `${id} has clips`);
+    assert.ok(MINDSET_CLIPS[id] && ACTS[id] && SHOTS[id]?.turns.length, `${id} has clips, an act and a shot`);
     assert.equal(new Set(list.map((s) => s.id)).size, list.length, `${id}: ids`);
     for (const s of list) {
-      for (const k of ['stand', 'box', 'loose']) assert.ok(EVENT_PARTS.has(s[k]), `${id}/${s.id}: ${k} ${s[k]}`);
+      assert.ok(EVENT_PARTS.has(s.stand), `${id}/${s.id}: stand ${s.stand}`);
+      for (const k of PARTS_OF[id]) if (s[k] !== undefined) assert.ok(EVENT_PARTS.has(s[k]), `${id}/${s.id}: ${k} ${s[k]}`);
+      if (s.art) assert.equal(typeof ART[s.art], 'function', `${id}/${s.id}: ${s.art} is drawn`);
+      assert.ok(id !== 'reckless' || (s.box && s.loose), `${id}/${s.id}: a box and what's in it`);
       for (const p of s.at) assert.ok(places.has(p), `${id}/${s.id}: ${p}`);
       assert.ok(Object.values(s.words).every((w) => w && w.length <= 40), `${id}/${s.id}: short words`);
       assert.equal(sightById(id, s.id), s);
@@ -64,6 +70,10 @@ test('the event props hold exactly the parts listed, within budget', async () =>
   assert.ok((await stat(new URL('investigators/event-clips.glb', MODELS))).size <= 450 * 1024);
 });
 
+// What happens in each Mindset's clips, in order (the short ones may leave some out).
+const EVENTS = { reckless: ['take', 'toss', 'grab', 'hit'], rushed: ['take', 'drop'], meticulous: ['take', 'set'], protective: ['wipe', 'wipe2'],
+  curious: ['press'], mighty: ['grab', 'slip', 'lift', 'shove'], shepherd: ['take'] };
+
 test('the clips bind to an investigator, timed in order; the stance holds while the Mindset does', async () => {
   const chars = createCharacters();
   const glb = await readFile(new URL('./fixtures/placeholder-investigator.glb', import.meta.url));
@@ -71,12 +81,13 @@ test('the clips bind to an investigator, timed in order; the stance holds while 
   await chars.fromBuffer(EVENT_LIBRARY, await bytes('investigators/event-clips.glb'));
   const ch = chars.make('inv:a', { keepStatic: true });
   for (const [id, c] of Object.entries(MINDSET_CLIPS)) {
-    for (const [k, most] of [['full', 6], ['short', 2.5]]) {
-      assert.ok(ch.has(c[k]), c[k]);
-      const len = ch.actions[c[k]].getClip().duration, ev = ch.events[c[k]];
-      assert.ok(len <= most, `${c[k]}: ${len} s`);
-      const times = ['take', 'toss', 'grab', 'hit'].map((n) => ev[n]).filter((t) => t !== undefined);
-      assert.ok(times.length >= 1 && times.every((t, i) => t > (times[i - 1] ?? 0) && t < len), `${c[k]}: ${times}`);
+    for (const s of SIGHTS[id]) for (const [short, most] of [[false, 6], [true, 2.5]]) {
+      const clip = clipFor(id, s, short);
+      assert.ok(ch.has(clip), clip);
+      const len = ch.actions[clip].getClip().duration, ev = ch.events[clip];
+      assert.ok(len <= most, `${clip}: ${len} s`);
+      const times = EVENTS[id].map((n) => ev[n]).filter((t) => t !== undefined);
+      assert.ok(times.length >= 1 && times.every((t, i) => t > (times[i - 1] ?? 0) && t < len), `${clip}: ${times}`);
     }
     ch.stand(mindsetIdle(id));
     ch.update(0.1);

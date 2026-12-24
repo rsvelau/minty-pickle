@@ -39,7 +39,17 @@ function readGlb(buf) {
   return { json, bin };
 }
 
+// The same file in fewer words: bounds as the shortest number that is the same float32, no draw-target hints (optional,
+// and three.js ignores them), no mesh names that only repeat their node's. With many small parts it's several KB.
+function terse(json) {
+  const short = (v) => { for (let p = 1; p < 10; p++) { const n = Number(v.toPrecision(p)); if (Math.fround(n) === Math.fround(v)) return n; } return v; };
+  for (const a of json.accessors ?? []) if (a.componentType === FLOAT) for (const k of ['min', 'max']) if (a[k]) a[k] = a[k].map(short);
+  for (const v of json.bufferViews ?? []) delete v.target;
+  for (const n of json.nodes ?? []) if (n.mesh !== undefined && json.meshes[n.mesh].name === n.name) delete json.meshes[n.mesh].name;
+}
+
 function writeGlb(json, bin) {
+  terse(json);
   const pad = (b, fill) => (b.length % 4 ? Buffer.concat([b, Buffer.alloc(4 - (b.length % 4), fill)]) : b);
   const j = pad(Buffer.from(JSON.stringify(json), 'utf8'), 0x20), b = pad(bin, 0);
   const head = Buffer.alloc(12);

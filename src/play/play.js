@@ -35,7 +35,7 @@ import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { tutorialSetup } from '../game/tutorialNight.js';
 import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED, moveClips, SYNERGY_CLIP } from './skillAnims.js';
 import { heldPropOf, propGrow, KIT, SIGNATURE } from '../render/handProps.js';
-import { EVENT_PROPS, MINDSET_CLIPS, mindsetIdle, sightFor, sightById, firstTime } from './eventSights.js';
+import { EVENT_PROPS, MINDSET_CLIPS, SHOTS, mindsetIdle, clipFor, sightFor, sightById, firstTime } from './eventSights.js';
 import { createEventStage } from './eventStage.js';
 import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
@@ -1259,9 +1259,10 @@ export function createPlay({
   }
   const filmRay = new THREE.Raycaster(), filmProbe = new THREE.Mesh(), filmHits = [];
   // How many of their knees, chest and head the camera at `pos` can see (0-3; the head and chest count double).
-  function seenFrom(pos, foot, pieces) {
+  const BODY = [[0.5, 1], [1.15, 2], [1.6, 2]], LOW = [[0.3, 2], [0.75, 2], [1.2, 1]];   // [metres up, worth]
+  function seenFrom(pos, foot, pieces, points = BODY) {
     let n = 0;
-    for (const [up, worth] of [[0.5, 1], [1.15, 2], [1.6, 2]]) {
+    for (const [up, worth] of points) {
       const to = tmp.set(foot.x, foot.y + m(up), foot.z).sub(pos), len = to.length();
       filmRay.set(pos, to.normalize()); filmRay.near = 0; filmRay.far = len - 0.04;
       filmHits.length = 0;
@@ -1271,6 +1272,22 @@ export function createPlay({
         if (filmHits.length) break;
       }
       if (!filmHits.length) n += worth;
+    }
+    return n;
+  }
+  // How much stands where a scene's props would, in front of someone at `foot` facing `yaw` (0: clear floor).
+  function clutter(foot, yaw, pieces) {
+    let n = 0;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    for (const up of [0.3, 0.65, 1.2]) for (const side of [-0.45, 0, 0.45]) {
+      filmRay.set(tmp.set(foot.x + fz * m(side), foot.y + m(up), foot.z - fx * m(side)), new THREE.Vector3(fx, 0, fz));
+      filmRay.near = 0; filmRay.far = m(1.15);
+      filmHits.length = 0;
+      for (const [o, mx] of pieces) {
+        filmProbe.geometry = o.geometry; filmProbe.material = o.material; filmProbe.matrixWorld.copy(mx);
+        filmProbe.raycast(filmRay, filmHits);
+        if (filmHits.length) { n++; break; }
+      }
     }
     return n;
   }
@@ -1442,15 +1459,18 @@ export function createPlay({
     // Turned to the open side nearest the way they already face: room for the stand, and for the camera.
     const open = filmSides(grid, w.cell, a.face ?? 0, unlockedFn(g(), board)).map(([dx, dy]) => Math.atan2(dx, dy));
     const off = (y) => Math.abs(((y - (a.face ?? 0) + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-    if (open.length) a.face = open.sort((p, q) => off(p) - off(q))[0];
-    const clip = MINDSET_CLIPS[w.id][short ? 'short' : 'full'];
-    const scene = eventStage.start({ ch, at: a.at, yaw: a.face, sight: w.sight, clip });
+    if (open.length) {
+      const pieces = piecesNear(a.at, m(1.3)), full = new Map(open.map((y) => [y, clutter(a.at, y, pieces)]));   // (not into a pew or a counter, if there's a way that isn't)
+      a.face = open.sort((p, q) => full.get(p) - full.get(q) || off(p) - off(q))[0];
+    }
+    const clip = clipFor(w.id, w.sight, short);
+    const scene = eventStage.start({ id: w.id, ch, at: a.at, yaw: a.face, sight: w.sight, clip });
     if (!scene) { w.onEnd?.(); return; }
     f.fig.rotation.y = a.face;
     const torch = f.fig.userData.torch;
     if (torch) torch.visible = false;
     const back = view.film?.kind === 'search' && botSeat(w.seat);     // (a companion's turn: its own next shot takes over)
-    scenes.cur = { ...w, scene, ch, torch, filmed: filmScene(w.seat, a.face), back };
+    scenes.cur = { ...w, scene, ch, torch, filmed: filmScene(w.seat, a.face, SHOTS[w.id]), back };
     document.body.classList.add('combat-cam');   // (the menus stand aside, as for a blow)
   }
   function tickScene(dt) {
@@ -1458,7 +1478,8 @@ export function createPlay({
     if (w && !c) {
       const a = view.actors[w.seat], late = performance.now() - w.since > (w.patience ?? ACT_WAIT) * 1000;
       const ch = figures[w.seat]?.fig.userData.character;
-      const free = !running(a) && ch && figures[w.seat].dressed === seatChoice(w.seat) && !ch.busy() && !view.hold && !shot.cur && !shot.out && !view.watch && !drops.length;
+      const free = !running(a) && ch && figures[w.seat].dressed === seatChoice(w.seat) && !ch.busy() && !view.hold && !shot.cur && !shot.out && !view.watch && !drops.length
+        && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipFor(w.id, w.sight, true) });
       if (free) startScene(w); else if (late) { scenes.wait = null; w.onEnd?.(); }
     }
     if (!c) return;
@@ -1488,31 +1509,31 @@ export function createPlay({
     return true;
   }
   // The scene's shot: near, a little to one side of their face, them and the thing in front of them.
-  function filmScene(seat, face) {
+  function filmScene(seat, face, { turns, up, size, ahead: far = 0.5 } = SHOTS.reckless) {
     const a = view.actors[seat];
     if (!view.follow || view.hold || !a?.at || g()?.tutorial) return false;
     const y = a.at.y + terrainHeight(a.at.x, a.at.z, { bridge: true });
-    const fx = Math.sin(face), fz = Math.cos(face), ahead = m(0.5), side = m(0.16);   // (a little to their left, where the box comes down)
-    const mid = new THREE.Vector3(a.at.x + fx * ahead + fz * side, y + m(0.92), a.at.z + fz * ahead - fx * side);
+    const fx = Math.sin(face), fz = Math.cos(face), ahead = m(far), side = m(0.16);   // (a little to their left, where the box comes down)
+    const mid = new THREE.Vector3(a.at.x + fx * ahead + fz * side, y + m(up), a.at.z + fz * ahead - fx * side);
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const full = m(Math.max(1.3 / tanV, 1.2 / (tanV * camera.aspect)));
+    const full = m(Math.max(1.3 / tanV, 1.2 / (tanV * camera.aspect)) * size);
     // The camera stays on their side of the walls (glass hides nothing, so seeing them isn't enough).
     const c = centreOf(a.vis), { x: cx, y: cy } = grid.coords(a.vis), ids = buildingIds(grid);
     const ours = (p) => {
       const X = cx + Math.round(p.x - c.x), Y = cy + Math.round(p.z - c.z);
       return grid.inBounds(X, Y) ? ids[grid.index(X, Y)] === ids[a.vis] : ids[a.vis] < 0;
     };
-    const pieces = piecesNear(a.at, full + 0.3), foot = new THREE.Vector3(a.at.x, a.at.y, a.at.z), from = new THREE.Vector3(), pos = new THREE.Vector3();
+    const pieces = piecesNear(a.at, full + 0.3), foot = new THREE.Vector3(a.at.x, a.at.y, a.at.z), thing = new THREE.Vector3(a.at.x + fx * m(0.75), a.at.y, a.at.z + fz * m(0.75)), from = new THREE.Vector3(), pos = new THREE.Vector3();
     let best = -1;
     look: for (const [pitch, near] of [[0.16, 1], [0.4, 1], [0.16, 0.78], [0.75, 1], [0.5, 0.78], [1.1, 1], [1.3, 1]]) {
       const dist = full * near;
-      for (const turn of [0.85, -0.85, 1.2, -1.2, 0.5, -0.5, 1.7, -1.7]) {
+      for (const turn of turns) {
         const h = Math.cos(pitch) * dist;
         from.set(mid.x + Math.sin(face + turn) * h, mid.y - (y - a.at.y) + Math.sin(pitch) * dist, mid.z + Math.cos(face + turn) * h);
         if (!ours(from)) continue;
-        const seen = seenFrom(from, foot, pieces);
+        const seen = seenFrom(from, foot, pieces) * 2 + seenFrom(from, thing, pieces, LOW);   // (them first, then what they see)
         if (seen > best) { best = seen; pos.copy(from); pos.y += y - a.at.y; }
-        if (seen === 5) break look;
+        if (seen === 15) break look;
       }
     }
     if (best < 0) pos.copy(mid).add(tmp.set(-fx * 0.02, full, -fz * 0.02));   // (boxed in: from above)
