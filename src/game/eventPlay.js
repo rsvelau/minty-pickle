@@ -51,7 +51,7 @@ const CHOICES = {
   'shaken-nurse': [['live', 'Live: give her 2 ◉ Obols; everyone within 3 heals 1 tier; she follows you'], ['die', 'Die: leave her']],
   // Second round (designer, 2026-12-04).
   'lost-child': [['live', 'Live: end your movement, expose 2 ❓; they follow you (no investigating)'], ['die', 'Die: leave them']],
-  'wounded-deputy': [['live', 'Live: give up a white die, take his sidearm; he follows you'], ['die', 'Die: leave him']],
+  'wounded-deputy': [['live', 'Live: give up a white die, take his gun; he follows you'], ['die', 'Die: leave him']],
   'drunk-groundskeeper': [['live', 'Live: pay 1 ◉ Obol, take his key; he stumbles after you (−1 movement)'], ['die', 'Die: leave him']],
   'priest-at-the-altar': [['live', 'Live: take 💥 [S], draw a Holy card; he follows you'], ['die', 'Die: leave him']],
   'ranting-prophet': [['live', 'Live: take 💥 [M], rule out 2 suspects; he follows you'], ['die', 'Die: leave him']],
@@ -69,7 +69,9 @@ const atLeast = (state, pl, stat, min) => gradeValue(gradeIn(state, pl, stat)) >
 export const medic = (state, pl) => atLeast(state, pl, 'alchemy', 'B');     // Injured: 2 Obols; Insane: the 💥 rolled −2
 export const blessed = (state, pl) => atLeast(state, pl, 'faith', 'B');     // the Priest and the Possessed Neighbour: free
 const isHoly = (id) => EQUIPMENT_BY_ID[id]?.abilities.some((a) => a.kind === 'holy');
-const reaches = (id) => EQUIPMENT_BY_ID[id]?.abilities.some((a) => a.range === 'mid' || a.range === 'long');
+// The Deputy's sidearm: guns only (designer, 2026-12-24), not whatever else reaches as far.
+export const GUNS = new Set(['compact-revolver', 'flare-gun', 'hunting-rifle', 'rock-salt-shotgun', 'dragons-breath-shotgun']);
+const isGun = (id) => GUNS.has(id);
 const injuredCost = (state, pl) => (medic(state, pl) ? 2 : 3);
 // The labels a stat changes.
 function choiceLabel(id, value, label, state, pl) {
@@ -225,6 +227,7 @@ export function answerEvent(state, board, action, ctx, events) {
   if (action.cell !== undefined) answer.to = action.cell;
   const had = new Set(pl.inventory.equipment);
   witnessed(state, pe.id, answer, () => runEvent(state, board, pe.id, action.choice, pe.cell, ctx, events, action));
+  if (SURVIVOR_CARDS.has(pe.id)) answer.gave = [...had].filter((e) => !pl.inventory.equipment.includes(e)).map((e) => ({ id: e.id, label: e.label }));   // (what it cost them)
   if (SURVIVOR_CARDS.has(pe.id) && action.choice === 'live') answer.got = pl.inventory.equipment.filter((e) => !had.has(e)).map((e) => ({ id: e.id, label: e.label }));   // (what they gave)
   const coin = events.slice(first).find((e) => e.type === 'coin');
   if (pe.id === 'ominous-vhs' && action.choice !== 'skip') {
@@ -484,7 +487,7 @@ function survivorLive(state, board, id, choice, cell, pl, ctx, events, follow, a
     }
     case 'wounded-deputy': {
       payWhite(state, pl, ctx, events, 'bandage the deputy');
-      const got = drawUntil(state, pl, reaches, ctx, src);
+      const got = drawUntil(state, pl, isGun, ctx, src);
       ctx.log(state, got ? `The deputy hands ${pl.name} his ${got.name}.` : 'The deputy has nothing left to hand over.');
       follow();
       return true;

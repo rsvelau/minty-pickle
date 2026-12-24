@@ -58,20 +58,26 @@ const atLeast = (g, min) => gradeValue(g ?? 'B') >= gradeValue(min);
 
 // What each Survivor card's survivor does while they're on the map (the cards are in cards/events.js).
 // `looks`: they always look like their card (designer, 2026-12-24): the first of these templates nobody on the team wears;
-// `title`: what they're called, whatever that template's rank.
+// `title`: what they're called, whatever that template's rank; `mates`: who is with each of `looks` (a pair).
 export const SURVIVOR_SPEC = {
+  'injured-survivor': { looks: ['omalley', 'maya'] },
+  'huddled-survivors': { looks: ['shapiro', 'jmorales'] },
+  'insane-survivor': { looks: ['zimmerman', 'ivanova'] },
+  'trapped-survivor': { looks: ['kowalski', 'carter'] },
+  'night-shift-mechanic': { looks: ['brooks', 'santos'] },
+  'shaken-nurse': { looks: ['dupree', 'linda'], title: 'Nurse' },
   'lost-child': { noInvestigate: true },          // won't let go of your hand: you can't investigate
   'wounded-deputy': { tough: 4, looks: ['hawkins', 'castellano'], title: 'Deputy' },     // a hit kills him only on a 1-3
-  'drunk-groundskeeper': { slow: 1 },             // stumbles: your movement is 1 less a turn
-  'priest-at-the-altar': { prays: 1 },            // your Spiritual hits are rolled −1
-  'ranting-prophet': { raves: true },             // at midnight the monster's first move heads for his escort
-  'elderly-couple': { count: 2 },                 // two survivors
-  'barricaded-shopkeeper': { stays: true },       // stays in his Safe House: a Live at the end if it stands
-  'doctor-on-call': { medic: true },              // once, heals her escort 1 tier at the start of their turn
-  'possessed-neighbour': { possessed: true },     // at midnight, tails: it takes him over (attacks his escort, is lost)
+  'drunk-groundskeeper': { slow: 1, looks: ['larson', 'kruger'] },             // stumbles: your movement is 1 less a turn
+  'priest-at-the-altar': { prays: 1, looks: ['doyle', 'thorne'], title: 'Father' },            // your Spiritual hits are rolled −1
+  'ranting-prophet': { raves: true, looks: ['mckay', 'novak'] },             // at midnight the monster's first move heads for his escort
+  'elderly-couple': { count: 2, looks: ['pappas', 'fitch'], mates: ['foster', 'bmorales'] },                 // two survivors
+  'barricaded-shopkeeper': { stays: true, looks: ['takahashi', 'yoon'] },       // stays in his Safe House: a Live at the end if it stands
+  'doctor-on-call': { medic: true, looks: ['whitlock', 'patel'], title: 'Dr.' },              // once, heals her escort 1 tier at the start of their turn
+  'possessed-neighbour': { possessed: true, looks: ['whitmore', 'bishop'] },     // at midnight, tails: it takes him over (attacks his escort, is lost)
   'frightened-twins': { count: 2 },
-  'sleepwalker': { wanders: SLEEPWALK },          // walks to the van on his own; any hit within 1 of him kills him
-  'escaped-inmate': { guard: true, runs: true },  // cancels one monster attack on his escort; may run off in the dark
+  'sleepwalker': { wanders: SLEEPWALK, looks: ['bmiller', 'mckay'] },          // walks to the van on his own; any hit within 1 of him kills him
+  'escaped-inmate': { guard: true, runs: true, looks: ['brannigan', 'voss'] },  // cancels one monster attack on his escort; may run off in the dark
 };
 export const specOf = (r) => SURVIVOR_SPEC[r?.card] ?? {};
 const count = (r) => specOf(r).count ?? 1;

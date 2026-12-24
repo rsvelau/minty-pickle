@@ -14,6 +14,7 @@ import { OPPORTUNITY_SIGHTS } from './opportunitySights.js';
 import { HAZARDS, HAZARD_SIGHTS } from './hazardSights.js';
 import { TOWN_SIGHTS } from './townSights.js';
 import { SURVIVOR_SIGHTS } from './survivorSights.js';
+import { PLACE_SIGHTS } from './placeSights.js';
 
 export const EVENT_PROPS = 'event-props';
 export const EVENT_PARTS = new Set(['table', 'stall', 'plinth', 'box', 'shirts', 'crate', 'cashbox', 'sheet', 'slip', 'shirt', 'beer',
@@ -102,7 +103,7 @@ export const clipFor = (id, sight, short) => { const c = MINDSET_CLIPS[id] ?? HA
 export const mindsetIdle = (id) => MINDSET_CLIPS[id]?.idle ?? null;
 
 // Every sight of a card: a Mindset's, or where a Cursed Object can be found.
-export const sightsOf = (id) => SIGHTS[id] ?? CURSED_SIGHTS[id] ?? HAZARD_SIGHTS[id] ?? OPPORTUNITY_SIGHTS[id] ?? TOWN_SIGHTS[id] ?? SURVIVOR_SIGHTS[id] ?? [];
+export const sightsOf = (id) => SIGHTS[id] ?? CURSED_SIGHTS[id] ?? HAZARD_SIGHTS[id] ?? OPPORTUNITY_SIGHTS[id] ?? TOWN_SIGHTS[id] ?? SURVIVOR_SIGHTS[id] ?? PLACE_SIGHTS[id] ?? [];
 
 // The places of a space, most particular first.
 export function placesOf(grid, cell) {
@@ -139,6 +140,7 @@ export function firstTime(sight, store = globalThis.localStorage) {
 const FRONT = [0.85, -0.85, 1.2, -1.2, 0.5, -0.5, 1.7, -1.7], RIGHT = FRONT.map((t) => -t);   // (RIGHT: the side of the hand that does it)
 // `up`: metres off the ground the middle of the picture is; `size`: how much it takes in (1: a person and a table); `ahead`: metres; `over`: looked down on this
 // steeply (radians) if there's room, for what lies on a table.
+const SIDE = [1.6, -1.6, 1.8, -1.8, 1.4, -1.4, 1.2, -1.2, 2.1, -2.1], DOWN = [-1.5, -1.8, -1.2, -2.1, -0.9, -2.4, 2.6, 2.3, -0.6, 3];
 export const SHOTS = {
   reckless: { turns: FRONT, up: 0.92, size: 1 },
   rushed: { turns: RIGHT, up: 1, size: 0.96 },
@@ -175,6 +177,23 @@ export const SHOTS = {
   'guardian-angel': { turns: [1.2, -1.2, 0.95, -0.95, 1.5, -1.5, 1.8, -1.8], up: 1.2, size: 1.4, ahead: 0.5 },
   adrenaline: { turns: FRONT, up: 1.2, size: 0.78, ahead: 0.15 },
   'wounded-deputy': { turns: [2.15, 2.35, 1.95, 1.75, 2.6, -2.6, 1.5, 2.85, -2.85, -3.1], up: 0.72, size: 1.05, ahead: 0.45, pair: [0.45, 0.445] },
+  'injured-survivor': { turns: DOWN, up: 0.7, size: 1.1, ahead: 0.6, pair: [0.6, 1] },
+  'drunk-groundskeeper': { turns: DOWN, up: 0.85, size: 1.2, ahead: 0.55, pair: [0.6, 1] },
+  'huddled-survivors': { turns: SIDE, up: 0.85, size: 1.45, ahead: 0.75, pair: [0.05, 1.2] },
+  'insane-survivor': { turns: SIDE, up: 1.12, size: 1, ahead: 0.45, pair: [0.04, 0.86] },
+  'trapped-survivor': { turns: [1.2, 1.45, 0.95, 1.7, -1.2, -1.45, -0.95, 2, -1.7], up: 0.75, size: 1.3, ahead: 0.95, pair: [0.05, 1.1] },
+  'shaken-nurse': { turns: SIDE, up: 1.05, size: 1, ahead: 0.45, pair: [0.02, 0.9] },
+  'priest-at-the-altar': { turns: [0.75, 0.95, -0.95, 0.5, 1.2, -0.75, -1.2, 2.5, 2.8, -2.5], up: 0.92, size: 1.4, ahead: 0.35, over: 0.42, pair: [0.64, 0.12] },
+  'ranting-prophet': { turns: SIDE, up: 1.2, size: 1.2, ahead: 0.65, pair: [0, 1.1] },
+  'elderly-couple': { turns: [2.5, -2.5, 2.2, -2.2, 1.9, -1.9, 1.5, -1.5, 2.8, -2.8], up: 0.92, size: 1.15, ahead: 0.65, pair: [0.36, 1] },
+  'night-shift-mechanic': { turns: [-1.6, -1.9, -1.3, -2.2, 2.2, 2.5, -2.5, 1.9], up: 0.72, size: 1.35, ahead: 0.95, pair: [0.5, 1.4] },
+  'barricaded-shopkeeper': { turns: [2.65, -2.65, 2.5, -2.5, 2.8, -2.8, 2.3, -2.3], up: 1.1, size: 1.3, ahead: 0.55 },
+  'doctor-on-call': { turns: SIDE, up: 1.05, size: 1.02, ahead: 0.45, pair: [0.04, 0.92] },
+  'possessed-neighbour': { turns: SIDE, up: 1.05, size: 1.1, ahead: 0.5, pair: [0, 1] },
+  sleepwalker: { turns: [1.9, -1.9, 1.7, -1.7, 2.1, -2.1, 1.5, -1.5, 2.3, -2.3], up: 1.0, size: 1.25, ahead: 0.6, pair: [0, 1.15] },
+  'escaped-inmate': { turns: SIDE, up: 1.1, size: 1, ahead: 0.5, pair: [0.02, 0.98] },
+  'roof-collapse': { turns: [1.75, -1.75, 1.95, -1.95, 1.55, -1.55, 2.2, -2.2, 2.5, -2.5], up: 1.05, size: 1.5, ahead: 0.95 },
+  'bumped-shelf': { turns: [2.3, 2.05, 2.55, -2.3, -2.05, 1.8, -2.55, -1.8, 2.8, -2.8], up: 0.95, size: 1.3, ahead: 0.25 },
   cursed: { turns: FRONT, up: 1.12, size: 0.84, ahead: 0.4 },
   // What stands by itself, or has a front, is seen past their shoulder: their face from the side, and what they see.
   'spirit-board': { turns: [1.25, -1.25, 0.95, -0.95, 1.6, -1.6], up: 0.8, size: 0.76, ahead: 0.35, over: 0.55 },

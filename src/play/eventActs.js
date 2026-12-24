@@ -7,6 +7,7 @@ import { STAND_TOP, BOX } from './eventSights.js';
 import { ART } from './eventArt.js';
 import { TOWN_ACTS } from './townActs.js';
 import { SURVIVOR_ACTS } from './survivorActs.js';
+import { PLACE_ACTS } from './placeActs.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const G = 9.8, AHEAD = 0.72;
@@ -15,7 +16,7 @@ const LAND = [0.92, 0.3];     // where Reckless's box comes down (to their left,
 const HELD = -Math.PI / 4;    // turns a sheet in the right hand so its face is to theirs
 
 export const ACTS = {
-  ...TOWN_ACTS, ...SURVIVOR_ACTS,
+  ...TOWN_ACTS, ...SURVIVOR_ACTS, ...PLACE_ACTS,
   // `take` one out of the box, `toss` it, `grab` the box, `hit`: it leaves the hands for the ground, and spills.
   reckless(kit) {
     const { sight, root, once, rnd, fling, where, sound, done } = kit, flat = FLAT.has(sight.loose), beer = sight.loose === 'beer';

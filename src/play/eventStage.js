@@ -11,7 +11,7 @@ import { OFFERS } from './offers.js';
 import { HAZARD_PARTS, HAZARD_PROPS } from './hazardSights.js';
 import { OPPORTUNITY_PARTS, OPPORTUNITY_PROPS } from './opportunitySights.js';
 import { TOWN, TOWN_PARTS, TOWN_PROPS, CRUISER_PROPS } from './townSights.js';
-import { CRUISER_PARTS, SURVIVOR_PARTS, SURVIVOR_PROPS } from './survivorSights.js';
+import { CRUISER_PARTS, STAND_PARTS, SURVIVOR_PARTS, SURVIVOR_PROPS, SURVIVOR_STANDS } from './survivorSights.js';
 import { handPropOf } from '../render/handProps.js';
 import { ACTS } from './eventActs.js';
 import { ART } from './eventArt.js';
@@ -54,6 +54,7 @@ const WORDS = {
   hymnboard: { size: [0.5, 0.62], at: [[0, 1.32, 0.012, 1]] },
   shutters: { size: [1.1, 0.17], at: [[0, 1.46, 0.128, 1]], ink: ['#a81c1c', '#d6d2c6'] },
   windowkit: { size: [0.96, 0.23], at: [[0, 1.48, 0.133, 1]], ink: ['#2a1c10', '#d8a62c'] },
+  placard: { size: [0.62, 0.5], at: [[0, 1.225, -0.002, 1]], ink: ['#a81c1c', '#d8d6cc'] },
   keyhook: { size: [0.5, 0.12], at: [[0, 1.5, 0.008, 1]], ink: ['#2a2a4a', '#d6d2c6'] },
   salesign: { size: [0.8, 0.52], at: [[0, 1.155, -0.007, 1], [0, 1.155, 0.022, 0]], ink: ['#a81c1c', '#d6d2c6'] },
   doorsign: { size: [0.46, 0.23], at: [[0, -0.27, -0.0175, 1]], ink: ['#2a1c10', '#e6dfcc'] },
@@ -103,7 +104,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     }
     return mats.get(key);
   };
-  const propOf = (name) => characters.propPart(CURSED_PARTS.has(name) ? CURSED_PROPS : HAZARD_PARTS.has(name) ? HAZARD_PROPS : OPPORTUNITY_PARTS.has(name) ? OPPORTUNITY_PROPS : TOWN_PARTS.has(name) ? TOWN_PROPS : SURVIVOR_PARTS.has(name) ? SURVIVOR_PROPS : CRUISER_PARTS.has(name) ? CRUISER_PROPS :  EVENT_PROPS, name);
+  const propOf = (name) => characters.propPart(CURSED_PARTS.has(name) ? CURSED_PROPS : HAZARD_PARTS.has(name) ? HAZARD_PROPS : OPPORTUNITY_PARTS.has(name) ? OPPORTUNITY_PROPS : TOWN_PARTS.has(name) ? TOWN_PROPS : STAND_PARTS.has(name) ? SURVIVOR_STANDS : SURVIVOR_PARTS.has(name) ? SURVIVOR_PROPS : CRUISER_PARTS.has(name) ? CRUISER_PROPS :  EVENT_PROPS, name);
   // A part of the props with its words (or a drawing) on it, in metres.
   function part(name, text, art = null) {
     const inner = propOf(name);
@@ -127,7 +128,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
   }
 
   // Its clip and its props are here (they load with the board: a card can turn up before them).
-  const ready = ({ id, ch, sight, clip, out }) => (!TOWN[id]?.person || !out?.live || characters.has(`inv:${out.teller}`)) && ch.has(clip) && (PARTS_OF[id] ?? ['stand', 'thing', 'card']).every((k) => !sight[k] || !!propOf(sight[k]));
+  const ready = ({ id, ch, sight, clip, out }) => (!TOWN[id]?.person || !out?.live || characters.has(`inv:${out.teller}`)) && ch.has(clip) && (PARTS_OF[id] ?? ['stand', 'thing', 'card', 'also']).every((k) => !sight[k] || !!propOf(sight[k]));
 
   // Set the scene in front of someone at `at` facing `yaw`. `ch` plays `clip`. Returns the scene, or null.
   // `name`: whose scene it is; likeness(): a canvas of their face; on(event): each of the clips' events as it comes.

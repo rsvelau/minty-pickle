@@ -158,6 +158,7 @@
     "truck": "props/truck.glb",
     "town-props": "props/town-props.glb",
     "survivor-props": "props/survivor-props.glb",
+    "survivor-stands": "props/survivor-stands.glb",
     "cruiser": "props/cruiser.glb",
     "helicopter": "props/helicopter.glb"
   },
@@ -205,5 +206,5 @@
     "tower": { "file": "props/pack-tower.glb", "kinds": ["clocktower"] }
   },
   "skillClips": "investigators/skill-clips.glb",
-  "eventClips": ["investigators/event-clips.glb", "investigators/event-clips-2.glb", "investigators/event-clips-3.glb", "investigators/event-clips-4.glb"]
+  "eventClips": ["investigators/event-clips.glb", "investigators/event-clips-2.glb", "investigators/event-clips-3.glb", "investigators/event-clips-4.glb", "investigators/event-clips-5.glb", "investigators/event-clips-6.glb"]
 }

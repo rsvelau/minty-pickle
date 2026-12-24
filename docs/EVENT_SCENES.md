@@ -155,10 +155,29 @@ each (designer: a quiet walk away): a hand reaches out, they hesitate, and go. N
 
 | Survivor | What's seen | By place |
 |---|---|---|
-| Wounded Deputy (trial) | down, holding his arm; they bandage it, he hands something over, they help him up | against his cruiser; indoors a sideboard, a counter, a pew |
+| Wounded Deputy | down, holding his arm; they bandage it, he hands something over, they help him up | against his cruiser; indoors a sideboard, a counter, a pew |
+| Injured Survivor | down, holding a shin; splinted, pulled up | off their bicycle at a wall; indoors a sideboard, counter, pew |
+| Huddled Survivors | under a table; handed a weapon, they crawl out holding it | a workbench; outdoors a market table |
+| Insane Survivor | hands in their hair; an elbow, then held until it passes | a chair over, papers; outdoors dustbins |
+| Trapped Survivor | face down; a pipe lifts what's on them, they drag themselves clear | a roof beam; outdoors a tree |
+| Shaken Nurse | her hands held, two Obols; she opens her kit, bandages them | her trolley; a bus stop |
+| Drunk Groundskeeper | shaken awake, hauled up; keys, at the third pocket | the cemetery gate; as the Injured Survivor indoors |
+| Priest at the Altar | they kneel beside him; both breaths show; he blesses them | altar; a table with a cross; a wayside cross. Never candles or circles ("Occult Ritual") |
+| Ranting Prophet | up on a crate; steps down, takes their collar, points | crate and placard; the pulpit |
+| Elderly Couple | an arm to each; they insist on giving something | a bench; a sofa |
+| Night-shift Mechanic | knock on what he's under; he rolls out | a car on stands; a generator |
+| Barricaded Shopkeeper | coins under the door, the sign turns to OPEN, he's in the doorway | a boarded shop door |
+| Doctor on Call | her bag picked up for her; a light in each eye | a street lamp; a hallway |
+| Possessed Neighbour | still, off the ground, he speaks; it goes, he's caught. The only supernatural one, only while he speaks | his fence; his hall |
+| Sleepwalker | walks up; a hand before his eyes; they step aside, he walks on | the road; beside a bed |
+| Escaped Inmate | weighed up; a weapon handed over, a nod. Cuffs, their chain broken | a roadblock; lockers |
+
+The two **places** (`placeSights.js`, `placeActs.js`): **Roof Collapse** (the doorway comes down; they dive under the beams or stay) and **Bumped Shelf** (a jar
+rolls off and smashes; they crouch behind the shelves or creep off, and tails, it's heard). Wounds are only ever a splint, a sling, a bandage: no blood.
 
 - `src/play/survivorSights.js` (pure): where the survivor is (`at`, `turn`), their clips beside the investigator's (`theirs`, the same length), what they
-  wear afterwards (`wears`). `survivorActs.js`: `other()` runs the survivor, `walkOff()` the leaving. Clips: `make_event_anims_4.py`.
+  wear afterwards (`wears`). `survivorActs.js`: `other()` runs the survivor, `walkOff()` the leaving. Clips: `make_event_anims_4.py` to `_6.py`. `dress` is worn from the start (also on the board),
+  `mate` is the other of two (`mates` in `SURVIVOR_SPEC`), and `theirs` may name a loop. Clips 5 and 6 store no `_Short` clips: an event `short` (seconds) has the game make one (`withShorts`, characters.js).
 - They always look like their card: `rescue.js` `SURVIVOR_SPEC` `looks` (the first nobody on the team is wearing).
 - The board's own figure waits for the scene's to go, then stays where it was (`view.found`), in its `rest` loop until helped.
 - What's handed over is the card dealt (`answer.got`), with its own hand prop. A shot with `pair` keeps either from hiding the other.
@@ -182,7 +201,7 @@ each (designer: a quiet walk away): a hand reaches out, they hesitate, and go. N
 
 ## Budgets
 `event-clips.glb` 450 KB (436 with the Mindsets and the Cursed Objects: nearly full, so from the Hazards on it's `event-clips-2.glb`, 450 KB (298), `make_event_anims_2.py`; packed with `--thin=0.25`), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
-150 KB (57), `hazard-props.glb` 150 KB (105), `opportunity-props.glb` 150 KB (95), `truck.glb` 100 KB (31), `event-clips-4.glb` 450 KB (89) and `survivor-props.glb` 150 KB (18) for the survivors, 460 triangles a part, no new bones. A stand is
+150 KB (57), `hazard-props.glb` 150 KB (105), `opportunity-props.glb` 150 KB (95), `truck.glb` 100 KB (31), `event-clips-4.glb` 450 KB (89) and `event-clips-5.glb` (227) and `-6.glb` (253), 450 KB each, `survivor-props.glb` 150 KB (70) and `survivor-stands.glb` 150 KB (112) for the survivors, 460 triangles a part, no new bones. A stand is
 0.74 m high and a box 0.38 x 0.30 x 0.24 m, so the acting fits every sight. Full version 6 s at most, short 2.5.
 
 ## Checking one

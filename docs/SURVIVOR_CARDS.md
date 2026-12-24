@@ -33,7 +33,7 @@ Each has a cost (Live), a benefit (given at once), and some have a **twist** whi
 | # | Card | Cost (Live) | Benefit | Twist while in tow |
 |---|---|---|---|---|
 | A1 | **Lost Child** (out of the deck, 2026-12-24: no playable children) | Your movement ends now | They know where things are hidden: expose 2 ❓ | Won't let go of your hand: you can't investigate |
-| A2 | **Wounded Deputy** | Exhaust a defense 🎲 (bandage) | Their sidearm: draw Equipment until you get one with a Mid or Long range skill (the rest are reshuffled) | None: they can shoot. A hit kills them only on a roll of 1-3 |
+| A2 | **Wounded Deputy** | Exhaust a defense 🎲 (bandage) | His gun: draw Equipment until a gun (revolver, flare gun, rifle or either shotgun: designer, 2026-12-24; the rest are reshuffled) | None: they can shoot. A hit kills them only on a roll of 1-3 |
 | A3 | **Drunk Groundskeeper** | 1 ◉ Obol (for a drink) | His key ring: +1 Key, and every Lockdown/locked door opens for you | Stumbles: your movement is 1 less each turn |
 | A4 | **Priest at the Altar** | 💥 [S] (the thing that clings to him) | Blessing: draw a Holy Equipment card | Prays: your Spiritual hits are rolled −1 |
 | A5 | **Ranting Prophet** | 💥 [M] | His visions: rule out 2 suspects on the Casebook (never the real one) | Raves at midnight: the monster's first move heads for you |

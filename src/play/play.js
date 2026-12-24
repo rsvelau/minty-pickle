@@ -38,7 +38,7 @@ import { heldPropOf, propGrow, KIT, SIGNATURE } from '../render/handProps.js';
 import { CURSE, CURSED_PROPS } from './cursedSights.js';
 import { OFFERS, offerClip, offerClips, offerPart } from './offers.js';
 import { BOARDING, OPPORTUNITY_PROPS } from './opportunitySights.js';
-import { SURVIVORS, SURVIVOR_PROPS, lookOf } from './survivorSights.js';
+import { SURVIVORS, SURVIVOR_PROPS, SURVIVOR_STANDS, lookOf, mateOf } from './survivorSights.js';
 import { TOWN, TOWN_PROPS, CRUISER_PROPS, HELICOPTER_PROPS, townClip } from './townSights.js';
 import { createVisits, LANE } from './townVisits.js';
 import { createTruck, TRUCK_PROPS, TRUCK_SIDE, TRUCK_TOP } from './truck.js';
@@ -423,7 +423,7 @@ export function createPlay({
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
     characters.want(`prop:${KIT}`).catch(() => {});   // the hand props (docs/SKILL_ANIMATIONS.md D4)
     characters.want(`prop:${SIGNATURE}`).catch(() => {});   // the legendaries' and one-offs' own (Phase 5)
-    for (const p of [EVENT_PROPS, CURSED_PROPS, HAZARD_PROPS, OPPORTUNITY_PROPS, TRUCK_PROPS, TOWN_PROPS, SURVIVOR_PROPS, CRUISER_PROPS, HELICOPTER_PROPS]) characters.want(`prop:${p}`).then(() => { if (p === TOWN_PROPS) { for (const [k, o] of travelTokens) if (k.startsWith('hole:')) { group.remove(o); travelTokens.delete(k); } } if (p === HAZARD_PROPS) syncHazards(); if (p === OPPORTUNITY_PROPS) syncHideouts(); if (p === TRUCK_PROPS || p === TOWN_PROPS) syncTravel(); }).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
+    for (const p of [EVENT_PROPS, CURSED_PROPS, HAZARD_PROPS, OPPORTUNITY_PROPS, TRUCK_PROPS, TOWN_PROPS, SURVIVOR_PROPS, SURVIVOR_STANDS, CRUISER_PROPS, HELICOPTER_PROPS]) characters.want(`prop:${p}`).then(() => { if (p === TOWN_PROPS) { for (const [k, o] of travelTokens) if (k.startsWith('hole:')) { group.remove(o); travelTokens.delete(k); } } if (p === HAZARD_PROPS) syncHazards(); if (p === OPPORTUNITY_PROPS) syncHideouts(); if (p === TRUCK_PROPS || p === TOWN_PROPS) syncTravel(); }).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
   }).catch((err) => console.error(err));
 
   // A skill's prop in the hand while its clip plays (docs/SKILL_ANIMATIONS.md D5): attached at the socket as the
@@ -1048,17 +1048,30 @@ export function createPlay({
     n.fig.userData.body.visible = false;     // the civilian's body (and the Adze's green aura) give way to the model
     n.fig.add(ch.root);
     n.rest = SURVIVORS[r.card]?.rest ?? null;
+    for (const w of SURVIVORS[r.card]?.dress ?? []) wearRescue(n, w);
+    dressMate(n, r);
+  }
+  // The other of two (the Elderly Couple), beside them.
+  function dressMate(n, r) {
+    const mate = SURVIVORS[r.card]?.mate, key = mate && `inv:${mateOf(r.card, r.model)}`;
+    if (!mate || n.mate || view.rescues.get(r.id) !== n) return;
+    if (!characters.has(key)) { characters.want(key).then((ok) => { if (ok) dressMate(n, r); }).catch(() => {}); return; }
+    n.mate = characters.make(key);
+    if (!n.mate) return;
+    n.mate.root.position.x = m(0.72);
+    n.fig.add(n.mate.root);
   }
   // What they came away with (a bandage).
   function wearRescue(n, w) {
     const o = characters.propPart(SURVIVOR_PROPS, w.part), bone = n.ch.root.getObjectByName(w.bone);
-    if (!o || !bone) return;
-    o.scale.setScalar(1); o.position.y = w.along; bone.add(o); n.worn = true;
+    if (!o || !bone) return false;
+    o.scale.setScalar(1); o.position.set(...(w.on ?? [0, w.along, 0])); bone.add(o);
+    return true;
   }
   function tickRescues(t, s, dt, stepTime) {
     const list = s.rescues ?? [];
     const gone = (r) => r.status === 'safe' || r.status === 'gone';
-    for (const [id, n] of view.rescues) if (!list.some((r) => r.id === id && !gone(r))) { group.remove(n.fig); n.ch?.dispose(); view.rescues.delete(id); }
+    for (const [id, n] of view.rescues) if (!list.some((r) => r.id === id && !gone(r))) { group.remove(n.fig); n.ch?.dispose(); n.mate?.dispose(); view.rescues.delete(id); }
     tickSafePlaces(s, dt);
     const tow = new Map();
     for (const r of list) {
@@ -1077,7 +1090,7 @@ export function createPlay({
         const k = tow.get(r.seat) ?? 0; tow.set(r.seat, k + 1);
         const a = view.actors[r.seat].at;
         goal = { x: a.x + 0.22 - 0.16 * k, y: a.y, z: a.z + 0.22 };
-      } else { const p = centreOf(r.cell); goal = view.found.get(r.id) ?? { x: p.x + 0.2, y: p.y, z: p.z - 0.2 }; }
+      } else { const p = centreOf(r.cell); goal = (['met', 'left'].includes(r.status) && view.found.get(r.id)) || { x: p.x + 0.2, y: p.y, z: p.z - 0.2 }; }
       const found = view.found.get(r.id), lying = ['met', 'left'].includes(r.status);
       n.fig.visible = ![scenes.cur, scenes.wait, ...scenes.more].some((c) => c?.sv === r.id);      // (the scene has its own of them)
       if (found && (lying || !n.fig.visible)) { goal = found; n.fig.position.set(found.x, found.y, found.z); n.fig.rotation.y = found.face; }
@@ -1098,8 +1111,13 @@ export function createPlay({
         if (dead && !n.ch.dead) n.ch.die(); else if (!dead && n.ch.dead) n.ch.revive();
         if (n.rest) n.ch.stand(lying ? n.rest : null);
         const wears = SURVIVORS[r.card]?.wears;
-        if (wears && !n.worn && r.status === 'following') wearRescue(n, wears);
+        if (wears && !n.worn && r.status === 'following') n.worn = wearRescue(n, wears);
         n.ch.update(dt, { moving, speed });
+        if (n.mate) {
+          if (dead && !n.mate.dead) n.mate.die(); else if (!dead && n.mate.dead) n.mate.revive();
+          n.mate.stand(lying ? SURVIVORS[r.card].mate.rest : null);
+          n.mate.update(dt, { moving, speed });
+        }
       } else n.fig.userData.tick(t);
     }
   }
@@ -1521,7 +1539,7 @@ export function createPlay({
     const sight = opts.board ? BOARDING : opts.sight ? sightById(e.id, opts.sight) : sightFor(e.id, grid, cell, (g()?.turn ?? 0) * 31 + cell);
     if (!sight) return false;
     const w = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, auto: opts.auto, hides: opts.hides, board: opts.board, out: opts.out ?? e.out ?? {}, says: TOWN[e.id] ? [TOWN[e.id].says(opts.out ?? e.out ?? {}), TOWN[e.id].good(opts.out ?? e.out ?? {})] : HAZARDS[e.id] ? [HAZARDS[e.id].says, false] : e.id === 'decrepit-truck' && !opts.board ? [OFFERS[e.id].says(), true] : undefined, patience: opts.patience, since: performance.now() };
-    if (SURVIVORS[e.id]) { const r = (g()?.rescues ?? []).findLast((x) => x.card === e.id && x.status === 'met'); w.sv = r?.id; w.out = { ...w.out, model: r?.model ?? lookOf(e.id) }; }
+    if (SURVIVORS[e.id]) { const r = (g()?.rescues ?? []).findLast((x) => x.card === e.id && x.status === 'met'); w.sv = r?.id; w.out = { ...w.out, model: r?.model ?? lookOf(e.id) }; w.out.mate = mateOf(e.id, w.out.model); }
     for (const n of townCast(w)) characters.want(`inv:${n}`).catch(() => {});
     if (scenes.wait || scenes.cur?.answered || (scenes.cur && TOWN[scenes.cur.id])) scenes.more.push(w); else scenes.wait = w;
     return true;
@@ -1610,7 +1628,7 @@ export function createPlay({
   // --- the plain Events: at a door, or with something the camera goes to (townVisits.js) ---
   const visits = createVisits({ characters, terrainify, sound: (n) => sfx(n) });
   // Which of the roster's models a scene needs besides whoever is in it.
-  const townCast = (w) => (SURVIVORS[w.id] ? [w.out.model] : TOWN[w.id]?.person && w.out.live ? [w.out.teller ?? 'okoro'] : TOWN[w.id]?.visit === 'stretcher' ? [...visits.cast, w.out.saved?.[0]?.model].filter(Boolean) : TOWN[w.id]?.visit === 'helicopter' ? [w.out.saved?.[0]?.model].filter(Boolean) : []);
+  const townCast = (w) => (SURVIVORS[w.id] ? [w.out.model, w.out.mate].filter(Boolean) : TOWN[w.id]?.person && w.out.live ? [w.out.teller ?? 'okoro'] : TOWN[w.id]?.visit === 'stretcher' ? [...visits.cast, w.out.saved?.[0]?.model].filter(Boolean) : TOWN[w.id]?.visit === 'helicopter' ? [w.out.saved?.[0]?.model].filter(Boolean) : []);
   const townReady = (w) => townCast(w).every((n) => characters.has(`inv:${n}`));
   // The doors a scene can play at.
   function townDoors(w) {
@@ -1785,7 +1803,7 @@ export function createPlay({
     if (c.scene.held) {
       if (c.heldAt === undefined) { c.heldAt = 0; document.body.classList.remove('combat-cam'); onChange(); }     // (the choice comes up)
       c.heldAt += dt;
-      if (c.auto) { if (c.heldAt > 1) { if (c.auto.choice === 'hide') { g().players[c.seat].hiding = { until: Infinity }; g().travel.hiding[0].used = true; } if (c.sv) Object.assign(g().rescues[0], { status: c.auto.choice === 'live' ? 'following' : 'left', seat: c.seat }); sceneAnswer({ id: c.id, seat: c.seat, ...c.auto }); } }
+      if (c.auto) { if (c.heldAt > 1) { if (c.id === HIDING && c.auto.choice === 'hide') { g().players[c.seat].hiding = { until: Infinity }; g().travel.hiding[0].used = true; } if (c.sv) Object.assign(g().rescues[0], { status: c.auto.choice === 'live' ? 'following' : 'left', seat: c.seat }); sceneAnswer({ id: c.id, seat: c.seat, ...c.auto }); } }
       else if (g()?.pendingEvent?.id !== c.id) { endScene(); return; }                          // (nothing left to choose: another game, a step back)
     }
     if (c.fell !== undefined) c.fell += dt;

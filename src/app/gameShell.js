@@ -13,6 +13,7 @@ import { OPPORTUNITIES } from '../play/opportunitySights.js';
 import { OFFERS } from '../play/offers.js';
 import { TOWN } from '../play/townSights.js';
 import { SURVIVORS, lookOf } from '../play/survivorSights.js';
+import { PLACES } from '../play/placeSights.js';
 import { buildingDoors, nearestIndoor } from '../game/eventPlay.js';
 import { HAZARDS } from '../play/hazardSights.js';
 import { EVENT_BY_ID } from '../game/cards/events.js';
@@ -420,6 +421,7 @@ function showCutsceneList() {
     ['Opportunities', event(Object.keys(OPPORTUNITIES), found)],
     ['Events', event([...Object.keys(TOWN), 'hidden-passage'].sort((a, b) => EVENT_BY_ID[a].name.localeCompare(EVENT_BY_ID[b].name)), () => 'Each place and each way it can go, then the short version')],
     ['Survivors', event(Object.keys(SURVIVORS), () => 'Everywhere they can be found, helped; the short version; then left')],
+    ['Places', event(Object.keys(PLACES), found)],
     ['Skill clips', ['mikey', 'monica'].map((id, k) => `<button data-skills="${id}">${['Mikey', 'Monica'][k]}<small>${k ? 'The same on a shorter figure' : 'Every skill and action clip, with its prop'}</small></button>`)],
   ];
   openScreen(`

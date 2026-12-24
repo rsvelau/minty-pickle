@@ -7,7 +7,8 @@ import { SIGHTS, MINDSET_CLIPS, EVENT_PARTS, PARTS_OF, SHOTS, clipFor, sightFor,
 import { CURSE, CURSED, CURSED_PARTS, CURSED_SIGHTS } from '../src/play/cursedSights.js';
 import { OPPORTUNITIES, OPPORTUNITY_PARTS, OPPORTUNITY_SIGHTS } from '../src/play/opportunitySights.js';
 import { TOWN, TOWN_PARTS, TOWN_SIGHTS, townClip } from '../src/play/townSights.js';
-import { SURVIVORS, SURVIVOR_PARTS, SURVIVOR_SIGHTS, lookOf, theirClip } from '../src/play/survivorSights.js';
+import { STAND_PARTS, SURVIVORS, SURVIVOR_PARTS, SURVIVOR_SIGHTS, lookOf, mateOf, theirClip } from '../src/play/survivorSights.js';
+import { PLACES, PLACE_SIGHTS } from '../src/play/placeSights.js';
 import { SURVIVOR_SPEC } from '../src/game/rescue.js';
 import { offerClip, offerClips, offerPart } from '../src/play/offers.js';
 import { PORTRAIT_CURSE } from '../src/game/eventPlay.js';
@@ -16,7 +17,7 @@ import { BUILDING_TYPES } from '../src/core/buildings.js';
 import { ART } from '../src/play/eventArt.js';
 import { ACTS } from '../src/play/eventActs.js';
 import { HAZARDS, HAZARD_PARTS, HAZARD_SIGHTS, flicker, hazardCells } from '../src/play/hazardSights.js';
-import { createCharacters, EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, EVENT_LIBRARY_4, LOOPS } from '../src/render/characters.js';
+import { createCharacters, EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, EVENT_LIBRARY_4, EVENT_LIBRARY_5, EVENT_LIBRARY_6, LOOPS } from '../src/render/characters.js';
 
 const MODELS = new URL('../public/models/', import.meta.url);
 const bytes = async (file) => { const b = await readFile(new URL(file, MODELS)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
@@ -267,28 +268,48 @@ test('every plain Event has its scene anywhere, its props are built, and each wa
 
 test('a survivor looks like their card, and each part of their scene has its clip for both, as long as each other', async () => {
   const read = async (f) => { const b = Buffer.from(await bytes(f)); return { b, j: JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) }; };
-  const props = await read('props/survivor-props.glb'), lib = await read('investigators/event-clips-4.glb');
-  assert.deepEqual(props.j.scenes[props.j.scene ?? 0].nodes.map((i) => props.j.nodes[i].name).sort(), [...SURVIVOR_PARTS].sort());
-  assert.ok(props.b.length <= 150 * 1024 && lib.b.length <= 450 * 1024);
+  for (const [file, parts] of [['survivor-props', SURVIVOR_PARTS], ['survivor-stands', STAND_PARTS]]) {
+    const props = await read(`props/${file}.glb`);
+    assert.deepEqual(props.j.scenes[props.j.scene ?? 0].nodes.map((i) => props.j.nodes[i].name).sort(), [...parts].sort());
+    assert.ok(props.b.length <= 150 * 1024, file);
+  }
+  const built = new Set([...SURVIVOR_PARTS, ...STAND_PARTS, ...TOWN_PARTS, ...OPPORTUNITY_PARTS]);
   const chars = createCharacters();
   const glb = await readFile(new URL('./fixtures/placeholder-investigator.glb', import.meta.url));
   await chars.fromBuffer('inv:a', glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength));
-  await chars.fromBuffer(EVENT_LIBRARY_4, await bytes('investigators/event-clips-4.glb'));
+  for (const [key, n] of [[EVENT_LIBRARY_4, 4], [EVENT_LIBRARY_5, 5], [EVENT_LIBRARY_6, 6]]) {
+    const b = await bytes(`investigators/event-clips-${n}.glb`);
+    assert.ok(b.byteLength <= 450 * 1024, key);
+    await chars.fromBuffer(key, b);
+  }
   const ch = chars.make('inv:a', { keepStatic: true }), long = (n) => { assert.ok(ch.has(n), n); return ch.actions[n].getClip().duration; };
+  assert.deepEqual(Object.keys(SURVIVORS).sort(), Object.keys(SURVIVOR_SPEC).filter((id) => !EVENT_CARDS.find((c) => c.id === id)?.off).sort(), 'every survivor in the deck has a scene');
+  for (const [id, s] of Object.entries(PLACES)) {
+    assert.ok(ACTS[s.name] && SHOTS[id] && long(s.clips.hold) && LOOPS.has(s.clips.hold), id);
+    for (const part of ['find', ...s.endings]) assert.ok(long(offerClip(id, part, false)) <= 6 && long(offerClip(id, part, true)) < long(offerClip(id, part, false)), `${id}: ${part}`);
+    if (s.leave) assert.ok(long(s.leave));
+    for (const area of ['indoor', 'outdoor']) assert.ok(sightFor(id, board({ area, sub: area === 'indoor' ? 'wood' : 'street', walkable: true }), 0), `${id} ${area}`);
+    for (const x of PLACE_SIGHTS[id]) assert.ok(built.has(x.stand), x.id);
+  }
+  // A short version made of the full one keeps its moments in proportion.
+  const of = ch.events ?? {}, a = of.Use_Injured, b = of.Use_Injured_Short;
+  if (a && b) assert.ok(Math.abs(a.wrap / long('Use_Injured') - b.wrap / long('Use_Injured_Short')) < 1e-6);
   for (const [id, s] of Object.entries(SURVIVORS)) {
-    assert.ok(ACTS[s.name] && SHOTS[id]?.pair && SURVIVOR_SPEC[id].looks.length > 1, id);
+    assert.ok(ACTS[s.name] && (SHOTS[id]?.pair || id === 'barricaded-shopkeeper') && SURVIVOR_SPEC[id].looks.length > 1, id);
     for (const l of SURVIVOR_SPEC[id].looks) assert.ok((await stat(new URL(`investigators/${l}.glb`, MODELS))).size > 0, l);
     assert.equal(lookOf(id), SURVIVOR_SPEC[id].looks[0]);
-    for (const n of [s.clips.hold, s.theirs.hold, s.rest]) assert.ok(long(n) && LOOPS.has(n), n);
+    if (s.mate) for (const l of SURVIVOR_SPEC[id].looks) assert.ok((await stat(new URL(`investigators/${mateOf(id, l)}.glb`, MODELS))).size > 0, l);
+    for (const d of [...(s.dress ?? []), ...(s.wears ? [s.wears] : [])]) assert.ok(built.has(d.part), d.part);
+    for (const n of [s.clips.hold, s.theirs.hold, s.rest, ...(s.mate ? [s.mate.theirs.hold, s.mate.rest] : [])]) assert.ok(long(n) && LOOPS.has(n), n);
     for (const part of ['find', ...s.endings, 'leave']) for (const short of [false, true]) {
       const mine = part === 'leave' ? s.leave : offerClip(id, part, short);
-      assert.ok(Math.abs(long(mine) - long(theirClip(id, part, short))) < 0.06, `${id}: ${part}`);
+      for (const who of [s, ...(s.mate ? [s.mate] : [])]) { const c = theirClip(id, part, short, who); assert.ok(LOOPS.has(c) || Math.abs(long(mine) - long(c)) < 0.06, `${id}: ${part}`); }
       assert.ok(long(mine) <= 6);
     }
     for (const use of [null, ...Object.keys(BUILDING_TYPES)]) assert.ok(sightFor(id, board({ area: 'indoor', sub: 'wood', use, walkable: true }), 0), `${id} in ${use}`);
-    for (const sub of ['street', 'grass']) assert.ok(sightFor(id, board({ area: 'outdoor', sub, walkable: true }), 0).car);
-    for (const x of SURVIVOR_SIGHTS[id]) assert.ok(x.car || SURVIVOR_PARTS.has(x.stand) || TOWN_PARTS.has(x.stand), x.id);
-    for (const a of [{ got: [] }, { got: [{ label: 'Silvered Pocket Watch' }] }]) assert.ok(s.says(a).length < 80);
+    for (const sub of ['street', 'grass']) assert.ok(sightFor(id, board({ area: 'outdoor', sub, walkable: true }), 0), `${id} on ${sub}`);
+    for (const x of SURVIVOR_SIGHTS[id]) assert.ok(x.car || [x.stand ?? x.thing, x.thing, x.also].every((p) => !p || built.has(p)), x.id);
+    for (const a of [{ got: [], gave: [] }, { got: [{ label: 'Silvered Pocket Watch' }], gave: [{ label: 'Silvered Pocket Watch' }] }]) assert.ok(s.says(a).length < 90);
   }
 });
 

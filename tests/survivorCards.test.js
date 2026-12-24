@@ -7,7 +7,7 @@ import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
 import { applyDamage } from '../src/game/combat.js';
 import { syncRescues, settleRescues, baitFor, runRange, SAFE_RUN, SEARCHLIGHT_RUN, SURVIVOR_SPEC } from '../src/game/rescue.js';
-import { choicesFor } from '../src/game/eventPlay.js';
+import { choicesFor, GUNS } from '../src/game/eventPlay.js';
 
 // A long street (row 5), the van at the east end (x 39), investigation spots at x 6-17; a shop (indoor) at x 20-22
 // on row 4, open to the street.
@@ -276,5 +276,28 @@ test('the Wounded Deputy always looks like his card', () => {
     const r = s.state.rescues.at(-1), looks = SURVIVOR_SPEC['wounded-deputy'].looks;
     assert.ok(looks.includes(r.model), r.model);
     assert.match(r.name, /^Deputy /);
+  }
+});
+
+test('the Wounded Deputy only ever gives a gun; what a survivor is handed is told too', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const s = setup();
+    s.state.rng = seed * 7919;
+    s.draw('wounded-deputy');
+    const pl = s.state.players[0], had = new Set(pl.inventory.equipment);
+    pl.white = 2;
+    assert.ok(s.act({ type: 'event', choice: 'live' }).ok);
+    const got = pl.inventory.equipment.filter((e) => !had.has(e));
+    assert.ok(got.length <= 1 && got.every((e) => GUNS.has(e.id)), got.map((e) => e.id).join());
+  }
+});
+
+test('every survivor in the deck looks like their card; the priest, the nurse and the doctor are called so', () => {
+  for (const [card, title] of [['priest-at-the-altar', 'Father'], ['shaken-nurse', 'Nurse'], ['doctor-on-call', 'Dr.'], ['night-shift-mechanic', null]]) {
+    const s = setup();
+    s.draw(card);
+    const r = s.state.rescues.at(-1);
+    assert.ok(SURVIVOR_SPEC[card].looks.includes(r.model), `${card}: ${r.model}`);
+    if (title) assert.ok(r.name.startsWith(`${title} `), r.name);
   }
 });

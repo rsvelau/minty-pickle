@@ -34,7 +34,9 @@ export const RUN_FROM = 2.5;              // m/s: faster than this uses Run (whe
 export const LOOPS = new Set(['Idle', 'Walk', 'Run', 'Aim_Pistol', 'Drag_Pull', 'Dragged', 'Lie_Rest', 'Stumble_Walk',
   'Idle_Reckless', 'Idle_Rushed', 'Idle_Meticulous', 'Idle_Protective', 'Idle_Curious', 'Idle_Mighty', 'Idle_Shepherd', 'Hold_Hourglass',
   'Hold_Board', 'Hold_Tape', 'Hold_Cards', 'Hold_Portrait', 'Hold_Chalk', 'Hold_Mirror', 'Hold_Hide', 'Hold_Cypher', 'Hold_Boards', 'Hold_Passage',
-  'Sit_Talk', 'Carry_Walk', 'Carried', 'Hold_Deputy', 'Deputy_Hurt']);
+  'Sit_Talk', 'Carry_Walk', 'Carried', 'Hold_Deputy', 'Deputy_Hurt',
+  'Hold_Someone', 'Hold_Low', 'Hold_Roof', 'Hold_Shelf', 'Injured_Loop', 'Huddled_Loop', 'Insane_Loop', 'Trapped_Loop', 'Nurse_Loop', 'Drunk_Loop',
+  'Priest_Loop', 'Prophet_Loop', 'He_Loop', 'She_Loop', 'Mechanic_Loop', 'Shop_Loop', 'Doctor_Loop', 'Possessed_Loop', 'Sleep_Loop', 'Sleep_Walk', 'Inmate_Loop']);
 // One-shots that hold their last frame rather than going back to Idle (until the figure moves or plays another).
 const HOLDS = new Set(['Death', 'Kneel_Check', 'Flashlight_Raise', 'Startle_Turn']);
 // Clips a figure that is down (after Death) can still play: being dragged, lying in a bed.
@@ -215,7 +217,7 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
       // The shared skill clips (docs/SKILL_ANIMATIONS.md D1): every investigator plays them.
       if (manifest.skillClips) wanted.push([LIBRARY, manifest.skillClips]);
       // And the event clips (docs/EVENT_SCENES.md): reactions to what turns up, and how each Mindset stands.
-      [].concat(manifest.eventClips ?? []).forEach((file, k) => wanted.push([[EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, EVENT_LIBRARY_4][k], file]));
+      [].concat(manifest.eventClips ?? []).forEach((file, k) => wanted.push([[EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, EVENT_LIBRARY_4, EVENT_LIBRARY_5, EVENT_LIBRARY_6][k], file]));
       await Promise.all(wanted.map(([key, file]) => fetchModel(key, file)));
       return templates;
     })();
@@ -264,15 +266,15 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   // the two rigs' hip heights (the rigs are built at each figure's height, 1.65-1.83 m).
   const fitted = new WeakMap();
   function libraryFor(t) {
-    const libs = [LIBRARY, EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, EVENT_LIBRARY_4].map((k) => templates.get(k)).filter(Boolean);
+    const libs = [LIBRARY, EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, EVENT_LIBRARY_4, EVENT_LIBRARY_5, EVENT_LIBRARY_6].map((k) => templates.get(k)).filter(Boolean);
     if (!libs.length || libs.includes(t)) return null;
     const rig = t.scene.getObjectByName('rig');
     if (rig?.userData?.plan !== 'investigator') return null;
     if (!fitted.has(t)) {
-      fitted.set(t, {
+      fitted.set(t, withShorts({
         animations: libs.flatMap((lib) => fitClips(lib, t.scene)),
         events: Object.assign({}, ...libs.map((lib) => readExtras(lib.scene.getObjectByName('rig')?.userData).events)),
-      });
+      }));
     }
     return fitted.get(t);
   }
@@ -326,9 +328,26 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   return { load, want, fromBuffer, make, makePack, prop, propPart, forSeat, templateOf: (key) => templates.get(key), seatName: (k) => seats.names[seats.bySeat[k]] ?? null, seatId: (k) => seats.bySeat[k] ?? null, has: (key) => templates.has(key) };
 }
 
+// A clip whose events say how long its short version is (`short`, seconds) has one made of it: <name>_Short, the same, quicker.
+function withShorts({ animations, events }) {
+  const all = [...animations], ev = { ...events };
+  for (const clip of animations) {
+    const { short, ...at } = ev[clip.name] ?? {};
+    if (!short) continue;
+    const k = short / clip.duration, quick = clip.clone();
+    quick.name = `${clip.name}_Short`;
+    for (const t of quick.tracks) t.times = t.times.map((s) => s * k);
+    quick.duration = short;
+    all.push(quick);
+    ev[clip.name] = at;
+    ev[quick.name] = Object.fromEntries(Object.entries(at).map(([n, s]) => [n, s * k]));
+  }
+  return { animations: all, events: ev };
+}
+
 // The key the skill-clip library is kept under.
 export const LIBRARY = 'lib:skill-clips';
-export const EVENT_LIBRARY = 'lib:event-clips', EVENT_LIBRARY_2 = 'lib:event-clips-2', EVENT_LIBRARY_3 = 'lib:event-clips-3', EVENT_LIBRARY_4 = 'lib:event-clips-4';
+export const EVENT_LIBRARY = 'lib:event-clips', EVENT_LIBRARY_2 = 'lib:event-clips-2', EVENT_LIBRARY_3 = 'lib:event-clips-3', EVENT_LIBRARY_4 = 'lib:event-clips-4', EVENT_LIBRARY_5 = 'lib:event-clips-5', EVENT_LIBRARY_6 = 'lib:event-clips-6';
 
 // The library's clips with every hips position track moved onto `scene`'s hips: rest + (value - libRest) * k,
 // k the ratio of the hips' rest heights.
