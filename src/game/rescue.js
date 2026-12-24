@@ -57,9 +57,11 @@ export const SLEEPWALK = 3;       // the Sleepwalker's steps a round
 const atLeast = (g, min) => gradeValue(g ?? 'B') >= gradeValue(min);
 
 // What each Survivor card's survivor does while they're on the map (the cards are in cards/events.js).
+// `looks`: they always look like their card (designer, 2026-12-24): the first of these templates nobody on the team wears;
+// `title`: what they're called, whatever that template's rank.
 export const SURVIVOR_SPEC = {
   'lost-child': { noInvestigate: true },          // won't let go of your hand: you can't investigate
-  'wounded-deputy': { tough: 4 },                 // a hit kills him only on a 1-3
+  'wounded-deputy': { tough: 4, looks: ['hawkins', 'castellano'], title: 'Deputy' },     // a hit kills him only on a 1-3
   'drunk-groundskeeper': { slow: 1 },             // stumbles: your movement is 1 less a turn
   'priest-at-the-altar': { prays: 1 },            // your Spiritual hits are rolled −1
   'ranting-prophet': { raves: true },             // at midnight the monster's first move heads for his escort
@@ -131,7 +133,10 @@ export function readText(r) {
 // Couple, the Frightened Twins) is one entry that counts twice; the roster gets the one dealt.
 export function meetSurvivor(state, pl, card, cell, ctx, events, grade) {
   const seed = ctx.randInt(state, 2 ** 30) + 1;
-  const c = generateSurvivor(seed, rollStars(state, ctx), { rescued: true });   // a tiny bit worse than the hunt's survivor
+  const looks = SURVIVOR_SPEC[card]?.looks, title = SURVIVOR_SPEC[card]?.title;
+  const worn = new Set([...state.players.map((p) => state.characters?.[p.character]?.model), ...(state.rescues ?? []).map((r) => r.model)]);
+  const c = generateSurvivor(seed, rollStars(state, ctx), { rescued: true, template: looks ? looks.find((l) => !worn.has(l)) ?? looks[0] : null });   // a tiny bit worse than the hunt's survivor
+  if (title) c.name = `${title} ${c.short}`;
   state.rescues ??= [];
   const r = { id: `sv${state.rescues.length + 1}`, card, name: c.name, short: c.short, model: c.model, template: c.template,
     character: { ...c, survivor: { ...c.survivor, rescued: card } }, status: 'met', seat: null, cell };

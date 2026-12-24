@@ -66,7 +66,10 @@ export const TOWN_SIGHTS = {
   ],
   'nailed-shut': plain('Planks across the door'),
   lockdown: [{ id: 'door', at: anywhere, what: 'An alarm, and every bolt in town', thing: 'alarm', words: {} }],
-  'distant-gunshots': plain('Three flashes, a long way off'),
+  'distant-gunshots': [
+    { id: 'window', at: ['indoor'], what: 'Three flashes through a window', words: {} },
+    { id: 'roofs', at: ['outdoor'], what: 'Three flashes over the roofs', words: {} },
+  ],
   'distant-screams': plain('Somebody, somewhere'),
   'grateful-townsfolk': [{ id: 'table', at: anywhere, what: 'A covered dish, and a jar', stand: 'table', thing: 'jar', card: 'dish', words: { card: 'FOR THE ONES\nWHO STAYED' } }],
   'survivors-guilt': [

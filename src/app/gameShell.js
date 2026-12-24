@@ -12,6 +12,7 @@ import { CURSE, CURSED } from '../play/cursedSights.js';
 import { OPPORTUNITIES } from '../play/opportunitySights.js';
 import { OFFERS } from '../play/offers.js';
 import { TOWN } from '../play/townSights.js';
+import { SURVIVORS, lookOf } from '../play/survivorSights.js';
 import { buildingDoors, nearestIndoor } from '../game/eventPlay.js';
 import { HAZARDS } from '../play/hazardSights.js';
 import { EVENT_BY_ID } from '../game/cards/events.js';
@@ -418,6 +419,7 @@ function showCutsceneList() {
     ['Hazards', event(Object.keys(HAZARDS), () => 'Everywhere it can turn up, then the short version')],
     ['Opportunities', event(Object.keys(OPPORTUNITIES), found)],
     ['Events', event([...Object.keys(TOWN), 'hidden-passage'].sort((a, b) => EVENT_BY_ID[a].name.localeCompare(EVENT_BY_ID[b].name)), () => 'Each place and each way it can go, then the short version')],
+    ['Survivors', event(Object.keys(SURVIVORS), () => 'Everywhere they can be found, helped; the short version; then left')],
     ['Skill clips', ['mikey', 'monica'].map((id, k) => `<button data-skills="${id}">${['Mikey', 'Monica'][k]}<small>${k ? 'The same on a shorter figure' : 'Every skill and action clip, with its prop'}</small></button>`)],
   ];
   openScreen(`
@@ -493,6 +495,7 @@ async function reviewMindset(id, only = null) {
     if (id === 'hiding-spot') st.travel = { passages: [], mirrors: [], truck: null, hiding: [{ cell, used: false, seat }] };
     if (id === 'wooden-boards' && auto?.late) st.doorBan = { cell, round: st.round };
     if (id === 'decrepit-truck') st.travel = { passages: [], mirrors: [], hiding: [], truck: { cell: roadNear(cell), owner: seat, aboard: [], heading: 0 } };
+    if (SURVIVORS[id]) st.rescues = [{ id: `review-${cell}-${short}-${auto?.choice}`, card: id, name: EVENT_BY_ID[id].name, model: lookOf(id), status: 'met', seat: null, cell }];
     if (TOWN[id] || id === 'hidden-passage') auto = townReview(id, st, cell, seat, auto);
     play.loadState(st);
     renderPlay();
@@ -502,8 +505,8 @@ async function reviewMindset(id, only = null) {
     await new Promise((done) => setTimeout(done, 1500));     // (how they stand after it)
   };
   const all = sightsOf(id), list = all.filter((s) => !only || s.id === only);
-  const nth = (s) => answers?.[(window.__reviewEnding ?? all.indexOf(s)) % answers.length];
-  for (const s of list) if (game?.review) await one(s, false, all.indexOf(s) % 3, nth(s));
+  const nth = (s) => window.__reviewEnding < 0 ? cursed.reviewLeave : answers?.[(window.__reviewEnding ?? all.indexOf(s)) % answers.length];
+  for (const s of list) if (game?.review) await one(s, !!window.__reviewShort, all.indexOf(s) % 3, nth(s));
   if (game?.review) await one(list[0], true, 0, nth(list[0]));
   if (game?.review && window.__reviewEnding === undefined) for (const [k, a] of (answers ?? []).entries()) if (k >= list.length && game?.review) await one(list[0], false, k % 3, a);
   if (game?.review && id === 'decrepit-truck') await reviewTruck(night);

@@ -13,6 +13,7 @@ import { CURSED_SIGHTS } from './cursedSights.js';
 import { OPPORTUNITY_SIGHTS } from './opportunitySights.js';
 import { HAZARDS, HAZARD_SIGHTS } from './hazardSights.js';
 import { TOWN_SIGHTS } from './townSights.js';
+import { SURVIVOR_SIGHTS } from './survivorSights.js';
 
 export const EVENT_PROPS = 'event-props';
 export const EVENT_PARTS = new Set(['table', 'stall', 'plinth', 'box', 'shirts', 'crate', 'cashbox', 'sheet', 'slip', 'shirt', 'beer',
@@ -101,7 +102,7 @@ export const clipFor = (id, sight, short) => { const c = MINDSET_CLIPS[id] ?? HA
 export const mindsetIdle = (id) => MINDSET_CLIPS[id]?.idle ?? null;
 
 // Every sight of a card: a Mindset's, or where a Cursed Object can be found.
-export const sightsOf = (id) => SIGHTS[id] ?? CURSED_SIGHTS[id] ?? HAZARD_SIGHTS[id] ?? OPPORTUNITY_SIGHTS[id] ?? TOWN_SIGHTS[id] ?? [];
+export const sightsOf = (id) => SIGHTS[id] ?? CURSED_SIGHTS[id] ?? HAZARD_SIGHTS[id] ?? OPPORTUNITY_SIGHTS[id] ?? TOWN_SIGHTS[id] ?? SURVIVOR_SIGHTS[id] ?? [];
 
 // The places of a space, most particular first.
 export function placesOf(grid, cell) {
@@ -164,7 +165,7 @@ export const SHOTS = {
   'rescue-helicopter': { turns: FRONT, up: 1.25, size: 1.25, ahead: 0 },
   'safe-house': { turns: [2.2, -2.2, 1.9, -1.9, 2.5, -2.5, 1.6, -1.6], up: 1.25, size: 1, ahead: 0.35 },
   'nailed-shut': { turns: [1.6, -1.6, 1.9, -1.9, 2.2, -2.2, 1.35, -1.35], up: 1.15, size: 1.02, ahead: 0.25 },
-  lockdown: { turns: [1.9, -1.9, 1.6, -1.6, 2.2, -2.2, 1.35, -1.35], up: 1.3, size: 1.1, ahead: 0.25 },
+  lockdown: { turns: [2.35, -2.35, 2.55, -2.55, 2.1, -2.1, 1.8, -1.8], up: 1.3, size: 1.1, ahead: 0.25 },
   'distant-gunshots': { turns: [0.45, -0.45, 0.85, -0.85, 0.2, -0.2, 1.2, -1.2], up: 1.05, size: 1.1, ahead: 0.1 },
   'distant-screams': { turns: FRONT, up: 1.2, size: 0.95, ahead: 0.05 },
   mate: { turns: FRONT, up: 1.25, size: 0.8, ahead: 0.05 },
@@ -173,6 +174,7 @@ export const SHOTS = {
   'survivors-testimony': { turns: [1.35, -1.35, 1.6, -1.6, 1.1, -1.1, 1.9, -1.9], up: 1.0, size: 1.08, ahead: 0.6 },
   'guardian-angel': { turns: [1.2, -1.2, 0.95, -0.95, 1.5, -1.5, 1.8, -1.8], up: 1.2, size: 1.4, ahead: 0.5 },
   adrenaline: { turns: FRONT, up: 1.2, size: 0.78, ahead: 0.15 },
+  'wounded-deputy': { turns: [2.15, 2.35, 1.95, 1.75, 2.6, -2.6, 1.5, 2.85, -2.85, -3.1], up: 0.72, size: 1.05, ahead: 0.45, pair: [0.45, 0.445] },
   cursed: { turns: FRONT, up: 1.12, size: 0.84, ahead: 0.4 },
   // What stands by itself, or has a front, is seen past their shoulder: their face from the side, and what they see.
   'spirit-board': { turns: [1.25, -1.25, 0.95, -0.95, 1.6, -1.6], up: 0.8, size: 0.76, ahead: 0.35, over: 0.55 },

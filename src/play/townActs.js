@@ -136,14 +136,21 @@ export const TOWN_ACTS = {
     };
   },
   'distant-gunshots'(kit) {
-    const { root, once, sound } = kit, spots = [[-7, 5, -24], [6, 4, -26], [-3, 6, -24]], flash = spots.map(([x, y, z]) => { const o = halo(kit.glow(softBall(2.6), 0xffc070), 2.6); o.position.set(x, y, z); o.visible = false; root.add(o); return o; });
+    const { root, once, sound } = kit, spots = [[-7, 5, -24], [6, 4, -26], [-3, 6, -24]], flash = spots.map(([x, y, z]) => { const o = halo(kit.glow(softBall(4), 0xffc070), 4); o.position.set(x, y, z); o.visible = false; root.add(o); return o; });
+    // Indoors nothing outside shows: each one throws a window's shape of light across the floor and over them.
+    const inside = kit.sight.id === 'window', panes = inside ? spots.map((_, n) => {
+      const w = new THREE.Group(), mat = [];
+      for (const x of [-0.3, 0.3]) for (const z of [-0.42, 0.42]) { const o = kit.glow(new THREE.PlaneGeometry(0.54, 0.76).rotateX(-Math.PI / 2), 0xffb860); o.position.set(x, 0.012, z); w.add(o); mat.push(o.material); }
+      w.position.set([0.55, -0.5, 0.2][n], 0, [0.5, 0.35, 0.75][n]); w.rotation.y = [0.5, -0.45, 0.15][n]; w.visible = false; root.add(w);
+      return { w, mat };
+    }) : [];
     let k = 0, cur = null;
     const bang = (n) => () => { sound('far-shot'); k = 1; cur = flash[n]; };
     return (dt) => {
       once('bang', bang(0)); once('bang2', bang(1)); once('bang3', bang(2)); once('reveal', () => {});
-      k = Math.max(0, k - dt * 5);
-      for (const o of flash) { o.visible = o === cur && k > 0; o.material.opacity = 0.9 * k; }
-      kit.lit(0xe0a060, 1.3 * k * LIT);
+      k = Math.max(0, k - dt * 3.6);
+      flash.forEach((o, n) => { o.visible = !inside && o === cur && k > 0; o.material.opacity = k; if (inside) { panes[n].w.visible = o === cur && k > 0; for (const mt of panes[n].mat) mt.opacity = 0.34 * k; } });
+      kit.lit(0xe0a060, 0.42 * k * LIT);
     };
   },
   'distant-screams'(kit) {

@@ -28,8 +28,8 @@
 //   `afterMidnight` text that replaces theirs from midnight on (designer's
 //   wording, walkthrough round 4). Durations in ⏳ (traps) count rounds and
 //   still work after midnight.
-// `off` marks a card that is out of the game for now (designer, 2026-12-24: the Lost Child, as there are to be no
-// playable children): never dealt, never shown; its rules stay for saved games. EVENT_DECK is the rest.
+// `off` marks a card that is out of the game for now (designer, 2026-12-24: the Lost Child and the Frightened
+// Twins, as there are to be no playable children): never dealt, never shown; their rules stay for saved games. EVENT_DECK is the rest.
 // `lasting` marks cards whose effect stays after they resolve. Playing the
 // effects comes later; for now a drawn card is shown and logged, and a drawn
 // Global becomes the one in effect.
@@ -106,7 +106,7 @@ export const EVENT_CARDS = [
   E('barricaded-shopkeeper', 'Barricaded Shopkeeper', 'decision', 'Won’t open up. Live: slide 2 ◉ Obols under the door; his building becomes a Safe House, and he stays inside: a Live when the night ends if it still stands. Die: leave him.', { survivor: true }),
   E('doctor-on-call', 'Doctor on Call', 'decision', 'Her bag is all she saved. Live: 2 ◉ Obols for her trouble; she heals one investigator within 3 (1 tier on every track) and follows you. Once, she heals you 1 tier at the start of your turn. Die: leave her.', { survivor: true }),
   E('possessed-neighbour', 'Possessed Neighbour', 'decision', 'Something talks through him. Live: discard a Holy card, or take 💥 [S] twice (free with Faith B+); the thing inside talks (reveal an Evidence card), and he follows you. At midnight flip 🪙: tails, it takes over: he attacks you (💥 [S]) and is lost. Die: leave him.', { survivor: true }),
-  E('frightened-twins', 'Frightened Twins', 'decision', 'Two children in a cupboard. Live: give up a white 🎲 (from your defense or your reserve) to coax them out; one knows a shortcut (a Hidden Passage from here to an Investigation space within 10), and they follow you. Two survivors. Die: leave them.', { survivor: true }),
+  E('frightened-twins', 'Frightened Twins', 'decision', 'Two children in a cupboard. Live: give up a white 🎲 (from your defense or your reserve) to coax them out; one knows a shortcut (a Hidden Passage from here to an Investigation space within 10), and they follow you. Two survivors. Die: leave them.', { survivor: true, off: true }),
   E('sleepwalker', 'Sleepwalker', 'decision', 'Walking the streets in his pyjamas. Live: let him be; he walks to the van on his own, 3 spaces a round, and any hit within a space of him kills him. Die: leave him.', { survivor: true }),
   E('escaped-inmate', 'Escaped Inmate', 'decision', 'Still in cuffs. Live: give him a Weapon; he follows you and fights: once, he cancels a monster attack on you. On any turn you end in the dark, flip 🪙: tails, he’s gone (neither Live nor Die). Die: leave him.', { survivor: true }),
   // Safe places, and cards that help survivors live (docs/SURVIVOR_CARDS.md B, D).

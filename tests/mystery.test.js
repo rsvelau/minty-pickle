@@ -174,7 +174,7 @@ test('at midnight a found Lair is where the monster rises', () => {
 
 test('at midnight a hidden Lair takes over an undiscovered investigation spot', () => {
   const board = createBoard(street());
-  const { state, events } = newGame(board, { seed: 13, startMode: 'midnight', config: { players: 1 } });
+  const { state, events } = newGame(board, { seed: 13, startMode: 'midnight', config: { players: 1, monsterPick: 'ghul' } });
   const lair = state.mystery.found.find((f) => f.kind === 'lair');
   assert.ok(lair, 'the lair card turned over');
   assert.equal(board.grid.cells[lair.cell].marker, 'investigation');

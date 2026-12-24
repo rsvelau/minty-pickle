@@ -6,7 +6,7 @@ import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
 import { applyDamage } from '../src/game/combat.js';
-import { syncRescues, settleRescues, baitFor, runRange, SAFE_RUN, SEARCHLIGHT_RUN } from '../src/game/rescue.js';
+import { syncRescues, settleRescues, baitFor, runRange, SAFE_RUN, SEARCHLIGHT_RUN, SURVIVOR_SPEC } from '../src/game/rescue.js';
 import { choicesFor } from '../src/game/eventPlay.js';
 
 // A long street (row 5), the van at the east end (x 39), investigation spots at x 6-17; a shop (indoor) at x 20-22
@@ -266,5 +266,15 @@ test('the Wounded Deputy and the Frightened Twins cost a white die: from defense
     assert.ok(t.act({ type: 'event', choice: 'live' }).ok);
     assert.deepEqual(q.defense, [{ kind: 'black', v: 6 }], 'the white defense die goes first');
     assert.equal(q.white, 1);
+  }
+});
+
+test('the Wounded Deputy always looks like his card', () => {
+  for (const seed of [1, 2, 4]) {
+    const s = setup({ players: seed });
+    s.draw('wounded-deputy');
+    const r = s.state.rescues.at(-1), looks = SURVIVOR_SPEC['wounded-deputy'].looks;
+    assert.ok(looks.includes(r.model), r.model);
+    assert.match(r.name, /^Deputy /);
   }
 });

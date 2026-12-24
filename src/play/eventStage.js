@@ -10,7 +10,9 @@ import { CURSE, CURSED_PARTS, CURSED_PROPS } from './cursedSights.js';
 import { OFFERS } from './offers.js';
 import { HAZARD_PARTS, HAZARD_PROPS } from './hazardSights.js';
 import { OPPORTUNITY_PARTS, OPPORTUNITY_PROPS } from './opportunitySights.js';
-import { TOWN, TOWN_PARTS, TOWN_PROPS } from './townSights.js';
+import { TOWN, TOWN_PARTS, TOWN_PROPS, CRUISER_PROPS } from './townSights.js';
+import { CRUISER_PARTS, SURVIVOR_PARTS, SURVIVOR_PROPS } from './survivorSights.js';
+import { handPropOf } from '../render/handProps.js';
 import { ACTS } from './eventActs.js';
 import { ART } from './eventArt.js';
 
@@ -101,7 +103,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     }
     return mats.get(key);
   };
-  const propOf = (name) => characters.propPart(CURSED_PARTS.has(name) ? CURSED_PROPS : HAZARD_PARTS.has(name) ? HAZARD_PROPS : OPPORTUNITY_PARTS.has(name) ? OPPORTUNITY_PROPS : TOWN_PARTS.has(name) ? TOWN_PROPS : EVENT_PROPS, name);
+  const propOf = (name) => characters.propPart(CURSED_PARTS.has(name) ? CURSED_PROPS : HAZARD_PARTS.has(name) ? HAZARD_PROPS : OPPORTUNITY_PARTS.has(name) ? OPPORTUNITY_PROPS : TOWN_PARTS.has(name) ? TOWN_PROPS : SURVIVOR_PARTS.has(name) ? SURVIVOR_PROPS : CRUISER_PARTS.has(name) ? CRUISER_PROPS :  EVENT_PROPS, name);
   // A part of the props with its words (or a drawing) on it, in metres.
   function part(name, text, art = null) {
     const inner = propOf(name);
@@ -148,7 +150,14 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     let t = 0, over = false, tail = 0, seed = 7, waiting = false, queue = [...then];
     // What the acts work with (metres, in the scene's frame: x to their left, y up, z ahead of them).
     const kit = {
-      id, out, sight, root, stand, far, open, level, eye, ev, done, sound, part, tail: TAIL, stage: hold ? 'find' : 'all', answer: null, clip,
+      id, out, sight,
+      // An Equipment card's own prop, as it's held (null: nothing to hold).
+      gear(cardId) {
+        const p = handPropOf(cardId), inner = p && characters.propPart(p.model, p.family);
+        if (!inner) return null;
+        const o = new THREE.Group(); inner.position.set(0, 0, 0); inner.scale.setScalar(1); o.add(inner); return o;
+      },
+      short: () => /_Short$/.test(clip), root, stand, far, open, level, eye, ev, done, sound, part, tail: TAIL, stage: hold ? 'find' : 'all', answer: null, clip,
       // A shape of the game's own (glass, sand), in a flat colour: `glow` 0-1, `clear`: how much shows through it.
       shape: (geo, col, { glow = 0, clear = 0 } = {}) => { const o = new THREE.Mesh(geo, plain(col, glow, clear)); o.frustumCulled = false; o.raycast = () => {}; return o; },
       // Light in the air: its opacity is the act's to set.
@@ -158,8 +167,10 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
         const them = characters.make(`inv:${model}`), o = new THREE.Group();
         o.add(them.root); o.scale.setScalar(1 / m(1)); root.add(o);
         them.play(loop);
-        people.push({ ch: them, loop }); own.push(() => them.dispose());
-        return { root: o, ch: them };
+        const p = { ch: them, loop, once: null };
+        people.push(p); own.push(() => them.dispose());
+        // act(clip, then): once through, and on to `then` (null: they stay as it leaves them).
+        return { root: o, ch: them, act: (c, then = c) => { p.loop = then; p.once = c; them.play(c); if (c !== then) them.oneShot.hold = true; } };
       },
       // A picture of the game's own, in metres, facing them: draw(g, w, h, ...args) paints it, again whenever it's called.
       // `glow`: it lights itself. `px`: how wide it's drawn.
@@ -198,7 +209,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
       line: (col, thick, sag = 0) => {
         const n = sag ? 5 : 1, geo = new THREE.BoxGeometry(thick, thick, 1), bits = [], A = new THREE.Vector3(), B = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), way = new THREE.Vector3(), look = new THREE.Vector3(0, 0, 1);
         for (let k = 0; k < n; k++) { const b = new THREE.Mesh(geo, plain(col)); b.frustumCulled = false; b.raycast = () => {}; root.add(b); bits.push(b); }
-        return { set(a, b, slack = sag) {
+        return { show(on) { for (const b of bits) b.visible = on; }, set(a, b, slack = sag) {
           const on = (u, out) => out.lerpVectors(a, b, u).addScaledVector(up, -slack * 4 * u * (1 - u));
           bits.forEach((bit, k) => {
             on(k / n, A); on((k + 1) / n, B);
@@ -216,7 +227,12 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
       if (waiting && ch.oneShot?.name !== hold) ch.play(hold);       // (something cut in: a flinch)
       const os = !waiting && ch.oneShot?.name === clip ? ch.oneShot : null;
       t = os ? Math.max(t, os.action.time) : t + dt;
-      for (const p of people) { p.ch.update(dt, {}); if (p.ch.oneShot?.name !== p.loop) p.ch.play(p.loop); }
+      for (const p of people) {
+        p.ch.update(dt, {});
+        const o = p.ch.oneShot;
+        if (p.once && o?.name === p.once && (!p.loop || o.action.time < o.action.getClip().duration - 0.03)) continue;
+        if (p.loop && o?.name !== p.loop) { p.once = null; p.ch.play(p.loop); }
+      }
       root.updateMatrixWorld(true);
       ch.root.updateMatrixWorld(true);
       act(dt, t);

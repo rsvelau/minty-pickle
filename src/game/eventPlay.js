@@ -223,7 +223,9 @@ export function answerEvent(state, board, action, ctx, events) {
   const answer = { type: 'eventAnswer', id: pe.id, seat: pe.seat, cell: pe.cell, choice: action.choice, late: pastMidnight(state) };
   const first = events.push(answer), shift = state.clockShift ?? 0;
   if (action.cell !== undefined) answer.to = action.cell;
+  const had = new Set(pl.inventory.equipment);
   witnessed(state, pe.id, answer, () => runEvent(state, board, pe.id, action.choice, pe.cell, ctx, events, action));
+  if (SURVIVOR_CARDS.has(pe.id) && action.choice === 'live') answer.got = pl.inventory.equipment.filter((e) => !had.has(e)).map((e) => ({ id: e.id, label: e.label }));   // (what they gave)
   const coin = events.slice(first).find((e) => e.type === 'coin');
   if (pe.id === 'ominous-vhs' && action.choice !== 'skip') {
     const cells = events.slice(first).find((e) => e.type === 'exposed')?.cells ?? [];

@@ -40,10 +40,12 @@ test('eventDeck 0 keeps every card', () => {
   assert.equal(state.decks.events.length, EVENT_DECK.length + MINDSET_CARDS.length);
 });
 
-test('the Lost Child is out of the game: never dealt, and gone from a saved deck', () => {
-  assert.deepEqual(EVENT_CARDS.filter((c) => !EVENT_DECK.includes(c)).map((c) => c.id), ['lost-child']);
+test('the Lost Child and the Frightened Twins are out of the game: never dealt, and gone from a saved deck', () => {
+  assert.deepEqual(EVENT_CARDS.filter((c) => !EVENT_DECK.includes(c)).map((c) => c.id).sort(), ['frightened-twins', 'lost-child']);
   const { state } = newGame(board(), { seed: 3, config: { monsterPick: 'werewolf', eventDeck: 0 } });
-  assert.ok(!state.decks.events.includes('lost-child'));
-  state.decks.events.push('lost-child');
-  assert.ok(!migrateState(JSON.parse(JSON.stringify(state))).decks.events.includes('lost-child'));
+  for (const id of ['lost-child', 'frightened-twins']) {
+    assert.ok(!state.decks.events.includes(id));
+    state.decks.events.push(id);
+    assert.ok(!migrateState(JSON.parse(JSON.stringify(state))).decks.events.includes(id));
+  }
 });

@@ -1,9 +1,10 @@
-// The scenes that stop for a choice: Cursed Objects, Opportunities and the Hidden Passage. Which clip plays when. Pure.
+// The scenes that stop for a choice: Cursed Objects, Opportunities, the Hidden Passage and the survivors. Which clip plays when. Pure.
 import { CURSED } from './cursedSights.js';
 import { OPPORTUNITIES } from './opportunitySights.js';
 import { PASSAGE } from './townSights.js';
+import { SURVIVORS } from './survivorSights.js';
 
-export const OFFERS = { ...CURSED, ...OPPORTUNITIES, 'hidden-passage': PASSAGE };
+export const OFFERS = { ...CURSED, ...OPPORTUNITIES, 'hidden-passage': PASSAGE, ...SURVIVORS };
 // The clip for a part of a scene: 'find', 'leave' or one of its endings. (`sight.other`: found by its other way.)
 export function offerClip(id, part, short, sight = null) {
   const o = OFFERS[id];

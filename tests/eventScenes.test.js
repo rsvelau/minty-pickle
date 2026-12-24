@@ -7,6 +7,8 @@ import { SIGHTS, MINDSET_CLIPS, EVENT_PARTS, PARTS_OF, SHOTS, clipFor, sightFor,
 import { CURSE, CURSED, CURSED_PARTS, CURSED_SIGHTS } from '../src/play/cursedSights.js';
 import { OPPORTUNITIES, OPPORTUNITY_PARTS, OPPORTUNITY_SIGHTS } from '../src/play/opportunitySights.js';
 import { TOWN, TOWN_PARTS, TOWN_SIGHTS, townClip } from '../src/play/townSights.js';
+import { SURVIVORS, SURVIVOR_PARTS, SURVIVOR_SIGHTS, lookOf, theirClip } from '../src/play/survivorSights.js';
+import { SURVIVOR_SPEC } from '../src/game/rescue.js';
 import { offerClip, offerClips, offerPart } from '../src/play/offers.js';
 import { PORTRAIT_CURSE } from '../src/game/eventPlay.js';
 import { EVENT_CARDS, MINDSET_BY_ID } from '../src/game/cards/events.js';
@@ -14,7 +16,7 @@ import { BUILDING_TYPES } from '../src/core/buildings.js';
 import { ART } from '../src/play/eventArt.js';
 import { ACTS } from '../src/play/eventActs.js';
 import { HAZARDS, HAZARD_PARTS, HAZARD_SIGHTS, flicker, hazardCells } from '../src/play/hazardSights.js';
-import { createCharacters, EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, LOOPS } from '../src/render/characters.js';
+import { createCharacters, EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, EVENT_LIBRARY_4, LOOPS } from '../src/render/characters.js';
 
 const MODELS = new URL('../public/models/', import.meta.url);
 const bytes = async (file) => { const b = await readFile(new URL(file, MODELS)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
@@ -263,7 +265,34 @@ test('every plain Event has its scene anywhere, its props are built, and each wa
   for (const part of ['find', 'use', 'leave']) for (const short of [false, true]) if (part !== 'leave') assert.ok(ch.has(offerClip('hidden-passage', part, short)), part);
 });
 
-test('the Lost Child is out of the Event deck, its rules kept', async () => {
+test('a survivor looks like their card, and each part of their scene has its clip for both, as long as each other', async () => {
+  const read = async (f) => { const b = Buffer.from(await bytes(f)); return { b, j: JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) }; };
+  const props = await read('props/survivor-props.glb'), lib = await read('investigators/event-clips-4.glb');
+  assert.deepEqual(props.j.scenes[props.j.scene ?? 0].nodes.map((i) => props.j.nodes[i].name).sort(), [...SURVIVOR_PARTS].sort());
+  assert.ok(props.b.length <= 150 * 1024 && lib.b.length <= 450 * 1024);
+  const chars = createCharacters();
+  const glb = await readFile(new URL('./fixtures/placeholder-investigator.glb', import.meta.url));
+  await chars.fromBuffer('inv:a', glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength));
+  await chars.fromBuffer(EVENT_LIBRARY_4, await bytes('investigators/event-clips-4.glb'));
+  const ch = chars.make('inv:a', { keepStatic: true }), long = (n) => { assert.ok(ch.has(n), n); return ch.actions[n].getClip().duration; };
+  for (const [id, s] of Object.entries(SURVIVORS)) {
+    assert.ok(ACTS[s.name] && SHOTS[id]?.pair && SURVIVOR_SPEC[id].looks.length > 1, id);
+    for (const l of SURVIVOR_SPEC[id].looks) assert.ok((await stat(new URL(`investigators/${l}.glb`, MODELS))).size > 0, l);
+    assert.equal(lookOf(id), SURVIVOR_SPEC[id].looks[0]);
+    for (const n of [s.clips.hold, s.theirs.hold, s.rest]) assert.ok(long(n) && LOOPS.has(n), n);
+    for (const part of ['find', ...s.endings, 'leave']) for (const short of [false, true]) {
+      const mine = part === 'leave' ? s.leave : offerClip(id, part, short);
+      assert.ok(Math.abs(long(mine) - long(theirClip(id, part, short))) < 0.06, `${id}: ${part}`);
+      assert.ok(long(mine) <= 6);
+    }
+    for (const use of [null, ...Object.keys(BUILDING_TYPES)]) assert.ok(sightFor(id, board({ area: 'indoor', sub: 'wood', use, walkable: true }), 0), `${id} in ${use}`);
+    for (const sub of ['street', 'grass']) assert.ok(sightFor(id, board({ area: 'outdoor', sub, walkable: true }), 0).car);
+    for (const x of SURVIVOR_SIGHTS[id]) assert.ok(x.car || SURVIVOR_PARTS.has(x.stand) || TOWN_PARTS.has(x.stand), x.id);
+    for (const a of [{ got: [] }, { got: [{ label: 'Silvered Pocket Watch' }] }]) assert.ok(s.says(a).length < 80);
+  }
+});
+
+test('the Lost Child and the Frightened Twins are out of the Event deck, their rules kept', async () => {
   const { EVENT_DECK, EVENT_BY_ID } = await import('../src/game/cards/events.js');
-  assert.ok(EVENT_BY_ID['lost-child']?.off && !EVENT_DECK.some((c) => c.id === 'lost-child'));
+  for (const id of ['lost-child', 'frightened-twins']) assert.ok(EVENT_BY_ID[id]?.off && !EVENT_DECK.some((c) => c.id === id), id);
 });

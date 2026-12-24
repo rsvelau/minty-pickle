@@ -44,7 +44,7 @@ Each has a cost (Live), a benefit (given at once), and some have a **twist** whi
 | A10 | **Doctor on Call** | 2 ◉ Obols | Heals one investigator within 3: 1 tier on every track | Field medicine: once, she heals her escort 1 tier at the start of their turn |
 | A11 | **Hunter in a Tree Stand** | End your movement (talk him down) | His rifle: draw Equipment until a Long range skill | Spots for you: you see markers 2 spaces farther |
 | A12 | **Possessed Neighbour** | Discard a Holy card, or take 💥 [S] twice | The thing inside talks: reveal an Evidence card | At midnight flip 🪙: tails, it takes over: he attacks you (💥 [S]) and is lost |
-| A13 | **Frightened Twins** | Exhaust a defense 🎲 | One knows a shortcut: a **Hidden Passage** from here to an Investigation space within 10 | Two survivors (as A6) |
+| A13 | **Frightened Twins** (out of the deck, 2026-12-24) | Exhaust a defense 🎲 | One knows a shortcut: a **Hidden Passage** from here to an Investigation space within 10 | Two survivors (as A6) |
 | A14 | **Sleepwalker** | None up front | Nothing: he just wanders | He walks on his own: each round he moves 3 toward the van, and is killed by any hit on anyone within 1 |
 | A15 | **Escaped Inmate** | Give him a Weapon | He fights: once, he cancels a monster attack on his escort | He may run: on any turn you end in the dark, flip 🪙: tails, he's gone (neither Live nor Die) |
 

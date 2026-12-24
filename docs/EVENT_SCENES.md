@@ -147,7 +147,21 @@ from outside).
 - `resolveEvent` puts what came of it on the event as `out` (`witnessed`): the scene and its line are told from that.
 - `door` scenes play at the nearest fitting door (`doorPose`); a clip's `cut` brings what `visit` names, its own camera with it.
 - What's left on the board is hidden until its scene is over. Light in the air (`softLight.js`) has no edge: shells and plain cones look like bubbles and paper.
-- The Lost Child is out of the deck (designer, 2026-12-24: no playable children): `off: true` in `cards/events.js`; its rules stay for saved games.
+- The Lost Child and the Frightened Twins are out of the deck (designer, 2026-12-24: no playable children): `off: true` in `cards/events.js`; their rules stay for saved games.
+
+## The survivors (Decisions)
+Two people acting together. Three parts: they **meet**, you choose, then the survivor is **helped** or **left**. Leaving is the same for
+each (designer: a quiet walk away): a hand reaches out, they hesitate, and go. Never a death, never blood: bandages, slings, splints.
+
+| Survivor | What's seen | By place |
+|---|---|---|
+| Wounded Deputy (trial) | down, holding his arm; they bandage it, he hands something over, they help him up | against his cruiser; indoors a sideboard, a counter, a pew |
+
+- `src/play/survivorSights.js` (pure): where the survivor is (`at`, `turn`), their clips beside the investigator's (`theirs`, the same length), what they
+  wear afterwards (`wears`). `survivorActs.js`: `other()` runs the survivor, `walkOff()` the leaving. Clips: `make_event_anims_4.py`.
+- They always look like their card: `rescue.js` `SURVIVOR_SPEC` `looks` (the first nobody on the team is wearing).
+- The board's own figure waits for the scene's to go, then stays where it was (`view.found`), in its `rest` loop until helped.
+- What's handed over is the card dealt (`answer.got`), with its own hand prop. A shot with `pair` keeps either from hiding the other.
 
 ## How it works
 - `src/play/eventSights.js` (pure): each Mindset's sights: places (`at`), parts, words. `sightFor` takes a sight of the
@@ -168,11 +182,11 @@ from outside).
 
 ## Budgets
 `event-clips.glb` 450 KB (436 with the Mindsets and the Cursed Objects: nearly full, so from the Hazards on it's `event-clips-2.glb`, 450 KB (298), `make_event_anims_2.py`; packed with `--thin=0.25`), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
-150 KB (57), `hazard-props.glb` 150 KB (105), `opportunity-props.glb` 150 KB (95), `truck.glb` 100 KB (31), 460 triangles a part, no new bones. A stand is
+150 KB (57), `hazard-props.glb` 150 KB (105), `opportunity-props.glb` 150 KB (95), `truck.glb` 100 KB (31), `event-clips-4.glb` 450 KB (89) and `survivor-props.glb` 150 KB (18) for the survivors, 460 triangles a part, no new bones. A stand is
 0.74 m high and a box 0.38 x 0.30 x 0.24 m, so the acting fits every sight. Full version 6 s at most, short 2.5.
 
 ## Checking one
 Dev edition: Extras → Cutscenes → Mindset · <name> plays every sight (a man, a woman, an officer), then the short one. From a
 test page: `__reviewMindset('reckless', 'pool')`; `__sceneStep = 0.1` moves a scene on by that much (0: it holds still). A Cursed Object's scenes take
-the endings in turn; `__reviewEnding = n` picks one (`review` in cursedSights.js). Check at a phone's shape too
+the endings in turn; `__reviewEnding = n` picks one (−1: left), `__reviewShort = 1` its short version (`review` in cursedSights.js). Check at a phone's shape too
 (390 x 844): the camera stands further back there, and walls get in the way.

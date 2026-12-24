@@ -38,6 +38,7 @@ import { heldPropOf, propGrow, KIT, SIGNATURE } from '../render/handProps.js';
 import { CURSE, CURSED_PROPS } from './cursedSights.js';
 import { OFFERS, offerClip, offerClips, offerPart } from './offers.js';
 import { BOARDING, OPPORTUNITY_PROPS } from './opportunitySights.js';
+import { SURVIVORS, SURVIVOR_PROPS, lookOf } from './survivorSights.js';
 import { TOWN, TOWN_PROPS, CRUISER_PROPS, HELICOPTER_PROPS, townClip } from './townSights.js';
 import { createVisits, LANE } from './townVisits.js';
 import { createTruck, TRUCK_PROPS, TRUCK_SIDE, TRUCK_TOP } from './truck.js';
@@ -422,7 +423,7 @@ export function createPlay({
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
     characters.want(`prop:${KIT}`).catch(() => {});   // the hand props (docs/SKILL_ANIMATIONS.md D4)
     characters.want(`prop:${SIGNATURE}`).catch(() => {});   // the legendaries' and one-offs' own (Phase 5)
-    for (const p of [EVENT_PROPS, CURSED_PROPS, HAZARD_PROPS, OPPORTUNITY_PROPS, TRUCK_PROPS, TOWN_PROPS, CRUISER_PROPS, HELICOPTER_PROPS]) characters.want(`prop:${p}`).then(() => { if (p === TOWN_PROPS) { for (const [k, o] of travelTokens) if (k.startsWith('hole:')) { group.remove(o); travelTokens.delete(k); } } if (p === HAZARD_PROPS) syncHazards(); if (p === OPPORTUNITY_PROPS) syncHideouts(); if (p === TRUCK_PROPS || p === TOWN_PROPS) syncTravel(); }).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
+    for (const p of [EVENT_PROPS, CURSED_PROPS, HAZARD_PROPS, OPPORTUNITY_PROPS, TRUCK_PROPS, TOWN_PROPS, SURVIVOR_PROPS, CRUISER_PROPS, HELICOPTER_PROPS]) characters.want(`prop:${p}`).then(() => { if (p === TOWN_PROPS) { for (const [k, o] of travelTokens) if (k.startsWith('hole:')) { group.remove(o); travelTokens.delete(k); } } if (p === HAZARD_PROPS) syncHazards(); if (p === OPPORTUNITY_PROPS) syncHideouts(); if (p === TRUCK_PROPS || p === TOWN_PROPS) syncTravel(); }).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
   }).catch((err) => console.error(err));
 
   // A skill's prop in the hand while its clip plays (docs/SKILL_ANIMATIONS.md D5): attached at the socket as the
@@ -1033,6 +1034,7 @@ export function createPlay({
   // same Blender figure they'll have as an investigator), walking and idling with its own clips; the code-built
   // civilian stands in until the model loads, or when there's none.
   view.rescues = new Map();
+  view.found = new Map();      // where a scene has each survivor it's about
   function dressRescue(n, r) {
     const key = r.model ? `inv:${r.model}` : null;
     if (!key || n.ch) return;
@@ -1045,6 +1047,13 @@ export function createPlay({
     n.ch = ch;
     n.fig.userData.body.visible = false;     // the civilian's body (and the Adze's green aura) give way to the model
     n.fig.add(ch.root);
+    n.rest = SURVIVORS[r.card]?.rest ?? null;
+  }
+  // What they came away with (a bandage).
+  function wearRescue(n, w) {
+    const o = characters.propPart(SURVIVOR_PROPS, w.part), bone = n.ch.root.getObjectByName(w.bone);
+    if (!o || !bone) return;
+    o.scale.setScalar(1); o.position.y = w.along; bone.add(o); n.worn = true;
   }
   function tickRescues(t, s, dt, stepTime) {
     const list = s.rescues ?? [];
@@ -1068,7 +1077,10 @@ export function createPlay({
         const k = tow.get(r.seat) ?? 0; tow.set(r.seat, k + 1);
         const a = view.actors[r.seat].at;
         goal = { x: a.x + 0.22 - 0.16 * k, y: a.y, z: a.z + 0.22 };
-      } else { const p = centreOf(r.cell); goal = { x: p.x + 0.2, y: p.y, z: p.z - 0.2 }; }
+      } else { const p = centreOf(r.cell); goal = view.found.get(r.id) ?? { x: p.x + 0.2, y: p.y, z: p.z - 0.2 }; }
+      const found = view.found.get(r.id), lying = ['met', 'left'].includes(r.status);
+      n.fig.visible = ![scenes.cur, scenes.wait, ...scenes.more].some((c) => c?.sv === r.id);      // (the scene has its own of them)
+      if (found && (lying || !n.fig.visible)) { goal = found; n.fig.position.set(found.x, found.y, found.z); n.fig.rotation.y = found.face; }
       // Walk there at an investigator's pace (a little quicker when far behind), not a snap: the board keeps
       // drawing while anyone is still on their way (busy()).
       const gx = goal.x - n.fig.position.x, gz = goal.z - n.fig.position.z, dist = Math.hypot(gx, gz);
@@ -1084,6 +1096,9 @@ export function createPlay({
         const moving = !dead && step > 1e-4;
         if (moving) n.fig.rotation.y += (((Math.atan2(dx, dz) - n.fig.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 10);
         if (dead && !n.ch.dead) n.ch.die(); else if (!dead && n.ch.dead) n.ch.revive();
+        if (n.rest) n.ch.stand(lying ? n.rest : null);
+        const wears = SURVIVORS[r.card]?.wears;
+        if (wears && !n.worn && r.status === 'following') wearRescue(n, wears);
         n.ch.update(dt, { moving, speed });
       } else n.fig.userData.tick(t);
     }
@@ -1308,12 +1323,12 @@ export function createPlay({
     return n;
   }
   // How much stands where a scene's props would, in front of someone at `foot` facing `yaw` (0: clear floor).
-  function clutter(foot, yaw, pieces) {
+  function clutter(foot, yaw, pieces, big = 1) {
     let n = 0;
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
-    for (const up of [0.3, 0.65, 1.2]) for (const side of [-0.45, 0, 0.45]) {
+    for (const up of [0.3, 0.65, 1.2]) for (const side of [-0.45 * big, 0, 0.45 * big]) {
       filmRay.set(tmp.set(foot.x + fz * m(side), foot.y + m(up), foot.z - fx * m(side)), new THREE.Vector3(fx, 0, fz));
-      filmRay.near = 0; filmRay.far = m(1.15);
+      filmRay.near = 0; filmRay.far = m(1.15 * big);
       filmHits.length = 0;
       for (const [o, mx] of pieces) {
         filmProbe.geometry = o.geometry; filmProbe.material = o.material; filmProbe.matrixWorld.copy(mx);
@@ -1506,6 +1521,7 @@ export function createPlay({
     const sight = opts.board ? BOARDING : opts.sight ? sightById(e.id, opts.sight) : sightFor(e.id, grid, cell, (g()?.turn ?? 0) * 31 + cell);
     if (!sight) return false;
     const w = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, auto: opts.auto, hides: opts.hides, board: opts.board, out: opts.out ?? e.out ?? {}, says: TOWN[e.id] ? [TOWN[e.id].says(opts.out ?? e.out ?? {}), TOWN[e.id].good(opts.out ?? e.out ?? {})] : HAZARDS[e.id] ? [HAZARDS[e.id].says, false] : e.id === 'decrepit-truck' && !opts.board ? [OFFERS[e.id].says(), true] : undefined, patience: opts.patience, since: performance.now() };
+    if (SURVIVORS[e.id]) { const r = (g()?.rescues ?? []).findLast((x) => x.card === e.id && x.status === 'met'); w.sv = r?.id; w.out = { ...w.out, model: r?.model ?? lookOf(e.id) }; }
     for (const n of townCast(w)) characters.want(`inv:${n}`).catch(() => {});
     if (scenes.wait || scenes.cur?.answered || (scenes.cur && TOWN[scenes.cur.id])) scenes.more.push(w); else scenes.wait = w;
     return true;
@@ -1594,7 +1610,7 @@ export function createPlay({
   // --- the plain Events: at a door, or with something the camera goes to (townVisits.js) ---
   const visits = createVisits({ characters, terrainify, sound: (n) => sfx(n) });
   // Which of the roster's models a scene needs besides whoever is in it.
-  const townCast = (w) => (TOWN[w.id]?.person && w.out.live ? [w.out.teller ?? 'okoro'] : TOWN[w.id]?.visit === 'stretcher' ? [...visits.cast, w.out.saved?.[0]?.model].filter(Boolean) : TOWN[w.id]?.visit === 'helicopter' ? [w.out.saved?.[0]?.model].filter(Boolean) : []);
+  const townCast = (w) => (SURVIVORS[w.id] ? [w.out.model] : TOWN[w.id]?.person && w.out.live ? [w.out.teller ?? 'okoro'] : TOWN[w.id]?.visit === 'stretcher' ? [...visits.cast, w.out.saved?.[0]?.model].filter(Boolean) : TOWN[w.id]?.visit === 'helicopter' ? [w.out.saved?.[0]?.model].filter(Boolean) : []);
   const townReady = (w) => townCast(w).every((n) => characters.has(`inv:${n}`));
   // The doors a scene can play at.
   function townDoors(w) {
@@ -1698,7 +1714,10 @@ export function createPlay({
     const open = filmSides(grid, w.cell, a.face ?? 0, unlockedFn(g(), board)).map(([dx, dy]) => Math.atan2(dx, dy));
     const off = (y) => Math.abs(((y - (a.face ?? 0) + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
     if (open.length) {
-      const pieces = piecesNear(a.at, m(1.3)), full = new Map(open.map((y) => [y, clutter(a.at, y, pieces)]));   // (not into a pew or a counter, if there's a way that isn't)
+      const pieces = piecesNear(a.at, m(w.sight.car ? 3.4 : SURVIVORS[w.id] ? 2 : 1.3)), sv = SURVIVORS[w.id];
+      // (Room for the survivor's legs as well.)
+      const legs = (y) => { if (!sv) return 0; const [x, z] = sv.at, sin = Math.sin(y), cos = Math.cos(y); return clutter({ x: a.at.x + m(x * cos + z * sin), y: a.at.y, z: a.at.z + m(z * cos - x * sin) }, y + sv.turn, pieces); };
+      const full = new Map(open.map((y) => [y, clutter(a.at, y, pieces, w.sight.car ? 2.5 : sv ? 1.5 : 1) + legs(y)]));   // (not into a pew or a counter, if there's a way that isn't)
       a.face = open.sort((p, q) => full.get(p) - full.get(q) || off(p) - off(q))[0];
     }
     // A Hazard is on the space already, unseen: they turn to where it will be, and the scene opens it.
@@ -1710,6 +1729,8 @@ export function createPlay({
       a.face = y - Math.PI / 2;
       f.fig.position.copy(a.at);
     }
+    // The survivor stays where the scene has them, until they're on their feet and following.
+    if (w.sv) { const [x, z] = SURVIVORS[w.id].at, sin = Math.sin(a.face), cos = Math.cos(a.face); view.found.set(w.sv, { x: a.at.x + m(x * cos + z * sin), y: a.at.y, z: a.at.z + m(z * cos - x * sin), face: a.face + SURVIVORS[w.id].turn }); }
     // At a door: they're there on the cut, and back after. (None that will do: only what it did.)
     let at = w.cell;
     if (TOWN[w.id]?.door) {
@@ -1764,7 +1785,7 @@ export function createPlay({
     if (c.scene.held) {
       if (c.heldAt === undefined) { c.heldAt = 0; document.body.classList.remove('combat-cam'); onChange(); }     // (the choice comes up)
       c.heldAt += dt;
-      if (c.auto) { if (c.heldAt > 1) { if (c.auto.choice === 'hide') { g().players[c.seat].hiding = { until: Infinity }; g().travel.hiding[0].used = true; } sceneAnswer({ id: c.id, seat: c.seat, ...c.auto }); } }
+      if (c.auto) { if (c.heldAt > 1) { if (c.auto.choice === 'hide') { g().players[c.seat].hiding = { until: Infinity }; g().travel.hiding[0].used = true; } if (c.sv) Object.assign(g().rescues[0], { status: c.auto.choice === 'live' ? 'following' : 'left', seat: c.seat }); sceneAnswer({ id: c.id, seat: c.seat, ...c.auto }); } }
       else if (g()?.pendingEvent?.id !== c.id) { endScene(); return; }                          // (nothing left to choose: another game, a step back)
     }
     if (c.fell !== undefined) c.fell += dt;
@@ -1842,7 +1863,7 @@ export function createPlay({
     return c;
   }
   // The scene's shot: near, a little to one side of their face, them and the thing in front of them.
-  function filmScene(seat, face, { turns, up, size, ahead: far = 0.5, over = 0 } = SHOTS.reckless, on = view.actors[seat].vis) {
+  function filmScene(seat, face, { turns, up, size, ahead: far = 0.5, over = 0, pair = null } = SHOTS.reckless, on = view.actors[seat].vis) {
     const a = view.actors[seat];
     if (!view.follow || view.hold || !a?.at || g()?.tutorial) return false;
     const y = a.at.y + terrainHeight(a.at.x, a.at.z, { bridge: true });
@@ -1856,9 +1877,9 @@ export function createPlay({
       const X = cx + Math.round(p.x - c.x), Y = cy + Math.round(p.z - c.z);
       return grid.inBounds(X, Y) ? ids[grid.index(X, Y)] === ids[on] : ids[on] < 0;
     };
-    const pieces = piecesNear(a.at, full + 0.3), foot = new THREE.Vector3(a.at.x, a.at.y, a.at.z), thing = new THREE.Vector3(a.at.x + fx * m(0.75), a.at.y, a.at.z + fz * m(0.75)), from = new THREE.Vector3(), pos = new THREE.Vector3();
+    const pieces = piecesNear(a.at, full + 0.3), foot = new THREE.Vector3(a.at.x, a.at.y, a.at.z), [tx, tz] = pair ?? [0, 0.75], thing = new THREE.Vector3(a.at.x + m(fx * tz + fz * tx), a.at.y, a.at.z + m(fz * tz - fx * tx)), from = new THREE.Vector3(), pos = new THREE.Vector3();
     let best = -1;
-    look: for (const [pitch, near] of [...(over ? [[over, 1]] : []), [0.16, 1], [0.4, 1], [0.16, 0.78], [0.75, 1], [0.5, 0.78], [1.1, 1], [1.3, 1]]) {
+    look: for (const [pitch, near] of [...(over ? [[over, 1]] : []), [0.16, 1], [0.4, 1], [0.16, 0.78], ...(pair ? [[0.16, 0.6], [0.4, 0.78], [0.4, 0.6], [0.4, 0.5], [0.75, 0.6], [0.75, 0.5]] : []), [0.75, 1], [0.5, 0.78], [1.1, 1], [1.3, 1]]) {
       const dist = full * near;
       for (const turn of turns) {
         const h = Math.cos(pitch) * dist;
@@ -1868,8 +1889,14 @@ export function createPlay({
         const lift = terrainHeight(from.x, from.z, { bridge: true });
         from.y = Math.max(mid.y + Math.sin(pitch) * dist - lift, a.at.y + m(0.4));
         if (!ours(from)) continue;
-        const seen = seenFrom(from, foot, pieces) * 2 + seenFrom(from, thing, pieces, LOW);   // (them first, then what they see)
-        if (seen > best) { best = seen; pos.copy(from); pos.y += lift; }
+        let seen = seenFrom(from, foot, pieces) * 2 + seenFrom(from, thing, pieces, LOW);   // (them first, then what they see)
+        // (Two of them: neither behind the other.)
+        if (pair) {
+          const p = Math.atan2(foot.x - from.x, foot.z - from.z), q = Math.atan2(thing.x - from.x, thing.z - from.z);
+          if (Math.abs(Math.atan2(Math.sin(p - q), Math.cos(p - q))) < 0.18) seen -= 5;
+        }
+        const worth = seen - (pair ? pitch * 4 : 0);     // (from above, neither has a face)
+        if (worth > best) { best = worth; pos.copy(from); pos.y += lift; }
         if (seen === 15) break look;
       }
     }
@@ -2739,7 +2766,7 @@ export function createPlay({
           for (const [, n] of view.rescues) { group.remove(n.fig); n.ch?.dispose(); }
           for (const [, m] of view.safeMarks) group.remove(m);
           view.safeMarks.clear();
-          view.rescues.clear();
+          view.rescues.clear(); view.found.clear();
           swarmGuide.reset();   // a new or loaded game: its swarms aren't new arrivals
           view.actors = [];
           placeAll(true);
