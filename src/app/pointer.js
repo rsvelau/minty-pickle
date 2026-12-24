@@ -20,6 +20,7 @@ import { hoverBox } from '../render/tileLook.js';
 import { syncPowerOut } from '../play/playView.js';
 import { tapMode, tapGo, lowCam } from '../play/tapMove.js';
 import { tapCompanion } from '../play/orders.js';
+import { hazardLabel } from '../play/hazardLabel.js';
 import * as homeBoard from '../play/homeBoard.js';
 
 // Run once at startup (called from src/main.js, in order).
@@ -248,6 +249,9 @@ function playTap(ev) {
     if (cellPick.cells.has(i)) cellPick.onPick(i);
     return;
   }
+  // A Hazard: the first tap says what it is; the next goes there, as any other space.
+  const spot = gridPoint(ev), hazard = spot && play.hazardAt(spot.gx, spot.gy);
+  if (hazard && hazardLabel(hazard)) return;
   if (cell && tapMode() && tapCompanion(grid.index(cell.x, cell.y))) return;
   if (cell && tapMode() && tapGo(grid.index(cell.x, cell.y))) return;
   if (tapMode() && play.state.phase !== 'driving' && !lowCam()) return;   // (a tap out of reach does nothing)

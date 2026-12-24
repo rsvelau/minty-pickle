@@ -54,6 +54,24 @@ counter, marked down three times (curio shop, market, boutique); the donations (
 No clocks in the hourglass's props ("Every Clock Stopped" is evidence). The portrait, the blackboard and the mirror stand by
 themselves, with a tag. The mirror always stands upright, facing them; the blackboard has plain sentences, never symbols; the Spirit Board is a toy in its box.
 
+## The Hazards
+**Rule (designer, 2026-12-24): the town falling apart, never a creature's doing; each has a plain cause that can be seen.** No
+choice: they notice it, it happens to them, they get clear. The object then **stays on its space all night in place of the red
+disc**; a tap on it shows a small label (name and rule), a second tap goes there. Traps the players lay keep their discs.
+
+| Hazard | Scene | On the board | Indoors / street / other ground |
+|---|---|---|---|
+| Sinkhole | The ground goes under one foot; arms windmilling, back off it, a look over the edge | A deep hole, its edge broken | Rotten floorboards, a plank tips in / tarmac, a traffic cone slides in / earth, the cone |
+
+Still to build: Flooded Out, Flickering Lights, Overgrown Brambles, Consecrated Ash, and a short reaction to entering one later.
+**Not like evidence:** one deep hole: no footprints, no cracks spreading from it, no soil heaped beside it.
+
+- `src/play/hazardSights.js` (pure): sights, clips, the line, the label's rule. `src/play/hazardProps.js`: the objects that stay;
+  `open(k)` shows them, which is the scene's to do. `play.js` `placeHazard` picks the spot: near enough to the finder's feet, clear of furniture
+  (else smaller), the same one after a reload. `src/play/hazardLabel.js`: the label.
+- `src/render/pit.js`: the hole is one flat piece whose shader looks down into it: nothing is cut out of the floor. Its outline `edge()` is
+  also in `make_hazard_props.py`, whose rims fit it: change both.
+
 ## How it works
 - `src/play/eventSights.js` (pure): each Mindset's sights: places (`at`), parts, words. `sightFor` takes a sight of the
   very building first, then a general one. `firstTime`: a sight plays in full once per device, then the ~2 s version.
@@ -68,12 +86,12 @@ themselves, with a tag. The mirror always stands upright, facing them; the black
 - `src/play/play.js` (`eventScene`): waits for the pawn to arrive and any clip to end, turns them to the nearest open
   side with the clearest floor (`clutter`), takes the camera (`filmScene`, `SHOTS`: it stays in their building, glass or not) and clears the menus. A tap ends it, and
   so does moving. The bots wait for it. It waits up to 4 s for the props to load.
-- `render/characters.js`: a second clip library (`manifest.eventClips`); `stand(clip)` sets the idle.
+- `render/characters.js`: the event clip libraries (`manifest.eventClips`); `stand(clip)` sets the idle.
 - Models: `tools/blender/make_event_anims.py`, `make_event_props.py`, then `node tools/blender/meshopt_glb.mjs` on both (`--thin=0.25` for the clips).
 
 ## Budgets
-`event-clips.glb` 450 KB (436 with the Mindsets and the Cursed Objects: nearly full, the next events need a second file; packed with `--thin=0.25`), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
-150 KB (57), 460 triangles a part, no new bones. A stand is
+`event-clips.glb` 450 KB (436 with the Mindsets and the Cursed Objects: nearly full, so from the Hazards on it's `event-clips-2.glb`, 450 KB (19), `make_event_anims_2.py`; packed with `--thin=0.25`), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
+150 KB (57), `hazard-props.glb` 150 KB (30), 460 triangles a part, no new bones. A stand is
 0.74 m high and a box 0.38 x 0.30 x 0.24 m, so the acting fits every sight. Full version 6 s at most, short 2.5.
 
 ## Checking one

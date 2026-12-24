@@ -37,6 +37,8 @@ import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED, moveClips, SYNERGY_CLI
 import { heldPropOf, propGrow, KIT, SIGNATURE } from '../render/handProps.js';
 import { CURSE, CURSED, CURSED_PROPS, cursedClip, cursedClips, cursedPart } from './cursedSights.js';
 import { EVENT_PROPS, MINDSET_CLIPS, SHOTS, mindsetIdle, clipFor, sightFor, sightById, firstTime } from './eventSights.js';
+import { HAZARDS, HAZARD_PROPS } from './hazardSights.js';
+import { createHazardProps } from './hazardProps.js';
 import { createEventStage } from './eventStage.js';
 import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
@@ -410,7 +412,7 @@ export function createPlay({
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
     characters.want(`prop:${KIT}`).catch(() => {});   // the hand props (docs/SKILL_ANIMATIONS.md D4)
     characters.want(`prop:${SIGNATURE}`).catch(() => {});   // the legendaries' and one-offs' own (Phase 5)
-    for (const p of [EVENT_PROPS, CURSED_PROPS]) characters.want(`prop:${p}`).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
+    for (const p of [EVENT_PROPS, CURSED_PROPS, HAZARD_PROPS]) characters.want(`prop:${p}`).then(() => { if (p === HAZARD_PROPS) syncHazards(); }).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
   }).catch((err) => console.error(err));
 
   // A skill's prop in the hand while its clip plays (docs/SKILL_ANIMATIONS.md D5): attached at the socket as the
@@ -1487,11 +1489,11 @@ export function createPlay({
   // A Cursed Object's scene comes in two: they find it, and hold it while the player chooses; sceneAnswer() has the rest.
   // `opts.auto`: an answer it gives itself (a scene that is only looked at).
   function eventScene(e, opts = {}) {
-    const clips = MINDSET_CLIPS[e.id] ?? CURSED[e.id] ?? (e.id === CURSE.id && CURSE), cell = e.cell ?? g()?.players?.[e.seat]?.pos;
+    const clips = MINDSET_CLIPS[e.id] ?? CURSED[e.id] ?? HAZARDS[e.id] ?? (e.id === CURSE.id && CURSE), cell = e.cell ?? g()?.players?.[e.seat]?.pos;
     if (!clips || cell === undefined || view.cutting || !group.visible) return false;
     const sight = opts.sight ? sightById(e.id, opts.sight) : sightFor(e.id, grid, cell, (g()?.turn ?? 0) * 31 + cell);
     if (!sight) return false;
-    const w = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, auto: opts.auto, patience: opts.patience, since: performance.now() };
+    const w = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, auto: opts.auto, says: HAZARDS[e.id] ? [HAZARDS[e.id].says, false] : undefined, patience: opts.patience, since: performance.now() };
     if (scenes.wait || scenes.cur?.answered) scenes.more.push(w); else scenes.wait = w;
     return true;
   }
@@ -1526,9 +1528,12 @@ export function createPlay({
       const pieces = piecesNear(a.at, m(1.3)), full = new Map(open.map((y) => [y, clutter(a.at, y, pieces)]));   // (not into a pew or a counter, if there's a way that isn't)
       a.face = open.sort((p, q) => full.get(p) - full.get(q) || off(p) - off(q))[0];
     }
+    // A Hazard is on the space already, unseen: they turn to where it will be, and the scene opens it.
+    const hz = hazardThings.get(`${w.cell}:${w.id}`);
+    if (hz) a.face = Math.atan2(hz.at.x - a.at.x, hz.at.z - a.at.z);
     const clip = clipOf(w, short);
     const scene = eventStage.start({ id: w.id, ch, at: a.at, yaw: a.face, sight: w.sight, clip, hold: CURSED[w.id]?.clips.hold,
-      name: g()?.players[w.seat]?.name, likeness: () => likeness(a, ch), on: (name) => scenes.cur && happened(scenes.cur, name) });
+      name: g()?.players[w.seat]?.name, likeness: () => likeness(a, ch), far: hz ? Math.hypot(hz.at.x - a.at.x, hz.at.z - a.at.z) / m(1) : undefined, open: hz?.open, eye: camera, on: (name) => scenes.cur && happened(scenes.cur, name) });
     if (!scene) { flushScene(w); w.onEnd?.(); return; }
     f.fig.rotation.y = a.face;
     const torch = f.fig.userData.torch;
@@ -1538,6 +1543,8 @@ export function createPlay({
     document.body.classList.add('combat-cam');   // (the menus stand aside, as for a blow)
   }
   function tickScene(dt) {
+    // (A Hazard nobody has a scene with is simply there.)
+    for (const [key, h] of hazardThings) if (![scenes.cur, scenes.wait, ...scenes.more].some((c) => c && `${c.cell}:${c.id}` === key)) { if (!h.shown && !h.hide) { h.shown = true; h.open(1); } } else if (h.shown || h.hide) { h.shown = h.hide = false; h.open(0); }
     if (!scenes.wait && !scenes.cur && scenes.more.length) { scenes.wait = scenes.more.shift(); scenes.wait.since = performance.now(); }
     const w = scenes.wait, c = scenes.cur;
     if (w && !c) {
@@ -1821,7 +1828,7 @@ export function createPlay({
   function tickLightRings(t, s) {
     lightRings.forEach((o, k) => {
       const pl = s.players[k], a = view.actors[k];
-      o.visible = !!pl && !pl.dead && !pl.escaped && !!a?.at && s.phase !== 'over';
+      o.visible = !!pl && !pl.dead && !pl.escaped && !!a?.at && s.phase !== 'over' && scenes.cur?.seat !== k;
       if (!o.visible) return;
       const lit = litAt(s, board, a.vis ?? pl.pos);
       o.material.color.setHex(lit ? 0xffd25a : 0x4f74ff);
@@ -1877,6 +1884,44 @@ export function createPlay({
     t.colorSpace = THREE.SRGBColorSpace;
     return (hazardTex[key] = t);
   }
+  // The Hazards with an object of their own (hazardProps.js), by the same keys: in the middle of the space, which the
+  // investigators' own spots and ways across leave free, or where the furniture lets it be.
+  const hazardProps = createHazardProps({ characters, terrainify }), hazardThings = new Map();
+  function placeHazard(k, h) {
+    const sight = sightFor(h.id, grid, h.cell);
+    if (!sight) return;
+    const feet = standAt(h.seat ?? 0, h.cell), mid = centreOf(h.cell);
+    mid.lerp(feet, Math.max(0, 1 - m(1.65) / Math.max(1e-6, mid.distanceTo(feet))));      // (near enough to give way under a foot)
+    const down = new THREE.Vector3(0, -1, 0), pieces = piecesNear(mid, 0.4);
+    let best = null;
+    for (const [dx, dz] of [[0, 0], [0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12], [0.16, 0.16], [-0.16, 0.16], [0.16, -0.16], [-0.16, -0.16]]) {
+      const at = new THREE.Vector3(mid.x + dx, mid.y, mid.z + dz);
+      if (at.distanceTo(feet) < m(1.55) || at.distanceTo(feet) > m(1.95)) continue;
+      let n = 0;
+      for (const [x, z] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8], [0.6, 0.6], [-0.6, 0.6], [0.6, -0.6], [-0.6, -0.6]]) {
+        filmRay.set(new THREE.Vector3(at.x + m(x), at.y + m(2.2), at.z + m(z)), down);
+        filmRay.near = 0; filmRay.far = m(2.08);
+        filmHits.length = 0;
+        for (const [o, mx] of pieces) { filmProbe.geometry = o.geometry; filmProbe.material = o.material; filmProbe.matrixWorld.copy(mx); filmProbe.raycast(filmRay, filmHits); if (filmHits.length) { n++; break; } }
+      }
+      if (!best || n < best.n) best = { at, n };
+      if (!n) break;
+    }
+    const at = best?.at ?? mid;
+    if (best?.n) at.lerp(feet, m(0.2) / at.distanceTo(feet));             // (smaller, so its edge stays as near)
+    const thing = hazardProps.make(h.id, sight.made, at, best?.n ? 0.8 : 1);
+    if (!thing) return;                                     // (its model isn't here yet: the disc till then)
+    thing.id = h.id; thing.cell = h.cell; thing.hide = !!h.unseen;
+    thing.open(0);
+    group.add(thing.root);
+    hazardThings.set(k, thing);
+  }
+  // The Hazard under a tap (cell units on the ground), or null: { id, cell, at }.
+  function hazardAt(gx, gy) {
+    const x = gx - grid.cols / 2, z = gy - grid.rows / 2;
+    for (const h of hazardThings.values()) if (h.shown && Math.hypot(h.at.x - x, h.at.z - z) < m(HAZARDS[h.id].reach) * h.size) return { id: h.id, cell: h.cell, at: new THREE.Vector3(h.at.x, h.at.y + terrainHeight(h.at.x, h.at.z, { bridge: true }), h.at.z) };
+    return null;
+  }
   function syncHazards() {
     const want = new Map([...(g()?.hazards ?? []).filter((h) => !h.used), ...(g()?.gear ?? []).map((gr) => ({ id: 'gear', cell: gr.cell, by: 'player' })),
       ...((g()?.tallow ?? []).length && g()?.mystery?.spawnCell >= 0 ? [{ id: 'tallow', cell: g().mystery.spawnCell, by: 'found' }] : []),
@@ -1884,9 +1929,11 @@ export function createPlay({
       ...(g()?.grove ?? []).map((cell) => ({ id: 'grove', cell, by: 'found' })), ...(g()?.deadGrove ?? []).map((cell) => ({ id: 'deadGrove', cell, by: 'found' })),
       ...(g()?.monsters?.some((m) => m.kind === 'corrupted-yaksha') ? (g()?.salted ?? []) : []).map((cell) => ({ id: 'salted', cell, by: 'found' }))]
       .map((h) => [`${h.cell}:${h.id}`, h]));
-    for (const [k, mesh] of hazardTokens) if (!want.has(k)) { group.remove(mesh); hazardTokens.delete(k); }
+    for (const [k, h] of hazardThings) if (!want.has(k)) { group.remove(h.root); hazardThings.delete(k); }
+    for (const [k, h] of want) if (h.by === 'found' && HAZARDS[h.id] && !hazardThings.has(k) && inBoard(h.cell)) placeHazard(k, h);
+    for (const [k, mesh] of hazardTokens) if (hazardThings.has(k) || !want.has(k)) { group.remove(mesh); hazardTokens.delete(k); }
     for (const [k, h] of want) {
-      if (hazardTokens.has(k) || !inBoard(h.cell)) continue;
+      if (hazardTokens.has(k) || hazardThings.has(k) || !inBoard(h.cell)) continue;
       const mat = new THREE.MeshBasicMaterial({ map: hazardTexture(h.id, h.by === 'player'), transparent: true, depthWrite: false });
       terrainify(mat, { bridge: true });
       const mesh = new THREE.Mesh(new THREE.CircleGeometry(0.28, 32).rotateX(-Math.PI / 2), mat);
@@ -2468,7 +2515,7 @@ export function createPlay({
         case 'card': {
           const read = () => { sfx('card'); onCard({ ...e, player: g()?.players[e.seat] ?? state.players[e.seat] }); };
           if (!(e.tarot && later(e.seat, 'card', read))) read();      // (as each of the three is turned)
-          if (e.deck === 'events' && (MINDSET_CLIPS[e.id] || CURSED[e.id] || e.id === CURSE.id)) eventScene(e, e.tarot ? { short: true } : {});
+          if (e.deck === 'events' && (MINDSET_CLIPS[e.id] || CURSED[e.id] || HAZARDS[e.id] || e.id === CURSE.id)) eventScene(e, e.tarot ? { short: true } : {});
           break;
         }
         // An Event's choice is made: the rest of its scene (or just what came of it, if there's none).
@@ -3543,7 +3590,7 @@ export function createPlay({
     closeUp,   // the combat close-up, for checking it
     stage,
     state, session, board, roll, reset, setStartMode, startTutorial, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
-    boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, acting, eventScene, skipScene, sceneNow: () => (scenes.cur ? { stage: scenes.cur.scene.stage, t: scenes.cur.scene.t, sight: scenes.cur.sight.id, short: scenes.cur.short } : null), filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
+    hazardAt, boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, acting, eventScene, skipScene, sceneNow: () => (scenes.cur ? { stage: scenes.cur.scene.stage, t: scenes.cur.scene.t, sight: scenes.cur.sight.id, short: scenes.cur.short } : null), filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
     midnight: () => (g() ? isMidnight(g()) : false),

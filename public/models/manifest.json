@@ -152,7 +152,8 @@
     "hand-kit": "props/hand-kit.glb",
     "signature-props": "props/signature-props.glb",
     "event-props": "props/event-props.glb",
-    "cursed-props": "props/cursed-props.glb"
+    "cursed-props": "props/cursed-props.glb",
+    "hazard-props": "props/hazard-props.glb"
   },
   "buildings": {
     "diner": "props/diner.glb",
@@ -198,5 +199,5 @@
     "tower": { "file": "props/pack-tower.glb", "kinds": ["clocktower"] }
   },
   "skillClips": "investigators/skill-clips.glb",
-  "eventClips": "investigators/event-clips.glb"
+  "eventClips": ["investigators/event-clips.glb", "investigators/event-clips-2.glb"]
 }

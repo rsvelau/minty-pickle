@@ -10,7 +10,8 @@ import { EVENT_CARDS, MINDSET_BY_ID } from '../src/game/cards/events.js';
 import { BUILDING_TYPES } from '../src/core/buildings.js';
 import { ART } from '../src/play/eventArt.js';
 import { ACTS } from '../src/play/eventActs.js';
-import { createCharacters, EVENT_LIBRARY, LOOPS } from '../src/render/characters.js';
+import { HAZARDS, HAZARD_PARTS, HAZARD_SIGHTS } from '../src/play/hazardSights.js';
+import { createCharacters, EVENT_LIBRARY, EVENT_LIBRARY_2, LOOPS } from '../src/render/characters.js';
 
 const MODELS = new URL('../public/models/', import.meta.url);
 const bytes = async (file) => { const b = await readFile(new URL(file, MODELS)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
@@ -157,4 +158,32 @@ test('a blow in a scene is told as it fell', async () => {
   assert.equal(hurtLine({ outcome: 'healed' }, null, 'Ann')[1], true);
   assert.match(hurtLine({ outcome: 'killed' }, null, 'Ann')[0], /Ann can’t take any more/);
   assert.match(hurtLine({ outcome: 'dying' }, null, 'Ann')[0], /Fetish/);
+});
+
+test('a Hazard can be found anywhere, its props are built, and it stays on the board as itself', async () => {
+  const names = async (f, pick) => { const b = Buffer.from(await bytes(f)); return [b, pick(JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')))]; };
+  const [props, parts] = await names('props/hazard-props.glb', (g) => g.scenes[g.scene ?? 0].nodes.map((i) => g.nodes[i].name));
+  assert.deepEqual(parts.sort(), [...HAZARD_PARTS].sort());
+  assert.ok(props.length <= 150 * 1024);
+  const [lib, clips] = await names('investigators/event-clips-2.glb', (g) => g.animations.map((a) => a.name));
+  assert.ok(lib.length <= 450 * 1024);
+  const chars = createCharacters();
+  const glb = await readFile(new URL('./fixtures/placeholder-investigator.glb', import.meta.url));
+  await chars.fromBuffer('inv:a', glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength));
+  await chars.fromBuffer(EVENT_LIBRARY, await bytes('investigators/event-clips.glb'));
+  await chars.fromBuffer(EVENT_LIBRARY_2, await bytes('investigators/event-clips-2.glb'));
+  const ch = chars.make('inv:a', { keepStatic: true });
+  assert.ok(ch.has('React_Reckless'), 'both libraries at once');
+  for (const [id, h] of Object.entries(HAZARDS)) {
+    assert.ok(ACTS[id] && SHOTS[id] && EVENT_CARDS.some((c) => c.id === id && c.category === 'hazard'), id);
+    assert.ok(h.says.length < 40 && h.rule.length < 60 && h.reach > 0);
+    for (const s of HAZARD_SIGHTS[id]) assert.ok(HAZARD_PARTS.has(s.stand) && s.made, `${id}/${s.id}`);
+    for (const use of [null, ...Object.keys(BUILDING_TYPES)]) assert.ok(sightFor(id, board({ area: 'indoor', sub: 'wood', use, walkable: true }), 0), `${id} in ${use}`);
+    for (const sub of ['street', 'ground', 'cemetery', 'path']) assert.ok(sightFor(id, board({ area: 'outdoor', sub, walkable: true }), 0), `${id}: ${sub}`);
+    for (const [short, most] of [[false, 5], [true, 2.5]]) {
+      const n = clipFor(id, HAZARD_SIGHTS[id][0], short);
+      assert.ok(clips.includes(n) && ch.has(n), n);
+      assert.ok(ch.actions[n].getClip().duration <= most && ch.events[n].reveal, n);
+    }
+  }
 });

@@ -471,6 +471,62 @@ kit.lit('#3a7aff', seen > 0 ? 0.028 : 0.009 + 0.004 * Math.sin(clock * 23));
     return () => { once('see', () => sound('night-warning')); once('hurt', () => {}); };
   },
 
+  // The sinkhole: `sag`: it gives a little; `go`: it falls in, and what stood on it goes after; then the dust.
+  sinkhole(kit) {
+    const { stand, far, open, once, rnd, fling, sound, root, sight } = kit, boards = sight.made === 'boards';
+    const COLS = { road: ['#4a4c50', '#5a5c60', '#7a7264'], ground: ['#4a5636', '#4a3828', '#5e4a34'], boards: ['#8a6844', '#9c7850', '#5c4229'] }[sight.made];
+    const puffs = [], start = V(0.35, 0, far + 1.0);
+    const soft = kit.picture(1, 1, { clear: true, px: 64 });
+    soft.draw((g, w) => { const c = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2), col = boards ? '150,136,116' : '140,132,122'; c.addColorStop(0, `rgba(${col},0.42)`); c.addColorStop(0.5, `rgba(${col},0.2)`); c.addColorStop(1, `rgba(${col},0)`); g.fillStyle = c; g.fillRect(0, 0, w, w); });
+    soft.mat.depthWrite = false; soft.mat.polygonOffset = false;
+    let went = null, tip = 0, v = 0, set = false;
+    open(0);
+    const way = V(0, 0, 0), axis = V(0, 0, 0), turn = new THREE.Quaternion(), q = new THREE.Quaternion(), up = V(0, 1, 0);
+    // What stands by it is on the side away from the camera, where the hole doesn't hide it.
+    const place = () => {
+      if (kit.eye) { const e = root.worldToLocal(V(0, 0, 0).copy(kit.eye.position)); start.x = e.x > 0 ? -0.85 : 0.85; start.z = far + 0.8; }
+      stand.position.copy(start);
+      way.set(-start.x, 0, far - start.z).normalize(); axis.set(way.z, 0, -way.x);
+      turn.setFromAxisAngle(up, boards ? 0.9 : 0.4); stand.quaternion.copy(turn);
+    };
+    stand.position.copy(start);
+    const puff = (n, r, x, z) => { for (let k = 0; k < n; k++) { const a = rnd(0, 6.28), o = soft.o.clone(); o.position.set(x + Math.cos(a) * r, 0.12, z + Math.sin(a) * r); root.add(o); puffs.push({ o, age: 0, size: rnd(0.7, 1.3), v: V(Math.cos(a) * 0.3, rnd(0.25, 0.55), Math.sin(a) * 0.3) }); } };
+    return (dt, t) => {
+      if (!set) { set = true; root.updateMatrixWorld(true); place(); }
+      once('sag', () => { sound('throw'); puff(3, 0.15, 0.09, far - 1.05); });
+      once('go', () => {
+        went = t; sound('door-bash');
+        for (let k = 0; k < 12; k++) {
+          const a = rnd(0, 6.28), r = rnd(0.1, 0.8), o = kit.shape(new THREE.BoxGeometry(rnd(0.12, 0.3), 0.04, boards ? 0.12 : rnd(0.12, 0.26)), COLS[k % 3]);
+          o.rotation.y = rnd(0, 3);
+          fling(o, V(Math.cos(a) * r, 0.05, far + Math.sin(a) * r), V(-Math.cos(a) * 0.3, rnd(0, 0.9), -Math.sin(a) * 0.3), -2.6, V(rnd(-4, 4), rnd(-2, 2), rnd(-4, 4)));
+        }
+        puff(12, 0.95, 0, far);
+      });
+      if (went !== null) {
+        // It goes in two bites: most of it, then the rest of the edge.
+        const s = t - went, bite = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+        open(0.2 + 0.55 * bite(s / 0.22) + 0.25 * bite((s - 0.4) / 0.25));
+        // What stood by it: the edge goes from under it, it tips, and slides in.
+        if (s > 0.45 && stand.visible) {
+          tip = Math.min(1.9, tip + dt * (1.2 + tip * 4)); v += dt * 1.9;
+          stand.position.addScaledVector(way, Math.min(v, 1.6) * dt);
+          if (tip > 0.8) stand.position.y -= dt * (1 + (tip - 0.8) * 5);
+          stand.quaternion.copy(q.setFromAxisAngle(axis, tip)).multiply(turn);
+          if (stand.position.y < -1.2) { stand.visible = false; sound('coin'); }
+        }
+      }
+      for (const p of puffs) {
+        p.age += dt;
+        const k = p.age / 1.5;
+        p.o.visible = k < 1;
+        if (kit.eye) p.o.quaternion.copy(root.quaternion).invert().multiply(kit.eye.quaternion);
+        p.o.position.addScaledVector(p.v, dt * (1 - 0.5 * k));
+        p.o.scale.setScalar(p.size * (0.4 + 1.2 * Math.sqrt(Math.min(1, k * 2))) * (k > 0.4 ? Math.max(0.01, 1 - (k - 0.4) / 0.6) : 1));
+      }
+    };
+  },
+
   // The blackboard: `write`: it goes on by itself, faster and faster; `reveal`: the last line; `drop`: so does the chalk.
   blackboard(kit) {
     const { stand, root, once, sound, fling } = kit, pic = kit.picture(1, 0.8, { px: 768 });

@@ -10,6 +10,7 @@
 // at the same points: which part plays which role is in PARTS_OF, how each moves in eventActs.js.
 import { typeAt } from '../core/buildings.js';
 import { CURSED_SIGHTS } from './cursedSights.js';
+import { HAZARDS, HAZARD_SIGHTS } from './hazardSights.js';
 
 export const EVENT_PROPS = 'event-props';
 export const EVENT_PARTS = new Set(['table', 'stall', 'plinth', 'box', 'shirts', 'crate', 'cashbox', 'sheet', 'slip', 'shirt', 'beer',
@@ -91,11 +92,11 @@ export const MINDSET_CLIPS = {
   shepherd: clipsOf('Shepherd'),
 };
 // The clip for a sight: its own variant where the Mindset has one.
-export const clipFor = (id, sight, short) => { const c = MINDSET_CLIPS[id]; return ((sight?.read && c.read) || c)[short ? 'short' : 'full']; };
+export const clipFor = (id, sight, short) => { const c = MINDSET_CLIPS[id] ?? HAZARDS[id].clips; return ((sight?.read && c.read) || c)[short ? 'short' : 'full']; };
 export const mindsetIdle = (id) => MINDSET_CLIPS[id]?.idle ?? null;
 
 // Every sight of a card: a Mindset's, or where a Cursed Object can be found.
-export const sightsOf = (id) => SIGHTS[id] ?? CURSED_SIGHTS[id] ?? [];
+export const sightsOf = (id) => SIGHTS[id] ?? CURSED_SIGHTS[id] ?? HAZARD_SIGHTS[id] ?? [];
 
 // The places of a space, most particular first.
 export function placesOf(grid, cell) {
@@ -140,6 +141,7 @@ export const SHOTS = {
   curious: { turns: FRONT, up: 1.02, size: 0.8 },
   mighty: { turns: [1.25, -1.25, 1.5, -1.5, 1, -1, 1.75, -1.75], up: 0.92, size: 1.08, ahead: 0.75 },
   shepherd: { turns: RIGHT, up: 1.22, size: 1.12 },
+  sinkhole: { turns: [1.35, -1.35, 1.05, -1.05, 1.7, -1.7, 0.75, -0.75], up: 0.62, size: 1.45, ahead: 1.15, over: 0.42 },
   cursed: { turns: FRONT, up: 1.12, size: 0.84, ahead: 0.4 },
   // What stands by itself, or has a front, is seen past their shoulder: their face from the side, and what they see.
   'spirit-board': { turns: [1.25, -1.25, 0.95, -0.95, 1.6, -1.6], up: 0.8, size: 0.76, ahead: 0.35, over: 0.55 },

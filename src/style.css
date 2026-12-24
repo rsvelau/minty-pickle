@@ -2796,3 +2796,11 @@ body:not(.bot-turn):has(#eventChoice:not([hidden]), #askCard:not([hidden]), #goB
 }
 #sceneSays.good { color: #b4f0d2; border-color: rgba(159, 224, 192, 0.55); }
 #sceneSays.on { opacity: 1; }
+/* A Hazard's name and rule over it, when tapped (hazardLabel.js). */
+#hazardLabel {
+  position: fixed; z-index: 12; transform: translate(-50%, -100%); pointer-events: none; width: max-content; max-width: min(70vw, 260px);
+  padding: 6px 10px; border-radius: 9px; background: rgba(13, 16, 26, 0.94); border: 1px solid rgba(224, 80, 64, 0.6); color: #e8e4da;
+  font-size: 12px; line-height: 1.35; text-align: center;
+}
+#hazardLabel[hidden] { display: none; }
+#hazardLabel b { display: block; font-size: 13px; color: #ffb09c; }
