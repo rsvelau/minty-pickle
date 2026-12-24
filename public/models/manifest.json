@@ -153,7 +153,8 @@
     "signature-props": "props/signature-props.glb",
     "event-props": "props/event-props.glb",
     "cursed-props": "props/cursed-props.glb",
-    "hazard-props": "props/hazard-props.glb"
+    "hazard-props": "props/hazard-props.glb",
+    "opportunity-props": "props/opportunity-props.glb"
   },
   "buildings": {
     "diner": "props/diner.glb",

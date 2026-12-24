@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { m } from '../core/scale.js';
 import { EVENT_PROPS, BOX, PARTS_OF } from './eventSights.js';
-import { CURSE, CURSED, CURSED_PARTS, CURSED_PROPS } from './cursedSights.js';
+import { CURSE, CURSED_PARTS, CURSED_PROPS } from './cursedSights.js';
+import { OFFERS } from './offers.js';
 import { HAZARD_PARTS, HAZARD_PROPS } from './hazardSights.js';
 import { ACTS } from './eventActs.js';
 import { ART } from './eventArt.js';
@@ -120,8 +121,9 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
   // Set the scene in front of someone at `at` facing `yaw`. `ch` plays `clip`. Returns the scene, or null.
   // `name`: whose scene it is; likeness(): a canvas of their face; on(event): each of the clips' events as it comes.
   // A Hazard is what stays on the board: `far` metres ahead of them, and open(k) opens it (hazardProps.js).
+  // So does a Hiding Spot: `peep(t)` shows the eyes of whoever is in it. `then`: clips to follow `clip`.
   // With a `hold` clip it doesn't end there: it is `held` on that until next() gives it the rest of the scene.
-  function start({ id, ch, at, yaw, sight, clip, hold = null, name = '', likeness = null, on = () => {}, far = AHEAD, open = () => {}, level = () => 1, eye = null }) {
+  function start({ id, ch, at, yaw, sight, clip, hold = null, name = '', likeness = null, on = () => {}, far = AHEAD, open = () => {}, level = () => 1, peep = () => {}, then = [], eye = null }) {
     if (!ready({ id, ch, sight, clip })) return null;
     const root = new THREE.Group();
     root.position.copy(at); root.rotation.y = yaw; root.scale.setScalar(m(1));
@@ -133,10 +135,10 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     const ev = { ...ch.events[clip] }, sockets = { R: ch.socket('socket_hand_R'), L: ch.socket('socket_hand_L') };
     const flying = [], held = [], done = {},
       told = new Set(), own = [], lamp = [];
-    let t = 0, over = false, tail = 0, seed = 7, waiting = false, queue = [];
+    let t = 0, over = false, tail = 0, seed = 7, waiting = false, queue = [...then];
     // What the acts work with (metres, in the scene's frame: x to their left, y up, z ahead of them).
     const kit = {
-      sight, root, stand, far, open, level, eye, ev, done, sound, part, tail: TAIL, stage: hold ? 'find' : 'all', answer: null, clip,
+      sight, root, stand, far, open, level, peep, eye, ev, done, sound, part, tail: TAIL, stage: hold ? 'find' : 'all', answer: null, clip,
       // A shape of the game's own (glass, sand), in a flat colour: `glow` 0-1, `clear`: how much shows through it.
       shape: (geo, col, { glow = 0, clear = 0 } = {}) => { const o = new THREE.Mesh(geo, plain(col, glow, clear)); o.frustumCulled = false; o.raycast = () => {}; return o; },
       // A picture of the game's own, in metres, facing them: draw(g, w, h, ...args) paints it, again whenever it's called.
@@ -158,6 +160,8 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
         if (!lamp.length) ch.root.traverse((o) => { for (const mt of [].concat(o.material ?? [])) if (mt.emissive && !lamp.some((l) => l.mt === mt)) lamp.push({ mt, col: mt.emissive.clone(), k: mt.emissiveIntensity }); });
         for (const l of lamp) { l.mt.emissive.set(col); l.mt.emissiveIntensity = k; }
       },
+      // Move them bodily (metres ahead and up, radians round), or out of sight: put right when the scene ends.
+      place: (z, y, turn, seen = true) => { ch.body.position.set(0, m(y), m(z)); ch.body.rotation.y = turn; ch.body.visible = seen; },
       name, likeness: () => likeness?.() ?? null,
       loose: () => part(sight.loose, sight.words.loose),
       rnd: (a, b) => { seed = (seed * 16807) % 2147483647; return a + ((seed % 10007) / 10007) * (b - a); },
@@ -184,7 +188,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
         } };
       },
     };
-    const act = (ACTS[id] ?? ACTS[id === CURSE.id ? CURSE.act : CURSED[id].name])(kit);
+    const act = (ACTS[id] ?? ACTS[id === CURSE.id ? CURSE.act : OFFERS[id].name])(kit);
     function tick(dt) {
       if (over) return;
       if (waiting && ch.oneShot?.name !== hold) ch.play(hold);       // (something cut in: a flinch)
@@ -224,6 +228,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
       over = true;
       for (const h of held) h.removeFromParent();
       root.removeFromParent();
+      ch.body.position.set(0, 0, 0); ch.body.rotation.y = 0; ch.body.visible = true;
       for (const f of own) f();
       for (const l of lamp) { l.mt.emissive.copy(l.col); l.mt.emissiveIntensity = l.k; }
     }

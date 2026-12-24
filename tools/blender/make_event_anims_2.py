@@ -5,6 +5,8 @@ tools: public/models/investigators/event-clips-2.glb, <= 450 KB.
 
   React_<Hazard>, _Short   what it does to whoever finds it
   Enter_<Hazard>           under a second: walking into one that is known (play.js, on arriving there)
+  Find_Hide, _Low, _Short  the Hiding Spot: its cover lifted (_Low: from the ground); then Hold_Hide, Use_Hide, Leave_Hide
+  Out_Hide                 coming out of it again
 
   blender --background --factory-startup --python make_event_anims_2.py -- [--glb out.glb]
 """
@@ -187,6 +189,91 @@ def enter_brambles():
     return [(0.0, f[0.6]), (0.25, f[0.9]), (0.5, f[1.85]), (0.66, f[2.05]), (0.95, P(BACK(0.12, 1, (14, 0)), LD, RD))]
 
 
+# -- Hiding Spot: the cover lifted, a look in, a look round; in and shut, or put back. The covers are hideouts.js's; the
+# way in (forward, up, round) is moved by eventActs.js, so these stay on the spot.
+
+EDGE = ((-0.42, 0.5, 1.12), (0.2, 0.2, 1), (0.2, 0.9, 0.2), (-1, 0, -0.5))          # the right hand on the lifted cover
+
+
+def _cover(lean=6, look=(8, 0), turn=0, roll=0, y=0.03, at=EDGE):
+    return P(H(P(body(lean, turn, look, roll, (0, y, -0.03)), legs("L", 14, 12)), R=at), LD)
+
+
+def _find_hide(low):
+    if low:
+        grab = P(H(P(body(44, 0, (6, 0), loc=(0, 0.02, -0.24)), legs("L", 40, 62)), R=((-0.04, 0.62, 0.24), (1, 0, 0), (0, 0.8, -0.6), (-1, 0, 0.3))), LD)
+        mid = P(H(P(body(24, 0, (14, 0), loc=(0, 0.05, -0.12)), legs("L", 28, 40)), R=((-0.24, 0.58, 0.75), (0.8, 0, 0.6), (0, 0.9, 0.2), (-1, 0, -0.2))), LD)
+    else:
+        grab = P(H(P(body(14, 0, (10, 0), loc=(0, -0.05, -0.03)), legs("L", 18, 14)), R=((-0.08, 0.66, 1.04), (0, 0, 1), (0.3, 1, 0), (-1, 0, -0.5))), LD)
+        mid = _cover(4, (8, 0), -8, at=((-0.26, 0.5, 1.1), (0, 0, 1), (0.3, 1, 0), (-1, 0, -0.5)), y=0.08)
+    return grab, mid
+
+
+def find_hide(low=False):
+    grab, mid = _find_hide(low)
+    return [(0.0, None), (0.3, P(body(3, 0, (16, 0)), LD, RD)), (0.7, grab), (0.8, grab), (1.0, mid), (1.18, _cover(8, (10, 0))), (1.45, _cover(20, (4, 12), y=0.0)), (1.68, _cover(20, (8, -14), y=0.0)),
+            (1.95, _cover(3, (0, 62), 16)), (2.12, _cover(3, (0, 66), 16)), (2.35, _cover())]
+
+
+def find_hide_low():
+    return find_hide(True)
+
+
+def find_hide_short(low=False):
+    grab, mid = _find_hide(low)
+    return [(0.0, None), (0.28, grab), (0.48, mid), (0.72, _cover(18, (6, 0), y=0.0)), (1.0, _cover())]
+
+
+def find_hide_low_short():
+    return find_hide_short(True)
+
+
+def hold_hide():
+    """In there? A look in, a look behind them, and in again."""
+    return [(0.0, _cover()), (0.7, _cover(12, (8, 8), y=0.0)), (1.4, _cover(12, (8, -8), y=0.0)), (2.0, _cover(3, (0, 58), 14)), (2.7, _cover(3, (-2, 64), 15)), (3.3, _cover(4, (4, -20), -4)), (4.0, _cover())]
+
+
+SIDES = arms((-0.7, 0.55, -0.2), (0.7, 0.55, -0.2), (-0.35, 1, 0.25), (0.35, 1, 0.25))
+SQUAT = {"thigh_L": ("r", (-104, -8, 0)), "shin_L": ("r", (122, 0, 0)), "foot_L": ("r", (-20, 0, 0)), "thigh_R": ("r", (-98, 8, 0)), "shin_R": ("r", (124, 0, 0)), "foot_R": ("r", (-26, 0, 0))}
+
+
+def _climb(side, lean, z):
+    """A knee high over the edge, stooping under the top."""
+    o = "R" if side == "L" else "L"
+    return P(body(lean, 0, (-lean * 0.5, 0), loc=(0, -0.04, z)), {f"thigh_{side}": ("r", (-86, 0, 0)), f"shin_{side}": ("r", (78, 0, 0)), f"foot_{side}": ("r", (8, 0, 0)),
+             f"thigh_{o}": ("r", (4, 0, 0)), f"shin_{o}": ("r", (22, 0, 0)), f"foot_{o}": ("r", (-20, 0, 0))}, SIDES)
+
+
+def _low(lean, look, a):
+    return P(body(lean, 0, look, loc=(0, 0.1, -0.44)), SQUAT, a)
+
+
+TUCK = arms((-0.35, 0.2, -0.9), (0.35, 0.2, -0.9), (0.2, 0.9, 0.3), (-0.2, 0.9, 0.3))
+PULL = arms((-0.25, 1, 0.1), (0.25, 1, 0.1), (0.15, 1, 0.2), (-0.15, 1, 0.2))
+SHUT = arms((-0.3, 0.3, -0.9), (0.3, 0.3, -0.9), (0.4, 0.5, 0.9), (-0.4, 0.5, 0.9))
+
+
+def use_hide():
+    """One last look behind them, over the edge, down, round, and it's pulled shut."""
+    return [(0.0, _cover()), (0.28, _cover(3, (0, 64), 16)), (0.55, _cover(3, (0, -50), -14)), (0.8, _cover(10, (6, 0), y=-0.02)), (1.1, _climb("L", 24, -0.06)), (1.4, _climb("R", 34, -0.14)),
+            (1.7, _low(32, (-8, 0), TUCK)), (2.1, _low(26, (0, 0), TUCK)), (2.35, _low(22, (-8, 0), PULL)), (2.65, _low(24, (-4, 0), SHUT)), (3.9, _low(24, (-4, 0), SHUT))]
+
+
+def use_hide_short():
+    return [(0.0, _cover()), (0.28, _climb("L", 24, -0.06)), (0.5, _climb("R", 34, -0.14)), (0.7, _low(32, (-8, 0), TUCK)), (0.95, _low(24, (0, 0), PULL)), (1.15, _low(24, (-4, 0), SHUT)), (2.0, _low(24, (-4, 0), SHUT))]
+
+
+def leave_hide():
+    """Put back as it was, a pat on it, and they'll remember it."""
+    on = lambda z: P(H(P(body(12, 0, (18, 0), loc=(0, -0.03, -0.03)), legs("L", 16, 13)), R=((-0.1, 0.6, 1.0 + z), (0.5, 0.2, 1), (0.1, 1, 0), (-1, 0, -0.4))), LD)
+    return [(0.0, _cover()), (0.42, on(0.0)), (0.58, on(0.08)), (0.7, on(0.0)), (0.86, on(0.08)), (0.98, on(0.0)), (1.3, P(BACK(0.05, 0, (10, 0)), LD, RD)), (1.45, P(BACK(0.06, 0, (22, 0)), LD, RD)),
+            (1.7, P(BACK(0.06, 6, (0, 30)), LD, RD))]
+
+
+def out_hide():
+    return [(0.0, _low(24, (-4, 0), SHUT)), (0.2, _low(28, (-10, 0), PULL)), (0.45, _climb("L", 26, -0.12)), (0.68, _climb("R", 14, -0.04)), (0.95, P(body(4, 0, (2, 0)), legs("L", 12, 9), LD, RD))]
+
+
 # `sag`: it moves; `go`: it falls in; `land`: they're off it; `reveal`: what it means.
 CLIPS = {
     "React_Sinkhole": (4.0, {"sag": 0.6, "go": 0.8, "land": 1.98, "reveal": 2.4}, react_sinkhole),
@@ -206,6 +293,16 @@ CLIPS = {
     "Enter_Sinkhole": (0.9, {}, enter_sinkhole),
     "Enter_Flood": (0.85, {}, enter_flood),
     "Enter_Brambles": (0.95, {"tear": 0.55}, enter_brambles),
+    # `lift`, `open`: the cover, from and to; `in`, `turn`, `pull`, `shut`: over the edge, round, the cover, and out of sight.
+    "Find_Hide": (2.35, {"lift": 0.78, "open": 1.16}, find_hide),
+    "Find_Hide_Low": (2.35, {"lift": 0.78, "open": 1.16}, find_hide_low),
+    "Find_Hide_Short": (1.0, {"lift": 0.28, "open": 0.58}, find_hide_short),
+    "Find_Hide_Low_Short": (1.0, {"lift": 0.28, "open": 0.58}, find_hide_low_short),
+    "Hold_Hide": (4.0, {}, hold_hide),
+    "Use_Hide": (3.9, {"in": 0.82, "turn": 1.7, "pull": 2.32, "shut": 2.66}, use_hide),
+    "Use_Hide_Short": (2.0, {"in": 0.08, "turn": 0.66, "pull": 0.96, "shut": 1.18}, use_hide_short),
+    "Leave_Hide": (1.7, {"drop": 0.08, "shut": 0.44, "pat": 0.7, "pat2": 0.98}, leave_hide),
+    "Out_Hide": (0.95, {"open": 0.2, "out": 0.24, "stand": 0.85}, out_hide),
 }
 CLIPS = {n: (secs, ev, A._level(fn)) for n, (secs, ev, fn) in CLIPS.items()}
 

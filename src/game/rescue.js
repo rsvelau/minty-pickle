@@ -414,7 +414,7 @@ export function stashSurvivor(state, board, pl, id, ctx, events) {
   if (!r) return 'no survivor with you';
   const spot = hidingSpotAt(state, pl.pos);
   if (!spot) return 'no hiding spot here';
-  spot.used = true;
+  spot.used = true; spot.by = r.id;
   reachSafety(state, r, `${pl.name} hides ${r.name} in the hiding spot`, ctx, events);
   return null;
 }

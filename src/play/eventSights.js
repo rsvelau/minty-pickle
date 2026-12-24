@@ -10,6 +10,7 @@
 // at the same points: which part plays which role is in PARTS_OF, how each moves in eventActs.js.
 import { typeAt } from '../core/buildings.js';
 import { CURSED_SIGHTS } from './cursedSights.js';
+import { OPPORTUNITY_SIGHTS } from './opportunitySights.js';
 import { HAZARDS, HAZARD_SIGHTS } from './hazardSights.js';
 
 export const EVENT_PROPS = 'event-props';
@@ -96,7 +97,7 @@ export const clipFor = (id, sight, short) => { const c = MINDSET_CLIPS[id] ?? HA
 export const mindsetIdle = (id) => MINDSET_CLIPS[id]?.idle ?? null;
 
 // Every sight of a card: a Mindset's, or where a Cursed Object can be found.
-export const sightsOf = (id) => SIGHTS[id] ?? CURSED_SIGHTS[id] ?? HAZARD_SIGHTS[id] ?? [];
+export const sightsOf = (id) => SIGHTS[id] ?? CURSED_SIGHTS[id] ?? HAZARD_SIGHTS[id] ?? OPPORTUNITY_SIGHTS[id] ?? [];
 
 // The places of a space, most particular first.
 export function placesOf(grid, cell) {
@@ -146,6 +147,8 @@ export const SHOTS = {
   'flickering-lights': { turns: [1.2, -1.2, 0.95, -0.95, 1.45, -1.45, 0.7, -0.7], up: 1.1, size: 1.1, ahead: 0.35 },
   'overgrown-brambles': { turns: [1.25, -1.25, 1.0, -1.0, 1.5, -1.5, 0.75, -0.75], up: 0.85, size: 1.3, ahead: 0.75, over: 0.3 },
   'consecrated-ash': { turns: [0.95, -0.95, 1.2, -1.2, 0.7, -0.7, 1.45, -1.45], up: 0.66, size: 1.15, ahead: 0.55 },
+  // From behind them, to one side: what they climb into, and then the eyes looking out of it.
+  'hiding-spot': { turns: [2.5, -2.5, 2.25, -2.25, 2.75, -2.75, 1.9, -1.9], up: 0.95, size: 1.2, ahead: 0.7 },
   cursed: { turns: FRONT, up: 1.12, size: 0.84, ahead: 0.4 },
   // What stands by itself, or has a front, is seen past their shoulder: their face from the side, and what they see.
   'spirit-board': { turns: [1.25, -1.25, 0.95, -0.95, 1.6, -1.6], up: 0.8, size: 0.76, ahead: 0.35, over: 0.55 },

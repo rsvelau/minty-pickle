@@ -207,6 +207,26 @@ export const ACTS = {
 
   // The hourglass (a Cursed Object: kit.stage is 'find', 'hold', 'heads', 'tails' or 'leave'). It stays between the hands,
   // its ends in them; one hand alone holds it by its end. Used, it runs like any other, stops, and runs *up*.
+  // The Hiding Spot, which is on the board (hideouts.js): its cover opens and shuts, and they go in (`sight.way`).
+  hiding(kit) {
+    const { sight, far, open, peep, place, ev, once, sound } = kit;
+    const ease = (a, b, t) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+    const high = (u) => { const w = sight.way; for (let k = 1; k < w.length; k++) if (u <= w[k][0]) { const [a, p] = w[k - 1], [b, q] = w[k]; return p + (q - p) * ease(a, b, u); } return w.at(-1)[1]; };
+    kit.tail = 0;
+    return (dt, t) => {
+      once('lift', () => sound('rustle'));
+      once('drop', () => sound('rustle'));
+      once('pat', () => sound('footstep'));
+      once('pat2', () => sound('footstep'));
+      once('shut', () => sound('hide'));
+      if (/^Find/.test(kit.clip)) { open(ease(ev.lift, ev.open, t)); return; }
+      if (/^Leave/.test(kit.clip)) { open(1 - ease(ev.drop, ev.shut, t)); return; }
+      const u = Math.min(1, Math.max(0, (t - ev.in) / (ev.turn - ev.in)));
+      place((far + (sight.deep ?? 0)) * ease(0, 1, u), high(u), Math.PI * ease(ev.turn - 0.1, ev.pull, t), t < ev.shut);
+      open(1 - ease(ev.pull, ev.shut, t), t >= ev.shut);
+      peep(t >= ev.shut + 0.25 ? t - ev.shut - 0.25 : null);
+    };
+  },
   hourglass(kit) {
     const { sight, root, once, rnd, fling, where, sound, done } = kit, D = 0.14, Y = V(0, 1, 0), SAND = '#c07a1c';
     kit.tail = 0;                                                  // (each part ends in its last pose)

@@ -1,6 +1,6 @@
 // Board props for the travel Events (src/game/travel.js): the holes of a Hidden
-// Passage, a Peculiar Mirror's pair of mirrors, a Hiding Spot, and the Decrepit
-// Truck. Small, low-poly, and sized to one cell (1 unit across).
+// Passage, a Peculiar Mirror's pair of mirrors, and the Decrepit Truck (Hiding
+// Spots: play/hideouts.js). Small, low-poly, and sized to one cell (1 unit across).
 import * as THREE from 'three';
 
 const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
@@ -46,24 +46,6 @@ export function makeMirror() {
   g.add(light);
   g.userData.glass = glass;
   return g;
-}
-
-// A Hiding Spot: a pile of crates with a grey tarp thrown over. When someone is
-// hiding there the tarp is pulled right down over them.
-export function makeHideSpot() {
-  const g = new THREE.Group();
-  add(g, new THREE.BoxGeometry(0.28, 0.22, 0.24), lambert(0x6b5136), -0.16, 0.11, -0.12);
-  add(g, new THREE.BoxGeometry(0.22, 0.18, 0.2), lambert(0x5a432c), 0.18, 0.09, -0.16);
-  const tarp = add(g, new THREE.SphereGeometry(0.34, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), lambert(0x4e5560, { side: THREE.DoubleSide }), 0, 0.02, -0.06);
-  tarp.scale.set(1.15, 0.75, 0.9);
-  g.userData.tarp = tarp;
-  return g;
-}
-export function setHiding(spot, on) {
-  const tarp = spot.userData.tarp;
-  if (!tarp) return;
-  tarp.scale.set(on ? 1.3 : 1.15, on ? 1.05 : 0.75, on ? 1.15 : 0.9);
-  tarp.material.color.set(on ? 0x3e444d : 0x4e5560);
 }
 
 // The Decrepit Truck: an old brown pickup, rusted and broken down (but not crumpled):

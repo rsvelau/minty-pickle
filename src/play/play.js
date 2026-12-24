@@ -35,7 +35,10 @@ import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { tutorialSetup } from '../game/tutorialNight.js';
 import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED, moveClips, SYNERGY_CLIP } from './skillAnims.js';
 import { heldPropOf, propGrow, KIT, SIGNATURE } from '../render/handProps.js';
-import { CURSE, CURSED, CURSED_PROPS, cursedClip, cursedClips, cursedPart } from './cursedSights.js';
+import { CURSE, CURSED_PROPS } from './cursedSights.js';
+import { OFFERS, offerClip, offerClips, offerPart } from './offers.js';
+import { OPPORTUNITY_PROPS } from './opportunitySights.js';
+import { createHideouts } from './hideouts.js';
 import { EVENT_PROPS, MINDSET_CLIPS, SHOTS, mindsetIdle, clipFor, sightFor, sightById, firstTime } from './eventSights.js';
 import { HAZARDS, HAZARD_PROPS, hazardCells } from './hazardSights.js';
 import { createHazardProps } from './hazardProps.js';
@@ -60,7 +63,7 @@ import { litAt } from '../game/light.js';
 import { piecesLoaded } from '../render/pieceModels.js';
 import { cellRange } from '../game/cards/injuries.js';
 import { WALL_T } from '../app/config.js';
-import { makeHole, makeMirror, makeHideSpot, setHiding, makeTruck } from '../render/travelProps.js';
+import { makeHole, makeMirror, makeTruck } from '../render/travelProps.js';
 export { MONSTERS, monsterDef };
 
 // The four players' looks: jacket colour (also the name tag), hair, extras.
@@ -415,7 +418,7 @@ export function createPlay({
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
     characters.want(`prop:${KIT}`).catch(() => {});   // the hand props (docs/SKILL_ANIMATIONS.md D4)
     characters.want(`prop:${SIGNATURE}`).catch(() => {});   // the legendaries' and one-offs' own (Phase 5)
-    for (const p of [EVENT_PROPS, CURSED_PROPS, HAZARD_PROPS]) characters.want(`prop:${p}`).then(() => { if (p === HAZARD_PROPS) syncHazards(); }).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
+    for (const p of [EVENT_PROPS, CURSED_PROPS, HAZARD_PROPS, OPPORTUNITY_PROPS]) characters.want(`prop:${p}`).then(() => { if (p === HAZARD_PROPS) syncHazards(); if (p === OPPORTUNITY_PROPS) syncHideouts(); }).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
   }).catch((err) => console.error(err));
 
   // A skill's prop in the hand while its clip plays (docs/SKILL_ANIMATIONS.md D5): attached at the socket as the
@@ -1492,16 +1495,16 @@ export function createPlay({
   // A Cursed Object's scene comes in two: they find it, and hold it while the player chooses; sceneAnswer() has the rest.
   // `opts.auto`: an answer it gives itself (a scene that is only looked at).
   function eventScene(e, opts = {}) {
-    const clips = MINDSET_CLIPS[e.id] ?? CURSED[e.id] ?? HAZARDS[e.id] ?? (e.id === CURSE.id && CURSE), cell = e.cell ?? g()?.players?.[e.seat]?.pos;
+    const clips = MINDSET_CLIPS[e.id] ?? OFFERS[e.id] ?? HAZARDS[e.id] ?? (e.id === CURSE.id && CURSE), cell = e.cell ?? g()?.players?.[e.seat]?.pos;
     if (!clips || cell === undefined || view.cutting || !group.visible) return false;
     const sight = opts.sight ? sightById(e.id, opts.sight) : sightFor(e.id, grid, cell, (g()?.turn ?? 0) * 31 + cell);
     if (!sight) return false;
-    const w = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, auto: opts.auto, says: HAZARDS[e.id] ? [HAZARDS[e.id].says, false] : undefined, patience: opts.patience, since: performance.now() };
+    const w = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, auto: opts.auto, hides: opts.hides, says: HAZARDS[e.id] ? [HAZARDS[e.id].says, false] : undefined, patience: opts.patience, since: performance.now() };
     if (scenes.wait || scenes.cur?.answered) scenes.more.push(w); else scenes.wait = w;
     return true;
   }
   const acting = () => !!scenes.wait || scenes.more.length > 0 || (!!scenes.cur && !scenes.cur.scene.held);
-  const clipOf = (w, short) => (w.id === CURSE.id ? CURSE.clip : CURSED[w.id] ? cursedClip(w.id, 'find', short) : clipFor(w.id, w.sight, short));
+  const clipOf = (w, short) => (w.id === CURSE.id ? CURSE.clip : OFFERS[w.id] ? offerClip(w.id, 'find', short, w.sight) : clipFor(w.id, w.sight, short));
   // What came of it, under the scene: once.
   function sceneSays(c) {
     if (!c.says) return;
@@ -1510,13 +1513,13 @@ export function createPlay({
     onSceneSays(text, good);
   }
   function sceneAnswer(e) {
-    const c = scenes.cur, says = e.choice === 'skip' ? null : [CURSED[e.id].says(e), CURSED[e.id].good(e)];
+    const c = scenes.cur, part = offerPart(e.id, e), says = part === 'leave' ? null : [OFFERS[e.id].says(e), OFFERS[e.id].good(e)];
     if (scenes.wait?.id === e.id) scenes.wait = null;
     if (!c || c.id !== e.id || c.seat !== e.seat) { sceneSays({ seat: e.seat, says }); return; }
-    const part = cursedPart(e.id, e), short = part !== 'leave' && (c.shortAll ?? !firstTime(`${e.id}:${part}`));
+    const short = part !== 'leave' && (c.shortAll ?? !firstTime(`${e.id}:${part}`));
     c.says = says; c.answered = true; c.short = short;
     if (!c.filmed) c.filmed = filmScene(c.seat, view.actors[c.seat].face, SHOTS[c.id] ?? SHOTS.cursed);     // (the camera had gone to the map: a space to pick)
-    c.scene.next(part, cursedClips(e.id, e, short), e);
+    c.scene.next(part, offerClips(e.id, e, short), e);
     document.body.classList.add('combat-cam');
   }
   function startScene(w) {
@@ -1532,11 +1535,13 @@ export function createPlay({
       a.face = open.sort((p, q) => full.get(p) - full.get(q) || off(p) - off(q))[0];
     }
     // A Hazard is on the space already, unseen: they turn to where it will be, and the scene opens it.
-    const hz = hazardThings.get(`${w.cell}:${w.id}`);
+    const hz = thingOf(w);
     if (hz) a.face = Math.atan2(hz.at.x - a.at.x, hz.at.z - a.at.z);
     const clip = clipOf(w, short);
-    const scene = eventStage.start({ id: w.id, ch, at: a.at, yaw: a.face, sight: w.sight, clip, hold: CURSED[w.id]?.clips.hold,
-      name: g()?.players[w.seat]?.name, likeness: () => likeness(a, ch), far: hz ? Math.hypot(hz.at.x - a.at.x, hz.at.z - a.at.z) / m(1) : undefined, open: hz?.open, level: hz?.level, eye: camera, on: (name) => scenes.cur && happened(scenes.cur, name) });
+    // Hiding where someone else found it: they go in from where it opens (on the cut).
+    if (w.hides) { a.at.copy(hz.feet); f.fig.position.copy(a.at); f.fig.rotation.y = a.face; }
+    const scene = eventStage.start({ id: w.id, ch, at: a.at, yaw: a.face, sight: w.sight, clip, hold: w.hides ? null : OFFERS[w.id]?.clips.hold, then: w.hides ? [offerClip(w.id, 'use', true)] : [],
+      name: g()?.players[w.seat]?.name, likeness: () => likeness(a, ch), far: hz ? Math.hypot(hz.at.x - a.at.x, hz.at.z - a.at.z) / m(1) : undefined, open: hz?.open, level: hz?.level, peep: hz?.peep, eye: camera, on: (name) => scenes.cur && happened(scenes.cur, name) });
     if (!scene) { flushScene(w); w.onEnd?.(); return; }
     f.fig.rotation.y = a.face;
     const torch = f.fig.userData.torch;
@@ -1549,10 +1554,13 @@ export function createPlay({
   function tickScene(dt) {
     // (Furniture that has only now loaded may stand where a Hazard was put: they find their places again.)
     if (piecesLoaded() !== furnished.n) { furnished.n = piecesLoaded(); furnished.wait = 0.5; }
-    else if (furnished.wait > 0 && !scenes.cur && (furnished.wait -= dt) <= 0 && hazardThings.size) {
+    else if (furnished.wait > 0 && !scenes.cur && (furnished.wait -= dt) <= 0 && (hazardThings.size || (hideouts.size && !outs.size))) {
       for (const h of hazardThings.values()) { group.remove(h.root); h.drop(); }
       hazardThings.clear();
       syncHazards();
+      for (const h of hideouts.values()) group.remove(h.root);
+      hideouts.clear();
+      syncHideouts();
     }
     // (A Hazard nobody has a scene with is simply there.)
     for (const [key, h] of hazardThings) if (![scenes.cur, scenes.wait, ...scenes.more].some((c) => c && `${c.cell}:${c.id}` === key)) { if (!h.shown && !h.hide) { h.shown = true; h.open(1); } } else if (h.shown || h.hide) { h.shown = h.hide = false; h.open(0); }
@@ -1562,7 +1570,7 @@ export function createPlay({
       const a = view.actors[w.seat], late = performance.now() - w.since > (w.patience ?? ACT_WAIT) * 1000;
       const ch = figures[w.seat]?.fig.userData.character;
       const free = !running(a) && ch && figures[w.seat].dressed === seatChoice(w.seat) && !ch.busy() && !view.hold && !shot.cur && !shot.out && !view.watch && !drops.length
-        && !(furnished.wait > 0) && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipOf(w, true) }) && (!HAZARDS[w.id] || hazardThings.has(`${w.cell}:${w.id}`));
+        && !(furnished.wait > 0) && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipOf(w, true) }) && (!(HAZARDS[w.id] || w.id === HIDING) || !!thingOf(w));
       if (free) startScene(w); else if (late) { scenes.wait = null; flushScene(w); w.onEnd?.(); }
     }
     if (!c) return;
@@ -1571,7 +1579,7 @@ export function createPlay({
     if (c.scene.held) {
       if (c.heldAt === undefined) { c.heldAt = 0; document.body.classList.remove('combat-cam'); onChange(); }     // (the choice comes up)
       c.heldAt += dt;
-      if (c.auto) { if (c.heldAt > 1) sceneAnswer({ id: c.id, seat: c.seat, ...c.auto }); }
+      if (c.auto) { if (c.heldAt > 1) { if (c.auto.choice === 'hide') g().players[c.seat].hiding = { until: Infinity }; sceneAnswer({ id: c.id, seat: c.seat, ...c.auto }); } }
       else if (g()?.pendingEvent?.id !== c.id) { endScene(); return; }                          // (nothing left to choose: another game, a step back)
     }
     if (c.fell !== undefined) c.fell += dt;
@@ -1586,6 +1594,7 @@ export function createPlay({
     if (c.id === 'peculiar-mirror') showLink(c.cell, true);
     sceneSays(c);
     if (c.torch) c.torch.visible = true;
+    if (inside(c.seat)) figures[c.seat].fig.visible = false;     // (gone from sight already: not back for a frame)
     const ch = figures[c.seat]?.fig.userData.character;
     if (ch?.oneShot && /^(React|Find|Hold|Use|Leave)_/.test(ch.oneShot.name)) ch.stopShot();
     if (c.filmed && view.film?.kind === 'search') { if (c.back) dip(); else endFilm(); }
@@ -1692,7 +1701,7 @@ export function createPlay({
   function overheadAll(on) { topWhole = !!on; }   // (the whole board, to pick a space for an order)
   const topOn = () => !!view.top && !view.top.leaving;
   const topWanted = () => !!topCells && group.visible && view.follow && !view.hold && !view.film && !view.focus && !view.visit && !view.watch && !view.clueTrail
-    && !acting() && !shot.cur && !shot.out && !drops.length && !rolling() && !botSeat(g().cur) && !running(view.actors[g().cur]);
+    && !acting() && !outs.size && !shot.cur && !shot.out && !drops.length && !rolling() && !botSeat(g().cur) && !running(view.actors[g().cur]);
   function topPose(at, back) {
     const h = Math.hypot(back.x, back.z) || 1, down = [back.x / h, back.z / h], right = [down[1], -down[0]];   // (the way up stays the way up)
     let w = 3, d = 3;
@@ -1898,6 +1907,67 @@ export function createPlay({
   // The Hazards with an object of their own (hazardProps.js), by the same keys: in the middle of the space, which the
   // investigators' own spots and ways across leave free, or where the furniture lets it be.
   const hazardProps = createHazardProps({ characters, terrainify }), hazardThings = new Map();
+  // The Hiding Spots (hideouts.js), by space; and whoever is coming out of one: seat -> { t, thing }.
+  const HIDING = 'hiding-spot', hideoutProps = createHideouts({ characters, terrainify }), hideouts = new Map(), outs = new Map();
+  const thingOf = (w) => (w.id === HIDING ? hideouts.get(w.cell) : hazardThings.get(`${w.cell}:${w.id}`));
+  const hiderAt = (cell) => g()?.players.find((p) => p.hiding && p.pos === cell);
+  // In there, and the cover shut: their scene has had them go in.
+  const inside = (k) => !!g()?.players[k]?.hiding && hideouts.has(g().players[k].pos) && ![scenes.cur, scenes.wait, ...scenes.more].some((c) => c?.seat === k && c.id === HIDING);
+  function syncHideouts() {
+    const want = new Map((g()?.travel?.hiding ?? []).filter((h) => inBoard(h.cell) && (!h.used || h.by || hiderAt(h.cell) || [...outs.values()].some((o) => o.thing.cell === h.cell))).map((h) => [h.cell, h]));
+    for (const [c, t] of hideouts) if (!want.has(c) || (want.get(c).seat ?? 0) !== t.seat) { group.remove(t.root); hideouts.delete(c); }
+    for (const [c, h] of want) if (!hideouts.has(c)) placeHideout(c, h);
+  }
+  // Within reach of the finder's feet, its back to the nearest wall if it can be; else wherever the furniture leaves most room.
+  function placeHideout(cell, h) {
+    const sight = sightFor(HIDING, grid, cell);
+    if (!sight) return;
+    scene.updateMatrixWorld();
+    const seat = h.seat ?? 0, feet = standAt(seat, cell), mid = centreOf(cell), pieces = piecesNear(mid, 0.5), near = m(sight.near);
+    const to = Math.atan2(mid.x - feet.x, mid.z - feet.z);
+    const ways = [...wallsBy(cell, feet).filter((w) => 0.5 - WALL_T / 2 - w.near > near + m(0.4)).map((w) => Math.atan2(w.nx, w.nz)), ...[0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2].map((d) => to + d)];
+    let best = null;
+    for (const yaw of ways) {
+      const at = new THREE.Vector3(feet.x + Math.sin(yaw) * near, mid.y, feet.z + Math.cos(yaw) * near), n = crowd(at, 0.65, pieces);
+      if (!best || n < best.n) best = { at, yaw, n };
+      if (!n) break;
+    }
+    const thing = hideoutProps.make(sight.made, best);
+    if (!thing) return;                                     // (its models aren't here yet)
+    const swing = thing.open;
+    Object.assign(thing, { cell, seat, feet, open: (k, held = false) => swing(held ? Math.max(k, thing.crack) : k) });
+    group.add(thing.root);
+    hideouts.set(cell, thing);
+  }
+  // Out of it again (rules: rolling, or the time is up): they appear as the cover opens, and stand where they went in.
+  function comeOut(seat) {
+    const thing = hideouts.get(g()?.players[seat]?.pos), ch = figures[seat]?.fig.userData.character, a = view.actors[seat];
+    if (!thing || !a?.at || !ch?.has('Out_Hide') || view.cutting) return;
+    a.at.copy(thing.feet); a.face = thing.yaw + Math.PI;
+    figures[seat].fig.rotation.y = a.face;
+    ch.play('Out_Hide');
+    outs.set(seat, { t: 0, thing, ch, ev: ch.events.Out_Hide, way: sightFor(HIDING, grid, thing.cell).way });
+    sfx('rustle');
+  }
+  function tickHideouts(dt, t) {
+    for (const [seat, o] of outs) {
+      const u = Math.min(1, Math.max(0, (o.t - o.ev.out) / (o.ev.stand - o.ev.out))), back = 1 - u * u * (3 - 2 * u), w = o.way;
+      const k = Math.max(1, w.findIndex(([x]) => x >= back)), [x0, y0] = w[k - 1], [x1, y1] = w[k];
+      o.ch.body.position.set(0, m(y0 + ((y1 - y0) * (back - x0)) / (x1 - x0)), -back * o.thing.at.distanceTo(o.thing.feet));
+      o.thing.open(Math.min(1, o.t / o.ev.open)); o.thing.peep(null);
+      o.t += dt;
+      if (o.t >= o.ev.stand || running(view.actors[seat]) || figures[seat]?.fig.userData.character !== o.ch || g()?.players[seat]?.pos !== o.thing.cell) { o.ch.body.position.set(0, 0, 0); outs.delete(seat); syncHideouts(); }
+    }
+    for (const h of hideouts.values()) {
+      if (scenes.cur?.id === HIDING && scenes.cur.cell === h.cell) { h.since = undefined; continue; }          // (the scene has it)
+      if ([...outs.values()].some((o) => o.thing === h)) continue;
+      const seat = g()?.players.findIndex((p) => p.hiding && p.pos === h.cell) ?? -1;
+      const on = seat >= 0 ? inside(seat) : !!g()?.travel?.hiding.some((x) => x.cell === h.cell && x.by);
+      h.open(0, on);
+      h.peep(on ? t - (h.since ??= t - 1) : null);
+      if (!on) h.since = undefined;
+    }
+  }
   // The way to the nearest wall from someone's spot in a space: { nx, nz, on } (`on`: how far from the middle its face is).
   function wallsBy(cell, feet) {
     const { x, y } = grid.coords(cell), mid = centreOf(cell);
@@ -1968,6 +2038,8 @@ export function createPlay({
     const x = gx - grid.cols / 2, z = gy - grid.rows / 2, X = Math.floor(gx), Y = Math.floor(gy), cell = grid.inBounds(X, Y) ? grid.index(X, Y) : -1;
     const all = [...hazardThings.values()].filter((h) => h.shown);
     const h = all.find((t) => Math.hypot(t.at.x - x, t.at.z - z) < m(HAZARDS[t.id].reach) * t.size) ?? all.find((t) => t.cell === cell) ?? all.find((t) => t.cells?.includes(cell));
+    const den = [...hideouts.values()].find((t) => Math.hypot(t.at.x - x, t.at.z - z) < m(0.8));
+    if (den) return { id: HIDING, cell: den.cell, rule: OFFERS[HIDING].rule, at: new THREE.Vector3(den.at.x, den.at.y + m(den.top) + terrainHeight(den.at.x, den.at.z, { bridge: true }), den.at.z) };
     if (!h) return null;
     const on = h.cells && cell !== h.cell ? centreOf(cell) : h.at;
     return { id: h.id, cell: h.cell, rule: h.r === 0 ? 'Movement costs double here' : HAZARDS[h.id].rule, at: new THREE.Vector3(on.x, on.y + terrainHeight(on.x, on.z, { bridge: true }), on.z) };
@@ -2336,10 +2408,7 @@ export function createPlay({
     const want = new Map();
     for (const l of t?.passages ?? []) for (const c of [l.a, l.b]) want.set(`hole:${c}`, { c, make: makeHole });
     for (const l of t?.mirrors ?? []) for (const c of [l.a, l.b]) want.set(`mirror:${c}`, { c, make: makeMirror, face: c === l.a ? l.b : l.a });
-    for (const h of t?.hiding ?? []) {
-      const hider = g().players.find((p) => p.hiding && p.pos === h.cell);
-      if (!h.used || hider) want.set(`hide:${h.cell}`, { c: h.cell, make: makeHideSpot, hiding: !!hider });
-    }
+    syncHideouts();
     for (const [k, obj] of travelTokens) if (!want.has(k)) { group.remove(obj); travelTokens.delete(k); }
     for (const [k, w] of want) {
       if (!inBoard(w.c)) continue;
@@ -2353,7 +2422,6 @@ export function createPlay({
         group.add(obj);
         travelTokens.set(k, obj);
       }
-      if (k.startsWith('hide:')) setHiding(obj, w.hiding);
     }
     // The truck.
     const tr = t?.truck;
@@ -2487,8 +2555,15 @@ export function createPlay({
         case 'light':
           alsoOnArrival(view.actors[e.seat], e.cell, () => { if (!view.cutting) sfx(e.lit ? 'heal' : 'footstep'); onLight({ ...e, player: state.players[e.seat] }); });
           break;
-        case 'travel':
         case 'hide':
+          // Into a Hiding Spot that was there already: the short of it. (Straight from the card, the card's scene goes on.)
+          if (!e.on) comeOut(e.seat);
+          syncTravel();
+          if (e.on && ![scenes.cur, scenes.wait, ...scenes.more].some((c) => c?.seat === e.seat && c.id === HIDING) && !eventScene({ id: HIDING, seat: e.seat, cell: e.cell }, { short: true, hides: true })) sfx('hide');
+          break;
+        case 'travel':
+          syncTravel();
+          break;
         case 'truckBoard':
           sfx('truck');
           syncTravel();
@@ -2573,12 +2648,12 @@ export function createPlay({
         case 'card': {
           const read = () => { sfx('card'); onCard({ ...e, player: g()?.players[e.seat] ?? state.players[e.seat] }); };
           if (!(e.tarot && later(e.seat, 'card', read))) read();      // (as each of the three is turned)
-          if (e.deck === 'events' && (MINDSET_CLIPS[e.id] || CURSED[e.id] || HAZARDS[e.id] || e.id === CURSE.id)) eventScene(e, e.tarot ? { short: true } : {});
+          if (e.deck === 'events' && (MINDSET_CLIPS[e.id] || OFFERS[e.id] || HAZARDS[e.id] || e.id === CURSE.id)) eventScene(e, e.tarot ? { short: true } : {});
           break;
         }
         // An Event's choice is made: the rest of its scene (or just what came of it, if there's none).
         case 'eventAnswer':
-          if (CURSED[e.id]) sceneAnswer(e);
+          if (OFFERS[e.id]) sceneAnswer(e);
           break;
         case 'turn': {
           settle();
@@ -3282,7 +3357,8 @@ export function createPlay({
       if (ch) { if (down && !ch.dead) ch.die(); else if (!down && ch.dead) ch.revive(); }
       const on = !!a && !!a.at && (!pl?.dead || !!ch?.dead || stays);
       // Enveloped (the Shambler): inside it, out of sight; their name tag rides along with it.
-      fig.visible = on && !pl?.enveloped;
+      const hidden = inside(k);       // (in a Hiding Spot: only their eyes, and their name above it)
+      fig.visible = on && !pl?.enveloped && !hidden;
       tag.visible = on && !pl?.dead && !scenes.cur;
       if (!on || pl?.dead) {
         cfx.halo(k, null, false); if (f.badge) f.badge.visible = false;
@@ -3344,6 +3420,11 @@ export function createPlay({
       tag.scale.set(size * 0.75 * (tag.userData.aspect ?? 4 / 3), size * 0.75, 1);
       const pulse = k === s.cur ? 0.15 * Math.sin(t * 4) : 0;
       tag.material.opacity = view.shoulder && !view.top && k === (view.focus?.seat ?? s.cur) ? 0 : Math.min(1, (view.shoulder && !view.top ? 0 : 0.12) + 0.88 * fade + pulse);   // (not over the one the Shoulder camera looks past; none up close)
+      if (hidden) {
+        const h = hideouts.get(pl.pos);
+        tag.position.set(h.at.x, h.at.y + terrainHeight(h.at.x, h.at.z, { bridge: true }) + m(h.top) + size * 0.5, h.at.z);
+        tag.material.opacity = 1;
+      }
       placeBadge(f, s.players[k]?.carry ?? [], tag, size, t, k);
     });
     const cur = view.actors[s.cur];
@@ -3355,6 +3436,7 @@ export function createPlay({
     if (view.focus && (view.focus.cur !== s.cur || view.focus.turn !== g()?.turn || !view.actors[view.focus.seat]?.at || !inBoard(s.players[view.focus.seat]?.pos ?? -1))) view.focus = null;
     let focal = view.focus ? view.actors[view.focus.seat] : cur;
 
+    tickHideouts(dt, t);
     tickScene(dt);
     if (view.hold) return;   // the game-start camera move has the camera
     tickHeld(dt);

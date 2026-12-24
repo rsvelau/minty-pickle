@@ -9,6 +9,8 @@
 // own board is set aside first and put back when you return to the editor;
 // a game never overwrites it.
 import { CURSE, CURSED } from '../play/cursedSights.js';
+import { OPPORTUNITIES } from '../play/opportunitySights.js';
+import { OFFERS } from '../play/offers.js';
 import { HAZARDS } from '../play/hazardSights.js';
 import { EVENT_BY_ID } from '../game/cards/events.js';
 import { sightsOf, MINDSET_CLIPS, placesOf, sightFor } from '../play/eventSights.js';
@@ -414,6 +416,7 @@ function showCutsceneList() {
       ${Object.keys(CURSED).map((id) => `<button data-mindset="${id}">Cursed Object · ${EVENT_BY_ID[id].name}<small>Everywhere it can be found, each ending in turn, then the short version</small></button>`).join('')}
       <button data-mindset="${CURSE.id}">Cursed Object · The portrait’s curse<small>Whoever draws the Haunted Portrait a second time</small></button>
       ${Object.keys(HAZARDS).map((id) => `<button data-mindset="${id}">Hazard · ${EVENT_BY_ID[id].name}<small>Everywhere it can turn up, then the short version</small></button>`).join('')}
+      ${Object.keys(OPPORTUNITIES).map((id) => `<button data-mindset="${id}">Opportunity · ${EVENT_BY_ID[id].name}<small>Everywhere it can be found, used or left, then the short version</small></button>`).join('')}
       <button data-skills="mikey">Skill clips · Mikey<small>Every skill and action clip, with its prop (docs/SKILL_ANIMATIONS.md)</small></button>
       <button data-skills="monica">Skill clips · Monica<small>The same on a shorter figure</small></button>
     </div>`, (el) => {
@@ -469,7 +472,7 @@ async function reviewMindset(id, only = null) {
   setTool('play');
   leaveTitleView();
   const night = play.session.snapshot();
-  const cursed = CURSED[id];
+  const cursed = OFFERS[id];
   // A Cursed Object chooses for itself: each ending in turn, then left alone.
   const answers = cursed?.review ?? (id === CURSE.id ? [{}] : null);
   const one = async (sight, short, seat, auto) => {
@@ -479,6 +482,7 @@ async function reviewMindset(id, only = null) {
     st.characters['review-officer'] = { ...Object.values(st.characters)[0], id: 'review-officer', name: 'Rostova', short: 'Rostova', model: 'rostova' };
     Object.assign(st, { cur: seat, phase: 'idle', scouting: null });
     if (HAZARDS[id]) st.hazards = [{ id, cell, by: 'found', seat, waitFor: seat, used: false, unseen: true }];
+    if (id === 'hiding-spot') st.travel = { passages: [], mirrors: [], truck: null, hiding: [{ cell, used: false, seat }] };
     play.loadState(st);
     renderPlay();
     snapDread();

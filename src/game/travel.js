@@ -96,7 +96,7 @@ export function afterTravel(state, board, pl, o, ctx, events) {
 export const hidingSpotAt = (state, i) => state.travel?.hiding.find((h) => h.cell === i && !h.used) ?? null;
 export const isHiding = (pl) => !!pl?.hiding;
 export function placeHidingSpot(state, board, cell, ctx, events) {
-  travelOf(state).hiding.push({ cell, used: false });
+  travelOf(state).hiding.push({ cell, used: false, seat: state.cur });
   events.push({ type: 'travel', kind: 'hiding', a: cell });
   ctx.log(state, `A hiding spot at ${where(board, cell)}: once in the game, anyone on it can hide there for up to ${HIDE_ROUNDS} rounds.`);
 }

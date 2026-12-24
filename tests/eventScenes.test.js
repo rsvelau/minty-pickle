@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { SIGHTS, MINDSET_CLIPS, EVENT_PARTS, PARTS_OF, SHOTS, clipFor, sightFor, sightById, placesOf, firstTime, mindsetIdle } from '../src/play/eventSights.js';
-import { CURSE, CURSED, CURSED_PARTS, CURSED_SIGHTS, cursedClip, cursedClips, cursedPart } from '../src/play/cursedSights.js';
+import { CURSE, CURSED, CURSED_PARTS, CURSED_SIGHTS } from '../src/play/cursedSights.js';
+import { OPPORTUNITIES, OPPORTUNITY_PARTS, OPPORTUNITY_SIGHTS } from '../src/play/opportunitySights.js';
+import { offerClip, offerClips, offerPart } from '../src/play/offers.js';
 import { PORTRAIT_CURSE } from '../src/game/eventPlay.js';
 import { EVENT_CARDS, MINDSET_BY_ID } from '../src/game/cards/events.js';
 import { BUILDING_TYPES } from '../src/core/buildings.js';
@@ -125,11 +127,11 @@ test('a Cursed Object can be found anywhere, its props are built and each ending
     }
     for (const use of [null, ...Object.keys(BUILDING_TYPES)]) assert.ok(sightFor(id, board({ area: 'indoor', sub: 'wood', use, walkable: true }), 0), `${id} in ${use}`);
     for (const sub of ['street', 'grass']) assert.ok(sightFor(id, board({ area: 'outdoor', sub, walkable: true }), 0), `${id}: ${sub}`);
-    for (const part of ['find', 'leave', ...c.endings]) for (const short of [false, true]) assert.ok(clips.has(cursedClip(id, part, short)), `${id}: ${part}`);
+    for (const part of ['find', 'leave', ...c.endings]) for (const short of [false, true]) assert.ok(clips.has(offerClip(id, part, short)), `${id}: ${part}`);
     assert.ok(clips.has(c.clips.hold) && LOOPS.has(c.clips.hold), `${id}: holds`);
     // Every answer the review shows has its clips and its words.
     for (const a of c.review) {
-      for (const short of [false, true]) for (const n of cursedClips(id, a, short)) assert.ok(clips.has(n), `${id}: ${n}`);
+      for (const short of [false, true]) for (const n of offerClips(id, a, short)) assert.ok(clips.has(n), `${id}: ${n}`);
       if (a.choice !== 'skip') { assert.ok(c.says(a).length < 80); assert.equal(typeof c.good(a), 'boolean'); }
     }
   }
@@ -137,14 +139,14 @@ test('a Cursed Object can be found anywhere, its props are built and each ending
   assert.equal(CURSE.id, PORTRAIT_CURSE);
   assert.ok(clips.has(CURSE.clip) && ACTS[CURSE.act] && SHOTS[CURSE.id] && sightFor(CURSE.id, board({ area: 'outdoor', sub: 'street', walkable: true }), 0));
   const vhs = CURSED['ominous-vhs'];
-  assert.deepEqual(cursedClips('ominous-vhs', { choice: 'use', exposed: 3, attacks: 2 }, false), ['Use_Tape', 'Jolt_Tape', 'Jolt_Tape'], 'one recoil an Attack');
-  assert.deepEqual(cursedClips('ominous-vhs', { choice: 'use', exposed: 3, attacks: 0 }, true), ['Use_Tape_Short', 'Quiet_Tape']);
+  assert.deepEqual(offerClips('ominous-vhs', { choice: 'use', exposed: 3, attacks: 2 }, false), ['Use_Tape', 'Jolt_Tape', 'Jolt_Tape'], 'one recoil an Attack');
+  assert.deepEqual(offerClips('ominous-vhs', { choice: 'use', exposed: 3, attacks: 0 }, true), ['Use_Tape_Short', 'Quiet_Tape']);
   assert.match(vhs.says({ exposed: 1, attacks: 1 }), /a place in town: something waits in it/);
   assert.match(vhs.says({ exposed: 0, attacks: 0 }), /static/);
   const id = 'enigmatic-hourglass', says = CURSED[id].says;
-  assert.equal(cursedPart(id, { choice: 'skip' }), 'leave');
-  assert.equal(cursedPart(id, { choice: 'use', heads: true }), 'heads');
-  assert.equal(cursedPart(id, { choice: 'use', heads: false }), 'tails');
+  assert.equal(offerPart(id, { choice: 'skip' }), 'leave');
+  assert.equal(offerPart(id, { choice: 'use', heads: true }), 'heads');
+  assert.equal(offerPart(id, { choice: 'use', heads: false }), 'tails');
   assert.match(says({ heads: true, moved: true }), /turns back/);
   assert.match(says({ heads: true, late: true }), /cancelled/);
   assert.match(says({ heads: false, lost: 'event' }), /an? Event Obol/);
@@ -197,4 +199,29 @@ test("a flood covers just the spaces it slows; a bad lamp is never steady, never
   assert.deepEqual(hazardCells({ id: 'sinkhole', cell: 3 }, 25, cheb, () => true), [3]);
   const seen = Array.from({ length: 600 }, (_, k) => flicker(k / 10));
   assert.ok(seen.every((v) => v >= 0 && v <= 1) && Math.max(...seen) === 1 && Math.min(...seen) < 0.2);
+});
+
+test('a Hiding Spot can be found anywhere, its parts are built, and each way through its scene has its clip', async () => {
+  const { HIDEOUT_KINDS, createHideouts } = await import('../src/play/hideouts.js');
+  const read = async (f) => { const b = Buffer.from(await bytes(f)); return { b, j: JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) }; };
+  const props = await read('props/opportunity-props.glb'), lib = await read('investigators/event-clips-2.glb');
+  assert.deepEqual(props.j.scenes[props.j.scene ?? 0].nodes.map((i) => props.j.nodes[i].name).sort(), [...OPPORTUNITY_PARTS].sort());
+  assert.ok(props.b.length <= 150 * 1024 && lib.b.length <= 450 * 1024);
+  const id = 'hiding-spot', clips = new Set(lib.j.animations.map((a) => a.name)), c = OPPORTUNITIES[id];
+  assert.ok(ACTS[c.name] && SHOTS[id]);
+  assert.deepEqual(OPPORTUNITY_SIGHTS[id].map((s) => s.made).sort(), [...HIDEOUT_KINDS].sort(), 'one of each');
+  for (const s of OPPORTUNITY_SIGHTS[id]) {
+    assert.equal(sightById(id, s.id), s);
+    assert.ok(s.way[0][0] === 0 && s.way.at(-1)[0] === 1 && s.near > 0.9 && s.near < 1.4);
+    for (const short of [false, true]) for (const part of ['find', 'use', 'leave']) assert.ok(clips.has(offerClip(id, part, short, s)), `${s.id}: ${part}`);
+  }
+  for (const use of [null, ...Object.keys(BUILDING_TYPES)]) assert.ok(sightFor(id, board({ area: 'indoor', sub: 'wood', use, walkable: true }), 0), `in ${use}`);
+  for (const [use, made] of [['church', 'confessional'], ['hotel', 'cart'], ['bar', 'hatch']]) assert.equal(sightFor(id, board({ area: 'indoor', sub: 'wood', use, walkable: true }), 0).made, made);
+  for (const sub of ['street', 'grass']) assert.equal(sightFor(id, board({ area: 'outdoor', sub, walkable: true }), 0).made, 'den');
+  assert.ok(clips.has(c.clips.hold) && LOOPS.has(c.clips.hold) && clips.has(c.clips.out));
+  assert.equal(offerPart(id, { choice: 'later' }), 'leave');
+  assert.deepEqual(offerClips(id, { choice: 'hide' }, true), ['Use_Hide_Short']);
+  assert.ok(c.says({}).length < 40);
+  // Not there until its models are.
+  assert.equal(createHideouts({ characters: { propPart: () => null }, terrainify() {} }).make('den', { at: null, yaw: 0 }), null);
 });

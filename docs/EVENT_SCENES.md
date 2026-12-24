@@ -83,6 +83,28 @@ nothing scorched, no candles or signs.
 - `src/render/pit.js`: the hole is one flat piece whose shader looks down into it: nothing is cut out of the floor. Its outline `edge()` is
   also in `make_hazard_props.py`, whose rims fit it: change both.
 
+## The Opportunities
+
+The rule (designer, 2026-12-24): **an Opportunity is something a person left behind that helps**. Always ordinary, never supernatural; the mood
+is relief. Like a Cursed Object it stops for a choice (`src/play/offers.js` serves both); like a Hazard it stays on the board.
+
+**Hiding Spot** (the trial; the other three wait for the designer's word):
+
+| Where | What | The eyes |
+|---|---|---|
+| Indoors | a wardrobe | a missing slat in its door |
+| Outdoors | crates under a tarp | a tear in the tarp |
+| Church | the confessional | beside the curtain |
+| Hotel | the laundry cart | a fold in the sheets |
+| Bar | the cellar hatch | under the lid, propped a little |
+
+- Lifts the cover, looks in, looks behind them (`Find_Hide`, `_Low` from the ground); then in, round, and it's pulled shut (`Use_Hide`), or the cover goes
+  back with a pat (`Leave_Hide`). The way in is moved by `eventActs.js` `hiding` (`sight.way`, `kit.place`): the clips stay on the spot.
+- On the board: `src/play/hideouts.js` (the objects, their hinges, the eyes), put within reach of the finder by `play.js` `placeHideout`. It stays till it's used up.
+- Someone in it (designer): out of sight but for two eyes at the gap, and their name above it. A survivor left in one has the eyes only.
+- Hiding in one later: the short find and use, one after the other. Coming out: `Out_Hide`, under a second.
+- Never like evidence: no mirror on the wardrobe's door, no knotted sheets in it; nothing stacked against a door.
+
 ## How it works
 - `src/play/eventSights.js` (pure): each Mindset's sights: places (`at`), parts, words. `sightFor` takes a sight of the
   very building first, then a general one. `firstTime`: a sight plays in full once per device, then the ~2 s version.
@@ -101,8 +123,8 @@ nothing scorched, no candles or signs.
 - Models: `tools/blender/make_event_anims.py`, `make_event_props.py`, then `node tools/blender/meshopt_glb.mjs` on both (`--thin=0.25` for the clips).
 
 ## Budgets
-`event-clips.glb` 450 KB (436 with the Mindsets and the Cursed Objects: nearly full, so from the Hazards on it's `event-clips-2.glb`, 450 KB (94), `make_event_anims_2.py`; packed with `--thin=0.25`), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
-150 KB (57), `hazard-props.glb` 150 KB (105), 460 triangles a part, no new bones. A stand is
+`event-clips.glb` 450 KB (436 with the Mindsets and the Cursed Objects: nearly full, so from the Hazards on it's `event-clips-2.glb`, 450 KB (149), `make_event_anims_2.py`; packed with `--thin=0.25`), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
+150 KB (57), `hazard-props.glb` 150 KB (105), `opportunity-props.glb` 150 KB (48), 460 triangles a part, no new bones. A stand is
 0.74 m high and a box 0.38 x 0.30 x 0.24 m, so the acting fits every sight. Full version 6 s at most, short 2.5.
 
 ## Checking one

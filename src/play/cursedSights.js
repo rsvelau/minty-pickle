@@ -95,9 +95,3 @@ export const CURSED_SIGHTS = {
     c.alone ? alone(c.alone, c.name) : STANDS.map((s) => ({ ...s, ...(c.thing ? { thing: c.thing } : {}), what: `The ${c.name}, ${s.where}` }))])),
   [CURSE.id]: [{ id: 'there', at: ['indoor', 'outdoor'], stand: CURSE.stand, words: {}, what: 'The portrait, with their own face' }],
 };
-
-// The clip for a part of an object's scene: 'find', 'leave' or one of its endings.
-export const cursedClip = (id, part, short) => (part === 'leave' ? CURSED[id].leave ?? 'Leave_Plain' : CURSED[id].clips[part][short ? 'short' : 'full']);
-export const cursedPart = (id, answer) => (answer.choice === 'skip' ? 'leave' : CURSED[id].ending(answer));
-// What plays for an answer, one clip after another.
-export const cursedClips = (id, answer, short) => { const part = cursedPart(id, answer); return [cursedClip(id, part, short), ...(part === 'leave' ? [] : CURSED[id].after?.(answer) ?? [])]; };
