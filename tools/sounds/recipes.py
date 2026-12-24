@@ -260,6 +260,15 @@ def _(): return body(Mix(1).put(metal(780, .9, .17, 26, 9, .0002), 0, .7).put(th
 def _():                             # falling air, then the landing at 0.8 s
     m = Mix(1.9).put(sweep(noise(.8), curve(.8, (0, 900), (.8, 260)), 1.6) * curve(.8, (0, 0), (.7, 1), (.8, .3)), 0, .5).put(wood(95, .6, .09, .004), .8, 1.7).put(thump(48, .6, .11, 2), .8, 1.7).put(lp(noise(.2), 900) * hit_env(.2, .001, .03), .8, 1.8)
     m.put(grains(.4, 80, lambda: wood(r(350, 1300), .1, .02), lambda t: np.exp(-t / .11)), .81, .8).put(wood(130, .4, .06, .003), 1.02, .6).put(dirt(.5, 160, .16), .82, .5); return room(m.mono, .9, .18)
+@sound('smash', -17, 2)
+def _():                             # a jar on a hard floor: the crack, then its pieces skating off
+    m = Mix(1.2).put(hp(noise(.05), 2500) * hit_env(.05, .0002, .009), 0, 1.4).put(metal(r(2300, 2700), .5, .05, 26, 4.5, .0002), 0, .8).put(thump(190, .1, .02), 0, .5)
+    m.put(grains(.75, 55, lambda: metal(r(3200, 6800), .2, r(.02, .06), 5, 2.0, .0002), lambda t: np.exp(-t / .17)), .012, .55); return body(m.mono, t60=.45, wet=.16)
+@sound('timber', -16, 2)
+def _():                             # a beam: it cracks, and comes down in three
+    m = Mix(1.4).put(grains(.12, 130, lambda: wood(r(700, 1900), .08, .012, .0004)), 0, 1).put(hp(noise(.03), 1200) * hit_env(.03, .0002, .006), .01, 1)
+    for t, g in ((.08, 1), (.23, .75), (.36, .5)): m.put(wood(r(95, 130), .5, .08, .004), t, g * 1.5).put(thump(r(50, 62), .4, .08), t, g * 1.4).put(lp(noise(.16), 900) * hit_env(.16, .001, .03), t, g * 1.4)
+    return room(m.put(dirt(.6, 150, .2), .14, .45).mono, .7, .16)
 def engine(d, rpm, load, rough=.2):
     """Four cylinders firing: each a thump down a pipe, uneven when it is old."""
     m = np.zeros(N(d)); t = 0.0; k = 0; uneven = (1, .82, .95, .7)
