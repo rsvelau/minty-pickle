@@ -12,6 +12,7 @@ import { CURSE, CURSED } from '../play/cursedSights.js';
 import { OPPORTUNITIES } from '../play/opportunitySights.js';
 import { OFFERS } from '../play/offers.js';
 import { TOWN } from '../play/townSights.js';
+import { GLOBALS } from '../play/globalSights.js';
 import { SURVIVORS, lookOf } from '../play/survivorSights.js';
 import { PLACES } from '../play/placeSights.js';
 import { buildingDoors, nearestIndoor } from '../game/eventPlay.js';
@@ -419,7 +420,8 @@ function showCutsceneList() {
     ['Cursed Objects', [...event(Object.keys(CURSED), found), ...event([CURSE.id], () => 'Whoever draws the Haunted Portrait a second time', () => 'The portrait’s curse')]],
     ['Hazards', event(Object.keys(HAZARDS), () => 'Everywhere it can turn up, then the short version')],
     ['Opportunities', event(Object.keys(OPPORTUNITIES), found)],
-    ['Events', event([...Object.keys(TOWN), 'hidden-passage'].sort((a, b) => EVENT_BY_ID[a].name.localeCompare(EVENT_BY_ID[b].name)), () => 'Each place and each way it can go, then the short version')],
+    ['Events', event([...Object.keys(TOWN).filter((id) => !GLOBALS[id]), 'hidden-passage'].sort((a, b) => EVENT_BY_ID[a].name.localeCompare(EVENT_BY_ID[b].name)), () => 'Each place and each way it can go, then the short version')],
+    ['Globals', event(Object.keys(GLOBALS), () => 'What it does to the town, then the short version')],
     ['Survivors', event(Object.keys(SURVIVORS), () => 'Everywhere they can be found, helped; the short version; then left')],
     ['Places', event(Object.keys(PLACES), found)],
     ['Skill clips', ['mikey', 'monica'].map((id, k) => `<button data-skills="${id}">${['Mikey', 'Monica'][k]}<small>${k ? 'The same on a shorter figure' : 'Every skill and action clip, with its prop'}</small></button>`)],
@@ -488,7 +490,8 @@ async function reviewMindset(id, only = null) {
   // A Cursed Object chooses for itself: each ending in turn, then left alone.
   const answers = cursed?.review ?? TOWN[id]?.review ?? (id === CURSE.id ? [{}] : null);
   const one = async (sight, short, seat, auto) => {
-    const cell = grid.cells.findIndex((c, i) => c.walkable && c.sub !== 'start' && sightFor(id, grid, i) === sight && placesOf(grid, i).includes(sight.at[0]));
+    const fits = grid.cells.map((c, i) => (c.walkable && c.sub !== 'start' && sightFor(id, grid, i) === sight && placesOf(grid, i).includes(sight.at[0]) ? i : -1)).filter((i) => i >= 0), off = (i) => Math.hypot(grid.coords(i).x - grid.cols * 0.4, grid.coords(i).y - grid.rows * 0.6);
+    const cell = GLOBALS[id] ? fits.sort((p, q) => off(p) - off(q))[0] : fits[0];
     const st = structuredClone(night);
     st.players.forEach((p, k) => { p.bot = null; if (REVIEW_CAST[k]) p.character = REVIEW_CAST[k]; p.mindset = k === seat && MINDSET_CLIPS[id] ? id : null; if (k === seat) p.pos = cell; });
     st.characters['review-officer'] = { ...Object.values(st.characters)[0], id: 'review-officer', name: 'Rostova', short: 'Rostova', model: 'rostova' };
@@ -503,7 +506,7 @@ async function reviewMindset(id, only = null) {
     renderPlay();
     snapDread();
     await new Promise((done) => setTimeout(done, 900));
-    await new Promise((done) => { if (!play.eventScene({ id, seat, cell }, { sight: sight.id, short, onEnd: done, patience: 20, auto: TOWN[id] ? undefined : auto, out: TOWN[id] ? auto : undefined })) done(); });
+    await new Promise((done) => { if (!play.eventScene({ id, seat, cell }, { sight: sight.id, short, onEnd: done, patience: 20, auto: TOWN[id] ? undefined : auto, out: TOWN[id] ? auto : undefined })) done(); if (GLOBALS[id]) play.session.state.global = { id, since: 1 }; });
     await new Promise((done) => setTimeout(done, 1500));     // (how they stand after it)
   };
   const all = sightsOf(id), list = all.filter((s) => !only || s.id === only);

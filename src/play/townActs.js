@@ -153,6 +153,18 @@ export const TOWN_ACTS = {
       kit.lit(0xe0a060, 0.42 * k * LIT);
     };
   },
+  // A Global, once the camera is back on them: what light there is of it on them.
+  global(kit) {
+    const { once, id } = kit;
+    let f = 0;
+    return (dt, t) => {
+      once('back', () => { f = 0; }); once('reveal', () => {}); once('flash', () => { f = 1; }); once('beam', () => { f = 1; });
+      const on = t >= (kit.ev.back ?? 0);
+      f = Math.max(0, f - dt * (id === 'searchlight' ? 0.75 : 2.2));
+      if (id === 'bright-moon') kit.lit(0xa8bce8, on ? 0.2 * LIT : 0);
+      if (id === 'lightning-storm' || id === 'searchlight') kit.lit(0xc8d8ff, 0.28 * f * LIT);
+    };
+  },
   'distant-screams'(kit) {
     const { once, sound } = kit;
     return () => { once('scream', () => sound('scream')); once('reveal', () => {}); };

@@ -17,6 +17,7 @@ import { FOG, board, camera, quality, scene, setCamera } from './scene.js';
 import { flagDirty, lampsOn, lightLevels, recomputeLight, refreshCell, tmpMatrix, tmpPos, tmpQuat, tmpScale } from './tileLook.js';
 import { coastOf, createOpenSea, isOpenSea, setCoast } from './openSea.js';
 import { terrainId } from './terrain.js';
+import { mood } from './townMood.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 export let atmos, surroundGroup, firGeo, fadeUniforms, firMat, HOUSE_W;
@@ -311,12 +312,12 @@ export function spawnDrop(i, y) {
 }
 export function updateRain(dt) {
   // At midnight: twice the drops, falling faster and driven by the wind.
-  const d = dread;
+  const d = Math.max(dread, 0.75 * mood.storm);     // (a Lightning Storm brings it before midnight)
   const n = Math.round(rainSpeed.length * (0.5 + 0.5 * d) * quality.rain);
   rain.geometry.setDrawRange(0, n * 2);
   rainMat.opacity = 0.22 + 0.16 * d;
-  rainMat.color.copy(RAIN_GREY).lerp(RAIN_RED, d); // blood-red at midnight
-  const fall = 1 + 0.8 * d, drift = 0.3 + 1.6 * d;
+  rainMat.color.copy(RAIN_GREY).lerp(RAIN_RED, dread); // blood-red at midnight
+  const fall = 1 + 0.8 * d, drift = 0.3 + 1.6 * d + 2.4 * mood.wind;
   for (let i = 0; i < n; i++) {
     const o = i * 6;
     const dy = rainSpeed[i] * dt * fall;

@@ -260,6 +260,20 @@ def _(): return body(Mix(1).put(metal(780, .9, .17, 26, 9, .0002), 0, .7).put(th
 def _():                             # falling air, then the landing at 0.8 s
     m = Mix(1.9).put(sweep(noise(.8), curve(.8, (0, 900), (.8, 260)), 1.6) * curve(.8, (0, 0), (.7, 1), (.8, .3)), 0, .5).put(wood(95, .6, .09, .004), .8, 1.7).put(thump(48, .6, .11, 2), .8, 1.7).put(lp(noise(.2), 900) * hit_env(.2, .001, .03), .8, 1.8)
     m.put(grains(.4, 80, lambda: wood(r(350, 1300), .1, .02), lambda t: np.exp(-t / .11)), .81, .8).put(wood(130, .4, .06, .003), 1.02, .6).put(dirt(.5, 160, .16), .82, .5); return room(m.mono, .9, .18)
+@sound('thunderclap', -11, 2, .04, True)
+def _():                             # close by: it tears, cracks, and rolls away over the hills
+    m = Mix(4.2).put(grains(.22, 150, lambda: hp(noise(.02), 1800) * hit_env(.02, .0002, .004), lambda t: .3 + 3 * t), 0, .7).put(noise(.12) * hit_env(.12, .0005, .03), .16, 2.2).put(thump(46, 1.2, .3, 2.2), .17, 1.8)
+    for t, g, p in ((.3, 1, -.3), (.75, .7, .35), (1.3, .5, -.1), (1.95, .35, .3)): m.put(lp(noise(1.9), r(130, 260)) * hit_env(1.9, .08, .5) * (.6 + .4 * np.abs(wander(1.9, 9))), t, g * 3.2, p)
+    return room(m.b, 2.4, .3, bright=2200)
+@sound('gale', -20, 2, .05, True)
+def _():                             # a gust getting up, through trees and wires
+    d = 3.4; m = Mix(d + .4); e = curve(d, (0, 0), (1.1, 1), (1.9, .7), (2.4, .85), (d, 0))
+    m.put(sweep(noise(d), curve(d, (0, 260), (1.1, 720), (1.9, 460), (2.4, 640), (d, 240)), 1.3) * e, 0, 1.1, -.2).put(sweep(noise(d), curve(d, (0, 700), (1.2, 1750), (2, 1100), (2.5, 1500), (d, 600)), 9) * e ** 2, .1, .5, .35)
+    m.put(bp(noise(d), 2600, 8000) * e ** 2 * (.5 + .5 * np.abs(wander(d, 24))), 0, .2, .1); return room(m.b, 1.2, .18)
+@sound('breaker', -20, 3)
+def _():                             # a street's lights going out: a heavy switch, and the hum dying
+    d = .6; t = T(d); hum = sum(np.sin(2 * np.pi * np.cumsum(curve(d, (0, 100 * k), (d, 58 * k))) / SR) / k for k in (1, 2, 3, 5)) * hit_env(d, .002, .13)
+    return room(Mix(.8).put(metal(r(620, 760), .3, .04, 14, 6, .0004), 0, .8).put(wood(150, .2, .03, .002), 0, 1).put(thump(70, .3, .06), .004, 1).put(hum, .01, .4).mono, .9, .2)
 @sound('smash', -17, 2)
 def _():                             # a jar on a hard floor: the crack, then its pieces skating off
     m = Mix(1.2).put(hp(noise(.05), 2500) * hit_env(.05, .0002, .009), 0, 1.4).put(metal(r(2300, 2700), .5, .05, 26, 4.5, .0002), 0, .8).put(thump(190, .1, .02), 0, .5)

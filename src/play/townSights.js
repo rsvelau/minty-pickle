@@ -1,6 +1,7 @@
 // The plain Events (docs/EVENT_SCENES.md): the pure part. "The town's night, going on around them": each has a plain human
 // or natural cause, and all but the Hidden Passage happen without a choice. `out` is what the rules say came of it
 // (game/eventPlay.js witnessed): { late, live, die, saved: [{ name, model, cell }], came, escorts, teller }.
+import { GLOBALS, GLOBAL_SIGHTS } from './globalSights.js';
 export const TOWN_PROPS = 'town-props', CRUISER_PROPS = 'cruiser', HELICOPTER_PROPS = 'helicopter';
 export const TOWN_PARTS = new Set(['landing', 'treadl', 'treadr', 'trapframe', 'traplid', 'rug', 'rugroll', 'lantern', 'doorsign', 'alarm', 'dish', 'dishlid', 'jar',
   'sideboard', 'machine', 'blanket', 'blanketfold', 'pad', 'shopsign', 'chandelier', 'stretcher']);
@@ -10,6 +11,7 @@ const names = (list) => (list.length > 1 ? `${list.length} survivors` : list[0].
 // `door`: played at the nearest door ('in' or 'out' of the building; true: whichever side they're on), `doors` saying which
 // doors will do. `visit`: what the camera cuts to at the clip's `cut` (townVisits.js). `hurt`: the clip's event the blows land on.
 export const TOWN = {
+  ...GLOBALS,
   'police-patrol': { act: 'hail', visit: 'car', clips: both('React_Hail'),
     says: (o) => (!o.late ? 'The patrol stops to ask questions: the clock moves on' : o.saved?.length ? `The patrol takes ${names(o.saved)} to safety` : o.came ? 'Sirens: the monster heads for this spot' : 'It doesn’t stop'),
     good: (o) => !!o.late && !!(o.saved?.length || o.came),
@@ -46,11 +48,12 @@ export const PASSAGE = {
   says: () => 'A way through, for 5 movement', good: () => true, rule: 'Go through for 5 movement; monsters can’t',
   review: [{ choice: 'place' }],
 };
-export const townClip = (id, out, short) => { const t = TOWN[id]; return ((t.none && !out?.live && t.none) || t.clips)[short ? 'short' : 'full']; };
+export const townClip = (id, out, short) => { const t = TOWN[id]; return ((t.none && !out?.live && t.none) || (out?.inside && t.inside) || t.clips)[short ? 'short' : 'full']; };
 
 const anywhere = ['indoor', 'outdoor'];
 const plain = (what) => [{ id: 'here', at: anywhere, what, words: {} }];
 export const TOWN_SIGHTS = {
+  ...GLOBAL_SIGHTS,
   'police-patrol': plain('Headlights'),
   'police-cruiser': plain('Headlights'),
   'rescue-helicopter': [

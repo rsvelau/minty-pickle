@@ -163,6 +163,7 @@ export const SHOTS = {
   'truck-board': { turns: [-2.25, -2, -2.5, -1.75, -2.8, 2.6, 2.3], up: 1.0, size: 1.5, ahead: 0.7 },
   'fall-through': { turns: [1.35, -1.35, 1.1, -1.1, 1.65, -1.65, 0.8, -0.8], up: 0.95, size: 1.4, ahead: 0.75, over: 0.3 },
   'hidden-passage': { turns: [1.9, -1.9, 1.6, -1.6, 2.2, -2.2, 1.3, -1.3], up: 0.75, size: 1.3, ahead: 0.75, over: 0.42 },
+  global: { turns: FRONT, up: 1.15, size: 0.98, ahead: 0.1 },
   'police-patrol': { turns: FRONT, up: 1.15, size: 1, ahead: 0.1 },
   'rescue-helicopter': { turns: FRONT, up: 1.25, size: 1.25, ahead: 0 },
   'safe-house': { turns: [2.2, -2.2, 1.9, -1.9, 2.5, -2.5, 1.6, -1.6], up: 1.25, size: 1, ahead: 0.35 },

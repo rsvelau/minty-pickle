@@ -61,5 +61,8 @@
   "thunder": {"files": ["sounds/made/thunder-1.mp3", "sounds/made/thunder-2.mp3", "sounds/made/thunder-3.mp3"], "gain": 0.57, "vary": 0.08},
   "cricket": {"files": ["sounds/made/cricket-1.mp3", "sounds/made/cricket-2.mp3", "sounds/made/cricket-3.mp3", "sounds/made/cricket-4.mp3", "sounds/made/cricket-5.mp3"], "gain": 0.13, "vary": 0.04},
   "smash": {"files": ["sounds/made/smash-1.mp3", "sounds/made/smash-2.mp3"], "gain": 1.17, "vary": 0.04},
-  "timber": {"files": ["sounds/made/timber-1.mp3", "sounds/made/timber-2.mp3"], "gain": 0.89, "vary": 0.04}
+  "timber": {"files": ["sounds/made/timber-1.mp3", "sounds/made/timber-2.mp3"], "gain": 0.89, "vary": 0.04},
+  "thunderclap": {"files": ["sounds/made/thunderclap-1.mp3", "sounds/made/thunderclap-2.mp3"], "gain": 1.6, "vary": 0.04},
+  "gale": {"files": ["sounds/made/gale-1.mp3", "sounds/made/gale-2.mp3"], "gain": 0.35, "vary": 0.05},
+  "breaker": {"files": ["sounds/made/breaker-1.mp3", "sounds/made/breaker-2.mp3", "sounds/made/breaker-3.mp3"], "gain": 0.87, "vary": 0.04}
 }

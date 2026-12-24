@@ -10,6 +10,8 @@ import { TOWN, TOWN_PARTS, TOWN_SIGHTS, townClip } from '../src/play/townSights.
 import { STAND_PARTS, SURVIVORS, SURVIVOR_PARTS, SURVIVOR_SIGHTS, lookOf, mateOf, theirClip } from '../src/play/survivorSights.js';
 import { PLACES, PLACE_SIGHTS } from '../src/play/placeSights.js';
 import { SURVIVOR_SPEC } from '../src/game/rescue.js';
+import { GLOBALS } from '../src/play/globalSights.js';
+import { GridState as Grid } from '../src/core/state.js';
 import { offerClip, offerClips, offerPart } from '../src/play/offers.js';
 import { PORTRAIT_CURSE } from '../src/game/eventPlay.js';
 import { EVENT_CARDS, MINDSET_BY_ID } from '../src/game/cards/events.js';
@@ -17,7 +19,7 @@ import { BUILDING_TYPES } from '../src/core/buildings.js';
 import { ART } from '../src/play/eventArt.js';
 import { ACTS } from '../src/play/eventActs.js';
 import { HAZARDS, HAZARD_PARTS, HAZARD_SIGHTS, flicker, hazardCells } from '../src/play/hazardSights.js';
-import { createCharacters, EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, EVENT_LIBRARY_4, EVENT_LIBRARY_5, EVENT_LIBRARY_6, LOOPS } from '../src/render/characters.js';
+import { createCharacters, EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, EVENT_LIBRARY_4, EVENT_LIBRARY_5, EVENT_LIBRARY_6, EVENT_LIBRARY_7, LOOPS } from '../src/render/characters.js';
 
 const MODELS = new URL('../public/models/', import.meta.url);
 const bytes = async (file) => { const b = await readFile(new URL(file, MODELS)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
@@ -241,10 +243,14 @@ test('every plain Event has its scene anywhere, its props are built, and each wa
   const glb = await readFile(new URL('./fixtures/placeholder-investigator.glb', import.meta.url));
   await chars.fromBuffer('inv:a', glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength));
   await chars.fromBuffer(EVENT_LIBRARY_3, await bytes('investigators/event-clips-3.glb'));
+  const plain = EVENT_CARDS.filter((c) => c.category === 'event' && !c.off).map((c) => c.id).sort();
+  assert.deepEqual([...Object.keys(TOWN).filter((id) => !GLOBALS[id]), 'hidden-passage'].sort(), plain, 'every plain Event');
+  assert.deepEqual(Object.keys(GLOBALS).sort(), EVENT_CARDS.filter((c) => c.category === 'global' && !c.off).map((c) => c.id).sort(), 'every Global');
+  const seventh = await bytes('investigators/event-clips-7.glb');
+  assert.ok(seventh.byteLength <= 450 * 1024);
+  await chars.fromBuffer(EVENT_LIBRARY_7, seventh);
   const ch = chars.make('inv:a', { keepStatic: true });
   for (const n of ['Hold_Passage', 'Sit_Talk', 'Carry_Walk', 'Carried']) assert.ok(ch.has(n) && LOOPS.has(n), n);
-  const plain = EVENT_CARDS.filter((c) => c.category === 'event' && !c.off).map((c) => c.id).sort();
-  assert.deepEqual([...Object.keys(TOWN), 'hidden-passage'].sort(), plain, 'every plain Event');
   for (const id of plain) {
     for (const use of [null, ...Object.keys(BUILDING_TYPES)]) assert.ok(sightFor(id, board({ area: 'indoor', sub: 'wood', use, walkable: true }), 0), `${id} in ${use}`);
     for (const sub of ['street', 'grass']) assert.ok(sightFor(id, board({ area: 'outdoor', sub, walkable: true }), 0), `${id}: ${sub}`);
@@ -264,6 +270,23 @@ test('every plain Event has its scene anywhere, its props are built, and each wa
     }
   }
   for (const part of ['find', 'use', 'leave']) for (const short of [false, true]) if (part !== 'leave') assert.ok(ch.has(offerClip('hidden-passage', part, short)), part);
+});
+
+test('a Global: its reaction is on them once the camera is back from over the town, and in the short version too', () => {
+  for (const [id, x] of Object.entries(GLOBALS)) {
+    assert.equal(x.visit, 'town', id);
+    assert.notEqual(x.clips.full, x.clips.short);
+    if (x.inside) assert.equal(townClip(id, { inside: true }, false), x.inside.full);
+    assert.equal(townClip(id, {}, false), x.clips.full);
+  }
+});
+
+test('the lights that have gone out so far in a Power Outage give none, and the rest do as before', () => {
+  const g = new Grid(8, 1);
+  for (const c of g.cells) Object.assign(c, { area: 'outdoor', sub: 'street', walkable: true });
+  Object.assign(g.cells[1], { lit: true, radius: 0 }); Object.assign(g.cells[6], { lit: true, radius: 0 });
+  const all = g.lightLevels(), half = g.lightLevels(null, { powerOut: (i) => i < 4 }), none = g.lightLevels(null, { powerOut: true });
+  assert.ok(all[1] > 0 && half[1] === 0 && half[6] === all[6] && none[6] === 0);
 });
 
 test('a survivor looks like their card, and each part of their scene has its clip for both, as long as each other', async () => {

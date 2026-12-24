@@ -25,7 +25,7 @@ import { unlockedFn,
 } from '../game/rules.js';
 import { createBoard } from '../game/board.js';
 import { edgeKey, parseEdgeKey, wreckedCarFace, FACINGS } from '../core/state.js';
-import { buildingIds } from '../core/buildings.js';
+import { buildingIds, typeAt } from '../core/buildings.js';
 import { clutterPath, clutterSpot } from '../core/clutter.js';
 import { createLocalSession } from '../game/session.js';
 import { createDiscoveries, PAINT } from '../render/discoveries.js';
@@ -39,6 +39,9 @@ import { CURSE, CURSED_PROPS } from './cursedSights.js';
 import { OFFERS, offerClip, offerClips, offerPart } from './offers.js';
 import { BOARDING, OPPORTUNITY_PROPS } from './opportunitySights.js';
 import { SURVIVORS, SURVIVOR_PROPS, SURVIVOR_STANDS, lookOf, mateOf } from './survivorSights.js';
+import { GLOBALS } from './globalSights.js';
+import { createTownMood } from '../render/townMood.js';
+import { churchCells } from '../game/rescue.js';
 import { TOWN, TOWN_PROPS, CRUISER_PROPS, HELICOPTER_PROPS, townClip } from './townSights.js';
 import { createVisits, LANE } from './townVisits.js';
 import { createTruck, TRUCK_PROPS, TRUCK_SIDE, TRUCK_TOP } from './truck.js';
@@ -67,7 +70,7 @@ import { atDeathsDoor } from '../game/combat.js';
 import { litAt } from '../game/light.js';
 import { piecesLoaded } from '../render/pieceModels.js';
 import { cellRange } from '../game/cards/injuries.js';
-import { WALL_T } from '../app/config.js';
+import { DOOR_H, FLOOR_H, WALL_T } from '../app/config.js';
 import { makeHole, makeMirror } from '../render/travelProps.js';
 export { MONSTERS, monsterDef };
 
@@ -110,7 +113,7 @@ export function createPlay({
   onUsed = () => {}, onSighted = () => {}, onReset = () => {}, onCollect = () => {}, onObol = () => {}, onAttack = () => {}, onMonster = () => {},
   onEvidence = () => {}, onAttacked = () => {}, onNamed = () => {}, onMonsterRevealed = () => {},
   onDamage = () => {}, onLight = () => {}, onIntent = () => {}, onGameOver = () => {}, onNpc = () => {}, onExhaust = () => {}, onCraft = () => {}, onCard = () => {}, onEquip = () => {}, onSacrifice = () => {}, onEscaped = () => {},
-  onCarePackage = () => {}, onCrateHere = () => {}, onNightWarning = () => {}, onEnterBuilding = () => {}, onFilm = () => {}, onSceneSays = () => {},
+  onCarePackage = () => {}, onCrateHere = () => {}, onNightWarning = () => {}, onEnterBuilding = () => {}, onGoingOut = () => {}, onFilm = () => {}, onSceneSays = () => {},
   config = defaultConfig(),
 }) {
   const cfg = config; // live: Game settings edits this object; used at the next new game
@@ -1539,6 +1542,7 @@ export function createPlay({
     const sight = opts.board ? BOARDING : opts.sight ? sightById(e.id, opts.sight) : sightFor(e.id, grid, cell, (g()?.turn ?? 0) * 31 + cell);
     if (!sight) return false;
     const w = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, auto: opts.auto, hides: opts.hides, board: opts.board, out: opts.out ?? e.out ?? {}, says: TOWN[e.id] ? [TOWN[e.id].says(opts.out ?? e.out ?? {}), TOWN[e.id].good(opts.out ?? e.out ?? {})] : HAZARDS[e.id] ? [HAZARDS[e.id].says, false] : e.id === 'decrepit-truck' && !opts.board ? [OFFERS[e.id].says(), true] : undefined, patience: opts.patience, since: performance.now() };
+    if (GLOBALS[e.id]) w.out = { ...w.out, inside: grid.cells[cell].area === 'indoor' };
     if (SURVIVORS[e.id]) { const r = (g()?.rescues ?? []).findLast((x) => x.card === e.id && x.status === 'met'); w.sv = r?.id; w.out = { ...w.out, model: r?.model ?? lookOf(e.id) }; w.out.mate = mateOf(e.id, w.out.model); }
     for (const n of townCast(w)) characters.want(`inv:${n}`).catch(() => {});
     if (scenes.wait || scenes.cur?.answered || (scenes.cur && TOWN[scenes.cur.id])) scenes.more.push(w); else scenes.wait = w;
@@ -1647,11 +1651,30 @@ export function createPlay({
   const nearestRoad = (cell) => { const p = grid.coords(cell); let best = -1, bd = Infinity; grid.cells.forEach((c, i) => { if (!roadCell(i)) return; const q = grid.coords(i), d = Math.hypot(p.x - q.x, p.y - q.y); if (d < bd) { bd = d; best = i; } }); return best; };
   const cutTo = (pos, mid, lit, push = 0.12) => { startFilm('search', g()?.cur ?? 0, pos, mid, lit, push); show.kind = 'search'; };
   function townHappens(c, name) {
+    if (GLOBALS[c.id]) { if (name === 'cut') townChanges(c); else if (name === 'back' && c.filmed) { c.filmed = filmScene(c.seat, view.actors[c.seat].face, SHOTS.global); } return; }
     if (c.id === 'hidden-passage') { if (name === 'cut' && c.to !== undefined && c.filmed) filmTruck(c, { root: { position: centreOf(c.to), rotation: { y: 0 } } }, 0.85, 0.3); return; }
     const kind = TOWN[c.id].visit;
     if (kind === 'mates') { if (/^cut/.test(name)) hearing(c); else if (name === 'back' && c.away) { c.away = false; c.filmed = filmScene(c.seat, view.actors[c.seat].face, SHOTS[c.id]); } return; }
     if (name !== 'cut' || !kind || c.visit) return;
     c.visit = kind === 'car' ? visitCar(c) : kind === 'helicopter' ? visitHelicopter(c) : visitCrew(c);
+  }
+  // --- the Globals: what they do to the town (render/townMood.js) ---
+  const townMood = createTownMood({ group, grid, cellToWorld, size: () => ({ doorTop: DOOR_H, floor: FLOOR_H }), sound: (n, o) => sfx(n, o), lit: (i) => litAt(g(), board, i), church: () => churchCells(board), ids: () => buildingIds(grid), eye: camera, goingOut: onGoingOut });
+  // The one to be seen: not until the scene of whoever drew it shows it coming.
+  function syncMood() {
+    const id = g()?.global?.id ?? null, due = [scenes.cur, scenes.wait, ...scenes.more].some((c) => c && GLOBALS[c.id] && !c.changed);
+    if (!due) townMood.set(id);
+  }
+  function townChanges(c) {
+    c.changed = true;
+    townMood.set(c.id, c.short ? 1.05 : 2.15);
+    if (c.id === 'church-sanctuary') { view.sanctuary = true; onUsed(); }     // (its doors stand open for the scene)
+    if (!c.filmed || !view.follow || view.hold) return;
+    // Up over the town: as much of it as the screen's shape and the fog let us see.
+    const { at, wide, from = null, exposure, low, pitch = low ? 0.36 : 0.62 } = townMood.shot(c.id), tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), back = camBack();
+    const dist = Math.min(27, Math.max(4.6, wide / 2 / (tanV * Math.min(1.5, Math.max(0.7, camera.aspect))))), yaw = from ?? Math.atan2(back.x, back.z);
+    const mid = at.clone(); mid.y += terrainHeight(at.x, at.z, { bridge: true }) + (low ? 1.6 : 0.2);
+    cutTo(new THREE.Vector3(mid.x + Math.sin(low ? 0.25 : yaw) * Math.cos(pitch) * dist, mid.y + Math.sin(pitch) * dist, mid.z + Math.cos(low ? 0.25 : yaw) * Math.cos(pitch) * dist), mid, exposure, 0.08);
   }
   // Each of the others in turn, wherever they are, hears it too.
   function hearing(c) {
@@ -1737,6 +1760,19 @@ export function createPlay({
       const legs = (y) => { if (!sv) return 0; const [x, z] = sv.at, sin = Math.sin(y), cos = Math.cos(y); return clutter({ x: a.at.x + m(x * cos + z * sin), y: a.at.y, z: a.at.z + m(z * cos - x * sin) }, y + sv.turn, pieces); };
       const full = new Map(open.map((y) => [y, clutter(a.at, y, pieces, w.sight.car ? 2.5 : sv ? 1.5 : 1) + legs(y)]));   // (not into a pew or a counter, if there's a way that isn't)
       a.face = open.sort((p, q) => full.get(p) - full.get(q) || off(p) - off(q))[0];
+      // Two people and a booth: another part of the space, if there's clear floor for them both in it. (Back after.)
+      if (sv && !w.board && full.get(a.face) > 0) {
+        const was = a.at.clone(), mid = centreOf(w.cell);
+        let best = null;
+        for (const dx of [0, -0.24, 0.24]) for (const dz of [0, -0.24, 0.24]) for (const y of open) {
+          if (best?.k === 0) break;
+          a.at.set(mid.x + dx, was.y, mid.z + dz);
+          const k = clutter(a.at, y, pieces, 1.5) + legs(y);
+          if (!best || k < best.k) best = { k, y, at: a.at.clone() };
+        }
+        a.at.copy(was);
+        if (best.k < full.get(a.face)) { w.home = { at: was, face: a.face, vis: a.vis }; a.at.copy(best.at); a.face = best.y; f.fig.position.copy(a.at); }
+      }
     }
     // A Hazard is on the space already, unseen: they turn to where it will be, and the scene opens it.
     const hz = thingOf(w);
@@ -1769,7 +1805,7 @@ export function createPlay({
     const torch = f.fig.userData.torch;
     if (torch) torch.visible = false;
     const back = view.film?.kind === 'search' && botSeat(w.seat);     // (a companion's turn: its own next shot takes over)
-    scenes.cur = { ...w, shortAll: w.short, short, scene, ch, torch, filmed: filmScene(w.seat, a.face, SHOTS[w.sight.shot ?? w.id] ?? (TOWN[w.id] ? SHOTS['police-patrol'] : SHOTS.cursed), at), back };
+    scenes.cur = { ...w, shortAll: w.short, short, scene, ch, torch, filmed: filmScene(w.seat, a.face, SHOTS[GLOBALS[w.id] ? 'global' : w.sight.shot ?? w.id] ?? (TOWN[w.id] ? SHOTS['police-patrol'] : SHOTS.cursed), at), back };
     document.body.classList.add('combat-cam');   // (the menus stand aside, as for a blow)
   }
   const furnished = { n: 0, wait: 0 };
@@ -1820,6 +1856,7 @@ export function createPlay({
     if (c.id === 'hidden-passage') showLink(c.cell, true, 'hole');
     sceneSays(c);
     if (c.torch) c.torch.visible = true;
+    if (view.sanctuary) { view.sanctuary = false; onUsed(); }
     if (c.home) { Object.assign(view.actors[c.seat], c.home); view.barring = null; onUsed(); }     // (their door is boarded: back to where they were)
     if (c.board) { truckView.obj?.open(0); const a = view.actors[c.seat]; if (a?.at && !running(a)) a.at = standAt(c.seat, a.vis); }
     if (inside(c.seat) || aboard(c.seat)) figures[c.seat].fig.visible = false;     // (gone from sight already: not back for a frame)
@@ -1881,6 +1918,7 @@ export function createPlay({
     return c;
   }
   // The scene's shot: near, a little to one side of their face, them and the thing in front of them.
+  const BAR_LIGHT = 1.9;       // (dark walnut, low lamps: people were lost in it; designer, 2026-12-24)
   function filmScene(seat, face, { turns, up, size, ahead: far = 0.5, over = 0, pair = null } = SHOTS.reckless, on = view.actors[seat].vis) {
     const a = view.actors[seat];
     if (!view.follow || view.hold || !a?.at || g()?.tutorial) return false;
@@ -1919,7 +1957,7 @@ export function createPlay({
       }
     }
     if (best < 0) pos.copy(mid).add(tmp.set(-fx * 0.02, full, -fz * 0.02));   // (boxed in: from above)
-    startFilm('search', seat, pos, mid, litAt(g(), board, a.vis) ? 1.6 : 5, 0.1);   // (faces and words have to read)
+    startFilm('search', seat, pos, mid, (litAt(g(), board, a.vis) ? 1.6 : 5) * (typeAt(grid, on) === 'bar' ? BAR_LIGHT : 1) * (GLOBALS[scenes.cur?.id] && grid.cells[on].area !== 'indoor' && litAt(g(), board, a.vis) ? 2.8 : 1), 0.1);   // (faces and words have to read)
     show.kind = 'search';
     return true;
   }
@@ -3421,7 +3459,8 @@ export function createPlay({
     let dt = Math.min(0.5, (now - last) / 1000);
     if (scenes.cur && window.__sceneStep !== undefined) { dt = window.__sceneStep; window.__sceneStep = 0; }   // (a scene photographed step by step)
     last = now;
-    if (!group.visible) return;
+    if (!group.visible) { townMood.clear(); return; }
+    syncMood(); townMood.tick(dt);
     if (reachMesh) reachMesh.visible = !scenes.cur;            // (it would lie over their shoes)
     const s = g();
     discoveries.tick(t);
@@ -4029,6 +4068,7 @@ export function createPlay({
       const barred = barredDoors();
       for (const [k] of barred) if (!looks.has(k)) looks.set(k, k === view.barring ? 'locked' : 'blocked');
       if (view.barring && !looks.has(view.barring)) looks.set(view.barring, 'locked');
+      if (view.sanctuary) { const holy = churchCells(board); for (const [k, a, b] of doorEdges(() => true)) if (!looks.has(k) && (holy.has(a) || holy.has(b))) looks.set(k, 'open'); }
       view.barred = barred.length > 0;
       return looks;
     },
@@ -4044,6 +4084,8 @@ export function createPlay({
       }
       return out;
     },
+    // The town under a Global: whether the lamps are off, whether it's never still.
+    powerGone: () => townMood.dark, townRestless: () => group.visible && townMood.restless,
     // Is anyone still running into place?
     anyRunning: () => view.actors.some(running),
     isOption: (i) => g()?.phase === 'choosing' && g().options.some((o) => o.i === i),

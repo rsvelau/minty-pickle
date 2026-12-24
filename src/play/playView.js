@@ -37,7 +37,7 @@ import { sheetOpen } from './sheets.js';
 import { lightLevels } from '../render/tileLook.js';
 import { onGameUpdate } from '../app/gameShell.js';
 import { EVENT_BY_ID } from '../game/cards/events.js';
-import { setPowerOut } from '../render/tileLook.js';
+import { setGoingOut, setPowerOut } from '../render/tileLook.js';
 import { initMap, syncMap } from './minimap.js';
 import { kappaStatus } from '../game/kappa.js';
 import { faces, facingSide, facingName } from '../game/facing.js';
@@ -82,6 +82,7 @@ export function init() {
     config: gameConfig, renderer, 
     // A companion's turn, filmed (film.js): 'plan', wide; 'search', the close lens, no markers in the shot, the dark a
     // little less black; null: over.
+    onGoingOut: setGoingOut,
     onFilm: (kind, shoulder, lit) => {
       const close = kind === 'search';
       setShoulderLens(close || (!kind && shoulder));
@@ -696,7 +697,7 @@ export function toggleTrayOpen() {
 
 // Power Outage (Global) darkens the board while it's in effect in the game.
 export function syncPowerOut() {
-  setPowerOut(ui.tool === 'play' && play.session.state?.global?.id === 'power-outage');
+  setPowerOut(ui.tool === 'play' && !!play?.session.state && play.powerGone());     // (a scene puts the lamps out block by block first)
 }
 
 // --- Picking a space on the board (Distract) ------------------------------------------

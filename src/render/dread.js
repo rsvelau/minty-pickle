@@ -16,6 +16,10 @@ export const dreadUniforms = {
   uDreadTime: { value: 0 },
   uSeedTex: { value: null },
   uSeedBoard: { value: new THREE.Vector2(1, 1) },
+  // A Power Outage coming over the town (townMood.js): the lamps further than z from (x, y) are out, a block at a time, while w;
+  // uOutKeep: but not those within z of (x, y), the van's.
+  uOut: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uOutKeep: { value: new THREE.Vector3(0, 0, 0) },
 };
 {
   const tex = new THREE.DataTexture(new Float32Array([0]), 1, 1, THREE.RedFormat, THREE.FloatType);
@@ -49,8 +53,11 @@ uniform float uDread;
 uniform float uDreadTime;
 uniform sampler2D uSeedTex;
 uniform vec2 uSeedBoard;
+uniform vec4 uOut;
+uniform vec3 uOutKeep;
 float dreadHash(float n) { return fract(sin(n) * 43758.5453); }
 float dreadFlicker(vec3 wp) {
+  if (uOut.w > 0.0 && distance(wp.xz, uOutKeep.xy) > uOutKeep.z && distance((floor(wp.xz / 3.0) + 0.5) * 3.0, uOut.xy) > uOut.z) return 0.02;
   if (uDread <= 0.0) return 1.0;
   vec2 uv = (wp.xz + uSeedBoard * 0.5) / uSeedBoard;
   float h = texture2D(uSeedTex, clamp(uv, 0.0, 1.0)).r;

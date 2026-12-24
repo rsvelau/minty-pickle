@@ -217,7 +217,7 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
       // The shared skill clips (docs/SKILL_ANIMATIONS.md D1): every investigator plays them.
       if (manifest.skillClips) wanted.push([LIBRARY, manifest.skillClips]);
       // And the event clips (docs/EVENT_SCENES.md): reactions to what turns up, and how each Mindset stands.
-      [].concat(manifest.eventClips ?? []).forEach((file, k) => wanted.push([[EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, EVENT_LIBRARY_4, EVENT_LIBRARY_5, EVENT_LIBRARY_6][k], file]));
+      [].concat(manifest.eventClips ?? []).forEach((file, k) => wanted.push([[EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, EVENT_LIBRARY_4, EVENT_LIBRARY_5, EVENT_LIBRARY_6, EVENT_LIBRARY_7][k], file]));
       await Promise.all(wanted.map(([key, file]) => fetchModel(key, file)));
       return templates;
     })();
@@ -266,7 +266,7 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   // the two rigs' hip heights (the rigs are built at each figure's height, 1.65-1.83 m).
   const fitted = new WeakMap();
   function libraryFor(t) {
-    const libs = [LIBRARY, EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, EVENT_LIBRARY_4, EVENT_LIBRARY_5, EVENT_LIBRARY_6].map((k) => templates.get(k)).filter(Boolean);
+    const libs = [LIBRARY, EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, EVENT_LIBRARY_4, EVENT_LIBRARY_5, EVENT_LIBRARY_6, EVENT_LIBRARY_7].map((k) => templates.get(k)).filter(Boolean);
     if (!libs.length || libs.includes(t)) return null;
     const rig = t.scene.getObjectByName('rig');
     if (rig?.userData?.plan !== 'investigator') return null;
@@ -347,7 +347,7 @@ function withShorts({ animations, events }) {
 
 // The key the skill-clip library is kept under.
 export const LIBRARY = 'lib:skill-clips';
-export const EVENT_LIBRARY = 'lib:event-clips', EVENT_LIBRARY_2 = 'lib:event-clips-2', EVENT_LIBRARY_3 = 'lib:event-clips-3', EVENT_LIBRARY_4 = 'lib:event-clips-4', EVENT_LIBRARY_5 = 'lib:event-clips-5', EVENT_LIBRARY_6 = 'lib:event-clips-6';
+export const EVENT_LIBRARY = 'lib:event-clips', EVENT_LIBRARY_2 = 'lib:event-clips-2', EVENT_LIBRARY_3 = 'lib:event-clips-3', EVENT_LIBRARY_4 = 'lib:event-clips-4', EVENT_LIBRARY_5 = 'lib:event-clips-5', EVENT_LIBRARY_6 = 'lib:event-clips-6', EVENT_LIBRARY_7 = 'lib:event-clips-7';
 
 // The library's clips with every hips position track moved onto `scene`'s hips: rest + (value - libRest) * k,
 // k the ratio of the hips' rest heights.

@@ -834,7 +834,7 @@ export class GridState {
   // `src` (optional Int32Array, one per cell) receives the cell index of the
   // strongest light source reaching each cell (-1 for none), so a light's
   // whole pool can be animated together (the midnight flicker).
-  // `powerOut` (Power Outage): every light is off except vehicle headlights.
+  // `powerOut` (Power Outage): every light is off except vehicle headlights (a function: those of the spaces it's true for).
   lightLevels(src = null, { powerOut = false } = {}) {
     const out = new Float32Array(this.cells.length);
     const best = src ? new Float32Array(this.cells.length) : null;
@@ -846,7 +846,7 @@ export class GridState {
     };
     this.cells.forEach((c, i) => {
       const lamp = this.lampOn(i);
-      if ((!c.lit && !lamp) || powerOut) return;
+      if ((!c.lit && !lamp) || (typeof powerOut === 'function' ? powerOut(i) : powerOut)) return;
       from = i;
       // A lamp outshines the cell's own light setting, or none: the Lit lamp brush leaves lit on (radius 0, a
       // 45% glow on its own cell only), which a gaslight (60%) or a lantern still beats.

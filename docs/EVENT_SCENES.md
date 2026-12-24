@@ -182,6 +182,30 @@ rolls off and smashes; they crouch behind the shelves or creep off, and tails, i
 - The board's own figure waits for the scene's to go, then stays where it was (`view.found`), in its `rest` loop until helped.
 - What's handed over is the card dealt (`answer.got`), with its own hand prop. A shot with `pair` keeps either from hiding the other.
 
+## The Globals
+*The town acts.* The camera goes up over the town (`cut`, 0.04 s), the change comes over it for about 2 s, and it comes
+back to whoever drew the card (`back`) for one short reaction. What changed stays while the card is in effect
+(`src/render/townMood.js`; the cards in `src/play/globalSights.js`, the clips in `make_event_anims_7.py`).
+
+| Global | Coming | While it lasts |
+|---|---|---|
+| Bright Moon | Cloud draws off the roofs | Silver light over everything, midnight's red too, though less |
+| Strong Winds | A gust; leaves and paper | Trees bend further and faster, litter streams past, rain slants |
+| Lightning Storm | One strike behind the town | Rain, and a far flash every 10 to 24 s (never a strobe; faint with reduced motion) |
+| Power Outage | The lights go a block at a time, the clocktower last | Every light off but the van's |
+| Town in Panic | Windows flare; shouting, an alarm; curtains pulled | The curtains stay shut |
+| Church Sanctuary | Its doors stand open (for the scene only), its windows glow | The glow |
+| Emergency Shelter | SHELTER signs go on, one by one | The signs, over the doors of buildings with a light on |
+| Searchlight | A beam from the van's roof | It goes round the town and back, slowly |
+
+- Until the scene shows it (`cut`), the town stays as it was, the old Global's look included. A loaded game has it at once.
+- The searchlight is always a whole beam from the van: a light with nothing behind it is evidence. Church and shelter
+  light is warm or signed, and doors are never left looking open: the rules read them as they are.
+- `mood` (moon, wind, storm, flash) is read by `app/loop.js` and `surroundings.js`. No new lights: a new light compiles
+  every shader again. Added light is drawn after the water and the glass (`last`), or they'd hide it.
+- The still board's low frame rate is lifted for the three that never rest (`townRestless`). Measured here: 5 to 10% more a
+  frame than without a Global.
+
 ## How it works
 - `src/play/eventSights.js` (pure): each Mindset's sights: places (`at`), parts, words. `sightFor` takes a sight of the
   very building first, then a general one. `firstTime`: a sight plays in full once per device, then the ~2 s version.
@@ -198,6 +222,10 @@ rolls off and smashes; they crouch behind the shelves or creep off, and tails, i
   so does moving. The bots wait for it. It waits up to 4 s for the props to load.
 - `render/characters.js`: the event clip libraries (`manifest.eventClips`); `stand(clip)` sets the idle.
 - Models: `tools/blender/make_event_anims.py`, `make_event_props.py`, then `node tools/blender/meshopt_glb.mjs` on both (`--thin=0.25` for the clips).
+
+- **Two people in a crowded room**: a survivor's scene tries nine spots in the space for clear floor (`startScene`), and puts
+  whoever found them back after.
+- **The bar** is filmed brighter (`BAR_LIGHT` in play.js): dark walnut and low lamps.
 
 ## Budgets
 `event-clips.glb` 450 KB (436 with the Mindsets and the Cursed Objects: nearly full, so from the Hazards on it's `event-clips-2.glb`, 450 KB (298), `make_event_anims_2.py`; packed with `--thin=0.25`), `event-props.glb` 150 KB (150: full), `cursed-props.glb`

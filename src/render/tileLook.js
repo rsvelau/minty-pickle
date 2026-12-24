@@ -45,25 +45,32 @@ export function init() {
 // Power Outage (a Global event in a game): every light off except vehicle
 // headlights. Set by the play view; the editor never sees it.
 export let powerOut = false;
+// Its scene, on the way there: (cell) => whether that one's gone out yet (render/townMood.js); null: no scene.
+let goingOut = null;
+export function setGoingOut(fn) {
+  if (!fn && !goingOut) return;
+  goingOut = fn;
+  if (!powerOut) { refreshAll(); refreshPropsAndWalls(); }
+}
 export function setPowerOut(on) {
   if (on === powerOut) return;
-  powerOut = on;
+  powerOut = on; goingOut = null;
   refreshAll();
   refreshPropsAndWalls();
 }
 export function recomputeLight() {
   const src = new Int32Array(grid.cells.length);
-  lightLevels = grid.lightLevels(src, { powerOut });
+  lightLevels = grid.lightLevels(src, { powerOut: powerOut || goingOut || false });
   setLightSeeds(grid.cols, grid.rows, src); // which light each cell flickers with
   // Which lamp is on in each cell: 0 none, else its LAMP_CODES (1 street lamp, 2 path lantern, 3 gaslight).
-  lampsOn = Uint8Array.from(grid.cells, (_, i) => (powerOut ? 0 : LAMP_CODES[grid.lampOn(i)] ?? 0));
+  lampsOn = Uint8Array.from(grid.cells, (_, i) => (powerOut || goingOut?.(i) ? 0 : LAMP_CODES[grid.lampOn(i)] ?? 0));
 }
 
 export const mixHex = (a, b, t) => tmpColor2.set(a).lerp(new THREE.Color(b), t).getHex();
 
 export function cellLook(cell, level = 0, lamp = false) {
   // Returns { color, glow, height (tile top), pool: hexOrNull, poolY, poolScale }
-  if (powerOut && cell.lit) cell = { ...cell, lit: false };
+  if (cell.lit && (powerOut || (goingOut && !(level > 0)))) cell = { ...cell, lit: false };
   const blocked = !cell.walkable;
   const isWater = cell.area === 'water';
   const look = SUB_LOOK[cell.sub] ?? {};

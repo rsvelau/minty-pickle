@@ -7,12 +7,13 @@ import { dreadUniforms, swayUniforms, flickerAt } from '../render/dread.js';
 import { BRUSHES, FLOOR_H, TILE, grid, hoverIndex, ui } from './config.js';
 import { positionPlaceBar } from '../editor/placing.js';
 import { $ } from './dom.js';
-import { play, positionChoices } from '../play/playView.js';
+import { play, positionChoices, syncPowerOut } from '../play/playView.js';
 import * as homeBoard from '../play/homeBoard.js';
 import { N, clocktowers, heights, landmarks, markers, props, targetHeights, tiles, visibleTop, water } from '../render/board.js';
 import { FOG, QUALITY_KEY, RES_STEPS, applyResolution, fitShadows, inShadowWindow, SKY, __clearShadowsDirty, resScale, setResScale, __set_camTween, applyQuality, markShadows, shadowsDirty, camTween, camera, cellToWorld, clampTarget, controls, setShoulderLens, hemi, moon, quality, qualityName, renderer, scene, wake, wakeUntil } from '../render/scene.js';
 import { HOUSE_D, HOUSE_W, atmos, cullForest, ghostHouse, houseWindow, openSea, porchLight, updateRain, updateTreeFade } from '../render/surroundings.js';
 import { hoverBox, tmpPos, writeTileMatrix } from '../render/tileLook.js';
+import { mood } from '../render/townMood.js';
 import { powerOut } from '../render/tileLook.js';
 import { createSkyMoon } from '../render/skyMoon.js';
 import { setAmbience, setListener } from './sound.js';
@@ -41,6 +42,7 @@ export function init() {
     sky: new THREE.Color('#56627a'), skyRed: new THREE.Color('#7c4650'),
     ground: new THREE.Color('#181a18'), groundRed: new THREE.Color('#241516'),
     moon: new THREE.Color('#a9bcff'), moonRed: new THREE.Color('#dc9196'),
+    silver: new THREE.Color('#dbe6ff'),
     bg: new THREE.Color('#070a10'), bgRed: new THREE.Color('#0e0709'),
   };
 
@@ -53,7 +55,7 @@ export function init() {
     const active = now < wakeUntil || !!camTween || !!cameraDriver || heightsEasing || play.busy() || markers.busy() || homeBoard.busy()
       || clocktowers.busy() || (dread > 0 && dread < 1) || (towerOut > 0 && towerOut < 1);
     // After midnight things move all the time: a smoother rate than idle.
-    const restFps = dread > 0 || skyMoon.visible ? quality.midnightFps : quality.idleFps;   // the moon's red glow breathes
+    const restFps = dread > 0 || skyMoon.visible || play?.townRestless?.() ? quality.midnightFps : quality.idleFps;   // the moon's red glow breathes
     if (!active && now - lastFrame < 1000 / restFps - 2) return;
     autoResolution(now, active);
     lastFrame = now;
@@ -136,6 +138,7 @@ export function init() {
     // Clocktower dials: the game time while playing, 11 PM (the start) otherwise.
     clocktowers.setTime(ui.tool === 'play' ? play.clockMinutes() : play.startMinutes());
     clocktowers.tick(dt);
+    syncPowerOut();
     updateDread(dt);
     // Sound: the night around the title and the game (src/app/sound.js), heard from where the camera looks.
     setAmbience({ on: ui.mode === 'game' || ui.mode === 'title', title: ui.mode === 'title', dread: ui.mode === 'title' ? 0 : dread });
@@ -236,6 +239,7 @@ export function init() {
 export let dread = 0;
 export let towerOut = 0; // 0..1 progress of the clock dials dying
 export let dreadT = 0;
+let swayT = 0;
 // The stress test can force midnight on (1) or off (0); null = follow the game.
 export let dreadOverride = null;
 export function setDreadOverride(v) { dreadOverride = v; }
@@ -268,12 +272,14 @@ export function updateDread(dt) {
   dreadT += dt;
   dreadUniforms.uDread.value = dread;
   dreadUniforms.uDreadTime.value = dreadT;
-  swayUniforms.uSway.value = dread;
-  swayUniforms.uSwayTime.value = dreadT;
+  // (Strong Winds bend them further, and faster.)
+  swayT += dt * (1 + 1.1 * mood.wind);
+  swayUniforms.uSway.value = Math.max(dread, 0.8 * mood.wind) + 1.1 * mood.wind;
+  swayUniforms.uSwayTime.value = swayT;
   // The dials sputter two or three times as they die, then stay dark.
   const p = towerOut;
   const sputter = p > 0 && p < 0.85 ? (Math.sin(p * Math.PI * 7) > 0.2 ? 1 : 0.35) : 1;
-  clocktowers.setGlow(powerOut ? 0 : Math.max(0, 1 - p) * sputter); // Power Outage: the clocktower goes dark too
+  clocktowers.setGlow(powerOut || (dreadUniforms.uOut.value.w > 0 && dreadUniforms.uOut.value.z < 0) ? 0 : Math.max(0, 1 - p) * sputter); // Power Outage: the clocktower goes dark too
   // Darker, closer night, and the cold blue turns a muted, bloody red.
   hemi.intensity = 2.4 - 0.5 * dread;
   hemi.color.copy(TINT.sky).lerp(TINT.skyRed, dread);
@@ -293,7 +299,14 @@ export function updateDread(dt) {
     SKY.lerp(DAY.bg, k);
     FOG.color.copy(SKY);
     FOG.near += 40 * k; FOG.far += 80 * k;
-  } else moon.intensity = 1.8;
+  } else {
+    // The Globals (render/townMood.js): a Bright Moon, silver over everything; lightning.
+    const { flash: f } = mood, b = mood.moon * (1 - 0.45 * dread);     // (midnight's red still shows through)
+    moon.intensity = 1.8 + 1.9 * b + 4.5 * f;
+    hemi.intensity += 0.7 * b + 4.2 * f;
+    moon.color.lerp(TINT.silver, Math.max(0.85 * b, f)); hemi.color.lerp(TINT.silver, Math.max(0.35 * b, 0.8 * f));
+    if (b || f) { SKY.lerp(TINT.silver, 0.03 * b + 0.22 * f); FOG.color.copy(SKY); }
+  }
   if (indoor != null) {
     hemi.intensity *= indoor + (daylight ?? 0) * 0.3;
     if (!moon.castShadow) moon.intensity *= indoor;
