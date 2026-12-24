@@ -54,6 +54,8 @@ this file is the working guide.
 - Models: when `public/models/` changed, also send the changed `<out>/models/**/<name>.glb.json` and always
   `<out>/models/manifest.json`, both written by `mksite.py`. **Never publish `public/models/manifest.json` itself**: it
   names `.glb` files, which artifacts don't hold, so every model fails to load and the old code-drawn ones show instead.
+- Sounds: when `public/sounds/` changed, also send `<out>/sounds/manifest.json` and the changed `<out>/sounds/made/*.mp3`
+  (made from code by `tools/sounds/make.py`: docs/SOUND.md).
 
 ## Git
 `main` is the central branch (designer, 2026-12-09) and GitHub's default. Each session works on its own branch (the one

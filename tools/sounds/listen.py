@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+# The listening page (every sound and take, at the game's loudness, with a verdict to copy back):
+#   python3 tools/sounds/listen.py <out dir>     then publish <out dir>
+import json, os, re, shutil, sys
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); out = sys.argv[1]
+man = json.load(open(os.path.join(ROOT, 'public/sounds/manifest.json')))
+own = {'ui-tap': .7, 'footstep': .55, 'monster-step': .7}
+GROUPS = [
+ ('Monsters', 'monster-howl monster-roar monster-attack monster-step monster-appears monster-defeated swarm'),
+ ('Blows and wounds', 'hit hit-weak blocked hurt injury death'),
+ ('Weapons and skills', 'shot reload swing stab throw cast use'),
+ ('Table and cards', 'dice-roll dice-slot card coin found evidence craft heal skill-launch ui-tap'),
+ ('On foot', 'footstep splash rustle hide walkie spark'),
+ ('Doors, traps, truck', 'door-bash blocked-door door-creak bolt hammer trap crate-drop truck truck-cough scribble'),
+ ('The town at night', 'siren rotor alarm far-shot scream voices machine-voice heartbeat thunder cricket'),
+ ('Midnight and endings', 'midnight-bell night-warning win lose')]
+seen = {n for _, g in GROUPS for n in g.split()}; rest = [n for n in man if n[0] != '_' and n not in seen]
+if rest: GROUPS.append(('Others', ' '.join(rest)))
+os.makedirs(out, exist_ok=True); data = []
+for title, g in GROUPS: data.append([title, [[n, [os.path.basename(f) for f in man[n]['files']], round(man[n]['gain'] * own.get(n, 1), 3)] for n in g.split()]])
+shutil.rmtree(os.path.join(out, 's'), ignore_errors=True); os.makedirs(os.path.join(out, 's'))
+for _, L in data:
+    for n, _f, _g in L:
+        for f in man[n]['files']: shutil.copy(os.path.join(ROOT, 'public', f), os.path.join(out, 's'))
+open(os.path.join(out, 'index.html'), 'w').write(open(os.path.join(ROOT, 'tools/sounds/listen.html')).read().replace('/*DATA*/[]', json.dumps(data)))

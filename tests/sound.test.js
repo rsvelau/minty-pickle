@@ -1,7 +1,7 @@
 // The sound framework (src/app/sound.js): the manifest of recordings, and every name the game plays exists.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { SOUNDS, readSoundManifest } from '../src/app/sound.js';
 
 test('the recordings manifest: a file, variants, or { files, gain, vary }; notes ignored', () => {
@@ -43,4 +43,18 @@ test('the placeholder wind: soft (pink) noise, no clipping', async () => {
   // Darker than white noise (a first difference keeps only the top; white: about 1.4×).
   const diff = p.slice(1).map((x, i) => x - p[i]);
   assert.ok(rms(diff) < rms(p));
+});
+
+test('the made sounds: every name has its files, no strays, and not too much to download', async () => {
+  const m = readSoundManifest(JSON.parse(await readFile('public/sounds/manifest.json', 'utf8')));
+  for (const name of Object.keys(SOUNDS)) assert.ok(m.has(name), `${name} has no file (tools/sounds/make.py ${name})`);
+  for (const [name, e] of m) {
+    assert.ok(SOUNDS[name] || name.startsWith('amb-'), `the manifest names an unknown sound, ${name}`);
+    assert.ok(e.gain > 0 && e.gain < 3, `${name}: gain ${e.gain}`);
+  }
+  const listed = [...m.values()].flatMap((e) => e.files);
+  let total = 0;
+  for (const f of listed) total += (await stat(`public/${f}`)).size;
+  assert.ok(total < 4e6, `${(total / 1e6).toFixed(1)} MB of sounds`);
+  for (const f of await readdir('public/sounds/made')) assert.ok(listed.includes(`sounds/made/${f}`), `${f} is not in the manifest`);
 });

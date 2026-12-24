@@ -3,7 +3,7 @@
 #   npx vite build && python3 tools/mksite.py dev <out dir>              (the dev edition, from dist/)
 #   npm run -s build:player && python3 tools/mksite.py player <out dir>  (the player edition, from dist-player/)
 #
-# Writes <out dir>/index.html, <out dir>/assets/ and <out dir>/models/, and prints the asset names (the JS name changes
+# Writes <out dir>/index.html, <out dir>/assets/, <out dir>/sounds/ and <out dir>/models/, and prints the asset names (the JS name changes
 # every build). Artifacts don't serve .glb files, so each model is wrapped as <name>.glb.json ({"glb": base64}) and
 # the manifest names those. Publish THIS manifest, never public/models/manifest.json: with that one every model
 # fails to load and the game quietly shows its old code-drawn figures and buildings (it happened, 2026-12-23).
@@ -35,3 +35,7 @@ manifest = re.sub(r'\.glb"', '.glb.json"', open(os.path.join(models, 'manifest.j
 missing = [f for f in re.findall(r'"([^"]+\.glb\.json)"', manifest) if not os.path.exists(os.path.join(outm, f))]
 if missing: sys.exit('In the manifest but not in public/models: ' + ', '.join(missing))
 open(os.path.join(outm, 'manifest.json'), 'w').write(manifest)
+
+# The sounds (docs/SOUND.md) go as they are: .mp3 files and their manifest.
+shutil.rmtree(os.path.join(out, 'sounds'), ignore_errors=True)
+shutil.copytree(os.path.join(root, 'public', 'sounds'), os.path.join(out, 'sounds'))
