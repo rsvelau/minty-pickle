@@ -13,6 +13,10 @@
 // uncompressed (twice the size). Run this on them:   node tools/blender/meshopt_glb.mjs <file.glb> [...]
 // A file that already uses EXT_meshopt_compression is left alone. --keep-static keeps every animation channel.
 //
+// --thin=<degrees>: an animation file loses the frames that can be left out without any bone being further than that from
+// where it was (all of a clip's channels keep the same ones). It also stores each clip's turns together,
+// which halves the file: use it for the event clips (0.25).
+//
 // --building: a premade building (one big static mesh in vertex colours; docs/ASSET_BUDGET.md's 150 KB). Packed much
 // tighter, for the game's own loader (src/render/buildingModels.js): positions as 14-bit integers (KHR_mesh_quantization,
 // about 1 mm over a 2 x 3 building; the node scales them back), colours as 8-bit square roots of the linear value
@@ -141,10 +145,59 @@ function dropStatic(json, bin) {
   return dropped;
 }
 
-export async function compress(path, { keepStatic = false } = {}) {
+// --thin (above). Fresh accessors and views are added; dropStatic clears out the old ones.
+function thinClips(json, bin, degrees) {
+  const near = Math.cos((degrees * Math.PI) / 360), FAR = 0.002;          // (metres: the hips)
+  const read = (ai) => { const a = json.accessors[ai], bv = json.bufferViews[a.bufferView], off = bin.byteOffset + (bv.byteOffset || 0) + (a.byteOffset || 0); return new Float32Array(bin.buffer.slice(off, off + a.count * COMPS[a.type] * 4)); };
+  const extra = [];
+  let len = bin.length;
+  const add = (data, like) => {
+    const buf = Buffer.from(data.buffer), n = COMPS[like.type], ends = (f) => Array.from({ length: n }, (_, c) => { let m = data[c]; for (let i = c; i < data.length; i += n) m = f(m, data[i]); return m; });
+    json.bufferViews.push({ buffer: 0, byteOffset: len, byteLength: buf.length });
+    json.accessors.push({ bufferView: json.bufferViews.length - 1, componentType: FLOAT, count: data.length / n, type: like.type, min: ends(Math.min), max: ends(Math.max) });
+    extra.push(buf); len += buf.length;
+    return json.accessors.length - 1;
+  };
+  for (const a of json.animations || []) {
+    for (const s of a.samplers) if (s.interpolation === 'LINEAR') delete s.interpolation;   // (what it is when not said)
+    const longest = Math.max(...a.samplers.map((s) => json.accessors[s.input].count)), clock = a.samplers.find((s) => json.accessors[s.input].count === longest).input, times = read(clock);
+    const tracks = a.channels.map((c) => ({ s: a.samplers[c.sampler], path: c.target.path })).filter(({ s }) => json.accessors[s.input].count === longest && s.interpolation !== 'STEP' && s.interpolation !== 'CUBICSPLINE');
+    for (const t of tracks) { t.v = read(t.s.output); t.n = t.path === 'rotation' ? 4 : 3; }
+    const fits = (i, j) => tracks.every(({ v, n, path }) => {
+      for (let k = i + 1; k < j; k++) {
+        const u = (times[k] - times[i]) / (times[j] - times[i]);
+        if (path !== 'rotation') { for (let c = 0; c < n; c++) if (Math.abs(v[i * n + c] * (1 - u) + v[j * n + c] * u - v[k * n + c]) > FAR) return false; continue; }
+        let ends = 0, len2 = 0, dot = 0;
+        for (let c = 0; c < 4; c++) ends += v[i * 4 + c] * v[j * 4 + c];
+        for (let c = 0; c < 4; c++) { const q = v[i * 4 + c] * (1 - u) + v[j * 4 + c] * u * Math.sign(ends || 1); len2 += q * q; dot += q * v[k * 4 + c]; }
+        if (Math.abs(dot) / Math.sqrt(len2) < near) return false;
+      }
+      return true;
+    });
+    const keep = [0];
+    for (let i = 0; i < longest - 1;) { let j = i + 1; while (j + 1 < longest && fits(i, j + 1)) j++; keep.push(j); i = j; }
+    const input = add(Float32Array.from(keep, (k) => times[k]), json.accessors[clock]);
+    // All of a clip's turns go in one buffer view: a view each is a line of JSON each, which is most of such a file.
+    const turns = [], turnsAt = len, part = (v, n) => { const out = new Float32Array(keep.length * n); keep.forEach((k, at) => out.set(v.subarray(k * n, k * n + n), at * n)); return out; };
+    for (const { s, v, n, path } of tracks) { s.input = input; if (path === 'rotation') turns.push([s, part(v, n)]); }
+    if (turns.length) {
+      json.bufferViews.push({ buffer: 0, byteOffset: turnsAt, byteLength: turns.length * keep.length * 16 });
+      turns.forEach(([s, v], k) => {
+        json.accessors.push({ bufferView: json.bufferViews.length - 1, ...(k ? { byteOffset: k * keep.length * 16 } : {}), componentType: FLOAT, count: keep.length, type: 'VEC4' });
+        s.output = json.accessors.length - 1;
+        extra.push(Buffer.from(v.buffer)); len += v.byteLength;
+      });
+    }
+    for (const { s, v, n, path } of tracks) if (path !== 'rotation') s.output = add(part(v, n), json.accessors[s.output]);
+  }
+  return Buffer.concat([bin, ...extra]);
+}
+
+export async function compress(path, { keepStatic = false, thin = 0 } = {}) {
   await MeshoptEncoder.ready;
-  const { json, bin } = readGlb(readFileSync(path));
+  const glb = readGlb(readFileSync(path)), { json } = glb;
   if ((json.extensionsUsed || []).includes('EXT_meshopt_compression')) return { path, skipped: true };
+  const bin = thin ? thinClips(json, glb.bin, thin) : glb.bin;
   const dropped = keepStatic ? 0 : dropStatic(json, bin);
   const use = uses(json);
   const byView = new Map();
@@ -156,13 +209,14 @@ export async function compress(path, { keepStatic = false } = {}) {
   json.bufferViews.forEach((bv, vi) => {
     const src = bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength);
     const accs = byView.get(vi) || [];
-    const acc = accs.length === 1 ? json.accessors[accs[0]] : null;
+    const turns = accs.length > 1 && accs.every((i) => use.get(i) === 'ROTATION');       // (a thinned clip's, all in one)
+    const acc = accs.length === 1 || turns ? json.accessors[accs[0]] : null;
     const kind = acc ? use.get(accs[0]) : null;
     const plain = () => { views.push({ buffer: 0, byteOffset: put(src), byteLength: bv.byteLength, ...(bv.byteStride ? { byteStride: bv.byteStride } : {}), ...(bv.target ? { target: bv.target } : {}) }); };
     // Only single-accessor, tightly packed views: what Blender writes. Anything else stays as it is.
-    if (!acc || bv.byteStride || (acc.byteOffset || 0) !== 0 || !kind) return plain();
+    if (!acc || bv.byteStride || (!turns && (acc.byteOffset || 0) !== 0) || !kind) return plain();
     const comps = COMPS[acc.type], size = SIZE[acc.componentType] * comps;
-    const count = acc.count;
+    const count = turns ? bv.byteLength / size : acc.count;
     if (kind === 'TRIANGLES' || kind === 'INDICES') {
       if (acc.componentType !== USHORT && acc.componentType !== UINT) return plain();
       const enc = MeshoptEncoder.encodeGltfBuffer(new Uint8Array(src), count, SIZE[acc.componentType], kind);
@@ -180,9 +234,13 @@ export async function compress(path, { keepStatic = false } = {}) {
       filter = 'QUATERNION';
       stride = 8;
       data = MeshoptEncoder.encodeFilterQuat(f32, count, 8, QUAT_BITS);
-      acc.componentType = SHORT;
-      acc.normalized = true;
-      delete acc.min; delete acc.max;
+      for (const i of accs) {
+        const a = json.accessors[i];
+        a.componentType = SHORT;
+        a.normalized = true;
+        if (a.byteOffset) a.byteOffset /= 2;
+        delete a.min; delete a.max;
+      }
     } else if (stride % 4 !== 0 || stride > 256) {
       return plain();
     }
@@ -271,8 +329,9 @@ function align4(n) { return (n + 3) & ~3; }
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const keepStatic = args.includes('--keep-static');
+  const thin = Number(args.find((a) => a.startsWith('--thin='))?.slice(7) ?? 0);
   for (const f of args.filter((a) => !a.startsWith('--'))) {
-    const r = args.includes('--building') ? await packBuilding(f) : await compress(f, { keepStatic });
+    const r = args.includes('--building') ? await packBuilding(f) : await compress(f, { keepStatic, thin });
     console.log(r.skipped ? `${f}: already compressed`
       : `${f}: ${(r.before / 1024).toFixed(0)} KB of data -> ${(r.after / 1024).toFixed(0)} KB; ${r.dropped} static channels dropped; file ${(r.total / 1024).toFixed(0)} KB`);
   }

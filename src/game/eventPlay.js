@@ -206,11 +206,15 @@ export function answerEvent(state, board, action, ctx, events) {
   if (!pick.ok) return 'that option is not available';
   if (pick.pick && !pick.pick.includes(action.cell)) return 'choose one of the marked spaces';
   state.pendingEvent = null;
-  // What was chosen and what came of it, for the screen: the coin, the Obol lost, whether the clock moved.
+  // What was chosen and what came of it, for the screen: the coin, the Obol lost, whether the clock moved, what the tape showed.
   const answer = { type: 'eventAnswer', id: pe.id, seat: pe.seat, cell: pe.cell, choice: action.choice, late: pastMidnight(state) };
   const first = events.push(answer), shift = state.clockShift ?? 0;
   runEvent(state, board, pe.id, action.choice, pe.cell, ctx, events, action);
   const coin = events.slice(first).find((e) => e.type === 'coin');
+  if (pe.id === 'ominous-vhs' && action.choice !== 'skip') {
+    const cells = events.slice(first).find((e) => e.type === 'exposed')?.cells ?? [];
+    Object.assign(answer, { exposed: cells.length, attacks: events.slice(first).find((e) => e.type === 'exposed')?.attacks ?? 0 });
+  }
   if (coin) Object.assign(answer, { heads: coin.heads, lost: coin.lost ?? null, moved: (state.clockShift ?? 0) !== shift });
   return null;
 }
@@ -290,7 +294,7 @@ function runEvent(state, board, id, choice, cell, ctx, events, action = {}) {
       const spots = exposeSpots(state, board, pl, 3, ctx);
       const attacks = spots.filter((s) => s.type === 'attack').length;
       ctx.log(state, `${src}: ${spots.length ? spots.map((s) => `${s.label} holds ${s.type ? `an ${s.type} Obol` : 'nothing'}`).join(', ') : 'no spots left to expose'}.`);
-      events.push({ type: 'exposed', cells: spots.map((s) => s.cell) });
+      events.push({ type: 'exposed', cells: spots.map((s) => s.cell), attacks });
       for (let k = 0; k < attacks; k++) hit(state, board, pl, 'M', ctx, events, src);
       break;
     }
@@ -591,7 +595,9 @@ export function runQueue(state, board, ctx, events) {
     const pl = ctx.curPlayer(state);
     const k = state.bag.indexOf('event');
     if (k >= 0) { state.bag.splice(k, 1); pl.inventory.obolcraft.push({ type: 'event', at: 'Tarot Cards', turn: state.round }); }
+    const first = events.length;
     ctx.drawEvent(state, board, pl.pos, events);
+    for (const e of events.slice(first)) if (e.type === 'card') e.tarot = true;    // (for the screen: its scene is the short one)
   }
 }
 

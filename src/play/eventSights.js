@@ -130,7 +130,8 @@ export function firstTime(sight, store = globalThis.localStorage) {
 // Where a scene is filmed from: turned this far round from what they face (radians; + to their left), the first that is
 // clear. An upright board is seen past their shoulder, a lift from the side, the rest from in front.
 const FRONT = [0.85, -0.85, 1.2, -1.2, 0.5, -0.5, 1.7, -1.7], RIGHT = FRONT.map((t) => -t);   // (RIGHT: the side of the hand that does it)
-// `up`: metres off the ground the middle of the picture is; `size`: how much it takes in (1: a person and a table); `ahead`: metres.
+// `up`: metres off the ground the middle of the picture is; `size`: how much it takes in (1: a person and a table); `ahead`: metres; `over`: looked down on this
+// steeply (radians) if there's room, for what lies on a table.
 export const SHOTS = {
   reckless: { turns: FRONT, up: 0.92, size: 1 },
   rushed: { turns: RIGHT, up: 1, size: 0.96 },
@@ -140,4 +141,12 @@ export const SHOTS = {
   mighty: { turns: [1.25, -1.25, 1.5, -1.5, 1, -1, 1.75, -1.75], up: 0.92, size: 1.08, ahead: 0.75 },
   shepherd: { turns: RIGHT, up: 1.22, size: 1.12 },
   cursed: { turns: FRONT, up: 1.12, size: 0.84, ahead: 0.4 },
+  // What stands by itself, or has a front, is seen past their shoulder: their face from the side, and what they see.
+  'spirit-board': { turns: [1.25, -1.25, 0.95, -0.95, 1.6, -1.6], up: 0.8, size: 0.76, ahead: 0.35, over: 0.55 },
+  'ominous-vhs': { turns: [1.9, -1.9, 1.7, -1.7, 2.15, -2.15, 1.4, -1.4], up: 1.05, size: 0.84, ahead: 0.4 },
+  'tarot-cards': { turns: [1.7, -1.7, 1.95, -1.95, 1.4, -1.4, 2.2, -2.2], up: 1.02, size: 0.8, ahead: 0.36, over: 0.55 },
+  'haunted-portrait': { turns: [1.9, -1.9, 2.2, -2.2, 1.75, -1.75, 2.45, -2.45], up: 1.2, size: 0.88, ahead: 0.4 },
+  'portrait-curse': { turns: [2, -2, 2.2, -2.2, 1.75, -1.75, 2.45, -2.45], up: 1.05, size: 1, ahead: 0.35 },
+  'chalk-scrawled-narrative': { turns: [2.2, -2.2, 2.4, -2.4, 2, -2, 2.6, -2.6], up: 1.2, size: 0.92, ahead: 0.45 },
+  'peculiar-mirror': { turns: [2, -2, 1.8, -1.8, 2.25, -2.25, 2.5, -2.5], up: 1.05, size: 0.98, ahead: 0.35 },
 };

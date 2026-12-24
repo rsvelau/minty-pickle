@@ -4,12 +4,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { SIGHTS, MINDSET_CLIPS, EVENT_PARTS, PARTS_OF, SHOTS, clipFor, sightFor, sightById, placesOf, firstTime, mindsetIdle } from '../src/play/eventSights.js';
-import { CURSED, CURSED_PARTS, CURSED_SIGHTS, LEAVE, cursedClip, cursedPart } from '../src/play/cursedSights.js';
-import { MINDSET_BY_ID } from '../src/game/cards/events.js';
+import { CURSE, CURSED, CURSED_PARTS, CURSED_SIGHTS, cursedClip, cursedClips, cursedPart } from '../src/play/cursedSights.js';
+import { PORTRAIT_CURSE } from '../src/game/eventPlay.js';
+import { EVENT_CARDS, MINDSET_BY_ID } from '../src/game/cards/events.js';
 import { BUILDING_TYPES } from '../src/core/buildings.js';
 import { ART } from '../src/play/eventArt.js';
 import { ACTS } from '../src/play/eventActs.js';
-import { createCharacters, EVENT_LIBRARY } from '../src/render/characters.js';
+import { createCharacters, EVENT_LIBRARY, LOOPS } from '../src/render/characters.js';
 
 const MODELS = new URL('../public/models/', import.meta.url);
 const bytes = async (file) => { const b = await readFile(new URL(file, MODELS)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
@@ -116,15 +117,29 @@ test('a Cursed Object can be found anywhere, its props are built and each ending
   for (const [id, c] of Object.entries(CURSED)) {
     assert.ok(ACTS[id] ?? ACTS[c.name], id);
     for (const s of CURSED_SIGHTS[id]) {
-      assert.ok(CURSED_PARTS.has(s.stand) && CURSED_PARTS.has(s.thing), `${id}/${s.id}`);
+      assert.ok(CURSED_PARTS.has(s.stand) && (!s.thing || CURSED_PARTS.has(s.thing)), `${id}/${s.id}`);
+      if (s.art) assert.equal(typeof ART[s.art], 'function');
       if (s.card) assert.ok(EVENT_PARTS.has(s.card) && ART[s.art], `${id}/${s.id}`);
       assert.equal(sightById(id, s.id), s);
     }
     for (const use of [null, ...Object.keys(BUILDING_TYPES)]) assert.ok(sightFor(id, board({ area: 'indoor', sub: 'wood', use, walkable: true }), 0), `${id} in ${use}`);
     for (const sub of ['street', 'grass']) assert.ok(sightFor(id, board({ area: 'outdoor', sub, walkable: true }), 0), `${id}: ${sub}`);
     for (const part of ['find', 'leave', ...c.endings]) for (const short of [false, true]) assert.ok(clips.has(cursedClip(id, part, short)), `${id}: ${part}`);
-    assert.ok(clips.has(c.clips.hold) && clips.has(LEAVE.full));
+    assert.ok(clips.has(c.clips.hold) && LOOPS.has(c.clips.hold), `${id}: holds`);
+    // Every answer the review shows has its clips and its words.
+    for (const a of c.review) {
+      for (const short of [false, true]) for (const n of cursedClips(id, a, short)) assert.ok(clips.has(n), `${id}: ${n}`);
+      if (a.choice !== 'skip') { assert.ok(c.says(a).length < 80); assert.equal(typeof c.good(a), 'boolean'); }
+    }
   }
+  assert.deepEqual(Object.keys(CURSED).sort(), EVENT_CARDS.filter((c) => c.category === 'cursedObject').map((c) => c.id).sort(), 'every Cursed Object has its scene');
+  assert.equal(CURSE.id, PORTRAIT_CURSE);
+  assert.ok(clips.has(CURSE.clip) && ACTS[CURSE.act] && SHOTS[CURSE.id] && sightFor(CURSE.id, board({ area: 'outdoor', sub: 'street', walkable: true }), 0));
+  const vhs = CURSED['ominous-vhs'];
+  assert.deepEqual(cursedClips('ominous-vhs', { choice: 'use', exposed: 3, attacks: 2 }, false), ['Use_Tape', 'Jolt_Tape', 'Jolt_Tape'], 'one recoil an Attack');
+  assert.deepEqual(cursedClips('ominous-vhs', { choice: 'use', exposed: 3, attacks: 0 }, true), ['Use_Tape_Short', 'Quiet_Tape']);
+  assert.match(vhs.says({ exposed: 1, attacks: 1 }), /a place in town: something waits in it/);
+  assert.match(vhs.says({ exposed: 0, attacks: 0 }), /static/);
   const id = 'enigmatic-hourglass', says = CURSED[id].says;
   assert.equal(cursedPart(id, { choice: 'skip' }), 'leave');
   assert.equal(cursedPart(id, { choice: 'use', heads: true }), 'heads');
@@ -133,4 +148,13 @@ test('a Cursed Object can be found anywhere, its props are built and each ending
   assert.match(says({ heads: true, late: true }), /cancelled/);
   assert.match(says({ heads: false, lost: 'event' }), /an? Event Obol/);
   assert.match(says({ heads: false, lost: null }), /no Obol/);
+});
+
+test('a blow in a scene is told as it fell', async () => {
+  const { hurtLine } = await import('../src/play/play.js');
+  assert.deepEqual(hurtLine({ outcome: 'injured' }, 'Shaken', 'Ann'), ['Hurt: Shaken', false]);
+  assert.deepEqual(hurtLine({ outcome: 'blocked' }, null, 'Ann'), ['Ann takes no harm', true]);
+  assert.equal(hurtLine({ outcome: 'healed' }, null, 'Ann')[1], true);
+  assert.match(hurtLine({ outcome: 'killed' }, null, 'Ann')[0], /Ann can’t take any more/);
+  assert.match(hurtLine({ outcome: 'dying' }, null, 'Ann')[0], /Fetish/);
 });

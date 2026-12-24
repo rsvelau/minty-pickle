@@ -121,6 +121,22 @@ test('a Cursed Object tells the screen what was chosen and what came of it', () 
   assert.equal(a.heads, undefined);
 });
 
+test('the screen is told what the tape showed, and which cards the Tarot brought', () => {
+  const s = setup();
+  s.draw('ominous-vhs');
+  const { events } = s.act({ type: 'event', choice: 'use' });
+  const a = events.find((e) => e.type === 'eventAnswer'), x = events.find((e) => e.type === 'exposed');
+  assert.equal(a.exposed, x.cells.length);
+  assert.equal(a.attacks, x.attacks);
+  assert.ok(events.filter((e) => e.type === 'damage').length <= a.attacks);
+  const t = setup();
+  t.draw('tarot-cards');
+  t.state.decks.events.push('distant-gunshots', 'police-patrol', 'reckless');
+  const cards = t.act({ type: 'event', choice: 'use' }).events.filter((e) => e.type === 'card' && e.deck === 'events');
+  assert.equal(cards.length, 3);
+  assert.ok(cards.every((e) => e.tarot));
+});
+
 test('Sinkhole and Flooded Out change what moving costs; Brambles end the move', () => {
   const s = setup();
   const at = s.g.index(10, 5);

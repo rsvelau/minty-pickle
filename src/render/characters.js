@@ -32,7 +32,8 @@ export const RUN_FROM = 2.5;              // m/s: faster than this uses Run (whe
 // Clips that loop. The cutscene clips (docs/BLENDER_ASSETS.md P1-B) that loop are held poses or gaits: played, they
 // run until something else is played (or, for a gait, while the figure moves: update's `gait`).
 export const LOOPS = new Set(['Idle', 'Walk', 'Run', 'Aim_Pistol', 'Drag_Pull', 'Dragged', 'Lie_Rest', 'Stumble_Walk',
-  'Idle_Reckless', 'Idle_Rushed', 'Idle_Meticulous', 'Idle_Protective', 'Idle_Curious', 'Idle_Mighty', 'Idle_Shepherd', 'Hold_Hourglass']);
+  'Idle_Reckless', 'Idle_Rushed', 'Idle_Meticulous', 'Idle_Protective', 'Idle_Curious', 'Idle_Mighty', 'Idle_Shepherd', 'Hold_Hourglass',
+  'Hold_Board', 'Hold_Tape', 'Hold_Cards', 'Hold_Portrait', 'Hold_Chalk', 'Hold_Mirror']);
 // One-shots that hold their last frame rather than going back to Idle (until the figure moves or plays another).
 const HOLDS = new Set(['Death', 'Kneel_Check', 'Flashlight_Raise', 'Startle_Turn']);
 // Clips a figure that is down (after Death) can still play: being dragged, lying in a bed.

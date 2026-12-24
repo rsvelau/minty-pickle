@@ -87,4 +87,118 @@ export const ART = {
     word(g, 'US', w * 0.58, h * 0.2, 50, '#ece8e0');
     g.globalAlpha = 1;
   },
+
+  // The Spirit Board, a shop's: letters in two arcs, a sun, a moon. (Nothing of a ritual: that's evidence.)
+  spiritboard(g, w, h) {
+    g.fillStyle = '#c8a468'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#4a2c14'; g.lineWidth = 6; g.strokeRect(12, 12, w - 24, h - 24);
+    const arc = (t, y, bend, size) => [...t].forEach((l, k) => { const u = (k / (t.length - 1)) * 2 - 1; g.save(); g.translate(w / 2 + u * w * 0.38, y + bend * u * u); g.rotate(u * 0.32); word(g, l, 0, 0, size, '#3a2010'); g.restore(); });
+    arc('ABCDEFGHIJKLM', h * 0.32, h * 0.1, h * 0.14); arc('NOPQRSTUVWXYZ', h * 0.52, h * 0.1, h * 0.14);
+    word(g, '1234567890', w / 2, h * 0.76, h * 0.1, '#3a2010');
+    word(g, 'YES', w * 0.2, h * 0.15, h * 0.11, '#3a2010'); word(g, 'NO', w * 0.8, h * 0.15, h * 0.11, '#3a2010');
+    dot(g, w * 0.07, h * 0.14, h * 0.05, '#a8602a'); dot(g, w * 0.93, h * 0.14, h * 0.05, '#e8dcc0'); dot(g, w * 0.945, h * 0.125, h * 0.045, '#c8a468');
+  },
+  // Its box: a toy shop's, with the price on.
+  spiritbox(g, w, h) {
+    g.fillStyle = '#7a2a2a'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#e8d8a0'; g.lineWidth = 5; g.strokeRect(10, 10, w - 20, h - 20);
+    word(g, 'SPIRIT BOARD', w * 0.44, h * 0.42, h * 0.36, '#e8d8a0'); word(g, 'FUN FOR ALL THE FAMILY', w * 0.42, h * 0.76, h * 0.15, '#e8d8a0');
+    dot(g, w * 0.89, h * 0.66, h * 0.2, '#f0d040'); word(g, '$2', w * 0.89, h * 0.67, h * 0.22, '#a81c1c');
+  },
+  dust(g, w, h, k) {
+    g.fillStyle = `rgba(150,144,130,${0.82 * k})`; g.fillRect(0, 0, w, h);
+    for (let n = 0; n < 300; n++) dot(g, (n * 97) % w, (n * 61) % h, 2 + (n % 3), `rgba(${n % 2 ? '176,170,156' : '120,114,102'},${0.5 * k})`);
+  },
+
+  // The television. `mode`: 0 off, 1 static, 2 a street of the town through it, 3 something at the glass.
+  telly(g, w, h, mode, seed) {
+    if (!mode) { g.fillStyle = '#0d1214'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(160,190,200,.12)'; g.beginPath(); g.moveTo(w * 0.1, h * 0.1); g.lineTo(w * 0.4, h * 0.1); g.lineTo(w * 0.2, h * 0.6); g.lineTo(w * 0.1, h * 0.6); g.fill(); return; }
+    const B = 8;
+    let s = (seed * 7919 + 13) % 2147483647;
+    for (let y = 0; y < h; y += B) for (let x = 0; x < w; x += B) { s = (s * 16807) % 2147483647; const v = mode === 3 ? 150 + (s % 106) : 30 + (s % 170); g.fillStyle = `rgb(${v * 0.62 | 0},${v * 0.8 | 0},${v})`; g.fillRect(x, y, B, B); }
+    if (mode === 2) {
+      g.fillStyle = 'rgba(10,18,40,.72)'; g.fillRect(0, h * 0.62, w, h * 0.38);
+      for (const [x, y, a, b] of [[0.06, 0.34, 0.24, 0.32], [0.36, 0.26, 0.2, 0.4], [0.66, 0.38, 0.28, 0.28]]) { g.fillStyle = 'rgba(6,10,26,.88)'; g.fillRect(w * x, h * y, w * a, h * b); g.beginPath(); g.moveTo(w * (x - 0.02), h * y); g.lineTo(w * (x + a / 2), h * (y - 0.16)); g.lineTo(w * (x + a + 0.02), h * y); g.fill(); g.fillStyle = 'rgba(200,220,255,.8)'; g.fillRect(w * (x + a * 0.4), h * (y + 0.1), w * 0.03, h * 0.08); }
+    }
+    if (mode === 3) { g.fillStyle = 'rgba(0,0,10,.94)'; g.beginPath(); g.ellipse(w * 0.5, h * 0.62, w * 0.2, h * 0.5, 0.12, 0, 7); g.fill(); g.beginPath(); g.ellipse(w * 0.5, h * 1.05, w * 0.46, h * 0.36, 0, 0, 7); g.fill(); for (const x of [0.43, 0.56]) { g.fillStyle = '#e8f4ff'; g.beginPath(); g.ellipse(w * x, h * (0.4 + (x - 0.43) * 0.3), w * 0.028, h * 0.012, 0.35, 0, 7); g.fill(); } }
+    const roll = ((seed * 37) % 100) / 100;
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, h * roll, w, h * 0.06);
+  },
+
+  // Tarot: the backs, and what turns up.
+  tarotback(g, w, h) {
+    g.fillStyle = '#e8dcc0'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a2458'; g.fillRect(w * 0.07, w * 0.07, w * 0.86, h - w * 0.14);
+    for (let k = 1; k < 8; k++) for (let j = 1; j < 5; j++) dot(g, (w * j) / 5, (h * k) / 8, w * 0.035, (j + k) % 2 ? '#c8a048' : '#7a5aa8');
+    dot(g, w / 2, h / 2, w * 0.2, '#c8a048'); dot(g, w * 0.56, h * 0.48, w * 0.17, '#3a2458');
+  },
+  tarot(g, w, h, which) {
+    const [name, sky] = [['THE TOWER', '#2a3a5a'], ['THE MOON', '#1c2444'], ['THE STRANGER', '#5a2a20'], ['THE TRUTH', '#d8b858']][which];
+    g.fillStyle = '#efe6cc'; g.fillRect(0, 0, w, h); g.fillStyle = sky; g.fillRect(w * 0.08, w * 0.08, w * 0.84, h * 0.78);
+    word(g, name, w / 2, h * 0.92, Math.min(h * 0.085, (w * 1.5) / name.length), '#2a1c10');
+    if (which === 0) { g.fillStyle = '#a89c88'; g.fillRect(w * 0.36, h * 0.3, w * 0.28, h * 0.54); g.fillStyle = '#d8641c'; g.beginPath(); g.moveTo(w * 0.3, h * 0.3); g.lineTo(w * 0.52, h * 0.12); g.lineTo(w * 0.7, h * 0.3); g.fill(); path(g, [[w * 0.86, h * 0.08], [w * 0.62, h * 0.2], [w * 0.72, h * 0.24], [w * 0.5, h * 0.4]], '#ffe060', w * 0.045); }
+    if (which === 1) { dot(g, w / 2, h * 0.32, w * 0.26, '#f0e8c0'); dot(g, w * 0.6, h * 0.29, w * 0.21, sky); g.fillStyle = '#0c1020'; for (const x of [0.12, 0.3, 0.5, 0.7]) { g.beginPath(); g.moveTo(w * x, h * 0.84); g.lineTo(w * (x + 0.1), h * 0.56); g.lineTo(w * (x + 0.2), h * 0.84); g.fill(); } }
+    if (which === 2) { g.fillStyle = '#120a08'; dot(g, w / 2, h * 0.36, w * 0.13, '#120a08'); g.beginPath(); g.moveTo(w * 0.2, h * 0.84); g.lineTo(w * 0.38, h * 0.44); g.lineTo(w * 0.62, h * 0.44); g.lineTo(w * 0.8, h * 0.84); g.fill(); g.fillRect(w * 0.26, h * 0.27, w * 0.48, h * 0.035); g.fillRect(w * 0.36, h * 0.16, w * 0.28, h * 0.12); dot(g, w * 0.45, h * 0.37, w * 0.02, '#ffd860'); dot(g, w * 0.55, h * 0.37, w * 0.02, '#ffd860'); }
+    if (which === 3) { for (let k = 0; k < 12; k++) { const a = (k * Math.PI) / 6; path(g, [[w / 2 + Math.cos(a) * w * 0.24, h * 0.42 + Math.sin(a) * w * 0.24], [w / 2 + Math.cos(a) * w * 0.38, h * 0.42 + Math.sin(a) * w * 0.38]], '#a8541c', w * 0.03); } g.fillStyle = '#fff'; g.beginPath(); g.ellipse(w / 2, h * 0.42, w * 0.22, w * 0.12, 0, 0, 7); g.fill(); dot(g, w / 2, h * 0.42, w * 0.095, '#2a5a7a'); dot(g, w / 2, h * 0.42, w * 0.045, '#0c0c10'); }
+  },
+
+  // The Haunted Portrait. `hurt` 0-1: whose pain it has; `smile` 0-1. `face`: a canvas of a head in place of the sitter's.
+  portrait(g, w, h, hurt = 0, smile = 0, face = null) {
+    const bg = g.createRadialGradient(w / 2, h * 0.42, w * 0.1, w / 2, h * 0.5, h * 0.72);
+    bg.addColorStop(0, '#6a5a38'); bg.addColorStop(1, '#1a140c'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    if (face) { const s = Math.min(w / face.width, h / face.height) * 1.02; g.drawImage(face, (w - face.width * s) / 2, h - face.height * s, face.width * s, face.height * s); }
+    else {
+      const X = (u) => w / 2 + u * w, Y = (v) => v * h;
+      g.fillStyle = '#231a22'; g.beginPath(); g.moveTo(X(-0.4), h); g.quadraticCurveTo(X(-0.36), Y(0.7), X(-0.1), Y(0.64)); g.lineTo(X(0.1), Y(0.64)); g.quadraticCurveTo(X(0.36), Y(0.7), X(0.4), h); g.fill();
+      g.fillStyle = '#3a2418'; g.beginPath(); g.ellipse(X(0), Y(0.36), w * 0.235, h * 0.225, 0, 0, 7); g.fill();
+      g.fillStyle = '#c8a888'; g.fillRect(X(-0.065), Y(0.52), w * 0.13, h * 0.13);
+      g.fillStyle = '#e0c4a4'; g.beginPath(); g.ellipse(X(0), Y(0.4), w * 0.17, h * 0.175, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(120,80,60,.35)'; g.beginPath(); g.ellipse(X(0.09), Y(0.42), w * 0.08, h * 0.15, 0, 0, 7); g.fill();
+      g.fillStyle = '#3a2418'; g.beginPath(); g.moveTo(X(-0.18), Y(0.38)); g.quadraticCurveTo(X(-0.12), Y(0.24), X(0), Y(0.245)); g.quadraticCurveTo(X(0.12), Y(0.24), X(0.18), Y(0.38)); g.lineTo(X(0.2), Y(0.2)); g.lineTo(X(-0.2), Y(0.2)); g.fill();
+      g.fillStyle = '#e8e0d0'; g.fillRect(X(-0.09), Y(0.635), w * 0.18, h * 0.03);
+      for (const s of [-1, 1]) {
+        g.fillStyle = '#f0e8dc'; g.beginPath(); g.ellipse(X(s * 0.07), Y(0.385), w * 0.036, h * (0.014 + 0.006 * smile), 0, 0, 7); g.fill();
+        dot(g, X(s * 0.07), Y(0.385), w * 0.017, '#1a1410');
+        path(g, [[X(s * 0.03), Y(0.345 + 0.015 * hurt)], [X(s * 0.11), Y(0.34 + 0.02 * hurt - 0.012 * smile)]], '#3a2418', w * 0.013);
+      }
+      path(g, [[X(0), Y(0.4)], [X(0.018), Y(0.45)], [X(-0.005), Y(0.455)]], '#a88468', w * 0.01);
+      const m = 0.045 + 0.05 * smile, up = 0.03 * smile - 0.012 * hurt * (1 - smile);
+      if (smile > 0.5) { g.fillStyle = '#5a1c1c'; g.beginPath(); g.moveTo(X(-m), Y(0.5 - up)); g.quadraticCurveTo(X(0), Y(0.545), X(m), Y(0.5 - up)); g.quadraticCurveTo(X(0), Y(0.515), X(-m), Y(0.5 - up)); g.fill(); path(g, [[X(-m * 0.8), Y(0.503 - up * 0.6)], [X(0), Y(0.519)], [X(m * 0.8), Y(0.503 - up * 0.6)]], '#f0e8dc', w * 0.011); }
+      g.strokeStyle = '#7a3a34'; g.lineWidth = w * 0.013; g.beginPath(); g.moveTo(X(-m), Y(0.5 - up)); g.quadraticCurveTo(X(0), Y(0.5 + up), X(m), Y(0.5 - up)); g.stroke();
+    }
+    // What it takes on: bruises, and the paint splitting.
+    if (hurt > 0) {
+      g.save(); g.globalAlpha = Math.min(1, hurt);
+      for (const [x, y, r] of [[-0.08, 0.41, 0.06], [0.1, 0.48, 0.045], [0.04, 0.29, 0.05]]) { const b = g.createRadialGradient(w / 2 + x * w, y * h, 0, w / 2 + x * w, y * h, r * w * 1.3); b.addColorStop(0, 'rgba(70,40,90,.75)'); b.addColorStop(1, 'rgba(70,40,90,0)'); g.fillStyle = b; g.fillRect(0, 0, w, h); }
+      for (const l of [[[0.12, 0.27], [0.07, 0.33], [0.1, 0.37], [0.05, 0.44], [0.075, 0.5]], [[-0.13, 0.46], [-0.08, 0.49], [-0.09, 0.53], [-0.04, 0.56]], [[-0.02, 0.24], [-0.05, 0.3], [-0.02, 0.34]], [[0.0, 0.66], [0.06, 0.74], [0.02, 0.82], [0.1, 0.92]]]) path(g, l.map(([x, y]) => [w / 2 + x * w, y * h]), '#0c0806', w * 0.012);
+      g.restore();
+    }
+    g.fillStyle = 'rgba(255,220,150,.05)'; for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 2);
+  },
+
+  // Plain sentences in chalk (never symbols: those are evidence). `shown`: how many letters are written.
+  chalk(g, w, h, lines, shown) {
+    g.fillStyle = '#23302a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(210,220,210,.05)'; for (let k = 0; k < 9; k++) g.fillRect((k * 131) % w, (k * 77) % h, w * 0.4, h * 0.07);
+    let left = shown;
+    lines.forEach((l, k) => {
+      const last = k === lines.length - 1, t = l.slice(0, Math.max(0, left));
+      left -= l.length;
+      if (!t) return;
+      let size = h * (last ? 0.17 : 0.088);
+      g.font = `${last ? 700 : 400} ${size}px "Comic Sans MS", "Chalkboard SE", "Segoe Print", cursive`;
+      size *= Math.min(1, (w * 0.9) / g.measureText(l).width);
+      g.font = `${last ? 700 : 400} ${size}px "Comic Sans MS", "Chalkboard SE", "Segoe Print", cursive`;
+      g.fillStyle = '#eef2ea'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText(t, w * 0.05, h * (0.15 + 0.119 * k + (last ? 0.03 : 0)));
+    });
+  },
+
+  // The mirror's glass. `k` 0-1: how awake it is; `ring`: a ripple's age, from (x, y).
+  glass(g, w, h, k, ring, x, y) {
+    const b = g.createLinearGradient(0, 0, w, h), c = (r, gr, bl) => `rgb(${r[0] + (r[1] - r[0]) * k | 0},${gr[0] + (gr[1] - gr[0]) * k | 0},${bl[0] + (bl[1] - bl[0]) * k | 0})`;
+    b.addColorStop(0, c([44, 110], [74, 190], [112, 255])); b.addColorStop(0.5, c([30, 60], [54, 140], [92, 250])); b.addColorStop(1, c([20, 40], [38, 100], [72, 220]));
+    g.fillStyle = b; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(220,240,255,.12)'; g.beginPath(); g.moveTo(w * 0.1, 0); g.lineTo(w * 0.45, 0); g.lineTo(0, h * 0.4); g.lineTo(0, h * 0.1); g.fill();
+    for (let n = 0; ring > 0 && n < 4; n++) { const r = (ring - n * 0.22) * w * 0.9; if (r <= 0) continue; g.strokeStyle = `rgba(235,248,255,${Math.max(0, 0.95 - r / (w * 1.3))})`; g.lineWidth = w * 0.022; g.beginPath(); g.ellipse(x, y, r, r * 0.92, 0, 0, 7); g.stroke(); }
+  },
 };

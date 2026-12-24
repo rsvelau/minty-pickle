@@ -245,7 +245,7 @@ export const placeLabel = (cell) => { const { x, y } = grid.coords(cell); return
 export function renderRevealSheet() {
   const s = play.state;
   const deck = s.mystery?.deck ?? [];
-  const show = ui.tool === 'play' && s.phase === 'revealing';
+  const show = ui.tool === 'play' && s.phase === 'revealing' && !play.acting();   // (not over an Event's scene)
   $('#revealSheet').hidden = !show;
   if (!show) return;
   const cur = s.players[s.cur];

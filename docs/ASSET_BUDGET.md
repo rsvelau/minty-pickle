@@ -259,6 +259,7 @@ Title → **Extras → Map editor** → File → **Stress test**:
 | 2026-12-23 | Event props (`props/event-props.glb`): 11 parts (Reckless) | 1,774 in all (12-448 a part), no shadow meshes, 53 KB of 150 |
 | 2026-12-24 | Event props: all seven Mindsets | 43 parts, 460 at most each, no shadow meshes, 150 KB of 150 (full: the next events need a second file); `event-clips.glb` 268 KB of 450 |
 | 2026-12-24 | Cursed Object props (`props/cursed-props.glb`): five stands, the hourglass, an Obol | 7 parts, 292 at most each, no shadow meshes, 31 KB of 150; `event-clips.glb` 344 KB of 450 |
+| 2026-12-24 | The other six Cursed Objects and the portrait's curse | 16 parts in `cursed-props.glb`, none over 460, 57 KB of 150; `event-clips.glb` 436 KB of 450 (66 clips, thinned: `meshopt_glb.mjs --thin=0.25`; the next events need a second file) |
 | 2026-12-20 | Signature props (`props/signature-props.glb`): 15 parts, the legendaries and one-offs (Phase 5) | 2,032 in all (60-196 a part; budget 900 a part), no shadow | not measured yet | not measured yet | 102 KB; one part in a hand at a time |
 | 2026-12-01 | Detective Marcus Vance (`investigators/vance.glb`), textured | 4,258 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 370 KB (budget 450) |
 | 2026-12-01 | Officer Elena Rostova (`investigators/rostova.glb`), textured | 4,232 (budget 5,000) + shadow 252 | not measured yet | not measured yet | 367 KB (budget 450) |

@@ -305,10 +305,13 @@ def _guard(b=0.0, look=0):
              shoulder_R=(0, 3 + 3 * b, 0), shoulder_L=(0, -3 - 3 * b, 0))
 
 
+_KNEEL_BACK = 0.13
+
+
 def _kneel(lean=0, look=(20, 0), R=None, L=None):
     k = P(S.KNEEL_LEGS, spine=(lean * 0.5, 0, 0), chest=(lean * 0.5, 0, 0), neck=(look[0] * 0.35, 0, look[1] * 0.4), head=(look[0] * 0.65, 0, look[1] * 0.6))
     k["hips"] = ("r", (4, 0, 0))
-    k["hips_loc"] = (0, 0.13, -0.46)
+    k["hips_loc"] = (0, _KNEEL_BACK, -0.46)
     for s, n in (("L", 10), ("R", 10)):                 # (the hips' own tilt, taken back out of the thighs)
         r = k[f"thigh_{s}"][1]
         k[f"thigh_{s}"] = ("r", (r[0] - n, r[1], r[2]))
@@ -633,6 +636,300 @@ def leave_object():
             (1.6, P(away(0), LD, RD))]
 
 
+# The rest of the Cursed Objects. The points are eventActs.js's too: change both.
+
+ACROSS = (1, 0, 0)
+
+
+def _touch(x, y, z, side="R", hand=(0, 1, 0.1)):
+    """Fingertips at a point of something upright in front of them."""
+    s = -1 if side == "R" else 1
+    return ((x, y - 0.1, z - 0.01), (0.25, 0.15, 1), hand, (s * 0.8, 0, -1))
+
+
+def _shock(p, k=1.0):
+    return P(p, shoulder_L=(0, -9 * k, 0), shoulder_R=(0, 9 * k, 0))
+
+
+CLUTCH = ((-0.03, 0.17, 1.27), (0.75, 0.05, 0.65), (0.8, -0.05, 0.6), (-0.8, 0.5, -0.8))
+SHIELD = lambda x=0.12, y=0.34, z=1.42: ((x, y, z), (-0.6, 0, 0.8), (-0.2, 0.3, 1), (1, 0, -0.5))
+BACK = lambda y=0.1, lean=-5, look=(2, 0): P(body(lean, 0, look, loc=(0, y, -0.03)), legs("L", 20, 13))
+
+
+def leave_plain():
+    """Lets it be: hands off, wiped, a step away, still watching it."""
+    a, b = BACK(0.03, 2, (14, 0)), BACK(0.07, -3, (10, -4))
+    wipe = lambda k: P(H(b, R=((-0.04, 0.24, 1.1 + k), (0.2, 0.3, 1), (0.6, 0.8, 0), (-1, 0, -0.7)), L=((0.05, 0.24, 1.1 - k), (-0.2, 0.3, 1), (-0.6, 0.8, 0), (1, 0, -0.7))))
+    return [(0.0, P(a, LD, RD)), (0.3, wipe(0.04)), (0.5, wipe(-0.04)), (0.7, wipe(0.04)), (1.1, P(b, LD, RD)), (1.4, P(b, LD, RD, head=(6, 0, 10)))]
+
+
+# -- Spirit Board: kneeling at it, both hands on the pointer, and it does the pulling.
+
+def _near(lean, look, R=None, L=None):
+    """Kneeling close up to the table: a foot under it."""
+    global _KNEEL_BACK
+    was, _KNEEL_BACK = _KNEEL_BACK, 0.03
+    try:
+        return _kneel(lean, look, R=R, L=L)
+    finally:
+        _KNEEL_BACK = was
+
+
+def _at_board(x=0.0, y=0.6, lean=16, look=(24, 0), spread=0.035):
+    return _near(lean, look, R=((x - spread, y - 0.12, 0.79), ACROSS, (0.2, 1, -0.3), (-1, 0, -0.2)), L=((x + spread, y - 0.12, 0.79), ACROSS, (-0.2, 1, -0.3), (1, 0, -0.2)))
+
+
+def _dust(x, y=0.62):
+    return _near(18, (24, 0), R=((x, y - 0.1, 0.78), ACROSS, (0.15, 1, -0.3), (-1, 0, -0.2)))
+
+
+def find_board():
+    return [(0.0, None), (0.3, P(body(3, 0, (18, 0)), LD, RD)), (0.85, _near(6, (26, 0))), (1.1, _dust(-0.18)), (1.35, _dust(0.12)), (1.6, _dust(-0.14, 0.68)), (1.8, _dust(0.1, 0.66)),
+            (2.2, _at_board())]
+
+
+def find_board_short():
+    return [(0.0, None), (0.45, _near(8, (26, 0))), (0.6, _dust(-0.16)), (0.8, _dust(0.12)), (1.1, _at_board())]
+
+
+def hold_board():
+    return [(0.0, _at_board()), (0.9, _at_board(look=(20, 14))), (1.7, _at_board(look=(4, 26))), (2.4, _at_board(lean=18, look=(26, -4))), (3.0, _at_board())]
+
+
+def _thrown(k=1.0, clutch=True, look=(-8, 0)):
+    p = _near(-16 * k, look, R=((-0.03, 0.1, 0.84), (0.75, 0.05, 0.65), (0.8, -0.05, 0.6), (-0.8, 0.5, -0.8)) if clutch else ((-0.36, 0.28, 1.0), (0, 0, 1), (-0.3, 1, 0.5), (-1, 0, -0.3)),
+               L=((0.36, 0.22, 0.95), (0, 0, 1), (0.3, 1, 0.5), (1, 0, -0.3)))
+    return _shock(p, 1.1 * k)
+
+
+def use_board():
+    """Their hands go where it goes, faster than they'd like; they pull, and it won't let go; then it does."""
+    return [(0.0, _at_board()), (0.45, _at_board(0.0, 0.62, 18)), (0.85, _at_board(-0.13, 0.66, 20, (24, -8))), (1.2, _at_board(-0.12, 0.65, 20, (24, -8))),
+            (1.45, _at_board(0.14, 0.68, 21, (22, 10))), (1.7, _at_board(0.13, 0.67, 18, (16, 10))), (1.88, _at_board(-0.05, 0.56, 20, (24, -4))), (2.05, _at_board(0.09, 0.7, 22, (22, 6))),
+            (2.2, _at_board(-0.14, 0.6, 20, (22, -8))), (2.36, _shock(_at_board(0.12, 0.62, 8, (12, 8)))), (2.52, _shock(_at_board(0.0, 0.7, 14, (18, 0)))),
+            (2.7, _thrown(1.0, False, (-14, 0))), (2.95, _thrown(0.9)), (3.5, _thrown(0.2, True, (22, 0))), (4.2, _thrown(0.1, True, (12, 0)))]
+
+
+def use_board_short():
+    f = {t: p for t, p in use_board()}
+    return [(0.0, _at_board()), (0.25, f[0.85]), (0.5, f[1.45]), (0.68, f[2.2]), (0.86, f[2.36]), (1.0, f[2.52]), (1.16, f[2.7]), (1.4, f[2.95]), (2.1, f[3.5])]
+
+
+def leave_board():
+    w = P(S.HALF_KNEEL_LEGS, LD, RD)
+    return [(0.0, _at_board()), (0.25, _near(0, (22, 0))), (0.6, P(w, head=(16, 0, 0))), (1.05, P(BACK(0.05, 0, (14, 0)), LD, RD)), (1.5, P(BACK(0.07, -3, (10, -6)), LD, RD))]
+
+
+# -- Ominous VHS: the tape in the right hand, into the slot, and the light on their face.
+
+SLOT = (-0.02, 0.6, 0.83)
+
+
+def _tape(b=0.0, look=(20, -4), turn=0.0, body_=None):
+    c = math.cos(math.radians(turn))
+    s = math.sin(math.radians(turn))
+    return P(H(body_ or body(4 + b, 0, look), R=((-0.09, 0.36, 1.2 + 0.01 * b), (0.1, -0.25 * c, c), (0.5, 0.85 * c - 0.3 * s, -0.4 * s), (-1, 0, -0.5)),
+               L=((0.09, 0.36, 1.19 + 0.01 * b), (-0.1, -0.25, 1), (-0.5, 0.85, 0), (1, 0, -0.5))))
+
+
+def find_tape():
+    take = P(H(P(body(13, 0, (12, 0), loc=(0, -0.04, -0.01)), legs("L", 14, 10)), R=((-0.05, 0.6, 1.16), ACROSS, (0.1, 1, -0.4), (-1, 0, -0.4))), LD)
+    return [(0.0, None), (0.3, P(body(2, 0, (8, 0)), LD, RD)), (0.65, take), (1.05, _tape(0)), (1.35, _tape(1, (22, 4), 60)), (1.65, _tape(0, (22, -6), 0)), (2.2, _tape(0.5))]
+
+
+def find_tape_short():
+    f = {t: p for t, p in find_tape()}
+    return [(0.0, None), (0.35, f[0.65]), (0.7, f[1.05]), (1.1, _tape(0.5))]
+
+
+def hold_tape():
+    return [(0.0, _tape(0.5)), (0.8, _tape(1, (22, 6), 40)), (1.6, _tape(0, (20, -4), 0)), (2.3, _tape(1, (2, 2))), (3.0, _tape(0.5))]
+
+
+def _screen(lean=22, look=(-8, 0), y=-0.07):
+    """Bent to the screen, hands on their knees."""
+    b = P(body(lean * 1.4, 0, (look[0] - 14, look[1]), loc=(0, y, -0.06)), legs("L", 20, 26, 5))
+    return P(H(b, R=((-0.15, 0.2, 0.62), (1, 0.2, 0), (0.3, 0.8, -0.6), (-1, 0, 0.2)), L=((0.14, 0.26, 0.63), (1, -0.2, 0), (-0.3, 0.8, -0.6), (1, 0, 0.2))))
+
+
+def use_tape():
+    x, y, z = SLOT
+    feed = lambda d: P(H(P(body(22, 0, (4, 0), loc=(0, -0.05, -0.06)), legs("L", 18, 22)), R=((x, y - 0.14 + d, z), ACROSS, (0.05, 1, -0.05), (-1, 0, -0.5))), LD)
+    return [(0.0, _tape(0.5)), (0.5, feed(-0.06)), (0.8, feed(0.05)), (1.2, _screen(12, (0, 0), -0.02)), (1.75, _screen(24)), (2.4, _screen(28, (-9, 4), -0.09))]
+
+
+def use_tape_short():
+    f = {t: p for t, p in use_tape()}
+    return [(0.0, _tape(0.5)), (0.28, f[0.5]), (0.45, f[0.8]), (0.95, _screen(26)), (1.2, _screen(28, (-9, 4), -0.09))]
+
+
+def jolt_tape():
+    """It comes at them out of the static."""
+    b = P(BACK(0.09, -9, (-6, 22)), )
+    return [(0.0, _screen(28, (-9, 4), -0.09)), (0.12, _screen(28, (-9, 0), -0.09)), (0.27, _shock(H(b, L=SHIELD(0.06, 0.3, 1.5), R=((-0.2, 0.32, 1.3), (0.5, 0, 0.8), (0.2, 0.4, 1), (-1, 0, -0.5))), 1.2)),
+            (0.5, _shock(H(BACK(0.09, -5, (2, 14)), L=SHIELD(0.1, 0.32, 1.42), R=CLUTCH), 1)), (0.9, _screen(16, (-4, 0), 0.0))]
+
+
+def quiet_tape():
+    """Nothing. Which is worse: backs off without turning round."""
+    return [(0.0, _screen(28, (-9, 4), -0.09)), (0.5, _screen(14, (-4, 0), -0.02)), (0.95, P(BACK(0.05, -2, (6, 0)), LD, RD)), (1.6, P(BACK(0.11, -5, (4, 6)), LD, RD))]
+
+
+# -- Tarot Cards: the fan in the left hand, three on the table.
+
+DEALT = (0.14, 0.0, -0.14)
+
+
+def _fan(R=None, look=(20, 6), b=0.0, lean=4, turn=0):
+    t = P(body(lean + b, turn, look), legs("L", 10, 8))
+    return P(H(t, L=((0.17, 0.34, 1.16 + 0.008 * b), (-0.15, -0.3, 1), (-0.5, 0.85, 0.1), (1, 0, -0.6)), R=R or ((-0.08, 0.32, 1.14), (0.1, -0.2, 1), (0.6, 0.8, 0), (-1, 0, -0.6))))
+
+
+def _card(x, lift=0.0, look=None, lean=19, y=0.6):
+    return _fan(R=((x - 0.03, y - 0.05, 0.765 + lift), ACROSS, (0.15, 1, -0.4), (-1, 0, -0.3)), look=look or (22, x * 60), lean=lean)
+
+
+def find_cards():
+    take = P(H(P(body(15, 0, (16, 0), loc=(0, -0.03, -0.02)), legs("L", 14, 12)), R=((0.0, 0.5, 0.8), ACROSS, (0.1, 1, -0.5), (-1, 0, -0.5))), LD)
+    near = ((0.1, 0.33, 1.15), (0, -0.3, 1), (0.6, 0.8, 0), (-1, 0, -0.6))
+    return [(0.0, None), (0.3, P(body(2, 0, (12, 0)), LD, RD)), (0.65, take), (1.1, _fan(near)), (1.5, _fan()), (1.8, _fan(look=(22, 12), b=1)), (2.2, _fan(b=0.5))]
+
+
+def find_cards_short():
+    f = {t: p for t, p in find_cards()}
+    return [(0.0, None), (0.35, f[0.65]), (0.65, f[1.1]), (0.9, f[1.5]), (1.1, _fan(b=0.5))]
+
+
+def hold_cards():
+    return [(0.0, _fan(b=0.5)), (0.8, _fan(b=1, look=(22, 14))), (1.6, _fan(b=0, look=(20, -2))), (2.2, _fan(b=0.7, look=(0, -20))), (3.0, _fan(b=0.5))]
+
+
+def use_cards():
+    """Lays three. Turns one; the next more slowly; the third turns before they reach it. Then the last comes up to them."""
+    a, b, c = DEALT
+    up = ((-0.04, 0.33, 1.34), (0.1, -0.2, 1), (0.2, 0.6, 0.5), (-0.9, -0.1, -0.8))
+    return [(0.0, _fan(b=0.5)), (0.3, _card(a)), (0.45, _card(b)), (0.6, _card(c)), (0.85, _card(a, 0.05)), (1.0, _card(a + 0.05, 0.03)), (1.35, _fan(look=(22, 8), b=1, lean=8)),
+            (1.75, _card(b, 0.05)), (1.95, _card(b + 0.05, 0.03)), (2.35, _shock(_fan(look=(18, 0), b=1, lean=1), 0.6)), (2.7, _card(c + 0.02, 0.17, lean=8)),
+            (2.95, _shock(_fan(look=(16, -8), b=0, lean=-4, R=((-0.2, 0.28, 1.12), (0.5, 0, 0.8), (0.2, 0.6, 0.8), (-1, 0, -0.5))), 1)), (3.35, _card(0.02, 0.0, (22, 0))), (3.75, _fan(up, (6, 0), 0, 2)),
+            (4.4, _shock(_fan(up, (5, 0), 1, 3), 0.5))]
+
+
+def use_cards_short():
+    f = {t: p for t, p in use_cards()}
+    return [(0.0, _fan(b=0.5)), (0.2, f[0.45]), (0.45, f[0.85]), (0.55, f[1.0]), (0.8, f[1.75]), (0.92, f[1.95]), (1.2, f[2.95]), (1.45, f[3.35]), (1.75, f[3.75]), (2.2, f[4.4])]
+
+
+# -- Haunted Portrait: a dust sheet off, a hand on the canvas.
+
+def _before(look=(-4, 0), b=0.0, lean=0, y=0.0):
+    return P(body(lean - b, 0, look, loc=(0, y, -0.01)), legs("L", 8, 6), LD, RD)
+
+
+def find_portrait():
+    grip = lambda x, y, z, lean=8: P(H(P(body(lean, 0, (-8, 0), loc=(0, -0.05, 0)), legs("L", 14, 9)), R=((x, y, z), (1, 0, 0.2), (0.1, 1, 0.3), (-1, 0, -0.5))), LD)
+    return [(0.0, None), (0.3, _before((0, 0))), (0.75, grip(-0.14, 0.56, 1.66)), (0.95, grip(-0.16, 0.5, 1.6, 5)), (1.25, P(H(P(body(-2, -16, (-2, 14)), legs("L", 12, 8)), R=((-0.42, 0.18, 1.0), (1, 0, 0.2), (-0.2, 0.9, -0.3), (-1, -0.3, -0.4))), LD)),
+            (1.6, _shock(_before((-3, 0), 3, y=0.03), 0.6)), (2.2, _before((-4, 0), 0.5))]
+
+
+def find_portrait_short():
+    f = {t: p for t, p in find_portrait()}
+    return [(0.0, None), (0.38, f[0.75]), (0.72, f[1.25]), (1.1, _before((-4, 0), 0.5))]
+
+
+def hold_portrait():
+    return [(0.0, _before((-4, 0), 0.5)), (0.9, P(_before((-4, 6), 1, 4), chest=(4, 6, 0))), (1.7, P(_before((-3, -8), 0, 4), chest=(4, -6, 0))), (2.4, _before((-5, 0), 1)), (3.0, _before((-4, 0), 0.5))]
+
+
+def use_portrait():
+    """Hurting; a hand on it; and it goes, breath by breath. They stand straight. Then they see its face."""
+    at = lambda lean, look, z=1.33, **k: P(H(P(body(lean, 0, look, loc=(0, -0.05, -0.01)), legs("L", 14, 10)), R=_touch(-0.1, 0.64, z)), LD)
+    hurt = P(H(P(body(14, 6, (6, -6), roll=4, loc=(0, 0, -0.03)), legs("L", 10, 14)), R=_touch(-0.12, 0.56, 1.22), L=((-0.02, 0.17, 1.02), (1, 0, 0), (-1, 0.2, 0), (0.8, 0.4, -0.4))))
+    return [(0.0, _before((-4, 0), 0.5)), (0.45, hurt), (0.85, P(H(P(body(14, 4, (4, -4), roll=3, loc=(0, -0.05, -0.03)), legs("L", 14, 14)), R=_touch(-0.1, 0.64, 1.3), L=((-0.02, 0.17, 1.02), (1, 0, 0), (-1, 0.2, 0), (0.8, 0.4, -0.4))))),
+            (1.4, at(7, (6, 0))), (1.9, at(1, (-10, 0), 1.35)), (2.4, _shock(at(-3, (-16, 0), 1.35), 0.5)), (2.8, at(1, (-2, 0), 1.33)),
+            (3.15, P(_before((-4, 0), 0, 2, 0.02))), (3.5, P(_before((-3, 5), 0, 6, 0.0))), (3.8, _shock(P(BACK(0.08, -6, (-1, 0)), LD, RD), 1)), (4.5, _shock(P(BACK(0.1, -5, (0, -5)), LD, RD), 0.8))]
+
+
+def use_portrait_short():
+    f = {t: p for t, p in use_portrait()}
+    return [(0.0, _before((-4, 0), 0.5)), (0.3, f[0.85]), (0.8, f[1.9]), (1.05, f[2.4]), (1.4, f[3.5]), (1.65, f[3.8]), (2.2, f[4.5])]
+
+
+def portrait_curse():
+    """Looks up and it's there. It has their face. A hand to their own, and their knees go."""
+    face = P(H(P(body(2, 0, (-2, 0), loc=(0, 0.02, -0.01)), legs("L", 12, 9)), R=((-0.09, 0.15, 1.5), (0.1, 0.2, 1), (0.5, -0.2, 0.9), (-0.9, 0.4, -0.7))), LD)
+    chest = lambda k: _shock(H(P(body(8 + 10 * k, 0, (6 + 8 * k, 0), loc=(0, 0.02, -0.03 - 0.1 * k)), legs("L", 14, 20 + 22 * k)), R=CLUTCH, L=((0.05, 0.2, 1.18 - 0.05 * k), (-0.7, 0, 0.7), (-0.9, 0, 0.3), (0.8, 0.4, -0.6))), 1.1)
+    return [(0.0, None), (0.4, _before((14, 14))), (0.8, _shock(P(BACK(0.05, -7, (-6, 0)), LD, RD), 1)), (1.25, _before((-4, 0), 0, 5)), (1.7, face), (2.15, P(face, head=(-3, 6, 4))), (2.5, chest(0.1)), (3.0, chest(1.0))]
+
+
+# -- Chalk-Scrawled Narrative: a finger under the lines, and the lines run on.
+
+LINE = lambda k: 1.64 - 0.095 * k
+
+
+def _read(u, k, lean=7, crouch=0.0, look=None):
+    """The finger under line `k`, `u` of the way along it (0: their left)."""
+    x = 0.3 - 0.52 * u
+    return P(H(P(body(lean, -6 * u + 3, look or (max(-10, 6 * k - 12), 12 - 30 * u), loc=(0, -0.05, -0.02 - crouch)), legs("L", 14, 12 + 60 * crouch)), R=_touch(x, 0.63, LINE(k) - 0.03)), LD)
+
+
+def find_chalk():
+    return [(0.0, None), (0.35, _before((-6, 8))), (0.8, _read(0.1, 0)), (1.3, _read(0.95, 0)), (1.5, _read(0.15, 1)), (1.95, _read(0.8, 1)), (2.2, _read(0.85, 1))]
+
+
+def find_chalk_short():
+    return [(0.0, None), (0.4, _read(0.1, 1)), (0.85, _read(0.8, 1)), (1.1, _read(0.85, 1))]
+
+
+def hold_chalk():
+    return [(0.0, _read(0.85, 1)), (0.8, _read(0.87, 1, 9)), (1.5, _read(0.86, 1, 5, look=(-6, 20))), (2.2, _read(0.86, 1, 5, look=(0, 26))), (3.0, _read(0.85, 1))]
+
+
+def use_chalk():
+    """They take the chalk to it, and it's off down the board without them: faster, until the last line, which is their name."""
+    stop = lambda k: _shock(P(BACK(0.08, -5, (8, 0)), LD, {"upperarm_R": ("a", (-0.35, 0.3, -1)), "forearm_R": ("a", (0.05, -0.85, -0.3)), "hand_R": ("r", (0, 0, 0))}), k)
+    return [(0.0, _read(0.85, 1)), (0.35, _read(0.05, 2)), (0.95, _read(0.95, 2)), (1.1, _read(0.05, 3)), (1.5, _read(0.95, 3)), (1.63, _read(0.05, 4, crouch=0.02)), (1.93, _read(0.95, 4, crouch=0.03)),
+            (2.05, _read(0.05, 5, crouch=0.05)), (2.3, _read(0.95, 5, crouch=0.06)), (2.45, _read(0.25, 6.2, 10, 0.09)), (2.9, _read(0.7, 6.2, 11, 0.1, (14, -4))), (3.25, stop(1.0)), (3.8, stop(0.5)), (4.4, stop(0.8))]
+
+
+def use_chalk_short():
+    f = {t: p for t, p in use_chalk()}
+    return [(0.0, _read(0.85, 1)), (0.18, f[0.35]), (0.42, f[0.95]), (0.52, f[1.63]), (0.74, f[1.93]), (0.86, f[2.45]), (1.2, f[2.9]), (1.5, f[3.25]), (2.2, f[4.4])]
+
+
+# -- Peculiar Mirror: the hand goes in.
+
+GLASS = 0.62
+
+
+def _reach(y, look=(0, -6), lean=8, z=1.28, loc=-0.05):
+    return P(H(P(body(lean, 6, look, loc=(0, loc, -0.02)), legs("L", 16, 12)), R=((-0.05, y - 0.1, z), (0.25, 0.1, 1), (0, 1, 0.15), (-0.8, 0, -1))), LD)
+
+
+def find_mirror():
+    return [(0.0, None), (0.4, _before((-2, 4))), (0.9, P(_before((-3, 8), 0, 5), chest=(5, 7, 0))), (1.4, P(_before((-3, -8), 0, 5), chest=(5, -7, 0))), (1.9, _before((0, 0), 0.5))]
+
+
+def find_mirror_short():
+    return [(0.0, None), (0.4, P(_before((-3, 8), 0, 5), chest=(5, 7, 0))), (1.0, _before((0, 0), 0.5))]
+
+
+def hold_mirror():
+    return [(0.0, _before((0, 0), 0.5)), (0.9, P(_before((-2, 8), 1, 3), chest=(3, 5, 0))), (1.8, _before((0, -4), 0, 4)), (3.0, _before((0, 0), 0.5))]
+
+
+def use_mirror():
+    """Fingertips; they sink; the whole hand's gone. Out with it, and every finger counted."""
+    look = lambda k, head=0: P(H(P(BACK(0.07, 2, (20 + head, -4))), R=((-0.05, 0.3, 1.24 + 0.01 * k), (1, 0, 0.1 * k), (0.1 * k, 0.35, 1), (-1, 0, -0.7)), L=((0.05 - 0.028 * k, 0.33, 1.33), (0.2, 0.3, 1), (-1, 0.2, 0.1), (1, 0, -0.6))))
+    return [(0.0, _before((0, 0), 0.5)), (0.5, _reach(GLASS - 0.06)), (0.8, _reach(GLASS + 0.02)), (1.2, _reach(GLASS + 0.1, (4, -8), 10)), (1.6, _reach(GLASS + 0.2, (2, -8), 15, loc=-0.08)), (1.9, _reach(GLASS + 0.21, (0, 6), 14, loc=-0.08)),
+            (2.1, _shock(H(BACK(0.08, -7, (4, -6)), R=((-0.16, 0.22, 1.22), (0.3, 0, 1), (0.3, 0.8, 0.4), (-1, -0.3, -0.5)), L=SHIELD(0.16, 0.3, 1.25)), 1)),
+            (2.5, look(-1)), (2.75, look(0, 3)), (3.0, look(1)), (3.25, look(2, 3)), (3.5, look(3)), (4.0, P(BACK(0.07, 0, (0, 0)), LD, RD))]
+
+
+def use_mirror_short():
+    f = {t: p for t, p in use_mirror()}
+    return [(0.0, _before((0, 0), 0.5)), (0.3, f[0.8]), (0.65, f[1.6]), (0.9, f[1.9]), (1.06, f[2.1]), (1.35, f[2.5]), (1.6, f[3.0]), (1.85, f[3.5]), (2.2, f[4.0])]
+
+
 def _level(fn):
     """The legs of the poses above are written as if the hips stood level: the lean taken back out of the thighs, so
     both feet stay flat on the ground. (Kneeling has it done already.)"""
@@ -681,6 +978,41 @@ CLIPS = {
     "Use_Hourglass_Tails": (4.4, {"turn": 0.25, "run": 0.85, "back": 1.55, "drop": 2.1, "one": 2.3, "coin": 2.7, "reveal": 3.35}, use_hourglass_tails),
     "Use_Hourglass_Tails_Short": (2.2, {"turn": 0.02, "run": 0.55, "back": 0.65, "drop": 0.82, "one": 0.92, "coin": 1.22, "reveal": 1.55}, use_hourglass_tails_short),
     "Leave_Object": (1.6, {"one": 0.05, "down": 0.45}, leave_object),
+    "Leave_Plain": (1.4, {"away": 0.1}, leave_plain),
+    "Leave_Board": (1.5, {"away": 0.1}, leave_board),
+    "Find_Board": (2.2, {"wipe": 1.15, "wipe2": 1.62}, find_board),
+    "Find_Board_Short": (1.1, {"wipe": 0.62}, find_board_short),
+    "Hold_Board": (3.0, {}, hold_board),
+    "Use_Board": (4.2, {"pull": 0.5, "fast": 1.75, "reveal": 2.2, "hurt": 2.56}, use_board),
+    "Use_Board_Short": (2.1, {"pull": 0.05, "fast": 0.5, "reveal": 0.75, "hurt": 1.04}, use_board_short),
+    "Find_Tape": (2.2, {"take": 0.66}, find_tape),
+    "Find_Tape_Short": (1.1, {"take": 0.36}, find_tape_short),
+    "Hold_Tape": (3.0, {}, hold_tape),
+    "Use_Tape": (2.4, {"feed": 0.5, "in": 0.8, "reveal": 1.3}, use_tape),
+    "Use_Tape_Short": (1.2, {"feed": 0.28, "in": 0.45, "reveal": 0.7}, use_tape_short),
+    "Jolt_Tape": (0.9, {"hurt": 0.12}, jolt_tape),
+    "Quiet_Tape": (1.6, {"off": 0.6}, quiet_tape),
+    "Find_Cards": (2.2, {"take": 0.66, "fan": 1.12}, find_cards),
+    "Find_Cards_Short": (1.1, {"take": 0.36, "fan": 0.66}, find_cards_short),
+    "Hold_Cards": (3.0, {}, hold_cards),
+    "Use_Cards": (4.4, {"lay": 0.3, "card": 0.9, "card2": 1.8, "card3": 2.72, "last": 3.38, "reveal": 3.8}, use_cards),
+    "Use_Cards_Short": (2.2, {"lay": 0.1, "card": 0.47, "card2": 0.82, "card3": 1.08, "last": 1.47, "reveal": 1.76}, use_cards_short),
+    "Find_Portrait": (2.2, {"take": 0.78, "pull": 0.96}, find_portrait),
+    "Find_Portrait_Short": (1.1, {"take": 0.38, "pull": 0.45}, find_portrait_short),
+    "Hold_Portrait": (3.0, {}, hold_portrait),
+    "Use_Portrait": (4.5, {"touch": 0.85, "reveal": 1.9, "smile": 3.2}, use_portrait),
+    "Use_Portrait_Short": (2.2, {"touch": 0.3, "reveal": 0.8, "smile": 1.3}, use_portrait_short),
+    "Portrait_Curse": (3.0, {"see": 0.6, "hurt": 2.95}, portrait_curse),
+    "Find_Chalk": (2.2, {"touch": 0.8}, find_chalk),
+    "Find_Chalk_Short": (1.1, {"touch": 0.4}, find_chalk_short),
+    "Hold_Chalk": (3.0, {}, hold_chalk),
+    "Use_Chalk": (4.4, {"write": 0.3, "reveal": 2.4, "drop": 3.1}, use_chalk),
+    "Use_Chalk_Short": (2.2, {"write": 0.12, "reveal": 0.84, "drop": 1.35}, use_chalk_short),
+    "Find_Mirror": (1.9, {"see": 0.4}, find_mirror),
+    "Find_Mirror_Short": (1.0, {"see": 0.2}, find_mirror_short),
+    "Hold_Mirror": (3.0, {}, hold_mirror),
+    "Use_Mirror": (4.0, {"touch": 0.78, "out": 1.95, "reveal": 2.1}, use_mirror),
+    "Use_Mirror_Short": (2.2, {"touch": 0.28, "out": 0.92, "reveal": 1.06}, use_mirror_short),
 }
 CLIPS = {n: (secs, ev, fn if "Reckless" in n else _level(fn)) for n, (secs, ev, fn) in CLIPS.items()}
 

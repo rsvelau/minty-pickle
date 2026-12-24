@@ -35,7 +35,7 @@ import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { tutorialSetup } from '../game/tutorialNight.js';
 import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED, moveClips, SYNERGY_CLIP } from './skillAnims.js';
 import { heldPropOf, propGrow, KIT, SIGNATURE } from '../render/handProps.js';
-import { CURSED, CURSED_PROPS, cursedClip, cursedPart } from './cursedSights.js';
+import { CURSE, CURSED, CURSED_PROPS, cursedClip, cursedClips, cursedPart } from './cursedSights.js';
 import { EVENT_PROPS, MINDSET_CLIPS, SHOTS, mindsetIdle, clipFor, sightFor, sightById, firstTime } from './eventSights.js';
 import { createEventStage } from './eventStage.js';
 import { sfx } from '../app/sound.js';
@@ -83,8 +83,17 @@ const STRIDES_PER_M = 0.78;                   // running cadence: leg cycles per
 const ROLL_TIME = 0.7;    // die tumble before it lands
 const LUNGE_TIME = 0.7;   // a monster's attack lunge
 
+// A blow, in a line under its scene, and whether it came to nothing: [text, good].
+export function hurtLine(e, tierName, name) {
+  const who = name || 'They';
+  if (e.outcome === 'injured') return [`Hurt: ${tierName}`, false];
+  if (e.outcome === 'dying') return [`${who} falls. The Fetish could save them`, false];
+  if (['killed', 'dead'].includes(e.outcome)) return [`${who} can’t take any more`, false];
+  return [{ healed: `It heals ${who} instead`, reflected: `${who} throws it back`, redirected: `${who} sends it on` }[e.outcome] ?? `${who} takes no harm`, true];
+}
+
 export function createPlay({
-  grid, scene, camera, controls, cellToWorld, cellTop, terrainify, cellLabel, onChange, doorShown, wallShown,
+  grid, scene, camera, controls, renderer = null, cellToWorld, cellTop, terrainify, cellLabel, onChange, doorShown, wallShown,
   onUsed = () => {}, onSighted = () => {}, onReset = () => {}, onCollect = () => {}, onObol = () => {}, onAttack = () => {}, onMonster = () => {},
   onEvidence = () => {}, onAttacked = () => {}, onNamed = () => {}, onMonsterRevealed = () => {},
   onDamage = () => {}, onLight = () => {}, onIntent = () => {}, onGameOver = () => {}, onNpc = () => {}, onExhaust = () => {}, onCraft = () => {}, onCard = () => {}, onEquip = () => {}, onSacrifice = () => {}, onEscaped = () => {},
@@ -1452,20 +1461,42 @@ export function createPlay({
   // A Mindset card: what its investigator sees, and what it does to them. It waits for the pawn to be there and for
   // whatever clip is playing, then has the camera to itself; a tap ends it. One at a time.
   const eventStage = createEventStage({ group, characters, terrainify, sound: (name) => sfx(name) });
-  const scenes = { wait: null, cur: null };
+  const scenes = { wait: null, cur: null, more: [] };     // (`more`: the Tarot Cards bring several at once)
+  // What the rules have done already and the scene hasn't come to yet: it shows at the clip's event of that name ('hurt' one
+  // blow at a time), or when the scene ends. False when there's no such scene: show it now.
+  function later(seat, kind, fn) {
+    const c = [scenes.cur, scenes.wait].find((x) => x && x.seat === seat && (x.answered || x.id === CURSE.id));
+    if (!c || view.cutting) return false;
+    (c.later ??= []).push({ kind, fn });
+    return true;
+  }
+  const HAPPENS = { hurt: 'hurt', reveal: 'reveal', card: 'card', card2: 'card', card3: 'card' };
+  function happened(c, name) {
+    const kind = HAPPENS[name];
+    if (name === 'reveal') sceneSays(c);
+    if (name === 'see' && c.id === CURSE.id) onSceneSays(CURSE.says(g()?.players[c.seat]?.name), false);
+    if (name === 'hurt' && c.id === CURSE.id && !c.later && c.auto) { c.falls = true; c.fell = 0; }     // (the review: no rules behind it)
+    if (!kind || !c.later) return;
+    const due = c.later.filter((x) => x.kind === kind);
+    for (const x of kind === 'reveal' ? due : due.slice(0, 1)) { c.later.splice(c.later.indexOf(x), 1); x.fn(); }
+  }
+  const flushScene = (c) => { const rest = c?.later ?? []; if (c) c.later = null; for (const x of rest) x.fn(true); };
+  // Killed by what's in their scene: on their feet until it gets there.
+  const standing = (k) => [scenes.cur, scenes.wait].some((c) => c?.seat === k && c.later?.some((x) => x.kind === 'hurt'));
   const ACT_WAIT = 4;          // seconds: never waits longer than this for its moment
   // A Cursed Object's scene comes in two: they find it, and hold it while the player chooses; sceneAnswer() has the rest.
   // `opts.auto`: an answer it gives itself (a scene that is only looked at).
   function eventScene(e, opts = {}) {
-    const clips = MINDSET_CLIPS[e.id] ?? CURSED[e.id], cell = e.cell ?? g()?.players?.[e.seat]?.pos;
+    const clips = MINDSET_CLIPS[e.id] ?? CURSED[e.id] ?? (e.id === CURSE.id && CURSE), cell = e.cell ?? g()?.players?.[e.seat]?.pos;
     if (!clips || cell === undefined || view.cutting || !group.visible) return false;
     const sight = opts.sight ? sightById(e.id, opts.sight) : sightFor(e.id, grid, cell, (g()?.turn ?? 0) * 31 + cell);
     if (!sight) return false;
-    scenes.wait = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, auto: opts.auto, patience: opts.patience, since: performance.now() };
+    const w = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, auto: opts.auto, patience: opts.patience, since: performance.now() };
+    if (scenes.wait || scenes.cur?.answered) scenes.more.push(w); else scenes.wait = w;
     return true;
   }
-  const acting = () => !!scenes.wait || (!!scenes.cur && !scenes.cur.scene.held);
-  const clipOf = (w, short) => (CURSED[w.id] ? cursedClip(w.id, 'find', short) : clipFor(w.id, w.sight, short));
+  const acting = () => !!scenes.wait || scenes.more.length > 0 || (!!scenes.cur && !scenes.cur.scene.held);
+  const clipOf = (w, short) => (w.id === CURSE.id ? CURSE.clip : CURSED[w.id] ? cursedClip(w.id, 'find', short) : clipFor(w.id, w.sight, short));
   // What came of it, under the scene: once.
   function sceneSays(c) {
     if (!c.says) return;
@@ -1474,18 +1505,19 @@ export function createPlay({
     onSceneSays(text, good);
   }
   function sceneAnswer(e) {
-    const c = scenes.cur, says = e.choice === 'skip' ? null : [CURSED[e.id].says(e), !!e.heads];
+    const c = scenes.cur, says = e.choice === 'skip' ? null : [CURSED[e.id].says(e), CURSED[e.id].good(e)];
     if (scenes.wait?.id === e.id) scenes.wait = null;
     if (!c || c.id !== e.id || c.seat !== e.seat) { sceneSays({ seat: e.seat, says }); return; }
     const part = cursedPart(e.id, e), short = part !== 'leave' && (c.shortAll ?? !firstTime(`${e.id}:${part}`));
     c.says = says; c.answered = true; c.short = short;
-    c.scene.next(part, cursedClip(e.id, part, short), e);
+    if (!c.filmed) c.filmed = filmScene(c.seat, view.actors[c.seat].face, SHOTS[c.id] ?? SHOTS.cursed);     // (the camera had gone to the map: a space to pick)
+    c.scene.next(part, cursedClips(e.id, e, short), e);
     document.body.classList.add('combat-cam');
   }
   function startScene(w) {
     scenes.wait = null;
     const a = view.actors[w.seat], f = figures[w.seat], ch = f?.fig.userData.character;
-    if (!a?.at || !ch || ch.dead || a.vis !== w.cell) { w.onEnd?.(); return; }
+    if (!a?.at || !ch || ch.dead || a.vis !== w.cell) { flushScene(w); w.onEnd?.(); return; }
     const short = w.short ?? !firstTime(`${w.id}:${w.sight.id}`);
     // Turned to the open side nearest the way they already face: room for the stand, and for the camera.
     const open = filmSides(grid, w.cell, a.face ?? 0, unlockedFn(g(), board)).map(([dx, dy]) => Math.atan2(dx, dy));
@@ -1495,8 +1527,9 @@ export function createPlay({
       a.face = open.sort((p, q) => full.get(p) - full.get(q) || off(p) - off(q))[0];
     }
     const clip = clipOf(w, short);
-    const scene = eventStage.start({ id: w.id, ch, at: a.at, yaw: a.face, sight: w.sight, clip, hold: CURSED[w.id]?.clips.hold });
-    if (!scene) { w.onEnd?.(); return; }
+    const scene = eventStage.start({ id: w.id, ch, at: a.at, yaw: a.face, sight: w.sight, clip, hold: CURSED[w.id]?.clips.hold,
+      name: g()?.players[w.seat]?.name, likeness: () => likeness(a, ch), on: (name) => scenes.cur && happened(scenes.cur, name) });
+    if (!scene) { flushScene(w); w.onEnd?.(); return; }
     f.fig.rotation.y = a.face;
     const torch = f.fig.userData.torch;
     if (torch) torch.visible = false;
@@ -1505,15 +1538,17 @@ export function createPlay({
     document.body.classList.add('combat-cam');   // (the menus stand aside, as for a blow)
   }
   function tickScene(dt) {
+    if (!scenes.wait && !scenes.cur && scenes.more.length) { scenes.wait = scenes.more.shift(); scenes.wait.since = performance.now(); }
     const w = scenes.wait, c = scenes.cur;
     if (w && !c) {
       const a = view.actors[w.seat], late = performance.now() - w.since > (w.patience ?? ACT_WAIT) * 1000;
       const ch = figures[w.seat]?.fig.userData.character;
       const free = !running(a) && ch && figures[w.seat].dressed === seatChoice(w.seat) && !ch.busy() && !view.hold && !shot.cur && !shot.out && !view.watch && !drops.length
         && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipOf(w, true) });
-      if (free) startScene(w); else if (late) { scenes.wait = null; w.onEnd?.(); }
+      if (free) startScene(w); else if (late) { scenes.wait = null; flushScene(w); w.onEnd?.(); }
     }
     if (!c) return;
+    if (c.id === 'peculiar-mirror') showLink(c.cell, false);     // (the board's own mirror waits for the scene's to go)
     c.scene.tick(dt);
     if (c.scene.held) {
       if (c.heldAt === undefined) { c.heldAt = 0; document.body.classList.remove('combat-cam'); onChange(); }     // (the choice comes up)
@@ -1521,8 +1556,8 @@ export function createPlay({
       if (c.auto) { if (c.heldAt > 1) sceneAnswer({ id: c.id, seat: c.seat, ...c.auto }); }
       else if (g()?.pendingEvent?.id !== c.id) { endScene(); return; }                          // (nothing left to choose: another game, a step back)
     }
-    if (c.answered && c.scene.did('reveal')) sceneSays(c);
-    if (c.scene.over || running(view.actors[c.seat]) || c.ch.dead || figures[c.seat]?.fig.userData.character !== c.ch) endScene();
+    if (c.fell !== undefined) c.fell += dt;
+    if ((c.scene.over && !(c.fell < 1.9)) || running(view.actors[c.seat]) || (c.ch.dead && c.fell === undefined) || figures[c.seat]?.fig.userData.character !== c.ch) endScene();
   }
   function endScene() {
     const c = scenes.cur;
@@ -1530,11 +1565,13 @@ export function createPlay({
     scenes.cur = null;
     document.body.classList.remove('combat-cam');
     c.scene.stop();
+    if (c.id === 'peculiar-mirror') showLink(c.cell, true);
     sceneSays(c);
     if (c.torch) c.torch.visible = true;
     const ch = figures[c.seat]?.fig.userData.character;
     if (ch?.oneShot && /^(React|Find|Hold|Use|Leave)_/.test(ch.oneShot.name)) ch.stopShot();
     if (c.filmed && view.film?.kind === 'search') { if (c.back) dip(); else endFilm(); }
+    flushScene(c);
     c.onEnd?.();
     onChange();
   }
@@ -1543,12 +1580,53 @@ export function createPlay({
     if (!acting()) return false;
     const w = scenes.wait;
     scenes.wait = null;
+    flushScene(w);
     w?.onEnd?.();
     if (scenes.cur && scenes.cur.scene.stage === 'find') scenes.cur.scene.rest(); else endScene();   // (on to the choice)
     return true;
   }
+  // Their own head and shoulders as they stand, on a canvas (the Haunted Portrait's curse): only them, in the scene's own
+  // light, brought up to where a face reads and flattened to a painter's few tones.
+  function likeness(a, ch) {
+    const W = 200, H = 264, LAYER = 5, head = ch.aimBones?.head;
+    if (!head || !renderer) return null;
+    const at = head.getWorldPosition(new THREE.Vector3()), lift = terrainHeight(at.x, at.z, { bridge: true }), half = m(0.3);
+    const eye = new THREE.OrthographicCamera(-half * (W / H), half * (W / H), half, -half, m(0.05), m(3));
+    eye.position.set(at.x + Math.sin(a.face) * m(1.2), at.y + lift + m(0.02), at.z + Math.cos(a.face) * m(1.2));
+    eye.lookAt(at.x, at.y + lift + m(0.02), at.z);
+    eye.layers.set(LAYER);
+    const world = group.parent, put = [], bg = world.background, fog = world.fog, was = renderer.getRenderTarget(), rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.UnsignedByteType });
+    world.traverse((o) => { if (o.isLight) put.push(o); });
+    ch.root.traverse((o) => put.push(o));
+    const px = new Uint8Array(W * H * 4), alpha = renderer.getClearAlpha(), tone = renderer.toneMappingExposure;
+    try {
+      for (const o of put) o.layers.enable(LAYER);
+      world.background = null; world.fog = null;
+      renderer.setRenderTarget(rt); renderer.setClearAlpha(0); renderer.clear();
+      renderer.render(world, eye);
+      renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
+    } finally {
+      for (const o of put) o.layers.disable(LAYER);
+      world.background = bg; world.fog = fog;
+      renderer.setRenderTarget(was); renderer.setClearAlpha(alpha); renderer.toneMappingExposure = tone;
+      rt.dispose();
+    }
+    const c = document.createElement('canvas'), q = c.getContext('2d'), img = q.createImageData(W, H), lum = [];
+    c.width = W; c.height = H;
+    for (let k = 0; k < px.length; k += 4) if (px[k + 3] > 128) lum.push(Math.max(px[k], px[k + 1], px[k + 2]));
+    if (lum.length < 400) return null;
+    lum.sort((x, y) => x - y);
+    const up = 0.62 / Math.max(2 / 255, lum[Math.floor(lum.length * 0.93)] / 255);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const s = ((H - 1 - y) * W + x) * 4, d = (y * W + x) * 4;
+      for (let k = 0; k < 3; k++) img.data[d + k] = Math.min(255, Math.round(Math.pow(Math.min(1, (px[s + k] / 255) * up), 1 / 2.2) * [16, 15, 13][k]) * 16);
+      img.data[d + 3] = px[s + 3];
+    }
+    q.putImageData(img, 0, 0);
+    return c;
+  }
   // The scene's shot: near, a little to one side of their face, them and the thing in front of them.
-  function filmScene(seat, face, { turns, up, size, ahead: far = 0.5 } = SHOTS.reckless) {
+  function filmScene(seat, face, { turns, up, size, ahead: far = 0.5, over = 0 } = SHOTS.reckless) {
     const a = view.actors[seat];
     if (!view.follow || view.hold || !a?.at || g()?.tutorial) return false;
     const y = a.at.y + terrainHeight(a.at.x, a.at.z, { bridge: true });
@@ -1564,7 +1642,7 @@ export function createPlay({
     };
     const pieces = piecesNear(a.at, full + 0.3), foot = new THREE.Vector3(a.at.x, a.at.y, a.at.z), thing = new THREE.Vector3(a.at.x + fx * m(0.75), a.at.y, a.at.z + fz * m(0.75)), from = new THREE.Vector3(), pos = new THREE.Vector3();
     let best = -1;
-    look: for (const [pitch, near] of [[0.16, 1], [0.4, 1], [0.16, 0.78], [0.75, 1], [0.5, 0.78], [1.1, 1], [1.3, 1]]) {
+    look: for (const [pitch, near] of [...(over ? [[over, 1]] : []), [0.16, 1], [0.4, 1], [0.16, 0.78], [0.75, 1], [0.5, 0.78], [1.1, 1], [1.3, 1]]) {
       const dist = full * near;
       for (const turn of turns) {
         const h = Math.cos(pitch) * dist;
@@ -1971,6 +2049,7 @@ export function createPlay({
   terrainify(pickMat, { bridge: true });
   let pickMesh = null;
   function showPick(cells) {
+    if (cells && scenes.cur?.scene.held && scenes.cur.filmed) { scenes.cur.filmed = false; if (view.film) endFilm(); }     // (a mirror's twin: the map, please)
     if (pickMesh) { group.remove(pickMesh); pickMesh.dispose(); pickMesh = null; }
     if (!cells?.length) return;
     pickMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.86, 0.86).rotateX(-Math.PI / 2), pickMat, cells.length);
@@ -2146,6 +2225,7 @@ export function createPlay({
   // hiding spots and the truck (which rolls from space to space as it's driven).
   const travelTokens = new Map();     // key -> group
   const truckView = { obj: null, moves: [], t: 0 };
+  function showLink(cell, on) { const o = travelTokens.get(`mirror:${cell}`); if (o) o.visible = on; }
   function syncTravel() {
     const t = g()?.travel;
     const want = new Map();
@@ -2251,6 +2331,8 @@ export function createPlay({
         case 'loaded':
         case 'start':
           onReset();
+          scenes.wait = null; scenes.more = [];     // (the other game's scenes, and what they had still to show, go with it)
+          if (scenes.cur) { scenes.cur.later = scenes.cur.says = null; endScene(); }
           // A loaded game shows what had already happened: markers used,
           // doors unlocked, evidence found, monsters where they stood.
           view.shownUsed = new Set(e.type === 'loaded' ? state.used ?? [] : []);
@@ -2383,36 +2465,45 @@ export function createPlay({
           break;
         // What an investigation turns up shows the moment it happens (the rules
         // have already played it), not when the pawn gets there.
-        case 'card':
-          sfx('card');
-          onCard({ ...e, player: state.players[e.seat] });
-          if (e.deck === 'events' && (MINDSET_CLIPS[e.id] || CURSED[e.id])) eventScene(e);
+        case 'card': {
+          const read = () => { sfx('card'); onCard({ ...e, player: g()?.players[e.seat] ?? state.players[e.seat] }); };
+          if (!(e.tarot && later(e.seat, 'card', read))) read();      // (as each of the three is turned)
+          if (e.deck === 'events' && (MINDSET_CLIPS[e.id] || CURSED[e.id] || e.id === CURSE.id)) eventScene(e, e.tarot ? { short: true } : {});
           break;
+        }
         // An Event's choice is made: the rest of its scene (or just what came of it, if there's none).
         case 'eventAnswer':
           if (CURSED[e.id]) sceneAnswer(e);
           break;
-        case 'turn':
+        case 'turn': {
           settle();
-          show.go = 0;
-          // A companion's turn opens with their plan (filmPlan): the camera stays put until then. Yours: straight to you.
-          if (cuts() && view.follow && botSeat(state.cur)) break;
-          if (view.film) endFilm();
-          view.pan = true;
-          if (cuts() && state.players.some((p) => p.bot)) view.snap = true;
+          const begins = () => {
+            show.go = 0;
+            // A companion's turn opens with their plan (filmPlan): the camera stays put until then. Yours: straight to you.
+            if (cuts() && view.follow && botSeat(g().cur)) return;
+            if (view.film) endFilm();
+            view.pan = true;
+            if (cuts() && g().players.some((p) => p.bot)) view.snap = true;
+          };
+          if (![scenes.cur, scenes.wait].some((c) => c && later(c.seat, 'end', begins))) begins();     // (it can end in the middle of a scene)
           break;
+        }
         case 'midnight':
           sfx('midnight-bell');
           onUsed(); // objectives appear
           break;
-        case 'evidence':
+        case 'evidence': {
+          const show = () => {
           sfx('evidence');
           view.shownFinds = Math.max(view.shownFinds, (g()?.mystery?.found.findIndex((f) => f.cell === e.cell && f.code === e.code) ?? -1) + 1);
           refreshDiscoveries();
           // Its picture is somewhere else (game/cluePlaces.js): the camera follows the trail there, then comes back.
           if (e.shown >= 0 && e.shown !== e.cell) view.clueTrail = { from: e.cell, to: e.shown, start: performance.now() };
           onEvidence({ ...e, player: g()?.players[e.seat] });
+          };
+          if (!later(e.seat, 'reveal', show)) show();
           break;
+        }
         case 'attacked':
           view.shownFinds = Math.max(view.shownFinds, g()?.mystery?.found.length ?? 0);
           refreshDiscoveries();
@@ -2557,18 +2648,20 @@ export function createPlay({
         }
         case 'damage': {
           if (e.source === 'Something unseen') break; // shown with the Attack Obol
-          const fx = () => {
+          const fx = (end) => {
             // On the board: the pawn flinches and the numbers rise (blocked / through, the injury's name).
             const tierName = e.outcome === 'injured' ? INJURY_TRACKS[e.attack]?.tiers[(e.tier ?? 1) - 1]?.name : null;
             const from = [...view.monsters.values()][0]?.at ?? null;
-            cfx.hurt({ ...e, tierName }, () => view.actors[e.seat]?.at ?? null, from);
-            figures[e.seat]?.fig.userData.character?.hit();   // an animated model's own flinch
+            // (In a scene the camera is too near for the numbers: a line says it.)
+            if (end !== false) cfx.hurt({ ...e, tierName }, () => view.actors[e.seat]?.at ?? null, from);
+            else if (e.source !== 'The Haunted Portrait') { const [line, good] = hurtLine(e, tierName, g()?.players[e.seat]?.name); onSceneSays(line, good); }
+            if (end !== false) figures[e.seat]?.fig.userData.character?.hit();   // an animated model's own flinch
             const at = view.actors[e.seat]?.at;
             sfx(['dead', 'killed', 'dying'].includes(e.outcome) ? 'death' : e.outcome === 'blocked' ? 'blocked' : 'hurt', { at });
             if (e.outcome === 'injured') sfx('injury');
             onDamage({ ...e, player: g()?.players[e.seat] });
           };
-          // Monster strikes: show when the blow visibly lands (lunge, swarm, grab).
+          if (later(e.seat, 'hurt', (end) => { if (!end && ['dead', 'killed', 'dying'].includes(e.outcome) && scenes.cur) scenes.cur.fell = 0; fx(end ?? false); })) break;
           if (view.lastStrike && !view.lastStrike.done) view.lastStrike.fx.push(fx); else fx();
           break;
         }
@@ -2582,6 +2675,7 @@ export function createPlay({
           onIntent(e);
           break;
         case 'gameOver':
+          if (scenes.cur?.answered || scenes.cur?.id === CURSE.id || scenes.wait?.id === CURSE.id) { later((scenes.cur ?? scenes.wait).seat, 'end', () => { sfx(e.won ? 'win' : 'lose'); onGameOver(e); }); break; }
           sfx(e.won ? 'win' : 'lose');
           onGameOver(e);
           break;
@@ -3071,9 +3165,9 @@ export function createPlay({
       const pl = s.players[k];
       const ch = fig.userData.character;
       // An animated model plays Death and stays where they fell; the code-built figure is hidden.
-      const down = !!pl?.dead || !!pl?.dying;
+      const stays = !!ch && standing(k), down = ((!!pl?.dead || !!pl?.dying) && !stays) || (scenes.cur?.falls && scenes.cur.seat === k);
       if (ch) { if (down && !ch.dead) ch.die(); else if (!down && ch.dead) ch.revive(); }
-      const on = !!a && !!a.at && (!pl?.dead || !!ch?.dead);
+      const on = !!a && !!a.at && (!pl?.dead || !!ch?.dead || stays);
       // Enveloped (the Shambler): inside it, out of sight; their name tag rides along with it.
       fig.visible = on && !pl?.enveloped;
       tag.visible = on && !pl?.dead && !scenes.cur;

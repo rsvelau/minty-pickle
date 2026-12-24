@@ -4,6 +4,7 @@
 // tools/blender/make_event_anims.py: change both.
 import * as THREE from 'three';
 import { STAND_TOP, BOX } from './eventSights.js';
+import { ART } from './eventArt.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const G = 9.8, AHEAD = 0.72;
@@ -303,4 +304,238 @@ export const ACTS = {
     root.add(o);
     return () => once('take', () => { sound('use'); o.rotation.set(0, HELD, 0); kit.hold(o); });
   },
+
+  // The rest of the Cursed Objects: ordinary until they're used.
+  // The Spirit Board: `wipe` the dust off; the pointer goes where their hands go (it is taking them), and at `hurt` flies off.
+  'spirit board'(kit) {
+    const { sight, root, once, where, sound, fling } = kit, at = V(0, STAND_TOP, AHEAD - 0.05), R = V(), L = V(), to = V();
+    kit.tail = 0;
+    priced(kit, 0.32);
+    const lid = kit.part('boxlid', null, 'spiritbox'), board = kit.part('spiritboard', null, 'spiritboard'), o = kit.part('planchette');
+    lid.position.set(0.02, STAND_TOP, AHEAD + 0.14); board.position.copy(at);
+    const dust = kit.picture(0.44, 0.3, { clear: true, px: 256 });
+    lying(dust.o); dust.o.position.set(at.x, at.y + 0.016, at.z);
+    dust.draw(ART.dust, 1);
+    o.position.set(0, STAND_TOP + 0.012, at.z - 0.02);
+    root.add(lid, board, dust.o, o);
+    let gone = false, moan = 0;
+    return (dt) => {
+      once('wipe', () => { sound('card'); dust.draw(ART.dust, kit.ev.wipe2 ? 0.45 : 0); });
+      once('wipe2', () => { sound('card'); dust.draw(ART.dust, 0); });
+      once('pull', () => sound('coin'));
+      once('fast', () => sound('coin'));
+      once('reveal', () => sound('evidence'));
+      once('hurt', () => { gone = true; fling(o, o.position.clone(), V(0.5, 1.9, 1.1), 0.012, V(5, 9, 3)); });
+      if (gone || kit.stage === 'find' || kit.stage === 'leave') return;
+      where('R', R); where('L', L);
+      to.addVectors(R, L).multiplyScalar(0.5);
+      to.x = Math.max(-0.17, Math.min(0.17, to.x)); to.z = Math.max(at.z - 0.09, Math.min(at.z + 0.09, to.z + 0.09)); to.y = STAND_TOP + 0.012;
+      moan += dt;
+      o.rotation.y = (o.position.x - to.x) * 2.5 + 0.05 * Math.sin(moan * 3);
+      o.position.lerp(to, Math.min(1, dt * 25));
+    };
+  },
+
+  // The tape: `take` it off the set, `feed` it, `in`: the screen wakes. Each Jolt_Tape is an Attack on it; `off`: nothing more.
+  tape(kit) {
+    const { root, once, where, sound } = kit, telly = V(0, STAND_TOP, AHEAD + 0.05), face = telly.z - 0.143, R = V(), mouth = V(-0.02, STAND_TOP + 0.0725, face);
+    kit.tail = 0;
+    priced(kit, 0.34);
+    const set = kit.part('telly'), o = kit.part('tape', kit.sight.words.label ?? 'HOME MOVIES'), screen = kit.picture(0.32, 0.21, { glow: 0.9, px: 256 });
+    set.position.copy(telly); screen.o.position.set(0, STAND_TOP + 0.235, face);
+    screen.mat.emissiveIntensity = 0; screen.draw(ART.telly, 0, 0);
+    // Its light: a haze round the glass, and on them.
+    const haze = kit.picture(1.0, 0.8, { glow: 0.6, clear: true, px: 128 });
+    haze.o.position.set(0, STAND_TOP + 0.24, face - 0.02); haze.mat.depthWrite = false; haze.o.visible = false;
+    haze.draw((g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, w * 0.12, w / 2, h / 2, w * 0.4); r.addColorStop(0, 'rgba(90,150,255,.5)'); r.addColorStop(1, 'rgba(90,150,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+    const rest = V(-0.04, STAND_TOP + 0.3735, AHEAD + 0.05);
+    o.position.copy(rest);
+    root.add(set, screen.o, haze.o, o);
+    let held = null, feeding = 0, on = false, clock = 0, frame = 0, seen = 0, inside = false;
+    return (dt) => {
+      clock += dt;
+      once('take', () => { sound('use'); const g = new THREE.Group(); o.position.set(0, 0, 0); o.rotation.set(-Math.PI / 2, 0, 0); g.add(o); g.rotation.y = HELD; held = kit.hold(g); });
+      once('feed', () => { const p = kit.where(held, V()); held.removeFromParent(); held = null; root.add(o); o.position.copy(p); o.rotation.set(-Math.PI / 2, 0, 0); feeding = 1; });
+      once('in', () => { sound('dice-slot'); feeding = 2; });
+      once('reveal', () => { on = true; sound('evidence'); });
+      once('hurt', () => { seen = 0.42; sound('hit-weak'); });
+      once('off', () => { on = false; screen.mat.emissiveIntensity = 0; screen.draw(ART.telly, 0, 0); sound('dice-slot'); });
+      once('away', () => { if (!held) return; const p = kit.where(held, V()); held.removeFromParent(); held = null; root.add(o); o.position.copy(p); feeding = -1; });
+      if (feeding === 1) { where('R', R); R.z += 0.07; o.position.lerp(R, Math.min(1, dt * 14)); o.rotation.x *= 1 - Math.min(1, dt * 12); }
+      if (feeding === 2 && !inside) { o.rotation.x = 0; o.position.lerp(mouth, Math.min(1, dt * 16)); mouth.z += dt * 0.3; if (mouth.z > face + 0.07) { inside = true; o.visible = false; on = true; } }
+      if (feeding === -1) { o.position.lerp(rest, Math.min(1, dt * 14)); o.rotation.x *= 1 - Math.min(1, dt * 14); }
+      seen -= dt;
+      haze.o.visible = on;
+      if (!on && inside) kit.lit('#000000', 0);
+      if (on && (frame -= dt) <= 0) {
+        frame = 0.07;
+        const mode = seen > 0 ? 3 : kit.done.reveal || kit.clip === 'Jolt_Tape' || kit.clip === 'Quiet_Tape' ? 2 : 1;
+        screen.draw(ART.telly, mode, 1 + (clock * 60 | 0));
+        screen.mat.emissiveIntensity = seen > 0 ? 1.6 : 0.8 + 0.25 * Math.sin(clock * 31);
+kit.lit('#3a7aff', seen > 0 ? 0.028 : 0.009 + 0.004 * Math.sin(clock * 23));
+      }
+    };
+  },
+
+  // The tarot deck: `take` it, `fan` it, `lay` three. `card`, `card2` are turned; `card3` turns itself. `last` comes up to them.
+  'tarot deck'(kit) {
+    const { root, once, sound } = kit, w = 0.105, h = 0.175, y = STAND_TOP + 0.004, Z = AHEAD - 0.1;
+    kit.tail = 0;
+    priced(kit, 0.36);
+    const back = kit.picture(w, h, { px: 128 });
+    back.draw(ART.tarotback);
+    const slab = new THREE.BoxGeometry(w, h, 0.001);
+    // A card on its own axes: its back towards -z, whatever it says towards +z.
+    const card = (which) => {
+      const g = new THREE.Group(), b = back.o.clone();
+      b.position.z = -0.0012; g.add(kit.shape(slab, '#e8dcc0'), b);
+      if (which === undefined) { const c = back.o.clone(); c.rotation.y = 0; c.position.z = 0.0012; g.add(c); }
+      else { const f = kit.picture(w, h, { px: 192, glow: 0.12 }); f.draw(ART.tarot, which); f.o.rotation.y = 0; f.o.position.z = 0.0012; g.add(f.o); }
+      return g;
+    };
+    const deck = new THREE.Group();
+    for (let k = 0; k < 6; k++) { const c = card(); c.position.y = k * 0.003; c.rotation.set(Math.PI / 2, 0, 0); deck.add(c); }
+    deck.position.set(0, y, AHEAD - 0.14);
+    root.add(deck);
+    const fan = new THREE.Group();
+    for (let k = 0; k < 7; k++) { const p = new THREE.Group(), c = card(); c.position.y = h * 0.42; p.add(c); p.position.z = k * 0.003; fan.add(p); }
+    // On the table: `turn` 0: its back up, 1: its face.
+    const row = [0.14, 0, -0.14, 0].map((x, k) => { const g = new THREE.Group(), c = card(k); g.add(c); g.position.set(x, y + (k === 3 ? 0 : 0.003), Z); g.visible = false; root.add(g); return { g, c, turn: 0, to: 0 }; });
+    const pose = (r) => { r.c.rotation.set(Math.PI / 2, 0, 0); r.g.rotation.z = Math.PI * r.turn; r.g.position.y = y + 0.003 + Math.sin(Math.PI * r.turn) * w * 0.6; };
+    row.forEach(pose);
+    let held = null, open = 0, spread = 0, laid = 0;
+    const flip = (k) => { row[k].to = 1; sound('card'); };
+    return (dt) => {
+      once('take', () => { sound('card'); held = kit.hold(deck); deck.rotation.set(-Math.PI / 2, HELD, 0); });
+      once('fan', () => { sound('card'); held.removeFromParent(); held = null; const g = new THREE.Group(); g.add(fan); g.rotation.y = -HELD; kit.hold(g, 'L'); open = 1; });
+      once('lay', () => { laid = 0.001; });
+      once('card', () => flip(0));
+      once('card2', () => flip(1));
+      once('card3', () => { flip(2); sound('night-warning'); });
+      once('last', () => { const r = row[3]; sound('card'); r.g.rotation.set(0, 0, 0); r.g.position.set(0, 0, 0); r.c.rotation.set(0, Math.PI, 0); const g = new THREE.Group(); g.add(r.g); g.rotation.y = HELD; r.g.position.y = h * 0.3; kit.hold(g); r.taken = true; });
+      once('reveal', () => sound('evidence'));
+      once('away', () => { open = -1; sound('card'); });
+      if (laid > 0) { laid += dt; row.forEach((r, k) => { if (!r.g.visible && laid > 0.13 * Math.min(k, 2)) { r.g.visible = true; sound('card'); } }); }
+      for (const r of row) if (!r.taken && r.turn < r.to) { r.turn = Math.min(1, r.turn + dt / 0.3); pose(r); }
+      spread += (Math.max(0, open) - spread) * Math.min(1, dt * 9);
+      fan.children.forEach((p, k) => { p.rotation.z = (k - 3) * 0.17 * spread; });
+      if (open < 0 && spread < 0.25 && fan.parent?.parent) { fan.parent.removeFromParent(); root.add(deck); deck.position.set(0.02, y, AHEAD - 0.14); deck.rotation.set(0, 0, 0); }
+    };
+  },
+
+  // The portrait: the sheet comes off (`take`, `pull`); from `touch` on what ails them goes into it; `smile`.
+  portrait(kit) {
+    const { stand, root, once, where, sound, rnd } = kit, sheet = kit.part('dustsheet'), pic = kit.picture(0.5, 0.66), R = V(), REST = V(0, 1.765, AHEAD - 0.005), DOWN = V(-0.62, 0.1, 0.42);
+    kit.tail = 0;
+    pic.o.position.set(0, 1.35, -0.004); stand.add(pic.o);
+    pic.draw(ART.portrait);
+    sheet.position.copy(REST); root.add(sheet);
+    const motes = [];
+    let pull = -1, hurt = 0, going = false, drawn = 0;
+    return (dt) => {
+      once('take', () => sound('use'));
+      once('pull', () => { pull = 0; sound('throw'); });
+      once('touch', () => { going = true; sound('heal'); });
+      once('reveal', () => {});
+      once('smile', () => { pic.draw(ART.portrait, 1, 1); sound('night-warning'); });
+      if (pull >= 0 && pull < 1) {
+        pull = Math.min(1, pull + dt / 0.5);
+        const e = pull * pull * (3 - 2 * pull);
+        sheet.position.lerpVectors(REST, DOWN, e); sheet.position.y += 0.18 * Math.sin(Math.PI * Math.min(1, pull * 1.6));
+        sheet.position.z = REST.z + (DOWN.z - REST.z) * Math.min(1, pull * 2.2);
+        sheet.scale.set(1 - 0.35 * e, 1 - 0.9 * e, 1 + 1.6 * e); sheet.rotation.set(0, 0.7 * e, 0.4 * Math.sin(Math.PI * pull));
+      }
+      if (going && hurt < 1) {
+        hurt = Math.min(1, hurt + dt / Math.max(0.4, (kit.ev.smile - kit.ev.touch) * 0.7));
+        if (hurt - drawn > 0.07 || hurt === 1) { drawn = hurt; pic.draw(ART.portrait, hurt, 0); }
+        if (motes.length < 26) { const o = kit.shape(MOTE, '#8a5ac8', { glow: 0.8 }); motes.push({ o, u: 0, a: V(rnd(-0.12, 0.12), rnd(0.95, 1.4), 0.16), b: V(rnd(-0.12, 0.1), rnd(1.3, 1.55), AHEAD - 0.02) }); root.add(o); }
+      }
+      where('R', R);
+      for (const m of motes) {
+        if (m.u >= 1) continue;
+        m.u = Math.min(1, m.u + dt / 0.6);
+        // Out of them, along the arm, into the paint.
+        if (m.u < 0.6) m.o.position.lerpVectors(m.a, R, m.u / 0.6); else m.o.position.lerpVectors(R, m.b, (m.u - 0.6) / 0.4);
+        m.o.scale.setScalar(1 - 0.6 * m.u);
+        m.o.visible = m.u < 1;
+      }
+    };
+  },
+
+  // Its card, drawn again: the portrait is there, and it's them.
+  curse(kit) {
+    const { stand, once, sound } = kit, pic = kit.picture(0.5, 0.66);
+    kit.tail = 2.1;                                                // (they fall in it)
+    pic.o.position.set(0, 1.35, -0.004); stand.add(pic.o);
+    pic.draw(ART.portrait, 0, 0, kit.likeness());
+    return () => { once('see', () => sound('night-warning')); once('hurt', () => {}); };
+  },
+
+  // The blackboard: `write`: it goes on by itself, faster and faster; `reveal`: the last line; `drop`: so does the chalk.
+  blackboard(kit) {
+    const { stand, root, once, sound, fling } = kit, pic = kit.picture(1, 0.8, { px: 768 });
+    kit.tail = 0;
+    const LINES = ['THE LIGHTS WENT OUT AT NINE.', 'THEY SAID THEY CAME TO HELP.', 'THEY LOOKED IN EVERY ROOM.', 'IT WATCHED THEM LOOKING.', 'THEY WERE RIGHT ABOUT IT ALL.', 'IT WAS NEARLY MIDNIGHT.', `${(kit.name || 'YOU').toUpperCase()} KNEW.`];
+    const upTo = (n) => LINES.slice(0, n).reduce((a, l) => a + l.length, 0), FOUND = upTo(2), BODY = upTo(6), ALL = upTo(7);
+    pic.o.position.set(0, 1.36, -0.004); stand.add(pic.o);
+    pic.draw(ART.chalk, LINES, FOUND);
+    const chalk = kit.shape(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 6), '#f4f6f0', { glow: 0.3 });
+    chalk.position.set(-0.3, 0.985, AHEAD - 0.05); chalk.rotation.z = Math.PI / 2;
+    root.add(chalk);
+    let shown = FOUND, drawn = FOUND, fell = false, tick = 0;
+    const head = V();
+    return (dt, t) => {
+      once('touch', () => {});
+      once('write', () => sound('card'));
+      once('reveal', () => sound('evidence'));
+      once('drop', () => { shown = ALL; fell = true; sound('dice-slot'); fling(chalk, chalk.position.clone(), V(-0.1, 0.3, -0.5), 0.01, V(3, 2, 9)); });
+      if (kit.stage !== 'use' || t < kit.ev.write) return;
+      const e = kit.ev;
+      if (!fell) {
+        shown = t < e.reveal ? FOUND + (BODY - FOUND) * Math.pow((t - e.write) / (e.reveal - e.write), 1.5) : BODY + (ALL - BODY) * Math.min(1, (t - e.reveal) / ((e.drop - e.reveal) * 0.75));
+        // The chalk is where the writing is; nobody has it.
+        let k = 0, n = Math.floor(shown);
+        while (k < 6 && n >= LINES[k].length) n -= LINES[k++].length;
+        head.set(0.45 - 0.9 * Math.min(1, n / Math.max(24, LINES[k].length)), 1.76 - 0.8 * (0.15 + 0.119 * k + (k === 6 ? 0.03 : 0)), AHEAD - 0.03);
+        chalk.position.lerp(head, Math.min(1, dt * 22)); chalk.rotation.set(0.9, 0, 0.5 + 0.3 * Math.sin(t * 40));
+      }
+      if (Math.floor(shown) !== drawn) { drawn = Math.floor(shown); pic.draw(ART.chalk, LINES, drawn); if ((tick += dt) > 0.12) { tick = 0; sound('card'); } }
+    };
+  },
+
+  // The mirror: `touch`: the glass gives, and rings go out from it; `out`: they have their hand back.
+  mirror(kit) {
+    const { stand, once, where, sound } = kit, W = 0.56, H = 1.5, pic = kit.picture(W, H, { glow: 0.12, px: 192 }), R = V();
+    kit.tail = 0;
+    stand.position.z = 0.62;                                       // (near enough to reach into)
+    pic.o.position.set(0, 0.97, 0); stand.add(pic.o);
+    let awake = 0, ring = 0, on = false, frame = 0;
+    const px = pic.mat.map.image.width, py = pic.mat.map.image.height, at = [px / 2, py / 2];
+    pic.draw(ART.glass, 0, 0, 0, 0);
+    return (dt) => {
+      once('see', () => {});
+      once('touch', () => { on = true; ring = 0.02; sound('heal'); });
+      once('out', () => { ring = 0.02; sound('hit-weak'); });
+      once('reveal', () => sound('evidence'));
+      if (!on) return;
+      awake = Math.min(1, awake + dt / 0.5); ring += dt * 0.9;
+      where('R', R);
+      if (ring > 1.7 && !kit.done.out) ring = 0.02;
+      if (!kit.done.out) { at[0] = px * (0.5 - R.x / W); at[1] = py * (0.5 - (R.y - 0.97) / H); }
+      pic.mat.emissiveIntensity = 0.12 + 0.16 * awake;
+      if ((frame -= dt) <= 0) { frame = 0.04; pic.draw(ART.glass, awake, ring, ...at); }
+    };
+  },
 };
+
+const MOTE = new THREE.BoxGeometry(0.014, 0.014, 0.014);
+// A picture laid on a table, read from their side.
+function lying(o) { o.rotation.set(-Math.PI / 2, Math.PI, 0, 'YXZ'); }
+// The curio shop's price, beside it.
+function priced(kit, x) {
+  const { sight, root } = kit;
+  if (!sight.card) return;
+  const c = kit.part(sight.card, null, sight.art);
+  c.position.set(x, STAND_TOP, AHEAD - 0.06); c.rotation.y = -0.3; c.scale.setScalar(1.3);
+  root.add(c);
+}

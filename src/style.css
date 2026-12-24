@@ -2760,6 +2760,7 @@ body::before { content: ''; position: fixed; inset: 0; z-index: 3; pointer-event
 body.film-cam::before { opacity: 1; }
 body.film-cam #feed, body.film-cam .bot-receipts, body.film-cam .round-summary,
 body.film-plan #feed, body.film-plan .bot-receipts, body.film-plan .round-summary { opacity: 0; }
+body.film-cam #feed, body.film-cam #feed *, body.film-plan #feed, body.film-plan #feed * { pointer-events: none; }   /* (unseen: a tap there is a tap on the scene) */
 /* What a companion picked up on the way, all at once, as the camera gets to them (botWatch.js showHaul) */
 #haul { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 6; pointer-events: none; display: flex; flex-wrap: wrap; gap: 5px 12px; justify-content: center; align-items: center; width: max-content; max-width: min(420px, 88vw); padding: 8px 14px; border-radius: 14px; background: rgba(16, 14, 20, 0.88); border: 1px solid rgba(255, 255, 255, 0.16); color: #efe8d8; font-size: 13px; }
 body:has(#haul:not([hidden])) #feed, body.from-above #feed { opacity: 0; pointer-events: none; }   /* (the 💬 button still has it all) */

@@ -30,16 +30,29 @@ someone is using it. Evidence is already wrong when it's found, so the two can't
 afterwards (the stances belong to the Mindsets).
 
 A scene has parts, because the game stops for a choice: **find** (~2 s), **hold** (they weigh it up for as long as the player
-takes; a companion decides after a moment), then **use**, one clip for each way it can end, or **leave** (`Leave_Object`, one for
-them all). After the first time a part plays its short version. A line under the scene says what came of it.
+takes; a companion decides after a moment), then **use**, one clip or several for each way it can end, or **leave** (`Leave_Plain`; the
+hourglass and the board have their own). After the first time a part plays its short version. A line under the scene says what came of it.
 
-| Object | Find | Use | Built |
-|---|---|---|---|
-| Enigmatic Hourglass | lifts it to the light, tilts it | turns it over; the sand runs, stops, and runs *up*. Heads: on up out of the glass. Tails: it all drops, and an Obol in their palm goes to sand (none to lose: an empty palm) | trial |
+| Object | Find | Use |
+|---|---|---|
+| Enigmatic Hourglass | lifts it to the light, tilts it | turns it over; the sand runs, stops, and runs *up*. Heads: on up out of the glass. Tails: it all drops, and an Obol in their palm goes to sand (none to lose: an empty palm) |
+| Spirit Board | kneels, wipes off the dust | the pointer drags their hands about; it flies off, and they're thrown back, hands to their chest |
+| Ominous VHS | takes the tape, reads it | feeds it in, bends to the static, blue on them; the town is on it. One recoil an Attack; none: backs away |
+| Tarot Cards | fans the deck, face down | lays three, turns one, then one more slowly; the third turns itself. The last comes up to them |
+| Haunted Portrait | pulls off the dust sheet, meets its eyes | a hand on the canvas; their pain goes along the arm into the paint. Then it's smiling |
+| Chalk-Scrawled Narrative | follows the lines with a finger | the chalk writes on without them, faster; the last line is their name |
+| Peculiar Mirror | looks it over (no leaving it) | the hand goes in, and out; every finger counted. The board's own mirror takes its place after |
+
+**The portrait's curse** (`CURSE`): whoever draws the card again. The portrait is there with their own face on it (`likeness`, a
+picture of the investigator taken as the scene starts), and they fall. No blood, no choice, no short version.
+
+What the rules did waits for the scene (`later`, `happened` in play.js): a blow lands at the clip's `hurt`, evidence at `reveal`, the
+Tarot's cards one by one as they're turned (their own scenes follow, short), a death, the end of the turn or of the game when the scene has come to it. A tap brings them all at once.
 
 The card fixes the object, so the place it was left varies: a hall table; a yard sale, "FREE, PLEASE TAKE" (outdoors); a
 counter, marked down three times (curio shop, market, boutique); the donations (church, funeral parlor); lost property (hotel, bar).
-No clocks in the hourglass's props ("Every Clock Stopped" is evidence).
+No clocks in the hourglass's props ("Every Clock Stopped" is evidence). The portrait, the blackboard and the mirror stand by
+themselves, with a tag. The mirror always stands upright, facing them; the blackboard has plain sentences, never symbols; the Spirit Board is a toy in its box.
 
 ## How it works
 - `src/play/eventSights.js` (pure): each Mindset's sights: places (`at`), parts, words. `sightFor` takes a sight of the
@@ -56,15 +69,15 @@ No clocks in the hourglass's props ("Every Clock Stopped" is evidence).
   side with the clearest floor (`clutter`), takes the camera (`filmScene`, `SHOTS`: it stays in their building, glass or not) and clears the menus. A tap ends it, and
   so does moving. The bots wait for it. It waits up to 4 s for the props to load.
 - `render/characters.js`: a second clip library (`manifest.eventClips`); `stand(clip)` sets the idle.
-- Models: `tools/blender/make_event_anims.py`, `make_event_props.py`, then `node tools/blender/meshopt_glb.mjs` on both.
+- Models: `tools/blender/make_event_anims.py`, `make_event_props.py`, then `node tools/blender/meshopt_glb.mjs` on both (`--thin=0.25` for the clips).
 
 ## Budgets
-`event-clips.glb` 450 KB (344 with the Mindsets and the hourglass), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
-150 KB (31: the five stands, the hourglass, an Obol), 460 triangles a part, no new bones. A stand is
+`event-clips.glb` 450 KB (436 with the Mindsets and the Cursed Objects: nearly full, the next events need a second file; packed with `--thin=0.25`), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
+150 KB (57), 460 triangles a part, no new bones. A stand is
 0.74 m high and a box 0.38 x 0.30 x 0.24 m, so the acting fits every sight. Full version 6 s at most, short 2.5.
 
 ## Checking one
 Dev edition: Extras → Cutscenes → Mindset · <name> plays every sight (a man, a woman, an officer), then the short one. From a
 test page: `__reviewMindset('reckless', 'pool')`; `__sceneStep = 0.1` moves a scene on by that much (0: it holds still). A Cursed Object's scenes take
-the endings in turn; `__reviewEnding = 0..3` picks one (heads, tails, leave, tails with no Obol). Check at a phone's shape too
+the endings in turn; `__reviewEnding = n` picks one (`review` in cursedSights.js). Check at a phone's shape too
 (390 x 844): the camera stands further back there, and walls get in the way.

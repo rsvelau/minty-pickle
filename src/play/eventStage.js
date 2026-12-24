@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { m } from '../core/scale.js';
 import { EVENT_PROPS, BOX, PARTS_OF } from './eventSights.js';
-import { CURSED, CURSED_PARTS, CURSED_PROPS } from './cursedSights.js';
+import { CURSE, CURSED, CURSED_PARTS, CURSED_PROPS } from './cursedSights.js';
 import { ACTS } from './eventActs.js';
 import { ART } from './eventArt.js';
 
@@ -39,6 +39,12 @@ const WORDS = {
   yardtable: { size: [0.54, 0.24], at: [[0, 0.59, -0.324, 1], [0, 0.59, 0.324, 0]], ink: ['#a81c1c', '#b08a5c'] },
   donations: { size: [0.25, 0.09], at: [[-0.335, 0.86, -0.1225, 1], [-0.335, 0.86, 0.1225, 0]], ink: ['#3a2410', '#e6dfcc'] },
   lostdesk: { size: [0.3, 0.13], at: [[-0.37, 0.825, -0.0725, 1], [-0.37, 0.825, 0.1925, 0]], ink: ['#2a2a4a', '#ece6d2'] },
+  spiritboard: { size: [0.42, 0.28], at: [[0, 0.0135, 0, 1, Math.PI / 2]] },
+  boxlid: { size: [0.42, 0.17], at: both(0.0265, 0.11), ink: ['#e8d8a0', '#7a2a2a'] },
+  tape: { size: [0.13, 0.036], at: [[0, 0.0136, -0.028, 1, Math.PI / 2]], ink: ['#2a2a4a', '#ece6d2'] },
+  portrait: { size: [0.18, 0.12], at: [[-0.3, 0.9, -0.052, 1]], ink: ['#a81c1c', '#ece6d2'] },
+  blackboard: { size: [0.18, 0.12], at: [[-0.53, 1.66, -0.018, 1]], ink: ['#a81c1c', '#ece6d2'] },
+  tallmirror: { size: [0.17, 0.12], at: [[-0.3, 0.3, -0.034, 1]], ink: ['#a81c1c', '#ece6d2'] },
   pegs: { size: [0.84, 0.13], at: both(0.0215, 1.215), ink: ['#5a2a1a', '#d8b878'] },
 };
 
@@ -98,7 +104,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
       for (const [x, y, z, back, lean = 0] of kind.at) {
         const p = new THREE.Mesh(geo, wordsMat(text, name, art));
         p.position.set(x, y, z);
-        p.rotation.set(lean, back ? Math.PI : 0, 0);
+        p.rotation.set(back && lean > 1 ? -lean : lean, back ? Math.PI : 0, 0, back && lean > 1 ? 'YXZ' : 'XYZ');   // (lying: read from their side)
         p.raycast = () => {};
         p.frustumCulled = false;                                   // (the terrain lifts it in the shader: culled where it isn't)
         o.add(p);
@@ -111,8 +117,9 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
   const ready = ({ id, ch, sight, clip }) => ch.has(clip) && (PARTS_OF[id] ?? ['stand', 'thing', 'card']).every((k) => !sight[k] || !!propOf(sight[k]));
 
   // Set the scene in front of someone at `at` facing `yaw`. `ch` plays `clip`. Returns the scene, or null.
+  // `name`: whose scene it is; likeness(): a canvas of their face; on(event): each of the clips' events as it comes.
   // With a `hold` clip it doesn't end there: it is `held` on that until next() gives it the rest of the scene.
-  function start({ id, ch, at, yaw, sight, clip, hold = null }) {
+  function start({ id, ch, at, yaw, sight, clip, hold = null, name = '', likeness = null, on = () => {} }) {
     if (!ready({ id, ch, sight, clip })) return null;
     const root = new THREE.Group();
     root.position.copy(at); root.rotation.y = yaw; root.scale.setScalar(m(1));
@@ -122,13 +129,34 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     group.add(root);
 
     const ev = { ...ch.events[clip] }, sockets = { R: ch.socket('socket_hand_R'), L: ch.socket('socket_hand_L') };
-    const flying = [], held = [], done = {};
-    let t = 0, over = false, tail = 0, seed = 7, waiting = false;
+    const flying = [], held = [], done = {},
+      told = new Set(), own = [], lamp = [];
+    let t = 0, over = false, tail = 0, seed = 7, waiting = false, queue = [];
     // What the acts work with (metres, in the scene's frame: x to their left, y up, z ahead of them).
     const kit = {
-      sight, root, stand, ev, done, sound, part, tail: TAIL, stage: hold ? 'find' : 'all', answer: null,
+      sight, root, stand, ev, done, sound, part, tail: TAIL, stage: hold ? 'find' : 'all', answer: null, clip,
       // A shape of the game's own (glass, sand), in a flat colour: `glow` 0-1, `clear`: how much shows through it.
       shape: (geo, col, { glow = 0, clear = 0 } = {}) => { const o = new THREE.Mesh(geo, plain(col, glow, clear)); o.frustumCulled = false; o.raycast = () => {}; return o; },
+      // A picture of the game's own, in metres, facing them: draw(g, w, h, ...args) paints it, again whenever it's called.
+      // `glow`: it lights itself. `px`: how wide it's drawn.
+      picture: (w, h, { glow = 0, clear = false, px = 384 } = {}) => {
+        const c = document.createElement('canvas');
+        c.width = px; c.height = Math.round((px * h) / w);
+        const map = new THREE.CanvasTexture(c);
+        map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+        const mat = new THREE.MeshLambertMaterial({ map, transparent: clear, ...(glow ? { emissive: 0xffffff, emissiveMap: map, emissiveIntensity: glow } : {}), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        terrainify(mat, { bridge: true });
+        const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+        o.rotation.y = Math.PI; o.frustumCulled = false; o.raycast = () => {};
+        own.push(() => { map.dispose(); mat.dispose(); o.geometry.dispose(); });
+        return { o, mat, draw: (fn, ...args) => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); fn(g, c.width, c.height, ...args); map.needsUpdate = true; } };
+      },
+      // Light falling on them from what they're looking at: 0 for none.
+      lit: (col, k) => {
+        if (!lamp.length) ch.root.traverse((o) => { for (const mt of [].concat(o.material ?? [])) if (mt.emissive && !lamp.some((l) => l.mt === mt)) lamp.push({ mt, col: mt.emissive.clone(), k: mt.emissiveIntensity }); });
+        for (const l of lamp) { l.mt.emissive.set(col); l.mt.emissiveIntensity = k; }
+      },
+      name, likeness: () => likeness?.() ?? null,
       loose: () => part(sight.loose, sight.words.loose),
       rnd: (a, b) => { seed = (seed * 16807) % 2147483647; return a + ((seed % 10007) / 10007) * (b - a); },
       // Where a hand (or anything hung from the figure) is.
@@ -154,7 +182,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
         } };
       },
     };
-    const act = (ACTS[id] ?? ACTS[CURSED[id].name])(kit);
+    const act = (ACTS[id] ?? ACTS[id === CURSE.id ? CURSE.act : CURSED[id].name])(kit);
     function tick(dt) {
       if (over) return;
       if (waiting && ch.oneShot?.name !== hold) ch.play(hold);       // (something cut in: a flinch)
@@ -163,6 +191,8 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
       root.updateMatrixWorld(true);
       ch.root.updateMatrixWorld(true);
       act(dt, t);
+      if (over) return;
+      tell();
       for (const f of flying) {
         if (f.down) continue;
         f.v.y -= G * f.slow * dt;
@@ -175,13 +205,25 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
           f.o.rotation.set(f.flat ?? -Math.PI / 2, 0, f.o.rotation.y);       // flat on the ground, words up
         }
       }
-      if (t >= ch.actions[clip].getClip().duration - 0.02) { tail += dt; if (waiting) return; if (hold) rest(); else if (tail >= kit.tail) stop(); }
+      if (t >= ch.actions[clip].getClip().duration - 0.02) { tail += dt; if (waiting) return; if (hold) rest(); else if (queue.length) play(queue.shift()); else if (tail >= kit.tail) stop(); }
+    }
+    function tell() { for (const n of Object.keys(ev)) if (t >= ev[n] && !told.has(n)) { told.add(n); on(n); if (over) return; } }
+    // The next clip of the same part.
+    function play(to) {
+      clip = to; t = 0; tail = 0; kit.clip = to;
+      for (const k of Object.keys(done)) delete done[k];
+      for (const k of Object.keys(ev)) delete ev[k];
+      told.clear();
+      Object.assign(ev, ch.events[to]);
+      ch.play(to);
     }
     function stop() {
       if (over) return;
       over = true;
       for (const h of held) h.removeFromParent();
       root.removeFromParent();
+      for (const f of own) f();
+      for (const l of lamp) { l.mt.emissive.copy(l.col); l.mt.emissiveIntensity = l.k; }
     }
     // On to the hold: whatever was still to happen in the clip has happened (a tap can bring it here early).
     function rest() {
@@ -191,16 +233,14 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
       waiting = true; kit.stage = 'hold';
       ch.play(hold);
     }
-    // The rest of the scene: `stage` names it, `answer` is what the rules said.
+    // The rest of the scene: `stage` names it, `to` is its clip (or several, one after another), `answer` is what the rules said.
     function next(stage, to, answer) {
       if (over) return;
       rest();
-      clip = to; hold = null; waiting = false; t = 0; tail = 0;
-      for (const k of Object.keys(done)) delete done[k];
-      for (const k of Object.keys(ev)) delete ev[k];
-      Object.assign(ev, ch.events[to]);
+      hold = null; waiting = false;
       kit.stage = stage; kit.answer = answer;
-      ch.play(to);
+      queue = [].concat(to);
+      play(queue.shift());
     }
     ch.play(clip);
     act(0, 0);

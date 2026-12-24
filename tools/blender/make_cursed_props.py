@@ -37,7 +37,7 @@ def sidetable():
     M.tube([(TOP, 0.055), (TOP + 0.02, 0.05), (TOP + 0.05, 0.018), (TOP + 0.2, 0.018)], 8, lambda k: C["brass"], axis_xy=(-0.31, -0.08))
     M.tube([(TOP + 0.18, 0.1), (TOP + 0.33, 0.055)], 8, lambda k: C["wax"], axis_xy=(-0.31, -0.08), cap1=C["wax"])
     for k, col in enumerate(("book1", "book2")):
-        _flat(M, 0.28, 0.02, TOP + 0.035 * k, 0.075, 0.1, 0.15 - 0.4 * k, C[col], 0.033)
+        _flat(M, 0.3, -0.11, TOP + 0.035 * k, 0.075, 0.1, 0.15 - 0.4 * k, C[col], 0.033)
     return M
 
 
@@ -120,7 +120,136 @@ def obol():
     return M
 
 
-BUILD = {f.__name__: f for f in (sidetable, yardtable, cabinet, donations, lostdesk, hourglass, obol)}
+# ---- the other Cursed Objects. Their words, faces and glass are the game's own (eventStage.js, eventArt.js). ----
+
+def spiritboard():
+    """The board, flat, its middle at the origin."""
+    M = H.PropMesh()
+    M.box((-0.22, -0.15, 0), (0.22, 0.15, 0.012), C["wood_dk"])
+    return M
+
+
+def boxlid():
+    """The box it came in, stood on its long edge."""
+    M = H.PropMesh()
+    M.box((-0.23, -0.025, 0), (0.23, 0.025, 0.2), C["book1"])
+    M.box((-0.235, -0.03, 0.0), (0.235, 0.03, 0.02), C["card"])
+    return M
+
+
+def planchette():
+    M = H.PropMesh()
+    n = 10
+    out = [(0.055 * math.sin(2 * math.pi * k / n) * (1 - 0.35 * math.cos(2 * math.pi * k / n)), -0.07 * math.cos(2 * math.pi * k / n)) for k in range(n)]
+    lo, hi = [(x, y, 0.012) for x, y in out], [(x, y, 0.022) for x, y in out]
+    M.face(hi, C["label"])
+    for k in range(n):
+        j = (k + 1) % n
+        M.face([lo[k], lo[j], hi[j], hi[k]], C["wood"])
+    M.tube([(0.022, 0.02), (0.026, 0.02)], 10, lambda k: C["brass"], axis_xy=(0, 0.02), cap1=C["glass"])
+    return M
+
+
+def telly():
+    """A small television with the player under its screen: its front towards them (+Y), standing at the origin."""
+    M = H.PropMesh()
+    w, h = 0.18, 0.36
+    M.box((-w, -0.02, 0), (w, 0.13, h), C["black"], skip=("a",))
+    M.hexa([(-w * 0.75, -0.15, 0.03), (w * 0.75, -0.15, 0.03), (w, -0.02, 0), (-w, -0.02, 0), (-w * 0.75, -0.15, h * 0.8), (w * 0.75, -0.15, h * 0.8), (w, -0.02, h), (-w, -0.02, h)], C["steel_dk"])
+    for lo, hi in (((-w, 0.13, 0.11), (w, 0.142, 0.13)), ((-w, 0.13, h - 0.02), (w, 0.142, h)), ((-w, 0.13, 0.13), (-w + 0.02, 0.142, h - 0.02)), ((w - 0.02, 0.13, 0.13), (w, 0.142, h - 0.02))):
+        M.box(lo, hi, C["ring"], skip=("a",))
+    M.box((-0.11, 0.13, 0.055), (0.11, 0.134, 0.09), C["steel_dk"], skip=("a",))
+    M.box((-0.1, 0.134, 0.06), (0.1, 0.1345, 0.085), C["black"], skip=("a",))
+    for x in (0.13, 0.155):
+        M.box((x - 0.008, 0.13, 0.06), (x + 0.008, 0.138, 0.076), C["steel"], skip=("a",))
+    M.box((-0.155, 0.13, 0.064), (-0.143, 0.137, 0.074), C["red"], skip=("a",))
+    for s in (-1, 1):
+        E._bar(M, (0, -0.04, h), (s * 0.16, -0.06, h + 0.2), 0.0025, C["steel"])
+    return M
+
+
+def tape():
+    """A video cassette, its middle at the origin: long across, its label up."""
+    M = H.PropMesh()
+    M.box((-0.095, -0.052, -0.0125), (0.095, 0.052, 0.0125), C["black"])
+    for x in (-0.045, 0.045):
+        M.tube([(-0.0135, 0.017), (-0.0125, 0.017)], 8, lambda k: C["plate"], axis_xy=(x, 0), cap0=C["plate"])
+    return M
+
+
+def portrait():
+    """A gilt frame on an easel, its back boarded. The canvas is the game's: 0.5 x 0.66 at 1.35 m."""
+    M = H.PropMesh()
+    w, h, z = 0.25, 0.33, 1.35
+    M.box((-w, -0.012, z - h), (w, 0.0, z + h), C["wood_dk"])
+    t = 0.055
+    for lo, hi in (((-w - t, -0.015, z + h), (w + t, 0.03, z + h + t)), ((-w - t, -0.015, z - h - t), (w + t, 0.03, z - h)), ((-w - t, -0.015, z - h), (-w, 0.03, z + h)), ((w, -0.015, z - h), (w + t, 0.03, z + h))):
+        M.box(lo, hi, C["brass"])
+    for x in (-w - t, w):
+        for q in (z - h - t, z + h):
+            M.box((x - 0.012, 0.03, q - 0.012), (x + t + 0.012, 0.042, q + t + 0.012), C["cap"], skip=("a",))
+    M.box((-0.36, -0.03, z - h - t - 0.03), (0.36, 0.05, z - h - t), C["wood"])
+    for s in (-1, 1):
+        E._bar(M, (s * 0.34, 0.02, 0), (s * 0.1, -0.04, 1.86), 0.016, C["wood"])
+    E._bar(M, (0, -0.45, 0), (0, -0.05, 1.75), 0.014, C["wood_dk"])
+    return M
+
+
+def dustsheet():
+    """Thrown over the frame: its top at the origin."""
+    M = H.PropMesh()
+    n = 9
+    top = [(-0.33 + 0.66 * k / (n - 1), 0.055, 0.01 - 0.012 * (k % 2)) for k in range(n)]
+    low = [(x * 1.12, 0.09 + 0.035 * (k % 2), -0.86 + 0.05 * ((k * 5) % 3)) for k, (x, _, _) in enumerate(top)]
+    back = [(x, -0.045, z) for x, _, z in top]
+    drop = [(x * 1.05, -0.07 - 0.03 * (k % 2), -0.4 + 0.04 * ((k * 4) % 3)) for k, (x, _, _) in enumerate(top)]
+    for k in range(n - 1):
+        col = C["plate"] if k % 2 else C["sheet"]
+        for a, b in ((top, low), (back, top), (drop, back)):
+            q = [b[k], b[k + 1], a[k + 1], a[k]]
+            M.face(q, col)
+            M.face(q[::-1], C["paper_dk"])
+    for s, k in ((-1, 0), (1, n - 1)):
+        q = [back[k], top[k], low[k], drop[k]]
+        M.face(q, C["sheet"])
+        M.face(q[::-1], C["paper_dk"])
+    return M
+
+
+def blackboard():
+    """A schoolroom board on its own feet. The slate is 1.0 x 0.8 at 1.36 m."""
+    M = H.PropMesh()
+    w, h, z = 0.5, 0.4, 1.36
+    M.box((-w, -0.015, z - h), (w, 0.0, z + h), C["board"])
+    t = 0.035
+    for lo, hi in (((-w - t, -0.02, z + h), (w + t, 0.012, z + h + t)), ((-w - t, -0.02, z - h - t), (w + t, 0.05, z - h)), ((-w - t, -0.02, z - h), (-w, 0.012, z + h)), ((w, -0.02, z - h), (w + t, 0.012, z + h))):
+        M.box(lo, hi, C["wood"])
+    for x in (-w - 0.06, w + 0.06):
+        M.box((x - 0.022, -0.03, 0.05), (x + 0.022, 0.014, z + 0.2), C["wood_dk"])
+        M.box((x - 0.03, -0.24, 0), (x + 0.03, 0.2, 0.05), C["wood_dk"])
+    M.box((-w - 0.06, -0.02, 0.3), (w + 0.06, 0.004, 0.36), C["wood_dk"])
+    M.box((0.24, 0.015, z - h), (0.36, 0.045, z - h + 0.04), C["coat_lt"])      # the duster
+    return M
+
+
+def tallmirror():
+    """A standing mirror in a dark frame, deep, its back boarded: as the one it leaves on the board. The glass is 0.56 x 1.5 at 0.97 m."""
+    M = H.PropMesh()
+    w, lo, hi, t = 0.28, 0.22, 1.72, 0.065
+    wood, dk = C["cover"], C["frame"]
+    M.box((-w - t, -0.22, lo - t), (w + t, -0.2, hi + t), dk)
+    for a, b in (((-w - t, -0.2, hi), (w + t, 0.03, hi + t)), ((-w - t, -0.2, lo - t), (w + t, 0.03, lo)), ((-w - t, -0.2, lo), (-w, 0.03, hi)), ((w, -0.2, lo), (w + t, 0.03, hi))):
+        M.box(a, b, wood)
+    M.box((-0.12, -0.06, hi + t), (0.12, 0.02, hi + t + 0.05), dk)
+    M.tube([(hi + t + 0.05, 0.035), (hi + t + 0.11, 0.006)], 6, lambda k: dk, axis_xy=(0, -0.02))
+    for x in (-w - 0.03, w + 0.03):
+        M.box((x - 0.05, -0.28, 0), (x + 0.05, 0.14, 0.05), dk)
+        M.box((x - 0.03, -0.1, 0.05), (x + 0.03, 0.02, lo - t), dk)
+    return M
+
+
+BUILD = {f.__name__: f for f in (sidetable, yardtable, cabinet, donations, lostdesk, hourglass, obol, spiritboard, boxlid, planchette, telly, tape, portrait,
+                              dustsheet, blackboard, tallmirror)}
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

@@ -8,7 +8,7 @@
 // A game's map is loaded into the same board the editor uses, so the editor's
 // own board is set aside first and put back when you return to the editor;
 // a game never overwrites it.
-import { CURSED } from '../play/cursedSights.js';
+import { CURSE, CURSED } from '../play/cursedSights.js';
 import { EVENT_BY_ID } from '../game/cards/events.js';
 import { sightsOf, MINDSET_CLIPS, placesOf, sightFor } from '../play/eventSights.js';
 import { MINDSET_BY_ID } from '../game/cards/events.js';
@@ -411,6 +411,7 @@ function showCutsceneList() {
       ${CUTSCENE_LIST.map((c, k) => `<button ${k === 0 && CUTSCENE_LIST.length === 1 ? 'class="primary" data-focus' : ''} data-scene="${k}">${c.title}<small>${c.where}</small></button>`).join('')}
       ${Object.keys(MINDSET_CLIPS).map((id) => `<button data-mindset="${id}">Mindset · ${MINDSET_BY_ID[id].name}<small>Every sight that causes it, in full, then the short version (docs/EVENT_SCENES.md)</small></button>`).join('')}
       ${Object.keys(CURSED).map((id) => `<button data-mindset="${id}">Cursed Object · ${EVENT_BY_ID[id].name}<small>Everywhere it can be found, each ending in turn, then the short version</small></button>`).join('')}
+      <button data-mindset="${CURSE.id}">Cursed Object · The portrait’s curse<small>Whoever draws the Haunted Portrait a second time</small></button>
       <button data-skills="mikey">Skill clips · Mikey<small>Every skill and action clip, with its prop (docs/SKILL_ANIMATIONS.md)</small></button>
       <button data-skills="monica">Skill clips · Monica<small>The same on a shorter figure</small></button>
     </div>`, (el) => {
@@ -468,11 +469,11 @@ async function reviewMindset(id, only = null) {
   const night = play.session.snapshot();
   const cursed = CURSED[id];
   // A Cursed Object chooses for itself: each ending in turn, then left alone.
-  const answers = cursed && [{ choice: 'use', heads: true, moved: true }, { choice: 'use', heads: false, lost: 'event' }, { choice: 'skip' }, { choice: 'use', heads: false, lost: null }];
+  const answers = cursed?.review ?? (id === CURSE.id ? [{}] : null);
   const one = async (sight, short, seat, auto) => {
     const cell = grid.cells.findIndex((c, i) => c.walkable && c.sub !== 'start' && sightFor(id, grid, i) === sight && placesOf(grid, i).includes(sight.at[0]));
     const st = structuredClone(night);
-    st.players.forEach((p, k) => { p.bot = null; if (REVIEW_CAST[k]) p.character = REVIEW_CAST[k]; p.mindset = k === seat && !cursed ? id : null; if (k === seat) p.pos = cell; });
+    st.players.forEach((p, k) => { p.bot = null; if (REVIEW_CAST[k]) p.character = REVIEW_CAST[k]; p.mindset = k === seat && !answers ? id : null; if (k === seat) p.pos = cell; });
     st.characters['review-officer'] = { ...Object.values(st.characters)[0], id: 'review-officer', name: 'Rostova', short: 'Rostova', model: 'rostova' };
     Object.assign(st, { cur: seat, phase: 'idle', scouting: null });
     play.loadState(st);

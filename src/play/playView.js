@@ -79,7 +79,7 @@ export function init() {
   // (For checking the board's notices from a test page: window.__ui.)
   if (typeof window !== 'undefined') window.__ui = { eventShown, evidenceFound, equipmentFound, crafted, openCrate };
   play = createPlay({
-    config: gameConfig, 
+    config: gameConfig, renderer, 
     // A companion's turn, filmed (film.js): 'plan', wide; 'search', the close lens, no markers in the shot, the dark a
     // little less black; null: over.
     onFilm: (kind, shoulder, lit) => {
