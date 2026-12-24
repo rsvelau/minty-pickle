@@ -1,10 +1,10 @@
 // Sound: every sound the game makes, by name, and the night around it.
 //
 // sfx('dice-roll') plays a named sound. Each name plays, in this order of preference:
-//   1. its recordings, when public/sounds/manifest.json lists any (one picked at random, pitch nudged
-//      a little each time so repeats don't sound copied): the high-quality sounds, added later;
-//   2. otherwise its code-made placeholder below (Web Audio oscillators and noise: no files at all).
-// So a real sound replaces a placeholder by adding a file and one line to the manifest; no code changes.
+//   1. its files, listed in public/sounds/manifest.json (one take picked at random, never the same twice
+//      running, its pitch nudged a little): the sounds made by tools/sounds/, or real recordings;
+//   2. otherwise, or until its files have loaded, its simple placeholder below (oscillators and noise).
+// So a recording replaces a made sound by adding a file and changing its line in the manifest; no code changes.
 //
 // Ambience (the night): layers that loop for as long as the game or the title is up: wind gusting
 // through the trees (src/app/ambienceSynth.js), the crickets before midnight, a low drone and far
@@ -34,7 +34,10 @@ let master = null;
 const buses = {};               // ui, sfx, ambience
 let noise = null;               // 2 s of white noise, shared
 const recordings = new Map();   // name -> { files, gain } from the manifest
-const decoded = new Map();      // file -> AudioBuffer | Promise
+const decoded = new Map();      // file -> Promise of its AudioBuffer (null: it didn't load)
+const ready = new Map();        // file -> AudioBuffer, once it's here
+let pack = null;                // file -> base64: every sound in one file (the published editions: tools/mksite.py)
+const lastTake = new Map();     // name -> the file it played last
 const lastPlayed = new Map();   // name -> ctx time (cooldowns)
 let listener = { x: 0, z: 0 };  // what the camera looks at (sounds far from it are quieter)
 const base = () => (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || './';
@@ -146,6 +149,9 @@ def('midnight-bell', 'sfx', (t, o) => {
 def('night-warning', 'sfx', (t, o) => { tone(t, o, { f: 147, type: 'sine', a: 0.4, hold: 0.5, d: 1.5, peak: 0.12 }); tone(t, o, { f: 156, type: 'sine', a: 0.4, hold: 0.5, d: 1.5, peak: 0.1 }); }, { cooldown: 3 });
 def('win', 'ui', (t, o) => { for (const [k, f] of [523, 659, 784, 1047].entries()) tone(t + k * 0.16, o, { f, type: 'triangle', d: 1.2, peak: 0.13 }); }, { cooldown: 3 });
 def('lose', 'ui', (t, o) => { for (const [k, f] of [392, 349, 311, 262].entries()) tone(t + k * 0.3, o, { f, type: 'sawtooth', d: 1.2, peak: 0.05 }); }, { cooldown: 3 });
+// The night, now and then (the ambience below plays them): a cricket's chirp, thunder far off.
+def('cricket', 'ambience', (t, o) => { const f = rnd(4200, 4800); for (let k = 0; k < 3; k++) tone(t + k * 0.06, o, { f, type: 'sine', a: 0.004, d: 0.035, peak: 0.014 }); });
+def('thunder', 'ambience', (t, o) => hiss(t, o, { type: 'lowpass', f: 180, f2: 60, q: 0.7, a: 0.6, hold: 0.4, d: 3.5, peak: 0.5 }), { cooldown: 5 });
 
 // --- playing ---------------------------------------------------------------------------------
 // opts: { at: {x, z} (world position: quieter when far from what the camera looks at), gain, rate }
@@ -164,17 +170,18 @@ export function sfx(name, opts = {}) {
   out.gain.value = gain;
   out.connect(buses[s.bus]);
   const rec = recordings.get(name);
-  if (rec?.files.length) {
-    const file = rec.files[Math.floor(Math.random() * rec.files.length)];
+  // Only takes already loaded: a sound that waited for its file would come after its moment.
+  const takes = rec?.files.filter((f) => ready.has(f)) ?? [];
+  if (takes.length) {
+    const fresh = takes.length > 1 ? takes.filter((f) => f !== lastTake.get(name)) : takes;
+    const file = fresh[Math.floor(Math.random() * fresh.length)];
+    lastTake.set(name, file);
     out.gain.value = gain * rec.gain;
-    bufferFor(file).then((buf) => {
-      if (!buf) { s.synth(ctx.currentTime, out, opts); return; }
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.playbackRate.value = (opts.rate ?? 1) * (rec.vary ? rnd(1 - rec.vary, 1 + rec.vary) : 1);
-      src.connect(out); src.start();
-      src.onended = () => out.disconnect();
-    });
+    const src = ctx.createBufferSource();
+    src.buffer = ready.get(file);
+    src.playbackRate.value = (opts.rate ?? 1) * (rec.vary ? rnd(1 - rec.vary, 1 + rec.vary) : 1);
+    src.connect(out); src.start();
+    src.onended = () => out.disconnect();
     return;
   }
   s.synth(t, out, opts);
@@ -185,9 +192,11 @@ export function setListener(x, z) { listener = { x, z }; }
 
 function bufferFor(file) {
   if (!decoded.has(file)) {
-    decoded.set(file, fetch(`${base().replace(/\/?$/, '/')}${file}`)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+    const bytes = pack?.[file] ? Promise.resolve(Uint8Array.from(atob(pack[file]), (c) => c.charCodeAt(0)).buffer)
+      : fetch(`${base().replace(/\/?$/, '/')}${file}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))));
+    decoded.set(file, bytes
       .then((b) => ctx.decodeAudioData(b))
+      .then((buf) => { ready.set(file, buf); return buf; })
       .catch((e) => { console.warn(`Sound ${file} didn't load; using the placeholder.`, e); return null; }));
   }
   return decoded.get(file);
@@ -211,8 +220,14 @@ async function loadManifest() {
   try {
     const r = await fetch(`${base().replace(/\/?$/, '/')}sounds/manifest.json`);
     if (!r.ok) return;
-    for (const [k, v] of readSoundManifest(await r.json())) recordings.set(k, v);
+    const m = await r.json();
+    if (m._pack) pack = await fetch(`${base().replace(/\/?$/, '/')}${m._pack}`).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    for (const [k, v] of readSoundManifest(m)) recordings.set(k, v);
     ambience.useRecordings();
+    // Fetch them all, a few at a time, the first take of every sound before the second of any.
+    const files = [...recordings.values()].flatMap((v) => v.files.map((f, k) => [k, f])).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    const next = async () => { while (files.length) await bufferFor(files.shift()); };
+    for (let k = 0; k < 6; k++) next().then(() => { if (!files.length) pack = null; });   // (decoded: let the text go)
   } catch { /* no manifest: placeholders only */ }
 }
 
@@ -352,13 +367,12 @@ const ambience = (() => {
     }
     // Crickets (placeholder only): a few quick chirps every second or two.
     if (!layers['amb-crickets'].recorded && level('amb-crickets') > 0.02 && t > chirpAt) {
-      const out = layers['amb-crickets'].gain, f = rnd(4200, 4800);
-      for (let k = 0; k < 3; k++) tone(t + k * 0.06, out, { f, type: 'sine', a: 0.004, d: 0.035, peak: 0.035 });
+      sfx('cricket', { gain: (level('amb-crickets') / 0.4) * rnd(0.4, 1) });
       chirpAt = t + rnd(0.6, 2.2);
     }
     // Far thunder after midnight, every 20-50 s.
     if (state.dread > 0.5 && t > thunderAt) {
-      if (thunderAt) hiss(t, buses.ambience, { type: 'lowpass', f: 180, f2: 60, q: 0.7, a: 0.6, hold: 0.4, d: 3.5, peak: 0.5 * state.dread });
+      if (thunderAt) sfx('thunder', { gain: state.dread * rnd(0.6, 1) });
       thunderAt = t + rnd(20, 50);
     }
   }

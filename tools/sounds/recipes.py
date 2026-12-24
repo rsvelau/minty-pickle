@@ -1,0 +1,349 @@
+# How each sound is made. @sound(name, level, takes, vary): level = its loudness in the game (dB, louder is nearer 0),
+# takes = how many different versions, vary = how far the game may nudge its pitch. The moments inside a sound
+# (the crate landing at 0.8 s, the bolt at 0.07 s) match the scenes that play it: keep them.
+import numpy as np
+from dsp import *
+import dsp
+
+RECIPES = {}
+def sound(name, level, takes=1, vary=.04, stereo=False):
+    def add(fn): RECIPES[name] = dict(fn=fn, level=level, takes=takes, vary=vary, stereo=stereo); return fn
+    return add
+STREET = dict(t60=.9, wet=.16, bright=3500, echoes=((.11, .06), (.19, .035)))
+NEAR = dict(t60=.28, wet=.12, bright=4500)
+def body(x, **k): return room(x, **{**NEAR, **k})
+def cloth(d, a=.03, tau=.08, lo=900, hi=5000):
+    x = bp(noise(d), lo, hi) * hit_env(d, a, tau); return x * (.55 + .45 * np.abs(wander(d, 45)))
+def dirt(d, density, tau, lo=1200, hi=6500): return grains(d, density, lambda: grit(lo, hi), lambda t: np.exp(-t / tau))
+def whoosh(d, f, peak=.45, q=1.4):
+    t = T(d) / d; e = np.where(t < peak, (t / peak) ** 2.2, np.exp(-(t - peak) / .14)); return sweep(noise(d), f, q) * e
+
+# --- the table: buttons, dice, cards ----------------------------------------------------------
+@sound('ui-tap', -29, 3)
+def _(): return Mix(.12).put(wood(r(1150, 1350), .1, .014, .0008)).put(bp(noise(.02), 2500, 8000) * hit_env(.02, .0005, .003), 0, .3).mono
+@sound('skill-launch', -25, 2)
+def _():
+    m = Mix(.6).put(whoosh(.32, curve(.32, (0, 500), (.2, 2600), (.32, 1500))), 0, 1.1)
+    m.put(metal(1900, .5, .14, 10, 3), .13, .10); return body(m.put(thump(120, .2, .05), .13, .5).mono)
+def die(hard=1.0):
+    """Plastic on wood: a click, not a note (designer, 2026-12-24: the first ones rang like a vibraphone). So noise, gone
+    in a couple of milliseconds, its colour different at every knock, and nothing that holds a pitch."""
+    f = r(2200, 4200); m = Mix(.04).put(bp(noise(.03), f * .6, min(f * 2.6, 15000), 1) * hit_env(.03, .0001, r(.0009, .0017)), 0, 1.5 * hard)
+    m.put(bp(noise(.03), 900, 2600, 1) * hit_env(.03, .0002, r(.0018, .003)), .0002, .9)                     # the body of the die
+    return m.put(bp(noise(.03), 5000, 14000, 1) * hit_env(.03, .0001, .0006), r(.0008, .0025), .7 * hard).mono  # its edge, a hair later
+def knock(): return bp(noise(.06), 160, 750, 1) * hit_env(.06, .0005, r(.004, .007))                           # the table under it: a dull tap
+def table(): return Mix(.16).put(wood(r(190, 250), .15, .03, .002), 0, 1).mono
+@sound('dice-roll', -25, 4, .05)
+def _():
+    m = Mix(1.15)
+    for _i in range(3):             # three dice: thrown, bouncing closer together, then rattling to rest
+        t, gap, g = _i * r(.01, .03), r(.13, .19), 1.0
+        while gap > .018 and t < .95:
+            p = r(-.4, .4); m.put(die(g ** .5), t, g * r(.6, 1), p).put(knock(), t, g * r(.45, .8), p)
+            if rng_().random() < .45: m.put(die(), t + r(.008, .03), g * .5, -p)   # (one die against another)
+            t += gap * r(.8, 1.15); gap *= r(.68, .82); g *= r(.7, .84)
+    return body(m.mono, t60=.12, wet=.05)
+def rng_(): return dsp.rng
+@sound('dice-slot', -28, 3)
+def _(): return body(Mix(.14).put(die(), 0, 1).put(knock(), .0005, .9).put(die(.6), r(.028, .04), .32).put(knock(), .034, .2).mono, t60=.1, wet=.04)   # set down: click, and its settling
+@sound('card', -27, 3)
+def _():
+    d = .3; e = curve(d, (0, 0), (.05, .7), (.12, .25), (.17, 1), (.2, .3), (d, 0))
+    x = sweep(noise(d), curve(d, (0, 1800), (.14, 4200), (d, 2600)), .8) * e * (.6 + .4 * np.abs(wander(d, 70)))
+    return body(Mix(.36).put(x).put(bp(noise(.02), 1200, 6000) * hit_env(.02, .0006, .004), .165, .9).put(table(), .167, .25).mono, t60=.18, wet=.08)
+def ring(f): return modal(.9, [(f, .32, 1), (f * 1.004, .3, .7), (f * 2.13, .17, .8), (f * 2.74, .12, .5), (f * 3.9, .07, .5), (f * 5.2, .03, .4)], .0003)
+@sound('coin', -25, 3, .03)
+def _():
+    f = r(2350, 2700); m = Mix(1.1).put(ring(f), 0, .8).put(ring(f * 1.12), .075, 1)
+    for t, g in ((.2, .4), (.29, .28), (.345, .18), (.38, .11)): m.put(ring(f * r(.98, 1.02)), t, g).put(wood(420, .1, .02), t, g * .5)
+    return body(m.mono, t60=.35)
+def music_box(f, d=1.8, tau=.55): return modal(d, [(f, tau, 1), (f * 1.002, tau, .4), (f * 2.76, tau * .28, .35), (f * 5.4, tau * .1, .25), (f * 8.9, tau * .04, .15)], .0006)
+@sound('found', -23, 1, .01, True)
+def _():                             # a lid lifts, and something in it catches the light
+    m = Mix(2).put(cloth(.2, .02, .05), 0, .25).put(wood(280, .2, .04), .02, .35)
+    for k, f in enumerate((587.3, 880, 1174.7)): m.put(music_box(f), .06 + k * .085, .5, -.3 + .3 * k)
+    return room(m.b, 1.3, .22)
+@sound('evidence', -21, 1, .01, True)
+def _():                             # a low string under a cold, sour chime: this means something
+    d = 2.6; m = Mix(3); t = T(d)
+    for f, p in ((146.8, -.3), (155.6, .3), (73.4, 0)):
+        s = sum(np.sin(2 * np.pi * f * k * t * (1 + .0004 * k) + r(0, 6)) / k ** 1.5 for k in range(1, 12)) * (1 + .15 * wander(d, 6))
+        m.put(lp(s, 1400) * curve(d, (0, 0), (.25, 1), (.9, .6), (d, 0)), 0, .2, p)
+    m.put(music_box(1174.7, 2.4, .9), .02, .5, -.2).put(music_box(1244.5, 2.4, .8), .2, .34, .25).put(thump(58, .8, .25), 0, .9)
+    return room(m.b, 2.2, .3, bright=3500)
+def bubble(): f = r(380, 1100); d = r(.03, .08); return np.sin(2 * np.pi * np.cumsum(f * (1 + 1.1 * (T(d) / d) ** 2)) / SR) * np.sin(np.pi * T(d) / d) ** 1.5
+@sound('craft', -24, 2, .03)
+def _():
+    m = Mix(1.3).put(ring(1720), 0, .3).put(ring(2230), .09, .16).put(grains(.9, 26, bubble, lambda t: np.sin(np.pi * min(1, t / .9)) ** .6), .1, .55)
+    m.put(bp(noise(.9), 3500, 9000) * curve(.9, (0, 0), (.35, .5), (.9, 0)), .15, .16); return body(m.mono, t60=.5, wet=.16)
+@sound('heal', -24, 1, .02, True)
+def _():
+    d = 1.5; m = Mix(1.8); t = T(d)
+    for f, p, w in ((261.6, -.4, 0), (392, .3, .08), (523.3, 0, .16), (659.3, .4, .24)):
+        s = sum(np.sin(2 * np.pi * f * k * (1 + b) * t + r(0, 6)) / k ** 2.2 for k in (1, 2, 3, 4) for b in (0, .003)); m.put(s * curve(d, (0, 0), (.3, 1), (.7, .6), (d, 0)), w, .16, p)
+    m.put(bp(noise(1.2), 500, 2200) * curve(1.2, (0, 0), (.35, 1), (1.2, 0)), 0, .13); return room(m.b, 1.6, .3, bright=4000)
+@sound('win', -18, 1, 0, True)
+def _():                             # dawn: slow brass and a bell, opening from minor into major
+    m = Mix(5.2)
+    def horn(f, d): 
+        e = curve(d, (0, 0), (.14, 1), (d * .55, .75), (d, 0)); v = 1 + .003 * np.sin(2 * np.pi * 4.6 * T(d)) * np.clip(T(d) - .4, 0, 1); ph = 2 * np.pi * np.cumsum(f * v) / SR
+        return sum(np.sin(k * ph + r(0, .4)) / k * e ** (1 + k * .22) * np.exp(-f * k / 2600) for k in range(1, 18))
+    for at, d, fs in ((0, 1.3, (146.8, 220, 293.7, 349.2)), (.95, 1.3, (174.6, 261.6, 349.2, 440)), (1.9, 3.2, (146.8, 220, 293.7, 370, 587.3))):
+        for k, f in enumerate(fs): m.put(horn(f, d), at + k * .012, .17, -.5 + k * .27)
+    m.put(bell(587.3, 3.2, 1.3), 1.92, .22).put(thump(73, .9, .3), 1.9, .5).put(thump(65, .5, .2), 0, .3); return room(m.b, 2.4, .26)
+@sound('lose', -18, 1, 0, True)
+def _():                             # strings sliding down off a wrong chord, and the last bell
+    d = 4.2; m = Mix(5)
+    for f, p in ((110, -.4), (116.5, .4), (164.8, -.15), (233.1, .2), (55, 0)):
+        fr = f * curve(d, (0, 1), (1.6, .985), (d, .84)) * (1 + .004 * wander(d, 5)); ph = 2 * np.pi * np.cumsum(fr) / SR
+        m.put(lp(sum(np.sin(k * ph + r(0, 6)) / k for k in range(1, 16)), 1100) * curve(d, (0, 0), (.35, 1), (1.8, .7), (d, 0)), 0, .17, p)
+    m.put(bell(98, 4.5, 2.2), 0, .55).put(thump(41, 1.6, .5), 0, .8); return room(m.b, 2.8, .32, bright=3000)
+
+# --- investigators ----------------------------------------------------------------------------
+@sound('footstep', -25, 6, .06)
+def _():                             # a boot on a gritty street: heel, roll, toe
+    g = r(.055, .085); m = Mix(.34).put(thump(r(82, 100), .14, .022, 1.5), 0, .75).put(lp(noise(.09), r(480, 750)) * hit_env(.09, .001, .016), 0, 1.5)
+    m.put(dirt(.1, 260, .035), .004, .35).put(lp(noise(.08), 900) * hit_env(.08, .003, .014), g, .7).put(dirt(.12, 320, .04), g - .01, .3); return body(m.mono, t60=.3, wet=.10)
+@sound('splash', -22, 3)
+def _():
+    m = Mix(.95).put(sweep(noise(.4), curve(.4, (0, 1500), (.4, 380)), .8, 'lp') * hit_env(.4, .012, .07), 0, 1.1).put(thump(95, .2, .04), 0, .5)
+    m.put(bp(noise(.6), 1600, 7500) * hit_env(.6, .03, .11) * (.4 + .6 * np.abs(wander(.6, 60))), .02, .5).put(grains(.7, 42, bubble, lambda t: np.exp(-t / .28)), .06, .33); return body(m.mono, t60=.4)
+@sound('spark', -23, 3)
+def _():
+    m = Mix(.6)
+    for t in (0, .05, .13, .13 + r(.04, .1)): m.put(hp(noise(.03), 1800) * hit_env(.03, .0002, r(.002, .006)), t, r(.7, 1.3))
+    t = T(.36); buzz = np.sign(np.sin(2 * np.pi * 60 * t)) * np.abs(np.sin(2 * np.pi * 120 * t)) ** 6
+    return body(m.put(bp(buzz + noise(.36) * np.abs(buzz), 300, 7000) * hit_env(.36, .002, .08) * (np.abs(wander(.36, 50)) > .25), 0, .8).mono, t60=.35)
+@sound('rustle', -26, 3, .06)
+def _():
+    m = Mix(.5)
+    for t in (0, .08, .17): m.put(cloth(.16, .018, .035, 1300, 7500), t, r(.6, 1))
+    return body(m.put(grains(.34, 130, lambda: grit(2500, 9000)), 0, .35).mono, t60=.2, wet=.07)
+def murmur(d, base, syll=.17, vowels='a o e uh i u'.split(), **k):
+    """Speech with no words in it: a pitch that rises and falls, vowels running into each other."""
+    pts, lev, forms, t = [(0, base)], [(0, 0)], [(0, 'uh')], .03
+    while t < d - .12:
+        s = syll * r(.7, 1.5); f = base * r(.86, 1.22) * (1 - .12 * t / d); pts.append((t + s * .4, f)); lev += [(t + s * .3, r(.55, 1)), (t + s * .92, r(.03, .22))]
+        forms.append((t + s * .4, vowels[int(rng_().integers(len(vowels)))])); t += s * (1 if rng_().random() < .82 else 1.9)
+    pts.append((d, base * .85)); lev.append((d, 0)); F = [curve(d, *[(a, VOWEL[v][k_]) for a, v in forms]) if len(forms) > 1 else VOWEL['uh'][k_] for k_ in range(4)]
+    return throat(curve(d, *pts), F, tilt=1.0, jitter=.012, breath=.2, top=6500, **k) * np.clip(curve(d, *sorted(lev)), 0, 1)
+def small_speaker(x, lo=420, hi=2900, drive=4): return bp(sat(bp(x, lo, hi, 4), drive), lo, hi, 2)
+@sound('walkie', -24, 2, .02)
+def _():
+    d = .78; m = Mix(1.0); st = noise(.95) * (.6 + .4 * np.abs(wander(.95, 30))) * curve(.95, (0, 1), (.08, .9), (.14, .3), (.72, .3), (.8, 1), (.88, .9), (.95, 0))
+    m.put(murmur(.62, r(105, 135)), .13, .9).put(st, 0, .5); x = small_speaker(m.mono)
+    return Mix(1.0).put(x).put(wood(2200, .05, .005), 0, .5).put(wood(1800, .05, .006), .86, .6).mono
+@sound('hide', -23, 2)
+def _(): return body(Mix(.7).put(cloth(.28, .06, .06, 700, 4200), 0, .7).put(wood(120, .4, .06, .004), .2, 1).put(thump(72, .25, .05), .2, .9).put(metal(900, .2, .03, 8, 4), .215, .12).mono, t60=.3)
+@sound('swing', -23, 4, .07)
+def _(): return whoosh(.34, curve(.34, (0, 280), (.13, r(1200, 1700)), (.34, 380)), .36, 1.7) + .35 * whoosh(.34, curve(.34, (0, 900), (.13, 3800), (.34, 1200)), .36, 1.2)
+@sound('stab', -22, 3)
+def _(): return body(Mix(.4).put(whoosh(.13, curve(.13, (0, 1400), (.09, 5200), (.13, 3000)), .7, 2), 0, .8).put(metal(3300, .35, .1, 10, 2.6), .05, .07).put(lp(noise(.12), 1300) * hit_env(.12, .002, .02), .085, 1.3).put(squelch(.16), .09, .5).mono)
+def squelch(d): return grains(d, 90, lambda: sweep(noise(.03), curve(.03, (0, r(500, 1400)), (.03, r(1500, 2800))), 4) * np.hanning(N(.03)), lambda t: np.exp(-t / (d * .4)))
+def gun(big=1.0):
+    d = .9; crack = hp(noise(.05), 700) * hit_env(.05, .00008, .0035); blast = sweep(noise(d), curve(d, (0, 7000), (.05, 1900), (.25, 520), (d, 160)), .7, 'lp') * hit_env(d, .0004, .055)
+    x = sat(Mix(d).put(crack, 0, 2.6).put(blast, 0, 3.0).put(thump(52 / big ** .4, .5, .085, 3.2, .0006), 0, 1.5 * big).mono, 2.4)
+    return Mix(1.1).put(x).put(metal(1700, .2, .03, 12, 4), .06, .07).put(wood(900, .1, .01), .095, .1).mono
+@sound('shot', -13, 3)
+def _(): return room(gun(), t60=1.5, wet=.34, bright=3800, echoes=((.13, .20), (.24, .12), (.41, .07)))
+@sound('far-shot', -20, 3, .06)
+def _(): return far(gun(), ((.17, .7), (.33, .42), (.52, .26)))
+def far(x, echoes=(), t60=2.0, f=1100, wet=.9):
+    y = room(lp(x, f), t60=t60, wet=wet, pre=.03, bright=1500, echoes=echoes); return y
+@sound('throw', -25, 3, .07)
+def _(): return Mix(.5).put(cloth(.16, .04, .03), 0, .45).put(whoosh(.36, curve(.36, (0, 450), (.16, 1000), (.36, 300)), .42, 1.3), .03, 1).mono
+@sound('cast', -21, 2, .02, True)
+def _():                             # whispers drawn inward, then let go in a cold hum
+    d = 1.5; m = Mix(1.7)
+    for p in (-.6, .6): m.put(whisper(.8), r(0, .1), .4, p)
+    for f, p in ((220, -.3), (233.1, .3), (329.6, 0), (466.2, .5)):
+        a = np.sin(2 * np.pi * f * T(d) + 1.6 * np.sin(2 * np.pi * f * 1.414 * T(d)) * curve(d, (0, 0), (.3, 1), (d, .1))); m.put(a * curve(d, (0, 0), (.22, .8), (.32, 1), (d, 0)), 0, .13, p)
+    m.put(sweep(noise(.5), curve(.5, (0, 300), (.27, 3200), (.5, 900)), 1.5) * curve(.5, (0, 0), (.27, 1), (.5, 0)), 0, .8).put(thump(64, .7, .2), .27, .7); return room(m.b, 1.8, .35)
+def whisper(d):
+    e = np.zeros(N(d)); t = 0; w = noise(d); vs = list(VOWEL.values()); pts = []
+    while t < d: s = r(.09, .2); i, j = N(t), min(len(e), N(t + s)); e[i:j] = np.sin(np.pi * np.linspace(0, 1, j - i)) ** .7 * r(.4, 1); pts.append((t + s / 2, vs[int(rng_().integers(6))])); t += s
+    return sum(sweep(w, curve(d, *[(a, v[k]) for a, v in pts]), 6) * (1, .8, .5)[k] for k in range(3)) * e + bp(w, 4500, 8000) * e ** 3 * .25
+@sound('use', -26, 3)
+def _(): return body(Mix(.4).put(cloth(.14, .015, .03), 0, .6).put(wood(r(520, 640), .15, .02), .055, .55).put(metal(2100, .25, .05, 8, 3), .06, .10).mono)
+@sound('reload', -22, 2)
+def _():
+    m = Mix(.55)
+    def clack(f, g, t): m.put(metal(f, .25, .035, 16, 6), t, .33 * g).put(wood(f * .32, .12, .014, .0006), t, .8 * g).put(bp(noise(.03), 1500, 8000) * hit_env(.03, .0003, .004), t, .9 * g)
+    clack(1500, .7, 0); m.put(bp(noise(.1), 1800, 6000) * hit_env(.1, .03, .02) * (.4 + .6 * np.abs(wander(.1, 160))), .03, .4); clack(1050, 1, .12); clack(1900, .3, .15); return body(m.mono)
+
+# --- blows ------------------------------------------------------------------------------------
+def punch(f=85, wet=.5, crunch=0):
+    m = Mix(.6).put(thump(f, .35, .055, 2.2), 0, 1.3).put(lp(noise(.2), 1500) * hit_env(.2, .0008, .022), 0, 2.2).put(bp(noise(.04), 1500, 5000) * hit_env(.04, .0003, .005), 0, .9).put(squelch(.22), .012, wet)
+    if crunch: m.put(grains(.13, 150, lambda: wood(r(700, 2100), .05, .006, .0005), lambda t: np.exp(-t / .05)), .004, crunch)
+    return sat(m.mono, 1.8)
+@sound('hit', -17, 4, .06)
+def _(): return body(punch(r(78, 95), .5, .25), t60=.45)
+@sound('hit-weak', -16, 3, .03)
+def _():                             # the same blow, and something in it sears
+    m = Mix(1.4).put(punch(74, .6, .6)).put(metal(1244, 1.2, .42, 9, 3.2), .004, .17).put(bell(1244.5, 1.1, .5), .004, .14)
+    m.put(hp(noise(.7), 3000) * hit_env(.7, .02, .16) * (.5 + .5 * np.abs(wander(.7, 80))), .03, .3); return room(m.mono, .9, .2)
+@sound('blocked', -20, 3, .05)
+def _(): return body(Mix(.75).put(metal(r(520, 640), .7, .13, 24, 9), 0, .4).put(thump(130, .2, .035), 0, .7).put(lp(noise(.08), 3000) * hit_env(.08, .0004, .01), 0, 1).mono, t60=.6, wet=.18)
+@sound('hurt', -17, 4, .05)
+def _():                             # the blow, and the breath it knocks out of you
+    d = .34; f = r(125, 165); v = throat(curve(d, (0, f * 1.35), (.06, f * 1.5), (d, f * .8)), VOWEL['uh'], tilt=1.0, rough=.35, breath=.7, jitter=.02) * curve(d, (0, 0), (.03, 1), (.13, .6), (d, 0))
+    return body(Mix(.75).put(punch(72, .3, .2), 0, 1).put(v, .045, .42).mono, t60=.4)
+@sound('injury', -20, 2, .02, True)
+def _():                             # a crack of bone; a high ringing that will not settle
+    m = Mix(1.7).put(grains(.09, 260, lambda: wood(r(500, 1900), .06, .009, .0004), lambda t: np.exp(-t / .035)), 0, 1.2).put(squelch(.3), .02, .5).put(thump(60, .6, .16), 0, 1); d = 1.5
+    for f, p in ((233, -.5), (247, .5), (349, .1)): m.put(lp(bowed(f, d), 1700) * curve(d, (0, 0), (.09, 1), (.5, .5), (d, 0)), .03, .16, p)
+    return room(m.b, 1.3, .25)
+def bowed(f, d): ph = 2 * np.pi * np.cumsum(f * (1 + .005 * wander(d, 11))) / SR; return sum(np.sin(k * ph + r(0, 6)) / k for k in range(1, 20)) * (1 + .35 * wander(d, 24))
+@sound('death', -16, 2, .02, True)
+def _():
+    d = 1.1; m = Mix(3); v = throat(curve(d, (0, 190), (.12, 215), (.5, 150), (d, 82)), [curve(d, (0, a), (d, b)) for a, b in zip(VOWEL['a'], VOWEL['uh'])], rough=.5, breath=.6, jitter=.03) * curve(d, (0, 0), (.05, 1), (.4, .6), (d, 0))
+    m.put(punch(62, .8, .5), 0, .9).put(v, .06, .5).put(punch(55, 0), .95, .6).put(cloth(.3, .02, .07), .97, .4)
+    for f, p in ((55, 0), (58.3, .4), (82.4, -.4)): m.put(lp(bowed(f, 2.6), 500) * curve(2.6, (0, 0), (.3, 1), (2.6, 0)), 0, .22, p)
+    return room(m.b, 1.9, .26, bright=3000)
+
+# --- monsters ---------------------------------------------------------------------------------
+def beast(d, f0, forms, rough=.8, breath=.55, drive=2.6, low=.6, **k):
+    """A big throat: two voices rubbing against each other, and one an octave under."""
+    a = throat(f0, forms, tilt=.75, jitter=.03, rough=rough, breath=breath, **k); b = throat(f0 * 1.063, [np.asarray(f) * .93 for f in forms], tilt=.8, jitter=.04, rough=rough, rough_hz=f0 * .37, breath=breath, **k)
+    c = throat(f0 * .5, [np.asarray(f) * .72 for f in forms], tilt=.9, jitter=.03, rough=.4, breath=.2, **k); return sat(a + .7 * b + low * c, drive)
+@sound('monster-step', -21, 4, .06)
+def _(): return room(Mix(.7).put(thump(r(42, 50), .5, .085, 1.9), 0, 1.5).put(lp(noise(.25), 420) * hit_env(.25, .003, .035), 0, 1.8).put(dirt(.28, 300, .07, 900, 4500), .008, .5).put(lp(noise(.12), 700) * hit_env(.12, .004, .02), .085, .5).mono, .6, .16, bright=2500)
+@sound('monster-attack', -14, 4, .05)
+def _():                             # a snarl with a lunge under it
+    d = .85; f = r(78, 98); F = [curve(d, (0, .75 * a), (.2, 1.15 * a), (d, .7 * a)) for a in (560, 1250, 2500, 3500)]
+    v = beast(d, curve(d, (0, f * .8), (.16, f * 1.45), (.4, f * 1.2), (d, f * .65)), F, .85, .7) * curve(d, (0, 0), (.05, .7), (.17, 1), (.42, .65), (d, 0))
+    return room(Mix(1).put(v).put(whoosh(.4, curve(.4, (0, 200), (.2, 900), (.4, 250)), .5), .06, .9).mono, .8, .18, bright=3800)
+@sound('monster-roar', -12, 3, .03, True)
+def _():
+    d = 2.2; f = r(62, 74); F = [curve(d, (0, .6 * a), (.35, 1.1 * a), (1.2, 1.2 * a), (d, .6 * a)) for a in (520, 1080, 2300, 3300)]
+    v = beast(d, curve(d, (0, f * .8), (.3, f * 1.55), (1.1, f * 1.4), (d, f * .7)), F, .8, .75, 3.0, .9) * curve(d, (0, 0), (.12, .6), (.38, 1), (1.25, .8), (d, 0))
+    return room(Mix(2.3).put(v).put(lp(noise(d), 130) * curve(d, (0, 0), (.4, 1), (d, 0)), 0, 1.0).mono, 1.8, .3, bright=3200, echoes=((.17, .16), (.33, .09)))
+@sound('monster-howl', -15, 3, .03, True)
+def _():                             # up, held, breaking and falling; and a second, further off, that answers wrong
+    def howl(d, top, breath):
+        f = curve(d, (0, top * .46), (.45, top * .93), (.75, top), (d * .62, top * .97), (d * .85, top * .74), (d, top * .5)) * (1 + .010 * np.sin(2 * np.pi * 5.1 * T(d)) * np.clip(T(d) - .8, 0, 1)); f *= 1 + .012 * wander(d, 4)
+        F = [curve(d, (0, 340), (.6, 620), (d * .6, 660), (d, 380)), curve(d, (0, 760), (.6, 1100), (d, 800)), 2400, 3400]
+        return throat(f, F, tilt=1.15, jitter=.006, rough=.14, breath=breath, bw=1.4) * curve(d, (0, 0), (.3, .7), (.8, 1), (d * .65, .85), (d, 0))
+    top = r(500, 570); m = Mix(3.8).put(howl(2.7, top, .10), 0, .9).put(lp(howl(2.4, top * 1.09, .14), 1500), .75, .3, .6).put(lp(howl(2.7, top * .5, .2), 1200), .02, .22, -.4)
+    return room(m.b, 2.8, .34, bright=3000, pre=.03, echoes=((.29, .13), (.47, .08)))
+@sound('monster-appears', -13, 1, .01, True)
+def _():
+    d = 3.4; m = Mix(4); m.put(sat(thump(36, 2.4, .7, 2.6), 2), 0, 1.5).put(lp(noise(1.2), 300) * hit_env(1.2, .004, .28), 0, 2.2).put(metal(140, 3, 1.1, 40, 14, .002), 0, .35)
+    for f, p in ((155.6, -.7), (164.8, .7), (220, -.3), (233.1, .3), (311, 0)): m.put(lp(bowed(f, d), 2300) * curve(d, (0, 0), (.35, .25), (1.1, 1), (1.6, .6), (d, 0)), .1, .13, p)
+    b = 1.7; m.put(beast(b, curve(b, (0, 40), (.7, 52), (b, 36)), (380, 800, 2100, 3000), .9, .8) * curve(b, (0, 0), (.6, 1), (b, 0)), .7, .5); return room(m.b, 2.8, .3, bright=3500)
+@sound('monster-defeated', -14, 1, .01, True)
+def _():                             # the roar comes apart into breath and ash
+    d = 2.4; m = Mix(3.8); F = [curve(d, (0, 1.15 * a), (d, .55 * a)) for a in (620, 1300, 2500, 3400)]
+    m.put(beast(d, curve(d, (0, 150), (.25, 175), (1, 100), (d, 38)), F, .8, .8) * curve(d, (0, 0), (.06, 1), (.8, .7), (d, 0)), 0, .85).put(punch(50, .4, .6), .02, .7)
+    m.put(grains(2.4, 170, lambda: grit(1800, 8000), lambda t: np.sin(np.pi * t / 2.4)), .9, .35).put(sweep(noise(2.3), curve(2.3, (0, 1600), (2.3, 200)), .9) * curve(2.3, (0, 0), (.6, 1), (2.3, 0)), .8, .6).put(thump(40, 1.5, .4), 1.9, .9); return room(m.b, 2.4, .3)
+@sound('swarm', -20, 2, .04, True)
+def _():
+    d = 1.5; m = Mix(1.6)
+    for _i in range(26):
+        f = r(165, 330) * (1 + .10 * wander(d, 3) + .02 * wander(d, 20)); ph = 2 * np.pi * np.cumsum(f) / SR; m.put(sum(np.sin(k * ph + r(0, 6)) / k ** .7 for k in range(1, 15)) * np.clip(.5 + wander(d, 3.5), 0, 1.4) * r(.3, 1), 0, .05, r(-.9, .9))
+    m.b *= curve(d, (0, 0), (.3, 1), (.9, .8), (d, 0))[:, None].repeat(2, 1) if len(m.b) == N(d) else np.pad(curve(d, (0, 0), (.3, 1), (.9, .8), (d, 0)), (0, len(m.b) - N(d)))[:, None]
+    return room(m.b, .7, .15, bright=6000)
+
+# --- the world --------------------------------------------------------------------------------
+@sound('door-bash', -14, 3, .05)
+def _():
+    m = Mix(1).put(wood(r(88, 105), .6, .10, .004), 0, 1.6).put(thump(58, .4, .08, 2), 0, 1.5).put(lp(noise(.2), 1400) * hit_env(.2, .0008, .025), 0, 1.8)
+    m.put(grains(.26, 120, lambda: wood(r(500, 1900), .09, .014, .0005), lambda t: np.exp(-t / .07)), .008, .8).put(metal(1400, .4, .06, 14, 4), .045, .14).put(metal(1200, .4, .05, 14, 4), .12, .07); return room(sat(m.mono, 1.5), .8, .2)
+@sound('blocked-door', -20, 2)
+def _():
+    m = Mix(.7)
+    for t, g in ((0, 1), (.09, .85)): m.put(wood(r(125, 140), .3, .05, .004), t, g).put(thump(80, .2, .04), t, g * .8).put(metal(1700, .2, .03, 12, 4), t + .012, g * .15)
+    return body(m.mono, t60=.5)
+@sound('trap', -16, 2)
+def _(): return body(Mix(1).put(metal(780, .9, .17, 26, 9, .0002), 0, .7).put(thump(95, .25, .05), .004, .9).put(hp(noise(.04), 1500) * hit_env(.04, .0001, .005), 0, 1.6).put(modal(.7, [(f, .2, 1 / k) for k, f in enumerate((410, 463, 830, 1240), 1)], .001) * (1 + .7 * np.sin(2 * np.pi * 31 * T(.7))), .02, .3).mono, t60=.7, wet=.18)
+@sound('crate-drop', -16, 2)
+def _():                             # falling air, then the landing at 0.8 s
+    m = Mix(1.9).put(sweep(noise(.8), curve(.8, (0, 900), (.8, 260)), 1.6) * curve(.8, (0, 0), (.7, 1), (.8, .3)), 0, .5).put(wood(95, .6, .09, .004), .8, 1.7).put(thump(48, .6, .11, 2), .8, 1.7).put(lp(noise(.2), 900) * hit_env(.2, .001, .03), .8, 1.8)
+    m.put(grains(.4, 80, lambda: wood(r(350, 1300), .1, .02), lambda t: np.exp(-t / .11)), .81, .8).put(wood(130, .4, .06, .003), 1.02, .6).put(dirt(.5, 160, .16), .82, .5); return room(m.mono, .9, .18)
+def engine(d, rpm, load, rough=.2):
+    """Four cylinders firing: each a thump down a pipe, uneven when it is old."""
+    m = np.zeros(N(d)); t = 0.0; k = 0; uneven = (1, .82, .95, .7)
+    while t < d - .01:
+        i = N(t); hz = float(np.interp(t, T(d), rpm)) / 30; g = float(np.interp(t, T(d), load)) * uneven[k % 4] * r(1 - rough, 1 + rough); m[min(i, len(m) - 1)] += g; t += 1 / hz * r(1 - rough * .1, 1 + rough * .1); k += 1
+    pipe = modal(.12, [(62, .03, 1), (118, .025, .9), (205, .015, .7), (390, .010, .4), (760, .006, .25)], .002); air = lp(noise(.05), 1600) * hit_env(.05, .001, .009)
+    from scipy.signal import fftconvolve as c; return sat(c(m, norm(pipe))[:N(d)] + c(m, norm(air))[:N(d)] * .4, 1.6)
+@sound('truck', -18, 1, .02)
+def _():                             # the starter grinds, it catches, it settles
+    d = 2.1; st = T(.45); crank = bp(np.sign(np.sin(2 * np.pi * (170 + 25 * np.sin(2 * np.pi * 9 * st)) * st)) + noise(.45), 250, 2600) * (.55 + .45 * np.sin(2 * np.pi * 9 * st)) * curve(.45, (0, 0), (.03, 1), (.4, 1), (.45, 0))
+    e = engine(d - .38, curve(d - .38, (0, 500), (.35, 2100), (.9, 1150), (d - .38, 850)), curve(d - .38, (0, .5), (.3, 1.2), (.9, .7), (1.3, .6), (d - .38, 0))); return room(Mix(d).put(crank, 0, .35).put(e, .38, 1).mono, .6, .1, bright=2500)
+@sound('truck-cough', -20, 2)
+def _():
+    m = Mix(.85)
+    for k in range(5): m.put(engine(.1, curve(.1, (0, 900), (.1, 500)), curve(.1, (0, 1), (.1, .3)), .5), k * .09, r(.5, 1))
+    return body(m.put(lp(noise(.25), 800) * hit_env(.25, .01, .05), .46, .9).mono, t60=.4)
+@sound('hammer', -18, 4)
+def _(): return body(Mix(.45).put(metal(r(2300, 2600), .3, .045, 14, 3.4, .0002), 0, .4).put(wood(r(230, 265), .25, .04, .0015), 0, 1.3).put(thump(110, .15, .03), 0, .7).mono, t60=.5, wet=.16)
+@sound('door-creak', -24, 3, .06)
+def _():                             # a hinge sticking and slipping: ticks so close together that they sing
+    d = r(.5, .62); x = np.zeros(N(d)); t = 0.0; rate = curve(d, (0, 90), (.12, 260), (.26, 190), (.4, 330), (d, 120)) * (1 + .2 * wander(d, 14))
+    while t < d - .005: i = min(N(t), len(x) - 1); x[i] += r(.5, 1); t += 1 / max(40, rate[i])
+    from scipy.signal import fftconvolve as c; h = modal(.06, [(620, .012, .7), (1140, .010, 1), (1730, .008, .9), (2650, .006, .6), (3900, .004, .35)], .0004)
+    return room(c(x, h)[:len(x)] * curve(d, (0, 0), (.06, .8), (.2, .6), (.36, 1), (d, 0)), .6, .17)
+@sound('scribble', -27, 3, .07)
+def _():
+    m = Mix(.32); w = 0
+    for k in range(3): s = r(.05, .07); m.put(bp(noise(s), 1700, 7000) * np.sin(np.pi * T(s) / s) ** .7 * (.5 + .5 * np.abs(wander(s, 220))), k * .075, r(.7, 1)).put(wood(430, .06, .01), k * .075, .14)
+    return m.mono
+@sound('bolt', -20, 3)
+def _(): return body(Mix(.5).put(bp(noise(.08), 900, 4500) * curve(.08, (0, 0), (.02, .7), (.08, .9)) * (.5 + .5 * np.abs(wander(.08, 200))), 0, .6).put(metal(560, .4, .06, 20, 7), .07, .5).put(wood(150, .25, .04, .002), .07, 1).put(thump(85, .15, .03), .07, .7).mono, t60=.45)
+
+# --- the town's night -------------------------------------------------------------------------
+@sound('siren', -22, 1, .02)
+def _():                             # a patrol car going by, a street away
+    d = 2.7; t = T(d); f = 640 + 700 * (.5 - .5 * np.cos(2 * np.pi * t / .8)) ** .8; f *= curve(d, (0, 1.035), (1.1, 1.03), (1.6, .97), (d, .965)); ph = 2 * np.pi * np.cumsum(f) / SR
+    x = bp(sum(np.sin(k * ph) / k ** .8 for k in range(1, 9)), 500, 3600) * curve(d, (0, 0), (.25, .4), (1.3, 1), (d, 0)); eng = lp(noise(d), 260) * curve(d, (0, 0), (1.35, 1), (d, 0))
+    return room(lp(x, 2100) * .55 + eng * 1.3, 1.9, .4, bright=2200, echoes=((.21, .25), (.36, .15)))
+@sound('rotor', -20, 1, .02, True)
+def _():
+    d = 3.3; m = Mix(d + .2); k = 0; t = 0
+    while t < d - .1:                # two blades slapping the air, 11 times a second
+        m.put(sat(sweep(noise(.12), curve(.12, (0, 750), (.12, 130)), 1.1, 'lp') * hit_env(.12, .009, .024) * 3 + thump(48, .12, .03, 1.4, .006) * 1.2, 1.4), t, r(.85, 1), -.8 + 1.6 * t / d); t += .0905; k += 1
+    m.put(bp(noise(d), 900, 2600) * .08 + .015 * np.sin(2 * np.pi * 1130 * T(d))); m.b *= np.pad(curve(d, (0, 0), (.7, .8), (1.7, 1), (2.6, .7), (d, 0)), (0, len(m.b) - N(d)))[:, None]; return room(m.b, 1.4, .2, bright=2200)
+@sound('alarm', -23, 1, .01)
+def _():                             # a clapper on a gong on a shop wall
+    m = Mix(.95)
+    for k in range(8): m.put(modal(.5, [(1480, .13, 1), (1493, .12, .6), (2210, .09, .7), (3380, .06, .6), (4720, .035, .5), (6300, .02, .3)], .0004), k * .055, r(.85, 1))
+    return room(m.mono, .9, .2)
+@sound('scream', -19, 2, .03, True)
+def _():                             # somebody, streets away
+    d = 1.6; f = r(640, 720); f0 = curve(d, (0, f * .8), (.14, f * 1.5), (.7, f * 1.62), (1.1, f * 1.4), (d, f * .8)); F = [curve(d, (0, .8 * a), (.2, 1.25 * a), (d, a)) for a in (850, 1500, 2900, 4000)]
+    v = throat(f0, F, tilt=.7, jitter=.022, rough=.42, rough_hz=np.full(N(d), 72.0), breath=.35, bw=1.6) * curve(d, (0, 0), (.08, .9), (.7, 1), (1.05, .7), (d, 0)); return room(lp(sat(v, 1.6), 3000, 1), 2.3, .55, pre=.03, bright=2800, echoes=((.2, .3), (.37, .18)))
+@sound('voices', -23, 3, .05)
+def _(): return room(lp(Mix(1.6).put(murmur(1.0, 118), 0, 1).put(murmur(.8, 196), .5, .7).put(murmur(1.1, 98), .28, .35).mono, 950), .7, .35, bright=1800)
+@sound('machine-voice', -21, 3, .02)
+def _():                             # a man on an old tape
+    d = 1.25; v = murmur(d, r(108, 124), .15); w = 1 + .010 * np.sin(2 * np.pi * 2.3 * T(d)) + .004 * wander(d, 9); p = np.clip(np.cumsum(w), 0, len(v) - 1); v = np.interp(p, np.arange(len(v)), v)
+    x = small_speaker(v, 380, 3000, 3) + bp(noise(d), 1500, 6000) * .11 * curve(d, (0, 0), (.03, 1), (d - .05, 1), (d, 0)); return body(Mix(1.3).put(x).put(wood(1500, .06, .008), 0, .5).mono, t60=.2, wet=.08)
+@sound('heartbeat', -18, 2, .03)
+def _():
+    m = Mix(.55)
+    for t, g, f in ((0, 1, 48), (.15, .7, 58)): m.put(sat(thump(f, .3, .055, 1.7, .012), 2.6), t, g).put(lp(noise(.12), 190) * hit_env(.12, .012, .025), t, g * 1.6)
+    return m.mono
+@sound('midnight-bell', -16, 1, 0, True)
+def _():                             # the church, three strokes; the third is a shade flat
+    m = Mix(8.4)
+    for k, cents in enumerate((1, 1, .994)): m.put(bell(130.8 * cents, 5, 2.6, .0022), k * 1.6, .8, .1).put(metal(700, .5, .08, 20, 6), k * 1.6, .06).put(thump(65, .5, .12), k * 1.6, .3)
+    return room(m.b, 3.2, .3, bright=3200, pre=.04, echoes=((.31, .14), (.52, .08)))
+@sound('night-warning', -20, 1, .01, True)
+def _():
+    d = 2.8; m = Mix(3)
+    for f, p in ((73.4, 0), (77.8, .4), (146.8, -.6), (155.6, .6)): m.put(lp(bowed(f, d), 900) * curve(d, (0, 0), (.8, 1), (1.2, .8), (d, 0)), 0, .2, p)
+    for k in range(3): m.put(wood(1050 - 90 * (k % 2), .1, .012), .1 + k * .8, .5).put(thump(46, .5, .1), .1 + k * .8, .6)
+    return room(m.b, 2.2, .3, bright=3000)
+
+# --- the night around it (loops are crossed over at the ends; src/app/sound.js plays the short ones now and then) ---
+@sound('thunder', -20, 3, .08, True)
+def _():
+    d = 5.5; m = Mix(6)
+    for _i in range(9): m.put(lp(noise(1.8), r(90, 330)) * hit_env(1.8, r(.02, .3), r(.2, .6)), abs(r(-.4, 2.8)), r(.4, 1.2), r(-.7, .7))
+    m.put(lp(noise(d), 75) * curve(d, (0, 0), (.7, 1), (2.2, .6), (d, 0)), 0, 2.2); return room(m.b, 3, .4, bright=900, dark=35)
+@sound('cricket', -31, 5, .04, True)
+def _():                             # one cricket: pulses of a wing's scrape, somewhere in the grass
+    f = r(4150, 4900); m = Mix(.5); p = r(-.8, .8); n = int(rng_().integers(3, 6))
+    for k in range(n): d = .021; t = T(d); m.put(np.sin(2 * np.pi * np.cumsum(f * (1 - .02 * t / d)) / SR) * np.sin(np.pi * t / d) ** .8 * (1 + .3 * np.sin(2 * np.pi * 260 * t)), k * .036, .6 + .4 * min(1, k / 2), p)
+    return room(m.b, .5, .12, bright=8000)

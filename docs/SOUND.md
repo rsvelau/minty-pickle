@@ -1,27 +1,41 @@
 # Sound
 
-Every sound in the game has a **name**. A name plays its **recordings** when `public/sounds/manifest.json`
-lists any, and otherwise its **code-made placeholder** (Web Audio oscillators and filtered noise, written in
-`src/app/sound.js`; no files). So real sounds go in one at a time, with no code changes: add the file, add a
-line to the manifest, and that name stops using its placeholder.
+Every sound in the game has a **name**. A name plays the files `public/sounds/manifest.json` lists for it: a
+random take, never the same one twice running. Since 2026-12-24 every name has files **made from code** by
+`tools/sounds/` (no recordings, no licences). Until a file has loaded, or if it fails to, the name plays its simple
+**placeholder** (oscillators and noise in `src/app/sound.js`). A real recording replaces a made sound with a file and
+a line in the manifest, one name at a time, with no code changes.
+
+## The made sounds
+- `python3 tools/sounds/make.py [names...]` remakes them (all: about 20 s on 4 cores). Needs `pip install numpy scipy`
+  and ffmpeg. Writes `public/sounds/made/` and the manifest's lines; a line pointing outside `made/` is left alone.
+- `tools/sounds/recipes.py`: one recipe a sound, with its loudness in the game, number of takes and pitch spread.
+  **Moments inside a sound match the scenes** (the crate lands at 0.8 s, the bolt at 0.07 s): keep them.
+- `tools/sounds/dsp.py`: the parts. Struck things (`wood`, `metal`, `bell`), throats (`throat`: a voice through moving
+  formants, with growl and breath), shaped noise (`whoosh`, `cloth`, `grains`) and rooms (`room`: reverb and echoes).
+- The files are MP3: every browser decodes it, and claude.ai can review it for sharing.
+- `python3 tools/sounds/listen.py <out dir>` builds the listening page (every take, with verdicts to copy back).
+- Nobody can judge these from numbers: the designer listens. Weakest by nature: throats and voices (`scream`, `voices`,
+  `monster-howl`); those gain most from recordings.
 
 ## Where it lives
 - `src/app/sound.js`: the names, the placeholders, playing (`sfx(name, { at, gain, rate })`), the
   ambience, the settings, the first-tap unlock.
 - `public/sounds/manifest.json`: the recordings, by name.
-- `public/sounds/`: the files.
+- `public/sounds/`: the files. For the published editions `tools/mksite.py` packs them into one file:
+  when any changed, publish `<out>/sounds/manifest.json` and `<out>/sounds/pack.json` too.
 - The game moments that play each name: `src/play/play.js` (board events), `src/play/panels.js` (UI), and
   `src/app/loop.js` (the ambience, every frame).
 - More → **Sound**: sound on/off, volume, night ambience on/off (kept on the device).
 
 ## Adding a recording
-1. Put the file in `public/sounds/` (e.g. `public/sounds/dice-roll-1.ogg`).
+1. Put the file in `public/sounds/` (e.g. `public/sounds/dice-roll-1.mp3`).
 2. Add it to `public/sounds/manifest.json` under the sound's name:
    ```json
    {
-     "dice-roll": ["sounds/dice-roll-1.ogg", "sounds/dice-roll-2.ogg", "sounds/dice-roll-3.ogg"],
-     "shot": "sounds/shot.ogg",
-     "amb-rain": { "files": ["sounds/rain-loop.ogg"], "gain": 0.8 }
+     "dice-roll": ["sounds/dice-roll-1.mp3", "sounds/dice-roll-2.mp3", "sounds/dice-roll-3.mp3"],
+     "shot": "sounds/shot.mp3",
+     "amb-rain": { "files": ["sounds/rain-loop.mp3"], "gain": 0.8 }
    }
    ```
    A single file, a list of variants (one picked at random each time), or `{ files, gain, vary }`:
@@ -32,7 +46,7 @@ line to the manifest, and that name stops using its placeholder.
 ### File rules
 | | Effects (`ui`, `sfx`) | Ambience loops (`amb-`) |
 |---|---|---|
-| Format | **.ogg** (Opus or Vorbis); .mp3 also works. Both publish to the artifact page. | the same |
+| Format | **.mp3** (not .ogg: older iPhones can't play it) | the same |
 | Channels | mono | stereo |
 | Length | as short as the moment: 0.05–1.5 s (stingers, the bell: up to 5 s) | 20–60 s, **seamless** (no click at the loop point) |
 | Loudness | about −16 LUFS integrated, peaks ≤ −1 dBFS; the game balances the rest with `gain` | about −23 LUFS (it sits under everything) |
@@ -79,10 +93,11 @@ Keep the total for all sounds under ~3 MB: they all load on the first tap.
 | `amb-wind` | ambience | always (title and game; the title has only this): wind gusting through the trees; stronger after midnight. Placeholder: soft (pink) noise in gusts that swell and die away at random, with leaves rustling on the strong ones |
 | `amb-rain` | ambience | rain: lighter before midnight, the downpour after. **No placeholder** (the code-made one didn't sound like rain): silent until a recording is listed |
 | `amb-crickets` | ambience | in the game before midnight, fading as it comes (not on the title) |
+| `cricket` | ambience | each chirp of `amb-crickets`, while that has no recorded loop |
 | `amb-drone` | ambience | after midnight: the low dread (not on the title) |
-| (thunder) | ambience | far off, every 20–50 s after midnight (placeholder only, for now) |
+| `thunder` | ambience | far off, every 20–50 s after midnight |
 
-Adding a sound: give it a placeholder in `src/app/sound.js` (`def(name, bus, synth, { gain, cooldown })`) and
+Adding a sound: give it a recipe in `tools/sounds/recipes.py` and a placeholder in `src/app/sound.js` (`def(name, bus, synth, { gain, cooldown })`) and
 play it with `sfx(name)` where it happens; `tests/sound.test.js` checks every name the code plays exists.
 
 ## Later

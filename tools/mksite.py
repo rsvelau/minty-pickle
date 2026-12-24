@@ -3,7 +3,7 @@
 #   npx vite build && python3 tools/mksite.py dev <out dir>              (the dev edition, from dist/)
 #   npm run -s build:player && python3 tools/mksite.py player <out dir>  (the player edition, from dist-player/)
 #
-# Writes <out dir>/index.html, <out dir>/assets/ and <out dir>/models/, and prints the asset names (the JS name changes
+# Writes <out dir>/index.html, <out dir>/assets/, <out dir>/sounds/ and <out dir>/models/, and prints the asset names (the JS name changes
 # every build). Artifacts don't serve .glb files, so each model is wrapped as <name>.glb.json ({"glb": base64}) and
 # the manifest names those. Publish THIS manifest, never public/models/manifest.json: with that one every model
 # fails to load and the game quietly shows its old code-drawn figures and buildings (it happened, 2026-12-23).
@@ -35,3 +35,18 @@ manifest = re.sub(r'\.glb"', '.glb.json"', open(os.path.join(models, 'manifest.j
 missing = [f for f in re.findall(r'"([^"]+\.glb\.json)"', manifest) if not os.path.exists(os.path.join(outm, f))]
 if missing: sys.exit('In the manifest but not in public/models: ' + ', '.join(missing))
 open(os.path.join(outm, 'manifest.json'), 'w').write(manifest)
+
+# The sounds (docs/SOUND.md): every file in one, sounds/pack.json ({"sounds/made/shot-1.mp3": base64}), which the
+# manifest names, so a change to the sounds is always the same two files to publish.
+snd, outs = os.path.join(root, 'public', 'sounds'), os.path.join(out, 'sounds')
+shutil.rmtree(outs, ignore_errors=True)
+os.makedirs(outs)
+pack = {}
+for d, _, files in os.walk(snd):
+    for f in sorted(files):
+        if f == 'manifest.json': continue
+        p = os.path.join(d, f)
+        pack[os.path.relpath(p, os.path.dirname(snd))] = base64.b64encode(open(p, 'rb').read()).decode()
+open(os.path.join(outs, 'pack.json'), 'w').write(json.dumps(pack, separators=(',', ':')))
+m = json.load(open(os.path.join(snd, 'manifest.json')))
+open(os.path.join(outs, 'manifest.json'), 'w').write(json.dumps({'_pack': 'sounds/pack.json', **m}))

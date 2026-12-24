@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Midnight Shift sounds</title>
+<meta name="claude:search" content="A listening page for the sound effects of the horror board game Midnight Shift. Play every take of each sound, mark it Keep, Redo or Drop, write a note, and copy the verdicts. A dark soundboard grouped by monsters, weapons, dice, doors and the town at night.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#10181a;--ink:#e9e4d4;--dim:#a3aea6;--line:#2b3b3c;--key:#223133;--hot:#e2574c;--go:#58e0a0}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,sans-serif;overflow-x:clip}
+header,main{max-width:1100px;margin:auto;padding:0 16px}header{padding-block:28px 8px}
+h1{font:400 clamp(32px,6vw,48px)/1.05 'Special Elite',serif;margin:0 0 10px}h2{font:400 24px 'Special Elite',serif;margin:36px 0 4px}p{margin:0;max-width:62ch;color:var(--dim)}
+canvas{display:block;width:100%;height:120px;margin-top:16px}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-block:1px solid var(--line)}.bar div{max-width:1100px;margin:auto;padding:8px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#count{flex:1 1 140px;color:var(--dim)}
+.row{display:grid;grid-template-columns:170px minmax(0,1fr) auto minmax(0,220px);gap:10px 16px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.name{font-weight:600}.takes,.say{display:flex;gap:6px;flex-wrap:wrap}
+button{font:600 16px Barlow,sans-serif;min-height:44px;min-width:44px;padding:0 14px;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--dim)}:focus-visible{outline:2px solid var(--go);outline-offset:2px}.on{background:var(--hot);border-color:var(--hot);color:#160808}.say button{background:none}.say [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+input,textarea{font:16px Barlow,sans-serif;width:100%;min-height:44px;padding:0 10px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:6px}textarea{padding:10px;height:160px}
+@media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><h1>Midnight Shift sounds</h1><p>Every sound, at the loudness the game uses. Numbered buttons are different takes; the game picks one at random. Mark what works, then copy your verdicts into the chat. Headphones help: much of the dread is low.</p><canvas id="c" aria-hidden="true"></canvas></header>
+<div class="bar"><div><span id="count"></span><button id="copy">Copy verdicts</button></div></div>
+<main id="m"></main><main><p id="msg" role="status" style="padding:24px 0 8px"></p><textarea id="out" aria-label="Your verdicts" hidden readonly></textarea><div style="height:48px"></div></main>
+<script>{
+const D=/*DATA*/[],K='midnight-shift-sounds',$=i=>document.getElementById(i);let v={};try{v=JSON.parse(localStorage[K]||'{}')}catch{}
+const save=()=>{try{localStorage[K]=JSON.stringify(v)}catch{}const n=all.filter(x=>v[x[0]]?.s).length;$('count').textContent=n+' of '+all.length+' marked'},all=D.flatMap(g=>g[1]);
+$('m').innerHTML=D.map(([t,L])=>`<h2>${t}</h2>`+L.map(([n,f])=>`<div class="row" data-n="${n}"><span class="name">${n.replace(/-/g,' ')}</span><span class="takes">${f.map((x,k)=>`<button data-k="${k}" aria-label="Play ${n} take ${k+1}">${f.length>1?k+1:'Play'}</button>`).join('')}</span><span class="say">${['Keep','Redo','Drop'].map(s=>`<button data-s="${s}" aria-pressed="${v[n]?.s===s}">${s}</button>`).join('')}</span><input id="note-${n}" placeholder="What's wrong or right" aria-label="Note on ${n}"></div>`).join('')).join('');
+for(const [n] of all)$('note-'+n).value=v[n]?.t||'';save();
+let ctx,an,src,lit;const buf={};let got;const pack=()=>got??=fetch('pack.json').then(r=>r.json()).catch(e=>{got=null;throw e});pack().catch(()=>{});
+const play=async(b,n,k)=>{const[,f,g]=all.find(x=>x[0]===n);if(!ctx){ctx=new(window.AudioContext||webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=2048;const c=ctx.createDynamicsCompressor();c.threshold.value=-10;c.ratio.value=6;c.connect(an).connect(ctx.destination);an.in=c;draw()}ctx.resume();
+try{if(!buf[f[k]]){const p=await pack();buf[f[k]]=await ctx.decodeAudioData(Uint8Array.from(atob(p[f[k]]),c=>c.charCodeAt(0)).buffer)}}catch{$('msg').textContent='That sound did not load. Try again.';return}
+try{src?.stop()}catch{}lit?.classList.remove('on');const s=src=ctx.createBufferSource(),a=ctx.createGain();a.gain.value=g*.8;s.buffer=buf[f[k]];s.connect(a).connect(an.in);s.start();lit=b;b.classList.add('on');s.onended=()=>{if(src===s)b.classList.remove('on')}};
+$('m').onclick=e=>{const b=e.target.closest('button'),n=b?.closest('.row').dataset.n;if(!b)return;if(b.dataset.k)return play(b,n,+b.dataset.k);const o=v[n]??={};o.s=o.s===b.dataset.s?'':b.dataset.s;for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x.dataset.s===o.s);save()};
+$('m').oninput=e=>{(v[e.target.id.slice(5)]??={}).t=e.target.value;save()};
+$('copy').onclick=async()=>{const t=all.filter(x=>v[x[0]]?.s||v[x[0]]?.t).map(x=>`${x[0]}: ${v[x[0]].s||'-'}${v[x[0]].t?' ('+v[x[0]].t+')':''}`).join('\n')||'Nothing marked yet.';try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('out').hidden=false;$('out').value=t;$('out').select();$('out').scrollIntoView();$('msg').textContent='Copy this text:'}setTimeout(()=>$('copy').textContent='Copy verdicts',1500)};
+const c=$('c'),x=c.getContext('2d');const line=d=>{const w=c.width=c.clientWidth*devicePixelRatio,h=c.height=120*devicePixelRatio;x.fillStyle='#e2574c';const n=Math.floor(w/(5*devicePixelRatio));for(let i=0;i<n;i++){let p=0;if(d){const a=Math.floor(i*d.length/n),b=Math.floor((i+1)*d.length/n);for(let j=a;j<b;j++)p=Math.max(p,Math.abs(d[j]))}else p=.55*Math.exp(-(((i/n)*3%1)*4))*(.7+.3*Math.sin(i*2.1));const y=Math.max(2,p*h*.95);x.fillRect(i*w/n,(h-y)/2,w/n*.6,y)}};
+const draw=()=>{const d=new Float32Array(an.fftSize);an.getFloatTimeDomainData(d);line(d);requestAnimationFrame(draw)};line();
+}</script></body></html>
