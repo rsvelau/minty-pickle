@@ -155,7 +155,10 @@
     "cursed-props": "props/cursed-props.glb",
     "hazard-props": "props/hazard-props.glb",
     "opportunity-props": "props/opportunity-props.glb",
-    "truck": "props/truck.glb"
+    "truck": "props/truck.glb",
+    "town-props": "props/town-props.glb",
+    "cruiser": "props/cruiser.glb",
+    "helicopter": "props/helicopter.glb"
   },
   "buildings": {
     "diner": "props/diner.glb",
@@ -201,5 +204,5 @@
     "tower": { "file": "props/pack-tower.glb", "kinds": ["clocktower"] }
   },
   "skillClips": "investigators/skill-clips.glb",
-  "eventClips": ["investigators/event-clips.glb", "investigators/event-clips-2.glb"]
+  "eventClips": ["investigators/event-clips.glb", "investigators/event-clips-2.glb", "investigators/event-clips-3.glb"]
 }

@@ -12,14 +12,14 @@
 // Drawing takes from the top; a card drawn is out of the deck (one copy = once
 // per game), except where a card says it goes back (Haunted Portrait, later).
 import { EQUIPMENT_CARDS, EQUIPMENT_BY_ID } from './cards/equipment.js';
-import { EVENT_CARDS, EVENT_BY_ID, MINDSET_CARDS, MINDSET_BY_ID } from './cards/events.js';
+import { EVENT_DECK, EVENT_BY_ID, MINDSET_CARDS, MINDSET_BY_ID } from './cards/events.js';
 import { MONSTER_CARDS, MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { overallValue, gradeValue } from './cards/characters.js';
 import { characterOf } from './stats.js';
 
 export const DECKS = {
   equipment: { label: 'Equipment', cards: EQUIPMENT_CARDS },
-  events: { label: 'Events', cards: EVENT_CARDS },
+  events: { label: 'Events', cards: EVENT_DECK },
   mindsets: { label: 'Mindsets', cards: MINDSET_CARDS },
   monsters: { label: 'Monsters', cards: MONSTER_CARDS.filter((c) => !c.summonOnly), maxCopies: 1 },   // (summon-only raiders are never hunted)
 };

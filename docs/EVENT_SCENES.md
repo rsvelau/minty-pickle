@@ -120,6 +120,35 @@ is relief. Like a Cursed Object it stops for a choice (`src/play/offers.js` serv
 - Part names are shared by every prop file (`eventStage.js` `propOf`): a new one must be new to all of them.
 - Never like evidence: no mirror on the wardrobe's door, no knotted sheets in it; nothing stacked against a door.
 
+## The plain Events
+The rule (designer, 2026-12-24): **the town's night, going on around them**. A plain human or natural cause for each; only the
+Hidden Passage stops for a choice. `src/play/townSights.js` (what, clips, result lines), `townActs.js` (props), `townVisits.js` (what comes
+from outside).
+
+| Event | What's seen | Left on the board |
+|---|---|---|
+| Police Patrol | headlights sweep over them, they flag it down; cut to the road: it stops, or drives by | |
+| Police Cruiser | the same, and it pulls up | the cruiser, its lights turning |
+| Rescue Helicopter | shield their eyes, wave; cut to it over the roofs: it flies on, or lifts the survivor up on a line | |
+| Volunteer Firefighters | called over; cut to two of them with a stretcher, the survivor on it (or empty) | |
+| Safe House | tries the lock, lights a lamp, hangs a sign: COME IN | lamp and sign by the door |
+| Fall Through | a tread snaps, in to the knee, and there's something under it | |
+| Hidden Passage | rolls back a rug (leaves, outdoors), lifts a trapdoor; cut to where it comes out | a trapdoor at each end |
+| Nailed Shut | tugs a door, steps back: planks | the planks, while it lasts |
+| Lockdown | an alarm over the door, bolts, they try it | |
+| Distant Gunshots | three far flashes; ducks, counts, waves the team on | |
+| Distant Screams | freezes, covers their ears; cut to each of the others in turn | |
+| Grateful Townsfolk | a covered dish and a jar, FOR THE ONES WHO STAYED | |
+| Survivor's Guilt | an answering machine; they slide down against the sideboard | |
+| Survivor's Testimony | someone they saved in a blanket talks, they write (nobody: the blanket, folded) | |
+| Guardian Angel | a chandelier (a sign, outdoors) misses them by inches | |
+| Adrenaline | their hands shake, then don't; they set their feet | |
+
+- `resolveEvent` puts what came of it on the event as `out` (`witnessed`): the scene and its line are told from that.
+- `door` scenes play at the nearest fitting door (`doorPose`); a clip's `cut` brings what `visit` names, its own camera with it.
+- What's left on the board is hidden until its scene is over. Light in the air (`softLight.js`) has no edge: shells and plain cones look like bubbles and paper.
+- The Lost Child is out of the deck (designer, 2026-12-24: no playable children): `off: true` in `cards/events.js`; its rules stay for saved games.
+
 ## How it works
 - `src/play/eventSights.js` (pure): each Mindset's sights: places (`at`), parts, words. `sightFor` takes a sight of the
   very building first, then a general one. `firstTime`: a sight plays in full once per device, then the ~2 s version.

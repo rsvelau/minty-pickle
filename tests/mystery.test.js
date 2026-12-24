@@ -160,14 +160,14 @@ test('a specific monster can be chosen (testing)', () => {
 
 test('at midnight a found Lair is where the monster rises', () => {
   const board = createBoard(street());
-  const { state } = newGame(board, { seed: 12, config: { players: 1, turnsToMidnight: 1 } });
+  const { state } = newGame(board, { seed: 12, config: { players: 1, turnsToMidnight: 1, monsterPick: 'lantern-man', monsterPool: 'folklore' } });
   const act = (a) => applyAction(state, board, { ...a, seat: state.cur });
   investigateNext(state, act, 'evidence');
   const lairIdx = state.mystery.deck.findIndex((c) => c.kind === 'lair');
   act({ type: 'reveal', card: lairIdx });
   const lairCell = state.players[0].pos;
   if (state.phase === 'slotting') act({ type: 'end' });
-  // The round ends: midnight.
+  // The round ends: midnight. (One that doesn't move in the same breath.)
   assert.ok(state.mystery.revealed);
   assert.equal(state.monsters[0].pos, lairCell);
 });

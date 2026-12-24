@@ -64,7 +64,7 @@ import { shutError, shut } from './sluagh.js';
 import { cuttable, cutError, cut, severWound, yakshaIn } from './yaksha.js';
 import { answerError, setAnswer } from './kuchisake.js';
 import { sealTarget, sealOf, sealWhere, sealIt, objectiveCells, facingSide } from './facing.js';
-import { EVENT_CATEGORIES } from './cards/events.js';
+import { EVENT_CATEGORIES, EVENT_BY_ID } from './cards/events.js';
 import { useSynergy, setupSynergies, turnStart, moveTerms, roundEnd, afterMonsters, ambushAtLair, crateAtMidnight } from './synergies.js';
 import { hurtMonster, holyHit } from './equipmentPlay.js';
 import {
@@ -136,6 +136,8 @@ export function migrateState(state) {
       state.decks.equipment = [...had.filter((id) => !(state.decks.equipment ?? []).includes(id)), ...(state.decks.equipment ?? [])];
     }
   }
+  // The Lost Child is out of the game (2026-12-24): out of a saved deck too.
+  if (state.decks?.events) state.decks.events = state.decks.events.filter((id) => !EVENT_BY_ID[id]?.off);
   // Saved before markers hid until seen (sight.js): nothing was recorded as seen, so keep showing them all.
   if (state.seenMarkers === undefined && state.markerSight === undefined) state.markerSight = false;
   // Faith (2026-12-03): a character saved before it existed is D in it.

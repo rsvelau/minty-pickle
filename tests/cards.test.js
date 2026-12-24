@@ -64,7 +64,7 @@ test('decks: dealt from the settings, drawn without repeats, saved with the game
   assert.equal(state.decks.equipment.length, 113 - 1 + 2);
   assert.ok(!state.decks.equipment.includes('crowbar'));
   assert.equal(state.decks.equipment.filter((id) => id === 'kitchen-knife').length, 3);
-  assert.equal(state.decks.events.length, 59 + 7); // Mindsets are in the Event deck
+  assert.equal(state.decks.events.length, 58 + 7); // Mindsets are in the Event deck
   assert.equal(deckList({}, 'mindsets').length, 7);
 
   // Drawing empties the deck: every card once (well, 3 knives), then nothing.

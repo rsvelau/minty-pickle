@@ -10,7 +10,7 @@
 // tiles and cards carry their rarity frame (cards/equipment.js RARITIES).
 import { EQUIPMENT_CARDS, RARITIES, rarityOf } from '../game/cards/equipment.js';
 import { MONSTER_CARDS, starsText } from '../game/cards/monsters.js';
-import { EVENT_CARDS, MINDSET_CARDS, EVENT_CATEGORIES } from '../game/cards/events.js';
+import { EVENT_DECK, MINDSET_CARDS, EVENT_CATEGORIES } from '../game/cards/events.js';
 import { OBSERVATIONS, LAIRS, ATTACK_TYPES } from '../game/cards/evidence.js';
 import { RECIPES } from '../game/obolcraft.js';
 import { tileHTML, cardDetailHTML, rarStyle, guideDetails, obolHTML } from './panels.js';
@@ -45,7 +45,7 @@ const DECKS = {
     full: (c) => `<b class="cd-name">${esc(c.name)}</b><p class="cv-meta">${starsText(c.stars)} · ${esc(c.traits.join(', '))}</p>${guideDetails(c, NONE, true)}`,
   },
   events: {
-    label: 'Events', cards: [...EVENT_CARDS].sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name)),
+    label: 'Events', cards: [...EVENT_DECK].sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name)),
     tile: (c) => `<b class="ct-name">${esc(c.name)}</b><span class="cv-kind">${esc(EVENT_CATEGORIES[c.category]?.label)}</span>`,
     full: (c) => `<b class="cd-name">${esc(c.name)}</b><p class="cv-meta">${esc(EVENT_CATEGORIES[c.category]?.label)} · ${esc(EVENT_CATEGORIES[c.category]?.note)}${c.lasting ? ' · Lasting' : ''}</p>` +
       `<p class="cv-text">${esc(c.text)}</p>${c.afterMidnight ? `<p class="cv-text cv-mid"><b>After midnight:</b> ${esc(c.afterMidnight)}</p>` : ''}`,

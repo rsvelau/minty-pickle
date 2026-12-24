@@ -11,6 +11,8 @@
 import { CURSE, CURSED } from '../play/cursedSights.js';
 import { OPPORTUNITIES } from '../play/opportunitySights.js';
 import { OFFERS } from '../play/offers.js';
+import { TOWN } from '../play/townSights.js';
+import { buildingDoors, nearestIndoor } from '../game/eventPlay.js';
 import { HAZARDS } from '../play/hazardSights.js';
 import { EVENT_BY_ID } from '../game/cards/events.js';
 import { sightsOf, MINDSET_CLIPS, placesOf, sightFor } from '../play/eventSights.js';
@@ -415,6 +417,7 @@ function showCutsceneList() {
     ['Cursed Objects', [...event(Object.keys(CURSED), found), ...event([CURSE.id], () => 'Whoever draws the Haunted Portrait a second time', () => 'The portrait’s curse')]],
     ['Hazards', event(Object.keys(HAZARDS), () => 'Everywhere it can turn up, then the short version')],
     ['Opportunities', event(Object.keys(OPPORTUNITIES), found)],
+    ['Events', event([...Object.keys(TOWN), 'hidden-passage'].sort((a, b) => EVENT_BY_ID[a].name.localeCompare(EVENT_BY_ID[b].name)), () => 'Each place and each way it can go, then the short version')],
     ['Skill clips', ['mikey', 'monica'].map((id, k) => `<button data-skills="${id}">${['Mikey', 'Monica'][k]}<small>${k ? 'The same on a shorter figure' : 'Every skill and action clip, with its prop'}</small></button>`)],
   ];
   openScreen(`
@@ -479,7 +482,7 @@ async function reviewMindset(id, only = null) {
   const night = play.session.snapshot();
   const cursed = OFFERS[id];
   // A Cursed Object chooses for itself: each ending in turn, then left alone.
-  const answers = cursed?.review ?? (id === CURSE.id ? [{}] : null);
+  const answers = cursed?.review ?? TOWN[id]?.review ?? (id === CURSE.id ? [{}] : null);
   const one = async (sight, short, seat, auto) => {
     const cell = grid.cells.findIndex((c, i) => c.walkable && c.sub !== 'start' && sightFor(id, grid, i) === sight && placesOf(grid, i).includes(sight.at[0]));
     const st = structuredClone(night);
@@ -490,24 +493,36 @@ async function reviewMindset(id, only = null) {
     if (id === 'hiding-spot') st.travel = { passages: [], mirrors: [], truck: null, hiding: [{ cell, used: false, seat }] };
     if (id === 'wooden-boards' && auto?.late) st.doorBan = { cell, round: st.round };
     if (id === 'decrepit-truck') st.travel = { passages: [], mirrors: [], hiding: [], truck: { cell: roadNear(cell), owner: seat, aboard: [], heading: 0 } };
+    if (TOWN[id] || id === 'hidden-passage') auto = townReview(id, st, cell, seat, auto);
     play.loadState(st);
     renderPlay();
     snapDread();
     await new Promise((done) => setTimeout(done, 900));
-    await new Promise((done) => { if (!play.eventScene({ id, seat, cell }, { sight: sight.id, short, onEnd: done, patience: 20, auto })) done(); });
+    await new Promise((done) => { if (!play.eventScene({ id, seat, cell }, { sight: sight.id, short, onEnd: done, patience: 20, auto: TOWN[id] ? undefined : auto, out: TOWN[id] ? auto : undefined })) done(); });
     await new Promise((done) => setTimeout(done, 1500));     // (how they stand after it)
   };
   const all = sightsOf(id), list = all.filter((s) => !only || s.id === only);
   const nth = (s) => answers?.[(window.__reviewEnding ?? all.indexOf(s)) % answers.length];
   for (const s of list) if (game?.review) await one(s, false, all.indexOf(s) % 3, nth(s));
   if (game?.review) await one(list[0], true, 0, nth(list[0]));
-  if (game?.review && answers?.length > 1 && list.length < answers.length) await one(list[0], false, 1, answers[1]);
+  if (game?.review && window.__reviewEnding === undefined) for (const [k, a] of (answers ?? []).entries()) if (k >= list.length && game?.review) await one(list[0], false, k % 3, a);
   if (game?.review && id === 'decrepit-truck') await reviewTruck(night);
   if (game?.review && cursed?.reviewLeave) await one(list[0], false, 0, cursed.reviewLeave);
   if (!game?.review) return;                                 // (left for the title meanwhile)
   game = null;
   showTitle();
   showCutsceneList();
+}
+// The board as a plain Event would leave it, for its scene. Returns what the rules would say came of it.
+function townReview(id, st, cell, seat, out = {}) {
+  const near = (fits) => { const p = grid.coords(cell); return grid.cells.map((c, i) => [i !== cell && c.walkable && fits(c) ? Math.hypot(grid.coords(i).x - p.x, grid.coords(i).y - p.y) : Infinity, i]).sort((a, b) => a[0] - b[0])[0][1]; };
+  const board = { grid }, home = nearestIndoor(board, cell), doors = buildingDoors(board, home);
+  if (id === 'police-cruiser') st.safePoints = [{ cell: roadNear(cell), name: 'the police cruiser' }];
+  if (id === 'safe-house') st.safeHouses = [{ anchor: home, fallen: false, cells: [], doors }];
+  if (id === 'nailed-shut') st.doors = { ...st.doors, ...Object.fromEntries(doors.map((k) => [k, 'blocked'])) };
+  if (id === 'lockdown') st.lockdown = { seat, turn: st.turn };
+  if (id === 'hidden-passage') { const to = near((c) => c.area !== grid.cells[cell].area); st.travel = { passages: [{ a: cell, b: to }], mirrors: [], hiding: [], truck: null }; return { ...out, to }; }
+  return out.saved ? { ...out, saved: out.saved.map((r) => ({ ...r, cell: near((c) => c.area === 'outdoor') })) } : out;
 }
 const isRoad = (c) => c.walkable && c.sub === 'street';
 const roadNear = (cell) => { const p = grid.coords(cell); return grid.cells.map((c, i) => [isRoad(c) ? Math.hypot(grid.coords(i).x - p.x, grid.coords(i).y - p.y) : Infinity, i]).sort((a, b) => a[0] - b[0])[0][1]; };

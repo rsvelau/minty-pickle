@@ -661,7 +661,8 @@ Opportunities and Cursed Objects), the turn pauses until **the drawing character
   their two best stats, **S** + every stat, **SS** + quirks and synergies; below B, only their name.
   Shown on the choice card, in the log and on the Skills sheet; the rest stays hidden (publicState).
 - **Survivors, round two** (designer, 2026-12-04; docs/SURVIVOR_CARDS.md): 13 more Survivor cards, each with a
-  twist while in tow (`rescue.js SURVIVOR_SPEC`): the **Lost Child** (no investigating), **Wounded Deputy** (a hit
+  twist while in tow (`rescue.js SURVIVOR_SPEC`): the **Lost Child** (no investigating; out of the deck since 2026-12-24: no
+  playable children), **Wounded Deputy** (a hit
   kills him only on 1-3), **Drunk Groundskeeper** (a Key; −1 movement), **Priest at the Altar** (a Holy card;
   Spiritual hits −1), **Ranting Prophet** (2 suspects ruled out; at midnight the monster heads for him), **Elderly
   Couple** and **Frightened Twins** (two survivors each; the Twins open a Hidden Passage), **Night-Shift Mechanic**

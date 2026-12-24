@@ -6,6 +6,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { SIGHTS, MINDSET_CLIPS, EVENT_PARTS, PARTS_OF, SHOTS, clipFor, sightFor, sightById, placesOf, firstTime, mindsetIdle } from '../src/play/eventSights.js';
 import { CURSE, CURSED, CURSED_PARTS, CURSED_SIGHTS } from '../src/play/cursedSights.js';
 import { OPPORTUNITIES, OPPORTUNITY_PARTS, OPPORTUNITY_SIGHTS } from '../src/play/opportunitySights.js';
+import { TOWN, TOWN_PARTS, TOWN_SIGHTS, townClip } from '../src/play/townSights.js';
 import { offerClip, offerClips, offerPart } from '../src/play/offers.js';
 import { PORTRAIT_CURSE } from '../src/game/eventPlay.js';
 import { EVENT_CARDS, MINDSET_BY_ID } from '../src/game/cards/events.js';
@@ -13,7 +14,7 @@ import { BUILDING_TYPES } from '../src/core/buildings.js';
 import { ART } from '../src/play/eventArt.js';
 import { ACTS } from '../src/play/eventActs.js';
 import { HAZARDS, HAZARD_PARTS, HAZARD_SIGHTS, flicker, hazardCells } from '../src/play/hazardSights.js';
-import { createCharacters, EVENT_LIBRARY, EVENT_LIBRARY_2, LOOPS } from '../src/render/characters.js';
+import { createCharacters, EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3, LOOPS } from '../src/render/characters.js';
 
 const MODELS = new URL('../public/models/', import.meta.url);
 const bytes = async (file) => { const b = await readFile(new URL(file, MODELS)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
@@ -224,4 +225,45 @@ test('a Hiding Spot can be found anywhere, its parts are built, and each way thr
   assert.ok(c.says({}).length < 40);
   // Not there until its models are.
   assert.equal(createHideouts({ characters: { propPart: () => null }, terrainify() {} }).make('den', { at: null, yaw: 0 }), null);
+});
+
+test('every plain Event has its scene anywhere, its props are built, and each way it can go has its clip and its words', async () => {
+  const read = async (f) => { const b = Buffer.from(await bytes(f)); return { b, j: JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) }; };
+  const parts = (j) => j.scenes[j.scene ?? 0].nodes.map((i) => j.nodes[i].name).sort();
+  const props = await read('props/town-props.glb'), lib = await read('investigators/event-clips-3.glb');
+  assert.deepEqual(parts(props.j), [...TOWN_PARTS].sort());
+  assert.ok(props.b.length <= 150 * 1024 && lib.b.length <= 450 * 1024);
+  for (const f of ['cruiser', 'helicopter']) assert.ok((await read(`props/${f}.glb`)).b.length <= 100 * 1024, f);
+  const chars = createCharacters();
+  const glb = await readFile(new URL('./fixtures/placeholder-investigator.glb', import.meta.url));
+  await chars.fromBuffer('inv:a', glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength));
+  await chars.fromBuffer(EVENT_LIBRARY_3, await bytes('investigators/event-clips-3.glb'));
+  const ch = chars.make('inv:a', { keepStatic: true });
+  for (const n of ['Hold_Passage', 'Sit_Talk', 'Carry_Walk', 'Carried']) assert.ok(ch.has(n) && LOOPS.has(n), n);
+  const plain = EVENT_CARDS.filter((c) => c.category === 'event' && !c.off).map((c) => c.id).sort();
+  assert.deepEqual([...Object.keys(TOWN), 'hidden-passage'].sort(), plain, 'every plain Event');
+  for (const id of plain) {
+    for (const use of [null, ...Object.keys(BUILDING_TYPES)]) assert.ok(sightFor(id, board({ area: 'indoor', sub: 'wood', use, walkable: true }), 0), `${id} in ${use}`);
+    for (const sub of ['street', 'grass']) assert.ok(sightFor(id, board({ area: 'outdoor', sub, walkable: true }), 0), `${id}: ${sub}`);
+    for (const s of TOWN_SIGHTS[id]) assert.equal(sightById(id, s.id), s);
+  }
+  for (const [id, t] of Object.entries(TOWN)) {
+    assert.ok(ACTS[t.act ?? id], `${id} has an act`);
+    for (const out of t.review) {
+      assert.ok(t.says(out).length < 80, t.says(out));
+      assert.equal(typeof t.good(out), 'boolean');
+      for (const [short, most] of [[false, 6], [true, 4]]) {
+        const n = townClip(id, out, short);
+        assert.ok(ch.has(n) && ch.events[n].reveal, `${id}: ${n}`);
+        assert.ok(ch.actions[n].getClip().duration <= most, `${n}: ${ch.actions[n].getClip().duration}`);
+        if (t.visit) assert.ok(Object.keys(ch.events[n]).some((k) => /^cut/.test(k)), `${n} cuts away`);
+      }
+    }
+  }
+  for (const part of ['find', 'use', 'leave']) for (const short of [false, true]) if (part !== 'leave') assert.ok(ch.has(offerClip('hidden-passage', part, short)), part);
+});
+
+test('the Lost Child is out of the Event deck, its rules kept', async () => {
+  const { EVENT_DECK, EVENT_BY_ID } = await import('../src/game/cards/events.js');
+  assert.ok(EVENT_BY_ID['lost-child']?.off && !EVENT_DECK.some((c) => c.id === 'lost-child'));
 });

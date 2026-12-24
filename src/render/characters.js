@@ -33,7 +33,8 @@ export const RUN_FROM = 2.5;              // m/s: faster than this uses Run (whe
 // run until something else is played (or, for a gait, while the figure moves: update's `gait`).
 export const LOOPS = new Set(['Idle', 'Walk', 'Run', 'Aim_Pistol', 'Drag_Pull', 'Dragged', 'Lie_Rest', 'Stumble_Walk',
   'Idle_Reckless', 'Idle_Rushed', 'Idle_Meticulous', 'Idle_Protective', 'Idle_Curious', 'Idle_Mighty', 'Idle_Shepherd', 'Hold_Hourglass',
-  'Hold_Board', 'Hold_Tape', 'Hold_Cards', 'Hold_Portrait', 'Hold_Chalk', 'Hold_Mirror', 'Hold_Hide', 'Hold_Cypher', 'Hold_Boards']);
+  'Hold_Board', 'Hold_Tape', 'Hold_Cards', 'Hold_Portrait', 'Hold_Chalk', 'Hold_Mirror', 'Hold_Hide', 'Hold_Cypher', 'Hold_Boards', 'Hold_Passage',
+  'Sit_Talk', 'Carry_Walk', 'Carried']);
 // One-shots that hold their last frame rather than going back to Idle (until the figure moves or plays another).
 const HOLDS = new Set(['Death', 'Kneel_Check', 'Flashlight_Raise', 'Startle_Turn']);
 // Clips a figure that is down (after Death) can still play: being dragged, lying in a bed.
@@ -214,7 +215,7 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
       // The shared skill clips (docs/SKILL_ANIMATIONS.md D1): every investigator plays them.
       if (manifest.skillClips) wanted.push([LIBRARY, manifest.skillClips]);
       // And the event clips (docs/EVENT_SCENES.md): reactions to what turns up, and how each Mindset stands.
-      [].concat(manifest.eventClips ?? []).forEach((file, k) => wanted.push([k ? EVENT_LIBRARY_2 : EVENT_LIBRARY, file]));
+      [].concat(manifest.eventClips ?? []).forEach((file, k) => wanted.push([[EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3][k], file]));
       await Promise.all(wanted.map(([key, file]) => fetchModel(key, file)));
       return templates;
     })();
@@ -263,7 +264,7 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   // the two rigs' hip heights (the rigs are built at each figure's height, 1.65-1.83 m).
   const fitted = new WeakMap();
   function libraryFor(t) {
-    const libs = [LIBRARY, EVENT_LIBRARY, EVENT_LIBRARY_2].map((k) => templates.get(k)).filter(Boolean);
+    const libs = [LIBRARY, EVENT_LIBRARY, EVENT_LIBRARY_2, EVENT_LIBRARY_3].map((k) => templates.get(k)).filter(Boolean);
     if (!libs.length || libs.includes(t)) return null;
     const rig = t.scene.getObjectByName('rig');
     if (rig?.userData?.plan !== 'investigator') return null;
@@ -327,7 +328,7 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
 
 // The key the skill-clip library is kept under.
 export const LIBRARY = 'lib:skill-clips';
-export const EVENT_LIBRARY = 'lib:event-clips', EVENT_LIBRARY_2 = 'lib:event-clips-2';
+export const EVENT_LIBRARY = 'lib:event-clips', EVENT_LIBRARY_2 = 'lib:event-clips-2', EVENT_LIBRARY_3 = 'lib:event-clips-3';
 
 // The library's clips with every hips position track moved onto `scene`'s hips: rest + (value - libRest) * k,
 // k the ratio of the hips' rest heights.

@@ -122,6 +122,18 @@ def('truck-cough', 'sfx', (t, o) => { for (let k = 0; k < 5; k++) { tone(t + k *
 def('hammer', 'sfx', (t, o) => { hiss(t, o, { type: 'lowpass', f: 1400, q: 1, d: 0.07, peak: 0.6 }); tone(t, o, { f: 190, f2: 120, d: 0.09, peak: 0.35 }); tone(t, o, { f: 2100, type: 'triangle', d: 0.06, peak: 0.08 }); });
 def('door-creak', 'sfx', (t, o) => { tone(t, o, { f: 310, f2: 420, type: 'sawtooth', a: 0.05, hold: 0.06, d: 0.16, peak: 0.03 }); hiss(t, o, { f: 1300, f2: 1900, q: 7, a: 0.05, d: 0.25, peak: 0.16 }); });
 def('scribble', 'sfx', (t, o) => { for (let k = 0; k < 3; k++) hiss(t + k * 0.07, o, { f: 3400 + k * 300, q: 2, a: 0.01, d: 0.05, peak: 0.12 }); });
+// The town's night (the plain Events): a siren going by, a rotor overhead, a bell on a wall, bolts, a door that won't, far-off shots,
+// somebody far off, voices, a voice on a tape, a heart.
+def('siren', 'sfx', (t, o) => { for (let k = 0; k < 2; k++) { tone(t + k * 0.8, o, { f: 480, f2: 860, type: 'triangle', a: 0.08, hold: 0.24, d: 0.12, peak: 0.07 }); tone(t + 0.4 + k * 0.8, o, { f: 860, f2: 480, type: 'triangle', a: 0.04, hold: 0.24, d: 0.14, peak: 0.07 }); } hiss(t, o, { type: 'lowpass', f: 300, a: 0.5, hold: 0.8, d: 0.8, peak: 0.25 }); }, { cooldown: 1.5 });
+def('rotor', 'sfx', (t, o) => { for (let k = 0; k < 34; k++) hiss(t + k * 0.09, o, { type: 'lowpass', f: 210, q: 1.5, a: 0.01, d: 0.06, peak: 0.5 * Math.min(1, k / 6, (34 - k) / 8) + 0.01 }); }, { cooldown: 2 });
+def('alarm', 'sfx', (t, o) => { for (let k = 0; k < 6; k++) for (const f of [1480, 2210]) tone(t + k * 0.06, o, { f, type: 'square', a: 0.002, d: 0.05, peak: 0.018 }); }, { cooldown: 0.3 });
+def('bolt', 'sfx', (t, o) => { hiss(t, o, { f: 900, f2: 1700, q: 3, a: 0.01, d: 0.07, peak: 0.25 }); hiss(t + 0.07, o, { type: 'lowpass', f: 700, d: 0.1, peak: 0.6 }); tone(t + 0.07, o, { f: 150, f2: 80, d: 0.14, peak: 0.35 }); }, { cooldown: 0.05 });
+def('blocked-door', 'sfx', (t, o) => { for (const k of [0, 0.09]) { hiss(t + k, o, { type: 'lowpass', f: 520, d: 0.07, peak: 0.45 }); tone(t + k, o, { f: 105, d: 0.07, peak: 0.25 }); } });
+def('far-shot', 'sfx', (t, o) => { hiss(t, o, { type: 'lowpass', f: 700, f2: 120, a: 0.004, d: 0.5, peak: 0.4 }); hiss(t + 0.16, o, { type: 'lowpass', f: 300, f2: 90, a: 0.05, d: 0.9, peak: 0.16 }); }, { cooldown: 0.1 });
+def('scream', 'sfx', (t, o) => { for (const [f, p] of [[720, 0.035], [1090, 0.02], [728, 0.03]]) tone(t, o, { f, f2: f * 1.35, type: 'triangle', a: 0.12, hold: 0.5, d: 1.1, peak: p }); hiss(t, o, { f: 1700, f2: 900, q: 5, a: 0.15, hold: 0.4, d: 1.2, peak: 0.09 }); }, { cooldown: 1.5 });
+def('voices', 'sfx', (t, o) => { for (const [k, f] of [[0, 190], [0.22, 230], [0.55, 165], [0.72, 205]]) hiss(t + k, o, { f: f * 3, q: 6, a: 0.03, d: 0.15, peak: 0.3 }); }, { cooldown: 1 });
+def('machine-voice', 'sfx', (t, o) => { for (const [k, f] of [[0, 640], [0.17, 760], [0.3, 590], [0.55, 700], [0.68, 520]]) hiss(t + k, o, { f, q: 9, a: 0.02, d: 0.12, peak: 0.34 }); hiss(t, o, { f: 4200, q: 1, a: 0.02, hold: 0.7, d: 0.1, peak: 0.03 }); }, { cooldown: 0.5 });
+def('heartbeat', 'sfx', (t, o) => { for (const [k, p] of [[0, 0.6], [0.15, 0.4]]) tone(t + k, o, { f: 62, f2: 40, type: 'sine', a: 0.01, d: 0.13, peak: p }); }, { cooldown: 0.2 });
 def('midnight-bell', 'sfx', (t, o) => {
   // Three tolls of a big bell: inharmonic partials, long decay.
   for (let k = 0; k < 3; k++) for (const [r, p] of [[1, 0.2], [2.4, 0.09], [2.98, 0.07], [4.2, 0.04], [0.5, 0.12]]) {

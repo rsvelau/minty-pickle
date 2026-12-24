@@ -4,9 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
-import { newGame } from '../src/game/rules.js';
+import { newGame, migrateState } from '../src/game/rules.js';
 import { eventDeckShares, eventShare, EVENT_PLAY_DECK } from '../src/game/decks.js';
-import { EVENT_CARDS, MINDSET_CARDS } from '../src/game/cards/events.js';
+import { EVENT_CARDS, EVENT_DECK, MINDSET_CARDS } from '../src/game/cards/events.js';
 
 function board() {
   const g = new GridState(10, 10);
@@ -23,7 +23,7 @@ test('shares: 40 cards = 4 Globals, 4 Mindsets, 32 the rest', () => {
 });
 
 test('a game deals the Event deck by shares, never topping one share up from another', () => {
-  const pool = count([...EVENT_CARDS.map((c) => c.id), ...MINDSET_CARDS.map((c) => c.id)]);
+  const pool = count([...EVENT_DECK.map((c) => c.id), ...MINDSET_CARDS.map((c) => c.id)]);
   const want = { global: Math.min(4, pool.global), mindset: Math.min(4, pool.mindset), rest: Math.min(32, pool.rest) };
   const seen = new Set();
   for (let seed = 1; seed <= 10; seed++) {
@@ -37,5 +37,13 @@ test('a game deals the Event deck by shares, never topping one share up from ano
 
 test('eventDeck 0 keeps every card', () => {
   const { state } = newGame(board(), { seed: 3, config: { monsterPick: 'werewolf', eventDeck: 0 } });
-  assert.equal(state.decks.events.length, EVENT_CARDS.length + MINDSET_CARDS.length);
+  assert.equal(state.decks.events.length, EVENT_DECK.length + MINDSET_CARDS.length);
+});
+
+test('the Lost Child is out of the game: never dealt, and gone from a saved deck', () => {
+  assert.deepEqual(EVENT_CARDS.filter((c) => !EVENT_DECK.includes(c)).map((c) => c.id), ['lost-child']);
+  const { state } = newGame(board(), { seed: 3, config: { monsterPick: 'werewolf', eventDeck: 0 } });
+  assert.ok(!state.decks.events.includes('lost-child'));
+  state.decks.events.push('lost-child');
+  assert.ok(!migrateState(JSON.parse(JSON.stringify(state))).decks.events.includes('lost-child'));
 });

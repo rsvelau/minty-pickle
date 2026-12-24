@@ -160,6 +160,19 @@ export function shiftClock(state, n, ctx) {
 // --- drawing and resolving ---------------------------------------------------------------
 // Resolve a drawn Event card (Mindsets and Globals are handled by the caller).
 export function resolveEvent(state, board, id, cell, ctx, events) {
+  witnessed(state, id, events.findLast((e) => e.type === 'card' && e.id === id), () => drawn(state, board, id, cell, ctx, events));
+}
+// What came of a plain Event, for its scene (play/townSights.js): put on `event`, the card or the answer that set it off.
+function witnessed(state, id, event, run) {
+  if (!event || EVENT_BY_ID[id]?.category !== 'event') { run(); return; }
+  const was = new Map((state.rescues ?? []).map((r) => [r.id, { status: r.status, cell: r.cell }])), cars = state.safePoints?.length ?? 0, die = state.survivors?.die ?? 0;
+  run();
+  const safe = (state.rescues ?? []).filter((r) => r.status === 'safe'), saved = safe.filter((r) => was.has(r.id) && was.get(r.id).status !== 'safe').map((r) => ({ name: r.name, model: r.model ?? null, cell: was.get(r.id).cell }));
+  const late = pastMidnight(state);
+  event.out = { late, saved, die: Math.min(3, die), live: Math.min(3, state.survivors?.live ?? 0), teller: safe.at(-1)?.model ?? null, escorts: (state.rescues ?? []).filter((r) => r.status === 'following').length,
+    came: id === 'police-cruiser' ? (state.safePoints?.length ?? 0) > cars : id !== 'police-patrol' || !late || saved.length > 0 || die === 0, ask: state.pendingEvent?.id === id };
+}
+function drawn(state, board, id, cell, ctx, events) {
   const pl = ctx.curPlayer(state);
   if (id === PORTRAIT_CURSE) {
     const out = killPlayer(state, pl, { log: ctx.log, text: `${pl.name} draws the Haunted Portrait's curse` });
@@ -209,7 +222,8 @@ export function answerEvent(state, board, action, ctx, events) {
   // What was chosen and what came of it, for the screen: the coin, the Obol lost, whether the clock moved, what the tape showed.
   const answer = { type: 'eventAnswer', id: pe.id, seat: pe.seat, cell: pe.cell, choice: action.choice, late: pastMidnight(state) };
   const first = events.push(answer), shift = state.clockShift ?? 0;
-  runEvent(state, board, pe.id, action.choice, pe.cell, ctx, events, action);
+  if (action.cell !== undefined) answer.to = action.cell;
+  witnessed(state, pe.id, answer, () => runEvent(state, board, pe.id, action.choice, pe.cell, ctx, events, action));
   const coin = events.slice(first).find((e) => e.type === 'coin');
   if (pe.id === 'ominous-vhs' && action.choice !== 'skip') {
     const cells = events.slice(first).find((e) => e.type === 'exposed')?.cells ?? [];

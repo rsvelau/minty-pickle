@@ -10,6 +10,7 @@ import { CURSE, CURSED_PARTS, CURSED_PROPS } from './cursedSights.js';
 import { OFFERS } from './offers.js';
 import { HAZARD_PARTS, HAZARD_PROPS } from './hazardSights.js';
 import { OPPORTUNITY_PARTS, OPPORTUNITY_PROPS } from './opportunitySights.js';
+import { TOWN, TOWN_PARTS, TOWN_PROPS } from './townSights.js';
 import { ACTS } from './eventActs.js';
 import { ART } from './eventArt.js';
 
@@ -53,6 +54,8 @@ const WORDS = {
   windowkit: { size: [0.96, 0.23], at: [[0, 1.48, 0.133, 1]], ink: ['#2a1c10', '#d8a62c'] },
   keyhook: { size: [0.5, 0.12], at: [[0, 1.5, 0.008, 1]], ink: ['#2a2a4a', '#d6d2c6'] },
   salesign: { size: [0.8, 0.52], at: [[0, 1.155, -0.007, 1], [0, 1.155, 0.022, 0]], ink: ['#a81c1c', '#d6d2c6'] },
+  doorsign: { size: [0.46, 0.23], at: [[0, -0.27, -0.0175, 1]], ink: ['#2a1c10', '#e6dfcc'] },
+  shopsign: { size: [1.16, 0.56], at: both(0.0365), ink: ['#e8d8a0', '#2f4a3c'] },
   pegs: { size: [0.84, 0.13], at: both(0.0215, 1.215), ink: ['#5a2a1a', '#d8b878'] },
 };
 
@@ -98,7 +101,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     }
     return mats.get(key);
   };
-  const propOf = (name) => characters.propPart(CURSED_PARTS.has(name) ? CURSED_PROPS : HAZARD_PARTS.has(name) ? HAZARD_PROPS : OPPORTUNITY_PARTS.has(name) ? OPPORTUNITY_PROPS : EVENT_PROPS, name);
+  const propOf = (name) => characters.propPart(CURSED_PARTS.has(name) ? CURSED_PROPS : HAZARD_PARTS.has(name) ? HAZARD_PROPS : OPPORTUNITY_PARTS.has(name) ? OPPORTUNITY_PROPS : TOWN_PARTS.has(name) ? TOWN_PROPS : EVENT_PROPS, name);
   // A part of the props with its words (or a drawing) on it, in metres.
   function part(name, text, art = null) {
     const inner = propOf(name);
@@ -122,15 +125,15 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
   }
 
   // Its clip and its props are here (they load with the board: a card can turn up before them).
-  const ready = ({ id, ch, sight, clip }) => ch.has(clip) && (PARTS_OF[id] ?? ['stand', 'thing', 'card']).every((k) => !sight[k] || !!propOf(sight[k]));
+  const ready = ({ id, ch, sight, clip, out }) => (!TOWN[id]?.person || !out?.live || characters.has(`inv:${out.teller}`)) && ch.has(clip) && (PARTS_OF[id] ?? ['stand', 'thing', 'card']).every((k) => !sight[k] || !!propOf(sight[k]));
 
   // Set the scene in front of someone at `at` facing `yaw`. `ch` plays `clip`. Returns the scene, or null.
   // `name`: whose scene it is; likeness(): a canvas of their face; on(event): each of the clips' events as it comes.
   // A Hazard is what stays on the board: `far` metres ahead of them, and open(k) opens it (hazardProps.js).
   // So does a Hiding Spot. `then`: clips to follow `clip`.
   // With a `hold` clip it doesn't end there: it is `held` on that until next() gives it the rest of the scene.
-  function start({ id, ch, at, yaw, sight, clip, hold = null, name = '', likeness = null, on = () => {}, far = AHEAD, open = () => {}, level = () => 1, then = [], eye = null }) {
-    if (!ready({ id, ch, sight, clip })) return null;
+  function start({ id, ch, at, yaw, sight, clip, hold = null, name = '', likeness = null, on = () => {}, far = AHEAD, open = () => {}, level = () => 1, then = [], eye = null, out = {} }) {
+    if (!ready({ id, ch, sight, clip, out })) return null;
     const root = new THREE.Group();
     root.position.copy(at); root.rotation.y = yaw; root.scale.setScalar(m(1));
     const stand = !sight.stand ? new THREE.Group() : part(sight.stand, sight.words.sign, WORDS[sight.stand] ? sight.art : null);
@@ -140,14 +143,24 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
 
     const ev = { ...ch.events[clip] }, sockets = { R: ch.socket('socket_hand_R'), L: ch.socket('socket_hand_L') };
     const flying = [], held = [], done = {},
-      told = new Set(), own = [], lamp = [];
+      told = new Set(), own = [], lamp = [], people = [];
     const eyes = new THREE.Vector3();
     let t = 0, over = false, tail = 0, seed = 7, waiting = false, queue = [...then];
     // What the acts work with (metres, in the scene's frame: x to their left, y up, z ahead of them).
     const kit = {
-      sight, root, stand, far, open, level, eye, ev, done, sound, part, tail: TAIL, stage: hold ? 'find' : 'all', answer: null, clip,
+      id, out, sight, root, stand, far, open, level, eye, ev, done, sound, part, tail: TAIL, stage: hold ? 'find' : 'all', answer: null, clip,
       // A shape of the game's own (glass, sand), in a flat colour: `glow` 0-1, `clear`: how much shows through it.
       shape: (geo, col, { glow = 0, clear = 0 } = {}) => { const o = new THREE.Mesh(geo, plain(col, glow, clear)); o.frustumCulled = false; o.raycast = () => {}; return o; },
+      // Light in the air: its opacity is the act's to set.
+      glow: (geo, col) => { const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexColors: !!geo.attributes.color }); terrainify(mat, { bridge: true }); const o = new THREE.Mesh(geo, mat); o.frustumCulled = false; o.raycast = () => {}; own.push(() => { mat.dispose(); geo.dispose(); }); return o; },
+      // Somebody else in the scene (a model of the roster), playing `loop`.
+      person: (model, loop) => {
+        const them = characters.make(`inv:${model}`), o = new THREE.Group();
+        o.add(them.root); o.scale.setScalar(1 / m(1)); root.add(o);
+        them.play(loop);
+        people.push({ ch: them, loop }); own.push(() => them.dispose());
+        return { root: o, ch: them };
+      },
       // A picture of the game's own, in metres, facing them: draw(g, w, h, ...args) paints it, again whenever it's called.
       // `glow`: it lights itself. `px`: how wide it's drawn.
       picture: (w, h, { glow = 0, clear = false, px = 384 } = {}) => {
@@ -197,12 +210,13 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
         } };
       },
     };
-    const act = (ACTS[sight.act] ?? ACTS[id] ?? ACTS[id === CURSE.id ? CURSE.act : OFFERS[id].name])(kit);
+    const act = (ACTS[sight.act] ?? ACTS[id] ?? ACTS[TOWN[id] ? TOWN[id].act : id === CURSE.id ? CURSE.act : OFFERS[id].name])(kit);
     function tick(dt) {
       if (over) return;
       if (waiting && ch.oneShot?.name !== hold) ch.play(hold);       // (something cut in: a flinch)
       const os = !waiting && ch.oneShot?.name === clip ? ch.oneShot : null;
       t = os ? Math.max(t, os.action.time) : t + dt;
+      for (const p of people) { p.ch.update(dt, {}); if (p.ch.oneShot?.name !== p.loop) p.ch.play(p.loop); }
       root.updateMatrixWorld(true);
       ch.root.updateMatrixWorld(true);
       act(dt, t);
@@ -264,5 +278,11 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     act(0, 0);
     return { tick, stop, rest, next, move, did: (name) => !!done[name] || (ev[name] !== undefined && t >= ev[name]), get held() { return waiting; }, get stage() { return kit.stage; }, root, get over() { return over; }, get t() { return t; }, sight };
   }
-  return { start, ready };
+  // A part's words by themselves, to put on one that is on the board.
+  function words(name, text) {
+    const kind = WORDS[name], o = new THREE.Group(), geo = new THREE.PlaneGeometry(...kind.size);
+    for (const [x, y, z, back, lean = 0] of kind.at) { const p = new THREE.Mesh(geo, wordsMat(text, name)); p.position.set(x, y, z); p.rotation.set(lean, back ? Math.PI : 0, 0); o.add(p); }
+    return o;
+  }
+  return { start, ready, words };
 }

@@ -28,6 +28,8 @@
 //   `afterMidnight` text that replaces theirs from midnight on (designer's
 //   wording, walkthrough round 4). Durations in ⏳ (traps) count rounds and
 //   still work after midnight.
+// `off` marks a card that is out of the game for now (designer, 2026-12-24: the Lost Child, as there are to be no
+// playable children): never dealt, never shown; its rules stay for saved games. EVENT_DECK is the rest.
 // `lasting` marks cards whose effect stays after they resolve. Playing the
 // effects comes later; for now a drawn card is shown and logged, and a drawn
 // Global becomes the one in effect.
@@ -94,7 +96,7 @@ export const EVENT_CARDS = [
   E('trapped-survivor', 'Trapped Survivor', 'decision', 'Pinned under rubble. Live: end your turn now to dig them out; they give you an Equipment card and follow you. Die: leave them.', { survivor: true }),
   E('shaken-nurse', 'Shaken Nurse', 'decision', 'Frozen with fear. Live: give her 2 ◉ Obols to steady her; she patches up everyone within 3 spaces (1 tier of their worst injury) and follows you. Die: leave her.', { survivor: true }),
   // Survivors, second round (designer, 2026-12-04: docs/SURVIVOR_CARDS.md A; rescue.js SURVIVOR_SPEC for what they do in tow).
-  E('lost-child', 'Lost Child', 'decision', 'Hiding under a bench. Live: your movement ends now; they know where things are hidden (expose 2 ❓), and follow you, holding your hand: you can’t investigate while they’re with you. Die: leave them.', { survivor: true }),
+  E('lost-child', 'Lost Child', 'decision', 'Hiding under a bench. Live: your movement ends now; they know where things are hidden (expose 2 ❓), and follow you, holding your hand: you can’t investigate while they’re with you. Die: leave them.', { survivor: true, off: true }),
   E('wounded-deputy', 'Wounded Deputy', 'decision', 'Bleeding by his cruiser. Live: give up a white 🎲 (from your defense or your reserve) to bandage him; he hands you his sidearm (draw Equipment until one with a Mid or Long range skill) and follows you. A hit kills him only on a roll of 1-3. Die: leave him.', { survivor: true }),
   E('drunk-groundskeeper', 'Drunk Groundskeeper', 'decision', 'Passed out by the gate. Live: 1 ◉ Obol for a drink; his key ring opens the nearest locked building (+1 Key), and he stumbles after you: your movement is 1 less each turn. Die: leave him.', { survivor: true }),
   E('priest-at-the-altar', 'Priest at the Altar', 'decision', 'Praying, and won’t stop. Live: take 💥 [S] from the thing that clings to him (free with Faith B+); he blesses you (draw a Holy Equipment card) and follows you, praying: your Spiritual hits are rolled −1. Die: leave him.', { survivor: true }),
@@ -130,5 +132,6 @@ export const MINDSET_CARDS = [
   { id: 'shepherd', name: 'Shepherd', text: 'Your survivors in tow die only from a hit that puts you at Death’s Door (or kills you), not from any hit.' },
 ];
 
+export const EVENT_DECK = EVENT_CARDS.filter((c) => !c.off);
 export const EVENT_BY_ID = Object.fromEntries(EVENT_CARDS.map((c) => [c.id, c]));
 export const MINDSET_BY_ID = Object.fromEntries(MINDSET_CARDS.map((c) => [c.id, c]));

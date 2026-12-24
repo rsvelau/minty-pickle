@@ -38,6 +38,8 @@ import { heldPropOf, propGrow, KIT, SIGNATURE } from '../render/handProps.js';
 import { CURSE, CURSED_PROPS } from './cursedSights.js';
 import { OFFERS, offerClip, offerClips, offerPart } from './offers.js';
 import { BOARDING, OPPORTUNITY_PROPS } from './opportunitySights.js';
+import { TOWN, TOWN_PROPS, CRUISER_PROPS, HELICOPTER_PROPS, townClip } from './townSights.js';
+import { createVisits, LANE } from './townVisits.js';
 import { createTruck, TRUCK_PROPS, TRUCK_SIDE, TRUCK_TOP } from './truck.js';
 import { monsterDoorBanned } from '../game/eventPlay.js';
 import { createHideouts } from './hideouts.js';
@@ -420,7 +422,7 @@ export function createPlay({
     figures.forEach((f, k) => dressSeat(k, seatChoice(k)));
     characters.want(`prop:${KIT}`).catch(() => {});   // the hand props (docs/SKILL_ANIMATIONS.md D4)
     characters.want(`prop:${SIGNATURE}`).catch(() => {});   // the legendaries' and one-offs' own (Phase 5)
-    for (const p of [EVENT_PROPS, CURSED_PROPS, HAZARD_PROPS, OPPORTUNITY_PROPS, TRUCK_PROPS]) characters.want(`prop:${p}`).then(() => { if (p === HAZARD_PROPS) syncHazards(); if (p === OPPORTUNITY_PROPS) syncHideouts(); if (p === TRUCK_PROPS) syncTravel(); }).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
+    for (const p of [EVENT_PROPS, CURSED_PROPS, HAZARD_PROPS, OPPORTUNITY_PROPS, TRUCK_PROPS, TOWN_PROPS, CRUISER_PROPS, HELICOPTER_PROPS]) characters.want(`prop:${p}`).then(() => { if (p === TOWN_PROPS) { for (const [k, o] of travelTokens) if (k.startsWith('hole:')) { group.remove(o); travelTokens.delete(k); } } if (p === HAZARD_PROPS) syncHazards(); if (p === OPPORTUNITY_PROPS) syncHideouts(); if (p === TRUCK_PROPS || p === TOWN_PROPS) syncTravel(); }).catch(() => {});   // the event scenes' (docs/EVENT_SCENES.md)
   }).catch((err) => console.error(err));
 
   // A skill's prop in the hand while its clip plays (docs/SKILL_ANIMATIONS.md D5): attached at the socket as the
@@ -1048,7 +1050,7 @@ export function createPlay({
     const list = s.rescues ?? [];
     const gone = (r) => r.status === 'safe' || r.status === 'gone';
     for (const [id, n] of view.rescues) if (!list.some((r) => r.id === id && !gone(r))) { group.remove(n.fig); n.ch?.dispose(); view.rescues.delete(id); }
-    tickSafePlaces(s);
+    tickSafePlaces(s, dt);
     const tow = new Map();
     for (const r of list) {
       if (gone(r)) continue;
@@ -1088,35 +1090,34 @@ export function createPlay({
   }
   // Safe places for survivors (rescue.js): a Police Cruiser (blue and white) and a Safe House (a green ring at its door).
   view.safeMarks = new Map();
-  const cruiserMat = new THREE.MeshStandardMaterial({ color: 0x2a4a8a, roughness: 0.5 });
-  const cruiserTop = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.5 });
   const houseMat = new THREE.MeshBasicMaterial({ color: 0x58e0a0, transparent: true, opacity: 0.85 });
-  function tickSafePlaces(s) {
+  // (A scene that is still to show one of them coming has it for now.)
+  const bringing = (id) => [scenes.cur, scenes.wait, ...scenes.more].some((c) => c?.id === id);
+  function tickSafePlaces(s, dt) {
     const want = new Map();
-    for (const p of s.safePoints ?? []) want.set(`car:${p.cell}`, { cell: p.cell, car: true });
-    for (const h of s.safeHouses ?? []) if (!h.fallen) want.set(`house:${h.anchor}`, { cell: h.anchor });
-    for (const [k, m] of view.safeMarks) if (!want.has(k)) { group.remove(m); view.safeMarks.delete(k); }
+    for (const p of s.safePoints ?? []) want.set(`car:${p.cell}`, { cell: p.cell, car: true, last: p === s.safePoints.at(-1) });
+    for (const h of s.safeHouses ?? []) if (!h.fallen) want.set(`house:${h.anchor}`, { cell: h.anchor, h, last: h === s.safeHouses.at(-1) });
+    for (const [k, o] of view.safeMarks) if (!want.has(k)) { group.remove(o.root); o.drop?.(); view.safeMarks.delete(k); }
     for (const [k, w] of want) {
-      if (view.safeMarks.has(k)) continue;
-      const p = centreOf(w.cell);
-      let m;
-      if (w.car) {
-        m = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.26), cruiserMat);
-        body.position.y = 0.1;
-        const cab = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.22), cruiserTop);
-        cab.position.y = 0.22;
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.18), new THREE.MeshBasicMaterial({ color: 0xff3040 }));
-        bar.position.y = 0.29;
-        m.add(body, cab, bar);
-      } else {
-        m = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 32).rotateX(-Math.PI / 2).translate(0, 0.016, 0), houseMat);
-        m.renderOrder = 6;
+      let o = view.safeMarks.get(k);
+      if (!o) {
+        if (w.car) {
+          o = visits.car();
+          if (!o) continue;                       // (its model isn't here yet)
+          const { at, yaw } = roadside(w.cell);
+          o.root.position.copy(at); o.root.rotation.y = yaw;
+        } else {
+          const d = doorPose(doorEdges((e) => w.h.doors.includes(e)), w.cell, 'out');
+          o = d && visits.welcome(eventStage.words('doorsign', 'COME IN'));
+          if (d && !o) continue;
+          if (o) { o.root.position.copy(d.at); o.root.rotation.y = d.face; }
+          else { const p = centreOf(w.cell), ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 32).rotateX(-Math.PI / 2).translate(0, 0.016, 0), houseMat); ring.renderOrder = 6; ring.raycast = () => {}; ring.position.copy(p); o = { root: ring }; }   // (no door to hang them by)
+        }
+        group.add(o.root);
+        view.safeMarks.set(k, o);
       }
-      m.raycast = () => {};
-      m.position.set(p.x, p.y, p.z);
-      group.add(m);
-      view.safeMarks.set(k, m);
+      o.root.visible = !(w.last && bringing(w.car ? 'police-cruiser' : 'safe-house'));
+      o.tick?.(dt);
     }
   }
   // Red rings under victims targeted this round.
@@ -1475,7 +1476,7 @@ export function createPlay({
   // What the rules have done already and the scene hasn't come to yet: it shows at the clip's event of that name ('hurt' one
   // blow at a time), or when the scene ends. False when there's no such scene: show it now.
   function later(seat, kind, fn) {
-    const c = [scenes.cur, scenes.wait].find((x) => x && x.seat === seat && (x.answered || x.id === CURSE.id));
+    const c = [scenes.cur, scenes.wait].find((x) => x && x.seat === seat && (x.answered || x.id === CURSE.id || TOWN[x.id]));
     if (!c || view.cutting) return false;
     (c.later ??= []).push({ kind, fn });
     return true;
@@ -1485,6 +1486,8 @@ export function createPlay({
     const kind = HAPPENS[name];
     if (name === 'reveal') sceneSays(c);
     if (name === 'truck') filmTruck(c);
+    if (TOWN[c.id] || c.id === 'hidden-passage') townHappens(c, name);
+    if (c.later && TOWN[c.id]?.hurt === name) { const hits = c.later.filter((x) => x.kind === 'hurt'); c.later = c.later.filter((x) => x.kind !== 'hurt'); for (const x of hits) x.fn(); }
     if (name === 'see' && c.id === CURSE.id) onSceneSays(CURSE.says(g()?.players[c.seat]?.name), false);
     if (name === 'hurt' && c.id === CURSE.id && !c.later && c.auto) { c.falls = true; c.fell = 0; }     // (the review: no rules behind it)
     if (!kind || !c.later) return;
@@ -1498,16 +1501,17 @@ export function createPlay({
   // A Cursed Object's scene comes in two: they find it, and hold it while the player chooses; sceneAnswer() has the rest.
   // `opts.auto`: an answer it gives itself (a scene that is only looked at).
   function eventScene(e, opts = {}) {
-    const clips = MINDSET_CLIPS[e.id] ?? OFFERS[e.id] ?? HAZARDS[e.id] ?? (e.id === CURSE.id && CURSE), cell = e.cell ?? g()?.players?.[e.seat]?.pos;
+    const clips = MINDSET_CLIPS[e.id] ?? OFFERS[e.id] ?? HAZARDS[e.id] ?? TOWN[e.id] ?? (e.id === CURSE.id && CURSE), cell = e.cell ?? g()?.players?.[e.seat]?.pos;
     if (!clips || cell === undefined || view.cutting || !group.visible) return false;
     const sight = opts.board ? BOARDING : opts.sight ? sightById(e.id, opts.sight) : sightFor(e.id, grid, cell, (g()?.turn ?? 0) * 31 + cell);
     if (!sight) return false;
-    const w = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, auto: opts.auto, hides: opts.hides, board: opts.board, says: HAZARDS[e.id] ? [HAZARDS[e.id].says, false] : e.id === 'decrepit-truck' && !opts.board ? [OFFERS[e.id].says(), true] : undefined, patience: opts.patience, since: performance.now() };
-    if (scenes.wait || scenes.cur?.answered) scenes.more.push(w); else scenes.wait = w;
+    const w = { seat: e.seat, cell, id: e.id, sight, short: opts.short, onEnd: opts.onEnd, auto: opts.auto, hides: opts.hides, board: opts.board, out: opts.out ?? e.out ?? {}, says: TOWN[e.id] ? [TOWN[e.id].says(opts.out ?? e.out ?? {}), TOWN[e.id].good(opts.out ?? e.out ?? {})] : HAZARDS[e.id] ? [HAZARDS[e.id].says, false] : e.id === 'decrepit-truck' && !opts.board ? [OFFERS[e.id].says(), true] : undefined, patience: opts.patience, since: performance.now() };
+    for (const n of townCast(w)) characters.want(`inv:${n}`).catch(() => {});
+    if (scenes.wait || scenes.cur?.answered || (scenes.cur && TOWN[scenes.cur.id])) scenes.more.push(w); else scenes.wait = w;
     return true;
   }
   const acting = () => !!scenes.wait || scenes.more.length > 0 || (!!scenes.cur && !scenes.cur.scene.held);
-  const clipOf = (w, short) => (w.board ? BOARDING.clips[short ? 'short' : 'full'] : w.id === CURSE.id ? CURSE.clip : OFFERS[w.id] ? offerClip(w.id, 'find', short, w.sight) : clipFor(w.id, w.sight, short));
+  const clipOf = (w, short) => (w.board ? BOARDING.clips[short ? 'short' : 'full'] : w.id === CURSE.id ? CURSE.clip : OFFERS[w.id] ? offerClip(w.id, 'find', short, w.sight) : TOWN[w.id] ? townClip(w.id, w.out, short) : clipFor(w.id, w.sight, short));
   // What came of it, under the scene: once.
   function sceneSays(c) {
     if (!c.says) return;
@@ -1520,7 +1524,7 @@ export function createPlay({
     if (scenes.wait?.id === e.id) scenes.wait = null;
     if (!c || c.id !== e.id || c.seat !== e.seat) { sceneSays({ seat: e.seat, says }); return; }
     const short = part !== 'leave' && (c.shortAll ?? !firstTime(`${e.id}:${part}`));
-    c.says = says; c.answered = true; c.short = short;
+    c.says = says; c.answered = true; c.short = short; c.to = e.to;
     // Boarding up: at the nearest of the building's doors, on a cut. (None anywhere near: there's nothing more to see.)
     if (part === 'bar' && !toDoor(c)) { endScene(); return; }
     if (!c.filmed) c.filmed = filmScene(c.seat, view.actors[c.seat].face, SHOTS[part === 'bar' ? 'board-up' : c.id] ?? SHOTS.cursed);     // (the camera had gone to the map: a space to pick)
@@ -1529,42 +1533,52 @@ export function createPlay({
   }
   // The doors Wooden Boards has shut to the monster this round: [edge key, the space either side].
   function barredDoors() {
-    const s = g(), out = [];
-    if (!s?.doorBan || s.doorBan.round !== s.round) return out;
+    const s = g();
+    return !s?.doorBan || s.doorBan.round !== s.round ? [] : doorEdges((k, a, b) => monsterDoorBanned(s, { grid }, a, b));
+  }
+  function doorEdges(fits) {
+    const out = [];
     for (const [k, t] of grid.allEdges()) {
       if (!/door/i.test(t) || t === 'boardedDoor') continue;
       const { o, x, y } = parseEdgeKey(k), ax = o === 'v' ? x - 1 : x, ay = o === 'v' ? y : y - 1;
       if (!grid.inBounds(ax, ay) || !grid.inBounds(x, y)) continue;
       const a = grid.index(ax, ay), b = grid.index(x, y);
-      if (monsterDoorBanned(s, { grid }, a, b)) out.push([k, a, b]);
+      if (fits(k, a, b)) out.push([k, a, b]);
     }
     return out;
   }
+  // Standing at the nearest of `doors` to `cell`, facing it: { k, at, face, cell: the space they stand on }, or null.
+  // `side`: 'in' or 'out' of the building; true: whichever they're on.
+  function doorPose(doors, cell, side) {
+    const ids = buildingIds(grid), here = centreOf(cell), home = ids[cell], pick = [];
+    for (const [k, i, j] of doors) for (const [inn, out] of [[i, j], [j, i]]) {
+      const inside = ids[inn] >= 0, want = side === 'in' ? inside && (home < 0 || ids[inn] === home) : side === 'out' ? !inside : home >= 0 ? ids[inn] === home : !inside;
+      if (!want || !grid.cells[inn].walkable) continue;
+      const p = centreOf(inn), q = centreOf(out);
+      pick.push({ k, p, q, inn, d: p.distanceTo(here) + (inside && ids[out] >= 0 ? 0.5 : 0) });
+    }
+    if (!pick.length) return null;
+    const { k, p, q, inn } = pick.sort((x, y) => x.d - y.d)[0], n = new THREE.Vector3(p.x - q.x, 0, p.z - q.z).normalize();
+    return { k, at: new THREE.Vector3((p.x + q.x) / 2, p.y, (p.z + q.z) / 2).addScaledVector(n, WALL_T / 2 + m(0.68)), face: Math.atan2(-n.x, -n.z), cell: inn };
+  }
   // Put them inside the nearest of those doors, facing it: true if there is one. (endScene puts them back.)
   function toDoor(c) {
-    const a = view.actors[c.seat], ids = buildingIds(grid), here = centreOf(c.cell), pick = [];
-    for (const [k, i, j] of barredDoors()) for (const [inn, out] of [[i, j], [j, i]]) {
-      if (ids[inn] < 0 || (ids[c.cell] >= 0 && ids[inn] !== ids[c.cell]) || g().doors?.[k]) continue;
-      const p = centreOf(inn), q = centreOf(out);
-      pick.push({ k, p, q, d: p.distanceTo(here) + (ids[out] >= 0 ? 0.5 : 0) });
-    }
-    if (!pick.length) return false;
-    const { k, p, q } = pick.sort((x, y) => x.d - y.d)[0], n = new THREE.Vector3(p.x - q.x, 0, p.z - q.z).normalize();
+    const a = view.actors[c.seat], d = doorPose(barredDoors().filter(([k]) => !g().doors?.[k]), c.cell, 'in');
+    if (!d) return false;
     c.home = { at: a.at.clone(), face: a.face, vis: a.vis };
-    a.at.set((p.x + q.x) / 2, p.y, (p.z + q.z) / 2).addScaledVector(n, WALL_T / 2 + m(0.68));
-    a.face = Math.atan2(-n.x, -n.z);
+    a.at.copy(d.at); a.face = d.face;
     figures[c.seat].fig.position.copy(a.at); figures[c.seat].fig.rotation.y = a.face;
     c.scene.move(a.at, a.face);
     c.filmed = false;
-    view.barring = k;                // (this one shut, not boarded yet: doorLooks)
+    view.barring = d.k;                // (this one shut, not boarded yet: doorLooks)
     onUsed();
     return true;
   }
   // The camera goes to the truck, from whichever side of it is clear.
-  function filmTruck(c, o = truckView.obj) {
+  function filmTruck(c, o = truckView.obj, wide = 1, up = 0.9, lit = 3) {
     if (!o || !view.follow || view.hold || !c.filmed) return;
-    const at = o.root.position, mid = new THREE.Vector3(at.x, at.y + terrainHeight(at.x, at.z, { bridge: true }) + m(0.9), at.z), foot = new THREE.Vector3(at.x, at.y, at.z), pos = new THREE.Vector3(), from = new THREE.Vector3(), pieces = piecesNear(at, m(9));
-    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), full = m(Math.max(2.2 / tanV, 3 / (tanV * camera.aspect)));
+    const at = o.root.position, mid = new THREE.Vector3(at.x, at.y + terrainHeight(at.x, at.z, { bridge: true }) + m(up), at.z), foot = new THREE.Vector3(at.x, at.y, at.z), pos = new THREE.Vector3(), from = new THREE.Vector3(), pieces = piecesNear(at, m(9));
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), full = m(Math.max(2.2 / tanV, 3 / (tanV * camera.aspect)) * wide);
     let best = -1;
     for (const near of [1, 0.75]) for (const turn of [0.7, -0.7, 0.4, -0.4, 1.2, -1.2, 2.5, -2.5]) {
       const dist = Math.min(full * near, m(14)), y = o.root.rotation.y + turn;
@@ -1574,8 +1588,106 @@ export function createPlay({
       const seen = seenFrom(from, foot, pieces);
       if (seen > best) { best = seen; pos.copy(from); pos.y += lift; }
     }
-    startFilm('search', c.seat, pos, mid, 3, 0.12);
+    startFilm('search', c.seat, pos, mid, lit, 0.12);
     show.kind = 'search';
+  }
+  // --- the plain Events: at a door, or with something the camera goes to (townVisits.js) ---
+  const visits = createVisits({ characters, terrainify, sound: (n) => sfx(n) });
+  // Which of the roster's models a scene needs besides whoever is in it.
+  const townCast = (w) => (TOWN[w.id]?.person && w.out.live ? [w.out.teller ?? 'okoro'] : TOWN[w.id]?.visit === 'stretcher' ? [...visits.cast, w.out.saved?.[0]?.model].filter(Boolean) : TOWN[w.id]?.visit === 'helicopter' ? [w.out.saved?.[0]?.model].filter(Boolean) : []);
+  const townReady = (w) => townCast(w).every((n) => characters.has(`inv:${n}`));
+  // The doors a scene can play at.
+  function townDoors(w) {
+    const s = g();
+    if (w.id === 'safe-house') { const h = s?.safeHouses?.at(-1); return h ? doorEdges((k) => h.doors.includes(k)) : []; }
+    return doorEdges(w.id === 'nailed-shut' ? (k) => s?.doors?.[k] === 'blocked' : () => true);
+  }
+  const roadCell = (i) => i >= 0 && !!grid.cells[i] && grid.cells[i].walkable !== false && (grid.cells[i].sub === 'street' || !!grid.cells[i].bridge);
+  // Where something parks on road space `cell`: on its own side, the longer stretch of road behind it. { at, yaw, from: metres of road behind, on: ahead }
+  function roadside(cell) {
+    const { x, y } = grid.coords(cell), run = (dx, dy) => { let n = 0; while (n < 5 && grid.inBounds(x + dx * (n + 1), y + dy * (n + 1)) && roadCell(grid.index(x + dx * (n + 1), y + dy * (n + 1)))) n++; return n; };
+    const [dx, dy, back] = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([p, q]) => [p, q, run(-p, -q)]).sort((p, q) => q[2] - p[2])[0], at = centreOf(cell);
+    at.x -= dy * m(LANE); at.z += dx * m(LANE);
+    return { at, yaw: Math.atan2(dx, dy), back, on: run(dx, dy) };
+  }
+  const nearestRoad = (cell) => { const p = grid.coords(cell); let best = -1, bd = Infinity; grid.cells.forEach((c, i) => { if (!roadCell(i)) return; const q = grid.coords(i), d = Math.hypot(p.x - q.x, p.y - q.y); if (d < bd) { bd = d; best = i; } }); return best; };
+  const cutTo = (pos, mid, lit, push = 0.12) => { startFilm('search', g()?.cur ?? 0, pos, mid, lit, push); show.kind = 'search'; };
+  function townHappens(c, name) {
+    if (c.id === 'hidden-passage') { if (name === 'cut' && c.to !== undefined && c.filmed) filmTruck(c, { root: { position: centreOf(c.to), rotation: { y: 0 } } }, 0.85, 0.3); return; }
+    const kind = TOWN[c.id].visit;
+    if (kind === 'mates') { if (/^cut/.test(name)) hearing(c); else if (name === 'back' && c.away) { c.away = false; c.filmed = filmScene(c.seat, view.actors[c.seat].face, SHOTS[c.id]); } return; }
+    if (name !== 'cut' || !kind || c.visit) return;
+    c.visit = kind === 'car' ? visitCar(c) : kind === 'helicopter' ? visitHelicopter(c) : visitCrew(c);
+  }
+  // Each of the others in turn, wherever they are, hears it too.
+  function hearing(c) {
+    if (!c.filmed) return;
+    c.mates ??= g().players.map((p, k) => k).filter((k) => k !== c.seat && !g().players[k].dead && view.actors[k]?.at && !running(view.actors[k]) && figures[k]?.fig.visible && !inside(k) && !aboard(k) && figures[k].fig.userData.character?.has('Hear_Scream'));
+    const k = c.mates.shift();
+    if (k === undefined) { if (c.away) townHappens(c, 'back'); return; }
+    if (!filmScene(k, view.actors[k].face ?? 0, SHOTS.mate)) return;
+    c.away = true;
+    figures[k].fig.userData.character.play('Hear_Scream');
+  }
+  // It comes along the road, and pulls up; or doesn't.
+  function visitCar(c) {
+    const cell = c.id === 'police-cruiser' ? g()?.safePoints?.at(-1)?.cell ?? -1 : nearestRoad(c.cell), o = c.out.came === false && c.id === 'police-cruiser' || cell < 0 ? null : visits.car();
+    if (!o) return null;
+    const { at, yaw, back, on } = roadside(cell), stops = c.out.came !== false, dir = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), from = -Math.max(0.6, Math.min(back, 3)), to = stops ? 0 : Math.max(0.6, Math.min(on, 3)), T = c.short ? 1.1 : 1.7;
+    o.root.rotation.y = yaw; o.moving = true;
+    group.add(o.root);
+    let t = 0, was = from;
+    const tick = (dt) => {
+      t += dt;
+      const u = Math.min(1, t / (stops ? T : T * 1.3)), d = stops ? from * (1 - u) * (1 - u) : from + (to - from) * u;
+      o.root.position.copy(at).addScaledVector(dir, d);
+      o.roll((d - was) / m(1)); was = d;
+      o.moving = !stops || u < 1;
+      o.brake = stops && u > 0.35 && u < 1 ? 0.02 * Math.sin(((u - 0.35) / 0.65) * Math.PI) : 0;
+      o.tick(dt);
+    };
+    tick(0);
+    sfx(stops ? 'truck' : 'siren');
+    filmTruck(c, { root: { position: at, rotation: { y: yaw } } });
+    return { tick, end() { group.remove(o.root); o.drop(); } };
+  }
+  // Over the roofs: seen from up there with it, its light on the ground.
+  function visitHelicopter(c) {
+    const up = c.out.saved?.[0]?.model, o = visits.helicopter(up && characters.has(`inv:${up}`) ? up : null);
+    if (!o || !c.filmed) return null;
+    const UP = 11.5, open = grid.cells[c.cell].area === 'indoor' ? nearestRoad(c.cell) : c.cell, over = centreOf(open >= 0 ? open : c.cell), yaw = (view.actors[c.seat].face ?? 0) + 1.2, dir = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), stays = c.out.saved?.length > 0 || !!c.out.late;
+    o.root.rotation.y = yaw;
+    group.add(o.root);
+    let t = 0;
+    const tick = (dt) => {
+      t += dt;
+      const d = stays ? -13 * Math.max(0, 1 - t / 1.4) ** 2 : -11 + 6.2 * t;
+      o.root.position.copy(over).addScaledVector(dir, m(d - 1.9)); o.root.position.y += m(UP);
+      o.set(UP, stays ? 0.14 * Math.max(0, 1 - t / 1.4) : 0.12);
+      o.lift(Math.max(0, Math.min(1, (t - 1.3) / 2.2)), UP, dt);
+      o.tick(dt);
+    };
+    tick(0);
+    sfx('rotor');
+    const g0 = terrainHeight(over.x, over.z, { bridge: true }), mid = over.clone(), tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), dist = m(Math.max(9.4 / tanV, 7 / (tanV * camera.aspect))), pos = new THREE.Vector3();
+    mid.y += g0 + m(UP - 4.6);
+    pos.set(mid.x + Math.sin(yaw + 1) * dist * 0.9, mid.y + dist * 0.3, mid.z + Math.cos(yaw + 1) * dist * 0.9);
+    cutTo(pos, mid, 3);
+    return { tick, end() { group.remove(o.root); o.drop(); } };
+  }
+  // Two of them, and whoever they came for on the stretcher; or an empty one.
+  function visitCrew(c) {
+    const who = c.out.saved?.[0], by = who ? who.cell : c.cell, road = !who || grid.cells[by].area === 'indoor' ? nearestRoad(by) : by, cell = road >= 0 ? road : by, o = visits.crew(who?.model && characters.has(`inv:${who.model}`) ? who.model : null);
+    if (!o || !c.filmed) { o?.drop(); return null; }
+    const ways = filmSides(grid, cell, 0, unlockedFn(g(), board)), start = centreOf(cell), pieces = piecesNear(start, m(4));
+    const [dx, dy] = ways.map((w) => [w, clutter(start, Math.atan2(w[0], w[1]), pieces)]).sort((p, q) => p[1] - q[1])[0]?.[0] ?? [0, 1], yaw = Math.atan2(dx, dy), dir = new THREE.Vector3(dx, 0, dy), PACE = 1.15;
+    o.root.rotation.y = yaw;
+    group.add(o.root);
+    let t = 0;
+    const tick = (dt) => { t += dt; o.root.position.copy(start).addScaledVector(dir, m(-2.7 + PACE * t)); o.tick(dt, PACE); };
+    tick(0);
+    filmTruck(c, { root: { position: start.clone().addScaledVector(dir, m(-0.3)), rotation: { y: yaw } } }, 0.95, 0.9, 6);
+    return { tick, end() { group.remove(o.root); o.drop(); } };
   }
   function startScene(w) {
     scenes.wait = null;
@@ -1598,17 +1710,27 @@ export function createPlay({
       a.face = y - Math.PI / 2;
       f.fig.position.copy(a.at);
     }
+    // At a door: they're there on the cut, and back after. (None that will do: only what it did.)
+    let at = w.cell;
+    if (TOWN[w.id]?.door) {
+      const d = doorPose(townDoors(w), w.cell, TOWN[w.id].door);
+      if (!d) { flushScene(w); sceneSays(w); w.onEnd?.(); return; }
+      w.home = { at: a.at.clone(), face: a.face, vis: a.vis };
+      a.at.copy(d.at); a.face = d.face; at = d.cell;
+      if (w.id === 'safe-house') { view.barring = d.k; onUsed(); }     // (shut: they try it)
+      f.fig.position.copy(a.at);
+    }
     const clip = clipOf(w, short);
     // Hiding where someone else found it: they go in from where it opens (on the cut).
     if (w.hides) { a.at.copy(hz.feet); f.fig.position.copy(a.at); f.fig.rotation.y = a.face; }
     const scene = eventStage.start({ id: w.id, ch, at: a.at, yaw: a.face, sight: w.sight, clip, hold: w.hides || w.board ? null : OFFERS[w.id]?.clips.hold, then: w.hides ? [offerClip(w.id, 'use', true)] : [],
-      name: g()?.players[w.seat]?.name, likeness: () => likeness(a, ch), far: hz ? Math.hypot(hz.at.x - a.at.x, hz.at.z - a.at.z) / m(1) : undefined, open: w.board ? truckView.obj?.open : hz?.open, level: hz?.level, eye: camera, on: (name) => scenes.cur && happened(scenes.cur, name) });
+      name: g()?.players[w.seat]?.name, likeness: () => likeness(a, ch), far: hz ? Math.hypot(hz.at.x - a.at.x, hz.at.z - a.at.z) / m(1) : undefined, open: w.board ? truckView.obj?.open : hz?.open, level: hz?.level, eye: camera, out: w.out, on: (name) => scenes.cur && happened(scenes.cur, name) });
     if (!scene) { flushScene(w); w.onEnd?.(); return; }
     f.fig.rotation.y = a.face;
     const torch = f.fig.userData.torch;
     if (torch) torch.visible = false;
     const back = view.film?.kind === 'search' && botSeat(w.seat);     // (a companion's turn: its own next shot takes over)
-    scenes.cur = { ...w, shortAll: w.short, short, scene, ch, torch, filmed: filmScene(w.seat, a.face, SHOTS[w.sight.shot ?? w.id] ?? SHOTS.cursed), back };
+    scenes.cur = { ...w, shortAll: w.short, short, scene, ch, torch, filmed: filmScene(w.seat, a.face, SHOTS[w.sight.shot ?? w.id] ?? (TOWN[w.id] ? SHOTS['police-patrol'] : SHOTS.cursed), at), back };
     document.body.classList.add('combat-cam');   // (the menus stand aside, as for a blow)
   }
   const furnished = { n: 0, wait: 0 };
@@ -1631,11 +1753,13 @@ export function createPlay({
       const a = view.actors[w.seat], late = performance.now() - w.since > (w.patience ?? ACT_WAIT) * 1000;
       const ch = figures[w.seat]?.fig.userData.character;
       const free = !running(a) && ch && figures[w.seat].dressed === seatChoice(w.seat) && !ch.busy() && !view.hold && !shot.cur && !shot.out && !view.watch && !drops.length
-        && !(furnished.wait > 0) && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipOf(w, true) }) && (!(HAZARDS[w.id] || w.id === HIDING) || !!thingOf(w)) && (!w.board || !!truckView.obj);
+        && !(furnished.wait > 0) && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipOf(w, true), out: w.out }) && townReady(w) && (!(HAZARDS[w.id] || w.id === HIDING) || !!thingOf(w)) && (!w.board || !!truckView.obj);
       if (free) startScene(w); else if (late) { scenes.wait = null; flushScene(w); w.onEnd?.(); }
     }
     if (!c) return;
     if (c.id === 'peculiar-mirror') showLink(c.cell, false);     // (the board's own mirror waits for the scene's to go)
+    if (c.id === 'hidden-passage') showLink(c.cell, false, 'hole');
+    c.visit?.tick(dt);
     c.scene.tick(dt);
     if (c.scene.held) {
       if (c.heldAt === undefined) { c.heldAt = 0; document.body.classList.remove('combat-cam'); onChange(); }     // (the choice comes up)
@@ -1652,7 +1776,9 @@ export function createPlay({
     scenes.cur = null;
     document.body.classList.remove('combat-cam');
     c.scene.stop();
+    c.visit?.end();
     if (c.id === 'peculiar-mirror') showLink(c.cell, true);
+    if (c.id === 'hidden-passage') showLink(c.cell, true, 'hole');
     sceneSays(c);
     if (c.torch) c.torch.visible = true;
     if (c.home) { Object.assign(view.actors[c.seat], c.home); view.barring = null; onUsed(); }     // (their door is boarded: back to where they were)
@@ -1716,7 +1842,7 @@ export function createPlay({
     return c;
   }
   // The scene's shot: near, a little to one side of their face, them and the thing in front of them.
-  function filmScene(seat, face, { turns, up, size, ahead: far = 0.5, over = 0 } = SHOTS.reckless) {
+  function filmScene(seat, face, { turns, up, size, ahead: far = 0.5, over = 0 } = SHOTS.reckless, on = view.actors[seat].vis) {
     const a = view.actors[seat];
     if (!view.follow || view.hold || !a?.at || g()?.tutorial) return false;
     const y = a.at.y + terrainHeight(a.at.x, a.at.z, { bridge: true });
@@ -1725,10 +1851,10 @@ export function createPlay({
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const full = m(Math.max(1.3 / tanV, 1.2 / (tanV * camera.aspect)) * size);
     // The camera stays on their side of the walls (glass hides nothing, so seeing them isn't enough).
-    const c = centreOf(a.vis), { x: cx, y: cy } = grid.coords(a.vis), ids = buildingIds(grid);
+    const c = centreOf(on), { x: cx, y: cy } = grid.coords(on), ids = buildingIds(grid);
     const ours = (p) => {
       const X = cx + Math.round(p.x - c.x), Y = cy + Math.round(p.z - c.z);
-      return grid.inBounds(X, Y) ? ids[grid.index(X, Y)] === ids[a.vis] : ids[a.vis] < 0;
+      return grid.inBounds(X, Y) ? ids[grid.index(X, Y)] === ids[on] : ids[on] < 0;
     };
     const pieces = piecesNear(a.at, full + 0.3), foot = new THREE.Vector3(a.at.x, a.at.y, a.at.z), thing = new THREE.Vector3(a.at.x + fx * m(0.75), a.at.y, a.at.z + fz * m(0.75)), from = new THREE.Vector3(), pos = new THREE.Vector3();
     let best = -1;
@@ -2463,11 +2589,11 @@ export function createPlay({
   // hiding spots and the truck (which rolls from space to space as it's driven).
   const travelTokens = new Map();     // key -> group
   const trucks = createTruck({ characters, terrainify, sound: (n) => sfx(n) }), truckView = { obj: null, wreck: null, moves: [], t: 0 };
-  function showLink(cell, on) { const o = travelTokens.get(`mirror:${cell}`); if (o) o.visible = on; }
+  function showLink(cell, on, kind = 'mirror') { const o = travelTokens.get(`${kind}:${cell}`); if (o) o.visible = on; }
   function syncTravel() {
     const t = g()?.travel;
     const want = new Map();
-    for (const l of t?.passages ?? []) for (const c of [l.a, l.b]) want.set(`hole:${c}`, { c, make: makeHole });
+    for (const l of t?.passages ?? []) for (const c of [l.a, l.b]) want.set(`hole:${c}`, { c, make: () => visits.hatch() ?? makeHole() });
     for (const l of t?.mirrors ?? []) for (const c of [l.a, l.b]) want.set(`mirror:${c}`, { c, make: makeMirror, face: c === l.a ? l.b : l.a });
     syncHideouts();
     for (const [k, obj] of travelTokens) if (!want.has(k)) { group.remove(obj); travelTokens.delete(k); }
@@ -2740,12 +2866,12 @@ export function createPlay({
         case 'card': {
           const read = () => { sfx('card'); onCard({ ...e, player: g()?.players[e.seat] ?? state.players[e.seat] }); };
           if (!(e.tarot && later(e.seat, 'card', read))) read();      // (as each of the three is turned)
-          if (e.deck === 'events' && (MINDSET_CLIPS[e.id] || OFFERS[e.id] || HAZARDS[e.id] || e.id === CURSE.id)) eventScene(e, e.tarot ? { short: true } : {});
+          if (e.deck === 'events' && (MINDSET_CLIPS[e.id] || OFFERS[e.id] || HAZARDS[e.id] || (TOWN[e.id] && !e.out?.ask) || e.id === CURSE.id)) eventScene(e, e.tarot ? { short: true } : {});
           break;
         }
         // An Event's choice is made: the rest of its scene (or just what came of it, if there's none).
         case 'eventAnswer':
-          if (OFFERS[e.id]) sceneAnswer(e);
+          if (OFFERS[e.id]) sceneAnswer(e); else if (TOWN[e.id]) eventScene(e);
           break;
         case 'turn': {
           if (e.truck) truckView.obj?.start();
@@ -2785,7 +2911,7 @@ export function createPlay({
             const inj = g()?.players[e.seat]?.injuries?.[e.attack] ?? 0;
             const tierName = e.outcome === 'injured' ? INJURY_TRACKS[e.attack]?.tiers[Math.max(0, inj - 1)]?.name : null;
             const player = g()?.players[e.seat];
-            closeUp(() => view.actors[e.seat]?.at ?? null, () => {
+            const strike = () => closeUp(() => view.actors[e.seat]?.at ?? null, () => {
               onAttack({ seat: e.seat, cell: e.cell, attack: e.attack });
               // Its tier (attackTiers.js), by name, in its colour.
               const ti = TIER_INFO[e.attackTier];
@@ -2794,6 +2920,7 @@ export function createPlay({
               figures[e.seat]?.fig.userData.character?.hit();
               onAttacked({ ...e, player });
             });
+            if (!later(e.seat, 'end', strike)) strike();     // (not in the middle of a scene)
           }
           break;
         // Objectives (objectives/verbs.js): a word over the site as the pawn arrives.
@@ -3856,6 +3983,7 @@ export function createPlay({
       // Boarded up for this round (Wooden Boards); the one somebody is still nailing is only shut.
       const barred = barredDoors();
       for (const [k] of barred) if (!looks.has(k)) looks.set(k, k === view.barring ? 'locked' : 'blocked');
+      if (view.barring && !looks.has(view.barring)) looks.set(view.barring, 'locked');
       view.barred = barred.length > 0;
       return looks;
     },
