@@ -100,7 +100,7 @@ def _():                             # strings sliding down off a wrong chord, a
     m.put(bell(98, 4.5, 2.2), 0, .55).put(thump(41, 1.6, .5), 0, .8); return room(m.b, 2.8, .32, bright=3000)
 
 # --- investigators ----------------------------------------------------------------------------
-@sound('footstep', -25, 6, .06)
+@sound('footstep', -39, 6, .06)
 def _():                             # a boot on a gritty street: heel, roll, toe
     g = r(.055, .085); m = Mix(.34).put(thump(r(82, 100), .14, .022, 1.5), 0, .75).put(lp(noise(.09), r(480, 750)) * hit_env(.09, .001, .016), 0, 1.5)
     m.put(dirt(.1, 260, .035), .004, .35).put(lp(noise(.08), 900) * hit_env(.08, .003, .014), g, .7).put(dirt(.12, 320, .04), g - .01, .3); return body(m.mono, t60=.3, wet=.10)
