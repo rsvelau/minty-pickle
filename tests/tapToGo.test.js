@@ -7,7 +7,8 @@ import { gridFromMap } from '../src/core/mapFormat.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
 import { reachable, routeTo } from '../src/game/route.js';
-import { planDice, walkBudget, diceFor, moveActions, braceActions, restanceActions } from '../src/game/autoDice.js';
+import { planDice, walkBudget, diceFor, moveActions, braceActions, restanceActions, reservedDie, worstHit } from '../src/game/autoDice.js';
+import { skillStatus } from '../src/game/skills.js';
 import { verifyReplay } from '../src/game/replay.js';
 
 // A street along row 5 with the van at the east end (players start at 18,5), crossed at x = 10.
@@ -168,4 +169,43 @@ test('a stance takes over from dice slotted to move by hand', () => {
   assert.equal(walkBudget(s.state, s.board, planDice(s.state, 'run').move), 2);
   for (const a of restanceActions(s.state, 'run')) assert.ok(s.act(a).ok);
   assert.equal(walkBudget(s.state, s.board, planDice(s.state, 'run').move), 7);
+});
+
+// Guarded keeps a die back (designer, 2026-12-25): the one that matches the worst attack coming, from skills too.
+function fight({ dice, dmg = { fixed: 3 }, ops = null }) {
+  const s = setup({ dice, config: { litDefenseBonus: 0 } });
+  const pos = s.board.grid.index(17, 5);
+  s.state.monsters = [{ id: 'm1', kind: 'malformed-werewolf', pos, prev: -1, hp: 12, maxHp: 12, revealed: true, danger: ops ? [] : [0], dangerTypes: { 0: ['P'] },
+    intents: [{ roll: 1, ability: 0, name: 'Blow', kind: 'physical', text: '', ops: ops ?? [{ op: 'attack', dmg }] }] }];
+  s.pl.inventory.equipment = [{ id: 'railroad-hammer', label: 'Hammer' }];
+  return s;
+}
+test('Guarded keeps the lowest die that matches the worst attack, the best one when none does, none when nothing is coming', () => {
+  const kept = (o) => { const s = fight(o), n = reservedDie(s.state, s.board); return n < 0 ? null : s.state.pool[n].v; };
+  assert.equal(kept({ dice: [6, 3, 4] }), 3);
+  assert.equal(kept({ dice: [6, 2, 5] }), 5);
+  assert.equal(kept({ dice: [1, 2] }), 2);
+  assert.equal(kept({ dice: [4, 6, 2], dmg: { dice: 1 } }), 6);   // a rolled attack: its most
+  assert.equal(kept({ dice: [6, 3], ops: [{ op: 'heal', n: 3 }] }), null);
+  const s = fight({ dice: [6, 3, 4] });
+  assert.equal(worstHit(s.state).dmg, 3);
+  s.state.monsters = [];
+  assert.equal(s.state.pool[reservedDie(s.state, s.board)].v, 6);   // before the monster: an Attack Obol
+  const p = planDice(fight({ dice: [6, 3] }).state, 'guarded');
+  assert.deepEqual(p, { move: [0], defense: [1] });
+});
+test('skills leave the kept die alone; one that needs it is marked, and using it anyway is allowed', () => {
+  const s = fight({ dice: [6, 3] });
+  const swing = () => skillStatus(s.state, s.board, s.pl, { reserve: reservedDie(s.state, s.board) }).find((e) => e.name === 'Bludgeon');
+  assert.deepEqual(swing().action.dice, [0], 'the 6, though the 3 would do');
+  assert.equal(swing().guard, undefined);
+  assert.deepEqual(skillStatus(s.state, s.board, s.pl).find((e) => e.name === 'Bludgeon').action.dice, [1]);   // (no stance: the lowest)
+  s.state.pool[0].spent = true;
+  assert.deepEqual([swing().status, swing().guard, swing().action.dice], ['now', true, [1]]);
+  assert.ok(s.act(swing().action).ok);
+  // Kept to the end of the turn: it guards.
+  const k = fight({ dice: [6, 3] });
+  k.state.pool[0].spent = true;
+  for (const a of braceActions(k.state)) assert.ok(k.act(a).ok);
+  assert.deepEqual(k.state.defSlots, [1]);
 });

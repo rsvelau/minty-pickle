@@ -1158,6 +1158,8 @@ body.mode-game .editor-only, body.mode-game #info, body.mode-game .help { displa
 .use-targets button.on { border-color: var(--accent); background: rgba(217, 164, 106, 0.18); }
 .use-status { margin: 0; min-height: 18px; font-size: 13px; color: #ff9a8a; }
 .use-status.ok { color: #7fd88a; }
+.use-sheet .use-guard { margin: 0; font-size: 13px; color: #e8b26a; }
+.use-die.guard { border-style: dashed; border-color: #6aa8ff; }
 .use-go { min-height: 48px; border-radius: 10px; border: 1px solid #5fcf6a; background: rgba(95, 207, 106, 0.2); color: #e9f7eb; font: 600 16px system-ui, sans-serif; cursor: pointer; }
 .use-go:disabled { opacity: 0.4; cursor: not-allowed; }
 

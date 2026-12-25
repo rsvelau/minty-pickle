@@ -1,7 +1,7 @@
 // The play demo's panels: evidence and cards, Casebook and Field Guide,
 // injuries and the monster's intent, Alchemy and the inventory.
 
-import { tapMode } from './tapMove.js';
+import { tapMode, reserved } from './tapMove.js';
 import { readText, runRange, specOf, canStash } from '../game/rescue.js';
 import { cellLabel } from '../core/state.js';
 import { OBOLS, monsterDef, obolCounts, OBOL_TYPES, INVENTORY_TABS } from './play.js';
@@ -951,7 +951,7 @@ export function renderInventory() {
     `<span class="chip" style="background:${p.colour}"></span>${p.name}</button>`).join('');
   host.querySelectorAll('button').forEach((b) => { b.onclick = () => { inv.player = Number(b.dataset.k); useUI.item = null; renderInventory(); }; });
   if (!SKILL_TABS[inv.tab]) inv.tab = 'skills';
-  const ready = skillStatus(play.session.state, play.board, play.session.state.players[pl.seat]).filter((e) => e.status === 'now' && e.item !== 'answer').length;
+  const ready = skillsOf(pl).filter((e) => e.status === 'now' && !e.guard && e.item !== 'answer').length;
   const tabs = $('#invTabs');
   tabs.innerHTML = Object.entries(SKILL_TABS).map(([id, label]) =>
     `<button type="button" role="tab" data-tab="${id}" class="${id === inv.tab ? 'on' : ''}" aria-selected="${id === inv.tab}">` +
@@ -1005,6 +1005,7 @@ function renderInventoryTab(s, pl, body) {
     const st = statusByKey(pl).get(b.dataset.use);
     if (['force', 'unpin', 'seal', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'hide', 'board'].includes(i0)) {
       // Forcing a blocked door (the 6 is already chosen) or relighting at a memorial: nothing to pick.
+      if (st?.guard && !b.dataset.anyway) { b.dataset.anyway = '1'; b.textContent = 'Use anyway'; toast(GUARD_NOTE); return; }
       launch(b, () => {
         const r = st?.action ? play.session.dispatch(st.action) : { ok: false, error: 'not right now' };
         if (r.ok) closeInventory();
@@ -1022,10 +1023,12 @@ function renderInventoryTab(s, pl, body) {
     renderInventory();
   }; });
 }
+// Each skill's status, leaving alone the die Guarded keeps back (tapMove.js reserved).
+const skillsOf = (pl) => { const st = play.session.state; return skillStatus(st, play.board, st.players[pl.seat], { reserve: pl.seat === st.cur ? reserved() : -1 }); };
+const GUARD_NOTE = '🛡 This die is guarding you.';
 // Each skill's status (src/game/skills.js), by "item:ability".
 function statusByKey(pl) {
-  const st = play.session.state;
-  return new Map(skillStatus(st, play.board, st.players[pl.seat]).map((e) => [`${e.item}:${e.ability}`, e]));
+  return new Map(skillsOf(pl).map((e) => [`${e.item}:${e.ability}`, e]));
 }
 // Ready first: Use now, Almost, Not now, Automatic.
 const GROUPS = [
@@ -1036,7 +1039,7 @@ const GROUPS = [
 ];
 function readySkillsHTML(pl) {
   const st = play.session.state;
-  const list = skillStatus(st, play.board, st.players[pl.seat]);
+  const list = skillsOf(pl);
   return GROUPS.map(([g, label]) => {
     const rows = list.filter((e) => e.status === g);
     if (!rows.length) return '';
@@ -1045,7 +1048,7 @@ function readySkillsHTML(pl) {
       const dice = e.action?.dice?.length ? ` · ${e.action.dice.map((n) => st.pool[n].v).join(' + ')}` : '';
       return abilityRow(a, `<small class="sk-from">${esc(e.card.name)}${g === 'now' ? dice : ''}</small>`,
         g === 'now' ? `<button type="button" class="eq-use go" data-use="${e.item}:${e.ability}">Use</button>` : '',
-        e.why, holderOf(pl));
+        e.guard ? '🛡 Needs the die that is guarding you' : e.why, holderOf(pl));
     }).join('')}</ul></div>`;
   }).join('') || `<p class="inv-empty">${INVENTORY_TABS.equipment.empty}</p>`;
 }
@@ -1060,7 +1063,7 @@ export function openInventory(k = play.state.cur, tab = null) {
 export function renderSkillBadge() {
   const st = play.session.state;
   const pl = st?.players?.[st.cur];
-  const n = pl && play.state.phase !== 'nostart' ? skillStatus(st, play.board, pl).filter((e) => e.status === 'now' && e.item !== 'answer').length : 0;
+  const n = pl && play.state.phase !== 'nostart' ? skillsOf(pl).filter((e) => e.status === 'now' && !e.guard && e.item !== 'answer').length : 0;
   const b = $('#skillBadge');
   b.hidden = !n;
   b.textContent = n ? String(n) : '';
@@ -1306,7 +1309,7 @@ export function renderScouting() {
 // --- The Blessed Cosor's Strike: one of your dice, its value as damage. -----------
 export function openStrike() {
   const st = play.session.state;
-  const e = skillStatus(st, play.board, st.players[st.cur]).find((x) => x.item === 'cosor');
+  const e = skillsOf(st.players[st.cur]).find((x) => x.item === 'cosor');
   Object.assign(useUI, { item: 'cosor', ability: 0, dice: e?.action ? [e.action.die] : [], target: null, raise: [], error: '' });
   openInventory(st.cur, 'skills');
 }
@@ -1314,7 +1317,7 @@ function renderStrikeSheet(body, pl) {
   const s = play.state;
   const st = play.session.state;
   const free = s.pool.map((d, n) => ({ ...d, n })).filter((d) => !d.spent && !s.defSlots.includes(d.n) && !s.slots.includes(d.n));
-  const status = skillStatus(st, play.board, st.players[pl.seat]).find((x) => x.item === 'cosor');
+  const status = skillsOf(pl).find((x) => x.item === 'cosor');
   const m = st.monsters.find((x) => x.kind === 'strigoi');
   const pick = useUI.dice[0];
   const ok = status?.status === 'now' && free.some((d) => d.n === pick);
@@ -1326,6 +1329,7 @@ function renderStrikeSheet(body, pl) {
     <p class="use-label">Strike with one die: its value is the damage.</p>
     <div class="use-dice">${free.map((d) => `<button type="button" class="use-die${d.n === pick ? ' on' : ''}" data-die="${d.n}">${d.v}<small>${d.kind === 'white' ? 'white' : ''}</small>${d.luck ? '<span class="die-clover" aria-hidden="true">🍀</span>' : ''}</button>`).join('') || '<span class="inv-empty">No free dice: roll first, or unslot one.</span>'}</div>
     <p class="use-status ${ok ? 'ok' : ''}">${useUI.error ? esc(useUI.error) : status && status.status !== 'now' ? esc(status.why) : ok ? `✓ ${s.pool[pick].v} damage` : 'Pick a die'}</p>
+    ${pick !== undefined && pick === reserved() ? `<p class="use-guard">${GUARD_NOTE}</p>` : ''}
     <button type="button" class="use-go" ${ok ? '' : 'disabled'}>Strike${ok ? ` for ${s.pool[pick].v}` : ''}</button>
   </div>`;
   body.querySelector('.use-back').onclick = () => { useUI.item = null; renderInventory(); };
@@ -1373,13 +1377,15 @@ function renderUseSheet(body, pl, items) {
   // A target's id and what the rules expect for it.
   const tid = (t) => t.monster ?? t.swarm ?? (t.bramble !== undefined ? `b${t.bramble}` : undefined) ?? t.seat ?? t.edge;
   const tpay = (t) => (t.monster ? { monster: t.monster } : t.swarm ? { swarm: t.swarm } : t.bramble !== undefined ? { bramble: t.bramble } : t.edge ? { edge: t.edge } : { seat: t.seat });
-  const dieChip = (d, on, attr) => `<button type="button" class="use-die${on ? ' on' : ''}" ${attr}="${d.n}">${d.v}<small>${d.kind === 'white' ? 'white' : ''}</small>${d.luck ? '<span class="die-clover" aria-hidden="true">🍀</span>' : ''}</button>`;
+  const kept = reserved(), breaks = useUI.dice.includes(kept);
+  const dieChip = (d, on, attr) => `<button type="button" class="use-die${on ? ' on' : ''}${d.n === kept ? ' guard' : ''}"${d.n === kept ? ' title="Guarding you"' : ''} ${attr}="${d.n}">${d.v}<small>${d.kind === 'white' ? 'white' : ''}</small>${d.luck ? '<span class="die-clover" aria-hidden="true">🍀</span>' : ''}</button>`;
   body.innerHTML = `<div class="use-sheet">
     <button type="button" class="screen-back use-back">‹ Skills</button>
     <b class="use-title">${esc(card.name)} · ${esc(a.name)}</b>
     ${abilitiesHTML({ abilities: [a] }, null, holderOf(pl))}
     ${a.dice ? `<p class="use-label">Slot ${a.dice === 1 ? 'one die' : `${a.dice} dice`}${req ? ` · ${esc(requirementWords(req, a.dice))}${mon && /2x/.test(a.req) ? ` (at least ${2 * actionRoll(mon)})` : ''}` : ''}</p>
       <div class="use-dice">${free.map((d) => dieChip(d, useUI.dice.includes(d.n), 'data-die')).join('') || '<span class="inv-empty">No free dice: roll first, or unslot one.</span>'}</div>` : ''}
+    ${breaks ? `<p class="use-guard">${GUARD_NOTE}</p>` : ''}
     ${a.obols ? `<p class="use-label">Costs ${a.obols} Obol${a.obols === 1 ? '' : 's'} (any colour): you have ${pl.inventory.obolcraft.length}.</p>` : ''}
     ${fx.raise ? `<p class="use-label">Raise ${fx.raise === 1 ? 'one other die' : `${fx.raise} other dice`} to ${fx.to}</p>
       <div class="use-dice">${free.filter((d) => !useUI.dice.includes(d.n)).map((d) => dieChip(d, useUI.raise.includes(d.n), 'data-raise')).join('')}</div>` : ''}
@@ -1389,7 +1395,7 @@ function renderUseSheet(body, pl, items) {
       <div class="use-targets">${curseOptions(mon, MONSTER_BY_ID[mon.kind]).map((n, j) => `<button type="button" class="${(useUI.curse ?? curseOptions(mon, MONSTER_BY_ID[mon.kind])[0]) === n ? 'on' : ''}" data-curse="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
     ${fx.manual ? '<p class="use-label">✋ Paid for and logged here; resolve its effect at the table.</p>' : ''}
     <p class="use-status ${reqOk ? 'ok' : ''}">${useUI.error ? esc(useUI.error) : a.dice ? (reqOk ? '✓ Ready' : useUI.dice.length === a.dice ? '✕ These dice don’t meet the requirement' : '') : ''}</p>
-    <button type="button" class="use-go" ${(a.dice && !reqOk) || (targeted && !targets.length) ? 'disabled' : ''}>Use ${esc(a.name)}</button>
+    <button type="button" class="use-go" ${(a.dice && !reqOk) || (targeted && !targets.length) ? 'disabled' : ''}>${breaks ? 'Use anyway' : `Use ${esc(a.name)}`}</button>
   </div>`;
   body.querySelector('.use-back').onclick = () => { useUI.item = null; renderInventory(); };
   body.querySelectorAll('[data-die]').forEach((b) => { b.onclick = () => {

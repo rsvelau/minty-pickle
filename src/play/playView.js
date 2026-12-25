@@ -59,7 +59,7 @@ import { erlkingStatus } from '../game/erlking.js';
 import { nachStatus, isNach } from '../game/nachzehrer.js';
 import { hagStatus } from '../game/hag.js';
 import { legsStatus } from '../game/manananggal.js';
-import { tapMode, tapUpdate, tapStatus } from './tapMove.js';
+import { tapMode, tapUpdate, tapStatus, reserved } from './tapMove.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 export let PIPS, choiceButtons, projTmp, gameConfig, play;
@@ -560,7 +560,10 @@ export function renderTray() {
   // While rolling, every die tumbles.
   $('#trayPool').innerHTML = s.pool.map((d, n) =>
     dieHTML(rolling ? { ...d, v: 1 + ((s.rollFace + n * 2) % 6) } : d, s.slots.includes(n) || s.defSlots.includes(n) ? 'used' : d.spent && !rolling ? 'expended' : '')).join('');
-  [...$('#trayPool').querySelectorAll('button.tdie')].forEach((b, n) => { b.onclick = () => play.toggleSlot(n, trayTarget); });
+  [...$('#trayPool').querySelectorAll('button.tdie')].forEach((b, n) => { b.onclick = () => {
+    if (trayTarget === 'move' && n === reserved()) toast('🛡 That die was guarding you. Tap it again to take it back.');
+    play.toggleSlot(n, trayTarget);
+  }; });
   // Luck (stats.js): a few times a game, tap a die, then ▲ or ▼ to nudge it by 1.
   const full = play.session.state;
   const left = full && !rolling ? luckLeft(full, full.players[full.cur]) : 0;

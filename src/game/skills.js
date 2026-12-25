@@ -66,12 +66,19 @@ function combos(list, k) {
   return out;
 }
 
-export function skillStatus(state, board, pl) {
+// `reserve`: a die kept back for Defense (autoDice.js reservedDie; -1: none). Skills use the other dice; one that can only be
+// done with that die is still 'now', marked `guard` (the screen warns).
+export function skillStatus(state, board, pl, { reserve = -1 } = {}) {
+  if (!(reserve >= 0) || !pl) return statusList(state, board, pl);
+  const all = statusList(state, board, pl);
+  return statusList(state, board, pl, reserve).map((e, k) => (e.status !== 'now' && all[k]?.status === 'now' ? { ...all[k], guard: true } : e));
+}
+function statusList(state, board, pl, skip = -1) {
   const out = [];
   if (!pl) return out;
   const mine = state.players[state.cur] === pl;
   const free = (state.pool ?? []).map((d, n) => ({ ...d, n }))
-    .filter((d) => !d.spent && !(state.defSlots ?? []).includes(d.n) && !(state.slots ?? []).includes(d.n));
+    .filter((d) => !d.spent && d.n !== skip && !(state.defSlots ?? []).includes(d.n) && !(state.slots ?? []).includes(d.n));
   pl.inventory.equipment.forEach((item, i) => {
     const card = EQUIPMENT_BY_ID[item.id];
     if (!card) return;

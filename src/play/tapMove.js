@@ -11,7 +11,7 @@ import { play, gameConfig, saveConfig, renderPlay, dieHTML, setTrayMin, trayMini
 import { botActing, othersActing } from './bots.js';
 import { canSkipToMidnight, isMidnight } from '../game/rules.js';
 import { reachable } from '../game/route.js';
-import { STANCES, planDice, walkBudget, diceFor, moveActions, braceActions, restanceActions } from '../game/autoDice.js';
+import { STANCES, planDice, walkBudget, diceFor, moveActions, braceActions, restanceActions, reservedDie } from '../game/autoDice.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 
 // Behind the shoulder, and not looking down from above: the arrows steer, not taps on the board.
@@ -26,6 +26,9 @@ export const tapMode = () => ui.tool === 'play' && !!st() && play.state.movement
 const mine = () => tapMode() && !botActing() && !othersActing();
 export const stance = () => (STANCES[gameConfig.stance] ? gameConfig.stance : 'balanced');
 
+// The die Guarded keeps back for Defense (game/autoDice.js), or -1: skills leave it alone, and spending it warns first.
+export const reserved = () => (mine() && stance() === 'guarded' && ['slotting', 'choosing', 'asking'].includes(st().phase) ? reservedDie(st(), play.board) : -1);
+
 // What they can reach now: { plan, budget, field } (field: route.js reachable), or null when they can't walk.
 let cache = { key: '', reach: null };
 export function reachNow() {
@@ -33,7 +36,7 @@ export function reachNow() {
   if (!mine() || !['slotting', 'choosing'].includes(s.phase) || play.state.phase === 'rolling') return null;
   const key = [s.gameId, s.logN, s.turn, s.phase, s.steps, s.players[s.cur].pos, stance(), s.slots.join('.'), s.defSlots.join('.'), s.pool.map((d) => `${d.v}${d.spent ? 'x' : ''}`).join('.')].join('|');
   if (cache.key !== key) {
-    const plan = planDice(s, stance());
+    const plan = planDice(s, stance(), play.board);
     const budget = walkBudget(s, play.board, plan.move);
     cache = { key, reach: { plan, budget, field: budget > 0 ? reachable(s, play.board, budget) : new Map() } };
   }
@@ -74,7 +77,7 @@ export function setStance(id) {
   gameConfig.stance = id;
   saveConfig();
   dealing = true;   // (one change on the board, however many dice change hands)
-  try { if (reachNow()) for (const a of restanceActions(st(), id)) send(a); } finally { dealing = false; }
+  try { if (reachNow()) for (const a of restanceActions(st(), id, play.board)) send(a); } finally { dealing = false; }
   renderPlay();
   tapUpdate();   // (the lit spaces, the view and the bar)
 }

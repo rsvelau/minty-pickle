@@ -3,19 +3,58 @@
 // until the screen (play/tapMove.js) plays them as ordinary 'slot' actions, so the rules, replays and online play see
 // the same moves as slotting by hand. Dice the player has slotted by hand are left as they are. Pure.
 import { movePreview, firstMoveExtra } from './rules.js';
+import { defenseCalc } from './combat.js';
+import { MONSTER_BY_ID } from './cards/monsters.js';
 
 export const STANCES = {
   run: { label: 'Run', note: 'Every die can move you; what you don’t use guards you at the end of the turn' },
   balanced: { label: 'Balanced', note: 'Your best die moves you, the next guards you' },
-  guarded: { label: 'Guarded', note: 'Your best dice guard you; the rest move you' },
+  guarded: { label: 'Guarded', note: 'Keeps back a die that blocks the worst attack coming, from skills too; the rest move you' },
 };
 const spent = (state, n) => !!state.pool[n]?.spent;
 // Dice still in hand: not spent, not slotted. Best first.
 const inHand = (state) => state.pool.map((d, n) => ({ v: d.v, n }))
   .filter(({ n }) => !spent(state, n) && !state.slots.includes(n) && !state.defSlots.includes(n)).sort((a, b) => b.v - a.v || a.n - b.n);
 
+// The most damage one attack could do before their next turn: { dmg, type } from what the monsters have declared, whether
+// or not it reaches them where they stand (they may still walk). An Attack Obol's 6 before the monster is out, and for a
+// monster whose blows aren't printed as numbers.
+const TYPE = { physical: 'P', mental: 'M', spiritual: 'S' };
+export function worstHit(state) {
+  const seat = state.cur, out = (state.monsters ?? []).filter((m) => m.pos >= 0 && m.hp !== 0 && !m.stunned && !m.fleeing);
+  if (!out.length) return (state.monsters ?? []).some((m) => m.pos >= 0 && m.hp !== 0) ? { dmg: 0, type: null } : { dmg: 6, type: null };
+  let worst = { dmg: 0, type: null };
+  for (const m of out) {
+    let known = false;
+    for (const it of m.intents ?? []) for (const o of it.ops ?? []) {
+      if (!o.dmg) continue;
+      known = true;
+      const dmg = (o.dmg.fixed ?? 0) + (o.dmg.dice ?? 0) * 6;
+      if (dmg > worst.dmg) worst = { dmg, type: TYPE[it.kind] ?? MONSTER_BY_ID[m.kind]?.evidence?.attack ?? null };
+    }
+    if (!known && (!m.intents?.length || (m.danger ?? []).includes(seat)) && worst.dmg < 6) worst = { dmg: 6, type: null };
+  }
+  return worst;
+}
+// Guarded always keeps a die back (designer, 2026-12-25): the lowest in hand that matches that attack, else the one that
+// blocks the most. -1: nothing to keep (Defense already holds, no slot free, no dice, or nothing coming).
+export function reservedDie(state, board = null) {
+  const dice = inHand(state), pl = state.players?.[state.cur];
+  if (!pl || !dice.length || state.defSlots.length >= state.maxDefense) return -1;
+  const { dmg, type } = worstHit(state);
+  if (!dmg) return -1;
+  const value = (ns) => {
+    const defense = ns.map((n) => ({ ...state.pool[n] }));
+    return board ? Math.max(0, defenseCalc({ ...pl, defense }, type, { state, board }).value - (pl.defenseUsed ?? 0)) : defense.reduce((t, d) => t + d.v, 0);
+  };
+  if (state.defSlots.length && value(state.defSlots) >= dmg) return -1;
+  const can = dice.map(({ v, n }) => ({ v, n, block: value([...state.defSlots, n]) })).sort((a, b) => a.v - b.v || a.n - b.n);
+  const match = can.find((d) => d.block >= dmg && (d.v >= dmg || state.defSlots.length));
+  return (match ?? can.reduce((a, d) => (d.block > a.block ? d : a))).n;
+}
+
 // { move: [die...], defense: [die...] }: the dice in hand (and any slotted by hand) as the stance would play them.
-export function planDice(state, stance = 'balanced') {
+export function planDice(state, stance = 'balanced', board = null) {
   const dice = inHand(state);
   const move = state.slots.filter((n) => !spent(state, n)), defense = [...state.defSlots];
   const canMove = () => dice.length > 0 && !state.noMove && !byHand && state.slots.filter((n) => spent(state, n)).length + move.length < state.maxSlots;
@@ -23,7 +62,11 @@ export function planDice(state, stance = 'balanced') {
   const byHand = move.length > 0;   // dice put in Movement by hand: those are the move
   const moved = state.pool.some((d) => d.spent && !d.usedFor);
   const take = (to) => to.push(dice.shift().n);
-  if (stance === 'guarded') while (canGuard()) take(defense);
+  if (stance === 'guarded') {
+    const kept = reservedDie(state, board);
+    if (kept >= 0) defense.push(...dice.splice(dice.findIndex((d) => d.n === kept), 1).map((d) => d.n));
+    while (canGuard()) take(defense);
+  }
   if (stance === 'balanced') {
     if (canMove() && !(moved && dice.length === 1 && canGuard())) take(move);   // (once they have moved, the last die guards)
     if (canGuard()) take(defense);
@@ -35,13 +78,13 @@ export function planDice(state, stance = 'balanced') {
 // A stance picked mid-turn deals the dice again (designer, 2026-12-25): the slot actions that take back every die it would
 // use otherwise, from Movement and from Defense. Dice already walked with, and Defense dice locked in by investigating,
 // stay. A die that would guard anyway stays in Defense, as long as that leaves the same dice to move with.
-export function restanceActions(state, stance) {
+export function restanceActions(state, stance, board = null) {
   const fixed = state.defSlots.filter((n) => spent(state, n) || (state.defLocked ?? []).includes(n));
   const loose = state.defSlots.filter((n) => !fixed.includes(n));
   const freed = { ...state, slots: state.slots.filter((n) => spent(state, n)), defSlots: fixed };
-  const plan = planDice(freed, stance);
+  const plan = planDice(freed, stance, board);
   const keep = loose.filter((n) => plan.defense.includes(n));
-  const same = planDice({ ...freed, defSlots: [...fixed, ...keep] }, stance).move.join() === plan.move.join();
+  const same = planDice({ ...freed, defSlots: [...fixed, ...keep] }, stance, board).move.join() === plan.move.join();
   return [
     ...state.slots.filter((n) => !spent(state, n)).map((die) => ({ type: 'slot', die, to: 'move' })),
     ...loose.filter((n) => !same || !keep.includes(n)).map((die) => ({ type: 'slot', die, to: 'defense' })),

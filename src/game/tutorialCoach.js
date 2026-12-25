@@ -11,7 +11,7 @@ import { luckLeft } from './stats.js';
 import { isMidnight, unlockedFn, canSkipToMidnight } from './rules.js';
 import { skillStatus } from './skills.js';
 import { cellRange, RANGE } from './cards/injuries.js';
-import { planDice, walkBudget, diceFor, moveActions, braceActions } from './autoDice.js';
+import { planDice, walkBudget, diceFor, moveActions, braceActions, reservedDie } from './autoDice.js';
 import { reachable } from './route.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { RECIPE_BY_ID, blocked, payFor } from './obolcraft.js';
@@ -77,7 +77,7 @@ function resupply(state, board) {
 // Tap to go: the space to tap now. The goal if it is in reach, else the space in reach that leaves the least way to go;
 // after midnight, the nearest space beside the wolf. Null when nothing in reach is any nearer.
 function walkNext(state, board, goal, midnight, stance) {
-  const plan = planDice(state, stance);
+  const plan = planDice(state, stance, board);
   const budget = walkBudget(state, board, plan.move);
   if (budget <= 0 || goal < 0) return null;
   const seat = state.cur, from = state.players[seat].pos;
@@ -145,12 +145,13 @@ function suggest(state, board, stance, tap) {
     // (Tap to go: the best die still in hand guards at the end of the turn, so a skill never takes the last one.)
     if (tap && danger && free.length === 1 && !state.defSlots.length) return { type: 'end', seat };
     if (!tap && danger && !state.defSlots.length && free.length) return { type: 'slot', seat, die: high().n, to: 'defense' };
-    const skills = skillStatus(state, board, pl).filter((e) => e.a.fx?.target === 'monster');
+    const reserve = tap && stance === 'guarded' ? reservedDie(state, board) : -1;   // (kept back for Defense: never suggested for a skill)
+    const skills = skillStatus(state, board, pl, { reserve }).filter((e) => !e.guard && e.a.fx?.target === 'monster');
     const ready = skills.filter((e) => e.status === 'now' && e.action).sort((a, b) => sliverFirst(a) - sliverFirst(b));
     if (ready.length) return ready[0].action;
     // A pip short for the silver (Pierce on 2-3): Luck nudges a 4 down (or a 1 up).
     const pierce = skills.find((e) => e.card.id === 'silver-letter-opener' && e.status === 'almost' && /don’t make/.test(e.why));
-    const nudge = pierce && free.find((d) => d.v === 4 || d.v === 1);
+    const nudge = pierce && free.find((d) => d.n !== reserve && (d.v === 4 || d.v === 1));
     if (nudge && luckLeft(state, pl) > 0) return { type: 'luck', seat, die: nudge.n, dir: nudge.v === 4 ? -1 : 1 };
   }
   if (tap) return (stopped && !near && walkNext(state, board, goal, midnight, stance)) || { type: 'end', seat };
