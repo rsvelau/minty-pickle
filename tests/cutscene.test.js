@@ -68,9 +68,8 @@ test('where the rescue is staged: where Mikey fell on the street, else the fight
   assert.deepEqual(rescueVars(at('D10'), grid), { fall: 'D14', ambush: false });
   assert.deepEqual(rescueVars(at('K14'), grid), { fall: 'D14', ambush: false });   // (the van stops there)
   assert.deepEqual(rescueVars(null, grid), { fall: 'D14', ambush: false });
-  // (the ambush needs the street in front of him for the camera: one space clear of the Boutique's wall)
-  for (const l of ['D14', 'D10']) assert.deepEqual(rescueVars({ ...at(l), tutorial: { end: { reason: 'ambush' } } }, grid), { fall: 'E14', ambush: true });
-  assert.deepEqual(rescueVars({ ...at('G14'), tutorial: { end: { reason: 'ambush' } } }, grid), { fall: 'G14', ambush: true });
+  // (after the ambush, one place wherever he fell: near the Bar)
+  for (const l of ['D14', 'D10', 'G14']) assert.deepEqual(rescueVars({ ...at(l), tutorial: { end: { reason: 'ambush' } } }, grid), { fall: 'H14', ambush: true });
 });
 
 test("the rescue's lines are the designer's: every say has one", () => {

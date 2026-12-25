@@ -7,6 +7,8 @@ import { FIGHT_SPOT, AMBUSH } from '../game/tutorialNight.js';
 // wolf over him. The van comes up Row 14 from the east, straight through the road closure at M14 (barricades and
 // cones fly), and stops at K14 short of the wrecked car. Dylan jumps out and fires; the wolf runs (designer, 2026-12-18: it runs, a hook
 // for later): out of the light and out of frame in a moment. Monica lights the street, Susan drags Mikey to the van. Fade to black.
+// Where Mikey stands in the ambush, in the street by the Bar's window, and spots round him.
+const SPOT = (dx = 0, dz = 0, dy = 0) => ({ at: 'J14', dx: 0.35 + dx, dz: -0.15 + dz, ...(dy ? { dy } : {}) });
 export const RESCUE = {
   id: 'rescue',
   cast: {
@@ -23,20 +25,22 @@ export const RESCUE = {
     susan: { investigator: 'susan', at: 'K14', hidden: true },
   },
   steps: [
-    // --- The ambush (the night ended on the second wolf: vars.ambush; designer, 2026-12-19) ------------------------
-    // Mikey stands over the first wolf's body. Glass bursts out of the Bar's window behind him (AMBUSH.from, the
-    // Glass Broken Outward window); the second wolf lands in the street, runs him down from behind and hits him as
-    // he turns. He falls (Death). An earlier fall (vars.ambush false) opens on him already down.
+    // --- The ambush (the night ended on the second wolf: vars.ambush; designer, 2026-12-19 and 2026-12-26) ----------
+    // One held shot, no cut: the camera on Mikey's face as he looks down at the first wolf's body, the Bar's lit window
+    // (AMBUSH.from) over his shoulder. The glass bursts out, the second wolf lands in the street and runs up to him
+    // from the window's side; it strikes in clear view, under 2 s after the glass, and he falls (Death). It is staged by
+    // the Bar: from further down the street the brambles and the wrecked car hide the window. An earlier fall
+    // (vars.ambush false) opens on him already down.
     { if: '!ambush', die: 'mikey', instant: true },
-    { if: 'ambush', place: 'mikey', at: '$fall', face: { at: '$fall', dx: -1 } },
-    { if: 'ambush', place: 'wolf', at: { at: AMBUSH.from, dz: -0.42 }, face: { at: AMBUSH.leap, dz: 0.3 } },
+    { if: 'ambush', place: 'mikey', at: SPOT(), face: SPOT(-1, -0.2) },
+    { if: 'ambush', place: 'corpse', at: SPOT(-0.5, 0.05), face: SPOT(-1.5, 0.05) },
+    { if: 'ambush', place: 'wolf', at: { at: AMBUSH.from, dz: -0.42 }, face: '@mikey' },
     { if: 'ambush', hide: 'wolf' },
     { if: 'ambush', show: 'corpse' },
-    { if: 'ambush', cam: { look: '@mikey', yaw: 100, pitch: 16, dist: 1.1 } },
+    { if: 'ambush', cam: { from: SPOT(-0.55, -0.2, 0.06), look: SPOT(0, 0.08, 0.1) } },
+    { if: 'ambush', light: 'ambush', at: SPOT(-0.2, 0.2), colour: '#ffd9a0', power: 2.5, reach: 2, over: 0.1 },   // (the street is too dark to see it by)
     { if: 'ambush', fade: 'in', over: 1.0 },
-    { if: 'ambush', wait: 0.9 },
-    { if: 'ambush', cam: { from: { at: AMBUSH.leap, dx: -0.4, dz: 0.25, dy: 0.06 }, look: { at: AMBUSH.from, dz: -0.5, dy: 0.15 } } },
-    { if: 'ambush', wait: 0.6 },
+    { if: 'ambush', wait: 1.3 },
     { if: 'ambush', together: [
       { flash: '#dfe8ff', over: 0.15 },
       { sfx: 'smash' },
@@ -45,16 +49,9 @@ export const RESCUE = {
       { show: 'glass' },
       { shatter: 'glass', drop: 1.0, speed: 3, wait: false },
       { anim: 'wolf', clip: 'Leap', wait: false },
-      { move: 'wolf', path: [{ at: AMBUSH.leap, dz: 0.05 }], lift: 1.0, leap: 0.3, speed: 9 },
-      { cam: { from: { at: AMBUSH.leap, dx: -0.4, dz: 0.25, dy: 0.06 }, look: '@wolf' }, over: 0.5 },
+      { move: 'wolf', path: [SPOT(0.5, 0.42)], lift: 0.6, leap: 0.3, speed: 5 },
     ] },
-    // Then his face, from over the first wolf's body, the second coming up the street behind him (designer, 2026-12-26:
-    // the camera on his front, the monster in clear view as it strikes, and under 2 s from the cut to the blow): it is
-    // placed close, not run the length of the street, and comes in on the side of the frame he isn't covering.
-    { if: 'ambush', place: 'wolf', at: { at: '$fall', dx: 1.85, dz: 0.12 }, face: '@mikey' },
-    { if: 'ambush', cam: { from: { at: '$fall', dx: -0.55, dz: 0.14, dy: 0.04 }, look: { at: '$fall', dz: 0.058, dy: 0.1 } } },
-    { if: 'ambush', light: 'ambush', at: { at: '$fall', dx: -0.1, dz: 0.35 }, colour: '#ffd9a0', power: 2.5, reach: 2 },   // (the street is too dark to see it by)
-    { if: 'ambush', move: 'wolf', path: [{ at: '$fall', dx: 0.3, dz: 0.09 }], run: true, speed: 10 },
+    { if: 'ambush', move: 'wolf', path: [SPOT(0.2, 0.23)], run: true, speed: 6 },
     { if: 'ambush', together: [
       { face: 'mikey', to: '@wolf', over: 0.35 },
       { anim: 'mikey', clip: 'Startle_Turn', wait: false },
@@ -68,7 +65,11 @@ export const RESCUE = {
     { if: 'ambush', light: 'ambush', power: 0, over: 0.6, wait: false },
     { if: 'ambush', wait: 0.6 },
     // --- Mikey on the road, the wolf standing over him ---------------------------------------------------------------
-    { cam: { look: '@mikey', yaw: 75, pitch: 24, dist: 1.0 }, over: 0.6 },
+    // (A cut: on down the street to where the van has room to pull up.)
+    { if: 'ambush', place: 'mikey', at: '$fall', face: { at: '$fall', dx: 1 } },
+    { if: 'ambush', place: 'corpse', at: { at: '$fall', dx: -0.55, dz: -0.05 }, face: { at: '$fall', dx: -1 } },
+    { if: 'ambush', place: 'wolf', at: { at: '$fall', dx: 0.42, dz: 0.08 }, face: '@mikey' },
+    { cam: { look: '@mikey', yaw: 75, pitch: 24, dist: 1.0 } },
     { if: '!ambush', fade: 'in', over: 1.2 },
     { cam: { look: '@mikey', yaw: 105, pitch: 34, dist: 1.4 }, over: 3, wait: false },
     { say: 'rescue.1', who: 'Narrator' },
@@ -156,17 +157,19 @@ export const RESCUE = {
 };
 
 // Where the rescue happens: Mikey's cell when he fell on the street between the fight spot and the van's stop
-// (D14 to I14), else the fight spot; for the ambush E14 at the nearest, so the camera has street in front of him. (Earlier falls, elsewhere, are staged at the fight spot: the scene opens on a
+// (D14 to I14), else the fight spot. (Earlier falls, elsewhere, are staged at the fight spot: the scene opens on a
 // fade, after the board has shown where he fell.)
+// After the ambush (staged by the Bar), always H14, the next clear stretch of the same street.
 export function rescueVars(state, grid) {
   const ambush = state?.tutorial?.end?.reason === 'ambush';
+  if (ambush) return { fall: 'H14', ambush };
   const pos = state?.players?.[0]?.pos ?? -1;
   if (pos >= 0 && grid) {
     const { x, y } = grid.coords(pos);
     const c = grid.cells[pos];
-    if (y === 13 && x >= 3 && x <= 8 && c?.area === 'outdoor' && c?.walkable) return { fall: cellLabel(ambush ? Math.max(x, 4) : x, y), ambush };
+    if (y === 13 && x >= 3 && x <= 8 && c?.area === 'outdoor' && c?.walkable) return { fall: cellLabel(x, y), ambush };
   }
-  return { fall: ambush ? 'E14' : FIGHT_SPOT, ambush };
+  return { fall: FIGHT_SPOT, ambush };
 }
 
 // Home again (designer, 2026-12-19), on Home Base's factory board (play/homeBoard.js stage: people 1.7x), straight
