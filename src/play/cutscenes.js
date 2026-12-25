@@ -48,20 +48,24 @@ export const RESCUE = {
       { move: 'wolf', path: [{ at: AMBUSH.leap, dz: 0.05 }], lift: 1.0, leap: 0.3, speed: 9 },
       { cam: { from: { at: AMBUSH.leap, dx: -0.4, dz: 0.25, dy: 0.06 }, look: '@wolf' }, over: 0.5 },
     ] },
-    // It runs him down from behind, in one held shot from high up the street behind it (designer, 2026-12-19: both in
-    // frame when it hits): the wolf runs in under the camera, Mikey turns toward us into the blow and falls away.
-    { if: 'ambush', cam: { from: { at: '$fall', dx: 0.95, dz: -0.4, dy: 0.3 }, look: { at: '$fall', dx: 0.12, dz: 0.03, dy: 0.08 } } },
-    { if: 'ambush', move: 'wolf', path: [{ at: AMBUSH.leap, dx: -0.4, dz: -0.25 }, { at: 'J14', dz: -0.3 }, { at: '$fall', dx: 0.42, dz: 0.08 }], run: true, speed: 10 },
+    // Then his face, from over the first wolf's body, the second coming up the street behind him (designer, 2026-12-26:
+    // the camera on his front, the monster in clear view as it strikes, and under 2 s from the cut to the blow): it is
+    // placed close, not run the length of the street, and comes in on the side of the frame he isn't covering.
+    { if: 'ambush', place: 'wolf', at: { at: '$fall', dx: 1.85, dz: 0.12 }, face: '@mikey' },
+    { if: 'ambush', cam: { from: { at: '$fall', dx: -0.55, dz: 0.14, dy: 0.04 }, look: { at: '$fall', dz: 0.058, dy: 0.1 } } },
+    { if: 'ambush', light: 'ambush', at: { at: '$fall', dx: -0.1, dz: 0.35 }, colour: '#ffd9a0', power: 2.5, reach: 2 },   // (the street is too dark to see it by)
+    { if: 'ambush', move: 'wolf', path: [{ at: '$fall', dx: 0.3, dz: 0.09 }], run: true, speed: 10 },
     { if: 'ambush', together: [
       { face: 'mikey', to: '@wolf', over: 0.35 },
       { anim: 'mikey', clip: 'Startle_Turn', wait: false },
       { anim: 'wolf', clip: 'Attack_Close', delay: 0.1 },
       { sfx: 'monster-attack', delay: 0.12 },
-      { flash: '#a01010', over: 0.25, delay: 0.3 },
-      { sfx: 'hurt', delay: 0.3 },
-      { sfx: 'injury', delay: 0.3 },
+      { flash: '#a01010', over: 0.25, delay: 0.36 },
+      { sfx: 'hurt', delay: 0.25 },
+      { sfx: 'injury', delay: 0.25 },
+      { die: 'mikey', delay: 0.3 },
     ] },
-    { if: 'ambush', die: 'mikey' },
+    { if: 'ambush', light: 'ambush', power: 0, over: 0.6, wait: false },
     { if: 'ambush', wait: 0.6 },
     // --- Mikey on the road, the wolf standing over him ---------------------------------------------------------------
     { cam: { look: '@mikey', yaw: 75, pitch: 24, dist: 1.0 }, over: 0.6 },
@@ -152,7 +156,7 @@ export const RESCUE = {
 };
 
 // Where the rescue happens: Mikey's cell when he fell on the street between the fight spot and the van's stop
-// (D14 to I14), else the fight spot. (Earlier falls, elsewhere, are staged at the fight spot: the scene opens on a
+// (D14 to I14), else the fight spot; for the ambush E14 at the nearest, so the camera has street in front of him. (Earlier falls, elsewhere, are staged at the fight spot: the scene opens on a
 // fade, after the board has shown where he fell.)
 export function rescueVars(state, grid) {
   const ambush = state?.tutorial?.end?.reason === 'ambush';
@@ -160,9 +164,9 @@ export function rescueVars(state, grid) {
   if (pos >= 0 && grid) {
     const { x, y } = grid.coords(pos);
     const c = grid.cells[pos];
-    if (y === 13 && x >= 3 && x <= 8 && c?.area === 'outdoor' && c?.walkable) return { fall: cellLabel(x, y), ambush };
+    if (y === 13 && x >= 3 && x <= 8 && c?.area === 'outdoor' && c?.walkable) return { fall: cellLabel(ambush ? Math.max(x, 4) : x, y), ambush };
   }
-  return { fall: FIGHT_SPOT, ambush };
+  return { fall: ambush ? 'E14' : FIGHT_SPOT, ambush };
 }
 
 // Home again (designer, 2026-12-19), on Home Base's factory board (play/homeBoard.js stage: people 1.7x), straight
