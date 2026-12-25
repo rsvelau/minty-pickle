@@ -44,6 +44,10 @@ export const ROUTE = [
 // up; the one left goes to the bottom, so the Equipment marker (beat 11) gives the Silver Letter Opener.
 export const SCOUTING = ['baseball-bat', 'medical-kit'];
 export const EQUIPMENT_TOP = [...SCOUTING, 'silver-letter-opener'];
+// What the first Equipment recipe makes (Alchemy, 4 Obols), whatever the deck holds (designer, 2026-12-25: a Bat shattered in
+// the fight could leave him next to nothing to fight with): a Common that never breaks, swings on any 3 or more, and is
+// silver, the wolf's weakness.
+export const CRAFTED = 'silver-tipped-cane';
 export const EVENT_TOP = ['distant-gunshots'];   // beat 12: simple, and kind (attacks negated for the turn)
 
 // The dice (script.js), tuned by tests/tutorial.test.js's walk of the route. Black dice: two a turn, three after the
@@ -55,7 +59,7 @@ export const DICE = {
   white: [5, 4, 6],
   monsterAction: [4, 2, 6, 1, 2],
   monsterDie: [2, 3, 2, 2, 1],
-  attackObol: [3],
+  attackObol: [5],   // a real blow (Normal), and the most the slotted dice block in every stance
   loop: { black: [4, 3, 5], blackFight: [3, 5, 2], white: [4], monsterAction: [2, 3, 1], monsterDie: [1], attackObol: [2] },
 };
 
@@ -108,12 +112,19 @@ export function setupTutorialNight(state, setup, { log }) {
   stack(state.decks?.events, EVENT_TOP);
   const m = state.mystery;
   if (m) {
-    // One Attack Obol on the route: Sluggish (1 die − 2), and the tier that tells the werewolves apart.
-    if (m.attackBag?.length) m.attackBag[m.attackBag.length - 1] = 'sluggish';
+    // One Attack Obol on the route: Normal, the strongest a ★ monster has (designer, 2026-12-25: it shows the whole
+    // attack scene). Unblocked it is one injury tier, so it can never bring him to Death's Door by itself.
+    if (m.attackBag?.length) m.attackBag[m.attackBag.length - 1] = 'normal';
     const pool = (MONSTER_POOLS.all.ids ?? []).filter((id) => MONSTER_BY_ID[id]?.stars === 1);
     m.pool = pool.includes(TUTORIAL_MONSTER) ? pool : [...pool, TUTORIAL_MONSTER];
   }
   log(state, 'The power is out across town: the streetlamps are dead and every window is black.');
+}
+// The first Equipment recipe of the night: its card comes to the top of the deck, to be drawn (obolcraft.js craft).
+export function stackCraft(state) {
+  if (!isTutorial(state) || state.tutorial.crafted) return;
+  state.tutorial.crafted = true;
+  stack(state.decks?.equipment, [CRAFTED]);
 }
 // Put `ids` on top of a deck (the top is the end), first id on the very top.
 function stack(deck, ids) {

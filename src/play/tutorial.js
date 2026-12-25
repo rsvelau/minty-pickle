@@ -18,7 +18,7 @@ const ui = { folded: true, step: null, lastKey: '', point: null, onExit: null, l
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Steps with an explanation of their own; the rest (walking, investigating) explain what they lead to.
-const STEP_LESSON = { scout: 'scouting', slot: 'defense', end: 'endTurn', reveal: 'evidence', name: 'name', midnight: 'midnight', objective: 'power', rollWhite: 'white', luck: 'luck', use: 'skills', event: 'event' };
+const STEP_LESSON = { scout: 'scouting', slot: 'defense', end: 'endTurn', reveal: 'evidence', name: 'name', midnight: 'midnight', objective: 'power', rollWhite: 'white', luck: 'luck', use: 'skills', event: 'event', craft: 'alchemy', react: 'closeCall' };
 const LOW_WAIT = 2000;   // ms
 // Which lesson the night is on.
 function lessonKey(st, board) {
@@ -89,9 +89,14 @@ function hintFor(a, st, board) {
       const card = EQUIPMENT_BY_ID[item?.id];
       extra.label = card ? `${card.name}, ${card.abilities[a.ability]?.name}` : null;
       // The use sheet opens with the dice and target already picked: then its Use button.
-      target = !open('#inventory') ? '#hudInv' : document.querySelector('#inventory .use-go') ? '#inventory .use-go' : `#inventory [data-use="${a.item}:${a.ability}"]`;
+      target = !open('#inventory') ? '#hudInv' : document.querySelector('#inventory [data-tab="obolcraft"].on') ? '#inventory [data-tab="skills"]'
+        : document.querySelector('#inventory .use-go') ? '#inventory .use-go' : `#inventory [data-use="${a.item}:${a.ability}"]`;
       break;
     }
+    case 'craft':
+      target = !open('#inventory') ? '#hudInv' : !document.querySelector('#inventory [data-tab="obolcraft"].on') ? '#inventory [data-tab="obolcraft"]'
+        : document.querySelector('#inventory [data-confirm]') ? '#inventory [data-confirm]' : '#inventory [data-recipe="equipment"]';
+      break;
     case 'rollWhite': target = open('#goBar') && !open('#playTray') ? '#goBar [data-white]' : open('#trayPill') ? '#trayPill' : document.querySelector('#playTray.compact') && open('#trayDice') ? '#trayDice' : '#trayReserve .tdie'; break;
     case 'luck': {
       extra.v = st.pool[a.die]?.v;

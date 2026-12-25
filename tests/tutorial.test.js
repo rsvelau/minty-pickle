@@ -58,7 +58,8 @@ import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
 import { publicState } from '../src/game/mystery.js';
 import { verifyReplay } from '../src/game/replay.js';
-import { tutorialSetup, cellAt, AMBUSH } from '../src/game/tutorialNight.js';
+import { tutorialSetup, cellAt, AMBUSH, CRAFTED } from '../src/game/tutorialNight.js';
+import { EQUIPMENT_BY_ID } from '../src/game/cards/equipment.js';
 import { tutorialNext, tutorialActions } from '../src/game/tutorialCoach.js';
 
 const tutorialBoard = () => {
@@ -66,12 +67,14 @@ const tutorialBoard = () => {
   return createBoard(gridFromMap(map).grid);
 };
 // Play the night with the coach; `mess(action)` may change or drop (null) what the coach suggests.
-function playNight(mess = (a) => a, config = {}) {
+// `meddle(state)` changes the game itself before each suggestion.
+function playNight(mess = (a) => a, config = {}, meddle = null) {
   const board = tutorialBoard();
   const setup = tutorialSetup(board.grid);
   const { state } = newGame(board, { ...setup, config: { ...setup.config, ...config } });
   const events = [];
   for (let n = 0; n < 800; n++) {
+    meddle?.(state);
     const next = tutorialNext(state, board);
     if (!next) break;
     for (const a of tutorialActions(next)) {
@@ -113,8 +116,9 @@ test('the coached night: every marker, the breaker, the name, midnight, the kill
   const found = Object.fromEntries(state.mystery.found.filter((f) => f.kind !== 'attack').map((f) => [f.cell, f.code]));
   const { board } = playNight();
   for (const [at, code] of [['B11', 'PA'], ['G9', 'CM'], ['K15', 'GL'], ['G13', 'TS']]) assert.equal(found[cellAt(board.grid, at)], code, at);
-  // Only scripted Obols came out: one Attack (Sluggish), one Event.
-  assert.equal(state.mystery.tiersSeen.join(), 'sluggish');
+  // Only scripted Obols came out: one Attack (Normal, blocked), one Event.
+  assert.equal(state.mystery.tiersSeen.join(), 'normal');
+  assert.equal(events.find((e) => e.type === 'attacked').outcome, 'blocked');
   // The ambusher came out of the Bar's window.
   const spawn = events.find((e) => e.type === 'monsterSpawn' && e.ambush);
   assert.equal(spawn.cell, cellAt(board.grid, AMBUSH.from));
@@ -169,3 +173,61 @@ for (const [movement, stances] of [['tap', ['run', 'balanced', 'guarded']], ['qu
     assert.equal(state.tutorial.end?.reason, 'ambush');
   });
 }
+
+// The Attack Obol is a real blow (designer, 2026-12-25: a stronger one, and Mikey survives it).
+test('the Attack Obol with no Defense at all: one injury, and he still reaches the ambush', () => {
+  for (const movement of ['tap', 'quick', 'tactical']) {
+    // (The dice in Defense dropped just before the marker at E10 is searched.)
+    const { state, events } = playNight((a, s) => {
+      if (a.type === 'slot' && a.to === 'defense' && s.phase === 'asking') return null;
+      if (a.type === 'investigate' && !s.mystery.attack) { s.defSlots = []; s.players[0].defense = []; }
+      return a;
+    }, { movement });
+    const hit = events.find((e) => e.type === 'attacked');
+    assert.equal(hit.outcome, 'injured');
+    assert.equal(events.find((e) => e.type === 'damage').tier, 1);
+    assert.equal(state.tutorial.end.reason, 'ambush');
+  }
+});
+
+// The Bat broken in the fight (designer, 2026-12-25: no soft lock): the Equipment recipe makes a weapon that lasts.
+for (const movement of ['tap', 'quick', 'tactical']) {
+  for (const keep of [[], ['silver-letter-opener']]) test(`the Bat gone (${keep[0] ?? 'nothing'} left), ${movement}: the coach crafts the Silver-Tipped Cane and still wins through`, () => {
+    let armed = false;
+    const { state, events } = playNight((a) => a, { movement }, (s) => {
+      if (!armed && s.monsters.some((m) => m.pos >= 0 && m.hp > 0)) { armed = true; s.players[0].inventory.equipment = s.players[0].inventory.equipment.filter((it) => keep.includes(it.id)); }
+    });
+    assert.ok(armed);
+    assert.equal(events.filter((e) => e.type === 'crafted').length, 1);
+    assert.equal(events.find((e) => e.type === 'card' && e.deck === 'equipment' && e.id === CRAFTED)?.id, CRAFTED);
+    assert.ok(state.players[0].inventory.equipment.some((it) => it.id === CRAFTED), 'still in hand at the end');
+    assert.equal(state.tutorial.end.reason, 'ambush');
+  });
+}
+test('nothing to fight with and too few Obols: the coach fetches more, then crafts', () => {
+  let armed = false;
+  const { state, events } = playNight((a) => a, {}, (s) => {
+    if (!armed && s.monsters.some((m) => m.pos >= 0 && m.hp > 0)) {
+      armed = true;
+      s.players[0].inventory.equipment = [];
+      s.players[0].inventory.obolcraft.length = 3;
+      s.used = s.used.filter((i) => i !== s.mystery.found.at(-1).cell);   // one Investigation still to do
+    }
+  });
+  assert.equal(events.filter((e) => e.type === 'crafted').length, 1);
+  assert.ok(['ambush', 'early'].includes(state.tutorial.end.reason));
+});
+test('the crafted weapon is a Common that never breaks and is silver; before the marker it leaves the Letter Opener there', () => {
+  const card = EQUIPMENT_BY_ID[CRAFTED];
+  assert.equal(card.rarity, 'common');
+  assert.ok(card.abilities.every((a) => !a.limit && a.fragile === undefined));
+  assert.equal(card.abilities[0].kind, 'silver');
+  const board = tutorialBoard();
+  const { state } = newGame(board, tutorialSetup(board.grid));
+  assert.ok(applyAction(state, board, tutorialNext(state, board)).ok);
+  state.players[0].inventory.obolcraft = ['event', 'event', 'attack', 'evidence'].map((type) => ({ type }));
+  const r = applyAction(state, board, { type: 'craft', seat: 0, recipe: 'equipment' });
+  assert.ok(r.ok, r.error);
+  assert.equal(state.players[0].inventory.equipment.at(-1).id, CRAFTED);
+  assert.equal(state.decks.equipment.at(-1), 'silver-letter-opener');
+});

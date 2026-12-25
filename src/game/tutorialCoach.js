@@ -13,6 +13,8 @@ import { skillStatus } from './skills.js';
 import { cellRange, RANGE } from './cards/injuries.js';
 import { planDice, walkBudget, diceFor, moveActions, braceActions } from './autoDice.js';
 import { reachable } from './route.js';
+import { EQUIPMENT_BY_ID } from './cards/equipment.js';
+import { RECIPE_BY_ID, blocked, payFor } from './obolcraft.js';
 
 // The next route space still to do (a ROUTE entry with its cell), or null once all are done.
 export function nextStop(state, board) {
@@ -49,12 +51,28 @@ function field(state, board, goal) {
 // midnight, the wolf.
 function goalCell(state, board) {
   if (isMidnight(state)) {
+    const more = resupply(state, board);
+    if (more >= 0) return more;
     const wolf = state.monsters.find((m) => m.pos >= 0 && m.hp > 0);
     return wolf ? wolf.pos : -1;
   }
   return nextStop(state, board)?.i ?? cellAt(board.grid, FIGHT_SPOT);
 }
-const sliverFirst = (e) => (e.card.id === 'silver-letter-opener' ? 0 : 1);
+// The silver first; a skill that breaks its card (the Bat's Shatter) last.
+const sliverFirst = (e) => (e.a.limit === 'breaks' ? 2 : e.a.kind === 'silver' ? 0 : 1);
+// Weapons that last. The Letter Opener wants a 2 or a 3, so with nothing else in hand he should make another.
+const weapons = (pl) => pl.inventory.equipment.filter((it) => EQUIPMENT_BY_ID[it.id]?.abilities
+  .some((a) => a.fx?.target === 'monster' && a.fx.dmg !== undefined && a.limit !== 'breaks')).map((it) => it.id);
+const needsWeapon = (pl) => !weapons(pl).some((id) => id !== 'silver-letter-opener');
+const canCraft = (state, pl) => !blocked(state, pl, RECIPE_BY_ID.equipment);
+// Nothing at all to fight with, and too few Obols to make something: the nearest marker that gives either (or -1).
+function resupply(state, board) {
+  const pl = state.players[state.cur];
+  if (weapons(pl).length || canCraft(state, pl)) return -1;
+  const dist = field(state, board, pl.pos);
+  return ROUTE.filter((r) => ['investigation', 'equipment'].includes(r.marker)).map((r) => cellAt(board.grid, r.at))
+    .filter((i) => !(state.used ?? []).includes(i) && dist[i] >= 0).sort((a, b) => dist[a] - dist[b])[0] ?? -1;
+}
 
 // Tap to go: the space to tap now. The goal if it is in reach, else the space in reach that leaves the least way to go;
 // after midnight, the nearest space beside the wolf. Null when nothing in reach is any nearer.
@@ -103,13 +121,18 @@ function suggest(state, board, stance, tap) {
     case 'asking': return { type: 'investigate', seat, yes: true };
     default: break;
   }
+  if (state.reactions?.length) return { type: 'react', seat, yes: true };
   if (state.pendingEvent) return { type: 'event', seat, choice: 0 };
   // Name it as soon as the evidence leaves one suspect (Initiative); then, from the lit street, skip to midnight.
   if (m && !m.guess && !m.revealed && m.identified) return { type: 'name', seat, monster: m.monster };
   if (state.phase === 'idle' && !canSkipToMidnight(state) && pl.pos === cellAt(grid, FIGHT_SPOT)) return { type: 'midnight', seat };
   if (breakerLive(state, grid, pl.pos) && ['slotting', 'choosing', 'idle'].includes(state.phase)) return { type: 'objective', seat };
+  // In the fight with the Bat broken (or never taken): Alchemy makes a weapon that lasts (tutorialNight.js CRAFTED).
+  if (isMidnight(state) && ['idle', 'slotting', 'choosing'].includes(state.phase) && needsWeapon(pl) && canCraft(state, pl)) {
+    return { type: 'craft', seat, recipe: 'equipment', pay: payFor(pl, RECIPE_BY_ID.equipment, state) };
+  }
   if (state.phase === 'idle') return { type: 'roll', seat };
-  const midnight = isMidnight(state);
+  const midnight = isMidnight(state) && resupply(state, board) < 0;   // (fetching something to fight with: as before midnight)
   const free = state.pool.map((d, n) => ({ ...d, n })).filter((d) => !d.spent && !state.slots.includes(d.n) && !state.defSlots.includes(d.n));
   const high = () => free.reduce((a, d) => (d.v > a.v ? d : a));
   const goal = goalCell(state, board);

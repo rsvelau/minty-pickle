@@ -13,6 +13,7 @@ import { drawEquipment, renoteFound } from './decks.js';
 import { gainQuirk, playerHas } from './cards/quirks.js';
 import { hoarderAllows } from './quirkRules.js';
 import { tocGrade } from './toc.js';
+import { stackCraft } from './tutorialNight.js';
 import { brewed, transmuted } from './synergies.js';
 
 export const ANY = 'any';
@@ -142,6 +143,7 @@ export function craft(state, pl, action, ctx, events) {
     const now = pl.injuries[recipe.heal];
     msg = `${pl.name}'s ${INJURY_TRACKS[recipe.heal].label} injury eases to ${now ? INJURY_TRACKS[recipe.heal].tiers[now - 1].name : 'unhurt'}`;
   } else if (recipe.draw) {
+    stackCraft(state);   // the tutorial's is always the same card
     const card = drawEquipment(state, pl, 'Alchemy');
     // The TOC's Alchemy at A and up: the card drawn is +1 or +2 (as Engineering's quality).
     const item = pl.inventory.equipment.at(-1);

@@ -75,7 +75,8 @@ back to the seeded generator:
 | Equipment deck, Event deck | stacked: then the Silver Letter Opener (beat 11); Distant Gunshots (beat 12) |
 | Obol bag | by space: each Investigation marker draws its own Obol (`ROUTE[].obol`) |
 | Face-down Evidence | by space: each marker turns its own card (`ROUTE[].card`), whichever card is chosen |
-| Attack tier | the one Attack Obol is Sluggish |
+| Attack tier | the one Attack Obol is Normal, its die a 5 (designer, 2026-12-25: a real blow, for the full attack scene): blocked in every stance; undefended, one injury |
+| Alchemy's first Equipment recipe | always the Silver-Tipped Cane (`CRAFTED`): Common, never breaks, hits on 3+, silver. A Mikey who shatters the Bat is never stuck; the coach suggests it in the fight when he holds nothing but the Letter Opener, and sends him for more Obols if he has no weapon and fewer than 4 |
 | Mikey's black and white dice | roles `black` (before midnight), `blackFight`, `white` |
 | Monster action dice, damage dice | roles `monsterAction`, `monsterDie`; an Attack Obol's damage: `attackObol` |
 
@@ -126,7 +127,7 @@ length about 15 minutes.
    lesson in a lamp's pool: ☀ LIT gives a second Defense slot and +2 movement; the chip shows LIT or DARK.
    This also lights the street where the fight will be.
 7. **Defense before investigating.** The best die still in hand guards; the stances (Run, Balanced, Guarded).
-8. **Investigation #2.** An Attack Obol: a Sluggish Physical strike, blocked by the slotted Defense; the Attack
+8. **Investigation #2.** An Attack Obol: a Normal Physical strike, blocked by the slotted Defense; the Attack
    card turns over.
 9. **Key marker.** Unlocks the building's doors.
 10. **Research marker** inside: *Claw Marks in a Locked Room*.
@@ -134,8 +135,7 @@ length about 15 minutes.
     weakness in the Field Guide.
 12. **Investigation #3.** An Event Obol (a simple Event card), then *Glass Broken Outward* at a window.
     Foreshadowing: the Casebook notes **two sets of pawprints** by the window.
-13. **Name the monster.** Only the werewolf family is left; the Sluggish Attack singles out the Malformed
-    Werewolf. Naming it earns Initiative: the spawn point is marked ☠.
+13. **Name the monster.** Of the ★ monsters in the Field Guide, only the Malformed Werewolf is left. Naming it earns Initiative: the spawn point is marked ☠.
 14. **Investigation #4.** The **Transformation Site** (the Lair). All the evidence is in: **Skip to midnight**.
     (An optional Alchemy beat before it: the Obols in hand pay for a recipe, or the tab is just shown.)
 15. **Midnight: the fight**, in the lit street. Scripted rounds:
