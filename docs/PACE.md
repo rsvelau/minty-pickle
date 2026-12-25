@@ -22,7 +22,8 @@ Built a step at a time, each step measured before the next.
 - Screen: `src/play/tapMove.js`. The dice roll by themselves, except when coming out of hiding or when Skip to midnight is
   on offer (it only works before the roll). The 🎲 dice open the old tray; dice slotted by hand are left alone.
 - Quick and Tactical movement are still there (More → Movement). The Shoulder camera keeps its turn pad.
-- **The tutorial still teaches the old controls** (its script tunes every die): to be redone for Tap to go.
+- **The tutorial teaches Tap to go** (2026-12-25): the same scripted dice; the coach plans with the player's stance, and a
+  pillar of light stands on the space to tap.
 
 ## Step 3: bots that never waste turns
 - **Found:** once the monster was named and they had reached their objective's space, bots stood still until midnight,

@@ -1392,10 +1392,11 @@ export function createPlay({
   }
   // The part of the screen the clock, the monster's card and the dock leave free: its height, and its middle below the
   // screen's (both as parts of half the screen's height).
-  function freeScreen() {
+  // `coach`: on a narrow screen, below the tutorial's card too (the spaces to tap must not lie under it).
+  function freeScreen({ coach = false } = {}) {
     const H = window.innerHeight, box = (q) => document.querySelector(q)?.getBoundingClientRect();
     const low = Math.min(H, ...['#goBar', '#playHud'].map(box).filter((b) => b?.height && b.top > H / 2).map((b) => b.top));
-    const top = Math.min(H * 0.3, Math.max(H * 0.09, ...['#botBanner', '#monsterTrack', '#pickBar'].map(box).filter((b) => b?.height && b.top < H / 3).map((b) => b.bottom)));
+    const top = Math.max(Math.min(H * 0.3, Math.max(H * 0.09, ...['#botBanner', '#monsterTrack', '#pickBar'].map(box).filter((b) => b?.height && b.top < H / 3).map((b) => b.bottom))), coach && window.innerWidth <= 520 ? Math.min(H * 0.42, (box('#tutCoach')?.bottom ?? 0) + 8) : 0);
     const W = window.innerWidth, dock = box('#playHud'), side = dock?.height > H / 2 && dock.left > W / 2 ? dock.left / W : 1;   // (on its side: the dock at the right)
     return { free: Math.max(0.3, (low - top) / H), mid: (top + low) / H - 1, side };
   }
@@ -2075,7 +2076,7 @@ export function createPlay({
       d = Math.max(d, Math.abs(dx * down[0] + dz * down[1]) + 0.7);
     }
     // Centred in what the dock and the clock leave free.
-    const { free, mid: lower, side } = freeScreen();
+    const { free, mid: lower, side } = freeScreen({ coach: true });
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const dist = Math.max(w / (tanV * camera.aspect * side), d / (tanV * free));
     const off = lower * tanV * dist;   // how far down the screen its middle is
@@ -2627,6 +2628,52 @@ export function createPlay({
     reachMesh.renderOrder = 4;
     reachMesh.raycast = () => {};
     group.add(reachMesh);
+  }
+
+  // The tutorial's pillar of light (designer, 2026-12-25): it stands on the space the coach sends the player to (play/
+  // tutorial.js), warm against the cold spaces in reach, with a ring on the ground (from straight above, the ring is
+  // what shows). It is faint through walls, so it is never lost behind a building.
+  const beacon = { cell: -1, want: -1, g: null, mats: [] };
+  function buildBeacon() {
+    const c = document.createElement('canvas'); c.width = 4; c.height = 128;
+    const x = c.getContext('2d'), up = x.createLinearGradient(0, 128, 0, 0);
+    up.addColorStop(0, 'rgba(255,255,255,1)'); up.addColorStop(0.35, 'rgba(255,255,255,0.55)'); up.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = up; x.fillRect(0, 0, 4, 128);
+    const c2 = document.createElement('canvas'); c2.width = c2.height = 128;
+    const y = c2.getContext('2d'), pool = y.createRadialGradient(64, 64, 8, 64, 64, 62);
+    pool.addColorStop(0, 'rgba(255,255,255,0.75)'); pool.addColorStop(0.6, 'rgba(255,255,255,0.3)'); pool.addColorStop(1, 'rgba(255,255,255,0)');
+    y.fillStyle = pool; y.fillRect(0, 0, 128, 128);
+    y.strokeStyle = '#fff'; y.lineWidth = 7; y.beginPath(); y.arc(64, 64, 46, 0, Math.PI * 2); y.stroke();
+    const g3 = new THREE.Group();
+    const add = (geo, map, opacity, depthTest) => {
+      const mat = new THREE.MeshBasicMaterial({ map, color: '#ff9d2b', transparent: true, opacity, depthWrite: false, depthTest, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+      const m = new THREE.Mesh(geo, mat);
+      m.renderOrder = 8; m.raycast = () => {};
+      beacon.mats.push([mat, opacity]);
+      g3.add(m);
+      return m;
+    };
+    const shaft = new THREE.CylinderGeometry(0.3, 0.3, 7, 24, 1, true).translate(0, 3.5, 0), core = new THREE.CylinderGeometry(0.13, 0.13, 7, 16, 1, true).translate(0, 3.5, 0);
+    const beam = new THREE.CanvasTexture(c);
+    add(shaft, beam, 0.42, true); add(core, beam, 0.4, true); add(shaft, beam, 0.14, false);
+    beacon.ring = add(new THREE.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2).translate(0, 0.05, 0), new THREE.CanvasTexture(c2), 1, true);
+    group.add(g3);
+    return g3;
+  }
+  function showBeacon(cell) { beacon.want = Number.isInteger(cell) ? cell : -1; if (beacon.want < 0) { beacon.cell = -1; if (beacon.g) beacon.g.visible = false; } }
+  function tickBeacon(t) {
+    // (It waits where it is until they have walked there and the dice are down.)
+    if (beacon.want !== beacon.cell && !rolling() && !view.actors.some(running)) {
+      beacon.g ??= buildBeacon();
+      beacon.cell = beacon.want;
+      beacon.g.position.copy(centreOf(beacon.cell));
+    }
+    if (!beacon.g) return;
+    beacon.g.visible = beacon.cell >= 0 && !scenes.cur && !view.film;
+    if (!beacon.g.visible) return;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
+    for (const [mat, o] of beacon.mats) mat.opacity = o * (0.75 + 0.25 * pulse);
+    beacon.ring.scale.setScalar(0.92 + 0.12 * pulse);
   }
 
   // A bot's destination (play/bots.js): the space it's walking to, outlined in
@@ -3387,7 +3434,7 @@ export function createPlay({
       const o = opts[n];
       // (Not in the Shoulder view, designer 2026-12-13: there the turn pad above the dock is the way to choose.)
       // (Nor with Tap to go: the lit spaces are the way to choose; a way through keeps its arrow.)
-      mo.g.visible = !!o && group.visible && !view.shoulder && (!!o.travel || state.movement !== 'tap' || !!g()?.tutorial);
+      mo.g.visible = !!o && group.visible && !view.shoulder && (!!o.travel || state.movement !== 'tap');
       if (!o) return;
       const { x, y } = grid.coords(o.i);
       const p = cellToWorld(x, y);
@@ -3561,6 +3608,7 @@ export function createPlay({
     if (!group.visible) { townMood.clear(); return; }
     syncMood(); townMood.tick(dt);
     if (reachMesh) reachMesh.visible = !scenes.cur;            // (it would lie over their shoes)
+    tickBeacon(t);
     const s = g();
     discoveries.tick(t);
     halo.material.opacity = 0.55 + 0.3 * Math.sin(t * 3);
@@ -4159,7 +4207,7 @@ export function createPlay({
       board.keyGroups().groups.forEach((kg, gi) => { if (view.shownKeys & (1 << gi)) for (const k of kg.doors) out.add(k); });
       return out;
     },
-    showPick, showReach,
+    showPick, showReach, showBeacon, beaconAt: () => (beacon.g?.visible ? beacon.cell : -1),
     // Doors the game changed: edge key -> 'blocked' | 'breached' | 'open'.
     // Doors the game changed (nailed, breached), and during a Lockdown every
     // other door drawn locked (then, after a Key breaks it, every door open).

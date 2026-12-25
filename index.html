@@ -84,7 +84,7 @@
             <div class="file-row">
               <button id="playReset" class="editor-only">Restart</button>
             </div>
-            <p class="note">Players take turns. Each starts on the Start space and moves one cell per pip. It keeps going while there's one way forward and stops at forks: tap or click a round arrow button (or use the arrow keys). With Follow streets on, roads only go where they lead. Walls, windows, locked and one-way doors and blocked cells stop it; walking over a Key unlocks its building.</p>
+            <p class="note">Players take turns. Each starts on the Start space and moves one cell per pip. With <b>Tap to go</b> (the default) the dice roll by themselves and every space in reach lights up: tap or click one to walk there. With Quick or Tactical movement, slot dice, press Move, and pick a round arrow button (or use the arrow keys) at each stop. With Follow streets on, roads only go where they lead. Walls, windows, locked and one-way doors and blocked cells stop it; walking over a Key unlocks its building.</p>
           </div>
 
           <div id="markerTools" hidden>
@@ -309,7 +309,7 @@
     <div id="orderSheet" class="order-sheet" hidden role="dialog" aria-label="Orders"></div>
     <div id="botReceipts" class="bot-receipts" hidden></div>
     <div id="roundSummary" class="round-summary" hidden role="status"></div>
-    <!-- Play: switch between Quick and Tactical movement mid-game. -->
+    <!-- Play: switch between Tap to go, Quick and Tactical movement mid-game. -->
     <button id="moveModeBtn" class="move-mode" type="button" hidden title="Tap to go: tap a lit space. Quick: run on to the next fork or marker. Tactical: choose every step"></button>
     <!-- Play: the dock along the bottom. A status line, then four menus and the
          big action button (src/play/dock.js). Each menu opens as a sheet over

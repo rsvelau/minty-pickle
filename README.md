@@ -41,7 +41,8 @@ stars fade out on the way down.
   first New game offers it. Mikey alone on **Hawthorn Bend (Closed Roads)** (`src/maps/hawthorn-bend-tutorial.json`),
   the town dark until he throws the Substation's breaker, every die scripted by role (`src/game/script.js`,
   `src/game/tutorialNight.js`), a Malformed Werewolf to identify and kill, then a second one that puts him at Death's
-  Door and ends the night (`tutorialEnd`). `src/game/tutorialCoach.js` gives the next step on the planned route.
+  Door and ends the night (`tutorialEnd`). `src/game/tutorialCoach.js` gives the next step on the planned route,
+  played with Tap to go; a **pillar of light** stands on the space to go to (`play.js` `showBeacon`).
 - **Cutscenes** (`src/app/cutscene.js`, scenes as data in `src/play/cutscenes.js`, lines in
   `src/play/cutsceneText.js`): camera moves, figures walking and playing clips, captions, fades, flashes and lights on
   the board, letterboxed, with Skip. The tutorial's rescue plays when its night ends, then the homecoming at Home
@@ -527,11 +528,12 @@ In a game the editor's tools are hidden and everything you press is in the **doc
 - **More** (Esc opens the full game menu): Tap to go / Quick / Tactical movement, Follow camera, Follow streets, the view
   controls (layer, camera, labels, quality), **Game settings, Save game** (3 slots), **Load game, Restart this
   map, Quit to title**.
-- **The action button** does what comes next: **Roll**, then **Move** (the dice slotted), then **End turn**.
+- **The action button** does what comes next: **End turn** (Tap to go); with Quick or Tactical movement, **Roll**, then
+  **Move** (the dice slotted), then **End turn**.
 - **Tap to go** (designer, 2026-12-22; the default movement; docs/PACE.md, `src/play/tapMove.js`): the dice roll by
   themselves, every space in reach is lit, and a tap walks there. A slim bar over the dock shows the dice, the **stance**
   (Run, Balanced, Guarded: which dice move and which guard) and Defense; the action button is **End turn** (dice in hand
-  then guard). Tap the dice in the bar for the full tray, to slot by hand. The tutorial still uses Quick movement.
+  then guard). Tap the dice in the bar for the full tray, to slot by hand. The tutorial teaches it.
 - **Orders** (designer, 2026-12-22; docs/PACE.md, `src/game/orders.js`, `src/play/orders.js`): you play one investigator and
   tell the companions what to do (📣 Orders): search here, stay with me, guard me, bring me a card or an Obol. Free, at any
   moment. They save their own lives first, ask you only at big moments, and any of them can be taken over and handed back.
@@ -1333,8 +1335,9 @@ markers** in View hides them. Marker art lives in `src/render/markers.js`; the l
 - Players **jog** from cell to cell at a human jogging pace (about 2.7 m/s, so roughly 2.6 s per 7 m
   cell), legs and arms swinging in step with the ground covered. **Press and hold anywhere on the board**
   (finger or mouse) to fast-forward a move (about 0.3 s per cell); let go to return to a jog.
-- **Dice and movement.** Everyone starts with **2 black dice**, which renew every turn. A turn starts by
-  rolling **all your black dice**; then a dice tray opens with your rolled dice and **2 movement slots**.
+- **Dice and movement.** Everyone starts with **2 black dice**, which renew every turn. With **Tap to go** (the
+  default) they roll and slot themselves: tap a lit space to walk there (tap the dice in the bar to slot by hand).
+  With Quick or Tactical movement a turn starts by rolling **all your black dice**; then a dice tray opens with your rolled dice and **2 movement slots**.
   Tap dice to put them in slots (tap again to take one out) and press **Move N**: you move the total of the
   slotted dice. Slots can be left empty (**Stay put** with none). If your cell is **lit (light 50 % or
   more) at the start of your turn, a 3rd slot opens** (`LIT_THRESHOLD`, `LIT_SLOTS` in `src/play/play.js`).
@@ -1403,14 +1406,16 @@ markers** in View hides them. Marker art lives in `src/render/markers.js`; the l
   markers are shared: a die or research collected by one player is gone for everyone, and a key unlocks its
   building's doors for everyone.
 - The pawn starts on the **Start space** (paint one first).
-- **Roll black die** (or `Enter`) rolls a d6; the pawn then moves one cell per pip with a little hop.
-- **Two movement modes** (chosen on the New game screen, or Game settings → Movement):
-  - **Quick** (the default): the pawn runs on by itself while there's only one way forward, and stops at a
+- The black dice roll at the start of the turn (by themselves with Tap to go; else **Roll** or `Enter`), and the pawn
+  moves one cell per pip.
+- **Three movement modes** (chosen on the New game screen, or Game settings → Movement):
+  - **Tap to go** (the default): every space in reach is lit; tap one and the pawn walks the best way there.
+  - **Quick**: the pawn runs on by itself while there's only one way forward, and stops at a
     fork, a marker, the start of every move, and when its moves run out.
   - **Tactical**: it stops at **every step** and asks which way to go.
   - Switch any time during a game under **More → Movement** in the dock; the change applies from the next step and becomes the default for
     new games.
-- **Every stop is a stop.** Stopped anywhere (out of moves, at a fork or marker, at each step in Tactical, at
+- **Every stop is a stop** (Quick and Tactical; with Tap to go, tap another lit space). Stopped anywhere (out of moves, at a fork or marker, at each step in Tactical, at
   the Investigate? prompt), the player can roll white dice, slot dice into Movement or Defense, use equipment
   and Alchemy. Movement dice slotted mid-move join the move when a direction is picked ("+2 joins your 3
   moves"). Stopped, **every reachable way is offered, back the way it came included**; only Quick movement's
@@ -1682,7 +1687,7 @@ button is always reachable. Elevation presets stay in the side panel (they're sa
 | Paint with the current brush | Left-drag |
 | Paint a rectangle | Shift + left-drag, or the **Rectangle** toggle (`R`) |
 | Choose a brush | `1` Ground · `2` Hardwood · `7` Lake · `8` River · `9` Bridge · `3` No light · `4` Light source · `L` Lit lamp · `5` Walkable · `6` Blocked · `0` Reset (other subcategories: click) |
-| Play demo | `Y`, then `Enter` to roll, click or arrow keys to choose at forks |
+| Play demo | `Y`, then click or tap a lit space to walk there (Quick / Tactical: `Enter` to roll, click or arrow keys to choose a way) |
 | Markers | `P` (pick a marker, click/drag on walkable cells) |
 | Movement check | `M` (click start, hover/click destination, `Esc` clears) |
 | Walls & doors | `W` wall · `D` unlocked door · `K` locked door · `O` one-way door · `G` window · `X` erase |
@@ -1927,7 +1932,8 @@ pools: all, flesh and blood, spirits and shadows, old-world folklore). Its 13 ca
 
 From the Player Mat and Monster Ref Sheet (`Monsters_and_Injuries` spreadsheet):
 
-- **Slotting through the turn.** The dice tray has a **Slot to Move / Slot to Defense** switch. Defense has 1
+- **Slotting through the turn.** (With Tap to go the best dice left in hand go into Defense by themselves when you
+  investigate or end the turn; the tray is behind the dice in the bar.) The dice tray has a **Slot to Move / Slot to Defense** switch. Defense has 1
   slot, +1 when the turn starts in light. Slot dice whenever the tray is open: move, come back, slot more dice
   or change your defense, move again, then **End turn**. Dice used to move are spent; defense counts the moment
   it's slotted and stays up until your next turn (so it covers Attack Obols mid-turn and the monster's action).

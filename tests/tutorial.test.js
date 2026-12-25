@@ -59,25 +59,28 @@ import { newGame, applyAction } from '../src/game/rules.js';
 import { publicState } from '../src/game/mystery.js';
 import { verifyReplay } from '../src/game/replay.js';
 import { tutorialSetup, cellAt, AMBUSH } from '../src/game/tutorialNight.js';
-import { tutorialNext } from '../src/game/tutorialCoach.js';
+import { tutorialNext, tutorialActions } from '../src/game/tutorialCoach.js';
 
 const tutorialBoard = () => {
   const map = JSON.parse(readFileSync(new URL('../src/maps/hawthorn-bend-tutorial.json', import.meta.url), 'utf8'));
   return createBoard(gridFromMap(map).grid);
 };
 // Play the night with the coach; `mess(action)` may change or drop (null) what the coach suggests.
-function playNight(mess = (a) => a) {
+function playNight(mess = (a) => a, config = {}) {
   const board = tutorialBoard();
-  const { state } = newGame(board, tutorialSetup(board.grid));
+  const setup = tutorialSetup(board.grid);
+  const { state } = newGame(board, { ...setup, config: { ...setup.config, ...config } });
   const events = [];
   for (let n = 0; n < 800; n++) {
-    const a = tutorialNext(state, board);
-    if (!a) break;
-    const b = mess(a, state) ?? { type: 'end', seat: 0 };
-    const r = applyAction(state, board, b);
-    if (!r.ok && b !== a) { const r2 = applyAction(state, board, a); assert.ok(r2.ok, `${a.type}: ${r2.error}`); events.push(...r2.events); continue; }
-    assert.ok(r.ok, `${b.type}: ${r.error} (${state.phase})`);
-    events.push(...r.events);
+    const next = tutorialNext(state, board);
+    if (!next) break;
+    for (const a of tutorialActions(next)) {
+      const b = mess(a, state);
+      if (!b) continue;
+      const r = applyAction(state, board, b);
+      assert.ok(r.ok, `${b.type}: ${r.error} (${state.phase})`);
+      events.push(...r.events);
+    }
   }
   return { board, state, events };
 }
@@ -133,3 +136,36 @@ test("a careless Mikey (no Defense in the fight) reaches Death's Door early: the
   assert.ok(events.some((e) => e.type === 'tutorialEnd' && e.reason === 'early'));
   assert.ok(!events.some((e) => e.type === 'won'));
 });
+
+// Tap to go (designer, 2026-12-25): the default movement is the one taught, and the pillar of light says where.
+test('the night is taught with Tap to go: each walk ends on its pillar of light, or stops on the way for something', () => {
+  const board = tutorialBoard();
+  const { state } = newGame(board, tutorialSetup(board.grid));
+  assert.equal(state.config.movement, 'tap');
+  let walks = 0;
+  for (let n = 0; n < 800; n++) {
+    const a = tutorialNext(state, board);
+    if (!a) break;
+    assert.ok(!['move', 'choose'].includes(a.type), `${a.type}: the old controls`);
+    const from = state.players[0].pos;
+    for (const x of tutorialActions(a)) { const r = applyAction(state, board, x); assert.ok(r.ok, `${x.type}: ${r.error}`); }
+    if (a.type !== 'walk') continue;
+    walks++;
+    assert.equal(a.light, a.cell);
+    assert.notEqual(state.players[0].pos, from);
+  }
+  assert.ok(walks >= 11, `${walks} walks`);
+});
+
+for (const [movement, stances] of [['tap', ['run', 'balanced', 'guarded']], ['quick', ['balanced']], ['tactical', ['balanced']]]) {
+  for (const stance of stances) test(`the coach reaches the ambush with ${movement} movement, ${stance}`, () => {
+    const board = tutorialBoard(), setup = tutorialSetup(board.grid);
+    const { state } = newGame(board, { ...setup, config: { ...setup.config, movement } });
+    for (let n = 0; n < 1500; n++) {
+      const a = tutorialNext(state, board, stance);
+      if (!a) break;
+      for (const x of tutorialActions(a)) { const r = applyAction(state, board, x); assert.ok(r.ok, `${x.type}: ${r.error}`); }
+    }
+    assert.equal(state.tutorial.end?.reason, 'ambush');
+  });
+}

@@ -1,11 +1,18 @@
 // The tutorial's coach (docs/TUTORIAL.md §4): the next thing to do on the planned route, as an action, and the beat
-// it belongs to. The view (src/play/tutorial.js, to come) shows it as a hint and highlights it; the tests play the
-// whole night with it (tests/tutorial.test.js), which is how the script's dice (tutorialNight.js DICE) are tuned.
+// it belongs to. The view (src/play/tutorial.js) shows it as a hint and highlights it; the tests play the whole night
+// with it (tests/tutorial.test.js), which is how the script's dice (tutorialNight.js DICE) are tuned.
+//
+// The night is taught with Tap to go (designer, 2026-12-25: the default movement), so a suggestion there is one tap:
+//   first   the dice the screen slots by itself on that tap (play/tapMove.js), as actions; tutorialActions plays them
+//   light   the space to go to: the view stands a pillar of light on it
+// With Quick or Tactical movement chosen under More, the dice and directions are suggested one at a time instead.
 import { ROUTE, FIGHT_SPOT, cellAt, breakerLive, isTutorial } from './tutorialNight.js';
 import { luckLeft } from './stats.js';
 import { isMidnight, unlockedFn, canSkipToMidnight } from './rules.js';
 import { skillStatus } from './skills.js';
 import { cellRange, RANGE } from './cards/injuries.js';
+import { planDice, walkBudget, diceFor, moveActions, braceActions } from './autoDice.js';
+import { reachable } from './route.js';
 
 // The next route space still to do (a ROUTE entry with its cell), or null once all are done.
 export function nextStop(state, board) {
@@ -49,8 +56,42 @@ function goalCell(state, board) {
 }
 const sliverFirst = (e) => (e.card.id === 'silver-letter-opener' ? 0 : 1);
 
-// The suggested action now, or null (the night is over).
-export function tutorialNext(state, board) {
+// Tap to go: the space to tap now. The goal if it is in reach, else the space in reach that leaves the least way to go;
+// after midnight, the nearest space beside the wolf. Null when nothing in reach is any nearer.
+function walkNext(state, board, goal, midnight, stance) {
+  const plan = planDice(state, stance);
+  const budget = walkBudget(state, board, plan.move);
+  if (budget <= 0 || goal < 0) return null;
+  const seat = state.cur, from = state.players[seat].pos;
+  const dist = field(state, board, goal);
+  const left = (i) => (midnight && cellRange(board.grid, i, goal) <= RANGE.close ? 0 : dist[i]);
+  const best = [...reachable(state, board, budget)]
+    .filter(([i, r]) => r.cost > 0 && dist[i] >= 0 && !(midnight && i === goal) && left(i) < left(from))
+    .sort(([i, a], [j, b]) => left(i) - left(j) || a.cost - b.cost)[0];
+  if (!best) return null;
+  const [cell, { cost }] = best;
+  const need = state.phase === 'choosing' && cost <= state.steps ? [] : diceFor(state, board, plan.move, cost);
+  return { type: 'walk', seat, cell, light: cell, there: cell === goal, first: moveActions(state, need).map((a) => ({ ...a, seat })) };
+}
+
+// A suggestion as the plain actions that carry it out, in order.
+export function tutorialActions(a) {
+  const { first = [], light, there, ...act } = a;
+  return [...first, act];
+}
+
+// The suggested action now, or null (the night is over). `stance`: how the player has their dice slot themselves.
+export function tutorialNext(state, board, stance = 'balanced') {
+  const tap = state.config?.movement === 'tap';
+  const a = suggest(state, board, stance, tap);
+  if (!a) return a;
+  const seat = state.cur;
+  if (tap) return ['end', 'investigate'].includes(a.type) ? { ...a, first: braceActions(state).map((b) => ({ ...b, seat })) } : a;
+  // One step at a time: the light stands on the goal itself.
+  const goal = a.type === 'choose' || a.type === 'move' || (a.type === 'slot' && a.to === 'move') ? goalCell(state, board) : -1;
+  return goal >= 0 ? { ...a, light: goal } : a;
+}
+function suggest(state, board, stance, tap) {
   if (!isTutorial(state) || state.phase === 'over' || state.tutorial.end) return null;
   const pl = state.players[state.cur];
   const seat = state.cur;
@@ -78,7 +119,9 @@ export function tutorialNext(state, board) {
     // The fight (beat 15): the white die first, then Defense if the wolf's action threatens him, then the silver.
     if (pl.white > 0 && !state.deathsDoor) return { type: 'rollWhite', seat };
     const danger = state.monsters.some((mo) => (mo.danger ?? []).includes(seat));
-    if (danger && !state.defSlots.length && free.length) return { type: 'slot', seat, die: high().n, to: 'defense' };
+    // (Tap to go: the best die still in hand guards at the end of the turn, so a skill never takes the last one.)
+    if (tap && danger && free.length === 1 && !state.defSlots.length) return { type: 'end', seat };
+    if (!tap && danger && !state.defSlots.length && free.length) return { type: 'slot', seat, die: high().n, to: 'defense' };
     const skills = skillStatus(state, board, pl).filter((e) => e.a.fx?.target === 'monster');
     const ready = skills.filter((e) => e.status === 'now' && e.action).sort((a, b) => sliverFirst(a) - sliverFirst(b));
     if (ready.length) return ready[0].action;
@@ -87,6 +130,7 @@ export function tutorialNext(state, board) {
     const nudge = pierce && free.find((d) => d.v === 4 || d.v === 1);
     if (nudge && luckLeft(state, pl) > 0) return { type: 'luck', seat, die: nudge.n, dir: nudge.v === 4 ? -1 : 1 };
   }
+  if (tap) return (stopped && !near && walkNext(state, board, goal, midnight, stance)) || { type: 'end', seat };
   // Defense before the Attack Obol (beat 7): the highest free die.
   if (!midnight && nextStop(state, board)?.obol === 'attack' && !state.defSlots.length && free.length && stopped) {
     return { type: 'slot', seat, die: high().n, to: 'defense' };

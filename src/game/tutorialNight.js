@@ -21,7 +21,7 @@ export const TUTORIAL_SITE = 'substation';
 // Where the second wolf waits (the Bar, behind the Glass Broken Outward window) and the street it leaps out onto.
 export const AMBUSH = { from: 'K15', leap: 'K14' };
 // The lit street Mikey waits on for midnight (beat 14-15): under the D14 lamp, at the corner (a fork: Quick movement
-// stops there), four steps from the Boutique.
+// stops there too), four steps from the Boutique.
 export const FIGHT_SPOT = 'D14';
 
 // The route, beat by beat (§4); tools/tutorialMap.mjs places these markers and checks each card fits its space.
@@ -77,7 +77,7 @@ export function tutorialSetup(grid, { seed = 20261218 } = {}) {
     config: {
       turnsToMidnight: 12, searchDie: 0, equipmentFind: 1,   // (its script was written for these)
       players: 1, bots: 0, monster: 'mystery', monsterPick: TUTORIAL_MONSTER, monsterStars: 1,
-      markerLayout: 'default', scouting: true, movement: 'quick', tocCharacters: [], seatCharacters: [TUTORIAL_CHARACTER],
+      markerLayout: 'default', scouting: true, movement: 'tap', tocCharacters: [], seatCharacters: [TUTORIAL_CHARACTER],
     },
     script: { ...structuredClone(DICE), obols, evidence },
   };

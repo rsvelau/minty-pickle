@@ -95,16 +95,23 @@ anyway, so exact counts matter little).
 
 ## 4. The night, beat by beat
 
+**Tap to go and the pillar of light (designer, 2026-12-25).** The night is taught with the default movement: the dice roll
+and slot themselves, and the player taps lit spaces. The coach never names a compass direction: a warm pillar of light
+(`play.js` `showBeacon`) stands on the space to tap, which is the next marker when it is in reach, else the space in reach
+that leaves the shortest way to it. In the Shoulder camera the arrow that starts the way glows too. Where the beats below
+say "slot", the dice do it: the best in hand guards on Investigate and at the end of the turn. Quick and Tactical still
+work if chosen under More: the pillar then stands on the goal itself, and the arrow to press glows.
+
 The coach (`src/play/tutorial.js`, view only) shows a short card per step, highlights what to press (a dock
 button, a marker, an arrow, a dice slot) and moves on when the session emits the matching event (`collect`,
 `obol`, `rolled`, `midnight`, `monsterAttack`, plus UI events such as "Casebook opened"). Solo settings: one
-investigator (Mikey), the clock moves after every turn, Quick movement, no bots, no TOC, no field gear. Target
+investigator (Mikey), the clock moves after every turn, Tap to go, no bots, no TOC, no field gear. Target
 length about 15 minutes.
 
 1. **The van.** The goal (find evidence before midnight, name the monster, then defeat it) and the clock (11 PM,
    5 minutes a turn). The town is dark: **the power is out** (lamps dead, windows black).
 2. **Scouting.** Two cards; take one. Shows the Skills sheet.
-3. **Roll and move.** Roll 2 black dice, slot to Move, reach a **White Dice** marker. White dice wait in reserve,
+3. **Tap to go.** 2 black dice roll by themselves; tap the pillar of light to reach a **White Dice** marker. White dice wait in reserve,
    rolled when you choose, gone at the end of that turn.
 4. **Black Dice marker.** Attune: 3 dice every turn from now on.
 5. **Investigation #1.** An Evidence Obol: *Pawprints Too Large*. Casebook and Field Guide; the suspects narrow.
@@ -115,7 +122,7 @@ length about 15 minutes.
    scripted to succeed). The streetlamps and windows flicker back on, block by block (the Power Outage switch goes off). Then the light
    lesson in a lamp's pool: ☀ LIT gives a second Defense slot and +2 movement; the chip shows LIT or DARK.
    This also lights the street where the fight will be.
-7. **Defense before investigating.** Slot a die to Defense standing in light.
+7. **Defense before investigating.** The best die still in hand guards; the stances (Run, Balanced, Guarded).
 8. **Investigation #2.** An Attack Obol: a Sluggish Physical strike, blocked by the slotted Defense; the Attack
    card turns over.
 9. **Key marker.** Unlocks the building's doors.

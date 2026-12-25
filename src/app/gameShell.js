@@ -82,7 +82,7 @@ import { hideSheet, hideSheets } from '../play/sheets.js';
 import { reviveTerms, huntSynergies } from '../game/home/synergies.js';
 import { TUTORIAL_READY, offersTutorial, setTutorial } from '../game/tutorial.js';
 import { resetTutorialCoach } from '../play/tutorial.js';
-import { tutorialNext } from '../game/tutorialCoach.js';
+import { tutorialNext, tutorialActions } from '../game/tutorialCoach.js';
 import { SERIES, OPERATION_BY_ID, seriesOps, nightStars, rewardFor, completions, unlockedOps, soloStarsUnlocked } from '../game/cards/operations.js';
 import { observeGame, markSeen } from '../game/collection.js';
 import { MAX_HUNTERS, startOperation, beginNight, finishNight,
@@ -113,7 +113,7 @@ if (DEV && typeof window !== 'undefined') {
   window.__reviewAttacks = (type, only) => reviewAttacks(type, only);   // `only`: [sight id, tier, outcome, seat, short]
   window.__reviewMindset = (id, only) => reviewMindset(id, only);
   window.__world = () => worldScene;   // (the three.js scene, for probing what is drawn where)
-  window.__tutorialStep = () => { const a = tutorialNext(play.session.state, play.board); return a ? play.session.dispatch(a) : null; };
+  window.__tutorialStep = () => { const a = tutorialNext(play.session.state, play.board); return a ? tutorialActions(a).map((x) => play.session.dispatch(x)).at(-1) : null; };
 }
 // The profile on this device (the last one played) and its roster: loaded and registered at once, so seats can be
 // dressed as anyone on it.
@@ -459,7 +459,7 @@ function stageForReview(entry) {
     const st = play.session.snapshot();
     for (let n = 0; n < 1000 && !st.tutorial?.end; n++) {
       const a = tutorialNext(st, play.board);
-      if (!a || !applyAction(st, play.board, a).ok) break;
+      if (!a || !tutorialActions(a).every((x) => applyAction(st, play.board, x).ok)) break;
     }
     play.loadState(st);
     return rescueVars(play.session.state, grid);

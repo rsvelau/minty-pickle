@@ -179,7 +179,7 @@ export function setTool(tool, start) {
   if (tool !== 'play') $('#gameClock').hidden = true;
   if (tool !== 'play') {
     $('#endConfirm').hidden = true;
-    $('#playTray').hidden = true; $('#goBar').hidden = true; play.showReach(null); $('#trayPill').hidden = true; $('#moveModeBtn').hidden = true; $('#askCard').hidden = true; $('#obolReveal').hidden = true; $('#inventory').hidden = true;
+    $('#playTray').hidden = true; $('#goBar').hidden = true; play.showReach(null); play.showBeacon(null); $('#trayPill').hidden = true; $('#moveModeBtn').hidden = true; $('#askCard').hidden = true; $('#obolReveal').hidden = true; $('#inventory').hidden = true;
     $('#revealSheet').hidden = true; $('#cardPop').hidden = true; $('#casebook').hidden = true; $('#intentBanner').hidden = true;
   }
   document.body.classList.toggle('playing', tool === 'play');

@@ -3,8 +3,8 @@
 // tap walks there (rules.js 'walk'). The Investigate? prompt, Skills and End turn are as they were. The dice tray is
 // still there behind the 🎲 button, for slotting by hand; dice slotted by hand are left alone.
 //
-// This is the screen only: everything it does goes through the session as ordinary actions. The tutorial, whose coach
-// teaches the dice one at a time, keeps the old controls (Quick movement).
+// This is the screen only: everything it does goes through the session as ordinary actions. The tutorial teaches it
+// (its coach plans with the same dice and stance: game/tutorialCoach.js).
 import { $ } from '../app/dom.js';
 import { ui } from '../app/config.js';
 import { play, gameConfig, saveConfig, renderPlay, dieHTML, setTrayMin, trayMinimized, defenseTotal } from './playView.js';
@@ -20,11 +20,11 @@ const AUTO_ROLL = 450;   // ms into the turn before the dice go (time to see who
 const st = () => play?.session?.state ?? null;
 const send = (a) => play.session.dispatch({ ...a, seat: st().cur }).ok;
 
-// Tap to go is on, for this game (not in the tutorial).
-export const tapMode = () => ui.tool === 'play' && !!st() && !st().tutorial && play.state.movement === 'tap';
+// Tap to go is on, for this game.
+export const tapMode = () => ui.tool === 'play' && !!st() && play.state.movement === 'tap';
 // ... and it's a person's turn on this device.
 const mine = () => tapMode() && !botActing() && !othersActing();
-const stance = () => (STANCES[gameConfig.stance] ? gameConfig.stance : 'balanced');
+export const stance = () => (STANCES[gameConfig.stance] ? gameConfig.stance : 'balanced');
 
 // What they can reach now: { plan, budget, field } (field: route.js reachable), or null when they can't walk.
 let cache = { key: '', reach: null };
