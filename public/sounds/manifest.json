@@ -32,7 +32,7 @@
   "hurt": {"files": ["sounds/made/hurt-1.mp3", "sounds/made/hurt-2.mp3", "sounds/made/hurt-3.mp3", "sounds/made/hurt-4.mp3"], "gain": 0.8, "vary": 0.05},
   "injury": {"files": ["sounds/made/injury-1.mp3", "sounds/made/injury-2.mp3"], "gain": 0.71, "vary": 0.02},
   "death": {"files": ["sounds/made/death-1.mp3", "sounds/made/death-2.mp3"], "gain": 0.88, "vary": 0.02},
-  "monster-step": {"files": ["sounds/made/monster-step-1.mp3", "sounds/made/monster-step-2.mp3", "sounds/made/monster-step-3.mp3", "sounds/made/monster-step-4.mp3"], "gain": 1.01, "vary": 0.06},
+  "monster-step": {"files": ["sounds/made/monster-step-1.mp3", "sounds/made/monster-step-2.mp3", "sounds/made/monster-step-3.mp3", "sounds/made/monster-step-4.mp3"], "gain": 0.2, "vary": 0.06},
   "monster-attack": {"files": ["sounds/made/monster-attack-1.mp3", "sounds/made/monster-attack-2.mp3", "sounds/made/monster-attack-3.mp3", "sounds/made/monster-attack-4.mp3"], "gain": 0.61, "vary": 0.05},
   "monster-roar": {"files": ["sounds/made/monster-roar-1.mp3", "sounds/made/monster-roar-2.mp3", "sounds/made/monster-roar-3.mp3"], "gain": 0.93, "vary": 0.03},
   "monster-howl": {"files": ["sounds/made/monster-howl-1.mp3", "sounds/made/monster-howl-2.mp3", "sounds/made/monster-howl-3.mp3"], "gain": 0.57, "vary": 0.03},

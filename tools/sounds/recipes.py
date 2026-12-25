@@ -206,7 +206,7 @@ def beast(d, f0, forms, rough=.8, breath=.55, drive=2.6, low=.6, **k):
     """A big throat: two voices rubbing against each other, and one an octave under."""
     a = throat(f0, forms, tilt=.75, jitter=.03, rough=rough, breath=breath, **k); b = throat(f0 * 1.063, [np.asarray(f) * .93 for f in forms], tilt=.8, jitter=.04, rough=rough, rough_hz=f0 * .37, breath=breath, **k)
     c = throat(f0 * .5, [np.asarray(f) * .72 for f in forms], tilt=.9, jitter=.03, rough=.4, breath=.2, **k); return sat(a + .7 * b + low * c, drive)
-@sound('monster-step', -21, 4, .06)
+@sound('monster-step', -35, 4, .06)
 def _(): return room(Mix(.7).put(thump(r(42, 50), .5, .085, 1.9), 0, 1.5).put(lp(noise(.25), 420) * hit_env(.25, .003, .035), 0, 1.8).put(dirt(.28, 300, .07, 900, 4500), .008, .5).put(lp(noise(.12), 700) * hit_env(.12, .004, .02), .085, .5).mono, .6, .16, bright=2500)
 @sound('monster-attack', -14, 4, .05)
 def _():                             # a snarl with a lunge under it
