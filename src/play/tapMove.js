@@ -10,8 +10,7 @@ import { ui } from '../app/config.js';
 import { play, gameConfig, saveConfig, renderPlay, dieHTML, setTrayMin, trayMinimized, defenseTotal } from './playView.js';
 import { botActing, othersActing } from './bots.js';
 import { canSkipToMidnight, isMidnight } from '../game/rules.js';
-import { reachable } from '../game/route.js';
-import { STANCES, planDice, walkBudget, diceFor, moveActions, braceActions, restanceActions, reservedDie } from '../game/autoDice.js';
+import { STANCES, stanceReach, moveActions, braceActions, restanceActions, reservedDie } from '../game/autoDice.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 
 // Behind the shoulder, and not looking down from above: the arrows steer, not taps on the board.
@@ -29,16 +28,14 @@ export const stance = () => (STANCES[gameConfig.stance] ? gameConfig.stance : 'b
 // The die Guarded keeps back for Defense (game/autoDice.js), or -1: skills leave it alone, and spending it warns first.
 export const reserved = () => (mine() && stance() === 'guarded' && ['slotting', 'choosing', 'asking'].includes(st().phase) ? reservedDie(st(), play.board) : -1);
 
-// What they can reach now: { plan, budget, field } (field: route.js reachable), or null when they can't walk.
+// What they can reach now: { plan, budget, field, diceTo } (autoDice.js stanceReach), or null when they can't walk.
 let cache = { key: '', reach: null };
 export function reachNow() {
   const s = st();
   if (!mine() || !['slotting', 'choosing'].includes(s.phase) || play.state.phase === 'rolling') return null;
   const key = [s.gameId, s.logN, s.turn, s.phase, s.steps, s.players[s.cur].pos, stance(), s.slots.join('.'), s.defSlots.join('.'), s.pool.map((d) => `${d.v}${d.spent ? 'x' : ''}`).join('.')].join('|');
   if (cache.key !== key) {
-    const plan = planDice(s, stance(), play.board);
-    const budget = walkBudget(s, play.board, plan.move);
-    cache = { key, reach: { plan, budget, field: budget > 0 ? reachable(s, play.board, budget) : new Map() } };
+    cache = { key, reach: stanceReach(s, play.board, stance()) };
   }
   return cache.reach;
 }
@@ -54,7 +51,7 @@ export function tapGo(cell) {
   if (!there || there.cost === 0) return false;
   // Shadow People: stepping into light is a blow at once, so guard before setting off (else the dice stay in hand).
   if (s.monsters.some((m) => MONSTER_BY_ID[m.kind]?.onEnterLit)) for (const n of r.plan.defense) if (!s.defSlots.includes(n)) send({ type: 'slot', die: n, to: 'defense' });
-  const need = s.phase === 'choosing' && there.cost <= s.steps ? [] : diceFor(s, play.board, r.plan.move, there.cost);
+  const need = r.diceTo(cell);
   for (const a of moveActions(s, need)) send(a);
   return send({ type: 'walk', cell });
 }

@@ -11,8 +11,7 @@ import { luckLeft } from './stats.js';
 import { isMidnight, unlockedFn, canSkipToMidnight } from './rules.js';
 import { skillStatus } from './skills.js';
 import { cellRange, RANGE } from './cards/injuries.js';
-import { planDice, walkBudget, diceFor, moveActions, braceActions, reservedDie } from './autoDice.js';
-import { reachable } from './route.js';
+import { stanceReach, moveActions, braceActions, reservedDie } from './autoDice.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { RECIPE_BY_ID, blocked, payFor } from './obolcraft.js';
 
@@ -77,18 +76,16 @@ function resupply(state, board) {
 // Tap to go: the space to tap now. The goal if it is in reach, else the space in reach that leaves the least way to go;
 // after midnight, the nearest space beside the wolf. Null when nothing in reach is any nearer.
 function walkNext(state, board, goal, midnight, stance) {
-  const plan = planDice(state, stance, board);
-  const budget = walkBudget(state, board, plan.move);
+  const { budget, field: reach, diceTo } = stanceReach(state, board, stance);
   if (budget <= 0 || goal < 0) return null;
   const seat = state.cur, from = state.players[seat].pos;
   const dist = field(state, board, goal);
   const left = (i) => (midnight && cellRange(board.grid, i, goal) <= RANGE.close ? 0 : dist[i]);
-  const best = [...reachable(state, board, budget)]
+  const best = [...reach]
     .filter(([i, r]) => r.cost > 0 && dist[i] >= 0 && !(midnight && i === goal) && left(i) < left(from))
     .sort(([i, a], [j, b]) => left(i) - left(j) || a.cost - b.cost)[0];
   if (!best) return null;
-  const [cell, { cost }] = best;
-  const need = state.phase === 'choosing' && cost <= state.steps ? [] : diceFor(state, board, plan.move, cost);
+  const cell = best[0], need = diceTo(cell);
   return { type: 'walk', seat, cell, light: cell, first: moveActions(state, need).map((a) => ({ ...a, seat })) };
 }
 

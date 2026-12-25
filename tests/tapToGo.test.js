@@ -7,7 +7,7 @@ import { gridFromMap } from '../src/core/mapFormat.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
 import { reachable, routeTo } from '../src/game/route.js';
-import { planDice, walkBudget, diceFor, moveActions, braceActions, restanceActions, reservedDie, worstHit } from '../src/game/autoDice.js';
+import { planDice, walkBudget, diceFor, moveActions, braceActions, restanceActions, reservedDie, worstHit, stanceReach } from '../src/game/autoDice.js';
 import { skillStatus } from '../src/game/skills.js';
 import { verifyReplay } from '../src/game/replay.js';
 
@@ -208,4 +208,26 @@ test('skills leave the kept die alone; one that needs it is marked, and using it
   k.state.pool[0].spent = true;
   for (const a of braceActions(k.state)) assert.ok(k.act(a).ok);
   assert.deepEqual(k.state.defSlots, [1]);
+});
+
+test('Guarded after midnight: a walk that ends on an unsearched marker keeps the best die for an Attack Obol', () => {
+  // The wolf's 3 lets the 6 walk; the markers are 3 and 5 steps off.
+  const s = setup({ dice: [6, 3], marks: { '15,5': 'investigation', '13,5': 'investigation' }, config: { litDefenseBonus: 0 } });
+  const wolf = [{ id: 'm1', kind: 'malformed-werewolf', pos: s.at(1, 5), prev: -1, hp: 12, maxHp: 12, revealed: true, danger: [],
+    intents: [{ roll: 1, ability: 0, name: 'Blow', kind: 'physical', text: '', ops: [{ op: 'attack', dmg: { fixed: 3 } }] }] }];
+  s.state.monsters = wolf;
+  const g = stanceReach(s.state, s.board, 'guarded');
+  assert.equal(g.budget, 6);
+  assert.deepEqual([14, 13, 12].map((x) => g.field.has(s.at(x, 5))), [true, false, true], 'only the far marker is out of reach');
+  assert.deepEqual(g.diceTo(s.at(15, 5)), [1], 'the 3 walks to the near one');
+  assert.deepEqual(g.diceTo(s.at(12, 5)), [0], 'the 6 walks elsewhere');
+  s.state.used.push(s.at(13, 5));
+  assert.ok(stanceReach(s.state, s.board, 'guarded').field.has(s.at(13, 5)), 'a searched marker is an ordinary space');
+  s.state.used.pop();
+  for (const [stance, move] of [['balanced', [0]], ['run', [0]]]) assert.deepEqual(stanceReach(s.state, s.board, stance).diceTo(s.at(13, 5)), move);
+  // Walked there: the 6 is what guards at the prompt.
+  for (const a of moveActions(s.state, g.diceTo(s.at(15, 5)))) assert.ok(s.act(a).ok);
+  assert.ok(s.act({ type: 'walk', cell: s.at(15, 5) }).ok);
+  assert.equal(s.state.phase, 'asking');
+  assert.deepEqual(braceActions(s.state), [{ type: 'slot', die: 0, to: 'defense' }]);
 });

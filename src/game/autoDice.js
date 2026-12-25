@@ -3,6 +3,10 @@
 // until the screen (play/tapMove.js) plays them as ordinary 'slot' actions, so the rules, replays and online play see
 // the same moves as slotting by hand. Dice the player has slotted by hand are left as they are. Pure.
 import { movePreview, firstMoveExtra } from './rules.js';
+import { reachable } from './route.js';
+import { markerKnown } from './sight.js';
+import { crateAt } from './carePackage.js';
+import { cantInvestigate } from './rescue.js';
 import { defenseCalc } from './combat.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 
@@ -37,11 +41,13 @@ export function worstHit(state) {
   return worst;
 }
 // Guarded always keeps a die back (designer, 2026-12-25): the lowest in hand that matches that attack, else the one that
-// blocks the most. -1: nothing to keep (Defense already holds, no slot free, no dice, or nothing coming).
-export function reservedDie(state, board = null) {
+// blocks the most. -1: nothing to keep (Defense already holds, no slot free, no dice, or nothing coming). `search`: they
+// are about to investigate, where an Attack Obol can do 6 whatever the monster has declared.
+export function reservedDie(state, board = null, search = false) {
   const dice = inHand(state), pl = state.players?.[state.cur];
   if (!pl || !dice.length || state.defSlots.length >= state.maxDefense) return -1;
-  const { dmg, type } = worstHit(state);
+  let { dmg, type } = worstHit(state);
+  if (search && dmg < 6) { dmg = 6; type = null; }
   if (!dmg) return -1;
   const value = (ns) => {
     const defense = ns.map((n) => ({ ...state.pool[n] }));
@@ -54,7 +60,7 @@ export function reservedDie(state, board = null) {
 }
 
 // { move: [die...], defense: [die...] }: the dice in hand (and any slotted by hand) as the stance would play them.
-export function planDice(state, stance = 'balanced', board = null) {
+export function planDice(state, stance = 'balanced', board = null, search = false) {
   const dice = inHand(state);
   const move = state.slots.filter((n) => !spent(state, n)), defense = [...state.defSlots];
   const canMove = () => dice.length > 0 && !state.noMove && !byHand && state.slots.filter((n) => spent(state, n)).length + move.length < state.maxSlots;
@@ -63,7 +69,7 @@ export function planDice(state, stance = 'balanced', board = null) {
   const moved = state.pool.some((d) => d.spent && !d.usedFor);
   const take = (to) => to.push(dice.shift().n);
   if (stance === 'guarded') {
-    const kept = reservedDie(state, board);
+    const kept = reservedDie(state, board, search);
     if (kept >= 0) defense.push(...dice.splice(dice.findIndex((d) => d.n === kept), 1).map((d) => d.n));
     while (canGuard()) take(defense);
   }
@@ -110,6 +116,28 @@ export function diceFor(state, board, move, cost) {
     if (pips < bestPips) { best = pick; bestPips = pips; }
   }
   return best;
+}
+
+// A space that asks "Investigate?" when they stop on it (rules.js enter), as far as the team knows: a marker still
+// unseen in the dark stays an ordinary space, or a gap in the lit spaces would give it away.
+const searchable = (state, board, i) => board.grid.cells[i]?.marker === 'investigation' && !(state.used ?? []).includes(i) && markerKnown(state, i, 'investigation') && !crateAt(state, i) && !cantInvestigate(state, state.players[state.cur]);
+// Everything in reach in this stance: { plan, budget, field, diceTo(cell) } (field: route.js reachable; diceTo: the dice to
+// put in Movement to walk there). In Guarded, a walk that ends on an unsearched marker keeps back the die for an Attack
+// Obol too (designer, 2026-12-26), so such a marker may be out of reach while the spaces round it aren't.
+export function stanceReach(state, board, stance) {
+  const plan = planDice(state, stance, board), budget = walkBudget(state, board, plan.move);
+  const field = budget > 0 ? reachable(state, board, budget) : new Map();
+  let search = plan;
+  if (stance === 'guarded') {
+    search = planDice(state, stance, board, true);
+    const most = walkBudget(state, board, search.move);
+    for (const [i, r] of field) if (r.cost > most && searchable(state, board, i)) field.delete(i);
+  }
+  const diceTo = (cell) => {
+    const { cost } = field.get(cell);
+    return state.phase === 'choosing' && cost <= state.steps ? [] : diceFor(state, board, (searchable(state, board, cell) ? search : plan).move, cost);
+  };
+  return { plan, budget, field, diceTo };
 }
 
 // The slot actions that put `want` in Movement (dice there and not wanted come out first).
