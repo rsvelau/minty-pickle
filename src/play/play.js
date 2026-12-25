@@ -2068,6 +2068,7 @@ export function createPlay({
   // The dice are down and you have steps to take (before the first, and again wherever you stop on the way): the camera rises over you and looks straight down on every space you can
   // reach (play/tapMove.js says which: `cells`). It comes back down as you set off. You may move it meanwhile.
   const TOP_IN = 0.9, TOP_OUT = 0.7;   // seconds
+  const TOP_WIDE = 13;     // spaces across the screen at most (designer, 2026-12-25): what lies farther is a drag away
   const TOP_PAUSE = 800;   // ms where you stopped on the way, to see what stopped you, before it rises again
   let topCells = null, topWhole = false, topMoved = false, topReady = () => true, topSince = 0;
   // `moved`: they're part way; `ready()`: false holds the rise back (a card is up).
@@ -2080,7 +2081,7 @@ export function createPlay({
     const h = Math.hypot(back.x, back.z) || 1, down = [back.x / h, back.z / h], right = [down[1], -down[0]];   // (the way up stays the way up)
     let w = 3, d = 3;
     const all = topWhole ? [0, grid.cols - 1, grid.cells.length - grid.cols, grid.cells.length - 1] : topCells;
-    const mid = topWhole ? { x: 0, z: 0 } : at;
+    let mid = topWhole ? { x: 0, z: 0 } : at;
     for (const c of all) {
       const p = centreOf(c), dx = p.x - mid.x, dz = p.z - mid.z;
       w = Math.max(w, Math.abs(dx * right[0] + dz * right[1]) + 0.7);
@@ -2089,14 +2090,25 @@ export function createPlay({
     // Centred in what the dock and the clock leave free.
     const { free, mid: lower, side } = freeScreen({ coach: true });
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const dist = Math.max(w / (tanV * camera.aspect * side), d / (tanV * free));
+    let dist = Math.max(w / (tanV * camera.aspect * side), d / (tanV * free));
+    if (!topWhole) {
+      dist = Math.min(dist, TOP_WIDE / (2 * tanV * camera.aspect));
+      // The tutorial's light stays on the screen: over toward it, as far as it takes.
+      if (beacon.want >= 0) {
+        const p = centreOf(beacon.want), dx = p.x - mid.x, dz = p.z - mid.z;
+        const past = (v, half) => v - THREE.MathUtils.clamp(v, -half, half);
+        const u = past(dx * right[0] + dz * right[1], Math.max(0, tanV * camera.aspect * side * dist - 0.55));
+        const v = past(dx * down[0] + dz * down[1], Math.max(0, tanV * free * dist - 0.55));
+        mid = { x: mid.x + right[0] * u + down[0] * v, z: mid.z + right[1] * u + down[1] * v };
+      }
+    }
     const off = lower * tanV * dist;   // how far down the screen its middle is
     const over = (1 - side) * tanV * camera.aspect * dist;   // (and how far left)
     const target = new THREE.Vector3(mid.x - down[0] * off + right[0] * over, 0, mid.z - down[1] * off + right[1] * over);
     controls.maxDistance = Math.max(controls.maxDistance, dist * 1.4);
     return { target, pos: new THREE.Vector3(down[0] * dist * 0.001, dist, down[1] * dist * 0.001).add(target) };
   }
-  const topKey = () => (topWhole ? 'all' : `${g().turn}:${topCells.length}:${topCells.at(-1)}`);
+  const topKey = () => (topWhole ? 'all' : `${g().turn}:${topCells.length}:${topCells.at(-1)}:${beacon.want}`);
   function tickTop() {
     const now = performance.now();
     let wanted = topWanted();
