@@ -4,7 +4,7 @@
 
 export const LESSONS = {
   scouting: { title: 'Scouting', text: 'Something is hunting Hawthorn Bend. Find Evidence before midnight to learn what it is, then survive it or kill it.\nBefore you set out you find supplies: take one card and it is yours for the night. Your cards are under Skills.' },
-  move: { title: 'Tap to go', text: 'Your dice roll by themselves each turn, and every space you can reach lights up. Tap any of them to walk there. The pillar of light shows where to go next.\nThis one leads to a White Dice marker: a spare die that stays in reserve until you choose to roll it.' },
+  move: { title: 'Tap to go', text: 'Your dice roll by themselves each turn, and every space you can reach lights up. Tap any of them to walk there. Hold ⏩ to get there faster. The pillar of light shows where to go next.\nThis one leads to a White Dice marker: a spare die that stays in reserve until you choose to roll it.' },
   blackDice: { title: 'Black Dice', text: 'Black dice are the ones you roll every turn. A Black Dice marker adds one more, for the rest of the night.\nMore dice means farther to walk, better Defense and more Skills.' },
   investigate: { title: 'Investigating', text: 'An Investigation marker draws an Obol from the bag. It may be Evidence, Equipment, an Event or an Attack: you don’t know until it is out.\nMarkers stay hidden until someone has a clear view of them, so walking also searches the town.' },
   evidence: { title: 'Evidence', text: 'Turn over one card to find a clue. Every clue rules out monsters that don’t leave it.\nWhat you have found is under Case. The Field Guide there shows which monsters still fit.' },

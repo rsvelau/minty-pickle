@@ -64,7 +64,7 @@ export function setOff() {
 }
 // End the turn: whatever is still in hand guards them.
 export function tapEndTurn() {
-  if (!mine()) return;
+  if (!mine() || play.walking()) return;
   for (const a of braceActions(st())) send(a);
   play.endTurn();
 }
@@ -90,7 +90,7 @@ function autoRoll() {
   rollTimer = 0;
   const s = st();
   if (!s || !mine() || s.phase !== 'idle' || waitsForYou(s)) return;
-  if (popup() || play.filming() || play.acting() || document.body.classList.contains('intro') || document.body.classList.contains('cutscene-on')) { rollTimer = setTimeout(autoRoll, 300); return; }
+  if (play.walking() || popup() || play.filming() || play.acting() || document.body.classList.contains('intro') || document.body.classList.contains('cutscene-on')) { rollTimer = setTimeout(autoRoll, 300); return; }
   play.roll();
 }
 export function tapUpdate() {

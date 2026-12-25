@@ -343,6 +343,10 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
   border-color: #58e0a0; background: rgba(88, 224, 160, 0.18); color: #e6fff2;
 }
 .hud-roll:disabled { opacity: 0.4; }
+/* Fast-forward, while someone is walking: held, not tapped. */
+.hud-roll.ff { border-color: #ffc46b; background: rgba(255, 196, 107, 0.16); color: #ffe2b0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.hud-roll.ff:active { background: rgba(255, 196, 107, 0.4); }
+.hud-roll.ff svg { display: block; margin: 0 auto; pointer-events: none; }
 .play-choices { position: fixed; inset: 0; pointer-events: none; z-index: 7; }
 .choice-btn {
   position: absolute;
@@ -1637,6 +1641,7 @@ body.bot-turn #revealSheet, body.bot-turn #crateBtn, body.bot-turn #stayBtn, bod
   pointer-events: none !important;
 }
 body.bot-turn #hudRoll, body.bot-turn .choice-btn, body.bot-turn #playTray { opacity: 0.5; }
+body.bot-turn #hudRoll.ff { pointer-events: auto !important; opacity: 1; }
 body.bot-turn.pick-always #pickBar { pointer-events: auto !important; }   /* picking a space for an order (orders.js) */
 
 /* A bot's turn: the dice it rolled and what it did, top centre under the clock. */

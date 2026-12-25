@@ -198,7 +198,7 @@ export function renderPlay() {
     revealing: 'Evidence! Choose a face-down card to turn over.',
     eventing: 'An event: make your choice.',
     over: play.session?.state?.won ? 'The investigators win: dawn, at last.' : play.session?.state?.lostInNight ? 'Lost in the night: dawn never came.' : 'Everyone is dead. The night wins.',
-    moving: s.fast ? `Fast-forward ⏩ <b>${s.steps}</b> left` : `Running… <b>${s.steps}</b> left (press and hold the board to fast-forward)`,
+    moving: s.fast ? `Fast-forward ⏩ <b>${s.steps}</b> left` : `Running… <b>${s.steps}</b> left (hold ⏩ to fast-forward)`,
     choosing: `${s.stopReason ? `Stopped at <b>${s.stopReason}</b>. ` : ''}Choose a direction: <b>${s.steps}</b> move${s.steps === 1 ? '' : 's'} left (${s.options.map((o) => o.name).join(', ')}). You can also roll and slot dice, use equipment or Alchemy.`,
     done: `On <b>${here}</b>. Roll again.`,
   }[s.phase] ?? '') + (light?.line ?? '');
@@ -295,16 +295,32 @@ export function renderPlay() {
   const tap = tapStatus();   // Tap to go: End turn, not Move (tapMove.js)
   if (tap) [hud.dataset.act, hud.textContent] = tap.act;
   hud.disabled = hud.dataset.act === 'roll' && roll.disabled;
+  const wasFf = hud.classList.contains('ff');
+  hud.classList.remove('ff');
+  hud.removeAttribute('aria-label');
   // The name in the dock, with its injuries and whether the monster is about to strike it (designer, 2026-12-23): whoever's
   // turn it is, but while a companion plays it stays yours.
   const dockChip = (k) => { const p = ss?.players?.[k]; return p ? `${nameChip(ss, p, k, p.bot ? ' 🤖' : '', 'who-chip')} ${lightInfo(ss, p)?.badge ?? ''}` : chip; };
   const mine = (ss?.players ?? []).flatMap((p, k) => (p.bot ? [] : [k]));
+  // Someone is walking, or the companions are playing: hold it to hurry them (designer, 2026-12-26). It stays for all of the
+  // companions' turns, walking or not, so it can be pressed at any moment and one press lasts the whole round.
+  const ffNow = ui.tool === 'play' && s.phase !== 'over' && (play.walking() || botActing() || (ffHold.on && (othersActing() || s.phase === 'rolling')));
+  const showFf = () => {
+    if (!ffNow) { if (wasFf) ffHold.left = performance.now(); return; }
+    hud.dataset.act = 'ff';
+    hud.disabled = false;
+    hud.classList.add('ff');
+    hud.innerHTML = FF_ICON;
+    hud.setAttribute('aria-label', 'Hold to fast-forward');
+  };
+  showFf();
   // A bot is playing (play/bots.js): say who, and the controls wait (body.bot-turn).
   if (botActing() || othersActing()) {
     const who = ss?.players?.[ss.reactions?.[0]?.seat ?? ss.cur];
     $('#hudStatus').innerHTML = botActing() ? `${dockChip(mine.length === 1 ? mine[0] : s.cur)}🤖 <b>${who?.name ?? 'A bot'}</b> is playing…` : `${dockChip(s.cur)}⏳ <b>${who?.name ?? 'Someone'}</b> is deciding…`;
     hud.textContent = 'Waiting…';   // (not the last player's Move or End turn)
     hud.disabled = true;
+    showFf();
     renderChoices();
     renderCrateBtn();
     $('#stayBtn').hidden = true;
@@ -314,10 +330,10 @@ export function renderPlay() {
     nostart: 'Paint a Start space first.',
     driving: `🛻 Driving the truck · <b>${ss?.drive?.steps ?? 0}</b> spaces of road left · tap an arrow, or Park`,
     idle: hidingNow ? `Hiding at <b>${here}</b>: out of reach. Roll to come out, or 🫥 Stay hidden.` : `On <b>${here}</b>${s.pos >= 0 ? ` · light ${Math.round(lightLevels[s.pos] * 100)}%` : ''}. Roll.` +
-      (play.anyRunning() ? (s.fast ? ' · ⏩' : ' · <span class="muted">hold board to fast-forward</span>') : ''),
+      (play.anyRunning() ? (s.fast ? ' · ⏩' : ' · <span class="muted">hold ⏩ to fast-forward</span>') : ''),
     rolling: 'Rolling…',
     slotting: s.pool.some((d) => d.spent) ? 'Slot more, adjust defense, or end turn' : `Slot dice · move <b>${play.slotTotal()}</b>`,
-    moving: s.fast ? `Fast-forward ⏩ <b>${s.steps}</b> left` : `Running… <b>${s.steps}</b> left · hold to fast-forward`,
+    moving: s.fast ? `Fast-forward ⏩ <b>${s.steps}</b> left` : `Running… <b>${s.steps}</b> left · hold ⏩`,
     choosing: `${s.stopReason ? `<b>${s.stopReason}</b> · ` : ''}Tap an arrow · <b>${s.steps}</b> left${play.slotTotal() ? ` +${play.slotTotal()}` : ''}`,
     asking: `${s.ask?.relight ? 'Relight?' : s.ask?.ritual ? 'Disrupt the ritual?' : s.ask?.anchor ? 'Destroy the anchor?' : 'Investigate?'} · <b>${s.steps}</b> left`,
     scouting: 'Scouting: choose a card',
@@ -536,6 +552,10 @@ export function dieHTML(d, extra = '') {
   return `<button class="tdie ${d.kind} ${extra}" aria-label="${label}"${title}>` +
     Array.from({ length: 9 }, (_, n) => `<i class="${PIPS[d.v].includes(n) ? 'on' : ''}"></i>`).join('') + marks + '</button>';
 }
+// The dock's button as Fast-forward: `on` while it is held (gameSettings.js).
+// `left`: when it last changed back (a press meant for it that lands just after does nothing).
+export const ffHold = { on: false, left: -1e9 };
+const FF_ICON = '<svg viewBox="0 0 26 16" width="30" height="18" aria-hidden="true"><path fill="currentColor" d="M1 1l11 7-11 7zM13 1l11 7-11 7z"/></svg>';
 export function renderTray() {
   const s = play.state;
   // Out of moves ('slotting') or stopped at a fork / every step in Tactical
@@ -636,7 +656,7 @@ export function renderTray() {
     && st.monsters.some((m) => m.kind === 'strigoi' && cellRange(grid, me.pos, m.pos) <= RANGE.close);
   $('#trayStrike').hidden = !canStrike;
   $('#trayStrike').onclick = () => openStrike();   // choose the die in the Skills sheet
-  $('#trayEnd').disabled = rolling;
+  $('#trayEnd').disabled = rolling || play.walking();
   $('#trayEnd').textContent = choosing ? 'Stop here & end turn' : moved || s.defSlots.length ? 'End turn' : 'Stay put & end turn';
   $('#trayHint').textContent = rolling ? 'Rolling…' : s.deathsDoor ? "Death's Door: one die only" : s.encumbered ? 'Encumbered inside the Shambler: one die only'
     : choosing ? (play.slotTotal() ? `+${play.slotTotal()} joins your ${s.steps} move${s.steps === 1 ? '' : 's'}` : trayOpen ? 'Slotted Movement dice join the move' : `${s.steps} move${s.steps === 1 ? '' : 's'} left`)

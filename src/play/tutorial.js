@@ -42,6 +42,7 @@ function hintFor(a, st, board) {
   if (!a) return { text: '', target: null };
   // A card shown big (the monster at midnight, an Event, evidence): read it first.
   if (open('#cardPop')) return { text: 'Read the card, then tap it.', target: '#cardPop' };
+  if (['end', 'roll'].includes(a.type) && play.walking()) return { text: 'Hold ⏩ to hurry.', target: '#hudRoll' };
   const extra = {};
   let target = null;
   switch (a.type) {

@@ -7,7 +7,7 @@
 //   the session is local (everyone on one device); a multiplayer session
 //   plugs in the same way.
 // - Events are animated: players jog cell to cell (~2.7 m/s; hold the board
-//   to fast-forward), markers burst when the runner actually reaches them,
+//   to fast-forward; so does the dock's button), markers burst when the runner actually reaches them,
 //   doors visibly unlock when the key is reached, dice tumble, monsters
 //   stalk and lunge.
 // - Players are small stylised 90s figures (to scale) that each stand in
@@ -3423,11 +3423,14 @@ export function createPlay({
     return session.dispatch({ ...action, seat: s.cur }).ok;
   };
   const rolling = () => view.rollT < ROLL_TIME;
-  function roll() { return g()?.phase === 'idle' && act({ type: 'roll' }); }
+  // Someone is on their way (designer, 2026-12-26): the player whose turn it is, or anyone while a companion plays. The
+  // dock's button is Fast-forward meanwhile (playView.js), and the turn can't end, nor the next dice roll, until they're there.
+  const walking = () => { const s = g(); return !!s && (botSeat(s.cur) ? view.actors.some(running) : running(view.actors[s.cur])); };
+  function roll() { return g()?.phase === 'idle' && !walking() && act({ type: 'roll' }); }
   function toggleSlot(n, to = 'move') { if (!rolling() && act({ type: 'slot', die: n, to })) sfx('dice-slot'); }
   function rollWhite() { if (!rolling()) act({ type: 'rollWhite' }); }
   function confirmMove() { if (!rolling()) act({ type: 'move' }); }
-  function endTurn() { if (!rolling()) act({ type: 'end' }); }
+  function endTurn() { if (!rolling() && !walking()) act({ type: 'end' }); }
   function answerInvestigate(yes) { act({ type: 'investigate', yes: !!yes }); }
   // At a fork: that way. Driving the truck (travel.js): one space along the road.
   function choose(i) { return g()?.phase === 'choosing' ? act({ type: 'choose', cell: i }) : g()?.phase === 'driving' && act({ type: 'drive', cell: i }); }
@@ -4303,6 +4306,7 @@ export function createPlay({
     powerGone: () => townMood.dark, townRestless: () => group.visible && townMood.restless,
     // Is anyone still running into place?
     anyRunning: () => view.actors.some(running),
+    walking,
     isOption: (i) => g()?.phase === 'choosing' && g().options.some((o) => o.i === i),
   };
 }

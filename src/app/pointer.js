@@ -17,7 +17,7 @@ import { cellPick, play, renderPlay } from '../play/playView.js';
 import { refreshKeyHighlight, refreshMarkers, refreshPropsAndWalls } from '../render/board.js';
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
 import { hoverBox } from '../render/tileLook.js';
-import { syncPowerOut } from '../play/playView.js';
+import { syncPowerOut, ffHold } from '../play/playView.js';
 import { tapMode, tapGo, lowCam } from '../play/tapMove.js';
 import { tapCompanion } from '../play/orders.js';
 import { hazardLabel, hideHazardLabel } from '../play/hazardLabel.js';
@@ -113,7 +113,7 @@ export function init() {
     playTap(ev);
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    canvas.addEventListener(type, () => { if (play.state.fast) { play.setFast(false); renderPlay(); } });
+    canvas.addEventListener(type, () => { if (play.state.fast && !ffHold.on) { play.setFast(false); renderPlay(); } });
   }
   canvas.addEventListener('pointercancel', (ev) => {
     activeTouches.delete(ev.pointerId);

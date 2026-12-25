@@ -1337,8 +1337,9 @@ markers** in View hides them. Marker art lives in `src/render/markers.js`; the l
   sneakers, with different hair (P3 wears a backwards cap). Each stands in its own quarter of a cell, so all
   four fit on one tile, and turns to face the way it walks.
 - Players **jog** from cell to cell at a human jogging pace (about 2.7 m/s, so roughly 2.6 s per 7 m
-  cell), legs and arms swinging in step with the ground covered. **Press and hold anywhere on the board**
-  (finger or mouse) to fast-forward a move (about 0.3 s per cell); let go to return to a jog. Anyone still walking when the next turn's
+  cell), legs and arms swinging in step with the ground covered. While they are on their way the dock's
+  button (End turn / Roll), and all through the companions' turns, is **⏩: hold it** to fast-forward (about 0.3 s per cell; holding the board does too); let go to return to a jog.
+  The turn can't end, nor your next dice roll, until your investigator is there. Anyone still walking when the next turn's
   dice roll dashes the rest of the way in half a second (`catchUp` in `src/play/play.js`).
 - **Dice and movement.** Everyone starts with **2 black dice**, which renew every turn. With **Tap to go** (the
   default) they roll and slot themselves: tap a lit space to walk there (tap the dice in the bar to slot by hand).
@@ -1388,7 +1389,7 @@ markers** in View hides them. Marker art lives in `src/render/markers.js`; the l
   movement slots, Quick or Tactical movement, slots when starting in light, the light level that counts as lit, minutes per turn, turns
   until midnight, stopping on every marker, asking before investigating, and the number of each Obol. They're
   saved on this device (`DEFAULT_CONFIG` in `src/play/play.js`), and changing them restarts a game in progress.
-- **Running and the camera.** Runners jog at ~3.2 m/s, flashlights held steady and sweeping slowly, (hold the board to fast-forward), and the camera
+- **Running and the camera.** Runners jog at ~3.2 m/s, flashlights held steady and sweeping slowly, (hold ⏩ to fast-forward), and the camera
   drifts ahead toward the next place the runner stops for a decision.
 - **Turns don't wait for running.** A move is worked out the moment the player gives their input. As soon
   as they've made their last choice (or none is needed), the turn passes and the camera pans to the next

@@ -13,7 +13,7 @@ import { setEdgeBrush } from '../editor/moveCheck.js';
 import { setOrbitMode, setShape, setView } from '../editor/toolbar.js';
 import { $, $$ } from '../app/dom.js';
 import { obolHTML } from './panels.js';
-import { gameConfig, play, renderChoices, renderPlay, saveConfig, setTrayMin, toggleTrayOpen } from './playView.js';
+import { ffHold, gameConfig, play, renderChoices, renderPlay, saveConfig, setTrayMin, toggleTrayOpen } from './playView.js';
 import { setCamera } from '../render/scene.js';
 import { frameAhead } from '../app/pointer.js';
 import { openDecks } from './deckBuilder.js';
@@ -119,8 +119,25 @@ export function init() {
   $('#endNo').addEventListener('click', () => { $('#endConfirm').hidden = true; });
   $('#endYes').addEventListener('click', () => { $('#endConfirm').hidden = true; play.endTurn(); });
   $('#stayBtn').addEventListener('click', () => play.session.dispatch({ type: 'stay', seat: play.session.state.cur }));
-  $('#hudRoll').addEventListener('click', (e) => {
+  // Held as Fast-forward: from the press until the finger lifts, wherever it is by then. The click that ends such a press
+  // does nothing, so letting go as they arrive never ends the turn.
+  const hud = $('#hudRoll');
+  const FF_GUARD = 400;   // ms
+  let ffPress = false, ffId = null;
+  const ffSet = (on) => { if (ffHold.on === on) return; ffHold.on = on; play.setFast(on); renderPlay(); };
+  hud.addEventListener('pointerdown', (e) => {
+    ffPress = hud.dataset.act === 'ff' && e.button === 0;
+    if (ffPress) { ffId = e.pointerId; ffSet(true); }
+  });
+  // (Another finger may tap the board meanwhile: only this one's lift counts.)
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, (e) => { if (e.pointerId === ffId) { ffId = null; ffSet(false); } }, true);
+  window.addEventListener('blur', () => ffSet(false));
+  hud.addEventListener('contextmenu', (e) => { if (ffPress) e.preventDefault(); });   // (a long press on a phone)
+  hud.addEventListener('keydown', (e) => { if ([' ', 'Enter'].includes(e.key) && (hud.dataset.act === 'ff' || ffHold.on)) { e.preventDefault(); ffPress = true; ffSet(true); } });
+  hud.addEventListener('keyup', (e) => { if (ffHold.on && ffId === null) { e.preventDefault(); ffPress = false; ffSet(false); } });
+  hud.addEventListener('click', (e) => {
     const act = e.currentTarget.dataset.act;
+    if (ffPress || act === 'ff' || performance.now() - ffHold.left < FF_GUARD) { ffPress = false; return; }
     if (act === 'setoff') setOff(); else if (act === 'tapend') tapEndTurn();
     else if (act === 'move') play.confirmMove(); else if (act === 'end') requestEndTurn();
     else if (act === 'park') play.session.dispatch({ type: 'park', seat: play.session.state.cur });
@@ -258,6 +275,7 @@ export function closeSettings() {
 }
 // Ending the turn with rolled dice unused asks first.
 export function requestEndTurn() {
+  if (play.walking()) return;
   if (tapMode()) { tapEndTurn(); return; }   // (dice in hand guard them; the steps left show on the board)
   const n = play.unusedCount();
   const left = play.state.phase === 'choosing' ? play.state.steps : 0;
