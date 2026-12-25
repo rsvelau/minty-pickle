@@ -11,7 +11,7 @@ import { play, gameConfig, saveConfig, renderPlay, dieHTML, setTrayMin, trayMini
 import { botActing, othersActing } from './bots.js';
 import { canSkipToMidnight, isMidnight } from '../game/rules.js';
 import { reachable } from '../game/route.js';
-import { STANCES, planDice, walkBudget, diceFor, moveActions, braceActions } from '../game/autoDice.js';
+import { STANCES, planDice, walkBudget, diceFor, moveActions, braceActions, restanceActions } from '../game/autoDice.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 
 // Behind the shoulder, and not looking down from above: the arrows steer, not taps on the board.
@@ -68,10 +68,15 @@ export function tapEndTurn() {
   for (const a of braceActions(st())) send(a);
   play.endTurn();
 }
+// Another stance, at any stop: the dice still free are dealt again, and the lit spaces grow or shrink to match.
+let dealing = false;
 export function setStance(id) {
   gameConfig.stance = id;
   saveConfig();
+  dealing = true;   // (one change on the board, however many dice change hands)
+  try { if (reachNow()) for (const a of restanceActions(st(), id)) send(a); } finally { dealing = false; }
   renderPlay();
+  tapUpdate();   // (the lit spaces, the view and the bar)
 }
 
 // --- each update --------------------------------------------------------------------------------------------------
@@ -90,7 +95,7 @@ function autoRoll() {
 }
 export function tapUpdate() {
   const s = st();
-  if (!s) return;
+  if (!s || dealing) return;
   if (mine() && s.phase === 'idle' && !waitsForYou(s)) rollTimer ||= setTimeout(autoRoll, AUTO_ROLL);
   // About to investigate: an attack would land at once, so guard first (not when running). The prompt can take it back.
   const a = s.ask;

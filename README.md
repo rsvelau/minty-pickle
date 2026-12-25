@@ -533,7 +533,8 @@ In a game the editor's tools are hidden and everything you press is in the **doc
   **Move** (the dice slotted), then **End turn**.
 - **Tap to go** (designer, 2026-12-22; the default movement; docs/PACE.md, `src/play/tapMove.js`): the dice roll by
   themselves, every space in reach is lit, and a tap walks there. A slim bar over the dock shows the dice, the **stance**
-  (Run, Balanced, Guarded: which dice move and which guard) and Defense; the action button is **End turn** (dice in hand
+  (Run, Balanced, Guarded: which dice move and which guard; switch at any stop, and every die not yet walked with or locked
+  in by investigating is dealt again, the lit area growing or shrinking to match) and Defense; the action button is **End turn** (dice in hand
   then guard). The view from above shows at most 13 spaces across (`TOP_WIDE` in `src/play/play.js`); drag to see
   farther. Tap the dice in the bar for the full tray, to slot by hand. The tutorial teaches it.
 - **Orders** (designer, 2026-12-22; docs/PACE.md, `src/game/orders.js`, `src/play/orders.js`): you play one investigator and

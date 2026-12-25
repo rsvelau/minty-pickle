@@ -7,7 +7,7 @@ import { gridFromMap } from '../src/core/mapFormat.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
 import { reachable, routeTo } from '../src/game/route.js';
-import { planDice, walkBudget, diceFor, moveActions, braceActions } from '../src/game/autoDice.js';
+import { planDice, walkBudget, diceFor, moveActions, braceActions, restanceActions } from '../src/game/autoDice.js';
 import { verifyReplay } from '../src/game/replay.js';
 
 // A street along row 5 with the van at the east end (players start at 18,5), crossed at x = 10.
@@ -139,4 +139,33 @@ test('whole nights of walks on the real map: always legal, never stuck, and they
     const v = verifyReplay(createBoard(gridFromMap(MAP).grid), state);
     assert.ok(v.ok, v.error);
   }
+});
+
+test('a stance picked mid-turn deals the free dice again: from Defense to walking and back, locked dice stay', () => {
+  const s = setup({ dice: [2, 5] });
+  const pick = (stance) => { for (const a of restanceActions(s.state, stance)) assert.ok(s.act(a).ok); const p = planDice(s.state, stance); return walkBudget(s.state, s.board, p.move); };
+  assert.ok(s.act({ type: 'slot', die: 1, to: 'defense' }).ok);   // the 5 guards (as after an Investigate? turned down)
+  assert.equal(pick('guarded'), 2);
+  assert.deepEqual(s.state.defSlots, [1], 'it would guard anyway: it stays');
+  assert.equal(pick('balanced'), 5);
+  assert.equal(pick('run'), 7);
+  assert.deepEqual(s.state.defSlots, []);
+  // Part way: 2 spent, the 5 in Defense comes back out to walk with.
+  for (const a of moveActions(s.state, [0])) assert.ok(s.act(a).ok);
+  assert.ok(s.act({ type: 'walk', cell: s.at(17, 5) }).ok);
+  assert.ok(s.act({ type: 'slot', die: 1, to: 'defense' }).ok);
+  assert.equal(pick('guarded'), 1);
+  assert.equal(pick('run'), 6);
+  // Locked in by investigating: no stance moves it.
+  assert.ok(s.act({ type: 'slot', die: 1, to: 'defense' }).ok);
+  s.state.defLocked = [1];
+  assert.equal(pick('run'), 1);
+  assert.deepEqual(s.state.defSlots, [1]);
+});
+test('a stance takes over from dice slotted to move by hand', () => {
+  const s = setup({ dice: [2, 5] });
+  slotted(s, 0);
+  assert.equal(walkBudget(s.state, s.board, planDice(s.state, 'run').move), 2);
+  for (const a of restanceActions(s.state, 'run')) assert.ok(s.act(a).ok);
+  assert.equal(walkBudget(s.state, s.board, planDice(s.state, 'run').move), 7);
 });

@@ -32,6 +32,22 @@ export function planDice(state, stance = 'balanced') {
   return { move, defense };
 }
 
+// A stance picked mid-turn deals the dice again (designer, 2026-12-25): the slot actions that take back every die it would
+// use otherwise, from Movement and from Defense. Dice already walked with, and Defense dice locked in by investigating,
+// stay. A die that would guard anyway stays in Defense, as long as that leaves the same dice to move with.
+export function restanceActions(state, stance) {
+  const fixed = state.defSlots.filter((n) => spent(state, n) || (state.defLocked ?? []).includes(n));
+  const loose = state.defSlots.filter((n) => !fixed.includes(n));
+  const freed = { ...state, slots: state.slots.filter((n) => spent(state, n)), defSlots: fixed };
+  const plan = planDice(freed, stance);
+  const keep = loose.filter((n) => plan.defense.includes(n));
+  const same = planDice({ ...freed, defSlots: [...fixed, ...keep] }, stance).move.join() === plan.move.join();
+  return [
+    ...state.slots.filter((n) => !spent(state, n)).map((die) => ({ type: 'slot', die, to: 'move' })),
+    ...loose.filter((n) => !same || !keep.includes(n)).map((die) => ({ type: 'slot', die, to: 'defense' })),
+  ];
+}
+
 // Steps they could walk now with these dice in Movement (default: the ones slotted), what's left of the move included.
 export function walkBudget(state, board, move = null) {
   if (!['slotting', 'choosing'].includes(state.phase) || state.noMove) return 0;

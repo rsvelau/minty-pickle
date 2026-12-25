@@ -2635,24 +2635,57 @@ export function createPlay({
   const reachMat = new THREE.MeshBasicMaterial({ map: reachTex, transparent: true, opacity: 0.75, depthWrite: false });
   terrainify(reachMat, { bridge: true });
   const reachGeo = new THREE.PlaneGeometry(0.88, 0.88).rotateX(-Math.PI / 2);
-  let reachMesh = null, reachSig = '';
+  let reachMesh = null, reachSig = '', reachWas = null, reachAnim = null;
+  const REACH_POP = 0.22, REACH_STEP = 0.05;   // seconds: one space opening or closing, and the wait for each step farther
   function showReach(cells) {   // [[cell, cost]...] or null
     const sig = cells?.length ? cells.map(([i, c]) => `${i}:${c}`).join(',') : '';
     if (sig === reachSig) return;
     reachSig = sig;
+    // The same place with other dice (a stance, a white die): the edge of the light runs out, or draws back in.
+    const from = `${g()?.turn}:${g()?.cur}:${g()?.players[g().cur]?.pos}`;
+    const was = reachWas?.from === from ? reachWas.cells : null;
+    reachWas = sig ? { from, cells: new Map(cells) } : null;
+    reachAnim = null;
     if (reachMesh) { group.remove(reachMesh); reachMesh.dispose(); reachMesh = null; }
     if (!sig) return;
-    reachMesh = new THREE.InstancedMesh(reachGeo, reachMat, cells.length);
+    const now = new Set(cells.map(([i]) => i));
+    const lost = was ? [...was].filter(([i]) => !now.has(i)) : [];
+    const fresh = was ? cells.filter(([i]) => !was.has(i)) : [];
+    const shown = [...cells, ...lost];
+    reachMesh = new THREE.InstancedMesh(reachGeo, reachMat, shown.length);
+    reachMesh.frustumCulled = false;   // (its bounds are taken once, while some spaces are still closed)
     const m4 = new THREE.Matrix4(), near = new THREE.Color('#c8ecff'), far = new THREE.Color('#5fa4d8'), c = new THREE.Color();
     const max = Math.max(...cells.map(([, cost]) => cost));
-    cells.forEach(([cell, cost], n) => {
+    shown.forEach(([cell, cost], n) => {
       const at = centreOf(cell);
       reachMesh.setMatrixAt(n, m4.makeTranslation(at.x, at.y + 0.028, at.z));
-      reachMesh.setColorAt(n, c.copy(near).lerp(far, max > 1 ? (cost - 1) / (max - 1) : 0));
+      reachMesh.setColorAt(n, c.copy(near).lerp(far, max > 1 ? Math.min(1, (cost - 1) / (max - 1)) : 0));
     });
+    if (fresh.length || lost.length) {
+      const first = Math.min(...fresh.map(([, c]) => c)), last = Math.max(...lost.map(([, c]) => c));
+      const order = new Map(shown.map(([i], n) => [i, n]));
+      reachAnim = { start: performance.now(), items: [
+        ...fresh.map(([i, c]) => ({ n: order.get(i), at: centreOf(i).clone(), wait: (c - first) * REACH_STEP, open: true })),
+        ...lost.map(([i, c]) => ({ n: order.get(i), at: centreOf(i).clone(), wait: (last - c) * REACH_STEP, open: false }))] };
+      tickReach();
+    }
     reachMesh.renderOrder = 4;
     reachMesh.raycast = () => {};
     group.add(reachMesh);
+  }
+
+  function tickReach() {
+    if (!reachAnim || !reachMesh) return;
+    const t = (performance.now() - reachAnim.start) / 1000, m4 = new THREE.Matrix4();
+    let busy = false;
+    for (const it of reachAnim.items) {
+      const u = Math.max(0, Math.min(1, (t - it.wait) / REACH_POP)), k = u * u * (3 - 2 * u);
+      if (u < 1) busy = true;
+      const s = Math.max(1e-4, it.open ? k : 1 - k);
+      reachMesh.setMatrixAt(it.n, m4.makeScale(s, 1, s).setPosition(it.at.x, it.at.y + 0.028, it.at.z));
+    }
+    reachMesh.instanceMatrix.needsUpdate = true;
+    if (!busy) reachAnim = null;
   }
 
   // The tutorial's pillar of light (designer, 2026-12-25): it stands on the space the coach sends the player to (play/
@@ -3635,6 +3668,7 @@ export function createPlay({
     syncMood(); townMood.tick(dt);
     if (reachMesh) reachMesh.visible = !scenes.cur;            // (it would lie over their shoes)
     tickBeacon(t);
+    tickReach();
     const s = g();
     discoveries.tick(t);
     halo.material.opacity = 0.55 + 0.3 * Math.sin(t * 3);
