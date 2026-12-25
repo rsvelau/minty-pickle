@@ -1,48 +1,47 @@
-// The coach's words (docs/TUTORIAL.md §4, §8). First drafts, for the designer to rewrite: one lesson per beat (`title`,
-// `text`), and how each suggested action is put (`ACTION_HINT`). Keep them short: the panel is a corner card, not
-// a page. Cutscene and Home Base lines are not here (the designer is writing those).
+// The coach's words (docs/TUTORIAL.md §4, §8), for the designer to rewrite. `ACTION_HINT` is all that shows at first: a few
+// words on what to do. `LESSONS` is the explanation behind its + (one per step; a line break starts a new paragraph).
+// Cutscene and Home Base lines are not here (the designer is writing those).
 
 export const LESSONS = {
-  van: { title: 'Midnight Shift', text: 'Something is hunting Hawthorn Bend. Find Evidence before midnight to learn what it is, then survive it or kill it. Each turn moves the clock 5 minutes.' },
-  scouting: { title: 'Scouting', text: 'Someone left supplies at the edge of town. Take one card: it is yours for the night. Your cards are under Skills.' },
-  move: { title: 'Tap to go', text: 'Your dice roll by themselves each turn, and every space you can reach lights up. Tap one to walk there; the pillar of light shows where to go next. The White Dice marker ahead gives a spare die to roll any time later.' },
-  blackDice: { title: 'Black Dice', text: 'A Black Dice marker attunes one more die: from now on you roll it every turn. If you have steps left at a stop, you can walk on; if not, end your turn.' },
-  investigate: { title: 'Investigating', text: 'Investigation markers draw an Obol from the bag. Evidence Obols turn over a clue about the monster. Markers out of sight stay hidden until someone sees them.' },
-  power: { title: 'The power is out', text: 'Every lamp and window is dark. The Substation’s breaker box is the red flag by the bus: follow the light to it and throw the breaker.' },
-  defense: { title: 'Light and Defense', text: 'Standing in a lamp’s light gives +2 movement once a turn and +2 to Defense. An Attack Obol strikes at once, so your best die still in hand guards you when you investigate. The bar’s Run, Balanced and Guarded choose how many dice move you and how many guard.' },
-  key: { title: 'Keys', text: 'A Key marker unlocks its building’s locked doors, for everyone.' },
-  research: { title: 'Research', text: 'Research markers turn over Evidence without an Obol. This one is inside the Market you just unlocked.' },
-  equipment: { title: 'Equipment', text: 'An Equipment marker gives a card. Check the Field Guide: what you are hunting may be weak to what you find.' },
-  event: { title: 'Event Obols', text: 'An Event Obol draws an Event card: something happens in the town. Most are quick; a few ask you to choose.' },
-  window: { title: 'The Bar', text: 'One more clue in the Bar, by its window.' },
-  lair: { title: 'The Lair', text: 'The last clue is where it sleeps. Once all the evidence is in, you know what it is.' },
-  name: { title: 'Name it', text: 'Open Case, then the Field Guide: one suspect is left. Name it before midnight and you earn Initiative: its spawn point is marked.' },
-  midnight: { title: 'Skip to midnight', text: 'Nothing more to learn: waiting only wastes the night. Follow the pillar to the streetlamp, end your turn there, then skip ahead. It rises at its Lair.' },
-  fight: { title: 'The fight', text: 'At the start of each round the monster shows its action: the banner says what, the ring shows who is in danger. Hit it with your Skills, but keep a die in hand: it guards you when you end your turn. Toughness takes that much off every hit; its weakness wears it down.' },
-  luck: { title: 'Luck', text: 'A pip short? Luck nudges a die up or down by 1, a few times a game.' },
-  lick: { title: 'It retreats', text: 'Lick Wounds: it backs off and heals. Werewolves are slow indoors, but they leap through windows.' },
-  end: { title: 'The night goes black', text: '' },
+  scouting: { title: 'Scouting', text: 'Something is hunting Hawthorn Bend. Find Evidence before midnight to learn what it is, then survive it or kill it.\nBefore you set out you find supplies: take one card and it is yours for the night. Your cards are under Skills.' },
+  move: { title: 'Tap to go', text: 'Your dice roll by themselves each turn, and every space you can reach lights up. Tap any of them to walk there. The pillar of light shows where to go next.\nThis one leads to a White Dice marker: a spare die that stays in reserve until you choose to roll it.' },
+  blackDice: { title: 'Black Dice', text: 'Black dice are the ones you roll every turn. A Black Dice marker adds one more, for the rest of the night.\nMore dice means farther to walk, better Defense and more Skills.' },
+  investigate: { title: 'Investigating', text: 'An Investigation marker draws an Obol from the bag. It may be Evidence, Equipment, an Event or an Attack: you don’t know until it is out.\nMarkers stay hidden until someone has a clear view of them, so walking also searches the town.' },
+  evidence: { title: 'Evidence', text: 'Turn over one card to find a clue. Every clue rules out monsters that don’t leave it.\nWhat you have found is under Case. The Field Guide there shows which monsters still fit.' },
+  power: { title: 'Restore the power', text: 'The power is out, so every lamp and window is dark. The breaker box is at the Substation, by the overturned bus.\nThrow it and the lamps come back on. Light matters: it helps you move and defend.' },
+  defense: { title: 'Light and Defense', text: 'An Attack Obol strikes at once. If your Defense is at least the damage, you block it; if not, you are injured. Your best die still in hand guards you when you investigate.\nRun, Balanced and Guarded choose how many dice move you and how many guard.\nStanding in light gives +2 movement once a turn, and +2 Defense.' },
+  key: { title: 'Keys', text: 'Some doors are locked. A Key marker unlocks every locked door of its building, for the whole team and the rest of the night.' },
+  research: { title: 'Research', text: 'A Research marker gives Evidence straight away: no Obol, so no risk of an Attack.\nThis one is inside the Market you just unlocked.' },
+  equipment: { title: 'Equipment', text: 'An Equipment marker gives you a card to keep. Each card has Skills, used by spending dice.\nMonsters have weaknesses, such as silver. The Field Guide lists them, so look for a match.' },
+  event: { title: 'Events', text: 'An Event Obol draws an Event card: something happens in the town. It can help or hurt. Most are over at once; a few ask you to choose.' },
+  window: { title: 'More Evidence', text: 'Each kind of clue is found where it makes sense: tracks outside, claw marks by a door, broken glass at a window.\nThere is one more clue at the Bar’s window.' },
+  lair: { title: 'The Lair', text: 'The Lair is the last piece of Evidence: the place the monster sleeps, and where it rises at midnight.' },
+  name: { title: 'Name the monster', text: 'Under Case, the Field Guide has one suspect left. Name it before midnight and you earn Initiative: the place it will rise is marked on the board.\nYou get one try, so on other nights be sure.' },
+  midnight: { title: 'Skip to midnight', text: 'The monster rises at midnight. With nothing left to learn, you can skip the wait at the start of a turn.\nChoose where you stand first: here, a streetlamp for its light.' },
+  endTurn: { title: 'Ending your turn', text: 'You roll new dice every turn, so nothing carries over. Your best dice still in hand guard you until your next turn.\nEvery turn moves the clock 5 minutes toward midnight.' },
+  white: { title: 'White dice', text: 'A white die waits in reserve until you roll it. Once rolled it works like any other die, but only for this turn: then it is gone.\nSave them for when you need them, such as a fight.' },
+  skills: { title: 'Skills', text: 'Each Skill spends a die showing the right number. Its damage is lowered by the monster’s toughness.\nHits it is weak to, like silver on a werewolf, also wear its toughness down.\nKeep a die in hand: it guards you when the turn ends.' },
+  luck: { title: 'Luck', text: 'When a die is just short of what a Skill needs, Luck nudges it up or down by 1. You can only do this a few times a game.' },
+  fight: { title: 'The fight', text: 'Each round the monster shows its next action. The banner says what it will do, and the ring shows who is in danger.\nGet close enough to use your Skills. The dice left in your hand guard you.' },
+  lick: { title: 'It retreats', text: 'Lick Wounds: it backs away and heals. Go after it before it recovers.\nWerewolves are slow indoors, but they leap through windows.' },
 };
 
-// The "Now:" line for the coach's suggested action (game/tutorialCoach.js tutorialNext).
+// What to do, in a few words (game/tutorialCoach.js tutorialNext). The glow and the pillar of light show where.
 export const ACTION_HINT = {
-  scout: () => 'Pick the Baseball Bat.',
+  scout: () => 'Take the Baseball Bat.',
   roll: () => 'Tap Roll.',
-  // Tap to go. `there`: the light stands on the marker itself, not on the way to it. `steer`: the Shoulder camera's arrows.
-  walk: (a) => (a.steer === 'go' ? 'Tap Move, then steer to the pillar of light.'
-    : a.steer === 'arrow' ? 'Tap the glowing arrow, toward the pillar of light.'
-      : a.there ? 'Tap the pillar of light to walk there.' : 'Tap the pillar of light: it’s on the way.'),
-  slot: (a) => (a.to === 'defense' ? 'Choose Slot to Defense, then tap your highest die.' : 'Tap a die to slot it to Move.'),
+  walk: (a) => (a.steer === 'go' ? 'Tap Move.' : a.steer === 'arrow' ? 'Tap the glowing arrow.' : 'Tap the light.'),   // `steer`: the Shoulder camera's arrows
+  slot: (a) => (a.to === 'defense' ? 'Slot your best die to Defense.' : 'Tap a die to slot it.'),
   move: () => 'Tap Move.',
-  choose: () => 'Tap the glowing arrow, toward the pillar of light.',
+  choose: () => 'Tap the glowing arrow.',
   end: () => 'End your turn.',
-  investigate: () => 'Investigate: Yes.',
-  reveal: () => 'Choose a face-down card to turn over.',
+  investigate: () => 'Tap Yes.',
+  reveal: () => 'Turn over a card.',
   objective: () => 'Throw the breaker.',
-  name: () => 'Open Case → Field Guide and name it.',
-  midnight: () => 'Tap Skip to midnight.',
-  use: (a) => `Open Skills: ${a.label ?? 'attack'}.`,
-  rollWhite: (a) => (a.tap ? 'Tap +1 to roll your white die.' : 'Roll your white die from the Reserve.'),
-  luck: (a) => `Tap ${a.tap ? 'your dice, then ' : ''}🍀 and nudge the ${a.v ?? ''} ${a.dir < 0 ? 'down' : 'up'}.`,
-  event: () => 'Answer the Event card.',
+  name: () => 'Name the monster.',
+  midnight: () => 'Skip to midnight.',
+  use: (a) => `Use ${a.label ?? 'a Skill'}.`,
+  rollWhite: () => 'Roll your white die.',
+  luck: (a) => `Use 🍀 to nudge the ${a.v ?? 'die'} ${a.dir < 0 ? 'down' : 'up'}.`,
+  event: () => 'Make your choice.',
 };

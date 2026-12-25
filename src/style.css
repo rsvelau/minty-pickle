@@ -2630,9 +2630,10 @@ body.shoulder-cam .place-title { font-size: 28px; }
   backdrop-filter: blur(4px);
   transition: opacity 0.45s ease, transform 0.45s ease;
 }
-.tut-coach[hidden] { display: none; }
+.tut-coach[hidden] { display: none !important; }
+.tut-coach.folded .tut-act { width: auto; margin: 0; background: rgba(60, 46, 18, 0.92); }
 .tut-coach.tut-in { opacity: 0; transform: translateY(-6px); transition: none; }
-.tut-coach.folded { width: auto; max-width: min(272px, calc(100vw - 120px)); padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+.tut-coach.folded { display: flex; align-items: center; gap: 6px; width: auto; max-width: min(272px, calc(100vw - 120px)); padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
 .tut-head { display: flex; align-items: center; gap: 7px; }
 .tut-head b { flex: 1; font-size: 13px; color: #f3e6c2; letter-spacing: 0.01em; }
 .tut-mark {
@@ -2661,7 +2662,7 @@ body.shoulder-cam .place-title { font-size: 28px; }
 }
 .tut-exit:hover { color: rgba(232, 226, 205, 0.8); text-decoration: underline; }
 .tut-pill {
-  display: flex; align-items: center; gap: 7px; max-width: 100%; padding: 5px 11px 5px 6px; border-radius: 999px;
+  display: flex; align-items: center; gap: 7px; max-width: 100%; min-height: 36px; padding: 5px 8px 5px 13px; border-radius: 999px;
   border: 1px solid rgba(240, 192, 96, 0.28); background: rgba(12, 14, 19, 0.72); color: #f3e6c2;
   font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
 }

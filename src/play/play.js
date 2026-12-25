@@ -94,6 +94,7 @@ const WRECK_VIA = { front: [-0.44, 0.24], frontLeft: [-0.42, 0.1], frontRight: [
 // screen fast-forwards to FAST_STEP per cell. Monsters stalk a bit slower.
 const JOG_SPEED = 3.2;                        // metres per second (a jog, a little brisk)
 const STEP_TIME = (TILE_M) => TILE_M / JOG_SPEED;
+const CATCH_UP = 0.5;                         // seconds to close whatever gap is left when the next turn's dice roll
 const FAST_STEP = 0.32;                       // seconds per cell when fast-forwarding
 const MONSTER_STEP = 1.4;                     // seconds per cell for a stalking monster
 const STRIDES_PER_M = 0.78;                   // running cadence: leg cycles per metre
@@ -1282,6 +1283,16 @@ export function createPlay({
     if (a.anim) { a.at = standAt(k, a.anim.from); const p = grid.coords(a.anim.from), q = grid.coords(a.anim.to); a.face = Math.atan2(q.x - p.x, q.y - p.y); }
     a.trip = 'in';
     return big >= 0;
+  }
+  // The next turn's dice are down and someone is still walking the last one (designer, 2026-12-25): they dash the rest of
+  // the way, all of it in CATCH_UP seconds. Only the steps already waiting: a new walk goes at the usual pace.
+  function catchUp() {
+    for (const a of view.actors) {
+      if (!running(a)) continue;
+      const left = a.anim ? [a.anim, ...a.queue] : a.queue;
+      for (const st of left) st.dash = left.length / CATCH_UP;   // spaces a second
+      a.waits = 0;
+    }
   }
   // The rest of a companion's walk, out of sight.
   function settle(only = null) {
@@ -2982,6 +2993,7 @@ export function createPlay({
         case 'rolled':
           view.rollT = 0;
           sfx('dice-roll');
+          if (view.rolledTurn !== state.turn) { view.rolledTurn = state.turn; catchUp(); }   // (not a lost die rolled mid-turn)
           break;
         case 'step': {
           const a = view.actors[e.seat];
@@ -3621,19 +3633,21 @@ export function createPlay({
     }
     // Every player runs their own queued path (several can run at once).
     const stepTime = view.fast ? FAST_STEP : STEP_TIME(METERS_PER_CELL);
-    view.actors.forEach((a, k) => {
+    // `dt`: the time to spend; returns what a dash has left over at the end of a step (several fit in a slow frame).
+    const walkOn = (a, k, dt) => {
       // (Yours too once you've ended your turn: the others don't wait for the whole walk.)
       const filmed = cuts() && (botSeat(k) || (k !== s.cur && botSeat(s.cur)));
       if (filmed && a.anim) a.trip ??= 'out';
-      if (filmed && !a.anim && shot.cur) return;   // (what happened on this space is still playing)
-      if (!a.anim && a.waits > performance.now() && !view.fast) return;           // (wading in, climbing out)
+      if (filmed && !a.anim && shot.cur) return 0;   // (what happened on this space is still playing)
+      if (!a.anim && a.waits > performance.now() && !view.fast) return 0;           // (wading in, climbing out)
       if (!a.anim && a.queue.length) { a.anim = { ...a.queue.shift(), t: 0 }; a.trip = filmed ? 'out' : null; }
       // (Yours is cut short once your turn is over; a companion's when bots.js says what comes next: filmArrive.)
       if (filmed && !botSeat(k) && a.trip === 'out' && a.anim && !a.anim.jump && !a.anim.big && a.queue.length && a.anim.t * stepTime >= SET_OFF) cutWalk(a, k);
       const an = a.anim;
-      if (!an) return;
+      if (!an) return 0;
       const pace = !filmed ? 1 : a.trip === 'in' ? 0.55 * stepTime / ARRIVE : a.queue.length ? 1 : 1.4;
-      an.t = an.jump ? 1 : Math.min(1, an.t + (dt * Math.max(1, pace)) / stepTime);   // through a passage or mirror: there at once
+      const rate = Math.max(1 / stepTime * Math.max(1, pace), an.dash ?? 0), spare = an.jump ? dt : dt - (1 - an.t) / rate;
+      an.t = an.jump ? 1 : Math.min(1, an.t + dt * rate);   // through a passage or mirror: there at once
       // Steady jog, no stop between cells. Each investigator stands off the cell's centre, so a straight line
       // between their spots would cut through the wall beside a door: through a doorway the path curves
       // through the door's middle instead (doorwayOf).
@@ -3655,12 +3669,12 @@ export function createPlay({
       }
       figures[k].fig.userData.phase += (METERS_PER_CELL * dt / stepTime) * STRIDES_PER_M * Math.PI * 2;
       const foot = Math.floor(figures[k].fig.userData.phase / Math.PI);   // a footfall every half stride
-      if (foot !== a.foot && !an.jump) { a.foot = foot; sfx('footstep', { at: a.at }); }
+      if (foot !== a.foot && !an.jump && !an.dash) { a.foot = foot; sfx('footstep', { at: a.at }); }
       if (an.t >= 1) {
         a.anim = null;
         a.vis = an.to;
         a.at = standAt(k, an.to);
-        const ch = an.trip && figures[k].fig.userData.character;
+        const ch = an.trip && !an.dash && figures[k].fig.userData.character;
         if (ch && !ch.dead && ch.has(an.trip)) {
           ch.play(an.trip);
           a.waits = performance.now() + ch.actions[an.trip].getClip().duration * 1000;
@@ -3669,7 +3683,9 @@ export function createPlay({
         try { an.fx?.(); } catch (e) { console.error(e); } // marker burst when they actually get there
         if (!running(a)) { if (filmed && botSeat(k) && a.trip === 'out') a.walkedOff = true; onChange(); } // arrived: refresh the status
       }
-    });
+      return an.dash ? Math.max(0, spare) : 0;
+    };
+    view.actors.forEach((a, k) => { let left = dt; do left = walkOn(a, k, left); while (left > 0 && a.queue[0]?.dash); });
     // Monsters: stalk cell to cell, then lunge.
     const mStep = view.fast ? FAST_STEP : MONSTER_STEP;
     tickGrabs(dt);

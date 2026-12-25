@@ -42,7 +42,8 @@ stars fade out on the way down.
   the town dark until he throws the Substation's breaker, every die scripted by role (`src/game/script.js`,
   `src/game/tutorialNight.js`), a Malformed Werewolf to identify and kill, then a second one that puts him at Death's
   Door and ends the night (`tutorialEnd`). `src/game/tutorialCoach.js` gives the next step on the planned route,
-  played with Tap to go; a **pillar of light** stands on the space to go to (`play.js` `showBeacon`).
+  played with Tap to go; a **pillar of light** stands on the space to go to (`play.js` `showBeacon`). The coach shows
+  one short line; its **+** explains the step.
 - **Cutscenes** (`src/app/cutscene.js`, scenes as data in `src/play/cutscenes.js`, lines in
   `src/play/cutsceneText.js`): camera moves, figures walking and playing clips, captions, fades, flashes and lights on
   the board, letterboxed, with Skip. The tutorial's rescue plays when its night ends, then the homecoming at Home
@@ -1334,7 +1335,8 @@ markers** in View hides them. Marker art lives in `src/render/markers.js`; the l
   four fit on one tile, and turns to face the way it walks.
 - Players **jog** from cell to cell at a human jogging pace (about 2.7 m/s, so roughly 2.6 s per 7 m
   cell), legs and arms swinging in step with the ground covered. **Press and hold anywhere on the board**
-  (finger or mouse) to fast-forward a move (about 0.3 s per cell); let go to return to a jog.
+  (finger or mouse) to fast-forward a move (about 0.3 s per cell); let go to return to a jog. Anyone still walking when the next turn's
+  dice roll dashes the rest of the way in half a second (`catchUp` in `src/play/play.js`).
 - **Dice and movement.** Everyone starts with **2 black dice**, which renew every turn. With **Tap to go** (the
   default) they roll and slot themselves: tap a lit space to walk there (tap the dice in the bar to slot by hand).
   With Quick or Tactical movement a turn starts by rolling **all your black dice**; then a dice tray opens with your rolled dice and **2 movement slots**.

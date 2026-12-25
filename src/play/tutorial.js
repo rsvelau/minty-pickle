@@ -1,36 +1,25 @@
 // The tutorial's coach on screen (docs/TUTORIAL.md §4; designer, 2026-12-18: "fairly compact, collapsible, and not
-// jarring"). A small card in the top-left corner: the beat's lesson, a "Now:" line for the next step on the planned
-// route (game/tutorialCoach.js tutorialNext, read from the public state), a soft glow on the button that does it, and a
-// pillar of light on the space to go to (play.js showBeacon; designer, 2026-12-25: no compass directions).
-// Folded, it is a pill with the "Now:" line alone. It never acts for the player, with one exception: the
-// Substation's breaker, which has no button of its own, is thrown from the card.
+// jarring"; 2026-12-25: far less text). One short line in the top-left corner says what to do, the next step on the
+// planned route (game/tutorialCoach.js tutorialNext, read from the public state). Its + opens a card that explains the
+// mechanic; the next step folds it again. A soft glow marks the button to press, and a pillar of light the space to go to
+// (play.js showBeacon; no compass directions). It never acts for the player, with one exception: the Substation's
+// breaker, which has no button of its own, is thrown from here.
 import { $ } from '../app/dom.js';
-import { play, screenOf } from './playView.js';
+import { play } from './playView.js';
 import { tutorialNext, nextStop } from '../game/tutorialCoach.js';
-import { isMidnight } from '../game/rules.js';
+import { isMidnight, canSkipToMidnight } from '../game/rules.js';
 import { breakerLive } from '../game/tutorialNight.js';
 import { EQUIPMENT_BY_ID } from '../game/cards/equipment.js';
 import { routeTo } from '../game/route.js';
 import { reachNow, lowCam, tapMode, stance } from './tapMove.js';
 import { LESSONS, ACTION_HINT } from './tutorialText.js';
 
-const ui = { folded: false, peek: false, lesson: null, seen: new Set(), lastKey: '', point: null, onExit: null, lowSince: 0, under: { light: -1, at: null, covered: false } };
+const ui = { folded: true, step: null, lastKey: '', point: null, onExit: null, lowSince: 0 };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// Steps with an explanation of their own; the rest (walking, investigating) explain what they lead to.
+const STEP_LESSON = { scout: 'scouting', slot: 'defense', end: 'endTurn', reveal: 'evidence', name: 'name', midnight: 'midnight', objective: 'power', rollWhite: 'white', luck: 'luck', use: 'skills', event: 'event' };
 const LOW_WAIT = 2000;   // ms
-// Does the unfolded card lie over the light? Judged once the camera has settled, and kept until the light moves.
-function coversLight(host) {
-  const light = play.beaconAt(), u = ui.under;
-  if (light !== u.light) ui.under = { light, at: null, covered: false };
-  else if (light >= 0 && !u.covered && !host.classList.contains('folded')) {
-    const p = screenOf(light), r = host.getBoundingClientRect();
-    const still = u.at && Math.hypot(p.x - u.at.x, p.y - u.at.y) < 2;
-    u.at = p;
-    u.covered = !!still && !p.behind && p.x > r.left - 16 && p.x < r.right + 16 && p.y > r.top - 16 && p.y < r.bottom + 16;
-  }
-  return ui.under.covered;
-}
-
 // Which lesson the night is on.
 function lessonKey(st, board) {
   if (st.tutorial?.end) return 'end';
@@ -52,12 +41,14 @@ function lessonKey(st, board) {
 function hintFor(a, st, board) {
   if (!a) return { text: '', target: null };
   // A card shown big (the monster at midnight, an Event, evidence): read it first.
-  if (open('#cardPop')) return { text: 'Read the card, then tap it to go on.', target: '#cardPop' };
+  if (open('#cardPop')) return { text: 'Read the card, then tap it.', target: '#cardPop' };
   const extra = {};
   let target = null;
   switch (a.type) {
     case 'scout': target = document.querySelector('#scoutScreen .scout-card[data-k="0"].picked') || /Bat/.test(document.querySelector('#scoutTake')?.textContent ?? '') ? '#scoutTake' : '#scoutScreen .scout-card[data-k="0"]'; break;
-    case 'roll': target = '#hudRoll'; break;
+    case 'roll':   // (Tap to go rolls by itself, unless midnight is on offer)
+      if (tapMode() && canSkipToMidnight(st) !== null) return { text: 'Rolling…', target: null };
+      target = '#hudRoll'; break;
     case 'slot': {
       const on = document.querySelector('#trayTarget .on')?.dataset.to ?? 'move';
       target = on === (a.to === 'defense' ? 'defense' : 'move') ? `#trayPool .tdie:nth-child(${a.die + 1})` : `#trayTarget [data-to="${a.to === 'defense' ? 'defense' : 'move'}"]`;
@@ -133,14 +124,6 @@ export function renderTutorialCoach() {
   const st = play?.session?.state;
   if (!st?.tutorial) { if (!host.hidden) { host.hidden = true; pointAt(null); } play?.showBeacon(null); return; }
   const board = play.board;
-  const key = lessonKey(st, board);
-  const lesson = LESSONS[key] ?? { title: '', text: '' };
-  // A new lesson unfolds the card once (the player folded it for the last one, not for this one).
-  if (key !== ui.lesson) { if (!ui.seen.has(key)) ui.folded = false; ui.seen.add(key); ui.lesson = key; ui.peek = false; }
-  // On a phone, with the dice tray up, or wherever it lies over the pillar of light, the card is in the way: it shows as the pill until tapped open.
-  const squeeze = (window.matchMedia?.('(max-width: 520px)').matches && open('#playTray')) || coversLight(host);
-  if (!squeeze) ui.peek = false;
-  const folded = ui.folded || (squeeze && !ui.peek);
   const mine = !st.players[st.cur]?.bot;
   const a = mine ? tutorialNext(st, board, stance()) : null;
   // The pillar of light: on the space to go to, once the dice are down (until then it stays where it was going).
@@ -148,23 +131,29 @@ export function renderTutorialCoach() {
   if (!lowCam() || !reachNow() || play.beaconAt() !== a?.light) ui.lowSince = performance.now();
   const { text, target } = hintFor(a, st, board);
   const breaker = breakerLive(st, board.grid, st.players[st.cur]?.pos) && ['idle', 'slotting', 'choosing'].includes(st.phase);
+  // The step they are on. A new one folds the card: one line, and + for the explanation.
+  const key = open('#cardPop') && ui.step ? ui.step : STEP_LESSON[a?.type] ?? lessonKey(st, board);
+  if (key !== ui.step) { ui.step = key; ui.folded = true; }
+  const lesson = LESSONS[key] ?? { title: '', text: '' };
+  const folded = ui.folded;
   const drawKey = [key, folded, text, breaker].join('|');
-  host.hidden = false;
+  host.hidden = !text;
   if (drawKey !== ui.lastKey) {
     ui.lastKey = drawKey;
     const fresh = !host.classList.contains(`tut-at-${key}`);
     host.className = `tut-coach${folded ? ' folded' : ''} tut-at-${key}`;
     host.innerHTML = folded
-      ? `<button type="button" class="tut-pill" aria-expanded="false" title="Show the coach"><span class="tut-mark" aria-hidden="true">?</span>${esc(text || lesson.title)}</button>`
-      : `<div class="tut-head"><span class="tut-mark" aria-hidden="true">?</span><b>${esc(lesson.title)}</b>` +
+      ? (breaker ? '<button type="button" class="tut-act">⚡ Throw the breaker</button>' : '') +
+        `<button type="button" class="tut-pill" aria-expanded="false" aria-label="${esc(text)} Explain this step" title="Explain this step">${breaker ? '' : esc(text)}<span class="tut-mark" aria-hidden="true">+</span></button>`
+      : `<div class="tut-head"><b>${esc(lesson.title)}</b>` +
         `<button type="button" class="tut-fold" aria-expanded="true" title="Fold the coach">–</button></div>` +
-        (lesson.text ? `<p class="tut-text">${esc(lesson.text)}</p>` : '') +
+        lesson.text.split('\n').map((p) => `<p class="tut-text">${esc(p)}</p>`).join('') +
         (text ? `<p class="tut-now"><span>Now</span>${esc(text)}</p>` : '') +
         (breaker ? '<button type="button" class="tut-act">⚡ Throw the breaker</button>' : '') +
         '<button type="button" class="tut-exit">Leave the tutorial</button>';
     if (fresh) { host.classList.add('tut-in'); requestAnimationFrame(() => host.classList.remove('tut-in')); }
-    host.querySelector('.tut-pill')?.addEventListener('click', () => { ui.folded = false; ui.peek = true; renderTutorialCoach(); });
-    host.querySelector('.tut-fold')?.addEventListener('click', () => { ui.folded = true; ui.peek = false; renderTutorialCoach(); });
+    host.querySelector('.tut-pill')?.addEventListener('click', () => { ui.folded = false; renderTutorialCoach(); });
+    host.querySelector('.tut-fold')?.addEventListener('click', () => { ui.folded = true; renderTutorialCoach(); });
     host.querySelector('.tut-act')?.addEventListener('click', () => play.session.dispatch({ type: 'objective', seat: st.cur }));
     const exit = host.querySelector('.tut-exit');
     exit?.addEventListener('click', () => {
@@ -186,10 +175,10 @@ function listen() {
   // ...and sheets that close after an animation: a slow look, only while a tutorial is on screen.
   setInterval(() => { if (!$('#tutCoach')?.hidden) renderTutorialCoach(); }, 600);
 }
-// A new tutorial night: the card starts open, every lesson fresh. `onExit`: Leave the tutorial.
+// A new tutorial night: the coach starts folded. `onExit`: Leave the tutorial.
 export function resetTutorialCoach({ onExit = null } = {}) {
   listen();
-  ui.folded = false; ui.lesson = null; ui.seen.clear(); ui.lastKey = ''; ui.onExit = onExit;
-  ui.lowSince = performance.now(); ui.under = { light: -1, at: null, covered: false };
+  ui.folded = true; ui.step = null; ui.lastKey = ''; ui.onExit = onExit;
+  ui.lowSince = performance.now();
   pointAt(null);
 }

@@ -71,12 +71,12 @@ function walkNext(state, board, goal, midnight, stance) {
   if (!best) return null;
   const [cell, { cost }] = best;
   const need = state.phase === 'choosing' && cost <= state.steps ? [] : diceFor(state, board, plan.move, cost);
-  return { type: 'walk', seat, cell, light: cell, there: cell === goal, first: moveActions(state, need).map((a) => ({ ...a, seat })) };
+  return { type: 'walk', seat, cell, light: cell, first: moveActions(state, need).map((a) => ({ ...a, seat })) };
 }
 
 // A suggestion as the plain actions that carry it out, in order.
 export function tutorialActions(a) {
-  const { first = [], light, there, ...act } = a;
+  const { first = [], light, ...act } = a;
   return [...first, act];
 }
 

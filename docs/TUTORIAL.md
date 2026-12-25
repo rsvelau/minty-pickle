@@ -102,7 +102,10 @@ that leaves the shortest way to it. In the Shoulder camera the arrow that starts
 say "slot", the dice do it: the best in hand guards on Investigate and at the end of the turn. Quick and Tactical still
 work if chosen under More: the pillar then stands on the goal itself, and the arrow to press glows.
 
-The coach (`src/play/tutorial.js`, view only) shows a short card per step, highlights what to press (a dock
+**Less text (designer, 2026-12-25):** the coach is one short line ("Tap the light."). Its + opens the explanation of that
+step's mechanic (`LESSONS`); the next step folds it again. It never opens by itself.
+
+The coach (`src/play/tutorial.js`, view only) shows a short line per step, highlights what to press (a dock
 button, a marker, an arrow, a dice slot) and moves on when the session emits the matching event (`collect`,
 `obol`, `rolled`, `midnight`, `monsterAttack`, plus UI events such as "Casebook opened"). Solo settings: one
 investigator (Mikey), the clock moves after every turn, Tap to go, no bots, no TOC, no field gear. Target
