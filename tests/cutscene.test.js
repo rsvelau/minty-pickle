@@ -143,3 +143,23 @@ test('the homecoming: on the factory board; the gate, the drag to the Dormitory,
   assert.equal(HOMECOMING.cast.altar.model, 'altar-hero');
   assert.equal(HOMECOMING.cast.altar.replaces, 'altar');
 });
+
+// (Designer, 2026-12-25: the cutscene wolf's blow named a clip it doesn't have, and played none.)
+test('the monsters in a cutscene have every clip it asks of them', () => {
+  const clipsOf = (file) => { const d = fs.readFileSync(new URL(`../public/models/${file}`, import.meta.url)); return JSON.parse(d.subarray(20, 20 + d.readUInt32LE(12))).animations.map((a) => a.name); };
+  const flat = (steps) => steps.flatMap((s) => (s.together ? flat(s.together) : [s]));
+  let n = 0;
+  for (const def of Object.values(CUTSCENES)) for (const s of flat(def.steps)) {
+    const kind = s.anim && def.cast[s.anim]?.monster;
+    if (kind) { n++; assert.ok(clipsOf(`monsters/${kind}.glb`).includes(s.clip), `${kind}: ${s.clip}`); }
+  }
+  assert.ok(n > 0);
+});
+test('a cutscene has the board\'s own van, barricades and cones, from Blender', () => {
+  const kinds = new Set(Object.values(JSON.parse(fs.readFileSync(new URL('../public/models/manifest.json', import.meta.url))).pieces).flatMap((p) => p.kinds));
+  for (const k of ['van', 'barricade', 'cone', 'carWreck']) assert.ok(kinds.has(k), k);
+  // One mesh, taken apart by where things are on it: its axles and its door are where the cutscene looks for them.
+  const py = fs.readFileSync(new URL('../tools/blender/make_set_street.py', import.meta.url), 'utf8');
+  assert.match(py, /for z in \(1\.55, -1\.6\):/);
+  assert.match(py, /for z in \(\.62, 1\.5, -\.62\):/);
+});

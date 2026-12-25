@@ -3,7 +3,7 @@
 // actual game"). The board draws these as a few dozen flat-coloured boxes, instanced; a cutscene (app/cutscene.js)
 // hides the near ones and puts one of these in each one's place, for the length of the scene.
 //
-//   van          the team's early-80s van (the start space's prop, props.js `van`): driving, its sliding door opens
+//   van          the team's early-80s van (the board's own from Blender, taken apart: vanFromBlender): driving, its sliding door opens
 //   wreckedCar   the crashed red sedan (landmarks.js B.wreckedCar), door hanging open, windscreen smashed
 //   barricade    the sawhorse road closure (props.js `barricade`), striped rails, ROAD CLOSED, a blinking lamp
 //   cone         the traffic cone (props.js `cone`), reflective bands
@@ -23,6 +23,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { m } from '../core/scale.js';
 import { terrainify } from './terrain.js';
+import { pieceModel, piecesFor } from './pieceModels.js';
 
 export const HERO_KINDS = ['van', 'wreckedCar', 'barricade', 'cone', 'lampPost', 'stopSign', 'shutter', 'cot', 'lantern', 'factoryShell'];
 export const COT_TOP = 0.95;   // metres: the cot's mattress top (where someone lies on it)
@@ -63,7 +64,9 @@ const mats = new Map();
 function mat(key, make) {
   if (!mats.has(key)) {
     const mm = make();
-    if (env && 'envMap' in mm) { mm.envMap = env; mm.envMapIntensity ??= 1; }
+    if (env && mm.isMeshStandardMaterial) {   // (not what glows: a basic material is multiplied by it, to black)
+      mm.envMap = env; mm.envMapIntensity ??= 1;
+    }
     if (mm.side === THREE.DoubleSide) mm.shadowSide = THREE.FrontSide;   // (no shadow acne from the inside)
     terrainify(mm, { none: true });
     mats.set(key, mm);
@@ -208,7 +211,58 @@ function plateTexture(text) {
 }
 
 const ARCH_R = 0.47;     // the van's wheel arches (the wheels: radius ~0.36 at y 0.36)
+// The van the board has (render/pieceModels.js; tools/blender/make_set_street.py `van`), taken apart: it is one mesh, and
+// here its wheels turn and its passenger door (+z) slides.
+const DOOR = [-0.62, 0.62];          // metres along it: the door's edges, as painted
+const AXLES = [1.55, -1.6], TYRE = 0.36;
+function vanFromBlender(geo) {
+  const root = new THREE.Group(), body = new THREE.Group();
+  root.add(body);
+  const g = (geo.index ? geo.toNonIndexed() : geo.clone()).scale(1 / m(1), 1 / m(1), 1 / m(1));
+  const { position: P, normal: N, color: C } = g.attributes;
+  const bins = { body: [], door: [], wheels: [[], [], [], []] };
+  const vert = (i) => [P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i), C.getX(i), C.getY(i), C.getZ(i)];
+  // The part of a polygon on one side of x = at.
+  const cut = (poly, at, side) => poly.flatMap((p, k) => {
+    const q = poly[(k + 1) % poly.length], a = (p[0] - at) * side, b = (q[0] - at) * side;
+    const mid = a * b < 0 ? [p.map((v, j) => v + (q[j] - v) * (a / (a - b)))] : [];
+    return a >= 0 ? [p, ...mid] : mid;
+  });
+  const add = (bin, poly) => { for (let k = 1; k + 1 < poly.length; k++) bin.push(poly[0], poly[k], poly[k + 1]); };
+  for (let i = 0; i < P.count; i += 3) {
+    const tri = [vert(i), vert(i + 1), vert(i + 2)];
+    const w = AXLES.findIndex((x) => tri.every((p) => Math.abs(p[2]) > 0.74 && Math.hypot(p[0] - x, p[1] - TYRE) < TYRE + 0.03));
+    if (w >= 0) add(bins.wheels[w * 2 + (tri[0][2] < 0 ? 1 : 0)], tri);
+    else if (tri.every((p) => p[2] > 0.85)) {
+      add(bins.door, cut(cut(tri, DOOR[0], 1), DOOR[1], -1));
+      add(bins.body, cut(tri, DOOR[0], -1));
+      add(bins.body, cut(tri, DOOR[1], 1));
+    } else add(bins.body, tri);
+  }
+  g.dispose();
+  const made = (list, [x, y, z] = [0, 0, 0]) => {
+    const out = new THREE.BufferGeometry();
+    for (const [name, at] of [['position', 0], ['normal', 3], ['color', 6]]) out.setAttribute(name, new THREE.Float32BufferAttribute(list.flatMap((v) => v.slice(at, at + 3)), 3));
+    return meshOf(out.translate(-x, -y, -z), std('piece', { vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }));
+  };
+  const door = made(bins.door), wheels = bins.wheels.map((list, k) => {
+    const at = [AXLES[k >> 1], TYRE, 0], w = made(list, at);
+    w.position.set(...at);
+    root.add(w);
+    return w;
+  });
+  body.add(made(bins.body), door);
+  // Dark inside, behind the door.
+  body.add(meshOf(new THREE.BoxGeometry(3.4, 1.5, 1.66).translate(-0.4, 1.16, 0), std('vanInside', { color: '#0b0a09', roughness: 1, side: THREE.BackSide }), { cast: false }));
+  for (const z of [0.68, -0.68]) {
+    body.add(meshOf(cyl(0.12, 0.12, 0.03, 24).rotateZ(Math.PI / 2).translate(2.49, 0.72, z), glow('lampOn', '#fff1cf'), { cast: false }));
+    body.add(meshOf(rbox(0.04, 0.28, 0.16, 0.02, [-2.45, 0.94, z * 1.26]), glow('tail', '#ff2a18'), { cast: false }));
+  }
+  return driven({ root, body, wheels, door });
+}
 function buildVan() {
+  const model = pieceModel('van');
+  if (model) return vanFromBlender(model.geo);
   const root = new THREE.Group();
   const body = new THREE.Group();     // pitches when it brakes
   root.add(body);
@@ -362,8 +416,13 @@ function buildVan() {
     root.add(hub);
     wheels.push(hub);
   }
+  return driven({ root, body, wheels, door, doorway, shut: W / 2 + 0.065 });
+}
+// What makes a van go: its beams and real headlights, its wheels, its nose dipping as it brakes, its sliding door (which
+// rests at z = `shut`; with a `doorway`, both are out of sight until it opens).
+function driven({ root, body, wheels, door, doorway = null, shut = 0 }) {
   // Headlight beams in the air: soft cones from each lamp.
-  const beamMat = mat('vanBeamHero', () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }));
+  const beamMat = mat('vanBeamHero', () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }));
   for (const z of [0.7, -0.7]) {
     let gg = new THREE.CylinderGeometry(1.6, 0.1, 12, 32, 16, true).rotateZ(-Math.PI / 2).translate(2.5 + 6, 0.78, z);
     gg = gg.toNonIndexed();
@@ -399,9 +458,9 @@ function buildVan() {
     settle(dt) { lastSpeed = 0; pitch += (0 - pitch) * Math.min(1, dt * 4); body.rotation.z = pitch + Math.sin(performance.now() / 90) * 0.0008 * Math.abs(pitch) * 40; },
     // The sliding door: out from the body, then back along its track.
     door(k) {
-      door.visible = doorway.visible = k > 0;
+      if (doorway) door.visible = doorway.visible = k > 0;
       const out = Math.min(1, k * 3), back = Math.max(0, (k - 0.33) / 0.67);
-      door.position.z = W / 2 + 0.065 + 0.08 * out;
+      door.position.z = shut + 0.08 * out;
       door.position.x = -1.25 * back;
     },
   };
@@ -918,9 +977,15 @@ function buildLantern() {
   return root;
 }
 
+// What the board has from Blender stands in a cutscene as it is (designer, 2026-12-25: the cutscenes still had the old
+// van); the copies made in code here are for what has no model, and for a pack that didn't come.
+const FROM_BOARD = new Set(['barricade', 'cone']);
+export const heroPieces = () => Promise.race([piecesFor(['van', ...FROM_BOARD]), new Promise((ok) => { setTimeout(ok, 8000); })]);
 const BUILD = { factoryShell: buildFactoryShell, lantern: buildLantern, cot: buildCot, shutter: buildShutter, van: buildVan, wreckedCar: buildWreck, barricade: buildBarricade, cone: buildCone, lampPost: buildLampPost, stopSign: buildStopSign };
 // A detailed `kind` (HERO_KINDS), in cells, base at y = 0. opts: lampPost { lit }.
 export function makeHero(kind, opts = {}) {
+  const model = FROM_BOARD.has(kind) && pieceModel(kind);
+  if (model) return new THREE.Group().add(meshOf(model.geo.clone(), std('piece', { vertexColors: true, roughness: 0.6, side: THREE.DoubleSide })));
   const build = BUILD[kind];
   return build ? build(opts) : null;
 }

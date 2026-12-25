@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { terrainHeight } from '../render/terrain.js';
 import { makeHero, disposeHero } from '../render/heroProps.js';
+import { pieceModel } from '../render/pieceModels.js';
 
 // Board meshes (by name) whose near instances get a detailed copy, and the kind of copy.
 const INSTANCED = { barricade: 'barricade', cone: 'cone', lampPost: 'lampPost', stopSign: 'stopSign' };
@@ -77,8 +78,9 @@ export function dressSet(world, group, shots, { hideStartVan = false } = {}) {
       }
     }
   }
-  // The wrecked car: its body is one mesh of the landmark; the copy goes beside it, in the same frame.
-  for (const body of meshes.filter((o) => o.name === 'wreckedCarBody')) {
+  // The wrecked car: its body is one mesh of the landmark; the copy goes beside it, in the same frame. (Only while it is
+  // the code-built one: the car from Blender is the better of the two.)
+  if (!pieceModel('carWreck')) for (const body of meshes.filter((o) => o.name === 'wreckedCarBody')) {
     const f = body.userData.carFrame;
     if (!f || !body.parent || !body.visible) continue;
     body.updateWorldMatrix(true, false);

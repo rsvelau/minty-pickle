@@ -1927,6 +1927,8 @@ export function createPlay({
     if (!scenes.wait && !scenes.cur && scenes.more.length) { scenes.wait = scenes.more.shift(); scenes.wait.since = performance.now(); }
     const w = scenes.wait, c = scenes.cur;
     if (w && !c) {
+      // (On their way there, or the opening shot still on: its moment hasn't come. Their dice wait for it: tapMove.js.)
+      if (!botSeat(w.seat) && (running(view.actors[w.seat]) || view.hold)) w.since = performance.now();
       const a = view.actors[w.seat], late = performance.now() - w.since > (w.patience ?? ACT_WAIT) * 1000;
       const ch = figures[w.seat]?.fig.userData.character;
       const free = !running(a) && ch && figures[w.seat].dressed === seatChoice(w.seat) && !ch.busy() && !view.hold && !shot.cur && !shot.out && !view.watch && !drops.length
@@ -2023,7 +2025,7 @@ export function createPlay({
   const BAR_LIGHT = 1.9;       // (dark walnut, low lamps: people were lost in it; designer, 2026-12-24)
   function filmScene(seat, face, { turns, up, size, ahead: far = 0.5, left = 0.16, over = 0, pair = null } = SHOTS.reckless, on = view.actors[seat].vis) {
     const a = view.actors[seat];
-    if (!view.follow || view.hold || !a?.at || (g()?.tutorial && !scenes.struck)) return false;     // (the coach has the camera; an Attack has always had its close-up)
+    if (!view.follow || view.hold || !a?.at) return false;
     const y = a.at.y + terrainHeight(a.at.x, a.at.z, { bridge: true });
     const fx = Math.sin(face), fz = Math.cos(face), ahead = m(far), side = m(left);   // (a little to their left, where the box comes down)
     const mid = new THREE.Vector3(a.at.x + fx * ahead + fz * side, y + m(up), a.at.z + fz * ahead - fx * side);

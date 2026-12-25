@@ -195,8 +195,11 @@ the shards outward along the wolf's leap and leaves the remnant in the frame.
 
 ## P2. Set pieces (props, optional)
 
-The cutscenes' set pieces near the camera are already high-detail copies made in code (`src/render/heroProps.js`:
-the van, the wrecked car, barricades, cones, lamp posts, stop signs, Home Base's roller shutter, the Dormitory's
+> **2026-12-25:** the cutscenes use the board's own Blender van (taken apart: wheels and door), barricades, cones and
+> wrecked car. Give a kind a new board model and add it to `FROM_BOARD` in `heroProps.js`.
+
+The other set pieces near the camera are high-detail copies made in code (`src/render/heroProps.js`:
+lamp posts, stop signs, Home Base's roller shutter, the Dormitory's
 cot). These are only worth doing in Blender if the code versions fall short once the figures are finished:
 
 | Asset | File | Notes |

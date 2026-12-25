@@ -44,6 +44,7 @@ export function reachNow() {
 export function tapGo(cell) {
   const s = st(), r = reachNow();
   if (!r) return false;
+  if (play.acting()) return true;   // (what they just turned up is about to happen: not out of it)
   const through = play.state.options.find((o) => o.travel && o.i === cell);   // a Hidden Passage's other end
   if (through) return play.choose(cell);
   const there = r.field.get(cell);
@@ -84,7 +85,7 @@ function autoRoll() {
   rollTimer = 0;
   const s = st();
   if (!s || !mine() || s.phase !== 'idle' || waitsForYou(s)) return;
-  if (popup() || play.filming() || document.body.classList.contains('intro') || document.body.classList.contains('cutscene-on')) { rollTimer = setTimeout(autoRoll, 300); return; }
+  if (popup() || play.filming() || play.acting() || document.body.classList.contains('intro') || document.body.classList.contains('cutscene-on')) { rollTimer = setTimeout(autoRoll, 300); return; }
   play.roll();
 }
 export function tapUpdate() {

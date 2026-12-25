@@ -53,6 +53,7 @@ Made by `tools/sounds/recipes.py` (all `atk-`); louder and deeper with the tier 
 The wound (`woundSound` in `play.js`): Physical `hurt` and `injury`; Mental and Spiritual `mark`; `death` for any. What rises: `ground` / `ground-big` under `monster-appears`.
 
 ## How it works
+- A scene waits for the investigator to walk there (its 4 seconds count from then), and the next dice wait for the scene. Same for Events.
 - Clips: `tools/blender/make_event_anims_8.py` → `event-clips-8.glb` (26, each with a `_Short`). Look at them on `/tools/clip-sheet/?clips=Omen_Thrown,Blow_Thrown` (dev server);
   `LIB=investigators/event-clips-8.glb node tools/sink_check.mjs all 4` measures what goes through the ground (long robes do, when they kneel).
 - Props, lights and distance: `src/play/attackActs.js`. The scene starts them off to one side, so that they end where they really stand.

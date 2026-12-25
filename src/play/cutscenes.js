@@ -39,8 +39,7 @@ export const RESCUE = {
     { if: 'ambush', wait: 0.6 },
     { if: 'ambush', together: [
       { flash: '#dfe8ff', over: 0.15 },
-      { sfx: 'door-bash' },
-      { sfx: 'blocked', delay: 0.05 },
+      { sfx: 'smash' },
       { sfx: 'monster-roar', delay: 0.2 },
       { show: 'wolf' },
       { show: 'glass' },
@@ -56,10 +55,11 @@ export const RESCUE = {
     { if: 'ambush', together: [
       { face: 'mikey', to: '@wolf', over: 0.35 },
       { anim: 'mikey', clip: 'Startle_Turn', wait: false },
-      { anim: 'wolf', clip: 'Attack', delay: 0.1 },
+      { anim: 'wolf', clip: 'Attack_Close', delay: 0.1 },
       { sfx: 'monster-attack', delay: 0.12 },
       { flash: '#a01010', over: 0.25, delay: 0.3 },
       { sfx: 'hurt', delay: 0.3 },
+      { sfx: 'injury', delay: 0.3 },
     ] },
     { if: 'ambush', die: 'mikey' },
     { if: 'ambush', wait: 0.6 },
@@ -78,6 +78,7 @@ export const RESCUE = {
       { move: 'van', path: [{ at: 'O14', dz: 0.08 }, { at: 'N14', dz: 0.06 }, { at: 'M14', dz: 0.05 }, { at: 'L14', dz: 0.05 }, { at: 'K14', dz: 0.05 }], speed: 9 },
       { knock: 'M14', from: '@van', radius: 0.5, delay: 2.3 },
       { sfx: 'door-bash', delay: 2.3 },
+      { sfx: 'timber', delay: 2.32 },
       { cam: { from: { at: 'L14', dz: -0.4, dy: 0.1 }, look: '@van' }, over: 0.9, delay: 1.7 },
     ] },
     { together: [

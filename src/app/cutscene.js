@@ -21,7 +21,7 @@ import { m } from '../core/scale.js';
 import { LINES } from '../play/cutsceneText.js';
 import { sceneProblems, stepKind, stepOn, readingTime, ease, polyline, orbit } from './cutsceneSteps.js';
 import { dressSet } from './cutsceneSet.js';
-import { makeHero, initHeroes, disposeHero } from '../render/heroProps.js';
+import { makeHero, initHeroes, disposeHero, heroPieces } from '../render/heroProps.js';
 import { METERS_PER_CELL } from '../core/scale.js';
 import { SOCKET_SCALE } from '../render/characters.js';
 
@@ -233,6 +233,7 @@ export async function playCutscene(def, { holdBlack = false, vars = {}, stage = 
   try {
     const entries = Object.entries(def.cast ?? {});
     initHeroes(renderer);
+    await heroPieces();
     // A prop (the van) is a detailed set piece (render/heroProps.js), turned to face +z like the figures.
     const prop = (kind) => { const hero = makeHero(kind); const root = new THREE.Group(); hero.rotation.y = -Math.PI / 2; root.add(hero); return { root, ch: null, prop: hero }; };
     // A model (a Blender prop: the glass burst, the altar) faces +x in its file: turned to face +z like the figures.
