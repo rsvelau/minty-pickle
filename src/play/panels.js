@@ -816,7 +816,7 @@ export function obolcraftHTML(pl) {
     const why = whyOf(r);
     // Which named colours are short, to dim them.
     const have = { ...counts };
-    const rr = recipeFor(pl, r, s);   // (the TOC's Alchemy discount; Numb)
+    const rr = recipeFor(pl, r, play.session.state ?? s);   // (the TOC's Alchemy discount; Numb)
     const cost = rr.cost.map((c) => {
       if (c === ANY) return anyCoin();
       const ok = (have[c] ?? 0) > 0;
@@ -834,7 +834,7 @@ export function obolcraftHTML(pl) {
   return summary + list + `<div class="craft-head">Recipes · ⚫ = any colour</div>${note}<div class="craft-list">${recipes}</div>`;
 }
 export function paySheetHTML(pl, printed) {
-  const r = recipeFor(pl, printed, play.state);   // (the TOC's Alchemy; quirks: Numb pays a heal one Obol more)
+  const r = recipeFor(pl, printed, play.session.state ?? play.state);   // (as the rules price it: the TOC's Alchemy; quirks: Numb pays a heal one Obol more)
   const obols = pl.inventory.obolcraft;
   const fits = payFits(r, obols, craftUI.pay);
   const dead = play.state.players.filter((p) => p.dead);
@@ -851,14 +851,14 @@ export function wireObolcraft(body, pl) {
     const r = RECIPE_BY_ID[b.dataset.recipe];
     if (craftUI.recipe === r.id) { craftUI.recipe = null; renderInventory(); return; }
     craftUI.recipe = r.id;
-    craftUI.pay = payFor(pl, r, play.state) ?? [];
+    craftUI.pay = payFor(pl, r, play.session.state) ?? [];
     const dead = play.state.players.filter((p) => p.dead);
     craftUI.target = dead.length === 1 ? dead[0].seat : null;
     renderInventory();
   }));
   body.querySelectorAll('[data-pay]').forEach((b) => b.addEventListener('click', () => {
     const i = Number(b.dataset.pay);
-    const r = recipeFor(pl, RECIPE_BY_ID[craftUI.recipe], play.state);
+    const r = recipeFor(pl, RECIPE_BY_ID[craftUI.recipe], play.session.state);
     const at = craftUI.pay.indexOf(i);
     if (at >= 0) craftUI.pay.splice(at, 1);
     else {
@@ -869,7 +869,8 @@ export function wireObolcraft(body, pl) {
   }));
   body.querySelectorAll('[data-target]').forEach((b) => b.addEventListener('click', () => { craftUI.target = Number(b.dataset.target); renderInventory(); }));
   body.querySelector('[data-confirm]')?.addEventListener('click', () => {
-    play.craft(craftUI.recipe, [...craftUI.pay], craftUI.target ?? undefined);
+    const r = play.session.dispatch({ type: 'craft', recipe: craftUI.recipe, pay: [...craftUI.pay], target: craftUI.target ?? undefined, seat: play.state.cur });
+    if (!r.ok) toast(r.error ? `${r.error[0].toUpperCase()}${r.error.slice(1)}.` : 'That can’t be crafted now.');
   });
 }
 // Hand over: on your turn, one Equipment card or one Obol a turn to a teammate on your space
