@@ -973,7 +973,10 @@ function renderInventoryTab(s, pl, body) {
   if (useUI.item !== null && mine && items[useUI.item]) { renderUseSheet(body, pl, items); return; }
   useUI.item = null;
   const cosor = (pl.carry ?? []).some((c) => c.item === 'cosor' && c.blessed);
-  if (!items.length && !cosor) { body.innerHTML = matTop + `<p class="inv-empty">${INVENTORY_TABS.equipment.empty}</p>`; return; }
+  if (!items.length && !cosor && !skillsOf(pl).length) {   // (empty hands can still pull a teammate free)
+    body.innerHTML = matTop + `<p class="inv-empty">${INVENTORY_TABS.equipment.empty}</p>`;
+    return;
+  }
   const viewSeg = `<div class="seg skill-view" role="group" aria-label="Order">` +
     `<button type="button" data-view="ready" class="${inv.view === 'ready' ? 'on' : ''}">Ready first</button>` +
     `<button type="button" data-view="items" class="${inv.view === 'items' ? 'on' : ''}">By item</button></div>`;
@@ -1003,8 +1006,9 @@ function renderInventoryTab(s, pl, body) {
   body.querySelectorAll('[data-use]').forEach((b) => { b.onclick = () => {
     const [i0, k0] = b.dataset.use.split(':');
     const st = statusByKey(pl).get(b.dataset.use);
-    if (['force', 'unpin', 'seal', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'hide', 'board'].includes(i0)) {
-      // Forcing a blocked door (the 6 is already chosen) or relighting at a memorial: nothing to pick.
+    if (i0 !== 'cosor' && !/^\d+$/.test(i0)) {
+      // Not an Equipment card's skill but one of the place or the monster (skills.js: forcing a door, pulling a teammate free
+      // of the Kelpie, relighting a candle): its die is already chosen, nothing to pick. Any new one works here by itself.
       if (st?.guard && !b.dataset.anyway) { b.dataset.anyway = '1'; b.textContent = 'Use anyway'; toast(GUARD_NOTE); return; }
       launch(b, () => {
         const r = st?.action ? play.session.dispatch(st.action) : { ok: false, error: 'not right now' };
