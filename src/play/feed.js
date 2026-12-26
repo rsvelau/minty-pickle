@@ -107,6 +107,7 @@ function render() {
   f.classList.toggle('open', open);
   const host = $('#feedLines');
   if (!open) { host.innerHTML = ''; return; }
+  queue = [];   // (all of it is in the history)
   const lines = (lastState?.log ?? []).slice(0, OPEN_LINES);
   host.innerHTML = lines.map((t) => `<div class="feed-line fk-${kindOf(t)}">${esc(t)}</div>`).join('') || '<div class="feed-line">Nothing yet.</div>';
   host.scrollTop = 0;
