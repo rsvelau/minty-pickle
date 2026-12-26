@@ -145,6 +145,7 @@ test('Apothecary and Sanctuary: paid healing (next day at 1-2, at once at 3+); r
   assert.deepEqual(unlockedRecipes(p.home, p.roster), ['heal-P', 'heal-M', 'heal-S'], 'a derelict Apothecary: the basics only');
   ready(p, 'apothecary');
   assign(p, 'susan', 'station:apothecary');
+  findInRoster(p.roster, 'susan').recipes = ['equipment'];   // (no brews to teach)
   assert.deepEqual(unlockedRecipes(p.home, p.roster), ['heal-P', 'heal-M', 'heal-S', 'equipment']);
   assert.equal(treat(p, 'monica', 'P').ok, true);
   assert.equal(mon.injuries.P, 2, 'level 1: it takes at the next game');

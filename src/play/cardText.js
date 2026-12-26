@@ -11,6 +11,7 @@ import { DAMAGE_KINDS } from '../game/cards/monsters.js';
 import { requirementWords } from '../game/cards/requirements.js';
 import { scaledFx, statShift, skillGrade } from '../game/equipmentPlay.js';
 import { quirksOf, QUIRK_BY_ID, QUIRK_MAX } from '../game/cards/quirks.js';
+import { RECIPE_BY_ID, recipeName } from '../game/cards/recipes.js';
 import { synergiesOf, synergyText, SYNERGY_BY_ID, SYNERGY_MAX } from '../game/cards/synergies.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -177,5 +178,9 @@ export function matHTML(character, { luckLeft = null, statsOff = false } = {}) {
   const where = { field: 'field', toc: 'in the TOC', home: 'at Home Base' };
   const synList = syns.length ? `<div class="mat-quirks"><b>Synergies</b> <small>${syns.length} of ${SYNERGY_MAX}</small><ul>` +
     syns.map((x) => { const s = SYNERGY_BY_ID[x.id]; return `<li><b>${esc(s.name)}</b> <small>${x.grade} · ${where[s.place]}${s.post ? ` (${s.post})` : ''}</small> · ${esc(synergyText(x))}</li>`; }).join('') + '</ul></div>' : '';
-  return `<div class="char-mat">${head}${statsOff ? '<p class="mat-none">Character stats are off: everyone plays as grade B.</p>' : ''}<div class="mat-grid">${cells}</div>${quirkList}${synList}</div>`;
+  // The Alchemy recipes they know (cards/recipes.js).
+  const known = character.recipes ?? [];
+  const recipeList = known.length ? `<div class="mat-quirks"><b>Recipes</b> <small>${known.length} known</small><ul>` +
+    known.map((id) => `<li><b>${esc(recipeName(id))}</b>${RECIPE_BY_ID[id]?.name ? ` · ${esc(RECIPE_BY_ID[id].text)}` : ''}</li>`).join('') + '</ul></div>' : '';
+  return `<div class="char-mat">${head}${statsOff ? '<p class="mat-none">Character stats are off: everyone plays as grade B.</p>' : ''}<div class="mat-grid">${cells}</div>${quirkList}${synList}${recipeList}</div>`;
 }

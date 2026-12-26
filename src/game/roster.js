@@ -14,12 +14,14 @@
 //   down         { game, monster, at } fell in the last game: revive (Obols, by rating) or bury, before anything else;
 //   quirks       [{ id, from, at? }] (cards/quirks.js): dealt to some survivors, and one more for every death they
 //                come back from (a revival here, or the Resurrect recipe in a game, carried home by settleGame).
+//   recipes      the Alchemy recipes they know (cards/recipes.js), dealt once.
 // registerRoster() puts everyone in CHARACTER_BY_ID, the one lookup the rest of the game reads (a saved game also
 // carries its own players' characters: rules.js state.characters, so it loads after a retirement).
 import { CHARACTERS, CHARACTER_BY_ID, powerLevel, FAITH_DEFAULT } from './cards/characters.js';
 import { DEATHS_DOOR } from './cards/injuries.js';
 import { generateSurvivor, TEMPLATES } from './cards/survivors.js';
 import { gainQuirk } from './cards/quirks.js';
+import { rollRecipes, RECIPE_SALT } from './cards/recipes.js';
 import { openPairs, rollSynergies, synergyRng, hashText, SURVIVOR_SYNERGY_SALT } from './cards/synergies.js';
 
 export const ROSTER_MAX = 40;   // the most any roster holds (the top Dormitory: docs/HOME_BASE_SPEC.md §4)
@@ -28,14 +30,23 @@ export const ROSTER_VERSION = 1;
 
 const copy = (c) => JSON.parse(JSON.stringify(c));
 
+// Recipes (2026-12-26): anyone without theirs is dealt them once: a survivor from their seed (the same a new survivor of
+// that seed gets), a starter from the profile (`salt`: its id, so each profile's starters differ).
+const withRecipes = (salt) => (c) => {
+  if (Array.isArray(c.recipes)) return c;
+  const x = { ...c };
+  rollRecipes(x, synergyRng(c.survivor?.seed != null ? (c.survivor.seed ^ RECIPE_SALT) >>> 0 : hashText(`${salt}:${c.id}:recipes`)));
+  return x;
+};
+
 // A new roster: the four starters.
-export function newRoster() {
-  return { version: ROSTER_VERSION, characters: CHARACTERS.map((c) => ({ ...copy(c), starter: true })), graveyard: [] };
+export function newRoster(salt = '') {
+  return { version: ROSTER_VERSION, characters: CHARACTERS.map((c) => ({ ...copy(c), starter: true })).map(withRecipes(salt)), graveyard: [] };
 }
 
 // A stored roster, checked (anything malformed is dropped; nothing stored: a new one).
-export function readRoster(stored) {
-  if (!stored || typeof stored !== 'object' || !Array.isArray(stored.characters)) return newRoster();
+export function readRoster(stored, salt = '') {
+  if (!stored || typeof stored !== 'object' || !Array.isArray(stored.characters)) return newRoster(salt);
   const ok = (c) => c && typeof c.id === 'string' && typeof c.name === 'string' && c.stats && typeof c.stats === 'object';
   const seen = new Set();
   const uniq = (c) => (seen.has(c.id) ? false : (seen.add(c.id), true));
@@ -57,7 +68,7 @@ export function readRoster(stored) {
   return {
     version: ROSTER_VERSION,
     ...(stored.cap ? { cap: Math.max(1, Math.min(ROSTER_MAX, stored.cap | 0)) } : {}),
-    characters: stored.characters.filter(ok).filter(uniq).slice(0, ROSTER_MAX).map(faith).map(syn),
+    characters: stored.characters.filter(ok).filter(uniq).slice(0, ROSTER_MAX).map(faith).map(syn).map(withRecipes(salt)),
     graveyard: (Array.isArray(stored.graveyard) ? stored.graveyard : []).filter(ok).filter(uniq).map(faith),
   };
 }

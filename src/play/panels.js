@@ -7,7 +7,7 @@ import { cellLabel } from '../core/state.js';
 import { OBOLS, monsterDef, obolCounts, OBOL_TYPES, INVENTORY_TABS } from './play.js';
 import { evidenceLabel, ATTACK_TYPES, LAIRS, OBSERVATIONS } from '../game/cards/evidence.js';
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
-import { RECIPE_BY_ID, RECIPES, blocked as craftBlocked, ANY, payFits, payFor, recipeFor, recipeKnown } from '../game/obolcraft.js';
+import { RECIPE_BY_ID, RECIPES, blocked as craftBlocked, ANY, payFits, payFor, recipeFor, recipeKnown, ownRecipes } from '../game/obolcraft.js';
 import { brewTargets, freeDice, hurtTracks, OIL_KINDS } from '../game/brews.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS, starsText, starLabel } from '../game/cards/monsters.js';
 import { matchesEvidence, foundOf } from '../game/mystery.js';
@@ -812,8 +812,8 @@ export function obolcraftHTML(pl) {
   const canAct = mine && ['idle', 'slotting', 'choosing', 'asking'].includes(s.phase); // before rolling or at any stop
   const summary = `<div class="inv-summary">${OBOL_TYPES.map((t) =>
     `<span class="obol-count${counts[t] ? '' : ' zero'}">${obolHTML(t)}${OBOLS[t].label} ${counts[t]}</span>`).join('')}</div>`;
-  // Recipes you can craft now come first; the rest say what's missing. (Those not unlocked yet, or above this
-  // investigator's Alchemy, aren't listed.)
+  // Recipes you can craft now come first; the rest say what's missing. (Those they don't know and the
+  // Apothecary's staff don't teach, or above their own Alchemy, aren't listed.)
   const whyOf = (r) => craftBlocked(play.session.state ?? s, pl, r, play.board); // the game state itself: it holds the decks
   const recipes = RECIPES.filter((r) => recipeKnown(play.session.state, r, pl)).sort((x, y) => (whyOf(x) ? 1 : 0) - (whyOf(y) ? 1 : 0)).map((r) => {
     const why = whyOf(r);
@@ -829,7 +829,7 @@ export function obolcraftHTML(pl) {
     const open = craftUI.recipe === r.id;
     return `<div class="recipe${why ? '' : ' ready'}"><div class="cost">${cost}</div>` +
       `<button type="button" data-recipe="${r.id}" ${why || !canAct ? 'disabled' : ''}>${open ? 'Cancel' : 'Craft'}</button>` +
-      `<p>${r.name ? `<b>${esc(r.name)}</b>${r.grade ? ` <span class="rc-grade">⚗ ${r.grade}</span>` : ''} ` : ''}${esc(r.text)}${rr.quality ? ` (+${rr.quality}: the TOC’s Alchemy)` : ''}</p>${why ? `<small>${esc(why)}</small>` : ''}</div>` + (open ? paySheetHTML(pl, r) : '');
+      `<p>${r.name ? `<b>${esc(r.name)}</b>${r.grade ? ` <span class="rc-grade">⚗ ${r.grade}${ownRecipes(play.session.state, pl)?.includes(r.id) === false ? ' · from the Apothecary' : ''}</span>` : ''} ` : ''}${esc(r.text)}${rr.quality ? ` (+${rr.quality}: the TOC’s Alchemy)` : ''}</p>${why ? `<small>${esc(why)}</small>` : ''}</div>` + (open ? paySheetHTML(pl, r) : '');
   }).join('');
   const note = !mine ? `<p class="inv-empty" style="padding:8px 2px">Only ${esc(pl.name)} can craft with these, on their turn.</p>`
     : !canAct ? '<p class="inv-empty" style="padding:8px 2px">Craft on your turn, before or between moves.</p>' : '';

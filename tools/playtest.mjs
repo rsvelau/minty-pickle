@@ -37,6 +37,8 @@ import { makeBot } from '../src/game/bot.js';
 import { gridFromMap } from '../src/core/mapFormat.js';
 import { CHARACTER_BY_ID } from '../src/game/cards/characters.js';
 import { QUIRKS } from '../src/game/cards/quirks.js';
+import { rollRecipes } from '../src/game/cards/recipes.js';
+import { synergyRng, hashText } from '../src/game/cards/synergies.js';
 import { generateSurvivor } from '../src/game/cards/survivors.js';
 import { mapWithLayout } from '../src/core/markerLayout.js';
 import { createBoard } from '../src/game/board.js';
@@ -125,6 +127,8 @@ function withQuirks(ids) {
 const RANGED = ['rock-salt-shotgun', 'dragons-breath-shotgun', 'compact-revolver', 'hunting-rifle', 'eccentric-crossbow', 'flare-gun', 'harpoon-gun', 'silver-bullets', 'brine-soaker', 'hunting-bow'];
 const gearCount = new Map(), owCount = new Map();
 function play(monster, players, seed) {
+  // Each game deals the team their recipes afresh, by their Alchemy (cards/recipes.js). RECIPES_ALL=1: all their grade is up to.
+  for (const id of SEATED) { const c = CHARACTER_BY_ID[id]; if (process.env.RECIPES_ALL === '1') delete c.recipes; else rollRecipes(c, synergyRng(hashText(`${seed}:${monster}:${id}`))); }
   // LAYOUT=random: each game on one of the map's random marker layouts (New game → Markers: Random).
   const seeds = process.env.LAYOUT === 'random' ? JSON.parse(readFileSync(new URL(`../src/maps/${MAP_NAME}.layouts.json`, import.meta.url))).seeds : null;
   const { grid } = gridFromMap(seeds ? mapWithLayout(MAP, seeds[seed % seeds.length]) : MAP);

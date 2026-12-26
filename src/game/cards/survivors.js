@@ -17,6 +17,7 @@
 // ARCHETYPE_ODDS of the time. It's only the look (and a title: Dr., Father...): the stats are dealt as they always were.
 import { STATS, GRADES, powerLevel } from './characters.js';
 import { dealSurvivorQuirks, quirkPower, RESCUED_QUIRK_ODDS } from './quirks.js';
+import { rollRecipes, RECIPE_SALT } from './recipes.js';
 import { rollSynergies, SURVIVOR_SYNERGY_SALT } from './synergies.js';
 
 // A small seeded generator (mulberry32).
@@ -223,6 +224,8 @@ export function generateSurvivor(seed, stars, { template = null, quirkPool, resc
   // Synergies (cards/synergies.js): every pair of stats at A or better rolls once, from a fourth generator on the
   // seed (the rest of the survivor is dealt as before). They add to the Power, so a synergy lifts the rating.
   if (synergies) rollSynergies(c, rng((seed ^ SURVIVOR_SYNERGY_SALT) >>> 0));
+  // The Alchemy recipes they know, from a generator of their own.
+  rollRecipes(c, rng((seed ^ RECIPE_SALT) >>> 0));
   c.rating = powerLevel(c).rating;
   return c;
 }

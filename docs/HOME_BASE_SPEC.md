@@ -106,6 +106,7 @@ exist).
 Alchemy characters. Heals **Physical and Mental** injury tiers for Obols (instant or per day, by level). **Unlocks
 in-game recipes**: the Player Mat recipes beyond the basics (`obolcraft.js` RECIPES) are gated by Apothecary level and
 staffed average. In-game alchemy stays as is; this only decides which recipes exist in the next hunt.
+Since 2026-12-26 its staff also teach the brews they know to the hunters (docs/ALCHEMY.md).
 
 ### 3.4 Library
 Arcane characters. Researches over days:

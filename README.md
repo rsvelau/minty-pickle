@@ -1381,7 +1381,7 @@ markers** in View hides them. Marker art lives in `src/render/markers.js`; the l
   → Spiritual; any four → draw an Equipment card; yellow + red + blue + green + yellow + any → **resurrect** a dead
   player at your location (unhurt). Tap **Craft**, check or swap which Obols pay (the game suggests a
   payment that keeps your rarer colours), and confirm. On your own turn, before or between moves. Twelve **brews** on top of
-  these (docs/ALCHEMY.md), most locked by the investigator's own Alchemy grade; recipes not unlocked aren't listed.
+  these (docs/ALCHEMY.md), known by some characters (dealt by their Alchemy) or taught by the Apothecary's staff; recipes they can't use aren't listed.
 - **Obols** come in four kinds: **Attack** (bloody red), **Event** (misty blue), **Equipment** (shiny green)
   and **Evidence** (glowing yellow). The bag holds 7 of each (28) by default; when it's empty, investigating
   finds nothing.

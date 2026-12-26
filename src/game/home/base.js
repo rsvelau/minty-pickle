@@ -23,6 +23,7 @@
 // setup.toc): without a home every rule is as before, so playtests, balance runs and stars are unchanged.
 import { GRADES, STATS } from '../cards/characters.js';
 import { quirksOf } from '../cards/quirks.js';
+import { RECIPE_BY_ID, learnRecipe, recipeName } from '../cards/recipes.js';
 import { rollSynergies, synergyRng, hashText, SYNERGY_BY_ID } from '../cards/synergies.js';
 import { STATIONS, STATION_IDS, RENOVATE_COST, UPGRADE_COST, UPGRADE_GRADE, GRADE_NUM, DORM_ROSTER, DORM_HEAL, SEATS_FOR_AVERAGE,
   SEAT_COST, TREAT_COST, TREAT_INSTANT_LEVEL, RECIPE_UNLOCK, BASIC_RECIPES, CURE_DAYS, cureCost, DISPATCH, TRAIN, TRAIN_MAX } from './costs.js';
@@ -210,11 +211,19 @@ export function loadoutQualities(home, roster, n) {
 }
 
 // --- Apothecary (spec §3.3) and Sanctuary (§3.2) -------------------------------------------------------------------
-// The recipes the next hunt has (config.recipes).
+// The brews the Apothecary's staff teach: everyone on the hunt can use them, if their own Alchemy is up to it
+// (designer, 2026-12-26). [{ id, by: [names] }]
+export function taughtRecipes(home, roster) {
+  if (!working(home, 'apothecary')) return [];
+  const by = new Map();
+  for (const c of staffOf(home, roster, 'apothecary')) for (const id of c.recipes ?? []) if (RECIPE_BY_ID[id]?.brew) by.set(id, [...(by.get(id) ?? []), c.name]);
+  return [...by].map(([id, names]) => ({ id, by: names }));
+}
+// The recipes the next hunt has (config.recipes), on top of what its hunters know themselves.
 export function unlockedRecipes(home, roster) {
   const lvl = working(home, 'apothecary') ? home.stations.apothecary.level : 0;
   const avg = staffedAverage(home, roster, 'apothecary');
-  return [...BASIC_RECIPES, ...Object.entries(RECIPE_UNLOCK).filter(([, u]) => lvl >= u.level && atLeast(avg, u.grade)).map(([id]) => id)];
+  return [...BASIC_RECIPES, ...Object.entries(RECIPE_UNLOCK).filter(([, u]) => lvl >= u.level && atLeast(avg, u.grade)).map(([id]) => id), ...taughtRecipes(home, roster).map((t) => t.id)];
 }
 const treatStation = (track) => (track === 'S' ? 'sanctuary' : 'apothecary');
 // Heal one injury tier for Obols (Physical, Mental: the Apothecary; Spiritual: the Sanctuary). It needs the station
@@ -312,6 +321,9 @@ export function advanceDay(profile, { played = new Set(), r = Math.random, gear 
     home.training = home.training.filter((x) => x !== t);
     delete home.assign[t.id];
     say(`${c.name} finishes training: ${STATS.find((s) => s.id === t.stat)?.label} ${t.to}.`);
+    // Better at Alchemy: one more recipe.
+    const learned = t.stat === 'alchemy' ? learnRecipe(c, synergyRng(hashText(`${c.id}:${home.day}:recipe`))) : null;
+    if (learned) say(`${c.name} learns a recipe in training: ${recipeName(learned)}.`);
     // A pair newly at A or better rolls its synergy chance (once ever; cards/synergies.js).
     for (const g of rollSynergies(c, synergyRng(hashText(`${c.id}:${home.day}`)))) say(`${c.name} finds a synergy in training: ${SYNERGY_BY_ID[g.id].name} (${g.grade}).`);
   }

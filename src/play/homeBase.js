@@ -2,12 +2,13 @@
 // (staffing, upgrades, what it does), the roster's assignments, the Armory's field gear (docs/FIELD_GEAR_SPEC.md), and
 // the after-action pick of a won hunt's pile. Everything here calls the pure rules in game/home/*.js; the caller
 // saves the profile after each change (`after`).
+import { RECIPE_BY_ID, recipeName } from '../game/cards/recipes.js';
 import { treatCost, cureTerms, curseTerms, homeGrade } from '../game/home/synergies.js';
 import { SYNERGIES } from '../game/cards/synergies.js';
 import { STATIONS, STATION_IDS, UPGRADE_GRADE, TRAIN, DORM_ROSTER, DORM_HEAL, SEAT_COST, TREAT_COST, CURE_DAYS, INCURSION, DISPATCH,
   RECIPE_UNLOCK, cureCost } from '../game/home/costs.js';
 import { upgradeCheck, upgradeStation, repairStation, assign, assignmentOf, staffedAverage, staffedBest, slotsOf, working, seatCap, buySeat,
-  unlockedRecipes, treat, startCure, quirksEver, trainCheck, startTraining, rosterMax, loadoutQualities } from '../game/home/base.js';
+  unlockedRecipes, taughtRecipes, treat, startCure, quirksEver, trainCheck, startTraining, rosterMax, loadoutQualities } from '../game/home/base.js';
 import { capacity, armoryCount, overCapacity, stackKey, cardName, clearance, equippable, equip, unequip, autoEquip, salvage, salvageValue,
   fuse, fuseCheck, tradeUp, repair, repairCost, sell, sellPrice, scrapToObols, liftCurse, libraryGrade, picksLeft, pickPile, peekPile,
   rescuePile } from '../game/home/gear.js';
@@ -59,7 +60,7 @@ function doesText(prof, sid) {
   switch (sid) {
     case 'shop': return `TOC seats (up to ${seatCap(h, r)} now, ${h.tocSeats} fitted) · loadout +1/+2 (${loadoutQualities(h, r, 4).join(' ')}) · Fuse · repairs`;
     case 'sanctuary': return 'Heals Spiritual injuries, cures quirks, lifts curses';
-    case 'apothecary': return `Heals Physical and Mental injuries · recipes in the hunt: ${unlockedRecipes(h, r).length - 3 ? unlockedRecipes(h, r).slice(3).join(', ') : 'the heals only'}`;
+    case 'apothecary': return `Heals Physical and Mental injuries · recipes in the hunt: ${unlockedRecipes(h, r).length - 3 ? unlockedRecipes(h, r).slice(3).map(recipeName).join(', ') : 'the heals only'}`;
     case 'library': return `Identifies field gear up to ${libraryGrade(h, r) ?? 'Common'} clearance`;
     case 'armory': return `Field gear: ${armoryCount(h)} of ${capacity(h)}`;
     case 'pawn': return 'Sell gear, trade five up, change Scrap to Obols';
@@ -72,6 +73,7 @@ function doesText(prof, sid) {
     default: return '';
   }
 }
+const brewsKnown = (c) => (c.recipes ?? []).filter((id) => RECIPE_BY_ID[id]?.brew);
 const levelText = (st) => (st.damaged ? 'Damaged' : st.renovating ? 'Renovating' : st.level === 0 ? 'Derelict' : `Level ${st.level}`);
 
 // --- the screen -------------------------------------------------------------------------------------------------------
@@ -133,7 +135,7 @@ function stationHTML(prof, sid) {
   const staffing = card.staffed && working(h, sid) ? `<h3 class="screen-sub">Staff ${st.staff.length}/${slotsOf(h, sid)} · ${statLabel(card.stat)} average ${grade(staffedAverage(h, r, sid))} · best ${grade(staffedBest(h, r, sid))}</h3>
     <div class="slot-list">${st.staff.map((id) => { const c = r.characters.find((x) => x.id === id); return `<div class="slot"><div class="slot-info"><b>${esc(c?.name)}</b><small>${statLabel(card.stat)} ${esc(card.stat === 'guard' ? `${c?.stats.fighting}/${c?.stats.marksmanship}` : c?.stats[card.stat])}${sid === 'dispatch' ? ` · back in ${h.runs[id] ?? '?'} game(s)` : ''}</small></div><button class="ghost" data-unstaff="${id}">Leave</button></div>`; }).join('')}</div>
     ${st.staff.length < slotsOf(h, sid) ? `<select class="screen-select" data-staff="${sid}"><option value="">Staff someone…</option>${r.characters.filter((c) => !c.down && !['mission', 'toc', 'training'].includes(assignmentOf(prof, c.id)) && !st.staff.includes(c.id))
-      .map((c) => `<option value="${c.id}">${esc(c.name)} · ${statLabel(card.stat)} ${esc(card.stat === 'guard' ? (['fighting', 'marksmanship'].map((s) => c.stats[s]).join('/')) : c.stats[card.stat])} (${esc(assignLabel(prof, c.id))})</option>`).join('')}</select>` : ''}` : '';
+      .map((c) => `<option value="${c.id}">${esc(c.name)} · ${statLabel(card.stat)} ${esc(card.stat === 'guard' ? (['fighting', 'marksmanship'].map((s) => c.stats[s]).join('/')) : c.stats[card.stat])} ${sid === 'apothecary' && brewsKnown(c).length ? ` · knows ${esc(brewsKnown(c).map(recipeName).join(', '))}` : ''} (${esc(assignLabel(prof, c.id))})</option>`).join('')}</select>` : ''}` : '';
   return `<section class="hb-station"><h3 class="screen-sub">${esc(card.name)} · ${levelText(st)}</h3>
     <p class="screen-note">${esc(doesText(prof, sid))}</p>
     ${st.damaged ? `<button class="primary" data-fix="${sid}">Repair · ${INCURSION.repair} Obols</button>` : ''}
@@ -161,7 +163,8 @@ function actionsHTML(prof, sid) {
     const cures = sid === 'sanctuary' ? r.characters.filter((c) => (c.quirks ?? []).some((q) => q.from !== 'curse')) : [];
     return `${ok ? '' : '<p class="screen-note">Working and staffed, it treats injuries for Obols.</p>'}
       ${ok && hurt.length ? `<h3 class="screen-sub">Treat · ${treatCost(prof, sid === 'sanctuary' ? 'S' : 'P', TREAT_COST[h.stations[sid].level])} Obols a tier${h.stations[sid].level >= 3 ? ', at once' : ', after the next hunt'}</h3><div class="slot-list">${hurt.map((c) => `<div class="slot"><div class="slot-info"><b>${esc(c.name)}</b></div>${tracks.filter((t) => c.injuries?.[t] > 0).map((t) => `<button class="ghost" data-treat="${c.id}:${t}">${TRACK[t]} ${c.injuries[t]}</button>`).join('')}</div>`).join('')}</div>` : ''}
-      ${sid === 'apothecary' ? `<p class="screen-note">Recipes it unlocks for the hunts: the Equipment card (level ${RECIPE_UNLOCK.equipment.level}), Resurrect (level ${RECIPE_UNLOCK.resurrect.level}, Alchemy ${RECIPE_UNLOCK.resurrect.grade} average).</p>` : ''}
+      ${sid === 'apothecary' ? `<p class="screen-note">Recipes it unlocks for the hunts: the Equipment card (level ${RECIPE_UNLOCK.equipment.level}), Resurrect (level ${RECIPE_UNLOCK.resurrect.level}, Alchemy ${RECIPE_UNLOCK.resurrect.grade} average).</p>
+        <p class="screen-note">${taughtRecipes(h, r).length ? `Taught by the staff: ${taughtRecipes(h, r).map((t) => `<b>${esc(recipeName(t.id))}</b> (Alchemy ${RECIPE_BY_ID[t.id].grade}; ${esc(t.by.join(', '))})`).join(' · ')}. Every hunter whose Alchemy is up to it can use them.` : 'Staff here teach the recipes they know to every hunter whose Alchemy is up to it.'}</p>` : ''}
       ${ok && cures.length ? `<h3 class="screen-sub">Cure a quirk · ${cureTerms(prof, CURE_DAYS[h.stations[sid].level], 0).days} games</h3><div class="slot-list">${cures.map((c) => `<div class="slot"><div class="slot-info"><b>${esc(c.name)}</b><small>${cureTerms(prof, 1, cureCost(quirksEver(c))).cost} Obols (more for each quirk they have had)</small></div>${(c.quirks ?? []).filter((q) => q.from !== 'curse').map((q) => `<button class="ghost" data-cure="${c.id}:${q.id}" ${h.cures.some((x) => x.id === c.id && x.quirk === q.id) ? 'disabled' : ''}>${esc(QUIRK_BY_ID[q.id]?.name ?? q.id)}</button>`).join('')}</div>`).join('')}</div>` : ''}
       ${sid === 'sanctuary' && ok ? h.armory.filter((s) => s.state === 'cursed').map((s) => `<button data-lift="${esc(stackKey(s))}">Lift the curse on the ${esc(cardName(s))} · ${curseTerms(prof, 8).cost} Obols</button>`).join('') : ''}`;
   }

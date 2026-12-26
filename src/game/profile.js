@@ -49,12 +49,13 @@ export const newGameId = () => `g-${Date.now().toString(36)}-${Math.floor(Math.r
 
 export function newProfile(name = 'Player 1', { id, roster } = {}) {
   const now = new Date().toISOString();
+  id ??= `prof-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;   // (the starters' recipes are dealt from it)
   const p = {
     version: PROFILE_VERSION,
-    id: id ?? `prof-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`,
+    id,
     name: cleanName(name),
     created: now, updated: now,
-    roster: roster ? readRoster(roster) : newRoster(),
+    roster: roster ? readRoster(roster, id) : newRoster(id),
     tally: { games: 0, wins: 0, losses: 0, abandoned: 0 },
     obols: 0, scrap: 0,
     tocSeats: 0,

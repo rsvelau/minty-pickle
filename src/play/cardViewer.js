@@ -58,7 +58,7 @@ const DECKS = {
   obolcraft: {
     label: 'Alchemy', cards: RECIPES.map((r) => ({ ...r, name: r.name ?? r.text })),
     tile: (c) => `<span class="cv-obols">${c.cost.map((t) => (t === 'any' ? '<span class="cv-any">◉</span>' : obolHTML(t))).join('')}</span>${c.brew ? `<b class="ct-name">${esc(c.name)}</b><span class="cv-kind">${c.grade ? `Alchemy ${c.grade}` : 'Any Alchemy'}</span>` : `<span class="cv-small">${esc(c.text)}</span>`}`,
-    full: (c) => `<b class="cd-name">${esc(c.name)}</b><p class="cv-meta">Alchemy recipe${c.brew ? ` · ${c.kind} · ${c.grade ? `needs Alchemy ${c.grade}` : 'anyone can brew it'}` : ''}</p>${c.brew ? `<p class="cv-text">${esc(c.text)}.</p>` : ''}<p class="cv-text">Costs ${c.cost.length} Obols: ` +
+    full: (c) => `<b class="cd-name">${esc(c.name)}</b><p class="cv-meta">Alchemy recipe${c.brew ? ` · ${c.kind} · ${c.grade ? `needs Alchemy ${c.grade}` : 'anyone can brew it'}` : ''}</p>${c.brew ? `<p class="cv-meta">${knowers(c.id)}</p><p class="cv-text">${esc(c.text)}.</p>` : ''}<p class="cv-text">Costs ${c.cost.length} Obols: ` +
       `${c.cost.map((t) => OBOL_LABEL[t] ?? t).join(', ')} <span class="cv-obols">${c.cost.map((t) => (t === 'any' ? '<span class="cv-any">◉</span>' : obolHTML(t))).join('')}</span></p>`,
   },
   evidence: {
@@ -73,6 +73,8 @@ const DECKS = {
   },
 };
 
+// Who on the roster knows a brew (cards/recipes.js).
+const knowers = (id) => { const who = (currentProfile()?.roster?.characters ?? []).filter((c) => c.recipes?.includes(id)).map((c) => c.name); return who.length ? `Known by ${esc(who.join(', '))}` : 'No one on your roster knows it yet'; };
 const ui = { deck: 'equipment', pick: null, all: false };
 // Which record a deck's cards are in (profile.seen), and the cards the profile has met now. The Armory's and the
 // hunters' pieces, and the recipes the Apothecary has, count as met.

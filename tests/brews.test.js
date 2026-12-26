@@ -4,6 +4,11 @@ import assert from 'node:assert/strict';
 import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
+import { rollRecipes, learnRecipe, brewsFor, KNOWN_ODDS } from '../src/game/cards/recipes.js';
+import { generateSurvivor } from '../src/game/cards/survivors.js';
+import { synergyRng } from '../src/game/cards/synergies.js';
+import { newProfile, readProfile } from '../src/game/profile.js';
+import { unlockedRecipes, advanceDay } from '../src/game/home/base.js';
 import { RECIPES, RECIPE_BY_ID, blocked, payFor, recipeKnown, recipeFor, tocCost } from '../src/game/obolcraft.js';
 import { brewTargets } from '../src/game/brews.js';
 import { armMonster, toughnessOf, endMonsterTurn } from '../src/game/equipmentPlay.js';
@@ -37,7 +42,7 @@ function setup(grade = 'SS', { roll = true } = {}) {
 
 test('who can brew what: by their own Alchemy, whatever the Apothecary has', () => {
   const list = (grade) => { const { state, a } = setup(grade); state.config.recipes = ['heal-P']; return RECIPES.filter((r) => r.brew && recipeKnown(state, r, a)).length; };
-  assert.deepEqual(['E', 'D', 'C', 'B', 'A', 'S', 'SS'].map(list), [2, 5, 7, 9, 11, 12, 12]);
+  assert.deepEqual(['E', 'D', 'C', 'B', 'A', 'S', 'SS'].map(list), [0, 5, 7, 9, 11, 12, 12]);
   assert.equal(RECIPE_BY_ID.clairvoyance.name, 'Draught of Clairvoyance');
   assert.equal(RECIPE_BY_ID.clairvoyance.grade, 'A');
   const { state, a, board, brew } = setup('B');
@@ -166,4 +171,67 @@ test('Draught of Clairvoyance: a piece of evidence, once, before midnight only',
   delete state.brewed; state.midnightDone = true;
   assert.equal(blocked(state, a, RECIPE_BY_ID.clairvoyance, board), 'Only before midnight');
   assert.ok(payFor(a, RECIPE_BY_ID['acid-flask'], state));
+});
+
+// --- who knows what (cards/recipes.js; designer, 2026-12-26) ---
+const listed = (state, pl) => RECIPES.filter((r) => recipeKnown(state, r, pl)).map((r) => r.id);
+
+test('dealing recipes: the odds by grade, only what the grade allows', () => {
+  for (const [g, odds] of Object.entries(KNOWN_ODDS)) {
+    assert.equal(odds.reduce((a, x) => a + x, 0), 100, g);
+    const r = synergyRng(7), n = 4000, seen = odds.map(() => 0);
+    for (let k = 0; k < n; k++) {
+      const c = { stats: { alchemy: g } };
+      const got = rollRecipes(c, r);
+      assert.equal(new Set(got).size, got.length);
+      assert.ok(got.every((id) => brewsFor(c).includes(id)));
+      seen[got.length]++;
+    }
+    odds.forEach((o, k) => assert.ok(Math.abs(100 * seen[k] / n - o) < 4, `${g}: ${k} known ${seen[k]} times`));
+  }
+});
+
+test('profiles: starters know Equipment, differ by profile, and keep theirs; survivors are dealt by their seed', () => {
+  const a = newProfile('A', { id: 'p-a' });
+  assert.ok(a.roster.characters.every((c) => c.recipes.includes('equipment')));
+  const all = (p) => JSON.stringify(p.roster.characters.map((c) => c.recipes));
+  assert.ok(new Set(Array.from({ length: 8 }, () => all(newProfile('X')))).size > 1);
+  assert.equal(all(readProfile(JSON.parse(JSON.stringify(a)))), all(a));
+  const old = JSON.parse(JSON.stringify(a));   // a profile from before recipes: dealt once, the same each time it's read
+  for (const c of old.roster.characters) delete c.recipes;
+  assert.equal(all(readProfile(old)), all(readProfile(old)));
+  assert.ok(readProfile(old).roster.characters.every((c) => c.recipes.includes('equipment')));
+  assert.deepEqual(generateSurvivor(99, 3).recipes, generateSurvivor(99, 3).recipes);
+  assert.ok(!generateSurvivor(99, 3).recipes.includes('equipment'));
+});
+
+test('in the hunt: your own recipes, and what the Apothecary’s staff teach if your Alchemy is up to it', () => {
+  const { state, a, b, board } = setup('D');
+  state.config.recipes = ['heal-P', 'heal-M', 'heal-S'];
+  state.characters.mikey.recipes = ['equipment', 'acid-flask'];
+  state.characters.dylan.recipes = [];
+  assert.deepEqual(listed(state, a), ['heal-P', 'heal-M', 'heal-S', 'equipment', 'acid-flask']);
+  assert.deepEqual(listed(state, b), ['heal-P', 'heal-M', 'heal-S']);
+  assert.equal(blocked(state, a, RECIPE_BY_ID.barkskin, board), 'They don’t know this recipe');
+  state.config.recipes.push('barkskin', 'weapon-oil');   // taught: Weapon Oil needs a C
+  assert.ok(listed(state, b).includes('barkskin'));
+  assert.ok(!listed(state, b).includes('weapon-oil'));
+  assert.equal(blocked(state, b, RECIPE_BY_ID['weapon-oil'], board), 'Needs Alchemy C');
+});
+
+test('the Apothecary teaches its staff’s brews while it works; training Alchemy teaches one more', () => {
+  const p = newProfile('A', { id: 'p-a' }), [m] = p.roster.characters;
+  m.recipes = ['equipment', 'acid-flask'];
+  const st = p.home.stations.apothecary;
+  st.level = 1; st.staff = [m.id];
+  assert.deepEqual(unlockedRecipes(p.home, p.roster), ['heal-P', 'heal-M', 'heal-S', 'equipment', 'acid-flask']);
+  st.damaged = true;
+  assert.deepEqual(unlockedRecipes(p.home, p.roster), ['heal-P', 'heal-M', 'heal-S']);
+  st.damaged = false; st.staff = [];
+  p.home.training.push({ id: m.id, stat: 'alchemy', to: 'C', daysLeft: 1 });
+  advanceDay(p, {});
+  assert.equal(m.stats.alchemy, 'C');
+  assert.equal(m.recipes.length, 3);
+  const full = { stats: { alchemy: 'D' }, recipes: brewsFor({ stats: { alchemy: 'D' } }) };
+  assert.equal(learnRecipe(full, Math.random), null);
 });
