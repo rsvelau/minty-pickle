@@ -12,8 +12,7 @@ this file is the working guide.
   `cards/` (monsters, equipment, events, characters, evidence), `objectives/` (scripts + verbs). One file per
   complex monster: `shambler.js`, `rakshasa.js`, `primeWerewolf.js` (also the summoning), `redMonarch.js`.
 - `src/render/` three.js drawing (`monsterModels.js`: procedural figures for monsters with no Blender model);
-  `src/play/` the in-game interface; `src/editor/` the map editor; `src/app/` shell; `src/net/` + `server/` online
-  play (on the back burner).
+  `src/play/` the in-game interface; `src/editor/` the map editor; `src/app/` shell; `src/net/` + `server/` online play.
 - `tools/` playtest and balance harnesses; `tests/` node:test (`replayMonsters1-4` share the slow every-monster replay); `docs/` design notes and results.
 - Alchemy: recipes and who knows them in `src/game/cards/recipes.js`, crafting in `src/game/obolcraft.js`, the brews' effects in `src/game/brews.js` (docs/ALCHEMY.md).
 - Event scenes (`src/play/eventSights.js`, `eventStage.js`): what an Event card shows and how its investigator reacts; read
@@ -80,7 +79,8 @@ merges straight into `main` (no pull requests unless asked): `git fetch origin m
 - **Current goal:** a base of simple-mechanic monsters that challenge D-B rank teams. Tougher variants, complex
   high-rank monsters and a second mode (fight a pre-identified monster from midnight) come later.
 - The player edition always uses random marker layouts; the default layouts are kept for a future story mode.
-- Online play is on the back burner.
+- Online play is live for a friends' test (docs/ONLINE.md). **Every push to `main` updates the live site by itself**; one that raises
+  `RULES_VERSION` ends the nights under way, so not while people are playing.
 - **Pace** (2026-12-22; `docs/PACE.md`: the plan, step by step, with the numbers): a night lasts 15 to 30 minutes, most at
   the lower end. The player plays **one investigator in detail** and gives orders to the other three. Never at the cost of
   real choices or the horror. A bot must not die foolishly or loop. After each step, take pictures and look for old

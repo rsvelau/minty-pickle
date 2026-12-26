@@ -4,7 +4,7 @@
 //   🔍 Ping (Sleuthing)        reveal every hidden marker within its radius of any space (a square, as ranges count;
 //                              walls don't matter); a disguise there breaks, clones there vanish (both: the Rakshasa
 //                              is stunned). B radius 3 every 5 rounds; A every 3; S radius 6; SS every 2. It starts
-//                              the game recharging. Online: the host only (online play isn't wired yet).
+//                              the game recharging. Online: the host only (server/room.js).
 //   ✝ Sanctify (Faith)         on a known, uninvestigated Investigation space: the Attack Obol drawn there is still
 //                              collected, but its attack doesn't happen. B 1 a game … SS 4.
 //   ✝ Pillar of Light (Faith)  after midnight, on any space with no monster: no monster enters or crosses it (as a

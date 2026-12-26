@@ -209,6 +209,6 @@ every station at level 1. 40 raids a row. Every party is beatable; D teams have 
   mid-raid: first-draft rules, every number in `raid.js` `RAID` and `costs.js`.
 - Library **Spells** (no spell cards exist yet), **Dossiers** (wait for the pre-identified-monster mode) and Black Dice top-ups.
 - The Situation Room's **advance warning** (reassigning the Watch before a raid lands): it shows the odds for now.
-- Loadout **presets** on the screen (the rules have `savePreset` / `loadPreset`); online Armories (online is on the back burner).
+- Loadout **presets** on the screen (the rules have `savePreset` / `loadPreset`).
 - Balance: stars are rated without Home Base (unchanged). A campaign with Home Base gets easier as gear and training pile up:
   that's the progression; no re-rating was run.

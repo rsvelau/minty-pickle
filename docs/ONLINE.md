@@ -1,7 +1,8 @@
 # Online play
 
-The game server is built for Cloudflare and runs there in full on this machine (`npm run online`). It isn't on the
-internet yet (see "Still to build"). Supabase comes later, with accounts.
+Live since 2026-12-26 at https://midnight-shift.multiplayer-alpha.workers.dev (a friends' test: search engines are asked not
+to list it). **Every push to `main` puts it live by itself** (Cloudflare builds it: `npm run build:online`, then
+`npx wrangler deploy`). On this machine: `npm run online`. Supabase comes later, with accounts.
 
 ## How it fits together
 - **The room** (`server/room.js`) is one game: its lobby, its seats, and the game itself. It has no networking of its
@@ -65,6 +66,22 @@ internet yet (see "Still to build"). Supabase comes later, with accounts.
   `src/game/profile.js`): everyone on a winning team gets a copy of the same survivor; Obols by owner plus the stars'
   bonus.
 
+## Home Base in an online night (2026-12-26)
+Each player has their own base; the night gets what a hunt from Home Base gets (`setup.home`, `config.recipes`, `setup.toc`):
+- **The Armory**: each investigator carries the piece their own player equipped (with that player's Mechanic Shop bonus; a Cursed
+  piece's quirk for the night), bots' seats too. The lobby shows it. One away on an Operation brings none.
+- **The van**: the host fills it from their roster, up to the seats their Mechanic Shop has fitted. Only the host may Ping;
+  Sanctify and the Pillar are anyone's on their own turn (docs/TOC.md). A seat counts as playing for the host's roster.
+- **Home Base synergies and the Apothecary's recipes** help the whole team: each synergy at the best grade any seated player's
+  base has (they don't stack), and every recipe any of them has unlocked. (Claude's default, the game being cooperative.)
+- **Afterwards**: pieces come home as from any hunt (all Broken after a wipe; a dead hunter's on a coin flip, but not one whose player
+  dropped; Broken if lost in play). A win's pile is **the same for everyone**, each picking into their own Armory. Then a Home
+  Base day passes. Everyone who went is off their station, as after any hunt.
+- How: the browser sends `home` with every seat, leave and van change (`game/profile.js onlineHome`); the server cleans it
+  (`investigator.js cleanHome`: real cards, curses, synergies and recipes, qualities 0 to 2) and takes the rest at its word,
+  as survivors' grades are, until rosters live on the server.
+- Investigators in the Training Yard aren't offered.
+
 ## Safety
 - The server is the only judge: browsers send actions, never results.
 - Players are sent `publicState` only: never the monster's identity before it's known, the evidence deck's order,
@@ -93,9 +110,8 @@ the server killed and restarted in the middle and a nap; run it after changing a
 - [x] Lobby and online screens in the game: create or join with a code, seats, the vote button, the results.
 - [x] Bot pacing (below).
 - [x] The server on Cloudflare (Durable Objects), games saved, automatic reconnecting.
-- [ ] Publishing it: the first deploy (a friends-only test: `_headers` asks search engines not to list it; `npm run build:online`
-  writes it, so take it out of that script when the game opens to everyone).
-- [ ] Not carried into an online night yet: the Armory's field gear, the TOC, Home Base's recipes and synergies (without
-  them every recipe an investigator knows is open).
+- [x] Publishing it (friends only: take `_headers` out of `build:online` when the game opens to everyone).
+- [x] Home Base in an online night (above; `tests/onlineHome.test.js`).
+- [ ] Not brought home from an online win yet: survivors rescued in the night, and the quirk a Resurrect leaves.
 - [ ] Limits against abuse (rooms made per minute, messages per second), error reports.
 - [ ] Supabase: sign-in, profiles in the cloud, campaign results settled on the server instead of each browser.

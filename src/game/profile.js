@@ -26,12 +26,12 @@ import { stolenObols } from './redMonarch.js';
 import { rescuedCharacters } from './rescue.js';
 import { tocSeats } from './toc.js';
 import { newRoster, readRoster, settleGame, rewardSurvivor, reviveWithQuirk, layToRest, revivalCost, findInRoster, addToRoster, retire, DEMORALIZED_GAMES, REVIVED_MAX_TIER } from './roster.js';
-import { newHome, readHome, rosterMax, advanceDay, leaveForMission, forget, countQuirks, seeded } from './home/base.js';
+import { newHome, readHome, rosterMax, advanceDay, leaveForMission, forget, countQuirks, seeded, unlockedRecipes } from './home/base.js';
 import { spoilsFor } from './gremlin.js';
-import { gearDay, newPick, settleLoadout, receive, cardName } from './home/gear.js';
+import { gearDay, loadoutFor, newPick, settleLoadout, receive, cardName } from './home/gear.js';
 import { maybeIncursion, startIncursion, finishIncursion, resolveWaitingRaid } from './home/incursion.js';
 import { EQUIPMENT_CARDS } from './cards/equipment.js';
-import { reviveTerms } from './home/synergies.js';
+import { reviveTerms, huntSynergies } from './home/synergies.js';
 import { readTutorial } from './tutorial.js';
 import { readSeen } from './collection.js';
 
@@ -196,7 +196,7 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
 
 // The loadout keys still in someone's hands at the end of a game (rules.js giveLoadout: key = the owner's id).
 // A piece the Gremlin jammed (gremlin.js: sabotaged) counts as not held: it comes home Broken.
-const heldLoadout = (state) => state.players.flatMap((pl) => (pl.inventory?.equipment ?? []).filter((it) => !it.sabotaged).map((it) => it.loadout).filter(Boolean));
+export const heldLoadout = (state) => state.players.flatMap((pl) => (pl.inventory?.equipment ?? []).filter((it) => !it.sabotaged).map((it) => it.loadout).filter(Boolean));
 export const hashId = (id) => [...String(id)].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 7);
 
 // A Home Base day after a settled game: the day tick (base.js advanceDay, with the Library and the shop: gear.js
@@ -247,7 +247,8 @@ export function endRaid(profile, raid) {
 }
 
 // An online game's end (server/room.js results), for this player (`you`: their public id in the room). Only their
-// own investigators count. The designer's online rules (2026-12-02): everyone on a winning team takes a copy of the
+// own investigators count. Their Armory pieces come home as from any hunt, and a win's pile is the same for everyone,
+// each picking into their own Armory. The designer's online rules (2026-12-02): everyone on a winning team takes a copy of the
 // same survivor; a player who dropped had a bot play their investigator, who is Demoralized afterwards and never
 // dies for it (their wounds close to tier 2 if the bot's investigator fell). Returns the pending record, or null.
 export function finishOnlineGame(profile, results, you) {
@@ -259,7 +260,8 @@ export function finishOnlineGame(profile, results, you) {
     ? { character: p.character, injuries: p.dead ? Object.fromEntries(Object.entries(p.injuries ?? {}).map(([t, v]) => [t, Math.min(v, REVIVED_MAX_TIER)])) : p.injuries, dead: false }
     : { character: p.character, injuries: p.injuries, dead: !!p.dead }));
   const outcome = results.won ? 'won' : 'lost';
-  const { fallen } = settleGame(profile.roster, { id, outcome, monster: results.monster, players, heal: !profile.home });
+  const van = results.toc?.owner === you ? results.toc.members : [];   // the host's TOC: a seat counts as playing
+  const { fallen } = settleGame(profile.roster, { id, outcome, monster: results.monster, players, seated: van, heal: !profile.home });
   for (const p of mine) if (p.dropped) findInRoster(profile.roster, p.character).demoralized = DEMORALIZED_GAMES;
   profile.tally.games++;
   profile.tally[results.won ? 'wins' : 'losses']++;
@@ -269,10 +271,35 @@ export function finishOnlineGame(profile, results, you) {
   profile.obols += carried + bonus;
   const survivor = null;   // no survivor for a won hunt (2026-12-20; finishGame)
   const record = { game: id, outcome, monster: results.monster, stars: results.stars, survivor, fallen, earned: { carried, bonus }, online: true };
-  if (profile.home) { record.home = homeDay(profile, { played: mine.map((p) => p.character), stars: results.stars, seed: hashId(id), fight: true }); record.fallen.push(...(record.home.incursion?.died ?? [])); if (record.home.incursion) record.incursion = record.home.incursion; }
+  if (profile.home) {
+    const played = [...mine.map((p) => p.character), ...van];
+    leaveForMission(profile, played);
+    // Only the pieces that were in the game (a player who came back after a reload may have changed what's equipped).
+    const geared = mine.filter((p) => p.gear && profile.home.equipped[p.character]?.cardId === p.gear.id);
+    const lines = settleLoadout(profile, { outcome, wiped: results.players.every((p) => p.dead),
+      players: geared.map((p) => ({ character: p.character, dead: !!p.dead && !p.dropped })),
+      held: geared.filter((p) => p.gear.held).map((p) => p.character) }, seeded(hashId(id) ^ 0x5bd1e995));
+    if (results.won && results.pile) record.pile = newPick(profile, results.pile.found, seeded(results.pile.seed));
+    record.home = homeDay(profile, { played, stars: results.stars, seed: hashId(id), fight: true });
+    record.home.lines.unshift(...lines);
+    if (record.home.lines.length) record.home.unread = true;   // (as after any hunt)
+    record.fallen.push(...(record.home.incursion?.died ?? []));
+    if (record.home.incursion) record.incursion = record.home.incursion;
+  }
   profile.pending = record;
   tidyPending(profile);
   return record;
+}
+
+// What this profile's Home Base sends to an online night with these investigators (`hunters`, `toc`: roster ids; the
+// server cleans it: server/investigator.js cleanHome): the hunters' Armory pieces, the Home Base synergies, and the
+// recipes, all as they are once everyone going has left their station. The profile itself isn't touched.
+export function onlineHome(profile, hunters, toc = []) {
+  if (!profile.home) return null;
+  const p = structuredClone(profile);
+  leaveForMission(p, [...hunters, ...toc]);
+  const away = new Set(p.operation?.squad ?? []);   // (out on an Operation: their piece is out there)
+  return { gear: loadoutFor(p, hunters.filter((id) => !away.has(id))), synergies: huntSynergies(p), recipes: unlockedRecipes(p.home, p.roster) };
 }
 
 // Leaving an online game before its end (the menu's Leave): the investigators this player brought are Demoralized at

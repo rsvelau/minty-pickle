@@ -97,9 +97,12 @@ export function connectOnline({ url, name, join, id = clientId(), WebSocketImpl 
     // The seats this player holds.
     mySeats: () => (room?.seats ?? []).filter((s) => s?.owner === you && !s.bot).map((s) => s.seat),
     dispatch(action) { return send({ kind: 'action', action }) ? { ok: true, pending: true } : { ok: false, error: 'Reconnecting to the game…' }; },
-    takeSeat: (seat, character) => send({ kind: 'seat', seat, character }),
-    botSeat: (seat, character) => send({ kind: 'botSeat', seat, character }),
-    leaveSeat: (seat) => send({ kind: 'leaveSeat', seat }),
+    // `home`: what this player's Home Base brings with the investigators they have in it now (game/profile.js onlineHome).
+    takeSeat: (seat, character, home = null) => send({ kind: 'seat', seat, character, home }),
+    botSeat: (seat, character, home = null) => send({ kind: 'botSeat', seat, character, home }),
+    leaveSeat: (seat, home = null) => send({ kind: 'leaveSeat', seat, home }),
+    // The host: who sits in the van.
+    toc: (members, home = null) => send({ kind: 'toc', members, home }),
     settings: (s) => send({ kind: 'settings', ...s }),
     start: () => send({ kind: 'start' }),
     voteSkip: () => send({ kind: 'voteSkip' }),

@@ -7,13 +7,16 @@
 // server, npm run server). The player edition without an address doesn't offer online play.
 import { connectOnline } from '../net/remoteSession.js';
 import { sacrificeSeat, SEATS } from '../game/rules.js';
-import { powerLevel, bestStats } from '../game/cards/characters.js';
+import { powerLevel, bestStats, STATS } from '../game/cards/characters.js';
+import { SYNERGY_BY_ID } from '../game/cards/synergies.js';
+import { tocGradesOf } from '../game/toc.js';
+import { cardName } from '../game/home/gear.js';
 import { MONSTER_CARDS, SKULL, starLabel } from '../game/cards/monsters.js';
 import { available, unavailableWhy, injured } from '../game/roster.js';
-import { finishOnlineGame, leaveOnlineGame } from '../game/profile.js';
+import { finishOnlineGame, leaveOnlineGame, onlineHome, refreshSeats } from '../game/profile.js';
 import { currentProfile, saveProfile } from '../play/profileStore.js';
 import { storage } from './config.js';
-import { setLocalSeats, setOnlineNote, showRemoteBot, botPause } from '../play/bots.js';
+import { setLocalSeats, setOnlineNote, setOnlineHost, showRemoteBot, botPause } from '../play/bots.js';
 import { toast } from './files.js';
 import { DEV, PLAYER } from './edition.js';
 
@@ -67,6 +70,7 @@ function connect(join, name) {
         shell.enterOnlineGame(conn, lastRoom);
         // The controls are this player's only on their own seats (not while a bot plays one for them).
         setLocalSeats((seat) => { const s = lastRoom?.seats?.[seat]; return !!s && s.owner === conn?.you && !s.bot && !lastRoom?.skipping?.includes(seat); });
+        setOnlineHost(() => lastRoom?.host === conn?.you);
         shell.play.remoteUpdate(state, events);
         drawNote();
         return;
@@ -155,6 +159,7 @@ export function disconnect() {
   playback.length = 0; holdUntil = 0; clearTimeout(drainTimer); drainTimer = 0;
   c?.close();
   setLocalSeats(null);
+  setOnlineHost(null);
   drawNote();
 }
 
@@ -204,9 +209,15 @@ export function showOnline(code = '') {
 // --- the lobby -----------------------------------------------------------------------------------
 // Investigators this player can bring: available (not Demoralized, not fallen) and not seated already.
 function myChoices(room, keep = null) {
-  const seated = new Set((room.seats ?? []).filter((s) => s?.owner === conn.you).map((s) => s.character.id));
-  return currentProfile().roster.characters.filter((c) => available(c) && (!seated.has(c.id) || c.id === keep));
+  const seated = new Set(mySeated(room));
+  return currentProfile().roster.characters.filter((c) => !cannotCome(c) && (!seated.has(c.id) || c.id === keep));
 }
+const mySeated = (room, except = -1) => (room.seats ?? []).filter((s) => s?.owner === conn.you && s.seat !== except).map((s) => s.character.id);
+const myVan = (room) => (room.host === conn.you ? (room.toc ?? []).map((c) => c.id) : []);
+// Why this investigator can't come (null: they can).
+const cannotCome = (c) => (!available(c) ? unavailableWhy(c) : currentProfile().home?.assign?.[c.id] === 'training' ? 'in the Training Yard' : null);
+// What our Home Base sends with these investigators.
+const homeWith = (ids, van) => onlineHome(currentProfile(), ids, van.filter((id) => !ids.includes(id)));
 const charOption = (c, picked) => `<option value="${esc(c.id)}"${c.id === picked ? ' selected' : ''}>${esc(c.name)} · ${powerLevel(c).rating}${injured(c) ? ' · hurt' : ''}</option>`;
 const characterData = (id) => {
   const c = currentProfile().roster.characters.find((x) => x.id === id);
@@ -221,7 +232,8 @@ function showLobby() {
   const n = room.settings.players;
   const seats = Array.from({ length: n }, (_, k) => room.seats[k]);
   const ready = seats.every(Boolean);
-  const unavailable = currentProfile().roster.characters.filter((c) => !available(c));
+  const unavailable = currentProfile().roster.characters.filter(cannotCome);
+  const helps = Object.entries(room.synergies ?? {}).filter(([id]) => SYNERGY_BY_ID[id]).map(([id, g]) => `${SYNERGY_BY_ID[id].name} ${g}`);
   shell.openScreen(`
     <button class="screen-back" data-back>‹ Leave</button>
     <h2 class="screen-title">Online game</h2>
@@ -232,7 +244,9 @@ function showLobby() {
     <h3 class="screen-sub">Investigators</h3>
     ${isHost ? `<div class="seg" id="onPlayers">${[1, 2, 3, 4].map((k) => `<button data-n="${k}" class="${k === n ? 'on' : ''}">${k}</button>`).join('')}</div>` : ''}
     <div class="on-seats">${seats.map((s, k) => seatHTML(room, s, k, isHost, nameOf)).join('')}</div>
-    ${unavailable.length ? `<p class="screen-note">Not offered: ${unavailable.map((c) => `${esc(c.short ?? c.name)} (${esc(unavailableWhy(c))})`).join(', ')}.</p>` : ''}
+    ${unavailable.length ? `<p class="screen-note">Not offered: ${unavailable.map((c) => `${esc(c.short ?? c.name)} (${esc(cannotCome(c))})`).join(', ')}.</p>` : ''}
+    ${tocHTML(room, isHost, nameOf)}
+    ${helps.length ? `<h3 class="screen-sub">From Home Base</h3><p class="screen-note">For the whole team: ${esc(helps.join(' · '))}.</p>` : ''}
     <h3 class="screen-sub">Difficulty</h3>
     ${isHost ? `<div class="seg" id="onStars">${STAR_CHOICES.map(([k, label]) => `<button data-stars="${k}" class="${k === room.settings.stars ? 'on' : ''}">${label}</button>`).join('')}</div>`
       : `<p class="screen-note">${room.settings.stars ? `A ${starLabel(room.settings.stars)} monster` : 'Any monster'} (the host chooses).</p>`}
@@ -247,11 +261,37 @@ function showLobby() {
     el.querySelectorAll('[data-take]').forEach((sel) => sel.addEventListener('change', () => {
       if (!sel.value) return;
       const c = characterData(sel.value);
-      if (c) (sel.dataset.bot ? conn.botSeat : conn.takeSeat)(Number(sel.dataset.take), c);
+      const k = Number(sel.dataset.take);
+      if (c) (sel.dataset.bot ? conn.botSeat : conn.takeSeat)(k, c, homeWith([...mySeated(lastRoom, k), c.id], myVan(lastRoom)));
     }));
-    el.querySelectorAll('[data-leave]').forEach((b) => b.addEventListener('click', () => conn.leaveSeat(Number(b.dataset.leave))));
+    el.querySelectorAll('[data-van]').forEach((sel) => sel.addEventListener('change', () => {
+      const van = myVan(lastRoom);
+      van[Number(sel.dataset.van)] = sel.value;
+      const ids = [...new Set(van.filter(Boolean))];
+      conn.toc(ids.map(characterData).filter(Boolean), homeWith(mySeated(lastRoom), ids));
+    }));
+    el.querySelectorAll('[data-leave]').forEach((b) => b.addEventListener('click', () => conn.leaveSeat(Number(b.dataset.leave), homeWith(mySeated(lastRoom, Number(b.dataset.leave)), myVan(lastRoom)))));
     el.querySelector('#onStart')?.addEventListener('click', () => conn.start());
   });
+}
+// The van (docs/TOC.md): the host fills it from their own roster, as many seats as their Mechanic Shop has fitted.
+function tocHTML(room, isHost, nameOf) {
+  const van = room.toc ?? [];
+  const open = isHost ? refreshSeats(currentProfile()) : 0;
+  if (!open && !van.length) return '';
+  const grades = tocGradesOf(van);
+  const gives = STATS.filter((st) => grades[st.id]).map((st) => `${st.icon} ${st.label} ${grades[st.id]}`);
+  const taken = new Set([...mySeated(room), ...van.map((c) => c.id)]);
+  // The filled seats, then one empty one: they fill in order.
+  const rows = Array.from({ length: Math.min(open, van.length + 1) }, (_, k) => {
+    const who = van[k]?.id;
+    const opts = currentProfile().roster.characters.filter((c) => !cannotCome(c) && (c.id === who || !taken.has(c.id)));
+    return `<div class="on-seat"><span class="ng-seat ng-toc">T${k + 1}</span><div class="on-seat-body"><select class="screen-select" data-van="${k}" aria-label="Van seat ${k + 1}">` +
+      `<option value="">${who ? 'Empty this seat' : 'Empty seat…'}</option>${opts.map((c) => charOption(c, who)).join('')}</select></div></div>`;
+  }).join('');
+  return `<h3 class="screen-sub">In the van</h3>
+    ${isHost ? `<div class="on-seats">${rows}</div>` : `<p class="screen-note">${esc(van.map((c) => c.name).join(', '))}, from ${esc(nameOf(room.host))}'s roster.</p>`}
+    <p class="screen-note">They help every hunter with their best stats (B and up). ${gives.length ? `Now: ${esc(gives.join(', '))}.` : 'No stat at B or better yet.'}</p>`;
 }
 function seatHTML(room, s, k, isHost, nameOf) {
   const tag = `<span class="ng-seat" style="background:${SEATS[k].colour}">P${k + 1}</span>`;
@@ -263,8 +303,9 @@ function seatHTML(room, s, k, isHost, nameOf) {
   const mine = s.owner === conn.you;
   const who = s.bot ? `Bot · ${esc(nameOf(s.owner))}'s` : esc(nameOf(s.owner));
   const best = bestStats(s.character).map((x) => x.label).join(' & ');
+  const gear = s.gear ? `<small>Carrying: ${esc(cardName({ cardId: s.gear.id, quality: s.gear.quality }))}</small>` : '';
   return `<div class="on-seat${mine ? ' mine' : ''}">${tag}<div class="on-seat-body"><b>${esc(s.character.name)}</b>` +
-    `<small>${who} · ${powerLevel(s.character).rating} · ${esc(best)}</small>` +
+    `<small>${who} · ${powerLevel(s.character).rating} · ${esc(best)}</small>${gear}` +
     `${mine && !s.bot ? pick(false, s.character.id) : ''}${mine || (isHost && s.bot) ? `<button class="ghost" data-leave="${k}">${s.bot ? 'Remove bot' : 'Leave seat'}</button>` : ''}</div></div>`;
 }
 

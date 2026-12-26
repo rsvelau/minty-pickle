@@ -252,7 +252,7 @@ night itself).
   use `tocGrades` (a stand-in TOC with no members: `TOC_GRADE=B`, `TOC_STAT=speed:A` in `tools/playtest.mjs`).
 - **Seats (built 2026-12-09, docs/HOME_BASE.md):** bought at Home Base's Mechanic Shop, min(engineers staffed, B 1 / A 2 / S 3 / SS 4 by their average), kept for good; `TOC_MAX` is 4. Decisions 5 and 9's roster-rank gate is removed.
 - **The account:** a seat counts as playing (no rest, no healing) and is never Demoralized, hurt or killed
-  (`roster.js settleGame seated`). Online: not wired yet (online is on the back burner).
+  (`roster.js settleGame seated`). Online: the host's (docs/ONLINE.md).
 - **Night Eyes** reworked as decided; the van, the strip and the log show the TOC.
 - Equipment quality: `item.quality`; `equipmentPlay.js skillGrade` raises every grade rule on the card (the badge,
   minimum grades, backfire, Engineering's ladder, the Rites, the Sniper Shots' bracket); past SS the badge climbs.

@@ -67,6 +67,10 @@ export const onlineGame = () => !!localSeats;
 let noteFn = null;
 export const onlineNote = () => noteFn?.() ?? null;
 export const setOnlineNote = (fn) => { noteFn = fn; };
+// May this player use the TOC's Ping? Online only the host may: the van is theirs (docs/TOC.md; the server enforces it).
+let hostFn = null;
+export const mayPing = () => !hostFn || !!hostFn();
+export const setOnlineHost = (fn) => { hostFn = fn; };
 export function setLocalSeats(fn) { localSeats = fn; botUpdate(); }
 // Someone else must act (online: another player's seat, or the server's bot): the controls wait, as for a bot.
 export const othersActing = () => {

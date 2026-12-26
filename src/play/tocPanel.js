@@ -8,6 +8,7 @@ import { $ } from '../app/dom.js';
 import { toast } from '../app/files.js';
 import { ui } from '../app/config.js';
 import { play, startCellPick, endCellPick, cellPicking } from './playView.js';
+import { othersActing, mayPing } from './bots.js';
 import { showSheet, hideSheet, sheetOpen } from './sheets.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -43,7 +44,7 @@ export function renderToc() {
   const body = $('#tocBody');
   if (!st?.toc) { body.innerHTML = '<p class="inv-empty">No TOC tonight.</p>'; return; }
   const pl = st.players[st.cur];
-  const mine = !pl.bot && !pl.dead && USE_PHASES.includes(st.phase) && st.phase !== 'over';
+  const mine = !pl.bot && !pl.dead && !othersActing() && USE_PHASES.includes(st.phase) && st.phase !== 'over';
   const names = (st.toc.members ?? []).map((id) => st.characters?.[id]?.name ?? id);
   const grades = STATS.filter((s) => st.toc.grades?.[s.id]).map((s) => `${s.icon} ${s.label} <b>${st.toc.grades[s.id]}</b>`);
   const p = pingSpec(st);
@@ -54,7 +55,7 @@ export function renderToc() {
   body.innerHTML = `<p class="screen-note">${names.length ? `In the van: <b>${esc(names.join(', '))}</b>.` : 'A stand-in TOC (testing).'} ${grades.join(' · ') || 'No stat at B or better.'}</p>` +
     `<ul class="toc-gives">${givesLines(st).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` +
     `<div class="craft-list">` +
-    (p ? skill('ping', '🔍 Ping', `Reveal every hidden marker within ${p.radius} spaces of any space (a disguise breaks, illusions vanish). ${wait ? `Recharging: ready in ${wait} round${wait === 1 ? '' : 's'}.` : 'Ready.'} Every ${p.every} rounds.`, !wait) : '') +
+    (p ? skill('ping', '🔍 Ping', `Reveal every hidden marker within ${p.radius} spaces of any space (a disguise breaks, illusions vanish). ${wait ? `Recharging: ready in ${wait} round${wait === 1 ? '' : 's'}.` : 'Ready.'} Every ${p.every} rounds.${mayPing() ? '' : ' Only the host can Ping: the van is theirs.'}`, !wait && mayPing()) : '') +
     (sanct !== null ? skill('sanctify', '✝ Sanctify', `On a known Investigation space no one has investigated: an Attack Obol drawn there won't strike. ${sanct} left.`, sanct > 0 && sanctifyTargets(st, play.board).length > 0) : '') +
     (pill !== null ? skill('pillar', '✝ Pillar of Light', `${st.midnightDone ? '' : 'After midnight. '}No monster can enter or cross its space for its next 3 turns; it lights the space; a Close Physical blow on someone in it fails and stuns. ${pill} left.`, pill > 0 && st.midnightDone) : '') +
     `</div>${mine ? '' : '<p class="inv-empty" style="padding:6px 2px">Free actions on your own turn.</p>'}`;
@@ -88,7 +89,7 @@ export function renderTocUi() {
   $('#askSanctify').hidden = !(ask && faithLeft(st, 'sanctify') > 0 && sanctifyTargets(st, play.board).includes(st.ask.i));
   // The TOC steers a Care Package: the player whose turn it is chooses (a bot chooses for itself).
   const pl = st?.players?.[st.cur];
-  if (st?.cratePick && pl && !pl.bot && !cellPicking()) {
+  if (st?.cratePick && pl && !pl.bot && !othersActing() && !cellPicking()) {
     startCellPick({
       cells: crateSpots(st, play.board),
       label: 'The TOC steers the portal: tap the Investigation marker the Care Package lands on',

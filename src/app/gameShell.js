@@ -281,6 +281,7 @@ export function showTitle() {
 // is fought here on the board.
 let homeSheet = null;   // what the sheet shows: { station } | { tab } | null
 function showHomeBase({ report = null, fight = false } = {}) {
+  if (game?.online) leaveOnlineGame();   // (straight from an online night's after-action)
   closeScreen();
   endReturn(false);
   leaveTitleView();
@@ -1540,7 +1541,7 @@ function aftermathHTML() {
         <button data-rw="decline">Let them go</button></div></section>`;
   }
   if (!p.fallen.length) {
-    return `${p.pile && !p.pile.closed ? pileHTML(prof) : ''}${(!p.pile || p.pile.closed) ? `${reportHTML(p.home)}<div class="screen-menu end-menu"><button class="primary" data-rw="home-base" data-focus>${p.home?.raid ? 'Back to the base: defend it ›' : 'Back to the base ›'}</button><button data-rw="home-done">Quit to title</button></div>` : ''}`;
+    return `${p.pile && !p.pile.closed ? pileHTML(prof) : ''}${(!p.pile || p.pile.closed) ? `${reportHTML(p.home)}<div class="screen-menu end-menu"><button class="primary" data-rw="home-base" data-focus>${p.home?.raid ? 'Back to the base: defend it ›' : 'Back to the base ›'}</button>${p.online ? '<button data-rw="home-online">Play online again</button>' : ''}<button data-rw="home-done">Quit to title</button></div>` : ''}`;
   }
   return `${purseHTML(prof)}<section class="rw-block"><h3 class="screen-sub">The fallen</h3>
     <p class="screen-note">Revive them now from the purse, or they go to the Graveyard for good.</p>
@@ -1581,6 +1582,11 @@ function wireAftermath(el, redraw) {
   if (!p.fallen.length) {
     wirePile(el, prof, { after, toast, close: () => { p.pile.closed = true; after(); } });
     el.querySelector('[data-rw="home-done"]')?.addEventListener('click', () => { closePile(prof); closeReport(prof); after(); });
+    el.querySelector('[data-rw="home-online"]')?.addEventListener('click', () => {
+      closePile(prof); closeReport(prof); saveProfile(); endReturn(false);
+      if (game?.online) leaveOnlineGame();
+      showOnline();
+    });
     el.querySelector('[data-rw="home-base"]')?.addEventListener('click', () => {
       const fight = !!p.home?.raid && !!prof.home.raid;
       closePile(prof); closeReport(prof); saveProfile(); endReturn(false); showHomeBase({ fight });

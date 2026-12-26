@@ -334,11 +334,11 @@ export function loadoutFor(profile, hunters) {
 // After a hunt (decided 2026-12-09): a wiped team brings every loadout piece home Broken; a hunter who died, 50%
 // (rolled from `r`, the game's seed); a piece that broke in play (not in anyone's hands at the end) comes home Broken;
 // otherwise as it left. Called and abandoned hunts: as it left. `game`: { outcome, players: [{ character, dead }],
-// held: [loadout keys still in hand] }. Returns lines.
+// held: [loadout keys still in hand], wiped? (online, where `players` are only this profile's) }. Returns lines.
 export function settleLoadout(profile, game, r) {
   const lines = [];
   const players = game.players ?? [];
-  const wiped = players.length > 0 && players.every((p) => p.dead);
+  const wiped = game.wiped ?? (players.length > 0 && players.every((p) => p.dead));
   for (const p of players) {
     const it = profile.home.equipped[p.character];
     if (!it || game.outcome === 'abandoned') continue;

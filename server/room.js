@@ -10,6 +10,9 @@
 //   { kind: 'seat', seat, character }               take a seat with one of your own investigators (character data)
 //   { kind: 'botSeat', seat, character }            host: a bot plays this seat, as one of the host's investigators
 //   { kind: 'leaveSeat', seat }
+//   { kind: 'toc', members }                        host: who sits in the van (character data, up to TOC_MAX)
+//     (seat, botSeat, leaveSeat and toc also carry `home`: what the sender's Home Base brings to the night with the
+//     investigators they now have in it: game/profile.js onlineHome)
 //   { kind: 'leave' }                               going on purpose: no waiting for them to come back
 //   { kind: 'settings', players?, stars? }          host: how many investigators (1–4), the monster's stars (0 any, 6 the Skull)
 //   { kind: 'start' }                               host
@@ -28,7 +31,12 @@
 import { newGame, applyAction, sacrificeSeat, ACTIONS, RULES_VERSION } from '../src/game/rules.js';
 import { publicState } from '../src/game/mystery.js';
 import { makeBot } from '../src/game/bot.js';
-import { cleanInvestigator, cleanName } from './investigator.js';
+import { cleanInvestigator, cleanHome, cleanName } from './investigator.js';
+import { heldLoadout } from '../src/game/profile.js';
+import { spoilsFor } from '../src/game/gremlin.js';
+import { seeded } from '../src/game/home/base.js';
+import { TOC_MAX } from '../src/game/toc.js';
+import { POTENCIES } from '../src/game/cards/synergies.js';
 import { MONSTER_CARDS, SKULL } from '../src/game/cards/monsters.js';
 
 export const IDLE_MS = 60_000;        // a player idle this long can be voted past
@@ -58,6 +66,8 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
   const settings = { players: 4, stars: 0 };
   // seats[k]: { owner: clientId, character: data, bot: false } | null. bot: a bot plays it for its owner (the host).
   const seats = [null, null, null, null];
+  let toc = [];               // the van: characters from the host's roster (designer: the host fills it)
+  const homes = new Map();    // clientId → what their Home Base sends (server/investigator.js cleanHome)
   let game = null;   // { state, board, layout, bot, ids: [in-game character id per seat] }
   let seq = 0;
   let idleSince = now();
@@ -67,10 +77,23 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
   const skipping = new Set();  // seats voted past: a bot finishes their turn
   let results = null;
 
+  // The Armory piece a seat brings (its owner's), or null.
+  const gearOf = (s) => homes.get(s.owner)?.gear.find((g) => g.character === s.character.id) ?? null;
+  // What the players' bases do for the whole team (it's a cooperative game): each Home Base synergy at the best grade
+  // any of them has (they don't stack, as at one base), and every recipe any of them has unlocked. Null: no bases.
+  function teamHome() {
+    const from = [...new Set(seats.filter(Boolean).map((s) => s.owner))].map((id) => homes.get(id)).filter(Boolean);
+    if (!from.length) return null;
+    const synergies = {};
+    for (const h of from) for (const [id, g] of Object.entries(h.synergies)) if (POTENCIES.indexOf(g) > POTENCIES.indexOf(synergies[id])) synergies[id] = g;
+    return { synergies, recipes: [...new Set(from.flatMap((h) => h.recipes))] };
+  }
   const roomInfo = () => ({
     code, phase, host: pidOf(host), settings: { ...settings }, rulesVersion: RULES_VERSION,
     clients: [...clients.values()].map((c) => ({ pid: c.pid, name: c.name, connected: c.connected })),
-    seats: seats.map((s, k) => (s ? { seat: k, owner: pidOf(s.owner), bot: !!s.bot, character: { id: s.character.id, name: s.character.name, model: s.character.model ?? null, stats: s.character.stats } } : null)),
+    seats: seats.map((s, k) => (s ? { seat: k, owner: pidOf(s.owner), bot: !!s.bot, character: { id: s.character.id, name: s.character.name, model: s.character.model ?? null, stats: s.character.stats }, gear: gearOf(s) } : null)),
+    toc: toc.map((c) => ({ id: c.id, name: c.name, stats: c.stats, ...(c.injuries ? { injuries: c.injuries } : {}) })),
+    synergies: teamHome()?.synergies ?? {},
     votes: [...votes].map(pidOf), skipping: [...skipping], dropped: [...dropped],
     idleFor: phase === 'playing' ? Math.max(0, now() - idleSince) : 0,
     layout: game?.layout ?? null,   // the marker layout dealt (the map's seed): clients draw the same board
@@ -116,6 +139,8 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
   function forget(clientId) {
     clients.delete(clientId);
     for (let k = 0; k < 4; k++) if (seats[k]?.owner === clientId) seats[k] = null;
+    homes.delete(clientId);
+    if (host === clientId) toc = [];   // (the next host's van is their own)
     if (host === clientId) host = ([...clients].find(([, c]) => c.connected) ?? [...clients][0])?.[0] ?? null;
   }
   // The lobby: whoever has been gone too long gives up their seat (and the host's chair), once someone is there to see it.
@@ -126,6 +151,8 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     if (gone.length) announce();
   }
   const connected = (id) => !!clients.get(id)?.connected;
+
+  const setHome = (clientId, msg) => { const h = cleanHome(msg.home); if (h) homes.set(clientId, h); };
 
   // --- the lobby ------------------------------------------------------------------------------
   function lobby(clientId, msg) {
@@ -143,11 +170,22 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
         // Not the same investigator twice from one roster.
         if (seats.some((s, j) => j !== k && s?.owner === clientId && s.character.id === character.id)) return error(clientId, `${character.name} is already seated`);
         seats[k] = { owner: clientId, character, bot: msg.kind === 'botSeat' };
+        if (isHost) toc = toc.filter((c) => c.id !== character.id);   // hunting or in the van, never both
+        setHome(clientId, msg);
         break;
       }
       case 'leaveSeat':
         if (seats[k] && (seats[k].owner === clientId || (isHost && seats[k].bot))) seats[k] = null;
+        setHome(clientId, msg);
         break;
+      case 'toc': {
+        if (!isHost) return error(clientId, 'only the host fills the van');
+        const mine = new Set(seats.filter((s) => s?.owner === clientId).map((s) => s.character.id));
+        const members = (Array.isArray(msg.members) ? msg.members : []).slice(0, TOC_MAX).map(cleanInvestigator).filter(Boolean);
+        toc = members.filter((c, j) => !mine.has(c.id) && members.findIndex((x) => x.id === c.id) === j);
+        setHome(clientId, msg);
+        break;
+      }
       case 'settings':
         if (!isHost) return error(clientId, 'only the host changes the settings');
         if (msg.players != null) {
@@ -177,12 +215,20 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     const used = seats.slice(0, settings.players);
     const ids = used.map((s, k) => `s${k}:${s.character.id}`);
     const characterData = Object.fromEntries(used.map((s, k) => [ids.at(k), { ...s.character, id: ids.at(k) }]));
+    // The van, and the players' Home Bases: the setup a night from Home Base has (game/rules.js setupHome).
+    const vanIds = toc.map((c, k) => `t${k}:${c.id}`);
+    toc.forEach((c, k) => { characterData[vanIds[k]] = { ...c, id: vanIds[k] }; });
+    const base = teamHome();
+    const gear = used.flatMap((s, k) => { const g = gearOf(s); return g ? [{ ...g, character: ids[k], key: ids[k] }] : []; });
     const { state, events } = newGame(board, {
       seed, scout: true,
-      config: { players: settings.players, bots: 0, monsterStars: settings.stars },
+      config: { players: settings.players, bots: 0, monsterStars: settings.stars, ...(base ? { recipes: base.recipes } : {}) },
+      ...(base ? { home: { gear, synergies: base.synergies } } : {}),
+      toc: toc.map((c, k) => ({ character: vanIds[k], injuries: c.injuries ?? null })),
       characters: ids, characterData, names: used.map((s) => s.character.name),
       injuries: used.map((s) => s.character.injuries ?? null),
-      gameId: `online-${code}-${seed.toString(36)}`,
+      // (Not the seed: players see the id, and the seed gives the monster away.)
+      gameId: `online-${code}-${Math.floor(random() * 2 ** 32).toString(36)}`,
     });
     game = { state, board, layout, bot: makeBot(board, { expert: true }), ids };
     phase = 'playing';
@@ -203,6 +249,7 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     const seat = actorSeat(game.state);
     const s = seats.at(seat);
     if (!s || s.owner !== clientId || s.bot) return error(clientId, s?.owner === clientId ? 'a bot is playing that seat' : `it's ${game.state.players[seat].name}'s decision`);
+    if (a.type === 'ping' && clientId !== host) return error(clientId, 'only the host can Ping: the van is theirs');   // (docs/TOC.md)
     if (skipping.has(seat)) return error(clientId, 'your turn was skipped: a bot is finishing it');
     if (!apply({ ...a, seat }, clientId)) return false;
     pump();   // a bot's seat next: it starts now, not at the host's next tick
@@ -293,6 +340,7 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     phase = 'over';
     const card = MONSTER_CARDS.find((c) => c.id === st.mystery?.monster);
     const stars = card?.stars ?? 1;
+    const held = heldLoadout(st);
     results = {
       gameId: st.gameId, won: !!st.won, stars, monster: card?.name ?? null,
       // No survivor for a won hunt (designer, 2026-12-20: only in-game rescues and the Operations ladder add to a roster).
@@ -303,11 +351,21 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
           seat: k, owner: pidOf(s.owner), character: s.character.id,
           injuries: pl.injuries, dead: !!pl.dead, obols: pl.inventory?.obolcraft?.length ?? 0,
           dropped: dropped.has(k),
+          ...(gearOf(s) ? { gear: { id: gearOf(s).id, held: held.includes(game.ids[k]) } } : {}),   // their Armory piece: still in someone's hands?
         };
       }),
+      ...(toc.length ? { toc: { owner: pidOf(host), members: toc.map((c) => c.id) } } : {}),
+      // A win: the Equipment the team found, and one seed, so everyone picks from the same shuffled pile (each into their
+      // own Armory: docs/FIELD_GEAR_SPEC.md §2).
+      ...(st.won && st.home ? { pile: pileOf(st, card) } : {}),
     };
     announce();
     toAll({ kind: 'end', results });
+  }
+
+  function pileOf(st, card) {
+    const seed = Math.floor(random() * 2 ** 32) >>> 0;
+    return { seed, found: [...st.home.found, ...spoilsFor(card?.id, seeded(seed))] };
   }
 
   // --- the host's side ----------------------------------------------------------------------------
@@ -343,7 +401,7 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     // What a host keeps to rebuild the room (a restart, a nap, another machine): the lobby, and the whole game (its
     // secrets and replay record too: never sent to anyone).
     persist: () => JSON.parse(JSON.stringify({
-      rulesVersion: RULES_VERSION, code, host, phase, settings, seats, seq, idleSince, results,
+      rulesVersion: RULES_VERSION, code, host, phase, settings, seats, toc, homes: [...homes], seq, idleSince, results,
       clients: [...clients].map(([id, c]) => ({ id, pid: c.pid, name: c.name, leftAt: c.connected ? null : c.leftAt })),
       layout: game?.layout ?? null, ids: game?.ids ?? null, state: game?.state ?? null,
       votes: [...votes], skipping: [...skipping], dropped: [...dropped],
@@ -355,6 +413,8 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
       host = saved.host; phase = saved.phase; seq = saved.seq; idleSince = saved.idleSince; results = saved.results ?? null;
       Object.assign(settings, saved.settings);
       saved.seats.forEach((s, k) => { seats[k] = s; });
+      toc = saved.toc ?? [];
+      for (const [id, h] of saved.homes ?? []) homes.set(id, h);
       const live = new Set(connected);
       for (const c of saved.clients) clients.set(c.id, { pid: c.pid, name: c.name, connected: live.has(c.id), leftAt: c.leftAt ?? now() });
       nextPid = 1 + Math.max(0, ...saved.clients.map((c) => Number(c.pid.slice(1)) || 0));

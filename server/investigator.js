@@ -9,6 +9,8 @@ import { QUIRK_BY_ID, QUIRK_MAX } from '../src/game/cards/quirks.js';
 import { SYNERGY_BY_ID, SYNERGY_MAX, POTENCIES } from '../src/game/cards/synergies.js';
 import { RECIPE_BY_ID } from '../src/game/cards/recipes.js';
 import { DEATHS_DOOR } from '../src/game/cards/injuries.js';
+import { EQUIPMENT_BY_ID } from '../src/game/cards/equipment.js';
+import { HUNT_SYNERGIES } from '../src/game/home/synergies.js';
 import { available } from '../src/game/roster.js';
 
 const STARTER = new Map(CHARACTERS.map((c) => [c.id, c]));
@@ -45,4 +47,15 @@ export function cleanInvestigator(c) {
   if (synergies.length) out.synergies = synergies;
   if (Array.isArray(c.recipes)) out.recipes = once(list(c.recipes).filter((id) => known(RECIPE_BY_ID, id)));
   return out;
+}
+
+// What a player's Home Base sends with their investigators (game/profile.js onlineHome), cleaned the same way: real
+// cards, curses, synergies and recipes only. Taken at its word otherwise, as survivors' grades are.
+export function cleanHome(h) {
+  if (!h || typeof h !== 'object') return null;
+  const gear = once(list(h.gear).filter((g) => g && typeof g.character === 'string' && ID.test(g.character) && known(EQUIPMENT_BY_ID, g.id))
+    .map((g) => ({ character: g.character, id: g.id, quality: Math.max(0, Math.min(2, g.quality | 0)), ...(known(QUIRK_BY_ID, g.curse) ? { curse: g.curse } : {}) })), (g) => g.character);
+  const synergies = {};
+  for (const id of HUNT_SYNERGIES) if (POTENCIES.includes(h.synergies?.[id])) synergies[id] = h.synergies[id];
+  return { gear, synergies, recipes: once(list(h.recipes).filter((id) => known(RECIPE_BY_ID, id))) };
 }
