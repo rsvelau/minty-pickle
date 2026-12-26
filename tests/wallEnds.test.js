@@ -5,6 +5,7 @@ import { readFileSync } from 'fs';
 import { wallEnds } from '../src/render/wallEnds.js';
 import { setTerrain, updateOverrides, cellLevel } from '../src/render/terrain.js';
 import { gridFromMap } from '../src/core/mapFormat.js';
+import { doorFlights, flightBoxes, flightLift } from '../src/render/doorSteps.js';
 import { isDoor, parseEdgeKey } from '../src/core/state.js';
 import { METERS_PER_CELL } from '../src/core/scale.js';
 
@@ -32,6 +33,29 @@ test('walls meeting at a corner never overlap, and between them fill it', () => 
       assert.ok(Math.abs(filled - T * T) < 1e-9, `corner filled once: walls ${mask}, low ${low}`);
     }
   }
+});
+
+test('the Elderwood mansion\'s back door (S7) has steps to the ground; no other built-in door needs them', () => {
+  for (const f of MAPS) {
+    const g = load(f);
+    setTerrain(g.terrain);
+    updateOverrides(g);
+    const flights = doorFlights(g, 0.06, () => 0.06);
+    assert.equal(flights.length, f === 'elderwood-manor' ? 1 : 0, f);
+    for (const s of flights) {
+      assert.deepEqual([s.x + g.cols / 2, s.z + g.rows / 2, s.dx, s.dz], [18.5, 7, 0, 1]);
+      assert.ok(s.run <= 0.42, 'clear of the middle of the space');
+      const rise = (s.top - s.foot) / (s.n + 1) * METERS_PER_CELL;
+      assert.ok(rise > 0.1 && rise < 0.24, `a step a person can climb: ${rise.toFixed(2)} m`);
+      assert.equal(flightBoxes(s).length, 3 * (s.n + 1));
+      // Walked: at the floor by the door, at the ground at the foot, never up on the way down.
+      const y = (d) => s.foot + flightLift([s], s.x, s.z + d, s.foot);
+      assert.ok(Math.abs(y(0) - s.top) < 1e-6 && Math.abs(y(s.run) - s.foot) < 1e-6);
+      for (let d = 0; d < s.run - 0.02; d += 0.02) assert.ok(y(d + 0.02) <= y(d) + 1e-9);
+      assert.equal(flightLift([s], s.x + 0.2, s.z + 0.2, s.foot), 0, 'none beside them');
+    }
+  }
+  setTerrain('flat');
 });
 
 test('no street buries a building\'s door', () => {

@@ -1580,7 +1580,8 @@ Some cells level the ground instead of following it (each connected group is han
 - **Rivers** are flattened and lowered to their lowest point, wherever they run.
 - **Buildings** (connected indoor cells) are levelled at their average ground height,
   then moved to meet the street at their doors, so no street buries a door. A stone foundation
-  shows where the ground outside falls away, and a retaining wall where the building is dug into the slope.
+  shows where the ground outside falls away, and a retaining wall where the building is dug into the slope. A door
+  standing more than 0.6 m over open ground outside gets stone steps down (`src/render/doorSteps.js`).
 - **Walls, doors and windows** always stand upright. On the edge of a building they stand on its level
   floor and reach straight down to the ground outside; a wall across open sloping ground steps down the
   slope in upright sections. (They're placed at their final height in `refreshPropsAndWalls`, not bent by

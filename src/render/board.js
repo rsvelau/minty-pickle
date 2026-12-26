@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createWaterSurface } from './water.js';
 import { createMarkers } from './markers.js';
 import { wallEnds } from './wallEnds.js';
+import { doorFlights, flightBoxes, flightLift } from './doorSteps.js';
 import { terrainify, cellLevel, terrainSmoothAt, updateOverrides, terrainHeight, isFlat } from './terrain.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createProps } from './props.js';
@@ -87,6 +88,14 @@ export const wallShown = { h: 0, floor: (o, x, y) => FLOOR_H + edgeBase(o, x, y)
 // that (level) floor; elsewhere on the average ground of the two cells.
 // `drop` is how far below that the ground falls anywhere along the edge, so
 // walls can reach down to it with no gap.
+let flights = [];
+// How far the steps at a door lift a figure standing at (x, z) with its feet at `y` over the ground level there.
+export const stepsLift = (x, z, y) => (flights.length ? flightLift(flights, x, z, y + terrainHeight(x, z)) : 0);
+// The foot of the steps at the door whose middle is at (x, z), or null.
+export const stepsFoot = (x, z) => {
+  const f = flights.find((s) => Math.abs(s.x - x) + Math.abs(s.z - z) < 0.01);
+  return f ? { x: f.x + f.dx * (f.run + 0.06), z: f.z + f.dz * (f.run + 0.06) } : null;
+};
 export function edgeBase(o, x, y) {
   const sides = grid.edgeCells(o, x, y).filter((c) => grid.inBounds(c.x, c.y)).map((c) => ({
     level: cellLevel(c.x, c.y),
@@ -790,6 +799,13 @@ export function refreshPropsAndWalls() {
         foundations.setMatrixAt(nfd++, tmpMatrix);
       }
     }
+  }
+  // Steps down from doors high over the ground outside, in the same stone.
+  flights = ui.view === 'all' && !isFlat() ? doorFlights(grid, FLOOR_H, (i) => targetHeights[i]) : [];
+  for (const f of flights) for (const b of flightBoxes(f)) {
+    if (nfd >= foundations.instanceMatrix.count) break;
+    tmpMatrix.compose(tmpPos.set(b.x, b.y0, b.z), tmpQuat.identity(), tmpScale.set(b.w, b.y1 - b.y0, b.d));
+    foundations.setMatrixAt(nfd++, tmpMatrix);
   }
   foundations.count = nfd;
   foundations.instanceMatrix.needsUpdate = true;

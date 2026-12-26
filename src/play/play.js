@@ -112,7 +112,7 @@ export function hurtLine(e, tierName, name) {
 }
 
 export function createPlay({
-  grid, scene, camera, controls, renderer = null, cellToWorld, cellTop, terrainify, cellLabel, onChange, doorShown, wallShown,
+  grid, scene, camera, controls, renderer = null, cellToWorld, cellTop, stepsLift = () => 0, stepsFoot = () => null, terrainify, cellLabel, onChange, doorShown, wallShown,
   onUsed = () => {}, onSighted = () => {}, onReset = () => {}, onCollect = () => {}, onObol = () => {}, onAttack = () => {}, onMonster = () => {},
   onEvidence = () => {}, onAttacked = () => {}, onNamed = () => {}, onMonsterRevealed = () => {},
   onDamage = () => {}, onLight = () => {}, onIntent = () => {}, onGameOver = () => {}, onNpc = () => {}, onExhaust = () => {}, onCraft = () => {}, onCard = () => {}, onEquip = () => {}, onSacrifice = () => {}, onEscaped = () => {},
@@ -722,7 +722,17 @@ export function createPlay({
     const pts = clutterPath(grid, from, to, [p0.x + ox, p0.z + oz], [p1.x + ox, p1.z + oz]);
     if (!pts || pts.length < 3) return null;
     const n = pts.length - 1;
-    const v = pts.map(([x, z], k) => new THREE.Vector3(x - ox, p0.y + (p1.y - p0.y) * (k / n), z - oz));
+    return roundedPath(pts.map(([x, z], k) => new THREE.Vector3(x - ox, p0.y + (p1.y - p0.y) * (k / n), z - oz)));
+  }
+  // Through a door with steps outside (render/doorSteps.js): straight down them to the foot, then off to their spot.
+  function stepsCurve(from, to, p0, p1) {
+    const door = doorwayOf(from, to), foot = door && stepsFoot(door.x, door.z);
+    if (!foot) return null;
+    const at = new THREE.Vector3(foot.x, door.y, foot.z), down = Math.hypot(p1.x - foot.x, p1.z - foot.z) < Math.hypot(p0.x - foot.x, p0.z - foot.z);
+    return roundedPath(down ? [p0, door, at, p1] : [p0, at, door, p1]);
+  }
+  function roundedPath(v) {
+    const n = v.length - 1;
     // Straight runs with each corner rounded off over a short distance (a spline would swing wide into a shelf).
     const path = new THREE.CurvePath();
     let at = v[0];
@@ -3714,7 +3724,7 @@ export function createPlay({
       // through the door's middle instead (doorwayOf).
       an.via ??= an.jump ? false : doorwayOf(an.from, an.to) ?? wreckVia(an.from, an.to);
       const p0 = standAt(k, an.from), p1 = standAt(k, an.to);
-      an.curve ??= (!an.jump && clutterCurve(an.from, an.to, p0, p1)) || false;
+      an.curve ??= (!an.jump && (stepsCurve(an.from, an.to, p0, p1) ?? clutterCurve(an.from, an.to, p0, p1))) || false;
       if (an.curve) {
         a.at = an.curve.getPointAt(an.t);
         const d = an.curve.getTangentAt(an.t);
@@ -3830,6 +3840,7 @@ export function createPlay({
       if (!mv.at) continue;
       mv.fig.visible = true;
       mv.fig.position.copy(mv.at);
+      mv.fig.position.y += stepsLift(mv.at.x, mv.at.z, mv.at.y);
       // Raised by an Attack Obol whose scene hasn't come to it, or is bringing it up (attackScene).
       const deep = acting() ? riserDepth([...view.monsters.keys()].find((id) => view.monsters.get(id) === mv)) : 0;
       if (deep === null) { mv.fig.visible = false; continue; }
@@ -3900,6 +3911,8 @@ export function createPlay({
         return;
       }
       fig.position.copy(a.at);
+      const lift = stepsLift(a.at.x, a.at.z, a.at.y);        // up or down the steps at a door
+      fig.position.y += lift;
       cfx.pawnOffset(k, fig.position);                       // a lunge, a flinch
       cfx.halo(k, a.at, atDeathsDoor(s.players[k]), t);       // Death's Door
       // Midnight: the flashlight flickers too, each on its own rhythm.
@@ -3950,7 +3963,7 @@ export function createPlay({
       const sameCell = a.anim ? 0 : view.actors.filter((q, j) => j < k && q && !q.anim && q.vis === a.vis).length;
       const fade = THREE.MathUtils.smoothstep(d, 2.5, 7);
       // (The figures are lifted by the terrain under them in the shader, onto bridges too: so is the tag.)
-      tag.position.set(a.at.x, a.at.y + terrainHeight(a.at.x, a.at.z, { bridge: true }) + m(2.1) + sameCell * size * 0.8 * fade, a.at.z);
+      tag.position.set(a.at.x, a.at.y + lift + terrainHeight(a.at.x, a.at.z, { bridge: true }) + m(2.1) + sameCell * size * 0.8 * fade, a.at.z);
       tag.scale.set(size * 0.75 * (tag.userData.aspect ?? 4 / 3), size * 0.75, 1);
       const pulse = k === s.cur ? 0.15 * Math.sin(t * 4) : 0;
       tag.material.opacity = view.shoulder && !view.top && k === (view.focus?.seat ?? s.cur) ? 0 : Math.min(1, (view.shoulder && !view.top ? 0 : 0.12) + 0.88 * fade + pulse);   // (not over the one the Shoulder camera looks past; none up close)
