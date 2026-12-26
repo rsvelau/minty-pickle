@@ -1,4 +1,4 @@
-# Package a build for publishing as a claude.ai artifact: the page (head + body, no <html> skeleton) and its assets.
+# Package a build for publishing as a claude.ai artifact: the page (a whole HTML document) and its assets.
 #
 #   npx vite build && python3 tools/mksite.py dev <out dir>              (the dev edition, from dist/)
 #   npm run -s build:player && python3 tools/mksite.py player <out dir>  (the player edition, from dist-player/)
@@ -18,7 +18,12 @@ head = re.search(r'<head>(.*?)</head>', h, re.S).group(1)
 body = re.search(r'<body>(.*?)</body>', h, re.S).group(1)
 head = re.sub(r'\s*<meta charset[^>]*>|\s*<meta name="viewport"[^>]*>', '', head)
 if edition == 'player': head = head.replace('<title>Board Grid Planner', '<title>Midnight Shift')
-open(os.path.join(out, 'index.html'), 'w').write(head.strip() + '\n' + body.strip() + '\n')
+# The document round the page: doctype, viewport (without it phones lay the game out at desktop width) and base styles.
+# The publishing tool used to add exactly this; publish_files serves index.html as it is (2026-12-26).
+SHELL = ('<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">'
+         '<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>'
+         '</head><body>\n')
+open(os.path.join(out, 'index.html'), 'w').write(SHELL + head.strip() + '\n' + body.strip() + '\n\n</body></html>')
 print(sorted(os.listdir(os.path.join(out, 'assets'))))
 
 models, outm = os.path.join(root, 'public', 'models'), os.path.join(out, 'models')

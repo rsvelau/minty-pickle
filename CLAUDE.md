@@ -48,10 +48,13 @@ this file is the working guide.
 - Build and package into the scratchpad:
   `npx vite build && python3 tools/mksite.py dev <scratch>/site`
   `npm run -s build:player && python3 tools/mksite.py player <scratch>/site-player`
-- Publish each with the Artifact tool: `file_path` = `<out>/index.html`, `url` = the artifact above, and `files` =
-  `{"assets/<new js>": "<out>/assets/<new js>", "assets/<old js>": null}`. The JS name changes every build; find
-  the old one with Artifact `action: "list", scope: "files"` on that URL. The CSS rarely changes (add it the same
-  way when it does).
+- `mksite.py` writes `index.html` as a whole document (doctype, viewport, base styles): publish it as it is.
+- Publish each with the claude-artifacts tools, the slug taken from `get_artifact` on the artifact's link above:
+  1. `list_files`: the live version, and the old `assets/index-*.js` (the JS name changes every build). Compare its
+     sha256s with `<out>`: only what differs needs sending. The CSS rarely changes (swap it the same way when it does).
+  2. `publish_files`: `slug`, `base_version` = that version, `files` = `[{"as": "index.html", "path":
+     "<out>/index.html"}, {"as": "assets/<new js>", "path": "<out>/assets/<new js>"}]` (absolute paths), `remove` =
+     `["assets/<old js>"]`. Leave `mode` out: the default keeps every other file.
 - Models: when `public/models/` changed, also send the changed `<out>/models/**/<name>.glb.json` and always
   `<out>/models/manifest.json`, both written by `mksite.py`. **Never publish `public/models/manifest.json` itself**: it
   names `.glb` files, which artifacts don't hold, so every model fails to load and the old code-drawn ones show instead.
