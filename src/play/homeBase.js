@@ -345,8 +345,8 @@ export function pileHTML(prof) {
   return `<section class="rw-block"><h3 class="screen-sub">What the team found · ${pick.cards.length} cards</h3>
     <p class="screen-note">${pick.done ? (pick.rescue ? 'The Library can rescue one of the ones that got away.' : 'The ones you didn\'t take are gone.') : `Pick ${left} blind${pick.peeks - pick.peeked.length > 0 ? ` (peek at ${pick.peeks - pick.peeked.length} first: hold Shift or use Peek)` : ''}.`}</p>
     <div class="hb-pile">${pick.cards.map((_, k) => face(k)).join('')}</div>
-    ${!pick.done && pick.peeks - pick.peeked.length > 0 ? '<label class="hb-tick"><input type="checkbox" id="hbPeek"> Peek instead of taking</label>' : ''}
-    ${pick.done ? '<div class="screen-menu end-menu"><button class="primary" data-pile-done>To the Armory</button></div>' : ''}</section>`;
+    ${pick.done ? '<div class="hb-pile-foot"><button class="primary" data-pile-done>To the Armory</button></div>'
+    : pick.peeks - pick.peeked.length > 0 ? '<div class="hb-pile-foot"><label class="hb-tick"><input type="checkbox" id="hbPeek"> Peek instead of taking</label></div>' : ''}</section>`;
 }
 export function wirePile(el, prof, { after, toast, close }) {
   const pick = prof.pending?.pile;

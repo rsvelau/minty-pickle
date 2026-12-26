@@ -2361,6 +2361,13 @@ body.combat-cam #playChoices {
 .hb-log { margin: 4px 0; padding-left: 18px; color: var(--muted); font-size: 13px; display: grid; gap: 3px; }
 .hb-log small { color: var(--accent); }
 .hb-pile { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; }
+/* The way on stays on screen however long the pile is (an Operation's can be dozens of cards). */
+body .screen:has(.hb-pile-foot) { padding-bottom: 0; }   /* (flush with the edge: no cards showing under it) */
+.screen-card:has(.hb-pile-foot) { padding-bottom: 0; border-bottom: 0; border-radius: 16px 16px 0 0; }
+.hb-pile-foot { position: sticky; bottom: 0; z-index: 2; margin: 10px -20px 0;
+  padding: 12px 20px max(16px, env(safe-area-inset-bottom, 0px)); background: rgb(14, 17, 22); border-top: 1px solid var(--line); }
+.hb-pile-foot button { width: 100%; }
+.hb-pile-foot .hb-tick { min-height: 32px; }
 .screen-card .hb-card { min-height: 104px; padding: 6px; border-radius: 10px; display: flex; flex-direction: column; justify-content: center; text-align: center;
   background: repeating-linear-gradient(135deg, #2a1d22 0 8px, #22171b 8px 16px); border: 2px solid rgba(200, 160, 120, 0.35); transition: transform 0.25s; }
 .hb-card b { font-size: 13px; }
