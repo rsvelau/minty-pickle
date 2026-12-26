@@ -1206,9 +1206,10 @@ export function createPlay({
     shot.cur = req;
     document.body.classList.add('combat-cam');
   }
-  // Is the blow still playing (lunges, grabs, numbers, clips)?
+  // Is the blow still playing (lunges, grabs, numbers, clips)? Not a strike waiting for its own close-up (anim.wait): that
+  // one is queued behind this shot, so waiting for it would hold both for good (two strikes in a row: the Kelpie's).
   const blowBusy = () => grabs.length > 0 || cfx.busy() || swarmClouds.size > 0
-    || [...view.monsters.values()].some((mv) => mv.anim?.attack !== undefined || mv.anim?.swarm || mv.lunge > 0 || mv.fig.userData.character?.busy())
+    || [...view.monsters.values()].some((mv) => (!mv.anim?.wait && (mv.anim?.attack !== undefined || mv.anim?.swarm)) || mv.lunge > 0 || mv.fig.userData.character?.busy())
     || figures.some((f) => f.fig.userData.character?.busy());
   function dolly(dist, k) {
     tmp.copy(camera.position).sub(controls.target);
