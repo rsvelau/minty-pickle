@@ -2773,6 +2773,13 @@ body.cutscene-on #app canvas { pointer-events: none; }
 @media (max-width: 520px) {   /* a phone: with a reserve die to roll there is too much for one row */
   .go-bar { flex-wrap: wrap; justify-content: center; row-gap: 4px; width: max-content; min-width: min(330px, calc(100% - 24px)); }
   .go-dice .tdie { width: 32px; height: 32px; }
+  /* Tight enough for three dice, the white die, the stances and the shield on one row; with more it wraps, the shield still at the right. */
+  .go-bar { gap: 5px; padding: 6px; }
+  .go-dice { padding: 2px 0; }
+  .go-bar .go-dice .tdie { width: 28px; height: 28px; }
+  .go-white { padding: 0 5px; font-size: 12.5px; }
+  .go-stance button { padding: 0 6px; font-size: 12px; }
+  .go-def { margin-left: auto; padding-right: 2px; }
 }
 .go-say { font-size: 13px; color: var(--muted); }
 

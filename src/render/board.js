@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { createWaterSurface } from './water.js';
 import { createMarkers } from './markers.js';
+import { wallEnds } from './wallEnds.js';
 import { terrainify, cellLevel, terrainSmoothAt, updateOverrides, terrainHeight, isFlat } from './terrain.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createProps } from './props.js';
@@ -214,6 +215,8 @@ export function buildBoard() {
   wallGeo.setAttribute('aPosTex', new THREE.InstancedBufferAttribute(new Float32Array(wallN), 1));
   wallGeo.setAttribute('aNegColor', new THREE.InstancedBufferAttribute(new Float32Array(wallN * 3), 3));
   wallGeo.setAttribute('aPosColor', new THREE.InstancedBufferAttribute(new Float32Array(wallN * 3), 3));
+  wallGeo.setAttribute('aEndColor', new THREE.InstancedBufferAttribute(new Float32Array(wallN * 3), 3));
+  wallGeo.setAttribute('aEnd', new THREE.InstancedBufferAttribute(new Float32Array(wallN * 2), 2));
   walls = new THREE.InstancedMesh(wallGeo, wallMat, wallN);
   doorLeaves = new THREE.InstancedMesh(unitBoxGeo, doorMat, maxEdges * 2);
   frames = new THREE.InstancedMesh(unitBoxGeo, frameMat, maxEdges * 9);
@@ -435,7 +438,7 @@ export function refreshPropsAndWalls() {
   const wa = walls.geometry.attributes;
   // The two faces of the current edge, and its building's style (windows).
   let style = BUILDING_STYLES[0];
-  let faceNeg = style, facePos = style;
+  let faceNeg = style, facePos = style, faceEnd = style;
   const seedOf = (c) => (grid.inBounds(c.x, c.y) ? seeds[grid.index(c.x, c.y)] : -1);
   // A face looking into a building shows that building's interior; a face
   // looking outdoors shows the exterior of the building it belongs to.
@@ -446,9 +449,15 @@ export function refreshPropsAndWalls() {
     style = outside(own);
     faceNeg = sa >= 0 ? inside(sa, grid.index(ca.x, ca.y)) : sb >= 0 ? outside(sb) : style;
     facePos = sb >= 0 ? inside(sb, grid.index(cb.x, cb.y)) : sa >= 0 ? outside(sa) : style;
+    faceEnd = sa >= 0 && sb < 0 ? facePos : faceNeg;   // an end shows at an outside corner: the outdoor look
   };
   let EY = 0, DROP = 0; // current edge: floor level, and how far the ground falls below it
+  let ENDS = [0, 0];    // current edge: how far its wall runs past the corner at each end (wallEnds)
   const piece = (cx, cz, along, len, base, height, vertical) => {
+    // A piece that reaches an end of the edge stops where the corner says.
+    const lo = along - len / 2 < -TILE / 2 + 1e-6 ? -TILE / 2 - ENDS[0] : along - len / 2;
+    const hi = along + len / 2 > TILE / 2 - 1e-6 ? TILE / 2 + ENDS[1] : along + len / 2;
+    along = (lo + hi) / 2; len = hi - lo;
     // `along` is the offset along the edge from its centre. Pieces standing
     // on the floor reach down to the lowest ground under the edge.
     const px = vertical ? cx : cx + along;
@@ -462,6 +471,8 @@ export function refreshPropsAndWalls() {
     walls.setMatrixAt(nw, tmpMatrix);
     tmpColor.set(faceNeg.colour).toArray(wa.aNegColor.array, nw * 3);
     tmpColor.set(facePos.colour).toArray(wa.aPosColor.array, nw * 3);
+    tmpColor.set(faceEnd.colour).toArray(wa.aEndColor.array, nw * 3);
+    wa.aEnd.array[nw * 2] = faceEnd.tex; wa.aEnd.array[nw * 2 + 1] = vertical ? 1 : 0;
     wa.aWallTex.array[nw] = faceNeg.tex;
     wa.aPosTex.array[nw++] = facePos.tex;
   };
@@ -531,7 +542,13 @@ export function refreshPropsAndWalls() {
   const doorElements = ui.tool === 'play' && typeof play !== 'undefined' && play.doorElements ? play.doorElements() : new Map();
   doorShown.clear();
   wallShown.h = H0;
-  for (const [k, type1] of grid.allEdges()) {
+  const wallH = (o, x, y) => (!ui.lowWalls && ui.homeWalls ? ui.homeWalls(o, x, y, HOME_WALL) : H0);
+  const allEdges = [...grid.allEdges()];
+  const ends = wallEnds(allEdges.map(([k]) => {
+    const { o, x, y } = parseEdgeKey(k);
+    return { k, o, x, y, top: edgeBase(o, x, y).base + wallH(o, x, y) };
+  }), WALL_T);
+  for (const [k, type1] of allEdges) {
     const look = anyDoor(type1) ? doorLooks.get(k) : null;
     // Blocked: boarded over with planks, like a condemned door.
     // Lockdown: drawn as a locked door; a Key that broke it: every door drawn plain.
@@ -544,7 +561,8 @@ export function refreshPropsAndWalls() {
     const cz = vertical ? y - grid.rows / 2 + 0.5 : y - grid.rows / 2;
     ({ base: EY, drop: DROP } = edgeBase(o, x, y));
     edgeFaces(o, x, y);
-    H = !ui.lowWalls && ui.homeWalls ? ui.homeWalls(o, x, y, HOME_WALL) : H0;
+    H = wallH(o, x, y);
+    ENDS = ends.get(k);
     if (type === 'wall') {
       piece(cx, cz, 0, TILE + WALL_T, FLOOR_H, H, vertical);
       continue;
@@ -777,7 +795,7 @@ export function refreshPropsAndWalls() {
   foundations.instanceMatrix.needsUpdate = true;
   foundations.computeBoundingSphere();
   walls.count = nw;
-  for (const k of ['aWallTex', 'aPosTex', 'aNegColor', 'aPosColor']) wa[k].needsUpdate = true;
+  for (const k of ['aWallTex', 'aPosTex', 'aNegColor', 'aPosColor', 'aEndColor', 'aEnd']) wa[k].needsUpdate = true;
   doorLeaves.count = nd;
   frames.count = nf;
   glassDark.count = ngd;

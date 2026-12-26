@@ -9,7 +9,7 @@
 // formula is valid in both languages.
 import * as THREE from 'three';
 import { METERS_PER_CELL } from '../core/scale.js';
-import { isLandmark, FOLLOW_GROUND } from '../core/state.js';
+import { isLandmark, isDoor, parseEdgeKey, FOLLOW_GROUND } from '../core/state.js';
 
 export const TERRAIN_PRESETS = {
   flat: {
@@ -77,6 +77,9 @@ let ovCols = 1, ovRows = 1;
 // walls and foundations on a building's edge rise with the building, while
 // neighbouring tiles (inset further than this) keep their own ground.
 const EDGE_GRAB = 0.027;
+// Buildings settling to the street at their doors (updateOverrides): how many times, and how much of a door's
+// weight a block's own ground has.
+const SETTLE_ROUNDS = 24, SETTLE_HOLD = 0.15;
 const BASE_COMMON = THREE.ShaderChunk.common;
 const BASE_PROJECT = THREE.ShaderChunk.project_vertex;
 
@@ -276,7 +279,7 @@ export function cellLevel(x, y, opts) {
 
 // Recompute per-cell overrides from the grid. Lakes: level at their lowest
 // cell. Rivers: flattened to their lowest cell. Buildings (connected indoor
-// cells): level at their average ground. Bridges: deck at the average height
+// cells): level at their average ground, moved to meet the street at their doors. Bridges: deck at the average height
 // of the ground just beyond each end of the span.
 export function updateOverrides(grid) {
   const { cols, rows } = grid;
@@ -310,6 +313,7 @@ export function updateOverrides(grid) {
     return null;
   };
   if (current !== 'flat') {
+    const blocks = [], blockOf = new Map();   // each levelled block of buildings, and the block an indoor cell is in
     for (let i = 0; i < n; i++) {
       const k = kind(i);
       if (!k || seen[i]) continue;
@@ -317,6 +321,11 @@ export function updateOverrides(grid) {
       const hs = cells.map(centre);
       const level = k === 'indoor' || k.startsWith('tower') ? hs.reduce((a, b) => a + b, 0) / hs.length : Math.min(...hs);
       for (const j of cells) { data[j * 4] = 1; data[j * 4 + 1] = level; }
+      if (k === 'indoor') {
+        const b = { cells, ground: level, level, doors: [] };
+        blocks.push(b);
+        for (const j of cells) blockOf.set(j, b);
+      }
     }
     // Bridges: deck level from the land beyond each end of the span (worked out
     // before the roads, which then meet the deck exactly).
@@ -365,7 +374,7 @@ export function updateOverrides(grid) {
     for (let i = 0; i < n; i++) if (isRoad(i)) roads.push(i);
     if (roads.length) {
       const level = new Float32Array(n), target = new Float32Array(n), pull = new Float32Array(n);
-      const nbrs = new Map();
+      const nbrs = new Map(), besides = new Map();
       for (const i of roads) {
         const x = i % cols, y = Math.floor(i / cols);
         const near = [], beside = [];
@@ -378,26 +387,53 @@ export function updateOverrides(grid) {
           else if (data[m * 4 + 2] > 0.5) deck = data[m * 4 + 3];
           else if (data[m * 4] > 0.5) {
             const k = kind(m);
-            if (k === 'indoor' || k?.startsWith('tower')) beside.push(data[m * 4 + 1]);
+            if (k === 'indoor' || k?.startsWith('tower')) beside.push(m);
           }
         }
         nbrs.set(i, near);
         level[i] = centre(i);
         // Next to a building: aim for its floor (firmly). Otherwise: the hill (gently).
-        target[i] = beside.length ? beside.reduce((a, b) => a + b, 0) / beside.length : level[i];
+        besides.set(i, beside);
+        target[i] = level[i];
         pull[i] = beside.length ? 4 : 0.5;
         if (deck !== null) { level[i] = target[i] = deck; pull[i] = Infinity; } // fixed at the deck
       }
-      for (let it = 0; it < 60; it++) {
-        const next = new Float32Array(level);
+      for (const [k, t] of grid.allEdges()) {   // the street doors of each block
+        if (!isDoor(t)) continue;
+        const { o, x, y } = parseEdgeKey(k);
+        const [a, b] = grid.edgeCells(o, x, y).map((c) => (grid.inBounds(c.x, c.y) ? grid.index(c.x, c.y) : -1));
+        if (blockOf.has(a) && nbrs.has(b)) blockOf.get(a).doors.push(b);
+        else if (blockOf.has(b) && nbrs.has(a)) blockOf.get(b).doors.push(a);
+      }
+      const smooth = (rounds) => {
         for (const i of roads) {
-          if (pull[i] === Infinity) continue;
-          const near = nbrs.get(i);
-          let sum = pull[i] * target[i];
-          for (const m of near) sum += level[m];
-          next[i] = sum / (pull[i] + near.length);
+          const beside = besides.get(i);
+          if (beside.length && pull[i] !== Infinity) target[i] = beside.reduce((a, m) => a + data[m * 4 + 1], 0) / beside.length;
         }
-        level.set(next);
+        for (let it = 0; it < rounds; it++) {
+          const next = new Float32Array(level);
+          for (const i of roads) {
+            if (pull[i] === Infinity) continue;
+            const near = nbrs.get(i);
+            let sum = pull[i] * target[i];
+            for (const m of near) sum += level[m];
+            next[i] = sum / (pull[i] + near.length);
+          }
+          level.set(next);
+        }
+      };
+      smooth(60);
+      // Two buildings facing each other across a street on a hill can't both have it at their floor: the street
+      // settles between them and buries the lower one's door (the Hawthorn Bend cafe's, 2026-12-26). So the
+      // buildings come to the street too: each block moves to the level of the street at its doors, held a little
+      // by its own ground, and the street settles again.
+      for (let it = 0; it < SETTLE_ROUNDS; it++) {
+        for (const b of blocks) {
+          if (!b.doors.length) continue;
+          b.level = (b.doors.reduce((a, i) => a + level[i], 0) + SETTLE_HOLD * b.ground) / (b.doors.length + SETTLE_HOLD);
+          for (const j of b.cells) data[j * 4 + 1] = b.level;
+        }
+        smooth(20);
       }
       for (const i of roads) { data[i * 4] = 2; data[i * 4 + 1] = level[i]; }
     }

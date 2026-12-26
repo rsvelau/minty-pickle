@@ -179,6 +179,8 @@ export function init() {
         attribute float aPosTex;
         attribute vec3 aNegColor;
         attribute vec3 aPosColor;
+        attribute vec3 aEndColor;
+        attribute vec2 aEnd;   // the ends' texture; 1 for a wall running north-south
         varying float vWallTex;
         varying vec3 vWallCol;
         varying vec3 vWallP;`)
@@ -189,10 +191,11 @@ export function init() {
         #endif
         vWallP = (modelMatrix * wallW).xyz;
         // Which face: walls are axis-aligned, so the face normal points east/
-        // south (+) or west/north (-); tops and ends take the west/north look.
+        // south (+) or west/north (-); tops take the west/north look. Ends (seen at corners) have their own.
         float wallSide = normal.x + normal.z;
         vWallTex = wallSide > 0.5 ? aPosTex : aWallTex;
-        vWallCol = wallSide > 0.5 ? aPosColor : aNegColor;`);
+        vWallCol = wallSide > 0.5 ? aPosColor : aNegColor;
+        if (abs(aEnd.y > 0.5 ? normal.z : normal.x) > 0.5) { vWallTex = aEnd.x; vWallCol = aEndColor; }`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying float vWallTex;

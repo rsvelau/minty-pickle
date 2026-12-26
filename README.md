@@ -1578,7 +1578,8 @@ Some cells level the ground instead of following it (each connected group is han
 
 - **Lakes** sit level at the height of their lowest cell, so the banks rise around them.
 - **Rivers** are flattened and lowered to their lowest point, wherever they run.
-- **Buildings** (connected indoor cells) are levelled at their average ground height. A stone foundation
+- **Buildings** (connected indoor cells) are levelled at their average ground height,
+  then moved to meet the street at their doors, so no street buries a door. A stone foundation
   shows where the ground outside falls away, and a retaining wall where the building is dug into the slope.
 - **Walls, doors and windows** always stand upright. On the edge of a building they stand on its level
   floor and reach straight down to the ground outside; a wall across open sloping ground steps down the
