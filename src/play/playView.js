@@ -23,7 +23,7 @@ import { memorialsLive, memorialCells } from '../game/objectives/verbs.js';
 import { feedUpdate, feedReset } from './feed.js';
 import { renderMonsterTracker } from './monsterTracker.js';
 import { luckLeft } from '../game/stats.js';
-import { initBots, botUpdate, botsReset, botActing, othersActing } from './bots.js';
+import { initBots, botUpdate, botsReset, botActing, othersActing, onlineNote } from './bots.js';
 import { initOrders } from './orders.js';
 import { initBotWatch, watchUpdate, watchReset, nameChip } from './botWatch.js';
 import { describeItem, itemIcon } from '../game/objectives/verbs.js';
@@ -316,9 +316,11 @@ export function renderPlay() {
   };
   showFf();
   // A bot is playing (play/bots.js): say who, and the controls wait (body.bot-turn).
-  if (botActing() || othersActing()) {
+  // Online, the line names the player being waited for, a lost connection, and holds the vote to skip (app/online.js).
+  const online = onlineNote();
+  if (botActing() || othersActing() || (online && !online.mine)) {
     const who = ss?.players?.[ss.reactions?.[0]?.seat ?? ss.cur];
-    $('#hudStatus').innerHTML = botActing() ? `${dockChip(mine.length === 1 ? mine[0] : s.cur)}🤖 <b>${who?.name ?? 'A bot'}</b> is playing…` : `${dockChip(s.cur)}⏳ <b>${who?.name ?? 'Someone'}</b> is deciding…`;
+    $('#hudStatus').innerHTML = online && !online.mine ? `${dockChip(online.seat)}${online.html}` : botActing() ? `${dockChip(mine.length === 1 ? mine[0] : s.cur)}🤖 <b>${who?.name ?? 'A bot'}</b> is playing…` : `${dockChip(s.cur)}⏳ <b>${who?.name ?? 'Someone'}</b> is deciding…`;
     hud.textContent = 'Waiting…';   // (not the last player's Move or End turn)
     hud.disabled = true;
     showFf();
@@ -327,7 +329,7 @@ export function renderPlay() {
     $('#stayBtn').hidden = true;
     return;
   }
-  $('#hudStatus').innerHTML = dockChip(s.cur) + (tap ? tap.text : {
+  $('#hudStatus').innerHTML = dockChip(s.cur) + (online?.html ?? '') + (tap ? tap.text : {
     nostart: 'Paint a Start space first.',
     driving: `🛻 Driving the truck · <b>${ss?.drive?.steps ?? 0}</b> spaces of road left · tap an arrow, or Park`,
     idle: hidingNow ? `Hiding at <b>${here}</b>: out of reach. Roll to come out, or 🫥 Stay hidden.` : `On <b>${here}</b>${s.pos >= 0 ? ` · light ${Math.round(lightLevels[s.pos] * 100)}%` : ''}. Roll.` +

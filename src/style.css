@@ -2216,14 +2216,8 @@ body.online-game .offline-only { display: none !important; }
 .on-seat-body button { justify-self: start; min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 12px; }
 .on-empty { color: var(--muted); font-size: 13px; }
 .on-wait { margin-top: 14px; text-align: center; }
-#onlineBar { position: fixed; z-index: 30; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); padding: 6px 12px; border-radius: 999px;
-  background: rgba(14, 17, 22, 0.92); border: 1px solid var(--line); color: #efe6d6; font-size: 13px; white-space: nowrap; }
-#onlineBar span { overflow: hidden; text-overflow: ellipsis; }
-#onlineBar .on-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
-#onlineBar button { min-height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--accent); background: rgba(217, 164, 106, 0.15); color: #efe6d6; font-size: 12px; }
-#onlineBar small { color: var(--muted); }
-#onlineBar .on-bar-code { font-family: ui-monospace, monospace; letter-spacing: 0.1em; }
+.on-vote { min-height: 30px; margin-left: 4px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--accent); background: rgba(217, 164, 106, 0.15);
+  color: #efe6d6; font-size: 12px; pointer-events: auto !important; }   /* (the rest of the screen waits: body.bot-turn) */
 /* Equipment quality (+1 / +2: the TOC's Engineering) */
 .q-tag { display: inline-block; padding: 0 5px; margin-left: 4px; border-radius: 6px; background: #3d8bd6; color: #fff; font-size: 0.8em; font-weight: 700; }
 .q-note { margin: 2px 0 6px; font-size: 12px; opacity: 0.85; }

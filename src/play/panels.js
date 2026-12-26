@@ -36,6 +36,7 @@ import { skillStatus, COSOR_CARD } from '../game/skills.js';
 import { crateAt } from '../game/carePackage.js';
 import { MONSTER_TEXT } from '../game/cards/monsterText.js';
 import { renderMonsterTracker } from './monsterTracker.js';
+import { onlineNote } from './bots.js';
 import { showSheet, hideSheet, sheetOpen, dragToClose } from './sheets.js';
 import { initFeed } from './feed.js';
 import { initToc } from './tocPanel.js';
@@ -1348,8 +1349,9 @@ export function renderScouting() {
   $('#scoutTeam').innerHTML = teamFoldHTML(st, sel);
   wireTeamFold($('#scoutTeam'));
   const pl = st.players[st.cur];
-  $('#scoutWho').innerHTML = `<span class="who-chip" style="background:${pl.colour}">${esc(pl.name)}</span> ` +
-    (st.players.length === 1 ? 'choose one to take with you' : `choose one · ${sc.order.length - sc.at} still to choose`);
+  const online = onlineNote();   // (whose pick it is, by the player's name)
+  $('#scoutWho').innerHTML = `<span class="who-chip" style="background:${pl.colour}">${esc(pl.name)}</span> ${online?.html ?? ''}` +
+    (online && !online.mine ? '' : st.players.length === 1 ? 'choose one to take with you' : `choose one · ${sc.order.length - sc.at} still to choose`);
   const btn = $('#scoutTake');
   const id = scoutUI.pick === null ? null : scoutUI.cards[scoutUI.pick];
   btn.disabled = !id;

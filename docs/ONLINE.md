@@ -30,10 +30,11 @@ internet yet (see "Still to build"). Supabase comes later, with accounts.
   take it with one of your investigators (only those who can play: not Demoralized, not fallen), change them, leave;
   the host also sets the number of investigators and the difficulty, can fill a seat with a bot playing one of
   theirs, and starts the night once every seat is filled.
-- **In the game**: the same board, dock and sheets as a local game, drawing the server's game. A bar at the top says
-  whose decision it is ("Your decision", "Waiting for Bo · Susan", "a bot is playing (Bo dropped)"), with the room's
-  code; after a minute of waiting, a **Vote to skip** button. The controls wait while it isn't your decision, as
-  they do for a bot. While the connection is down the bar says Reconnecting.
+- **In the game**: the same board, dock and sheets as a local game, drawing the server's game. The dock's
+  status line (and the Scouting screen's, which covers the dock) says whose decision it is, by the player's name ("Your
+  turn", "Bo is deciding…", "Bo dropped: a bot steps in…", "Reconnecting…"); after a minute of waiting it holds a **Vote
+  to skip** button. Nothing floats over the board for it (it used to cover the monster tracker). The game's code is in the
+  menu's title. The controls wait while it isn't your decision, as they do for a bot.
 - **The menu**: Resume, or Leave the game (a bot plays your investigators; they're Demoralized afterwards). No
   saves, Restart or Abandon: the server keeps the game. Dropped by accident: it reconnects by itself.
 - **The end**: the usual end screen; the rewards and the fallen are your own (`finishOnlineGame`); then Play online

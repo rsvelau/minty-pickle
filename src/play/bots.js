@@ -62,6 +62,11 @@ export const botActing = () => {
 // Online (app/online.js): which seats this device plays (fn(seat) → true); null: every seat (a local game).
 let localSeats = null;
 export const onlineGame = () => !!localSeats;
+// What the online game says about the decision being waited for (app/online.js), for the dock's status line and the
+// Scouting screen: { mine, html } (mine: it's this player's, and nothing is in the way), or null.
+let noteFn = null;
+export const onlineNote = () => noteFn?.() ?? null;
+export const setOnlineNote = (fn) => { noteFn = fn; };
 export function setLocalSeats(fn) { localSeats = fn; botUpdate(); }
 // Someone else must act (online: another player's seat, or the server's bot): the controls wait, as for a bot.
 export const othersActing = () => {

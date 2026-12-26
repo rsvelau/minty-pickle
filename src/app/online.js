@@ -1,5 +1,5 @@
 // Play online (docs/ONLINE.md): the screens around an online game. Create a room or join one with its code, the
-// lobby (seats from your own roster, the host's settings, Start), and in the game a bar saying whose decision it is,
+// lobby (seats from your own roster, the host's settings, Start), and in the game a line saying whose decision it is,
 // with the vote to skip a player who has been idle a minute. The game itself is drawn by the play view from the
 // server's updates (play.js goOnline); its end is settled on this profile (game/profile.js finishOnlineGame).
 //
@@ -13,7 +13,7 @@ import { available, unavailableWhy, injured } from '../game/roster.js';
 import { finishOnlineGame, leaveOnlineGame } from '../game/profile.js';
 import { currentProfile, saveProfile } from '../play/profileStore.js';
 import { storage } from './config.js';
-import { setLocalSeats, showRemoteBot, botPause } from '../play/bots.js';
+import { setLocalSeats, setOnlineNote, showRemoteBot, botPause } from '../play/bots.js';
 import { toast } from './files.js';
 import { DEV, PLAYER } from './edition.js';
 
@@ -41,7 +41,7 @@ let inGame = false;       // the game has started and is on the board
 let lastRoom = null;
 let actorSince = 0;       // when the decision now waiting began (this device's clock: the server has the real one)
 let lastActorKey = '';
-let barTimer = 0;
+let noteTimer = 0;
 
 export const onlineActive = () => !!conn;
 export const onlineInGame = () => inGame;
@@ -58,7 +58,7 @@ function connect(join, name) {
       lastRoom = room;
       if (room.phase !== 'over') rememberGame(room.code);
       if (!inGame && room.phase === 'lobby') showLobby();
-      drawBar();
+      drawNote();
     },
     onUpdate: (state, events, by) => {
       if (!inGame) {
@@ -68,7 +68,7 @@ function connect(join, name) {
         // The controls are this player's only on their own seats (not while a bot plays one for them).
         setLocalSeats((seat) => { const s = lastRoom?.seats?.[seat]; return !!s && s.owner === conn?.you && !s.bot && !lastRoom?.skipping?.includes(seat); });
         shell.play.remoteUpdate(state, events);
-        drawBar();
+        drawNote();
         return;
       }
       playback.push({ state, events, by });
@@ -87,15 +87,15 @@ function connect(join, name) {
       disconnect();
       showOnline();
     },
-    onDrop: () => { drawBar(); if (!inGame) toast('Lost the connection: trying again…'); },
-    onBack: () => { drawBar(); toast('Back in the game.'); },
+    onDrop: () => { drawNote(); toast('Lost the connection: trying again…'); },
+    onBack: () => { drawNote(); toast('Back in the game.'); },
     onClose: (why) => {
       if (!conn) return;
       toast(why === 'replaced' ? 'You opened this game somewhere else, so it stopped here.'
         : inGame ? 'Lost the connection to the game. Play online → Join with the same code to try again.' : 'Can\'t reach the game server.');
       const code = conn.code;
       conn = null;
-      drawBar();
+      drawNote();
       if (!inGame) showOnline(code);
     },
   });
@@ -130,7 +130,7 @@ function drain() {
       const p = botPause(by.type);
       holdUntil = performance.now() + p.ms * (playback.length >= CATCH_UP ? 0.25 : 1);
     } else holdUntil = 0;
-    drawBar();
+    drawNote();
   }
 }
 
@@ -155,7 +155,7 @@ export function disconnect() {
   playback.length = 0; holdUntil = 0; clearTimeout(drainTimer); drainTimer = 0;
   c?.close();
   setLocalSeats(null);
-  drawBar();
+  drawNote();
 }
 
 // --- Play online: create or join ------------------------------------------------------------------
@@ -270,38 +270,40 @@ function seatHTML(room, s, k, isHost, nameOf) {
 
 // --- in the game: whose decision, and the vote ------------------------------------------------------
 const IDLE_SECONDS = 60;
-function drawBar() {
-  let bar = document.getElementById('onlineBar');
+// No box of its own: it covered the monster tracker and the banners (designer, 2026-12-26). The dock's status line shows
+// it (playView.js), and the Scouting screen, which covers the dock (panels.js): both through bots.js onlineNote.
+let lastNote = '';
+function note() {
   const st = shell?.play.session.state;
-  if (!conn || !inGame || !st || st.phase === 'over') { bar?.remove(); clearInterval(barTimer); barTimer = 0; return; }
-  if (!bar) {
-    bar = document.createElement('div');
-    bar.id = 'onlineBar';
-    bar.setAttribute('role', 'status');
-    document.body.appendChild(bar);
-    bar.addEventListener('click', (e) => { if (e.target.closest('[data-vote]')) conn?.voteSkip(); });
-  }
-  if (!barTimer) barTimer = setInterval(drawBar, 1000);
+  if (!conn || !inGame || !st || st.phase === 'over') return null;
   const room = lastRoom;
   const seat = sacrificeSeat(st);
-  const key = `${seat}:${st.round}:${st.phase}:${st.cur}`;
-  if (key !== lastActorKey) { lastActorKey = key; actorSince = Date.now(); }
   const s = room?.seats?.[seat];
-  const pl = st.players[seat];
   const owner = room?.clients.find((c) => c.pid === s?.owner);
-  const mine = s && s.owner === conn.you && !s.bot;
-  const botting = s?.bot || room?.skipping?.includes(seat) || (owner && !owner.connected);
-  const idle = Math.floor((Date.now() - actorSince) / 1000);
-  const voted = room?.votes?.includes(conn.you);
-  let html;
-  if (conn.dropped) html = '<b>Reconnecting…</b> <span>your seat is kept for you</span>';
-  else if (mine && !room?.skipping?.includes(seat)) html = `<b>Your decision</b> · ${esc(pl.name)}`;
-  else if (botting) html = `<span>${esc(pl.name)}: a bot is playing${s?.bot ? '' : owner && !owner.connected ? ` (${esc(owner.name)} dropped)` : ' (skipped)'}</span>`;
-  else {
-    html = `<span>Waiting for <b>${esc(owner?.name ?? 'a player')}</b> · ${esc(pl.name)}</span>`;
-    if (idle >= IDLE_SECONDS) html += voted ? ` <small>· You voted to skip (${room.votes.length})</small>` : ' <button type="button" data-vote>Vote to skip</button>';
-  }
-  bar.innerHTML = `<span class="on-dot" style="background:${SEATS[seat]?.colour ?? '#888'}"></span>${html}<small class="on-bar-code">${esc(conn.code ?? '')}</small>`;
+  const name = `<b>${esc(owner?.name ?? 'A player')}</b>`;
+  const skipped = !!room?.skipping?.includes(seat);
+  const wait = (html) => ({ mine: false, seat, html });
+  if (conn.dropped) return wait('📡 <b>Reconnecting…</b> your seat is kept');
+  if (s?.bot) return wait(`🤖 ${name}'s bot is playing…`);
+  if (skipped) return wait(`🤖 ${s?.owner === conn.you ? 'You were' : `${name} was`} skipped: a bot is playing…`);
+  if (s?.owner === conn.you) return { mine: true, seat, html: '<b>Your turn</b> · ' };
+  if (owner && !owner.connected) return wait(`🤖 ${name} dropped: a bot steps in…`);
+  if (Date.now() - actorSince < IDLE_SECONDS * 1000) return wait(`⏳ ${name} is deciding…`);
+  if (room?.votes?.includes(conn.you)) return wait(`⏳ ${name} is away · you voted to skip`);
+  return wait(`⏳ ${name} is away <button type="button" class="on-vote" data-vote>Vote to skip</button>`);
 }
-export function refreshBar() { drawBar(); }
+// Keep it fresh: after every update, and each second (the idle minute runs on its own).
+function drawNote() {
+  const st = shell?.play.session.state;
+  const on = !!conn && inGame && !!st && st.phase !== 'over';
+  if (on) {
+    const key = `${sacrificeSeat(st)}:${st.round}:${st.phase}:${st.cur}`;
+    if (key !== lastActorKey) { lastActorKey = key; actorSince = Date.now(); }
+    noteTimer ||= setInterval(drawNote, 1000);
+  } else { clearInterval(noteTimer); noteTimer = 0; }
+  setOnlineNote(on ? note : null);
+  const now = note()?.html ?? '';
+  if (now !== lastNote) { lastNote = now; shell?.renderPlay(); }
+}
+document.addEventListener('click', (e) => { if (e.target.closest?.('[data-vote]')) conn?.voteSkip(); });
 export { PLAYER };

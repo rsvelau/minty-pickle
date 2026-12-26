@@ -1811,7 +1811,7 @@ export function showMyMaps() {
 // Run once at startup (called from src/main.js, after everything else).
 export function init() {
   $('#gameMenuBtn').addEventListener('click', showPauseMenu);
-  initOnline({ openScreen, closeScreen, showTitle, play, enterOnlineGame });
+  initOnline({ openScreen, closeScreen, showTitle, play, renderPlay, enterOnlineGame });
   // The play view says when a game ends (playView.js onGameOver): a moment to see the board, then the window.
   // (After the tutorial's ambush the rescue starts at once: the ambush plays in the cutscene itself.)
   window.addEventListener('game-end', () => { if (game?.review) return; if (game?.tutorial) { observe(); setTimeout(playRescue, play.session.state?.tutorial?.end?.reason === 'ambush' ? 300 : 2200); return; } settleEnded(); setTimeout(showGameEnd, 1400); });
