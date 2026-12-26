@@ -92,7 +92,8 @@ the server killed and restarted in the middle and a nap; run it after changing a
 - [x] Lobby and online screens in the game: create or join with a code, seats, the vote button, the results.
 - [x] Bot pacing (below).
 - [x] The server on Cloudflare (Durable Objects), games saved, automatic reconnecting.
-- [ ] Publishing it: the account's `workers.dev` address, the first deploy.
+- [ ] Publishing it: the first deploy (a friends-only test: `_headers` asks search engines not to list it; `npm run build:online`
+  writes it, so take it out of that script when the game opens to everyone).
 - [ ] Not carried into an online night yet: the Armory's field gear, the TOC, Home Base's recipes and synergies (without
   them every recipe an investigator knows is open).
 - [ ] Limits against abuse (rooms made per minute, messages per second), error reports.
