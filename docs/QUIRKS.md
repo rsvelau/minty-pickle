@@ -21,7 +21,6 @@ Mostly drawbacks, some with a niche use a creative player can find.
   cost too; the helpful ones raise it, in proportion (designer: "the positive quirks should have proportionate
   weighting inverse to the negative").
 - **Curing** (later, designer): the Home Base's therapy station will slowly heal quirks; maybe a very rare Event.
-- **Online play** (later): the server's results don't carry quirks home yet.
 - Character stats off: no one has quirks.
 - Shown on the character mat (name, Power cost, text, the upside in italics). Playtests: `QUIRKS=jumpy,numb`
   (and `QUIRK_SEATS=n`) gives the seated investigators quirks.

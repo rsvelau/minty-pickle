@@ -33,6 +33,7 @@ import { publicState } from '../src/game/mystery.js';
 import { makeBot } from '../src/game/bot.js';
 import { cleanInvestigator, cleanHome, cleanName } from './investigator.js';
 import { heldLoadout } from '../src/game/profile.js';
+import { rescuedCharacters } from '../src/game/rescue.js';
 import { spoilsFor } from '../src/game/gremlin.js';
 import { seeded } from '../src/game/home/base.js';
 import { TOC_MAX } from '../src/game/toc.js';
@@ -80,7 +81,7 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
   // The Armory piece a seat brings (its owner's), or null.
   const gearOf = (s) => homes.get(s.owner)?.gear.find((g) => g.character === s.character.id) ?? null;
   // What the players' bases do for the whole team (it's a cooperative game): each Home Base synergy at the best grade
-  // any of them has (they don't stack, as at one base), and every recipe any of them has unlocked. Null: no bases.
+  // any of them has (they don't stack, as at one base), and every recipe any of them has unlocked (designer, 2026-12-26). Null: no bases.
   function teamHome() {
     const from = [...new Set(seats.filter(Boolean).map((s) => s.owner))].map((id) => homes.get(id)).filter(Boolean);
     if (!from.length) return null;
@@ -345,12 +346,17 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
       gameId: st.gameId, won: !!st.won, stars, monster: card?.name ?? null,
       // No survivor for a won hunt (designer, 2026-12-20: only in-game rescues and the Operations ladder add to a roster).
       survivor: null,
+      // The survivors the team brought to safety (a win only): everyone gets a copy of each (designer, 2026-12-02).
+      rescued: rescuedCharacters(st, stars),
       players: seats.slice(0, settings.players).map((s, k) => {
         const pl = st.players[k];
+        // The quirks a Resurrect left on them this night (obolcraft.js).
+        const gained = (st.characters[game.ids[k]]?.quirks ?? []).filter((q) => q.from === 'death' && q.at === st.gameId);
         return {
           seat: k, owner: pidOf(s.owner), character: s.character.id,
           injuries: pl.injuries, dead: !!pl.dead, obols: pl.inventory?.obolcraft?.length ?? 0,
           dropped: dropped.has(k),
+          ...(gained.length ? { quirks: gained } : {}),
           ...(gearOf(s) ? { gear: { id: gearOf(s).id, held: held.includes(game.ids[k]) } } : {}),   // their Armory piece: still in someone's hands?
         };
       }),

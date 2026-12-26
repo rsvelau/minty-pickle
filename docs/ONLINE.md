@@ -63,7 +63,9 @@ to list it). **Every push to `main` puts it live by itself** (Cloudflare builds 
 - Settings are the default rules (online games can't change a rule mid-game); the host picks the number of
   investigators and the difficulty; the marker layout is random.
 - When the game ends, each player's profile settles only their own investigators (`finishOnlineGame` in
-  `src/game/profile.js`): everyone on a winning team gets a copy of the same survivor; Obols by owner plus the stars'
+  `src/game/profile.js`): everyone on a winning team gets a copy of each survivor
+  the team brought to safety (taken or let go one by one), and a Resurrect's quirk stays with its investigator (not a dropped
+  player's); Obols by owner plus the stars'
   bonus.
 
 ## Home Base in an online night (2026-12-26)
@@ -73,7 +75,7 @@ Each player has their own base; the night gets what a hunt from Home Base gets (
 - **The van**: the host fills it from their roster, up to the seats their Mechanic Shop has fitted. Only the host may Ping;
   Sanctify and the Pillar are anyone's on their own turn (docs/TOC.md). A seat counts as playing for the host's roster.
 - **Home Base synergies and the Apothecary's recipes** help the whole team: each synergy at the best grade any seated player's
-  base has (they don't stack), and every recipe any of them has unlocked. (Claude's default, the game being cooperative.)
+  base has (they don't stack), and every recipe any of them has unlocked (designer, 2026-12-26).
 - **Afterwards**: pieces come home as from any hunt (all Broken after a wipe; a dead hunter's on a coin flip, but not one whose player
   dropped; Broken if lost in play). A win's pile is **the same for everyone**, each picking into their own Armory. Then a Home
   Base day passes. Everyone who went is off their station, as after any hunt.
@@ -112,6 +114,5 @@ the server killed and restarted in the middle and a nap; run it after changing a
 - [x] The server on Cloudflare (Durable Objects), games saved, automatic reconnecting.
 - [x] Publishing it (friends only: take `_headers` out of `build:online` when the game opens to everyone).
 - [x] Home Base in an online night (above; `tests/onlineHome.test.js`).
-- [ ] Not brought home from an online win yet: survivors rescued in the night, and the quirk a Resurrect leaves.
 - [ ] Limits against abuse (rooms made per minute, messages per second), error reports.
 - [ ] Supabase: sign-in, profiles in the cloud, campaign results settled on the server instead of each browser.

@@ -7,10 +7,11 @@ import { gridFromMap } from '../src/core/mapFormat.js';
 import { createBoard } from '../src/game/board.js';
 import { verifyReplay } from '../src/game/replay.js';
 import { RULES_VERSION } from '../src/game/rules.js';
-import { newProfile, finishOnlineGame, onlineHome } from '../src/game/profile.js';
+import { newProfile, finishOnlineGame, onlineHome, takeSurvivor } from '../src/game/profile.js';
 import { addToRoster, findInRoster } from '../src/game/roster.js';
 import { pickPile } from '../src/game/home/gear.js';
 import { EQUIPMENT_CARDS } from '../src/game/cards/equipment.js';
+import { generateSurvivor } from '../src/game/cards/survivors.js';
 import { createRoom } from '../server/room.js';
 import { cleanHome } from '../server/investigator.js';
 
@@ -185,4 +186,35 @@ test('a whole online night with two bases: played out by bots, replayed, and set
     assert.equal(findInRoster(b.roster, 'mikey').demoralized, 3);
     assert.equal(findInRoster(b.roster, 'mikey').quirks, undefined, 'the curse stays on the card');
   }
+});
+
+test('survivors brought to safety: a copy for everyone on a win, by the server\'s word; a Resurrect\'s quirk comes home', () => {
+  const { room, got, a, b } = open(21);
+  room.receive('ada-client', { kind: 'start' });
+  // The night ends won, with one survivor in the van, one lost, and Dylan brought back from the dead along the way.
+  const st = room.state;
+  st.rescues = [{ id: 'sv1', status: 'safe', name: 'Joan', character: generateSurvivor(5, 1, { rescued: true }) }, { id: 'sv2', status: 'dead', name: 'Al', character: generateSurvivor(6, 1, { rescued: true }) }];
+  st.characters['s2:dylan'].quirks = [...(st.characters['s2:dylan'].quirks ?? []), { id: 'hoarder', from: 'death', at: st.gameId }];
+  const joan = st.rescues[0].character;
+  assert.ok(!JSON.stringify(got.get('bo-client').update).includes(joan.id), 'not shown in full before the end');
+  room.leave('bo-client', { forGood: true });
+  const r = copy(got.get('ada-client').end.results);
+  assert.deepEqual(r.rescued.map((c) => c.id).filter((id) => id === joan.id), r.won ? [joan.id] : []);
+  assert.deepEqual(r.players[2].quirks?.map((q) => q.id), ['hoarder']);
+  assert.ok(!r.players[1].quirks, 'not the Cursed piece\'s');
+  // Settled on each profile, from a won night.
+  const won = results({ rescued: [joan] });
+  won.players[2].quirks = r.players[2].quirks;
+  finishOnlineGame(a, copy(won), 'p1'); finishOnlineGame(b, copy(won), 'p2');
+  for (const p of [a, b]) {
+    assert.equal(p.pending.survivor.id, joan.id);
+    assert.ok(takeSurvivor(p).ok);
+    assert.ok(findInRoster(p.roster, joan.id));
+  }
+  assert.deepEqual(findInRoster(b.roster, 'dylan').quirks.map((q) => q.id), ['hoarder']);
+  const c = twoBases().b, lost = results({ won: false, pile: undefined, rescued: [joan] });
+  lost.players[2].quirks = r.players[2].quirks; lost.players[2].dropped = true;
+  finishOnlineGame(c, lost, 'p2');
+  assert.equal(c.pending?.survivor ?? null, null, 'a loss: no one joins');
+  assert.equal(findInRoster(c.roster, 'dylan').quirks, undefined, 'dropped: it never really died');
 });

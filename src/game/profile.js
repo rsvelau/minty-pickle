@@ -32,6 +32,7 @@ import { gearDay, loadoutFor, newPick, settleLoadout, receive, cardName } from '
 import { maybeIncursion, startIncursion, finishIncursion, resolveWaitingRaid } from './home/incursion.js';
 import { EQUIPMENT_CARDS } from './cards/equipment.js';
 import { reviveTerms, huntSynergies } from './home/synergies.js';
+import { QUIRK_MAX } from './cards/quirks.js';
 import { readTutorial } from './tutorial.js';
 import { readSeen } from './collection.js';
 
@@ -258,7 +259,7 @@ export function finishOnlineGame(profile, results, you) {
   if (!mine.length) return null;   // not one of ours in the game (watching): nothing to take home
   const players = mine.map((p) => (p.dropped
     ? { character: p.character, injuries: p.dead ? Object.fromEntries(Object.entries(p.injuries ?? {}).map(([t, v]) => [t, Math.min(v, REVIVED_MAX_TIER)])) : p.injuries, dead: false }
-    : { character: p.character, injuries: p.injuries, dead: !!p.dead }));
+    : { character: p.character, injuries: p.injuries, dead: !!p.dead, ...(p.quirks?.length ? { quirks: withQuirks(findInRoster(profile.roster, p.character), p.quirks) } : {}) }));
   const outcome = results.won ? 'won' : 'lost';
   const van = results.toc?.owner === you ? results.toc.members : [];   // the host's TOC: a seat counts as playing
   const { fallen } = settleGame(profile.roster, { id, outcome, monster: results.monster, players, seated: van, heal: !profile.home });
@@ -270,7 +271,9 @@ export function finishOnlineGame(profile, results, you) {
   const bonus = results.won ? starBonus(results.stars) : 0;
   profile.obols += carried + bonus;
   const survivor = null;   // no survivor for a won hunt (2026-12-20; finishGame)
-  const record = { game: id, outcome, monster: results.monster, stars: results.stars, survivor, fallen, earned: { carried, bonus }, online: true };
+  // The survivors the team saved: a copy each, taken or let go one by one, as after any won hunt.
+  const rescued = (results.won ? results.rescued ?? [] : []).filter((c) => !findInRoster(profile.roster, c.id));
+  const record = { game: id, outcome, monster: results.monster, stars: results.stars, survivor, rescued, fallen, earned: { carried, bonus }, online: true };
   if (profile.home) {
     const played = [...mine.map((p) => p.character), ...van];
     leaveForMission(profile, played);
@@ -290,6 +293,10 @@ export function finishOnlineGame(profile, results, you) {
   tidyPending(profile);
   return record;
 }
+
+// Their quirks with the ones gained tonight (a Resurrect's: none for a player who dropped, whose investigator never
+// really died).
+const withQuirks = (c, gained) => [...(c.quirks ?? []), ...gained.filter((q) => !(c.quirks ?? []).some((x) => x.id === q.id))].slice(0, QUIRK_MAX);
 
 // What this profile's Home Base sends to an online night with these investigators (`hunters`, `toc`: roster ids; the
 // server cleans it: server/investigator.js cleanHome): the hunters' Armory pieces, the Home Base synergies, and the
