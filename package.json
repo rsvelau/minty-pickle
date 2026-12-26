@@ -11,7 +11,10 @@
     "lint": "eslint src tests server",
     "build:player": "VITE_EDITION=player vite build --outDir dist-player",
     "dev:player": "VITE_EDITION=player vite",
-    "server": "node server/node.js"
+    "server": "node server/node.js",
+    "build:online": "VITE_EDITION=player VITE_SERVER_URL=/play vite build --outDir dist-online",
+    "online:check": "node tools/online-check.mjs",
+    "online": "npm run build:online && wrangler dev --port 8787"
   },
   "dependencies": {
     "three": "^0.170.0"
@@ -21,6 +24,7 @@
     "globals": "^15.14.0",
     "meshoptimizer": "^1.3.0",
     "vite": "^5.4.21",
+    "wrangler": "^4.177.0",
     "ws": "^8.23.1"
   }
 }

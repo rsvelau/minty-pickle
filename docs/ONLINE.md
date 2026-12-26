@@ -1,7 +1,7 @@
 # Online play
 
-The game server runs locally today (roadmap phase 2, online alpha). It isn't on the internet yet: that needs the
-Cloudflare and Supabase accounts (see "Going online" below). Everything here is tested without them.
+The game server is built for Cloudflare and runs there in full on this machine (`npm run online`). It isn't on the
+internet yet (see "Still to build"). Supabase comes later, with accounts.
 
 ## How it fits together
 - **The room** (`server/room.js`) is one game: its lobby, its seats, and the game itself. It has no networking of its
@@ -9,15 +9,23 @@ Cloudflare and Supabase accounts (see "Going online" below). Everything here is 
   (`src/game/rules.js`), so new monsters, weapons, cards and rules work online with no server change.
 - **The rooms** (`server/rooms.js`): every room on one host, five-letter codes (no I, O, 0 or 1, so they read aloud
   well), the first message of a connection (create or join), rooms closed after 30 minutes empty.
-- **The local host** (`server/node.js`): `npm run server` starts it at `ws://localhost:8787/play` (`/health` says
-  it's up). Online, a Cloudflare Durable Object will host the same rooms.
+- **On Cloudflare** (`server/worker.js`, `wrangler.jsonc`): one Worker serves the site and passes each `/play` connection
+  to its room, a Durable Object per game code (`/play?new=1` deals a code, `/play?code=ABCDE` joins). The room is saved
+  after every change, *then* the players are told, so a crash can't take back a move anyone has seen. When nobody acts
+  for about ten seconds the room naps: the players stay connected, and it's rebuilt from its save at the next message.
+  An alarm wakes it for what it must do by itself (a dropped player's grace, a bot, closing after 30 minutes empty).
+- **The local host** (`server/node.js`): `npm run server` starts the rooms alone at `ws://localhost:8787/play` (`/health`
+  says it's up), for the dev edition. `npm run online` builds the site into `dist-online/` and runs site and server
+  together at `http://localhost:8787`, in Cloudflare's own runtime.
 - **The browser's side** (`src/net/remoteSession.js`): connects, keeps a client id on the device (rejoining with it
-  gets your seat back), and offers a session shaped like the local one, so the play view can draw an online game.
+  gets your seat back), comes back by itself after a drop (0.4 s, then slower, for 20 minutes; at once when the phone
+  wakes or the network returns; a silent line counts as dropped after 35 s), and offers a session shaped like the local one, so the play view can draw an online game.
 
 ## The screens (`src/app/online.js`)
 - **Title → Play online**: your name, **Create a game** (you're the host) or **Join** with a five-letter code. The
   dev edition also has the server's address (default the local server); the player edition offers online play only
-  when built with `VITE_SERVER_URL`.
+  when built with `VITE_SERVER_URL` (`/play`: the site's own server; `npm run build:online`). After a page reload it
+  offers **Back to game ABCDE**.
 - **The lobby**: the code, big, with Copy; who's here (a dot for connected, host and you marked); a card per seat:
   take it with one of your investigators (only those who can play: not Demoralized, not fallen), change them, leave;
   the host also sets the number of investigators and the difficulty, can fill a seat with a bot playing one of
@@ -25,9 +33,9 @@ Cloudflare and Supabase accounts (see "Going online" below). Everything here is 
 - **In the game**: the same board, dock and sheets as a local game, drawing the server's game. A bar at the top says
   whose decision it is ("Your decision", "Waiting for Bo · Susan", "a bot is playing (Bo dropped)"), with the room's
   code; after a minute of waiting, a **Vote to skip** button. The controls wait while it isn't your decision, as
-  they do for a bot.
+  they do for a bot. While the connection is down the bar says Reconnecting.
 - **The menu**: Resume, or Leave the game (a bot plays your investigators; they're Demoralized afterwards). No
-  saves, Restart or Abandon: the server keeps the game. Dropped by accident: join again with the same code.
+  saves, Restart or Abandon: the server keeps the game. Dropped by accident: it reconnects by itself.
 - **The end**: the usual end screen; the rewards and the fallen are your own (`finishOnlineGame`); then Play online
   again, Look at the board, or Quit to title.
 
@@ -46,7 +54,8 @@ Cloudflare and Supabase accounts (see "Going online" below). Everything here is 
 - No turn timer. After 1 minute without an action from them, the other players can vote to skip; a majority lets a
   bot finish that turn (no penalty).
 - A player who drops is waited for 15 seconds, then a bot plays their seats until they rejoin. Their investigator is
-  Demoralized afterwards, but never dies for it, even if the bot's does.
+  Demoralized afterwards, but never dies for it, even if the bot's does. Leaving on purpose skips the 15 seconds.
+- In the lobby a dropped player keeps their seat (and the host's chair) for 2 minutes: they may be off sharing the code.
 - Seats: each player seats investigators from their own roster; the host can fill empty seats with bots playing the
   host's investigators. Two players can both bring a Mikey.
 - Settings are the default rules (online games can't change a rule mid-game); the host picks the number of
@@ -60,16 +69,31 @@ Cloudflare and Supabase accounts (see "Going online" below). Everything here is 
 - Players are sent `publicState` only: never the monster's identity before it's known, the evidence deck's order,
   the dice generator or the replay record.
 - A client's id is its own secret; others see a public id (p1, p2...), so no one can take another's seat.
-- A client on other rules is turned away with "reload to update"; a game in progress keeps its rules.
-- A room can be rebuilt from its saved replay record (`persist` / `restore`), after a restart or on another machine.
+- An investigator from a browser is checked and copied field by field (`server/investigator.js`): real grades, quirks,
+  synergies and recipes only, injuries in range, no markup in names; a starter always has their card's grades. A
+  survivor's grades are taken at their word until rosters live on the server.
+- An action the rules choke on is refused, and the game goes back to how it was before it.
+- Only the site's own pages (and localhost) may connect from a browser.
+- The same player in a second tab takes over; the first stops.
+- A client on other rules is turned away with "reload to update". **An update that raises `RULES_VERSION` ends the games
+  under way** (their players are told to start a new one): publish those when nobody is playing.
+- A room can be rebuilt from what it saved (`persist` / `restore`), after a restart, a nap or on another machine.
 
 ## Tested
 `tests/server.test.js`: a full online night (two players, two bot seats) where everyone sees the same game and the
 server's record replays; who may act; dropping and rejoining; voting past an idle player; rebuilding a room; rules
-mismatch; each player's campaign; and the real WebSocket server with the browser client.
+mismatch; each player's campaign; and the real WebSocket server with the browser client. `tests/serverSafety.test.js`:
+tampered investigators and actions, the Skull difficulty, dropping out of the lobby, leaving, naps, reconnecting.
+
+`npm run online:check` (half a minute, not in `npm test`): three whole nights at once in Cloudflare's own runtime, with
+the server killed and restarted in the middle and a nap; run it after changing anything in `server/` or `src/net/`.
 
 ## Still to build
 - [x] Lobby and online screens in the game: create or join with a code, seats, the vote button, the results.
 - [x] Bot pacing (below).
-- [ ] Going online: Cloudflare (the rooms as Durable Objects, the website), Supabase (sign-in, profiles in the cloud,
-  campaign results settled on the server instead of each browser).
+- [x] The server on Cloudflare (Durable Objects), games saved, automatic reconnecting.
+- [ ] Publishing it: the account's `workers.dev` address, the first deploy.
+- [ ] Not carried into an online night yet: the Armory's field gear, the TOC, Home Base's recipes and synergies (without
+  them every recipe an investigator knows is open).
+- [ ] Limits against abuse (rooms made per minute, messages per second), error reports.
+- [ ] Supabase: sign-in, profiles in the cloud, campaign results settled on the server instead of each browser.

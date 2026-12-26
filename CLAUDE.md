@@ -25,6 +25,8 @@ this file is the working guide.
 ## Commands
 - Tests: `npm test` (node --test). Keep them all passing.
 - Dev server: `npx vite --port 5179`. Player edition: `npm run dev:player`.
+- Online: `npm run online` (site + game server in Cloudflare's runtime, port 8787); `npm run online:check` after any change to
+  `server/` or `src/net/` (docs/ONLINE.md).
 - Playtests (expert bots, headless): `BOT=expert node tools/playtest.mjs <games> <monster ids|all> <team sizes>`
   e.g. `BOT=expert node tools/playtest.mjs 10 lesser-rakshasa 4`. Env options:
   `TEAM_GRADE=C` (four investigators, every stat at that grade), `TEAM_STAT=sleuthing:S` (override single stats),

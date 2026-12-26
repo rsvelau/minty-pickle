@@ -3,7 +3,7 @@
 import globals from 'globals';
 
 export default [
-  { ignores: ['dist/**', 'node_modules/**'] },
+  { ignores: ['dist/**', 'dist-player/**', 'dist-online/**', '.wrangler/**', 'node_modules/**'] },
   {
     files: ['**/*.js'],
     languageOptions: {

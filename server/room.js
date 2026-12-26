@@ -1,6 +1,6 @@
 // A game room: the online game's authority (roadmap phase 2, designer's online rules of 2026-12-02).
 //
-// Pure logic, no networking: whatever hosts it (server/node.js locally; a Cloudflare Durable Object later) passes
+// Pure logic, no networking: whatever hosts it (server/node.js locally, server/worker.js on Cloudflare) passes
 // messages in with receive() and delivers what send() gives it. The rules are the game's own (src/game/rules.js):
 // the room only decides WHO may act, and lets bots act for the seats no one is playing.
 //
@@ -10,7 +10,8 @@
 //   { kind: 'seat', seat, character }               take a seat with one of your own investigators (character data)
 //   { kind: 'botSeat', seat, character }            host: a bot plays this seat, as one of the host's investigators
 //   { kind: 'leaveSeat', seat }
-//   { kind: 'settings', players?, stars? }          host: how many investigators (1–4), the monster's stars (0 any)
+//   { kind: 'leave' }                               going on purpose: no waiting for them to come back
+//   { kind: 'settings', players?, stars? }          host: how many investigators (1–4), the monster's stars (0 any, 6 the Skull)
 //   { kind: 'start' }                               host
 //   { kind: 'action', action }                      a game action (rules.js ACTIONS) for a seat you hold
 //   { kind: 'voteSkip' }                            the player to act has been idle a minute: let a bot finish their turn
@@ -27,11 +28,12 @@
 import { newGame, applyAction, sacrificeSeat, ACTIONS, RULES_VERSION } from '../src/game/rules.js';
 import { publicState } from '../src/game/mystery.js';
 import { makeBot } from '../src/game/bot.js';
-import { replay } from '../src/game/replay.js';
-import { MONSTER_CARDS } from '../src/game/cards/monsters.js';
+import { cleanInvestigator, cleanName } from './investigator.js';
+import { MONSTER_CARDS, SKULL } from '../src/game/cards/monsters.js';
 
 export const IDLE_MS = 60_000;        // a player idle this long can be voted past
 export const DROP_GRACE_MS = 15_000;  // a dropped player's seat waits this long before a bot steps in
+export const LOBBY_GRACE_MS = 120_000;  // in the lobby, a dropped player's seat is kept this long (they may be off sharing the code)
 const BOT_STEPS = 5000;               // the most actions bots take in one go (a guard against a loop)
 
 // Who must act now: the player answering a discard or the Sacrificial Fetish, else whoever's turn it is.
@@ -76,6 +78,7 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
   const toAll = (msg) => { for (const [id, c] of clients) if (c.connected) send(id, msg); };
   const announce = () => toAll({ kind: 'room', room: roomInfo() });
   const error = (id, e) => { send(id, { kind: 'error', error: e }); return false; };
+  const turnAway = (id, e) => { send(id, { kind: 'error', error: e, fatal: true }); return false; };
   const view = () => publicState(game.state);
   // `by`: who acted ({ seat, bot, type }), so screens can pace a bot's moves.
   const update = (events, by = null) => { seq++; toAll({ kind: 'update', seq, state: view(), events, by }); };
@@ -85,13 +88,12 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
   // --- joining and leaving ---------------------------------------------------------------------
   function join(clientId, { name = 'Player', rulesVersion } = {}) {
     if (rulesVersion !== RULES_VERSION) {
-      send(clientId, { kind: 'error', error: `this game needs rules ${RULES_VERSION} (you have ${rulesVersion}): reload to update`, fatal: true });
-      return false;
+      return turnAway(clientId, `this game needs rules ${RULES_VERSION} (you have ${rulesVersion}): reload to update`);
     }
     const known = clients.get(clientId);
-    if (!known && phase !== 'lobby') return error(clientId, 'that game has already started');
-    if (!known && clients.size >= 8) return error(clientId, 'the room is full');
-    clients.set(clientId, { pid: known?.pid ?? `p${nextPid++}`, name: String(name).slice(0, 40), connected: true });
+    if (!known && phase !== 'lobby') return turnAway(clientId, 'that game has already started');
+    if (!known && clients.size >= 8) return turnAway(clientId, 'the room is full');
+    clients.set(clientId, { pid: known?.pid ?? `p${nextPid++}`, name: cleanName(name, 40), connected: true });
     host ??= clientId;
     send(clientId, { kind: 'welcome', code, you: pidOf(clientId) });
     announce();
@@ -100,23 +102,32 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     pump();
     return true;
   }
-  function leave(clientId) {
+  function leave(clientId, { forGood = false } = {}) {
     const c = clients.get(clientId);
-    if (!c) return;
+    if (!c?.connected) return;   // (someone who left on purpose, then hung up: already gone)
     c.connected = false;
-    c.leftAt = now();
-    if (phase === 'lobby') {
-      clients.delete(clientId);
-      for (let k = 0; k < 4; k++) if (seats[k]?.owner === clientId) seats[k] = null;
-      if (host === clientId) host = [...clients.keys()][0] ?? null;
-    }
+    // Gone on purpose: no grace, a bot steps in at once (in the lobby, their seat is free).
+    c.leftAt = forGood ? now() - DROP_GRACE_MS : now();
+    if (forGood && phase === 'lobby') forget(clientId);
     votes.delete(clientId);
     announce();
+    if (forGood) pump();
+  }
+  function forget(clientId) {
+    clients.delete(clientId);
+    for (let k = 0; k < 4; k++) if (seats[k]?.owner === clientId) seats[k] = null;
+    if (host === clientId) host = ([...clients].find(([, c]) => c.connected) ?? [...clients][0])?.[0] ?? null;
+  }
+  // The lobby: whoever has been gone too long gives up their seat (and the host's chair), once someone is there to see it.
+  function tidyLobby() {
+    if (phase !== 'lobby' || ![...clients.values()].some((c) => c.connected)) return;
+    const gone = [...clients].filter(([, c]) => !c.connected && now() - c.leftAt >= LOBBY_GRACE_MS);
+    for (const [id] of gone) forget(id);
+    if (gone.length) announce();
   }
   const connected = (id) => !!clients.get(id)?.connected;
 
   // --- the lobby ------------------------------------------------------------------------------
-  const validCharacter = (c) => c && typeof c.id === 'string' && typeof c.name === 'string' && c.stats && typeof c.stats === 'object';
   function lobby(clientId, msg) {
     if (phase !== 'lobby') return error(clientId, 'the game has started');
     const isHost = clientId === host;
@@ -127,10 +138,11 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
         if (k < 0 || k >= settings.players) return error(clientId, 'no such seat');
         if (msg.kind === 'botSeat' && !isHost) return error(clientId, 'only the host seats bots');
         if (seats[k] && seats[k].owner !== clientId && !(isHost && seats[k].bot)) return error(clientId, 'that seat is taken');
-        if (!validCharacter(msg.character)) return error(clientId, 'pick an investigator');
+        const character = cleanInvestigator(msg.character);
+        if (!character) return error(clientId, 'pick an investigator');
         // Not the same investigator twice from one roster.
-        if (seats.some((s, j) => j !== k && s?.owner === clientId && s.character.id === msg.character.id)) return error(clientId, `${msg.character.name} is already seated`);
-        seats[k] = { owner: clientId, character: JSON.parse(JSON.stringify(msg.character)), bot: msg.kind === 'botSeat' };
+        if (seats.some((s, j) => j !== k && s?.owner === clientId && s.character.id === character.id)) return error(clientId, `${character.name} is already seated`);
+        seats[k] = { owner: clientId, character, bot: msg.kind === 'botSeat' };
         break;
       }
       case 'leaveSeat':
@@ -142,7 +154,7 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
           settings.players = Math.max(1, Math.min(4, msg.players | 0));
           for (let j = settings.players; j < 4; j++) seats[j] = null;
         }
-        if (msg.stars != null) settings.stars = Math.max(0, Math.min(5, msg.stars | 0));
+        if (msg.stars != null) settings.stars = Math.max(0, Math.min(SKULL, msg.stars | 0));
         break;
       case 'start':
         if (!isHost) return error(clientId, 'only the host starts the game');
@@ -197,7 +209,15 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     return true;
   }
   function apply(a, clientId = null) {
-    const r = applyAction(game.state, game.board, a);
+    // An action the rules choke on (a malformed one from a tampered browser, or a bug) must not take the night down:
+    // the game goes back to how it was before it.
+    const before = JSON.stringify(game.state);
+    let r;
+    try { r = applyAction(game.state, game.board, a); } catch (err) {
+      console.error(`room ${code}: ${a.type} threw`, err);
+      game.state = JSON.parse(before);
+      r = { ok: false, error: "that can't be done" };
+    }
     if (!r.ok) return clientId ? error(clientId, r.error) : false;
     if (clientId) lastBotType = '';   // a player acted: the next bot run starts with a short pause
     moved();
@@ -227,7 +247,9 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     const seat = actorSeat(game.state);
     if (!botsTurn(seat)) return false;
     if (!seats.at(seat).bot && !skipping.has(seat)) dropped.add(seat);
-    const a = game.bot.act(view()) ?? { type: 'end' };
+    let a = null;
+    try { a = game.bot.act(view()); } catch (err) { console.error(`room ${code}: the bot threw`, err); }
+    a ??= { type: 'end' };
     lastBotType = a.type;
     if (apply({ ...a, seat })) return true;
     lastBotType = 'end';
@@ -296,10 +318,21 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
       if (!msg || typeof msg !== 'object' || !clients.has(clientId)) return false;
       if (msg.kind === 'action') return action(clientId, msg);
       if (msg.kind === 'voteSkip') return voteSkip(clientId);
+      if (msg.kind === 'leave') { leave(clientId, { forGood: true }); return true; }
       return lobby(clientId, msg);
     },
     // Call every second or so: dropped players' grace runs out, the idle clock is shown.
-    tick() { pump(); },
+    tick() { tidyLobby(); pump(); },
+    // When tick() is next needed (a time, or null): for a host that sleeps between messages (server/worker.js).
+    nextTick() {
+      const gone = [...clients.values()].filter((c) => !c.connected);
+      if (phase === 'lobby') return gone.length && gone.length < clients.size ? Math.min(...gone.map((c) => c.leftAt)) + LOBBY_GRACE_MS : null;
+      if (phase !== 'playing' || !game) return null;
+      const seat = actorSeat(game.state);
+      if (botsTurn(seat)) return now() + 5000;   // its timer is running: this is the safety net
+      const c = clients.get(seats.at(seat)?.owner);
+      return c && !c.connected ? c.leftAt + DROP_GRACE_MS : null;
+    },
     // The room is closing: no bot timer left behind.
     dispose() { if (botTimer) { clearTimer(botTimer); botTimer = null; } },
     get phase() { return phase; },
@@ -307,24 +340,33 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     get results() { return results; },
     info: roomInfo,
     empty: () => ![...clients.values()].some((c) => c.connected),
-    // What a host keeps to rebuild the room (a restart, another machine): the lobby and the game's replay record.
-    persist: () => ({ code, host, phase, settings: { ...settings }, seats: JSON.parse(JSON.stringify(seats)), clients: [...clients].map(([id, c]) => [id, c.name, c.pid]),
-      layout: game?.layout ?? null, ids: game?.ids ?? null, record: game ? JSON.parse(JSON.stringify(game.state.replay)) : null, dropped: [...dropped], results }),
-    restore(saved) {
-      host = saved.host; phase = saved.phase; Object.assign(settings, saved.settings);
+    // What a host keeps to rebuild the room (a restart, a nap, another machine): the lobby, and the whole game (its
+    // secrets and replay record too: never sent to anyone).
+    persist: () => JSON.parse(JSON.stringify({
+      rulesVersion: RULES_VERSION, code, host, phase, settings, seats, seq, idleSince, results,
+      clients: [...clients].map(([id, c]) => ({ id, pid: c.pid, name: c.name, leftAt: c.connected ? null : c.leftAt })),
+      layout: game?.layout ?? null, ids: game?.ids ?? null, state: game?.state ?? null,
+      votes: [...votes], skipping: [...skipping], dropped: [...dropped],
+    })),
+    // `connected`: the clients whose connection outlived the room's memory (a nap); everyone else has to rejoin, and
+    // their grace runs from now. False: the save is from other rules, and its game can't go on.
+    restore(saved, { connected = [] } = {}) {
+      if (saved.rulesVersion !== RULES_VERSION) return false;
+      host = saved.host; phase = saved.phase; seq = saved.seq; idleSince = saved.idleSince; results = saved.results ?? null;
+      Object.assign(settings, saved.settings);
       saved.seats.forEach((s, k) => { seats[k] = s; });
-      for (const [id, name, pid] of saved.clients) clients.set(id, { pid, name, connected: false, leftAt: now() });
-      nextPid = 1 + Math.max(0, ...saved.clients.map(([, , pid]) => Number(String(pid).slice(1)) || 0));
-      for (const k of saved.dropped ?? []) dropped.add(k);
-      results = saved.results ?? null;
-      if (saved.record) {
+      const live = new Set(connected);
+      for (const c of saved.clients) clients.set(c.id, { pid: c.pid, name: c.name, connected: live.has(c.id), leftAt: c.leftAt ?? now() });
+      nextPid = 1 + Math.max(0, ...saved.clients.map((c) => Number(c.pid.slice(1)) || 0));
+      for (const id of saved.votes) votes.add(id);
+      for (const k of saved.skipping) skipping.add(k);
+      for (const k of saved.dropped) dropped.add(k);
+      if (saved.state) {
         const board = makeBoard(saved.layout);
-        const r = replay(board, saved.record);
-        if (!r.ok) throw new Error(`can't rebuild the game: ${r.error}`);
-        game = { state: r.state, board, layout: saved.layout, bot: makeBot(board, { expert: true }), ids: saved.ids };
+        game = { state: saved.state, board, layout: saved.layout, bot: makeBot(board, { expert: true }), ids: saved.ids };
         lastActor = actorSeat(game.state);
-        idleSince = now();
       }
+      return true;
     },
   };
 }

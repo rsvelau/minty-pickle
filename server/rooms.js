@@ -1,4 +1,4 @@
-// All the rooms on one host, and the first message of a connection (server/room.js is one room).
+// All the rooms on one host (the local server; on Cloudflare each room is its own object: server/worker.js), and the first message of a connection (server/room.js is one room).
 //
 // A connection's first message creates a room or joins one:
 //   { kind: 'create', clientId, name, rulesVersion }
@@ -8,23 +8,26 @@
 import { createRoom } from './room.js';
 
 export const ROOM_IDLE_MS = 30 * 60_000;
-const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no I, O, 0, 1: read aloud without mistakes
+export const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no I, O, 0, 1: read aloud without mistakes
+
+export const okId = (id) => typeof id === 'string' && id.length >= 8 && id.length <= 64;
+// How a connection ends when the same player opens the game somewhere else: it must not try to come back.
+export const REPLACED = 4001;
 
 export function createRooms({ makeBoard, layouts = [], random = Math.random, now = Date.now, botPace = null, setTimer, clearTimer }) {
-  const rooms = new Map();   // code → { room, sockets: Map(clientId → send), emptySince }
+  const rooms = new Map();   // code → { room, sockets: Map(clientId → { send, end }), emptySince }
   const newCode = () => {
     for (;;) {
       const code = Array.from({ length: 5 }, () => CODE_LETTERS[Math.floor(random() * CODE_LETTERS.length)]).join('');
       if (!rooms.has(code)) return code;
     }
   };
-  const okId = (id) => typeof id === 'string' && id.length >= 8 && id.length <= 64;
 
-  // A new connection. `send(message)` delivers to it. Returns { receive(message), close() }.
-  function connect(send) {
+  // A new connection. `send(message)` delivers to it; `end(code)` closes it. Returns { receive(message), close() }.
+  function connect(send, end = () => {}) {
     let entry = null;
     let clientId = null;
-    const fail = (error) => send({ kind: 'error', error });
+    const fail = (error) => { send({ kind: 'error', error, fatal: true }); end(1000); };
     return {
       receive(msg) {
         if (!msg || typeof msg !== 'object') return;
@@ -33,7 +36,7 @@ export function createRooms({ makeBoard, layouts = [], random = Math.random, now
           if (msg.kind === 'create') {
             const code = newCode();
             const e = { sockets: new Map(), emptySince: null };
-            e.room = createRoom({ code, makeBoard, layouts, random, now, botPace, setTimer, clearTimer, send: (id, m) => e.sockets.get(id)?.(m) });
+            e.room = createRoom({ code, makeBoard, layouts, random, now, botPace, setTimer, clearTimer, send: (id, m) => e.sockets.get(id)?.send(m) });
             rooms.set(code, e);
             entry = e;
           } else if (msg.kind === 'join') {
@@ -41,9 +44,10 @@ export function createRooms({ makeBoard, layouts = [], random = Math.random, now
             if (!entry) return fail('no game with that code');
           } else return fail('create or join a room first');
           clientId = msg.clientId;
-          entry.sockets.set(clientId, send);
+          entry.sockets.get(clientId)?.end(REPLACED);
+          entry.sockets.set(clientId, { send, end });
           entry.emptySince = null;
-          if (!entry.room.join(clientId, msg)) { entry.sockets.delete(clientId); entry = null; clientId = null; }
+          if (!entry.room.join(clientId, msg)) { entry.sockets.delete(clientId); entry = null; clientId = null; end(1000); }
           return;
         }
         entry.room.receive(clientId, msg);
@@ -51,7 +55,7 @@ export function createRooms({ makeBoard, layouts = [], random = Math.random, now
       close() {
         if (!entry) return;
         // Only this connection's: a newer one for the same client (a reconnect) keeps the seat.
-        if (entry.sockets.get(clientId) !== send) return;
+        if (entry.sockets.get(clientId)?.send !== send) return;
         entry.sockets.delete(clientId);
         entry.room.leave(clientId);
         if (entry.room.empty()) entry.emptySince = now();

@@ -129,8 +129,8 @@ stars fade out on the way down.
 - **Replays** (`src/game/replay.js`): every game carries its setup and every action, and plays back to the same
   state from them (checked for every monster; `REPLAY=1` in the playtest tool). The ground work for a game server.
 - **Online play** (docs/ONLINE.md; `server/`, `src/net/remoteSession.js`): a game server that runs the same rules
-  (`npm run server`, locally for now): rooms with five-letter codes, seats from each player's own roster, bots for
-  empty and dropped seats, a vote to skip an idle player, rooms rebuilt from their replay. Title → Play online: create or
+  (`npm run online`: site and server together, as on Cloudflare; not published yet): rooms with five-letter codes, seats from each player's own roster, bots for
+  empty and dropped seats, a vote to skip an idle player, rooms saved after every move, dropped players reconnected by themselves. Title → Play online: create or
   join by code, the lobby, and the game with a bar saying whose decision it is.
 - **The Shambler** (`src/game/shambler.js`): an Anomaly with no actions. It chases the nearest investigator (4 spaces
   at midnight, +1 every other turn), Envelops whoever it reaches (Encumbered: one die), splits in two when hit by three different

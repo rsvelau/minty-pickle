@@ -1,6 +1,6 @@
 // The game server on this computer (local development): node server/node.js [port]  (default 8787).
-// WebSocket at ws://localhost:<port>/play; GET /health says it's up. A Cloudflare Durable Object will host the same
-// rooms online (server/room.js has no networking of its own).
+// WebSocket at ws://localhost:<port>/play; GET /health says it's up. Online, server/worker.js hosts the same
+// rooms on Cloudflare (server/room.js has no networking of its own).
 import { createServer } from 'http';
 import { readFileSync } from 'fs';
 import { WebSocketServer } from 'ws';
@@ -24,8 +24,8 @@ export function startServer(port = 8787, { pace = true } = {}) {
   });
   const wss = new WebSocketServer({ server: http, path: '/play', maxPayload: 64 * 1024 });
   wss.on('connection', (ws) => {
-    const conn = rooms.connect((msg) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg)); });
-    ws.on('message', (data) => { let msg; try { msg = JSON.parse(String(data)); } catch { return; } conn.receive(msg); });
+    const conn = rooms.connect((msg) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg)); }, (code) => ws.close(code));
+    ws.on('message', (data) => { if (String(data) === 'ping') { ws.send('pong'); return; } let msg; try { msg = JSON.parse(String(data)); } catch { return; } conn.receive(msg); });
     ws.on('close', () => conn.close());
   });
   const timer = setInterval(() => rooms.tick(), 1000);

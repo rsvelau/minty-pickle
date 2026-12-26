@@ -22,6 +22,8 @@ const BUILT_URL = env.VITE_SERVER_URL || '';
 export const LOCAL_URL = 'ws://localhost:8787/play';
 // Where the game server is (null: online play isn't offered).
 export function serverUrl() {
+  // ('/play': the site's own server, wherever it is: server/worker.js.)
+  if (BUILT_URL.startsWith('/')) return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${BUILT_URL}`;
   if (BUILT_URL) return BUILT_URL;
   return DEV ? storage.prefs.get('serverUrl', LOCAL_URL) : null;
 }
@@ -54,6 +56,7 @@ function connect(join, name) {
     onRoom: (room) => {
       opened = true;
       lastRoom = room;
+      if (room.phase !== 'over') rememberGame(room.code);
       if (!inGame && room.phase === 'lobby') showLobby();
       drawBar();
     },
@@ -72,22 +75,38 @@ function connect(join, name) {
       drain();
     },
     onEnd: (results) => {
+      rememberGame(null);
       const pend = finishOnlineGame(currentProfile(), results, conn?.you);
       if (pend) saveProfile();
     },
     onError: (error, fatal) => {
       toast(error);
-      if (fatal || !opened) { disconnect(); if (!inGame) showOnline(); }
+      if (!fatal && opened) return;
+      if (fatal) rememberGame(null);   // that game is gone, or not for us
+      if (inGame) return;              // (onClose follows: the board stays up to look at)
+      disconnect();
+      showOnline();
     },
-    onClose: () => {
+    onDrop: () => { drawBar(); if (!inGame) toast('Lost the connection: trying again…'); },
+    onBack: () => { drawBar(); toast('Back in the game.'); },
+    onClose: (why) => {
       if (!conn) return;
-      toast(inGame ? 'Lost the connection to the game. Rejoin with the same code: your seat is kept for you.' : 'Lost the connection to the server.');
+      toast(why === 'replaced' ? 'You opened this game somewhere else, so it stopped here.'
+        : inGame ? 'Lost the connection to the game. Play online → Join with the same code to try again.' : 'Can\'t reach the game server.');
       const code = conn.code;
       conn = null;
       drawBar();
       if (!inGame) showOnline(code);
     },
   });
+}
+// The game this player is in, kept on the device: after a reload (a phone closes tabs it isn't showing), Play online
+// offers the way back. Forgotten when the game ends, or when they leave it.
+const REMEMBER_MS = 60 * 60_000;
+const rememberGame = (code) => storage.prefs.set('onlineGame', code ? { code, at: Date.now() } : null);
+function rememberedGame() {
+  const g = storage.prefs.get('onlineGame', null);
+  return g?.code && Date.now() - g.at < REMEMBER_MS ? g.code : '';
 }
 // --- playback: a bot's moves at this player's Bot speed -------------------------------------------------
 // The server paces its bots (server/room.js BOT_PACE, like Fast); this device plays each bot update out and lets it
@@ -129,6 +148,7 @@ export function leaveGame() {
 // Leave the room (the seat is played by a bot if a game is on: the server's rules).
 export function disconnect() {
   const c = conn;
+  if (c) rememberGame(null);
   conn = null;
   inGame = false;
   lastRoom = null;
@@ -142,6 +162,7 @@ export function disconnect() {
 export function showOnline(code = '') {
   const prof = currentProfile();
   const name = storage.prefs.get('onlineName', prof.name);
+  const back = code || rememberedGame();
   shell.openScreen(`
     <button class="screen-back" data-back>‹ Back</button>
     <h2 class="screen-title">Play online</h2>
@@ -149,7 +170,8 @@ export function showOnline(code = '') {
     <h3 class="screen-sub">Your name</h3>
     <input type="text" id="onName" class="screen-input" maxlength="40" value="${esc(name)}" autocomplete="nickname" />
     <div class="screen-menu on-menu">
-      <button class="primary" id="onCreate" data-focus>Create a game<small>You're the host: you pick the settings and start</small></button>
+      ${back ? `<button class="primary" id="onBack" data-focus>Back to game ${esc(back)}<small>You were in this game: your seat is kept for you</small></button>` : ''}
+      <button class="primary" id="onCreate"${back ? '' : ' data-focus'}>Create a game<small>You're the host: you pick the settings and start</small></button>
     </div>
     <h3 class="screen-sub">Join a game</h3>
     <div class="save-map">
@@ -166,6 +188,7 @@ export function showOnline(code = '') {
       if (DEV) storage.prefs.set('serverUrl', el.querySelector('#onUrl').value.trim() || LOCAL_URL);
       return n;
     };
+    el.querySelector('#onBack')?.addEventListener('click', () => connect({ code: back }, who()));
     el.querySelector('#onCreate').addEventListener('click', () => connect({ create: true }, who()));
     const join = () => {
       const c = el.querySelector('#onCode').value.trim().toUpperCase();
@@ -271,7 +294,8 @@ function drawBar() {
   const idle = Math.floor((Date.now() - actorSince) / 1000);
   const voted = room?.votes?.includes(conn.you);
   let html;
-  if (mine && !room?.skipping?.includes(seat)) html = `<b>Your decision</b> · ${esc(pl.name)}`;
+  if (conn.dropped) html = '<b>Reconnecting…</b> <span>your seat is kept for you</span>';
+  else if (mine && !room?.skipping?.includes(seat)) html = `<b>Your decision</b> · ${esc(pl.name)}`;
   else if (botting) html = `<span>${esc(pl.name)}: a bot is playing${s?.bot ? '' : owner && !owner.connected ? ` (${esc(owner.name)} dropped)` : ' (skipped)'}</span>`;
   else {
     html = `<span>Waiting for <b>${esc(owner?.name ?? 'a player')}</b> · ${esc(pl.name)}</span>`;

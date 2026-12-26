@@ -3,3 +3,6 @@ dist/
 .DS_Store
 dist-player
 __pycache__/
+dist-online
+.wrangler/
+.dev.vars*
