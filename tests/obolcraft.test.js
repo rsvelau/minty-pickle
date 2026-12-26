@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
-import { RECIPES, RECIPE_BY_ID, autoPay, payFits, tocCost } from '../src/game/obolcraft.js';
+import { RECIPES, RECIPE_BY_ID, autoPay, payFits, recipeKnown, tocCost } from '../src/game/obolcraft.js';
 
 const setup = (players = 2) => {
   const g = new GridState(20, 26);
@@ -78,4 +78,10 @@ test('resurrect a dead player at your location', () => {
   assert.equal(b.dead, false);
   assert.equal(b.pos, a.pos);
   assert.deepEqual(b.injuries, { P: 0, M: 0, S: 0 });
+});
+
+test('only the recipes unlocked in this hunt are listed (no list: all of them)', () => {
+  const known = (config) => RECIPES.filter((r) => recipeKnown({ config }, r)).map((r) => r.id);
+  assert.deepEqual(known({ recipes: ['heal-P', 'heal-M', 'heal-S'] }), ['heal-P', 'heal-M', 'heal-S']);
+  assert.equal(known({}).length, RECIPES.length);
 });

@@ -106,6 +106,9 @@ export function payFor(pl, recipe, state = null) {
   return pick(0, []);
 }
 
+// Is the recipe unlocked in this hunt? The Alchemy tab lists only those that are (designer, 2026-12-26).
+export const recipeKnown = (state, recipe) => !Array.isArray(state?.config?.recipes) || state.config.recipes.includes(recipe.id);
+
 // Why the recipe can't be used right now (null if it can).
 export function blocked(state, pl, recipe) {
   if (recipe.heal === 'S' && playerHas(pl, 'grave-chill')) return 'Grave Chill: Spiritual injuries can’t be healed';
@@ -113,7 +116,7 @@ export function blocked(state, pl, recipe) {
   if (recipe.resurrect && !state.players.some((p) => p.dead)) return 'No one has died';
   if (recipe.draw && !state.decks?.equipment?.length) return 'The Equipment deck is empty';
   // Home Base: the Apothecary decides which recipes exist in this hunt (config.recipes; absent: all of them).
-  if (Array.isArray(state.config?.recipes) && !state.config.recipes.includes(recipe.id)) return 'Not unlocked at the Apothecary';
+  if (!recipeKnown(state, recipe)) return 'Not unlocked at the Apothecary';
   if (!payFor(pl, recipe, state)) return playerHas(pl, 'hoarder') && autoPay(recipeFor(pl, recipe, state), pl.inventory.obolcraft) ? 'Hoarder: it would spend the last of a colour' : 'Not enough Obols';
   return null;
 }

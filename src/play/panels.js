@@ -7,7 +7,7 @@ import { cellLabel } from '../core/state.js';
 import { OBOLS, monsterDef, obolCounts, OBOL_TYPES, INVENTORY_TABS } from './play.js';
 import { evidenceLabel, ATTACK_TYPES, LAIRS, OBSERVATIONS } from '../game/cards/evidence.js';
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
-import { RECIPE_BY_ID, RECIPES, blocked as craftBlocked, ANY, payFits, payFor, recipeFor } from '../game/obolcraft.js';
+import { RECIPE_BY_ID, RECIPES, blocked as craftBlocked, ANY, payFits, payFor, recipeFor, recipeKnown } from '../game/obolcraft.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS, starsText, starLabel } from '../game/cards/monsters.js';
 import { matchesEvidence, foundOf } from '../game/mystery.js';
 import { TIERS, TIER_INFO, splitAttacks } from '../game/attackTiers.js';
@@ -810,9 +810,9 @@ export function obolcraftHTML(pl) {
   const canAct = mine && ['idle', 'slotting', 'choosing', 'asking'].includes(s.phase); // before rolling or at any stop
   const summary = `<div class="inv-summary">${OBOL_TYPES.map((t) =>
     `<span class="obol-count${counts[t] ? '' : ' zero'}">${obolHTML(t)}${OBOLS[t].label} ${counts[t]}</span>`).join('')}</div>`;
-  // Recipes you can craft now come first; the rest say what's missing.
+  // Recipes you can craft now come first; the rest say what's missing. (Those not unlocked yet aren't listed.)
   const whyOf = (r) => craftBlocked(play.session.state ?? s, pl, r); // the game state itself: it holds the decks
-  const recipes = [...RECIPES].sort((x, y) => (whyOf(x) ? 1 : 0) - (whyOf(y) ? 1 : 0)).map((r) => {
+  const recipes = RECIPES.filter((r) => recipeKnown(play.session.state, r)).sort((x, y) => (whyOf(x) ? 1 : 0) - (whyOf(y) ? 1 : 0)).map((r) => {
     const why = whyOf(r);
     // Which named colours are short, to dim them.
     const have = { ...counts };
