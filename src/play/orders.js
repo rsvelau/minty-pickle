@@ -38,7 +38,7 @@ export function orderChip(s, p) {
   return `<span class="ts-order" title="${esc({ search: 'Searching around', with: 'Staying with', guard: 'Guarding', bring: 'Bringing' }[o.kind])} ${esc(word)}">${ORDER_ICONS[o.kind]} ${esc(word)}</span>`;
 }
 
-let who = 'all', bringing = false, open = false, walkTo = -1;
+let who = 'all', bringing = false, open = false;
 const send = (a) => { const r = play.session.dispatch({ ...a, seat: undefined }); if (!r.ok) toast(r.error); return r.ok; };
 const chosen = (s) => (who === 'all' ? crew(s) : [s.players[who]].filter(up));
 function give(order) {
@@ -47,19 +47,21 @@ function give(order) {
   for (const p of chosen(s)) if (send({ type: 'order', to: p.seat, order })) ok++;
   if (ok) closeOrders();
 }
-// `cell`: they were tapped on the board, on a space you can reach (then you can also walk there).
-export function openOrders(seat = null, cell = -1) {
+// A companion's space, when it's one you can walk to right now, or -1: their sheet offers "Move here" (designer,
+// 2026-12-26: always while it's in reach, however the sheet was opened).
+const walkCell = (p) => (p?.bot && up(p) && (reachNow()?.field.get(p.pos)?.cost ?? 0) > 0 ? p.pos : -1);
+export function openOrders(seat = null) {
   const s = st();
   if (!ordersOn(s) || cellPicking()) return;
   who = seat !== null && up(s.players[seat]) ? seat : crew(s).length === 1 ? crew(s)[0].seat : 'all';
-  bringing = false; open = true; walkTo = cell;
+  bringing = false; open = true;
   renderOrders();
 }
 // A companion tapped on the board, from above: their orders. True if there was one there.
 export function tapCompanion(cell) {
   const s = st(), p = ordersOn(s) && play.topOn() ? s.players.find((x) => x.bot && up(x) && x.pos === cell) : null;
   if (!p) return false;
-  openOrders(p.seat, (reachNow()?.field.get(cell)?.cost ?? 0) > 0 ? cell : -1);
+  openOrders(p.seat);
   return true;
 }
 export function closeOrders() { open = false; renderOrders(); }
@@ -101,7 +103,7 @@ export function renderOrders() {
     const none = who === 'all' && !bots.length;
     const any = chosen(s).some((x) => x.order);
     const my = me?.name ?? 'you';
-    body = `<p class="or-now">${now}</p>${walkTo >= 0 && p?.pos === walkTo ? `<button type="button" class="or-walk" data-walk>🚶 Walk to ${esc(p.name)}</button>` : ''}<div class="or-grid">` +
+    body = `<p class="or-now">${now}</p>${walkCell(p) >= 0 ? '<button type="button" class="or-walk" data-walk>🚶 Move here</button>' : ''}<div class="or-grid">` +
       `<button type="button" data-kind="search" ${none ? 'disabled' : ''}><b>🔎 Search here</b><small>Pick a space on the board</small></button>` +
       `<button type="button" data-kind="with" ${me && !none ? '' : 'disabled'}><b>👣 Stay with me</b><small>Beside ${esc(my)}, wherever you go</small></button>` +
       `<button type="button" data-kind="guard" ${me && !none ? '' : 'disabled'}><b>🛡 Guard me</b><small>Fight what comes near ${esc(my)}</small></button>` +
@@ -127,7 +129,7 @@ export function initOrders() {
     if (!b || b.disabled || !s) return;
     const d = b.dataset, me = lead(s);
     if (d.x !== undefined) closeOrders();
-    else if (d.walk !== undefined) { closeOrders(); tapGo(walkTo); }
+    else if (d.walk !== undefined) { const cell = walkCell(s.players[who]); closeOrders(); if (cell >= 0) tapGo(cell); }
     else if (d.who) { who = d.who === 'all' ? 'all' : Number(d.who); bringing = false; renderOrders(); }
     else if (d.back !== undefined) { bringing = false; renderOrders(); }
     else if (d.kind === 'search') pickSearch();
