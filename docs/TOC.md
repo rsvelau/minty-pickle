@@ -112,7 +112,7 @@ always on or used actively.
   gone** (done).
 - Recipes get **high baseline costs**; the TOC's Alchemy grade discounts them, one step a grade from B (B 1, A 2,
   S 3, SS 4 steps), **never below 1 Obol**.
-- Later: which recipes a character can use at all will depend on their own Alchemy grade (costs always the baseline,
+- Built 2026-12-26 (docs/ALCHEMY.md: the brews): which recipes a character can use at all depends on their own Alchemy grade (costs always the baseline,
   only the TOC discounts).
 - **A step**, for recipes with coloured Obols: the last Obol in the cost, if coloured, becomes a black (any colour);
   if it's already black, it goes. The heals follow the designer's own ladder (below).

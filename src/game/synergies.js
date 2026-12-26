@@ -531,8 +531,16 @@ export function reachBonus(state, pl, a, card, tocRange) {
 // Before the damage: { bonus, toughLess, kinds: [extra weakness elements], notes: [text] }.
 export function hitMods(state, pl, monster, a, card) {
   const out = { bonus: 0, toughLess: 0, kinds: [], notes: [], spend: [] };
-  if (!synergiesOn(state) || !monster) return out;
+  if (!monster) return out;
   const mcard = MONSTER_BY_ID[monster.kind];
+  // Weapon Oil (brews.js): this attack counts as its element too, whatever it does to it.
+  if (pl.oil) {
+    const k = pl.oil;
+    delete pl.oil;
+    if (k !== a.kind && isWeakTo(state, monster, k) && !mcard?.immune?.includes(k)) out.kinds.push(k);
+    out.notes.push(`Weapon Oil: ${DAMAGE_KINDS[k]?.label ?? k} too`);
+  }
+  if (!synergiesOn(state)) return out;
   const weak = (k) => k && k !== a.kind && isWeakTo(state, monster, k) && !mcard?.immune?.includes(k) && !out.kinds.includes(k);
   const melee = isMelee(a), shot = isShot(a);
   // Runed Blade: a melee hit counts as Magic too (spent only when the monster is weak to Magic).

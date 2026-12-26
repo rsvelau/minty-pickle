@@ -69,6 +69,7 @@ import { createCombatFx } from './combatFx.js';
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
 import { atDeathsDoor } from '../game/combat.js';
 import { litAt } from '../game/light.js';
+import { RECIPE_BY_ID } from '../game/obolcraft.js';
 import { piecesLoaded } from '../render/pieceModels.js';
 import { cellRange } from '../game/cards/injuries.js';
 import { DOOR_H, FLOOR_H, WALL_T } from '../app/config.js';
@@ -2542,6 +2543,13 @@ export function createPlay({
         x.fillStyle = `rgba(${235 + r() * 20},${235 + r() * 20},${230 + r() * 20},${0.55 + r() * 0.45})`;
         x.fillRect(128 + Math.cos(a) * rad, 128 + Math.sin(a) * rad, 1.5 + r() * 2.5, 1.5 + r() * 2.5);
       }
+    } else if (kind === 'lamp') {
+      // Lamp Oil (brews.js): a warm pool of light over its space and those beside it, the flame in the middle.
+      const glow = x.createRadialGradient(128, 128, 6, 128, 128, 126);
+      glow.addColorStop(0, 'rgba(255,226,150,0.75)'); glow.addColorStop(0.25, 'rgba(255,190,90,0.4)'); glow.addColorStop(1, 'rgba(255,160,60,0)');
+      x.fillStyle = glow; x.fillRect(0, 0, 256, 256);
+      x.fillStyle = '#5a3a1a'; x.beginPath(); x.ellipse(128, 134, 11, 7, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#fff2c0'; x.beginPath(); x.ellipse(128, 124, 5, 9, 0, 0, Math.PI * 2); x.fill();
     } else if (kind === 'beans' || kind === 'beads') {
       // The Duppy's handfuls (duppy.js): dry beans, or beads off a broken string, scattered over the space.
       const cols = kind === 'beans' ? ['#7a4a2a', '#a8703e', '#e8e0c8', '#3a2418'] : ['#c8283c', '#e8c040', '#3a78c8', '#f0f0f0', '#2a9a5a'];
@@ -2582,6 +2590,7 @@ export function createPlay({
     const s = g();
     const want = new Map();
     for (const c of s?.saltCircles ?? []) if (c.round <= s.round && (c.until ?? c.round) >= s.round) want.set(`salt:${c.cell}`, { kind: 'salt', cell: c.cell });
+    for (const l of s?.lamps ?? []) if (s.round <= l.until) want.set(`lamp:${l.cell}`, { kind: 'lamp', cell: l.cell });
     for (const sc of s?.scatters ?? []) want.set(`${sc.item}:${sc.cell}`, { kind: sc.item, cell: sc.cell });   // the Duppy's handfuls
     for (const mo of s?.monsters ?? []) if (mo.legs) { const kind = mo.legs.ruined ? 'legsX' : `legs${mo.legs.built}`; want.set(`${kind}:${mo.legs.cell}`, { kind, cell: mo.legs.cell }); }   // the Manananggal's legs
     for (const mo of s?.monsters ?? []) if (mo.lure?.round === s.round) want.set(`lure:${mo.lure.cell}`, { kind: 'lure', cell: mo.lure.cell });
@@ -2597,7 +2606,7 @@ export function createPlay({
       if (wardTokens.has(k) || !inBoard(w.cell)) continue;
       const mat = new THREE.MeshBasicMaterial({ map: wardTexture(w.kind), transparent: true, depthWrite: false });
       terrainify(mat, { bridge: true });
-      const size = w.kind === 'salt' || w.kind === 'beans' || w.kind === 'beads' ? 0.98 : 0.7;
+      const size = w.kind === 'salt' || w.kind === 'beans' || w.kind === 'beads' ? 0.98 : w.kind === 'lamp' ? 3 : 0.7;
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), mat);
       const at = centreOf(w.cell);
       mesh.position.set(at.x, at.y + 0.025, at.z);
@@ -3292,7 +3301,7 @@ export function createPlay({
         case 'crafted':
           sfx('craft');
           if (e.target !== null) placeAll(true); // brought back: stand them up beside their rescuer
-          cfx.label(() => view.actors[e.target ?? e.seat]?.at ?? null, '✦ Alchemy', '#ffd24a');
+          cfx.label(() => view.actors[e.target ?? e.ally ?? e.seat]?.at ?? null, `✦ ${RECIPE_BY_ID[e.recipe]?.name ?? 'Alchemy'}`, '#ffd24a');
           onCraft({ ...e, player: state.players[e.seat], targetPlayer: e.target === null ? null : state.players[e.target] });
           break;
         case 'npcs':

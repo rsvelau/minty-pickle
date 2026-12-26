@@ -6,6 +6,7 @@
 //
 // Crafting is an action on your own turn (before or after rolling):
 //   { type: 'craft', recipe, pay: [indices into your Alchemy], target? }
+// (the brews' other choices: brews.js)
 // `pay` must fill the recipe exactly; autoPay() suggests a payment that keeps
 // your rarer colours.
 import { INJURY_TRACKS } from './cards/injuries.js';
@@ -15,6 +16,9 @@ import { hoarderAllows } from './quirkRules.js';
 import { tocGrade } from './toc.js';
 import { stackCraft } from './tutorialNight.js';
 import { brewed, transmuted } from './synergies.js';
+import { brew, brewBlocked } from './brews.js';
+import { gradeIn } from './stats.js';
+import { GRADES } from './cards/characters.js';
 
 export const ANY = 'any';
 // Costs (designer, 2026-12-05): high baselines, which the TOC's Alchemy grade discounts (docs/TOC.md; `tocCost`).
@@ -27,6 +31,21 @@ export const RECIPES = [
   { id: 'heal-S', cost: [G, G, G, ANY], text: 'Reduce Spiritual injury tier by 1', heal: 'S' },
   { id: 'equipment', cost: [ANY, ANY, ANY, ANY], text: 'Draw an Equipment card', draw: true },
   { id: 'resurrect', cost: [Y, R, BL, G, Y, ANY], text: 'Resurrect a player at your location', resurrect: true },
+  // The brews (designer, 2026-12-26; docs/ALCHEMY.md; what they do: brews.js). `grade`: the Alchemy the investigator
+  // needs themselves (null: anyone); the Apothecary has no say in these. `nightly`: once a night for the whole team.
+  // `heals`: Numb pays one Obol more.
+  { id: 'smelling-salts', brew: true, kind: 'support', name: 'Smelling Salts', grade: null, cost: [BL, ANY], text: 'You or a teammate beside you: +3 Defense against the next Mental hit' },
+  { id: 'quickstep', brew: true, kind: 'support', name: 'Quickstep Tonic', grade: null, cost: [G, ANY], text: 'You or a teammate beside you: +3 steps on the next move' },
+  { id: 'acid-flask', brew: true, kind: 'combat', name: 'Acid Flask', grade: 'D', cost: [R, R], text: '2 damage to a monster within 3 spaces, through its toughness' },
+  { id: 'barkskin', brew: true, kind: 'support', name: 'Barkskin Draught', grade: 'D', cost: [G, G], text: 'You or a teammate beside you: +4 Defense until their next turn' },
+  { id: 'lamp-oil', brew: true, kind: 'support', name: 'Lamp Oil', grade: 'D', cost: [Y, ANY], text: 'Your space and those beside it are lit for 2 rounds' },
+  { id: 'weapon-oil', brew: true, kind: 'combat', name: 'Weapon Oil', grade: 'C', cost: [R, ANY, ANY], text: 'You or a teammate beside you: the next attack counts as Fire, Holy, Iron or Salt too' },
+  { id: 'second-wind', brew: true, kind: 'support', name: 'Second Wind', grade: 'C', cost: [BL, G, ANY], text: 'Roll any of your unspent dice again, or give yourself or a teammate beside you a white die' },
+  { id: 'corrosive-vial', brew: true, kind: 'combat', name: 'Corrosive Vial', grade: 'B', cost: [R, R, ANY], text: 'A monster within 3 spaces: toughness −2 this round' },
+  { id: 'field-surgery', brew: true, kind: 'recovery', name: 'Field Surgery', grade: 'B', heals: true, cost: [R, BL, G, ANY], text: 'You or a teammate beside you: 1 tier healed on each of two injured tracks' },
+  { id: 'clairvoyance', brew: true, kind: 'support', name: 'Draught of Clairvoyance', grade: 'A', nightly: true, cost: [Y, Y, ANY], text: 'Before midnight, once a night: turn over a piece of Evidence' },
+  { id: 'quicksilver-snare', brew: true, kind: 'combat', name: 'Quicksilver Snare', grade: 'A', nightly: true, cost: [R, G, Y, ANY], text: 'Once a night: a monster within 3 spaces can’t move on its next turn' },
+  { id: 'panacea', brew: true, kind: 'recovery', name: 'Panacea', grade: 'S', nightly: true, heals: true, cost: [R, BL, G, Y, ANY], text: 'Once a night: everyone within a space heals 1 tier on every track' },
 ];
 // The TOC's Alchemy grade, B and up (designer, 2026-12-05). Coloured recipes step down a grade at a time: the last
 // Obol, if coloured, becomes a black (any colour); if black, it goes. Never below 1 Obol. The Equipment recipe has
@@ -39,7 +58,15 @@ export const TOC_COSTS = {
 };
 export const TOC_QUALITY = { equipment: { A: 1, S: 1, SS: 2 } };
 // A recipe at the TOC's Alchemy grade (no TOC, or below B: the baseline): { cost, quality }.
+// The brews step down a grade at a time by the rule above.
+const STEPS = { B: 1, A: 2, S: 3, SS: 4 };
+function stepDown(cost, n) {
+  const out = [...cost];
+  for (; n > 0; n--) { if (out.at(-1) !== ANY) out[out.length - 1] = ANY; else if (out.length > 1) out.pop(); }
+  return out;
+}
 export function tocCost(recipe, grade) {
+  if (recipe.brew) return { cost: stepDown(recipe.cost, STEPS[grade] ?? 0), quality: 0 };
   return { cost: TOC_COSTS[recipe.id]?.[grade] ?? recipe.cost, quality: TOC_QUALITY[recipe.id]?.[grade] ?? 0 };
 }
 export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
@@ -87,7 +114,7 @@ export function recipeFor(pl, recipe, state = null) {
   const g = state ? tocGrade(state, 'alchemy') : null;
   const r = g ? { ...recipe, ...tocCost(recipe, g) } : recipe;
   const t = transmuted(state, pl, r);   // Transmuter (synergies.js): coloured slots paid with any colour
-  if (t.heal && playerHas(pl, 'numb')) return { ...t, cost: [...t.cost, ANY] };
+  if ((t.heal || t.heals) && playerHas(pl, 'numb')) return { ...t, cost: [...t.cost, ANY] };
   return t;
 }
 // A payment this player may make (autoPay, then, for a Hoarder, one that keeps a coin of every colour they hold),
@@ -107,16 +134,24 @@ export function payFor(pl, recipe, state = null) {
 }
 
 // Is the recipe unlocked in this hunt? The Alchemy tab lists only those that are (designer, 2026-12-26).
-export const recipeKnown = (state, recipe) => !Array.isArray(state?.config?.recipes) || state.config.recipes.includes(recipe.id);
+// A brew: by the investigator's own Alchemy (`pl`), whatever the Apothecary has; none in the tutorial.
+export const recipeKnown = (state, recipe, pl = null) => (recipe.brew
+  ? !state?.tutorial && (!recipe.grade || GRADES.indexOf(gradeIn(state, pl, 'alchemy')) >= GRADES.indexOf(recipe.grade))
+  : !Array.isArray(state?.config?.recipes) || state.config.recipes.includes(recipe.id));
 
 // Why the recipe can't be used right now (null if it can).
-export function blocked(state, pl, recipe) {
+export function blocked(state, pl, recipe, board = null) {
+  if (recipe.brew) {
+    if (!recipeKnown(state, recipe, pl)) return recipe.grade && !state?.tutorial ? `Needs Alchemy ${recipe.grade}` : 'Not in the tutorial';
+    const no = brewBlocked(state, board, pl, recipe);
+    if (no) return no;
+  }
   if (recipe.heal === 'S' && playerHas(pl, 'grave-chill')) return 'Grave Chill: Spiritual injuries can’t be healed';
   if (recipe.heal && !(pl.injuries?.[recipe.heal] > 0)) return `No ${INJURY_TRACKS[recipe.heal].label} injury to heal`;
   if (recipe.resurrect && !state.players.some((p) => p.dead)) return 'No one has died';
   if (recipe.draw && !state.decks?.equipment?.length) return 'The Equipment deck is empty';
   // Home Base: the Apothecary decides which recipes exist in this hunt (config.recipes; absent: all of them).
-  if (!recipeKnown(state, recipe)) return 'Not unlocked at the Apothecary';
+  if (!recipe.brew && !recipeKnown(state, recipe)) return 'Not unlocked at the Apothecary';
   if (!payFor(pl, recipe, state)) return playerHas(pl, 'hoarder') && autoPay(recipeFor(pl, recipe, state), pl.inventory.obolcraft) ? 'Hoarder: it would spend the last of a colour' : 'Not enough Obols';
   return null;
 }
@@ -125,7 +160,7 @@ export function blocked(state, pl, recipe) {
 export function craft(state, pl, action, ctx, events) {
   const printed = RECIPE_BY_ID[action.recipe];
   if (!printed) return 'no such recipe';
-  const why = blocked(state, pl, printed);
+  const why = blocked(state, pl, printed, ctx.board);
   if (why) return why.toLowerCase();
   const recipe = recipeFor(pl, printed, state);   // (the TOC's Alchemy; Numb: a heal costs one more)
   const obols = pl.inventory.obolcraft;
@@ -137,11 +172,16 @@ export function craft(state, pl, action, ctx, events) {
     target = state.players.find((p) => p.dead && (action.target === undefined || p.seat === action.target));
     if (!target) return 'choose who to bring back';
   }
+  const plan = recipe.brew ? brew(state, ctx.board, pl, recipe, action, ctx, events) : null;
+  if (plan?.error) return plan.error;
   const spent = pay.map((i) => obols[i].type);
   pl.inventory.obolcraft = obols.filter((_, i) => !pay.includes(i));
   let msg = '';
   brewed(state, pl, ctx);   // Adrenal Brew (synergies.js): any craft
-  if (recipe.heal) {
+  if (plan) {
+    if (recipe.nightly) state.brewed = { ...(state.brewed ?? {}), [recipe.id]: true };
+    msg = plan.run();
+  } else if (recipe.heal) {
     pl.injuries[recipe.heal]--;
     const now = pl.injuries[recipe.heal];
     msg = `${pl.name}'s ${INJURY_TRACKS[recipe.heal].label} injury eases to ${now ? INJURY_TRACKS[recipe.heal].tiers[now - 1].name : 'unhurt'}`;
@@ -171,6 +211,6 @@ export function craft(state, pl, action, ctx, events) {
     }
   }
   ctx.log(state, `Alchemy: ${msg} (spent ${spent.join(', ')}).`);
-  events.push({ type: 'crafted', seat: pl.seat, recipe: recipe.id, spent, target: target?.seat ?? null, text: msg });
+  events.push({ type: 'crafted', seat: pl.seat, recipe: recipe.id, spent, target: target?.seat ?? null, ...(plan && action.target !== undefined ? { ally: action.target } : {}), text: msg });
   return null;
 }

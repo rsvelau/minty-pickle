@@ -960,6 +960,8 @@ body.playing .fps { bottom: calc(var(--dock-h) + 8px); }
 .recipe p { margin: 0; grid-column: 1; font-size: 13px; color: #e6ece9; }
 .recipe small { grid-column: 1 / -1; color: var(--muted); font-size: 11px; }
 .recipe button { grid-row: 1 / span 2; grid-column: 2; min-height: 42px; min-width: 80px; }
+.recipe .rc-grade { font-size: 11px; color: #7fd08f; white-space: nowrap; }
+.pay-target button { min-height: 38px; }
 .recipe.ready { border-color: rgba(201, 162, 74, 0.6); }
 .pay-sheet { display: grid; gap: 10px; padding: 12px; border: 1px solid #c9a24a; border-radius: 10px; background: rgba(201, 162, 74, 0.06); margin-top: 8px; }
 .pay-sheet .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }

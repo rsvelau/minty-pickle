@@ -15,6 +15,7 @@ this file is the working guide.
   `src/play/` the in-game interface; `src/editor/` the map editor; `src/app/` shell; `src/net/` + `server/` online
   play (on the back burner).
 - `tools/` playtest and balance harnesses; `tests/` node:test (`replayMonsters1-4` share the slow every-monster replay); `docs/` design notes and results.
+- Alchemy: recipes in `src/game/obolcraft.js`, the brews' effects in `src/game/brews.js` (docs/ALCHEMY.md).
 - Event scenes (`src/play/eventSights.js`, `eventStage.js`): what an Event card shows and how its investigator reacts; read
   `docs/EVENT_SCENES.md` first (a sight must never look like evidence).
 - Attack Obol scenes (`src/play/attackSights.js`, `attackActs.js`): `docs/ATTACK_SCENES.md` (never show the attacker, never hint at the monster).

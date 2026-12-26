@@ -914,6 +914,22 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   return null;
 }
 
+// A brew thrown at a monster (brews.js Acid Flask): `dmg` through its toughness, by the same rules as any attack.
+// Returns the words for the log.
+export function brewStrike(state, board, pl, monster, dmg, ctx, events) {
+  const mcard = MONSTER_BY_ID[monster.kind], before = monster.hp;
+  monster.mods ??= {};
+  const parts = [damageMonster(state, monster, mcard, { dmg, ignoreToughness: true }, { kind: null, range: 'mid', fx: { dmg } }, [], pl)];
+  if (lastHit?.through > 0) {
+    if (wakingBlow(monster.kind, true, false) && wakes(board, pl, monster)) { const off = throwOff(state, board, monster, null, events); if (off) parts.push(off); }
+    if (monster.loot?.length) { const d = dropLoot(state, monster); if (d) parts.push(d.replace(/^the /, '')); }
+    const off = letGo(state, monster, board, pl); if (off) parts.push(off);
+  }
+  events.push({ type: 'monsterHurt', id: monster.id, amount: before - monster.hp, hp: monster.hp });
+  checkDefeat(state, board, monster, mcard, ctx, events);
+  return parts.join('; ');
+}
+
 // The numbers of the last hit damageMonster dealt (for the board's damage blob).
 let lastHit = null;
 function damageMonster(state, monster, mcard, fx, a, values, pl, syn = null) {

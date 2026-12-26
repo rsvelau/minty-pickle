@@ -32,7 +32,8 @@ import { sluaghIn, sheltered, buildingOf } from './sluagh.js';
 import { yakshaIn, cutNeed, severs } from './yaksha.js';
 import { ahoolIn, canFree } from './ahool.js';
 import { doorsAround } from './doors.js';
-import { RECIPES, blocked as craftBlocked } from './obolcraft.js';
+import { RECIPES, RECIPE_BY_ID, blocked as craftBlocked, recipeFor } from './obolcraft.js';
+import { brewTargets, hurtTracks, OIL_KINDS } from './brews.js';
 import { choicesFor, doorOverride } from './eventPlay.js';
 import { scriptOf, mapSites, knownMonster } from './objectives/scripts.js';
 import { RANGE, cellRange, DEATHS_DOOR } from './cards/injuries.js';
@@ -1329,7 +1330,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     switch (state.phase) {
       case 'scouting': return { type: 'scout', card: 0, seat: state.cur };
       case 'idle': {
-        const c = craftHeal(pl);
+        const c = brewPlay(pl, false) ?? craftHeal(pl);
         if (c) return c;
         const h = handOver(pl);
         if (h) return h;
@@ -1449,6 +1450,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // The TOC: Ping when it's ready; the Pillar of Light under me when a monster is close.
         const t = tocPlay(pl, true);
         if (t) return t;
+        const br = brewPlay(pl, true, ready);
+        if (br) return br;
         // Beside a memorial with the candle out: relight it for an Obol.
         const relight = ready.find((e) => e.item === 'relight');
         if (relight) return relight.action;
@@ -1949,6 +1952,51 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       if (pick.length > (adjacent ? 1 : 0)) return { type: 'slot', die: pick[0].n, to: 'defense', seat: state.cur };
     }
     if (pl.white > 0 && !state.deathsDoor && state.phase !== 'idle') return { type: 'rollWhite', seat: state.cur };
+    return null;
+  }
+  // The brews (brews.js): healing two tiers or more at once, a flask that finishes the monster, and with Obols to spare
+  // whatever helps this very round. `keep`: how many Obols must be left after it (for heals). None while an Obol of
+  // theirs is on its way to someone (an order).
+  function brewPlay(pl, after, ready = []) {
+    if (!expert || !pl.inventory.obolcraft.length || (pl.order?.kind === 'bring' && pl.order.obol !== undefined)) return null;
+    const can = (id, keep = 0) => {
+      const r = RECIPE_BY_ID[id];
+      return !craftBlocked(state, pl, r, board) && pl.inventory.obolcraft.length - recipeFor(pl, r, state).cost.length >= keep;
+    };
+    const make = (id, more = {}) => ({ type: 'craft', recipe: id, ...more, seat: pl.seat });
+    const tiers = (p) => Object.values(p.injuries ?? {}).reduce((a, v) => a + (v | 0), 0);
+    if (can('panacea') && state.players.filter((p) => !p.dead && !p.dying && !p.escaped && cellRange(board.grid, p.pos, pl.pos) <= RANGE.close).reduce((a, p) => a + hurtTracks(p).length, 0) >= 3) return make('panacea');
+    if (can('field-surgery')) {
+      const t = brewTargets(state, board, pl, 'field-surgery').sort((a, b) => tiers(state.players[b.seat]) - tiers(state.players[a.seat]))[0];
+      return make('field-surgery', { target: t.seat });
+    }
+    if (can('clairvoyance')) return make('clairvoyance');
+    if (!after || !state.monsters.length) return null;
+    const mon = (id) => state.monsters.find((m) => m.id === id);
+    if (can('acid-flask')) {
+      const ts = brewTargets(state, board, pl, 'acid-flask').map((t) => mon(t.monster)).sort((a, b) => a.hp - b.hp);
+      if (ts[0].hp <= 2 || can('acid-flask', 3)) return make('acid-flask', { monster: ts[0].id });
+    }
+    const routes = state.monsters.map((m) => ({ m, acts: previewRoute(state, board, m).filter((a) => a.strikes.length) }));
+    const coming = (p, type = null) => routes.some(({ acts }) => acts.some((a) => (!type || a.type === type) && a.strikes.some((h) => h.seat === p.seat)));
+    if (can('quicksilver-snare', 1)) {
+      const t = brewTargets(state, board, pl, 'quicksilver-snare').find((x) => routes.some(({ m, acts }) => m.id === x.monster && acts.length && acts.every((a) => a.steps.length && a.strikes.every((h) => h.melee))));
+      if (t) return make('quicksilver-snare', { monster: t.monster });
+    }
+    for (const [id, type] of [['smelling-salts', 'M'], ['barkskin', null]]) {
+      if (!can(id, 1)) continue;
+      const t = brewTargets(state, board, pl, id).map((x) => state.players[x.seat]).filter((p) => coming(p, type) && !(p.bonusDefense ?? []).length).sort((a, b) => tiers(b) - tiers(a))[0];
+      if (t) return make(id, { target: t.seat });
+    }
+    // Before a blow of my own that is ready now: an element it fears, or its toughness eaten away.
+    const blow = ready.map((e) => ({ a: e.a ?? e.card.abilities?.[e.ability], m: mon(e.action.target?.monster) })).find((x) => x.m && x.m.hp !== null && x.a?.fx?.dmg !== undefined);
+    if (blow) {
+      const k = OIL_KINDS.find((x) => isWeakTo(state, blow.m, x) && !MONSTER_BY_ID[blow.m.kind].immune.includes(x));
+      if (k && !pl.oil && !isWeakTo(state, blow.m, blow.a.kind) && can('weapon-oil', 1)) return make('weapon-oil', { target: pl.seat, element: k });
+      if (!blow.a.fx.ignoreToughness && toughnessOf(blow.m) >= 2 && can('corrosive-vial', 1) && brewTargets(state, board, pl, 'corrosive-vial').some((t) => t.monster === blow.m.id)) return make('corrosive-vial', { monster: blow.m.id });
+    }
+    if (coming(pl) && !litAt(state, board, pl.pos) && can('lamp-oil', 3)) return make('lamp-oil');
+    if (!pl.white && !state.deathsDoor && !state.encumbered && can('second-wind', 4)) return make('second-wind', { target: pl.seat, mode: 'white' });
     return null;
   }
   function craftHeal(pl) {

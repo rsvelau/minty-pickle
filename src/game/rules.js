@@ -602,7 +602,7 @@ function applyActionNow(state, board, action) {
       state.defLocked = [];                          // investigating locks the Defense dice slotted (§10)
       // ...and equipment's "this turn" effects (a teammate's Rally this round
       // stays, through the monster's turn: its entries carry the round).
-      pl.bonusDefense = (pl.bonusDefense ?? []).filter((b) => b.round === state.round);
+      pl.bonusDefense = (pl.bonusDefense ?? []).filter((b) => b.round === state.round || b.once || b.fresh).map(({ fresh: _, ...b }) => b);   // (brews.js: until used; brewed just before the roll)
       pl.defenseUsed = 0;                            // ...and what attacks wore off it
       pl.mods = {};
       state.moveBonus = 0;
@@ -915,7 +915,7 @@ function applyActionNow(state, board, action) {
     case 'craft': {
       // Alchemy: on your own turn, before rolling or at any stop.
       if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
-      const err = craft(state, curPlayer(state), action, { log, randInt, random }, events);
+      const err = craft(state, curPlayer(state), action, { log, randInt, random, board, flip: (n) => eventCtx(state).flipEvidence(state, board, n, curPlayer(state).pos, events) }, events);
       if (err) return fail(err);
       restop(state, board, events);
       break;

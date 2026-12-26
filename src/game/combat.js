@@ -287,6 +287,12 @@ function takeDamage(state, board, pl, type, amount, { log, source = 'An attack',
     hold.cc = closeCallStart(state, pl, user, { type, amount, block, source, pool: poolC });
   }
   user.defenseUsed = (user.defenseUsed ?? 0) + Math.min(block, amount); // attacks wear the defense down
+  // Smelling Salts (brews.js): good for one hit of its kind; what it soaked up doesn't wear off the rest of the pool.
+  const used = pierce ? [] : (user.bonusDefense ?? []).filter((b) => b.once && (!b.type || b.type === type));
+  if (used.length) {
+    user.bonusDefense = user.bonusDefense.filter((b) => !used.includes(b));
+    user.defenseUsed = Math.max(0, user.defenseUsed - used.reduce((t, b) => t + b.v, 0));
+  }
   if (block >= amount) {
     log(state, `${source} hits ${pl.name} for ${amount} ${track.label}: blocked by ${guard ? `${guard.name}'s defense (${angel ? 'Guardian Angel' : 'Protective'})` : 'defense'} ${block} (${block - amount} left). [${poolC.text}]`);
     events.push({ ...base, outcome: 'blocked' });

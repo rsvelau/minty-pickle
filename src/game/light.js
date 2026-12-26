@@ -5,6 +5,7 @@
 // the turn".
 import { pillarLights } from './tocSkills.js';
 import { shrineLit } from './synergies.js';
+import { lampLights } from './brews.js';
 
 export function litAt(state, board, cell) {
   if (cell === undefined || cell === null || cell < 0) return false;
@@ -12,6 +13,7 @@ export function litAt(state, board, cell) {
   if (state?.snuff && state.round <= state.snuff.until && state.snuff.cells.includes(cell)) return false;
   if (pillarLights(state, cell)) return true;
   if (shrineLit(state, board, cell)) return true;   // a Wayside Shrine (synergies.js)
+  if (lampLights(state, board, cell)) return true;   // Lamp Oil (brews.js)
   if (!board?.light) return false;
   return (board.light[cell] ?? 0) >= (state?.config?.litThreshold ?? 0.5);
 }

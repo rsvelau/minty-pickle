@@ -16,7 +16,7 @@ const setup = (players = 2) => {
 };
 
 test('the recipes (the Resonant die recipe removed, 2026-12-05)', () => {
-  assert.equal(RECIPES.length, 5);
+  assert.equal(RECIPES.filter((r) => !r.brew).length, 5);
   // Baselines (designer, 2026-12-05): heals 3 of the colour + 1 black, Equipment 4 black, Resurrect Y R Bl G Y + 1 black.
   assert.deepEqual(RECIPE_BY_ID['heal-P'].cost, ['attack', 'attack', 'attack', 'any']);
   assert.deepEqual(RECIPE_BY_ID.equipment.cost, ['any', 'any', 'any', 'any']);
@@ -81,7 +81,7 @@ test('resurrect a dead player at your location', () => {
 });
 
 test('only the recipes unlocked in this hunt are listed (no list: all of them)', () => {
-  const known = (config) => RECIPES.filter((r) => recipeKnown({ config }, r)).map((r) => r.id);
+  const known = (config) => RECIPES.filter((r) => config.recipes === undefined || !r.brew).filter((r) => recipeKnown({ config }, r)).map((r) => r.id);
   assert.deepEqual(known({ recipes: ['heal-P', 'heal-M', 'heal-S'] }), ['heal-P', 'heal-M', 'heal-S']);
-  assert.equal(known({}).length, RECIPES.length);
+  assert.equal(known({}).length, RECIPES.length - 3);   // (no character: B; the A and S brews stay shut)
 });

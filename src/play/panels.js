@@ -8,6 +8,7 @@ import { OBOLS, monsterDef, obolCounts, OBOL_TYPES, INVENTORY_TABS } from './pla
 import { evidenceLabel, ATTACK_TYPES, LAIRS, OBSERVATIONS } from '../game/cards/evidence.js';
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
 import { RECIPE_BY_ID, RECIPES, blocked as craftBlocked, ANY, payFits, payFor, recipeFor, recipeKnown } from '../game/obolcraft.js';
+import { brewTargets, freeDice, hurtTracks, OIL_KINDS } from '../game/brews.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS, starsText, starLabel } from '../game/cards/monsters.js';
 import { matchesEvidence, foundOf } from '../game/mystery.js';
 import { TIERS, TIER_INFO, splitAttacks } from '../game/attackTiers.js';
@@ -42,6 +43,7 @@ import { initSynergies } from './synergyPanel.js';
 import { SYNERGY_BY_ID, synergyText } from '../game/cards/synergies.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
+const NO_PICK = { monster: null, element: null, mode: 'white', dice: [], tracks: [] };   // a brew's other choices (brews.js)
 export let OBOL_GLYPHS, DMG_SVG, ATTACK_GLYPH, cardQueue, caseUI, craftUI;
 export let inv, teamUI;
 
@@ -81,7 +83,7 @@ export function init() {
   // --- Alchemy: trade Obols for effects ---------------------------------------------------
   // A black slot takes any colour. Choose a recipe, check (or change) which
   // Obols pay for it, then Craft. Only on your own turn, before moving.
-  craftUI = { recipe: null, pay: [], target: null };
+  craftUI = { recipe: null, pay: [], target: null, ...NO_PICK };
 
   // --- Inventory -----------------------------------------------------------------------
   // Each player's own inventory, in tabs. Opens on the current player (the bag
@@ -327,7 +329,7 @@ export function showCardNow(c) {
   } else if (c.kind === 'craft') {
     const e = c.e;
     html = `<div class="pc-kind">Alchemy</div><div class="pc-glyph obol-row" style="justify-content:center">${e.spent.map((t) => obolHTML(t)).join('')}</div>` +
-      `<div class="pc-title">${esc(RECIPE_BY_ID[e.recipe]?.text ?? '')}</div><div class="pc-sub">${esc(e.text)}.</div>`;
+      `<div class="pc-title">${esc(RECIPE_BY_ID[e.recipe]?.name ?? RECIPE_BY_ID[e.recipe]?.text ?? '')}</div><div class="pc-sub">${esc(e.text)}.</div>`;
   } else if (c.kind === 'equipment') {
     const card = EQUIPMENT_BY_ID[c.e.id];
     html = `<div class="pc-kind">${esc(c.e.player?.name ?? '')} found equipment</div><div class="pc-title">${esc(card?.name ?? '')}</div>` +
@@ -449,7 +451,7 @@ export function evidenceFound(e) {
 // Alchemy: a toast (the board shows ✦ over whoever it was for).
 export function crafted(e) {
   const r = RECIPE_BY_ID[e.recipe];
-  notice(`${chipOf(e.player)} crafted ${e.spent.map((t) => obolHTML(t)).join('')} <b>${esc(r?.text ?? '')}</b>`);
+  notice(`${chipOf(e.player)} crafted ${e.spent.map((t) => obolHTML(t)).join('')} <b>${esc(r?.name ?? r?.text ?? '')}</b>`);
   if (/Equipment card/i.test(r?.text ?? '')) flyTo(e.player?.pos, 'hudInv', '<b>✦ Equipment</b>');
 }
 
@@ -810,9 +812,10 @@ export function obolcraftHTML(pl) {
   const canAct = mine && ['idle', 'slotting', 'choosing', 'asking'].includes(s.phase); // before rolling or at any stop
   const summary = `<div class="inv-summary">${OBOL_TYPES.map((t) =>
     `<span class="obol-count${counts[t] ? '' : ' zero'}">${obolHTML(t)}${OBOLS[t].label} ${counts[t]}</span>`).join('')}</div>`;
-  // Recipes you can craft now come first; the rest say what's missing. (Those not unlocked yet aren't listed.)
-  const whyOf = (r) => craftBlocked(play.session.state ?? s, pl, r); // the game state itself: it holds the decks
-  const recipes = RECIPES.filter((r) => recipeKnown(play.session.state, r)).sort((x, y) => (whyOf(x) ? 1 : 0) - (whyOf(y) ? 1 : 0)).map((r) => {
+  // Recipes you can craft now come first; the rest say what's missing. (Those not unlocked yet, or above this
+  // investigator's Alchemy, aren't listed.)
+  const whyOf = (r) => craftBlocked(play.session.state ?? s, pl, r, play.board); // the game state itself: it holds the decks
+  const recipes = RECIPES.filter((r) => recipeKnown(play.session.state, r, pl)).sort((x, y) => (whyOf(x) ? 1 : 0) - (whyOf(y) ? 1 : 0)).map((r) => {
     const why = whyOf(r);
     // Which named colours are short, to dim them.
     const have = { ...counts };
@@ -826,7 +829,7 @@ export function obolcraftHTML(pl) {
     const open = craftUI.recipe === r.id;
     return `<div class="recipe${why ? '' : ' ready'}"><div class="cost">${cost}</div>` +
       `<button type="button" data-recipe="${r.id}" ${why || !canAct ? 'disabled' : ''}>${open ? 'Cancel' : 'Craft'}</button>` +
-      `<p>${esc(r.text)}${rr.quality ? ` (+${rr.quality}: the TOC’s Alchemy)` : ''}</p>${why ? `<small>${esc(why)}</small>` : ''}</div>` + (open ? paySheetHTML(pl, r) : '');
+      `<p>${r.name ? `<b>${esc(r.name)}</b>${r.grade ? ` <span class="rc-grade">⚗ ${r.grade}</span>` : ''} ` : ''}${esc(r.text)}${rr.quality ? ` (+${rr.quality}: the TOC’s Alchemy)` : ''}</p>${why ? `<small>${esc(why)}</small>` : ''}</div>` + (open ? paySheetHTML(pl, r) : '');
   }).join('');
   const note = !mine ? `<p class="inv-empty" style="padding:8px 2px">Only ${esc(pl.name)} can craft with these, on their turn.</p>`
     : !canAct ? '<p class="inv-empty" style="padding:8px 2px">Craft on your turn, before or between moves.</p>' : '';
@@ -843,9 +846,44 @@ export function paySheetHTML(pl, printed) {
       `<svg viewBox="0 0 24 24">${OBOL_GLYPHS[o.type]}</svg></button>`).join('')}</div>` +
     (r.resurrect ? `<span class="lbl">Bring back:</span><div class="row pay-target">${dead.map((p) =>
       `<button type="button" data-target="${p.seat}" class="${craftUI.target === p.seat ? 'on' : ''}"><span class="chip" style="background:${p.colour};display:inline-block;width:10px;height:10px;border-radius:50%"></span> ${esc(p.name)}</button>`).join('')}</div>` : '') +
-    `<div class="pay-actions"><button type="button" class="on" data-confirm ${fits && (!r.resurrect || craftUI.target !== null) ? '' : 'disabled'}>` +
+    (r.brew ? brewPickHTML(pl, r) : '') +
+    `<div class="pay-actions"><button type="button" class="on" data-confirm ${fits && (!r.resurrect || craftUI.target !== null) && (!r.brew || brewReady(pl, r)) ? '' : 'disabled'}>` +
     `${fits ? `Spend ${r.cost.length} Obols` : `Pick ${r.cost.length} that fit`}</button></div></div>`;
 }
+// A brew's choices: who or what it is for, then what else it asks (the oil's element, the dice to roll again, the two
+// tracks to heal).
+function brewPickHTML(pl, r) {
+  const st = play.session.state;
+  const btn = (attr, on, label) => `<button type="button" ${attr} class="${on ? 'on' : ''}" aria-pressed="${!!on}">${label}</button>`;
+  const row = (label, html) => `<span class="lbl">${label}</span><div class="row pay-target">${html}</div>`;
+  const targets = brewTargets(st, play.board, pl, r.id);
+  let out = targets ? row(targets[0]?.monster !== undefined ? 'At:' : 'For:', targets.map((t) => (t.monster !== undefined
+    ? btn(`data-monster="${esc(t.monster)}"`, craftUI.monster === t.monster, esc(t.name))
+    : btn(`data-target="${t.seat}"`, craftUI.target === t.seat, `<span class="chip" style="background:${st.players[t.seat].colour};display:inline-block;width:10px;height:10px;border-radius:50%"></span> ${esc(t.name)}`))).join('')) : '';
+  if (r.id === 'weapon-oil') out += row('Counts as:', OIL_KINDS.map((k) => btn(`data-element="${k}"`, craftUI.element === k, `${DAMAGE_KINDS[k].icon} ${DAMAGE_KINDS[k].label}`)).join(''));
+  if (r.id === 'second-wind' && craftUI.target === pl.seat && freeDice(st).length) {
+    out += row('Take:', btn('data-mode="white"', craftUI.mode === 'white', 'A white die') + btn('data-mode="reroll"', craftUI.mode === 'reroll', 'Roll dice again'));
+    if (craftUI.mode === 'reroll') out += row('Which dice:', freeDice(st).map((n) => btn(`data-die="${n}"`, craftUI.dice.includes(n), `🎲 ${st.pool[n].v}`)).join(''));
+  }
+  const hurt = r.id === 'field-surgery' && craftUI.target !== null ? hurtTracks(st.players[craftUI.target]) : [];
+  if (hurt.length > 2) out += row('Heal two:', hurt.map((t) => btn(`data-track="${t}"`, craftUI.tracks.includes(t), `${dmgIcon(t)} ${INJURY_TRACKS[t].label}`)).join(''));
+  return out;
+}
+function brewReady(pl, r) {
+  const st = play.session.state, targets = brewTargets(st, play.board, pl, r.id);
+  if (targets && !targets.some((t) => (t.monster !== undefined ? t.monster === craftUI.monster : t.seat === craftUI.target))) return false;
+  if (r.id === 'weapon-oil') return !!craftUI.element;
+  if (r.id === 'second-wind' && craftUI.target === pl.seat && craftUI.mode === 'reroll') return craftUI.dice.length > 0;
+  if (r.id === 'field-surgery') return hurtTracks(st.players[craftUI.target]).length === 2 || craftUI.tracks.length === 2;
+  return true;
+}
+// What a brew sends with its Obols.
+const brewPay = (r) => ({
+  ...(craftUI.monster !== null ? { monster: craftUI.monster } : {}),
+  ...(r.id === 'weapon-oil' ? { element: craftUI.element } : {}),
+  ...(r.id === 'second-wind' ? { mode: craftUI.mode, dice: [...craftUI.dice] } : {}),
+  ...(r.id === 'field-surgery' && craftUI.tracks.length === 2 ? { tracks: [...craftUI.tracks] } : {}),
+});
 export function wireObolcraft(body, pl) {
   body.querySelectorAll('[data-recipe]').forEach((b) => b.addEventListener('click', () => {
     const r = RECIPE_BY_ID[b.dataset.recipe];
@@ -853,7 +891,14 @@ export function wireObolcraft(body, pl) {
     craftUI.recipe = r.id;
     craftUI.pay = payFor(pl, r, play.session.state) ?? [];
     const dead = play.state.players.filter((p) => p.dead);
+    Object.assign(craftUI, NO_PICK, { dice: [], tracks: [] });
     craftUI.target = dead.length === 1 ? dead[0].seat : null;
+    if (r.brew) {
+      const t = brewTargets(play.session.state, play.board, pl, r.id) ?? [];
+      const first = t.find((x) => x.seat === pl.seat) ?? t[0];
+      craftUI.target = first?.seat ?? null;
+      craftUI.monster = first?.monster ?? null;
+    }
     renderInventory();
   }));
   body.querySelectorAll('[data-pay]').forEach((b) => b.addEventListener('click', () => {
@@ -867,9 +912,16 @@ export function wireObolcraft(body, pl) {
     }
     renderInventory();
   }));
-  body.querySelectorAll('[data-target]').forEach((b) => b.addEventListener('click', () => { craftUI.target = Number(b.dataset.target); renderInventory(); }));
+  body.querySelectorAll('[data-target]').forEach((b) => b.addEventListener('click', () => { craftUI.target = Number(b.dataset.target); craftUI.mode = 'white'; craftUI.dice = []; craftUI.tracks = []; renderInventory(); }));
+  const choose = (attr, f) => body.querySelectorAll(`[data-${attr}]`).forEach((b) => b.addEventListener('click', () => { f(b.dataset[attr]); renderInventory(); }));
+  const flip = (list, x, most) => { const k = list.indexOf(x); if (k >= 0) list.splice(k, 1); else { if (list.length >= most) list.shift(); list.push(x); } };
+  choose('monster', (v) => { craftUI.monster = play.session.state.monsters.find((m) => String(m.id) === v)?.id ?? null; });
+  choose('element', (v) => { craftUI.element = v; });
+  choose('mode', (v) => { craftUI.mode = v; craftUI.dice = v === 'reroll' ? freeDice(play.session.state) : []; });
+  choose('die', (v) => flip(craftUI.dice, Number(v), 99));
+  choose('track', (v) => flip(craftUI.tracks, v, 2));
   body.querySelector('[data-confirm]')?.addEventListener('click', () => {
-    const r = play.session.dispatch({ type: 'craft', recipe: craftUI.recipe, pay: [...craftUI.pay], target: craftUI.target ?? undefined, seat: play.state.cur });
+    const r = play.session.dispatch({ type: 'craft', recipe: craftUI.recipe, pay: [...craftUI.pay], target: craftUI.target ?? undefined, ...(RECIPE_BY_ID[craftUI.recipe].brew ? brewPay(RECIPE_BY_ID[craftUI.recipe]) : {}), seat: play.state.cur });
     if (!r.ok) toast(r.error ? `${r.error[0].toUpperCase()}${r.error.slice(1)}.` : 'That can’t be crafted now.');
   });
 }
