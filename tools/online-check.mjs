@@ -16,6 +16,7 @@ import { createBoard } from '../src/game/board.js';
 import { makeBot } from '../src/game/bot.js';
 import { CHARACTER_BY_ID } from '../src/game/cards/characters.js';
 import { sacrificeSeat } from '../src/game/rules.js';
+import { createBucket, MESSAGES, HELLO_MS } from '../server/limits.js';
 import { connectOnline } from '../src/net/remoteSession.js';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -44,7 +45,7 @@ async function down() {
 }
 const all = [];
 function player(name, id, joinAs) {
-  const p = { name, log: [], errors: [], results: null };
+  const p = { name, log: [], errors: [], results: null, pace: createBucket({ burst: MESSAGES.burst - 15, perSecond: MESSAGES.perSecond - 1 }) };
   p.s = connectOnline({ url, name, id, join: joinAs, onDrop: () => p.log.push('drop'), onBack: () => p.log.push('back'), onClose: (w) => p.log.push(w), onError: (e) => p.errors.push(e), onEnd: (r) => { p.results = r; } });
   all.push(p);
   return p;
@@ -74,6 +75,7 @@ async function play(n, acts = Infinity) {
     if (st.phase === 'over') { await until(() => both.every((p) => p.results), 'the results'); break; }
     const p = both[sacrificeSeat(st) % 2];
     const tryIt = async (action) => {
+      while (!p.pace.take()) await sleep(20);   // (as fast as the server lets one player go)
       const errs = p.errors.length, mine = p.s.state;
       p.s.dispatch(action);
       await until(() => p.s.state !== mine || p.errors.length > errs, `an answer to ${action.type}`);
@@ -114,16 +116,16 @@ try {
   await sleep(200);
   nights.forEach((n, k) => { const d = difference(JSON.parse(before[k]), n.a.s.state); assert.equal(d, null, `the same game after the crash: differs at ${d}`); });
   say('killed and restarted mid-game: everyone came back by themselves, to the same games');
-  await sleep(13000);
-  say('a 13 second nap');
-  await Promise.all(nights.map((n) => play(n)));
-  for (const n of nights) {
-    assert.deepEqual(n.a.results, n.b.results);
-    assert.deepEqual(n.a.results.players.map((p) => p.dropped), [false, false, false, false]);
-    say(`a night to the end: ${n.acts} actions, ${n.a.results.monster} (${n.a.results.stars}★), ${n.a.results.won ? 'won' : 'lost'}`);
-  }
-  assert.equal(nights[1].a.results.stars, 6);
-
+  // During the nap: a connection that never says who it is is closed, and error reports are taken.
+  const mute = new WS(`${url}?code=${nights[0].a.s.code}`);
+  const muted = new Promise((r) => { mute.on('close', () => r(true)); });
+  const report = (init) => fetch(`http://127.0.0.1:${PORT}/report`, init).then((r) => r.status);
+  assert.equal(await report({ method: 'POST', body: JSON.stringify({ message: 'check: a made-up error', stack: 'at check', code: 'ABCDE' }) }), 204);
+  assert.equal(await report({ method: 'POST', body: '{"no":1}' }), 400);
+  assert.equal(await report({ method: 'POST', body: JSON.stringify({ message: 'x'.repeat(9000) }) }), 413);
+  assert.equal(await report({ method: 'POST', body: '{"message":"x"}', headers: { origin: 'https://example.com' } }), 403);
+  assert.equal(await report({}), 405);
+  const nap = sleep(HELLO_MS + 13000);
   // A bot's seat, and a second tab.
   const c = player('Cy', 'check-cy-00001', { create: true });
   await until(() => c.s.room, 'a room');
@@ -134,6 +136,35 @@ try {
   const c2 = player('Cy', 'check-cy-00001', { code: c.s.code });
   await until(() => c.log.includes('replaced') && c2.s.state, 'the second tab takes over');
   say('a bot plays its seat; a second tab takes over from the first');
+
+  // One connection flooding its room is cut off, and the others there play on.
+  const f = player('Flo', 'check-flo-0001', { create: true });
+  await until(() => f.s.room, 'a room');
+  const g = player('Gus', 'check-gus-0001', { code: f.s.code });
+  await until(() => g.s.room, 'Gus joins');
+  for (let k = 0; k < 500; k++) g.s.settings({ stars: 1 });
+  await until(() => g.log.includes('lost'), 'the flood is cut off');
+  assert.ok(g.errors.includes('too many messages'));
+  f.s.settings({ stars: 3 });
+  await until(() => f.s.room.settings.stars === 3, 'the host carries on');
+  // One network can't keep making rooms.
+  const many = Array.from({ length: 12 }, (_, k) => player('Max', `check-max-${1000 + k}`, { create: true }));
+  await until(() => many.every((p) => p.s.room || p.log.includes('lost')), 'the rooms');
+  const refused = many.filter((p) => p.errors.some((e) => /too many new games/.test(e))).length;
+  assert.ok(refused >= 4, `refused ${refused}`);
+  say(`a flood is cut off, its room plays on; of 12 rooms at once, ${refused} were refused`);
+  await nap;
+  assert.equal(await Promise.race([muted, sleep(100)]), true, 'the silent connection was closed');
+  assert.match(out, /check: a made-up error/);
+  say('error reports reach the log; a silent connection was closed; then a nap');
+  await Promise.all(nights.map((n) => play(n)));
+  for (const n of nights) {
+    assert.deepEqual(n.a.results, n.b.results);
+    assert.deepEqual(n.a.results.players.map((p) => p.dropped), [false, false, false, false]);
+    say(`a night to the end: ${n.acts} actions, ${n.a.results.monster} (${n.a.results.stars}★), ${n.a.results.won ? 'won' : 'lost'}`);
+  }
+  assert.equal(nights[1].a.results.stars, 6);
+
   assert.doesNotMatch(out, /threw|Uncaught/);
   console.log('All good.');
 } catch (err) { failed = true; console.error(err, '\n--- the server said ---\n', out.slice(-3000)); } finally {

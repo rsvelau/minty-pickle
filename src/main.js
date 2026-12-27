@@ -9,6 +9,7 @@
 //   src/app/     the shell: config, input, menus, files, the frame loop
 // A future game build reuses core/, game/ and render/ with its own shell.
 
+import './app/errorReport.js';   // first: it hears what goes wrong in the rest
 import * as configModule from './app/config.js';
 import * as sceneModule from './render/scene.js';
 import * as boardModule from './render/board.js';

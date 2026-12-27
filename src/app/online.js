@@ -6,6 +6,7 @@
 // The server's address: VITE_SERVER_URL at build time; the dev edition can also type one in (default: the local
 // server, npm run server). The player edition without an address doesn't offer online play.
 import { connectOnline } from '../net/remoteSession.js';
+import { setReportContext } from './errorReport.js';
 import { sacrificeSeat, SEATS } from '../game/rules.js';
 import { powerLevel, bestStats, STATS } from '../game/cards/characters.js';
 import { SYNERGY_BY_ID } from '../game/cards/synergies.js';
@@ -21,6 +22,7 @@ import { toast } from './files.js';
 import { DEV, PLAYER } from './edition.js';
 
 const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
+setReportContext(() => (conn?.code ? { code: conn.code } : {}));
 const BUILT_URL = env.VITE_SERVER_URL || '';
 export const LOCAL_URL = 'ws://localhost:8787/play';
 // Where the game server is (null: online play isn't offered).

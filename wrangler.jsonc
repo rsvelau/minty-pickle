@@ -5,8 +5,14 @@
   "main": "server/worker.js",
   "compatibility_date": "2026-12-25",
   "send_metrics": false,
-  "assets": { "directory": "./dist-online", "binding": "ASSETS", "run_worker_first": ["/play", "/health"] },
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
+  "assets": { "directory": "./dist-online", "binding": "ASSETS", "run_worker_first": ["/play", "/health", "/report"] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }, { "name": "TALLY", "class_name": "Tally" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }, { "tag": "v2", "new_sqlite_classes": ["Tally"] }],
+  // From one network (server/limits.js networkOf), per minute. A whole household reconnecting at once stays well inside.
+  "ratelimits": [
+    { "name": "NEW_ROOMS", "namespace_id": "4101", "simple": { "limit": 8, "period": 60 } },
+    { "name": "JOINS", "namespace_id": "4102", "simple": { "limit": 90, "period": 60 } },
+    { "name": "REPORTS", "namespace_id": "4103", "simple": { "limit": 15, "period": 60 } }
+  ],
   "observability": { "enabled": true }
 }

@@ -262,7 +262,7 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     const before = JSON.stringify(game.state);
     let r;
     try { r = applyAction(game.state, game.board, a); } catch (err) {
-      console.error(`room ${code}: ${a.type} threw`, err);
+      console.error(`room ${code}: ${a.type} threw (update ${seq}) ${JSON.stringify(a).slice(0, 500)}`, err);
       game.state = JSON.parse(before);
       r = { ok: false, error: "that can't be done" };
     }
@@ -296,12 +296,13 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
     if (!botsTurn(seat)) return false;
     if (!seats.at(seat).bot && !skipping.has(seat)) dropped.add(seat);
     let a = null;
-    try { a = game.bot.act(view()); } catch (err) { console.error(`room ${code}: the bot threw`, err); }
+    try { a = game.bot.act(view()); } catch (err) { console.error(`room ${code}: the bot threw (update ${seq})`, err); }
     a ??= { type: 'end' };
     lastBotType = a.type;
     if (apply({ ...a, seat })) return true;
     lastBotType = 'end';
     if (apply({ type: 'end', seat })) return true;
+    console.error(`room ${code}: a bot is stuck (update ${seq}, seat ${seat}, ${game.state.phase})`);
     toAll({ kind: 'error', error: 'a bot is stuck: the game cannot go on' });
     return false;
   }

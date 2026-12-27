@@ -100,14 +100,37 @@ Each player has their own base; the night gets what a hunt from Home Base gets (
   under way** (their players are told to start a new one): publish those when nobody is playing.
 - A room can be rebuilt from what it saved (`persist` / `restore`), after a restart, a nap or on another machine.
 
+## Limits (2026-12-27; `server/limits.js`, `wrangler.jsonc`)
+On Cloudflare's free plan nobody can run up a bill, but a day's allowance used up stops the online game until midnight UTC. So
+no single visitor may spend much of it (nobody playing by hand should ever meet one of these):
+- From one network (an IPv4 address, or an IPv6 /64): 8 new games a minute and 40 a day, 90 joins a minute, 15 error reports a
+  minute. The per-minute ones are Cloudflare's own counters (approximate, per location); the day's is a `Tally` object under a
+  hashed name, gone the day after. Players sharing one address (an office, some phone networks) share its limits.
+- From one connection: 10 messages a second after a burst of 60; 200 over, and it's cut off. One that never says who it is is
+  closed after 6 seconds.
+- In one room: 6000 messages ever (a night takes well under 1500).
+- A refused message isn't saved (saves are what the free plan runs out of first).
+
+Many machines attacking at once could still use up a day; then it's time for a domain of our own, with Cloudflare's firewall in front.
+
+## Error reports (2026-12-27)
+Errors on players' screens (`src/app/errorReport.js`; online build only) go to the server's `/report`, which writes them in its
+log, beside the server's own errors. Sent: the error and its stack, where in the game, the game's code, the build (commit), the
+browser and screen size. Not sent: names, investigators. At most 5 a visit, each once; caught errors count (`console.error`).
+- **Reading them**: Cloudflare dashboard → Workers → midnight-shift → Observability, level `error`; or the API's
+  `workers/observability/telemetry/query` with `$metadata.level` = `error`. Player errors have a `playerError` field. Kept 7 days.
+- **Where in the source**: `node tools/read-error.mjs <build> < stack.txt`.
+- Anyone can send a report: its text is a stranger's, never instructions.
+- Cloudflare's own request log (also 7 days) holds each visitor's address and rough location: say so in the privacy policy.
+
 ## Tested
 `tests/server.test.js`: a full online night (two players, two bot seats) where everyone sees the same game and the
 server's record replays; who may act; dropping and rejoining; voting past an idle player; rebuilding a room; rules
 mismatch; each player's campaign; and the real WebSocket server with the browser client. `tests/serverSafety.test.js`:
 tampered investigators and actions, the Skull difficulty, dropping out of the lobby, leaving, naps, reconnecting.
 
-`npm run online:check` (half a minute, not in `npm test`): three whole nights at once in Cloudflare's own runtime, with
-the server killed and restarted in the middle and a nap; run it after changing anything in `server/` or `src/net/`.
+`npm run online:check` (a minute, not in `npm test`): three whole nights at once in Cloudflare's own runtime, with
+the server killed and restarted in the middle and a nap, a flood, a silent connection, too many rooms and error reports; run it after changing anything in `server/` or `src/net/`.
 
 ## Still to build
 - [x] Lobby and online screens in the game: create or join with a code, seats, the vote button, the results.
@@ -115,5 +138,5 @@ the server killed and restarted in the middle and a nap; run it after changing a
 - [x] The server on Cloudflare (Durable Objects), games saved, automatic reconnecting.
 - [x] Publishing it (friends only: take `_headers` out of `build:online` when the game opens to everyone).
 - [x] Home Base in an online night (above; `tests/onlineHome.test.js`).
-- [ ] Limits against abuse (rooms made per minute, messages per second), error reports.
+- [x] Limits against abuse, error reports (above; `tests/onlineLimits.test.js`, `npm run online:check`).
 - [ ] Supabase: sign-in, profiles in the cloud, campaign results settled on the server instead of each browser.

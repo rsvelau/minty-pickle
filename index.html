@@ -39,6 +39,9 @@
       addEventListener('error', function (e) {
         var s = document.querySelector('#splash span');
         if (s && (!e.target || e.target === window || e.target.tagName === 'SCRIPT')) s.textContent = 'The game couldn\u2019t start. Check your connection and reload the page.';
+        // The code itself couldn't run (an old browser?): the online build tells its server (src/app/errorReport.js).
+        var b = document.querySelector('meta[name="build"]');
+        if (s && b && e.message && !window.reporting) fetch('/report', { method: 'POST', body: JSON.stringify({ message: String(e.message).slice(0, 400), stack: String(e.filename || '').slice(0, 200) + ':' + e.lineno + ':' + e.colno, kind: 'start', where: 'loading', build: b.content }) }).catch(function () {});
       }, true);
     </script>
     <div id="app"></div>
