@@ -79,6 +79,8 @@ export function answer(state, yes, item, { log, killPlayer }) {
   if (r.luck) return closeCallAnswer(state, r, yes, { log, killPlayer });   // Close Call (closeCall.js): a Luck pip
   const pl = state.players[r.seat];
   const mcard = MONSTER_BY_ID[state.monsters.find((m) => m.id === r.monster)?.kind];
+  // (Two attacks can wait at once: the first answer may have spent the only item. Then it is a no.)
+  if (yes && !itemsOfKind(pl, r.kind).length) yes = false;
   if (r.group) return answerGroup(state, r, pl, mcard, yes, item, { log, killPlayer });
   if (!yes) {
     if (r.fell && pl.dying && !(state.sacrifice ?? []).some((s) => s.seat === pl.seat)) {

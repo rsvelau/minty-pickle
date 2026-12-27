@@ -9,7 +9,7 @@ import { GridState } from '../src/core/state.js';
 import { createBoard } from '../src/game/board.js';
 import { newGame, applyAction } from '../src/game/rules.js';
 import { armMonster } from '../src/game/equipmentPlay.js';
-import { executeIntent, parseAbility, onPlayerEnters, riseOnRoof } from '../src/game/monsterTurn.js';
+import { declareIntent, executeIntent, parseAbility, onPlayerEnters, riseOnRoof } from '../src/game/monsterTurn.js';
 import { MONSTER_BY_ID } from '../src/game/cards/monsters.js';
 
 // A street along row 5 (van at the east end) and a building (x 5-7, y 2-4)
@@ -275,4 +275,26 @@ test('Poltergeist Heave disrupted: the damage and the Pin are undone', () => {
   assert.ok(s.act({ type: 'react', yes: true }, 0).ok);
   assert.ok(!s.pl.pinned);
   assert.deepEqual(s.pl.injuries, { P: 0, M: 0, S: 0 });
+});
+
+test('Poltergeist: two attacks waiting on one Salt item: the second answer finds it spent, and that hit stands', () => {
+  const s = polter();
+  s.give(s.pl, ['salt-lick']);
+  s.turn('Heave');
+  s.state.reactions.push({ ...s.state.reactions[0] });
+  assert.ok(s.act({ type: 'react', yes: true }, 0).ok);
+  assert.equal(s.pl.inventory.equipment.length, 0);
+  if (s.state.reactions.length) assert.ok(s.act({ type: 'react', yes: true }, 0).ok);
+  assert.ok(!s.state.reactions?.length);
+});
+test('Poltergeist: with 4 investigators its hits deal 1 more', () => {
+  const dealt = (players) => {
+    const s = polter();
+    s.state.config.players = players;
+    s.ctx.randInt = () => 4;                            // every die rolls 5: Heave
+    declareIntent(s.state, s.board, s.monster, s.ctx, []);
+    return s.monster.intents[0].ops.find((o) => o.dmg)?.dmg.fixed;
+  };
+  assert.equal(dealt(3), 5);
+  assert.equal(dealt(4), 6);
 });

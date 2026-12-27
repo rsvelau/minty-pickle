@@ -96,6 +96,18 @@ up from midnight at each grade (below). Walls found and taken out: the Erlking f
 Manor's ★★ (most C-series losses in the first draft), the Poltergeist after a night of wounds (A: 15 of 20 lost on
 it), the Shambler on night 4 of five for A (12 of 20). Every Operation is on Hawthorn Bend for now.
 
+**Measured again, 2026-12-27** (20 runs each, same tool): the monsters made harder that day pulled the top of the ladder down.
+"Before" has all but the last four (Poltergeist, White Lady, Adze, Shambler), "after" has those too.
+
+| Operation | 2026-12-20 | Before | After | Lost most on (after) |
+|---|---|---|---|---|
+| The Black Week (a4) | 45% | 25% | 20% | night 2, the Shambler: 13 of 16 losses |
+| Crown of Thorns (s2) | 60% | 25% | 10% | night 3, the Shambler: 11 of 18 |
+| The Last Lantern (s3) | 65% | 20% | 20% | night 2, the Shambler: 11 of 16 |
+| Midnight Shift (s4) | 65% | 40% | 30% | night 2, the Lesser Rakshasa: 5 of 14 |
+
+The other Operations were not run again. Not retuned: for the designer.
+
 ## Cleanups measured (2026-12-20)
 Expert bots, 4 players, 10 games a monster, `START=midnight` (Scouting still happens; no gear carried in):
 

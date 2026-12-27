@@ -347,9 +347,9 @@ The second is the Weeping Kappa (2026-12-17): the Kappa with La Llorona's Distan
    | Stars | Hunted monsters | Count |
    |---|---|---|
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15), Kelpie (2026-12-16) | 10 |
-   | ★★ | Mare, Dullahan, Preta, Ghūl, Golem, La Llorona, Skinwalker, Ushi-Oni, Poltergeist, White Lady, Shambler, Gloam, Hidebehind | 13 |
+   | ★★ | Mare, Dullahan, Preta, Ghūl, Golem, La Llorona, Skinwalker, Ushi-Oni, Poltergeist, White Lady, Gloam, Hidebehind | 12 |
    | ★★★ | Hellhounds, Banshee, Redcap, Strigoi, Shadow People, Aswang, Pishtaco, Sluagh, Nachzehrer, Gremlin Swarm, Weeping Kappa, Ankou, Jiangshi, Manananggal, Kuchisake-onna, Erlking, Corrupted Yaksha, Ahool, Night Hag, Twin Shades, Kage-onna | 21 |
-   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Pack of Barghests, Adze, Hungry Host, Death Coach, Clockwork Golem, Snuffer, Borrowed Shadow | 10 |
+   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Pack of Barghests, Adze, Hungry Host, Death Coach, Clockwork Golem, Snuffer, Borrowed Shadow, Shambler | 11 |
    | ★★★★★ | Umbra, Alpha Pack, Red Monarch | 3 |
    | ☠ | Prime Werewolf, Mother of Mares, Long Dark | 3 |
 

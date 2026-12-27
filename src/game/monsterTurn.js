@@ -27,7 +27,7 @@ import { endMonsterTurn, hurtMonster, strikeMonster, doorElementHit, winNight } 
 import { monsterEnters, monsterDoorBanned, inFlood, wetTrail } from './eventPlay.js';
 import { baitFor, monsterFeeds } from './rescue.js';
 import { anyDoor, blockDoor, buildingDoors } from './doors.js';
-import { envelop, checkAllEnveloped } from './shambler.js';
+import { envelop, checkAllEnveloped, chaseRules } from './shambler.js';
 import { declareTricks, dropDisguise, summonIllusions, isIllusion, isWeakTo } from './rakshasa.js';
 import { edgeKey } from '../core/state.js';
 import { watch, offer, offerGroup, reactionFor } from './reactions.js';
@@ -998,13 +998,14 @@ function areaPrey(state, board, monster, pos, players) {
 }
 
 // One action from one die: the card ability whose roll range includes it.
-function actionFor(card, roll, monster = null) {
+function actionFor(card, roll, monster = null, state = null) {
   const idx = card.abilities.findIndex((a) => { const r = rollRange(a.roll); return r && roll >= r[0] && roll <= r[1]; });
   if (idx < 0) return { roll, ability: -1, name: 'Waits', text: 'Nothing on its card for this roll', ops: [], unknown: [] };
   const a = strandedAbility(monster, card.abilities[idx]) ?? card.abilities[idx];   // the Manananggal, legs ruined (manananggal.js)
   // Disabled by its weakness track.
   if (monster?.disabled?.[a.name]) return { roll, ability: -1, name: `${a.name} (disabled)`, text: 'Disabled by its weakness', ops: [], unknown: [] };
-  const { ops, unknown } = parseAbility(a.text);
+  const { ops: printed, unknown } = parseAbility(a.text);
+  const ops = harder(state, card, printed);
   return { roll, ability: idx, name: a.name, kind: a.kind, text: a.text, ops, unknown };
 }
 
@@ -1329,7 +1330,7 @@ export function strikeNow(state, board, monster, name, ctx, events) {
   if (!a) return;
   const type = KIND_TO_TYPE[a.kind] ?? card.evidence.attack;
   const source = `The ${card.name}'s ${a.name}`;
-  for (const o of parseAbility(a.text).ops) {
+  for (const o of harder(state, card, parseAbility(a.text).ops)) {
     if (o.op !== 'area' && o.op !== 'global') continue;
     const targets = o.op === 'global' ? targetable(state) : areaTargets(state, board, monster.pos, o, targetable(state));
     if (!targets.length) { ctx.log(state, `${source} strikes at no one.`); continue; }
@@ -1392,7 +1393,7 @@ export function declareIntent(state, board, monster, ctx, events) {
   if (marks(monster.kind)) ensureMark(state, board, monster, ctx, events);   // the Ankou: who he has come for (ankou.js)
   if (faces(monster)) { const t = nearestTarget(state, board, monster.pos, monster); if (t) faceToward(board, monster, t.pl.pos); }   // facing.js
   const n = Math.max(0, (card.badge | 0) + fourPlayers(state, card).dice - (monster.diceLost ?? 0) + soulDice(monster));   // soulDice: the Sluagh, souls as dice (sluagh.js; a trial option)
-  monster.intents = Array.from({ length: n }, () => actionFor(card, scriptedDie(state, 'monsterAction', () => rollDie(ctx)), monster));
+  monster.intents = Array.from({ length: n }, () => actionFor(card, scriptedDie(state, 'monsterAction', () => rollDie(ctx)), monster, state));
   // Enigmatic Hourglass (after midnight): the next declared action is cancelled.
   if (monster.cancelNext && monster.intents.length) { monster.cancelNext = false; const gone = monster.intents.shift(); ctx.log(state, `The Enigmatic Hourglass cancels the ${card.name}'s ${gone.name}.`); }
   // The Sluagh's Westward Sweep (sluagh.js): the row it stands in as it rolls.
@@ -1523,7 +1524,12 @@ const livingVictims = (state) => (state.npcs ?? []).filter((v) => v.alive);
 export function fourPlayers(state, card) {
   const n = state.config?.players ?? state.players.length;
   const f = n >= 4 ? card?.fourPlayers ?? {} : {};
-  return { dice: f.dice ?? 0, hp: f.hp ?? null, swarmDice: f.swarmDice ?? 0 };
+  return { dice: f.dice ?? 0, hp: f.hp ?? null, swarmDice: f.swarmDice ?? 0, blow: f.blow ?? 0 };
+}
+// `blow`: with 4 investigators each of its hits deals this much more (the Poltergeist).
+function harder(state, card, ops) {
+  const more = state ? fourPlayers(state, card).blow : 0;
+  return more ? ops.map((o) => (o.dmg ? { ...o, dmg: { ...o.dmg, fixed: (o.dmg.fixed ?? 0) + more } } : o)) : ops;
 }
 export const SWARM_SPEED = 6;
 export const SWARM_BURN = 3;
@@ -2442,13 +2448,13 @@ export function executeIntent(state, board, monster, ctx, events) {
 // --- the Shambler's chase (shambler.js) ----------------------------------------------------------
 // Its speed this turn: the card's start at midnight, then `grow` more every turn (½: 1 more every other turn; back to
 // the start after a split).
-const chaseSpeed = (monster, card) => Math.floor(monster.speed ?? card.chase.start);
+const chaseSpeed = (state, monster) => Math.floor(monster.speed ?? chaseRules(state, monster).start);
 // Who it would reach this turn (the danger list): the free investigators within its speed, by its walking route.
 function declareChase(state, board, monster, card, ctx, events) {
   monster.intents = [];
   if (monster.stunned) { monster.danger = []; return; }
   const field = monsterField(state, board, monster, monster.pos);
-  const n = chaseSpeed(monster, card);
+  const n = chaseSpeed(state, monster);
   monster.danger = targetable(state).filter((pl) => field.dist[pl.pos] >= 0 && field.dist[pl.pos] <= n).map((pl) => pl.seat);
   const t = nearestTarget(state, board, monster.pos, monster);
   if (t) ctx.log(state, `The ${card.name} turns toward ${t.pl.name} (${n} spaces this turn).`);
@@ -2458,8 +2464,8 @@ function declareChase(state, board, monster, card, ctx, events) {
 // the way stops it (a door it batters: a blocked one, nailed or chained, may bite back with its element). Reaching
 // an investigator Envelops them (everyone on that space) and ends its turn.
 function chaseTurn(state, board, monster, card, mods, ctx, events) {
-  const speed = chaseSpeed(monster, card);
-  monster.speed = (monster.speed ?? card.chase.start) + card.chase.grow;   // next turn: more (½ a turn: 1 every other turn)
+  const speed = chaseSpeed(state, monster);
+  monster.speed = (monster.speed ?? chaseRules(state, monster).start) + chaseRules(state, monster).grow;   // next turn: more (½ a turn: 1 every other turn)
   if (mods.immobile) return;
   const t = nearestTarget(state, board, monster.pos, monster);
   if (!t) { ctx.log(state, `The ${card.name} drifts, finding no one to chase.`); return; }

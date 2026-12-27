@@ -134,7 +134,7 @@ stars fade out on the way down.
   join by code, the lobby, and the game, whose status line says who is deciding.
 - **The Shambler** (`src/game/shambler.js`): an Anomaly with no actions. It chases the nearest investigator (4 spaces
   at midnight, +1 every other turn), Envelops whoever it reaches (Encumbered: one die), splits in two when hit by three different
-  elements (8 at most), and bursts 12 turns after midnight. Drawn in code until its Blender model exists.
+  elements (8 at most), and bursts 12 turns after midnight (with 4 investigators: 5 spaces, 14 turns). Drawn in code until its Blender model exists.
 - **The Lesser Rakshasa** (`src/game/rakshasa.js`): two secret weaknesses found at the Library (new sites: Library,
   Pharmacy, Market; a ritual disrupted with a 4+ adds a weakness), regeneration of non-weakness damage, Impenetrable
   Fog, a disguise as one of the investigators, and illusory clones. Drawn in code until its Blender model exists.

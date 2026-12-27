@@ -8,7 +8,7 @@
 //   Split       each Shambler keeps its own weakness path: hit by 3 different elements (any hit that counts as a
 //               weakness hit, elemental doors included), it releases everyone inside, then splits in two (8 at
 //               most). Both are stunned for a turn, then move again from their base speed.
-//   Burst       12 turns after midnight every Shambler bursts into shimmering, shadowy gas: the investigators win.
+//   Burst       12 turns after midnight (14 with 4 investigators) every Shambler bursts into shimmering, shadowy gas: the investigators win.
 //               If every investigator still in the game is Enveloped, the night wins.
 //   Growth      every 5 turns it grows a little (monster.grown: how it looks only).
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
@@ -17,7 +17,11 @@ import { anyDoor } from './doors.js';
 import { edgeKey } from '../core/state.js';
 
 export const isShambler = (monster) => MONSTER_BY_ID[monster?.kind]?.actsBy === 'chase';
-const rulesOf = (monster) => MONSTER_BY_ID[monster.kind].chase;
+// Its numbers; with 4 investigators the card's `fourPlayers.chase` over them (faster, and longer until it bursts).
+export function chaseRules(state, monster) {
+  const card = MONSTER_BY_ID[monster.kind];
+  return (state.config?.players ?? state.players.length) >= 4 ? { ...card.chase, ...card.fourPlayers?.chase } : card.chase;
+}
 export const shamblers = (state) => (state.monsters ?? []).filter(isShambler);
 
 // Encumbered: one die a turn (Enveloped implies it).
@@ -73,7 +77,7 @@ export function releaseAll(state, board, monster, ctx, events) {
 // A weakness hit of `kind` on a Shambler (equipmentPlay.js weaknessHit): its own path of elements. The third
 // different one releases everyone inside and splits it. Returns lines for the log.
 export function shamblerHit(state, board, monster, kind, ctx, events) {
-  const rules = rulesOf(monster);
+  const rules = chaseRules(state, monster);
   monster.elementsHit ??= [];
   if (!kind) return [];
   if (monster.elementsHit.includes(kind)) return [`${DAMAGE_KINDS[kind]?.label ?? kind} again: it needs a different element (${monster.elementsHit.length}/${rules.splitAt})`];
@@ -86,7 +90,7 @@ export function shamblerHit(state, board, monster, kind, ctx, events) {
 }
 
 function split(state, board, monster, ctx, events) {
-  const rules = rulesOf(monster);
+  const rules = chaseRules(state, monster);
   releaseAll(state, board, monster, ctx, events);
   monster.elementsHit = [];
   monster.speed = rules.start;
@@ -128,7 +132,7 @@ export function checkAllEnveloped(state, ctx, events) {
 export function shamblerNight(state, board, n, ctx, events) {
   const list = shamblers(state);
   if (!list.length || n === null) return false;
-  const rules = rulesOf(list[0]);
+  const rules = chaseRules(state, list[0]);
   const grown = Math.floor(n / rules.growEvery);
   for (const m of list) if ((m.grown ?? 0) !== grown) {
     m.grown = grown;

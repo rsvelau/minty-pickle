@@ -19,7 +19,7 @@
 import { canStash, safeGoals, cantInvestigate } from './rescue.js';
 import { inSearch, broughtThing, BRING_ROUNDS } from './orders.js';
 import { isWeakTo, realMonsters } from './rakshasa.js';
-import { parseEdgeKey } from '../core/state.js';
+import { parseEdgeKey, edgeKey } from '../core/state.js';
 import { unlockedFn, roadSides, DIRS, isMidnight, clockTurn } from './rules.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { skillStatus } from './skills.js';
@@ -1259,6 +1259,35 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const to = marks.length ? claimMarker(pl, marks) : null;
     return to === null ? null : [to];
   }
+  // The last space it can walk to on the way to the nearest goal, as if no door were blocked (-1: no way there at all).
+  // (2026-12-27: they went to the nearest blocked door of the town, and stood there, the Wedding Ring in hand.)
+  function shutStep(pl, gl) {
+    const was = state.doors ?? {};
+    if (!Object.values(was).includes('blocked')) return -1;
+    state.doors = Object.fromEntries(Object.entries(was).map(([k, v]) => [k, v === 'blocked' ? 'breached' : v]));
+    try {
+      const to = nearest(pl.pos, gl);
+      if (!to) return -1;
+      const dist = distTo(to.c), open = unlockedFn(state, board), ov = doorOverride(state);
+      let at = pl.pos;
+      for (let n = 0; n < 200 && at !== to.c; n++) {
+        const { x, y } = g.coords(at);
+        let best = null;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (!g.inBounds(x + dx, y + dy) || !g.canStep(x, y, dx, dy, open, ov)) continue;
+          const sides = state.followStreets ? roadSides(state, board, x, y) : null;
+          if (sides !== null && !(sides & DIRS.find(([ddx, ddy]) => ddx === dx && ddy === dy)[3])) continue;
+          const j = g.index(x + dx, y + dy);
+          const key = dx ? edgeKey('v', Math.max(x, x + dx), y) : edgeKey('h', x, Math.max(y, y + dy));
+          if (dist[j] >= 0 && dist[j] < dist[at] && (!best || dist[j] < dist[best.j])) best = { j, key };
+        }
+        if (!best) return -1;
+        if (was[best.key] === 'blocked') return at;
+        at = best.j;
+      }
+      return -1;
+    } finally { state.doors = was; }
+  }
   const reachable = (pl) => {
     const gl = goals(pl);
     const dry = shelter(pl, gl);
@@ -1266,6 +1295,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const meanwhile = errand(pl, gl);
     if (meanwhile) return meanwhile;
     if (nearest(pl.pos, gl)) return gl;
+    // The way there is shut by a blocked door (the White Lady slams the Church's): up to that door, to break it (no key would open it).
+    const shut = expert ? shutStep(pl, gl) : -1;
+    if (shut >= 0) return [shut];
     const used = new Set(state.used ?? []);
     const keys = g.cells.map((c, i) => (c.marker === 'key' && !used.has(i) && markerKnown(state, i, c.marker) ? i : -1)).filter((i) => i >= 0);
     if (keys.length && nearest(pl.pos, keys)) return keys;

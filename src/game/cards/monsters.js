@@ -301,6 +301,7 @@ export const MONSTER_CARDS = [
   },
   {
     id: 'poltergeist', name: 'Poltergeist', hp: null, toughness: null, badge: 1, stars: 2,
+    fourPlayers: { blow: 1 },   // with 4 investigators its hits deal 1 more (balance, 2026-12-27: docs/PLAYTEST.md)
     traits: ['Incorporeal', 'Spirit'],
     note: 'Has no physical body. When it hurts you, discard a Salt item to disrupt that attack for everyone it hit.',
     objective: 'Destroy the Anchors: at 4 Objective markers, then at the Lair, slot a 6 to destroy the spiritual anchor there.',
@@ -315,6 +316,7 @@ export const MONSTER_CARDS = [
   },
   {
     id: 'white-lady', name: 'White Lady', hp: null, toughness: null, badge: 1, stars: 2,
+    fourPlayers: { dice: 1 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     traits: ['Incorporeal', 'Spirit'],
     note: 'If no occupied building is targeted, uses Infatuation (ignore die).',
     objective: 'Set her soul free: bring the Decayed Wedding Gown (Boutique {3}), the Tarnished Wedding Ring (Curio Shop {7}) and the Desiccated Finger Bone (Funeral Parlor {11}) to the Church {9} to complete the wedding ritual.',
@@ -344,7 +346,7 @@ export const MONSTER_CARDS = [
   },
   {
     id: 'adze', name: 'Adze', hp: 30, toughness: 2, badge: 3, stars: 4,
-    fourPlayers: { hp: 60, swarmDice: 1 },   // with 4 investigators: the Nest has 60 health, swarms strike with one more die
+    fourPlayers: { hp: 90, swarmDice: 1 },   // with 4 investigators: the Nest has 90 health, swarms strike with one more die
     // It stays in its cocoon in the Lair; its actions are carried out by fly
     // swarms that cross any terrain but not walls.
     body: 'cocoon', actsBy: 'swarm',
@@ -378,7 +380,8 @@ export const MONSTER_CARDS = [
   },
   {
     // Designer, 2026-12-02. No dice (badge 0): it takes no actions, it chases (monsterTurn.js shamblerTurn).
-    id: 'shambler', name: 'Shambler', hp: null, toughness: null, badge: 0, stars: 2,   // expert bots win 45% at 4 players (2026-12-02): docs/PLAYTEST.md
+    id: 'shambler', name: 'Shambler', hp: null, toughness: null, badge: 0, stars: 4,   // docs/PLAYTEST.md
+    fourPlayers: { chase: { start: 5, burstAfter: 14 } },   // with 4 investigators: faster, and a longer wait (balance, 2026-12-27)
     actsBy: 'chase',
     chase: { start: 4, grow: 0.5, splitAt: 3, cap: 8, burstAfter: 12, growEvery: 5 },   // designer, 2026-12-02: 4, +1 every other turn, bursts at 12
     traits: ['Anomaly'],

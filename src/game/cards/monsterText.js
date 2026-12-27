@@ -871,6 +871,7 @@ export const MONSTER_TEXT = {
     rules: [
       'No body: only its anchors can be destroyed.',
       'When it hurts you, discard a Salt item to disrupt the attack: undone for everyone it hit.',
+      'With 4 investigators its attacks deal 1 more.',
     ],
     goal: 'Destroy the anchors: stop on 4 Objective markers with a 6 to break their anchors, then break the last one at the Lair.',
     says: {
@@ -880,7 +881,10 @@ export const MONSTER_TEXT = {
     track: ['Its turn ends at once', 'Its turn ends at once', 'Its turn ends at once', 'Discard Salt: disrupt an attack, undone for everyone it hit'],
   },
   'white-lady': {
-    rules: ['If no one is inside her building, she uses Infatuation, whatever the die says.'],
+    rules: [
+      'If no one is inside her building, she uses Infatuation, whatever the die says.',
+      'With 4 investigators she rolls 2 action dice.',
+    ],
     goal: 'Set her soul free: bring the Wedding Gown (Boutique {3}), the Ring (Curio Shop {7}) and the Finger Bone (Funeral Parlor {11}) to the Church {9}, then keep someone in the Church for 3 rounds.',
     says: {
       Infatuation: 'Appears inside the occupied building nearest the Church {9} and slams every door shut.',
@@ -905,7 +909,7 @@ export const MONSTER_TEXT = {
   adze: {
     rules: [
       'Never leaves its Nest at the Lair. Its fly swarms attack only the victims.',
-      'With 4 investigators: the Nest has 60 health, and swarms strike for 🎲🎲.',
+      'With 4 investigators: the Nest has 90 health, and swarms strike for 🎲🎲.',
       { h: 'Victims', items: [
         'Appear once you know it’s the Adze (or at midnight). One per investigator, up to 3.',
         'Stand beside one to Defend them.',
@@ -953,6 +957,7 @@ export const MONSTER_TEXT = {
       '{move} 4 spaces at midnight, 1 more every other turn. Doors, walls and salt stop it; it batters blocked doors.',
       'Reaching an investigator, or being walked into, Envelops them: no damage, but they are trapped inside it and Encumbered (one die a turn) until freed.',
       'It grows every 5 turns. If everyone is Enveloped, the night wins.',
+      'With 4 investigators it starts at 5 spaces (also after a split) and bursts 14 turns after midnight.',
     ],
     goal: 'Survive: 12 turns after midnight it bursts into shimmering, shadowy gas.',
     abilityNote: 'Every element hurts it, but nothing wears it down.',

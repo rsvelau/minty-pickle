@@ -32,6 +32,30 @@ play its team as one.
 Follow streets is off for the bot (its routes don't know the road's lanes; every marker is reachable
 either way). **Win rates measure this bot, not good players**: read them as relative difficulty.
 
+## Four easy monsters made harder, the Shambler back to ★★★★ (2026-12-27)
+
+The designer: tougher numbers for the four monsters still under their stars, and the Shambler difficult again (it is a Cleanup
+in one A and three S Operations). All are "With 4 investigators" rules; the Jiangshi stays at ★★★. On games not used
+to choose the numbers, except the Poltergeist's and Shambler's, which pool those too:
+
+| Monster | Stars | Change | Games a grade | Below | Own grade |
+|---|---|---|---|---|---|
+| Poltergeist | ★★ | its hits deal 1 more | 50 | D 60% | C 78% |
+| White Lady | ★★ | 1 → 2 action dice | 40 | D 80% | C 68% (B 100%) |
+| Adze | ★★★★ | Nest 60 → 90 health | 45 | B 67% | A 96% |
+| Shambler | ★★ → ★★★★ | 5 spaces at midnight (was 4), bursts after 14 turns (was 12) | 45 | B 56% | A 82% (C 20%, S 76% of 25) |
+
+- **The bots were stuck in the White Lady's nights**: with the Church's doors slammed, a relic's carrier went to the nearest
+  blocked door of the town and stood there. They now go to the door on their way (bot.js shutStep). Her older results
+  (D 95%, C 65%) were measured with that.
+- **She doesn't tell D from C**: in nearly every trial D teams did as well as C or better. What decides the night is carrying three things
+  through shut doors, not her blows. Tried with the bots mended, 24 to 30 games a grade (D / C): 1 more damage 83% / 67%;
+  Wrath 4 dice and 1 more 88% / 79%; Wrath on 3-5, 4 dice, with Regret 2 dice 79% / 79%; a vigil of 5 rounds 92% / 71%, of 6
+  88% / 71%. The second die is the closest, and costs the most: 0.7 dead a win for D, 2 clean wins in 40 games.
+- Trials: Poltergeist 1 more die: C 40%, D 20%; hits +2: D 47%, C 63% (30). Adze 80 health: B 70% (10). Shambler (B / A): 5 spaces, burst 12:
+  90% / 100%; growing 1 a turn: 30% / 50%; 6 spaces and 1 a turn, 14 turns: 20% / 60%.
+- Mended: two of the Poltergeist's attacks waiting on one Salt item would have crashed the game (it can't happen with one die).
+
 ## The re-rating, and four monsters made harder (2026-12-27)
 
 The designer's yes to: harder numbers for the Gloam (30 health, 2 dice), Kage-onna (28, 3) and the Borrowed Shadow (58, 5)
@@ -72,7 +96,7 @@ easier still and a harder one harder. These runs are at the new stars, on games 
 
 - The Pack of Barghests' two columns are A, its own grade, and S. The Prime Werewolf's S teams won 70% over 40 games.
 - **Kept their stars** (the miss was chance): Mare, La Llorona (★★), Shadow People (★★★), Werewolf (★★★★; B 70%).
-- **Still off, for the designer:** the White Lady, the Shambler and the Poltergeist are won by D teams (★ by the rule);
+- **Still off, for the designer** (since made harder: the section above): the White Lady, the Shambler and the Poltergeist are won by D teams (★ by the rule);
   the Adze by B teams (★★★ by the rule). The Jiangshi is short of 75% at B.
 - Skinwalker and Ushi-Oni are ★★ now, so a Devastating Attack no longer raises them (it takes ★3-4 raiders).
 - Trials: Wendigo 40 health, 4 dice: A 70%. Lesser Rakshasa 36, 4: A 60%. Prime Werewolf 44, 5: SS 70%; 37, 5: S 77%, SS 83%

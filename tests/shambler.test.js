@@ -164,3 +164,15 @@ test('12 turns after midnight every Shambler bursts and the investigators win; e
   assert.equal(t.state.allEnveloped, true);
   assert.ok(!t.state.won);
 });
+
+test('With 4 investigators it starts at 5 spaces and bursts at 14 turns, not 12', () => {
+  const s = setup(4);
+  const m = s.shambler(5);
+  s.state.players.forEach((p, i) => { p.pos = s.g.index(30 + i, 5); });
+  const from = m.pos;
+  s.turn(m);
+  assert.equal(m.pos - from, 5);
+  assert.equal(shamblerNight(s.state, s.board, 12, s.ctx, []), false);
+  assert.equal(shamblerNight(s.state, s.board, 14, s.ctx, []), true);
+  assert.equal(s.state.won, true);
+});
