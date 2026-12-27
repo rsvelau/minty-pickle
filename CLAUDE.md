@@ -15,6 +15,7 @@ this file is the working guide.
   `src/play/` the in-game interface; `src/editor/` the map editor; `src/app/` shell; `src/net/` + `server/` online play.
 - `tools/` playtest and balance harnesses; `tests/` node:test (`replayMonsters1-4` share the slow every-monster replay); `docs/` design notes and results.
 - The team's lights (the light-source Equipment, lit spaces and what each is for): `src/game/lights.js`.
+- The Shade family (planned, monster by monster; status and specs): `docs/SHADE_FAMILY.md`.
 - Alchemy: recipes and who knows them in `src/game/cards/recipes.js`, crafting in `src/game/obolcraft.js`, the brews' effects in `src/game/brews.js` (docs/ALCHEMY.md).
 - Event scenes (`src/play/eventSights.js`, `eventStage.js`): what an Event card shows and how its investigator reacts; read
   `docs/EVENT_SCENES.md` first (a sight must never look like evidence).

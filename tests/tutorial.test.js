@@ -231,3 +231,10 @@ test('the crafted weapon is a Common that never breaks and is silver; before the
   assert.equal(state.players[0].inventory.equipment.at(-1).id, CRAFTED);
   assert.equal(state.decks.equipment.at(-1), 'silver-letter-opener');
 });
+
+test('Hawthorn Bend has the Substation where the tutorial has it (designer, 2026-12-27)', () => {
+  const at = (file) => JSON.parse(readFileSync(new URL(`../src/maps/${file}.json`, import.meta.url), 'utf8')).cells
+    .filter((c) => c.sub === 'substation').map((c) => [c.id, c.facing]);
+  assert.deepEqual(at('hawthorn-bend'), [['E8', 3], ['E9', 3]]);
+  assert.deepEqual(at('hawthorn-bend'), at('hawthorn-bend-tutorial'));
+});

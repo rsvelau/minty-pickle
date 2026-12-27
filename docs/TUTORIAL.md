@@ -44,6 +44,7 @@ Hawthorn Bend (Closed Roads), dev edition; never offered in New game). Once edit
   a control cabinet, and the breaker box on a post by the gate. With the power out a red fault lamp blinks and sparks
   spit; with it on, a steady green lamp and a faint hum. The Objective marker is on D8, in front of its gate.
   (`/tools/landmark-sheet/?sub=substation` renders it, power on and off.)
+  Since 2026-12-27 it stands on Hawthorn Bend itself too, in the same place (designer); the Laundromat is off the map.
 
 | Beat | Space | Marker | Scripted to give |
 |---|---|---|---|
