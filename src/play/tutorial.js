@@ -121,6 +121,9 @@ function pointAt(sel) {
   ui.point?.classList.remove('tut-point');
   ui.point = el && el.getClientRects().length ? el : null;   // (shown: a fixed element has no offsetParent)
   ui.point?.classList.add('tut-point');
+  // In a sheet that scrolls, it may be out of sight (the name to choose, at the end of its entry): once each.
+  if (ui.point && sel !== ui.scrolled && ui.point.closest('.dialog')) ui.point.scrollIntoView({ block: 'center' });
+  ui.scrolled = sel;
 }
 
 // Draw the card from the game as it stands (playView's renderPlay calls this every update).

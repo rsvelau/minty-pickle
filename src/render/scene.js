@@ -294,6 +294,7 @@ export function init() {
   glassDarkMat = new THREE.MeshLambertMaterial({ color: '#2b3c46', transparent: true, opacity: 0.6, depthWrite: false });
   glassLitMat = new THREE.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0.78, depthWrite: false });
   flickerize(glassLitMat);
+  glassDarkMat.userData.glass = glassLitMat.userData.glass = true;   // (play.js piecesNear: a filmed shot isn't taken through it)
   FRAME_COLOURS = ['#1f3a2e', '#5a1f1c', '#1b1b1d', '#c8bfa6', '#2a3550']; // green, oxblood, black, cream, navy
   // Muted, old-town building finishes. Every building (connected indoor
   // cells) gets exactly one: wall colour and texture, plus one window design

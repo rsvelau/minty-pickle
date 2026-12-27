@@ -785,9 +785,10 @@ body.playing .fps { bottom: calc(var(--dock-h) + 8px); }
 .reveal-sheet[hidden] { display: none; }
 .reveal-sheet b { font-size: 17px; color: #f3e3cf; }
 .reveal-sub { margin: 0; font-size: 12px; color: var(--muted); }
-.reveal-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+.reveal-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+body:has(#revealSheet:not([hidden])) .feed:not(.open) { opacity: 0; }   /* (its lines would show through) */
 .card-back {
-  aspect-ratio: 5 / 7; border-radius: 6px; border: 1px solid #6a5a3a; cursor: pointer; padding: 0;
+  width: calc((100% - 24px) / 4); aspect-ratio: 5 / 7; border-radius: 6px; border: 1px solid #6a5a3a; cursor: pointer; padding: 0;
   background:
     radial-gradient(circle at 50% 50%, rgba(200, 160, 90, 0.25) 0 18%, transparent 19%),
     repeating-linear-gradient(45deg, rgba(200, 160, 90, 0.08) 0 4px, transparent 4px 9px),
@@ -797,7 +798,6 @@ body.playing .fps { bottom: calc(var(--dock-h) + 8px); }
   transition: transform 0.12s;
 }
 .card-back:active { transform: scale(0.96); }
-.card-back.gone { visibility: hidden; }
 
 /* The journal (Casebook + Field Guide). */
 .journal { width: min(520px, 100%); padding: 14px; display: grid; gap: 10px;
@@ -1398,6 +1398,7 @@ body.mode-game #camMode { display: none; }
   .dialog.sheet > .dialog-card { width: min(440px, calc(100vw - var(--dock-w) - 16px)); max-height: calc(100vh - 16px); border-radius: 14px 0 0 14px; border-bottom: 1px solid var(--line); border-right: 0; }
   .play-tray, .go-bar, .ask-card { margin-left: calc(var(--dock-w) / -2); }
   .game-clock, .intent-banner, .monster-track { margin-left: calc(var(--dock-w) / -2); }
+  body.playing .map-btn { right: calc(var(--dock-w) + 8px); }   /* (beside the dock: at its top is the 💬 button) */
 }
 
 /* --- The message feed: colour-coded lines over the board, above the dock and tray. --- */
@@ -1412,7 +1413,7 @@ body.mode-game #camMode { display: none; }
 body:not(.playing) .feed { display: none; }
 .feed-lines { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .feed-line {
-  pointer-events: auto; cursor: pointer; max-width: 100%;
+  max-width: 100%;
   padding: 3px 8px 3px 7px; border-radius: 6px; border-left: 3px solid #8a8f98;
   background: rgba(8, 10, 14, 0.78); color: #d8dde2; font: 12.5px/1.35 system-ui, sans-serif;
   animation: feedIn 0.25s ease-out;
@@ -1444,7 +1445,7 @@ body:not(.playing) .feed { display: none; }
 .feed.open .feed-head small { color: var(--muted); font-weight: 400; }
 .feed-min { margin-left: auto; width: 34px; height: 28px; min-height: 0; padding: 0; border-radius: 8px; font-size: 18px; line-height: 1; }
 .feed.open .feed-lines { flex: 1; min-height: 0; overflow: auto; padding: 6px; }
-.feed.open .feed-line { background: none; animation: none; cursor: default; }
+.feed.open .feed-line { background: none; animation: none; }
 .feed-toggle {
   flex: none; width: 34px; height: 26px; min-height: 0; padding: 0; margin-left: auto; display: grid; place-items: center;
   border-radius: 8px; color: var(--muted); touch-action: manipulation;
@@ -1915,6 +1916,7 @@ body.cutscene-on.deaths-door::after { display: none; }
 }
 .event-banner[hidden] { display: none; }
 body:has(#cardPop:not([hidden])) .event-banner, body:has(.dialog:not([hidden])) .event-banner { z-index: 12; }   /* (but not over a card or a sheet being read) */
+body:has(#cardPop:not([hidden])) :is(.found-toast, .bot-banner) { z-index: 12; }
 body:has(.ask-card:not([hidden])) .order-sheet { z-index: 8; }   /* a question comes before the orders */
 .event-banner.show { animation: eb-in 0.3s ease-out; }
 .event-banner .eb-kind { display: flex; gap: 6px; align-items: center; color: #9fb4d8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -1936,7 +1938,8 @@ body:has(#roundSummary:not([hidden])) .found-toast { bottom: calc(env(safe-area-
 .found-toast .ft-chip, .found-toast .obol, .found-toast .dmg-icon { vertical-align: -2px; }
 
 /* Equipment as collapsed tiles (even rows), the selected one in full above them (Scouting, Care Packages). */
-.ct-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 700 19px/1.05 var(--hand); text-align: center; }
+.ct-name { max-width: 100%; box-sizing: border-box; padding: 0 5px;   /* (the hand's last letter leans out of its box) */
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 700 19px/1.05 var(--hand); text-align: center; }
 .ct-skills { display: flex; justify-content: center; gap: 6px; margin-top: auto; font-size: 16px; line-height: 1; }
 .ct-skill { display: inline-flex; align-items: center; gap: 1px; }
 .ct-skill .ammo { height: 1.1em; }
@@ -1973,7 +1976,7 @@ body:has(#roundSummary:not([hidden])) .found-toast { bottom: calc(env(safe-area-
 .crate-detail button.ink { min-height: 36px; padding: 6px 14px; }
 #crateBody .card-tiles { margin-top: 8px; gap: 8px; }
 #crateBody .card-tile { height: 74px; padding: 7px 6px 6px; flex-basis: calc((100% - (var(--per-row, 3) - 1) * 8px) / var(--per-row, 3)); }
-#crateBody .ct-name { font-size: 14px; padding: 0 2px; }
+#crateBody .ct-name { font-size: 14px; padding: 0 4px; }
 #crateBody .ct-skills { font-size: 14px; }
 
 /* After the game: looking over the board, a pill brings the end screen back. */
@@ -2232,7 +2235,7 @@ body.online-game .offline-only { display: none !important; }
 body.combat-cam #playHud, body.combat-cam #gameClock, body.combat-cam #monsterTrack, body.combat-cam #moveModeBtn, body.combat-cam #feed,
 body.combat-cam #playTray, body.combat-cam #goBar, body.combat-cam #trayPill, body.combat-cam #intentBanner, body.combat-cam #askCard,
 body.combat-cam #cardPop, body.combat-cam .choice-btn, body.combat-cam #gameMenuBtn, body.combat-cam .dialog.sheet,
-body.combat-cam #playChoices {
+body.combat-cam #playChoices, body.combat-cam .round-summary {
   opacity: 0 !important;
   pointer-events: none !important;
 }
@@ -2368,7 +2371,9 @@ body .screen:has(.hb-pile-foot) { padding-bottom: 0; }   /* (flush with the edge
 .hb-card small { font-size: 11px; color: var(--muted); }
 .screen-card .hb-card.up { background: rgba(255, 255, 255, 0.06); border-color: var(--r); box-shadow: 0 0 12px color-mix(in srgb, var(--r) 45%, transparent); transform: rotateY(0); }
 .screen-card .hb-card.taken { border-width: 3px; }
+.screen-card .hb-card.taken:disabled { opacity: 1; }
 .screen-card .hb-card.up:not(.taken) { opacity: 0.55; }
+.screen-card .hb-card.up:not(.taken):disabled { opacity: 0.4; }
 .screen-card .hb-card.foil.up { background: linear-gradient(115deg, rgba(255,255,255,0.05) 20%, rgba(180, 220, 255, 0.18) 45%, rgba(255, 200, 240, 0.16) 55%, rgba(255,255,255,0.05) 80%); }
 .screen-card .hb-card.legend.up { animation: hb-flourish 1.2s ease-out 1; }
 @keyframes hb-flourish { 0% { box-shadow: 0 0 0 rgba(255, 140, 26, 0); } 40% { box-shadow: 0 0 28px rgba(255, 140, 26, 0.9); } 100% { box-shadow: 0 0 12px rgba(255, 140, 26, 0.45); } }
@@ -2476,7 +2481,8 @@ body.map-open .place-title { top: calc(var(--map-h, 300px) + 60px); }
 .hb-roster { display: grid; gap: 8px; }
 .hb-rc { display: grid; gap: 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.02); }
 .hb-rc.down { opacity: .6; }
-.hb-rc-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 64px minmax(120px, 38%); align-items: center; gap: 8px; min-height: 36px; }
+.hb-rc-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, auto); align-items: center; gap: 8px; min-height: 36px; }
+.hb-rc-head .hb-assign { grid-column: 1 / -1; }   /* (its own row: the sheet is too narrow for it beside the name) */
 .hb-rc-name { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hb-rc-state { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-start; }
 .hb-inj { display: inline-flex; gap: 6px; }
@@ -2503,8 +2509,6 @@ body.map-open .place-title { top: calc(var(--map-h, 300px) + 60px); }
 .hb-cond b { color: var(--text); margin-right: 4px; }
 .hb-cond b.trk { color: var(--trk-soft); }
 @media (max-width: 480px) {
-  .hb-rc-head { grid-template-columns: auto minmax(0, 1fr) auto 52px; }
-  .hb-rc-head .hb-assign { grid-column: 1 / -1; }
   .hb-rc .hb-g .stat-badge { width: 14px; height: 14px; }
 }
 
@@ -2684,6 +2688,11 @@ body.shoulder-cam .place-title { font-size: 28px; }
 @media (prefers-reduced-motion: reduce) { .tut-point { animation: none; box-shadow: 0 0 0 2px rgba(240, 192, 96, 0.6); } }
 @media (max-width: 520px) {
   .tut-coach { top: calc(56px + env(safe-area-inset-top, 0px) + var(--mtrack-h, 0px)); left: 8px; width: min(240px, calc(100vw - 96px)); font-size: 12px; }
+  /* Scouting: the pill has a row to itself over the title; opened, the card lies below the choice. */
+  .tut-coach.tut-at-scouting { top: calc(12px + env(safe-area-inset-top, 0px)); }
+  .tut-coach.tut-at-scouting:not(.folded) { top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 16px); background: rgb(12, 14, 19); }
+  body:has(.tut-at-scouting:not([hidden])) .scout-screen { padding-top: calc(60px + env(safe-area-inset-top, 0px)); }
+  body:has(.tut-at-scouting:not(.folded):not([hidden])) .scout-screen { padding-top: calc(18px + env(safe-area-inset-top, 0px)); padding-bottom: 240px; }
 }
 #tutCoach { transition: opacity 0.45s ease, transform 0.45s ease; }
 body.intro #tutCoach, body.combat-cam #tutCoach { opacity: 0 !important; pointer-events: none !important; }
@@ -2721,9 +2730,9 @@ body.cutscene-on #app canvas { pointer-events: none; }
 .cs-who { font: 800 12px/1 system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #e8c574; margin-bottom: 6px; }
 .cs-who[hidden] { display: none; }
 .cs-line.cs-placeholder { color: #9a9488; font-style: italic; font-family: ui-monospace, monospace; font-size: 14px; }
-.cs-more { position: absolute; right: 6px; bottom: 6px; font-size: 12px; color: #e8c574; opacity: 0; }
+.cs-more { margin-top: 8px; font: 600 13px/1 system-ui, sans-serif; color: #e8c574; opacity: 0; }
 .cs-caption.waiting .cs-more { animation: cs-more 1.4s ease-in-out infinite; }
-@keyframes cs-more { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
+@keyframes cs-more { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 .cs-skip {
   position: absolute; top: calc(11vh + 10px); right: 14px; z-index: 2;
   padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(232, 197, 116, 0.35);
@@ -2771,8 +2780,11 @@ body.cutscene-on #app canvas { pointer-events: none; }
   .go-bar { gap: 5px; padding: 6px; }
   .go-dice { padding: 2px 0; }
   .go-bar .go-dice .tdie { width: 28px; height: 28px; }
+  .go-bar .go-dice:has(.tdie:nth-child(4)) { gap: 3px; }
+  .go-bar .go-dice .tdie:nth-child(4), .go-bar .go-dice:has(.tdie:nth-child(4)) .tdie { width: 24px; height: 24px; }
   .go-white { padding: 0 5px; font-size: 12.5px; }
-  .go-stance button { padding: 0 6px; font-size: 12px; }
+  .go-white small { display: none; }
+  .go-stance button { padding: 0 4px; font-size: 12px; }
   .go-def { margin-left: auto; padding-right: 2px; }
 }
 .go-say { font-size: 13px; color: var(--muted); }
@@ -2792,6 +2804,7 @@ body.film-cam #feed:not(.open), body.film-cam #feed:not(.open) *, body.film-plan
 #haul { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 6; pointer-events: none; display: flex; flex-wrap: wrap; gap: 5px 12px; justify-content: center; align-items: center; width: max-content; max-width: min(420px, 88vw); padding: 8px 14px; border-radius: 14px; background: rgba(16, 14, 20, 0.88); border: 1px solid rgba(255, 255, 255, 0.16); color: #efe8d8; font-size: 13px; }
 body:has(#haul:not([hidden])) #feed:not(.open), body.from-above #feed:not(.open) { opacity: 0; pointer-events: none; }   /* (the 💬 button still has it all) */
 #haul[hidden], body.combat-cam #haul { display: none; }
+body:not(.bot-turn):has(#roundSummary:not([hidden])) #haul { display: none; }   /* (the summary says it) */
 #haul b { flex-basis: 100%; text-align: center; font-weight: 500; font-size: 12px; color: #b9b1a0; }
 #haul > span { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; animation: haul-in 0.3s ease-out both; animation-delay: calc(0.35s + var(--k) * 0.18s); }
 #haul > .l { color: #ff9c8f; }
@@ -2815,6 +2828,7 @@ body:not(.bot-turn):has(#eventChoice:not([hidden]), #askCard:not([hidden]), #goB
 }
 
 /* What came of using a Cursed Object (playView.js sceneSays). */
+body:has(#eventBanner:not([hidden])) #sceneSays { top: calc(env(safe-area-inset-top, 0px) + var(--mtrack-h, 0px) + 144px) !important; }   /* below the Event's banner */
 #sceneSays {
   position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 60px); transform: translateX(-50%); z-index: 33;   /* clear of the buttons, which come back while it shows */
   max-width: calc(100vw - 32px); width: max-content; padding: 9px 16px; border-radius: 12px; text-align: center;

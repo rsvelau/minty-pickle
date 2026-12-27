@@ -54,7 +54,7 @@ function buildOverlay() {
   root.innerHTML = `
     <div class="cs-bar cs-top"></div><div class="cs-bar cs-bottom"></div>
     <div class="cs-flash"></div>
-    <div class="cs-caption" hidden><div class="cs-who"></div><div class="cs-line"></div><div class="cs-more" aria-hidden="true">▸</div></div>
+    <div class="cs-caption" hidden><div class="cs-who"></div><div class="cs-line"></div><div class="cs-more" aria-hidden="true">Tap to go on ▸</div></div>
     <div class="cs-black"></div>
     <button type="button" class="cs-skip">Skip <span aria-hidden="true">▸▸</span></button>`;
   document.body.append(root);
