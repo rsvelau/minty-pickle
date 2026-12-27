@@ -137,6 +137,15 @@ OBJECTIVES['night-hag'] = {
   ],
 };
 
+// The Hidebehind (hidebehind.js): a plain Kill; the one bottle of Whiskey, which it can't bear, is at the Bar.
+OBJECTIVES.hidebehind = {
+  needs: ['bar'],
+  steps: [
+    { do: 'collect', at: 'bar', item: 'whiskey', unique: true, text: 'Take the bottle of Whiskey at the Bar {5} (there is only one): drink it (Skills) and it can’t mark you this round or the next, but your next roll is 1 die fewer' },
+    { do: 'kill', at: 'lair', text: 'Catch it on a lit space with investigators on two opposite sides of it, both within 2: its toughness falls from 6 to 1. Kill it: wear its health down to 0' },
+  ],
+};
+
 // The Erlking (erlking.js): the Child appears at a random Objective marker when he rises; carry them home to the
 // Start. The steps are played by erlking.js (placeChild, homeCheck), not the shared verbs.
 OBJECTIVES.erlking = {

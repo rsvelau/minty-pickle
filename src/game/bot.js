@@ -56,6 +56,8 @@ import { buildingShell } from './barghestPack.js';
 import { wakes, wakingBlow } from './mare.js';
 import { LASH_SPLASH } from './dullahan.js';
 import { HANDFULS, counts } from './duppy.js';
+import { isGloam } from './gloam.js';
+import { hidesBehind, flanked, opposite } from './hidebehind.js';
 import { questionLive, answerOf, hasCandy, faithNeed, asks, interestOf } from './kuchisake.js';
 import { legsStanding, legsOf } from './manananggal.js';
 import { faces, faceToward, inFront, objectiveCell, objectiveCells, sealItem, sealTarget, sealOf } from './facing.js';
@@ -551,6 +553,15 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     // The Mare (2026-12-14): a teammate being ridden comes first; only a blow from beside them throws it off.
     const ridden = state.players.find((p) => p !== pl && !p.dead && p.ridden && state.monsters.some((m) => m.id === p.ridden));
     if (ridden && !pl.ridden) { fighting = true; return [ridden.pos]; }
+    // The Gloam (gloam.js): a teammate Held in the dark and no light to hand: the nearest of us goes and stands beside them.
+    const held = state.players.find((p) => p !== pl && !p.dead && !p.dying && p.darkHeld !== undefined);
+    if (expert && held && pl.darkHeld === undefined) {
+      const way = distTo(held.pos);
+      const free = state.players.filter((p) => p !== held && !p.dead && !p.dying && !p.escaped && p.pos >= 0 && p.darkHeld === undefined && way[p.pos] >= 0)
+        .sort((a, b) => way[a.pos] - way[b.pos] || a.seat - b.seat);
+      const by = free[0] === pl && way[pl.pos] <= 8 ? besideFree(pl, held.pos) : [];
+      if (by.length) { fighting = true; spacing = true; return by; }
+    }
     // The Night Hag (hag.js): Weighted, shake it off in the light (stand there: a turn begun lit sheds 1); heavily
     // Weighted, behind the Hag Stone if it's hung.
     if (HAG_LIGHT && weightOf(pl) && hagIn(state)) {
@@ -754,6 +765,17 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           if (others.every((p) => (d[p.pos] ?? Infinity) >= mine) && mine < Infinity) return goal;
           continue;
         }
+        if (st.do === 'collect' && st.item === 'whiskey') {
+          // The Hidebehind's one bottle of Whiskey (hidebehind.js): the nearest of us fetches it, if the Bar isn't far.
+          const lying = dropped.filter((d) => d.item === 'whiskey').map((d) => d.cell);
+          if (!lying.length && (ob.taken?.whiskey || !at.length)) continue;
+          const goal = lying.length ? lying : at;
+          const d = distTo(goal[0]);
+          const mine = d[pl.pos] ?? -1;
+          if (mine < 0 || (monster && mine > 10)) continue;
+          if (state.players.every((p) => p === pl || p.dead || p.dying || p.escaped || (d[p.pos] ?? Infinity) >= mine)) return goal;
+          continue;
+        }
         if (st.do === 'collect' && st.item === 'bridle') {
           // The Kelpie's bridle (kelpie.js): the nearest of us fetches it, while no one has it.
           if (!KELPIE_BRIDLE || teamHas('bridle')) continue;
@@ -910,7 +932,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     // The Shade (shade.js), lurking in the dark at toughness +2: don't go in after it. Stand in a pool of light (a lit
     // space whose every neighbour is lit too): its Chill Touch has to come out into the light to reach you, and its
     // Slip Through Shadows can't land beside you. Next to it already, strike anyway (the dice are there).
-    if (expert && monster && monster.hp !== null && monster.shadow === 'dark' && cellRange(g, pl.pos, monster.pos) > RANGE.close) {
+    // (Not the Gloam: its arms reach into the pool. Go to it, with whatever light there is.)
+    if (expert && monster && monster.hp !== null && !isGloam(monster) && monster.shadow === 'dark' && cellRange(g, pl.pos, monster.pos) > RANGE.close) {
       const pools = lightPools();
       if (pools.length) return pools;
     }
@@ -948,6 +971,21 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const runners = state.players.filter((p) => !p.dead && !p.escaped && !p.dying && burns(p) && (to[p.pos] ?? -1) >= 0)
         .sort((a, b) => to[a.pos] - to[b.pos] || a.seat - b.seat).slice(0, MANANANGGAL_LEGS);
       if (runners.includes(pl)) return [monster.legs.cell];
+    }
+    // The Hidebehind (hidebehind.js): its mark waits in a pool of light for it to come; the rest get round to the side of
+    // it opposite a teammate (its mark first), close enough to strike.
+    if (expert && monster && monster.hp !== null && hidesBehind(monster)) {
+      const near = cellRange(g, pl.pos, monster.pos);
+      if (monster.markSeat === pl.seat && near > RANGE.mid) {
+        const pools = lightPools().filter((c) => c === pl.pos || (distTo(c)[pl.pos] ?? -1) >= 0);
+        if (pools.length) return pools;
+      }
+      const mates = state.players.filter((p) => p !== pl && !p.dead && !p.dying && !p.escaped && p.pos >= 0 && cellRange(g, p.pos, monster.pos) <= RANGE.mid);
+      if (mates.length && monster.markSeat !== pl.seat) {
+        const across = besideFree(pl, monster.pos).filter((c) => !state.players.some((p) => p !== pl && !p.dead && p.pos === c)
+          && mates.some((p) => opposite(g, monster.pos, p.pos, c)));
+        if (across.length) { fighting = true; spacing = true; return across; }
+      }
     }
     // A monster to fight.
     if (monster && monster.hp !== null) { fighting = true; return [monster.pos]; }
@@ -1459,6 +1497,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Inside a building with the Hag Stone: hang it (hag.js).
         const ward = HAG_STONE && ready.find((e) => e.item === 'ward');
         if (ward) return ward.action;
+        // Its mark, hurt already, with the Whiskey in hand: drink it, and the Hidebehind goes for someone else (hidebehind.js).
+        const whiskey = ready.find((e) => e.item === 'drink');
+        if (whiskey && state.monsters.some((m) => m.markSeat === pl.seat && (m.danger ?? []).includes(pl.seat)) && Math.max(0, ...Object.values(pl.injuries ?? {})) >= 2) return whiskey.action;
         // Beside the Nachzehrer with an Obol and a free die of my Faith need, its Shroud up: the coin in its mouth (nachzehrer.js).
         const coin = NACH_COIN && (nachIn(state)?.shroud ?? 0) >= NACH_COIN_AT && ready.find((e) => e.item === 'coin');
         if (coin) return coin.action;
@@ -1627,7 +1668,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Carrying an objective item to where it's needed (the Strigoi's Cosor: its Drain
         // reaches the holder anywhere, so they are always in danger): the run comes first,
         // Defense gets what's left once this turn's movement is slotted.
-        const carrying = expert && (pl.carry ?? []).some((c) => !HANDFULS[c.item] && c.item !== 'candy') && near && near.d > 0 && pending < need && !state.noMove;
+        const carrying = expert && (pl.carry ?? []).some((c) => !HANDFULS[c.item] && c.item !== 'candy' && c.item !== 'whiskey') && near && near.d > 0 && pending < need && !state.noMove;
         if (expert && !fleeing && !carrying) {
           const plan = expertDefense(pl, free, hunting && near && near.d <= 1);
           if (plan) return plan;
@@ -1865,7 +1906,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const mine = ready.some((e) => fxOf(e).dmg !== undefined && targetsFor(state, board, pl, e.a).some((t) => t.monster === m.id));
       const team = mine || mates.some((o) => cellRange(g, o.pos, m.pos) <= RANGE.mid);
       const card = MONSTER_BY_ID[m.kind];
-      const weakened = (card.shadowBound || card.hag?.lit) && !litAt(state, board, m.pos);   // the Shade, the Night Hag
+      const weakened = (card.shadowBound || card.hag?.lit || (hidesBehind(m) && flanked(state, board, m.pos))) && !litAt(state, board, m.pos);   // the Shade, the Gloam, the Night Hag; the Hidebehind with someone on both sides
       for (const e of lights) {
         if (!spare(e)) continue;
         const kind = fxOf(e).light.kind;

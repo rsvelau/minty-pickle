@@ -33,6 +33,7 @@ import { pullable, kelpieHolding, lureOf } from './kelpie.js';
 import { calmable, calmNeed } from './erlking.js';
 import { coinError, coinNeed } from './nachzehrer.js';
 import { wardError } from './hag.js';
+import { drinkError } from './hidebehind.js';
 import { canRelightAtMemorial, memorialBeside, memorialsLive } from './objectives/verbs.js';
 import { kappaBeside, mirrorDice } from './kappa.js';
 import { golemBeside, eraseNeed, emetOf } from './golem.js';
@@ -198,6 +199,8 @@ function statusList(state, board, pl, skip = -1) {
   if (sealTarget(state, pl)) out.push(sealSkill(state, board, pl, mine, free));
   // The Duppy: a handful of beans or beads to scatter on your space.
   if ((pl.carry ?? []).some((c) => HANDFULS[c.item])) out.push(simpleSkill(state, board, pl, mine, 'scatter', SCATTER_CARD, { type: 'scatter' }));
+  // The Hidebehind: the bottle of Whiskey.
+  if (!drinkError(state, pl)) out.push(simpleSkill(state, board, pl, mine, 'drink', DRINK_CARD, { type: 'drink' }));
   // The Kappa: beside it with its dish full, bow with dice that mirror its Dish.
   if (kappaBeside(state, board, pl)) out.push(bowSkill(state, board, pl, mine, free));
   // The Golem: beside it, rub out a letter on its brow with a die of your Arcane need.
@@ -230,6 +233,11 @@ export const HIDE_CARD = {
   name: 'Hiding Spot',
   abilities: [{ range: 'self', kind: null, name: 'Hide here', dice: 0, req: null, limit: null,
     text: 'Out of reach of every new attack for up to 2 rounds (your injuries stay). Your turn ends; on your next, roll to come out or stay hidden. Once in the game.', fx: {} }],
+};
+export const DRINK_CARD = {
+  name: 'Whiskey',
+  abilities: [{ range: 'self', kind: null, name: 'Drink the Whiskey', dice: 0, req: null, limit: null,
+    text: 'Empty the bottle, any time on your turn: the Hidebehind can’t choose you as its mark this round or the next (if you are its mark, it lets go and marks another). Your next roll is 1 die fewer.', fx: {} }],
 };
 export const SCATTER_CARD = {
   name: 'A handful',

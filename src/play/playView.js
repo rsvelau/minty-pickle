@@ -47,6 +47,8 @@ import { ghulStatus } from '../game/ghul.js';
 import { golemStatus } from '../game/golem.js';
 import { kuchisakeStatus } from '../game/kuchisake.js';
 import { lloronaStatus } from '../game/llorona.js';
+import { gloamStatus } from '../game/gloam.js';
+import { hidebehindStatus } from '../game/hidebehind.js';
 import { gremlinStatus } from '../game/gremlin.js';
 import { coachStatus } from '../game/deathCoach.js';
 import { aswangStatus } from '../game/aswang.js';
@@ -228,7 +230,7 @@ export function renderPlay() {
       // Objectives: what they carry, cleansed, escaped.
       `${(p.carry ?? []).map((c) => ` <b style="color:${c.lit === false ? '#8a8f98' : '#f3d27a'}">${describeItem(c)}</b>`).join('')}` +
       `${!p.dead && p.status?.cleanse ? ' <b style="color:#9fe6ff">Cleansed</b>' : ''}${p.escaped ? ' <b style="color:#7fe08a">Escaped</b>' : ''}` +
-      `${!p.dead && p.pinned ? ' <b style="color:#ff9a5a">Pinned</b>' : ''}</span>` +
+      `${!p.dead && p.darkHeld !== undefined ? ' <b style="color:#c0b0e0" title="No moving until they stand in light or a teammate is beside them.">Held in the dark</b>' : ''}${!p.dead && p.pinned ? ' <b style="color:#ff9a5a">Pinned</b>' : ''}</span>` +
       `<span class="obol-row">${OBOL_TYPES.map((t) => `<span class="obol-count${counts[t] ? '' : ' zero'}" title="${OBOLS[t].label} Obols">${obolHTML(t)}${counts[t]}</span>`).join('')}</span></div>`;
   }).join('');
   $('#playBoard').innerHTML += s.monsters.map((mo) => {
@@ -244,6 +246,8 @@ export function renderPlay() {
       `${ghulStatus(s, mo) ? `<span style="color:#c8a0e8" title="Strike it only once: each round only the first blow that gets through wounds it.">${ghulStatus(s, mo)}</span>` : ''}` +
       `${golemStatus(s, mo) ? `<span style="color:#d0c0a0" title="Beside it, spend a free die of your Arcane need to rub out a letter on its brow: −2 toughness. The third drops it on you. It hunts whoever last struck at it.">${golemStatus(s, mo)}</span>` : ''}` +
       `${lloronaStatus(s, mo) ? `<span style="color:#a8d8f0" title="The Cry: at the end of her turn, whoever is farthest from her. Into the River: swept away, the ground behind Flooded Out.">${lloronaStatus(s, mo)}</span>` : ''}` +
+      `${gloamStatus(s, mo) ? `<span style="color:#c0b0e0" title="Its reach: 1 longer each turn it finds no one to strike (up to 5), back to 2 when it strikes. No toughness in the light. Held: no moving until they stand in light or a teammate is beside them.">${gloamStatus(s, mo)}</span>` : ''}` +
+      `${hidebehindStatus(s, mo) ? `<span style="color:#d8b48a" title="It hunts only its mark, whoever is most alone. Hidden: toughness 6. In the open (a lit space, with investigators on two opposite sides of it, both within 2): toughness 1.">${hidebehindStatus(s, mo)}</span>` : ''}` +
       `${hagStatus(s) ? `<span style="color:#d8b8e8" title="The Weight: at the end of her turn she settles on someone on an unlit space (the most Weight first): −2 Movement and −1 Defense each, up to 3; at 3, Smothered (a Spiritual die each of her turns, Defense no help). Start a turn in the light to shake 1 off. The Hag Stone (Curio Shop), hung inside a building, keeps her out until she claws it to pieces (3 of her turns beside it).">${hagStatus(s)}</span>` : ''}` +
       `${erlkingStatus(s, mo) ? `<span style="color:#c8d8ff" title="The Child: carry them home to the Start (from 3 rounds after he rises). His Whisper through the carrier's Defense, a Daughter walked through with the Child, or the Child alone beside him: +1 Enchantment. At 3 the Child is Lured and walks to him; beside him, Taken. Calm (Skills): beside the Child, not carrying them, a free 4+: −1. A blow through his toughness: −1, once a round. Each Child taken: +1 toughness; the third ends the night.">${erlkingStatus(s, mo)}</span>` : ''}` +
       `${isNach(mo) && nachStatus(s) ? `<span style="color:#d8c8a0" title="Its Kin, drawn by lot. While it sees the Kin within 6 spaces (walls, doors and investigators block its gaze) its Chewing the Shroud roll is Shroud +1: +1 toughness each, and from 2 the Kin has −1 die until dawn. Stand in the line, or get the Kin out of sight. The Bell tolls over the row it swung over. The coin: beside it, an Obol and a free die of your Faith need (B 4+): Shroud to 0, no more chewing tonight.">${nachStatus(s)}</span>` : ''}` +

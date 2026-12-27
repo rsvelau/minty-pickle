@@ -51,6 +51,7 @@ import { scatterError, scatter } from './duppy.js';
 import { setupToc, offerCount, dealQualities } from './toc.js';
 import { setupTocSkills, ping, sanctify, pillar, takeSanctified, arcaneStart, crateSpots, arcaneSpec } from './tocSkills.js';
 import { shedWeight, wardError, hangStone } from './hag.js';
+import { drinkError, drink } from './hidebehind.js';
 import { calmable, calmNeed, calm, daughterStep, homeCheck } from './erlking.js';
 import { coinError, coinNeed, feedCoin } from './nachzehrer.js';
 import { syncKelpie, pullable, kelpieHolding, release, lureOf, drowning, breathOut } from './kelpie.js';
@@ -541,7 +542,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'walk', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot', 'synergy', 'order', 'control'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'walk', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'drink', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot', 'synergy', 'order', 'control'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -600,6 +601,7 @@ function applyActionNow(state, board, action) {
       if (pl.hiding) comeOut(state, pl, { log }, events);   // rolling brings a hidden player out
       lightsTurnStart(state, pl);                    // a light held up until their next turn goes down (lights.js)
       const lim = turnLimits(state, board, pl);
+      delete pl.tipsy;                               // Whiskey (hidebehind.js): this roll was the short one
       delete pl.turnLit;                             // (old saves: light is read at the moment a rule uses it now)
       pl.defense = [];                               // last turn's defense is spent
       delete pl.defensePenalty;                      // Claustrophobic & co.: −2 until this turn
@@ -616,20 +618,23 @@ function applyActionNow(state, board, action) {
       pl.turnsTaken = (pl.turnsTaken ?? 0) + 1;      // their own turns this game (Old Wound, quirk)
       state.windDouble = false;
       state.noMove = false;                          // Camouflage: can't move the rest of that turn
+      delete state.noMoveBy;                         // (what holds them that can let go mid-turn: gloam.js)
       state.synSteps = 0;                            // steps walked this turn (synergies.js: Run and Gun)
       turnStart(state, pl);                          // synergies: Overwatch and a guard end; saved steps join
       // Pinned (Hellhounds' and the Poltergeist's Pin): no moving this turn.
       if (pl.pinned) { delete pl.pinned; state.noMove = true; log(state, `${who(state)} is pinned: no moving this turn.`); }
+      // Held in the dark (the Gloam, gloam.js): until they stand in light or a teammate is beside them.
+      if (pl.darkHeld !== undefined) { if (!state.noMove) state.noMoveBy = 'dark'; state.noMove = true; log(state, `${who(state)} is Held in the dark: no moving until they stand in light or a teammate is beside them.`); }
       // Seized (Ushi-Oni): held fast; damage through its defense frees them.
-      if (pl.seized) { state.noMove = true; log(state, `${who(state)} is held by the monster: no moving until they break free.`); }
+      if (pl.seized) { state.noMove = true; delete state.noMoveBy; log(state, `${who(state)} is held by the monster: no moving until they break free.`); }
       // Enveloped (the Shambler): trapped inside it, Encumbered (one die); a third element splits it open.
       // Ridden (the Mare): Encumbered, one die, no moving on their own; a teammate has to throw it off (mare.js).
-      if (pl.ridden !== undefined && pl.ridden !== null) { state.noMove = true; log(state, `${who(state)} is ridden by the Mare: Encumbered, one die, no moving, and no harming it. A teammate beside them has to throw it off (a blow through its toughness, or Iron or Magic).`); }
+      if (pl.ridden !== undefined && pl.ridden !== null) { state.noMove = true; delete state.noMoveBy; log(state, `${who(state)} is ridden by the Mare: Encumbered, one die, no moving, and no harming it. A teammate beside them has to throw it off (a blow through its toughness, or Iron or Magic).`); }
       // The Night Hag (hag.js): starting the turn on a lit space shakes off 1 Weight.
       { const line = shedWeight(state, board, pl); if (line) log(state, line); }
       // Stuck Fast (the Kelpie): stuck to its hide, or held under the water; any free 4+ pulls them loose (kelpie.js).
-      if (pl.stuck !== undefined && pl.stuck !== null) { state.noMove = true; log(state, drowning(pl) ? `${who(state)} is held under the water by the Kelpie: no moving. Any free die of 4+ pulls them loose, theirs or a teammate's from beside them.` : `${who(state)} is Stuck Fast to the Kelpie: no moving on their own. Any free die of 4+ pulls them loose, theirs or a teammate's from beside them.`); }
-      if (pl.enveloped) { state.noMove = true; log(state, `${who(state)} is Enveloped inside the Shambler: Encumbered, one die, no moving. Three different elements will split it open.`); }
+      if (pl.stuck !== undefined && pl.stuck !== null) { state.noMove = true; delete state.noMoveBy; log(state, drowning(pl) ? `${who(state)} is held under the water by the Kelpie: no moving. Any free die of 4+ pulls them loose, theirs or a teammate's from beside them.` : `${who(state)} is Stuck Fast to the Kelpie: no moving on their own. Any free die of 4+ pulls them loose, theirs or a teammate's from beside them.`); }
+      if (pl.enveloped) { state.noMove = true; delete state.noMoveBy; log(state, `${who(state)} is Enveloped inside the Shambler: Encumbered, one die, no moving. Three different elements will split it open.`); }
       // Discard Magic & no light for ⌛ (Shadow People): over when its player's turn comes round again.
       if (state.flags?.noLight && state.flags.noLight.seat === state.cur && state.flags.noLight.round !== state.round) delete state.flags.noLight;
       startOfTurn(state, eventCtx(state));
@@ -1419,6 +1424,17 @@ function applyActionNow(state, board, action) {
       if (err) return fail(err);
       log(state, scatter(state, board, pl, action.item ?? null));
       events.push({ type: 'scatter', seat: pl.seat, cell: pl.pos });
+      if (state.phase !== 'idle') restop(state, board, events);
+      break;
+    }
+    case 'drink': {
+      // The Hidebehind (hidebehind.js): drink the Whiskey, any time on your turn.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      const err = drinkError(state, pl);
+      if (err) return fail(err);
+      drink(state, board, pl, log);
+      events.push({ type: 'objStep', seat: pl.seat, cell: pl.pos, text: 'Whiskey' });
       if (state.phase !== 'idle') restop(state, board, events);
       break;
     }

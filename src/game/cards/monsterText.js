@@ -473,6 +473,35 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  gloam: {
+    rules: [
+      'Shadow-bound: standing in a dark space, its toughness is 2 higher (5). Standing in a lit space, it has no toughness at all.',
+      'It never stops in the light. It can cross lit spaces, but always ends its move in the dark. Light it up where it stands and it is exposed until its next turn.',
+      'Hungry: its reach starts at 2. Each turn it finds no one to strike, its reach grows by 1 (up to 5). Striking someone sets it back to 2.',
+      'If it can choose, it grabs someone who isn’t holding a light. Someone dragged takes the light they hold with them.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Bring the light to it, then strike.',
+    says: {
+      'Long Arms': '{move} 6 through the dark until someone in sight is within its reach, then attacks for 4: through, and they are dragged 2 spaces towards it.',
+      'Close the Dark': 'Attacks everyone on a dark space within its reach for 3, and they are Held: no moving until they stand in light or a teammate is beside them.',
+      Unfurl: '{move} 6 through the dark, and its reach grows by 1. No attack.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
+  hidebehind: {
+    rules: [
+      'Always Behind Something: hidden, its toughness is 6. It is exposed (toughness 1) only while it stands on a lit space with investigators on two opposite sides of it, both within 2 spaces.',
+      'Its Mark: it hunts only the investigator farthest from the others. As each round ends it changes its mark only if they are down, or someone else is more alone.',
+      'Whiskey: one bottle, at the Bar. Drink it, and it can’t mark you this round or the next. Your next roll is 1 die fewer.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Let its mark stand in the light, and close in from the other side.',
+    says: {
+      'At Your Back': '{move} 8 to the space beside its mark farthest from their teammates, then attacks for 5.',
+      'Drag Off': '{move} 6 toward its mark, then attacks for 3: through, and it carries them 3 spaces away from the team.',
+      'Not There': '{move} 6 to a dark or indoor space, out of everyone’s sight if it can. No attack.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   'la-llorona': {
     rules: [
       'The Cry: at the end of her turn she wails, and it finds whoever is farthest from her, anywhere: 🎲 {S}. If it sounds far away, she is right beside you. On her 6, the two farthest.',

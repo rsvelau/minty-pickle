@@ -22,6 +22,7 @@ import { freeSoul } from './sluagh.js';
 import { groveBlow, groveDies } from './yaksha.js';
 import { ahoolReach, letGo, groundAhool } from './ahool.js';
 import { SHADE_DARK, shadeLight, shadeNote, refreshShades } from './shade.js';
+import { coverTough } from './hidebehind.js';
 import { addLight, lightTargets, picksSpace, beamPierce, flareLit, lanternUp } from './lights.js';
 import { canSee } from './sight.js';
 import { courtFlees } from './redMonarch.js';
@@ -193,7 +194,7 @@ export function toughnessOf(monster) {
   if (monster.shadow === 'lit') return 0;   // the Shade in the light (shade.js)
   if (spilled(monster)) return 0;          // the Kappa, its dish spilled (kappa.js)
   const dark = monster.shadow === 'dark' ? SHADE_DARK : 0;   // ... and in the dark
-  return Math.max(0, monster.tough + dark - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0) - (monster.hagLit ?? 0) + shroudTough(monster));   // (hoisted: the Spring Snare; shroudTough: the Nachzehrer fed, nachzehrer.js)
+  return Math.max(0, monster.tough + dark + coverTough(monster) - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0) - (monster.hagLit ?? 0) + shroudTough(monster));   // (hoisted: the Spring Snare; shroudTough: the Nachzehrer fed, nachzehrer.js)
 }
 
 // The target monster's action roll this turn (all its dice added), for Choke.

@@ -564,6 +564,73 @@ export function createMonsterModels(terrainify) {
     });
   };
 
+  // The Gloam (2026-12-27): the Shade's cousin, drawn out thin: a bent, narrow column of dark, its arms three times too
+  // long, folded forward and down to hands of splayed fingers that feel along the ground ahead of it.
+  B.gloam = () => {
+    const p = parts();
+    const dark = '#0e0c16', smoke = '#221c34';
+    p.cone(0.3, 1.7, [0, 0.85, -0.08], dark, [0, 0, 0], 9);
+    p.ball(0.2, [0, 1.74, 0.02], dark, [1.3, 0.8, 0.8], [0.5, 0, 0]);
+    p.ball(0.13, [0, 1.96, 0.2], dark, [0.8, 1.5, 0.9], [0.35, 0, 0]);
+    for (const s of [-1, 1]) {
+      p.limb([s * 0.22, 1.74, 0.06], [s * 0.58, 1.5, 0.42], 0.05, 0.035, dark);
+      p.limb([s * 0.58, 1.5, 0.42], [s * 0.46, 0.55, 0.78], 0.035, 0.025, dark);
+      p.limb([s * 0.46, 0.55, 0.78], [s * 0.3, 0.12, 0.98], 0.025, 0.02, smoke);
+      for (const f of [-1, 0, 1]) p.limb([s * 0.3, 0.12, 0.98], [s * 0.3 + f * 0.09, 0.02, 1.2 - Math.abs(f) * 0.04], 0.014, 0.004, smoke);
+    }
+    for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2; p.cone(0.06, 0.26, [Math.cos(a) * 0.27, 0.09, Math.sin(a) * 0.27 - 0.08], smoke, [Math.PI, 0, 0], 4); }
+    const body = new THREE.Group();
+    body.add(p.mesh(ghost));
+    eyes(body, [0.045, 1.98, 0.31], '#b9a4ff', 0.018, 0.2);
+    const wisps = [];
+    for (let k = 0; k < 3; k++) {
+      const w = noRay(new THREE.Mesh(new THREE.SphereGeometry(m(0.14), 8, 6).scale(1.8, 0.6, 1), smokeMat));
+      w.userData = { a: (k / 3) * Math.PI * 2, h: 0.35 + k * 0.45 };
+      body.add(w); wisps.push(w);
+    }
+    return rig(body, (t) => {
+      body.rotation.x = 0.03 * Math.sin(t * 0.9);
+      body.position.y = m(0.03 + 0.03 * Math.sin(t * 1.1));
+      for (const w of wisps) {
+        const u = w.userData, a = u.a - t * 0.5;
+        w.position.set(m(Math.cos(a) * 0.45), m(u.h + 0.1 * Math.sin(t * 1.7 + u.a)), m(Math.sin(a) * 0.45));
+        w.scale.setScalar(0.7 + 0.3 * Math.sin(t * 2 + u.a * 3));
+      }
+    });
+  };
+
+  // The Hidebehind (2026-12-27): the lumberjacks' beast, ~2.2 m and thin as a trunk, so it can stand behind one: a
+  // narrow bark-dark body under a pelt of hanging strips, long hooked arms held in close, a small head craned out to
+  // one side to look round whatever it is behind.
+  B.hidebehind = () => {
+    const p = parts();
+    const pelt = '#241a12', bark = '#3a2b1d', claw = '#cbbf9f';
+    p.limb([0, 0.75, 0], [0.02, 1.75, -0.02], 0.17, 0.15, pelt);
+    p.ball(0.19, [0.02, 1.72, 0], pelt, [1.1, 0.8, 0.9]);
+    p.limb([0.02, 1.82, 0.02], [0.2, 2.06, 0.12], 0.07, 0.055, pelt);            // the neck, craned to the side
+    p.ball(0.11, [0.24, 2.12, 0.17], pelt, [0.85, 0.95, 1.35], [0.15, 0.2, 0.2]);
+    p.limb([0.24, 2.09, 0.26], [0.26, 2.04, 0.4], 0.05, 0.025, bark);            // a narrow muzzle
+    for (const s of [-1, 1]) {
+      p.limb([s * 0.1, 0.8, 0], [s * 0.15, 0.42, 0.1], 0.08, 0.055, pelt);
+      p.limb([s * 0.15, 0.42, 0.1], [s * 0.13, 0.04, -0.02], 0.055, 0.045, pelt);
+      p.ball(0.07, [s * 0.13, 0.04, 0.05], bark, [0.8, 0.5, 1.5]);
+      p.limb([s * 0.18, 1.7, 0.02], [s * 0.3, 1.2, 0.14], 0.06, 0.045, pelt);     // arms held in close
+      p.limb([s * 0.3, 1.2, 0.14], [s * 0.14, 0.98, 0.36], 0.045, 0.035, pelt);
+      for (const f of [-1, 0, 1]) p.limb([s * 0.14, 0.98, 0.36], [s * 0.14 + f * 0.05, 0.8, 0.46], 0.016, 0.004, claw);
+    }
+    for (let k = 0; k < 16; k++) {                                               // the pelt, in strips like loose bark
+      const a = (k / 16) * Math.PI * 2, h = 1.62 - (k % 3) * 0.28;
+      p.cone(0.05, 0.62, [Math.cos(a) * 0.17, h - 0.3, Math.sin(a) * 0.15], k % 2 ? bark : pelt, [Math.PI, 0, 0], 4);
+    }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    const head = new THREE.Group();   // (the eyes sit either side of the group's middle: move it out to the craned head)
+    head.position.x = m(0.24);
+    eyes(head, [0.045, 2.15, 0.31], '#ffd27a', 0.016, 0.24);
+    body.add(head);
+    return rig(body, (t) => { body.rotation.z = 0.035 * Math.sin(t * 0.7); body.rotation.y = 0.12 * Math.sin(t * 0.43); });
+  };
+
   // The Mare (2026-12-14): a gaunt night-hag ~1.3 m crouched on its haunches, ash-grey skin stretched over long,
   // spindly limbs, a curtain of matted black hair hanging to the floor (the knotted mare-locks), pale empty eyes.
   // It sways, as if leaning over a sleeper's chest.

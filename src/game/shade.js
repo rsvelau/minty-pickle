@@ -17,6 +17,7 @@
 //   Spiritual; A Shadow With No Owner, Frost That Won't Melt, Grave Soil Indoors; Uncovered Grave.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { litAt } from './light.js';
+import { hidesBehind, readCover, coverNote } from './hidebehind.js';
 
 export const SHADE_DARK = 2;   // extra toughness in the dark
 
@@ -28,6 +29,7 @@ export function shadeLight(state, board, monster) {
   // toughness drops by hag.lit while she stands on a lit space (hag.js).
   const lit = MONSTER_BY_ID[monster?.kind]?.hag?.lit;
   if (lit && board) monster.hagLit = litAt(state, board, monster.pos) ? lit : 0;
+  if (hidesBehind(monster)) return readCover(state, board, monster);   // the Hidebehind: hidden, or caught in the open
   if (!shadowBound(monster) || !board) return null;
   monster.shadow = litAt(state, board, monster.pos) ? 'lit' : 'dark';
   return monster.shadow;
@@ -44,6 +46,6 @@ export function shadeToughness(monster, base) {
 }
 
 // A line for the log when a blow lands on it.
-export const shadeNote = (monster) =>
-  monster?.hagLit ? `she stands in the light, only an old woman: toughness −${monster.hagLit}` :
-  monster?.shadow === 'lit' ? 'it stands in the light: no toughness' : monster?.shadow === 'dark' ? `it is shrouded in darkness: toughness +${SHADE_DARK}` : null;
+export const shadeNote = (monster) => coverNote(monster) ??
+  (  monster?.hagLit ? `she stands in the light, only an old woman: toughness −${monster.hagLit}` :
+  monster?.shadow === 'lit' ? 'it stands in the light: no toughness' : monster?.shadow === 'dark' ? `it is shrouded in darkness: toughness +${SHADE_DARK}` : null);

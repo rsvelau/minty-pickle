@@ -91,7 +91,7 @@ export const MOVE_CLIP = {
   strike: 'Stab_1H', relight: 'Set_Low', seal: 'Stab_1H', ward: 'Reach_Up', unstick: 'Tug', unpin: 'Tug',
   linchpin: 'Tug', calm: 'Kneel_Check', coin: 'Press_Button', bow: 'Bow', erase: 'Reach_Up', fix: 'Tinker',
   craft: 'Tinker', look: 'Stare', cut: 'Chop_Overhead', shut: 'Push', burn: 'Hold_Up', lead: 'Beckon',
-  answer: 'Beckon', scatter: 'Sprinkle', sacrifice: 'Sacrifice', drop: 'Set_Low', ping: 'Radio',
+  answer: 'Beckon', scatter: 'Sprinkle', drink: 'Drink', sacrifice: 'Sacrifice', drop: 'Set_Low', ping: 'Radio',
 };
 // Active synergies, by id (the 'synergy' event): field ones on the one who used it, the TOC's on the hunter it helps
 // (the current player). Overwatch, Blink and the Spirit Box play nothing (a toggle, an effect, a card).

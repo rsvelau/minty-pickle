@@ -65,6 +65,8 @@ import { isHost, hostOf, batters, batter, soulsOf, takeSoul, pullTarget, sweepTa
 import { renders, renderOf, drain, feedOnTallow } from './pishtaco.js';
 import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
 import { doorBroken } from './synergies.js';
+import { isGloam, gloamOf, slink, inArms, inTheDark, fed, hungrier, hold, syncHeld } from './gloam.js';
+import { hidesBehind, markPrey, chooseMark, atTheirBack, notThere } from './hidebehind.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
 // Corporeal: stopped by locked, nailed, chained, boarded and one-way doors, but
@@ -435,6 +437,15 @@ export function parseAbility(text) {
     // Through the Thatch (8): the Manananggal (manananggal.js): to the nearest investigator alone indoors within 8; the
     // Attack after it falls on them. No one alone indoors in reach: she pursues the nearest.
     [/Through the Thatch \((\d+)\)/, (m) => ({ op: 'thatch', n: Number(m[1]) })],
+    // The Gloam (gloam.js): Slink (6), or Slip (6) only out of the light; then Long Arms (4), Close the Dark (3) or Unfurl.
+    [/Slink \((\d+)\)/, (m) => ({ op: 'slink', n: Number(m[1]) })],
+    [/Slip \((\d+)\)/, (m) => ({ op: 'slip', n: Number(m[1]) })],
+    [/Long Arms \(([^)]*)\)/, (m) => ({ op: 'arms', dmg: damageSpec(m[1]) })],
+    [/Close the Dark \(([^)]*)\)/, (m) => ({ op: 'engulf', dmg: damageSpec(m[1]) })],
+    [/Unfurl/, () => ({ op: 'unfurl' })],
+    // The Hidebehind (hidebehind.js): At Their Back (8), beside its mark; Not There (6), out of sight.
+    [/At Their Back \((\d+)\)/, (m) => ({ op: 'behind', n: Number(m[1]) })],
+    [/Not There \((\d+)\)/, (m) => ({ op: 'vanish', n: Number(m[1]) })],
     // Lash (die): the Dullahan's Bloody Lash (dullahan.js): an Attack on its target, and the same on everyone beside them.
     [/Lash \(([^)]*)\)/, (m) => ({ op: 'attack', dmg: damageSpec(m[1]), lash: true })],
     // Fetch (die + 1): the Ankou's companion walks from the cart to the one he has come for (ankou.js).
@@ -460,6 +471,9 @@ export function parseAbility(text) {
   // Through the Thatch comes first too (the Manananggal): the swoop, then the Attack on whoever it found.
   const th = ops.findIndex((o) => o.op === 'thatch');
   if (th > 0) { const [t] = ops.splice(th, 1); ops.unshift(t); }
+  // The Hidebehind's At Their Back comes before its Attack too.
+  const bh = ops.findIndex((o) => o.op === 'behind');
+  if (bh > 0) { const [b] = ops.splice(bh, 1); ops.unshift(b); }
   for (const w of ['Seize', 'Lure', 'Consume', 'Drag', 'Trap', 'Trample']) {
     if (new RegExp(`\\b${w}\\b`).test(text)) unknown.push(w);
   }
@@ -489,6 +503,7 @@ function prey(state, monster, board = null) {
   if (hides(monster)) return sickPrey(all);                       // the Aswang: the most injured (aswang.js)
   if (isHost(monster)) return sickPrey(board && hostOf(monster.kind).refuge === true ? all.filter((pl) => !sheltered(state, board, pl)) : all);   // the Sluagh: the dying (sluagh.js; refuge: not behind a shut west side)
   if (isHag(monster)) return hagPrey(state, board, all);   // the Night Hag: not those behind the Hag Stone, while there's anyone else (hag.js)
+  if (hidesBehind(monster)) return markPrey(monster, all);   // the Hidebehind: only its mark (hidebehind.js)
   if (monster?.legs) return guardPrey(state, board, monster, all);   // the Manananggal: whoever stands by her legs (manananggal.js)
   if (isErlking(monster)) return erlPrey(state, all);   // the Erlking: whoever carries the Child (erlking.js)
   if (monster?.kind !== 'strigoi') return all;
@@ -542,10 +557,30 @@ function planMovement(state, board, monster, ops, ctx) {
   for (const o of ops) {
     settle();
     if (o.orElse && summonsNow) continue;
-    if (/^(pursue|retreat|flush|thatch|ride)$/.test(o.op)) open = { from: steps.length, n: o.n ?? 0, start: pos };
+    if (/^(pursue|retreat|flush|thatch|ride|slink|slip|behind|vanish)$/.test(o.op)) open = { from: steps.length, n: o.n ?? 0, start: pos };
     if (o.op === 'flush') {
       // The Alpha closes in on the building it values most first (barghestPack.js).
       for (const cell of flushApproach(state, board, { ...monster, pos }, o.n ?? 5, (from) => monsterField(state, board, monster, from), (a, b) => canWalk(board, monster, a, b, state))) { steps.push(cell); pos = cell; }
+      continue;
+    }
+    if (o.op === 'slink' || o.op === 'slip') {
+      // The Gloam (gloam.js): through the dark, never stopping in the light.
+      const cells = slink(state, board, { ...monster, pos }, pos, o.n, {
+        pool: chaseable(state), drawn: drawnTo(state, board, monster), slip: o.op === 'slip',
+        can: (a, b) => canWalk(board, monster, a, b, state), far: (c) => monsterField(state, board, monster, c).dist,
+      });
+      for (const cell of cells) { steps.push(cell); pos = cell; }
+      continue;
+    }
+    if (o.op === 'behind' || o.op === 'vanish') {
+      // The Hidebehind (hidebehind.js): to its mark's back; or out of sight. (The sirens draw it as they do any other.)
+      const at = { ...monster, pos }, can = (a, b) => canWalk(board, monster, a, b, state), field = monsterField(state, board, monster, pos);
+      const t = o.op === 'behind' ? nearestTarget(state, board, pos, monster) : null;
+      let cells = [];
+      if (o.op === 'vanish') cells = notThere(state, board, at, pos, o.n, field, can);
+      else if (monster.lure) for (const c of (field.path(monster.lure.cell) ?? []).slice(1, 1 + o.n)) { if (!can(cells[cells.length - 1] ?? pos, c)) break; cells.push(c); }
+      else if (t) cells = atTheirBack(state, board, at, pos, t.pl, o.n, field, can);
+      for (const cell of cells) { steps.push(cell); pos = cell; }
       continue;
     }
     if (o.op === 'ride') {
@@ -926,7 +961,7 @@ export function previewRoute(state, board, monster) {
   for (const intent of monster.intents) {
     const type = KIND_TO_TYPE[intent.kind] ?? card.evidence?.attack ?? 'P';
     const from = pos;
-    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, interest: monster.interest, legs: monster.legs }, intent.ops, null);
+    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, interest: monster.interest, legs: monster.legs, reach: monster.reach, markSeat: monster.markSeat }, intent.ops, null);
     pos = plan.pos;
     const strikes = [];
     const add = (pl, more = {}) => { if (pl && !strikes.some((x) => x.seat === pl.seat)) strikes.push({ cell: pl.pos, seat: pl.seat, ...more }); };
@@ -940,6 +975,10 @@ export function previewRoute(state, board, monster) {
         const t = aim ?? closeTarget(state, board, pos, monster);
         add(t, { melee: !!t && cellRange(board.grid, pos, t.pos) <= RANGE.close });
         if (o.lash) for (const pl of lashed(board, monster, t, alive(state))) add(pl, { area: true });
+      } else if (o.op === 'arms') {
+        const t = inArms(state, board, monster, pos, chaseable(state), drawnTo(state, board, monster))[0];
+        add(t, { melee: !!t && cellRange(board.grid, pos, t.pos) <= RANGE.close });
+      } else if (o.op === 'engulf') { for (const pl of inTheDark(state, board, monster, pos, alive(state))) add(pl, { area: true });
       } else if (o.op === 'drag' || o.op === 'seize') add(closeTarget(state, board, pos, monster), { melee: true });
       else if (o.op === 'trample') for (const pl of trampled(state, board, monster, from, plan.steps)) add(pl, { melee: true });
       else if (o.op === 'trap' || o.op === 'consume') for (const pl of inClose(state, board, pos)) add(pl, { melee: true });
@@ -988,7 +1027,7 @@ function predictVictims(state, board, monster, intents) {
     const before = [...seats];
     seats.clear();   // (whoever this action hits; the rest are put back below)
     const from = pos;
-    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, interest: monster.interest, legs: monster.legs }, intent.ops, null);
+    const plan = planMovement(state, board, { pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, interest: monster.interest, legs: monster.legs, reach: monster.reach, markSeat: monster.markSeat }, intent.ops, null);
     pos = plan.pos;
     const swarm = MONSTER_BY_ID[monster.kind]?.actsBy === 'swarm';
     let thAim = null;
@@ -1008,6 +1047,11 @@ function predictVictims(state, board, monster, intents) {
         const t = thAim ?? closeTarget(state, board, pos, monster);
         if (t) seats.add(t.seat);
         if (o.lash) for (const pl of lashed(board, monster, t, alive(state))) seats.add(pl.seat);
+      } else if (o.op === 'arms') {
+        const t = inArms(state, board, monster, pos, chaseable(state), drawnTo(state, board, monster))[0];
+        if (t) seats.add(t.seat);
+      } else if (o.op === 'engulf') {
+        for (const pl of inTheDark(state, board, monster, pos, alive(state))) seats.add(pl.seat);
       } else if (o.op === 'trample') {
         for (const pl of trampled(state, board, monster, from, plan.steps)) seats.add(pl.seat);
       } else if (o.op === 'drag' || o.op === 'seize') {
@@ -1214,6 +1258,7 @@ export function declareIntent(state, board, monster, ctx, events) {
     events.push({ type: 'monsterIntent', id: monster.id, rolls: i0.roll ? [i0.roll] : [], danger: [...monster.danger] });
     return;
   }
+  { const line = chooseMark(state, board, monster); if (line) ctx.log(state, line); }   // the Hidebehind: its mark, as the round ends (hidebehind.js)
   growHunger(state, monster, ctx);   // the Preta: one hungrier each round (preta.js)
   rollDish(state, monster, () => rollDie(ctx), ctx, board);   // the Kappa: its Dish, to be mirrored (kappa.js)
   if (marks(monster.kind)) ensureMark(state, board, monster, ctx, events);   // the Ankou: who he has come for (ankou.js)
@@ -1253,7 +1298,11 @@ export function refreshThreat(state, board, log = null) {
   }
   syncRides(state);   // the Mare: a rider gone, or moved by something else (mare.js)
   syncKelpie(state, board);   // the Kelpie: a victim gone, or it gone (kelpie.js)
+  syncHeld(state, board, log);   // the Gloam: whoever stands in light, or has a teammate beside them, is free (gloam.js)
   for (const monster of state.monsters) {
+    // The Hidebehind: its mark is down: it marks another at once (hidebehind.js).
+    const marked = hidesBehind(monster) ? state.players[monster.markSeat] : null;
+    if (marked && (marked.dead || marked.dying || marked.escaped)) { const line = chooseMark(state, board, monster); if (line) log?.(state, line); }
     if (monster.intents) monster.danger = predictVictims(state, board, monster, monster.intents);
   }
   refreshShades(state, board);   // a lamp lit, a Pillar of Light raised, a monster pulled: the Shade's light now
@@ -1624,7 +1673,7 @@ export function executeIntent(state, board, monster, ctx, events) {
       continue;
     }
     // Which ability acts (the board plays its clip on an animated model).
-    events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: intent.ops.some((o) => /^(attack|area|global|los|pin|seize|drag|consume|trample|exhaust)$/.test(o.op)) });
+    events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: intent.ops.some((o) => /^(attack|area|global|los|pin|seize|drag|consume|trample|exhaust|arms|engulf)$/.test(o.op)) });
     const type = KIND_TO_TYPE[intent.kind] ?? card.evidence.attack;
     const source = `The ${card.name}'s ${intent.name}`;
     const opts = { log: ctx.log, source, ignoreLowest: demonic, monster: true, attacker: monster };   // (attacker: the Pillar of Light)
@@ -1862,6 +1911,38 @@ export function executeIntent(state, board, monster, ctx, events) {
         ctx.log(state, `${source}${monster.drivenNow ? ', Driven,' : ''} tramples ${victims.map((p) => p.name).join(', ')}.`);
         continue;
       }
+      if (o.op === 'arms') {
+        // Long Arms (gloam.js): whoever is in its reach and sight, someone without a light in hand if it can choose;
+        // through Defense, dragged towards it (a light they hold comes with them).
+        const t = illusion ? null : inArms(state, board, monster, monster.pos, chaseable(state), drawnTo(state, board, monster))[0];
+        if (!t) {
+          if (bash(state, board, monster, card, monster.intents.slice(at + 1), roll, ctx, events)) bashed = true;
+          else ctx.log(state, `${source} finds no one in reach.`);
+          if (!illusion) ctx.log(state, hungrier(monster));
+          continue;
+        }
+        attacked = true;
+        hit = [t];
+        events.push({ type: 'monsterAttack', id: monster.id, seat: t.seat, cell: t.pos, attack: type, ranged: cellRange(board.grid, monster.pos, t.pos) > RANGE.close });
+        let landed = null;
+        struck(state, monster, intent.name, t, ctx, () => { landed = applyDamage(state, board, t, type, roll(o.dmg), opts, events); });
+        fed(monster);
+        if (landed && landed !== 'blocked' && landed !== 'dead' && !t.dead && !t.dying) pull(state, board, t, monster, gloamOf(monster.kind).drag, ctx, events);
+        continue;
+      }
+      if (o.op === 'engulf') {
+        // Close the Dark (gloam.js): everyone on a dark space within its reach, and they are Held.
+        const caught = illusion ? [] : inTheDark(state, board, monster, monster.pos, targetable(state));
+        if (!caught.length) { ctx.log(state, `${source}: the dark closes on no one.`); if (!illusion) ctx.log(state, hungrier(monster)); continue; }
+        attacked = true;
+        hit = caught;
+        events.push({ type: 'monsterAttack', id: monster.id, seat: caught[0].seat, cell: monster.pos, area: true, attack: type });
+        for (const pl of caught) struck(state, monster, intent.name, pl, ctx, () => applyDamage(state, board, pl, type, roll(o.dmg), { ...opts, area: true }, events));
+        for (const pl of caught) { const line = hold(state, board, monster, pl); if (line) { ctx.log(state, line); events.push({ type: 'pinned', seat: pl.seat }); } }
+        fed(monster);
+        continue;
+      }
+      if (o.op === 'unfurl') { if (!illusion) ctx.log(state, hungrier(monster)); continue; }
       if (o.op === 'flush') {
         hit = flushOut(state, board, monster, card, ctx, events);
         continue;
@@ -1964,7 +2045,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         // La Llorona's Into the River (llorona.js): a blow that gets through sweeps them downstream, and floods behind.
         if (landed && landed !== 'blocked' && landed !== 'dead' && sweepOf(monster.kind)?.ability === intent.name) sweep(state, board, monster, t, ctx, events);
         // The Night Foal's Dragged Off (mare.js): a blow that gets through drags them away from the team.
-        if (landed && landed !== 'blocked' && landed !== 'dead' && !illusion && dragOf(monster.kind)) dragOff(state, board, monster, t, ctx, events);
+        if (landed && landed !== 'blocked' && landed !== 'dead' && !illusion && dragOf(monster.kind) && [undefined, intent.name].includes(dragOf(monster.kind).ability)) dragOff(state, board, monster, t, ctx, events);
         // The Pishtaco (pishtaco.js): a blow that gets through renders them (a black die, a jar of tallow at its Lair);
         // Sleeping Powder: no Defense on their next turn, landed or not.
         if (renders(monster) && !illusion) {

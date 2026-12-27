@@ -240,7 +240,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Wrong detail / beat:** the knot draws itself tighter, slowly turning (continuous).
 - **Placeholder:** a bed, a torus-knot of sheet, two trailing braids, a dark hollow.
 
-### US A Shadow With No Owner · `ownerlessShadow` · 5 sets
+### US A Shadow With No Owner · `ownerlessShadow` · 6 sets
 *A shadow on the wall that doesn't move when the lamp does.*
 - **Fits:** the Shadow People; the Shade (a shadow of the dead); the Preta family (hungry ghosts at the edge of
   the light: the weakest fit); the Sluagh (the dead in a dark flock); the Night Hag (the figure at the foot
@@ -265,7 +265,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Placeholder:** frost on the glass's inside face, three handprints fading in on its outside face, a stove
   with a flickering fire, frost ferns on the decal.
 
-### BA Barricade, Empty Room · `emptyBarricade` · 4 sets
+### BA Barricade, Empty Room · `emptyBarricade` · 5 sets
 *Furniture stacked against the door from the inside, and no one was in the room to stack it.*
 - **Fits:** the Poltergeist (furniture moves itself); the Shadow People (who stacked it?); the Shambler (a room
   folded shut); the Mare family (a sleeper walled in against the night visitor, gone in the morning).
@@ -289,7 +289,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Placeholder:** four violet frames, each with a darker room inside, stepping out of the doorway into the
   room and fading.
 
-### PL Lights Where No One Walks · `marshLights` · 3 sets
+### PL Lights Where No One Walks · `marshLights` · 4 sets
 *Pale lights bobbing low over wet ground; a dropped flashlight on the path, still on.*
 - **Fits:** the Adze (a firefly); the Lantern Man (the marsh light); the Erlking (lights in the wood that lead
   children off).
@@ -356,7 +356,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Placeholder:** in a room, a rafter, laths and shingles; out of doors, a gutter half torn down the wall and
   shingles; falling feathers and the scrap in both.
 
-### BN Bones Picked Clean · `pickedBones` · 3 sets
+### BN Bones Picked Clean · `pickedBones` · 4 sets
 *Bones picked clean and stacked by size; the tooth marks are too fine and too many.*
 - **Fits:** the eaters of people: the Wendigo, the Redcap family, the Ghūl.
 - **Place:** anywhere.
@@ -388,7 +388,7 @@ says why each holder leaves it, so the picture can be checked against every one.
   (continuous).
 - **Placeholder:** a block and valve covers, a four-blade fan, twelve bolts, four pistons, a ring, a red slick.
 
-### VN A Wall of Missing Posters · `missingPosters` · 3 sets
+### VN A Wall of Missing Posters · `missingPosters` · 4 sets
 *Dozens of faces going back decades. The newest is still wet with paste.*
 - **Fits:** the takers of many: the Shambler (people vanish without a trace), the Pishtaco, the Kelpie.
 - **Place:** a street.

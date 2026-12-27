@@ -49,6 +49,7 @@ export const ITEMS = {
   beads: { label: 'Beads', icon: '📿' },
   nail: { label: 'Iron nail', icon: '📌' },
   bridle: { label: 'Bridle', icon: '🪢' },          // the Kelpie's (kelpie.js, facing.js)
+  whiskey: { label: 'Bottle of whiskey', icon: '🥃' }, // the Hidebehind's (hidebehind.js)
   hagstone: { label: 'Hag Stone', icon: '🪨' },     // the Night Hag's (hag.js)
   child: { label: 'The Child', icon: '🧒' },        // the Erlking's (erlking.js): carried home; Enchantment on it
   paper: { label: 'Yellow paper', icon: '📜' },      // the Jiangshi's: written at the Church, a talisman

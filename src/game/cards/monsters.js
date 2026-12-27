@@ -1099,6 +1099,44 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'S', observations: ['TB', 'FL', 'GS'], lair: 'OS' },
   },
+  // The Gloam (designer, 2026-12-27; docs/SHADE_FAMILY.md): ★★, the Shade's cousin. It stands in the dark, reaches into
+  // your light and pulls you out of it (rules and the designer's answers: game/gloam.js). A plain Kill. Not a raider:
+  // its reach needs the board's light and lines of sight.
+  {
+    id: 'gloam', name: 'Gloam', hp: 16, toughness: 3, badge: 1, stars: 2, cousinOf: 'shade', figure: 'code',   // stars as designed: not yet rated
+    shadowBound: true,   // +2 toughness in the dark, none in the light (shade.js)
+    gloam: { reach: 2, max: 5, drag: 2 },   // gloam.js
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'Shadow-bound: in the dark its toughness is 2 higher; in the light it has none. It never stops in the light. Its reach starts at 2; each turn it finds no one to strike, 1 longer (up to 5); a strike sets it back to 2.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['fire', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('spiritual', 'Long Arms', '1-3', 'Slink (6) and Long Arms (4)'),
+      A('spiritual', 'Close the Dark', '4-5', 'Slip (6) and Close the Dark (3)'),
+      A('none', 'Unfurl', '6', 'Slink (6) and Unfurl'),
+    ],
+    evidence: { attack: 'S', observations: ['US', 'CS', 'PL'], lair: 'UG' },
+  },
+  // The Hidebehind (designer, 2026-12-27; docs/SHADE_FAMILY.md): ★★, the lumberjacks' beast that is always behind you.
+  // Exposed only in the light with someone on both sides of it; it hunts whoever is most alone (rules and the
+  // designer's answers: game/hidebehind.js). A plain Kill. Not a raider: the Whiskey needs the Bar.
+  {
+    id: 'hidebehind', name: 'Hidebehind', hp: 20, toughness: 4, badge: 1, stars: 2, figure: 'code',   // stars as designed: not yet rated
+    cover: { hidden: 2, open: -3 },            // hidebehind.js: toughness 6 hidden, 1 exposed
+    drag: { ability: 'Drag Off', n: 3 },       // mare.js dragOff: away from the team, and it goes with them
+    traits: ['Corporeal', 'Beast'],
+    note: 'Always Behind Something: toughness 6, or 1 while it stands on a lit space with investigators on two opposite sides of it, both within 2. Its Mark: it hunts only the investigator farthest from the others. Whiskey (the Bar): drink it and it can’t mark you this round or the next; your next roll is 1 die fewer.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['fire'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('physical', 'At Your Back', '1-3', 'At Their Back (8) and Attack (5)'),
+      A('physical', 'Drag Off', '4-5', 'Pursue (6) and Attack (3)'),
+      A('none', 'Not There', '6', 'Not There (6)'),
+    ],
+    evidence: { attack: 'P', observations: ['VN', 'BA', 'BN'], lair: 'HC' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).
@@ -1114,5 +1152,5 @@ export const MONSTER_POOLS = {
   all: { label: 'All monsters', ids: HUNTED.map((c) => c.id) },
   corporeal: { label: 'Flesh and blood', ids: HUNTED.filter((c) => c.traits.includes('Corporeal')).map((c) => c.id) },
   spirits: { label: 'Spirits and shadows', ids: HUNTED.filter((c) => !c.traits.includes('Corporeal')).map((c) => c.id) },
-  folklore: { label: 'Old-world folklore', ids: ['banshee', 'redcap', 'ushi-oni', 'strigoi', 'adze', 'white-lady', 'barghest', 'lantern-man', 'kappa', 'duppy', 'pontianak', 'jiangshi', 'ghul', 'golem', 'kuchisake-onna', 'manananggal', 'la-llorona'] },
+  folklore: { label: 'Old-world folklore', ids: ['banshee', 'redcap', 'ushi-oni', 'strigoi', 'adze', 'white-lady', 'barghest', 'lantern-man', 'kappa', 'duppy', 'pontianak', 'jiangshi', 'ghul', 'golem', 'kuchisake-onna', 'manananggal', 'la-llorona', 'hidebehind'] },
 };

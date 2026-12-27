@@ -242,6 +242,14 @@ stars fade out on the way down.
   What it jammed or took comes home **Broken**, and a win leaves 3 Broken cards a rarity up (Uncommon at ★) in the
   pile. Drawn in code; new Observation: Sabotaged Machinery. Its 6, **Out of Your Kit** (named Into the Works until
   2026-12-16), lands it beside whoever carries the most working gear, wherever they are: it was in their kit all along.
+- **The Gloam** (2026-12-27; ★★, Spiritual, a **cousin** of the Shade; `src/game/gloam.js`): 16 health, toughness 3 (5 in
+  the dark, none in the light). It never stops in the light, but its **Long Arms** reach into it (2 spaces, 1 more each
+  turn it strikes no one, up to 5) and drag you 2 spaces towards it, someone without a light in hand if it can choose.
+  **Close the Dark** hits everyone in the dark within its reach and holds them until light or a teammate reaches them.
+- **The Hidebehind** (2026-12-27; ★★, Physical; `src/game/hidebehind.js`): 20 health, toughness 6, or 1 while it stands on
+  a lit space with investigators on two opposite sides of it, within 2. It hunts only its mark, whoever is farthest from
+  the others, comes up behind them and drags them off. One bottle of **Whiskey** at the Bar keeps it from marking you for
+  2 rounds, for 1 die on your next roll. (Both: stars as designed, not yet rated: docs/SHADE_FAMILY.md.)
 - **The Clockwork Golem** (2026-12-17; ★★★★, Physical, the first **cousin**, of the Golem; `cousinOf: 'golem'`): clay
   over brass gears. The Golem's rules (Emet, Literal, Topple; 18 health, toughness 8, immune to fire, weak to Magic) on
   3 action dice, with the Gremlin's **Sabotage**: a blow that gets through jams your best item (Engineering fixes it;
