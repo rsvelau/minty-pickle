@@ -90,6 +90,7 @@ export const MONSTER_CARDS = [
   // werewolf family, 2026-12-10: its lair was a Hidden Cavern): Savage and Devastating Attacks tell it apart. Rules: primeWerewolf.js.
   {
     id: 'prime-werewolf', name: 'Prime Werewolf', hp: 32, toughness: 5, badge: 4, stars: 6, family: 'werewolf',   // 6: ☠ (1 Skull)
+    fourPlayers: { dice: 1 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     traits: ['Corporeal', 'Beast'],
     note: 'Summons up to 3 wolves. Every monster on the map must die. Each other wolf within 3 adds +1 to its damage. Half speed indoors. Leaps through windows.',
     halfIndoors: true, leapsWindows: true,
@@ -124,7 +125,7 @@ export const MONSTER_CARDS = [
   // spaces (monsters.js spawnPack). The Barghest's objective (one cleansed escape wins) and abilities, each its own.
   // Evidence: the Barghest's exactly (the barghest family, 2026-12-10: its lair was a Hidden Cavern).
   {
-    id: 'barghest-pack', name: 'Pack of Barghests', hp: null, toughness: null, badge: 2, stars: 3, family: 'barghest',
+    id: 'barghest-pack', name: 'Pack of Barghests', hp: null, toughness: null, badge: 2, stars: 4, family: 'barghest',
     pack: { kind: 'barghest', count: 2 },
     outdoorsOnly: true,
     traits: ['Semi-Corporeal', 'Dissipating'],
@@ -144,7 +145,7 @@ export const MONSTER_CARDS = [
   // drives them out through the door furthest from it, and blocks all the building's doors (25 health each; melee
   // breaks them). Evidence: the Barghest's exactly (the barghest family, 2026-12-10: its lair was an Uncovered Grave).
   {
-    id: 'alpha-pack', name: 'Alpha Pack of Barghests', hp: null, toughness: null, badge: 2, stars: 6, family: 'barghest',   // 6: ☠ (1 Skull)
+    id: 'alpha-pack', name: 'Alpha Pack of Barghests', hp: null, toughness: null, badge: 2, stars: 5, family: 'barghest',
     pack: { kind: 'barghest', count: 2 },
     outdoorsOnly: true,
     traits: ['Semi-Corporeal', 'Dissipating'],
@@ -178,7 +179,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'P', observations: ['PA', 'BU', 'WD'], lair: 'OR' },
   },
   {
-    id: 'skinwalker', name: 'Skinwalker', hp: 20, toughness: 4, badge: 2, stars: 3,
+    id: 'skinwalker', name: 'Skinwalker', hp: 20, toughness: 4, badge: 2, stars: 2,
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     fourPlayers: { dice: 1 },   // with 4 investigators: one more action die
     traits: ['Corporeal', 'Intelligent', 'Cursed'],
@@ -195,6 +196,7 @@ export const MONSTER_CARDS = [
   },
   {
     id: 'wendigo', name: 'Wendigo', hp: 20, toughness: 1, badge: 2, stars: 4,
+    fourPlayers: { dice: 1, hp: 32 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     traits: ['Corporeal', 'Intelligent', 'Regenerative'],
     note: 'Avoids traps. Consume heals equal to damage. Lure causes players to move towards Wendigo.',
@@ -225,7 +227,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'M', observations: ['CK', 'HR', 'GL'], lair: 'UG' },
   },
   {
-    id: 'ushi-oni', name: 'Ushi-Oni', hp: 30, toughness: 5, badge: 1, stars: 3,
+    id: 'ushi-oni', name: 'Ushi-Oni', hp: 30, toughness: 5, badge: 1, stars: 2,
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     traits: ['Corporeal', 'Demon'],
     note: 'End of turn: Move (10) toward Lair. Ignores walls; can’t cross salt. Seized players are at Death’s Door. Carried to Lair = killed.',
@@ -281,7 +283,7 @@ export const MONSTER_CARDS = [
   // the bonus loot; the Blood-Soaked Crown as pitched; the Redcap's evidence exactly (the redcap family, 2026-12-10:
   // its lair was an Unsettling Room); Goblins keep their Skulk. Rules: redMonarch.js.
   {
-    id: 'red-monarch', name: 'Red Monarch', hp: 22, toughness: 8, badge: 2, stars: 6, family: 'redcap',   // 6: ☠ (1 Skull). Tuned 2026-12-06: all-SS 78% (toughness 10, 18 health: 60%)
+    id: 'red-monarch', name: 'Red Monarch', hp: 22, toughness: 8, badge: 2, stars: 5, family: 'redcap',   // Tuned 2026-12-06: all-SS 78% (toughness 10, 18 health: 60%)
     pierceSpares: true,
     bloodCrown: true,
     traits: ['Corporeal', 'Fae'],
@@ -298,7 +300,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'P', observations: ['PB', 'CM', 'BN'], lair: 'BR' },
   },
   {
-    id: 'poltergeist', name: 'Poltergeist', hp: null, toughness: null, badge: 1, stars: 3,
+    id: 'poltergeist', name: 'Poltergeist', hp: null, toughness: null, badge: 1, stars: 2,
     traits: ['Incorporeal', 'Spirit'],
     note: 'Has no physical body. When it hurts you, discard a Salt item to disrupt that attack for everyone it hit.',
     objective: 'Destroy the Anchors: at 4 Objective markers, then at the Lair, slot a 6 to destroy the spiritual anchor there.',
@@ -312,7 +314,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'M', observations: ['GL', 'CS', 'BA'], lair: 'UR' },
   },
   {
-    id: 'white-lady', name: 'White Lady', hp: null, toughness: null, badge: 1, stars: 3,
+    id: 'white-lady', name: 'White Lady', hp: null, toughness: null, badge: 1, stars: 2,
     traits: ['Incorporeal', 'Spirit'],
     note: 'If no occupied building is targeted, uses Infatuation (ignore die).',
     objective: 'Set her soul free: bring the Decayed Wedding Gown (Boutique {3}), the Tarnished Wedding Ring (Curio Shop {7}) and the Desiccated Finger Bone (Funeral Parlor {11}) to the Church {9} to complete the wedding ritual.',
@@ -341,7 +343,7 @@ export const MONSTER_CARDS = [
     evidence: { attack: 'S', observations: ['TB', 'IR', 'GS'], lair: 'UG' },
   },
   {
-    id: 'adze', name: 'Adze', hp: 30, toughness: 2, badge: 3, stars: 5,
+    id: 'adze', name: 'Adze', hp: 30, toughness: 2, badge: 3, stars: 4,
     fourPlayers: { hp: 60, swarmDice: 1 },   // with 4 investigators: the Nest has 60 health, swarms strike with one more die
     // It stays in its cocoon in the Lair; its actions are carried out by fly
     // swarms that cross any terrain but not walls.
@@ -376,7 +378,7 @@ export const MONSTER_CARDS = [
   },
   {
     // Designer, 2026-12-02. No dice (badge 0): it takes no actions, it chases (monsterTurn.js shamblerTurn).
-    id: 'shambler', name: 'Shambler', hp: null, toughness: null, badge: 0, stars: 3,   // expert bots win 45% at 4 players (2026-12-02): docs/PLAYTEST.md
+    id: 'shambler', name: 'Shambler', hp: null, toughness: null, badge: 0, stars: 2,   // expert bots win 45% at 4 players (2026-12-02): docs/PLAYTEST.md
     actsBy: 'chase',
     chase: { start: 4, grow: 0.5, splitAt: 3, cap: 8, burstAfter: 12, growEvery: 5 },   // designer, 2026-12-02: 4, +1 every other turn, bursts at 12
     traits: ['Anomaly'],
@@ -391,6 +393,7 @@ export const MONSTER_CARDS = [
     // Designer, 2026-12-03. Its weaknesses are secret (game/rakshasa.js): two random, found at the Library; a ritual
     // disrupted (Pharmacy, Market) adds another.
     id: 'lesser-rakshasa', name: 'Lesser Rakshasa', hp: 12, toughness: 1, badge: 2, stars: 4,   // starters 34% at 4 players: docs/PLAYTEST.md
+    fourPlayers: { dice: 1, hp: 26 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     hiddenWeakness: 2, regenUnweak: 4,   // designer, 2026-12-03: was hp 15, toughness 3, 3 dice, regen 8
     traits: ['Corporeal', 'Demon'],
     note: 'Two weaknesses, random each game and hidden until someone reaches the Library. Regenerates up to 4 a turn of the damage it takes from anything it isn’t weak to.',
@@ -470,6 +473,7 @@ export const MONSTER_CARDS = [
     // throws her off; mare.js `deep`). As the Mare, while she rides she rolls no dice: the ride is her turn. The Mare's
     // evidence exactly; a Devastating Attack tells her from the Mare.
     id: 'mother-of-mares', name: 'Mother of Mares', hp: 48, toughness: 7, badge: 4, stars: 6, family: 'mare',   // 6: ☠ (1 Skull)
+    fourPlayers: { dice: 2, hp: 72 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     keyholes: true,   // through any door, locked, chained or nailed (monsterTurn.js canWalk)
     ride: { reach: 12, lone: 2, steer: 6, nightmare: 4, dark: 2, deep: true },   // mare.js; deep: Deep Sleep
     traits: ['Semi-Corporeal', 'Spirit'],
@@ -613,7 +617,7 @@ export const MONSTER_CARDS = [
   // linchpins, and whoever pulls one is the one he comes for (rules, the lore and the designer's answers: game/ankou.js).
   {
     // Tuned 2026-12-14 (ankou.js has the steps): D 48%, C 80%, B 83% at 40 games a grade.
-    id: 'ankou', name: 'Ankou', hp: null, toughness: 4, badge: 2, stars: 2,
+    id: 'ankou', name: 'Ankou', hp: null, toughness: 4, badge: 2, stars: 3,
     outdoorsOnly: true,   // the cart keeps to the streets; a companion walks in (ankou.js Fetch)
     marks: true,          // the Mark, the linchpins, shying horses (ankou.js)
     traits: ['Semi-Corporeal', 'Spirit'],
@@ -714,7 +718,7 @@ export const MONSTER_CARDS = [
   // Breath: it hunts only those who moved this round; stick a written talisman on it from directly in front (rules, the
   // lore and the designer's answers: game/jiangshi.js, game/facing.js).
   {
-    id: 'jiangshi', name: 'Jiangshi', hp: null, toughness: null, badge: 2, stars: 2,
+    id: 'jiangshi', name: 'Jiangshi', hp: null, toughness: null, badge: 2, stars: 3,
     facing: 'front',  // facing.js: the talisman goes on its forehead
     breath: true,     // jiangshi.js: it finds only those who moved
     seal: { item: 'paper', mark: 'written', min: 5, label: 'Stick the talisman', verb: 'slaps the written talisman onto the Jiangshi’s forehead: it stops dead.',
@@ -829,7 +833,7 @@ export const MONSTER_CARDS = [
   {
     // "Pretty aggressive for her star level" (designer): 2 dice, blows of die + 2 and 2 dice, very fast (Pursue 8), a
     // face-6 that lands beside her Interest.
-    id: 'kuchisake-onna', name: 'Kuchisake-onna', hp: 24, toughness: 4, badge: 2, stars: 2,   // ★★ (designer, 2026-12-15: option 2, so her answers matter; at 16/3 they moved nothing)
+    id: 'kuchisake-onna', name: 'Kuchisake-onna', hp: 24, toughness: 4, badge: 2, stars: 3,   // ★★ (designer, 2026-12-15: option 2, so her answers matter; at 16/3 they moved nothing)
     question: { cap: 10, wrathCap: 3 },   // kuchisake.js: her Interest bonus climbs to cap; Wrath to wrathCap
     traits: ['Corporeal', 'Cursed'],
     note: 'Her Interest: the first she asks, she hunts everywhere, each blow +1 harder than the last (to +10). Yes: she stays on you. No: she lets you go, +1 Wrath on every blow for the night (to +3). "You’re average…": a Faith test; if it holds, no blow and her turn ends. The one bag of bekko-ame (the Market): no blow, and she lets you go.',
@@ -848,7 +852,7 @@ export const MONSTER_CARDS = [
   // she flies, and goes for whoever is alone indoors (rules, the lore and the designer's answers: game/manananggal.js).
   // Not a raider: the legs need her Lair.
   {
-    id: 'manananggal', name: 'Manananggal', hp: 22, toughness: 4, badge: 2, stars: 2,
+    id: 'manananggal', name: 'Manananggal', hp: 22, toughness: 4, badge: 2, stars: 3,
     legs: { build: 3, ruinedTough: 2, lone: 2 },   // manananggal.js
     flies: true,      // over walls, doors and buildings (monsterTurn.js walkField); salt still stops her
     traits: ['Corporeal', 'Cursed'],
@@ -988,7 +992,7 @@ export const MONSTER_CARDS = [
   },
   // The Corrupted Yaksha (designer, 2026-12-15): rules and the designer's answers in src/game/yaksha.js.
   {
-    id: 'corrupted-yaksha', name: 'Corrupted Yaksha', hp: 34, toughness: 5, badge: 2, stars: 4,
+    id: 'corrupted-yaksha', name: 'Corrupted Yaksha', hp: 34, toughness: 5, badge: 2, stars: 3,
     grove: { start: 3, spread: 2, cap: 20, stumps: true, wound: 1 },   // yaksha.js
     traits: ['Corporeal', 'Fae'],
     note: 'The Grove: at midnight its Lair and the spaces around it; at the end of each of its turns 2 more spaces, toward the nearest investigator, through walls (up to 20). Each grove space costs 2 movement. Cut the roots: on or beside a grove space (not its Lair, the shrine), a die of your Fighting need (B 4+) clears it. Severing: grove no longer joined to the shrine withers at once, and each space severed deals it 1 damage (toughness no help). Cut and severed ground never regrows. A fire blow at it burns the grove around it; a salt blow withers it there for good. Rooted: your movement costs double on your next turn. When it dies the grove stays, dead rough ground.',
@@ -1004,7 +1008,7 @@ export const MONSTER_CARDS = [
   },
   // The Ahool (designer, 2026-12-16): rules and the designer's answers in src/game/ahool.js.
   {
-    id: 'ahool', name: 'Ahool', hp: 40, toughness: 4, badge: 1, stars: 4,
+    id: 'ahool', name: 'Ahool', hp: 40, toughness: 4, badge: 1, stars: 3,
     raider: true,     // an Incursion raider: open sky is on every map
     flies: true, floats: true,
     dive: { cry: 1, carry: 4, slam: 2, plunge: true, ground: 'fire', free: 'beside' },   // ahool.js
@@ -1049,7 +1053,7 @@ export const MONSTER_CARDS = [
   // settles her Weight on whoever stands in the dark; light shakes it off; a Hag Stone over a door keeps her out until
   // she claws it to pieces (rules, the lore and the designer's answers: game/hag.js).
   {
-    id: 'night-hag', name: 'Night Hag', hp: 40, toughness: 6, badge: 2, stars: 4,
+    id: 'night-hag', name: 'Night Hag', hp: 40, toughness: 6, badge: 2, stars: 3,
     hag: { cap: 3, move: 2, def: 1, claws: 3, snuff: 3, smother: 1, lit: 2 },   // hag.js
     traits: ['Semi-Corporeal', 'Spirit'],
     note: 'The Weight: at the end of her turn she settles on an investigator on an unlit space (the most Weight first, then the nearest): +1 Weight, up to 3. Each is −2 Movement and −1 Defense; at 3 they are Smothered (a Spiritual die at the start of each of her turns, Defense no help). Start your turn on a lit space to shake 1 off. The Hag Stone (Curio Shop): hung inside a building with any free die, she can\'t enter it or touch anyone inside; she claws at it, and after 3 of her turns beside the building it cracks.',
@@ -1067,7 +1071,7 @@ export const MONSTER_CARDS = [
   // objective. The Child waits somewhere in the town when he rises; carry them home to the Start while he whispers
   // to them (rules, the lore and the designer's answers: game/erlking.js).
   {
-    id: 'erlking', name: 'Erlking', hp: null, toughness: 4, badge: 2, stars: 2,
+    id: 'erlking', name: 'Erlking', hp: null, toughness: 4, badge: 2, stars: 3,
     erl: { cap: 3, calm: 4, walk: 3, daughters: 4, lost: 3, reach: 'any', run: true },   // erlking.js (tuning there)
     traits: ['Semi-Corporeal', 'Fae'],
     note: 'The Child waits at an Objective marker when he rises. He comes only for whoever carries them: each Whisper at them is +1 Enchantment (blocked or not: only the Child hears him); at 3 the Child is Lured and runs to him (3 spaces), and beside him is Taken. A teammate beside the Child calms them (a free 4+: −1). A blow through his toughness loosens his hold (−1, once a round). His Daughters stand on the road home: carrying the Child through one enchants them; anyone else disperses it. Each Child taken: +1 toughness and another Child; the third ends the night.',
@@ -1103,8 +1107,8 @@ export const MONSTER_CARDS = [
   // your light and pulls you out of it (rules and the designer's answers: game/gloam.js). A plain Kill. Not a raider:
   // its reach needs the board's light and lines of sight.
   {
-    id: 'gloam', name: 'Gloam', hp: 16, toughness: 3, badge: 1, stars: 2, cousinOf: 'shade', figure: 'code',   // stars as designed: not yet rated
-    fourPlayers: { dice: 1, hp: 24 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
+    id: 'gloam', name: 'Gloam', hp: 16, toughness: 3, badge: 1, stars: 2, cousinOf: 'shade', figure: 'code',
+    fourPlayers: { dice: 1, hp: 30 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     shadowBound: true,   // +2 toughness in the dark, none in the light (shade.js)
     gloam: { reach: 2, max: 5, drag: 2 },   // gloam.js
     traits: ['Semi-Corporeal', 'Spirit'],
@@ -1123,7 +1127,7 @@ export const MONSTER_CARDS = [
   // mend in the dark and bring each other back (rules and the designer's answers: game/twinShades.js). A plain Kill. Not
   // a raider: a pair can't rise as one summoned minion. Evidence: the Shade's exactly.
   {
-    id: 'twin-shades', name: 'Twin Shades', hp: 10, toughness: 2, badge: 1, stars: 3, family: 'shade', figure: 'code',   // stars as designed: not yet rated
+    id: 'twin-shades', name: 'Twin Shades', hp: 10, toughness: 2, badge: 1, stars: 3, family: 'shade', figure: 'code',
     fourPlayers: { dice: 1, hp: 18 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     pack: { kind: 'twin-shades', count: 1 },   // the card's own and one more, each with the card's numbers
     shadowBound: true,   // +2 toughness in the dark, none in the light (shade.js)
@@ -1144,7 +1148,7 @@ export const MONSTER_CARDS = [
   // as each of its turns starts (rules and the designer's answers: game/snuffer.js). A plain Kill. Not a raider: what it
   // puts out stays out. Evidence: the Shade's exactly.
   {
-    id: 'snuffer', name: 'Snuffer', hp: 26, toughness: 4, badge: 2, stars: 4, family: 'shade', figure: 'code',   // stars as designed: not yet rated
+    id: 'snuffer', name: 'Snuffer', hp: 26, toughness: 4, badge: 2, stars: 4, family: 'shade', figure: 'code',
     fourPlayers: { dice: 1, hp: 46 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     shadowBound: true,   // +2 toughness in the dark, none in the light (shade.js)
     snuffer: { reach: 4, bonus: 2 },   // snuffer.js
@@ -1164,7 +1168,7 @@ export const MONSTER_CARDS = [
   // (rules and the designer's answers: game/umbra.js). A plain Kill. Not a raider. Evidence: the family's with one swap,
   // A Burn That Didn't Spread for Frost That Won't Melt.
   {
-    id: 'umbra', name: 'Umbra', hp: 30, toughness: 5, badge: 3, stars: 5, cousinOf: 'shade', figure: 'code',   // stars as designed: not yet rated
+    id: 'umbra', name: 'Umbra', hp: 30, toughness: 5, badge: 3, stars: 5, cousinOf: 'shade', figure: 'code',
     fourPlayers: { dice: 2, hp: 55 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     shadowBound: true,   // +2 toughness in the dark, none in a light new to it (shade.js, umbra.js)
     umbra: { used: 2 },
@@ -1184,7 +1188,7 @@ export const MONSTER_CARDS = [
   // quarter at a time, and out of each dark quarter comes one of the family (rules and the designer's answers:
   // game/longDark.js). A plain Kill. Evidence: the Shade's exactly; a Devastating Attack tells it from them.
   {
-    id: 'long-dark', name: 'Long Dark', hp: 40, toughness: 4, badge: 3, stars: 6, family: 'shade', figure: 'code',   // 6: ☠ (1 Skull). As designed: not yet rated
+    id: 'long-dark', name: 'Long Dark', hp: 40, toughness: 4, badge: 3, stars: 6, family: 'shade', figure: 'code',   // 6: ☠ (1 Skull)
     shadowBound: true,   // +2 toughness in the dark, none in the light (shade.js)
     longDark: { atRise: true, backs: 1, every: 1, most: 3, line: ['shade', 'shade', 'lesser-gloam', 'lesser-snuffer'] },   // longDark.js
     traits: ['Semi-Corporeal', 'Spirit'],
@@ -1235,7 +1239,7 @@ export const MONSTER_CARDS = [
   // Exposed only in the light with someone on both sides of it; it hunts whoever is most alone (rules and the
   // designer's answers: game/hidebehind.js). A plain Kill. Not a raider: the Whiskey needs the Bar.
   {
-    id: 'hidebehind', name: 'Hidebehind', hp: 20, toughness: 4, badge: 1, stars: 2, figure: 'code',   // stars as designed: not yet rated
+    id: 'hidebehind', name: 'Hidebehind', hp: 20, toughness: 4, badge: 1, stars: 2, figure: 'code',
     fourPlayers: { dice: 1, hp: 26 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     cover: { hidden: 2, open: -3 },            // hidebehind.js: toughness 6 hidden, 1 exposed
     drag: { ability: 'Drag Off', n: 3 },       // mare.js dragOff: away from the team, and it goes with them
@@ -1255,8 +1259,8 @@ export const MONSTER_CARDS = [
   // building's wall nothing can touch her: light a room, and she is forced out (rules and the designer's answers:
   // game/kage.js). A plain Kill. Not a raider: she needs the town's buildings.
   {
-    id: 'kage-onna', name: 'Kage-onna', hp: 18, toughness: 4, badge: 1, stars: 3, figure: 'code',   // stars as designed: not yet rated
-    fourPlayers: { dice: 1, hp: 28 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
+    id: 'kage-onna', name: 'Kage-onna', hp: 18, toughness: 4, badge: 1, stars: 3, figure: 'code',
+    fourPlayers: { dice: 2, hp: 28 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     kage: { out: -3, inside: 2 },              // kage.js: toughness 1 forced out; two inside bring her out as a round ends
     traits: ['Semi-Corporeal', 'Spirit'],
     note: 'In the Wall: she is a shadow on a building’s wall, and nothing can hurt her there. One of your own lights on any space inside, or two of you inside as a round ends, forces her out beside the building, toughness 1, until her next turn. The house’s own lamps don’t. Then she goes back in, and acts.',
@@ -1274,8 +1278,8 @@ export const MONSTER_CARDS = [
   // owner's place. It steals a shadow and turns its owner's best attack on their teammates (rules and the designer's
   // answers: game/borrowed.js). A plain Kill. Not a raider.
   {
-    id: 'borrowed-shadow', name: 'Borrowed Shadow', hp: 24, toughness: 4, badge: 2, stars: 4, figure: 'code',   // stars as designed: not yet rated
-    fourPlayers: { dice: 2, hp: 46 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
+    id: 'borrowed-shadow', name: 'Borrowed Shadow', hp: 24, toughness: 4, badge: 2, stars: 4, figure: 'code',
+    fourPlayers: { dice: 3, hp: 58 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     shadowBound: true,   // +2 toughness in the dark, none in the light (shade.js)
     borrows: true,       // borrowed.js
     traits: ['Semi-Corporeal', 'Spirit'],

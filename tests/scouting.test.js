@@ -57,14 +57,15 @@ test('(TOC Speed B) solo: two cards, one choice; turned off, no scouting', () =>
   assert.equal(setup(2, false).state.phase, 'idle');
 });
 
-test('the story follows the night’s monster’s stars (the 2026-12-06 re-rating by the 75% rule)', async () => {
+test('the story follows the night’s monster’s stars (re-rated by the 75% rule, 2026-12-27)', async () => {
   const { SCOUTING_STORY } = await import('../src/game/rules.js');
   const { MONSTER_CARDS } = await import('../src/game/cards/monsters.js');
   const by = Object.fromEntries(MONSTER_CARDS.map((c) => [c.id, c.stars]));
   for (const id of ['barghest', 'malformed-werewolf', 'goblin']) assert.equal(by[id], 1, id);
-  for (const id of ['redcap', 'banshee', 'white-lady', 'poltergeist', 'hellhounds', 'skinwalker', 'shadow-people', 'ushi-oni', 'strigoi', 'shambler', 'barghest-pack']) assert.equal(by[id], 3, id);
-  for (const id of ['werewolf', 'wendigo', 'lesser-rakshasa']) assert.equal(by[id], 4, id);
-  assert.equal(by.adze, 5);
+  for (const id of ['white-lady', 'poltergeist', 'skinwalker', 'ushi-oni', 'shambler']) assert.equal(by[id], 2, id);
+  for (const id of ['redcap', 'banshee', 'hellhounds', 'shadow-people', 'strigoi']) assert.equal(by[id], 3, id);
+  for (const id of ['werewolf', 'wendigo', 'lesser-rakshasa', 'adze', 'barghest-pack']) assert.equal(by[id], 4, id);
+  for (const id of ['alpha-pack', 'red-monarch']) assert.equal(by[id], 5, id);
   const g = new GridState(20, 10);
   for (let x = 0; x < 20; x++) g.apply(g.index(x, 5), { area: 'outdoor', sub: 'street' }, { silent: true });
   g.apply(g.index(19, 5), { area: 'outdoor', sub: 'start', walkable: false, facing: 3 }, { silent: true });

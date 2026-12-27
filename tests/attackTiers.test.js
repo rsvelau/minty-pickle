@@ -121,7 +121,7 @@ test('raider pools: ★1 for Savage (with a Mental one now), ★3-4 for Devastat
   const savage = raiderPool('savage').map((c) => c.id).sort();
   assert.deepEqual(savage, ['barghest-whelp', 'goblin', 'gremlin', 'kappa', 'lantern-man', 'malformed-werewolf', 'night-foal', 'shade']);   // + the Night Foal (2026-12-17)   // + the Lantern Man, the Kappa, the Gremlin (2026-12-15)
   assert.deepEqual(new Set(raiderPool('savage').map((c) => c.evidence.attack)), new Set(['P', 'M', 'S']));
-  assert.deepEqual(raiderPool('devastating').map((c) => c.id).sort(), ['ahool', 'nachzehrer', 'redcap', 'skinwalker', 'ushi-oni', 'weeping-kappa', 'wendigo', 'werewolf']);   // + the Ahool, the Nachzehrer (2026-12-16)
+  assert.deepEqual(raiderPool('devastating').map((c) => c.id).sort(), ['ahool', 'nachzehrer', 'redcap', 'weeping-kappa', 'wendigo', 'werewolf']);   // + the Ahool, the Nachzehrer (2026-12-16); − the Skinwalker, the Ushi-Oni (★★ since 2026-12-27)
   assert.deepEqual(raiderPool('normal'), []);
 });
 
@@ -135,7 +135,7 @@ test('matching: the family variant first, then the Attack type, then any (seeded
   assert.equal(chooseRaider('devastating', 'alpha-pack', first), 'wendigo', 'no ★3-4 barghest: the Mental raider');
   assert.equal(chooseRaider('savage', 'adze', first), 'shade', 'Spiritual');
   assert.equal(chooseRaider('savage', 'lesser-rakshasa', first), 'barghest-whelp', 'Mental');
-  assert.equal(chooseRaider('devastating', 'adze', first), 'skinwalker');
+  assert.equal(chooseRaider('devastating', 'adze', first), 'nachzehrer');
   // Two Physical ★1 raiders and no family: the dice choose.
   const picks = new Set([0, 1].map((k) => chooseRaider('savage', 'hellhounds', () => k)));
   assert.deepEqual([...picks].sort(), ['goblin', 'malformed-werewolf']);
@@ -210,13 +210,14 @@ test('the tiers seen narrow the suspects: Sluggish ★1-2, Savage ★4 and up, D
   assert.ok(tiersFit(2, ['sluggish']) && !tiersFit(3, ['sluggish']) && tiersFit(3, ['normal']) && !tiersFit(5, ['devastating']));
 });
 
-test('the ★3 blind spot: counts narrow too (3 Normals rule out ★1, 4 rule out ☠, 5 rule out ★2 and ★5)', () => {
+test('counts narrow too (3 Normals rule out ★1, 4 rule out ☠, 5 rule out ★2 and ★5)', () => {
   const fam = ['barghest', 'barghest-pack', 'alpha-pack'].map((id) => MONSTER_BY_ID[id]);
   const fits = (n, total = 7) => fam.filter((c) => matchesEvidence(c, { attack: 'M', cards: [], tiers: ['normal'],
     tierCounts: { normal: n }, attackTotal: total })).map((c) => c.id);
   assert.deepEqual(fits(2), ['barghest', 'barghest-pack', 'alpha-pack']);
   assert.deepEqual(fits(3), ['barghest-pack', 'alpha-pack']);
-  assert.deepEqual(fits(4), ['barghest-pack'], 'four Normals: only the ★3 pack is left');
+  assert.deepEqual(fits(4), ['barghest-pack', 'alpha-pack']);
+  assert.deepEqual(fits(5), ['barghest-pack'], 'five Normals: only the ★4 pack is left');
   assert.ok(tiersFit(2, ['normal'], { normal: 4 }) && !tiersFit(2, ['normal'], { normal: 5 }));
   assert.ok(tiersFit(5, ['normal'], { normal: 4 }) && !tiersFit(5, ['normal'], { normal: 5 }));
   // The counts follow the game's Attack total (Game settings): 14 Obols double every share.
@@ -225,7 +226,7 @@ test('the ★3 blind spot: counts narrow too (3 Normals rule out ★1, 4 rule ou
   assert.ok(matchesEvidence(MONSTER_BY_ID.barghest, { attack: 'M', cards: [], tiers: ['normal'] }));
 });
 
-test('Attack Obols from the bag are counted, an Event\'s plain attack is not; the 4th Normal names the ★3 sibling', () => {
+test('Attack Obols from the bag are counted, an Event\'s plain attack is not; the 5th Normal names the ★4 sibling', () => {
   const { board, state } = hunt('barghest-pack');
   const m = state.mystery;
   assert.equal(m.attackTotal, 7);
@@ -235,15 +236,16 @@ test('Attack Obols from the bag are counted, an Event\'s plain attack is not; th
   const strike = (opts) => attackObol(state, board, state.players[0].pos, ctx, [], opts);
   strike({ tier: 'normal' });   // an Event's attack
   assert.deepEqual(m.tierCounts, {});
-  for (let k = 0; k < 3; k++) strike();
-  assert.equal(m.tierCounts.normal, 3);
-  assert.ok(!m.identified, 'three Normals: the pack or the Alpha Pack');
+  m.attackBag = ['savage', ...Array(6).fill('normal')];   // (the ★4 bag, its Savage last)
+  for (let k = 0; k < 4; k++) strike();
+  assert.equal(m.tierCounts.normal, 4);
+  assert.ok(!m.identified, 'four Normals: the pack or the Alpha Pack');
   const ev = [];
   attackObol(state, board, state.players[0].pos, ctx, ev);
-  assert.equal(m.tierCounts.normal, 4);
+  assert.equal(m.tierCounts.normal, 5);
   assert.ok(m.identified && ev.some((e) => e.type === 'identified' && e.monster === 'barghest-pack'));
   // The counts are public (the team saw every one); the tiers still in the bag are not.
-  assert.deepEqual(publicState(state).mystery.tierCounts, { normal: 4 });
+  assert.deepEqual(publicState(state).mystery.tierCounts, { normal: 5 });
 });
 
 test('all the evidence names the monster only when one suspect is left; naming still earns Initiative', () => {

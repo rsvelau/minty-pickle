@@ -1,4 +1,4 @@
-// The Night Hag (designer, 2026-12-16): ★★★★, a Spiritual Kill. At the end of her turn her Weight settles on someone
+// The Night Hag (designer, 2026-12-16): ★★★, a Spiritual Kill. At the end of her turn her Weight settles on someone
 // on an unlit space (−2 Movement, −1 Defense each, up to 3; at 3, Smothered); a turn begun in the light sheds 1. Ride
 // the Sleeper flies to the most-Weighted in the dark; Snuff the Lights darkens everything near her. The Hag Stone,
 // hung inside a building, keeps her out until she claws it to pieces (game/hag.js).
@@ -47,8 +47,8 @@ function setup({ at = [5, 5], ps = [[8, 5], [1, 5]], die = 4 } = {}) {
   return { g, board, state, monster, ctx, turn, pool, P: state.players };
 }
 
-test('the card: 40 health, toughness 6, 2 dice, ★★★★; Spiritual, weak to iron and crystal; a Kill', () => {
-  assert.deepEqual([NH.hp, NH.toughness, NH.badge, NH.stars], [40, 6, 2, 4]);
+test('the card: 40 health, toughness 6, 2 dice, ★★★; Spiritual, weak to iron and crystal; a Kill', () => {
+  assert.deepEqual([NH.hp, NH.toughness, NH.badge, NH.stars], [40, 6, 2, 3]);
   assert.deepEqual(NH.weakness, ['iron', 'crystal']);
   assert.match(NH.objective, /^Kill/);
   assert.deepEqual(scriptOf('night-hag').needs, ['curio']);

@@ -1,4 +1,4 @@
-// The Corrupted Yaksha (designer, 2026-12-15): ★★★★, a Spiritual plain Kill. Its grove spreads toward the
+// The Corrupted Yaksha (designer, 2026-12-15): ★★★, a Spiritual plain Kill. Its grove spreads toward the
 // investigators (cap 20); cut it (Fighting), burn it (fire), salt it, and what's cut off from its shrine withers;
 // Rooted doubles movement; dead, the grove stays as rough ground (game/yaksha.js).
 import { test } from 'node:test';
@@ -41,8 +41,8 @@ function setup({ at = [5, 4], ps = [[12, 4], [15, 4], [18, 4]], die = 3 } = {}) 
   return { g, board, state, monster, turn, pool, ctx, P: state.players };
 }
 
-test('the card: 34 health, toughness 5, 2 dice, ★★★★; Spiritual, weak to fire and salt; a Kill', () => {
-  assert.deepEqual([YK.hp, YK.toughness, YK.badge, YK.stars], [34, 5, 2, 4]);
+test('the card: 34 health, toughness 5, 2 dice, ★★★; Spiritual, weak to fire and salt; a Kill', () => {
+  assert.deepEqual([YK.hp, YK.toughness, YK.badge, YK.stars], [34, 5, 2, 3]);
   assert.deepEqual(YK.weakness, ['fire', 'salt']);
   assert.match(YK.objective, /^Kill/);
   assert.equal(MONSTER_TEXT['corrupted-yaksha'].track.length, YK.weaknessTrack.length);

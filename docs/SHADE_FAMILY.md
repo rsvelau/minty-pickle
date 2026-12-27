@@ -6,8 +6,8 @@ the balance protocol runs: once, in full, when the whole list is built (designer
 **The shared rule (Shadow-bound):** tougher in the dark, exposed in the light (`shade.js`; the team's own lights are
 in `lights.js`). Each one changes *how you set the trap*, not only the numbers.
 
-**With 4 investigators** (balance, 2026-12-27; health and dice; the specs below give the printed ones): Gloam 24, 2 dice;
-Hidebehind 26, 2; Twin Shades 18 each, 2 each; Kage-onna 28, 2; Snuffer 46, 3; Borrowed Shadow 46, 4; Umbra 55, 5. Results:
+**With 4 investigators** (balance, 2026-12-27; health and dice; the specs below give the printed ones): Gloam 30, 2 dice;
+Hidebehind 26, 2; Twin Shades 18 each, 2 each; Kage-onna 28, 3; Snuffer 46, 3; Borrowed Shadow 58, 5; Umbra 55, 5. Results:
 docs/PLAYTEST.md.
 
 ## Order and status

@@ -1,4 +1,4 @@
-// The Erlking (designer, 2026-12-16): ★★, a Mental Fae, an escort objective. The Child waits at an Objective marker
+// The Erlking (designer, 2026-12-16): ★★★, a Mental Fae, an escort objective. The Child waits at an Objective marker
 // when he rises; carry them home to the Start. His Whisper through the carrier's Defense, a Daughter walked through
 // with the Child, or the Child alone beside him: +1 Enchantment. At 3 the Child is Lured and walks to him; beside him,
 // Taken (+1 toughness, another Child; the third ends the night). Calm: a teammate beside the Child, a free 4+: −1.
@@ -52,8 +52,8 @@ function setup({ at = [5, 4], ps = [[6, 4], [16, 2]], die = 6, marks = [[2, 7], 
 }
 const noDefense = (pl) => { pl.bonusDefense = []; };
 
-test('the card: no health, toughness 4, ★★; Mental Fae, weak to silver and Magic; Bring the Child Home', () => {
-  assert.deepEqual([EK.hp, EK.toughness, EK.badge, EK.stars], [null, 4, 2, 2]);
+test('the card: no health, toughness 4, ★★★; Mental Fae, weak to silver and Magic; Bring the Child Home', () => {
+  assert.deepEqual([EK.hp, EK.toughness, EK.badge, EK.stars], [null, 4, 2, 3]);
   assert.deepEqual(EK.weakness, ['silver', 'crystal']);
   assert.deepEqual(EK.traits, ['Semi-Corporeal', 'Fae']);
   assert.match(EK.objective, /^Bring the Child Home/);
