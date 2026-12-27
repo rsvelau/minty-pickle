@@ -472,7 +472,7 @@ function frame(instant = false) {
   const fit = fitPreset('persp');
   const target = fit.target.clone().setZ(board.d * 0.06);
   const portrait = window.innerHeight > window.innerWidth;
-  const pos = target.clone().add(fit.pos.clone().sub(fit.target).multiplyScalar(portrait ? 0.6 : 0.78));
+  const pos = target.clone().add(fit.pos.clone().sub(fit.target).multiplyScalar(portrait ? (cur?.raid ? 0.72 : 0.6) : 0.78));   // (a raid on a phone: the raiders stand outside the walls)
   // The far row's names clear of the bar at the top: back, and over that way, until they do.
   const bar = document.querySelector('#homeHud')?.getBoundingClientRect().bottom || 100;
   const top = 1 - (2 * (bar + 10)) / window.innerHeight;
