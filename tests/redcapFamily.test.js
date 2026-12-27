@@ -1,4 +1,4 @@
-// The Redcap's beginner and expert levels (designer, 2026-12-06): the Goblin (★) and the Red Monarch (☠).
+// The Redcap's beginner and expert levels (designer, 2026-12-06): the Goblin (★) and the Red Monarch (★★★★★).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GridState } from '../src/core/state.js';
@@ -50,8 +50,8 @@ test('every card\'s evidence is its own, but within a family (the Goblin, the Re
   for (const id of ['goblin', 'red-monarch']) assert.deepEqual(MONSTER_CARDS.find((c) => c.id === id).evidence, MONSTER_CARDS.find((c) => c.id === 'redcap').evidence, id);
 });
 
-test('the Red Monarch: 22 health, toughness 8, 2 dice, ☠; Muster the Court summons Goblins, 2 at most', () => {
-  assert.deepEqual([RM.hp, RM.toughness, RM.badge, RM.stars], [22, 8, 2, 6]);
+test('the Red Monarch: 22 health, toughness 8, 2 dice, ★★★★★; Muster the Court summons Goblins, 2 at most', () => {
+  assert.deepEqual([RM.hp, RM.toughness, RM.badge, RM.stars], [22, 8, 2, 5]);
   for (const a of RM.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.name);
   const s = setup();
   const a = summonWolf(s.state, s.board, s.king, RM, muster(), s.ctx, [], declareIntent);
@@ -91,8 +91,8 @@ test('when the Monarch falls the win is secured; its Goblins run for the edge, R
 test('a Goblin that escapes takes 5 Obols from the bonus loot', () => {
   const profile = newProfile();
   const state = { gameId: 'g1', won: true, players: [], goblinsEscaped: 1 };
-  const rec = finishGame(profile, state, { stars: 6, monster: 'Red Monarch' });
-  const clean = finishGame(newProfile(), { ...state, gameId: 'g2', goblinsEscaped: 0 }, { stars: 6, monster: 'Red Monarch' });
+  const rec = finishGame(profile, state, { stars: 5, monster: 'Red Monarch' });
+  const clean = finishGame(newProfile(), { ...state, gameId: 'g2', goblinsEscaped: 0 }, { stars: 5, monster: 'Red Monarch' });
   assert.equal(rec.earned.stolen, STOLEN_PER_GOBLIN);
   assert.equal(clean.earned.bonus - rec.earned.bonus, STOLEN_PER_GOBLIN);
 });

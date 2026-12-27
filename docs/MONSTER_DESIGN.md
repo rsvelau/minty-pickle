@@ -347,11 +347,13 @@ The second is the Weeping Kappa (2026-12-17): the Kappa with La Llorona's Distan
    | Stars | Hunted monsters | Count |
    |---|---|---|
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15), Kelpie (2026-12-16) | 10 |
-   | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15), Erlking (2026-12-16), Gloam, Hidebehind (2026-12-27, not yet rated) | 13 |
-   | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15), Nachzehrer (2026-12-16), Gremlin Swarm (2026-12-16), Weeping Kappa (2026-12-17), Twin Shades (2026-12-27, not yet rated), Kage-onna (2026-12-27, not yet rated) | 19 |
-   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool, Night Hag (2026-12-16), Hungry Host, Death Coach, Clockwork Golem (2026-12-17), Snuffer (2026-12-27, not yet rated), Borrowed Shadow (2026-12-27, not yet rated) | 11 |
-   | ★★★★★ | Adze, Umbra (2026-12-27, not yet rated) | 2 |
-   | ☠ | Prime Werewolf, Red Monarch, Alpha Pack, Mother of Mares (2026-12-17), Long Dark (2026-12-27, not yet rated) | 5 |
+   | ★★ | Mare, Dullahan, Preta, Ghūl, Golem, La Llorona, Skinwalker, Ushi-Oni, Poltergeist, White Lady, Shambler, Gloam, Hidebehind | 13 |
+   | ★★★ | Hellhounds, Banshee, Redcap, Strigoi, Shadow People, Aswang, Pishtaco, Sluagh, Nachzehrer, Gremlin Swarm, Weeping Kappa, Ankou, Jiangshi, Manananggal, Kuchisake-onna, Erlking, Corrupted Yaksha, Ahool, Night Hag, Twin Shades, Kage-onna | 21 |
+   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Pack of Barghests, Adze, Hungry Host, Death Coach, Clockwork Golem, Snuffer, Borrowed Shadow | 10 |
+   | ★★★★★ | Umbra, Alpha Pack, Red Monarch | 3 |
+   | ☠ | Prime Werewolf, Mother of Mares, Long Dark | 3 |
+
+   (Re-rated 2026-12-27, docs/PLAYTEST.md; the notes below give the stars each was built at.)
 
    ★★ was the biggest gap: the Mare, the Dullahan and the Preta are the first (M, P and S); the Ankou (S, an
    objective, borderline ★★★) makes four, the tracker's minimum. ★ then had only one standalone base monster (the
@@ -370,8 +372,8 @@ The second is the Weeping Kappa (2026-12-17): the Kappa with La Llorona's Distan
 3. **Each tier has all three Attack types.** [D 2026-12-10 §5] Summons match the hunt's Attack type, so raider pools
    need Physical, Mental and Spiritual at ★1 and at ★3-4. ★1 has all three today (P Malformed Werewolf, Goblin,
    Kappa and Gremlin, M Whelp and Lantern Man, S Shade; the Duppy isn't a raider, its counterplay needs sites). The Ghūl (★★, M)
-   is a raider too (2026-12-15), and the Golem (★★, P) another. ★3-4 raiders have P (Werewolf, Ushi-Oni, Redcap), M (Wendigo) and S (Skinwalker): one each of
-   M and S.
+   is a raider too (2026-12-15), and the Golem (★★, P) another. ★3-4 raiders have P (Werewolf, Redcap, Ahool), M (Wendigo, the only one) and S (Nachzehrer);
+   the Skinwalker and the Ushi-Oni left that pool when they became ★★ (2026-12-27).
 
 ### P2: should hold
 

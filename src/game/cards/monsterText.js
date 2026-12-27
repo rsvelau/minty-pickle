@@ -48,6 +48,7 @@ export const MONSTER_TEXT = {
       'The Pack: each other wolf within 3 spaces adds +1 to the damage of its attacks.',
       'Moves at half speed indoors: each step onto an indoor space costs 2.',
       'Leaps through windows, in or out (straight across, never diagonally).',
+      'With 4 investigators it rolls 5 action dice.',
     ],
     goal: 'Kill it, and every wolf it has called: wear their health down to 0.',
     says: {
@@ -130,7 +131,11 @@ export const MONSTER_TEXT = {
     track: ['The ritual count goes back to 0', '−2 toughness', 'Curseblood Ritual is disabled'],
   },
   wendigo: {
-    rules: ['Steps around traps.', 'Consume heals it for all the damage that gets through.'],
+    rules: [
+      'With 4 investigators it has 32 health and rolls 3 action dice.',
+      'Steps around traps.',
+      'Consume heals it for all the damage that gets through.',
+    ],
     goal: 'Kill it: wear its health down to 0.',
     says: {
       Regeneration: 'End of its turn: {heal} heals 4.',
@@ -211,6 +216,7 @@ export const MONSTER_TEXT = {
       'Stampede: she charges 10 spaces at the nearest player, through them and straight on, and everyone she runs over takes 🎲🎲. Split up and she rides you; bunch up and she runs you down.',
       'Brood: she foals Night Foals at the Investigation marker nearest her, at most 2 at a time. Every one must die too.',
       'Keyholes: she slips through any door, locked, chained or nailed. Walls, salt and Wooden Boards still stop her.',
+      'With 4 investigators she has 72 health and rolls 6 action dice.',
     ],
     goal: 'Kill her and every foal. Don’t get caught alone, and keep iron and crystal for the rescue.',
     says: {
@@ -479,7 +485,7 @@ export const MONSTER_TEXT = {
       'It never stops in the light. It can cross lit spaces, but always ends its move in the dark. Light it up where it stands and it is exposed until its next turn.',
       'Hungry: its reach starts at 2. Each turn it finds no one to strike, its reach grows by 1 (up to 5). Striking someone sets it back to 2.',
       'If it can choose, it grabs someone who isn’t holding a light. Someone dragged takes the light they hold with them.',
-      'With 4 investigators it has 24 health and rolls 2 action dice.',
+      'With 4 investigators it has 30 health and rolls 2 action dice.',
     ],
     goal: 'Kill it: wear its health down to 0. Bring the light to it, then strike.',
     says: {
@@ -585,7 +591,7 @@ export const MONSTER_TEXT = {
       'In the Wall: she is a shadow on the wall of a building. Nothing can be aimed at her there.',
       'Forced out: one of your own lights on any space inside her building brings her out beside it. So do two investigators inside it as a round ends. The house’s own lamps don’t. Out, her toughness is 1, until her next turn.',
       'As her turn starts she goes back into the wall, then acts. If your light is still burning in there after that, she is out again. Trapped, pinned or held by the Salt Lamp, she can’t go back: her toughness is 4 until she is free.',
-      'With 4 investigators she has 28 health and rolls 2 action dice.',
+      'With 4 investigators she has 28 health and rolls 3 action dice.',
     ],
     goal: 'Kill her: wear her health down to 0. Light a room in her house, with the rest of the team waiting outside.',
     says: {
@@ -600,7 +606,7 @@ export const MONSTER_TEXT = {
       'Shadow-bound: standing in a dark space, its toughness is 6. Standing in a lit space, it has none.',
       'A Stolen Shadow: it holds one investigator’s at a time. Light does nothing for them: no Defense, no movement, no light card’s help.',
       'Win it back: a blow that gets through while it stands in the light. If it steals another, the first comes back too.',
-      'With 4 investigators it has 46 health and rolls 4 action dice.',
+      'With 4 investigators it has 58 health and rolls 5 action dice.',
     ],
     goal: 'Kill it: wear its health down to 0. Keep away from whoever lost their shadow, and light it up to win the shadow back.',
     says: {
@@ -958,6 +964,7 @@ export const MONSTER_TEXT = {
       'Two weaknesses, random each game: hidden until someone reaches the Objective in the Library. Until then they are ordinary hits.',
       'Rituals in the Pharmacy and the Market: disrupt one with a 4+ and it gains another weakness, known at once.',
       '{heal} At the end of its turn it regenerates up to 4 of the damage it took from anything it isn’t weak to.',
+      'With 4 investigators it has 26 health and rolls 3 action dice.',
     ],
     goal: 'Kill it: wear its health down to 0.',
     says: {

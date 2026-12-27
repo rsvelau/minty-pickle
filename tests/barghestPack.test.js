@@ -1,4 +1,4 @@
-// The Pack of Barghests (★★★) and the Alpha Pack (☠) (designer, 2026-12-06), and melee damage breaking blocked doors.
+// The Pack of Barghests (★★★★) and the Alpha Pack (★★★★★) (designer, 2026-12-06), and melee damage breaking blocked doors.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GridState } from '../src/core/state.js';
@@ -37,10 +37,10 @@ function setup() {
   return { g, board, state, alpha, ctx };
 }
 
-test('the cards: three Barghests (★★★); the Alpha and two (☠); every ability parses; the family\'s evidence', () => {
+test('the cards: three Barghests (★★★★); the Alpha and two (★★★★★); every ability parses; the family\'s evidence', () => {
   // The barghest family (2026-12-10): the Barghest's evidence exactly, its Underground lair included.
-  assert.deepEqual([PACK.stars, PACK.pack, PACK.evidence.lair, PACK.family], [3, { kind: 'barghest', count: 2 }, 'UD', 'barghest']);
-  assert.deepEqual([ALPHA.stars, ALPHA.pack, ALPHA.evidence.lair, ALPHA.family], [6, { kind: 'barghest', count: 2 }, 'UD', 'barghest']);
+  assert.deepEqual([PACK.stars, PACK.pack, PACK.evidence.lair, PACK.family], [4, { kind: 'barghest', count: 2 }, 'UD', 'barghest']);
+  assert.deepEqual([ALPHA.stars, ALPHA.pack, ALPHA.evidence.lair, ALPHA.family], [5, { kind: 'barghest', count: 2 }, 'UD', 'barghest']);
   for (const c of [PACK, ALPHA]) {
     assert.deepEqual(c.evidence.observations, ['PA', 'EY', 'CK']);
     assert.equal(c.evidence.attack, 'M');

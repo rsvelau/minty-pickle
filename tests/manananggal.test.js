@@ -1,4 +1,4 @@
-// The Manananggal (designer, 2026-12-15): ★★, a plain Kill. Her legs stand at her Lair; salt and fire blows struck at
+// The Manananggal (designer, 2026-12-15): ★★★, a plain Kill. Her legs stand at her Lair; salt and fire blows struck at
 // them build up and ruin them (no more Rejoin, −2 toughness); she flies, and drops through the roof onto whoever is
 // alone indoors (game/manananggal.js).
 import { test } from 'node:test';
@@ -53,8 +53,8 @@ function setup({ at = [5, 4], legs = [2, 7], ps = [[6, 4], [16, 8]], die = 3, ho
   return { g, board, state, monster, ctx, turn, dmg, burn, P: state.players };
 }
 
-test('the card: 22 health, toughness 4, 2 dice, ★★; Physical, weak to salt and fire; not a raider (her legs)', () => {
-  assert.deepEqual([MA.hp, MA.toughness, MA.badge, MA.stars], [22, 4, 2, 2]);
+test('the card: 22 health, toughness 4, 2 dice, ★★★; Physical, weak to salt and fire; not a raider (her legs)', () => {
+  assert.deepEqual([MA.hp, MA.toughness, MA.badge, MA.stars], [22, 4, 2, 3]);
   assert.deepEqual(MA.weakness, ['salt', 'fire']);
   assert.match(MA.objective, /^Kill/);
   assert.ok(MA.flies && MA.legs);

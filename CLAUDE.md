@@ -78,7 +78,8 @@ merges straight into `main` (no pull requests unless asked): `git fetch origin m
 - **Stars** (difficulty; designer, 2026-12-06): the lowest team grade that wins **75%** at 4 players, expert bots,
   `TEAM_GRADE=<g>`, no TOC, 10 games a grade: ★ = 75%+ wins with an all-D team, ★★ all-C, ★★★ all-B, ★★★★ all-A, ★★★★★ all-S, ☠ (1 Skull) all-SS.
   Rating it needs the full D-SS run (`node tools/balance.mjs 10 D,C,B,A,S,SS <id>`). docs/BALANCE.md has the rule and the
-  latest run; every card's `stars` was re-rated by it on 2026-12-06.
+  latest run; cards were re-rated by it on 2026-12-06 and 2026-12-27. Stars set the
+  Attack Obols (`attackTiers.js`), so test a new rating again at its new stars.
 - **Current goal:** a base of simple-mechanic monsters that challenge D-B rank teams. Tougher variants, complex
   high-rank monsters and a second mode (fight a pre-identified monster from midnight) come later.
 - The player edition always uses random marker layouts; the default layouts are kept for a future story mode.

@@ -197,7 +197,7 @@ stars fade out on the way down.
   **An offering:** standing beside it, discard any Equipment card and its Hunger drops to 0 (the Equipment panel offers
   it). Fire: −1 toughness at 2 hits, −3 health at 4, Hunger stops growing at 6. Expert bots feed it at Hunger 2.
   Evidence: Spiritual, Unexplained Illness, Withered Remains, Spoiled Offerings (new), Occult Ritual. Drawn in code.
-- **The Ankou** (`src/game/ankou.js`, 2026-12-14): Death's carter from Breton folklore, the fourth ★★ monster
+- **The Ankou** (`src/game/ankou.js`, 2026-12-14): Death's carter from Breton folklore, built as a ★★ monster (★★★ since 2026-12-27)
   (borderline ★★★) and the first objective at ★★, built from the legend item by item. He can't be killed. His cart keeps
   to the streets (rising on the one nearest his Lair) and from midnight he has come for one investigator, the most hurt:
   Drive On (1-3: Pursue 8 along the streets, to the stop farthest from everyone else, and a companion walks up to 8
@@ -218,17 +218,17 @@ stars fade out on the way down.
   turn. All three drawn in code. docs/PLAYTEST.md has the experiments (the Lantern Man's Lie Low, tried and dropped).
 - **Facing, two objectives and a one-blow Kill** (2026-12-15): `src/game/facing.js` turns a monster toward the one it
   hunts each turn; its blows land only in front. The **Pontianak** (★, Mental, objective): take an iron nail outdoors
-  and, from any of the three spaces behind her, spend a free 4+ to drive it in. The **Jiangshi** (★★, Physical,
+  and, from any of the three spaces behind her, spend a free 4+ to drive it in. The **Jiangshi** (★★★, Physical,
   objective): yellow paper from the Curio shop, written at the church, stuck on from in front with a free 5+; its
   **Breath** finds only those who moved this turn. The **Ghūl** (★★, Mental, raider, 16 health, toughness 3, weak to
   silver): **One Blow**, only the first damaging blow each round counts. All three drawn in code.
 - **Three more** (2026-12-15): the **Golem** (★★, Physical, raider, 18 health, toughness 8, weak to crystal, immune
   to fire): beside it, spend a free die of your Arcane need to rub out a letter of **emet** (−2 toughness each); the
   third drops the clay on everyone beside it (🎲🎲 each), it lies still a turn and keeps 4 toughness; **Literal**, it hunts whoever last
-  struck it. The **Kuchisake-onna** (★★, Mental, 24 health, toughness 4, Pursue 8): the first she asks becomes her
+  struck it. The **Kuchisake-onna** (★★★, Mental, 24 health, toughness 4, Pursue 8): the first she asks becomes her
   **Interest**; she hunts only them, each blow +1 harder than the last (to +10). **Yes** keeps her on you; **No** lets
   you go but adds **Wrath** (+1 on every blow, to +3); **Average** is a Faith test that baffles her; the one bag of
-  **bekko-ame** (the Market) frees you with no Wrath. The **Manananggal** (★★, Physical, flies, 22 health): her
+  **bekko-ame** (the Market) frees you with no Wrath. The **Manananggal** (★★★, Physical, flies, 22 health): her
   **legs** stand at her spawn; salt and fire blows on them build up, three ruin them (−2 toughness, no more Rejoin
   heal); **Through the Thatch** drops on a lone investigator indoors. All three drawn in code.
 - **La Llorona** (2026-12-15; ★★, Spiritual, raider, 20 health, toughness 3, weak to holy and salt): **the Cry**, at
@@ -321,7 +321,7 @@ stars fade out on the way down.
   taken there, Soul Pull (an injury on the most injured within 6, Defense no help) and the **Westward Sweep** (it
   strafes the whole row of the most injured: 2 dice to everyone in it) can't reach inside, and The Flock beats at the
   shutters until they give way (12 damage; shut them again). Drawn in code; new Observation: Birds at the West Window.
-- **The Night Hag** (2026-12-16; ★★★★, Spiritual, 40 health, toughness 6, weak to iron and crystal; `src/game/hag.js`):
+- **The Night Hag** (2026-12-16; ★★★, Spiritual, 40 health, toughness 6, weak to iron and crystal; `src/game/hag.js`):
   the Old Hag who crouches on a sleeper's chest. **The Weight**: at the end of her turn she settles on someone on an
   unlit space (the most Weight first): −2 Movement and −1 Defense each, up to 3; at 3 they're **Smothered** (a Spiritual
   die each of her turns, Defense no help). A turn begun in the light sheds 1. **Ride the Sleeper** flies her 8 to the
@@ -344,7 +344,7 @@ stars fade out on the way down.
   row as it rolls and tolls on its turn: step out. **The coin**: beside it, an Obol and a free die of your Faith need (B 4+): Shroud to 0, no
   more chewing tonight. No damage past Defense, nothing that lasts past dawn, no healing. Drawn in code; new
   Observation: A Bell Tolling at Night.
-- **The Erlking** (2026-12-16; ★★, Mental, no health, toughness 4, weak to silver and Magic; `src/game/erlking.js`):
+- **The Erlking** (2026-12-16; ★★★, Mental, no health, toughness 4, weak to silver and Magic; `src/game/erlking.js`):
   the elf-king of the ballads, an **escort**. When he rises **the Child** waits at an Objective marker far from the
   Start: carry them home to the Start and be there from 3 rounds after he rises. He comes only for the carrier: each
   **Whisper** at them is +1 **Enchantment**, blocked or not (only the Child hears him). At 3 the Child is **Lured**,
@@ -353,7 +353,7 @@ stars fade out on the way down.
   A blow through his toughness loosens his hold (−1, once a round). **His Daughters** stand on the road home: carry the
   Child through one and it's +1; anyone else walking into one disperses it. Drawn in code; new Observation: Small
   Footprints Leading Away.
-- **The Ahool** (2026-12-16; ★★★★, Physical, a raider, 40 health, toughness 4, weak to fire and iron; `src/game/ahool.js`):
+- **The Ahool** (2026-12-16; ★★★, Physical, a raider, 40 health, toughness 4, weak to fire and iron; `src/game/ahool.js`):
   a giant Javan bat that **circles, then dives**. Aloft nothing can reach it. Circling, it picks its **Quarry** (the
   investigator outdoors farthest from their nearest teammate) and cries "A-hool!" at anyone beside them; then it dives,
   lands beside the Quarry and is **Down** until its next turn. A **Talon Dive** through Defense **Clutches** them:
@@ -361,7 +361,7 @@ stars fade out on the way down.
   toughness (or a fire or iron hit) first; not from range. A fire
   hit while it's Down **grounds** it for a turn. With everyone indoors it **slams onto a roof** (2 dice to everyone
   inside; only Long-range weapons reach it up there). Drawn in code; new Observation: Fish Bones on the Rooftops.
-- **The Corrupted Yaksha** (2026-12-15; ★★★★, Spiritual, 34 health, toughness 5, weak to fire and salt): its **grove**
+- **The Corrupted Yaksha** (2026-12-15; ★★★, Spiritual, 34 health, toughness 5, weak to fire and salt): its **grove**
   starts at its Lair and spreads 2 spaces a turn toward the nearest investigator, through walls (up to 20); each grove
   space costs 2 movement. **Cut the roots** (a die of your Fighting need; not the shrine, its Lair); **severing**: grove
   cut off from the shrine withers at once, 1 damage to it a space (toughness no help), and never regrows; fire blows at it burn the grove around it, salt withers it for good. **Strangling Roots** roots anyone it
@@ -370,17 +370,17 @@ stars fade out on the way down.
   rough ground. Drawn in code; new Observation: Roots Through the Floor.
 - **Attack tiers are counted** (2026-12-14): a star's bag must hold at least as many of each tier as the team has drawn
   (an Event's attack doesn't count), so a ★3 sibling's all-Normal bag is named after 4 Normals (the ★3 blind spot).
-- **The Red Monarch** (`src/game/redMonarch.js`, 2026-12-06): the king of the redcaps (☠). 22 health, toughness 8,
+- **The Red Monarch** (`src/game/redMonarch.js`, 2026-12-06): the king of the redcaps (★★★★★). 22 health, toughness 8,
   2 dice, Piercing can't kill it; iron and holy take 4 health (+1 die at 1 and 3 hits), silence its court at 6.
   Iron-Shod Charge (Pursue 8, Attack 12), Flanking Hunt (Outflank 14, Attack 8), Muster the Court (a Goblin at the
   nearest free Investigation marker, 2 at most; else Area Attack 6 within 3). **Blood-Soaked Crown:** a turn it hurts
   someone it heals 2; a turn it draws no blood it withers 3. When it falls the win is secured: its Goblins run for the
   edge of the map, Retreat there and vanish 2 turns later, each taking 5 Obols of the bonus loot; the night ends when
   none is left. Evidence: the Redcap's exactly (the redcap family, 2026-12-10; its lair was an Unsettling Room). Drawn in code.
-- **The Pack of Barghests** (2026-12-06, ★★★): three Barghests (the card's `pack`: two more on the nearest road
+- **The Pack of Barghests** (2026-12-06, ★★★★): three Barghests (the card's `pack`: two more on the nearest road
   spaces, monsters.js spawnPack), each with its own Death Gaze, Stalk and Shadow Trap; the Barghest's escape
   objective. Evidence: the Barghest's exactly (the barghest family, 2026-12-10; its lair was a Hidden Cavern).
-- **The Alpha Pack of Barghests** (`src/game/barghestPack.js`, 2026-12-06, ☠ by design, ★★★★ measured): the Alpha and
+- **The Alpha Pack of Barghests** (`src/game/barghestPack.js`, 2026-12-06, ★★★★★): the Alpha and
   two Barghests. **Flush Out** (3-5): the Alpha closes in up to 8 on the building it values most (a crowd, a cleansed
   investigator near the way out, the hurt), then, with a wall of it within Mid range, drives everyone inside out at the
   door furthest from it and blocks every door of the building (25 health each). Track: Death Gaze off ⌛, Flush Out
@@ -393,7 +393,7 @@ stars fade out on the way down.
   at 7 Attack Obols: ★ 5 Sluggish 2 Normal; ★★ 3/4; ★★★ 7 Normal; ★★★★ 6 Normal 1 Savage; ★★★★★ 4/3; ☠ 3 Normal 3
   Savage 1 Devastating. The Casebook's **Attacks seen** narrows the suspects (a monster fits only if its stars' bag holds
   every tier seen). Three **families** share all their evidence: werewolf (Malformed ★, Werewolf ★★★★, Prime ☠),
-  barghest (Barghest ★, Pack ★★★, Alpha ☠) and redcap (Goblin ★, Redcap ★★★, Red Monarch ☠): the Attacks seen tell
+  barghest (Barghest ★, Pack ★★★★, Alpha ★★★★★) and redcap (Goblin ★, Redcap ★★★, Red Monarch ★★★★★): the Attacks seen tell
   the members apart, and all the evidence names a monster only when one suspect is left. A summoned raider (the hunt's
   own family member if the pool has one, else one of its Attack type) hunts the team at once, even before midnight,
   and must die before the night is won. New raider: the **Barghest Whelp** (★, Mental, 8 health, toughness 2, weak to

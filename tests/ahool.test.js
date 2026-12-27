@@ -1,4 +1,4 @@
-// The Ahool (designer, 2026-12-16): ★★★★, a Physical plain Kill and a raider. It circles (aloft, out of reach), picks
+// The Ahool (designer, 2026-12-16): ★★★, a Physical plain Kill and a raider. It circles (aloft, out of reach), picks
 // its Quarry (the most isolated investigator outdoors) and cries; then it dives, lands beside them and is Down. A
 // Talon Dive through Defense Clutches them: carried off and dropped where they are most alone, unless a blow gets
 // through its toughness first. With everyone indoors it slams onto a roof (Long range only up there) (game/ahool.js).
@@ -40,8 +40,8 @@ function setup({ at = [2, 6], ps = [[5, 4], [14, 6], [15, 6]], die = 6 } = {}) {
 }
 const hurt = (pl) => Object.values(pl.injuries ?? {}).reduce((a, b) => a + (b | 0), 0);
 
-test('the card: 40 health, toughness 4, ★★★★; Physical, weak to fire and iron; a Kill and a raider', () => {
-  assert.deepEqual([AH.hp, AH.toughness, AH.stars], [40, 4, 4]);
+test('the card: 40 health, toughness 4, ★★★; Physical, weak to fire and iron; a Kill and a raider', () => {
+  assert.deepEqual([AH.hp, AH.toughness, AH.stars], [40, 4, 3]);
   assert.deepEqual(AH.weakness, ['fire', 'iron']);
   assert.ok(AH.raider);
   assert.match(AH.objective, /^Kill/);

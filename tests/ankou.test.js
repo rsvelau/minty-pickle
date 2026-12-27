@@ -1,4 +1,4 @@
-// The Ankou (designer, 2026-12-14): ★★, Death's servant of Breton folklore, built from the legend: the Mark, the cart
+// The Ankou (designer, 2026-12-14): ★★★, Death's servant of Breton folklore, built from the legend: the Mark, the cart
 // on the streets, a companion who walks in, the linchpins (game/ankou.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,8 +44,8 @@ function setup({ at = [2, 6], ps = [[14, 1], [6, 6]], die = 3 } = {}) {
   return { g, board, state, monster, ctx, act, dmg, roll, P: state.players, at: (x, y) => g.index(x, y) };
 }
 
-test('the card: no health, toughness 4, 2 dice, ★★; a Semi-Corporeal Spirit weak to Magic alone; an objective, not a Kill', () => {
-  assert.deepEqual([AN.hp, AN.toughness, AN.badge, AN.stars], [null, 4, 2, 2]);
+test('the card: no health, toughness 4, 2 dice, ★★★; a Semi-Corporeal Spirit weak to Magic alone; an objective, not a Kill', () => {
+  assert.deepEqual([AN.hp, AN.toughness, AN.badge, AN.stars], [null, 4, 2, 3]);
   assert.deepEqual(AN.traits, ['Semi-Corporeal', 'Spirit']);
   assert.deepEqual(AN.weakness, ['crystal']);
   assert.ok(AN.outdoorsOnly && AN.marks);

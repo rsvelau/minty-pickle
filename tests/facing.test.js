@@ -1,4 +1,4 @@
-// Facing (designer, 2026-12-15: game/facing.js), the Pontianak (★, the nail from behind) and the Jiangshi (★★, Breath
+// Facing (designer, 2026-12-15: game/facing.js), the Pontianak (★, the nail from behind) and the Jiangshi (★★★, Breath
 // and the talisman from in front).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,9 +44,9 @@ function setup({ kind = 'pontianak', at = [5, 4], ps = [[8, 4], [16, 8]], die = 
   return { g, board, state, monster, ctx, turn, dmg, pool, P: state.players };
 }
 
-test('the cards: the Pontianak ★ Mental, the Jiangshi ★★ Physical, both with no health; their abilities parse', () => {
+test('the cards: the Pontianak ★ Mental, the Jiangshi ★★★ Physical, both with no health; their abilities parse', () => {
   assert.deepEqual([PO.hp, PO.badge, PO.stars, PO.facing, PO.seal.item], [null, 2, 1, 'behind', 'nail']);
-  assert.deepEqual([JS.hp, JS.badge, JS.stars, JS.facing, JS.seal.item, JS.seal.mark, JS.seal.min], [null, 2, 2, 'front', 'paper', 'written', 5]);
+  assert.deepEqual([JS.hp, JS.badge, JS.stars, JS.facing, JS.seal.item, JS.seal.mark, JS.seal.min], [null, 2, 3, 'front', 'paper', 'written', 5]);
   assert.deepEqual(PO.weakness, ['iron']);
   assert.deepEqual(JS.weakness, ['fire']);
   assert.ok(JS.breath);

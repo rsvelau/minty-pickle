@@ -32,6 +32,52 @@ play its team as one.
 Follow streets is off for the bot (its routes don't know the road's lanes; every marker is reachable
 either way). **Win rates measure this bot, not good players**: read them as relative difficulty.
 
+## The re-rating, and four monsters made harder (2026-12-27)
+
+The designer's yes to: harder numbers for the Gloam (30 health, 2 dice), Kage-onna (28, 3) and the Borrowed Shadow (58, 5)
+with 4 investigators; the same kind of rule for four monsters two stars too easy: Wendigo 32 health, 3 dice; Lesser
+Rakshasa 26, 3; Prime Werewolf 5 dice; Mother of Mares 72, 6 dice; the Erlking ★★ to ★★★; and new stars for the
+one-star misses that missed again on new games.
+
+**A new rating changes the monster**: its stars set the Attack Obols (attackTiers.js), so an easier rating makes the night
+easier still and a harder one harder. These runs are at the new stars, on games never tuned on (`FROM=400`, `500`).
+"Below" is the grade that should win under 75%. Cost: dead / injury tiers / at Death's Door per win.
+
+| Monster | New stars | Games a grade | Below | Clean | Cost | Own grade | Clean | Cost |
+|---|---|---|---|---|---|---|---|---|
+| Gloam | ★★ | 20 | D 60% | 35% | 0.3 / 4.0 / 0.5 | C 100% | 50% | 0.3 / 3.7 / 0.1 |
+| Poltergeist | ★★ | 20 | D 75% | 25% | 0.3 / 4.9 / 0.3 | C 85% | 45% | 0.2 / 2.9 / 0.2 |
+| Shambler | ★★ | 20 | D 85% | 80% | 0.0 / 2.8 / 0.0 | C 95% | 85% | 0.0 / 2.4 / 0.1 |
+| Skinwalker | ★★ | 20 | D 65% | 35% | 0.3 / 4.5 / 0.3 | C 90% | 45% | 0.3 / 4.8 / 0.4 |
+| Ushi-Oni | ★★ | 20 | D 55% | 10% | 1.2 / 3.0 / 0.0 | C 85% | 55% | 0.5 / 2.6 / 0.0 |
+| White Lady | ★★ | 20 | D 95% | 25% | 0.3 / 5.1 / 0.3 | C 65% | 10% | 0.2 / 6.5 / 0.5 |
+| Ahool | ★★★ | 20 | C 60% | 10% | 0.3 / 5.8 / 0.3 | B 90% | 35% | 0.3 / 4.6 / 0.3 |
+| Ankou | ★★★ | 20 | C 70% | 10% | 1.5 / 4.3 / 0.5 | B 85% | 5% | 0.8 / 5.8 / 0.9 |
+| Corrupted Yaksha | ★★★ | 20 | C 70% | 20% | 0.3 / 5.1 / 0.5 | B 90% | 40% | 0.2 / 4.3 / 0.3 |
+| Erlking | ★★★ | 20 | C 70% | 25% | 0.6 / 3.9 / 0.4 | B 95% | 45% | 0.5 / 3.4 / 0.3 |
+| Jiangshi | ★★★ | 50 | C 58% | 16% | 0.3 / 5.7 / 0.6 | B 68% | 22% | 0.2 / 4.7 / 0.2 |
+| Kage-onna | ★★★ | 20 | C 60% | 30% | 0.3 / 4.3 / 0.2 | B 95% | 45% | 0.2 / 3.8 / 0.3 |
+| Kuchisake-onna | ★★★ | 20 | C 55% | 25% | 0.5 / 4.8 / 0.7 | B 100% | 65% | 0.0 / 3.8 / 0.3 |
+| Manananggal | ★★★ | 20 | C 70% | 25% | 0.7 / 4.0 / 0.3 | B 85% | 40% | 0.1 / 4.6 / 0.4 |
+| Night Hag | ★★★ | 20 | C 40% | 10% | 0.5 / 4.6 / 0.6 | B 85% | 10% | 0.7 / 4.6 / 0.4 |
+| Adze | ★★★★ | 50 | B 86% | 48% | 0.1 / 4.5 / 0.3 | A 100% | 90% | 0.0 / 2.6 / 0.1 |
+| Borrowed Shadow | ★★★★ | 20 | B 55% | 20% | 0.8 / 3.5 / 0.4 | A 100% | 50% | 0.3 / 3.0 / 0.3 |
+| Lesser Rakshasa | ★★★★ | 20 | B 60% | 25% | 0.3 / 4.2 / 0.3 | A 100% | 70% | 0.3 / 2.7 / 0.2 |
+| Pack of Barghests | ★★★★ | 20 | A 75% | 10% | 2.3 / 2.1 / 0.1 | S 80% | 10% | 1.8 / 2.6 / 0.1 |
+| Wendigo | ★★★★ | 20 | B 50% | 25% | 0.1 / 4.5 / 0.1 | A 100% | 90% | 0.1 / 2.5 / 0.1 |
+| Alpha Pack of Barghests | ★★★★★ | 20 | A 65% | 0% | 2.2 / 2.3 / 0.1 | S 100% | 10% | 2.1 / 1.6 / 0.1 |
+| Red Monarch | ★★★★★ | 20 | A 60% | 35% | 0.3 / 2.7 / 0.1 | S 95% | 65% | 0.2 / 2.7 / 0.2 |
+| Mother of Mares | ☠ | 30 | S 60% | 37% | 0.7 / 2.8 / 0.2 | SS 80% | 30% | 0.6 / 3.5 / 0.3 |
+| Prime Werewolf | ☠ | 20 | S 80% | 50% | 0.5 / 2.4 / 0.1 | SS 100% | 55% | 0.2 / 3.9 / 0.3 |
+
+- The Pack of Barghests' two columns are A, its own grade, and S. The Prime Werewolf's S teams won 70% over 40 games.
+- **Kept their stars** (the miss was chance): Mare, La Llorona (★★), Shadow People (★★★), Werewolf (★★★★; B 70%).
+- **Still off, for the designer:** the White Lady, the Shambler and the Poltergeist are won by D teams (★ by the rule);
+  the Adze by B teams (★★★ by the rule). The Jiangshi is short of 75% at B.
+- Skinwalker and Ushi-Oni are ★★ now, so a Devastating Attack no longer raises them (it takes ★3-4 raiders).
+- Trials: Wendigo 40 health, 4 dice: A 70%. Lesser Rakshasa 36, 4: A 60%. Prime Werewolf 44, 5: SS 70%; 37, 5: S 77%, SS 83%
+  (no different from 32). Mother of Mares 80, 6: SS 60%; 64, 6: S 73% over 40 games.
+
 ## The Shade family, second balance run, and the older monsters at 10 games a grade (2026-12-27)
 
 The designer's numbers went on as "With 4 investigators" rules, and the Long Dark got its new rule (untouchable while any of
