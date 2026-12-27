@@ -12,6 +12,7 @@ import { getRoster, saveRoster } from './rosterStore.js';
 import { currentProfile } from './profileStore.js';
 import { ROSTER_MAX, retire, addToRoster, injured } from '../game/roster.js';
 import { generateSurvivor } from '../game/cards/survivors.js';
+import { starLabel } from '../game/cards/monsters.js';
 import { DEV } from '../app/edition.js';
 import { toast } from '../app/files.js';
 import { showCharacter } from '../render/characterPreview.js';
@@ -79,7 +80,7 @@ function detailHTML(c) {
     `<div class="chv-info">` +
       `<div class="chv-head"><b class="chv-name">${esc(c.name)}</b>${gradeTag(powerLevel(c).rating, 'big')}</div>` +
       `<p class="chv-sub">${c.fallen ? `Fell ${esc(new Date(c.fallen.at).toLocaleDateString())}${c.fallen.monster ? ` to the ${esc(c.fallen.monster)}` : ''} · ` : ''}` +
-        `${c.starter ? 'One of the first four · ' : c.survivor ? `Saved from a ${'★'.repeat(c.survivor.stars || 1)} hunt · ` : ''}Best at ${bestStats(c).map((s) => esc(s.label)).join(' & ')}</p>` +
+        `${c.starter ? 'One of the first four · ' : c.survivor ? `Saved from a ${starLabel(c.survivor.stars || 1)} hunt · ` : ''}Best at ${bestStats(c).map((s) => esc(s.label)).join(' & ')}</p>` +
       (c.fallen ? '' : statusText(c).map((t) => `<p class="chv-status">${esc(t)}</p>`).join('')) +
       matHTML(c) +
       (ui.tab === 'roster' ? `<div class="chv-actions"><button type="button" class="ghost" data-chv="rename">Rename</button>` +

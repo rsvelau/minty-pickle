@@ -87,7 +87,7 @@ function connect(join, name) {
     },
     onError: (error, fatal) => {
       toast(error);
-      if (!fatal && opened) return;
+      if (!fatal && opened) { if (!inGame && lastRoom?.phase === 'lobby') showLobby(true); return; }   // (a pick the server refused: back to what stands)
       if (fatal) rememberGame(null);   // that game is gone, or not for us
       if (inGame) return;              // (onClose follows: the board stays up to look at)
       disconnect();
@@ -226,7 +226,7 @@ const characterData = (id) => {
   return c ? JSON.parse(JSON.stringify(c)) : null;
 };
 
-function showLobby() {
+function showLobby(fresh = false) {
   const room = lastRoom;
   if (!room || !conn) return;
   const isHost = room.host === conn.you;
@@ -236,7 +236,7 @@ function showLobby() {
   const ready = seats.every(Boolean);
   const unavailable = currentProfile().roster.characters.filter(cannotCome);
   const helps = Object.entries(room.synergies ?? {}).filter(([id]) => SYNERGY_BY_ID[id]).map(([id, g]) => `${SYNERGY_BY_ID[id].name} ${g}`);
-  shell.openScreen(`
+  drawLobby(`
     <button class="screen-back" data-back>‹ Leave</button>
     <h2 class="screen-title">Online game</h2>
     <div class="on-code"><span>Game code</span><b id="onCodeBig">${esc(room.code)}</b><button class="ghost" id="onCopy">Copy</button></div>
@@ -253,28 +253,58 @@ function showLobby() {
     ${isHost ? `<div class="seg" id="onStars">${STAR_CHOICES.map(([k, label]) => `<button data-stars="${k}" class="${k === room.settings.stars ? 'on' : ''}">${label}</button>`).join('')}</div>`
       : `<p class="screen-note">${room.settings.stars ? `A ${starLabel(room.settings.stars)} monster` : 'Any monster'} (the host chooses).</p>`}
     ${isHost ? `<button class="primary screen-go" id="onStart" ${ready ? '' : 'disabled'}>${ready ? 'Start the night' : 'Fill every seat to start'}</button>`
-      : `<p class="screen-note on-wait">${ready ? `Waiting for ${esc(nameOf(room.host))} to start.` : 'Waiting for every seat to be filled.'}</p>`}`, (el) => {
-    el.querySelector('[data-back]').addEventListener('click', () => { disconnect(); showOnline(); });
-    el.querySelector('#onCopy').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(room.code); toast('Code copied.'); } catch { toast(`The code is ${room.code}.`); }
-    });
-    el.querySelectorAll('#onPlayers [data-n]').forEach((b) => b.addEventListener('click', () => conn.settings({ players: Number(b.dataset.n) })));
-    el.querySelectorAll('#onStars [data-stars]').forEach((b) => b.addEventListener('click', () => conn.settings({ stars: Number(b.dataset.stars) })));
-    el.querySelectorAll('[data-take]').forEach((sel) => sel.addEventListener('change', () => {
-      if (!sel.value) return;
-      const c = characterData(sel.value);
-      const k = Number(sel.dataset.take);
-      if (c) (sel.dataset.bot ? conn.botSeat : conn.takeSeat)(k, c, homeWith([...mySeated(lastRoom, k), c.id], myVan(lastRoom)));
-    }));
-    el.querySelectorAll('[data-van]').forEach((sel) => sel.addEventListener('change', () => {
-      const van = myVan(lastRoom);
-      van[Number(sel.dataset.van)] = sel.value;
-      const ids = [...new Set(van.filter(Boolean))];
-      conn.toc(ids.map(characterData).filter(Boolean), homeWith(mySeated(lastRoom), ids));
-    }));
-    el.querySelectorAll('[data-leave]').forEach((b) => b.addEventListener('click', () => conn.leaveSeat(Number(b.dataset.leave), homeWith(mySeated(lastRoom, Number(b.dataset.leave)), myVan(lastRoom)))));
-    el.querySelector('#onStart')?.addEventListener('click', () => conn.start());
+      : `<p class="screen-note on-wait">${ready ? `Waiting for ${esc(nameOf(room.host))} to start.` : 'Waiting for every seat to be filled.'}</p>`}`, fresh);
+}
+// The lobby changes whenever anyone does anything: only what changed is redrawn, so a list someone has open stays open,
+// and the page stays where it was scrolled to. The taps are heard on the card itself, which stays.
+function drawLobby(html, fresh = false) {
+  const card = document.querySelector('#screen:not([hidden]) > .screen-card.on-lobby');
+  if (card && !fresh) {
+    const next = document.createElement('div');
+    next.innerHTML = html;
+    patchChildren(card, next);
+    return;
+  }
+  shell.openScreen(html, (el) => {
+    const c = el.querySelector('.screen-card');
+    c.classList.add('on-lobby');
+    c.addEventListener('click', lobbyTap);
+    c.addEventListener('change', lobbyPick);
   });
+}
+const sameTag = (a, b) => a.nodeType === 1 && b.nodeType === 1 && a.tagName === b.tagName && a.tagName !== 'SELECT' && a.cloneNode(false).isEqualNode(b.cloneNode(false));
+function patchChildren(old, next) {
+  if (old.childNodes.length !== next.childNodes.length) { old.replaceChildren(...next.childNodes); return; }
+  [...old.childNodes].forEach((a, k) => {
+    const b = next.childNodes[k];
+    if (a.isEqualNode(b)) return;
+    if (sameTag(a, b)) patchChildren(a, b); else a.replaceWith(b.cloneNode(true));
+  });
+}
+async function lobbyTap(e) {
+  const b = e.target.closest('button');
+  if (!b || !conn) return;
+  if ('back' in b.dataset) { disconnect(); showOnline(); } else if (b.id === 'onCopy') {
+    const { code } = lastRoom;
+    try { await navigator.clipboard.writeText(code); toast('Code copied.'); } catch { toast(`The code is ${code}.`); }
+  } else if (b.dataset.n) conn.settings({ players: Number(b.dataset.n) });
+  else if (b.dataset.stars) conn.settings({ stars: Number(b.dataset.stars) });
+  else if (b.dataset.leave) { const k = Number(b.dataset.leave); conn.leaveSeat(k, homeWith(mySeated(lastRoom, k), myVan(lastRoom))); } else if (b.id === 'onStart') conn.start();
+}
+function lobbyPick(e) {
+  const sel = e.target;
+  if (!conn) return;
+  if (sel.dataset.take) {
+    if (!sel.value) return;
+    const c = characterData(sel.value);
+    const k = Number(sel.dataset.take);
+    if (c) (sel.dataset.bot ? conn.botSeat : conn.takeSeat)(k, c, homeWith([...mySeated(lastRoom, k), c.id], myVan(lastRoom)));
+  } else if (sel.dataset.van) {
+    const van = myVan(lastRoom);
+    van[Number(sel.dataset.van)] = sel.value;
+    const ids = [...new Set(van.filter(Boolean))];
+    conn.toc(ids.map(characterData).filter(Boolean), homeWith(mySeated(lastRoom), ids));
+  }
 }
 // The van (docs/TOC.md): the host fills it from their own roster, as many seats as their Mechanic Shop has fitted.
 function tocHTML(room, isHost, nameOf) {

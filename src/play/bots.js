@@ -10,6 +10,7 @@
 // the dice it rolled and what it did (the game's own log lines for it). While
 // a bot plays, the play controls are locked (body.bot-turn) but the sheets
 // stay open for a look.
+import { callName } from './names.js';
 import { makeBot } from '../game/bot.js';
 import { sacrificeSeat } from '../game/rules.js';
 import { botAction, botWillAct, takeHaul, showHaul } from './botWatch.js';
@@ -231,7 +232,7 @@ function drawBanner() {
   const fresh = banner.lines.length > 0 && !play.traveling?.() && !play.planning?.();
   const key = !fresh ? '' : [...banner.lines].reverse().find((t) => IMPORTANT.test(t)) ?? banner.lines.at(-1) ?? '';
   const said = key.replace(new RegExp(`^${name}('s)? `), '').replace(/\.$/, '') || (banner.plan ?? '');
-  el.innerHTML = `<span class="bb-chip" style="background:${pl?.colour ?? '#888'}">${esc(name)}</span>` +
+  el.innerHTML = `<span class="bb-chip" style="background:${pl?.colour ?? '#888'}">${esc(callName(s, pl))}</span>` +
     (banner.dice.length ? `<span class="bb-dice">${banner.dice.map((d) => `<b class="bb-die ${d.kind}" title="${d.kind} ${d.v}">${FACE[d.v] ?? d.v}</b>`).join('')}</span>` : '') +
     (said ? `<span class="bb-say">${esc(said)}</span>` : '');
 }

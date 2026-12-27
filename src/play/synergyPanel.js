@@ -74,6 +74,6 @@ export function renderSynergyUi() {
   const st = play.session?.state;
   const on = ui.tool === 'play' && !!st && st.phase !== 'over' && teamSynergies(st).length > 0;
   $('#synBtn').hidden = !on;
-  if (on) $('#synBtn').textContent = `✦ Synergies${usable().length ? ' · ready' : ''}`;
+  if (on) { const ready = usable().length > 0; $('#synBtn').classList.toggle('ready', ready); $('#synBtn').innerHTML = `✦<span class="cb-word"> Synergies${ready ? ' · ready' : ''}</span>`; }
   if (sheetOpen('synSheet')) renderSynergies();
 }

@@ -17,6 +17,7 @@
 // investigator with how they were the last time (Obols by colour, Equipment,
 // carried items, injuries, white dice, keys, evidence found, alive) and turns
 // the differences into small "changes".
+import { callName } from './names.js';
 import { describeItem, itemIcon } from '../game/objectives/verbs.js';
 import { OBOLS } from './play.js';
 import { EQUIPMENT_BY_ID } from '../game/cards/equipment.js';
@@ -159,7 +160,7 @@ export function showHaul(seat, list, s = null) {
     if (d) { white += Number(d[1]); by.set('white', { ...c, text: `+${white} white ${white > 1 ? 'dice' : 'die'}`, n: 1 }); continue; }
     (by.get(c.text) ?? by.set(c.text, { ...c, n: 0 }).get(c.text)).n++;
   }
-  el.innerHTML = `<b><span class="ts-chip" style="background:${p.colour}">${esc(p.name)}</span> on the way</b>` +
+  el.innerHTML = `<b><span class="ts-chip" style="background:${p.colour}">${esc(callName(play.state, p))}</span> on the way</b>` +
     [...by.values()].map((c, k) => `<span class="${c.gain ? 'g' : 'l'}" style="--k:${k}">${c.html} ${esc(c.text)}${c.n > 1 ? ` ×${c.n}` : ''}</span>`).join('');
   el.hidden = false;
   showHaul.t = setTimeout(() => { el.hidden = true; }, 3800);
@@ -194,7 +195,7 @@ const where = (i) => { if (i === undefined || i < 0) return '–'; const { x, y 
 // The TOC (game/toc.js): who sits in the van, and the stats it gives (B and up).
 function tocRow(s) {
   if (!s.toc) return '';
-  const names = (s.toc.members ?? []).map((id) => s.characters?.[id]?.name ?? id);
+  const names = (s.toc.members ?? []).map((id) => callName(s, { character: id, name: s.characters?.[id]?.name ?? id }));
   const gives = STATS.filter((st) => s.toc.grades?.[st.id]).map((st) => `<span title="${esc(st.label)}">${st.icon}${s.toc.grades[st.id]}</span>`).join(' ');
   return `<div class="ts-row ts-toc"><span class="ts-chip" title="Tactical Operations Center: in the van">TOC${names.length ? ` · ${esc(names.join(', '))}` : ''}</span>` +
     `<span class="ts-obols">${gives || '<i>nothing at B yet</i>'}</span></div>`;
@@ -207,7 +208,7 @@ export function nameChip(s, p, k, tag = '', cls = 'ts-chip') {
   const aimed = !p.dead && s.monsters.some((m) => m.danger?.includes(k));
   const say = ['P', 'M', 'S'].filter((t) => inj[t]).map((t) => `${INJURY_TRACKS[t].label}: ${INJURY_TRACKS[t].tiers[inj[t] - 1].name}`);
   const title = `${p.name}: ${p.dead ? 'dead' : say.join(', ') || 'unhurt'}${aimed ? `. The monster is about to strike them${types.length ? ` (${types.map((t) => INJURY_TRACKS[t].label).join(', ')})` : ''}` : ''}`;
-  return `<span class="${cls}${aimed ? ' aimed' : ''}" style="background:${p.colour}" title="${esc(title)}" aria-label="${esc(title)}">${esc(p.name)}${tag}` +
+  return `<span class="${cls}${aimed ? ' aimed' : ''}" style="background:${p.colour}" title="${esc(title)}" aria-label="${esc(title)}">${esc(callName(s, p))}${tag}` +
     (p.dead ? ' ☠' : `<span class="ts-vit${['P', 'M', 'S'].some((t) => inj[t] >= DEATHS_DOOR) ? ' door' : ''}">${['P', 'M', 'S'].map((t) => `<i class="v-${t}" style="--n:${inj[t] ?? 0}"></i>`).join('')}</span>`) +
     `${aimed ? '<span class="ts-aim">🎯</span>' : ''}</span>`;
 }
@@ -248,7 +249,7 @@ function render(s) {
       box.innerHTML = list.map((r, n) => {
         const p = s.players[r.seat];
         return `<button type="button" class="rc${r.open ? ' open' : ''}" data-rc="${n}" style="--c:${p.colour}">` +
-          `<span class="rc-head"><b>${esc(p.name)} 🤖</b>${r.dice.length ? `<span class="rc-dice">${r.dice.map((d) => `${FACE[d.v] ?? d.v}`).join('')}</span>` : ''}</span>` +
+          `<span class="rc-head"><b>${esc(callName(play.state, p))} 🤖</b>${r.dice.length ? `<span class="rc-dice">${r.dice.map((d) => `${FACE[d.v] ?? d.v}`).join('')}</span>` : ''}</span>` +
           (r.from !== r.to ? `<span class="rc-route">${where(r.from)} → ${where(r.to)}</span>` : '') +
           (r.gains.length ? `<span class="rc-gains">${r.gains.map((c) => `<span class="${c.gain ? 'g' : 'l'}" title="${esc(c.text)}">${c.html}<small>${esc(c.text)}</small></span>`).join('')}</span>` : '') +
           '</button>';
@@ -293,13 +294,19 @@ function showSummary(s, changes) {
   for (const c of changes) (by.get(c.seat) ?? by.set(c.seat, []).get(c.seat)).push(c);
   el.innerHTML = `<b class="rs-title">Since your last turn</b>` + [...by].map(([seat, list]) => {
     const p = s.players[seat];
-    return `<div class="rs-row"><span class="ts-chip" style="background:${p.colour}">${esc(p.name)}${p.bot ? ' 🤖' : ''}</span>` +
+    return `<div class="rs-row"><span class="ts-chip" style="background:${p.colour}">${esc(callName(s, p))}${p.bot ? ' 🤖' : ''}</span>` +
       list.map((c) => `<span class="${c.gain ? 'g' : 'l'}">${c.html} ${esc(c.text)}</span>`).join('<span class="rs-sep">·</span>') + '</div>';
   }).join('') + '<small class="rs-hint">Tap to keep this up</small>';
   el.hidden = false;
   el.classList.remove('pinned');
   clearTimeout(showSummary.t);
-  showSummary.t = setTimeout(() => { if (!el.classList.contains('pinned')) el.hidden = true; }, 7000);
+  // (Its time runs from when it can be read: not while a card lies over it.)
+  const away = () => {
+    if (el.classList.contains('pinned')) return;
+    if ($('#cardPop')?.hidden === false) { covered = true; showSummary.t = setTimeout(away, 500); } else if (covered) { covered = false; showSummary.t = setTimeout(away, 7000); } else el.hidden = true;
+  };
+  let covered = $('#cardPop')?.hidden === false;
+  showSummary.t = setTimeout(away, covered ? 500 : 7000);
 }
 // Tap a receipt: the camera swings over to that investigator.
 function lookAt(i) {

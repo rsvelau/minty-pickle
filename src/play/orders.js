@@ -2,6 +2,7 @@
 // tell the others what to do). The team strip's names open this small sheet, at any moment, their turn or yours: who
 // (one of them, or everyone), then what. "Search here" asks for a space: tap the board. Their order shows on the strip.
 // Not in the tutorial (no companions there) nor online (server/room.js refuses orders).
+import { callName } from './names.js';
 import { $ } from '../app/dom.js';
 import { grid, ui } from '../app/config.js';
 import { play, startCellPick, endCellPick, cellPicking } from './playView.js';
@@ -89,7 +90,7 @@ export function renderOrders() {
   if (who !== 'all' && !up(s.players[who])) who = 'all';
   const me = lead(s), p = who === 'all' ? null : s.players[who], bots = crew(s);
   const tabs = [...(bots.length > 1 ? [`<button type="button" data-who="all" class="${who === 'all' ? 'on' : ''}">Everyone</button>`] : []),
-    ...s.players.filter((x) => up(x) && (x.bot || s.players.filter((y) => !y.bot && up(y)).length > 1)).map((x) => `<button type="button" data-who="${x.seat}" class="${x.seat === who ? 'on' : ''}" style="--c:${x.colour}">${esc(x.name)}</button>`)].join('');
+    ...s.players.filter((x) => up(x) && (x.bot || s.players.filter((y) => !y.bot && up(y)).length > 1)).map((x) => `<button type="button" data-who="${x.seat}" class="${x.seat === who ? 'on' : ''}" style="--c:${x.colour}">${esc(callName(s, x))}</button>`)].join('');
   let body;
   if (p && !p.bot) body = `<p class="or-now">You play ${esc(p.name)}.</p><button type="button" data-bot>🤖 Let them act on their own</button>`;
   else if (bringing && p) {

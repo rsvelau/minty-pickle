@@ -1554,14 +1554,14 @@ function aftermathHTML() {
       <p class="screen-note">${c.survivor?.operation ? `For finishing ${esc(OPERATION_BY_ID[c.survivor.operation]?.name ?? 'the Operation')} for the first time: ${esc(c.name)} has heard what you do, and wants in.` : `You saved ${esc(c.name)} from the ${esc(p.monster ?? 'monster')}. They want to fight back.`}</p>
       <div class="rw-surv"><div class="chv-stage rw-stage" id="rwStage"><span class="chv-stage-note" id="rwNote"></span></div>
         <div class="chv-info"><div class="chv-head"><b class="chv-name">${esc(c.name)}</b>${gradeTag(powerLevel(c).rating)}</div>
-        <p class="chv-sub">${c.survivor?.operation ? `An Operation's reward · Power ${powerLevel(c).score}` : `${c.survivor?.rescued ? 'Brought to the van' : 'Saved'} from a ${'★'.repeat(c.survivor?.stars || 1)} hunt`} · Best at ${bestStats(c).map((x) => esc(x.label)).join(' & ')}</p>${matHTML(c)}</div></div>
+        <p class="chv-sub">${c.survivor?.operation ? `An Operation's reward · Power ${powerLevel(c).score}` : `${c.survivor?.rescued ? 'Brought to the van' : 'Saved'} from a ${starLabel(c.survivor?.stars || 1)} hunt`} · Best at ${bestStats(c).map((x) => esc(x.label)).join(' & ')}</p>${matHTML(c)}</div></div>
       ${full ? `<p class="screen-note warn">The roster is full (${rosterCap(roster)}: upgrade the Dormitory for more). Retire someone to make room, or let ${esc(c.short ?? c.name)} go.</p>
         <select id="rwRetire" class="screen-select"><option value="">Retire…</option>${roster.characters.filter((x) => !x.down).map((x) => `<option value="${x.id}">${esc(x.name)} · ${powerLevel(x).rating}</option>`).join('')}</select>` : ''}
       <div class="screen-menu end-menu"><button class="primary" data-rw="take" data-focus ${full ? 'disabled' : ''}>${full ? 'Retire them and welcome' : 'Welcome to the team'}</button>
         <button data-rw="decline">Let them go</button></div></section>`;
   }
   if (!p.fallen.length) {
-    return `${p.pile && !p.pile.closed ? pileHTML(prof) : ''}${(!p.pile || p.pile.closed) ? `${reportHTML(p.home)}<div class="screen-menu end-menu"><button class="primary" data-rw="home-base" data-focus>${p.home?.raid ? 'Back to the base: defend it ›' : 'Back to the base ›'}</button>${p.online ? '<button data-rw="home-online">Play online again</button>' : ''}<button data-rw="home-done">Quit to title</button></div>` : ''}`;
+    return `${p.pile && !p.pile.closed ? pileHTML(prof) : ''}${(!p.pile || p.pile.closed) ? `${reportHTML(p.home)}<div class="screen-menu end-menu"><button class="primary" data-rw="home-base" data-focus>${p.home?.raid ? 'Back to the base: defend it ›' : 'Back to the base ›'}</button>${p.online ? '<button data-rw="home-online">Play online again</button>' : ''}${ui.mode === 'game' ? '<button data-rw="home-look">Look at the board</button>' : ''}<button data-rw="home-done">Quit to title</button></div>` : ''}`;
   }
   return `${purseHTML(prof)}<section class="rw-block"><h3 class="screen-sub">The fallen</h3>
     <p class="screen-note">Revive them now from the purse, or they go to the Graveyard for good.</p>
@@ -1601,7 +1601,8 @@ function wireAftermath(el, redraw) {
   }
   if (!p.fallen.length) {
     wirePile(el, prof, { after, toast, close: () => { p.pile.closed = true; after(); } });
-    el.querySelector('[data-rw="home-done"]')?.addEventListener('click', () => { closePile(prof); closeReport(prof); after(); });
+    el.querySelector('[data-rw="home-done"]')?.addEventListener('click', () => { closePile(prof); closeReport(prof); saveProfile(); endReturn(false); showTitle(); });
+    el.querySelector('[data-rw="home-look"]')?.addEventListener('click', () => { closeScreen(); endReturn(true); });
     el.querySelector('[data-rw="home-online"]')?.addEventListener('click', () => {
       closePile(prof); closeReport(prof); saveProfile(); endReturn(false);
       if (game?.online) leaveOnlineGame();

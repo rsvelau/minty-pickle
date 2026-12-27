@@ -1,6 +1,7 @@
 // The play demo on the board: HUD, dice tray, clock, direction choices,
 // and the Investigate prompt.
 
+import { callName } from './names.js';
 import { ankouStatus } from '../game/ankou.js';
 import { renderTocUi } from './tocPanel.js';
 import { renderSynergyUi } from './synergyPanel.js';
@@ -200,7 +201,7 @@ export function renderPlay() {
   const here = s.pos >= 0 ? (() => { const c = grid.coords(s.pos); return cellLabel(c.x, c.y); })() : '';
   const cur = s.players[s.cur];
   const light = lightInfo(play.session?.state, cur);
-  const chip = (cur ? `<span class="who-chip" style="background:${cur.colour}">${cur.name}${cur.bot ? ' 🤖' : ''}</span> ` : '') + (light?.badge ?? '');
+  const chip = (cur ? `<span class="who-chip" style="background:${cur.colour}">${callName(s, cur)}${cur.bot ? ' 🤖' : ''}</span> ` : '') + (light?.badge ?? '');
   $('#playStatus').innerHTML = chip + ({
     nostart: 'No Start space yet. Paint one (Spaces → Outdoor → Start space).',
     idle: `On <b>${here}</b>. Roll to move.`,
@@ -339,7 +340,7 @@ export function renderPlay() {
   const online = onlineNote();
   if (botActing() || othersActing() || (online && !online.mine)) {
     const who = ss?.players?.[ss.reactions?.[0]?.seat ?? ss.cur];
-    $('#hudStatus').innerHTML = online && !online.mine ? `${dockChip(online.seat)}${online.html}` : botActing() ? `${dockChip(mine.length === 1 ? mine[0] : s.cur)}🤖 <b>${who?.name ?? 'A bot'}</b> is playing…` : `${dockChip(s.cur)}⏳ <b>${who?.name ?? 'Someone'}</b> is deciding…`;
+    $('#hudStatus').innerHTML = online && !online.mine ? `${dockChip(online.seat)}${online.html}` : botActing() ? `${dockChip(mine.length === 1 ? mine[0] : s.cur)}🤖 <b>${callName(ss, who) || 'A bot'}</b> is playing…` : `${dockChip(s.cur)}⏳ <b>${callName(ss, who) || 'Someone'}</b> is deciding…`;
     hud.textContent = 'Waiting…';   // (not the last player's Move or End turn)
     hud.disabled = true;
     showFf();
@@ -352,7 +353,7 @@ export function renderPlay() {
     nostart: 'Paint a Start space first.',
     driving: `🛻 Driving the truck · <b>${ss?.drive?.steps ?? 0}</b> spaces of road left · tap an arrow, or Park`,
     idle: hidingNow ? `Hiding at <b>${here}</b>: out of reach. Roll to come out, or 🫥 Stay hidden.` : `On <b>${here}</b>${s.pos >= 0 ? ` · light ${Math.round(lightLevels[s.pos] * 100)}%` : ''}. Roll.` +
-      (play.anyRunning() ? (s.fast ? ' · ⏩' : ' · <span class="muted">hold ⏩ to fast-forward</span>') : ''),
+      (ffNow && play.anyRunning() ? (s.fast ? ' · ⏩' : ' · <span class="muted">hold ⏩ to fast-forward</span>') : ''),
     rolling: 'Rolling…',
     slotting: s.pool.some((d) => d.spent) ? 'Slot more, adjust defense, or end turn' : `Slot dice · move <b>${play.slotTotal()}</b>`,
     moving: s.fast ? `Fast-forward ⏩ <b>${s.steps}</b> left` : `Running… <b>${s.steps}</b> left · hold ⏩`,
@@ -716,8 +717,9 @@ export function lightInfo(state, pl) {
   const badge = `<span class="light-badge ${lit ? 'lit' : 'dark'}" title="${lit ? 'Standing in light' : 'Standing in the dark'}">${lit ? '☀ LIT' : '☾ DARK'}</span>`;
   let text;
   if (lit) {
-    const mv = state.cur === pl.seat && state.litMoveDone ? 'Move bonus used this turn' : `+${cfg.litMoveBonus ?? 2} Move (once a turn)`;
-    text = `Lit: +${cfg.litDefenseBonus ?? 2} Defense${tapMode() ? '' : ' (with a die slotted)'} · ${tapMode() && state.litMoveDone && state.cur === pl.seat ? '+2 Move used' : mv}`;
+    const used = state.cur === pl.seat && state.litMoveDone && state.phase !== 'idle';   // (before the roll it still says what the last turn did)
+    const mv = used ? 'Move bonus used this turn' : `+${cfg.litMoveBonus ?? 2} Move (once a turn)`;
+    text = `Lit: +${cfg.litDefenseBonus ?? 2} Defense${tapMode() ? '' : ' (with a die slotted)'} · ${tapMode() && used ? '+2 Move used' : mv}`;
   } else {
     const fear = fearOf(state, play.board, pl, false);
     const bits = [];

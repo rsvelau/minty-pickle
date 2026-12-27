@@ -1468,15 +1468,19 @@ export function createPlay({
     const pts = [a.at.clone(), ...path.slice(1).map((c) => centreOf(c))];
     const back = camBack(), yaw = Math.atan2(back.x, back.z), pitch = 0.95;
     const right = [Math.cos(yaw), -Math.sin(yaw)], down = [Math.sin(yaw), Math.cos(yaw)];
-    const box = [Infinity, -Infinity, Infinity, -Infinity];
-    for (const p of pts) {
-      const u = p.x * right[0] + p.z * right[1], v = p.x * down[0] + p.z * down[1];
-      box[0] = Math.min(box[0], u); box[1] = Math.max(box[1], u); box[2] = Math.min(box[2], v); box[3] = Math.max(box[3], v);
-    }
-    const u = (box[0] + box[1]) / 2, v = (box[2] + box[3]) / 2;
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), tanH = tanV * camera.aspect;
     const { free, mid } = freeScreen();
-    const dist = THREE.MathUtils.clamp(Math.max(((box[1] - box[0]) / 2 + 2.1) / tanH, (((box[3] - box[2]) / 2) * Math.sin(pitch) + 1.6) * 1.15 / (tanV * free)), 6, 34);
+    // A way too long for the shot (a phone, across town) is shown from their end: they are always in it.
+    const FAR = 34, box = [Infinity, -Infinity, Infinity, -Infinity];
+    const backOff = (b) => Math.max(((b[1] - b[0]) / 2 + 2.1) / tanH, (((b[3] - b[2]) / 2) * Math.sin(pitch) + 1.6) * 1.15 / (tanV * free));
+    for (const p of pts) {
+      const u = p.x * right[0] + p.z * right[1], v = p.x * down[0] + p.z * down[1];
+      const wider = [Math.min(box[0], u), Math.max(box[1], u), Math.min(box[2], v), Math.max(box[3], v)];
+      if (p !== pts[0] && backOff(wider) > FAR) break;
+      box.splice(0, 4, ...wider);
+    }
+    const u = (box[0] + box[1]) / 2, v = (box[2] + box[3]) / 2;
+    const dist = THREE.MathUtils.clamp(backOff(box), 6, FAR);
     const at = v - (mid * tanV * dist) / Math.sin(pitch);   // (its middle in the middle of the free part)
     const target = new THREE.Vector3(u * right[0] + at * down[0], 0, u * right[1] + at * down[1]);
     target.y = terrainHeight(target.x, target.z);
@@ -2128,12 +2132,13 @@ export function createPlay({
     && !acting() && !outs.size && !shot.cur && !shot.out && !drops.length && !rolling() && !botSeat(g().cur) && !running(view.actors[g().cur]);
   function topPose(at, back) {
     const h = Math.hypot(back.x, back.z) || 1, down = [back.x / h, back.z / h], right = [down[1], -down[0]];   // (the way up stays the way up)
-    let w = 3, d = 3, near = -0.7, far = 0.7;   // (`near`..`far`: the reach along the screen's height, from where they stand)
+    let w = 3, d = 3, near = -0.7, far = 0.7, lt = -0.7, rt = 0.7;   // (the reach from where they stand: `near`..`far` along the screen's height, `lt`..`rt` across it)
     const all = topWhole ? [0, grid.cols - 1, grid.cells.length - grid.cols, grid.cells.length - 1] : topCells;
     let mid = topWhole ? { x: 0, z: 0 } : at;
     for (const c of all) {
       const p = centreOf(c), dx = p.x - mid.x, dz = p.z - mid.z;
-      w = Math.max(w, Math.abs(dx * right[0] + dz * right[1]) + 0.7);
+      const u = dx * right[0] + dz * right[1];
+      w = Math.max(w, Math.abs(u) + 0.7); lt = Math.min(lt, u - 0.7); rt = Math.max(rt, u + 0.7);
       const v = dx * down[0] + dz * down[1];
       d = Math.max(d, Math.abs(v) + 0.7); near = Math.min(near, v - 0.7); far = Math.max(far, v + 0.7);
     }
@@ -2145,8 +2150,10 @@ export function createPlay({
       // (In a wide, low window that can be too close for its height: over toward what they can reach, and only then higher.)
       const cap = TOP_WIDE / (2 * tanV * camera.aspect);
       dist = Math.min(dist, Math.max(cap, Math.min(cap * 1.7, (far - near) / 2 / (tanV * free))));
-      const half = tanV * free * dist, by = far > half ? Math.min(far - half, Math.max(0, near + half)) : near < -half ? Math.max(near + half, Math.min(0, far - half)) : 0;
-      mid = { x: mid.x + down[0] * by, z: mid.z + down[1] * by };
+      // (How far over: only as far as it takes, and never so far that their own space leaves the screen.)
+      const shift = (lo, hi, half) => (hi > half ? Math.min(hi - half, Math.max(0, lo + half)) : lo < -half ? Math.max(lo + half, Math.min(0, hi - half)) : 0);
+      const by = shift(near, far, tanV * free * dist), across = shift(lt, rt, tanV * camera.aspect * side * dist);
+      mid = { x: mid.x + down[0] * by + right[0] * across, z: mid.z + down[1] * by + right[1] * across };
       // The tutorial's light stays on the screen: over toward it, as far as it takes.
       if (beacon.want >= 0) {
         const p = centreOf(beacon.want), dx = p.x - mid.x, dz = p.z - mid.z;
@@ -4027,7 +4034,7 @@ export function createPlay({
       tag.position.set(a.at.x, a.at.y + lift + terrainHeight(a.at.x, a.at.z, { bridge: true }) + m(2.1) + sameCell * size * 0.8 * fade, a.at.z);
       tag.scale.set(size * 0.75 * (tag.userData.aspect ?? 4 / 3), size * 0.75, 1);
       const pulse = k === s.cur ? 0.15 * Math.sin(t * 4) : 0;
-      tag.material.opacity = view.shoulder && !view.top && k === (view.focus?.seat ?? s.cur) ? 0 : Math.min(1, (view.shoulder && !view.top ? 0 : 0.12) + 0.88 * fade + pulse);   // (not over the one the Shoulder camera looks past; none up close)
+      tag.material.opacity = view.shoulder && !view.top && k === (view.focus?.seat ?? s.cur) ? 0 : Math.min(1, ((view.shoulder && !view.top ? 0 : 0.12) + pulse) * THREE.MathUtils.smoothstep(d, 2.5, 4) + 0.88 * fade);   // (gone up close: it would fill the screen; not over the one the Shoulder camera looks past; none up close)
       if (hidden) {
         const h = riding ? { at: truckView.obj.root.position, top: TRUCK_TOP } : hideouts.get(pl.pos);
         tag.position.set(h.at.x, h.at.y + terrainHeight(h.at.x, h.at.z, { bridge: true }) + m(h.top) + size * (0.5 + (riding ? sameCell * 0.8 : 0)), h.at.z);

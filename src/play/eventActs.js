@@ -758,7 +758,7 @@ kit.lit('#3a7aff', seen > 0 ? 0.028 : 0.009 + 0.004 * Math.sin(clock * 23));
     const LINES = ['THE LIGHTS WENT OUT AT NINE.', 'THEY SAID THEY CAME TO HELP.', 'THEY LOOKED IN EVERY ROOM.', 'IT WATCHED THEM LOOKING.', 'THEY WERE RIGHT ABOUT IT ALL.', 'IT WAS NEARLY MIDNIGHT.', `${(kit.name || 'YOU').toUpperCase()} KNEW.`];
     const upTo = (n) => LINES.slice(0, n).reduce((a, l) => a + l.length, 0), FOUND = upTo(2), BODY = upTo(6), ALL = upTo(7);
     pic.o.position.set(0, 1.36, -0.004); stand.add(pic.o);
-    pic.draw(ART.chalk, LINES, FOUND);
+    pic.draw(ART.chalkboard, LINES, FOUND);
     const chalk = kit.shape(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 6), '#f4f6f0', { glow: 0.3 });
     chalk.position.set(-0.3, 0.985, AHEAD - 0.05); chalk.rotation.z = Math.PI / 2;
     root.add(chalk);
@@ -779,7 +779,7 @@ kit.lit('#3a7aff', seen > 0 ? 0.028 : 0.009 + 0.004 * Math.sin(clock * 23));
         head.set(0.45 - 0.9 * Math.min(1, n / Math.max(24, LINES[k].length)), 1.76 - 0.8 * (0.15 + 0.119 * k + (k === 6 ? 0.03 : 0)), AHEAD - 0.03);
         chalk.position.lerp(head, Math.min(1, dt * 22)); chalk.rotation.set(0.9, 0, 0.5 + 0.3 * Math.sin(t * 40));
       }
-      if (Math.floor(shown) !== drawn) { drawn = Math.floor(shown); pic.draw(ART.chalk, LINES, drawn); if ((tick += dt) > 0.12) { tick = 0; sound('card'); } }
+      if (Math.floor(shown) !== drawn) { drawn = Math.floor(shown); pic.draw(ART.chalkboard, LINES, drawn); if ((tick += dt) > 0.12) { tick = 0; sound('card'); } }
     };
   },
 

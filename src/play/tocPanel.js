@@ -82,7 +82,9 @@ export function renderTocUi() {
   $('#tocBtn').hidden = !on;
   if (on) {
     const w = pingWait(st);
-    $('#tocBtn').textContent = `🛰 TOC${pingSpec(st) && w === 0 ? ' · Ping ready' : ''}`;
+    const ready = !!pingSpec(st) && w === 0;
+    $('#tocBtn').classList.toggle('ready', ready);
+    $('#tocBtn').innerHTML = `🛰<span class="cb-word"> TOC${ready ? ' · Ping ready' : ''}</span>`;
   }
   if (sheetOpen('tocSheet')) renderToc();
   const ask = st?.phase === 'asking' && st.ask && !st.ask.relight && !st.ask.ritual && !st.ask.anchor && !st.ask.curious;

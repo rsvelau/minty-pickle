@@ -1,6 +1,7 @@
 // The play demo's panels: evidence and cards, Casebook and Field Guide,
 // injuries and the monster's intent, Alchemy and the inventory.
 
+import { callName } from './names.js';
 import { tapMode, reserved } from './tapMove.js';
 import { readText, runRange, specOf, canStash } from '../game/rescue.js';
 import { cellLabel } from '../core/state.js';
@@ -426,7 +427,7 @@ export function notice(html, onTap = null, ms = 4200) {
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
-const chipOf = (pl) => `<span class="ft-chip" style="background:${pl?.colour ?? '#888'}">${esc(pl?.name ?? '')}</span>`;
+const chipOf = (pl) => `<span class="ft-chip" style="background:${pl?.colour ?? '#888'}">${esc(callName(play.state, pl))}</span>`;
 
 // Equipment found: a small card flies from the finder's pawn into the Skills
 // button, which pulses; a slim toast names it (tap it to look). No card to dismiss.
@@ -734,14 +735,18 @@ export function hitText(e) {
   const tier = INJURY_TRACKS[e.attack].tiers[(e.tier ?? 1) - 1];
   return `${who} takes ${e.amount} ${type} damage against defense ${e.defense}: ${tier?.name}. ${tier?.text}.`;
 }
+// The monster whose actions are read out: with several about (the Twin Shades, a pack), the one after someone. And
+// everyone any of them is after (one of them out of reach doesn't make it safe).
+const acting = (s) => { const all = s.monsters.filter((m) => m.intents); return all.find((m) => m.danger?.length) ?? all[0] ?? null; };
+const inDanger = (s) => [...new Set(s.monsters.flatMap((m) => (m.intents && m.danger) || []))].map((k) => callName(s, s.players[k])).filter(Boolean);
 export function renderIntent() {
   const el = $('#intentBanner');
   const s = play.state;
-  const mo = ui.tool === 'play' ? s.monsters.find((m) => m.intents) : null;
+  const mo = ui.tool === 'play' ? acting(s) : null;
   el.hidden = !mo;
   if (!mo) return;
   const name = monsterDef(mo.kind)?.label ?? 'The monster';
-  const danger = (mo.danger ?? []).map((k) => s.players[k]?.name).filter(Boolean);
+  const danger = inDanger(s);
   // Compact: just the action names; tap to expand into the card text.
   const acts = intentOpen
     ? mo.intents.map((i, n) => `<span class="act ${kindType(i.kind) ? `dmg-${kindType(i.kind)}` : ''}">${mo.intents.length > 1 ? `${n + 1}. ` : ''}🎲${i.roll} ${kindType(i.kind) ? dmgIcon(kindType(i.kind)) : ''}<b>${esc(i.name)}</b>` +
@@ -751,7 +756,7 @@ export function renderIntent() {
     // No action dice: say what it does all the time instead.
     const card = MONSTER_BY_ID[mo.kind];
     const constant = (card?.abilities ?? []).filter((a) => a.roll === 'Persistent').map((a) => `<b>${esc(a.name)}</b>: ${esc(a.text)}`).join('<br>');
-    el.innerHTML = `<b>${esc(name)}</b> takes no actions; it is always at work.<br>${constant}`;
+    el.innerHTML = `<b>${esc(name)}</b> takes no actions; it is always at work.<br>${constant || (MONSTER_TEXT[mo.kind]?.rules ?? []).map(monsterText).join('<br>')}`;
     return;
   }
   // The Adze: who its swarms are after, and whether anyone stands guard.
@@ -769,7 +774,7 @@ export let intentOpen = false;
 // Tap the monster's actions (the banner, or the midnight tracker's actions line): open them into the card text
 // and swing the camera to the monster; tap again for less.
 export function toggleIntent() {
-  const mo = play.state.monsters.find((m) => m.intents);
+  const mo = acting(play.state);
   if (!mo) return;
   intentOpen = !intentOpen;
   renderIntent();
@@ -784,13 +789,14 @@ export function toggleIntent() {
 // action with its card text; who is in danger. '' when no monster has rolled.
 export function intentLine() {
   const s = play.state;
-  const mo = ui.tool === 'play' ? s.monsters.find((m) => m.intents) : null;
+  const mo = ui.tool === 'play' ? acting(s) : null;
   if (!mo) return '';
-  const danger = (mo.danger ?? []).map((k) => s.players[k]?.name).filter(Boolean);
+  const danger = inDanger(s);
   let dz = danger.length ? `<span class="danger">⚠ ${esc(danger.join(', '))}</span>` : '<span class="muted">no one in reach</span>';
   if (!mo.intents.length) {
     const card = MONSTER_BY_ID[mo.kind];
     const constant = (card?.abilities ?? []).filter((a) => a.roll === 'Persistent').map((a) => `<b>${esc(a.name)}</b>${intentOpen ? `: ${esc(a.text)}` : ''}`).join(intentOpen ? '<br>' : ' · ');
+    if (!constant) return intentOpen ? (MONSTER_TEXT[mo.kind]?.rules ?? []).map((r) => `<span class="act">${monsterText(r)}</span>`).join('') : '<span class="muted">No actions: it comes for the nearest investigator</span>';   // (the Shambler)
     return `<span class="muted">No actions, always at work:</span> ${constant}`;
   }
   const one = (i) => `<span class="${kindType(i.kind) ? `dmg-${kindType(i.kind)}` : ''}">🎲${i.roll} ${kindType(i.kind) ? dmgIcon(kindType(i.kind)) : ''}<b>${esc(i.name)}</b></span>`;
@@ -1340,7 +1346,7 @@ export function renderScouting() {
     b.classList.toggle('taken', !!who);
     b.classList.toggle('picked', scoutUI.pick === k && !who);
     b.disabled = !!who;
-    b.querySelector('.sc-taken').innerHTML = who ? `<span class="who-chip" style="background:${who.colour}">${esc(who.name)}</span>` : '';
+    b.querySelector('.sc-taken').innerHTML = who ? `<span class="who-chip" style="background:${who.colour}">${esc(callName(play.state, who))}</span>` : '';
   });
   if (takenBy.has(scoutUI.pick)) scoutUI.pick = null;
   // The selected card in full, above the row.

@@ -222,7 +222,7 @@ export const ART = {
   },
 
   // Plain sentences in chalk (never symbols: those are evidence). `shown`: how many letters are written.
-  chalk(g, w, h, lines, shown) {
+  chalkboard(g, w, h, lines, shown) {
     g.fillStyle = '#23302a'; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(210,220,210,.05)'; for (let k = 0; k < 9; k++) g.fillRect((k * 131) % w, (k * 77) % h, w * 0.4, h * 0.07);
     let left = shown;

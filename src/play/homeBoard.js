@@ -420,11 +420,18 @@ function shadeNote(r) {
   if (!shades.length) return '';
   return ' ' + shades.map((x) => `The ${esc(x.name)} is ${raidLit(r, x.x, x.y) ? 'in the light: toughness 0' : `in the dark: toughness ${raiderToughness(r, x)}`}.`).join(' ');
 }
+// A defender's first name for their tag (the whole of it when two share it).
+function firstName(u) {
+  const first = (x) => { const c = cur.prof.roster.characters.find((y) => y.id === x.id); return (c?.short ?? x.name).split(' ')[0]; };
+  const mine = first(u);
+  return cur.raid.units.some((x) => x !== u && x.side === 'def' && first(x) === mine) ? u.name : mine;
+}
 function startRaidView() {
   for (const u of cur.raid.units) {
     const f = place(`u:${u.k}`, { kind: u.side, id: u.id, x: u.x, y: u.y, name: u.name, face: u.side === 'def' ? Math.PI : 0 });
     f.unit = u.k;
-    const t = label(u.name, { scale: 0.8, bg: u.side === 'def' ? 'rgba(20,50,90,0.92)' : 'rgba(120,20,20,0.92)' });
+    // (The defenders line up a square apart: first names, small enough not to cover the next one's.)
+    const t = label(u.side === 'def' ? firstName(u) : u.name, { scale: u.side === 'def' ? 0.55 : 0.8, bg: u.side === 'def' ? 'rgba(20,50,90,0.92)' : 'rgba(120,20,20,0.92)' });
     t.position.set(0, m(u.side === 'def' ? 2.6 : 3.4), 0);
     f.obj.add(t);
     f.hpTag = t;

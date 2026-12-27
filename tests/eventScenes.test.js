@@ -35,6 +35,7 @@ test('every sight names built props, words for them, and places that exist', () 
       assert.ok(EVENT_PARTS.has(s.stand), `${id}/${s.id}: stand ${s.stand}`);
       for (const k of PARTS_OF[id]) if (s[k] !== undefined) assert.ok(EVENT_PARTS.has(s[k]), `${id}/${s.id}: ${k} ${s[k]}`);
       if (s.art) assert.equal(typeof ART[s.art], 'function', `${id}/${s.id}: ${s.art} is drawn`);
+      if (s.art) assert.equal(ART[s.art].length, 3, `${id}/${s.id}: ${s.art} is a board's own picture (canvas, w, h), not one another shares its name with`);
       assert.ok(id !== 'reckless' || (s.box && s.loose), `${id}/${s.id}: a box and what's in it`);
       for (const p of s.at) assert.ok(places.has(p), `${id}/${s.id}: ${p}`);
       assert.ok(Object.values(s.words).every((w) => w && w.length <= 40), `${id}/${s.id}: short words`);
@@ -128,6 +129,7 @@ test('a Cursed Object can be found anywhere, its props are built and each ending
     for (const s of CURSED_SIGHTS[id]) {
       assert.ok(CURSED_PARTS.has(s.stand) && (!s.thing || CURSED_PARTS.has(s.thing)), `${id}/${s.id}`);
       if (s.art) assert.equal(typeof ART[s.art], 'function');
+      if (s.art) assert.equal(ART[s.art].length, 3, `${id}/${s.id}: ${s.art} is a board's own picture (canvas, w, h), not one another shares its name with`);
       if (s.card) assert.ok(EVENT_PARTS.has(s.card) && ART[s.art], `${id}/${s.id}`);
       assert.equal(sightById(id, s.id), s);
     }
