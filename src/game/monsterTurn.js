@@ -61,7 +61,7 @@ const KELPIE_RUSH = (globalThis.process?.env?.KELPIE_RUSH ?? '1') !== '0';   // 
 import { isHag, hagPrey, inWard, warded, sleeperOf, landBeside, addWeight, smother, snuff, hagEndTurn } from './hag.js';
 import { isErlking, whisperAlways, erlPrey, erlGoal, erlLanding, whispered, placeDaughters, childTurn } from './erlking.js';
 import { stuckTo, stickFast, kelpieIntent, kelpieDanger, kelpieTurn, syncKelpie } from './kelpie.js';
-import { isHost, hostOf, batters, batter, soulsOf, takeSoul, pullTarget, sweepTargets, sheltered, soulDice, soulDamage, sweepRow } from './sluagh.js';
+import { buildingOf as buildingId, isHost, hostOf, batters, batter, soulsOf, takeSoul, pullTarget, sweepTargets, sheltered, soulDice, soulDamage, sweepRow } from './sluagh.js';
 import { renders, renderOf, drain, feedOnTallow } from './pishtaco.js';
 import { flies, guardPrey, thatchTarget, strandedAbility } from './manananggal.js';
 import { doorBroken } from './synergies.js';
@@ -70,6 +70,8 @@ import { hidesBehind, markPrey, chooseMark, atTheirBack, notThere } from './hide
 import { otherTwin, partCell } from './twinShades.js';
 import { isSnuffer, snufferOf, snuffOne, dimmed, inSoot } from './snuffer.js';
 import { swallowMore } from './umbra.js';
+import { atScreen, backToWall, nextWall, arrive, atWall } from './kage.js';
+import { ownerOf, steal, ownHand } from './borrowed.js';
 import { isLongDark, familyOf } from './longDark.js';
 import { alone } from './hidebehind.js';
 
@@ -457,6 +459,14 @@ export function parseAbility(text) {
     [/Swallow the Light \(([^)]*)\) within (\d+)/, (m) => ({ op: 'swallow', dmg: damageSpec(m[1]), n: Number(m[2]) })],
     [/No Stars \(([^)]*)\)/, (m) => ({ op: 'noStars', dmg: damageSpec(m[1]) })],
     [/Call Them Home \((\d+)\)/, (m) => ({ op: 'callHome', n: Number(m[1]) })],
+    // Kage-onna (kage.js): Paper Screen (4); Through the Wall (3); Beckon (3).
+    [/Paper Screen \(([^)]*)\)/, (m) => ({ op: 'screen', dmg: damageSpec(m[1]) })],
+    [/Through the Wall \(([^)]*)\)/, (m) => ({ op: 'wall', dmg: damageSpec(m[1]) })],
+    [/Beckon \((\d+)\)/, (m) => ({ op: 'beckon', n: Number(m[1]) })],
+    // The Borrowed Shadow (borrowed.js): Your Own Hand (8 at most), or Switch Places; the rest is for when it holds no shadow.
+    [/Borrow \(([^)]*)\)/, (m) => ({ op: 'attack', dmg: damageSpec(m[1]), steal: true })],
+    [/Your Own Hand \((\d+) at most\)/, (m) => ({ op: 'hand', cap: Number(m[1]) })],
+    [/Switch Places/, () => ({ op: 'switch' })],
     [/Snuff Another/, () => ({ op: 'douse' })],
     [/Creep \((\d+)\)/, (m) => ({ op: 'creep', n: Number(m[1]) })],
     // The Hidebehind (hidebehind.js): At Their Back (8), beside its mark; Not There (6), out of sight.
@@ -478,6 +488,9 @@ export function parseAbility(text) {
   // A summon comes first; everything else in the ability is what it does when it can't.
   const sm = ops.findIndex((o) => o.op === 'summon');
   if (sm >= 0) { const [s] = ops.splice(sm, 1); for (const o of ops) o.orElse = true; ops.unshift(s); }
+  // The Borrowed Shadow: what follows is only done when it holds no one's shadow.
+  const hd = ops.findIndex((o) => o.op === 'hand' || o.op === 'switch');
+  if (hd >= 0) { const [h] = ops.splice(hd, 1); for (const o of ops) o.ifFree = true; ops.unshift(h); }
   // Ride comes first too (the Mare); an Attack in the same ability is what it does when no one is alone in reach.
   const rd = ops.findIndex((o) => o.op === 'ride');
   if (rd >= 0) { const [r] = ops.splice(rd, 1); for (const o of ops) if (o.op === 'attack') o.ifNoRide = true; ops.unshift(r); }
@@ -573,6 +586,13 @@ function planMovement(state, board, monster, ops, ctx) {
   for (const o of ops) {
     settle();
     if (o.orElse && summonsNow) continue;
+    if (o.ifFree && ownerOf(state, monster)) continue;   // the Borrowed Shadow, holding one (borrowed.js)
+    if (o.op === 'wall') {
+      // Through the Wall (kage.js): into the wall of another building.
+      const to = nextWall(state, board, monster, chaseable(state), drawnTo(state, board, monster));
+      if (to && to.cell >= 0 && to.cell !== pos && !saltHeld(state, board, monster, pos, to.cell, ctx)) { steps.push({ teleport: to.cell }); pos = to.cell; }
+      continue;
+    }
     if (/^(pursue|retreat|flush|thatch|ride|slink|slip|creep|part|behind|vanish)$/.test(o.op)) open = { from: steps.length, n: o.n ?? 0, start: pos };
     if (o.op === 'flush') {
       // The Alpha closes in on the building it values most first (barghestPack.js).
@@ -1026,7 +1046,7 @@ function routeNow(state, board, monster) {
     const type = KIND_TO_TYPE[intent.kind] ?? card.evidence?.attack ?? 'P';
     const from = pos;
     if (intent.ops.some((o) => o.op === 'douse')) state = dimmed(state, board, { ...monster, pos });   // Draw the Dark (snuffer.js)
-    const plan = planMovement(state, board, { id: monster.id, pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, interest: monster.interest, legs: monster.legs, reach: monster.reach, markSeat: monster.markSeat }, intent.ops, null);
+    const plan = planMovement(state, board, { id: monster.id, pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, interest: monster.interest, legs: monster.legs, reach: monster.reach, markSeat: monster.markSeat, house: monster.house, home: monster.home, stole: monster.stole }, intent.ops, null);
     pos = plan.pos;
     const strikes = [];
     const add = (pl, more = {}) => { if (pl && !strikes.some((x) => x.seat === pl.seat)) strikes.push({ cell: pl.pos, seat: pl.seat, ...more }); };
@@ -1034,6 +1054,9 @@ function routeNow(state, board, monster) {
     let row = null;   // the Sluagh's Westward Sweep: the whole row it strafes (sluagh.js)
     const chews = intent.ops[0]?.op === 'chew' && isNach(monster) && chewCheck(state, board, pos).ok;   // the Nachzehrer chews: nothing else (nachzehrer.js)
     for (const o of chews ? [] : intent.ops) {
+      if (o.ifFree && ownerOf(state, monster)) continue;
+      const kin = kindred(state, board, monster, o, pos);
+      if (kin) { for (const pl of kin) add(pl, { area: true }); continue; }
       if (o.op === 'target') aim = pickTarget(state, board, { ...monster, pos }, o.who);
       else if (o.op === 'hagride') aim = sleeperOf(state, board, pos, 1);   // the Night Hag lands beside the sleeper (hag.js)
       else if (o.op === 'attack') {
@@ -1087,6 +1110,13 @@ const besideTwins = (state, board, monster, pos) => {
 };
 // Swallow the Light (umbra.js): everyone within n. No Stars (longDark.js): everyone on a dark space, anywhere.
 const caughtBy = (state, board, o, pos, pool) => pool.filter((pl) => (o.op === 'swallow' ? cellRange(board.grid, pos, pl.pos) <= o.n : !litAt(state, board, pl.pos)));
+// Kage-onna (kage.js) and the Borrowed Shadow (borrowed.js): who this part of the action falls on, or null (not theirs).
+function kindred(state, board, monster, o, pos) {
+  if (o.op === 'screen') return atScreen(board, monster, alive(state));
+  if (o.op === 'wall') return [atWall(board, buildingId(board, pos), pos, targetable(state))].filter(Boolean);
+  if (o.op === 'hand') return [ownHand(state, board, monster, targetable(state))?.mate].filter(Boolean);
+  return null;
+}
 // The Snuffer (snuffer.js) puts a light out before it acts: what's coming is worked out in the dark it will make.
 function predictVictims(state, board, monster, intents) {
   if (!isSnuffer(monster)) return victimsNow(state, board, monster, intents);
@@ -1116,12 +1146,15 @@ function victimsNow(state, board, monster, intents) {
     seats.clear();   // (whoever this action hits; the rest are put back below)
     const from = pos;
     if (intent.ops.some((o) => o.op === 'douse')) state = dimmed(state, board, { ...monster, pos });   // Draw the Dark (snuffer.js)
-    const plan = planMovement(state, board, { id: monster.id, pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, interest: monster.interest, legs: monster.legs, reach: monster.reach, markSeat: monster.markSeat }, intent.ops, null);
+    const plan = planMovement(state, board, { id: monster.id, pos, kind: monster.kind, lure: monster.lure, marked: monster.marked, grudge: monster.grudge, interest: monster.interest, legs: monster.legs, reach: monster.reach, markSeat: monster.markSeat, house: monster.house, home: monster.home, stole: monster.stole }, intent.ops, null);
     pos = plan.pos;
     const swarm = MONSTER_BY_ID[monster.kind]?.actsBy === 'swarm';
     let thAim = null;
     const chews = intent.ops[0]?.op === 'chew' && isNach(monster) && chewCheck(state, board, pos).ok;   // the Nachzehrer chews: no blow (nachzehrer.js)
     for (const o of chews ? [] : intent.ops) {
+      if (o.ifFree && ownerOf(state, monster)) continue;
+      const kin = kindred(state, board, monster, o, pos);
+      if (kin) { for (const pl of kin) seats.add(pl.seat); continue; }
       if (o.op === 'thatch') thAim = thatchNear(state, board, { ...monster, pos }, pos);
       else if (o.op === 'attack' && swarm && o.target !== undefined) {
         if (!livingVictims(state).length) for (const pl of alive(state)) seats.add(pl.seat);
@@ -1695,6 +1728,7 @@ export function executeIntent(state, board, monster, ctx, events) {
   if ((monster.immobileRounds ?? 0) > 0) { mods.immobile = true; mods.trapHeld = !!monster.trap; monster.immobileRounds--; }
   else delete monster.trap;        // (a trap it has already shaken off)
   if (mods.immobile) ctx.log(state, `The ${card.name} is held in place this turn.`);
+  if (!illusion) backToWall(state, board, monster, ctx, events);   // Kage-onna: back into the wall, if nothing holds her (kage.js)
   // The Ankou: horses that shied, or a wheel off, hold the cart where it is (ankou.js).
   if (cartStuck(monster) && !mods.immobile) {
     mods.immobile = true;
@@ -1772,7 +1806,7 @@ export function executeIntent(state, board, monster, ctx, events) {
       continue;
     }
     // Which ability acts (the board plays its clip on an animated model).
-    events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: intent.ops.some((o) => /^(attack|area|global|los|pin|seize|drag|consume|trample|exhaust|arms|engulf|trade|soot|swallow|noStars)$/.test(o.op)) });
+    events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: intent.ops.some((o) => /^(attack|area|global|los|pin|seize|drag|consume|trample|exhaust|arms|engulf|trade|soot|swallow|noStars|screen|wall|hand)$/.test(o.op)) });
     const type = KIND_TO_TYPE[intent.kind] ?? card.evidence.attack;
     const source = `The ${card.name}'s ${intent.name}`;
     const opts = { log: ctx.log, source, ignoreLowest: demonic, monster: true, attacker: monster };   // (attacker: the Pillar of Light)
@@ -2037,6 +2071,50 @@ export function executeIntent(state, board, monster, ctx, events) {
       }
       if (o.op === 'douse') continue;   // (done before it moved)
       if (o.op === 'part') { if (!illusion) partOther(state, board, monster, o.n, ctx, events); continue; }
+      if (o.ifFree && ownerOf(state, monster)) continue;   // the Borrowed Shadow, holding one (borrowed.js)
+      if (o.op === 'screen' || o.op === 'wall') {
+        // Paper Screen (kage.js): everyone in her building or beside it. Through the Wall: one person in the new one.
+        if (o.op === 'wall' && move.steps.length && monster.pos !== startPos) arrive(board, monster);
+        const caught = illusion ? [] : o.op === 'screen' ? atScreen(board, monster, targetable(state)) : [atWall(board, monster.wall ? monster.house : -1, monster.pos, targetable(state))].filter(Boolean);
+        attacked = true;
+        if (!caught.length) { ctx.log(state, `${source}: ${o.op === 'screen' ? 'no one is in her building, or beside it' : 'no one is inside'}.`); continue; }
+        hit = caught;
+        events.push({ type: 'monsterAttack', id: monster.id, seat: caught[0].seat, cell: monster.pos, area: true, attack: type });
+        for (const pl of caught) struck(state, monster, intent.name, pl, ctx, () => applyDamage(state, board, pl, type, roll(o.dmg), { ...opts, area: true }, events));
+        continue;
+      }
+      if (o.op === 'beckon') {
+        // Beckon (kage.js): the nearest investigator walks toward her building.
+        const t = illusion ? null : nearestTarget(state, board, monster.pos)?.pl;
+        if (!t) { ctx.log(state, `${source}: no one can come to her.`); continue; }
+        ctx.log(state, `${source}: her hand moves on the wall, and ${t.name} goes to it.`);
+        pull(state, board, t, monster, o.n, ctx, events);
+        continue;
+      }
+      if (o.op === 'hand') {
+        // Your Own Hand (borrowed.js): the owner's best attack, on their nearest teammate.
+        const h = illusion ? null : ownHand(state, board, monster, targetable(state));
+        if (!h) continue;                       // no shadow: it comes itself (the rest of the ability)
+        attacked = true;
+        if (!h.mate) { ctx.log(state, `${source}: ${h.owner.name}’s shadow raises its arm, but no teammate is in reach of anything ${h.owner.name} carries.`); continue; }
+        hit = [h.mate];
+        ctx.log(state, `${source}: ${h.owner.name}’s shadow turns ${h.name} (${h.card}) on ${h.mate.name}.`);
+        events.push({ type: 'monsterAttack', id: monster.id, seat: h.mate.seat, cell: h.mate.pos, attack: type, ranged: true });
+        struck(state, monster, intent.name, h.mate, ctx, () => applyDamage(state, board, h.mate, type, Math.max(0, Math.min(o.cap, roll(h.dmg))), opts, events));
+        continue;
+      }
+      if (o.op === 'switch') {
+        // Trade Places (borrowed.js): it stands where the shadow's owner stood, and they where it did.
+        const pl = illusion ? null : ownerOf(state, monster);
+        if (!pl || pl.pos === monster.pos) continue;
+        if (saltHeld(state, board, monster, monster.pos, pl.pos, ctx) || ((blinkChecked(monster) || monster.mods?.choked) && teleportHeld(state, monster, card, ctx))) continue;
+        const [a, b] = [monster.pos, pl.pos];
+        monster.pos = b; pl.pos = a;
+        events.push({ type: 'monsterTeleport', id: monster.id, from: a, to: b }, { type: 'step', seat: pl.seat, from: b, to: a, pulled: true });
+        shadeLight(state, board, monster);
+        ctx.log(state, `${source}: ${pl.name} is standing at ${label(board, a)}, and it stands at ${label(board, b)}, where they were.`);
+        continue;
+      }
       if (o.op === 'callHome') {
         // Call Them Home (longDark.js): every one of its family comes up to n spaces toward the team.
         const kin = familyOf(state, monster);
@@ -2201,6 +2279,8 @@ export function executeIntent(state, board, monster, ctx, events) {
         const beside = o.lash ? lashed(board, monster, t, targetable(state)) : [];
         let landed = null;
         struck(state, monster, intent.name, t, ctx, () => { landed = applyDamage(state, board, t, type, n, opts, events); });
+        // Step Into Your Place (borrowed.js): through Defense, it takes their shadow.
+        if (o.steal && !illusion && landed && landed !== 'blocked' && landed !== 'dead' && !t.dead && !t.dying) { const line = steal(state, monster, t); if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: 'Shadow stolen!' }); } }
         // The Night Hag's Weigh Down (hag.js): through Defense, +1 Weight.
         if (o.whisper && !illusion && landed && (landed !== 'blocked' || whisperAlways(monster)) && landed !== 'dead' && !t.dead) whispered(state, board, monster, t, ctx, events);   // the Erlking (erlking.js)
         if (o.weigh && !illusion && landed && landed !== 'blocked' && landed !== 'dead' && !t.dead) { const line = addWeight(state, monster, t); if (line) { ctx.log(state, line); events.push({ type: 'objStep', seat: t.seat, cell: t.pos, text: `Weight ${t.weight}` }); } }

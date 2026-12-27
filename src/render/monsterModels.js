@@ -727,6 +727,81 @@ export function createMonsterModels(terrainify) {
   B['lesser-gloam'] = () => { const o = B.gloam(); o.scale.multiplyScalar(0.78); return o; };
   B['lesser-snuffer'] = () => { const o = B.snuffer(); o.scale.multiplyScalar(0.78); return o; };
 
+  // Kage-onna (2026-12-27): a woman's shadow, flat as if still on the paper: a long kimono, wide sleeves, her hair up with
+  // two pins, one hand raised to beckon. Almost no depth at all; a faint pale edge, the screen's own light behind her.
+  B['kage-onna'] = () => {
+    const p = parts();
+    const ink = '#0b0910', wash = '#1d1824';
+    p.cone(0.36, 1.35, [0, 0.67, 0], ink, [0, 0, 0], 12);
+    p.ball(0.4, [0, 0.12, 0], ink, [1.25, 0.32, 1]);                            // the hem, pooled
+    p.ball(0.2, [0, 1.3, 0], ink, [1.15, 0.95, 1]);
+    p.limb([0, 1.4, 0], [0.02, 1.56, 0], 0.05, 0.045, ink);
+    p.ball(0.13, [0.03, 1.68, 0], ink, [0.85, 1.1, 1]);
+    p.ball(0.12, [-0.03, 1.84, 0], ink, [1.3, 0.8, 1]);                         // the hair, up
+    p.limb([-0.2, 1.94, 0], [0.16, 1.8, 0], 0.012, 0.008, wash);
+    p.limb([-0.22, 1.82, 0], [0.18, 1.92, 0], 0.012, 0.008, wash);
+    p.ball(0.2, [0, 1.0, 0], wash, [1.05, 0.55, 1.05]);                         // the obi
+    p.limb([0.18, 1.34, 0], [0.5, 1.42, 0], 0.07, 0.06, ink);                   // the raised arm, its sleeve hanging
+    p.cone(0.17, 0.62, [0.45, 1.12, 0], ink, [0, 0, 0], 8);
+    p.limb([0.5, 1.42, 0], [0.62, 1.62, 0], 0.03, 0.022, ink);
+    for (const f of [-1, 0, 1]) p.limb([0.62, 1.62, 0], [0.62 + f * 0.05 + 0.04, 1.74 - Math.abs(f) * 0.02, 0], 0.012, 0.005, ink);
+    p.limb([-0.18, 1.34, 0], [-0.34, 1.02, 0], 0.07, 0.06, ink);
+    p.cone(0.15, 0.55, [-0.36, 0.82, 0], ink, [0, 0, 0], 8);
+    const body = new THREE.Group(), flat = new THREE.Group();
+    flat.add(p.mesh());
+    flat.scale.z = 0.09;
+    const mat = new THREE.MeshBasicMaterial({ color: '#f2dfb4', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
+    const pane = noRay(new THREE.Mesh(new THREE.PlaneGeometry(m(1.5), m(2.05)), mat));
+    pane.position.set(0, m(1.05), m(-0.06));
+    body.add(flat, pane);
+    return rig(body, (t) => {
+      flat.scale.x = 1 + 0.03 * Math.sin(t * 1.1);
+      flat.rotation.z = 0.02 * Math.sin(t * 0.7);
+      mat.opacity = 0.13 + 0.05 * Math.sin(t * 5.3) * Math.sin(t * 1.7);   // (candlelight)
+    });
+  };
+
+  // The Borrowed Shadow (2026-12-27): a gentleman in a coat and tall hat, all shadow, bowing a little, his hat raised to
+  // you; from his heels a second shadow lies along the ground, someone else's.
+  B['borrowed-shadow'] = () => {
+    const p = parts();
+    const coat = '#0d0d16', edge = '#23243a';
+    for (const s of [-1, 1]) {
+      p.limb([s * 0.09, 0.92, 0], [s * 0.12, 0.48, 0.02], 0.075, 0.055, coat);
+      p.limb([s * 0.12, 0.48, 0.02], [s * 0.13, 0.06, -0.02], 0.055, 0.04, coat);
+      p.ball(0.07, [s * 0.13, 0.05, 0.05], coat, [0.8, 0.5, 1.6]);
+      p.cone(0.12, 0.62, [s * 0.1, 0.78, -0.14], edge, [Math.PI + 0.2, 0, 0], 6);   // coat tails
+    }
+    p.limb([0, 0.9, 0], [0, 1.42, 0.06], 0.16, 0.19, coat);
+    p.ball(0.2, [0, 1.46, 0.06], coat, [1.2, 0.65, 0.85]);
+    p.limb([0, 1.52, 0.08], [0, 1.64, 0.12], 0.05, 0.045, coat);
+    p.ball(0.125, [0, 1.76, 0.15], coat, [0.85, 1.15, 0.95], [0.25, 0, 0]);
+    p.limb([-0.22, 1.46, 0.06], [-0.34, 1.14, -0.06], 0.06, 0.045, coat);        // one arm behind his back
+    p.limb([-0.34, 1.14, -0.06], [-0.12, 1.02, -0.2], 0.045, 0.03, coat);
+    p.limb([0.22, 1.46, 0.06], [0.52, 1.5, 0.2], 0.06, 0.045, coat);             // the other lifting his hat
+    p.limb([0.52, 1.5, 0.2], [0.5, 1.86, 0.3], 0.045, 0.03, coat);
+    p.cyl(0.15, 0.14, 0.28, [0.46, 2.1, 0.32], coat, [0.15, 0, -0.35]);
+    p.cyl(0.25, 0.25, 0.025, [0.41, 1.97, 0.3], edge, [0.15, 0, -0.35]);
+    const body = new THREE.Group(), man = new THREE.Group();
+    man.add(p.mesh());
+    eyes(man, [0.045, 1.78, 0.27], '#cfd6ff', 0.014, 0.16);
+    const shape = new THREE.Shape();                                           // the stolen one: a person's outline, long and thin
+    shape.moveTo(-0.08, 0); shape.lineTo(-0.2, 1.0); shape.lineTo(-0.36, 1.1); shape.lineTo(-0.3, 1.5); shape.lineTo(-0.1, 1.62);
+    shape.absarc(0, 1.82, 0.16, Math.PI * 1.25, -Math.PI * 0.25, true);
+    shape.lineTo(0.3, 1.5); shape.lineTo(0.36, 1.1); shape.lineTo(0.2, 1.0); shape.lineTo(0.08, 0);
+    const mat = new THREE.MeshBasicMaterial({ color: '#04040a', transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
+    const cast = noRay(new THREE.Mesh(new THREE.ShapeGeometry(shape).scale(m(0.75), m(0.75), 1), mat));
+    cast.rotation.set(-Math.PI / 2, 0, 0.5);
+    cast.position.y = m(0.03);
+    body.add(man, cast);
+    return rig(body, (t) => {
+      man.rotation.x = 0.05 + 0.04 * Math.sin(t * 0.8);
+      cast.rotation.z = 0.5 + 0.22 * Math.sin(t * 0.55);   // it doesn't move as he does
+      cast.scale.y = 1 + 0.08 * Math.sin(t * 1.9);
+      mat.opacity = 0.5 + 0.12 * Math.sin(t * 1.4);
+    });
+  };
+
   // The Hidebehind (2026-12-27): the lumberjacks' beast, ~2.2 m and thin as a trunk, so it can stand behind one: a
   // narrow bark-dark body under a pelt of hanging strips, long hooked arms held in close, a small head craned out to
   // one side to look round whatever it is behind.

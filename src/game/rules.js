@@ -24,6 +24,7 @@ import { answer as answerReaction } from './reactions.js';
 import { lookAround, lookAtCells, teamLooks } from './sight.js';
 import { speedMod, gradeIn, sightRange, obolDraw, evidenceSkill, luckLeft, luckPerGame } from './stats.js';
 import { playerLit } from './light.js';
+import { kageCheck } from './kage.js';
 import { lightsTurnStart, lanternDraw, flareSteps } from './lights.js';
 import { calc, termText } from './calc.js';
 import { RANGE, cellRange } from './cards/injuries.js';
@@ -1572,6 +1573,7 @@ function applyActionNow(state, board, action) {
   if (known && MONSTER_BY_ID[known]?.actsBy === 'swarm' && !state.npcs?.length) {
     setupVictims(state, board, { kind: known }, { state, log, randInt }, events);
   }
+  kageCheck(state, board, log, events);   // Kage-onna: a light in her house brings her out (kage.js)
   refreshThreat(state, board, log);
   return { ok: true, events };
 }

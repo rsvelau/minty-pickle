@@ -61,6 +61,7 @@ import { isSnuffer, breakerCells } from './snuffer.js';
 import { isUmbra, knows, lightKey } from './umbra.js';
 import { isLongDark, relightable, quarterError } from './longDark.js';
 import { hidesBehind, flanked, opposite } from './hidebehind.js';
+import { inWall, outCell, roomsOf, insideHouse } from './kage.js';
 import { questionLive, answerOf, hasCandy, faithNeed, asks, interestOf } from './kuchisake.js';
 import { legsStanding, legsOf } from './manananggal.js';
 import { faces, faceToward, inFront, objectiveCell, objectiveCells, sealItem, sealTarget, sealOf } from './facing.js';
@@ -982,6 +983,18 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         .sort((a, b) => to[a.pos] - to[b.pos] || a.seat - b.seat).slice(0, MANANANGGAL_LEGS);
       if (runners.includes(pl)) return [monster.legs.cell];
     }
+    // Kage-onna, in her wall (kage.js): whoever carries a light goes in to light a room; no light, the nearest two go in, to
+    // be there as the round ends. The rest wait where she will be forced out.
+    if (expert && monster && inWall(monster)) {
+      const rooms = roomsOf(board, monster.house), up = state.players.filter((p) => !p.dead && !p.dying && !p.escaped && p.pos >= 0);
+      const away = (p) => Math.min(...rooms.map((c) => { const d = c === p.pos ? 0 : distTo(c)[p.pos] ?? -1; return d < 0 ? 999 : d; }));
+      const near = (list) => list.map((p) => ({ p, d: away(p) })).filter((x) => x.d < 999).sort((a, b) => a.d - b.d || a.p.seat - b.p.seat).map((x) => x.p);
+      const lit = near(up.filter(roomLight));
+      const go = lit.length ? lit.slice(0, 1) : near(up).slice(0, 2);
+      if (go.includes(pl)) return insideHouse(board, monster.house, pl.pos) ? [pl.pos] : rooms;
+      const at = outCell(state, board, monster);
+      if (at >= 0) return [...besideFree(pl, at), at];
+    }
     // The Hidebehind (hidebehind.js): its mark waits in a pool of light for it to come; the rest get round to the side of
     // it opposite a teammate (its mark first), close enough to strike.
     if (expert && monster && monster.hp !== null && hidesBehind(monster)) {
@@ -1035,6 +1048,10 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       if (ahead.length) return ahead;
     }
     return null;
+  }
+  // Does this one carry a light that can be lit in a room (lights.js; the Flare Gun's go into the sky)?
+  function roomLight(p) {
+    return p.inventory.equipment.some((it) => (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).some((a) => a.fx?.light && a.fx.target !== 'monster' && !['sky', 'van'].includes(a.fx.light.place)));
   }
   // Free spaces beside `cell` (diagonals too) that `pl` can walk to, or stands on.
   function besideFree(pl, cell) {
@@ -1913,6 +1930,13 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       return t ? { ...e.action, target: { cell: t.cell } } : null;
     };
     const mates = state.players.filter((o) => o !== pl && !o.dead && !o.escaped && o.pos >= 0);
+    // Kage-onna (kage.js): any room of her house, once there is someone to strike her when she is out.
+    for (const m of state.monsters) {
+      if (!inWall(m)) continue;
+      const at = outCell(state, board, m);
+      if (at < 0 || !(mates.some((o) => cellRange(g, o.pos, at) <= 6) || lights.some(spare))) continue;
+      for (const e of lights) for (const c of roomsOf(board, m.house)) { const act = onto(e, c); if (act) return act; }
+    }
     for (const m of realMonsters(state)) {
       const tough = toughnessOf(m);
       if (m.hp === null || m.hp <= 0 || tough === Infinity || tough <= 0 || m.pos < 0) continue;

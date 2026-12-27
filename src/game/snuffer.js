@@ -9,7 +9,7 @@
 //   Breath of Soot  everyone it can see on a dark space within 3.
 //   Draw the Dark   it puts out another light, then goes up to 4 into the dark.
 //   The breaker     from a space beside the Substation, on your turn, no die: every lamp it put out comes back on. Once a
-//                   night. (Hawthorn Bend has the only Substation so far: elsewhere the lamps stay out.)
+//                   night. (Hawthorn Bend E8-E9, Elderwood Manor I15-J15, Cape Lament O14-P14; from outside, not through a shop's wall.)
 //
 // The designer's answers (2026-12-27): 1. build it as written; 2. the lamps stay out all night, the Substation turns
 // them back on once (this also tries out the Long Dark's rule). No balance runs until the whole family is built.
@@ -76,14 +76,15 @@ export const inSoot = (state, board, pos, n, pool) =>
   pool.filter((pl) => cellRange(board.grid, pos, pl.pos) <= n && !litAt(state, board, pl.pos) && (pl.pos === pos || canSee(board.grid, pos, pl.pos)));
 
 // --- The Substation's breaker ---------------------------------------------------------------------------------------
-const byIt = (g, cell) => cell >= 0 && g.cells.some((c, i) => c.sub === 'substation' && cellRange(g, i, cell) <= 1);
+// (Outside only: not through the wall of the shop next door; designer, 2026-12-27.)
+const byIt = (g, cell) => cell >= 0 && g.cells[cell].area !== 'indoor' && g.cells.some((c, i) => c.sub === 'substation' && cellRange(g, i, cell) <= 1);
 export const breakerCells = (g) => g.cells.flatMap((c, i) => (c.walkable && byIt(g, i) ? [i] : []));
 // Why they can't throw it ('' : they can).
 export function breakerError(state, board, pl) {
   if (theLongDark(state)) { const e = quarterError(state); if (e) return e; }   // the Long Dark: a quarter at a time (longDark.js)
   else if (!state.lampsOut?.length) return 'every lamp in town is lit';
   else if (state.breakerThrown) return 'the breaker has burnt out';
-  return byIt(board.grid, pl.pos) ? '' : 'stand beside the Substation';
+  return byIt(board.grid, pl.pos) ? '' : 'stand beside the Substation, outside';
 }
 export function resetBreaker(state, board, pl, log, events, randInt = () => 0) {
   if (theLongDark(state)) { relight(state, board, pl, log, randInt, events); return; }

@@ -348,8 +348,8 @@ The second is the Weeping Kappa (2026-12-17): the Kappa with La Llorona's Distan
    |---|---|---|
    | ★ | Malformed Werewolf, Barghest, Goblin, Shade, Lantern Man, Kappa, Duppy, Pontianak, Gremlin (2026-12-15), Kelpie (2026-12-16) | 10 |
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15), Erlking (2026-12-16), Gloam, Hidebehind (2026-12-27, not yet rated) | 13 |
-   | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15), Nachzehrer (2026-12-16), Gremlin Swarm (2026-12-16), Weeping Kappa (2026-12-17), Twin Shades (2026-12-27, not yet rated) | 18 |
-   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool, Night Hag (2026-12-16), Hungry Host, Death Coach, Clockwork Golem (2026-12-17), Snuffer (2026-12-27, not yet rated) | 10 |
+   | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15), Nachzehrer (2026-12-16), Gremlin Swarm (2026-12-16), Weeping Kappa (2026-12-17), Twin Shades (2026-12-27, not yet rated), Kage-onna (2026-12-27, not yet rated) | 19 |
+   | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool, Night Hag (2026-12-16), Hungry Host, Death Coach, Clockwork Golem (2026-12-17), Snuffer (2026-12-27, not yet rated), Borrowed Shadow (2026-12-27, not yet rated) | 11 |
    | ★★★★★ | Adze, Umbra (2026-12-27, not yet rated) | 2 |
    | ☠ | Prime Werewolf, Red Monarch, Alpha Pack, Mother of Mares (2026-12-17), Long Dark (2026-12-27, not yet rated) | 5 |
 

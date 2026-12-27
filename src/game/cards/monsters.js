@@ -1246,6 +1246,43 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'P', observations: ['VN', 'BA', 'BN'], lair: 'HC' },
   },
+  // Kage-onna (designer, 2026-12-27; docs/SHADE_FAMILY.md): ★★★, Japan's shadow woman, seen on a paper screen. In a
+  // building's wall nothing can touch her: light a room, and she is forced out (rules and the designer's answers:
+  // game/kage.js). A plain Kill. Not a raider: she needs the town's buildings.
+  {
+    id: 'kage-onna', name: 'Kage-onna', hp: 18, toughness: 4, badge: 1, stars: 3, figure: 'code',   // stars as designed: not yet rated
+    kage: { out: -3, inside: 2 },              // kage.js: toughness 1 forced out; two inside bring her out as a round ends
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'In the Wall: she is a shadow on a building’s wall, and nothing can hurt her there. One of your own lights on any space inside, or two of you inside as a round ends, forces her out beside the building, toughness 1, until her next turn. The house’s own lamps don’t. Then she goes back in, and acts.',
+    objective: 'Kill: wear her health down to 0.',
+    weakness: ['fire', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('mental', 'Paper Screen', '1-3', 'Paper Screen (4)'),
+      A('mental', 'Through the Wall', '4-5', 'Through the Wall (3)'),
+      A('none', 'Beckon', '6', 'Beckon (3)'),
+    ],
+    evidence: { attack: 'M', observations: ['HL', 'IR', 'BA'], lair: 'UD' },
+  },
+  // The Borrowed Shadow (designer, 2026-12-27; docs/SHADE_FAMILY.md): ★★★★, after Andersen's shadow that takes its
+  // owner's place. It steals a shadow and turns its owner's best attack on their teammates (rules and the designer's
+  // answers: game/borrowed.js). A plain Kill. Not a raider.
+  {
+    id: 'borrowed-shadow', name: 'Borrowed Shadow', hp: 24, toughness: 4, badge: 2, stars: 4, figure: 'code',   // stars as designed: not yet rated
+    shadowBound: true,   // +2 toughness in the dark, none in the light (shade.js)
+    borrows: true,       // borrowed.js
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'Shadow-bound: in the dark its toughness is 2 higher; in the light it has none. A Stolen Shadow: it holds one at a time. Light does nothing for whoever lost theirs, and it strikes their nearest teammate with their own best attack (8 damage at most). Hurt it while it stands in the light, and the shadow comes back.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['silver', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('mental', 'Step Into Your Place', '1-2', 'Pursue (6) and Borrow (4)'),
+      A('mental', 'Your Own Hand', '3-4', 'Your Own Hand (8 at most), or Pursue (6) and Attack (5)'),
+      A('none', 'Trade Places', '5-6', 'Switch Places, or Retreat (6) into the dark'),
+    ],
+    evidence: { attack: 'M', observations: ['LH', 'IR', 'PL'], lair: 'IL' },
+  },
 ];
 
 // A rating as shown: 1-5 stars, then Skulls (6 = ☠, 1 Skull; designer, 2026-12-06).

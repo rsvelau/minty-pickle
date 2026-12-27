@@ -42,6 +42,7 @@ import { armMonster } from './equipmentPlay.js';
 import { twinsRoundEnd } from './twinShades.js';
 import { nightFalls } from './longDark.js';
 import { isUmbra } from './umbra.js';
+import { riseInWall, kageCheck } from './kage.js';
 import { isCoach, driven, theDriver, freeBeside } from './deathCoach.js';
 
 // --- AI helpers ---------------------------------------------------------------
@@ -154,6 +155,7 @@ export function spawnMonsters(state, board, events, random, log) {
   // The Banshee rises onto the rooftop over her Lair (monsterTurn.js riseOnRoof).
   const roof = riseOnRoof(state, board, monster);
   if (marks(kind)) monster.pos = cartRises(board, cell);   // the Ankou's cart sets out from the street by its Lair
+  riseInWall(state, board, monster);   // Kage-onna: in the wall of the building nearest her Lair (kage.js)
   standLegs(monster, cell);   // the Manananggal's legs stay standing at her Lair (manananggal.js)
   // The Aswang (aswang.js): no monster appears; it is one of the Strangers waiting in the town.
   const crowd = crowdOf(kind);
@@ -292,6 +294,8 @@ export function monstersAct(state, board, events, random, log) {
   if (alive(state).length) hiddenTurn(state, board, ctx, events);
   // The Twin Shades, the round over (twinShades.js): the dark mends them, or the fallen one comes back.
   if (alive(state).length) { const back = twinsRoundEnd(state, board, ctx, events); if (back) declareIntent(state, board, back, ctx, events); }
+  // Kage-onna, the round over (kage.js): a light still burning in her house, or two of the team inside it.
+  if (alive(state).length) kageCheck(state, board, log, events, { roundEnd: true });
   // The Long Dark, the round over (longDark.js): another quarter goes dark, and what it holds comes out (told in one line each).
   if (alive(state).length) for (const m of nightFalls(state, board, ctx, events)) declareIntent(state, board, m, { ...ctx, log: () => {} }, events);
 }

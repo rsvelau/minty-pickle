@@ -25,6 +25,8 @@ import { groveBlow, groveDies } from './yaksha.js';
 import { ahoolReach, letGo, groundAhool } from './ahool.js';
 import { SHADE_DARK, shadeLight, shadeNote, refreshShades } from './shade.js';
 import { coverTough } from './hidebehind.js';
+import { inWall, kageTough } from './kage.js';
+import { winBack } from './borrowed.js';
 import { addLight, lightTargets, picksSpace, beamPierce, flareLit, lanternUp } from './lights.js';
 import { canSee } from './sight.js';
 import { courtFlees } from './redMonarch.js';
@@ -192,11 +194,11 @@ export const nailed = (monster) => !!monster.trap?.fast && ((monster.immobileRou
 // Effective toughness right now.
 export function toughnessOf(monster) {
   if (monster.mods?.toughZero || nailed(monster) || monster.pyre > 0) return 0;   // (Pyre: the Witch Hunter's Sword)
-  if (monster.tough === null || monster.tough === undefined) return Infinity;
+  if (monster.tough === null || monster.tough === undefined || inWall(monster)) return Infinity;   // (Kage-onna in her wall: kage.js)
   if (monster.shadow === 'lit') return monster.shield ?? 0;   // the Shade in the light (shade.js); the Long Dark's family still shields it (longDark.js)
   if (spilled(monster)) return 0;          // the Kappa, its dish spilled (kappa.js)
   const dark = monster.shadow === 'dark' ? SHADE_DARK : 0;   // ... and in the dark
-  return Math.max(0, monster.tough + dark + coverTough(monster) - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0) - (monster.hagLit ?? 0) + shroudTough(monster) + (monster.shield ?? 0));   // (hoisted: the Spring Snare; shroudTough: the Nachzehrer fed, nachzehrer.js)
+  return Math.max(0, monster.tough + dark + coverTough(monster) + kageTough(monster) - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0) - (monster.hagLit ?? 0) + shroudTough(monster) + (monster.shield ?? 0));   // (hoisted: the Spring Snare; shroudTough: the Nachzehrer fed, nachzehrer.js)
 }
 
 // The target monster's action roll this turn (all its dice added), for Choke.
@@ -342,7 +344,7 @@ export function targetsFor(state, board, pl, ability) {
       // The Mare's rider can't harm it: "you can't wake yourself" (mare.js).
       // The Ahool (ahool.js): aloft, nothing reaches it; on a roof, Long range only.
       // The Death Coach, Broken Down (deathCoach.js): no more harm to do it; its linchpin finishes it.
-      return MONSTER_BY_ID[m.kind] && (d <= reach || flared(m)) && d >= min && !trickBlocks(m, ability) && pl.ridden !== m.id && ahoolReach(m, ability) && !m.brokenDown;
+      return MONSTER_BY_ID[m.kind] && (d <= reach || flared(m)) && d >= min && !trickBlocks(m, ability) && pl.ridden !== m.id && ahoolReach(m, ability) && !m.brokenDown && !inWall(m);
     })
       .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms, ...brambles, ...doorsHere,
       ...legsTargets(state, board, pl, ability, reach, min)];   // the Manananggal's legs: salt and fire build up (manananggal.js)
@@ -353,7 +355,7 @@ export function targetsFor(state, board, pl, ability) {
   }
   if (fx.target === 'either') {
     // Spiritual Backlash: a monster or a teammate (not yourself) in reach.
-    const mons = state.monsters.filter((m) => MONSTER_BY_ID[m.kind] && cellRange(board.grid, pl.pos, m.pos) <= reach)
+    const mons = state.monsters.filter((m) => MONSTER_BY_ID[m.kind] && !inWall(m) && cellRange(board.grid, pl.pos, m.pos) <= reach)
       .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name }));
     const mates = state.players.filter((p) => !p.dead && p !== pl && cellRange(board.grid, pl.pos, p.pos) <= reach)
       .map((p) => ({ seat: p.seat, name: p.name }));
@@ -570,6 +572,8 @@ export function useEquipment(state, board, pl, action, ctx, events) {
           if (wakingBlow(monster.kind, lastHit?.through > 0, isWeakTo(state, monster, a.kind)) && state.monsters.includes(monster) && wakes(board, pl, monster)) {   // Deep Sleep: weakness only
             const off = throwOff(state, board, monster, null, events); if (off) parts.push(off);
           }
+          // The Borrowed Shadow (borrowed.js): hurt in the light, it lets go of the shadow it holds.
+          if (lastHit?.through > 0) { const back = winBack(state, monster); if (back) parts.push(back); }
           // The Gremlin (gremlin.js): a blow through its toughness shakes loose what it snatched.
           if (lastHit?.through > 0 && monster.loot?.length) { const d = dropLoot(state, monster); if (d) parts.push(d.replace(/^the /, '')); }
           // The Ahool (ahool.js): a blow through its toughness makes it let go of whoever it Clutched.

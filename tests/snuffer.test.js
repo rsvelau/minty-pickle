@@ -137,3 +137,20 @@ test('a saved night: the lamps are out again on a fresh board', async () => {
   board.syncLamps({});
   assert.ok(board.light[lamp] >= 0.5);
 });
+
+test('every map has its Substation (designer, 2026-12-27), and the breaker is thrown from outside', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { gridFromMap } = await import('../src/core/mapFormat.js');
+  const { cellLabel } = await import('../src/core/state.js');
+  const where = { 'hawthorn-bend': ['E8', 'E9'], 'elderwood-manor': ['I15', 'J15'], 'cape-lament': ['O14', 'P14'] };
+  for (const [map, cells] of Object.entries(where)) {
+    const { grid: g } = gridFromMap(JSON.parse(readFileSync(new URL(`../src/maps/${map}.json`, import.meta.url), 'utf8')));
+    const name = (i) => { const { x, y } = g.coords(i); return cellLabel(x, y); };
+    assert.deepEqual(g.cells.flatMap((c, i) => (c.sub === 'substation' ? [name(i)] : [])), cells, map);
+    const van = g.coords(g.startFront(g.cells.findIndex((c) => c.sub === 'start')));
+    const walk = g.moveField(van.x, van.y, { keys: false });
+    const by = breakerCells(g);
+    assert.ok(by.length >= 3 && by.every((c) => g.cells[c].area !== 'indoor'), map);
+    assert.ok(by.some((c) => walk.dist[c] >= 0), `${map}: within reach of the van`);
+  }
+});

@@ -49,6 +49,9 @@ export function lightCells(state, board, l) {
   return out;
 }
 
+// The Borrowed Shadow (borrowed.js) holds this one's shadow: light does nothing for them.
+export const shadowless = (state, pl) => !!pl && !!state?.monsters?.some((m) => m.stole === pl.seat);
+
 // --- Where one can be put -----------------------------------------------------------------------------------------
 const WAYS = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
 // The beam's line from `from`, each of the 8 ways: up to n spaces, as far as the light gets.
@@ -102,7 +105,7 @@ export function lightsTurnStart(state, pl) {
 // --- What each is for ----------------------------------------------------------------------------------------------
 export const beamPierce = (state, board, monster) => (lightOn(state, board, monster?.pos, 'beam') ? BEAM_PIERCE : 0);
 export const torchDrag = (state, board, cell) => (lightOn(state, board, cell, 'torch') ? TORCH_DRAG : 0);
-export const candleDefense = (state, board, pl) => (lightOn(state, board, pl.pos, 'candle') ? CANDLE_DEFENSE : 0);
+export const candleDefense = (state, board, pl) => (!shadowless(state, pl) && lightOn(state, board, pl.pos, 'candle') ? CANDLE_DEFENSE : 0);
 export const anchored = (state, board, cell) => !!lightOn(state, board, cell, 'salt');
 export const flareLit = (state, board, monster) => !!lightOn(state, board, monster?.pos, 'flare');
 export const lanternUp = (state, pl) => (state.lights ?? []).some((l) => l.kind === 'lantern' && l.seat === pl.seat && burning(state, l));
@@ -118,7 +121,7 @@ export function lanternDraw(state, board, cell) {
 }
 // Stepping into a road flare's light from outside it: +2 steps, once a turn each.
 export function flareSteps(state, board, pl, from) {
-  if (pl.flareTurn === state.turn || !lightOn(state, board, pl.pos, 'road') || lightOn(state, board, from, 'road')) return 0;
+  if (pl.flareTurn === state.turn || shadowless(state, pl) || !lightOn(state, board, pl.pos, 'road') || lightOn(state, board, from, 'road')) return 0;
   pl.flareTurn = state.turn;
   return FLARE_STEPS;
 }

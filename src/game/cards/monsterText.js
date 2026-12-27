@@ -576,6 +576,34 @@ export const MONSTER_TEXT = {
     },
     track: ['−2 health'],
   },
+  'kage-onna': {
+    rules: [
+      'In the Wall: she is a shadow on the wall of a building. Nothing can be aimed at her there.',
+      'Forced out: one of your own lights on any space inside her building brings her out beside it. So do two investigators inside it as a round ends. The house’s own lamps don’t. Out, her toughness is 1, until her next turn.',
+      'As her turn starts she goes back into the wall, then acts. If your light is still burning in there after that, she is out again. Trapped, pinned or held by the Salt Lamp, she can’t go back: her toughness is 4 until she is free.',
+    ],
+    goal: 'Kill her: wear her health down to 0. Light a room in her house, with the rest of the team waiting outside.',
+    says: {
+      'Paper Screen': 'Attacks everyone inside her building, or beside it, for 4.',
+      'Through the Wall': 'Moves to the building nearest an investigator (one without your light in it, if there is one), then attacks one person inside for 3.',
+      Beckon: 'The nearest investigator walks up to 3 spaces toward her building. No attack.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
+  'borrowed-shadow': {
+    rules: [
+      'Shadow-bound: standing in a dark space, its toughness is 6. Standing in a lit space, it has none.',
+      'A Stolen Shadow: it holds one investigator’s at a time. Light does nothing for them: no Defense, no movement, no light card’s help.',
+      'Win it back: a blow that gets through while it stands in the light. If it steals another, the first comes back too.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Keep away from whoever lost their shadow, and light it up to win the shadow back.',
+    says: {
+      'Step Into Your Place': '{move} 6 toward the nearest player, then attacks for 4: through, and it steals their shadow.',
+      'Your Own Hand': 'The stolen shadow strikes its owner’s nearest teammate with the owner’s best attack that reaches them (8 at most). Holding no shadow: {move} 6, then attacks for 5.',
+      'Trade Places': 'Swaps spaces with the shadow’s owner. Holding no shadow: retreats 6 into the dark. No attack.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   hidebehind: {
     rules: [
       'Always Behind Something: hidden, its toughness is 6. It is exposed (toughness 1) only while it stands on a lit space with investigators on two opposite sides of it, both within 2 spaces.',

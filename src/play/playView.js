@@ -52,6 +52,8 @@ import { hidebehindStatus } from '../game/hidebehind.js';
 import { twinStatus } from '../game/twinShades.js';
 import { snufferStatus } from '../game/snuffer.js';
 import { umbraStatus } from '../game/umbra.js';
+import { kageStatus } from '../game/kage.js';
+import { borrowedStatus } from '../game/borrowed.js';
 import { longDarkStatus } from '../game/longDark.js';
 import { gremlinStatus } from '../game/gremlin.js';
 import { coachStatus } from '../game/deathCoach.js';
@@ -258,6 +260,8 @@ export function renderPlay() {
       `${snufferStatus(play.session.state, mo) ? `<span style="color:#d8c8a0" title="As its turn starts it puts out one light within 4 spaces: one in someone’s hand first, then one set down, then a street lamp, for the night. Never the Votive Candle. The Substation’s breaker brings the lamps back, once.">${snufferStatus(play.session.state, mo)}</span>` : ''}` +
       `${umbraStatus(play.session.state, mo) ? `<span style="color:#c0b0e0" title="Each kind of light works on it once a night, for one round: no toughness. After that, that light only takes away what the dark gives it (toughness 5, not 7). The town’s own lights count as one.">${umbraStatus(play.session.state, mo)}</span>` : ''}` +
       `${longDarkStatus(play.session.state, mo) ? `<span style="color:#c0b0e0" title="A quarter of town goes dark every 2 rounds, and one of its family comes out of it (three at once at most). Each alive: +1 toughness, in the light too. Killed in the light, one is gone for good; in the dark, it re-forms. The Substation’s breaker brings back a dark quarter, by lot, once each.">${longDarkStatus(play.session.state, mo)}</span>` : ''}` +
+      `${kageStatus(s, mo) ? `<span style="color:#e0d0c0" title="In the wall nothing can hurt her. One of your own lights on any space inside her building, or two of you inside as a round ends, forces her out beside it, toughness 1, until her next turn.">${kageStatus(s, mo)}</span>` : ''}` +
+      `${borrowedStatus(s, mo) ? `<span style="color:#b8c0e8" title="Light does nothing for whoever lost their shadow, and it strikes their nearest teammate with their best attack that reaches (8 at most). Hurt it while it stands in the light to win the shadow back.">${borrowedStatus(s, mo)}</span>` : ''}` +
       `${hidebehindStatus(s, mo) ? `<span style="color:#d8b48a" title="It hunts only its mark, whoever is most alone. Hidden: toughness 6. In the open (a lit space, with investigators on two opposite sides of it, both within 2): toughness 1.">${hidebehindStatus(s, mo)}</span>` : ''}` +
       `${hagStatus(s) ? `<span style="color:#d8b8e8" title="The Weight: at the end of her turn she settles on someone on an unlit space (the most Weight first): −2 Movement and −1 Defense each, up to 3; at 3, Smothered (a Spiritual die each of her turns, Defense no help). Start a turn in the light to shake 1 off. The Hag Stone (Curio Shop), hung inside a building, keeps her out until she claws it to pieces (3 of her turns beside it).">${hagStatus(s)}</span>` : ''}` +
       `${erlkingStatus(s, mo) ? `<span style="color:#c8d8ff" title="The Child: carry them home to the Start (from 3 rounds after he rises). His Whisper through the carrier's Defense, a Daughter walked through with the Child, or the Child alone beside him: +1 Enchantment. At 3 the Child is Lured and walks to him; beside him, Taken. Calm (Skills): beside the Child, not carrying them, a free 4+: −1. A blow through his toughness: −1, once a round. Each Child taken: +1 toughness; the third ends the night.">${erlkingStatus(s, mo)}</span>` : ''}` +

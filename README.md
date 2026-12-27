@@ -267,6 +267,12 @@ stars fade out on the way down.
   time one of its family comes out: two Shades, a Lesser Gloam, a Lesser Snuffer, three at once at most. Each alive is +1
   toughness for it, in the light too. Killed in the light, one is gone for good; in the dark, it re-forms. The
   **Substation** brings a dark quarter back, by lot, once each. (Both: not yet rated.)
+- **Kage-onna** (2026-12-27; ★★★, Mental; `src/game/kage.js`): 18 health, 1 die. A shadow in a building's wall, where nothing
+  can hurt her. One of the team's own lights in a room of it, or two investigators inside as a round ends, forces her out
+  beside it, toughness 1, until her next turn.
+- **The Borrowed Shadow** (2026-12-27; ★★★★, Mental; `src/game/borrowed.js`): 24 health, toughness 4 (6 in the dark, none in the
+  light), 2 dice. It steals a shadow: light does nothing for its owner, and it strikes their nearest teammate with their own
+  best attack (8 at most). A blow through while it stands in the light wins the shadow back. (Both: not yet rated.)
 - **The Clockwork Golem** (2026-12-17; ★★★★, Physical, the first **cousin**, of the Golem; `cousinOf: 'golem'`): clay
   over brass gears. The Golem's rules (Emet, Literal, Topple; 18 health, toughness 8, immune to fire, weak to Magic) on
   3 action dice, with the Gremlin's **Sabotage**: a blow that gets through jams your best item (Engineering fixes it;

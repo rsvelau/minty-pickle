@@ -7,7 +7,7 @@
 import { pillarLights } from './tocSkills.js';
 import { shrineLit } from './synergies.js';
 import { lampLights } from './brews.js';
-import { lightOn } from './lights.js';
+import { lightOn, shadowless } from './lights.js';
 
 export function litAt(state, board, cell) {
   if (cell === undefined || cell === null || cell < 0) return false;
@@ -25,6 +25,7 @@ export function litAt(state, board, cell) {
 // in rescue.js), the last light seen for them (pl.lit, refreshed whenever this is called with a board).
 export function playerLit(state, board, pl) {
   if (!pl) return false;
+  if (shadowless(state, pl)) return (pl.lit = false);   // the Borrowed Shadow has theirs (borrowed.js)
   if (!board?.light) return !!pl.lit || pillarLights(state, pl.pos);
   const lit = litAt(state, board, pl.pos);
   pl.lit = lit;

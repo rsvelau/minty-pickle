@@ -16,8 +16,8 @@ in `lights.js`). Each one changes *how you set the trap*, not only the numbers.
 | 4 | Snuffer | ★★★★ | sibling | It puts out a light near it each turn: have a spare (the Candle can't be put out) | Built 2026-12-27 (`snuffer.js`), not balanced |
 | 5 | The Long Dark | ☠ | sibling, the apex | Below | Built 2026-12-27 |
 | 6 | Umbra | ★★★★★ | cousin | Each light source works on it once a night: ration them | Built 2026-12-27 |
-| 7 | Kage-onna | ★★★ | kindred, Mental | Light a room to force her out of its wall | Idea approved |
-| 8 | The Borrowed Shadow | ★★★★ | kindred, Mental | It wears a stolen shadow; hit it in the light to win it back | Idea approved |
+| 7 | Kage-onna | ★★★ | kindred, Mental | Light a room to force her out of its wall | Built 2026-12-27 (`kage.js`), not balanced |
+| 8 | The Borrowed Shadow | ★★★★ | kindred, Mental | It wears a stolen shadow; hit it in the light to win it back | Built 2026-12-27 (`borrowed.js`), not balanced |
 
 The Long Dark raises two Shades and lesser kinds of the Gloam and the Snuffer.
 
@@ -152,4 +152,46 @@ Fire and Holy.
 | 5-6 | **Call Them Home** | Each of its family moves up to 4 toward its nearest investigator. No attack |
 
 **What to watch:** three No Stars in one roll; whether an S team ignores the family and hits through +3; the night's length.
-**Still to do:** a Substation on Elderwood Manor and Cape Lament (designer: yes; the spots to be chosen).
+**Substations** (designer, 2026-12-27): Hawthorn Bend E8-E9, Elderwood Manor I15-J15, Cape Lament O14-P14. The breaker is
+thrown from outside, never through the wall of the shop next door.
+
+## Kage-onna (★★★, Mental, a Kill)
+**The legend:** Japan's shadow woman, seen on a paper screen by moonlight, in a house where no one is standing.
+**In a line:** you can't touch her until someone lights the room she is in.
+
+18 health, 1 die, weak to Fire and Holy. A Hollow Shape, Mirrors Turned to the Wall, Barricade, Empty Room; Unnaturally
+Dark Room.
+- **In the Wall:** a shadow on a building's wall. Nothing can be aimed at her.
+- **Forced out:** one of the team's own lights on any space inside her building brings her out beside it. So do two
+  investigators inside it as a round ends (designer, 2026-12-27: for a team with no light card). The house's own lamps
+  don't. Toughness 1 until her next turn.
+- **Her turn:** back into the wall, then she acts. A light still burning in there has her out again at once. Held (a trap,
+  a pin, the Salt Lamp) she can't go back: toughness 4, and she acts from outside.
+
+| Roll | Ability | |
+|---|---|---|
+| 1-3 | **Paper Screen** | Everyone inside her building, or beside it: Attack (4) |
+| 4-5 | **Through the Wall** | To the building nearest an investigator (one without the team's light in it, if there is one), and one person inside: Attack (3) |
+| 6 | **Beckon** | The nearest investigator walks up to 3 spaces toward her building |
+
+**What to watch:** a light that burns 2 rounds, or a torch relit every turn, has her out every round; whether the two
+inside pay enough for it.
+
+## The Borrowed Shadow (★★★★, Mental, a Kill)
+**The legend:** Andersen's tale of a shadow that comes home a gentleman, and takes its owner's place.
+**In a line:** it fights you with your own best weapon until you win your shadow back.
+
+24 health, toughness 4 (6 in the dark, 0 in the light), 2 dice, weak to Silver and Holy. A Doorway That Repeats, Mirrors
+Turned to the Wall, Lights Where No One Walks; Impossible Labyrinth.
+- **A Stolen Shadow:** one at a time. Light does nothing for its owner: no Defense, no movement, no candle, no road flare.
+- **Winning it back:** a blow that gets through while it stands in the light.
+
+| Roll | Ability | |
+|---|---|---|
+| 1-2 | **Step Into Your Place** | Pursue (6), Attack (4): through Defense, it steals their shadow |
+| 3-4 | **Your Own Hand** | The shadow strikes its owner's nearest teammate with the owner's best attack that reaches them, 8 at most (designer, 2026-12-27). Holding none: Pursue (6), Attack (5) |
+| 5-6 | **Trade Places** | It swaps spaces with the owner. Holding none: Retreat (6) into the dark |
+
+Your Own Hand is measured from where the owner stands, at that attack's own range, so keeping away from them is the answer
+to a melee weapon. An attack that deals dice is rolled by the monster; a gun that needs reloading can't be copied.
+**What to watch:** how often it finds no one in reach.
