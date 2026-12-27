@@ -634,7 +634,7 @@ function startEvent1(ev) {
     else {
       floatText(t.x, t.y, t.side === 'raid' ? `−${ev.dmg}` : 'wounded', t.side === 'raid' ? '#ffd27a' : '#ff6a5a');
       const tf = fig(ev.target);
-      if (tf) { if (ev.killed) { tf.dead = true; tf.ch?.die?.(); tf.fall = 0; if (tf.base) tf.base.material = mat('#555555', { basic: true, opacity: 0.4 }); } else tf.ch?.hit?.(); }
+      if (tf) { if (ev.killed) { tf.dead = true; if (tf.hpTag) tf.hpTag.visible = false; tf.ch?.die?.(); tf.fall = 0; if (tf.base) tf.base.material = mat('#555555', { basic: true, opacity: 0.4 }); } else tf.ch?.hit?.(); }
     }
     return 0.55;
   }
