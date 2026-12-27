@@ -40,7 +40,7 @@ import { isNach, markKin } from './nachzehrer.js';
 import { alive } from './combat.js';
 import { armMonster } from './equipmentPlay.js';
 import { twinsRoundEnd } from './twinShades.js';
-import { nightFalls } from './longDark.js';
+import { nightFalls, longDarkOf } from './longDark.js';
 import { isUmbra } from './umbra.js';
 import { riseInWall, kageCheck } from './kage.js';
 import { isCoach, driven, theDriver, freeBeside } from './deathCoach.js';
@@ -177,6 +177,8 @@ export function spawnMonsters(state, board, events, random, log) {
   }
   if (MONSTER_BY_ID[kind]) declareIntent(state, board, monster, context(state, board, random, log), events);
   spawnPack(state, board, monster, events, random, log);
+  // The Long Dark: the first quarter goes dark as it rises, and one of its family is there with it (longDark.js).
+  if (longDarkOf(kind)?.atRise) for (const m of nightFalls(state, board, context(state, board, random, log), events)) declareIntent(state, board, m, context(state, board, random, () => {}), events);
 }
 
 // A test hook (config.pack, 2026-12-06: the "Pack of Barghests" hypothesis): `pack` more of the same monster, each on
@@ -198,6 +200,8 @@ function spawnPack(state, board, first, events, random, log) {
     taken.push(cell);
     const m = { id: `m${1 + Math.max(0, ...state.monsters.map((x) => Number(String(x.id).replace(/\D/g, '')) || 0))}`, kind, pos: cell, prev: -1, revealed: true, packOf: first.id };
     armMonster(m);
+    const big = fourPlayers(state, MONSTER_BY_ID[kind]);   // (with 4 investigators, as the first)
+    if (big.hp && m.hp !== null) m.hp = m.maxHp = big.hp;
     if (!card.pack) for (const name of state.config.packDisabled ?? []) m.disabled[name] = 'perm';   // (a test: abilities only the first has)
     state.monsters.push(m);
     log(state, `Another stirs at ${label(board, cell)}.`);

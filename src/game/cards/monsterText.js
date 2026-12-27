@@ -479,6 +479,7 @@ export const MONSTER_TEXT = {
       'It never stops in the light. It can cross lit spaces, but always ends its move in the dark. Light it up where it stands and it is exposed until its next turn.',
       'Hungry: its reach starts at 2. Each turn it finds no one to strike, its reach grows by 1 (up to 5). Striking someone sets it back to 2.',
       'If it can choose, it grabs someone who isn’t holding a light. Someone dragged takes the light they hold with them.',
+      'With 4 investigators it has 24 health and rolls 2 action dice.',
     ],
     goal: 'Kill it: wear its health down to 0. Bring the light to it, then strike.',
     says: {
@@ -494,6 +495,7 @@ export const MONSTER_TEXT = {
       'Shadow-bound: standing in a dark space, a twin’s toughness is 2 higher (4). Standing in a lit space, it has no toughness at all.',
       'As each round ends, a hurt twin in the dark heals 3, unless both of them stood in the light at some point that round.',
       'Destroy one, and the other brings it back beside itself at half health 2 rounds later. Destroy the other first and they are both gone.',
+      'With 4 investigators each has 18 health and rolls 2 action dice.',
     ],
     goal: 'Kill them both: wear their health down to 0, the second within 2 rounds of the first.',
     says: {
@@ -509,6 +511,7 @@ export const MONSTER_TEXT = {
       'As its turn starts it puts out one light within 4 spaces: one in someone’s hand first, then one the team has set down, then a street lamp. So a light lasts for one round of blows: keep a spare.',
       'The Blessed Votive Candle can’t be put out.',
       'A street lamp it puts out stays out for the night. Beside the Substation (where the town has one), throw the breaker, once: every lamp comes back on.',
+      'With 4 investigators it has 46 health and rolls 3 action dice.',
     ],
     goal: 'Kill it: wear its health down to 0. Light it, strike, and have the next light ready.',
     says: {
@@ -524,6 +527,7 @@ export const MONSTER_TEXT = {
       'Used to the Light: the first time each kind of light falls on it, that light works for one round: it has no toughness at all. After that it is used to that light for the night: in it, its toughness is 5.',
       'All the town’s own lights (lamps, rooms, the van’s headlights) count as one light. Each light card is one light, however many of you carry it, and so are the Flashlight’s two skills and the Flare Gun’s.',
       'Caught as it moves (it walks under a street lamp), it is exposed through the whole of the next round.',
+      'With 4 investigators it has 55 health and rolls 5 action dice.',
     ],
     goal: 'Kill it: wear its health down to 0. Use one light at a time, with the whole team ready to strike.',
     says: {
@@ -535,14 +539,14 @@ export const MONSTER_TEXT = {
   },
   'long-dark': {
     rules: [
-      'Shadow-bound: standing in a dark space, its toughness is 6. Standing in a lit space, it has none of its own.',
-      'Lights Out: the town is four quarters. As the round it rises in ends one goes dark, rooms and all, and another every 2 rounds. Which is next always shows.',
+      'Shadow-bound: standing in a dark space, its toughness is 6. Standing in a lit space, it has none.',
+      'Lights Out: the town is four quarters. One goes dark as it rises, rooms and all, and another each round after. Which is next always shows.',
       'Each time, one of its family comes out of the dark: a Shade, another Shade, a Lesser Gloam, then a Lesser Snuffer. At most three at once: the next waits for room.',
-      'Each of them alive makes it 1 tougher, even in the light.',
-      'Kill one in the light and it is gone for good. Kill it in the dark and it re-forms as the round ends.',
+      'While any of its family is left, nothing can hurt it. One waiting to re-form counts.',
+      'Kill one in the light and it is gone for good. Kill it in the dark and it re-forms as the round ends. That happens only once each.',
       'Beside the Substation (where the town has one), throw the breaker, once a round: a dark quarter comes back on, by lot. Each quarter comes back only once.',
     ],
-    goal: 'Kill it: wear its health down to 0. Burn its family away in the light first, or strike through them. What’s left goes with it.',
+    goal: 'Kill it: wear its health down to 0. Burn its family away in the light, and strike before the next one comes.',
     says: {
       Nightfall: '{move} 6 toward the nearest player, then attacks for 6, +1 for each dark quarter.',
       'No Stars': 'Attacks everyone on a dark space, anywhere in town, for 3.',
@@ -554,7 +558,7 @@ export const MONSTER_TEXT = {
     rules: [
       'Shadow-bound: standing in a dark space, its toughness is 2 higher (4). Standing in a lit space, it has no toughness at all.',
       'Hungry: its reach starts at 2. Each turn it finds no one to strike it grows by 1, up to 5. A strike sets it back to 2.',
-      'It never stops on a lit space if it can help it. Raised by the Long Dark: kill it in the light, or it re-forms.',
+      'It never stops on a lit space if it can help it. Raised by the Long Dark: kill it in the light, or it re-forms once.',
     ],
     goal: 'Kill it in the light.',
     says: {
@@ -567,7 +571,7 @@ export const MONSTER_TEXT = {
     rules: [
       'Shadow-bound: standing in a dark space, its toughness is 2 higher (4). Standing in a lit space, it has no toughness at all.',
       'As its turn starts it puts out one light within 4 spaces: one in someone’s hand first, then one the team has set down, then a street lamp. Never the Blessed Votive Candle.',
-      'Raised by the Long Dark: kill it in the light, or it re-forms.',
+      'Raised by the Long Dark: kill it in the light, or it re-forms once.',
     ],
     goal: 'Kill it in the light.',
     says: {
@@ -581,6 +585,7 @@ export const MONSTER_TEXT = {
       'In the Wall: she is a shadow on the wall of a building. Nothing can be aimed at her there.',
       'Forced out: one of your own lights on any space inside her building brings her out beside it. So do two investigators inside it as a round ends. The house’s own lamps don’t. Out, her toughness is 1, until her next turn.',
       'As her turn starts she goes back into the wall, then acts. If your light is still burning in there after that, she is out again. Trapped, pinned or held by the Salt Lamp, she can’t go back: her toughness is 4 until she is free.',
+      'With 4 investigators she has 28 health and rolls 2 action dice.',
     ],
     goal: 'Kill her: wear her health down to 0. Light a room in her house, with the rest of the team waiting outside.',
     says: {
@@ -595,6 +600,7 @@ export const MONSTER_TEXT = {
       'Shadow-bound: standing in a dark space, its toughness is 6. Standing in a lit space, it has none.',
       'A Stolen Shadow: it holds one investigator’s at a time. Light does nothing for them: no Defense, no movement, no light card’s help.',
       'Win it back: a blow that gets through while it stands in the light. If it steals another, the first comes back too.',
+      'With 4 investigators it has 46 health and rolls 4 action dice.',
     ],
     goal: 'Kill it: wear its health down to 0. Keep away from whoever lost their shadow, and light it up to win the shadow back.',
     says: {
@@ -609,6 +615,7 @@ export const MONSTER_TEXT = {
       'Always Behind Something: hidden, its toughness is 6. It is exposed (toughness 1) only while it stands on a lit space with investigators on two opposite sides of it, both within 2 spaces.',
       'Its Mark: it hunts only the investigator farthest from the others. As each round ends it changes its mark only if they are down, or someone else is more alone.',
       'Whiskey: one bottle, at the Bar. Drink it, and it can’t mark you this round or the next. Your next roll is 1 die fewer.',
+      'With 4 investigators it has 26 health and rolls 2 action dice.',
     ],
     goal: 'Kill it: wear its health down to 0. Let its mark stand in the light, and close in from the other side.',
     says: {

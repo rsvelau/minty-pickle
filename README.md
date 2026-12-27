@@ -263,10 +263,10 @@ stars fade out on the way down.
   dark), 3 dice. Each kind of light works on it **once a night**, for one round: no toughness. After that, that light only
   takes the dark's +2 away. All the town's lights count as one. **Lengthen** lands it beside whoever is most alone.
 - **The Long Dark** (2026-12-27; ☠, Spiritual, the apex of the shade **family**; `src/game/longDark.js`): 40 health,
-  toughness 4 (6 in the dark, none in the light), 3 dice. The town goes dark a quarter at a time, every 2 rounds, and each
-  time one of its family comes out: two Shades, a Lesser Gloam, a Lesser Snuffer, three at once at most. Each alive is +1
-  toughness for it, in the light too. Killed in the light, one is gone for good; in the dark, it re-forms. The
-  **Substation** brings a dark quarter back, by lot, once each. (Both: not yet rated.)
+  toughness 4 (6 in the dark, none in the light), 3 dice. A quarter of the town goes dark as it rises and another each round
+  after, and each time one of its family comes out: two Shades, a Lesser Gloam, a Lesser Snuffer, three at once at most.
+  While any of them is left nothing can hurt it. Killed in the light, one is gone for good; in the dark, it re-forms once.
+  The **Substation** brings a dark quarter back, by lot, once each.
 - **Kage-onna** (2026-12-27; ★★★, Mental; `src/game/kage.js`): 18 health, 1 die. A shadow in a building's wall, where nothing
   can hurt her. One of the team's own lights in a room of it, or two investigators inside as a round ends, forces her out
   beside it, toughness 1, until her next turn.

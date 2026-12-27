@@ -6,18 +6,22 @@ the balance protocol runs: once, in full, when the whole list is built (designer
 **The shared rule (Shadow-bound):** tougher in the dark, exposed in the light (`shade.js`; the team's own lights are
 in `lights.js`). Each one changes *how you set the trap*, not only the numbers.
 
+**With 4 investigators** (balance, 2026-12-27; health and dice; the specs below give the printed ones): Gloam 24, 2 dice;
+Hidebehind 26, 2; Twin Shades 18 each, 2 each; Kage-onna 28, 2; Snuffer 46, 3; Borrowed Shadow 46, 4; Umbra 55, 5. Results:
+docs/PLAYTEST.md.
+
 ## Order and status
 | # | Monster | Stars | Kind | The trap | Status |
 |---|---|---|---|---|---|
 | - | Shade | ★ | sibling | Lure it into the light | Built |
-| 1 | Gloam | ★★ | cousin | Bring the light to it | Built 2026-12-27 (`gloam.js`), not balanced |
-| 2 | Hidebehind | ★★ | kindred, Physical | Corner it in the light from two sides | Built 2026-12-27 (`hidebehind.js`), not balanced |
-| 3 | Twin Shades | ★★★ | sibling | Both lit in the same round, or one heals in the dark | Built 2026-12-27 (`twinShades.js`), not balanced |
-| 4 | Snuffer | ★★★★ | sibling | It puts out a light near it each turn: have a spare (the Candle can't be put out) | Built 2026-12-27 (`snuffer.js`), not balanced |
-| 5 | The Long Dark | ☠ | sibling, the apex | Below | Built 2026-12-27 |
-| 6 | Umbra | ★★★★★ | cousin | Each light source works on it once a night: ration them | Built 2026-12-27 |
-| 7 | Kage-onna | ★★★ | kindred, Mental | Light a room to force her out of its wall | Built 2026-12-27 (`kage.js`), not balanced |
-| 8 | The Borrowed Shadow | ★★★★ | kindred, Mental | It wears a stolen shadow; hit it in the light to win it back | Built 2026-12-27 (`borrowed.js`), not balanced |
+| 1 | Gloam | ★★ | cousin | Bring the light to it | Built 2026-12-27 (`gloam.js`), first balance pass done |
+| 2 | Hidebehind | ★★ | kindred, Physical | Corner it in the light from two sides | Built 2026-12-27 (`hidebehind.js`), first balance pass done |
+| 3 | Twin Shades | ★★★ | sibling | Both lit in the same round, or one heals in the dark | Built 2026-12-27 (`twinShades.js`), first balance pass done |
+| 4 | Snuffer | ★★★★ | sibling | It puts out a light near it each turn: have a spare (the Candle can't be put out) | Built 2026-12-27 (`snuffer.js`), first balance pass done |
+| 5 | The Long Dark | ☠ | sibling, the apex | Below | Built 2026-12-27, first balance pass done |
+| 6 | Umbra | ★★★★★ | cousin | Each light source works on it once a night: ration them | Built 2026-12-27, first balance pass done |
+| 7 | Kage-onna | ★★★ | kindred, Mental | Light a room to force her out of its wall | Built 2026-12-27 (`kage.js`), first balance pass done |
+| 8 | The Borrowed Shadow | ★★★★ | kindred, Mental | It wears a stolen shadow; hit it in the light to win it back | Built 2026-12-27 (`borrowed.js`), first balance pass done |
 
 The Long Dark raises two Shades and lesser kinds of the Gloam and the Snuffer.
 
@@ -133,14 +137,16 @@ Two bodies, 10 health each, toughness 2 (4 in the dark, 0 in the light), 1 die e
 ## The Long Dark (☠, Spiritual, a Kill)
 **In a line:** the town's lights go out quarter by quarter, and the family comes out of the dark.
 
-40 health, toughness 4 (6 in the dark, 0 in the light; +1 for each of its family alive, in the light too), 3 dice, weak to
-Fire and Holy.
-- **Lights Out:** the map is four quarters. One goes dark as the round it rises in ends, another every 2 rounds, rooms
+40 health, toughness 4 (6 in the dark, 0 in the light), 3 dice, weak to Fire and Holy.
+- **Behind its family** (designer, 2026-12-27, after the first balance run): while any of them is out, or due to re-form,
+  nothing can hurt it, traps, fire and brews included. (It was +1 toughness each: S teams won 90% whatever its numbers.)
+- **Lights Out:** the map is four quarters. One goes dark as it rises, another each round after, rooms
   and all (not the van's headlights). By lot, and the next one always shows.
 - **Its family:** each time, the next in line rises in the dark quarter, 4 spaces off or more if it can: a Shade, a Shade,
   a **Lesser Gloam** (8 health; only the reach, no dragging or holding), a **Lesser Snuffer** (12 health; only the
   snuffing, no soot). One die each (designer, 2026-12-27: one trick each). At most three out at once: the next waits.
-- **Light makes kills stick:** killed in the light, one is gone for good. In the dark, it re-forms as the round ends.
+- **Light makes kills stick:** killed in the light, one is gone for good. In the dark, it re-forms as the round ends,
+  once each (without that, a team with no lights killed the same Shades for ever).
 - **The Substation** (designer, 2026-12-27): the breaker, once a round, no die, brings back a dark quarter **by lot**, each
   once. It can go dark again, and then stays dark; no more of the family come for that.
 - When it falls, its family goes with it and the lights come back.
@@ -151,7 +157,7 @@ Fire and Holy.
 | 3-4 | **No Stars** | Everyone on a dark space, anywhere: Attack (3) |
 | 5-6 | **Call Them Home** | Each of its family moves up to 4 toward its nearest investigator. No attack |
 
-**What to watch:** three No Stars in one roll; whether an S team ignores the family and hits through +3; the night's length.
+**What to watch:** three No Stars in one roll; the night's length.
 **Substations** (designer, 2026-12-27): Hawthorn Bend E8-E9, Elderwood Manor I15-J15, Cape Lament O14-P14. The breaker is
 thrown from outside, never through the wall of the shop next door.
 

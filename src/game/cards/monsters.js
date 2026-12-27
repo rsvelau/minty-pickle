@@ -1104,6 +1104,7 @@ export const MONSTER_CARDS = [
   // its reach needs the board's light and lines of sight.
   {
     id: 'gloam', name: 'Gloam', hp: 16, toughness: 3, badge: 1, stars: 2, cousinOf: 'shade', figure: 'code',   // stars as designed: not yet rated
+    fourPlayers: { dice: 1, hp: 24 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     shadowBound: true,   // +2 toughness in the dark, none in the light (shade.js)
     gloam: { reach: 2, max: 5, drag: 2 },   // gloam.js
     traits: ['Semi-Corporeal', 'Spirit'],
@@ -1123,6 +1124,7 @@ export const MONSTER_CARDS = [
   // a raider: a pair can't rise as one summoned minion. Evidence: the Shade's exactly.
   {
     id: 'twin-shades', name: 'Twin Shades', hp: 10, toughness: 2, badge: 1, stars: 3, family: 'shade', figure: 'code',   // stars as designed: not yet rated
+    fourPlayers: { dice: 1, hp: 18 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     pack: { kind: 'twin-shades', count: 1 },   // the card's own and one more, each with the card's numbers
     shadowBound: true,   // +2 toughness in the dark, none in the light (shade.js)
     twins: { heal: 3, back: 2 },   // twinShades.js
@@ -1143,6 +1145,7 @@ export const MONSTER_CARDS = [
   // puts out stays out. Evidence: the Shade's exactly.
   {
     id: 'snuffer', name: 'Snuffer', hp: 26, toughness: 4, badge: 2, stars: 4, family: 'shade', figure: 'code',   // stars as designed: not yet rated
+    fourPlayers: { dice: 1, hp: 46 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     shadowBound: true,   // +2 toughness in the dark, none in the light (shade.js)
     snuffer: { reach: 4, bonus: 2 },   // snuffer.js
     traits: ['Semi-Corporeal', 'Spirit'],
@@ -1162,6 +1165,7 @@ export const MONSTER_CARDS = [
   // A Burn That Didn't Spread for Frost That Won't Melt.
   {
     id: 'umbra', name: 'Umbra', hp: 30, toughness: 5, badge: 3, stars: 5, cousinOf: 'shade', figure: 'code',   // stars as designed: not yet rated
+    fourPlayers: { dice: 2, hp: 55 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     shadowBound: true,   // +2 toughness in the dark, none in a light new to it (shade.js, umbra.js)
     umbra: { used: 2 },
     traits: ['Semi-Corporeal', 'Spirit'],
@@ -1181,10 +1185,10 @@ export const MONSTER_CARDS = [
   // game/longDark.js). A plain Kill. Evidence: the Shade's exactly; a Devastating Attack tells it from them.
   {
     id: 'long-dark', name: 'Long Dark', hp: 40, toughness: 4, badge: 3, stars: 6, family: 'shade', figure: 'code',   // 6: ☠ (1 Skull). As designed: not yet rated
-    shadowBound: true,   // +2 toughness in the dark, none in the light but its family's (shade.js)
-    longDark: { every: 2, most: 3, line: ['shade', 'shade', 'lesser-gloam', 'lesser-snuffer'] },   // longDark.js
+    shadowBound: true,   // +2 toughness in the dark, none in the light (shade.js)
+    longDark: { atRise: true, backs: 1, every: 1, most: 3, line: ['shade', 'shade', 'lesser-gloam', 'lesser-snuffer'] },   // longDark.js
     traits: ['Semi-Corporeal', 'Spirit'],
-    note: 'Lights Out: a quarter of the town goes dark as the round it rises in ends, and another every 2 rounds. Each raises one of its family, at most three at once: two Shades, a Lesser Gloam, a Lesser Snuffer. Each one alive makes it 1 tougher, even in the light. Killed in the light, one is gone for good; killed in the dark, it re-forms. Beside the Substation, throw the breaker once a round: a dark quarter comes back on, by lot, once each.',
+    note: 'Lights Out: a quarter of the town goes dark as it rises, and another each round after. Each raises one of its family, at most three at once: two Shades, a Lesser Gloam, a Lesser Snuffer. While any of them is left, nothing can hurt it. Killed in the light, one is gone for good; killed in the dark, it re-forms once. Beside the Substation, throw the breaker once a round: a dark quarter comes back on, by lot, once each.',
     objective: 'Kill: wear its health down to 0.',
     weakness: ['fire', 'holy'], immune: [],
     weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
@@ -1232,6 +1236,7 @@ export const MONSTER_CARDS = [
   // designer's answers: game/hidebehind.js). A plain Kill. Not a raider: the Whiskey needs the Bar.
   {
     id: 'hidebehind', name: 'Hidebehind', hp: 20, toughness: 4, badge: 1, stars: 2, figure: 'code',   // stars as designed: not yet rated
+    fourPlayers: { dice: 1, hp: 26 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     cover: { hidden: 2, open: -3 },            // hidebehind.js: toughness 6 hidden, 1 exposed
     drag: { ability: 'Drag Off', n: 3 },       // mare.js dragOff: away from the team, and it goes with them
     traits: ['Corporeal', 'Beast'],
@@ -1251,6 +1256,7 @@ export const MONSTER_CARDS = [
   // game/kage.js). A plain Kill. Not a raider: she needs the town's buildings.
   {
     id: 'kage-onna', name: 'Kage-onna', hp: 18, toughness: 4, badge: 1, stars: 3, figure: 'code',   // stars as designed: not yet rated
+    fourPlayers: { dice: 1, hp: 28 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     kage: { out: -3, inside: 2 },              // kage.js: toughness 1 forced out; two inside bring her out as a round ends
     traits: ['Semi-Corporeal', 'Spirit'],
     note: 'In the Wall: she is a shadow on a building’s wall, and nothing can hurt her there. One of your own lights on any space inside, or two of you inside as a round ends, forces her out beside the building, toughness 1, until her next turn. The house’s own lamps don’t. Then she goes back in, and acts.',
@@ -1269,6 +1275,7 @@ export const MONSTER_CARDS = [
   // answers: game/borrowed.js). A plain Kill. Not a raider.
   {
     id: 'borrowed-shadow', name: 'Borrowed Shadow', hp: 24, toughness: 4, badge: 2, stars: 4, figure: 'code',   // stars as designed: not yet rated
+    fourPlayers: { dice: 2, hp: 46 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
     shadowBound: true,   // +2 toughness in the dark, none in the light (shade.js)
     borrows: true,       // borrowed.js
     traits: ['Semi-Corporeal', 'Spirit'],

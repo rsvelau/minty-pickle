@@ -19,7 +19,7 @@
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
 import { twinFalls } from './twinShades.js';
-import { memberFalls, nightBreaks } from './longDark.js';
+import { memberFalls, nightBreaks, veiled } from './longDark.js';
 import { freeSoul } from './sluagh.js';
 import { groveBlow, groveDies } from './yaksha.js';
 import { ahoolReach, letGo, groundAhool } from './ahool.js';
@@ -191,14 +191,18 @@ export function armMonster(monster) {
 // The Ninth Nail's Fix: held fast (monster.trap { fast: true }) with no toughness while it lasts.
 export const nailed = (monster) => !!monster.trap?.fast && ((monster.immobileRounds ?? 0) > 0 || !!monster.mods?.trapHeld);
 
+// Nothing can be aimed at it, and nothing harms it: Kage-onna in her wall (kage.js), the Long Dark behind its family (longDark.js).
+export const untouchable = (monster) => inWall(monster) || veiled(monster);
+
 // Effective toughness right now.
 export function toughnessOf(monster) {
+  if (untouchable(monster)) return Infinity;
   if (monster.mods?.toughZero || nailed(monster) || monster.pyre > 0) return 0;   // (Pyre: the Witch Hunter's Sword)
-  if (monster.tough === null || monster.tough === undefined || inWall(monster)) return Infinity;   // (Kage-onna in her wall: kage.js)
-  if (monster.shadow === 'lit') return monster.shield ?? 0;   // the Shade in the light (shade.js); the Long Dark's family still shields it (longDark.js)
+  if (monster.tough === null || monster.tough === undefined) return Infinity;
+  if (monster.shadow === 'lit') return 0;   // the Shade in the light (shade.js)
   if (spilled(monster)) return 0;          // the Kappa, its dish spilled (kappa.js)
   const dark = monster.shadow === 'dark' ? SHADE_DARK : 0;   // ... and in the dark
-  return Math.max(0, monster.tough + dark + coverTough(monster) + kageTough(monster) - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0) - (monster.hagLit ?? 0) + shroudTough(monster) + (monster.shield ?? 0));   // (hoisted: the Spring Snare; shroudTough: the Nachzehrer fed, nachzehrer.js)
+  return Math.max(0, monster.tough + dark + coverTough(monster) + kageTough(monster) - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0) - (monster.hagLit ?? 0) + shroudTough(monster));   // (hoisted: the Spring Snare; shroudTough: the Nachzehrer fed, nachzehrer.js)
 }
 
 // The target monster's action roll this turn (all its dice added), for Choke.
@@ -344,7 +348,7 @@ export function targetsFor(state, board, pl, ability) {
       // The Mare's rider can't harm it: "you can't wake yourself" (mare.js).
       // The Ahool (ahool.js): aloft, nothing reaches it; on a roof, Long range only.
       // The Death Coach, Broken Down (deathCoach.js): no more harm to do it; its linchpin finishes it.
-      return MONSTER_BY_ID[m.kind] && (d <= reach || flared(m)) && d >= min && !trickBlocks(m, ability) && pl.ridden !== m.id && ahoolReach(m, ability) && !m.brokenDown && !inWall(m);
+      return MONSTER_BY_ID[m.kind] && (d <= reach || flared(m)) && d >= min && !trickBlocks(m, ability) && pl.ridden !== m.id && ahoolReach(m, ability) && !m.brokenDown && !untouchable(m);
     })
       .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms, ...brambles, ...doorsHere,
       ...legsTargets(state, board, pl, ability, reach, min)];   // the Manananggal's legs: salt and fire build up (manananggal.js)
@@ -355,7 +359,7 @@ export function targetsFor(state, board, pl, ability) {
   }
   if (fx.target === 'either') {
     // Spiritual Backlash: a monster or a teammate (not yourself) in reach.
-    const mons = state.monsters.filter((m) => MONSTER_BY_ID[m.kind] && !inWall(m) && cellRange(board.grid, pl.pos, m.pos) <= reach)
+    const mons = state.monsters.filter((m) => MONSTER_BY_ID[m.kind] && !untouchable(m) && cellRange(board.grid, pl.pos, m.pos) <= reach)
       .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name }));
     const mates = state.players.filter((p) => !p.dead && p !== pl && cellRange(board.grid, pl.pos, p.pos) <= reach)
       .map((p) => ({ seat: p.seat, name: p.name }));
@@ -960,6 +964,7 @@ function damageMonster(state, monster, mcard, fx, a, values, pl, syn = null) {
   if (pl.mods?.doubleAttack) dmg *= 2;                                  // Bless
   if (monster.serpent === state.round) dmg = MONSTER_BY_ID[monster.kind]?.traits?.includes('Demon') ? dmg * 2 : dmg + 2;   // Smite the Serpent
   if (pl.mindset === 'reckless' || pl.mindset === 'mighty') dmg *= 2;    // Mindsets: double attacking damage
+  if (untouchable(monster)) { lastHit = { dmg, blocked: dmg, through: 0, pierce: false }; return `${working ? `${working}, then ${dmg}` : dmg} damage, but nothing touches the ${mcard.name} now`; }
   const pierce = fx.ignoreToughness || !!pl.mods?.blessPierce || (fx.deathsDoorPierce && atDeathsDoor(pl));          // Bless: the doubled blow ignores toughness too
   const tough = pierce ? 0 : Math.max(0, toughnessOf(monster) - (fx.toughLess ?? 0) - (syn?.toughLess ?? 0));   // Clang: ignores 1 (Called Shot: 1)
   const through = tough === Infinity ? 0 : Math.max(0, dmg - tough);
@@ -1114,6 +1119,7 @@ export function strikeMonster(state, board, monster, dmg, kind, ctx, events) {
   if (isIllusion(state, monster)) { dispelIllusion(state, monster, ctx, events); return 0; }
   const mcard = MONSTER_BY_ID[monster.kind];
   if (!mcard || monster.hp === null || monster.hp === undefined) return 0;
+  if (untouchable(monster)) { ctx.log(state, `Nothing touches the ${mcard.name} now.`); return 0; }
   const before = monster.hp;
   noteDamage(state, monster, Math.min(dmg, monster.hp), kind);
   monster.hp = Math.max(0, monster.hp - dmg);
@@ -1361,6 +1367,7 @@ export function hurtMonster(state, board, monster, dice, kind, rollDie, ctx, eve
   const mcard = MONSTER_BY_ID[monster.kind];
   if (!mcard || monster.hp === undefined) return 0;
   if (kind && mcard.immune.includes(kind)) { ctx.log(state, `The ${mcard.name} is immune to ${DAMAGE_KINDS[kind].label}.`); return 0; }
+  if (untouchable(monster)) { ctx.log(state, `Nothing touches the ${mcard.name} now.`); return 0; }
   let dmg = 0;
   for (let k = 0; k < dice; k++) dmg += rollDie();
   shadeLight(state, board, monster);   // the Shade: light or dark, where it stands now
