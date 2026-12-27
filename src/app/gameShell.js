@@ -244,6 +244,7 @@ export function showTitle() {
   const auto = mine.find((s) => s.id === autoId());
   // Missions leave from the van at Home Base (designer, 2026-12-20): only a new profile, offered the tutorial, starts
   // a night from here. An Operation between nights picks up at its briefing.
+  // "Single player" by name (2026-12-27): beside Play online, a bare "Home Base" read as if solo play was gone.
   const fresh = offersTutorial(prof);
   const op = prof.operation && !prof.operation.night ? prof.operation : null;
   const first = auto ? 'continue' : op ? 'operation' : fresh ? 'new' : 'home';
@@ -256,18 +257,21 @@ export function showTitle() {
     <div class="screen-menu">
       ${auto ? `<button ${pri('continue')} data-act="continue">Continue<small>${esc(auto.name)}</small></button>` : ''}
       ${op ? `<button ${pri('operation')} data-act="operation">Continue the Operation<small>Night ${op.at + 1} of ${op.missions.length}: ${esc(missionName(op.missions[op.at]))}</small></button>` : ''}
-      ${fresh ? `<button ${pri('new')} data-act="new">New game</button>` : ''}
-      <button ${pri('home')} data-act="home">Home Base<small>Day ${prof.home.day} · ${prof.scrap ?? 0} Scrap · missions leave from the van</small></button>
+      ${fresh ? `<button ${pri('new')} data-act="new">Single player<small>A new campaign, starting with the tutorial</small></button>
+      <button data-act="home">Home Base<small>Skip ahead: missions leave from the van</small></button>`
+    : `<button ${pri('home')} data-act="home">Single player<small>Your campaign: Home Base, day ${prof.home.day} · ${prof.scrap ?? 0} Scrap</small></button>
+      ${first === 'home' ? '<button data-act="tutorial">Tutorial<small>A first night, step by step</small></button>' : ''}`}
       ${onlineOffered() ? '<button data-act="online">Play online<small>With friends, by game code</small></button>' : ''}
       ${PLAYER ? '' : `<button data-act="load" ${mine.length ? '' : 'disabled'}>Load game</button>`}
       <button data-act="settings">Game settings</button>
-      <button data-act="extras">Extras<small>${PLAYER ? 'Characters · Card viewer' : 'Characters · Card viewer · Map editor'}</small></button>
+      <button data-act="extras">Extras<small>${PLAYER ? 'Characters · Card viewer · Tutorial' : 'Characters · Card viewer · Tutorial · Map editor'}</small></button>
     </div>`, (el) => {
     el.querySelector('[data-act="profile"]').addEventListener('click', showProfiles);
     el.querySelector('[data-act="continue"]')?.addEventListener('click', () => loadSlot(autoId()));
     el.querySelector('[data-act="new"]')?.addEventListener('click', () => (offersTutorial(currentProfile()) ? showTutorialOffer() : showHomeBase()));
     el.querySelector('[data-act="operation"]')?.addEventListener('click', showBriefing);
     el.querySelector('[data-act="home"]').addEventListener('click', () => showHomeBase());
+    el.querySelector('[data-act="tutorial"]')?.addEventListener('click', () => startTutorial({ practice: true }));
     el.querySelector('[data-act="online"]')?.addEventListener('click', () => showOnline());
     el.querySelector('[data-act="load"]')?.addEventListener('click', () => showLoad(showTitle));
     el.querySelector('[data-act="settings"]').addEventListener('click', openSettings);

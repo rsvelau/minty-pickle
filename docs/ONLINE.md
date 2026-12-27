@@ -24,6 +24,8 @@ the `og:` lines of `index.html`; if the address changes, change `SITE_URL` in `b
   wakes or the network returns; a silent line counts as dropped after 35 s), and offers a session shaped like the local one, so the play view can draw an online game.
 
 ## The screens (`src/app/online.js`)
+- The site is the whole player edition: the title's **Single player** is the campaign (tutorial, Home Base, missions), kept on
+  the device, beside **Play online**.
 - **Title → Play online**: your name, **Create a game** (you're the host) or **Join** with a five-letter code. The
   dev edition also has the server's address (default the local server); the player edition offers online play only
   when built with `VITE_SERVER_URL` (`/play`: the site's own server; `npm run build:online`). After a page reload it
