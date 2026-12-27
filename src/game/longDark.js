@@ -1,12 +1,15 @@
 // The Long Dark (designer, 2026-12-27; docs/SHADE_FAMILY.md): ☠, Spiritual, the apex of the Shade family (`family: 'shade'`).
 // The town's lights go out a quarter at a time, and out of each dark quarter comes one of the family. A plain Kill.
 //
-// The rules (toughness 4; 6 in the dark, none in the light; +1 for each of its family alive, in the light too):
-//   Lights Out       the map is four quarters. As the round it rises in ends one goes dark, every light in it but the van's
-//                    headlights (rooms too), and another every 2 rounds. Which one is by lot, and known ahead (the row).
+// The rules (toughness 4; 6 in the dark, none in the light):
+//   Behind its own   while any of its family is out, or due to re-form, nothing touches it: it can't be aimed at, and traps,
+//                    fire and brews do it no harm either.
+//   Lights Out       the map is four quarters. As it rises one goes dark, every light in it but the van's
+//                    headlights (rooms too), and another every round. Which one is by lot, and known ahead (the row).
 //   Its family       each time, the next in line rises in the dark quarter: a Shade, another Shade, a Lesser Gloam, a
 //                    Lesser Snuffer. At most three out at once: the next waits until there's room.
-//   Killed in the light, one of them is gone for good. Killed in the dark, it re-forms as the round ends.
+//   Killed in the light, one of them is gone for good. Killed in the dark, it re-forms as the round ends,
+//                    once: a second death is for good wherever it falls.
 //   The Substation   beside it, on your turn, no die, once a round: throw the breaker, and a dark quarter, by lot, comes
 //                    back on. Once a quarter: gone dark again, it stays dark.
 //   When the Long Dark falls, what's left of its family goes with it, and the lights come back.
@@ -18,6 +21,11 @@
 //      `lesser-snuffer`, with about half the health of the real ones.)
 //   3. The block that comes back on is chosen at random. Elderwood Manor and Cape Lament are to get a Substation.
 //   4. No balance runs until the whole family is built.
+//   5. (After the first balance run, S teams winning 90%:) a quarter every round, not every 2; and untouchable while any
+//      of its family is alive, where each only made it 1 tougher.
+//      Found in testing that (2026-12-27): the first quarter goes dark as it rises, not as that round ends (an S team killed
+//      it before any of its family came); and the dark gives each back once (a team with no lights killed the same Shades
+//      for ever).
 //
 // Its family are minions (minions.js: `minion`, one log line a turn) with `darkOf`: its id.
 // monster.night: { dark: [quarters], used: [quarters switched back on once], next: { q, round } | null, last (the last to
@@ -29,11 +37,14 @@ import { armMonster } from './equipmentPlay.js';
 import { litAt } from './light.js';
 import { cellLabel } from '../core/state.js';
 
-export const LONG_DARK_DEFAULTS = { every: 2, most: 3, line: ['shade', 'shade', 'lesser-gloam', 'lesser-snuffer'] };
+export const LONG_DARK_DEFAULTS = { atRise: true, backs: 1, every: 1, most: 3, line: ['shade', 'shade', 'lesser-gloam', 'lesser-snuffer'] };
 export const longDarkOf = (kind) => (MONSTER_BY_ID[kind]?.longDark ? { ...LONG_DARK_DEFAULTS, ...MONSTER_BY_ID[kind].longDark } : null);
 export const isLongDark = (monster) => !!longDarkOf(monster?.kind) && !monster.minion;
 export const theLongDark = (state) => (state.monsters ?? []).find(isLongDark) ?? null;
 export const familyOf = (state, monster) => (state.monsters ?? []).filter((m) => m.darkOf === monster.id);
+// How many stand between it and the team: those out, and those the dark is keeping until the round ends.
+export const guards = (state, monster) => familyOf(state, monster).length + (monster.night?.back?.length ?? 0);
+export const veiled = (monster) => isLongDark(monster) && (monster.shield ?? 0) > 0;
 const nightOf = (monster) => (monster.night ??= { dark: [], used: [], next: null, last: -1, due: 0, raised: 0, back: [] });
 
 export const QUARTERS = ['north-west', 'north-east', 'south-west', 'south-east'];
@@ -92,7 +103,7 @@ function raise(state, board, monster, kind, cell, ctx, events, line) {
   return m;
 }
 
-// The round is over (monsters.js monstersAct, after everyone has acted): what was killed in the dark re-forms, the next
+// It rises (monsters.js spawnMonsters), or the round is over (monstersAct, after everyone has acted): what was killed in the dark re-forms, the next
 // quarter goes dark, the next in line rises. Returns those that rose (they still have to roll).
 export function nightFalls(state, board, ctx, events) {
   const monster = theLongDark(state);
@@ -100,7 +111,7 @@ export function nightFalls(state, board, ctx, events) {
   const spec = longDarkOf(monster.kind), night = nightOf(monster), out = [];
   for (const b of night.back.splice(0)) {
     const cell = reform(state, board, b.cell);
-    if (cell >= 0) out.push(raise(state, board, monster, b.kind, cell, ctx, events, (n, at) => `The dark gives the ${n} back: it re-forms at ${at}. Kill it in the light and it stays dead.`));
+    if (cell >= 0) { const m = raise(state, board, monster, b.kind, cell, ctx, events, (n, at) => `The dark gives the ${n} back: it re-forms at ${at}.${spec.backs ? ' Not a second time.' : ''}`); m.returns = b.returns; out.push(m); }
     else night.back.push(b);
     if (cell < 0) break;
   }
@@ -117,9 +128,9 @@ export function nightFalls(state, board, ctx, events) {
   while (night.raised < night.due && familyOf(state, monster).length + night.back.length < spec.most) {
     const cell = riseIn(state, board, night.last, monster.pos);
     if (cell < 0) break;
-    out.push(raise(state, board, monster, spec.line[night.raised++], cell, ctx, events, (n, at) => `Out of the dark comes a ${n}, at ${at}. While it lives, the ${MONSTER_BY_ID[monster.kind].name} is 1 tougher.`));
+    out.push(raise(state, board, monster, spec.line[night.raised++], cell, ctx, events, (n, at) => `Out of the dark comes a ${n}, at ${at}. While it lives, nothing touches the ${MONSTER_BY_ID[monster.kind].name}.`));
   }
-  monster.shield = familyOf(state, monster).length;
+  monster.shield = guards(state, monster);
   return out;
 }
 
@@ -128,9 +139,16 @@ export function memberFalls(state, board, member, ctx) {
   const monster = (state.monsters ?? []).find((m) => m.id === member.darkOf);
   if (!monster) return;
   const name = MONSTER_BY_ID[member.kind].name;
-  monster.shield = familyOf(state, monster).length;
-  if (litAt(state, board, member.pos)) { ctx.log(state, `The ${name} burns away in the light: it won't be back.`); return; }
-  nightOf(monster).back.push({ kind: member.kind, cell: member.pos });
+  if (litAt(state, board, member.pos)) { ctx.log(state, `The ${name} burns away in the light: it won't be back.`); monster.shield = guards(state, monster); if (!monster.shield) ctx.log(state, `Nothing stands before the ${MONSTER_BY_ID[monster.kind].name} now: it can be hurt.`); return; }
+  const backs = longDarkOf(monster.kind).backs, returns = (member.returns ?? 0) + 1;
+  if (backs && returns > backs) {
+    monster.shield = guards(state, monster);
+    ctx.log(state, `The ${name} falls a second time, and the dark has nothing left of it: it won't be back.`);
+    if (!monster.shield) ctx.log(state, `Nothing stands before the ${MONSTER_BY_ID[monster.kind].name} now: it can be hurt.`);
+    return;
+  }
+  nightOf(monster).back.push({ kind: member.kind, cell: member.pos, returns });
+  monster.shield = guards(state, monster);
   ctx.log(state, `The ${name} fell in the dark, and the dark keeps it: it re-forms as this round ends.`);
 }
 // The Long Dark has fallen: its family goes with it, and the lights come back on.
@@ -168,7 +186,7 @@ export function relight(state, board, pl, log, randInt, events) {
 // What the monster row shows.
 export function longDarkStatus(state, monster) {
   if (!isLongDark(monster)) return '';
-  const night = monster.night ?? {}, n = familyOf(state, monster).length;
+  const night = monster.night ?? {}, n = guards(state, monster);
   const next = night.next ? `next: the ${QUARTERS[night.next.q]}, ${night.next.round <= state.round ? 'as this round ends' : `in ${night.next.round - state.round} round${night.next.round - state.round === 1 ? '' : 's'}`}` : '';
-  return [n ? `Family: +${n} toughness` : '', night.dark?.length ? `Dark: ${night.dark.map((q) => QUARTERS[q]).join(', ')}` : 'Every quarter lit', next].filter(Boolean).join(' · ');
+  return [n ? `Can’t be hurt: ${n} of its family left` : 'Can be hurt', night.dark?.length ? `Dark: ${night.dark.map((q) => QUARTERS[q]).join(', ')}` : 'Every quarter lit', next].filter(Boolean).join(' · ');
 }

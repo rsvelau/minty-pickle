@@ -13,6 +13,7 @@
 //   TOC_GRADE=B: a TOC (game/toc.js) with every stat at that grade; TOC_STAT=speed:A,fighting:S sets single stats (on
 //   top of TOC_GRADE, or alone). The TOC's members aren't seated: only their grades count.
 //   CONFIG='{"equipmentFind":1}': any game setting (rules.js DEFAULT_CONFIG).
+//   FROM=100: other games than the usual ones (every run plays the same seeds, so a second look at a number needs this).
 //   TURNS=8: rounds before midnight (default: the game's own).
 //   SURVIVORS=1 seats four survivors dealt for a 1★ fight (2…5 for more stars).
 //   SYNERGY=tripwire:SS,profiler:A gives the hunt those synergies (every hunter, the TOC, Home Base: game/synergies.js);
@@ -65,6 +66,7 @@ const MAP_NAME = process.env.MAP ?? 'hawthorn-bend';
 const MAP = JSON.parse(readFileSync(new URL(`../src/maps/${MAP_NAME}.json`, import.meta.url)));
 const GAMES = Number(process.argv[2] ?? 8);
 const ONLY = process.argv[3] && process.argv[3] !== 'all' ? process.argv[3].split(',') : null;
+const FROM = Number(process.env.FROM ?? 0);
 const SIZES = (process.argv[4] ?? '1,2,3,4').split(',').map(Number);
 const MAX_ROUNDS = 60;
 const TRACE = process.env.TRACE === '1';   // print every log line of each game
@@ -239,7 +241,7 @@ const skillTotals = {}, useTotals = {};
 const t0 = Date.now();
 for (const id of ids) {
   for (const n of SIZES) {
-    const games = Array.from({ length: GAMES }, (_, k) => play(id, n, 1000 + k * 7919 + n * 31));
+    const games = Array.from({ length: GAMES }, (_, k) => play(id, n, 1000 + (k + FROM) * 7919 + n * 31));
     const tally = (f) => games.filter(f).length;
     rows.push({
       monster: MONSTER_BY_ID[id].name, players: n,

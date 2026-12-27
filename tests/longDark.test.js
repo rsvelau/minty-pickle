@@ -19,11 +19,13 @@ import { nightFalls, familyOf, quarterOf, relightable, longDarkStatus } from '..
 const L = MONSTER_BY_ID['long-dark'];
 const MAP = JSON.parse(readFileSync(new URL('../src/maps/hawthorn-bend.json', import.meta.url)));
 
-function setup(players = 4) {
+function setup(players = 4, risen = false) {
   const { grid: g } = gridFromMap(MAP);
   const board = createBoard(g);
   const { state } = newGame(board, { seed: 5, startMode: 'midnight', config: { players, monsterPick: 'long-dark' } });
   const monster = state.monsters.find((m) => m.kind === 'long-dark');
+  // (Unless `risen`: as it was before its first quarter went dark, so each test can call the nights itself.)
+  if (!risen) { state.monsters = [monster]; delete monster.night; monster.shield = 0; state.lampsOut = []; board.syncLamps(state); }
   const logs = [];
   const ctx = { state, log: (_, t) => logs.push(t), randInt: () => 0 };
   const night = (round = state.round) => { state.round = round; const r = nightFalls(state, board, ctx, []); refreshShades(state, board); return r; };
@@ -45,7 +47,7 @@ test('the card: 40 health, toughness 4, 3 dice, ☠; the Shade\'s evidence exact
   for (const id of ['lesser-gloam', 'lesser-snuffer']) assert.deepEqual([MONSTER_BY_ID[id].badge, MONSTER_BY_ID[id].summonOnly, MONSTER_BY_ID[id].raider], [1, true, undefined]);
 });
 
-test('a quarter goes dark as it rises, then one every 2 rounds, rooms and all; each raises the next, in the dark', () => {
+test('a quarter goes dark as it rises, then one every round, rooms and all; each raises the next, in the dark', () => {
   const s = setup();
   assert.deepEqual(s.night().map((m) => m.kind), ['shade']);
   const q = s.monster.night.dark[0];
@@ -53,43 +55,59 @@ test('a quarter goes dark as it rises, then one every 2 rounds, rooms and all; e
   const m = familyOf(s.state, s.monster)[0];
   assert.equal(litAt(s.state, s.board, m.pos), false);
   assert.equal(quarterOf(s.g, m.pos), q);
-  assert.deepEqual(s.night(s.R + 1), []);
-  assert.deepEqual(s.night(s.R + 2).map((x) => x.kind), ['shade']);
-  assert.deepEqual(s.night(s.R + 4).map((x) => x.kind), ['lesser-gloam']);
-  assert.deepEqual(s.night(s.R + 6), [], 'three out already: the next waits');
+  assert.deepEqual(s.night(s.R + 1).map((x) => x.kind), ['shade']);
+  assert.deepEqual(s.night(s.R + 2).map((x) => x.kind), ['lesser-gloam']);
+  assert.deepEqual(s.night(s.R + 3), [], 'three out already: the next waits');
   assert.equal(s.monster.night.dark.length, 4);
-  assert.match(longDarkStatus(s.state, s.monster), /^Family: \+3 toughness · Dark: /);
+  assert.match(longDarkStatus(s.state, s.monster), /^Can’t be hurt: 3 of its family left · Dark: /);
 });
 
-test('its family shields it, in the light too; killed in the light one is gone, and the one that waited comes', () => {
+test('behind its family nothing touches it, in the light too; killed in the light one is gone, and the one that waited comes', () => {
   const s = setup();
-  for (const r of [0, 2, 4, 6]) s.night(s.R + r);
+  for (const r of [0, 1, 2, 3]) s.night(s.R + r);
   s.monster.pos = s.cell(false);
   refreshShades(s.state, s.board);
-  assert.equal(toughnessOf(s.monster), 4 + 2 + 3);
+  assert.equal(toughnessOf(s.monster), Infinity);
   s.state.lights = [{ kind: 'salt', seat: 0, until: 99, at: s.monster.pos, cells: [s.monster.pos] }];
   refreshShades(s.state, s.board);
-  assert.equal(toughnessOf(s.monster), 3);
+  assert.equal(toughnessOf(s.monster), Infinity);
+  s.kill(s.monster);   // (what ignores toughness too)
+  assert.equal(s.monster.hp, 40);
   const m = familyOf(s.state, s.monster)[0];
   s.state.lights.push({ kind: 'lantern', seat: 0, until: 99, at: m.pos, cells: [m.pos] });
   s.kill(m);
-  assert.equal(toughnessOf(s.monster), 2);
-  assert.deepEqual(s.night(s.R + 7).map((x) => x.kind), ['lesser-snuffer']);
+  assert.equal(toughnessOf(s.monster), Infinity, 'two left');
+  assert.deepEqual(s.night(s.R + 4).map((x) => x.kind), ['lesser-snuffer']);
+  for (const f of familyOf(s.state, s.monster)) { s.state.lights.push({ kind: 'lantern', seat: 0, until: 99, at: f.pos, cells: [f.pos] }); s.kill(f); }
+  assert.equal(toughnessOf(s.monster), 0);
+  s.kill(s.monster);
+  assert.equal(s.state.won, true);
 });
 
-test('killed in the dark, it re-forms as the round ends', () => {
+test('as it rises a quarter is dark already, and one of its family stands before it', () => {
+  const s = setup(4, true);
+  assert.deepEqual([s.monster.night.dark.length, s.kinds(), toughnessOf(s.monster)], [1, ['shade'], Infinity]);
+  assert.ok(familyOf(s.state, s.monster)[0].intents.length);
+});
+
+test('killed in the dark, it re-forms as the round ends, once', () => {
   const s = setup();
   s.night();
   const m = familyOf(s.state, s.monster)[0], at = m.pos;
   s.kill(m);
   assert.deepEqual(s.kinds(), []);
+  assert.equal(toughnessOf(s.monster), Infinity, 'the one the dark is keeping still counts');
   assert.ok(!s.state.won);
-  assert.deepEqual(s.night(s.R + 1).map((x) => [x.kind, x.pos, x.hp]), [['shade', at, 8]]);
+  assert.deepEqual(s.night(s.R + 1).map((x) => [x.kind, x.pos, x.hp])[0], ['shade', at, 8]);
+  s.kill(s.state.monsters.find((x) => x.darkOf && x.pos === at));   // a second time in the dark: for good
+  assert.deepEqual(s.monster.night.back, []);
+  assert.equal(s.monster.shield, 1, 'only the second Shade is left');
 });
 
 test('when it falls its family goes with it, the lights come back and the night is won', () => {
   const s = setup();
-  for (const r of [0, 2]) s.night(s.R + r);
+  s.night();
+  s.monster.shield = 0;   // (as if its guard were down)
   s.kill(s.monster);
   assert.deepEqual(s.state.monsters, []);
   assert.deepEqual(s.state.lampsOut, []);
@@ -127,7 +145,7 @@ test('the Substation: a dark quarter comes back on, once a round, each once', ()
   const pl = s.state.players[s.state.cur];
   pl.pos = breakerCells(s.g).find((c) => !s.state.monsters.some((m) => m.pos === c));
   assert.match(breakerError(s.state, s.board, pl), /no quarter/);
-  for (const r of [0, 2]) s.night(s.R + r);
+  for (const r of [0, 1]) s.night(s.R + r);
   const dark = [...s.monster.night.dark];
   assert.ok(applyAction(s.state, s.board, { type: 'breaker', seat: pl.seat }).ok);
   assert.equal(s.monster.night.dark.length, 1);
@@ -136,7 +154,7 @@ test('the Substation: a dark quarter comes back on, once a round, each once', ()
   assert.match(breakerError(s.state, s.board, pl), /once a round/);
   s.state.round++;
   assert.ok(applyAction(s.state, s.board, { type: 'breaker', seat: pl.seat }).ok);
-  for (const r of [4, 6, 8, 10]) s.night(s.R + r);
+  for (const r of [2, 3, 4, 5, 6, 7]) s.night(s.R + r);
   assert.equal(relightable(s.state).length, 2);
   assert.equal(s.monster.night.dark.length, 4, 'they can go out again');
 });

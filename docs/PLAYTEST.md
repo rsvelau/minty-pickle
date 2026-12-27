@@ -32,6 +32,118 @@ play its team as one.
 Follow streets is off for the bot (its routes don't know the road's lanes; every marker is reachable
 either way). **Win rates measure this bot, not good players**: read them as relative difficulty.
 
+## The Shade family, second balance run, and the older monsters at 10 games a grade (2026-12-27)
+
+The designer's numbers went on as "With 4 investigators" rules, and the Long Dark got its new rule (untouchable while any of
+its family is left; a quarter each round). Two more changes came out of testing it: its first quarter goes dark as it rises
+(an S team had killed it before any of its family came), and the dark gives each of its family back once (teams with few
+lights killed the same Shades for ever: 60% at S and SS whatever the numbers).
+
+**Every run of tools/playtest.mjs plays the same seeds**, so running it again proves nothing: `FROM=100` plays other games.
+
+| Monster | Card | All D | All C | All B | All A | All S | All SS | By the rule |
+|---|---|---|---|---|---|---|---|---|
+| Shade | ★ | 90% | 100% | 100% | 100% | 100% | 100% | ★ |
+| Gloam | ★★ | 70% | 100% | 100% | 100% | 100% | 100% | ★★ |
+| Twin Shades | ★★★ | 30% | 60% | 100% | 100% | 100% | 100% | ★★★ |
+| Snuffer | ★★★★ | 10% | 30% | 70% | 100% | 100% | 100% | ★★★★ |
+| Umbra | ★★★★★ | 0% | 0% | 0% | 60% | 100% | 100% | ★★★★★ |
+| Long Dark | ☠ | 0% | 10% | 0% | 80% | 90% | 70% | ★★★★ |
+| Hidebehind | ★★ | 70% | 90% | 100% | 100% | 100% | 100% | ★★ |
+| Kage-onna | ★★★ | 40% | 70% | 100% | 100% | 100% | 100% | ★★★ |
+| Borrowed Shadow | ★★★★ | 50% | 60% | 70% | 100% | 100% | 100% | ★★★★ |
+
+| Team | Wins | Clean wins | Dead per win | Injury tiers home per win | At Death's Door per win |
+|---|---|---|---|---|---|
+| All D | 40% | 16% | 0.48 | 3.73 | 0.14 |
+| All C | 58% | 26% | 0.50 | 3.14 | 0.12 |
+| All B | 71% | 44% | 0.27 | 3.20 | 0.13 |
+| All A | 93% | 66% | 0.23 | 2.95 | 0.13 |
+| All S | 99% | 86% | 0.10 | 2.55 | 0.06 |
+| All SS | 97% | 76% | 0.06 | 3.14 | 0.16 |
+
+Fresh games (`FROM=100`, 20 each) at the grades that decide the stars:
+
+| Monster | Patch | Team | Wins | Clean | Cost (dead / tiers / Death's Door per win) |
+|---|---|---|---|---|---|
+| borrowed-shadow | `fresh` | A | 20 | 15 | 0.3 / 2.2 / 0.0 |
+| borrowed-shadow | `fresh` | B | 18 | 10 | 0.3 / 4.1 / 0.3 |
+| gloam | `fresh` | C | 19 | 13 | 0.3 / 2.9 / 0.2 |
+| gloam | `fresh` | D | 16 | 5 | 0.6 / 3.6 / 0.4 |
+| hidebehind | `fresh` | C | 18 | 10 | 0.4 / 3.2 / 0.2 |
+| hidebehind | `fresh` | D | 8 | 3 | 0.8 / 2.4 / 0.1 |
+| kage-onna | `fresh` | B | 20 | 10 | 0.1 / 3.6 / 0.1 |
+| kage-onna | `fresh` | C | 16 | 9 | 0.3 / 2.9 / 0.1 |
+| long-dark | `fresh` | A | 11 | 5 | 0.9 / 3.2 / 0.2 |
+| long-dark | `fresh` | S | 16 | 9 | 0.7 / 2.7 / 0.1 |
+| long-dark | `fresh` | SS | 17 | 12 | 0.6 / 2.2 / 0.0 |
+| snuffer | `fresh` | A | 19 | 13 | 0.3 / 2.5 / 0.0 |
+| snuffer | `fresh` | B | 12 | 5 | 0.2 / 4.5 / 0.3 |
+| twin-shades | `fresh` | B | 19 | 10 | 0.3 / 3.9 / 0.2 |
+| twin-shades | `fresh` | C | 15 | 5 | 0.6 / 3.7 / 0.2 |
+| umbra | `fresh` | A | 11 | 4 | 0.5 / 3.4 / 0.3 |
+| umbra | `fresh` | S | 18 | 11 | 0.3 / 1.9 / 0.0 |
+
+The Gloam, Kage-onna and the Borrowed Shadow come out a little easy on fresh games. Tried (`FROM=200`, 30 each), not on the
+cards yet:
+
+| Monster | Patch | Team | Wins | Clean | Cost (dead / tiers / Death's Door per win) |
+|---|---|---|---|---|---|
+| borrowed-shadow | `{"fourPlayers":{"dice":3,"hp":46}}` | A | 29 | 24 | 0.1 / 2.5 / 0.1 |
+| borrowed-shadow | `{"fourPlayers":{"dice":3,"hp":46}}` | B | 23 | 5 | 0.8 / 3.7 / 0.3 |
+| borrowed-shadow | `{"fourPlayers":{"dice":3,"hp":58}}` | A | 29 | 21 | 0.1 / 2.9 / 0.2 |
+| borrowed-shadow | `{"fourPlayers":{"dice":3,"hp":58}}` | B | 21 | 5 | 0.8 / 4.3 / 0.4 |
+| gloam | `{"fourPlayers":{"dice":1,"hp":30}}` | C | 24 | 13 | 0.2 / 3.8 / 0.3 |
+| gloam | `{"fourPlayers":{"dice":1,"hp":30}}` | D | 17 | 5 | 0.7 / 4.1 / 0.4 |
+| kage-onna | `{"fourPlayers":{"dice":2,"hp":28}}` | B | 28 | 10 | 0.3 / 4.0 / 0.3 |
+| kage-onna | `{"fourPlayers":{"dice":2,"hp":28}}` | C | 13 | 3 | 1.2 / 3.1 / 0.2 |
+
+The 32 older monsters whose stars the 4-game run had disagreed with, at 10 games a grade (no star changed):
+
+| Monster | Card | All D | All C | All B | All A | All S | All SS | By the rule |
+|---|---|---|---|---|---|---|---|---|
+| Werewolf | ★★★★ | 10% | 30% | 90% | 100% | 100% | 100% | ★★★ |
+| Prime Werewolf | ☠ | 0% | 0% | 0% | 90% | 60% | 100% | ★★★★ |
+| Pack of Barghests | ★★★ | 50% | 60% | 10% | 80% | 90% | 100% | ★★★★ |
+| Alpha Pack of Barghests | ☠ | 10% | 50% | 60% | 70% | 80% | 100% | ★★★★★ |
+| Skinwalker | ★★★ | 60% | 90% | 100% | 100% | 100% | 100% | ★★ |
+| Wendigo | ★★★★ | 60% | 80% | 100% | 100% | 100% | 100% | ★★ |
+| Banshee | ★★★ | 40% | 70% | 100% | 100% | 100% | 100% | ★★★ |
+| Ushi-Oni | ★★★ | 50% | 80% | 90% | 100% | 100% | 100% | ★★ |
+| Redcap | ★★★ | 20% | 70% | 80% | 100% | 100% | 100% | ★★★ |
+| Red Monarch | ☠ | 0% | 0% | 0% | 40% | 100% | 100% | ★★★★★ |
+| Poltergeist | ★★★ | 60% | 90% | 90% | 100% | 100% | 100% | ★★ |
+| White Lady | ★★★ | 40% | 80% | 100% | 100% | 100% | 100% | ★★ |
+| Strigoi | ★★★ | 0% | 50% | 80% | 100% | 100% | 100% | ★★★ |
+| Adze | ★★★★★ | 0% | 30% | 60% | 100% | 100% | 100% | ★★★★ |
+| Shadow People | ★★★ | 70% | 40% | 70% | 100% | 100% | 100% | ★★★★ |
+| Shambler | ★★★ | 70% | 90% | 90% | 100% | 100% | 80% | ★★ |
+| Lesser Rakshasa | ★★★★ | 60% | 90% | 100% | 100% | 100% | 100% | ★★ |
+| Mare | ★★ | 30% | 60% | 100% | 100% | 100% | 100% | ★★★ |
+| Mother of Mares | ☠ | 0% | 0% | 0% | 80% | 100% | 100% | ★★★★ |
+| Preta | ★★ | 50% | 80% | 90% | 100% | 100% | 100% | ★★ |
+| Ankou | ★★ | 40% | 40% | 90% | 100% | 100% | 100% | ★★★ |
+| Jiangshi | ★★ | 40% | 50% | 100% | 80% | 80% | 100% | ★★★ |
+| Ghūl | ★★ | 40% | 80% | 100% | 100% | 100% | 100% | ★★ |
+| Kuchisake-onna | ★★ | 30% | 60% | 100% | 100% | 100% | 100% | ★★★ |
+| Manananggal | ★★ | 20% | 70% | 90% | 100% | 100% | 100% | ★★★ |
+| La Llorona | ★★ | 60% | 70% | 100% | 100% | 100% | 100% | ★★★ |
+| Pishtaco | ★★★ | 20% | 60% | 100% | 100% | 100% | 100% | ★★★ |
+| Corrupted Yaksha | ★★★★ | 40% | 50% | 90% | 100% | 100% | 100% | ★★★ |
+| Ahool | ★★★★ | 40% | 50% | 90% | 100% | 100% | 100% | ★★★ |
+| Night Hag | ★★★★ | 0% | 30% | 90% | 100% | 100% | 100% | ★★★ |
+| Erlking | ★★ | 50% | 50% | 70% | 100% | 90% | 100% | ★★★★ |
+| Nachzehrer | ★★★ | 0% | 50% | 100% | 100% | 100% | 100% | ★★★ |
+
+| Team | Wins | Clean wins | Dead per win | Injury tiers home per win | At Death's Door per win |
+|---|---|---|---|---|---|
+| All D | 33% | 8% | 0.72 | 4.48 | 0.29 |
+| All C | 56% | 22% | 0.55 | 4.01 | 0.25 |
+| All B | 79% | 38% | 0.28 | 4.22 | 0.27 |
+| All A | 95% | 66% | 0.19 | 3.24 | 0.16 |
+| All S | 97% | 79% | 0.18 | 2.52 | 0.07 |
+| All SS | 99% | 73% | 0.19 | 3.07 | 0.13 |
+
 ## The Shade family, first balance run (2026-12-27)
 
 10 games a grade, expert bots, 4 investigators, no TOC, Hawthorn Bend. Cards as first built; no card changed yet.

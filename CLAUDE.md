@@ -32,7 +32,8 @@ this file is the working guide.
   e.g. `BOT=expert node tools/playtest.mjs 10 lesser-rakshasa 4`. Env options:
   `TEAM_GRADE=C` (four investigators, every stat at that grade), `TEAM_STAT=sleuthing:S` (override single stats),
   `CARD='{"<monster id>":{"hp":12}}'` (patch a card), `SURVIVORS=n`, `LAYOUT=random`, `REPLAY=1` (verify replays),
-  `TRACE=1` (full log), `EVENTS_OUT=file` (Event cards drawn per game).
+  `TRACE=1` (full log), `EVENTS_OUT=file` (Event cards drawn per game),
+  `FROM=100` (other games: every run plays the same seeds, so check a tuned number on fresh ones).
 - **Balance testing (designer's rule): always test teams of all D, all C, all B, all A and all S** (`TEAM_GRADE=<g>`,
   **10 games per monster** at 4 players; designer, 2026-12-04: 10% of the old 100, still every grade D-S). Starter-only
   results are not useful for balance; report a table by grade. With 10 games a row moves about ±15 points by chance:

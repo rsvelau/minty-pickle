@@ -14,6 +14,8 @@ grade either side by chance.
 
 2026-12-27 · 4 games per cell (1440 games) · expert bots · 4 investigators
 
+(The Shade family was made harder after this run, and 32 others were run again at 10 games: docs/PLAYTEST.md.)
+
 | Monster | Card | All D | All C | All B | All A | All S | All SS | By the rule |
 |---|---|---|---|---|---|---|---|---|
 | Werewolf | ★★★★ | 25% | 0% | 100% | 100% | 100% | 100% | ★★★ |

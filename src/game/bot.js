@@ -59,7 +59,7 @@ import { HANDFULS, counts } from './duppy.js';
 import { isGloam } from './gloam.js';
 import { isSnuffer, breakerCells } from './snuffer.js';
 import { isUmbra, knows, lightKey } from './umbra.js';
-import { isLongDark, relightable, quarterError } from './longDark.js';
+import { isLongDark, relightable, quarterError, veiled } from './longDark.js';
 import { hidesBehind, flanked, opposite } from './hidebehind.js';
 import { inWall, outCell, roomsOf, insideHouse } from './kage.js';
 import { questionLive, answerOf, hasCandy, faithNeed, asks, interestOf } from './kuchisake.js';
@@ -595,6 +595,17 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const mine = d[pl.pos] ?? -1;
       const closer = state.players.filter((p) => p !== pl && p !== stuck && !p.dead && !p.dying && (d[p.pos] ?? -1) >= 0 && (mine < 0 || d[p.pos] < mine)).length;
       if (mine >= 0 && (stuck.drowning !== undefined || closer < 2)) { fighting = true; return by.length ? by : [stuck.pos]; }
+    }
+    // The Long Dark, behind its family (longDark.js): burn them in the light. One standing in it first; with a light to
+    // hand, the nearest; no light, a pool of it, for them to come out into; none left, the nearest.
+    if (expert && state.monsters.some(veiled)) {
+      const kin = state.monsters.filter((m) => m.darkOf && m.pos >= 0).sort((a, b) => cellRange(g, pl.pos, a.pos) - cellRange(g, pl.pos, b.pos));
+      const lit = kin.find((m) => litAt(state, board, m.pos));
+      const bright = pl.inventory.equipment.some((it) => (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).some((a) => a.fx?.light && a.fx.target !== 'monster'));
+      const pools = lit || bright || (kin[0] && cellRange(g, pl.pos, kin[0].pos) <= RANGE.close) ? [] : lightPools().filter((c) => c === pl.pos || (distTo(c)[pl.pos] ?? -1) >= 0);
+      if (pools.length) return pools;
+      const to = lit ?? kin[0];
+      if (to) { fighting = true; return [to.pos]; }
     }
     // A summoned minion (minions.js) close by: it has to die before the night is won, so fight it. (It isn't the
     // hunted monster: the bots know only what the Casebook shows.)
@@ -1894,7 +1905,10 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         : fx.toughDown || fx.immobile || fx.halve || fx.blind ? 2 : 0;
       // Several monsters at once (the Prime Werewolf's pack; 2026-12-06): finish one off (its dice and its Pack bonus
       // are gone with it), lean on the most worn-down one, and silver on the Prime also stops that round's Alpha’s Hide.
-      const crowd = realMonsters(state).length > 1 && m.hp !== null && m.hp > 0
+      // (One of the Long Dark's, killed in the dark, is back as the round ends: hardly worth the dice.)
+      const wasted = m.darkOf && !m.returns && m.hp !== null && through >= m.hp && !litAt(state, board, m.pos);
+      if (wasted) through *= 0.3;
+      const crowd = !wasted && realMonsters(state).length > 1 && m.hp !== null && m.hp > 0
         ? (through >= m.hp ? 6 + MONSTER_BY_ID[m.kind].badge : 3 * Math.min(1, through / m.hp)) : 0;
       const hide = weak && m.silverRound !== state.round && mc.abilities.some((x) => x.name === 'Alpha’s Hide' && !m.disabled?.[x.name]) ? 3 : 0;
       // The Mare (2026-12-14): a blow from beside its rider that gets through (or Iron or Magic) throws it off.
@@ -1945,7 +1959,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const card = MONSTER_BY_ID[m.kind];
       const weakened = (card.shadowBound || card.hag?.lit || (hidesBehind(m) && flanked(state, board, m.pos))) && (isUmbra(m) ? m.shadow !== 'lit' : !litAt(state, board, m.pos));   // the Shade, the Gloam, the Night Hag; the Hidebehind with someone on both sides
       for (const e of lights) {
-        if (!spare(e)) continue;
+        if (!spare(e) && !m.darkOf) continue;   // (one of the Long Dark's: only a kill in the light counts)
         const kind = fxOf(e).light.kind;
         const far = kind === 'flare' && !flareLit(state, board, m) && [pl, ...mates].some((o) => cellRange(g, o.pos, m.pos) > RANGE.mid && canSee(g, o.pos, m.pos)
           && o.inventory.equipment.some((it) => EQUIPMENT_BY_ID[it.id]?.abilities.some((a) => a.range === 'mid' && a.fx?.dmg !== undefined)));
