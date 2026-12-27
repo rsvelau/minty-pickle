@@ -45,13 +45,13 @@ test('after rolling: the lowest dice that meet the requirement, and a monster in
   const s = setup();
   s.give(s.pl, ['powerful-flashlight']);
   s.roll([2, 6, 4]);
-  const ill = s.find(s.pl, 'Illuminate');
+  const ill = s.find(s.pl, 'Spotlight');
   assert.equal(ill.status, 'now');
   assert.deepEqual(ill.action.dice, [0], 'the 2: lowest that works');
-  // Blind needs a 6 and a monster at Close: the werewolf is 3 away.
+  // Blind needs a 6 and a monster within Mid: the werewolf is 3 away.
   const blind = s.find(s.pl, 'Blind');
   assert.equal(blind.status, 'almost');
-  assert.match(blind.why, /No monster in Close range/);
+  assert.match(blind.why, /No monster in Mid range/);
   s.monster.pos = s.g.index(11, 5);
   assert.equal(s.find(s.pl, 'Blind').status, 'now');
   assert.deepEqual(s.find(s.pl, 'Blind').action.dice, [1]);

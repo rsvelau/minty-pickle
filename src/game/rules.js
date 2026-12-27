@@ -24,6 +24,7 @@ import { answer as answerReaction } from './reactions.js';
 import { lookAround, lookAtCells, teamLooks } from './sight.js';
 import { speedMod, gradeIn, sightRange, obolDraw, evidenceSkill, luckLeft, luckPerGame } from './stats.js';
 import { playerLit } from './light.js';
+import { lightsTurnStart, lanternDraw, flareSteps } from './lights.js';
 import { calc, termText } from './calc.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { objectiveLive, knownMonster } from './objectives/scripts.js';
@@ -79,7 +80,8 @@ import {
 // 7: The game carries its players' characters (state.characters), so it loads after one leaves the roster.
 // 8: Clue places (cluePlaces.js): a fitting card is dealt first, and a found card's picture may show elsewhere
 //    (mystery.found[].shown). Saves from before load as they were (no `shown`: the picture is where it was found).
-export const RULES_VERSION = 8;
+// 9: The light-source Equipment lights the board (lights.js; state.lights) instead of changing dice.
+export const RULES_VERSION = 9;
 
 // Bring a saved state from an older version up to date (saveFormat.readSave
 // calls this). One step per version.
@@ -140,6 +142,7 @@ export function migrateState(state) {
   if (state.decks?.events) state.decks.events = state.decks.events.filter((id) => !EVENT_BY_ID[id]?.off);
   // Saved before markers hid until seen (sight.js): nothing was recorded as seen, so keep showing them all.
   if (state.seenMarkers === undefined && state.markerSight === undefined) state.markerSight = false;
+  if (v < 9) v = 9;
   // Faith (2026-12-03): a character saved before it existed is D in it.
   for (const c of Object.values(state.characters ?? {})) if (c?.stats && !c.stats.faith) c.stats.faith = FAITH_DEFAULT;
   realignEvidence(state);
@@ -595,6 +598,7 @@ function applyActionNow(state, board, action) {
       if (state.phase !== 'idle') return fail('cannot roll now');
       const pl = curPlayer(state);
       if (pl.hiding) comeOut(state, pl, { log }, events);   // rolling brings a hidden player out
+      lightsTurnStart(state, pl);                    // a light held up until their next turn goes down (lights.js)
       const lim = turnLimits(state, board, pl);
       delete pl.turnLit;                             // (old saves: light is read at the moment a rule uses it now)
       pl.defense = [];                               // last turn's defense is spent
@@ -1896,7 +1900,9 @@ function investigate(state, board, i, events, { again = false } = {}) {
     log(state, type ? `${who(state)} investigated ${label(board, i)} and took the exposed ${OBOLS[type].label} Obol.` : `${who(state)} investigated ${label(board, i)}: nothing, as exposed.`);
   } else if (state.bag.length) {
     // Sleuthing A and up: draw more, keep the best (the player chooses: 'keepObols').
-    const { draw, keep, peek } = obolDraw(state, pl);
+    const { draw: own, keep, peek } = obolDraw(state, pl);
+    const lamp = state.bag.length > 1 && !state.script?.obols?.[i] ? lanternDraw(state, board, i) : 0;   // the Kerosene Lantern set down (lights.js)
+    const draw = own + lamp;
     if (draw > 1 && state.bag.length > 1) {
       const drawn = [];
       for (let k = 0; k < draw && state.bag.length; k++) drawn.push(state.bag.splice(randInt(state, state.bag.length), 1)[0]);
@@ -1910,7 +1916,7 @@ function investigate(state, board, i, events, { again = false } = {}) {
         };
       }
       state.stopReason = 'Investigation';
-      log(state, `${who(state)} investigated ${label(board, i)} and drew ${drawn.length} Obols (${drawn.map((t) => OBOLS[t].label).join(', ')}): keep ${state.obolPick.keep > 1 ? `up to ${state.obolPick.keep}` : 1} (Sleuthing ${gradeIn(state, pl, 'sleuthing')})${peekText(state.obolPick.peek)}.`);
+      log(state, `${who(state)} investigated ${label(board, i)} and drew ${drawn.length} Obols (${drawn.map((t) => OBOLS[t].label).join(', ')}): keep ${state.obolPick.keep > 1 ? `up to ${state.obolPick.keep}` : 1} (${[own > 1 ? `Sleuthing ${gradeIn(state, pl, 'sleuthing')}` : null, lamp ? 'by the light of the lantern' : null].filter(Boolean).join(', ')})${peekText(state.obolPick.peek)}.`);
       events.push({ type: 'obolPick', seat: state.cur, cell: i, drawn, keep: state.obolPick.keep });
       return;
     }
@@ -2113,6 +2119,8 @@ function takeStep(state, board, o, events) {
   state.steps = cost === Infinity ? 0 : state.steps - cost;
   state.synSteps = (state.synSteps ?? 0) + 1;
   if (cost === Infinity) log(state, `${who(state)} is caught in the brambles: that's all the movement for this turn.`);
+  const quick = cost === Infinity ? 0 : flareSteps(state, board, pl, from);   // into a road flare's light (lights.js)
+  if (quick) { state.steps += quick; state.roll = (state.roll ?? 0) + quick; log(state, `The flare marks the way: ${who(state)} gets ${quick} more steps.`); }
   events.push({ type: 'step', seat: state.cur, from, to: o.i, ...(o.travel ? { teleport: true } : {}) });
   const wasLit = !!pl.lit;
   // What they can see from here (sight.js), as they pass through: shown when they get there.

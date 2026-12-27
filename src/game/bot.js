@@ -42,10 +42,11 @@ import { matchesEvidence, foundOf } from './mystery.js';
 import { toughnessOf, targetsFor, discardOptions, scaledFx, backfireOn, reqFor, finishOpen } from './equipmentPlay.js';
 import { characterOf, luckLeft, gradeIn } from './stats.js';
 import { bestStats, GRADE_MOD } from './cards/characters.js';
-import { markerKnown, sightOn } from './sight.js';
+import { markerKnown, sightOn, canSee } from './sight.js';
 import { pingSpec, pingWait, faithLeft, sanctifyTargets, pillarTargets, pillarAt, crateSpots } from './tocSkills.js';
 import { defenseLeft, defenseValue, activeInjuries } from './combat.js';
 import { litAt } from './light.js';
+import { lightOn, lightTargets, picksSpace, wouldLight, beamPierce, flareLit } from './lights.js';
 import { hagIn, weightOf, inWard } from './hag.js';
 import { erlkingIn, childOf, isErlking } from './erlking.js';
 import { nachIn, nachOf, chewCheck, gazeCells, kinOf } from './nachzehrer.js';
@@ -1550,6 +1551,10 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
             return { type: 'discard', item: give.o.item, track: give.o.track, monster: give.o.monster, seat: state.cur };
           }
         }
+        // The team's lights (lights.js): the lantern before a search; the beam, a flare or any light on what the light
+        // weakens, before the blows.
+        const shine = expert && lightPlay(pl, ready);
+        if (shine) return shine;
         if (expert) {
           // At Death's Door with somewhere safe to run: only an attack that finishes the monster beats running.
           // The Ahool (ahool.js): someone Clutched and we're not beside them yet: walk there first, then strike.
@@ -1788,7 +1793,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const vals = action.dice.map((n) => state.pool[n].v);
       const tiers = fx.perInjury ? Object.values(pl.injuries ?? {}).reduce((t, v) => t + v, 0) : 0;
       const raw = rawDamage(fx, a, vals) + (fx.perInjury ?? 0) * tiers;
-      const tough = fx.ignoreToughness || (fx.deathsDoorPierce && Object.values(pl.injuries ?? {}).some((v) => v >= DEATHS_DOOR)) ? 0 : Math.max(0, toughnessOf(m) - (fx.toughLess ?? 0));
+      const tough = fx.ignoreToughness || (fx.deathsDoorPierce && Object.values(pl.injuries ?? {}).some((v) => v >= DEATHS_DOOR)) ? 0 : Math.max(0, toughnessOf(m) - (fx.toughLess ?? 0) - beamPierce(state, board, m));
       let through = tough === Infinity ? 0 : Math.max(0, raw - tough);
       // Redcap: a piercing blow can't land the killing blow; it stops at 1 (worth nothing once it's there).
       if (fx.ignoreToughness && mc.pierceSpares && m.hp !== null) through = Math.min(through, Math.max(0, m.hp - 1));
@@ -1838,6 +1843,66 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     }
     return best?.action ?? null;
   }
+  // The team's lights, before anything else is spent (lights.js; designer, 2026-12-27). A light costs a die: only with
+  // another left over for what it helps.
+  function lightPlay(pl, ready) {
+    const fxOf = (e) => (e.a ?? e.card?.abilities[e.ability])?.fx ?? {};
+    const lights = ready.filter((e) => fxOf(e).light && fxOf(e).target !== 'monster');
+    if (!lights.length) return null;
+    const free = state.pool.filter((d, n) => !d.spent && !state.slots.includes(n) && !state.defSlots.includes(n)).length;
+    const spare = (e) => free > (e.a?.dice ?? 1);
+    // The same skill, aimed so that it lights `cell`, or null.
+    const onto = (e, cell) => {
+      const spec = fxOf(e).light;
+      if (!picksSpace(fxOf(e))) return wouldLight(board, pl, spec, -1, cell) ? e.action : null;
+      const t = lightTargets(board, pl, spec).find((o) => o.cell === cell) ?? lightTargets(board, pl, spec).find((o) => spec.place !== 'beam' && wouldLight(board, pl, spec, o.cell, cell));
+      return t ? { ...e.action, target: { cell: t.cell } } : null;
+    };
+    const mates = state.players.filter((o) => o !== pl && !o.dead && !o.escaped && o.pos >= 0);
+    for (const m of realMonsters(state)) {
+      const tough = toughnessOf(m);
+      if (m.hp === null || m.hp <= 0 || tough === Infinity || tough <= 0 || m.pos < 0) continue;
+      const mine = ready.some((e) => fxOf(e).dmg !== undefined && targetsFor(state, board, pl, e.a).some((t) => t.monster === m.id));
+      const team = mine || mates.some((o) => cellRange(g, o.pos, m.pos) <= RANGE.mid);
+      const card = MONSTER_BY_ID[m.kind];
+      const weakened = (card.shadowBound || card.hag?.lit) && !litAt(state, board, m.pos);   // the Shade, the Night Hag
+      for (const e of lights) {
+        if (!spare(e)) continue;
+        const kind = fxOf(e).light.kind;
+        const far = kind === 'flare' && !flareLit(state, board, m) && [pl, ...mates].some((o) => cellRange(g, o.pos, m.pos) > RANGE.mid && canSee(g, o.pos, m.pos)
+          && o.inventory.equipment.some((it) => EQUIPMENT_BY_ID[it.id]?.abilities.some((a) => a.range === 'mid' && a.fx?.dmg !== undefined)));
+        const beam = kind === 'beam' && team && !beamPierce(state, board, m);
+        if (!far && !beam && !(weakened && team)) continue;
+        const act = onto(e, m.pos);
+        if (act) return act;
+      }
+    }
+    // The Kerosene Lantern: set down with somewhere to search in its light.
+    const lantern = !state.monsters.length && lights.find((e) => fxOf(e).light.kind === 'lantern');
+    if (lantern && spare(lantern) && !lightOn(state, board, pl.pos, 'lantern')
+      && g.cells.some((c, i) => c.marker === 'investigation' && !state.used.includes(i) && markerKnown(state, i, 'investigation') && wouldLight(board, pl, fxOf(lantern).light, -1, i))) return lantern.action;
+    return null;
+  }
+  // ... and when a blow is coming (supportPlay): the torch between us and what must walk to strike, the candle against
+  // Mental and Spiritual hits, the salt light on what teleports, the skull to draw it off someone worse hurt, and any
+  // light at all for someone struck in the dark with a Defense die down.
+  function shelterLight(pl, ready, routes, coming, fxOf) {
+    const by = (kind) => ready.find((e) => fxOf(e).light?.kind === kind && !lightOn(state, board, pl.pos, kind));
+    const beside = (seat) => { const o = state.players[seat]; return !!o && cellRange(g, o.pos, pl.pos) <= 1; };
+    const struck = (test) => routes.some(({ m, route }) => route.some((a) => a.strikes.some((h) => h.seat !== undefined && test(a, h, m))));
+    const torch = by('torch'), candle = by('candle'), salt = by('salt'), skull = by('skull');
+    if (torch && struck((a, h) => a.steps.length && h.melee && beside(h.seat))) return torch.action;
+    if (candle && struck((a, h) => (a.type === 'M' || a.type === 'S') && beside(h.seat))) return candle.action;
+    if (salt && struck((a, h, m) => beside(h.seat) && (m.intents ?? []).some((i) => i.ops?.some((o) => o.op === 'teleport')))) return salt.action;
+    const tiers = (o) => Object.values(o.injuries ?? {}).reduce((t, v) => t + v, 0);
+    if (skull && !coming.length && Math.max(0, ...Object.values(pl.injuries ?? {})) < 2 && defenseValue(pl, null, { state, board }) > 0
+      && struck((a, h) => h.melee && h.seat !== pl.seat && tiers(state.players[h.seat]) > tiers(pl))) return skull.action;
+    if (coming.length && (pl.defense ?? []).length && !litAt(state, board, pl.pos)) {
+      const any = by('lantern') ?? torch ?? candle ?? salt;
+      if (any) return any.action;
+    }
+    return null;
+  }
   // Support skills with no damage (designer, 2026-12-04: the bots never played them). From the monster's declared
   // route (monsterTurn.js previewRoute): a defense boost (Vigil, The Star, Pacifying Song, Barrier...) of the kind of
   // blow coming my way; Hex / Blind (its blow) or Bind / Toll / Uncork (when it must walk to strike) on a monster
@@ -1850,6 +1915,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const guard = ready.find((e) => { const b = fxOf(e).bonusDefense; return b && fxOf(e).target === 'self' && (!b.type || coming.includes(b.type)); });
       if (guard) return guard.action;
     }
+    const lamp = shelterLight(pl, ready, routes, coming, fxOf);
+    if (lamp) return lamp;
     // Cover (the Riot Shield): a teammate within reach with a blow coming and no guard yet.
     const cover = ready.find((e) => fxOf(e).target === 'ally' && fxOf(e).bonusDefense);
     if (cover) {
@@ -1911,7 +1978,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
             if (v < 1 || v > 6) continue;
             const vals = c.map((x) => (x === d ? v : x.v));
             if (!checkRequirement(req, vals, {})) continue;
-            const tough = fx.ignoreToughness ? 0 : toughnessOf(m);
+            const tough = fx.ignoreToughness ? 0 : Math.max(0, toughnessOf(m) - beamPierce(state, board, m));
             const through = tough === Infinity ? 0 : Math.max(0, rawDamage(fx, a, vals) - tough);
             const score = through + (isWeakTo(state, m, a.kind) ? 4 : 0);
             if (score >= 2 && (!best || score > best.score)) best = { score, action: { type: 'luck', die: d.n, dir, seat: state.cur } };

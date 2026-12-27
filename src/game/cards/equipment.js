@@ -100,9 +100,10 @@ export const EQUIPMENT_CARDS = [
   ] },
   { id: 'flare-gun', name: 'Flare Gun', abilities: [
     A('mid', 'fire', 'Direct Impact', 2, '4-', 'Reduce target’s toughness by 2 this turn, then deal 7 damage.', HIT(7, { toughDown: 2 }), 'reload'),
-    A('self', null, 'Illuminate', 1, 'Any', 'Increase two other 🎲 to 6.', { target: 'dice', raise: 2, to: 6 }, 'reload'),
+    // The light sources (designer, 2026-12-27): each lights the board and has a use of its own (../lights.js).
+    A('self', null, 'Illuminate', 1, 'Any', 'A flare over a space outdoors.', { light: { kind: 'flare', place: 'sky', n: 10, r: 3, rounds: 2 } }, 'reload'),
     // Survivors (designer, 2026-12-04): a flare over the van.
-    A('self', null, 'Signal', 1, 'Any', 'A survivor in tow within 10 spaces of the van sees the flare and runs for it.', { target: 'self', signal: 10 }, 'reload'),
+    A('self', null, 'Signal', 1, 'Any', 'A survivor in tow within 10 spaces of the van sees the flare and runs for it.', { target: 'self', signal: 10, light: { kind: 'signal', place: 'van', r: 3, rounds: 2 } }, 'reload'),
   ] },
   { id: 'weathered-machete', name: 'Weathered Machete', abilities: [
     A('close', null, 'Chop', 1, '4+', 'Reduce target’s toughness by 1 this turn, then deal 🎲 damage', HIT('die', { toughDown: 1 })),
@@ -120,7 +121,7 @@ export const EQUIPMENT_CARDS = [
   ] },
   { id: 'makeshift-torch', name: 'Makeshift Torch', abilities: [
     A('close', 'fire', 'Bludgeon', 1, '3+', 'Deal 🎲 damage', HIT('die')),
-    A('self', null, 'Torchlight', 1, 'Any', 'Increase one other 🎲 to 6.', { target: 'dice', raise: 1, to: 6 }),
+    A('self', null, 'Hold It Back', 1, 'Any', 'Light that a monster is slow to enter.', { target: 'self', light: { kind: 'torch', carried: true, r: 1 } }),
   ] },
   { id: 'iron-chain', name: 'Iron Chain', abilities: [
     A('close', 'iron', 'Choke', 2, '2x Target’s', 'Immobilize target. Deal 3 damage ignoring toughness', HIT(3, { ignoreToughness: true, immobile: true })),
@@ -145,8 +146,8 @@ export const EQUIPMENT_CARDS = [
     A('close', null, 'Pierce', 1, '2-3', 'Deal 5 damage', HIT(5)),
   ] },
   { id: 'powerful-flashlight', name: 'Powerful Flashlight', abilities: [
-    A('self', null, 'Illuminate', 1, 'Any', 'Change this 🎲 to 6 and refresh it', { target: 'self', refreshAs: 6 }),
-    A('close', null, 'Blind', 1, '6', 'Target’s damage 🎲 in excess of 3 are reduced to 3 this turn', { target: 'monster', capDie: 3 }),
+    A('self', null, 'Spotlight', 1, 'Any', 'A beam that finds the weak spot.', { light: { kind: 'beam', place: 'beam', n: 6 } }),
+    A('mid', null, 'Blind', 1, '6', 'Target’s damage 🎲 in excess of 3 are reduced to 3 this turn', { target: 'monster', capDie: 3, light: { kind: 'glare', r: 0 } }),
   ] },
   { id: 'singing-bowl', name: 'Singing Bowl', abilities: [
     A('self', null, 'Pacifying Song', 1, '1,2', 'Change this 🎲 to 6 and set as bonus Mental defense this turn', { target: 'self', bonusDefense: { type: 'M', v: 6 } }),
@@ -164,7 +165,7 @@ export const EQUIPMENT_CARDS = [
     A('mid', null, 'Rally', 1, 'Any', 'You and all allies in range gain 4 bonus Mental defense this turn', { rally: 4 }),
   ] },
   { id: 'bronze-skull-lantern', name: 'Bronze Skull Lantern', abilities: [
-    A('self', null, 'Ominous Illumination', 1, 'Any', 'Double this 🎲 and refresh. Cannot defend against Spiritual damage this turn', { target: 'self', refreshAs: 'double', noDefense: 'S' }),
+    A('self', null, 'Ominous Illumination', 1, 'Any', 'The monster comes for you first.', { target: 'self', light: { kind: 'skull', carried: true, r: 0 } }),
     A('mid', null, 'Spiritual Backlash', 1, '6', 'The target (a monster or a teammate) takes the Spiritual damage you would have taken this turn instead (untyped to monsters)', { spirit: 'backlash', target: 'either' }),
   ] },
   { id: 'mourning-veil', name: 'Mourning Veil', abilities: [
@@ -178,7 +179,7 @@ export const EQUIPMENT_CARDS = [
     A('self', null, 'Fervent Prayer', 2, 'Any', 'Change this 🎲 to 6 and set as bonus Spiritual defense this turn', { target: 'self', bonusDefense: { type: 'S', v: 6 } }),
   ] },
   { id: 'glowing-salt-lamp', name: 'Glowing Salt Lamp', abilities: [
-    A('self', null, 'Illuminate', 2, 'Any', 'Change both 🎲 to 4s and refresh', { target: 'self', refreshAs: 4 }),
+    A('self', null, 'Salt Glow', 2, 'Any', 'Light no monster teleports into or out of.', { target: 'self', light: { kind: 'salt', r: 2, rounds: 2 } }),
     A('close', 'salt', 'Salt Circle', 1, 'Any', 'Prevent Monster from crossing this space for 1 turn', { salt: true, saltTurns: 1 }, 'breaks'),
   ] },
   { id: 'purity-seal', name: 'Purity Seal', abilities: [
@@ -269,6 +270,7 @@ export const EQUIPMENT_CARDS = [
   ] },
   { id: 'road-flare', name: 'Road Flare', abilities: [
     A('close', 'fire', 'Sear', 1, 'Any', 'Deal 2 damage, ignoring toughness.', HIT(2, { ignoreToughness: true }), 'breaks'),
+    A('self', null, 'Mark the Way', 1, 'Any', 'A thrown flare that speeds the team along.', { light: { kind: 'road', place: 'throw', n: 5, r: 1, rounds: 2 } }, 'breaks'),
   ] },
   { id: 'nail-board', name: 'Nail-Studded 2×4', abilities: [
     // (designer, 2026-12-03, later: Fragile on a 1 or a 2, was a 1: it out-damaged most Rares)
@@ -428,7 +430,7 @@ export const EQUIPMENT_CARDS = [
   ] },
   { id: 'blessed-candle', name: 'Blessed Votive Candle', abilities: [
     A('self', 'holy', 'Vigil', 1, '1,2', 'Change this 🎲 to 6 and set as bonus Spiritual defense this turn', { target: 'self', bonusDefense: { type: 'S', v: 6 } }),
-    A('self', null, 'Torchlight', 1, 'Any', 'Increase one other 🎲 to 6.', { target: 'dice', raise: 1, to: 6 }),
+    A('self', null, 'Keep the Flame', 1, 'Any', 'Light that guards the mind and the soul.', { target: 'self', light: { kind: 'candle', carried: true, r: 1 } }),
   ] },
   { id: 'saints-relic', name: 'Saint’s Finger Bone', rarity: 'uncommon', abilities: [
     A('mid', 'holy', 'Relic', 2, 'pair', 'Halve target’s attack damage this turn (round down)', { target: 'monster', halve: true }),
@@ -442,7 +444,7 @@ export const EQUIPMENT_CARDS = [
   ] },
   { id: 'kerosene-lantern', name: 'Kerosene Lantern', abilities: [
     A('mid', 'fire', 'Smash Lantern', 1, 'Any', 'Reduce target’s toughness by 2 this turn, then deal 2 damage.', HIT(2, { toughDown: 2 }), 'breaks'),
-    A('self', null, 'Torchlight', 1, 'Any', 'Increase one other 🎲 to 6.', { target: 'dice', raise: 1, to: 6 }),
+    A('self', null, 'Set It Down', 1, 'Any', 'Light to search by.', { target: 'self', light: { kind: 'lantern', r: 2, rounds: 2 } }),
   ] },
   { id: 'thermite-charge', name: 'Thermite Charge', rarity: 'uncommon', abilities: [
     A('close', 'fire', 'Burn Through', 2, '9+', 'Deal 8 damage, ignore toughness.', HIT(8, { ignoreToughness: true }), 'breaks'),
@@ -618,8 +620,7 @@ for (const c of EQUIPMENT_CARDS) for (const a of c.abilities) if (a.stat?.id ===
 
 // The cards' words (docs/STATS_AND_CARDS_SPEC.md §5c): plain sentences starting with what happens. {N} is the
 // skill's badged number, filled in by the interface (printed with its stat badges, or the holder's final
-// number); {N turn} pluralises the word after it. Keyed by skill name; CARD_TEXT for a card's own (the three
-// Illuminates differ). Replaces the transcribed text above.
+// number); {N turn} pluralises the word after it. Keyed by skill name; CARD_TEXT for a card's own. Replaces the transcribed text above.
 export const SKILL_TEXT = {
   Smite: 'Deal {N} damage.',
   Bind: 'The monster moves {N} fewer spaces this turn.',
@@ -660,7 +661,13 @@ export const SKILL_TEXT = {
   'Salt Circle': 'No monster can enter or cross your space for its next {N turn}.',
   Javelin: 'Deal {N} damage.',
   Immolate: 'The monster’s toughness drops by 3 this turn. Then deal {N} damage.',
-  Torchlight: 'Raise one of your other dice to 6.',
+  // The light sources (designer, 2026-12-27; ../lights.js).
+  Spotlight: 'Light a straight line of 6 spaces until your next turn. Attacks on a monster in the beam ignore 1 of its toughness.',
+  'Hold It Back': 'You light your space and those beside it until your next turn, wherever you go. Each lit space costs a monster 2 more movement to enter.',
+  'Set It Down': 'Light every space within 2 of here, this round and the next. The first search in the light each round draws 1 more Obol to choose from. You can’t smash the lantern while it’s down.',
+  'Keep the Flame': 'You light your space and those beside it until your next turn, wherever you go. Everyone in the light has +2 Defense against Mental and Spiritual hits. Nothing puts it out.',
+  'Salt Glow': 'Light every space within 2 of here, this round and the next. No monster can teleport into or out of the light.',
+  'Mark the Way': 'Throw it up to 5 spaces: it lights that space and those beside it, this round and the next. Anyone who steps into the light gets 2 more steps, once a turn.',
   Choke: 'The monster can’t move this turn. Deal {N} damage. Ignores toughness.',
   Lock: 'Chain a door next to you shut. The chain has {N} health. The card stays on the door, and the door takes its element.',
   Shatter: 'Deal {N} damage.',
@@ -672,7 +679,7 @@ export const SKILL_TEXT = {
   'Dress Wound': 'Heal every Physical tier: yours, or a teammate’s in your space.',
   Distract: 'This turn the monster must spend its movement approaching a space you pick within Mid range.',
   Rally: 'You and teammates within Mid range gain 4 Mental defense this turn.',
-  'Ominous Illumination': 'Double this die and use it again. You can’t defend against Spiritual damage this turn.',
+  'Ominous Illumination': 'You light your space until your next turn, wherever you go. The monster comes for you first, if it can reach you.',
   'Spiritual Backlash': 'The Spiritual damage you’d take this turn goes to a monster (untyped) or a teammate instead.',
   'Weeping Barrier': 'Spiritual damage heals you this turn instead of hurting you.',
   'Wrathful Penance': 'Spiritual damage you’d take this turn hits the monster instead, as Holy damage.',
@@ -740,7 +747,7 @@ export const SKILL_TEXT = {
   Inferno: 'The monster burns: at the start of each of its next 3 turns it takes 3 damage, through toughness. Needs Alchemy A.',
   Draw: 'Deal {N} damage.',
   Cover: 'Turn this die into a 6 and add it to the defense of a teammate next to you (or yours) this turn. It covers the survivors they escort too: the next hit through their defense this round doesn’t kill them.',
-  Signal: 'Fire a flare over the van: a survivor in tow within 10 walking spaces of it runs for it (safe).',
+  Signal: 'Fire a flare over the van: a survivor in tow within 10 walking spaces of it runs for it (safe). It lights every space within 3 of the van, this round and the next.',
   Call: 'Every survivor left behind within 6 spaces comes to you and follows you. Their Die is undone (they count again once they are safe, or lost).',
   'Strap In': 'Strap a survivor in tow onto the stretcher: the next hit through your defense doesn’t kill them (then the straps come loose). You move 2 less while you carry one.',
   'Hunker Down': 'Turn this die into a 6 and add it to your Physical defense this turn.',
@@ -762,9 +769,7 @@ export const CARD_TEXT = {
   'rune-staff:Bludgeon': 'Deal {N} damage, plus 1.',
   'gravediggers-shovel:Bludgeon': 'Deal {N} damage, plus 1.',
   'quartz-shard:Pierce': 'Deal {N} damage. On a 2 it snaps.',
-  'flare-gun:Illuminate': 'Raise two of your other dice to 6.',
-  'powerful-flashlight:Illuminate': 'Turn this die into a 6 and use it again.',
-  'glowing-salt-lamp:Illuminate': 'Turn both dice into 4s and use them again.',
+  'flare-gun:Illuminate': 'Fire it over a space outdoors within 10: it lights every space within 3 of there, this round and the next. Mid attacks can hit a monster in the light from Long range, if you can see it.',
 };
 for (const c of EQUIPMENT_CARDS) for (const a of c.abilities) {
   const t = CARD_TEXT[`${c.id}:${a.name}`] ?? SKILL_TEXT[a.name];

@@ -143,7 +143,7 @@ common cards, and the list. It becomes `CLIP_OF` in Phase 0.
 | `Shoot_Long` | 8 | 7 | Rock Salt Shotgun: Salt Shot; Dragon’s Breath Shotgun: Incendiary Shot; Dragon’s Breath Shotgun: Breach; Hunting Rifle: Sniper Shots; Hunting Rifle: Center Shots; Eccentric Crossbow: Piercing Tip; Eccentric Crossbow: Flighted Bolt; Box of Silver Bullets: Silver Round |
 | `Chop_Overhead` | 8 | 6 | Fireman’s Axe: Chop; Fireman’s Axe: Breach; Railroad Hammer: Bludgeon; Ice Axe: Chop; Splitting Maul: Heave; Splitting Maul: Breach; Sledgehammer: Smash; Sledgehammer: Breach |
 | `Pray` | 8 | 5 | Ornamental Crucifix: Invoke; Blessed Scapular: Protective Faith; Mala Beads: Fervent Prayer; Purity Seal: Sacrificial Seal; Bone Rosary: Decade; The Ninth Nail: Stigmata; Silver Sleigh Bell: Protective Faith; Blessed Votive Candle: Vigil |
-| `Hold_Up` | 7 | 6 | Makeshift Torch: Torchlight; Powerful Flashlight: Illuminate; Bronze Skull Lantern: Ominous Illumination; Glowing Salt Lamp: Illuminate; Blessed Votive Candle: Torchlight; Kerosene Lantern: Torchlight; Hand of Glory: Light the Fingers |
+| `Hold_Up` | 7 | 6 | Makeshift Torch: Hold It Back; Powerful Flashlight: Spotlight; Bronze Skull Lantern: Ominous Illumination; Glowing Salt Lamp: Salt Glow; Blessed Votive Candle: Keep the Flame; Kerosene Lantern: Set It Down; Hand of Glory: Light the Fingers |
 | `Spray` | 7 | 3 | Fire Extinguisher: Spray; Welding Torch: Torch; Welding Torch: Weld Shut; Brine-Filled Super Soaker: Brine Jet; Hairspray & Lighter: Flame Burst; Bug-Sprayer Flamethrower: Gout; Bear Spray: Mace |
 | `Pour_Circle` | 6 | 4 | Salt Lick: Salt Circle; Glowing Salt Lamp: Salt Circle; Sack of Road Salt: Salt Circle; The Pyre-Keeper’s Torch: Firewall; The Pyre-Keeper’s Torch: Inferno; Summoning Circle: Draw the Circle |
 | `Throw` | 6 | 6 | Improvised Spear: Javelin; Molotov Cocktail: Immolate; Brick: Hurl; Mason Jar of Salt: Hurl; Flask of Holy Water: Splash; Kerosene Lantern: Smash Lantern |
@@ -242,7 +242,7 @@ Ordered by how often each thing is seen: the tutorial first, then the common car
 
 ### Phase 1: the tutorial and the starters (≈ 8 clips, 6 props)
 - Clips: `Swing_2H` (Baseball Bat), `Bandage` (Medical Kit), `Stab_1H` (Silver Letter Opener), `Shoot_Pistol`
-  rebuilt, `Hold_Up` and `Present` (the flashlight's Illuminate and Blind), and board `Search_Low` and `Pick_Up`.
+  rebuilt, `Hold_Up` and `Present` (the flashlight's Spotlight and Blind), and board `Search_Low` and `Pick_Up`.
 - Props: bat, medical kit, letter opener (the knife family), flashlight and revolver from the kit.
 - Check against the tutorial night (docs/TUTORIAL.md beats 2, 11 and the fight) in the browser.
 

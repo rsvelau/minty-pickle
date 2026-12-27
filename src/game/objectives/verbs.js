@@ -31,6 +31,7 @@ import { MONSTER_BY_ID } from '../cards/monsters.js';
 import { siteLabel } from '../../core/sites.js';
 import { achieveObjective, banishMonster, FINISH_AFTER } from '../equipmentPlay.js';
 import { watch, offer } from '../reactions.js';
+import { litAt } from '../light.js';
 import { buildingOf } from '../../core/mapCheck.js';
 import { buildingCells } from '../../core/buildings.js';
 import { marks, ankouStatus } from '../ankou.js';
@@ -347,7 +348,7 @@ export function relightForObol(state, pl, ctx, events) {
 export function suffocate(state, board, pl, ctx, events) {
   if (knownMonster(state) !== 'shadow-people') return;
   const candle = (pl.carry ?? []).find((c) => c.item === 'candle' && c.lit);
-  if (!candle || pl.dead || (board.light[pl.pos] ?? 0) >= state.config.litThreshold) return;
+  if (!candle || pl.dead || litAt(state, board, pl.pos)) return;
   if (inChurch(state, board, pl.pos)) return;     // the Church's candles keep the dark off
   const heads = ctx.randInt(state, 2) === 0;
   events.push({ type: 'coin', heads });

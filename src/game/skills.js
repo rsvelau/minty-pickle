@@ -22,6 +22,7 @@ import { signalBlocked, inTow, leftNear } from './rescue.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
 import { checkRequirement } from './cards/requirements.js';
+import { picksSpace } from './lights.js';
 import { gradeBlocks, abilityReady, targetsFor, actionRoll, usedThisTurn, abilityAt, reloadedThisTurn, QUICK_RELOAD, reqFor, finishOpen, FINISH_AFTER } from './equipmentPlay.js';
 import { applyAction } from './rules.js';
 import { RANGE, cellRange, INJURY_TRACKS } from './cards/injuries.js';
@@ -103,7 +104,7 @@ function statusList(state, board, pl, skip = -1) {
       if (fx.lucky && state.lucky && state.luckyMax === undefined) return set('not', 'Lucky is already in play this turn');
 
       // Targets that can't turn up this turn.
-      const targeted = fx.target === 'monster' || fx.target === 'ally' || fx.target === 'either' || fx.lure || fx.door || fx.trap || fx.flood || fx.wire;
+      const targeted = fx.target === 'monster' || fx.target === 'ally' || fx.target === 'either' || fx.lure || fx.door || fx.trap || fx.flood || fx.wire || picksSpace(fx);
       const options = targeted ? targetsFor(state, board, pl, a) : [];
       if (targeted && !options.length) {
         if ((fx.target === 'monster' || fx.lure) && !state.monsters.length) return set('not', 'No monster on the board');

@@ -23,6 +23,7 @@ import { beforeHit, afterHit } from './rescue.js';
 import { tocFightDefense, tocGrade } from './toc.js';
 import { pillarStops } from './tocSkills.js';
 import { playerLit } from './light.js';
+import { candleDefense } from './lights.js';
 import { calc, calcText } from './calc.js';
 import { statsOn, statDefense } from './stats.js';
 import { closeCallReady, closeCallStart, closeCallOffer } from './closeCall.js';
@@ -127,7 +128,6 @@ const STAT_LABEL = { fighting: 'Fighting', faith: 'Faith', arcane: 'Arcane' };
 export function defenseCalc(pl, type = null, ctx = {}) {
   const { state = null, board = null, ignoreLowest = false, close = false } = ctx;
   const c = calc(`Defense${type ? ` (${TYPE_LABEL[type]})` : ''}`);
-  if (type && pl.mods?.noDefense === type) return c.base('Ominous Illumination: no Spiritual defense', 0).done();
   const cfg = state?.config ?? {};
   const lit = state ? playerLit(state, board, pl) : false;
   const dice = pl.defense ?? [];
@@ -160,8 +160,11 @@ export function defenseCalc(pl, type = null, ctx = {}) {
   for (const b of bonus) c.add(`${b.label ?? 'card'}${b.type ? ` (${TYPE_LABEL[b.type]})` : ''}`, b.v);
   const candle = (pl.carry ?? []).some((it) => it.item === 'candle' && it.lit) ? 1 : 0;   // Shadow People: a lit candle holds the dark back
   c.add('lit candle', candle);
+  // The Blessed Votive Candle's light (lights.js): theirs, or a teammate's beside them.
+  const flame = state && board && (type === 'M' || type === 'S') ? candleDefense(state, board, pl) : 0;
+  c.add('Keep the Flame', flame);
   const toc = state ? tocFightDefense(state) : 0;
-  const source = dice.length > 0 || bonus.some((b) => b.v > 0) || candle > 0 || toc > 0;
+  const source = dice.length > 0 || bonus.some((b) => b.v > 0) || candle > 0 || flame > 0 || toc > 0;
   // 3. light.
   if (lit && dice.length) c.add('standing in light', cfg.litDefenseBonus ?? 2);
   // 4. stat defense.

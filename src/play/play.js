@@ -69,6 +69,7 @@ import { createCombatFx } from './combatFx.js';
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
 import { atDeathsDoor } from '../game/combat.js';
 import { litAt } from '../game/light.js';
+import { lightCells } from '../game/lights.js';
 import { RECIPE_BY_ID } from '../game/obolcraft.js';
 import { piecesLoaded } from '../render/pieceModels.js';
 import { cellRange } from '../game/cards/injuries.js';
@@ -2261,7 +2262,7 @@ export function createPlay({
     const on = (s.monsters ?? []).some((mo) => MONSTER_BY_ID[mo.kind]?.body === 'none');
     darkness.forEach((o, k) => {
       const pl = s.players[k], a = view.actors[k];
-      o.visible = on && !!pl && !pl.dead && !!a?.at && (board.light[pl.pos] ?? 0) < (s.config?.litThreshold ?? 0.5);
+      o.visible = on && !!pl && !pl.dead && !!a?.at && !litAt(s, board, pl.pos);
       if (!o.visible) return;
       o.position.set(a.at.x, a.at.y + 0.004, a.at.z);
       o.rotation.y = 0.4 * Math.sin(t * 0.7 + k) + t * 0.15;
@@ -2553,6 +2554,18 @@ export function createPlay({
         x.fillStyle = `rgba(${235 + r() * 20},${235 + r() * 20},${230 + r() * 20},${0.55 + r() * 0.45})`;
         x.fillRect(128 + Math.cos(a) * rad, 128 + Math.sin(a) * rad, 1.5 + r() * 2.5, 1.5 + r() * 2.5);
       }
+    } else if (kind.startsWith('glow:')) {
+      // The team's lights (lights.js): each lit space a soft patch that runs into the next.
+      const rgb = GLOW[kind.slice(5)] ?? GLOW.lantern;
+      const glow = x.createRadialGradient(128, 128, 8, 128, 128, 126);
+      glow.addColorStop(0, `rgba(${rgb},0.34)`); glow.addColorStop(0.55, `rgba(${rgb},0.24)`); glow.addColorStop(1, `rgba(${rgb},0)`);
+      x.fillStyle = glow; x.fillRect(0, 0, 256, 256);
+    } else if (kind.startsWith('fire:')) {
+      // ... and what burns in the middle of one that was set down or thrown.
+      const rgb = GLOW[kind.slice(5)] ?? GLOW.lantern;
+      x.fillStyle = '#3a2a1a'; x.beginPath(); x.ellipse(128, 160, 44, 26, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = `rgb(${rgb})`; x.beginPath(); x.ellipse(128, 118, 32, 52, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#fffbe8'; x.beginPath(); x.ellipse(128, 128, 14, 26, 0, 0, Math.PI * 2); x.fill();
     } else if (kind === 'lamp') {
       // Lamp Oil (brews.js): a warm pool of light over its space and those beside it, the flame in the middle.
       const glow = x.createRadialGradient(128, 128, 6, 128, 128, 126);
@@ -2596,11 +2609,20 @@ export function createPlay({
     t.colorSpace = THREE.SRGBColorSpace;
     return (wardTex[kind] = t);
   }
+  // The colour of each of the team's lights (game/lights.js).
+  const GLOW = {
+    beam: '255,244,214', glare: '255,250,235', torch: '255,150,60', lantern: '255,196,100', candle: '255,222,150',
+    skull: '150,230,160', salt: '255,160,140', flare: '255,96,72', signal: '255,96,72', road: '255,70,70',
+  };
   function syncWards() {
     const s = g();
     const want = new Map();
     for (const c of s?.saltCircles ?? []) if (c.round <= s.round && (c.until ?? c.round) >= s.round) want.set(`salt:${c.cell}`, { kind: 'salt', cell: c.cell });
     for (const l of s?.lamps ?? []) if (s.round <= l.until) want.set(`lamp:${l.cell}`, { kind: 'lamp', cell: l.cell });
+    for (const l of s?.lights ?? []) {
+      for (const cell of lightCells(s, board, l)) want.set(`glow:${l.kind}:${cell}`, { kind: `glow:${l.kind}`, cell });
+      if (l.at >= 0 && s.round <= l.until && l.kind !== 'glare') want.set(`fire:${l.kind}:${l.at}`, { kind: `fire:${l.kind}`, cell: l.at });
+    }
     for (const sc of s?.scatters ?? []) want.set(`${sc.item}:${sc.cell}`, { kind: sc.item, cell: sc.cell });   // the Duppy's handfuls
     for (const mo of s?.monsters ?? []) if (mo.legs) { const kind = mo.legs.ruined ? 'legsX' : `legs${mo.legs.built}`; want.set(`${kind}:${mo.legs.cell}`, { kind, cell: mo.legs.cell }); }   // the Manananggal's legs
     for (const mo of s?.monsters ?? []) if (mo.lure?.round === s.round) want.set(`lure:${mo.lure.cell}`, { kind: 'lure', cell: mo.lure.cell });
@@ -2616,7 +2638,7 @@ export function createPlay({
       if (wardTokens.has(k) || !inBoard(w.cell)) continue;
       const mat = new THREE.MeshBasicMaterial({ map: wardTexture(w.kind), transparent: true, depthWrite: false });
       terrainify(mat, { bridge: true });
-      const size = w.kind === 'salt' || w.kind === 'beans' || w.kind === 'beads' ? 0.98 : w.kind === 'lamp' ? 3 : 0.7;
+      const size = w.kind === 'salt' || w.kind === 'beans' || w.kind === 'beads' ? 0.98 : w.kind === 'lamp' ? 3 : w.kind.startsWith('glow:') ? 1.5 : w.kind.startsWith('fire:') ? 0.4 : 0.7;
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), mat);
       const at = centreOf(w.cell);
       mesh.position.set(at.x, at.y + 0.025, at.z);

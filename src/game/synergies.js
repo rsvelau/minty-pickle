@@ -24,6 +24,7 @@ import { statsOn, characterData, modIn } from './stats.js';
 import { isWeakTo, weaknessesOf } from './rakshasa.js';
 import { canSee, hidesUntilSeen, rememberCells, sightOn } from './sight.js';
 import { doorsAround } from './doors.js';
+import { beamPierce } from './lights.js';
 import { ruleOutSuspects, ruleOutLeft } from './mystery.js';
 import { abilityAt, gradeBlocks, reloadedThisTurn, reachOf, shotDamage, hurtMonster, reqFor } from './equipmentPlay.js';
 import { checkRequirement } from './cards/requirements.js';
@@ -722,7 +723,7 @@ function overwatchFire(state, board, p, monster, cell, ctx, events, key = state.
   // The only cost: the gun is empty after (Handloader: reloaded for its next turn).
   if (freeReload(state)) item.reloadedTurn = { ...(item.reloadedTurn ?? {}), [k]: state.turn };
   else item.empty = [...new Set([...(item.empty ?? []), k])];
-  hurtMonster(state, board, monster, 1, kind, () => dmg, ctx, events, { pierce: !!a.fx?.ignoreToughness, toughLess: sm.toughLess });
+  hurtMonster(state, board, monster, 1, kind, () => dmg, ctx, events, { pierce: !!a.fx?.ignoreToughness, toughLess: sm.toughLess + beamPierce(state, board, monster) });   // (the Flashlight's beam: lights.js)
   if (!state.monsters.includes(monster)) return { gone: true, lose: 0 };
   // A leg shot slows it even when toughness stops the damage; not if it's immune to the shot.
   if (!legs || (kind && MONSTER_BY_ID[monster.kind]?.immune?.includes(kind))) return { gone: false, lose: 0 };

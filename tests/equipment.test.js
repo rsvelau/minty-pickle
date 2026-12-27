@@ -80,16 +80,13 @@ test('Choke needs twice the monster’s action roll; guns go empty after firing'
   assert.match(s.use(3, 0, []).error, /the moment/);
 });
 
-test('healing, bonus defense and refreshed dice', () => {
-  const s = setup('werewolf', { items: ['medical-kit', 'singing-bowl', 'powerful-flashlight'], pool: [2, 1, 3] });
+test('healing and bonus defense', () => {
+  const s = setup('werewolf', { items: ['medical-kit', 'singing-bowl'], pool: [2, 1] });
   s.pl.injuries = { P: 2, M: 0, S: 0 };
   assert.ok(s.use(0, 0, [0]).ok);
   assert.equal(s.pl.injuries.P, 0);                   // all Physical tiers
   assert.ok(s.use(1, 0, [1]).ok);                     // Pacifying Song [1,2] with a 1
   assert.deepEqual(s.pl.bonusDefense, [{ type: 'M', v: 6, label: 'Pacifying Song' }]);
-  assert.ok(s.use(2, 0, [2]).ok);                     // Illuminate: die becomes a 6, ready again
-  assert.equal(s.state.pool[2].v, 6);
-  assert.equal(s.state.pool[2].spent, false);
 });
 
 test('Blind and Seal change the monster’s attack; immobilized monsters stay put', () => {
@@ -232,15 +229,4 @@ test('Reload: the skill shows as Reload <skill> in the Skills list; Flighted Bol
     assert.ok(fired.length, id);
     assert.ok(!EQUIPMENT_BY_ID[id].abilities.some((a) => a.limit === 'breaks' || a.limit === 'once'), `${id}: no 🔗 or 1️⃣ left`);
   }
-});
-
-test('Ominous Illumination doubles the die (a 6 becomes a 12) and it can be used again', () => {
-  const s = setup('werewolf', { items: ['bronze-skull-lantern', 'baseball-bat'], pool: [6] });
-  assert.ok(s.use(0, 0, [0]).ok);
-  assert.equal(s.state.pool[0].v, 12);
-  assert.equal(s.state.pool[0].spent, false);
-  assert.equal(s.pl.mods.noDefense, 'S');
-  const hp = s.monster.hp;
-  assert.ok(s.use(1, 0, [0]).ok);                     // Bludgeon with the 12
-  assert.equal(s.monster.hp, hp - (12 - 4));          // toughness 4
 });

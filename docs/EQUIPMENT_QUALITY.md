@@ -8,15 +8,17 @@ upgrade (designer, 2026-12-05; e.g. a Medical Kit +2 heals every injury, not jus
 
 How the drafts are pitched: **+1** eases the requirement by a pip or adds a little; **+2** adds a second thing
 (range, a second target, a longer hold, no break). A Legendary skill never ends the fight on its own or takes away
-the monster's ability to fight for good. Skills that recur across cards (Breach, Torchlight, the "turn this die into
+the monster's ability to fight for good. Skills that recur across cards (Breach, the "turn this die into
 a 6" defenses) get the same upgrade everywhere.
 
 ## Shared upgrades
 
+**The light sources** (2026-12-27): their skills were rebuilt (`src/game/lights.js`), so their old drafts are gone from
+the tables; +1 / +2 versions are still to be drafted, after their balance run.
+
 | Skill (cards) | Today | +1 | +2 |
 |---|---|---|---|
 | **Breach** (Dragon's Breath Shotgun, Fireman's Axe, Crowbar, Splitting Maul, Sledgehammer, Thermite Charge) | Destroy a door next to you | Also a door 2 spaces away (Mid) | Mid, and a monster beside that door takes 3 damage |
-| **Torchlight** (Makeshift Torch, Blessed Votive Candle, Kerosene Lantern) | Raise one of your other dice to 6 | That, and this die is used again as rolled | Raise two of your other dice to 6 |
 | **Brace** (Ice Axe, Silver-Tipped Cane) | [4+]: nothing can move you this turn | [3+] | [3+], and a teammate in your space too |
 | **Barrier** (Crystal Talisman, Water-Stained Grimoire) | [1]: gain 6 defense | 8 defense | 10 defense |
 | **Die-to-defense** (Pacifying Song, The Star: Mental; Invoke, Protective Faith ×2, Fervent Prayer, Vigil: Spiritual; Hunker Down: Physical) | Turn this die into a 6 and add it to that defense | The die counts as 7 | The die counts as 8 |
@@ -30,20 +32,16 @@ a 6" defenses) get the same upgrade everywhere.
 | Witch Hunter's Sword | Bless | Rite [pair 5+]: a teammate's attacks double and ignore toughness | [pair 4+] | [pair 4+], and every teammate within Mid |
 | Witch Hunter's Sword | Pyre | [triple], Faith A: attacks ignore toughness until the end of next round | One round longer | One round longer, needs Faith B |
 | Cursebreaker Dagger | Break the Curse | [triple]: one ability broken this turn and the next | Two abilities | Two abilities, for three monster turns |
-| Flare Gun | Illuminate | Raise two of your other dice to 6 | Three dice | All your other dice |
 | Flare Gun | Signal | A survivor in tow within 10 of the van runs for it | Within 12 | Within 15, every survivor in tow |
-| Powerful Flashlight | Illuminate | Turn this die into a 6 and use it again | And raise another die by 1 | And raise another die by 2 |
 | Powerful Flashlight | Blind | [6]: its damage dice count 3 at most | [5+] | [5+], 2 at most |
 | Singing Bowl | Ethereal Tap | Rite [pair 2-]: you and teammates within Mid heal 1 Mental | [pair 3-] | [pair 3-], and 1 Spiritual tier too |
 | Ornamental Crucifix | Attach | [6], breaks: a Demon's toughness is 0 this turn | [5+] | [5+], and it doesn't break the first time |
 | Medical Kit | Dress Wound | Heal every Physical tier (you or a teammate in your space) | And 1 Mental tier | Every tier of every injury (the designer's example) |
 | Compact Boombox | Distract | Breaks: it spends its movement approaching a space within Mid | A space within Long | Within Long, and it doesn't break |
 | Compact Boombox | Rally | You and teammates within Mid gain 4 Mental defense | 5 | 6, and the same Spiritual defense |
-| Bronze Skull Lantern | Ominous Illumination | Double this die, use it again; no Spiritual defense this turn | Half your Spiritual defense stays | No drawback |
 | Bronze Skull Lantern | Spiritual Backlash | [6]: your Spiritual damage goes to a monster or a teammate | [5+] | [5+], and it lands on the monster as Holy |
 | Mourning Veil | Weeping Barrier | 1 Obol: Spiritual damage heals you instead | No Obol | No Obol, Mental damage too |
 | Blessed Scapular | Wrathful Penance | 2 Obols: your Spiritual damage hits the monster as Holy | 1 Obol | No Obol |
-| Glowing Salt Lamp | Illuminate | Turn both dice into 4s and use them again | Into 5s | Into 6s |
 | Purity Seal | Sacrificial Seal | Breaks: ignore all damage this turn | And a teammate in your space | And it doesn't break the first time |
 | Calming Tonic | Sip | Breaks: heal 1 Mental tier | And 1 Physical tier | Every Mental tier |
 | Calming Tonic | Overdose | Breaks: Mental to 0, Physical to 1 | Physical stays as it was if you were unhurt | That, and Spiritual to 0 |

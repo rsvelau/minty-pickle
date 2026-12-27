@@ -3,7 +3,7 @@
 // effects equipment puts on it.
 //
 // The action:
-//   { type: 'use', item, ability, dice: [pool indices], target?: { monster: id } | { seat }, raise?: [pool indices] }
+//   { type: 'use', item, ability, dice: [pool indices], target?: { monster: id } | { seat } }
 // - item: index into your Equipment; ability: index into its abilities.
 // - dice: exactly the ability's dice count, from your rolled dice that aren't
 //   spent or slotted; their total must meet its requirement (cards/requirements.js).
@@ -21,7 +21,9 @@
 import { freeSoul } from './sluagh.js';
 import { groveBlow, groveDies } from './yaksha.js';
 import { ahoolReach, letGo, groundAhool } from './ahool.js';
-import { SHADE_DARK, shadeLight, shadeNote } from './shade.js';
+import { SHADE_DARK, shadeLight, shadeNote, refreshShades } from './shade.js';
+import { addLight, lightTargets, picksSpace, beamPierce, flareLit, lanternUp } from './lights.js';
+import { canSee } from './sight.js';
 import { courtFlees } from './redMonarch.js';
 import { settleRescues, signal, signalBlocked, call, strapIn, inTow } from './rescue.js';
 import { EQUIPMENT_BY_ID, BACKFIRE } from './cards/equipment.js';
@@ -307,6 +309,7 @@ export const lunges = (pl, ability) => ability.range === 'close' && ability.fx?.
 
 export function targetsFor(state, board, pl, ability) {
   const fx = ability.fx ?? {};
+  if (picksSpace(fx)) return lightTargets(board, pl, fx.light);   // a light aimed, thrown or fired (lights.js)
   // (A projectile's reach: the TOC's Marksmanship, reachOf.)
   const { reach: far0, min } = reachOf(state, ability);
   // Synergies (synergies.js): Spell Gunner, Grenadier, the TOC's Spotter.
@@ -327,6 +330,8 @@ export function targetsFor(state, board, pl, ability) {
     // (its health: state.doorHp, DOOR_HP by default; the Alpha Barghest's blocks have 25).
     const doorsHere = meleeDamage(state, ability) ? blockedDoorsBeside(state, board, pl.pos)
       .map((k) => ({ blockedDoor: k, name: `Blocked door (${state.doorHp?.[k] ?? DOOR_HP} health)` })) : [];
+    // A flare over it (lights.js): a Mid attack reaches it from as far as it can be seen.
+    const flared = (m) => ability.range === 'mid' && fx.dmg !== undefined && flareLit(state, board, m) && canSee(board.grid, pl.pos, m.pos);
     return [...state.monsters.filter((m) => {
       // Banshee on a rooftop: out of Close range.
       const d = Math.max(cellRange(board.grid, pl.pos, m.pos), m.perched ? RANGE.close + 1 : 0);
@@ -334,7 +339,7 @@ export function targetsFor(state, board, pl, ability) {
       // The Mare's rider can't harm it: "you can't wake yourself" (mare.js).
       // The Ahool (ahool.js): aloft, nothing reaches it; on a roof, Long range only.
       // The Death Coach, Broken Down (deathCoach.js): no more harm to do it; its linchpin finishes it.
-      return MONSTER_BY_ID[m.kind] && d <= reach && d >= min && !trickBlocks(m, ability) && pl.ridden !== m.id && ahoolReach(m, ability) && !m.brokenDown;
+      return MONSTER_BY_ID[m.kind] && (d <= reach || flared(m)) && d >= min && !trickBlocks(m, ability) && pl.ridden !== m.id && ahoolReach(m, ability) && !m.brokenDown;
     })
       .map((m) => ({ monster: m.id, name: MONSTER_BY_ID[m.kind].name })), ...swarms, ...brambles, ...doorsHere,
       ...legsTargets(state, board, pl, ability, reach, min)];   // the Manananggal's legs: salt and fire build up (manananggal.js)
@@ -420,6 +425,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   // Survivors (rescue.js): the Flare Gun's Signal, the Stretcher.
   if (fx.signal) { const why = signalBlocked(state, board, pl); if (why) return why; }
   if (fx.strap && !inTow(state, pl).some((r) => !r.stretcher)) return 'no survivor with you to strap in';
+  if (a.name === 'Smash Lantern' && lanternUp(state, pl)) return 'the lantern is set down: it burns there until the end of the next round';
 
   // Dice.
   const dice = [...new Set(action.dice ?? [])];
@@ -452,6 +458,9 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     onto = options.find((o) => (o.monster !== undefined && o.monster === action.target?.monster) || (o.seat !== undefined && o.seat === action.target?.seat))
       ?? (options.length === 1 ? options[0] : null);
     if (!onto) return options.length ? 'choose a target' : 'no monster or teammate in range';
+  } else if (picksSpace(fx)) {
+    spot = targetsFor(state, board, pl, a).find((o) => o.cell === action.target?.cell)?.cell ?? -1;
+    if (spot < 0) return fx.light.place === 'beam' ? 'choose a space along the beam' : 'choose a space within reach';
   } else if (fx.lure) {
     if (!state.monsters.length) return 'there is no monster to distract';
     spot = targetsFor(state, board, pl, a).find((o) => o.cell === action.target?.cell)?.cell ?? -1;
@@ -489,14 +498,12 @@ export function useEquipment(state, board, pl, action, ctx, events) {
       bag.splice(bag.findIndex((o) => o.type === most), 1);
     }
   }
-  // Raise other dice (Torchlight, Illuminate): pick them before paying.
-  const raise = fx.raise ? [...new Set(action.raise ?? [])].filter((n) => !dice.includes(n) && state.pool[n] && !state.pool[n].spent).slice(0, fx.raise) : [];
-
   // What a weakness hit sets off (Trigger Regret) happens after the skill itself.
   const later = [];
   // Pay the dice.
   for (const n of dice) { state.pool[n].spent = true; state.pool[n].usedFor = card.name; }
 
+  const shoneAt = monster;
   const who = pl.name;
   const parts = [];
   const kind = a.kind ? DAMAGE_KINDS[a.kind] : null;
@@ -548,6 +555,9 @@ export function useEquipment(state, board, pl, action, ctx, events) {
           if (shade) parts.push(shade);
           // Synergies (synergies.js): bonuses before the damage, extra weakness elements, Hit and Run after.
           const sm = hitMods(state, pl, monster, a, card);
+          // The Flashlight's beam on it (lights.js): 1 of its toughness ignored.
+          const beam = !fx.ignoreToughness && toughnessOf(monster) > 0 ? beamPierce(state, board, monster) : 0;
+          if (beam) { sm.toughLess += beam; sm.notes.push(`the beam finds a weak spot: ${beam} toughness ignored`); }
           parts.push(damageMonster(state, monster, mcard, fx, a, values, pl, sm));
           if (sm.notes.length) parts.push(sm.notes.join(', '));
           for (const k of sm.kinds) if (state.monsters.includes(monster) && isWeakTo(state, monster, k)) parts.push(...weaknessHit(state, board, monster, mcard, ctx, events, later, k));
@@ -670,7 +680,6 @@ export function useEquipment(state, board, pl, action, ctx, events) {
       (pl.bonusDefense ??= []).push({ ...gentler(pl, fx.bonusDefense), label: a.name });
       parts.push(`+${fx.bonusDefense.v} ${fx.bonusDefense.type ? `${INJURY_TRACKS[fx.bonusDefense.type].label} ` : ''}defense until your next turn`);
     }
-    if (fx.noDefense) { pl.mods = { ...(pl.mods ?? {}), noDefense: fx.noDefense }; parts.push(`no defense against ${INJURY_TRACKS[fx.noDefense].label} damage this turn`); }
     if (fx.negateAll) { pl.mods = { ...(pl.mods ?? {}), negateAll: true }; parts.push('all damage negated until your next turn'); }
     // Close Gap (designer, 2026-12-08): used mid-move with no fresh Movement dice slotted, its steps join the move at
     // once; with dice slotted (or before moving), it joins their commit (rules.js movePreview), not Speed-adjusted again.
@@ -684,26 +693,21 @@ export function useEquipment(state, board, pl, action, ctx, events) {
     if (fx.signal) parts.push(signal(state, board, pl, ctx, events));
     if (fx.call) parts.push(call(state, board, pl, fx.call, ctx, events));
     if (fx.strap) { const r = strapIn(state, pl); parts.push(`${r.name} ${r.count ? 'are' : 'is'} strapped onto the stretcher (your movement is 2 less while you carry them)`); }
-    if (fx.refreshAs !== undefined) {
-      // The paid die comes back with a new value, ready to slot again.
-      for (const n of dice) {
-        const d = state.pool[n];
-        d.v = fx.refreshAs === 'double' ? d.v * 2 : fx.refreshAs;
-        d.spent = false;
-        delete d.usedFor;
-        delete d.luck;                               // a new value: no longer the one Luck bent
-      }
-      parts.push(`${dice.length === 1 ? 'the die is' : 'the dice are'} refreshed as ${dice.map((n) => state.pool[n].v).join(' and ')}`);
-    }
     if (fx.refresh) {
       const kAt = card.abilities.findIndex((b) => b.name === fx.refresh);
       item.spent = (item.spent ?? []).filter((x) => x !== kAt);
       parts.push(`${fx.refresh} is ready again`);
     }
   }
-  if (fx.raise) {
-    for (const n of raise) state.pool[n].v = fx.to;
-    parts.push(raise.length ? `${raise.length === 1 ? 'a die' : `${raise.length} dice`} raised to ${fx.to}` : 'no other die to raise');
+  // A light (lights.js). The Flashlight's Blind lights the space of whatever it was shone at, immune or not.
+  if (fx.light) {
+    const aimed = fx.target === 'monster' ? state.monsters.find((m) => m.id === shoneAt?.id)?.pos ?? shoneAt?.pos ?? -1 : spot;
+    if (fx.target !== 'monster' || aimed >= 0) {
+      const l = addLight(state, board, pl, fx.light, aimed);
+      refreshShades(state, board);
+      parts.push(l.cells ? `${l.cells.length} space${l.cells.length === 1 ? ' is' : 's are'} lit ${l.turn ? `until ${who}’s next turn` : 'until the end of the next round'}` : `${who} carries the light until their next turn`);
+      events.push({ type: 'teamLight', seat: pl.seat, kind: l.kind, cell: aimed >= 0 ? aimed : pl.pos });
+    }
   }
   if (door) {
     state.doors ??= {};

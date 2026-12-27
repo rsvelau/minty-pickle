@@ -25,6 +25,7 @@ import { defenseTotal, dieHTML, endCellPick, play, startCellPick, cellPicking, s
 import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.js';
 import { EQUIPMENT_BY_ID, rarityOf } from '../game/cards/equipment.js';
 import { EVENT_CATEGORIES } from '../game/cards/events.js';
+import { picksSpace } from '../game/lights.js';
 import { withQuality, targetsFor, actionRoll, abilityReady, killObjective, discardOptions, abilityAt, curseOptions, reqFor, RELOAD_REQ, QUICK_RELOAD, FINISH_AFTER, roundsUntilFinish } from '../game/equipmentPlay.js';
 import { checkRequirement } from '../game/cards/requirements.js';
 import { eventCard } from '../game/decks.js';
@@ -1072,12 +1073,12 @@ function renderInventoryTab(s, pl, body) {
       return;
     }
     if (i0 === 'cosor') {
-      Object.assign(useUI, { item: 'cosor', ability: 0, dice: st?.action ? [st.action.die] : [], target: null, raise: [], error: '' });
+      Object.assign(useUI, { item: 'cosor', ability: 0, dice: st?.action ? [st.action.die] : [], target: null, error: '' });
       renderInventory();
       return;
     }
     const i = Number(i0), k = Number(k0);
-    Object.assign(useUI, { item: i, ability: k, dice: [...(st?.action?.dice ?? [])], target: st?.action?.target ?? null, raise: [], curse: null, error: '' });
+    Object.assign(useUI, { item: i, ability: k, dice: [...(st?.action?.dice ?? [])], target: st?.action?.target ?? null, curse: null, error: '' });
     renderInventory();
   }; });
 }
@@ -1369,7 +1370,7 @@ export function renderScouting() {
 export function openStrike() {
   const st = play.session.state;
   const e = skillsOf(st.players[st.cur]).find((x) => x.item === 'cosor');
-  Object.assign(useUI, { item: 'cosor', ability: 0, dice: e?.action ? [e.action.die] : [], target: null, raise: [], error: '' });
+  Object.assign(useUI, { item: 'cosor', ability: 0, dice: e?.action ? [e.action.die] : [], target: null, error: '' });
   openInventory(st.cur, 'skills');
 }
 function renderStrikeSheet(body, pl) {
@@ -1419,7 +1420,7 @@ export function launch(btn, run, onFail) {
 }
 
 // --- Using equipment: choose dice (and a target), then Use. -----------------------------
-export const useUI = { item: null, ability: 0, dice: [], target: null, raise: [], error: '' };
+export const useUI = { item: null, ability: 0, dice: [], target: null, error: '' };
 function renderUseSheet(body, pl, items) {
   const s = play.state;
   const item = items[useUI.item];
@@ -1446,8 +1447,6 @@ function renderUseSheet(body, pl, items) {
       <div class="use-dice">${free.map((d) => dieChip(d, useUI.dice.includes(d.n), 'data-die')).join('') || '<span class="inv-empty">No free dice: roll first, or unslot one.</span>'}</div>` : ''}
     ${breaks ? `<p class="use-guard">${GUARD_NOTE}</p>` : ''}
     ${a.obols ? `<p class="use-label">Costs ${a.obols} Obol${a.obols === 1 ? '' : 's'} (any colour): you have ${pl.inventory.obolcraft.length}.</p>` : ''}
-    ${fx.raise ? `<p class="use-label">Raise ${fx.raise === 1 ? 'one other die' : `${fx.raise} other dice`} to ${fx.to}</p>
-      <div class="use-dice">${free.filter((d) => !useUI.dice.includes(d.n)).map((d) => dieChip(d, useUI.raise.includes(d.n), 'data-raise')).join('')}</div>` : ''}
     ${targeted ? `<p class="use-label">${fx.door ? 'Door' : 'Target'}</p>
       <div class="use-targets">${targets.map((t) => `<button type="button" class="${(useUI.target ? tid(t) === (useUI.target.monster ?? useUI.target.swarm ?? (useUI.target.bramble !== undefined ? `b${useUI.target.bramble}` : undefined) ?? useUI.target.seat ?? useUI.target.edge) : t === targets[0]) ? 'on' : ''}" data-target='${JSON.stringify(tpay(t))}'>${esc(t.name)}</button>`).join('') || `<span class="inv-empty">${fx.door ? (fx.door === 'breach' ? 'No door next to you to breach.' : 'No door next to you to shut.') : fx.target === 'monster' ? `No monster in ${RANGE_LABEL[a.range]} range.` : 'No one in range.'}</span>`}</div>` : ''}
     ${fx.breakCurse && mon ? `<p class="use-label">Break which ability?</p>
@@ -1460,24 +1459,19 @@ function renderUseSheet(body, pl, items) {
   body.querySelectorAll('[data-die]').forEach((b) => { b.onclick = () => {
     const n = Number(b.dataset.die);
     useUI.dice = useUI.dice.includes(n) ? useUI.dice.filter((x) => x !== n) : [...useUI.dice, n].slice(-a.dice);
-    useUI.raise = useUI.raise.filter((x) => !useUI.dice.includes(x));
     useUI.error = ''; renderInventory();
-  }; });
-  body.querySelectorAll('[data-raise]').forEach((b) => { b.onclick = () => {
-    const n = Number(b.dataset.raise);
-    useUI.raise = useUI.raise.includes(n) ? useUI.raise.filter((x) => x !== n) : [...useUI.raise, n].slice(-fx.raise);
-    renderInventory();
   }; });
   body.querySelectorAll('[data-target]').forEach((b) => { b.onclick = () => { useUI.target = JSON.parse(b.dataset.target); useUI.curse = null; renderInventory(); }; });
   body.querySelectorAll('[data-curse]').forEach((b) => { b.onclick = () => { useUI.curse = b.dataset.curse; renderInventory(); }; });
   body.querySelector('.use-go').onclick = () => {
-    if (fx.lure || fx.trap || fx.flood || fx.wire) {
-      // Distract / a trap: choose the space on the board.
+    if (fx.lure || fx.trap || fx.flood || fx.wire || picksSpace(fx)) {
+      // Distract / a trap / a light (lights.js): choose the space on the board.
       const pay = { item: useUI.item, ability: useUI.ability, dice: [...useUI.dice] };
       closeInventory();
       startCellPick({
         cells: targets.map((t) => t.cell),
-        label: fx.trap ? `Tap a lit space for the ${card.name}` : fx.flood ? 'Tap a lit street space to flood' : fx.wire ? 'Tap a lit space for the live wire' : 'Tap a lit space for the boombox',
+        label: picksSpace(fx) ? { beam: 'Tap a lit space to aim the beam that way', throw: 'Tap a lit space to throw the flare to', sky: 'Tap a lit space to fire the flare over' }[fx.light.place]
+          : fx.trap ? `Tap a lit space for the ${card.name}` : fx.flood ? 'Tap a lit street space to flood' : fx.wire ? 'Tap a lit space for the live wire' : 'Tap a lit space for the boombox',
         onPick: (cell) => {
           endCellPick();
           const r = play.useEquipment({ ...pay, target: { cell } });
@@ -1488,7 +1482,7 @@ function renderUseSheet(body, pl, items) {
       return;
     }
     const go = body.querySelector('.use-go');
-    const pay = { item: useUI.item, ability: useUI.ability, dice: [...useUI.dice], target: useUI.target ?? (targets[0] ? tpay(targets[0]) : null), raise: [...useUI.raise],
+    const pay = { item: useUI.item, ability: useUI.ability, dice: [...useUI.dice], target: useUI.target ?? (targets[0] ? tpay(targets[0]) : null),
       ...(fx.breakCurse ? { curse: useUI.curse ?? (mon ? curseOptions(mon, MONSTER_BY_ID[mon.kind])[0] : null) } : {}) };
     launch(go, () => {
       const r = play.useEquipment(pay);

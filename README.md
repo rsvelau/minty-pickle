@@ -156,6 +156,14 @@ stars fade out on the way down.
   (−3 health at 1 and 3 hits, no extra dice), Piercing can't land the killing blow (the Redcap's rule, now the card
   flag `pierceSpares`). Chase (Pursue 6, Attack 5), Route (Outflank 8, Attack 3), Skulk (Retreat 6). Evidence: the
   Redcap's exactly (the redcap family, 2026-12-10; it had Signs of Distress). Drawn in code.
+- **The team's lights** (`src/game/lights.js`, 2026-12-27): the light-source Equipment lights the board, each with one use
+  of its own, in place of the skills that made a die better. Flashlight **Spotlight** (a line of 6: attacks on a monster
+  in it ignore 1 toughness) and **Blind** (now Mid); Makeshift Torch **Hold It Back** (2 more movement a space for
+  monsters); Kerosene Lantern **Set It Down** (the round's first search draws 1 more Obol); Votive Candle **Keep the
+  Flame** (+2 Defense against Mental and Spiritual; nothing puts it out); Skull Lantern **Ominous Illumination** (the
+  monster comes for its holder); Salt Lamp **Salt Glow** (no teleports in or out); Flare Gun **Illuminate** (Mid attacks
+  reach from any distance in sight) and **Signal**; Road Flare **Mark the Way** (+2 steps on stepping in). A light held up
+  lasts until its holder's next turn; one set down, thrown or fired, until the end of the next round.
 - **The Shade** (`src/game/shade.js`, 2026-12-09): ★ fodder for low-level teams and an Incursion raider. 8 health,
   toughness 2, 1 die, weak to Fire and Holy, a plain Kill. **Shadow-bound:** +2 toughness standing in the dark, none in
   the light. Chill Touch (Pursue 6, Attack 4), Slip Through Shadows (teleport to the dark space nearest the nearest
@@ -1853,7 +1861,7 @@ Skills and damage show where they happen instead of in a card to dismiss (src/pl
 - **Who has the objective item**: anyone carrying one (the heirloom, the candle, the cosor, holy water, the
   gown, the ring, the finger bone) has a gold-ringed badge with its icon bobbing over their name tag (grey for a
   candle gone out), and the icon on their name in the Team sheet and the team strip. verbs.js `ITEMS[].icon`.
-- A die past 6 (Ominous Illumination doubles one) shows its number instead of pips, and slots like any other.
+- A die past 6 shows its number instead of pips, and slots like any other.
 Full-screen cards are left for the big moments: the monster rising, naming it, all the evidence in, the end.
 The full sentence for each of these is in the message feed.
 

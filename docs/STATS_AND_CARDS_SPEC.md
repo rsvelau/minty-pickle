@@ -142,7 +142,7 @@ Add a helper `scaledFx(fx, ability, player)` in `equipmentPlay.js` that returns 
 | Fireman’s Axe | Chop | ✊ ·1· dmg | die | The monster’s toughness drops by 1 this turn. Then deal {N} damage. |
 | | Breach | — | | (as above) |
 | Flare Gun | Direct Impact | ◎ ·1· dmg | 7 | The monster’s toughness drops by 2 this turn. Then deal {N} damage. |
-| | Illuminate | — | | Raise two of your other dice to 6. |
+| | Illuminate | — | | Fire it over a space outdoors within 10: it lights every space within 3 of there, this round and the next. Mid attacks can hit a monster in the light from Long range, if you can see it. |
 | Weathered Machete | Chop | ✊ ·1· dmg | die | (as above) |
 | Salt Lick | Bludgeon | ✊ ·1· dmg | die | Deal {N} damage. |
 | | Salt Circle | ⚗ Alchemy ·1· saltTurns | 1 | No monster can enter or cross your space for its next {N} turns. |
@@ -150,7 +150,7 @@ Add a helper `scaledFx(fx, ability, player)` in `equipmentPlay.js` that returns 
 | | Javelin | ◎ ·2· dmg | 10 | Deal {N} damage. |
 | Molotov Cocktail | Immolate | ⚗ ·1· dmg | 3 | The monster’s toughness drops by 3 this turn. Then deal {N} damage. |
 | Makeshift Torch | Bludgeon | ✊ ·1· dmg | die | Deal {N} damage. |
-| | Torchlight | — | | Raise one of your other dice to 6. |
+| | Hold It Back | — | | You light your space and those beside it until your next turn, wherever you go. Each lit space costs a monster 2 more movement to enter. |
 | Iron Chain / Heavy Silver Chain | Choke | ✊ ·1· dmg | 3 | The monster can’t move this turn. Deal {N} damage. Ignores toughness. |
 | | Lock | ⚙ Engineering ·2· hp | 12 | Chain a door next to you shut. The chain has {N} health. The card stays on the door. |
 | Railroad Hammer | Bludgeon | ✊ ·1· dmg | die | Deal {N} damage. |
@@ -159,7 +159,7 @@ Add a helper `scaledFx(fx, ability, player)` in `equipmentPlay.js` that returns 
 | Crowbar | Bludgeon | ✊ ·1· dmg | die | Deal {N} damage. |
 | | Breach | — | | (as above) |
 | Kitchen Knife | Pierce | ◎ ·1· dmg | 5 | Deal {N} damage. |
-| Powerful Flashlight | Illuminate | — | | Turn this die into a 6 and use it again. |
+| Powerful Flashlight | Spotlight | — | | Light a straight line of 6 spaces until your next turn. Attacks on a monster in the beam ignore 1 of its toughness. |
 | | Blind | — | | This turn, the monster’s damage dice count as 3 at most. |
 | Singing Bowl | Pacifying Song | — | | Turn this die into a 6 and add it to your Mental defense this turn. |
 | | Ethereal Tap | — | | You and teammates within Mid range heal 1 Mental tier. |
@@ -168,13 +168,13 @@ Add a helper `scaledFx(fx, ability, player)` in `equipmentPlay.js` that returns 
 | Medical Kit | Dress Wound | — | | Heal every Physical tier: yours, or a teammate’s in your space. |
 | Compact Boombox | Distract | — | | This turn the monster must spend its movement approaching a space you pick within Mid range. |
 | | Rally | — | | You and teammates within Mid range gain 4 Mental defense this turn. |
-| Bronze Skull Lantern | Ominous Illumination | — | | Double this die and use it again. You can’t defend against Spiritual damage this turn. |
+| Bronze Skull Lantern | Ominous Illumination | — | | You light your space until your next turn, wherever you go. The monster comes for you first, if it can reach you. |
 | | Spiritual Backlash | — | | The Spiritual damage you’d take this turn goes to a monster (untyped) or a teammate instead. |
 | Mourning Veil | Weeping Barrier | — | | Spiritual damage heals you this turn instead of hurting you. |
 | Blessed Scapular | Wrathful Penance | — | | Spiritual damage you’d take this turn hits the monster instead, as Holy damage. |
 | | Protective Faith | — | | Turn this die into a 6 and add it to your Spiritual defense this turn. |
 | Mala Beads | Fervent Prayer | — | | Turn this die into a 6 and add it to your Spiritual defense this turn. |
-| Glowing Salt Lamp | Illuminate | — | | Turn both dice into 4s and use them again. |
+| Glowing Salt Lamp | Salt Glow | — | | Light every space within 2 of here, this round and the next. No monster can teleport into or out of the light. |
 | | Salt Circle | ⚗ ·1· saltTurns | 1 | No monster can enter or cross your space for its next {N} turns. |
 | Purity Seal | Sacrificial Seal | — | | Ignore all damage you take this turn. |
 | Calming Tonic | Sip | — | | Heal 1 Mental tier. |

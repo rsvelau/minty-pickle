@@ -37,6 +37,7 @@ import { crownMark, crownTurnEnd, fleeTurn } from './redMonarch.js';
 import { flushOut, flushVictims, flushApproach } from './barghestPack.js';
 import { siteByNumber } from '../core/sites.js';
 import { litAt } from './light.js';
+import { torchDrag, taunters, anchored } from './lights.js';
 import { shadeLight, refreshShades } from './shade.js';
 import { riding, rideTarget, mount, rideIntent, rideTurn, ridHard, syncRides, rideOf, rideable, dragOf, dragOff } from './mare.js';
 import { lashed, flingGate } from './dullahan.js';
@@ -170,13 +171,17 @@ function canWalk(board, monster, a, b, state = null) {
 }
 // Half speed indoors (the werewolves): each step onto an indoor space costs 2 of a move's n. Trims `steps` from
 // index `from` (the move's own walk) to what n buys; returns where it ends.
-function halfIndoors(board, monster, steps, from, n, start) {
-  if (!MONSTER_BY_ID[monster.kind]?.halfIndoors || !n) return null;
+// The Makeshift Torch, held up (lights.js): each space in its light costs a monster 2 more to enter.
+function slowed(state, board, monster, steps, from, n, start) {
+  const half = MONSTER_BY_ID[monster.kind]?.halfIndoors;
+  if (!n || (!half && !state.lights?.length)) return null;
+  // (A walk already longer than n, by a flood or a drive, keeps its extra.)
+  if (!half) n = Math.max(n, steps.length - from);
   let cost = 0, pos = start;
   for (let k = from; k < steps.length; k++) {
     const st = steps[k];
     if (typeof st === 'object') return null;   // a teleport: not a walk
-    cost += board.grid.cells[st]?.area === 'indoor' ? 2 : 1;
+    cost += (half && board.grid.cells[st]?.area === 'indoor' ? 2 : 1) + torchDrag(state, board, st);
     if (cost > n) { steps.length = k; break; }
     pos = st;
   }
@@ -491,10 +496,21 @@ function prey(state, monster, board = null) {
   return holder ? [holder] : all;
 }
 // `bait`: a pursuit also goes for the survivors left to die (rescue.js; designer, 2026-12-04), whoever is nearer.
-function nearestTarget(state, board, from, monster = null, { bait = false } = {}) {
+// The Bronze Skull Lantern held up (lights.js): it comes for them first, over its own choice of prey, if it can reach
+// them (`away`: working out where to run instead: no taunt).
+function drawnTo(state, board, monster) {
+  if (!monster || !state.lights?.length) return [];
+  return taunters(state, board, chaseable(state)).filter((pl) => (pl.ridden === undefined || pl.ridden === null) && !(isHag(monster) && warded(state, board, pl)));
+}
+function nearestTarget(state, board, from, monster = null, { bait = false, away = false } = {}) {
   const { x, y } = board.grid.coords(from);
   const field = monster ? monsterField(state, board, monster, from) : board.grid.moveField(x, y, { keys: false });
   let best = null;
+  if (!away) for (const pl of drawnTo(state, board, monster)) {
+    const d = pl.pos === from ? 0 : field.dist[pl.pos];
+    if (d >= 0 && (!best || d < best.d)) best = { pl, d, path: field.path(pl.pos) };
+  }
+  if (best) return best;
   for (const pl of [...prey(state, monster, board), ...(bait && monster?.kind !== 'strigoi' ? baitFor(state, board, monster) : [])]) {
     const d = pl.pos === from ? 0 : field.dist[pl.pos];
     if (d < 0) continue;
@@ -505,13 +521,19 @@ function nearestTarget(state, board, from, monster = null, { bait = false } = {}
 }
 
 // Where the monster's movement ops would take it, and the steps (cells).
+// The Glowing Salt Lamp's light (lights.js): no monster teleports into it or out of it.
+function saltHeld(state, board, monster, from, to, ctx) {
+  if (!anchored(state, board, from) && !anchored(state, board, to)) return false;
+  ctx?.log?.(state, `The ${MONSTER_BY_ID[monster.kind].name} tries to vanish, but the salt light holds it where it is.`);
+  return true;
+}
 function planMovement(state, board, monster, ops, ctx) {
   let pos = monster.pos;
   const steps = [];
-  let open = null;   // the last walk, for half speed indoors: { from, n, start }
+  let open = null;   // the last walk, for half speed indoors and the torch's light: { from, n, start }
   const settle = () => {
     if (!open) return;
-    const end = halfIndoors(board, monster, steps, open.from, open.n, open.start);
+    const end = slowed(state, board, monster, steps, open.from, open.n, open.start);
     if (end !== null) pos = end;
     open = null;
   };
@@ -520,7 +542,7 @@ function planMovement(state, board, monster, ops, ctx) {
   for (const o of ops) {
     settle();
     if (o.orElse && summonsNow) continue;
-    if (/^(pursue|retreat|flush|thatch)$/.test(o.op)) open = { from: steps.length, n: o.n ?? 0, start: pos };
+    if (/^(pursue|retreat|flush|thatch|ride)$/.test(o.op)) open = { from: steps.length, n: o.n ?? 0, start: pos };
     if (o.op === 'flush') {
       // The Alpha closes in on the building it values most first (barghestPack.js).
       for (const cell of flushApproach(state, board, { ...monster, pos }, o.n ?? 5, (from) => monsterField(state, board, monster, from), (a, b) => canWalk(board, monster, a, b, state))) { steps.push(cell); pos = cell; }
@@ -634,7 +656,7 @@ function planMovement(state, board, monster, ops, ctx) {
           if (!board.grid.inBounds(x + dx, y + dy)) continue;
           const c = board.grid.index(x + dx, y + dy);
           if (!canWalk(board, monster, pos, c, state)) continue;
-          const t = nearestTarget(state, board, c, monster);
+          const t = nearestTarget(state, board, c, monster, { away: true });
           const d = t ? t.d : 99;
           if (!best || d > best.d) best = { c, d };
         }
@@ -665,12 +687,12 @@ function planMovement(state, board, monster, ops, ctx) {
       // Back to the Box (deathCoach.js): the Driver lands beside its Coach.
       const c = theCoach(state);
       const target = c && c.pos >= 0 ? freeBeside(state, board, c.pos, pos) : -1;
-      if (target >= 0) { steps.push({ teleport: target }); pos = target; }
+      if (target >= 0 && !saltHeld(state, board, monster, pos, target, ctx)) { steps.push({ teleport: target }); pos = target; }
     } else if (o.op === 'teleport') {
       const target = o.to === 'trees' ? treesSpot(state, board, { ...monster, pos }, alive(state)) ?? -1
         : o.to === 'lair' ? lairCell(state) : o.to === 'player' ? besideNearest(state, board, pos, monster)
-        : o.to === 'dark' ? darkNearest(state, board, pos) : nearestLight(state, board, pos);
-      if (target >= 0) { steps.push({ teleport: target }); pos = target; }
+        : o.to === 'dark' ? darkNearest(state, board, pos, monster) : nearestLight(state, board, pos);
+      if (target >= 0 && !saltHeld(state, board, monster, pos, target, ctx)) { steps.push({ teleport: target }); pos = target; }
     }
   }
   settle();
@@ -713,7 +735,8 @@ function besideNearest(state, board, from, monster = null) {
   const g = board.grid;
   { const c = erlLanding(state, board, from, monster); if (c !== null) return c; }   // the Erlking's Come With Me: beside the Child (erlking.js)
   const pool = asks(monster) ? questionPrey(state, monster, chaseable(state)) : sabotages(monster) ? tinkererPrey(chaseable(state)) : chaseable(state);
-  const pl = [...pool].sort((a, b) => gridDist(board, from, a.pos) - gridDist(board, from, b.pos))[0];
+  const drawn = drawnTo(state, board, monster);
+  const pl = [...(drawn.length ? drawn : pool)].sort((a, b) => gridDist(board, from, a.pos) - gridDist(board, from, b.pos))[0];
   if (!pl) return -1;
   const { x, y } = g.coords(pl.pos);
   const taken = new Set(state.players.filter((p) => !p.dead).map((p) => p.pos));
@@ -730,9 +753,10 @@ function besideNearest(state, board, from, monster = null) {
 // The Shade's Slip Through Shadows: the free dark space nearest the nearest player (as the crow flies), within 3 of
 // them; ties: nearer to where it is. -1 (it stays) when there's no dark within 3 of anyone it can come for.
 const SLIP_REACH = 3;
-function darkNearest(state, board, from) {
+function darkNearest(state, board, from, monster = null) {
   const g = board.grid;
-  const pl = [...chaseable(state)].sort((a, b) => gridDist(board, from, a.pos) - gridDist(board, from, b.pos) || a.seat - b.seat)[0];
+  const drawn = drawnTo(state, board, monster);
+  const pl = [...(drawn.length ? drawn : chaseable(state))].sort((a, b) => gridDist(board, from, a.pos) - gridDist(board, from, b.pos) || a.seat - b.seat)[0];
   if (!pl) return -1;
   const taken = new Set(state.players.filter((p) => !p.dead).map((p) => p.pos));
   for (const m of state.monsters) if (m.pos !== from) taken.add(m.pos);
@@ -774,8 +798,8 @@ function lairCell(state) {
 function nearestLight(state, board, from) {
   let best = -1, bd = Infinity;
   const a = board.grid.coords(from);
-  board.light.forEach((v, i) => {
-    if (v < state.config.litThreshold || !board.grid.cells[i].walkable) return;
+  board.light.forEach((_, i) => {   // (the town's lights, and the team's: light.js)
+    if (!board.grid.cells[i].walkable || !litAt(state, board, i)) return;
     const b = board.grid.coords(i);
     const d = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
     if (d < bd) { bd = d; best = i; }
@@ -820,7 +844,7 @@ const swarmVictim = (state, path) => (path ? alive(state).find((pl) => pl.pos ==
 
 // The player a melee Attack goes for: in Close range, nearest first.
 function closeTarget(state, board, pos, monster = null) {
-  const allowed = new Set(prey(state, monster, board));
+  const allowed = new Set([...prey(state, monster, board), ...drawnTo(state, board, monster)]);
   let near = inClose(state, board, pos).filter((pl) => pl.hiddenRound !== state.round && allowed.has(pl) && !(isHag(monster) && warded(state, board, pl)));
   if (!near.length) return null;
   // Intelligent: not someone standing on a trap, if there's anyone else to hit.
@@ -1594,7 +1618,7 @@ export function executeIntent(state, board, monster, ctx, events) {
       if (!illusion) {
         events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: false });
         // Its swap with a clone is a teleport: a trap of its weakness keeps it where it is (traps and teleports).
-        const stay = blinkChecked(monster) && teleportHeld(state, monster, card, ctx);
+        const stay = anchored(state, board, monster.pos) || (blinkChecked(monster) && teleportHeld(state, monster, card, ctx));
         summonIllusions(state, board, monster, ctx, events, { swap: !stay });
       }
       continue;
@@ -1879,6 +1903,7 @@ export function executeIntent(state, board, monster, ctx, events) {
         if (blinkChecked(monster) && teleportHeld(state, monster, card, ctx)) continue;
         const cell = appearCell(state, board, o.near);
         if (cell < 0) { ctx.log(state, `${source}: no building has anyone inside.`); continue; }
+        if (saltHeld(state, board, monster, monster.pos, cell, ctx)) continue;
         events.push({ type: 'monsterTeleport', id: monster.id, from: monster.pos, to: cell });
         monster.pos = cell;
         ctx.log(state, `${source}: she appears inside at ${label(board, cell)}.`);
@@ -2117,7 +2142,10 @@ function chaseTurn(state, board, monster, card, mods, ctx, events) {
   let walked = 0;
   const riders = (monster.inside ?? []).map((s) => state.players[s]).filter(Boolean);
   const roll = (dmg) => { let total = 0; for (let k = 0; k < (dmg?.dice ?? 0); k++) total += rollDie(ctx); return total + (dmg?.fixed ?? 0); };
+  let drag = 0;
   for (const next of path.slice(1, 1 + speed)) {
+    drag += torchDrag(state, board, next);   // the Makeshift Torch (lights.js)
+    if (walked + 1 + drag > speed) { ctx.log(state, `The ${card.name} recoils from the torchlight.`); break; }
     if (monsterDoorBanned(state, board, monster.pos, next)) { ctx.log(state, `The ${card.name} finds the door boarded up.`); break; }
     if (!canWalk(board, monster, monster.pos, next, state)) {
       // A door in the way: it batters at it. (Salt, or a wall: it just stops.)
@@ -2160,7 +2188,7 @@ export function onPlayerEnters(state, board, pl, cell, ctx, events) {
     }
     const rule = card?.onEnterLit;
     if (!rule || pl.dead || pl.dying) continue;
-    if ((board.light[cell] ?? 0) < state.config.litThreshold) continue;
+    if (!litAt(state, board, cell)) continue;   // (the team's own lights too: lights.js)
     // Discard Magic & no light for ⌛: lit spaces are safe for a round.
     if (state.flags?.noLight) { ctx.log(state, `${pl.name} steps into the light, but the ${card.name} can't reach them there for now.`); continue; }
     // Once a move: the first lit space entered on each move.
@@ -2329,7 +2357,7 @@ function endOfTurn(state, board, monster, card, ctx, events, roll) {
   if (perchAb && !off(perchAb.name)) {
     // Perch is a teleport: it takes her out of a trap, unless the trap is of her weakness (traps and teleports).
     const held = blinkChecked(monster);
-    if (held ? !teleportHeld(state, monster, card, ctx) : !monster.mods?.immobile) perch(state, board, monster, card, ctx, events);
+    if (saltHeld(state, board, monster, monster.pos, monster.pos, ctx)) { /* the Glowing Salt Lamp keeps her down */ } else if (held ? !teleportHeld(state, monster, card, ctx) : !monster.mods?.immobile) perch(state, board, monster, card, ctx, events);
   }
   // La Llorona's Cry (llorona.js): the farthest from her (the two farthest, the turn she rolls ¡Ay, mis hijos!).
   const cry = cryOf(monster.kind);
