@@ -3283,8 +3283,8 @@ export function createPlay({
           { const mv = view.monsters.get(e.id); if (mv) mv.silent = ['incorporeal', 'none'].includes(MONSTER_BY_ID[e.kind]?.body); }
           // (A summoned minion, minions.js: no camera trip for it; the toast says it.)
           if (MONSTER_BY_ID[e.kind]?.body !== 'none' && !e.minion) view.watch = { id: e.id, until: performance.now() + 3200 };
-          const told = () => { shown(); onMonster({ kind: e.kind, cell: e.cell, appeared: true, minion: !!e.minion, tier: e.tier ?? null }); };
-          if (!(e.minion && MONSTER_BY_ID[e.kind]?.body !== 'none' && risesIn(e, told))) told();
+          const told = () => { shown(); onMonster({ kind: e.kind, cell: e.cell, appeared: true, minion: !!e.minion, raised: !!e.raised, tier: e.tier ?? null }); };
+          if (!(e.minion && !e.raised && MONSTER_BY_ID[e.kind]?.body !== 'none' && risesIn(e, told))) told();
           break;
         }
         case 'monsterStep': {

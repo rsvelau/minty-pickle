@@ -259,6 +259,14 @@ stars fade out on the way down.
   the dark, none in the light), 2 dice. As its turn starts it puts out one light within 4 spaces: one in someone's hand,
   then one the team has set down, then a street lamp, out for the night. Never the Votive Candle. From beside the
   **Substation** (Hawthorn Bend) anyone can throw the breaker, once: every lamp comes back on. (Both: not yet rated.)
+- **The Umbra** (2026-12-27; ★★★★★, Spiritual, the Shade's cousin; `src/game/umbra.js`): 30 health, toughness 5 (7 in the
+  dark), 3 dice. Each kind of light works on it **once a night**, for one round: no toughness. After that, that light only
+  takes the dark's +2 away. All the town's lights count as one. **Lengthen** lands it beside whoever is most alone.
+- **The Long Dark** (2026-12-27; ☠, Spiritual, the apex of the shade **family**; `src/game/longDark.js`): 40 health,
+  toughness 4 (6 in the dark, none in the light), 3 dice. The town goes dark a quarter at a time, every 2 rounds, and each
+  time one of its family comes out: two Shades, a Lesser Gloam, a Lesser Snuffer, three at once at most. Each alive is +1
+  toughness for it, in the light too. Killed in the light, one is gone for good; in the dark, it re-forms. The
+  **Substation** brings a dark quarter back, by lot, once each. (Both: not yet rated.)
 - **The Clockwork Golem** (2026-12-17; ★★★★, Physical, the first **cousin**, of the Golem; `cousinOf: 'golem'`): clay
   over brass gears. The Golem's rules (Emet, Literal, Topple; 18 health, toughness 8, immune to fire, weak to Magic) on
   3 action dice, with the Gremlin's **Sabotage**: a blow that gets through jams your best item (Engineering fixes it;

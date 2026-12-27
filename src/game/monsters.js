@@ -40,6 +40,8 @@ import { isNach, markKin } from './nachzehrer.js';
 import { alive } from './combat.js';
 import { armMonster } from './equipmentPlay.js';
 import { twinsRoundEnd } from './twinShades.js';
+import { nightFalls } from './longDark.js';
+import { isUmbra } from './umbra.js';
 import { isCoach, driven, theDriver, freeBeside } from './deathCoach.js';
 
 // --- AI helpers ---------------------------------------------------------------
@@ -253,7 +255,9 @@ export function monstersAct(state, board, events, random, log) {
     if (MONSTER_BY_ID[monster.kind]) {
       const coach = isCoach(monster) && !monster.minion;
       if (coach) monster.drivenNow = driven(state, board, monster);   // Driven (deathCoach.js): the Driver beside it as it acts
+      if (isUmbra(monster)) monster.moving = true;   // a light it walks into works through the next round (umbra.js)
       executeIntent(state, board, monster, ctx, events);
+      delete monster.moving;
       if (coach) coachAfter(state, board, monster, ctx, events);
       // Lesser Rakshasa: what it took from anything it isn't weak to, it regenerates (up to 8).
       if (!isIllusion(state, monster) && state.monsters.includes(monster)) regenerate(state, monster, ctx, events);
@@ -288,4 +292,6 @@ export function monstersAct(state, board, events, random, log) {
   if (alive(state).length) hiddenTurn(state, board, ctx, events);
   // The Twin Shades, the round over (twinShades.js): the dark mends them, or the fallen one comes back.
   if (alive(state).length) { const back = twinsRoundEnd(state, board, ctx, events); if (back) declareIntent(state, board, back, ctx, events); }
+  // The Long Dark, the round over (longDark.js): another quarter goes dark, and what it holds comes out (told in one line each).
+  if (alive(state).length) for (const m of nightFalls(state, board, ctx, events)) declareIntent(state, board, m, { ...ctx, log: () => {} }, events);
 }

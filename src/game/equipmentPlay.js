@@ -19,6 +19,7 @@
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
 import { twinFalls } from './twinShades.js';
+import { memberFalls, nightBreaks } from './longDark.js';
 import { freeSoul } from './sluagh.js';
 import { groveBlow, groveDies } from './yaksha.js';
 import { ahoolReach, letGo, groundAhool } from './ahool.js';
@@ -192,10 +193,10 @@ export const nailed = (monster) => !!monster.trap?.fast && ((monster.immobileRou
 export function toughnessOf(monster) {
   if (monster.mods?.toughZero || nailed(monster) || monster.pyre > 0) return 0;   // (Pyre: the Witch Hunter's Sword)
   if (monster.tough === null || monster.tough === undefined) return Infinity;
-  if (monster.shadow === 'lit') return 0;   // the Shade in the light (shade.js)
+  if (monster.shadow === 'lit') return monster.shield ?? 0;   // the Shade in the light (shade.js); the Long Dark's family still shields it (longDark.js)
   if (spilled(monster)) return 0;          // the Kappa, its dish spilled (kappa.js)
   const dark = monster.shadow === 'dark' ? SHADE_DARK : 0;   // ... and in the dark
-  return Math.max(0, monster.tough + dark + coverTough(monster) - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0) - (monster.hagLit ?? 0) + shroudTough(monster));   // (hoisted: the Spring Snare; shroudTough: the Nachzehrer fed, nachzehrer.js)
+  return Math.max(0, monster.tough + dark + coverTough(monster) - (monster.toughLost ?? 0) - (monster.mods?.toughDown ?? 0) - (monster.hoisted ? 2 : 0) - (monster.hagLit ?? 0) + shroudTough(monster) + (monster.shield ?? 0));   // (hoisted: the Spring Snare; shroudTough: the Nachzehrer fed, nachzehrer.js)
 }
 
 // The target monster's action roll this turn (all its dice added), for Choke.
@@ -1168,6 +1169,8 @@ function checkDefeat(state, board, monster, mcard, ctx, events) {
   for (const line of groveDies(state, monster)) ctx.log(state, line);   // the Corrupted Yaksha (yaksha.js)
   events.push({ type: 'monsterDefeated', id: monster.id, kind: monster.kind, ...(isMinion(monster) ? { minion: true } : {}) });
   // A summoned minion (minions.js): the night is won once the hunted monster is down and the last minion with it.
+  if (monster.darkOf) memberFalls(state, board, monster, ctx);   // one of the Long Dark's: for good only in the light (longDark.js)
+  nightBreaks(state, board, monster, ctx, events);   // the Long Dark itself: its family goes with it
   if (isMinion(monster)) { if (state.bossDown && !minionsLeft(state).length) win(state, ctx, events); return; }
   if (!isMinion(monster)) twinFalls(state, monster, ctx);   // the Twin Shades: the other brings it back (twinShades.js)
   for (const id of clearIllusions(state, monster)) events.push({ type: 'monsterDefeated', id, kind: monster.kind, illusion: true });   // its clones fade with it

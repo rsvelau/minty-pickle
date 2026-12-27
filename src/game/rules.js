@@ -1435,7 +1435,7 @@ function applyActionNow(state, board, action) {
       const pl = curPlayer(state);
       const err = breakerError(state, board, pl);
       if (err) return fail(err);
-      resetBreaker(state, board, pl, log, events);
+      resetBreaker(state, board, pl, log, events, (n) => randInt(state, n));
       if (state.phase !== 'idle') restop(state, board, events);
       break;
     }

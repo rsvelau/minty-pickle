@@ -52,7 +52,8 @@ export function setGoingOut(fn) {
   goingOut = fn;
   if (!powerOut) { refreshAll(); refreshPropsAndWalls(); }
 }
-// The street lamps the Snuffer has put out for the night (game/snuffer.js state.lampsOut).
+// The lights that are out: the street lamps the Snuffer has put out, a whole quarter of town the Long Dark has (rooms
+// too): game/snuffer.js, longDark.js (state.lampsOut).
 let lampsOut = new Set();
 export function setLampsOut(cells) {
   if (cells.length === lampsOut.size && cells.every((c) => lampsOut.has(c))) return;
@@ -79,7 +80,7 @@ export const mixHex = (a, b, t) => tmpColor2.set(a).lerp(new THREE.Color(b), t).
 
 export function cellLook(cell, level = 0, lamp = false) {
   // Returns { color, glow, height (tile top), pool: hexOrNull, poolY, poolScale }
-  if (cell.lit && (powerOut || (goingOut && !(level > 0)))) cell = { ...cell, lit: false };
+  if (cell.lit && (powerOut || ((goingOut || lampsOut.size) && !(level > 0)))) cell = { ...cell, lit: false };
   const blocked = !cell.walkable;
   const isWater = cell.area === 'water';
   const look = SUB_LOOK[cell.sub] ?? {};

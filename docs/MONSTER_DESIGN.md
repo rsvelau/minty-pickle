@@ -350,8 +350,8 @@ The second is the Weeping Kappa (2026-12-17): the Kappa with La Llorona's Distan
    | ★★ | Mare, Dullahan, Preta, Ankou (2026-12-14), Jiangshi, Ghūl, Golem, Manananggal, Kuchisake-onna, La Llorona (2026-12-15), Erlking (2026-12-16), Gloam, Hidebehind (2026-12-27, not yet rated) | 13 |
    | ★★★ | Pack of Barghests, Hellhounds, Skinwalker, Banshee, Ushi-Oni, Redcap, Poltergeist, White Lady, Strigoi, Shadow People, Shambler, Aswang (2026-12-15), Pishtaco (2026-12-15), Sluagh (2026-12-15), Nachzehrer (2026-12-16), Gremlin Swarm (2026-12-16), Weeping Kappa (2026-12-17), Twin Shades (2026-12-27, not yet rated) | 18 |
    | ★★★★ | Werewolf, Wendigo, Lesser Rakshasa, Corrupted Yaksha (2026-12-15), Ahool, Night Hag (2026-12-16), Hungry Host, Death Coach, Clockwork Golem (2026-12-17), Snuffer (2026-12-27, not yet rated) | 10 |
-   | ★★★★★ | Adze | 1 |
-   | ☠ | Prime Werewolf, Red Monarch, Alpha Pack, Mother of Mares (2026-12-17) | 4 |
+   | ★★★★★ | Adze, Umbra (2026-12-27, not yet rated) | 2 |
+   | ☠ | Prime Werewolf, Red Monarch, Alpha Pack, Mother of Mares (2026-12-17), Long Dark (2026-12-27, not yet rated) | 5 |
 
    ★★ was the biggest gap: the Mare, the Dullahan and the Preta are the first (M, P and S); the Ankou (S, an
    objective, borderline ★★★) makes four, the tracker's minimum. ★ then had only one standalone base monster (the

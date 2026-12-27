@@ -1157,6 +1157,76 @@ export const MONSTER_CARDS = [
     ],
     evidence: { attack: 'S', observations: ['US', 'CS', 'GS'], lair: 'UG' },
   },
+  // The Umbra (designer, 2026-12-27; docs/SHADE_FAMILY.md): ★★★★★, the Shade's cousin: each light works on it once a night
+  // (rules and the designer's answers: game/umbra.js). A plain Kill. Not a raider. Evidence: the family's with one swap,
+  // A Burn That Didn't Spread for Frost That Won't Melt.
+  {
+    id: 'umbra', name: 'Umbra', hp: 30, toughness: 5, badge: 3, stars: 5, cousinOf: 'shade', figure: 'code',   // stars as designed: not yet rated
+    shadowBound: true,   // +2 toughness in the dark, none in a light new to it (shade.js, umbra.js)
+    umbra: { used: 2 },
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'Used to the Light: the first time each kind of light falls on it, it has no toughness for one round. After that, that light only takes away what the dark gives it (toughness 5, not 7), for the rest of the night. All the town’s own lights count as one. So does each light card, however many of you have it: ration them.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['fire', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('spiritual', 'Eclipse', '1-2', 'Pursue (6) and Attack (7)'),
+      A('spiritual', 'Swallow the Light', '3-4', 'Swallow the Light (4) within 2'),
+      A('spiritual', 'Lengthen', '5-6', 'Teleport (dark space nearest whoever is most alone) and Attack (5)'),
+    ],
+    evidence: { attack: 'S', observations: ['US', 'BU', 'GS'], lair: 'UG' },
+  },
+  // The Long Dark (designer, 2026-12-27; docs/SHADE_FAMILY.md): ☠, the apex of the Shade family. The town goes dark a
+  // quarter at a time, and out of each dark quarter comes one of the family (rules and the designer's answers:
+  // game/longDark.js). A plain Kill. Evidence: the Shade's exactly; a Devastating Attack tells it from them.
+  {
+    id: 'long-dark', name: 'Long Dark', hp: 40, toughness: 4, badge: 3, stars: 6, family: 'shade', figure: 'code',   // 6: ☠ (1 Skull). As designed: not yet rated
+    shadowBound: true,   // +2 toughness in the dark, none in the light but its family's (shade.js)
+    longDark: { every: 2, most: 3, line: ['shade', 'shade', 'lesser-gloam', 'lesser-snuffer'] },   // longDark.js
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'Lights Out: a quarter of the town goes dark as the round it rises in ends, and another every 2 rounds. Each raises one of its family, at most three at once: two Shades, a Lesser Gloam, a Lesser Snuffer. Each one alive makes it 1 tougher, even in the light. Killed in the light, one is gone for good; killed in the dark, it re-forms. Beside the Substation, throw the breaker once a round: a dark quarter comes back on, by lot, once each.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['fire', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('spiritual', 'Nightfall', '1-2', 'Pursue (6) and Attack (6)'),
+      A('spiritual', 'No Stars', '3-4', 'No Stars (3)'),
+      A('none', 'Call Them Home', '5-6', 'Call Them Home (4)'),
+    ],
+    evidence: { attack: 'S', observations: ['US', 'CS', 'GS'], lair: 'UG' },
+  },
+  // Two of the Long Dark's family, summon-only (longDark.js; designer, 2026-12-27: one trick each, one die each). The
+  // Gloam's is its reach (no dragging, no holding); the Snuffer's its snuffing (no soot).
+  {
+    id: 'lesser-gloam', name: 'Lesser Gloam', hp: 8, toughness: 2, badge: 1, stars: 2, family: 'shade', summonOnly: true, figure: 'code',
+    shadowBound: true,
+    gloam: { reach: 2, max: 5, drag: 0 },   // gloam.js
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'Shadow-bound: in the dark its toughness is 2 higher; in the light it has none. Its reach is 2, and grows by 1 (up to 5) each turn it finds no one to strike.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['fire', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 1, text: '−2 HP' }],
+    abilities: [
+      A('spiritual', 'Long Arms', '1-5', 'Slink (6) and Long Arms (3)'),
+      A('none', 'Unfurl', '6', 'Slink (6) and Unfurl'),
+    ],
+    evidence: { attack: 'S', observations: ['US', 'CS', 'GS'], lair: 'UG' },
+  },
+  {
+    id: 'lesser-snuffer', name: 'Lesser Snuffer', hp: 12, toughness: 2, badge: 1, stars: 3, family: 'shade', summonOnly: true, figure: 'code',
+    shadowBound: true,
+    snuffer: { reach: 4, bonus: 0 },   // snuffer.js
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'Shadow-bound: in the dark its toughness is 2 higher; in the light it has none. As its turn starts it puts out one light within 4 spaces: one in someone’s hand first, then one the team has set down, then a street lamp. Never the Votive Candle.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['fire', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 1, text: '−2 HP' }],
+    abilities: [
+      A('spiritual', 'Pinch Out', '1-4', 'Pursue (6) and Attack (4)'),
+      A('none', 'Fade', '5-6', 'Retreat (6) into the dark'),
+    ],
+    evidence: { attack: 'S', observations: ['US', 'CS', 'GS'], lair: 'UG' },
+  },
   // The Hidebehind (designer, 2026-12-27; docs/SHADE_FAMILY.md): ★★, the lumberjacks' beast that is always behind you.
   // Exposed only in the light with someone on both sides of it; it hunts whoever is most alone (rules and the
   // designer's answers: game/hidebehind.js). A plain Kill. Not a raider: the Whiskey needs the Bar.

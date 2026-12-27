@@ -245,7 +245,7 @@ export const DRINK_CARD = {
 export const BREAKER_CARD = {
   name: 'The Substation',
   abilities: [{ range: 'self', kind: null, name: 'Throw the breaker', dice: 0, req: null, limit: null,
-    text: 'Beside the Substation, any time on your turn: every street lamp the Snuffer has put out comes back on. Then it burns out: once a night.', fx: {} }],
+    text: 'Beside the Substation, any time on your turn: every street lamp the Snuffer has put out comes back on, and it burns out: once a night. Against the Long Dark: one dark quarter of the town comes back on, by lot. Once a round, and once for each quarter.', fx: {} }],
 };
 export const SCATTER_CARD = {
   name: 'A handful',

@@ -20,6 +20,7 @@
 // The numbers sit on the card (`snuffer`), so CARD='{"snuffer":{"snuffer":{"reach":3}}}' tries others.
 // No DOM, no three.js.
 import { MONSTER_BY_ID } from './cards/monsters.js';
+import { theLongDark, quarterError, relight } from './longDark.js';
 import { cellRange } from './cards/injuries.js';
 import { litAt } from './light.js';
 import { canSee } from './sight.js';
@@ -79,11 +80,13 @@ const byIt = (g, cell) => cell >= 0 && g.cells.some((c, i) => c.sub === 'substat
 export const breakerCells = (g) => g.cells.flatMap((c, i) => (c.walkable && byIt(g, i) ? [i] : []));
 // Why they can't throw it ('' : they can).
 export function breakerError(state, board, pl) {
-  if (!state.lampsOut?.length) return 'every lamp in town is lit';
-  if (state.breakerThrown) return 'the breaker has burnt out';
+  if (theLongDark(state)) { const e = quarterError(state); if (e) return e; }   // the Long Dark: a quarter at a time (longDark.js)
+  else if (!state.lampsOut?.length) return 'every lamp in town is lit';
+  else if (state.breakerThrown) return 'the breaker has burnt out';
   return byIt(board.grid, pl.pos) ? '' : 'stand beside the Substation';
 }
-export function resetBreaker(state, board, pl, log, events) {
+export function resetBreaker(state, board, pl, log, events, randInt = () => 0) {
+  if (theLongDark(state)) { relight(state, board, pl, log, randInt, events); return; }
   const n = state.lampsOut.length;
   state.lampsOut = [];
   state.breakerThrown = true;
@@ -94,7 +97,7 @@ export function resetBreaker(state, board, pl, log, events) {
 
 // What the monster row shows.
 export function snufferStatus(state, monster) {
-  if (!isSnuffer(monster)) return '';
+  if (!isSnuffer(monster) || monster.minion) return '';
   const n = state.lampsOut?.length ?? 0;
   return n ? `${n} lamp${n === 1 ? '' : 's'} out` : 'Every lamp lit';
 }

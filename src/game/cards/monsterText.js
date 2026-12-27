@@ -518,6 +518,64 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  umbra: {
+    rules: [
+      'Shadow-bound: standing in a dark space, its toughness is 7.',
+      'Used to the Light: the first time each kind of light falls on it, that light works for one round: it has no toughness at all. After that it is used to that light for the night: in it, its toughness is 5.',
+      'All the town’s own lights (lamps, rooms, the van’s headlights) count as one light. Each light card is one light, however many of you carry it, and so are the Flashlight’s two skills and the Flare Gun’s.',
+      'Caught as it moves (it walks under a street lamp), it is exposed through the whole of the next round.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Use one light at a time, with the whole team ready to strike.',
+    says: {
+      Eclipse: '{move} 6 toward the nearest player, then attacks for 7.',
+      'Swallow the Light': 'Attacks everyone within 2 for 4, or 6 if they are holding up a light it has been caught in.',
+      Lengthen: 'Teleports to the dark space nearest whoever is farthest from the others, then attacks for 5.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
+  'long-dark': {
+    rules: [
+      'Shadow-bound: standing in a dark space, its toughness is 6. Standing in a lit space, it has none of its own.',
+      'Lights Out: the town is four quarters. As the round it rises in ends one goes dark, rooms and all, and another every 2 rounds. Which is next always shows.',
+      'Each time, one of its family comes out of the dark: a Shade, another Shade, a Lesser Gloam, then a Lesser Snuffer. At most three at once: the next waits for room.',
+      'Each of them alive makes it 1 tougher, even in the light.',
+      'Kill one in the light and it is gone for good. Kill it in the dark and it re-forms as the round ends.',
+      'Beside the Substation (where the town has one), throw the breaker, once a round: a dark quarter comes back on, by lot. Each quarter comes back only once.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Burn its family away in the light first, or strike through them. What’s left goes with it.',
+    says: {
+      Nightfall: '{move} 6 toward the nearest player, then attacks for 6, +1 for each dark quarter.',
+      'No Stars': 'Attacks everyone on a dark space, anywhere in town, for 3.',
+      'Call Them Home': 'Each of its family moves up to 4 toward its nearest investigator. No attack.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
+  'lesser-gloam': {
+    rules: [
+      'Shadow-bound: standing in a dark space, its toughness is 2 higher (4). Standing in a lit space, it has no toughness at all.',
+      'Hungry: its reach starts at 2. Each turn it finds no one to strike it grows by 1, up to 5. A strike sets it back to 2.',
+      'It never stops on a lit space if it can help it. Raised by the Long Dark: kill it in the light, or it re-forms.',
+    ],
+    goal: 'Kill it in the light.',
+    says: {
+      'Long Arms': '{move} 6 through the dark until someone is in its reach and in sight, then attacks them for 3.',
+      Unfurl: '{move} 6 through the dark, and its reach grows by 1. No attack.',
+    },
+    track: ['−2 health'],
+  },
+  'lesser-snuffer': {
+    rules: [
+      'Shadow-bound: standing in a dark space, its toughness is 2 higher (4). Standing in a lit space, it has no toughness at all.',
+      'As its turn starts it puts out one light within 4 spaces: one in someone’s hand first, then one the team has set down, then a street lamp. Never the Blessed Votive Candle.',
+      'Raised by the Long Dark: kill it in the light, or it re-forms.',
+    ],
+    goal: 'Kill it in the light.',
+    says: {
+      'Pinch Out': '{move} 6 toward the nearest player, then attacks for 4.',
+      Fade: '{move} 6 away from everyone, into the dark.',
+    },
+    track: ['−2 health'],
+  },
   hidebehind: {
     rules: [
       'Always Behind Something: hidden, its toughness is 6. It is exposed (toughness 1) only while it stands on a lit space with investigators on two opposite sides of it, both within 2 spaces.',

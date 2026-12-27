@@ -51,6 +51,8 @@ import { gloamStatus } from '../game/gloam.js';
 import { hidebehindStatus } from '../game/hidebehind.js';
 import { twinStatus } from '../game/twinShades.js';
 import { snufferStatus } from '../game/snuffer.js';
+import { umbraStatus } from '../game/umbra.js';
+import { longDarkStatus } from '../game/longDark.js';
 import { gremlinStatus } from '../game/gremlin.js';
 import { coachStatus } from '../game/deathCoach.js';
 import { aswangStatus } from '../game/aswang.js';
@@ -97,8 +99,10 @@ export function init() {
     // Obols, Exhaust, crafting, victims: words and numbers on the board (combatFx.js), toasts for the rest.
     onObol: () => {},
     // A monster appears: say so (the camera goes to look at it).
-    onMonster: ({ kind, cell, minion, tier }) => {
+    onMonster: ({ kind, cell, minion, raised, tier }) => {
       const { x, y } = grid.coords(cell);
+      // One of the Long Dark's family (longDark.js).
+      if (raised) { toast(`A ${monsterDef(kind)?.label ?? 'monster'} comes out of the dark at ${cellLabel(x, y)}.`); return; }
       // A summoned minion (a Savage or Devastating Attack: game/minions.js).
       if (minion) { toast(`${TIER_INFO[tier]?.label ?? 'An attack'}! A ${monsterDef(kind)?.label ?? 'monster'} rises at ${cellLabel(x, y)}. It must die before the night is won.`); return; }
       toast(`The ${monsterDef(kind)?.label ?? 'monster'} has appeared at ${cellLabel(x, y)}.`);
@@ -252,6 +256,8 @@ export function renderPlay() {
       `${gloamStatus(s, mo) ? `<span style="color:#c0b0e0" title="Its reach: 1 longer each turn it finds no one to strike (up to 5), back to 2 when it strikes. No toughness in the light. Held: no moving until they stand in light or a teammate is beside them.">${gloamStatus(s, mo)}</span>` : ''}` +
       `${twinStatus(play.session.state, mo) ? `<span style="color:#c0b0e0" title="No toughness in the light. As the round ends, a hurt twin in the dark heals 3, unless both were lit this round. Destroy one, and the other brings it back at half health 2 rounds later, unless you destroy it first.">${twinStatus(play.session.state, mo)}</span>` : ''}` +
       `${snufferStatus(play.session.state, mo) ? `<span style="color:#d8c8a0" title="As its turn starts it puts out one light within 4 spaces: one in someone’s hand first, then one set down, then a street lamp, for the night. Never the Votive Candle. The Substation’s breaker brings the lamps back, once.">${snufferStatus(play.session.state, mo)}</span>` : ''}` +
+      `${umbraStatus(play.session.state, mo) ? `<span style="color:#c0b0e0" title="Each kind of light works on it once a night, for one round: no toughness. After that, that light only takes away what the dark gives it (toughness 5, not 7). The town’s own lights count as one.">${umbraStatus(play.session.state, mo)}</span>` : ''}` +
+      `${longDarkStatus(play.session.state, mo) ? `<span style="color:#c0b0e0" title="A quarter of town goes dark every 2 rounds, and one of its family comes out of it (three at once at most). Each alive: +1 toughness, in the light too. Killed in the light, one is gone for good; in the dark, it re-forms. The Substation’s breaker brings back a dark quarter, by lot, once each.">${longDarkStatus(play.session.state, mo)}</span>` : ''}` +
       `${hidebehindStatus(s, mo) ? `<span style="color:#d8b48a" title="It hunts only its mark, whoever is most alone. Hidden: toughness 6. In the open (a lit space, with investigators on two opposite sides of it, both within 2): toughness 1.">${hidebehindStatus(s, mo)}</span>` : ''}` +
       `${hagStatus(s) ? `<span style="color:#d8b8e8" title="The Weight: at the end of her turn she settles on someone on an unlit space (the most Weight first): −2 Movement and −1 Defense each, up to 3; at 3, Smothered (a Spiritual die each of her turns, Defense no help). Start a turn in the light to shake 1 off. The Hag Stone (Curio Shop), hung inside a building, keeps her out until she claws it to pieces (3 of her turns beside it).">${hagStatus(s)}</span>` : ''}` +
       `${erlkingStatus(s, mo) ? `<span style="color:#c8d8ff" title="The Child: carry them home to the Start (from 3 rounds after he rises). His Whisper through the carrier's Defense, a Daughter walked through with the Child, or the Child alone beside him: +1 Enchantment. At 3 the Child is Lured and walks to him; beside him, Taken. Calm (Skills): beside the Child, not carrying them, a free 4+: −1. A blow through his toughness: −1, once a round. Each Child taken: +1 toughness; the third ends the night.">${erlkingStatus(s, mo)}</span>` : ''}` +

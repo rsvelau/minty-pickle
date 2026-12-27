@@ -658,6 +658,75 @@ export function createMonsterModels(terrainify) {
     });
   };
 
+  // The Umbra (2026-12-27): the shadow cast by an eclipse: a tall narrow robe of dark with no face, a black disc where the
+  // head should be and a thin ring of cold fire round it, two hands held open at its sides.
+  B.umbra = () => {
+    const p = parts();
+    const dark = '#08070c', smoke = '#1c1828';
+    p.cone(0.44, 2.0, [0, 1.0, -0.04], dark, [0, 0, 0], 12);
+    p.ball(0.24, [0, 1.92, 0], dark, [1.35, 0.6, 0.8]);
+    for (const s of [-1, 1]) {
+      p.limb([s * 0.28, 1.92, 0.02], [s * 0.6, 1.5, 0.12], 0.06, 0.04, dark);
+      p.limb([s * 0.6, 1.5, 0.12], [s * 0.66, 1.12, 0.4], 0.04, 0.028, dark);
+      for (const f of [-1, 0, 1]) p.limb([s * 0.66, 1.12, 0.4], [s * 0.66 + f * 0.08, 1.06, 0.6], 0.015, 0.004, smoke);
+    }
+    for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2; p.cone(0.07, 0.3, [Math.cos(a) * 0.4, 0.1, Math.sin(a) * 0.4 - 0.04], smoke, [Math.PI, 0, 0], 4); }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    const disc = noRay(new THREE.Mesh(new THREE.CircleGeometry(m(0.27), 32), new THREE.MeshBasicMaterial({ color: '#020203', side: THREE.DoubleSide })));
+    disc.position.set(0, m(2.34), m(0.03));
+    const ringMat = new THREE.MeshBasicMaterial({ color: '#ffe6c0', transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+    const ring = noRay(new THREE.Mesh(new THREE.RingGeometry(m(0.265), m(0.295), 40), ringMat));
+    ring.position.set(0, m(2.34), m(0.035));
+    const glowMat = new THREE.MeshBasicMaterial({ color: '#b98a5a', transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false });
+    const halo = noRay(new THREE.Mesh(new THREE.RingGeometry(m(0.29), m(0.42), 40), glowMat));
+    halo.position.set(0, m(2.34), m(0.02));
+    body.add(disc, ring, halo);
+    return rig(body, (t) => {
+      body.position.y = m(0.04 + 0.04 * Math.sin(t * 0.8));
+      ringMat.opacity = 0.75 + 0.2 * Math.sin(t * 2.1);
+      halo.scale.setScalar(1 + 0.06 * Math.sin(t * 1.3));
+      glowMat.opacity = 0.2 + 0.08 * Math.sin(t * 1.7);
+    });
+  };
+
+  // The Long Dark (2026-12-27): the night itself come down into the street: a broad, hooded mountain of dark, far bigger
+  // than the rest of its family, its cloak full of small town lights that go out one after another.
+  B['long-dark'] = () => {
+    const p = parts();
+    const dark = '#07080f', fold = '#12141f';
+    p.cone(0.86, 2.1, [0, 1.05, -0.1], dark, [0, 0, 0], 14);
+    p.ball(0.46, [0, 1.98, -0.04], dark, [1.45, 0.72, 0.9]);
+    p.ball(0.24, [0, 2.36, 0.12], dark, [1, 1.2, 1.05], [0.3, 0, 0]);
+    p.cone(0.3, 0.6, [0, 2.56, 0.02], fold, [-0.35, 0, 0], 9);                      // the hood
+    for (const s of [-1, 1]) {
+      p.limb([s * 0.56, 2.0, 0], [s * 0.98, 1.6, 0.3], 0.16, 0.1, dark);
+      p.limb([s * 0.98, 1.6, 0.3], [s * 0.92, 1.05, 0.66], 0.1, 0.06, dark);
+      p.cone(0.24, 0.9, [s * 0.95, 1.2, 0.36], fold, [0, 0, s * 0.12], 7);          // sleeves, hanging
+      for (const f of [-1.5, -0.5, 0.5, 1.5]) p.limb([s * 0.92, 1.05, 0.66], [s * 0.92 + f * 0.07, 0.86, 0.9], 0.024, 0.006, fold);
+    }
+    for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2; p.cone(0.12, 0.42, [Math.cos(a) * 0.8, 0.14, Math.sin(a) * 0.8 - 0.1], fold, [Math.PI, 0, 0], 4); }
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.08, 2.38, 0.37], '#dfe6ff', 0.022, 0.3);
+    const lamps = [];
+    for (let k = 0; k < 16; k++) {
+      const h = 0.4 + ((k * 7) % 16) / 16 * 1.3, a = -1.15 + ((k * 5) % 16) / 15 * 2.3, r = 0.86 * (1 - h / 2.12) + 0.03;
+      const mat = new THREE.MeshBasicMaterial({ color: '#ffc070', transparent: true, depthWrite: false });
+      const l = noRay(new THREE.Mesh(new THREE.SphereGeometry(m(0.022), 6, 5), mat));
+      l.position.set(m(Math.sin(a) * r), m(h), m(Math.cos(a) * r - 0.1));
+      l.userData.k = k; body.add(l); lamps.push(l);
+    }
+    return rig(body, (t) => {
+      body.position.y = m(0.03 * Math.sin(t * 0.6));
+      body.rotation.z = 0.02 * Math.sin(t * 0.5);
+      const out = (t * 1.1) % 22;   // one after another they go out, then all come back
+      for (const l of lamps) l.material.opacity = l.userData.k < out ? 0.04 : 0.75 + 0.2 * Math.sin(t * 5 + l.userData.k * 2);
+    });
+  };
+  B['lesser-gloam'] = () => { const o = B.gloam(); o.scale.multiplyScalar(0.78); return o; };
+  B['lesser-snuffer'] = () => { const o = B.snuffer(); o.scale.multiplyScalar(0.78); return o; };
+
   // The Hidebehind (2026-12-27): the lumberjacks' beast, ~2.2 m and thin as a trunk, so it can stand behind one: a
   // narrow bark-dark body under a pelt of hanging strips, long hooked arms held in close, a small head craned out to
   // one side to look round whatever it is behind.

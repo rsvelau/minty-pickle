@@ -58,6 +58,8 @@ import { LASH_SPLASH } from './dullahan.js';
 import { HANDFULS, counts } from './duppy.js';
 import { isGloam } from './gloam.js';
 import { isSnuffer, breakerCells } from './snuffer.js';
+import { isUmbra, knows, lightKey } from './umbra.js';
+import { isLongDark, relightable, quarterError } from './longDark.js';
 import { hidesBehind, flanked, opposite } from './hidebehind.js';
 import { questionLive, answerOf, hasCandy, faithNeed, asks, interestOf } from './kuchisake.js';
 import { legsStanding, legsOf } from './manananggal.js';
@@ -931,7 +933,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       if (away.length) return away;
     }
     // The Snuffer (snuffer.js): three lamps out or more, and the breaker not thrown: the nearest of us goes to the Substation.
-    if (expert && monster && isSnuffer(monster) && !state.breakerThrown && (state.lampsOut?.length ?? 0) >= 3) {
+    // (The Long Dark, longDark.js: a dark quarter the breaker can still bring back.)
+    if (expert && monster && (isLongDark(monster) ? !quarterError(state) : isSnuffer(monster) && !state.breakerThrown && (state.lampsOut?.length ?? 0) >= 3)) {
       const spots = breakerCells(g), away = (p) => Math.min(...spots.map((c) => { const d = distTo(c)[p.pos] ?? -1; return d < 0 ? Infinity : d; }));
       const mine = spots.length ? away(pl) : Infinity;
       if (mine <= 10 && state.players.every((p) => p === pl || p.dead || p.dying || p.escaped || away(p) > mine || (away(p) === mine && p.seat > pl.seat))) return spots;
@@ -1506,7 +1509,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (ward) return ward.action;
         // Its mark, hurt already, with the Whiskey in hand: drink it, and the Hidebehind goes for someone else (hidebehind.js).
         // Beside the Substation, two lamps out or more: the power back on (snuffer.js).
-        const breaker = (state.lampsOut?.length ?? 0) >= 2 && ready.find((e) => e.item === 'breaker');
+        const breaker = ((state.lampsOut?.length ?? 0) >= 2 || relightable(state).length > 0) && ready.find((e) => e.item === 'breaker');
         if (breaker) return breaker.action;
         const whiskey = ready.find((e) => e.item === 'drink');
         if (whiskey && state.monsters.some((m) => m.markSeat === pl.seat && (m.danger ?? []).includes(pl.seat)) && Math.max(0, ...Object.values(pl.injuries ?? {})) >= 2) return whiskey.action;
@@ -1916,14 +1919,16 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const mine = ready.some((e) => fxOf(e).dmg !== undefined && targetsFor(state, board, pl, e.a).some((t) => t.monster === m.id));
       const team = mine || mates.some((o) => cellRange(g, o.pos, m.pos) <= RANGE.mid);
       const card = MONSTER_BY_ID[m.kind];
-      const weakened = (card.shadowBound || card.hag?.lit || (hidesBehind(m) && flanked(state, board, m.pos))) && !litAt(state, board, m.pos);   // the Shade, the Gloam, the Night Hag; the Hidebehind with someone on both sides
+      const weakened = (card.shadowBound || card.hag?.lit || (hidesBehind(m) && flanked(state, board, m.pos))) && (isUmbra(m) ? m.shadow !== 'lit' : !litAt(state, board, m.pos));   // the Shade, the Gloam, the Night Hag; the Hidebehind with someone on both sides
       for (const e of lights) {
         if (!spare(e)) continue;
         const kind = fxOf(e).light.kind;
         const far = kind === 'flare' && !flareLit(state, board, m) && [pl, ...mates].some((o) => cellRange(g, o.pos, m.pos) > RANGE.mid && canSee(g, o.pos, m.pos)
           && o.inventory.equipment.some((it) => EQUIPMENT_BY_ID[it.id]?.abilities.some((a) => a.range === 'mid' && a.fx?.dmg !== undefined)));
         const beam = kind === 'beam' && team && !beamPierce(state, board, m);
-        if (!far && !beam && !(weakened && team)) continue;
+        // (The Umbra, umbra.js: only a light new to it, and only with someone beside us to strike too.)
+        const spent = isUmbra(m) && (knows(m, lightKey(kind)) || (!mine && team) || m.shadow === 'lit');
+        if (!far && !beam && (!(weakened && team) || spent)) continue;
         const act = onto(e, m.pos);
         if (act) return act;
       }

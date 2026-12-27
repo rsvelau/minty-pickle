@@ -69,6 +69,9 @@ import { isGloam, gloamOf, slink, inArms, inTheDark, fed, hungrier, hold, syncHe
 import { hidesBehind, markPrey, chooseMark, atTheirBack, notThere } from './hidebehind.js';
 import { otherTwin, partCell } from './twinShades.js';
 import { isSnuffer, snufferOf, snuffOne, dimmed, inSoot } from './snuffer.js';
+import { swallowMore } from './umbra.js';
+import { isLongDark, familyOf } from './longDark.js';
+import { alone } from './hidebehind.js';
 
 // --- Bodies: how a monster gets past walls and doors ------------------------------
 // Corporeal: stopped by locked, nailed, chained, boarded and one-way doors, but
@@ -360,7 +363,7 @@ export function parseAbility(text) {
     // "Snatch (6)": the Gremlin's Spare Parts (gremlin.js): it takes an item from the one it reached and bolts n spaces.
     else if (word === 'Snatch') push({ op: 'snatch', n: parseInt(arg, 10) || 0 });
     // "Teleport (dark space nearest the nearest player)": the Shade's Slip Through Shadows (shade.js).
-    else if (word === 'Teleport') push({ op: 'teleport', to: /dark/i.test(arg) ? 'dark' : /light/i.test(arg) ? 'light' : 'lair' });
+    else if (word === 'Teleport') push({ op: 'teleport', to: /dark/i.test(arg) ? 'dark' : /light/i.test(arg) ? 'light' : 'lair', ...(/most alone/i.test(arg) ? { lone: true } : {}) });
     else if (word === 'Area Attack') {
       const [dmg, rad] = arg.split(',');
       const r = /(\d+)/.exec(rad ?? '');
@@ -450,6 +453,10 @@ export function parseAbility(text) {
     [/Part Ways \((\d+)\)/, (m) => ({ op: 'part', n: Number(m[1]) })],
     // The Snuffer (snuffer.js): Breath of Soot (4) within 3; Snuff Another light; Creep (4) into the dark near its prey.
     [/Breath of Soot \(([^)]*)\) within (\d+)/, (m) => ({ op: 'soot', dmg: damageSpec(m[1]), n: Number(m[2]) })],
+    // The Umbra (umbra.js): Swallow the Light (4) within 2. The Long Dark (longDark.js): No Stars (3); Call Them Home (4).
+    [/Swallow the Light \(([^)]*)\) within (\d+)/, (m) => ({ op: 'swallow', dmg: damageSpec(m[1]), n: Number(m[2]) })],
+    [/No Stars \(([^)]*)\)/, (m) => ({ op: 'noStars', dmg: damageSpec(m[1]) })],
+    [/Call Them Home \((\d+)\)/, (m) => ({ op: 'callHome', n: Number(m[1]) })],
     [/Snuff Another/, () => ({ op: 'douse' })],
     [/Creep \((\d+)\)/, (m) => ({ op: 'creep', n: Number(m[1]) })],
     // The Hidebehind (hidebehind.js): At Their Back (8), beside its mark; Not There (6), out of sight.
@@ -740,7 +747,7 @@ function planMovement(state, board, monster, ops, ctx) {
     } else if (o.op === 'teleport') {
       const target = o.to === 'trees' ? treesSpot(state, board, { ...monster, pos }, alive(state)) ?? -1
         : o.to === 'lair' ? lairCell(state) : o.to === 'player' ? besideNearest(state, board, pos, monster)
-        : o.to === 'dark' ? darkNearest(state, board, pos, monster) : nearestLight(state, board, pos);
+        : o.to === 'dark' ? darkNearest(state, board, pos, monster, o.lone) : nearestLight(state, board, pos);
       if (target >= 0 && !saltHeld(state, board, monster, pos, target, ctx)) { steps.push({ teleport: target }); pos = target; }
     }
   }
@@ -802,10 +809,11 @@ function besideNearest(state, board, from, monster = null) {
 // The Shade's Slip Through Shadows: the free dark space nearest the nearest player (as the crow flies), within 3 of
 // them; ties: nearer to where it is. -1 (it stays) when there's no dark within 3 of anyone it can come for.
 const SLIP_REACH = 3;
-function darkNearest(state, board, from, monster = null) {
+function darkNearest(state, board, from, monster = null, lone = false) {   // (lone: nearest whoever is most alone, the Umbra's Lengthen)
   const g = board.grid;
   const drawn = drawnTo(state, board, monster);
-  const pl = [...(drawn.length ? drawn : chaseable(state))].sort((a, b) => gridDist(board, from, a.pos) - gridDist(board, from, b.pos) || a.seat - b.seat)[0];
+  const far = (pl) => (lone ? alone(state, board, pl) : 0);
+  const pl = [...(drawn.length ? drawn : chaseable(state))].sort((a, b) => (far(a) === far(b) ? 0 : far(b) - far(a)) || gridDist(board, from, a.pos) - gridDist(board, from, b.pos) || a.seat - b.seat)[0];
   if (!pl) return -1;
   const taken = new Set(state.players.filter((p) => !p.dead).map((p) => p.pos));
   for (const m of state.monsters) if (m.pos !== from) taken.add(m.pos);
@@ -837,18 +845,31 @@ function partPath(state, board, monster, n) {
 // ... and the other's half, at once, on the first one's turn (not while something holds it). Traps on the way go off.
 function partOther(state, board, monster, n, ctx, events) {
   const other = otherTwin(state, monster);
-  if (!other || (other.immobileRounds ?? 0) > 0 || other.mods?.immobile || other.hoisted || other.stunned) return;
+  if (!other || heldStill(other)) return;
   const from = other.pos;
-  for (const st of partPath(state, board, other, n)) {
-    events.push({ type: 'monsterStep', id: other.id, from: other.pos, to: st });
-    other.prev = other.pos;
-    other.pos = st;
-    const trap = monsterEnters(state, board, other, st, ctx, events, (dice, kind) => hurtMonster(state, board, other, dice, kind, () => rollDie(ctx), ctx, events));
-    if (!state.monsters.includes(other)) return;
+  if (!walkNow(state, board, other, partPath(state, board, other, n), ctx, events)) return;
+  if (other.pos !== from) ctx.log(state, `The other twin runs too, to ${label(board, other.pos)}.`);
+}
+const heldStill = (m) => (m.immobileRounds ?? 0) > 0 || m.mods?.immobile || m.hoisted || m.stunned;
+// Another monster walks these steps, on someone else's turn (traps on the way go off). False: it fell.
+function walkNow(state, board, m, steps, ctx, events) {
+  for (const st of steps) {
+    events.push({ type: 'monsterStep', id: m.id, from: m.pos, to: st, ...(m.minion ? { minion: true } : {}) });
+    m.prev = m.pos;
+    m.pos = st;
+    const trap = monsterEnters(state, board, m, st, ctx, events, (dice, kind) => hurtMonster(state, board, m, dice, kind, () => rollDie(ctx), ctx, events));
+    if (!state.monsters.includes(m)) return false;
     if (trap.stop) break;
   }
-  shadeLight(state, board, other);
-  if (other.pos !== from) ctx.log(state, `The other twin runs too, to ${label(board, other.pos)}.`);
+  shadeLight(state, board, m);
+  return true;
+}
+// Call Them Home (longDark.js): one of the Long Dark's family, up to n spaces toward the nearest investigator (the Gloam
+// its own way, through the dark).
+function comeHome(state, board, m, n, ctx, events) {
+  if (heldStill(m)) return;
+  const steps = planMovement(state, board, m, [isGloam(m) ? { op: 'slink', n } : { op: 'pursue', n }], ctx).steps.filter((st) => typeof st !== 'object');
+  walkNow(state, board, m, steps, ctx, events);
 }
 // The Shade's Fade: walk (up to n) to the dark space it can reach that is farthest from every player (as the crow
 // flies); ties: the shorter walk. Pushes the steps; false when no dark space is in reach (it retreats as usual).
@@ -1023,6 +1044,7 @@ function routeNow(state, board, monster) {
         const t = inArms(state, board, monster, pos, chaseable(state), drawnTo(state, board, monster))[0];
         add(t, { melee: !!t && cellRange(board.grid, pos, t.pos) <= RANGE.close });
       } else if (o.op === 'trade') { for (const pl of besideTwins(state, board, monster, pos)) add(pl, { area: true });
+      } else if (o.op === 'swallow' || o.op === 'noStars') { for (const pl of caughtBy(state, board, o, pos, alive(state))) add(pl, { area: true });
       } else if (o.op === 'soot') { for (const pl of inSoot(state, board, pos, o.n, alive(state))) add(pl, { area: true });
       } else if (o.op === 'engulf') { for (const pl of inTheDark(state, board, monster, pos, alive(state))) add(pl, { area: true });
       } else if (o.op === 'drag' || o.op === 'seize') add(closeTarget(state, board, pos, monster), { melee: true });
@@ -1063,6 +1085,8 @@ const besideTwins = (state, board, monster, pos) => {
   const other = otherTwin(state, monster);
   return [...new Set([...inClose(state, board, pos), ...(other ? inClose(state, board, other.pos) : [])])];
 };
+// Swallow the Light (umbra.js): everyone within n. No Stars (longDark.js): everyone on a dark space, anywhere.
+const caughtBy = (state, board, o, pos, pool) => pool.filter((pl) => (o.op === 'swallow' ? cellRange(board.grid, pos, pl.pos) <= o.n : !litAt(state, board, pl.pos)));
 // The Snuffer (snuffer.js) puts a light out before it acts: what's coming is worked out in the dark it will make.
 function predictVictims(state, board, monster, intents) {
   if (!isSnuffer(monster)) return victimsNow(state, board, monster, intents);
@@ -1117,6 +1141,8 @@ function victimsNow(state, board, monster, intents) {
         if (t) seats.add(t.seat);
       } else if (o.op === 'trade') {
         for (const pl of besideTwins(state, board, monster, pos)) seats.add(pl.seat);
+      } else if (o.op === 'swallow' || o.op === 'noStars') {
+        for (const pl of caughtBy(state, board, o, pos, alive(state))) seats.add(pl.seat);
       } else if (o.op === 'soot') {
         for (const pl of inSoot(state, board, pos, o.n, alive(state))) seats.add(pl.seat);
       } else if (o.op === 'engulf') {
@@ -1746,14 +1772,15 @@ export function executeIntent(state, board, monster, ctx, events) {
       continue;
     }
     // Which ability acts (the board plays its clip on an animated model).
-    events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: intent.ops.some((o) => /^(attack|area|global|los|pin|seize|drag|consume|trample|exhaust|arms|engulf|trade|soot)$/.test(o.op)) });
+    events.push({ type: 'monsterAct', id: monster.id, ability: intent.name, attacks: intent.ops.some((o) => /^(attack|area|global|los|pin|seize|drag|consume|trample|exhaust|arms|engulf|trade|soot|swallow|noStars)$/.test(o.op)) });
     const type = KIND_TO_TYPE[intent.kind] ?? card.evidence.attack;
     const source = `The ${card.name}'s ${intent.name}`;
     const opts = { log: ctx.log, source, ignoreLowest: demonic, monster: true, attacker: monster };   // (attacker: the Pillar of Light)
     // Draw the Dark (snuffer.js): another light out, then it moves.
     if (intent.ops.some((o) => o.op === 'douse') && !illusion && !snuffOne(state, board, monster, ctx, events)) ctx.log(state, `${source}: no other light within its reach.`);
     // Pinch Out: harder for the light it has just put out.
-    monster.pinch = monster.snuffedNow && intent.ops.some((o) => o.op === 'attack') ? snufferOf(monster.kind).bonus : 0;
+    // (Nightfall, longDark.js: harder for each quarter gone dark.)
+    monster.pinch = !intent.ops.some((o) => o.op === 'attack') ? 0 : monster.snuffedNow ? snufferOf(monster.kind).bonus : isLongDark(monster) ? monster.night?.dark.length ?? 0 : 0;
     if (!monster.pinch) delete monster.pinch;
     // Move first (less if Bound, not at all if immobilized).
     const startPos = monster.pos;
@@ -2010,6 +2037,27 @@ export function executeIntent(state, board, monster, ctx, events) {
       }
       if (o.op === 'douse') continue;   // (done before it moved)
       if (o.op === 'part') { if (!illusion) partOther(state, board, monster, o.n, ctx, events); continue; }
+      if (o.op === 'callHome') {
+        // Call Them Home (longDark.js): every one of its family comes up to n spaces toward the team.
+        const kin = familyOf(state, monster);
+        ctx.log(state, kin.length ? `${source}: what it raised comes to its call.` : `${source}: nothing it raised is left to answer.`);
+        for (const m of kin) if (state.monsters.includes(m)) comeHome(state, board, m, o.n, ctx, events);
+        continue;
+      }
+      if (o.op === 'swallow' || o.op === 'noStars') {
+        // Swallow the Light (umbra.js): worse for a light it knows. No Stars (longDark.js): the whole dark at once.
+        const caught = illusion ? [] : caughtBy(state, board, o, monster.pos, targetable(state));
+        if (!caught.length) { ctx.log(state, `${source}: ${o.op === 'swallow' ? 'no one is close enough' : 'no one is in the dark'}.`); continue; }
+        attacked = true;
+        hit = caught;
+        events.push({ type: 'monsterAttack', id: monster.id, seat: caught[0].seat, cell: monster.pos, area: true, attack: type });
+        for (const pl of caught) {
+          const more = o.op === 'swallow' ? swallowMore(state, monster, pl) : 0;
+          if (more) ctx.log(state, `It knows the light ${pl.name} is holding: +${more}.`);
+          struck(state, monster, intent.name, pl, ctx, () => applyDamage(state, board, pl, type, roll({ ...o.dmg, fixed: (o.dmg.fixed ?? 0) + more }), { ...opts, area: true }, events));
+        }
+        continue;
+      }
       if (o.op === 'soot') {
         // Breath of Soot (snuffer.js): everyone it can see on a dark space within reach.
         const caught = illusion ? [] : inSoot(state, board, monster.pos, o.n, targetable(state));
