@@ -18,8 +18,8 @@ the menus and the map markers fade in. The moon and clouds are switched off once
 stars fade out on the way down.
 
 - **Continue**: the most recent game, from its autosave.
-- **Missions leave from the van at Home Base** (designer, 2026-12-20; docs/OPERATIONS.md): the title has no New game
-  except for a new profile still offered the tutorial. Home Base → the van (or **Missions ›**): an **Investigation**
+- **Missions leave from the van at Home Base** (designer, 2026-12-20; docs/OPERATIONS.md): the title's **Single
+  player** opens Home Base (a new profile is offered the tutorial first). Home Base → the van (or **Missions ›**): an **Investigation**
   (one night: the screen below) or an **Operation** (2-5 nights back to back, Investigations and **Cleanups**: the
   monster named from the start and out at midnight; items, Obols and injuries carry from night to night, no Home Base
   in between; with TOC seats, a briefing before every night picks who goes out, who sits in the TOC and who waits in
@@ -38,7 +38,7 @@ stars fade out on the way down.
   (designer, 2026-12-23): they're bots under your orders, and any of them can be taken over during the night. The same in
   an Operation, where **Play as** picks who's yours, at the start and before each night.
 - **The tutorial** (`docs/TUTORIAL.md`; on since 2026-12-20, `TUTORIAL_READY`): a new profile's
-  first New game offers it. Mikey alone on **Hawthorn Bend (Closed Roads)** (`src/maps/hawthorn-bend-tutorial.json`),
+  first **Single player** offers it; later it's on the title and in Extras. Mikey alone on **Hawthorn Bend (Closed Roads)** (`src/maps/hawthorn-bend-tutorial.json`),
   the town dark until he throws the Substation's breaker, every die scripted by role (`src/game/script.js`,
   `src/game/tutorialNight.js`), a Malformed Werewolf to identify and kill, then a second one that puts him at Death's
   Door and ends the night (`tutorialEnd`). `src/game/tutorialCoach.js` gives the next step on the planned route,

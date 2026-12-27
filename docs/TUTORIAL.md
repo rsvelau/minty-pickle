@@ -11,7 +11,7 @@ come to his rescue, and the story continues at Home Base, where a time skip heal
 
 - **Profile flag** (`game/profile.js`): `tutorial: 'pending' | 'done' | 'skipped'`. `newProfile` sets `pending`;
   `readProfile` reads a profile without the field as `done` (existing profiles are never prompted).
-- **New game** (`app/gameShell.js`): with `pending`, a modal first: *First night on the job?* **Play tutorial** /
+- **Single player** on the title (`app/gameShell.js`; called New game until 2026-12-27): with `pending`, a modal first: *First night on the job?* **Play tutorial** /
   **Skip**. Skip sets `skipped` and opens the normal New game screen: straight to normal play, no exposition, Mikey
   unhurt (designer, 2026-12-18).
 - **Extras → Tutorial**: replay any time (existing profiles included). A replay outside the first run is a
