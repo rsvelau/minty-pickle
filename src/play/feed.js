@@ -3,7 +3,8 @@
 // marker touched, an attack on a player, an attack on a monster, an objective
 // step, midnight. Rolls, moves and turn changes stay quiet. Each line fades
 // after a few seconds; the 💬 button in the dock's status line turns the
-// pop-ups on or off, and tapping it (or a line) opens the recent history,
+// pop-ups on or off, and tapping it opens the recent history (a tap on a
+// line goes through to the board: the lines lie over spaces to walk to),
 // every line in colour, newest on top, over everything until minimized. The full log is under Team.
 //
 // It reads the game's own log (rules.js log(): state.log, newest first, and
@@ -50,8 +51,7 @@ export function initFeed() {
   $('#feedToggle').addEventListener('click', () => {
     if (on && !open) { open = true; render(); } else if (open) { open = false; render(); setOn(false); } else setOn(true);
   });
-  // Tapping a pop-up opens the history; once open it stays up until minimized (– or the 💬 button).
-  $('#feed').addEventListener('click', (e) => { if (!open) { open = true; render(); e.stopPropagation(); } });
+  // Once open it stays up until minimized (– or the 💬 button).
   $('#feedMin').addEventListener('click', (e) => { e.stopPropagation(); open = false; render(); });
   sync();
 }

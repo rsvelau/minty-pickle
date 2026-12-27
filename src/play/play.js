@@ -1204,15 +1204,16 @@ export function createPlay({
   const SHOT_OUT = 0.45;      // seconds to ease back out
   const SHOT_MIN = 0.9;       // the shortest look at the blow, after it starts
   const SHOT_ZOOM = 0.45;     // the camera's distance at the close-up, of what it was
-  const shot = { cur: null, queue: [], dist0: 0, out: null };
-  function closeUp(at, then) {
+  const SHOT_PAIR = 4;        // spaces apart at most for both to be in it
+  const shot = { cur: null, queue: [], dist0: 0, back0: null, out: null };
+  function closeUp(at, then, other = () => null) {
     if (view.film?.kind === 'search' && view.film.seat === g()?.cur) { then(); return; }   // (already filmed close)
     if (view.film) endFilm();
     leaveTop(true);
-    const req = { at, then, start: 0, fired: 0 };
+    const req = { at, then, other, start: 0, fired: 0 };
     if (view.hold || !group.visible || !at()) { then(); return; }   // the game-start move, or nothing to look at
     if (shot.cur) { shot.queue.push(req); return; }
-    if (!shot.out) shot.dist0 = camera.position.distanceTo(controls.target);
+    if (!shot.out) { shot.dist0 = camera.position.distanceTo(controls.target); shot.back0 = camera.position.clone().sub(controls.target); }
     shot.out = null;
     req.start = performance.now() / 1000;
     shot.cur = req;
@@ -1223,12 +1224,43 @@ export function createPlay({
   const blowBusy = () => grabs.length > 0 || cfx.busy() || swarmClouds.size > 0
     || [...view.monsters.values()].some((mv) => (!mv.anim?.wait && (mv.anim?.attack !== undefined || mv.anim?.swarm)) || mv.lunge > 0 || mv.fig.userData.character?.busy())
     || figures.some((f) => f.fig.userData.character?.busy());
-  function dolly(dist, k) {
+  // The camera to `back` from what it looks at: some of the way (k), round it rather than through it.
+  function swing(back, k) {
     tmp.copy(camera.position).sub(controls.target);
     const len = tmp.length();
     if (len < 1e-6) return;
-    tmp.multiplyScalar((len + (dist - len) * k) / len);
+    const to = back.length();
+    tmp.divideScalar(len).lerp(back.clone().divideScalar(to), k).normalize().multiplyScalar(len + (to - len) * k);
     camera.position.copy(controls.target).add(tmp);
+  }
+  // Where a close-up is taken from: the way the player has the camera, close in, wide enough for the other one too when
+  // they're near, and steeper when something (a sign, a roof's edge) stands in front of whoever it's on.
+  function aimShot(at, other) {
+    const near = Math.max(controls.minDistance * 1.6, shot.dist0 * SHOT_ZOOM), aim = { dx: 0, dz: 0, back: shot.back0.clone().setLength(near) };
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), h = Math.hypot(aim.back.x, aim.back.z) || 1;
+    const down = [aim.back.x / h, aim.back.z / h], right = [down[1], -down[0]], pitch0 = Math.atan2(aim.back.y, h);
+    let dist = near;
+    if (other) {
+      const dx = other.x - at.x, dz = other.z - at.z;
+      if (Math.hypot(dx, dz) <= SHOT_PAIR) {
+        aim.dx = dx / 2; aim.dz = dz / 2;
+        const w = Math.abs(dx * right[0] + dz * right[1]) / 2 + 0.9, d = Math.abs(dx * down[0] + dz * down[1]) / 2 + 0.9;
+        dist = Math.max(near, Math.min(Math.max(near, shot.dist0), Math.max(w / (tanV * camera.aspect), d / tanV)));
+      }
+    }
+    const lift = terrainHeight(at.x, at.z, { bridge: true }), foot = new THREE.Vector3(at.x, at.y, at.z), from = new THREE.Vector3();
+    const place = (pitch) => new THREE.Vector3(down[0] * Math.cos(pitch), Math.sin(pitch), down[1] * Math.cos(pitch)).multiplyScalar(dist);
+    // (Everything that could stand between: around the middle of the way there.)
+    const pieces = piecesNear(foot.clone().addScaledVector(place(pitch0), 0.5), dist * 0.6, { glass: true });
+    let best = -1;
+    for (const pitch of [pitch0, 1.05, 1.3, 1.5].filter((p, k) => !k || p > pitch0 + 0.1)) {
+      const back = place(pitch);
+      from.set(at.x + aim.dx + back.x, controls.target.y + back.y - lift, at.z + aim.dz + back.z);
+      const seen = seenFrom(from, foot, pieces);
+      if (seen > best) { best = seen; aim.back = back; }
+      if (seen >= 4) break;
+    }
+    return aim;
   }
   // The camera's part (from the per-frame camera code). Returns true while it has the camera.
   // (Timed by the clock, not by frames: the first frame after the board has been idle carries a long step.)
@@ -1240,13 +1272,14 @@ export function createPlay({
       c.start ||= now;
       const at = c.at();
       if (at) {
-        tmp.set(at.x, 0, at.z).sub(controls.target);
+        c.aim ??= aimShot(at, c.other());
+        tmp.set(at.x + c.aim.dx, 0, at.z + c.aim.dz).sub(controls.target);
         tmp.y = 0;
         tmp.multiplyScalar(Math.min(1, dt * 12));
         controls.target.add(tmp);
         camera.position.add(tmp);
+        swing(c.aim.back, Math.min(1, dt * 10));
       }
-      dolly(Math.max(controls.minDistance * 1.6, shot.dist0 * SHOT_ZOOM), Math.min(1, dt * 10));
       if (!c.fired && (now - c.start >= SHOT_IN || !at)) { c.fired = now; try { c.then(); } catch (err) { console.error(err); } }
       if (c.fired && now - c.fired >= SHOT_MIN && !blowBusy()) {
         shot.cur = shot.queue.shift() ?? null;
@@ -1255,8 +1288,8 @@ export function createPlay({
       return true;
     }
     if (shot.out) {
-      dolly(shot.dist0, Math.min(1, dt * 8));
-      if (now - shot.out.start >= SHOT_OUT) { dolly(shot.dist0, 1); shot.out = null; view.pan = true; }   // then back to whoever's turn it is
+      swing(shot.back0, Math.min(1, dt * 8));
+      if (now - shot.out.start >= SHOT_OUT) { swing(shot.back0, 1); shot.out = null; view.pan = true; }   // then back to whoever's turn it is
       return true;
     }
     return false;
@@ -1327,7 +1360,8 @@ export function createPlay({
   // What's drawn near `at` (walls, furniture, trees; not the figures), to see past: [mesh, instance matrix or null].
   // All as it is before the ground lifts it, as the pawns are: walls, doors and windows are built already lifted, so they
   // come down again.
-  function piecesNear(at, reach) {
+  // `glass`: windows count too (a figure behind a lit pane is a pale ghost of itself).
+  function piecesNear(at, reach, { glass = false } = {}) {
     const flat = (o, mx) => {
       const mt = Array.isArray(o.material) ? o.material[0] : o.material;
       if (!mt.userData?.terrainNone) return mx;
@@ -1336,7 +1370,7 @@ export function createPlay({
       return down;
     };
     const out = [], ball = new THREE.Sphere(), one = new THREE.Matrix4();
-    const solid = (o) => { const mt = Array.isArray(o.material) ? o.material[0] : o.material; return mt && !(mt.transparent && mt.opacity < 0.9) && mt.depthWrite !== false; };
+    const solid = (o) => { const mt = Array.isArray(o.material) ? o.material[0] : o.material; return mt && ((glass && mt.userData?.glass) || !(mt.transparent && mt.opacity < 0.9) && mt.depthWrite !== false); };
     const walk = (o) => {
       if (o === group || !o.visible) return;
       if (o.isMesh && o.geometry?.attributes?.position && solid(o)) {
@@ -1493,7 +1527,7 @@ export function createPlay({
     // (Low if they can be seen from there; higher over the furniture; from above when they're boxed in. The board is
     // lifted by its terrain in the shader, so the looking is done without it.)
     const sides = filmSides(grid, cell, a.face ?? 0, unlockedFn(g(), board));
-    const pieces = piecesNear(at, 1.4), from = new THREE.Vector3();
+    const pieces = piecesNear(at, 1.4, { glass: true }), from = new THREE.Vector3();
     let best = 2;
     look: for (const up of [1.7, 3, 4.5]) {
       for (const side of sides) {
@@ -2094,20 +2128,25 @@ export function createPlay({
     && !acting() && !outs.size && !shot.cur && !shot.out && !drops.length && !rolling() && !botSeat(g().cur) && !running(view.actors[g().cur]);
   function topPose(at, back) {
     const h = Math.hypot(back.x, back.z) || 1, down = [back.x / h, back.z / h], right = [down[1], -down[0]];   // (the way up stays the way up)
-    let w = 3, d = 3;
+    let w = 3, d = 3, near = -0.7, far = 0.7;   // (`near`..`far`: the reach along the screen's height, from where they stand)
     const all = topWhole ? [0, grid.cols - 1, grid.cells.length - grid.cols, grid.cells.length - 1] : topCells;
     let mid = topWhole ? { x: 0, z: 0 } : at;
     for (const c of all) {
       const p = centreOf(c), dx = p.x - mid.x, dz = p.z - mid.z;
       w = Math.max(w, Math.abs(dx * right[0] + dz * right[1]) + 0.7);
-      d = Math.max(d, Math.abs(dx * down[0] + dz * down[1]) + 0.7);
+      const v = dx * down[0] + dz * down[1];
+      d = Math.max(d, Math.abs(v) + 0.7); near = Math.min(near, v - 0.7); far = Math.max(far, v + 0.7);
     }
     // Centred in what the dock and the clock leave free.
     const { free, mid: lower, side } = freeScreen({ coach: true });
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     let dist = Math.max(w / (tanV * camera.aspect * side), d / (tanV * free));
     if (!topWhole) {
-      dist = Math.min(dist, TOP_WIDE / (2 * tanV * camera.aspect));
+      // (In a wide, low window that can be too close for its height: over toward what they can reach, and only then higher.)
+      const cap = TOP_WIDE / (2 * tanV * camera.aspect);
+      dist = Math.min(dist, Math.max(cap, Math.min(cap * 1.7, (far - near) / 2 / (tanV * free))));
+      const half = tanV * free * dist, by = far > half ? Math.min(far - half, Math.max(0, near + half)) : near < -half ? Math.max(near + half, Math.min(0, far - half)) : 0;
+      mid = { x: mid.x + down[0] * by, z: mid.z + down[1] * by };
       // The tutorial's light stays on the screen: over toward it, as far as it takes.
       if (beacon.want >= 0) {
         const p = centreOf(beacon.want), dx = p.x - mid.x, dz = p.z - mid.z;
@@ -3161,7 +3200,7 @@ export function createPlay({
             if (!played) land();
           };
           // An attack (on a monster, a swarm, a blocked door): the close-up on the attacker first.
-          if (e.hit || mv || cloud || e.blockedDoor) closeUp(() => actor?.at ?? null, blow); else blow();
+          if (e.hit || mv || cloud || e.blockedDoor) closeUp(() => actor?.at ?? null, blow, () => mv?.at ?? null); else blow();
           onEquip({ ...e, player: state.players[e.seat] });
           break;
         }
@@ -3799,7 +3838,7 @@ export function createPlay({
         if (a.attack !== undefined || a.swarm) {
           a.wait = true;
           const seat = a.attack ?? a.seat;
-          closeUp(() => (seat !== undefined && seat !== null ? view.actors[seat]?.at ?? null : a.swarm ? centreOf(a.swarm.at(-1)) : null), () => { a.wait = false; });
+          closeUp(() => (seat !== undefined && seat !== null ? view.actors[seat]?.at ?? null : a.swarm ? centreOf(a.swarm.at(-1)) : null), () => { a.wait = false; }, () => (a.swarm ? null : mv.at));
         }
       }
       const an = mv.anim;

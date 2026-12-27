@@ -57,6 +57,7 @@ import { findInRoster, rosterFull, rosterCap, available, unavailableWhy, injured
 import { homeBusyWhy, unlockedRecipes } from '../game/home/base.js';
 import { loadoutFor, autoEquip, cardName, overCapacity } from '../game/home/gear.js';
 import { wireHomeBase, pileHTML, wirePile, reportHTML, homeSheetHTML } from '../play/homeBase.js';
+import { syncMap } from '../play/minimap.js';
 import * as homeBoard from '../play/homeBoard.js';
 import { factoryMap } from '../game/home/factory.js';
 import { startRaid, endRaid } from '../game/profile.js';
@@ -73,8 +74,8 @@ import { applyTerrain } from './panelControls.js';
 import { setTool } from './pointer.js';
 import { setOrbitMode } from '../editor/toolbar.js';
 import { updateUndoButtons } from './shell.js';
-import { gameConfig, play, renderPlay, saveConfig, screenOf, MOVE_LABELS } from '../play/playView.js';
-import { reachNow } from '../play/tapMove.js';
+import { gameConfig, play, renderPlay, saveConfig, screenOf, setTrayMin, MOVE_LABELS } from '../play/playView.js';
+import { reachNow, tapMode } from '../play/tapMove.js';
 import { openSettings } from '../play/gameSettings.js';
 import { cardViewerHTML, wireCardViewer } from '../play/cardViewer.js';
 import { characterViewerHTML, wireCharacterViewer } from '../play/characterViewer.js';
@@ -167,7 +168,11 @@ function setMode(mode) {
   if (mode === 'game') { $('#moreView').append(list); list.hidden = false; } else if (list.parentElement !== $('#viewMenu')) {
     $('#viewMenu').append(list); list.hidden = true; $('#viewToggle').setAttribute('aria-expanded', 'false');
   }
-  if (mode !== 'game') { hideSheets(); $('#scoutScreen').hidden = true; }
+  if (mode !== 'game') {
+    hideSheets(); $('#scoutScreen').hidden = true;
+    document.body.classList.remove('combat-cam', 'deaths-door', 'mtrack');   // (the last night's looks)
+  }
+  syncMap();   // (the map and its button belong to a night)
 }
 
 // Put the editor's board back on the board (after a game used it).
@@ -299,8 +304,8 @@ function showHomeBase({ report = null, fight = false } = {}) {
   homeSheet = null;
   const raid = fight ? startRaid(prof) : null;
   homeBoard.show(prof, { onStation: openStation, raid, onRaidOver: raidOver });
-  homeBoard.frameHome(true);
   drawHomeHud();
+  homeBoard.frameHome(true);   // (under the bar)
   if (report?.lines?.length) openHomeReport(report);
 }
 function leaveHome() {
@@ -630,7 +635,7 @@ function showTutorialOffer() {
     evidence, the light, and a fight. About 15 minutes. You can play it later from Extras.</p>
     <div class="screen-menu">
       <button class="primary" data-act="play" data-focus>Play the tutorial</button>
-      <button data-act="skip">Skip<small>Straight to a normal night</small></button>
+      <button data-act="skip">Skip<small>Straight to Home Base and your first job</small></button>
     </div>`, (el) => {
     el.querySelector('[data-back]').addEventListener('click', showTitle);
     el.querySelector('[data-act="play"]').addEventListener('click', () => startTutorial({ practice: false }));
@@ -1005,7 +1010,10 @@ function showMissions() {
 }
 
 const monsterName = (id) => MONSTER_CARDS.find((c) => c.id === id)?.name ?? id;
-const nightTitle = (m) => `${missionName(m)}${m.monster ? `: the ${monsterName(m.monster)}` : m.stars ? ` ${starLabel(m.stars)}` : ''}`;
+const nightTitle = (m) => {
+  const stars = m.stars || (m.monster ? MONSTER_CARDS.find((c) => c.id === m.monster)?.stars : 0);
+  return `${missionName(m)}${m.monster ? `: the ${monsterName(m.monster)}` : ''}${stars ? ` ${starLabel(stars)}` : ''}`;
+};
 const mapName = (key) => BUILTIN_MAPS.find((m) => m.meta.id === key)?.meta.name ?? key;
 function nightsHTML(missions, at = -1) {
   return `<ol class="op-nights">${missions.map((m, k) => {
@@ -1359,12 +1367,19 @@ function saveName(state) {
   return `${game?.name ?? 'Game'} · ${time} · ${state.players.length} investigator${state.players.length === 1 ? '' : 's'}`;
 }
 
-// Called whenever the game updates: autosave at the start of each turn.
+// Called whenever the game updates: autosave at the start of each turn. At once, before the dice: in Tap to go they
+// roll themselves 450 ms in (play/tapMove.js), and companions are as quick.
+let savedTurn = '';
 export function onGameUpdate() {
   if (ui.mode !== 'game') return;
   clearTimeout(autosaveTimer);
+  const s = play.state, turn = `${s.gameId}:${s.turn}`;
+  if (s.phase === 'idle' && turn !== savedTurn) { savedTurn = turn; autosaveNow(); return; }
   autosaveTimer = setTimeout(() => { if (play.state.phase === 'idle') autosaveNow(); }, 600);
 }
+// Leaving the page (closed, reloaded, a phone switching apps): the night is kept as it stands.
+window.addEventListener('pagehide', () => autosaveNow());
+document.addEventListener('visibilitychange', () => { if (document.hidden) autosaveNow(); });
 function autosaveNow() {
   if (ui.mode !== 'game' || !game || game.online || game.tutorial || game.review || play.session.state?.phase === 'over') return;
   observe();
@@ -1398,6 +1413,7 @@ function loadSlot(id) {
   play.loadState(loaded.state);
   setTool('play');
   renderPlay();
+  if (tapMode()) setTrayMin(true);   // (a night picked up mid-turn: the slim bar, as after a roll)
   playIntro();
 }
 // The map from a save, as a map file again (data + details).

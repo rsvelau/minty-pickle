@@ -262,7 +262,7 @@ export function renderRevealSheet() {
   if (host.dataset.key === key) return;
   host.dataset.key = key;
   let n = 0;
-  host.innerHTML = deck.map((c, i) => (c ? '<span class="card-back gone"></span>'
+  host.innerHTML = deck.map((c, i) => (c ? ''
     : `<button type="button" class="card-back" data-card="${i}" aria-label="Face-down evidence card ${++n}">?</button>`)).join('');
   host.querySelectorAll('[data-card]').forEach((b) => b.addEventListener('click', () => play.revealCard(Number(b.dataset.card))));
 }
@@ -270,7 +270,8 @@ export function renderRevealSheet() {
 // A card turning over, big and centred (tap to dismiss).
 export let cardTimer = 0;
 export function showCard(c) {
-  if (!$('#cardPop').hidden) { cardQueue.push(c); return; }
+  // (Not under the Scouting screen, which opens a Cleanup's night: once the scouting is done.)
+  if (!$('#cardPop').hidden || play.session?.state?.phase === 'scouting') { cardQueue.push(c); return; }
   showCardNow(c);
 }
 export function showCardNow(c) {
@@ -473,7 +474,7 @@ export function eventShown(e) {
     b.id = 'eventBanner'; b.type = 'button'; b.className = 'event-banner';
     document.body.append(b);
   }
-  b.innerHTML = `<span class="eb-kind">${chipOf(e.player)} ${mindset ? 'new Mindset' : `Event · ${esc(EVENT_CATEGORIES[card.category]?.label ?? '')}`}</span>` +
+  b.innerHTML = `<span class="eb-kind">${chipOf(e.player)} ${mindset ? 'new Mindset' : (card.category === 'event' ? 'Event' : `Event · ${esc(EVENT_CATEGORIES[card.category]?.label ?? '')}`)}</span>` +
     `<b class="eb-title">${esc(card.name)}</b><span class="eb-text">${esc(text)}</span>` +
     `<small class="eb-more">${mindset ? 'Yours until another Mindset replaces it. ' : ''}tap to read</small>`;
   b.classList.remove('open', 'show'); void b.offsetWidth; b.classList.add('show');
@@ -1292,7 +1293,10 @@ export function renderScouting() {
   const sc = st?.scouting;
   const host = $('#scoutScreen');
   if (!sc || st.phase !== 'scouting') {
-    if (!host.hidden) { host.classList.add('closing'); setTimeout(() => { host.hidden = true; host.classList.remove('closing'); }, 380); }
+    if (!host.hidden) { host.classList.add('closing'); setTimeout(() => {
+      host.hidden = true; host.classList.remove('closing');
+      if (cardQueue.length && $('#cardPop').hidden) showCardNow(cardQueue.shift());   // (what waited for it: the Cleanup's monster)
+    }, 380); }
     scoutUI.key = null;
     return;
   }

@@ -466,6 +466,17 @@ function frame(instant = false) {
   const target = fit.target.clone().setZ(board.d * 0.06);
   const portrait = window.innerHeight > window.innerWidth;
   const pos = target.clone().add(fit.pos.clone().sub(fit.target).multiplyScalar(portrait ? 0.6 : 0.78));
+  // The far row's names clear of the bar at the top: back, and over that way, until they do.
+  const bar = document.querySelector('#homeHud')?.getBoundingClientRect().bottom || 100;
+  const top = 1 - (2 * (bar + 10)) / window.innerHeight;
+  const cam = camera.clone(), back = pos.clone().sub(target), v = new THREE.Vector3();
+  const high = () => {
+    cam.position.copy(pos); cam.lookAt(target); cam.updateMatrixWorld();
+    return Math.max(-1, ...tags.map((t) => v.set(t.position.x, t.position.y + t.scale.y, t.position.z).project(cam).y));
+  };
+  for (let k = 0; k < 40 && high() > top; k++) {
+    target.z -= board.d * 0.012; back.multiplyScalar(1.012); pos.copy(target).add(back);
+  }
   if (instant) { __set_camTween(null); camera.position.copy(pos); controls.target.copy(target); controls.update(); }
   else __set_camTween({ t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos: pos, toTarget: target });
 }

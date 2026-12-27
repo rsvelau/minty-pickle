@@ -82,6 +82,13 @@ function cloudTexture(seed0) {
     g.beginPath(); g.arc(0, 0, ry, 0, Math.PI * 2); g.fill();
     g.restore();
   }
+  // Faded out toward the edges: a puff that reaches past them would end in a straight line.
+  g.globalCompositeOperation = 'destination-in';
+  for (const [x1, y1, w] of [[512, 0, 0.2], [0, 128, 0.18]]) {
+    const f = g.createLinearGradient(0, 0, x1, y1);
+    f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(w, '#000'); f.addColorStop(1 - w, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = f; g.fillRect(0, 0, 512, 128);
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
