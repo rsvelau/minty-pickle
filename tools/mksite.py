@@ -17,7 +17,6 @@ h = open(os.path.join(dist, 'index.html')).read()
 head = re.search(r'<head>(.*?)</head>', h, re.S).group(1)
 body = re.search(r'<body>(.*?)</body>', h, re.S).group(1)
 head = re.sub(r'\s*<meta charset[^>]*>|\s*<meta name="viewport"[^>]*>', '', head)
-if edition == 'player': head = head.replace('<title>Board Grid Planner', '<title>Midnight Shift')
 # The document round the page: doctype, viewport (without it phones lay the game out at desktop width) and base styles.
 # The publishing tool used to add exactly this; publish_files serves index.html as it is (2026-12-26).
 SHELL = ('<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">'

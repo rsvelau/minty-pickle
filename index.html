@@ -3,12 +3,44 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Board Grid Planner</title>
+    <title>Midnight Shift</title>
+    <meta name="description" content="A cooperative monster hunt: search a town at night, work out what's hunting you, and survive until dawn. Play with friends online." />
+    <meta name="theme-color" content="#07090f" />
+    <!-- What a shared link shows (WhatsApp, Messages...). The picture needs the site's full address: vite.config.js adds it. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Midnight Shift" />
+    <meta property="og:title" content="Midnight Shift" />
+    <meta property="og:description" content="A cooperative monster hunt: search a town at night, work out what's hunting you, and survive until dawn." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Special+Elite&display=swap" />
+    <!-- (media: so a slow font server doesn't hold up the splash) -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Special+Elite&display=swap" media="print" onload="this.media='all'" />
+    <!-- The splash, up until the title screen is (src/main.js takes it away): its styles are here so it needs no download.
+         The moon stands where the title's own does (render/skyMoon.js), so one fades into the other. -->
+    <style>
+      html { background: #07090f; }
+      #splash { position: fixed; inset: 0; z-index: 10000; overflow: hidden; transition: opacity 0.5s ease;
+        background: radial-gradient(circle at 50% 50%, #4a2c3a 0, #4a2c3a 22vh, #1d0a10 42vh, #0d090d 62vh, #07090f 85vh); }
+      #splash.gone { opacity: 0; pointer-events: none; }
+      #splash i { position: absolute; left: 50%; top: 50%; width: 44vh; height: 44vh; margin: -22vh 0 0 -22vh; border-radius: 50%;
+        background: radial-gradient(circle at 50% 45%, #f3efdf 0, #ece7d3 60%, #d5cfba 100%); box-shadow: 0 0 9vh rgba(190, 120, 140, 0.35); }
+      #splash div { position: absolute; left: 0; right: 0; top: 77vh; text-align: center; padding: 0 16px; }
+      #splash b { display: block; font: 700 clamp(26px, 5vh, 44px)/1.1 Georgia, 'Times New Roman', serif; letter-spacing: 0.06em; text-transform: uppercase;
+        color: #e9e2d2; text-shadow: 0 0 18px rgba(200, 40, 40, 0.45), 0 2px 0 #000; }
+      #splash span { display: block; margin-top: 10px; font: italic 15px Georgia, 'Times New Roman', serif; color: #b3aa9c; animation: splash 1.6s ease-in-out infinite alternate; }
+      @keyframes splash { from { opacity: 0.45; } to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { #splash span { animation: none; } #splash { transition: none; } }
+    </style>
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
+    <div id="splash" role="status"><i></i><div><b>Midnight Shift</b><span>Night is falling…</span></div></div>
+    <script>
+      // The game couldn't load or start: say so, rather than wait for ever.
+      addEventListener('error', function (e) {
+        var s = document.querySelector('#splash span');
+        if (s && (!e.target || e.target === window || e.target.tagName === 'SCRIPT')) s.textContent = 'The game couldn\u2019t start. Check your connection and reload the page.';
+      }, true);
+    </script>
     <div id="app"></div>
 
     <aside id="panel" class="panel">

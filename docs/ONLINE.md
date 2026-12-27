@@ -2,7 +2,8 @@
 
 Live since 2026-12-26 at https://midnight-shift.multiplayer-alpha.workers.dev (a friends' test: search engines are asked not
 to list it). **Every push to `main` puts it live by itself** (Cloudflare builds it: `npm run build:online`, then
-`npx wrangler deploy`). On this machine: `npm run online`. Supabase comes later, with accounts.
+`npx wrangler deploy`). A shared link shows `public/share.jpg` and
+the `og:` lines of `index.html`; if the address changes, change `SITE_URL` in `build:online`. On this machine: `npm run online`. Supabase comes later, with accounts.
 
 ## How it fits together
 - **The room** (`server/room.js`) is one game: its lobby, its seats, and the game itself. It has no networking of its

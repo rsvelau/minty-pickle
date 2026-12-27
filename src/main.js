@@ -53,3 +53,11 @@ texturesModule.init();
 loopModule.init();
 stressTestModule.init();
 gameShellModule.init(); // the title screen comes up last, over the finished board
+
+// The title is up and has been drawn once: the splash (index.html) fades away.
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  const splash = document.getElementById('splash');
+  if (!splash) return;
+  splash.classList.add('gone');
+  setTimeout(() => splash.remove(), 600);
+}));

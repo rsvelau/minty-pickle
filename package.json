@@ -12,7 +12,7 @@
     "build:player": "VITE_EDITION=player vite build --outDir dist-player",
     "dev:player": "VITE_EDITION=player vite",
     "server": "node server/node.js",
-    "build:online": "VITE_EDITION=player VITE_SERVER_URL=/play vite build --outDir dist-online && printf '/*\\n  X-Robots-Tag: noindex\\n' > dist-online/_headers",
+    "build:online": "VITE_EDITION=player VITE_SERVER_URL=/play SITE_URL=https://midnight-shift.multiplayer-alpha.workers.dev vite build --outDir dist-online && printf '/*\\n  X-Robots-Tag: noindex\\n' > dist-online/_headers",
     "online:check": "node tools/online-check.mjs",
     "online": "npm run build:online && wrangler dev --port 8787"
   },
