@@ -52,6 +52,7 @@ import { setupToc, offerCount, dealQualities } from './toc.js';
 import { setupTocSkills, ping, sanctify, pillar, takeSanctified, arcaneStart, crateSpots, arcaneSpec } from './tocSkills.js';
 import { shedWeight, wardError, hangStone } from './hag.js';
 import { drinkError, drink } from './hidebehind.js';
+import { breakerError, resetBreaker } from './snuffer.js';
 import { calmable, calmNeed, calm, daughterStep, homeCheck } from './erlking.js';
 import { coinError, coinNeed, feedCoin } from './nachzehrer.js';
 import { syncKelpie, pullable, kelpieHolding, release, lureOf, drowning, breathOut } from './kelpie.js';
@@ -542,7 +543,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'walk', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'drink', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot', 'synergy', 'order', 'control'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'walk', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'drink', 'breaker', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot', 'synergy', 'order', 'control'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -566,6 +567,7 @@ export function applyAction(state, board, action) {
 }
 function applyActionNow(state, board, action) {
   board.setPowerOut?.(state.global?.id === 'power-outage');
+  board.syncLamps?.(state);   // the lamps the Snuffer has put out (snuffer.js)
   const events = [];
   const fail = (error) => ({ ok: false, error, events: [] });
   if (!action || !ACTIONS.includes(action.type)) return fail('unknown action');
@@ -1427,6 +1429,16 @@ function applyActionNow(state, board, action) {
       if (state.phase !== 'idle') restop(state, board, events);
       break;
     }
+    case 'breaker': {
+      // The Snuffer (snuffer.js): beside the Substation, throw the breaker: every lamp it put out comes back on, once.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      const err = breakerError(state, board, pl);
+      if (err) return fail(err);
+      resetBreaker(state, board, pl, log, events);
+      if (state.phase !== 'idle') restop(state, board, events);
+      break;
+    }
     case 'drink': {
       // The Hidebehind (hidebehind.js): drink the Whiskey, any time on your turn.
       if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
@@ -1660,7 +1672,7 @@ function giveKey(state, board, pl) {
 const who = (state) => curPlayer(state)?.name ?? '';
 const label = (board, i) => { const { x, y } = board.grid.coords(i); return cellLabel(x, y); };
 // A name that carries its own article (La Llorona): "the La Llorona" reads "La Llorona" (the log lines say "the ${name}").
-const ownArticle = (msg) => (typeof msg === 'string' ? msg.replace(/\b[Tt]he (La|El) (?=[A-Z])/g, '$1 ') : msg);
+const ownArticle = (msg) => (typeof msg === 'string' ? msg.replace(/\b[Tt]he (La|El) (?=[A-Z])/g, '$1 ').replace(/\bThe Twin Shades(?='s| [a-z])/g, 'A Twin Shade') : msg);
 export function log(state, msg) {
   state.log.unshift(ownArticle(msg));
   state.log.length = Math.min(state.log.length, 40);

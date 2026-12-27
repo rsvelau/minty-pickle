@@ -34,6 +34,7 @@ import { calmable, calmNeed } from './erlking.js';
 import { coinError, coinNeed } from './nachzehrer.js';
 import { wardError } from './hag.js';
 import { drinkError } from './hidebehind.js';
+import { breakerError } from './snuffer.js';
 import { canRelightAtMemorial, memorialBeside, memorialsLive } from './objectives/verbs.js';
 import { kappaBeside, mirrorDice } from './kappa.js';
 import { golemBeside, eraseNeed, emetOf } from './golem.js';
@@ -201,6 +202,8 @@ function statusList(state, board, pl, skip = -1) {
   if ((pl.carry ?? []).some((c) => HANDFULS[c.item])) out.push(simpleSkill(state, board, pl, mine, 'scatter', SCATTER_CARD, { type: 'scatter' }));
   // The Hidebehind: the bottle of Whiskey.
   if (!drinkError(state, pl)) out.push(simpleSkill(state, board, pl, mine, 'drink', DRINK_CARD, { type: 'drink' }));
+  // The Snuffer: lamps out, beside the Substation: throw the breaker.
+  if (!breakerError(state, board, pl)) out.push(simpleSkill(state, board, pl, mine, 'breaker', BREAKER_CARD, { type: 'breaker' }));
   // The Kappa: beside it with its dish full, bow with dice that mirror its Dish.
   if (kappaBeside(state, board, pl)) out.push(bowSkill(state, board, pl, mine, free));
   // The Golem: beside it, rub out a letter on its brow with a die of your Arcane need.
@@ -238,6 +241,11 @@ export const DRINK_CARD = {
   name: 'Whiskey',
   abilities: [{ range: 'self', kind: null, name: 'Drink the Whiskey', dice: 0, req: null, limit: null,
     text: 'Empty the bottle, any time on your turn: the Hidebehind can’t choose you as its mark this round or the next (if you are its mark, it lets go and marks another). Your next roll is 1 die fewer.', fx: {} }],
+};
+export const BREAKER_CARD = {
+  name: 'The Substation',
+  abilities: [{ range: 'self', kind: null, name: 'Throw the breaker', dice: 0, req: null, limit: null,
+    text: 'Beside the Substation, any time on your turn: every street lamp the Snuffer has put out comes back on. Then it burns out: once a night.', fx: {} }],
 };
 export const SCATTER_CARD = {
   name: 'A handful',

@@ -37,7 +37,7 @@ import { sheetOpen } from './sheets.js';
 import { lightLevels } from '../render/tileLook.js';
 import { onGameUpdate } from '../app/gameShell.js';
 import { EVENT_BY_ID } from '../game/cards/events.js';
-import { setGoingOut, setPowerOut } from '../render/tileLook.js';
+import { setGoingOut, setLampsOut, setPowerOut } from '../render/tileLook.js';
 import { initMap, syncMap } from './minimap.js';
 import { kappaStatus } from '../game/kappa.js';
 import { faces, facingSide, facingName } from '../game/facing.js';
@@ -49,6 +49,8 @@ import { kuchisakeStatus } from '../game/kuchisake.js';
 import { lloronaStatus } from '../game/llorona.js';
 import { gloamStatus } from '../game/gloam.js';
 import { hidebehindStatus } from '../game/hidebehind.js';
+import { twinStatus } from '../game/twinShades.js';
+import { snufferStatus } from '../game/snuffer.js';
 import { gremlinStatus } from '../game/gremlin.js';
 import { coachStatus } from '../game/deathCoach.js';
 import { aswangStatus } from '../game/aswang.js';
@@ -178,6 +180,7 @@ export function init() {
 export function renderPlay() {
   if (ui.tool !== 'play') return;
   const s = play.state;
+  play.board?.syncLamps(play.session.state);   // a night loaded, or online: the lamps the Snuffer has put out (snuffer.js)
   renderTutorialCoach();   // the tutorial's coach (tutorial.js): hidden in any other game
   // (A new game, a restart or a load: the end screen's "back to results" pill goes.)
   if (s.phase !== 'over') document.getElementById('endReturn')?.remove();
@@ -247,6 +250,8 @@ export function renderPlay() {
       `${golemStatus(s, mo) ? `<span style="color:#d0c0a0" title="Beside it, spend a free die of your Arcane need to rub out a letter on its brow: −2 toughness. The third drops it on you. It hunts whoever last struck at it.">${golemStatus(s, mo)}</span>` : ''}` +
       `${lloronaStatus(s, mo) ? `<span style="color:#a8d8f0" title="The Cry: at the end of her turn, whoever is farthest from her. Into the River: swept away, the ground behind Flooded Out.">${lloronaStatus(s, mo)}</span>` : ''}` +
       `${gloamStatus(s, mo) ? `<span style="color:#c0b0e0" title="Its reach: 1 longer each turn it finds no one to strike (up to 5), back to 2 when it strikes. No toughness in the light. Held: no moving until they stand in light or a teammate is beside them.">${gloamStatus(s, mo)}</span>` : ''}` +
+      `${twinStatus(play.session.state, mo) ? `<span style="color:#c0b0e0" title="No toughness in the light. As the round ends, a hurt twin in the dark heals 3, unless both were lit this round. Destroy one, and the other brings it back at half health 2 rounds later, unless you destroy it first.">${twinStatus(play.session.state, mo)}</span>` : ''}` +
+      `${snufferStatus(play.session.state, mo) ? `<span style="color:#d8c8a0" title="As its turn starts it puts out one light within 4 spaces: one in someone’s hand first, then one set down, then a street lamp, for the night. Never the Votive Candle. The Substation’s breaker brings the lamps back, once.">${snufferStatus(play.session.state, mo)}</span>` : ''}` +
       `${hidebehindStatus(s, mo) ? `<span style="color:#d8b48a" title="It hunts only its mark, whoever is most alone. Hidden: toughness 6. In the open (a lit space, with investigators on two opposite sides of it, both within 2): toughness 1.">${hidebehindStatus(s, mo)}</span>` : ''}` +
       `${hagStatus(s) ? `<span style="color:#d8b8e8" title="The Weight: at the end of her turn she settles on someone on an unlit space (the most Weight first): −2 Movement and −1 Defense each, up to 3; at 3, Smothered (a Spiritual die each of her turns, Defense no help). Start a turn in the light to shake 1 off. The Hag Stone (Curio Shop), hung inside a building, keeps her out until she claws it to pieces (3 of her turns beside it).">${hagStatus(s)}</span>` : ''}` +
       `${erlkingStatus(s, mo) ? `<span style="color:#c8d8ff" title="The Child: carry them home to the Start (from 3 rounds after he rises). His Whisper through the carrier's Defense, a Daughter walked through with the Child, or the Child alone beside him: +1 Enchantment. At 3 the Child is Lured and walks to him; beside him, Taken. Calm (Skills): beside the Child, not carrying them, a free 4+: −1. A blow through his toughness: −1, once a round. Each Child taken: +1 toughness; the third ends the night.">${erlkingStatus(s, mo)}</span>` : ''}` +
@@ -727,6 +732,7 @@ export function toggleTrayOpen() {
 
 // Power Outage (Global) darkens the board while it's in effect in the game.
 export function syncPowerOut() {
+  setLampsOut((ui.tool === 'play' && play?.session.state?.lampsOut) || []);   // the Snuffer's
   setPowerOut(ui.tool === 'play' && !!play?.session.state && play.powerGone());     // (a scene puts the lamps out block by block first)
 }
 

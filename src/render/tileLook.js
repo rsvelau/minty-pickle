@@ -52,6 +52,15 @@ export function setGoingOut(fn) {
   goingOut = fn;
   if (!powerOut) { refreshAll(); refreshPropsAndWalls(); }
 }
+// The street lamps the Snuffer has put out for the night (game/snuffer.js state.lampsOut).
+let lampsOut = new Set();
+export function setLampsOut(cells) {
+  if (cells.length === lampsOut.size && cells.every((c) => lampsOut.has(c))) return;
+  lampsOut = new Set(cells);
+  refreshAll();
+  refreshPropsAndWalls();
+}
+const isOut = (i) => powerOut || lampsOut.has(i) || !!goingOut?.(i);
 export function setPowerOut(on) {
   if (on === powerOut) return;
   powerOut = on; goingOut = null;
@@ -60,10 +69,10 @@ export function setPowerOut(on) {
 }
 export function recomputeLight() {
   const src = new Int32Array(grid.cells.length);
-  lightLevels = grid.lightLevels(src, { powerOut: powerOut || goingOut || false });
+  lightLevels = grid.lightLevels(src, { powerOut: powerOut || (goingOut || lampsOut.size ? isOut : false) });
   setLightSeeds(grid.cols, grid.rows, src); // which light each cell flickers with
   // Which lamp is on in each cell: 0 none, else its LAMP_CODES (1 street lamp, 2 path lantern, 3 gaslight).
-  lampsOn = Uint8Array.from(grid.cells, (_, i) => (powerOut || goingOut?.(i) ? 0 : LAMP_CODES[grid.lampOn(i)] ?? 0));
+  lampsOn = Uint8Array.from(grid.cells, (_, i) => (isOut(i) ? 0 : LAMP_CODES[grid.lampOn(i)] ?? 0));
 }
 
 export const mixHex = (a, b, t) => tmpColor2.set(a).lerp(new THREE.Color(b), t).getHex();

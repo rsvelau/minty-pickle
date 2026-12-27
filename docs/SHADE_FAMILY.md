@@ -12,8 +12,8 @@ in `lights.js`). Each one changes *how you set the trap*, not only the numbers.
 | - | Shade | ★ | sibling | Lure it into the light | Built |
 | 1 | Gloam | ★★ | cousin | Bring the light to it | Built 2026-12-27 (`gloam.js`), not balanced |
 | 2 | Hidebehind | ★★ | kindred, Physical | Corner it in the light from two sides | Built 2026-12-27 (`hidebehind.js`), not balanced |
-| 3 | Twin Shades | ★★★ | sibling | Both lit in the same round, or one heals in the dark | Idea approved |
-| 4 | Snuffer | ★★★★ | sibling | It puts out a light near it each turn: have a spare (the Candle can't be put out) | Idea approved |
+| 3 | Twin Shades | ★★★ | sibling | Both lit in the same round, or one heals in the dark | Built 2026-12-27 (`twinShades.js`), not balanced |
+| 4 | Snuffer | ★★★★ | sibling | It puts out a light near it each turn: have a spare (the Candle can't be put out) | Built 2026-12-27 (`snuffer.js`), not balanced |
 | 5 | The Long Dark | ☠ | sibling, the apex | Below | Rules agreed in outline |
 | 6 | Umbra | ★★★★★ | cousin | Each light source works on it once a night: ration them | Idea approved |
 | 7 | Kage-onna | ★★★ | kindred, Mental | Light a room to force her out of its wall | Idea approved |
@@ -77,6 +77,40 @@ die on your next roll. (Built: this round and the next; no die to drink; it lets
 Bones Picked Clean; Hidden Cavern.
 **Loopholes closed:** the whole team in one huddle still has a mark, and a huddle has no opposite sides, so to expose
 it someone must step out.
+
+## The Twin Shades (★★★, Spiritual, a Kill)
+**In a line:** two shadows of one owner: light both, and finish both.
+
+Two bodies, 10 health each, toughness 2 (4 in the dark, 0 in the light), 1 die each, weak to Fire and Holy.
+- **Lit together:** as each round ends, a hurt twin in the dark heals 3, unless both were lit at some point that round.
+- **One soul:** a twin that falls comes back beside the other at half health 2 rounds later, unless the other falls
+  first (designer, 2026-12-27: two rounds). Two whole rounds after the one it fell in, with the weakness hits it had.
+
+| Roll | Ability | |
+|---|---|---|
+| 1-3 | **Rush** | Pursue (6), even into the light, Attack (5) |
+| 4-5 | **Trade Places** | The twins swap spaces, then each attacks everyone beside it (3). Salt light on either stops the swap |
+| 6 | **Part Ways** | Both run up to 6 for dark spaces, as far from each other as they can get. No attack |
+
+**What to watch:** whether splitting the team beats chasing one; someone beside both twins takes both blows.
+
+## The Snuffer (★★★★, Spiritual, a Kill)
+**In a line:** a light lasts for one round of blows, then its fingers find it.
+
+26 health, toughness 4 (6 in the dark, 0 in the light), 2 dice, weak to Fire and Holy.
+- **Snuff:** as its turn starts it puts out one light within 4 spaces, through walls too: one in a hand first, then one
+  the team has set down, thrown or fired, then a street lamp, path lantern or gaslight (the nearest). Never the Candle.
+  Not a room's own light, nor the van's headlights. In a trap it still can; stunned, hoisted or interrupted it can't.
+- **The lamps stay out all night** (designer, 2026-12-27). Beside the Substation, on your turn, no die: throw the breaker
+  and they all come back, once a night. Elderwood Manor and Cape Lament have no Substation: there they stay out.
+
+| Roll | Ability | |
+|---|---|---|
+| 1-2 | **Pinch Out** | Pursue (6), Attack (6), or 8 if it put out a light this turn |
+| 3-4 | **Breath of Soot** | Everyone in sight on a dark space within 3: Attack (4) |
+| 5-6 | **Draw the Dark** | Puts out another light, then moves up to 4 to the dark space nearest you. No attack |
+
+**What to watch:** a map with no lamps left (21 on Hawthorn Bend, 14 on Elderwood Manor, 10 on Cape Lament).
 
 ## The Long Dark (☠), agreed so far
 - The town's lights go out a block at a time. Each dark block raises the next of the family: Shades, then a Gloam,

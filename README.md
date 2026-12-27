@@ -250,6 +250,15 @@ stars fade out on the way down.
   a lit space with investigators on two opposite sides of it, within 2. It hunts only its mark, whoever is farthest from
   the others, comes up behind them and drags them off. One bottle of **Whiskey** at the Bar keeps it from marking you for
   2 rounds, for 1 die on your next roll. (Both: stars as designed, not yet rated: docs/SHADE_FAMILY.md.)
+- **The Twin Shades** (2026-12-27; ★★★, Spiritual, the shade **family**; `src/game/twinShades.js`): two bodies of 10
+  health, toughness 2 (4 in the dark, none in the light), 1 die each. As a round ends a hurt twin in the dark heals 3,
+  unless both stood in the light at some point that round. Destroy one and the other brings it back at half health 2
+  rounds later, unless it falls first. **Rush** goes into the light; **Trade Places** swaps them, then each strikes
+  everyone beside it.
+- **The Snuffer** (2026-12-27; ★★★★, Spiritual, the shade **family**; `src/game/snuffer.js`): 26 health, toughness 4 (6 in
+  the dark, none in the light), 2 dice. As its turn starts it puts out one light within 4 spaces: one in someone's hand,
+  then one the team has set down, then a street lamp, out for the night. Never the Votive Candle. From beside the
+  **Substation** (Hawthorn Bend) anyone can throw the breaker, once: every lamp comes back on. (Both: not yet rated.)
 - **The Clockwork Golem** (2026-12-17; ★★★★, Physical, the first **cousin**, of the Golem; `cousinOf: 'golem'`): clay
   over brass gears. The Golem's rules (Emet, Literal, Topple; 18 health, toughness 8, immune to fire, weak to Magic) on
   3 action dice, with the Gremlin's **Sabotage**: a blow that gets through jams your best item (Engineering fixes it;

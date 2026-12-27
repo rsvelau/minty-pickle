@@ -32,7 +32,10 @@ test('every Observation and Lair is used by at least 3 evidence sets, and none b
 
 test('no two evidence sets match; outside a cousin pair none share 4 of their 5 pieces', () => {
   assert.equal(new Set(SETS.map(key)).size, SETS.length);
-  const cousins = (a, b) => a.cousinOf === b.id || b.cousinOf === a.id;
+  // (A cousin of one is a cousin of its whole family: the Gloam, of the Shade's.)
+  const kinOf = (a) => MONSTER_CARDS.find((c) => c.id === a.cousinOf);
+  const of = (a, b) => !!kinOf(a) && (kinOf(a) === b || (!!b.family && kinOf(a).family === b.family));
+  const cousins = (a, b) => of(a, b) || of(b, a);
   for (let i = 0; i < SETS.length; i++) {
     for (let j = i + 1; j < SETS.length; j++) {
       const a = SETS[i].evidence, b = SETS[j].evidence;

@@ -407,7 +407,7 @@ export const MONSTER_CARDS = [
   // Shade (designer, 2026-12-09): ★ fodder for low-level teams, in hunts and Incursions, and a future roaming spawn.
   // A plain Kill; two mechanics, both about light (rules: game/shade.js, with the designer's answers).
   {
-    id: 'shade', name: 'Shade', hp: 8, toughness: 2, badge: 1, stars: 1,
+    id: 'shade', name: 'Shade', hp: 8, toughness: 2, badge: 1, stars: 1, family: 'shade',
     raider: true,   // an Incursion raider (docs/HOME_BASE_SPEC.md §7: a plain Kill, no objective or gimmick needed)
     shadowBound: true,   // +2 toughness in a dark space, none in a lit one (shade.js)
     traits: ['Semi-Corporeal', 'Spirit'],
@@ -1117,6 +1117,45 @@ export const MONSTER_CARDS = [
       A('none', 'Unfurl', '6', 'Slink (6) and Unfurl'),
     ],
     evidence: { attack: 'S', observations: ['US', 'CS', 'PL'], lair: 'UG' },
+  },
+  // The Twin Shades (designer, 2026-12-27; docs/SHADE_FAMILY.md): ★★★, the Shade family's second rung. Two bodies that
+  // mend in the dark and bring each other back (rules and the designer's answers: game/twinShades.js). A plain Kill. Not
+  // a raider: a pair can't rise as one summoned minion. Evidence: the Shade's exactly.
+  {
+    id: 'twin-shades', name: 'Twin Shades', hp: 10, toughness: 2, badge: 1, stars: 3, family: 'shade', figure: 'code',   // stars as designed: not yet rated
+    pack: { kind: 'twin-shades', count: 1 },   // the card's own and one more, each with the card's numbers
+    shadowBound: true,   // +2 toughness in the dark, none in the light (shade.js)
+    twins: { heal: 3, back: 2 },   // twinShades.js
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'Two of them, each its own turn and health. Shadow-bound: in the dark their toughness is 2 higher; in the light they have none. As each round ends, a hurt twin in the dark heals 3, unless both stood in the light at some point that round. Destroy one, and the other brings it back at half health 2 rounds later, unless you destroy it first.',
+    objective: 'Kill: wear the health of both down to 0.',
+    weakness: ['fire', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('spiritual', 'Rush', '1-3', 'Pursue (6) and Attack (5)'),
+      A('spiritual', 'Trade Places', '4-5', 'Trade Places (3)'),
+      A('none', 'Part Ways', '6', 'Part Ways (6)'),
+    ],
+    evidence: { attack: 'S', observations: ['US', 'CS', 'GS'], lair: 'UG' },
+  },
+  // The Snuffer (designer, 2026-12-27; docs/SHADE_FAMILY.md): ★★★★, the Shade family's third rung. It puts out a light
+  // as each of its turns starts (rules and the designer's answers: game/snuffer.js). A plain Kill. Not a raider: what it
+  // puts out stays out. Evidence: the Shade's exactly.
+  {
+    id: 'snuffer', name: 'Snuffer', hp: 26, toughness: 4, badge: 2, stars: 4, family: 'shade', figure: 'code',   // stars as designed: not yet rated
+    shadowBound: true,   // +2 toughness in the dark, none in the light (shade.js)
+    snuffer: { reach: 4, bonus: 2 },   // snuffer.js
+    traits: ['Semi-Corporeal', 'Spirit'],
+    note: 'Shadow-bound: in the dark its toughness is 2 higher; in the light it has none. As its turn starts it puts out one light within 4 spaces: one in someone’s hand first, then one the team has set down, then a street lamp (out for the night). The Votive Candle can’t be put out. Beside the Substation, throw the breaker once a night: every street lamp comes back on.',
+    objective: 'Kill: wear its health down to 0.',
+    weakness: ['fire', 'holy'], immune: [],
+    weaknessTrack: [{ hits: 2, text: '−1 toughness' }, { hits: 4, text: '−3 HP' }],
+    abilities: [
+      A('spiritual', 'Pinch Out', '1-2', 'Pursue (6) and Attack (6)'),
+      A('spiritual', 'Breath of Soot', '3-4', 'Breath of Soot (4) within 3'),
+      A('none', 'Draw the Dark', '5-6', 'Snuff Another and Creep (4)'),
+    ],
+    evidence: { attack: 'S', observations: ['US', 'CS', 'GS'], lair: 'UG' },
   },
   // The Hidebehind (designer, 2026-12-27; docs/SHADE_FAMILY.md): ★★, the lumberjacks' beast that is always behind you.
   // Exposed only in the light with someone on both sides of it; it hunts whoever is most alone (rules and the

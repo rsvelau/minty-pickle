@@ -32,6 +32,7 @@ export function shadeLight(state, board, monster) {
   if (hidesBehind(monster)) return readCover(state, board, monster);   // the Hidebehind: hidden, or caught in the open
   if (!shadowBound(monster) || !board) return null;
   monster.shadow = litAt(state, board, monster.pos) ? 'lit' : 'dark';
+  if (monster.shadow === 'lit' && MONSTER_BY_ID[monster.kind].twins) monster.litRound = state.round;   // the Twin Shades: lit at some point this round (twinShades.js)
   return monster.shadow;
 }
 

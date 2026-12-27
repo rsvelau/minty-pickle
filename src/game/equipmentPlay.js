@@ -18,6 +18,7 @@
 // disabled { abilityName: rounds | true }, and `mods` for this turn:
 //   toughDown, toughZero, moveDown, immobile, halve, blind, capDie, bonusNext
 // mods last until the monster has acted at the end of the round.
+import { twinFalls } from './twinShades.js';
 import { freeSoul } from './sluagh.js';
 import { groveBlow, groveDies } from './yaksha.js';
 import { ahoolReach, letGo, groundAhool } from './ahool.js';
@@ -1168,6 +1169,7 @@ function checkDefeat(state, board, monster, mcard, ctx, events) {
   events.push({ type: 'monsterDefeated', id: monster.id, kind: monster.kind, ...(isMinion(monster) ? { minion: true } : {}) });
   // A summoned minion (minions.js): the night is won once the hunted monster is down and the last minion with it.
   if (isMinion(monster)) { if (state.bossDown && !minionsLeft(state).length) win(state, ctx, events); return; }
+  if (!isMinion(monster)) twinFalls(state, monster, ctx);   // the Twin Shades: the other brings it back (twinShades.js)
   for (const id of clearIllusions(state, monster)) events.push({ type: 'monsterDefeated', id, kind: monster.kind, illusion: true });   // its clones fade with it
   courtFlees(state, monster, ctx);   // the Red Monarch: the win is secured, its Goblins run (redMonarch.js)
   if (!realMonsters(state).filter((m) => !isMinion(m)).length) win(state, ctx, events);

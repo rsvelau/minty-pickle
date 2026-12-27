@@ -488,6 +488,36 @@ export const MONSTER_TEXT = {
     },
     track: ['−1 toughness', '−3 health'],
   },
+  'twin-shades': {
+    rules: [
+      'Two bodies, each with its own health, die and turn. Both must fall.',
+      'Shadow-bound: standing in a dark space, a twin’s toughness is 2 higher (4). Standing in a lit space, it has no toughness at all.',
+      'As each round ends, a hurt twin in the dark heals 3, unless both of them stood in the light at some point that round.',
+      'Destroy one, and the other brings it back beside itself at half health 2 rounds later. Destroy the other first and they are both gone.',
+    ],
+    goal: 'Kill them both: wear their health down to 0, the second within 2 rounds of the first.',
+    says: {
+      Rush: '{move} 6 toward the nearest player, into the light too, then attacks for 5.',
+      'Trade Places': 'The twins swap spaces, then each attacks everyone beside it for 3. Alone, it only attacks.',
+      'Part Ways': 'Both of them {move} 6 into the dark, as far from each other as they can get. No attack.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
+  snuffer: {
+    rules: [
+      'Shadow-bound: standing in a dark space, its toughness is 2 higher (6). Standing in a lit space, it has no toughness at all.',
+      'As its turn starts it puts out one light within 4 spaces: one in someone’s hand first, then one the team has set down, then a street lamp. So a light lasts for one round of blows: keep a spare.',
+      'The Blessed Votive Candle can’t be put out.',
+      'A street lamp it puts out stays out for the night. Beside the Substation (where the town has one), throw the breaker, once: every lamp comes back on.',
+    ],
+    goal: 'Kill it: wear its health down to 0. Light it, strike, and have the next light ready.',
+    says: {
+      'Pinch Out': '{move} 6 toward the nearest player, then attacks for 6, or 8 if it has put out a light this turn.',
+      'Breath of Soot': 'Attacks everyone in sight on a dark space within 3 for 4.',
+      'Draw the Dark': 'Puts out another light, then {move} 4 to the dark space nearest you. No attack.',
+    },
+    track: ['−1 toughness', '−3 health'],
+  },
   hidebehind: {
     rules: [
       'Always Behind Something: hidden, its toughness is 6. It is exposed (toughness 1) only while it stands on a lit space with investigators on two opposite sides of it, both within 2 spaces.',

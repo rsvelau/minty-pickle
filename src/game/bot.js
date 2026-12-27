@@ -57,6 +57,7 @@ import { wakes, wakingBlow } from './mare.js';
 import { LASH_SPLASH } from './dullahan.js';
 import { HANDFULS, counts } from './duppy.js';
 import { isGloam } from './gloam.js';
+import { isSnuffer, breakerCells } from './snuffer.js';
 import { hidesBehind, flanked, opposite } from './hidebehind.js';
 import { questionLive, answerOf, hasCandy, faithNeed, asks, interestOf } from './kuchisake.js';
 import { legsStanding, legsOf } from './manananggal.js';
@@ -929,6 +930,12 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const away = explore(pl);
       if (away.length) return away;
     }
+    // The Snuffer (snuffer.js): three lamps out or more, and the breaker not thrown: the nearest of us goes to the Substation.
+    if (expert && monster && isSnuffer(monster) && !state.breakerThrown && (state.lampsOut?.length ?? 0) >= 3) {
+      const spots = breakerCells(g), away = (p) => Math.min(...spots.map((c) => { const d = distTo(c)[p.pos] ?? -1; return d < 0 ? Infinity : d; }));
+      const mine = spots.length ? away(pl) : Infinity;
+      if (mine <= 10 && state.players.every((p) => p === pl || p.dead || p.dying || p.escaped || away(p) > mine || (away(p) === mine && p.seat > pl.seat))) return spots;
+    }
     // The Shade (shade.js), lurking in the dark at toughness +2: don't go in after it. Stand in a pool of light (a lit
     // space whose every neighbour is lit too): its Chill Touch has to come out into the light to reach you, and its
     // Slip Through Shadows can't land beside you. Next to it already, strike anyway (the dice are there).
@@ -1498,6 +1505,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const ward = HAG_STONE && ready.find((e) => e.item === 'ward');
         if (ward) return ward.action;
         // Its mark, hurt already, with the Whiskey in hand: drink it, and the Hidebehind goes for someone else (hidebehind.js).
+        // Beside the Substation, two lamps out or more: the power back on (snuffer.js).
+        const breaker = (state.lampsOut?.length ?? 0) >= 2 && ready.find((e) => e.item === 'breaker');
+        if (breaker) return breaker.action;
         const whiskey = ready.find((e) => e.item === 'drink');
         if (whiskey && state.monsters.some((m) => m.markSeat === pl.seat && (m.danger ?? []).includes(pl.seat)) && Math.max(0, ...Object.values(pl.injuries ?? {})) >= 2) return whiskey.action;
         // Beside the Nachzehrer with an Obol and a free die of my Faith need, its Shroud up: the coin in its mouth (nachzehrer.js).

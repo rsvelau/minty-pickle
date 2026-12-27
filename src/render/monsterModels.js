@@ -564,6 +564,65 @@ export function createMonsterModels(terrainify) {
     });
   };
 
+  // One of the Twin Shades (2026-12-27): a Shade seen edge-on, leaning, one arm stretched out toward where the other must
+  // be, joined to nothing: half of a pair.
+  B['twin-shades'] = () => {
+    const p = parts();
+    const dark = '#141020', smoke = '#2c2440';
+    p.cone(0.3, 1.45, [-0.06, 0.72, 0], dark, [0, 0, 0.1], 9);
+    p.ball(0.2, [-0.14, 1.46, 0.02], dark, [1.2, 0.9, 0.8]);
+    p.ball(0.13, [-0.18, 1.74, 0.08], dark, [0.85, 1.35, 0.9], [0, 0, 0.25]);
+    p.limb([0.02, 1.46, 0.04], [0.42, 1.36, 0.14], 0.05, 0.035, dark);             // the arm held out to the other
+    p.limb([0.42, 1.36, 0.14], [0.82, 1.42, 0.2], 0.035, 0.02, dark);
+    for (const f of [-1, 0, 1]) p.limb([0.82, 1.42, 0.2], [1.0, 1.42 + f * 0.07, 0.22], 0.014, 0.004, smoke);
+    p.limb([-0.3, 1.44, 0.04], [-0.38, 0.8, 0.12], 0.045, 0.015, dark);           // the other hangs
+    for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2; p.cone(0.06, 0.28, [Math.cos(a) * 0.27, 0.1, Math.sin(a) * 0.27], smoke, [Math.PI, 0, 0], 4); }
+    const body = new THREE.Group();
+    body.add(p.mesh(ghost));
+    const head = new THREE.Group();   // (eyes sit either side of their group's middle)
+    head.position.x = m(-0.18);
+    eyes(head, [0.045, 1.76, 0.19], '#d8b8ff', 0.02, 0.2);
+    body.add(head);
+    return rig(body, (t) => { body.position.y = m(0.05 + 0.05 * Math.sin(t * 1.3)); body.rotation.z = 0.05 * Math.sin(t * 0.9); });
+  };
+
+  // The Snuffer (2026-12-27): a lamplighter's shadow, all wrong: tall and stooped in a long coat of soot and a tall hat,
+  // finger and thumb held out before it to pinch a wick, a thread of smoke going up from them.
+  B.snuffer = () => {
+    const p = parts();
+    const soot = '#15130f', ash = '#3a342c', nail = '#7a7060';
+    p.cone(0.42, 1.8, [0, 0.9, -0.04], soot, [0, 0, 0], 10);                       // the coat
+    p.ball(0.26, [0, 1.74, 0.02], soot, [1.25, 0.7, 0.85], [0.4, 0, 0]);
+    p.cone(0.24, 0.42, [0, 1.62, 0.02], ash, [0, 0, 0], 8);                        // its cape
+    p.ball(0.14, [0, 1.98, 0.16], soot, [0.85, 1.25, 0.95], [0.3, 0, 0]);
+    p.cyl(0.24, 0.24, 0.03, [0, 2.12, 0.14], ash, [0.22, 0, 0], 12);              // the hat
+    p.cyl(0.13, 0.15, 0.36, [0, 2.3, 0.1], soot, [0.22, 0, 0], 12);
+    p.limb([0.28, 1.74, 0.06], [0.46, 1.4, 0.36], 0.065, 0.05, soot);              // the arm that reaches
+    p.limb([0.46, 1.4, 0.36], [0.24, 1.58, 0.78], 0.05, 0.035, soot);
+    p.limb([0.24, 1.58, 0.78], [0.2, 1.72, 1.02], 0.02, 0.008, nail);              // finger ...
+    p.limb([0.24, 1.58, 0.78], [0.18, 1.6, 1.0], 0.02, 0.008, nail);               // ... and thumb
+    p.limb([-0.28, 1.74, 0.06], [-0.44, 1.1, 0.1], 0.065, 0.05, soot);
+    p.limb([-0.44, 1.1, 0.1], [-0.38, 0.62, 0.22], 0.045, 0.03, soot);
+    for (const f of [-1, 0, 1]) p.limb([-0.38, 0.62, 0.22], [-0.38 + f * 0.05, 0.38, 0.28], 0.016, 0.005, nail);
+    const body = new THREE.Group();
+    body.add(p.mesh());
+    eyes(body, [0.05, 2.0, 0.29], '#ff9a4a', 0.014, 0.14);                          // two wicks, just out
+    const wisps = [];
+    for (let k = 0; k < 4; k++) {
+      const w = noRay(new THREE.Mesh(new THREE.SphereGeometry(m(0.07), 8, 6), smokeMat));
+      w.userData.k = k / 4;
+      body.add(w); wisps.push(w);
+    }
+    return rig(body, (t) => {
+      body.rotation.x = 0.03 * Math.sin(t * 0.8);
+      for (const w of wisps) {
+        const u = (w.userData.k + t * 0.22) % 1;
+        w.position.set(m(0.19 + 0.05 * Math.sin(t * 1.7 + u * 6)), m(1.7 + u * 0.8), m(1.02));
+        w.scale.setScalar(0.4 + u);
+      }
+    });
+  };
+
   // The Gloam (2026-12-27): the Shade's cousin, drawn out thin: a bent, narrow column of dark, its arms three times too
   // long, folded forward and down to hands of splayed fingers that feel along the ground ahead of it.
   B.gloam = () => {

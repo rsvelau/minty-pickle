@@ -39,6 +39,7 @@ import { isErlking, placeChild } from './erlking.js';
 import { isNach, markKin } from './nachzehrer.js';
 import { alive } from './combat.js';
 import { armMonster } from './equipmentPlay.js';
+import { twinsRoundEnd } from './twinShades.js';
 import { isCoach, driven, theDriver, freeBeside } from './deathCoach.js';
 
 // --- AI helpers ---------------------------------------------------------------
@@ -285,4 +286,6 @@ export function monstersAct(state, board, events, random, log) {
   for (const m of state.monsters) if (isIllusion(state, m) && !m.intents && alive(state).length) declareIntent(state, board, m, ctx, events);
   // The Aswang, hidden among the Strangers (aswang.js): it turns on whoever leads it, or it feeds.
   if (alive(state).length) hiddenTurn(state, board, ctx, events);
+  // The Twin Shades, the round over (twinShades.js): the dark mends them, or the fallen one comes back.
+  if (alive(state).length) { const back = twinsRoundEnd(state, board, ctx, events); if (back) declareIntent(state, board, back, ctx, events); }
 }
