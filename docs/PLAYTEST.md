@@ -32,6 +32,100 @@ play its team as one.
 Follow streets is off for the bot (its routes don't know the road's lanes; every marker is reachable
 either way). **Win rates measure this bot, not good players**: read them as relative difficulty.
 
+## The Shade family, first balance run (2026-12-27)
+
+10 games a grade, expert bots, 4 investigators, no TOC, Hawthorn Bend. Cards as first built; no card changed yet.
+
+| Monster | Card | All D | All C | All B | All A | All S | All SS | By the rule |
+|---|---|---|---|---|---|---|---|---|
+| Shade | ★ | 90% | 100% | 100% | 100% | 100% | 100% | ★ |
+| Gloam | ★★ | 90% | 100% | 100% | 100% | 100% | 100% | ★ |
+| Twin Shades | ★★★ | 90% | 90% | 100% | 100% | 100% | 100% | ★ |
+| Snuffer | ★★★★ | 30% | 60% | 100% | 100% | 100% | 100% | ★★★ |
+| Umbra | ★★★★★ | 10% | 10% | 30% | 90% | 100% | 100% | ★★★★ |
+| Long Dark | ☠ | 0% | 10% | 0% | 90% | 90% | 90% | ★★★★ |
+| Hidebehind | ★★ | 80% | 100% | 100% | 100% | 100% | 100% | ★ |
+| Kage-onna | ★★★ | 90% | 100% | 90% | 100% | 100% | 100% | ★ |
+| Borrowed Shadow | ★★★★ | 80% | 90% | 100% | 100% | 100% | 100% | ★ |
+
+| Team | Wins | Clean wins | Dead per win | Injury tiers home per win | At Death's Door per win |
+|---|---|---|---|---|---|
+| All D | 62% | 38% | 0.29 | 3.44 | 0.19 |
+| All C | 73% | 50% | 0.20 | 3.16 | 0.07 |
+| All B | 80% | 51% | 0.17 | 3.49 | 0.12 |
+| All A | 98% | 79% | 0.04 | 2.94 | 0.06 |
+| All S | 99% | 90% | 0.03 | 2.54 | 0.02 |
+| All SS | 99% | 80% | 0.01 | 3.09 | 0.16 |
+
+The full run of every monster (4 games a grade) is in docs/BALANCE.md. The 52 monsters that were there before the light
+rework: 39/60/83/97/98/100% from D to SS, against 39/61/83/96/98/100% before it. No change overall.
+
+**Levers tried** (`CARD=`, 10 games each, at the grade below the card's stars and at the stars' own grade; cost: dead /
+tiers home / Death's Door per win). The Long Dark doesn't answer to numbers at S: it needs a change of rule.
+
+| Monster | Patch | Team | Wins of 10 | Clean | Cost |
+|---|---|---|---|---|---|
+| borrowed-shadow | `{"badge":3}` | A | 10 | 8 | 0.2 / 2.6 / 0.0 |
+| borrowed-shadow | `{"badge":3}` | B | 10 | 5 | 0.5 / 4.2 / 0.5 |
+| borrowed-shadow | `{"hp":36}` | A | 10 | 9 | 0.0 / 3.4 / 0.2 |
+| borrowed-shadow | `{"hp":36}` | B | 10 | 4 | 0.5 / 4.2 / 0.2 |
+| gloam | `{"badge":2}` | C | 10 | 4 | 0.6 / 3.2 / 0.2 |
+| gloam | `{"badge":2}` | D | 8 | 2 | 0.6 / 3.0 / 0.0 |
+| gloam | `{"hp":24}` | C | 9 | 4 | 0.1 / 3.6 / 0.2 |
+| gloam | `{"hp":24}` | D | 8 | 5 | 0.3 / 3.9 / 0.3 |
+| hidebehind | `{"badge":2}` | C | 9 | 6 | 0.3 / 2.4 / 0.0 |
+| hidebehind | `{"badge":2}` | D | 7 | 3 | 0.1 / 3.6 / 0.3 |
+| hidebehind | `{"hp":28}` | C | 9 | 9 | 0.0 / 2.3 / 0.0 |
+| hidebehind | `{"hp":28}` | D | 8 | 5 | 0.1 / 3.0 / 0.0 |
+| kage-onna | `{"badge":2}` | B | 10 | 5 | 0.2 / 3.3 / 0.2 |
+| kage-onna | `{"badge":2}` | C | 10 | 4 | 0.6 / 3.8 / 0.0 |
+| kage-onna | `{"hp":28}` | B | 9 | 7 | 0.0 / 3.6 / 0.3 |
+| kage-onna | `{"hp":28}` | C | 10 | 7 | 0.1 / 3.7 / 0.2 |
+| long-dark | `{"badge":4}` | S | 10 | 7 | 0.1 / 3.9 / 0.1 |
+| long-dark | `{"badge":4}` | SS | 9 | 7 | 0.0 / 3.3 / 0.1 |
+| long-dark | `{"hp":60}` | S | 9 | 6 | 0.0 / 3.9 / 0.2 |
+| long-dark | `{"hp":60}` | SS | 9 | 7 | 0.0 / 3.3 / 0.1 |
+| snuffer | `{"badge":3}` | A | 10 | 7 | 0.0 / 3.4 / 0.1 |
+| snuffer | `{"badge":3}` | B | 9 | 2 | 1.2 / 2.6 / 0.0 |
+| snuffer | `{"hp":36}` | A | 10 | 9 | 0.0 / 3.1 / 0.0 |
+| snuffer | `{"hp":36}` | B | 10 | 4 | 0.6 / 4.1 / 0.1 |
+| twin-shades | `{"badge":2}` | B | 10 | 7 | 0.2 / 3.3 / 0.1 |
+| twin-shades | `{"badge":2}` | C | 8 | 3 | 0.4 / 4.5 / 0.4 |
+| twin-shades | `{"hp":16}` | B | 10 | 6 | 0.2 / 3.7 / 0.2 |
+| twin-shades | `{"hp":16}` | C | 7 | 5 | 0.1 / 3.9 / 0.1 |
+| umbra | `{"badge":4}` | A | 9 | 3 | 0.4 / 3.1 / 0.1 |
+| umbra | `{"badge":4}` | S | 9 | 9 | 0.0 / 2.9 / 0.0 |
+| umbra | `{"hp":42}` | A | 9 | 4 | 0.8 / 2.4 / 0.1 |
+| umbra | `{"hp":42}` | S | 10 | 6 | 0.1 / 3.6 / 0.4 |
+| borrowed-shadow | `{"badge":3,"hp":36}` | A | 10 | 8 | 0.2 / 2.6 / 0.0 |
+| borrowed-shadow | `{"badge":3,"hp":36}` | B | 9 | 5 | 0.2 / 4.7 / 0.7 |
+| borrowed-shadow | `{"badge":4,"hp":46}` | A | 10 | 6 | 0.4 / 2.9 / 0.2 |
+| borrowed-shadow | `{"badge":4,"hp":46}` | B | 7 | 3 | 0.4 / 4.7 / 0.3 |
+| gloam | `{"badge":2,"hp":24}` | C | 10 | 3 | 1.0 / 3.1 / 0.3 |
+| gloam | `{"badge":2,"hp":24}` | D | 7 | 1 | 0.6 / 4.0 / 0.0 |
+| hidebehind | `{"badge":2,"hp":26}` | C | 9 | 6 | 0.3 / 2.7 / 0.0 |
+| hidebehind | `{"badge":2,"hp":26}` | D | 7 | 3 | 0.6 / 2.6 / 0.0 |
+| kage-onna | `{"badge":2,"hp":28}` | B | 10 | 5 | 0.2 / 3.2 / 0.2 |
+| kage-onna | `{"badge":2,"hp":28}` | C | 7 | 2 | 0.3 / 4.6 / 0.3 |
+| kage-onna | `{"badge":3,"hp":36}` | B | 8 | 3 | 0.5 / 3.4 / 0.4 |
+| kage-onna | `{"badge":3,"hp":36}` | C | 4 | 0 | 1.0 / 4.0 / 0.3 |
+| long-dark | `{"badge":4,"hp":70}` | S | 10 | 5 | 0.3 / 4.0 / 0.1 |
+| long-dark | `{"badge":4,"hp":70}` | SS | 9 | 6 | 0.4 / 2.9 / 0.2 |
+| long-dark | `{"badge":5,"hp":80}` | S | 9 | 6 | 0.3 / 3.4 / 0.2 |
+| long-dark | `{"badge":5,"hp":80}` | SS | 9 | 6 | 0.2 / 2.8 / 0.1 |
+| snuffer | `{"badge":3,"hp":36}` | A | 10 | 7 | 0.0 / 3.8 / 0.2 |
+| snuffer | `{"badge":3,"hp":36}` | B | 9 | 2 | 1.7 / 1.9 / 0.0 |
+| snuffer | `{"badge":3,"hp":46}` | A | 10 | 7 | 0.0 / 4.0 / 0.4 |
+| snuffer | `{"badge":3,"hp":46}` | B | 7 | 2 | 1.4 / 1.6 / 0.0 |
+| twin-shades | `{"badge":2,"hp":14}` | B | 10 | 7 | 0.2 / 3.3 / 0.1 |
+| twin-shades | `{"badge":2,"hp":14}` | C | 7 | 2 | 0.4 / 4.4 / 0.3 |
+| twin-shades | `{"badge":2,"hp":18}` | B | 10 | 7 | 0.2 / 3.5 / 0.1 |
+| twin-shades | `{"badge":2,"hp":18}` | C | 6 | 2 | 0.7 / 3.0 / 0.0 |
+| umbra | `{"badge":4,"hp":45}` | A | 9 | 3 | 0.6 / 3.1 / 0.1 |
+| umbra | `{"badge":4,"hp":45}` | S | 9 | 7 | 0.3 / 2.7 / 0.0 |
+| umbra | `{"badge":5,"hp":55}` | A | 6 | 2 | 1.0 / 2.2 / 0.0 |
+| umbra | `{"badge":5,"hp":55}` | S | 10 | 8 | 0.2 / 3.2 / 0.2 |
+
 ## Attack tiers and monster families: smoke test (2026-12-10, docs/ATTACK_TIERS_SPEC.md §10)
 
 Not a balance run (the designer rebalances later; docs/BALANCE.md untouched). Expert bots, 4 players, `TEAM_GRADE=B`,
