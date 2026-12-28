@@ -88,7 +88,7 @@ export const OBJECTIVES = {
       { do: 'deliver', at: 'church', item: 'gown', completes: false, text: 'Bring the gown to the Church {9}' },
       { do: 'deliver', at: 'church', item: 'ring', completes: false, text: 'Bring the ring to the Church' },
       { do: 'deliver', at: 'church', item: 'finger-bone', completes: false, text: 'Bring the finger bone to the Church' },
-      { do: 'hold', at: 'church', rounds: 3, after: ['gown', 'ring', 'finger-bone'], text: 'With all three there, keep someone inside the Church for 3 ⏳ while she rages: her soul is set free' },
+      { do: 'hold', at: 'church', after: ['gown', 'ring', 'finger-bone'], text: 'With all three there, make three vows, one a round: from inside the Church, each of you may give a free die, plus your Faith. Reach the target together and her soul is a vow nearer free; fall short and Regret strikes' },
     ],
   },
 };

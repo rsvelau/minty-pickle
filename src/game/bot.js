@@ -20,6 +20,7 @@ import { canStash, safeGoals, cantInvestigate } from './rescue.js';
 import { inSearch, broughtThing, BRING_ROUNDS } from './orders.js';
 import { isWeakTo, realMonsters } from './rakshasa.js';
 import { parseEdgeKey, edgeKey } from '../core/state.js';
+import { inVowChurch, vowRules, vowTarget, vowSum, vowWorth } from './vows.js';
 import { unlockedFn, roadSides, DIRS, isMidnight, clockTurn } from './rules.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { skillStatus } from './skills.js';
@@ -916,7 +917,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         }
         else if (st.do === 'cleanse' && !pl.status?.cleanse && at.length) return at;
         else if (st.do === 'escape' && pl.status?.cleanse && (st.opens !== 'midnight' || wayOutOpen(state))) return at;   // (before midnight the way out is shut: go on investigating)
-        else if (st.do === 'hold' && ob.ceremony && at.length) return at;
+        else if (st.do === 'hold' && ob.ceremony && at.length) return vowGoals(pl);   // the White Lady's vows: inside together, or outside until we are enough
         else if (st.do === 'destroy') {
           // An anchor is broken by stepping onto its marker with a 6: not the one underfoot.
           const left = at.filter((c) => !(ob.anchors ?? []).includes(c) && c !== pl.pos);
@@ -1025,6 +1026,9 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     if (monster && monster.hp !== null) { fighting = true; return [monster.pos]; }
     // The Erlking (erlking.js): no health, but a blow through his toughness loosens his hold on the Child.
     if (monster && isErlking(monster) && monster.pos >= 0) { fighting = true; return [monster.pos]; }
+    // The White Lady, with nothing of hers to carry: outside the Church, ready for the vows (inside, we'd bring her there,
+    // and she'd shut its doors on whoever is still carrying).
+    if (expert && monster && vowRules(state) && !state.objective?.ceremony) { const by = churchYard(); if (by.length) return by; }
     return [board.startCell()];
   }
   // The Erlking (erlking.js): where `pl` goes for the Child, or null (fight him).
@@ -1219,6 +1223,44 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     if (!m || !finishOpen(state)) return -1;
     return [...free].filter((d) => d.v >= sealOf(m).min).sort((a, b) => a.v - b.v)[0]?.n ?? -1;
   };
+  // The White Lady's vows (vows.js). Every space inside the Church; and the die to give: none unless ours and what those
+  // still to play this round could give reach the target; the smallest that does it for the last of us, else the best
+  // (the second best if a blow is coming, and that is enough).
+  const vowCells = () => g.cells.map((c, i) => (c.walkable && inVowChurch(board, i) ? i : -1)).filter((i) => i >= 0);
+  const churchYard = () => {
+    const inside = vowCells();
+    return g.cells.map((c, i) => (c.walkable && c.area !== 'indoor' && inside.some((k) => cellRange(g, i, k) <= 3 && (distTo(k)[i] ?? -1) >= 0 && distTo(k)[i] <= 4) ? i : -1)).filter((i) => i >= 0);
+  };
+  // A blow at the White Lady does nothing (no health) unless it blinds her: the die is worth more as Defense, or in a vow.
+  const wasted = (e) => {
+    const fx = (e.a ?? e.card?.abilities[e.ability])?.fx;
+    if (!expert || fx?.dmg === undefined || fx.blind || e.action.target?.monster === undefined) return false;
+    return !!MONSTER_BY_ID[state.monsters.find((m) => m.id === e.action.target.monster)?.kind]?.vows;
+  };
+  // Inside once those near enough to come this round could reach the target; until then outside, out of her reach.
+  function vowGoals(pl) {
+    const cells = vowCells();
+    const near = state.players.filter((p) => !p.dead && !p.dying && !p.escaped && (p === pl || inVowChurch(board, p.pos) || (nearest(p.pos, cells)?.d ?? 99) <= 7));
+    const could = near.reduce((a, p) => a + vowWorth(state, p, hurtMost(p) ? 3.5 : 4.5), 0);
+    const all = near.length >= state.players.filter((p) => !p.dead && !p.dying && !p.escaped).length;   // all here: chance it
+    const yard = all || could >= vowTarget(state) ? [] : churchYard();
+    return yard.length ? yard : cells;
+  }
+  function vowPlay(pl, ready) {
+    const rows = ready.filter((e) => e.item === 'vow');
+    if (!rows.length) return null;
+    const worth = (e) => vowWorth(state, pl, state.pool[e.action.die].v);
+    const sum = vowSum(state, board), need = vowTarget(state) - sum;
+    const later = state.players.filter((p) => p.seat > pl.seat && !p.dead && !p.dying && !p.escaped);
+    const come = later.filter((p) => inVowChurch(board, p.pos) || (nearest(p.pos, vowCells())?.d ?? 99) <= 3);
+    const rest = come.reduce((a, p) => a + vowWorth(state, p, p.pos >= 0 && hurtMost(p) ? 3.5 : 4.5), 0);
+    const by = [...rows].sort((a, b) => worth(a) - worth(b));
+    const best = by.at(-1);
+    if (worth(best) + rest < need) return pl.white > 0 && !state.deathsDoor && worth(best) < vowWorth(state, pl, 6) && vowWorth(state, pl, 6) + rest >= need ? { type: 'rollWhite', seat: state.cur } : null;
+    if (!later.length || need <= 0) return (by.find((e) => worth(e) >= need) ?? best).action;
+    const spare = by.length > 1 && threatOn(pl) > 0 ? by.at(-2) : best;
+    return (worth(spare) + rest >= need + 2 ? spare : best).action;
+  }
   // Goals it can't reach yet (behind a locked door): fetch a key first.
   // At Death's Door an Attack Obol kills, unless Defense holds (a hit is a die, up to 6): leave Investigations to the others
   // while there are others.
@@ -1496,7 +1538,10 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const injured = Object.values(pl.injuries ?? {}).some((v) => v > 0);
         // A survivor in tow on a Hiding Spot: hide them there (safe).
         if (canStash(state, pl)) return { type: 'stashSurvivor', seat: state.cur };
-        const ready = skillStatus(state, board, pl).filter((e) => e.status === 'now' && e.action && !e.manual);
+        const ready = skillStatus(state, board, pl).filter((e) => e.status === 'now' && e.action && !e.manual && !wasted(e));
+        // The White Lady's vow (vows.js): a die for it before anything else, if together we can reach it.
+        const vowing = vowPlay(pl, ready);
+        if (vowing) return vowing;
         // Survivor skills, when they can be used at all (skills.js offers them only then): Signal, Call, Strap In.
         const helps = ready.find((e) => { const fx = (e.a ?? e.card.abilities[e.ability]).fx ?? {}; return fx.signal || fx.call || fx.strap; });
         if (helps) return helps.action;

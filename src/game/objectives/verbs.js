@@ -35,6 +35,8 @@ import { litAt } from '../light.js';
 import { buildingOf } from '../../core/mapCheck.js';
 import { buildingCells } from '../../core/buildings.js';
 import { marks, ankouStatus } from '../ankou.js';
+import { vowRules, vowTarget, settleVow, vowLines } from '../vows.js';
+import { vowRegret, vowsBegin } from '../monsterTurn.js';
 
 // icon: the badge over whoever carries it (play.js) and on their Team row.
 export const ITEMS = {
@@ -140,7 +142,8 @@ export function onSiteEnter(state, board, pl, cell, ctx, events) {
       const hold = sc.steps.find((x) => x.do === 'hold');
       if (hold && !ob.ceremony && hold.after.every((it) => ob.delivered[it])) {
         ob.ceremony = { held: 0 };
-        say(`Everything is at ${siteLabel(hold.at)}: the ceremony begins. Keep someone inside for ${hold.rounds} rounds.`);
+        say(`Everything is at ${siteLabel(hold.at)}: the ceremony begins. ${vowRules(state).count} vows to make, one a round: give dice from inside, ${vowTarget(state)} or more together. The Church's doors stand open.`);
+        vowsBegin(state, ctx, events);
       }
     } else if (step.do === 'upgrade') {
       const thing = (pl.carry ?? []).find((c) => c.item === step.item);
@@ -217,22 +220,15 @@ export function destroyAnchor(state, cell, ctx, events, { ritual = false } = {})
   return true;
 }
 
-// End of a round: a ceremony in progress counts a round if someone is inside
-// the site's building; nobody there, it waits (White Lady).
+// End of a round: the dice given to the White Lady's vow are counted (vows.js); short of the target, Regret strikes.
 export function holdRound(state, board, ctx, events) {
   const ob = state.objective;
   const sc = scriptOf(knownMonster(state));
   const hold = sc?.steps.find((x) => x.do === 'hold');
   if (!hold || !ob?.ceremony || state.objectiveDone) return;
-  const g = board.grid;
-  const sites = siteCells(state, board, hold.at);
-  const buildings = new Set(sites.map((c) => buildingOf(g, c)));
-  const inside = state.players.filter((p) => !p.dead && !p.dying && !p.escaped && g.cells[p.pos]?.area === 'indoor' && buildings.has(buildingOf(g, p.pos)));
-  if (!inside.length) { ctx.log(state, `No one is in ${siteLabel(hold.at)}: the ceremony waits.`); return; }
-  ob.ceremony.held++;
-  ctx.log(state, `The ceremony holds (${ob.ceremony.held} of ${hold.rounds}), ${inside.map((p) => p.name).join(' and ')} keeping vigil.`);
-  events.push({ type: 'objStep', seat: inside[0].seat, cell: inside[0].pos, text: `Ceremony ${ob.ceremony.held} of ${hold.rounds}` });
-  if (ob.ceremony.held >= hold.rounds) achieveObjective(state, ctx, events);
+  const vow = settleVow(state, board, ctx, events);
+  if (vow === 'broken') vowRegret(state, board, ctx, events);
+  else if (ob.ceremony.held >= vowRules(state).count) achieveObjective(state, ctx, events);
 }
 
 // An investigator gets away. The first one wins it for the team; the game
@@ -371,7 +367,7 @@ export function progressLines(state) {
     if (step.do === 'deliver' && deliveriesNeeded(state, step) > 1) out.push(`${itemLabel(step.item)}s brought: ${state.objective?.delivered?.[step.item] ?? 0} of ${deliveriesNeeded(state, step)}`);
     if (step.do === 'deliver' && deliveriesNeeded(state, step) === 1) out.push(`${itemLabel(step.item)}: ${state.objective?.delivered?.[step.item] ? 'brought' : 'not yet'}`);
     if (step.do === 'destroy' && step.count) out.push(`Anchors destroyed: ${(state.objective?.anchors ?? []).length} of ${step.count + 1}`);
-    if (step.do === 'hold' && state.objective?.ceremony) out.push(`Ceremony: ${state.objective.ceremony.held} of ${step.rounds} rounds`);
+    if (step.do === 'hold' && state.objective?.ceremony) out.push(...vowLines(state));
     if (step.do === 'cleanse') out.push(`Cleansed: ${state.players.filter((p) => p.status?.cleanse).map((p) => p.name).join(', ') || 'no one yet'}`);
     if (step.do === 'unpin') { const m = (state.monsters ?? []).find((x) => marks(x.kind)); if (m) out.push(ankouStatus(state, m)); }
     if (step.do === 'escape') out.push(`Escaped: ${state.players.filter((p) => p.escaped).map((p) => p.name).join(', ') || 'no one yet'}`);

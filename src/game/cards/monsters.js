@@ -316,10 +316,10 @@ export const MONSTER_CARDS = [
   },
   {
     id: 'white-lady', name: 'White Lady', hp: null, toughness: null, badge: 1, stars: 2,
-    fourPlayers: { dice: 1 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)
+    vows: { count: 3, target: [4, 6, 9, 11] },   // the ceremony (vows.js): the target by how many investigators are left
     traits: ['Incorporeal', 'Spirit'],
     note: 'If no occupied building is targeted, uses Infatuation (ignore die).',
-    objective: 'Set her soul free: bring the Decayed Wedding Gown (Boutique {3}), the Tarnished Wedding Ring (Curio Shop {7}) and the Desiccated Finger Bone (Funeral Parlor {11}) to the Church {9} to complete the wedding ritual.',
+    objective: 'Set her soul free: bring the Decayed Wedding Gown (Boutique {3}), the Tarnished Wedding Ring (Curio Shop {7}) and the Desiccated Finger Bone (Funeral Parlor {11}) to the Church {9}, then make three vows there: dice given together, plus Faith.',
     weakness: ['salt', 'fire'], immune: ['iron'],
     weaknessTrack: [{ hits: 1, text: 'Trigger Regret' }, { hits: 3, text: 'Trigger Regret' }, { hits: 6, text: 'Trigger Regret, disable Wrath' }],
     abilities: [

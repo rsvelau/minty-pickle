@@ -15,7 +15,8 @@ grade either side by chance.
 2026-12-27 · 4 games per cell (1440 games) · expert bots · 4 investigators
 
 (Older than the cards: after this run the Shade family and four others were made harder and 17 re-rated, 2026-12-27; "Card" has
-the new stars, the win rates are from before. docs/PLAYTEST.md has the newer ones.)
+the new stars, the win rates are from before. docs/PLAYTEST.md has the newer ones. The White Lady has a new
+ending since, the Vows, 2026-12-28: D 45%, C 83%, B and up 100%.)
 
 | Monster | Card | All D | All C | All B | All A | All S | All SS | By the rule |
 |---|---|---|---|---|---|---|---|---|

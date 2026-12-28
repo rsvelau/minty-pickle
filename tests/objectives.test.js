@@ -210,6 +210,8 @@ test('all five pieces of evidence identify the monster before midnight: its obje
 import { executeIntent, parseAbility } from '../src/game/monsterTurn.js';
 import { MONSTER_BY_ID } from '../src/game/cards/monsters.js';
 import { holdRound } from '../src/game/objectives/verbs.js';
+import { vowWorth, vowSum } from '../src/game/vows.js';
+import { modIn } from '../src/game/stats.js';
 
 // Every site on row 0 (church at (0,0) ... outdoor at (14,0)); the Lair at (6,2).
 function fight3(kind, { players = 2 } = {}) {
@@ -346,20 +348,76 @@ test('Unholy Burn drops the Cosor on the holder’s space; stepping there picks 
   assert.deepEqual(b.carry, [{ item: 'cosor', sharp: true, blessed: true }]);
 });
 
-test('White Lady: three items to the Church, then 3 rounds with someone inside sets her free', () => {
-  const s = fight3('white-lady');
+// Everything at the Church, and the ceremony on: `players` investigators, the first inside (and the rest beside them).
+function vows(players = 2) {
+  const s = fight3('white-lady', { players });
   const [a] = s.state.players;
+  const ch = site(s, 'church');
+  s.g.cells[ch].area = 'indoor';
   for (const id of ['boutique', 'curio', 'funeral']) s.at(a, ...xy(s, site(s, id)));
   assert.equal(a.carry.length, 3);
-  s.at(a, ...xy(s, site(s, 'church')));
+  for (const p of s.state.players.slice(1)) p.pos = s.g.index(3, 9);
+  s.at(a, ...xy(s, ch));
   assert.ok(s.state.objective.ceremony);
-  a.pos = s.g.index(3, 9);                                       // outdoors: nobody inside the Church
-  s.g.cells[site(s, 'church')].area = 'indoor';
-  holdRound(s.state, s.board, s.ctx, []);
-  assert.equal(s.state.objective.ceremony.held, 0, 'it waits');
-  a.pos = site(s, 'church');
-  for (let k = 0; k < 3; k++) holdRound(s.state, s.board, s.ctx, []);
+  const give = (seat, v) => {
+    Object.assign(s.state, { cur: seat, phase: 'slotting', pool: [{ kind: 'black', v }], slots: [], defSlots: [] });
+    return applyAction(s.state, s.board, { type: 'vow', die: 0, seat });
+  };
+  const end = () => { const ev = []; holdRound(s.state, s.board, s.ctx, ev); return ev; };
+  return { ...s, ch, give, end, c: s.state.objective.ceremony };
+}
+
+test('White Lady: three items to the Church, then three vows made there set her free', () => {
+  const s = vows();
+  s.end();
+  assert.equal(s.c.held, 0, 'no die given: it waits');
+  for (let k = 1; k <= 3; k++) {
+    s.state.players[1].pos = s.ch;
+    assert.ok(s.give(0, 6).ok);
+    assert.equal(s.state.pool[0].spent, true);
+    assert.equal(s.give(0, 6).ok, false, 'one die each a round');
+    assert.ok(s.give(1, 6).ok);
+    assert.ok(!s.state.won);
+    s.end();
+    assert.equal(s.c.held, k);
+  }
   assert.ok(s.state.won);
+});
+
+test('White Lady: a broken vow costs the dice, Regret strikes inside, and the vows made stand', () => {
+  const s = vows();
+  s.c.held = 1;
+  const [a] = s.state.players;
+  a.defense = []; a.injuries = { P: 0, M: 0, S: 0 };
+  s.monster.pos = s.g.index(19, 11);
+  assert.ok(s.give(0, 1).ok);
+  a.pos = s.ch;
+  s.end();
+  assert.equal(s.c.held, 1);
+  assert.deepEqual(s.c.given, []);
+  assert.ok(Object.values(a.injuries).some((v) => v > 0), 'Regret hurt whoever was inside');
+});
+
+test('White Lady: a die counts Faith, never under 1, and only from someone still inside', () => {
+  const s = vows();
+  const [a, b] = s.state.players;
+  for (const p of [a, b]) { p.character = 'x'; }
+  const mod = modIn(s.state, a, 'faith');
+  assert.equal(vowWorth(s.state, a, 6), Math.max(1, 6 + mod));
+  assert.equal(vowWorth(s.state, a, -9), 1);
+  assert.match(s.give(1, 6).error, /inside the Church/);
+  assert.ok(s.give(0, 6).ok);
+  assert.ok(vowSum(s.state, s.board) > 0);
+  a.pos = s.g.index(3, 9);
+  assert.equal(vowSum(s.state, s.board), 0);
+});
+
+test('White Lady: the ceremony opens the doors she shut, and she can’t shut the Church’s again', () => {
+  const s = vows();
+  s.state.doors = {};
+  s.monster.pos = s.ch;
+  s.turn('Infatuation');
+  assert.ok(!Object.values(s.state.doors).includes('blocked'));
 });
 
 test('White Lady’s Infatuation: she appears inside the occupied building and shuts every door; Regret opens them', () => {

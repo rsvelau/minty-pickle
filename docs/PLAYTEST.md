@@ -32,6 +32,27 @@ play its team as one.
 Follow streets is off for the bot (its routes don't know the road's lanes; every marker is reachable
 either way). **Win rates measure this bot, not good players**: read them as relative difficulty.
 
+## The White Lady's Vows (2026-12-28)
+
+The designer chose The Vows (`src/game/vows.js`) over two other new endings, because no number told D from C in her nights (below).
+Three vows in place of the 3-round vigil; back to 1 action die (her "With 4 investigators" rule is gone). A broken vow costs
+the dice and brings Regret, no more. Target 11 with four left (9, 6, 4 for three, two, one). 4 investigators, expert bots, new games:
+
+| Grade | Games | Wins | Clean wins | Dead / tiers / Death's Door a win |
+|---|---|---|---|---|
+| D | 40 | 45% | 6 of 18 | 0.1 / 5.6 / 0.0 |
+| C | 40 | 83% | 16 of 33 | 0.1 / 4.7 / 0.2 |
+| B | 20 | 100% | 12 of 20 | 0.1 / 3.8 / 0.2 |
+| A, S, SS | 20 each | 100% | all | 0.0 / 1.6 / 0.0 |
+
+- **It fits ★★**, and wins are much cleaner than with her second die (2 clean wins in 40 for D).
+- **Sensitive to the target** (D / C, 20 games a cell): 10: 80% / 90%; 11: 55% / 85% and 35% / 80%; 12: 0% / 85%.
+- **Smaller teams** (D / C, 10 games): 1: 30% / 30%; 2: 40% / 70%; 3: 30% / 80%.
+- **Added in testing: the Church's doors stay open** once the ceremony begins. Shut out by Infatuation, teams waited ten rounds and
+  more for a 6 to force the door, whatever their grade.
+- **The bots** give to the vow before anything else when the team can reach the target, gather outside the Church until enough
+  of them are near, and no longer spend dice on blows that can't hurt her (unless they blind her).
+
 ## Four easy monsters made harder, the Shambler back to ★★★★ (2026-12-27)
 
 The designer: tougher numbers for the four monsters still under their stars, and the Shambler difficult again (it is a Cleanup

@@ -18,6 +18,7 @@
 // The final word is the rules' own: a candidate action is tried on a copy of
 // the state with applyAction, so this never says "now" for something the
 // game would refuse.
+import { vowError, vowTarget, vowSum, vowWorth } from './vows.js';
 import { signalBlocked, inTow, leftNear } from './rescue.js';
 import { EQUIPMENT_BY_ID } from './cards/equipment.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
@@ -202,6 +203,8 @@ function statusList(state, board, pl, skip = -1) {
   if ((pl.carry ?? []).some((c) => HANDFULS[c.item])) out.push(simpleSkill(state, board, pl, mine, 'scatter', SCATTER_CARD, { type: 'scatter' }));
   // The Hidebehind: the bottle of Whiskey.
   if (!drinkError(state, pl)) out.push(simpleSkill(state, board, pl, mine, 'drink', DRINK_CARD, { type: 'drink' }));
+  // The White Lady: the ceremony on, inside the Church: a die for this round's vow.
+  if (!vowError(state, board, pl)) out.push(...vowSkills(state, board, pl, mine, free));
   // The Snuffer: lamps out, beside the Substation: throw the breaker.
   if (!breakerError(state, board, pl)) out.push(simpleSkill(state, board, pl, mine, 'breaker', BREAKER_CARD, { type: 'breaker' }));
   // The Kappa: beside it with its dish full, bow with dice that mirror its Dish.
@@ -247,6 +250,26 @@ export const BREAKER_CARD = {
   abilities: [{ range: 'self', kind: null, name: 'Throw the breaker', dice: 0, req: null, limit: null,
     text: 'Beside the Substation, any time on your turn: every street lamp the Snuffer has put out comes back on, and it burns out: once a night. Against the Long Dark: one dark quarter of the town comes back on, by lot. Once a round, and once for each quarter.', fx: {} }],
 };
+// The White Lady's vow (vows.js): one row for each different free die, for giving it is giving up what else it could do.
+function vowSkills(state, board, pl, mine, free) {
+  const dice = [...new Map([...free].sort((a, b) => b.v - a.v).map((d) => [d.v, d])).values()];
+  const need = vowTarget(state), sum = vowSum(state, board);
+  const text = `Give a free die to this round’s vow: its value + your Faith (${sum} of ${need} so far). It counts only if you’re still inside as the round ends. Short of ${need}, Regret strikes everyone inside. One die each a round.`;
+  const row = (d) => ({ range: 'self', kind: null, name: d ? `Give a ${d.v} to the vow (counts ${vowWorth(state, pl, d.v)})` : 'Give a die to the vow', dice: 1, req: d ? `${d.v}` : 'Any', limit: null, text, fx: {} });
+  const card = { name: 'The Vows', abilities: dice.length ? dice.map(row) : [row(null)] };
+  return card.abilities.map((a, k) => {
+    const e = { item: 'vow', ability: k, name: a.name, card, status: 'not', why: '', action: null, manual: false };
+    const set = (status, why = '') => { e.status = status; e.why = why; return e; };
+    if (!mine) return set('not', `On ${pl.name}’s turn`);
+    if (!USE_PHASES.includes(state.phase)) return set('not', state.phase === 'moving' ? 'Finish moving first' : 'Not right now');
+    if (!dice.length) return set('almost', (state.pool ?? []).length ? 'Needs a free die' : 'Roll first');
+    const action = { type: 'vow', seat: state.cur, die: dice[k].n };
+    const r = tryOnCopy(state, board, action);
+    if (!r.ok) return set('not', r.error ? r.error[0].toUpperCase() + r.error.slice(1) : 'Not right now');
+    e.action = action;
+    return set('now');
+  });
+}
 export const SCATTER_CARD = {
   name: 'A handful',
   abilities: [{ range: 'self', kind: null, name: 'Scatter', dice: 0, req: null, limit: null,

@@ -853,8 +853,10 @@ teammates in your space for heals like the Medical Kit). Obol costs (◉) take a
   pick it up on their next turn; anyone else can, and after that so can they (standing on it, at the start
   of their turn). With no one holding the Cosor, Drain and Unholy Burn strike whoever is in Close range.
   From afar, the strike shows as shadows rising around the holder. **White Lady**: the Gown (Boutique {3}), Ring (Curio Shop {7}) and Finger Bone (Funeral
-  Parlor {11}) to the Church; then each round ending with someone inside the Church counts (nobody there,
-  it waits): after 3, her soul is set free.
+  Parlor {11}) to the Church; then **three vows** (`src/game/vows.js`; designer, 2026-12-28), one a round: each investigator inside
+  may give one free die (its value + their Faith, never under 1; it counts if they are still inside as the round ends).
+  The target (4 / 6 / 9 / 11 for 1 to 4 investigators left) reached, a vow is made; short of it, the dice are lost and Regret
+  strikes at once (vows made stand); no dice given, it waits. From the ceremony on, she can't shut the Church's doors.
   Carried items, Cleansed, Escaped and Pinned show in the player list; the Casebook shows the progress.
 - **Monster abilities played with them**: **Pin (n)**: an attack of n; if it injures, that player can't move
   on their next turn (dice still go to Defense, equipment still works). **Target**: the action goes to the

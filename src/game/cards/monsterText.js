@@ -883,9 +883,10 @@ export const MONSTER_TEXT = {
   'white-lady': {
     rules: [
       'If no one is inside her building, she uses Infatuation, whatever the die says.',
-      'With 4 investigators she rolls 2 action dice.',
+      'The vows: inside the Church, each of you may give one free die a round (its value + your Faith). Reach the target as the round ends (4, 6, 9 or 11 for 1, 2, 3 or 4 of you left) and a vow is made; fall short and she comes, and Regret strikes everyone inside.',
+      'Once the ceremony begins, she can’t shut the Church’s doors.',
     ],
-    goal: 'Set her soul free: bring the Wedding Gown (Boutique {3}), the Ring (Curio Shop {7}) and the Finger Bone (Funeral Parlor {11}) to the Church {9}, then keep someone in the Church for 3 rounds.',
+    goal: 'Set her soul free: bring the Wedding Gown (Boutique {3}), the Ring (Curio Shop {7}) and the Finger Bone (Funeral Parlor {11}) to the Church {9}, then make three vows there, one a round.',
     says: {
       Infatuation: 'Appears inside the occupied building nearest the Church {9} and slams every door shut.',
       Wrath: 'Attacks the least injured player inside for 🎲🎲🎲.',

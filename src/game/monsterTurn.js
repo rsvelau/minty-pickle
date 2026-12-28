@@ -28,6 +28,7 @@ import { monsterEnters, monsterDoorBanned, inFlood, wetTrail } from './eventPlay
 import { baitFor, monsterFeeds } from './rescue.js';
 import { anyDoor, blockDoor, buildingDoors } from './doors.js';
 import { envelop, checkAllEnveloped, chaseRules } from './shambler.js';
+import { inVowChurch, vowsLive } from './vows.js';
 import { declareTricks, dropDisguise, summonIllusions, isIllusion, isWeakTo } from './rakshasa.js';
 import { edgeKey } from '../core/state.js';
 import { watch, offer, offerGroup, reactionFor } from './reactions.js';
@@ -1339,6 +1340,34 @@ export function strikeNow(state, board, monster, name, ctx, events) {
   }
 }
 
+// The doors she has shut swing open.
+function openHerDoors(state, monster, source, ctx, events) {
+  const doors = (monster.blockedDoors ?? []).filter((k) => state.doors?.[k] === 'blocked');
+  for (const k of doors) { delete state.doors[k]; events.push({ type: 'doors', edge: k, change: 'unblock' }); }
+  monster.blockedDoors = [];
+  if (doors.length) ctx.log(state, `${source}: the doors she shut swing open.`);
+}
+// The ceremony begins (vows.js): every door she had shut opens, and she can't shut the Church's again.
+export function vowsBegin(state, ctx, events) {
+  for (const m of state.monsters) if (MONSTER_BY_ID[m.kind]?.vows) openHerDoors(state, m, 'The ceremony', ctx, events);
+}
+// A vow broken (vows.js): the White Lady comes to the Church (unless salt or a Seal holds her) and Regret strikes inside.
+export function vowRegret(state, board, ctx, events) {
+  const monster = state.monsters.find((m) => MONSTER_BY_ID[m.kind]?.vows);
+  if (!monster) return;
+  const card = MONSTER_BY_ID[monster.kind];
+  if (!inVowChurch(board, monster.pos)) {
+    const near = state.players.filter((p) => !p.dead && !p.dying && !p.escaped && inVowChurch(board, p.pos));
+    const cell = near.length ? appearCell(state, board, 9) : -1;
+    if (cell < 0 || teleportHeld(state, monster, card, ctx) || saltHeld(state, board, monster, monster.pos, cell, ctx)) return;
+    events.push({ type: 'monsterTeleport', id: monster.id, from: monster.pos, to: cell });
+    monster.pos = cell;
+    ctx.log(state, `The ${card.name} appears in the Church at ${label(board, cell)}.`);
+  }
+  openHerDoors(state, monster, `The ${card.name}'s Regret`, ctx, events);
+  strikeNow(state, board, monster, 'Regret', ctx, events);
+}
+
 // Start of a round: roll the monster's action dice (the number in the top
 // right of its card) and declare every action, in order.
 export function declareIntent(state, board, monster, ctx, events) {
@@ -2240,15 +2269,13 @@ export function executeIntent(state, board, monster, ctx, events) {
       }
       if (o.op === 'block' || o.op === 'unblock') {
         // Block / Unblock (all doors) of the building she is in.
-        if (o.op === 'block') {
+        if (o.op === 'block' && vowsLive(state) && inVowChurch(board, monster.pos)) ctx.log(state, `${source}: the ceremony holds the Church's doors open.`);
+        else if (o.op === 'block') {
           const doors = buildingDoors(board, monster.pos).filter((k) => blockDoor(state, k));
           monster.blockedDoors = [...new Set([...(monster.blockedDoors ?? []), ...doors])];
           if (doors.length) { ctx.log(state, `${source}: every door of the building slams shut.`); for (const k of doors) events.push({ type: 'doors', edge: k, change: 'block' }); }
         } else {
-          const doors = (monster.blockedDoors ?? []).filter((k) => state.doors?.[k] === 'blocked');
-          for (const k of doors) { delete state.doors[k]; events.push({ type: 'doors', edge: k, change: 'unblock' }); }
-          monster.blockedDoors = [];
-          if (doors.length) ctx.log(state, `${source}: the doors she shut swing open.`);
+          openHerDoors(state, monster, source, ctx, events);
         }
         continue;
       }

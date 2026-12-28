@@ -30,6 +30,7 @@ import { calc, termText } from './calc.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { objectiveLive, knownMonster } from './objectives/scripts.js';
 import { routeTo } from './route.js';
+import { vowError, giveVow } from './vows.js';
 import { onSiteEnter, crossingBlocked, suffocate, relightHere, memorialPass, relightForObol, canRelightAtMemorial, destroyAnchor, holdRound, pickUpHere, itemLabel } from './objectives/verbs.js';
 import { siteOf, siteLabel } from '../core/sites.js';
 import { craft } from './obolcraft.js';
@@ -544,7 +545,7 @@ function scout(state, action, events) {
 // equipment and Alchemy.
 const STOPPED = ['slotting', 'choosing', 'asking'];
 // Every action: { type, seat? }. Returns { ok, error?, events }.
-export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'walk', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'drink', 'breaker', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot', 'synergy', 'order', 'control'];
+export const ACTIONS = ['roll', 'slot', 'rollWhite', 'move', 'walk', 'end', 'choose', 'investigate', 'reveal', 'keepObols', 'give', 'passSurvivor', 'stashSurvivor', 'luck', 'name', 'craft', 'use', 'discard', 'objective', 'event', 'setting', 'sacrifice', 'setDie', 'react', 'strike', 'scout', 'drop', 'force', 'unpin', 'seal', 'unstick', 'calm', 'coin', 'ward', 'drink', 'breaker', 'bow', 'erase', 'linchpin', 'fix', 'look', 'lead', 'burn', 'shut', 'cut', 'answer', 'scatter', 'vow', 'relight', 'crate', 'hide', 'stay', 'board', 'drive', 'park', 'midnight', 'ping', 'sanctify', 'pillar', 'crateSpot', 'synergy', 'order', 'control'];
 
 export function applyAction(state, board, action) {
   // Doors the game changed (nailed, breached) count for every move made while
@@ -1427,6 +1428,20 @@ function applyActionNow(state, board, action) {
       if (err) return fail(err);
       log(state, scatter(state, board, pl, action.item ?? null));
       events.push({ type: 'scatter', seat: pl.seat, cell: pl.pos });
+      if (state.phase !== 'idle') restop(state, board, events);
+      break;
+    }
+    case 'vow': {
+      // The White Lady (vows.js): inside the Church, once everything is there, give a free rolled die to this round's vow.
+      if (!['idle', ...STOPPED].includes(state.phase)) return fail('finish moving first');
+      const pl = curPlayer(state);
+      const err = vowError(state, board, pl);
+      if (err) return fail(err);
+      const n = action.die | 0, die = state.pool[n];
+      if (!die || die.spent || state.slots.includes(n) || state.defSlots.includes(n)) return fail('give a rolled die that is not slotted or spent');
+      die.spent = true;
+      die.usedFor = 'Vow';
+      giveVow(state, board, pl, die.v, { log }, events);
       if (state.phase !== 'idle') restop(state, board, events);
       break;
     }
@@ -2332,7 +2347,7 @@ function endRound(state, board, events) {
   if ((was || state.monsters.some((m) => m.minion)) && (state.monsters.length || lurking(state))) monstersAct(state, board, events, random, log);
   afterMonsters(state, board, synCtx, events, (m) => holyHit(state, board, m, synCtx, events));
   roundEndQuirks(state, board, { log, midnight: was }, events);   // Sleepwalker, Bleeder
-  holdRound(state, board, { state, log, randInt }, events);   // White Lady: the ceremony counts a round
+  holdRound(state, board, { state, log, randInt }, events);   // White Lady: the round's vow, made or broken
   state.round++;
   // Floodwater and Live Wires run out.
   for (const h of state.hazards ?? []) if (h.until !== undefined && state.round >= h.until) h.used = true;
