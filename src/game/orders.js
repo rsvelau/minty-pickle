@@ -1,7 +1,10 @@
 // Orders for the companions (designer, 2026-12-22): you play one investigator in detail and tell the bots what to do.
 //   search { cell }   search round this space until there is nothing left to find there
 //   with   { seat }   stay within a couple of spaces of them (search only what is right there)
-//   guard  { seat }   fight what comes near them, or stand between it and them
+//   guard  { seat }   stay near them: fight what comes close, or stand between it and them
+//   go     { cell }   walk to that space and wait there
+//   attack { }        go for the nearest monster and fight it
+//   away   { }        get out of every monster's way, and keep out of it
 //   bring  { seat, item | obol }   walk to them and hand over that card (an id) or that Obol (a type)
 // An order is kept on the investigator (pl.order) until it is done, can't be done, or is taken back; without one they use
 // their own judgement. Staying alive still comes first (bot.js: goals). What became of the last one: pl.orderNote.
@@ -14,7 +17,7 @@ import { cellLabel } from '../core/state.js';
 
 export const SEARCH_R = 4;         // 'search': how far round the space (as the crow flies; 6 took one of them the whole evening)
 export const BRING_ROUNDS = 8;     // 'bring': not there by then, it isn't going to happen
-export const ORDER_KINDS = ['search', 'with', 'guard', 'bring'];
+export const ORDER_KINDS = ['search', 'with', 'guard', 'bring', 'go', 'attack', 'away'];
 
 const out = (p) => !p || p.dead || p.escaped || p.dying;
 export const inSearch = (grid, order, cell) => cellRange(grid, order.cell, cell) <= SEARCH_R;
@@ -37,7 +40,9 @@ export function giveOrder(state, board, action, { log }) {
   if (!pl.bot) return 'only companions take orders';
   if (!ORDER_KINDS.includes(o.kind)) return 'unknown order';
   const order = { kind: o.kind, round: state.round };
-  if (o.kind === 'search') {
+  if (o.kind === 'attack' || o.kind === 'away') {
+    if (!state.monsters?.some((m) => m.pos >= 0)) return 'no monster out there yet';
+  } else if (o.kind === 'search' || o.kind === 'go') {
     if (!board.grid.cells[o.cell]?.walkable) return 'nobody can stand there';
     order.cell = o.cell;
   } else {
@@ -68,5 +73,8 @@ const thing = (o) => (o.item !== undefined ? EQUIPMENT_BY_ID[o.item]?.name ?? 't
 export function orderText(state, o, grid) {
   const who = state.players[o.seat]?.name;
   if (o.kind === 'search') { const { x, y } = grid.coords(o.cell); return `search around ${cellLabel(x, y)}`; }
+  if (o.kind === 'go') { const { x, y } = grid.coords(o.cell); return `go to ${cellLabel(x, y)} and wait`; }
+  if (o.kind === 'attack') return 'attack the monster';
+  if (o.kind === 'away') return 'get away from the monster';
   return o.kind === 'with' ? `stay with ${who}` : o.kind === 'guard' ? `guard ${who}` : `bring ${thing(o)} to ${who}`;
 }

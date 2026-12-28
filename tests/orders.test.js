@@ -114,3 +114,41 @@ test('with the Lost Child in tow, a companion told to search sees the child to s
   assert.ok(cellRange(g, state.players[1].pos, van) < was, 'on the way to the van, not circling the marker');
   assert.equal(state.players[1].order.kind, 'search', 'and the order waits');
 });
+
+test('go there, attack it, get away (designer’s playtest, 2026-12-28)', () => {
+  const { board, state, act, play } = night();
+  assert.equal(act({ type: 'order', to: 1, order: { kind: 'attack' } }).ok, false, 'nothing out there yet');
+  const there = board.grid.cells.findIndex((c, i) => c.walkable && !c.marker && cellRange(board.grid, i, state.players[1].pos) === 9);
+  assert.ok(act({ type: 'order', to: 1, order: { kind: 'go', cell: there } }).ok);
+  play(6);
+  assert.equal(state.players[1].pos, there, 'there, and waiting');
+  assert.equal(state.players[1].order.kind, 'go');
+});
+
+test('get away: they keep out of its reach; attack it: they go for it', () => {
+  const far = (kind) => {
+    const board = createBoard(gridFromMap(MAP).grid);
+    const { state } = newGame(board, { seed: 6, startMode: 'midnight', config: { players: 3, bots: 2, monsterPick: 'goblin' } });
+    const m = state.monsters[0], p = state.players[1];
+    p.pos = board.grid.cells.findIndex((c, i) => c.walkable && cellRange(board.grid, i, m.pos) === 4);
+    const from = cellRange(board.grid, p.pos, m.pos);
+    const bot = makeBot(board, { expert: true });
+    assert.ok(applyAction(state, board, { type: 'order', to: 1, order: { kind } }).ok);
+    state.cur = 1; state.phase = 'idle';
+    for (let k = 0; k < 60 && state.cur === 1 && state.phase !== 'over'; k++) assert.ok(applyAction(state, board, bot.act(publicState(state)) ?? { type: 'end', seat: 1 }).ok);
+    return cellRange(board.grid, p.pos, m.pos) - from;
+  };
+  assert.ok(far('away') > 0, 'farther off');
+  assert.ok(far('attack') < 0, 'closer');
+});
+
+test('the bot knows whether a space is worth a search order', () => {
+  const { board, state } = night();
+  const bot = makeBot(board, { expert: true });
+  const mark = board.grid.cells.findIndex((c) => c.marker === 'investigation');
+  assert.equal(bot.canSearch(publicState(state), 1, mark), true);
+  board.grid.cells.forEach((c, i) => { if (c.marker) state.used.push(i); });
+  // Someone has walked all round it.
+  board.grid.cells.forEach((c, i) => { if (c.walkable && cellRange(board.grid, i, mark) <= 4) { state.players[0].pos = i; bot.canSearch(publicState(state), 1, mark); } });
+  assert.equal(bot.canSearch(publicState(state), 1, mark), false, 'all looked into');
+});

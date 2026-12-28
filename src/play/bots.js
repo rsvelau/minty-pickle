@@ -68,13 +68,29 @@ let idea = null;          // { game, turn, seat, monster, heard }: the question 
 const gameKey = (s) => `${s.gameId}:${s.replay?.setup?.seed}`;
 let leaveIt = null;       // the game whose naming is left to the player
 const asksName = (s) => gameConfig?.botAsks !== false && !localSeats && !s.tutorial && s.players.some((p) => !p.bot && !p.dead);
-const ideaStands = (s) => !!idea && !!s && gameKey(s) === idea.game && s.turn === idea.turn && s.cur === idea.seat && !s.mystery?.guess && !s.mystery?.revealed && asksName(s);
+const ideaStands = (s) => !!idea && !!s && gameKey(s) === idea.game && s.turn === idea.turn && s.cur === idea.seat && asksName(s)
+  && (idea.chalk ? s.pendingEvent?.id === CHALK : !s.mystery?.guess && !s.mystery?.revealed);
 function drawIdea() {
   const el = document.getElementById('nameAsk');
   if (!el) return;
   const s = play.session?.state;
   el.hidden = !idea;
   if (!idea) return;
+  el.querySelector('#nameKind').textContent = idea.chalk ? 'Chalk-Scrawled Narrative' : 'Naming the monster';
+  if (idea.chalk) {
+    const no = el.querySelector('#nameNo'), yes = el.querySelector('#nameYes');
+    el.querySelector('#nameTitle').textContent = `${callName(s, s.players[idea.seat])} has found writing in chalk`;
+    el.querySelector('#nameText').textContent = 'Reading it reveals every piece of evidence, but the night skips straight to the last turn before midnight.';
+    no.textContent = 'Leave it'; yes.textContent = 'Read it';
+    const answer = (choice) => () => {
+      const { seat, chalk } = idea, st = play.session.state, stands = ideaStands(st);
+      idea = null; drawIdea();
+      if (stands) perform(st, seat, { ...chalk, choice });
+      botUpdate();
+    };
+    no.onclick = answer('skip'); yes.onclick = answer('use');
+    return;
+  }
   const who = callName(s, s.players[idea.seat]), name = MONSTER_BY_ID[idea.monster]?.name ?? '';
   el.querySelector('#nameTitle').textContent = idea.heard ? `${who} says it’s the ${name}` : `${who} thinks they know what it is`;
   el.querySelector('#nameText').textContent = idea.heard ? 'The team gets one try before midnight. Right, and you earn Initiative: where it will rise is marked.'
@@ -92,8 +108,18 @@ function drawIdea() {
     botUpdate();
   };
 }
+// Chalk-Scrawled Narrative before midnight: all the evidence, for the rest of the evening. The team's choice, so yours.
+const CHALK = 'chalk-scrawled-narrative';
+const asksChalk = (s, a) => a.type === 'event' && s.pendingEvent?.id === CHALK && !s.monsters.length && asksName(s) && !s.mystery?.revealed;
+function askChalk(s, seat, a) {
+  idea = { game: gameKey(s), turn: s.turn, seat, chalk: a };
+  step.pending = null;
+  drawIdea();
+  return true;
+}
 // The bot's next action wants the player's word first: ask, and wait (true).
 function askFirst(s, seat, a) {
+  if (asksChalk(s, a)) return askChalk(s, seat, a);
   if (a.type !== 'name' || !asksName(s)) return false;
   idea = { game: gameKey(s), turn: s.turn, seat, monster: a.monster, heard: false };
   step.pending = null;
@@ -155,9 +181,16 @@ function step() {
   perform(s, actingSeat(s), a);
   botUpdate();
 }
-function think(s) {
+function theBot() {
   if (play.board !== board) { board = play.board; bot = null; }
-  bot ??= makeBot(board, { expert: true, controls: (seat) => !!play.session.state.players[seat]?.bot });
+  return bot ??= makeBot(board, { expert: true, controls: (seat) => !!play.session.state.players[seat]?.bot });
+}
+// Is there anything for this companion to search round that space (orders.js)?
+export function searchable(seat, cell) {
+  try { return theBot().canSearch(play.session.state, seat, cell); } catch (e) { console.error(e); return true; }
+}
+function think(s) {
+  theBot();
   try {
     let a = bot.act(s);
     // (Left to you: the bot offers each name once, so the next answer is its turn.)
@@ -229,6 +262,7 @@ function filmStep() {
 export function planText(s, seat, plan) {
   if (!plan) return 'stays where they are';
   const me = s.players[seat], c = plan.cell, cell = grid.cells[c];
+  if (plan.order === 'away') return 'keeps out of its reach';
   if (plan.monster) return `goes after the ${monsterDef(plan.monster)?.label ?? 'monster'}`;
   if (c === me.pos) return 'stays here';
   const mate = s.players.find((p) => p !== me && !p.dead && p.pos === c);

@@ -1777,6 +1777,7 @@ body.intro .bot-banner { opacity: 0; }
 .order-sheet .or-tabs button.on { background: var(--c, #e9e2d2); color: #0c0c0c; }
 .order-sheet .or-close { min-width: 36px; min-height: 34px; text-align: center; }
 .order-sheet button:disabled { opacity: 0.4; cursor: default; }
+.order-sheet { overflow-y: auto; }
 .or-now { margin: 0; font-size: 13px; color: #b9b2a2; }
 .or-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .or-grid button b { display: block; }

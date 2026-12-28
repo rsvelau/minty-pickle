@@ -85,15 +85,17 @@ keeping out of every blow's reach at the Door (104 nights each, no better). Leve
 
 The player gives a companion an order at any moment, on anyone's turn, for free (📣 Orders, or tap a companion's chip):
 
-- **Search here**: the markers within 4 spaces of a chosen space, until there are none left.
+- **Search there**: the markers within 4 spaces of a chosen space, until there are none left. A space with nothing to search is refused at once.
+- **Go there**: walk to a chosen space and wait there.
 - **Stay with me**: within 2 spaces, looking into what is right there.
-- **Guard me**: the same, and fights (or stands in the way of) what comes within 10.
+- **Guard me**: the same, and fights what comes within 3 of you, or stands between you and what is farther off.
+- **Attack it** and **Get away** (once a monster is out): go for the nearest, or keep 8 spaces off and out of its blows.
 - **Bring me...**: a card or an Obol of theirs, handed over; given up after 8 rounds.
 - **Your own call** takes it back. **Play X myself** takes them over, and they can be handed back.
 
 The designer's rule: **the danger stays as it was** (no cap on injuries, no rule softened). Staying alive comes before an
-order: out of a blow's way at Death's Door, shelter, a survivor in tow. The companions ask the player only for a rare
-card, a sacrifice, or Luck that would save a life: 3 questions in 55 nights (setting: Companions ask you). Since 2026-12-28 they also ask, once a night, before naming the monster.
+order: out of a blow's way at Death's Door, shelter. A survivor in tow comes after one (2026-12-28; the sheet says they are taking them to safety). The companions ask the player only for a rare
+card, a sacrifice, or Luck that would save a life: 3 questions in 55 nights (setting: Companions ask you). Since 2026-12-28 they also ask, once a night, before naming the monster, and before reading the Chalk-Scrawled Narrative in the evening.
 Code: `src/game/orders.js`, `bot.js` (orderGoals), `src/play/orders.js`, `src/play/bots.js` (asksYou). Tests:
 `tests/orders.test.js`. Not offered online.
 

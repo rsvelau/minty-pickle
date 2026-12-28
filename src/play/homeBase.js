@@ -351,7 +351,7 @@ export function pileHTML(prof) {
     const mine = pick.cards.map((c, k) => ({ c, k })).filter(({ c, k }) => c.carried && !pick.taken.includes(k) && !seen.has(`${c.cardId}:${c.quality}`) && seen.add(`${c.cardId}:${c.quality}`))
       .sort((a, b) => cardName(a.c).localeCompare(cardName(b.c)));
     return `<section class="rw-block"><h3 class="screen-sub">What the team carried</h3>
-      <p class="screen-note">Choose ${pick.open} card${pick.open === 1 ? '' : 's'} to keep${pick.taken.length ? ' now' : ''}.${left > pick.open ? ` Then pick ${left - pick.open} blind from the rest of the ${pick.cards.length} the team found.` : ''}</p>
+      <p class="screen-note">Choose ${pick.open}${pick.taken.length ? ' more' : ''} card${pick.open === 1 ? '' : 's'} to keep.${left > pick.open ? ` Then pick ${left - pick.open} blind from the rest of the ${pick.cards.length} the team found.` : ''}</p>
       <div class="hb-pile">${mine.map(({ c, k }) => {
         const ra = rarityOf(EQUIPMENT_BY_ID[c.cardId]);
         return `<button class="hb-card up${c.quality ? ' foil' : ''}${ra.label === 'Legendary' ? ' legend' : ''}" style="--r:${ra.colour}" data-keep="${k}"><b>${esc(cardName(c))}</b><small>${esc(ra.label)}</small></button>`;

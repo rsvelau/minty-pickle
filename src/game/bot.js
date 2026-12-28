@@ -147,6 +147,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   let state = null;   // the game as the bot sees it: set on every act(state)
   const memo = { crates: new Map(), waits: new Map(), visited: new Set() };   // its own notes (never written into the game)
   const g = board.grid;
+  const off = (k) => env[k] === '0';   // playtests: a rule of thumb switched off, to weigh it
   const fields = new Map();
   // Walking distance to `goal` from every cell (keys and doors as the board has them).
   // Walking cost to `goal` from every cell: a step costs 1, and while the
@@ -492,7 +493,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   }
   // --- Orders (orders.js; designer, 2026-12-22): what the player asked of this companion ---------------------------------
   // After saving their own life, before everything they would think of themselves.
-  const WITH_R = 2, WITH_SEARCH = 4, GUARD_R = 10;
+  const WITH_R = 2, WITH_SEARCH = 4, GUARD_R = 10, GUARD_FIGHT = 3;   // (GUARD_FIGHT: how near you it must be before they go for it)
   const FINDS = ['investigation', 'research', 'whiteDice', 'blackDice', 'key', 'equipment'];
   // The markers still to search that `ok(cell)` allows and they can walk to (badly hurt: no Investigations).
   function finds(pl, ok) {
@@ -514,6 +515,8 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   function orderOver(pl) {
     const o = pl.order, to = state.players[o.seat];
     if (o.kind === 'search') return searchLeft(pl, o).length ? '' : 'nothing left to search there';
+    if (o.kind === 'go') return pl.pos === o.cell || distTo(o.cell)[pl.pos] > 0 ? '' : 'can’t get there';
+    if (o.kind === 'attack' || o.kind === 'away') return state.monsters.some((m) => m.pos >= 0) ? '' : 'nothing out there now';
     if (!to || to.dead || to.escaped) return 'on their own again';
     if (o.kind === 'bring' && !broughtThing(pl, o)) return 'hasn’t got it any more';
     if (o.kind === 'bring' && state.round - o.round >= BRING_ROUNDS) return 'couldn’t get it to you';
@@ -523,13 +526,21 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     const o = pl.order, to = o && state.players[o.seat];
     if (!o || !expert || state.cur !== pl.seat) return null;
     if (o.kind === 'search') { const l = searchLeft(pl, o); return l.length ? l : null; }
+    if (o.kind === 'go') return [o.cell];
+    if (o.kind === 'attack') {
+      const m = state.monsters.filter((x) => x.pos >= 0).sort((a, b) => cellRange(g, a.pos, pl.pos) - cellRange(g, b.pos, pl.pos))[0];
+      if (!m) return null;
+      fighting = true; return [m.pos];
+    }
+    if (o.kind === 'away') { const l = farOff(pl); return l.length ? l : null; }
     if (!to || to.dead || to.escaped || to.pos < 0) return null;
     if (o.kind === 'bring') return [to.pos];
     const from = distTo(to.pos), taken = new Set(state.monsters.map((m) => m.pos));
     const by = g.cells.map((c, i) => i).filter((i) => g.cells[i].walkable && !taken.has(i) && from[i] > 0 && from[i] <= WITH_R && (i === pl.pos || distTo(i)[pl.pos] > 0));
     if (o.kind === 'guard') {
       const m = state.monsters.filter((x) => x.pos >= 0 && cellRange(g, x.pos, to.pos) <= GUARD_R).sort((a, b) => cellRange(g, a.pos, to.pos) - cellRange(g, b.pos, to.pos))[0];
-      if (m && m.hp !== null && armed(pl)) { fighting = true; return [m.pos]; }
+      // (Near you, not off to meet it: "Attack it" is an order of its own. Designer's playtest, 2026-12-28.)
+      if (m && m.hp !== null && armed(pl) && cellRange(g, m.pos, to.pos) <= GUARD_FIGHT) { fighting = true; return [m.pos]; }
       if (m && by.length) { const d = Math.min(...by.map((i) => cellRange(g, i, m.pos))); return by.filter((i) => cellRange(g, i, m.pos) === d); }
     }
     // Beside them already: look into what is right there, or wait.
@@ -539,6 +550,52 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       return c === null ? [pl.pos] : [c];
     }
     return by.length ? by : [to.pos];
+  }
+  // Out of every monster's way: the nearest spaces this far off (or as far as the town allows) where nothing they have
+  // declared lands. Where they stand, if that will do.
+  const AWAY = 8;
+  function farOff(pl, from = state.monsters.filter((m) => m.pos >= 0).map((m) => m.pos), r = AWAY) {
+    if (!from.length) return [];
+    const walk = distTo(pl.pos), off = (i) => Math.min(r, ...from.map((c) => cellRange(g, c, i)));
+    let best = -1, out = [];
+    g.cells.forEach((c, i) => {
+      if (!c.walkable || !(i === pl.pos || (walk[i] > 0 && walk[i] <= 24))) return;
+      const d = off(i);
+      if (d > best) { best = d; out = []; }
+      if (d === best) out.push(i);
+    });
+    if (out.includes(pl.pos) && !strikes(pl, pl.pos)) return [pl.pos];
+    out = out.sort((a, b) => walk[a] - walk[b]).slice(0, 12);
+    const clear = out.filter((i) => i !== pl.pos && !strikes(pl, i));
+    return clear.length ? clear : out;
+  }
+  // Would anything the monsters have declared land on `pl` at this space?
+  const strikes = (pl, cell) => state.monsters.some((m) => m.pos >= 0 && hitsAt(state, board, m, pl.seat, cell).length > 0);
+  // The last turn before midnight, the place it will rise marked (Initiative): anyone badly hurt, or with a survivor in tow,
+  // isn't standing there when it does.
+  function offTheMark(pl) {
+    const at = state.mystery?.spawnCell ?? -1;
+    if (!expert || off('BOT_MARK') || at < 0 || state.monsters.length || !knownMonster(state) || state.config.turnsToMidnight - clockTurn(state) > 1) return null;
+    const led = (state.rescues ?? []).some((r) => r.status === 'following' && r.seat === pl.seat);
+    if (!led && Math.max(0, ...Object.values(pl.injuries ?? {})) < 2) return null;
+    return cellRange(g, pl.pos, at) < AWAY ? farOff(pl, [at]) : null;
+  }
+  // Where a walk of `n` steps towards `to` (stopping `short` of it) ends.
+  function walkEnd(pl, to, n, short = 0) {
+    const dist = distTo(to), open = unlockedFn(state, board), ov = doorOverride(state);
+    let at = pl.pos;
+    for (; n > 0 && dist[at] > short; n--) {
+      const { x, y } = g.coords(at);
+      let next = -1;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (!g.inBounds(x + dx, y + dy) || !g.canStep(x, y, dx, dy, open, ov)) continue;
+        const i = g.index(x + dx, y + dy);
+        if (dist[i] >= 0 && dist[i] < dist[at] && (next < 0 || dist[i] < dist[next])) next = i;
+      }
+      if (next < 0) break;
+      at = next;
+    }
+    return at;
   }
   function goals(pl) {
     fighting = false;
@@ -550,11 +607,13 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     // At Death's Door with the monster's blow coming: get out of its way first.
     const safe = safeSpots(pl);
     if (safe.length) return safe;
-    // A survivor in tow (rescue.js): take them to the van, if it isn't too far.
-    const esc = escorting(pl);
-    if (esc) return esc;
     const told = orderGoals(pl);
     if (told) return told;
+    // A survivor in tow (rescue.js): take them to the van, if it isn't too far. (After an order: the player said so.)
+    const esc = escorting(pl);
+    if (esc) return esc;
+    const clear = offTheMark(pl);
+    if (clear) return clear;
     const call = houseCall(pl);
     if (call) return call;
     // A trap of the team's on the monster's way (expert): stand where it will spring.
@@ -891,6 +950,11 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           if (sealItem(pl, monster)) {
             const at = objectiveCells(board, monster);
             if (at.length && finishOpen(state)) return at;
+            // (Not beside her till it can be used: designer's playtest, 2026-12-28. The Jiangshi finds those who move: as before.)
+            if (expert && !off('BOT_NAIL') && !breathes(monster)) {
+              const wait = g.cells.map((c, i) => (c.walkable && cellRange(g, i, monster.pos) >= 5 && cellRange(g, i, monster.pos) <= 8 && (i === pl.pos || (distTo(i)[pl.pos] ?? -1) > 0) && !strikes(pl, i) ? i : -1)).filter((i) => i >= 0);
+              if (wait.length) return wait.includes(pl.pos) ? [pl.pos] : wait;
+            }
             const side = besideFree(pl, monster.pos).filter((c) => !inFront(board, monster, c));
             if (side.length) return side;
           }
@@ -1513,7 +1577,11 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         if (expert && faithLeft(state, 'sanctify') > 0 && !state.ask?.relight && !state.ask?.ritual && !state.ask?.anchor && !state.ask?.curious
           && sanctifyTargets(state, board).includes(state.ask?.i) && !(expert && escorting(pl))
           && (defenseLeft(pl, null, { state, board }) < 4 || Object.values(pl.injuries ?? {}).some((v) => v > 0))) return { type: 'sanctify', cell: state.ask.i, seat: state.cur };
-        return { type: 'investigate', yes: state.ask?.anchor ? !!sixToSpend(state, state.ask.ritual ? RITUAL_MIN : 6) : !(expert && (escorting(pl) || tooHurtToSearch(pl))), seat: state.cur };
+        {
+          const yes = state.ask?.anchor ? !!sixToSpend(state, state.ask.ritual ? RITUAL_MIN : 6) : !(expert && ((escorting(pl) && pl.order?.kind !== 'search') || tooHurtToSearch(pl)));
+          const ready = yes && !state.ask?.anchor && !state.ask?.relight && !state.ask?.curious ? searchGuard(pl) : null;
+          return ready ?? { type: 'investigate', yes, seat: state.cur };
+        }
       case 'revealing': {
         const m = state.mystery;
         // (Face-down cards are blank in the players' view: any one not turned over yet.)
@@ -1548,6 +1616,12 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // A survivor in tow on a Hiding Spot: hide them there (safe).
         if (canStash(state, pl)) return { type: 'stashSurvivor', seat: state.cur };
         const ready = skillStatus(state, board, pl).filter((e) => e.status === 'now' && e.action && !e.manual && !wasted(e));
+        // A white die rolled to guard with goes to the guard, before any skill has it.
+        if (memo.bracing === `${state.turn}:${state.cur}` && state.phase === 'slotting') {
+          const b = expertDefense(pl, inHand(), false);
+          if (b) return b;
+          memo.bracing = null;
+        }
         // The White Lady's vow (vows.js): a die for it before anything else, if together we can reach it.
         const vowing = vowPlay(pl, ready);
         if (vowing) return vowing;
@@ -1729,18 +1803,24 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           const ahc = AHOOL_FREE && ahoolIn(state);
           const holdFire = ahc && ahc.clutch !== null && ahc.clutch !== undefined && ahc.clutch !== pl.seat && !ahc.aloft
             && !canFree(state, board, ahc, pl) && pl.movedRound !== state.round && !state.noMove;
-          const best = holdFire ? null : bestAttack(pl, ready, safeSpots(pl).length > 0);
+          const run = safeSpots(pl).length > 0;
+          let best = holdFire ? null : bestAttack(pl, ready, run);
+          // Badly hurt, a blow coming, and this the last die: only for a blow that ends it. The die guards.
+          if (best && !run && guardFirst(pl, best)) best = bestAttack(pl, ready, true);
           if (best) return best;
           // Nothing lands as rolled: a die nudged by Luck might make one (then it's found next time round).
           const lucky = luckNudge(pl);
           if (lucky) return lucky;
+          // Saved white dice are for this: one more blow, when most rolls would land one.
+          if (!holdFire && !run && whiteBlow(pl)) return { type: 'rollWhite', seat: state.cur };
           const heal = injured && ready.find((e) => { const fx = (e.a ?? e.card.abilities[e.ability]).fx ?? {}; return (fx.heal && Object.keys(fx.heal).some((k) => (pl.injuries?.[k] ?? 0) > 0)) || fx.healAround; });
           if (heal) return heal.action;
           // A teammate in reach, worse off than whoever could wait: treat them (Dress Wound).
           const mend = env.BOT_MEDIC !== '0' && patient(pl, ready);
           if (mend) return mend;
           // Support skills (designer, 2026-12-04): guard against the blow coming, slow or blunt the monster.
-          const sup = supportPlay(pl, ready);
+          // (With somewhere safe to run to, the die is for running.)
+          const sup = run && !off('BOT_RUN') ? null : supportPlay(pl, ready);
           if (sup) return sup;
         } else {
           for (const e of ready) {
@@ -1797,7 +1877,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         // Defense gets what's left once this turn's movement is slotted.
         const carrying = expert && (pl.carry ?? []).some((c) => !HANDFULS[c.item] && c.item !== 'candy' && c.item !== 'whiskey') && near && near.d > 0 && pending < need && !state.noMove;
         if (expert && !fleeing && !carrying) {
-          const plan = expertDefense(pl, free, hunting && near && near.d <= 1);
+          const plan = expertDefense(pl, free, hunting && near && near.d <= 1 && !guardFirst(pl));
           if (plan) return plan;
         }
         // Shadow People: Umbral Stab strikes whoever steps into a lit space (not a declared
@@ -1807,7 +1887,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         }
         const guard = free.filter((d) => !(sc6(pl) && d.v === 6) && d.n !== sealKeep(pl, free));
         const adjacent = hunting && near && near.d <= 1;
-        if (guard.length && threat && canDef && !fleeing && !carrying && !(adjacent && guard.length === 1)) return { type: 'slot', die: guard[0].n, to: 'defense', seat: state.cur };
+        if (guard.length && threat && canDef && !fleeing && !carrying && !(adjacent && guard.length === 1 && !guardFirst(pl))) return { type: 'slot', die: guard[0].n, to: 'defense', seat: state.cur };
         if (free.length && !state.noMove && pending < need && state.slots.length < state.maxSlots) {
           const short = need - pending;
           // Poltergeist: keep a 6 back to destroy an anchor with.
@@ -1820,9 +1900,20 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           const fit = expert && covering.length > 1
             ? [...covering].sort((x, y) => dieUse(pl, x.v) - dieUse(pl, y.v) || x.v - y.v)[0]
             : [...movers].reverse().find((d) => d.v >= short) ?? movers[0];
+          // Where that walk would end: in the way of a blow, the last die isn't for walking there with no guard (a white die
+          // can still guard); at Death's Door, don't walk into one at all (playtest, 2026-12-28).
+          if (expert && !off('BOT_STOP') && night && !fleeing && !carrying && !spacing && pl.order?.kind !== 'attack' && near
+            && (hurtMost(pl) || (free.length === 1 && !(pl.white > 0) && defenseValue(pl, null, { state, board }) <= 0))
+            && !strikes(pl, pl.pos) && strikes(pl, walkEnd(pl, near.c, pending + fit.v, hunting ? 1 : 0))) {
+            if (pending > 0 && !strikes(pl, walkEnd(pl, near.c, pending, hunting ? 1 : 0))) return { type: 'move', seat: state.cur };
+            if (canDef && guard.length) return { type: 'slot', die: guard[0].n, to: 'defense', seat: state.cur };
+            return null;
+          }
           // Keep one die back from a long walk when a monster is about (Defense).
           if (!(monster && free.length === 1 && state.slots.length && canDef && !hunting)) return { type: 'slot', die: fit.n, to: 'move', seat: state.cur };
         }
+        // More white dice saved than a fight needs: one to walk with.
+        if (expert && !off('BOT_WHITEWALK') && !free.length && need > pending && !state.noMove && state.slots.length < state.maxSlots && pl.white > WHITE_WALK && canRollWhite(pl) && !fleeing) return { type: 'rollWhite', seat: state.cur };
         if (pending > 0 && !state.noMove) return { type: 'move', seat: state.cur };
         // Done moving: reload a fired gun with the lowest die that will do (unless the monster is about to strike: Defense first).
         if (!threat) {
@@ -1904,7 +1995,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     } else if (mine && averageOk && p >= 0.5) want = 'average';
     return answerOf(pl) === want ? null : { type: 'answer', answer: want, seat: state.cur };
   }
-  function bestAttack(pl, ready, onlyKills = false) {
+  function bestAttack(pl, ready, onlyKills = false, least = 0) {
     let best = null;
     // The Manananggal's legs (manananggal.js): a salt or fire blow in reach of them goes on them while they stand.
     if (MANANANGGAL_LEGS > 0) {
@@ -1979,7 +2070,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const bfP = backfireOn(state, pl, a) / 6;
       if (bfP && Object.values(pl.injuries ?? {}).some((v) => v >= DEATHS_DOOR)) continue;
       if (bfP) through *= 1 - bfP;
-      const weak = isWeakTo(state, m, a.kind) ? 4 * (fx.weakHits ?? 1) * (1 - bfP) : 0;
+      const weak = isWeakTo(state, m, a.kind) && !spentTrack(m, fx.weakHits ?? 1) ? 4 * (fx.weakHits ?? 1) * (1 - bfP) : 0;
       // (2026-12-04: Stigmata, Inferno, Pyre and Word of Unmaking had gone unplayed: damage over time and a lowered
       // guard are worth about what they add; Stop the Clock when its next action would strike someone.)
       const firstHits = (previewRoute(state, board, m)[0]?.strikes.length ?? 0) > 0;
@@ -2008,11 +2099,71 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
         const held = state.players.some((o) => !o.dead && !o.escaped && o.pos >= 0 && besideFree(o, m.pos).some((c) => distTo(c)[o.pos] >= 0 && distTo(c)[o.pos] <= ANKOU_CLOSE_IN));
         through = (through > 0 || a.kind === 'crystal') && !m.shy && !m.steady && !m.wheelOff && held ? 5 : 0;
       }
-      const score = through + weak + support + crowd + hide + wake - bfP * 4 - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0);
+      const worth = through + weak + support + crowd + hide + wake;
+      // (Nothing to show for it: not worth a die, however good they are at it. Playtest, 2026-12-28.)
+      if (worth <= 0 && !off('BOT_IDLE')) continue;
+      const score = worth - bfP * 4 - (a.limit === 'breaks' && through < 6 ? 3 : 0) + (a.stat && best0.has(a.stat.id) ? 0.25 : 0)
+        - (fx.pull && !(m.hp !== null && through >= m.hp) && !off('BOT_PULL') ? spoils(pl, m) : 0);
       if (onlyKills && !(m.hp !== null && through >= m.hp)) continue;
-      if (score > 0 && (!best || score > best.score)) best = { score, action };
+      if (score > least && (!best || score > best.score)) best = { score, action };
     }
     return best?.action ?? null;
+  }
+  // A weakness hit that would change nothing: an interruption when it is interrupted already, or, with no health to wear
+  // down (the Pontianak, the Jiangshi), a track with nothing left on it.
+  function spentTrack(m, n) {
+    if (off('BOT_IDLE')) return false;
+    const next = (MONSTER_BY_ID[m.kind].weaknessTrack ?? []).find((w, i) => w.hits !== null && !(m.trackDone ?? []).includes(i));
+    if (!next) return m.hp === null && faces(m);
+    return !!m.mods?.interrupted && next.text === 'Interrupt this turn' && (m.weakHits ?? 0) + n >= next.hits;
+  }
+  // Dragging it to me would take it from teammates beside it, or off a trap of ours.
+  function spoils(pl, m) {
+    const mates = state.players.some((p) => p !== pl && !p.dead && !p.escaped && !p.dying && p.pos >= 0 && cellRange(g, p.pos, m.pos) <= RANGE.close);
+    const trap = (state.hazards ?? []).some((h) => h.by === 'player' && !h.used && h.id !== 'flood' && catches(h, m) && cellRange(g, h.cell, m.pos) <= 3);
+    return cellRange(g, pl.pos, m.pos) > RANGE.close && (mates || trap) ? 6 : 0;
+  }
+  // --- white dice and guarding (designer's playtest, 2026-12-28: they hoarded them, searched and fought with no guard, and
+  // threw eight away in one turn) ---
+  const WHITE_WALK = 4, SEARCH_BLOCK = 4;
+  const inHand = () => state.pool.map((d, n) => ({ ...d, n })).filter((d) => !d.spent && !state.slots.includes(d.n) && !state.defSlots.includes(d.n)).sort((a, b) => b.v - a.v);
+  const canRollWhite = (pl) => pl.white > 0 && !state.deathsDoor && !state.encumbered && state.phase !== 'idle';
+  // What Defense would hold with this die in it too.
+  const blocks = (pl, d) => defenseValue({ ...pl, defense: [...(pl.defense ?? []), { ...state.pool[d.n] }] }, null, { state, board });
+  // Badly hurt with a blow coming that Defense doesn't hold: the last die (nothing left after `act`, no white dice) guards.
+  function guardFirst(pl, act = null) {
+    if (off('BOT_LAST') || state.defSlots.length >= state.maxDefense || canRollWhite(pl)) return false;
+    if (Math.max(0, ...Object.values(pl.injuries ?? {})) < 2) return false;
+    const free = inHand(), left = act ? free.filter((d) => !(act.dice ?? [act.die]).includes(d.n)) : [];
+    if (left.length || !free.length) return false;
+    const need = threatOn(pl);
+    return need > 0 && defenseValue(pl, null, { state, board }) < need && blocks(pl, free[0]) * 2 >= need;
+  }
+  // One more white die now: would most rolls land a blow worth having? (One is kept for the guard.)
+  function whiteBlow(pl) {
+    if (off('BOT_WHITEBLOW') || state.phase !== 'slotting' || !canRollWhite(pl) || playerHas(pl, 'impatient')) return false;
+    if (pl.white <= (threatOn(pl) > defenseValue(pl, null, { state, board }) ? 2 : 1) || !state.monsters.some((m) => m.pos >= 0)) return false;
+    const was = state.pool;
+    let good = 0;
+    try {
+      for (let v = 1; v <= 6; v++) {
+        state.pool = [...was, { kind: 'white', v }];
+        if (bestAttack(pl, skillStatus(state, board, pl).filter((e) => e.status === 'now' && e.action && !e.manual && !wasted(e)), false, 1.5)) good++;
+      }
+    } finally { state.pool = was; }
+    return good >= 3;
+  }
+  // About to search: an Attack Obol does up to 6. A white die to guard with (two rolls at most) when there are some to
+  // spare or they are hurt; hurt, or leading a survivor, any die in hand.
+  function searchGuard(pl) {
+    if (!expert || off('BOT_SEARCHGUARD') || state.defSlots.length >= state.maxDefense || defenseValue(pl, null, { state, board }) >= SEARCH_BLOCK) return null;
+    const hurt = Object.values(pl.injuries ?? {}).some((v) => v > 0) || (state.rescues ?? []).some((r) => r.status === 'following' && r.seat === pl.seat);
+    const free = inHand().filter((d) => hurt || d.kind === 'white').sort((a, b) => a.v - b.v);
+    const good = free.find((d) => blocks(pl, d) >= SEARCH_BLOCK), key = `${state.turn}:${state.cur}`;
+    if (memo.searchRolls?.key !== key) memo.searchRolls = { key, n: 0 };
+    if (!good && canRollWhite(pl) && (hurt || pl.white > 2) && memo.searchRolls.n < 2) { memo.searchRolls.n++; return { type: 'rollWhite', seat: state.cur }; }
+    const d = good ?? free.at(-1);
+    return d ? { type: 'slot', die: d.n, to: 'defense', seat: state.cur } : null;
   }
   // The team's lights, before anything else is spent (lights.js; designer, 2026-12-27). A light costs a die: only with
   // another left over for what it helps.
@@ -2194,12 +2345,29 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     // The pool as it counts now (designer, 2026-12-08: light, fear, stat and the TOC's Fighting; combat.js defenseCalc).
     const have = defenseValue(pl, null, { state, board });
     if (have >= need) return null;
-    if (state.defSlots.length < state.maxDefense) {
-      const pick = free.filter((d) => !(sc6(pl) && d.v === 6) && d.n !== sealKeep(pl, free));
-      if (pick.length > (adjacent ? 1 : 0)) return { type: 'slot', die: pick[0].n, to: 'defense', seat: state.cur };
+    const pick = free.filter((d) => !(sc6(pl) && d.v === 6) && d.n !== sealKeep(pl, free));
+    if (off('BOT_WHITE')) {   // (as it was, for comparing)
+      if (state.defSlots.length < state.maxDefense && pick.length > (adjacent ? 1 : 0)) return { type: 'slot', die: pick[0].n, to: 'defense', seat: state.cur };
+      return pl.white > 0 && !state.deathsDoor && state.phase !== 'idle' ? { type: 'rollWhite', seat: state.cur } : null;
     }
-    if (pl.white > 0 && !state.deathsDoor && state.phase !== 'idle') return { type: 'rollWhite', seat: state.cur };
-    return null;
+    const more = canRollWhite(pl), roll = () => { memo.bracing = `${state.turn}:${state.cur}`; return { type: 'rollWhite', seat: state.cur }; };
+    const mine = pick.length > (adjacent ? 1 : 0);
+    // A Defense slot free: the lowest die that holds, else the highest; first a white die, if a better roll is likely.
+    if (state.defSlots.length < state.maxDefense) {
+      if (!mine) return more ? roll() : null;
+      const by = pick.map((d) => ({ d, b: blocks(pl, d) })).sort((a, b) => a.d.v - b.d.v);
+      const holds = by.find((x) => x.b >= need), top = by.reduce((a, x) => (x.b >= a.b ? x : a));
+      if (!holds && more && top.d.v <= 3) return roll();
+      return { type: 'slot', die: (holds ?? top).d.n, to: 'defense', seat: state.cur };
+    }
+    // Full, and it doesn't hold: only a clearly better die is worth changing it for (one locked in stays).
+    const low = state.defSlots.filter((n) => !(state.defLocked ?? []).includes(n) && !state.pool[n].spent).sort((a, b) => state.pool[a].v - state.pool[b].v)[0];
+    if (low === undefined) return null;
+    // (By what it would hold, not its pips: Doomed, a 6 counts 1.)
+    const rest = state.defSlots.filter((n) => n !== low).map((n) => ({ ...state.pool[n] }));
+    const swapped = mine ? Math.max(...pick.map((d) => defenseValue({ ...pl, defense: [...rest, { ...state.pool[d.n] }] }, null, { state, board }))) : 0;
+    if (mine && swapped >= have + 2) return { type: 'slot', die: low, to: 'defense', seat: state.cur };
+    return more && state.pool[low].v <= 2 ? roll() : null;
   }
   // The brews (brews.js): healing two tiers or more at once, a flask that finishes the monster, and with Obols to spare
   // whatever helps this very round. `keep`: how many Obols must be left after it (for heals). None while an Obol of
@@ -2280,5 +2448,10 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     }
     return { cell: to.c, path, order: pl.order?.kind ?? null, monster: fighting ? state.monsters.find((m) => m.pos === to.c)?.kind ?? null : null };
   }
-  return { act: (s) => { state = s; return act(); }, plan: (s) => { state = s; return plan(); } };
+  // Is there anything to search round `cell` for this one, as far as the team knows (play/orders.js asks before giving the order)?
+  const canSearch = (seat, cell) => {
+    const pl = state.players[seat], near = (i) => inSearch(g, { cell }, i);
+    return finds(pl, near).length > 0 || explore(pl).some((i) => near(i) && distTo(i)[pl.pos] > 0);
+  };
+  return { canSearch: (s, seat, cell) => { state = s; return canSearch(seat, cell); }, act: (s) => { state = s; return act(); }, plan: (s) => { state = s; return plan(); } };
 }
