@@ -41,6 +41,8 @@ this file is the working guide.
 - **The cost of a win counts** (designer, 2026-12-16; `docs/MONSTER_DESIGN.md` §1.3a): injuries go home (slow healing,
   back-to-back Operations), so a bloody win is barely better than a loss. Report the playtest's clean wins and the
   deaths / tiers / Death's Door per win beside every win table (`CLEAN_TIERS=n` sets the clean limit, default 4).
+- Campaign playtest (play the campaign as a person would, and list what needs fixing): follow `docs/CAMPAIGN_PLAYTEST.md`;
+  findings go in `docs/playtests/`.
 - Balance protocol: `node tools/balance.mjs 4 [grades=D,C,B,A,S,SS] [monsters=all]` (4 games, 10% of the old 40). Only a full run
   (all monsters, D to SS) rewrites `docs/BALANCE.md`; a partial run just prints.
 - Long runs: use 4 parallel processes (4 cores), split by monster, run in the background. Give each background

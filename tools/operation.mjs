@@ -44,6 +44,9 @@ function boardFor(night) {
   }
   return createBoard(gridFromMap(map).grid);
 }
+// What went wrong in the machinery, not the hunt: moves the rules turned down, nights that never ended, crashes.
+const anomalies = new Map();
+const odd = (what) => anomalies.set(what, (anomalies.get(what) ?? 0) + 1);
 function playNight(board, setup) {
   const { state } = newGame(board, setup);
   const bot = makeBot(board, { expert: true });
@@ -51,8 +54,10 @@ function playNight(board, setup) {
   for (let k = 0; k < 40000 && state.phase !== 'over' && state.round <= 60; k++) {
     const a = bot.act(publicState(state)) ?? { type: 'end', seat: state.cur };
     const r = applyAction(state, board, a);
+    if (!r.ok) odd(`rejected ${a.type}: ${r.reason ?? r.error ?? '?'} (${state.mystery?.monster})`);
     if (!r.ok && a.type !== 'end') { if (++fails > 40) { fails = 0; } if (!applyAction(state, board, { type: 'end', seat: state.cur }).ok) break; }
   }
+  if (state.phase !== 'over') odd(`unfinished night: round ${state.round}, ${state.phase} (${state.mystery?.monster}, seed ${setup.seed})`);
   return state;
 }
 function runOp(def, run) {
@@ -87,7 +92,7 @@ console.log('|---|---|---|---|---|---|---|---|');
 const t0 = Date.now();
 for (const def of OPS) {
   const res = [];
-  for (let run = 0; run < RUNS; run++) { seedN = (run + 1) * 2654435761 >>> 0; res.push(runOp(def, run)); }
+  for (let run = 0; run < RUNS; run++) { seedN = (run + 1) * 2654435761 >>> 0; try { res.push(runOp(def, run)); } catch (e) { odd(`crash in ${def.id} run ${run}: ${e.stack.split('\n').slice(0, 3).join(' ')}`); } }
   const done = res.filter((r) => r.done);
   const lostOn = {};
   for (const r of res) if (!r.done) { const k = r.nights.length; const m = r.nights.at(-1)?.monster ?? '?'; lostOn[k] = (lostOn[k] ?? 0) + 1; void m; }
@@ -95,3 +100,4 @@ for (const def of OPS) {
   console.log(`| ${def.name} (${def.id}) | ${def.series} | ${def.nights.length} | ${GRADE ?? (def.series === 'starter' ? 'starters' : SERIES_BY_ID[def.series].rank)} | ${done.length}/${RUNS} (${Math.round(100 * done.length / RUNS)}%) | ${avg(res.map((r) => r.won))} | ${avg(done.map((r) => r.dead))} / ${avg(done.map((r) => r.tiers))} | ${Object.entries(lostOn).map(([k, v]) => `${k}: ${v}`).join(', ') || '-'} |`);
 }
 console.log(`\n${OPS.length} Operations, ${RUNS} runs each (${Math.round((Date.now() - t0) / 1000)}s)`);
+console.log(anomalies.size ? `Anomalies:\n${[...anomalies].map(([k, v]) => `- ${v}x ${k}`).join('\n')}` : 'No anomalies.');
