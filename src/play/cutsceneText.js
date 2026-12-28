@@ -6,5 +6,5 @@ export const LINES = {
   'rescue.1': 'The life of a hunter is hard, painful, and often short.',
   'rescue.2': 'I see it! I have a clear shot!',
   'rescue.3': 'He\'s still alive. He\'s tougher than he looks.',
-  'rescue.4': 'Careful moving him. Someone will probably want to learn what he saw.',   // "Someone": a name to come (designer)
+  'rescue.4': 'Careful moving him. Hypnos will probably want to learn what he saw.',
 };
