@@ -63,6 +63,7 @@ import { factoryMap } from '../game/home/factory.js';
 import { startRaid, endRaid } from '../game/profile.js';
 import { incursionChance } from '../game/home/incursion.js';
 import { rosterMax } from '../game/home/base.js';
+import { operationPicks } from '../game/home/costs.js';
 import { matHTML } from '../play/cardText.js';
 import { showCharacter } from '../render/characterPreview.js';
 import { PLAYER, DEV } from './edition.js';
@@ -1025,6 +1026,8 @@ function nightsHTML(missions, at = -1) {
 // The Operations ladder (cards/operations.js; designer, 2026-12-20): every Operation of every series, its nights shown
 // in full, what its first completion saves, and what is still locked.
 const nightLine = (n) => `${n.kind === 'cleanup' ? `Cleanup: the ${esc(monsterName(n.monster))}` : 'Investigation'} <span class="op-stars">${esc(starLabel(nightStars(n)))}</span><small>${n.kind === 'cleanup' ? 'From midnight, the monster known' : 'Find it out first'} · ${esc(mapName(n.map))}</small>`;
+// The gear a finished Operation brings home (costs.js; designer, 2026-12-28: more the longer it is).
+const gearLine = (o) => { const t = operationPicks(o.nights.length, true); return ` · keep ${t.picks} of the cards you find, ${t.open} of them your choice of what you still carry`; };
 function rewardLine(def) {
   const w = rewardFor(def);
   return w.higher ? `First completion: a survivor a grade up, <b>${w.rating}</b> (Power ${w.power[0]}-${w.power[1]})`
@@ -1051,7 +1054,7 @@ function showOperations() {
           return `<button class="op-card${ok ? '' : ' locked'}${n ? ' done' : ''}" data-op="${o.id}" ${ok ? '' : 'disabled'}>
             <span class="op-head"><b>${esc(o.name)}</b><span>${o.nights.length} nights${n ? ` · ✓ done${n > 1 ? ` ×${n}` : ''}` : ok ? '' : ' · 🔒 finish the one before'}</span></span>
             ${ok ? `${o.blurb ? `<small class="op-blurb">${esc(o.blurb)}</small>` : ''}<ol class="op-nights">${o.nights.map((x) => `<li>${nightLine(x)}</li>`).join('')}</ol>
-            <small class="op-reward">${n ? 'Its survivor has been saved.' : rewardLine(o)}</small>` : ''}</button>`;
+            <small class="op-reward">${n ? 'Its survivor has been saved.' : rewardLine(o)}${gearLine(o)}</small>` : ''}</button>`;
         }).join('') : '<p class="screen-note">🔒 Finish the series before to open it.</p>'}</section>`;
     }).join('')}`, (el) => {
     el.querySelector('[data-back]').addEventListener('click', showMissions);
@@ -1086,7 +1089,7 @@ function showOperationSetup(opId) {
     <h2 class="screen-title">${esc(def.name)}</h2>
     ${def.blurb ? `<p class="screen-note">${esc(def.blurb)}</p>` : ''}
     <ol class="op-nights">${def.nights.map((x) => `<li>${nightLine(x)}</li>`).join('')}</ol>
-    <p class="screen-note op-reward">${completions(prof, def.id) ? 'Done before: no survivor this time, the Obols and the pile as ever.' : rewardLine(def)}.</p>
+    <p class="screen-note op-reward">${completions(prof, def.id) ? 'Done before: no survivor this time, the Obols and the pile as ever' : rewardLine(def)}${gearLine(def)}.</p>
     <h3 class="screen-sub">The squad <small id="opCount"></small></h3>
     <p class="screen-note">${seats ? `Up to ${MAX_HUNTERS} go out each night and ${seats} sit in the van's TOC: you pick who does which before every night.` : `Up to ${MAX_HUNTERS}, every night. (Fit TOC seats at the Mechanic Shop and you can bring more, and pick who goes out each night.)`}
       Each takes their Armory piece for the whole Operation.</p>

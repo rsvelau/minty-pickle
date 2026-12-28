@@ -67,8 +67,8 @@ edition can show everything.
 ## The end
 | Outcome | When | Obols | Equipment found | Survivors |
 |---|---|---|---|---|
-| Complete | every night won | in hand + the stars' bonus of every night + **half that bonus again** (Proposed) | the pile of every card found | the ladder's reward (first time) + those brought to the van |
-| Called off | the player, between nights | in hand + the nights' bonus | the pile | those brought to the van |
+| Complete | every night won | in hand + the stars' bonus of every night + **half that bonus again** (Proposed) | the pile of every card found: keep 2 a night, +1 (5 / 7 / 9 / 11), one a night by name | the ladder's reward (first time) + those brought to the van |
+| Called off | the player, between nights | in hand + the nights' bonus | the pile: keep 2 a night won | those brought to the van |
 | Failed | a night lost (or everyone dead) | the nights' bonus only | lost | as above |
 | Abandoned | given up mid-night | the nights' bonus only; that night's hunters Demoralized, its deaths don't stand | lost | as above |
 

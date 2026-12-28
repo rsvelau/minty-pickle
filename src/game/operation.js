@@ -36,6 +36,7 @@ import { stolenObols } from './redMonarch.js';
 import { settleGame, findInRoster, DEMORALIZED_GAMES, REVIVED_MAX_TIER } from './roster.js';
 import { seeded } from './home/base.js';
 import { loadoutFor, settleLoadout, newPick, carriedOf } from './home/gear.js';
+import { operationPicks } from './home/costs.js';
 import { spoilsFor } from './gremlin.js';
 import { starBonus, markSettled, hashId, homeDay, tidyPending, beginGame, refreshSeats } from './profile.js';
 
@@ -268,7 +269,7 @@ export function settleOperation(profile, outcome, { seed = (Math.random() * 2 **
     const held = standing(op).flatMap((x) => op.carry[x]?.equipment ?? []).concat(op.dead.flatMap((x) => op.carry[x]?.equipment ?? []))
       .map((it) => it.loadout).filter(Boolean);
     const lines = settleLoadout(profile, { outcome: outcome === 'abandoned' ? 'lost' : kept ? 'won' : 'lost', players: op.squad.map((x) => ({ character: x, dead: op.dead.includes(x) })), held }, r);
-    if (kept && op.found.length) record.pile = newPick(profile, op.found, r, op.squad.flatMap((x) => carriedOf(op.carry[x]?.equipment)));
+    if (kept && op.found.length) record.pile = newPick(profile, op.found, r, op.squad.flatMap((x) => carriedOf(op.carry[x]?.equipment)), operationPicks(won, outcome === 'complete'));
     // Away the whole time: no healing, no Watch; a day at the base for every night played, one Incursion roll.
     record.home = homeDay(profile, { played: op.squad, stars: maxStars, r, days: Math.max(1, played), fight: true });
     record.home.lines.unshift(...lines);

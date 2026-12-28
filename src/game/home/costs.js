@@ -90,7 +90,12 @@ export const TRAIN = { D: { days: 1, obols: 2 }, C: { days: 2, obols: 4 }, B: { 
 export const TRAIN_MAX = 4;
 
 // --- Field gear (docs/FIELD_GEAR_SPEC.md) ---------------------------------------------------------------------------
-export const PICKS = 3;
+// How many of the found cards come home (designer, 2026-12-28: fewer for a single night, more for an Operation, growing with
+// its length): two a night, and one more for finishing the Operation. (It was 3 for either.) One of them for every night
+// won may be a card the team still carried, by name.
+export const PICKS = 2;
+export const PICKS_COMPLETE = 1;
+export const operationPicks = (won, complete) => ({ picks: PICKS * Math.max(1, won) + (complete ? PICKS_COMPLETE : 0), open: Math.max(1, won) });
 export const ARMORY_CAPACITY = [0, 12, 20, 32, 48];
 export const SALVAGE = { common: 1, uncommon: 2, rare: 4, epic: 6, legendary: 10 };   // +1 per quality step
 export const FUSE_SCRAP = [2, 6];   // x the Salvage value: +0 → +1, +1 → +2

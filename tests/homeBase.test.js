@@ -209,7 +209,7 @@ test('settling a game is a day: renovations finish, the pile waits on a win, the
   assert.equal(p.home.day, 1);
   assert.equal(p.home.stations.library.level, 1);
   assert.equal(rec.pile.cards.length, 5);
-  assert.equal(rec.pile.picks, 3);
+  assert.equal(rec.pile.picks, 2);
   assert.equal(p.pending.pile, rec.pile);
   p.home.stations.dorm.level = 2; p.obols = 0;
   // A lost hunt: no pile.

@@ -348,15 +348,15 @@ export function pileHTML(prof) {
   // First, one card the team carried, by name (designer, 2026-12-28): listed by name, so its place in the pile isn't told.
   if (pick.open && !pick.done) {
     const seen = new Set();
-    const mine = pick.cards.map((c, k) => ({ c, k })).filter(({ c }) => c.carried && !seen.has(`${c.cardId}:${c.quality}`) && seen.add(`${c.cardId}:${c.quality}`))
+    const mine = pick.cards.map((c, k) => ({ c, k })).filter(({ c, k }) => c.carried && !pick.taken.includes(k) && !seen.has(`${c.cardId}:${c.quality}`) && seen.add(`${c.cardId}:${c.quality}`))
       .sort((a, b) => cardName(a.c).localeCompare(cardName(b.c)));
     return `<section class="rw-block"><h3 class="screen-sub">What the team carried</h3>
-      <p class="screen-note">Choose 1 card to keep. Then pick ${left - 1} blind from the rest of the ${pick.cards.length} the team found.</p>
+      <p class="screen-note">Choose ${pick.open} card${pick.open === 1 ? '' : 's'} to keep${pick.taken.length ? ' now' : ''}.${left > pick.open ? ` Then pick ${left - pick.open} blind from the rest of the ${pick.cards.length} the team found.` : ''}</p>
       <div class="hb-pile">${mine.map(({ c, k }) => {
         const ra = rarityOf(EQUIPMENT_BY_ID[c.cardId]);
         return `<button class="hb-card up${c.quality ? ' foil' : ''}${ra.label === 'Legendary' ? ' legend' : ''}" style="--r:${ra.colour}" data-keep="${k}"><b>${esc(cardName(c))}</b><small>${esc(ra.label)}</small></button>`;
       }).join('')}</div>
-      <div class="hb-pile-foot"><button data-keep-none>Pick all ${left} blind instead</button></div></section>`;
+      <div class="hb-pile-foot"><button data-keep-none>${pick.taken.length ? `Pick the other ${left} blind` : `Pick all ${left} blind instead`}</button></div></section>`;
   }
   return `<section class="rw-block"><h3 class="screen-sub">What the team found · ${pick.cards.length} cards</h3>
     <p class="screen-note">${pick.done ? (pick.rescue ? 'The Library can rescue one of the ones that got away.' : 'The ones you didn\'t take are gone.') : `Pick ${left} blind${pick.peeks - pick.peeked.length > 0 ? ` (peek at ${pick.peeks - pick.peeked.length} first: hold Shift or use Peek)` : ''}.`}</p>

@@ -20,21 +20,24 @@ run and star rating is unchanged; the pure rules stay deterministic and replayab
   Alchemy's Equipment recipe, Scouting and Care Package cards all count. **Your loadout items are not in the pile:** they come
   home automatically (broken ones come back Broken, to be repaired). **Open:** nothing for the build session to
   decide here: confirmed by the designer (2026-12-09).
-- **One open pick** (designer, 2026-12-28): the first of the three picks is a card the team still **carried** at the end,
-  chosen by name; it comes home identified and never Cursed. The other two are blind, as below. The player may pass and
-  pick all three blind; with nothing carried, all three are blind.
-- **Reveal flow:** the pile is shuffled and laid out face-down. You **pick three blind**; each flips as you take it
+- **How many** (designer, 2026-12-28: fewer for a single night, more for an Operation, by its length; `costs.js`
+  `operationPicks`; it was 3 for either): **2** after a single hunt; an Operation gives **2 a night won, +1 for finishing
+  it** (2 / 3 / 4 / 5 nights: 5 / 7 / 9 / 11). Called off: 2 a night won, at least 2. The mission list says how many.
+- **Open picks** (designer, 2026-12-28): the first pick (on an Operation, one for every night won) is a card the team still
+  **carried** at the end, chosen by name; it comes home identified and never Cursed. The others are blind, as below. The
+  player may pass and pick them blind too; with nothing carried, all are blind.
+- **Reveal flow:** the pile is shuffled and laid out face-down. You **pick the rest blind**; each flips as you take it
   (rarity light, a foil shimmer on +1/+2, a flourish for Legendary). Then **every card you didn't take flips** and
   is gone ("the ones that got away").
 - **Online (decided):** everyone picks **separately** from the same shuffled pile (one server seed), each into their **own
   Armory** (never the host's); the same card can be taken by several players (a copy each, as survivors are).
-- **If the pile has three or fewer cards you keep them all.**
+- **If the pile has no more cards than you have picks, you keep them all.**
 - **Proposed ways to bend the odds** (each tied to a station's staffed average, B/A/S/SS = 1/2/3/4 steps):
   - **Situation Room (Sleuthing):** peek at that many face-down cards before picking.
   - **Dispatch (Speed):** +1 pick at S, +2 at SS.
   - **Library (Arcane):** after your picks, rescue **one** revealed card once (A and up).
 - **Measure first:** the build session instruments how many Equipment cards a hunt actually collects (a playtest counter) and
-  tunes picks (3) and these bonuses so a pile is roughly 3 to 5 times the picks.
+  tunes the picks and these bonuses so a pile is roughly 3 to 5 times the picks.
 
 ## 3. What a card in the Armory is
 A **stack**: `{ cardId, quality: 0|1|2, state: 'known'|'unidentified'|'cursed'|'broken', count }`. Stacks merge on

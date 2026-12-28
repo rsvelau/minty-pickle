@@ -115,7 +115,7 @@ stars fade out on the way down.
   lives in an old factory between hunts, a 3D board of its own (each station's bay drawn by its level; tap a station to
   use it; the people at home wander, pace, think, tinker and sleep there). Twelve stations to renovate, upgrade and staff (Mechanic Shop, Sanctuary, Apothecary, Library, Armory,
   Pawn Shop, Guard Post, Situation Room, Dispatch, Training Yard, the altar, a two-wide Dormitory); every settled game is a
-  day. Field gear: a won hunt's found Equipment is a face-down pile, pick 3; the Armory identifies, fuses, trades up,
+  day. Field gear: a won hunt's found Equipment is a face-down pile, pick 2 (an Operation: 2 a night won and 1 for finishing it); the Armory identifies, fuses, trades up,
   salvages; one piece per character goes on the hunt. Raids (Incursions) now and then while the team is out, fought on
   the factory board (move and hit with each defender, or let the bots play it out).
   `HOME_BASE=1` in tools/playtest.mjs measures the purse and the pile; `node tools/incursion.mjs` the raids.

@@ -42,37 +42,37 @@ test('clearance: by rarity, +1 grade per quality step; above it a card comes Uni
   assert.equal(findStack(p.home, stackKey(known('pipe-wrench'))).count, 2, 'the Library identified the waiting one');
 });
 
-test('the pile and the pick: three blind picks, peeks and a rescue from the base; three or fewer, keep them all', () => {
+test('the pile and the pick: two picks, peeks and a rescue from the base; two or fewer, keep them all', () => {
   const p = rich();
   const found = EQUIPMENT_CARDS.filter((c) => (c.rarity ?? 'common') === 'common').slice(0, 10).map((c) => ({ id: c.id, quality: 0 }));
   const pick = newPick(p, found, seeded(2));
   assert.equal(pick.cards.length, 10);
-  assert.equal(pick.picks, 3);
+  assert.equal(pick.picks, 2);
   assert.equal(pick.peeks, 0);
   assert.equal(peekPile(pick, 0).ok, false, 'no Situation Room: no peeks');
-  for (const k of [4, 2, 7]) assert.equal(pickPile(p, pick, k).ok, true);
+  for (const k of [4, 2]) assert.equal(pickPile(p, pick, k).ok, true);
   assert.equal(picksLeft(pick), 0);
   assert.equal(pick.done, true);
   assert.equal(pickPile(p, pick, 0).ok, false);
-  assert.equal(armoryCount(p.home), 3);
-  // Peeks (Situation Room), a 4th pick (Dispatch at S), a rescue (Library at A).
+  assert.equal(armoryCount(p.home), 2);
+  // Peeks (Situation Room), a 3rd pick (Dispatch at S), a rescue (Library at A).
   const q = rich();
   staff(q, 'situation', 'monica', 'A', 'sleuthing');
   staff(q, 'dispatch', 'mikey', 'S', 'speed');
   staff(q, 'library', 'susan', 'A', 'arcane');
   const big = newPick(q, found, seeded(3));
   assert.equal(big.peeks, 2);
-  assert.equal(big.picks, 4);
+  assert.equal(big.picks, 3);
   assert.equal(peekPile(big, 1).ok, true);
   assert.equal(peekPile(big, 2).ok, true);
   assert.equal(peekPile(big, 3).ok, false);
-  for (const k of [0, 1, 2, 3]) pickPile(q, big, k);
+  for (const k of [0, 1, 2]) pickPile(q, big, k);
   assert.equal(rescuePile(q, big, 9).ok, true);
   assert.equal(rescuePile(q, big, 8).ok, false, 'once');
-  assert.equal(armoryCount(q.home), 5);
-  const small = newPick(rich(), found.slice(0, 3), seeded(4));
+  assert.equal(armoryCount(q.home), 4);
+  const small = newPick(rich(), found.slice(0, 2), seeded(4));
   assert.equal(small.done, true);
-  assert.equal(small.taken.length, 3);
+  assert.equal(small.taken.length, 2);
 });
 
 test('Cursed cards: Uncommon and up, +1 for free, always Unidentified; identified, the curse is a quirk; the Sanctuary lifts it', () => {

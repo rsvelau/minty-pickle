@@ -13,6 +13,7 @@ import { cardFits } from '../src/game/cluePlaces.js';
 import { makeBot } from '../src/game/bot.js';
 import { EQUIPMENT_BY_ID, EQUIPMENT_CARDS } from '../src/game/cards/equipment.js';
 import { newProfile } from '../src/game/profile.js';
+import { operationPicks } from '../src/game/home/costs.js';
 import { newPick, pickPile, chooseCarried, carriedOf, picksLeft, dealPile } from '../src/game/home/gear.js';
 import { seeded } from '../src/game/home/base.js';
 
@@ -102,6 +103,26 @@ test('companions: no card to someone without the dice for it, and never a gift s
   assert.ok(y.type !== 'give' || b.inventory.equipment[y.item].id !== three.id);
 });
 
+test('an Operation brings home more cards the longer it is, one a night by name (designer, 2026-12-28)', () => {
+  assert.deepEqual([2, 3, 4, 5].map((n) => operationPicks(n, true).picks), [5, 7, 9, 11]);
+  assert.deepEqual(operationPicks(3, false), { picks: 6, open: 3 }, 'called off after three');
+  assert.deepEqual(operationPicks(0, false), { picks: 2, open: 1 }, 'called off with nothing won');
+  const p = newProfile('O');
+  const found = EQUIPMENT_CARDS.slice(0, 14).map((c) => ({ id: c.id, quality: 0 }));
+  const pick = newPick(p, found, seeded(6), carriedOf(found.slice(0, 3)), operationPicks(2, true));
+  assert.equal(pick.open, 2);
+  const mine = pick.cards.map((c, k) => (c.carried ? k : -1)).filter((k) => k >= 0);
+  assert.ok(chooseCarried(p, pick, mine[0]).ok);
+  assert.equal(chooseCarried(p, pick, mine[0]).ok, false, 'not the same one twice');
+  assert.ok(chooseCarried(p, pick, mine[1]).ok);
+  assert.equal(pick.open, 0);
+  assert.equal(picksLeft(pick), 3);
+  // Fewer cards than picks: all of them, and what they carried comes home identified.
+  const q = newProfile('P'), all = newPick(q, found.slice(0, 4), seeded(1), carriedOf(found.slice(0, 1)), operationPicks(2, true));
+  assert.ok(all.done && all.taken.length === 4 && !all.open);
+  assert.equal(q.home.armory.find((s) => s.cardId === found[0].id).state, 'known');
+});
+
 test('the pick: one card the team carried, by name; the rest blind', () => {
   const p = newProfile('G');
   const found = EQUIPMENT_CARDS.filter((c) => c.rarity && c.rarity !== 'common').slice(0, 8).map((c) => ({ id: c.id, quality: 0 }));
@@ -114,14 +135,14 @@ test('the pick: one card the team carried, by name; the rest blind', () => {
   assert.equal(chooseCarried(p, pick, k === 0 ? 1 : 0).ok, false, 'only what they carried');
   assert.ok(chooseCarried(p, pick, k).ok);
   assert.equal(p.home.armory.find((s) => s.cardId === found[3].id).state, 'known');
-  assert.equal(picksLeft(pick), 2);
+  assert.equal(picksLeft(pick), 1);
   assert.equal(chooseCarried(p, pick, k).ok, false, 'once');
-  for (const n of [0, 1, 2].filter((n) => n !== k).slice(0, 2)) assert.ok(pickPile(p, pick, n).ok);
+  for (const n of [0, 1, 2].filter((n) => n !== k).slice(0, 1)) assert.ok(pickPile(p, pick, n).ok);
   assert.ok(pick.done);
-  // Passed: three blind. Nothing carried: as it always was.
+  // Passed: both blind. Nothing carried: as it always was.
   const q = newPick(newProfile('H'), found, seeded(6), carried);
   assert.ok(chooseCarried(p, q, null).ok);
-  assert.equal(picksLeft(q), 3);
+  assert.equal(picksLeft(q), 2);
   assert.equal(newPick(newProfile('I'), found, seeded(6)).open, 0);
   assert.ok(dealPile(found, () => 0, carried).every((c) => !(c.carried && c.cursed)), 'never Cursed');
 });

@@ -1,5 +1,5 @@
 // Field gear (docs/FIELD_GEAR_SPEC.md; designer, 2026-12-09): Equipment the team finds comes home after a won hunt
-// as a pile; you pick three blind (a pack of trading cards), and the collection lives in the Armory. Duplicates are
+// as a pile; you pick some of them, most blind (a pack of trading cards), and the collection lives in the Armory. Duplicates are
 // worked off with Fuse (Mechanic Shop), Trade-up (Pawn Shop), Salvage into Scrap, and the Collection book.
 //
 // An Armory card is a stack: { cardId, quality: 0|1|2, state: 'known'|'unidentified'|'cursed'|'broken'|'repairing',
@@ -90,25 +90,32 @@ export function dealPile(found, r, carried = []) {
   for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; }
   return cards;
 }
-// The pick's terms from the base: picks (3, +Dispatch at S/SS), peeks (the Situation Room's steps), a rescue (Library A+).
-export function pickTerms(home, roster) {
+// The pick's terms from the base: picks (`base`, costs.js, +Dispatch at S/SS), peeks (the Situation Room's steps), a rescue (Library A+).
+export function pickTerms(home, roster, base = PICKS) {
   return {
-    picks: PICKS + (DISPATCH_PICKS[staffedAverage(home, roster, 'dispatch')] ?? 0),
+    picks: base + (DISPATCH_PICKS[staffedAverage(home, roster, 'dispatch')] ?? 0),
     peeks: AVG_STEPS[staffedAverage(home, roster, 'situation')] ?? 0,
     rescue: atLeast(libraryGrade(home, roster), 'A'),
   };
 }
 // What a team still holds, for dealPile's `carried` (not the Armory's pieces: they come home by themselves).
 export const carriedOf = (items) => (items ?? []).filter((it) => it && !it.loadout && !it.sabotaged).map((it) => ({ id: it.id, quality: it.quality | 0 }));
-// (`open`: 1 while a card the team carried may still be chosen by name; designer, 2026-12-28. It is one of the picks;
-// the rest are blind.)
-// The pending pick: { cards, picks, peeks, rescue, taken: [k], peeked: [k], done }. Three or fewer: you keep them all.
-export function newPick(profile, found, r, carried = []) {
+// (`open`: how many cards the team carried may still be chosen by name; designer, 2026-12-28. They count as picks; the
+// rest are blind.) `terms`: { picks, open } of an Operation (costs.js operationPicks); a single hunt has 2 and 1.
+// The pending pick: { cards, picks, peeks, rescue, taken: [k], peeked: [k], done }. No more cards than picks: you keep them all.
+export function newPick(profile, found, r, carried = [], terms = {}) {
   const cards = dealPile(found, r, carried);
-  const t = pickTerms(profile.home, profile.roster);
-  const pick = { cards, ...t, open: cards.some((c) => c.carried) ? 1 : 0, taken: [], peeked: [], done: false };
-  if (cards.length <= t.picks) { pick.lines = cards.flatMap((_, k) => takeFromPile(profile, pick, k)); pick.done = true; pick.rescue = false; }
+  const t = pickTerms(profile.home, profile.roster, terms.picks);
+  const pick = { cards, ...t, open: Math.min(terms.open ?? 1, cards.filter((c) => c.carried).length), taken: [], peeked: [], done: false };
+  if (cards.length <= t.picks) { pick.lines = cards.flatMap((c, k) => (c.carried ? bringHome(profile, pick, k) : takeFromPile(profile, pick, k))); pick.done = true; pick.open = 0; pick.rescue = false; }
   return pick;
+}
+// A carried card comes home identified: they know it.
+function bringHome(profile, pick, k) {
+  const card = pick.cards[k];
+  pick.taken.push(k);
+  addCard(profile.home, { cardId: card.cardId, quality: card.quality | 0, state: 'known' });
+  return logBook(profile, card.cardId);
 }
 const takeFromPile = (profile, pick, k) => { pick.taken.push(k); return receive(profile, pick.cards[k]); };
 export const picksLeft = (pick) => (pick.done ? 0 : pick.picks - pick.taken.length);
@@ -125,17 +132,15 @@ export function pickPile(profile, pick, k) {
   if (picksLeft(pick) <= 0) pick.done = true;
   return { ok: true, card: pick.cards[k], lines };
 }
-// Choose carried card k by name (the first pick; `open`). They know the card: it comes home identified. Or pass (k null).
+// Choose carried card k by name (the first picks; `open`). Or no more of them (k null): the rest blind.
 export function chooseCarried(profile, pick, k) {
   if (pick.done || !pick.open) return { ok: false, error: 'no open pick left' };
   if (k === null) { pick.open = 0; return { ok: true }; }
   if (!pick.cards[k]?.carried || pick.taken.includes(k)) return { ok: false, error: 'the team didn\'t carry that' };
-  pick.open = 0;
-  pick.taken.push(k);
-  const card = pick.cards[k];
-  addCard(profile.home, { cardId: card.cardId, quality: card.quality | 0, state: 'known' });
+  const lines = bringHome(profile, pick, k);
+  pick.open -= 1;
   if (picksLeft(pick) <= 0) pick.done = true;
-  return { ok: true, card, lines: logBook(profile, card.cardId) };
+  return { ok: true, card: pick.cards[k], lines };
 }
 // The Library's rescue: one revealed card, once, after the picks (A and up).
 export function rescuePile(profile, pick, k) {
