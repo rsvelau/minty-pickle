@@ -397,8 +397,9 @@ export function tap(cell) {
 // behind them, so they come before the floor.
 export function signAt(ray) {
   if (!cur || cur.raid || !tags.length) return null;
-  const hit = ray.intersectObjects(tags.filter((t) => t.visible), false)[0];
-  return hit?.object.userData.station ?? null;
+  const hits = [];
+  for (const t of tags) if (t.visible) THREE.Sprite.prototype.raycast.call(t, ray, hits);   // (the labels take no rays of their own: `label`)
+  return hits.sort((a, b) => a.distance - b.distance)[0]?.object.userData.station ?? null;
 }
 export function tapSign(sid) { if (cur && !cur.raid) { cur.onStation?.(sid); pulse(sid); } }
 // Would a tap here do something? (the pointer's cursor)

@@ -69,7 +69,7 @@ Without a home in a game's setup every rule is as before: playtests, balance run
   sometimes hurt. **Training Yard:** 4 stats, one rank each, ever (the spec's days and Obols). **Pawn Shop:** sell, trade up,
   Scrap to Obols. **The altar:** the after-action revival, as before.
 - **Field gear:** a won hunt's pile (every Equipment card gained, broken or spent ones too; not the loadout) is dealt face
-  down; pick 3 blind (Situation Room peeks, Dispatch S/SS extra picks, Library A+ one rescue); the rest flip and are gone.
+  down; pick 3, the first a card the team still carried, by name, the rest blind (Situation Room peeks, Dispatch S/SS extra picks, Library A+ one rescue); the rest flip and are gone.
   Cursed cards (8% of Uncommon+): +1 free, always Unidentified, a quirk while carried. Stacks, capacity 12 / 20 / 32 / 48,
   Salvage, Fuse, Trade-up, Repair, Sell, the Collection book's milestones. One piece per character; auto-equip; presets
   (in the rules; the screen has auto-equip). The loadout comes home Broken after a wipe, 50% for a hunter who died, or if it

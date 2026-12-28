@@ -93,7 +93,7 @@ The player gives a companion an order at any moment, on anyone's turn, for free 
 
 The designer's rule: **the danger stays as it was** (no cap on injuries, no rule softened). Staying alive comes before an
 order: out of a blow's way at Death's Door, shelter, a survivor in tow. The companions ask the player only for a rare
-card, a sacrifice, or Luck that would save a life: 3 questions in 55 nights (setting: Companions ask you).
+card, a sacrifice, or Luck that would save a life: 3 questions in 55 nights (setting: Companions ask you). Since 2026-12-28 they also ask, once a night, before naming the monster.
 Code: `src/game/orders.js`, `bot.js` (orderGoals), `src/play/orders.js`, `src/play/bots.js` (asksYou). Tests:
 `tests/orders.test.js`. Not offered online.
 

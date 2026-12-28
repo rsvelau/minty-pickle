@@ -1972,7 +1972,10 @@ pools: all, flesh and blood, spirits and shadows, old-world folklore). Its 13 ca
   then, so early knowledge buys preparation, and the end always comes at night.
 - **Midnight**: the monster is revealed (its full entry) and rises from its **Lair**: where the Lair card was
   found, or, if it's still hidden, a random undiscovered Investigation spot becomes the Lair (its card turns over
-  and the cell transforms) and it rises there. With Initiative, that spot is the one marked ☠. Monsters only
+  and the cell transforms) and it rises there. With Initiative, that spot is the one marked ☠: searching it turns
+  the Lair over, and if a search there finds something else the mark moves at once (`mystery.js` keepMark). One that
+  can't enter buildings (the Barghests) rises out of doors, by its Lair. In single player a companion who thinks they
+  know the monster asks you before naming it (`play/bots.js`). Monsters only
   walk on walkable cells unless their own rules say otherwise. Until each monster's
   own abilities are written it hunts like the test stalker.
 - **Secrets stay secret**: the monster, the face-down cards, the spawn point and the dice generator are
