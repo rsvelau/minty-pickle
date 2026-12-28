@@ -42,7 +42,7 @@ import { travelOptions, afterTravel, isTravelEnd, hide, comeOut, board_ as board
 import { refreshThreat, onPlayerEnters, setupVictims, boltNow } from './monsterTurn.js';
 import { scriptedDie } from './script.js';
 import { setupTutorialNight, throwBreaker, breakerLive, tutorialAfter } from './tutorialNight.js';
-import { setupMystery, evidenceObol, revealEvidence, attackObol, nameMonster, revealMonster } from './mystery.js';
+import { setupMystery, evidenceObol, revealEvidence, attackObol, nameMonster, revealMonster, keepMark } from './mystery.js';
 import { summonMinion } from './minions.js';
 import { syncRescues, passSurvivor, stashSurvivor, towSlow, cantInvestigate, startTurnRescues, endTurnRescues } from './rescue.js';
 import { setupDecks, dealPlayDeck, dealEventDeck, drawEquipment, drawCard, eventCard, isMindset, noteFound } from './decks.js';
@@ -876,6 +876,7 @@ function applyActionNow(state, board, action) {
         if (isKeepsake(pl, item)) return fail('Sentimental: they won’t part with that card');
         pl.inventory.equipment.splice(k, 1);
         to.inventory.equipment.push(item);
+        item.gaveBy = pl.seat;   // (a companion never hands a gift straight back: bot.js handOver)
         what = EQUIPMENT_BY_ID[item.id]?.name ?? item.label ?? 'equipment';
       } else if (action.obol !== undefined) {
         const k = action.obol | 0;
@@ -2306,6 +2307,7 @@ function restless(state, board, events) {
 // End the current player's turn (their defense stays up until their next one).
 function endTurn(state, board, events) {
   delete state.walk;
+  keepMark(state, board, mysteryCtx(state));
   const pl = curPlayer(state);
   syncDefense(state);
   // Lightning Storm (Global): ending the turn outside, flip a coin; tails, 💥 [P].

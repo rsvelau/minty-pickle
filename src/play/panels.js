@@ -1481,12 +1481,12 @@ function renderUseSheet(body, pl, items) {
       startCellPick({
         cells: targets.map((t) => t.cell),
         label: picksSpace(fx) ? { beam: 'Tap a lit space to aim the beam that way', throw: 'Tap a lit space to throw the flare to', sky: 'Tap a lit space to fire the flare over' }[fx.light.place]
-          : fx.trap ? `Tap a lit space for the ${card.name}` : fx.flood ? 'Tap a lit street space to flood' : fx.wire ? 'Tap a lit space for the live wire' : 'Tap a lit space for the boombox',
+          : fx.trap ? `Tap your space to set the ${card.name}` : fx.flood ? 'Tap a lit street space to flood' : fx.wire ? 'Tap a lit space for the live wire' : 'Tap a lit space for the boombox',
         onPick: (cell) => {
           endCellPick();
+          useUI.item = null;   // (first: the card may break, and the panel redraws)
           const r = play.useEquipment({ ...pay, target: { cell } });
           if (!r.ok) toast(r.error ? r.error[0].toUpperCase() + r.error.slice(1) + '.' : 'That can’t be used now.');
-          useUI.item = null;
         },
       });
       return;
@@ -1495,9 +1495,11 @@ function renderUseSheet(body, pl, items) {
     const pay = { item: useUI.item, ability: useUI.ability, dice: [...useUI.dice], target: useUI.target ?? (targets[0] ? tpay(targets[0]) : null),
       ...(fx.breakCurse ? { curse: useUI.curse ?? (mon ? curseOptions(mon, MONSTER_BY_ID[mon.kind])[0] : null) } : {}) };
     launch(go, () => {
-      const r = play.useEquipment(pay);
-      if (!r.ok) { useUI.error = r.error ? r.error[0].toUpperCase() + r.error.slice(1) + '.' : 'That can’t be used now.'; renderInventory(); return r; }
+      // Off the sheet first: a skill that breaks its card redraws the panel while it plays, with the card already gone.
+      const was = useUI.item;
       useUI.item = null;
+      const r = play.useEquipment(pay);
+      if (!r.ok) { useUI.item = was; useUI.error = r.error ? r.error[0].toUpperCase() + r.error.slice(1) + '.' : 'That can’t be used now.'; renderInventory(); return r; }
       closeInventory();
       return r;
     });

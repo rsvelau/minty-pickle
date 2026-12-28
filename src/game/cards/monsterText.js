@@ -90,7 +90,7 @@ export const MONSTER_TEXT = {
   },
   barghest: {
     rules: [
-      'Starts at the town entrance and can’t enter buildings.',
+      'Rises out of doors by its Lair, and can’t enter buildings.',
       'Death Gaze sees in straight lines; walls, doors and buildings block it (windows don’t).',
       'Cleanse at the Church {9} before crossing the river.',
       'The way out opens 3 rounds after midnight: until then, survive the Barghest.',

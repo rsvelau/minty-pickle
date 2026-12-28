@@ -14,6 +14,39 @@ export const FLUSH_DOOR_HP = 25;
 
 const inside = (pl) => !pl.dead && !pl.dying && !pl.escaped;
 
+// A monster that can't enter buildings (card.outdoorsOnly) has to come out on the open side of the walls: the outdoor
+// space nearest `cell` with the run of the town (not a walled yard). `cell` itself when it already is one.
+export function outdoorsBy(board, cell) {
+  const g = board.grid;
+  const open = (i) => g.cells[i].walkable && g.cells[i].area !== 'indoor';
+  const part = new Int32Array(g.cells.length).fill(-1), sizes = [];
+  g.cells.forEach((_, s) => {
+    if (part[s] >= 0 || !open(s)) return;
+    const id = sizes.length, queue = [s];
+    part[s] = id;
+    for (let q = 0; q < queue.length; q++) {
+      const { x, y } = g.coords(queue[q]);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (!g.inBounds(x + dx, y + dy)) continue;
+        const j = g.index(x + dx, y + dy);
+        if (part[j] < 0 && open(j) && g.canStep(x, y, dx, dy)) { part[j] = id; queue.push(j); }
+      }
+    }
+    sizes.push(queue.length);
+  });
+  if (!sizes.length) return cell;
+  const town = sizes.indexOf(Math.max(...sizes));
+  if (part[cell] === town) return cell;
+  const a = g.coords(cell);
+  let best = cell, bd = Infinity;
+  part.forEach((p, i) => {
+    if (p !== town) return;
+    const b = g.coords(i), d = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+    if (d < bd) { bd = d; best = i; }
+  });
+  return best;
+}
+
 // The indoor cells joined to `cell`, and every edge between them and the outside: [{ k, out, door }].
 export function buildingShell(board, cell) {
   const g = board.grid;

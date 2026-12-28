@@ -9,7 +9,7 @@ import { __set_hoverIndex, grid, hoverIndex, ui } from './config.js';
 import { toast } from './files.js';
 import { updateHoverInfo, updateUndoButtons } from './shell.js';
 import { move, moveClick, refreshMoveOverlay } from '../editor/moveCheck.js';
-import { __set_painting, activeTouches, paintAllowed, painting, pickCell } from '../editor/painting.js';
+import { __set_painting, activeTouches, paintAllowed, painting, pickCell, raycaster } from '../editor/painting.js';
 import { cancelPlacing, fitPlacing, paintLine, paintRect, placing, placingBrush, showPlacing, startPlacing } from '../editor/placing.js';
 import { $, $$ } from './dom.js';
 import { canvas, endEdgeStroke, gridPoint, isDoorBrush, moveEdgeStroke, nearestEdge, setHoverEdge, startEdgeStroke } from '../editor/walls.js';
@@ -70,7 +70,7 @@ export function init() {
 
   canvas.addEventListener('pointermove', (ev) => {
     const cell = pickCell(ev, { clamp: !!painting });
-    if (ui.tool === 'home') { setHover(cell); canvas.style.cursor = cell && homeBoard.tappable(cell) ? 'pointer' : 'grab'; return; }
+    if (ui.tool === 'home') { setHover(cell); canvas.style.cursor = homeBoard.signAt(raycaster) || (cell && homeBoard.tappable(cell)) ? 'pointer' : 'grab'; return; }
     if (ui.tool === 'play') {
       if (tapStart && Math.hypot(ev.clientX - tapStart.x, ev.clientY - tapStart.y) > 10) clearTimeout(holding);
       setHover(cell);
@@ -109,7 +109,11 @@ export function init() {
     if (t?.said) return;                       // (it was held for a Hazard's label)
     if ((ui.tool !== 'play' && ui.tool !== 'home') || !t || t.id !== ev.pointerId) return;
     if (Math.hypot(ev.clientX - t.x, ev.clientY - t.y) > 10 || performance.now() - t.t > 600) return; // a drag or a hold
-    if (ui.tool === 'home') { homeBoard.tap(pickCell(ev)); return; }
+    if (ui.tool === 'home') {
+      const cell = pickCell(ev), sign = homeBoard.signAt(raycaster);   // (pickCell aims the ray)
+      if (sign) homeBoard.tapSign(sign); else homeBoard.tap(cell);
+      return;
+    }
     playTap(ev);
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {

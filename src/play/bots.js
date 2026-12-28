@@ -19,6 +19,7 @@ import { monsterDef } from './play.js';
 import { sceneOf, BIG, SEARCH_HOLD, SKILL_HOLD } from './film.js';
 import { grid } from '../app/config.js';
 import { AREAS } from '../core/state.js';
+import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 import { siteNameAt } from '../core/sites.js';
 import { cellRange } from '../game/cards/injuries.js';
 // Bot speed (Game settings → Following the bots): pauses ×, and whether every step is walked (and waited for).
@@ -60,6 +61,46 @@ export const botActing = () => {
   return seat >= 0 && !!s.players[seat]?.bot;
 };
 
+// Naming the monster is the investigation's answer, so a companion who thinks they know asks first (designer,
+// 2026-12-28): the panel says only that they have an idea; its name comes when you want to hear it, and the team names it
+// when you say so. Told to wait, the companions leave the naming to you for the rest of the night.
+let idea = null;          // { game, turn, seat, monster, heard }: the question on screen
+const gameKey = (s) => `${s.gameId}:${s.replay?.setup?.seed}`;
+let leaveIt = null;       // the game whose naming is left to the player
+const asksName = (s) => gameConfig?.botAsks !== false && !localSeats && !s.tutorial && s.players.some((p) => !p.bot && !p.dead);
+const ideaStands = (s) => !!idea && !!s && gameKey(s) === idea.game && s.turn === idea.turn && s.cur === idea.seat && !s.mystery?.guess && !s.mystery?.revealed && asksName(s);
+function drawIdea() {
+  const el = document.getElementById('nameAsk');
+  if (!el) return;
+  const s = play.session?.state;
+  el.hidden = !idea;
+  if (!idea) return;
+  const who = callName(s, s.players[idea.seat]), name = MONSTER_BY_ID[idea.monster]?.name ?? '';
+  el.querySelector('#nameTitle').textContent = idea.heard ? `${who} says it’s the ${name}` : `${who} thinks they know what it is`;
+  el.querySelector('#nameText').textContent = idea.heard ? 'The team gets one try before midnight. Right, and you earn Initiative: where it will rise is marked.'
+    : 'Hear them out, or work it out yourself: you can name it in the Case before midnight.';
+  const no = el.querySelector('#nameNo'), yes = el.querySelector('#nameYes');
+  no.textContent = idea.heard ? 'Don’t name it' : 'I’ll work it out';
+  yes.textContent = idea.heard ? `Name the ${name}` : 'Hear them out';
+  no.onclick = () => { leaveIt = idea.game; idea = null; drawIdea(); botUpdate(); };
+  yes.onclick = () => {
+    if (!idea.heard) { idea.heard = true; drawIdea(); return; }
+    const { seat, monster } = idea, st = play.session.state;
+    if (!ideaStands(st)) { idea = null; drawIdea(); botUpdate(); return; }
+    idea = null; drawIdea();
+    perform(st, seat, { type: 'name', monster, seat });
+    botUpdate();
+  };
+}
+// The bot's next action wants the player's word first: ask, and wait (true).
+function askFirst(s, seat, a) {
+  if (a.type !== 'name' || !asksName(s)) return false;
+  idea = { game: gameKey(s), turn: s.turn, seat, monster: a.monster, heard: false };
+  step.pending = null;
+  drawIdea();
+  return true;
+}
+
 // Online (app/online.js): which seats this device plays (fn(seat) → true); null: every seat (a local game).
 let localSeats = null;
 export const onlineGame = () => !!localSeats;
@@ -82,6 +123,7 @@ export const othersActing = () => {
 
 // After every update: if a bot must act, schedule its next action.
 export function botUpdate() {
+  if (idea && !ideaStands(play.session?.state)) { idea = null; drawIdea(); }
   document.body.classList.toggle('bot-turn', botActing() || othersActing());
   if (!botActing()) {
     clearTimeout(timer); timer = 0; step.pending = null;
@@ -89,7 +131,7 @@ export function botUpdate() {
     if (banner && !banner.hideAt) { banner.hideAt = performance.now() + BANNER_LINGER; setTimeout(drawBanner, BANNER_LINGER + 50); }
     return;
   }
-  if (timer) return;
+  if (timer || idea) return;   // (idea: it waits for your answer)
   if (banner && !localSeats) drawBanner();   // (they've arrived: what they did there)
   const wait = filmed() ? 0 : (lastAction === 'roll' ? AFTER_ROLL : lastAction === 'move' || lastAction === 'choose' ? AFTER_MOVE : PAUSE) * speed().k;
   timer = setTimeout(step, wait);
@@ -97,7 +139,7 @@ export function botUpdate() {
 
 function step() {
   timer = 0;
-  if (!botActing()) return;
+  if (!botActing() || idea) return;
   // Only the opening camera move holds it up (and, briefly, a card that just popped up).
   const cardUp = !document.getElementById('cardPop')?.hidden;
   if (document.body.classList.contains('intro') || (speed().wait && play.busy())) { timer = setTimeout(step, 250); return; }
@@ -108,13 +150,21 @@ function step() {
   step.cardSince = null;
   if (filmed()) { filmStep(); return; }
   const s = play.session.state;
-  perform(s, actingSeat(s), think(s));
+  const a = think(s);
+  if (askFirst(s, actingSeat(s), a)) return;
+  perform(s, actingSeat(s), a);
   botUpdate();
 }
 function think(s) {
   if (play.board !== board) { board = play.board; bot = null; }
   bot ??= makeBot(board, { expert: true, controls: (seat) => !!play.session.state.players[seat]?.bot });
-  try { return bot.act(s) ?? { type: 'end', seat: s.cur }; } catch (e) { console.error(e); return { type: 'end', seat: s.cur }; }
+  try {
+    let a = bot.act(s);
+    // (Left to you: the bot offers each name once, so the next answer is its turn.)
+    for (let k = 0; k < 3 && a?.type === 'name' && leaveIt === gameKey(s) && asksName(s); k++) a = bot.act(s);
+    if (a?.type === 'name' && leaveIt === gameKey(s) && asksName(s)) a = { type: 'roll', seat: s.cur };
+    return a ?? { type: 'end', seat: s.cur };
+  } catch (e) { console.error(e); return { type: 'end', seat: s.cur }; }
 }
 // The bot's action, played. Returns the result (ok: false when nothing would go).
 function perform(s, seat, a) {
@@ -146,6 +196,7 @@ function filmStep() {
   else if (play.showing()) { step.since ||= now; soon(); return; }
   if (step.pending?.key !== key) step.pending = { key, a: think(s), there: false };
   const { a, there } = step.pending, scene = sceneOf(a);
+  if (askFirst(s, seat, a)) return;
   if (scene && !there && !play.mayCut()) { step.since ||= now; soon(); return; }   // (no shot is cut short)
   step.since = 0;
   if (!there && ['search', 'skill', 'end'].includes(scene)) {

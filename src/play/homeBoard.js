@@ -261,6 +261,7 @@ function drawTags() {
     const p = cellToWorld(b.x + (b.w - 1) / 2, b.y + 0.5);
     t.position.set(p.x, m(cur.raid ? 12 : 10), p.z);
     t.material.opacity = cur.raid ? 0.55 : 1;
+    t.userData.station = id;
     root.add(t);
     tags.push(t);
   }
@@ -392,6 +393,14 @@ export function tap(cell) {
   }
   return raidTap(cell);
 }
+// The station whose sign is under the pointer (a raycaster aimed at it), or null: the signs float over the rooms
+// behind them, so they come before the floor.
+export function signAt(ray) {
+  if (!cur || cur.raid || !tags.length) return null;
+  const hit = ray.intersectObjects(tags.filter((t) => t.visible), false)[0];
+  return hit?.object.userData.station ?? null;
+}
+export function tapSign(sid) { if (cur && !cur.raid) { cur.onStation?.(sid); pulse(sid); } }
 // Would a tap here do something? (the pointer's cursor)
 export function tappable(cell) {
   if (!cur || !cell) return false;

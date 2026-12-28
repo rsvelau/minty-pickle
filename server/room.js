@@ -35,6 +35,7 @@ import { cleanInvestigator, cleanHome, cleanName } from './investigator.js';
 import { heldLoadout } from '../src/game/profile.js';
 import { rescuedCharacters } from '../src/game/rescue.js';
 import { spoilsFor } from '../src/game/gremlin.js';
+import { carriedOf } from '../src/game/home/gear.js';
 import { seeded } from '../src/game/home/base.js';
 import { TOC_MAX } from '../src/game/toc.js';
 import { POTENCIES } from '../src/game/cards/synergies.js';
@@ -372,7 +373,7 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
 
   function pileOf(st, card) {
     const seed = Math.floor(random() * 2 ** 32) >>> 0;
-    return { seed, found: [...st.home.found, ...spoilsFor(card?.id, seeded(seed))] };
+    return { seed, found: [...st.home.found, ...spoilsFor(card?.id, seeded(seed))], carried: st.players.flatMap((pl) => carriedOf(pl.inventory?.equipment)) };
   }
 
   // --- the host's side ----------------------------------------------------------------------------

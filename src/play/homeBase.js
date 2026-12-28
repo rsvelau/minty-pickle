@@ -10,7 +10,7 @@ import { STATIONS, STATION_IDS, UPGRADE_GRADE, TRAIN, DORM_ROSTER, DORM_HEAL, SE
 import { upgradeCheck, upgradeStation, repairStation, assign, assignmentOf, staffedAverage, staffedBest, slotsOf, working, seatCap, buySeat,
   unlockedRecipes, taughtRecipes, treat, startCure, quirksEver, trainCheck, startTraining, rosterMax, loadoutQualities } from '../game/home/base.js';
 import { capacity, armoryCount, overCapacity, stackKey, cardName, clearance, equippable, equip, unequip, autoEquip, salvage, salvageValue,
-  fuse, fuseCheck, tradeUp, repair, repairCost, sell, sellPrice, scrapToObols, liftCurse, libraryGrade, picksLeft, pickPile, peekPile,
+  fuse, fuseCheck, tradeUp, repair, repairCost, sell, sellPrice, scrapToObols, liftCurse, libraryGrade, picksLeft, chooseCarried, pickPile, peekPile,
   rescuePile } from '../game/home/gear.js';
 import { incursionChance, fortifications } from '../game/home/incursion.js';
 import { syncHome } from '../game/profile.js';
@@ -345,6 +345,19 @@ export function pileHTML(prof) {
     return `<button class="hb-card${shown ? ' up' : ''}${taken ? ' taken' : ''}${c.quality ? ' foil' : ''}${ra.label === 'Legendary' ? ' legend' : ''}" style="--r:${ra.colour}" data-pick="${k}" ${pick.done && !(pick.rescue && !taken) ? 'disabled' : ''}>
       ${shown ? `<b>${c.cursed ? `? ${esc(ra.label)}` : esc(cardName(c))}</b><small>${esc(ra.label)}${taken ? ' · taken' : pick.done ? ' · gone' : ' · peeked'}</small>` : '<b>?</b>'}</button>`;
   };
+  // First, one card the team carried, by name (designer, 2026-12-28): listed by name, so its place in the pile isn't told.
+  if (pick.open && !pick.done) {
+    const seen = new Set();
+    const mine = pick.cards.map((c, k) => ({ c, k })).filter(({ c }) => c.carried && !seen.has(`${c.cardId}:${c.quality}`) && seen.add(`${c.cardId}:${c.quality}`))
+      .sort((a, b) => cardName(a.c).localeCompare(cardName(b.c)));
+    return `<section class="rw-block"><h3 class="screen-sub">What the team carried</h3>
+      <p class="screen-note">Choose 1 card to keep. Then pick ${left - 1} blind from the rest of the ${pick.cards.length} the team found.</p>
+      <div class="hb-pile">${mine.map(({ c, k }) => {
+        const ra = rarityOf(EQUIPMENT_BY_ID[c.cardId]);
+        return `<button class="hb-card up${c.quality ? ' foil' : ''}${ra.label === 'Legendary' ? ' legend' : ''}" style="--r:${ra.colour}" data-keep="${k}"><b>${esc(cardName(c))}</b><small>${esc(ra.label)}</small></button>`;
+      }).join('')}</div>
+      <div class="hb-pile-foot"><button data-keep-none>Pick all ${left} blind instead</button></div></section>`;
+  }
   return `<section class="rw-block"><h3 class="screen-sub">What the team found · ${pick.cards.length} cards</h3>
     <p class="screen-note">${pick.done ? (pick.rescue ? 'The Library can rescue one of the ones that got away.' : 'The ones you didn\'t take are gone.') : `Pick ${left} blind${pick.peeks - pick.peeked.length > 0 ? ` (peek at ${pick.peeks - pick.peeked.length} first: hold Shift or use Peek)` : ''}.`}</p>
     <div class="hb-pile">${pick.cards.map((_, k) => face(k)).join('')}</div>
@@ -354,6 +367,13 @@ export function pileHTML(prof) {
 export function wirePile(el, prof, { after, toast, close }) {
   const pick = prof.pending?.pile;
   if (!pick) return;
+  el.querySelectorAll('[data-keep]').forEach((b) => b.addEventListener('click', () => {
+    const res = chooseCarried(prof, pick, Number(b.dataset.keep));
+    if (!res.ok) { toast(res.error); return; }
+    toast(`${cardName(res.card)} goes to the Armory.`);
+    after();
+  }));
+  el.querySelector('[data-keep-none]')?.addEventListener('click', () => { chooseCarried(prof, pick, null); after(); });
   el.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', (ev) => {
     const k = Number(b.dataset.pick);
     const peek = ev.shiftKey || el.querySelector('#hbPeek')?.checked;

@@ -53,7 +53,7 @@ export function init() {
     { section: 'Following the bots' },
     { key: 'botSpeed', live: true, label: 'Bot speed', note: 'Fast and Normal cut long walks short, like a film; Watch walks every step. Tap the board to skip a shot',
       choice: [['fast', 'Fast'], ['normal', 'Normal'], ['watch', 'Watch']] },
-    { key: 'botAsks', live: true, label: 'Companions ask you', note: 'Before they give up a card to a weakness, spend the Sacrificial Fetish, or need Luck to live', bool: true },
+    { key: 'botAsks', live: true, label: 'Companions ask you', note: 'Before they name the monster, give up a card to a weakness, spend the Sacrificial Fetish, or need Luck to live', bool: true },
     { key: 'botReceipts', live: true, label: 'Turn receipts', note: 'A card for each bot turn (dice, route, what it gained); tap one to look', bool: true },
     { key: 'botFly', live: true, label: 'Gains fly to the team', note: 'Obols, cards and evidence fly from the pawn to its chip', bool: true },
     { key: 'teamStrip', live: true, label: 'Team strip', note: 'Everyone’s Obols, cards and injuries always on screen', bool: true },

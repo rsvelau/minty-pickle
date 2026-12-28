@@ -768,7 +768,7 @@ function planMovement(state, board, monster, ops, ctx) {
     } else if (o.op === 'teleport') {
       const target = o.to === 'trees' ? treesSpot(state, board, { ...monster, pos }, alive(state)) ?? -1
         : o.to === 'lair' ? lairCell(state) : o.to === 'player' ? besideNearest(state, board, pos, monster)
-        : o.to === 'dark' ? darkNearest(state, board, pos, monster, o.lone) : nearestLight(state, board, pos);
+        : o.to === 'dark' ? darkNearest(state, board, pos, monster, o.lone) : nearestLight(state, board, pos, !!MONSTER_BY_ID[monster.kind]?.outdoorsOnly);
       if (target >= 0 && !saltHeld(state, board, monster, pos, target, ctx)) { steps.push({ teleport: target }); pos = target; }
     }
   }
@@ -915,11 +915,12 @@ function darkRetreat(state, board, monster, from, n, steps) {
 function lairCell(state) {
   return state.mystery?.spawnCell ?? -1;
 }
-function nearestLight(state, board, from) {
+// (`outdoors`: for a monster that can't enter buildings.)
+function nearestLight(state, board, from, outdoors = false) {
   let best = -1, bd = Infinity;
   const a = board.grid.coords(from);
   board.light.forEach((_, i) => {   // (the town's lights, and the team's: light.js)
-    if (!board.grid.cells[i].walkable || !litAt(state, board, i)) return;
+    if (!board.grid.cells[i].walkable || (outdoors && board.grid.cells[i].area === 'indoor') || !litAt(state, board, i)) return;
     const b = board.grid.coords(i);
     const d = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
     if (d < bd) { bd = d; best = i; }

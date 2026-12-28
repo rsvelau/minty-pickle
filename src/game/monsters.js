@@ -35,6 +35,7 @@ import { cellLabel } from '../core/state.js';
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { declareIntent, executeIntent, setupVictims, fourPlayers, riseOnRoof } from './monsterTurn.js';
 import { marks, cartRises } from './ankou.js';
+import { outdoorsBy } from './barghestPack.js';
 import { isErlking, placeChild } from './erlking.js';
 import { isNach, markKin } from './nachzehrer.js';
 import { alive } from './combat.js';
@@ -155,6 +156,7 @@ export function spawnMonsters(state, board, events, random, log) {
   // The Banshee rises onto the rooftop over her Lair (monsterTurn.js riseOnRoof).
   const roof = riseOnRoof(state, board, monster);
   if (marks(kind)) monster.pos = cartRises(board, cell);   // the Ankou's cart sets out from the street by its Lair
+  else if (MONSTER_BY_ID[kind]?.outdoorsOnly) monster.pos = outdoorsBy(board, cell);   // the Barghests: out of doors, by the Lair
   riseInWall(state, board, monster);   // Kage-onna: in the wall of the building nearest her Lair (kage.js)
   standLegs(monster, cell);   // the Manananggal's legs stay standing at her Lair (manananggal.js)
   // The Aswang (aswang.js): no monster appears; it is one of the Strangers waiting in the town.
@@ -166,7 +168,7 @@ export function spawnMonsters(state, board, events, random, log) {
   state.monsters.unshift(monster);   // first: the hunted monster (minions risen before midnight come after it)
   plantGrove(state, board, monster);   // the Corrupted Yaksha: its grove at its Lair (yaksha.js)
   riseAhool(monster);   // the Ahool: aloft, circling first (ahool.js)
-  log(state, roof ? `Something rises onto the rooftop at ${label(board, monster.pos)}.` : `Something stirs at ${label(board, cell)}.`);
+  log(state, roof ? `Something rises onto the rooftop at ${label(board, monster.pos)}.` : `Something stirs at ${label(board, monster.pos)}.`);
   events.push({ type: 'monsterSpawn', id: monster.id, kind: monster.kind, cell: monster.pos });
   if (isNach(monster)) { const cx = context(state, board, random, log); markKin(state, monster, (n) => cx.randInt(state, n), log); }   // the Nachzehrer: its Kin, by lot (nachzehrer.js)
   if (isErlking(monster)) placeChild(state, board, monster, context(state, board, random, log), events);   // the Erlking: the Child appears (erlking.js)

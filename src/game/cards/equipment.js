@@ -508,7 +508,7 @@ export const EQUIPMENT_CARDS = [
   { id: 'bear-spray', name: 'Bear Spray', abilities: [
     A('close', null, 'Mace', 1, 'Any', 'Deal 2 damage, ignoring toughness. Blind: its next attack rolls 1.', HIT(2, { ignoreToughness: true, blind: true }), 'breaks'),
   ] },
-  // Traps (designer, 2026-12-03: moved from the Event deck): set at will on your space or one next to you; the card
+  // Traps (designer, 2026-12-03: moved from the Event deck): set at will on your own space; the card
   // becomes the trap (breaks). They only affect monsters (eventPlay.js monsterEnters). The ability's kind is the trap's
   // element: a trapped monster that teleports leaves it unless weak to it (monsterTurn.js trapHolds).
   { id: 'coil-of-razor-wire', name: 'Coil of Razor Wire', abilities: [
@@ -755,11 +755,11 @@ export const SKILL_TEXT = {
   'Reel In': 'Deal {N} damage. Pull the monster up to 2 spaces toward you (not a ghost, and not through a shut door).',
 };
 export const CARD_TEXT = {
-  'coil-of-razor-wire:String Wire': 'String it across your space or one next to you. The first Corporeal monster to cross it loses 5 movement and takes a die of damage.',
-  'rusty-bear-trap:Set Trap': 'Set it on your space or one next to you. The first Corporeal monster to walk in is caught: it can’t move for a turn (a Fae for two).',
-  'deadfall-trap:Rig Deadfall': 'Rig it over your space or one next to you. The first Corporeal monster to walk in takes a die of damage and loses its turn.',
-  'bonfire:Light Bonfire': 'Light it on your space or one next to you. Every monster that crosses it takes a die of Fire damage, every time.',
-  'summoning-circle:Draw the Circle': 'Draw it on your space or one next to you. At the start of the next round a revealed Demon is dragged into it and bound for two turns.',
+  'coil-of-razor-wire:String Wire': 'String it across your own space. The first Corporeal monster to cross it loses 5 movement and takes a die of damage.',
+  'rusty-bear-trap:Set Trap': 'Set it on your own space. The first Corporeal monster to walk in is caught: it can’t move for a turn (a Fae for two).',
+  'deadfall-trap:Rig Deadfall': 'Rig it over your own space. The first Corporeal monster to walk in takes a die of damage and loses its turn.',
+  'bonfire:Light Bonfire': 'Light it on your own space. Every monster that crosses it takes a die of Fire damage, every time.',
+  'summoning-circle:Draw the Circle': 'Draw it on your own space. At the start of the next round a revealed Demon is dragged into it and bound for two turns.',
   'necromancers-grimoire:Bind': 'The monster moves {N} fewer spaces this turn. Needs Arcane D.',
   'pyre-keepers-torch:Bludgeon': 'Deal {N} damage, plus 1.',
   // (designer, 2026-12-04: the plain elemental Bludgeons, the die + 1)

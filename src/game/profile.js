@@ -28,7 +28,7 @@ import { tocSeats } from './toc.js';
 import { newRoster, readRoster, settleGame, rewardSurvivor, reviveWithQuirk, layToRest, revivalCost, findInRoster, addToRoster, retire, DEMORALIZED_GAMES, REVIVED_MAX_TIER } from './roster.js';
 import { newHome, readHome, rosterMax, advanceDay, leaveForMission, forget, countQuirks, seeded, unlockedRecipes } from './home/base.js';
 import { spoilsFor } from './gremlin.js';
-import { gearDay, loadoutFor, newPick, settleLoadout, receive, cardName } from './home/gear.js';
+import { gearDay, loadoutFor, newPick, carriedOf, settleLoadout, receive, cardName } from './home/gear.js';
 import { maybeIncursion, startIncursion, finishIncursion, resolveWaitingRaid } from './home/incursion.js';
 import { EQUIPMENT_CARDS } from './cards/equipment.js';
 import { reviveTerms, huntSynergies } from './home/synergies.js';
@@ -183,7 +183,7 @@ export function finishGame(profile, state, { stars = 1, monster = null, seed = (
     const lines = settleLoadout(profile, { outcome, players: state.players.map((pl) => ({ character: pl.character, dead: !!pl.dead })),
       held: heldLoadout(state) }, r);
     // The Gremlin (gremlin.js): on a win it leaves Broken spoils a rarity up, in the pile with the rest.
-    if (state.won && state.home) record.pile = newPick(profile, [...state.home.found, ...spoilsFor(monster, r)], r);
+    if (state.won && state.home) record.pile = newPick(profile, [...state.home.found, ...spoilsFor(monster, r)], r, state.players.flatMap((pl) => carriedOf(pl.inventory?.equipment)));
     record.home = homeDay(profile, { played: [...state.players.map((pl) => pl.character), ...(state.toc?.members ?? [])], stars, r, fight });
     record.home.lines.unshift(...lines);
     if (record.home.lines.length) record.home.unread = true;   // shown in the after-action report, then closed
@@ -282,7 +282,7 @@ export function finishOnlineGame(profile, results, you) {
     const lines = settleLoadout(profile, { outcome, wiped: results.players.every((p) => p.dead),
       players: geared.map((p) => ({ character: p.character, dead: !!p.dead && !p.dropped })),
       held: geared.filter((p) => p.gear.held).map((p) => p.character) }, seeded(hashId(id) ^ 0x5bd1e995));
-    if (results.won && results.pile) record.pile = newPick(profile, results.pile.found, seeded(results.pile.seed));
+    if (results.won && results.pile) record.pile = newPick(profile, results.pile.found, seeded(results.pile.seed), results.pile.carried);
     record.home = homeDay(profile, { played, stars: results.stars, seed: hashId(id), fight: true });
     record.home.lines.unshift(...lines);
     if (record.home.lines.length) record.home.unread = true;   // (as after any hunt)
@@ -356,7 +356,7 @@ export function decideFallen(profile, id, reviveThem, r = Math.random) {
   tidyPending(profile);
   return { ok: true };
 }
-// Survivor joined and the fallen settled: all done. (The survivor comes first, then the fallen.)
+// Survivor joined and the fallen settled: all done. (The fallen come first: each laid to rest leaves a place.)
 export function tidyPending(profile) {
   const p = profile.pending;
   if (p && !p.survivor && p.rescued?.length) p.survivor = p.rescued.shift();

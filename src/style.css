@@ -1283,7 +1283,7 @@ body.stress-on #info { display: none !important; }
 .luck-toggle b { font: 700 12px system-ui, sans-serif; }
 .luck-toggle.on { background: #d9c27a; color: #1a1408; }
 .tray-dice[hidden] { display: none; }
-#sacrificeAsk { background: #0d1117; }
+#sacrificeAsk, #nameAsk { background: #0d1117; }
 
 /* Objective sites in the Markers tool. */
 .site-row { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; }

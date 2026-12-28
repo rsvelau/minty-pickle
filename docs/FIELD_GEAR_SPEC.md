@@ -20,6 +20,9 @@ run and star rating is unchanged; the pure rules stay deterministic and replayab
   Alchemy's Equipment recipe, Scouting and Care Package cards all count. **Your loadout items are not in the pile:** they come
   home automatically (broken ones come back Broken, to be repaired). **Open:** nothing for the build session to
   decide here: confirmed by the designer (2026-12-09).
+- **One open pick** (designer, 2026-12-28): the first of the three picks is a card the team still **carried** at the end,
+  chosen by name; it comes home identified and never Cursed. The other two are blind, as below. The player may pass and
+  pick all three blind; with nothing carried, all three are blind.
 - **Reveal flow:** the pile is shuffled and laid out face-down. You **pick three blind**; each flips as you take it
   (rarity light, a foil shimmer on +1/+2, a flourish for Legendary). Then **every card you didn't take flips** and
   is gone ("the ones that got away").

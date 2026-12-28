@@ -173,6 +173,19 @@ export function evidenceObol(state, board, cell, ctx) {
   return true;
 }
 
+// Do the players see where it will rise (publicState)?
+const marked = (m) => !m.revealed && !!(m.initiative || m.identified || m.lairSeen);
+// The marked space was searched and the Lair wasn't there (an Obol of another kind): it is somewhere else, and the mark
+// moves there at once, not at midnight. Called as each turn ends (rules.js).
+export function keepMark(state, board, ctx) {
+  const m = state.mystery;
+  if (!m || !marked(m) || m.pendingReveal || !m.found || m.found.some((f) => f.kind === 'lair') || !state.used?.includes(m.spawnCell)) return;
+  const spot = lairSpot(state, board, ctx.randInt, m.spawnCell, m.deck.find((c) => c?.kind === 'lair'));
+  if (spot === null || spot === m.spawnCell) return;
+  m.spawnCell = spot;
+  ctx.log(state, `The Lair isn't where the team marked it: the trail leads on to ${label(board, spot, ctx.cellLabel)}. The mark moves.`);
+}
+
 // Turn over face-down card `index` for the current player.
 // Fit first (cluePlaces.js): if card `index` doesn't belong at the spot but another face-down card does, they
 // change places first (the face-down order is secret, so nobody can tell). If none fits, the picture appears at the
@@ -191,6 +204,14 @@ export function revealEvidence(state, board, index, ctx, events) {
       const j = fit[fit.length > 1 ? ctx.randInt(state, fit.length) : 0];
       [m.deck[index], m.deck[j]] = [m.deck[j], m.deck[index]];
     }
+  }
+  // The mark (Initiative, Luminol) is true: searching the marked space turns the Lair over, and no other search does
+  // while another card is left to turn.
+  const lairN = m.deck.findIndex((c) => c?.kind === 'lair');
+  if (!want && marked(m) && lairN >= 0 && !m.flipped.includes(lairN)) {
+    const other = cell === m.spawnCell ? lairN
+      : index === lairN ? m.deck.findIndex((c, n) => n !== lairN && !m.flipped.includes(n)) : -1;
+    if (other >= 0 && other !== index) [m.deck[index], m.deck[other]] = [m.deck[other], m.deck[index]];
   }
   const card = m.deck[index];
   const shown = grid ? shownCell(grid, card, cell, shownCells(m)) : cell;

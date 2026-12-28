@@ -1109,6 +1109,7 @@ export function createPlay({
         goal = { x: a.x + 0.22 - 0.16 * k, y: a.y, z: a.z + 0.22 };
       } else { const p = centreOf(r.cell); goal = (['met', 'left'].includes(r.status) && view.found.get(r.id)) || { x: p.x + 0.2, y: p.y, z: p.z - 0.2 }; }
       const found = view.found.get(r.id), lying = ['met', 'left'].includes(r.status);
+      n.fig.userData.tag.visible = !scenes.cur;   // (up close their name would fill an Event's scene)
       n.fig.visible = ![scenes.cur, scenes.wait, ...scenes.more].some((c) => c?.sv === r.id);      // (the scene has its own of them)
       if (found && (lying || !n.fig.visible)) { goal = found; n.fig.position.set(found.x, found.y, found.z); n.fig.rotation.y = found.face; }
       // Walk there at an investigator's pace (a little quicker when far behind), not a snap: the board keeps

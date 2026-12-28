@@ -1547,7 +1547,8 @@ function aftermathHTML() {
   const prof = currentProfile();
   const p = prof.pending;
   const roster = prof.roster;
-  if (p.survivor) {
+  // The fallen first: laid to rest, they leave a place for the survivor.
+  if (p.survivor && !p.fallen.length) {
     const c = p.survivor;
     const full = rosterFull(roster);
     return `${purseHTML(prof)}<section class="rw-block"><h3 class="screen-sub">A survivor joins</h3>
@@ -1578,13 +1579,21 @@ function wireAftermath(el, redraw) {
   const prof = currentProfile();
   const p = prof.pending;
   const after = () => { saveProfile(); redraw(); };
-  if (p.survivor) {
+  if (p.survivor && !p.fallen.length) {
     const note = el.querySelector('#rwNote');
     showCharacter(el.querySelector('#rwStage'), p.survivor.model ?? null, (x) => { note.textContent = x === 'loading' ? 'Loading…' : x === 'none' ? 'No figure yet' : ''; });
     const sel = el.querySelector('#rwRetire');
     const take = el.querySelector('[data-rw="take"]');
-    sel?.addEventListener('change', () => { take.disabled = !sel.value; });
+    // (Retiring is for good: tap twice. Another choice asks afresh.)
+    const takeText = take.textContent;
+    sel?.addEventListener('change', () => { take.disabled = !sel.value; delete take.dataset.confirm; take.textContent = takeText; });
     take.addEventListener('click', () => {
+      if (sel?.value && !take.dataset.confirm) {
+        take.dataset.confirm = '1';
+        const c = findInRoster(prof.roster, sel.value);
+        take.textContent = `Retire ${c?.name ?? 'them'} for good? Tap again`;
+        return;
+      }
       const name = p.survivor.name;
       const r = takeSurvivor(prof, { retireId: sel?.value || null });
       if (!r.ok) { toast(r.error); return; }

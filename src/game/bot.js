@@ -45,7 +45,7 @@ import { characterOf, luckLeft, gradeIn } from './stats.js';
 import { bestStats, GRADE_MOD } from './cards/characters.js';
 import { markerKnown, sightOn, canSee } from './sight.js';
 import { pingSpec, pingWait, faithLeft, sanctifyTargets, pillarTargets, pillarAt, crateSpots } from './tocSkills.js';
-import { defenseLeft, defenseValue, activeInjuries } from './combat.js';
+import { defenseLeft, defenseValue, activeInjuries, turnLimits } from './combat.js';
 import { litAt } from './light.js';
 import { lightOn, lightTargets, picksSpace, wouldLight, beamPierce, flareLit } from './lights.js';
 import { hagIn, weightOf, inWard } from './hag.js';
@@ -248,6 +248,14 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     }
     return best;
   };
+  // Held to a die or so a turn (Death's Door, Encumbered), has `p` the dice for one of this card's attacks? (Anyone
+  // else will: the team's black dice grow through the night.)
+  const canFire = (it, p) => {
+    const lim = turnLimits(state, board, p);
+    if (!lim.deathsDoor && !lim.encumbered) return true;
+    const dice = lim.dice + (p.white ?? 0);
+    return (EQUIPMENT_BY_ID[it.id]?.abilities ?? []).some((a) => a.fx?.dmg !== undefined && (a.dice ?? 0) <= dice);
+  };
   // Hand over (expert): a weapon to a teammate on my space who does clearly more with it (2+ damage), or
   // who has none while I have spares. Never my only weapon. Once a turn.
   function handOver(pl) {
@@ -264,6 +272,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
       const myV = weaponValue(it.id, pl);
       if (myV <= 0) return;
       for (const m of mates) {
+        if (it.gaveBy === m.seat || !canFire(it, m)) continue;   // (never a gift straight back, nor one they lack the dice for)
         const theirV = weaponValue(it.id, m), theirs = weapons(m);
         const better = theirV >= myV + 2 && mine > 1;
         const share = theirs === 0 && mine > 1 && theirV > 0;

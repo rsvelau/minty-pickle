@@ -70,12 +70,21 @@ export function receive(profile, card) {
 // --- the pile and the pick (field gear §2, decided) ------------------------------------------------------------------------
 // The won hunt's pile, from the game's found record (rules.js state.home.found), shuffled from the game's seed. A small
 // share of Uncommon-and-up cards come home Cursed: +1 quality for free (to +2 at most), always Unidentified.
-export function dealPile(found, r) {
-  const cards = (found ?? []).filter((f) => EQUIPMENT_BY_ID[f.id]).map((f) => {
+// `carried` ([{ id, quality }]): what the team still held at the end. Each marks one card of the pile (the same quality
+// first): `carried`, and never Cursed, since they've had it in their hands all night.
+export function dealPile(found, r, carried = []) {
+  const list = (found ?? []).filter((f) => EQUIPMENT_BY_ID[f.id]), held = new Set();
+  for (const c of carried ?? []) {
+    const free = list.map((_, k) => k).filter((k) => !held.has(k) && !list[k].broken && list[k].id === c.id);
+    const k = free.find((n) => (list[n].quality | 0) === (c.quality | 0)) ?? free[0];
+    if (k !== undefined) held.add(k);
+  }
+  const cards = list.map((f, k) => {
     const q = Math.max(0, Math.min(2, f.quality | 0));
     // Broken (the Gremlin's work, gremlin.js): it comes home Broken, never Cursed.
     if (f.broken) return { cardId: f.id, quality: q, broken: true };
-    const cursed = rarity(f.id) !== 'common' && r() < CURSE_ODDS;
+    const cursed = rarity(f.id) !== 'common' && r() < CURSE_ODDS && !held.has(k);
+    if (held.has(k)) return { cardId: f.id, quality: q, carried: true };
     return { cardId: f.id, quality: cursed ? Math.min(2, q + 1) : q, ...(cursed ? { cursed: true } : {}) };
   });
   for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; }
@@ -89,11 +98,15 @@ export function pickTerms(home, roster) {
     rescue: atLeast(libraryGrade(home, roster), 'A'),
   };
 }
+// What a team still holds, for dealPile's `carried` (not the Armory's pieces: they come home by themselves).
+export const carriedOf = (items) => (items ?? []).filter((it) => it && !it.loadout && !it.sabotaged).map((it) => ({ id: it.id, quality: it.quality | 0 }));
+// (`open`: 1 while a card the team carried may still be chosen by name; designer, 2026-12-28. It is one of the picks;
+// the rest are blind.)
 // The pending pick: { cards, picks, peeks, rescue, taken: [k], peeked: [k], done }. Three or fewer: you keep them all.
-export function newPick(profile, found, r) {
-  const cards = dealPile(found, r);
+export function newPick(profile, found, r, carried = []) {
+  const cards = dealPile(found, r, carried);
   const t = pickTerms(profile.home, profile.roster);
-  const pick = { cards, ...t, taken: [], peeked: [], done: false };
+  const pick = { cards, ...t, open: cards.some((c) => c.carried) ? 1 : 0, taken: [], peeked: [], done: false };
   if (cards.length <= t.picks) { pick.lines = cards.flatMap((_, k) => takeFromPile(profile, pick, k)); pick.done = true; pick.rescue = false; }
   return pick;
 }
@@ -107,10 +120,22 @@ export function peekPile(pick, k) {
 }
 // Take face-down card k. Once the picks are used, every other card flips and is gone (a rescue may follow).
 export function pickPile(profile, pick, k) {
-  if (pick.done || !pick.cards[k] || pick.taken.includes(k)) return { ok: false, error: 'can\'t take that' };
+  if (pick.done || pick.open || !pick.cards[k] || pick.taken.includes(k)) return { ok: false, error: pick.open ? 'choose a carried card first' : 'can\'t take that' };
   const lines = takeFromPile(profile, pick, k);
   if (picksLeft(pick) <= 0) pick.done = true;
   return { ok: true, card: pick.cards[k], lines };
+}
+// Choose carried card k by name (the first pick; `open`). They know the card: it comes home identified. Or pass (k null).
+export function chooseCarried(profile, pick, k) {
+  if (pick.done || !pick.open) return { ok: false, error: 'no open pick left' };
+  if (k === null) { pick.open = 0; return { ok: true }; }
+  if (!pick.cards[k]?.carried || pick.taken.includes(k)) return { ok: false, error: 'the team didn\'t carry that' };
+  pick.open = 0;
+  pick.taken.push(k);
+  const card = pick.cards[k];
+  addCard(profile.home, { cardId: card.cardId, quality: card.quality | 0, state: 'known' });
+  if (picksLeft(pick) <= 0) pick.done = true;
+  return { ok: true, card, lines: logBook(profile, card.cardId) };
 }
 // The Library's rescue: one revealed card, once, after the picks (A and up).
 export function rescuePile(profile, pick, k) {

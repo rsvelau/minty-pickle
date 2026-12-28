@@ -113,7 +113,7 @@ export function init() {
     // Evidence flies into the Case button; the unseen attack is a blob on the pawn (and, the first time, its card flies to the Case).
     onEvidence: (e) => { evidenceFound(e); markCaseNew(); },
     onAttacked: (e) => { if (e.first) { evidenceFound({ ...e, kind: 'attack', code: e.attack }); markCaseNew(); } else if (e.newTier) markCaseNew(); },
-    onNamed: (e) => showCard({ kind: 'named', monster: e.monster, correct: e.correct }),
+    onNamed: (e) => showCard({ kind: 'named', monster: e.monster, correct: e.correct, identified: e.identified }),
     // Damage and skills show on the board (combatFx.js: blobs, lunges, tracers); the feed has the words.
     onDamage: () => {},
     // Into or out of the light: no banner (designer, 2026-12-11: the light badge bottom left is enough).
@@ -141,7 +141,7 @@ export function init() {
     onSceneSays: sceneSays,
     onSacrifice: (e) => showCard({ kind: 'sacrifice', e }),
     onEscaped: (e) => showCard({ kind: 'escaped', e }),
-    onMonsterRevealed: (e) => showCard({ kind: 'monster', monster: e.monster, correct: e.correct }),
+    onMonsterRevealed: (e) => showCard({ kind: 'monster', monster: e.monster, correct: e.correct, identified: e.identified }),
     // A monster strikes: a brief, soft flash at the screen edges, in the colour
     // of its damage type (red, blue or green).
     onAttack: (e = {}) => {

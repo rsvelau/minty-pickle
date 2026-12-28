@@ -276,6 +276,11 @@
       <div class="ask-top"><div><span class="ev-kind" id="sacKind">Sacrificial Fetish</span><b id="sacTitle"></b><p class="ask-sub" id="sacText"></p></div></div>
       <div class="ev-actions"><button id="sacNo" type="button">Let them die</button><button id="sacYes" type="button" class="on">Spend it</button></div>
     </div>
+    <!-- A companion thinks they know the monster (play/bots.js): hear them out, or work it out yourself. -->
+    <div id="nameAsk" class="ask-card event-choice" hidden role="dialog" aria-labelledby="nameTitle">
+      <div class="ask-top"><div><span class="ev-kind">Naming the monster</span><b id="nameTitle"></b><p class="ask-sub" id="nameText"></p></div></div>
+      <div class="ev-actions"><button id="nameNo" type="button"></button><button id="nameYes" type="button" class="on"></button></div>
+    </div>
     <!-- Evidence Obol: choose one of the face-down Evidence cards. -->
     <div id="revealSheet" class="reveal-sheet" hidden role="dialog" aria-labelledby="revealTitle">
       <b id="revealTitle">Evidence found</b>
