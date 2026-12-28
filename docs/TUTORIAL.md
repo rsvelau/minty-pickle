@@ -185,7 +185,7 @@ It is not a game state: the tutorial game ends before it starts.
   fires, and in the same held shot over his shoulder the wolf flinches and scurries off the street sideways, out of the van's light and out of frame (designer, 2026-12-18/19: a quick exit, no cut, not a chase across town), Monica and Susan reach Mikey under Monica's light, and Susan starts dragging him
   to the van as the screen goes black. The black is held into the end card ("To be continued"), which stands in for
   Home Base until §6 is built. Camera angles run along the street so they stay out of the buildings; the designer
-  sets the final shots. The four lines are the designer's (2026-12-19; `src/play/cutsceneText.js`: rescue.4 holds a ??? for a name to come); each has its own shot (Mikey and the wolf; Dylan; Susan and Monica across Mikey). Cast figures stand and lie on the street as drawn, not on the square's top (a hand higher: Mikey's body floated).
+  sets the final shots. The four lines are the designer's (2026-12-19; `src/play/cutsceneText.js`: rescue.4 names Hypnos, 2026-12-28); each has its own shot (Mikey and the wolf; Dylan; Susan and Monica across Mikey). Cast figures stand and lie on the street as drawn, not on the square's top (a hand higher: Mikey's body floated).
 - **Extras → Cutscenes** (dev edition): every scene in `CUTSCENE_LIST` (`src/play/cutscenes.js`), one at a time or
   all in story order, each on its own board as the game would have it (for the rescue, the tutorial map with the
   night played through by the coach to its end, after midnight's lighting), then back to the list. Never saved.
