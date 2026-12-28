@@ -73,3 +73,10 @@ test('Doomed (a 6 guards as a 1): the bot settles on a guard, and its turn ends'
   assert.ok(took.length < 20, `${took.length} actions`);
   assert.equal(w.state.pool[w.state.defSlots[0]].v, 4);
 });
+
+test('Reckless allows no Defense dice: the bot doesn’t try one', () => {
+  const w = beside('redcap', [5, 4]);
+  w.p.mindset = 'reckless'; w.p.white = 5;
+  assert.equal(turn(w).filter((a) => a.type === 'slot' && a.to === 'defense').length, 0);
+  assert.equal(w.p.white, 5);
+});

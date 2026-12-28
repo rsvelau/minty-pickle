@@ -117,6 +117,30 @@ player's): no bot errors, no unfinished nights. 55 nights each:
 So orders are for a purpose: held all night they cost wins, because the bots' own plan for a monster beats a standing order.
 Nights without orders come out as before.
 
+### Step 4b: companions after the campaign playtest (2026-12-28)
+
+What they do now (`bot.js`; each has a switch for playtests, `BOT_<NAME>=0`): a guard before an Investigation, from white dice to
+spare (`SEARCHGUARD`); white dice rolled for a guard only while the best die is poor (`WHITE`), for one more blow when most rolls
+land one (`WHITEBLOW`), and to walk with when more than 4 are saved (`WHITEWALK`); no blow that does nothing (`IDLE`); no
+dragging the monster off a teammate or a trap (`PULL`); badly hurt, the last die guards (`LAST`); the last die isn't spent on
+walking into a blow, and nobody at Death's Door walks into one (`STOP`); with somewhere safe to run, the die is for running
+(`RUN`); the badly hurt and those leading a survivor leave the marked rising place before midnight (`MARK`); the Pontianak's nail
+waits out of reach until it can be used (`NAIL`).
+
+Every monster, 10 games each, 4 players (600 games a grade), before → after:
+
+| Team | Wins | Clean wins | Deaths a game | Per win: dead / tiers home |
+|---|---|---|---|---|
+| D | 34 → 39% | 10 → 17% | 2.66 → 2.43 | 0.61 / 4.3 → 0.51 / 3.9 |
+| C | 59 → 66% | 22 → 38% | 1.89 → 1.46 | 0.58 / 3.8 → 0.34 / 3.2 |
+| B | 80 → 83% | 36 → 61% | 0.98 → 0.79 | 0.30 / 4.1 → 0.18 / 2.7 |
+| A | 94 → 95% | 69 → 86% | 0.38 → 0.29 | 0.19 / 3.0 → 0.13 / 1.0 |
+| S | 97 → 98% | 81 → 91% | 0.23 → 0.18 | 0.14 / 2.4 → 0.11 / 0.9 |
+
+Stars were not re-rated: about a dozen monsters now reach 75% a grade lower with these bots, on 10 games each.
+Operations with bots, 10 runs each (1st to 4th of a series, completed): First Shift 90%; D 100, 100, 100, 90; C 100, 100, 100, 80;
+B 100, 90, 80, 90; A 100, 90, 90, 40; S 70, 40, 50, 20.
+
 **A loop found on the way:** the Lost Child lets nobody investigate, and more than 20 steps from the van a bot leading the
 child circled an Investigation it could never open, with or without orders. It now sees the child to safety first.
 

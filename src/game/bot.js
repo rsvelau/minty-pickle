@@ -1868,7 +1868,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           const lab = (i) => { const { x, y } = g.coords(i); return `${String.fromCharCode(65 + x)}${y + 1}`; };
           state.fullLog.push(`[bot] ${pl.name} at ${lab(pl.pos)} waits: goals ${gl.slice(0, 4).map(lab).join(',')}${gl.length > 4 ? '…' : ''} ${near ? `reached (d ${near.d})` : 'UNREACHABLE'}${hunting ? ' (hunting)' : ''}${state.noMove ? ' noMove' : ''}`);
         }
-        const canDef = state.defSlots.length < state.maxDefense;
+        const canDef = roomToGuard(pl);
         const threat = monster && (monster.danger ?? []).includes(pl.seat);
         // (Running for a safe space at Death's Door: the die goes on moving, not a Defense that can't hold.)
         const fleeing = expert && (safeSpots(pl).length > 0 || (luring && near && near.d > 0));
@@ -2126,13 +2126,15 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   // --- white dice and guarding (designer's playtest, 2026-12-28: they hoarded them, searched and fought with no guard, and
   // threw eight away in one turn) ---
   const WHITE_WALK = 4, SEARCH_BLOCK = 4;
+  // A Defense slot free, and one they may use (Reckless and the Pishtaco's Sleeping Powder allow no Defense dice).
+  const roomToGuard = (pl) => state.defSlots.length < state.maxDefense && pl.mindset !== 'reckless' && pl.drowsy !== state.round;
   const inHand = () => state.pool.map((d, n) => ({ ...d, n })).filter((d) => !d.spent && !state.slots.includes(d.n) && !state.defSlots.includes(d.n)).sort((a, b) => b.v - a.v);
   const canRollWhite = (pl) => pl.white > 0 && !state.deathsDoor && !state.encumbered && state.phase !== 'idle';
   // What Defense would hold with this die in it too.
   const blocks = (pl, d) => defenseValue({ ...pl, defense: [...(pl.defense ?? []), { ...state.pool[d.n] }] }, null, { state, board });
   // Badly hurt with a blow coming that Defense doesn't hold: the last die (nothing left after `act`, no white dice) guards.
   function guardFirst(pl, act = null) {
-    if (off('BOT_LAST') || state.defSlots.length >= state.maxDefense || canRollWhite(pl)) return false;
+    if (off('BOT_LAST') || !roomToGuard(pl) || canRollWhite(pl)) return false;
     if (Math.max(0, ...Object.values(pl.injuries ?? {})) < 2) return false;
     const free = inHand(), left = act ? free.filter((d) => !(act.dice ?? [act.die]).includes(d.n)) : [];
     if (left.length || !free.length) return false;
@@ -2156,7 +2158,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
   // About to search: an Attack Obol does up to 6. A white die to guard with (two rolls at most) when there are some to
   // spare or they are hurt; hurt, or leading a survivor, any die in hand.
   function searchGuard(pl) {
-    if (!expert || off('BOT_SEARCHGUARD') || state.defSlots.length >= state.maxDefense || defenseValue(pl, null, { state, board }) >= SEARCH_BLOCK) return null;
+    if (!expert || off('BOT_SEARCHGUARD') || !roomToGuard(pl) || defenseValue(pl, null, { state, board }) >= SEARCH_BLOCK) return null;
     const hurt = Object.values(pl.injuries ?? {}).some((v) => v > 0) || (state.rescues ?? []).some((r) => r.status === 'following' && r.seat === pl.seat);
     const free = inHand().filter((d) => hurt || d.kind === 'white').sort((a, b) => a.v - b.v);
     const good = free.find((d) => blocks(pl, d) >= SEARCH_BLOCK), key = `${state.turn}:${state.cur}`;
@@ -2347,13 +2349,14 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
     if (have >= need) return null;
     const pick = free.filter((d) => !(sc6(pl) && d.v === 6) && d.n !== sealKeep(pl, free));
     if (off('BOT_WHITE')) {   // (as it was, for comparing)
-      if (state.defSlots.length < state.maxDefense && pick.length > (adjacent ? 1 : 0)) return { type: 'slot', die: pick[0].n, to: 'defense', seat: state.cur };
+      if (roomToGuard(pl) && pick.length > (adjacent ? 1 : 0)) return { type: 'slot', die: pick[0].n, to: 'defense', seat: state.cur };
       return pl.white > 0 && !state.deathsDoor && state.phase !== 'idle' ? { type: 'rollWhite', seat: state.cur } : null;
     }
     const more = canRollWhite(pl), roll = () => { memo.bracing = `${state.turn}:${state.cur}`; return { type: 'rollWhite', seat: state.cur }; };
     const mine = pick.length > (adjacent ? 1 : 0);
+    if (pl.mindset === 'reckless' || pl.drowsy === state.round) return null;
     // A Defense slot free: the lowest die that holds, else the highest; first a white die, if a better roll is likely.
-    if (state.defSlots.length < state.maxDefense) {
+    if (roomToGuard(pl)) {
       if (!mine) return more ? roll() : null;
       const by = pick.map((d) => ({ d, b: blocks(pl, d) })).sort((a, b) => a.d.v - b.d.v);
       const holds = by.find((x) => x.b >= need), top = by.reduce((a, x) => (x.b >= a.b ? x : a));
