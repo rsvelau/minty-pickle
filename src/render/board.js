@@ -82,7 +82,7 @@ export let walls, doorLeaves, frames, glassDark, glassLit, foundations;
 // height, and the floor an edge's pieces stand on (cells, final: walls are placed on the CPU, not by the terrain
 // shader): what a clue dressing a real door or wall follows (render/discoveries.js).
 export const doorShown = new Map();
-export const wallShown = { h: 0, floor: (o, x, y) => FLOOR_H + edgeBase(o, x, y).base };
+export const wallShown = { h: 0, windows: new Map(), floor: (o, x, y) => FLOOR_H + edgeBase(o, x, y).base };
 
 // Where an edge piece stands. On the edge of an indoor floor it stands on
 // that (level) floor; elsewhere on the average ground of the two cells.
@@ -551,6 +551,7 @@ export function refreshPropsAndWalls() {
   const doorElements = ui.tool === 'play' && typeof play !== 'undefined' && play.doorElements ? play.doorElements() : new Map();
   doorShown.clear();
   wallShown.h = H0;
+  wallShown.windows.clear();
   const wallH = (o, x, y) => (!ui.lowWalls && ui.homeWalls ? ui.homeWalls(o, x, y, HOME_WALL) : H0);
   const allEdges = [...grid.allEdges()];
   const ends = wallEnds(allEdges.map(([k]) => {
@@ -581,6 +582,7 @@ export function refreshPropsAndWalls() {
       // under a big glass pane, mullions/transom by variant, a header above.
       // One window design and frame colour per building.
       const variant = style.windowVariant;
+      wallShown.windows.set(k, variant);
       const colour = style.frame;
       const pier = m(0.35);
       const sill = ui.lowWalls ? m(0.3) : m(0.6);

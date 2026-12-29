@@ -4,7 +4,7 @@
 //   node tools/clue_board.mjs '{"map":"hawthorn-bend","dpr":2,"shots":[{"visual":"pawprints","code":"PA","cell":81,"t":[2,7],"dist":1,"out":"/tmp/pa"}]}'
 //
 // A shot: visual, code, cell (index on the map), t (seconds: one picture each), out (path, "-<t>.png" is added); and
-// dist (cells, 1.7), pitch (45), yaw (0), dx, dy, dz (cells). Prints the clue's triangles and meshes.
+// dist (cells, 1.7), pitch (45), yaw (0), dx, dy, dz (cells). "low": true beside "map" lowers the walls. Prints the clue's triangles and meshes.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 
@@ -18,12 +18,13 @@ await p.addInitScript(q=>{localStorage.setItem('minty-pickle.quality',q)},a.q??'
 await p.goto('http://localhost:5179/',{waitUntil:'load'});
 await p.waitForFunction(()=>window.__play&&window.__world,null,{timeout:20000});
 await p.waitForTimeout(500);
-await p.evaluate(async(map)=>{
+await p.evaluate(async(a)=>{const map=a.map;
  const cfg=await import('/src/app/config.js'), sc=await import('/src/render/scene.js'), D=await import('/src/render/discoveries.js'), T=await import('/src/render/terrain.js'), B=await import('/src/render/board.js');
  const data=await (await fetch('/src/maps/'+map+'.json')).json();
  const mf=await import('/src/core/mapFormat.js');const gs=await import('/src/app/gameShell.js');gs.borrowBoard(mf.readMap(data).data);
  window.M={cfg,sc,D,T,B};
-},a.map);
+ if(a.low){cfg.ui.lowWalls=true;B.refreshPropsAndWalls();}
+},a);
 await p.waitForTimeout(a.wait??2000);
 for(const s of a.shots){
  const res=await p.evaluate(async(s)=>{

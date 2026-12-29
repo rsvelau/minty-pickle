@@ -107,6 +107,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 |---|---|
 | PA Giant Pawprints | approved 2026-12-29 |
 | CM Claw Marks in a Locked Room | approved 2026-12-29 |
+| GL Glass Broken Outward | built, awaiting approval |
 
 ## Palette
 
@@ -168,11 +169,18 @@ says why each holder leaves it, so the picture can be checked against every one.
   thrown from inside); the Golem (a body of clay through the wall); the Ahool (it takes its prey out through
   the window).
 - **Place:** a space with a window on one side, seen from either side. On the board's own window.
-- **Picture:** a jagged hole about 2 m across in the board's window glass, teeth of glass left in its rim,
-  and every shard lying on the outside, fanned away from the wall.
-- **Wrong detail / beat:** the shards catch the light one after another, all of them on the outer side (4 s).
-- **Placeholder:** a black jagged hole on both faces of the glass, two teeth, sixteen pale shards out of doors
-  glinting in turn, a cold glow on the decal.
+- **Picture (redesigned 2026-12-29, awaiting the designer's approval; `src/render/clues/glassOut.js`):** one pane of
+  the window burst: a real hole in the board's own glass, broken in straight snaps, with two long teeth hanging from
+  the top and stubs along the sill, its edges as thick as the glass, cracks running out to the frame. Over two hundred
+  pieces lie out of doors, in a fan up to 4 m from the wall, the biggest slabs dropped against its foot. Indoors the
+  floor is bare. No blood.
+- **Wrong detail / beat:** a glint runs out over the pieces, away from the window, and each shivers as it passes, as if
+  something were only now walking off across them (8 s).
+- **On the board:** the hole is left out of the window's glass by its own material (`src/render/brokenGlass.js`), so
+  the room or the street shows through it, whether the glass is lit or dark. It is fitted to one pane between that
+  building's window bars, comes down with the walls in the cut-away view, and the pieces lie on the ground of the
+  space outside, over the curb.
+- **Cost:** ~1,090 triangles, 3 draw calls and the stain, one 512 px texture, nothing to download.
 
 ### EY Eyes in the Dark · `eyeshine` · 6 sets
 *Two pairs of eyes in a dark doorway, one too high, one too low. They follow your flashlight.*

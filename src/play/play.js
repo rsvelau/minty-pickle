@@ -28,6 +28,7 @@ import { edgeKey, parseEdgeKey, wreckedCarFace, FACINGS } from '../core/state.js
 import { buildingIds, typeAt } from '../core/buildings.js';
 import { clutterPath, clutterSpot } from '../core/clutter.js';
 import { createLocalSession } from '../game/session.js';
+import { holes } from '../render/brokenGlass.js';
 import { createDiscoveries, PAINT } from '../render/discoveries.js';
 import { createMonsterModels } from '../render/monsterModels.js';
 import { createCharacters, SOCKET_SCALE, CLIP_FALLBACK } from '../render/characters.js';
@@ -4233,7 +4234,10 @@ export function createPlay({
 
   let active = false;
   let stale = false; // settings changed since this game started: start afresh next time
-  function applyVisibility() { group.visible = active && !view.staged && inBoard(g()?.players[g().cur]?.pos ?? -1); }
+  function applyVisibility() {
+    group.visible = active && !view.staged && inBoard(g()?.players[g().cur]?.pos ?? -1);
+    if (!group.visible) holes.clear();   // no clue on show: every window whole (render/brokenGlass.js)
+  }
 
   // The cutscene stage (app/cutscene.js): the game's figures, built fresh for a scene, and the board's own
   // figures hidden while it plays. Investigators are their Blender model (fetched first) or the code-built

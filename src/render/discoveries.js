@@ -21,6 +21,7 @@ import { DOOR_H, DOOR_W, INSET, WALL_FULL } from '../app/config.js';
 import { anchorOf, sidesOf } from '../game/cluePlaces.js';
 import { CLUES, createClueKit, buildClue } from './clues.js';
 import { drape } from './clues/relief.js';
+import { holes } from './brokenGlass.js';
 import { terrainHeight } from './terrain.js';
 import { CURB, layout } from './street.js';
 
@@ -289,10 +290,13 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     }
     const cellOf = (i) => (grid && i >= 0 && i < grid.cells.length ? grid.cells[i] : null);
     const ctx = { indoor: cellOf(d.cell)?.area === 'indoor', edge: edge?.type ?? null, door: !!edge && isDoor(edge.type), toward: !!anchor?.toward, sub: cellOf(d.cell)?.sub ?? null };
+    let beyond = -1;
     if (edge) {
       const [a, b] = grid.edgeCells(edge.o, edge.x, edge.y);
       const other = edge.side === 'n' || edge.side === 'w' ? a : b;   // the space beyond the edge
       ctx.beyondIndoor = grid.inBounds(other.x, other.y) && grid.cells[grid.index(other.x, other.y)].area === 'indoor';
+      ctx.variant = wallShown.windows?.get(edgeKey(edge.o, edge.x, edge.y));   // a window's bars
+      if (grid.inBounds(other.x, other.y)) beyond = grid.index(other.x, other.y);
       // The door's hinge jamb, along the edge (the board hangs every leaf on its west or north jamb), in metres.
       ctx.hingeX = (edge.side === 'n' || edge.side === 'e' ? -1 : 1) * (DOOR_W / 2) * METERS_PER_CELL;
       ctx.latchX = -ctx.hingeX;
@@ -308,7 +312,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
         anim.edgeFloor = wallShown.floor ? wallShown.floor(edge.o, edge.x, edge.y) : null;
         anim.swingSign = edge.side === 'n' || edge.side === 'w' ? 1 : -1;   // a positive swing opens into the east/south space
       }
-      anim.anchored = !!edge;
+      anim.anchored = !!edge; anim.beyond = beyond;
     }
     if (lair) {
       LAIR_PROPS[d.visual]?.(g);
@@ -369,8 +373,15 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       }
       if (!it.group.parent) root.add(it.group);
       if (it.trail && !it.trail.parent) root.add(it.trail);
-      it.group.traverse((o) => { if (o.userData.drape) drape(o, tileGround(it.cell)); });
+      it.group.traverse((o) => { if (o.userData.drape) drape(o, o.userData.drape === 'beyond' ? groundBeyond(it) : tileGround(it.cell)); });
     }
+  }
+  // The ground past the edge a clue stands against, from the clue's own level.
+  function groundBeyond(it) {
+    const far = it.anim.beyond;
+    if (!(far >= 0)) return tileGround(it.cell);
+    const at = tileGround(far), up = cellTop(far) - cellTop(it.cell);
+    return (x, z) => at(x, z) + up;
   }
   // The ground of a space as it is drawn, above its own level: its tile (or its road: render/street.js, which fills the
   // whole space) is one quad between its corners, whatever the terrain does in between (render/scene.js tileGeoBase).
@@ -425,6 +436,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
   const PAINT_MS = 8;   // a frame's share for painting a clue's textures
   function tick(t) {
     clueKit.work(PAINT_MS);
+    holes.clear();
     for (const { anim } of items) {
       const a = anim.phase + t;
       if (anim.trail) { anim.trail.born ??= t; anim.trail.mesh.count = Math.min(anim.trail.n, Math.ceil(anim.trail.n * (t - anim.trail.born) / 1.6)); }
@@ -437,6 +449,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
   }
   // A clue on a door or a wall keeps up with the board: the leaf as it hangs now (ajar, shut, gone), and the wall's
   // height (the cut-away view lowers the walls; what hangs on them comes down with them).
+  const mid = new THREE.Vector3(), run = new THREE.Vector3(), tall = new THREE.Vector3();
   function follow(anim) {
     const c = anim.ctx;
     if (!c) return;
@@ -450,6 +463,14 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       }
     }
     if (c.wall && wallShown.h > 0) c.wall.scale.y = c.door ? Math.min(DOOR_H, wallShown.h) / DOOR_H : wallShown.h / WALL_FULL;
+    // A window broken by its clue: the hole in the board's glass.
+    if (c.hole && root.visible && parent.visible) {
+      c.wall.updateWorldMatrix(true, false);
+      mid.setFromMatrixPosition(c.wall.matrixWorld);
+      run.setFromMatrixColumn(c.wall.matrixWorld, 0); tall.setFromMatrixColumn(c.wall.matrixWorld, 1);
+      const across = run.length();
+      holes.add(c.hole, mid.x, mid.y, mid.z, run.x / across, run.z / across, across, tall.length());
+    }
   }
-  return { update, tick, setGrid, setVisible: (v) => { root.visible = v; } };
+  return { update, tick, setGrid, setVisible: (v) => { root.visible = v; if (!v) holes.clear(); } };
 }

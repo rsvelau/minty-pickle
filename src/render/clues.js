@@ -23,11 +23,14 @@
 //                                            there is none (boarded, broken in)
 //                      c.hingeX, c.latchX    the hinge and latch jambs, along the edge
 //                      c.beyondIndoor        the space past the edge is a room
+//                      c.variant             a window's pattern of bars (render/brokenGlass.js holeIn); a clue that
+//                                            sets c.hole has the board's glass opened there
 //                      c.sub                 what the space's ground is ('street', 'beach', 'cemetery'...)
 // A clue redesigned since 2026-12-29 has a file of its own in clues/.
 // One picture for every holder: nothing here may differ by monster (the picture would name it).
 import * as THREE from 'three';
 import { METERS_PER_CELL } from '../core/scale.js';
+import { glassOut } from './clues/glassOut.js';
 import { lockedClaws } from './clues/lockedClaws.js';
 import { pawprints } from './clues/pawprints.js';
 
@@ -183,41 +186,8 @@ export const CLUES = {
   // CM Claw Marks in a Locked Room: the board's own door clawed from the inside, top to bottom, the bolt still shot.
   lockedClaws,
 
-  // GL Glass Broken Outward: a window smashed, every shard lying outside. In the board's own window: a hole in the
-  // glass, and the shards on the outdoor side of it. Beat: one shard after another catches the light.
-  glassOut: {
-    on: 'window',
-    paint(g) { soft(g, 128, 0, 110, 'rgba(150,185,220,A)', 0.22); },   // cold light through the hole
-    prop(k, P, c) {
-      const out = c.indoor ? -1 : 1;   // the shards lie outdoors: beyond the glass, seen from a room
-      const shape = new THREE.Shape();
-      const rim = [[-0.9, 1.0], [-0.6, 1.25], [-0.75, 1.6], [-0.4, 1.75], [-0.55, 2.2], [-0.1, 2.05], [0.15, 2.35], [0.35, 1.95],
-        [0.8, 2.1], [0.6, 1.65], [0.95, 1.4], [0.5, 1.2], [0.6, 0.95], [0.1, 1.1], [-0.3, 0.9]];
-      rim.forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
-      // The hole, on both faces of the board's glass (a slab 0.12 m thick: anything inside it is hidden).
-      const hole = new THREE.ShapeGeometry(shape), dark = k.flat('#04060a', { side: THREE.DoubleSide });
-      for (const z of [-GLASS_FACE, GLASS_FACE]) k.add(c.wall, hole, dark, 0, 0, z);
-      const shards = [];
-      const glass = (par, mat, pts) => {
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); geo.computeVertexNormals();
-        return k.add(par, geo, mat);
-      };
-      const pane = k.own('#a8d0ea', { opacity: 0.6, side: THREE.DoubleSide });
-      const f = out * GLASS_FACE;   // teeth left in the frame
-      glass(c.wall, pane, [[-0.9, 1.0, f], [-0.75, 1.6, f], [-1.05, 1.3, f]]);
-      glass(c.wall, pane, [[0.95, 1.4, f], [0.8, 2.1, f], [1.1, 1.8, f]]);
-      for (let i = 0; i < 16; i++) {
-        const mat = k.own('#bfe0f5', { opacity: 0.85, side: THREE.DoubleSide, emissive: '#000000' });
-        const x = -1.6 + ((i * 0.83) % 3.2), z = out * (0.35 + (i * 0.37) % 2.2), s = 0.12 + (i % 4) * 0.05;
-        shards.push(glass(P, mat, [[x, GROUND, z], [x + s, GROUND + 0.01, z + s * 0.4 * out], [x + s * 0.3, GROUND, z + s * out]]));
-      }
-      return (t) => shards.forEach((sh, i) => {
-        const a = Math.max(0, 1 - Math.abs(((t * 0.9 + i * 0.53) % 4) - 0.3) * 3);
-        sh.material.emissive.setRGB(0.2 + a * 0.7, 0.25 + a * 0.7, 0.3 + a * 0.7);
-      });
-    },
-  },
+  // GL Glass Broken Outward: a real hole in the board's own window, every piece of it lying out of doors.
+  glassOut,
 
   // EY Eyes in the Dark: eyes in a dark doorway, a pair too high and a pair too low. At the board's own door, on
   // this side of it. Beat: they hold the flashlight's glint and drift, slowly, to keep you in view; one pair blinks
