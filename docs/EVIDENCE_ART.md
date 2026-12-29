@@ -107,7 +107,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 |---|---|
 | PA Giant Pawprints | approved 2026-12-29 |
 | CM Claw Marks in a Locked Room | approved 2026-12-29 |
-| GL Glass Broken Outward | built, awaiting approval |
+| GL Glass Broken Outward | approved 2026-12-29 |
 
 ## Palette
 
@@ -169,7 +169,7 @@ says why each holder leaves it, so the picture can be checked against every one.
   thrown from inside); the Golem (a body of clay through the wall); the Ahool (it takes its prey out through
   the window).
 - **Place:** a space with a window on one side, seen from either side. On the board's own window.
-- **Picture (redesigned 2026-12-29, awaiting the designer's approval; `src/render/clues/glassOut.js`):** one pane of
+- **Picture (redesigned and approved 2026-12-29; `src/render/clues/glassOut.js`):** one pane of
   the window burst: a real hole in the board's own glass, broken in straight snaps, with two long teeth hanging from
   the top and stubs along the sill, its edges as thick as the glass, cracks running out to the frame. Over two hundred
   pieces lie out of doors, in a fan up to 4 m from the wall, the biggest slabs dropped against its foot. Indoors the
