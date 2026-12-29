@@ -106,7 +106,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | Clue | Redesign |
 |---|---|
 | PA Giant Pawprints | approved 2026-12-29 |
-| CM Claw Marks in a Locked Room | built, awaiting approval |
+| CM Claw Marks in a Locked Room | approved 2026-12-29 |
 
 ## Palette
 
@@ -151,7 +151,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Fits:** the Werewolf family (the man locked himself in before he turned); the Redcap family (iron talons);
   the Ahool (claws).
 - **Place:** in a room with a door. On the board's own door, on the leaf's face toward the room.
-- **Picture (redesigned 2026-12-29, awaiting the designer's approval; `src/render/clues/lockedClaws.js`):** the door
+- **Picture (redesigned and approved 2026-12-29; `src/render/clues/lockedClaws.js`):** the door
   clawed from top to bottom, over and over: seven sets of four gouges, the old ones grey, the new ones raw, pale wood
   with torn lips. They crowd round the bolt, still shot, and the wood under it is dug out in a hollow. Splinters hang
   from the leaf and lie in a drift at its foot. No blood.
