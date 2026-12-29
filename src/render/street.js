@@ -32,7 +32,7 @@ const N = 1, E = 2, S = 4, W = 8;
 const TILE_PX = 256;
 const ATLAS_COLS = 8, ATLAS_ROWS = 4;  // 16 masks x 2 wear variants
 const WEARS = 2;
-const CURB = m(0.15);                   // sidewalk curb height
+export const CURB = m(0.15);                   // sidewalk curb height
 // The street surface stands this far above the board tile under it (cell
 // units, ~7 cm): closer, a phone's depth buffer can't tell them apart and the
 // tile shows through (a lit lamp's bright tile turned the asphalt blue).
@@ -182,7 +182,7 @@ function mergeBoxes(list) {
 // --- layout --------------------------------------------------------------------
 
 // Sidewalk rects (cell units) and the kind of junction for a mask.
-function layout(mask) {
+export function layout(mask) {
   const sw = SIDEWALK_W / METERS_PER_CELL;
   const open = (bit) => (mask & bit) !== 0;
   const count = [N, E, S, W].filter(open).length;

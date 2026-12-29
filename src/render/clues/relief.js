@@ -115,12 +115,13 @@ export function reliefGeometry(baked, { nx, nz, sample, alpha }) {
 }
 
 // Its material: wet where the bake says, a little of its own colour as glow (it must read on a dark street), and the
-// beat: uShut 1 → 0 is the ground giving way, uWell 0 → 1 what wells up in it afterwards (`well`: its colour).
-export function reliefMaterial(baked, { tint = '#ffffff', well = '#000000', lift = 0.3, shine = 0.6 } = {}) {
-  const mat = new THREE.MeshPhongMaterial({ map: baked.map, normalMap: baked.normal, color: tint, specular: new THREE.Color('#b8c8e8').multiplyScalar(shine), shininess: 46, transparent: true });
+// beat: uShut 1 → 0 is the ground giving way, uWell 0 → 1 what wells up in it afterwards (`well`: its colour). `bare`:
+// there is nothing but the clue's bare ground where the beat's mark isn't, so the mark fades out with uShut.
+export function reliefMaterial(baked, { tint = '#ffffff', well = '#000000', lift = 0.3, shine = 0.6, bare = false } = {}) {
+  const mat = new THREE.MeshPhongMaterial({ map: baked.map, normalMap: baked.normal, color: tint, specular: new THREE.Color('#d6d4cc').multiplyScalar(shine), shininess: 46, transparent: true, depthWrite: false });
   const u = { uShut: { value: 0 }, uWell: { value: 0 }, uWellCol: { value: new THREE.Color(well) }, uShift: { value: baked.shift },
     uBeat: { value: new THREE.Vector3(baked.beat ? baked.beat.x / baked.w + 0.5 : -9, baked.beat ? (baked.beat.z / baked.d + 0.5) * baked.vMax : -9, baked.beat?.r ?? 0) },
-    uSize: { value: new THREE.Vector2(baked.w, baked.d / baked.vMax) }, uLift: { value: lift } };
+    uSize: { value: new THREE.Vector2(baked.w, baked.d / baked.vMax) }, uLift: { value: lift }, uBare: { value: bare ? 1 : 0 } };
   mat.userData.beat = u;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -128,16 +129,17 @@ export function reliefMaterial(baked, { tint = '#ffffff', well = '#000000', lift
       .replace('#include <common>', '#include <common>\nattribute float aOpen;\nuniform float uShut;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += aOpen * uShut;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uShut, uWell, uLift;\nuniform vec3 uWellCol, uBeat;\nuniform vec2 uShift, uSize;\nfloat beatIn, beatWell, wetness;')
+      .replace('#include <common>', '#include <common>\nuniform float uShut, uWell, uLift, uBare;\nuniform vec3 uWellCol, uBeat;\nuniform vec2 uShift, uSize;\nfloat beatIn, beatWell, wetness;')
       .replace('#include <map_fragment>', `
         beatIn = 1.0 - smoothstep(uBeat.z * 0.82, uBeat.z * 0.97, length((vMapUv - uBeat.xy) * uSize));
         vec4 reliefC = texture2D(map, vMapUv), reliefWas = texture2D(map, vMapUv + uShift);
         beatWell = beatIn * smoothstep(1.0 - reliefWas.a, 1.12 - reliefWas.a, uWell * 1.12) * step(0.02, reliefWas.a);
         reliefC.rgb = mix(mix(reliefC.rgb, reliefWas.rgb, beatIn * uShut), uWellCol, beatWell * 0.9);
+        reliefC.a *= 1.0 - uBare * beatIn * uShut * smoothstep(0.0, 0.03, reliefWas.a);
         diffuseColor *= reliefC;`)
       .replace('#include <specularmap_fragment>', `
         vec4 reliefN = mix(texture2D(normalMap, vNormalMapUv), texture2D(normalMap, vNormalMapUv + uShift), beatIn * uShut);
-        wetness = max(reliefN.a, beatWell);
+        wetness = max(reliefN.a, beatWell * 0.8);
         float specularStrength = wetness * wetness * (1.0 - 0.55 * smoothstep(0.0, 0.04, diffuseColor.r - 3.0 * diffuseColor.g));`)
       // The patch lies in its own x-z plane: the slope is turned with it, no tangents needed.
       .replace('#include <normal_fragment_maps>', `

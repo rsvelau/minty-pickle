@@ -22,6 +22,7 @@ import { anchorOf, sidesOf } from '../game/cluePlaces.js';
 import { CLUES, createClueKit, buildClue } from './clues.js';
 import { drape } from './clues/relief.js';
 import { terrainHeight } from './terrain.js';
+import { CURB, layout } from './street.js';
 
 const S = 256; // decal texture size
 
@@ -375,7 +376,9 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
   // whole space) is one quad between its corners, whatever the terrain does in between (render/scene.js tileGeoBase).
   // A quad that isn't flat folds along one diagonal or the other: the higher of the two is never below the tile.
   function tileGround(cell) {
-    const size = grid?.cells[cell]?.sub === 'street' ? 1 : INSET;
+    const road = grid?.cells[cell]?.sub === 'street', size = road ? 1 : INSET;
+    // A road's sidewalks: what reaches one goes up over its curb (from a little before it, a mesh having no steps).
+    const walks = road ? layout(streetMask(grid, ...cellXY(cell))).sidewalks : [], lap = 0.02;
     const c = cellToWorld(...cellXY(cell)), h = size / 2 - 1e-4;
     const at = (sx, sz) => terrainHeight(c.x + sx * h, c.z + sz * h);
     const nw = at(-1, -1), ne = at(1, -1), sw = at(-1, 1), se = at(1, 1);
@@ -383,7 +386,8 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       const u = (x - c.x) / size + 0.5, w = (z - c.z) / size + 0.5;
       const a = u > w ? nw + (ne - nw) * u + (se - ne) * w : nw + (sw - nw) * w + (se - sw) * u;
       const b = u + w < 1 ? nw + (ne - nw) * u + (sw - nw) * w : se + (sw - se) * (1 - u) + (ne - se) * (1 - w);
-      return Math.max(a, b);
+      const up = walks.some(([u0, v0, u1, v1]) => u > u0 - lap && u < u1 + lap && w > v0 - lap && w < v1 + lap);
+      return Math.max(a, b) + (up ? CURB : 0);
     };
   }
   // The trail (game/cluePlaces.js): where a card turned up somewhere its clue doesn't belong, a line of pale marks

@@ -16,7 +16,7 @@ p.on('pageerror',e=>console.log('ERR',e.message));
 p.on('console',m=>/error|warn/.test(m.type())&&!/GPU stall|GL Driver|GroupMarker/.test(m.text())&&console.log(m.text().slice(0,400)));
 await p.addInitScript(q=>{localStorage.setItem('minty-pickle.quality',q)},a.q??'high');
 await p.goto('http://localhost:5179/',{waitUntil:'load'});
-await p.waitForFunction(()=>window.__play&&window.__world,null,{timeout:90000});
+await p.waitForFunction(()=>window.__play&&window.__world,null,{timeout:20000});
 await p.waitForTimeout(500);
 await p.evaluate(async(map)=>{
  const cfg=await import('/src/app/config.js'), sc=await import('/src/render/scene.js'), D=await import('/src/render/discoveries.js'), T=await import('/src/render/terrain.js'), B=await import('/src/render/board.js');

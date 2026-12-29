@@ -161,23 +161,7 @@ export function createClueKit(terrainify = () => {}, { lazy = false } = {}) {
     // Sculpted ground (render/clues/relief.js): a material the terrain shader leaves alone, and a mesh laid on the
     // space's own slope, vertex by vertex, once the clue is placed (render/discoveries.js).
     ground(mat) { terrainify(mat, { none: true }); return mat; },
-    lay(par, geo, mat) { const o = k.add(par, geo, mat); o.castShadow = false; o.userData.drape = true; return o; },
-    // Clods of earth in one mesh: at(i, rnd) gives each { x, y, z, s (radius), c (colour) }, or null for none.
-    clods(n, at) {
-      let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-      const pos = [], col = [], c = new THREE.Color(), shape = new THREE.OctahedronGeometry(1, 0).attributes.position;
-      for (let i = 0; i < n; i++) {
-        const d = at(i, rnd); if (!d) continue;
-        c.set(d.c); const a = rnd() * TAU, jit = Array.from({ length: 6 }, () => 0.7 + rnd() * 0.6);
-        for (let v = 0; v < shape.count; v++) {
-          const x = shape.getX(v), y = shape.getY(v), z = shape.getZ(v), j = jit[x > 0.5 ? 0 : x < -0.5 ? 1 : y > 0.5 ? 2 : y < -0.5 ? 3 : z > 0.5 ? 4 : 5] * d.s;
-          pos.push(d.x + (x * Math.cos(a) + z * Math.sin(a)) * j * 1.25, d.y + y * j * 0.8, d.z + (z * Math.cos(a) - x * Math.sin(a)) * j); col.push(c.r, c.g, c.b);
-        }
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
-      return g;
-    },
+    lay(par, geo, mat) { const o = k.add(par, geo, mat); o.castShadow = false; o.userData.drape = true; o.renderOrder = 3; return o; },   // (over the ground stain, never under it)
     group(par, x = 0, y = 0, z = 0, ry = 0) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; par.add(g); return g; },
     // A glowing point: a bright core and a soft halo (both fade together through .set(a)).
     orb(par, colour, r, x, y, z) {
@@ -191,7 +175,7 @@ export function createClueKit(terrainify = () => {}, { lazy = false } = {}) {
 
 // --- the clues ------------------------------------------------------------------------------------------------
 export const CLUES = {
-  // PA Giant Pawprints: a wallow of churned mud, a person's tracks ending in it, the paws going on.
+  // PA Giant Pawprints: a line of them across the space through a bit of mud, rain standing in them.
   pawprints,
 
   // CM Claw Marks in a Locked Room: gouges on the inside of a door, the bolt still shot. On the board's own door,
