@@ -105,7 +105,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 
 | Clue | Redesign |
 |---|---|
-| PA Giant Pawprints | revised twice, awaiting approval |
+| PA Giant Pawprints | approved 2026-12-29 |
 
 ## Palette
 
@@ -128,11 +128,11 @@ Each entry gives the card text, the evidence sets that carry it (a family is one
 says why each holder leaves it, so the picture can be checked against every one.
 
 ### PA Giant Pawprints · `pawprints` · 4 sets
-*Shaped like a dog's, but wide as a dinner plate and sunk deep, the stride far too long.*
+*Shaped like a dog's, but wide as a dinner plate, the stride far too long.*
 - **Fits:** the Werewolf family (wolf); the Barghest family (the great black dog); the Hellhounds; the
   Skinwalker (it runs as an animal).
 - **Place:** out of doors.
-- **Picture (redesigned 2026-12-29, awaiting the designer's approval; `src/render/clues/pawprints.js`):** it stepped
+- **Picture (redesigned and approved 2026-12-29; `src/render/clues/pawprints.js`):** it stepped
   in a bit of mud. The trail begins in the mud (no print before it): giant prints 1.2 m apart, shallow, rain standing
   in them and shining under the moon. Past the mud they go on to the end of the space over bare ground, each fainter
   than the last.

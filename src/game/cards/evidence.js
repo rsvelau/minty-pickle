@@ -37,7 +37,7 @@ export const KIND_TO_TYPE = { physical: 'P', mental: 'M', spiritual: 'S' };
 // BU, SY) have two stagings, indoor and outdoor, never one per monster.
 export const OBSERVATIONS = {
   PA: { label: 'Giant Pawprints', visual: 'pawprints', place: 'outdoor',
-    text: 'Shaped like a dog\'s, but wide as a dinner plate and sunk deep, the stride far too long.' },
+    text: 'Shaped like a dog\'s, but wide as a dinner plate, the stride far too long.' },
   CM: { label: 'Claw Marks in a Locked Room', visual: 'lockedClaws', place: 'roomDoor',
     text: 'Deep gouges on the inside of a door that was locked.' },
   GL: { label: 'Glass Broken Outward', visual: 'glassOut', place: 'window',
