@@ -108,6 +108,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | PA Giant Pawprints | approved 2026-12-29 |
 | CM Claw Marks in a Locked Room | approved 2026-12-29 |
 | GL Glass Broken Outward | approved 2026-12-29 |
+| EY Eyes in the Dark | built, awaiting approval |
 
 ## Palette
 
@@ -187,13 +188,17 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Fits:** the Barghest family (eyes like saucers); the Skinwalker (a man's eyes in an animal's head); the
   Wendigo; the Shadow People; the Gremlin family (eyes in the dark of a machine); the Corrupted Yaksha.
 - **Place:** a space with a door on one side, in a room or out of doors. At the board's own door.
-- **Picture:** the board's door, and in the dark past it two pairs of eyes: one about 1.85 m up, too high,
-  and one almost on the floor, too low. Opened toward you, they peer round the leaf's edge; opened away, the
-  high pair is in the doorway; shut, the low pair looks out of the crack under it. They face this side only:
-  from beyond the door, nothing is there.
-- **Wrong detail / beat:** they drift slowly sideways to keep you in view, the flashlight glint swells, and
-  they blink one pair at a time, never both (5 s).
-- **Placeholder:** two glowing yellow-green eye cards, placed by the leaf's swing; a dark spill on the decal.
+- **Picture (redesigned 2026-12-29, awaiting the designer's approval; `src/render/clues/eyeshine.js`):** the board's own
+  doorway with a dark in it that no lamp gets into, come out over the floor and rotting the wall round the frame in
+  black threads. In it two pairs of wet, lidded eyes shining the light back, one higher than a man's, one a hand off
+  the floor. The leaf decides the staging: opened away, the doorway is full of dark and both look out of it; opened
+  toward you, one looks over the top of the leaf and one round its foot; shut, the leaf is broken through high up and
+  at the foot, and they are at the holes. Nothing of a face. From beyond the door there is nothing.
+- **Wrong detail / beat:** they turn after the camera a moment late; they blink a pair at a time, never both; the high
+  pair slowly tips its head right over, and the low one creeps along the sill (10 s).
+- **On the board:** follows the leaf (ajar, shut, unlocked) and comes down with the walls; the eyes stay round. The
+  dark on the floor lies on the drawn ground, over a curb.
+- **Cost:** ~650 triangles, 5 draw calls and the stain, one 512 px texture, nothing to download.
 
 ### CK Every Clock Stopped · `stoppedClocks` · 6 sets
 *Every clock in the building stopped at the same minute, as for a death. No one here has died. Yet.*

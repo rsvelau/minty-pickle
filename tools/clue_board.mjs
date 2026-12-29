@@ -4,7 +4,7 @@
 //   node tools/clue_board.mjs '{"map":"hawthorn-bend","dpr":2,"shots":[{"visual":"pawprints","code":"PA","cell":81,"t":[2,7],"dist":1,"out":"/tmp/pa"}]}'
 //
 // A shot: visual, code, cell (index on the map), t (seconds: one picture each), out (path, "-<t>.png" is added); and
-// dist (cells, 1.7), pitch (45), yaw (0), dx, dy, dz (cells). "low": true beside "map" lowers the walls. Prints the clue's triangles and meshes.
+// dist (cells, 1.7), pitch (45), yaw (0), turn (degrees more yaw each picture, 0), dx, dy, dz (cells). "low": true beside "map" lowers the walls. Prints the clue's triangles and meshes.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 
@@ -39,10 +39,11 @@ for(const s of a.shots){
   const yaw=(s.yaw??0)*Math.PI/180,pit=(s.pitch??45)*Math.PI/180,d=s.dist??1.7;
   const tx=pw.x+(s.dx??0), tz=pw.z+(s.dz??0), ty=gy+(s.dy??0.05);
   const phase=(s.cell*1.37)%6.28;
-  for(const t of s.t){
+  for(const [n,t] of s.t.entries()){
+   const yw=yaw+n*(s.turn??0)*Math.PI/180;
    for(let q=0;q<400;q++)window.disc.tick(t-phase);
    cam.fov=42;cam.near=0.1;cam.updateProjectionMatrix();
-   cam.position.set(tx+Math.sin(yaw)*Math.cos(pit)*d,ty+Math.sin(pit)*d,tz+Math.cos(yaw)*Math.cos(pit)*d);
+   cam.position.set(tx+Math.sin(yw)*Math.cos(pit)*d,ty+Math.sin(pit)*d,tz+Math.cos(yw)*Math.cos(pit)*d);
    cam.lookAt(tx,ty,tz);cam.updateMatrixWorld();
    sc.controls.target.set(tx,ty,tz);
    r.setPixelRatio(window.devicePixelRatio);r.setRenderTarget(null); r.shadowMap.needsUpdate=true; r.info.reset?.(); r.render(sc.scene,cam);

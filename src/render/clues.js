@@ -30,6 +30,7 @@
 // One picture for every holder: nothing here may differ by monster (the picture would name it).
 import * as THREE from 'three';
 import { METERS_PER_CELL } from '../core/scale.js';
+import { eyeshine } from './clues/eyeshine.js';
 import { glassOut } from './clues/glassOut.js';
 import { lockedClaws } from './clues/lockedClaws.js';
 import { pawprints } from './clues/pawprints.js';
@@ -189,48 +190,8 @@ export const CLUES = {
   // GL Glass Broken Outward: a real hole in the board's own window, every piece of it lying out of doors.
   glassOut,
 
-  // EY Eyes in the Dark: eyes in a dark doorway, a pair too high and a pair too low. At the board's own door, on
-  // this side of it. Beat: they hold the flashlight's glint and drift, slowly, to keep you in view; one pair blinks
-  // at a time.
-  eyeshine: {
-    on: 'door',
-    paint(g) {
-      const gr = g.createLinearGradient(128, 0, 128, 120);   // the dark spilling from the doorway
-      gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = gr; g.beginPath(); g.moveTo(100, 0); g.lineTo(156, 0); g.lineTo(196, 120); g.lineTo(60, 120); g.fill();
-    },
-    prop(k, P, c) {
-      // A pair far too high and a pair far too low, blinking one pair at a time. Each pair is a card that faces this
-      // space only: from beyond the door, nothing is looking. Where they are follows the board's leaf: opened toward
-      // this space, they peer round its edge; opened away, the high pair is in the dark of the doorway, past the
-      // leaf; shut, the low pair looks out of the crack under it.
-      const tex = k.tex('eyes', 64, 24, (g) => {
-        for (const x of [16, 48]) {
-          const gr = g.createRadialGradient(x, 12, 0, x, 12, 12);
-          gr.addColorStop(0, 'rgba(240,255,190,1)'); gr.addColorStop(0.3, 'rgba(216,255,112,0.9)'); gr.addColorStop(1, 'rgba(216,255,112,0)');
-          g.fillStyle = gr; g.fillRect(x - 12, 0, 24, 24);
-        }
-      });
-      const high = k.plane(c.wall, k.glowCard(tex), 0.36, 0.135), low = k.plane(c.wall, k.glowCard(tex), 0.27, 0.1);
-      const inGap = c.latchX - Math.sign(c.latchX) * 0.22;
-      return (t) => {
-        const r = c.leaf.rotation.y, ax = Math.cos(r), az = -Math.sin(r);   // the leaf, from its hinge (render/discoveries.js)
-        const ex = c.hingeX + ax * DOOR_U, ez = az * DOOR_U;                 // its latch edge
-        const sway = Math.sin(t * 0.35) * 0.04;
-        if (az > 0.05) {
-          high.position.set(ex + ax * 0.1 + sway, 1.85, ez - 0.1);
-          low.position.set(ex + ax * 0.08, 0.22, ez - 0.1);
-        } else {
-          high.position.set(inGap + sway, 1.85, -0.2);
-          low.position.set(0.1 + Math.sin(t * 0.27 + 2) * 0.25, 0.06, 0.03);
-        }
-        [high, low].forEach((e, i) => {
-          const w = wave(t, 5, i * 2.4 + 1.6, i * 2.4 + 1.8), blink = w > 0 && w < 1 ? 0.05 : 1;
-          e.material.opacity = (0.7 + 0.3 * Math.max(0, Math.sin(t * 1.3 + i)) ** 6) * blink;
-        });
-      };
-    },
-  },
+  // EY Eyes in the Dark: the board's doorway full of a dark that rots the wall, and two pairs of eyes in it.
+  eyeshine,
 
   // CK Every Clock Stopped: a tall clock stopped, the mirror beside it draped in black, as for a death. It stands
   // against a wall of the room if it has one. Beat: the second hand tries to move on, and falls back to the same
