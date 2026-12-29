@@ -190,7 +190,7 @@ export const CLUES = {
   // GL Glass Broken Outward: a real hole in the board's own window, every piece of it lying out of doors.
   glassOut,
 
-  // EY Eyes in the Dark: the board's doorway full of a dark that rots the wall, and two pairs of eyes in it.
+  // EY Eyes in the Dark: the board's own dark doorway, and eyes in it: high up, then down by the floor.
   eyeshine,
 
   // CK Every Clock Stopped: a tall clock stopped, the mirror beside it draped in black, as for a death. It stands

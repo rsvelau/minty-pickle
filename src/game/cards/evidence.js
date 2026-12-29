@@ -43,7 +43,7 @@ export const OBSERVATIONS = {
   GL: { label: 'Glass Broken Outward', visual: 'glassOut', place: 'window',
     text: 'A window smashed, and every shard lies outside. It was broken from within.' },
   EY: { label: 'Eyes in the Dark', visual: 'eyeshine', place: 'door',
-    text: 'Two pairs of eyes in a dark doorway, one too high, one too low. They follow your flashlight.' },
+    text: 'Eyes in a dark doorway, too high for a man. They close, and open again down by the floor.' },
   CK: { label: 'Every Clock Stopped', visual: 'stoppedClocks', place: 'room',
     text: 'Every clock in the building stopped at the same minute, as for a death. No one here has died. Yet.' },
   WT: { label: 'Drag Marks to the Water', visual: 'dragMarks', place: 'water',

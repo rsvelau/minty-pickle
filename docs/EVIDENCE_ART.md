@@ -184,21 +184,21 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Cost:** ~1,090 triangles, 3 draw calls and the stain, one 512 px texture, nothing to download.
 
 ### EY Eyes in the Dark · `eyeshine` · 6 sets
-*Two pairs of eyes in a dark doorway, one too high, one too low. They follow your flashlight.*
+*Eyes in a dark doorway, too high for a man. They close, and open again down by the floor.*
 - **Fits:** the Barghest family (eyes like saucers); the Skinwalker (a man's eyes in an animal's head); the
   Wendigo; the Shadow People; the Gremlin family (eyes in the dark of a machine); the Corrupted Yaksha.
 - **Place:** a space with a door on one side, in a room or out of doors. At the board's own door.
 - **Picture (redesigned 2026-12-29, awaiting the designer's approval; `src/render/clues/eyeshine.js`):** the board's own
-  doorway with a dark in it that no lamp gets into, come out over the floor and rotting the wall round the frame in
-  black threads. In it two pairs of wet, lidded eyes shining the light back, one higher than a man's, one a hand off
-  the floor. The leaf decides the staging: opened away, the doorway is full of dark and both look out of it; opened
-  toward you, one looks over the top of the leaf and one round its foot; shut, the leaf is broken through high up and
-  at the foot, and they are at the holes. Nothing of a face. From beyond the door there is nothing.
-- **Wrong detail / beat:** they turn after the camera a moment late; they blink a pair at a time, never both; the high
-  pair slowly tips its head right over, and the low one creeps along the sill (10 s).
-- **On the board:** follows the leaf (ajar, shut, unlocked) and comes down with the walls; the eyes stay round. The
-  dark on the floor lies on the drawn ground, over a curb.
-- **Cost:** ~650 triangles, 5 draw calls and the stain, one 512 px texture, nothing to download.
+  doorway, dark, and one pair of wet, lidded eyes in it shining the light back, higher than a man's. They close, and
+  open again a hand off the floor. One pair at a time (designer, 2026-12-29), so it may be one thing or several and
+  suits a lone hunter as well as a pack. The leaf decides the staging: opened away, they look out of the dark
+  doorway; opened toward you, over the top of the leaf, then round its foot; shut, the leaf is broken through high up
+  and at the foot, and they come to the holes. Nothing of a face, and no mark on the wall: rot round the frame was
+  tried and taken out, as it spoke for the Shadow People. From beyond the door there is nothing.
+- **Wrong detail / beat:** high to low in a fifth of a second, sooner than anything could move (10 s). They turn after
+  the camera a moment late, and up high the head slowly tips right over.
+- **On the board:** follows the leaf (ajar, shut, unlocked) and comes down with the walls; the eyes stay round.
+- **Cost:** ~470 triangles, 4 draw calls and the stain, no texture, nothing to download.
 
 ### CK Every Clock Stopped · `stoppedClocks` · 6 sets
 *Every clock in the building stopped at the same minute, as for a death. No one here has died. Yet.*

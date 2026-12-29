@@ -1,83 +1,22 @@
-// EY Eyes in the Dark (redesigned 2026-12-29). The board's own doorway with a dark in it that no lamp gets into, and
-// that has begun to rot the wall round it. Two pairs of eyes in the dark: wet, lidded, shining back the light, one pair
-// higher than a man's and one a hand off the floor. Where they are follows the board's leaf:
-//   opened away from this space   the doorway is filled with dark, and both pairs look out of it
-//   opened into this space        the dark is behind the leaf: one pair looks over the top of it, one round its foot
-//   shut                          the leaf is broken through, high up and at the foot, and they are at the holes
-// Beat: they turn after whoever looks (a moment late), blink a pair at a time and never together, and the high pair
-// slowly tips its head over, further than a neck goes.
+// EY Eyes in the Dark (redesigned 2026-12-29). The board's own doorway, dark, and a pair of eyes in it: wet, lidded,
+// shining back the light, higher than a man's. They close, and open again a hand off the floor, sooner than anything
+// could have got down there. Only ever one pair at a time (designer): it may be one thing or several.
+// Where they are follows the board's leaf:
+//   opened away from this space   the doorway is dark, and they look out of it
+//   opened into this space        the dark is behind the leaf: they look over the top of it, then round its foot
+//   shut                          the leaf is broken through, high up and at the foot, and they come to the holes
+// Beat: that; they turn after whoever looks (a moment late), and up there the head slowly tips over, further than a
+// neck goes.
 //
-// True of every holder: eyes that shine, nothing of the face. From beyond the door nothing is looking.
+// True of every holder: eyes that shine, nothing of the face, and no mark on the wall (rot round the frame was tried
+// and taken out: it spoke for the Shadow People). From beyond the door nothing is looking.
 import * as THREE from 'three';
-import { clamp01, step, fbm, noise } from './relief.js';
+import { clamp01, step, fbm } from './relief.js';
 
-const LEAF = 1.2, OPEN = 0.43, JAMB = 0.6, POST = 0.12, HEAD = 2.1, WALL = 2.6;   // the board's doorway (render/board.js), metres
-const WALL_Z = 0.182, CASING_Z = 0.268, LEAF_Z = 0.105;
+const LEAF = 1.2, HEAD = 2.1;   // the board's doorway (render/board.js), metres
+const WALL_Z = 0.182, LEAF_Z = 0.105;
 const rand = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
-// The rot round the doorway: x across it, y up it, from the middle of its foot.
-const RX = 1.5, PX = 512;
-function bakeRot() {
-  const vein = new Float32Array(PX * PX), r = rand(4409);
-  const dot = (x, y, w, a) => {
-    const X = (x / RX + 1) / 2 * PX, Y = y / WALL * PX, wx = w / RX / 2 * PX, wy = w / WALL * PX;
-    for (let j = Math.floor(Y - wy - 1); j <= Y + wy + 1; j++) for (let i = Math.floor(X - wx - 1); i <= X + wx + 1; i++) {
-      if (i < 0 || j < 0 || i >= PX || j >= PX) continue;
-      const v = a * clamp01((1.15 - Math.hypot((i - X) / wx, (j - Y) / wy)) * 2.2), q = j * PX + i;
-      if (v > vein[q]) vein[q] = v;
-    }
-  };
-  // Threads feeling their way out over the wall, forking.
-  function creep(x, y, a, w, len, deep) {
-    const n = Math.ceil(len / 0.008);
-    let turn = 0;
-    for (let k = 0; k < n; k++) {
-      const t = k / n;
-      turn += (r() - 0.5) * 0.16; turn *= 0.8; a += turn;
-      x += Math.cos(a) * 0.008; y += Math.sin(a) * 0.008;
-      dot(x, y, w * (1 - t * 0.85) + 0.002, 0.95 - t * 0.35);
-      if (deep && r() < 0.045) creep(x, y, a + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.6), w * (1 - t) * 0.65, len * (1 - t) * (0.35 + r() * 0.4), deep - 1);
-    }
-  }
-  function* paint() {
-    for (const s of [-1, 1]) for (let i = 0; i < 30; i++) {
-      const y = 0.03 + (i + r() * 0.8) / 30 * 2.05, a = (r() - 0.5) * 1.1 + (y - 0.9) * 0.35;
-      creep(s * 0.5, y, s > 0 ? a : Math.PI - a, 0.004 + r() ** 2 * 0.013, 0.2 + r() ** 2 * 0.7, 2);
-      if (i % 6 === 5) yield;
-    }
-    for (let i = 0; i < 18; i++) creep(-0.6 + (i + r()) / 18 * 1.2, 2.08, Math.PI / 2 + (r() - 0.5) * 1.3, 0.007 + r() * 0.008, 0.16 + r() * 0.36, 2);
-    yield;
-    for (let j = 0; j < PX; j++) {
-      const y = (j + 0.5) / PX * WALL;
-      for (let i = 0; i < PX; i++) {
-        const x = ((i + 0.5) / PX * 2 - 1) * RX, q = j * PX + i, o = q * 4;
-        const d = Math.hypot(Math.max(0, Math.abs(x) - OPEN), Math.max(0, y - HEAD));
-        const n = fbm(x * 5 + 31, y * 5 + 7), bloom = step(-0.02, 0.2, n * 0.62 - d * 0.95) * (0.7 + 0.3 * noise(x * 40, y * 40));
-        const spots = step(0.74, 0.86, noise(x * 47 + 9, y * 47)) * step(0.45, 0.6, noise(x * 7, y * 7 + 3)) * clamp01(1 - d / 0.6) * 0.6;
-        const a = Math.max(vein[q], bloom * 0.96, spots) * (1 - step(0.9, 1.05, d));
-        const wet = (1 - bloom) * vein[q] * 10;
-        data[o] = 15 + wet; data[o + 1] = 12 + wet * 0.75; data[o + 2] = 12 + wet * 0.7; data[o + 3] = a * 255;
-      }
-      if (j % 16 === 15) yield;
-    }
-    map.needsUpdate = true;
-  }
-  const data = new Uint8Array(PX * PX * 4), map = new THREE.DataTexture(data, PX, PX, THREE.RGBAFormat);
-  map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4;
-  return { map, work: paint() };
-}
-// `full`: the wall stands above the door (in the cut-away view it ends with it).
-function rotGeometry(full) {
-  const pos = [], uv = [], up = full ? WALL : HEAD;
-  const sheet = (x0, x1, y0, y1, z) => { for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]]) { pos.push(x, y, z); uv.push((x / RX + 1) / 2, y / WALL); } };
-  const out = JAMB + POST;
-  for (const s of [-1, 1]) {
-    const x = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
-    sheet(...x(OPEN, JAMB), 0, HEAD, WALL_Z); sheet(...x(JAMB, out), 0, HEAD, CASING_Z); sheet(...x(out, RX), 0, up, WALL_Z);
-  }
-  if (full) { sheet(-out, out, HEAD, HEAD + POST, CASING_Z); sheet(-out, out, HEAD + POST, WALL, WALL_Z); }
-  return geometry(pos, { uv: [uv, 2] });
-}
 function geometry(pos, extra = {}) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -134,13 +73,10 @@ function brokenGeometry() {
   return geometry(pos);
 }
 
-// The dark come out over the floor: thick at the sill, feeling its way out in wisps.
+// The dark on the floor at the sill, soon gone.
 function spillGeometry() {
-  const NX = 26, NZ = 20, pos = [], col = [], X = (i) => (i / NX - 0.5) * 3.4, Z = (j) => 0.02 + (j / NZ) ** 1.25 * 2.5;
-  const dark = (x, z) => {
-    const w = 0.52 + z * 0.42, side = Math.max(0, Math.abs(x + (noise(z * 2.1, 3) - 0.5) * 0.5 * z) - w * 0.55) / w;
-    return clamp01((1.05 - z / 2.4 * (0.75 + 1.1 * fbm(x / (0.5 + z * 0.6) * 2.4 + 11, z * 0.9 + 4)) - side * 1.7) * 1.25) * (1 - step(2.0, 2.5, z)) * 0.94;
-  };
+  const NX = 22, NZ = 9, pos = [], col = [], X = (i) => (i / NX - 0.5) * 1.9, Z = (j) => 0.02 + (j / NZ) ** 1.25 * 0.95;
+  const dark = (x, z) => clamp01(1 - step(0.42 + z * 0.12, 0.62 + z * 0.35, Math.abs(x))) * (1 - step(0.05, 0.92, z * (0.8 + 0.5 * fbm(x * 2.4 + 11, z * 2 + 4)))) * 0.85;
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const q = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]].map(([a, b]) => [X(a), Z(b), dark(X(a), Z(b))]);
     if (Math.max(...q.map((v) => v[2])) < 0.01) continue;
@@ -149,10 +85,10 @@ function spillGeometry() {
   return geometry(pos, { color: [col, 4] });
 }
 
-// Both pairs, drawn on two cards that turn to the camera.
+// The eyes, high and low, drawn on two cards that turn to the camera.
 const eyes = () => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-  uniforms: { uAt: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uSize: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uLid: { value: new Float32Array([1, 1]) },
+  uniforms: { uAt: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uSize: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uLid: { value: new Float32Array([1, 0]) }, uHere: { value: new Float32Array([1, 0]) },
     uRoll: { value: new Float32Array(2) }, uGaze: { value: [new THREE.Vector2(), new THREE.Vector2()] }, uShow: { value: 1 }, uTurn: { value: 0 }, uTime: { value: 0 } },
   vertexShader: `
     attribute float aPair;
@@ -176,7 +112,7 @@ const eyes = () => new THREE.ShaderMaterial({
     }`,
   fragmentShader: `
     uniform vec4 uSize[2];
-    uniform float uLid[2], uRoll[2], uShow, uTime;
+    uniform float uLid[2], uHere[2], uRoll[2], uShow, uTime;
     uniform vec2 uGaze[2];
     varying vec2 vP;
     varying float vPair;
@@ -189,14 +125,14 @@ const eyes = () => new THREE.ShaderMaterial({
       vec2 p = mat2(c, -sn, sn, c) * vP;
       // The dark they are in.
       float cloud = length(vP / s.zw) + (smoke(vP * 11.0 + vec2(0.0, -uTime * 0.12)) - 0.5) * 0.5;
-      float dark = 1.0 - smoothstep(0.55, 1.0, cloud);
+      float here = smoothstep(0.02, 0.3, lid), dark = (1.0 - smoothstep(0.55, 1.0, cloud)) * uHere[i];
       vec3 rgb = vec3(0.0);
       for (int k = 0; k < 2; k++) {
         float side = k == 0 ? -1.0 : 1.0, R = s.x;
         vec2 q = (p - vec2(side * s.y, 0.0)) / R;
         q.y += q.x * side * 0.07;
         float w = 1.0 - q.x * q.x / 1.5;
-        float upper = mix(-0.30, 0.98, lid) * w - q.y, lower = q.y + 0.74 * w;
+        float upper = mix(-0.80, 0.98, lid) * w - q.y, lower = q.y + 0.74 * w;
         float open = smoothstep(0.0, 0.09, min(upper, lower)) * step(abs(q.x), 1.23);
         vec2 e = q - uGaze[i] * 0.5;
         float d = length(e), veins = smoothstep(0.62, 0.8, smoke(vec2(atan(e.y, e.x) * 7.0 + d * 2.0, d * 1.6 + side * 5.0)));
@@ -208,7 +144,7 @@ const eyes = () => new THREE.ShaderMaterial({
         eye = mix(eye, shine, smoothstep(0.47, 0.40, d));
         eye += vec3(1.4) * smoothstep(0.13, 0.06, length(q - vec2(-0.24, 0.30)));      // the wet
         eye *= 0.55 + 0.45 * smoothstep(0.0, 0.42, upper);                              // under the lid
-        float rim = smoothstep(0.17, 0.0, abs(min(upper, lower))) * step(abs(q.x), 1.3) * smoothstep(1.35, 0.9, abs(q.x));
+        float rim = smoothstep(0.17, 0.0, abs(min(upper, lower))) * step(abs(q.x), 1.3) * smoothstep(1.35, 0.9, abs(q.x)) * here;
         rgb = mix(rgb + vec3(0.17, 0.07, 0.045) * rim * (1.0 - open), eye, open);
         dark = max(dark, max(open, rim));
         rgb += vec3(0.50, 0.62, 0.20) * exp(-dot(q, q) * 0.55) * 0.13 * lid * (1.0 - open);   // light thrown back
@@ -230,21 +166,17 @@ export const eyeshine = {
   on: 'door',
   paint() {},   // (what comes out over the floor is laid on it: spillGeometry)
   prop(k, P, c) {
-    const rot = k.bake('eyeshine', bakeRot);
-    const wall = k.add(c.wall, rotGeometry(true), k.ground(new THREE.MeshLambertMaterial({ map: rot.map, transparent: true, depthWrite: false })));
     const dark = k.add(c.wall, geometry([]), k.ground(new THREE.MeshBasicMaterial({ color: '#010102', vertexColors: true, transparent: true, depthWrite: false, fog: false })));
     const wood = k.add(c.wall, brokenGeometry(), k.ground(new THREE.MeshLambertMaterial({ color: '#7d5230', emissive: '#1c1008', flatShading: true, side: THREE.DoubleSide })));
     const look = k.add(c.wall, cards(), k.ground(eyes()));
     k.lay(P, spillGeometry(), k.ground(new THREE.MeshBasicMaterial({ color: '#010102', vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })));
-    wall.renderOrder = 3; dark.renderOrder = 4; look.renderOrder = 5; look.frustumCulled = false;
-    wall.receiveShadow = true;
+    dark.renderOrder = 4; look.renderOrder = 5; look.frustumCulled = false;
     const u = look.material.uniforms, [high, low] = u.uAt.value;
 
-    let hung = '', full = true;
+    let hung = '';
     const hang = () => {   // as the board's leaf stands now
       const a = c.leaf ? c.leaf.rotation.y : 0, ax = Math.cos(a), az = -Math.sin(a), state = az > 0.05 ? 'toward' : az < -0.05 ? 'away' : 'shut';
-      const tall = !(c.wall.scale.y < 0.99), s = Math.sign(c.latchX) || 1;
-      if (tall !== full) { full = tall; wall.geometry.dispose(); wall.geometry = rotGeometry(full); }
+      const s = Math.sign(c.latchX) || 1;
       if (hung === state) return;
       hung = state;
       dark.geometry.dispose(); dark.geometry = darkGeometry(state, c, ax, az);
@@ -277,12 +209,15 @@ export const eyeshine = {
       hang();
       const s = t % 10;
       u.uTime.value = t % 1000;
-      // Low blinks, then high, then low twice over: never both at once.
-      u.uLid.value[0] = 1 - Math.max(dip(s, 3.1, 0.5), 0.45 * dip(s, 5.2, 3.6));   // (narrowed while its head is over)
-      u.uLid.value[1] = 1 - Math.max(dip(s, 1.4, 0.35), dip(s, 9.0, 0.3), dip(s, 9.4, 0.3));
-      u.uRoll.value[0] = -(Math.sign(c.latchX) || 1) * 0.95 * (smooth(4.0, 6.4, s) - smooth(8.4, 9.2, s));
+      // High; shut; low, a fifth of a second after; shut; high again.
+      const up = 1 - smooth(5.4, 5.55, s) + smooth(9.8, 10, s), down = smooth(5.75, 5.9, s) - smooth(9.35, 9.5, s);
+      u.uLid.value[0] = up * (1 - Math.max(dip(s, 1.3, 0.4), 0.3 * smooth(2.4, 4.6, s)));   // (narrowed while the head is over)
+      u.uLid.value[1] = down * (1 - dip(s, 7.7, 0.35));
+      u.uHere.value[0] = 1 - smooth(5.5, 6.1, s) + smooth(9.2, 9.8, s);
+      u.uHere.value[1] = smooth(5.2, 5.8, s) - smooth(9.5, 9.9, s);
+      u.uRoll.value[0] = s > 6 ? 0 : -(Math.sign(c.latchX) || 1) * 0.95 * smooth(2.2, 4.8, s);
       u.uRoll.value[1] = Math.sin(t * 0.63) * 0.07;
-      if (hung === 'away') low.x = home.x + (smooth(2, 4.6, s) - smooth(6.6, 9.4, s)) * -0.2 * (Math.sign(c.latchX) || 1);   // it creeps along the floor
+      if (hung === 'away') low.x = home.x + smooth(6.2, 9, s) * -0.2 * (Math.sign(c.latchX) || 1);   // it creeps along the floor
     };
   },
 };
