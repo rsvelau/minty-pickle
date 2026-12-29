@@ -48,7 +48,7 @@ test('the card: 22 health, toughness 4, 2 dice, ★★★; Physical, weak to sal
   assert.deepEqual(parseAbility(AS.abilities[2].text).ops.map((o) => o.op), ['crowd', 'pursue', 'attack']);
 });
 
-test('its evidence is its own (2026-12-17): Physical, A Hollow Shape, Mirrors Turned to the Wall, Torn Open From the Sky Side, Bloodstained Room', () => {
+test('its evidence is its own (2026-12-17): Physical, A Hollow Body, Mirrors Turned to the Wall, Torn Open From Above, Bloodstained Room', () => {
   assert.deepEqual(AS.evidence, { attack: 'P', observations: ['HL', 'IR', 'SY'], lair: 'BR' });
   assert.ok(OBSERVATIONS.IR);
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');

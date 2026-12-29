@@ -29,7 +29,7 @@ export const FIGHT_SPOT = 'D14';
 export const ROUTE = [
   { at: 'D16', marker: 'whiteDice', beat: 3, note: 'first roll from the van' },
   { at: 'D12', marker: 'blackDice', beat: 4 },
-  { at: 'B11', marker: 'investigation', beat: 5, obol: 'evidence', card: 'PA', note: 'cemetery path: Pawprints Too Large' },
+  { at: 'B11', marker: 'investigation', beat: 5, obol: 'evidence', card: 'PA', note: 'cemetery path: Giant Pawprints' },
   { at: 'D8', marker: 'objective', site: 'substation', beat: 6, note: 'before the Substation\'s breaker box, by the overturned bus: Throw the Breaker' },
   { at: 'E10', marker: 'investigation', beat: 8, obol: 'attack', note: 'in the D10 lamp\'s light once the power is on: an Attack Obol' },
   { at: 'I10', marker: 'key', beat: 9, note: 'outside the Market: opens its front door' },

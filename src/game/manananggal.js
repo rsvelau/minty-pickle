@@ -42,7 +42,7 @@
 // No DOM, no three.js.
 //
 // Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
-//   Physical; A Hollow Shape, Torn Open From the Sky Side, Blood Without a Wound; Hidden Cavern.
+//   Physical; A Hollow Body, Torn Open From Above, Blood With No Body; Hidden Cavern.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 

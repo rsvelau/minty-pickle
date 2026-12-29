@@ -277,7 +277,7 @@ and that have **similar looks or mechanics** [D 2026-12-14]. How close the relat
 
 The three sibling ladders are one good way to build a family, not the only one. The first cousin is the Clockwork
 Golem (2026-12-17): the Golem's evidence with Odd Tracks swapped for the Gremlin's Sabotaged Machinery (since the
-realignment: Glass Broken Outward for the Gremlin's Machinery Gone Wrong), the designer's
+realignment: Glass Broken Outward for the Gremlin's A Dismantled Engine), the designer's
 "fusion" idea (a donor monster's signature clue marks the borrowed mechanic). In code: `cousinOf: 'golem'`, no `family`.
 The second is the Weeping Kappa (2026-12-17): the Kappa with La Llorona's Distant Weeping and her Into the River.
 

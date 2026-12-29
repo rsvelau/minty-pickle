@@ -127,6 +127,17 @@ test('a nap: the room comes back with the same game, votes and numbering, and it
   assert.equal(createRoom(T.opts).restore({ ...saved, rulesVersion: RULES_VERSION - 1 }), false);
 });
 
+test('a nap across the Ushi-Oni\'s evidence swap (2026-12-29): the hunt comes back on its current cards', () => {
+  const T = table();
+  T.room.receive(A, { kind: 'start' });
+  const saved = JSON.parse(JSON.stringify(T.room.persist()));
+  saved.state.mystery.monster = 'ushi-oni';
+  saved.state.mystery.deck = [['observation', 'HF'], ['lair', 'HC'], ['observation', 'WT'], ['observation', 'CP']].map(([kind, code]) => ({ kind, code }));
+  const room = createRoom(T.opts);
+  assert.equal(room.restore(saved, { connected: [A, B] }), true);
+  assert.deepEqual(room.state.mystery.deck.map((c) => c.code), ['BN', 'HC', 'WT', 'CP']);
+});
+
 test('the browser finds its own way back after a drop, and stops when told to', async () => {
   assert.ok(retryDelay(0) < 1000 && retryDelay(20) <= 8000);
   const srv = await startServer(0);

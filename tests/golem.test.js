@@ -48,7 +48,7 @@ test('the card: 18 health, toughness 8, 2 dice, ★★; a Corporeal Construct we
   for (const a of GO.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.text);
 });
 
-test('its evidence is its own (2026-12-17): Physical, Wards Torn Down, Glass Broken Outward, Pavement Cracked Underfoot, Occult Ritual', () => {
+test('its evidence is its own (2026-12-17): Physical, Wards Torn Down, Glass Broken Outward, Pavement Cracked by Footsteps, Ritual Site', () => {
   assert.deepEqual(GO.evidence, { attack: 'P', observations: ['WD', 'GL', 'CP'], lair: 'OR' });
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== GO) assert.notEqual(key(c.evidence), key(GO.evidence), c.name);

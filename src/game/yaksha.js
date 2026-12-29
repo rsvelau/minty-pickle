@@ -2,7 +2,7 @@
 // Asian folklore, gone vengeful. A plain Kill. The question it asks: hold your ground or lose it?
 //
 // What the folklore gives (docs/MONSTER_DESIGN.md §1.13), and the rule each item became:
-//   1. Yakshas guard sacred trees and groves; shrines at the roots of   -> its Lair is its old shrine (Occult Ritual),
+//   1. Yakshas guard sacred trees and groves; shrines at the roots of   -> its Lair is its old shrine (Ritual Site),
 //      old trees honour them.                                              the grove's root: grove cut off from it dies.
 //   2. A yaksha whose tree is felled turns vengeful and takes its       -> the Grove: it spreads 2 spaces a turn toward
 //      forest back (the town was built on its felled grove).               the nearest investigator, through walls.

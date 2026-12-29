@@ -28,11 +28,11 @@ const quiet = { log: () => {} };
 test('evidence names: the realigned Observations (2026-12-17) and the Ref Sheet\'s Lairs', () => {
   const name = (id) => MONSTER_CARDS.find((c) => c.id === id);
   const names = (id) => name(id).evidence.observations.map((o) => OBSERVATIONS[o].label).sort();
-  assert.deepEqual(names('werewolf'), ['Claw Marks in a Locked Room', 'Glass Broken Outward', 'Pawprints Too Large']);
-  assert.deepEqual(names('wendigo'), ['Bones Picked Clean', 'Eyeshine That Isn\'t Animal', 'Frost That Won\'t Melt']);
-  assert.deepEqual(names('adze'), ['A Child\'s Shoe', 'Flies at a Sealed Door', 'Lights Where No One Walks']);
+  assert.deepEqual(names('werewolf'), ['Claw Marks in a Locked Room', 'Giant Pawprints', 'Glass Broken Outward']);
+  assert.deepEqual(names('wendigo'), ['Bones Picked Clean', 'Eyes in the Dark', 'Frost That Won\'t Melt']);
+  assert.deepEqual(names('adze'), ['A Child\'s Shoe', 'Flies at a Sealed Door', 'Wandering Lights']);
   assert.equal(LAIRS[name('redcap').evidence.lair].label, 'Bloodstained Room');
-  assert.equal(LAIRS[name('barghest').evidence.lair].label, 'Unnaturally Dark Room');
+  assert.equal(LAIRS[name('barghest').evidence.lair].label, 'Lightless Room');
 });
 
 test('defense at least the damage blocks; less gives one tier; tiers stack per track', () => {

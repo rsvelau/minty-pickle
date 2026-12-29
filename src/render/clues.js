@@ -154,7 +154,7 @@ export function createClueKit(terrainify = () => {}) {
 
 // --- the clues ------------------------------------------------------------------------------------------------
 export const CLUES = {
-  // PA Pawprints Too Large: a dog's prints the size of dinner plates, stride far too long. Beat: the next print
+  // PA Giant Pawprints: prints like a dog's, the size of dinner plates, stride far too long. Beat: the next print
   // presses into the mud with nothing there to make it, one after another.
   pawprints: {
     paint(g, r) {
@@ -245,8 +245,9 @@ export const CLUES = {
     },
   },
 
-  // EY Eyeshine That Isn't Animal: eyes in a dark doorway, too high, that never blink. At the board's own door, on
-  // this side of it. Beat: they hold the flashlight's glint and drift, slowly, to keep you in view.
+  // EY Eyes in the Dark: eyes in a dark doorway, a pair too high and a pair too low. At the board's own door, on
+  // this side of it. Beat: they hold the flashlight's glint and drift, slowly, to keep you in view; one pair blinks
+  // at a time.
   eyeshine: {
     on: 'door',
     paint(g) {
@@ -364,7 +365,7 @@ export const CLUES = {
     },
   },
 
-  // HL A Hollow Shape: a human form under a sheet that weighs almost nothing; the bed's head against a wall, if the
+  // HL A Hollow Body: a human form under a sheet that weighs almost nothing; the bed's head against a wall, if the
   // room has one. Beat: the sheet sinks flat, empty, and slowly fills out again.
   hollowShape: {
     lean: 'wall',
@@ -468,7 +469,7 @@ export const CLUES = {
     },
   },
 
-  // TB Sheets Knotted in Sleep: sheets braided into knots around a hollow pressed deep at the chest; the bed's head
+  // TB Knotted Bedsheets: sheets braided into hard knots, the mattress crushed in at the chest; the bed's head
   // against a wall, if the room has one. Beat: the knot draws itself tighter.
   knottedSheets: {
     lean: 'wall',
@@ -559,7 +560,7 @@ export const CLUES = {
     },
   },
 
-  // BA Barricade, Empty Room: furniture stacked against the board's own door from the inside, the room empty (it
+  // BA Barricaded From Inside: furniture stacked against the board's own door from the inside, the room empty (it
   // stands just clear of the leaf's swing). Beat: the top of the pile shifts and settles, with no one here to touch
   // it.
   emptyBarricade: {
@@ -605,7 +606,7 @@ export const CLUES = {
     },
   },
 
-  // PL Lights Where No One Walks: pale lights low over wet ground; a dropped flashlight, still on. Beat: the lights
+  // PL Wandering Lights: pale lights low over wet ground; a dropped flashlight, still on. Beat: the lights
   // bob and drift on; the flashlight's beam stutters.
   marshLights: {
     glow: true,
@@ -630,8 +631,8 @@ export const CLUES = {
     },
   },
 
-  // RF Roots Overnight: roots up through the floorboards, or the pavement, that weren't there yesterday, with
-  // blossoms that smell sweet and rotten. Two stagings: boards prised up indoors, slabs heaved up outdoors. Beat:
+  // RF Roots Grown Overnight: roots up through the floorboards, or the pavement, that weren't there yesterday, with
+  // pale blossoms. Two stagings: boards prised up indoors, slabs heaved up outdoors. Beat:
   // the blossoms open and close, slowly, as if breathing.
   overnightRoots: {
     paint(g, r) {
@@ -719,7 +720,7 @@ export const CLUES = {
     },
   },
 
-  // PB Blood Without a Wound: a pool with no trail and no victim; a fresh drop falls into it from above, from
+  // PB Blood With No Body: a pool with no trail and no victim; a fresh drop falls into it from above, from
   // nothing (one staging for a room or out of doors: the board draws no ceilings, so it falls out of the air).
   // Beat: the drop gathers in the empty air, falls, and rings the pool.
   woundlessBlood: {
@@ -744,10 +745,11 @@ export const CLUES = {
     },
   },
 
-  // SY Torn Open From the Sky Side: a roof or upper window forced from outside and above. Two stagings: in a room,
+  // SY Torn Open From Above: part of a roof wrenched away from above. Two stagings: in a room,
   // the roof come down onto the floor (a split rafter, shingles, laths); outdoors, against the board's own wall,
-  // what fell from its top (a gutter torn down, shingles at its foot). Beat: black feathers drift down from above;
-  // a leathery scrap on a nail lifts and falls.
+  // what fell from its top (a gutter torn down, shingles at its foot). Beat: ragged dark scraps drift down from
+  // above, and one caught on a nail lifts and falls: feather or hide, nobody could say (a bat leaves it as well as a
+  // bird; designer, 2026-12-29).
   skyTorn: {
     on: 'wall',
     paint(g, r) {
@@ -773,11 +775,18 @@ export const CLUES = {
         for (let i = 0; i < 5; i++) k.box(P, k.lit('#a08a6a'), 1.1, 0.02, 0.05, -1.0 + i * 0.2, GROUND, -0.8 + i * 0.12, 0, 0.4 + i * 0.3);   // laths
         scrap = k.group(beam, -0.9, 0.2, 0.08);
       }
-      k.plane(scrap, k.lit('#2a1c14', { side: THREE.DoubleSide }), 0.22, 0.3, 0, -0.15, 0);
-      const feathers = Array.from({ length: 6 }, (_, i) => ({ m: k.plane(P, k.lit('#0c0c0e', { side: THREE.DoubleSide }), 0.06, 0.22), a: i * 1.7 }));
+      // A torn scrap, ragged all round, hanging from its top: neither a feather's blade nor a neat piece of hide.
+      const rag = new THREE.ShapeGeometry(new THREE.Shape([[-0.3, 0], [0.12, 0.04], [0.42, -0.1], [0.3, -0.34], [0.5, -0.56], [0.2, -0.62], [0.16, -1], [-0.06, -0.7], [-0.26, -0.86], [-0.3, -0.5], [-0.5, -0.36]].map(([x, y]) => new THREE.Vector2(x, y))));
+      const dark = k.lit('#1a1411', { side: THREE.DoubleSide });
+      k.add(scrap, rag, dark, 0, 0, 0).scale.set(0.26, 0.32, 1);
+      const scraps = Array.from({ length: 6 }, (_, i) => {
+        const m = k.add(P, rag, dark), s = 0.13 + (i % 3) * 0.03;
+        m.scale.set(s, s * 1.2, 1);
+        return { m, a: i * 1.7 };
+      });
       return (t) => {
         scrap.rotation.x = 0.4 + Math.sin(t * 2.1) * 0.35;
-        feathers.forEach((f, i) => {
+        scraps.forEach((f, i) => {
           const u = ((t * 0.16 + i / 6) % 1);
           f.m.position.set(Math.sin(t * 0.9 + f.a) * 0.8, top + 0.8 - u * (top + 0.7), z0 + 0.3 + Math.cos(t * 0.7 + f.a) * 0.5);
           f.m.rotation.set(t * 1.5 + f.a, t + f.a, Math.sin(t * 2 + f.a));
@@ -786,7 +795,7 @@ export const CLUES = {
     },
   },
 
-  // BN Bones Picked Clean: stacked by size, the tooth marks too fine and too many. Beat: the top bone rolls, and
+  // BN Bones Picked Clean: stacked by size, like firewood. Beat: the top bone rolls, and
   // settles back where it was.
   pickedBones: {
     paint(g, r) {
@@ -815,8 +824,8 @@ export const CLUES = {
     },
   },
 
-  // BU A Burn That Didn't Spread: a scorch in the floorboards, or the dry grass, that nothing around it caught from.
-  // Two stagings: boards indoors, a ring of dry grass outdoors. Beat: thin smoke, and embers that breathe.
+  // BU A Burn That Didn't Spread: a scorch in the floorboards, or the dry grass, and nothing around it singed. A
+  // plain scorch, no print in it (a paw would name the Hellhounds; designer, 2026-12-29). Two stagings: boards indoors, a ring of dry grass outdoors. Beat: thin smoke, and embers that breathe.
   coldBurn: {
     paint(g, r) { specks(g, r, 30, 'rgba(15,10,8,0.35)', 60, 60, 136, 136, 3); },
     prop(k, P, c) {
@@ -833,11 +842,15 @@ export const CLUES = {
       const scorch = k.tex('scorch', 128, 128, (g) => {
         const gr = g.createRadialGradient(64, 70, 4, 64, 70, 46);
         gr.addColorStop(0, 'rgba(5,3,2,1)'); gr.addColorStop(0.7, 'rgba(25,12,6,0.95)'); gr.addColorStop(1, 'rgba(60,30,10,0)');
-        g.fillStyle = gr; g.beginPath(); g.ellipse(64, 74, 30, 34, 0, 0, TAU); g.fill();
-        for (const [x, y] of [[34, 30], [52, 20], [76, 20], [94, 30]]) { g.beginPath(); g.ellipse(x, y, 10, 13, 0, 0, TAU); g.fill(); }
+        g.fillStyle = gr; g.beginPath();   // one uneven patch, its edge licked out all round
+        for (let i = 0; i < 40; i++) {
+          const a = (i / 40) * TAU, r = 37 + Math.sin(a * 3 + 1) * 4 + Math.sin(a * 7) * 3 + (i % 2) * 2.5;
+          g.lineTo(64 + Math.cos(a) * r, 70 + Math.sin(a) * r);
+        }
+        g.closePath(); g.fill();
       });
-      k.plane(P, k.texMat(scorch, { color: '#ffffff' }), 1.3, 1.3, 0, 0.085, 0, -Math.PI / 2);
-      const embers = k.add(P, new THREE.CircleGeometry(0.35, 12), k.glow('#ff5a10', 0.3), 0, 0.09, 0.05, -Math.PI / 2);
+      k.plane(P, k.texMat(scorch, { color: '#ffffff' }), 2.2, 2.2, 0, 0.085, 0, -Math.PI / 2);
+      const embers = k.add(P, new THREE.CircleGeometry(0.26, 12), k.glow('#ff5a10', 0.3), 0, 0.09, 0.08, -Math.PI / 2);
       const smoke = [0, 1, 2, 3].map(() => k.ball(P, k.own('#8a8580', { opacity: 0, depthWrite: false }), 0.12, 0, 0, 0, 1));
       return (t) => {
         embers.material.opacity = 0.18 + 0.15 * (0.5 + 0.5 * Math.sin(t * 1.7));
@@ -850,7 +863,7 @@ export const CLUES = {
     },
   },
 
-  // SM Machinery Gone Wrong: an engine taken apart bolt by bolt and laid out in a row, still ticking over, slick
+  // SM A Dismantled Engine: an engine taken apart bolt by bolt and laid out in a row, still running, slick
   // with something that isn't oil. Beat: its fan turns on, and the whole block shudders.
   machinery: {
     paint(g, r) {
@@ -909,7 +922,7 @@ export const CLUES = {
     },
   },
 
-  // CP Pavement Cracked Underfoot: a line of cracks one stride apart, from something far too heavy. Beat: the
+  // CP Pavement Cracked by Footsteps: a line of cracks one stride apart, from something far too heavy. Beat: the
   // footfalls land again, one after another, each a jolt and a puff of grit.
   crackedPavement: {
     paint(g, r) {
@@ -947,7 +960,7 @@ export const CLUES = {
     },
   },
 
-  // HF Hoofprints From Nowhere: hoofprints that begin in the middle of the road and lead to a front door. The space
+  // HF Hoofprints From Nowhere: hoofprints that begin from nothing and lead to a front door. The space
   // turns toward the nearest front door (its local +x); the prints begin from nothing and run that way. Beat: they
   // press in again from where they begin, one after another, toward the door.
   hoofprints: {

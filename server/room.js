@@ -28,7 +28,7 @@
 // The designer's online rules: only the player who must act decides (an Event: the one who drew it); no turn timer,
 // but after IDLE_MS without an action from them, the others may vote to skip (a bot finishes that turn); a player
 // who drops is played by a bot after DROP_GRACE_MS and is Demoralized afterwards, but never dies for it.
-import { newGame, applyAction, sacrificeSeat, ACTIONS, RULES_VERSION } from '../src/game/rules.js';
+import { newGame, applyAction, sacrificeSeat, realignEvidence, ACTIONS, RULES_VERSION } from '../src/game/rules.js';
 import { publicState } from '../src/game/mystery.js';
 import { makeBot } from '../src/game/bot.js';
 import { cleanInvestigator, cleanHome, cleanName } from './investigator.js';
@@ -431,6 +431,7 @@ export function createRoom({ code, makeBoard, layouts = [], send, random = Math.
       for (const k of saved.dropped) dropped.add(k);
       if (saved.state) {
         const board = makeBoard(saved.layout);
+        realignEvidence(saved.state);   // a hunt under way when its monster's evidence changed
         game = { state: saved.state, board, layout: saved.layout, bot: makeBot(board, { expert: true }), ids: saved.ids };
         lastActor = actorSeat(game.state);
       }

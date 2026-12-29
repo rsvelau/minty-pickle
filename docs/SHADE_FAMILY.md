@@ -32,8 +32,8 @@ Siblings share all five pieces of evidence, and only the Attack tiers tell them 
 different. The Hidebehind, Kage-onna and Borrowed Shadow have other Attack types and lairs, so they are standalone
 monsters with evidence of their own; "kindred" is only what they have in common in play.
 - Family: Spiritual; A Shadow With No Owner, Frost That Won't Melt, Grave Soil Indoors; Uncovered Grave.
-- Gloam: *Lights Where No One Walks* for Grave Soil (a dropped flashlight on the path, still on).
-- Umbra: *A Burn That Didn't Spread* for Frost (it smells like a struck match).
+- Gloam: *Wandering Lights* for Grave Soil (a dropped flashlight on the path, still on).
+- Umbra: *A Burn That Didn't Spread* for Frost (one deep scorch, nothing round it singed).
 
 ## The Gloam (★★, Spiritual, a Kill)
 **In a line:** it stands in the dark, reaches into your light and pulls you out of it.
@@ -77,7 +77,7 @@ who go out alone don't come back; it can't bear the smell of drink.
 
 **Whiskey (a bar item, one in the game):** drink it and it can't choose you as its mark for 2 rounds, but you lose 1
 die on your next roll. (Built: this round and the next; no die to drink; it lets go of you if you are its mark.)
-**Evidence (unused as a set; shares 2 at most with anyone):** Physical; A Wall of Missing Posters, Barricade, Empty Room,
+**Evidence (unused as a set; shares 2 at most with anyone):** Physical; A Wall of Missing Posters, Barricaded From Inside,
 Bones Picked Clean; Hidden Cavern.
 **Loopholes closed:** the whole team in one huddle still has a mark, and a huddle has no opposite sides, so to expose
 it someone must step out.
@@ -165,8 +165,8 @@ thrown from outside, never through the wall of the shop next door.
 **The legend:** Japan's shadow woman, seen on a paper screen by moonlight, in a house where no one is standing.
 **In a line:** you can't touch her until someone lights the room she is in.
 
-18 health, 1 die, weak to Fire and Holy. A Hollow Shape, Mirrors Turned to the Wall, Barricade, Empty Room; Unnaturally
-Dark Room.
+18 health, 1 die, weak to Fire and Holy. A Hollow Body, Mirrors Turned to the Wall, Barricaded From Inside; Lightless
+Room.
 - **In the Wall:** a shadow on a building's wall. Nothing can be aimed at her.
 - **Forced out:** one of the team's own lights on any space inside her building brings her out beside it. So do two
   investigators inside it as a round ends (designer, 2026-12-27: for a team with no light card). The house's own lamps
@@ -188,7 +188,7 @@ inside pay enough for it.
 **In a line:** it fights you with your own best weapon until you win your shadow back.
 
 24 health, toughness 4 (6 in the dark, 0 in the light), 2 dice, weak to Silver and Holy. A Doorway That Repeats, Mirrors
-Turned to the Wall, Lights Where No One Walks; Impossible Labyrinth.
+Turned to the Wall, Wandering Lights; Impossible Labyrinth.
 - **A Stolen Shadow:** one at a time. Light does nothing for its owner: no Defense, no movement, no candle, no road flare.
 - **Winning it back:** a blow that gets through while it stands in the light.
 

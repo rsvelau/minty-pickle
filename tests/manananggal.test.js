@@ -64,7 +64,7 @@ test('the card: 22 health, toughness 4, 2 dice, ★★★; Physical, weak to sal
   assert.deepEqual(parseAbility('Through the Thatch (8) and Attack (2 dice)').ops.map((o) => o.op), ['thatch', 'attack']);
 });
 
-test('her evidence is her own (2026-12-17): Physical, A Hollow Shape, Torn Open From the Sky Side, Blood Without a Wound, Hidden Cavern', () => {
+test('her evidence is her own (2026-12-17): Physical, A Hollow Body, Torn Open From Above, Blood With No Body, Hidden Cavern', () => {
   assert.deepEqual(MA.evidence, { attack: 'P', observations: ['HL', 'SY', 'PB'], lair: 'HC' });
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== MA) assert.notEqual(key(c.evidence), key(MA.evidence), c.name);

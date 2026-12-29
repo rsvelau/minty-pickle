@@ -52,7 +52,7 @@ test('the card: 16 health, toughness 4, 2 dice, ★★; an Incorporeal Spirit we
   for (const a of PR.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.text);
 });
 
-test('its evidence is its own (2026-12-17): Spiritual, Offerings Licked Clean, Flies at a Sealed Door, A Shadow With No Owner, Occult Ritual', () => {
+test('its evidence is its own (2026-12-17): Spiritual, Offerings Licked Clean, Flies at a Sealed Door, A Shadow With No Owner, Ritual Site', () => {
   assert.deepEqual(PR.evidence, { attack: 'S', observations: ['OF', 'FL', 'US'], lair: 'OR' });
   assert.ok(PR.evidence.observations.every((o) => OBSERVATIONS[o]?.text));
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');

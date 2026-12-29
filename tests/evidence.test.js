@@ -63,6 +63,18 @@ test('a hunt saved under the old evidence takes the new cards in the same places
   assert.equal(JSON.stringify(state), before);
 });
 
+test('the Ushi-Oni swap (designer, 2026-12-29): a hunt under way changes only the Hoofprints, to Bones', () => {
+  assert.deepEqual(MONSTER_BY_ID['ushi-oni'].evidence.observations, ['WT', 'BN', 'CP']);
+  const state = { mystery: {
+    monster: 'ushi-oni',
+    deck: [{ kind: 'observation', code: 'CP' }, { kind: 'observation', code: 'HF' }, { kind: 'lair', code: 'HC' }, { kind: 'observation', code: 'WT' }],
+    found: [{ kind: 'observation', code: 'HF', cell: 3 }, { kind: 'observation', code: 'CP', cell: 7 }],
+  } };
+  realignEvidence(state);
+  assert.deepEqual(state.mystery.deck.map((c) => c.code), ['CP', 'BN', 'HC', 'WT']);
+  assert.deepEqual(state.mystery.found.map((f) => f.code), ['BN', 'CP']);
+});
+
 test('every Observation has its board placeholder: a ground stain and a prop (render/clues.js, 2026-12-17)', async () => {
   const { CLUES } = await import('../src/render/clues.js');
   const visuals = Object.values(OBSERVATIONS).map((o) => o.visual).sort();

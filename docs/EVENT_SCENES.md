@@ -162,7 +162,7 @@ each (designer: a quiet walk away): a hand reaches out, they hesitate, and go. N
 | Trapped Survivor | face down; a pipe lifts what's on them, they drag themselves clear | a roof beam; outdoors a tree |
 | Shaken Nurse | her hands held, two Obols; she opens her kit, bandages them | her trolley; a bus stop |
 | Drunk Groundskeeper | shaken awake, hauled up; keys, at the third pocket | the cemetery gate; as the Injured Survivor indoors |
-| Priest at the Altar | they kneel beside him; both breaths show; he blesses them | altar; a table with a cross; a wayside cross. Never candles or circles ("Occult Ritual") |
+| Priest at the Altar | they kneel beside him; both breaths show; he blesses them | altar; a table with a cross; a wayside cross. Never candles or circles ("Ritual Site") |
 | Ranting Prophet | up on a crate; steps down, takes their collar, points | crate and placard; the pulpit |
 | Elderly Couple | an arm to each; they insist on giving something | a bench; a sofa |
 | Night-shift Mechanic | knock on what he's under; he rolls out | a car on stands; a generator |

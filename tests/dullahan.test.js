@@ -50,7 +50,7 @@ test('the card: 20 health, toughness 5, 2 dice, ★★; a Corporeal Fae weak to 
   for (const a of DU.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.text);
 });
 
-test('its evidence is its own (2026-12-17): Physical, Every Clock Stopped, Hoofprints From Nowhere, Blood Without a Wound, Bloodstained Room', () => {
+test('its evidence is its own (2026-12-17): Physical, Every Clock Stopped, Hoofprints From Nowhere, Blood With No Body, Bloodstained Room', () => {
   assert.deepEqual(DU.evidence, { attack: 'P', observations: ['CK', 'HF', 'PB'], lair: 'BR' });
   assert.ok(DU.evidence.observations.every((o) => OBSERVATIONS[o]?.text));
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');

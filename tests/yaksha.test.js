@@ -51,7 +51,7 @@ test('the card: 34 health, toughness 5, 2 dice, ★★★; Spiritual, weak to fi
   assert.deepEqual(parseAbility('Through the Trees and Attack (2 dice)').ops.map((o) => o.op), ['teleport', 'attack']);
 });
 
-test('its evidence is its own (2026-12-17): Spiritual, Roots Overnight, Offerings Licked Clean, Eyeshine That Isn\'t Animal, Occult Ritual', () => {
+test('its evidence is its own (2026-12-17): Spiritual, Roots Grown Overnight, Offerings Licked Clean, Eyes in the Dark, Ritual Site', () => {
   assert.deepEqual(YK.evidence, { attack: 'S', observations: ['RF', 'OF', 'EY'], lair: 'OR' });
   assert.ok(OBSERVATIONS.RF);
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');

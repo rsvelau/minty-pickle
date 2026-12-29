@@ -52,7 +52,7 @@ test('the card: 30 health, toughness 5, 2 dice, ★★★; Spiritual, weak to ho
   assert.deepEqual(parseAbility('Westward Sweep (die)').ops.map((o) => o.op), ['westSweep']);
 });
 
-test('its evidence is its own (2026-12-17): Spiritual, Torn Open From the Sky Side, Every Clock Stopped, A Shadow With No Owner, Uncovered Grave', () => {
+test('its evidence is its own (2026-12-17): Spiritual, Torn Open From Above, Every Clock Stopped, A Shadow With No Owner, Uncovered Grave', () => {
   assert.deepEqual(SL.evidence, { attack: 'S', observations: ['SY', 'CK', 'US'], lair: 'UG' });
   assert.ok(SL.evidence.observations.every((o) => OBSERVATIONS[o]?.text));
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');

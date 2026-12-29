@@ -30,7 +30,7 @@ test('a straight downgrade: the Werewolf\'s abilities, every number at or below 
   });
 });
 
-test('its evidence (2026-12-17): Physical, Pawprints Too Large, Claw Marks in a Locked Room, Glass Broken Outward, Transformation Site', () => {
+test('its evidence (2026-12-17): Physical, Giant Pawprints, Claw Marks in a Locked Room, Glass Broken Outward, Transformation Site', () => {
   assert.deepEqual(MW.evidence, { attack: 'P', observations: ['PA', 'CM', 'GL'], lair: 'TS' });
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c !== MW && c.family !== 'werewolf') assert.notEqual(key(c.evidence), key(MW.evidence), c.name);

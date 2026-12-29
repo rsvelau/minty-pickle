@@ -239,7 +239,7 @@ export const MONSTER_CARDS = [
       A('physical', 'Run Down', '4-5', 'Trample (die, 5)'),
       A('spiritual', 'Miasma', '6', 'Area Attack (4, Rad 3)'),
     ],
-    evidence: { attack: 'P', observations: ['WT', 'HF', 'CP'], lair: 'HC' },
+    evidence: { attack: 'P', observations: ['WT', 'BN', 'CP'], lair: 'HC' },   // Bones for Hoofprints (designer, 2026-12-29): an ox's head on a crab's body, no hooves
   },
   {
     id: 'redcap', name: 'Redcap', hp: 9, toughness: 10, badge: 1, stars: 3, family: 'redcap',
@@ -281,7 +281,7 @@ export const MONSTER_CARDS = [
   // about 75%. Answers: Muster the Court summons Goblins (most 2); once the Monarch falls the win is secured, and its
   // Goblins flee for the edge of the map, Retreat there and are gone two turns later, each escaping with 5 Obols of
   // the bonus loot; the Blood-Soaked Crown as pitched; the Redcap's evidence exactly (the redcap family, 2026-12-10:
-  // its lair was an Unsettling Room); Goblins keep their Skulk. Rules: redMonarch.js.
+  // its lair was a Disturbed Room); Goblins keep their Skulk. Rules: redMonarch.js.
   {
     id: 'red-monarch', name: 'Red Monarch', hp: 22, toughness: 8, badge: 2, stars: 5, family: 'redcap',   // Tuned 2026-12-06: all-SS 78% (toughness 10, 18 health: 60%)
     pierceSpares: true,
@@ -782,7 +782,7 @@ export const MONSTER_CARDS = [
   // turning dial. The Golem's rules (Emet, Literal, Topple: golem.js) with the Gremlin's Sabotage (gremlin.js): a blow
   // that gets through jams the victim's best item, and since it hunts whoever last struck at it, every blow struck
   // puts the striker's gear at risk. Evidence: the Golem's with Odd Tracks swapped for the Gremlin's Sabotaged Machinery
-  // (since the realignment, 2026-12-17: Glass Broken Outward swapped for the Gremlin's Machinery Gone Wrong).
+  // (since the realignment, 2026-12-17: Glass Broken Outward swapped for the Gremlin's A Dismantled Engine).
   // Claude's defaults: not a raider (kept out of the Devastating pool for now); the Gremlin's homecoming (what it
   // jammed comes home Broken, 3 Broken spoils a rarity up, Rare at ★4) comes with Sabotage.
   {

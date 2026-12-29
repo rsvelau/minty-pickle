@@ -54,9 +54,9 @@ still of the sheet.
    - **Out of doors** a clue points somewhere when its place is about something (the drag marks run toward the
      water; the child's shoe points away from the nearest front door; the hoofprints lead to it): build it
      pointing along +X.
-   - **Two stagings** are allowed where the card names both, never one per monster: Roots Overnight (floorboards
+   - **Two stagings** are allowed where the card names both, never one per monster: Roots Grown Overnight (floorboards
      in a room, pavement out of doors), A Burn That Didn't Spread (floorboards, dry grass) and Torn Open From
-     the Sky Side (the roof come down into a room; out of doors, against a building's wall, the gutter torn
+     Above (the roof come down into a room; out of doors, against a building's wall, the gutter torn
      down).
 7. **Footprint.** Fit within a 5 m circle at the centre of the space (a space is 7 m), and no piece taller than
    about 3 m. A free-standing prop shows at 80% on a space of its own and at 55% when the space holds more than
@@ -108,8 +108,8 @@ doorway, embers, the stove, the flashlight.
 Each entry gives the card text, the evidence sets that carry it (a family is one set), and the notes. "Fits"
 says why each holder leaves it, so the picture can be checked against every one.
 
-### PA Pawprints Too Large · `pawprints` · 4 sets
-*A dog's prints as wide as a dinner plate, sunk deep, the stride far too long.*
+### PA Giant Pawprints · `pawprints` · 4 sets
+*Shaped like a dog's, but wide as a dinner plate and sunk deep, the stride far too long.*
 - **Fits:** the Werewolf family (wolf); the Barghest family (the great black dog); the Hellhounds; the
   Skinwalker (it runs as an animal).
 - **Place:** out of doors.
@@ -132,7 +132,7 @@ says why each holder leaves it, so the picture can be checked against every one.
   fresh set grows downward.
 
 ### GL Glass Broken Outward · `glassOut` · 5 sets
-*A window smashed, and every shard lies outside: something broke out.*
+*A window smashed, and every shard lies outside. It was broken from within.*
 - **Fits:** the Werewolf family (it breaks out); the Banshee (her keen shatters glass); the Poltergeist (things
   thrown from inside); the Golem (a body of clay through the wall); the Ahool (it takes its prey out through
   the window).
@@ -143,8 +143,8 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Placeholder:** a black jagged hole on both faces of the glass, two teeth, sixteen pale shards out of doors
   glinting in turn, a cold glow on the decal.
 
-### EY Eyeshine That Isn't Animal · `eyeshine` · 6 sets
-*Eyes in a dark doorway catch the flashlight. They don't blink.*
+### EY Eyes in the Dark · `eyeshine` · 6 sets
+*Two pairs of eyes in a dark doorway, one too high, one too low. They follow your flashlight.*
 - **Fits:** the Barghest family (eyes like saucers); the Skinwalker (a man's eyes in an animal's head); the
   Wendigo; the Shadow People; the Gremlin family (eyes in the dark of a machine); the Corrupted Yaksha.
 - **Place:** a space with a door on one side, in a room or out of doors. At the board's own door.
@@ -157,7 +157,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Placeholder:** two glowing yellow-green eye cards, placed by the leaf's swing; a dark spill on the decal.
 
 ### CK Every Clock Stopped · `stoppedClocks` · 6 sets
-*Every clock in the house stopped at the same minute, the mirror draped, as for a death. No one here has died. Yet.*
+*Every clock in the building stopped at the same minute, as for a death. No one here has died. Yet.*
 - **Fits:** omens of death. The Barghest family (seen before a death); the Banshee; the White Lady; the
   Dullahan family (where it stops, someone dies); the Ankou (the collector of the dead); the Sluagh (it comes
   for the dying).
@@ -169,7 +169,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Placeholder:** the clock with its face, hands, pendulum and glass; the mirror frame and crape.
 
 ### WT Drag Marks to the Water · `dragMarks` · 6 sets
-*Two heel furrows down to the water's edge. None come back.*
+*Two heel furrows down to the water's edge. Nothing comes back.*
 - **Fits:** the water dwellers, who take people under: the Kappa, the Weeping Kappa, the Ushi-Oni (coast and
   rivers), the Lantern Man (into the marsh), La Llorona, the Kelpie. This code also marks them in the rules:
   they move 1 further through Flooded Out.
@@ -191,7 +191,7 @@ says why each holder leaves it, so the picture can be checked against every one.
   gutters (5 s).
 - **Placeholder:** a lathe-turned white bowl with five gnaw notches, a candle with a flickering flame.
 
-### HL A Hollow Shape · `hollowShape` · 4 sets
+### HL A Hollow Body · `hollowShape` · 4 sets
 *A human form under a sheet. It weighs almost nothing.*
 - **Fits:** the Skinwalker (a skin worn and left); the Manananggal (her standing lower half, left behind); the
   Aswang (the false body it leaves in the victim's place); the Pishtaco (it takes the fat and leaves the rest).
@@ -201,7 +201,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Placeholder:** a bed, and a sheeted capsule and head that flatten and refill.
 
 ### IR Mirrors Turned to the Wall · `turnedMirrors` · 4 sets
-*Every mirror in the house turned to face the wall, and the hooks are scratched.*
+*Every mirror in the building turned to face the wall, the plaster scratched around each hook.*
 - **Fits:** the Strigoi (no reflection); the Lesser Rakshasa (a mirror shows its true shape); the Jiangshi
   (frightened by its own reflection); the Aswang (its reflection is upside down).
 - **Place:** in a room with a plain wall. On the board's own wall.
@@ -221,7 +221,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Placeholder:** a clod trail, the splinter, a lily, the rolling clod.
 
 ### FL Flies at a Sealed Door · `sealedFlies` · 3 sets
-*A swarm at a door no one has opened. Inside, a meal set out today is black with rot.*
+*A swarm at a door taped shut long ago. More keep crawling in under it.*
 - **Fits:** the Adze (it travels as a swarm of insects); the Preta family (hunger and rot); the Nachzehrer
   (plague).
 - **Place:** a space with a door on one side. On the board's own door.
@@ -230,8 +230,8 @@ says why each holder leaves it, so the picture can be checked against every one.
   (continuous).
 - **Placeholder:** crossed tape on the leaf, 40 black flies circling, 6 crawling to the crack under the door.
 
-### TB Sheets Knotted in Sleep · `knottedSheets` · 4 sets
-*Sheets braided into knots around a hollow pressed deep at the chest. The sleeper is too weak to rise.*
+### TB Knotted Bedsheets · `knottedSheets` · 4 sets
+*Bedsheets braided into hard knots, and the mattress crushed in, as if something heavy had sat on the sleeper's chest.*
 - **Fits:** the night-riders, who sit on the chest and drain the sleeper: the Strigoi, the Mare family (the
   mare-knot), the Night Hag, the Nachzehrer (its kin waste away).
 - **Place:** in a room; the bed's head against a wall if the room has one.
@@ -254,7 +254,7 @@ says why each holder leaves it, so the picture can be checked against every one.
   silhouette flips.
 
 ### CS Frost That Won't Melt · `frostHands` · 4 sets
-*Frost on a window beside a lit stove, with handprints in it on the outside.*
+*Frost on a window beside a lit stove, with handprints pressed into it from the other side of the glass.*
 - **Fits:** the cold of the dead and the hungry: the Wendigo, the Poltergeist (cold spots), the White Lady, the
   Shade.
 - **Place:** in a room with a window. On the board's own window, the stove in the room beside it.
@@ -265,8 +265,8 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Placeholder:** frost on the glass's inside face, three handprints fading in on its outside face, a stove
   with a flickering fire, frost ferns on the decal.
 
-### BA Barricade, Empty Room · `emptyBarricade` · 5 sets
-*Furniture stacked against the door from the inside, and no one was in the room to stack it.*
+### BA Barricaded From Inside · `emptyBarricade` · 5 sets
+*Furniture stacked hard against the door from inside the room, and no one in there to have stacked it.*
 - **Fits:** the Poltergeist (furniture moves itself); the Shadow People (who stacked it?); the Shambler (a room
   folded shut); the Mare family (a sleeper walled in against the night visitor, gone in the morning).
 - **Place:** in a room with a door. Against the board's own door, clear of the leaf's swing.
@@ -276,7 +276,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Placeholder:** dresser, table, chair and a chest against the door; the chair jolts.
 
 ### LH A Doorway That Repeats · `repeatingDoor` · 4 sets
-*Through the doorway is the same room again, and your own back.*
+*Through the doorway is the same room again, with you standing in it, your back turned.*
 - **Fits:** the Shambler (impossible geometry); the Lesser Rakshasa (illusion); the Mare family (dream logic);
   the Lantern Man (it leads you in circles).
 - **Place:** in a room with a door. The board's own doorway.
@@ -289,7 +289,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Placeholder:** four violet frames, each with a darker room inside, stepping out of the doorway into the
   room and fading.
 
-### PL Lights Where No One Walks · `marshLights` · 4 sets
+### PL Wandering Lights · `marshLights` · 4 sets
 *Pale lights bobbing low over wet ground; a dropped flashlight on the path, still on.*
 - **Fits:** the Adze (a firefly); the Lantern Man (the marsh light); the Erlking (lights in the wood that lead
   children off).
@@ -300,8 +300,8 @@ says why each holder leaves it, so the picture can be checked against every one.
   stutter).
 - **Placeholder:** a black flashlight and an additive beam cone, three drifting green-white orbs.
 
-### RF Roots Overnight · `overnightRoots` · 4 sets
-*Roots through the floorboards that weren't there yesterday, with blossoms that smell sweet and rotten.*
+### RF Roots Grown Overnight · `overnightRoots` · 4 sets
+*Thick roots, burst up from below since yesterday. Their pale blossoms open and close, as if breathing.*
 - **Fits:** tree spirits. The Duppy (the silk-cotton tree); the Pontianak (the banana tree and the frangipani's
   smell); the Corrupted Yaksha; the Erlking (the forest).
 - **Place:** anywhere. Two stagings: floorboards in a room, pavement out of doors.
@@ -332,8 +332,8 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Wrong detail / beat:** it drips, steadily, on a night with no rain on this step (continuous).
 - **Placeholder:** nine black strands coiled round the knob (on the leaf) and pooling, falling drops.
 
-### PB Blood Without a Wound · `woundlessBlood` · 5 sets
-*A pool with no trail and no victim; a drop falls from a dry ceiling.*
+### PB Blood With No Body · `woundlessBlood` · 5 sets
+*A pool with no trail and no victim. Fresh drops still fall into it out of the empty air.*
 - **Fits:** the Redcap family (the cap dyed in blood); the Dullahan family (the basin of blood it throws); the
   Pontianak; the Kuchisake-onna; the Manananggal (it drips through the roof as it feeds).
 - **Place:** anywhere (one staging: the board draws no ceilings, so the drop gathers in the empty air).
@@ -342,23 +342,24 @@ says why each holder leaves it, so the picture can be checked against every one.
   pool (1.8 s).
 - **Placeholder:** a dark blood decal, a drop forming in the air and falling, its ring.
 
-### SY Torn Open From the Sky Side · `skyTorn` · 4 sets
-*A roof or upper window forced from outside and above; black feathers and a leathery scrap on a nail.*
+### SY Torn Open From Above · `skyTorn` · 4 sets
+*Part of a roof wrenched away from above. The dark scrap caught on a nail could be feather or hide.*
 - **Fits:** the fliers: the Manananggal, the Aswang (in its bird form), the Sluagh (the flock from the west), the
-  Ahool. Keep the scrap and the feathers both: one says bat, the other bird, and it must not pick between them.
+  Ahool. Bats and birds both leave it, so every scrap must read as either feather or hide
+  (designer, 2026-12-29: no plain feathers).
 - **Place:** a room, or out of doors beside a building. Two stagings: in a room, the roof come down onto the
   floor; out of doors, against the board's own wall, what fell from its top.
 - **Picture:** in a room, the roof come down onto the floor: a split rafter with its splinters bent down (it
   was forced from above), laths and shingles. Out of doors, against the board's wall: a length of gutter torn
-  down off its top, shingles at its foot. A leathery scrap is caught on a nail in both.
-- **Wrong detail / beat:** black feathers drift down past the hole, and a leathery scrap caught on a nail lifts
+  down off its top, shingles at its foot. A ragged dark scrap is caught on a nail in both.
+- **Wrong detail / beat:** ragged dark scraps drift down past the hole, and one caught on a nail lifts
   and falls (continuous).
 - **Placeholder:** in a room, a rafter, laths and shingles; out of doors, a gutter half torn down the wall and
-  shingles; falling feathers and the scrap in both.
+  shingles; falling scraps and the one on the nail in both.
 
-### BN Bones Picked Clean · `pickedBones` · 4 sets
-*Bones picked clean and stacked by size; the tooth marks are too fine and too many.*
-- **Fits:** the eaters of people: the Wendigo, the Redcap family, the Ghūl.
+### BN Bones Picked Clean · `pickedBones` · 5 sets
+*Bones picked clean and stacked by size, like firewood. No animal does that.*
+- **Fits:** the eaters of people: the Wendigo, the Redcap family, the Ghūl, the Hidebehind, the Ushi-Oni.
 - **Place:** anywhere.
 - **Picture:** long bones stacked neatly in crosswise courses by size, like firewood, with a few small bones
   round it. Don't show a skull: let the neatness do the work.
@@ -366,19 +367,19 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Placeholder:** four courses of ivory bones with knuckled ends.
 
 ### BU A Burn That Didn't Spread · `coldBurn` · 3 sets
-*A scorch in the floorboards that nothing around it caught from. It smells like a struck match.*
+*One deep scorch, still smoking, and nothing around it so much as singed.*
 - **Fits:** the Hellhounds (hellfire); the Ghūl (a jinn of smokeless fire); the Gremlin family (a short, an
   arc).
 - **Place:** anywhere but a street. Two stagings: floorboards in a room, dry grass out of doors.
 - **Picture:** clean floorboards (in a room) or dry grass (out of doors, never on asphalt) with one black
-  scorch burned deep into them, shaped almost like a print. Not a scorch mark round it, not a cinder anywhere
-  else.
+  scorch burned deep into them, an uneven patch: never a paw or a print, which would name the Hellhounds.
+  Not a scorch mark round it, not a cinder anywhere else.
 - **Wrong detail / beat:** thin smoke still rises, and embers in it breathe (continuous).
-- **Placeholder:** planks or a ring of dry grass, a scorch texture (a pad and four toes), an ember glow, four
+- **Placeholder:** planks or a ring of dry grass, an uneven scorch texture, an ember glow, four
   rising smoke puffs.
 
-### SM Machinery Gone Wrong · `machinery` · 3 sets
-*An engine taken apart bolt by bolt and laid out in a row, still ticking over, slick with something that isn't oil.*
+### SM A Dismantled Engine · `machinery` · 3 sets
+*Taken apart bolt by bolt and laid out in neat rows. It's still running, slick with something that isn't oil.*
 - **Fits:** the Gremlin family (they take machines apart); the Clockwork Golem (its cousin clue, from the
   Gremlin); the Pishtaco (its victims' fat greases the machines).
 - **Place:** a street, or a wrecked car.
@@ -397,8 +398,8 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Wrong detail / beat:** the newest poster's corner peels and lifts, and it glistens with wet paste (continuous).
 - **Placeholder:** a board on two posts, eighteen aged posters, one fresh one with a peeling corner.
 
-### CP Pavement Cracked Underfoot · `crackedPavement` · 3 sets
-*A line of cracks in the asphalt, one stride apart, from something far too heavy.*
+### CP Pavement Cracked by Footsteps · `crackedPavement` · 3 sets
+*A line of cracks in the asphalt, one stride apart, left by something far too heavy.*
 - **Fits:** the heavy walkers: the Ushi-Oni, the Golem, the Clockwork Golem.
 - **Place:** a street.
 - **Picture:** four star-shaped cracks in the asphalt about 1.6 m apart, each a shallow crater with raised
@@ -407,10 +408,10 @@ says why each holder leaves it, so the picture can be checked against every one.
   nothing there (6 s).
 - **Placeholder:** raised asphalt chunks per step, a dust puff per footfall, crack stars on the decal.
 
-### HF Hoofprints From Nowhere · `hoofprints` · 4 sets
-*Hoofprints that begin in the middle of the road, or at the water's edge, and end at a front door.*
-- **Fits:** the Ushi-Oni (an ox); the Dullahan family (the horse); the Ankou (its cart horses); the Kelpie.
-  Make the prints a plain cloven-or-shod blur; the placeholder's horseshoe arc reads as either at board size.
+### HF Hoofprints From Nowhere · `hoofprints` · 3 sets
+*Hoofprints that begin with none leading up to them, and end at a front door.*
+- **Fits:** the Dullahan family (the horse); the Ankou (its cart horses); the Kelpie.
+  (Not the Ushi-Oni, since 2026-12-29: ours has an ox's head on a crab's body.)
 - **Place:** out of doors, within 2 spaces of a front door. The prints lead to it.
 - **Picture:** a line of hoofprints that starts from nothing and leads toward the nearest front door (the
   board's, up to 2 spaces away).
@@ -419,7 +420,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Placeholder:** six arc-shaped prints fading in, one after another, toward the door.
 
 ### WD Wards Torn Down · `tornWards` · 7 sets
-*Charms torn from a doorframe, a salt line scattered, and fresh letters chalked beside them in a script no one here reads.*
+*Charms torn from a doorframe, its salt line scattered. Beside it, fresh chalk letters in a script no one here can read.*
 - **Fits:**
   - the Hellhounds (whoever called them broke the wards);
   - the Lesser Rakshasa (it defiles rites);
@@ -443,8 +444,8 @@ says why each holder leaves it, so the picture can be checked against every one.
 
 The Lairs follow the same rules (fit first, then the trail; the Lair rises where its picture is, and a Lair
 still hidden at midnight is dealt to an open spot that fits it): the Transformation Site anywhere but a street;
-the Occult Ritual anywhere; the Hidden Cavern by water or on open ground; the Uncovered Grave on open ground;
-the Unnaturally Dark Room, the Unsettling Room, the Bloodstained Room and the Impossible Labyrinth in a room;
+the Ritual Site anywhere; the Hidden Cavern by water or on open ground; the Uncovered Grave on open ground;
+the Lightless Room, the Disturbed Room, the Bloodstained Room and the Impossible Labyrinth in a room;
 the Ossuary in a room or a cemetery.
 
 ## Retired clues

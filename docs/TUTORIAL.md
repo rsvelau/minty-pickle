@@ -50,7 +50,7 @@ Hawthorn Bend (Closed Roads), dev edition; never offered in New game). Once edit
 |---|---|---|---|
 | 3 | D16 | White Dice | |
 | 4 | D12 | Black Dice | |
-| 5 | B11 | Investigation | Evidence Obol: Pawprints Too Large (outdoor) |
+| 5 | B11 | Investigation | Evidence Obol: Giant Pawprints (outdoor) |
 | 6 | D8 | Objective (Substation) | Throw the Breaker: the power comes back |
 | 8 | E10 | Investigation | Attack Obol (in the D10 lamp's light) |
 | 9 | I10 | Key | opens the Market's front door (G9-G10, now locked) |
@@ -119,7 +119,7 @@ length about 15 minutes.
 3. **Tap to go.** 2 black dice roll by themselves; tap the pillar of light to reach a **White Dice** marker. White dice wait in reserve,
    rolled when you choose, gone at the end of that turn.
 4. **Black Dice marker.** Attune: 3 dice every turn from now on.
-5. **Investigation #1.** An Evidence Obol: *Pawprints Too Large*. Casebook and Field Guide; the suspects narrow.
+5. **Investigation #1.** An Evidence Obol: *Giant Pawprints*. Casebook and Field Guide; the suspects narrow.
    Hidden markers: walking reveals what you can see.
 6. **Restore the power: Objective marker + the light lesson** (designer, answer 4). The red flag at the
    Substation is the night's one unique objective, shown from the start (tutorial only; a normal night's

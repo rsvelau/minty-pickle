@@ -65,7 +65,7 @@ test('the card: no health, toughness 4, ★★★; Mental Fae, weak to silver an
   assert.deepEqual(parseAbility('Pursue (4) and Daughters (2)').ops.map((o) => [o.op, o.n]), [['pursue', 4], ['daughters', 2]]);
 });
 
-test('his evidence is his own (2026-12-17): Mental, A Child\'s Shoe, Roots Overnight, Lights Where No One Walks, Impossible Labyrinth', () => {
+test('his evidence is his own (2026-12-17): Mental, A Child\'s Shoe, Roots Grown Overnight, Wandering Lights, Impossible Labyrinth', () => {
   assert.deepEqual(EK.evidence, { attack: 'M', observations: ['CH', 'RF', 'PL'], lair: 'IL' });
   assert.ok(EK.evidence.observations.every((o) => OBSERVATIONS[o]?.text));
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');

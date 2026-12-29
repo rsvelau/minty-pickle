@@ -1936,7 +1936,7 @@ pools: all, flesh and blood, spirits and shadows, old-world folklore). Its 13 ca
   circle, a ruin, a wrecked room, a pit of darkness, each with its own glow (`src/render/discoveries.js`).
 - **The 29 Observations** (the evidence realignment, designer, 2026-12-17; `cards/evidence.js`, paint notes in
   `docs/EVIDENCE_ART.md`): every clue is a thing on the board, an ordinary object with one wrong detail (Glass
-  Broken Outward, Blood Without a Wound, Every Clock Stopped, A Child's Shoe, Mirrors Turned to the Wall...), true
+  Broken Outward, Blood With No Body, Every Clock Stopped, A Child's Shoe, Mirrors Turned to the Wall...), true
   to the lore of every monster that holds it, and used by 3 to 7 evidence sets, so a card narrows the suspects to a
   handful without naming one. Outside a family or a cousin pair, no two monsters share 4 of their 5 pieces
   (`tests/evidence.test.js`). The per-monster notes above give each one's evidence as first built; the cards hold

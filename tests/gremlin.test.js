@@ -54,7 +54,7 @@ test('the card: 14 health, toughness 3, 2 dice, ★; Physical, weak to Magic and
   assert.deepEqual(parseAbility('Pursue (6) and Snatch (6)').ops.map((o) => o.op), ['pursue', 'snatch']);
 });
 
-test('its evidence is its own (2026-12-17): Physical, Machinery Gone Wrong, A Burn That Didn\'t Spread, Eyeshine That Isn\'t Animal, Unsettling Room', () => {
+test('its evidence is its own (2026-12-17): Physical, A Dismantled Engine, A Burn That Didn\'t Spread, Eyes in the Dark, Disturbed Room', () => {
   assert.deepEqual(GR.evidence, { attack: 'P', observations: ['SM', 'BU', 'EY'], lair: 'UR' });
   assert.ok(OBSERVATIONS.SM);
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');

@@ -163,9 +163,10 @@ export function realignEvidence(state) {
   const fits = m.deck.every((c) => (c.kind === 'lair' ? c.code === ev.lair : ev.observations.includes(c.code)));
   if (fits) return;
   const rename = { observation: {}, lair: {} };
-  let k = 0;
+  // A card still on the monster stays as it is; only the others change (the Ushi-Oni's one swap, 2026-12-29).
+  const fresh = ev.observations.filter((o) => !m.deck.some((c) => c.kind === 'observation' && c.code === o));
   m.deck = m.deck.map((c) => {
-    const code = c.kind === 'lair' ? ev.lair : ev.observations[k++];
+    const code = c.kind === 'lair' ? ev.lair : ev.observations.includes(c.code) ? c.code : fresh.shift();
     rename[c.kind][c.code] = code;
     return { ...c, code };
   });

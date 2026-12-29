@@ -3,7 +3,7 @@
 //
 // What the folklore gives (docs/MONSTER_DESIGN.md §1.13), and the rule each item became:
 //   1. A giant shaped from river clay and woken by a ritual: the     -> Crumbled Clay; Esoteric Symbols (the shem);
-//      name of God written on a slip in its mouth, or the word         its Lair an Occult Ritual.
+//      name of God written on a slip in its mouth, or the word         its Lair a Ritual Site.
 //      emet ("truth") on its brow.
 //   2. Rub out the first letter, the aleph, and emet becomes met      -> Emet (below): rub out letters with Arcane.
 //      ("dead"): the clay is only clay again.
@@ -34,8 +34,8 @@
 // No DOM, no three.js.
 //
 // Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
-//   Physical; Wards Torn Down, Glass Broken Outward, Pavement Cracked Underfoot; Occult Ritual; the Clockwork Golem:
-//   Physical; Wards Torn Down, Pavement Cracked Underfoot, Machinery Gone Wrong; Occult Ritual.
+//   Physical; Wards Torn Down, Glass Broken Outward, Pavement Cracked by Footsteps; Ritual Site; the Clockwork Golem:
+//   Physical; Wards Torn Down, Pavement Cracked by Footsteps, A Dismantled Engine; Ritual Site.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { gradeIn } from './stats.js';

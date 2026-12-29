@@ -55,7 +55,7 @@
 // No DOM, no three.js.
 //
 // Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
-//   Mental; A Child's Shoe, Blood Without a Wound, Long Wet Hair; Bloodstained Room.
+//   Mental; A Child's Shoe, Blood With No Body, Long Wet Hair; Bloodstained Room.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { gradeIn } from './stats.js';
 

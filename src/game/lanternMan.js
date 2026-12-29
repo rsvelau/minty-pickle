@@ -11,7 +11,7 @@
 //   4. Lie face-down in the mud and it passes over you.           -> Lie Low: tried and dropped (below).
 //   5. It gutters out and is gone.                                -> Gutter Out: Retreat into the dark.
 // Weak to Magic and silver (the legend gives no weakness; steered toward the elements the roster under-uses: §3.6).
-// Its lair: an Unsettling Room (the marsh has no Lair card; the will-o'-the-wisp is "the light in the empty house" too).
+// Its lair: a Disturbed Room (the marsh has no Lair card; the will-o'-the-wisp is "the light in the empty house" too).
 //
 // The designer's answers (2026-12-15):
 //   1. Build it.
@@ -37,7 +37,7 @@
 // No DOM, no three.js.
 //
 // Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
-//   Mental; Lights Where No One Walks, A Doorway That Repeats, Drag Marks to the Water; Unsettling Room.
+//   Mental; Wandering Lights, A Doorway That Repeats, Drag Marks to the Water; Disturbed Room.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { litAt } from './light.js';
 
