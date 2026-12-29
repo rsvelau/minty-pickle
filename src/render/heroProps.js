@@ -34,6 +34,18 @@ let env = null;   // the night environment map (made once, with the renderer)
 // chrome and glass to catch something.
 export function initHeroes(renderer) {
   if (env || !renderer) return;
+  drawEnv(renderer);
+}
+// The graphics were lost and came back (app/graphicsLoss.js): the map was drawn on the graphics chip, so draw it again
+// and hand it to every material that held the old one.
+export function redrawHeroEnv(renderer, scene) {
+  if (!env) return;
+  const old = env, swap = (mm) => { if (mm?.envMap === old) mm.envMap = env; };
+  drawEnv(renderer);
+  mats.forEach(swap);
+  scene.traverse((o) => [].concat(o.material ?? []).forEach(swap));   // (copies made for one figure or effect)
+}
+function drawEnv(renderer) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 128;
   const g = c.getContext('2d');

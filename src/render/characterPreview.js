@@ -1,6 +1,7 @@
 // A character's figure turning slowly on a little stand (Extras → Characters).
 //
-// One small renderer of its own, made the first time it's needed and kept. It draws off the page and
+// One small renderer of its own, made when a page shows a figure and let go when that page closes (phones
+// have little graphics memory, and the board needs it). It draws off the page and
 // each frame is copied onto a plain 2D canvas, which is what the page shows (moved into whichever page
 // shows it; it only draws while that canvas is on the page). The copy is there because some phone
 // browsers displayed the WebGL canvas itself slid up inside its box; a 2D canvas is placed like any
@@ -42,7 +43,7 @@ function build() {
   const turntable = new THREE.Group();
   scene.add(turntable);
   const clock = new THREE.Clock();
-  let current = null, wanted = null, raf = 0, sinceShow = -1;
+  let current = null, wanted = null, raf = 0, sinceShow = -1, freed = false;
   const view = { h: 1, aimY: 0.49, dist: 2 };   // the camera, from the figure's height (place) and then the picture (fitPicture)
   function aimCamera() {
     camera.position.set(0, view.aimY + view.dist * 0.18, view.dist);
@@ -172,7 +173,7 @@ function build() {
   };
   const frame = () => {
     raf = 0;
-    if (!canvas.isConnected) { clock.stop(); return; }   // left the page: stop until shown again
+    if (!canvas.isConnected) { free(); return; }   // left the page
     const dt = Math.min(0.05, clock.getDelta());
     if (fit() && current) { pic.done = false; pic.tries = 0; }
     turntable.rotation.y += dt * 0.5;
@@ -197,6 +198,15 @@ function build() {
     if (debug) { drawGuides(); debug.textContent = debugText(); }
     raf = requestAnimationFrame(frame);
   };
+  // Give the graphics memory back: everything here goes, and the next page to show a figure builds it afresh.
+  function free() {
+    freed = true;
+    clock.stop();
+    if (current) { turntable.remove(current.root); current.dispose(); current = null; }
+    renderer.dispose();
+    renderer.forceContextLoss();
+    if (preview?.canvas === canvas) preview = null;
+  }
   const run = () => { if (!raf) { clock.start(); raf = requestAnimationFrame(frame); } };
 
   async function show(modelId, onState = () => {}) {
@@ -205,7 +215,7 @@ function build() {
     if (!modelId) { onState('none'); run(); return; }
     onState('loading');
     await chars.want(`inv:${modelId}`);   // (only the seated investigators load up front)
-    if (wanted !== modelId) return;   // another was picked meanwhile
+    if (freed || wanted !== modelId) return;   // the page closed, or another was picked meanwhile
     const ch = chars.make(`inv:${modelId}`, { keepStatic: true });
     if (!ch) { onState('none'); run(); return; }
     current = ch;

@@ -10,7 +10,7 @@ import { $ } from './dom.js';
 import { play, positionChoices, syncPowerOut } from '../play/playView.js';
 import * as homeBoard from '../play/homeBoard.js';
 import { N, clocktowers, heights, landmarks, markers, props, targetHeights, tiles, visibleTop, water } from '../render/board.js';
-import { FOG, QUALITY_KEY, RES_STEPS, applyResolution, fitShadows, inShadowWindow, SKY, __clearShadowsDirty, resScale, setResScale, __set_camTween, applyQuality, markShadows, shadowsDirty, camTween, camera, cellToWorld, clampTarget, controls, setShoulderLens, hemi, moon, quality, qualityName, renderer, scene, wake, wakeUntil } from '../render/scene.js';
+import { FOG, QUALITY_KEY, RES_STEPS, applyResolution, fitShadows, inShadowWindow, SKY, __clearShadowsDirty, resScale, setResScale, __set_camTween, applyQuality, markShadows, shadowsDirty, camTween, camera, cellToWorld, clampTarget, controls, setShoulderLens, hemi, lowForNow, moon, quality, qualityName, renderer, scene, wake, wakeUntil } from '../render/scene.js';
 import { HOUSE_D, HOUSE_W, atmos, cullForest, ghostHouse, houseWindow, openSea, porchLight, updateRain, updateTreeFade } from '../render/surroundings.js';
 import { hoverBox, tmpPos, writeTileMatrix } from '../render/tileLook.js';
 import { mood } from '../render/townMood.js';
@@ -200,6 +200,7 @@ export function init() {
   applyQuality(qualityName);
   document.querySelectorAll('[data-quality]').forEach((b) => b.addEventListener('click', () => {
     applyQuality(b.dataset.quality);
+    lowForNow(false);
     try { localStorage.setItem(QUALITY_KEY, qualityName); } catch { /* ignore */ }
   }));
   try { autoRes.on = localStorage.getItem(AUTO_RES_KEY) !== '0'; } catch { /* default on */ }

@@ -239,6 +239,17 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
 body.playing .toast { bottom: calc(var(--dock-h) + var(--tray-h) + 12px); }   /* (over the board, not the dock's buttons) */
 body:has(#cardPop:not([hidden])) .toast { z-index: 12; }   /* (not over a card being read) */
 
+/* The phone took the graphics away (app/graphicsLoss.js): over everything but the splash. */
+#gfxLost {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 100;
+  width: max-content; max-width: calc(100vw - 32px); padding: 14px 18px; text-align: center;
+  background: #0d1218; border: 1px solid var(--line); border-radius: 10px; color: #e6ece9;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+#gfxLost[hidden], #gfxLost button[hidden] { display: none; }
+#gfxLost p { margin: 0; }
+#gfxLost button { margin-top: 12px; min-height: 40px; }
+
 /* Board size --------------------------------------------------------------- */
 .size-row {
   display: grid;

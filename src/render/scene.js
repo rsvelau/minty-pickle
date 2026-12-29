@@ -114,6 +114,7 @@ export function init() {
     high: { pixelRatio: 2, shadows: true, shadowSize: 2048, trees: 1, rain: 1, idleFps: 30, midnightFps: Infinity },
   };
   qualityName = (() => {
+    try { if (sessionStorage.getItem(LOW_FOR_NOW_KEY)) return 'low'; } catch { /* ignore */ }
     try { const q = localStorage.getItem(QUALITY_KEY); if (QUALITY[q]) return q; } catch { /* ignore */ }
     return isPhoneish() ? 'medium' : 'high';
   })();
@@ -413,6 +414,12 @@ export function setCamera(name, instant = false) {
   };
 }
 export const QUALITY_KEY = 'minty-pickle.quality';
+// The phone took the graphics away (app/graphicsLoss.js): Low for the rest of this visit, reloads included, without
+// touching the player's saved choice. Choosing a quality in the settings ends it.
+const LOW_FOR_NOW_KEY = 'minty-pickle.lowForNow';
+export function lowForNow(on) {
+  try { if (on) sessionStorage.setItem(LOW_FOR_NOW_KEY, '1'); else sessionStorage.removeItem(LOW_FOR_NOW_KEY); } catch { /* ignore */ }
+}
 // Automatic resolution (src/app/loop.js) scales the quality's pixel ratio
 // down when frames come too slowly: RES_STEPS, never below MIN_PIXEL_RATIO.
 export const RES_STEPS = [1, 0.85, 0.7, 0.6, 0.5];

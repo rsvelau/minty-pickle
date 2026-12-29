@@ -28,6 +28,7 @@ import * as filesModule from './app/files.js';
 import * as shellModule from './app/shell.js';
 import * as texturesModule from './render/textures.js';
 import * as loopModule from './app/loop.js';
+import * as graphicsLossModule from './app/graphicsLoss.js';
 import * as gameShellModule from './app/gameShell.js';
 import * as stressTestModule from './editor/stressTest.js';
 
@@ -52,6 +53,7 @@ shellModule.init();
 filesModule.init2();
 texturesModule.init();
 loopModule.init();
+graphicsLossModule.init();
 stressTestModule.init();
 gameShellModule.init(); // the title screen comes up last, over the finished board
 
