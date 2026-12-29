@@ -84,3 +84,22 @@ test('every Observation has its board placeholder: a ground stain and a prop (re
     assert.equal(typeof CLUES[v].prop, 'function', `${v} builds its prop`);
   }
 });
+
+test('a redesigned clue keeps the budget: 2,000 triangles, a 512 px texture, few draw calls (docs/EVIDENCE_ART.md)', async () => {
+  const { createClueKit, buildClue } = await import('../src/render/clues.js');
+  for (const visual of ['pawprints']) {
+    const kit = createClueKit(() => {}, { lazy: true });
+    const { group, tick } = buildClue(kit, visual, { sub: 'street' });
+    let tris = 0, draws = 0;
+    group.traverse((o) => {
+      if (!o.isMesh) return;
+      draws++;
+      tris += (o.geometry.index ?? o.geometry.attributes.position).count / 3;
+      assert.ok(!o.geometry.attributes.position.array.some(Number.isNaN), `${visual}: a broken vertex`);
+      if (o.material.map) assert.ok(o.material.map.image.width <= 512 && o.material.map.image.height <= 512, `${visual}: its texture`);
+    });
+    assert.ok(tris <= 2000, `${visual}: ${tris} triangles`);
+    assert.ok(draws <= 6, `${visual}: ${draws} draw calls`);
+    for (let t = 0; t < 10; t += 0.5) tick(t);
+  }
+});

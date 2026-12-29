@@ -88,6 +88,25 @@ still of the sheet.
     When the first asset lands, `clues.js` swaps that clue's builder for a loader for
     `public/models/clues/<visual>.glb` that plays `Beat`.
 
+### The redesign (designer, 2026-12-29)
+
+*"Redesign the look of all evidence spaces... in as much detail as possible without violating the budget...
+unsettling, decayed, violent, or otherwise horror themed... mesh seamlessly with the surrounding environment."* One
+clue at a time down the list, each approved before the next. The rules above stand, except how a clue is made:
+
+- **Made in code, not Blender**, each in its own file in `src/render/clues/`: it can then follow the board's slope,
+  its ground, doors, walls and glass exactly, and adds nothing to download.
+- Budget a clue: **≤ 2,000 triangles, ≤ 512 px across its one baked texture**, few draw calls. A texture is painted a
+  few milliseconds a frame (`kit.bake`), so turning up a clue never stops the game.
+- `src/render/clues/relief.js` is the sculpted ground: one height function gives the mesh, the colour, the shade in
+  the hollows, the ridges and the wet. `kit.lay` puts a mesh on the space's own slope.
+- **Judge it on the board**, in the night's light, on every ground it can turn up on, and not only on the clue sheet:
+  `node tools/clue_board.mjs` photographs a clue on any space of a map.
+
+| Clue | Redesign |
+|---|---|
+| PA Giant Pawprints | built, awaiting approval |
+
 ## Palette
 
 Night blue-greys for the ground and walls (`#3a3c34`, `#8d8577`), and dark woods (`#4a3022`, `#5a3a24`).
@@ -113,11 +132,15 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Fits:** the Werewolf family (wolf); the Barghest family (the great black dog); the Hellhounds; the
   Skinwalker (it runs as an animal).
 - **Place:** out of doors.
-- **Picture:** a line of five canine prints across mud, each pad about 0.5 m wide and sunk deep, about 1.2 m
-  apart. The mud is wetter than the ground around it.
-- **Wrong detail / beat:** the next print presses into the mud, then the next, with nothing there to make them.
-  After the fifth they fade out and the loop starts over (7 s).
-- **Placeholder:** brown pad-and-toe discs fading in one after another; paw stains on the decal.
+- **Picture (redesigned 2026-12-29, awaiting the designer's approval; `src/render/clues/pawprints.js`):** a wallow
+  of churned mud. Somebody ran across it: three shoeprints, then four fingers raked through the mud, and no more of
+  them. The paws go on, each twice the size of the shoe and 1.4 m from the last. Rain stands in the first two and
+  shines under the moon; from where the fingers end, what stands in them is blood.
+- **Wrong detail / beat:** the next print sinks into the mud with nothing there to make it, blood wells up in it, and
+  the mud slowly closes over it again (9 s).
+- **On the board:** the mud follows the space's own slope and takes the colour of its ground (silt on a road, wet
+  sand on the beach), its rim fades into it, and on a street the trail runs along the road.
+- **Cost:** ~1,510 triangles, 2 draw calls and the stain, one 512 px texture (and its normal map), nothing to download.
 
 ### CM Claw Marks in a Locked Room · `lockedClaws` · 3 sets
 *Deep gouges on the inside of a door that was locked.*

@@ -23,9 +23,12 @@
 //                                            there is none (boarded, broken in)
 //                      c.hingeX, c.latchX    the hinge and latch jambs, along the edge
 //                      c.beyondIndoor        the space past the edge is a room
+//                      c.sub                 what the space's ground is ('street', 'beach', 'cemetery'...)
+// A clue redesigned since 2026-12-29 has a file of its own in clues/.
 // One picture for every holder: nothing here may differ by monster (the picture would name it).
 import * as THREE from 'three';
 import { METERS_PER_CELL } from '../core/scale.js';
+import { pawprints } from './clues/pawprints.js';
 
 const S = 256;
 const TAU = Math.PI * 2;
@@ -74,8 +77,9 @@ function hoof(g, x, y, s, a) {
 }
 
 // --- the kit: materials, shapes and textures, all in metres ----------------------------------------------------
-export function createClueKit(terrainify = () => {}) {
-  const cache = new Map(), unliftedCache = new Map();
+// lazy: baked textures are painted a little at a time by kit.work(ms), called every frame; otherwise at once.
+export function createClueKit(terrainify = () => {}, { lazy = false } = {}) {
+  const cache = new Map(), unliftedCache = new Map(), jobs = [];
   // Night readability: every lit piece carries a little of its own colour as glow, so a clue still reads on a dark
   // street (the board's night is much darker than a daylit model).
   const tf = (mat) => {
@@ -141,6 +145,39 @@ export function createClueKit(terrainify = () => {}) {
       const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
       return k.add(par, new THREE.TubeGeometry(curve, seg, r, 6, false), mat);
     },
+    // A baked texture (render/clues/relief.js), painted once whatever the number of copies.
+    bake(name, make) {
+      if (!cache.has(`b${name}`)) {
+        const b = make();
+        cache.set(`b${name}`, b); jobs.push(b.work);
+        if (!lazy) k.work(Infinity);
+      }
+      return cache.get(`b${name}`);
+    },
+    work(ms) {
+      const end = ms === Infinity ? Infinity : performance.now() + ms;
+      while (jobs.length && performance.now() < end) if (jobs[0].next().done) jobs.shift();
+    },
+    // Sculpted ground (render/clues/relief.js): a material the terrain shader leaves alone, and a mesh laid on the
+    // space's own slope, vertex by vertex, once the clue is placed (render/discoveries.js).
+    ground(mat) { terrainify(mat, { none: true }); return mat; },
+    lay(par, geo, mat) { const o = k.add(par, geo, mat); o.castShadow = false; o.userData.drape = true; return o; },
+    // Clods of earth in one mesh: at(i, rnd) gives each { x, y, z, s (radius), c (colour) }, or null for none.
+    clods(n, at) {
+      let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const pos = [], col = [], c = new THREE.Color(), shape = new THREE.OctahedronGeometry(1, 0).attributes.position;
+      for (let i = 0; i < n; i++) {
+        const d = at(i, rnd); if (!d) continue;
+        c.set(d.c); const a = rnd() * TAU, jit = Array.from({ length: 6 }, () => 0.7 + rnd() * 0.6);
+        for (let v = 0; v < shape.count; v++) {
+          const x = shape.getX(v), y = shape.getY(v), z = shape.getZ(v), j = jit[x > 0.5 ? 0 : x < -0.5 ? 1 : y > 0.5 ? 2 : y < -0.5 ? 3 : z > 0.5 ? 4 : 5] * d.s;
+          pos.push(d.x + (x * Math.cos(a) + z * Math.sin(a)) * j * 1.25, d.y + y * j * 0.8, d.z + (z * Math.cos(a) - x * Math.sin(a)) * j); col.push(c.r, c.g, c.b);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+      return g;
+    },
     group(par, x = 0, y = 0, z = 0, ry = 0) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; par.add(g); return g; },
     // A glowing point: a bright core and a soft halo (both fade together through .set(a)).
     orb(par, colour, r, x, y, z) {
@@ -154,31 +191,8 @@ export function createClueKit(terrainify = () => {}) {
 
 // --- the clues ------------------------------------------------------------------------------------------------
 export const CLUES = {
-  // PA Giant Pawprints: prints like a dog's, the size of dinner plates, stride far too long. Beat: the next print
-  // presses into the mud with nothing there to make it, one after another.
-  pawprints: {
-    paint(g, r) {
-      soft(g, 128, 128, 120, 'rgba(40,28,16,A)', 0.45);
-      g.fillStyle = 'rgba(70,50,30,0.5)';
-      for (let k = 0; k < 5; k++) paw(g, 70 + k * 30 + (k % 2) * 14, 220 - k * 46, 1.5, 0.35);
-      specks(g, r, 40, 'rgba(30,20,10,0.5)');
-    },
-    prop(k, P) {
-      const prints = [];
-      for (let i = 0; i < 5; i++) {
-        const mat = k.own('#3e2c1a', { opacity: 0 });
-        const g = k.group(P, -1.3 + i * 0.6 + (i % 2) * 0.35, GROUND, 2.4 - i * 1.15, 0.35);
-        k.cyl(g, mat, 0.26, 0.3, 0.03, 0, 0, 0.06, 0, 0, 0, 12);
-        for (const [tx, tz] of [[-0.26, -0.16], [-0.1, -0.32], [0.1, -0.32], [0.26, -0.16]]) k.cyl(g, mat, 0.09, 0.1, 0.03, tx, 0, tz, 0, 0, 0, 8);
-        prints.push({ g, mat });
-      }
-      return (t) => prints.forEach(({ g, mat }, i) => {
-        const a = wave(t, 7, i * 0.9, i * 0.9 + 0.25), out = wave(t, 7, 6, 6.8);
-        mat.opacity = 0.92 * smooth(a) * (1 - out);
-        g.position.y = GROUND - 0.04 * smooth(a);
-      });
-    },
-  },
+  // PA Giant Pawprints: a wallow of churned mud, a person's tracks ending in it, the paws going on.
+  pawprints,
 
   // CM Claw Marks in a Locked Room: gouges on the inside of a door, the bolt still shot. On the board's own door,
   // on the face toward the room. Beat: a fresh gouge drags itself down the wood, with nothing there to make it.

@@ -16,10 +16,12 @@
 // water, to a front door) turns to face it. The rest stand in the middle of the space, as before.
 import * as THREE from 'three';
 import { m, METERS_PER_CELL } from '../core/scale.js';
-import { edgeKey, isDoor } from '../core/state.js';
-import { DOOR_H, DOOR_W, WALL_FULL } from '../app/config.js';
+import { edgeKey, isDoor, streetMask } from '../core/state.js';
+import { DOOR_H, DOOR_W, INSET, WALL_FULL } from '../app/config.js';
 import { anchorOf, sidesOf } from '../game/cluePlaces.js';
 import { CLUES, createClueKit, buildClue } from './clues.js';
+import { drape } from './clues/relief.js';
+import { terrainHeight } from './terrain.js';
 
 const S = 256; // decal texture size
 
@@ -188,7 +190,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     flame: new THREE.MeshBasicMaterial({ color: '#ffb040' }), black: new THREE.MeshBasicMaterial({ color: '#030303' }),
   };
   for (const mat of Object.values(mats)) terrainify(mat, { instance: true });
-  const clueKit = createClueKit(terrainify);
+  const clueKit = createClueKit(terrainify, { lazy: true });
   const glowTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 64;
     const x = c.getContext('2d'); const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -279,8 +281,13 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     const edge = anchor?.side ? anchor : null;
     if (edge) g.rotation.y = Math.atan2(-edge.dx, -edge.dy);
     else if (anchor?.toward) g.rotation.y = Math.atan2(-anchor.toward.dy, anchor.toward.dx);
+    // Tracks on a street run along it (north-south when only those ends are open).
+    else if (CLUES[d.visual]?.along && grid?.cells[d.cell]?.sub === 'street') {
+      const { x, y } = grid.coords(d.cell), mask = streetMask(grid, x, y);
+      if ((mask & 5) && !(mask & 10)) g.rotation.y = Math.PI / 2;
+    }
     const cellOf = (i) => (grid && i >= 0 && i < grid.cells.length ? grid.cells[i] : null);
-    const ctx = { indoor: cellOf(d.cell)?.area === 'indoor', edge: edge?.type ?? null, door: !!edge && isDoor(edge.type), toward: !!anchor?.toward };
+    const ctx = { indoor: cellOf(d.cell)?.area === 'indoor', edge: edge?.type ?? null, door: !!edge && isDoor(edge.type), toward: !!anchor?.toward, sub: cellOf(d.cell)?.sub ?? null };
     if (edge) {
       const [a, b] = grid.edgeCells(edge.o, edge.x, edge.y);
       const other = edge.side === 'n' || edge.side === 'w' ? a : b;   // the space beyond the edge
@@ -361,7 +368,23 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       }
       if (!it.group.parent) root.add(it.group);
       if (it.trail && !it.trail.parent) root.add(it.trail);
+      it.group.traverse((o) => { if (o.userData.drape) drape(o, tileGround(it.cell)); });
     }
+  }
+  // The ground of a space as it is drawn, above its own level: its tile (or its road: render/street.js, which fills the
+  // whole space) is one quad between its corners, whatever the terrain does in between (render/scene.js tileGeoBase).
+  // A quad that isn't flat folds along one diagonal or the other: the higher of the two is never below the tile.
+  function tileGround(cell) {
+    const size = grid?.cells[cell]?.sub === 'street' ? 1 : INSET;
+    const c = cellToWorld(...cellXY(cell)), h = size / 2 - 1e-4;
+    const at = (sx, sz) => terrainHeight(c.x + sx * h, c.z + sz * h);
+    const nw = at(-1, -1), ne = at(1, -1), sw = at(-1, 1), se = at(1, 1);
+    return (x, z) => {
+      const u = (x - c.x) / size + 0.5, w = (z - c.z) / size + 0.5;
+      const a = u > w ? nw + (ne - nw) * u + (se - ne) * w : nw + (sw - nw) * w + (se - sw) * u;
+      const b = u + w < 1 ? nw + (ne - nw) * u + (sw - nw) * w : se + (sw - se) * (1 - u) + (ne - se) * (1 - w);
+      return Math.max(a, b);
+    };
   }
   // The trail (game/cluePlaces.js): where a card turned up somewhere its clue doesn't belong, a line of pale marks
   // runs from there to where its picture is. It draws itself out once, then stays, faint.
@@ -395,7 +418,9 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     cellAt = (x, z) => g.index(Math.max(0, Math.min(g.cols - 1, Math.floor(x + g.cols / 2))), Math.max(0, Math.min(g.rows - 1, Math.floor(z + g.rows / 2))));
   }
 
+  const PAINT_MS = 8;   // a frame's share for painting a clue's textures
   function tick(t) {
+    clueKit.work(PAINT_MS);
     for (const { anim } of items) {
       const a = anim.phase + t;
       if (anim.trail) { anim.trail.born ??= t; anim.trail.mesh.count = Math.min(anim.trail.n, Math.ceil(anim.trail.n * (t - anim.trail.born) / 1.6)); }
