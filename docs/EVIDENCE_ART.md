@@ -106,6 +106,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | Clue | Redesign |
 |---|---|
 | PA Giant Pawprints | approved 2026-12-29 |
+| CM Claw Marks in a Locked Room | built, awaiting approval |
 
 ## Palette
 
@@ -150,12 +151,16 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Fits:** the Werewolf family (the man locked himself in before he turned); the Redcap family (iron talons);
   the Ahool (claws).
 - **Place:** in a room with a door. On the board's own door, on the leaf's face toward the room.
-- **Picture:** on the board's door, on the room's side of the leaf: a bolt shot home, its keeper on the
-  casing, and three sets of four gouges dragged down the wood. Splinters lie on the floor at its foot.
-- **Wrong detail / beat:** a fresh set of gouges drags itself down the wood, with nothing there to make it (6 s).
-  (The asset can also have the leaf shudder in its frame; the board's leaf would need to follow.)
-- **Placeholder:** gouges, bolt (on the leaf), keeper (on the casing), wood chips, a pale splinter stain; the
-  fresh set grows downward.
+- **Picture (redesigned 2026-12-29, awaiting the designer's approval; `src/render/clues/lockedClaws.js`):** the door
+  clawed from top to bottom, over and over: seven sets of four gouges, the old ones grey, the new ones raw, pale wood
+  with torn lips. They crowd round the bolt, still shot, and the wood under it is dug out in a hollow. Splinters hang
+  from the leaf and lie in a drift at its foot. No blood.
+- **Wrong detail / beat:** four fresh gouges drag themselves down the wood in three pulls, with nothing there to make
+  them, and the shavings drop to the floor (9 s).
+- **On the board:** where the wood is whole nothing is drawn, so it is the board's own leaf; the cuts go over its two
+  rails and swing with it. A locked door has its bolt home in a plate on the wall; one standing ajar has been forced,
+  the bolt sticking out past the leaf and the plate torn half off. Mirrored for the leaf's other face.
+- **Cost:** ~1,540 triangles, 6 draw calls and the stain, one 512 px texture (and its normal map), nothing to download.
 
 ### GL Glass Broken Outward · `glassOut` · 5 sets
 *A window smashed, and every shard lies outside. It was broken from within.*

@@ -85,26 +85,31 @@ function blur(src, W, D, R) {
 }
 
 // The mesh: a grid of nx by nz over the patch, without the squares the rim has faded from (`alpha`), its corners on the
-// heights. `aOpen` is how much higher the beat's round stood before.
-export function reliefGeometry(baked, { nx, nz, sample, alpha }) {
-  const { w, d, vMax, beat } = baked, pos = [], uv = [], open = [], idx = [];
+// heights. `aOpen` is how much higher the beat's round stood before. Or `xs`, `zs`: the grid's own lines, where it must
+// step over something. `mirror`: the patch's mirror image in z (its material too).
+export function reliefGeometry(baked, { nx, nz, xs, zs, sample, alpha, mirror = false }) {
+  const { w, d, vMax, beat } = baked;
+  xs ??= Array.from({ length: nx + 1 }, (_, i) => (i / nx - 0.5) * w); zs ??= Array.from({ length: nz + 1 }, (_, j) => (j / nz - 0.5) * d);
+  nx = xs.length - 1; nz = zs.length - 1;
+  const pos = [], uv = [], open = [], idx = [];
   const at = new Map(), corner = (i, j) => {
     const key = j * (nx + 1) + i;
     if (!at.has(key)) {
-      const x = (i / nx - 0.5) * w, z = (j / nz - 0.5) * d, h = sample(x, z).h;
-      at.set(key, pos.length / 3); pos.push(x, h, z); uv.push(i / nx, (j / nz) * vMax);
+      const x = xs[i], z = zs[j], h = sample(x, z).h;
+      at.set(key, pos.length / 3); pos.push(x, h, mirror ? -z : z); uv.push(x / w + 0.5, (z / d + 0.5) * vMax);
       open.push(beat && Math.hypot(x - beat.x, z - beat.z) < beat.r ? beat.sample(x, z).h - h : 0);
     }
     return at.get(key);
   };
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
-      const cx = ((i + 0.5) / nx - 0.5) * w, cz = ((j + 0.5) / nz - 0.5) * d, hx = w / nx / 2, hz = d / nz / 2;
+      const cx = (xs[i] + xs[i + 1]) / 2, cz = (zs[j] + zs[j + 1]) / 2, hx = (xs[i + 1] - xs[i]) / 2, hz = (zs[j + 1] - zs[j]) / 2;
       if (![[0, 0], [-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]].some(([a, b]) => alpha(cx + a, cz + b) > 0.01)) continue;
       const a = corner(i, j), b = corner(i + 1, j), c = corner(i, j + 1), e = corner(i + 1, j + 1);
       if ((i + j) % 2) idx.push(a, c, b, b, c, e); else idx.push(a, c, e, a, e, b);
     }
   }
+  if (mirror) idx.reverse();
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));   // (the slopes are in the normal map)
@@ -116,12 +121,15 @@ export function reliefGeometry(baked, { nx, nz, sample, alpha }) {
 
 // Its material: wet where the bake says, a little of its own colour as glow (it must read on a dark street), and the
 // beat: uShut 1 → 0 is the ground giving way, uWell 0 → 1 what wells up in it afterwards (`well`: its colour). `bare`:
-// there is nothing but the clue's bare ground where the beat's mark isn't, so the mark fades out with uShut.
-export function reliefMaterial(baked, { tint = '#ffffff', well = '#000000', lift = 0.3, shine = 0.6, bare = false } = {}) {
-  const mat = new THREE.MeshPhongMaterial({ map: baked.map, normalMap: baked.normal, color: tint, specular: new THREE.Color('#d6d4cc').multiplyScalar(shine), shininess: 46, transparent: true, depthWrite: false });
+// there is nothing but the clue's bare ground where the beat's mark isn't, so the mark fades out with uShut. `grow`: the
+// ground gives way little by little as uWell goes 0 → 1, in the order `well` was baked with, and nothing wells up.
+export function reliefMaterial(baked, { tint = '#ffffff', well = '#000000', lift = 0.3, shine = 0.6, bare = false, grow = false, mirror = false } = {}) {
+  const mat = new THREE.MeshPhongMaterial({ map: baked.map, normalMap: baked.normal, color: tint, specular: new THREE.Color('#d6d4cc').multiplyScalar(shine), shininess: 46, transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });   // (a few millimetres off what it lies on: from afar, they would flicker)
   const u = { uShut: { value: 0 }, uWell: { value: 0 }, uWellCol: { value: new THREE.Color(well) }, uShift: { value: baked.shift },
     uBeat: { value: new THREE.Vector3(baked.beat ? baked.beat.x / baked.w + 0.5 : -9, baked.beat ? (baked.beat.z / baked.d + 0.5) * baked.vMax : -9, baked.beat?.r ?? 0) },
-    uSize: { value: new THREE.Vector2(baked.w, baked.d / baked.vMax) }, uLift: { value: lift }, uBare: { value: bare ? 1 : 0 } };
+    uSize: { value: new THREE.Vector2(baked.w, baked.d / baked.vMax) }, uLift: { value: lift }, uBare: { value: bare ? 1 : 0 },
+    uGrow: { value: grow ? 1 : 0 }, uMirror: { value: mirror ? -1 : 1 } };
   mat.userData.beat = u;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -129,22 +137,23 @@ export function reliefMaterial(baked, { tint = '#ffffff', well = '#000000', lift
       .replace('#include <common>', '#include <common>\nattribute float aOpen;\nuniform float uShut;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += aOpen * uShut;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uShut, uWell, uLift, uBare;\nuniform vec3 uWellCol, uBeat;\nuniform vec2 uShift, uSize;\nfloat beatIn, beatWell, wetness;')
+      .replace('#include <common>', '#include <common>\nuniform float uShut, uWell, uLift, uBare, uGrow, uMirror;\nuniform vec3 uWellCol, uBeat;\nuniform vec2 uShift, uSize;\nfloat beatIn, beatWell, wetness, shutHere;')
       .replace('#include <map_fragment>', `
         beatIn = 1.0 - smoothstep(uBeat.z * 0.82, uBeat.z * 0.97, length((vMapUv - uBeat.xy) * uSize));
         vec4 reliefC = texture2D(map, vMapUv), reliefWas = texture2D(map, vMapUv + uShift);
-        beatWell = beatIn * smoothstep(1.0 - reliefWas.a, 1.12 - reliefWas.a, uWell * 1.12) * step(0.02, reliefWas.a);
-        reliefC.rgb = mix(mix(reliefC.rgb, reliefWas.rgb, beatIn * uShut), uWellCol, beatWell * 0.9);
-        reliefC.a *= 1.0 - uBare * beatIn * uShut * smoothstep(0.0, 0.03, reliefWas.a);
+        shutHere = max(uShut, uGrow * (1.0 - smoothstep(reliefWas.a, reliefWas.a + 0.03, uWell * 1.04)));
+        beatWell = (1.0 - uGrow) * beatIn * smoothstep(1.0 - reliefWas.a, 1.12 - reliefWas.a, uWell * 1.12) * step(0.02, reliefWas.a);
+        reliefC.rgb = mix(mix(reliefC.rgb, reliefWas.rgb, beatIn * shutHere), uWellCol, beatWell * 0.9);
+        reliefC.a *= 1.0 - uBare * beatIn * shutHere * smoothstep(0.0, 0.03, reliefWas.a);
         diffuseColor *= reliefC;`)
       .replace('#include <specularmap_fragment>', `
-        vec4 reliefN = mix(texture2D(normalMap, vNormalMapUv), texture2D(normalMap, vNormalMapUv + uShift), beatIn * uShut);
+        vec4 reliefN = mix(texture2D(normalMap, vNormalMapUv), texture2D(normalMap, vNormalMapUv + uShift), beatIn * shutHere);
         wetness = max(reliefN.a, beatWell * 0.8);
         float specularStrength = wetness * wetness * (1.0 - 0.55 * smoothstep(0.0, 0.04, diffuseColor.r - 3.0 * diffuseColor.g));`)
       // The patch lies in its own x-z plane: the slope is turned with it, no tangents needed.
       .replace('#include <normal_fragment_maps>', `
         vec3 rn = normalize(reliefN.xyz * 2.0 - 1.0);
-        normal = normalize((viewMatrix * vec4(normalize(vReliefX * rn.x + vReliefZ * rn.y + cross(vReliefZ, vReliefX) * rn.z), 0.0)).xyz);`)
+        normal = normalize((viewMatrix * vec4(normalize(vReliefX * rn.x + vReliefZ * rn.y * uMirror + cross(vReliefZ, vReliefX) * rn.z), 0.0)).xyz);`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * uLift * (1.0 + 0.9 * smoothstep(0.0, 0.05, diffuseColor.r - 3.0 * diffuseColor.g));   // (blood reads by night)');
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vReliefX, vReliefZ;')

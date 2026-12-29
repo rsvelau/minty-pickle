@@ -28,6 +28,7 @@
 // One picture for every holder: nothing here may differ by monster (the picture would name it).
 import * as THREE from 'three';
 import { METERS_PER_CELL } from '../core/scale.js';
+import { lockedClaws } from './clues/lockedClaws.js';
 import { pawprints } from './clues/pawprints.js';
 
 const S = 256;
@@ -103,6 +104,7 @@ export function createClueKit(terrainify = () => {}, { lazy = false } = {}) {
     // The same material, not lifted by the terrain shader: for the pieces on a door or wall, which the board places
     // at their final height on the CPU (render/board.js), so every piece of one wall stands on one floor.
     unlifted(mat) {
+      if (mat.userData.placed) return mat;   // (one of ground()'s: it never was)
       if (!unliftedCache.has(mat)) {
         const twin = mat.clone();
         twin.userData = {};
@@ -160,7 +162,7 @@ export function createClueKit(terrainify = () => {}, { lazy = false } = {}) {
     },
     // Sculpted ground (render/clues/relief.js): a material the terrain shader leaves alone, and a mesh laid on the
     // space's own slope, vertex by vertex, once the clue is placed (render/discoveries.js).
-    ground(mat) { terrainify(mat, { none: true }); return mat; },
+    ground(mat) { terrainify(mat, { none: true }); mat.userData.placed = true; return mat; },
     lay(par, geo, mat) { const o = k.add(par, geo, mat); o.castShadow = false; o.userData.drape = true; o.renderOrder = 3; return o; },   // (over the ground stain, never under it)
     group(par, x = 0, y = 0, z = 0, ry = 0) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; par.add(g); return g; },
     // A glowing point: a bright core and a soft halo (both fade together through .set(a)).
@@ -178,34 +180,8 @@ export const CLUES = {
   // PA Giant Pawprints: a line of them across the space through a bit of mud, rain standing in them.
   pawprints,
 
-  // CM Claw Marks in a Locked Room: gouges on the inside of a door, the bolt still shot. On the board's own door,
-  // on the face toward the room. Beat: a fresh gouge drags itself down the wood, with nothing there to make it.
-  lockedClaws: {
-    on: 'door',
-    paint(g, r) {
-      g.fillStyle = 'rgba(200,170,120,0.7)';   // splinters at the foot of the door (the top of the stain)
-      for (let k = 0; k < 22; k++) { g.save(); g.translate(98 + r() * 60, 6 + r() * 34); g.rotate(r() * 6.3); g.fillRect(-6, -1, 12, 2); g.restore(); }
-      soft(g, 128, 10, 80, 'rgba(20,14,10,A)', 0.35);
-    },
-    prop(k, P, c) {
-      const leaf = c.leaf, f = c.face, gouge = k.lit('#1a0f08');
-      const set = (u0, v0, grow) => Array.from({ length: 4 }, (_, i) => {
-        const o = k.box(leaf, grow ? k.own('#1a0f08') : gouge, 0.03, 0.7, 0.025, u0 + i * 0.07, v0, f * 0.11, 0, 0, -0.3);
-        o.geometry.translate(0, -0.7, 0);   // hangs from its top: it is clawed downward
-        return o;
-      });
-      set(0.22, 1.85, false); set(0.62, 1.55, false);
-      const fresh = set(0.38, 1.25, true);
-      k.box(leaf, k.lit('#9c7a34'), 0.3, 0.07, 0.05, DOOR_U - 0.2, 1.05, f * 0.12);              // the bolt, shot home
-      k.box(c.wall, k.lit('#9c7a34'), 0.08, 0.12, 0.06, c.latchX + Math.sign(c.latchX) * 0.06, 1.02, 0.28);   // its keeper
-      const chip = k.lit('#c9a476');
-      for (let i = 0; i < 7; i++) k.box(P, chip, 0.12, 0.02, 0.04, -0.4 + i * 0.13, GROUND, 0.35 + (i % 3) * 0.15, 0, i * 0.9);
-      return (t) => {
-        const s = t % 6;
-        fresh.forEach((o, i) => { o.scale.y = 0.02 + smooth(clamp01((s - 1 - i * 0.12) / 0.45)); });
-      };
-    },
-  },
+  // CM Claw Marks in a Locked Room: the board's own door clawed from the inside, top to bottom, the bolt still shot.
+  lockedClaws,
 
   // GL Glass Broken Outward: a window smashed, every shard lying outside. In the board's own window: a hole in the
   // glass, and the shards on the outdoor side of it. Beat: one shard after another catches the light.
