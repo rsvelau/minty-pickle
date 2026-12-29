@@ -275,12 +275,12 @@ function ruleOut(state, pl, ctx, events) {
 // suspect: its objectives appear and work can start on them
 // (objectives/scripts.js knownMonster). A family (cards/monsters.js `family`)
 // shares all five: then the Attack tiers seen, the Sleuthing rule-outs or
-// midnight tell its members apart (or the team names one, nameMonster).
+// midnight tell its members apart, or the team names the right one (nameMonster: before the last evidence or after it).
 function identify(state, ctx, events) {
   const m = state.mystery;
   if (!m || m.revealed || m.identified || !m.deck || (m.flipped?.length ?? 0) < m.deck.length || !m.attack) return;
   const fits = fitting(m);
-  if (fits.length !== 1 || fits[0] !== m.monster) {
+  if (!m.guess?.correct && (fits.length !== 1 || fits[0] !== m.monster)) {
     if (!m.familyNoted && fits.length > 1) {
       m.familyNoted = true;
       ctx.log(state, `All the evidence is in, but it fits ${fits.length} monsters: ${fits.map((id) => `the ${MONSTER_BY_ID[id].name}`).join(', ')}. How hard, and how often, it strikes may tell them apart.`);
@@ -348,6 +348,7 @@ export function nameMonster(state, id, ctx, events) {
     ? `${pl.name} names it: the ${name}. Correct. Initiative! Its spawn point is marked (its objectives appear with all the evidence, or at midnight).`
     : `${pl.name} names it: the ${name}. The signs don't fit. No Initiative this time.`);
   events.push({ type: 'named', seat: pl.seat, monster: id, correct, spawnCell: correct ? m.spawnCell : -1 });
+  if (correct) identify(state, ctx, events);   // the last doubt between a family's members: its objectives, and Skip to midnight
   return null;
 }
 

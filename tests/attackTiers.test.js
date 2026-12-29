@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { GridState } from '../src/core/state.js';
 import { gridFromMap } from '../src/core/mapFormat.js';
 import { createBoard } from '../src/game/board.js';
-import { newGame } from '../src/game/rules.js';
+import { newGame, applyAction, canSkipToMidnight } from '../src/game/rules.js';
 import { armMonster, strikeMonster } from '../src/game/equipmentPlay.js';
 import { parseAbility } from '../src/game/monsterTurn.js';
 import { spawnMonsters } from '../src/game/monsters.js';
@@ -276,6 +276,40 @@ test('all the evidence names the monster only when one suspect is left; naming s
   const { state } = hunt('werewolf');
   assert.equal(nameMonster(state, 'werewolf', noLog, []), null);
   assert.ok(state.mystery.initiative);
+});
+
+test('a family with all the evidence in: naming the right one identifies it, so the team can skip to midnight', () => {
+  const setup = () => {
+    const board = createBoard(gridFromMap(MAP).grid);
+    const { state } = newGame(board, { seed: 3, config: { players: 1, monsterPick: 'barghest' } });
+    const m = state.mystery;
+    m.found = m.deck.map((c) => ({ ...c, cell: 0, seat: 0, time: '' }));
+    m.attack = 'M';
+    state.phase = 'idle';
+    return { board, state, m };
+  };
+  const name = (s, monster) => applyAction(s.state, s.board, { type: 'name', monster, seat: 0 });
+  const a = setup();
+  a.m.flipped = a.m.deck.map((_, i) => i);
+  assert.match(canSkipToMidnight(a.state), /evidence/);
+  const r = name(a, 'barghest');
+  assert.deepEqual(r.events.filter((e) => ['named', 'identified'].includes(e.type)).map((e) => e.type), ['named', 'identified']);
+  assert.equal(canSkipToMidnight(a.state), null);
+  // The wrong one settles nothing; nor does the right one with evidence still out.
+  const b = setup();
+  b.m.flipped = b.m.deck.map((_, i) => i);
+  name(b, 'alpha-pack');
+  assert.ok(!b.m.identified);
+  const c = setup();
+  c.m.flipped = [0]; c.m.found = c.m.found.slice(0, 1);
+  name(c, 'barghest');
+  assert.ok(c.m.guess.correct && !c.m.identified);
+  // ...until the last of it turns up.
+  c.m.flipped = c.m.deck.map((_, i) => i).slice(0, -1);
+  c.m.pendingReveal = { cell: c.state.players[0].pos, seat: 0 };
+  c.state.phase = 'revealing';
+  assert.ok(applyAction(c.state, c.board, { type: 'reveal', card: c.m.deck.length - 1, seat: 0 }).ok);
+  assert.ok(c.m.identified);
 });
 
 test('every member of a family has the same evidence; no card outside a family shares it', () => {

@@ -153,6 +153,37 @@ test('Suffocating Darkness: ending the turn in the dark with a lit candle, tails
   assert.equal(pl.carry[0].lit, true);
 });
 
+test('Barghest: starting a turn on the open way out, they are asked: no plays the turn on, yes escapes', () => {
+  const s = fight('barghest', { players: 2 });
+  const [a] = s.state.players;
+  s.state.config.stats = false;
+  const act = (x) => applyAction(s.state, s.board, { ...x, seat: 0 });
+  const start = (over = {}) => { Object.assign(s.state, { cur: 0, phase: 'idle', pool: [], ask: null, midnightRound: s.state.round - 3, ...over }); a.pos = s.board.startCell(); };
+  start();
+  assert.ok(act({ type: 'roll' }).ok);
+  assert.equal(s.state.phase, 'slotting', 'not cleansed: not asked');
+  (a.status ??= {}).cleanse = true;
+  start({ midnightRound: s.state.round - 2 });
+  act({ type: 'roll' });
+  assert.equal(s.state.phase, 'slotting', 'still shut: not asked');
+  start();
+  a.pinned = true;
+  act({ type: 'roll' });
+  assert.equal(s.state.phase, 'slotting', 'pinned: not asked');
+  start();
+  act({ type: 'roll' });
+  assert.deepEqual([s.state.phase, s.state.ask], ['asking', { i: a.pos, escape: true }]);
+  assert.ok(act({ type: 'investigate', yes: false }).ok);
+  assert.equal(s.state.phase, 'slotting');
+  assert.ok(!a.escaped && s.state.pool.length);
+  start();
+  act({ type: 'roll' });
+  const r = act({ type: 'investigate', yes: true });
+  assert.ok(a.escaped && s.state.won);
+  assert.ok(r.events.some((e) => e.type === 'escaped' && e.first));
+  assert.equal(s.state.cur, 1, 'on to the next player');
+});
+
 test('Barghest: cleanse at the Church; the uncleansed can’t step onto a bridge or leave; the first escape wins, play goes on', () => {
   const s = fight('barghest', { players: 2 });
   const [a, b] = s.state.players;

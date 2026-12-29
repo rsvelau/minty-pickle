@@ -8,7 +8,7 @@
 //   cleanse  this investigator gains the step's status ('cleanse')
 //   escape   with the required status, the investigator leaves the board: the
 //            first escape is a team win, and play goes on until everyone has
-//            escaped or died (Barghest)
+//            escaped or died (Barghest). Starting a turn there, they are asked (escapeHere)
 //   upgrade  the carried item gains a mark (`set`), maybe needing another
 //            first (`requires`); `completes` achieves the objective (the
 //            Strigoi's Cosor: sharpened, then blessed)
@@ -231,6 +231,14 @@ export function holdRound(state, board, ctx, events) {
   else if (ob.ceremony.held >= vowRules(state).count) achieveObjective(state, ctx, events);
 }
 
+// Starting the turn on the way out, already open to them (they got there before it opened, or said no last turn): the
+// cell, for "Escape now?" (rules.js roll), or -1. Held fast (state.noMove), they can't leave.
+export function escapeHere(state, board, pl) {
+  if (pl.dead || pl.dying || pl.escaped || state.noMove) return -1;
+  const step = scriptOf(knownMonster(state))?.steps.find((x) => x.do === 'escape');
+  if (!step || (step.opens === 'midnight' && !wayOutOpen(state)) || (step.requires && !pl.status?.[step.requires])) return -1;
+  return siteCells(state, board, step.at).includes(pl.pos) ? pl.pos : -1;
+}
 // An investigator gets away. The first one wins it for the team; the game
 // goes on until everyone has escaped or died (rules.js nextPlayer).
 function escape(state, pl, ctx, events, where) {

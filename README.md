@@ -1902,6 +1902,7 @@ The full sentence for each of these is in the message feed.
 Once all the evidence is in (before midnight), the Casebook offers **Skip to midnight**: at the start of a turn,
 before rolling, the clock goes to 12 and midnight strikes at once, just as the clock would (the monster rises,
 the objectives appear, the night's 24 turns start). rules.js `canSkipToMidnight` / action `midnight`.
+Where a family shares its evidence (the Barghests), naming the right one settles it, before the last evidence or after.
 
 ### Monster cards as players read them
 

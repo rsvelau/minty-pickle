@@ -1578,6 +1578,7 @@ export function makeBot(board, { expert = true, trace = false, controls = () => 
           && sanctifyTargets(state, board).includes(state.ask?.i) && !(expert && escorting(pl))
           && (defenseLeft(pl, null, { state, board }) < 4 || Object.values(pl.injuries ?? {}).some((v) => v > 0))) return { type: 'sanctify', cell: state.ask.i, seat: state.cur };
         {
+          if (state.ask?.escape) return { type: 'investigate', yes: true, seat: state.cur };
           const yes = state.ask?.anchor ? !!sixToSpend(state, state.ask.ritual ? RITUAL_MIN : 6) : !(expert && ((escorting(pl) && pl.order?.kind !== 'search') || tooHurtToSearch(pl)));
           const ready = yes && !state.ask?.anchor && !state.ask?.relight && !state.ask?.curious ? searchGuard(pl) : null;
           return ready ?? { type: 'investigate', yes, seat: state.cur };

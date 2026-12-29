@@ -188,6 +188,13 @@ export function renderAsk() {
     $('#askDefense').hidden = true;
     return;
   }
+  if (s.ask.escape) {
+    // Barghest: starting the turn on the way out, now open (rules.js roll).
+    $('#askTitle').textContent = 'Escape now?';
+    $('#askSub').innerHTML = `<b style="color:${cur.colour}">${cur.name}</b> stands at ${cellLabel(x, y)}, and the way out is open · leave town, or stay this turn`;
+    $('#askDefense').hidden = true;
+    return;
+  }
   if (s.ask.ritual) {
     // Lesser Rakshasa: spend a 4+ to disrupt the ritual here.
     $('#askTitle').textContent = 'Disrupt the ritual?';
@@ -372,7 +379,7 @@ export function showCardNow(c) {
     const name = MONSTER_BY_ID[c.monster]?.name ?? '';
     html = c.correct
       ? `<div class="pc-kind">Initiative!</div><div class="pc-glyph">☠</div><div class="pc-title">The ${esc(name)}</div>` +
-        `<div class="pc-sub">The signs fit. Where it will rise is marked on the map. Its objectives appear with all the evidence, or at midnight.</div>`
+        `<div class="pc-sub">The signs fit. Where it will rise is marked on the map. ${play.session?.state?.mystery?.identified ? 'All the evidence is in: its objectives are marked, and at the start of a turn you can skip to midnight.' : 'Its objectives appear with all the evidence, or at midnight.'}</div>`
       : `<div class="pc-kind">Named: the ${esc(name)}</div><div class="pc-glyph">✗</div><div class="pc-title">The signs don't fit</div>` +
         `<div class="pc-sub">No Initiative this time. Keep gathering evidence: you'll know at midnight.</div>`;
     stay = true;

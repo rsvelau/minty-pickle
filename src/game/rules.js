@@ -31,7 +31,7 @@ import { RANGE, cellRange } from './cards/injuries.js';
 import { objectiveLive, knownMonster } from './objectives/scripts.js';
 import { routeTo } from './route.js';
 import { vowError, giveVow } from './vows.js';
-import { onSiteEnter, crossingBlocked, suffocate, relightHere, memorialPass, relightForObol, canRelightAtMemorial, destroyAnchor, holdRound, pickUpHere, itemLabel } from './objectives/verbs.js';
+import { onSiteEnter, crossingBlocked, suffocate, relightHere, memorialPass, relightForObol, canRelightAtMemorial, destroyAnchor, escapeHere, holdRound, pickUpHere, itemLabel } from './objectives/verbs.js';
 import { siteOf, siteLabel } from '../core/sites.js';
 import { craft } from './obolcraft.js';
 import { playerHas } from './cards/quirks.js';
@@ -682,6 +682,8 @@ function applyActionNow(state, board, action) {
         `${state.maxSlots} movement and ${state.maxDefense} defense slot${state.maxDefense === 1 ? '' : 's'}${state.lit ? ' (standing in light)' : ' (in the dark)'}` +
         `${lim.deathsDoor ? '. At Death\'s Door: one die only' : ''}.`);
       events.push({ type: 'rolled', seat: state.cur, pool: state.pool.map((d) => ({ ...d })) });
+      // Already standing on the way out, and it's open: leave? (Barghest; designer, 2026-12-29)
+      { const i = escapeHere(state, board, pl); if (i >= 0) { state.ask = { i, escape: true }; state.phase = 'asking'; } }
       break;
     }
     case 'slot': {
@@ -799,8 +801,17 @@ function applyActionNow(state, board, action) {
     case 'investigate': {
       // The answer to "Investigate?": yes draws an Obol; no runs on through.
       if (state.phase !== 'asking' || !state.ask) return fail('nothing to investigate');
-      const { i, curious, anchor, relight, ritual } = state.ask;
+      const { i, curious, anchor, relight, ritual, escape } = state.ask;
       state.ask = null;
+      if (escape) {
+        // "Escape now?" (asked as the turn began): yes, and they're away; no, and the turn goes on.
+        const pl = curPlayer(state);
+        if (!action.yes || escapeHere(state, board, pl) < 0) { state.phase = 'slotting'; break; }
+        onSiteEnter(state, board, pl, pl.pos, { state, log, randInt }, events);
+        state.phase = 'moving';
+        advance(state, board, events);
+        break;
+      }
       if (relight) {
         // Shadow People: relight a candle at a Missing-person memorial for an Obol.
         if (action.yes) relightForObol(state, curPlayer(state), { log, state }, events);

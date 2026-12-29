@@ -99,7 +99,7 @@ export function tapUpdate() {
   if (mine() && s.phase === 'idle' && !waitsForYou(s)) rollTimer ||= setTimeout(autoRoll, AUTO_ROLL);
   // About to investigate: an attack would land at once, so guard first (not when running). The prompt can take it back.
   const a = s.ask;
-  if (mine() && s.phase === 'asking' && a && !a.curious && !a.relight && !a.ritual && !a.anchor && stance() !== 'run') {
+  if (mine() && s.phase === 'asking' && a && !a.curious && !a.relight && !a.ritual && !a.anchor && !a.escape && stance() !== 'run') {
     const key = `${s.gameId}:${s.turn}:${a.i}`;
     if (bracedAt !== key) { bracedAt = key; setTimeout(() => { if (st()?.phase === 'asking') for (const x of braceActions(st())) send(x); }, 0); }
   }
