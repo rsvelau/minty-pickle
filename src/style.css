@@ -801,48 +801,122 @@ body:has(#revealSheet:not([hidden])) .feed:not(.open) { opacity: 0; }   /* (its 
 }
 .card-back:active { transform: scale(0.96); }
 
-/* The journal (Casebook + Field Guide). */
-.journal { width: min(520px, 100%); padding: 14px; display: grid; gap: 10px;
-  background:
-    radial-gradient(ellipse at 15% 10%, rgba(120, 80, 30, 0.2), transparent 40%),
-    radial-gradient(ellipse at 90% 90%, rgba(100, 60, 20, 0.25), transparent 45%),
-    linear-gradient(170deg, #e8dcbc, #d3c094);
-  color: var(--ink); border: 0;
+/* The journal (Casebook + Field Guide: src/play/casebook.js): one book over the whole screen, nothing to scroll.
+   --n: how many lines a long text (.cl) may show, set by fitPage. */
+.dialog.sheet#casebook { inset: 0; z-index: 12; padding: 0; place-items: center; background: rgba(3, 5, 8, 0.55); pointer-events: auto; }
+.dialog.sheet#casebook > .journal {
+  position: relative; width: min(560px, 100%); height: min(100%, 860px); max-height: none; padding: 0; overflow: hidden; border: 0; border-radius: 0;
+  display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; color: var(--ink); font: 13px/1.34 var(--cb-body);
+  --cb-body: system-ui, -apple-system, 'Segoe UI', sans-serif; --cb-line: rgba(42, 33, 24, 0.28);
+  background: linear-gradient(170deg, #eadfc2, #d6c499);
 }
-.journal .inv-close { background: rgba(0, 0, 0, 0.08); border-color: rgba(0, 0, 0, 0.25); color: var(--ink); }
-.journal-title { font: 700 30px var(--hand) !important; color: var(--ink) !important; }
-.journal .inv-tabs { border-bottom-color: rgba(42, 33, 24, 0.3); }
-.journal .inv-tabs button { color: var(--ink-soft); font: 15px var(--type); }
-.journal .inv-tabs button.on { color: var(--ink); border-bottom-color: #7a1a10; }
-.journal-body { max-height: 62vh; overflow: auto; padding-right: 2px; }
-.case-slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.case-slot {
-  min-height: 74px; padding: 8px 10px; border: 1.5px dashed rgba(42, 33, 24, 0.35); border-radius: 6px;
-  display: grid; align-content: center; gap: 2px; text-align: left; background: rgba(255, 255, 255, 0.12); color: var(--ink);
+.journal button { font: inherit; color: inherit; text-align: left; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.journal button:focus-visible { outline: 2px solid #7a1a10; outline-offset: 1px; }
+.journal h4 { margin: 0; font: 700 27px/1 var(--hand); color: var(--ink); }
+.journal p { margin: 0; color: var(--ink); }
+.cb-tabs { display: flex; padding: env(safe-area-inset-top, 0px) 0 0 10px; border-bottom: 1px solid var(--cb-line); }
+.journal .cb-tabs button { height: 46px; padding: 4px 10px 0; font: 15px var(--type); color: var(--ink-soft); border-bottom: 3px solid transparent; }
+.journal .cb-tabs button.on { color: var(--ink); border-bottom-color: #7a1a10; }
+.journal .cb-x { width: 50px; padding-top: env(safe-area-inset-top, 0px); text-align: center; font-size: 17px; border-bottom: 1px solid var(--cb-line); }
+#caseBody { grid-column: 1 / -1; min-height: 0; overflow: hidden auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+#caseBody > * { flex-shrink: 0; }
+#caseFoot { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--cb-line); background: rgba(42, 33, 24, 0.07); }
+#caseFoot[hidden] { display: none; }
+#caseFoot button { min-height: 48px; padding: 4px 6px; border-radius: 8px; text-align: center; line-height: 1.15; background: #3a2a1a; color: #f4e8cb; }
+#caseFoot b { display: block; font-size: 14px; }
+#caseFoot small { display: block; margin-top: 2px; font-size: 11.5px; }
+#caseFoot .sure { background: #7a1a10; }
+#caseFoot .off { background: none; color: var(--ink-soft); box-shadow: inset 0 0 0 1px var(--cb-line); cursor: default; }
+.cb-cols, .cb-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cb-soft { color: var(--ink-soft); }
+.journal p.cb-soft { color: var(--ink-soft); }
+.cb-lab { font: 11.5px var(--type); color: var(--ink-soft); }
+.cl { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--n, 9); overflow: hidden; }
+.cb-line { display: block; width: 100%; }
+.cb-goal { font-weight: 600 !important; }
+.cb-list { display: grid; gap: 4px; }
+.cb-now { color: #6a2a10; }
+.cb-map { padding-top: 6px !important; border-top: 1px solid var(--cb-line) !important; }
+.cb-board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+.journal .cb-ev { grid-column: span 2; min-height: 72px; padding: 7px 8px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; border-radius: 4px; background: rgba(255, 250, 235, 0.6); box-shadow: 0 1px 3px rgba(42, 33, 24, 0.35); }
+.journal .cb-ev.wide { grid-column: span 3; min-height: 60px; }
+.journal .cb-ev.none { background: none; box-shadow: inset 0 0 0 1.5px var(--cb-line); }
+.cb-ev b { font: 700 20px/1 var(--hand); }
+.cb-ev.none b { color: var(--ink-soft); }
+.cb-ev i { margin-top: auto; font: 11px/1.2 var(--cb-body); color: var(--ink-soft); }
+.journal .cb-tally { display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 0; text-align: center; font-size: 11.5px; border-block: 1px solid var(--cb-line); }
+.cb-tally b { display: block; font: 700 21px/1 var(--hand); }
+.cb-tally .obol { --s: 14px; vertical-align: -3px; }
+.cb-sus { display: grid; gap: 6px; }
+.journal .cb-sus button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 10px; border-radius: 6px; background: rgba(255, 250, 235, 0.5); }
+.cb-sus b { font: 700 22px/1 var(--hand); }
+.cb-sus small { margin-left: auto; font-size: 12px; color: var(--ink-soft); text-align: right; }
+.cb-bar { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.journal .cb-bar button { min-width: 44px; min-height: 40px; padding: 0 8px; text-align: center; font-weight: 600; }
+.cb-turn { white-space: nowrap; }
+.cb-idx { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); grid-auto-rows: 42px; column-gap: 12px; }
+.journal .cb-idx button { font: 700 20px/1 var(--hand); border-bottom: 1px solid var(--cb-line); }
+.journal .cb-idx .out { text-decoration: line-through; color: #75664d; }
+.cb-top { display: flex; align-items: center; margin: -4px -8px 0; }
+.journal .cb-top > button { width: 44px; height: 44px; text-align: center; font-size: 24px; }
+.cb-top div { flex: 1; min-width: 0; text-align: center; }
+.cb-top span { font-size: 11.5px; color: var(--ink-soft); }
+.cb-nums { display: grid; grid-template-columns: auto auto auto 1fr; align-items: center; gap: 0 14px; padding: 5px 0; border-block: 1px solid var(--cb-line); }
+.cb-nums > span { text-align: center; }
+.cb-nums > span b { display: block; font: 700 25px/0.9 var(--hand); }
+.cb-nums small { font-size: 11px; color: var(--ink-soft); }
+.cb-nums p { padding-left: 12px; font-size: 12px; line-height: 1.4; border-left: 1px solid var(--cb-line); }
+.cb-nb { white-space: nowrap; }
+.cb-marks { display: flex; flex-wrap: wrap; gap: 3px 5px; }
+.cb-mk { padding: 1px 6px; font-size: 11.5px; line-height: 1.3; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--cb-line); }
+.cb-mk.hit { background: #2f5a2a; color: #f4ecd4; box-shadow: none; }
+.journal .cb-mk.hit .dmg-icon { color: inherit; }
+.journal .cb-ab { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 0 7px; width: 100%; align-items: start; }
+.cb-die { height: 19px; border-radius: 5px; background: var(--ink); color: #f4e8cb; text-align: center; font: 700 12px/19px var(--cb-body); }
+.cb-die.k-P { background: #b81f1f; } .cb-die.k-M { background: #2459b4; } .cb-die.k-S { background: #1f7a35; }
+.cb-rules, .cb-track { padding-top: 6px; border-top: 1px solid var(--cb-line); }
+.cb-track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.cb-track button { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; font-size: 12px !important; line-height: 1.25 !important; }
+.cb-track button > b { color: #7a1a10; }
+#casePop { position: absolute; inset: 0; z-index: 3; display: grid; align-items: end; padding: 12px; background: rgba(20, 14, 8, 0.5); }
+#casePop[hidden] { display: none; }
+.cb-card { display: grid; gap: 10px; max-height: 100%; overflow: auto; padding: 16px; border-radius: 8px; background: #f3e9cf; font-size: 16px; line-height: 1.45; }
+.cb-card p + p { margin-top: 8px; }
+.cb-card .cb-die { display: none; }
+.cb-tiers { margin: 0 0 8px; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+.cb-tiers .obol { --s: 18px; vertical-align: -4px; }
+.journal button.ink { min-height: 44px; border-radius: 8px; text-align: center; font-weight: 700; background: #3a2a1a; color: #f0e2c0; }
+@media (min-height: 861px) { .dialog.sheet#casebook > .journal { border-radius: 12px; } }
+@media (max-height: 600px) {
+  #caseBody { gap: 4px; padding-block: 3px; }
+  .journal h4 { font-size: 23px; }
+  .cb-cols, .cb-col { gap: 4px; }
+  .cb-list { gap: 2px; }
+  .journal .cb-ev, .journal .cb-ev.wide { min-height: 40px; padding-block: 3px; }
+  .journal .cb-tally { padding: 2px 0; }
+  .cb-rules, .cb-track { padding-top: 3px; }
+  .cb-nums { padding: 2px 0; }
+  .cb-top span { display: none; }
 }
-.case-slot.filled { border-style: solid; border-color: rgba(42, 33, 24, 0.55); background: rgba(255, 250, 235, 0.45); cursor: pointer; }
-.case-slot.wide { grid-column: span 2; }
-.case-slot .cs-kind { font: 11px var(--type); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
-.case-slot .cs-name { font: 700 24px/1.05 var(--hand); }
-.case-slot .cs-where { font: 11px var(--type); color: var(--ink-soft); }
-.case-slot .cs-text { font: italic 11px/1.35 var(--type); color: var(--ink-soft); margin: 2px 0; }
-.case-slot.empty .cs-name { color: rgba(42, 33, 24, 0.35); }
-.case-note { font: 13px var(--type); color: var(--ink-soft); margin: 10px 2px 0; }
-.case-note b { color: var(--ink); }
+/* A phone held sideways: the foot's buttons go up beside the tabs, and the page is a spread of two columns. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .dialog.sheet#casebook > .journal { width: 100%; height: 100%; border-radius: 0; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr) auto; padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+  .journal .cb-tabs button { padding-inline: 8px; }
+  #caseFoot { grid-area: 1 / 2; padding: 3px 4px 3px 12px; background: none; border-top: 0; border-bottom: 1px solid var(--cb-line); }
+  #caseFoot button { min-height: 40px; padding: 2px 4px; }
+  #caseFoot b { font-size: 13px; }
+  #caseFoot small { margin-top: 0; font-size: 11px; }
+  .journal .cb-x { grid-area: 1 / 3; }
+  #caseBody { grid-row: 2; }
+  .cb-cols { flex-direction: row; gap: 18px; }
+  .cb-col { flex: 1 1 0; }
+  .cb-top { margin-top: -6px; }
+  .journal .cb-top > button { height: 36px; }
+}
+/* The tutorial's coach moves clear of the tabs, to just above the foot, while the book is open. */
+body:has(#casebook:not([hidden])) .tut-coach { top: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .case-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .case-actions button small { display: block; font-size: 11px; font-weight: 400; opacity: 0.8; margin-top: 2px; }
-.journal button.ink { background: #3a2a1a; color: #f0e2c0; border-color: #3a2a1a; min-height: 40px; }
-.journal button.ink:disabled { opacity: 0.4; }
-.guide-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font: 13px var(--type); color: var(--ink-soft); }
-.guide-top label { display: flex; align-items: center; gap: 6px; }
-.guide-entry { border-top: 1px solid rgba(42, 33, 24, 0.25); padding: 8px 2px; }
-.guide-entry summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 8px; }
-.guide-entry summary::-webkit-details-marker { display: none; }
-.guide-entry .ge-name { font: 700 27px/1.1 var(--hand); }
-.guide-entry .ge-traits { font: 11px var(--type); color: var(--ink-soft); }
-.guide-entry .ge-fit { margin-left: auto; font: 12px var(--type); color: #2f6a2a; white-space: nowrap; }
-.guide-entry.out .ge-name { text-decoration: line-through; text-decoration-color: #7a1a10; color: rgba(42, 33, 24, 0.5); }
-.guide-entry.out .ge-fit { color: #7a1a10; }
 .ge-body { font: 13px/1.45 var(--type); color: var(--ink); display: grid; gap: 6px; margin-top: 6px; }
 .ge-body p { margin: 0; }
 .ge-chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -855,10 +929,7 @@ body:has(#revealSheet:not([hidden])) .feed:not(.open) { opacity: 0; }   /* (its 
 .ge-abil.physical { border-left-color: #a01818; }
 .ge-abil.mental { border-left-color: #2a5ab0; }
 .ge-abil.spiritual { border-left-color: #2a8a40; }
-.ge-out-head { font: 13px var(--type); color: var(--ink-soft); margin: 12px 2px 4px; cursor: pointer; }
 .monster-row .chip { color: #fff; font-weight: 700; }
-.journal p, .journal .case-note, .journal .ge-body p { color: var(--ink); }
-.journal .case-note { color: var(--ink-soft); }
 .card-pop .paper-card p, .paper-card .ge-body p { color: var(--ink); }
 
 /* Settings: choices and dropdowns sit under their label, full width. */
@@ -1289,10 +1360,6 @@ body.stress-on #info { display: none !important; }
 .site-row { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; }
 .site-row select { flex: 1; min-height: 32px; border-radius: 6px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); color: var(--text); font: inherit; font-size: 13px; padding: 0 6px; }
 .site-avail { border-left: 2px solid #e0503f; padding-left: 8px; }
-.obj-steps { margin: 4px 0 8px; padding-left: 20px; font-size: 13px; line-height: 1.45; }
-.obj-steps li { margin: 2px 0; }
-.obj-where { color: var(--muted); font-size: 12px; }
-.obj-progress { margin: 0 0 8px; padding-left: 18px; font-size: 13px; color: #f3d27a; }
 .tray-strike { border-color: #f3d27a; color: #f7e6b0; background: rgba(243, 210, 122, 0.12); }
 
 /* Buildings tool: one button per building type. */
@@ -1347,7 +1414,6 @@ body:not(.mode-game) .game-only { display: none !important; }
   content: ''; position: absolute; left: 50%; top: 5px; width: 36px; height: 4px; margin-left: -18px;
   border-radius: 2px; background: rgba(255, 255, 255, 0.22);
 }
-.journal .sheet-head::before { background: rgba(42, 33, 24, 0.3); }
 .sheet .inv-body { max-height: none; overflow: visible; min-height: 0; }
 .sheet-body { display: grid; gap: 8px; margin-top: 8px; }
 .sheet-sub { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
@@ -1864,8 +1930,6 @@ body.bot-turn #playTray, body.bot-turn #trayPill { display: none !important; }
 .ammo.spent .mouth { fill: #1c1a16; stroke: #b4aa96; stroke-width: 0.5; }
 
 /* Casebook: skip to midnight (all the evidence is in). */
-.case-skip { margin: 10px 0; padding: 10px 12px; border-radius: 10px; border: 1px dashed rgba(122, 26, 16, 0.45); background: rgba(122, 26, 16, 0.06); display: grid; gap: 6px; justify-items: start; }
-.case-skip .case-note { margin: 0; }
 
 /* Death's Door on the player whose turn it is: a red edge on the screen (combatFx.js). In a game only: the class can
    outlive the game (the tutorial ends with Mikey at Death's Door, then Home Base), so the edge never shows elsewhere. */
@@ -2443,14 +2507,6 @@ body.mode-home #camMode { display: none !important; }
   box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25), inset 0 -3px 5px rgba(0, 0, 0, 0.3), 0 0 8px 2px rgba(255, 90, 30, 0.45); color: rgba(60, 4, 0, 0.75); }
 .obol-attack.tier-devastating { background: radial-gradient(circle at 50% 50%, #fff6c0 0 10%, #ffc02e 30%, #ff5a0a 58%, #8a0c02 100%);
   box-shadow: inset 0 0 0 2px rgba(80, 10, 0, 0.3), 0 0 12px 4px rgba(255, 170, 40, 0.6); color: rgba(90, 10, 0, 0.8); }
-.case-tiers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 2px 0; font: 13px var(--type); color: var(--ink-soft); }
-.case-tiers .cs-kind { font-weight: 700; color: var(--ink); margin-right: 2px; }
-.case-tiers .ct-tier { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); }
-.case-tiers .obol { --s: 20px; }
-.case-help { margin: 6px 2px 0; font: 12.5px var(--type); color: var(--ink-soft); }
-.case-help summary { cursor: pointer; }
-.case-help ul { margin: 6px 0 0; padding-left: 4px; list-style: none; display: grid; gap: 4px; }
-.case-help .obol { --s: 16px; }
 
 /* The map (play/minimap.js, designer 2026-12-13): an icon top right; open, a see-through map across the top. */
 .map-btn {

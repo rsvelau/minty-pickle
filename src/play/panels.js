@@ -11,7 +11,7 @@ import { INJURY_TRACKS } from '../game/cards/injuries.js';
 import { RECIPE_BY_ID, RECIPES, blocked as craftBlocked, ANY, payFits, payFor, recipeFor, recipeKnown, ownRecipes } from '../game/obolcraft.js';
 import { brewTargets, freeDice, hurtTracks, OIL_KINDS } from '../game/brews.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS, starsText, starLabel } from '../game/cards/monsters.js';
-import { matchesEvidence, foundOf } from '../game/mystery.js';
+import { foundOf } from '../game/mystery.js';
 import { TIERS, TIER_INFO, splitAttacks } from '../game/attackTiers.js';
 import { grid, ui } from '../app/config.js';
 import { $ } from '../app/dom.js';
@@ -27,19 +27,19 @@ import { __set_camTween, camera, cellToWorld, controls } from '../render/scene.j
 import { EQUIPMENT_BY_ID, rarityOf } from '../game/cards/equipment.js';
 import { EVENT_CATEGORIES } from '../game/cards/events.js';
 import { picksSpace } from '../game/lights.js';
-import { withQuality, targetsFor, actionRoll, abilityReady, killObjective, discardOptions, abilityAt, curseOptions, reqFor, RELOAD_REQ, QUICK_RELOAD, FINISH_AFTER, roundsUntilFinish } from '../game/equipmentPlay.js';
+import { withQuality, targetsFor, actionRoll, abilityReady, discardOptions, abilityAt, curseOptions, reqFor, RELOAD_REQ, QUICK_RELOAD } from '../game/equipmentPlay.js';
 import { checkRequirement } from '../game/cards/requirements.js';
 import { eventCard } from '../game/decks.js';
 import { choicesFor } from '../game/eventPlay.js';
-import { sacrificeSeat, SCOUTING_STORY, canSkipToMidnight } from '../game/rules.js';
-import { scriptOf, mapSites, knownMonster } from '../game/objectives/scripts.js';
-import { progressLines, describeItem } from '../game/objectives/verbs.js';
+import { sacrificeSeat, SCOUTING_STORY } from '../game/rules.js';
+import { describeItem } from '../game/objectives/verbs.js';
 import { skillStatus, COSOR_CARD } from '../game/skills.js';
 import { crateAt } from '../game/carePackage.js';
 import { MONSTER_TEXT } from '../game/cards/monsterText.js';
 import { renderMonsterTracker } from './monsterTracker.js';
 import { onlineNote } from './bots.js';
 import { showSheet, hideSheet, sheetOpen, dragToClose } from './sheets.js';
+import { initCasebook, openCasebook, closeCasebook } from './casebook.js';
 import { initFeed } from './feed.js';
 import { initToc } from './tocPanel.js';
 import { initSynergies } from './synergyPanel.js';
@@ -47,7 +47,7 @@ import { SYNERGY_BY_ID, synergyText } from '../game/cards/synergies.js';
 
 // Module state: assigned by init() below, in the same order as before the split.
 const NO_PICK = { monster: null, element: null, mode: 'white', dice: [], tracks: [] };   // a brew's other choices (brews.js)
-export let OBOL_GLYPHS, DMG_SVG, ATTACK_GLYPH, cardQueue, caseUI, craftUI;
+export let OBOL_GLYPHS, DMG_SVG, ATTACK_GLYPH, cardQueue, craftUI;
 export let inv, teamUI;
 
 // Run once at startup (called from src/main.js, in order).
@@ -78,9 +78,7 @@ export function init() {
   // times out), so nothing is missed when several things happen at once.
   cardQueue = [];
   $('#cardPop').addEventListener('click', hideCard);
-  caseUI = { tab: 'case', showAll: false, seen: 0 };
-  $('#caseClose').addEventListener('click', closeCasebook);
-  document.querySelectorAll('[data-ctab]').forEach((b) => b.addEventListener('click', () => { caseUI.tab = b.dataset.ctab; renderCasebook(); }));
+  initCasebook();
   $('#intentBanner').addEventListener('click', toggleIntent);
 
   // --- Alchemy: trade Obols for effects ---------------------------------------------------
@@ -156,18 +154,6 @@ export function tierObolHTML(tier, big = false) {
   const t = TIER_GLYPHS[tier] ? tier : 'normal';
   return `<span class="obol obol-attack tier-${t}${big ? ' big' : ''}" title="${esc(TIER_INFO[t].label)}: ${esc(TIER_INFO[t].text)}" aria-hidden="true"><svg viewBox="0 0 24 24">${TIER_GLYPHS[t]}</svg></span>`;
 }
-// The Casebook's "Attacks seen": every tier that has struck so far (they narrow the suspects).
-function attacksSeenHTML(my) {
-  const seen = my.tiersSeen ?? [];
-  const counts = my.tierCounts ?? {};   // how many of each came out of the bag (they narrow too: MONSTER_DESIGN.md §4)
-  return `<div class="case-tiers"><span class="cs-kind">Attacks seen</span>` +
-    (seen.length ? TIERS.filter((t) => seen.includes(t)).map((t) => `<span class="ct-tier">${tierObolHTML(t)}${esc(TIER_INFO[t].short)}${counts[t] > 1 ? ` ×${counts[t]}` : ''}</span>`).join('')
-      : '<span class="ct-none">None yet: how hard it strikes tells its strength.</span>') + '</div>' +
-    // The in-game help for the tiers.
-    `<details class="case-help"><summary>What the Attacks mean</summary><ul>${TIERS.map((t) => `<li>${tierObolHTML(t)} <b>${esc(TIER_INFO[t].label)}</b>: ${esc(TIER_INFO[t].text)}</li>`).join('')}` +
-    `<li>A weak monster strikes Sluggish; only a strong one strikes Savage, and only the deadliest Devastating. Every tier seen rules out the monsters that can't strike that way, and so does a count: a monster's bag holds only so many of each (the Field Guide lists them), so a fourth Normal Attack rules out a monster with three. Whatever rises must die before the night is won.</li></ul></details>`;
-}
-
 export function obolHTML(type, big = false) {
   return `<span class="obol obol-${type}${big ? ' big' : ''}" aria-hidden="true"><svg viewBox="0 0 24 24">${OBOL_GLYPHS[type]}</svg></span>`;
 }
@@ -389,7 +375,7 @@ export function showCardNow(c) {
     html = `<div class="pc-kind" style="text-align:center">${c.identified ? 'All the evidence is in · its objectives are marked' : 'Midnight · it\'s here'}</div><div class="pc-title">The ${esc(m.name)}</div>` +
       `<div class="pc-stars" title="Difficulty ${starLabel(m.stars ?? 1)}">${starsText(m.stars ?? 1)}</div>` +
       (c.correct ? '<div class="pc-sub" style="text-align:center">You named it right</div>' : '') +
-      guideDetails(m, currentFound(), true, { reveal: true });
+      guideDetails(m, foundOf(play.state.mystery), true, { reveal: true });
     stay = true;
   }
   card.innerHTML = html;
@@ -501,116 +487,8 @@ export function hideCard() {
   else { renderEventChoice(); renderSacrifice(); } // a pending choice comes up once its card is read
 }
 
-// What's been found, in the shape matchesEvidence wants.
-export function currentFound() {
-  const my = play.state.mystery;
-  return foundOf(my);
-}
-export function markCaseNew() { $('#caseBadge').hidden = !$('#casebook').hidden ? true : false; }
-export function openCasebook(tab) {
-  if (tab) caseUI.tab = tab;
-  $('#caseBadge').hidden = true;
-  renderCasebook();
-  showSheet('casebook');
-}
-export function closeCasebook() { hideSheet('casebook'); }
-
-export function renderCasebook() {
-  document.querySelectorAll('[data-ctab]').forEach((b) => b.classList.toggle('on', b.dataset.ctab === caseUI.tab));
-  $('#caseTitle').textContent = caseUI.tab === 'case' ? 'Casebook' : 'Field Guide';
-  const body = $('#caseBody');
-  const my = play.state.mystery;
-  if (!my) {
-    body.innerHTML = '<p class="case-note">No mystery in this game. Choose <b>Mystery</b> under Game settings → Monster.</p>';
-    return;
-  }
-  const scroll = body.scrollTop;
-  body.innerHTML = caseUI.tab === 'case' ? casebookHTML(my) : fieldGuideHTML(my);
-  body.scrollTop = scroll;
-  body.querySelectorAll('[data-goto]').forEach((el) => el.addEventListener('click', () => {
-    closeCasebook();
-    const i = Number(el.dataset.goto);
-    const { x, y } = grid.coords(i);
-    const p = cellToWorld(x, y);
-    const offset = camera.position.clone().sub(controls.target);
-    __set_camTween({ t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos: p.clone().add(offset), toTarget: p });
-  }));
-  body.querySelector('#openGuide')?.addEventListener('click', () => { caseUI.tab = 'guide'; renderCasebook(); });
-  body.querySelector('#objDone')?.addEventListener('click', (ev) => {
-    if (!ev.currentTarget.dataset.confirm) { ev.currentTarget.dataset.confirm = '1'; ev.currentTarget.textContent = 'Tap again to confirm'; return; }
-    play.session.dispatch({ type: 'objective', seat: play.state.cur });
-    renderCasebook();
-  });
-  body.querySelector('#skipMidnight')?.addEventListener('click', (ev) => {
-    if (!ev.currentTarget.dataset.confirm) { ev.currentTarget.dataset.confirm = '1'; ev.currentTarget.textContent = 'Tap again: skip to midnight'; return; }
-    const r = play.session.dispatch({ type: 'midnight', seat: play.session.state.cur });
-    if (!r.ok) toast(r.error ?? 'Not right now.');
-    else closeCasebook();
-  });
-  body.querySelector('#guideAll')?.addEventListener('change', (e) => { caseUI.showAll = e.target.checked; renderCasebook(); });
-  // Naming: tap, then tap again to confirm (the team gets one try). Not a
-  // browser confirm(): sandboxed pages (the published one) block it, and it
-  // answers "no" without showing anything.
-  body.querySelectorAll('[data-name]').forEach((b) => b.addEventListener('click', (e) => {
-    e.preventDefault();
-    const id = b.dataset.name;
-    if (!b.dataset.confirm) {
-      b.dataset.confirm = '1';
-      b.innerHTML = `Tap again: name the ${esc(MONSTER_BY_ID[id].name)}<small>One try before midnight. Right, and you earn Initiative.</small>`;
-      return;
-    }
-    const r = play.session.dispatch({ type: 'name', monster: id, seat: play.session.state.cur });
-    if (r.ok) closeCasebook();
-    else toast(r.error === 'already named' ? 'The team has already named it.' : r.error ?? 'It can’t be named right now.');
-  }));
-}
-
-// All the evidence is in before midnight: the team can skip ahead to it.
-function skipHTML(my) {
-  const st = play.session.state;
-  if (!my.identified || st.midnightDone) return '';
-  const bot = !!st.players[st.cur]?.bot;
-  const why = bot ? 'on your own turn' : canSkipToMidnight(st);
-  return `<div class="case-skip"><p class="case-note">You know what hunts you. Waiting for midnight gains nothing more: skip ahead, and it rises now.</p>` +
-    `<button type="button" class="ink" id="skipMidnight"${why ? ' disabled' : ''}>🕛 Skip to midnight</button>` +
-    (why ? `<small class="sk-why">${esc(why[0].toUpperCase() + why.slice(1))}</small>` : '') + '</div>';
-}
-
-export function casebookHTML(my) {
-  const slot = (kind, f, label, wide = false) => (f
-    ? `<button type="button" class="case-slot filled${wide ? ' wide' : ''}${kind === 'attack' ? ` attack-${f.code}` : ''}" data-goto="${f.shown ?? f.cell}" title="Show where it is">` +
-      `<span class="cs-kind">${label}</span><span class="cs-name${kind === 'attack' ? ` dmg-${f.code}` : ''}">${kind === 'attack' ? `${dmgIcon(f.code)} ` : ''}${esc(evidenceLabel(kind, f.code))}</span>` +
-      (kind === 'observation' && OBSERVATIONS[f.code]?.text ? `<span class="cs-text">${esc(OBSERVATIONS[f.code].text)}</span>` : '') +
-      `<span class="cs-where">${esc(f.seat === null ? 'Revealed at midnight' : play.state.players[f.seat]?.name ?? '')} · ${f.shown >= 0 && f.shown !== f.cell
-        ? `found at ${placeLabel(f.cell)}, the trail leads to ${placeLabel(f.shown)}` : placeLabel(f.cell)} · ${esc(f.time)}</span></button>`
-    : `<div class="case-slot empty${wide ? ' wide' : ''}"><span class="cs-kind">${label}</span><span class="cs-name">?</span>` +
-      `<span class="cs-where">${kind === 'attack' ? 'Revealed when it attacks someone' : 'Turn over an Evidence card'}</span></div>`);
-  const obs = my.found.filter((f) => f.kind === 'observation');
-  const lair = my.found.find((f) => f.kind === 'lair');
-  const pool = my.pool.map((id) => MONSTER_BY_ID[id]);
-  const fits = pool.filter((c) => matchesEvidence(c, currentFound()));
-  const guess = my.guess ? MONSTER_BY_ID[my.guess.id]?.name : null;
-  const status = my.revealed
-    ? `It's the <b>${esc(MONSTER_BY_ID[my.monster]?.name ?? '')}</b>.${guess ? ` You named the ${esc(guess)}${my.guess.correct ? ', and you were right.' : '.'}` : ''}`
-    : guess
-      ? (my.guess.correct ? `You named the <b>${esc(guess)}</b>. <b>Initiative:</b> its spawn point is marked ☠.` : `You named the <b>${esc(guess)}</b>, but the signs didn't fit.`)
-      : 'Name the monster from the Field Guide before midnight to earn <b>Initiative</b> (one try).';
-  return `<div class="case-slots">` +
-    slot('attack', my.attack, 'Attack', true) +
-    [0, 1, 2].map((k) => slot('observation', obs[k], `Observation ${k + 1}`)).join('') +
-    slot('lair', lair, 'Lair') +
-    `</div>` +
-    attacksSeenHTML(my) +
-    `<p class="case-note">${fits.length === 1 ? 'Only <b>one</b> monster fits' : `<b>${fits.length}</b> of ${pool.length} monsters fit`} the evidence so far.</p>` +
-    `<p class="case-note">${status}</p>` +
-    skipHTML(my) +
-    objectiveHTML(my) +
-    mapEffectsHTML() +
-    `<div class="case-actions"><button type="button" class="ink" id="openGuide">Open the Field Guide</button></div>`;
-}
-
-// A monster card as players read it (Field Guide, and the card when it is
-// revealed): health, toughness and action dice up top; traits, weak to,
+// A monster card as players read it (the Card viewer, and the card when it is
+// revealed; the Field Guide's page is casebook.js): health, toughness and action dice up top; traits, weak to,
 // immune to; its constant rules; each ability with the die faces that call it
 // and its damage type; the weakness track as steps; the objective; and (in the
 // Field Guide) its evidence, lit where it matches. Wording and icons come from
@@ -699,29 +577,6 @@ export function guideDetails(c, found, open, { reveal = false } = {}) {
     `</div>`;
 }
 
-export function fieldGuideHTML(my) {
-  const found = currentFound();
-  const pool = my.pool.map((id) => MONSTER_BY_ID[id]).sort((a, b) => a.name.localeCompare(b.name));
-  const fits = pool.filter((c) => matchesEvidence(c, found));
-  const out = pool.filter((c) => !fits.includes(c));
-  const canName = !my.guess && !my.revealed && play.state.phase !== 'nostart';
-  const nFound = found.cards.length + (found.attack ? 1 : 0);
-  const entry = (c, ruledOut) => {
-    const hits = (found.attack && c.evidence.attack === found.attack ? 1 : 0)
-      + found.cards.filter((f) => (f.kind === 'lair' ? f.code === c.evidence.lair : c.evidence.observations.includes(f.code))).length;
-    return `<details class="guide-entry${ruledOut ? ' out' : ''}"${fits.length <= 2 && !ruledOut ? ' open' : ''}>` +
-      `<summary><span class="ge-name">${esc(c.name)}</span><span class="ge-traits">${esc(c.traits.join(', '))}</span>` +
-      `<span class="ge-fit">${ruledOut ? 'ruled out' : nFound ? `fits ${hits}/${nFound}` : ''}</span></summary>` +
-      guideDetails(c, found) +
-      (!ruledOut && canName ? `<div class="case-actions"><button type="button" class="ink" data-name="${c.id}">Name the ${esc(c.name)}</button></div>` : '') +
-      `</details>`;
-  };
-  return `<div class="guide-top"><span>${nFound ? `${fits.length} of ${pool.length} fit the evidence` : `${pool.length} monsters could be out there`}</span>` +
-    `<label><input type="checkbox" id="guideAll"${caseUI.showAll ? ' checked' : ''} />Show ruled out</label></div>` +
-    fits.map((c) => entry(c, false)).join('') +
-    (out.length ? (caseUI.showAll ? `<p class="ge-out-head">Ruled out</p>${out.map((c) => entry(c, true)).join('')}`
-      : `<p class="ge-out-head">${out.length} ruled out (tick “Show ruled out” to see them)</p>`) : '');
-}
 
 // --- Injuries and the monster's declared action -----------------------------------
 export function injuryPips(p) {
@@ -1513,32 +1368,6 @@ function renderUseSheet(body, pl, items) {
   };
 }
 
-// The monster's objective (from midnight): what wins the game.
-function objectiveHTML(my) {
-  const st = play.session.state;
-  // Known: revealed at midnight, identified by all the evidence, or named right early.
-  const card = MONSTER_BY_ID[st ? knownMonster(st) : null];
-  if (!card) return '';
-  void my;
-  const kill = killObjective(card);
-  const done = st?.objectiveDone;
-  // The steps (src/game/objectives/scripts.js), with where each site is on this map.
-  const sc = scriptOf(card.id);
-  const sites = mapSites(grid);
-  const where = (at) => (at === 'lair' || at === 'start' || at === 'any' ? '' : (sites[at] ?? []).map(placeLabel).join(', '));
-  const steps = sc ? `<ol class="obj-steps">${sc.steps.map((stp) => `<li>${esc(stp.text)}${where(stp.at) ? ` <span class="obj-where">${where(stp.at)}</span>` : ''}</li>`).join('')}</ol>` : '';
-  return `<p class="case-note"><b>Objective:</b> ${esc(card.objective.replace(/\.$/, ''))}. ` +
-    (kill ? 'Destroy it to win.'
-      : done ? `Achieved.${st.monsters.length ? ' Now destroy it one more time.' : ''}`
-      : st?.objectivePending ? (roundsUntilFinish(st) === null ? `<b>Done</b>: it takes hold ${FINISH_AFTER} rounds after the monster rises. Hold out till then.` : `<b>Done</b>: it takes hold in ${roundsUntilFinish(st)} round${roundsUntilFinish(st) === 1 ? '' : 's'}. Hold out till then.`)
-        : sc?.played ? 'The game tracks it: reach the sites below.' : 'Achieve it to win (play it at the table, then mark it here). Until then, destroying it only sends it back to its Lair.') + '</p>' +
-    steps +
-    // What the game is tracking (objectives/verbs.js).
-    (sc?.played ? `<ul class="obj-progress">${progressLines(st).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '') +
-    // Played by the game: no hand marking.
-    (!kill && !done && !st?.won && !sc?.played ? '<div class="case-actions"><button type="button" class="ink" id="objDone">Objective achieved</button></div>' : '');
-}
-
 // "Discard [element]" weakness effects the current monster offers (and the Preta's offering: any card, from beside it).
 function discardHTML(pl) {
   const opts = discardOptions(play.session.state, pl, play.board);
@@ -1679,22 +1508,6 @@ export function renderSacrifice() {
 }
 
 // Events on the map and the survivors tally.
-function mapEffectsHTML() {
-  const st = play.session.state;
-  if (!st) return '';
-  const bits = [];
-  const sv = st.survivors ?? { live: 0, die: 0 };
-  if (sv.live || sv.die) bits.push(`Survivors: <b>${sv.live}</b> lived, <b>${sv.die}</b> died.`);
-  if (st.global) bits.push(`Global: <b>${esc(eventCard(st.global.id)?.name ?? '')}</b>.`);
-  const hz = (st.hazards ?? []).filter((h) => !h.used);
-  if (hz.length) bits.push(`On the map: ${hz.map((h) => `${esc(eventCard(h.id)?.name ?? EQUIPMENT_BY_ID[h.id]?.name ?? { flood: 'Floodwater', 'live-wire': 'Live Wire' }[h.id] ?? h.id)} at ${placeLabel(h.cell)}${h.by === 'player' ? ' (trap)' : ''}`).join(', ')}.`);
-  const blocked = Object.values(st.doors ?? {}).filter((v) => v === 'blocked').length;
-  if (blocked) bits.push(`${blocked} door${blocked === 1 ? '' : 's'} blocked.`);
-  if (st.lockdown) bits.push('<b>Lockdown</b>: every door is locked. Touch a Key space to open them all for good.');
-  if (st.allDoorsOpen) bits.push('Every door is unlocked for good.');
-  return bits.length ? `<p class="case-note">${bits.join(' ')}</p>` : '';
-}
-
 // --- Care Package: the crate under the current player (game/carePackage.js). ---
 const crateUI = { pick: 0 };
 export function openCrate() { crateUI.pick = 0; renderCrate(); showSheet('crateSheet'); }

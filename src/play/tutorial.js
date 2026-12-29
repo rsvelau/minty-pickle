@@ -80,9 +80,8 @@ function hintFor(a, st, board) {
     case 'reveal': target = `#revealCards [data-card="${a.card}"]`; break;
     case 'name': case 'midnight': {
       if (a.type === 'midnight' && !open('#casebook') && document.querySelector('#goBar:not([hidden]) [data-skip]')) { target = '#goBar [data-skip]'; break; }
-      const tab = open('#casebook') ? document.querySelector('#caseTabs .on')?.dataset.ctab : null;
-      const want = a.type === 'name' ? 'guide' : 'case';
-      target = !tab ? '#hudCase' : tab !== want ? `#caseTabs [data-ctab="${want}"]` : a.type === 'name' ? `[data-name="${a.monster}"]` : '#skipMidnight';
+      // (Both buttons are at the foot of every page of the Casebook: casebook.js.)
+      target = !open('#casebook') ? '#hudCase' : a.type === 'name' ? `[data-name="${a.monster}"]` : '#skipMidnight';
       break;
     }
     case 'use': {

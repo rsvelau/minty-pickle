@@ -1963,10 +1963,13 @@ pools: all, flesh and blood, spirits and shadows, old-world folklore). Its 13 ca
     replays checked against the new deal.
 - **Attack Obol:** the monster strikes for one die of damage of its type; the first time, its **Attack card**
   (Physical / Mental / Spiritual) is revealed. Damage is tallied per type until injuries arrive.
-- **Casebook** (book button on the play bar, or `C`): the five evidence slots, who found each and where (tap
-  to fly there), and how many monsters still fit.
-- **Field Guide**: every monster in the pool, narrowed automatically by the evidence (ruled-out entries fold
-  away), with health, toughness, weaknesses, immunities, objective and abilities. The team may **name the
+- **The book** (Case on the dock, or `C`; `src/play/casebook.js`; designer, 2026-12-29) fills the screen, and no page
+  scrolls. At the foot of every page: **Name the monster** and **Skip to midnight**, always in sight, each saying why
+  when it can't be used yet. Long texts are cut to the lines that fit (`fitPage`); a tap opens them in full.
+- **Casebook**: the five evidence slots (tap one for its card, who found it and Show it on the board), the Attacks seen
+  (tap for what they mean), and the suspects left; once the monster is known, its objective, steps and progress.
+- **Field Guide**: the monsters that fit the evidence (Show all adds the ruled out), in pages of names; each opens
+  a page laid out the same way for every monster, with health, toughness, weaknesses, immunities, objective and abilities. The team may **name the
   monster once before midnight**; a correct name earns **Initiative**: its spawn point is marked ☠ on the map.
   (Its objectives appear only with all the evidence or at midnight.) An objective can only finish the monster
   once it has been up 3 rounds (equipmentPlay.js `FINISH_AFTER`): done earlier it's **pending** and takes hold

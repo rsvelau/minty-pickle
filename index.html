@@ -293,17 +293,16 @@
       <p class="card-pop-hint" id="cardPopHint">Tap to continue</p>
     </div>
     <!-- Casebook and Field Guide. -->
-    <div id="casebook" class="dialog sheet" hidden role="dialog" aria-modal="true" aria-labelledby="caseTitle">
+    <div id="casebook" class="dialog sheet" hidden role="dialog" aria-modal="true" aria-label="Casebook and Field Guide">
       <div class="dialog-card journal">
-        <div class="inv-head">
-          <h3 id="caseTitle" class="journal-title">Casebook</h3>
-          <button id="caseClose" type="button" class="inv-close" aria-label="Close">✕</button>
-        </div>
-        <div class="inv-tabs" id="caseTabs" role="tablist">
+        <div class="cb-tabs" id="caseTabs" role="tablist">
           <button type="button" role="tab" data-ctab="case" class="on">Casebook</button>
           <button type="button" role="tab" data-ctab="guide">Field Guide</button>
         </div>
-        <div class="journal-body" id="caseBody"></div>
+        <button id="caseClose" type="button" class="cb-x" aria-label="Close">✕</button>
+        <div id="caseBody"></div>
+        <div id="caseFoot"></div>
+        <div id="casePop" hidden></div>
       </div>
     </div>
     <!-- Play demo: the Obol a player just drew. Tap to dismiss. -->
