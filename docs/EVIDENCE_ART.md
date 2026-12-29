@@ -105,7 +105,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 
 | Clue | Redesign |
 |---|---|
-| PA Giant Pawprints | revised once, awaiting approval |
+| PA Giant Pawprints | revised twice, awaiting approval |
 
 ## Palette
 
@@ -132,17 +132,18 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Fits:** the Werewolf family (wolf); the Barghest family (the great black dog); the Hellhounds; the
   Skinwalker (it runs as an animal).
 - **Place:** out of doors.
-- **Picture (redesigned 2026-12-29, awaiting the designer's approval; `src/render/clues/pawprints.js`):** a line of
-  five giant prints right across the space, 1.3 m apart, through a bit of mud. Rain stands in them and shines under
-  the moon. The mud and the prints are deepest in the middle of the space, though shallow even there; toward its ends
-  the mud thins and breaks up, and the first and last prints are only wet, muddy marks.
-- **The designer's revision (2026-12-29):** the first version had a victim's shoeprints, raked fingers and blood in
-  the prints: "a little much". No victim and no blood here; not conspicuously deep.
+- **Picture (redesigned 2026-12-29, awaiting the designer's approval; `src/render/clues/pawprints.js`):** it stepped
+  in a bit of mud. The trail begins in the mud (no print before it): giant prints 1.2 m apart, shallow, rain standing
+  in them and shining under the moon. Past the mud they go on to the end of the space over bare ground, each fainter
+  than the last.
+- **The designer's revisions (2026-12-29):** the first version had a victim's shoeprints, raked fingers and blood in
+  the prints: "a little much". No victim and no blood here; not conspicuously deep; the prints carry to the end of
+  the space. Then: they begin in the mud and fade after it.
 - **Wrong detail / beat:** the last print presses itself down with nothing there to make it, water seeps into it, and
   it fades away again (9 s).
 - **On the board:** it follows the space's own slope, takes the colour of its ground (silt on a road, wet sand on the
   beach), fades into it, runs along a street, and goes up over the curb where the road ends.
-- **Cost:** ~1,470 triangles, 1 draw call and the stain, one 512 px texture (and its normal map), nothing to download.
+- **Cost:** ~1,320 triangles, 1 draw call and the stain, one 512 px texture (and its normal map), nothing to download.
 
 ### CM Claw Marks in a Locked Room · `lockedClaws` · 3 sets
 *Deep gouges on the inside of a door that was locked.*
