@@ -32,6 +32,7 @@ import * as THREE from 'three';
 import { METERS_PER_CELL } from '../core/scale.js';
 import { eyeshine } from './clues/eyeshine.js';
 import { dragMarks } from './clues/dragMarks.js';
+import { lickedBowl } from './clues/lickedBowl.js';
 import { stoppedClocks } from './clues/stoppedClocks.js';
 import { glassOut } from './clues/glassOut.js';
 import { lockedClaws } from './clues/lockedClaws.js';
@@ -208,25 +209,7 @@ export const CLUES = {
 
   // OF Offerings Licked Clean: a bowl left for the dead or the spirits, licked down to the glaze, its rim gnawed.
   // Beat: the bowl rocks on its foot, as if just set down by whatever emptied it; the candle gutters.
-  lickedBowl: {
-    paint(g, r) {
-      soft(g, 128, 128, 70, 'rgba(60,50,30,A)', 0.35);
-      specks(g, r, 26, 'rgba(235,225,200,0.6)', 70, 70, 116, 116, 1.2);
-    },
-    prop(k, P) {
-      k.box(P, k.lit('#6e6a62'), 1.0, 0.35, 0.7);
-      const bowl = k.group(P, -0.1, 0.35, 0);
-      const pts = [[0, 0], [0.12, 0], [0.13, 0.03], [0.2, 0.06], [0.27, 0.14], [0.3, 0.2], [0.28, 0.2], [0.25, 0.15], [0.18, 0.08], [0, 0.07]];
-      k.add(bowl, new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 18), k.lit('#f1ede2', { side: THREE.DoubleSide }));
-      for (let i = 0; i < 5; i++) { const a = i * 0.7 + 0.4; k.box(bowl, k.lit('#2a2018'), 0.04, 0.04, 0.03, Math.cos(a) * 0.29, 0.17, Math.sin(a) * 0.29, 0, -a); }
-      k.cyl(P, k.lit('#e8e0c8'), 0.05, 0.05, 0.12, 0.35, 0.35, 0.15, 0, 0, 0, 10);
-      const flame = k.orb(P, '#ffb050', 0.03, 0.35, 0.52, 0.15);
-      return (t) => {
-        const s = t % 5; bowl.rotation.z = s < 1.6 ? Math.sin(s * 9) * 0.12 * (1 - s / 1.6) : 0;
-        flame.set(0.7 + 0.3 * Math.sin(t * 13) * Math.sin(t * 7.1));
-      };
-    },
-  },
+  lickedBowl,
 
   // HL A Hollow Body: a human form under a sheet that weighs almost nothing; the bed's head against a wall, if the
   // room has one. Beat: the sheet sinks flat, empty, and slowly fills out again.

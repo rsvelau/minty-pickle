@@ -83,10 +83,10 @@ test('Eyes in the Dark: the window goes black, they watch, they go, and it is an
   }
 });
 
-test('Pawprints, claw marks, broken glass, clocks and drag marks: what the clue does is done while they look, and it stays there', async () => {
-  const at = { pawprints: [{ sub: 'street' }], dragMarks: [{ sub: 'beach' }], lockedClaws: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], glassOut: [{ edge: 'window', variant: 0 }, { edge: 'window', variant: 2 }], stoppedClocks: [{ edge: 'wall' }, { edge: null }] };
-  const ends = { pawprints: 4.8, dragMarks: 4.6, lockedClaws: 4.6, glassOut: 2.42, stoppedClocks: 1.82 };      // (seconds into its own beat, when it has happened: the print full, the shavings down, the splinter in pieces)
-  for (const sight of [...FINDS.PA, ...FINDS.CM, ...FINDS.GL, ...FINDS.CK, ...FINDS.WT]) for (const ctx of at[sight.visual]) for (const short of [false, true]) {
+test('Pawprints, claw marks, broken glass, clocks, drag marks and the bowl: what the clue does is done while they look, and it stays there', async () => {
+  const at = { pawprints: [{ sub: 'street' }], dragMarks: [{ sub: 'beach' }], lickedBowl: [{ edge: null }], lockedClaws: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], glassOut: [{ edge: 'window', variant: 0 }, { edge: 'window', variant: 2 }], stoppedClocks: [{ edge: 'wall' }, { edge: null }] };
+  const ends = { pawprints: 4.8, dragMarks: 4.6, lickedBowl: 3, lockedClaws: 4.6, glassOut: 2.42, stoppedClocks: 1.82 };      // (seconds into its own beat, when it has happened: the print full, the shavings down, the splinter in pieces)
+  for (const sight of [...FINDS.PA, ...FINDS.CM, ...FINDS.GL, ...FINDS.CK, ...FINDS.WT, ...FINDS.OF]) for (const ctx of at[sight.visual]) for (const short of [false, true]) {
     assert.ok(!CLUES[sight.visual].passing);
     const { chars, ch } = await someone(), group = new THREE.Group(), name = `${sight.id} ${short}`;
     const clue = buildClue(createClueKit(), sight.visual, { ...ctx, indoor: sight.area === 'indoor' }), { show } = clue.ctx;

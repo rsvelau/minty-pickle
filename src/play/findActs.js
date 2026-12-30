@@ -104,6 +104,49 @@ function findDrag(kit) {
   };
 }
 
+// Offerings Licked Clean: they pick the bowl up, and it's wet. It falls back and rocks on its foot (they dropped it: nobody else is there).
+const GRIP = [0.25, 0.16, 0.12], FALL = 0.26;      // where they have hold of it, the bowl's own metres
+function findBowl(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), K = show.K, beam = new THREE.Vector3(), off = new THREE.Vector3(), hand = new THREE.Vector3(), deep = stop.z;
+  const spot = ([x, y, z], up = 0) => off.set(stop.x - x * K, (y + up) * K, deep - z * K), let_ = [...show.rest, 0], from = [0, 0, 0];
+  let beat = null, had = false;
+  show.beat = 0;
+  return (dt, t) => {
+    come(kit, t);
+    if (kit.leading) { torch(null, 0, 0); return; }
+    show.beat = t;
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.4 }); });
+    kit.once('take', () => { kit.sound('dice-slot', { gain: 0.3, rate: 1.3 }); });
+    kit.once('wet', () => { kit.sound('atk-press', { gain: 0.3, rate: 1.4 }); });
+    kit.once('drop', () => { kit.sound('atk-gasp', { gain: 0.7 }); });
+    const land = ev.drop + FALL, since = t - land;
+    if (since >= 0 && !had) { had = true; kit.sound('bowl-rattle', { gain: 0.8 }); }
+    // In their hand: from where it stood, as the hand has it; then down, and rocking until it's still.
+    if (t >= ev.take && t < ev.drop) {
+      kit.where('R', hand);
+      const now = [(stop.x - hand.x) / K - GRIP[0], hand.y / K - GRIP[1], (deep - hand.z) / K - GRIP[2]], u = over(t, ev.take, ev.take + 0.25);
+      for (let i = 0; i < 3; i++) let_[i] = show.rest[i] + (now[i] - show.rest[i]) * u;
+      let_[1] = Math.max(show.rest[1], let_[1]); let_[3] = 0.55 * over(t, ev.take + 0.2, ev.wet);
+      for (let i = 0; i < 3; i++) from[i] = let_[i];
+      show.held = let_;
+    } else if (t >= ev.drop && since < 0) {
+      const u = 1 + since / FALL;
+      for (let i = 0; i < 3; i++) let_[i] = from[i] + (show.rest[i] - from[i]) * (i === 1 ? u * u : u);
+      let_[3] = 0.55 * (1 - u);
+      show.held = let_;
+    } else show.held = null;
+    show.rock = since > 0 ? 0.26 * Math.exp(-3.4 * since) * Math.cos(since * (15 + 9 * since)) * (1 - over(since, 0.9, 1.3)) : 0;
+    show.strings = over(t, ev.take, ev.take + 0.1) * (1 - over(t, ev.wet + 0.15, ev.drop + 0.05));
+    show.flame = 1 - 0.85 * over(t, ev.drop + 0.12, ev.drop + 0.5) * (1 - over(t, ev.back, ev.back + 0.5));
+    if (t > kit.len() - 0.4) beat?.stop(0.8);
+    // The light: on the bowl, wherever it is; then out into the dark on one side, and the other; and back.
+    const k = over(t, ev.see, ev.kneel), round = over(t, ev.round, ev.round + 0.4) * (1 - over(t, kit.len() - 0.5, kit.len() - 0.1)), side = 1 - 2 * over(t, ev.back - 0.25, ev.back + 0.2);
+    beam.copy(spot(show.held ?? show.rest, 0.12)).lerp(off.set(side * 1.9, 0.75, 2.2), round);
+    torch(beam, 0, k);
+    kit.lit(0xe8c890, 0.006 * k * show.flame);
+  };
+}
+
 // Claw Marks in a Locked Room: their fingers down the old ones; and new ones, beside them, that nothing makes.
 const PULLS = [[1.8, 2.3], [2.7, 3.25], [3.6, 4.0], [4.1, 4.6]];      // lockedClaws.js: its three pulls, and the shavings' fall
 function findClaws(kit) {
@@ -251,4 +294,4 @@ function findEyes(kit) {
   };
 }
 
-export const FIND_ACTS = { findPaws, findDrag, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findPaws, findDrag, findBowl, findClaws, findGlass, findClocks, findEyes };

@@ -27,7 +27,7 @@ Casebook has it.
 - The scene waits for the clue's textures (`discoveries.prepare`), 8 seconds at most; then only the card. While it waits they get
   a third of each frame (`tick(t, hurry)`), so a slow machine gets there too.
 - Finding clear floor asks thousands of rays: only against `nearby()`'s triangles (a shop's shelves took 15 s without it).
-- Done: PA, CM, GL (a scene from each side of the window), EY, CK, WT. To do: every clue after them as it is redesigned.
+- Done: PA, CM, GL (a scene from each side of the window), EY, CK, WT, OF. To do: every clue after them as it is redesigned.
 
 **See them:** run `npx vite --port 5179` and open `/tools/clue-sheet/` for all 29, moving: each against a
 stand-in for the board's door, wall or window where it dresses one, and both stagings of a clue that has two.
@@ -132,6 +132,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | EY Eyes in the Dark | approved 2026-12-30, with its scene |
 | CK Every Clock Stopped | approved 2026-12-30, with its scene |
 | WT Drag Marks to the Water | approved 2026-12-30, with its scene |
+| OF Offerings Licked Clean | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -276,7 +277,12 @@ says why each holder leaves it, so the picture can be checked against every one.
   clean, and the rim is gnawed in small bites. Keep it plain: no one culture's shrine.
 - **Wrong detail / beat:** the bowl rocks on its foot as if just set down by whatever emptied it, and the candle
   gutters (5 s).
-- **Placeholder:** a lathe-turned white bowl with five gnaw notches, a candle with a flickering flame.
+- **Built** (2026-12-30, awaiting approval; `src/render/clues/lickedBowl.js`, ~1,800 triangles, 5 draw calls, 512 px): the stone is black
+  with soot, wax and dirt, and pale strokes show where a tongue has been, down to the bare stone. The bowl's rim is bitten to the
+  clay; a cup licked too, a spoon chewed to splinters, dead flowers, one candle still alight. Beat (7 s): spit gathers on the rim,
+  draws out and drops; the candle gutters. (The bowl no longer rocks by itself: no unseen creature about.)
+- **Finding it** (`Find_Bowl`, 5.5 s, short 3.35): on a knee, they pick the bowl up; threads of spit hang from it. They let it go, it rocks
+  still on the stone, the candle all but goes out, and they shine the light round for whoever licked it.
 
 ### HL A Hollow Body · `hollowShape` · 4 sets
 *A human form under a sheet. It weighs almost nothing.*
