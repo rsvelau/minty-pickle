@@ -387,7 +387,8 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
   function stage(d) {
     const { group, anim } = build(d), it = { cell: d.cell, group, anim }, show = anim.ctx?.show, frame = show?.frame ?? 'wall';
     const drop = () => { acted.delete(it); root.remove(group); group.traverse((o) => { if (o.isMesh && o !== anim.decal) { o.geometry.dispose(); o.material.dispose?.(); } }); anim.decal.material.dispose(); };
-    if (!show || (frame !== 'trail' && !anim.edgeKey)) { drop(); return null; }
+    if (!show || (frame !== 'trail' && !anim.edgeKey && !show.stands)) {     // (`stands`: with no wall to be on, it stands in the middle)
+      drop(); return null; }
     place(it, [0, 0], false);
     if (CLUES[d.visual].passing) anim.decal.visible = false;
     let yaw = group.rotation.y;
@@ -401,7 +402,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       const y = from.y;
       root.worldToLocal(from.copy(leaf.localToWorld(hinge.set(show.reach, 0, 0)))).y = y;
       yaw += leaf.rotation.y + (anim.ctx.face < 0 ? Math.PI : 0);
-    } else from.add(new THREE.Vector3(-Math.sin(yaw) / 2, 0, -Math.cos(yaw) / 2));
+    } else if (anim.edgeKey) from.add(new THREE.Vector3(-Math.sin(yaw) / 2, 0, -Math.cos(yaw) / 2));
     acted.add(it);
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
     return {

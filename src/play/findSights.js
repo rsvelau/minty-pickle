@@ -20,11 +20,13 @@ export const FINDS = {
   CM: [{ id: 'claws', visual: 'lockedClaws', clip: 'Find_Claws', lead: [1.5, 0.5], walk: 'up', act: 'findClaws', shot: 'find-door', gear: LIGHT, off: [0.62], beside: [0.14], room: [0, 0.7, 0.3, 0.3], words: {},
     what: 'They put their fingers in the gouges. Beside their hand, four more drag themselves down the wood' }],
   GL: [{ id: 'glass-out', visual: 'glassOut', area: 'outdoor', clip: 'Find_Glass_Out', lead: [1.7, 0.6], walk: 'along', act: 'findGlass', shot: 'find-glass-out', gear: LIGHT, off: [1.5, 1.9, 2.3], beside: [0.45, 0.9, 1.3], words: {},
-    what: 'They look in through the hole. The pieces stir at its foot, and past them, and on behind them, away into the dark' },
+    what: 'They look in through the hole. The last splinter falls out of the frame and smashes; and they see that all of it lies out here' },
   { id: 'glass-in', visual: 'glassOut', area: 'indoor', clip: 'Find_Glass_In', lead: [1.7, 0.6], walk: 'along', act: 'findGlass', shot: 'find-glass-in', gear: LIGHT, off: [0.8, 1.1, 1.4, 1.8, 2.3, 2.8], beside: [0.45, 0.9, 1.3, -0.45, -0.9], view: true, words: {},
-    what: 'They lean to the hole and put a light on the pieces outside. They stir, one after another, away into the dark' }],
+    what: 'They lean to the hole. The last splinter falls away outside, and their light goes after it, over all the rest' }],
   EY: [{ id: 'eyes', visual: 'eyeshine', clip: 'Find_Eyes', lead: [2.1, 0.8], walk: 'along', act: 'findEyes', shot: 'find-window', gear: LIGHT, off: [1.25, 1.6, 2, 2.5, 3.1], beside: [0, 0.4, 0.8, 1.3], words: {},
     what: 'They walk past a window gone dark. Something in it watches them; they turn on it, and it draws back' }],
+  CK: [{ id: 'clocks', visual: 'stoppedClocks', clip: 'Find_Clocks', lead: [1.4, 0.5], walk: 'up', act: 'findClocks', shot: 'find-clocks', gear: LIGHT, off: [0.5, 0.8, 1.2], beside: [0], room: [0, 0.7, 0.3, 0.3], words: {},
+    what: 'They put an ear to the clock, and hear nothing. They look at their watch: it has stopped as well. Then the clock strikes' }],
 };
 export const findSights = (code, area = null) => (FINDS[code] ?? []).filter((s) => !area || !s.area || s.area === area);
 export const findSight = (id) => Object.values(FINDS).flat().find((s) => s.id === id) ?? null;

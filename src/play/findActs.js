@@ -143,6 +143,38 @@ function findGlass(kit) {
   };
 }
 
+// Every Clock Stopped: an ear to it; their own watch; and it strikes, with its hands where they were.
+function findClocks(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.7), beam = new THREE.Vector3(), off = new THREE.Vector3(), hand = new THREE.Vector3();
+  const deep = stop.z - show.out, spot = ([x, y]) => off.set(stop.x - x, y, deep + 0.02);
+  // Their watch: a pale face on the inside of the wrist, turned to them.
+  const watch = new THREE.Group();
+  watch.add(kit.shape(new THREE.CylinderGeometry(0.027, 0.027, 0.012, 14).rotateX(Math.PI / 2), 0x57493a), kit.shape(new THREE.CircleGeometry(0.022, 14).translate(0, 0, 0.007), 0xe6dcc0, { glow: 0.25 }), kit.shape(new THREE.PlaneGeometry(0.003, 0.017).translate(0, 0.007, 0.009), 0x15100c), kit.shape(new THREE.PlaneGeometry(0.003, 0.012).translate(0, 0.005, 0.009).rotateZ(-1.6), 0x15100c));
+  kit.root.add(watch);
+  let beat = null;
+  show.beat = 0;
+  return (dt, t) => {
+    come(kit, t, kit.leading ? 0 : 0.35 * over(t, ev.strike + 0.02, ev.strike + 0.35));
+    watch.visible = false;
+    if (kit.leading) { torch(null, 0, 0); return; }
+    kit.once('touch', () => { kit.sound('atk-press', { gain: 0.2 }); });
+    kit.once('try', () => { kit.sound('clock-strain', { gain: 0.6 }); });
+    kit.once('watch', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); });
+    kit.once('strike', () => { kit.sound('clock-strike', { gain: 0.9 }); kit.sound('atk-gasp', { gain: 0.7 }); });
+    // (The hands try at `try`, and again as it strikes.)
+    show.beat = t < ev.try ? 0 : t < ev.strike ? Math.min(show.tries * 0.99, t - ev.try) : show.tries + Math.min(show.tries * 0.99, t - ev.strike);
+    if (t > kit.len() - 0.4) beat?.stop(0.8);
+    const k = over(t, 0.05, 0.4), up = over(t, ev.watch, ev.watch + 0.3) * (1 - over(t, ev.strike, ev.strike + 0.15)), round = over(t, ev.round, ev.round + 0.4);
+    // On its face; in at the pendulum while they listen; on their wrist; its face again; and along the others.
+    beam.copy(spot(show.dial)).lerp(spot([show.hand[0], show.hand[1] - 0.2]), over(t, ev.touch, ev.touch + 0.35) * (1 - over(t, ev.watch, ev.watch + 0.3)));
+    kit.where('R', hand);
+    beam.lerp(hand, up).lerp(spot(show.others[0]), round);
+    torch(beam, 0, k);
+    if (t > ev.watch + 0.05 && t < ev.strike + 0.5) { watch.visible = true; watch.position.set(hand.x - 0.075, hand.y + 0.03, hand.z - 0.012); kit.toEyes(watch); }
+    kit.lit(0xe8d8b0, 0.004 * k);
+  };
+}
+
 // Eyes in the Dark: past the window, watched; round on it; and it goes.
 function findEyes(kit) {
   const { out, ev } = kit, { show } = out.clue, short = kit.short(), lead = out.lead ?? leadOf(kit.sight, short), from = lead * PACE;
@@ -195,4 +227,4 @@ function findEyes(kit) {
   };
 }
 
-export const FIND_ACTS = { findPaws, findClaws, findGlass, findEyes };
+export const FIND_ACTS = { findPaws, findClaws, findGlass, findClocks, findEyes };

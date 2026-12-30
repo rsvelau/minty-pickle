@@ -31,6 +31,7 @@
 import * as THREE from 'three';
 import { METERS_PER_CELL } from '../core/scale.js';
 import { eyeshine } from './clues/eyeshine.js';
+import { stoppedClocks } from './clues/stoppedClocks.js';
 import { glassOut } from './clues/glassOut.js';
 import { lockedClaws } from './clues/lockedClaws.js';
 import { pawprints } from './clues/pawprints.js';
@@ -197,30 +198,7 @@ export const CLUES = {
   // CK Every Clock Stopped: a tall clock stopped, the mirror beside it draped in black, as for a death. It stands
   // against a wall of the room if it has one. Beat: the second hand tries to move on, and falls back to the same
   // minute.
-  stoppedClocks: {
-    lean: 'wall',
-    paint(g, r) {
-      g.fillStyle = 'rgba(50,20,18,0.5)'; g.fillRect(70, 40, 116, 70);   // the rug before it
-      specks(g, r, 30, 'rgba(180,170,150,0.25)', 60, 20, 136, 116, 1.5);
-    },
-    prop(k, P, c) {
-      const back = c.edge ? 0.4 : 0;   // its back to the wall
-      const wood = k.lit('#3b2416'), clock = k.group(P, -0.55, 0, back);
-      k.box(clock, wood, 0.55, 1.5, 0.38); k.box(clock, wood, 0.65, 0.55, 0.42, 0, 1.5); k.box(clock, wood, 0.7, 0.1, 0.45, 0, 2.05);
-      k.cyl(clock, k.lit('#e6dcc0'), 0.2, 0.2, 0.02, 0, 1.78, 0.21, Math.PI / 2, 0, 0, 20);
-      const hand = (len, w, a, col = '#111') => { const h = k.box(clock, k.lit(col), w, len, 0.01, 0, 0, 0.235); h.position.y = 1.78; h.rotation.z = a; return h; };
-      hand(0.11, 0.025, -2.2); hand(0.17, 0.018, -1.05);
-      const second = hand(0.18, 0.008, 0.5, '#8a1010');
-      k.box(clock, k.own('#9fc0d0', { opacity: 0.25 }), 0.3, 0.9, 0.02, 0, 0.35, 0.2);
-      k.cyl(clock, k.lit('#b08a3a'), 0.007, 0.007, 0.6, 0, 0.55, 0.15); k.cyl(clock, k.lit('#b08a3a'), 0.09, 0.09, 0.015, 0, 0.5, 0.15, Math.PI / 2, 0, 0, 14);
-      const mirror = k.group(P, 0.75, 0, back + 0.05);
-      k.box(mirror, k.lit('#6d5a2a'), 0.08, 1.1, 0.08, -0.35); k.box(mirror, k.lit('#6d5a2a'), 0.08, 1.1, 0.08, 0.35);
-      k.box(mirror, k.lit('#6d5a2a'), 0.8, 1.0, 0.06, 0, 1.0);
-      k.box(mirror, k.lit('#0c0c10'), 0.95, 0.95, 0.04, 0, 1.05, 0.06);   // the black crape over it
-      k.box(mirror, k.lit('#0c0c10'), 0.95, 0.4, 0.02, 0, 0.7, 0.08, -0.15);
-      return (t) => { const s = t % 4; second.rotation.z = 0.5 - (s < 0.12 ? s / 0.12 : s < 0.35 ? 1 - (s - 0.12) / 0.23 : 0) * 0.1; };
-    },
-  },
+  stoppedClocks,
 
   // WT Drag Marks to the Water: two heel furrows toward the water's edge, none coming back. The space turns so the
   // furrows run toward the nearest water (its local +x). Beat: the wet in the furrows runs on, toward the water, as

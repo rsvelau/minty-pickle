@@ -27,7 +27,7 @@ Casebook has it.
 - The scene waits for the clue's textures (`discoveries.prepare`), 8 seconds at most; then only the card. While it waits they get
   a third of each frame (`tick(t, hurry)`), so a slow machine gets there too.
 - Finding clear floor asks thousands of rays: only against `nearby()`'s triangles (a shop's shelves took 15 s without it).
-- Done: PA, CM, GL (a scene from each side of the window), EY. To do: every clue after them as it is redesigned.
+- Done: PA, CM, GL (a scene from each side of the window), EY, CK. To do: every clue after them as it is redesigned.
 
 **See them:** run `npx vite --port 5179` and open `/tools/clue-sheet/` for all 29, moving: each against a
 stand-in for the board's door, wall or window where it dresses one, and both stagings of a clue that has two.
@@ -130,6 +130,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | CM Claw Marks in a Locked Room | approved 2026-12-29 |
 | GL Glass Broken Outward | approved 2026-12-29 |
 | EY Eyes in the Dark | approved 2026-12-30, with its scene |
+| CK Every Clock Stopped | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -240,12 +241,16 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Fits:** omens of death. The Barghest family (seen before a death); the Banshee; the White Lady; the
   Dullahan family (where it stops, someone dies); the Ankou (the collector of the dead); the Sluagh (it comes
   for the dying).
-- **Place:** in a room, against one of its walls if it has one.
-- **Picture:** a tall-case clock and a standing mirror draped in black crape, on a dark rug, their backs to
-  the room's wall. This is the old custom of a house in mourning.
-- **Wrong detail / beat:** the second hand tries to tick on and falls back to the same second, every few
-  seconds (4 s). Don't show a readable time.
-- **Placeholder:** the clock with its face, hands, pendulum and glass; the mirror frame and crape.
+- **Place:** in a room, against one of its walls if it has one; if not, standing in the middle of it (no wall clock then).
+- **Built** (2026-12-30, awaiting approval;`src/render/clues/stoppedClocks.js`, ~990 triangles, 5 draw calls and the floor's dark, one 512 px
+  picture): a tall-case clock rotting where it stands, its trunk open and its pendulum stopped at the end of its swing, where
+  nothing holds it; a clock on the wall and one on a stool, at the same minute; a standing mirror hung with black crape,
+  moth-eaten and slipped off one corner, the glass black. The hands read 3:08, a time picked for no
+  story reason (the numerals are worn, but it can be read): the designer to choose.
+- **Wrong detail / beat:** every 4 s all the second hands strain to go on, together, and fall back to the same second.
+- **Finding it** (`Find_Clocks`, 5.9 s, short 3.1): a hand on the case and an ear to it: nothing, but the hand strains. They
+  look at their own watch, and hold it to their ear. Then the dead clock strikes, once, its hands where they were. Nobody is there,
+  and nothing moves that a clock couldn't.
 
 ### WT Drag Marks to the Water · `dragMarks` · 6 sets
 *Two heel furrows down to the water's edge. Nothing comes back.*

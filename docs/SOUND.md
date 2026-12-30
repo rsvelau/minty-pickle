@@ -90,6 +90,7 @@ Keep the total for all sounds under 4 MB (3.5 MB now; `tests/sound.test.js`): th
 | `crate-drop` | sfx | a Care Package falls |
 | `truck` | sfx | someone gets into the Decrepit Truck |
 | `midnight-bell` | sfx | midnight |
+| `clock-strain`, `clock-strike` | sfx | Every Clock Stopped being found: the works straining at a second; one stroke of a stopped clock |
 | `night-warning` | sfx | the night is running out |
 | `amb-wind` | ambience | always (title and game; the title has only this): wind gusting through the trees; stronger after midnight. Placeholder: soft (pink) noise in gusts that swell and die away at random, with leaves rustling on the strong ones |
 | `amb-rain` | ambience | rain: lighter before midnight, the downpour after. **No placeholder** (the code-made one didn't sound like rain): silent until a recording is listed |

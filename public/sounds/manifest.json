@@ -100,5 +100,7 @@
   "atk-boom": {"files": ["sounds/made/atk-boom-1.mp3"], "gain": 0.9, "vary": 0.04},
   "atk-mark": {"files": ["sounds/made/atk-mark-1.mp3"], "gain": 0.31, "vary": 0.02},
   "atk-ground": {"files": ["sounds/made/atk-ground-1.mp3"], "gain": 0.78, "vary": 0.04},
-  "atk-ground-big": {"files": ["sounds/made/atk-ground-big-1.mp3"], "gain": 0.86, "vary": 0.03}
+  "atk-ground-big": {"files": ["sounds/made/atk-ground-big-1.mp3"], "gain": 0.86, "vary": 0.03},
+  "clock-strain": {"files": ["sounds/made/clock-strain-1.mp3", "sounds/made/clock-strain-2.mp3"], "gain": 0.47, "vary": 0.03},
+  "clock-strike": {"files": ["sounds/made/clock-strike-1.mp3"], "gain": 0.45, "vary": 0}
 }

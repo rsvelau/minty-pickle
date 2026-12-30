@@ -352,6 +352,18 @@ def _():                             # the church, three strokes; the third is a
     m = Mix(8.4)
     for k, cents in enumerate((1, 1, .994)): m.put(bell(130.8 * cents, 5, 2.6, .0022), k * 1.6, .8, .1).put(metal(700, .5, .08, 20, 6), k * 1.6, .06).put(thump(65, .5, .12), k * 1.6, .3)
     return room(m.b, 3.2, .3, bright=3200, pre=.04, echoes=((.31, .14), (.52, .08)))
+@sound('clock-strain', -26, 2, .03)
+def _():                             # a stopped clock's works: a tooth lifts, shivers against it, and drops back
+    m = Mix(.6)
+    m.put(metal(2300, .07, .02, 16, 5), .01, .5).put(wood(1500, .05, .008, .0003), .01, .6)
+    for k in range(6): m.put(wood(r(1900, 2400), .03, .004, .0002), .09 + k * r(.034, .042), r(.1, .22))
+    m.put(wood(900, .08, .014, .0006), .36, 1).put(metal(1700, .1, .03, 16, 5), .36, .35)
+    return body(m.mono, t60=.12, wet=.08)
+@sound('clock-strike', -17, 1, 0, True)
+def _():                             # one stroke of a tall clock that isn't going: the hammer, a cracked bell, its wooden case
+    m = Mix(4.2)
+    m.put(wood(420, .12, .02, .001), 0, .4).put(bell(311, 3.6, 1.5, .0016), .01, .8).put(bell(303, 3.0, 1.1, .0022), .01, .3).put(metal(1240, .4, .07, 18, 6), .01, .1).put(thump(90, .3, .08), 0, .3)
+    return room(m.b, 1.6, .22, bright=3000, pre=.02)
 @sound('night-warning', -20, 1, .01, True)
 def _():
     d = 2.8; m = Mix(3)

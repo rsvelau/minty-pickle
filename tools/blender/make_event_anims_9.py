@@ -6,6 +6,7 @@ How an investigator finds each clue: public/models/investigators/event-clips-9.g
                 and hold a light on it until there is nothing there
   Find_Paws     Giant Pawprints. Down on a knee, a hand over one; the next is trodden in front of them, and they're up
   Find_Claws    Claw Marks in a Locked Room. Their fingers down the cuts, then their hand back from the new ones
+  Find_Clocks   Every Clock Stopped: an ear to it; their own watch, and that to their ear; and it strikes
   Find_Glass_Out, Find_Glass_In   Glass Broken Outward, from either side: in at the hole, then round; out through it, then back
 
 The window is on their left as they come; the act (src/play/findActs.js) turns them to it between `turn` and `face`.
@@ -90,6 +91,17 @@ def find_glass_in():
             (2.35, _by(13, (12, 0), -0.03, k=1.1)), (2.8, _by(15, (4, 0), -0.04, z=-0.08, k=1.0)), (3.3, _by(18, (-6, 3), -0.06, z=-0.1, k=0.9)), (3.8, _by(18, (-12, 0), -0.06, z=-0.1, k=0.9)), (4.15, _by(-4, (-4, 0), 0.05, k=1.2, R=WARD(0.24, 1.32))), (4.6, _by(-3, (0, 18), 0.04, k=0.9, R=WARD(0.22, 1.24))), (5.0, _by(-2, (0, -14), 0.03, k=0.8, R=WARD(0.2, 1.2))), (5.4, _by(0, (4, 0), 0.02, k=0.5, R=WARD(0.18, 1.12)))]
 
 
+def find_clocks():
+    """The light on its face; a hand on the case, and an ear to it. Nothing. They look at their watch; hold it to their ear; and the clock strikes."""
+    s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.05, -0.1, 0.32): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
+    b = lambda lean, look, R, y=0.0, z=-0.05, k=0.9: _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs("L", 24, 22, 5)), L=LIT(0.05, -0.08, 0.3), R=R), k)
+    watch = ((-0.03, 0.33, 1.3), (0, -0.7, -0.6), (1, 0.05, 0.1), (-1, 0.1, -0.7))
+    ear = ((-0.14, 0.12, 1.6), (0, 0.4, 0.9), (0.1, -0.6, 0.8), (-1, 0.3, -0.5))
+    return [(0.0, stand(3, (8, 0), L=LOW)), (0.4, s(1, (-12, 0))), (0.8, s(3, (-6, 4))), (1.15, s(8, (4, -4), PALM(1.28), y=0.03)), (1.5, s(13, (4, -34), PALM(1.26), y=0.06, turn=-6)), (2.1, s(14, (6, -36), PALM(1.25), y=0.06, turn=-6)), (2.45, s(6, (-4, -4), PALM(1.27), y=0.02)),
+            (2.8, s(1, (22, -6), watch)), (3.15, s(2, (26, -6), watch)), (3.4, s(2, (24, -5), watch)), (3.7, s(1, (6, -16), ear)), (4.1, s(1, (8, -18), ear)), (4.2, s(1, (8, -18), ear)),
+            (4.36, b(-8, (-10, 0), CHEST, 0.0, k=1.3)), (4.75, b(-5, (-8, 0), CHEST, k=1.0)), (5.1, b(-3, (-4, -24), WARD(0.22, 1.24), k=0.8)), (5.5, b(-3, (-4, -26), WARD(0.2, 1.2), k=0.7)), (5.9, b(-2, (-6, 0), CHEST, k=0.6))]
+
+
 # see: they feel it; look: their head comes round; turn..face: the body; light: it's on the glass; gone: there's nothing in it.
 CLIPS = {
     "Find_Eyes": (5.3, {"see": 0.4, "look": 0.95, "turn": 1.32, "face": 1.72, "light": 1.8, "back": 2.75, "gone": 3.5, "short": 3.0}, find_eyes),
@@ -97,6 +109,7 @@ CLIPS = {
     "Find_Claws": (5.5, {"touch": 1.2, "pull1": 2.15, "snatch": 2.52, "pull2": 2.95, "pull3": 3.75, "drop": 4.35, "short": 3.1}, find_claws),
     "Find_Glass_Out": (5.5, {"turn": 0.35, "face": 0.8, "look": 1.2, "stir": 2.2, "past": 2.7, "round": 2.9, "faced": 3.45, "gone": 4.7, "short": 3.1}, find_glass_out),
     "Find_Glass_In": (5.4, {"turn": 0.35, "face": 0.8, "look": 1.2, "stir": 2.15, "past": 2.9, "gone": 3.95, "short": 3.1}, find_glass_in),
+    "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),
 }
 CLIPS = {n: (secs, ev, A._level(fn)) for n, (secs, ev, fn) in CLIPS.items()}
 
