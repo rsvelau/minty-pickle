@@ -103,3 +103,16 @@ test('a redesigned clue keeps the budget: 2,000 triangles, a 512 px texture, few
     for (let t = 0; t < 10; t += 0.5) tick(t);
   }
 });
+
+test('Eyes in the Dark come to a window, and still show where a map has none', async () => {
+  const { buildClue, createClueKit } = await import('../src/render/clues.js');
+  assert.equal(OBSERVATIONS.EY.place, 'window');
+  for (const edge of ['window', null]) {
+    const { group, tick } = buildClue(createClueKit(), 'eyeshine', { sub: 'street', edge, variant: edge ? 1 : undefined });
+    for (const t of [0, 5, 9, 11.9, 25]) tick(t);
+    let glass = null;
+    group.traverse((o) => { if (o.isMesh) glass = o; });
+    assert.equal(glass.material.uniforms.uBare.value, edge ? 0 : 1);
+    for (let o = glass; o; o = o.parent) assert.ok(o.visible);   // (what hangs on a wall is hidden where there is none)
+  }
+});
