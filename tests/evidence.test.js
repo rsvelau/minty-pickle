@@ -89,7 +89,7 @@ test('a redesigned clue keeps the budget: 2,000 triangles, a 512 px texture, few
   const { createClueKit, buildClue } = await import('../src/render/clues.js');
   for (const visual of ['pawprints', 'lockedClaws', 'glassOut', 'eyeshine']) {
     const kit = createClueKit(() => {}, { lazy: true });
-    const { group, tick } = buildClue(kit, visual, { sub: 'street', edge: 'door' });
+    const { group, tick } = buildClue(kit, visual, { sub: 'street', edge: visual === 'eyeshine' ? 'window' : 'door' });
     let tris = 0, draws = 0;
     group.traverse((o) => {
       if (!o.isMesh) return;
@@ -104,15 +104,15 @@ test('a redesigned clue keeps the budget: 2,000 triangles, a 512 px texture, few
   }
 });
 
-test('Eyes in the Dark come to a window, and still show where a map has none', async () => {
+test('Eyes in the Dark need a window: where there is none, only the card says it', async () => {
   const { buildClue, createClueKit } = await import('../src/render/clues.js');
   assert.equal(OBSERVATIONS.EY.place, 'window');
-  for (const edge of ['window', null]) {
-    const { group, tick } = buildClue(createClueKit(), 'eyeshine', { sub: 'street', edge, variant: edge ? 1 : undefined });
-    for (const t of [0, 5, 9, 11.9, 25]) tick(t);
-    let glass = null;
-    group.traverse((o) => { if (o.isMesh) glass = o; });
-    assert.equal(glass.material.uniforms.uBare.value, edge ? 0 : 1);
-    for (let o = glass; o; o = o.parent) assert.ok(o.visible);   // (what hangs on a wall is hidden where there is none)
+  for (const edge of ['window', null, 'door']) {
+    const { group, tick, ctx } = buildClue(createClueKit(), 'eyeshine', { sub: 'street', edge });
+    let meshes = 0;
+    group.traverse((o) => { if (o.isMesh) meshes++; });
+    assert.equal(meshes, edge === 'window' ? 1 : 0);
+    assert.equal(!!ctx.show, edge === 'window');
+    assert.equal(!!tick, edge === 'window');
   }
 });

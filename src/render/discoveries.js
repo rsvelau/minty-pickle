@@ -201,6 +201,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     return new THREE.CanvasTexture(c);
   })();
 
+  const acted = new Set();   // (being found just now: stage())
   let items = []; // { key, group, anim? }
   const box = (mat, w, h, d, x, y, z, ry = 0, rz = 0) => {
     const o = new THREE.Mesh(new THREE.BoxGeometry(m(w), m(h), m(d)), mat);
@@ -336,7 +337,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
   }
 
   function update(list) {
-    const want = new Map(list.map((d) => [`${d.cell}:${d.visual}:${d.lair ? 1 : 0}`, d]));
+    const want = new Map(list.filter((d) => d.lair || !CLUES[d.visual]?.passing).map((d) => [`${d.cell}:${d.visual}:${d.lair ? 1 : 0}`, d]));
     items = items.filter((it) => {
       if (want.has(it.key)) return true;
       root.remove(it.group);
@@ -356,25 +357,43 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     for (const it of items) {
       const n = perCell.get(it.cell) ?? 0;
       perCell.set(it.cell, n + 1);
-      const p = cellToWorld(...cellXY(it.cell));
-      const off = n ? [[0.18, 0.18], [-0.18, 0.18], [0.18, -0.18]][(n - 1) % 3] : [0, 0];
-      it.group.position.set(p.x, cellTop(it.cell), p.z);
-      it.anim.decal.position.x = off[0]; it.anim.decal.position.z = off[1];
-      // A clue sharing its cell stands smaller, so the pieces don't run into each other; one on a door, a wall or a
-      // window is at true size, to fit them.
-      // What hangs on a door or wall stands on that edge's floor, at its final height (render/board.js).
-      if (it.anim.edgeFloor != null) {
-        const y = (it.anim.edgeFloor - it.group.position.y) * METERS_PER_CELL;
-        it.anim.ctx.wall.position.y = y; it.anim.ctx.leaf.position.y = y;
-      }
-      if (it.anim.prop && !it.anim.anchored) {
-        it.anim.prop.position.set(off[0], 0, off[1]);
-        it.anim.prop.scale.setScalar(perCellCount.get(it.cell) > 1 ? 0.55 : 0.8);
-      }
-      if (!it.group.parent) root.add(it.group);
-      if (it.trail && !it.trail.parent) root.add(it.trail);
-      it.group.traverse((o) => { if (o.userData.drape) drape(o, o.userData.drape === 'beyond' ? groundBeyond(it) : tileGround(it.cell)); });
+      place(it, n ? [[0.18, 0.18], [-0.18, 0.18], [0.18, -0.18]][(n - 1) % 3] : [0, 0], perCellCount.get(it.cell) > 1);
     }
+  }
+  function place(it, off, shared) {
+    const p = cellToWorld(...cellXY(it.cell));
+    it.group.position.set(p.x, cellTop(it.cell), p.z);
+    it.anim.decal.position.x = off[0]; it.anim.decal.position.z = off[1];
+    // A clue sharing its cell stands smaller, so the pieces don't run into each other; one on a door, a wall or a
+    // window is at true size, to fit them.
+    // What hangs on a door or wall stands on that edge's floor, at its final height (render/board.js).
+    if (it.anim.edgeFloor != null) {
+      const y = (it.anim.edgeFloor - it.group.position.y) * METERS_PER_CELL;
+      it.anim.ctx.wall.position.y = y; it.anim.ctx.leaf.position.y = y;
+    }
+    if (it.anim.prop && !it.anim.anchored) {
+      it.anim.prop.position.set(off[0], 0, off[1]);
+      it.anim.prop.scale.setScalar(shared ? 0.55 : 0.8);
+    }
+    if (!it.group.parent) root.add(it.group);
+    if (it.trail && !it.trail.parent) root.add(it.trail);
+    it.group.traverse((o) => { if (o.userData.drape) drape(o, o.userData.drape === 'beyond' ? groundBeyond(it) : tileGround(it.cell)); });
+  }
+  // A clue as it is being found (src/play/findSights.js), for as long as its scene lasts. `show`: what its picture lets the
+  // scene set; at(x, z): the world point x metres to the right along what it stands against, z metres out from it;
+  // face: the way somebody looks who faces it. null: there's nothing here for it to be at.
+  function stage(d) {
+    const { group, anim } = build(d), it = { cell: d.cell, group, anim };
+    if (!anim.edgeKey || !anim.ctx?.show) return null;
+    place(it, [0, 0], false);
+    anim.decal.visible = false;
+    acted.add(it);
+    const yaw = group.rotation.y, sin = Math.sin(yaw), cos = Math.cos(yaw);
+    return {
+      show: anim.ctx.show, face: yaw + Math.PI,
+      at(x, z) { const X = m(x), Z = m(z) - 0.5; return group.position.clone().add(new THREE.Vector3(X * cos + Z * sin, 0, Z * cos - X * sin)); },
+      end() { acted.delete(it); root.remove(group); group.traverse((o) => { if (o.isMesh && o !== anim.decal) { o.geometry.dispose(); o.material.dispose?.(); } }); anim.decal.material.dispose(); },
+    };
   }
   // The ground past the edge a clue stands against, from the clue's own level.
   function groundBeyond(it) {
@@ -437,7 +456,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
   function tick(t) {
     clueKit.work(PAINT_MS);
     holes.clear();
-    for (const { anim } of items) {
+    for (const { anim } of [...items, ...acted]) {
       const a = anim.phase + t;
       if (anim.trail) { anim.trail.born ??= t; anim.trail.mesh.count = Math.min(anim.trail.n, Math.ceil(anim.trail.n * (t - anim.trail.born) / 1.6)); }
       if (anim.edgeKey) follow(anim);
@@ -472,5 +491,5 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       holes.add(c.hole, mid.x, mid.y, mid.z, run.x / across, run.z / across, across, tall.length());
     }
   }
-  return { update, tick, setGrid, setVisible: (v) => { root.visible = v; if (!v) holes.clear(); } };
+  return { update, stage, tick, setGrid, setVisible: (v) => { root.visible = v; if (!v) holes.clear(); } };
 }

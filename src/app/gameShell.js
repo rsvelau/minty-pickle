@@ -19,7 +19,9 @@ import { buildingDoors, nearestIndoor } from '../game/eventPlay.js';
 import { HAZARDS } from '../play/hazardSights.js';
 import { EVENT_BY_ID } from '../game/cards/events.js';
 import { ATTACK_SIGHTS } from '../play/attackSights.js';
-import { ATTACK_TYPES } from '../game/cards/evidence.js';
+import { ATTACK_TYPES, OBSERVATIONS } from '../game/cards/evidence.js';
+import { PLACES as CLUE_PLACES } from '../game/cluePlaces.js';
+import { FINDS, findSights } from '../play/findSights.js';
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
 import { raiderPool } from '../game/minions.js';
 import { sightsOf, MINDSET_CLIPS, placesOf, sightFor } from '../play/eventSights.js';
@@ -112,6 +114,7 @@ if (DEV && typeof window !== 'undefined') {
   window.__cutsceneNow = cutsceneNow;
   window.__reviewCutscenes = (ids) => reviewCutscenes(ids);   // Extras → Cutscenes, by CUTSCENE_LIST index
   window.__reviewSkills = (who, clips, opts) => reviewSkills(who, clips, opts);   // Extras → Cutscenes → Skill clips
+  window.__reviewFinds = (code, only) => reviewFinds(code, only);   // `only`: [sight id, short, seat, space]
   window.__reviewAttacks = (type, only) => reviewAttacks(type, only);   // `only`: [sight id, tier, outcome, seat, short]
   window.__reviewMindset = (id, only) => reviewMindset(id, only);
   window.__world = () => worldScene;   // (the three.js scene, for probing what is drawn where)
@@ -437,6 +440,7 @@ function showCutsceneList() {
     ['Attack Obols', Object.entries(ATTACK_TYPES).map(([k, a]) => `<button data-attack="${k}">${a.label}<small>Every way it strikes, then held off, feeble, and what a Savage and a Devastating one raise</small></button>`)],
     ['Hazards', event(Object.keys(HAZARDS), () => 'Everywhere it can turn up, then the short version')],
     ['Opportunities', event(Object.keys(OPPORTUNITIES), found)],
+    ['Evidence', Object.keys(FINDS).map((code) => `<button data-find="${code}">${esc(OBSERVATIONS[code].name)}<small>As it's found, then the short version</small></button>`)],
     ['Events', event([...Object.keys(TOWN).filter((id) => !GLOBALS[id]), 'hidden-passage'].sort((a, b) => EVENT_BY_ID[a].name.localeCompare(EVENT_BY_ID[b].name)), () => 'Each place and each way it can go, then the short version')],
     ['Globals', event(Object.keys(GLOBALS), () => 'What it does to the town, then the short version')],
     ['Survivors', event(Object.keys(SURVIVORS), () => 'Everywhere they can be found, helped; the short version; then left')],
@@ -452,6 +456,7 @@ function showCutsceneList() {
     </div>`, (el) => {
     el.querySelectorAll('[data-group]').forEach((d) => d.addEventListener('toggle', () => openScenes[d.open ? 'add' : 'delete'](d.dataset.group)));
     el.querySelectorAll('[data-mindset]').forEach((b) => b.addEventListener('click', () => reviewMindset(b.dataset.mindset)));
+    el.querySelectorAll('[data-find]').forEach((b) => b.addEventListener('click', () => reviewFinds(b.dataset.find)));
     el.querySelectorAll('[data-attack]').forEach((b) => b.addEventListener('click', () => reviewAttacks(b.dataset.attack)));
     el.querySelectorAll('[data-skills]').forEach((b) => b.addEventListener('click', () => reviewSkills(b.dataset.skills)));
     el.querySelector('[data-back]').addEventListener('click', showExtras);
@@ -534,6 +539,37 @@ async function reviewMindset(id, only = null) {
   if (game?.review && window.__reviewEnding === undefined) for (const [k, a] of (answers ?? []).entries()) if (k >= list.length && game?.review) await one(list[0], false, k % 3, a);
   if (game?.review && id === 'decrepit-truck') await reviewTruck(night);
   if (game?.review && cursed?.reviewLeave) await one(list[0], false, 0, cursed.reviewLeave);
+  if (!game?.review) return;                                 // (left for the title meanwhile)
+  game = null;
+  showTitle();
+  showCutsceneList();
+}
+// How a clue is found (play/findSights.js), somewhere it can be on Hawthorn Bend: each way, a man, a woman and an officer; then quickly.
+async function reviewFinds(code, only = null) {
+  closeScreen();
+  loadGameBoard(builtinHawthorn);
+  game = { map: readMapFile(builtinHawthorn), name: 'Evidence review', review: true };
+  setMode('game');
+  play.setStartMode('standard');
+  setTool('play');
+  leaveTitleView();
+  const night = play.session.snapshot(), wait = (ms) => new Promise((done) => setTimeout(done, ms)), place = CLUE_PLACES[OBSERVATIONS[code].place], off = (i) => Math.hypot(grid.coords(i).x - grid.cols * 0.4, grid.coords(i).y - grid.rows * 0.6);
+  const fits = grid.cells.map((c, i) => i).filter((i) => grid.cells[i].walkable && grid.cells[i].sub !== 'start' && place(grid, i)).sort((a, b) => off(a) - off(b));
+  const show = async (sight, short, seat, cell = fits[(seat * 5) % fits.length]) => {
+    const st = structuredClone(night);
+    st.players.forEach((q, k) => { q.bot = null; if (REVIEW_CAST[k]) q.character = REVIEW_CAST[k]; q.mindset = null; if (k === seat) q.pos = cell; });
+    st.characters['review-officer'] = { ...Object.values(st.characters)[0], id: 'review-officer', name: 'Rostova', short: 'Rostova', model: 'rostova' };
+    Object.assign(st, { cur: seat, phase: 'idle', scouting: null });
+    play.loadState(st);
+    renderPlay();
+    snapDread();
+    await wait(900);
+    await new Promise((done) => { if (!play.findScene({ kind: 'observation', code, seat, cell, shown: cell }, () => {}, { sight: sight.id, short, onEnd: done, patience: 20 })) done(); });
+    await wait(1500);
+  };
+  const all = findSights(code);
+  if (only) await show(all.find((s) => s.id === only[0]), !!only[1], only[2] ?? 0, only[3]);
+  else { for (const k of [0, 1, 2]) if (game?.review) await show(all[k % all.length], false, k); if (game?.review) await show(all[0], true, 0); }
   if (!game?.review) return;                                 // (left for the title meanwhile)
   game = null;
   showTitle();

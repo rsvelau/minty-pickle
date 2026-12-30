@@ -1,0 +1,84 @@
+// How a clue is found (docs/EVIDENCE_ART.md, "Finding it"): its clip, act and shot are there, it's short, it plays right
+// through, and the place is as it was afterwards.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import * as THREE from 'three';
+import { OBSERVATIONS } from '../src/game/cards/evidence.js';
+import { FIND, FINDS, findClip, findFor, findSight, findSights, leadOf } from '../src/play/findSights.js';
+import { ACTS } from '../src/play/eventActs.js';
+import { createEventStage } from '../src/play/eventStage.js';
+import { SHOTS } from '../src/play/eventSights.js';
+import { CLUES, buildClue, createClueKit } from '../src/render/clues.js';
+import { handPropOf, propBuilt } from '../src/render/handProps.js';
+import { createCharacters, EVENT_LIBRARY_9 } from '../src/render/characters.js';
+
+const file = async (f) => { const b = await readFile(new URL(f, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
+async function someone() {
+  const chars = createCharacters(), lib = await file('../public/models/investigators/event-clips-9.glb');
+  assert.ok(lib.byteLength <= 450 * 1024);
+  await chars.fromBuffer('inv:a', await file('./fixtures/placeholder-investigator.glb'));
+  await chars.fromBuffer(EVENT_LIBRARY_9, lib);
+  return { chars, ch: chars.make('inv:a', { keepStatic: true }) };
+}
+
+test('every way of finding a clue has its clip, its act and its shot, and is over in a few seconds', async () => {
+  const { ch } = await someone(), all = Object.entries(FINDS).flatMap(([code, l]) => l.map((s) => [code, s]));
+  assert.equal(new Set(all.map(([, s]) => s.id)).size, all.length);
+  for (const [code, s] of all) {
+    assert.equal(s.visual, OBSERVATIONS[code].visual, s.id);
+    assert.ok(ACTS[s.act] && SHOTS[s.shot]?.turns.length, s.id);
+    assert.ok(!s.gear || propBuilt(handPropOf(s.gear)), s.id);
+    assert.equal(findSight(s.id), s);
+    for (const [short, most] of [[false, 7.5], [true, 4]]) {
+      const clip = findClip(s, short);
+      assert.ok(ch.has(clip), clip);
+      const len = ch.actions[clip].getClip().duration;
+      assert.ok(len + leadOf(s, short) <= most, `${clip}: ${len}`);
+      for (const at of Object.values(ch.events[clip])) assert.ok(at < len, clip);
+    }
+  }
+});
+
+test('a clue found again is found another way, if it has one; a Lair or an Attack has none', () => {
+  for (const code of Object.keys(FINDS)) {
+    const n = findSights(code).length;
+    assert.equal(new Set(Array.from({ length: n }, (_, k) => findFor('observation', code, k))).size, n);
+  }
+  assert.equal(findFor('lair', 'UD'), null);
+  assert.equal(findFor('attack', 'M'), null);
+  assert.equal(findFor('observation', 'none'), null);
+});
+
+test('Eyes in the Dark: the window goes black, they watch, they go, and it is an ordinary window again', async () => {
+  assert.ok(CLUES.eyeshine.passing, 'nothing of it stays on the board');
+  const [sight] = FINDS.EY;
+  for (const variant of [0, 1, 2, 3]) for (const short of [false, true]) {
+    const { chars, ch } = await someone(), group = new THREE.Group();
+    const clue = buildClue(createClueKit(), 'eyeshine', { edge: 'window', variant });
+    const { show } = clue.ctx, stage = createEventStage({ group, characters: { ...chars, propPart: () => null }, terrainify: () => {} });
+    const scene = stage.start({ id: FIND, ch, at: new THREE.Vector3(), yaw: 0, sight, clip: findClip(sight, short), lead: { clip: 'Walk', secs: leadOf(sight, short) }, out: { clue: { show, away: 1.2 } } });
+    group.add(ch.root);
+    let darkest = 0, faced = 0, t = 0;
+    const places = new Set();
+    let glass = null;
+    clue.group.traverse((o) => { if (o.isMesh) glass = o; });
+    assert.ok(Math.abs(ch.body.position.x) > 0.05, 'they start off to one side');
+    for (; !scene.over && t < 12; t += 0.05) {
+      ch.update(0.05); scene.tick(0.05); if (scene.over) break;
+      clue.tick(t);
+      darkest = Math.max(darkest, show.dark);
+      for (const k of ['dark', 'lid', 'far']) assert.ok(show[k] >= 0 && show[k] <= 1, `${k} ${show[k]}`);
+      if (show.lid > 0.5) { places.add(show.eyes); assert.ok(show.dark > 0.3, 'never eyes on a lit window'); }
+      if (show.lid > 0.6 && Math.abs(ch.body.rotation.y) < 0.01 && !scene.leading) faced += 0.05;
+    }
+    assert.ok(scene.over, 'it ends');
+    assert.equal(darkest, 1);
+    assert.deepEqual([...places], [0, 2], 'two panes, one after the other');
+    assert.ok(faced > 0.4, 'faced, they stay a moment');
+    assert.equal(show.dark, 0); assert.equal(show.lid, 0);
+    assert.ok(show.mist.every((x) => x < 0.05), `${show.mist}`);
+    assert.equal(glass.visible, show.mist.some((x) => x > 0.01));
+    assert.equal(ch.body.position.length(), 0);
+  }
+});

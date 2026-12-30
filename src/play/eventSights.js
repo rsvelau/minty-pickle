@@ -174,6 +174,8 @@ export const SHOTS = {
   'attack-lifted': { turns: [0.7, -0.7, 0.4, -0.4, 1.05, -1.05, 1.4, -1.4], up: 1.15, size: 1.5, ahead: 0 },
   'attack-weighed': { turns: [0.8, -0.8, 0.5, -0.5, 1.15, -1.15, 1.5, -1.5], up: 0.8, size: 1.25, ahead: 0.15 },
   'attack-rise': { turns: [2.3, -2.3, 2, -2, 1.7, -1.7, 2.6, -2.6, 1.3, -1.3], up: 1.05, size: 1.7, ahead: 0.7 },
+  // A clue found (findSights.js): at a window, from behind their shoulder, on the side they came from.
+  'find-window': { turns: [2.45, 2.25, 2.7, 2, -2.45, -2.25, -2.7, -2, 3.1], up: 1.36, size: 1.2, ahead: 0.6, left: 0.3 },
   global: { turns: FRONT, up: 1.15, size: 0.98, ahead: 0.1 },
   'police-patrol': { turns: FRONT, up: 1.15, size: 1, ahead: 0.1 },
   'rescue-helicopter': { turns: FRONT, up: 1.25, size: 1.25, ahead: 0 },

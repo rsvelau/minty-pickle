@@ -8,6 +8,21 @@ detail moving.
 Each clue turns up only where it makes sense (designer, 2026-12-17): its **Place** line below says where, and
 a clue on a door, a wall or a window dresses the board's own (rule 6).
 
+**Finding it** (designer, 2026-12-30: "every evidence type should have one or more character animations for when they
+discover it"). When a clue turns up, whoever found it acts it out, as with an Event (docs/EVENT_SCENES.md: the full
+version the first time on a device, then a short one; companions have the short one; a tap ends it), and then the
+Casebook has it.
+- `src/play/findSights.js` has the ways of finding each clue (several to a clue are taken in turn), `findActs.js` what
+  happens in them, `tools/blender/make_event_anims_9.py` the clips (`event-clips-9.glb`, 450 KB at most), and
+  `eventSights.js` SHOTS the camera. A clue with none yet is simply there, as before.
+- The clue is the real one at its real place (`discoveries.stage()`): its `prop` puts what the act may set in `c.show`.
+  Whoever found it is put before it on a cut, where there's clear floor, and back after; if its picture is in another
+  space, that's where the scene is (no trail then).
+- A clue marked `passing` leaves nothing on the board. The others stay, as they are.
+- About 8 seconds at most, and 4 for the short one. It must be true of every holder, and never hint which.
+- See one: Extras → Cutscenes → Evidence, or `__reviewFinds('EY', ['eyes', short 0/1, seat, space])`.
+- Done: EY. To do: PA, CM, GL, and every clue after them as it is redesigned.
+
 **See them:** run `npx vite --port 5179` and open `/tools/clue-sheet/` for all 29, moving: each against a
 stand-in for the board's door, wall or window where it dresses one, and both stagings of a clue that has two.
 Add `?t=4` to freeze the clock and `?only=<visual>` for one at a time. `docs/evidence-art/clue-sheet.png` is a
@@ -189,18 +204,19 @@ says why each holder leaves it, so the picture can be checked against every one.
   Wendigo; the Shadow People; the Gremlin family (eyes in the dark of a machine); the Corrupted Yaksha.
 - **Place:** a space with a window on one side, in a room or out of doors (a door until 2026-12-30). At the board's own
   window.
-- **Picture (redesigned 2026-12-30, awaiting the designer's approval; `src/render/clues/eyeshine.js`):** every pane of the
-  window gone black, whatever is lit behind it, with old dirt run down it, and one small, dim pair of wet, lidded eyes
-  at the glass, higher than a man's. **Eyes need a great deal of dark round them** (designer: at a door, against lit
-  wood and plaster, they looked goofy). One pair at a time, so it may be one thing or several. Nothing of a face.
-  From the other side of the window there is nothing, and the room keeps its own light.
-- **Wrong detail / beat:** they close, and at once open in another pane down by the sill, then in a third, level with
-  yours, where the head slowly tips over (12 s). Their breath clouds the glass and is still there after they have gone.
-  They turn after the camera a moment late.
-- **On the board:** fitted to that building's bars (the high pair in the little panes over a transom, if it has one);
-  the bars stand in front; it comes down with the walls, and a hole broken in the same glass stays a hole. Where a
-  map has no window (or an old save has the clue at a door) they show in a patch of dark in the middle of the space.
-- **Cost:** 4 triangles, 1 draw call and the stain, no texture, nothing to download: it is all in the glass's shader.
+- **Picture (redesigned 2026-12-30, awaiting the designer's approval; `src/render/clues/eyeshine.js`):** only there while
+  it is being found; the window is an ordinary one before and after. Every pane goes black, whatever is lit behind it,
+  the dark spreading like smoke from where the eyes are, with old dirt run down it and one pair of wet, lidded eyes at
+  the glass. **Eyes need a great deal of dark round them** (designer: at a door, against lit wood and plaster, they
+  looked goofy). One pair at a time, so it may be one thing or several. Nothing of a face. From the other side of the
+  window there is nothing, and the room keeps its own light.
+- **Finding it (`Find_Eyes`; 8 s, then 4 s):** they walk along the window, watched from higher than a man's eyes. The eyes
+  close, and are open again in the next pane, where they stop. They feel it, look round, and turn on it with the
+  flashlight. It holds still a moment, its head going over; then it draws back into the dark and is gone, the dark
+  closes after it, and there is the room again, with a little breath on the glass that fades.
+- **On the board:** nothing stays (`passing`): the Casebook has it. Fitted to that building's bars (the high pair in the
+  little panes over a transom, if it has one). With no window (an old save, a map without one) only the card says it.
+- **Cost:** 4 triangles, 1 draw call, no texture; the clip library is 14 KB.
 
 ### CK Every Clock Stopped · `stoppedClocks` · 6 sets
 *Every clock in the building stopped at the same minute, as for a death. No one here has died. Yet.*

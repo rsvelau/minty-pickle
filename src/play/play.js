@@ -31,11 +31,11 @@ import { createLocalSession } from '../game/session.js';
 import { holes } from '../render/brokenGlass.js';
 import { createDiscoveries, PAINT } from '../render/discoveries.js';
 import { createMonsterModels } from '../render/monsterModels.js';
-import { createCharacters, SOCKET_SCALE, CLIP_FALLBACK } from '../render/characters.js';
+import { createCharacters, SOCKET_SCALE, CLIP_FALLBACK, strideTimeScale } from '../render/characters.js';
 import { CHARACTER_BY_ID } from '../game/cards/characters.js';
 import { tutorialSetup } from '../game/tutorialNight.js';
 import { skillClip, abilityClip, ACTION_CLIP, TWO_HANDED, moveClips, SYNERGY_CLIP } from './skillAnims.js';
-import { heldPropOf, propGrow, KIT, SIGNATURE } from '../render/handProps.js';
+import { handPropOf, heldPropOf, propGrow, KIT, SIGNATURE } from '../render/handProps.js';
 import { CURSE, CURSED_PROPS } from './cursedSights.js';
 import { OFFERS, offerClip, offerClips, offerPart } from './offers.js';
 import { BOARDING, OPPORTUNITY_PROPS } from './opportunitySights.js';
@@ -53,6 +53,7 @@ import { ATTACK, attackClips, attackLine, attackSight, attackSightFor, falls } f
 import { HAZARDS, HAZARD_PROPS, hazardCells } from './hazardSights.js';
 import { createHazardProps } from './hazardProps.js';
 import { createEventStage } from './eventStage.js';
+import { FIND, PACE, findClip, findFor, findSight, leadOf } from './findSights.js';
 import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 import { TIER_INFO } from '../game/attackTiers.js';
@@ -1596,7 +1597,7 @@ export function createPlay({
   // What the rules have done already and the scene hasn't come to yet: it shows at the clip's event of that name ('hurt' one
   // blow at a time), or when the scene ends. False when there's no such scene: show it now.
   function later(seat, kind, fn) {
-    const c = [scenes.cur, scenes.wait].find((x) => x && x.seat === seat && (x.answered || x.id === CURSE.id || x.id === ATTACK || TOWN[x.id]));
+    const c = [scenes.cur, scenes.wait].find((x) => x && x.seat === seat && (x.answered || x.id === CURSE.id || x.id === ATTACK || x.id === FIND || TOWN[x.id]));
     if (!c || view.cutting) return false;
     (c.later ??= []).push({ kind, fn });
     return true;
@@ -1630,6 +1631,43 @@ export function createPlay({
     lastHow = sight.how;
     w.later = [{ kind: 'hurt', fn: (end) => { if (!end && scenes.cur && falls(e.outcome)) { scenes.cur.fell = 0; scenes.cur.out.fell = true; } strike(!end); } }];
     if (scenes.wait || scenes.cur) scenes.more.push(w); else scenes.wait = w;
+    return true;
+  }
+  // A clue, as it's found (docs/EVIDENCE_ART.md, "Finding it"). `found`: the Casebook has it, once they've seen what they saw.
+  // False when that clue has no scene, or there's nowhere to have it.
+  let finds = 0;
+  function findScene(e, found, opts = {}) {
+    const sight = opts.sight ? findSight(opts.sight) : findFor(e.kind, e.code, (g()?.turn ?? 0) * 31 + e.cell + finds++), at = e.shown >= 0 ? e.shown : e.cell;
+    if (!sight || !(e.seat >= 0) || view.cutting || !group.visible) return false;
+    const w = { seat: e.seat, cell: e.cell, id: FIND, sight, short: opts.short ?? (botSeat(e.seat) || undefined), onEnd: opts.onEnd, patience: opts.patience, since: performance.now(), out: { at, kind: e.kind, code: e.code }, later: [{ kind: 'end', fn: found }] };
+    if (sight.gear) characters.want(gearOf(sight)).catch(() => {});
+    if (scenes.wait || scenes.cur) scenes.more.push(w); else scenes.wait = w;
+    return true;
+  }
+  const gearOf = (sight) => `prop:${handPropOf(sight.gear).model}`;
+  // They're put before it on the cut (and back after): as near as there's floor for them, and room to walk in from their left.
+  function toFind(w, short) {
+    const clue = discoveries.stage({ cell: w.out.at, visual: w.sight.visual, kind: w.out.kind, code: w.out.code, lair: false }), a = view.actors[w.seat];
+    if (!clue) return false;
+    const x = clue.show.spots?.[2][0] ?? 0, full = leadOf(w.sight, short), pieces = piecesNear(clue.at(0, 2), m(6)), side = clue.face - Math.PI / 2;
+    let best = null;
+    // (Clear where they stop, and all the way there: looked along from where they set out, for a ray from inside a seat misses it.)
+    look: for (const [lead, less] of [[full, 0], [full * 0.55, 0.4]]) for (const z of w.sight.off) for (const dx of [0, 0.4, 0.8, 1.3]) {
+      const far = PACE * lead, x0 = x + dx - far;
+      if (x0 < -3 || x + dx > 2.9) continue;
+      let k = dx * 0.5 + (z - w.sight.off[0]) * 0.4 + less;
+      if (best && k >= best.k) continue;
+      const at = clue.at(x + dx, z);
+      k += hemmed(at, clue.face, pieces, [0.45, 0.4, 0.35, 0.35]);
+      if (!best || k < best.k) k += hemmed(clue.at(x0, z), side, pieces, [far + 0.35, 0.3, 0, 0]);
+      if (!best || k < best.k) best = { k, at, z, lead };
+      if (best.k === 0) break look;
+    }
+    best ??= { at: clue.at(Math.min(2.6, Math.max(x, 0)), w.sight.off[0]), z: w.sight.off[0], lead: full * 0.55 };
+    w.out.lead = best.lead;
+    w.home = { at: a.at.clone(), face: a.face, vis: a.vis };
+    a.at.copy(best.at); a.face = clue.face;
+    w.out.clue = clue; clue.away = best.z - 0.1;
     return true;
   }
   const attackOf = (mid) => [scenes.cur, scenes.wait, ...scenes.more].find((c) => c?.out?.riser !== undefined && c.out.riser === mid);
@@ -1688,7 +1726,7 @@ export function createPlay({
     return true;
   }
   const acting = () => !!scenes.wait || scenes.more.length > 0 || (!!scenes.cur && !scenes.cur.scene.held);
-  const clipOf = (w, short) => (w.id === ATTACK ? attackClips(w.sight, w.out, short)[0] : w.board ? BOARDING.clips[short ? 'short' : 'full'] : w.id === CURSE.id ? CURSE.clip : OFFERS[w.id] ? offerClip(w.id, 'find', short, w.sight) : TOWN[w.id] ? townClip(w.id, w.out, short) : clipFor(w.id, w.sight, short));
+  const clipOf = (w, short) => (w.id === FIND ? findClip(w.sight, short) : w.id === ATTACK ? attackClips(w.sight, w.out, short)[0] : w.board ? BOARDING.clips[short ? 'short' : 'full'] : w.id === CURSE.id ? CURSE.clip : OFFERS[w.id] ? offerClip(w.id, 'find', short, w.sight) : TOWN[w.id] ? townClip(w.id, w.out, short) : clipFor(w.id, w.sight, short));
   // What came of it, under the scene: once.
   function sceneSays(c) {
     if (!c.says) return;
@@ -1890,11 +1928,14 @@ export function createPlay({
     scenes.struck = w.id === ATTACK;     // (filmScene: a little more light on them in the dark)
     const a = view.actors[w.seat], f = figures[w.seat], ch = f?.fig.userData.character;
     if (!a?.at || !ch || ch.dead || a.vis !== w.cell) { flushScene(w); w.onEnd?.(); return; }
-    const short = w.short ?? !firstTime(w.id === ATTACK ? `${w.id}:${w.sight.how}` : `${w.id}:${w.sight.id}`);
+    const short = w.short ?? !firstTime(w.id === FIND ? `${FIND}:${w.sight.id}` : w.id === ATTACK ? `${w.id}:${w.sight.how}` : `${w.id}:${w.sight.id}`);
     // Turned to the open side nearest the way they already face: room for the stand, and for the camera.
     const open = filmSides(grid, w.cell, a.face ?? 0, unlockedFn(g(), board)).map(([dx, dy]) => Math.atan2(dx, dy));
     const off = (y) => Math.abs(((y - (a.face ?? 0) + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-    if (open.length && w.id === ATTACK) {
+    if (w.id === FIND) {
+      if (!toFind(w, short)) { flushScene(w); w.onEnd?.(); return; }
+      f.fig.position.copy(a.at);
+    } else if (open.length && w.id === ATTACK) {
       // Room to be thrown about in: where they stand if it's clear, or the clearest part of the space. (Back after.) None: they hardly move.
       const pieces = piecesNear(a.at, m(6)), was = a.at.clone(), mid = centreOf(w.cell), need = ROOM[w.sight.how] ?? ROOM.rest;
       const spots = [[0, 0], ...[0, -0.22, 0.22].flatMap((x) => [0, -0.22, 0.22].map((z) => [mid.x + x - was.x, mid.z + z - was.z]))];
@@ -1941,7 +1982,7 @@ export function createPlay({
     // The survivor stays where the scene has them, until they're on their feet and following.
     if (w.sv) { const [x, z] = SURVIVORS[w.id].at, sin = Math.sin(a.face), cos = Math.cos(a.face); view.found.set(w.sv, { x: a.at.x + m(x * cos + z * sin), y: a.at.y, z: a.at.z + m(z * cos - x * sin), face: a.face + SURVIVORS[w.id].turn }); }
     // At a door: they're there on the cut, and back after. (None that will do: only what it did.)
-    let at = w.cell;
+    let at = w.id === FIND ? w.out.at : w.cell;
     if (TOWN[w.id]?.door) {
       const d = doorPose(townDoors(w), w.cell, TOWN[w.id].door);
       if (!d) { flushScene(w); sceneSays(w); w.onEnd?.(); return; }
@@ -1953,9 +1994,10 @@ export function createPlay({
     const clip = clipOf(w, short);
     // Hiding where someone else found it: they go in from where it opens (on the cut).
     if (w.hides) { a.at.copy(hz.feet); f.fig.position.copy(a.at); f.fig.rotation.y = a.face; }
-    const scene = eventStage.start({ id: w.id, ch, at: a.at, yaw: a.face, sight: w.sight, clip, hold: w.hides || w.board ? null : OFFERS[w.id]?.clips.hold, then: w.id === ATTACK ? attackClips(w.sight, w.out, short).slice(1) : w.hides ? [offerClip(w.id, 'use', true)] : [],
+    const lead = w.id === FIND && w.out.lead ? { clip: 'Walk', secs: w.out.lead, rate: strideTimeScale(PACE, ch.stride, ch.actions.Walk.getClip().duration) } : null;
+    const scene = eventStage.start({ id: w.id, ch, lead, at: a.at, yaw: a.face, sight: w.sight, clip, hold: w.hides || w.board ? null : OFFERS[w.id]?.clips.hold, then: w.id === ATTACK ? attackClips(w.sight, w.out, short).slice(1) : w.hides ? [offerClip(w.id, 'use', true)] : [],
       name: g()?.players[w.seat]?.name, likeness: () => likeness(a, ch), far: hz ? Math.hypot(hz.at.x - a.at.x, hz.at.z - a.at.z) / m(1) : undefined, open: w.board ? truckView.obj?.open : hz?.open, level: hz?.level, eye: camera, out: w.out, on: (name) => scenes.cur && happened(scenes.cur, name) });
-    if (!scene) { flushScene(w); w.onEnd?.(); return; }
+    if (!scene) { w.out.clue?.end(); if (w.home) Object.assign(a, w.home); flushScene(w); w.onEnd?.(); return; }
     f.fig.rotation.y = a.face;
     const torch = f.fig.userData.torch;
     if (torch) torch.visible = false;
@@ -1985,7 +2027,7 @@ export function createPlay({
       const a = view.actors[w.seat], late = performance.now() - w.since > (w.patience ?? ACT_WAIT) * 1000;
       const ch = figures[w.seat]?.fig.userData.character;
       const free = !running(a) && ch && figures[w.seat].dressed === seatChoice(w.seat) && !ch.busy() && !view.hold && !shot.cur && !shot.out && !view.watch && !drops.length
-        && !(furnished.wait > 0) && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipOf(w, true), out: w.out }) && townReady(w) && (!(HAZARDS[w.id] || w.id === HIDING) || !!thingOf(w)) && (!w.board || !!truckView.obj);
+        && !(furnished.wait > 0) && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipOf(w, true), out: w.out }) && townReady(w) && (!w.sight.gear || characters.has(gearOf(w.sight))) && (!(HAZARDS[w.id] || w.id === HIDING) || !!thingOf(w)) && (!w.board || !!truckView.obj);
       if (free) startScene(w); else if (late) { scenes.wait = null; flushScene(w); w.onEnd?.(); }
     }
     if (!c) return;
@@ -2009,6 +2051,7 @@ export function createPlay({
     document.body.classList.remove('combat-cam');
     c.scene.stop();
     c.visit?.end();
+    c.out?.clue?.end();
     if (c.id === 'peculiar-mirror') showLink(c.cell, true);
     if (c.id === 'hidden-passage') showLink(c.cell, true, 'hole');
     sceneSays(c);
@@ -2018,7 +2061,7 @@ export function createPlay({
     if (c.board) { truckView.obj?.open(0); const a = view.actors[c.seat]; if (a?.at && !running(a)) a.at = standAt(c.seat, a.vis); }
     if (inside(c.seat) || aboard(c.seat)) figures[c.seat].fig.visible = false;     // (gone from sight already: not back for a frame)
     const ch = figures[c.seat]?.fig.userData.character;
-    if (ch?.oneShot && /^(React|Find|Hold|Use|Leave|Bar|Board|Omen|Blow|Ward|Feeble|Rise)_/.test(ch.oneShot.name)) ch.stopShot();
+    if (ch?.oneShot && /^(React|Find|Hold|Use|Leave|Bar|Board|Omen|Blow|Ward|Feeble|Rise)_|^Walk$/.test(ch.oneShot.name)) ch.stopShot();
     if (c.filmed && view.film?.kind === 'search') { if (c.back) dip(); else endFilm(); }
     flushScene(c);
     c.onEnd?.();
@@ -3267,10 +3310,10 @@ export function createPlay({
           view.shownFinds = Math.max(view.shownFinds, (g()?.mystery?.found.findIndex((f) => f.cell === e.cell && f.code === e.code) ?? -1) + 1);
           refreshDiscoveries();
           // Its picture is somewhere else (game/cluePlaces.js): the camera follows the trail there, then comes back.
-          if (e.shown >= 0 && e.shown !== e.cell) view.clueTrail = { from: e.cell, to: e.shown, start: performance.now() };
+          if (e.shown >= 0 && e.shown !== e.cell && !findFor(e.kind, e.code)) view.clueTrail = { from: e.cell, to: e.shown, start: performance.now() };
           onEvidence({ ...e, player: g()?.players[e.seat] });
           };
-          if (!later(e.seat, 'reveal', show)) show();
+          if (!findScene(e, show) && !later(e.seat, 'reveal', show)) show();
           break;
         }
         case 'attacked':
@@ -4358,7 +4401,7 @@ export function createPlay({
     closeUp,   // the combat close-up, for checking it
     stage,
     state, session, board, roll, reset, setStartMode, startTutorial, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
-    hazardAt, boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, acting, eventScene, reviewAttack, driveReview, skipScene, sceneNow: () => (scenes.cur ? { stage: scenes.cur.scene.stage, t: scenes.cur.scene.t, sight: scenes.cur.sight.id, short: scenes.cur.short } : null), filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
+    hazardAt, boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, acting, eventScene, findScene, reviewAttack, driveReview, skipScene, sceneNow: () => (scenes.cur ? { stage: scenes.cur.scene.stage, t: scenes.cur.scene.t, sight: scenes.cur.sight.id, short: scenes.cur.short } : null), filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
     midnight: () => (g() ? isMidnight(g()) : false),

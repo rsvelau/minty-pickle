@@ -19,6 +19,7 @@ this file is the working guide.
 - Alchemy: recipes and who knows them in `src/game/cards/recipes.js`, crafting in `src/game/obolcraft.js`, the brews' effects in `src/game/brews.js` (docs/ALCHEMY.md).
 - Event scenes (`src/play/eventSights.js`, `eventStage.js`): what an Event card shows and how its investigator reacts; read
   `docs/EVENT_SCENES.md` first (a sight must never look like evidence).
+- Evidence being found (`src/play/findSights.js`, `findActs.js`): `docs/EVIDENCE_ART.md` "Finding it" (every clue gets one; true of every holder).
 - Attack Obol scenes (`src/play/attackSights.js`, `attackActs.js`): `docs/ATTACK_SCENES.md` (never show the attacker, never hint at the monster).
 - Cutscenes (`src/app/cutscene.js`, scenes in `src/play/cutscenes.js`): read `docs/CUTSCENES.md` before adding or
   changing one (the ground probe, the shadow reach and redraws, `userData.ground` on walkable surfaces, grounded clips).

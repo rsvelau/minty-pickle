@@ -134,8 +134,9 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
   // `name`: whose scene it is; likeness(): a canvas of their face; on(event): each of the clips' events as it comes.
   // A Hazard is what stays on the board: `far` metres ahead of them, and open(k) opens it (hazardProps.js).
   // So does a Hiding Spot. `then`: clips to follow `clip`.
+  // `lead`: { clip, secs }: a gait they come in on before it (the act moves them: kit.place).
   // With a `hold` clip it doesn't end there: it is `held` on that until next() gives it the rest of the scene.
-  function start({ id, ch, at, yaw, sight, clip, hold = null, name = '', likeness = null, on = () => {}, far = AHEAD, open = () => {}, level = () => 1, then = [], eye = null, out = {} }) {
+  function start({ id, ch, at, yaw, sight, clip, hold = null, name = '', likeness = null, on = () => {}, far = AHEAD, open = () => {}, level = () => 1, then = [], lead = null, eye = null, out = {} }) {
     if (!ready({ id, ch, sight, clip, out })) return null;
     const root = new THREE.Group();
     root.position.copy(at); root.rotation.y = yaw; root.scale.setScalar(m(1));
@@ -148,7 +149,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     const flying = [], held = [], done = {},
       told = new Set(), own = [], lamp = [], people = [];
     const eyes = new THREE.Vector3();
-    let t = 0, over = false, tail = 0, seed = 7, waiting = false, queue = [...then];
+    let t = 0, over = false, tail = 0, seed = 7, waiting = false, queue = lead ? [clip, ...then] : [...then], leading = lead;
     // What the acts work with (metres, in the scene's frame: x to their left, y up, z ahead of them).
     const kit = {
       id, out, sight,
@@ -196,6 +197,9 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
       place: (z, y, turn, seen = true, x = 0) => { ch.body.position.set(m(x), m(y), m(z)); ch.body.rotation.y = turn; ch.body.visible = seen; },
       // Turn something in the scene to their eyes (its front is +z).
       toEyes: (o) => { const h = ch.aimBones?.head; if (h) { h.getWorldPosition(eyes); eyes.y += m(0.08); o.lookAt(eyes); } },
+      // Coming in still (`lead`). Where their head is in the world.
+      get leading() { return !!leading; },
+      headAt: (out) => (ch.aimBones?.head ?? ch.root).getWorldPosition(out),
       // Where their head is; how long the clip on now is.
       head: (out) => { const h = ch.aimBones?.head; return h ? kit.where(h, out) : out.set(0, 1.6, 0); },
       len: () => ch.actions[clip].getClip().duration,
@@ -231,7 +235,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     function tick(dt) {
       if (over) return;
       if (waiting && ch.oneShot?.name !== hold) ch.play(hold);       // (something cut in: a flinch)
-      const os = !waiting && ch.oneShot?.name === clip ? ch.oneShot : null;
+      const os = !waiting && !leading && ch.oneShot?.name === clip ? ch.oneShot : null;
       t = os ? Math.max(t, os.action.time) : t + dt;
       for (const p of people) {
         p.ch.update(dt, {});
@@ -256,6 +260,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
           f.o.rotation.set(f.flat ?? -Math.PI / 2, 0, f.o.rotation.y);       // flat on the ground, words up
         }
       }
+      if (leading) { if (t >= leading.secs) { leading = null; play(queue.shift()); } return; }
       if (t >= ch.actions[clip].getClip().duration - 0.02) { tail += dt; if (waiting) return; if (hold) rest(); else if (queue.length) play(queue.shift()); else if (tail >= kit.tail) stop(); }
     }
     function tell() { for (const n of Object.keys(ev)) if (t >= ev[n] && !told.has(n)) { told.add(n); on(n); if (over) return; } }
@@ -296,7 +301,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
     }
     // Somewhere else, on a cut.
     function move(to, face) { root.position.copy(to); root.rotation.y = face; }
-    ch.play(clip);
+    if (lead) { ch.play(lead.clip); ch.oneShot.action.timeScale = lead.rate ?? 1; } else ch.play(clip);
     act(0, 0);
     return { tick, stop, rest, next, move, did: (name) => !!done[name] || (ev[name] !== undefined && t >= ev[name]), get held() { return waiting; }, get stage() { return kit.stage; }, root, get over() { return over; }, get t() { return t; }, sight };
   }
