@@ -133,7 +133,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | CK Every Clock Stopped | approved 2026-12-30, with its scene |
 | WT Drag Marks to the Water | approved 2026-12-30, with its scene |
 | OF Offerings Licked Clean | approved 2026-12-30, with its scene |
-| HL A Hollow Body | built with its scene, awaiting approval |
+| HL A Hollow Body | approved 2026-12-30, with its scene |
 
 ## Palette
 
@@ -285,8 +285,7 @@ says why each holder leaves it, so the picture can be checked against every one.
   their mouth; it sinks to the bowls, and the camera goes slowly in on them (`show.zoom`, `show.close`). Nothing is touched.
 
 ### HL A Hollow Body · `hollowShape` · 4 sets
-*Someone asleep, the covers up to their chin. It is only the outside of them.* Rebuilt 2026-12-30 (designer: true of every holder),
-awaiting approval; `src/render/clues/hollowShape.js`.
+*Someone asleep, the covers up to their chin. It is only the outside of them.* Rebuilt 2026-12-30 (designer: true of every holder); `src/render/clues/hollowShape.js`.
 - **Fits:** the Skinwalker (a skin it climbed out of); the Aswang (the false body it leaves so nobody misses them); the Pishtaco (emptied
   out, and tucked back in); the Manananggal (what she leaves at home; the split is widest low down, by the waist). Not the Kage-onna: she has A Doorway That Repeats now.
 - **Place:** in a room; along a plain wall if it has one, else free in the middle. Furniture there makes way.
