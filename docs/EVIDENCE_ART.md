@@ -135,6 +135,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | OF Offerings Licked Clean | approved 2026-12-30, with its scene |
 | HL A Hollow Body | approved 2026-12-30, with its scene |
 | IR Mirrors Turned to the Wall | approved 2026-12-30, with its scene |
+| GS Grave Soil Indoors | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -317,15 +318,20 @@ says why each holder leaves it, so the picture can be checked against every one.
   nothing may stand in the mirror but whoever looks.
 - **Budget:** ~940 triangles, 5 draw calls and the ground stain, one 512 px texture.
 
-### GS Grave Soil Indoors · `graveSoil` · 6 sets
+### GS Grave Soil Indoors · `graveSoil` · 12 sets (6 families)
 *Churchyard earth across the floor, with a splinter of coffin wood in it.*
-- **Fits:** the risen dead and the grave-haunters: the Strigoi, the Shade, the Ankou, the Jiangshi, the Ghūl,
-  the Nachzehrer.
-- **Place:** in a room.
-- **Picture:** clods of dark earth trailing across the floor, with a pale splinter of coffin wood and a
-  wilted funeral lily.
-- **Wrong detail / beat:** the last clod rolls on along the trail, by itself, and stops (5 s).
-- **Placeholder:** a clod trail, the splinter, a lily, the rolling clod.
+- **Fits:** the risen dead and the grave-haunters: the Strigoi, the Shades (all of them), the Ankou, the Jiangshi, the Ghūl, the
+  Nachzehrer. Something that belongs in a grave has brought the grave with it.
+- **Place:** in a room, in the middle of the floor; the furniture makes way.
+- **Picture:** black earth spread as deep as a mattress, and somebody's shape pressed into it, damp and smooth: head, shoulders,
+  hips and heels, one arm over them. A split length of coffin with its brass handle on; brown lilies tied with black, slid off to the side.
+- **Wrong detail / beat:** a few beetles come up in the hollow, cross it and dig in again (13 s). (Not a clod rolling along by itself: no
+  footsteps of anything unseen, designer, 2026-12-30.)
+- **Finding it** (`findSoil`, 7 s): the light goes up along it, and it is a body's shape; they kneel and put a hand where the chest was. It comes
+  alive under the hand: beetles and worms, running from the light. They snatch it back, get up and shake it. Sounds: `soil-press`, `soil-crawl`.
+- **Traps:** each part of a body by itself is a doll (the parts are run together: `pressed()`); a wet shine is metal; too soft an edge and nobody is there.
+  Nothing says when they got up, or what they were: no bones, no tracks leading off.
+- **Budget:** ~1,670 triangles, 3 draw calls and the ground stain, one 372 px relief (colour and slopes).
 
 ### FL Flies at a Sealed Door · `sealedFlies` · 3 sets
 *A swarm at a door taped shut long ago. More keep crawling in under it.*

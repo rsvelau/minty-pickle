@@ -36,6 +36,7 @@ import { hollowShape } from './clues/hollowShape.js';
 import { lickedBowl } from './clues/lickedBowl.js';
 import { stoppedClocks } from './clues/stoppedClocks.js';
 import { turnedMirrors } from './clues/turnedMirrors.js';
+import { graveSoil } from './clues/graveSoil.js';
 import { glassOut } from './clues/glassOut.js';
 import { lockedClaws } from './clues/lockedClaws.js';
 import { pawprints } from './clues/pawprints.js';
@@ -221,30 +222,9 @@ export const CLUES = {
   // Beat: the oval one comes slowly round on its twisted cord, and goes back.
   turnedMirrors,
 
-  // GS Grave Soil Indoors: churchyard earth trailed across the floor, a coffin splinter and a funeral lily in it.
-  // Beat: the last clod rolls on a little way by itself, and stops.
-  graveSoil: {
-    paint(g, r) {
-      g.fillStyle = 'rgba(32,22,14,0.7)';
-      for (let k = 0; k < 16; k++) blob(g, 40 + k * 10 + r() * 10, 200 - k * 6 + r() * 14, 5 + r() * 8, r, 8);
-      specks(g, r, 60, 'rgba(25,18,10,0.6)', 30, 120, 170, 110, 2.5);
-    },
-    prop(k, P) {
-      const soil = k.lit('#2a1d12');
-      const clods = [[-2.2, 1.8], [-1.8, 1.6], [-1.3, 1.2], [-0.9, 1.0], [-0.4, 0.7], [0.1, 0.5], [0.6, 0.3], [1.0, 0.1]];
-      clods.forEach(([x, z], i) => k.add(P, new THREE.DodecahedronGeometry(0.1 + (i % 3) * 0.04, 0), soil, x, GROUND + 0.04, z));
-      k.box(P, k.lit('#cdb48a'), 0.06, 0.03, 0.6, -0.6, GROUND, 1.3, 0, 0.6);                 // a splinter of coffin wood
-      const lily = k.group(P, -1.0, GROUND, 0.4, 0.8);
-      k.tube(lily, k.lit('#4a6a2a'), [[0, 0, 0], [0.15, 0.04, 0], [0.35, 0.03, 0.05]], 0.012, 8);
-      k.add(lily, new THREE.ConeGeometry(0.08, 0.22, 6, 1, true), k.lit('#d9d2b8', { side: THREE.DoubleSide }), 0.45, 0.05, 0.05, 0, 0, Math.PI / 2 + 0.3);
-      const rolling = k.add(P, new THREE.DodecahedronGeometry(0.11, 0), soil);
-      return (t) => {
-        const s = t % 6, u = smooth(clamp01((s - 2) / 1.4));
-        rolling.position.set(1.0 + u * 0.9, GROUND + 0.05, 0.1 - u * 0.35);
-        rolling.rotation.z = -u * 6;
-      };
-    },
-  },
+  // GS Grave Soil Indoors: a bed of churchyard earth on the floor, and the hollow of somebody who lay in it.
+  // Beat: a few beetles come up in the hollow, and dig in again.
+  graveSoil,
 
   // FL Flies at a Sealed Door: a swarm at a door no one has opened, tape across it. At the board's own door. Beat:
   // the flies, never still, and a few crawling in under the door.

@@ -173,6 +173,31 @@ function findHollow(kit) {
   };
 }
 
+// Grave Soil Indoors: the light up along the shape in it; a hand where they lay; and it is alive.
+function findSoil(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), off = new THREE.Vector3();
+  const [along, right] = show.prints[stop.print], on = ([a, r], v) => v.set(stop.x - r, 0.05, a + stop.z), chest = [along, right];
+  let beat = null;
+  Object.assign(show, { beat: 0, zoom: 0 });
+  return (dt, t) => {
+    come(kit, t, kit.leading ? 0 : 0.35 * over(t, ev.up, ev.up + 0.45));
+    if (kit.leading) { torch(null, 0, 0); return; }
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); });
+    kit.once('touch', () => { kit.sound('soil-press', { gain: 0.7 }); });
+    kit.once('stir', () => { kit.sound('soil-crawl', { gain: 0.8 }); });
+    kit.once('off', () => { kit.sound('atk-gasp', { gain: 0.7 }); });
+    kit.once('shake', () => { kit.sound('rustle', { gain: 0.6 }); });
+    show.beat = Math.max(0, t - ev.stir);
+    if (t > kit.len() - 0.4) beat?.stop(0.8);
+    const k = over(t, 0, ev.see + 0.1);
+    on(show.body[0], beam).lerp(on(show.body[1], off), over(t, ev.see, ev.kneel - 0.25)).lerp(on(chest, off), over(t, ev.kneel - 0.1, ev.touch - 0.1));
+    torch(beam, 0, k, 1 - 0.5 * over(t, ev.kneel, ev.touch));
+    show.light(beam.z - stop.z, stop.x - beam.x, 1.5 * k);
+    show.zoom = 0.8 * over(t, ev.touch - 0.4, ev.stir + 0.3) * (1 - over(t, ev.up - 0.1, ev.shake + 0.4));
+    kit.lit(0xe0d0b0, 0.005 * k);
+  };
+}
+
 // Mirrors Turned to the Wall: one of them turned round, and looked into; and it turns its back again, on its own cord.
 function findMirrors(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), next = new THREE.Vector3(), deep = stop.z - show.out;
@@ -351,4 +376,4 @@ function findEyes(kit) {
   };
 }
 
-export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findMirrors, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findClaws, findGlass, findClocks, findEyes };

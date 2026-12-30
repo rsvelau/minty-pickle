@@ -364,6 +364,15 @@ def _():                             # one stroke of a tall clock that isn't goi
     m = Mix(4.2)
     m.put(wood(420, .12, .02, .001), 0, .4).put(bell(311, 3.6, 1.5, .0016), .01, .8).put(bell(303, 3.0, 1.1, .0022), .01, .3).put(metal(1240, .4, .07, 18, 6), .01, .1).put(thump(90, .3, .08), 0, .3)
     return room(m.b, 1.6, .22, bright=3000, pre=.02)
+@sound('soil-press', -25, 2, .03)
+def _():                             # a hand going into loose damp earth
+    return body(Mix(.6).put(grains(.32, 120, lambda: grit(500, 2600), lambda t: np.exp(-t / .12)), 0, .9).put(cloth(.25, .02, .08, 200, 1400), 0, .5).put(thump(70, .16, .03), .02, .35).mono, t60=.18, wet=.08)
+@sound('soil-crawl', -23, 1, .02, True)
+def _():                             # a great many small legs in dry crumbs, all at once, thinning out as they dig in; something wet among them
+    d = 2.6; m = Mix(d + .3)
+    for p in (-.5, 0, .5): m.put(grains(d, 85, lambda: grit(2200, 9000), lambda t: min(1, t / .12) * np.exp(-max(0, t - .7) / .75) * (.6 + .4 * abs(np.sin(t * 7 + p * 5)))), 0, .5, p)
+    for t in (.15, .5, .95): m.put(squelch(.22), t + r(-.05, .05), .16, r(-.3, .3))
+    return room(m.b, .3, .1)
 @sound('mirror-turn', -25, 2, .03)
 def _():                             # a heavy frame coming round on a dry cord: fibres creak on the hook, and the wood ticks
     d = 1.0; m = Mix(1.3).put(grains(d, 34, lambda: grit(700, 2600), lambda t: .3 + .7 * np.sin(np.pi * min(1, t / d)) ** 2), 0, .7)

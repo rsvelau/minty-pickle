@@ -140,6 +140,16 @@ def find_clocks():
             (4.36, b(-8, (-10, 0), CHEST, 0.0, k=1.3)), (4.75, b(-5, (-8, 0), CHEST, k=1.0)), (5.1, b(-3, (-4, -24), WARD(0.22, 1.24), k=0.8)), (5.5, b(-3, (-4, -26), WARD(0.2, 1.2), k=0.7)), (5.9, b(-2, (-6, 0), CHEST, k=0.6))]
 
 
+def find_soil():
+    """Up along it with the light: it is somebody's shape. Down on a knee, a hand in the hollow. It stirs. They snatch the hand back, get up, shake it, and look at it."""
+    k = lambda lean, look, R=None, dz=0.0, sh=0.0: _shock(A._kneel(lean, look, R=R or FLAT(), L=KNEEL_LIT(dz)), sh)
+    up = P(H(P(body(6, 0, (12, 0), loc=(0, -0.02, -0.12)), legs("R", 30, 34)), R=WARD(0.26, 1.15), L=LIT(0, -0.12)), {})
+    shake = lambda x, z, look=(24, -6): _shock(H(P(body(-2, 0, look, loc=(0, 0, -0.05)), legs("L", 24, 22, 5)), L=LIT(-0.02, -0.1, 0.32), R=((x, 0.3, z), (0.1, 0.7, -0.7), (0, 0.6, 0.6), (-1, 0.1, -0.5))), 0.8)
+    return [(0.0, stand(3, (12, 0), L=LOW)), (0.35, stand(6, (24, 14), z=-0.03, L=LOW)), (0.7, stand(8, (26, -12), z=-0.03, L=LOW)), (1.2, k(26, (14, -4), FLAT(0.46, 0.4))), (1.5, k(34, (12, 0), FLAT(0.56, 0.18))), (1.8, k(38, (12, 0), FLAT(0.61, 0.09))),
+            (2.15, k(38, (12, 3), FLAT(0.62, 0.07))), (2.5, k(38, (12, -2), FLAT(0.61, 0.07))), (2.75, _shock(k(37, (14, 0), FLAT(0.6, 0.08)), 0.6)), (2.95, k(27, (14, 0), FLAT(0.4, 0.44), sh=1.0)),
+            (3.3, _shock(up, 0.9)), (3.6, shake(-0.22, 1.16)), (3.72, shake(-0.1, 1.08)), (3.84, shake(-0.24, 1.18)), (3.96, shake(-0.12, 1.08)), (4.1, shake(-0.2, 1.2)), (4.5, shake(-0.1, 1.24, (14, -12))), (5.0, shake(-0.16, 1.16, (22, 2))), (5.7, shake(-0.18, 1.08, (20, 4)))]
+
+
 def find_mirrors():
     """The light along the backs of them. They take the oval one by its edge and turn it round; look into it; and let go. It goes back by itself."""
     s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.02, -0.06, 0.32): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
@@ -161,6 +171,7 @@ CLIPS = {
     "Find_Drag": (5.6, {"see": 0.2, "kneel": 0.95, "touch": 1.65, "rise": 1.8, "over": 2.5, "up": 2.95, "search": 3.85, "short": 3.35}, find_drag),
     "Find_Shrine": (6.1, {"see": 0.2, "dart1": 0.6, "dart2": 1.05, "dart3": 1.5, "dart4": 1.95, "shrine": 2.42, "down": 3.35, "zoom": 3.1, "food": 4.2, "draw": 4.5, "short": 3.4}, find_shrine),
     "Find_Hollow": (5.9, {"see": 0.3, "touch": 1.0, "press": 1.25, "grab": 1.72, "drawn": 2.5, "lit": 3.15, "away": 3.92, "fall": 4.15, "flat": 5.5, "short": 3.35}, find_hollow),
+    "Find_Soil": (5.7, {"see": 0.15, "kneel": 1.2, "touch": 1.8, "stir": 2.2, "off": 2.78, "up": 3.2, "shake": 3.6, "search": 4.6, "short": 3.35}, find_soil),
     "Find_Mirrors": (5.7, {"see": 0.2, "touch": 1.0, "turn": 1.25, "faced": 2.2, "lit": 2.6, "off": 3.65, "back": 3.8, "shut": 4.85, "short": 3.35}, find_mirrors),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),
 }

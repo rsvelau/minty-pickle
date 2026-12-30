@@ -33,6 +33,8 @@ export const FINDS = {
     what: 'In a dark corner the light goes from corner to corner, finds a shrine, and sinks to what was set out before it: rows of bowls, licked clean and gone to dust, and the last of them never touched. The candles are burning' }],
   IR: [{ id: 'mirrors', visual: 'turnedMirrors', clip: 'Find_Mirrors', lead: [1.4, 0.5], walk: 'up', act: 'findMirrors', shot: 'find-mirrors', gear: LIGHT, off: [0.62, 0.7], beside: [0], room: [0.1, 0.4, 0.35, 0.35], words: {},
     what: 'They take one of the mirrors by its edge and turn it round. The glass is black, and scratched out where their face should be. They let go, and it turns its back again' }],
+  GS: [{ id: 'soil', visual: 'graveSoil', clip: 'Find_Soil', lead: [1.4, 0.5], walk: 'up', act: 'findSoil', shot: 'find-soil', gear: LIGHT, off: [0.5], beside: [-0.16], room: [1, 0.6, 0.4, 0.4], words: {},
+    what: 'The light goes up along the earth: somebody has lain in it. They kneel and put a hand in the hollow, and it comes alive with beetles and worms, running from the light. They snatch the hand back and shake it' }],
   HL: [{ id: 'hollow', visual: 'hollowShape', clip: 'Find_Hollow', lead: [1.5, 0.6], walk: 'up', act: 'findHollow', shot: 'find-bed', gear: LIGHT, off: [0.2, 0.35], beside: [0, 0.12, -0.12], room: [0.1, 0.6, 0.35, 0.35], words: {},
     what: 'They touch the sleeper’s shoulder to wake them, and it dents like paper. They draw the covers down: it is split down the back like a cocoon. They put the light to it, and the whole shell shines, empty; they pull away, and it folds in on itself' }],
 };
