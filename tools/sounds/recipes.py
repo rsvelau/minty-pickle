@@ -364,6 +364,16 @@ def _():                             # one stroke of a tall clock that isn't goi
     m = Mix(4.2)
     m.put(wood(420, .12, .02, .001), 0, .4).put(bell(311, 3.6, 1.5, .0016), .01, .8).put(bell(303, 3.0, 1.1, .0022), .01, .3).put(metal(1240, .4, .07, 18, 6), .01, .1).put(thump(90, .3, .08), 0, .3)
     return room(m.b, 1.6, .22, bright=3000, pre=.02)
+@sound('mirror-turn', -25, 2, .03)
+def _():                             # a heavy frame coming round on a dry cord: fibres creak on the hook, and the wood ticks
+    d = 1.0; m = Mix(1.3).put(grains(d, 34, lambda: grit(700, 2600), lambda t: .3 + .7 * np.sin(np.pi * min(1, t / d)) ** 2), 0, .7)
+    for t in (.08, .3, .47, .71, .9): m.put(wood(r(330, 520), .12, .02, .002), t + r(-.03, .03), r(.25, .55))
+    return body(m.mono, t60=.25, wet=.1)
+@sound('mirror-knock', -21, 1, .02, True)
+def _():                             # it is back: the frame on the plaster, twice, the loose glass in it, and a little plaster down
+    m = Mix(1.1)
+    for t, g in ((0, 1), (.2, .45), (.33, .18)): m.put(wood(r(180, 210), .3, .05, .0015), t, g).put(thump(85, .2, .04), t, g * .8).put(metal(2900, .25, .05, 14, 4, .0003), t + .004, g * .14)
+    return body(m.put(grains(.5, 40, lambda: grit(2500, 8000), lambda t: np.exp(-t / .18)), .05, .3).mono, t60=.45, wet=.16)
 @sound('husk-dent', -25, 2, .03)
 def _():                             # a finger through dry paper: one crackle, giving
     return body(Mix(.5).put(grains(.22, 150, lambda: grit(1800, 7500), lambda t: np.exp(-t / .07)), 0, .8).put(wood(520, .06, .01, .001), 0, .25).put(cloth(.16, .01, .05, 900, 5200), .02, .4).mono, t60=.18, wet=.08)

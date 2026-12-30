@@ -35,6 +35,7 @@ import { dragMarks } from './clues/dragMarks.js';
 import { hollowShape } from './clues/hollowShape.js';
 import { lickedBowl } from './clues/lickedBowl.js';
 import { stoppedClocks } from './clues/stoppedClocks.js';
+import { turnedMirrors } from './clues/turnedMirrors.js';
 import { glassOut } from './clues/glassOut.js';
 import { lockedClaws } from './clues/lockedClaws.js';
 import { pawprints } from './clues/pawprints.js';
@@ -216,33 +217,9 @@ export const CLUES = {
   // room has one. Beat: the sheet sinks flat, empty, and slowly fills out again.
   hollowShape,
 
-  // IR Mirrors Turned to the Wall: every mirror turned round, its hook scratched. Hung on the board's own wall.
-  // Beat: one swings on its nail, as if just turned.
-  turnedMirrors: {
-    on: 'wall',
-    paint(g, r) {
-      g.fillStyle = 'rgba(220,210,190,0.55)';   // plaster flakes under the hooks
-      for (let k = 0; k < 18; k++) { g.beginPath(); g.arc(60 + r() * 136, 4 + r() * 30, 0.8 + r() * 1.6, 0, TAU); g.fill(); }
-    },
-    prop(k, P, c) {
-      const W = c.wall, z0 = WALL_FACE;
-      const back = k.lit('#6a4c30'), gilt = k.lit('#a88a3c'), scratch = k.lit('#d8cbb0');
-      const hang = (x, y, w, h) => {
-        const g = k.group(W, x, y, z0);
-        k.box(g, gilt, w + 0.1, h + 0.1, 0.05, 0, -h - 0.05, 0.03);
-        k.box(g, back, w, h, 0.03, 0, -h, 0.07);                                           // the backing board
-        k.box(g, k.lit('#d8ccb0'), w * 0.4, h * 0.18, 0.01, w * 0.15, -h * 0.55, 0.09);      // a framer's label
-        k.tube(g, k.lit('#8a8a8a'), [[-w * 0.4, -h * 0.2, 0.09], [0, -0.02, 0.09], [w * 0.4, -h * 0.2, 0.09]], 0.008, 8);   // the wire
-        k.cyl(W, k.lit('#555'), 0.012, 0.012, 0.08, x, y + 0.02, z0, Math.PI / 2);
-        for (let i = 0; i < 4; i++) k.box(W, scratch, 0.012, 0.18, 0.005, x - 0.08 + i * 0.05, y - 0.05, z0 + 0.002, 0, 0, 0.4 - i * 0.25);
-        return g;
-      };
-      hang(-0.8, 2.0, 0.6, 0.85);
-      hang(1.5, 1.85, 0.4, 0.5);
-      const swinging = hang(0.55, 2.1, 0.5, 0.7);
-      return (t) => { const s = t % 6; swinging.rotation.z = Math.sin(s * 4) * 0.2 * Math.exp(-s * 0.9); };
-    },
-  },
+  // IR Mirrors Turned to the Wall: every mirror hung with its back to the room, the plaster clawed round each hook.
+  // Beat: the oval one comes slowly round on its twisted cord, and goes back.
+  turnedMirrors,
 
   // GS Grave Soil Indoors: churchyard earth trailed across the floor, a coffin splinter and a funeral lily in it.
   // Beat: the last clod rolls on a little way by itself, and stops.

@@ -140,6 +140,17 @@ def find_clocks():
             (4.36, b(-8, (-10, 0), CHEST, 0.0, k=1.3)), (4.75, b(-5, (-8, 0), CHEST, k=1.0)), (5.1, b(-3, (-4, -24), WARD(0.22, 1.24), k=0.8)), (5.5, b(-3, (-4, -26), WARD(0.2, 1.2), k=0.7)), (5.9, b(-2, (-6, 0), CHEST, k=0.6))]
 
 
+def find_mirrors():
+    """The light along the backs of them. They take the oval one by its edge and turn it round; look into it; and let go. It goes back by itself."""
+    s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.02, -0.06, 0.32): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
+    b = lambda lean, look, R, y=0.0, z=-0.05, k=0.9: _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs("L", 24, 22, 5)), L=LIT(0.0, -0.06, 0.3), R=R), k)
+    edge = lambda x, y, z=1.55: ((x, y, z), (0.15, 1, 0.25), (0.2, -0.2, 1), (-1, 0.1, -0.6))
+    return [(0.0, stand(3, (8, 0), L=LOW)), (0.35, s(1, (-8, 22))), (0.65, s(2, (-8, -20))), (0.95, s(9, (-2, 2), edge(-0.24, 0.62), y=0.03)), (1.2, s(11, (-2, 4), edge(-0.24, 0.62), y=0.04)),
+            (1.5, s(6, (-2, 3), edge(-0.17, 0.44), y=0.0)), (1.75, s(2, (-2, 0), edge(-0.02, 0.36), y=-0.03)), (2.05, s(4, (-2, -3), edge(0.14, 0.46), y=-0.02)), (2.3, s(5, (-2, -2), edge(0.05, 0.36, 1.36), y=-0.01)),
+            (2.75, s(11, (-3, 0), WARD(0.36, 1.32), y=0.03)), (3.25, s(14, (-4, 6), WARD(0.4, 1.4), y=0.05)), (3.55, s(14, (-4, 7), WARD(0.4, 1.42), y=0.05)),
+            (3.78, b(-7, (-4, 2), CHEST, 0.0, k=1.2)), (4.2, b(-4, (-4, 4), CHEST, k=1.0)), (4.7, b(-4, (-3, 4), CHEST, k=0.9)), (5.0, b(-7, (-2, 0), CHEST, k=1.1)), (5.7, b(-3, (-4, 0), WARD(0.2, 1.2), k=0.7))]
+
+
 # see: they feel it; look: their head comes round; turn..face: the body; light: it's on the glass; gone: there's nothing in it.
 CLIPS = {
     "Find_Eyes": (5.3, {"see": 0.4, "look": 0.95, "turn": 1.32, "face": 1.72, "light": 1.8, "back": 2.75, "gone": 3.5, "short": 3.0}, find_eyes),
@@ -150,6 +161,7 @@ CLIPS = {
     "Find_Drag": (5.6, {"see": 0.2, "kneel": 0.95, "touch": 1.65, "rise": 1.8, "over": 2.5, "up": 2.95, "search": 3.85, "short": 3.35}, find_drag),
     "Find_Shrine": (6.1, {"see": 0.2, "dart1": 0.6, "dart2": 1.05, "dart3": 1.5, "dart4": 1.95, "shrine": 2.42, "down": 3.35, "zoom": 3.1, "food": 4.2, "draw": 4.5, "short": 3.4}, find_shrine),
     "Find_Hollow": (5.9, {"see": 0.3, "touch": 1.0, "press": 1.25, "grab": 1.72, "drawn": 2.5, "lit": 3.15, "away": 3.92, "fall": 4.15, "flat": 5.5, "short": 3.35}, find_hollow),
+    "Find_Mirrors": (5.7, {"see": 0.2, "touch": 1.0, "turn": 1.25, "faced": 2.2, "lit": 2.6, "off": 3.65, "back": 3.8, "shut": 4.85, "short": 3.35}, find_mirrors),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),
 }
 CLIPS = {n: (secs, ev, A._level(fn)) for n, (secs, ev, fn) in CLIPS.items()}

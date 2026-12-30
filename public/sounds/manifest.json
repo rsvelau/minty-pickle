@@ -104,5 +104,7 @@
   "clock-strain": {"files": ["sounds/made/clock-strain-1.mp3", "sounds/made/clock-strain-2.mp3"], "gain": 0.47, "vary": 0.03},
   "clock-strike": {"files": ["sounds/made/clock-strike-1.mp3"], "gain": 0.45, "vary": 0},
   "husk-dent": {"files": ["sounds/made/husk-dent-1.mp3", "sounds/made/husk-dent-2.mp3"], "gain": 0.51, "vary": 0.03},
-  "husk-fold": {"files": ["sounds/made/husk-fold-1.mp3"], "gain": 0.43, "vary": 0.02}
+  "husk-fold": {"files": ["sounds/made/husk-fold-1.mp3"], "gain": 0.43, "vary": 0.02},
+  "mirror-turn": {"files": ["sounds/made/mirror-turn-1.mp3", "sounds/made/mirror-turn-2.mp3"], "gain": 0.42, "vary": 0.03},
+  "mirror-knock": {"files": ["sounds/made/mirror-knock-1.mp3"], "gain": 0.66, "vary": 0.02}
 }

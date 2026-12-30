@@ -134,6 +134,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | WT Drag Marks to the Water | approved 2026-12-30, with its scene |
 | OF Offerings Licked Clean | approved 2026-12-30, with its scene |
 | HL A Hollow Body | approved 2026-12-30, with its scene |
+| IR Mirrors Turned to the Wall | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -299,15 +300,22 @@ says why each holder leaves it, so the picture can be checked against every one.
   the shell must stay well under the covers (it is drawn smaller there). No blood.
 - **Budget:** ~1,760 triangles, 3 draw calls and the ground stain, one 512 px texture (the split is cut in its alpha: `ragged()`). Covers and shell are moved in code, only while they move.
 
-### IR Mirrors Turned to the Wall · `turnedMirrors` · 4 sets
+### IR Mirrors Turned to the Wall · `turnedMirrors` · 6 sets
 *Every mirror in the building turned to face the wall, the plaster scratched around each hook.*
 - **Fits:** the Strigoi (no reflection); the Lesser Rakshasa (a mirror shows its true shape); the Jiangshi
-  (frightened by its own reflection); the Aswang (its reflection is upside down).
-- **Place:** in a room with a plain wall. On the board's own wall.
-- **Picture:** on the board's wall, three framed mirrors hung backwards. You see the brown backing board,
-  the hanging wire and a framer's label. The wall round each hook is scratched.
-- **Wrong detail / beat:** one mirror swings on its nail as if just turned, and settles (6 s).
-- **Placeholder:** gilt frames from behind, backing boards, labels, wires, scratch marks.
+  (frightened by its own reflection); the Aswang (its reflection is upside down); the Kage-onna and the Borrowed Shadow
+  (what is seen of them and what is there don't agree). Somebody couldn't bear what the glass showed; it never says what.
+- **Place:** in a room with a plain wall, on the board's own wall (above a church's or a hall's panelling: nothing hangs under 1.3 m).
+- **Picture:** seven mirrors of every shape hung with their backs to the room: damp boards, torn brown paper, framers'
+  labels, gilt only at the edges, on twisted cord. A tall one leans on its face; a hand mirror lies face down. Four nails at a
+  time have clawed the plaster round every hook, and it lies along the foot of the wall.
+- **Wrong detail / beat:** the oval one comes slowly round on its cord, as far as the edge of its glass, and goes back (15 s).
+- **Finding it** (`findMirrors`, 7 s): the light along the backs; they turn the oval one round. The glass has gone black from the
+  edges in, and it is scratched out where a face would be: they see their own head and shoulders in it, and no face. They let go, and it
+  turns its back again by itself (the cord is twisted), and knocks. Sounds: `mirror-turn`, `mirror-knock`.
+- **Traps:** scratches straight up and down read as feathers, long ones under the face as a skeleton's hand; a bright glass hides who is in it;
+  nothing may stand in the mirror but whoever looks.
+- **Budget:** ~940 triangles, 5 draw calls and the ground stain, one 512 px texture.
 
 ### GS Grave Soil Indoors · `graveSoil` · 6 sets
 *Churchyard earth across the floor, with a splinter of coffin wood in it.*

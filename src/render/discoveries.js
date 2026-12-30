@@ -17,12 +17,12 @@
 import * as THREE from 'three';
 import { m, METERS_PER_CELL } from '../core/scale.js';
 import { edgeKey, isDoor, streetMask } from '../core/state.js';
-import { DOOR_H, DOOR_W, INSET, WALL_FULL } from '../app/config.js';
+import { DOOR_H, DOOR_W, INSET, WALL_FULL, WALL_T } from '../app/config.js';
 import { anchorOf, sidesOf } from '../game/cluePlaces.js';
 import { CLUES, createClueKit, buildClue } from './clues.js';
 import { drape } from './clues/relief.js';
 import { holes } from './brokenGlass.js';
-import { terrainHeight } from './terrain.js';
+import { cellLevel, terrainHeight } from './terrain.js';
 import { CURB, layout } from './street.js';
 
 const S = 256; // decal texture size
@@ -382,6 +382,8 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     if (it.anim.edgeFloor != null) {
       const y = (it.anim.edgeFloor - it.group.position.y) * METERS_PER_CELL;
       it.anim.ctx.wall.position.y = y; it.anim.ctx.leaf.position.y = y;
+      const level = (cell) => { const { x, y: row } = grid.coords(cell); return cellLevel(x, row); };
+      it.anim.bank = it.anim.beyond >= 0 ? Math.max(0, level(it.anim.beyond) - level(it.cell)) * METERS_PER_CELL : 0;
     }
     if (it.anim.prop && !it.anim.anchored) {
       it.anim.prop.position.set(off[0], 0, off[1]);
@@ -518,6 +520,8 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       }
     }
     if (c.wall && wallShown.h > 0) c.wall.scale.y = c.door ? Math.min(DOOR_H, wallShown.h) / DOOR_H : wallShown.h / WALL_FULL;
+    // Where the building is dug into a slope, its retaining stone stands out from the wall's foot (render/board.js): what hangs there hangs on that.
+    if (c.wall && c.edge === 'wall') c.wall.position.z = (anim.bank ?? 0) > 1.25 * c.wall.scale.y ? WALL_T * 0.25 * METERS_PER_CELL + 0.005 : 0;
     // A window broken by its clue: the hole in the board's glass.
     if (c.hole && root.visible && parent.visible) {
       c.wall.updateWorldMatrix(true, false);

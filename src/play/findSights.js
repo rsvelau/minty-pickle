@@ -31,6 +31,8 @@ export const FINDS = {
     what: 'They put an ear to the clock, and hear nothing. They look at their watch: it has stopped as well. Then the clock strikes' }],
   OF: [{ id: 'shrine', visual: 'lickedBowl', clip: 'Find_Shrine', lead: [1.4, 0.5], walk: 'up', act: 'findShrine', shot: 'find-shrine', gear: LIGHT, off: [0.75, 0.95, 1.15], beside: [0, 0.25, -0.25], room: [0.3, 0.4, 0.35, 0.35], words: {},
     what: 'In a dark corner the light goes from corner to corner, finds a shrine, and sinks to what was set out before it: rows of bowls, licked clean and gone to dust, and the last of them never touched. The candles are burning' }],
+  IR: [{ id: 'mirrors', visual: 'turnedMirrors', clip: 'Find_Mirrors', lead: [1.4, 0.5], walk: 'up', act: 'findMirrors', shot: 'find-mirrors', gear: LIGHT, off: [0.62, 0.7], beside: [0], room: [0.1, 0.4, 0.35, 0.35], words: {},
+    what: 'They take one of the mirrors by its edge and turn it round. The glass is black, and scratched out where their face should be. They let go, and it turns its back again' }],
   HL: [{ id: 'hollow', visual: 'hollowShape', clip: 'Find_Hollow', lead: [1.5, 0.6], walk: 'up', act: 'findHollow', shot: 'find-bed', gear: LIGHT, off: [0.2, 0.35], beside: [0, 0.12, -0.12], room: [0.1, 0.6, 0.35, 0.35], words: {},
     what: 'They touch the sleeper’s shoulder to wake them, and it dents like paper. They draw the covers down: it is split down the back like a cocoon. They put the light to it, and the whole shell shines, empty; they pull away, and it folds in on itself' }],
 };

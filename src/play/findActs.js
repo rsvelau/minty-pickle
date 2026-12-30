@@ -173,6 +173,37 @@ function findHollow(kit) {
   };
 }
 
+// Mirrors Turned to the Wall: one of them turned round, and looked into; and it turns its back again, on its own cord.
+function findMirrors(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), next = new THREE.Vector3(), deep = stop.z - show.out;
+  const on = ([x, y], v = beam, z = deep) => v.set(stop.x - x, y, z), [left, right] = [show.others[0], show.others[4]];
+  let beat = null;
+  Object.assign(show, { beat: 0, turn: 0, lit: 0, zoom: 0, swing: 0 });
+  return (dt, t) => {
+    come(kit, t, kit.leading ? 0 : 0.18 * over(t, ev.off, ev.off + 0.35));
+    if (kit.leading) { torch(null, 0, 0); return; }
+    show.beat = t;
+    kit.once('touch', () => { kit.sound('atk-press', { gain: 0.2 }); });
+    kit.once('turn', () => { kit.sound('mirror-turn', { gain: 0.8 }); });
+    kit.once('faced', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); });
+    kit.once('off', () => { kit.sound('atk-gasp', { gain: 0.6 }); });
+    kit.once('back', () => { kit.sound('mirror-turn', { gain: 0.7, rate: 0.9 }); });
+    kit.once('shut', () => { kit.sound('mirror-knock', { gain: 0.9 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    const u = clamp((t - ev.back) / (ev.shut - ev.back)), after = Math.max(0, t - ev.shut);
+    show.turn = over(t, ev.turn, ev.faced) * (1 - u * u * (1.6 - 0.6 * u)) + (after > 0 ? 0.05 * Math.abs(Math.sin(after * 9)) * Math.exp(-after * 4) : 0);
+    show.swing = after > 0 ? 0.05 * Math.sin(after * 11) * Math.exp(-after * 3) : 0;
+    show.lit = over(t, ev.faced - 0.35, ev.lit) * (1 - over(t, ev.back + 0.1, ev.back + 0.5));
+    show.zoom = 0.9 * over(t, ev.touch + 0.3, ev.faced + 0.1) * (1 - 0.45 * over(t, ev.back + 0.3, ev.shut));
+    // Along the backs of them, from one end to the other; on this one; and in the glass.
+    on(left).lerp(on(right, next), over(t, ev.see + 0.1, ev.see + 0.6)).lerp(on(show.glass, next), over(t, ev.touch - 0.25, ev.touch + 0.1));
+    const k = over(t, 0, ev.see);
+    beam.z += 0.12 * over(t, ev.turn, ev.faced);
+    torch(beam, 0, k, 1 - 0.7 * over(t, ev.faced - 0.2, ev.lit));
+    kit.lit(0xe8d8b0, 0.006 * k);
+  };
+}
+
 // Claw Marks in a Locked Room: their fingers down the old ones; and new ones, beside them, that nothing makes.
 const PULLS = [[1.8, 2.3], [2.7, 3.25], [3.6, 4.0], [4.1, 4.6]];      // lockedClaws.js: its three pulls, and the shavings' fall
 function findClaws(kit) {
@@ -320,4 +351,4 @@ function findEyes(kit) {
   };
 }
 
-export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findMirrors, findClaws, findGlass, findClocks, findEyes };
