@@ -152,6 +152,7 @@ def('midnight-bell', 'sfx', (t, o) => {
 // A stopped clock (docs/EVIDENCE_ART.md, CK): its works straining at a second and slipping back; and one stroke of its bell, flat.
 def('clock-strain', 'sfx', (t, o) => { hiss(t, o, { f: 3100, q: 5, a: 0.001, d: 0.03, peak: 0.5 }); for (const k of [0.1, 0.15, 0.2, 0.25, 0.3]) hiss(t + k, o, { f: 1900, q: 8, a: 0.004, d: 0.03, peak: 0.12 }); hiss(t + 0.36, o, { f: 1500, q: 4, a: 0.001, d: 0.05, peak: 0.6 }); }, { cooldown: 0.3 });
 def('clock-strike', 'sfx', (t, o) => { hiss(t, o, { f: 900, q: 3, a: 0.001, d: 0.06, peak: 0.5 }); for (const [r, p, d] of [[1, 0.34, 2.6], [2.03, 0.14, 1.6], [2.74, 0.12, 1.2], [5.1, 0.05, 0.5], [0.51, 0.16, 2.2]]) tone(t, o, { f: 262 * r, f2: 258 * r, type: 'sine', a: 0.004, d, peak: p }); }, { cooldown: 1 });
+def('sheet-sigh', 'sfx', (t, o) => { hiss(t, o, { f: 700, q: 0.8, a: 0.5, d: 1.8, peak: 0.4 }); hiss(t + 0.3, o, { f: 1900, q: 0.7, a: 0.3, d: 1.2, peak: 0.12 }); }, { cooldown: 0.5 });
 def('night-warning', 'sfx', (t, o) => { tone(t, o, { f: 147, type: 'sine', a: 0.4, hold: 0.5, d: 1.5, peak: 0.12 }); tone(t, o, { f: 156, type: 'sine', a: 0.4, hold: 0.5, d: 1.5, peak: 0.1 }); }, { cooldown: 3 });
 def('win', 'ui', (t, o) => { for (const [k, f] of [523, 659, 784, 1047].entries()) tone(t + k * 0.16, o, { f, type: 'triangle', d: 1.2, peak: 0.13 }); }, { cooldown: 3 });
 def('lose', 'ui', (t, o) => { for (const [k, f] of [392, 349, 311, 262].entries()) tone(t + k * 0.3, o, { f, type: 'sawtooth', d: 1.2, peak: 0.05 }); }, { cooldown: 3 });

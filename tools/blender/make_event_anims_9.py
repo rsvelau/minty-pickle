@@ -8,6 +8,7 @@ How an investigator finds each clue: public/models/investigators/event-clips-9.g
   Find_Claws    Claw Marks in a Locked Room. Their fingers down the cuts, then their hand back from the new ones
   Find_Drag     Drag Marks to the Water: down by the shoe, a hand in the furrow; the water comes up over it
   Find_Shrine   Offerings Licked Clean: the light darts to the corners, finds the shrine, and sinks to the bowls
+  Find_Hollow   A Hollow Body: a hand on its chest goes straight in; they snatch it back, and watch it sink flat
   Find_Clocks   Every Clock Stopped: an ear to it; their own watch, and that to their ear; and it strikes
   Find_Glass_Out, Find_Glass_In   Glass Broken Outward, from either side: in at the hole, then round; out through it, then back
 
@@ -81,6 +82,16 @@ def find_shrine():
             (3.7, s(4, (14, 0), 0, LIT(0, -0.06, 0.38), R=mouth(0.03), z=-0.03, k=0.8)), (4.4, s(9, (24, 0), 0, LIT(0, -0.12, 0.38), R=mouth(), z=-0.04, k=0.7)), (5.2, s(10, (25, -4), 0, LIT(0, -0.13, 0.38), R=mouth(), z=-0.04, k=0.8)), (6.1, s(9, (25, 3), 0, LIT(0, -0.13, 0.38), R=mouth(), z=-0.04, k=0.6))]
 
 
+def find_hollow():
+    """By the bed, the light along whoever it is. A hand on their chest: it goes in to the wrist. They have it back against them, and can't look away."""
+    s = lambda lean, look, R, y=0.0, k=0.0, L=LIT(0.02, -0.12, 0.34): _shock(stand(lean, look, y=y, z=-0.03, R=R, L=L), k)
+    on = lambda z, y=0.52: ((-0.14, y, z), (0.25, 1, -0.35), (0.1, -0.35, -1), (-1, -0.2, 0.3))
+    b = lambda lean, look, R, y=0.0, z=-0.06, k=0.9: _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs("L", 22, 20, 5)), L=LIT(0.04, -0.1, 0.32), R=R), k)
+    return [(0.0, stand(3, (10, 0), L=LOW)), (0.3, s(6, (22, -14), ((-0.2, 0.15, 1.05), (0.3, 0.6, 0.7), (0.9, -0.2, 0), (-1, -0.1, -0.5)))), (0.8, s(12, (22, 6), on(1.0, 0.36))), (1.2, s(24, (18, 0), on(0.9))), (1.5, s(27, (17, 0), on(0.83), y=0.01)),
+            (1.95, s(32, (14, 0), on(0.67, 0.53), y=0.02)), (2.2, s(32, (14, 0), on(0.66, 0.53), y=0.02)), (2.42, b(-3, (18, 0), CHEST, k=1.4)), (2.8, b(0, (20, 8), CHEST, k=1.2)), (3.4, b(3, (22, 20), CHEST, z=-0.05, k=1.0)),
+            (4.2, b(4, (24, 24), CHEST, z=-0.05, k=0.9)), (5.0, b(4, (25, 24), CHEST, z=-0.05, k=0.8)), (5.8, b(3, (24, 23), CHEST, z=-0.05, k=0.7))]
+
+
 # ---- At a door ----
 PALM = lambda z, y=0.5, x=-0.14: ((x, y, z), (1, 0.05, 0), (0, 0.22, 1), (-1, -0.1, -0.5))             # against the wood, fingers up
 CHEST = ((-0.02, 0.17, 1.28), (0.8, 0.05, 0.5), (0.5, 0.2, 0.8), (-1, 0.1, -0.6))                      # held to them
@@ -135,6 +146,7 @@ CLIPS = {
     "Find_Glass_In": (5.4, {"turn": 0.35, "face": 0.8, "look": 1.2, "stir": 2.15, "past": 2.9, "gone": 3.95, "short": 3.1}, find_glass_in),
     "Find_Drag": (5.6, {"see": 0.2, "kneel": 0.95, "touch": 1.65, "rise": 1.8, "over": 2.5, "up": 2.95, "search": 3.85, "short": 3.35}, find_drag),
     "Find_Shrine": (6.1, {"see": 0.2, "dart1": 0.6, "dart2": 1.05, "dart3": 1.5, "dart4": 1.95, "shrine": 2.42, "down": 3.35, "zoom": 3.1, "food": 4.2, "draw": 4.5, "short": 3.4}, find_shrine),
+    "Find_Hollow": (5.8, {"see": 0.3, "touch": 1.5, "sink": 1.95, "snatch": 2.24, "fall": 2.6, "face": 3.3, "flat": 5.1, "short": 3.35}, find_hollow),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),
 }
 CLIPS = {n: (secs, ev, A._level(fn)) for n, (secs, ev, fn) in CLIPS.items()}

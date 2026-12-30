@@ -138,6 +138,35 @@ function findShrine(kit) {
   };
 }
 
+// A Hollow Body: a hand on its chest, and there is no chest. It lets itself down flat, the face last, with the light on it.
+function findHollow(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), K = show.K, beam = new THREE.Vector3(), hand = new THREE.Vector3();
+  const here = ([x, y, z]) => new THREE.Vector3(stop.x - x, y, stop.z - z), chest = here(show.chest), face = here(show.face), foot = chest.clone().setX(chest.x - 1.1 * K);
+  let beat = null;
+  Object.assign(show, { beat: 0, gone: 0, press: 0, zoom: 0 });
+  return (dt, t) => {
+    come(kit, t);
+    if (kit.leading) { torch(null, 0, 0); return; }
+    show.beat = t;
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.4 }); });
+    kit.once('touch', () => { kit.sound('atk-press', { gain: 0.2 }); });
+    kit.once('snatch', () => { kit.sound('atk-gasp', { gain: 0.7 }); });
+    kit.once('fall', () => { kit.sound('sheet-sigh', { gain: 0.9 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    // The hand goes in where it is; what it leaves doesn't fill.
+    if (t < ev.snatch) { kit.where('R', hand); show.at[0] = (stop.x - hand.x) / K; show.at[1] = Math.min(0.3, (stop.z - hand.z) / K - show.Z + 0.05); }
+    show.press = over(t, ev.touch, ev.sink) * (1 - 0.35 * over(t, ev.snatch, ev.snatch + 0.4));
+    show.gone = over(t, ev.fall, ev.flat);
+    // Along them from the feet to the chest; and, as it falls, up to the face.
+    beam.copy(foot).lerp(chest, over(t, ev.see, ev.touch - 0.2)).lerp(face, over(t, ev.fall, ev.face));
+    const k = over(t, 0, ev.see);
+    show.light[0] = (stop.x - beam.x) / K; show.light[1] = (stop.z - beam.z) / K - show.Z; show.light[2] = 0.55 * k;
+    show.zoom = 0.9 * over(t, ev.fall, ev.flat);
+    torch(beam, 0, k, 1 - 0.85 * over(t, ev.fall, ev.face));
+    kit.lit(0xe8d0a8, 0.008 * k);
+  };
+}
+
 // Claw Marks in a Locked Room: their fingers down the old ones; and new ones, beside them, that nothing makes.
 const PULLS = [[1.8, 2.3], [2.7, 3.25], [3.6, 4.0], [4.1, 4.6]];      // lockedClaws.js: its three pulls, and the shavings' fall
 function findClaws(kit) {
@@ -285,4 +314,4 @@ function findEyes(kit) {
   };
 }
 
-export const FIND_ACTS = { findPaws, findDrag, findShrine, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findClaws, findGlass, findClocks, findEyes };

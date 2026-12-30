@@ -27,7 +27,7 @@ Casebook has it.
 - The scene waits for the clue's textures (`discoveries.prepare`), 8 seconds at most; then only the card. While it waits they get
   a third of each frame (`tick(t, hurry)`), so a slow machine gets there too.
 - Finding clear floor asks thousands of rays: only against `nearby()`'s triangles (a shop's shelves took 15 s without it).
-- Done: PA, CM, GL (a scene from each side of the window), EY, CK, WT, OF. To do: every clue after them as it is redesigned.
+- Done: PA, CM, GL (a scene from each side of the window), EY, CK, WT, OF, HL. To do: every clue after them as it is redesigned.
 
 **See them:** run `npx vite --port 5179` and open `/tools/clue-sheet/` for all 29, moving: each against a
 stand-in for the board's door, wall or window where it dresses one, and both stagings of a clue that has two.
@@ -133,6 +133,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | CK Every Clock Stopped | approved 2026-12-30, with its scene |
 | WT Drag Marks to the Water | approved 2026-12-30, with its scene |
 | OF Offerings Licked Clean | approved 2026-12-30, with its scene |
+| HL A Hollow Body | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -283,14 +284,19 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Finding it** (`Find_Shrine`, 6.1 s, short 3.4): the light darts from corner to corner, finds the shrine and holds; their hand comes up over
   their mouth; it sinks to the bowls, and the camera goes slowly in on them (`show.zoom`, `show.close`). Nothing is touched.
 
-### HL A Hollow Body · `hollowShape` · 4 sets
-*A human form under a sheet. It weighs almost nothing.*
+### HL A Hollow Body · `hollowShape` · 5 sets
+*A human form under a sheet. It weighs almost nothing.* Redesigned 2026-12-30, awaiting approval; `src/render/clues/hollowShape.js`.
 - **Fits:** the Skinwalker (a skin worn and left); the Manananggal (her standing lower half, left behind); the
-  Aswang (the false body it leaves in the victim's place); the Pishtaco (it takes the fat and leaves the rest).
-- **Place:** in a room; the bed's head against a wall if the room has one.
-- **Picture:** a body-shaped form under a white sheet on a low bed, its head to the room's wall.
-- **Wrong detail / beat:** the sheet slowly sinks flat, with nothing under it, and slowly fills out again (9 s).
-- **Placeholder:** a bed, and a sheeted capsule and head that flatten and refill.
+  Aswang (the false body it leaves in the victim's place); the Pishtaco (it takes the fat and leaves the rest); the Kage-onna.
+  The sheet is never lifted, so nothing says which.
+- **Place:** in a room; along a plain wall if it has one, else free in the middle. Furniture there makes way.
+- **Picture:** an iron deathbed with a striped mattress; under a mildewed sheet somebody lies on their back, hands folded, feet up, the
+  cloth fallen into the eyes and the open mouth, and stained in the shape of them. A chair drawn up to their head, with the basin and cloth.
+- **Wrong detail / beat:** it sinks, the chest first and the face last, until the sheet lies flat; and slowly fills again (14 s).
+- **Finding it (`Find_Hollow`, 5.8 s, short 3.35):** the light goes along them from the feet; a hand on the chest goes straight in; they snatch
+  it back, and the body lets itself down flat, the face last, as the camera closes on it. Sound: `sheet-sigh`.
+- **Traps:** eyes drawn on the cloth look like a cartoon ghost: the sockets are only shape, the one stain is at the mouth. No blood.
+- **Budget:** ~1,530 triangles, 2 draw calls, one 512 px texture. The sheet is a grid moved in code, only while it moves.
 
 ### IR Mirrors Turned to the Wall · `turnedMirrors` · 4 sets
 *Every mirror in the building turned to face the wall, the plaster scratched around each hook.*

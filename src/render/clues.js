@@ -32,6 +32,7 @@ import * as THREE from 'three';
 import { METERS_PER_CELL } from '../core/scale.js';
 import { eyeshine } from './clues/eyeshine.js';
 import { dragMarks } from './clues/dragMarks.js';
+import { hollowShape } from './clues/hollowShape.js';
 import { lickedBowl } from './clues/lickedBowl.js';
 import { stoppedClocks } from './clues/stoppedClocks.js';
 import { glassOut } from './clues/glassOut.js';
@@ -213,24 +214,7 @@ export const CLUES = {
 
   // HL A Hollow Body: a human form under a sheet that weighs almost nothing; the bed's head against a wall, if the
   // room has one. Beat: the sheet sinks flat, empty, and slowly fills out again.
-  hollowShape: {
-    lean: 'wall',
-    paint(g) { soft(g, 128, 128, 105, 'rgba(10,10,14,A)', 0.5); },
-    prop(k, P, c) {
-      const B = c.edge ? k.group(P, 0, 0, 1.4, -Math.PI / 2) : P;   // head to the wall
-      const wood = k.lit('#4a3322');
-      k.box(B, wood, 2.3, 0.3, 1.0, 0, 0, 0); k.box(B, k.lit('#cfc6b0'), 2.2, 0.12, 0.92, 0, 0.3, 0);
-      const form = k.group(B, 0, 0.42, 0), cloth = k.lit('#ece8de');
-      const body = k.add(form, new THREE.CapsuleGeometry(0.26, 1.2, 4, 10), cloth, 0.1, 0.05, 0, 0, 0, Math.PI / 2);
-      body.scale.set(1, 1, 0.55);
-      k.ball(form, cloth, 0.2, -0.9, 0.08, 0);
-      k.box(form, cloth, 2.25, 0.02, 1.0, 0, -0.02, 0);
-      return (t) => {
-        const s = t % 9, a = s < 4 ? 0 : s < 6 ? smooth((s - 4) / 2) : s < 7 ? 1 : 1 - smooth((s - 7) / 2);
-        form.scale.y = 1 - 0.8 * a;
-      };
-    },
-  },
+  hollowShape,
 
   // IR Mirrors Turned to the Wall: every mirror turned round, its hook scratched. Hung on the board's own wall.
   // Beat: one swings on its nail, as if just turned.
