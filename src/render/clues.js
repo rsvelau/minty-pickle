@@ -31,6 +31,7 @@
 import * as THREE from 'three';
 import { METERS_PER_CELL } from '../core/scale.js';
 import { eyeshine } from './clues/eyeshine.js';
+import { dragMarks } from './clues/dragMarks.js';
 import { stoppedClocks } from './clues/stoppedClocks.js';
 import { glassOut } from './clues/glassOut.js';
 import { lockedClaws } from './clues/lockedClaws.js';
@@ -203,29 +204,7 @@ export const CLUES = {
   // WT Drag Marks to the Water: two heel furrows toward the water's edge, none coming back. The space turns so the
   // furrows run toward the nearest water (its local +x). Beat: the wet in the furrows runs on, toward the water, as
   // if the dragging had only just passed.
-  dragMarks: {
-    paint(g, r) {
-      g.strokeStyle = 'rgba(30,20,12,0.85)'; g.lineCap = 'round';
-      for (const dy of [-9, 9]) {
-        g.lineWidth = 7; g.beginPath(); g.moveTo(10, 120 + dy); g.bezierCurveTo(80, 110 + dy, 160, 140 + dy, 250, 126 + dy); g.stroke();
-      }
-      specks(g, r, 30, 'rgba(40,28,16,0.55)', 20, 95, 220, 60, 2);
-    },
-    prop(k, P) {
-      const mud = k.lit('#2e2014'), sheen = [];
-      for (const dz of [-0.24, 0.24]) {
-        for (let i = 0; i < 12; i++) {
-          const x = -3.1 + i * 0.55, z = dz + Math.sin(i * 0.9) * 0.08;
-          k.box(P, mud, 0.38, 0.05, 0.07, x, GROUND, z, 0, Math.sin(i) * 0.1);
-          if (dz > 0) sheen.push(k.add(P, new THREE.PlaneGeometry(0.5, 0.5), k.glow('#6a8a9a', 0), x, GROUND + 0.06, 0, -Math.PI / 2));
-        }
-      }
-      return (t) => sheen.forEach((p, i) => {
-        const u = ((t * 0.5) % 2.4) * 5 - i;   // a pulse running along +x
-        p.material.opacity = 0.35 * Math.max(0, 1 - Math.abs(u));
-      });
-    },
-  },
+  dragMarks,
 
   // OF Offerings Licked Clean: a bowl left for the dead or the spirits, licked down to the glaze, its rim gnawed.
   // Beat: the bowl rocks on its foot, as if just set down by whatever emptied it; the candle gutters.

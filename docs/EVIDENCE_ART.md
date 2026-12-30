@@ -27,7 +27,7 @@ Casebook has it.
 - The scene waits for the clue's textures (`discoveries.prepare`), 8 seconds at most; then only the card. While it waits they get
   a third of each frame (`tick(t, hurry)`), so a slow machine gets there too.
 - Finding clear floor asks thousands of rays: only against `nearby()`'s triangles (a shop's shelves took 15 s without it).
-- Done: PA, CM, GL (a scene from each side of the window), EY, CK. To do: every clue after them as it is redesigned.
+- Done: PA, CM, GL (a scene from each side of the window), EY, CK, WT. To do: every clue after them as it is redesigned.
 
 **See them:** run `npx vite --port 5179` and open `/tools/clue-sheet/` for all 29, moving: each against a
 stand-in for the board's door, wall or window where it dresses one, and both stagings of a clue that has two.
@@ -131,6 +131,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | GL Glass Broken Outward | approved 2026-12-29 |
 | EY Eyes in the Dark | approved 2026-12-30, with its scene |
 | CK Every Clock Stopped | approved 2026-12-30, with its scene |
+| WT Drag Marks to the Water | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -258,11 +259,13 @@ says why each holder leaves it, so the picture can be checked against every one.
   rivers), the Lantern Man (into the marsh), La Llorona, the Kelpie. This code also marks them in the rules:
   they move 1 further through Flooded Out.
 - **Place:** out of doors within 3 spaces of water. The furrows run toward the nearest water.
-- **Picture:** two parallel heel furrows through mud, running off the space toward the water (the board's
-  own water, up to 3 spaces away: the asset brings none).
-- **Wrong detail / beat:** the furrows glisten wet, a sheen running along them toward the water, as if
-  something was just dragged through (continuous, slow).
-- **Placeholder:** furrow segments pointing at the nearest water, their sheen pulsing.
+- **Built** (2026-12-30, awaiting approval; `src/render/clues/dragMarks.js`, ~1,280 triangles, 2 draw calls and the damp, one 512 px picture): two heel
+  furrows through wet silt (its colour from the ground: `GROUNDS`), scuffs where they begin, deeper toward the water and off the
+  space into it. They waver and kick (straight ones read as tyre tracks). A shoe stands stuck in one, full of water; past it the furrow
+  is a bare heel's. Pondweed. No blood, no other track.
+- **Wrong detail / beat:** the water rises in the furrows by itself, brims, and sinks away again (11 s; `flood` in `relief.js`).
+- **Finding it** (`Find_Drag`, 5.6 s, short 3.35): down on a knee by the shoe, a hand in the furrow; the water comes up over their
+  fingers. They back off, and put the light along the furrows to the water. Nothing is there.
 
 ### OF Offerings Licked Clean · `lickedBowl` · 5 sets
 *A bowl left out for the dead or the spirits, licked down to the glaze, its rim gnawed.*

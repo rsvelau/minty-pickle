@@ -80,6 +80,30 @@ function findPaws(kit) {
   };
 }
 
+// Drag Marks to the Water: a hand in the furrow, and the water rises in it, with nothing to make it.
+function findDrag(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), off = new THREE.Vector3();
+  const [along, right] = show.prints[stop.print], px = stop.x - right, pz = along + stop.z, far = show.last[0] + stop.z;
+  let beat = null;
+  show.beat = 0;
+  return (dt, t) => {
+    come(kit, t, kit.leading ? 0 : 0.45 * over(t, ev.up, ev.up + 0.45));
+    if (kit.leading) { torch(null, 0, 0); return; }
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); });
+    kit.once('rise', () => { kit.sound('splash', { gain: 0.22, rate: 0.55 }); });
+    kit.once('over', () => { kit.sound('splash', { gain: 0.35, rate: 0.9 }); kit.sound('atk-gasp', { gain: 0.7 }); });
+    // Its water (dragMarks.js): up from 2 to 4.6, down from 6.4.
+    show.beat = t < ev.rise ? 0 : Math.min(11, 2 + (t - ev.rise) * 2.05);
+    if (t > kit.len() - 0.4) beat?.stop(0.8);
+    // The light: on the shoe, just past their hand; then along the furrows to where they go, and about there.
+    const k = over(t, ev.see, ev.kneel), past = over(t, ev.up + 0.2, ev.search + 0.4), sway = Math.sin((t - ev.search) * 1.8) * over(t, ev.search, ev.search + 0.6);
+    beam.set(px, 0.04, pz + 0.22).lerp(off.set(stop.x + sway * 0.8, 0.1, far + 0.4), past);
+    torch(beam, 0, k);
+    show.light(beam.z - stop.z, stop.x - beam.x, 1.5 * k);
+    kit.lit(0xbfd0e0, 0.004 * k);
+  };
+}
+
 // Claw Marks in a Locked Room: their fingers down the old ones; and new ones, beside them, that nothing makes.
 const PULLS = [[1.8, 2.3], [2.7, 3.25], [3.6, 4.0], [4.1, 4.6]];      // lockedClaws.js: its three pulls, and the shavings' fall
 function findClaws(kit) {
@@ -227,4 +251,4 @@ function findEyes(kit) {
   };
 }
 
-export const FIND_ACTS = { findPaws, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findPaws, findDrag, findClaws, findGlass, findClocks, findEyes };

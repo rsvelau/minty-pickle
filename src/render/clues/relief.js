@@ -34,9 +34,10 @@ export const lin = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, 
 //                           above them (-) the spot is, in metres, for the shade in a hollow
 //   beat                    { x, z, r, sample, surface, well(x, z) }: a round of ground that changes: `sample` and `surface` are
 //                           the same ground before, `well` (0..1) the order in which it then fills. Baked beside the patch.
+//   flood                   water can stand in it: `surface` also gives `flood`, 0..1, how soon it comes to a spot (0: never)
 // Returns { map, normal, ... } for reliefMaterial, and `work`, which paints them a row at a time (work.next() until
 // done; nothing shows before): a phone does it over many frames, so turning up a clue never stops the game.
-export function bakeRelief({ w, d, sample, surface, beat = null, px = 512 }) {
+export function bakeRelief({ w, d, sample, surface, beat = null, px = 512, flood = false }) {
   const s = px / w, main = Math.round(d * s), side = beat ? Math.ceil(beat.r * 2 * s) + 4 : 0, H = main + side;
   const map = new Uint8Array(px * H * 4), nor = new Uint8Array(px * H * 4);
   function* field(fn, surface, x0, z0, W, D, row, well) {
@@ -53,7 +54,7 @@ export function bakeRelief({ w, d, sample, surface, beat = null, px = 512 }) {
         const gx = (h[q + 1] - h[q - 1]) * s / 2, gz = (h[q + W + 2] - h[q - W - 2]) * s / 2, l = Math.hypot(gx, gz, 1);
         const p = surface(x, z, spots[q], soft[q] - h[q]);
         map[o] = srgb(p.c[0]); map[o + 1] = srgb(p.c[1]); map[o + 2] = srgb(p.c[2]); map[o + 3] = toByte(well ? well(x, z) : p.a);
-        nor[o] = toByte(0.5 - gx / l / 2); nor[o + 1] = toByte(0.5 - gz / l / 2); nor[o + 2] = toByte(0.5 + 0.5 / l); nor[o + 3] = toByte(p.wet);
+        nor[o] = toByte(0.5 - gx / l / 2); nor[o + 1] = toByte(0.5 - gz / l / 2); nor[o + 2] = toByte(flood ? p.flood : 0.5 + 0.5 / l); nor[o + 3] = toByte(p.wet);
       }
       yield;
     }
@@ -122,14 +123,16 @@ export function reliefGeometry(baked, { nx, nz, xs, zs, sample, alpha, mirror = 
 // Its material: wet where the bake says, a little of its own colour as glow (it must read on a dark street), and the
 // beat: uShut 1 → 0 is the ground giving way, uWell 0 → 1 what wells up in it afterwards (`well`: its colour). `bare`:
 // there is nothing but the clue's bare ground where the beat's mark isn't, so the mark fades out with uShut. `grow`: the
-// ground gives way little by little as uWell goes 0 → 1, in the order `well` was baked with, and nothing wells up.
-export function reliefMaterial(baked, { tint = '#ffffff', well = '#000000', lift = 0.3, shine = 0.6, bare = false, grow = false, mirror = false } = {}) {
+// ground gives way little by little as uWell goes 0 → 1, in the order `well` was baked with, and nothing wells up. `flood`: the colour of the water that stands in it, as high as
+// uLevel says (0..1; baked with `flood`).
+export function reliefMaterial(baked, { tint = '#ffffff', well = '#000000', lift = 0.3, shine = 0.6, bare = false, grow = false, mirror = false, flood = null } = {}) {
   const mat = new THREE.MeshPhongMaterial({ map: baked.map, normalMap: baked.normal, color: tint, specular: new THREE.Color('#d6d4cc').multiplyScalar(shine), shininess: 46, transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });   // (a few millimetres off what it lies on: from afar, they would flicker)
   const u = { uShut: { value: 0 }, uWell: { value: 0 }, uWellCol: { value: new THREE.Color(well) }, uShift: { value: baked.shift },
-    uBeat: { value: new THREE.Vector3(baked.beat ? baked.beat.x / baked.w + 0.5 : -9, baked.beat ? (baked.beat.z / baked.d + 0.5) * baked.vMax : -9, baked.beat?.r ?? 0) },
+    uBeat: { value: new THREE.Vector3(baked.beat ? baked.beat.x / baked.w + 0.5 : -9, baked.beat ? (baked.beat.z / baked.d + 0.5) * baked.vMax : -9, baked.beat?.r ?? 0.01) },
     uSize: { value: new THREE.Vector2(baked.w, baked.d / baked.vMax) }, uLift: { value: lift }, uBare: { value: bare ? 1 : 0 },
     uGrow: { value: grow ? 1 : 0 }, uMirror: { value: mirror ? -1 : 1 },
+    uFlood: { value: flood ? 1 : 0 }, uLevel: { value: 0 }, uFloodCol: { value: new THREE.Color(flood ?? 0) },
     // Somebody's flashlight on it: where (metres from its middle, x and z), how strong; and the way to the lamp (x, z, up).
     uTorch: { value: new THREE.Vector3(0, 0, 0) }, uLamp: { value: new THREE.Vector3(0, 0, 1) } };
   mat.userData.beat = u;
@@ -139,7 +142,7 @@ export function reliefMaterial(baked, { tint = '#ffffff', well = '#000000', lift
       .replace('#include <common>', '#include <common>\nattribute float aOpen;\nuniform float uShut;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += aOpen * uShut;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uShut, uWell, uLift, uBare, uGrow, uMirror;\nuniform vec3 uWellCol, uBeat, uTorch, uLamp;\nuniform vec2 uShift, uSize;\nfloat beatIn, beatWell, wetness, shutHere;')
+      .replace('#include <common>', '#include <common>\nuniform float uShut, uWell, uLift, uBare, uGrow, uMirror, uFlood, uLevel;\nuniform vec3 uFloodCol, uWellCol, uBeat, uTorch, uLamp;\nuniform vec2 uShift, uSize;\nfloat beatIn, beatWell, wetness, shutHere, water;')
       .replace('#include <map_fragment>', `
         beatIn = 1.0 - smoothstep(uBeat.z * 0.82, uBeat.z * 0.97, length((vMapUv - uBeat.xy) * uSize));
         vec4 reliefC = texture2D(map, vMapUv), reliefWas = texture2D(map, vMapUv + uShift);
@@ -150,11 +153,15 @@ export function reliefMaterial(baked, { tint = '#ffffff', well = '#000000', lift
         diffuseColor *= reliefC;`)
       .replace('#include <specularmap_fragment>', `
         vec4 reliefN = mix(texture2D(normalMap, vNormalMapUv), texture2D(normalMap, vNormalMapUv + uShift), beatIn * shutHere);
-        wetness = max(reliefN.a, beatWell * 0.8);
+        water = uFlood * smoothstep(1.0 - uLevel, 1.05 - uLevel, reliefN.z) * step(0.02, reliefN.z);
+        diffuseColor = mix(diffuseColor, vec4(uFloodCol, max(diffuseColor.a, 0.9)), water * 0.9);
+        wetness = max(max(reliefN.a, beatWell * 0.8), water * 0.95);
         float specularStrength = wetness * wetness * (1.0 - 0.55 * smoothstep(0.0, 0.04, diffuseColor.r - 3.0 * diffuseColor.g));`)
       // The patch lies in its own x-z plane: the slope is turned with it, no tangents needed.
       .replace('#include <normal_fragment_maps>', `
-        vec3 rn = normalize(reliefN.xyz * 2.0 - 1.0);
+        vec3 rn = reliefN.xyz * 2.0 - 1.0;
+        if (uFlood > 0.5) rn = mix(vec3(rn.xy, sqrt(max(0.01, 1.0 - dot(rn.xy, rn.xy)))), vec3(0.0, 0.0, 1.0), water);
+        rn = normalize(rn);
         normal = normalize((viewMatrix * vec4(normalize(vReliefX * rn.x + vReliefZ * rn.y * uMirror + cross(vReliefZ, vReliefX) * rn.z), 0.0)).xyz);`)
       .replace('#include <emissivemap_fragment>', `
         if (uTorch.z > 0.0) {

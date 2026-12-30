@@ -6,6 +6,7 @@ How an investigator finds each clue: public/models/investigators/event-clips-9.g
                 and hold a light on it until there is nothing there
   Find_Paws     Giant Pawprints. Down on a knee, a hand over one; the next is trodden in front of them, and they're up
   Find_Claws    Claw Marks in a Locked Room. Their fingers down the cuts, then their hand back from the new ones
+  Find_Drag     Drag Marks to the Water: down by the shoe, a hand in the furrow; the water comes up over it
   Find_Clocks   Every Clock Stopped: an ear to it; their own watch, and that to their ear; and it strikes
   Find_Glass_Out, Find_Glass_In   Glass Broken Outward, from either side: in at the hole, then round; out through it, then back
 
@@ -55,6 +56,16 @@ def find_paws():
     return [(0.0, stand(3, (12, 0), L=LOW)), (0.35, stand(9, (30, 0), z=-0.03, L=LOW)), (0.95, k(24, (14, 0), FLAT(0.46, 0.45))), (1.3, k(33, (10, 0), FLAT(0.56, 0.26))), (1.65, k(37, (8, 0), FLAT(0.6, 0.12))),
             (2.05, k(37, (8, 5), FLAT(0.61, 0.11))), (2.45, k(37, (6, -4), FLAT(0.6, 0.11))), (2.72, _shock(k(35, (-22, 0), FLAT(0.56, 0.2)), 0.8)), (3.05, k(26, (-16, 0), FLAT(0.42, 0.42), sh=1.0)), (3.3, k(25, (-16, 0), FLAT(0.4, 0.46), sh=1.0)),
             (3.62, _shock(up, 0.9)), (3.95, back((8, 0))), (4.3, back((2, 0))), (4.7, back((-4, 20), 0.05)), (5.15, back((-4, -18), -0.05)), (5.6, back((4, 0), sh=0.5))]
+
+
+def find_drag():
+    """Along the furrows with the light, and down on a knee by the shoe; their fingers in the furrow. The water rises over them. Up, and the light down to the water."""
+    k = lambda lean, look, R=None, dz=0.0, sh=0.0: _shock(A._kneel(lean, look, R=R or FLAT(), L=KNEEL_LIT(dz)), sh)
+    up = P(H(P(body(6, 0, (10, 0), loc=(0, -0.02, -0.12)), legs("R", 30, 34)), R=WARD(0.26, 1.15), L=LIT(0, -0.12)), {})
+    back = lambda look, dx=0.0, z=-0.05, sh=0.7, R=((-0.02, 0.17, 1.28), (0.8, 0.05, 0.5), (0.5, 0.2, 0.8), (-1, 0.1, -0.6)): _shock(H(P(body(-3, 0, look, loc=(0, 0, z)), legs("L", 24, 22, 5)), L=LIT(dx, -0.05), R=R), sh)
+    return [(0.0, stand(3, (12, 0), L=LOW)), (0.4, stand(8, (28, 6), z=-0.03, L=LOW)), (0.95, k(24, (16, 4), FLAT(0.46, 0.4))), (1.3, k(33, (14, 0), FLAT(0.56, 0.18))), (1.65, k(38, (12, 0), FLAT(0.61, 0.08))),
+            (2.0, k(38, (12, 3), FLAT(0.62, 0.05))), (2.4, k(38, (8, 0), FLAT(0.61, 0.06))), (2.62, _shock(k(34, (10, 0), FLAT(0.5, 0.3)), 0.9)), (2.95, k(27, (12, 0), FLAT(0.42, 0.42), sh=1.0)),
+            (3.3, _shock(up, 0.8)), (3.7, back((14, 0))), (4.1, back((2, 0), 0.02)), (4.6, back((-4, 7), 0.03)), (5.05, back((-3, -7), -0.03)), (5.6, back((12, 0), sh=0.5))]
 
 
 # ---- At a door ----
@@ -109,6 +120,7 @@ CLIPS = {
     "Find_Claws": (5.5, {"touch": 1.2, "pull1": 2.15, "snatch": 2.52, "pull2": 2.95, "pull3": 3.75, "drop": 4.35, "short": 3.1}, find_claws),
     "Find_Glass_Out": (5.5, {"turn": 0.35, "face": 0.8, "look": 1.2, "stir": 2.2, "past": 2.7, "round": 2.9, "faced": 3.45, "gone": 4.7, "short": 3.1}, find_glass_out),
     "Find_Glass_In": (5.4, {"turn": 0.35, "face": 0.8, "look": 1.2, "stir": 2.15, "past": 2.9, "gone": 3.95, "short": 3.1}, find_glass_in),
+    "Find_Drag": (5.6, {"see": 0.2, "kneel": 0.95, "touch": 1.65, "rise": 1.8, "over": 2.5, "up": 2.95, "search": 3.85, "short": 3.35}, find_drag),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),
 }
 CLIPS = {n: (secs, ev, A._level(fn)) for n, (secs, ev, fn) in CLIPS.items()}

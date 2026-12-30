@@ -88,7 +88,8 @@ const all = (x, z) => sculpt(x, z, PAWS.length), before = (x, z) => sculpt(x, z,
 // The order the water seeps in; above 0 over the whole print.
 const well = (x, z) => { const [s] = paw(x, z, PAWS[NEW]); return s < 0.01 ? 0 : 0.04 + 0.4 * s + 0.2 * s * noise(x * 7, z * 7); };
 // What the ground is made of where it lies, as a tint on the mud (above 1: paler): wet sand on the beach, silt on a road.
-const SAND = [1.45, 1.85, 2.6], GROUNDS = { street: [0.95, 1.02, 1.15], beach: SAND, dunes: SAND, basalt: [0.9, 1.1, 1.4] };
+const SAND = [1.45, 1.85, 2.6];
+export const GROUNDS = { street: [0.95, 1.02, 1.15], beach: SAND, dunes: SAND, basalt: [0.9, 1.1, 1.4] };
 
 export const pawprints = {
   along: true,   // it runs along a street

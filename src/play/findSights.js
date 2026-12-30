@@ -25,6 +25,8 @@ export const FINDS = {
     what: 'They lean to the hole. The last splinter falls away outside, and their light goes after it, over all the rest' }],
   EY: [{ id: 'eyes', visual: 'eyeshine', clip: 'Find_Eyes', lead: [2.1, 0.8], walk: 'along', act: 'findEyes', shot: 'find-window', gear: LIGHT, off: [1.25, 1.6, 2, 2.5, 3.1], beside: [0, 0.4, 0.8, 1.3], words: {},
     what: 'They walk past a window gone dark. Something in it watches them; they turn on it, and it draws back' }],
+  WT: [{ id: 'drag', visual: 'dragMarks', clip: 'Find_Drag', lead: [1.8, 0.6], walk: 'up', act: 'findDrag', shot: 'find-trail', gear: LIGHT, off: [0.5], beside: [-0.16], room: [1, 0.6, 0.4, 0.4], words: {},
+    what: 'They kneel by the shoe and put a hand in the furrow. The water comes up over their fingers, all along it. They back off, and shine the light down to the water' }],
   CK: [{ id: 'clocks', visual: 'stoppedClocks', clip: 'Find_Clocks', lead: [1.4, 0.5], walk: 'up', act: 'findClocks', shot: 'find-clocks', gear: LIGHT, off: [0.5, 0.8, 1.2], beside: [0], room: [0, 0.7, 0.3, 0.3], words: {},
     what: 'They put an ear to the clock, and hear nothing. They look at their watch: it has stopped as well. Then the clock strikes' }],
 };
