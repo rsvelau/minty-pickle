@@ -132,7 +132,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | EY Eyes in the Dark | approved 2026-12-30, with its scene |
 | CK Every Clock Stopped | approved 2026-12-30, with its scene |
 | WT Drag Marks to the Water | approved 2026-12-30, with its scene |
-| OF Offerings Licked Clean | built with its scene, awaiting approval |
+| OF Offerings Licked Clean | approved 2026-12-30, with its scene |
 
 ## Palette
 
@@ -274,7 +274,7 @@ says why each holder leaves it, so the picture can be checked against every one.
   (food and rum left for the dead); the Corrupted Yaksha (a shrine spirit). Something was fed, and the arrangement has lapsed.
 - **Place:** the corner of a room (`corner`: a plain wall with another wall, or a window, beside it). The board's loose furniture there
   makes way (`clears`).
-- **Built** (2026-12-30, the designer's scene, awaiting approval; `src/render/clues/lickedBowl.js`, ~1,800 triangles, 5 draw calls, 512 px): a low
+- **Built** (2026-12-30, the designer's scene; `src/render/clues/lickedBowl.js`, ~1,800 triangles, 5 draw calls, 512 px): a low
   table in a corner no lamp gets into; a little black house of a shrine, its doors open, and in it a figure wrapped in cloth, with no
   face (no one people's shrine); eight bowls in rows, six licked clean, the last two dried and gone over; antique brown bottles, one
   fallen; fruit, webs, dust over all of it, and two clean rings where something was taken away.
