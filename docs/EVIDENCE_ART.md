@@ -134,7 +134,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | WT Drag Marks to the Water | approved 2026-12-30, with its scene |
 | OF Offerings Licked Clean | approved 2026-12-30, with its scene |
 | HL A Hollow Body | approved 2026-12-30, with its scene |
-| IR Mirrors Turned to the Wall | built with its scene, awaiting approval |
+| IR Mirrors Turned to the Wall | approved 2026-12-30, with its scene |
 
 ## Palette
 
