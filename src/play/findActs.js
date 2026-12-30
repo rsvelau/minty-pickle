@@ -138,31 +138,37 @@ function findShrine(kit) {
   };
 }
 
-// A Hollow Body: a hand on its chest, and there is no chest. It lets itself down flat, the face last, with the light on it.
+// A Hollow Body: a hand on the sleeper's shoulder, and it dents. The covers drawn down; the light put to the tear, and the whole of it
+// shines like a paper lantern, with nobody in it. The light comes away, and it folds in on itself.
 function findHollow(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), K = show.K, beam = new THREE.Vector3(), hand = new THREE.Vector3();
-  const here = ([x, y, z]) => new THREE.Vector3(stop.x - x, y, stop.z - z), chest = here(show.chest), face = here(show.face), foot = chest.clone().setX(chest.x - 1.1 * K);
+  const here = ([x, y, z]) => new THREE.Vector3(stop.x - x, y, stop.z - z), sleeper = here(show.sleeper), tear = here(show.tear), foot = sleeper.clone().setX(sleeper.x - 1.2 * K);
   let beat = null;
-  Object.assign(show, { beat: 0, gone: 0, press: 0, zoom: 0 });
+  Object.assign(show, { beat: 0, gone: 0, press: 0, drawn: 0, lit: 0, zoom: 0 });
   return (dt, t) => {
     come(kit, t);
     if (kit.leading) { torch(null, 0, 0); return; }
     show.beat = t;
-    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.4 }); });
-    kit.once('touch', () => { kit.sound('atk-press', { gain: 0.2 }); });
-    kit.once('snatch', () => { kit.sound('atk-gasp', { gain: 0.7 }); });
-    kit.once('fall', () => { kit.sound('sheet-sigh', { gain: 0.9 }); });
+    kit.once('touch', () => { kit.sound('rustle', { gain: 0.5 }); });
+    kit.once('press', () => { kit.sound('husk-dent', { gain: 0.8 }); beat = kit.sustain('heartbeat', { gain: 0.4 }); });
+    kit.once('grab', () => { kit.sound('rustle', { gain: 1 }); });
+    kit.once('away', () => { kit.sound('atk-gasp', { gain: 0.6 }); });
+    kit.once('fall', () => { kit.sound('husk-fold', { gain: 0.9 }); });
     if (t > kit.len() - 0.5) beat?.stop(0.8);
-    // The hand goes in where it is; what it leaves doesn't fill.
-    if (t < ev.snatch) { kit.where('R', hand); show.at[0] = (stop.x - hand.x) / K; show.at[1] = Math.min(0.3, (stop.z - hand.z) / K - show.Z + 0.05); }
-    show.press = over(t, ev.touch, ev.sink) * (1 - 0.35 * over(t, ev.snatch, ev.snatch + 0.4));
+    // The dent is where the hand was; the covers come with it (its wrist goes from -0.44 to 0.04 along the bed).
+    kit.where('R', hand);
+    const hx = (stop.x - hand.x) / K, hz = (stop.z - hand.z) / K - show.Z;
+    if (t < ev.press) { show.at[0] = hx; show.at[1] = Math.max(-0.05, Math.min(0.08, hz)); }
+    show.press = over(t, ev.touch, ev.press);
+    if (t >= ev.grab && t < ev.away) show.drawn = Math.max(show.drawn, Math.min(1, (hx + 0.44) / 0.48));
+    show.drawn = Math.max(show.drawn, over(t, ev.drawn - 0.1, ev.drawn + 0.3));      // (all the way, though a slow machine missed the hand)
+    show.lit = over(t, ev.drawn + 0.1, ev.lit) * (1 - over(t, ev.away, ev.away + 0.35));
     show.gone = over(t, ev.fall, ev.flat);
-    // Along them from the feet to the chest; and, as it falls, up to the face.
-    beam.copy(foot).lerp(chest, over(t, ev.see, ev.touch - 0.2)).lerp(face, over(t, ev.fall, ev.face));
+    beam.copy(foot).lerp(sleeper, over(t, ev.see, ev.touch - 0.1)).lerp(tear, over(t, ev.grab, ev.drawn));
     const k = over(t, 0, ev.see);
     show.light[0] = (stop.x - beam.x) / K; show.light[1] = (stop.z - beam.z) / K - show.Z; show.light[2] = 0.55 * k;
-    show.zoom = 0.9 * over(t, ev.fall, ev.flat);
-    torch(beam, 0, k, 1 - 0.85 * over(t, ev.fall, ev.face));
+    show.zoom = 0.85 * over(t, ev.grab + 0.2, ev.lit);
+    torch(beam, 0, k, 1 - 0.8 * over(t, ev.drawn, ev.lit));
     kit.lit(0xe8d0a8, 0.008 * k);
   };
 }

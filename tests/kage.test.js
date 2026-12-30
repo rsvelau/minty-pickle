@@ -40,7 +40,7 @@ const BLOW = { range: 'close', fx: { target: 'monster', dmg: 9, ignoreToughness:
 
 test('the card: 18 health, toughness 4, 1 die, ★★★, Mental', () => {
   assert.deepEqual([K.hp, K.toughness, K.badge, K.stars], [18, 4, 1, 3]);
-  assert.deepEqual(K.evidence, { attack: 'M', observations: ['HL', 'IR', 'BA'], lair: 'UD' });
+  assert.deepEqual(K.evidence, { attack: 'M', observations: ['LH', 'IR', 'BA'], lair: 'UD' });
   for (const a of K.abilities) { assert.deepEqual(parseAbility(a.text).unknown, []); assert.ok(MONSTER_TEXT['kage-onna'].says[a.name], a.name); }
   assert.equal(MONSTER_TEXT['kage-onna'].track.length, K.weaknessTrack.length);
 });

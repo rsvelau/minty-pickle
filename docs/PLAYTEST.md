@@ -32,6 +32,11 @@ play its team as one.
 Follow streets is off for the bot (its routes don't know the road's lanes; every marker is reachable
 either way). **Win rates measure this bot, not good players**: read them as relative difficulty.
 
+## Kage-onna: A Doorway That Repeats for A Hollow Body (2026-12-30)
+Expert bots, 4 players, 10 games a row, the same seeds. New evidence: D 30%, C 60%, B 100%, A 100%, S 100% (clean wins 0, 1, 8, 10, 10).
+The old evidence on the same games: D 20%, C 50%, B 100%. Those who share clues with her don't change: Shadow People C 70% / 70%, Lesser
+Rakshasa C 30% / 30%, Borrowed Shadow B 60% / 60% (new / old). Still ★★★.
+
 ## The White Lady's Vows (2026-12-28)
 
 The designer chose The Vows (`src/game/vows.js`) over two other new endings, because no number told D from C in her nights (below).

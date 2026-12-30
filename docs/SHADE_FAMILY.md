@@ -165,8 +165,8 @@ thrown from outside, never through the wall of the shop next door.
 **The legend:** Japan's shadow woman, seen on a paper screen by moonlight, in a house where no one is standing.
 **In a line:** you can't touch her until someone lights the room she is in.
 
-18 health, 1 die, weak to Fire and Holy. A Hollow Body, Mirrors Turned to the Wall, Barricaded From Inside; Lightless
-Room.
+18 health, 1 die, weak to Fire and Holy. A Doorway That Repeats (designer, 2026-12-30: not A Hollow Body, she leaves none),
+Mirrors Turned to the Wall, Barricaded From Inside; Lightless Room. (A Shadow With No Owner would suit her best, but 7 sets hold it, and she'd share 4 of 5 with the Shadow People.)
 - **In the Wall:** a shadow on a building's wall. Nothing can be aimed at her.
 - **Forced out:** one of the team's own lights on any space inside her building brings her out beside it. So do two
   investigators inside it as a round ends (designer, 2026-12-27: for a team with no light card). The house's own lamps

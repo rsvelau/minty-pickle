@@ -51,7 +51,7 @@ export const OBSERVATIONS = {
   OF: { label: 'Offerings Licked Clean', visual: 'lickedBowl', place: 'corner',
     text: 'Rows of bowls before a small shrine, licked clean years ago. The last were never touched. The candles are still lit.' },
   HL: { label: 'A Hollow Body', visual: 'hollowShape', place: 'room',
-    text: 'A human form under a sheet. It weighs almost nothing.' },
+    text: 'Someone asleep, the covers up to their chin. It is only the outside of them.' },
   IR: { label: 'Mirrors Turned to the Wall', visual: 'turnedMirrors', place: 'wall',
     text: 'Every mirror in the building turned to face the wall, the plaster scratched around each hook.' },
   GS: { label: 'Grave Soil Indoors', visual: 'graveSoil', place: 'room',

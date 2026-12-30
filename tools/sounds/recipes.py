@@ -364,13 +364,16 @@ def _():                             # one stroke of a tall clock that isn't goi
     m = Mix(4.2)
     m.put(wood(420, .12, .02, .001), 0, .4).put(bell(311, 3.6, 1.5, .0016), .01, .8).put(bell(303, 3.0, 1.1, .0022), .01, .3).put(metal(1240, .4, .07, 18, 6), .01, .1).put(thump(90, .3, .08), 0, .3)
     return room(m.b, 1.6, .22, bright=3000, pre=.02)
-@sound('sheet-sigh', -23, 1, .02, True)
-def _():                             # a sheet settling with nothing left in it: linen sliding, the bed's springs, and the last of the air
-    m = Mix(3); d = 2.4
-    m.put(lp(noise(d), 900) * curve(d, (0, 0), (.5, 1), (1.6, .5), (d, 0)), 0, .5)
-    for k in range(7): m.put(cloth(.5, .12, .16, 500, 3200), k * .3 + r(0, .1), r(.12, .3), r(-.4, .4))
-    m.put(metal(410, .5, .1, 12, 4), .25, .04).put(metal(360, .5, .1, 12, 4), 1.5, .03)
-    return room(m.b, .6, .18, bright=2600)
+@sound('husk-dent', -25, 2, .03)
+def _():                             # a finger through dry paper: one crackle, giving
+    return body(Mix(.5).put(grains(.22, 150, lambda: grit(1800, 7500), lambda t: np.exp(-t / .07)), 0, .8).put(wood(520, .06, .01, .001), 0, .25).put(cloth(.16, .01, .05, 900, 5200), .02, .4).mono, t60=.18, wet=.08)
+@sound('husk-fold', -22, 1, .02, True)
+def _():                             # something dry and empty folding in on itself: crackle after crackle, slower, and the last of the air
+    m = Mix(2.6); d = 1.9
+    m.put(grains(d, 95, lambda: grit(1400, 7000), lambda t: (.35 + .65 * abs(np.sin(t * 5.3))) * np.exp(-t / .9)), 0, .8)
+    for t, g in ((0, 1), (.34, .7), (.8, .8), (1.3, .5)): m.put(cloth(.3, .02, .09, 800, 5200), t, g * .5, r(-.3, .3))
+    m.put(lp(noise(d), 700) * curve(d, (0, 0), (.4, 1), (1.3, .4), (d, 0)), 0, .35)
+    return room(m.b, .5, .16, bright=3200)
 @sound('night-warning', -20, 1, .01, True)
 def _():
     d = 2.8; m = Mix(3)

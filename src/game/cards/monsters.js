@@ -1275,7 +1275,8 @@ export const MONSTER_CARDS = [
       A('mental', 'Through the Wall', '4-5', 'Through the Wall (3)'),
       A('none', 'Beckon', '6', 'Beckon (3)'),
     ],
-    evidence: { attack: 'M', observations: ['HL', 'IR', 'BA'], lair: 'UD' },
+    // (A Doorway That Repeats since 2026-12-30, for A Hollow Body: she leaves no body. Not A Shadow With No Owner: 4 of 5 with the Shadow People.)
+    evidence: { attack: 'M', observations: ['LH', 'IR', 'BA'], lair: 'UD' },
   },
   // The Borrowed Shadow (designer, 2026-12-27; docs/SHADE_FAMILY.md): ★★★★, after Andersen's shadow that takes its
   // owner's place. It steals a shadow and turns its owner's best attack on their teammates (rules and the designer's

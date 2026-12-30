@@ -32,7 +32,7 @@ export const FINDS = {
   OF: [{ id: 'shrine', visual: 'lickedBowl', clip: 'Find_Shrine', lead: [1.4, 0.5], walk: 'up', act: 'findShrine', shot: 'find-shrine', gear: LIGHT, off: [0.75, 0.95, 1.15], beside: [0, 0.25, -0.25], room: [0.3, 0.4, 0.35, 0.35], words: {},
     what: 'In a dark corner the light goes from corner to corner, finds a shrine, and sinks to what was set out before it: rows of bowls, licked clean and gone to dust, and the last of them never touched. The candles are burning' }],
   HL: [{ id: 'hollow', visual: 'hollowShape', clip: 'Find_Hollow', lead: [1.5, 0.6], walk: 'up', act: 'findHollow', shot: 'find-bed', gear: LIGHT, off: [0.2, 0.35], beside: [0, 0.12, -0.12], room: [0.1, 0.6, 0.35, 0.35], words: {},
-    what: 'They put a hand on the chest under the sheet, and it goes straight in. They snatch it back; the whole body sinks, slowly, and last of all the face, until the sheet lies flat' }],
+    what: 'They touch the sleeper’s shoulder to wake them, and it dents like paper. They draw the covers down: it is torn open at the waist. They put the light to it, and the whole shell shines, empty; they pull away, and it folds in on itself' }],
 };
 export const findSights = (code, area = null) => (FINDS[code] ?? []).filter((s) => !area || !s.area || s.area === area);
 export const findSight = (id) => Object.values(FINDS).flat().find((s) => s.id === id) ?? null;

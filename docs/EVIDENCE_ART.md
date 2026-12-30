@@ -284,19 +284,20 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Finding it** (`Find_Shrine`, 6.1 s, short 3.4): the light darts from corner to corner, finds the shrine and holds; their hand comes up over
   their mouth; it sinks to the bowls, and the camera goes slowly in on them (`show.zoom`, `show.close`). Nothing is touched.
 
-### HL A Hollow Body · `hollowShape` · 5 sets
-*A human form under a sheet. It weighs almost nothing.* Redesigned 2026-12-30, awaiting approval; `src/render/clues/hollowShape.js`.
-- **Fits:** the Skinwalker (a skin worn and left); the Manananggal (her standing lower half, left behind); the
-  Aswang (the false body it leaves in the victim's place); the Pishtaco (it takes the fat and leaves the rest); the Kage-onna.
-  The sheet is never lifted, so nothing says which.
+### HL A Hollow Body · `hollowShape` · 4 sets
+*Someone asleep, the covers up to their chin. It is only the outside of them.* Rebuilt 2026-12-30 (designer: true of every holder),
+awaiting approval; `src/render/clues/hollowShape.js`.
+- **Fits:** the Skinwalker (a skin it climbed out of); the Aswang (the false body it leaves so nobody misses them); the Pishtaco (emptied
+  out, and tucked back in); the Manananggal (what she leaves at home, open at the waist). Not the Kage-onna: she has A Doorway That Repeats now.
 - **Place:** in a room; along a plain wall if it has one, else free in the middle. Furniture there makes way.
-- **Picture:** an iron deathbed with a striped mattress; under a mildewed sheet somebody lies on their back, hands folded, feet up, the
-  cloth fallen into the eyes and the open mouth, and stained in the shape of them. A chair drawn up to their head, with the basin and cloth.
-- **Wrong detail / beat:** it sinks, the chest first and the face last, until the sheet lies flat; and slowly fills again (14 s).
-- **Finding it (`Find_Hollow`, 5.8 s, short 3.35):** the light goes along them from the feet; a hand on the chest goes straight in; they snatch
-  it back, and the body lets itself down flat, the face last, as the camera closes on it. Sound: `sheet-sigh`.
-- **Traps:** eyes drawn on the cloth look like a cartoon ghost: the sockets are only shape, the one stain is at the mouth. No blood.
-- **Budget:** ~1,530 triangles, 2 draw calls, one 512 px texture. The sheet is a grid moved in code, only while it moves.
+- **Picture:** an iron bed, a wool blanket, slippers beside it; somebody on their side, their back to the room (no face, so nothing says
+  who). Under the covers a dry shell, thin as paper, torn open round the waist, dark inside.
+- **Wrong detail / beat:** it breathes; then the breath goes out of it till the covers lie flat; and slowly it fills again (16 s).
+- **Finding it (`Find_Hollow`, 5.9 s, short 3.35):** a hand on the shoulder dents it; the covers come down with the hand; the flashlight at the
+  tear lights the whole shell from inside, empty; they pull away, and it folds in on itself. Sounds: `husk-dent`, `husk-fold`.
+- **Traps:** a clean-edged tear reads as a belt; no arm or shoulder, and it reads as a cocoon; a face drawn on cloth is a cartoon ghost;
+  the shell must stay well under the covers (it is drawn smaller there). No blood.
+- **Budget:** ~1,320 triangles, 3 draw calls and the ground stain, one 512 px texture. Covers and shell are moved in code, only while they move.
 
 ### IR Mirrors Turned to the Wall · `turnedMirrors` · 4 sets
 *Every mirror in the building turned to face the wall, the plaster scratched around each hook.*
