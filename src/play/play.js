@@ -53,7 +53,7 @@ import { ATTACK, attackClips, attackLine, attackSight, attackSightFor, falls } f
 import { HAZARDS, HAZARD_PROPS, hazardCells } from './hazardSights.js';
 import { createHazardProps } from './hazardProps.js';
 import { createEventStage } from './eventStage.js';
-import { FIND, PACE, findClip, findFor, findSight, leadOf } from './findSights.js';
+import { FIND, PACE, findClip, findFor, findSight, leadOf, stopsFor } from './findSights.js';
 import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 import { TIER_INFO } from '../game/attackTiers.js';
@@ -1422,6 +1422,31 @@ export function createPlay({
     return n;
   }
   // How much stands within these distances of someone at `foot` facing `yaw` (metres ahead, behind, to their left, right).
+  // Those pieces' triangles at the two heights hemmed() looks at, and no others, as one piece: for asking it many times over
+  // on the same floor (a shop's shelves are tens of thousands of triangles).
+  function nearby(pieces, at, reach) {
+    const pos = [], p = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], a = at.y + m(0.3), b = at.y + m(0.9);
+    for (const [o, mx] of pieces) {
+      const g = o.geometry, v = g.attributes.position, ix = g.index, n = ix ? ix.count : v.count;
+      const e = mx.elements;
+      for (let i = 0; i + 2 < n; i += 3) {
+        let top = -Infinity, low = Infinity;
+        for (let k = 0; k < 3; k++) {
+          const j = ix ? ix.getX(i + k) : i + k, y = e[1] * v.getX(j) + e[5] * v.getY(j) + e[9] * v.getZ(j) + e[13];
+          if (y > top) top = y;
+          if (y < low) low = y;
+        }
+        if (!((low <= a && top >= a) || (low <= b && top >= b))) continue;
+        for (let k = 0; k < 3; k++) p[k].fromBufferAttribute(v, ix ? ix.getX(i + k) : i + k).applyMatrix4(mx);
+        if (Math.min(p[0].x, p[1].x, p[2].x) > at.x + reach || Math.max(p[0].x, p[1].x, p[2].x) < at.x - reach || Math.min(p[0].z, p[1].z, p[2].z) > at.z + reach || Math.max(p[0].z, p[1].z, p[2].z) < at.z - reach) continue;
+        for (const q of p) pos.push(q.x, q.y, q.z);
+      }
+    }
+    if (!pos.length) return [];
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    return [[{ geometry, material: new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }) }, new THREE.Matrix4()]];
+  }
   function hemmed(foot, yaw, pieces, reach) {
     let n = 0;
     reach.forEach((far, k) => {
@@ -1637,37 +1662,44 @@ export function createPlay({
   // False when that clue has no scene, or there's nowhere to have it.
   let finds = 0;
   function findScene(e, found, opts = {}) {
-    const sight = opts.sight ? findSight(opts.sight) : findFor(e.kind, e.code, (g()?.turn ?? 0) * 31 + e.cell + finds++), at = e.shown >= 0 ? e.shown : e.cell;
+    const at = e.shown >= 0 ? e.shown : e.cell, sight = opts.sight ? findSight(opts.sight) : findFor(e.kind, e.code, (g()?.turn ?? 0) * 31 + e.cell + finds++, grid.cells[at].area);
     if (!sight || !(e.seat >= 0) || view.cutting || !group.visible) return false;
-    const w = { seat: e.seat, cell: e.cell, id: FIND, sight, short: opts.short ?? (botSeat(e.seat) || undefined), onEnd: opts.onEnd, patience: opts.patience, since: performance.now(), out: { at, kind: e.kind, code: e.code }, later: [{ kind: 'end', fn: found }] };
+    const w = { seat: e.seat, cell: e.cell, id: FIND, sight, short: opts.short ?? (botSeat(e.seat) || undefined), onEnd: opts.onEnd, patience: opts.patience ?? 8, since: performance.now(), out: { at, kind: e.kind, code: e.code }, later: [{ kind: 'end', fn: found }] };
     if (sight.gear) characters.want(gearOf(sight)).catch(() => {});
+    discoveries.prepare(clueOf(w));
     if (scenes.wait || scenes.cur) scenes.more.push(w); else scenes.wait = w;
     return true;
   }
+  const sided = (shot, side) => ({ ...shot, turns: shot.turns.map((y) => y * side) });     // (from the side where it happens: 1 their left, -1 their right)
+  const clueOf = (w) => ({ cell: w.out.at, visual: w.sight.visual, kind: w.out.kind, code: w.out.code, lair: false });
   const gearOf = (sight) => `prop:${handPropOf(sight.gear).model}`;
   // They're put before it on the cut (and back after): as near as there's floor for them, and room to walk in from their left.
   function toFind(w, short) {
-    const clue = discoveries.stage({ cell: w.out.at, visual: w.sight.visual, kind: w.out.kind, code: w.out.code, lair: false }), a = view.actors[w.seat];
+    const clue = discoveries.stage(clueOf(w)), a = view.actors[w.seat];
     if (!clue) return false;
-    const x = clue.show.spots?.[2][0] ?? 0, full = leadOf(w.sight, short), pieces = piecesNear(clue.at(0, 2), m(6)), side = clue.face - Math.PI / 2;
+    const full = leadOf(w.sight, short), mid = clue.at(0, 2), pieces = nearby(piecesNear(mid, m(6)), mid, m(6)), up = w.sight.walk === 'up';
+    // (Up to it they come from behind where they stop; along it, from their left.)
+    const stops = stopsFor(w.sight, clue.show), side = up ? clue.face : clue.face - Math.PI / 2;
     let best = null;
+    const there = new Map();
     // (Clear where they stop, and all the way there: looked along from where they set out, for a ray from inside a seat misses it.)
-    look: for (const [lead, less] of [[full, 0], [full * 0.55, 0.4]]) for (const z of w.sight.off) for (const dx of [0, 0.4, 0.8, 1.3]) {
-      const far = PACE * lead, x0 = x + dx - far;
-      if (x0 < -3 || x + dx > 2.9) continue;
-      let k = dx * 0.5 + (z - w.sight.off[0]) * 0.4 + less;
+    look: for (const [lead, less] of [[full, 0], [full * 0.55, 0.4], ...(up ? [[full * 0.3, 0.8]] : [])]) for (const s of stops) {
+      const { x, z, worse } = s, far = PACE * lead, [x0, z0] = up ? [x, z + far] : [x - far, z];
+      if (s.wall !== false && (x0 < -3 || x > 2.9 || z0 > 6.2)) continue;
+      let k = worse + less;
       if (best && k >= best.k) continue;
-      const at = clue.at(x + dx, z);
-      k += hemmed(at, clue.face, pieces, [0.45, 0.4, 0.35, 0.35]);
-      if (!best || k < best.k) k += hemmed(clue.at(x0, z), side, pieces, [far + 0.35, 0.3, 0, 0]);
-      if (!best || k < best.k) best = { k, at, z, lead };
+      if (!there.has(s)) there.set(s, hemmed(clue.at(x, z), clue.face, pieces, w.sight.room ?? [0.45, 0.4, 0.35, 0.35])
+        + (w.sight.view ? 2 * hemmed(clue.at(clue.show.hole[0], z), clue.face, pieces, [z - 0.3, 0, 0, 0]) : 0));     // (nothing between them and the hole)
+      k += there.get(s);
+      if (!best || k < best.k) k += hemmed(clue.at(x0, z0), side, pieces, [far + (up ? 0.1 : 0.35), 0.3, 0, 0]);
+      if (!best || k < best.k) best = { k, at: clue.at(x, z), s, lead };
       if (best.k === 0) break look;
     }
-    best ??= { at: clue.at(Math.min(2.6, Math.max(x, 0)), w.sight.off[0]), z: w.sight.off[0], lead: full * 0.55 };
+    best ??= { at: clue.at(Math.max(-1.5, Math.min(2.6, stops[0].x)), stops[0].z), s: stops[0], lead: full * 0.55 };
     w.out.lead = best.lead;
     w.home = { at: a.at.clone(), face: a.face, vis: a.vis };
     a.at.copy(best.at); a.face = clue.face;
-    w.out.clue = clue; clue.away = best.z - 0.1;
+    w.out.clue = clue; clue.stop = best.s; clue.away = best.s.z - 0.1;
     return true;
   }
   const attackOf = (mid) => [scenes.cur, scenes.wait, ...scenes.more].find((c) => c?.out?.riser !== undefined && c.out.riser === mid);
@@ -2002,7 +2034,7 @@ export function createPlay({
     const torch = f.fig.userData.torch;
     if (torch) torch.visible = false;
     const back = view.film?.kind === 'search' && botSeat(w.seat);     // (a companion's turn: its own next shot takes over)
-    scenes.cur = { ...w, shortAll: w.short, short, scene, ch, torch, filmed: filmScene(w.seat, a.face, SHOTS[GLOBALS[w.id] ? 'global' : w.sight.shot ?? w.id] ?? (TOWN[w.id] ? SHOTS['police-patrol'] : SHOTS.cursed), at), back };
+    scenes.cur = { ...w, shortAll: w.short, short, scene, ch, torch, filmed: filmScene(w.seat, a.face, w.id === FIND && w.out.clue.show.side ? sided(SHOTS[w.sight.shot], w.out.clue.show.side) : w.sight.view ? { ...SHOTS[w.sight.shot], pair: [w.out.clue.stop.x - w.out.clue.show.hole[0], w.out.clue.stop.z] } : SHOTS[GLOBALS[w.id] ? 'global' : w.sight.shot ?? w.id] ?? (TOWN[w.id] ? SHOTS['police-patrol'] : SHOTS.cursed), at), back };
     document.body.classList.add('combat-cam');   // (the menus stand aside, as for a blow)
   }
   const furnished = { n: 0, wait: 0 };
@@ -2027,7 +2059,7 @@ export function createPlay({
       const a = view.actors[w.seat], late = performance.now() - w.since > (w.patience ?? ACT_WAIT) * 1000;
       const ch = figures[w.seat]?.fig.userData.character;
       const free = !running(a) && ch && figures[w.seat].dressed === seatChoice(w.seat) && !ch.busy() && !view.hold && !shot.cur && !shot.out && !view.watch && !drops.length
-        && !(furnished.wait > 0) && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipOf(w, true), out: w.out }) && townReady(w) && (!w.sight.gear || characters.has(gearOf(w.sight))) && (!(HAZARDS[w.id] || w.id === HIDING) || !!thingOf(w)) && (!w.board || !!truckView.obj);
+        && !(furnished.wait > 0) && eventStage.ready({ id: w.id, ch, sight: w.sight, clip: clipOf(w, true), out: w.out }) && townReady(w) && (!w.sight.gear || characters.has(gearOf(w.sight))) && !(w.id === FIND && discoveries.painting) && (!(HAZARDS[w.id] || w.id === HIDING) || !!thingOf(w)) && (!w.board || !!truckView.obj);
       if (free) startScene(w); else if (late) { scenes.wait = null; flushScene(w); w.onEnd?.(); }
     }
     if (!c) return;
@@ -3310,7 +3342,7 @@ export function createPlay({
           view.shownFinds = Math.max(view.shownFinds, (g()?.mystery?.found.findIndex((f) => f.cell === e.cell && f.code === e.code) ?? -1) + 1);
           refreshDiscoveries();
           // Its picture is somewhere else (game/cluePlaces.js): the camera follows the trail there, then comes back.
-          if (e.shown >= 0 && e.shown !== e.cell && !findFor(e.kind, e.code)) view.clueTrail = { from: e.cell, to: e.shown, start: performance.now() };
+          if (e.shown >= 0 && e.shown !== e.cell && !findFor(e.kind, e.code, 0, grid.cells[e.shown].area)) view.clueTrail = { from: e.cell, to: e.shown, start: performance.now() };
           onEvidence({ ...e, player: g()?.players[e.seat] });
           };
           if (!findScene(e, show) && !later(e.seat, 'reveal', show)) show();
@@ -3806,7 +3838,7 @@ export function createPlay({
     tickBeacon(t);
     tickReach();
     const s = g();
-    discoveries.tick(t);
+    discoveries.tick(t, scenes.wait?.id === FIND);
     halo.material.opacity = 0.55 + 0.3 * Math.sin(t * 3);
     halo.material.color.set(s.players[s.cur]?.colour ?? '#fff');
     for (const mo of optionMeshes) if (mo.g.visible) mo.arrow.position.y = 0.01 + 0.02 * (1 + Math.sin(t * 5));

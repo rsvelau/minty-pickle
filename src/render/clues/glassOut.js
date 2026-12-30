@@ -128,18 +128,19 @@ export const glassOut = {
     rim.renderOrder = 4;
 
     // The pieces, all of them out of doors, lying on that space's own ground.
-    const u = { uRun: { value: -1 } };
+    const u = { uRun: { value: -1 }, uStir: { value: 0 } };     // (uStir: how much more it moves with somebody there to see it)
     const glass = new THREE.MeshPhongMaterial({ color: '#5f7f88', emissive: '#0c1417', specular: '#cfe4f2', shininess: 60, transparent: true, opacity: 0.8, side: THREE.DoubleSide, flatShading: true });
     glass.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRun, aSpark;\nuniform float uRun;\nvarying float vGlint, vSpark;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat past = (aRun - uRun) / 0.055;\nvGlint = exp(-past * past); vSpark = aSpark;\ntransformed.y += vGlint * 0.012 * sin(uRun * 700.0 + aRun * 90.0);');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlint, vSpark;')
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(0.66, 0.84, 0.90) * (fract(vSpark) * 0.12 + step(1.0, vSpark) * 0.36 + vGlint * (0.22 + 0.9 * fract(vSpark) + 0.4 * step(1.0, vSpark)));\ndiffuseColor.a *= mix(0.45 + 0.4 * fract(vSpark), 1.0, max(step(1.0, vSpark), vGlint));');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRun, aSpark;\nuniform float uRun, uStir;\nvarying float vGlint, vSpark;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat past = (aRun - uRun) / (0.055 + 0.035 * uStir);\nvGlint = exp(-past * past); vSpark = aSpark;\ntransformed.y += vGlint * (0.012 * sin(uRun * 700.0 + aRun * 90.0) + uStir * 0.09 * abs(sin(uRun * 55.0 + aRun * 400.0)));');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlint, vSpark;\nuniform float uStir;')
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(0.66, 0.84, 0.90) * (fract(vSpark) * 0.12 + step(1.0, vSpark) * 0.36 + vGlint * (1.0 + 1.2 * uStir) * (0.22 + 0.9 * fract(vSpark) + 0.4 * step(1.0, vSpark)));\ndiffuseColor.a *= mix(0.45 + 0.4 * fract(vSpark), 1.0, max(step(1.0, vSpark), vGlint));');
     };
     glass.customProgramCacheKey = () => 'clue-glass';
     const lay = k.lay(P, pieces(hole, out), k.ground(glass));
     if (out < 0) lay.userData.drape = 'beyond';
-    return (t) => { const s = t % 8; u.uRun.value = s < 1.5 ? -1 : -0.05 + ((s - 1.5) / 4.5) * 1.3; };
+    const show = c.show = { beat: null, frame: 'wall', hole: [hole.u, hole.v, hole.rx], out };   // (for whoever finds it)
+    return (t) => { const s = show.beat ?? t % 8; u.uStir.value = show.beat === null ? 0 : 1; u.uRun.value = s < 1.5 ? -1 : -0.05 + ((s - 1.5) / 4.5) * 1.3; };
   },
 };

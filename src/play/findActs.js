@@ -1,6 +1,7 @@
 // How a clue is found (findSights.js): acts as in eventActs.js. `out.clue` is the clue itself, for as long as the scene
 // lasts (render/discoveries.js stage()): `show` is what its picture lets the act set. What they face is straight ahead of
-// them in the scene's frame; they come along it from their left to their right (-x).
+// them in the scene's frame; they walk up to it, or along it from their left to their right (-x). A clue with a beat of its
+// own (`show.beat`, seconds into it) does it here when the act says, and stays on the board afterwards.
 import * as THREE from 'three';
 import { fade, halo, softBall } from './softLight.js';
 import { PACE, leadOf } from './findSights.js';
@@ -13,12 +14,16 @@ const blink = (t, at, len) => over(t, at, at + len * 0.4) - over(t, at + len * 0
 // A flashlight in their left hand, and its light in the air: aim(at, turn, k), `k` of the way from the ground ahead of someone
 // turned `turn` to `at` (the scene's frame), where it is brighter.
 const LENS = 0.14;      // metres from the hand to the glass of it
-function light(kit) {
+// Where it falls on the ground, a pool. `size`: of the glare off its glass.
+function light(kit, size = 1) {
   const o = kit.gear(kit.sight.gear), up = new THREE.Vector3(0, 1, 0), hand = new THREE.Vector3(), way = new THREE.Vector3(), to = new THREE.Vector3();
   if (o) kit.hold(o, 'L');
   const cone = kit.glow(fade(new THREE.CylinderGeometry(0.24, 0.022, 1, 20, 6, true).translate(0, 0.5, 0), (x, y) => (1 - y) ** 1.6), 0xffe9c0);
   const lens = halo(kit.glow(softBall(0.11), 0xfff0d0), 0.11), q = new THREE.Quaternion(), world = new THREE.Vector3();
-  kit.root.add(cone, lens);
+  const pool = kit.glow(fade(new THREE.CircleGeometry(0.62, 28).rotateX(-Math.PI / 2), (x, y, z) => Math.max(0, 1 - Math.hypot(x, z) / 0.62) ** 1.5), 0xffe9c0);
+  Object.assign(pool.material, { polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -40 });
+  lens.scale.multiplyScalar(size);
+  kit.root.add(cone, lens, pool);
   return (at, turn, k) => {
     kit.where('L', hand);
     way.set(hand.x + Math.sin(turn) * 2.1, 0.05, hand.z + Math.cos(turn) * 2.1);
@@ -31,8 +36,112 @@ function light(kit) {
     cone.position.copy(hand).addScaledVector(way, LENS);
     cone.scale.set(1, far, 1);
     lens.position.copy(cone.position);
-    lens.material.opacity = 0.55 + 0.3 * k;
+    pool.visible = !!at && at.y < 0.12 && k > 0.01;
+    if (pool.visible) { pool.position.set(at.x, 0.03, at.z); pool.rotation.y = Math.atan2(at.x - hand.x, at.z - hand.z); pool.scale.set(1, 1, 1.25); pool.material.opacity = 0.16 * k; }
+    lens.material.opacity = (0.55 + 0.3 * k) * size;
     cone.material.opacity = 0.06 + 0.12 * k;
+  };
+}
+
+// Walking in: how far they still have to come, and (along a wall) round to what they face between `turn` and `face`.
+// Returns how far they are turned.
+function come(kit, t, back = 0) {
+  const { sight, ev } = kit, lead = kit.out.lead ?? leadOf(sight, kit.short()), left = kit.leading ? lead * PACE * (1 - clamp(t / lead)) : 0;
+  if (sight.walk === 'up') { kit.place(-left - back, 0, 0); return 0; }
+  const turned = -Math.PI / 2 * (1 - (kit.leading ? 0 : over(t, ev.turn, ev.face)));
+  kit.place(-back, 0, turned, true, left);
+  return turned;
+}
+
+// Giant Pawprints: a hand over one of them; and the next, with nobody in it.
+function findPaws(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), off = new THREE.Vector3();
+  // The prints from where they are: [to their left, ahead].
+  const here = ([along, right]) => [stop.x - right, along + stop.z], [px, pz] = here(show.prints[stop.print]), [nx, nz] = here(show.last);
+  let beat = null;
+  show.beat = 0;
+  return (dt, t) => {
+    const back = kit.leading ? 0 : 0.5 * over(t, ev.up, ev.up + 0.45);
+    come(kit, t, back);
+    if (kit.leading) { torch(null, 0, 0); return; }
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.5 }); });
+    kit.once('press', () => { kit.sound('monster-step', { gain: 0.55, rate: 0.75 }); });
+    kit.once('water', () => { kit.sound('splash', { gain: 0.3, rate: 0.7 }); });
+    kit.once('up', () => { kit.sound('atk-gasp', { gain: 0.8 }); });
+    // It sinks in as something steps there, and the water comes into it.
+    show.beat = t < ev.press ? 0 : Math.min(7.5, 2 + (t - ev.press) * 1.3);
+    if (t > kit.len() - 0.4) beat?.stop(0.8);
+    // The light: on the print under their hand; on the new one; then past it, for whatever is there.
+    const k = over(t, ev.see, ev.kneel), on = over(t, ev.press + 0.12, ev.press + 0.45), past = over(t, ev.search, ev.search + 0.5), sway = Math.sin((t - ev.search) * 2.4) * past;
+    beam.set(px, 0.04, pz).lerp(off.set(nx, 0.04, nz), on).lerp(off.set(nx + sway * 1.3, 0.5, nz + 2.6), past);
+    torch(beam, 0, k);
+    show.light(beam.z - stop.z, stop.x - beam.x, 1.6 * k);
+    kit.lit(0xbfd0e0, 0.004 * k);
+  };
+}
+
+// Claw Marks in a Locked Room: their fingers down the old ones; and new ones, beside them, that nothing makes.
+const PULLS = [[1.8, 2.3], [2.7, 3.25], [3.6, 4.0], [4.1, 4.6]];      // lockedClaws.js: its three pulls, and the shavings' fall
+function findClaws(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.4), beam = new THREE.Vector3(), new_ = new THREE.Vector3(), when = ['pull1', 'pull2', 'pull3', 'drop'];
+  const deep = stop.z - show.out;
+  let beat = null;
+  show.beat = 0;
+  return (dt, t) => {
+    const back = kit.leading ? 0 : 0.2 * over(t, ev.snatch, ev.snatch + 0.3) + 0.4 * over(t, ev.pull3 - 0.1, ev.pull3 + 0.5);
+    come(kit, t, back);
+    if (kit.leading) { torch(null, 0, 0); return; }
+    kit.once('touch', () => { kit.sound('atk-drag-floor', { gain: 0.22, rate: 1.5 }); beat = kit.sustain('heartbeat', { gain: 0.5 }); });
+    when.forEach((n, i) => kit.once(n, () => { if (i < 3) kit.sound('atk-budge-wood', { gain: 0.8, rate: 0.75 + i * 0.1 }); else kit.sound('rustle', { gain: 0.5 }); }));
+    kit.once('snatch', () => { kit.sound('atk-gasp', { gain: 0.8 }); });
+    // The beat's own clock, held between one pull and the next.
+    show.beat = 0;
+    when.forEach((n, i) => { const q = (t - ev[n]) / (kit.short() ? 0.24 : 0.45); if (q >= 0) show.beat = PULLS[i][0] + (PULLS[i][1] - PULLS[i][0]) * Math.min(1, q); });
+    if (t > kit.len() - 0.4) beat?.stop(0.8);
+    const k = over(t, 0.05, 0.4), on = over(t, ev.pull1, ev.pull1 + 0.3), down = over(t, ev.drop, ev.drop + 0.3) * (1 - over(t, ev.drop + 0.6, ev.drop + 1));
+    // (Up the door and down it, on the hand, and over to the new ones.)
+    beam.set(stop.x - show.hand[0], 1.45 + 0.35 * Math.sin(clamp(t / ev.touch) * Math.PI), deep);
+    beam.lerp(new_.set(stop.x - show.fresh[0], show.fresh[1] + 0.2 - 0.35 * over(t, ev.pull1, ev.drop), deep), on);
+    beam.y -= down * 0.9;
+    beam.z += back;
+    torch(beam, 0, k);
+    show.light(stop.x - beam.x, beam.y, 0.9 * k);
+    kit.lit(0xd8c8b0, 0.004 * k);
+  };
+}
+
+// Glass Broken Outward: what lies outside it stirs, piece after piece, going away. Out of doors that is past them, and they
+// turn after it; indoors they see it go, through the hole.
+function findGlass(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, outside = kit.sight.area === 'outdoor', torch = light(kit), beam = new THREE.Vector3(), off = new THREE.Vector3();
+  const hx = stop.x - show.hole[0];
+  let beat = null, walked = 0;
+  show.beat = 0;
+  const RUN = (n) => 1.7 + n * 4.3;                                     // glassOut.js: the glint goes from the wall (0) to past the last piece (1)
+  return (dt, t) => {
+    let turned = come(kit, t);
+    if (outside && kit.leading && t > walked + 0.5 / PACE) { walked = t; kit.sound('spark', { gain: 0.18, rate: kit.rnd(1.3, 1.7) }); }   // (glass underfoot)
+    if (kit.leading) { torch(null, turned, 0); return; }
+    kit.once('look', () => { beat = kit.sustain('heartbeat', { gain: 0.5 }); });
+    kit.once('stir', () => { kit.sound('spark', { gain: 0.5, rate: 1.5 }); });
+    kit.once('past', () => { kit.sound('spark', { gain: 0.4, rate: 1.25 }); });
+    kit.once(outside ? 'round' : 'gone', () => { kit.sound('atk-gasp', { gain: 0.7 }); });
+    const run = clamp((t - ev.stir) / (ev.gone - ev.stir));
+    show.beat = t < ev.stir ? 0 : RUN(run);
+    if (t > kit.len() - 0.4) beat?.stop(0.8);
+    const k = over(t, ev.turn, ev.look), far = 0.4 + run * 4.2;          // (how far out from the wall it has got)
+    if (outside) {
+      const round = over(t, ev.round, ev.faced);
+      turned += round * Math.PI;
+      kit.place(0, 0, turned);
+      // On the hole and what's through it; then out after it.
+      beam.set(hx, show.hole[1], stop.z + 0.2).lerp(off.set(hx * 0.5, 0.05, stop.z - 0.5), over(t, ev.stir + 0.05, ev.stir + 0.3) * (1 - round));
+      if (round > 0.3) beam.lerp(off.set(hx * 0.4 + 0.5 * Math.sin((t - ev.faced) * 2), 0.05 + 0.5 * over(t, ev.gone, ev.gone + 0.4), stop.z - Math.max(stop.z + 0.9, far)), over(round, 0.3, 0.8));
+    } else {
+      beam.set(hx, 0.02, stop.z + 0.9).lerp(off.set(hx, 0.05 + 0.6 * over(t, ev.gone, ev.gone + 0.4), stop.z + far), over(t, ev.stir + 0.1, ev.stir + 0.4));
+    }
+    torch(beam, turned, k);
+    kit.lit(0xbfd0e0, 0.004 * k);
   };
 }
 
@@ -88,4 +197,4 @@ function findEyes(kit) {
   };
 }
 
-export const FIND_ACTS = { findEyes };
+export const FIND_ACTS = { findPaws, findClaws, findGlass, findEyes };

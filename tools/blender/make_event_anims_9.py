@@ -4,6 +4,9 @@ How an investigator finds each clue: public/models/investigators/event-clips-9.g
 
   Find_Eyes     Eyes in the Dark. Follows their Walk along the wall: they feel it, look round, turn to the window
                 and hold a light on it until there is nothing there
+  Find_Paws     Giant Pawprints. Down on a knee, a hand over one; the next is trodden in front of them, and they're up
+  Find_Claws    Claw Marks in a Locked Room. Their fingers down the cuts, then their hand back from the new ones
+  Find_Glass_Out, Find_Glass_In   Glass Broken Outward, from either side: in at the hole, then round; out through it, then back
 
 The window is on their left as they come; the act (src/play/findActs.js) turns them to it between `turn` and `face`.
 Names, frames and `short` as in make_event_anims_5.py.
@@ -38,9 +41,62 @@ def find_eyes():
             (3.45, lit(13, (-10, 0), y=-0.05, k=0.4, z=-0.08)), (3.85, lit(13, (-8, 18), y=-0.05, dx=0.05, k=0.3, z=-0.08, turn=4)), (4.3, lit(10, (-6, -16), y=-0.04, dx=-0.06, k=0.2, turn=-4)), (4.75, lit(4, (0, 0), y=0, k=0.1, z=-0.04)), (5.3, stand(2, (8, 0), L=LOW))]
 
 
+# ---- Down by a print ----
+KNEEL_LIT = lambda dz=0.0, y=0.34: ((0.27, y, 0.66 + dz), (0, 1, -0.4), (-1, 0, 0.1), (1, 0, -0.5))
+FLAT = lambda y=0.58, z=0.13: ((-0.16, y, z), (1, 0, 0), (0, 1, -0.12), (-1, -0.3, 0.3))              # palm down, fingers ahead
+
+
+def find_paws():
+    """Down on a knee, a hand over the print, as wide as it goes: it is nothing like as big. Then the next one sinks in."""
+    k = lambda lean, look, R=None, dz=0.0, sh=0.0: _shock(A._kneel(lean, look, R=R or FLAT(), L=KNEEL_LIT(dz)), sh)
+    up = P(H(P(body(6, 0, (6, 0), loc=(0, -0.02, -0.12)), legs("R", 30, 34)), R=WARD(0.3, 1.2), L=LIT(0, -0.12)), {})
+    back = lambda look, dx=0.0, z=-0.05, sh=0.7: _shock(H(P(body(-3, 0, look, loc=(0, 0, z)), legs("L", 24, 22, 5)), L=LIT(dx, -0.05), R=WARD(0.24, 1.3)), sh)
+    return [(0.0, stand(3, (12, 0), L=LOW)), (0.35, stand(9, (30, 0), z=-0.03, L=LOW)), (0.95, k(24, (14, 0), FLAT(0.46, 0.45))), (1.3, k(33, (10, 0), FLAT(0.56, 0.26))), (1.65, k(37, (8, 0), FLAT(0.6, 0.12))),
+            (2.05, k(37, (8, 5), FLAT(0.61, 0.11))), (2.45, k(37, (6, -4), FLAT(0.6, 0.11))), (2.72, _shock(k(35, (-22, 0), FLAT(0.56, 0.2)), 0.8)), (3.05, k(26, (-16, 0), FLAT(0.42, 0.42), sh=1.0)), (3.3, k(25, (-16, 0), FLAT(0.4, 0.46), sh=1.0)),
+            (3.62, _shock(up, 0.9)), (3.95, back((8, 0))), (4.3, back((2, 0))), (4.7, back((-4, 20), 0.05)), (5.15, back((-4, -18), -0.05)), (5.6, back((4, 0), sh=0.5))]
+
+
+# ---- At a door ----
+PALM = lambda z, y=0.5, x=-0.14: ((x, y, z), (1, 0.05, 0), (0, 0.22, 1), (-1, -0.1, -0.5))             # against the wood, fingers up
+CHEST = ((-0.02, 0.17, 1.28), (0.8, 0.05, 0.5), (0.5, 0.2, 0.8), (-1, 0.1, -0.6))                      # held to them
+
+
+def find_claws():
+    """Up the door with the light and down it; their fingers in the cuts, and down; and their hand back as if it burned."""
+    s = lambda lean, look, R=None, y=0.02, z=-0.02, k=0.0, L=LIT(0.07, -0.26, 0.26): _shock(stand(lean, look, y=y, z=z, R=R, L=L), k)
+    b = lambda lean, look, R, y=0.0, z=-0.05, k=0.9: _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs("L", 24, 22, 5)), L=LIT(0.07, -0.24, 0.27), R=R), k)
+    return [(0.0, stand(3, (8, 0), L=LOW)), (0.35, s(2, (-14, 0))), (0.7, s(4, (12, 0))), (1.05, s(6, (2, -4), PALM(1.42, 0.42))), (1.3, s(7, (2, -4), PALM(1.42))), (1.7, s(8, (8, -4), PALM(1.3))), (2.1, s(9, (12, -4), PALM(1.18), z=-0.04)),
+            (2.35, s(6, (4, 6), PALM(1.17), k=0.8)), (2.5, s(6, (2, 8), PALM(1.17), k=0.9)), (2.72, b(-6, (2, 8), CHEST, 0.02, k=1.2)), (3.1, b(-4, (4, 7), CHEST)), (3.45, b(-7, (8, 7), CHEST, k=1.1)), (3.9, b(-5, (12, 6), WARD(0.22, 1.24))),
+            (4.2, b(-8, (14, 6), WARD(0.26, 1.28), k=1.1)), (4.6, b(-2, (30, 0), WARD(0.22, 1.2))), (5.0, b(-1, (28, 0), WARD(0.2, 1.16), k=0.7)), (5.5, b(-2, (0, 0), CHEST, k=0.6))]
+
+
+# ---- At a hole in the glass ----
+def _by(lean, look, y=0.0, z=-0.05, turn=0, k=0.4, R=None, dx=0.0, dz=0.0, step="L"):
+    return _shock(H(P(body(lean, turn, look, loc=(0, y, z)), legs(step, 22, 20, 4)), L=LIT(dx, dz), R=R), k) if R else P(_shock(H(P(body(lean, turn, look, loc=(0, y, z)), legs(step, 22, 20, 4)), L=LIT(dx, dz)), k), RD)
+
+
+def find_glass_out():
+    """In through the hole, with the light. Something goes at their feet; and by; and they come round after it."""
+    turn = P(H(P(body(4, 18, (6, 30), loc=(0, 0, -0.04)), {"thigh_L": ("r", (-26, -10, 0)), "shin_L": ("r", (40, 0, 0)), "foot_L": ("r", (-8, 0, 0)), "thigh_R": ("r", (4, 5, 0)), "shin_R": ("r", (8, 0, 0)), "foot_R": ("r", (-8, 0, 0))}), L=LIT(0.04, -0.12)), RD)
+    return [(0.0, stand(3, (10, 0), L=LOW)), (0.3, stand(2, (14, 40), turn=6, L=LOW)), (0.55, P(turn, {})), (0.85, _by(2, (0, 0))), (1.3, _by(9, (-2, 6), -0.02, dx=0.04)), (1.75, _by(13, (-4, -8), -0.03, dx=-0.05)), (2.15, _by(13, (-2, 0), -0.03, k=0.6)),
+            (2.4, _by(6, (34, 0), k=1.0, dz=-0.25)), (2.75, _by(2, (38, 8), k=1.1, dz=-0.3)), (3.0, _shock(turn, 1.1)), (3.3, _shock(turn, 1.1)), (3.55, _by(-6, (12, 0), 0.05, k=1.1, R=WARD(0.26, 1.32), dz=-0.1)), (4.0, _by(-3, (8, 4), 0.03, k=0.9, R=WARD(0.3, 1.26), dz=-0.08)),
+            (4.5, _by(2, (0, -8), k=0.8, R=WARD(0.3, 1.24), dx=-0.03)), (5.0, _by(3, (-4, 10), k=0.7, R=WARD(0.26, 1.2), dx=0.03)), (5.5, _by(1, (0, 0), k=0.5, R=WARD(0.2, 1.14)))]
+
+
+def find_glass_in():
+    """To the hole, and the light out through it, on what lies there. It moves; they lean after it; it's gone, and they think of the hole."""
+    turn = P(H(P(body(4, 16, (4, 26), loc=(0, 0, -0.03)), {"thigh_L": ("r", (-26, -10, 0)), "shin_L": ("r", (40, 0, 0)), "foot_L": ("r", (-8, 0, 0)), "thigh_R": ("r", (4, 5, 0)), "shin_R": ("r", (8, 0, 0)), "foot_R": ("r", (-8, 0, 0))}), L=LOW), RD)
+    return [(0.0, stand(3, (10, 0), L=LOW)), (0.3, stand(2, (6, 42), turn=6, L=LOW)), (0.55, turn), (0.85, _by(4, (10, 0), dz=-0.05)), (1.3, _by(14, (14, 6), -0.03, z=-0.08)), (1.8, _by(17, (16, -6), -0.05, z=-0.09, dx=-0.04)), (2.15, _by(17, (14, 0), -0.05, z=-0.09, k=0.6)),
+            (2.35, _by(13, (12, 0), -0.03, k=1.1)), (2.8, _by(15, (4, 0), -0.04, z=-0.08, k=1.0)), (3.3, _by(18, (-6, 3), -0.06, z=-0.1, k=0.9)), (3.8, _by(18, (-12, 0), -0.06, z=-0.1, k=0.9)), (4.15, _by(-4, (-4, 0), 0.05, k=1.2, R=WARD(0.24, 1.32))), (4.6, _by(-3, (0, 18), 0.04, k=0.9, R=WARD(0.22, 1.24))), (5.0, _by(-2, (0, -14), 0.03, k=0.8, R=WARD(0.2, 1.2))), (5.4, _by(0, (4, 0), 0.02, k=0.5, R=WARD(0.18, 1.12)))]
+
+
 # see: they feel it; look: their head comes round; turn..face: the body; light: it's on the glass; gone: there's nothing in it.
 CLIPS = {
     "Find_Eyes": (5.3, {"see": 0.4, "look": 0.95, "turn": 1.32, "face": 1.72, "light": 1.8, "back": 2.75, "gone": 3.5, "short": 3.0}, find_eyes),
+    "Find_Paws": (5.6, {"see": 0.3, "kneel": 1.3, "press": 2.5, "water": 2.75, "up": 3.35, "search": 4.1, "short": 3.1}, find_paws),
+    "Find_Claws": (5.5, {"touch": 1.2, "pull1": 2.15, "snatch": 2.52, "pull2": 2.95, "pull3": 3.75, "drop": 4.35, "short": 3.1}, find_claws),
+    "Find_Glass_Out": (5.5, {"turn": 0.35, "face": 0.8, "look": 1.2, "stir": 2.2, "past": 2.7, "round": 2.9, "faced": 3.45, "gone": 4.7, "short": 3.1}, find_glass_out),
+    "Find_Glass_In": (5.4, {"turn": 0.35, "face": 0.8, "look": 1.2, "stir": 2.15, "past": 2.9, "gone": 3.95, "short": 3.1}, find_glass_in),
 }
 CLIPS = {n: (secs, ev, A._level(fn)) for n, (secs, ev, fn) in CLIPS.items()}
 

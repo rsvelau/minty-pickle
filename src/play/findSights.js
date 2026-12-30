@@ -1,21 +1,42 @@
 // How each clue is found: what whoever turned it up does, and what it does (docs/EVIDENCE_ART.md, "Finding it"; designer,
 // 2026-12-30: "every evidence type should have one or more character animations for when they discover it"). Several to a
 // clue are taken in turn. A clue with none yet is simply there.
-//   clip, lead    what they play, and how many seconds of Walk along the wall come first ([in full, short])
+//   clip, lead    what they play, and how many seconds of Walk come first ([in full, short])
+//   walk          'along' the wall it's on, from their left; or 'up' to it
 //   gear          an Equipment card whose prop they have in hand (it has to be loaded first)
 //   act           findActs.js; shot: eventSights.js SHOTS
-//   off           metres from the wall they stop at, nearest first (the first with clear floor to walk in on)
+//   off           metres from it they stop at, nearest first (the first with clear floor to walk in on)
+//   beside        metres to the right of the thing itself they stop (0: in front of it), best first
+//   room          metres clear where they stop: ahead, behind, left, right
+//   view          nothing may stand between them and it
+//   area          only for a clue seen from there ('indoor', 'outdoor')
 // Nothing here may differ by monster: it knows only the clue and the space (tests/findScenes.test.js).
 export const FIND = 'find';
 
+const LIGHT = 'powerful-flashlight';
 export const FINDS = {
-  EY: [{ id: 'eyes', visual: 'eyeshine', clip: 'Find_Eyes', lead: [2.1, 0.8], act: 'findEyes', shot: 'find-window', gear: 'powerful-flashlight', off: [1.25, 1.6, 2, 2.5, 3.1], words: {},
+  PA: [{ id: 'paws', visual: 'pawprints', clip: 'Find_Paws', lead: [1.8, 0.6], walk: 'up', act: 'findPaws', shot: 'find-trail', gear: LIGHT, off: [0.62], beside: [-0.2], room: [1, 0.6, 0.4, 0.4], words: {},
+    what: 'They follow the prints, and kneel to put a hand over one: it is far bigger. In front of them, another presses itself into the ground' }],
+  CM: [{ id: 'claws', visual: 'lockedClaws', clip: 'Find_Claws', lead: [1.5, 0.5], walk: 'up', act: 'findClaws', shot: 'find-door', gear: LIGHT, off: [0.62], beside: [0.14], room: [0, 0.7, 0.3, 0.3], words: {},
+    what: 'They put their fingers in the gouges. Beside their hand, four more drag themselves down the wood' }],
+  GL: [{ id: 'glass-out', visual: 'glassOut', area: 'outdoor', clip: 'Find_Glass_Out', lead: [1.7, 0.6], walk: 'along', act: 'findGlass', shot: 'find-glass-out', gear: LIGHT, off: [1.5, 1.9, 2.3], beside: [0.45, 0.9, 1.3], words: {},
+    what: 'They look in through the hole. The pieces stir at its foot, and past them, and on behind them, away into the dark' },
+  { id: 'glass-in', visual: 'glassOut', area: 'indoor', clip: 'Find_Glass_In', lead: [1.7, 0.6], walk: 'along', act: 'findGlass', shot: 'find-glass-in', gear: LIGHT, off: [0.8, 1.1, 1.4, 1.8, 2.3, 2.8], beside: [0.45, 0.9, 1.3, -0.45, -0.9], view: true, words: {},
+    what: 'They lean to the hole and put a light on the pieces outside. They stir, one after another, away into the dark' }],
+  EY: [{ id: 'eyes', visual: 'eyeshine', clip: 'Find_Eyes', lead: [2.1, 0.8], walk: 'along', act: 'findEyes', shot: 'find-window', gear: LIGHT, off: [1.25, 1.6, 2, 2.5, 3.1], beside: [0, 0.4, 0.8, 1.3], words: {},
     what: 'They walk past a window gone dark. Something in it watches them; they turn on it, and it draws back' }],
 };
-export const findSights = (code) => FINDS[code] ?? [];
+export const findSights = (code, area = null) => (FINDS[code] ?? []).filter((s) => !area || !s.area || s.area === area);
 export const findSight = (id) => Object.values(FINDS).flat().find((s) => s.id === id) ?? null;
-export const findFor = (kind, code, seed = 0) => { const all = kind === 'observation' ? findSights(code) : []; return all[Math.abs(seed | 0) % Math.max(1, all.length)] ?? null; };
+export const findFor = (kind, code, seed = 0, area = null) => { const all = kind === 'observation' ? findSights(code, area) : []; return all[Math.abs(seed | 0) % Math.max(1, all.length)] ?? null; };
 export const findClip = (sight, short) => (short ? `${sight.clip}_Short` : sight.clip);
-// How fast they come along the wall (metres a second), and how far that is.
+// How fast they walk (metres a second), and for how long.
 export const PACE = 1.15;
 export const leadOf = (sight, short) => sight.lead[short ? 1 : 0];
+// Where they may stop for it: x metres to the right of the middle of what it's on, z back from it (render/discoveries.js
+// stage()), the best first; `worse`: by how much each is worse. On a trail: short of one of its prints.
+export function stopsFor(sight, show) {
+  if (show.prints) return show.prints.map(([along, right], k) => ({ x: right + sight.beside[0], z: sight.off[0] - along, print: k, wall: false, worse: k * 0.6 }));
+  const mid = (show.hand ?? show.hole ?? show.spots[2])[0];
+  return sight.off.flatMap((z, i) => sight.beside.map((dx, j) => ({ x: mid + dx, z: z + (show.out > 0 && show.hand ? show.out : 0), worse: j * 0.3 + (z - sight.off[0]) * 0.4 + i * 0.01 })));
+}

@@ -21,7 +21,13 @@ Casebook has it.
 - A clue marked `passing` leaves nothing on the board. The others stay, as they are.
 - About 8 seconds at most, and 4 for the short one. It must be true of every holder, and never hint which.
 - See one: Extras → Cutscenes → Evidence, or `__reviewFinds('EY', ['eyes', short 0/1, seat, space])`.
-- Done: EY. To do: PA, CM, GL, and every clue after them as it is redesigned.
+- A clue with a beat of its own does it in the scene when the act says (`show.beat`, seconds into it), and by the clock on
+  the board. `show.frame` says what they face: a wall, a door's leaf as it hangs, or the way a trail goes.
+- Their flashlight really lights a sculpted clue (`show.light`, `relief.js` uTorch): on a dark street it is hard to see without.
+- The scene waits for the clue's textures (`discoveries.prepare`), 8 seconds at most; then only the card. While it waits they get
+  a third of each frame (`tick(t, hurry)`), so a slow machine gets there too.
+- Finding clear floor asks thousands of rays: only against `nearby()`'s triangles (a shop's shelves took 15 s without it).
+- Done: PA, CM, GL (a scene from each side of the window), EY. To do: every clue after them as it is redesigned.
 
 **See them:** run `npx vite --port 5179` and open `/tools/clue-sheet/` for all 29, moving: each against a
 stand-in for the board's door, wall or window where it dresses one, and both stagings of a clue that has two.
@@ -159,6 +165,9 @@ says why each holder leaves it, so the picture can be checked against every one.
   the space. Then: they begin in the mud and fade after it.
 - **Wrong detail / beat:** the last print presses itself down with nothing there to make it, water seeps into it, and
   it fades away again (9 s).
+- **Finding it (`Find_Paws`; 7.4 s, then 3.7 s; awaiting approval):** they follow the trail, go down on a knee and put a hand over a print far
+  bigger than it. In front of them the next one presses itself down, with nothing there; they're up and back, the light on it,
+  then on past it, over nobody.
 - **On the board:** it follows the space's own slope, takes the colour of its ground (silt on a road, wet sand on the
   beach), fades into it, runs along a street, and goes up over the curb where the road ends.
 - **Cost:** ~1,320 triangles, 1 draw call and the stain, one 512 px texture (and its normal map), nothing to download.
@@ -174,6 +183,9 @@ says why each holder leaves it, so the picture can be checked against every one.
   from the leaf and lie in a drift at its foot. No blood.
 - **Wrong detail / beat:** four fresh gouges drag themselves down the wood in three pulls, with nothing there to make
   them, and the shavings drop to the floor (9 s).
+- **Finding it (`Find_Claws`; 7 s, then 3.6 s; awaiting approval):** the light goes up the door and down it; they put their fingers in the
+  cuts and draw them down. Beside their hand four new ones drag themselves down, in three pulls; they snatch it away, and
+  back off a step at each. Seen from the side the new ones are on.
 - **On the board:** where the wood is whole nothing is drawn, so it is the board's own leaf; the cuts go over its two
   rails and swing with it. A locked door has its bolt home in a plate on the wall; one standing ajar has been forced,
   the bolt sticking out past the leaf and the plate torn half off. Mirrored for the leaf's other face.
@@ -192,6 +204,10 @@ says why each holder leaves it, so the picture can be checked against every one.
   floor is bare. No blood.
 - **Wrong detail / beat:** a glint runs out over the pieces, away from the window, and each shivers as it passes, as if
   something were only now walking off across them (8 s).
+- **Finding it (`Find_Glass_Out`, `Find_Glass_In`; 7.2 s, then 3.7 s; awaiting approval):** out of doors they lean to the hole with the
+  light. The slabs under it stir; then the pieces at their feet; and they turn round after it as it goes on behind them, off
+  into the dark. From indoors they put the light out through the hole and watch the pieces stir, one after another, going
+  away; then step back from the window. In the scene the pieces jump and flash (`uStir`); on the board they only shiver.
 - **On the board:** the hole is left out of the window's glass by its own material (`src/render/brokenGlass.js`), so
   the room or the street shows through it, whether the glass is lit or dark. It is fitted to one pane between that
   building's window bars, comes down with the walls in the cut-away view, and the pieces lie on the ground of the

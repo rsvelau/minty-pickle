@@ -180,17 +180,20 @@ export const lockedClaws = {
       [box(0.30, 0.085, 0.012), 0.98 + b, BOLT_V, z + f * 0.008],
       [box(0.028, 0.062, 0.05), 0.87 + b, BOLT_V, z + f * 0.03], [box(0.028, 0.062, 0.05), 1.09 + b, BOLT_V, z + f * 0.03],
       [rod(0.016, 0.42), 1.06 + b, BOLT_V, z + f * 0.034], [new THREE.CylinderGeometry(0.009, 0.013, 0.07, 6), 0.975 + b, BOLT_V - 0.02, z + f * 0.066, f * 1.15],
-    ]), k.lit('#6f6257'));
+    ]), k.lit('#473d35'));
     k.add(c.wall, join(forced ? [[box(0.012, 0.17, 0.085), c.latchX - s * 0.03, BOLT_V - 0.05, 0.17, 0.5, 0, s * 0.35]]
-      : [[box(0.10, 0.16, 0.012), c.latchX - s * 0.115, BOLT_V, 0.183], [box(0.045, 0.07, 0.03), c.latchX - s * 0.14, BOLT_V, 0.196]]), k.lit('#6f6257'));
+      : [[box(0.10, 0.16, 0.012), c.latchX - s * 0.115, BOLT_V, 0.183], [box(0.045, 0.07, 0.03), c.latchX - s * 0.14, BOLT_V, 0.196]]), k.lit('#473d35'));
 
     // The beat's shavings: they curl off ahead of the claws, then drop.
     const curl = k.own('#d09c60', { side: THREE.DoubleSide });
     const falls = k.add(c.leaf, slivers(NEW.flatMap((n, i) => [0, 1].map((j) => [n.u, -j * 0.012, f * 0.004, 0.05 + 0.02 * ((i + j) % 3), 0.008, 0.002, 0, -f * (0.7 + j * 0.6), -1.4 + i * 0.12]))), curl, 0, 0, f * (FACE + 0.006));
     falls.castShadow = false;
     const u = mat.userData.beat;
+    // (For whoever finds it: the beat's clock; where a hand goes in the old cuts, and the new ones, [across the leaf's face, up].)
+    const show = c.show = { beat: null, frame: 'leaf', hand: [f * (0.62 - LEAF_W / 2), 1.4], fresh: [f * (BEAT.u - LEAF_W / 2), BEAT.v], reach: LEAF_W / 2, out: FACE, side: f,
+      light(x, y, k) { u.uTorch.value.set(MID - y, -f * x, k); u.uLamp.value.set(0.35, 0.6, 0.72); } };
     return (t) => {
-      const q = t % 9;
+      const q = show.beat ?? t % 9;
       const drag = 0.34 * step(1.8, 2.3, q) + 0.36 * step(2.7, 3.25, q) + 0.30 * step(3.6, 4.0, q);   // three pulls
       u.uWell.value = drag; u.uShut.value = step(7.8, 9, q);                                          // (and the wood is whole again)
       const drop = q < 4.1 ? 0 : Math.min(1, ((q - 4.1) / 0.5) ** 2), from = FRESH[1] - FRESH[2] * drag;

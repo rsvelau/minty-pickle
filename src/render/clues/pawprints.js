@@ -111,9 +111,12 @@ export const pawprints = {
       beat: { x: PAWS[NEW][0], z: PAWS[NEW][1], r: 0.7, sample: before, surface, well } }));
     const mat = k.ground(reliefMaterial(baked, { tint, well: '#48433a', shine: 0.36, bare: true }));
     k.lay(P, reliefGeometry(baked, { nx: 60, nz: 24, sample: all, alpha: (x, z) => all(x, z).a }), mat).receiveShadow = true;
-    const u = mat.userData.beat;
+    const u = mat.userData.beat, K = c.size ?? 0.8;
+    // (For whoever finds it: the beat's clock, and where its prints are, [along the trail, right of it], the best first; a light on it there.)
+    const show = c.show = { beat: null, frame: 'trail', prints: [2, 3, 1].map((i) => [PAWS[i][0] * K, PAWS[i][1] * K]), last: [PAWS[NEW][0] * K, PAWS[NEW][1] * K],
+      light(along, right, k) { u.uTorch.value.set(along / K, right / K, k); u.uLamp.value.set(-0.72, 0, 0.69); } };
     return (t) => {
-      const s = t % 9;                                                             // bare ground for 2 s, then:
+      const s = show.beat ?? t % 9;                                                             // bare ground for 2 s, then:
       u.uShut.value = s < 2 ? 1 : s < 2.2 ? 1 - ((s - 2) / 0.2) ** 2 : s < 7.6 ? 0 : step(7.6, 9, s);
       u.uWell.value = s < 2.4 ? 0 : 0.45 * step(2.4, 4.8, s);
     };

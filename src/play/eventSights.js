@@ -175,6 +175,10 @@ export const SHOTS = {
   'attack-weighed': { turns: [0.8, -0.8, 0.5, -0.5, 1.15, -1.15, 1.5, -1.5], up: 0.8, size: 1.25, ahead: 0.15 },
   'attack-rise': { turns: [2.3, -2.3, 2, -2, 1.7, -1.7, 2.6, -2.6, 1.3, -1.3], up: 1.05, size: 1.7, ahead: 0.7 },
   // A clue found (findSights.js): at a window, from behind their shoulder, on the side they came from.
+  'find-trail': { turns: [-2.35, 2.35, -2.05, 2.05, -2.65, 2.65, -1.7, 1.7, -1.2, 1.2], up: 0.45, size: 1.25, ahead: 1.15, left: -0.1, over: 0.5 },
+  'find-door': { turns: [2.2, 1.95, 2.45, 1.7, -2.2, -1.95, -2.45, -1.7], up: 1.3, size: 0.95, ahead: 0.35, left: 0 },
+  'find-glass-out': { turns: [2.35, -2.35, 2.05, -2.05, 2.7, -2.7, 1.75, -1.75], up: 0.95, size: 1.5, ahead: 0.1, left: 0.2 },
+  'find-glass-in': { turns: [2.55, -2.55, 2.3, -2.3, 2.8, -2.8, 2, -2], up: 1.3, size: 1.2, ahead: 0.7, left: 0.3 },
   'find-window': { turns: [2.45, 2.25, 2.7, 2, -2.45, -2.25, -2.7, -2, 3.1], up: 1.36, size: 1.2, ahead: 0.6, left: 0.3 },
   global: { turns: FRONT, up: 1.15, size: 0.98, ahead: 0.1 },
   'police-patrol': { turns: FRONT, up: 1.15, size: 1, ahead: 0.1 },

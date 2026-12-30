@@ -164,6 +164,7 @@ export function createClueKit(terrainify = () => {}, { lazy = false } = {}) {
       const end = ms === Infinity ? Infinity : performance.now() + ms;
       while (jobs.length && performance.now() < end) if (jobs[0].next().done) jobs.shift();
     },
+    get busy() { return jobs.length > 0; },
     // Sculpted ground (render/clues/relief.js): a material the terrain shader leaves alone, and a mesh laid on the
     // space's own slope, vertex by vertex, once the clue is placed (render/discoveries.js).
     ground(mat) { terrainify(mat, { none: true }); mat.userData.placed = true; return mat; },

@@ -129,7 +129,9 @@ export function reliefMaterial(baked, { tint = '#ffffff', well = '#000000', lift
   const u = { uShut: { value: 0 }, uWell: { value: 0 }, uWellCol: { value: new THREE.Color(well) }, uShift: { value: baked.shift },
     uBeat: { value: new THREE.Vector3(baked.beat ? baked.beat.x / baked.w + 0.5 : -9, baked.beat ? (baked.beat.z / baked.d + 0.5) * baked.vMax : -9, baked.beat?.r ?? 0) },
     uSize: { value: new THREE.Vector2(baked.w, baked.d / baked.vMax) }, uLift: { value: lift }, uBare: { value: bare ? 1 : 0 },
-    uGrow: { value: grow ? 1 : 0 }, uMirror: { value: mirror ? -1 : 1 } };
+    uGrow: { value: grow ? 1 : 0 }, uMirror: { value: mirror ? -1 : 1 },
+    // Somebody's flashlight on it: where (metres from its middle, x and z), how strong; and the way to the lamp (x, z, up).
+    uTorch: { value: new THREE.Vector3(0, 0, 0) }, uLamp: { value: new THREE.Vector3(0, 0, 1) } };
   mat.userData.beat = u;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -137,7 +139,7 @@ export function reliefMaterial(baked, { tint = '#ffffff', well = '#000000', lift
       .replace('#include <common>', '#include <common>\nattribute float aOpen;\nuniform float uShut;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += aOpen * uShut;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uShut, uWell, uLift, uBare, uGrow, uMirror;\nuniform vec3 uWellCol, uBeat;\nuniform vec2 uShift, uSize;\nfloat beatIn, beatWell, wetness, shutHere;')
+      .replace('#include <common>', '#include <common>\nuniform float uShut, uWell, uLift, uBare, uGrow, uMirror;\nuniform vec3 uWellCol, uBeat, uTorch, uLamp;\nuniform vec2 uShift, uSize;\nfloat beatIn, beatWell, wetness, shutHere;')
       .replace('#include <map_fragment>', `
         beatIn = 1.0 - smoothstep(uBeat.z * 0.82, uBeat.z * 0.97, length((vMapUv - uBeat.xy) * uSize));
         vec4 reliefC = texture2D(map, vMapUv), reliefWas = texture2D(map, vMapUv + uShift);
@@ -154,7 +156,14 @@ export function reliefMaterial(baked, { tint = '#ffffff', well = '#000000', lift
       .replace('#include <normal_fragment_maps>', `
         vec3 rn = normalize(reliefN.xyz * 2.0 - 1.0);
         normal = normalize((viewMatrix * vec4(normalize(vReliefX * rn.x + vReliefZ * rn.y * uMirror + cross(vReliefZ, vReliefX) * rn.z), 0.0)).xyz);`)
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * uLift * (1.0 + 0.9 * smoothstep(0.0, 0.05, diffuseColor.r - 3.0 * diffuseColor.g));   // (blood reads by night)');
+      .replace('#include <emissivemap_fragment>', `
+        if (uTorch.z > 0.0) {
+          vec2 off = (vMapUv - 0.5) * uSize - uTorch.xy;
+          float pool = uTorch.z * exp(-dot(off, off) * 2.6), face = max(0.0, dot(normalize(vec3(rn.xy * 1.6, rn.z)), uLamp));
+          totalEmissiveRadiance += vec3(1.0, 0.90, 0.72) * pool * (diffuseColor.rgb * (0.25 + 1.5 * face * face) + 0.10 * wetness * wetness * smoothstep(0.55, 1.0, face));
+        }
+        totalEmissiveRadiance += diffuseColor.rgb * uLift * (1.0 + 0.9 * smoothstep(0.0, 0.05, diffuseColor.r - 3.0 * diffuseColor.g));   // (blood reads by night)
+      `);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vReliefX, vReliefZ;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvReliefX = normalize(mat3(modelMatrix) * vec3(1.0, 0.0, 0.0)); vReliefZ = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));');

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
 import { OBSERVATIONS } from '../src/game/cards/evidence.js';
-import { FIND, FINDS, findClip, findFor, findSight, findSights, leadOf } from '../src/play/findSights.js';
+import { FIND, FINDS, findClip, findFor, findSight, findSights, leadOf, stopsFor } from '../src/play/findSights.js';
 import { ACTS } from '../src/play/eventActs.js';
 import { createEventStage } from '../src/play/eventStage.js';
 import { SHOTS } from '../src/play/eventSights.js';
@@ -81,4 +81,35 @@ test('Eyes in the Dark: the window goes black, they watch, they go, and it is an
     assert.equal(glass.visible, show.mist.some((x) => x > 0.01));
     assert.equal(ch.body.position.length(), 0);
   }
+});
+
+test('Pawprints, claw marks and broken glass: what the clue does is done while they look, and it stays there', async () => {
+  const at = { pawprints: [{ sub: 'street' }], lockedClaws: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], glassOut: [{ edge: 'window', variant: 0 }, { edge: 'window', variant: 2 }] };
+  const ends = { pawprints: 4.8, lockedClaws: 4.6, glassOut: 6 };      // (seconds into its own beat, when it has happened: the print full, the shavings down, the last piece still)
+  for (const sight of [...FINDS.PA, ...FINDS.CM, ...FINDS.GL]) for (const ctx of at[sight.visual]) for (const short of [false, true]) {
+    assert.ok(!CLUES[sight.visual].passing);
+    const { chars, ch } = await someone(), group = new THREE.Group(), name = `${sight.id} ${short}`;
+    const clue = buildClue(createClueKit(), sight.visual, { ...ctx, indoor: sight.area === 'indoor' }), { show } = clue.ctx;
+    const stops = stopsFor(sight, show);
+    assert.ok(stops.length && stops.every((q) => Number.isFinite(q.x + q.z + q.worse)), name);
+    assert.equal(show.beat, null, 'on the board it goes by the clock');
+    const scene = createEventStage({ group, characters: { ...chars, propPart: () => null }, terrainify: () => {} })
+      .start({ id: FIND, ch, at: new THREE.Vector3(), yaw: 0, sight, clip: findClip(sight, short), lead: { clip: 'Walk', secs: leadOf(sight, short) }, out: { clue: { show, stop: stops[0], away: 0.6 } } });
+    group.add(ch.root);
+    let was = 0, begun = 0;
+    for (let t = 0; !scene.over && t < 12; t += 0.05) {
+      ch.update(0.05); scene.tick(0.05); if (scene.over) break;
+      clue.tick(t);
+      assert.ok(show.beat >= was, `${name}: it doesn't go back`);
+      if (show.beat > 0) { begun ||= t; assert.ok(!scene.leading, `${name}: not before they are there`); }
+      was = show.beat;
+    }
+    assert.ok(scene.over && begun, name);
+    assert.ok(was >= ends[sight.visual] - 0.05, `${name}: ${was}`);
+    assert.equal(ch.body.position.length() + Math.abs(ch.body.rotation.y), 0, name);
+  }
+});
+
+test('broken glass is found from the side they are on', () => {
+  for (const [area, id] of [['indoor', 'glass-in'], ['outdoor', 'glass-out']]) for (const n of [0, 1, 2]) assert.equal(findFor('observation', 'GL', n, area).id, id);
 });

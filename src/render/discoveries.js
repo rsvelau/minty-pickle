@@ -380,21 +380,38 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     it.group.traverse((o) => { if (o.userData.drape) drape(o, o.userData.drape === 'beyond' ? groundBeyond(it) : tileGround(it.cell)); });
   }
   // A clue as it is being found (src/play/findSights.js), for as long as its scene lasts. `show`: what its picture lets the
-  // scene set; at(x, z): the world point x metres to the right along what it stands against, z metres out from it;
-  // face: the way somebody looks who faces it. null: there's nothing here for it to be at.
+  // scene set, and its `frame`, what somebody finding it faces: the 'wall' it is on, the 'leaf' of its door as it hangs, or
+  // the way its 'trail' goes. at(x, z): the world point x metres to their right, z metres back from it, whoever faces it
+  // (or, on a trail, from the middle of the space); face: the way they look. null: there's nothing here for it to be at.
+  const hinge = new THREE.Vector3();
   function stage(d) {
-    const { group, anim } = build(d), it = { cell: d.cell, group, anim };
-    if (!anim.edgeKey || !anim.ctx?.show) return null;
+    const { group, anim } = build(d), it = { cell: d.cell, group, anim }, show = anim.ctx?.show, frame = show?.frame ?? 'wall';
+    const drop = () => { acted.delete(it); root.remove(group); group.traverse((o) => { if (o.isMesh && o !== anim.decal) { o.geometry.dispose(); o.material.dispose?.(); } }); anim.decal.material.dispose(); };
+    if (!show || (frame !== 'trail' && !anim.edgeKey)) { drop(); return null; }
     place(it, [0, 0], false);
-    anim.decal.visible = false;
+    if (CLUES[d.visual].passing) anim.decal.visible = false;
+    let yaw = group.rotation.y;
+    const from = group.position.clone();
+    if (frame === 'trail') yaw -= Math.PI / 2;
+    else if (frame === 'leaf') {
+      follow(anim);
+      const leaf = anim.ctx.leaf;
+      if (!leaf.visible) { drop(); return null; }
+      leaf.updateWorldMatrix(true, false);
+      const y = from.y;
+      root.worldToLocal(from.copy(leaf.localToWorld(hinge.set(show.reach, 0, 0)))).y = y;
+      yaw += leaf.rotation.y + (anim.ctx.face < 0 ? Math.PI : 0);
+    } else from.add(new THREE.Vector3(-Math.sin(yaw) / 2, 0, -Math.cos(yaw) / 2));
     acted.add(it);
-    const yaw = group.rotation.y, sin = Math.sin(yaw), cos = Math.cos(yaw);
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
     return {
-      show: anim.ctx.show, face: yaw + Math.PI,
-      at(x, z) { const X = m(x), Z = m(z) - 0.5; return group.position.clone().add(new THREE.Vector3(X * cos + Z * sin, 0, Z * cos - X * sin)); },
-      end() { acted.delete(it); root.remove(group); group.traverse((o) => { if (o.isMesh && o !== anim.decal) { o.geometry.dispose(); o.material.dispose?.(); } }); anim.decal.material.dispose(); },
+      show, face: yaw + Math.PI,
+      at(x, z) { const X = m(x), Z = m(z); return from.clone().add(new THREE.Vector3(X * cos + Z * sin, 0, Z * cos - X * sin)); },
+      end: drop,
     };
   }
+  // Have a clue's textures painted (a little each frame) before its scene cuts to it.
+  function prepare(d) { const { group, anim } = build(d); group.traverse((o) => { if (o.isMesh && o !== anim.decal) o.geometry.dispose(); }); anim.decal.material.dispose(); }
   // The ground past the edge a clue stands against, from the clue's own level.
   function groundBeyond(it) {
     const far = it.anim.beyond;
@@ -452,9 +469,14 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     cellAt = (x, z) => g.index(Math.max(0, Math.min(g.cols - 1, Math.floor(x + g.cols / 2))), Math.max(0, Math.min(g.rows - 1, Math.floor(z + g.rows / 2))));
   }
 
-  const PAINT_MS = 8;   // a frame's share for painting a clue's textures
-  function tick(t) {
-    clueKit.work(PAINT_MS);
+  // A frame's share for painting a clue's textures. While a scene waits for them (hurry) it's a third of however long the
+  // frames are: at a set 8 ms a slow machine would take too many frames, and the scene would be given up.
+  const PAINT_MS = 8;
+  let ticked = 0;
+  function tick(t, hurry = false) {
+    const now = performance.now(), frame = Math.min(400, now - ticked);
+    ticked = now;
+    clueKit.work(hurry ? Math.max(PAINT_MS, frame / 3) : PAINT_MS);
     holes.clear();
     for (const { anim } of [...items, ...acted]) {
       const a = anim.phase + t;
@@ -491,5 +513,5 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       holes.add(c.hole, mid.x, mid.y, mid.z, run.x / across, run.z / across, across, tall.length());
     }
   }
-  return { update, stage, tick, setGrid, setVisible: (v) => { root.visible = v; if (!v) holes.clear(); } };
+  return { update, stage, prepare, get painting() { return clueKit.busy; }, tick, setGrid, setVisible: (v) => { root.visible = v; if (!v) holes.clear(); } };
 }

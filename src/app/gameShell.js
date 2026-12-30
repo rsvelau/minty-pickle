@@ -555,7 +555,9 @@ async function reviewFinds(code, only = null) {
   leaveTitleView();
   const night = play.session.snapshot(), wait = (ms) => new Promise((done) => setTimeout(done, ms)), place = CLUE_PLACES[OBSERVATIONS[code].place], off = (i) => Math.hypot(grid.coords(i).x - grid.cols * 0.4, grid.coords(i).y - grid.rows * 0.6);
   const fits = grid.cells.map((c, i) => i).filter((i) => grid.cells[i].walkable && grid.cells[i].sub !== 'start' && place(grid, i)).sort((a, b) => off(a) - off(b));
-  const show = async (sight, short, seat, cell = fits[(seat * 5) % fits.length]) => {
+  const show = async (sight, short, seat, cell = null) => {
+    const mine = fits.filter((i) => !sight.area || grid.cells[i].area === sight.area);
+    cell ??= mine[(seat * 5) % mine.length];
     const st = structuredClone(night);
     st.players.forEach((q, k) => { q.bot = null; if (REVIEW_CAST[k]) q.character = REVIEW_CAST[k]; q.mindset = null; if (k === seat) q.pos = cell; });
     st.characters['review-officer'] = { ...Object.values(st.characters)[0], id: 'review-officer', name: 'Rostova', short: 'Rostova', model: 'rostova' };
