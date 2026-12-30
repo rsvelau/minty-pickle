@@ -115,7 +115,7 @@ export function hurtLine(e, tierName, name) {
 }
 
 export function createPlay({
-  grid, scene, camera, controls, renderer = null, cellToWorld, cellTop, stepsLift = () => 0, stepsFoot = () => null, terrainify, cellLabel, onChange, doorShown, wallShown,
+  grid, scene, camera, controls, renderer = null, cellToWorld, cellTop, stepsLift = () => 0, stepsFoot = () => null, terrainify, cellLabel, onChange, doorShown, wallShown, clearProps = () => {},
   onUsed = () => {}, onSighted = () => {}, onReset = () => {}, onCollect = () => {}, onObol = () => {}, onAttack = () => {}, onMonster = () => {},
   onEvidence = () => {}, onAttacked = () => {}, onNamed = () => {}, onMonsterRevealed = () => {},
   onDamage = () => {}, onLight = () => {}, onIntent = () => {}, onGameOver = () => {}, onNpc = () => {}, onExhaust = () => {}, onCraft = () => {}, onCard = () => {}, onEquip = () => {}, onSacrifice = () => {}, onEscaped = () => {},
@@ -1602,6 +1602,12 @@ export function createPlay({
     const k = Math.min(1, (now - f.start) / 4500) * f.push;   // a slow push in
     controls.target.copy(f.target);
     camera.position.copy(f.pos).lerp(f.target, k);
+    // A clue being found may draw the camera in on itself (its `show.zoom`, 0 to 1; `close`: from where, at what).
+    const clue = scenes.cur?.out?.clue, near = clue?.show.zoom > 0 && clue.show.close;
+    if (near) {
+      const spot = ([x, y, z]) => { const p = clue.at(x, z); p.y += terrainHeight(p.x, p.z, { bridge: true }) + m(y); return p; };
+      controls.target.lerp(spot(near.at), clue.show.zoom); camera.position.lerp(spot(near.from).sub(spot(near.at)).multiplyScalar(Math.min(1.35, Math.max(1, 1.05 / camera.aspect))).add(spot(near.at)), clue.show.zoom);     // (farther off on a phone's narrow screen)
+    }
   }
   // Something else has the camera: a blow, a monster on the move, a Care Package, a clue's trail (once the find is read).
   const filmOver = () => !scenes.cur && (!!shot.cur || !!shot.out || (performance.now() >= show.go && (!!view.watch || drops.length > 0 || !!view.clueTrail)));
@@ -2151,7 +2157,7 @@ export function createPlay({
   }
   // The scene's shot: near, a little to one side of their face, them and the thing in front of them.
   const BAR_LIGHT = 1.9;       // (dark walnut, low lamps: people were lost in it; designer, 2026-12-24)
-  function filmScene(seat, face, { turns, up, size, ahead: far = 0.5, left = 0.16, over = 0, wide = 1.2 * size, pair = null } = SHOTS.reckless, on = view.actors[seat].vis) {
+  function filmScene(seat, face, { turns, up, size, ahead: far = 0.5, left = 0.16, over = 0, wide = 1.2 * size, pair = null, exposure = 0 } = SHOTS.reckless, on = view.actors[seat].vis) {
     const a = view.actors[seat];
     if (!view.follow || view.hold || !a?.at) return false;
     const y = a.at.y + terrainHeight(a.at.x, a.at.z, { bridge: true });
@@ -2189,7 +2195,7 @@ export function createPlay({
       }
     }
     if (best < 0) pos.copy(mid).add(tmp.set(-fx * 0.02, full, -fz * 0.02));   // (boxed in: from above)
-    startFilm('search', seat, pos, mid, (litAt(g(), board, a.vis) ? 1.6 : 5) * (typeAt(grid, on) === 'bar' ? BAR_LIGHT : 1) * (GLOBALS[scenes.cur?.id] && grid.cells[on].area !== 'indoor' && litAt(g(), board, a.vis) ? 2.8 : 1) * (scenes.struck && !litAt(g(), board, a.vis) ? 1.5 : 1), 0.1);   // (faces and words have to read)
+    startFilm('search', seat, pos, mid, exposure || (litAt(g(), board, a.vis) ? 1.6 : 5) * (typeAt(grid, on) === 'bar' ? BAR_LIGHT : 1) * (GLOBALS[scenes.cur?.id] && grid.cells[on].area !== 'indoor' && litAt(g(), board, a.vis) ? 2.8 : 1) * (scenes.struck && !litAt(g(), board, a.vis) ? 1.5 : 1), 0.1);   // (faces and words have to read)
     show.kind = 'search';
     return true;
   }
@@ -2396,7 +2402,7 @@ export function createPlay({
   }
 
   // --- evidence on the board ----------------------------------------------------------
-  const discoveries = createDiscoveries(group, { cellToWorld, cellTop, terrainify, doorShown, wallShown });
+  const discoveries = createDiscoveries(group, { cellToWorld, cellTop, terrainify, doorShown, wallShown, onClear: clearProps });
   discoveries.setGrid(grid);
   // Hazards and traps from Event cards: a token on the cell.
   const HAZARD_ICONS = {

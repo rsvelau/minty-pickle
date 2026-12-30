@@ -364,12 +364,6 @@ def _():                             # one stroke of a tall clock that isn't goi
     m = Mix(4.2)
     m.put(wood(420, .12, .02, .001), 0, .4).put(bell(311, 3.6, 1.5, .0016), .01, .8).put(bell(303, 3.0, 1.1, .0022), .01, .3).put(metal(1240, .4, .07, 18, 6), .01, .1).put(thump(90, .3, .08), 0, .3)
     return room(m.b, 1.6, .22, bright=3000, pre=.02)
-@sound('bowl-rattle', -19, 2, .02)
-def _():                             # a glazed bowl dropped on stone, not far: it rocks on its foot, quicker and quicker, and is still
-    m = Mix(1.7); t, gap, a = .01, .2, 1.
-    while gap > .022 and t < 1.4:
-        f = r(1250, 1330); m.put(metal(f, .3, .05 + .03 * a, 9, 4.2), t, .55 * a).put(wood(f * .55, .06, .01, .0004), t, .7 * a); t += gap; gap *= .83; a *= .86
-    return room(m.b, .5, .12, bright=5000)
 @sound('night-warning', -20, 1, .01, True)
 def _():
     d = 2.8; m = Mix(3)

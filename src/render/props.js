@@ -1752,7 +1752,7 @@ export function createProps(group, { firGeo, firMat, onModel = () => {} }) {
   firPieceMat.customProgramCacheKey = () => 'pieces-fir';
   for (const mat of [pieceMat, firPieceMat]) { flickerize(mat, { part: 'emissive' }); terrainify(mat, { instance: true }); }
   const geoOf = (kind) => pieceModel(kind)?.geo ?? (kind === 'fir' ? firGeo : kinds[kind]);
-  let last = null, gone = false;
+  let last = null, gone = false, kept = [];
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   // Unlit, glowing materials for the start space.
   const glow = {
@@ -1919,6 +1919,7 @@ export function createProps(group, { firGeo, firMat, onModel = () => {} }) {
         const centre = ctx.cellToWorld(x, y);
         const base = ctx.baseY(i);
         for (const [kind, dx, dz, rot = 0, scale = 1, dy = 0] of list) {
+          if (kept.some((s) => Math.hypot(centre.x + dx - s.x, centre.z + dz - s.z) < s.r)) continue;
           (placements[kind] ??= []).push([centre.x + dx, base + dy, centre.z + dz, rot, scale, i]);
         }
       });
@@ -1958,6 +1959,13 @@ export function createProps(group, { firGeo, firMat, onModel = () => {} }) {
     }
   }
 
+  // Spots on the board (world, `r` round) where a clue stands: no furniture there.
+  function keepClear(spots) {
+    if (JSON.stringify(spots) === JSON.stringify(kept)) return;
+    kept = spots;
+    if (last && !gone) update(...last);
+  }
+
   function clear() {
     gone = true;
     drop();
@@ -1988,7 +1996,7 @@ export function createProps(group, { firGeo, firMat, onModel = () => {} }) {
     glow.startFill.opacity = 0.16 + 0.1 * Math.sin(t * 2.4);
   }
 
-  return { update, clear, tick };
+  return { update, clear, keepClear, tick };
 }
 
 // Which way the surrounding cells run: 'x' (east-west) or 'y' (north-south).

@@ -49,6 +49,16 @@ const water = (grid, i) => outdoor(grid, i) && near(grid, i, 3, (j) => cell(grid
 // A front door: a door on an outdoor space's side (the other side is a building).
 const frontDoor = (grid, i) => outdoor(grid, i) && hasSide(grid, i, isDoor);
 
+// A corner of a room: a plain wall, and beside it another (or a window): the wall's side, and the step to the other (`turn`).
+function cornerSide(grid, i) {
+  const sides = sidesOf(grid, i);
+  for (const other of ['wall', 'window']) for (let k = 0; k < 4; k++) for (const n of [1, 3]) {
+    const s = sides[k], q = sides[(k + n) % 4];
+    if (s.type === 'wall' && q.type === other) return { ...s, turn: { dx: q.dx, dy: q.dy, type: other } };
+  }
+  return null;
+}
+
 // The places. Each is a test of space i (the space is already walkable and not water).
 export const PLACES = {
   any: () => true,
@@ -57,6 +67,7 @@ export const PLACES = {
   door: (grid, i) => hasSide(grid, i, isDoor),
   roomDoor: (grid, i) => indoor(grid, i) && hasSide(grid, i, isDoor),
   wall: (grid, i) => indoor(grid, i) && hasSide(grid, i, (t) => t === 'wall'),
+  corner: (grid, i) => indoor(grid, i) && !!cornerSide(grid, i),
   window: (grid, i) => hasSide(grid, i, isWindow),
   roomWindow: (grid, i) => indoor(grid, i) && hasSide(grid, i, isWindow),
   water,
@@ -103,6 +114,7 @@ const before = (a, b) => { for (let n = 0; n < a.length; n++) if (a[n] !== b[n])
 
 // What a picture on space i leans on (for the board, src/render/clues.js): the side of the cell it stands against
 // and the edge's type, or the way it points. Null when the place has nothing to lean on (it stands in the middle).
+//   corner: the wall it backs onto, with `turn`, the step to the other;
 //   door places: a door side (a front door first when outdoors); wall: a wall side; window places: a window side;
 //   water: toward the nearest water; nearFrontDoor: toward the nearest front door; byBuilding outdoors: the wall it
 //   is against. Ties go n, e, s, w.
@@ -112,6 +124,7 @@ export function anchorOf(grid, card, i) {
   const pick = (test) => sides.find((s) => test(s.type)) ?? null;
   switch (place) {
     case 'door': case 'roomDoor': return pick(isDoor);
+    case 'corner': return indoor(grid, i) ? cornerSide(grid, i) : null;
     case 'wall': return pick((t) => t === 'wall');
     case 'window': case 'roomWindow': return pick(isWindow);
     case 'byBuilding': return outdoor(grid, i) ? pick((t) => t !== null) : null;

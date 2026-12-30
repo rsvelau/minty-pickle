@@ -24,7 +24,7 @@ function light(kit, size = 1) {
   Object.assign(pool.material, { polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -40 });
   lens.scale.multiplyScalar(size);
   kit.root.add(cone, lens, pool);
-  return (at, turn, k) => {
+  return (at, turn, k, thin = 1) => {      // (`thin`: how much of it hangs in the air)
     kit.where('L', hand);
     way.set(hand.x + Math.sin(turn) * 2.1, 0.05, hand.z + Math.cos(turn) * 2.1);
     if (at) way.lerp(to.copy(at), k);
@@ -39,7 +39,7 @@ function light(kit, size = 1) {
     pool.visible = !!at && at.y < 0.12 && k > 0.01;
     if (pool.visible) { pool.position.set(at.x, 0.03, at.z); pool.rotation.y = Math.atan2(at.x - hand.x, at.z - hand.z); pool.scale.set(1, 1, 1.25); pool.material.opacity = 0.16 * k; }
     lens.material.opacity = (0.55 + 0.3 * k) * size;
-    cone.material.opacity = 0.06 + 0.12 * k;
+    cone.material.opacity = (0.06 + 0.12 * k) * thin;
   };
 }
 
@@ -104,46 +104,37 @@ function findDrag(kit) {
   };
 }
 
-// Offerings Licked Clean: they pick the bowl up, and it's wet. It falls back and rocks on its foot (they dropped it: nobody else is there).
-const GRIP = [0.25, 0.16, 0.12], FALL = 0.26;      // where they have hold of it, the bowl's own metres
-function findBowl(kit) {
-  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), K = show.K, beam = new THREE.Vector3(), off = new THREE.Vector3(), hand = new THREE.Vector3(), deep = stop.z;
-  const spot = ([x, y, z], up = 0) => off.set(stop.x - x * K, (y + up) * K, deep - z * K), let_ = [...show.rest, 0], from = [0, 0, 0];
-  let beat = null, had = false;
-  show.beat = 0;
+// Offerings Licked Clean: the light goes to one corner of the room and another, quick; it finds the shrine, and stays; then sinks to
+// what was set out before it, and the camera with it, slowly. Nobody touches anything.
+function findShrine(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.7), beam = new THREE.Vector3(), wall = stop.z - 0.2, s = show.corner || 1;
+  const here = ([x, y, z]) => new THREE.Vector3(stop.x - x, y, stop.z - z), shrine = here(show.shrine), food = here(show.food);
+  // (The corner is close on one side of them; the other way the wall runs on.)
+  const to = (way, y) => new THREE.Vector3(way * (way === -s ? 0.85 : 2.5), y, wall);
+  const path = [[ev.see, to(1, 0.3)], [ev.dart1, to(1, 2.15)], [ev.dart2, to(-1, 2.2)], [ev.dart3, to(-1, 0.35)], [ev.dart4, to(1, 1.5)], [ev.shrine, shrine]];
+  const patch = kit.glow(fade(new THREE.CircleGeometry(0.42, 26).rotateY(Math.PI), (x, y) => Math.max(0, 1 - Math.hypot(x, y) / 0.42) ** 1.4), 0xffe4b8);
+  kit.root.add(patch);
+  let beat = null;
+  show.beat = 0; show.draw = ev.draw; show.zoom = 0;
   return (dt, t) => {
     come(kit, t);
     if (kit.leading) { torch(null, 0, 0); return; }
     show.beat = t;
     kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.4 }); });
-    kit.once('take', () => { kit.sound('dice-slot', { gain: 0.3, rate: 1.3 }); });
-    kit.once('wet', () => { kit.sound('atk-press', { gain: 0.3, rate: 1.4 }); });
-    kit.once('drop', () => { kit.sound('atk-gasp', { gain: 0.7 }); });
-    const land = ev.drop + FALL, since = t - land;
-    if (since >= 0 && !had) { had = true; kit.sound('bowl-rattle', { gain: 0.8 }); }
-    // In their hand: from where it stood, as the hand has it; then down, and rocking until it's still.
-    if (t >= ev.take && t < ev.drop) {
-      kit.where('R', hand);
-      const now = [(stop.x - hand.x) / K - GRIP[0], hand.y / K - GRIP[1], (deep - hand.z) / K - GRIP[2]], u = over(t, ev.take, ev.take + 0.25);
-      for (let i = 0; i < 3; i++) let_[i] = show.rest[i] + (now[i] - show.rest[i]) * u;
-      let_[1] = Math.max(show.rest[1], let_[1]); let_[3] = 0.55 * over(t, ev.take + 0.2, ev.wet);
-      for (let i = 0; i < 3; i++) from[i] = let_[i];
-      show.held = let_;
-    } else if (t >= ev.drop && since < 0) {
-      const u = 1 + since / FALL;
-      for (let i = 0; i < 3; i++) let_[i] = from[i] + (show.rest[i] - from[i]) * (i === 1 ? u * u : u);
-      let_[3] = 0.55 * (1 - u);
-      show.held = let_;
-    } else show.held = null;
-    show.rock = since > 0 ? 0.26 * Math.exp(-3.4 * since) * Math.cos(since * (15 + 9 * since)) * (1 - over(since, 0.9, 1.3)) : 0;
-    show.strings = over(t, ev.take, ev.take + 0.1) * (1 - over(t, ev.wet + 0.15, ev.drop + 0.05));
-    show.flame = 1 - 0.85 * over(t, ev.drop + 0.12, ev.drop + 0.5) * (1 - over(t, ev.back, ev.back + 0.5));
-    if (t > kit.len() - 0.4) beat?.stop(0.8);
-    // The light: on the bowl, wherever it is; then out into the dark on one side, and the other; and back.
-    const k = over(t, ev.see, ev.kneel), round = over(t, ev.round, ev.round + 0.4) * (1 - over(t, kit.len() - 0.5, kit.len() - 0.1)), side = 1 - 2 * over(t, ev.back - 0.25, ev.back + 0.2);
-    beam.copy(spot(show.held ?? show.rest, 0.12)).lerp(off.set(side * 1.9, 0.75, 2.2), round);
-    torch(beam, 0, k);
-    kit.lit(0xe8c890, 0.006 * k * show.flame);
+    kit.once('shrine', () => { kit.sound('atk-gasp', { gain: 0.45 }); });
+    kit.once('draw', () => { kit.sound('atk-draught', { gain: 0.35 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    const quick = kit.short() ? 0.12 : 0.22, k = over(t, 0, ev.see), down = over(t, ev.down, ev.food);
+    beam.copy(path[0][1]);
+    for (const [when, p] of path.slice(1)) beam.lerp(p, over(t, when, when + quick));
+    beam.lerp(food, down);
+    torch(beam, 0, k, 1 - 0.9 * over(t, ev.zoom, ev.food));     // (the camera goes in through it)
+    // Its patch of light: on the walls while it searches; on the shrine; then what it is on is lit itself.
+    const found = over(t, ev.shrine, ev.shrine + quick * 1.5);
+    patch.position.copy(beam).setZ(Math.min(beam.z, wall) - 0.01); patch.material.opacity = 0.34 * k * (1 - found);
+    show.light[0] = found * (1 - 0.8 * down); show.light[1] = 0.25 * found + 0.75 * down;
+    show.zoom = over(t, ev.zoom, kit.len() - 0.15);
+    kit.lit(0xe8a860, 0.008 + 0.014 * found);
   };
 }
 
@@ -294,4 +285,4 @@ function findEyes(kit) {
   };
 }
 
-export const FIND_ACTS = { findPaws, findDrag, findBowl, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findPaws, findDrag, findShrine, findClaws, findGlass, findClocks, findEyes };

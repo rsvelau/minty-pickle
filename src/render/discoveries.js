@@ -168,7 +168,7 @@ const glows = (visual) => GLOWS.has(visual) || !!CLUES[visual]?.glow;
 // Lair glow colours.
 const LAIR_GLOW = { scorched: '#ff6a20', grave: '#7aff9a', cave: '#4ab0ff', ritual: '#ff2a1a', ruin: '#c01020', room: '#b080ff', pit: '#6a20c0', labyrinth: '#8a40ff', ossuary: '#e8dcb0' };
 
-export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, doorShown = new Map(), wallShown = { h: 0 } }) {
+export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, doorShown = new Map(), wallShown = { h: 0 }, onClear = () => {} }) {
   const root = new THREE.Group();
   root.name = 'discoveries';
   parent.add(root);
@@ -291,6 +291,8 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     }
     const cellOf = (i) => (grid && i >= 0 && i < grid.cells.length ? grid.cells[i] : null);
     const ctx = { indoor: cellOf(d.cell)?.area === 'indoor', edge: edge?.type ?? null, door: !!edge && isDoor(edge.type), toward: !!anchor?.toward, sub: cellOf(d.cell)?.sub ?? null };
+    // In a corner: which way along the wall the other one is (its local x), and what that is.
+    if (edge?.turn) { ctx.corner = Math.round(edge.turn.dx * Math.cos(g.rotation.y) - edge.turn.dy * Math.sin(g.rotation.y)); ctx.side = edge.turn.type; }
     let beyond = -1;
     if (edge) {
       const [a, b] = grid.edgeCells(edge.o, edge.x, edge.y);
@@ -359,6 +361,16 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       perCell.set(it.cell, n + 1);
       place(it, n ? [[0.18, 0.18], [-0.18, 0.18], [0.18, -0.18]][(n - 1) % 3] : [0, 0], perCellCount.get(it.cell) > 1);
     }
+    makeRoom();
+  }
+  // The furniture where some clues stand makes way for them (CLUES `clears`).
+  function makeRoom() {
+    const spots = [];
+    for (const { anim, group: g } of [...items, ...acted]) {
+      const sin = Math.sin(g.rotation.y), cos = Math.cos(g.rotation.y);
+      for (const [x, z, r] of CLUES[anim.visual]?.clears?.(anim.ctx) ?? []) { const X = m(x), Y = m(z) - (anim.edgeKey ? 0.5 : 0); spots.push({ x: g.position.x + X * cos + Y * sin, z: g.position.z + Y * cos - X * sin, r: m(r) }); }
+    }
+    onClear(spots);
   }
   function place(it, off, shared) {
     const p = cellToWorld(...cellXY(it.cell));
@@ -386,7 +398,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
   const hinge = new THREE.Vector3();
   function stage(d) {
     const { group, anim } = build(d), it = { cell: d.cell, group, anim }, show = anim.ctx?.show, frame = show?.frame ?? 'wall';
-    const drop = () => { acted.delete(it); root.remove(group); group.traverse((o) => { if (o.isMesh && o !== anim.decal) { o.geometry.dispose(); o.material.dispose?.(); } }); anim.decal.material.dispose(); };
+    const drop = () => { if (acted.delete(it)) makeRoom(); root.remove(group); group.traverse((o) => { if (o.isMesh && o !== anim.decal) { o.geometry.dispose(); o.material.dispose?.(); } }); anim.decal.material.dispose(); };
     if (!show || (frame !== 'trail' && !anim.edgeKey && !show.stands)) {     // (`stands`: with no wall to be on, it stands in the middle)
       drop(); return null; }
     place(it, [0, 0], false);
@@ -404,6 +416,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       yaw += leaf.rotation.y + (anim.ctx.face < 0 ? Math.PI : 0);
     } else if (anim.edgeKey) from.add(new THREE.Vector3(-Math.sin(yaw) / 2, 0, -Math.cos(yaw) / 2));
     acted.add(it);
+    makeRoom();
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
     return {
       show, face: yaw + Math.PI,

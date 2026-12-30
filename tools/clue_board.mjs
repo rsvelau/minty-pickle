@@ -30,7 +30,7 @@ for(const s of a.shots){
  const res=await p.evaluate(async(s)=>{
   const {cfg,sc,D,T,B}=window.M;
   const grid=cfg.grid, G=sc.scene;
-  if(!window.disc){const parent=B.boardGroup; window.disc=D.createDiscoveries(parent,{cellToWorld:sc.cellToWorld,cellTop:i=>Math.max(B.visibleTop(i),cfg.WATER_Y)+0.01,terrainify:T.terrainify,doorShown:B.doorShown,wallShown:B.wallShown}); window.disc.setGrid(grid);}
+  if(!window.disc){const parent=B.boardGroup; window.disc=D.createDiscoveries(parent,{cellToWorld:sc.cellToWorld,cellTop:i=>Math.max(B.visibleTop(i),cfg.WATER_Y)+0.01,terrainify:T.terrainify,doorShown:B.doorShown,wallShown:B.wallShown,onClear:B.clearProps}); window.disc.setGrid(grid);}
   const list=s.none?[]:[{cell:s.cell,from:s.cell,kind:s.kind??'observation',code:s.code,visual:s.visual,lair:!!s.lair}];
   window.disc.update([]);window.disc.update(list);
   const {x,y}=grid.coords(s.cell), pw=sc.cellToWorld(x,y); const gy=T.terrainHeight(pw.x,pw.z)+B.visibleTop(s.cell);

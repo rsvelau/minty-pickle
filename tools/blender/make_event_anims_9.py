@@ -7,7 +7,7 @@ How an investigator finds each clue: public/models/investigators/event-clips-9.g
   Find_Paws     Giant Pawprints. Down on a knee, a hand over one; the next is trodden in front of them, and they're up
   Find_Claws    Claw Marks in a Locked Room. Their fingers down the cuts, then their hand back from the new ones
   Find_Drag     Drag Marks to the Water: down by the shoe, a hand in the furrow; the water comes up over it
-  Find_Bowl     Offerings Licked Clean: they pick the bowl up; it's wet; they drop it, and wipe the hand
+  Find_Shrine   Offerings Licked Clean: the light darts to the corners, finds the shrine, and sinks to the bowls
   Find_Clocks   Every Clock Stopped: an ear to it; their own watch, and that to their ear; and it strikes
   Find_Glass_Out, Find_Glass_In   Glass Broken Outward, from either side: in at the hole, then round; out through it, then back
 
@@ -69,16 +69,16 @@ def find_drag():
             (3.3, _shock(up, 0.8)), (3.7, back((14, 0))), (4.1, back((2, 0), 0.02)), (4.6, back((-4, 7), 0.03)), (5.05, back((-3, -7), -0.03)), (5.6, back((12, 0), sh=0.5))]
 
 
-def find_bowl():
-    """Down on a knee, the light on it; the bowl up by its rim, to look at. It is wet, and it isn't rain. They let go of it; and look for whoever that was."""
-    G = lambda y, z, x=-0.31: ((x, y, z), (0.35, 0.1, 0.9), (0.65, 0.65, -0.35), (-1, -0.4, 0.0))
-    k = lambda lean, look, R, dx=0.0, y=0.42, sh=0.0: _shock(A._kneel(lean, look, R=R, L=((0.27 + dx, 0.32, y + 0.24), (0, 1, -0.4), (-1, 0, 0.1), (1, 0, -0.5))), sh)
-    off = lambda y=0.2, z=0.95: ((-0.3, y, z), (0.6, 0.2, 0.7), (0.1, 0.5, 0.85), (-1, 0, -0.6))
-    down = lambda y, z: ((-0.24, y, z), (0.8, 0.3, 0.1), (0.1, 0.4, -0.9), (-1, 0, 0.2))
-    return [(0.0, stand(3, (12, 0), L=LOW)), (0.4, stand(8, (28, 0), z=-0.03, L=LOW)), (0.95, k(20, (18, -4), G(0.46, 0.55))), (1.35, k(29, (14, -4), G(0.52, 0.6))), (1.55, k(31, (14, -4), G(0.53, 0.6))),
-            (1.95, k(18, (20, -6), G(0.46, 0.66))), (2.2, k(14, (24, -6), G(0.44, 0.74))), (2.6, k(13, (26, -8), G(0.44, 0.75))), (2.72, k(13, (26, -8), G(0.44, 0.75))),
-            (2.88, k(2, (18, 0), off(), sh=1.2)), (3.15, k(4, (22, 0), off(0.16, 0.9), sh=1.0)), (3.45, k(8, (14, 0), down(0.12, 0.72), sh=0.8)), (3.65, k(8, (12, 0), down(0.02, 0.6), sh=0.7)), (3.9, k(5, (0, 14), down(0.12, 0.7), 0.05, 0.56, sh=0.8)),
-            (4.4, k(4, (-6, 30), down(0.05, 0.62), 0.08, 0.6, sh=0.7)), (4.95, k(4, (-4, -26), down(0.05, 0.62), -0.1, 0.6, sh=0.7)), (5.5, k(8, (16, 0), down(0.05, 0.62), sh=0.5))]
+def find_shrine():
+    """The light to one corner, another; there is something in this one. They hold it there; their hand comes up over their mouth; and it sinks."""
+    s = lambda lean, look, turn=0, L=LIT(), R=None, y=0.0, z=-0.02, k=0.0: _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
+    R1 = ((-0.2, 0.2, 1.12), (0.5, 0.4, 0.8), (0.9, -0.2, 0.0), (-1, -0.1, -0.5))
+    mouth = lambda d=0.0: ((-0.05, 0.2 + d, 1.45), (0.75, -0.1, 0.65), (0.1, -1, 0.1), (-1, 0.2, -0.6))
+    left, right = (lambda z, dz=0.0: LIT(0.12, dz, 0.36)), (lambda z, dz=0.0: LIT(-0.14, dz, 0.4))
+    return [(0.0, stand(3, (8, 0), L=LOW)), (0.2, s(3, (18, 26), 8, left(0, -0.16), k=0.4)), (0.55, s(3, (18, 30), 10, left(0, -0.16), k=0.5)), (0.75, s(-1, (-16, 30), 10, left(0, 0.06), R=R1, k=0.8)), (0.98, s(-1, (-16, 32), 10, left(0, 0.06), R=R1, k=0.8)),
+            (1.22, s(-1, (-16, -30), -10, right(0, 0.06), R=R1, k=0.9)), (1.45, s(-1, (-16, -33), -11, right(0, 0.06), R=R1, k=0.9)), (1.66, s(3, (18, -28), -9, right(0, -0.16), R=R1, k=0.9)), (1.88, s(3, (18, -28), -9, right(0, -0.16), R=R1, k=0.9)),
+            (2.1, s(0, (-4, 28), 8, left(0, 0), R=R1, k=1.0)), (2.35, s(0, (-4, 28), 8, left(0, 0), R=R1, k=1.0)), (2.62, s(-4, (2, 0), 0, LIT(0, 0, 0.36), R=R1, z=-0.03, k=1.3)), (3.2, s(-2, (4, 0), 0, LIT(0, 0, 0.36), R=R1, k=1.0)),
+            (3.7, s(4, (14, 0), 0, LIT(0, -0.06, 0.38), R=mouth(0.03), z=-0.03, k=0.8)), (4.4, s(9, (24, 0), 0, LIT(0, -0.12, 0.38), R=mouth(), z=-0.04, k=0.7)), (5.2, s(10, (25, -4), 0, LIT(0, -0.13, 0.38), R=mouth(), z=-0.04, k=0.8)), (6.1, s(9, (25, 3), 0, LIT(0, -0.13, 0.38), R=mouth(), z=-0.04, k=0.6))]
 
 
 # ---- At a door ----
@@ -134,7 +134,7 @@ CLIPS = {
     "Find_Glass_Out": (5.5, {"turn": 0.35, "face": 0.8, "look": 1.2, "stir": 2.2, "past": 2.7, "round": 2.9, "faced": 3.45, "gone": 4.7, "short": 3.1}, find_glass_out),
     "Find_Glass_In": (5.4, {"turn": 0.35, "face": 0.8, "look": 1.2, "stir": 2.15, "past": 2.9, "gone": 3.95, "short": 3.1}, find_glass_in),
     "Find_Drag": (5.6, {"see": 0.2, "kneel": 0.95, "touch": 1.65, "rise": 1.8, "over": 2.5, "up": 2.95, "search": 3.85, "short": 3.35}, find_drag),
-    "Find_Bowl": (5.5, {"see": 0.2, "kneel": 0.95, "take": 1.55, "wet": 2.1, "drop": 2.72, "round": 3.7, "back": 4.7, "short": 3.35}, find_bowl),
+    "Find_Shrine": (6.1, {"see": 0.2, "dart1": 0.6, "dart2": 1.05, "dart3": 1.5, "dart4": 1.95, "shrine": 2.42, "down": 3.35, "zoom": 3.1, "food": 4.2, "draw": 4.5, "short": 3.4}, find_shrine),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),
 }
 CLIPS = {n: (secs, ev, A._level(fn)) for n, (secs, ev, fn) in CLIPS.items()}

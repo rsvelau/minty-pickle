@@ -29,8 +29,8 @@ export const FINDS = {
     what: 'They kneel by the shoe and put a hand in the furrow. The water comes up over their fingers, all along it. They back off, and shine the light down to the water' }],
   CK: [{ id: 'clocks', visual: 'stoppedClocks', clip: 'Find_Clocks', lead: [1.4, 0.5], walk: 'up', act: 'findClocks', shot: 'find-clocks', gear: LIGHT, off: [0.5, 0.8, 1.2], beside: [0], room: [0, 0.7, 0.3, 0.3], words: {},
     what: 'They put an ear to the clock, and hear nothing. They look at their watch: it has stopped as well. Then the clock strikes' }],
-  OF: [{ id: 'bowl', visual: 'lickedBowl', clip: 'Find_Bowl', lead: [1.7, 0.6], walk: 'up', act: 'findBowl', shot: 'find-bowl', gear: LIGHT, off: [0.6], beside: [-0.1], room: [0.3, 0.7, 0.4, 0.4], words: {},
-    what: 'They pick up the bowl. It is wet: threads of spit hang from it. They drop it, and wipe their hand; the candle all but goes out, and they look round for whoever licked it' }],
+  OF: [{ id: 'shrine', visual: 'lickedBowl', clip: 'Find_Shrine', lead: [1.4, 0.5], walk: 'up', act: 'findShrine', shot: 'find-shrine', gear: LIGHT, off: [0.75, 0.95, 1.15], beside: [0, 0.25, -0.25], room: [0.3, 0.4, 0.35, 0.35], words: {},
+    what: 'In a dark corner the light goes from corner to corner, finds a shrine, and sinks to what was set out before it: rows of bowls, licked clean and gone to dust, and the last of them never touched. The candles are burning' }],
 };
 export const findSights = (code, area = null) => (FINDS[code] ?? []).filter((s) => !area || !s.area || s.area === area);
 export const findSight = (id) => Object.values(FINDS).flat().find((s) => s.id === id) ?? null;

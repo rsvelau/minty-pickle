@@ -1,68 +1,74 @@
-// OF Offerings Licked Clean (redesigned 2026-12-30). A low stone where something was left for the dead or the spirits, black with
-// years of soot, wax and dirt; and through the dirt, all round the bowl, broad pale strokes where a tongue has been, down
-// to the bare stone. The bowl is spotless, its rim bitten away to the clay. A cup on its side, licked too; a spoon chewed to
-// splinters; dead flowers; candles burnt down, one still alight.
-// Beat: spit gathers on the bitten rim, draws out into a thread and lets go; the candle gutters low, and comes back.
+// OF Offerings Licked Clean (redesigned 2026-12-30; the designer's scene). In a dark corner of a room, a small shrine on a low table,
+// and what was set out before it: rows of bowls, and antique brown bottles, under years of dust. Every bowl was licked
+// clean, but the last two: those were never touched, and have dried and gone over. Something was fed here, night after
+// night, and then it stopped coming. The one wrong detail: the dust lies on everything, and the candles are burning.
+// Beat: with no draught, every flame leans in toward the shrine together, sinks, and stands up again.
 //
-// True of every holder (hungry ghosts, river and shrine spirits, the dead): no one people's shrine, no food left to name, no track.
+// True of every holder (hungry ghosts, river and shrine spirits, the dead): no one people's shrine, and the figure in it has no face.
 import * as THREE from 'three';
 import { clamp01, step, mix, fbm, noise, lin } from './relief.js';
 
-const PX = 512, TOP = 340, TAU = Math.PI * 2;
-const W = 1.7, D = W * TOP / PX, H = 0.3;              // the stone, metres
-const BOWL = [0.02, H, 0.15], R = 0.3, CUP = [-0.52, 0.3], SPOON = [0.5, 0.3];
-const PLAIN = { wax: '#b7a884', wick: '#0c0a09', stem: '#2e2a18', petal: '#4b2f2c', wood: '#6d5136', raw: '#a98d63' }, NAMES = Object.keys(PLAIN);
+const PX = 512, TAU = Math.PI * 2, WALL = 0.18;                    // (the wall's face, from its line)
+const W = 1.75, D = 0.78, H = 0.62, Z = WALL + 0.03 + D / 2;       // the table, its middle
+const OUT = 2.3, SIDE = 3.32;                                      // how far along the wall it stands; where the side wall's face is
+const BOWLS = [[-0.66, 0.27], [-0.41, 0.28], [-0.15, 0.27], [0.11, 0.28], [0.37, 0.27], [-0.34, 0.07], [-0.1, 0.065], [0.16, 0.07]], FULL = [3, 4], BOWL_R = 0.095;
+const CANDLES = [[-0.54, 0.04, 0.13], [0.36, 0.08, 0.09], [0.66, 0.26, 0.05], [-0.8, 0.05, 0.07], [0.03, 0.135, 0.04]];
+const BOTTLES = [[-0.62, -0.24, 0.3, 0.055], [-0.76, -0.17, 0.22, 0.06], [0.6, -0.25, 0.34, 0.05], [0.75, -0.18, 0.25, 0.062]];
+const RINGS = [[0.52, 0.17], [0.79, 0.12]];                  // where something stood once, and was taken away
 
-// The tongue's strokes over the stone: [x, z, way, length, bend].
-const STROKES = Array.from({ length: 24 }, (_, i) => { const a = i / 24 * TAU + (noise(i * 3.3, 1) - 0.5) * 1.1, r = 0.17 + 0.16 * noise(i * 1.3, 9); return [BOWL[0] + Math.cos(a) * r * 1.15, BOWL[2] + Math.sin(a) * r, a + (noise(i * 1.7, 5) - 0.5) * 2.6, 0.14 + 0.34 * noise(i * 2.9, 7), (noise(i * 5.1, 3) - 0.5) * 3]; });
-STROKES.push([CUP[0] - 0.12, CUP[1] - 0.16, 0.9, 0.3, 1.2], [CUP[0] + 0.1, CUP[1] - 0.2, 1.9, 0.26, -1], [0.42, -0.2, 0.2, 0.3, 1], [0.44, -0.12, 0.35, 0.28, 1]);
-const PATHS = STROKES.map(([x, z, a, len, bend]) => { const p = []; for (let i = 0; i <= 8; i++) { p.push([x, z]); x += Math.cos(a) * len / 8; z += Math.sin(a) * len / 8; a += bend * len / 8; } return p; });
-// How clean it has been licked here, 0..1, with the drag of the tongue in it.
-function licked(x, z) {
-  let best = 0;
-  for (const p of PATHS) {
-    if (Math.abs(x - p[4][0]) > 0.35 || Math.abs(z - p[4][1]) > 0.35) continue;
-    let near = 9, at = 0, side = 0;
-    for (let i = 0; i < 8; i++) {
-      const [ax, az] = p[i], ux = p[i + 1][0] - ax, uz = p[i + 1][1] - az, l2 = ux * ux + uz * uz, t = clamp01(((x - ax) * ux + (z - az) * uz) / l2), dx = x - ax - ux * t, dz = z - az - uz * t, d = Math.hypot(dx, dz);
-      if (d < near) { near = d; at = (i + t) / 8; side = (dx * uz - dz * ux) / Math.sqrt(l2); }
-    }
-    const w = (0.04 + 0.03 * noise(p[0][0] * 31, p[0][1] * 31)) * Math.sqrt(clamp01(at * 7)) * mix(1, 0.7, at), k = (1 - step(0.72, 1.05, near / Math.max(0.001, w) + (fbm(x * 26, z * 26, 2) - 0.5) * 0.7)) * (1 - 0.55 * step(0.55, 1, at));
-    best = Math.max(best, k * (0.72 + 0.4 * (noise(side * 90 + p[0][0] * 50, at * 2.5) - 0.3)));
-  }
-  return best;
-}
-
-function bakeBowl() {
+// The picture's parts, [u, v, w, h] in 256ths of it.
+const PART = { wood: [0, 0, 128, 256], top: [128, 0, 128, 64], glaze: [128, 64, 64, 64], glass: [192, 64, 64, 64], food: [128, 128, 64, 64], wax: [192, 128, 64, 64], web: [128, 192, 64, 64], cloth: [192, 192, 64, 64] };
+function bakeShrine() {
   const data = new Uint8Array(PX * PX * 4), map = new THREE.DataTexture(data, PX, PX, THREE.RGBAFormat);
   map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4;
-  const STONE = lin('#8b877b'), GRIME = lin('#1d1813'), SOOT = lin('#0d0b0a'), MOSS = lin('#3a4428'), WAX = lin('#a89a78'), GLAZE = lin('#bdb9a9'), TEA = lin('#a08a64'), CLAY = lin('#8a5a3c'), plain = NAMES.map((n) => lin(PLAIN[n]));
-  const to = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
-  const stone = (x, z) => {
-    const g = fbm(x * 9, z * 9, 4), c = to(STONE, GRIME, 0.25 + 0.5 * g), crack = Math.abs(fbm(x * 2.3 + 4, z * 2.3 + 1, 3) - 0.5);
-    return crack < 0.006 ? SOOT : c;
+  const C = (h) => lin(h), to = (a, b, t) => a.map((v, i) => mix(v, b[i], clamp01(t)));
+  const DUST = C('#6e6658'), WOOD = C('#3a2318'), PALE = C('#6b4a34'), DARK = C('#160d09'), GLAZE = C('#a8a28e'), BLUE = C('#39506a'), TEA = C('#7a6444'), GLASS = C('#3b1c0a'), AMBER = C('#8a4a16'), LABEL = C('#a8946c'), RICE = C('#a59a74'), MOULD = C('#4c5a48'), ROT = C('#1c1712'), WAX = C('#b9aa86'), SOOT = C('#241c15'), CLOTH = C('#5a2520'), FADED = C('#8a6a58'), THREAD = C('#5f5b52');
+  const wood = (x, y) => {      // its grain up v; worn, split, dust in it
+    const g = fbm(x * 40, y * 6, 3), c = to(to(WOOD, DARK, g * 1.1 - 0.1), PALE, step(0.6, 0.8, fbm(x * 9 + 4, y * 9, 3)) * 0.5), split = Math.abs(((x * 5 + 0.05 * fbm(y * 8, 3, 2)) % 1) - 0.5) < 0.012;
+    return split ? DARK : to(c, DUST, 0.12 + 0.3 * step(0.45, 0.75, fbm(x * 12 + 9, y * 12, 3)));
   };
-  const top = (x, z) => {
-    const lick = licked(x, z), g = fbm(x * 7 + 3, z * 7, 4), edge = Math.min(W / 2 - Math.abs(x), D / 2 - Math.abs(z));
-    let dirty = to(GRIME, SOOT, step(0.35, 0.65, g));
-    dirty = to(dirty, MOSS, step(0.52, 0.72, fbm(x * 4 + 20, z * 4, 3)) * step(0.35, 0.05, edge) * 0.8);
-    dirty = to(dirty, stone(x, z), step(0.05, 0, edge + 0.03 * (g - 0.5)) * 0.6);
-    // Wax run out over it round the candles.
-    for (const [cx, cz] of CANDLES) dirty = to(dirty, WAX, 0.85 * (1 - step(0.8, 1, Math.hypot(x - cx, z - cz) / (0.075 + 0.05 * noise(Math.atan2(z - cz, x - cx) * 2.2 + cx * 9, 4)))));
-    return to(dirty, stone(x, z).map((v) => Math.min(1, v * 1.5 + 0.03)), lick);
+  const top = (x, z) => {       // metres from the table's middle
+    const base = wood(z * 1.1 + 0.6, x * 0.6 + 0.6); let dust = 0.62 + 0.3 * fbm(x * 9, z * 9, 3) + 0.12 * (noise(x * 160, z * 160) - 0.5), wax = 0;
+    for (const [rx, rz] of RINGS) { const r = Math.hypot(x - rx, z - rz); if (r < 0.056) dust *= 0.12 + 0.2 * noise(x * 60, z * 60); else if (r < 0.064) dust = 1; }
+    for (const [bx, bz] of BOWLS) dust = Math.max(dust, 0.95 * step(0.075, 0.05, Math.abs(Math.hypot(x - bx, z - bz) - 0.05)));
+    for (const [cx, cz] of CANDLES) wax = Math.max(wax, 1 - step(0.85, 1, Math.hypot(x - cx, z - cz) / (0.05 + 0.05 * noise(Math.atan2(z - cz, x - cx) * 2.4 + cx * 9, 4))));
+    const edge = Math.min(W / 2 - Math.abs(x), D / 2 - Math.abs(z));
+    return to(to(base, DUST, dust * step(0, 0.05, edge + 0.02)), WAX, wax * 0.9);
   };
-  const glaze = (u, v) => {     // u round it, v from the foot to the rim
-    const craze = Math.abs(fbm(u * 26, v * 9, 3) - 0.5) < 0.012 || Math.abs(fbm(u * 21 + 7, v * 8, 3) - 0.48) < 0.01;
-    const c = to(GLAZE, TEA, craze ? 0.5 : 0.1 * fbm(u * 8, v * 4, 2));
-    return to(c, CLAY, step(0.93, 0.965, v + 0.03 * (noise(u * 60, v * 20) - 0.5)));
+  const glaze = (u, v) => {     // v: 0 its foot, 0.5 the rim, 1 the middle inside (licked clean once, dust since)
+    const craze = Math.abs(fbm(u * 18, v * 8, 3) - 0.5) < 0.014, band = Math.abs(v - 0.4) < 0.02 || Math.abs(v - 0.34) < 0.008;
+    let c = to(GLAZE, TEA, craze ? 0.7 : 0.15 + 0.3 * step(0.5, 0.8, fbm(u * 6, v * 6, 3)));
+    if (band && noise(u * 30, 1) > 0.25) c = to(c, BLUE, 0.75);
+    return to(c, DUST, v > 0.52 ? 0.25 + 0.6 * step(0.6, 0.95, v + 0.15 * fbm(u * 7, v * 7, 2)) : 0.18 + 0.2 * fbm(u * 9, v * 9, 2));
   };
+  const glass = (u, v) => {     // v up it
+    let c = to(GLASS, AMBER, 0.55 * step(0.25, 0, Math.abs(u - 0.32)) * step(0, 0.2, v));
+    if (v > 0.16 && v < 0.5 && u > 0.12 && u < 0.62 && fbm(u * 9, v * 9 + 7, 3) > 0.4) { c = to(LABEL, TEA, fbm(u * 14, v * 14, 3)); if (((v * 32) % 1) < 0.35 && noise(u * 50, Math.floor(v * 32)) > 0.45) c = to(c, SOOT, 0.6); }
+    return to(c, DUST, 0.12 + 0.75 * step(0.52, 0.72, v) * step(0.86, 0.74, v) + 0.35 * step(0.55, 0.8, fbm(u * 5, v * 7, 3)) + 0.6 * step(0.95, 1, v));
+  };
+  const food = (u, v) => {      // grains, caked and grey, black where it has gone over
+    const g = noise(u * 34, v * 34), c = to(to(RICE, TEA, fbm(u * 6, v * 6, 3)), ROT, 0.55 * (1 - g));
+    return to(to(to(c, MOULD, step(0.5, 0.68, fbm(u * 5 + 3, v * 5, 3)) * 0.8), ROT, step(0.58, 0.72, fbm(u * 6 + 30, v * 6, 3))), DUST, 0.25);
+  };
+  const cloth = (u, v) => { const fold = 0.8 + 0.2 * Math.sin(u * 40 + 3 * fbm(u * 4, v * 3, 2)); return to(to(CLOTH, FADED, fbm(u * 5, v * 5, 3) * 0.9).map((c) => c * fold), DUST, 0.25 + 0.3 * step(0.5, 0.8, fbm(u * 9, v * 9, 2))); };
   function* paint() {
     for (let j = 0; j < PX; j++) {
       for (let i = 0; i < PX; i++) {
-        const o = (j * PX + i) * 4;
-        const c = j < TOP ? top(((i + 0.5) / PX - 0.5) * W, ((j + 0.5) / TOP - 0.5) * D) : j >= PX - 12 ? plain[Math.min(NAMES.length - 1, i >> 4)] : i < PX / 2 ? stone(i / 90, j / 90) : glaze((i - PX / 2) / (PX / 2), (j - TOP) / (PX - 12 - TOP));
+        const o = (j * PX + i) * 4, X = (i + 0.5) / 2, Y = (j + 0.5) / 2; let c, a = 1;
+        if (X < 128) c = wood(X / 128, Y / 128);
+        else if (Y < 64) c = top(((X - 128) / 128 - 0.5) * W, (Y / 64 - 0.5) * D);
+        else {
+          const u = (X % 64) / 64, v = (Y % 64) / 64, right = X >= 192;
+          if (Y < 128) c = right ? glass(u, v) : glaze(u, v);
+          else if (Y < 192) c = right ? to(to(WAX, SOOT, step(0.75, 1, v) * 0.7), DUST, 0.3 * fbm(u * 8, v * 8, 2)) : food(u, v);
+          else if (right) c = cloth(u, v);
+          else {                // a web, spun from one corner
+            const r = Math.hypot(u, v), q = Math.atan2(v, u) / (Math.PI / 2) * 7, spoke = Math.abs(q - Math.round(q)) * r < 0.035, ring = Math.abs(((r + 0.035 * Math.cos(q * TAU)) * 8) % 1 - 0.5) < 0.1;
+            c = THREAD; a = r < 0.96 && (spoke || ring) && fbm(u * 4 + 7, v * 4, 2) > 0.3 ? 1 : 0;
+          }
+        }
         for (let n = 0; n < 3; n++) data[o + n] = 255 * (c[n] <= 0.0031308 ? c[n] * 12.92 : 1.055 * Math.min(1, c[n]) ** (1 / 2.4) - 0.055);
-        data[o + 3] = 255;
+        data[o + 3] = 255 * a;
       }
       if (j % 4 === 3) yield;
     }
@@ -70,107 +76,128 @@ function bakeBowl() {
   }
   return { map, work: paint() };
 }
-const CANDLES = [[0.62, -0.32], [-0.66, -0.3], [0.44, -0.42]], TALL = [0.17, 0.06, 0.035];      // the first is alight
 
 function maker() {
-  const pos = [], uv = [], ix = [];
-  const vert = (p, t) => { pos.push(...p); uv.push(...t); return pos.length / 3 - 1; };
-  const patch = (n) => [(NAMES.indexOf(n) * 16 + 8) / PX, (PX - 6) / PX];
-  const quad = (a, b, c, d, t) => { const u = typeof t === 'string' ? [0, 0, 0, 0].map(() => patch(t)) : t, k = [a, b, c, d].map((p, i) => vert(p, u[i])); ix.push(k[0], k[1], k[2], k[0], k[2], k[3]); };
-  return { quad, patch, vert, ix,
-    // A round thing: profile [radius, y] turned about (x, z); uv from t(k, i) or a plain colour. `at` moves each point.
-    turned(pts, n, colour, at = (p) => p, t = null) {
-      const first = pos.length / 3;
-      for (let i = 0; i <= n; i++) for (let j = 0; j < pts.length; j++) { const a = i / n * TAU, [r, y] = pts[j]; vert(at([Math.sin(a) * r, y, Math.cos(a) * r], i, j), t ? t(i / n, j) : patch(colour)); }
-      const m = pts.length;
+  const pos = [], uv = [], ix = [], M = new THREE.Matrix4(), v = new THREE.Vector3(); let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const vert = (p, t) => { v.set(...p).applyMatrix4(M); pos.push(v.x, v.y, v.z); uv.push(...t); return pos.length / 3 - 1; };
+  const at = (name, u, w) => { const [x, y, a, b] = PART[name]; return [(x + 0.8 + clamp01(u) * (a - 1.6)) / 256, (y + 0.8 + clamp01(w) * (b - 1.6)) / 256]; };
+  const quad = (p, t) => { const k = p.map((q, i) => vert(q, t[i])); ix.push(k[0], k[1], k[2], k[0], k[2], k[3]); };
+  const b = { at, quad,
+    put(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { M.makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z); return b; },
+    // A piece of the wood, its grain along its longest side, standing on y = 0.
+    box(w, h, d) {
+      const X = w / 2, E = d / 2, g = (p, q) => { const long = q >= p, a = Math.min(0.9, (long ? p : q) * 0.9), c = Math.min(0.9, (long ? q : p) * 0.5), s = rnd() * (0.98 - a), r = rnd() * (0.98 - c), f = (i, j) => at('wood', s + i * a, r + j * c); return long ? [f(0, 0), f(1, 0), f(1, 1), f(0, 1)] : [f(0, 0), f(0, 1), f(1, 1), f(1, 0)]; };
+      quad([[-X, 0, E], [X, 0, E], [X, h, E], [-X, h, E]], g(w, h)); quad([[X, 0, E], [X, 0, -E], [X, h, -E], [X, h, E]], g(d, h)); quad([[-X, 0, -E], [-X, 0, E], [-X, h, E], [-X, h, -E]], g(d, h));
+      quad([[-X, h, E], [X, h, E], [X, h, -E], [-X, h, -E]], g(w, d));
+      return b;
+    },
+    // A round thing: [radius, y, how far up its picture], `wob`: how uneven.
+    turned(pts, n, name, wob = 0, k = 1) {
+      const first = pos.length / 3, m = pts.length;
+      for (let i = 0; i <= n; i++) for (const [r, y, t] of pts) { const a = i / n * TAU, q = r * (1 + wob * (noise((i % n) * 1.7 + y * 30, k * 7) - 0.5)); vert([Math.sin(a) * q, y * (1 + wob * 0.6 * (noise((i % n) * 2.3, k * 3) - 0.5)), Math.cos(a) * q], at(name, i / n, t)); }
       for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = first + i * m + j; ix.push(a, a + m, a + 1, a + 1, a + m, a + m + 1); }
+      return b;
     },
     geometry() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g; } };
+  return b;
 }
-const glazeAt = (u, v) => [0.5 + 0.004 + u * 0.492, (TOP + 3 + v * (PX - 12 - TOP - 6)) / PX];
+const flatPart = (b, name) => [b.at(name, 0, 0), b.at(name, 1, 0), b.at(name, 1, 1), b.at(name, 0, 1)];
 
-function stoneAndRest() {
-  const b = maker(), NX = 10, NZ = 6;
-  // The stone: its top's edge worn and broken, its sides.
-  const p = (i, j) => { const x = (i / NX - 0.5) * W, z = (j / NZ - 0.5) * D, rim = i === 0 || i === NX || j === 0 || j === NZ, chip = rim ? 0.05 * noise(i * 1.9 + 3, j * 2.3 + 1) : 0; return { q: [x * (1 - chip), H - (rim ? 0.012 + chip * 0.9 : 0.006 * noise(i * 2, j * 2)), z * (1 - chip)], t: [x / W + 0.5, (z / D + 0.5) * TOP / PX] }; };
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const c = [p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), p(i, j)]; b.quad(...c.map((k) => k.q), c.map((k) => k.t)); }
-  const around = [...Array.from({ length: NX }, (_, i) => [i, NZ]), ...Array.from({ length: NZ }, (_, j) => [NX, NZ - j]), ...Array.from({ length: NX }, (_, i) => [NX - i, 0]), ...Array.from({ length: NZ }, (_, j) => [0, j])];
-  around.forEach(([i, j], n) => {
-    const [i2, j2] = around[(n + 1) % around.length], a = p(i, j).q, c = p(i2, j2).q, low = (q) => [q[0] * 1.03, -0.05, q[2] * 1.03], u0 = 0.02 + (n % 16) * 0.028;
-    b.quad(low(a), low(c), c, a, [[u0, 0.68], [u0 + 0.028, 0.68], [u0 + 0.028, 0.84], [u0, 0.84]]);
+// The shrine: a little house of black wood, its doors open, and somebody in it wrapped in old cloth, with no face.
+const SW = 0.5, SH = 0.52, SD = 0.24, SZ = -0.205;
+function shrine(s) {
+  const b = maker(), y = H;
+  b.put(0, y, SZ).box(SW + 0.14, 0.05, SD + 0.12); b.put(0, y + 0.05, SZ).box(SW + 0.04, 0.04, SD + 0.04);
+  for (const q of [-1, 1]) b.put(q * (SW / 2 - 0.02), y + 0.09, SZ).box(0.04, SH, SD);
+  b.put(0, y + 0.09, SZ - SD / 2 + 0.01).box(SW, SH, 0.02);
+  b.put(0, y + 0.09 + SH - 0.07, SZ + SD / 2 - 0.015).box(SW, 0.07, 0.03);
+  // Its roof: two slopes, one slipped; the ridge.
+  b.put(-0.17, y + SH + 0.075, SZ, 0, 0, 0.42).box(0.46, 0.03, SD + 0.18); b.put(0.18, y + SH + 0.065, SZ + 0.015, 0, 0.04, -0.46).box(0.45, 0.03, SD + 0.17); b.put(0, y + SH + 0.155, SZ).box(0.06, 0.045, SD + 0.2);
+  // The doors: one wide, one hanging.
+  b.put(-SW / 2 - 0.1, y + 0.1, SZ + SD / 2 + 0.05, 0, 0.45).box(0.23, SH - 0.09, 0.016); b.put(SW / 2 + 0.105, y + 0.085, SZ + SD / 2 + 0.045, 0, -0.35, -0.07).box(0.23, SH - 0.09, 0.016);
+  // The one in it, leaning.
+  b.put(0.01, y + 0.09, SZ + 0.01, 0.05, 0.3, -0.07).turned([[0.115, 0, 0], [0.095, 0.14, 0.35], [0.075, 0.23, 0.6], [0.035, 0.265, 0.7], [0.056, 0.31, 0.82], [0.045, 0.36, 0.93], [0, 0.385, 1]], 9, 'cloth', 0.12);
+  // Webs: under its roof, from its side to the wall in the corner, off the table.
+  const web = flatPart(b, 'web');
+  b.put(-SW / 2 + 0.03, y + 0.09 + SH - 0.06, SZ + SD / 2 - 0.02); b.quad([[0, 0, 0], [0.15, 0, 0], [0.15, -0.15, 0.0], [0, -0.15, 0]], web);
+  b.put(s * (SW / 2), y + SH + 0.06, SZ - 0.02); b.quad([[0, 0, 0], [0, -0.5, 0.05], [s * 0.6, -0.5, -0.1], [s * 0.6, 0.06, -0.12]], web);
+  b.put(-s * (W / 2 - 0.05), H - 0.06, D / 2 - 0.06); b.quad([[0, 0, 0], [0, -0.42, 0], [s * 0.5, -0.42, 0], [s * 0.5, 0, 0]], web);
+  return b.geometry();
+}
+function offerings() {
+  const b = maker();
+  // The table, a rag of cloth down its front.
+  b.put(0, H - 0.045, 0).box(W, 0.04, D);
+  b.put(0, H, 0); b.quad([[-W / 2, 0, D / 2], [W / 2, 0, D / 2], [W / 2, 0, -D / 2], [-W / 2, 0, -D / 2]], [b.at('top', 0, 1), b.at('top', 1, 1), b.at('top', 1, 0), b.at('top', 0, 0)]);
+  b.put(0, H - 0.15, D / 2 - 0.05).box(W - 0.12, 0.11, 0.025);
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.put(x * (W / 2 - 0.07), 0, z * (D / 2 - 0.07), 0, 0, x * 0.03).box(0.06, H - 0.04, 0.06);
+  const NX = 8, hang = (i) => 0.19 + 0.1 * noise(i * 1.9, 3) - 0.08 * (i % 3 === 1), cx = (i) => -0.36 + i * 0.78 / NX, fold = (i) => 0.012 + 0.016 * Math.sin(i * 1.9);
+  b.put(0, H + 0.004, D / 2);
+  for (let i = 0; i < NX; i++) { const t = (n, v) => b.at('cloth', n / NX, v); b.quad([[cx(i), -hang(i), fold(i) + 0.01], [cx(i + 1), -hang(i + 1), fold(i + 1) + 0.01], [cx(i + 1), 0, fold(i + 1) * 0.5], [cx(i), 0, fold(i) * 0.5]], [t(i, 0), t(i + 1, 0), t(i + 1, 1), t(i, 1)]); }
+  // The bowls, in their rows; what is left in the last of them.
+  BOWLS.forEach(([x, z], n) => {
+    const r = BOWL_R; b.put(x, H, z, 0, n * 1.3, 0).turned([[r * 0.45, 0, 0], [r * 0.5, 0.018, 0.08], [r, 0.075, 0.5], [r * 0.9, 0.073, 0.55], [0, 0.024, 1]], 10, 'glaze');
+    if (FULL.includes(n)) b.turned([[r * 0.88, 0.062, 0], [r * 0.62, 0.098, 0.4], [0, n === 4 ? 0.122 : 0.1, 1]], 10, 'food', 0.35, n);
   });
-  // Candles, slumped, their wax run down.
-  CANDLES.forEach(([x, z], n) => { const h = TALL[n]; b.turned([[0.07, 0], [0.05, 0.014], [0.042, h * 0.6], [0.045, h], [0.034, h - 0.012], [0, h - 0.018]], 10, 'wax', (q, i) => [x + q[0] * (0.8 + 0.4 * noise(i % 10, n)) + q[1] * 0.15, H + q[1] * (0.85 + 0.3 * noise(i % 10 + 5, n)), z + q[2]]);
-    const y = H + h - 0.02; b.quad([x + h * 0.13 - 0.005, y, z], [x + h * 0.13 + 0.005, y, z], [x + h * 0.13 + 0.012, y + 0.04, z], [x + h * 0.13 + 0.002, y + 0.04, z], 'wick'); });
-  // The cup on its side.
-  b.turned([[0, 0.004], [0.045, 0], [0.066, 0.06], [0.074, 0.13], [0.068, 0.13], [0.058, 0.06], [0, 0.02]], 14, null, ([x, y, z]) => { const a = 0.6; return [CUP[0] + (y - 0.06) * Math.cos(a) + z * Math.sin(a), H + 0.072 + x, CUP[1] + (y - 0.06) * Math.sin(a) - z * Math.cos(a)]; }, (u, j) => glazeAt(u, [0.1, 0.2, 0.6, 0.96, 0.96, 0.5, 0.1][j]));
-  // The spoon: its bowl chewed off to splinters.
-  const [sx, sz] = SPOON, way = [Math.cos(2.5), Math.sin(2.5)], along = (l, s, y) => [sx - way[0] * l - way[1] * s, H + y, sz - way[1] * l + way[0] * s];
-  b.quad(along(0, -0.012, 0.012), along(0, 0.012, 0.012), along(0.3, 0.017, 0.016), along(0.3, -0.017, 0.016), 'wood');
-  b.quad(along(0, 0.012, 0), along(0, 0.012, 0.012), along(0.3, 0.017, 0.016), along(0.3, 0.017, 0), 'wood'); b.quad(along(0, -0.012, 0.012), along(0, -0.012, 0), along(0.3, -0.017, 0), along(0.3, -0.017, 0.016), 'wood');
-  for (const [s, l] of [[-0.014, 0.05], [-0.004, 0.09], [0.007, 0.04], [0.014, 0.075]]) b.quad(along(0.3, s - 0.005, 0.014), along(0.3, s + 0.005, 0.014), along(0.3 + l, s + 0.002, 0.02), along(0.3 + l, s - 0.001, 0.02), 'raw');
-  // Dead flowers laid along the back.
-  for (let n = 0; n < 5; n++) {
-    const x = -0.36 + n * 0.055, z = -0.4 + 0.05 * noise(n, 2), a = 0.35 + 0.5 * noise(n * 2, 6), l = 0.34, ex = x + Math.cos(a) * l, ez = z + Math.sin(a) * l * 0.35, y = H + 0.012 + n * 0.004;
-    b.quad([x, y, z - 0.005], [x, y, z + 0.005], [ex, y + 0.02, ez + 0.005], [ex, y + 0.02, ez - 0.005], 'stem');
-    for (let k = 0; k < 5; k++) { const q = k / 5 * TAU + n, c = Math.cos(q), s = Math.sin(q), r = 0.05 + 0.02 * noise(k, n); b.quad([ex, y + 0.022, ez], [ex + c * r * 0.6 - s * 0.016, y + 0.036, ez + s * r * 0.6 + c * 0.016], [ex + c * r, y + 0.012, ez + s * r], [ex + c * r * 0.6 + s * 0.016, y + 0.036, ez + s * r * 0.6 - c * 0.016], 'petal'); }
-  }
-  return b.geometry();
-}
-// The rim, bitten in small half rounds: how deep, 48 round it.
-const N = 48, BITES = Array.from({ length: N }, (_, i) => { const n = Math.floor(i / 4), on = noise(n * 1.37, 2) > 0.38; return on ? [0.006, 0.8, 1, 0.75][i % 4] * (0.012 + 0.05 * noise(n * 3.1, 8) ** 1.5) : 0.002 * noise(i, 3); });
-function bowl() {
-  const b = maker(), P = [[0, 0.012], [0.12, 0], [0.125, 0.03], [0.2, 0.062], [0.268, 0.13], [R, 0.205], [R - 0.022, 0.205], [0.246, 0.135], [0.17, 0.076], [0, 0.058]], V = [0, 0.05, 0.12, 0.35, 0.65, 0.985, 0.985, 0.6, 0.3, 0.02];
-  b.turned(P, N, null, ([x, y, z], i, j) => (j === 5 || j === 6 ? [x * (1 - BITES[i % N] * 0.7), y - BITES[i % N], z * (1 - BITES[i % N] * 0.7)] : [x, y, z]), (u, j) => glazeAt((u * 2) % 1.0001, V[j]));
+  // Bottles: four standing, one gone over.
+  const bottle = (h, r, k) => b.turned([[r, 0, 0], [r, h * 0.56, 0.55], [r * 0.36, h * 0.72, 0.74], [r * 0.36, h * 0.95, 0.94], [r * 0.2, h, 1]], 8, 'glass', 0.03, k);
+  BOTTLES.forEach(([x, z, h, r], n) => { b.put(x, H, z, 0, n * 2.1 + 1.6, 0.02 * (n - 1)); bottle(h, r, n); });
+  b.put(0.73, H + 0.052, 0.0, Math.PI / 2, 0, 1.75); bottle(0.24, 0.05, 6);
+  CANDLES.forEach(([x, z, h], n) => b.put(x, H, z).turned([[0.036, 0, 0], [0.027, h * 0.5, 0.4], [0.03, h, 0.85], [0, h - 0.008, 1]], 7, 'wax', 0.3, n));
+  // Fruit, or it was.
+  for (const [x, z, r] of [[0.6, 0.13, 0.034], [0.68, 0.17, 0.03], [0.67, 0.1, 0.028]]) b.put(x, H, z, 0, x * 9, 0).turned([[r * 0.5, 0, 0.2], [r, r * 0.7, 0.45], [r * 0.6, r * 1.3, 0.7], [0, r * 1.1, 0.9]], 6, 'food', 0.5, x);
   return b.geometry();
 }
 
-// Threads of spit, each a narrow strip: set(n, from, to, width), to null for none.
-function threads(count) {
-  const SEG = 6, g = new THREE.BufferGeometry(), p = new Float32Array(count * SEG * 18);
-  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(p.length).map((_, i) => (i % 3 === 2 ? 1 : 0)), 3));
-  return { g, set(n, a, b, w = 0.008) {
-    const at = (t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)], wide = (t) => w * (0.35 + 0.65 * (2 * t - 1) ** 2);
-    for (let i = 0; i < SEG; i++) {
-      const o = (n * SEG + i) * 18;
-      if (!b) { p.fill(0, o, o + 18); continue; }
-      const t0 = i / SEG, t1 = (i + 1) / SEG, q = at(t0), r = at(t1), u = wide(t0), v = wide(t1);
-      p.set([q[0] - u, q[1], q[2], q[0] + u, q[1], q[2], r[0] + v, r[1], r[2], q[0] - u, q[1], q[2], r[0] + v, r[1], r[2], r[0] - v, r[1], r[2]], o);
-    }
-    g.attributes.position.needsUpdate = true;
-  } };
+// Quads whose corners fade: points [x, y, z, how much].
+function sheet(list, rgb) {
+  const p = [], c = []; for (const q of list) for (const i of [0, 1, 2, 0, 2, 3]) { p.push(q[i][0], q[i][1], q[i][2]); c.push(...rgb, q[i][3]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); return g;
 }
-const LIP = [0.12, 0.16, 0.272];           // where on the bowl it gathers
+// A grid of them over a flat piece: to(u, v) its points, a(u, v) how much.
+function veil(nu, nv, to, a) { const l = [], at = (i, j) => [...to(i / nu, j / nv), a(i / nu, j / nv)]; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) l.push([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]); return l; }
 
 export const lickedBowl = {
-  paint(g, r) {  // the dirt it stands in, wax and fallen petals
-    const s = g.createRadialGradient(128, 128, 14, 128, 128, 70);
-    s.addColorStop(0, 'rgba(8,7,6,0.7)'); s.addColorStop(0.55, 'rgba(12,10,8,0.4)'); s.addColorStop(1, 'rgba(12,10,8,0)');
-    g.fillStyle = s; g.fillRect(40, 40, 176, 176);
-    for (let i = 0; i < 46; i++) { const a = r() * 6.28, q = 30 + r() * 34, k = r() < 0.5; g.fillStyle = k ? `rgba(120,108,80,${0.3 + r() * 0.3})` : `rgba(70,42,38,${0.4 + r() * 0.3})`; g.beginPath(); g.ellipse(128 + Math.cos(a) * q * 1.2, 128 + Math.sin(a) * q, k ? 1.2 : 2.2, 1.1, a * 3, 0, 6.29); g.fill(); }
-  },
+  lean: 'wall',
+  // (The furniture that stood in that corner makes way: x along the wall, z out from it, and how far round, in metres.)
+  clears: (c) => (c.edge ? [[c.corner * OUT - 0.45, Z + 0.1, 0.95], [c.corner * OUT + 0.45, Z + 0.1, 0.95]] : [[0, 0, 1.1]]),
+  paint(g) { void g; },
   prop(k, P, c) {
-    const baked = k.bake('lickedBowl', bakeBowl), K = c.size ?? 0.8, night = { transparent: false, emissive: '#ffffff', emissiveMap: baked.map, side: THREE.DoubleSide };
-    k.add(P, stoneAndRest(), k.texMat(baked.map, { ...night, emissiveIntensity: 0.12 })).castShadow = true;
-    const dish = k.group(P, ...BOWL), body = k.add(dish, bowl(), k.texMat(baked.map, { ...night, emissiveIntensity: 0.12 }));
-    body.castShadow = true;
-    const spit = threads(4), wet = k.add(P, spit.g, k.own('#dfe6e2', { opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, emissive: '#9aa8a4', emissiveIntensity: 0.35, flatShading: false }));
-    wet.frustumCulled = false;
-    const [cx, cz] = CANDLES[0], flame = k.orb(P, '#ffb050', 0.026, cx + 0.03, H + TALL[0] + 0.04, cz);
-    flame.core.scale.y = 1.9;
-    // (For whoever finds it: where the bowl is; `held`: where they have it, [x, y, z, lean], the clue's own metres; `flame`: how high.)
-    const show = c.show = { beat: null, frame: 'wall', stands: true, hand: [BOWL[0] * K, (H + 0.2) * K], out: 0.3 * K, K, rest: BOWL, held: null, rock: 0, flame: 1, strings: 0 };
-    const v = new THREE.Vector3(), rim = (x, y, z) => { v.set(x, y, z).applyEuler(dish.rotation).add(dish.position); return [v.x, v.y, v.z]; };
+    const baked = k.bake('lickedBowl', bakeShrine), wall = !!c.edge, s = c.corner || 1, x0 = wall ? (c.corner || 0) * OUT : 0, G = k.group(P, x0, 0, wall ? Z : 0), K = wall ? 1 : 0.8;
+    const mat = () => k.texMat(baked.map, { transparent: false, alphaTest: 0.5, emissive: '#ffd09a', emissiveMap: baked.map, emissiveIntensity: 0.2 }), house = mat(), table = mat();
+    k.add(G, shrine(s), house).castShadow = true; k.add(G, offerings(), table).castShadow = true;
+    // The dark of the corner, on both walls and over the floor: no lamp in the room gets into it.
+    const dark = () => k.flat('#ffffff', { vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), fall = (d, r) => 0.86 * (1 - step(0.25, 1, d / r));
+    if (wall && c.corner) {
+      const far = SIDE * s, w = 2.9, up = 2.55, black = [0.012, 0.009, 0.012];
+      const sheets = [...veil(6, 3, (u, v) => [far - s * u * w, v * up, WALL + 0.012], (u, v) => fall(Math.hypot(Math.max(0, u * w - 1.1), (v * up - 0.9) * 0.35), 1.9))];
+      if (c.side === 'wall') sheets.push(...veil(5, 3, (u, v) => [far - s * 0.012, v * up, WALL + u * w], (u, v) => fall(Math.hypot(Math.max(0, u * w - 0.5), (v * up - 0.9) * 0.35), 1.7)));
+      k.add(c.wall, sheet(sheets, black), dark()).renderOrder = 3;
+      k.add(P, sheet(veil(6, 5, (u, v) => [far - s * u * 3.6, 0.022, WALL + v * 2.8], (u, v) => fall(Math.hypot(Math.max(0, u * 3.6 - 1.3), Math.max(0, v * 2.8 - 0.6)), 2.1)), black), dark()).renderOrder = 3;
+    }
+    // The flames, and the light they throw: on the wall behind, on the table, round themselves.
+    const n = CANDLES.length, geo = new THREE.BufferGeometry(), RAYS = 12, per = 4 + RAYS * 2, p = new Float32Array(n * per * 9), col = new Float32Array(p.length);
+    geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    CANDLES.forEach((_, i) => { for (let t = 0; t < per; t++) for (let q = 0; q < 3; q++) col.set(t < 4 ? [1, t % 2 ? 0.55 : 0.72, 0.22] : q ? [0, 0, 0] : t < 4 + RAYS ? [0.2, 0.1, 0.035] : [0.045, 0.021, 0.007], ((i * per + t) * 3 + q) * 3); });
+    const fire = k.add(G, geo, k.flat('#ffffff', { vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    fire.renderOrder = 5; fire.castShadow = false;
+    // (For whoever finds it. Their own metres: x along the wall, z out from it. `close`: where the camera ends, and at what.)
+    const at = (x, y, z) => [(x0 + x) * K, y * K, (z + (wall ? Z : 0)) * K];
+    const show = c.show = { beat: null, frame: 'wall', stands: true, side: wall ? s : 0, corner: wall ? s : 0, hand: [x0 * K, H * K], out: ((wall ? Z : 0) + D / 2) * K, shrine: at(0, H + 0.33, SZ + 0.1), food: at(-0.02, H + 0.05, 0.17), light: [0, 0], zoom: 0,
+      close: { at: at(0.1, H + 0.05, 0.13), from: at(0.1 - s * 0.62, H + 0.52, 0.95) } };
+    const spot = (o, a, b, d, e) => { p.set(a, o); p.set(b, o + 3); p.set(d, o + 6); void e; };
     return (t) => {
-      const own = show.beat === null, s = t % 7;
-      dish.position.set(...(show.held ?? BOWL).slice(0, 3)); dish.rotation.set(show.held?.[3] ?? 0, 0, own ? 0 : show.rock);
-      for (let n = 0; n < 4; n++) spit.set(n, [0, 0, 0], null);
-      if (own) {     // it gathers, draws out, and lets go
-        const from = rim(...LIP), low = H + 0.012, y = mix(from[1] - 0.01, low, s < 4 ? step(0.5, 4, s) ** 2 : 1);
-        if (s < 4.4) spit.set(0, from, [from[0], y, from[2] + 0.02], 0.009); else if (s < 4.65) spit.set(0, [from[0], mix(from[1], low, (s - 4.4) / 0.25), from[2] + 0.02], [from[0], low, from[2] + 0.02], 0.01);
-      } else if (show.strings > 0) [[-0.1, 0.02, 0.05], [0.09, 0.0, 0.1], [0.02, 0.01, -0.06], [0.15, 0.03, 0.04]].forEach(([x, y, z], n) => { if (show.strings > n * 0.2) spit.set(n, rim(x, y, z), [BOWL[0] + x * 1.1, H + 0.008, BOWL[2] + z * 1.1], 0.012 * Math.min(1, show.strings * 1.5)); });
-      const gutter = own ? 1 - 0.75 * step(4.4, 4.8, s) * (1 - step(5.4, 6.2, s)) : show.flame, f = gutter * (0.82 + 0.18 * Math.sin(t * 13) * Math.sin(t * 7.1));
-      flame.set(f); flame.core.scale.set(0.6 + 0.4 * gutter, 0.5 + 1.4 * gutter, 0.6 + 0.4 * gutter);
+      const own = show.beat === null, q = own ? t % 9 - 6 : show.beat - (show.draw ?? 99), lean = q < 0 ? 0 : step(0, 0.5, q) * (1 - step(1.5, 2.1, q)); let sum = 0;
+      CANDLES.forEach(([x, z, h], i) => {
+        const f = (1 - 0.55 * lean) * (0.86 + 0.14 * Math.sin(t * (11 + i) + i * 2) * Math.sin(t * 6.3 + i)), y = H + h - 0.004, len = 0.062 * f, dx = -x * 0.026 * lean / Math.max(0.2, Math.abs(x)) + 0.004 * Math.sin(t * 5 + i * 3), dz = -0.016 * lean; sum += f / n;
+        const o = i * per * 9, w = 0.013, foot = [x, y, z], tip = [x + dx, y + len, z + dz], mid = [x + dx * 0.3, y + len * 0.36, z + dz * 0.3];
+        spot(o, foot, [mid[0] + w, mid[1], mid[2]], tip); spot(o + 9, foot, [mid[0] - w, mid[1], mid[2]], tip); spot(o + 18, foot, [mid[0], mid[1], mid[2] + w], tip); spot(o + 27, foot, [mid[0], mid[1], mid[2] - w], tip);
+        for (let g = 0; g < 2; g++) { const R = (g ? 0.26 : 0.075) * (0.6 + 0.4 * f), ring = (j) => [x + Math.cos(j / RAYS * TAU) * R, y + 0.03 + Math.sin(j / RAYS * TAU) * R * 0.8, z + 0.02 - Math.sin(j / RAYS * TAU) * R * 0.55];
+        for (let j = 0; j < RAYS; j++) spot(o + 36 + (g * RAYS + j) * 9, [x, y + 0.03, z + 0.02], ring(j), ring(j + 1)); }
+      });
+      geo.attributes.position.needsUpdate = true;
+      house.emissiveIntensity = 0.04 + 0.1 * sum + 0.55 * show.light[0]; table.emissiveIntensity = 0.05 + 0.15 * sum + 0.42 * show.light[1];
     };
   },
 };

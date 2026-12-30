@@ -31,7 +31,7 @@ import { initBotWatch, watchUpdate, watchReset, nameChip } from './botWatch.js';
 import { describeItem, itemIcon } from '../game/objectives/verbs.js';
 import { sightOn, hidesUntilSeen } from '../game/sight.js';
 import { RANGE, cellRange } from '../game/cards/injuries.js';
-import { __set_markerHidden, __set_markerExtras, __set_markerUsed, doorShown, markers, refreshMarkers, refreshPropsAndWalls, stepsFoot, stepsLift, visibleTop, wallShown } from '../render/board.js';
+import { clearProps, __set_markerHidden, __set_markerExtras, __set_markerUsed, doorShown, markers, refreshMarkers, refreshPropsAndWalls, stepsFoot, stepsLift, visibleTop, wallShown } from '../render/board.js';
 import { camera, cellToWorld, controls, scene, wake, buildingSeeds, buildingStyle, setShoulderLens, renderer } from '../render/scene.js';
 import { BUILDING_TYPES, typeAt } from '../core/buildings.js';
 import { crateAt, turnsLeftInNight } from '../game/carePackage.js';
@@ -153,7 +153,7 @@ export function init() {
       void el.offsetWidth; // restart the fade
       el.classList.add('on');
     },
-    grid, scene, camera, controls, cellToWorld, terrainify, cellLabel, doorShown, wallShown,
+    grid, scene, camera, controls, cellToWorld, terrainify, cellLabel, doorShown, wallShown, clearProps,
     cellTop: (i) => Math.max(visibleTop(i), WATER_Y) + 0.01,
     stepsLift, stepsFoot,
     onChange: () => { wake(); renderPlay(); onGameUpdate(); syncPowerOut(); botUpdate(); tapUpdate(); watchUpdate(play.session?.state); },

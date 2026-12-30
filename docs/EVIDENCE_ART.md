@@ -269,20 +269,19 @@ says why each holder leaves it, so the picture can be checked against every one.
   fingers. They back off, and put the light along the furrows to the water. Nothing is there.
 
 ### OF Offerings Licked Clean · `lickedBowl` · 5 sets
-*A bowl left out for the dead or the spirits, licked down to the glaze, its rim gnawed.*
+*Rows of bowls before a small shrine, licked clean years ago. The last were never touched. The candles are still lit.*
 - **Fits:** the Preta family (hungry ghosts); the Kappa and Weeping Kappa (offerings to the river); the Duppy
-  (food and rum left for the dead); the Corrupted Yaksha (a shrine spirit).
-- **Place:** anywhere.
-- **Picture:** a low stone or step with a plain glazed bowl and a short candle. The bowl is spotless, too
-  clean, and the rim is gnawed in small bites. Keep it plain: no one culture's shrine.
-- **Wrong detail / beat:** the bowl rocks on its foot as if just set down by whatever emptied it, and the candle
-  gutters (5 s).
-- **Built** (2026-12-30, awaiting approval; `src/render/clues/lickedBowl.js`, ~1,800 triangles, 5 draw calls, 512 px): the stone is black
-  with soot, wax and dirt, and pale strokes show where a tongue has been, down to the bare stone. The bowl's rim is bitten to the
-  clay; a cup licked too, a spoon chewed to splinters, dead flowers, one candle still alight. Beat (7 s): spit gathers on the rim,
-  draws out and drops; the candle gutters. (The bowl no longer rocks by itself: no unseen creature about.)
-- **Finding it** (`Find_Bowl`, 5.5 s, short 3.35): on a knee, they pick the bowl up; threads of spit hang from it. They let it go, it rocks
-  still on the stone, the candle all but goes out, and they shine the light round for whoever licked it.
+  (food and rum left for the dead); the Corrupted Yaksha (a shrine spirit). Something was fed, and the arrangement has lapsed.
+- **Place:** the corner of a room (`corner`: a plain wall with another wall, or a window, beside it). The board's loose furniture there
+  makes way (`clears`).
+- **Built** (2026-12-30, the designer's scene, awaiting approval; `src/render/clues/lickedBowl.js`, ~1,800 triangles, 5 draw calls, 512 px): a low
+  table in a corner no lamp gets into; a little black house of a shrine, its doors open, and in it a figure wrapped in cloth, with no
+  face (no one people's shrine); eight bowls in rows, six licked clean, the last two dried and gone over; antique brown bottles, one
+  fallen; fruit, webs, dust over all of it, and two clean rings where something was taken away.
+- **Wrong detail / beat:** everything is years deep in dust, and the candles are burning. Every 9 s, with no draught, the flames lean in
+  toward the shrine together, sink, and stand up again.
+- **Finding it** (`Find_Shrine`, 6.1 s, short 3.4): the light darts from corner to corner, finds the shrine and holds; their hand comes up over
+  their mouth; it sinks to the bowls, and the camera goes slowly in on them (`show.zoom`, `show.close`). Nothing is touched.
 
 ### HL A Hollow Body · `hollowShape` · 4 sets
 *A human form under a sheet. It weighs almost nothing.*

@@ -878,3 +878,6 @@ export function boardTriangles() {
   });
   return Math.round(tris);
 }
+
+// Spots where no furniture stands (render/discoveries.js: a clue is there).
+export const clearProps = (spots) => props?.keepClear(spots);

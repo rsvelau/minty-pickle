@@ -179,7 +179,7 @@ export const SHOTS = {
   'find-door': { turns: [2.2, 1.95, 2.45, 1.7, -2.2, -1.95, -2.45, -1.7], up: 1.3, size: 0.95, ahead: 0.35, left: 0 },
   'find-glass-out': { turns: [2.35, -2.35, 2.05, -2.05, 2.7, -2.7, 1.75, -1.75], up: 0.95, size: 1.5, ahead: 0.1, left: 0.2 },
   'find-glass-in': { turns: [2.55, -2.55, 2.3, -2.3, 2.8, -2.8, 2, -2], up: 1.3, size: 1.2, ahead: 0.7, left: 0.3 },
-  'find-bowl': { turns: [-2.05, 2.05, -1.75, 1.75, -2.35, 2.35, -1.4, 1.4, -1, 1], up: 0.55, size: 0.95, ahead: 0.35, left: 0, over: 0.38, wide: 1.3 },
+  'find-shrine': { turns: [2.3, 2.55, 2.0, 2.8, 1.7, 1.35, -2.4, -2, -1.6, 1], up: 1.0, size: 1.12, ahead: 0.75, left: 0, over: 0.3, wide: 1.3, exposure: 1.5 },
   'find-clocks': { turns: [-2.25, -2.45, -2.05, -2.65, 2.45, 2.25, 2.65, 2.05], up: 1.32, size: 1.12, ahead: 0.55, left: -0.25 },
   'find-window': { turns: [2.45, 2.25, 2.7, 2, -2.45, -2.25, -2.7, -2, 3.1], up: 1.36, size: 1.2, ahead: 0.6, left: 0.3 },
   global: { turns: FRONT, up: 1.15, size: 0.98, ahead: 0.1 },
