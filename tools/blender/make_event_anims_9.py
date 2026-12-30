@@ -76,7 +76,7 @@ def _by(lean, look, y=0.0, z=-0.05, turn=0, k=0.4, R=None, dx=0.0, dz=0.0, step=
 
 
 def find_glass_out():
-    """In through the hole, with the light. Something goes at their feet; and by; and they come round after it."""
+    """In through the hole, with the light. The last splinter falls and smashes by them; and they come round to where the rest of it lies."""
     turn = P(H(P(body(4, 18, (6, 30), loc=(0, 0, -0.04)), {"thigh_L": ("r", (-26, -10, 0)), "shin_L": ("r", (40, 0, 0)), "foot_L": ("r", (-8, 0, 0)), "thigh_R": ("r", (4, 5, 0)), "shin_R": ("r", (8, 0, 0)), "foot_R": ("r", (-8, 0, 0))}), L=LIT(0.04, -0.12)), RD)
     return [(0.0, stand(3, (10, 0), L=LOW)), (0.3, stand(2, (14, 40), turn=6, L=LOW)), (0.55, P(turn, {})), (0.85, _by(2, (0, 0))), (1.3, _by(9, (-2, 6), -0.02, dx=0.04)), (1.75, _by(13, (-4, -8), -0.03, dx=-0.05)), (2.15, _by(13, (-2, 0), -0.03, k=0.6)),
             (2.4, _by(6, (34, 0), k=1.0, dz=-0.25)), (2.75, _by(2, (38, 8), k=1.1, dz=-0.3)), (3.0, _shock(turn, 1.1)), (3.3, _shock(turn, 1.1)), (3.55, _by(-6, (12, 0), 0.05, k=1.1, R=WARD(0.26, 1.32), dz=-0.1)), (4.0, _by(-3, (8, 4), 0.03, k=0.9, R=WARD(0.3, 1.26), dz=-0.08)),
@@ -84,7 +84,7 @@ def find_glass_out():
 
 
 def find_glass_in():
-    """To the hole, and the light out through it, on what lies there. It moves; they lean after it; it's gone, and they think of the hole."""
+    """To the hole, and the light out through it, on what lies there. The last splinter falls past; they lean out after it, over the rest; and back from the hole."""
     turn = P(H(P(body(4, 16, (4, 26), loc=(0, 0, -0.03)), {"thigh_L": ("r", (-26, -10, 0)), "shin_L": ("r", (40, 0, 0)), "foot_L": ("r", (-8, 0, 0)), "thigh_R": ("r", (4, 5, 0)), "shin_R": ("r", (8, 0, 0)), "foot_R": ("r", (-8, 0, 0))}), L=LOW), RD)
     return [(0.0, stand(3, (10, 0), L=LOW)), (0.3, stand(2, (6, 42), turn=6, L=LOW)), (0.55, turn), (0.85, _by(4, (10, 0), dz=-0.05)), (1.3, _by(14, (14, 6), -0.03, z=-0.08)), (1.8, _by(17, (16, -6), -0.05, z=-0.09, dx=-0.04)), (2.15, _by(17, (14, 0), -0.05, z=-0.09, k=0.6)),
             (2.35, _by(13, (12, 0), -0.03, k=1.1)), (2.8, _by(15, (4, 0), -0.04, z=-0.08, k=1.0)), (3.3, _by(18, (-6, 3), -0.06, z=-0.1, k=0.9)), (3.8, _by(18, (-12, 0), -0.06, z=-0.1, k=0.9)), (4.15, _by(-4, (-4, 0), 0.05, k=1.2, R=WARD(0.24, 1.32))), (4.6, _by(-3, (0, 18), 0.04, k=0.9, R=WARD(0.22, 1.24))), (5.0, _by(-2, (0, -14), 0.03, k=0.8, R=WARD(0.2, 1.2))), (5.4, _by(0, (4, 0), 0.02, k=0.5, R=WARD(0.18, 1.12)))]

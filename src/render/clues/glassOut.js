@@ -2,8 +2,8 @@
 // (render/brokenGlass.js), long teeth still standing in the rim, cracks running from it to the frame. Every piece lies
 // out of doors, thrown in a fan far from the wall, the biggest slabs dropped against its foot. On the room's side the
 // floor is bare: not one splinter.
-// Beat: a glint runs out over the pieces, away from the window, and each one shivers as it passes, as if what broke
-// out were only now walking off across them.
+// Beat, only while it is being found: the last loose splinter lets go of the frame and smashes under the window. The rest
+// lies still, a piece catching the light here and there. (Nothing crosses it unseen: designer, 2026-12-30.)
 //
 // True of every holder: something went out through it. No size, no track, no blood.
 import * as THREE from 'three';
@@ -75,11 +75,14 @@ function mesh(pos, extra = {}) {
   return g;
 }
 
-// The pieces on the ground, `out` (±1) being the way out. aRun: when the glint reaches it; aSpark: how it lies to
-// the light (0..1), and 1 more on its broken edges.
+// The splinter that falls: where it hangs, from the hole's middle in half sizes (its top wedged in the rim, then its tip).
+const LOOSE = [[0.20, 1.0], [0.44, 1.03], [0.35, 0.28]], FALL = 0.58, BREAKS = 2;      // (it breaks 2 s into the beat)
+
+// The pieces on the ground, `out` (±1) being the way out. aRun: when each catches the light; aSpark: how it lies to
+// the light (0..1), and 1 more on its broken edges; aFrom: for a piece of the splinter, where it broke, from where it ends up.
 function pieces(hole, out) {
-  const r = rand(5171), pos = [], run = [], spark = [], p = new THREE.Vector3(), e = new THREE.Euler();
-  const put = (x, y, z, size, thin, thick, rx, ry, rz) => {
+  const r = rand(5171), pos = [], run = [], spark = [], from = [], p = new THREE.Vector3(), e = new THREE.Euler();
+  const put = (x, y, z, size, thin, thick, rx, ry, rz, broke = [0, 0, 0]) => {
     const n = size > 0.09 ? 4 + Math.floor(r() * 2) : 3, a0 = r() * TAU, ring = [];
     for (let i = 0; i < n; i++) { const a = a0 + (i + (r() - 0.5) * 0.7) / n * TAU, l = size * (0.55 + r() * 0.6); ring.push([Math.cos(a) * l, Math.sin(a) * l * thin]); }
     e.set(rx, ry, rz);
@@ -88,15 +91,20 @@ function pieces(hole, out) {
     let edge = Infinity;
     for (let i = 1; i < n - 1; i++) tri(top[0], top[i + 1], top[i]);
     if (thick > 0.005) { const low = ring.map((q) => at(q, 0)); edge = pos.length; for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(top[i], top[j], low[j]); tri(top[i], low[j], low[i]); } }
-    const when = clamp01(Math.abs(z) / 4.6) + (r() - 0.5) * 0.03, s = r() ** 3 * 0.7;
-    for (let i = was; i < pos.length; i += 3) { run.push(when); spark.push(i >= edge ? 1 + s : s); }
+    const when = r(), s = r() ** 3 * 0.7;
+    for (let i = was; i < pos.length; i += 3) { run.push(when); spark.push(i >= edge ? 1 + s : s); from.push(...broke); }
   };
   const fan = (far) => { const d = 0.3 + far * 3.9; return [hole.u + (r() + r() - 1) * (hole.rx * 0.75 + d * 0.42), out * d]; };
   for (let i = 0; i < 84; i++) { const [x, z] = fan(r() ** 1.25); put(x, 0.012 + r() * 0.01, z, 0.06 + r() ** 2.6 * 0.30, 0.16 + r() ** 1.5 * 0.6, 0.016, (r() - 0.5) * 0.22, r() * TAU, (r() - 0.5) * 0.22); }
   for (let i = 0; i < 150; i++) { const [x, z] = fan(r() ** 0.9); put(x, 0.02, z, 0.018 + r() * 0.035, 0.7, 0.004, (r() - 0.5) * 0.7, r() * TAU, (r() - 0.5) * 0.7); }
   // The slabs that only dropped: leaning on the wall under the sill.
   for (const [x, size, lean] of [[-0.62, 0.34, 1.12], [0.12, 0.26, 1.25], [0.7, 0.38, 1.05]]) put(hole.u + x * hole.rx, size * 0.62, out * (0.21 + size * 0.42), size, 0.75, 0.024, out * lean, 0, (r() - 0.5) * 0.5);
-  return mesh(pos, { aRun: [run, 1], aSpark: [spark, 1] });
+  // What the splinter breaks into.
+  for (let i = 0; i < 16; i++) {
+    const a = r() * TAU, d = 0.15 + r() * 0.75, X = hole.u + LOOSE[2][0] * hole.rx, dx = Math.cos(a) * d, dz = Math.max(-0.3, Math.sin(a) * d);
+    put(X + dx, 0.02, out * (0.6 + dz), 0.04 + r() * 0.1, 0.35 + r() * 0.4, 0.012, (r() - 0.5) * 0.4, r() * TAU, (r() - 0.5) * 0.4, [-dx, 0.35, -out * dz]);
+  }
+  return mesh(pos, { aRun: [run, 1], aSpark: [spark, 1], aFrom: [from, 3] });
 }
 
 export const glassOut = {
@@ -128,19 +136,32 @@ export const glassOut = {
     rim.renderOrder = 4;
 
     // The pieces, all of them out of doors, lying on that space's own ground.
-    const u = { uRun: { value: -1 }, uStir: { value: 0 } };     // (uStir: how much more it moves with somebody there to see it)
+    const u = { uTime: { value: 0 }, uBroke: { value: 9 } };     // (uBroke: how long since the splinter broke)
     const glass = new THREE.MeshPhongMaterial({ color: '#5f7f88', emissive: '#0c1417', specular: '#cfe4f2', shininess: 60, transparent: true, opacity: 0.8, side: THREE.DoubleSide, flatShading: true });
     glass.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRun, aSpark;\nuniform float uRun, uStir;\nvarying float vGlint, vSpark;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat past = (aRun - uRun) / (0.055 + 0.035 * uStir);\nvGlint = exp(-past * past); vSpark = aSpark;\ntransformed.y += vGlint * (0.012 * sin(uRun * 700.0 + aRun * 90.0) + uStir * 0.09 * abs(sin(uRun * 55.0 + aRun * 400.0)));');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlint, vSpark;\nuniform float uStir;')
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(0.66, 0.84, 0.90) * (fract(vSpark) * 0.12 + step(1.0, vSpark) * 0.36 + vGlint * (1.0 + 1.2 * uStir) * (0.22 + 0.9 * fract(vSpark) + 0.4 * step(1.0, vSpark)));\ndiffuseColor.a *= mix(0.45 + 0.4 * fract(vSpark), 1.0, max(step(1.0, vSpark), vGlint));');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRun, aSpark;\nattribute vec3 aFrom;\nuniform float uTime, uBroke;\nvarying float vGlint, vSpark;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlint = 0.2 * pow(max(0.0, sin(uTime * (0.5 + 0.4 * aRun) + aRun * 60.0)), 90.0); vSpark = aSpark;\nif (aFrom.y > 0.0) { float w = clamp(uBroke / 0.42, 0.0, 1.0); transformed = uBroke < 0.0 ? vec3(0.0) : transformed + aFrom * (1.0 - w) + vec3(0.0, 1.5 * w * (1.0 - w), 0.0); vGlint = max(vGlint, exp(-uBroke * 5.0)); }');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlint, vSpark;')
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(0.66, 0.84, 0.90) * (fract(vSpark) * 0.12 + step(1.0, vSpark) * 0.36 + vGlint * (0.22 + 0.9 * fract(vSpark) + 0.4 * step(1.0, vSpark)));\ndiffuseColor.a *= mix(0.45 + 0.4 * fract(vSpark), 1.0, max(step(1.0, vSpark), vGlint));');
     };
     glass.customProgramCacheKey = () => 'clue-glass';
     const lay = k.lay(P, pieces(hole, out), k.ground(glass));
     if (out < 0) lay.userData.drape = 'beyond';
-    const show = c.show = { beat: null, frame: 'wall', hole: [hole.u, hole.v, hole.rx], out };   // (for whoever finds it)
-    return (t) => { const s = show.beat ?? t % 8; u.uStir.value = show.beat === null ? 0 : 1; u.uRun.value = s < 1.5 ? -1 : -0.05 + ((s - 1.5) / 4.5) * 1.3; };
+    // The splinter, hung by its top.
+    const [a, b, tip] = LOOSE.map(([x, y]) => [x * hole.rx, Math.min(hole.top - hole.v, y * hole.ry)]), hang = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const face = (z) => [a, tip, b].map(([x, y]) => [x - hang[0], y - hang[1], z]), F = face(0.02), B = face(-0.02);
+    const sides = [0, 1, 2].flatMap((i) => { const j = (i + 1) % 3; return [F[i], B[i], B[j], F[i], B[j], F[j]]; });
+    const loose = k.add(c.wall, mesh([...F, ...B, ...sides].flat()), rim.material);
+    loose.renderOrder = 4; loose.visible = false;
+    const top = hole.v + hang[1], drop = top - 0.75;
+    const show = c.show = { beat: null, frame: 'wall', hole: [hole.u, hole.v, hole.rx], out, loose: [hole.u + tip[0], hole.v + (hang[1] + tip[1]) / 2], breaks: BREAKS };   // (for whoever finds it)
+    return (t) => {
+      const s = show.beat ?? 99, f = clamp01((s - BREAKS + FALL) / FALL), shake = clamp01((s - 0.7) / 0.5) * (f > 0 ? 0 : 1);
+      u.uTime.value = t; u.uBroke.value = s - BREAKS;
+      loose.visible = s < BREAKS;
+      loose.position.set(hole.u + hang[0], top - drop * f * f, out * (0.03 + 0.5 * f));
+      loose.rotation.set(out * -0.9 * f, 0, 0.05 * shake * Math.sin(s * 47) - 0.12 * f);
+    };
   },
 };

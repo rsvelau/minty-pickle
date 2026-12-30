@@ -85,7 +85,7 @@ test('Eyes in the Dark: the window goes black, they watch, they go, and it is an
 
 test('Pawprints, claw marks and broken glass: what the clue does is done while they look, and it stays there', async () => {
   const at = { pawprints: [{ sub: 'street' }], lockedClaws: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], glassOut: [{ edge: 'window', variant: 0 }, { edge: 'window', variant: 2 }] };
-  const ends = { pawprints: 4.8, lockedClaws: 4.6, glassOut: 6 };      // (seconds into its own beat, when it has happened: the print full, the shavings down, the last piece still)
+  const ends = { pawprints: 4.8, lockedClaws: 4.6, glassOut: 2.42 };      // (seconds into its own beat, when it has happened: the print full, the shavings down, the splinter in pieces)
   for (const sight of [...FINDS.PA, ...FINDS.CM, ...FINDS.GL]) for (const ctx of at[sight.visual]) for (const short of [false, true]) {
     assert.ok(!CLUES[sight.visual].passing);
     const { chars, ch } = await someone(), group = new THREE.Group(), name = `${sight.id} ${short}`;

@@ -165,7 +165,7 @@ says why each holder leaves it, so the picture can be checked against every one.
   the space. Then: they begin in the mud and fade after it.
 - **Wrong detail / beat:** the last print presses itself down with nothing there to make it, water seeps into it, and
   it fades away again (9 s).
-- **Finding it (`Find_Paws`; 7.4 s, then 3.7 s; awaiting approval):** they follow the trail, go down on a knee and put a hand over a print far
+- **Finding it (`Find_Paws`; 7.4 s, then 3.7 s; approved 2026-12-30):** they follow the trail, go down on a knee and put a hand over a print far
   bigger than it. In front of them the next one presses itself down, with nothing there; they're up and back, the light on it,
   then on past it, over nobody.
 - **On the board:** it follows the space's own slope, takes the colour of its ground (silt on a road, wet sand on the
@@ -183,7 +183,7 @@ says why each holder leaves it, so the picture can be checked against every one.
   from the leaf and lie in a drift at its foot. No blood.
 - **Wrong detail / beat:** four fresh gouges drag themselves down the wood in three pulls, with nothing there to make
   them, and the shavings drop to the floor (9 s).
-- **Finding it (`Find_Claws`; 7 s, then 3.6 s; awaiting approval):** the light goes up the door and down it; they put their fingers in the
+- **Finding it (`Find_Claws`; 7 s, then 3.6 s; approved 2026-12-30):** the light goes up the door and down it; they put their fingers in the
   cuts and draw them down. Beside their hand four new ones drag themselves down, in three pulls; they snatch it away, and
   back off a step at each. Seen from the side the new ones are on.
 - **On the board:** where the wood is whole nothing is drawn, so it is the board's own leaf; the cuts go over its two
@@ -202,12 +202,13 @@ says why each holder leaves it, so the picture can be checked against every one.
   the top and stubs along the sill, its edges as thick as the glass, cracks running out to the frame. Over two hundred
   pieces lie out of doors, in a fan up to 4 m from the wall, the biggest slabs dropped against its foot. Indoors the
   floor is bare. No blood.
-- **Wrong detail / beat:** a glint runs out over the pieces, away from the window, and each shivers as it passes, as if
-  something were only now walking off across them (8 s).
-- **Finding it (`Find_Glass_Out`, `Find_Glass_In`; 7.2 s, then 3.7 s; awaiting approval):** out of doors they lean to the hole with the
-  light. The slabs under it stir; then the pieces at their feet; and they turn round after it as it goes on behind them, off
-  into the dark. From indoors they put the light out through the hole and watch the pieces stir, one after another, going
-  away; then step back from the window. In the scene the pieces jump and flash (`uStir`); on the board they only shiver.
+- **Wrong detail / beat:** all of the glass is on the wrong side. It lies still, a piece catching the light here and there.
+  (Until 2026-12-30 a shiver ran out over it, as of something walking off: it read as a wave. **Nothing unseen walks on
+  it**: designer.)
+- **Finding it (`Find_Glass_Out`, `Find_Glass_In`; 7.2 s, then 3.7 s; approved 2026-12-30):** out of doors they lean to the hole with the
+  light. The last loose splinter trembles in the frame, slips, and smashes under it: they jump, see how much of it lies out
+  here round their feet, and turn to the dark behind them. From indoors it falls away outside; they put the light out after
+  it, over all the rest, and step back from the window. Nothing else moves.
 - **On the board:** the hole is left out of the window's glass by its own material (`src/render/brokenGlass.js`), so
   the room or the street shows through it, whether the glass is lit or dark. It is fitted to one pane between that
   building's window bars, comes down with the walls in the cut-away view, and the pieces lie on the ground of the

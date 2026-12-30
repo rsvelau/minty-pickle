@@ -117,28 +117,26 @@ function findGlass(kit) {
   const hx = stop.x - show.hole[0];
   let beat = null, walked = 0;
   show.beat = 0;
-  const RUN = (n) => 1.7 + n * 4.3;                                     // glassOut.js: the glint goes from the wall (0) to past the last piece (1)
   return (dt, t) => {
     let turned = come(kit, t);
     if (outside && kit.leading && t > walked + 0.5 / PACE) { walked = t; kit.sound('spark', { gain: 0.18, rate: kit.rnd(1.3, 1.7) }); }   // (glass underfoot)
     if (kit.leading) { torch(null, turned, 0); return; }
     kit.once('look', () => { beat = kit.sustain('heartbeat', { gain: 0.5 }); });
-    kit.once('stir', () => { kit.sound('spark', { gain: 0.5, rate: 1.5 }); });
-    kit.once('past', () => { kit.sound('spark', { gain: 0.4, rate: 1.25 }); });
-    kit.once(outside ? 'round' : 'gone', () => { kit.sound('atk-gasp', { gain: 0.7 }); });
-    const run = clamp((t - ev.stir) / (ev.gone - ev.stir));
-    show.beat = t < ev.stir ? 0 : RUN(run);
+    // The last splinter falls, and that's all that moves: they jump, and then they see where the rest of it lies.
+    kit.once('stir', () => { kit.sound('smash', { gain: 0.6, rate: 1.3 }); kit.sound('atk-gasp', { gain: 0.7 }); });
+    show.beat = Math.max(0, show.breaks + t - ev.stir);
     if (t > kit.len() - 0.4) beat?.stop(0.8);
-    const k = over(t, ev.turn, ev.look), far = 0.4 + run * 4.2;          // (how far out from the wall it has got)
+    const k = over(t, ev.turn, ev.look), fell = over(t, ev.stir + 0.05, ev.stir + 0.3), lx = stop.x - show.loose[0], past = over(t, ev.past, ev.gone);
     if (outside) {
       const round = over(t, ev.round, ev.faced);
       turned += round * Math.PI;
       kit.place(0, 0, turned);
-      // On the hole and what's through it; then out after it.
-      beam.set(hx, show.hole[1], stop.z + 0.2).lerp(off.set(hx * 0.5, 0.05, stop.z - 0.5), over(t, ev.stir + 0.05, ev.stir + 0.3) * (1 - round));
-      if (round > 0.3) beam.lerp(off.set(hx * 0.4 + 0.5 * Math.sin((t - ev.faced) * 2), 0.05 + 0.5 * over(t, ev.gone, ev.gone + 0.4), stop.z - Math.max(stop.z + 0.9, far)), over(round, 0.3, 0.8));
+      // On the hole, and what's hanging in it; on where that fell; then over all the rest, out behind them, and up into the dark.
+      beam.set(hx, show.hole[1], stop.z + 0.2).lerp(off.set(lx, show.loose[1], stop.z + 0.1), over(t, ev.stir - 0.8, ev.stir - 0.45)).lerp(off.set(lx, 0.15, stop.z - 0.6), fell);
+      if (round > 0.3) beam.lerp(off.set(hx * 0.4 + 0.7 * Math.sin((t - ev.faced) * 2.2), 0.05 + 0.6 * over(t, ev.gone, ev.gone + 0.4), -1.0 - 1.2 * past), over(round, 0.3, 0.8));
     } else {
-      beam.set(hx, 0.02, stop.z + 0.9).lerp(off.set(hx, 0.05 + 0.6 * over(t, ev.gone, ev.gone + 0.4), stop.z + far), over(t, ev.stir + 0.1, ev.stir + 0.4));
+      beam.set(hx, 0.02, stop.z + 1.2).lerp(off.set(lx, show.loose[1], stop.z + 0.1), over(t, ev.stir - 0.8, ev.stir - 0.45)).lerp(off.set(lx, 0.15, stop.z + 0.6), fell);
+      beam.lerp(off.set(hx + 0.5 * Math.sin((t - ev.past) * 2.2), 0.05 + 0.6 * over(t, ev.gone, ev.gone + 0.4), stop.z + 1.2 + 1.8 * past), over(t, ev.past, ev.past + 0.4));
     }
     torch(beam, turned, k);
     kit.lit(0xbfd0e0, 0.004 * k);
