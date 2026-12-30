@@ -131,7 +131,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | GL Glass Broken Outward | approved 2026-12-29 |
 | EY Eyes in the Dark | approved 2026-12-30, with its scene |
 | CK Every Clock Stopped | approved 2026-12-30, with its scene |
-| WT Drag Marks to the Water | built with its scene, awaiting approval |
+| WT Drag Marks to the Water | approved 2026-12-30, with its scene |
 
 ## Palette
 
@@ -259,7 +259,7 @@ says why each holder leaves it, so the picture can be checked against every one.
   rivers), the Lantern Man (into the marsh), La Llorona, the Kelpie. This code also marks them in the rules:
   they move 1 further through Flooded Out.
 - **Place:** out of doors within 3 spaces of water. The furrows run toward the nearest water.
-- **Built** (2026-12-30, awaiting approval; `src/render/clues/dragMarks.js`, ~1,280 triangles, 2 draw calls and the damp, one 512 px picture): two heel
+- **Built** (2026-12-30; `src/render/clues/dragMarks.js`, ~1,280 triangles, 2 draw calls and the damp, one 512 px picture): two heel
   furrows through wet silt (its colour from the ground: `GROUNDS`), scuffs where they begin, deeper toward the water and off the
   space into it. They waver and kick (straight ones read as tyre tracks). A shoe stands stuck in one, full of water; past it the furrow
   is a bare heel's. Pondweed. No blood, no other track.

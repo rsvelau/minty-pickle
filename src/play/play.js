@@ -2151,14 +2151,14 @@ export function createPlay({
   }
   // The scene's shot: near, a little to one side of their face, them and the thing in front of them.
   const BAR_LIGHT = 1.9;       // (dark walnut, low lamps: people were lost in it; designer, 2026-12-24)
-  function filmScene(seat, face, { turns, up, size, ahead: far = 0.5, left = 0.16, over = 0, pair = null } = SHOTS.reckless, on = view.actors[seat].vis) {
+  function filmScene(seat, face, { turns, up, size, ahead: far = 0.5, left = 0.16, over = 0, wide = 1.2 * size, pair = null } = SHOTS.reckless, on = view.actors[seat].vis) {
     const a = view.actors[seat];
     if (!view.follow || view.hold || !a?.at) return false;
     const y = a.at.y + terrainHeight(a.at.x, a.at.z, { bridge: true });
     const fx = Math.sin(face), fz = Math.cos(face), ahead = m(far), side = m(left);   // (a little to their left, where the box comes down)
     const mid = new THREE.Vector3(a.at.x + fx * ahead + fz * side, y + m(up), a.at.z + fz * ahead - fx * side);
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const full = m(Math.max(1.3 / tanV, 1.2 / (tanV * camera.aspect)) * size);
+    const full = m(Math.max(1.3 * size / tanV, wide / (tanV * camera.aspect)));     // (`wide`: metres either side of the middle that a phone's screen must hold)
     // The camera stays on their side of the walls (glass hides nothing, so seeing them isn't enough).
     const c = centreOf(on), { x: cx, y: cy } = grid.coords(on), ids = buildingIds(grid);
     const ours = (p) => {
