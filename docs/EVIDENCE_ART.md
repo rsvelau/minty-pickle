@@ -288,16 +288,17 @@ says why each holder leaves it, so the picture can be checked against every one.
 *Someone asleep, the covers up to their chin. It is only the outside of them.* Rebuilt 2026-12-30 (designer: true of every holder),
 awaiting approval; `src/render/clues/hollowShape.js`.
 - **Fits:** the Skinwalker (a skin it climbed out of); the Aswang (the false body it leaves so nobody misses them); the Pishtaco (emptied
-  out, and tucked back in); the Manananggal (what she leaves at home, open at the waist). Not the Kage-onna: she has A Doorway That Repeats now.
+  out, and tucked back in); the Manananggal (what she leaves at home; the split is widest low down, by the waist). Not the Kage-onna: she has A Doorway That Repeats now.
 - **Place:** in a room; along a plain wall if it has one, else free in the middle. Furniture there makes way.
 - **Picture:** an iron bed, a wool blanket, slippers beside it; somebody on their side, their back to the room (no face, so nothing says
-  who). Under the covers a dry shell, thin as paper, torn open round the waist, dark inside.
+  who). Under the covers a dry shell, thin as paper, split down the back like an insect's cocoon (designer, 2026-12-30): ragged curled lips of pale wet
+  membrane, side cracks, threads across the gap, sour yellow and brown dried round it; dark and veined inside.
 - **Wrong detail / beat:** it breathes; then the breath goes out of it till the covers lie flat; and slowly it fills again (16 s).
 - **Finding it (`Find_Hollow`, 5.9 s, short 3.35):** a hand on the shoulder dents it; the covers come down with the hand; the flashlight at the
-  tear lights the whole shell from inside, empty; they pull away, and it folds in on itself. Sounds: `husk-dent`, `husk-fold`.
-- **Traps:** a clean-edged tear reads as a belt; no arm or shoulder, and it reads as a cocoon; a face drawn on cloth is a cartoon ghost;
+  split lights the whole shell from inside, empty; they pull away, and it folds in on itself. Sounds: `husk-dent`, `husk-fold`.
+- **Traps:** a clean-edged tear round the waist reads as a belt; brown-black lips and an orange glow read as a burn (BU has that); no arm or shoulder, and it reads as a cocoon; a face drawn on cloth is a cartoon ghost;
   the shell must stay well under the covers (it is drawn smaller there). No blood.
-- **Budget:** ~1,320 triangles, 3 draw calls and the ground stain, one 512 px texture. Covers and shell are moved in code, only while they move.
+- **Budget:** ~1,760 triangles, 3 draw calls and the ground stain, one 512 px texture (the split is cut in its alpha: `ragged()`). Covers and shell are moved in code, only while they move.
 
 ### IR Mirrors Turned to the Wall · `turnedMirrors` · 4 sets
 *Every mirror in the building turned to face the wall, the plaster scratched around each hook.*

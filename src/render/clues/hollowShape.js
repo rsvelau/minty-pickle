@@ -1,6 +1,6 @@
 // HL A Hollow Body (redesigned 2026-12-30; rebuilt that day at the designer's word, to be true of all its monsters). Somebody asleep in an
 // iron bed, their back to the room, the covers up to their chin, their slippers by the bed. It is only the outside of them: a dry shell,
-// thin as paper, torn open round the waist, and nothing in it.
+// thin as paper, split down the back as an insect splits its cocoon, and nothing in it.
 // Beat: it breathes; then the breath goes out of it, and goes on going out, till the covers lie flat; and slowly it fills again.
 //
 // True of every holder: a skin climbed out of, a false body left in a bed, somebody emptied and tucked back in, the half of herself she
@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { clamp01, step, mix, fbm, noise, lin } from './relief.js';
 
 const PX = 512, TAU = Math.PI * 2, BED = { l: 2.0, d: 0.9, y: 0.54 }, FRONT = 0.455, ROUND = 1.32;
-const HEAD = -0.78, CHIN = -0.62, WAIST = 0.06, DOWN = 0.27;       // along the bed: the head, the covers' edge as they lie and drawn down, the tear
+const CHIN = -0.62, WAIST = 0.06, DOWN = 0.27, LIGHT = -0.08;       // along the bed: the covers' edge as they lie and drawn down; the light at the split
 
 // --- the shape of them, on their side: [x, the middle's height, half the height, half the depth, the middle's z] ----------------
 const SIDE = [[-0.925, 0.155, 0.015, 0.015, 0.01], [-0.9, 0.155, 0.055, 0.06, 0.01], [-0.85, 0.158, 0.082, 0.09, 0.0], [-0.78, 0.158, 0.088, 0.1, -0.01], [-0.71, 0.15, 0.075, 0.085, -0.01], [-0.668, 0.142, 0.046, 0.052, 0],
@@ -20,7 +20,7 @@ function at(x, out = []) {
   const a = SIDE[i], b = SIDE[i + 1], t = clamp01((x - a[0]) / (b[0] - a[0])); for (let n = 1; n < 5; n++) out[n - 1] = mix(a[n], b[n], t); return out;
 }
 // The arm along the side of them, the shoulder to the elbow; the hollow behind it.
-const arm = (x, w) => { const l = step(-0.6, -0.55, x) * (1 - step(-0.255, -0.235, x)), a = w > Math.PI ? w - TAU : w; return l * (0.2 * Math.exp(-(((a - 0.1) / 0.42) ** 2)) - 0.07 * Math.exp(-(((a - 0.95) / 0.3) ** 2))); };
+const arm = (x, w) => { const l = step(-0.6, -0.55, x) * (1 - step(-0.255, -0.235, x)), a = w > Math.PI ? w - TAU : w; return l * (0.2 * Math.exp(-(((a + 0.3) / 0.42) ** 2)) - 0.06 * Math.exp(-(((a - 0.4) / 0.25) ** 2))); };
 const o4 = [];
 function under(x, z) {                      // how high the covers lie over them
   if (x > 0.97) return 0;
@@ -29,6 +29,30 @@ function under(x, z) {                      // how high the covers lie over them
 }
 const crease = (x, z) => 0.016 * (fbm(x * 6 + z * 3, z * 8, 3) - 0.4) + 0.007 * Math.sin(x * 19 + 6 * fbm(x * 3, z * 3, 2));
 
+// The split down their back, at x along them and a round them (0 the top, a quarter the side to the room): from between the shoulder blades
+// to under the waist, widest low down. `split` how far from its middle, in half-widths, smooth (the shape); `ragged` as it is torn (the skin).
+const once = (f) => { const had = new Map(); return (x) => { let v = had.get(x); if (v === undefined) had.set(x, v = f(x)); return v; }; };      // (a column of the picture asks the same again and again)
+const middle = once((x) => 0.135 + 0.05 * (fbm(x * 6 + 4, 11, 2) - 0.5) + 0.009 * Math.sin(x * 19));
+const half = once((x) => { const u = clamp01((x + 0.52) / 0.74); return 0.1 * Math.sin(Math.PI * u ** 1.6) ** 0.75 * (0.65 + 0.7 * fbm(x * 8 + 9, 3, 2)) + 1e-4; });
+const split = (x, a) => (x < -0.53 || x > 0.23 ? 99 : Math.abs((a > 0.75 ? a - 1 : a) - middle(x)) / Math.max(0.006, half(x)));
+const CRACKS = [[-0.36, 1, 0.1, -0.05], [-0.2, -1, -0.09, -0.07], [-0.06, 1, 0.07, 0.1], [0.07, 1, -0.06, 0.075], [0.03, -1, 0.09, -0.06], [-0.5, -1, -0.09, -0.02]];   // [from x, which lip, how far along, how far round]
+const THREADS = [[-0.31, 0.02, 1], [-0.235, -0.03, 0], [-0.15, 0.035, 1], [-0.118, -0.02, 1], [-0.03, 0.03, 0], [0.028, -0.035, 1], [0.05, 0.015, 1], [0.125, 0.02, 1]];                 // [where, its slant, whole or snapped]
+function ragged(x, a) {
+  if (x < -0.66 || x > 0.3 || (a > 0.45 && a < 0.8)) return 99;
+  const b = a > 0.75 ? a - 1 : a, m = middle(x), w = half(x), side = b > m ? 1 : -1; if (Math.abs(b - m) > w * 3 + 0.12) return 98; let d = x < -0.53 || x > 0.23 ? 99 : Math.abs(b - m + 0.02 * (fbm(x * 26, b * 45, 3) - 0.5)) / w;
+  // Shreds along the lips; pinholes and thin places by them.
+  d += 0.75 * (noise(x * 62 + 3 * fbm(x * 20, b * 20, 2), side * 7 + 20) - 0.45) * noise(x * 19, side * 3 + 40) + 0.35 * (fbm(x * 90, b * 110, 2) - 0.5);
+  if (d > 1.1 && d < 2.0 && noise(x * 75, b * 95 + 9) > 0.86) d = 0.8;
+  for (const [x0, lip, dx, da] of CRACKS) {
+    const a0 = middle(x0) + lip * half(x0) * 0.8, t = clamp01(((x - x0) * dx + (b - a0) * da * 0.6) / (dx * dx + da * da * 0.6)), jag = 0.012 * (noise(t * 9, x0 * 50) - 0.5);
+    const off = Math.hypot(x - x0 - dx * t + jag, (b - a0 - da * t + jag) * 0.75); d = Math.min(d, 0.6 + off / (0.0065 * (1 - t) + 0.0012) * 0.4);
+  }
+  if (d < 1.05) for (const [x0, slant, whole] of THREADS) {
+    const t = (b - m) / w; if (!whole && t > -0.15) continue;
+    const off = Math.abs(x - x0 - slant * t - 0.006 * Math.sin(t * 5 + x0 * 40)) / (0.0028 + 0.0085 * t * t); if (off < 1) d = 1.06 + 0.1 * (1 - off);
+  }
+  return d;
+}
 const dip = (x, z, cx, cz, rx, rz) => Math.exp(-(((x - cx) / rx) ** 2) - ((z - cz) / rz) ** 2);
 
 // --- its picture: the blanket; the shell, opened out (round them, by along them); the ticking and the bedsheet; plain colours --------
@@ -37,12 +61,12 @@ function bakeBed() {
   const data = new Uint8Array(PX * PX * 4), map = new THREE.DataTexture(data, PX, PX, THREE.RGBAFormat);
   map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4;
   const LINEN = lin('#a69e88'), GREY = lin('#6f6a5e'), SEEP = lin('#6f5730'), DARK = lin('#2a2019'), MOULD = lin('#4a5042'), TICK = lin('#8f8570'), STRIPE = lin('#3d4654'), BLANKET = lin('#5a5148'), FADED = lin('#7a6e5e'), BAND = lin('#4b2f2c');
-  const HUSK = lin('#b5a283'), PALE = lin('#cdbf9f'), UMBER = lin('#6d5236'), HAIR = lin('#2e2620'), plain = NAMES.map((n) => lin(PLAIN[n]));
-  const to = (a, b, t) => a.map((v, i) => mix(v, b[i], clamp01(t)));
+  const HUSK = lin('#b5a283'), PALE = lin('#cdbf9f'), UMBER = lin('#6d5236'), HAIR = lin('#2e2620'), OCHRE = lin('#94803f'), SCAB = lin('#523420'), GORE = lin('#4a2d28'), WET = lin('#dcc794'), plain = NAMES.map((n) => lin(PLAIN[n]));
+  const to = (a, b, t) => { const k = clamp01(t); return k ? [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)] : [a[0], a[1], a[2]]; };
   const wool = (x, s) => {                 // x 0..1 from the covers' edge to the feet; s metres round
     const nap = 0.86 + 0.28 * noise(x * 260, s * 200); let c = to(BLANKET, FADED, step(0.35, 0.7, fbm(x * 7, s * 6, 4)));
     if (x > 0.78 && x < 0.86 || x > 0.89 && x < 0.91) c = to(c, BAND, 0.8);
-    c = to(c, MOULD, 0.6 * step(0.58, 0.78, fbm(x * 9 + 70, s * 8, 3))); c = to(c, DARK, 0.6 * step(0.7, 0.8, noise(x * 26, s * 22 + 5)) * step(0.5, 0.7, fbm(x * 5, s * 5 + 9, 2)));
+    c = to(c, MOULD, 0.6 * step(0.58, 0.78, fbm(x * 9 + 70, s * 8, 3))); const spot = step(0.7, 0.8, noise(x * 26, s * 22 + 5)); if (spot) c = to(c, DARK, 0.6 * spot * step(0.5, 0.7, fbm(x * 5, s * 5 + 9, 2)));
     if (x < 0.13) { c = to(LINEN, GREY, 0.2 + 0.7 * step(0.4, 0.75, fbm(x * 9 + 8, s * 5, 4))); c = to(c, SEEP, 0.6 * step(0.5, 0.75, fbm(x * 12, s * 7 + 3, 3))); if (x > 0.12) c = to(c, DARK, 0.7); }    // the sheet, turned down over it
     return c.map((v) => v * nap);
   };
@@ -50,16 +74,28 @@ function bakeBed() {
     const w = a * TAU, px = Math.cos(w) * 1.3, pz = Math.sin(w) * 1.3, fine = fbm(x * 40, px * 9 + pz * 7 + 20, 3);
     let c = to(HUSK, PALE, step(0.35, 0.7, fbm(x * 8, px * 2 + pz * 1.7 + 9, 4)));
     c = to(c, UMBER, 0.55 * step(0.52, 0.75, fbm(x * 9 + 30, px * 2.4 - pz * 2 + 9, 4)));
+    const line = 1 - step(0, 0.05, Math.abs(((x * 11 + 0.9 * fine) % 1) - 0.5)), FOLD = line && line * step(0.4, 0.6, fbm(x * 5, px + pz, 2));
     // Dry folds round them, like paper that was wet once; the seam of the backbone; the ribs' faint rows; the torn edges browned.
-    c = to(c, UMBER, 0.6 * (1 - step(0, 0.05, Math.abs(((x * 11 + 0.9 * fine) % 1) - 0.5))) * step(0.4, 0.6, fbm(x * 5, px + pz, 2)));
+    c = to(c, UMBER, 0.6 * FOLD);
     c = to(c, UMBER, 0.45 * (1 - step(0, 0.012, Math.abs(a - 0.25 - 0.01 * (fine - 0.5)))) * step(-0.62, -0.5, x));
     if (x > -0.5 && x < -0.12) c = c.map((v) => v * (0.93 + 0.07 * Math.sin(x * 110 + 2 * pz)));
-    c = to(c, DARK, 0.7 * (1 - step(0.0, 0.05, Math.min(Math.abs(x - WAIST + 0.06), Math.abs(x - WAIST - 0.12)) + 0.04 * (fine - 0.5))));
-    if (x > -0.6 && x < -0.225) c = to(c, UMBER, 0.75 * (1 - step(0.004, 0.022, Math.abs(a - 0.125 - 0.008 * (fine - 0.5)))) + 0.6 * step(-0.25, -0.232, x) * (a < 0.13 || a > 0.9 ? 1 : 0));     // under the arm; the elbow
-    c = to(c, UMBER, 0.4 * dip(x, a, -0.44, 0.2, 0.05, 0.025));                                                                                                            // the shoulder blade
+// Its veins, that show inside, when the light is in it.
+    if (a > 0.4 && a < 0.76) c = to(c, DARK, 0.6 * step(0.8, 1, 1 - Math.abs(2 * fbm(x * 13 + 2 * fine, px * 3 - pz * 3 + 40, 3) - 1)) * step(0.4, 0.5, a) * (1 - step(0.68, 0.76, a)));
+    // The split: past it, sour yellow soaked into the skin, and runs of it dried down the side; its lips thick, brown and wet, drawn into fibres.
+    const d = ragged(x, a), b = a > 0.75 ? a - 1 : a, past = b - middle(x) - half(x);
+    if (d <= 98) {
+      const fibre = noise(x * 150 + 5 * fine, 3 + (b > middle(x) ? 5 : 0));
+      c = to(c, OCHRE, 0.85 * (1 - step(1.3, 2.8, d + 0.8 * (fine - 0.5))));
+      if (past > 0) { const run = noise(x * 42, 77); c = to(c, SCAB, 0.7 * step(0.55, 0.72, run) * (1 - step(0.02, 0.05 + 0.13 * run, past))); }
+      c = to(c, SCAB, (1 - step(1.15, 1.75, d + 0.5 * (fibre - 0.5))) * (0.65 + 0.35 * fibre)); c = to(c, GORE, 0.9 * (1 - step(1.1, 1.4, d)) * step(0.35, 0.6, fibre));
+      if (d < 1.22) c = to(c, WET, (1 - step(1.06, 1.22, d)) * (0.45 + 0.5 * noise(x * 80, b * 60 + 3)));                  // the torn edge itself: pale, wet membrane
+      if (d > 1.1 && d < 1.9) c = to(c, WET, 0.8 * step(0.78, 0.9, noise(x * 85, b * 110 + 30)));
+    }
+    if (x > -0.6 && x < -0.225) c = to(c, UMBER, 0.75 * (1 - step(0.004, 0.022, Math.abs(a - 0.045 - 0.008 * (fine - 0.5)))) + 0.6 * step(-0.25, -0.232, x) * (a < 0.05 || a > 0.84 ? 1 : 0));     // under the arm; the elbow
+    c = to(c, UMBER, 0.4 * dip(x, a, -0.44, 0.235, 0.05, 0.025));                                                                                                            // the shoulder blade
     // What hair is left.
     const h = step(-0.69, -0.73, x + 0.05 * (noise(a * 60, 3) - 0.5)) * step(0.1, 0.3, noise(a * 70, x * 5) + 0.12); c = to(c, HAIR, 0.92 * h);
-    return c;
+    c.open = d < 1; return c;
   };
   function* paint() {
     for (let j = 0; j < PX; j++) {
@@ -72,7 +108,7 @@ function bakeBed() {
         else { c = to(LINEN, GREY, 0.2 + 0.7 * step(0.4, 0.75, fbm(x * 9, y * 4, 4))); const by = Math.hypot((x - 0.66) / 0.24, (y - 0.5) / 0.42) + 0.5 * (fbm(x * 14, y * 5, 3) - 0.5);      // where they lay, and its tide line
           c = to(c, SEEP, 0.55 * (1 - step(0.7, 1.0, by)) * (0.5 + 0.7 * fbm(x * 20, y * 7, 3)) + 0.55 * (1 - step(0, 0.07, Math.abs(by - 0.95)))); c = to(c, DARK, 0.35 * (1 - step(0.1, 0.6, by)) + 0.12); }
         for (let n = 0; n < 3; n++) data[o + n] = 255 * (c[n] <= 0.0031308 ? c[n] * 12.92 : 1.055 * Math.min(1, c[n]) ** (1 / 2.4) - 0.055);
-        data[o + 3] = 255;
+        data[o + 3] = c.open ? 0 : 255;
       }
       if (j % 4 === 3) yield;
     }
@@ -150,32 +186,34 @@ function covers() {
     m.done((k, facing) => { const f = facing(lamp), d = Math.hypot(pos[k * 3] - light[0], (pos[k * 3 + 2] - light[1]) * 1.1); return 0.08 * (0.35 + 0.65 * f * f) + light[2] * f ** 1.6 * Math.exp(-d * d * 5); });
   } };
 }
-const ROUNDS = 14, XR = SIDE.map((r) => r[0]).filter((x) => x < 0.35);
+const XR = [-0.925, -0.9, -0.85, -0.78, -0.71, -0.668, -0.63, -0.59, -0.55, -0.5, -0.45, -0.39, -0.33, -0.28, -0.235, -0.18, -0.12, -0.06, 0, 0.06, 0.12, 0.18, 0.24, 0.32];
+const AR = [0, 0.03, 0.055, 0.08, 0.105, 0.13, 0.155, 0.18, 0.205, 0.23, 0.26, 0.3, 0.37, 0.45, 0.54, 0.63, 0.72, 0.81, 0.89, 0.95, 1], ROUNDS = AR.length - 1;     // (closest by the split)
 function shell() {
-  const nr = ROUNDS + 1, n = XR.length * nr, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), ix = [], TEAR = XR.findIndex((x) => x > WAIST) - 1;
+  const nr = ROUNDS + 1, n = XR.length * nr, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), ix = [];
   XR.forEach((x, i) => { for (let a = 0; a < nr; a++) {
-    const k = i * nr + a; uv.set([(x + 0.93) / 1.53, (WOOL + 1 + (SKIN - WOOL - 2) * a / ROUNDS) / PX], k * 2);
-    // Open round the waist but for a strip under them, against the bed.
-    if (i < XR.length - 1 && a < ROUNDS && !(i === TEAR && (a < 6 || a > 8))) ix.push(k, k + 1, k + nr, k + nr, k + 1, k + nr + 1);
+    const k = i * nr + a; uv.set([(x + 0.93) / 1.53, (WOOL + 1 + (SKIN - WOOL - 2) * AR[a]) / PX], k * 2);
+    if (i < XR.length - 1 && a < ROUNDS) ix.push(k, k + 1, k + nr, k + nr, k + 1, k + nr + 1);
   } });
   const m = moving(pos, uv, ix);
   return { g: m.g, set({ gone, press, drawn, at: [hx, hz], light, lamp, lit }) {
     const edge = mix(CHIN, DOWN, drawn);
     XR.forEach((x0, i) => {
-      const [cy, ry, rz, cz] = SIDE[i].slice(1), l = left(x0, gone), torn = i === TEAR ? 1 : i === TEAR + 1 ? -1 : 0;
+      const [cy, ry, rz, cz] = at(x0, o4), l = left(x0, gone);
       for (let a = 0; a < nr; a++) {
-        const k = i * nr + a, w = (a % ROUNDS) / ROUNDS * TAU, c = Math.cos(w), s = Math.sin(w), rag = noise((a % ROUNDS) * 3.7 + 2, i * 5.3), dry = (1 + 0.05 * (noise((a % ROUNDS) * 2.1, i * 1.7) - 0.5) + arm(x0, w)) * (1 - 0.2 * step(edge, edge + 0.05, x0));       // (well under the covers)
+        const k = i * nr + a, w = AR[a % ROUNDS] * TAU, c = Math.cos(w), s = Math.sin(w), rag = noise((a % ROUNDS) * 3.7 + 2, i * 5.3), dry = (1 + 0.05 * (noise((a % ROUNDS) * 2.1, i * 1.7) - 0.5) + arm(x0, w)) * (1 - 0.2 * step(edge, edge + 0.05, x0));       // (well under the covers)
         // As it goes it folds in, unevenly, like a paper bag: the top comes down on what lies under it.
-        const buckle = (1 - l) * (0.03 * noise((a % ROUNDS) * 1.9 + 9, i * 2.3)), flare = torn ? 1.0 + 0.16 * rag : 1;
+        const buckle = (1 - l) * (0.03 * noise((a % ROUNDS) * 1.9 + 9, i * 2.3)), d = split(x0, AR[a % ROUNDS]);
+        // The lips of the split stand up and curl back, unevenly.
+        const flare = 1 + (0.1 + 0.17 * rag) * Math.exp(-(((d - 1.05) / 0.45) ** 2)) * (x0 < -0.45 ? 0.4 : 1);
         let y = cy + ry * c * dry * flare; y = mix(0.012 + buckle + (c > 0 ? 0.02 : 0) + 0.03 * (x0 < -0.66 ? 1 : 0), y, l);
         const z = cz + rz * s * dry * flare * (1 + 0.3 * (1 - l)), into = press * Math.exp(-((x0 - hx) ** 2 + (z - hz) ** 2) / 0.012) * step(0, 0.1, c);
-        pos[k * 3] = x0 + torn * [0.075, -0.03, 0.02, -0.045, 0.06, -0.02, 0.03, 0.01, 0.02, -0.04, 0.05, -0.035, 0.03, -0.045][(a + (torn < 0 ? 5 : 0)) % ROUNDS] + (1 - l) * 0.02 * (rag - 0.5); pos[k * 3 + 1] = BED.y + 0.01 + y - 0.085 * into * l; pos[k * 3 + 2] = z;
+        pos[k * 3] = x0 + (1 - l) * 0.02 * (rag - 0.5); pos[k * 3 + 1] = BED.y + 0.01 + y - 0.085 * into * l; pos[k * 3 + 2] = z;
       }
     });
     // The torch on it from outside; and `lit`, the torch put to the tear: it shines through, brightest by the light, and as far as the head.
     m.done((k, facing) => {
       const f = facing(lamp), x = pos[k * 3], d = Math.hypot(x - light[0], (pos[k * 3 + 2] - light[1]) * 1.1);
-      return 0.1 * (0.35 + 0.65 * f * f) + light[2] * f ** 1.4 * Math.exp(-d * d * 5) * (1 - 0.75 * lit) + 1.05 * lit * Math.exp(-Math.abs(x - WAIST) * 1.6);
+      return 0.1 * (0.35 + 0.65 * f * f) + light[2] * f ** 1.4 * Math.exp(-d * d * 5) * (1 - 0.75 * lit) + 1.05 * lit * Math.exp(-Math.abs(x - LIGHT) * 1.6);
     });
   } };
 }
@@ -184,7 +222,7 @@ const lamplit = (inside) => ({
   onBeforeCompile(sh) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;')
-      .replace('#include <emissivemap_fragment>', `${inside ? 'if (!gl_FrontFacing) { float deep = smoothstep(0.02, 0.12, abs(vMapUv.x - 0.65)); diffuseColor.rgb *= mix(0.5, 0.07, deep) * vec3(1.15, 0.95, 0.75); totalEmissiveRadiance += diffuseColor.rgb * mix(1.0, 7.0, deep) * vec3(3.6, 2.1, 1.0) * max(0.0, vGlow - 0.5); } else' : ''} totalEmissiveRadiance += diffuseColor.rgb * ${inside ? 'mix(vec3(1.0, 0.86, 0.66), vec3(1.25, 0.72, 0.34) * (0.35 + 1.3 * diffuseColor.g), smoothstep(0.3, 0.8, vGlow))' : 'vec3(1.0, 0.86, 0.66)'} * vGlow;`);
+      .replace('#include <emissivemap_fragment>', `${inside ? 'if (!gl_FrontFacing) { diffuseColor.rgb *= vec3(0.15, 0.1, 0.085); totalEmissiveRadiance += diffuseColor.rgb * vec3(7.0, 5.6, 3.0) * max(0.0, vGlow - 0.5); } else' : ''} totalEmissiveRadiance += diffuseColor.rgb * ${inside ? 'mix(vec3(1.0, 0.86, 0.66), vec3(1.25, 0.72, 0.34) * (0.35 + 1.3 * diffuseColor.g), smoothstep(0.3, 0.8, vGlow))' : 'vec3(1.0, 0.86, 0.66)'} * vGlow;`);
   },
   customProgramCacheKey: () => `clue-lamplit${inside ? '-shell' : ''}`,
 });
@@ -203,11 +241,11 @@ export const hollowShape = {
     k.add(G, furniture(), frame).castShadow = true;
     const cloth = covers(), husk = shell();
     k.add(G, cloth.g, k.texMat(baked.map, { transparent: false, ...lamplit(false) })).castShadow = true;
-    k.add(G, husk.g, k.texMat(baked.map, { transparent: false, ...lamplit(true) })).castShadow = true;
+    k.add(G, husk.g, k.texMat(baked.map, { transparent: false, alphaTest: 0.5, ...lamplit(true) })).castShadow = true;
     // (For whoever finds it, in their own metres: x along the wall, z out from it. `close`: where the camera goes, and at what.)
     const spot = (x, y, z) => [x * K, y * K, (z + Z) * K];
-    const show = c.show = { beat: null, frame: 'wall', stands: true, hand: [-0.36 * K, BED.y * K], out: (Z + FRONT + 0.06) * K, K, Z, sleeper: spot(-0.5, BED.y + 0.25, 0.06), tear: spot(WAIST, BED.y + 0.16, 0.05), CHIN, DOWN,
-      gone: 0, press: 0, drawn: 0, lit: 0, at: [-0.45, 0], light: [-0.5, 0, 0], zoom: 0, close: { at: spot(-0.27, BED.y + 0.08, 0.02), from: spot(0.45, BED.y + 1.22, 0.1) } };
+    const show = c.show = { beat: null, frame: 'wall', stands: true, hand: [-0.36 * K, BED.y * K], out: (Z + FRONT + 0.06) * K, K, Z, sleeper: spot(-0.5, BED.y + 0.25, 0.06), tear: spot(LIGHT, BED.y + 0.22, 0.07), CHIN, DOWN,
+      gone: 0, press: 0, drawn: 0, lit: 0, at: [-0.45, 0], light: [-0.5, 0, 0], zoom: 0, close: { at: spot(-0.25, BED.y + 0.08, 0.04), from: spot(0.36, BED.y + 1.1, 0.42) } };
     const still = { press: 0, drawn: 0, lit: 0, at: [0, 0], light: [0, 0, 0], lamp: [-1.6, 2, 1.1] }, lamp = [-0.1, 1.75, 0.95];
     let was = '';
     return (t) => {

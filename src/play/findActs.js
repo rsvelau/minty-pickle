@@ -138,7 +138,7 @@ function findShrine(kit) {
   };
 }
 
-// A Hollow Body: a hand on the sleeper's shoulder, and it dents. The covers drawn down; the light put to the tear, and the whole of it
+// A Hollow Body: a hand on the sleeper's shoulder, and it dents. The covers drawn down; the light put to the split, and the whole of it
 // shines like a paper lantern, with nobody in it. The light comes away, and it folds in on itself.
 function findHollow(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), K = show.K, beam = new THREE.Vector3(), hand = new THREE.Vector3();
