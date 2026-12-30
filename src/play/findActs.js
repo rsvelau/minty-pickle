@@ -147,9 +147,9 @@ function findGlass(kit) {
 function findClocks(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.7), beam = new THREE.Vector3(), off = new THREE.Vector3(), hand = new THREE.Vector3();
   const deep = stop.z - show.out, spot = ([x, y]) => off.set(stop.x - x, y, deep + 0.02);
-  // Their watch: a pale face on the inside of the wrist, turned to them.
+  // Their watch: a pale face on the inside of the wrist, turned to them; at midnight, like the clocks.
   const watch = new THREE.Group();
-  watch.add(kit.shape(new THREE.CylinderGeometry(0.027, 0.027, 0.012, 14).rotateX(Math.PI / 2), 0x57493a), kit.shape(new THREE.CircleGeometry(0.022, 14).translate(0, 0, 0.007), 0xe6dcc0, { glow: 0.25 }), kit.shape(new THREE.PlaneGeometry(0.003, 0.017).translate(0, 0.007, 0.009), 0x15100c), kit.shape(new THREE.PlaneGeometry(0.003, 0.012).translate(0, 0.005, 0.009).rotateZ(-1.6), 0x15100c));
+  watch.add(kit.shape(new THREE.CylinderGeometry(0.027, 0.027, 0.012, 14).rotateX(Math.PI / 2), 0x57493a), kit.shape(new THREE.CircleGeometry(0.022, 14).translate(0, 0, 0.007), 0xe6dcc0, { glow: 0.25 }), kit.shape(new THREE.PlaneGeometry(0.003, 0.017).translate(0, 0.007, 0.009), 0x15100c), kit.shape(new THREE.PlaneGeometry(0.003, 0.012).translate(0, 0.005, 0.009), 0x15100c));
   kit.root.add(watch);
   let beat = null;
   show.beat = 0;

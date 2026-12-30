@@ -11,7 +11,8 @@ import { clamp01, step, mix, fbm, noise, lin } from './relief.js';
 // What isn't wood, in a row of patches at the foot of the picture: tarnished brass, a lead weight, ink, the dark in the case, black glass.
 const BRASS = '#8f6d33', LEAD = '#5d4a2c', BLACK = '#0b0808', DARK_IN = '#150e0a', GLASS = '#07090d', PLAIN = [BRASS, LEAD, BLACK, DARK_IN, GLASS];
 const PX = 512, HALF = PX / 2, TAU = Math.PI * 2;
-export const HOUR = (3 + 8 / 60) / 12 * TAU, MINUTE = 8 / 60 * TAU, SECOND = 41 / 60 * TAU;     // clockwise from the top; the same on them all
+// Midnight, on them all (designer, 2026-12-30): they are found before it, stopped at an hour that hasn't come yet.
+const HOUR = 0, MINUTE = 0, SECOND = 0;     // clockwise from the top
 
 // One picture: old wood on its left half; a dial top right; crape below it (the only part with holes).
 function bakeClocks() {
