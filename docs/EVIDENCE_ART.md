@@ -123,7 +123,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | PA Giant Pawprints | approved 2026-12-29 |
 | CM Claw Marks in a Locked Room | approved 2026-12-29 |
 | GL Glass Broken Outward | approved 2026-12-29 |
-| EY Eyes in the Dark | built, awaiting approval |
+| EY Eyes in the Dark | approved 2026-12-30, with its scene |
 
 ## Palette
 
@@ -204,7 +204,7 @@ says why each holder leaves it, so the picture can be checked against every one.
   Wendigo; the Shadow People; the Gremlin family (eyes in the dark of a machine); the Corrupted Yaksha.
 - **Place:** a space with a window on one side, in a room or out of doors (a door until 2026-12-30). At the board's own
   window.
-- **Picture (redesigned 2026-12-30, awaiting the designer's approval; `src/render/clues/eyeshine.js`):** only there while
+- **Picture (redesigned and approved 2026-12-30; `src/render/clues/eyeshine.js`):** only there while
   it is being found; the window is an ordinary one before and after. Every pane goes black, whatever is lit behind it,
   the dark spreading like smoke from where the eyes are, with old dirt run down it and one pair of wet, lidded eyes at
   the glass. **Eyes need a great deal of dark round them** (designer: at a door, against lit wood and plaster, they
