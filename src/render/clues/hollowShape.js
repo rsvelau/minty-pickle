@@ -231,12 +231,9 @@ export const hollowShape = {
   lean: 'wall',
   // (The furniture along that wall makes way, and what would stand between them and the bed.)
   clears: (c) => [-1.0, -0.35, 0.35, 1.0].flatMap((x) => [[x, c.edge ? 0.7 : 0, 0.72], [x, c.edge ? 1.6 : 0.9, 0.6]]),
-  paint(g) {
-    const s = g.createRadialGradient(128, 128, 10, 128, 128, 60); s.addColorStop(0, 'rgba(6,5,6,0.75)'); s.addColorStop(0.6, 'rgba(6,5,6,0.5)'); s.addColorStop(1, 'rgba(6,5,6,0)');
-    g.save(); g.translate(0, -104); g.fillStyle = s; g.fillRect(60, 60, 136, 136); g.restore();
-  },
+  paint() {},      // (its dark is laid with it: k.under)
   prop(k, P, c) {
-    const baked = k.bake('hollowShape', bakeBed), wall = !!c.edge, Z = wall ? 0.18 + 0.05 + BED.d / 2 : 0, K = wall ? 1 : 0.8, G = k.group(P, 0, 0, Z);
+    const baked = k.bake('hollowShape', bakeBed), wall = !!c.edge, Z = wall ? 0.18 + 0.05 + BED.d / 2 : 0, K = wall ? 1 : 0.8, G = k.group(P, 0, 0, Z); k.under(G, 3.1, 2.1);
     const frame = k.texMat(baked.map, { transparent: false, emissive: '#ffe0b8', emissiveMap: baked.map, emissiveIntensity: 0.1 });
     k.add(G, furniture(), frame).castShadow = true;
     const cloth = covers(), husk = shell();

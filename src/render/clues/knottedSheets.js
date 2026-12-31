@@ -149,13 +149,9 @@ export const knottedSheets = {
   lean: 'wall',
   // (The furniture along that wall makes way, and what would stand between them and it.)
   clears: (c) => [-1.0, -0.35, 0.35, 1.0].flatMap((x) => [[x, c.edge ? 0.75 : 0, 0.75], [x, c.edge ? 1.65 : 0.9, 0.6]]),
-  paint(g, r, c) {
-    const z = c?.edge ? -100 : 0;
-    const s = g.createRadialGradient(128, 128, 14, 128, 128, 58); s.addColorStop(0, 'rgba(6,5,6,0.7)'); s.addColorStop(0.65, 'rgba(6,5,6,0.45)'); s.addColorStop(1, 'rgba(6,5,6,0)');
-    g.save(); g.translate(0, z); g.fillStyle = s; g.fillRect(64, 64, 128, 128); g.restore();
-  },
+  paint() {},      // (its dark is laid with it: k.under)
   prop(k, P, c) {
-    const wall = !!c.edge, Z = wall ? 0.18 + 0.1 + HALF[1] : 0, K = wall ? 1 : 0.8, G = k.group(P, 0, 0, Z);
+    const wall = !!c.edge, Z = wall ? 0.18 + 0.1 + HALF[1] : 0, K = wall ? 1 : 0.8, G = k.group(P, 0, 0, Z); k.under(G, 3.0, 2.1);
     const baked = k.bake('knottedSheets', () => bakeRelief({ w: 2.0, d: 1.04, sample: sculpt, surface })), mat = reliefMaterial(baked, { shine: 0.2, lift: 0.26 }), u = mat.userData.beat, uTight = { value: 0 };
     mat.depthWrite = true;
     const was = mat.onBeforeCompile;

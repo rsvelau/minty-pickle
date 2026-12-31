@@ -177,6 +177,16 @@ export function createClueKit(terrainify = () => {}, { lazy = false } = {}) {
     // space's own slope, vertex by vertex, once the clue is placed (render/discoveries.js).
     ground(mat) { terrainify(mat, { none: true }); mat.userData.placed = true; return mat; },
     lay(par, geo, mat) { const o = k.add(par, geo, mat); o.castShadow = false; o.userData.drape = true; o.renderOrder = 3; return o; },   // (over the ground stain, never under it)
+    // The dark on the floor under a thing `w` by `d` metres (for a clue that may stand by a wall or away from one: the space's own stain can't know).
+    under(par, w, d) {
+      if (!cache.has('under')) {
+        const N = 64, data = new Uint8Array(N * N * 4);
+        for (let i = 0; i < N * N; i++) { const q = Math.min(1, Math.hypot((i % N) - 31.5, (i / N | 0) - 31.5) / 31), a = q < 0.2 ? 0.72 : q < 0.65 ? 0.72 - 0.27 * (q - 0.2) / 0.45 : 0.45 * (1 - q) / 0.35; data.set([6, 5, 6, a * 255], i * 4); }
+        const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; cache.set('under', t);
+      }
+      const t = cache.get('under');
+      const o = k.lay(par, new THREE.PlaneGeometry(w, d, 2, 2).rotateX(-Math.PI / 2), k.ground(new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }))); o.renderOrder = 2; return o;
+    },
     group(par, x = 0, y = 0, z = 0, ry = 0) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; par.add(g); return g; },
     // A glowing point: a bright core and a soft halo (both fade together through .set(a)).
     orb(par, colour, r, x, y, z) {
