@@ -87,9 +87,9 @@ test('every Observation has its board placeholder: a ground stain and a prop (re
 
 test('a redesigned clue keeps the budget: 2,000 triangles, a 512 px texture, few draw calls (docs/EVIDENCE_ART.md)', async () => {
   const { createClueKit, buildClue } = await import('../src/render/clues.js');
-  for (const visual of ['pawprints', 'lockedClaws', 'glassOut', 'eyeshine', 'stoppedClocks', 'dragMarks', 'lickedBowl', 'hollowShape', 'turnedMirrors', 'graveSoil', 'sealedFlies', 'knottedSheets', 'ownerlessShadow']) {
+  for (const visual of ['pawprints', 'lockedClaws', 'glassOut', 'eyeshine', 'stoppedClocks', 'dragMarks', 'lickedBowl', 'hollowShape', 'turnedMirrors', 'graveSoil', 'sealedFlies', 'knottedSheets', 'ownerlessShadow', 'frostHands']) {
     const kit = createClueKit(() => {}, { lazy: true });
-    const { group, tick } = buildClue(kit, visual, { sub: 'street', edge: visual === 'eyeshine' ? 'window' : 'door' });
+    const { group, tick } = buildClue(kit, visual, { sub: 'street', edge: ['eyeshine', 'frostHands'].includes(visual) ? 'window' : 'door' });
     let tris = 0, draws = 0;
     group.traverse((o) => {
       if (!o.isMesh) return;

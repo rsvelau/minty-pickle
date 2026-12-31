@@ -39,6 +39,7 @@ import { turnedMirrors } from './clues/turnedMirrors.js';
 import { graveSoil } from './clues/graveSoil.js';
 import { sealedFlies } from './clues/sealedFlies.js';
 import { knottedSheets } from './clues/knottedSheets.js';
+import { frostHands } from './clues/frostHands.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
 import { lockedClaws } from './clues/lockedClaws.js';
@@ -253,44 +254,7 @@ export const CLUES = {
 
   // CS Frost That Won't Melt: frost on the board's own window, beside a lit stove, handprints in it from outside.
   // Beat: another handprint presses into the frost; the stove burns on, and changes nothing.
-  frostHands: {
-    on: 'window',
-    glow: true,
-    paint(g, r) {
-      soft(g, 128, 10, 80, 'rgba(170,210,255,A)', 0.3);
-      g.strokeStyle = 'rgba(230,245,255,0.4)'; g.lineWidth = 1.1;
-      for (let n = 0; n < 9; n++) {
-        let x = 128 + (r() - 0.5) * 120, y = 14 + r() * 40, a = r() * 6.3;
-        g.beginPath(); g.moveTo(x, y);
-        for (let s = 0; s < 6; s++) { a += r() - 0.5; x += Math.cos(a) * 7; y += Math.sin(a) * 7; g.lineTo(x, y); }
-        g.stroke();
-      }
-    },
-    prop(k, P, c) {
-      const W = c.wall, out = c.indoor ? -1 : 1;   // the handprints are on the outside of the glass
-      const frost = k.tex('frostPane', 128, 128, (g) => {
-        const gr = g.createRadialGradient(64, 64, 10, 64, 64, 64);
-        gr.addColorStop(0, 'rgba(225,240,255,0.92)'); gr.addColorStop(1, 'rgba(225,240,255,0)');
-        g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-        g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 1;
-        for (let n = 0; n < 60; n++) { const x = (n * 37) % 128, y = (n * 53) % 128; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 8, y + 5); g.lineTo(x + 3, y + 12); g.stroke(); }
-      });
-      k.plane(W, k.texMat(frost), 2.6, 1.8, 0, 1.55, -out * GLASS_FACE);   // on the inside face of the glass
-      const handTex = k.tex('handprint', 64, 64, (g) => {
-        g.fillStyle = 'rgba(40,60,80,1)';
-        g.beginPath(); g.ellipse(32, 40, 13, 15, 0, 0, TAU); g.fill();
-        for (const [x, a] of [[18, -0.5], [25, -0.15], [33, 0], [41, 0.15], [47, 0.9]]) { g.save(); g.translate(x, 28); g.rotate(a); g.fillRect(-3, -20, 6, 20); g.restore(); }
-      });
-      const hands = [[-0.5, 1.9], [0.2, 1.5], [-0.15, 1.3]].map(([x, y]) => k.plane(W, k.texMat(handTex, { opacity: 0, color: '#ffffff' }), 0.24, 0.24, x, y, out * GLASS_FACE));
-      const stove = k.group(P, 1.9, 0, 0.9);
-      k.box(stove, k.lit('#1a1a1c'), 0.7, 0.8, 0.6); k.cyl(stove, k.lit('#1a1a1c'), 0.08, 0.08, 1.6, 0.15, 0.8, -0.1);
-      const fire = k.orb(stove, '#ff7a20', 0.09, 0, 0.35, 0.31);
-      return (t) => {
-        hands.forEach((h, i) => { h.material.opacity = 0.85 * smooth(wave(t, 9, 1 + i * 2.2, 2 + i * 2.2)) * (1 - wave(t, 9, 8, 8.9)); });
-        fire.set(0.75 + 0.25 * Math.sin(t * 11) * Math.sin(t * 5.3));
-      };
-    },
-  },
+  frostHands,
 
   // BA Barricaded From Inside: furniture stacked against the board's own door from the inside, the room empty (it
   // stands just clear of the leaf's swing). Beat: the top of the pile shifts and settles, with no one here to touch

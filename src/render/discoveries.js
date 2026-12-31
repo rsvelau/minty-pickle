@@ -317,7 +317,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
         anim.edgeFloor = wallShown.floor ? wallShown.floor(edge.o, edge.x, edge.y) : null;
         anim.swingSign = edge.side === 'n' || edge.side === 'w' ? 1 : -1;   // a positive swing opens into the east/south space
       }
-      anim.anchored = !!edge; anim.beyond = beyond;
+      anim.anchored = !!edge; anim.beyond = beyond; anim.side = edge?.side;
     }
     if (lair) {
       LAIR_PROPS[d.visual]?.(g);
@@ -385,7 +385,9 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       const y = (it.anim.edgeFloor - it.group.position.y) * METERS_PER_CELL;
       it.anim.ctx.wall.position.y = y; it.anim.ctx.leaf.position.y = y;
       const level = (cell) => { const { x, y: row } = grid.coords(cell); return cellLevel(x, row); };
-      it.anim.bank = it.anim.beyond >= 0 ? Math.max(0, level(it.anim.beyond) - level(it.cell)) * METERS_PER_CELL : 0;
+      // (Off the edge of the map, the land goes on: render/board.js.)
+      const [ox, oy] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[it.anim.side] ?? [0, 0], own = grid.coords(it.cell);
+      it.anim.bank = Math.max(0, (it.anim.beyond >= 0 ? level(it.anim.beyond) : cellLevel(own.x + ox, own.y + oy)) - level(it.cell)) * METERS_PER_CELL;
     }
     if (it.anim.prop && !it.anim.anchored) {
       it.anim.prop.position.set(off[0], 0, off[1]);
@@ -524,6 +526,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     if (c.wall && wallShown.h > 0) c.wall.scale.y = c.door ? Math.min(DOOR_H, wallShown.h) / DOOR_H : wallShown.h / WALL_FULL;
     // Where the building is dug into a slope, its retaining stone stands out from the wall's foot (render/board.js): what hangs there hangs on that.
     if (c.wall && c.edge === 'wall') c.wall.position.z = (anim.bank ?? 0) > 1.25 * c.wall.scale.y ? WALL_T * 0.25 * METERS_PER_CELL + 0.005 : 0;
+    if (c.foot) c.foot.position.z = (anim.bank ?? 0) > 0.02 ? WALL_T * 0.25 * METERS_PER_CELL + 0.03 : 0;     // (and what is only on the foot of it, under a window)
     // A window broken by its clue: the hole in the board's glass.
     if (c.hole && root.visible && parent.visible) {
       c.wall.updateWorldMatrix(true, false);

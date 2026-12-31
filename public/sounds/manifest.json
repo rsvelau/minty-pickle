@@ -115,5 +115,6 @@
   "sheets-tear": {"files": ["sounds/made/sheets-tear-1.mp3"], "gain": 0.61, "vary": 0.03},
   "lamp-dip": {"files": ["sounds/made/lamp-dip-1.mp3"], "gain": 0.56, "vary": 0.03},
   "lamp-light": {"files": ["sounds/made/lamp-light-1.mp3"], "gain": 0.44, "vary": 0.03},
-  "lamp-drop": {"files": ["sounds/made/lamp-drop-1.mp3"], "gain": 0.83, "vary": 0.03}
+  "lamp-drop": {"files": ["sounds/made/lamp-drop-1.mp3"], "gain": 0.83, "vary": 0.03},
+  "frost-creep": {"files": ["sounds/made/frost-creep-1.mp3"], "gain": 0.37, "vary": 0.03}
 }

@@ -154,6 +154,17 @@ def find_shadow():
             (4.95, b("R", (0, 48), 1.0, turn=20)), (5.2, b("L", (0, -34), 1.0, turn=-14)), (5.5, b("R", (0, -50), 1.0, turn=-20)), (5.75, b("L", (0, 6), 0.9, lean=2)), (5.97, run("R", (6, 0))), (6.19, run("L", (6, 12))), (6.41, run("R", (6, 26))), (6.63, run("L", (6, 12))), (6.85, run("R", (6, 0))), (7.0, run("L", (6, 0)))]
 
 
+def find_frost():
+    """The light on the stove; up the glass, and up; and down. They lay a hand on the frost. It is held there; and they have it back, and look at it, and at the glass."""
+    s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.02, -0.1, 0.3): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
+    b = lambda lean, look, R, y=0.0, z=-0.05, k=0.9: _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs("L", 24, 22, 5)), L=LIT(0.0, -0.08, 0.28), R=R), k)
+    flat = lambda y, z=1.43: ((-0.14, y, z), (0.05, 0.12, 1), (0, 1, 0.05), (-1, -0.1, -0.6))        # on the glass, fingers up
+    seen = ((-0.08, 0.27, 1.34), (0.1, 0.2, 1), (0, -1, 0.1), (-1, 0.1, -0.6))                       # their own palm
+    return [(0.0, stand(3, (14, 20), L=LOW)), (0.35, s(3, (14, 26))), (0.75, s(4, (4, 14))), (1.15, s(1, (-14, 6))), (1.5, s(0, (-26, 2), y=-0.02)), (1.85, s(4, (-8, 0), flat(0.34, 1.36))), (2.2, s(9, (-3, -2), flat(0.52), y=0.05)),
+            (2.6, s(10, (-3, -3), flat(0.56), y=0.06)), (2.95, s(10, (-3, 2), flat(0.56), y=0.06, k=0.3)), (3.5, s(9, (-4, -3), flat(0.56), y=0.05, k=0.7)), (3.72, s(6, (-4, -2), flat(0.56), y=0.02, k=1.1)),
+            (3.92, b(-7, (-2, -2), CHEST, k=1.3)), (4.35, b(-4, (0, -3), CHEST, k=1.0)), (4.75, b(-1, (20, -8), seen, k=0.8)), (5.15, b(-1, (20, -8), seen, k=0.8)), (5.45, b(-3, (-4, -2), CHEST, k=0.9)), (6.0, b(-3, (-6, 0), CHEST, k=0.7))]
+
+
 def find_knots():
     """Along it with the light, and down on a knee by it. Their hand to one of the cuffs, and into it. It shuts. They are drawn down over the mattress, and brace, and pull, and tear loose; up and away from it, holding the wrist."""
     k = lambda lean, look, R=None, dz=0.0, sh=0.0: _shock(A._kneel(lean, look, R=R or FLAT(), L=KNEEL_LIT(dz)), sh)
@@ -209,6 +220,7 @@ CLIPS = {
     "Find_Drag": (5.6, {"see": 0.2, "kneel": 0.95, "touch": 1.65, "rise": 1.8, "over": 2.5, "up": 2.95, "search": 3.85, "short": 3.35}, find_drag),
     "Find_Shrine": (6.1, {"see": 0.2, "dart1": 0.6, "dart2": 1.05, "dart3": 1.5, "dart4": 1.95, "shrine": 2.42, "down": 3.35, "zoom": 3.1, "food": 4.2, "draw": 4.5, "short": 3.4}, find_shrine),
     "Find_Hollow": (5.9, {"see": 0.3, "touch": 1.0, "press": 1.25, "grab": 1.72, "drawn": 2.5, "lit": 3.15, "away": 3.92, "fall": 4.15, "flat": 5.5, "short": 3.35}, find_hollow),
+    "Find_Frost": (6.0, {"see": 0.4, "high": 1.5, "touch": 2.2, "answer": 2.7, "spread": 3.45, "pull": 3.75, "short": 3.4}, find_frost),
     "Find_Shadow": (7.0, {"light": 0.45, "arm": 1.05, "pan": 1.5, "head": 2.95, "out": 3.22, "on": 3.6, "drop": 4.02, "floor": 4.42, "look": 4.6, "leave": 5.7, "short": 3.5}, find_shadow),
     "Find_Knots": (5.9, {"see": 0.3, "kneel": 0.95, "take": 1.6, "shut": 2.35, "free": 3.3, "up": 3.7, "look": 4.4, "short": 3.4}, find_knots),
     "Find_Flies": (5.8, {"see": 0.2, "reach": 1.15, "rise": 1.75, "over": 1.95, "thin": 3.6, "look": 4.5, "short": 3.4}, find_flies),

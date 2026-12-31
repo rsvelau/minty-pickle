@@ -401,15 +401,22 @@ says why each holder leaves it, so the picture can be checked against every one.
 
 ### CS Frost That Won't Melt · `frostHands` · 4 sets
 *Frost on a window beside a lit stove, with handprints pressed into it from the other side of the glass.*
-- **Fits:** the cold of the dead and the hungry: the Wendigo, the Poltergeist (cold spots), the White Lady, the
-  Shade.
-- **Place:** in a room with a window. On the board's own window, the stove in the room beside it.
-- **Picture:** the board's window furred with frost on its inside face, beside a lit iron stove. The fire is
-  real and warm, and the frost doesn't care. The handprints are on the outside face.
-- **Wrong detail / beat:** a handprint presses into the frost from the outside, then another (9 s). The stove
-  burns on.
-- **Placeholder:** frost on the glass's inside face, three handprints fading in on its outside face, a stove
-  with a flickering fire, frost ferns on the decal.
+- **Fits:** the cold of the dead and the starved, outside, wanting in: the Shade family (shadows of the dead), the Wendigo (winter and
+  hunger), the White Lady (a dead woman at the window), the Poltergeist (cold spots: the weakest fit, since it is indoors already).
+- **Place:** in a room with a window. On the board's own window, in one pane of it, whatever its bars.
+- **How did it get there?** It grew where the hands were. Whoever lives here dragged a paraffin stove up to the glass, boiled a
+  kettle on it, and scraped; the scrapings lie in a heap beside the lit stove, as dry as when they fell.
+- **Picture:** feathers of frost over the glass and its rail, off the sill in icicles, down the wall and over the floor to the stove's
+  feet. In it, the prints of some twenty hands, long in the finger, put there from outside, some higher than anybody could reach,
+  some dragged down.
+- **Never:** a face or a figure at the window; claws; anything but a person's hand, too long.
+- **Beat:** 15 seconds: the stove clears a patch of the glass; the frost feathers back over it, and the prints are where they were.
+- **Finding it** (`Find_Frost`, `findFrost`): their breath smokes. The light goes from the stove up the glass, and it is full of hands. They
+  lay their own on it. Round it, from the other side, a longer one spreads. They have theirs back, and there are the two, one in
+  the other. Sound: `frost-creep`.
+- One frost for glass, wall and floor (`aOn`: where a spot is on it), its feathers and the prints baked; under the sill it stands out on the
+  foundation stone where there is any (`c.foot`, render/discoveries.js). `parts.js`: small solid things, shared with US.
+- ~1,950 triangles, 6 draw calls, two 512 px textures.
 
 ### BA Barricaded From Inside · `emptyBarricade` · 5 sets
 *Furniture stacked hard against the door from inside the room, and no one in there to have stacked it.*

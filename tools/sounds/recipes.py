@@ -424,6 +424,12 @@ def _():                             # a heavy frame coming round on a dry cord:
     d = 1.0; m = Mix(1.3).put(grains(d, 34, lambda: grit(700, 2600), lambda t: .3 + .7 * np.sin(np.pi * min(1, t / d)) ** 2), 0, .7)
     for t in (.08, .3, .47, .71, .9): m.put(wood(r(330, 520), .12, .02, .002), t + r(-.03, .03), r(.25, .55))
     return body(m.mono, t60=.25, wet=.1)
+@sound('frost-creep', -21, 1, .03)
+def _():                             # frost growing on a pane: fine needles ticking over each other, the glass complaining under it
+    m = Mix(2.0).put(grains(1.3, 90, lambda: grit(4200, 11000), lambda t: np.interp(t, (0, .2, .8, 1.3), (.2, 1, .8, 0))), 0, .8)
+    for t, f in ((.05, 1900), (.32, 2350), (.6, 1720), (.86, 2600)): m.put(metal(f, .5, .05, 15, 3, .0006), t, .16)
+    m.put(bowed(610, .9) * curve(.9, (0, 0), (.3, 1), (.7, .6), (.9, 0)), .25, .1).put(wood(1500, .12, .02, .0008), 1.02, .5)
+    return room(m.mono, .6, .18)
 @sound('mirror-knock', -21, 1, .02, True)
 def _():                             # it is back: the frame on the plaster, twice, the loose glass in it, and a little plaster down
     m = Mix(1.1)
