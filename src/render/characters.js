@@ -22,6 +22,7 @@
 // clips: Idle / Walk / Run from how fast it moves (Walk at the speed its stride says, so feet don't
 // slide), and one-shots (attacks, Hit, Death) when asked, cross-fading 0.15 s.
 import * as THREE from 'three';
+import { easeWrist, wristsOf } from './wrists.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -472,7 +473,9 @@ export class Character {
     // Layered on top of the clips (the game's own motion): the flashlight arm's aim and the head.
     this.aimBones = { arm: this.model.getObjectByName('upperarm_L'), head: this.model.getObjectByName('head') };
     this.aimAt = { yaw: 0, pitch: 0 };
-    this.aimSaved = new Map();              // bone -> its pose before the aim was layered on
+    this.aimSaved = new Map();              // bone -> its pose before the aim (or a wrist's limits) was layered on
+    this.saveBone = (bone) => { if (!this.aimSaved.has(bone)) this.aimSaved.set(bone, bone.quaternion.clone()); };
+    this.wrists = rig?.userData.plan === 'investigator' ? wristsOf(this.model) : [];
     this.mixer.addEventListener('finished', (ev) => {
       if (!this.oneShot || ev.action !== this.oneShot.action) return;
       if (this.oneShot.hold) return;        // Death: stay down
@@ -570,6 +573,17 @@ export class Character {
     if (head && keyed.has(head.name)) this.#turn(head, UP, this.aimAt.yaw * 0.6);
   }
 
+  #unlayer() {
+    for (const [bone, q] of this.aimSaved) bone.quaternion.copy(q);
+    this.aimSaved.clear();
+  }
+  // As the game would draw the clips where they are now (for tools that set an action's time themselves).
+  pose() {
+    this.#unlayer();
+    this.mixer.update(0);
+    for (const w of this.wrists) easeWrist(w, this.saveBone);
+  }
+
   // Each frame: moving (bool) and speed (m/s on the ground). `gait`: the clip to move with in place of Walk / Run
   // (a cutscene's Drag_Pull, Stumble_Walk), timed by its own stride.
   update(dt, { moving = false, speed = 0, gait = null } = {}) {
@@ -586,10 +600,10 @@ export class Character {
     }
     // Undo last frame's aim first: the mixer only rewrites a bone when its value changes, so on a
     // held pose the offset would pile up.
-    for (const [bone, q] of this.aimSaved) bone.quaternion.copy(q);
-    this.aimSaved.clear();
+    this.#unlayer();
     this.mixer.update(dt);
     this.#layerAim();
+    for (const w of this.wrists) easeWrist(w, this.saveBone);
     const os = this.oneShot;
     if (os && !os.fired && os.action.time >= os.hit) { os.fired = true; try { os.onHit?.(); } catch (e) { console.error(e); } }
   }

@@ -24,7 +24,7 @@ clips.forEach((name, row) => {
   const a = ch.actions[name];
   for (let k = 0; k < N; k++) {
     const t = a ? (a.getClip().duration * k) / (N - 1) : 0;
-    if (a) { ch.mixer.stopAllAction(); a.reset().play(); a.time = Math.min(t, a.getClip().duration - 1e-3); ch.mixer.update(0); }
+    if (a) { ch.mixer.stopAllAction(); a.reset().play(); a.time = Math.min(t, a.getClip().duration - 1e-3); ch.pose(); }
     const l = document.createElement('div');
     l.className = 'l'; l.style.left = `${k * cw}px`; l.style.top = `${row * h}px`;
     l.textContent = `${k ? '' : `${a ? '' : 'MISSING '}${name} `}${t.toFixed(2)}`;

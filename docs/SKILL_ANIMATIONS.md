@@ -459,3 +459,12 @@ Ordered by how often each thing is seen: the tutorial first, then the common car
   (the clips are solved on Mikey's 1.78 m rig and shared; a thick forearm swallows the last few cm of a flashlight,
   sack or haft), a long gun's stock pressed into a broad shoulder, and single-moment grazes mid-swing. Fixing those
   would mean per-figure arm offsets.
+
+## Wrists (designer, 2026-12-31: hands were always bent)
+The hands have no finger joints and a held thing lies at right angles to the fingers, so a clip that points a flashlight ahead turned the whole
+hand 90 degrees across the forearm (in 3 of 4 poses a wrist was past 45). `src/render/wrists.js` puts it right as the game draws them, for every
+investigator and every clip: each frame a hand is brought back to what a wrist can do (`WRIST`: degrees each way), its turn is shared with the
+forearm, and the socket is turned back by as much, so what they hold points where the clip had it. Monsters are left alone.
+- A new clip needs nothing for this, but give a hand on a wall a low elbow (the forearm comes up to it), and name a hand's directions the right way
+  round: in `reach` / `H`, `holds` is where the **thumb** points, `hand` where the **fingers** do.
+- A tool that sets a clip's time itself calls `ch.pose()`, not `ch.mixer.update(0)`, to see what the game draws.

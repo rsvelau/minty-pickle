@@ -178,7 +178,7 @@ for (const { clip, p, cards } of pairs.values()) {
   for (let s = 1; s <= 24; s++) {
     const t = (dur * s) / 25;
     action.time = t;
-    ch.mixer.update(0);
+    ch.pose();
     const grow = propGrow(t, dur);              // as the game draws it (play.js tickHeld)
     if (grow < 0.05) continue;
     holder.scale.setScalar(SOCKET_SCALE * grow);

@@ -73,7 +73,7 @@ for (const who of whos) {
     const dur = action.getClip().duration;
     let deep = 0, at = 0, bone = '', high = 0, when = 0;
     for (let k = 0; k <= 30; k++) {
-      action.time = (dur * k) / 30; ch.mixer.update(0);
+      action.time = (dur * k) / 30; ch.pose();
       const [y, b] = lowest();
       if (ground - y > deep) { deep = ground - y; at = action.time; bone = b; }
       if (y - ground > high) { high = y - ground; when = action.time; }

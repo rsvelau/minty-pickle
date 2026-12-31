@@ -96,7 +96,7 @@ def find_hollow():
 
 
 # ---- At a door ----
-PALM = lambda z, y=0.5, x=-0.14: ((x, y, z), (1, 0.05, 0), (0, 0.22, 1), (-1, -0.1, -0.5))             # against the wood, fingers up
+PALM = lambda z, y=0.5, x=-0.14: ((x, y, z), (1, 0.05, 0), (0, 0.22, 1), (-0.45, -0.2, -1))             # against the wood, fingers up
 CHEST = ((-0.02, 0.17, 1.28), (0.8, 0.05, 0.5), (0.5, 0.2, 0.8), (-1, 0.1, -0.6))                      # held to them
 
 
@@ -158,9 +158,9 @@ def find_frost():
     """One print on the glass. They put a hand out to it, and think better of it, and put it out; the ends of their fingers brush it; and they snatch it back, and get away from the window, looking up at it and along it."""
     s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.04, -0.12, 0.26): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
     b = lambda step, lean, look, R=CHEST, y=0.0, z=-0.05, k=0.9: _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs(step, 24, 22, 5)), L=LIT(0.0, -0.06, 0.26), R=R), k)
-    out = lambda y, z=1.42: ((-0.13, y, z), (0.05, 0.72, 0.7), (0, 0.7, -0.72), (-0.5, -0.2, -1))      # a hand out ahead, the fingers first
+    out = lambda y, z=1.42: ((-0.13, y, z), (1, 0, 0.1), (0, 1, 0.22), (-0.5, -0.2, -1))      # a hand out ahead, the fingers first
     return [(0.0, stand(3, (10, 0), L=LOW)), (0.4, s(4, (0, -2))), (0.85, s(8, (4, -3), y=0.02)), (1.2, s(6, (3, -3), out(0.22, 1.3), y=0.01)), (1.55, s(6, (3, -4), out(0.42, 1.34), y=0.01, k=0.2)),
-            (1.8, s(3, (4, -6), out(0.3, 1.36), y=-0.01, k=0.6)), (2.05, s(4, (4, -4), out(0.33, 1.37), k=0.4)), (2.5, s(9, (2, -3), out(0.49, 1.37), y=0.03, k=0.3)), (2.75, s(12, (2, -3), out(0.545, 1.37), y=0.04, k=0.2)), (2.92, s(12, (2, -3), out(0.55, 1.34), y=0.04, k=0.3)),
+            (1.8, s(3, (4, -6), out(0.3, 1.36), y=-0.01, k=0.6)), (2.05, s(4, (4, -4), out(0.33, 1.37), k=0.4)), (2.5, s(9, (2, -3), out(0.49, 1.4), y=0.03, k=0.3)), (2.75, s(12, (2, -3), out(0.55, 1.42), y=0.04, k=0.2)), (2.92, s(12, (2, -3), out(0.55, 1.45), y=0.04, k=0.3)),
             (3.08, b("L", -4, (-4, -2), out(0.2, 1.42), k=1.3)), (3.28, b("L", -9, (-8, 0), k=1.4)), (3.6, b("R", -8, (-12, 4), k=1.2)), (3.95, b("L", -6, (-20, 2), k=1.0)), (4.45, b("L", -4, (-18, -10), k=0.9)), (5.0, b("L", -3, (-6, -26), k=0.9)), (5.5, b("L", -3, (-4, -30), k=0.8)), (6.0, b("L", -3, (-4, -20), k=0.7))]
 
 
