@@ -91,6 +91,7 @@ Keep the total for all sounds under 4 MB (3.5 MB now; `tests/sound.test.js`): th
 | `truck` | sfx | someone gets into the Decrepit Truck |
 | `midnight-bell` | sfx | midnight |
 | `clock-strain`, `clock-strike` | sfx | Every Clock Stopped being found: the works straining at a second; one stroke of a stopped clock |
+| `flies-on`, `flies-rise` | sfx | Flies at a Sealed Door being found: thick on it, walking; all of them up at once, and away under the door |
 | `soil-press`, `soil-gives` | sfx | Coffin Under the Floorboards being found: a hand at the edge; the board under it gives, and the earth runs in after it |
 | `mirror-turn`, `mirror-knock` | sfx | Mirrors Turned to the Wall being found: a frame coming round on a dry cord; back against the plaster |
 | `husk-dent`, `husk-fold` | sfx | A Hollow Body being found: a finger's dent in dry paper; the empty shell folding in on itself |

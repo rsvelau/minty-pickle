@@ -152,6 +152,8 @@ def('midnight-bell', 'sfx', (t, o) => {
 // A stopped clock (docs/EVIDENCE_ART.md, CK): its works straining at a second and slipping back; and one stroke of its bell, flat.
 def('clock-strain', 'sfx', (t, o) => { hiss(t, o, { f: 3100, q: 5, a: 0.001, d: 0.03, peak: 0.5 }); for (const k of [0.1, 0.15, 0.2, 0.25, 0.3]) hiss(t + k, o, { f: 1900, q: 8, a: 0.004, d: 0.03, peak: 0.12 }); hiss(t + 0.36, o, { f: 1500, q: 4, a: 0.001, d: 0.05, peak: 0.6 }); }, { cooldown: 0.3 });
 def('clock-strike', 'sfx', (t, o) => { hiss(t, o, { f: 900, q: 3, a: 0.001, d: 0.06, peak: 0.5 }); for (const [r, p, d] of [[1, 0.34, 2.6], [2.03, 0.14, 1.6], [2.74, 0.12, 1.2], [5.1, 0.05, 0.5], [0.51, 0.16, 2.2]]) tone(t, o, { f: 262 * r, f2: 258 * r, type: 'sine', a: 0.004, d, peak: p }); }, { cooldown: 1 });
+def('flies-on', 'sfx', (t, o) => { for (const f of [131, 142, 156]) tone(t, o, { f, type: 'sawtooth', a: 0.4, hold: 2.2, d: 0.6, peak: 0.02 }); });
+def('flies-rise', 'sfx', (t, o) => { for (const f of [178, 191, 214, 366]) tone(t, o, { f, type: 'sawtooth', a: 0.05, hold: 1.1, d: 1.8, peak: 0.04 }); });
 def('soil-press', 'sfx', (t, o) => { hiss(t, o, { f: 900, f2: 400, q: 1, a: 0.01, d: 0.2, peak: 0.4 }); });
 def('soil-gives', 'sfx', (t, o) => { hiss(t, o, { f: 1700, f2: 500, q: 1, a: 0.002, d: 0.09, peak: 0.8 }); hiss(t + 0.1, o, { f: 1500, f2: 600, q: 0.8, a: 0.05, d: 1.2, peak: 0.4 }); });
 def('mirror-turn', 'sfx', (t, o) => { for (const k of [0, 0.2, 0.42, 0.7]) hiss(t + k, o, { f: 480, f2: 620, q: 6, a: 0.02, d: 0.1, peak: 0.25 }); });

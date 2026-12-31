@@ -37,6 +37,7 @@ import { lickedBowl } from './clues/lickedBowl.js';
 import { stoppedClocks } from './clues/stoppedClocks.js';
 import { turnedMirrors } from './clues/turnedMirrors.js';
 import { graveSoil } from './clues/graveSoil.js';
+import { sealedFlies } from './clues/sealedFlies.js';
 import { glassOut } from './clues/glassOut.js';
 import { lockedClaws } from './clues/lockedClaws.js';
 import { pawprints } from './clues/pawprints.js';
@@ -226,35 +227,9 @@ export const CLUES = {
   // Beat: a little loose earth runs over the edge and falls in.
   graveSoil,
 
-  // FL Flies at a Sealed Door: a swarm at a door no one has opened, tape across it. At the board's own door. Beat:
-  // the flies, never still, and a few crawling in under the door.
-  sealedFlies: {
-    on: 'door',
-    paint(g, r) {
-      soft(g, 128, 10, 60, 'rgba(50,60,20,A)', 0.55);
-      specks(g, r, 40, 'rgba(10,10,6,0.6)', 70, 0, 116, 60, 1.2);
-    },
-    prop(k, P, c) {
-      const tape = k.lit('#c8b070');
-      k.box(c.leaf, tape, 1.5, 0.08, 0.01, DOOR_U / 2, 0.55, c.face * 0.115, 0, 0, 0.9);   // the tape across it
-      k.box(c.leaf, tape, 1.5, 0.08, 0.01, DOOR_U / 2, 0.55, c.face * 0.12, 0, 0, -0.9);
-      const fly = new THREE.BoxGeometry(0.035, 0.02, 0.035), black = k.lit('#050505');
-      const swarm = Array.from({ length: 40 }, (_, i) => ({ m: k.add(P, fly, black), a: i * 2.39, r: 0.15 + (i % 7) * 0.08, h: 0.2 + (i % 11) * 0.13, sp: 2 + (i % 5) * 0.7 }));
-      const crawl = Array.from({ length: 6 }, (_, i) => ({ m: k.add(P, fly, black), x: -0.4 + i * 0.16, o: i * 0.37 }));
-      const cx = c.latchX * 0.3;
-      return (t) => {
-        swarm.forEach((f) => {
-          const a = f.a + t * f.sp;
-          f.m.position.set(cx + Math.cos(a) * f.r * 1.6, f.h + Math.sin(a * 1.7) * 0.08, 0.45 + Math.sin(a) * f.r * 0.6);
-        });
-        crawl.forEach((f) => {
-          const u = (t * 0.25 + f.o) % 1;   // from the swarm to the crack under the door, and gone
-          f.m.position.set(cx + f.x, GROUND + 0.01, 0.7 * (1 - u));
-          f.m.visible = u < 0.95;
-        });
-      };
-    },
-  },
+  // FL Flies at a Sealed Door: the board's own door taped shut, black with flies; and under them, what somebody left on it.
+  // Beat: they crawl, and a few get up and settle again.
+  sealedFlies,
 
   // TB Knotted Bedsheets: sheets braided into hard knots, the mattress crushed in at the chest; the bed's head
   // against a wall, if the room has one. Beat: the knot draws itself tighter.

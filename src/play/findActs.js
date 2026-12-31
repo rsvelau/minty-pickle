@@ -173,6 +173,33 @@ function findHollow(kit) {
   };
 }
 
+// Flies at a Sealed Door: a hand out to it, and it comes off the door at them; and what it was on.
+const FLOWN = 3.9;       // sealedFlies.js: seconds till the last of them is under the door
+function findFlies(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.5), beam = new THREE.Vector3(), to = new THREE.Vector3(), deep = stop.z - show.out;
+  const on = ([x, y], v) => v.set(stop.x - x, y, deep);
+  Object.assign(show, { beat: 0, zoom: 0 });
+  let hum = null, beat = null;
+  return (dt, t) => {
+    const back = kit.leading ? 0 : 0.45 * over(t, ev.rise + 0.05, ev.over + 0.4);
+    come(kit, t, back);
+    if (kit.leading) { torch(null, 0, 0); return; }
+    kit.once('see', () => { hum = kit.sustain('flies-on', { gain: 0.6 }); });
+    kit.once('rise', () => { hum?.stop(0.2); kit.sound('flies-rise', { gain: 1 }); });
+    kit.once('over', () => { kit.sound('atk-gasp', { gain: 0.7 }); });
+    kit.once('look', () => { beat = kit.sustain('heartbeat', { gain: 0.5 }); });
+    show.beat = t < ev.rise ? 0 : (t - ev.rise) / (kit.len() - 0.3 - ev.rise) * FLOWN;
+    if (t > kit.len() - 0.4) beat?.stop(0.8);
+    const k = over(t, 0, ev.see + 0.15), wild = over(t, ev.rise, ev.rise + 0.15) * (1 - over(t, ev.thin, ev.look));
+    on(show.on, beam).lerp(on(show.hands, to), over(t, ev.reach - 0.3, ev.reach)).lerp(on(show.foot, to), 0.8 * over(t, ev.over, ev.thin)).lerp(on(show.hands, to), over(t, ev.thin, ev.look)).lerp(on(show.on, to), over(t, ev.look + 0.3, kit.len()));
+    beam.x += wild * 0.45 * Math.sin(t * 9); beam.y += wild * 0.4 * Math.sin(t * 7 + 1); beam.z += back;
+    torch(beam, 0, k);
+    show.light(stop.x - beam.x, beam.y, k);
+    show.zoom = 0.75 * over(t, ev.look - 0.2, kit.len() - 0.2);
+    kit.lit(0xd8c8b0, 0.004 * k);
+  };
+}
+
 // Coffin Under the Floorboards: the light along the earth to the hole, and down into it; and the board under their hand gives.
 function findSoil(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), to = new THREE.Vector3();
@@ -375,4 +402,4 @@ function findEyes(kit) {
   };
 }
 
-export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findClaws, findGlass, findClocks, findEyes };

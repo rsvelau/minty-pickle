@@ -136,6 +136,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | HL A Hollow Body | approved 2026-12-30, with its scene |
 | IR Mirrors Turned to the Wall | approved 2026-12-30, with its scene |
 | GS Coffin Under the Floorboards | approved 2026-12-31, with its scene |
+| FL Flies at a Sealed Door | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -341,11 +342,19 @@ says why each holder leaves it, so the picture can be checked against every one.
 *A swarm at a door taped shut long ago. More keep crawling in under it.*
 - **Fits:** the Adze (it travels as a swarm of insects); the Preta family (hunger and rot); the Nachzehrer
   (plague).
-- **Place:** a space with a door on one side. On the board's own door.
-- **Picture:** the board's door with old tape crossed over the leaf, and a dense cloud of flies at it.
-- **Wrong detail / beat:** the flies are never still; the swarm boils at the door, and a few crawl in under it
-  (continuous).
-- **Placeholder:** crossed tape on the leaf, 40 black flies circling, 6 crawling to the crack under the door.
+- **Place:** a space with a door on one side. On the board's own door, shut or ajar.
+- **How did it get there?** Somebody taped the door shut, every edge of it and across, then sat down against it to hold
+  it, and stayed there. They are gone (years ago); what soaked into the wood is not, and that is what the flies are at.
+- **Picture:** a door so thick with flies that it only looks dark. Round them, old brown tape, black with the ones that
+  stuck to it; dead ones along the foot of the door. Where the door has been forced since, the tape's torn ends hang.
+- **Under them:** the dark, greasy shape of a person's back and head, slid down the wood, and one handprint dragged down
+  beside it. No blood, no body, no face; nothing says what they were keeping in, or out.
+- **Beat:** they crawl, always; now and then a few get up, go round and settle.
+- **The crawling mass** is one flat piece whose shader draws four layers of flies (`heap`, `sealedFlies.js`); the 330 that
+  fly are drawn one by one. ~1,690 triangles, 6 draw calls.
+- **Finding it** (`Find_Flies`, `findFlies`): a hand out to the dark door; it all comes off at them; arms over their face,
+  beating at it; the flies pour away under the door; and the light finds what they were on. On the board they are back a
+  few at a time.
 
 ### TB Knotted Bedsheets · `knottedSheets` · 4 sets
 *Bedsheets braided into hard knots, and the mattress crushed in, as if something heavy had sat on the sleeper's chest.*

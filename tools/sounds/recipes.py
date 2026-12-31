@@ -364,6 +364,20 @@ def _():                             # one stroke of a tall clock that isn't goi
     m = Mix(4.2)
     m.put(wood(420, .12, .02, .001), 0, .4).put(bell(311, 3.6, 1.5, .0016), .01, .8).put(bell(303, 3.0, 1.1, .0022), .01, .3).put(metal(1240, .4, .07, 18, 6), .01, .1).put(thump(90, .3, .08), 0, .3)
     return room(m.b, 1.6, .22, bright=3000, pre=.02)
+def flies(d, n, lo, hi, env, spread=.9):
+    m = Mix(d + .1); t = T(d)
+    for _i in range(n):
+        f = r(lo, hi) * (1 + .13 * wander(d, 4) + .03 * wander(d, 24)); ph = 2 * np.pi * np.cumsum(f) / SR; on = np.clip(.35 + wander(d, 5), 0, 1.5)
+        m.put(sum(np.sin(k * ph + r(0, 6)) / k ** .75 for k in range(1, 14)) * on * r(.3, 1), 0, .05, r(-spread, spread))
+    m.b[:len(t)] *= env(t)[:, None]; m.b[len(t):] = 0
+    return m.b
+@sound('flies-on', -27, 1, .02, True)
+def _():                             # flies thick on something, walking: a low sour drone, now and then one getting up
+    d = 3.4; return room(flies(d, 22, 120, 190, lambda t: np.clip(t / .35, 0, 1) * np.clip((d - t) / .4, 0, 1)), .5, .12, bright=3200)
+@sound('flies-rise', -15, 1, .02, True)
+def _():                             # all of them at once, off it and round your head; and away, under a door, to one
+    d = 3.9; m = Mix(d + .2).put(flies(d, 34, 170, 330, lambda t: np.clip(t / .07, 0, 1) * np.exp(-np.maximum(0, t - 1.3) / .55)), 0, 1).put(flies(d, 3, 190, 260, lambda t: .35 * np.clip(t / .5, 0, 1) * np.clip((d - .4 - t) / .5, 0, 1)), 0, 1)
+    return room(m.put(whoosh(.5, curve(.5, (0, 500), (.12, 2600), (.5, 700)), .2, 1.2), 0, .5).b, .6, .14, bright=6500)
 @sound('soil-press', -25, 2, .03)
 def _():                             # a hand going into loose damp earth
     return body(Mix(.6).put(grains(.32, 120, lambda: grit(500, 2600), lambda t: np.exp(-t / .12)), 0, .9).put(cloth(.25, .02, .08, 200, 1400), 0, .5).put(thump(70, .16, .03), .02, .35).mono, t60=.18, wet=.08)
