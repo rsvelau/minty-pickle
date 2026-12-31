@@ -173,6 +173,37 @@ function findHollow(kit) {
   };
 }
 
+// Knotted Bedsheets: a hand to one of the cuffs, and it shuts on it, and every braid on the bed draws in. They tear loose; and
+// the light finds the hollow under the knot.
+function findKnots(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), K = show.K, beam = new THREE.Vector3(), hand = new THREE.Vector3();
+  const here = ([x, y, z]) => new THREE.Vector3(stop.x - x, y, stop.z - z), feet = here(show.feet), cuff = here(show.cuff), chest = here(show.chest), rest = [...show.at];
+  let beat = null;
+  Object.assign(show, { beat: 0, tight: 0, held: 0, zoom: 0 });
+  return (dt, t) => {
+    const back = kit.leading ? 0 : 0.35 * over(t, ev.free + 0.1, ev.up + 0.3);
+    come(kit, t, back);
+    if (kit.leading) { torch(null, 0, 0); return; }
+    show.beat = t;
+    kit.once('kneel', () => { kit.sound('rustle', { gain: 0.35, rate: 0.8 }); });
+    kit.once('take', () => { kit.sound('rustle', { gain: 0.6 }); });
+    kit.once('shut', () => { kit.sound('sheets-shut', { gain: 1 }); kit.sound('atk-gasp', { gain: 0.7 }); beat = kit.sustain('heartbeat', { gain: 0.5 }); });
+    kit.once('free', () => { kit.sound('sheets-tear', { gain: 0.9 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    // The cuff goes with their wrist from when it is lifted till it is torn off, and then snaps back.
+    kit.where('R', hand);
+    show.held = over(t, ev.take, ev.take + 0.2) * (1 - over(t, ev.free, ev.free + 0.14));
+    if (t < ev.free) { show.at[0] = (stop.x - hand.x) / K; show.at[1] = hand.y / K; show.at[2] = (stop.z - hand.z) / K - show.Z; } else if (show.held === 0) show.at.splice(0, 3, ...rest);
+    show.tight = over(t, ev.shut, ev.shut + 0.22);
+    beam.copy(feet).lerp(cuff, over(t, ev.see, ev.kneel)).lerp(chest, over(t, ev.up, ev.look));
+    const k = over(t, 0, ev.see);
+    show.light(stop.x - beam.x, stop.z - beam.z, 0.6 * k);
+    show.zoom = 0.8 * over(t, ev.look - 0.3, kit.len() - 0.3);
+    torch(beam, 0, k);
+    kit.lit(0xd8c8b0, 0.006 * k);
+  };
+}
+
 // Flies at a Sealed Door: a hand out to it, and it comes off the door at them; and what it was on.
 const FLOWN = 3.9;       // sealedFlies.js: seconds till the last of them is gone
 function findFlies(kit) {
@@ -404,4 +435,4 @@ function findEyes(kit) {
   };
 }
 
-export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findClaws, findGlass, findClocks, findEyes };

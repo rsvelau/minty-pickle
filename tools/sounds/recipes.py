@@ -364,6 +364,21 @@ def _():                             # one stroke of a tall clock that isn't goi
     m = Mix(4.2)
     m.put(wood(420, .12, .02, .001), 0, .4).put(bell(311, 3.6, 1.5, .0016), .01, .8).put(bell(303, 3.0, 1.1, .0022), .01, .3).put(metal(1240, .4, .07, 18, 6), .01, .1).put(thump(90, .3, .08), 0, .3)
     return room(m.b, 1.6, .22, bright=3000, pre=.02)
+def strain(d, n, lo, hi):             # cloth twisted hard: it sticks and slips, faster as it goes
+    m = Mix(d + .2); t = 0.
+    for i in range(n):
+        m.put(bp(noise(.05), lo, hi, 2) * hit_env(.05, .001, r(.006, .014)), t, r(.4, 1)); t += d / n * r(.5, 1.5) * (1.4 - .8 * i / n)
+        if t > d: break
+    return m.mono
+@sound('sheets-shut', -16, 2, .03)
+def _():                             # it all draws tight at once: a snap of linen, the braids creaking, the mattress's springs
+    m = Mix(1.5).put(cloth(.14, .004, .05, 700, 5200), 0, 1).put(thump(105, .2, .05), .01, .7).put(strain(.8, 46, 320, 1900), .05, 1.1).put(strain(.6, 30, 180, 800), .12, .9)
+    for t in (.09, .2, .38, .62): f = r(210, 420); m.put(modal(.7, [(f, .22, 1), (f * 2.7, .12, .5), (f * 5.1, .06, .3)], .002), t, r(.12, .25))
+    return body(m.mono, t60=.3, wet=.12)
+@sound('sheets-tear', -18, 1, .03)
+def _():                             # and one of them gives: threads going, then cloth
+    m = Mix(.9).put(grains(.32, 190, lambda: grit(1400, 7500), lambda t: .4 + t * 2), 0, 1).put(cloth(.3, .02, .1, 900, 5000), .2, .7).put(thump(90, .2, .05), .3, .4)
+    return body(m.mono, t60=.3, wet=.1)
 def flies(d, n, lo, hi, env, spread=.9):
     m = Mix(d + .1); t = T(d)
     for _i in range(n):

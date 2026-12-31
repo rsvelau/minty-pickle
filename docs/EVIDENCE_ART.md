@@ -137,6 +137,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | IR Mirrors Turned to the Wall | approved 2026-12-30, with its scene |
 | GS Coffin Under the Floorboards | approved 2026-12-31, with its scene |
 | FL Flies at a Sealed Door | approved 2026-12-31, with its scene |
+| TB Knotted Bedsheets | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -364,11 +365,18 @@ says why each holder leaves it, so the picture can be checked against every one.
 *Bedsheets braided into hard knots, and the mattress crushed in, as if something heavy had sat on the sleeper's chest.*
 - **Fits:** the night-riders, who sit on the chest and drain the sleeper: the Strigoi, the Mare family (the
   mare-knot), the Night Hag, the Nachzehrer (its kin waste away).
-- **Place:** in a room; the bed's head against a wall if the room has one.
-- **Picture:** an iron or wooden bed, its head to the room's wall. The sheets are braided into one hard knot,
-  with a deep hollow pressed into the mattress where a chest would be. One braid trails to the floor.
-- **Wrong detail / beat:** the knot draws itself tighter, slowly turning (continuous).
-- **Placeholder:** a bed, a torus-knot of sheet, two trailing braids, a dark hollow.
+- **Place:** in a room, in the middle of the floor.
+- **How did it get there?** Somebody grew afraid of their own bed: they dragged the mattress out to sleep anywhere else, and
+  drank coffee so as not to. It found them there too. So it can lie in any room, a shop or a church as well as a house.
+- **Picture:** a stained old mattress on the floor. The sheets are braided, tight and even as a mane, from its corners to
+  one hard knot over where a chest would be, and on to four cuffs, for wrists and ankles, drawn shut to nothing. Under
+  the knot the mattress is crushed in to its springs. A sweated-through pillow; three mugs. Nobody is in it; no blood.
+- **Never:** hair, a hoof, a grave cloth (each names a holder); anything unseen sitting on it.
+- **Beat:** every 14 seconds the braids all draw tight at once, and the mattress folds up a little round the hollow; then
+  slowly they give.
+- **Finding it** (`Find_Knots`, `findKnots`): down on a knee; they lift one of the cuffs, and it shuts on their wrist, and
+  every braid on the bed with it; they are dragged down, brace, and tear loose; the light finds the hollow under the knot.
+- ~1,805 triangles, 2 draw calls, a 512 px texture (the mattress) and a 256 px one (the braid and the pillow).
 
 ### US A Shadow With No Owner · `ownerlessShadow` · 6 sets
 *A shadow on the wall that doesn't move when the lamp does.*

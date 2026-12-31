@@ -38,6 +38,7 @@ import { stoppedClocks } from './clues/stoppedClocks.js';
 import { turnedMirrors } from './clues/turnedMirrors.js';
 import { graveSoil } from './clues/graveSoil.js';
 import { sealedFlies } from './clues/sealedFlies.js';
+import { knottedSheets } from './clues/knottedSheets.js';
 import { glassOut } from './clues/glassOut.js';
 import { lockedClaws } from './clues/lockedClaws.js';
 import { pawprints } from './clues/pawprints.js';
@@ -231,25 +232,9 @@ export const CLUES = {
   // Beat: they crawl, and a few get up and settle again.
   sealedFlies,
 
-  // TB Knotted Bedsheets: sheets braided into hard knots, the mattress crushed in at the chest; the bed's head
-  // against a wall, if the room has one. Beat: the knot draws itself tighter.
-  knottedSheets: {
-    lean: 'wall',
-    paint(g) { soft(g, 128, 128, 110, 'rgba(8,8,12,A)', 0.45); },
-    prop(k, P, c) {
-      const B = c.edge ? k.group(P, 0, 0, 1.4, -Math.PI / 2) : P;   // head to the wall
-      const wood = k.lit('#4a3322');
-      for (const [x, z] of [[-1.05, -0.5], [1.05, -0.5], [-1.05, 0.5], [1.05, 0.5]]) k.box(B, wood, 0.08, 0.5, 0.08, x, 0, z);
-      k.box(B, wood, 0.1, 1.0, 1.1, -1.15, 0, 0);
-      k.box(B, k.lit('#cfc6b0'), 2.2, 0.2, 1.0, 0, 0.3, 0);
-      k.add(B, new THREE.CircleGeometry(0.3, 16), k.flat('#1a1612'), -0.2, 0.505, 0, -Math.PI / 2).scale.set(1, 0.7, 1);
-      const cloth = k.lit('#ebe6da');
-      const knot = k.add(B, new THREE.TorusKnotGeometry(0.22, 0.06, 64, 8, 2, 3), cloth, 0.5, 0.68, 0.1, Math.PI / 2);
-      k.tube(B, cloth, [[-0.9, 0.52, 0.45], [-0.3, 0.58, 0.3], [0.3, 0.55, 0.38], [0.5, 0.62, 0.15]], 0.05, 20);
-      k.tube(B, cloth, [[0.6, 0.6, -0.1], [0.9, 0.55, -0.35], [1.2, 0.3, -0.5], [1.3, GROUND, -0.6]], 0.05, 16);
-      return (t) => { knot.rotation.z = t * 0.25; knot.scale.setScalar(1 - 0.06 * (0.5 + 0.5 * Math.sin(t * 0.8))); };
-    },
-  },
+  // TB Knotted Bedsheets: a mattress on the floor, the sheets braided to a knot over its crushed chest, and to four cuffs.
+  // Beat: they all draw tight at once, and give again.
+  knottedSheets,
 
   // US A Shadow With No Owner: a shadow on the board's own wall that doesn't move when the lamp does. Beat: the
   // lantern on its bracket swings, the shadow stays; now and then it is suddenly facing the other way.
