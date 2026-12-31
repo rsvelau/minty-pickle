@@ -8,11 +8,12 @@
 // True of every holder (a man turning into a wolf, iron talons, a great bat): four claws, and no sign of whose.
 // Where the wood is whole nothing is drawn: it is the board's own leaf. The damage steps up over the leaf's two rails,
 // and hangs with the leaf, ajar or shut.
+import { HALF_T as FACE, RAIL_OUT } from '../doorSize.js';
 import * as THREE from 'three';
 import { clamp01, step, mix, fbm, noise, lin, bakeRelief, reliefGeometry, reliefMaterial } from './relief.js';
 
 // The board's leaf (render/board.js), in metres: u along it from the hinge, v up it.
-const LEAF_W = 1.2, FACE = 0.105, RAIL_OUT = 0.021, RAILS = [[0.617, 0.687], [1.441, 1.511]], RAIL_U = [0.168, 1.032];
+const LEAF_W = 1.2, RAILS = [[0.617, 0.687], [1.441, 1.511]], RAIL_U = [0.168, 1.032];
 // The patch: x runs down the door from its top, z across it (toward the hinge).
 const W = 2.04, D = 1.16, MID = 1.04;
 const BOLT_V = 1.22;
@@ -173,7 +174,7 @@ export const lockedClaws = {
     }
     k.add(P, slivers(heap), k.lit('#9c744a', { side: THREE.DoubleSide }));
 
-    // The bolt, still shot, and the plate it goes into: on a shut door in the wall beside the leaf (the board's wall
+    // The bolt, still shot, and the plate it goes into: on a shut door in the side of the doorway (the board's wall
     // laps the leaf's edges by 0.17 m); on one since forced, torn half off, the bolt left sticking out past the leaf.
     const z = f * FACE, s = Math.sign(c.latchX), forced = c.edge !== 'lockedDoor', b = forced ? 0 : -0.17;
     k.add(c.leaf, join([
@@ -182,7 +183,7 @@ export const lockedClaws = {
       [rod(0.016, 0.42), 1.06 + b, BOLT_V, z + f * 0.034], [new THREE.CylinderGeometry(0.009, 0.013, 0.07, 6), 0.975 + b, BOLT_V - 0.02, z + f * 0.066, f * 1.15],
     ]), k.lit('#473d35'));
     k.add(c.wall, join(forced ? [[box(0.012, 0.17, 0.085), c.latchX - s * 0.03, BOLT_V - 0.05, 0.17, 0.5, 0, s * 0.35]]
-      : [[box(0.10, 0.16, 0.012), c.latchX - s * 0.115, BOLT_V, 0.183], [box(0.045, 0.07, 0.03), c.latchX - s * 0.14, BOLT_V, 0.196]]), k.lit('#473d35'));
+      : [[box(0.012, 0.16, 0.08), c.latchX - s * 0.181, BOLT_V, FACE + 0.036], [box(0.03, 0.07, 0.05), c.latchX - s * 0.196, BOLT_V, FACE + 0.034]]), k.lit('#473d35'));
 
     // The beat's shavings: they curl off ahead of the claws, then drop.
     const curl = k.own('#d09c60', { side: THREE.DoubleSide });

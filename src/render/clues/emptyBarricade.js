@@ -7,6 +7,7 @@
 // The marks are no one's in particular (blows, scores every way, wood torn out: never four in a row, that is CM). No blood, no body.
 // The leaf is the clue's own, in place of the board's (`ownLeaf`: render/board.js takes its own away), the same wood, so that its holes are
 // holes. It opens into this room, being barricaded from in here. A locked one stays shut: the rules say so, and it is seen from beyond.
+import { HALF_T, KNOB_OUT, LEAF_T, RAIL_OUT } from '../doorSize.js';
 import * as THREE from 'three';
 import { clamp01, step, mix, fbm, noise, lin } from './relief.js';
 
@@ -43,7 +44,7 @@ const PAINT = {
 
 // --- the door: its other side, and this one ------------------------------------------------------------------------------------------------
 // In metres, as the board makes it: u along it from its hinge, v up it.
-const WIDE = 1.176, HIGH = 2.058, HALF_T = 0.105, RAILS = [0.617, 1.441], KNOB = [1.06, 0.995];
+const WIDE = 1.176, HIGH = 2.058, RAILS = [0.617, 1.441], KNOB = [1.06, 0.995];
 const OUTER = [0, 0, 288, 512], INSIDE = [288, 0, 224, 400], TORN = [288, 400, 224, 112];
 // The holes right through it, and what is gone from its edges. Wood breaks along its grain: long up and down, with splinters
 // left standing in it at the top and the foot, and short breaks across.
@@ -104,14 +105,14 @@ function leafGeometry() {
   const shape = new THREE.Shape(EDGE.map(([u, v]) => new THREE.Vector2(u, v)));
   shape.holes = HOLES.map((h) => new THREE.Path([...h].reverse().map(([u, v]) => new THREE.Vector2(u, v))));
   const g = new THREE.ExtrudeGeometry(shape, { depth: HALF_T * 2, bevelEnabled: false }).translate(0, 0, -HALF_T), p = g.attributes.position, n = g.attributes.normal, uv = [];
-  for (let i = 0; i < p.count; i++) uv.push(...(n.getZ(i) < -0.5 ? into(OUTER, p.getX(i) / WIDE, p.getY(i) / HIGH) : n.getZ(i) > 0.5 ? into(INSIDE, p.getX(i) / WIDE, p.getY(i) / HIGH) : into(TORN, (p.getX(i) * 2.3 + p.getY(i) * 1.7) % 1, p.getZ(i) / 0.21 + 0.5)));
+  for (let i = 0; i < p.count; i++) uv.push(...(n.getZ(i) < -0.5 ? into(OUTER, p.getX(i) / WIDE, p.getY(i) / HIGH) : n.getZ(i) > 0.5 ? into(INSIDE, p.getX(i) / WIDE, p.getY(i) / HIGH) : into(TORN, (p.getX(i) * 2.3 + p.getY(i) * 1.7) % 1, p.getZ(i) / LEAF_T + 0.5)));
   const pos = [...p.array], nor = [...n.array], col = new Array(pos.length).fill(1);
   const tri = (a, b, c, tone, where) => { const q = V().subVectors(b, a).cross(V().subVectors(c, a)).normalize(); for (const [k, x] of [a, b, c].entries()) { pos.push(x.x, x.y, x.z); nor.push(q.x, q.y, q.z); uv.push(...where[k]); col.push(...tone); } };
   const box = (x, y, z, w, h, d, tone) => { const b = new THREE.BoxGeometry(w, h, d).toNonIndexed().translate(x, y, z).attributes.position, at = (i) => V(b.getX(i), b.getY(i), b.getZ(i)), k = into(INSIDE, 0.9, 0.5); for (let i = 0; i < b.count; i += 3) tri(at(i), at(i + 1), at(i + 2), tone, [k, k, k]); };
   // Its rails (the lower one broken out of the far side), and the knob.
-  const dark = [0.34, 0.36, 0.44]; for (const y of RAILS) box(0.6, y + 0.035, HALF_T + 0.011, 0.86, 0.07, 0.022, dark);
-  box(0.6, RAILS[1] + 0.035, -HALF_T - 0.011, 0.86, 0.07, 0.022, dark); box(0.27, RAILS[0] + 0.035, -HALF_T - 0.011, 0.2, 0.07, 0.022, dark); box(0.98, RAILS[0] + 0.028, -HALF_T - 0.02, 0.1, 0.06, 0.022, dark);
-  for (const z of [-1, 1]) box(KNOB[0], KNOB[1], z * 0.15, 0.09, 0.09, 0.085, [2.6, 3.0, 1.2]);
+  const dark = [0.34, 0.36, 0.44]; for (const y of RAILS) box(0.6, y + 0.035, HALF_T + RAIL_OUT / 2, 0.86, 0.07, RAIL_OUT, dark);
+  box(0.6, RAILS[1] + 0.035, -HALF_T - RAIL_OUT / 2, 0.86, 0.07, RAIL_OUT, dark); box(0.27, RAILS[0] + 0.035, -HALF_T - RAIL_OUT / 2, 0.2, 0.07, RAIL_OUT, dark); box(0.98, RAILS[0] + 0.028, -HALF_T - RAIL_OUT, 0.1, 0.06, RAIL_OUT, dark);
+  for (const z of [-1, 1]) box(KNOB[0], KNOB[1], z * (HALF_T + KNOB_OUT) / 2, 0.09, 0.09, KNOB_OUT - HALF_T, [2.6, 3.0, 1.2]);
   // Splinters, standing out of the holes into the room, and hanging off the far side.
   LOST.forEach((ps, k) => ps.forEach(([u, v], i) => { if (rnd(k, i + 40) < 0.35) return; const cu = ps.reduce((q, x) => q + x[0], 0) / ps.length, cv = ps.reduce((q, x) => q + x[1], 0) / ps.length, z = rnd(k, i) < 0.6 ? 1 : -1, l = 0.05 + 0.1 * rnd(k, i + 9), a = V(u, v - 0.014, z * HALF_T * 0.9), b = V(u, v + 0.014, z * HALF_T * 0.9), c = V(u + (cu - u) * 0.5, v + (cv - v) * 0.35 + 0.03 * (rnd(k, i + 5) - 0.5), z * (HALF_T + l)); tri(a, b, c, [1.2, 1.2, 1.2], [into(TORN, 0.1, 0.1), into(TORN, 0.1, 0.3), into(TORN, 0.7, 0.2)]); }));
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));

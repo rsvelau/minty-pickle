@@ -19,6 +19,7 @@ Casebook has it.
   Whoever found it is put before it on a cut, where there's clear floor, and back after; if its picture is in another
   space, that's where the scene is (no trail then).
 - A clue marked `passing` leaves nothing on the board. The others stay, as they are.
+- A door is 7 cm thick (`src/render/doorSize.js`; it was 21): whatever is on a door takes its face, rails and knob from there.
 - About 8 seconds at most, and 4 for the short one. It must be true of every holder, and never hint which.
 - See one: Extras → Cutscenes → Evidence, or `__reviewFinds('EY', ['eyes', short 0/1, seat, space])`.
 - A clue with a beat of its own does it in the scene when the act says (`show.beat`, seconds into it), and by the clock on
@@ -446,18 +447,19 @@ says why each holder leaves it, so the picture can be checked against every one.
 *Through the doorway is the same room again, with you standing in it, your back turned.*
 - **Fits:** the Shambler (impossible geometry); the Lesser Rakshasa (illusion); the Mare family (dream logic); the Lantern Man (it leads
   you in circles); the Kage-onna and the Borrowed Shadow (one of you too many: the weakest).
-- **Place:** in a room with a door. The board's own doorway, with a leaf of the clue's own (`ownLeaf`), standing open into the room.
-- **How did it get there?** Nothing was brought: the way out comes back in. The floor is worn to the door by somebody who kept trying it.
+- **Place:** in a room with a door. The board's own doorway, with a leaf of the clue's own (`ownLeaf`), for the scene.
+- **How did it get there?** Nothing was brought: the way out comes back in, for a moment. It was only ever in their head (designer, 2026-12-31).
 - **Picture:** through the doorway the same room again, and whoever is in it, from behind; and the next. It is the real room, drawn again
   from as far behind the camera as the rooms are apart (`roomView`, 4.2 m), each through its own doorway, the deepest first. Each room is
   darker and greyer than the last, the damp coming in from its frame.
-- **Never:** a glow or a colour round it; a face (their back is always turned); anyone in there who isn't out here.
-- **Beat:** 13 seconds: the farther room goes dark a moment. Shut, the door doesn't stay shut.
-- **Finding it** (`Find_Repeat`, `findRepeat`): they open the door on somebody with their back turned; they lift a hand, and so do all of them.
-  The farthest room goes dark, then the next, then the nearest, and they throw the door shut. A locked door stays shut (the rules): a panel of
-  it is split out, and the same is seen through the hole.
-- **Cost:** 52 triangles (155 locked) and up to 6 draw calls of its own, no textures; but each room is the town drawn again (about 100 draw calls): 3 in the
-  scene, 2 on the board and not every frame, one fewer without shadows. Only while it is in view.
+- **Never:** a glow or a colour round it; a face (their back is always turned); anyone in there who isn't out here; whoever finds it
+  puzzled (no hand to the head): they are tense, and ready for it.
+- **On the board:** nothing stays (`passing`): the door is the ordinary door again.
+- **Finding it** (`Find_Repeat`, `findRepeat`): they open the door on somebody with their back turned, start, and brace, the light out and a hand
+  ready; so do all of them. The farthest room goes dark, then the next, and the door slams of itself. They snatch it open: only what is
+  really there. A locked door stays shut (the rules): they see it through a panel split out of it, and when it has gone dark the door is whole.
+- **Cost:** 52 triangles (155 locked) and up to 6 draw calls of its own, no textures; but each room is the town drawn again (about 100 draw
+  calls): 3 of them, 2 without shadows, and only during the scene.
 
 ### PL Wandering Lights · `marshLights` · 4 sets
 *Pale lights bobbing low over wet ground; a dropped flashlight on the path, still on.*

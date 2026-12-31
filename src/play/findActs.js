@@ -305,32 +305,41 @@ function findBarricade(kit) {
   };
 }
 
-// A Doorway That Repeats: they pull the door open, and somebody is standing in there with their back turned. They lift a hand;
-// so does that one, and the one beyond. Then the farthest room goes dark, and the next, and they throw the door shut on it.
+// A Doorway That Repeats: the door open, and somebody stands in there with their back turned. They go tense, ready for it, and so does
+// that one, and the one beyond. The farthest room goes dark, then the next, and the door slams of itself. They snatch it open again:
+// the ordinary room. (Designer, 2026-12-31: as if it had been a hallucination.) A locked door stays shut (the rules): they see it through a
+// panel split out of it, and then the panel is whole.
 // (What is in there is the room itself, drawn again: render/clues/repeatingDoor.js. So nobody in it needs to be acted.)
 function findRepeat(kit) {
-  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), hand = new THREE.Vector3(), on = new THREE.Vector3();
-  const walk = show.locked ? [[stop.x, stop.z], [0.12, 0.95], [0.1, 1.0], [0.14, 1.3]] : [[stop.x, stop.z], [0.62, 1.95], [0.6, 1.55], [0.2, 0.98]];
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), hand = new THREE.Vector3(), on = new THREE.Vector3(), here = [stop.x, stop.z];
+  // Where they are: at the door; back with it as it opens; facing what's there; at the door again; back with it; and looking through.
+  const walk = show.locked ? [here, [0.12, 0.95], [0.16, 1.2], [0.36, 0.95], [0.4, 1.05], [0.3, 1.15]] : [here, [0.62, 1.95], [0.58, 1.6], here, [0.62, 1.95], [0.5, 1.6]];
+  const moves = [[ev.pull, ev.let + 0.15], [ev.let + 0.25, ev.see + 0.35], [ev.shut + 0.2, ev.grab], [ev.yank, ev.wide], [ev.wide + 0.25, ev.ease]];
   let beat = null;
-  Object.assign(show, { beat: 0, open: 0, lights: [1, 1, 1], torch: 0, shake: 0, zoom: 0, close: null });
+  Object.assign(show, { beat: 0, open: 0, gone: false, lights: [1, 1, 1], torch: 0, shake: 0, zoom: 0, close: null });
   return (dt, t) => {
     if (kit.leading) { come(kit, t); torch(null, 0, 0); return; }
     show.beat = t;
     kit.once('pull', () => { kit.sound(show.locked ? 'atk-tug' : 'door-creak', { gain: 0.9 }); });
-    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); });
-    kit.once('third', () => { kit.sound('atk-gasp', { gain: 0.5 }); });
+    kit.once('see', () => { kit.sound('atk-gasp', { gain: 0.5 }); beat = kit.sustain('heartbeat', { gain: 0.5 }); });
     kit.once('shut', () => { kit.sound('door-bash', { gain: 1 }); });
-    if (t > kit.len() - 0.5) beat?.stop(0.8);
-    const at = [...walk[0]]; [[ev.pull, ev.let + 0.15], [ev.let + 0.25, ev.see + 0.35], [ev.slam - 0.1, ev.shut + 0.2]].forEach(([a, b], i) => { const q = over(t, a, b); at[0] += (walk[i + 1][0] - at[0]) * q; at[1] += (walk[i + 1][1] - at[1]) * q; });
-    kit.place(stop.z - at[1], 0, show.locked ? 0 : 0.25 * over(t, ev.pull, ev.let) * (1 - over(t, ev.let, ev.see)), true, stop.x - at[0]);
+    kit.once('yank', () => { kit.sound('atk-tug', { gain: 0.9 }); if (!show.locked) kit.sound('door-creak', { gain: 0.8, rate: 1.7 }); });
+    if (t > ev.ease) beat?.stop(0.8);
+    const at = [...walk[0]]; moves.forEach(([a, b], i) => { const q = over(t, a, b); at[0] += (walk[i + 1][0] - at[0]) * q; at[1] += (walk[i + 1][1] - at[1]) * q; });
+    kit.place(stop.z - at[1], 0, show.locked ? 0 : 0.25 * (over(t, ev.pull, ev.let) * (1 - over(t, ev.let, ev.see)) + over(t, ev.yank, ev.wide) * (1 - over(t, ev.wide, ev.ease))), true, stop.x - at[0]);
     kit.where('R', hand);
+    // The door: as far as their hand has it, and on by its own weight; shut by nobody; and open again, at a pull.
     const held = clamp(Math.atan2(stop.z - hand.z - 0.15, stop.x - hand.x + 0.6) / 0.8) * 0.8;
-    show.open = show.locked || t < ev.pull ? 0 : Math.max(held * over(t, ev.pull, ev.pull + 0.15) * (1 - over(t, ev.let, ev.let + 0.2)), show.swing * over(t, ev.pull, ev.see)) * (1 - clamp((t - ev.slam) / (ev.shut - ev.slam)) ** 1.7);
+    const pulled = (from, let_, to) => (t < from ? 0 : Math.max(held * over(t, from, from + 0.1) * (1 - over(t, let_, let_ + 0.2)), show.swing * over(t, from, to)));
+    show.open = show.locked ? 0 : t < ev.shut ? pulled(ev.pull, ev.let, ev.see) * (1 - clamp((t - ev.slam) / (ev.shut - ev.slam)) ** 2) : pulled(ev.yank, ev.yank + 0.2, ev.wide);
+    show.gone = t >= ev.shut;
     // The rooms go dark, the farthest first; each flickers once as it goes.
     show.lights = [ev.third, ev.second, ev.first].map((e) => { const q = t - e; return q < 0 ? 1 : q < 0.06 ? 0.15 : q < 0.13 ? 0.7 : 0.0; });
-    const since = t - ev.shut; show.shake = since < 0 || show.locked ? 0 : 0.5 * Math.exp(-since * 8);
-    const k = over(t, 0, 0.3), inside = show.locked && t > ev.see - 0.15 && t < ev.slam;
-    on.set(0.3, 1.0, 0.1).lerp(beam.set(0, 1.15, show.locked ? 0.1 : -1.6), over(t, ev.let, ev.see)).lerp(beam.set(0.1, 1.1, 0.1), over(t, ev.slam, ev.shut));
+    const since = t - ev.shut; show.shake = since < 0 ? 0 : 0.6 * Math.exp(-since * 7);
+    const inside = show.locked && t > ev.see - 0.15 && t < ev.shut;
+    // (Their light goes with it, a moment, when it slams.)
+    const k = over(t, 0, 0.3) * (since > 0 && since < 0.09 ? 0.25 : 1), deep = show.locked ? 0.1 : -1.6;
+    on.set(0.3, 1.0, 0.1).lerp(beam.set(0, 1.15, deep), over(t, ev.let, ev.see)).lerp(beam.set(0.15, 1.1, 0.1), over(t, ev.slam, ev.shut)).lerp(beam.set(-0.25, 0.9, deep), over(t, ev.yank + 0.1, ev.wide)).lerp(beam.set(0.35, 1.2, deep), over(t, ev.wide + 0.2, ev.ease + 0.3));
     show.torch = k * (0.5 + 0.5 * over(t, ev.slam, ev.shut));
     show.close = show.beyond; show.zoom = show.locked ? (inside ? 1 : 0) : 0.96 * over(t, ev.pull + 0.1, ev.see + 0.2);
     torch(beam.set(stop.x - on.x, on.y, stop.z - on.z), 0, k, inside ? 0 : 0.45);

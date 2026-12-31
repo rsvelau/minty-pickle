@@ -7,11 +7,12 @@
 // (designer: "will it be weird ... for the room behind to be normal and clean?"), so nothing here goes under the door or points
 // through it, and nothing is written on it. No blood (it is years old), no body. True of every holder: a swarm, a plague, a hunger
 // that tape doesn't stop.
+import { HALF_T as FACE, RAIL_OUT } from '../doorSize.js';
 import * as THREE from 'three';
 import { clamp01, step, mix, fbm, noise, lin, bakeRelief, reliefGeometry, reliefMaterial } from './relief.js';
 
 // The board's leaf (render/board.js), in metres: u along it from the hinge, v up it (see lockedClaws.js).
-const LEAF_W = 1.2, FACE = 0.105, RAIL_OUT = 0.021, RAILS = [[0.617, 0.687], [1.441, 1.511]], RAIL_U = [0.168, 1.032];
+const LEAF_W = 1.2, RAILS = [[0.617, 0.687], [1.441, 1.511]], RAIL_U = [0.168, 1.032];
 const W = 2.04, D = 1.19, MID = 1.04;            // the patch: x runs down the door from its top, z across it (toward the hinge)
 const TAU = Math.PI * 2, rnd = (i, n) => noise(i * 13.7 + 0.5, n * 9.1 + 0.5);
 const seg = (u, v, a, b, c, d) => { const x = c - a, y = d - b, t = clamp01(((u - a) * x + (v - b) * y) / (x * x + y * y)); return [Math.hypot(u - a - x * t, v - b - y * t), t]; };
@@ -215,10 +216,10 @@ export const sealedFlies = {
     const T = litter(c); T.pos.length = T.col.length = 0;
     for (const [i, v] of [1.80, 0.98, 0.30].entries()) for (const side of [-1, 1]) {
       const y = side < 0 ? v : v + [-0.03, 0.05, -0.03][i], e = side < 0 ? 0 : LEAF_W, hex = ['#5f5236', '#54482f', '#463c27'][i];
-      if (shut) T.strip([[e - side * 0.19, y, f * 0.112], [e - side * 0.165, y, f * 0.187], [e + side * (0.03 + 0.06 * rnd(i, 90 + side)), y + 0.004, f * 0.189]], HALF, hex);
+      if (shut) T.strip([[e - side * 0.19, y, f * (FACE + 0.007)], [e - side * 0.165, y, f * 0.187], [e + side * (0.03 + 0.06 * rnd(i, 90 + side)), y + 0.004, f * 0.189]], HALF, hex);
       else if (side > 0) T.strip([[e - 0.03, y, f * (FACE + 0.008)], [e + 0.02, y - 0.012, f * (FACE + 0.03)], [e + 0.045, y - 0.06 - 0.03 * i, f * (FACE + 0.055)], [e + 0.03, y - 0.13 - 0.04 * i, f * (FACE + 0.05)]], HALF * 0.9, hex);
     }
-    T.rag(0.02, 0.68, 0.115, f * 0.2, 0.062, 8, 31, ['#4d4130', '#3b3123', '#574a36']); T.rag(0.56, 1.18, 0.12, f * 0.205, 0.055, 7, 47, ['#3a3f3c', '#2b302e', '#474b45']);
+    T.rag(0.02, 0.68, 0.115, f * (FACE + 0.095), 0.062, 8, 31, ['#4d4130', '#3b3123', '#574a36']); T.rag(0.56, 1.18, 0.12, f * (FACE + 0.1), 0.055, 7, 47, ['#3a3f3c', '#2b302e', '#474b45']);
     { const o = k.add(c.leaf, T.geo(), paper); o.castShadow = false; o.renderOrder = 3.2; }
     const flies = swarm(f), black = k.add(c.leaf, flies.g, k.ground(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
     black.castShadow = false; black.renderOrder = 4;

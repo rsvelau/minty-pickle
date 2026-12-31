@@ -19,6 +19,7 @@ import { BUILDING_TYPES, buildingTypes, frontDoor, roomIds, roomTypes, typeAt } 
 import { anyDoor } from '../game/doors.js';
 import { flickerize } from './dread.js';
 import { DOOR_AJAR, doorInward, doorLeafPose } from './doorPose.js';
+import { KNOB_OUT, LEAF_T, RAIL_OUT } from './doorSize.js';
 import { colLabel, parseEdgeKey, isLandmark, FOLLOW_GROUND } from '../core/state.js';
 import { m } from '../core/scale.js';
 import { BASE, BED_H, DECK_T, DECK_TOP, DOOR_H, DOOR_W, FLOOR_H, PALETTE, RAIL_H, SUB_LOOK, TILE, WALL_FULL, HOME_WALL, WALL_LOW, WALL_T, WATER_Y, grid, hoverIndex, rand32, ui } from '../app/config.js';
@@ -531,7 +532,7 @@ export function refreshPropsAndWalls() {
   // A door a monster has been bashing (`frac` 0..1 of its health gone): pale
   // splintered gashes across it, more the worse it is, and splinters on the floor either
   // side. Placed from the edge key so they don't jump between redraws.
-  const damage = (k, cx, cz, vertical, open, y0, y1, frac) => {
+  const damage = (k, cx, cz, vertical, open, y0, y1, frac, deep = WALL_T * 1.6) => {
     let seed = [...k].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) || 1;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const room = frames.instanceMatrix.count - nf;
@@ -540,7 +541,7 @@ export function refreshPropsAndWalls() {
       // Short enough, and near enough the middle, to stay on the door.
       const along = (rnd() - 0.5) * open * 0.3;
       const mid = FLOOR_H + y0 + (y1 - y0) * (0.3 + rnd() * 0.45);
-      board(cx, cz, along, mid, open * (0.3 + rnd() * 0.2), m(0.045), WALL_T * 1.6, vertical, (rnd() - 0.5) * 2, '#c9a476'); // raw, pale wood where it split
+      board(cx, cz, along, mid, open * (0.3 + rnd() * 0.2), m(0.045), deep, vertical, (rnd() - 0.5) * 2, '#c9a476'); // raw, pale wood where it split
     }
     const chips = Math.min(frames.instanceMatrix.count - nf, Math.ceil(frac * 6));
     for (let c = 0; c < chips; c++) {
@@ -697,16 +698,16 @@ export function refreshPropsAndWalls() {
       const yaw = (vertical ? Math.PI / 2 : 0) + (sign < 0 ? Math.PI : 0) + 0.22;
       tmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, yaw).multiply(flat);
       tmpMatrix.compose(
-        tmpPos.set(cx + (vertical ? 0.08 * sign : 0), FLOOR_H + EY + 0.028, cz + (vertical ? 0 : 0.08 * sign)),
+        tmpPos.set(cx + (vertical ? 0.08 * sign : 0), FLOOR_H + EY + m(LEAF_T) / 2 + 0.004, cz + (vertical ? 0 : 0.08 * sign)),
         tmpQuat,
-        tmpScale.set(DOOR_W * 0.92, leafH, 0.05),
+        tmpScale.set(DOOR_W * 0.92, leafH, m(LEAF_T)),
       );
       doorLeaves.setMatrixAt(nd++, tmpMatrix);
       const along = -DOOR_W / 2 + 0.03;
       tmpMatrix.compose(
         tmpPos.set(cx + (vertical ? 0 : along), FLOOR_H + EY + leafH * 0.3, cz + (vertical ? along : 0)),
         tmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, vertical ? Math.PI / 2 : 0),
-        tmpScale.set(0.07, leafH * 0.6, 0.06),
+        tmpScale.set(0.07, leafH * 0.6, m(LEAF_T)),
       );
       frames.setMatrixAt(nf, tmpMatrix);
       frames.setColorAt(nf++, tmpColor.set('#5a4030'));
@@ -739,13 +740,13 @@ export function refreshPropsAndWalls() {
     tmpMatrix.compose(
       tmpPos.set(pose.hx + pose.dx * DOOR_W / 2, FLOOR_H + EY, pose.hz + pose.dz * DOOR_W / 2),
       tmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, pose.angle),
-      tmpScale.set(DOOR_W * 0.98, leafH, WALL_T * 0.6),   // thinner than the wall: a shut leaf never shares its faces
+      tmpScale.set(DOOR_W * 0.98, leafH, m(LEAF_T)),
     );
     doorLeaves.setMatrixAt(nd++, tmpMatrix);
     const rail = Math.min(m(0.07), leafH * 0.08);
-    onLeaf(DOOR_W / 2, leafH * 0.3, DOOR_W * 0.72, rail, WALL_T * 0.72, DOOR_RAIL);
-    onLeaf(DOOR_W / 2, leafH * 0.7, DOOR_W * 0.72, rail, WALL_T * 0.72, DOOR_RAIL);
-    if (leafH > m(1.1)) onLeaf(DOOR_W - m(0.14), m(0.95), m(0.09), m(0.09), WALL_T * 1.1, '#c9a23a');   // the knob, on both faces
+    onLeaf(DOOR_W / 2, leafH * 0.3, DOOR_W * 0.72, rail, m(LEAF_T + 2 * RAIL_OUT), DOOR_RAIL);
+    onLeaf(DOOR_W / 2, leafH * 0.7, DOOR_W * 0.72, rail, m(LEAF_T + 2 * RAIL_OUT), DOOR_RAIL);
+    if (leafH > m(1.1)) onLeaf(DOOR_W - m(0.14), m(0.95), m(0.09), m(0.09), m(2 * KNOB_OUT), '#c9a23a');   // the knob, on both faces
     own[1][2] = nf;
     // The casing: two jambs and a head, standing a little proud of the wall on both faces.
     const top = Math.min(DOOR_H, H);
@@ -785,7 +786,7 @@ export function refreshPropsAndWalls() {
       }
     }
     // Only a shut door shows it (an open or ajar one is never bashed).
-    if (underAttack) damage(k, cx, cz, vertical, DOOR_W, 0, Math.min(DOOR_H, H), bashed.get(k));
+    if (underAttack) damage(k, cx, cz, vertical, DOOR_W, 0, Math.min(DOOR_H, H), bashed.get(k), m(LEAF_T + 4 * RAIL_OUT));
   }
   // Levelled buildings on slopes: stone foundation where the ground outside
   // is lower, retaining wall where it is higher (the building is dug in).

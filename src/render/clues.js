@@ -28,6 +28,7 @@
 //                      c.sub                 what the space's ground is ('street', 'beach', 'cemetery'...)
 // A clue redesigned since 2026-12-29 has a file of its own in clues/.
 // One picture for every holder: nothing here may differ by monster (the picture would name it).
+import { KNOB_OUT } from './doorSize.js';
 import * as THREE from 'three';
 import { METERS_PER_CELL } from '../core/scale.js';
 import { eyeshine } from './clues/eyeshine.js';
@@ -53,7 +54,7 @@ const GROUND = 0.1;                                 // flat props sit just above
 // The board's doors and walls (render/board.js), in metres: the leaf (1.2 m wide, its handle), how far the wall's
 // face and the door's casing stand out from the middle of the edge.
 const DOOR_U = 1.2;
-const KNOB = { u: 1.06, v: 0.95, z: 0.19 };
+const KNOB = { u: 1.06, v: 0.95, z: KNOB_OUT };
 const WALL_FACE = 0.18;
 const CASING_FACE = 0.3;
 const GLASS_FACE = 0.07;   // just off the faces of a window's glass (render/board.js: WALL_T * 0.35 thick)
