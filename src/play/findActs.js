@@ -256,40 +256,51 @@ function findFrost(kit) {
   };
 }
 
-// Barricaded From Inside: the light up the pile and down to the wardrobe under it. It opens a hand's breadth, on a belt tied inside.
-// They heave; it gives; the coat that hung there comes out on them. And the light goes in, and there is nobody.
+// Barricaded From Inside: along the wall to the side of the wardrobe, and a shoulder to it. It rocks, and settles; again, and it goes.
+// They go to the door it was keeping, and pull it open; and there is its other side. (A locked one doesn't open: it is seen from beyond.)
 function findBarricade(kit) {
-  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), hand = new THREE.Vector3(), on = new THREE.Vector3();
-  const path = [[0.1, 2.25, 0.35], [0.75, 1.0, 0.6], [0.02, show.KNOB, 0.52], [0.03, show.KNOB - 0.02, 0.34], [0, 0.9, 0.75], [0, 0.35, 0.95], [0.03, 0.78, 0.06]].map((p) => new THREE.Vector3(...p));
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), hand = new THREE.Vector3(), on = new THREE.Vector3(), full = show.REST;
+  // Where they are, across the doorway and out from it: at its side; after it, as it goes; at the door; and back, as it opens.
+  const walk = [[stop.x, stop.z], [stop.x + 0.26, stop.z], [0.2, 0.86], show.locked ? [0.2, 0.86] : [0.52, 2.0]];
+  const path = [[0, 1.2, 0.5], [0.2, 2.1, 0.4], [-0.3, 1.25, 0.6], [1.6, 0.35, 0.7], [0.42, 1.0, 0.1], [-0.3, 1.1, 0.62]].map((q) => new THREE.Vector3(...q));
+  const puffs = [[0.7, 1.15, 0.5], [1.5, 1.2, 0.7], [2.2, 1.0, 0.6], [1.1, 0.7, 0.4]].map(([x, z, r]) => { const o = kit.glow(softBall(r), 0x8a7c66); o.position.set(stop.x - x, 0.12, stop.z - z); kit.root.add(o); return o; });
   let beat = null;
-  Object.assign(show, { beat: 0, pull: 0, open: 0, fall: 0, zoom: 0, torch: [0, 0, 0, 0] });
+  Object.assign(show, { beat: 0, over: 0, flung: 0, dropped: 0, shift: 0, open: 0, shake: 0, zoom: 0, close: null, torch: [0, 0, 0, 0] });
   return (dt, t) => {
-    const back = kit.leading ? 0 : 0.42 * over(t, ev.fall, ev.off + 0.3);
-    come(kit, t, back);
-    if (kit.leading) { torch(null, 0, 0); return; }
+    if (kit.leading) { come(kit, t); torch(null, 0, 0); return; }
     show.beat = t;
-    kit.once('hand', () => { kit.sound('atk-budge-wood', { gain: 0.35 }); });
-    kit.once('tug', () => { kit.sound('door-creak', { gain: 0.6 }); kit.sound('atk-tug', { gain: 0.45 }); });
-    kit.once('peek', () => { beat = kit.sustain('heartbeat', { gain: 0.5 }); });
-    kit.once('snap', () => { kit.sound('sheets-tear', { gain: 0.9 }); kit.sound('atk-budge-wood', { gain: 0.9 }); });
-    kit.once('fall', () => { kit.sound('atk-gasp', { gain: 0.95 }); kit.sound('rustle', { gain: 0.9 }); });
-    kit.once('down', () => { kit.sound('atk-land-floor', { gain: 0.4 }); });
+    kit.once('shove', () => { kit.sound('atk-budge-wood', { gain: 0.9 }); });
+    kit.once('heave', () => { kit.sound('atk-slide-wood', { gain: 0.6 }); kit.sound('door-creak', { gain: 0.5 }); });
+    kit.once('thud', () => { kit.sound('wardrobe-down', { gain: 1 }); });
+    kit.once('grip', () => { beat = kit.sustain('heartbeat', { gain: 0.5 }); if (show.locked) kit.sound('atk-tug', { gain: 0.6 }); });
+    kit.once('pull', () => { kit.sound(show.locked ? 'atk-tug' : 'door-creak', { gain: 0.9 }); });
+    kit.once('seen', () => { kit.sound('atk-gasp', { gain: 0.6 }); });
     if (t > kit.len() - 0.5) beat?.stop(0.8);
-    // The door comes as far as their hand has it, till the belt holds it.
+    // The wardrobe: a rock, and back; up onto its edge, and hanging there; and over.
+    const rock = 0.075 * over(t, ev.shove, ev.shove + 0.2) * (1 - over(t, ev.shove + 0.25, ev.heave - 0.08)), up = 0.27 * over(t, ev.heave, ev.go), fall = clamp((t - ev.go) / (ev.thud - ev.go)) ** 2.4, since = t - ev.thud;
+    show.over = since < 0 ? rock + up + (full - 0.27) * fall : full - 0.05 * Math.abs(Math.sin(since * 16)) * Math.exp(-since * 7);
+    show.shift = 0.12 * over(t, ev.shove, ev.go);
+    show.flung = clamp((t - ev.thud + 0.16) / 0.62); show.dropped = clamp((t - ev.thud - 0.12) / 0.5);
+    show.shake = since < 0 ? 0 : Math.exp(-since * 6.5) + 0.35 * (since > 0.5 ? Math.exp(-(since - 0.5) * 9) : 0);
+    puffs.forEach((o, i) => { const q = clamp((since - 0.03 * i) / 1.3); o.material.opacity = since > 0 ? 0.1 * over(q, 0, 0.12) * (1 - q) : 0; o.scale.setScalar(0.5 + 1.3 * Math.sqrt(q)); });
+    // Where they are.
+    const at = [...walk[0]]; [[ev.heave, ev.thud - 0.12], [ev.turn, ev.grip - 0.1], [ev.pull, ev.wide]].forEach(([a, b], i) => { const q = over(t, a, b); at[0] += (walk[i + 1][0] - at[0]) * q; at[1] += (walk[i + 1][1] - at[1]) * q; });
+    const turn = -Math.PI / 2 * (1 - over(t, ev.turn, ev.grip - 0.2)) + (show.locked ? 0 : 0.6 * over(t, ev.pull + 0.3, ev.back));
+    kit.place(stop.z - at[1], 0, turn, true, stop.x - at[0]);
+    // The door, as far as their hand has it, and then on by its own weight.
     kit.where('R', hand);
-    if (t < ev.snap) show.pull = over(t, ev.hand, ev.tug) * Math.min(0.44, Math.asin(clamp((stop.z - hand.z - show.out - 0.07) / 0.43)));
-    show.open = over(t, ev.snap, ev.snap + 0.32);
-    show.fall = 2 * clamp((t - ev.snap - 0.04) / (ev.fall - ev.snap)) ** 1.5 + over(t, ev.off, ev.down);
-    // Up the pile, over it, and to the doors; into the gap; whatever came out; and in.
+    const hx = stop.x - hand.x + 0.6, hz = stop.z - hand.z - 0.15, held = clamp(Math.atan2(hz, hx) / 0.7) * 0.7;
+    show.open = show.locked ? 0.012 * Math.max(0, Math.sin((t - ev.grip) * 24)) * (t > ev.grip && t < ev.back ? 1 : 0)
+      : t < ev.pull ? 0 : Math.max(held * over(t, ev.pull, ev.pull + 0.15) * (1 - over(t, ev.let, ev.let + 0.2)), show.swing * over(t, ev.pull, ev.wide));
     on.copy(path[0]);
-    [[ev.see, ev.see + 0.4], [ev.see + 0.45, ev.hand], [ev.tug, ev.peek], [ev.snap, ev.snap + 0.15], [ev.off, ev.down], [ev.down + 0.15, ev.look]].forEach(([a, b], i) => on.lerp(path[i + 1], over(t, a, b)));
-    const k = over(t, 0, 0.25);
-    show.torch = [on.x, on.y, on.z, 0.85 * k];
-    beam.set(stop.x - on.x, on.y, stop.z - on.z + back);
-    torch(beam, 0, k, 1 - show.zoom);
-    // In to the gap, and what holds it; thrown back from it; and in where they were.
-    show.close = t < ev.off ? show.gap : show.within;
-    show.zoom = t < ev.off ? 0.9 * over(t, ev.tug, ev.peek) * (1 - over(t, ev.snap + 0.06, ev.snap + 0.24)) : 0.85 * over(t, ev.look - 0.25, kit.len() - 0.35);
+    [[0, 0.3], [0.35, ev.shove], [ev.go, ev.thud], [ev.turn + 0.1, ev.grip], [ev.let, ev.wide]].forEach(([a, b], i) => { if (i < 4 || !show.locked) on.lerp(path[i + 1], over(t, a, b)); });
+    const k = over(t, 0, 0.25), far = show.locked && t > ev.back;
+    // (From beyond, what light there is comes through the holes in it.)
+    show.torch = far ? [0.06, 1.15, -0.32, 1.1] : [on.x, on.y, on.z, k];
+    beam.set(stop.x - on.x, on.y, stop.z - on.z);
+    show.close = show.beyond;
+    show.zoom = show.locked ? (far ? 1 : 0) : 0.97 * over(t, ev.wide - 0.3, ev.look);
+    torch(beam, 0, k, far ? 0.4 : 1 - 0.8 * show.zoom);
     kit.lit(0xd8c8b0, 0.006 * k);
   };
 }

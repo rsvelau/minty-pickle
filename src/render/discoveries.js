@@ -420,10 +420,6 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       const y = from.y;
       root.worldToLocal(from.copy(leaf.localToWorld(hinge.set(show.reach, 0, 0)))).y = y;
       yaw += leaf.rotation.y + (anim.ctx.face < 0 ? Math.PI : 0);
-    } else if (frame === 'own') {      // (a thing standing by the edge, turned its own way: `mid` and `turn`, once it has settled)
-      follow(anim); show.settle();
-      const X = m(show.mid[0]), Z = m(show.mid[1]) - 0.5, s = Math.sin(yaw), c = Math.cos(yaw);
-      from.add(new THREE.Vector3(X * c + Z * s, 0, Z * c - X * s)); yaw += show.turn;
     } else if (anim.edgeKey) from.add(new THREE.Vector3(-Math.sin(yaw) / 2, 0, -Math.cos(yaw) / 2));
     acted.add(it);
     makeRoom();
@@ -497,20 +493,27 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
   // frames are: at a set 8 ms a slow machine would take too many frames, and the scene would be given up.
   const PAINT_MS = 8;
   let ticked = 0;
+  let unhung = new Set();
   function tick(t, hurry = false) {
     const now = performance.now(), frame = Math.min(1200, now - ticked);
     ticked = now;
     clueKit.work(hurry ? Math.max(PAINT_MS * 1.5, frame / 2) : PAINT_MS);
     holes.clear();
+    const mine = new Set();
     for (const { anim } of [...items, ...acted]) {
       const a = anim.phase + t;
       if (anim.trail) { anim.trail.born ??= t; anim.trail.mesh.count = Math.min(anim.trail.n, Math.ceil(anim.trail.n * (t - anim.trail.born) / 1.6)); }
       if (anim.edgeKey) follow(anim);
+      // (A clue with a leaf of its own in the doorway: the board takes its own away, and hangs it back once the clue has gone.)
+      if (anim.ctx?.ownLeaf && root.visible && parent.visible && doorShown.has(anim.edgeKey)) mine.add(doorShown.get(anim.edgeKey));
       if (anim.visual === 'psychic') anim.decal.scale.setScalar(0.9 * (0.85 + 0.15 * Math.sin(a * 1.5)));
       else if (anim.visual === 'spawn') { anim.decal.material.opacity = 0.6 + 0.4 * Math.sin(a * 3); anim.decal.rotation.y = t * 0.4; }
       if (anim.halo) anim.halo.material.opacity = 0.42 + 0.15 * Math.sin(a * 1.2);
       anim.clueTick?.(a);
     }
+    for (const ds of mine) ds.hang?.(false);
+    for (const ds of unhung) if (!mine.has(ds)) ds.hang?.(true);
+    unhung = mine;
   }
   // A clue on a door or a wall keeps up with the board: the leaf as it hangs now (ajar, shut, gone), and the wall's
   // height (the cut-away view lowers the walls; what hangs on them comes down with them).

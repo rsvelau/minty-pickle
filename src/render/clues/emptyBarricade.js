@@ -1,12 +1,12 @@
-// BA Barricaded From Inside (redesigned 2026-12-31). Everything in the room is stacked against its door: a wardrobe jammed into the
-// frame, a chest and an upended table to either side, a mattress, a case and a chair on top. They shut themselves in the wardrobe,
-// and tied its doors together with a belt, from inside. The belt is still tied. There is only their coat, and the shape of them, worn
-// into the back of it by however long they sat there.
-// Beat (once it has been opened): one of its doors drifts slowly to, on its bad hinge, and slowly open.
+// BA Barricaded From Inside (redesigned 2026-12-31; the designer's scene). Everything in the room is stacked against its door, a
+// wardrobe leaning on it over a heap of broken furniture. Whoever finds it puts a shoulder to the wardrobe and sends it over; then they
+// open the door, and see the side of it that was turned away: scored, gouged, and whole chunks of it gone.
+// Beat (once it has been opened): the door swings slowly on what is left of its hinges.
 //
-// How it got there: they built it themselves, then hid. How anyone got in: where the door stands ajar into the room, it has been forced,
-// and has shoved the pile back with it (the stack hangs on the leaf's own angle, `pose`). No creature moves anything; no blood, no body,
-// nothing written. True of every holder: all of them come for somebody shut in alone at night, and a wardrobe is no use against them.
+// How it got there: somebody in here heard that begin, and dragged all they had to the door. It held. They are not here all the same.
+// The marks are no one's in particular (blows, scores every way, wood torn out: never four in a row, that is CM). No blood, no body.
+// The leaf is the clue's own, in place of the board's (`ownLeaf`: render/board.js takes its own away), the same wood, so that its holes are
+// holes. It opens into this room, being barricaded from in here. A locked one stays shut: the rules say so, and it is seen from beyond.
 import * as THREE from 'three';
 import { clamp01, step, mix, fbm, noise, lin } from './relief.js';
 
@@ -14,17 +14,12 @@ const PX = 512, rnd = (i, n) => noise(i * 13.7 + 0.5, n * 9.1 + 0.5), V = (...a)
 const blend = (a, b, t) => { const k = clamp01(t); return [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]; };
 const seg = (u, v, a, b, c, d) => { const x = c - a, y = d - b, t = clamp01(((u - a) * x + (v - b) * y) / (x * x + y * y)); return Math.hypot(u - a - x * t, v - b - y * t); };
 
-// --- one texture for all of it: [x, y, w, h] in pixels ----------------------------------------------------------------------------------
-const R = { front: [0, 0, 128, 256], inside: [128, 0, 128, 256], back: [256, 0, 256, 256], wood: [0, 256, 256, 128], drawer: [256, 256, 128, 64], pale: [256, 320, 128, 64], coat: [0, 384, 192, 128], tick: [192, 384, 128, 128], plain: [320, 384, 192, 128], case: [384, 256, 128, 128] };
-const PLAIN = ['#15100c', '#6e6552', '#38261b', '#5d574c', '#8d8166', '#2c2622'];      // dark; bone and wax; belt; iron; linen; wick
-const OAK = lin('#46332a'), DEEP = lin('#1b100a'), VENEER = lin('#64503d'), RAW = lin('#8d7b60'), BLOOM = lin('#7f7868'), GREASE = lin('#0f0a07'), INNER = lin('#4a3726'), SCORE = lin('#b79a70'), WOOL = lin('#3f4038'), WORN = lin('#67624f'), SALT = lin('#7a745f');
-const TICK = lin('#7b725d'), STRIPE = lin('#3b424d'), SWEAT = lin('#5f4a25'), HIDE = lin('#4b3221');
+// --- the furniture's texture: [x, y, w, h] in pixels -------------------------------------------------------------------------------------
+const R = { front: [0, 0, 128, 256], inside: [128, 0, 128, 256], wood: [0, 256, 256, 128], drawer: [256, 256, 128, 64], pale: [256, 320, 128, 64], tick: [256, 0, 256, 256], plain: [320, 384, 192, 128], case: [384, 256, 128, 128], sack: [0, 384, 256, 128] };
+const PLAIN = ['#15100c', '#6e6552', '#38261b', '#5d574c', '#8d8166', '#2c2622'];      // dark; bone; strap; iron; linen; soot
+const OAK = lin('#46332a'), DEEP = lin('#1b100a'), VENEER = lin('#64503d'), RAW = lin('#8d7b60'), BLOOM = lin('#7f7868'), GREASE = lin('#0f0a07'), INNER = lin('#4a3726'), SALT = lin('#7a745f');
+const TICK = lin('#7b725d'), STRIPE = lin('#3b424d'), SWEAT = lin('#5f4a25'), HIDE = lin('#4b3221'), JUTE = lin('#5d5340');
 const grain = (x, y) => 0.62 * noise(x * 3, y * 46) + 0.38 * noise(x * 9 + 40, y * 130);
-// Somebody sitting with their knees drawn up, seen from the front: how far off them a spot is, in their own widths. x across from the middle, y up, metres.
-const sat = (x, y) => Math.min(Math.hypot(x / 0.1, (y - 0.86) / 0.125), seg(x, y, 0, 0.66, 0, 0.2) / 0.2, seg(x, y, -0.16, 0.6, 0.16, 0.6) / 0.11, seg(x, y, -0.17, 0.06, -0.14, 0.42) / 0.1, seg(x, y, 0.17, 0.06, 0.14, 0.42) / 0.1);
-// Nails, four to a pull, down and in to where the doors met.
-const SCORES = Array.from({ length: 15 }, (_, i) => ({ x: 0.1 + 0.75 * rnd(i, 1), y: 0.12 + 0.72 * rnd(i, 2), dx: 0.1 + 0.16 * rnd(i, 3), dy: -0.09 - 0.15 * rnd(i, 4) }));
-const scored = (u, v) => { let d = 1; for (const s of SCORES) { if (Math.abs(u - s.x) > 0.4 || Math.abs(v - s.y) > 0.32) continue; for (let f = 0; f < 4; f++) d = Math.min(d, seg(u * 0.465, v * 1.5, (s.x + f * 0.045) * 0.465, (s.y + 0.012 * Math.abs(f - 1.4)) * 1.5, (s.x + s.dx + f * 0.038) * 0.465, (s.y + s.dy) * 1.5) + 0.0016 * f); } return d; };
 const PAINT = {
   front(u, v) {      // a door from outside: two sunk panels, the varnish gone to scales, the veneer lifting off at the foot
     const pv = v > 0.52 ? (v - 0.56) / 0.36 : (v - 0.08) / 0.38, edge = Math.min(Math.min(u - 0.17, 0.83 - u) * 0.46, Math.min(pv, 1 - pv) * 0.55), g = grain(v, u), old = fbm(u * 3, v * 7, 4), scale = 0.7 * noise(u * 38 + 5 * old, v * 7) + 0.3 * noise(u * 90, v * 40);
@@ -33,48 +28,97 @@ const PAINT = {
     c = blend(c, GREASE, 0.6 * (1 - step(0.02, 0.2, Math.hypot((u - 0.93) * 0.46, (v - 0.64) * 1.5))));      // round the knob
     return c.map((q) => q * (1 - 0.62 * (1 - step(0, 0.012, Math.abs(edge)))) * (edge > 0 ? 0.84 : 1.04) * (0.6 + 0.4 * step(0, 0.12, v)));
   },
-  inside(u, v) {      // and from inside
-    const g = grain(v, u), n = scored(u, v), near = step(0.55, 1, u) * (1 - Math.abs(v - 0.52));
-    let c = blend(INNER, DEEP, 0.65 * g); c = blend(c, GREASE, 0.75 * near * step(0.3, 0.62, fbm(u * 6, v * 13, 3)));
-    c = blend(c, SCORE, (1 - step(0.0015, 0.0042, n)) * (0.6 + 0.4 * noise(u * 70, v * 90))); return c.map((q) => q * (n > 0.0042 && n < 0.0075 ? 0.5 : 1));
-  },
-  back(u, v) {      // the boards at the back, and who sat against them
-    const x = (u - 0.5) * 0.93, y = v * 1.5, plank = (u * 5) % 1, d = sat(x, y) + 0.5 * (fbm(u * 9, v * 14, 4) - 0.5) + 0.12 * (noise(u * 60, v * 90) - 0.5);
-    let c = blend(INNER, DEEP, 0.55 * grain(v * 1.5, u * 0.9 + Math.floor(u * 5) * 3)); c = blend(c, BLOOM, 0.5 * step(1.15, 1.5, d) * (1 - step(1.7, 2.7, d)) * step(0.35, 0.6, fbm(u * 8 + 5, v * 12, 3)));
-    c = blend(c, SCORE, 0.32 * (1 - step(0.03, 0.2, Math.abs(d - 1.22)))); c = blend(c, GREASE, 0.96 * (1 - step(0.75, 1.15, d)));
-    const n = scored((u * 1.9) % 1, clamp01(v * 1.15 - 0.1)); c = blend(c, SCORE, 0.75 * (1 - step(0.0015, 0.004, n)) * step(0.9, 1.3, d) * step(0.3, 0.5, v));
-    return c.map((q) => q * (plank < 0.035 ? 0.25 : 1));
-  },
+  inside(u, v) { return blend(blend(INNER, DEEP, 0.7 * grain(v, u)), BLOOM, 0.35 * step(0.55, 0.75, fbm(u * 5, v * 9, 3))); },
   wood(u, v) { const g = grain(u * 1.6, v * 0.8), old = fbm(u * 7, v * 5 + 11, 4); let c = blend(OAK, VENEER, 0.8 * g); c = blend(c, DEEP, 0.7 * step(0.5, 0.75, old)); c = blend(c, BLOOM, 0.4 * step(0.6, 0.75, fbm(u * 9 + 50, v * 8, 3))); return blend(c, RAW, 0.8 * step(0.86, 0.93, noise(u * 14, v * 120)) * step(0.4, 0.6, old)); },
   drawer(u, v) { const e = Math.min(Math.min(u, 1 - u) * 2, Math.min(v, 1 - v)); return PAINT.wood(u, v * 0.5).map((q) => q * (e < 0.07 ? 0.2 : e < 0.14 ? 1.35 : 0.95)); },
   pale(u, v) {      // the table's top: scrubbed, ringed, burnt
     let c = blend(RAW, OAK, 0.35 + 0.6 * grain(u, v * 0.5)); for (const [x, y, r] of [[0.3, 0.4, 0.13], [0.36, 0.55, 0.13], [0.72, 0.6, 0.12]]) c = blend(c, DEEP, 0.55 * (1 - step(0.008, 0.025, Math.abs(Math.hypot(u - x, (v - y) * 0.6) - r * 0.6))) * step(0.3, 0.5, noise(u * 9, v * 9)));
     return blend(c, GREASE, 0.7 * step(0.6, 0.78, fbm(u * 6, v * 4 + 20, 3)));
   },
-  coat(u, v) {      // round it, and up it from the hem: heavy wool, its front at u 0.25, the salt come out of it at the back and under the arms
-    const w = 0.72 + 0.5 * noise(u * 190, v * 130), old = fbm(u * 8, v * 6, 4), open = Math.abs(u - 0.25); let c = blend(WOOL, WORN, 0.4 * step(0.42, 0.7, old)); c = blend(c, SALT, 0.6 * (1 - step(0.02, 0.1, Math.abs(old - 0.47 - 0.1 * (v - 0.6)))) * step(0.35, 0.7, v)); c = blend(c, SWEAT, 0.3 * step(0.86, 0.99, v));
-    if (open < 0.012 + 0.05 * step(0.6, 1, v)) c = GREASE; if (Math.abs(u - 0.29) < 0.008 && Math.abs(((v * 6) % 1) - 0.5) < 0.09 && v > 0.25 && v < 0.75) c = SALT;
-    return c.map((q) => q * w * (0.65 + 0.35 * step(0, 0.1, v)));
-  },
   tick(u, v) { const f = (v * 9) % 1, old = fbm(u * 5, v * 5 + 9, 4); let c = blend(TICK, STRIPE, f > 0.3 && f < 0.56 ? 0.85 : 0); c = blend(c, SWEAT, 0.8 * step(0.42, 0.62, old)); return blend(c, DEEP, 0.6 * step(0.62, 0.75, fbm(u * 9 + 7, v * 9, 3))); },
   plain(u, v) { return lin(PLAIN[Math.min(5, Math.floor(u * 6))]).map((q) => q * (0.75 + 0.5 * noise(u * 90, v * 40))); },
   case(u, v) { const e = Math.min(u, 1 - u, v, 1 - v), s = Math.min(Math.abs(u - 0.27), Math.abs(u - 0.73)); let c = blend(HIDE, DEEP, step(0.4, 0.7, fbm(u * 6, v * 6, 4))); c = blend(c, SALT, 0.5 * step(0.66, 0.8, noise(u * 22, v * 22))); if (s < 0.045) c = blend(DEEP, HIDE, 0.35); return c.map((q) => q * (e < 0.03 ? 0.4 : 1)); },
+  sack(u, v) { return blend(blend(JUTE, DEEP, 0.6 * step(0.4, 0.7, fbm(u * 7, v * 5, 4))), SALT, 0.3 * noise(u * 120, v * 90)).map((q) => q * (0.7 + 0.5 * noise(u * 9, v * 14))); },
 };
-function bakeAll() {
+
+// --- the door: its other side, and this one ------------------------------------------------------------------------------------------------
+// In metres, as the board makes it: u along it from its hinge, v up it.
+const WIDE = 1.176, HIGH = 2.058, HALF_T = 0.105, RAILS = [0.617, 1.441], KNOB = [1.06, 0.995];
+const OUTER = [0, 0, 288, 512], INSIDE = [288, 0, 224, 400], TORN = [288, 400, 224, 112];
+// The holes right through it, and what is gone from its edges. Wood breaks along its grain: long up and down, with splinters
+// left standing in it at the top and the foot, and short breaks across.
+const HOLES = [
+  [[0.47, 1.17], [0.485, 1.05], [0.53, 1.09], [0.545, 0.96], [0.6, 1.0], [0.63, 0.9], [0.66, 1.03], [0.73, 0.98], [0.76, 1.06], [0.82, 1.04], [0.84, 1.18], [0.81, 1.22], [0.83, 1.33], [0.785, 1.29], [0.75, 1.41], [0.72, 1.3], [0.67, 1.35], [0.635, 1.27], [0.6, 1.4], [0.565, 1.26], [0.51, 1.3]],
+  [[0.22, 0.37], [0.25, 0.27], [0.29, 0.31], [0.315, 0.2], [0.36, 0.28], [0.43, 0.25], [0.46, 0.34], [0.44, 0.4], [0.455, 0.52], [0.41, 0.46], [0.375, 0.56], [0.345, 0.45], [0.3, 0.5], [0.265, 0.43]],
+  [[0.2, 1.74], [0.225, 1.62], [0.25, 1.67], [0.28, 1.58], [0.305, 1.68], [0.35, 1.7], [0.335, 1.78], [0.35, 1.9], [0.3, 1.82], [0.27, 1.88], [0.24, 1.8]],
+];
+const EDGE = [[0, 0], [0.62, 0], [0.66, 0.13], [0.74, 0.07], [0.79, 0.21], [0.88, 0.16], [0.93, 0.05], [1.0, 0], [WIDE, 0], [WIDE, 1.3], [1.1, 1.38], [1.13, 1.45], [1.0, 1.53], [1.06, 1.6], [1.02, 1.72], [1.12, 1.76], [WIDE, 1.86], [WIDE, HIGH], [0, HIGH]];
+const LOST = [...HOLES, EDGE.slice(1, 8), EDGE.slice(9, 17)];
+const off = LOST.map((ps, k) => ps.map((p, i) => [p, ps[(i + 1) % ps.length]]).slice(0, k < HOLES.length ? undefined : -1));
+// (Farther than this from any, how far makes no difference.)
+const NEAR = 0.2, REACH = LOST.map((ps) => [0, 1].flatMap((n) => [Math.min(...ps.map((q) => q[n])) - NEAR, Math.max(...ps.map((q) => q[n])) + NEAR]));
+const toLost = (u, v) => { let d = NEAR; for (const [k, e] of off.entries()) { const [a0, a1, b0, b1] = REACH[k]; if (u < a0 || u > a1 || v < b0 || v > b1) continue; for (const [a, b] of e) d = Math.min(d, seg(u, v, a[0], a[1], b[0], b[1])); } return d; };
+// Scores, any way and any length; and the blows: short, wide, and deep.
+const SCORES = Array.from({ length: 58 }, (_, i) => { const a = -Math.PI / 2 + (rnd(i, 5) - 0.5) * 2.5, l = 0.12 + 0.5 * rnd(i, 6) ** 2, u = 0.06 + 1.05 * rnd(i, 1), v = 0.2 + 1.75 * rnd(i, 2); return { u, v, x: u + Math.cos(a) * l, y: v + Math.sin(a) * l, w: 0.0025 + 0.0045 * rnd(i, 3), deep: 0.35 + 0.5 * rnd(i, 4) }; });
+const BLOWS = Array.from({ length: 17 }, (_, i) => { const a = rnd(i, 25) * Math.PI, l = 0.04 + 0.1 * rnd(i, 26), u = 0.1 + 0.95 * rnd(i, 21), v = 0.25 + 1.55 * rnd(i, 22); return { u, v, x: u + Math.cos(a) * l, y: v + Math.sin(a) * l, w: 0.014 + 0.022 * rnd(i, 23), deep: 1 }; });
+// (Below nought: a score, not a blow.)
+const depthAt = (u, v, d) => { let h = 0; for (const s of SCORES) { if (u < Math.min(s.u, s.x) - 0.02 || u > Math.max(s.u, s.x) + 0.02 || v < Math.min(s.v, s.y) - 0.02 || v > Math.max(s.v, s.y) + 0.02) continue; const q = seg(u, v, s.u, s.v, s.x, s.y); if (q < 0.02) h = Math.max(h, s.deep * (1 - step(0.35 * s.w, s.w * 1.3, q))); } const line = h; for (const s of BLOWS) { if (Math.abs(u - s.u) > 0.2 || Math.abs(v - s.v) > 0.2) continue; const q = seg(u, v, s.u, s.v, s.x, s.y) + 0.012 * (noise(u * 60, v * 22) - 0.5); h = Math.max(h, 1 - step(0.2 * s.w, s.w, q)); } h = Math.max(h, 1.1 * (1 - step(0.0, 0.105, d + 0.07 * (noise(u * 70, v * 9) - 0.5)))); return h > line ? h : -h; };
+const LEAF = lin('#8a5a34'), LEAF_DARK = LEAF.map((q) => q * 0.4), PULP = lin('#a98a5e'), STAIN = lin('#3a281a');
+const bareLeaf = (u, v) => LEAF.map((q) => q * (0.86 + 0.22 * grain(v * 0.7, u)));
+// How deep the far side is cut, a row at a time, kept: each spot is lit by the ones above and beside it.
+function cutRows() {
+  const rows = new Map();
+  return (i, j, w, h) => {
+    if (!rows.has(j)) { rows.delete(j - 2); const row = new Float32Array(w + 1), v = (j + 0.5) / h * HIGH; for (let n = 0; n <= w; n++) { const u = (n + 0.5) / w * WIDE; row[n] = depthAt(u, v, toLost(u, v)); } rows.set(j, row); }
+    return rows.get(j)[i];
+  };
+}
+function paintDoor(name, i, j, w, h, cut) {
+  if (name === 'torn') { const u = i / w, v = j / h; return blend(PULP, STAIN, 0.75 * noise(u * 6, v * 60) + 0.35 * noise(u * 30, v * 9)).map((q) => q * 0.72); }
+  const u = i / w * WIDE, v = j / h * HIGH;
+  if (name === 'inside') { const d = toLost(u, v); const crack = 1 - step(0.0, 0.05, d + 0.05 * (noise(u * 60, v * 8) - 0.5)); return blend(bareLeaf(u, v), PULP, 0.85 * crack * noise(u * 90, v * 12)); }
+  const x = Math.floor(i), y = Math.floor(j), raw = cut(x, y, w, h), at = Math.abs(raw), up = Math.abs(cut(x, y + 1, w, h)), across = Math.abs(cut(x + 1, y, w, h));
+  const fibre = noise(u * 150, v * 14), old = fbm(u * 5, v * 4, 4);
+  let c = blend(bareLeaf(u, v), LEAF_DARK, 0.7 * step(0.45, 0.75, old)); c = blend(c, blend(PULP, STAIN, 0.15 + 0.7 * fibre), step(0.12, 0.5, at)); c = blend(c, GREASE, 0.55 * step(0.75, 1.05, at) * (1 - fibre)); if (raw < 0) c = blend(c, GREASE, 0.7 * step(0.3, 0.6, at));      // (a score is dark at the bottom, pale at its lips)
+  const slope = clamp01(1 + 0.75 * (up - at) - 0.5 * (across - at)) * (1 + 0.5 * Math.max(0, at - up)); return c.map((q) => q * mix(0.35, 1, slope));
+}
+function bake(paints) {
   const data = new Uint8Array(PX * PX * 4), map = new THREE.DataTexture(data, PX, PX, THREE.RGBAFormat);
   map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4;
   function* paint() {
-    for (const [name, [x, y, w, h]] of Object.entries(R)) for (let j = 0; j < h; j++) {
-      for (let i = 0; i < w; i++) { const o = ((y + j) * PX + x + i) * 4, c = PAINT[name]((i + 0.5) / w, (j + 0.5) / h); for (let n = 0; n < 3; n++) data[o + n] = 255 * (c[n] <= 0.0031308 ? c[n] * 12.92 : 1.055 * Math.min(1, c[n]) ** (1 / 2.4) - 0.055); data[o + 3] = 255; }
-      if (j % 4 === 3) yield;
+    for (const [[x, y, w, h], fn] of paints) for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) { const o = ((y + j) * PX + x + i) * 4, c = fn(i + 0.5, j + 0.5, w, h); for (let n = 0; n < 3; n++) data[o + n] = 255 * (c[n] <= 0.0031308 ? c[n] * 12.92 : 1.055 * Math.min(1, c[n]) ** (1 / 2.4) - 0.055); data[o + 3] = 255; }
+      yield;
     }
     map.needsUpdate = true;
   }
   return { map, work: paint() };
 }
-const inR = (name, u, v) => { const [x, y, w, h] = R[name]; return [(x + 1.5 + clamp01(u) * (w - 3)) / PX, (y + 1.5 + clamp01(v) * (h - 3)) / PX]; };
+const bakeAll = () => bake(Object.entries(R).map(([name, r]) => [r, (i, j, w, h) => PAINT[name](i / w, j / h)]));
+const bakeDoor = (cut = cutRows()) => bake([[OUTER, 'outer'], [INSIDE, 'inside'], [TORN, 'torn']].map(([r, name]) => [r, (...a) => paintDoor(name, ...a, cut)]));
+const into = ([x, y, w, h], u, v) => [(x + 1.5 + clamp01(u) * (w - 3)) / PX, (y + 1.5 + clamp01(v) * (h - 3)) / PX];
+const inR = (name, u, v) => into(R[name], u, v);
 
-// --- pieces ---------------------------------------------------------------------------------------------------------------------------------
+// The leaf, hinged at the origin and running along +x, this room's face at +z.
+function leafGeometry() {
+  const shape = new THREE.Shape(EDGE.map(([u, v]) => new THREE.Vector2(u, v)));
+  shape.holes = HOLES.map((h) => new THREE.Path([...h].reverse().map(([u, v]) => new THREE.Vector2(u, v))));
+  const g = new THREE.ExtrudeGeometry(shape, { depth: HALF_T * 2, bevelEnabled: false }).translate(0, 0, -HALF_T), p = g.attributes.position, n = g.attributes.normal, uv = [];
+  for (let i = 0; i < p.count; i++) uv.push(...(n.getZ(i) < -0.5 ? into(OUTER, p.getX(i) / WIDE, p.getY(i) / HIGH) : n.getZ(i) > 0.5 ? into(INSIDE, p.getX(i) / WIDE, p.getY(i) / HIGH) : into(TORN, (p.getX(i) * 2.3 + p.getY(i) * 1.7) % 1, p.getZ(i) / 0.21 + 0.5)));
+  const pos = [...p.array], nor = [...n.array], col = new Array(pos.length).fill(1);
+  const tri = (a, b, c, tone, where) => { const q = V().subVectors(b, a).cross(V().subVectors(c, a)).normalize(); for (const [k, x] of [a, b, c].entries()) { pos.push(x.x, x.y, x.z); nor.push(q.x, q.y, q.z); uv.push(...where[k]); col.push(...tone); } };
+  const box = (x, y, z, w, h, d, tone) => { const b = new THREE.BoxGeometry(w, h, d).toNonIndexed().translate(x, y, z).attributes.position, at = (i) => V(b.getX(i), b.getY(i), b.getZ(i)), k = into(INSIDE, 0.9, 0.5); for (let i = 0; i < b.count; i += 3) tri(at(i), at(i + 1), at(i + 2), tone, [k, k, k]); };
+  // Its rails (the lower one broken out of the far side), and the knob.
+  const dark = [0.34, 0.36, 0.44]; for (const y of RAILS) box(0.6, y + 0.035, HALF_T + 0.011, 0.86, 0.07, 0.022, dark);
+  box(0.6, RAILS[1] + 0.035, -HALF_T - 0.011, 0.86, 0.07, 0.022, dark); box(0.27, RAILS[0] + 0.035, -HALF_T - 0.011, 0.2, 0.07, 0.022, dark); box(0.98, RAILS[0] + 0.028, -HALF_T - 0.02, 0.1, 0.06, 0.022, dark);
+  for (const z of [-1, 1]) box(KNOB[0], KNOB[1], z * 0.15, 0.09, 0.09, 0.085, [2.6, 3.0, 1.2]);
+  // Splinters, standing out of the holes into the room, and hanging off the far side.
+  LOST.forEach((ps, k) => ps.forEach(([u, v], i) => { if (rnd(k, i + 40) < 0.35) return; const cu = ps.reduce((q, x) => q + x[0], 0) / ps.length, cv = ps.reduce((q, x) => q + x[1], 0) / ps.length, z = rnd(k, i) < 0.6 ? 1 : -1, l = 0.05 + 0.1 * rnd(k, i + 9), a = V(u, v - 0.014, z * HALF_T * 0.9), b = V(u, v + 0.014, z * HALF_T * 0.9), c = V(u + (cu - u) * 0.5, v + (cv - v) * 0.35 + 0.03 * (rnd(k, i + 5) - 0.5), z * (HALF_T + l)); tri(a, b, c, [1.2, 1.2, 1.2], [into(TORN, 0.1, 0.1), into(TORN, 0.1, 0.3), into(TORN, 0.7, 0.2)]); }));
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return out;
+}
+
+// --- the furniture ------------------------------------------------------------------------------------------------------------------------
 function joiner(flip = 1) {
   const pos = [], uv = [], col = [], ix = [];
   let n = 0, M = new THREE.Matrix4();
@@ -105,6 +149,8 @@ function joiner(flip = 1) {
       if (ends !== null) for (const [e, o] of [[0, 1], [L.length - 1, -1]]) for (let s = 0; s < sides; s += 2) { const g = rings[e], c = L[e], q = [c.clone(), g[s].clone(), g[s + 1].clone(), g[Math.min(sides, s + 2)].clone()], u = inR('plain', (ends + 0.5) / 6, 0.5); if (o > 0) q.reverse(); quad(q, [u, u, u, u], [0.5, 0.75, 0.75, 0.75].map((x) => x * tone)); }
       return this;
     },
+    // How many corners so far: where the next piece begins.
+    get count() { return pos.length / 3; },
     done() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; },
   };
 }
@@ -115,145 +161,97 @@ function chair(j) {      // on its feet at the origin, its back at -z
   j.box(0.33, 0.02, 0.02, 0, 0.2, 0.17, 0.8, {}, 'lr');
 }
 
-// The wardrobe, its back on z = 0, in metres: its doors meet at x = 0 in the plane z = DEEPTH.
-const CLEAR = 0.21;      // from the middle of the board's leaf: its knob stands out that far
-const HALF = 0.49, DEEPTH = 0.5, TALL = 1.78, SILL = 0.17, DOOR = [0.465, 1.5], HINGE = 0.468, KNOB = 1.13;
-function stack(side) {      // side: +1, the chest stands at its +x; -1: at its -x
-  const j = joiner(side);
-  j.at().box(0.98, SILL, 0.5, 0, SILL / 2, 0.25, 0.75, {}, 'bd'); j.box(1.06, 0.07, 0.55, 0, TALL - 0.035, 0.27, 1.05, {}, 'b'); j.box(1.0, 0.05, 0.51, 0, TALL - 0.092, 0.25, 0.7, {}, 'bt');
-  for (const x of [-1, 1]) j.box(0.022, TALL - 0.28, 0.5, x * (HALF - 0.011), SILL + (TALL - 0.28) / 2, 0.25, 0.9, {}, 'td');
-  j.box(0.94, 1.5, 0.016, 0, SILL + 0.75, 0.012, 0.95, { f: 'back' }, 'tdlr');
-  j.tube([[-0.47, 1.6, 0.26], [0.47, 1.6, 0.26]], 0.012, 5, 3, 0.8);
-  for (const [x, r] of [[-0.3, 0.3], [0.31, -0.5]]) { j.at(x, 1.6, 0.26, 0, r + 1.5, 0); j.box(0.36, 0.012, 0.014, 0, -0.1, 0, 0.8, 1); j.box(0.01, 0.09, 0.01, 0, -0.05, 0, 0.8, 3, 'td'); }
-  // What they had with them: a quilt trodden to a nest, candle ends, a cup.
-  const nest = (u, v) => V((u - 0.5) * 0.92, SILL + 0.015 + 0.13 * Math.hypot((u - 0.5) * 2, (v - 0.45) * 1.7) ** 1.6 * (0.6 + 0.8 * noise(u * 6, v * 5 + 3)), 0.03 + v * 0.43);
-  j.at(); for (let a = 0; a < 7; a++) for (let b = 0; b < 4; b++) { const q = [[a, b + 1], [a + 1, b + 1], [a + 1, b], [a, b]]; j.quad(q.map(([u, v]) => nest(u / 7, v / 4)), q.map(([u, v]) => inR('tick', u / 7, v / 4)), q.map(([u, v]) => 0.45 + 0.75 * (nest(u / 7, v / 4).y - SILL) / 0.16)); }
-  for (const [x, z, h] of [[-0.34, 0.42, 0.05], [-0.28, 0.44, 0.025], [0.36, 0.43, 0.035]]) { j.tube([[x, SILL + 0.05, z], [x, SILL + 0.06 + h, z]], 0.019, 5, 1, 1.1, 1); j.box(0.004, 0.016, 0.004, x, SILL + 0.068 + h, z, 1, 0, 'td'); }
-  // On top: a mattress, rolled and roped, a case, and a chair on its head.
-  j.at(0, TALL + 0.145, 0.16, 0, 0, 0.02).tube([[-0.5, 0, 0], [-0.17, 0.006, 0], [0.17, -0.004, 0], [0.5, 0, 0]], 0.145, 9, 'tick', 1.05, 4);
-  for (const x of [-0.27, 0.25]) j.tube([[x, 0, 0], [x + 0.022, 0, 0]], 0.151, 9, 2, 0.9);
-  j.at(-0.2, TALL + 0.075, 0.42, 0, 0.22, 0).box(0.56, 0.15, 0.32, 0, 0, 0, 1, { f: 'case', t: 'case', b: 'case' }, 'd');
-  j.at(0.16, TALL + 0.62, 0.3, Math.PI - 0.42, 0.5, 0.16); chair(j);
-  // Beside it: the chest of drawers, one of them out, and another chair thrown on it.
-  j.at(0.95, 0, 0.39, 0, 0.06, 0).box(0.56, 0.86, 0.4, 0, 0.43, 0, 0.95, {}, 'bd'); j.box(0.62, 0.03, 0.44, 0, 0.875, 0.01, 1.05, {}, 'd');
-  for (let i = 0; i < 3; i++) { const y = 0.17 + i * 0.265, out = i === 1 ? 0.13 : 0.012; j.box(0.5, 0.235, out, 0, y, 0.2 + out / 2, i === 1 ? 1.1 : 1, { f: 'drawer', t: i === 1 ? 0 : undefined }, 'bd'); for (const x of [-0.14, 0.14]) j.box(0.045, 0.02, 0.022, x, y, 0.21 + out, 1.2, 3, 'bd'); }
-  j.at(0.74, 1.1, 0.4, 0.12, 0.35, -1.5); chair(j);
-  return j.done();
-}
-function table(side) {      // stood on its end against the wall by the door, its legs at the room. x from 0 away from the door, z out from the wall.
-  const j = joiner(-side).at(0.33, 0, 0.055, -0.07, 0, 0.03);
-  j.box(0.64, 1.12, 0.028, 0, 0.56, 0, 1, { b: 'pale' }, 'd'); for (const x of [-0.24, 0.24]) { j.box(0.02, 0.96, 0.09, x, 0.56, 0.058, 0.85, {}, 'b'); for (const y of [0.1, 1.02]) j.box(0.05, 0.05, 0.66, x, y, 0.34, 1, {}, 'b'); }
-  for (const y of [0.1, 1.02]) j.box(0.46, 0.09, 0.02, 0, y, 0.058, 0.85, {}, 'blr');
-  return j.done();
-}
-function door(s) {      // hinged at the origin; it runs to -s along x, shut; outside is +z
-  const j = joiner(s), [w, h] = DOOR; j.at();
-  const P = (x, y, z) => V(x - w, y, z), f = [[0, 0], [1, 0], [1, 1], [0, 1]];
-  j.quad(f.map(([u, v]) => P(u * w, v * h, 0.022)), f.map(([u, v]) => inR('front', 1 - u, v)), [0.9, 0.9, 1.05, 1.05]);
-  j.quad(f.map(([u, v]) => P(w - u * w, v * h, 0)), f.map(([u, v]) => inR('inside', u, v)), [0.9, 0.9, 1.05, 1.05]);
-  j.box(w, h, 0.022, -w / 2, h / 2, 0.011, 0.9, {}, 'fb');
-  for (const y of [0.12, 0.84]) for (const x of [0.085, w - 0.085]) j.box(0.012, y < 0.5 ? 0.57 : 0.54, 0.01, x - w, y + (y < 0.5 ? 0.285 : 0.27), 0.026, 1.25, {}, 'btd');
-  j.tube([[0.035 - w, KNOB - SILL, 0.02], [0.035 - w, KNOB - SILL, 0.055]], 0.018, 6, 3, 1.4, 3);
-  // Inside: a hook, and its end of the belt.
-  j.box(0.02, 0.05, 0.02, 0.06 - w, KNOB - SILL, -0.012, 1, 3, 'f'); j.quad([[0.045, 0], [0.078, 0], [0.09, -0.3], [0.056, -0.3]].map(([x, y]) => P(x, KNOB - SILL + y, -0.03)).reverse(), f.map(() => inR('plain', 2.5 / 6, 0.5)), [0.9, 0.9, 0.9, 0.9]);
-  return j.done();
-}
 
-// --- the coat: a loft along its back from hem to collar, and two sleeves -----------------------------------------------------------------------
-const ROWS = 9, ROUND = 10, ARM = 5, ROUND2 = 6, BELT = 24;
-// [y, z] of its back, hem to collar; the ends of the sleeves [x, y, z]; how thick: on its hanger, falling out, against someone, and down.
-const POSES = [
-  { back: [[0.44, 0.27], [0.72, 0.26], [1.0, 0.26], [1.28, 0.26], [1.52, 0.26]], cuff: [0.27, 0.84, 0.3], thick: 0.085 },
-  { back: [[0.4, 0.33], [0.66, 0.42], [0.92, 0.54], [1.18, 0.7], [1.38, 0.86]], cuff: [0.25, 0.95, 1.05], thick: 0.085 },
-  { back: [[0.36, 0.36], [0.6, 0.5], [0.84, 0.65], [1.06, 0.82], [1.24, 0.98]], cuff: [0.28, 0.88, 1.24], thick: 0.075 },
-  { back: [[0.29, 0.2], [0.225, 0.47], [0.075, 0.64], [0.05, 0.92], [0.045, 1.16]], cuff: [0.52, 0.03, 1.36], thick: 0.034 },
-];
-function coat() {
-  const N = (ROWS + 1) * (ROUND + 1) + 2 * (ARM + 1) * (ROUND2 + 1) + BELT, BELT0 = N - BELT, pos = new Float32Array(N * 3), uv = [], ix = [];
-  const mesh = (at, rows, round) => { for (let i = 0; i < rows; i++) for (let s = 0; s < round; s++) { const k = at + i * (round + 1) + s; ix.push(k, k + round + 1, k + 1, k + 1, k + round + 1, k + round + 2); } };
-  for (let i = 0; i <= ROWS; i++) for (let s = 0; s <= ROUND; s++) uv.push(...inR('coat', s / ROUND, i / ROWS)); mesh(0, ROWS, ROUND);
-  for (const a of [0, 1]) { const at = (ROWS + 1) * (ROUND + 1) + a * (ARM + 1) * (ROUND2 + 1); for (let i = 0; i <= ARM; i++) for (let s = 0; s <= ROUND2; s++) uv.push(...inR('coat', 0.4 + 0.5 * s / ROUND2, 0.1 + 0.75 * (1 - i / ARM))); mesh(at, ARM, ROUND2); }
-  // (And in the same mesh, the belt: six strips, `tie` below.)
-  const col = new Float32Array(N * 3).fill(1);
-  for (let i = 0; i < BELT; i++) { const knot = i > 7 && i < 16; uv.push(...inR('plain', ((i > 7 && i < 12 ? 3 : 2) + [0.2, 0.8, 0.8, 0.2][i % 4]) / 6, 0.1 + 0.8 * (i % 7) / 7)); col.fill([0.45, 0.45, 1.15, 1.15][i % 4] * (knot ? 1.5 : 1), (BELT0 + i) * 3, (BELT0 + i) * 3 + 3); if (i % 4 === 0) ix.push(...[0, 1, 2, 0, 2, 3].map((q) => BELT0 + i + q)); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(V(0, 0.8, 0.6), 2);
-  const lines = POSES.map((p) => new THREE.CatmullRomCurve3(p.back.map(([y, z]) => V(0, y, z)))), A = V(), B = V(), d = V(), nrm = V(), q = V(), across = V(1, 0, 0);
-  // fall: 0 on its hanger .. 1 out .. 2 on them .. 3 on the floor
-  return { g, belt: BELT0, set(fall, sway = 0) {
-    const i0 = Math.min(2, Math.floor(fall)), f = fall - i0, on = (t, v) => { lines[i0].getPoint(t, v); lines[i0 + 1].getPoint(t, q); return v.lerp(q, f); };
-    const thick = mix(POSES[i0].thick, POSES[i0 + 1].thick, f), flat = step(2, 3, fall), x0 = 0.05 * flat + sway;
-    let k = 0;
-    const put = (x, y, z) => { pos[k++] = x; pos[k++] = Math.max(0.012, y); pos[k++] = z; };
-    for (let i = 0; i <= ROWS; i++) {
-      const t = i / ROWS, neck = step(0.88, 1, t), wide = mix(mix(0.25, 0.19, step(0, 0.55, t)), 0.225, step(0.55, 0.85, t)) * (1 - 0.68 * neck) * (1 + 0.16 * flat), deep = thick * (1 - 0.3 * neck);
-      on(t, A); on(Math.max(0, t - 0.04), B); on(Math.min(1, t + 0.04), d).sub(B).normalize(); nrm.crossVectors(across, d).normalize();
-      for (let s = 0; s <= ROUND; s++) { const w = s / ROUND * Math.PI * 2, r = 1 + (1 - neck) * 0.16 * Math.sin(w * 3 + t * 5) * (1 - 0.6 * t), c = Math.cos(w) * wide * r, e = -Math.sin(w) * deep * r * (1 + 0.5 * flat * noise(s * 2.1, i * 1.7)); put(x0 + c, A.y + nrm.y * e, A.z + nrm.z * e); }
-    }
-    const [C0, C1] = [POSES[i0].cuff, POSES[i0 + 1].cuff];
-    for (const a of [-1, 1]) {
-      on(0.84, A); const end = V(a * mix(C0[0], C1[0], f), mix(C0[1], C1[1], f), mix(C0[2], C1[2], f)), root = V(a * 0.17, A.y, A.z); if (a > 0) end.z -= 0.22 * flat;
-      const elbow = root.clone().lerp(end, 0.5).add(V(a * (0.05 + 0.1 * flat), 0.02 * (1 - flat), 0.05 * flat)), arm = new THREE.QuadraticBezierCurve3(root, elbow, end);
-      for (let i = 0; i <= ARM; i++) { const t = i / ARM; arm.getPoint(t, B); arm.getTangent(t, d); const u = V(0, 0, 1).cross(d); if (u.lengthSq() < 0.05) u.copy(across); u.normalize(); const v = V().crossVectors(d, u); for (let s = 0; s <= ROUND2; s++) { const w = s / ROUND2 * Math.PI * 2, r = mix(0.075, 0.062, t), h = flat * 0.55; const c = Math.cos(w) * r, e = Math.sin(w) * r; put(x0 + B.x + u.x * c + v.x * e, B.y + (u.y * c + v.y * e) * (1 - h), B.z + u.z * c + v.z * e); } }
-    }
-    g.attributes.position.needsUpdate = true; g.computeVertexNormals();
-  } };
+// The wardrobe, its back on z = 0, in metres: its doors meet at x = 0 in the plane z = DEEPTH.
+const HALF = 0.49, DEEPTH = 0.5, TALL = 1.78, SILL = 0.17, DOOR = [0.465, 1.5], HINGE = 0.468;
+function wardrobeDoor(j, s) {      // hinged at the origin; it runs to -s along x, shut; outside is +z
+  const [w, h] = DOOR, X = (x) => s * (x - w), order = (q) => (s > 0 ? q : [q[1], q[0], q[3], q[2]]), f = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  j.quad(order(f.map(([u, v]) => V(X(u * w), v * h, 0.022))), order(f.map(([u, v]) => inR('front', 1 - u, v))), [0.9, 0.9, 1.05, 1.05]);
+  j.quad(order(f.map(([u, v]) => V(X(w - u * w), v * h, 0))), order(f.map(([u, v]) => inR('inside', u, v))), [0.9, 0.9, 1.05, 1.05]);
+  j.box(w, h, 0.022, -s * w / 2, h / 2, 0.011, 0.9, {}, 'fb');
+  for (const y of [0.12, 0.84]) for (const x of [0.085, w - 0.085]) j.box(0.012, y < 0.5 ? 0.57 : 0.54, 0.01, X(x), y + (y < 0.5 ? 0.285 : 0.27), 0.026, 1.25, {}, 'btd');
+  j.tube([[X(0.035), 0.96, 0.02], [X(0.035), 0.96, 0.055]], 0.018, 6, 3, 1.4, 3);
 }
+// Every piece, built where it is easy to build; and where it is: stacked (`on`: up on the wardrobe, in its frame), and after: [x, y, z, rx, ry, rz].
+const PIECES = [
+  { name: 'wardrobe', make(j) {
+    j.at().box(0.98, SILL, 0.5, 0, SILL / 2, 0.25, 0.75, {}, ''); j.box(1.06, 0.07, 0.55, 0, TALL - 0.035, 0.27, 1.05, {}, ''); j.box(1.0, 0.05, 0.51, 0, TALL - 0.092, 0.25, 0.7, {}, 'bt');
+    for (const x of [-1, 1]) j.box(0.022, TALL - 0.28, 0.5, x * (HALF - 0.011), SILL + (TALL - 0.28) / 2, 0.25, 0.9, {}, 'td');
+    j.box(0.94, 1.5, 0.016, 0, SILL + 0.75, 0.012, 0.6, { f: 'inside' }, 'tdlr'); j.box(0.94, 0.02, 0.46, 0, 1.36, 0.25, 0.8, {}, 'lr'); j.tube([[-0.47, 1.28, 0.26], [0.47, 1.28, 0.26]], 0.012, 5, 3, 0.8);
+    j.at(HINGE, SILL, DEEPTH); wardrobeDoor(j, 1);
+  } },
+  { name: 'door', make(j) { j.at(); wardrobeDoor(j, -1); }, on: [-HINGE, SILL, DEEPTH, 0, 0, 0], then: [1.02, 0.045, 2.35, -Math.PI / 2 + 0.03, 0.42, 0] },
+  { name: 'mattress', make(j) { j.at().tube([[-0.5, 0, 0], [-0.17, 0.006, 0], [0.17, -0.004, 0], [0.5, 0, 0]], 0.145, 9, 'tick', 1.05, 4); for (const x of [-0.27, 0.25]) j.tube([[x, 0, 0], [x + 0.022, 0, 0]], 0.151, 9, 2, 0.9); }, on: [0, TALL + 0.145, 0.16, 0, 0, 0.02], then: [2.95, 0.15, 0.75, 0, 1.05, 0], up: 0.1 },
+  { name: 'case', make(j) { j.at().box(0.56, 0.15, 0.32, 0, 0, 0, 1, { f: 'case', t: 'case', b: 'case' }, ''); }, on: [-0.2, TALL + 0.075, 0.42, 0, 0.22, 0], then: [2.55, 0.08, 1.55, 0, 0.7, 0], up: 0.15 },
+  { name: 'chair', make(j) { j.at(); chair(j); }, on: [0.16, TALL + 0.62, 0.3, Math.PI - 0.42, 0.5, 0.16], then: [2.1, 0.2, 1.75, -1.45, 0.4, 0.3], up: 0.35 },
+  // The heap it comes down on: a chair, two crates, a table's top and its legs, a sack.
+  { name: 'chair2', make(j) { j.at(); chair(j); }, from: [0.88, 0.0, 0.62, 0, -0.5, 0], then: [1.15, 0.19, 1.12, -1.5, -0.9, 0.12], up: 0.12 },
+  { name: 'crate', make: (j) => crate(j), from: [1.3, 0.19, 0.5, 0, 0.2, 0], then: [2.42, 0.17, 0.42, 0.1, 0.8, 0.12], up: 0.1 },
+  { name: 'crate2', make: (j) => crate(j), from: [1.24, 0.56, 0.48, 0, -0.25, 0.04], then: [2.0, 0.12, 0.55, 0.25, 0.3, 1.35], up: 0 },
+  { name: 'top', make(j) { j.at().box(0.72, 1.2, 0.03, 0, 0.6, 0, 1, { f: 'pale' }, ''); for (const x of [-0.28, 0.28]) j.box(0.05, 0.05, 0.5, x, 0.12, 0.26, 1, {}, 'b'); }, from: [1.0, 0, 0.3, -0.1, 0, 0.06], then: [1.62, 0.02, 0.86, -1.5, 0.1, 0.9], up: 0 },
+  { name: 'leg', make(j) { j.at().box(0.05, 0.62, 0.05, 0, 0, 0, 1); }, from: [0.7, 0.3, 0.42, 0.3, 0, 0.35], then: [1.5, 0.035, 1.75, 1.5, 0.8, 0], up: 0.25 },
+  { name: 'sack', make: (j) => sack(j), from: [1.72, 0, 0.55, 0, 0.4, 0], then: [2.75, 0, 0.35, 0, 0.9, 0], up: 0 },
+];
+function crate(j) {
+  j.at(); for (const z of [-0.18, 0.18]) for (const y of [-0.13, 0, 0.13]) j.box(0.42, 0.1, 0.016, 0, y, z, 0.95, {}, z > 0 ? 'blr' : 'flr');
+  for (const x of [-0.2, 0.2]) for (const y of [-0.09, 0.09]) j.box(0.016, 0.15, 0.36, x, y, 0, 0.9, {}, 'fb'); j.box(0.4, 0.016, 0.36, 0, -0.17, 0, 0.8, {}, 'lr'); j.box(0.13, 0.016, 0.4, -0.12, 0.18, 0, 1.1); j.box(0.12, 0.016, 0.4, 0.09, 0.185, 0, 1.0);
+}
+function sack(j) {
+  j.at(); const at = (a, k) => { const w = a / 8 * Math.PI * 2, r = [0.24, 0.27, 0.2, 0.05][k] * (0.85 + 0.3 * rnd(a % 8, k + 60)); return V(Math.cos(w) * r, [0, 0.16, 0.38, 0.46][k], Math.sin(w) * r); };
+  for (let k = 0; k < 3; k++) for (let a = 0; a < 8; a++) j.quad([at(a + 1, k), at(a, k), at(a, k + 1), at(a + 1, k + 1)], [[a + 1, k], [a, k], [a, k + 1], [a + 1, k + 1]].map(([p, q]) => inR('sack', p / 8, q / 3)), [0.5, 0.5, 1, 1].map((x) => x * (0.7 + 0.15 * k)));
+}
+const REST = 1.415;      // how far over it comes to lie, on what was under it
+const pose = ([x, y, z, rx, ry, rz], out) => out.makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z);
 
 export const emptyBarricade = {
   on: 'door',
-  // (Room for the pile, for its doors, and for whoever opens them.)
-  clears: (c) => { const l = Math.sign(c.latchX || 1); return [[-l * 0.95, 0.5, 0.6], [0, 0.6, 0.8], [l * 0.95, 0.6, 0.7], [l * 1.1, 1.0, 0.5], [0, 1.6, 0.6], [l * 0.2, 2.1, 0.5]]; },
+  // (Room for the pile, for it to go over, and for whoever does it.)
+  clears: () => [[-1.0, 0.55, 0.55], [-1.7, 0.6, 0.5], [0, 0.6, 0.9], [0.9, 0.6, 0.7], [1.6, 0.7, 0.8], [2.5, 0.7, 0.75], [1.4, 1.6, 0.8], [2.3, 1.6, 0.6], [0.2, 1.7, 0.7], [0, 2.4, 0.5]],
   paint(g, r) {      // the floor scored, from all over the room to here
     for (let i = 0; i < 6; i++) { const x = 104 + i * 9 + r() * 5, to = 40 + r() * 170, y = 120 + r() * 90, off = 5 + r() * 4; for (const k of [0, off]) { g.strokeStyle = `rgba(${k ? '170,146,110' : '14,10,8'},${0.13 + 0.15 * r()})`; g.lineWidth = 0.7 + r() * 0.8; g.beginPath(); g.moveTo(x + k, 22); g.quadraticCurveTo(x + k + r() * 8, 70, to + k, y); g.stroke(); } }
   },
   prop(k, P, c) {
-    const side = Math.sign(c.latchX || 1), baked = k.bake('emptyBarricade', bakeAll), uTorch = { value: new THREE.Vector4() };
-    const G = k.group(P), T = k.group(P);
-    const skin = () => { const uAt = { value: new THREE.Matrix4() }; const mat = k.texMat(baked.map, { transparent: false, alphaTest: 0, vertexColors: true, emissive: '#ffffff', emissiveMap: baked.map, emissiveIntensity: 0.2,
+    const uTorch = { value: new THREE.Vector4() }, locked = c.edge === 'lockedDoor';
+    c.ownLeaf = true;
+    const lit = (map, glow) => { const uAt = { value: new THREE.Matrix4() }, mat = k.texMat(map, { transparent: false, alphaTest: 0, vertexColors: true, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: glow,
       onBeforeCompile(sh) {
         Object.assign(sh.uniforms, { uTorch, uAt });
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vIn; uniform mat4 uAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIn = (uAt * vec4(position, 1.)).xyz;');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vIn; uniform vec4 uTorch;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nvec3 far = vIn - uTorch.xyz; far.z *= .55; totalEmissiveRadiance = totalEmissiveRadiance * vColor + diffuseColor.rgb * vec3(1., .88, .68) * uTorch.w * (exp(-dot(far, far) / .07) + .3 * exp(-dot(far, far) / .4));');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vIn; uniform vec4 uTorch;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nvec3 far = vIn - uTorch.xyz; totalEmissiveRadiance = totalEmissiveRadiance * vColor + diffuseColor.rgb * vec3(1., .88, .68) * uTorch.w * (exp(-dot(far, far) / .09) + .4 * exp(-dot(far, far) / .5));');
       }, customProgramCacheKey: () => 'clue-barricade' }); return { mat, uAt }; };
-    const all = [], put = (par, geo, cast = true) => { const s = skin(), o = k.add(par, geo, s.mat); o.castShadow = cast; o.receiveShadow = true; all.push([o, s.uAt]); return o; };
-    k.under(G, 2.3, 1.5).position.set(side * 0.2, 0, 0.35);
-    put(G, stack(side)); put(T, table(side));
-    const doors = [-1, 1].map((s) => { const o = put(G, door(s)); o.position.set(s * HINGE, SILL, DEEPTH); return o; });      // (-x, +x)
-    const cloth = coat(), body = put(G, cloth.g); body.castShadow = true;
-    // The belt, from hook to hook, knotted in the middle.
-    const hook = [V(), V()], mid = V(), sp = cloth.g.attributes.position;
-    const tie = () => {
-      doors.forEach((o, i) => { const s = i ? 1 : -1; hook[i].set(-s * (DOOR[0] - 0.06), KNOB - SILL, -0.03).applyEuler(o.rotation).add(o.position); });
-      mid.lerpVectors(hook[0], hook[1], 0.5); let n = cloth.belt;
-      const quad = (a, b, h0, h1, z = 0) => { for (const [p, y] of [[a, -h0], [b, -h1], [b, h1], [a, h0]]) sp.setXYZ(n++, p.x, p.y + y, p.z + z); };
-      const l = mid.clone().add(V(-0.022, 0, 0)), r = mid.clone().add(V(0.022, 0, 0)); quad(hook[0], l, 0.017, 0.012); quad(r, hook[1], 0.012, 0.017); quad(l, r, 0.027, 0.027, 0.01); quad(l.clone().add(V(0.007, 0, 0)), r.clone().add(V(-0.007, 0, 0)), 0.018, 0.018, 0.014); quad(mid, mid.clone().add(V(0.03, -0.1, 0)), 0.012, 0.014, 0.014); quad(mid, mid.clone().add(V(-0.04, -0.08, 0)), 0.012, 0.014, 0.014);
-      sp.needsUpdate = true; cloth.g.computeVertexNormals();
+    // The door.
+    const swung = k.group(P), wood = lit(k.bake('barricadeDoor', bakeDoor).map, 0.107), leaf = k.add(swung, leafGeometry(), wood.mat); leaf.castShadow = leaf.receiveShadow = true; swung.position.x = -0.6;
+    // The rest, all in one mesh, each piece moved on its own.
+    const j = joiner(), parts = PIECES.map((q) => { const from = j.count; q.make(j); return { ...q, a: from, b: j.count }; }), geo = j.done(), stuff = k.add(P, geo, lit(k.bake('emptyBarricade', bakeAll).map, 0.2).mat);
+    stuff.castShadow = stuff.receiveShadow = true; geo.boundingSphere = new THREE.Sphere(V(1, 1, 1), 3.5);
+    const gp = geo.attributes.position, gn = geo.attributes.normal, bp = gp.array.slice(), bn = gn.array.slice(), v = V(), W = new THREE.Matrix4(), M = new THREE.Matrix4(), T = new THREE.Matrix4(), A = V(), B = V(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), one = V(1, 1, 1);
+    k.under(P, 3.4, 1.7).position.set(1.0, 0, 0.75);
+    const write = (q, mx) => { for (let i = q.a; i < q.b; i++) { v.fromArray(bp, i * 3).applyMatrix4(mx); gp.setXYZ(i, v.x, v.y, v.z); v.fromArray(bn, i * 3).transformDirection(mx); gn.setXYZ(i, v.x, v.y, v.z); } };
+    // over: how far the wardrobe has gone (radians); flung: 0..1, what was on and under it; dropped: 0..1, its door; shift: shoved along (metres).
+    const set = (over, flung, dropped, shift) => {
+      const lean = 0.072 * (1 - step(0, 0.5, over));
+      W.makeTranslation(shift + HALF, 0, 0.29 + 0.12 * step(0, 0.6, over)).multiply(T.makeRotationZ(-over)).multiply(T.makeRotationX(-lean)).multiply(T.makeTranslation(-HALF, 0, 0));
+      for (const q of parts) {
+        if (q.name === 'wardrobe') { write(q, W); continue; }
+        const f = q.name === 'door' ? dropped : flung;
+        if (q.on) M.multiplyMatrices(W, pose(q.on, T)); else pose(q.from, M);
+        if (f > 0) { M.decompose(A, qa, v); pose(q.then, T).decompose(B, qb, v); const u = q.name === 'door' ? f * f : 1 - (1 - f) ** 1.6; A.lerp(B, u); A.y += (q.up ?? 0) * 4 * f * (1 - f) + 0.05 * Math.sin(clamp01((f - 0.7) / 0.3) * Math.PI); M.compose(A, qa.slerp(qb, u), one); }
+        write(q, M);
+      }
+      gp.needsUpdate = gn.needsUpdate = true;
     };
-    // (For whoever finds it, metres in the wardrobe's own frame: x across it, y up, z out from its back.)
-    const show = c.show = { beat: null, frame: 'own', hand: [0, KNOB], out: DEEPTH, pull: 0, open: 0, fall: 0, torch: [0, 0, 0, 0], KNOB, zoom: 0, close: null, gap: { at: [0.03, 1.12, 0.5], from: [-0.36, 1.5, 0.88] }, within: { at: [0, 0.76, 0.12], from: [0.2, 1.42, 1.16] } };
-    // The stack stands on the leaf, as it hangs: shoved back with it, if it is ajar this way. Else hard in the frame.
-    const reach = Math.abs(c.hingeX ?? 0.6);
-    const pose = () => {
-      const l = c.leaf, s = l && l.visible ? clamp01(Math.max(0, -Math.sin(l.rotation.y))) : 0, a = Math.asin(s), u = 0.6 + 0.04 * Math.min(1, s / 0.39), dir = side;
-      G.position.set(-side * reach + dir * u * Math.cos(a) - dir * CLEAR * s, 0, u * s + CLEAR * Math.cos(a)); G.rotation.y = -dir * a;
-      const off = 0.03 + Math.max(0, (CLEAR + 0.5) * s - 0.11); T.position.set(-side * (reach + off), 0, off > 0.13 ? 0.19 : 0.275);
-      // What they face is the wardrobe, wherever it has come to.
-      show.turn = G.rotation.y; show.mid = [G.position.x, G.position.z];
-    };
-    show.settle = pose; pose();
-    let was = '', tied = true;
-    const S = (t, a, b) => step(a, b, t);
+    // (For whoever finds it, metres from the middle of the doorway: x across it, y up, z into the room.)
+    const show = c.show = { beat: null, frame: 'wall', hand: [-HALF, 1.2], out: 0, over: 0, flung: 0, dropped: 0, shift: 0, open: 0, shake: 0, torch: [0, 0, 0, 0], zoom: 0, close: null, locked, REST, KNOB, WIDE, swing: 1.75,
+      // Its other side: from this room, once it stands open; or from beyond it, if it never does.
+      beyond: locked ? { at: [0.02, 1.08, -0.1], from: [0.35, 1.32, -1.95] } : { at: [-0.72, 1.06, 0.5], from: [1.0, 1.4, 1.35] } };
+    let was = '';
     return (t) => {
-      pose();
-      const own = show.beat === null;
-      const w = t % 15, drift = 1.2 * S(w, 5, 9) * (1 - S(w, 10.5, 14.5));
-      // Found, it stays as it was left: open. (On the board it has been found.)
-      const now = own ? { r: 1.95 - drift, l: 1.9, fall: 3, tied: false } : { r: show.open > 0 ? mix(show.pull, 1.95, show.open) : show.pull, l: show.open > 0 ? mix(0.35 * show.pull, 1.9, show.open) : 0.35 * show.pull, fall: show.fall, tied: show.open <= 0 };
+      const own = show.beat === null, w = t % 14, ajar = 0.4 + 0.3 * step(1, 6.5, w) * (1 - step(7, 13.5, w));
+      const now = own ? [REST, 1, 1, 0.12] : [show.over, show.flung, show.dropped, show.shift];
+      swung.rotation.y = -(own ? (locked ? 0 : ajar) : show.open); swung.scale.y = c.leaf?.scale.y ?? 1; swung.visible = c.leaf?.visible !== false;
       if (own) uTorch.value.set(0, 0, 0, 0); else uTorch.value.set(...show.torch);
-      doors[0].rotation.y = -now.l; doors[1].rotation.y = now.r; 
-      const key = now.fall.toFixed(3); if (key !== was) { was = key; cloth.set(now.fall); }
-      if (now.tied) tie(); else if (tied) { for (let i = 0; i < BELT; i++) sp.setXYZ(cloth.belt + i, 0, 0.9, 0.2); sp.needsUpdate = true; } tied = now.tied;      // (given way: folded to nothing)
-      for (const [o, u] of all) { o.updateMatrix(); u.value.copy(o.matrix); }
+      const key = now.map((x) => x.toFixed(3)).join(); if (key !== was) { was = key; set(...now); }
+      swung.updateMatrix(); wood.uAt.value.copy(swung.matrix);
     };
   },
 };

@@ -424,22 +424,22 @@ says why each holder leaves it, so the picture can be checked against every one.
 
 ### BA Barricaded From Inside · `emptyBarricade` · 5 sets
 *Furniture stacked hard against the door from inside the room, and no one in there to have stacked it.*
-- **Fits:** somebody shut themselves in and it did no good. The Mare, the Mother of Mares and the Night Foal (they come to a sleeper through any
-  keyhole), the Shadow People and the Kage-onna (a shut door is nothing to a shadow), the Hidebehind (you never see who takes you),
-  the Shambler (a way out where there was none), the Poltergeist (it was in there with them: the weakest fit).
-- **Place:** in a room with a door. Against the board's own door. Where the door hangs ajar into the room it has been forced, and has shoved
-  the pile back with it (the stack stands on the leaf's own angle, `pose`): that is how anybody got in. Else it is hard in the frame.
-- **How did it get there?** They dragged the whole room to the door: a wardrobe, a chest, a table on its end, a mattress, a case, two
-  chairs. Then they got into the wardrobe, and tied its doors together with a belt, from inside.
-- **Picture:** the pile, scored floorboards leading to it from all over the room; the wardrobe open, their coat half out of it over the
-  sill; a quilt, candle ends, nail marks inside the doors; and worn black into the back of it, the shape of somebody sitting with their
-  knees drawn up.
-- **Never:** furniture that moves by itself (nobody unseen is in the room); a body; blood; anything written.
-- **Beat:** 15 seconds: one of the wardrobe's doors drifts to on its bad hinge, and slowly open again.
-- **Finding it** (`Find_Barricade`, `findBarricade`): the light goes up the pile and down to the wardrobe. They pull at its door: it comes a hand's breadth, and
-  the light finds the belt, tied on the inside. They heave; it gives; and somebody falls out on them. It is a coat. They throw it off, back
-  away, and put the light in: only the shape, worn in the wood.
-- ~1,150 triangles, 6 draw calls, one 512 px texture.
+- **Fits:** something wanted in, and somebody in here kept it out; and they are gone all the same. The Mare, the Mother of Mares and the Night Foal
+  (they come to a sleeper), the Shambler and the Hidebehind (they come after people), the Poltergeist (it breaks up the furniture and the
+  doors), the Shadow People and the Kage-onna (a shut door is nothing to a shadow: the weakest fit for the damage).
+- **Place:** in a room with a door. In the board's own doorway, with a leaf of the clue's own in place of the board's (`ownLeaf`; render/board.js
+  `hang`), the same size, colour, rails and knob, so its holes are holes. It opens into the room, being barricaded from there.
+- **How did it get there?** Somebody dragged all they had to the door, and it held. (The first version, tied shut from inside a wardrobe,
+  made no sense: a wardrobe has nothing inside to tie to. Designer, 2026-12-31.)
+- **Picture:** a wardrobe on its side on a heap of broken furniture, one of its doors off on the floor; the scores of it all in the floor;
+  the door, whole enough on this side, and on the other scored every way, gouged, with pieces gone from it and from its edges.
+- **Never:** claw marks (four in a row are CM's); furniture that moves by itself; a body; blood; anything written.
+- **Beat:** 14 seconds: the door swings a little on what is left of its hinges. A locked one stays shut.
+- **Finding it** (`Find_Barricade`, `findBarricade`; the designer's scene): the wardrobe leans on the door. They put a shoulder to it: it rocks, and
+  settles; again, and it goes over with a crash that jolts the shot (`show.shake`; none for whoever asks for less motion), and one of its
+  doors comes off. They pull the door open, and its other side comes round into the light. A locked door doesn't open (the rules): they try
+  it, and the film cuts to the far side of it, their light coming through the holes. Sound: `wardrobe-down`.
+- ~1,150 triangles, 3 draw calls, two 512 px textures.
 
 ### LH A Doorway That Repeats · `repeatingDoor` · 4 sets
 *Through the doorway is the same room again, with you standing in it, your back turned.*

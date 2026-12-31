@@ -82,6 +82,17 @@ export let walls, doorLeaves, frames, glassDark, glassLit, foundations;
 // height, and the floor an edge's pieces stand on (cells, final: walls are placed on the CPU, not by the terrain
 // shader): what a clue dressing a real door or wall follows (render/discoveries.js).
 export const doorShown = new Map();
+// Takes a door's leaf out of its frame, or hangs it back: hang(on). `own`: [mesh, from, to), the boxes it is made of.
+function hanger(own) {
+  let kept = null;
+  const mx = new THREE.Matrix4();
+  return (on) => {
+    if (on === !kept) return;
+    if (!on) { kept = own.map(([mesh, a, b]) => mesh.instanceMatrix.array.slice(a * 16, b * 16)); mx.makeScale(0, 0, 0); }
+    own.forEach(([mesh, a, b], k) => { if (on) mesh.instanceMatrix.array.set(kept[k], a * 16); else for (let i = a; i < b; i++) mesh.setMatrixAt(i, mx); mesh.instanceMatrix.needsUpdate = true; });
+    if (on) kept = null;
+  };
+}
 export const wallShown = { h: 0, windows: new Map(), floor: (o, x, y) => FLOOR_H + edgeBase(o, x, y).base };
 
 // Where an edge piece stands. On the edge of an indoor floor it stands on
@@ -713,7 +724,8 @@ export function refreshPropsAndWalls() {
     const swing = type === 'door' ? DOOR_AJAR * doorInward(grid, o, x, y) : oneWay && !underAttack ? DOOR_AJAR * sign : 0;
     const leafH = Math.min(DOOR_H, H) * 0.98;
     const pose = doorLeafPose(o, x, y, grid.cols, grid.rows, swing);
-    doorShown.set(k, { swing, leafH });
+    const own = [[doorLeaves, nd, nd + 1], [frames, nf, nf]];     // (the leaf's own boxes, for a clue that hangs another in its place)
+    doorShown.set(k, { swing, leafH, hang: hanger(own) });
     // Rotated box into the frames mesh (instance colour); x along `rot`'s axis.
     const mark = (px, py, pz, sx, sy, sz, rot, colour) => {
       if (nf >= frames.instanceMatrix.count) return;
@@ -734,6 +746,7 @@ export function refreshPropsAndWalls() {
     onLeaf(DOOR_W / 2, leafH * 0.3, DOOR_W * 0.72, rail, WALL_T * 0.72, DOOR_RAIL);
     onLeaf(DOOR_W / 2, leafH * 0.7, DOOR_W * 0.72, rail, WALL_T * 0.72, DOOR_RAIL);
     if (leafH > m(1.1)) onLeaf(DOOR_W - m(0.14), m(0.95), m(0.09), m(0.09), WALL_T * 1.1, '#c9a23a');   // the knob, on both faces
+    own[1][2] = nf;
     // The casing: two jambs and a head, standing a little proud of the wall on both faces.
     const top = Math.min(DOOR_H, H);
     const post = m(0.12);

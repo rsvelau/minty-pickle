@@ -95,6 +95,7 @@ Keep the total for all sounds under 4 MB (3.5 MB now; `tests/sound.test.js`): th
 | `sheets-shut`, `sheets-tear` | sfx | Knotted Bedsheets being found: every braid draws tight at once, on their wrist; and they tear loose |
 | `flies-on`, `flies-rise` | sfx | Flies at a Sealed Door being found: thick on it, walking; all of them up at once, and away into the room |
 | `soil-press`, `soil-gives` | sfx | Coffin Under the Floorboards being found: a hand at the edge; the board under it gives, and the earth runs in after it |
+| `wardrobe-down` | sfx | Barricaded From Inside being found: the wardrobe comes down on what it stood on, and one of its doors comes off |
 | `frost-spread` | sfx | Frost That Won't Melt being found: touched, it runs out over the whole window |
 | `mirror-turn`, `mirror-knock` | sfx | Mirrors Turned to the Wall being found: a frame coming round on a dry cord; back against the plaster |
 | `husk-dent`, `husk-fold` | sfx | A Hollow Body being found: a finger's dent in dry paper; the empty shell folding in on itself |

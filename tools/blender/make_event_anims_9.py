@@ -165,16 +165,19 @@ def find_frost():
 
 
 def find_barricade():
-    """Up the pile with the light, and down. A hand to the wardrobe's knob: it comes a little, and holds. Again, harder. The light into the gap; they set themselves and heave. It flies open, and something falls out on them: arms up, back, and off. It is a coat. They bend, and put the light in."""
-    s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.06, -0.12, 0.28): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
-    b = lambda lean, look, R=CHEST, y=0.0, z=-0.05, k=0.9, step="L", L=LIT(0.0, -0.06, 0.26): _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs(step, 26, 24, 5)), L=L, R=R), k)
-    knob = lambda y, x=-0.2, z=1.13: ((x, y, z), (0.9, 0.1, 0.45), (0.12, 1, 0.05), (-1, -0.4, -0.5))
-    off = ((-0.1, 0.4, 1.28), (0.7, 0.0, 0.7), (0.2, 0.5, 1), (-1, 0, -0.5))
-    offL = ((0.16, 0.36, 1.3), (0, 0.6, 0.6), (-0.6, 0.2, 0.6), (1, 0, -0.6))
-    return [(0.0, stand(3, (4, 0), L=LOW)), (0.35, s(-2, (-24, -4))), (0.75, s(0, (-12, -12))), (1.15, s(9, (4, -4), knob(0.55), y=0.03)), (1.45, s(5, (5, -4), knob(0.49), y=0.01)), (1.62, s(7, (5, -4), knob(0.52), y=0.02)),
-            (2.0, s(3, (6, -4), knob(0.4), y=0.0, k=0.3)), (2.35, s(9, (6, 4), knob(0.4), y=0.0)), (2.65, s(10, (6, 5), knob(0.4), y=0.0)), (2.88, b(2, (6, 0), knob(0.39), y=0.0, k=0.5, L=LIT(0.06, -0.1, 0.26))),
-            (3.02, b(-10, (2, 0), knob(0.24, -0.34), y=-0.03, k=1.0)), (3.2, b(-13, (12, 0), off, y=-0.05, k=1.4, L=offL)), (3.42, b(-8, (20, 4), off, y=-0.03, k=1.3, L=offL)), (3.62, b(4, (26, 2), ((-0.12, 0.56, 1.12), (0.7, 0.0, 0.7), (0.2, 0.6, 0.9), (-1, 0, -0.5)), k=1.1)),
-            (3.95, b(0, (32, 0), WARD(0.26, 1.2), k=0.9)), (4.35, b(-2, (30, 0), CHEST)), (4.75, b(8, (16, 2), CHEST, y=0.02, k=0.7)), (5.2, b(13, (10, -4), CHEST, y=0.03, k=0.6)), (5.9, b(13, (10, 4), CHEST, y=0.03, k=0.5))]
+    """At the wardrobe's side, a look up it. The shoulder to it, and shove: it rocks, and settles. Lower, feet set wide, and heave: it goes up on its edge, hangs, and goes over; they stumble after it, and up. Round to the door, three steps. A hand to the knob; they pull, going back with it, and let it swing. Then what is on it: the hand comes in to them."""
+    EASE = ((0.2, 0.26, 1.2), (0, 1, 0.1), (-1, 0, 0.1), (1, 0, -0.6))
+    def ram(lean, y, z, reach, look=(6, 0), step="L", stride=34, knee=34, k=1.0, turn=14):
+        p = P(body(lean, turn, look, loc=(0, y, z)), legs(step, stride, knee, 6))
+        return _shock(H(p, R=((-0.2, reach, 1.24), (1, 0, 0), (0.1, 0.15, 1), (-1, -0.2, -0.6)), L=((0.17, reach - 0.06, 1.12), (0, 1, 0.1), (-1, 0, 0.1), (1, 0, -0.7))), k)
+    go = lambda step, lean=6, look=(6, 0), k=0.4: _shock(H(P(body(lean, 0, look, loc=(0, 0, -0.03)), legs(step, 26, 20, 3)), L=EASE, R=((-0.24, 0.16, 1.0), (1, 0, 0), (0, 0.8, -0.3), (-1, -0.4, 0))), k)
+    knob = lambda y, x=-0.2, z=1.02: ((x, y, z), (0.9, 0.1, 0.45), (0.12, 1, 0.05), (-1, -0.4, -0.5))
+    b = lambda lean, look, R=CHEST, y=0.0, z=-0.05, k=0.9, step="L", L=LIT(0.0, -0.1, 0.32): _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs(step, 24, 20, 5)), L=L, R=R), k)
+    return [(0.0, stand(3, (0, 0), L=LOW)), (0.3, stand(-1, (-20, 0), L=EASE)), (0.62, ram(12, 0.0, -0.05, 0.4, (4, 0), k=0.6)), (0.8, ram(24, 0.05, -0.08, 0.42)), (1.0, ram(28, 0.08, -0.09, 0.44)),
+            (1.22, ram(15, 0.0, -0.06, 0.4, (2, 0), k=0.7)), (1.42, ram(26, 0.02, -0.14, 0.42, (10, 0), stride=40, knee=46, k=1.3)), (1.75, ram(33, 0.06, -0.12, 0.45, (4, 0), stride=42, knee=36, k=1.5)), (2.0, ram(37, 0.09, -0.1, 0.5, (2, 0), stride=42, knee=30, k=1.5)),
+            (2.25, ram(40, 0.05, -0.12, 0.5, (0, 0), step="R", stride=38, knee=40, k=1.0)), (2.42, _shock(H(P(body(10, 0, (22, 0), loc=(0, 0, -0.06)), legs("R", 26, 28, 5)), L=EASE, R=WARD(0.34, 1.3)), 1.4)), (2.7, b(-3, (24, 0), WARD(0.24, 1.1), L=EASE)),
+            (2.95, go("L")), (3.17, go("R")), (3.38, go("L", 7, (4, 0))), (3.6, b(9, (10, -4), knob(0.52), y=0.02, k=0.5)), (3.82, b(11, (10, -4), knob(0.53), y=0.02, k=0.7)),
+            (4.0, b(1, (8, 0), knob(0.44), y=-0.02, k=0.9, step="R")), (4.22, b(-3, (6, 4), knob(0.4), y=-0.02, k=0.8, step="L")), (4.45, b(-4, (4, 8), WARD(0.28, 1.2), step="R", k=1.0)), (4.75, b(-6, (2, 10), CHEST, k=1.3)), (5.3, b(4, (4, 10), CHEST, k=0.9)), (6.3, b(7, (6, 12), CHEST, k=0.6))]
 
 
 def find_knots():
@@ -234,7 +237,7 @@ CLIPS = {
     "Find_Hollow": (5.9, {"see": 0.3, "touch": 1.0, "press": 1.25, "grab": 1.72, "drawn": 2.5, "lit": 3.15, "away": 3.92, "fall": 4.15, "flat": 5.5, "short": 3.35}, find_hollow),
     "Find_Frost": (6.0, {"see": 0.3, "reach": 1.1, "touch": 2.8, "pull": 3.02, "spread": 4.3, "high": 4.2, "over": 5.3, "short": 3.4}, find_frost),
     "Find_Shadow": (7.0, {"light": 0.45, "arm": 1.05, "pan": 1.5, "head": 2.95, "out": 3.22, "on": 3.6, "drop": 4.02, "floor": 4.42, "look": 4.6, "leave": 5.7, "short": 3.5}, find_shadow),
-    "Find_Barricade": (5.9, {"see": 0.3, "hand": 1.15, "tug": 1.45, "peek": 2.3, "snap": 2.95, "fall": 3.2, "off": 3.45, "down": 3.95, "look": 4.7, "short": 3.5}, find_barricade),
+    "Find_Barricade": (6.3, {"shove": 0.78, "heave": 1.4, "go": 2.0, "thud": 2.42, "turn": 2.75, "grip": 3.6, "pull": 3.85, "let": 4.3, "back": 4.5, "wide": 4.9, "seen": 4.75, "look": 5.5, "short": 3.5}, find_barricade),
     "Find_Knots": (5.9, {"see": 0.3, "kneel": 0.95, "take": 1.6, "shut": 2.35, "free": 3.3, "up": 3.7, "look": 4.4, "short": 3.4}, find_knots),
     "Find_Flies": (5.8, {"see": 0.2, "reach": 1.15, "rise": 1.75, "over": 1.95, "thin": 3.6, "look": 4.5, "short": 3.4}, find_flies),
     "Find_Soil": (5.7, {"see": 0.15, "kneel": 1.2, "touch": 1.5, "look": 1.8, "gives": 2.62, "back": 2.85, "up": 3.3, "still": 4.0, "short": 3.35}, find_soil),

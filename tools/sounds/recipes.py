@@ -430,6 +430,13 @@ def _():                             # a touch, and ice runs out over a whole wi
     m.put(bp(noise(1.6), 2400, 7000) * curve(1.6, (0, 0), (.35, 1), (.9, .5), (1.6, 0)), .04, .35).put(bowed(410, 1.4) * curve(1.4, (0, 0), (.3, 1), (.8, .7), (1.4, 0)), .1, .16).put(bowed(617, 1.1) * curve(1.1, (0, 0), (.4, 1), (1.1, 0)), .3, .1)
     for t, f in ((.12, 1500), (.31, 2100), (.52, 1240), (.8, 1850), (1.15, 2500)): m.put(wood(f, .1, .012, .0004), t, .55).put(metal(f * 1.9, .4, .04, 14, 3, .0004), t, .14)
     return room(m.mono, .8, .2)
+@sound('wardrobe-down', -11, 1, .03, True)
+def _():                             # a wardrobe comes down flat: the floor, the case booming, a chair and crates going under it, and then its door, flat, and rattling still
+    m = Mix(1.9)
+    for t, g in ((0, 1), (.07, .5), (.17, .25)): m.put(thump(48, .6, .13), t, 1.5 * g).put(wood(r(78, 95), .7, .13, .004), t, 1.3 * g).put(wood(r(140, 180), .4, .07, .003), t + .006, .8 * g)
+    m.put(grains(.5, 70, lambda: wood(r(320, 1300), .1, .014, .001), lambda t: np.exp(-t / .11)), .0, .75).put(lp(noise(.5), 900) * np.exp(-T(.5) / .07), 0, .7).put(metal(1450, .5, .08, 14, 5, .0004), .02, .12)
+    for t, g in ((.5, 1), (.62, .45), (.7, .25), (.76, .13)): m.put(wood(r(165, 215), .35, .06, .002), t, .8 * g, .3).put(thump(95, .2, .04), t, .6 * g).put(grit(900, 4200), t, .4 * g)
+    return body(m.put(dirt(.9, 120, .3), .1, .22).mono, t60=.8, wet=.24)
 @sound('mirror-knock', -21, 1, .02, True)
 def _():                             # it is back: the frame on the plaster, twice, the loose glass in it, and a little plaster down
     m = Mix(1.1)

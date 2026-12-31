@@ -162,6 +162,7 @@ def('flies-rise', 'sfx', (t, o) => { for (const f of [178, 191, 214, 366]) tone(
 def('soil-press', 'sfx', (t, o) => { hiss(t, o, { f: 900, f2: 400, q: 1, a: 0.01, d: 0.2, peak: 0.4 }); });
 def('soil-gives', 'sfx', (t, o) => { hiss(t, o, { f: 1700, f2: 500, q: 1, a: 0.002, d: 0.09, peak: 0.8 }); hiss(t + 0.1, o, { f: 1500, f2: 600, q: 0.8, a: 0.05, d: 1.2, peak: 0.4 }); });
 def('mirror-turn', 'sfx', (t, o) => { for (const k of [0, 0.2, 0.42, 0.7]) hiss(t + k, o, { f: 480, f2: 620, q: 6, a: 0.02, d: 0.1, peak: 0.25 }); });
+def('wardrobe-down', 'sfx', (t, o) => { tone(t, o, { f: 70, f2: 34, a: 0.002, d: 0.5, peak: 1 }); for (const k of [0, 0.09, 0.3, 0.52]) hiss(t + k, o, { f: 700 - k * 500, q: 0.8, a: 0.002, d: 0.16, peak: 0.6 - k * 0.7 }); });
 def('frost-spread', 'sfx', (t, o) => { for (let k = 0; k < 14; k++) hiss(t + k * 0.09 + (k % 3) * 0.02, o, { f: 5200 + (k * 977) % 3800, q: 5, a: 0.001, d: 0.05, peak: 0.12 + 0.08 * (k % 2) }); });
 def('mirror-knock', 'sfx', (t, o) => { for (const [k, p] of [[0, 0.7], [0.2, 0.32], [0.33, 0.14]]) hiss(t + k, o, { f: 260, f2: 120, q: 2, a: 0.003, d: 0.1, peak: p }); });
 def('husk-dent', 'sfx', (t, o) => { for (let k = 0; k < 5; k++) hiss(t + k * 0.03, o, { f: 3600, q: 1.2, a: 0.002, d: 0.03, peak: 0.22 }); });

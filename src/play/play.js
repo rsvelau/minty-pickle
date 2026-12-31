@@ -1602,6 +1602,7 @@ export function createPlay({
     view.snap = view.shoulder; view.pan = view.shoulder;
     dip();
   }
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
   function tickFilm() {
     const f = view.film, now = performance.now();
     if (now >= f.start + 25000 && !scenes.cur) { endFilm(); return; }   // (never stuck in a shot)
@@ -1617,6 +1618,9 @@ export function createPlay({
       const spot = ([x, y, z]) => { const p = clue.at(x, z); p.y += terrainHeight(p.x, p.z, { bridge: true }) + m(y); return p; };
       controls.target.lerp(spot(near.at), clue.show.zoom); camera.position.lerp(spot(near.from).sub(spot(near.at)).multiplyScalar(Math.min(1.35, Math.max(1, 1.05 / camera.aspect))).add(spot(near.at)), clue.show.zoom);     // (farther off on a phone's narrow screen)
     }
+    // Something heavy comes down (its `show.shake`, 0 to 1): the shot jolts, a little.
+    const jolt = calm.matches ? 0 : m(0.035) * (clue?.show.shake ?? 0);
+    if (jolt > 1e-5) { const y = jolt * Math.sin(now * 0.055), x = jolt * 0.6 * Math.sin(now * 0.041 + 1); camera.position.y += y; camera.position.x += x; controls.target.y += y * 0.6; controls.target.x += x * 0.4; }
   }
   // Something else has the camera: a blow, a monster on the move, a Care Package, a clue's trail (once the find is read).
   const filmOver = () => !scenes.cur && (!!shot.cur || !!shot.out || (performance.now() >= show.go && (!!view.watch || drops.length > 0 || !!view.clueTrail)));
