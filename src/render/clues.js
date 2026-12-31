@@ -40,6 +40,7 @@ import { graveSoil } from './clues/graveSoil.js';
 import { sealedFlies } from './clues/sealedFlies.js';
 import { knottedSheets } from './clues/knottedSheets.js';
 import { frostHands } from './clues/frostHands.js';
+import { emptyBarricade } from './clues/emptyBarricade.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
 import { lockedClaws } from './clues/lockedClaws.js';
@@ -256,28 +257,8 @@ export const CLUES = {
   // Beat: another handprint presses into the frost; the stove burns on, and changes nothing.
   frostHands,
 
-  // BA Barricaded From Inside: furniture stacked against the board's own door from the inside, the room empty (it
-  // stands just clear of the leaf's swing). Beat: the top of the pile shifts and settles, with no one here to touch
-  // it.
-  emptyBarricade: {
-    on: 'door',
-    paint(g, r) {
-      g.strokeStyle = 'rgba(200,180,150,0.45)'; g.lineWidth = 2;   // scrapes, where it was dragged to the door
-      for (let k = 0; k < 6; k++) { const x = 90 + k * 14 + r() * 6; g.beginPath(); g.moveTo(x, 40); g.lineTo(x - 20 + r() * 40, 170); g.stroke(); }
-    },
-    prop(k, P) {
-      const wood = k.lit('#5a3c26'), dark = k.lit('#3a2618');
-      k.box(P, wood, 1.3, 1.0, 0.5, 0, 0, 0.85);                                          // a dresser hard against it
-      k.box(P, dark, 1.2, 0.05, 0.02, 0, 0.35, 1.11); k.box(P, dark, 1.2, 0.05, 0.02, 0, 0.7, 1.11);
-      const table = k.group(P, 0.2, 1.0, 0.85, 0.2);
-      k.box(table, wood, 0.9, 0.06, 0.6); for (const [x, z] of [[-0.4, -0.25], [0.4, -0.25], [-0.4, 0.25], [0.4, 0.25]]) k.box(table, dark, 0.05, 0.5, 0.05, x, 0.06, z);
-      const chair = k.group(P, -0.3, 1.0, 1.1, -0.5);
-      k.box(chair, wood, 0.45, 0.05, 0.45, 0, 0.45); k.box(chair, wood, 0.45, 0.5, 0.05, 0, 0.5, -0.2);
-      for (const [x, z] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) k.box(chair, dark, 0.04, 0.45, 0.04, x, 0, z);
-      k.box(P, wood, 0.5, 0.7, 0.5, 1.05, 0, 0.75, 0, 0.3);                              // a chest jammed in beside
-      return (t) => { const s = t % 5.5; chair.rotation.z = s < 0.5 ? Math.sin(s * 40) * 0.05 * (1 - s * 2) : 0; };
-    },
-  },
+  // BA Barricaded From Inside: the whole room stacked against the board's own door, and a wardrobe tied shut from inside.
+  emptyBarricade,
 
   // LH A Doorway That Repeats: the board's own doorway, and the same doorway again, and again, stepping out of it
   // into the room, each fainter (the picture: through it, the same room again, and your own back). Beat: the

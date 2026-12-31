@@ -420,6 +420,10 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       const y = from.y;
       root.worldToLocal(from.copy(leaf.localToWorld(hinge.set(show.reach, 0, 0)))).y = y;
       yaw += leaf.rotation.y + (anim.ctx.face < 0 ? Math.PI : 0);
+    } else if (frame === 'own') {      // (a thing standing by the edge, turned its own way: `mid` and `turn`, once it has settled)
+      follow(anim); show.settle();
+      const X = m(show.mid[0]), Z = m(show.mid[1]) - 0.5, s = Math.sin(yaw), c = Math.cos(yaw);
+      from.add(new THREE.Vector3(X * c + Z * s, 0, Z * c - X * s)); yaw += show.turn;
     } else if (anim.edgeKey) from.add(new THREE.Vector3(-Math.sin(yaw) / 2, 0, -Math.cos(yaw) / 2));
     acted.add(it);
     makeRoom();

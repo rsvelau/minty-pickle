@@ -256,6 +256,44 @@ function findFrost(kit) {
   };
 }
 
+// Barricaded From Inside: the light up the pile and down to the wardrobe under it. It opens a hand's breadth, on a belt tied inside.
+// They heave; it gives; the coat that hung there comes out on them. And the light goes in, and there is nobody.
+function findBarricade(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), hand = new THREE.Vector3(), on = new THREE.Vector3();
+  const path = [[0.1, 2.25, 0.35], [0.75, 1.0, 0.6], [0.02, show.KNOB, 0.52], [0.03, show.KNOB - 0.02, 0.34], [0, 0.9, 0.75], [0, 0.35, 0.95], [0.03, 0.78, 0.06]].map((p) => new THREE.Vector3(...p));
+  let beat = null;
+  Object.assign(show, { beat: 0, pull: 0, open: 0, fall: 0, zoom: 0, torch: [0, 0, 0, 0] });
+  return (dt, t) => {
+    const back = kit.leading ? 0 : 0.42 * over(t, ev.fall, ev.off + 0.3);
+    come(kit, t, back);
+    if (kit.leading) { torch(null, 0, 0); return; }
+    show.beat = t;
+    kit.once('hand', () => { kit.sound('atk-budge-wood', { gain: 0.35 }); });
+    kit.once('tug', () => { kit.sound('door-creak', { gain: 0.6 }); kit.sound('atk-tug', { gain: 0.45 }); });
+    kit.once('peek', () => { beat = kit.sustain('heartbeat', { gain: 0.5 }); });
+    kit.once('snap', () => { kit.sound('sheets-tear', { gain: 0.9 }); kit.sound('atk-budge-wood', { gain: 0.9 }); });
+    kit.once('fall', () => { kit.sound('atk-gasp', { gain: 0.95 }); kit.sound('rustle', { gain: 0.9 }); });
+    kit.once('down', () => { kit.sound('atk-land-floor', { gain: 0.4 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    // The door comes as far as their hand has it, till the belt holds it.
+    kit.where('R', hand);
+    if (t < ev.snap) show.pull = over(t, ev.hand, ev.tug) * Math.min(0.44, Math.asin(clamp((stop.z - hand.z - show.out - 0.07) / 0.43)));
+    show.open = over(t, ev.snap, ev.snap + 0.32);
+    show.fall = 2 * clamp((t - ev.snap - 0.04) / (ev.fall - ev.snap)) ** 1.5 + over(t, ev.off, ev.down);
+    // Up the pile, over it, and to the doors; into the gap; whatever came out; and in.
+    on.copy(path[0]);
+    [[ev.see, ev.see + 0.4], [ev.see + 0.45, ev.hand], [ev.tug, ev.peek], [ev.snap, ev.snap + 0.15], [ev.off, ev.down], [ev.down + 0.15, ev.look]].forEach(([a, b], i) => on.lerp(path[i + 1], over(t, a, b)));
+    const k = over(t, 0, 0.25);
+    show.torch = [on.x, on.y, on.z, 0.85 * k];
+    beam.set(stop.x - on.x, on.y, stop.z - on.z + back);
+    torch(beam, 0, k, 1 - show.zoom);
+    // In to the gap, and what holds it; thrown back from it; and in where they were.
+    show.close = t < ev.off ? show.gap : show.within;
+    show.zoom = t < ev.off ? 0.9 * over(t, ev.tug, ev.peek) * (1 - over(t, ev.snap + 0.06, ev.snap + 0.24)) : 0.85 * over(t, ev.look - 0.25, kit.len() - 0.35);
+    kit.lit(0xd8c8b0, 0.006 * k);
+  };
+}
+
 // Knotted Bedsheets: a hand to one of the cuffs, and it shuts on it, and every braid on the bed draws in. They tear loose; and
 // the light finds the hollow under the knot.
 function findKnots(kit) {
@@ -518,4 +556,4 @@ function findEyes(kit) {
   };
 }
 
-export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findClaws, findGlass, findClocks, findEyes };

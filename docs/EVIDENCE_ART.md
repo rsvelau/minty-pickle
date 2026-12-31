@@ -27,7 +27,7 @@ Casebook has it.
 - The scene waits for the clue's textures (`discoveries.prepare`), 8 seconds at most; then only the card. While it waits they get
   a third of each frame (`tick(t, hurry)`), so a slow machine gets there too.
 - Finding clear floor asks thousands of rays: only against `nearby()`'s triangles (a shop's shelves took 15 s without it).
-- Done: PA, CM, GL (a scene from each side of the window), EY, CK, WT, OF, HL. To do: every clue after them as it is redesigned.
+- Done: PA, CM, GL (a scene from each side of the window), EY, CK, WT, OF, HL, IR, GS, FL, TB, US, CS, BA. To do: every clue after them as it is redesigned.
 
 **See them:** run `npx vite --port 5179` and open `/tools/clue-sheet/` for all 29, moving: each against a
 stand-in for the board's door, wall or window where it dresses one, and both stagings of a clue that has two.
@@ -140,6 +140,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | TB Knotted Bedsheets | approved 2026-12-31, with its scene |
 | US A Shadow With No Owner | approved 2026-12-31 |
 | CS Frost That Won't Melt | approved 2026-12-31 |
+| BA Barricaded From Inside | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -423,13 +424,22 @@ says why each holder leaves it, so the picture can be checked against every one.
 
 ### BA Barricaded From Inside · `emptyBarricade` · 5 sets
 *Furniture stacked hard against the door from inside the room, and no one in there to have stacked it.*
-- **Fits:** the Poltergeist (furniture moves itself); the Shadow People (who stacked it?); the Shambler (a room
-  folded shut); the Mare family (a sleeper walled in against the night visitor, gone in the morning).
-- **Place:** in a room with a door. Against the board's own door, clear of the leaf's swing.
-- **Picture:** the board's door with a dresser hard against it, a table on top and a chair on top of that,
-  standing just clear of the leaf's swing. Scrape marks on the floor lead to it.
-- **Wrong detail / beat:** the top of the pile shifts and settles, though no one is there to touch it (5.5 s).
-- **Placeholder:** dresser, table, chair and a chest against the door; the chair jolts.
+- **Fits:** somebody shut themselves in and it did no good. The Mare, the Mother of Mares and the Night Foal (they come to a sleeper through any
+  keyhole), the Shadow People and the Kage-onna (a shut door is nothing to a shadow), the Hidebehind (you never see who takes you),
+  the Shambler (a way out where there was none), the Poltergeist (it was in there with them: the weakest fit).
+- **Place:** in a room with a door. Against the board's own door. Where the door hangs ajar into the room it has been forced, and has shoved
+  the pile back with it (the stack stands on the leaf's own angle, `pose`): that is how anybody got in. Else it is hard in the frame.
+- **How did it get there?** They dragged the whole room to the door: a wardrobe, a chest, a table on its end, a mattress, a case, two
+  chairs. Then they got into the wardrobe, and tied its doors together with a belt, from inside.
+- **Picture:** the pile, scored floorboards leading to it from all over the room; the wardrobe open, their coat half out of it over the
+  sill; a quilt, candle ends, nail marks inside the doors; and worn black into the back of it, the shape of somebody sitting with their
+  knees drawn up.
+- **Never:** furniture that moves by itself (nobody unseen is in the room); a body; blood; anything written.
+- **Beat:** 15 seconds: one of the wardrobe's doors drifts to on its bad hinge, and slowly open again.
+- **Finding it** (`Find_Barricade`, `findBarricade`): the light goes up the pile and down to the wardrobe. They pull at its door: it comes a hand's breadth, and
+  the light finds the belt, tied on the inside. They heave; it gives; and somebody falls out on them. It is a coat. They throw it off, back
+  away, and put the light in: only the shape, worn in the wood.
+- ~1,150 triangles, 6 draw calls, one 512 px texture.
 
 ### LH A Doorway That Repeats · `repeatingDoor` · 4 sets
 *Through the doorway is the same room again, with you standing in it, your back turned.*
