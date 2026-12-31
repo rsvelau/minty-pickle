@@ -41,6 +41,7 @@ import { sealedFlies } from './clues/sealedFlies.js';
 import { knottedSheets } from './clues/knottedSheets.js';
 import { frostHands } from './clues/frostHands.js';
 import { emptyBarricade } from './clues/emptyBarricade.js';
+import { repeatingDoor } from './clues/repeatingDoor.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
 import { lockedClaws } from './clues/lockedClaws.js';
@@ -260,28 +261,7 @@ export const CLUES = {
   // BA Barricaded From Inside: the whole room stacked against the board's own door, and a wardrobe tied shut from inside.
   emptyBarricade,
 
-  // LH A Doorway That Repeats: the board's own doorway, and the same doorway again, and again, stepping out of it
-  // into the room, each fainter (the picture: through it, the same room again, and your own back). Beat: the
-  // doorways keep coming.
-  repeatingDoor: {
-    on: 'door',
-    glow: true,
-    paint(g) { soft(g, 128, 6, 90, 'rgba(140,90,255,A)', 0.35); },
-    prop(k, P, c) {
-      const echoes = [];
-      for (let i = 0; i < 4; i++) {
-        const g = k.group(c.wall, 0, 0, 0), mat = k.glow('#a070ff', 0);
-        k.plane(g, mat, 0.12, 2.2, -0.66, 1.1, 0); k.plane(g, mat, 0.12, 2.2, 0.66, 1.1, 0); k.plane(g, mat, 1.44, 0.12, 0, 2.16, 0);
-        k.plane(g, k.glow('#2a1050', 0), 1.2, 2.1, 0, 1.05, -0.01);   // a darker room seen through each
-        echoes.push(g);
-      }
-      return (t) => echoes.forEach((g, i) => {
-        const u = ((t * 0.18 + i / 4) % 1);
-        g.position.z = 0.3 + u * 1.9;
-        g.children.forEach((o, n) => { o.material.opacity = (n < 3 ? 0.7 : 0.25) * Math.sin(Math.PI * u); });
-      });
-    },
-  },
+  repeatingDoor,
 
   // PL Wandering Lights: pale lights low over wet ground; a dropped flashlight, still on. Beat: the lights
   // bob and drift on; the flashlight's beam stutters.

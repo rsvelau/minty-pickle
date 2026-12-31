@@ -1,5 +1,6 @@
 // The evidence realignment (designer, 2026-12-17; cards/evidence.js, docs/EVIDENCE_ART.md): the rules the set keeps.
 import { test } from 'node:test';
+import { APART, roomView } from '../src/render/clues/repeatingDoor.js';
 import assert from 'node:assert/strict';
 import { MONSTER_CARDS, MONSTER_BY_ID } from '../src/game/cards/monsters.js';
 import { OBSERVATIONS, LAIRS, RETIRED_OBSERVATIONS } from '../src/game/cards/evidence.js';
@@ -87,7 +88,7 @@ test('every Observation has its board placeholder: a ground stain and a prop (re
 
 test('a redesigned clue keeps the budget: 2,000 triangles, a 512 px texture, few draw calls (docs/EVIDENCE_ART.md)', async () => {
   const { createClueKit, buildClue } = await import('../src/render/clues.js');
-  for (const visual of ['pawprints', 'lockedClaws', 'glassOut', 'eyeshine', 'stoppedClocks', 'dragMarks', 'lickedBowl', 'hollowShape', 'turnedMirrors', 'graveSoil', 'sealedFlies', 'knottedSheets', 'ownerlessShadow', 'frostHands', 'emptyBarricade']) {
+  for (const visual of ['pawprints', 'lockedClaws', 'glassOut', 'eyeshine', 'stoppedClocks', 'dragMarks', 'lickedBowl', 'hollowShape', 'turnedMirrors', 'graveSoil', 'sealedFlies', 'knottedSheets', 'ownerlessShadow', 'frostHands', 'emptyBarricade', 'repeatingDoor']) {
     const kit = createClueKit(() => {}, { lazy: true });
     const { group, tick } = buildClue(kit, visual, { sub: 'street', edge: ['eyeshine', 'frostHands'].includes(visual) ? 'window' : 'door' });
     let tris = 0, draws = 0;
@@ -114,5 +115,16 @@ test('Eyes in the Dark need a window: where there is none, only the card says it
     assert.equal(meshes, edge === 'window' ? 1 : 0);
     assert.equal(!!ctx.show, edge === 'window');
     assert.equal(!!tick, edge === 'window');
+  }
+});
+
+test('A Doorway That Repeats: each room is seen through its own doorway, from as far back as the rooms are apart', () => {
+  const at = { x: 0.4, y: 1.6, z: 3 }, win = { x: 0, y: 1, w: 1.2, h: 2, z: -0.13 };
+  // A spot in the first room beyond is where the same spot of this room is, a room farther on: both are seen on one line.
+  for (const n of [1, 2, 3]) {
+    const v = roomView(n, at, win);
+    assert.equal(v.z - at.z, n * APART);
+    assert.ok(Math.abs(v.near - (v.z - (win.z + APART))) < 1e-9, 'it sees no nearer than the doorway it looks through');
+    assert.ok(Math.abs(v.left + v.x - (win.x - win.w / 2)) < 1e-9 && Math.abs(v.top + v.y - (win.y + win.h / 2)) < 1e-9);
   }
 });

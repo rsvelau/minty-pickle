@@ -185,6 +185,7 @@ export const SHOTS = {
   'find-frost': { turns: [-2.3, -2.5, -2.05, -2.7, -1.85, -2.9, 2.3, 2.5, 2.05, 2.7], up: 1.4, size: 1.45, ahead: 0.6, left: -0.1, exposure: 1.4 },
   'find-shadow': { turns: [2.35, 2.55, 2.1, 2.75, -2.35, -2.55, -2.1, -2.75], up: 1.2, size: 1.5, ahead: 0.45, left: 0.35, exposure: 1.4 },
   'find-wardrobe': { turns: [2.75, 2.9, 2.6, 3.05, -3.0, 2.45, -2.8], up: 1.45, size: 1.6, ahead: 0.45, left: -0.95, exposure: 1.35 },
+  'find-repeat': { turns: [2.75, 2.9, 2.6, 3.05, -3.0, 2.45, -2.8], up: 1.4, size: 1.5, ahead: 0.45, left: 0.2, exposure: 1.45 },
   'find-mattress': { turns: [-1.7, -2.0, -1.4, -2.35, 2.0, 1.7, 2.35, 1.4], up: 0.55, size: 1.05, ahead: 0.5, left: 0, over: 0.55, wide: 1.5, exposure: 1.6 },
   'find-soil': { turns: [-2.1, 2.1, -1.8, 1.8, -2.4, 2.4, -1.4, 1.4], up: 0.6, size: 1.25, ahead: 0.55, left: 0, over: 0.7, wide: 1.6, exposure: 1.5 },
   'find-mirrors': { turns: [-2.3, -2.5, -2.05, -2.7, 2.3, 2.5, 2.05, 2.7], up: 1.45, size: 1.12, ahead: 0.6, left: -0.1, exposure: 1.4 },

@@ -305,6 +305,39 @@ function findBarricade(kit) {
   };
 }
 
+// A Doorway That Repeats: they pull the door open, and somebody is standing in there with their back turned. They lift a hand;
+// so does that one, and the one beyond. Then the farthest room goes dark, and the next, and they throw the door shut on it.
+// (What is in there is the room itself, drawn again: render/clues/repeatingDoor.js. So nobody in it needs to be acted.)
+function findRepeat(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), hand = new THREE.Vector3(), on = new THREE.Vector3();
+  const walk = show.locked ? [[stop.x, stop.z], [0.12, 0.95], [0.1, 1.0], [0.14, 1.3]] : [[stop.x, stop.z], [0.62, 1.95], [0.6, 1.55], [0.2, 0.98]];
+  let beat = null;
+  Object.assign(show, { beat: 0, open: 0, lights: [1, 1, 1], torch: 0, shake: 0, zoom: 0, close: null });
+  return (dt, t) => {
+    if (kit.leading) { come(kit, t); torch(null, 0, 0); return; }
+    show.beat = t;
+    kit.once('pull', () => { kit.sound(show.locked ? 'atk-tug' : 'door-creak', { gain: 0.9 }); });
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); });
+    kit.once('third', () => { kit.sound('atk-gasp', { gain: 0.5 }); });
+    kit.once('shut', () => { kit.sound('door-bash', { gain: 1 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    const at = [...walk[0]]; [[ev.pull, ev.let + 0.15], [ev.let + 0.25, ev.see + 0.35], [ev.slam - 0.1, ev.shut + 0.2]].forEach(([a, b], i) => { const q = over(t, a, b); at[0] += (walk[i + 1][0] - at[0]) * q; at[1] += (walk[i + 1][1] - at[1]) * q; });
+    kit.place(stop.z - at[1], 0, show.locked ? 0 : 0.25 * over(t, ev.pull, ev.let) * (1 - over(t, ev.let, ev.see)), true, stop.x - at[0]);
+    kit.where('R', hand);
+    const held = clamp(Math.atan2(stop.z - hand.z - 0.15, stop.x - hand.x + 0.6) / 0.8) * 0.8;
+    show.open = show.locked || t < ev.pull ? 0 : Math.max(held * over(t, ev.pull, ev.pull + 0.15) * (1 - over(t, ev.let, ev.let + 0.2)), show.swing * over(t, ev.pull, ev.see)) * (1 - clamp((t - ev.slam) / (ev.shut - ev.slam)) ** 1.7);
+    // The rooms go dark, the farthest first; each flickers once as it goes.
+    show.lights = [ev.first, ev.second, ev.third].map((e) => { const q = t - e; return q < 0 ? 1 : q < 0.06 ? 0.15 : q < 0.13 ? 0.7 : 0.0; });
+    const since = t - ev.shut; show.shake = since < 0 || show.locked ? 0 : 0.5 * Math.exp(-since * 8);
+    const k = over(t, 0, 0.3), inside = show.locked && t > ev.see - 0.15 && t < ev.slam;
+    on.set(0.3, 1.0, 0.1).lerp(beam.set(0, 1.15, show.locked ? 0.1 : -1.6), over(t, ev.let, ev.see)).lerp(beam.set(0.1, 1.1, 0.1), over(t, ev.slam, ev.shut));
+    show.torch = k * (0.5 + 0.5 * over(t, ev.slam, ev.shut));
+    show.close = show.beyond; show.zoom = show.locked ? (inside ? 1 : 0) : 0.96 * over(t, ev.pull + 0.1, ev.see + 0.2);
+    torch(beam.set(stop.x - on.x, on.y, stop.z - on.z), 0, k, inside ? 0 : 0.45);
+    kit.lit(0xd8c8b0, 0.006 * k);
+  };
+}
+
 // Knotted Bedsheets: a hand to one of the cuffs, and it shuts on it, and every braid on the bed draws in. They tear loose; and
 // the light finds the hollow under the knot.
 function findKnots(kit) {
@@ -567,4 +600,4 @@ function findEyes(kit) {
   };
 }
 
-export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };

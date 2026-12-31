@@ -141,6 +141,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | US A Shadow With No Owner | approved 2026-12-31 |
 | CS Frost That Won't Melt | approved 2026-12-31 |
 | BA Barricaded From Inside | approved 2026-12-31 |
+| LH A Doorway That Repeats | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -443,17 +444,20 @@ says why each holder leaves it, so the picture can be checked against every one.
 
 ### LH A Doorway That Repeats · `repeatingDoor` · 4 sets
 *Through the doorway is the same room again, with you standing in it, your back turned.*
-- **Fits:** the Shambler (impossible geometry); the Lesser Rakshasa (illusion); the Mare family (dream logic);
-  the Lantern Man (it leads you in circles).
-- **Place:** in a room with a door. The board's own doorway.
-- **Picture:** the board's doorway, and through it the same room again, and the same doorway, again and
-  again, getting smaller; at the end, tiny, is someone with their back turned: you. The board's leaf stands
-  ajar in it, so the asset must also read with the leaf in the way: the doorway's echoes step out of it into
-  the room, faint and violet.
-- **Wrong detail / beat:** the doorways keep coming (continuous). The only glow is a faint violet along the
-  frames.
-- **Placeholder:** four violet frames, each with a darker room inside, stepping out of the doorway into the
-  room and fading.
+- **Fits:** the Shambler (impossible geometry); the Lesser Rakshasa (illusion); the Mare family (dream logic); the Lantern Man (it leads
+  you in circles); the Kage-onna and the Borrowed Shadow (one of you too many: the weakest).
+- **Place:** in a room with a door. The board's own doorway, with a leaf of the clue's own (`ownLeaf`), standing open into the room.
+- **How did it get there?** Nothing was brought: the way out comes back in. The floor is worn to the door by somebody who kept trying it.
+- **Picture:** through the doorway the same room again, and whoever is in it, from behind; and the next. It is the real room, drawn again
+  from as far behind the camera as the rooms are apart (`roomView`, 4.2 m), each through its own doorway, the deepest first. Each room is
+  darker and greyer than the last, the damp coming in from its frame.
+- **Never:** a glow or a colour round it; a face (their back is always turned); anyone in there who isn't out here.
+- **Beat:** 13 seconds: the farther room goes dark a moment. Shut, the door doesn't stay shut.
+- **Finding it** (`Find_Repeat`, `findRepeat`): they open the door on somebody with their back turned; they lift a hand, and so do all of them.
+  The farthest room goes dark, then the next, then the nearest, and they throw the door shut. A locked door stays shut (the rules): a panel of
+  it is split out, and the same is seen through the hole.
+- **Cost:** 52 triangles (155 locked) and up to 6 draw calls of its own, no textures; but each room is the town drawn again (about 100 draw calls): 3 in the
+  scene, 2 on the board and not every frame, one fewer without shadows. Only while it is in view.
 
 ### PL Wandering Lights · `marshLights` · 4 sets
 *Pale lights bobbing low over wet ground; a dropped flashlight on the path, still on.*
