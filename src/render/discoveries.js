@@ -489,14 +489,14 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     cellAt = (x, z) => g.index(Math.max(0, Math.min(g.cols - 1, Math.floor(x + g.cols / 2))), Math.max(0, Math.min(g.rows - 1, Math.floor(z + g.rows / 2))));
   }
 
-  // A frame's share for painting a clue's textures. While a scene waits for them (hurry) it's a third of however long the
+  // A frame's share for painting a clue's textures. While a scene waits for them (hurry) it's half of however long the
   // frames are: at a set 8 ms a slow machine would take too many frames, and the scene would be given up.
   const PAINT_MS = 8;
   let ticked = 0;
   function tick(t, hurry = false) {
-    const now = performance.now(), frame = Math.min(400, now - ticked);
+    const now = performance.now(), frame = Math.min(1200, now - ticked);
     ticked = now;
-    clueKit.work(hurry ? Math.max(PAINT_MS, frame / 3) : PAINT_MS);
+    clueKit.work(hurry ? Math.max(PAINT_MS * 1.5, frame / 2) : PAINT_MS);
     holes.clear();
     for (const { anim } of [...items, ...acted]) {
       const a = anim.phase + t;
