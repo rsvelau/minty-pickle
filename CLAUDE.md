@@ -14,6 +14,7 @@ this file is the working guide.
 - `src/render/` three.js drawing (`monsterModels.js`: procedural figures for monsters with no Blender model);
   `src/play/` the in-game interface; `src/editor/` the map editor; `src/app/` shell; `src/net/` + `server/` online play.
 - `tools/` playtest and balance harnesses; `tests/` node:test (`replayMonsters1-4` share the slow every-monster replay); `docs/` design notes and results.
+- Investigators' hands (size, finger joints, how they grip): `src/render/hands.js`, `wrists.js` (docs/SKILL_ANIMATIONS.md, last section).
 - The team's lights (the light-source Equipment, lit spaces and what each is for): `src/game/lights.js`.
 - The Shade family (built monster by monster: `shade.js`, `gloam.js`, `hidebehind.js`, `twinShades.js`, `snuffer.js`, `umbra.js`, `longDark.js`, and their kindred `kage.js`, `borrowed.js`; status, order and specs): `docs/SHADE_FAMILY.md`.
 - Alchemy: recipes and who knows them in `src/game/cards/recipes.js`, crafting in `src/game/obolcraft.js`, the brews' effects in `src/game/brews.js` (docs/ALCHEMY.md).

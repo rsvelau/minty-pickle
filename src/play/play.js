@@ -412,8 +412,14 @@ export function createPlay({
         const lens = new THREE.Mesh(new THREE.CircleGeometry(m(0.035), 12), lensMat);
         const beam = new THREE.Mesh(beamGeo, beamMat);
         beam.renderOrder = 4;
+        lens.position.z = beam.position.z = m(0.132);      // (at the front of the flashlight)
         lens.raycast = beam.raycast = () => {};
         holder.add(lens, beam);
+        // The flashlight itself, once the hand props have loaded: its axis is the kit's Y, the beam's the holder's Z.
+        characters.want(`prop:${KIT}`).then(() => {
+          const tube = characters.propPart(KIT, 'flashlight');
+          if (tube) { tube.rotation.x = Math.PI / 2; holder.add(tube); }
+        }).catch(() => {});
         hand.add(holder);
         ch.root.userData.torch = holder;
       }

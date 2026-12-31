@@ -22,7 +22,7 @@
 // clips: Idle / Walk / Run from how fast it moves (Walk at the speed its stride says, so feet don't
 // slide), and one-shots (attacks, Hit, Death) when asked, cross-fading 0.15 s.
 import * as THREE from 'three';
-import { easeWrist, wristsOf } from './wrists.js';
+import { fitHands, gripOf, handsOf, poseHands } from './hands.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -144,6 +144,7 @@ export function base64Buffer(b64) {
 }
 
 export function createCharacters({ terrainify = () => {}, base = import.meta.env?.BASE_URL ?? './', fetchFn = globalThis.fetch, lazyMonsters = false, lazyInvestigators = false } = {}) {
+  const gripsOf = new Map();     // 'prop/part' -> gripOf
   const templates = new Map();   // key ('investigator' or a monster id) -> { scene, animations }
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -190,7 +191,8 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
       const wrapped = async (f) => loader.parseAsync(base64Buffer((await (await fetchFn(url(f))).json()).glb), '');
       const gltf = file.endsWith('.json') ? await wrapped(file)
         : await loader.loadAsync(url(file)).catch((err) => wrapped(`${file}.json`).catch(() => { throw err; }));
-      templates.set(key, { scene: gltf.scene, animations: gltf.animations });
+      fitHands(gltf.scene);
+    templates.set(key, { scene: gltf.scene, animations: gltf.animations });
     } catch (err) { console.warn(`Model ${file} didn't load; keeping the built-in figure.`, err); }
   }
   function load() {
@@ -239,6 +241,7 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
   // A model from bytes (tests, or a file dropped in later): same as a manifest entry.
   async function fromBuffer(key, buffer) {
     const gltf = await loader.parseAsync(buffer, '');
+    fitHands(gltf.scene);
     templates.set(key, { scene: gltf.scene, animations: gltf.animations });
   }
 
@@ -304,6 +307,7 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
     if (!t) return null;
     const model = cloneSkinned(t.scene);
     model.scale.setScalar(m(1));
+    model.userData.grip = null;
     dress(model, mats);
     return model;
   }
@@ -316,6 +320,9 @@ export function createCharacters({ terrainify = () => {}, base = import.meta.env
     const model = new THREE.Group();
     model.add(node.clone(true));
     model.children[0].position.set(0, 0, 0);
+    const measure = `${id}/${name}`;
+    if (!gripsOf.has(measure)) gripsOf.set(measure, gripOf(model, name));
+    model.userData.grip = gripsOf.get(measure);           // how a hand closes on it (hands.js)
     model.scale.setScalar(m(1));
     dress(model, mats, tint ? new THREE.Color(tint) : null);
     return model;
@@ -475,7 +482,7 @@ export class Character {
     this.aimAt = { yaw: 0, pitch: 0 };
     this.aimSaved = new Map();              // bone -> its pose before the aim (or a wrist's limits) was layered on
     this.saveBone = (bone) => { if (!this.aimSaved.has(bone)) this.aimSaved.set(bone, bone.quaternion.clone()); };
-    this.wrists = rig?.userData.plan === 'investigator' ? wristsOf(this.model) : [];
+    this.wrists = rig?.userData.plan === 'investigator' ? handsOf(this.model) : [];
     this.mixer.addEventListener('finished', (ev) => {
       if (!this.oneShot || ev.action !== this.oneShot.action) return;
       if (this.oneShot.hold) return;        // Death: stay down
@@ -581,7 +588,7 @@ export class Character {
   pose() {
     this.#unlayer();
     this.mixer.update(0);
-    for (const w of this.wrists) easeWrist(w, this.saveBone);
+    poseHands(this.wrists, null, this.saveBone);
   }
 
   // Each frame: moving (bool) and speed (m/s on the ground). `gait`: the clip to move with in place of Walk / Run
@@ -603,7 +610,7 @@ export class Character {
     this.#unlayer();
     this.mixer.update(dt);
     this.#layerAim();
-    for (const w of this.wrists) easeWrist(w, this.saveBone);
+    poseHands(this.wrists, dt, this.saveBone);
     const os = this.oneShot;
     if (os && !os.fired && os.action.time >= os.hit) { os.fired = true; try { os.onHit?.(); } catch (e) { console.error(e); } }
   }

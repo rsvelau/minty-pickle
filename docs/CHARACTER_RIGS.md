@@ -200,7 +200,7 @@ root
   ├ thigh_L ─ shin_L ─ foot_L ─ toe_L
   └ thigh_R ─ shin_R ─ foot_R ─ toe_R
 ```
-No finger bones: hands are mitts that close around a grip shape (it reads at board distance and keeps the
+No finger bones in the files (the game gives investigators theirs as they load: `src/render/hands.js`): hands are mitts that close around a grip shape (it reads at board distance and keeps the
 count down). `root` stays at the origin and is never animated (the game moves the figure).
 
 ### Monster body plans (each ≤ ~30 bones, sockets included)

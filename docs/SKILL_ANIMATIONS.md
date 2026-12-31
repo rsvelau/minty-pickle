@@ -460,11 +460,17 @@ Ordered by how often each thing is seen: the tutorial first, then the common car
   sack or haft), a long gun's stock pressed into a broad shoulder, and single-moment grazes mid-swing. Fixing those
   would mean per-figure arm offsets.
 
-## Wrists (designer, 2026-12-31: hands were always bent)
-The hands have no finger joints and a held thing lies at right angles to the fingers, so a clip that points a flashlight ahead turned the whole
-hand 90 degrees across the forearm (in 3 of 4 poses a wrist was past 45). `src/render/wrists.js` puts it right as the game draws them, for every
-investigator and every clip: each frame a hand is brought back to what a wrist can do (`WRIST`: degrees each way), its turn is shared with the
-forearm, and the socket is turned back by as much, so what they hold points where the clip had it. Monsters are left alone.
-- A new clip needs nothing for this, but give a hand on a wall a low elbow (the forearm comes up to it), and name a hand's directions the right way
-  round: in `reach` / `H`, `holds` is where the **thumb** points, `hand` where the **fingers** do.
+## Hands and wrists (designer, 2026-12-31: always bent, too small, and held things went through them)
+The models' hands are a palm and stiff fingers, 11 cm long on a figure 1.79 m tall (a person's are 19), and a held thing's socket lies in the
+middle of the palm, across the fingers. All of it is put right as a figure loads and as it is drawn, for every investigator and clip
+(`src/render/hands.js`, `src/render/wrists.js`); nothing in `public/models` changed, and monsters are left alone.
+- **Shape** (`HAND`, `fitHands`): the hands made again at 10.7% of a person's height, three joints to each finger and the thumb
+  (`finger_<0-3, 4 the thumb>_<joint>_<side>`), in the model's own skin, glove and nail colours. About 300 triangles more a figure.
+- **Grip** (`poseHands`): what is in a socket is measured where it's held (`gripOf`, kept on `userData.grip`); the hand turns to lie along the
+  handle as far as wrist and forearm go (up to 42 degrees slantwise, as a flashlight is held), the handle against the palm, and closes round it. The arm
+  moves a few centimetres to suit, so **what is held stays where the clip put it**. The other hand closes too where it lies along the same haft.
+- A new hand prop needs nothing but its origin where the palm closes and its handle along Y. A gun goes in `GUNS` (its handle stands across the
+  barrel); a flat or hanging thing in `PINNED` (the hand doesn't turn about it).
+- **Empty** hands hang a little curled, and lie flat where the clip bends them back against something. `WRIST`: how far a wrist goes each way.
+- In a clip give a hand on a wall a low elbow, and name the directions the right way round: `holds` is where the **thumb** points, `hand` the **fingers**.
 - A tool that sets a clip's time itself calls `ch.pose()`, not `ch.mixer.update(0)`, to see what the game draws.
