@@ -139,6 +139,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | FL Flies at a Sealed Door | approved 2026-12-31, with its scene |
 | TB Knotted Bedsheets | approved 2026-12-31, with its scene |
 | US A Shadow With No Owner | approved 2026-12-31 |
+| CS Frost That Won't Melt | approved 2026-12-31 |
 
 ## Palette
 
