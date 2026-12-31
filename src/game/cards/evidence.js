@@ -55,7 +55,7 @@ export const OBSERVATIONS = {
   IR: { label: 'Mirrors Turned to the Wall', visual: 'turnedMirrors', place: 'wall',
     text: 'Every mirror in the building turned to face the wall, the plaster scratched around each hook.' },
   GS: { label: 'Grave Soil Indoors', visual: 'graveSoil', place: 'room',
-    text: 'Churchyard earth across the floor, with a splinter of coffin wood in it.' },
+    text: 'The floor is burst open from below. Under it is an old grave, and the coffin is empty.' },
   FL: { label: 'Flies at a Sealed Door', visual: 'sealedFlies', place: 'door',
     text: 'A swarm at a door taped shut long ago. More keep crawling in under it.' },
   TB: { label: 'Knotted Bedsheets', visual: 'knottedSheets', place: 'room',

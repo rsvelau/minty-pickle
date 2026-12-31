@@ -367,12 +367,12 @@ def _():                             # one stroke of a tall clock that isn't goi
 @sound('soil-press', -25, 2, .03)
 def _():                             # a hand going into loose damp earth
     return body(Mix(.6).put(grains(.32, 120, lambda: grit(500, 2600), lambda t: np.exp(-t / .12)), 0, .9).put(cloth(.25, .02, .08, 200, 1400), 0, .5).put(thump(70, .16, .03), .02, .35).mono, t60=.18, wet=.08)
-@sound('soil-crawl', -23, 1, .02, True)
-def _():                             # a great many small legs in dry crumbs, all at once, thinning out as they dig in; something wet among them
-    d = 2.6; m = Mix(d + .3)
-    for p in (-.5, 0, .5): m.put(grains(d, 85, lambda: grit(2200, 9000), lambda t: min(1, t / .12) * np.exp(-max(0, t - .7) / .75) * (.6 + .4 * abs(np.sin(t * 7 + p * 5)))), 0, .5, p)
-    for t in (.15, .5, .95): m.put(squelch(.22), t + r(-.05, .05), .16, r(-.3, .3))
-    return room(m.b, .3, .1)
+@sound('soil-gives', -17, 1, .02, True)
+def _():                             # an old board snaps under somebody's weight and goes down a deep hole, and loose earth runs in after it
+    m = Mix(2.6).put(grains(.12, 260, lambda: grit(900, 6000), lambda t: np.exp(-t / .03)), 0, 1).put(grains(.09, 200, lambda: grit(700, 3500), lambda t: np.exp(-t / .03)), .07, .7, .2)
+    m.put(thump(95, .2, .05), 0, .7).put(thump(62, .3, .05), .62, .6).put(knock(), .62, .5, -.2)
+    for p in (-.4, .4): m.put(grains(1.9, 150, lambda: grit(400, 4200), lambda t: min(1, t / .1) * np.exp(-max(0, t - .4) / .42)), .1, .55, p)
+    return room(m.b, .9, .2)
 @sound('mirror-turn', -25, 2, .03)
 def _():                             # a heavy frame coming round on a dry cord: fibres creak on the hook, and the wood ticks
     d = 1.0; m = Mix(1.3).put(grains(d, 34, lambda: grit(700, 2600), lambda t: .3 + .7 * np.sin(np.pi * min(1, t / d)) ** 2), 0, .7)

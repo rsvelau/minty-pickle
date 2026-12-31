@@ -17,7 +17,8 @@
 import * as THREE from 'three';
 import { m, METERS_PER_CELL } from '../core/scale.js';
 import { edgeKey, isDoor, streetMask } from '../core/state.js';
-import { DOOR_H, DOOR_W, INSET, WALL_FULL, WALL_T } from '../app/config.js';
+import { BUILDING_TYPES, typeAt } from '../core/buildings.js';
+import { DOOR_H, DOOR_W, INSET, SUB_LOOK, WALL_FULL, WALL_T } from '../app/config.js';
 import { anchorOf, sidesOf } from '../game/cluePlaces.js';
 import { CLUES, createClueKit, buildClue } from './clues.js';
 import { drape } from './clues/relief.js';
@@ -290,7 +291,8 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       if ((mask & 5) && !(mask & 10)) g.rotation.y = Math.PI / 2;
     }
     const cellOf = (i) => (grid && i >= 0 && i < grid.cells.length ? grid.cells[i] : null);
-    const ctx = { indoor: cellOf(d.cell)?.area === 'indoor', edge: edge?.type ?? null, door: !!edge && isDoor(edge.type), toward: !!anchor?.toward, sub: cellOf(d.cell)?.sub ?? null };
+    const ctx = { indoor: cellOf(d.cell)?.area === 'indoor', edge: edge?.type ?? null, door: !!edge && isDoor(edge.type), toward: !!anchor?.toward, sub: cellOf(d.cell)?.sub ?? null, floor: (grid && BUILDING_TYPES[typeAt(grid, d.cell)]?.floor) ?? cellOf(d.cell)?.sub ?? null };
+    ctx.floorTint = SUB_LOOK[ctx.floor]?.unlit;
     // In a corner: which way along the wall the other one is (its local x), and what that is.
     if (edge?.turn) { ctx.corner = Math.round(edge.turn.dx * Math.cos(g.rotation.y) - edge.turn.dy * Math.sin(g.rotation.y)); ctx.side = edge.turn.type; }
     let beyond = -1;

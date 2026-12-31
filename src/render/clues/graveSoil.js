@@ -1,151 +1,209 @@
-// GS Grave Soil Indoors (redesigned 2026-12-30). Churchyard earth carried in and spread on the floor of a room as deep as a
-// mattress, and the shape of somebody pressed into it: their head, shoulders, hips and heels, where the weight was. A length of
-// rotten coffin with its handle still on; the funeral lilies, brown, as they slid off.
-// Beat: a few beetles come up in the hollow, cross it, and dig themselves in again.
+// GS Grave Soil Indoors (rebuilt 2026-12-30; designer: a heap of earth with a coffin in it, on top of a floor, made no sense).
+// The house stands on an old grave. The floor is burst open from below, its boards snapped upward round a ragged hole, the
+// carpet torn back with them, and only as much earth about as came up with it. Down in the hole: a coffin, its lid broken
+// outward, its lining in shreds. Empty.
+// Beat: a little loose earth runs over the edge and falls in.
 //
-// True of every holder: something that belongs in a grave has brought the grave with it. No bones, no track, no blood.
+// The hole is one flat piece whose shader looks down into it (as render/pit.js does), here at a sculpted bed: the ray from
+// the eye is followed until it meets the baked heights of the grave. Nothing is cut out of the board's floor.
 import * as THREE from 'three';
 import { clamp01, step, mix, fbm, noise, lin, bakeRelief, reliefGeometry, reliefMaterial } from './relief.js';
 
-const W = 2.7, D = 3.7, TAU = Math.PI * 2;      // the patch, metres (drawn at 80%): x across them, z along them, their head at -z
-const CHEST = [0.02, -0.46];
-const oval = (x, z, cx, cz, rx, rz) => Math.hypot((x - cx) / rx, (z - cz) / rz);
-const limb = (x, z, ax, az, bx, bz, r0, r1) => { const dx = bx - ax, dz = bz - az, t = clamp01(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)); return [Math.hypot(x - ax - dx * t, z - az - dz * t) / mix(r0, r1, t), t]; };
-// How deep they lay, 0..1, at a spot: each part of them [how far from it (1 its edge), how hard it pressed].
-function pressed(x0, z0) {
-  const x = x0 + 0.05 * (fbm(x0 * 5 + 3, z0 * 5, 3) - 0.5), z = z0 + 0.05 * (fbm(x0 * 5 + 40, z0 * 5 + 7, 3) - 0.5);
-  const parts = [[oval(x, z, 0.03, -1.06, 0.115, 0.15), 1], [oval(x, z, 0.02, -0.86, 0.075, 0.13), 0.4], [oval(x, z, 0.01, -0.58, 0.27, 0.22), 1], [oval(x, z, 0.01, -0.3, 0.2, 0.3), 0.62], [oval(x, z, 0.0, 0.03, 0.225, 0.2), 1]];
-  let q = limb(x, z, -0.105, 0.1, -0.13, 0.6, 0.115, 0.08); parts.push([q[0], 0.85 - 0.45 * q[1]]); q = limb(x, z, -0.13, 0.6, -0.125, 1.1, 0.075, 0.06); parts.push([q[0], 0.45 + 0.55 * q[1]]);
-  q = limb(x, z, 0.11, 0.1, 0.2, 0.58, 0.115, 0.08); parts.push([q[0], 0.85 - 0.45 * q[1]]); q = limb(x, z, 0.2, 0.58, 0.15, 1.08, 0.075, 0.06); parts.push([q[0], 0.45 + 0.55 * q[1]]);
-  q = limb(x, z, -0.27, -0.58, -0.37, -0.02, 0.065, 0.05); parts.push([q[0], 0.7]); q = limb(x, z, 0.28, -0.56, 0.33, -0.22, 0.065, 0.05); parts.push([q[0], 0.7]); q = limb(x, z, 0.33, -0.22, 0.12, -0.12, 0.05, 0.05); parts.push([q[0], 0.5]);
-  // (Run together, as earth does: one hollow, not a doll's parts.)
-  let sum = 0, hard = 0, all = 0; for (const [d, w] of parts) { const e = Math.exp(-4.2 * d); sum += e; hard += w * e * e; all += e * e; }
-  const near = -Math.log(sum + 1e-9) / 4.2;
-  return [(0.45 + 0.55 * hard / (all + 1e-9)) * (1 - step(0.62, 1.08, near)), near];
-}
-function sculpt(x, z) {
-  const ragged = fbm(x * 2.1 + 11, z * 2.1 + 5, 4) - 0.5, m = 1.0 - Math.max(Math.abs(x) / 0.92, 0.9 * Math.hypot(x / 0.95, z / 1.56), Math.abs(z) / 1.56) + ragged * 0.5;        // above 0: the bed of earth
-  const bed = step(0, 0.34, m), [deep, near] = pressed(x, z), lip = Math.exp(-(((near - 1.4) / 0.3) ** 2)) * (0.5 + 0.8 * fbm(x * 4, z * 4 + 9, 2));
-  const clod = fbm(x * 7, z * 7, 3), lump = step(0.6, 0.78, clod), crumb = noise(x * 33, z * 33);
-  let h = 0.004 + bed * (0.12 + 0.05 * (fbm(x * 2.6, z * 2.6 + 30, 2) - 0.4) + 0.05 * lip + 0.055 * lump + 0.022 * (clod - 0.5) + 0.007 * crumb);
-  h = mix(h, 0.022 + 0.006 * fbm(x * 12, z * 12, 2) + 0.004 * lump, deep * 0.95);
-  // Past its edge, crumbs by themselves on the floor.
-  const loose = (1 - bed) * step(0.76, 0.84, noise(x * 27 + 5, z * 27)) * step(-0.52, -0.05, m), edge = step(0, 0.12, W / 2 - Math.abs(x)) * step(0, 0.12, D / 2 - Math.abs(z));
-  return { h: h + 0.014 * loose, bed, deep, lump, a: Math.max(step(0.0, 0.1, m), loose) * edge };
-}
-const LOAM = lin('#463424'), BLACK = lin('#1c140d'), CLAY = lin('#6b4e33'), ROOT = lin('#8d7a5c'), DAMP = lin('#19110b'), CHALK = lin('#a39a85');
+const TAU = Math.PI * 2, W = 3.2, D = 3.9;         // the floor round it, metres (drawn at 80%): x along the boards, z along the coffin, its head at -z
+const PW = 1.9, PD = 2.8, DEEP = 1.4;              // the grave
+const BW = 0.158, N = 15, Z0 = -1.16;              // the floorboards that broke: how wide, how many, from where
+const rnd = (i, n) => noise(i * 13.7 + 0.5, n * 9.1 + 0.5);
 const lerp3 = (a, b, t) => { const k = clamp01(t); return [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]; };
-function surface(x, z, s, dent) {
-  const grain = fbm(x * 17, z * 17, 2), speck = noise(x * 48, z * 48);
-  let c = lerp3(BLACK, LOAM, 0.35 + grain * 0.85 - dent * 6);
-  c = lerp3(c, CLAY, 0.75 * step(0.56, 0.74, fbm(x * 3.1 + 60, z * 3.1, 3)) * (0.5 + 0.5 * grain));
-  c = lerp3(c, DAMP, 0.86 * s.deep);                                                          // pressed smooth, and damp, where they were
-  const root = Math.abs(fbm(x * 6 + 20, z * 6 + 80, 2) - 0.5); if (root < 0.006 && noise(x * 5, z * 5 + 3) > 0.68) c = lerp3(c, ROOT, 0.32 * (1 - 0.6 * s.deep));
-  if (speck > 0.975) c = lerp3(c, CHALK, 0.65 * (1 - 0.7 * s.deep));
-  c = c.map((n) => n * (1 - 0.55 * clamp01(dent * 13)) * (0.84 + 0.32 * grain) * (1 + 6 * clamp01(-dent)));
-  return { c, wet: clamp01(0.08 + 0.2 * s.deep * grain + (grain - 0.5) * 0.25), a: s.a };
-}
 
-// The piece of coffin, its handle, and the lilies.
-function buried() {
-  const pos = [], col = [], tint = new THREE.Color(), M = new THREE.Matrix4(), v = new THREE.Vector3();
-  const tri = (a, b, c, hex) => { tint.set(hex); for (const p of [a, b, c]) { v.set(...p).applyMatrix4(M); pos.push(v.x, v.y, v.z); col.push(tint.r, tint.g, tint.b); } };
-  const quad = (a, b, c, d, hex) => { tri(a, b, c, hex); tri(a, c, d, hex); };
-  const rod = (a, b, r, hex) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), s = new THREE.Vector3(0.3, 1, 0.2).cross(d).normalize(), t = d.clone().normalize().cross(s), at = (i, e) => { const q = i / 4 * TAU; return A.clone().addScaledVector(d, e).addScaledVector(s, Math.cos(q) * r).addScaledVector(t, Math.sin(q) * r).toArray(); }; for (let i = 0; i < 4; i++) quad(at(i, 0), at(i + 1, 0), at(i + 1, 1), at(i, 1), hex); };
-  // Side board of it: split off along the grain at both ends, black at the edges, one end sunk in the earth.
-  M.makeRotationFromEuler(new THREE.Euler(-0.95, 1.25, 0.12, 'YXZ')).setPosition(0.72, 0.17, -0.92);
-  const L = [-0.52, -0.45, -0.5, -0.36, -0.43, -0.33], R = [0.4, 0.55, 0.43, 0.6, 0.47, 0.52], WOOD = ['#5a4431', '#4a3727', '#604a35', '#503c2a', '#564130'];
-  for (let i = 0; i < 5; i++) {
-    const y0 = -0.13 + i * 0.052, y1 = y0 + 0.052, l = [L[i], L[i + 1]], q = [R[i], R[i + 1]];
-    quad([l[0], y0, 0.013], [q[0], y0, 0.013], [q[1], y1, 0.013], [l[1], y1, 0.013], WOOD[i]); quad([q[0], y0, -0.013], [l[0], y0, -0.013], [l[1], y1, -0.013], [q[1], y1, -0.013], '#2c2018');
-    quad([q[0], y0, 0.013], [q[0], y0, -0.013], [q[1], y1, -0.013], [q[1], y1, 0.013], '#a5835a'); quad([l[0], y0, -0.013], [l[0], y0, 0.013], [l[1], y1, 0.013], [l[1], y1, -0.013], '#a5835a');
-  }
-  quad([L[5], 0.13, 0.013], [R[5], 0.13, 0.013], [R[5], 0.13, -0.013], [L[5], 0.13, -0.013], '#6a5340');
-  for (const x of [-0.12, 0.2]) { quad([x - 0.035, -0.05, 0.016], [x + 0.035, -0.05, 0.016], [x + 0.03, 0.05, 0.016], [x - 0.03, 0.05, 0.016], '#6d6143'); rod([x, 0, 0.014], [x, -0.02, 0.055], 0.008, '#54492f'); rod([x, -0.02, 0.055], [x, -0.07, 0.05], 0.007, '#54492f'); }
-  rod([-0.17, -0.07, 0.05], [0.25, -0.07, 0.05], 0.013, '#7c6c45');
-  // Lilies, brown at the lip, on slack stalks, tied with black.
-  M.identity();
-  for (const [turn, len, y, open] of [[2.5, 0.5, 0.15, 1], [2.72, 0.56, 0.17, 0.8], [2.95, 0.47, 0.15, 1.1], [2.3, 0.4, 0.14, 0.6]]) {
-    const kx = 0.47, kz = 0.18, dx = Math.sin(turn), dz = Math.cos(turn), tip = [kx + dx * len, y + 0.01, kz + dz * len], mid = [kx + dx * len * 0.55, y + 0.035, kz + dz * len * 0.55];
-    rod([kx - dx * 0.26, y - 0.03, kz - dz * 0.26], [kx, y, kz], 0.008, '#4b4a28'); rod([kx, y, kz], mid, 0.007, '#55532e'); rod(mid, tip, 0.006, '#5e5a34');
-    for (let i = 0; i < 6; i++) {
-      const a = i / 6 * TAU + turn, w = 0.075 * open, out = [Math.cos(a), Math.sin(a)], at = (f, r, s) => { const cx = out[0] * r - out[1] * s, cy = out[1] * r + out[0] * s; return [tip[0] + dx * f + dz * cx, Math.max(y - 0.03, tip[1] + cy * 0.8 - f * 0.25), tip[2] + dz * f - dx * cx]; };
-      const root = at(0, 0.008, 0), l = at(0.085, w * 0.62, -0.024), r = at(0.085, w * 0.62, 0.024), end = at(0.12 + 0.02 * (i % 2), w * 1.35, 0.012);
-      tri(root, l, r, i % 2 ? '#b8a881' : '#a89870'); tri(l, end, r, i % 3 ? '#7c5c38' : '#8f7247');
+// Where each board broke off, left (-1) and right (1).
+const half = (j) => 0.66 * Math.sqrt(Math.max(0, 1 - Math.abs((Z0 + (j + 0.5) * BW) / 1.25) ** 3.2));
+const ends = Array.from({ length: N }, (_, j) => [-(half(j) + 0.17 * (rnd(j, 1) - 0.5) + 0.03), half(j) + 0.2 * (rnd(j, 2) - 0.5) + 0.05]);
+const tooth = (z, j, s) => 0.13 * (noise(z * 34 + 40, j * 3.3 + s) - 0.5);
+const brink = (z, s) => { const j = Math.max(0, Math.min(N - 1, Math.floor((z - Z0) / BW))); return ends[j][s < 0 ? 0 : 1] + tooth(z, j, s); };
+// (A little inside its edge: what lies round it laps over.)
+const inHole = (x, z) => z > Z0 + 0.02 && z < Z0 + N * BW - 0.02 && [-0.012, 0, 0.012].every((e) => x > brink(z + e, -1) + 0.02 && x < brink(z + e, 1) - 0.02);
+// How far outside the hole a spot is, roughly, metres.
+const off = (x, z) => ((Math.abs(x / 0.68) ** 3 + Math.abs(z / 1.22) ** 3) ** (1 / 3) - 1) * 0.8;
+
+// --- down in it --------------------------------------------------------------------------------------------------------
+const EARTH = lin('#4a3828'), CLAY = lin('#6e5138'), BLACK = lin('#17110c'), WOOD = lin('#4c3521'), RAW = lin('#a5835a'), SILK = lin('#938468'), STAIN = lin('#33241a'), ROOT = lin('#9a8763');
+// The coffin's outline: how far inside it a spot is (metres; below 0 outside).
+function within(x, z) {
+  const w = z < -0.5 ? mix(0.19, 0.335, (z + 1.02) / 0.52) : mix(0.335, 0.18, (z + 0.5) / 1.52);
+  return Math.min(w - Math.abs(x), z + 1.02, 1.02 - z);
+}
+function grave(x0, z0) {
+  const x = x0 * 0.998 - z0 * 0.06 - 0.03, z = z0 * 0.998 + x0 * 0.06, d = within(x, z), lump = fbm(x0 * 7, z0 * 7, 3), tilt = 0.05 * z;
+  const wall = step(0.42, 0.95, (Math.abs(x0) / 0.86) ** 5 + (Math.abs(z0) / 1.3) ** 5 + 0.35 * (fbm(x0 * 4, z0 * 4, 2) - 0.5));
+  let h = mix(-0.93 + 0.16 * (lump - 0.5), -0.05, wall), what = 'earth';
+  if (d > 0) {
+    // The lid, in five lengths: whole over the feet, burst from there up, each length broken off where it would.
+    const s = Math.floor((x + 0.34) / 0.136), stop = [-0.34, 0.3, 0.52, 0.2, 0.44][Math.max(0, Math.min(4, s))] + 0.2 * (noise(x * 26 + s * 3, 3) - 0.5) + 0.07 * noise(x * 75, 9), past = z - stop, seam = Math.abs(((x + 0.34) / 0.136 % 1) - 0.5) > 0.46;
+    if (past > 0) { h = -0.83 + tilt + 0.17 * (0.5 + rnd(s, 8)) * (1 - step(0, 0.32, past)) - (seam ? 0.03 : 0); what = past < 0.012 + 0.05 * noise(x * 40, 21) ? 'raw' : 'lid'; }
+    else if (d < 0.032) { h = -0.86 + tilt; what = 'side'; }
+    else {
+      // The lining: buttoned in diamonds, slack, gone in places; a pillow; and where somebody lay.
+      const u = (x + z * 0.7) * 6.2, v = (x - z * 0.7) * 6.2, puff = Math.abs(Math.sin(u * Math.PI / 2) * Math.sin(v * Math.PI / 2)) ** 0.5, gone = fbm(x * 5 + 9, z * 3.4, 3) + 0.25 * step(-0.15, 0.4, z);
+      const pillow = step(1, 0.6, Math.hypot(x / 0.19, (z + 0.78) / 0.17)) * (1 - 0.75 * step(1, 0.2, Math.hypot(x / 0.1, (z + 0.77) / 0.1)));
+      h = -1.3 + tilt + 0.045 * puff + 0.1 * pillow + 0.16 * (1 - step(0, 0.09, d - 0.03)) + 0.02 * fbm(x * 22, z * 9, 2); what = 'silk';
+      if (gone > 0.66 && pillow < 0.1) { h -= 0.05; what = gone < 0.69 ? 'silk' : 'bare'; }
     }
   }
-  for (let i = 0; i < 3; i++) rod([0.43 + i * 0.012, 0.165, 0.13 + i * 0.02], [0.53 + i * 0.01, 0.16, 0.19 + i * 0.02], 0.014, '#141114');
+  // Earth come down on the foot of it, and in at one shoulder.
+  const heap = Math.max(0.27 * (1 - step(0.05, 0.5, Math.hypot(x0 - 0.5, (z0 - 1.0) * 0.8))), 0.17 * (1 - step(0.0, 0.42, Math.hypot(x0 + 0.5, (z0 + 0.25) * 0.7) + 0.2 * (lump - 0.5)))) + 0.16 * (lump - 0.5), over = -0.98 + heap * 1.5;
+  if (heap > 0.05 && over > h) { h = over; what = 'earth'; }
+  return { h, what, x, z, wall, stain: (1 - step(0.4, 1.05, Math.hypot(x / 0.24, (z + 0.32) / 0.62))) };
+}
+function graveSurface(x, z, s, dent) {
+  const g = fbm(x * 21, z * 21, 2); let c;
+  if (s.what === 'earth') { c = lerp3(BLACK, EARTH, 0.35 + g); c = lerp3(c, CLAY, 0.8 * step(0.52, 0.7, fbm(x * 4 + 60, z * 4, 3))); if (Math.abs(fbm(x * 6 + 20, z * 6 + 80, 2) - 0.5) < 0.005 && noise(x * 5, z * 5) > 0.6) c = lerp3(c, ROOT, 0.3); }
+  else if (s.what === 'silk') { c = lerp3(SILK, STAIN, 0.95 * s.stain * (0.55 + 0.6 * fbm(s.x * 9, s.z * 9, 3)) + 0.5 * step(0.5, 0.75, fbm(s.x * 6 + 4, s.z * 6, 3))); }
+  else { c = lerp3(s.what === 'raw' ? RAW : WOOD, BLACK, (s.what === 'bare' ? 0.6 : 0.1) + 0.6 * Math.abs(fbm(s.x * 46, s.z * 2.4, 2) - 0.5) * 2); }
+  return { c: c.map((n) => n * (1 - 0.62 * clamp01(dent * 9)) * (1 + 3 * clamp01(-dent))), wet: s.what === 'silk' ? 0.1 : 0.05, a: clamp01(1 + s.h / DEEP) };
+}
+function holeGeometry() {
+  const pos = [], idx = [], SEG = 5;
+  for (let j = 0; j < N; j++) for (let i = 0; i <= SEG; i++) {
+    const z = Z0 + (j + i / SEG) * BW, q = Math.min(z, Z0 + (j + 1) * BW - 1e-4) + (i ? 0 : 1e-4); pos.push(brink(q, -1), 0, z, brink(q, 1), 0, z);
+    if (i < SEG) { const a = (j * (SEG + 1) + i) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(pos.flatMap((_, i) => (i % 3 ? [] : [pos[i], pos[i + 2]])), 2)); g.setIndex(idx);
+  return g;
+}
+function holeMaterial(baked) {
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 });
+  const u = { uGrave: { value: baked.map }, uSlope: { value: baked.normal }, uTorch: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector4(0, 0.1, 0, 0) }, uTime: { value: 0 } };   // (uFall: earth going in: where along the edge, how wide, from and to what depth)
+  mat.userData.pit = u;
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = `varying vec2 vAt;\nvarying vec3 vEye;\n${sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  vAt = position.xz;
+  vEye = ( vec4( ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz, 0.0 ) * modelMatrix ).xyz;`)}`;
+    sh.fragmentShader = `varying vec2 vAt;\nvarying vec3 vEye;\nuniform sampler2D uGrave, uSlope;\nuniform vec3 uTorch;\nuniform vec4 uFall;\nuniform float uTime;\nvec3 inLight;
+float bed( vec2 q ) { return ( 1.0 - textureLod( uGrave, q / vec2( ${PW.toFixed(2)}, ${PD.toFixed(2)} ) + 0.5, 0.0 ).a ) * ${DEEP.toFixed(2)}; }
+float hash1( vec2 q ) { return fract( sin( dot( q, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
+${sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    vec3 d = normalize( vEye );
+    d.y = min( d.y, -0.06 );
+    vec2 run = d.xz / -d.y;
+    float a = 0.0, b = ${DEEP.toFixed(2)};
+    for ( int i = 1; i <= 34; i ++ ) { float y = ${DEEP.toFixed(2)} * float( i ) / 34.0; if ( bed( vAt + run * y ) <= y ) { b = y; break; } a = y; }
+    for ( int i = 0; i < 6; i ++ ) { float y = 0.5 * ( a + b ); if ( bed( vAt + run * y ) <= y ) b = y; else a = y; }
+    vec2 q = vAt + run * b, st = q / vec2( ${PW.toFixed(2)}, ${PD.toFixed(2)} ) + 0.5;
+    vec3 col = textureLod( uGrave, st, 0.0 ).rgb, n = textureLod( uSlope, st, 0.0 ).xyz * 2.0 - 1.0;
+    float steep = smoothstep( 0.75, 0.35, n.z );
+    // A sheer side has its own clods, by how deep: the picture from above only smears there.
+    vec2 cl = vec2( ( abs( n.x ) > abs( n.y ) ? q.y : q.x ) * 15.0, b * 17.0 ); cl.x += 0.5 * mod( floor( cl.y ), 2.0 ) + 0.3 * sin( cl.y * 2.3 );
+    col *= mix( 1.0, 0.55 + 0.8 * hash1( floor( cl ) ), steep );
+    float gloom = exp( -b * 1.15 );
+    // Loose earth falling in, in front of all that.
+    float lean = d.x + 0.42 * d.y, s = ( -0.6 - vAt.x ) / ( abs( lean ) < 1e-3 ? 1e-3 : lean ), y = -d.y * s, z = vAt.y + d.z * s, w = uFall.y * ( 0.6 + 0.5 * y );
+    if ( s > 0.0 && y < b && y > uFall.z && y < uFall.w && abs( z - uFall.x ) < w ) {
+      vec2 g = vec2( z * 55.0, y * 20.0 - uTime * 50.0 );
+      float thick = 1.0 - abs( z - uFall.x ) / w;
+      if ( hash1( floor( g ) ) < thick * 1.15 ) { col = vec3( 0.06, 0.04, 0.025 ) * ( 0.7 + 0.9 * hash1( floor( g ) + 7.0 ) ); n = vec3( 0.0, 0.0, 1.0 ); b = y; q = vec2( -0.6 + 0.42 * y, z ); gloom = exp( -b * 0.8 ); }
+    }
+    vec3 L = normalize( vec3( uTorch.xy + vec2( -0.45, 0.1 ) - q, 0.45 + b ).xyz );
+    float pool = uTorch.z * exp( -dot( q - uTorch.xy, q - uTorch.xy ) * 5.0 ) * exp( -0.55 * b ) * mix( 1.0, 0.6, steep );
+    inLight = col * ( 0.48 * gloom + vec3( 1.0, 0.9, 0.72 ) * pool * ( 0.12 + 1.35 * max( 0.0, dot( normalize( vec3( n.xy * 1.3, max( n.z, 0.05 ) ) ), L ) ) ) );
+    diffuseColor.rgb = col * gloom * ( 0.55 + 0.45 * n.z );
+  }`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += inLight;')}`;
+  };
+  mat.customProgramCacheKey = () => 'clue-grave';
+  return mat;
+}
+
+// --- the floor round it -----------------------------------------------------------------------------------------------
+// The torn edge of a floor with something laid over the boards: how far from the hole.
+const torn = (x, z) => 0.2 + 0.24 * fbm(x * 3.1 + 7, z * 3.1, 3);
+const floorOf = (laid) => (x, z) => {
+  const o = off(x, z), clod = fbm(x * 8, z * 8, 3), hole = inHole(x, z) ? 1 : 0;
+  const reach = 0.25 + 0.5 * fbm(x * 1.5 + 31, z * 1.5 + 8, 2) + 0.75 * (fbm(x * 3.2 + 11, z * 3.2 + 5, 3) - 0.5), m = (reach - o) / 0.4;
+  const bed = step(0, 0.7, m) * (0.45 + 0.55 * step(0.36, 0.56, fbm(x * 2.6 + 3, z * 2.6 + 70, 3))), loose = step(0.74, 0.84, noise(x * 25 + 5, z * 25)) * step(-1.6, -0.1, m) * (1 - bed);
+  const bare = laid ? step(0.03, 0, o - torn(x, z)) : 0;
+  const j = (z - Z0) / BW, gap = Math.min(j - Math.floor(j), 1 - (j - Math.floor(j))) * BW, on = laid ? bare : step(0.62, 0.1, o + 0.5 * (noise(x * 3, Math.floor(j) * 7) - 0.5)), seam = step(0.009, 0.003, gap) * on, crack = step(0.012, 0.004, Math.abs(fbm(x * 1.3 + Math.floor(j) * 5, z * 24, 2) - 0.5)) * on;
+  const dirt = Math.max(bed * step(0.42, 0.6, bed + 0.5 * (clod - 0.35)), loose), edge = step(0, 0.3, W / 2 - Math.abs(x) - 0.2 * noise(z * 4, 7)) * step(0, 0.35, D / 2 - Math.abs(z) - 0.25 * noise(x * 4, 3));
+  const h = 0.004 + 0.075 * bed * (0.35 + clod) + 0.012 * loose - 0.006 * (seam + 0.6 * crack) * (1 - dirt);
+  return { h: h * (1 - hole), dirt, bare, line: Math.max(seam, 0.7 * crack), a: (1 - hole) * edge * Math.max(dirt, bare, 0.8 * Math.max(seam, crack), 0.5 * step(0.75, 0, o)) };
+};
+const DUST = lin('#1b130d'), BOARD = lin('#6b5138');
+const floorSurface = (x, z, s, dent) => {
+  const g = fbm(x * 19, z * 19, 2); let c = lerp3(BLACK, EARTH, 0.3 + g * 0.95); c = lerp3(c, CLAY, 0.7 * step(0.55, 0.72, fbm(x * 3.6 + 60, z * 3.6, 3)));
+  const under = s.bare > 0.5 ? lerp3(BOARD, BLACK, 0.25 + 0.9 * Math.abs(fbm(x * 2.4, z * 46, 2) - 0.5) * 2) : DUST;
+  c = lerp3(lerp3(under, BLACK, s.line), c, s.dirt);
+  return { c: c.map((n) => n * (1 - 0.55 * clamp01(dent * 14)) * (1 + 4 * clamp01(-dent))), wet: 0.12 * s.dirt * g, a: s.a };
+};
+
+// The boards that broke, standing up out of it; what was laid over them, torn and curled; a length of the lid.
+function wreck(top, laid, only = null) {
+  const pos = [], col = [], tint = new THREE.Color(), M = new THREE.Matrix4(), v = new THREE.Vector3();
+  const tri = (a, b, c, hex, k = 1) => { tint.set(hex).multiplyScalar(k); for (const p of [a, b, c]) { v.set(...p).applyMatrix4(M); pos.push(v.x, v.y, v.z); col.push(tint.r, tint.g, tint.b); } };
+  const quad = (a, b, c, d, hex, k) => { tri(a, b, c, hex, k); tri(a, c, d, hex, k); };
+  // One of them: from its hinge (x 0) out to a snapped end at `len`; `s` 1 lies along +x. T: how thick.
+  const board = (len, i, face, shade = 1) => {
+    const T = 0.03, w = BW / 2 - 0.004, a = len - 0.3 * len * rnd(i, 21), b = len - 0.3 * len * rnd(i, 22), n1 = len + 0.16 * rnd(i, 23) ** 2, n2 = len - 0.12 * len + 0.2 * rnd(i, 24) ** 2, y1 = -0.75 + 0.6 * rnd(i, 25), y2 = 0.15 + 0.7 * rnd(i, 26), at = [[a, -w], [n1, w * y1], [Math.min(n1, n2) - 0.03 - 0.1 * rnd(i, 27), w * (y1 + y2) / 2], [n2, w * y2], [b, w]];
+    for (const [y, hex, k] of [[0, face, shade], [-T, '#3a2a1c', 1]]) { const P = (p) => [p[0], y, p[1]]; quad([0, y, -w], [0, y, w], P(at[4]), P(at[0]), hex, k); for (const [p, q, r] of [[0, 1, 2], [2, 3, 4], [0, 2, 4]]) tri(P(at[p]), P(at[q]), P(at[r]), hex, k); }
+    for (const z of [-w, w]) { const e = z < 0 ? a : b; quad([0, 0, z], [e, 0, z], [e, -T, z], [0, -T, z], '#4a3624'); }
+    for (let e = 0; e < 4; e++) { const p = at[e], q = at[e + 1]; quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], -T, q[1]], [p[0], -T, p[1]], '#c09a68'); }
+  };
+  const face = laid ? '#6b5138' : top;
+  if (only) { board(only, 40, face, 0.95); } else {
+    for (let j = 0; j < N; j++) for (const s of [-1, 1]) {
+      const z = Z0 + (j + 0.5) * BW, near = s < 0 && Math.abs(z - 0.02) < 0.62;      // (the side somebody comes to it from: broken off short, and low)
+      if (near || rnd(j, 30 + s) < 0.16) continue;
+      const len = Math.min(0.62, half(j) * (0.45 + 0.5 * rnd(j, 32 + s))) + 0.06, up = s > 0 ? 0.5 + 0.85 * rnd(j, 34) : 0.3 + 0.55 * rnd(j, 35);
+      M.makeRotationFromEuler(new THREE.Euler((rnd(j, 36 + s) - 0.5) * 0.35, s > 0 ? Math.PI : 0, up, 'YXZ')).setPosition(ends[j][s < 0 ? 0 : 1] + s * 0.03, 0.014, z); board(len, j * 2 + s, face, 0.8 + 0.3 * rnd(j, 37 + s));
+    }
+    // A length of the lid, thrown out on the floor with it.
+    M.makeRotationFromEuler(new THREE.Euler(0.05, 0.75, 0.05, 'YXZ')).setPosition(0.78, 0.09, 1.02); board(0.52, 51, '#38261a');
+    if (laid) {
+      const R = 19, under = laid === 'hospital' ? '#2b2723' : '#4a3f30'; M.identity();
+      const rim = (a) => { let r = 0.6; const cx = Math.cos(a), cz = Math.sin(a); while (r < 2 && off(cx * r, cz * r) < torn(cx * r, cz * r) + 0.02) r += 0.01; return r; };
+      for (let i = 0; i < R; i++) {
+        const a0 = i / R * TAU, a1 = (i + 1) / R * TAU, am = mix(a0, a1, 0.3 + 0.4 * rnd(i, 41)), far = 0.05 + 0.24 * rnd(i, 42) ** 1.5, lift = 0.025 + 0.07 * rnd(i, 43);
+        if (Math.cos(am) < -0.72) continue;
+        const p = (a, d, y, w = 1) => { const q = mix(am, a, w), r = rim(q) + d; return [Math.cos(q) * r, y, Math.sin(q) * r]; };
+        const l0 = p(a0, 0, 0.01), r0 = p(a1, 0, 0.01), l1 = p(a0, far * 0.25, lift, 0.8), r1 = p(a1, far * 0.25, lift, 0.75), l2 = p(a0, far * 0.75, lift * 0.9, 0.45), r2 = p(a1, far * 0.75, lift * 0.8, 0.5), t = p(am, far, 0.02);
+        quad(l0, r0, r1, l1, under, 0.6); quad(l1, r1, r2, l2, under); tri(l2, r2, t, rnd(i, 44) > 0.5 ? top : under, 0.9);
+      }
+    }
+  }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
   return g;
 }
 
-// What lives in it. Beetles that come up round a spot, run from the light, and dig in; worms that draw themselves back down.
-const BUGS = 42, WORMS = 7, SEG = 7;
-function crawlers(at) {
-  const rnd = (i, n) => noise(i * 13.7 + 0.5, n * 9.1 + 0.5), tris = BUGS * 8 + WORMS * SEG * 4, p = new Float32Array(tris * 9), n = new Float32Array(tris * 9), col = new Float32Array(tris * 9), g = new THREE.BufferGeometry(), c = new THREE.Color();
-  for (let i = 0; i < tris * 3; i++) { if (i < BUGS * 24) c.set((i % 24) < 12 ? '#33241a' : '#0c090a'); else c.set(((i / 12) | 0) % 2 ? '#a8705f' : '#8d5548'); c.toArray(col, i * 3); }
-  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
-  const bugs = Array.from({ length: BUGS }, (_, i) => { const a = i * 2.4, r = 0.05 + 0.15 * rnd(i, 1); return { x: at[0] + Math.cos(a) * r, z: at[1] + Math.sin(a) * r * 1.3, a: a + (rnd(i, 2) - 0.5) * 1.3, from: 0.04 * i * (0.5 + rnd(i, 3)), last: 1.3 + 1.2 * rnd(i, 4), v: 0.34 + 0.3 * rnd(i, 5), size: 1.15 + 0.9 * rnd(i, 6), bend: (rnd(i, 7) - 0.5) * 2.4 }; });
-  const worms = Array.from({ length: WORMS }, (_, i) => ({ x: at[0] + (rnd(i, 11) - 0.5) * 0.42, z: at[1] + (rnd(i, 12) - 0.5) * 0.5, a: i * 1.9, from: 0.1 * i, last: 1.9 + rnd(i, 13), len: 0.2 + 0.12 * rnd(i, 14) }));
-  const O = [[0, 0.95], [0.62, 0.5], [0.72, -0.2], [0.4, -0.95], [-0.4, -0.95], [-0.72, -0.2], [-0.62, 0.5]];
-  let k = 0;
-  const put = (x, y, z, nx, ny, nz) => { p[k] = x; n[k++] = nx; p[k] = y; n[k++] = ny; p[k] = z; n[k++] = nz; };
-  return { g, set(s, many = 1) {      // s: seconds since they were disturbed
-    k = 0;
-    bugs.forEach((b, i) => {
-      const t = i < BUGS * many ? s - b.from : -1, u = t / b.last;
-      if (!(u > 0 && u < 1)) { for (let j = 0; j < 24; j++) put(0, -1, 0, 0, 1, 0); return; }
-      // In little runs, stopping between.
-      const go = t - 0.075 * Math.sin(t * 13 + i), a = b.a + b.bend * u + 0.22 * Math.sin(t * 9 + i * 2), x = b.x + Math.cos(b.a + b.bend * u * 0.5) * go * b.v, z = b.z + Math.sin(b.a + b.bend * u * 0.5) * go * b.v;
-      const y = sculpt(x, z).h + 0.018 - 0.042 * Math.max(1 - step(0, 0.16, u), step(0.86, 1, u)), S = 0.021 * b.size, ca = Math.cos(a), sa = Math.sin(a);
-      const P = (e) => { const [q, f] = O[(e + 7) % 7]; return [x + ca * f * S * 1.25 - sa * q * S, y - 0.004, z + sa * f * S * 1.25 + ca * q * S]; };
-      for (let e = 0; e < 7; e++) { const A = P(e), B = P(e + 1), nx = (A[0] + B[0]) / 2 - x, nz = (A[2] + B[2]) / 2 - z, l = 0.6 / S; put(x, y + 0.013 * b.size, z, 0, 1, 0); put(...B, nx * l, 0.7, nz * l); put(...A, nx * l, 0.7, nz * l); }
-      const wig = Math.sin(t * 60 + i) * 0.25;                                                         // (its legs, a blur)
-      put(x - sa * S * 1.7 + ca * S * wig, y - 0.003, z + ca * S * 1.7 + sa * S * wig, 0, 1, 0); put(x + sa * S * 1.7 - ca * S * wig, y - 0.003, z - ca * S * 1.7 - sa * S * wig, 0, 1, 0); put(x + ca * S * 0.5, y, z + sa * S * 0.5, 0, 1, 0);
-    });
-    worms.forEach((w, i) => {
-      const t = s - w.from, u = many < 1 ? -1 : t / w.last, out = u > 0 && u < 1 ? step(0, 0.25, u) * (1 - step(0.45, 1, u)) : 0;
-      let prev = null, x = w.x, z = w.z, a = w.a;
-      for (let e = 0; e <= SEG; e++) {
-        const f = e / SEG, d = out * w.len / SEG; a += 0.62 * Math.sin(t * 3.1 + e * 0.8 + i * 2); if (e) { x += Math.cos(a) * d; z += Math.sin(a) * d; }
-        const y = out ? sculpt(x, z).h + 0.010 + 0.02 * out * Math.max(0, Math.sin(t * 3.7 + e * 1.1 + i)) - (e ? 0 : 0.015) : -1, r = 0.0105 * (1 - 0.6 * f ** 3) * (e ? 1 : 0.6);
-        const now = [[x - Math.sin(a) * r, y, z + Math.cos(a) * r], [x, y + r * 1.6, z], [x + Math.sin(a) * r, y, z - Math.cos(a) * r]];
-        if (prev) for (const [q, side] of [[0, -1], [1, 1]]) { const N = [Math.sin(a) * side * 0.7, 0.7, -Math.cos(a) * side * 0.7]; for (const v of [prev[q], now[q], now[q + 1], prev[q], now[q + 1], prev[q + 1]]) put(...v, ...N); }
-        prev = now;
-      }
-    });
-    g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
-  } };
-}
-const XS = Array.from({ length: 23 }, (_, i) => (i / 22 - 0.5) * W * 0.98), ZS = Array.from({ length: 28 }, (_, i) => (i / 27 - 0.5) * D * 0.96);
+const XS = Array.from({ length: 19 }, (_, i) => (i / 18 - 0.5) * W * 0.98), ZS = Array.from({ length: 23 }, (_, i) => (i / 22 - 0.5) * D * 0.98);
+const GIVES = -0.02;       // where along its edge (z) the board that breaks under a hand is
 
 export const graveSoil = {
-  clears: () => [[0, 0, 0.85], [0, -0.8, 0.7], [0, 0.8, 0.7], [-0.95, -0.35, 0.5]],
-  paint(g, r) {   // the dirt ground into the floor round it
-    const s = g.createRadialGradient(128, 128, 20, 128, 128, 88); s.addColorStop(0, 'rgba(14,10,7,0.75)'); s.addColorStop(0.55, 'rgba(14,10,7,0.42)'); s.addColorStop(1, 'rgba(14,10,7,0)');
-    g.save(); g.translate(128, 128); g.scale(0.72, 1); g.translate(-128, -128); g.fillStyle = s; g.fillRect(20, 20, 216, 216); g.restore();
-    for (let i = 0; i < 170; i++) { const a = r() * TAU, q = 34 + r() ** 0.7 * 62; g.fillStyle = `rgba(${26 + r() * 22},${18 + r() * 14},${11 + r() * 9},${0.45 + r() * 0.5})`; g.beginPath(); g.arc(128 + Math.cos(a) * q * 0.75, 128 + Math.sin(a) * q, 0.4 + r() ** 3 * 2, 0, TAU); g.fill(); }
+  clears: () => [[0, 0, 0.95], [0, -0.85, 0.75], [0, 0.85, 0.75], [-1.05, 0, 0.5]],
+  paint(g, r) {   // grit, thrown further
+    for (let i = 0; i < 190; i++) { const a = r() * TAU, q = 26 + r() ** 1.6 * 66; g.fillStyle = `rgba(${26 + r() * 22},${18 + r() * 14},${11 + r() * 9},${0.4 + r() * 0.5})`; g.beginPath(); g.arc(128 + Math.cos(a) * q * 0.85, 128 + Math.sin(a) * q * 1.1, 0.35 + r() ** 4 * 1.7, 0, TAU); g.fill(); }
   },
   prop(k, P, c) {
-    const baked = k.bake('graveSoil', () => bakeRelief({ w: W, d: D, sample: sculpt, surface, px: 372 }));
-    const mat = k.ground(reliefMaterial(baked, { shine: 0.22, lift: 0.42 }));
-    const earth = k.lay(P, reliefGeometry(baked, { xs: XS, zs: ZS, sample: sculpt, alpha: (x, z) => sculpt(x, z).a }), mat);
-    earth.receiveShadow = true;
-    k.lay(P, buried(), k.ground(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true, emissive: '#2a221a', emissiveIntensity: 0.5 }))).castShadow = true;
-    const life = crawlers(CHEST), alive = k.add(P, life.g, k.ground(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-    alive.castShadow = false; alive.renderOrder = 4;
-    const u = mat.userData.beat, K = c.size ?? 0.8;
-    // (For whoever finds it: along is across them, from their right side; right is toward their feet.) `body`: where the light goes, feet to head.
-    const show = c.show = { beat: null, frame: 'trail', prints: [[CHEST[0] * K, CHEST[1] * K]], last: [0.3 * K, 0], body: [[0, 1.05 * K], [0, -1.05 * K]], zoom: 0, close: { at: [-0.3 * K, 0.05, 0.02], from: [0.55, 1.75, 0.6] },
-      light(along, right, a) { u.uTorch.value.set(along / K, right / K, a); u.uLamp.value.set(-0.6, 0, 0.8); } };
-    let was = null;
+    const floor = c.floor ?? c.sub ?? 'hardwood', laid = floor === 'carpet' || floor === 'hospital' ? floor : null, top = c.floorTint ?? '#7a5338';
+    const down = k.bake('grave', () => bakeRelief({ w: PW, d: PD, sample: grave, surface: graveSurface, px: 300 }));
+    const pit = k.ground(holeMaterial(down)); k.lay(P, holeGeometry(), pit).renderOrder = 2.5;
+    const sample = floorOf(laid), baked = k.bake(`graveFloor${laid ? 1 : 0}`, () => bakeRelief({ w: W, d: D, sample, surface: floorSurface, px: 372 }));
+    const mat = k.ground(reliefMaterial(baked, { shine: 0.15, lift: 0.3 }));
+    k.lay(P, reliefGeometry(baked, { xs: XS, zs: ZS, sample, alpha: (x, z) => sample(x, z).a }), mat).receiveShadow = true;
+    const wood = k.ground(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true, emissive: '#2a221a', emissiveIntensity: 0.4 }));
+    k.lay(P, wreck(top, laid), wood).castShadow = true;
+    const slat = k.lay(P, wreck(top, laid, 0.34), wood); slat.position.set(ends[7][0] - 0.02, 0.016, GIVES); slat.castShadow = true;
+    const u = mat.userData.beat, p = pit.userData.pit, K = c.size ?? 0.8;
+    // (For whoever finds it: along is across the grave, from the side they come to; right is toward its foot.)
+    const show = c.show = { beat: null, frame: 'trail', prints: [[-0.46, GIVES * K]], last: [-0.2, 0], body: [[-0.75, 0.5 * K], [0.02, 0.5 * K], [0.02, -0.62 * K]], zoom: 0, close: { at: [-0.12, -0.45, 0], from: [0.62, 1.95, 0.5] },
+      light(along, right, a) { u.uTorch.value.set(along / K, right / K, a); u.uLamp.value.set(-0.6, 0, 0.8); p.uTorch.value.set(along / K, right / K, a); } };
     return (t) => {
-      const own = show.beat === null, s = own ? t % 13 - 7 : show.beat, now = s > 0 && s < 6 ? s : -1;
-      if (own) u.uTorch.value.z = 0;
-      if (now === was) return;
-      was = now; alive.visible = now >= 0; if (!alive.visible) return;
-      alive.position.y = earth.userData.flat ? earth.geometry.attributes.position.getY(0) - earth.userData.flat[1] : 0;      // (the floor of a room is level: as high as the earth was laid)
-      life.set(now, own ? 0.25 : 1);
+      const own = show.beat === null, s = own ? t % 11 - 6 : show.beat, wide = own ? 0.035 : 0.24, last = own ? 1.6 : 1.5;
+      if (own) { u.uTorch.value.z = 0; p.uTorch.value.z = 0; }
+      // From the edge down, till it stops; the last of it goes on falling.
+      p.uTime.value = t % 60;
+      p.uFall.value.set(own ? 0.36 : GIVES, wide * (s > 0 ? 1 - 0.5 * clamp01(s / last) : 0), 4 * Math.max(0, s - last) ** 2, s > 0 ? 4 * s * s + 0.02 : 0);
+      slat.rotation.z = own ? 0 : -1.9 * clamp01(s / 0.2) ** 2; slat.visible = own || s < 0.2;
     };
   },
 };

@@ -319,19 +319,22 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Budget:** ~940 triangles, 5 draw calls and the ground stain, one 512 px texture.
 
 ### GS Grave Soil Indoors · `graveSoil` · 12 sets (6 families)
-*Churchyard earth across the floor, with a splinter of coffin wood in it.*
-- **Fits:** the risen dead and the grave-haunters: the Strigoi, the Shades (all of them), the Ankou, the Jiangshi, the Ghūl, the
-  Nachzehrer. Something that belongs in a grave has brought the grave with it.
-- **Place:** in a room, in the middle of the floor; the furniture makes way.
-- **Picture:** black earth spread as deep as a mattress, and somebody's shape pressed into it, damp and smooth: head, shoulders,
-  hips and heels, one arm over them. A split length of coffin with its brass handle on; brown lilies tied with black, slid off to the side.
-- **Wrong detail / beat:** a few beetles come up in the hollow, cross it and dig in again (13 s). (Not a clod rolling along by itself: no
-  footsteps of anything unseen, designer, 2026-12-30.)
-- **Finding it** (`findSoil`, 7 s): the light goes up along it, and it is a body's shape; they kneel and put a hand where the chest was. It comes
-  alive under the hand: beetles and worms, running from the light. They snatch it back, get up and shake it. Sounds: `soil-press`, `soil-crawl`.
-- **Traps:** each part of a body by itself is a doll (the parts are run together: `pressed()`); a wet shine is metal; too soft an edge and nobody is there.
-  Nothing says when they got up, or what they were: no bones, no tracks leading off.
-- **Budget:** ~1,670 triangles, 3 draw calls and the ground stain, one 372 px relief (colour and slopes).
+*The floor is burst open from below. Under it is an old grave, and the coffin is empty.*
+- **Why it's there** (designer, 2026-12-30: a heap of earth with a coffin in it on top of a floor made no sense): the house stands on an old
+  burial, and something has come up through the floor. Ask of every clue how it got there.
+- **Fits:** the Strigoi, the Jiangshi and the Nachzehrer climbed out of it; the Ghūl dug its way to it and emptied it; the Ankou came to
+  collect; a Shade is whoever lay there, loose in the house.
+- **Place:** in a room, in the middle of the floor; the furniture makes way. It takes the floor it's in (`c.floor`): boards, their seams showing near the
+  hole; carpet or linoleum torn back, with bare boards under it.
+- **Picture:** boards snapped upward round a ragged hole, only as much earth as came up with them; down in the dark a six-sided coffin, its lid
+  broken outward and still whole over the feet, the lining stained and in shreds. Nobody.
+- **Beat:** a little loose earth runs over the edge and falls in (11 s).
+- **Finding it** (`findSoil`, 7 s): the light follows the earth to the hole; they kneel at the edge and shine it down, and the camera leans over with
+  them; the board under their hand gives (their own weight: nobody unseen), the earth runs in after it, and they scramble back. Sounds: `soil-press`, `soil-gives`.
+- **How:** the hole is one flat piece whose shader follows the eye's ray down to a baked bed (colour and height); nothing is cut from the floor. So
+  nothing solid shows below the floor: what falls in is drawn by that shader too (`uFall`).
+- **Traps:** an even light makes it shallow; a regular tooth on the broken wood is a comb.
+- **Budget:** ~1,300 triangles, 4 draw calls and the grit, two baked pictures (300 and 372 px across).
 
 ### FL Flies at a Sealed Door · `sealedFlies` · 3 sets
 *A swarm at a door taped shut long ago. More keep crawling in under it.*

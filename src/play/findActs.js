@@ -173,27 +173,26 @@ function findHollow(kit) {
   };
 }
 
-// Grave Soil Indoors: the light up along the shape in it; a hand where they lay; and it is alive.
+// Grave Soil Indoors: the light along the earth to the hole, and down into it; and the board under their hand gives.
 function findSoil(kit) {
-  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), off = new THREE.Vector3();
-  const [along, right] = show.prints[stop.print], on = ([a, r], v) => v.set(stop.x - r, 0.05, a + stop.z), chest = [along, right];
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), to = new THREE.Vector3();
+  const on = ([a, r], v) => v.set(stop.x - r, 0.03, a + stop.z), [near, foot, head] = show.body;
   let beat = null;
   Object.assign(show, { beat: 0, zoom: 0 });
   return (dt, t) => {
-    come(kit, t, kit.leading ? 0 : 0.35 * over(t, ev.up, ev.up + 0.45));
+    come(kit, t);
     if (kit.leading) { torch(null, 0, 0); return; }
     kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); });
-    kit.once('touch', () => { kit.sound('soil-press', { gain: 0.7 }); });
-    kit.once('stir', () => { kit.sound('soil-crawl', { gain: 0.8 }); });
-    kit.once('off', () => { kit.sound('atk-gasp', { gain: 0.7 }); });
-    kit.once('shake', () => { kit.sound('rustle', { gain: 0.6 }); });
-    show.beat = Math.max(0, t - ev.stir);
+    kit.once('touch', () => { kit.sound('soil-press', { gain: 0.6 }); });
+    kit.once('gives', () => { kit.sound('soil-gives', { gain: 0.95 }); });
+    kit.once('back', () => { kit.sound('atk-gasp', { gain: 0.7 }); });
+    show.beat = Math.max(0, t - ev.gives);
     if (t > kit.len() - 0.4) beat?.stop(0.8);
     const k = over(t, 0, ev.see + 0.1);
-    on(show.body[0], beam).lerp(on(show.body[1], off), over(t, ev.see, ev.kneel - 0.25)).lerp(on(chest, off), over(t, ev.kneel - 0.1, ev.touch - 0.1));
-    torch(beam, 0, k, 1 - 0.5 * over(t, ev.kneel, ev.touch));
+    on(near, beam).lerp(on(foot, to), over(t, ev.see + 0.2, ev.kneel)).lerp(on(head, to), over(t, ev.touch, ev.gives - 0.15)).lerp(on([0.02, 0], to), 0.6 * over(t, ev.gives, ev.up));
+    torch(beam, 0, k, 1 - 0.55 * over(t, ev.kneel, ev.look));
     show.light(beam.z - stop.z, stop.x - beam.x, 1.5 * k);
-    show.zoom = 0.8 * over(t, ev.touch - 0.4, ev.stir + 0.3) * (1 - over(t, ev.up - 0.1, ev.shake + 0.4));
+    show.zoom = over(t, ev.kneel - 0.1, ev.look + 0.2) * (1 - over(t, ev.back, ev.still + 0.3));
     kit.lit(0xe0d0b0, 0.005 * k);
   };
 }
