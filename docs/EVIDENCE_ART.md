@@ -386,16 +386,18 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Place:** in a room with a plain wall. On the board's own wall.
 - **How did it get there?** Nobody knows, and the people of the house tried to be rid of it: they whitewashed it over, coat
   after coat. It is on top of every coat. They gave up, and left the ladder, the pot and the brushes.
-- **Picture:** a person's shadow on the wall, too thin, its fingers too long, and on the floor from the wall to where its
-  feet would be; nobody stands there. A lantern swings on an iron bracket, and the ladder's shadow swings with it.
-- **Never:** a face, eyes, a weapon, horns or wings; the shadow walking.
-- **Beat:** 16 seconds: the flame dips, and when it comes up an arm is held out that was hanging; it dips again, and it hangs.
-- **Finding it** (`Find_Shadow`, `findShadow`): the light goes up it and doesn't touch it; they set the lantern swinging, and
-  put a hand out; their hand's own shadow sways on the wall beside it. The flame dips. When it comes up, its fingers
-  are over the shadow of their hand. They snatch it back.
-- The wall is one see-through sheet with its own shader: the lantern's light, the ladder's shadow and the hand's are worked
-  out from where the lantern really is, so they are true; the shadow is baked, and no light touches it.
-- ~750 triangles, 6 draw calls, a 512 px texture and a 64 x 96 one.
+- **Picture:** a person's fuzzy shadow on the wall, too thin, its fingers too long, and on the floor from the wall to where its
+  feet would be; nobody stands there. Its head is in profile. An old lantern lies on the floor where whoever found it let go of
+  it, burning low, and throws the ladder's shadow up the wall.
+- **Never:** eyes (only the hollows where they'd be), a weapon, horns or wings; the shadow walking, or any of it but the head moving.
+- **Beat:** 16 seconds: the flame dips, and when it comes up the head is looking out of the wall; it dips again, and it is in profile.
+- **Finding it** (`Find_Shadow`, `findShadow`; the designer's own scene, 2026-12-31): the room is dark (`show.dim`). They light an old, dim
+  lantern, and there is an arm's shadow on the wall. Slowly they raise the flame to the head, in profile. The flame goes out,
+  and comes on, and the head is looking straight at them. They drop the lantern, back away looking to one side and the other,
+  and go. It lasts 8.2 seconds, a little longer than the others (`most`); the short version, 4.
+- The wall is one see-through sheet with its own shader: the lantern's light and the ladder's shadow are worked out from where
+  the lantern really is, in a hand or on the floor; the shadow is baked, both heads of it, and no light touches it.
+- ~660 triangles, 6 draw calls, a 512 px texture, a 64 x 96 one and a 48 px one.
 
 ### CS Frost That Won't Melt · `frostHands` · 4 sets
 *Frost on a window beside a lit stove, with handprints pressed into it from the other side of the glass.*

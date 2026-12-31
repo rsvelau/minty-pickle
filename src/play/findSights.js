@@ -9,6 +9,7 @@
 //   beside        metres to the right of the thing itself they stop (0: in front of it), best first
 //   room          metres clear where they stop: ahead, behind, left, right
 //   view          nothing may stand between them and it
+//   most          seconds it may last in full, if longer than the others (7.5): the designer's own scenes
 //   area          only for a clue seen from there ('indoor', 'outdoor')
 // Nothing here may differ by monster: it knows only the clue and the space (tests/findScenes.test.js).
 export const FIND = 'find';
@@ -35,8 +36,8 @@ export const FINDS = {
     what: 'They take one of the mirrors by its edge and turn it round. The glass is black, and scratched out where their face should be. They let go, and it turns its back again' }],
   FL: [{ id: 'flies', visual: 'sealedFlies', clip: 'Find_Flies', lead: [1.4, 0.5], walk: 'up', act: 'findFlies', shot: 'find-flies', gear: LIGHT, off: [0.72], beside: [0.1], room: [0, 0.8, 0.4, 0.4], words: {},
     what: 'The door is dark, and it is moving. They put a hand out, and it all comes off the door at them. They cover their face and beat at it; the flies scatter into the dark; and the light finds what they were on, and the empty roll of tape on the floor by it' }],
-  US: [{ id: 'shadow', visual: 'ownerlessShadow', clip: 'Find_Shadow', lead: [1.5, 0.5], walk: 'up', act: 'findShadow', shot: 'find-shadow', gear: LIGHT, off: [0.68, 0.74], beside: [0], room: [0.2, 0.4, 0.35, 0.35], words: {},
-    what: 'They set the lantern swinging. The ladder\'s shadow swings with it, and their own hand\'s; the one on the wall doesn\'t. The flame dips. When it comes up again, its arm is out, and its fingers are over the shadow of their hand' }],
+  US: [{ id: 'shadow', visual: 'ownerlessShadow', clip: 'Find_Shadow', lead: [1.2, 0.5], walk: 'up', act: 'findShadow', shot: 'find-shadow', most: 8.2, off: [0.72, 0.8], beside: [0], room: [0.2, 1.1, 0.35, 0.45], words: {},
+    what: 'A dark room. They light an old lantern: there is an arm\'s shadow on the wall. They raise the flame to its head, in profile. The flame goes out, and comes on, and the head is looking at them. They drop the lantern, back away, and go' }],
   TB: [{ id: 'knots', visual: 'knottedSheets', clip: 'Find_Knots', lead: [1.5, 0.5], walk: 'up', act: 'findKnots', shot: 'find-mattress', gear: LIGHT, off: [0.37], beside: [0, 0.1, -0.1], room: [0.1, 0.7, 0.35, 0.35], words: {},
     what: 'They kneel by the mattress and lift one of the cuffs braided out of the sheets. It draws shut on their wrist, and every braid on the bed with it. They tear loose; and the light finds how deep the mattress is crushed in' }],
   GS: [{ id: 'soil', visual: 'graveSoil', clip: 'Find_Soil', lead: [1.4, 0.5], walk: 'up', act: 'findSoil', shot: 'find-soil', gear: LIGHT, off: [0.5], beside: [-0.16], room: [1, 0.6, 0.4, 0.4], words: {},

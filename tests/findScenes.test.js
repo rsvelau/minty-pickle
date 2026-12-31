@@ -34,7 +34,7 @@ test('every way of finding a clue has its clip, its act and its shot, and is ove
       const clip = findClip(s, short);
       assert.ok(ch.has(clip), clip);
       const len = ch.actions[clip].getClip().duration;
-      assert.ok(len + leadOf(s, short) <= most, `${clip}: ${len}`);
+      assert.ok(len + leadOf(s, short) <= (short ? most : s.most ?? most), `${clip}: ${len}`);
       for (const at of Object.values(ch.events[clip])) assert.ok(at < len, clip);
     }
   }

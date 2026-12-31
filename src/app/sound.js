@@ -152,6 +152,8 @@ def('midnight-bell', 'sfx', (t, o) => {
 // A stopped clock (docs/EVIDENCE_ART.md, CK): its works straining at a second and slipping back; and one stroke of its bell, flat.
 def('clock-strain', 'sfx', (t, o) => { hiss(t, o, { f: 3100, q: 5, a: 0.001, d: 0.03, peak: 0.5 }); for (const k of [0.1, 0.15, 0.2, 0.25, 0.3]) hiss(t + k, o, { f: 1900, q: 8, a: 0.004, d: 0.03, peak: 0.12 }); hiss(t + 0.36, o, { f: 1500, q: 4, a: 0.001, d: 0.05, peak: 0.6 }); }, { cooldown: 0.3 });
 def('clock-strike', 'sfx', (t, o) => { hiss(t, o, { f: 900, q: 3, a: 0.001, d: 0.06, peak: 0.5 }); for (const [r, p, d] of [[1, 0.34, 2.6], [2.03, 0.14, 1.6], [2.74, 0.12, 1.2], [5.1, 0.05, 0.5], [0.51, 0.16, 2.2]]) tone(t, o, { f: 262 * r, f2: 258 * r, type: 'sine', a: 0.004, d, peak: p }); }, { cooldown: 1 });
+def('lamp-light', 'sfx', (t, o) => { hiss(t, o, { f: 4200, q: 0.9, a: 0.02, d: 0.2, peak: 0.25 }); hiss(t + 0.25, o, { f: 800, q: 0.8, a: 0.05, d: 0.3, peak: 0.3 }); });
+def('lamp-drop', 'sfx', (t, o) => { for (const [k, g] of [[0, 0.45], [0.36, 0.22], [0.6, 0.1]]) { hiss(t + k, o, { f: 700, q: 4, a: 0.001, d: 0.16, peak: g }); hiss(t + k, o, { f: 3100, q: 6, a: 0.001, d: 0.12, peak: g * 0.5 }); } });
 def('lamp-dip', 'sfx', (t, o) => { for (let k = 0; k < 7; k++) hiss(t + k * 0.06, o, { f: 420, q: 1.2, a: 0.012, d: 0.07, peak: 0.25 }); hiss(t + 0.45, o, { f: 900, q: 0.8, a: 0.03, d: 0.25, peak: 0.3 }); });
 def('sheets-shut', 'sfx', (t, o) => { for (const k of [0, 0.08, 0.15, 0.24, 0.36, 0.5]) hiss(t + k, o, { f: rnd(500, 1500), q: 3, a: 0.002, d: 0.06, peak: 0.3 }); });
 def('sheets-tear', 'sfx', (t, o) => hiss(t, o, { f: 3200, q: 0.8, a: 0.1, d: 0.25, peak: 0.3 }));

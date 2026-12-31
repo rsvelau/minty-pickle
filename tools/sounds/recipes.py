@@ -370,6 +370,17 @@ def _():                             # a flame that nearly goes: it gulps, flutt
     for i in range(9): m.put(bp(noise(.09), 160, 900, 2) * hit_env(.09, .012, .03), i * .055 + r(-.01, .01), .9 - .07 * i)
     m.put(bp(noise(.4), 220, 2400, 2) * hit_env(.4, .03, .11), .45, 1).put(grains(.4, 14, lambda: grit(1800, 6000), lambda t: 1), .5, .2)
     return body(m.mono, t60=.25, wet=.1)
+@sound('lamp-light', -24, 1, .03)
+def _():                             # an old lantern lit: its lever squeaks, a match rasps, the wick takes, the glass is let down
+    m = Mix(1.3).put(wood(1350, .1, .02, .001), 0, .25).put(grains(.22, 160, lambda: grit(2200, 8000), lambda t: 1 - t * 3), .14, .8)
+    m.put(bp(noise(.5), 240, 2000, 2) * hit_env(.5, .05, .13), .3, 1).put(metal(2300, .25, .05, 9, 3, .0004), .72, .25)
+    return body(m.mono, t60=.3, wet=.12)
+@sound('lamp-drop', -16, 1, .03, True)
+def _():                             # tin and glass on the floor, a bounce, and it rolls to a stop
+    m = Mix(1.7)
+    for t, g in ((0, 1), (.36, .5), (.6, .24)): m.put(thump(110, .16, .04), t, .7 * g).put(metal(r(620, 700), .6, .1, 12, 4, .0004), t, .8 * g).put(metal(r(2900, 3300), .3, .06, 12, 4, .0003), t + .006, .35 * g)
+    m.put(grains(.3, 26, lambda: grit(3500, 9000), lambda t: np.exp(-t / .1)), .01, .4).put(grains(.6, 30, lambda: grit(500, 1800), lambda t: 1 - t), .72, .22)
+    return room(m.mono, .7, .16)
 def strain(d, n, lo, hi):             # cloth twisted hard: it sticks and slips, faster as it goes
     m = Mix(d + .2); t = 0.
     for i in range(n):

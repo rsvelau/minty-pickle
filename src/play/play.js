@@ -1602,6 +1602,9 @@ export function createPlay({
     const k = Math.min(1, (now - f.start) / 4500) * f.push;   // a slow push in
     controls.target.copy(f.target);
     camera.position.copy(f.pos).lerp(f.target, k);
+    // It may darken the room, for as long as the shot lasts (its `show.dim`, 0 to 1).
+    const dim = scenes.cur?.out?.clue?.show.dim;
+    if (dim !== undefined || f.tone) renderer.toneMappingExposure = (f.tone ??= renderer.toneMappingExposure) * (1 - 0.86 * (dim ?? 0));
     // A clue being found may draw the camera in on itself (its `show.zoom`, 0 to 1; `close`: from where, at what).
     const clue = scenes.cur?.out?.clue, near = clue?.show.zoom > 0 && clue.show.close;
     if (near) {

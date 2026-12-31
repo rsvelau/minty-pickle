@@ -173,36 +173,51 @@ function findHollow(kit) {
   };
 }
 
-// A Shadow With No Owner: they set the lantern swinging, and every shadow goes with it but one. A hand out, by it; the flame
-// dips; and when it comes up again, it has its own hand over the shadow of theirs.
+// A Shadow With No Owner (the designer's scene, 2026-12-31): into a dark room; an old lantern lit; an arm's shadow on the wall. The flame
+// goes slowly up it to the head, which is in profile. It goes out, and comes on, and the head is looking at them. The lantern falls;
+// they back off, looking about them, and go.
 function findShadow(kit) {
-  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), hand = new THREE.Vector3(), deep = stop.z - show.out, [mx, my] = show.man;
-  let beat = null;
-  Object.assign(show, { beat: 0, flame: 1, pose: 0, swing: 0, zoom: 0 });
+  const { out, ev } = kit, { show, stop } = out.clue, hand = new THREE.Vector3(), lead = out.lead ?? leadOf(kit.sight, kit.short()), side = stop.x > 0 ? 1 : -1;
+  let beat = null, from = null;
+  Object.assign(show, { beat: 0, lit: 0, front: 0, dim: 1, zoom: 0, reach: 0, bright: 5, tight: 5 });
+  // Where the clue has a thing that is here.
+  const there = (v) => [stop.x - v.x, v.y, stop.z - v.z];
   return (dt, t) => {
-    come(kit, t, kit.leading ? 0 : 0.3 * over(t, ev.back, ev.back + 0.4));
-    if (kit.leading) { torch(null, 0, 0); show.swing = 0.05 * Math.sin(t * 5); return; }
+    const back = kit.leading ? 0 : 0.95 * over(t, ev.drop, ev.look + 0.55), go = kit.leading ? 0 : clamp((t - ev.leave) / (kit.len() - ev.leave)), away = go * go * 1.6;
+    kit.place((kit.leading ? -lead * PACE * (1 - clamp(t / lead)) : 0) - back - away * 0.8, 0, kit.leading ? 0 : -2.3 * side * over(t, ev.leave - 0.15, ev.leave + 0.35), true, -away * 0.75 * side);
+    // In their hand, hanging straight; and when they let go of it, down on its side, one bounce, and there it stays.
+    kit.where('L', hand);
+    const [x, y, z] = there(hand);
+    if (kit.leading || t < ev.drop) show.lamp = [x, y - 0.03, z, 0, 0, 0.09 * Math.sin((kit.leading ? t : t + lead) * 4.2)];
+    else {
+      from ??= [x, y, z, 0, 0, 0.1];
+      const { at, turn } = show.rests, to = [...at, ...turn], k = clamp((t - ev.drop) / (ev.floor - ev.drop)), after = Math.max(0, t - ev.floor), hop = 0.09 * Math.abs(Math.sin(after * 8)) * Math.exp(-after * 5);
+      show.lamp = to.map((v, i) => (i === 1 ? from[1] + (v - from[1]) * k * k + hop : from[i] + (v - from[i]) * k) + (i === 5 ? 0.5 * hop : 0));
+    }
+    if (kit.leading) { kit.lit(0, 0); return; }
     show.beat = t;
-    kit.once('push', () => { kit.sound('mirror-turn', { gain: 0.6, rate: 1.3 }); });
-    kit.once('watch', () => { beat = kit.sustain('heartbeat', { gain: 0.4 }); });
-    kit.once('dip', () => { kit.sound('lamp-dip', { gain: 0.9 }); });
-    kit.once('back', () => { kit.sound('atk-gasp', { gain: 0.8 }); });
+    kit.once('light', () => { kit.sound('lamp-light', { gain: 0.9 }); });
+    kit.once('arm', () => { beat = kit.sustain('heartbeat', { gain: 0.4 }); });
+    kit.once('out', () => { kit.sound('lamp-dip', { gain: 0.8 }); });
+    kit.once('on', () => { kit.sound('atk-gasp', { gain: 1 }); });
+    kit.once('floor', () => { kit.sound('lamp-drop', { gain: 1 }); });
     if (t > kit.len() - 0.5) beat?.stop(0.8);
-    // Pushed, it goes to and fro at its own pace, and slows.
-    const since = Math.max(0, t - ev.push);
-    show.swing = 0.03 * Math.sin(t * 5) * (since > 0 ? 0 : 1) + 0.5 * Math.sin(since * 4.9) * Math.exp(-since * 0.28) * (since > 0 ? 1 : 0);
-    show.flame = 1 - 0.97 * over(t, ev.dip, ev.dip + 0.16) * (1 - over(t, ev.up - 0.06, ev.up + 0.08));
-    show.pose = t > (ev.dip + ev.up) / 2 ? 1 : 0;
-    // Their hand between the lantern and the wall.
-    kit.where('R', hand);
-    show.palm = [stop.x - hand.x, hand.y, Math.max(0.04, deep - hand.z), over(t, ev.watch + 0.3, ev.near - 0.2) * (1 - over(t, ev.back + 0.02, ev.back + 0.14))];
-    // Up it with the light, from the feet; and on it.
-    const up = over(t, ev.see, ev.push - 0.2), on = over(t, ev.watch - 0.3, ev.watch + 0.2), k = over(t, 0, ev.see) * (1 - 0.75 * over(t, ev.near - 0.6, ev.near) * (1 - over(t, ev.back + 0.2, ev.back + 0.6)));
-    const y = 0.3 + (my + 0.2 - 0.3) * Math.max(up * (1 - over(t, ev.push - 0.1, ev.push + 0.3) * 0.5), on), x = mx + 0.2 * over(t, ev.back + 0.2, ev.back + 0.7);
-    show.torch = [x, y, k];
-    show.zoom = 0.85 * over(t, ev.near - 0.5, ev.dip) * (1 - 0.25 * over(t, ev.back + 0.3, kit.len() - 0.3));
-    torch(beam.set(stop.x - x, y, deep), 0, k);
-    kit.lit(0xe8c8a0, 0.006 * (0.4 + 0.6 * show.flame));
+    // It takes a moment to catch; it goes out; it is on again; the fall nearly kills it.
+    const catching = over(t, ev.light, ev.light + 0.5) * (1 - 0.7 * blink(t, ev.light + 0.18, 0.22)), dead = over(t, ev.out, ev.out + 0.07) * (1 - over(t, ev.on - 0.03, ev.on + 0.04)) - 0.35 * blink(t, ev.out + 0.1, 0.09);
+    show.lit = catching * (1 - Math.max(0, dead)) * (1 - 0.8 * blink(t, ev.floor - 0.02, 0.3));
+    show.front = t > (ev.out + ev.on) / 2 ? 1 : 0;
+    // On the floor it lights the wall from below, all the way up.
+    show.reach = over(t, ev.floor - 0.1, ev.floor + 0.25);
+    show.bright = 5 + 7 * show.reach;
+    show.dim = 1 - 0.16 * show.reach;
+    // With the light: at the arm, up to the head; and out again as they back into the picture.
+    const up = over(t, ev.pan, ev.head);
+    show.tight = 6 - 3 * up;
+    const near = over(t, ev.arm - 0.2, ev.pan + 0.2);
+    show.close.at[1] = 0.98 + 0.62 * up; show.close.from[1] = 1.2 + 0.42 * up; show.close.from[2] = 1.5 - 0.2 * up;
+    show.close.at[0] = show.man[0] + 0.27 - 0.13 * up; show.close.from[0] = show.man[0] + 0.3 - 0.62 * up;
+    show.zoom = 0.9 * near * (1 - over(t, ev.floor - 0.12, ev.floor + 0.5));
+    kit.lit(0xb86c34, 0.24 * show.lit * (1 - 0.35 * show.reach));
   };
 }
 
