@@ -136,7 +136,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | HL A Hollow Body | approved 2026-12-30, with its scene |
 | IR Mirrors Turned to the Wall | approved 2026-12-30, with its scene |
 | GS Coffin Under the Floorboards | approved 2026-12-31, with its scene |
-| FL Flies at a Sealed Door | built with its scene, awaiting approval |
+| FL Flies at a Sealed Door | approved 2026-12-31, with its scene |
 
 ## Palette
 
