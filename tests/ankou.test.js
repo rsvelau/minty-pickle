@@ -55,7 +55,7 @@ test('the card: no health, toughness 4, 2 dice, ★★★; a Semi-Corporeal Spir
   for (const a of AN.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.text);
 });
 
-test('its evidence (2026-12-17): Spiritual, Every Clock Stopped, Hoofprints From Nowhere, Grave Soil Indoors, Ossuary', () => {
+test('its evidence (2026-12-17): Spiritual, Every Clock Stopped, Hoofprints From Nowhere, Coffin Under the Floorboards, Ossuary', () => {
   assert.deepEqual(AN.evidence, { attack: 'S', observations: ['CK', 'HF', 'GS'], lair: 'OS' });
   assert.ok(AN.evidence.observations.every((o) => OBSERVATIONS[o]?.text));
   assert.equal(LAIRS.OS.label, 'Ossuary');

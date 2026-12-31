@@ -31,8 +31,8 @@ Siblings share all five pieces of evidence, and only the Attack tiers tell them 
 **Gloam** (★★, the Shade's row) and the **Umbra** (★★★★★, the Snuffer's row) are therefore **cousins**, one Observation
 different. The Hidebehind, Kage-onna and Borrowed Shadow have other Attack types and lairs, so they are standalone
 monsters with evidence of their own; "kindred" is only what they have in common in play.
-- Family: Spiritual; A Shadow With No Owner, Frost That Won't Melt, Grave Soil Indoors; Uncovered Grave.
-- Gloam: *Wandering Lights* for Grave Soil (a dropped flashlight on the path, still on).
+- Family: Spiritual; A Shadow With No Owner, Frost That Won't Melt, Coffin Under the Floorboards; Uncovered Grave.
+- Gloam: *Wandering Lights* for the Coffin Under the Floorboards (a dropped flashlight on the path, still on).
 - Umbra: *A Burn That Didn't Spread* for Frost (one deep scorch, nothing round it singed).
 
 ## The Gloam (★★, Spiritual, a Kill)

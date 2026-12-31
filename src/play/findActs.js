@@ -173,7 +173,7 @@ function findHollow(kit) {
   };
 }
 
-// Grave Soil Indoors: the light along the earth to the hole, and down into it; and the board under their hand gives.
+// Coffin Under the Floorboards: the light along the earth to the hole, and down into it; and the board under their hand gives.
 function findSoil(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), to = new THREE.Vector3();
   const on = ([a, r], v) => v.set(stop.x - r, 0.03, a + stop.z), [near, foot, head] = show.body;

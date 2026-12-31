@@ -14,7 +14,7 @@
 // every action, after the monster moves, and just before a blow lands.
 //
 // Evidence, realigned 2026-12-17 (cards/evidence.js; the notes above keep the clues as first designed):
-//   Spiritual; A Shadow With No Owner, Frost That Won't Melt, Grave Soil Indoors; Uncovered Grave.
+//   Spiritual; A Shadow With No Owner, Frost That Won't Melt, Coffin Under the Floorboards; Uncovered Grave.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { litAt } from './light.js';
 import { hidesBehind, readCover, coverNote } from './hidebehind.js';

@@ -1,4 +1,4 @@
-// GS Grave Soil Indoors (rebuilt 2026-12-30; designer: a heap of earth with a coffin in it, on top of a floor, made no sense).
+// GS Coffin Under the Floorboards (until 2026-12-31 Grave Soil Indoors; rebuilt 2026-12-30; designer: a heap of earth with a coffin in it, on top of a floor, made no sense).
 // The house stands on an old grave. The floor is burst open from below, its boards snapped upward round a ragged hole, the
 // carpet torn back with them, and only as much earth about as came up with it. Down in the hole: a coffin, its lid broken
 // outward, its lining in shreds. Empty.

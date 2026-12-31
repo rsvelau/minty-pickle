@@ -222,8 +222,8 @@ export const CLUES = {
   // Beat: the oval one comes slowly round on its twisted cord, and goes back.
   turnedMirrors,
 
-  // GS Grave Soil Indoors: a bed of churchyard earth on the floor, and the hollow of somebody who lay in it.
-  // Beat: a few beetles come up in the hollow, and dig in again.
+  // GS Coffin Under the Floorboards: the floor burst open from below over an old grave, the coffin in it empty.
+  // Beat: a little loose earth runs over the edge and falls in.
   graveSoil,
 
   // FL Flies at a Sealed Door: a swarm at a door no one has opened, tape across it. At the board's own door. Beat:

@@ -50,7 +50,7 @@ test('the card: 8 health, 2 toughness, 1 die, ★; a Semi-Corporeal Spirit weak 
   for (const a of SH.abilities) assert.deepEqual(parseAbility(a.text).unknown, [], a.text);
 });
 
-test('its evidence is its family\'s own (2026-12-17): Spiritual, A Shadow With No Owner, Frost That Won\'t Melt, Grave Soil Indoors, Uncovered Grave', () => {
+test('its evidence is its family\'s own (2026-12-17): Spiritual, A Shadow With No Owner, Frost That Won\'t Melt, Coffin Under the Floorboards, Uncovered Grave', () => {
   assert.deepEqual(SH.evidence, { attack: 'S', observations: ['US', 'CS', 'GS'], lair: 'UG' });
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');
   for (const c of MONSTER_CARDS) if (c.family !== 'shade') assert.notEqual(key(c.evidence), key(SH.evidence), c.name);

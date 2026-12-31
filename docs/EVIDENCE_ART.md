@@ -135,7 +135,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | OF Offerings Licked Clean | approved 2026-12-30, with its scene |
 | HL A Hollow Body | approved 2026-12-30, with its scene |
 | IR Mirrors Turned to the Wall | approved 2026-12-30, with its scene |
-| GS Grave Soil Indoors | built with its scene, awaiting approval |
+| GS Coffin Under the Floorboards | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -318,8 +318,9 @@ says why each holder leaves it, so the picture can be checked against every one.
   nothing may stand in the mirror but whoever looks.
 - **Budget:** ~940 triangles, 5 draw calls and the ground stain, one 512 px texture.
 
-### GS Grave Soil Indoors · `graveSoil` · 12 sets (6 families)
+### GS Coffin Under the Floorboards · `graveSoil` · 12 sets (6 families)
 *The floor is burst open from below. Under it is an old grave, and the coffin is empty.*
+- **Name:** Grave Soil Indoors until 2026-12-31 (designer: name what we're looking at). Not "grave": the Lair Uncovered Grave has that word.
 - **Why it's there** (designer, 2026-12-30: a heap of earth with a coffin in it on top of a floor made no sense): the house stands on an old
   burial, and something has come up through the floor. Ask of every clue how it got there.
 - **Fits:** the Strigoi, the Jiangshi and the Nachzehrer climbed out of it; the Ghūl dug its way to it and emptied it; the Ankou came to
