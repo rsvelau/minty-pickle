@@ -39,6 +39,7 @@ import { turnedMirrors } from './clues/turnedMirrors.js';
 import { graveSoil } from './clues/graveSoil.js';
 import { sealedFlies } from './clues/sealedFlies.js';
 import { knottedSheets } from './clues/knottedSheets.js';
+import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
 import { lockedClaws } from './clues/lockedClaws.js';
 import { pawprints } from './clues/pawprints.js';
@@ -246,35 +247,9 @@ export const CLUES = {
   // Beat: they all draw tight at once, and give again.
   knottedSheets,
 
-  // US A Shadow With No Owner: a shadow on the board's own wall that doesn't move when the lamp does. Beat: the
-  // lantern on its bracket swings, the shadow stays; now and then it is suddenly facing the other way.
-  ownerlessShadow: {
-    on: 'wall',
-    paint(g) {
-      g.fillStyle = 'rgba(0,0,0,0.5)';
-      g.beginPath(); g.ellipse(120, 18, 30, 16, 0, 0, TAU); g.fill();   // its feet, at the wall
-    },
-    prop(k, P, c) {
-      const W = c.wall;
-      const sil = k.tex('silhouette', 128, 256, (g) => {
-        g.fillStyle = 'rgba(0,0,0,0.85)';
-        g.beginPath(); g.arc(70, 40, 20, 0, TAU); g.fill();                        // head, turned: the nose on the right
-        g.beginPath(); g.moveTo(88, 42); g.lineTo(96, 48); g.lineTo(86, 52); g.fill();
-        g.beginPath(); g.moveTo(44, 70); g.quadraticCurveTo(70, 56, 96, 70); g.lineTo(100, 150); g.lineTo(92, 250); g.lineTo(76, 250);
-        g.lineTo(70, 165); g.lineTo(62, 250); g.lineTo(46, 250); g.lineTo(40, 150); g.closePath(); g.fill();
-      });
-      const shadow = k.plane(W, k.texMat(sil, { color: '#ffffff' }), 0.9, 1.8, -0.3, 0.95, WALL_FACE + 0.01);
-      const iron = k.lit('#222');
-      k.box(W, iron, 0.04, 0.04, 0.35, 0.9, 1.9, WALL_FACE + 0.17);                     // a bracket on the wall
-      const lamp = k.group(W, 0.9, 1.9, WALL_FACE + 0.32);
-      k.cyl(lamp, k.lit('#333'), 0.005, 0.005, 0.18, 0, -0.18); k.box(lamp, k.lit('#2a2a2a'), 0.16, 0.22, 0.16, 0, -0.42);
-      k.orb(lamp, '#ffcf80', 0.05, 0, -0.31, 0);
-      return (t) => {
-        lamp.rotation.x = Math.sin(t * 1.4) * 0.35;
-        shadow.scale.x = (t % 7) < 5.5 ? 1 : -1;
-      };
-    },
-  },
+  // US A Shadow With No Owner: painted out coat over coat, and still there; the ladder's shadow swings with the lantern, this one doesn't.
+  // Beat: the flame dips, and an arm is held out that was hanging.
+  ownerlessShadow,
 
   // CS Frost That Won't Melt: frost on the board's own window, beside a lit stove, handprints in it from outside.
   // Beat: another handprint presses into the frost; the stove burns on, and changes nothing.

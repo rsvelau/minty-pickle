@@ -364,6 +364,12 @@ def _():                             # one stroke of a tall clock that isn't goi
     m = Mix(4.2)
     m.put(wood(420, .12, .02, .001), 0, .4).put(bell(311, 3.6, 1.5, .0016), .01, .8).put(bell(303, 3.0, 1.1, .0022), .01, .3).put(metal(1240, .4, .07, 18, 6), .01, .1).put(thump(90, .3, .08), 0, .3)
     return room(m.b, 1.6, .22, bright=3000, pre=.02)
+@sound('lamp-dip', -21, 1, .03)
+def _():                             # a flame that nearly goes: it gulps, flutters low, and catches again
+    m = Mix(1.1).put(thump(70, .16, .05), 0, .5)
+    for i in range(9): m.put(bp(noise(.09), 160, 900, 2) * hit_env(.09, .012, .03), i * .055 + r(-.01, .01), .9 - .07 * i)
+    m.put(bp(noise(.4), 220, 2400, 2) * hit_env(.4, .03, .11), .45, 1).put(grains(.4, 14, lambda: grit(1800, 6000), lambda t: 1), .5, .2)
+    return body(m.mono, t60=.25, wet=.1)
 def strain(d, n, lo, hi):             # cloth twisted hard: it sticks and slips, faster as it goes
     m = Mix(d + .2); t = 0.
     for i in range(n):

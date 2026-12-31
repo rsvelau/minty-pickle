@@ -112,5 +112,6 @@
   "flies-on": {"files": ["sounds/made/flies-on-1.mp3"], "gain": 0.22, "vary": 0.02},
   "flies-rise": {"files": ["sounds/made/flies-rise-1.mp3"], "gain": 0.76, "vary": 0.02},
   "sheets-shut": {"files": ["sounds/made/sheets-shut-1.mp3", "sounds/made/sheets-shut-2.mp3"], "gain": 0.9, "vary": 0.03},
-  "sheets-tear": {"files": ["sounds/made/sheets-tear-1.mp3"], "gain": 0.61, "vary": 0.03}
+  "sheets-tear": {"files": ["sounds/made/sheets-tear-1.mp3"], "gain": 0.61, "vary": 0.03},
+  "lamp-dip": {"files": ["sounds/made/lamp-dip-1.mp3"], "gain": 0.56, "vary": 0.03}
 }

@@ -138,6 +138,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | GS Coffin Under the Floorboards | approved 2026-12-31, with its scene |
 | FL Flies at a Sealed Door | approved 2026-12-31, with its scene |
 | TB Knotted Bedsheets | approved 2026-12-31, with its scene |
+| US A Shadow With No Owner | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -380,16 +381,21 @@ says why each holder leaves it, so the picture can be checked against every one.
 
 ### US A Shadow With No Owner · `ownerlessShadow` · 6 sets
 *A shadow on the wall that doesn't move when the lamp does.*
-- **Fits:** the Shadow People; the Shade (a shadow of the dead); the Preta family (hungry ghosts at the edge of
-  the light: the weakest fit); the Sluagh (the dead in a dark flock); the Night Hag (the figure at the foot
-  of the bed).
+- **Fits:** the Shadow People; the Shade family (shadows of the dead); the Night Hag (the figure at the foot of the
+  bed); the Sluagh (the dead); the Preta family (starved spirits kept to the dark: the weakest fit).
 - **Place:** in a room with a plain wall. On the board's own wall.
-- **Picture:** a lantern on an iron bracket swaying in front of the board's wall. On the wall is a person's
-  shadow, and no one is standing there.
-- **Wrong detail / beat:** the lamp swings and every other shadow moves; this one doesn't. Now and then it is
-  suddenly facing the other way (7 s).
-- **Placeholder:** a silhouette in profile on the wall, a bracket and a swinging lantern with a warm glow; the
-  silhouette flips.
+- **How did it get there?** Nobody knows, and the people of the house tried to be rid of it: they whitewashed it over, coat
+  after coat. It is on top of every coat. They gave up, and left the ladder, the pot and the brushes.
+- **Picture:** a person's shadow on the wall, too thin, its fingers too long, and on the floor from the wall to where its
+  feet would be; nobody stands there. A lantern swings on an iron bracket, and the ladder's shadow swings with it.
+- **Never:** a face, eyes, a weapon, horns or wings; the shadow walking.
+- **Beat:** 16 seconds: the flame dips, and when it comes up an arm is held out that was hanging; it dips again, and it hangs.
+- **Finding it** (`Find_Shadow`, `findShadow`): the light goes up it and doesn't touch it; they set the lantern swinging, and
+  put a hand out; their hand's own shadow sways on the wall beside it. The flame dips. When it comes up, its fingers
+  are over the shadow of their hand. They snatch it back.
+- The wall is one see-through sheet with its own shader: the lantern's light, the ladder's shadow and the hand's are worked
+  out from where the lantern really is, so they are true; the shadow is baked, and no light touches it.
+- ~750 triangles, 6 draw calls, a 512 px texture and a 64 x 96 one.
 
 ### CS Frost That Won't Melt · `frostHands` · 4 sets
 *Frost on a window beside a lit stove, with handprints pressed into it from the other side of the glass.*

@@ -173,6 +173,39 @@ function findHollow(kit) {
   };
 }
 
+// A Shadow With No Owner: they set the lantern swinging, and every shadow goes with it but one. A hand out, by it; the flame
+// dips; and when it comes up again, it has its own hand over the shadow of theirs.
+function findShadow(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), hand = new THREE.Vector3(), deep = stop.z - show.out, [mx, my] = show.man;
+  let beat = null;
+  Object.assign(show, { beat: 0, flame: 1, pose: 0, swing: 0, zoom: 0 });
+  return (dt, t) => {
+    come(kit, t, kit.leading ? 0 : 0.3 * over(t, ev.back, ev.back + 0.4));
+    if (kit.leading) { torch(null, 0, 0); show.swing = 0.05 * Math.sin(t * 5); return; }
+    show.beat = t;
+    kit.once('push', () => { kit.sound('mirror-turn', { gain: 0.6, rate: 1.3 }); });
+    kit.once('watch', () => { beat = kit.sustain('heartbeat', { gain: 0.4 }); });
+    kit.once('dip', () => { kit.sound('lamp-dip', { gain: 0.9 }); });
+    kit.once('back', () => { kit.sound('atk-gasp', { gain: 0.8 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    // Pushed, it goes to and fro at its own pace, and slows.
+    const since = Math.max(0, t - ev.push);
+    show.swing = 0.03 * Math.sin(t * 5) * (since > 0 ? 0 : 1) + 0.5 * Math.sin(since * 4.9) * Math.exp(-since * 0.28) * (since > 0 ? 1 : 0);
+    show.flame = 1 - 0.97 * over(t, ev.dip, ev.dip + 0.16) * (1 - over(t, ev.up - 0.06, ev.up + 0.08));
+    show.pose = t > (ev.dip + ev.up) / 2 ? 1 : 0;
+    // Their hand between the lantern and the wall.
+    kit.where('R', hand);
+    show.palm = [stop.x - hand.x, hand.y, Math.max(0.04, deep - hand.z), over(t, ev.watch + 0.3, ev.near - 0.2) * (1 - over(t, ev.back + 0.02, ev.back + 0.14))];
+    // Up it with the light, from the feet; and on it.
+    const up = over(t, ev.see, ev.push - 0.2), on = over(t, ev.watch - 0.3, ev.watch + 0.2), k = over(t, 0, ev.see) * (1 - 0.75 * over(t, ev.near - 0.6, ev.near) * (1 - over(t, ev.back + 0.2, ev.back + 0.6)));
+    const y = 0.3 + (my + 0.2 - 0.3) * Math.max(up * (1 - over(t, ev.push - 0.1, ev.push + 0.3) * 0.5), on), x = mx + 0.2 * over(t, ev.back + 0.2, ev.back + 0.7);
+    show.torch = [x, y, k];
+    show.zoom = 0.85 * over(t, ev.near - 0.5, ev.dip) * (1 - 0.25 * over(t, ev.back + 0.3, kit.len() - 0.3));
+    torch(beam.set(stop.x - x, y, deep), 0, k);
+    kit.lit(0xe8c8a0, 0.006 * (0.4 + 0.6 * show.flame));
+  };
+}
+
 // Knotted Bedsheets: a hand to one of the cuffs, and it shuts on it, and every braid on the bed draws in. They tear loose; and
 // the light finds the hollow under the knot.
 function findKnots(kit) {
@@ -435,4 +468,4 @@ function findEyes(kit) {
   };
 }
 
-export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findClaws, findGlass, findClocks, findEyes };
