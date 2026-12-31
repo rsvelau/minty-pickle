@@ -375,7 +375,7 @@ def flies(d, n, lo, hi, env, spread=.9):
 def _():                             # flies thick on something, walking: a low sour drone, now and then one getting up
     d = 3.4; return room(flies(d, 22, 120, 190, lambda t: np.clip(t / .35, 0, 1) * np.clip((d - t) / .4, 0, 1)), .5, .12, bright=3200)
 @sound('flies-rise', -15, 1, .02, True)
-def _():                             # all of them at once, off it and round your head; and away, under a door, to one
+def _():                             # all of them at once, off it and round your head; and away into the room, to one
     d = 3.9; m = Mix(d + .2).put(flies(d, 34, 170, 330, lambda t: np.clip(t / .07, 0, 1) * np.exp(-np.maximum(0, t - 1.3) / .55)), 0, 1).put(flies(d, 3, 190, 260, lambda t: .35 * np.clip(t / .5, 0, 1) * np.clip((d - .4 - t) / .5, 0, 1)), 0, 1)
     return room(m.put(whoosh(.5, curve(.5, (0, 500), (.12, 2600), (.5, 700)), .2, 1.2), 0, .5).b, .6, .14, bright=6500)
 @sound('soil-press', -25, 2, .03)

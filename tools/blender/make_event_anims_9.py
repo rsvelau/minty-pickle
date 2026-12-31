@@ -141,7 +141,7 @@ def find_clocks():
 
 
 def find_flies():
-    """Up to it: a dark door. It is moving. They put a hand out to it, and it comes off the door at them: arms over their face, down and away from it, beating at it. Then nothing; and they lower the arm, and put the light on what is left."""
+    """Up to it: a dark door. It is moving. They put a hand out to it, and it comes off the door at them: arms over their face, down and away from it, beating at it. Then nothing; they lower the arm, put the light on what is left, and then on the floor by it."""
     s = lambda lean, look, R=None, y=0.02, k=0.0, L=LIT(0.05, -0.2, 0.3): _shock(stand(lean, look, y=y, z=-0.02, R=R, L=L), k)
     over = lambda x=0.02, y=0.24, z=1.55: ((x, y, z), (0.75, -0.1, 0.6), (0.15, -1, 0.2), (-0.8, 0.5, -0.2))
     duck = lambda lean, turn, look, R, x=0.0, k=1.0, z=-0.16: _shock(H(P(body(lean, turn, look, loc=(x, 0.16, z)), legs("L", 34, 40, 6)), L=((0.2, 0.26, 1.42), (-0.4, 0.5, 0.6), (-0.8, 0.2, 0.4), (1, 0.2, -0.5)), R=R), k)
@@ -149,7 +149,7 @@ def find_flies():
     return [(0.0, stand(3, (8, 0), L=LOW)), (0.35, s(3, (2, 0))), (0.8, s(8, (4, 5))), (1.15, s(12, (2, -4), PALM(1.3, 0.34))), (1.55, s(14, (2, 0), PALM(1.32, 0.42))), (1.75, s(13, (2, 0), PALM(1.32, 0.43), k=0.5)),
             (1.92, duck(-8, 0, (-6, 0), over(-0.05, 0.3, 1.5), k=1.4, z=-0.06)), (2.15, duck(16, 16, (28, 14), over(), k=1.2)), (2.4, duck(20, 20, (32, 12), over(), k=1.2)), (2.62, duck(14, 6, (20, -8), ((-0.42, 0.34, 1.5), (0.1, 0.5, 0.8), (0.4, 0.8, -0.3), (-1, 0, -0.3)), k=1.0)),
             (2.8, duck(15, 16, (24, 14), over(), k=1.2)), (3.05, duck(17, -10, (26, -16), over(), k=1.0)), (3.3, duck(14, -12, (20, -14), ((-0.46, 0.3, 1.3), (0.1, 0.6, 0.6), (0.4, 0.8, -0.3), (-1, 0, -0.3)), k=1.0)), (3.55, duck(15, 4, (22, 6), over(), k=0.9)),
-            (3.95, b(8, (16, 0), over(-0.02, 0.27, 1.5), z=-0.1)), (4.35, b(3, (18, 0), WARD(0.24, 1.32))), (4.75, b(-1, (4, -4), CHEST, k=0.8)), (5.2, b(-2, (2, 3), CHEST)), (5.8, b(-2, (6, 0), CHEST, k=0.4))]
+            (3.95, b(8, (16, 0), over(-0.02, 0.27, 1.5), z=-0.1)), (4.35, b(3, (18, 0), WARD(0.24, 1.32))), (4.65, b(-1, (6, -4), CHEST, k=0.8)), (5.1, b(5, (30, 8), CHEST)), (5.8, b(7, (32, 9), CHEST, k=0.4))]
 
 
 def find_soil():

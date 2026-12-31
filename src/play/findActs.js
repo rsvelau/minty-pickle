@@ -174,7 +174,7 @@ function findHollow(kit) {
 }
 
 // Flies at a Sealed Door: a hand out to it, and it comes off the door at them; and what it was on.
-const FLOWN = 3.9;       // sealedFlies.js: seconds till the last of them is under the door
+const FLOWN = 3.9;       // sealedFlies.js: seconds till the last of them is gone
 function findFlies(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.5), beam = new THREE.Vector3(), to = new THREE.Vector3(), deep = stop.z - show.out;
   const on = ([x, y], v) => v.set(stop.x - x, y, deep);
@@ -191,10 +191,12 @@ function findFlies(kit) {
     show.beat = t < ev.rise ? 0 : (t - ev.rise) / (kit.len() - 0.3 - ev.rise) * FLOWN;
     if (t > kit.len() - 0.4) beat?.stop(0.8);
     const k = over(t, 0, ev.see + 0.15), wild = over(t, ev.rise, ev.rise + 0.15) * (1 - over(t, ev.thin, ev.look));
-    on(show.on, beam).lerp(on(show.hands, to), over(t, ev.reach - 0.3, ev.reach)).lerp(on(show.foot, to), 0.8 * over(t, ev.over, ev.thin)).lerp(on(show.hands, to), over(t, ev.thin, ev.look)).lerp(on(show.on, to), over(t, ev.look + 0.3, kit.len()));
+    on(show.on, beam).lerp(on(show.hands, to), over(t, ev.reach - 0.3, ev.reach)).lerp(on(show.on, to), over(t, ev.over, ev.thin)).lerp(on(show.hands, to), over(t, ev.thin, ev.thin + 0.4)).lerp(on(show.on, to), over(t, ev.look - 0.4, ev.look));
+    const low = over(t, ev.look + 0.1, ev.look + 0.6);      // (and down, to what lies where they sat)
+    beam.lerp(to.set(stop.x - show.roll[0], show.roll[1], stop.z - show.roll[2]), low);
     beam.x += wild * 0.45 * Math.sin(t * 9); beam.y += wild * 0.4 * Math.sin(t * 7 + 1); beam.z += back;
     torch(beam, 0, k);
-    show.light(stop.x - beam.x, beam.y, k);
+    show.light(stop.x - beam.x, beam.y, k * (1 - 0.55 * low));
     show.zoom = 0.75 * over(t, ev.look - 0.2, kit.len() - 0.2);
     kit.lit(0xd8c8b0, 0.004 * k);
   };

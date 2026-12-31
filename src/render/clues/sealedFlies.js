@@ -1,10 +1,12 @@
-// FL Flies at a Sealed Door (redesigned 2026-12-31). Somebody taped a door shut, every edge of it and across, and then leaned
-// on it, and slid down it, and stayed there. They are gone. What soaked into the wood is not, and the flies are on it so thick
-// that it only looks like a dark door, till they lift. The old tape is black with those that stuck; the rest lie at its foot.
+// FL Flies at a Sealed Door (redesigned 2026-12-31). From in here, somebody taped a door shut, every edge of it and across, stuffed
+// rags along its foot, sat down against it, and stayed there. They are gone. What soaked into the wood is not, and the flies are on
+// it so thick that it only looks like a dark door, till they lift. The old tape is black with those that stuck; the rest lie at its foot.
 // Beat: they crawl; now and then a few get up, go round, and settle again.
 //
-// How it got there: the tape is the house's own; the flies come for the stain. No blood (it is years old), no body, and
-// nothing says who sealed it or from what. True of every holder: hunger, plague, and a swarm that tape doesn't stop.
+// How it got there: they shut themselves in. The flies come for the stain, which is on THIS side; the room behind is only a room
+// (designer: "will it be weird ... for the room behind to be normal and clean?"), so nothing here goes under the door or points
+// through it, and nothing is written on it. No blood (it is years old), no body. True of every holder: a swarm, a plague, a hunger
+// that tape doesn't stop.
 import * as THREE from 'three';
 import { clamp01, step, mix, fbm, noise, lin, bakeRelief, reliefGeometry, reliefMaterial } from './relief.js';
 
@@ -42,7 +44,7 @@ function left(u, v) {
 
 // --- the tape -----------------------------------------------------------------------------------------------------------
 // [from u, v, to u, v]: round every edge of it, three times across, and corner to corner.
-const TAPE = [[0.025, 0, 0.03, 2.08], [1.175, 0, 1.17, 2.08], [0, 2.035, 1.2, 2.03], [0, 0.03, 1.2, 0.035], [0, 1.80, 1.2, 1.77], [0, 0.98, 1.2, 1.03], [0, 0.30, 1.2, 0.27], [0, 1.92, 1.2, 0.16], [0, 0.14, 1.2, 1.90]];
+const TAPE = [[0.025, 0, 0.03, 2.08], [1.175, 0, 1.17, 2.08], [0, 2.035, 1.2, 2.03], [0, 0.115, 1.2, 0.10], [0, 0.065, 1.2, 0.08], [0, 0.03, 1.2, 0.035], [0, 1.80, 1.2, 1.77], [0, 0.98, 1.2, 1.03], [0, 0.30, 1.2, 0.27], [0, 1.92, 1.2, 0.16], [0, 0.14, 1.2, 1.90]];
 const HALF = 0.03;
 function taped(u, v) {
   let on = 0, age = 0, along = 0, n = 0, edge = 0;
@@ -81,7 +83,7 @@ const onRail = (u, v) => (u > RAIL_U[0] - 1e-4 && u < RAIL_U[1] + 1e-4 && RAILS.
 const shape = (x, z) => ({ h: 0.004 + onRail(...uv(x, z)) });
 
 // --- the living ---------------------------------------------------------------------------------------------------------
-const FLIES = 330, TRI = 3;
+const FLIES = 290, TRI = 3;
 // How thick they are on a spot: a heap with no shape to it.
 const thick = (u, v) => 1 - step(0.45, 1.25, Math.hypot((u - 0.6) / 0.52, (v - 0.78) / 0.9) + 0.7 * (fbm(u * 4 + 1, v * 4 + 6, 3) - 0.5));
 // The heap itself, under the ones that are drawn one by one: a flat piece whose shader draws layer on layer of them, each in its own
@@ -136,20 +138,20 @@ function swarm(f) {
   // Where each sits: where there is most for it.
   const bugs = []; let k = 0;
   while (bugs.length < FLIES && k < 9000) { const u = 0.04 + 1.12 * rnd(k, 51), v = 0.05 + 1.72 * rnd(k, 52); if (thick(u, v) > 0.2 + 0.7 * rnd(k, 53) || rnd(k, 54) > 0.985) bugs.push({ u, v }); k++; }
-  bugs.forEach((b, i) => Object.assign(b, { a: rnd(i, 61) * TAU, ph: rnd(i, 62) * TAU, size: 0.015 + 0.008 * rnd(i, 63), rise: 0.26 * rnd(i, 64) ** 2, w: (rnd(i, 65) > 0.5 ? 1 : -1) * (3.5 + 3.5 * rnd(i, 66)), r: 0.18 + 0.5 * rnd(i, 67), h: 0.35 + 1.5 * rnd(i, 68), out: 0.3 + 0.75 * rnd(i, 69), go: 1.15 + 1.35 * rnd(i, 70), gap: 0.12 + 0.96 * rnd(i, 71), wander: rnd(i, 72) < 0.09 }));
-  // t: the clock; s: seconds since they were disturbed (below 0: not yet). They go up off it, round and round, and down to the crack under
-  // the door, and in. `idle`: nobody is here; a few get up by themselves.
-  const at = [0, 0, 0];
+  bugs.forEach((b, i) => Object.assign(b, { a: rnd(i, 61) * TAU, ph: rnd(i, 62) * TAU, size: 0.015 + 0.008 * rnd(i, 63), rise: 0.26 * rnd(i, 64) ** 2, w: (rnd(i, 65) > 0.5 ? 1 : -1) * (3.5 + 3.5 * rnd(i, 66)), r: 0.18 + 0.5 * rnd(i, 67), h: 0.35 + 1.5 * rnd(i, 68), out: 0.3 + 0.75 * rnd(i, 69), go: 1.15 + 1.35 * rnd(i, 70), off: (rnd(i, 71) - 0.5) * 2, wander: rnd(i, 72) < 0.09 }));
+  // t: the clock; s: seconds since they were disturbed (below 0: not yet). They go up off it, round and round, and
+  // away into the dark of the room, smaller and smaller. `idle`: nobody is here; a few get up by themselves.
+  const at = [0, 0, 0, 1];
   function where(b, t, s, i) {
     const run = Math.sin(t * 0.7 + b.ph * 3) > 0.55 ? Math.sin(t * 5 + b.ph) : 0, u0 = b.u + 0.012 * Math.sin(t * 0.31 + b.ph) + 0.004 * run, v0 = b.v + 0.012 * Math.cos(t * 0.27 + b.ph * 2), z0 = FACE + 0.012 + onRail(u0, v0);
     const q = s - b.rise;
+    at[3] = 1;
     if (q <= 0) { at[0] = u0; at[1] = v0; at[2] = z0; return 0; }
     const a = b.ph + b.w * q, up = step(0, 0.4, q), x = LEAF_W / 2 + Math.cos(a) * b.r * 1.1 + 0.08 * Math.sin(q * 17 + i), y = b.h + 0.16 * Math.sin(a * 1.7 + i) + 0.05 * Math.sin(q * 23 + i * 2), z = FACE + 0.1 + b.out * (0.65 + 0.35 * Math.sin(a)) + 0.05 * Math.cos(q * 19 + i);
     at[0] = mix(u0, x, up); at[1] = mix(v0, y, up); at[2] = mix(z0, z, up);
-    const d = step(b.go, b.go + 0.75, q);        // down to the foot of it, close in, and under
-    if (d > 0) { at[0] = mix(at[0], b.gap, d); at[1] = mix(at[1], 0.03, d ** 0.8); at[2] = mix(at[2], FACE + 0.06 + 0.12 * rnd(i, 73), d); }
-    if (q > b.go + 0.75) { at[2] = mix(FACE + 0.06 + 0.12 * rnd(i, 73), -0.02, clamp01((q - b.go - 0.75) / 0.4)); }
-    return q > b.go + 1.15 ? -1 : d > 0.98 ? 0.2 : 1;
+    const d = step(b.go, b.go + 1.15, q);        // off, each its own way, out into the room
+    at[0] += b.off * 1.5 * d; at[1] += (0.2 + 0.9 * rnd(i, 73)) * d; at[2] += (0.5 + 1.6 * rnd(i, 76)) * d; at[3] = 1 - d;
+    return q > b.go + 1.15 ? -1 : 1;
   }
   const put = (o, x, y, z) => { p[o] = x; p[o + 1] = y; p[o + 2] = z * f; };
   return { g, set(t, s, idle, many = 1) {
@@ -161,7 +163,7 @@ function swarm(f) {
         if (b.wander && q < 2.4) { const k = Math.sin(Math.PI * q / 2.4), a = b.ph + q * 5; at[0] += k * 0.22 * Math.cos(a); at[1] += k * 0.18 * Math.sin(a * 1.3); at[2] += k * (0.16 + 0.12 * Math.sin(a)); fly = k > 0.06 ? 1 : 0; }
       } else fly = where(b, t, s, i);
       if (fly < 0) { p.fill(0, o, o + TRI * 9); return; }
-      const [x, y, z] = at, S = b.size, head = b.a + 0.8 * Math.sin(t * 0.5 + b.ph) + (fly ? t * b.w : 0), hx = Math.cos(head), hy = Math.sin(head), sx = -hy, sy = hx, beat = fly === 1 ? 0.4 + 0.6 * Math.abs(Math.sin(t * 47 + i)) : 0.12;
+      const [x, y, z] = at, S = b.size * at[3], head = b.a + 0.8 * Math.sin(t * 0.5 + b.ph) + (fly ? t * b.w : 0), hx = Math.cos(head), hy = Math.sin(head), sx = -hy, sy = hx, beat = fly === 1 ? 0.4 + 0.6 * Math.abs(Math.sin(t * 47 + i)) : 0.12;
       put(o, x + hx * S * 0.75, y + hy * S * 0.75, z); put(o + 3, x - hx * S * 0.6 + sx * S * 0.42, y - hy * S * 0.6 + sy * S * 0.42, z); put(o + 6, x - hx * S * 0.6 - sx * S * 0.42, y - hy * S * 0.6 - sy * S * 0.42, z);
       for (const e of [1, -1]) { const w = o + (e > 0 ? 9 : 18), wide = fly === 1 ? 1.15 : 0.62; put(w, x + hx * S * 0.2, y + hy * S * 0.2, z + 0.002); put(w + 3, x - hx * S * 1.05 + e * sx * S * wide, y - hy * S * 1.05 + e * sy * S * wide, z + S * beat); put(w + 6, x - hx * S * 0.9 + e * sx * S * 0.12, y - hy * S * 0.9 + e * sy * S * 0.12, z + S * beat * 0.4); }
     });
@@ -177,8 +179,21 @@ function litter(c) {
     tri([x + C, y, z + T], [x - C * 0.7 - T * 0.5, y + 0.004, z - T * 0.7 + C * 0.5], [x - C * 0.7 + T * 0.5, y + 0.009, z - T * 0.7 - C * 0.5], i % 6 ? '#0e0d0f' : '#4a4642');
   }
   const strip = (pts, w, hex) => { for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], q = (o, e) => [o[0], o[1] + e * w, o[2]]; tri(q(a, -1), q(b, -1), q(b, 1), hex); tri(q(a, -1), q(b, 1), q(a, 1), hex); } };
-  return { pos, col, strip, geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; } };
+  // A rag rolled up and pushed in: rings along it, no two alike.
+  const rag = (x0, x1, y, z, R, n, at, hexes) => {
+    const N = 6, ring = (i) => Array.from({ length: N }, (_, j) => { const a = j / N * TAU + i * 0.22, w = R * (0.86 + 0.2 * rnd(j, at) + 0.16 * Math.sin(i * 1.9 + j)) * (i === 0 || i === n ? 0.55 : 1); return [mix(x0, x1, i / n), y + 0.8 * w * Math.sin(a) + 0.008 * Math.sin(i * 1.3 + at), z + 1.1 * w * Math.cos(a) + 0.016 * Math.sin(i * 0.9 + at)]; });
+    for (let i = 0; i < n; i++) { const A = ring(i), B = ring(i + 1); for (let j = 0; j < N; j++) { const q = (j + 1) % N, hex = hexes[(j + (i % 4 === 3 ? 1 : 0)) % hexes.length]; tri(A[j], B[q], A[q], hex); tri(A[j], B[j], B[q], hex); } }
+  };
+  // The roll of tape, nearly used up, on its side; the end of it still stuck to the floor.
+  const roll = (x, y, z) => {
+    const N = 10, at = (i, r, up) => { const a = i / N * TAU; return [x + Math.cos(a) * r, y + up, z + Math.sin(a) * r]; };
+    for (let i = 0; i < N; i++) { const h = 0.052, a = 0.062, b = 0.048, Q = (p, q, r, s, hex) => { tri(p, q, r, hex); tri(p, r, s, hex); }; Q(at(i, a, 0), at(i, a, h), at(i + 1, a, h), at(i + 1, a, 0), '#8a7850'); Q(at(i, b, 0), at(i + 1, b, 0), at(i + 1, b, h), at(i, b, h), '#a08d6b'); Q(at(i, a, h), at(i, b, h), at(i + 1, b, h), at(i + 1, a, h), i % 3 ? '#b09a70' : '#8d7a55'); }
+    const T = [[x + 0.02, z + 0.062], [x + 0.1, z + 0.075], [x + 0.17, z + 0.05], [x + 0.21, z + 0.07]]; for (let i = 1; i < T.length; i++) { const [a, b] = [T[i - 1], T[i]], h = (k) => y + [0.05, 0.03, 0.012, 0.004][k]; tri([a[0], h(i - 1), a[1]], [b[0], h(i), b[1]], [b[0], h(i) - 0.002, b[1] - 0.05], '#7a6843'); tri([a[0], h(i - 1), a[1]], [b[0], h(i) - 0.002, b[1] - 0.05], [a[0], h(i - 1) - 0.002, a[1] - 0.05], '#6d5d3b'); }
+  };
+  return { pos, col, strip, rag, roll, geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; } };
 }
+
+const ROLL = [-0.27, 0.055, 0.52];               // where the roll lies: [right of the middle of it, up, out from the wall]
 
 export const sealedFlies = {
   on: 'door',
@@ -192,8 +207,9 @@ export const sealedFlies = {
     const panel = k.add(c.leaf, reliefGeometry(baked, { xs: XS, zs: ZS, sample: shape, alpha: (x, z) => sculpt(x, z).a + 1, mirror: f < 0 }), mat, LEAF_W / 2, MID, f * FACE);
     panel.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, f), new THREE.Vector3(-f, 0, 0)));
     panel.castShadow = false; panel.receiveShadow = true; panel.renderOrder = 3;
-    const paper = k.ground(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: '#2a221a', emissiveIntensity: 0.3 }));
-    k.add(P, litter(c).geo(), paper).castShadow = false;
+    // (`transparent`, though it isn't: so that it is drawn after the stain on the floor, which would cover it.)
+    const paper = k.ground(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, emissive: '#2a221a', emissiveIntensity: 0.3 }));
+    const floor = litter(c); floor.roll(...ROLL); k.lay(P, floor.geo(), paper);
     // Shut: the tape runs on over the frame. Forced since: it has torn there, and its ends hang off the leaf.
     const shut = c.edge === 'lockedDoor';
     const T = litter(c); T.pos.length = T.col.length = 0;
@@ -202,20 +218,21 @@ export const sealedFlies = {
       if (shut) T.strip([[e - side * 0.19, y, f * 0.112], [e - side * 0.165, y, f * 0.187], [e + side * (0.03 + 0.06 * rnd(i, 90 + side)), y + 0.004, f * 0.189]], HALF, hex);
       else if (side > 0) T.strip([[e - 0.03, y, f * (FACE + 0.008)], [e + 0.02, y - 0.012, f * (FACE + 0.03)], [e + 0.045, y - 0.06 - 0.03 * i, f * (FACE + 0.055)], [e + 0.03, y - 0.13 - 0.04 * i, f * (FACE + 0.05)]], HALF * 0.9, hex);
     }
-    k.add(c.leaf, T.geo(), paper).castShadow = false;
+    T.rag(0.02, 0.68, 0.115, f * 0.2, 0.062, 8, 31, ['#4d4130', '#3b3123', '#574a36']); T.rag(0.56, 1.18, 0.12, f * 0.205, 0.055, 7, 47, ['#3a3f3c', '#2b302e', '#474b45']);
+    { const o = k.add(c.leaf, T.geo(), paper); o.castShadow = false; o.renderOrder = 3.2; }
     const flies = swarm(f), black = k.add(c.leaf, flies.g, k.ground(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
     black.castShadow = false; black.renderOrder = 4;
     const crust = heap(f), pile = k.add(c.leaf, crust.geo, k.ground(crust.mat), LEAF_W / 2, 0.98, f * (FACE + RAIL_OUT + 0.006), 0, f < 0 ? Math.PI : 0, 0);
     pile.castShadow = false; pile.renderOrder = 3.5;
     const u = mat.userData.beat;
     // (For whoever finds it: where the light goes, [across the leaf's face, up]: `on` where they are thickest, `hands`.)
-    const show = c.show = { beat: null, frame: 'leaf', hand: [0, 1.3], on: [0, 0.95], hands: [f * (0.27 - LEAF_W / 2), 1.5], foot: [0, 0.2], reach: LEAF_W / 2, out: FACE, side: f, zoom: 0, close: { at: [-0.06, 0.98, 0], from: [-0.95, 1.5, 1.5] },
+    const show = c.show = { beat: null, frame: 'leaf', hand: [0, 1.3], on: [0, 0.95], hands: [f * (0.27 - LEAF_W / 2), 1.5], roll: ROLL, reach: LEAF_W / 2, out: FACE, side: f, zoom: 0, close: { at: [-0.1, 0.5, 0.2], from: [-0.95, 1.75, 2.15] },
       light(x, y, a) { u.uTorch.value.set(MID - y, -f * x, a); u.uLamp.value.set(0.35, 0.5, 0.8); crust.u.uTorch.value.set(f * x, y - 0.98, a); } };
     let gone = null;      // when they were last driven off it, on the board's clock
     return (t) => {
       const own = show.beat === null;
       if (own) { u.uTorch.value.z = 0; crust.u.uTorch.value.z = 0; }
-      // (Those that went in under it come back, a few at a time.)
+      // (They come back to it, a few at a time.)
       if (!own) gone = show.beat > 0 ? t : gone;
       const back = own && gone !== null ? 0.15 + 0.85 * step(0, 14, t - gone) : 1;
       crust.u.uTime.value = t % 600; crust.u.uCover.value = own ? back : 1 - step(0.02, 0.5, show.beat);

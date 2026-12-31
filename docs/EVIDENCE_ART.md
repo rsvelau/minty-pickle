@@ -339,22 +339,26 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Budget:** ~1,300 triangles, 4 draw calls and the grit, two baked pictures (300 and 372 px across).
 
 ### FL Flies at a Sealed Door · `sealedFlies` · 3 sets
-*A swarm at a door taped shut long ago. More keep crawling in under it.*
-- **Fits:** the Adze (it travels as a swarm of insects); the Preta family (hunger and rot); the Nachzehrer
-  (plague).
-- **Place:** a space with a door on one side. On the board's own door, shut or ajar.
-- **How did it get there?** Somebody taped the door shut, every edge of it and across, then sat down against it to hold
-  it, and stayed there. They are gone (years ago); what soaked into the wood is not, and that is what the flies are at.
+*Someone taped this door shut from the inside, then sat against it. The flies are on what they left.*
+- **Fits:** the Adze (it strikes through swarms of flies); the Nachzehrer (plague); the Preta family (hunger that wastes
+  you away). Each is something a person would shut themselves in from, and tape stops none of them.
+- **Place:** the indoor side of a door (`roomDoor`). On the board's own door, shut or ajar.
+- **How did it get there?** Somebody shut themselves in here years ago: taped the door, every edge of it and across, in
+  layers along the foot, stuffed rags against it, and sat down with their back to it. They are gone; what soaked into the
+  wood is not, and that is what the flies are at.
+- **The room behind is only a room** (designer: "will it be weird to see that on a door just for the room behind to be
+  normal and clean?"). So nothing points through the door: the flies never go under it. And nothing is written on it.
 - **Picture:** a door so thick with flies that it only looks dark. Round them, old brown tape, black with the ones that
-  stuck to it; dead ones along the foot of the door. Where the door has been forced since, the tape's torn ends hang.
+  stuck to it; rags along its foot; dead flies, and the nearly empty roll of tape on the floor where they sat. Where the
+  door has been forced since, the tape's torn ends hang.
 - **Under them:** the dark, greasy shape of a person's back and head, slid down the wood, and one handprint dragged down
-  beside it. No blood, no body, no face; nothing says what they were keeping in, or out.
+  beside it. No blood, no body, no face.
 - **Beat:** they crawl, always; now and then a few get up, go round and settle.
-- **The crawling mass** is one flat piece whose shader draws four layers of flies (`heap`, `sealedFlies.js`); the 330 that
-  fly are drawn one by one. ~1,690 triangles, 6 draw calls.
+- **The crawling mass** is one flat piece whose shader draws four layers of flies (`heap`, `sealedFlies.js`); the 290 that
+  fly are drawn one by one. ~1,820 triangles, 6 draw calls.
 - **Finding it** (`Find_Flies`, `findFlies`): a hand out to the dark door; it all comes off at them; arms over their face,
-  beating at it; the flies pour away under the door; and the light finds what they were on. On the board they are back a
-  few at a time.
+  beating at it; the flies scatter into the dark of the room; the light finds what they were on, and then the roll of tape.
+  On the board they are back a few at a time.
 
 ### TB Knotted Bedsheets · `knottedSheets` · 4 sets
 *Bedsheets braided into hard knots, and the mattress crushed in, as if something heavy had sat on the sleeper's chest.*
