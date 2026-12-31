@@ -8,7 +8,6 @@
 // A locked door stays shut (the rules): a panel of it is split out, and the same is seen through the hole.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { quality } from '../scene.js';
 
 const WIDE = 1.176, HIGH = 2.058, HALF_T = 0.105, RAILS = [0.617, 1.441], KNOB = [1.06, 0.995];
 export const APART = 4.2, ROOMS = 3;      // metres from one doorway to the next; how many are drawn (past them it is dark)
@@ -53,10 +52,11 @@ function opening(win, hole) {
   if (hole) { const p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / win.w + 0.5, p.getY(i) / win.h + 0.5); }
   const o = new THREE.Mesh(geo.translate(win.x, win.y, win.z), new THREE.ShaderMaterial({ ...SHADE, uniforms }));
   const lights = [1, 1, 1]; let last = '', still = 0, since = 99;
-  o.raycast = () => {}; o.userData.lights = lights; o.userData.rooms = 2;
+  o.raycast = () => {}; o.userData.lights = lights; o.userData.rooms = o.userData.most = 2;
   const nth = (n) => { const uniforms = o.material.uniforms; uniforms.uDeep.value = n; uniforms.uRoom.value = n <= o.userData.rooms ? targets()[n - 1].texture : null; uniforms.uLight.value = n <= o.userData.rooms ? lights[n - 1] * 1.12 : 0; };
   o.onBeforeRender = (renderer, scene, camera) => {
     if (busy) return;
+    o.userData.rooms = o.userData.most - (renderer.shadowMap.enabled ? 0 : 1);      // (a room fewer on a slow device)
     o.matrixWorld.decompose(pos, turn, size); const unit = size.x, tall = size.y / size.x; frame.compose(pos, turn, one.setScalar(unit)); inv.copy(frame).invert();      // (in metres, whatever the board's unit)
     at.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv);
     const flat = { ...win, y: win.y * tall, h: win.h * tall }, rooms = o.userData.rooms;
@@ -113,7 +113,7 @@ export const repeatingDoor = {
       swung.rotation.y = -(locked ? 0 : own ? show.swing * ease : show.open); swung.visible = c.leaf?.visible !== false;
       door.visible = swung.visible && (locked || -swung.rotation.y > 0.01);
       const w = t % 13, L = door.userData.lights; if (own) { L[0] = 1; L[1] = w > 9 && w < 10.6 ? 0.04 : 1; L[2] = 1; } else show.lights.forEach((q, i) => { L[i] = q; });
-      door.userData.live = !own; door.userData.rooms = (own ? 2 : ROOMS) - (quality?.shadows ? 0 : 1);      // (a room fewer on a slow device)
+      door.userData.live = !own; door.userData.most = own ? 2 : ROOMS;
       slab.material.emissive.set('#2e1a0c').multiplyScalar(1 + 2.2 * (own ? 0 : show.torch));
     };
   },

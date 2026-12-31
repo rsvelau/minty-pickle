@@ -103,6 +103,7 @@ test('Pawprints, claw marks, broken glass, clocks, drag marks, the shrine, the h
       assert.ok(show.beat >= was, `${name}: it doesn't go back`);
       if (show.beat > 0) { begun ||= t; assert.ok(!scene.leading, `${name}: not before they are there`); }
       was = show.beat;
+      if (sight.id === 'repeat') for (const n of [0, 1]) assert.ok(show.lights[n] === 1 || show.lights[n + 1] < 0.5, 'the farthest room goes dark first');
     }
     assert.ok(scene.over && begun, name);
     assert.ok(was >= ends[sight.visual] - 0.05, `${name}: ${was}`);

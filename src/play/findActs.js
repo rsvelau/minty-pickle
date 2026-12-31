@@ -327,7 +327,7 @@ function findRepeat(kit) {
     const held = clamp(Math.atan2(stop.z - hand.z - 0.15, stop.x - hand.x + 0.6) / 0.8) * 0.8;
     show.open = show.locked || t < ev.pull ? 0 : Math.max(held * over(t, ev.pull, ev.pull + 0.15) * (1 - over(t, ev.let, ev.let + 0.2)), show.swing * over(t, ev.pull, ev.see)) * (1 - clamp((t - ev.slam) / (ev.shut - ev.slam)) ** 1.7);
     // The rooms go dark, the farthest first; each flickers once as it goes.
-    show.lights = [ev.first, ev.second, ev.third].map((e) => { const q = t - e; return q < 0 ? 1 : q < 0.06 ? 0.15 : q < 0.13 ? 0.7 : 0.0; });
+    show.lights = [ev.third, ev.second, ev.first].map((e) => { const q = t - e; return q < 0 ? 1 : q < 0.06 ? 0.15 : q < 0.13 ? 0.7 : 0.0; });
     const since = t - ev.shut; show.shake = since < 0 || show.locked ? 0 : 0.5 * Math.exp(-since * 8);
     const k = over(t, 0, 0.3), inside = show.locked && t > ev.see - 0.15 && t < ev.slam;
     on.set(0.3, 1.0, 0.1).lerp(beam.set(0, 1.15, show.locked ? 0.1 : -1.6), over(t, ev.let, ev.see)).lerp(beam.set(0.1, 1.1, 0.1), over(t, ev.slam, ev.shut));
