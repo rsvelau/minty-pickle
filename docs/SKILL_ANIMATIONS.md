@@ -467,10 +467,11 @@ middle of the palm, across the fingers. All of it is put right as a figure loads
 - **Shape** (`HAND`, `fitHands`): the hands made again at 10.7% of a person's height, three joints to each finger and the thumb
   (`finger_<0-3, 4 the thumb>_<joint>_<side>`), in the model's own skin, glove and nail colours. About 300 triangles more a figure.
 - **Grip** (`poseHands`): what is in a socket is measured where it's held (`gripOf`, kept on `userData.grip`); the hand turns to lie along the
-  handle as far as wrist and forearm go (up to 42 degrees slantwise, as a flashlight is held), the handle against the palm, and closes round it. The arm
+  handle as far as wrist and forearm go (slantwise: up to 62 degrees for something slim, as a flashlight is held, 42 for something fat), the handle against the palm, and closes round it. The arm
   moves a few centimetres to suit, so **what is held stays where the clip put it**. The other hand closes too where it lies along the same haft.
 - A new hand prop needs nothing but its origin where the palm closes and its handle along Y. A gun goes in `GUNS` (its handle stands across the
   barrel); a flat or hanging thing in `PINNED` (the hand doesn't turn about it).
+- **Not limp** (designer): `COCKED`, a hand is held a little back at the wrist, less with the arm hanging down.
 - **Empty** hands hang a little curled, and lie flat where the clip bends them back against something. `WRIST`: how far a wrist goes each way.
 - In a clip give a hand on a wall a low elbow, and name the directions the right way round: `holds` is where the **thumb** points, `hand` the **fingers**.
 - A tool that sets a clip's time itself calls `ch.pose()`, not `ch.mixer.update(0)`, to see what the game draws.

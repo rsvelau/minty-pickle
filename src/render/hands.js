@@ -284,7 +284,11 @@ function poseHand(h, held, rod, dt, save) {
   const phi = { v: h.phi ?? 0 };
   if (grip) { q1.copy(qH); along(h, grip, axis, q1, phi); qH.copy(q1); } else {
     easeWrist(h, () => {});
-    qH.copy(qU).multiply(forearm.quaternion).multiply(hand.quaternion);
+    q1.copy(qU).multiply(forearm.quaternion);
+    qH.copy(q1).multiply(hand.quaternion);
+    // (A hand already bent back, laid against something, stays as it is.)
+    const p = Math.asin(clamp(-_f.dot(_x.copy(h.palm).applyQuaternion(qH)), -1, 1)) / RAD, k = clamp((p + 2 * COCKED) / (2 * COCKED), 0, 1) * clamp(1.15 + _f.y, 0.25, 1);
+    qH.multiply(q2.setFromAxisAngle(_y.crossVectors(h.palm, UP), COCKED * k * RAD));
   }
   // Kept as a turn against what the clip has it hold, and changed no faster than a hand shifts its hold.
   q2.copy(qS).invert().multiply(qH);
@@ -324,26 +328,30 @@ function reach(h, to) {
 }
 
 // How a hand lies along a handle: turned about it, and slantwise across the palm (`phi`), whichever way asks least of the wrist and forearm.
-const LIES = { thumb: 16, little: 28, palm: 42, back: 48, turn: 75, slant: 42 };
+// A live hand is cocked back a little at the wrist, not limp (designer, 2026-12-31): degrees, less with the arm hanging straight down.
+const COCKED = 24;
+const LIES = { thumb: 16, little: 28, palm: 42, back: 48, turn: 75, slant: 62, fat: 42 };
 function along(h, grip, axis, q, phi) {
   const left = h.side === 'L', P0 = _x.copy(h.palm).applyQuaternion(q), before = h.lie ? 1 : 0;
   const N0 = V().copy(P0).addScaledVector(axis, -P0.dot(axis)); if (N0.lengthSq() < 1e-6) N0.set(1, 0, 0).cross(axis); N0.normalize();
   const N1 = V().crossVectors(axis, N0), up = V().copy(_u).negate(), bent = Math.sqrt(Math.max(0, 1 - _u.dot(_f) ** 2)); up.addScaledVector(_f, -up.dot(_f)).normalize();
+  // (Something slim lies well along the palm, and the wrist stays straight; something fat can't: the fingers wouldn't go round it.)
+  const slant = LIES.slant + (LIES.fat - LIES.slant) * clamp((grip.r - 0.02) / 0.012, 0, 1);
   const P = V(), Y0 = V(), T = V(), Y = V(), best = { c: Infinity, th: 0, ph: 0 }, was = h.lie;
   const cost = (th, ph) => {
     P.copy(N0).multiplyScalar(Math.cos(th)).addScaledVector(N1, Math.sin(th));
     if (left) Y0.crossVectors(axis, P); else Y0.crossVectors(P, axis);
     Y.copy(Y0).multiplyScalar(Math.cos(ph)).addScaledVector(axis, Math.sin(ph)); T.copy(axis).multiplyScalar(Math.cos(ph)).addScaledVector(Y0, -Math.sin(ph));
     const a = -_f.dot(T), b = -_f.dot(P), s = Math.hypot(a, b) || 1, bend = Math.acos(clamp(_f.dot(Y), -1, 1)) / RAD, t = bend * a / s, p = bend * b / s;
-    let c = (t / (t > 0 ? LIES.thumb : LIES.little)) ** 2 + (p / (p > 0 ? LIES.palm : LIES.back)) ** 2;
+    let c = (t / (t > 0 ? LIES.thumb : LIES.little)) ** 2 + ((p + COCKED) / (p > -COCKED ? LIES.palm : LIES.back)) ** 2 * 1.6;
     const across = _t.copy(T).addScaledVector(_f, a).normalize();
-    c += bent * (Math.acos(clamp(across.dot(up), -1, 1)) / RAD / LIES.turn) ** 2 + 0.5 * (ph / RAD / LIES.slant) ** 2 + (grip.pinned ? 6 : 0.12) * (th / (Math.PI / 2)) ** 2;
+    c += bent * (Math.acos(clamp(across.dot(up), -1, 1)) / RAD / LIES.turn) ** 2 + 0.5 * (ph / RAD / slant) ** 2 + (grip.pinned ? 6 : 0.12) * (th / (Math.PI / 2)) ** 2;
     if (before && was) c += before * (1 - P.dot(was)) ;
     return c;
   };
   const at = (th, ph) => { const c = cost(th, ph); if (c < best.c) { best.c = c; best.th = th; best.ph = ph; } };
-  for (let i = -5; i <= 6; i++) for (let j = 0; j <= 3; j++) at(i * 30 * RAD, (j * 19 - 15) * RAD);
-  for (let step = 14; step > 0.6; step /= 2) { const { th, ph } = best; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) at(th + i * step * RAD, clamp(ph + j * step * RAD, -17 * RAD, LIES.slant * RAD)); }
+  for (let i = -5; i <= 6; i++) for (let j = 0; j <= 3; j++) at(i * 30 * RAD, (j * (slant + 15) / 3 - 15) * RAD);
+  for (let step = 14; step > 0.6; step /= 2) { const { th, ph } = best; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) at(th + i * step * RAD, clamp(ph + j * step * RAD, -17 * RAD, slant * RAD)); }
   cost(best.th, best.ph);
   h.lie = (h.lie ?? V()).copy(P); phi.v = best.ph;
   // (T, Y, P) as the hand has them: its own axes brought onto these.
