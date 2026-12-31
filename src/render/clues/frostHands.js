@@ -3,6 +3,8 @@
 // boiled on it, a scraper; what they scraped off lies in a heap beside the stove, as dry as when it fell. In the frost are the prints of
 // hands, long in the finger, all of them put to the glass from outside, and some of them higher than anybody could reach.
 // Beat: the stove clears a patch of the glass; then the frost feathers back over it, and the prints in it are where they were.
+// Being found (the designer's scene, 2026-12-31): they had scraped it all off but for one print, and a little frost round it. A finger laid
+// on that, and it is over the whole window again, and every hand in it (`show.spread`).
 //
 // True of every holder: the cold of something dead, or starved, that has been at the window, and wanted to be let in.
 import * as THREE from 'three';
@@ -48,7 +50,9 @@ const hand = (s, long, way = 0) => {      // (`way`: how its fingers happen to l
 // [x from the middle of it all, y, its lean, 1 or -1: which hand, how far it was dragged down]
 const OLD = [[-0.47, 1.14, 0.55, 1, 0], [-0.3, 1.66, 0.22, 1, 0.3], [-0.14, 1.75, -0.02, 1, 0], [0.4, 1.63, -0.5, -1, 0.44], [0.33, 1.2, -0.75, -1, 0], [-0.55, 1.47, 0.8, 1, 0.24], [0.13, 1.04, 0.2, -1, 0], [-0.17, 0.93, 1.05, 1, 0],
   [0.52, 1.33, -0.3, -1, 0], [-0.36, 2.0, 0.35, 1, 0.5], [0.2, 1.93, -0.25, -1, 0.26], [0.32, 1.99, -0.1, -1, 0], [-0.11, 2.36, 0.12, 1, 0], [0.12, 2.42, -0.3, -1, 0.3], [-0.55, 2.33, 0.6, 1, 0], [0.47, 0.9, 1.3, -1, 0], [0.56, 2.3, -0.7, -1, 0], [-0.4, 1.22, 0.3, 1, 0], [-0.02, 1.98, 0.5, 1, 0], [0.27, 0.86, -0.3, -1, 0]];
-// The prints. r: those that were there; g: the one put to theirs, as it spreads (1 the middle of its palm, less out to its finger ends); b: their own.
+// Those in the panes beside it, the same way.
+const MORE = Array.from({ length: 20 }, (_, i) => { const n = (k) => noise(i * 7.31 + k * 13.7, k * 3.1 + 5); return [-0.5 + (i % 4) * 0.33 + 0.2 * (n(1) - 0.5), 0.9 + Math.floor(i / 4) * 0.36 + 0.26 * (n(2) - 0.5), 1.7 * (n(3) - 0.5), n(4) > 0.5 ? 1 : -1, n(5) > 0.62 ? 0.2 + 0.3 * n(6) : 0]; }).filter((_, i) => i % 7 !== 3);
+// The prints. r: those round the one; g: that one; b: those in the panes on either side.
 function bakePrints() {
   const data = new Uint8Array(PX * PX * 4).fill(0), map = texture(data), sx = PRINTS.w / PX, sy = PRINTS.h / PX;
   const stamp = (caps, cx, cy, lean, side, ch, value, reach) => {
@@ -61,13 +65,12 @@ function bakePrints() {
   };
   function* put() {
     for (let i = 3; i < data.length; i += 4) data[i] = 255;
-    for (const [x, y, lean, side, drag] of OLD) {
+    for (const [ch, list] of [[0, OLD], [2, MORE]]) for (const [x, y, lean, side, drag] of list) {
       const size = 1.02 + 0.3 * noise(x * 40, y * 30), caps = hand(size, 1.35 + 0.35 * noise(y * 31, x * 17), x * 37 + y * 11);
-      stamp(caps, x, y, lean, side, 0, (k, u, v) => k * (0.52 + 0.48 * noise(y * 23, x * 23)) * (1 - 0.55 * step(0.45, 0.8, noise(u * 34 + x * 50, v * 34 + y * 50))), 0.26); yield;
-      if (drag) { stamp(caps.filter((_, i) => i > 10 && (i - 11) % 3 === 2).map(([a, b, r]) => { const c = Math.cos(lean), n = Math.sin(lean), X = (a * c * side - b * n), Y = (a * side * n + b * c); return [X, Y, r * 0.8, X + 0.02 * side, Y - drag, r * 0.35]; }), x, y, 0, 1, 0, (k, _x, v) => k * 0.8 * clamp01(1 + (v - 0.1) / (drag + 0.05)), 0.24 + drag); yield; }
+      stamp(caps, x, y, lean, side, ch, (k, u, v) => k * (0.52 + 0.48 * noise(y * 23, x * 23)) * (1 - 0.55 * step(0.45, 0.8, noise(u * 34 + x * 50, v * 34 + y * 50))), 0.26); yield;
+      if (drag) { stamp(caps.filter((_, i) => i > 10 && (i - 11) % 3 === 2).map(([a, b, r]) => { const c = Math.cos(lean), n = Math.sin(lean), X = (a * c * side - b * n), Y = (a * side * n + b * c); return [X, Y, r * 0.8, X + 0.02 * side, Y - drag, r * 0.35]; }), x, y, 0, 1, ch, (k, _x, v) => k * 0.8 * clamp01(1 + (v - 0.1) / (drag + 0.05)), 0.24 + drag); yield; }
     }
-    stamp(hand(1.22, 2.05), ...SPOT, -0.05, -1, 1, (k, x, y) => (k > 0.05 ? k * (1 - 0.86 * clamp01(Math.hypot(x, y + 0.02) / 0.3)) : 0), 0.36); yield;
-    stamp(hand(0.96, 1), SPOT[0], SPOT[1] - 0.012, 0.02, -1, 2, (k) => k, 0.2);
+    stamp(hand(1.22, 1.9), ...SPOT, -0.05, -1, 1, (k) => k, 0.36);
     map.needsUpdate = true;
   }
   return { map, work: put() };
@@ -89,7 +92,7 @@ function things(sx, cx) {
   for (let i = 0; i < 42; i++) { const a = i * 2.4, r = 0.25 * Math.sqrt(i / 42), h = 0.1 * (1 - r / 0.25), s = 0.02 + 0.03 * noise(i * 3.7, 5); k.box(s * 2.1, s * 0.5, s * 1.2, [cx - 0.36 + r * Math.cos(a) * 1.2, 0.012 + h * noise(i * 1.9, 2), 0.42 + r * Math.sin(a) * 0.72], [noise(i, 1) * 2 - 1, a, noise(i, 7) * 2 - 1], ICE); }
   k.rod([cx - 0.36, 0, 0.42], [cx - 0.36, 0.07, 0.42], 0.22, ICE, 9, 0.07);
   const low = k.done(), ice = parts([0.94, 1, 1.06]);
-  for (let i = 0; i < 30; i++) { const x = cx - 1.35 + 2.7 * ((i * 0.618) % 1), l = (0.05 + 0.17 * noise(i * 5.3, 3) ** 2 * 1.6) * (1 - 0.6 * Math.abs(x - cx) / 1.4); if (Math.abs(x) < WIDE) ice.rod([x, SILL + 0.012, FACE + 0.006], [x + 0.004, SILL - l, FACE + 0.012], 0.011 + 0.03 * l, ICE, 5, 0.001); }
+  for (let i = 0; i < 30; i++) { const x = cx - 1.35 + 2.7 * ((i * 0.618) % 1), l = (0.05 + 0.17 * noise(i * 5.3, 3) ** 2 * 1.6) * (1 - 0.6 * Math.abs(x - cx) / 1.4); if (Math.abs(x) < WIDE) ice.rod([x, SILL - 0.006, FACE + 0.006], [x + 0.004, SILL - l, FACE + 0.012], 0.011 + 0.03 * l, ICE, 5, 0.001); }
   return [low, ice.done()];
 }
 const haze = () => { const N = 48, data = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { const q = Math.min(1, Math.hypot((i % N) - 23.5, (i / N | 0) - 23.5) / 23), v = 255 * (1 - q) ** 2; data.set([v, v, v, 255], i * 4); } const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return { map: t, work: [][Symbol.iterator]() }; };
@@ -101,30 +104,32 @@ export const frostHands = {
   paint() {},
   prop(k, P, c) {
     const W = c.wall, cx = holeIn(c.variant).u, sx = cx - 0.86, frost = k.bake('frostHands', bakeFrost), prints = k.bake('frostHands-prints', bakePrints), f = (x) => x.toFixed(3);
-    const u = { uTile: { value: frost.map }, uPrints: { value: prints.map }, uMid: { value: cx }, uStove: { value: sx }, uMelt: { value: 0 }, uFire: { value: 1 }, uAnswer: { value: 1 }, uTheirs: { value: 0 }, uTorch: { value: new THREE.Vector3() } };
+    const u = { uTile: { value: frost.map }, uPrints: { value: prints.map }, uMid: { value: cx }, uStove: { value: sx }, uMelt: { value: 0 }, uFire: { value: 1 }, uSpread: { value: 1 }, uTorch: { value: new THREE.Vector3() } };
     // One frost over glass, wall and floor: `aOn` is where a spot is on it, across and up, the floor running on down from the wall's foot.
     const mat = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, emissive: '#ffffff', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aOn; varying vec2 vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOn = aOn;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec2 vOn; uniform sampler2D uTile, uPrints; uniform float uMid, uStove, uMelt, uFire, uAnswer, uTheirs; uniform vec3 uTorch; vec3 frostGlow;`)
+        varying vec2 vOn; uniform sampler2D uTile, uPrints; uniform float uMid, uStove, uMelt, uFire, uSpread; uniform vec3 uTorch; vec3 frostGlow;`)
         .replace('#include <map_fragment>', `
         vec3 T = texture2D(uTile, vOn / ${f(TILE)}).rgb; float wide = texture2D(uTile, vOn / 5.3 + 0.37).r, n = T.r;
-        float far = length(vec2((vOn.x - uMid) / 2.25, (vOn.y - 1.0) / (vOn.y > 1.0 ? 2.5 : 2.15))) + (wide - 0.4) * 0.42;
+        float far = length(vec2((vOn.x - uMid) / mix(2.3, 3.5, smoothstep(0.4, 1.2, vOn.y)), (vOn.y - 1.0) / (vOn.y > 1.0 ? 3.2 : 2.15))) + (wide - 0.4) * 0.42;
         vec2 hot = (vOn - vec2(uStove, 1.05)) / vec2(0.46, 0.6); float melt = uMelt * exp(-dot(hot, hot));
-        float cover = 1.0 - smoothstep(0.5, 1.02, far) - 1.75 * melt;
+        // How far it has run from the one print, racing along its own feathers.
+        float run = length((vOn - vec2(uMid + ${f(SPOT[0])}, ${f(SPOT[1] + 0.05)})) * vec2(1.25, 1.0)) - (n - 0.4) * (0.12 + 0.9 * uSpread * (1.0 - uSpread) * 2.0) + (wide - 0.35) * 0.16, reached = mix(0.27, 6.5, uSpread * uSpread * (0.35 + 0.65 * uSpread));
+        float cover = min(1.0 - smoothstep(0.5, 1.02, far), 1.0 - smoothstep(reached - 0.12, reached + 0.06, run)) - 1.75 * melt;
         float a = smoothstep(0.0, 0.32, cover * 1.25 + n - 0.95) * (0.86 + 0.14 * n);
-        vec2 e = vec2((vOn.x - uMid) / ${f(PRINTS.w)} + 0.5, (vOn.y - ${f(PRINTS.y0)}) / ${f(PRINTS.h)});
-        vec3 h = (e.x > 0.0 && e.x < 1.0 && e.y > 0.0 && e.y < 1.0) ? texture2D(uPrints, e).rgb : vec3(0.0);
-        float grown = smoothstep(1.02 - uAnswer, 1.12 - uAnswer, h.g) * smoothstep(0.0, 0.1, h.g) * step(0.001, uAnswer), theirs = h.b * uTheirs, print_ = max(max(h.r, grown), theirs);
-        float rim = 4.0 * print_ * (1.0 - print_);
+        float pane = floor((vOn.x - uMid) / ${f(PRINTS.w)} + 0.5); vec2 e = vec2((vOn.x - uMid) / ${f(PRINTS.w)} + 0.5 - pane, (vOn.y - ${f(PRINTS.y0)}) / ${f(PRINTS.h)});
+        if (pane < 0.0) e.x = 1.0 - e.x;
+        vec3 h = (e.y > 0.0 && e.y < 1.0) ? texture2D(uPrints, e).rgb : vec3(0.0);
+        float print_ = abs(pane) < 0.5 ? max(h.r, h.g) : abs(pane) < 1.5 ? h.b : 0.0, rim = 4.0 * print_ * (1.0 - print_);
         // (Under a hand it is wet, and dark: lit glass or black, what shows is the print.)
-        float bare = print_ * (1.0 - 0.3 * theirs * uAnswer); a *= 1.0 - 0.12 * print_;
+        float bare = print_; a *= 1.0 - 0.12 * print_;
         vec3 ice = vec3(0.60, 0.72, 0.84) * (0.10 + 1.25 * T.g * (0.55 + 0.8 * wide) + 0.3 * rim) * (1.0 - 0.96 * bare);
         a = min(1.0, a + 0.22 * rim * a);
         vec2 s = vOn - vec2(uStove, 0.42); float warm = uFire * 0.42 / (0.5 + 3.2 * dot(s, s)); vec2 b = vOn - uTorch.xy; float beam = uTorch.z * exp(-dot(b, b) * 5.5);
-        frostGlow = ice * (vec3(0.055, 0.068, 0.085) + vec3(1.0, 0.42, 0.13) * warm + vec3(0.85, 0.92, 1.0) * beam * 0.62) + vec3(0.9, 0.95, 1.0) * T.b * (1.0 - bare) * (beam * 0.9 + 0.05 + 0.25 * warm);
+        frostGlow = ice * (vec3(0.055, 0.068, 0.085) + vec3(1.0, 0.42, 0.13) * warm + vec3(0.85, 0.92, 1.0) * beam * 0.62 + vec3(0.5, 0.7, 1.0) * 0.5 * uSpread * (1.0 - uSpread) * 4.0 * smoothstep(reached - 0.5, reached, run)) + vec3(0.9, 0.95, 1.0) * T.b * (1.0 - bare) * (beam * 0.9 + 0.05 + 0.25 * warm);
         if (vOn.y < 0.0) { a *= 0.62; frostGlow += ice * 0.10; }      // (thin, on the floor)
         diffuseColor = vec4(ice * 0.95, a);`)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = frostGlow;');
@@ -137,19 +142,19 @@ export const frostHands = {
     const [low, ice] = things(sx, cx), solid = { transparent: false, vertexColors: true, onBeforeCompile(sh) { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vColor * 0.10;'); }, customProgramCacheKey: () => 'clue-frost-things' };
     k.add(P, low, k.own('#ffffff', solid)).castShadow = true;
     const foot = c.foot = k.group(W), iced = new THREE.BufferGeometry(), at = ice.attributes.position;      // (render/discoveries.js: out on the stone, where there is stone)
-    iced.setAttribute('position', at); iced.setAttribute('normal', ice.attributes.normal); iced.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(at.count * 2), 2)); iced.setAttribute('aOn', new THREE.Float32BufferAttribute(Array.from({ length: at.count }, (_, i) => [cx + (at.getX(i) - cx) * 0.3, at.getY(i) * 0.4 + 0.3]).flat(), 2));
+    iced.setAttribute('position', at); iced.setAttribute('normal', ice.attributes.normal); iced.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(at.count * 2), 2)); iced.setAttribute('aOn', new THREE.Float32BufferAttribute(Array.from({ length: at.count }, (_, i) => [at.getX(i), at.getY(i)]).flat(), 2));
     const skirt = k.add(foot, mergeGeometries([sheet(0, SILL, FACE + 0.006, FACE + 0.006), sheet(SILL + 0.004, SILL + 0.004, FACE - 0.1, FACE + 0.007, 1, () => SILL), iced].map((g) => (g.index ? g.toNonIndexed() : g))), mat);
     skirt.castShadow = false; skirt.renderOrder = 4;
     // The fire, behind its little window; and its light over the floor, and the heap.
     const fire = k.flat('#ff8a30'), glow = k.ground(new THREE.MeshBasicMaterial({ map: k.bake('frostHands-haze', haze).map, color: '#ff7a28', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     k.add(P, new THREE.CylinderGeometry(0.139, 0.139, 0.17, 7, 1, true, -0.55, 1.75), fire, sx, 0.4, 0.66).castShadow = false;
     const pool = k.lay(P, new THREE.PlaneGeometry(1.7, 1.5, 4, 4).rotateX(-Math.PI / 2).translate(sx + 0.1, 0.01, 0.98), glow); pool.renderOrder = 5;
-    // (For whoever finds it. `melt`, `answer` (the print put to theirs, 0 to 1), `theirs`; `beam`: x, y on the frost, and how bright.)
-    const show = c.show = { beat: null, frame: 'wall', hand: [cx + SPOT[0] - 0.14, SPOT[1]], out: FACE, stove: [sx, 0.45, 0.66], spot: [cx + SPOT[0], SPOT[1], GLASS], high: [cx - 0.05, 2.3, GLASS], low: [cx - 0.35, 1.2, GLASS], melt: 0, answer: 1, theirs: 0, beam: [0, 0, 0], zoom: 0,
-      close: { at: [cx - 0.02, 1.5, GLASS], from: [cx + 0.34, 1.52, 0.98] } };
+    // (For whoever finds it. `spread`: how far it has run from the one print, 0 to 1; `melt`; `beam`: x, y on the frost, and how bright, and how wide.)
+    const show = c.show = { beat: null, frame: 'wall', hand: [cx + SPOT[0] - 0.14, SPOT[1]], out: FACE, stove: [sx, 0.45, 0.66], spot: [cx + SPOT[0], SPOT[1], GLASS], high: [cx + 0.3, 2.25, GLASS], over: [cx + 1.3, 1.6, GLASS], melt: 0, spread: 1, beam: [0, 0, 0], zoom: 0,
+      close: { at: [cx - 0.04, 1.47, GLASS + 0.1], from: [cx + 0.68, 1.6, 0.5] } };
     return (t) => {
       const own = show.beat === null, s = t % 15, fl = 0.86 + 0.14 * noise(t * 5, 3) + 0.05 * Math.sin(t * 17) * noise(t * 2, 9);
-      u.uMelt.value = own ? step(1, 6, s) * (1 - step(7.5, 12, s)) : show.melt; u.uAnswer.value = own ? 1.13 : show.answer * 1.13; u.uTheirs.value = own ? 0 : show.theirs; u.uTorch.value.set(...(own ? [0, 0, 0] : show.beam));
+      u.uMelt.value = own ? step(1, 6, s) * (1 - step(7.5, 12, s)) : show.melt; u.uSpread.value = own ? 1 : show.spread; u.uTorch.value.set(...(own ? [0, 0, 0] : show.beam));
       u.uFire.value = fl; fire.color.set('#ff7a22').multiplyScalar(0.75 + 0.75 * fl); glow.opacity = 0.34 * fl;
     };
   },

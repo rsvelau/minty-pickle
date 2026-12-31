@@ -424,12 +424,12 @@ def _():                             # a heavy frame coming round on a dry cord:
     d = 1.0; m = Mix(1.3).put(grains(d, 34, lambda: grit(700, 2600), lambda t: .3 + .7 * np.sin(np.pi * min(1, t / d)) ** 2), 0, .7)
     for t in (.08, .3, .47, .71, .9): m.put(wood(r(330, 520), .12, .02, .002), t + r(-.03, .03), r(.25, .55))
     return body(m.mono, t60=.25, wet=.1)
-@sound('frost-creep', -21, 1, .03)
-def _():                             # frost growing on a pane: fine needles ticking over each other, the glass complaining under it
-    m = Mix(2.0).put(grains(1.3, 90, lambda: grit(4200, 11000), lambda t: np.interp(t, (0, .2, .8, 1.3), (.2, 1, .8, 0))), 0, .8)
-    for t, f in ((.05, 1900), (.32, 2350), (.6, 1720), (.86, 2600)): m.put(metal(f, .5, .05, 15, 3, .0006), t, .16)
-    m.put(bowed(610, .9) * curve(.9, (0, 0), (.3, 1), (.7, .6), (.9, 0)), .25, .1).put(wood(1500, .12, .02, .0008), 1.02, .5)
-    return room(m.mono, .6, .18)
+@sound('frost-spread', -15, 1, .03)
+def _():                             # a touch, and ice runs out over a whole window: a tick, a rush of needles, the glass crying out under it
+    m = Mix(2.6).put(metal(3100, .3, .03, 12, 4, .0003), 0, .5).put(grains(1.7, 260, lambda: grit(3600, 11500), lambda t: np.interp(t, (0, .1, .5, 1.1, 1.7), (.1, .6, 1, .6, 0))), .04, 1.1)
+    m.put(bp(noise(1.6), 2400, 7000) * curve(1.6, (0, 0), (.35, 1), (.9, .5), (1.6, 0)), .04, .35).put(bowed(410, 1.4) * curve(1.4, (0, 0), (.3, 1), (.8, .7), (1.4, 0)), .1, .16).put(bowed(617, 1.1) * curve(1.1, (0, 0), (.4, 1), (1.1, 0)), .3, .1)
+    for t, f in ((.12, 1500), (.31, 2100), (.52, 1240), (.8, 1850), (1.15, 2500)): m.put(wood(f, .1, .012, .0004), t, .55).put(metal(f * 1.9, .4, .04, 14, 3, .0004), t, .14)
+    return room(m.mono, .8, .2)
 @sound('mirror-knock', -21, 1, .02, True)
 def _():                             # it is back: the frame on the plaster, twice, the loose glass in it, and a little plaster down
     m = Mix(1.1)

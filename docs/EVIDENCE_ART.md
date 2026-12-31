@@ -405,15 +405,17 @@ says why each holder leaves it, so the picture can be checked against every one.
   hunger), the White Lady (a dead woman at the window), the Poltergeist (cold spots: the weakest fit, since it is indoors already).
 - **Place:** in a room with a window. On the board's own window, in one pane of it, whatever its bars.
 - **How did it get there?** It grew where the hands were. Whoever lives here dragged a paraffin stove up to the glass, boiled a
-  kettle on it, and scraped; the scrapings lie in a heap beside the lit stove, as dry as when they fell.
+  kettle on it, and scraped the whole window clean but for one print that wouldn't come off; the scrapings lie in a heap beside the
+  lit stove, as dry as when they fell.
 - **Picture:** feathers of frost over the glass and its rail, off the sill in icicles, down the wall and over the floor to the stove's
-  feet. In it, the prints of some twenty hands, long in the finger, put there from outside, some higher than anybody could reach,
+  feet. In it, the prints of dozens of hands, long in the finger, put there from outside, some higher than anybody could reach,
   some dragged down.
 - **Never:** a face or a figure at the window; claws; anything but a person's hand, too long.
 - **Beat:** 15 seconds: the stove clears a patch of the glass; the frost feathers back over it, and the prints are where they were.
-- **Finding it** (`Find_Frost`, `findFrost`): their breath smokes. The light goes from the stove up the glass, and it is full of hands. They
-  lay their own on it. Round it, from the other side, a longer one spreads. They have theirs back, and there are the two, one in
-  the other. Sound: `frost-creep`.
+- **Finding it** (`Find_Frost`, `findFrost`; the designer's scene, 2026-12-31): a clean window, but for one print and a small patch of frost round
+  it. Their breath smokes. They reach for it, think better of it, reach again, and the ends of their fingers brush it. The frost runs
+  out from there over nearly all the glass, down the wall and over the floor (`show.spread`), and it is full of hands. They snatch
+  theirs away and back off, their light going up and across the prints. Sound: `frost-spread`.
 - One frost for glass, wall and floor (`aOn`: where a spot is on it), its feathers and the prints baked; under the sill it stands out on the
   foundation stone where there is any (`c.foot`, render/discoveries.js). `parts.js`: small solid things, shared with US.
 - ~1,950 triangles, 6 draw calls, two 512 px textures.

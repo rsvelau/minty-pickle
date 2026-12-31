@@ -221,17 +221,17 @@ function findShadow(kit) {
   };
 }
 
-// Frost That Won't Melt: the stove, and the frost beside it; the light goes up it, and it is full of hands. They lay their own on the glass;
-// and round it, from the other side, another spreads, far longer. They take theirs away, and there are the two of them.
+// Frost That Won't Melt (the designer's scene, 2026-12-31): a clean window but for one print, and a little frost round it. They don't want
+// to; they put a finger to it. It runs out from under their hand over the whole of the glass, and it is full of hands.
 function findFrost(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.7), beam = new THREE.Vector3(), next = new THREE.Vector3(), mouth = new THREE.Vector3();
   const here = ([x, y, z], v = next) => v.set(stop.x - x, y, stop.z - z);
   const breaths = [0, 1, 2].map(() => { const o = halo(kit.glow(softBall(0.12), 0x9fb4c4), 0.12); kit.root.add(o); return { o, at: new THREE.Vector3(), n: -1 }; });
   let beat = null, all = 0;
-  Object.assign(show, { beat: 0, melt: 0, answer: 0, theirs: 0, zoom: 0, beam: [0, 0, 0] });
+  Object.assign(show, { beat: 0, melt: 0, spread: 0, zoom: 0, beam: [0, 0, 0] });
   return (dt, t) => {
     all += dt;
-    come(kit, t, kit.leading ? 0 : 0.2 * over(t, ev.pull + 0.05, ev.pull + 0.45));
+    come(kit, t, kit.leading ? 0 : 0.42 * over(t, ev.touch + 0.12, ev.touch + 0.85));
     // It is cold enough here to see them breathe, a yard from a lit stove.
     kit.head(mouth);
     breaths.forEach((b, i) => {
@@ -241,18 +241,17 @@ function findFrost(kit) {
     });
     if (kit.leading) { torch(null, 0, 0); return; }
     show.beat = t;
-    kit.once('touch', () => { kit.sound('atk-press', { gain: 0.3 }); });
-    kit.once('answer', () => { kit.sound('frost-creep', { gain: 0.9 }); beat = kit.sustain('heartbeat', { gain: 0.5 }); });
-    kit.once('pull', () => { kit.sound('atk-gasp', { gain: 0.8 }); });
+    kit.once('reach', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); });
+    kit.once('touch', () => { kit.sound('frost-spread', { gain: 1 }); });
+    kit.once('pull', () => { kit.sound('atk-gasp', { gain: 0.9 }); });
     if (t > kit.len() - 0.5) beat?.stop(0.8);
-    show.theirs = over(t, ev.touch, ev.answer);
-    show.answer = over(t, ev.answer, ev.spread);
-    show.zoom = 0.95 * over(t, ev.touch - 0.25, ev.answer) * (1 - 0.25 * over(t, ev.pull + 0.2, kit.len()));
-    // On the stove; on the glass, up it, as high as the prints go; and down to where they put their hand.
-    here(show.stove, beam).lerp(here(show.low), over(t, ev.see, ev.see + 0.35)).lerp(here(show.high), over(t, ev.see + 0.4, ev.high)).lerp(here(show.spot), over(t, ev.high + 0.15, ev.touch - 0.1));
-    const k = over(t, 0, 0.25), on = over(t, ev.see, ev.see + 0.35);
-    show.beam = [stop.x - beam.x, beam.y, k * on * (0.8 + 0.25 * over(t, ev.answer, ev.spread))];
-    torch(beam, 0, k, 1 - 0.75 * over(t, ev.touch, ev.answer));
+    show.spread = clamp((t - ev.touch) / (ev.spread - ev.touch));
+    show.zoom = 0.95 * over(t, ev.see + 0.15, ev.reach + 0.35) * (1 - over(t, ev.touch + 0.18, ev.touch + 0.95));
+    // On the one print; and then up, and across, over all the rest.
+    here(show.spot, beam).lerp(here(show.high), over(t, ev.touch + 0.4, ev.high)).lerp(here(show.over), over(t, ev.high + 0.1, ev.over));
+    const k = over(t, 0, 0.3);
+    show.beam = [stop.x - beam.x, beam.y, k * (0.75 + 0.35 * show.spread)];
+    torch(beam, 0, k, 1 - 0.6 * show.zoom);
     kit.lit(0xd89860, 0.02 * k);
   };
 }

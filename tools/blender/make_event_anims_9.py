@@ -155,14 +155,13 @@ def find_shadow():
 
 
 def find_frost():
-    """The light on the stove; up the glass, and up; and down. They lay a hand on the frost. It is held there; and they have it back, and look at it, and at the glass."""
-    s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.02, -0.1, 0.3): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
-    b = lambda lean, look, R, y=0.0, z=-0.05, k=0.9: _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs("L", 24, 22, 5)), L=LIT(0.0, -0.08, 0.28), R=R), k)
-    flat = lambda y, z=1.43: ((-0.14, y, z), (0.05, 0.12, 1), (0, 1, 0.05), (-1, -0.1, -0.6))        # on the glass, fingers up
-    seen = ((-0.08, 0.27, 1.34), (0.1, 0.2, 1), (0, -1, 0.1), (-1, 0.1, -0.6))                       # their own palm
-    return [(0.0, stand(3, (14, 20), L=LOW)), (0.35, s(3, (14, 26))), (0.75, s(4, (4, 14))), (1.15, s(1, (-14, 6))), (1.5, s(0, (-26, 2), y=-0.02)), (1.85, s(4, (-8, 0), flat(0.34, 1.36))), (2.2, s(9, (-3, -2), flat(0.52), y=0.05)),
-            (2.6, s(10, (-3, -3), flat(0.56), y=0.06)), (2.95, s(10, (-3, 2), flat(0.56), y=0.06, k=0.3)), (3.5, s(9, (-4, -3), flat(0.56), y=0.05, k=0.7)), (3.72, s(6, (-4, -2), flat(0.56), y=0.02, k=1.1)),
-            (3.92, b(-7, (-2, -2), CHEST, k=1.3)), (4.35, b(-4, (0, -3), CHEST, k=1.0)), (4.75, b(-1, (20, -8), seen, k=0.8)), (5.15, b(-1, (20, -8), seen, k=0.8)), (5.45, b(-3, (-4, -2), CHEST, k=0.9)), (6.0, b(-3, (-6, 0), CHEST, k=0.7))]
+    """One print on the glass. They put a hand out to it, and think better of it, and put it out; the ends of their fingers brush it; and they snatch it back, and get away from the window, looking up at it and along it."""
+    s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.04, -0.12, 0.26): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
+    b = lambda step, lean, look, R=CHEST, y=0.0, z=-0.05, k=0.9: _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs(step, 24, 22, 5)), L=LIT(0.0, -0.06, 0.26), R=R), k)
+    out = lambda y, z=1.42: ((-0.13, y, z), (0.05, 0.72, 0.7), (0, 0.7, -0.72), (-0.5, -0.2, -1))      # a hand out ahead, the fingers first
+    return [(0.0, stand(3, (10, 0), L=LOW)), (0.4, s(4, (0, -2))), (0.85, s(8, (4, -3), y=0.02)), (1.2, s(6, (3, -3), out(0.22, 1.3), y=0.01)), (1.55, s(6, (3, -4), out(0.42, 1.34), y=0.01, k=0.2)),
+            (1.8, s(3, (4, -6), out(0.3, 1.36), y=-0.01, k=0.6)), (2.05, s(4, (4, -4), out(0.33, 1.37), k=0.4)), (2.5, s(9, (2, -3), out(0.49, 1.37), y=0.03, k=0.3)), (2.75, s(12, (2, -3), out(0.545, 1.37), y=0.04, k=0.2)), (2.92, s(12, (2, -3), out(0.55, 1.34), y=0.04, k=0.3)),
+            (3.08, b("L", -4, (-4, -2), out(0.2, 1.42), k=1.3)), (3.28, b("L", -9, (-8, 0), k=1.4)), (3.6, b("R", -8, (-12, 4), k=1.2)), (3.95, b("L", -6, (-20, 2), k=1.0)), (4.45, b("L", -4, (-18, -10), k=0.9)), (5.0, b("L", -3, (-6, -26), k=0.9)), (5.5, b("L", -3, (-4, -30), k=0.8)), (6.0, b("L", -3, (-4, -20), k=0.7))]
 
 
 def find_knots():
@@ -220,7 +219,7 @@ CLIPS = {
     "Find_Drag": (5.6, {"see": 0.2, "kneel": 0.95, "touch": 1.65, "rise": 1.8, "over": 2.5, "up": 2.95, "search": 3.85, "short": 3.35}, find_drag),
     "Find_Shrine": (6.1, {"see": 0.2, "dart1": 0.6, "dart2": 1.05, "dart3": 1.5, "dart4": 1.95, "shrine": 2.42, "down": 3.35, "zoom": 3.1, "food": 4.2, "draw": 4.5, "short": 3.4}, find_shrine),
     "Find_Hollow": (5.9, {"see": 0.3, "touch": 1.0, "press": 1.25, "grab": 1.72, "drawn": 2.5, "lit": 3.15, "away": 3.92, "fall": 4.15, "flat": 5.5, "short": 3.35}, find_hollow),
-    "Find_Frost": (6.0, {"see": 0.4, "high": 1.5, "touch": 2.2, "answer": 2.7, "spread": 3.45, "pull": 3.75, "short": 3.4}, find_frost),
+    "Find_Frost": (6.0, {"see": 0.3, "reach": 1.1, "touch": 2.8, "pull": 3.02, "spread": 4.3, "high": 4.2, "over": 5.3, "short": 3.4}, find_frost),
     "Find_Shadow": (7.0, {"light": 0.45, "arm": 1.05, "pan": 1.5, "head": 2.95, "out": 3.22, "on": 3.6, "drop": 4.02, "floor": 4.42, "look": 4.6, "leave": 5.7, "short": 3.5}, find_shadow),
     "Find_Knots": (5.9, {"see": 0.3, "kneel": 0.95, "take": 1.6, "shut": 2.35, "free": 3.3, "up": 3.7, "look": 4.4, "short": 3.4}, find_knots),
     "Find_Flies": (5.8, {"see": 0.2, "reach": 1.15, "rise": 1.75, "over": 1.95, "thin": 3.6, "look": 4.5, "short": 3.4}, find_flies),
