@@ -48,7 +48,7 @@ test('every investigator has hands of a person\'s size, with three joints to a f
       });
       // A person's hand is 10.8% of their height, and the hips stand at 53% of it.
       assert.ok(long / hips > 0.19 && long / hips < 0.215, `${id} ${side}: ${(long / hips).toFixed(3)} of the hips' height`);
-      assert.ok(seen.size >= 12, `${id} ${side}: ${seen.size} joints`);
+      assert.ok(seen.size === 15, `${id} ${side}: ${seen.size} joints`);
     }
   }
 });

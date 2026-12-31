@@ -117,9 +117,7 @@ function rebuild(o, wrists, L, joints) {
     palmLook = looks(palm, true);
     const skin = looks(fingers[0]), side = joints[w.hand.name];
     for (const c of [...fingers, thumb]) for (const k of c.ks) gone.add(k);
-    const have = new Set(fingers.map((c) => { const x = Math.max(...c.at.map((p) => p.dot(w.thumb))) / 2 + Math.min(...c.at.map((p) => p.dot(w.thumb))) / 2; return [0.03, 0.0102, -0.0098, -0.0292].map((v, q) => [Math.abs(v * k0 - x), q]).sort((p, q) => p[0] - q[0])[0][1]; }));
     side.forEach((chain, f) => {
-      if (f < 4 && !have.has(f)) return;
       const bones = f < 4 ? HAND.fingers[f][2] : HAND.thumb.bones, r = (f < 4 ? HAND.fingers[f][3] : HAND.thumb.r) * L, l = f < 4 ? skin : looks(thumb);
       finger({ data, tris, back, N, w, L, bones, r, look: l, thumb: f === 4, root: rootOf(chain), index: (j) => boneIndex(o, chain[j], w.hand, i) });
     });
