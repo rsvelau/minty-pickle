@@ -23,7 +23,7 @@
 // No DOM, no three.js.
 //
 // Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
-//   Mental; Bones Picked Clean, Coffin Under the Floorboards, A Burn That Didn't Spread; Lightless Room.
+//   Mental; Bones Picked Clean, Coffin Under the Floorboards, Scorched Room; Lightless Room.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 
 export const oneBlow = (monster) => !!MONSTER_BY_ID[monster?.kind]?.oneBlow;

@@ -111,7 +111,7 @@ function hanger(own) {
     if (on) kept = null;
   };
 }
-export const wallShown = { h: 0, windows: new Map(), floor: (o, x, y) => FLOOR_H + edgeBase(o, x, y).base };
+export const wallShown = { h: 0, windows: new Map(), look: (i) => wallLooks.cells.get(i), floor: (o, x, y) => FLOOR_H + edgeBase(o, x, y).base };
 
 // Where an edge piece stands. On the edge of an indoor floor it stands on
 // that (level) floor; elsewhere on the average ground of the two cells.

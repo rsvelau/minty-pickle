@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { APART, roomView } from '../src/render/clues/repeatingDoor.js';
 import assert from 'node:assert/strict';
 import { MONSTER_CARDS, MONSTER_BY_ID } from '../src/game/cards/monsters.js';
-import { OBSERVATIONS, LAIRS, RETIRED_OBSERVATIONS } from '../src/game/cards/evidence.js';
+import { OBSERVATIONS, SPARE_OBSERVATIONS, LAIRS, RETIRED_OBSERVATIONS } from '../src/game/cards/evidence.js';
 import { realignEvidence } from '../src/game/rules.js';
 
 // One evidence set per family (siblings share theirs); a cousin is a set of its own.
@@ -21,6 +21,13 @@ test('every Observation is a card with a name, its one wrong detail and a board 
     for (const o of c.evidence.observations) assert.ok(OBSERVATIONS[o], `${c.name}: ${o}`);
     assert.ok(LAIRS[c.evidence.lair], c.name);
     assert.equal(new Set(c.evidence.observations).size, 3, c.name);
+  }
+});
+
+test('a spare Observation is made and named, and no monster leaves it, so it is never dealt', () => {
+  for (const [code, o] of Object.entries(SPARE_OBSERVATIONS)) {
+    assert.ok(o.label && o.text && o.visual && !OBSERVATIONS[code] && !RETIRED_OBSERVATIONS.includes(code), code);
+    assert.ok(MONSTER_CARDS.every((c) => !c.evidence.observations.includes(code)), code);
   }
 });
 
@@ -78,7 +85,7 @@ test('the Ushi-Oni swap (designer, 2026-12-29): a hunt under way changes only th
 
 test('every Observation has its board placeholder: a ground stain and a prop (render/clues.js, 2026-12-17)', async () => {
   const { CLUES } = await import('../src/render/clues.js');
-  const visuals = Object.values(OBSERVATIONS).map((o) => o.visual).sort();
+  const visuals = Object.values({ ...OBSERVATIONS, ...SPARE_OBSERVATIONS }).map((o) => o.visual).sort();
   assert.deepEqual(Object.keys(CLUES).sort(), visuals);
   for (const v of visuals) {
     assert.equal(typeof CLUES[v].paint, 'function', `${v} paints its stain`);
@@ -88,9 +95,9 @@ test('every Observation has its board placeholder: a ground stain and a prop (re
 
 test('a redesigned clue keeps the budget: 2,000 triangles, a 512 px texture, few draw calls (docs/EVIDENCE_ART.md)', async () => {
   const { createClueKit, buildClue } = await import('../src/render/clues.js');
-  for (const visual of ['pawprints', 'lockedClaws', 'glassOut', 'eyeshine', 'stoppedClocks', 'dragMarks', 'lickedBowl', 'hollowShape', 'turnedMirrors', 'graveSoil', 'overnightRoots', 'childShoe', 'woundlessBlood', 'skyTorn', 'pickedBones', 'coldBurn', 'wetHair', 'sealedFlies', 'knottedSheets', 'ownerlessShadow', 'frostHands', 'emptyBarricade', 'repeatingDoor']) {
+  for (const visual of ['pawprints', 'lockedClaws', 'glassOut', 'eyeshine', 'stoppedClocks', 'dragMarks', 'lickedBowl', 'hollowShape', 'turnedMirrors', 'graveSoil', 'overnightRoots', 'childShoe', 'woundlessBlood', 'skyTorn', 'pickedBones', 'coldBurn', 'scorchedRoom', 'wetHair', 'sealedFlies', 'knottedSheets', 'ownerlessShadow', 'frostHands', 'emptyBarricade', 'repeatingDoor']) {
     const kit = createClueKit(() => {}, { lazy: true });
-    const { group, tick } = buildClue(kit, visual, { sub: 'street', edge: ['eyeshine', 'frostHands'].includes(visual) ? 'window' : 'door' });
+    const { group, tick } = buildClue(kit, visual, { sub: 'street', edge: ['eyeshine', 'frostHands'].includes(visual) ? 'window' : visual === 'scorchedRoom' ? 'wall' : 'door', corner: 1, side: 'wall' });
     let tris = 0, draws = 0;
     group.traverse((o) => {
       if (!o.isMesh) return;

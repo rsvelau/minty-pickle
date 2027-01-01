@@ -82,8 +82,8 @@ export const OBSERVATIONS = {
     text: 'Part of a roof wrenched away from above. The dark scrap caught on a nail could be feather or hide.' },
   BN: { label: 'Bones Picked Clean', visual: 'pickedBones', place: 'any',
     text: 'Bones across the floor, gnawed white, and a heap of them beyond: ribs, spines, skulls. All of them are human.' },
-  BU: { label: 'A Burn That Didn\'t Spread', visual: 'coldBurn', place: 'notStreet',
-    text: 'Somebody burned away to ash where they sat. Their feet are still in their shoes, and nothing around them is so much as singed.' },
+  BU: { label: 'Scorched Room', visual: 'scorchedRoom', place: 'corner',
+    text: 'Black burns run along the walls, level with the floor, and go on round the corner. The paper has browned and curled away. Where a hole is burned through, old wires show.' },
   SM: { label: 'A Dismantled Engine', visual: 'machinery', place: 'machine',
     text: 'Taken apart bolt by bolt and laid out in neat rows. It\'s still running, slick with something that isn\'t oil.' },
   VN: { label: 'A Wall of Missing Posters', visual: 'missingPosters', place: 'street',
@@ -94,6 +94,13 @@ export const OBSERVATIONS = {
     text: 'Hoofprints that begin with none leading up to them, and end at a front door.' },
   WD: { label: 'Wards Torn Down', visual: 'tornWards', place: 'door',
     text: 'Charms torn from a doorframe, its salt line scattered. Beside it, fresh chalk letters in a script no one here can read.' },
+};
+
+// Made, but on no monster's card yet, so never dealt: the designer keeps it for monsters to come (2027-01-01). A monster that leaves it
+// moves it up into OBSERVATIONS (which wants 3 sets for each).
+export const SPARE_OBSERVATIONS = {
+  SC: { label: 'Spontaneous Combustion', visual: 'coldBurn', place: 'notStreet',
+    text: 'Somebody burned away to ash where they sat. Their feet are still in their shoes, and nothing around them is so much as singed.' },
 };
 
 // The codes retired on 2026-12-17, for old saves (rules.js migrateState): never on a card again.

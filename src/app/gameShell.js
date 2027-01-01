@@ -19,7 +19,7 @@ import { buildingDoors, nearestIndoor } from '../game/eventPlay.js';
 import { HAZARDS } from '../play/hazardSights.js';
 import { EVENT_BY_ID } from '../game/cards/events.js';
 import { ATTACK_SIGHTS } from '../play/attackSights.js';
-import { ATTACK_TYPES, OBSERVATIONS } from '../game/cards/evidence.js';
+import { ATTACK_TYPES, OBSERVATIONS as DEALT, SPARE_OBSERVATIONS } from '../game/cards/evidence.js';
 import { PLACES as CLUE_PLACES } from '../game/cluePlaces.js';
 import { pondFor } from '../game/pond.js';
 import { FINDS, findSights } from '../play/findSights.js';
@@ -90,6 +90,8 @@ import { resetTutorialCoach } from '../play/tutorial.js';
 import { tutorialNext, tutorialActions } from '../game/tutorialCoach.js';
 import { SERIES, OPERATION_BY_ID, seriesOps, nightStars, rewardFor, completions, unlockedOps, soloStarsUnlocked } from '../game/cards/operations.js';
 import { observeGame, markSeen } from '../game/collection.js';
+
+const OBSERVATIONS = { ...DEALT, ...SPARE_OBSERVATIONS };      // (the cutscene list shows the spare one too)
 import { MAX_HUNTERS, startOperation, beginNight, finishNight,
   callOffOperation, abandonOperation, defaultLineup, lineupProblem, standing, missionName, isOperationGame } from '../game/operation.js';
 
@@ -442,7 +444,7 @@ function showCutsceneList() {
     ['Attack Obols', Object.entries(ATTACK_TYPES).map(([k, a]) => `<button data-attack="${k}">${a.label}<small>Every way it strikes, then held off, feeble, and what a Savage and a Devastating one raise</small></button>`)],
     ['Hazards', event(Object.keys(HAZARDS), () => 'Everywhere it can turn up, then the short version')],
     ['Opportunities', event(Object.keys(OPPORTUNITIES), found)],
-    ['Evidence', Object.keys(FINDS).map((code) => `<button data-find="${code}">${esc(OBSERVATIONS[code].name)}<small>As it's found, then the short version</small></button>`)],
+    ['Evidence', Object.keys(FINDS).map((code) => `<button data-find="${code}">${esc(OBSERVATIONS[code].label)}<small>As it's found, then the short version</small></button>`)],
     ['Events', event([...Object.keys(TOWN).filter((id) => !GLOBALS[id]), 'hidden-passage'].sort((a, b) => EVENT_BY_ID[a].name.localeCompare(EVENT_BY_ID[b].name)), () => 'Each place and each way it can go, then the short version')],
     ['Globals', event(Object.keys(GLOBALS), () => 'What it does to the town, then the short version')],
     ['Survivors', event(Object.keys(SURVIVORS), () => 'Everywhere they can be found, helped; the short version; then left')],

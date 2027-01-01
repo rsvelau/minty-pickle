@@ -654,7 +654,7 @@ function findBones(kit) {
   };
 }
 
-// A Burn That Didn't Spread: a chair with its back to them, whole, and smoke going up from it, as from somebody sitting there with a cigarette.
+// Spontaneous Combustion: a chair with its back to them, whole, and smoke going up from it, as from somebody sitting there with a cigarette.
 // They put a hand on it, and lean over. From in front: nobody; what the fire left. Their light falls on the feet; and the embers brighten, as at a breath.
 function findBurn(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.5), beam = new THREE.Vector3(), to = new THREE.Vector3();
@@ -686,6 +686,37 @@ function findBurn(kit) {
   };
   // From behind it, them coming in on the left.
   function behind(k) { return { at: blend([0.05, 0.95, 0.65], [0.12, 0.98, 0.5], k), from: blend([2.1, 1.35, 2.5], [1.85, 1.35, 2.15], k) }; }
+}
+
+// Scorched Room: the light goes along the burn to the corner, and comes back along it. A hand held near the wall: it is hot. The paper
+// they have it over lets go at the top, and rolls down; there is a hole behind, and the wires. Fire runs along the edges once more.
+function findScorch(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), U = 2.76, Y = 1.22;
+  const patch = kit.glow(fade(new THREE.CircleGeometry(0.62, 28).rotateY(Math.PI), (x, y) => Math.max(0, 1 - Math.hypot(x, y) / 0.62) ** 1.4), 0xffe4b8);
+  kit.root.add(patch);
+  let beat = null;
+  Object.assign(show, { beat: 0, peel: 0, spot: [0, 0, 0], run: [-9, 0], heat: 1, zoom: 0 });
+  return (dt, t) => {
+    come(kit, t, kit.leading ? 0 : 0.3 * over(t, ev.off, ev.off + 0.4));
+    if (kit.leading) { torch(null, 0, 0); patch.material.opacity = 0; return; }
+    show.beat = t;
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.4 }); });
+    kit.once('peel', () => { kit.sound('rustle', { gain: 0.9 }); });
+    kit.once('off', () => { kit.sound('atk-gasp', { gain: 0.8 }); });
+    kit.once('glow', () => { kit.sound('ember-breath', { gain: 0.8 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    // Along it, to the corner; and back to where they stand.
+    const u = 4.7 + (show.ends - 4.7) * over(t, ev.see, ev.corner) + (U - show.ends) * over(t, ev.corner + 0.1, ev.reach + 0.15), y = Y + 0.05 * Math.sin(t * 4) * (1 - over(t, ev.reach, ev.touch)), k = over(t, 0, ev.see);
+    const [x, Y1, z] = show.at(u, y); beam.set(stop.x - x, Y1, stop.z - z);
+    show.spot = [u, y, 0.95 * k]; torch(beam, 0, k, 0.16 - 0.12 * over(t, ev.open, ev.look));
+    patch.position.copy(beam); patch.position.z -= 0.03;
+    patch.material.opacity = 0.17 * k * (1 - 0.75 * over(t, ev.peel, ev.open));
+    // It goes slowly, and then all at once.
+    const p = clamp((t - ev.peel) / (ev.open - ev.peel)); show.peel = p * p * (2.2 - 1.2 * p) + (p >= 1 ? 0.03 * Math.sin((t - ev.open) * 13) * Math.exp(-(t - ev.open) * 4) : 0);
+    show.run = [0.9 + 4.2 * clamp((t - ev.glow) / 1.5), over(t, ev.glow, ev.glow + 0.25) * (1 - over(t, ev.glow + 1.0, ev.glow + 1.5))];
+    show.zoom = 0.92 * over(t, ev.look, kit.len() - 0.25);
+    kit.lit(0xe0a468, 0.01 * k);
+  };
 }
 
 // Long Wet Hair: they take hold of it to clear the knob, and it comes out of the lock, and comes (wetHair.js); it is drawn tight, and
@@ -944,4 +975,4 @@ function findLights(kit) {
   };
 }
 
-export const FIND_ACTS = { findRoots, findShoe, findNobody, findSky, findBones, findBurn, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findRoots, findShoe, findNobody, findSky, findBones, findBurn, findScorch, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };

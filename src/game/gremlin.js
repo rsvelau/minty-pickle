@@ -51,7 +51,7 @@
 // The numbers sit on the card (`sabotage`), so CARD='{"gremlin":{"sabotage":{"bolt":4}}}' tries others.
 //
 // Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
-//   Physical; A Dismantled Engine, A Burn That Didn't Spread, Eyes in the Dark; Disturbed Room.
+//   Physical; A Dismantled Engine, Scorched Room, Eyes in the Dark; Disturbed Room.
 import { MONSTER_BY_ID, MONSTER_CARDS } from './cards/monsters.js';
 import { EQUIPMENT_BY_ID, EQUIPMENT_CARDS } from './cards/equipment.js';
 import { RANGE, cellRange } from './cards/injuries.js';

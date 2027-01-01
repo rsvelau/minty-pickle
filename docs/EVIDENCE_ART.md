@@ -80,7 +80,7 @@ still of the sheet.
      water; the child's shoe points away from the nearest front door; the hoofprints lead to it): build it
      pointing along +X.
    - **Two stagings** are allowed where the card names both, never one per monster: Roots Grown Overnight (floorboards
-     in a room, pavement out of doors), A Burn That Didn't Spread (floorboards, dry grass) and Torn Open From
+     in a room, pavement out of doors), Spontaneous Combustion (floorboards, dry grass) and Torn Open From
      Above (the roof come down into a room; out of doors, against a building's wall, the gutter torn
      down).
 7. **Footprint.** Fit within a 5 m circle at the centre of the space (a space is 7 m), and no piece taller than
@@ -153,7 +153,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | PB Blood With No Body | approved 2027-01-01 |
 | SY Torn Open From Above | approved 2027-01-01 |
 | BN Bones Picked Clean | approved 2027-01-01 |
-| BU A Burn That Didn't Spread | built with its scene, awaiting approval |
+| BU Scorched Room | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -590,16 +590,31 @@ says why each holder leaves it, so the picture can be checked against every one.
   steps, and they stop, and put the light to their feet: the first bone. Up from it to the second, the third, and the heap, and over that
   to the skull at the top, which rocks. The camera goes where the light goes, and in on the heap. Sound: `bone-tick`.
 
-### BU A Burn That Didn't Spread · `coldBurn` · 4 sets
+### BU Scorched Room · `scorchedRoom` · 4 sets
+*Black burns run along the walls, level with the floor, and go on round the corner. The paper has browned and curled away. Where a hole is burned through, old wires show.*
+- **Fits:** the Hellhounds (hellfire, that burns whatever it goes past); the Ghūl (a jinn of smokeless fire); the Gremlin family (the
+  burns follow the wiring); the Umbra (loosely: it works on the lights, and the wires are what feeds them).
+- **Place:** a corner of a room (`corner`).
+- **Why it is this clue** (the designer, 2027-01-01): one person burned and nothing round them doesn't fit a hellhound, which is hot to everything.
+  That picture is kept as Spontaneous Combustion (below).
+- **Picture** (`clues/scorchedRoom.js`): on two walls, black burns level with the floor, breaking off and starting again, with tongues up from
+  them; the paper browned and sooted over them, and curled off at their edges, in the room's own pattern (`render/wallGlsl.js`). One hole
+  right through the plaster and lath: knob-and-tube wiring, brown cloth on white porcelain, one wire burned bare. Subtle: the wires are only found by looking in.
+- **Traps:** rows of burns like bricks; too much orange (it reads as lava: the burns are black, an ember here and there); a soft-edged brown blot. No paw, hand or shape in it.
+- **Wrong detail / beat:** it is still hot: a thread of fire creeps along the edges from the corner out, and dies (14 s).
+- **Finding it** (`findScorch`, clip `Find_Scorch`, 7.5 s): their light follows a burn to the corner and back. They hold a hand near the wall; the
+  paper under it lets go at the top and rolls down, and there is the hole; they start back, then bend to look in. Sounds: `rustle`, `ember-breath`.
+
+### SC Spontaneous Combustion · `coldBurn` · a spare: no monster yet
 *Somebody burned away to ash where they sat. Their feet are still in their shoes, and nothing around them is so much as singed.*
-- **Fits:** the Hellhounds (hellfire); the Ghūl (a jinn of smokeless fire); the Gremlin family (a short, an arc); the Umbra (its
-  one Observation of its own).
+- **Fits:** none of today's monsters (the designer, 2027-01-01: it wants one whose fire takes one person and nothing else). It is in `SPARE_OBSERVATIONS`
+  (`cards/evidence.js`), so it is never dealt; its scene is in the cutscene list. To use it, move it into `OBSERVATIONS` and give it to 3 sets.
 - **Place:** anywhere but a street. Two stagings: an armchair on a house's boards or carpet; anywhere else a folding canvas chair, that somebody carried there.
 - **How it got there:** somebody sat down, and caught fire, and only they did. (What people have always told of: the chair, the ash, the feet.)
 - **Picture** (`clues/coldBurn.js`, 2027-01-01): from behind, the chair is whole. In front it is burned out to its springs where they were, and
   through the seat to the floor; under it ash, with pale chips in it; the floor burned black, and that stops dead. Their feet, in
   their shoes, one fallen over; beside those a newspaper, not even yellowed. Until then it was a bare scorch.
-  The burn has no shape of its own: never a paw or a print, which would name the Hellhounds. No blood.
+  The burn has no shape of its own: never a paw or a print. No blood.
 - **Wrong detail / beat:** the embers round the edge of it brighten and sink again, as at a breath (12 s); smoke goes up all the time.
 - **Finding it** (`findBurn`, clip `Find_Burn`, 7.5 s): they come up behind somebody sitting in a chair, smoke going up as from a cigarette; put a
   hand on its back, and lean over. From in front: nobody. They start back; their light falls on the feet; the embers brighten; in on the feet. Sound: `ember-breath`.

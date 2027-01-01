@@ -1,4 +1,4 @@
-// BU A Burn That Didn't Spread (redesigned 2027-01-01). Somebody sat here, and burned away to ash where they sat. What is left of the
+// SC Spontaneous Combustion (2027-01-01; a spare: no monster leaves it yet). Somebody sat here, and burned away to ash where they sat. What is left of the
 // chair is its shell: whole from behind; in front burned out to the springs, where they were, and through the seat to the floor. Under it a
 // heap of ash, and the floor burned black, and that stops dead. In front of it, side by side, their feet, still in their shoes; and by
 // those a newspaper, that isn't so much as yellowed. In a house an armchair; anywhere else a folding chair, that somebody carried there.

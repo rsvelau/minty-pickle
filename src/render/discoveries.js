@@ -294,6 +294,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     }
     const cellOf = (i) => (grid && i >= 0 && i < grid.cells.length ? grid.cells[i] : null);
     const ctx = { indoor: cellOf(d.cell)?.area === 'indoor', edge: edge?.type ?? null, door: !!edge && isDoor(edge.type), toward: !!anchor?.toward, sub: cellOf(d.cell)?.sub ?? null, floor: (grid && BUILDING_TYPES[typeAt(grid, d.cell)]?.floor) ?? cellOf(d.cell)?.sub ?? null };
+    ctx.wallLook = wallShown.look?.(d.cell);      // (the finish of this room's walls)
     if (d.pond) { ctx.long = d.pond.cells.length; anim.pond = d.pond.cells; decal.visible = false; }
     ctx.floorTint = SUB_LOOK[ctx.floor]?.unlit;
     // In a corner: which way along the wall the other one is (its local x), and what that is.

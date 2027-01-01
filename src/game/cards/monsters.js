@@ -1169,7 +1169,7 @@ export const MONSTER_CARDS = [
   },
   // The Umbra (designer, 2026-12-27; docs/SHADE_FAMILY.md): ★★★★★, the Shade's cousin: each light works on it once a night
   // (rules and the designer's answers: game/umbra.js). A plain Kill. Not a raider. Evidence: the family's with one swap,
-  // A Burn That Didn't Spread for Frost That Won't Melt.
+  // Scorched Room for Frost That Won't Melt.
   {
     id: 'umbra', name: 'Umbra', hp: 30, toughness: 5, badge: 3, stars: 5, cousinOf: 'shade', figure: 'code',
     fourPlayers: { dice: 2, hp: 55 },   // with 4 investigators (balance, 2026-12-27: docs/PLAYTEST.md)

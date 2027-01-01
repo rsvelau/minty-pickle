@@ -12,7 +12,7 @@
 //
 // Pure: reads only the grid (cells and edges), so the rules, the bots and the board agree.
 import { edgeKey, isDoor } from '../core/state.js';
-import { LAIRS, OBSERVATIONS } from './cards/evidence.js';
+import { LAIRS, OBSERVATIONS, SPARE_OBSERVATIONS } from './cards/evidence.js';
 
 // The four sides of a cell: the edge key's (o, x, y), and the step to the cell beyond.
 const SIDES = [
@@ -87,7 +87,7 @@ export const PLACES = {
 
 // The place a card needs ({ kind, code }; attacks and unknown codes: anywhere).
 export function placeOf(card) {
-  const def = card?.kind === 'lair' ? LAIRS[card.code] : card?.kind === 'observation' ? OBSERVATIONS[card.code] : null;
+  const def = card?.kind === 'lair' ? LAIRS[card.code] : card?.kind === 'observation' ? OBSERVATIONS[card.code] ?? SPARE_OBSERVATIONS[card.code] : null;
   return def?.place ?? 'any';
 }
 // Can a picture stand on space i at all?

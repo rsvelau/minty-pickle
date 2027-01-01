@@ -33,7 +33,7 @@ different. The Hidebehind, Kage-onna and Borrowed Shadow have other Attack types
 monsters with evidence of their own; "kindred" is only what they have in common in play.
 - Family: Spiritual; A Shadow With No Owner, Frost That Won't Melt, Coffin Under the Floorboards; Uncovered Grave.
 - Gloam: *Wandering Lights* for the Coffin Under the Floorboards (a dropped flashlight on the path, still on).
-- Umbra: *A Burn That Didn't Spread* for Frost (one deep scorch, nothing round it singed).
+- Umbra: *Scorched Room* for Frost (burns along the walls; until 2027-01-01 *A Burn That Didn't Spread*).
 
 ## The Gloam (★★, Spiritual, a Kill)
 **In a line:** it stands in the dark, reaches into your light and pulls you out of it.

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
-import { OBSERVATIONS } from '../src/game/cards/evidence.js';
+import { OBSERVATIONS as DEALT, SPARE_OBSERVATIONS } from '../src/game/cards/evidence.js';
 import { FIND, FINDS, findClip, findFor, findSight, findSights, leadOf, stopsFor } from '../src/play/findSights.js';
 import { ACTS } from '../src/play/eventActs.js';
 import { createEventStage } from '../src/play/eventStage.js';
@@ -13,6 +13,7 @@ import { CLUES, buildClue, createClueKit } from '../src/render/clues.js';
 import { handPropOf, propBuilt } from '../src/render/handProps.js';
 import { createCharacters, EVENT_LIBRARY_9 } from '../src/render/characters.js';
 
+const OBSERVATIONS = { ...DEALT, ...SPARE_OBSERVATIONS };
 const file = async (f) => { const b = await readFile(new URL(f, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 async function someone() {
   const chars = createCharacters(), lib = await file('../public/models/investigators/event-clips-9.glb');
@@ -84,9 +85,9 @@ test('Eyes in the Dark: the window goes black, they watch, they go, and it is an
 });
 
 test('Pawprints, claw marks, broken glass, clocks, drag marks, the shrine, the hollow body, the mirrors, the coffin, the flies, the braided sheets, the shadow, the frost, the barricade, the repeating door, the roots, the child\'s shoe, the hair and the blood: what the clue does is done while they look, and it stays there', async () => {
-  const at = { coldBurn: [{ floor: 'hardwood' }, { sub: 'cemetery' }], pickedBones: [{ sub: 'hardwood' }, { sub: 'street' }], skyTorn: [{ sub: 'hardwood' }], woundlessBlood: [{ sub: 'street' }, { sub: 'carpet' }], wetHair: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], repeatingDoor: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], emptyBarricade: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], frostHands: [0, 1, 2, 3].map((variant) => ({ edge: 'window', variant })), pawprints: [{ sub: 'street' }], childShoe: [{ sub: 'street', toward: true }, { sub: 'path', edge: 'door' }], dragMarks: [{ sub: 'beach' }], hollowShape: [{ edge: null }, { edge: 'wall' }], turnedMirrors: [{ edge: 'wall' }], graveSoil: [{ sub: 'carpet' }], overnightRoots: [{ sub: 'street' }, { sub: 'carpet' }], lickedBowl: [{ edge: null }, { edge: 'wall', corner: 1, side: 'wall' }, { edge: 'wall', corner: -1, side: 'window' }], lockedClaws: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], knottedSheets: [{ edge: null }, { edge: 'wall' }], ownerlessShadow: [{ edge: 'wall' }], sealedFlies: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], glassOut: [{ edge: 'window', variant: 0 }, { edge: 'window', variant: 2 }], stoppedClocks: [{ edge: 'wall' }, { edge: null }] };
-  const ends = { coldBurn: 3, pickedBones: 3, skyTorn: 3, woundlessBlood: 3, wetHair: 2.8, repeatingDoor: 3.2, emptyBarricade: 3.95, pawprints: 4.8, dragMarks: 4.6, lickedBowl: 3, hollowShape: 3, turnedMirrors: 3, graveSoil: 1, sealedFlies: 3.9, knottedSheets: 3, overnightRoots: 3, childShoe: 3, ownerlessShadow: 3, frostHands: 3, lockedClaws: 4.6, glassOut: 2.42, stoppedClocks: 1.82 };      // (seconds into its own beat, when it has happened: the print full, the shavings down, the splinter in pieces)
-  for (const sight of [...FINDS.PA, ...FINDS.BU, ...FINDS.CM, ...FINDS.GL, ...FINDS.CK, ...FINDS.WT, ...FINDS.OF, ...FINDS.HL, ...FINDS.IR, ...FINDS.GS, ...FINDS.FL, ...FINDS.TB, ...FINDS.US, ...FINDS.CS, ...FINDS.BA, ...FINDS.LH, ...FINDS.RF, ...FINDS.CH, ...FINDS.HR, ...FINDS.PB, ...FINDS.SY, ...FINDS.BN]) for (const ctx of at[sight.visual]) for (const short of [false, true]) {
+  const at = { scorchedRoom: [{ edge: 'wall', corner: 1, side: 'wall' }, { edge: 'wall', corner: -1, side: 'window' }], coldBurn: [{ floor: 'hardwood' }, { sub: 'cemetery' }], pickedBones: [{ sub: 'hardwood' }, { sub: 'street' }], skyTorn: [{ sub: 'hardwood' }], woundlessBlood: [{ sub: 'street' }, { sub: 'carpet' }], wetHair: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], repeatingDoor: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], emptyBarricade: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], frostHands: [0, 1, 2, 3].map((variant) => ({ edge: 'window', variant })), pawprints: [{ sub: 'street' }], childShoe: [{ sub: 'street', toward: true }, { sub: 'path', edge: 'door' }], dragMarks: [{ sub: 'beach' }], hollowShape: [{ edge: null }, { edge: 'wall' }], turnedMirrors: [{ edge: 'wall' }], graveSoil: [{ sub: 'carpet' }], overnightRoots: [{ sub: 'street' }, { sub: 'carpet' }], lickedBowl: [{ edge: null }, { edge: 'wall', corner: 1, side: 'wall' }, { edge: 'wall', corner: -1, side: 'window' }], lockedClaws: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], knottedSheets: [{ edge: null }, { edge: 'wall' }], ownerlessShadow: [{ edge: 'wall' }], sealedFlies: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], glassOut: [{ edge: 'window', variant: 0 }, { edge: 'window', variant: 2 }], stoppedClocks: [{ edge: 'wall' }, { edge: null }] };
+  const ends = { scorchedRoom: 3, coldBurn: 3, pickedBones: 3, skyTorn: 3, woundlessBlood: 3, wetHair: 2.8, repeatingDoor: 3.2, emptyBarricade: 3.95, pawprints: 4.8, dragMarks: 4.6, lickedBowl: 3, hollowShape: 3, turnedMirrors: 3, graveSoil: 1, sealedFlies: 3.9, knottedSheets: 3, overnightRoots: 3, childShoe: 3, ownerlessShadow: 3, frostHands: 3, lockedClaws: 4.6, glassOut: 2.42, stoppedClocks: 1.82 };      // (seconds into its own beat, when it has happened: the print full, the shavings down, the splinter in pieces)
+  for (const sight of [...FINDS.PA, ...FINDS.BU, ...FINDS.SC, ...FINDS.CM, ...FINDS.GL, ...FINDS.CK, ...FINDS.WT, ...FINDS.OF, ...FINDS.HL, ...FINDS.IR, ...FINDS.GS, ...FINDS.FL, ...FINDS.TB, ...FINDS.US, ...FINDS.CS, ...FINDS.BA, ...FINDS.LH, ...FINDS.RF, ...FINDS.CH, ...FINDS.HR, ...FINDS.PB, ...FINDS.SY, ...FINDS.BN]) for (const ctx of at[sight.visual]) for (const short of [false, true]) {
     assert.equal(!!CLUES[sight.visual].passing, sight.id === 'repeat');      // (it was never there)
     const { chars, ch } = await someone(), group = new THREE.Group(), name = `${sight.id} ${short}`;
     const clue = buildClue(createClueKit(), sight.visual, { ...ctx, indoor: sight.area === 'indoor' }), { show } = clue.ctx;
@@ -127,8 +128,8 @@ test('Bones Picked Clean: they stop with the first bone at their feet; the light
   [[ev.second - 0.06, show.trail[0]], [ev.third - 0.06, show.trail[1]], [ev.heap - 0.06, show.trail[2]], [ev.rock + 0.5, show.heap[2]]].forEach(([t, spot], i) => assert.ok(near(at(t), spot) && at(t)[3] > 0.9, `${i}: ${at(t)} for ${spot}`));
 });
 
-test('A Burn That Didn’t Spread: whole from behind, and the embers brighten only once they have seen it', async () => {
-  const [sight] = FINDS.BU, { chars, ch } = await someone();
+test('Spontaneous Combustion: whole from behind, and the embers brighten only once they have seen it', async () => {
+  const [sight] = FINDS.SC, { chars, ch } = await someone();
   for (const ctx of [{ indoor: true, floor: 'hardwood' }, { indoor: false, sub: 'cemetery' }]) {
     const group = new THREE.Group(), clue = buildClue(createClueKit(), 'coldBurn', ctx), { show } = clue.ctx, ev = ch.events.Find_Burn, stop = stopsFor(sight, show)[0];
     const scene = createEventStage({ group, characters: { ...chars, propPart: () => null }, terrainify: () => {} })
@@ -142,6 +143,23 @@ test('A Burn That Didn’t Spread: whole from behind, and the embers brighten on
       most = Math.max(most, show.heat);
     }
     assert.ok(most > 1.2);
+  }
+});
+
+test('Scorched Room: the paper hides the hole till they have had a hand near it; then it is down, as it is on the board', async () => {
+  const [sight] = FINDS.BU, { chars, ch } = await someone(), ev = ch.events.Find_Scorch;
+  for (const ctx of [{ corner: 1, side: 'wall' }, { corner: -1, side: 'window' }]) {
+    const group = new THREE.Group(), clue = buildClue(createClueKit(), 'scorchedRoom', { indoor: true, edge: 'wall', ...ctx }), { show } = clue.ctx, stop = stopsFor(sight, show)[0];
+    assert.equal(show.peel, 1, 'down, on the board');
+    const scene = createEventStage({ group, characters: { ...chars, propPart: () => null }, terrainify: () => {} })
+      .start({ id: FIND, ch, at: new THREE.Vector3(), yaw: 0, sight, clip: 'Find_Scorch', lead: { clip: 'Walk', secs: leadOf(sight, false) }, out: { clue: { show, stop, away: 0.6 } } });
+    group.add(ch.root);
+    while (!scene.over) {
+      ch.update(0.05); scene.tick(0.05); if (scene.over) break; clue.tick(0);
+      if (show.beat < ev.touch) assert.equal(show.peel, 0);
+      if (show.beat < ev.look) assert.equal(show.zoom, 0, 'the whole wall first');
+    }
+    assert.ok(Math.abs(show.peel - 1) < 0.01);
   }
 });
 

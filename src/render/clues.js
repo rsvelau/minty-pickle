@@ -50,6 +50,7 @@ import { woundlessBlood } from './clues/woundlessBlood.js';
 import { skyTorn } from './clues/skyTorn.js';
 import { pickedBones } from './clues/pickedBones.js';
 import { coldBurn } from './clues/coldBurn.js';
+import { scorchedRoom } from './clues/scorchedRoom.js';
 import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
@@ -287,8 +288,8 @@ export const CLUES = {
 
   pickedBones,
 
-  // BU A Burn That Didn't Spread: somebody burned away to ash in their chair, and nothing about them singed. Beat: its embers brighten, as at a breath.
-  coldBurn,
+  // SC Spontaneous Combustion (a spare): somebody burned away to ash in their chair. BU Scorched Room: burns along two walls, the paper curled off, a hole with old wires in it.
+  coldBurn, scorchedRoom,
 
   // SM A Dismantled Engine: an engine taken apart bolt by bolt and laid out in a row, still running, slick
   // with something that isn't oil. Beat: its fan turns on, and the whole block shudders.
