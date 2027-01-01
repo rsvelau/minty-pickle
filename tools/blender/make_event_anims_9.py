@@ -244,6 +244,19 @@ def find_lights():
             (2.95, _shock(haul, 0.9)), (3.3, away(0.03, (18, 0), 1.0, -0.1)), (3.7, away(0.08, (24, 0), 0.9)), (4.3, away(0.08, (26, 4), 0.7, dz=-0.02)), (5.0, away(0.07, (27, -3), 0.6, dz=-0.02)), (5.7, away(0.08, (26, 0), 0.6))]
 
 
+def find_roots():
+    """In along the roots with the light. On one knee at the knot, a strand drawn aside; a hand falls out of it. They lean to look, take hold of it, and it goes back in: they are pulled down after it, tear loose, and get away."""
+    down = lambda lean, look, R, z=0.0, sh=0.0: _shock(A._kneel(lean, look, R=R, L=KNEEL_LIT(z)), sh)
+    def dragged(y, dz, look, hand, sh=1.2):      # (all of them, on that knee, toward it)
+        p = dict(down(40, look, hand, z=dz, sh=sh)); h = p["hips_loc"]; p["hips_loc"] = (h[0], h[1] - y, h[2] + dz); return p
+    at = lambda x, y, z: ((x, y, z), (0.1, 1, 0.1), (0.3, -0.35, 1), (-1, 0.1, -0.6))
+    up = P(H(P(body(-6, 0, (18, 0), loc=(0, 0.16, -0.14)), legs("R", 34, 40)), R=WARD(0.24, 1.0), L=LIT(-0.04, -0.12, 0.36)), {})
+    away = lambda y, look, z=0.0, sh=0.5: _shock(H(P(body(-3, 0, look, loc=(0, y, -0.04)), legs("L", 20, 18, 4)), L=LIT(-0.02, -0.12, 0.36), R=CHEST), sh)
+    return [(0.0, stand(3, (14, 0), L=LOW)), (0.35, stand(6, (24, 6), z=-0.03, L=LOW)), (0.85, down(12, (4, 0), at(-0.1, 0.44, 0.84))), (1.1, down(16, (4, 0), at(-0.1, 0.52, 0.86))),
+            (1.5, down(14, (6, 4), at(-0.3, 0.46, 0.88))), (1.75, down(8, (8, 4), at(-0.34, 0.38, 0.9), sh=0.7)), (2.15, down(12, (10, 2), at(-0.22, 0.4, 0.8), sh=0.4)), (2.5, down(20, (10, 0), at(-0.02, 0.5, 0.68))), (2.8, down(17, (0, 0), at(-0.02, 0.48, 0.69), sh=0.2)),
+            (3.05, down(13, (-6, 0), at(-0.02, 0.46, 0.7), sh=0.6)), (3.25, dragged(0.24, -0.05, (-16, 0), at(0.02, 0.74, 0.3))), (3.45, dragged(0.15, -0.02, (-6, 10), at(0.02, 0.68, 0.36))), (3.62, dragged(0.27, -0.06, (-16, -8), at(0.02, 0.76, 0.27))), (3.82, down(12, (2, 0), at(-0.14, 0.3, 0.72), sh=1.0)), (4.1, up), (4.42, away(0.3, (12, 0), sh=1.0)), (4.9, away(0.32, (12, -3), sh=0.8)), (5.5, away(0.32, (14, 3), sh=0.7)), (5.9, away(0.32, (12, 0)))]
+
+
 def find_mirrors():
     """The light along the backs of them. They take the oval one by its edge and turn it round; look into it; and let go. It goes back by itself."""
     s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.02, -0.06, 0.32): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
@@ -273,6 +286,7 @@ CLIPS = {
     "Find_Flies": (5.8, {"see": 0.2, "reach": 1.15, "rise": 1.75, "over": 1.95, "thin": 3.6, "look": 4.5, "short": 3.4}, find_flies),
     "Find_Soil": (5.7, {"see": 0.15, "kneel": 1.2, "touch": 1.5, "look": 1.8, "gives": 2.62, "back": 2.85, "up": 3.3, "still": 4.0, "short": 3.35}, find_soil),
     "Find_Lights": (5.7, {"see": 0.25, "reach": 0.7, "draw": 1.35, "step": 1.8, "in": 2.1, "out": 2.2, "up": 2.85, "look": 3.6, "short": 3.35}, find_lights),
+    "Find_Roots": (5.9, {"see": 0.2, "part": 1.1, "hand": 1.55, "take": 2.5, "open": 2.65, "clench": 3.08, "back": 3.66, "up": 4.1, "still": 4.7, "short": 3.35}, find_roots),
     "Find_Mirrors": (5.7, {"see": 0.2, "touch": 1.0, "turn": 1.25, "faced": 2.2, "lit": 2.6, "off": 3.65, "back": 3.8, "shut": 4.85, "short": 3.35}, find_mirrors),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),
 }

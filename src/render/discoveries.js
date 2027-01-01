@@ -395,7 +395,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     }
     if (it.anim.prop && !it.anim.anchored) {
       it.anim.prop.position.set(off[0], 0, off[1]);
-      it.anim.prop.scale.setScalar(pond ? 1 : shared ? 0.55 : 0.8);
+      it.anim.prop.scale.setScalar(pond || (CLUES[it.anim.visual]?.full && !shared) ? 1 : shared ? 0.55 : 0.8);
     }
     if (!it.group.parent) root.add(it.group);
     if (it.trail && !it.trail.parent) trails.add(it.trail);

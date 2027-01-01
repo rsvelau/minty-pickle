@@ -431,6 +431,38 @@ function findSoil(kit) {
   };
 }
 
+// Roots Grown Overnight: a strand drawn aside, and a hand falls out; they take hold of it, and it is taken back.
+function findRoots(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), to = new THREE.Vector3();
+  const on = ([a, r], y, v) => v.set(stop.x - r, y, a + stop.z), [along, high, right] = show.hand;
+  let beat = null;
+  Object.assign(show, { beat: 0, part: 0, pull: -1, open: 0, clench: 0, zoom: 0 });
+  return (dt, t) => {
+    come(kit, t);
+    if (kit.leading) { torch(null, 0, 0); return; }
+    show.beat = t;
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); });
+    kit.once('part', () => { kit.sound('roots-part', { gain: 0.7 }); });
+    kit.once('hand', () => { kit.sound('atk-press', { gain: 0.35, rate: 0.8 }); });
+    kit.once('open', () => { kit.sound('roots-open', { gain: 0.6 }); });
+    kit.once('clench', () => { kit.sound('roots-shut', { gain: 0.95 }); });
+    kit.once('back', () => { kit.sound('atk-gasp', { gain: 0.8 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    const fall = Math.max(0, t - ev.hand), gone = over(t, ev.clench, ev.clench + 0.3);
+    show.part = over(t, ev.part, ev.hand) * (1 - over(t, ev.clench, ev.clench + 0.22));
+    // It falls to the end of its arm, and swings there.
+    show.pull = (fall > 0 ? -1 + Math.min(1, (fall / 0.22) ** 2) - 0.12 * Math.sin(Math.min(Math.max(0, fall - 0.22) * 9, Math.PI)) * Math.exp(-fall) : -1) * (1 - gone) + gone;
+    show.open = over(t, ev.open, ev.open + 0.45) * (1 - 0.55 * over(t, ev.still, kit.len()));
+    show.clench = over(t, ev.clench, ev.clench + 0.18) * (1 - 0.65 * over(t, ev.back + 0.3, kit.len()));
+    const k = over(t, 0, ev.see + 0.1);
+    on(show.root, 0.06, beam).lerp(on([along, right], high * 0.9, to), over(t, ev.see, ev.part - 0.1)).lerp(on([along, right], show.top * 0.75, to), 0.7 * over(t, ev.open, ev.clench) * (1 - gone));
+    torch(beam, 0, k, 1 - 0.6 * over(t, ev.part, ev.hand));
+    show.light(beam.z - stop.z, stop.x - beam.x, beam.y, 1.5 * k);
+    show.zoom = over(t, ev.part, ev.hand + 0.3) * (1 - over(t, ev.back, ev.still));
+    kit.lit(0xe0d0b0, 0.005 * k);
+  };
+}
+
 // Mirrors Turned to the Wall: one of them turned round, and looked into; and it turns its back again, on its own cord.
 function findMirrors(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), next = new THREE.Vector3(), deep = stop.z - show.out;
@@ -642,4 +674,4 @@ function findLights(kit) {
   };
 }
 
-export const FIND_ACTS = { findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findRoots, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };

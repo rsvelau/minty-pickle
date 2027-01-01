@@ -144,6 +144,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | BA Barricaded From Inside | approved 2026-12-31 |
 | LH A Doorway That Repeats | approved 2027-01-01 |
 | PL Wandering Lights | approved 2027-01-01 |
+| RF Roots Grown Overnight | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -484,15 +485,18 @@ says why each holder leaves it, so the picture can be checked against every one.
 
 ### RF Roots Grown Overnight · `overnightRoots` · 4 sets
 *Thick roots, burst up from below since yesterday. Their pale blossoms open and close, as if breathing.*
-- **Fits:** tree spirits. The Duppy (the silk-cotton tree); the Pontianak (the banana tree and the frangipani's
-  smell); the Corrupted Yaksha; the Erlking (the forest).
-- **Place:** anywhere. Two stagings: floorboards in a room, pavement out of doors.
-- **Picture:** in a room, floorboards split and lifted by thick dark roots rising through them, with pale
-  blossoms at the root tips; out of doors, the same roots heaving up slabs of pavement.
-- **Wrong detail / beat:** the blossoms open and close slowly, as if breathing, and the roots swell very slightly
-  (continuous).
-- **Placeholder:** six planks (two lifted) or four heaved slabs, five tube roots, five-petal blossoms that
-  pulse.
+- **Why it's there:** it came up under somebody who was standing there, and closed round them.
+- **Fits:** the Erlking, the Corrupted Yaksha and the Pontianak belong to trees; the Duppy lives among the roots of one. No leaf or fruit: it could be any tree.
+- **Place:** anywhere, at true size, nearly to the sides of its space (`full`). It breaks what it comes up through: floorboards, slabs, or turf (`plates`).
+- **Picture:** roots out from under a knot of them as high as a person on their knees, in and out of the earth they have pushed up; in the knot
+  the back of a brown coat; one boot left by it; pale trumpets browning at the edge. No blood, no face.
+- **Beat:** the roots swell and sink and the blossoms open and close with them, all together (5.2 s).
+- **Finding it** (`findRoots`, 7.4 s): the light follows a root in; they kneel and draw a strand aside, and a hand falls out. They take hold of it: every blossom
+  opens, the roots close, and the hand goes down in with their arm after it. They tear loose and back off. Afterwards only the closed knot is there.
+  Sounds: `roots-part`, `roots-open`, `roots-shut`.
+- **Traps:** roots that arch off the ground are a spider; rings across the bark are an animal's stripes; a lit clue laid on its space is raised by
+  the floor's height (`uFloor`), or the flashlight misses it indoors.
+- **Budget:** ~1,920 triangles, 6 draw calls, two baked pictures (the ground 512 px across, the bark 256 x 512: worked out per pixel, it flickers).
 
 ### CH A Child's Shoe · `childShoe` · 5 sets
 *One small shoe, laces still tied, pointing away from home.*

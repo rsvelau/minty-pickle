@@ -43,6 +43,7 @@ import { knottedSheets } from './clues/knottedSheets.js';
 import { frostHands } from './clues/frostHands.js';
 import { emptyBarricade } from './clues/emptyBarricade.js';
 import { repeatingDoor } from './clues/repeatingDoor.js';
+import { overnightRoots } from './clues/overnightRoots.js';
 import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
@@ -268,44 +269,7 @@ export const CLUES = {
   // PL Wandering Lights: pale lights over what isn't ground, and a flashlight shining up from the bottom of it.
   marshLights,
 
-  // RF Roots Grown Overnight: roots up through the floorboards, or the pavement, that weren't there yesterday, with
-  // pale blossoms. Two stagings: boards prised up indoors, slabs heaved up outdoors. Beat:
-  // the blossoms open and close, slowly, as if breathing.
-  overnightRoots: {
-    paint(g, r) {
-      g.strokeStyle = 'rgba(20,12,6,0.7)'; g.lineWidth = 2;
-      for (let k = 0; k < 9; k++) { const x = 40 + r() * 170, y = 40 + r() * 170; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 50, y + (r() - 0.5) * 50); g.stroke(); }
-      soft(g, 128, 128, 90, 'rgba(30,20,10,A)', 0.4);
-    },
-    prop(k, P, c) {
-      if (c.indoor) {
-        const plank = k.lit('#6a4a30');
-        for (let i = 0; i < 6; i++) k.box(P, plank, 0.38, 0.06, 2.8, -1.1 + i * 0.42, 0.02, 0, i === 2 ? 0.25 : 0, 0, i === 3 ? -0.3 : 0);
-      } else {
-        const slab = k.lit('#4a4a48');
-        for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.3; k.box(P, slab, 0.9, 0.12, 0.7, Math.cos(a) * 0.75, 0, Math.sin(a) * 0.75, Math.sin(a) * 0.35, a, -Math.cos(a) * 0.35); }
-        for (let i = 0; i < 8; i++) k.add(P, new THREE.DodecahedronGeometry(0.08, 0), k.lit('#2a1d12'), Math.cos(i) * 1.3, GROUND, Math.sin(i * 1.7) * 1.2);
-      }
-      const bark = k.lit('#3a2a1c'), roots = k.group(P);
-      const tips = [];
-      for (let i = 0; i < 5; i++) {
-        const a = i * 1.26, x0 = -0.15 + Math.cos(a) * 0.2, z0 = Math.sin(a) * 0.2;
-        const tip = [Math.cos(a) * (1.0 + (i % 2) * 0.4), 0.9 + (i % 3) * 0.35, Math.sin(a) * (0.9 + (i % 2) * 0.3)];
-        k.tube(roots, bark, [[x0, -0.1, z0], [x0 * 2, 0.4, z0 * 2], [tip[0] * 0.7, tip[1] * 0.9, tip[2] * 0.7], tip], 0.05 - i * 0.004, 18);
-        tips.push(tip);
-      }
-      const blooms = tips.map(([x, y, z], i) => {
-        const g = k.group(roots, x, y, z), petal = k.lit(i % 2 ? '#f2e4ec' : '#f6efd8');
-        for (let p = 0; p < 5; p++) k.add(g, new THREE.SphereGeometry(0.07, 6, 4), petal, Math.cos(p * 1.26) * 0.06, 0, Math.sin(p * 1.26) * 0.06).scale.set(1, 0.45, 1);
-        k.ball(g, k.lit('#7a5a20'), 0.03, 0, 0.02, 0, 0);
-        return g;
-      });
-      return (t) => {
-        blooms.forEach((b, i) => b.scale.setScalar(0.75 + 0.35 * (0.5 + 0.5 * Math.sin(t * 0.7 + i))));
-        roots.scale.y = 1 + 0.03 * Math.sin(t * 0.4);
-      };
-    },
-  },
+  overnightRoots,     // RF Roots Grown Overnight (clues/overnightRoots.js)
 
   // CH A Child's Shoe: one small shoe, laces still tied, pointing away from home. The space turns toward the
   // nearest front door (its local +x); the toe points the other way. Beat: the laces stir with no wind.
