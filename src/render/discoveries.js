@@ -565,5 +565,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       holes.add(c.hole, mid.x, mid.y, mid.z, run.x / across, run.z / across, across, tall.length());
     }
   }
-  return { showTrails: (on) => { trails.visible = on; }, update, stage, prepare, get painting() { return clueKit.busy; }, tick, setGrid, setVisible: (v) => { root.visible = v; if (!v) holes.clear(); } };
+  // The spaces with a hole in the ceiling (Torn Open From Above), shown or being found.
+  const torn = () => [...new Set([...items, ...acted].filter((it) => it.anim.visual === 'skyTorn').map((it) => it.cell))].sort((a, b) => a - b);
+  return { torn, showTrails: (on) => { trails.visible = on; }, update, stage, prepare, get painting() { return clueKit.busy; }, tick, setGrid, setVisible: (v) => { root.visible = v; if (!v) holes.clear(); } };
 }

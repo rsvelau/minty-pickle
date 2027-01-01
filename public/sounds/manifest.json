@@ -120,5 +120,7 @@
   "wardrobe-down": {"files": ["sounds/made/wardrobe-down-1.mp3"], "gain": 1.6, "vary": 0.03},
   "roots-creep": {"files": ["sounds/made/roots-creep-1.mp3", "sounds/made/roots-creep-2.mp3"], "gain": 0.24, "vary": 0.03},
   "light-on": {"files": ["sounds/made/light-on-1.mp3"], "gain": 0.88, "vary": 0.03},
-  "blood-drip": {"files": ["sounds/made/blood-drip-1.mp3", "sounds/made/blood-drip-2.mp3"], "gain": 0.43, "vary": 0.04}
+  "blood-drip": {"files": ["sounds/made/blood-drip-1.mp3", "sounds/made/blood-drip-2.mp3"], "gain": 0.43, "vary": 0.04},
+  "rag-curl": {"files": ["sounds/made/rag-curl-1.mp3", "sounds/made/rag-curl-2.mp3"], "gain": 0.36, "vary": 0.03},
+  "roof-groan": {"files": ["sounds/made/roof-groan-1.mp3"], "gain": 0.49, "vary": 0.03}
 }

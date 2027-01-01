@@ -569,6 +569,51 @@ function findNobody(kit) {
   };
 }
 
+// Torn Open From Above: the light over the piece of roof, to the scrap on its nail. They take it in their fingers, and it closes on them. Then up, at where
+// it came from (the ceiling's own hole: render/sceneShell.js), and out from under that.
+function findSky(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), to = new THREE.Vector3(), palm = new THREE.Vector3();
+  const on = ([a, r, y = 0.05], v) => v.set(stop.x - r, y, a + stop.z), [low, high] = show.slab, [ta, tr, ty] = show.tip;
+  const at = new THREE.Vector3(), q = new THREE.Quaternion(), hand = kit.wear(new THREE.Group(), 'R');
+  const middle = (v) => { kit.where('R', v); hand.updateWorldMatrix(true, false); at.set(0, 1, 0).transformDirection(hand.matrixWorld); kit.root.getWorldQuaternion(q).invert(); return v.addScaledVector(at.applyQuaternion(q), 0.1); };
+  const blend = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+  const roof = show.roof ?? 3.3;      // (a church's is a long way up)
+  let beat = null, dx = 0, dz = 0;
+  Object.assign(show, { beat: 0, zoom: 0, curl: 0, pull: 0, up: 0 });
+  return (dt, t) => {
+    const back = kit.leading ? 0 : 0.62 * over(t, ev.go, ev.go + 0.7);
+    come(kit, t, back);
+    if (kit.leading) { torch(null, 0, 0); show.light(0, 0, 0, 0); return; }
+    // (No two are built alike: each stands where their own hand comes to it.)
+    middle(palm);
+    if (t > ev.see && t < ev.snatch) { const k = Math.min(1, dt * 7), near = (v, by) => v + (Math.max(-0.22, Math.min(0.22, by)) - v) * k; if (t > ev.touch - 0.5) { dx = near(dx, stop.x - tr - palm.x); dz = near(dz, ta - 0.07 + stop.z - palm.z); } }
+    kit.place(dz - back, 0, 0, true, dx);
+    show.beat = t;
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.35 }); });
+    kit.once('touch', () => { kit.sound('atk-press', { gain: 0.15 }); });
+    kit.once('curl', () => { kit.sound('rag-curl', { gain: 0.9 }); });
+    kit.once('snatch', () => { kit.sound('atk-gasp', { gain: 0.8 }); });
+    kit.once('up', () => { beat?.stop(0.3); beat = kit.sustain('heartbeat', { gain: 0.55 }); kit.sound('roof-groan', { gain: 0.9 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    // (Its own spring, when it is let go: out after the hand, and back.)
+    const free = Math.max(0, t - ev.snatch);
+    show.curl = over(t, ev.curl, ev.snatch - 0.1) * (1 - 0.55 * over(t, ev.up + 0.3, ev.go + 1));
+    show.pull = free > 0 ? Math.exp(-free * 2.6) * Math.cos(free * 9) : 0.25 * over(t, ev.touch, ev.curl);
+    const k = over(t, ev.see, ev.see + 0.35), rise = over(t, ev.up - 0.1, ev.over), sway = 0.16 * Math.sin(t * 1.7) * rise;
+    on(low, beam).lerp(on(high, to), over(t, ev.see + 0.1, ev.see + 0.6)).lerp(on(show.tip, to), over(t, ev.touch - 0.5, ev.touch));
+    beam.lerp(on([show.hole[0] + 0.25, show.hole[1] - 0.45 + sway, roof - 0.05], to), rise);
+    torch(beam, 0, k, 1 - 0.4 * show.zoom);
+    show.light(beam.z - stop.z, stop.x - beam.x, beam.y, 1.5 * k);
+    // In on the scrap and the hand; a cut, and from low on the far side of them, up past their face to the hole.
+    show.up = t > ev.up + 0.2 && t < ev.go + 0.55 ? 1 : 0;
+    const rising = over(t, ev.up + 0.2, ev.over + 0.3);
+    if (show.up) Object.assign(show.close, { at: blend([tr - 0.3, 1.5, -ta + 0.1], [tr - 0.1, 2.3 + 0.35 * (roof - 3.3), -ta + 0.15], rising), from: [tr - 1.15, 0.5, -ta - 1.7] });
+    else Object.assign(show.close, { at: [tr + 0.02, ty + 0.12, -ta + 0.1], from: [tr - 0.98, ty + 0.42, -ta + 0.12] });
+    show.zoom = t > ev.go + 0.55 ? 0 : show.up ? 1 : over(t, ev.touch - 0.45, ev.touch + 0.1);
+    kit.lit(0xb8c8f0, 0.006 * k);
+  };
+}
+
 // Long Wet Hair: they take hold of it to clear the knob, and it comes out of the lock, and comes (wetHair.js); it is drawn tight, and
 // their hand with it, and the knob goes round. They let go; it runs back in, as far as it was.
 function findHair(kit) {
@@ -825,4 +870,4 @@ function findLights(kit) {
   };
 }
 
-export const FIND_ACTS = { findRoots, findShoe, findNobody, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findRoots, findShoe, findNobody, findSky, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };

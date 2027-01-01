@@ -47,6 +47,7 @@ import { overnightRoots } from './clues/overnightRoots.js';
 import { childShoe } from './clues/childShoe.js';
 import { wetHair } from './clues/wetHair.js';
 import { woundlessBlood } from './clues/woundlessBlood.js';
+import { skyTorn } from './clues/skyTorn.js';
 import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
@@ -280,55 +281,7 @@ export const CLUES = {
 
   woundlessBlood,     // PB Blood With No Body (clues/woundlessBlood.js)
 
-  // SY Torn Open From Above: part of a roof wrenched away from above. Two stagings: in a room,
-  // the roof come down onto the floor (a split rafter, shingles, laths); outdoors, against the board's own wall,
-  // what fell from its top (a gutter torn down, shingles at its foot). Beat: ragged dark scraps drift down from
-  // above, and one caught on a nail lifts and falls: feather or hide, nobody could say (a bat leaves it as well as a
-  // bird; designer, 2026-12-29).
-  skyTorn: {
-    on: 'wall',
-    paint(g, r) {
-      g.fillStyle = 'rgba(40,36,34,0.7)';
-      for (let k = 0; k < 18; k++) { g.save(); g.translate(60 + r() * 140, 30 + r() * 140); g.rotate(r() * 6.3); g.fillRect(-8, -4, 16, 8); g.restore(); }
-    },
-    prop(k, P, c) {
-      const shingle = k.lit('#4a423c'), rafter = k.lit('#8a6a44');
-      const outside = !!c.edge;   // against a wall, out of doors
-      const z0 = outside ? 0.9 : 0, top = outside ? 2.6 : 3.4;
-      for (let i = 0; i < 9; i++) k.box(P, shingle, 0.32, 0.04, 0.25, -1.2 + (i % 5) * 0.55 + Math.sin(i) * 0.2, GROUND, z0 + (Math.floor(i / 5) - 0.5) * 0.7 + Math.cos(i * 2) * 0.2, 0, i * 0.8, 0.15);
-      let scrap;
-      if (outside) {
-        const W = c.wall, tin = k.lit('#6a6e70');
-        k.box(W, tin, 1.6, 0.12, 0.16, -0.6, 2.45, WALL_FACE + 0.08);                       // the gutter still up
-        const torn = k.group(W, 0.2, 2.5, WALL_FACE + 0.1);
-        k.box(torn, tin, 1.5, 0.12, 0.16, 0.75, -0.06, 0); torn.rotation.z = -1.1;          // and the length torn down
-        scrap = k.group(W, -1.2, 2.2, WALL_FACE + 0.02);
-      } else {
-        const beam = k.group(P, 0.2, GROUND, 0.3, 0.5);
-        k.box(beam, rafter, 2.6, 0.14, 0.14, 0, 0, 0, 0, 0, 0.12);                          // a rafter come down
-        for (let i = 0; i < 3; i++) k.box(beam, rafter, 0.06, 0.5, 0.06, 1.25, 0.1, -0.06 + i * 0.06, 0, 0, -0.9 + i * 0.3);   // split end
-        for (let i = 0; i < 5; i++) k.box(P, k.lit('#a08a6a'), 1.1, 0.02, 0.05, -1.0 + i * 0.2, GROUND, -0.8 + i * 0.12, 0, 0.4 + i * 0.3);   // laths
-        scrap = k.group(beam, -0.9, 0.2, 0.08);
-      }
-      // A torn scrap, ragged all round, hanging from its top: neither a feather's blade nor a neat piece of hide.
-      const rag = new THREE.ShapeGeometry(new THREE.Shape([[-0.3, 0], [0.12, 0.04], [0.42, -0.1], [0.3, -0.34], [0.5, -0.56], [0.2, -0.62], [0.16, -1], [-0.06, -0.7], [-0.26, -0.86], [-0.3, -0.5], [-0.5, -0.36]].map(([x, y]) => new THREE.Vector2(x, y))));
-      const dark = k.lit('#1a1411', { side: THREE.DoubleSide });
-      k.add(scrap, rag, dark, 0, 0, 0).scale.set(0.26, 0.32, 1);
-      const scraps = Array.from({ length: 6 }, (_, i) => {
-        const m = k.add(P, rag, dark), s = 0.13 + (i % 3) * 0.03;
-        m.scale.set(s, s * 1.2, 1);
-        return { m, a: i * 1.7 };
-      });
-      return (t) => {
-        scrap.rotation.x = 0.4 + Math.sin(t * 2.1) * 0.35;
-        scraps.forEach((f, i) => {
-          const u = ((t * 0.16 + i / 6) % 1);
-          f.m.position.set(Math.sin(t * 0.9 + f.a) * 0.8, top + 0.8 - u * (top + 0.7), z0 + 0.3 + Math.cos(t * 0.7 + f.a) * 0.5);
-          f.m.rotation.set(t * 1.5 + f.a, t + f.a, Math.sin(t * 2 + f.a));
-        });
-      };
-    },
-  },
+  skyTorn,            // SY Torn Open From Above (clues/skyTorn.js)
 
   // BN Bones Picked Clean: stacked by size, like firewood. Beat: the top bone rolls, and
   // settles back where it was.

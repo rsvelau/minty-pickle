@@ -151,6 +151,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | CH A Child's Shoe | approved 2027-01-01 |
 | HR Long Wet Hair | approved 2027-01-01 |
 | PB Blood With No Body | approved 2027-01-01 |
+| SY Torn Open From Above | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -558,17 +559,20 @@ says why each holder leaves it, so the picture can be checked against every one.
 ### SY Torn Open From Above · `skyTorn` · 4 sets
 *Part of a roof wrenched away from above. The dark scrap caught on a nail could be feather or hide.*
 - **Fits:** the fliers: the Manananggal, the Aswang (in its bird form), the Sluagh (the flock from the west), the
-  Ahool. Bats and birds both leave it, so every scrap must read as either feather or hide
+  Ahool. Bats and birds both leave it, so the scrap must read as either feather or hide
   (designer, 2026-12-29: no plain feathers).
-- **Place:** a room, or out of doors beside a building. Two stagings: in a room, the roof come down onto the
-  floor; out of doors, against the board's own wall, what fell from its top.
-- **Picture:** in a room, the roof come down onto the floor: a split rafter with its splinters bent down (it
-  was forced from above), laths and shingles. Out of doors, against the board's wall: a length of gutter torn
-  down off its top, shingles at its foot. A ragged dark scrap is caught on a nail in both.
-- **Wrong detail / beat:** ragged dark scraps drift down past the hole, and one caught on a nail lifts
-  and falls (continuous).
-- **Placeholder:** in a room, a rafter, laths and shingles; out of doors, a gutter half torn down the wall and
-  shingles; falling scraps and the one on the nail in both.
+- **Place:** a room (until 2027-01-01 also out of doors by a building: a roof is torn open over somebody's head).
+- **How it got there:** something took hold of the roof from outside and pulled. It went off with most of it; the rest came down in the room.
+  So what is left overhead is bent **up and out**, and what is on the floor is still nailed together.
+- **Picture** (`clues/skyTorn.js`, 2027-01-01): a piece of roof, rafters, boards and mossy shingles, propped on its own broken struts,
+  its torn end in the air; laths, plaster and splinters round it; moonlight on the floor in the shape of the hole, dust coming down through it.
+- **Wrong detail / beat:** the scrap on its nail stirs in the draught, and every 13 s it curls up, slowly, like a hand, and opens.
+- **The hole:** the board has no ceilings; a filmed room has (`render/sceneShell.js`), and over this clue it has the hole in it
+  (`tornCeiling`): every scene filmed in that room shows it, whoever is in it. This is where the sky belongs. Nothing is ever up there.
+- **Finding it** (`findSky`, clip `Find_Sky`, 7.5 s): the light goes over the piece of roof to the scrap. They take hold of it to see what it is, and it
+  closes round their hand. They snatch it away; then look up, and the light with them, and the camera from low on the floor: the
+  hole, its beams bent upward, the night behind them. They back out from under it, and don't look away. Sounds: `rag-curl`,
+  `roof-groan`. (`show.up`: the camera may look up past level, play.js tickFilm.)
 
 ### BN Bones Picked Clean · `pickedBones` · 5 sets
 *Bones picked clean and stacked by size, like firewood. No animal does that.*

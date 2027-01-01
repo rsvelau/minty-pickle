@@ -431,6 +431,17 @@ def _():                             # one thick drop from a height into a thin 
     m = Mix(.5).put(grains(.02, 300, lambda: grit(1200, 6000), lambda t: np.exp(-t / .006)), 0, .5).put(thump(150, .05, .012), 0, .5)
     m.put(np.sin(2 * np.pi * (f * g + f * 4.5 * g ** 2)) * np.exp(-g / .022) * np.clip(g / .003, 0, 1), .014, .55)
     return body(m.mono, t60=.5, wet=.22)
+@sound('rag-curl', -24, 2, .03)
+def _():                             # something like wet leather, or a wing, closing up slowly: it creaks as it folds, tighter and quicker, and sticks to itself
+    d = .75; m = Mix(1.0).put(grains(d, 90, lambda: grit(500, 2600), lambda t: .2 + (t / d) ** 1.6), 0, .8).put(cloth(.7, .3, .15, 300, 2200), .03, .6)
+    for k in range(7): m.put(wood(r(260, 420) * (1 + k * .06), .07, .012, .002), d * (1 - .8 ** (k + 1)) + r(-.01, .01), .18 + .05 * k)
+    return body(m.put(thump(120, .1, .03), .66, .4).mono, t60=.2, wet=.08)
+@sound('roof-groan', -18, 1, .03)
+def _():                             # a broken beam easing, overhead; a crumb or two of plaster; the night's air over the hole
+    d = 2.2; m = Mix(2.6).put(bowed(61, 1.7) * curve(1.7, (0, 0), (.3, 1), (.9, .45), (1.2, .8), (1.7, 0)), .05, .5).put(bowed(93, 1.2) * curve(1.2, (0, 0), (.5, 1), (1.2, 0)), .5, .22)
+    m.put(bp(noise(d), 180, 900) * curve(d, (0, 0), (.8, 1), (1.5, .6), (d, 0)), 0, .25)
+    for t in (.3, .62, .8, 1.25): m.put(wood(r(140, 240), .16, .02, .003), t, r(.25, .5))
+    return room(m.put(grains(1.0, 22, lambda: grit(1500, 6000), lambda t: np.exp(-t / .5)), 1.1, .5, .2).b, .9, .2)
 @sound('light-on', -24, 1, .03)
 def _():                             # the switch of a heavy flashlight
     return body(Mix(.3).put(wood(1500, .03, .01, .001), 0, .8).put(wood(2300, .025, .01, .001), .045, .5).mono, t60=.1, wet=.05)

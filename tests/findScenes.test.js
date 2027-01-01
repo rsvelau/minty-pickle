@@ -84,9 +84,9 @@ test('Eyes in the Dark: the window goes black, they watch, they go, and it is an
 });
 
 test('Pawprints, claw marks, broken glass, clocks, drag marks, the shrine, the hollow body, the mirrors, the coffin, the flies, the braided sheets, the shadow, the frost, the barricade, the repeating door, the roots, the child\'s shoe, the hair and the blood: what the clue does is done while they look, and it stays there', async () => {
-  const at = { woundlessBlood: [{ sub: 'street' }, { sub: 'carpet' }], wetHair: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], repeatingDoor: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], emptyBarricade: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], frostHands: [0, 1, 2, 3].map((variant) => ({ edge: 'window', variant })), pawprints: [{ sub: 'street' }], childShoe: [{ sub: 'street', toward: true }, { sub: 'path', edge: 'door' }], dragMarks: [{ sub: 'beach' }], hollowShape: [{ edge: null }, { edge: 'wall' }], turnedMirrors: [{ edge: 'wall' }], graveSoil: [{ sub: 'carpet' }], overnightRoots: [{ sub: 'street' }, { sub: 'carpet' }], lickedBowl: [{ edge: null }, { edge: 'wall', corner: 1, side: 'wall' }, { edge: 'wall', corner: -1, side: 'window' }], lockedClaws: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], knottedSheets: [{ edge: null }, { edge: 'wall' }], ownerlessShadow: [{ edge: 'wall' }], sealedFlies: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], glassOut: [{ edge: 'window', variant: 0 }, { edge: 'window', variant: 2 }], stoppedClocks: [{ edge: 'wall' }, { edge: null }] };
-  const ends = { woundlessBlood: 3, wetHair: 2.8, repeatingDoor: 3.2, emptyBarricade: 3.95, pawprints: 4.8, dragMarks: 4.6, lickedBowl: 3, hollowShape: 3, turnedMirrors: 3, graveSoil: 1, sealedFlies: 3.9, knottedSheets: 3, overnightRoots: 3, childShoe: 3, ownerlessShadow: 3, frostHands: 3, lockedClaws: 4.6, glassOut: 2.42, stoppedClocks: 1.82 };      // (seconds into its own beat, when it has happened: the print full, the shavings down, the splinter in pieces)
-  for (const sight of [...FINDS.PA, ...FINDS.CM, ...FINDS.GL, ...FINDS.CK, ...FINDS.WT, ...FINDS.OF, ...FINDS.HL, ...FINDS.IR, ...FINDS.GS, ...FINDS.FL, ...FINDS.TB, ...FINDS.US, ...FINDS.CS, ...FINDS.BA, ...FINDS.LH, ...FINDS.RF, ...FINDS.CH, ...FINDS.HR, ...FINDS.PB]) for (const ctx of at[sight.visual]) for (const short of [false, true]) {
+  const at = { skyTorn: [{ sub: 'hardwood' }], woundlessBlood: [{ sub: 'street' }, { sub: 'carpet' }], wetHair: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], repeatingDoor: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], emptyBarricade: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], frostHands: [0, 1, 2, 3].map((variant) => ({ edge: 'window', variant })), pawprints: [{ sub: 'street' }], childShoe: [{ sub: 'street', toward: true }, { sub: 'path', edge: 'door' }], dragMarks: [{ sub: 'beach' }], hollowShape: [{ edge: null }, { edge: 'wall' }], turnedMirrors: [{ edge: 'wall' }], graveSoil: [{ sub: 'carpet' }], overnightRoots: [{ sub: 'street' }, { sub: 'carpet' }], lickedBowl: [{ edge: null }, { edge: 'wall', corner: 1, side: 'wall' }, { edge: 'wall', corner: -1, side: 'window' }], lockedClaws: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], knottedSheets: [{ edge: null }, { edge: 'wall' }], ownerlessShadow: [{ edge: 'wall' }], sealedFlies: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], glassOut: [{ edge: 'window', variant: 0 }, { edge: 'window', variant: 2 }], stoppedClocks: [{ edge: 'wall' }, { edge: null }] };
+  const ends = { skyTorn: 3, woundlessBlood: 3, wetHair: 2.8, repeatingDoor: 3.2, emptyBarricade: 3.95, pawprints: 4.8, dragMarks: 4.6, lickedBowl: 3, hollowShape: 3, turnedMirrors: 3, graveSoil: 1, sealedFlies: 3.9, knottedSheets: 3, overnightRoots: 3, childShoe: 3, ownerlessShadow: 3, frostHands: 3, lockedClaws: 4.6, glassOut: 2.42, stoppedClocks: 1.82 };      // (seconds into its own beat, when it has happened: the print full, the shavings down, the splinter in pieces)
+  for (const sight of [...FINDS.PA, ...FINDS.CM, ...FINDS.GL, ...FINDS.CK, ...FINDS.WT, ...FINDS.OF, ...FINDS.HL, ...FINDS.IR, ...FINDS.GS, ...FINDS.FL, ...FINDS.TB, ...FINDS.US, ...FINDS.CS, ...FINDS.BA, ...FINDS.LH, ...FINDS.RF, ...FINDS.CH, ...FINDS.HR, ...FINDS.PB, ...FINDS.SY]) for (const ctx of at[sight.visual]) for (const short of [false, true]) {
     assert.equal(!!CLUES[sight.visual].passing, sight.id === 'repeat');      // (it was never there)
     const { chars, ch } = await someone(), group = new THREE.Group(), name = `${sight.id} ${short}`;
     const clue = buildClue(createClueKit(), sight.visual, { ...ctx, indoor: sight.area === 'indoor' }), { show } = clue.ctx;
@@ -109,6 +109,18 @@ test('Pawprints, claw marks, broken glass, clocks, drag marks, the shrine, the h
     assert.ok(was >= ends[sight.visual] - 0.05, `${name}: ${was}`);
     assert.equal(ch.body.position.length() + Math.abs(ch.body.rotation.y), 0, name);
   }
+});
+
+test('Torn Open From Above: the scrap closes only once it is touched, and the hole has an edge of its own', async () => {
+  const { tornEdge } = await import('../src/render/clues/skyTorn.js');
+  assert.ok(tornEdge().every(([x, z]) => Math.hypot(x, z) > 0.5 && Math.abs(x) < 1.75 && Math.abs(z) < 1.75), 'inside its space, and open in the middle');
+  const [sight] = FINDS.SY, { chars, ch } = await someone(), group = new THREE.Group(), clue = buildClue(createClueKit(), 'skyTorn', { indoor: true }), { show } = clue.ctx, ev = ch.events.Find_Sky;
+  const scene = createEventStage({ group, characters: { ...chars, propPart: () => null }, terrainify: () => {} })
+    .start({ id: FIND, ch, at: new THREE.Vector3(), yaw: 0, sight, clip: 'Find_Sky', lead: { clip: 'Walk', secs: leadOf(sight, false) }, out: { clue: { show, stop: stopsFor(sight, show)[0], away: 0.6 } } });
+  group.add(ch.root);
+  let most = 0, up = false;
+  while (!scene.over) { ch.update(0.05); scene.tick(0.05); if (scene.over) break; if (show.beat < ev.curl) assert.equal(show.curl, 0); most = Math.max(most, show.curl); up ||= show.up > 0; if (show.up) assert.ok(show.beat > ev.snatch); }
+  assert.ok(most > 0.95 && up);
 });
 
 test('broken glass is found from the side they are on', () => {

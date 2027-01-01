@@ -10,6 +10,7 @@ import { m, METERS_PER_CELL } from '../core/scale.js';
 import { buildingIds, typeAt } from '../core/buildings.js';
 import { terrainify } from './terrain.js';
 import { wallEndCode } from './wallEnds.js';
+import { tornCeiling, tornEdge } from './clues/skyTorn.js';
 
 // Metres from floor to ceiling, what the ceiling is, and its high windows.
 export const ROOMS = {
@@ -112,7 +113,7 @@ export function createSceneShell({ scene, wallMat, unitBox, grid, toWorld, cellL
       : new THREE.MeshBasicMaterial({ color: '#1b2430', transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, fog: false }));
     mat.userData.glass = true; return mat;
   })());
-  let at = -1, made = null, on = false;
+  let at = -1, made = null, on = false, torn = () => [];      // (`torn`: the spaces whose ceiling has a hole in it)
 
   const ceilingOver = (i, ids, base) => base.get(ids[i]) + floor + m(roomOf(typeAt(grid, i)).h);
   function bases(ids) {
@@ -132,6 +133,7 @@ export function createSceneShell({ scene, wallMat, unitBox, grid, toWorld, cellL
     ids.forEach((id, i) => { const c = grid.coords(i); if (id >= 0 && Math.max(Math.abs(c.x - c0.x), Math.abs(c.y - c0.y)) <= REACH) near.add(id); });
     const indoor = (c) => (grid.inBounds(c.x, c.y) && grid.cells[grid.index(c.x, c.y)].area === 'indoor' && near.has(ids[grid.index(c.x, c.y)]) ? grid.index(c.x, c.y) : -1);
     const { edges, cells } = walls(), rows = [], trims = [], panes = { lancet: [], clerestory: [] }, tops = {}, tint = new THREE.Color();
+    const open = new Set(torn()), skies = [];
     const box = (w, h, d, x, y, z, hex, rot = null) => {
       const g = new THREE.BoxGeometry(w, h, d); if (rot) g.applyMatrix4(rot); g.translate(x, y, z); tint.set(hex);
       const n = g.attributes.position.count, col = new Float32Array(n * 3); for (let k = 0; k < n; k++) tint.toArray(col, k * 3);
@@ -186,8 +188,9 @@ export function createSceneShell({ scene, wallMat, unitBox, grid, toWorld, cellL
         rows.push({ e: { vertical, cx: vertical ? p.x + (ex - x - 0.5) : p.x, cz: vertical ? p.z : p.z + (ey - y - 0.5), neg: f, pos: f, end: f }, a: -0.5, b: 0.5, y0, y1 });
       }
       // The ceiling, and what holds it up.
-      const room = roomOf(typeAt(grid, i)), look = LOOKS[room.look], p = toWorld(x, y), h = over(i), g = new THREE.PlaneGeometry(1, 1).rotateX(Math.PI / 2).translate(p.x, h, p.z), uv = g.attributes.uv, q = g.attributes.position;
-      for (let k = 0; k < 4; k++) uv.setXY(k, q.getX(k) * METERS_PER_CELL / SPAN[room.look], q.getZ(k) * METERS_PER_CELL / SPAN[room.look]);
+      const room = roomOf(typeAt(grid, i)), look = LOOKS[room.look], p = toWorld(x, y), h = over(i), holed = open.has(i), g = (holed ? withHole() : new THREE.PlaneGeometry(1, 1)).rotateX(Math.PI / 2).translate(p.x, h, p.z), uv = g.attributes.uv, q = g.attributes.position;
+      if (holed) skies.push([p.x, h, p.z]);
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, q.getX(k) * METERS_PER_CELL / SPAN[room.look], q.getZ(k) * METERS_PER_CELL / SPAN[room.look]);
       (tops[room.look] ??= []).push(g);
       if (look.beam) {
         const big = room.h > 7, b = m(big ? 0.34 : 0.2), deep = m(big ? 0.45 : 0.22);
@@ -196,8 +199,8 @@ export function createSceneShell({ scene, wallMat, unitBox, grid, toWorld, cellL
           if (big) { box(b * 0.8, drop1, b * 0.8, p.x, h - drop1 / 2, p.z + s, look.beam); for (const t of [-1, 1]) box(m(0.2), m(2.2), m(0.2), p.x + t * m(0.8), h - m(0.78), p.z + s, look.beam, new THREE.Matrix4().makeRotationZ(t * 0.85)); }
         }
       }
-      if (room.look === 'tile') { box(m(1.2), m(0.09), m(0.34), p.x + m(0.6), h - m(0.05), p.z + m(0.9), '#8f928c'); box(m(1.06), m(0.02), m(0.24), p.x + m(0.6), h - m(0.1), p.z + m(0.9), '#c9cbc2'); }      // strip lights, dead
-      if (room.look === 'plaster') { const r = new THREE.CylinderGeometry(m(0.34), m(0.42), m(0.05), 14); trims.push(mergeable(r.translate(p.x, h - m(0.025), p.z), look.trim)); }      // a plaster rose
+      if (room.look === 'tile' && !holed) { box(m(1.2), m(0.09), m(0.34), p.x + m(0.6), h - m(0.05), p.z + m(0.9), '#8f928c'); box(m(1.06), m(0.02), m(0.24), p.x + m(0.6), h - m(0.1), p.z + m(0.9), '#c9cbc2'); }      // strip lights, dead
+      if (room.look === 'plaster' && !holed) { const r = new THREE.CylinderGeometry(m(0.34), m(0.42), m(0.05), 14); trims.push(mergeable(r.translate(p.x, h - m(0.025), p.z), look.trim)); }      // a plaster rose
     }
     made = { meshes: [] };
     const add = (o) => { o.castShadow = false; o.raycast = o.userData.solid ? o.raycast : () => {}; made.meshes.push(o); root.add(o); return o; };
@@ -217,9 +220,16 @@ export function createSceneShell({ scene, wallMat, unitBox, grid, toWorld, cellL
     for (const [look, gs] of Object.entries(tops)) add(new THREE.Mesh(mergeGeometries(gs), ceilingMat(look)));
     if (trims.length) add(new THREE.Mesh(mergeGeometries(trims.map((g) => (g.index ? g.toNonIndexed() : g))), trimMat()));
     for (const [kind, gs] of Object.entries(panes)) if (gs.length) add(new THREE.Mesh(mergeGeometries(gs), glassMat(kind))).renderOrder = 3;
+    for (const [x, y, z] of skies) for (const o of tornCeiling(flat)) { o.geometry.scale(m(1), m(1), m(1)).translate(x, y, z); add(o); }
     for (const o of made.meshes) if (!o.userData.solid) o.userData.seeThrough = true;      // (play.js piecesNear: nothing up there hides anybody)
-    at = cell; made.rev = walls().rev;
+    at = cell; made.rev = walls().rev; made.torn = torn().join();
   }
+  // A space's ceiling, with the roof gone over the middle of it (Torn Open From Above).
+  function withHole() {
+    const s = new THREE.Shape([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([x, y]) => new THREE.Vector2(x, y)));
+    s.holes.push(new THREE.Path(tornEdge().map(([x, z]) => new THREE.Vector2(m(x), m(z))))); return new THREE.ShapeGeometry(s);
+  }
+  const stale = () => made?.rev !== walls().rev || made.torn !== torn().join();
   function mergeable(g, hex) {
     const q = g.index ? g.toNonIndexed() : g, n = q.attributes.position.count, col = new Float32Array(n * 3), t = new THREE.Color(hex);
     for (let k = 0; k < n; k++) t.toArray(col, k * 3);
@@ -228,10 +238,12 @@ export function createSceneShell({ scene, wallMat, unitBox, grid, toWorld, cellL
   function drop() { for (const o of made?.meshes ?? []) { root.remove(o); o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); } made = null; at = -1; }
   return {
     ceilingAt,
-    enter(cell) { on = true; if (at !== cell || made?.rev !== walls().rev) build(cell); root.visible = true; },
+    // tornAt(() => [spaces]): where the roof has been torn open.
+    tornAt(fn) { torn = fn; },
+    enter(cell) { on = true; if (at !== cell || stale()) build(cell); root.visible = true; },
     leave() { on = false; root.visible = false; drop(); },
     // (The board was drawn again in the middle of it: a door went, a light came on.)
-    tick() { if (on && made?.rev !== walls().rev) build(at); },
+    tick() { if (on && stale()) build(at); },
     get on() { return on; },
   };
 }
