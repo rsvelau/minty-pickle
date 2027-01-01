@@ -152,7 +152,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | HR Long Wet Hair | approved 2027-01-01 |
 | PB Blood With No Body | approved 2027-01-01 |
 | SY Torn Open From Above | approved 2027-01-01 |
-| BN Bones Picked Clean | built with its scene, awaiting approval |
+| BN Bones Picked Clean | approved 2027-01-01 |
 
 ## Palette
 
