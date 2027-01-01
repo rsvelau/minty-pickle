@@ -499,8 +499,8 @@ function findShoe(kit) {
 }
 const mix3 = (a, b, u) => a + (b - a) * u;
 
-// Blood With No Body: the light goes up along whoever lay there, to the head, and a drop comes down on the chest. Their hand over the
-// clean place where a hand lay; the next lands on it. They look at it, and up, and the light with them, slowly: nothing, as high as
+// Blood With No Body: the light comes in along the trail to where they lay, and a drop comes down on the chest. Their hand over the
+// place where a hand lay; the next lands on it. They look at it, and up, and the light with them, slowly: nothing, as high as
 // it goes. Then one gathers there, out of nothing, in the light, and falls (woundlessBlood.js).
 // A drop that has come down on something: a low round of it, and what it threw out.
 function splat(r) {
@@ -548,9 +548,9 @@ function findNobody(kit) {
       wet = true; const h = spot.parent; kit.root.localToWorld(at.copy(palm).add(to.set(0, top, 0))); h.worldToLocal(at); spot.position.copy(at);
       spot.quaternion.copy(h.getWorldQuaternion(q).invert()); spot.visible = true;
     }
-    // The light: along them from their feet, to the head, to the hand; then up, as slowly as they dare.
+    // The light: along the way they were hauled, back to where they lay, to the head, to the hand; then up, as slowly as they dare.
     const k = over(t, ev.see, ev.see + 0.4), rise = over(t, ev.up, ev.air + 0.25), sway = Math.sin(t * 1.9) * 0.1 * rise * (1 - over(t, ev.next + 0.3, ev.next + 0.8));
-    on(chest[0], chest[1] - 1.3, beam).lerp(on(head[0], head[1], to), over(t, ev.see, ev.head)).lerp(on(hand[0], hand[1], to), over(t, ev.head + 0.1, ev.kneel + 0.2));
+    on(show.trail[0], show.trail[1] + 0.5, beam).lerp(on(head[0], head[1], to), over(t, ev.see, ev.head)).lerp(on(hand[0], hand[1], to), over(t, ev.head + 0.1, ev.kneel + 0.2));
     beam.lerp(on(chest[0], chest[1] + sway, to, show.air - 0.05), rise);
     torch(beam, 0, k, 1 - 0.35 * show.zoom);
     show.light(beam.z - stop.z, stop.x - beam.x, 1.5 * k * (1 - 0.8 * rise), rise);
@@ -559,8 +559,11 @@ function findNobody(kit) {
     const held = over(t, ev.look - 0.3, ev.look + 0.2);
     // (The camera can't look up: it stands as high as it has to.)
     const drop = Math.max(0, t - ev.next - show.gather), follow = over(drop, 0.06, fall(show.air) + 0.12);      // (and the camera goes down with the last of them)
-    show.close.at = [low(hand[1] - 0.1, chest[1] + 0.12), low(0.3 + 0.6 * held, 1.7 - 1.38 * follow), -low(hand[0] - 0.05 - 0.15 * held, hand[0] + 0.25)];
-    show.close.from = [low(hand[1] + 0.5, chest[1] + 1.05), low(1.3 - 0.1 * held, 1.5 - 0.2 * follow), -low(hand[0] + 0.6 + 0.5 * held, chest[0] + 2.2)];
+    show.close.at = [low(hand[1] - 0.1, chest[1] + 0.12 - 0.95 * follow), low(0.3 + 0.6 * held, 1.7 - 1.38 * follow), -low(hand[0] - 0.05 - 0.15 * held, hand[0] + 0.25)];
+    show.close.from = [low(hand[1] + 0.5, chest[1] + 1.05 - 0.5 * follow), low(1.3 - 0.1 * held, 1.5 + 0.35 * follow), -low(hand[0] + 0.6 + 0.5 * held, chest[0] + 2.2)];
+    // (A phone is too narrow for the trail at the last: them and the shape, from higher up.)
+    const { at: a, from: f } = show.close;
+    show.closeTall = { at: [a[0] + 0.85 * follow, a[1], a[2]], from: [f[0] + 0.35 * follow, f[1] + 0.9 * follow, f[2] + 0.25 * follow] };      // (no farther: there may be a wall behind it)
     show.zoom = t < ev.kneel + 0.4 ? 0 : 1;
     kit.lit(0xe0d0b0, 0.004 * k);
   };

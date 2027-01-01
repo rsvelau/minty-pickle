@@ -1626,7 +1626,7 @@ export function createPlay({
     const dim = scenes.cur?.out?.clue?.show.dim;
     if (dim !== undefined || f.tone) renderer.toneMappingExposure = (f.tone ??= renderer.toneMappingExposure) * (1 - 0.86 * (dim ?? 0));
     // A clue being found may draw the camera in on itself (its `show.zoom`, 0 to 1; `close`: from where, at what).
-    const clue = scenes.cur?.out?.clue, near = clue?.show.zoom > 0 && clue.show.close;
+    const clue = scenes.cur?.out?.clue, near = clue?.show.zoom > 0 && ((camera.aspect < 0.8 && clue.show.closeTall) || clue.show.close);     // (`closeTall`: on a phone held upright, where it must be another)
     if (near) {
       const spot = ([x, y, z]) => { const p = clue.at(x, z); p.y += terrainHeight(p.x, p.z, { bridge: true }) + m(y); return p; };
       controls.target.lerp(spot(near.at), clue.show.zoom); camera.position.lerp(spot(near.from).sub(spot(near.at)).multiplyScalar(Math.min(1.35, Math.max(1, 1.05 / camera.aspect))).add(spot(near.at)), clue.show.zoom);     // (farther off on a phone's narrow screen)

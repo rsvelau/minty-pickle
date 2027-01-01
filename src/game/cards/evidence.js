@@ -77,7 +77,7 @@ export const OBSERVATIONS = {
   HR: { label: 'Long Wet Hair', visual: 'wetHair', place: 'door',
     text: 'Long black hair, dripping wet, wound round a door handle. It is coming out of the lock.' },
   PB: { label: 'Blood With No Body', visual: 'woundlessBlood', place: 'any',
-    text: 'A pool with no trail and no victim. Fresh drops still fall into it out of the empty air.' },
+    text: 'Too much blood, and the smear of a body hauled off by the feet. The trail gives out after a few yards. Fresh drops still fall where they lay, out of the empty air.' },
   SY: { label: 'Torn Open From Above', visual: 'skyTorn', place: 'byBuilding',
     text: 'Part of a roof wrenched away from above. The dark scrap caught on a nail could be feather or hide.' },
   BN: { label: 'Bones Picked Clean', visual: 'pickedBones', place: 'any',

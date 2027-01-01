@@ -539,19 +539,20 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Leave out:** a comb, a dress, river weed, blood: each is one woman's.
 
 ### PB Blood With No Body · `woundlessBlood` · 5 sets
-*A pool with no trail and no victim. Fresh drops still fall into it out of the empty air.*
+*Too much blood, and the smear of a body hauled off by the feet. The trail gives out after a few yards. Fresh drops still fall where they lay, out of the empty air.*
 - **Fits:** the Redcap family (the cap dyed in blood); the Dullahan family (the basin of blood it throws); the
-  Pontianak; the Kuchisake-onna; the Manananggal. Each has the blood and leaves no body, so nothing says how they went.
+  Pontianak; the Kuchisake-onna; the Manananggal. Each has the blood and leaves no body; nothing says what hauled it off.
 - **Place:** anywhere (one staging for a room and out of doors).
-- **How it got there:** somebody lay there while it spread and dried round them, and then they were gone: nothing was dragged
-  through it, and nobody stepped in it.
-- **Picture** (`clues/woundlessBlood.js`, 2027-01-01): a dark pool over most of the space, dried and cracked at its edge, and in it
-  a clean space in the shape of a person, one arm flung out, the hand open. Fresh spots on the chest, the head and the palm.
+- **How it got there:** somebody lay there while it spread round them, and was then hauled off by the feet. Nothing of what did the
+  hauling: no footprint. The trail gives out, and there is nobody at the end of it.
+- **Picture** (`clues/woundlessBlood.js`, 2027-01-01): a dark pool, cracked at its edge, and in it a drier patch, still bloody, in the
+  **rough** shape of a person (designer, 2027-01-01: the first, a clean sharp outline, was too perfect). Their legs are lost in the
+  smear, which goes off in one streaked swath, thinner and more broken until it is nothing, a trailing hand's streaks beside it.
 - **Wrong detail / beat:** every 2.9 s a drop gathers out of nothing 2 m up, over the chest, the head or the hand, and falls: as
   if they were up there yet, as they lay. No higher: under any ceiling, and too low to be dropped by something flying.
-- **Finding it** (`findNobody`, clip `Find_Nobody`, 7.5 s): the light goes up along whoever lay there to the head, and a drop comes down on
+- **Finding it** (`findNobody`, clip `Find_Nobody`, 7.5 s): the light comes in along the trail to where they lay, and a drop comes down on
   the chest. They kneel and hold a hand over where a hand lay; the next drop lands on the back of it. They look at it, and up, and the
-  light with them: nothing. One gathers there in the light, hangs, and falls, and the camera goes down with it to the whole shape.
+  light with them: nothing. One gathers there in the light, hangs, and falls, and the camera goes down with it to the shape and the trail.
   Sound: `blood-drip`. What is on them is `kit.wear`, not `kit.hold` (fingers close on what is held); `kit.topOf` finds the back of a hand.
 
 ### SY Torn Open From Above · `skyTorn` · 4 sets
