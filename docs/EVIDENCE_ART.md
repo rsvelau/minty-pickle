@@ -509,9 +509,10 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Fits:** the child-takers: the Adze, the Kappa, the Kuchisake-onna, La Llorona, the Erlking. No water, candy or song: nothing of who was waiting. No blood.
 - **Place:** out of doors, within 2 spaces of a front door; it all goes away from the door (`way`: from the door itself, if it's on this space).
 - **Picture:** mud from side to side of the space, rain standing in it; the tracks (their own small picture: the ground's is too coarse for a foot of 20 cm).
-- **Beat (14 s):** for a few seconds there are others: thirteen old shoes, of every kind, standing beyond it, all pointing the same way. Then only the one.
-- **Finding it** (`findShoe`, 7.5 s): they follow the tracks and kneel, a hand on the laces; raise the light, and it finds the others, only where it falls;
-  back to the shoe; up; and the light goes over the same ground again, and it is bare.
+- **What is wrong:** there are others: thirteen old shoes, of every kind, standing beyond it, all pointing the same way. They are always there (designer, 2027-01-01:
+  they used to come and go, and it looked like a fault).
+- **Finding it** (`findShoe`, 7.5 s): they follow the tracks and kneel, a hand on the laces; raise the light, and it finds the others, each as it gets to it;
+  back to the shoe; up; and the light goes over the same ground again: they all stand there still.
 - **Traps:** at true size a child's shoe can't be seen from the board: there it, the tracks and the rabbit are drawn larger (`uGrown`), and not in the scene.
   The mud is drawn a little nearer than it is, so what stands in it must be too (`SOLID`), or its sole is buried.
 - **Budget:** ~1,950 triangles, 4 draw calls, two baked pictures (512 and 256 px).

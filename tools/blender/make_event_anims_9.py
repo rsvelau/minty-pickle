@@ -256,7 +256,7 @@ def find_roots():
 
 
 def find_shoe():
-    """Along the tracks with the light; down on a knee, two fingers to the laces. The light goes up from it and across, and their head with it, the hand drawn in. Back to the shoe; up; the light on the same ground again: across it, and it is bare. They stand there, ready."""
+    """Along the tracks with the light; down on a knee, two fingers to the laces. The light goes up from it and across, and their head with it, the hand drawn in. Back to the shoe; up; the light on the same ground again: across it, and they all stand there still. They stand there, ready."""
     k = lambda lean, look, R, dz=0.0, sh=0.0: _shock(A._kneel(lean, look, R=R, L=KNEEL_LIT(dz)), sh)
     drawn = ((-0.04, 0.24, 0.92), *CHEST[1:])
     up = P(H(P(body(4, 0, (6, 0), loc=(0, -0.02, -0.12)), legs("R", 30, 34)), R=WARD(0.24, 1.2), L=LIT(0, -0.1)), {})

@@ -1,8 +1,8 @@
 // CH A Child's Shoe (redesigned 2027-01-01). A child got up in the night and walked out of the front door, one shoe on and one
 // foot bare, and let go of everything on the way: a blanket, then a toy rabbit dragged along by its ear. They stood still, both
 // feet together; and there the tracks end, and the shoe stands, laces still tied. Nobody untied it, and nothing leads away.
-// Beat (every 14 s): there are others, for a moment. Old ones, of every kind, standing in the mud beyond it, all pointing the
-// same way: away from home. Whoever finds the clue sees them only where their light falls, and not the second time.
+// What is wrong: there are others. Old ones, of every kind, standing in the mud beyond it, all pointing the
+// same way: away from home. Whoever finds the clue sees each of them once their light has reached it; and from then on they all stand there.
 //
 // True of every holder (each of them takes children): no water, no candy, no song, nothing of who was waiting. No blood.
 import * as THREE from 'three';
@@ -157,25 +157,24 @@ function tracks() {
 }
 
 // --- how they are lit --------------------------------------------------------------------------------------------------------
-// uBeam: where a flashlight falls (along, right, how strong, how wide); `ghost`: seen only as far as uOthers says (x: everywhere; y: in the light).
+// uBeam: where a flashlight falls (along, right, how strong, how wide); `ghost`: seen only as far as uOthers says (x: everywhere; y: where the light falls, and has been: as far across as z).
 function lit(u, key, ghost, opts) {
   const mat = new THREE.MeshLambertMaterial(opts);
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = `varying vec3 vSpot;\nattribute vec3 aOff;\nuniform float uGrown;\n${sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += aOff * uGrown; vSpot = position + aOff * uGrown;')}`;
-    sh.fragmentShader = `varying vec3 vSpot;\nuniform vec4 uBeam;\nuniform vec2 uOthers;\n${sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    sh.fragmentShader = `varying vec3 vSpot;\nuniform vec4 uBeam;\nuniform vec3 uOthers;\n${sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   {
     vec2 off = vSpot.xz - uBeam.xy; float fall = exp( -dot( off, off ) / ( uBeam.w * uBeam.w ) );
     vec3 n = normalize( cross( dFdx( vSpot ), dFdy( vSpot ) ) ), way = normalize( vec3( -0.75, 0.6, 0.1 ) );
     totalEmissiveRadiance += diffuseColor.rgb * ( 0.22 + vec3( 1.0, 0.9, 0.74 ) * uBeam.z * fall * ( 0.35 + 0.65 * abs( dot( n, way ) ) ) );
-    ${ghost ? 'diffuseColor.a *= max( uOthers.x, uOthers.y * smoothstep( 0.12, 0.5, fall ) );\n    if ( diffuseColor.a < 0.01 ) discard;' : ''}
+    ${ghost ? 'diffuseColor.a *= max( uOthers.x, uOthers.y * max( smoothstep( 0.12, 0.5, fall ), smoothstep( uOthers.z + 0.3, uOthers.z - 0.1, vSpot.z ) ) );\n    if ( diffuseColor.a < 0.01 ) discard;' : ''}
   }`)}`;
   };
   mat.customProgramCacheKey = () => `clue-shoe-${key}`;
   return mat;
 }
 const XS = Array.from({ length: 16 }, (_, i) => (i / 15 - 0.5) * W), ZS = Array.from({ length: 10 }, (_, i) => (i / 9 - 0.5) * D);
-const EVERY = 14;
 // (Nearer than the mud they stand in, which is itself drawn a little nearer than it is: it would cover their soles.)
 const SOLID = { vertexColors: true, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -14 };
 
@@ -189,16 +188,16 @@ export const childShoe = {
     const baked = k.bake('shoeGround', () => bakeRelief({ w: W, d: D, sample: sculpt, surface })), feet = k.bake('shoeFeet', () => bakeRelief({ w: FW, d: FD, sample: foot, surface: footSurface, px: 256 }));
     const mat = k.ground(reliefMaterial(baked, { tint: new THREE.Color(...(GROUNDS[c.sub] ?? [1, 1, 1])), shine: 0.4 }));
     k.lay(Q, reliefGeometry(baked, { xs: XS, zs: ZS, sample: sculpt, alpha: (x, z) => sculpt(x, z).a }), mat).receiveShadow = true;
-    const g = mat.userData.beat, u = { uBeam: { value: new THREE.Vector4(0, 0, 0, 0.6) }, uOthers: { value: new THREE.Vector2(0, 0) }, uGrown: { value: GROWN } };
+    const g = mat.userData.beat, u = { uBeam: { value: new THREE.Vector4(0, 0, 0, 0.6) }, uOthers: { value: new THREE.Vector3(0, 0, -9) }, uGrown: { value: GROWN } };
     const marks = k.lay(Q, tracks(), k.ground(lit(u, 'feet', false, { map: feet.map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -10 }))); marks.renderOrder = 4;
     k.lay(Q, things(), k.ground(lit(u, 'things', false, { ...SOLID }))).castShadow = true;
     const rest = k.lay(Q, others(), k.ground(lit(u, 'others', true, { ...SOLID, transparent: true }))); rest.castShadow = false; rest.renderOrder = 5;
     // (For whoever finds it: they come along the tracks, and stop short of the shoe.)
-    const show = c.show = { beat: null, frame: 'trail', way, prints: [[SHOE[0] - 0.14, SHOE[1]]], shoe: SHOE, far: 2.1, seen: 0, zoom: 0, close: { at: [0, 0, 0], from: [0, 0, 0] },
+    const show = c.show = { beat: null, frame: 'trail', way, prints: [[SHOE[0] - 0.14, SHOE[1]]], shoe: SHOE, far: 2.1, seen: 0, found: -9, zoom: 0, close: { at: [0, 0, 0], from: [0, 0, 0] },
       light(along, right, a, wide = 0.6) { u.uBeam.value.set(along, right, a, wide); g.uTorch.value.set(along, right, a * 0.8); g.uLamp.value.set(-0.72, 0, 0.69); } };
     return (t) => {
-      const own = show.beat === null, s = t % EVERY;
-      u.uOthers.value.set(own ? 0.85 * step(8, 9.6, s) * step(12.4, 11, s) : 0, own ? 0 : show.seen);
+      const own = show.beat === null;
+      u.uOthers.value.set(own ? 1 : 0, own ? 0 : show.seen, show.found);
       u.uGrown.value = own ? GROWN : 0;
       // (On the board a little light lies on the shoe: it is what there is to see.)
       if (own) { u.uBeam.value.set(SHOE[0], SHOE[1], 0.75, 0.9); g.uTorch.value.set(SHOE[0] - 0.1, SHOE[1], 0.35); }

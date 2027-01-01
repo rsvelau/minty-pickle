@@ -461,12 +461,12 @@ function findRoots(kit) {
 }
 
 // A Child's Shoe: their fingers on the laces, still tied; the light goes up, and across, and there are others, wherever it
-// falls (childShoe.js). Back to the one by their hand; they get up, and light the same ground again, and it is bare.
+// falls (childShoe.js). Back to the one by their hand; they get up, and light the same ground again: they all stand there still.
 function findShoe(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), to = new THREE.Vector3();
   const on = (a, r, v) => v.set(stop.x - r, 0.05, a + stop.z), [sa, sr] = show.shoe, palm = new THREE.Vector3();
   let beat = null, dx = 0, dz = 0;
-  Object.assign(show, { beat: 0, zoom: 0, seen: 0 });
+  Object.assign(show, { beat: 0, zoom: 0, seen: 0, found: -9 });
   return (dt, t) => {
     const back = kit.leading ? 0 : 0.4 * over(t, ev.up, ev.up + 0.5);
     come(kit, t, back);
@@ -488,7 +488,9 @@ function findShoe(kit) {
     on(sa, sr, beam).lerp(on(show.far, sr + side, to), up * (1 - down) + again);
     torch(beam, 0, k, 0.8);
     show.light(beam.z - stop.z, stop.x - beam.x, 1.9 * k, 0.55 + 0.55 * (up * (1 - down) + again));
-    show.seen = t < ev.back + 0.3 ? up : 0;
+    // (What the light has been over stays: `found` is how far across it has come, and by the last look it has come to them all.)
+    show.seen = up;
+    if (t > ev.others) show.found = Math.max(show.found, sr + Math.min(side, t < ev.again ? 0.95 : 9) + 3 * over(t, ev.back - 0.3, ev.back + 0.3));
     // (Down by the shoe with them, and along the ground past it; and back as they get up.)
     show.close.at = [sr + 0.1, 0.2, -sa - 0.45]; show.close.from = [sr + 1.05, 0.62, -sa + 0.72];
     show.zoom = 0.9 * over(t, ev.see + 0.3, ev.touch) * (1 - over(t, ev.up - 0.1, ev.again + 0.2));
